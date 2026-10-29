@@ -126,6 +126,7 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RAT-1a | Completeness of Yun's algorithm: `squarefreeFactor A ≠ none` for `A ≠ 0` | Bronstein SI-I Lemmas 1.7.1–1.7.2, pp.28–31 | — (tested on 75 products in `Test/Squarefree.lean`, not proved) | `todo` |
 | RAT-2 | Partial fraction decomposition with respect to a squarefree denominator | Bronstein tutorial §1.1, pp.6–7 | `Risch.partialFraction` | `todo` |
 | RAT-3 | **Hermite reduction:** `f = D g + h` with `h` having a squarefree denominator | Bronstein tutorial §1.2, p.8; Hermite 1872 (not in `sources/`) | `Risch.hermiteReduce` | `todo` |
+| RAT-3a | Hermite reduction, existence form: `f = g′ + h` with `h.denom` squarefree, `g.denom ∣ f.denom`, `h.denom ∣ f.denom` (ADR 0003 §1, task 5) | Bronstein SI-I §2.2, p.40 (specification of `HermiteReduce`); reduction step from the quadratic variant, p.41 | `Risch.exists_hermite` (via `Risch.hermite_step`, `Risch.exists_hermite_aux`); sanity tests incl. Example 2.2.1 in `Test/Hermite.lean` | `proved` |
 | RAT-4 | Hermite reduction preserves the integral (soundness) | Bronstein tutorial §1.2, p.8 | `Risch.hermiteReduce_sound` | `todo` |
 | RAT-5 | Residue of `a/b` at a root of `b` is `a(α)/b'(α)` | Bronstein tutorial §1.3, pp.8–9 discusses the residues; the formula itself is unverified | `Risch.residue` | `todo` |
 | RAT-6 | **Rothstein–Trager:** logarithmic part is `Σ cᵢ log(gcd(a - cᵢ b', b))` | Bronstein tutorial §1.3, p.9, eqs. (5)–(6); Rothstein 1977 and Trager 1976 not in `sources/` | `Risch.rothsteinTrager` | `todo` |
