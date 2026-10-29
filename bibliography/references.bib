@@ -1,0 +1,601 @@
+% =====================================================================
+%  Risch, formally -- project bibliography
+%  Last updated: 2026-10-29
+%
+%  Convention:
+%    file = {...}   local PDF is in ../sources/
+%    note = {...}   access status / why it matters
+%  Paywalled items have no file field.  Please do not redistribute
+%  copyrighted PDFs; the local copies are for research use only.
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% 1. Primary sources: Liouville, Risch, Rosenlicht, Ritt
+% ---------------------------------------------------------------------
+
+@article{liouville1837,
+  author    = {Liouville, Joseph},
+  title     = {M{\'e}moire sur la classification des transcendantes et sur
+               l'impossibilit{\'e} d'exprimer les racines de certaines
+               {\'e}quations en fonction finie explicite des coefficients},
+  journal   = {Journal de Math{\'e}matiques Pures et Appliqu{\'e}es},
+  volume    = {2},
+  year      = {1837},
+  pages     = {56--104},
+  url       = {https://www.numdam.org/item/JMPA_1837_1_2__56_0/},
+  note      = {The founding memoir on integration in finite terms.}
+}
+
+@article{liouville1835,
+  author    = {Liouville, Joseph},
+  title     = {M{\'e}moire sur l'int{\'e}gration d'une classe de fonctions
+               transcendantes},
+  journal   = {Journal f{\"u}r die reine und angewandte Mathematik},
+  volume    = {13},
+  year      = {1835},
+  pages     = {93--118},
+  url       = {https://eudml.org/doc/146925},
+  note      = {Early statement of the Liouville principle.}
+}
+
+@article{risch1969,
+  author    = {Risch, Robert H.},
+  title     = {The problem of integration in finite terms},
+  journal   = {Transactions of the American Mathematical Society},
+  volume    = {139},
+  year      = {1969},
+  pages     = {167--189},
+  doi       = {10.1090/S0002-9947-1969-0237477-8},
+  file      = {risch1969.pdf},
+  note      = {The transcendental Risch algorithm; defines elementary
+               functions and proves the structure theorem.}
+}
+
+@article{risch1970,
+  author    = {Risch, Robert H.},
+  title     = {The solution of the problem of integration in finite terms},
+  journal   = {Bulletin of the American Mathematical Society},
+  volume    = {76},
+  number    = {3},
+  year      = {1970},
+  pages     = {605--608},
+  doi       = {10.1090/S0002-9904-1970-12454-5},
+  file      = {risch1970.pdf},
+  note      = {Announcement of the algebraic case and of the reduction to
+               torsion bounds on Jacobians.}
+}
+
+@article{risch1979,
+  author    = {Risch, Robert H.},
+  title     = {Algebraic properties of the elementary functions of analysis},
+  journal   = {American Journal of Mathematics},
+  volume    = {101},
+  number    = {4},
+  year      = {1979},
+  pages     = {743--759},
+  doi       = {10.2307/2373917},
+  note      = {Structure theory for elementary functions; paywalled.}
+}
+
+@techreport{risch1968sdc,
+  author      = {Risch, Robert H.},
+  title       = {On the integration of elementary functions which are built up
+                 using algebraic operations},
+  institution = {System Development Corporation},
+  number      = {SP-2801/002/00},
+  year        = {1968},
+  note        = {The original algebraic-case report; reprinted in
+                 \cite{raabSinger2022}, pp. 200--216.}
+}
+
+@article{rosenlicht1968,
+  author    = {Rosenlicht, Maxwell},
+  title     = {Liouville's theorem on functions with elementary integrals},
+  journal   = {Pacific Journal of Mathematics},
+  volume    = {24},
+  number    = {1},
+  year      = {1968},
+  pages     = {153--161},
+  doi       = {10.2140/pjm.1968.24.153},
+  note      = {A purely algebraic proof of Liouville's theorem.}
+}
+
+@article{rosenlicht1972,
+  author    = {Rosenlicht, Maxwell},
+  title     = {Integration in finite terms},
+  journal   = {The American Mathematical Monthly},
+  volume    = {79},
+  number    = {9},
+  year      = {1972},
+  pages     = {963--972},
+  doi       = {10.1080/00029890.1972.11993166},
+  file      = {rosenlicht1972.pdf},
+  note      = {Short, self-contained algebraic account; the best first
+               mathematical read.}
+}
+
+@book{ritt1948,
+  author    = {Ritt, Joseph Fels},
+  title     = {Integration in Finite Terms: Liouville's Theory of Elementary
+               Methods},
+  publisher = {Columbia University Press},
+  year      = {1948},
+  doi       = {10.7312/ritt91596},
+  note      = {Classical book-length treatment; historical notation.}
+}
+
+@article{ostrowski1946,
+  author    = {Ostrowski, Alexander},
+  title     = {Sur l'int{\'e}grabilit{\'e} {\'e}l{\'e}mentaire de quelques
+               classes de fonctions},
+  journal   = {Commentarii Mathematici Helvetici},
+  volume    = {18},
+  year      = {1946},
+  pages     = {283--308},
+  note      = {Early differential-field treatment of elementary integrability.}
+}
+
+% ---------------------------------------------------------------------
+% 2. The algorithm and its implementations
+% ---------------------------------------------------------------------
+
+@article{bronstein1990,
+  author    = {Bronstein, Manuel},
+  title     = {Integration of elementary functions},
+  journal   = {Journal of Symbolic Computation},
+  volume    = {9},
+  number    = {2},
+  year      = {1990},
+  pages     = {117--173},
+  doi       = {10.1016/S0747-7171(08)80027-2},
+  note      = {Decision procedure for the transcendental case, building on
+               Trager's work; the core reference for a verified
+               implementation.}
+}
+
+@book{bronstein1997,
+  author    = {Bronstein, Manuel},
+  title     = {Symbolic Integration I: Transcendental Functions},
+  series    = {Algorithms and Computation in Mathematics},
+  volume    = {1},
+  publisher = {Springer},
+  year      = {1997},
+  doi       = {10.1007/978-3-662-03386-9},
+  note      = {The standard modern reference (2nd edition 2005). Chapter 5
+               is the Risch algorithm; Chapter 6 the Risch differential
+               equation. The planned second volume on algebraic functions
+               was never completed.}
+}
+
+@phdthesis{bronstein1987,
+  author = {Bronstein, Manuel},
+  title  = {Integration of Elementary Functions},
+  school = {University of California, Berkeley},
+  year   = {1987},
+  note   = {PhD thesis; precursor of \cite{bronstein1990}.}
+}
+
+@misc{bronstein1998,
+  author = {Bronstein, Manuel},
+  title  = {Symbolic Integration Tutorial},
+  year   = {1998},
+  note   = {ISSAC '98 tutorial, Rostock; also Differential Algebra Workshop,
+            Rutgers, 2000. Concise algorithmic overview.},
+  file   = {bronstein1998-tutorial.pdf}
+}
+
+@book{davenport1981,
+  author    = {Davenport, James H.},
+  title     = {On the Integration of Algebraic Functions},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {102},
+  publisher = {Springer},
+  year      = {1981},
+  doi       = {10.1007/3-540-10290-6},
+  note      = {The first book-length treatment of the algebraic case.}
+}
+
+@phdthesis{trager1984,
+  author = {Trager, Barry M.},
+  title  = {On the Integration of Algebraic Functions},
+  school = {Massachusetts Institute of Technology},
+  year   = {1984},
+  note   = {Hermite reduction, the Trager resultant, and the logarithmic
+            part for algebraic functions.},
+  file   = {trager1984-thesis.pdf}
+}
+
+@inproceedings{trager1976,
+  author    = {Trager, Barry M.},
+  title     = {Algebraic factoring and rational function integration},
+  booktitle = {Proceedings of the Third ACM Symposium on Symbolic and
+               Algebraic Computation (SYMSAC '76)},
+  year      = {1976},
+  pages     = {219--226},
+  doi       = {10.1145/800205.806338},
+  note      = {Rothstein--Trager-style logarithmic part via resultants.}
+}
+
+@book{geddes1992,
+  author    = {Geddes, Keith O. and Czapor, Stephen R. and Labahn, George},
+  title     = {Algorithms for Computer Algebra},
+  publisher = {Kluwer Academic Publishers},
+  year      = {1992},
+  note      = {Chapter 12, ``The Risch Integration Algorithm'', is a clear
+               textbook account.}
+}
+
+@article{raab2013,
+  author    = {Raab, Clemens G.},
+  title     = {Generalization of Risch's Algorithm to Special Functions},
+  journal   = {arXiv preprint arXiv:1305.1481},
+  year      = {2013},
+  note      = {Survey connecting Risch to special functions and definite
+               integration; good map of the algorithmic landscape.},
+  file      = {raab2013.pdf}
+}
+
+@book{raabSinger2022,
+  editor    = {Raab, Clemens G. and Singer, Michael F.},
+  title     = {Integration in Finite Terms: Fundamental Sources},
+  series    = {Texts \& Monographs in Symbolic Computation},
+  publisher = {Springer},
+  year      = {2022},
+  doi       = {10.1007/978-3-030-98767-1},
+  note      = {Reprints Risch 1968/1969/1970 and Rosenlicht 1972 with modern
+               commentary. The best single entry point to the primary
+               literature.}
+}
+
+@incollection{raab2022comments,
+  author    = {Raab, Clemens G.},
+  title     = {Comments on Risch's ``On the Integration of Elementary
+               Functions which are Built Up Using Algebraic Operations''},
+  booktitle = {Integration in Finite Terms: Fundamental Sources},
+  publisher = {Springer},
+  year      = {2022},
+  pages     = {217--229},
+  doi       = {10.1007/978-3-030-98767-1_6},
+  note      = {Explains what Risch's algebraic-case report does and does not
+               establish; essential for scoping.}
+}
+
+@article{kauers2008,
+  author    = {Kauers, Manuel},
+  title     = {Integration of Algebraic Functions: A Simple Heuristic for
+               Finding the Logarithmic Part},
+  journal   = {Proceedings of the 2008 International Symposium on Symbolic
+               and Algebraic Computation (ISSAC '08)},
+  year      = {2008},
+  pages     = {133--140},
+  doi       = {10.1145/1390768.1390789},
+  file      = {kauers2008.pdf},
+  note      = {A practical alternative to the full algebraic Risch pipeline.}
+}
+
+@inproceedings{du2025,
+  author    = {Du, Hao and Gao, Yiman and Li, Wenqiao and Li, Ziming},
+  title     = {Complete Reduction for Derivatives in a Primitive Tower},
+  booktitle = {Proceedings of the 2025 International Symposium on Symbolic
+               and Algebraic Computation (ISSAC '25)},
+  year      = {2025},
+  pages     = {42--51},
+  doi       = {10.1145/3747199.3747545},
+  note      = {Recent progress on the reduction step for primitive towers;
+               relevant to a modern verified implementation.}
+}
+
+@article{chen2022,
+  author    = {Chen, Shaoshi},
+  title     = {Stability Problems in Symbolic Integration},
+  journal   = {arXiv preprint arXiv:2202.06305},
+  year      = {2022},
+  file      = {chen2022-stability.pdf},
+  note      = {Complexity and stability of integration algorithms.}
+}
+
+@article{hebisch2021,
+  author    = {Hebisch, Waldemar},
+  title     = {Symbolic integration in the spirit of Liouville, Abel and Lie},
+  journal   = {arXiv preprint arXiv:2104.06226},
+  year      = {2021},
+  file      = {hebisch2021.pdf},
+  note      = {Modern differential-algebraic viewpoint; useful for proof
+               structuring.}
+}
+
+@article{jaouiKirby2025,
+  author    = {Jaoui, R{\'e}mi and Kirby, Jonathan},
+  title     = {Integration in finite terms and exponentially algebraic
+               functions},
+  journal   = {arXiv preprint arXiv:2510.26248},
+  year      = {2025},
+  file      = {arxiv2510.pdf},
+  note      = {Model-theoretic perspective on exponential algebraicity and
+               integration in finite terms; recent research frontier.}
+}
+
+@article{khovanskii2018,
+  author    = {Khovanskii, Askold},
+  title     = {Integrability in finite terms and actions of Lie groups},
+  journal   = {arXiv preprint arXiv:1808.06326},
+  year      = {2018},
+  file      = {lie2018.pdf},
+  note      = {Expository proof of Liouville's theorem via Lie group actions;
+               background.}
+}
+
+% ---------------------------------------------------------------------
+% 3. Limits: undecidability and the constant problem
+% ---------------------------------------------------------------------
+
+@article{richardson1968,
+  author    = {Richardson, Daniel},
+  title     = {Some undecidable problems involving elementary functions of a
+               real variable},
+  journal   = {The Journal of Symbolic Logic},
+  volume    = {33},
+  number    = {4},
+  year      = {1968},
+  pages     = {514--520},
+  doi       = {10.2307/2271358},
+  note      = {The identity problem for elementary functions is undecidable;
+               a total zero-test cannot exist in general.}
+}
+
+@inproceedings{richardson1992,
+  author    = {Richardson, Daniel},
+  title     = {The elementary constant problem},
+  booktitle = {Papers from the International Symposium on Symbolic and
+               Algebraic Computation (ISSAC '92)},
+  year      = {1992},
+  pages     = {108--116},
+  doi       = {10.1145/143242.143284},
+  note      = {Algorithms for zero recognition conditional on Schanuel.}
+}
+
+@inproceedings{richardson1994,
+  author    = {Richardson, Daniel and Fitch, John},
+  title     = {The identity problem for elementary functions and constants},
+  booktitle = {Proceedings of the International Symposium on Symbolic and
+               Algebraic Computation (ISSAC '94)},
+  year      = {1994},
+  pages     = {285--290},
+  doi       = {10.1145/190347.190429},
+  note      = {Further development of the constant problem.}
+}
+
+@article{chow1999,
+  author    = {Chow, Timothy Y.},
+  title     = {What Is a Closed-Form Number?},
+  journal   = {The American Mathematical Monthly},
+  volume    = {106},
+  number    = {5},
+  year      = {1999},
+  pages     = {440--448},
+  doi       = {10.1080/00029890.1999.12005066},
+  note      = {Accessible account of elementary numbers, Schanuel, and the
+               limits of closed-form decision procedures.}
+}
+
+% ---------------------------------------------------------------------
+% 4. Differential algebra background
+% ---------------------------------------------------------------------
+
+@book{kaplansky1957,
+  author    = {Kaplansky, Irving},
+  title     = {An Introduction to Differential Algebra},
+  publisher = {Hermann},
+  address   = {Paris},
+  year      = {1957},
+  note      = {Short classical introduction.}
+}
+
+@book{kolchin1973,
+  author    = {Kolchin, Ellis R.},
+  title     = {Differential Algebra and Algebraic Groups},
+  publisher = {Academic Press},
+  year      = {1973},
+  note      = {The comprehensive reference for differential algebra.}
+}
+
+@book{vanderPutSinger2003,
+  author    = {van der Put, Marius and Singer, Michael F.},
+  title     = {Galois Theory of Linear Differential Equations},
+  series    = {Grundlehren der mathematischen Wissenschaften},
+  volume    = {328},
+  publisher = {Springer},
+  year      = {2003},
+  doi       = {10.1007/978-3-642-55750-7},
+  note      = {Liouvillian extensions, differential Galois theory, and the
+               algebraic perspective behind the Risch differential equation.}
+}
+
+@article{singer1992,
+  author    = {Singer, Michael F.},
+  title     = {Liouvillian first integrals of differential equations},
+  journal   = {Transactions of the American Mathematical Society},
+  volume    = {333},
+  number    = {2},
+  year      = {1992},
+  pages     = {673--688},
+  doi       = {10.1090/S0002-9947-1992-1062869-X},
+  note      = {General Liouvillian integration; relevant beyond the
+               elementary case.}
+}
+
+% ---------------------------------------------------------------------
+% 5. Formal verification, Lean, and verified integration
+% ---------------------------------------------------------------------
+
+@inproceedings{mathlib2020,
+  author    = {{The mathlib Community}},
+  title     = {The Lean Mathematical Library},
+  booktitle = {Proceedings of the 9th ACM SIGPLAN International Conference on
+               Certified Programs and Proofs (CPP 2020)},
+  year      = {2020},
+  pages     = {367--381},
+  doi       = {10.1145/3372885.3373824},
+  note      = {Overview of Mathlib's design and coverage.}
+}
+
+@inproceedings{lean42021,
+  author    = {de Moura, Leonardo and Ullrich, Sebastian},
+  title     = {The Lean 4 Theorem Prover and Programming Language},
+  booktitle = {Automated Deduction -- CADE 28},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {12699},
+  publisher = {Springer},
+  year      = {2021},
+  pages     = {625--635},
+  doi       = {10.1007/978-3-030-79876-5_37},
+  note      = {Lean 4 language and metaprogramming.}
+}
+
+@misc{mathlib4,
+  author = {{The mathlib Community}},
+  title  = {Mathlib4: The Lean 4 Mathematical Library},
+  year   = {2026},
+  url    = {https://github.com/leanprover-community/mathlib4},
+  note   = {Contains \texttt{Mathlib.Algebra.Derivation}, polynomial
+            arithmetic, resultants, field extensions; does \emph{not}
+            contain differential algebra towers or the Risch algorithm.}
+}
+
+@inproceedings{xu2021,
+  author    = {Xu, Runqing and Li, Liming and Zhan, Bohua},
+  title     = {Verified Interactive Computation of Definite Integrals},
+  booktitle = {Automated Deduction -- CADE 28},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {12699},
+  publisher = {Springer},
+  year      = {2021},
+  pages     = {485--503},
+  doi       = {10.1007/978-3-030-79876-5_28},
+  file      = {xu2021-verified-integrals.pdf},
+  note      = {Closest existing work: a verified framework for definite
+               integrals, but not a verified Risch decision procedure.}
+}
+
+@phdthesis{mahboubi2021,
+  author = {Mahboubi, Assia},
+  title  = {Machine-checked computer-aided mathematics},
+  school = {Universit{\'e} Paris-Saclay},
+  year   = {2021},
+  url    = {https://theses.hal.science/tel-03107626},
+  note   = {Habilitation; surveys verified computer algebra, including the
+            Risch algorithm as a challenge problem.}
+}
+
+% ---------------------------------------------------------------------
+% 6. Software and state of the art
+% ---------------------------------------------------------------------
+
+@misc{sympy,
+  author = {{SymPy Development Team}},
+  title  = {SymPy: symbolic computing in Python},
+  year   = {2026},
+  url    = {https://www.sympy.org},
+  note   = {\texttt{sympy.integrals.risch} implements the transcendental
+            Risch algorithm; algebraic extensions raise
+            \texttt{NotImplementedError}.}
+}
+
+@misc{symbolicintegrationjl,
+  author = {{SciML}},
+  title  = {SymbolicIntegration.jl: Risch method},
+  year   = {2026},
+  url    = {https://docs.sciml.ai/SymbolicIntegration/stable/methods/risch/},
+  note   = {Julia implementation of Bronstein's transcendental algorithms.}
+}
+
+@misc{fricasRisch,
+  author = {{FriCAS community}},
+  title  = {Risch Implementation Status},
+  year   = {2022},
+  url    = {https://wiki.fricas.org/RischImplementationStatus},
+  note   = {Detailed, honest status page: transcendental core largely
+            complete; algebraic case has major gaps.}
+}
+
+@misc{wolfram2021,
+  author = {Blake, Sam},
+  title  = {New Methods for Computing Algebraic Integrals},
+  year   = {2021},
+  url    = {https://blog.wolfram.com/2021/08/18/new-methods-for-computing-algebraic-integrals/},
+  note   = {States that the algebraic case ``has not been completely
+            implemented in any computer algebra system''.}
+}
+
+@misc{mathoverflow2020,
+  author = {Chow, Timothy and others},
+  title  = {Does there exist a complete implementation of the Risch
+            algorithm?},
+  year   = {2020},
+  url    = {https://mathoverflow.net/questions/374089},
+  note   = {Expert discussion; Bronstein's own 2003 comment and Trager's
+            confirmation that the Axiom implementation is incomplete.
+            Useful for the state-of-the-art section.}
+}
+
+% ---------------------------------------------------------------------
+% 7. History and exposition
+% ---------------------------------------------------------------------
+
+@article{marchisotto1994,
+  author    = {Marchisotto, Elena Anne and Zakeri, Gholam-Ali},
+  title     = {An Invitation to Integration in Finite Terms},
+  journal   = {The College Mathematics Journal},
+  volume    = {25},
+  number    = {4},
+  year      = {1994},
+  pages     = {295--308},
+  doi       = {10.1080/07468342.1994.11973625},
+  file      = {marchisotto.pdf},
+  note      = {Historical and expository; good for motivation and examples.}
+}
+
+@misc{conrad,
+  author = {Conrad, Brian},
+  title  = {Impossibility theorems for elementary integration},
+  year   = {2005},
+  url    = {https://math.stanford.edu/~conrad/papers/elemint.pdf},
+  file   = {conrad-elemint.pdf},
+  note   = {Short, rigorous notes proving non-elementarity of the Gaussian
+            integral, the logarithmic integral, and elliptic integrals.}
+}
+
+@misc{churchill2006,
+  author = {Churchill, R. C.},
+  title  = {Liouville's Theorem on Integration in Terms of Elementary
+            Functions},
+  year   = {2006},
+  url    = {https://ksda.ccny.cuny.edu/PostedPapers/liouv06.pdf},
+  file   = {churchill2006.pdf},
+  note   = {Lecture notes with a purely algebraic proof of Liouville's
+            theorem and the Gaussian example.}
+}
+
+@incollection{siu1996,
+  author    = {Siu, Man-Keung},
+  title     = {Integration in Finite Terms: From Liouville's Work to the
+               Calculus Classroom of Today},
+  booktitle = {Vita Mathematica: Historical Research and Integration with
+               Teaching},
+  editor    = {Calinger, Ronald},
+  publisher = {Mathematical Association of America},
+  year      = {1996},
+  pages     = {321--330},
+  file      = {hku1996-integration-finite-terms.pdf},
+  note      = {Historical survey aimed at teachers.}
+}
+
+@misc{davenport2016,
+  author = {Davenport, James H.},
+  title  = {Complexity of Integration, Special Values, and Recent
+            Developments},
+  year   = {2016},
+  note   = {ICMS 2016 talk slides; good bird's-eye view of the algorithmic
+            and complexity landscape.},
+  file   = {davenport2016.pdf}
+}

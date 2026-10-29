@@ -1,0 +1,16 @@
+# Build artifacts
+.lake/
+*.olean
+*.ilean
+*.c
+*.o
+*.trace
+
+# Editor and OS noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local tooling
+.env

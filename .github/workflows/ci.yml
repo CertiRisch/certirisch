@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build with Mathlib cache
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: true
+          test: false
+          lint: false
+          use-github-cache: false
+
+      - name: Reject sorry and admit
+        run: |
+          if grep -rn --include='*.lean' -E '\b(sorry|admit)\b' Risch Test; then
+            echo "error: found sorry/admit in tracked Lean sources" >&2
+            exit 1
+          fi
+
+      - name: Axiom audit
+        run: |
+          chmod +x scripts/check_axioms.sh
+          ./scripts/check_axioms.sh
