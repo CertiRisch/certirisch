@@ -122,7 +122,8 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RAT-0j | `RatFn.deriv` (quotient rule on executable data) is `d/dx` on `K(x)` | elementary (via RAT-0a) | `Risch.RatFn.toRatFunc_deriv` | `proved` |
 | RAT-0k | `normalize` preserves the value and produces reduced representatives | elementary (gcd, Bézout) | `Risch.RatFn.toRatFunc_normalize`, `Risch.RatFn.normalize_isReduced` | `proved` |
 | RAT-0l | A Bézout certificate `u·p + v·q = 1` gives `gcdMonic p q = 1` (kernel checks multiply instead of computing gcds; ADR 0003 §6) | elementary | `Risch.Poly.gcdMonic_eq_one_of_bezout`, `Risch.Poly.gcdMonic_eq_one_of_isCoprime` | `proved` |
-| RAT-1 | Squarefree factorization of a polynomial | Bronstein tutorial §1.2, p.8 | `Risch.squarefreeFactor` | `todo` |
+| RAT-1 | Squarefree factorization of a polynomial: `squarefreeFactor A = some l` implies `A = lc(A) · ∏ lᵢ^(i+1)`, each `lᵢ` squarefree, pairwise coprime (soundness; ADR 0003 task 4) | Bronstein SI-I Def. 1.7.2, p.28; Yun's algorithm p.32; Bronstein tutorial §1.2, p.8 | `Risch.Poly.yun`, `Risch.Poly.squarefreeFactor`, `Risch.Poly.squarefreeFactor_spec` | `proved` |
+| RAT-1a | Completeness of Yun's algorithm: `squarefreeFactor A ≠ none` for `A ≠ 0` | Bronstein SI-I Lemmas 1.7.1–1.7.2, pp.28–31 | — (tested on 75 products in `Test/Squarefree.lean`, not proved) | `todo` |
 | RAT-2 | Partial fraction decomposition with respect to a squarefree denominator | Bronstein tutorial §1.1, pp.6–7 | `Risch.partialFraction` | `todo` |
 | RAT-3 | **Hermite reduction:** `f = D g + h` with `h` having a squarefree denominator | Bronstein tutorial §1.2, p.8; Hermite 1872 (not in `sources/`) | `Risch.hermiteReduce` | `todo` |
 | RAT-4 | Hermite reduction preserves the integral (soundness) | Bronstein tutorial §1.2, p.8 | `Risch.hermiteReduce_sound` | `todo` |
