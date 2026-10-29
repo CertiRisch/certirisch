@@ -220,9 +220,10 @@ theorem integrateRational_ne_internalError (f : RatFn ℚ) :
   have hc : ∀ c, checkIntegral f c = true → certify f c ≠ .internalError := by
     intro c h; simp [certify, h]
   simp only [integrateRational]
-  split_ifs with h1 h2 h3
+  split_ifs with h1 h2 hm h3
   · exact hc _ (checkIntegral_rationalCert_const f h1)
   · exact hc _ (checkIntegral_rationalCert f _ (Poly.nodup_fastRationalRoots _) h1 h2)
+  · simp
   · refine hc _ (checkIntegral_rationalCert f _ ?_ h1 (by rwa [deflateRoots_append]))
     exact nodup_fast_append_slow f h1
   · simp
