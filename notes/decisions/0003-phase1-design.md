@@ -286,7 +286,7 @@ assume Mathlib and CompPoly need no upstream changes.
 | 4a | Completeness of Yun (lemma-map RAT-1a): `squarefreeFactor A ≠ none` for `A ≠ 0` (Bronstein Lemmas 1.7.1–1.7.2, pp.28–31). Required before Phase 1 exit: completeness of `integrateRational` depends on it. Schedule no later than task 9 (added 2026-10-29) | proved, no `sorry` | 1–2 weeks (estimate, unreviewed) |
 | 5 | Abstract `exists_hermite` over `RatFunc K` | as approved in §1; sanity tests | 2–4 weeks |
 | 6 | Executable `hermiteReduce` and `hermiteReduce_spec`, with the divisibility clauses | spec proved; Example 2.2.1 by `#eval` | 2–3 weeks |
-| 6a | `residue`, `residue_deriv_eq_zero`, `not_exists_deriv_eq_inv_X` | lemmas proved; `residue` definition reviewed | 1–2 weeks |
+| 6a | `residue_deriv_eq_zero`. The `residue` definition (approved 2026-10-29), its sanity tests and `not_exists_deriv_eq_inv_X` moved to task 5 | lemma proved | 1–2 weeks |
 | 7 | Positive certificate and checker (§6 pattern) | `checkIntegral_sound`: `true →` Liouville-form identity in `RatFunc K` | 1 week |
 | 8 | Split off the polynomial part; resultant `R` by interpolation, with proof; rational roots; `integrateRational` | `integral` / `needsAlgebraicExtension`; `R = Polynomial.resultant` proved | 5–8 weeks |
 | 9 | `integrateRational_sound` (Liouville form, docstring per §3) | both branches as in §3 | 1–2 weeks |

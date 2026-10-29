@@ -336,6 +336,8 @@ Tasks:
   from Mathlib): `Risch.ratDerivation`, `Risch.deriv_X`, `Risch.deriv_C`.
 - [ ] Squarefree factorization and partial fractions (reuse Mathlib where
   possible).
+- [ ] Completeness of Yun's squarefree factorization (ADR 0003 task 4a,
+  lemma-map RAT-1a); required before Phase 1 exit, due no later than task 9.
 - [ ] Hermite reduction, with correctness proof.
 - [ ] Residue criterion and the logarithmic part; detect the rational-residue
   case and report algebraic extensions otherwise.
