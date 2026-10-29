@@ -43,6 +43,22 @@ lemma dvd_denom_div_of_isCoprime {p q : K[X]} (hq : q ≠ 0) (h : IsCoprime p q)
 
 variable [CharZero K]
 
+omit [CharZero K] in
+/-- The identity behind one reduction step (Bronstein p.41): if
+`(n+1)·B·U·V′ = C·V − A`, then `A/(U·Vⁿ⁺²) = (B/Vⁿ⁺¹)′ + (C − U·B′)/(U·Vⁿ⁺¹)`. -/
+lemma hermite_step_of_key {A U V B Cc : K[X]} (n : ℕ) (hU : U ≠ 0) (hV : V ≠ 0)
+    (hkey : C ((n + 1 : ℕ) : K) * B * U * derivative V = Cc * V - A) :
+    ι A / ι (U * V ^ (n + 2)) =
+      ratDeriv (ι B / ι (V ^ (n + 1))) + ι (Cc - U * derivative B) / ι (U * V ^ (n + 1)) := by
+  have hkey' := congrArg ι hkey
+  simp only [map_mul, map_sub, map_natCast] at hkey'
+  have hU' := RatFunc.algebraMap_ne_zero hU
+  have hV' := RatFunc.algebraMap_ne_zero hV
+  rw [ratDeriv_div _ (pow_ne_zero _ hV), derivative_pow]
+  simp only [map_mul, map_pow, map_sub, map_natCast, Nat.add_sub_cancel]
+  field_simp
+  linear_combination (ι V ^ 2 * ι V ^ (n * 2)) * hkey'
+
 /-- One reduction step (Bronstein p.41): if `gcd(U·V′, V) = 1`, then
 `A/(U·Vⁿ⁺²) = (B/Vⁿ⁺¹)′ + E/(U·Vⁿ⁺¹)` for some `B`, `E`. -/
 lemma hermite_step (A : K[X]) {U V : K[X]} (n : ℕ) (hU : U ≠ 0) (hV : V ≠ 0)
@@ -57,15 +73,7 @@ lemma hermite_step (A : K[X]) {U V : K[X]} (n : ℕ) (hU : U ≠ 0) (hV : V ≠ 
     have : C ((n + 1 : ℕ) : K) * C (-((n + 1 : ℕ) : K)⁻¹) = -1 := by
       rw [← C_mul, mul_neg, mul_inv_cancel₀ hn, C_neg, C_1]
     linear_combination (a * A * U * derivative V) * this - A * hab
-  refine ⟨B, b * A - U * derivative B, ?_⟩
-  have hkey' := congrArg ι hkey
-  simp only [map_mul, map_sub, map_natCast] at hkey'
-  have hU' := RatFunc.algebraMap_ne_zero hU
-  have hV' := RatFunc.algebraMap_ne_zero hV
-  rw [ratDeriv_div _ (pow_ne_zero _ hV), derivative_pow]
-  simp only [map_mul, map_pow, map_sub, map_natCast, Nat.add_sub_cancel]
-  field_simp
-  linear_combination (ι V ^ 2 * ι V ^ (n * 2)) * hkey'
+  exact ⟨B, _, hermite_step_of_key n hU hV hkey⟩
 
 /-- The induction behind `exists_hermite`, for `A / D` with `D` fixed: `g` and
 `h` are again fractions over `D`. -/
