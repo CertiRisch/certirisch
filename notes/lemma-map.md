@@ -136,6 +136,7 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RAT-7 | Logarithmic part of `∫ a/b` (`b` squarefree, `deg a < deg b`): it equals `Σ_{R(c)=0} c·log gcd(b, a − c b′)` with `R = res_x(b, a − z b′)`, and any expression of the integral as a sum of logarithms needs all roots of `R` | Bronstein SI-I Thm 2.4.1, p.47 and (2.8); Bronstein tutorial §1.3, p.9 | `Risch.rational_criterion` | `todo` |
 | RAT-8 | Decision procedure for `∫ p/q` over `ℚ(x)` | composition of RAT-3..7 | `Risch.integrateRational` | `todo` |
 | RAT-9 | Correctness of RAT-8 (both directions) | composition | `Risch.integrateRational_sound` | `todo` |
+| RAT-10 | Certificate checker for rational integrals: `checkIntegral f c = true` iff `f = v′ + Σ cᵢ·Gᵢ′/Gᵢ` in `K(x)` with every `Gᵢ ≠ 0` (ADR 0003 §6, task 7) | design | `Risch.IntegralCert`, `Risch.checkIntegral` (definitions approved 2026-10-29), `Risch.checkIntegral_sound`, `Risch.checkIntegral_complete`; tests in `Test/Checker.lean` | `proved` |
 
 ---
 

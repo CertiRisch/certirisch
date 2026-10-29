@@ -550,8 +550,15 @@ tutorial Ex. 13, p.29), which needs no `i` but needs tangent monomials.
 5. **Function vs field statement.** Do the headline theorems quantify over
    differential fields (clean) or over `ℝ → ℝ` functions (compelling)? Start
    with fields; add a bridge to `Real.exp` later.
-6. **Certificate format.** How much of the Risch computation must be
-   re-checked? A too-small certificate pushes work into the checker; a
-   too-large one is hard to audit.
+6. **Certificate format.** *Closed for rational integration (2026-10-29,
+   task 7; ADR 0003 §6).* `Risch.IntegralCert` is a rational part
+   `v : RatFn K` and a list of pairs `(cᵢ, Gᵢ)`, with `ℚ` coefficients in the
+   executable instances. `Risch.checkIntegral` re-checks only the
+   Liouville-form identity `f = v′ + Σ cᵢ·Gᵢ′/Gᵢ` (every `Gᵢ ≠ 0`), by
+   cross-multiplication with no gcds; `checkIntegral_sound` and
+   `checkIntegral_complete` prove it decides exactly that. The certificate
+   claims nothing else (not reducedness, squarefreeness, or
+   non-elementarity). Transcendental towers will need their own format
+   (Phase 4).
 
 These questions should be resolved in Phase 0, before the first big proof.

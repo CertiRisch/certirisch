@@ -1,3 +1,4 @@
+import Risch.Certificate.Checker
 import Risch.DifferentialAlgebra.Basic
 import Risch.Rational.Derivation
 import Risch.Rational.Hermite
