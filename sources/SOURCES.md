@@ -26,6 +26,8 @@ Generated 2026-10-29.
 | `xu2021-verified-integrals.pdf` | Xu, Li & Zhan, *Verified Interactive Computation of Definite Integrals* (2021) | Author's copy (published version: DOI `10.1007/978-3-030-79876-5_28`) | 520K | `0044843d74ce9b50` |
 | `davenport2016.pdf` | Davenport, *Complexity of Integration, Special Values, and Recent Developments* (2016) | ICMS 2016 slides | 220K | `15bdee2e86198d7d` |
 | `du-gao-li-li-complete-reduction-for-derivatives-in-a-primitive-tower.pdf` | Du, Gao, Li & Li, *Complete Reduction for Derivatives in a Primitive Tower* (2025), arXiv:2510.13456v1 preprint of the ISSAC '25 paper. © the authors; licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), redistributed unmodified | arXiv:2510.13456 | 704K | `45d86735409ec2e9` |
+| `sympy-1.14.0-test_rationaltools.py` | SymPy 1.14.0, `sympy/integrals/tests/test_rationaltools.py` (tests of `ratint`); source of about 10 corpus integrands (task 11) | Copied 2026-10-29 from the `sympy==1.14.0` wheel from PyPI (installed in `~/venvs/risch`); SHA-256 matches the wheel's `RECORD`. © 2006-2023 SymPy Development Team, 3-clause BSD licence; redistributed unmodified with its licence, `sympy-1.14.0-LICENSE.txt` | 6K | `ed088f9e905797b9` |
+| `sympy-1.14.0-LICENSE.txt` | The SymPy licence (3-clause BSD) accompanying the file above | From the same wheel (`sympy-1.14.0.dist-info/licenses/LICENSE`) | 4K | `07a5e9819f727b49` |
 
 ## Local copies (not committed)
 
