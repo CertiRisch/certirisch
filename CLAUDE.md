@@ -53,8 +53,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    soon as it has commits (backup), not only after merging.
    `git switch -c <branch>` is the first action of every task, before any
    edit.
-8. Scratch files go in ~/scratch, not /tmp (/tmp is RAM-backed on
-   this server and counts against memory).
+8. Scratch files go in ~/scratch, not /tmp (/tmp is RAM-backed on this
+   server and counts against memory).
+7. Every validation step (checker, cross-check script, test harness)
+   must include negative controls: deliberately wrong inputs that it
+   is shown to reject.
 
 ## Definitions need human sign-off
 
