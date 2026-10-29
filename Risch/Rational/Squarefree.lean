@@ -123,4 +123,12 @@ theorem squarefreeFactor_spec {A : Poly K} {l : List (Poly K)}
     rw [derivative_toPoly] at this
     exact ((Polynomial.separable_def _).mpr this).squarefree
 
+/-- A Bézout certificate `u·D + v·D′ = 1` proves `D` squarefree. Checking the
+certificate needs only multiplication (ADR 0003 §6). -/
+lemma squarefree_of_bezout {D u v : Poly K} (h : u * D + v * derivative D = 1) :
+    Squarefree (CPolynomial.toPoly D) := by
+  have := congrArg CPolynomial.toPoly h
+  rw [toPoly_add, toPoly_mul, toPoly_mul, derivative_toPoly, toPoly_one] at this
+  exact ((Polynomial.separable_def _).mpr ⟨_, _, this⟩).squarefree
+
 end Risch.Poly

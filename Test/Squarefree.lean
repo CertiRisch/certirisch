@@ -3,7 +3,9 @@ import Risch.Rational.Squarefree
 /-!
 # Tests for squarefree factorization
 
-`#guard` evaluates the executable code (compiled, no proof term).
+`#guard` evaluates the executable code (compiled, no proof term). Proofs about
+concrete polynomials use Bézout certificates checked by `decide +kernel`, never
+gcds in the kernel (ADR 0003 §6).
 -/
 
 namespace Risch.Poly.Test
@@ -39,5 +41,11 @@ def products : List (Poly ℚ) :=
 
 #guard products.length == 75
 #guard products.all fun p => (squarefreeFactor p).isSome
+
+/-! ## Kernel-checked squarefreeness by Bézout certificate -/
+
+-- `x² + 2` is squarefree: `(1/2)·(x² + 2) + (−x/4)·(2x) = 1`.
+theorem sq_x2_add_2 : Squarefree (CPolynomial.toPoly (X ^ 2 + C 2 : Poly ℚ)) :=
+  squarefree_of_bezout (u := C (1 / 2)) (v := C (-1 / 4) * X) (by decide +kernel)
 
 end Risch.Poly.Test
