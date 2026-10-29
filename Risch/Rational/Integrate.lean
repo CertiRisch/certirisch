@@ -28,9 +28,9 @@ verified code; a polynomial-time root finder is task 8b (conditional).
 
 The `integral` answer is validated by the certificate checker before it is
 returned (`checkIntegral`); a failed check returns `internalError`, which
-signals a bug in the producer, not a property of `f`. Soundness is task 9;
-that `internalError` never occurs on rational-residue inputs is task 4b
-(Bronstein Thm 2.4.1(ii)).
+signals a bug in the producer, not a property of `f`. Soundness is task 9
+(`integrateRational_sound`); `internalError` never occurs, on any input
+(`integrateRational_ne_internalError`, task 4b; Bronstein Thm 2.4.1, p.47).
 -/
 
 namespace Risch
