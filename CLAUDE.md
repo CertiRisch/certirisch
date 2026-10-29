@@ -51,6 +51,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
 7. **Keep git clean.** New files you create get committed with the work that
    uses them. Don't leave work untracked. Push every branch to `origin` as
    soon as it has commits (backup), not only after merging.
+   `git switch -c <branch>` is the first action of every task, before any
+   edit.
 8. Scratch files go in ~/scratch, not /tmp (/tmp is RAM-backed on
    this server and counts against memory).
 
