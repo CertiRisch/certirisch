@@ -16,8 +16,10 @@ lemmas the project relies on are audited by `scripts/check_axioms.sh` (see
 `Test/Axioms.lean`):
 
 * `CompPoly.CPolynomial.ringEquiv`, `toPoly_injective`, `toPoly_add`,
-  `toPoly_mul`, `toPoly_one`, `toPoly_pow`, `C_toPoly` — ring structure;
-* `CompPoly.CPolynomial.leadingCoeff_toPoly` — leading coefficient;
+  `toPoly_mul`, `toPoly_one`, `toPoly_pow`, `toPoly_sub`, `toPoly_zero`, `C_toPoly` —
+  ring structure;
+* `CompPoly.CPolynomial.leadingCoeff_toPoly`, `natDegree_toPoly` — leading
+  coefficient and degree;
 * `CompPoly.CPolynomial.derivative_toPoly` — derivative;
 * `CompPoly.CPolynomial.div_toPoly_eq_div`, `mod_toPoly_eq_smul_mod` —
   division with remainder;
