@@ -78,6 +78,25 @@ theorem residue_X_pow_three (a : K) : residue (RatFunc.X ^ 3 : RatFunc K) a = 0 
   have h := residue_eq_zero_of_eval_ne_zero (K := K) (X ^ 3) 1 (a := a) (by simp)
   simpa [RatFunc.algebraMap_X] using h
 
+/-! ## `residue_deriv_eq_zero` in use
+
+The ADR's originally planned proof that `1/x` is not a derivative:
+`res(g′, 0) = 0` but `res(1/x, 0) = 1`. -/
+
+section Deriv
+
+open scoped Differential Risch
+
+variable [Differential K] [Fact (∀ c : K, c′ = 0)]
+
+theorem inv_X_not_deriv_via_residue : ¬ ∃ g : RatFunc K, g′ = RatFunc.X⁻¹ := by
+  rintro ⟨g, hg⟩
+  have h := residue_deriv_eq_zero g 0
+  rw [hg, residue_inv_X_zero] at h
+  exact one_ne_zero h
+
+end Deriv
+
 /-! ## Specialization to `ℚ` -/
 
 example := residue_inv_X_zero (K := ℚ)
@@ -88,5 +107,17 @@ example := residue_inv_X_sq_zero (K := ℚ)
 example := residue_inv_X_sq_sub_one_one (K := ℚ)
 example := residue_inv_X_sq_sub_one_neg_one (K := ℚ)
 example := residue_X_pow_three (K := ℚ)
+
+section
+
+open scoped Differential Risch
+
+local instance : Differential ℚ := ⟨0⟩
+
+local instance : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_apply c⟩
+
+example := inv_X_not_deriv_via_residue (K := ℚ)
+
+end
 
 end Risch.Residue.Test
