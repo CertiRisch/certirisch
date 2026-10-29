@@ -498,3 +498,26 @@ kernel times are file wall time minus the median of three import-only runs
   follows the degree of `v.den` more than the number of logarithms (G-11.4,
   no logarithms, 2.26 s; H-signs, three logarithms, 0.26 s). Still open for
   integrands with many logarithms.
+
+**Many-logarithm family (2026-10-29, closes "Degree growth").**
+`scripts/many_logs.py`, results in `corpus/many_logs.csv`: for
+`f = 1/((x−1)(x−2)⋯(x−n))` the certificate has `v = 0` and one logarithm
+`log(x − i)` per pole (the producer merges equal residues, so at `n = 5` it
+emits 3 logarithms). Kernel time, single runs, import baseline 3.38 s:
+
+| n | logarithms | `deg L` | certificate from | kernel s | negative control |
+|---|---|---|---|---|---|
+| 5 | 3 | 5 | producer | 0.39 | rejected (0.40 s) |
+| 10 | 10 | 10 | closed form | 2.46 | rejected (1.60 s) |
+| 15 | 15 | 15 | closed form | 6.84 | rejected (3.97 s) |
+| 20 | 20 | 20 | closed form | 15.45 | rejected (8.64 s) |
+
+Kernel time grows roughly like `n^2.5`–`n^3` (here the number of logarithms and
+`deg L` coincide, so the two are not separated). Twenty logarithms exceed the
+10 s per-certificate CI budget. The negative control (first log coefficient's
+sign flipped) is rejected in every case.
+
+The **producer timed out (60 s) for n = 10, 15, 20**, so those rows use the
+closed-form certificate `cᵢ = (−1)^(n−i)/((i−1)!(n−i)!)`. This is the
+rational-root limit (task 8b) on a realistic integrand, which is 8b's trigger
+condition; decision pending.
