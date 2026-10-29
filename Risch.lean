@@ -2,6 +2,7 @@ import Risch.Certificate.Checker
 import Risch.DifferentialAlgebra.Basic
 import Risch.Rational.Derivation
 import Risch.Rational.Hermite
+import Risch.Rational.Integrate
 import Risch.Rational.HermiteReduce
 import Risch.Rational.Poly
 import Risch.Rational.RatFn
