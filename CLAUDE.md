@@ -109,30 +109,13 @@ Need human decisions:
 
 - **Liouville statement.** Align with Mathlib: Rosenlicht form (extensions
   with the same constants, coefficients in the base field), headline examples
-  over `C(X)` with `C` algebraically closed. Spec §3.2 currently misattributes
-  the algebraically-closed form to Rosenlicht (it's Risch's strong Liouville
-  theorem / Bronstein Thm 4).
-- **Global `Differential (RatFunc K)` instance** (`Derivation.lean:122`)
-  ignores any derivation on `K`; it will be wrong for `K(t)` over a
-  differential field in Phase 2. Make it a `def`/local instance or restrict
-  its domain.
-- **Monomial / tower definitions** (PLAN §4.2–4.3): make them `Type`-valued;
-  define a monomial as transcendental with no new constants (Risch 1969
-  p.168); the derivative criteria (`D(t) ∉ D(K)`; Risch Prop. 1.2 for the
-  exponential case) become lemmas.
+  over `C(X)` with `C` algebraically closed. (Spec §3.2's attribution is
+  fixed: the algebraically-closed form is Risch's strong Liouville theorem.)
+- **Tower definitions** (PLAN §4.2–4.3): the sketches are still `Prop`-valued
+  structures with data fields; make them `Type`-valued and align `IsMonomial`
+  with the regular-monomial definition in `formal-spec.md` §2.2.
 - **`HasElementaryIntegral`** must quantify over all elementary extensions
   (including algebraic steps), not only transcendental towers; restrict the
   algorithm's *inputs*, not the definition.
 - **`sin x / x` scope:** hypertangent monomial `tan(x/2)` over `ℚ(x)`
   (Bronstein tutorial Ex. 13) or `exp(ix)` over `ℚ(i)(x)`.
-
-Mechanical (no sign-off needed):
-
-- `scripts/check_axioms.sh` only greps `sorryAx`; `Test/Axioms.lean` covers
-  3 of 19 declarations.
-- `notes/lemma-map.md` lists nonexistent names (`Polynomial.squarefree`,
-  `FractionRing.lift`, `Polynomial.partialFractions`, `Derivation.comp`) and
-  several wrong citations.
-- Citation fixes in `formal-spec.md` (§0, §3.2, §6.1–6.3) and PLAN §4.7.
-- PLAN Phase 0: lint and formal-spec boxes are checked but not done.
-- `SOURCES.md`: Xu 2021 is listed both as archived and as paywalled.
