@@ -178,9 +178,10 @@ Proved:
   squarefree and `deg A < deg D`, `A/D` is determined by `f`
   (`logPart_unique`), so `rationalLogPart f` and `logResultant f` are
   functions of `f`.
-- Three corpus answers restated as plain identities in `ℚ(x)`, e.g.
-  `2x/(x² − 2) = logDeriv (x² − 2)`, i.e. `∫ 2x/(x² − 2) = log(x² − 2)`
-  (`Test/RationalExamples.lean`).
+- Headline examples: three answers as plain identities in `ℚ(x)`, e.g.
+  `2x/(x² − 2) = logDeriv (x² − 2)`, i.e. `∫ 2x/(x² − 2) = log(x² − 2)`,
+  and Bronstein's (2.2), p.37, and Example 2.5.2, p.53
+  (`Risch/Examples/Positive.lean`).
 - Tested on a 50-integrand corpus (Bronstein, Geddes–Czapor–Labahn, SymPy's
   test file, hand-made): 29 `integral` answers, each kernel-checked in CI,
   21 `needsAlgebraicExtension`, cross-checked against SymPy 1.14.0

@@ -1,9 +1,10 @@
 import Risch.Certificate.Checker
 
 /-!
-# Corpus examples as identities in `ℚ(x)`
+# Headline examples: verified antiderivatives in `ℚ(x)`
 
-Three `integral` answers restated as plain `RatFunc ℚ` identities, with the
+Headline theorems (statements signed off by the human, 2026-10-29). Three
+`integral` answers restated as plain `RatFunc ℚ` identities, with the
 scoped derivations (`0` on `ℚ`, `d/dx` on `ℚ(x)`). Each certificate is
 checked by `decide +kernel` and turned into the identity by
 `checkIntegral_sound`; `simp` only translates `Poly`/`RatFn` notation into
@@ -15,9 +16,14 @@ checked by `decide +kernel` and turned into the identity by
 * corpus `B-2.5.2`: `∫ 36/(x⁵ − 2x⁴ − 2x³ + 4x² + x − 2)
   = (12x + 6)/(x² − 1) + 4 log(x − 2) − 4 log(x + 1)`.
 
-Sources of `B-2.1.3` and `B-2.5.2` as recorded in `corpus/rational.json`
-(Bronstein, *Symbolic Integration I*, 2nd ed., Ex. 2.1.3, p.38, and
-Ex. 2.5.2, p.53); unverified here, not re-checked against the PDF.
+Sources, checked against the page images of Bronstein, *Symbolic
+Integration I*, 2nd ed. (2026-10-29):
+* `B-2.1.3`: this answer is (2.2), p.37 (Example 2.1.1, same integrand).
+  Example 2.1.3, p.38, which the corpus cites, integrates the same `f` over
+  `ℚ(√−1)` and refers back to (2.2).
+* `B-2.5.2`: Example 2.5.2, p.53, (2.9): `(12x + 6)/(x² − 1) +
+  Σ_{α² − 16 = 0} α log(x − 1/2 − 3α/8)`; the roots `α = ±4` give
+  `4 log(x − 2) − 4 log(x + 1)`.
 
 Negative controls: a wrong coefficient, a wrong rational part, and a missing
 logarithm are rejected by the checker.
