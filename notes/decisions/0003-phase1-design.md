@@ -283,6 +283,7 @@ assume Mathlib and CompPoly need no upstream changes.
 | 2 | ~~extended gcd~~ — merged into 1 (CompPoly `xgcd_toPoly_eq_xgcd`, `gcdMonic_toPoly_eq_normalize_gcd`) | — | — |
 | 3 | `Risch.RatFn`: `den_ne_zero` field, `IsReduced` predicate, normalization, `toRatFunc` | `toRatFunc_add`, `toRatFunc_mul`, `toRatFunc_deriv`; normalization produces `IsReduced` | 1–2 weeks |
 | 4 | Squarefree factorization (Yun, Bronstein §1.7, p.32) on `Risch.Poly` | product equals the input; factors squarefree and pairwise coprime | 2–3 weeks |
+| 4a | Completeness of Yun (lemma-map RAT-1a): `squarefreeFactor A ≠ none` for `A ≠ 0` (Bronstein Lemmas 1.7.1–1.7.2, pp.28–31). Required before Phase 1 exit: completeness of `integrateRational` depends on it. Schedule no later than task 9 (added 2026-10-29) | proved, no `sorry` | 1–2 weeks (estimate, unreviewed) |
 | 5 | Abstract `exists_hermite` over `RatFunc K` | as approved in §1; sanity tests | 2–4 weeks |
 | 6 | Executable `hermiteReduce` and `hermiteReduce_spec`, with the divisibility clauses | spec proved; Example 2.2.1 by `#eval` | 2–3 weeks |
 | 6a | `residue`, `residue_deriv_eq_zero`, `not_exists_deriv_eq_inv_X` | lemmas proved; `residue` definition reviewed | 1–2 weeks |
@@ -299,7 +300,7 @@ saved roughly 3–5 weeks of the in-house plan (tasks 1–2). Most of the
 remaining time is in Hermite (tasks 5–6) and the resultant (task 8). `PLAN.md`
 now uses this estimate (18–30 weeks).
 
-**Phase 1 exit:** tasks 1–11 done.
+**Phase 1 exit:** tasks 1–11 and 4a done.
 
 - `integrateRational` is executable and proved sound on all inputs, and
   complete (returns `integral`) on inputs with rational residues.
