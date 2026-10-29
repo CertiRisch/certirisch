@@ -38,11 +38,11 @@ lemma is not here, it is either infrastructure or it is missing.
 | INF-3 | Product rule for `n` factors | Mathlib | `Derivation.leibniz_pow` | `mathlib` |
 | INF-4a | A self-derivation over `ℤ`, with `x′` notation | Mathlib | `Differential`, `Differential.deriv` | `mathlib` |
 | INF-4b | Compatibility of derivations in a field extension | Mathlib | `DifferentialAlgebra`, `DifferentialAlgebra.deriv_algebraMap` | `mathlib` |
-| INF-4c | Logarithmic derivative and its product/power rules | Mathlib | `Differential.logDeriv`, `logDeriv_mul`, `logDeriv_pow` | `mathlib` |
-| INF-4 | Chain rule / derivation of a polynomial evaluation | Mathlib | `Derivation.comp` / `Polynomial.derivative` bridge | `todo` |
-| INF-5 | `K[X]` is a UFD; squarefree factorization | Mathlib | `UniqueFactorizationMonoid`, `Polynomial.squarefree` | `mathlib` |
-| INF-6 | Partial fractions over a field | Mathlib | `Polynomial.partialFractions` (confirm) | `todo` |
-| INF-7 | Fraction field universal property | Mathlib | `FractionRing.lift` | `mathlib` |
+| INF-4c | Logarithmic derivative and its product/power rules | Mathlib | `Differential.logDeriv`, `Differential.logDeriv_mul`, `Differential.logDeriv_pow` | `mathlib` |
+| INF-4 | Chain rule / derivation of a polynomial evaluation | Mathlib | building blocks: `Derivation.compAlgebraMap`, `LinearMap.compDer`, `Derivation.llcomp`, `Derivation.mapCoeffs`, `Polynomial.derivative'`, `Polynomial.mkDerivation`; the bridge lemma itself not found | `todo` |
+| INF-5 | `K[X]` is a UFD; squarefree factorization | Mathlib | `UniqueFactorizationMonoid`, `Squarefree` (`mathlib`); a squarefree *factorization* `D = D₁D₂²⋯Dₘᵐ` of polynomials was not found (`todo`) | `mathlib` / `todo` |
+| INF-6 | Partial fractions over a field | Mathlib | `Polynomial.eq_quo_mul_prod_pow_add_sum_rem_mul_prod_pow`, `Polynomial.div_eq_quo_add_rem_div_add_rem_div` | `mathlib` |
+| INF-7 | Fraction field universal property | Mathlib | `IsFractionRing.lift` | `mathlib` |
 | INF-8 | `IntermediateField` and `Algebra` towers | Mathlib | `IntermediateField`, `Algebra` | `mathlib` |
 | INF-9 | Resultants and subresultants | Mathlib | `Polynomial.resultant` | `mathlib` |
 
@@ -55,9 +55,9 @@ lemma is not here, it is either infrastructure or it is missing.
 | DA-1 | `D(x⁻¹) = -x⁻² D(x)` | elementary | `Derivation.leibniz_inv` | `mathlib` |
 | DA-2 | `D(xⁿ) = n xⁿ⁻¹ D(x)` | elementary | `Derivation.leibniz_pow` | `mathlib` |
 | DA-3 | The constants `ker D` form a subfield | elementary | `Risch.Constants` | `proved` |
-| DA-4 | `D` is `C`-linear on constants | elementary | `Risch.Constants.deriv_eq_zero` + `map_smul` | `proved` |
+| DA-4 | `D` is `C`-linear on constants | elementary | planned; `Risch.Constants.deriv_eq_zero` only unfolds membership and does not state `C`-linearity | `todo` |
 | DA-8 | The derivation kills integers and naturals | elementary | `Risch.deriv_intCast`, `Risch.deriv_natCast` | `proved` |
-| DA-5 | Constants of `K(x)` with `D x = 1` are `C` | Rosenlicht §2; Bronstein §2 | `Risch.constants_rational` | `todo` |
+| DA-5 | Constants of `K(x)` with `D x = 1` are `C` | elementary; no proof located in `sources/` (Rosenlicht §2, p.965, only defines constants) | `Risch.constants_rational` | `todo` |
 | DA-6 | A primitive monomial with `D t = 0` is constant | Bronstein §3.4 | `Risch.primitive_const` | `todo` |
 | DA-7 | A hyperexponential monomial with `D t / t = D u / u` is `c·u` | Bronstein §3.4 | `Risch.hyperexp_coboundary` | `todo` |
 
@@ -74,7 +74,7 @@ lemma is not here, it is either infrastructure or it is missing.
 | MON-5 | A regular monomial is transcendental over `K` | Bronstein §3.4 | `Risch.IsRegular.transcendental` | `todo` |
 | TOW-1 | Definition: elementary tower (alg/log/exp steps) | Risch 1969 §1 | `Risch.ElementaryTower` | `todo` |
 | TOW-2 | Definition: transcendental elementary tower | Risch 1969 §1 | `Risch.TranscendentalTower` | `todo` |
-| TOW-3 | Constants of a regular tower equal constants of the base | Rosenlicht §2 | `Risch.Tower.constants_eq` | `todo` |
+| TOW-3 | Constants of a regular tower equal constants of the base | Risch 1969 §1, p.168 (true by definition for monomial steps: a monomial adds no new constants); algebraic steps: unverified. Rosenlicht §5, p.968 *assumes* it as a hypothesis | `Risch.Tower.constants_eq` | `todo` |
 | TOW-4 | Every element of a tower is a rational function in the top generator | field theory | `Risch.Tower.top_surjective` | `todo` |
 
 ---
@@ -90,8 +90,8 @@ lemma is not here, it is either infrastructure or it is missing.
 | LIO-3c | Assembled Liouville theorem for elementary towers | Rosenlicht 1972 | `Risch.liouville` | `todo` |
 | LIO-4 | Converse: any Liouville form is elementary | elementary | `Risch.liouville_converse` | `todo` |
 | LIO-5 | Corollary: `f ∈ K` is elementary iff it has a Liouville form in `K` | Rosenlicht 1972 | `Risch.elementary_iff_liouville_form` | `todo` |
-| LIO-6 | Corollary: a nonzero residue forces a logarithm | Rosenlicht 1972 §4 | `Risch.residue_forces_log` | `todo` |
-| LIO-7 | No new constants in a regular tower (needed by LIO-3) | Rosenlicht 1972 §2 | `Risch.Tower.constants_eq` (shared with TOW-3) | `todo` |
+| LIO-6 | Corollary: a nonzero residue forces a logarithm | Risch 1969 §1, pp.169–170 (part (c) and the proof of Liouville's theorem); Bronstein tutorial §3.4, pp.24–25 | `Risch.residue_forces_log` | `todo` |
+| LIO-7 | No new constants in a regular tower (needed by LIO-3) | Risch 1969 §1, p.168 (definition of monomial); Rosenlicht §5, p.968 takes it as a hypothesis | `Risch.Tower.constants_eq` (shared with TOW-3) | `todo` |
 
 **Notes.** LIO-3 is the load-bearing theorem of the whole project. Rosenlicht's
 proof is the model: reduce to a simple tower, use the fact that a derivation on
@@ -105,13 +105,19 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
-| RAT-1 | Squarefree factorization of a polynomial | Bronstein §4.2 | `Risch.squarefreeFactor` | `todo` |
-| RAT-2 | Partial fraction decomposition with respect to a squarefree denominator | Bronstein §4.3 | `Risch.partialFraction` | `todo` |
-| RAT-3 | **Hermite reduction:** `f = D g + h` with `h` having a squarefree denominator | Bronstein §4.4; Hermite 1872 | `Risch.hermiteReduce` | `todo` |
-| RAT-4 | Hermite reduction preserves the integral (soundness) | Bronstein §4.4 | `Risch.hermiteReduce_sound` | `todo` |
-| RAT-5 | Residue of `a/b` at a root of `b` is `a(α)/b'(α)` | Bronstein §4.5 | `Risch.residue` | `todo` |
-| RAT-6 | **Rothstein–Trager:** logarithmic part is `Σ cᵢ log(gcd(a - cᵢ b', b))` | Rothstein 1977; Trager 1976; Bronstein §4.6 | `Risch.rothsteinTrager` | `todo` |
-| RAT-7 | Rational residue criterion: `∫ a/b` elementary iff all residues are constants | Liouville; Bronstein §4.6 | `Risch.rational_criterion` | `todo` |
+| RAT-0a | The quotient-rule formula `(p′q − pq′)/q²` depends only on `p/q` | Conrad Remark 4.5, pp.8–9 (d/dX on `C(X)` via the quotient rule) | `Risch.ratDerivAux_wellDefined` | `proved` |
+| RAT-0b | `d/dX` on `K(X)` is additive and satisfies Leibniz | Conrad Remark 4.5, pp.8–9 | `Risch.ratDeriv_add`, `Risch.ratDeriv_mul`, `Risch.ratDeriv_zero`, `Risch.ratDeriv_one` | `proved` |
+| RAT-0c | `d/dX` is a `Derivation ℤ`, giving `Differential (RatFunc K)` | design | `Risch.ratDerivation`, instance `Risch.instDifferentialRatFunc_risch` | `proved` |
+| RAT-0d | `d/dX` extends the polynomial derivative | elementary | `Risch.ratDeriv_algebraMap` | `proved` |
+| RAT-0e | `X′ = 1` and `(C c)′ = 0` | elementary | `Risch.smoke_deriv_X`, `Risch.smoke_deriv_C` (in `Test/Smoke.lean`, so not covered by the axiom audit) | `todo` |
+| RAT-0f | Mathlib's generic `Derivation` lemmas (`Derivation.leibniz`, …) apply to this instance | design | — (fails: `ratDerivation` uses `Ring.toIntAlgebra`, instance search finds `RatFunc.instAlgebraOfPolynomial ℚ ℤ`) | `blocked` |
+| RAT-1 | Squarefree factorization of a polynomial | Bronstein tutorial §1.2, p.8 | `Risch.squarefreeFactor` | `todo` |
+| RAT-2 | Partial fraction decomposition with respect to a squarefree denominator | Bronstein tutorial §1.1, pp.6–7 | `Risch.partialFraction` | `todo` |
+| RAT-3 | **Hermite reduction:** `f = D g + h` with `h` having a squarefree denominator | Bronstein tutorial §1.2, p.8; Hermite 1872 (not in `sources/`) | `Risch.hermiteReduce` | `todo` |
+| RAT-4 | Hermite reduction preserves the integral (soundness) | Bronstein tutorial §1.2, p.8 | `Risch.hermiteReduce_sound` | `todo` |
+| RAT-5 | Residue of `a/b` at a root of `b` is `a(α)/b'(α)` | Bronstein tutorial §1.3, pp.8–9 discusses the residues; the formula itself is unverified | `Risch.residue` | `todo` |
+| RAT-6 | **Rothstein–Trager:** logarithmic part is `Σ cᵢ log(gcd(a - cᵢ b', b))` | Bronstein tutorial §1.3, p.9, eqs. (5)–(6); Rothstein 1977 and Trager 1976 not in `sources/` | `Risch.rothsteinTrager` | `todo` |
+| RAT-7 | Rational residue criterion: `∫ a/b` elementary iff all residues are constants | Bronstein tutorial §1.1 eq. (4), p.7 and §1.3, p.9 | `Risch.rational_criterion` | `todo` |
 | RAT-8 | Decision procedure for `∫ p/q` over `ℚ(x)` | composition of RAT-3..7 | `Risch.integrateRational` | `todo` |
 | RAT-9 | Correctness of RAT-8 (both directions) | composition | `Risch.integrateRational_sound` | `todo` |
 
@@ -156,7 +162,7 @@ proof-engineering risk in Phase 3.
 
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
-| EX-1 | `∫ exp(-x²) dx` is not elementary | Rosenlicht 1972 §5; Conrad | `Risch.gaussian_not_elementary` | `todo` |
+| EX-1 | `∫ exp(-x²) dx` is not elementary | Rosenlicht 1972 §6, p.971; Conrad Ex. 4.6 | `Risch.gaussian_not_elementary` | `todo` |
 | EX-2 | `∫ exp(x)/x dx` is not elementary | Risch 1969; Bronstein | `Risch.exp_div_x_not_elementary` | `todo` |
 | EX-3 | `∫ sin(x)/x dx` is not elementary | standard, via `exp(ix)` | `Risch.sin_div_x_not_elementary` | `todo` |
 | EX-4 | `∫ 1/log(x) dx` is not elementary (`li(x)`) | standard | `Risch.inv_log_not_elementary` | `todo` |
