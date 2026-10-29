@@ -267,8 +267,15 @@ For `L = K(t)` with `t` a monomial:
 
 1. **Hermite reduction** (or a variant): write `f = D(g) + h` with `h` having
    a squarefree denominator and no repeated poles.
-2. **Polynomial part:** if `t` is exponential, reduce the degree using
-   integration by parts; if `t` is primitive, solve a polynomial equation.
+2. **Polynomial part:** if `t` is hyperexponential and `D(t)/t` is not a
+   logarithmic derivative of a `K`-radical, write the polynomial part as
+   `p = Σ_{i=m}^{M} a_i t^i ∈ K[t, t⁻¹]`. For each `i ≠ 0`, solve the Risch
+   differential equation `D(v_i) + i (D(t)/t) v_i = a_i` for `v_i ∈ K`. If
+   any of them has no solution, `p` has no elementary integral over `K(t)`;
+   otherwise `q = Σ_{i≠0} v_i t^i` gives `p − D(q) = a_0 ∈ K`, which is
+   integrated over `K` (Bronstein, *Symbolic Integration I*, 2nd ed.,
+   Thm 5.9.1 and its proof, pp.160–161). If `t` is primitive, solve a
+   polynomial equation.
 3. **Residue / logarithmic part:** compute the residues of `h`; each nonzero
    residue must be a constant, and the corresponding logarithm argument is
    found by solving `D(u) = r u` (or via the Rothstein–Trager resultant).

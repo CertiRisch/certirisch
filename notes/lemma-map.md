@@ -133,7 +133,7 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
 | RISCH-1 | Polynomial part, primitive case: degree bound and ansatz | Bronstein SI-I §5.8, Thm 5.8.1, pp.157–158; Risch 1969 §3 (unverified) | `Risch.polynomialPartPrimitive` | `todo` |
-| RISCH-2 | Polynomial part, exponential case: integration by parts reduces degree | Bronstein SI-I §5.9, Thm 5.9.1, pp.160–161 (reduces each coefficient to a Risch d.e., not integration by parts); Risch 1969 §4 (unverified) | `Risch.polynomialPartExponential` | `todo` |
+| RISCH-2 | Polynomial part, hyperexponential case (`D t / t` not a logarithmic derivative of a `K`-radical): for `p = Σ a_i tⁱ ∈ K[t, t⁻¹]`, either some Risch d.e. `D v_i + i (D t / t) v_i = a_i` (`i ≠ 0`) has no solution in `K`, and then `p` has no elementary integral over `K(t)`, or `p − D(Σ_{i≠0} v_i tⁱ) = a_0 ∈ K` | Bronstein SI-I §5.9, Thm 5.9.1 and proof, pp.160–161; Risch 1969 §4 (unverified) | `Risch.polynomialPartExponential` | `todo` |
 | RISCH-3 | Residue criterion in a monomial extension | Bronstein SI-I §5.6, Thm 5.6.1, p.149; Risch 1969 §5 (unverified) | `Risch.residueCriterion` | `todo` |
 | RISCH-4 | Logarithmic part in a monomial extension (Rothstein–Trager variant) | Bronstein SI-I §5.6: Thm 5.6.1 and formula (5.8), p.149; Lazard–Rioboo–Trager variant pp.152–153 | `Risch.logarithmicPart` | `todo` |
 | RISCH-5 | **Risch differential equation** `D y + a y = b` in `K`, exponential case | Bronstein SI-I Ch. 6, pp.181–216 (§6.1 is only the normal part of the denominator); Risch 1969 §6 (unverified) | `Risch.solveRDE` | `todo` |
