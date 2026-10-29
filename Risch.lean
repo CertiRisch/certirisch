@@ -4,6 +4,8 @@ import Risch.Rational.Derivation
 import Risch.Rational.Hermite
 import Risch.Rational.Integrate
 import Risch.Rational.IntegrateSound
+import Risch.Rational.LogPart
+import Risch.Rational.NoInternalError
 import Risch.Rational.HermiteReduce
 import Risch.Rational.Poly
 import Risch.Rational.RatFn
