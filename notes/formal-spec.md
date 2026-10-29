@@ -389,9 +389,11 @@ the chosen encoding.
 3. **Tower representation.** `IntermediateField` towers vs a bundled
    `DifferentialTower` structure. The former reuses Mathlib; the latter is
    easier to recursed on.
-4. **Regularity.** Which exact regularity predicate? Risch 1969's "regular
-   elementary" vs Bronstein's "monomial". The definitions must agree on the
-   examples.
+4. **Regularity.** *Closed (2026-10-29).* A regular monomial is
+   transcendental over `K` with `Constants(K(t)) = Constants(K)` (§2.2,
+   Bronstein Def. 3.4.1 and Risch 1969 p.168); Bronstein's derivative
+   criteria (Thms 5.1.1–5.1.2) are lemma targets, not part of the
+   definition.
 5. **Function vs field statement.** Do the headline theorems quantify over
    differential fields (clean) or over `ℝ → ℝ` functions (compelling)? Start
    with fields; add a bridge to `Real.exp` later.
