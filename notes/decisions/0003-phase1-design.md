@@ -1,8 +1,7 @@
 # ADR 0003: Phase 1 design (rational integration)
 
 **Date:** 2026-10-29
-**Status:** accepted (2026-10-29), **except §6** (per-example verification),
-which is proposed and awaiting review.
+**Status:** accepted (2026-10-29), including §6 (per-example verification).
 **Deciders:** project lead
 
 Builds on ADR 0001 (first milestone: rational integrator, rational residues
@@ -297,9 +296,8 @@ assume Mathlib and CompPoly need no upstream changes.
 **Total for tasks 1–11: about 18–30 weeks (4–7 months).** That is above the
 2–4 months that ADR 0001 and `PLAN.md` give for Phase 1. Adopting CompPoly
 saved roughly 3–5 weeks of the in-house plan (tasks 1–2). Most of the
-remaining time is in Hermite (tasks 5–6) and the resultant (task 8). The
-`PLAN.md` estimate has not been changed here; that is for the project lead to
-decide.
+remaining time is in Hermite (tasks 5–6) and the resultant (task 8). `PLAN.md`
+now uses this estimate (18–30 weeks).
 
 **Phase 1 exit:** tasks 1–11 done.
 
@@ -310,7 +308,7 @@ decide.
 
 ---
 
-## 6. Per-example verification (proposed, awaiting review)
+## 6. Per-example verification (accepted 2026-10-29)
 
 **Question.** How does a concrete certificate check, for example
 "`∫ 2x/(x² − 2) = log(x² − 2)`", become a theorem without `native_decide`?
@@ -338,8 +336,8 @@ CompPoly `9be21b0`):
 - **Use `field_simp`/`ring` only for hand-written gallery examples**, where
   readability matters more than automation.
 
-**Working toy example** (scratch only, not committed; it would become
-`Test/Certificate.lean` after review). Every declaration depends only on
+**Working toy example** (scratch only, not committed; it becomes the model
+for task 7's checker and its tests). Every declaration depends only on
 `[propext, Classical.choice, Quot.sound]`. The whole file checks in about
 5 s.
 
@@ -401,7 +399,7 @@ guide (`CLAUDE.md` in the package) forbids `native_decide`. It recommends
 kernel-efficient checkers whose equivalence to the clean definition is proved
 once, and batching checks into one conjunction when `decide` is slow.
 
-**Open points for review.**
+**Open points** (to settle in tasks 7 and 11).
 
 - **Trust base.** `decide +kernel` trusts the kernel's reduction, like
   `rfl`. It is not `native_decide` and adds no axiom. It does bypass the
