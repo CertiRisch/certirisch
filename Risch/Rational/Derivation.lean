@@ -1,4 +1,4 @@
-import Mathlib.FieldTheory.RatFunc.Basic
+import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.Algebra.Polynomial.Derivation
 import Mathlib.RingTheory.Derivation.DifferentialRing
 
@@ -149,5 +149,25 @@ lemma ratDeriv_algebraMap (p : K[X]) :
     simp
   rw [h, ratDeriv_mk p 1 one_ne_zero]
   simp [ratDerivAux]
+
+section Instance
+
+variable [Differential K] [Fact (∀ c : K, c′ = 0)]
+
+/-- `X′ = 1` in `K(X)`. -/
+@[simp]
+lemma deriv_X : (RatFunc.X : RatFunc K)′ = 1 := by
+  change ratDeriv RatFunc.X = 1
+  rw [← RatFunc.algebraMap_X, ratDeriv_algebraMap]
+  simp
+
+/-- `c′ = 0` in `K(X)` for every `c : K`. -/
+@[simp]
+lemma deriv_C (c : K) : (RatFunc.C c : RatFunc K)′ = 0 := by
+  change ratDeriv (RatFunc.C c) = 0
+  rw [← RatFunc.algebraMap_C, ratDeriv_algebraMap]
+  simp
+
+end Instance
 
 end Risch

@@ -22,16 +22,10 @@ local instance : Differential ℚ := ⟨0⟩
 local instance : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_apply c⟩
 
 /-- `X′ = 1`. -/
-theorem smoke_deriv_X : (RatFunc.X : RatFunc ℚ)′ = 1 := by
-  change ratDeriv RatFunc.X = 1
-  rw [← RatFunc.algebraMap_X, ratDeriv_algebraMap]
-  simp
+theorem smoke_deriv_X : (RatFunc.X : RatFunc ℚ)′ = 1 := deriv_X
 
 /-- `c′ = 0` for every `c : ℚ`. -/
-theorem smoke_deriv_C (c : ℚ) : (RatFunc.C c : RatFunc ℚ)′ = 0 := by
-  change ratDeriv (RatFunc.C c) = 0
-  rw [← RatFunc.algebraMap_C, ratDeriv_algebraMap]
-  simp
+theorem smoke_deriv_C (c : ℚ) : (RatFunc.C c : RatFunc ℚ)′ = 0 := deriv_C c
 
 /-- `X` is not a constant, so the derivation is not zero. -/
 example : (RatFunc.X : RatFunc ℚ) ∉ Constants (RatFunc ℚ) := by
