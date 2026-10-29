@@ -302,9 +302,13 @@ embedding `ℚ(x) → C(x)`:
 - **Rational residues.** It returns an antiderivative over `ℚ(x)` (with
   logarithms of elements of `ℚ(x)`), checked by differentiation and then
   transported.
-- **Algebraic residues.** It returns `needsAlgebraicExtension` with the
-  minimal polynomials. This is not a "no": every rational function has an
-  elementary integral over `C(x)` (Bronstein Ch. 2, p.35).
+- **Algebraic residues.** It returns `needsAlgebraicExtension p`, where `p`
+  is a nonconstant factor, with no rational root, of the resultant of the
+  logarithmic part (`logResultant`); `p` need not be irreducible and is not a
+  list of minimal polynomials. That the roots of this resultant are the
+  residues (Bronstein Thm 2.4.1(i), p.47) is Phase 2. This is not a "no":
+  every rational function has an elementary integral over `C(x)` (Bronstein
+  Ch. 2, p.35).
 
 The first milestone handles rational residues only (ADR 0001). The
 representation is designed in `notes/decisions/0003-phase1-design.md`.

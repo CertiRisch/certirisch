@@ -289,7 +289,7 @@ assume Mathlib and CompPoly need no upstream changes.
 | 2 | ~~extended gcd~~ — merged into 1 (CompPoly `xgcd_toPoly_eq_xgcd`, `gcdMonic_toPoly_eq_normalize_gcd`) | — | — |
 | 3 | `Risch.RatFn`: `den_ne_zero` field, `IsReduced` predicate, normalization, `toRatFunc` | `toRatFunc_add`, `toRatFunc_mul`, `toRatFunc_deriv`; normalization produces `IsReduced` | 1–2 weeks |
 | 4 | Squarefree factorization (Yun, Bronstein §1.7, p.32) on `Risch.Poly` | product equals the input; factors squarefree and pairwise coprime | 2–3 weeks |
-| 4a | Completeness of Yun (lemma-map RAT-1a): `squarefreeFactor A ≠ none` for `A ≠ 0` (Bronstein Lemmas 1.7.1–1.7.2, pp.28–31). Required before Phase 1 exit: completeness of `integrateRational` depends on it. Schedule no later than task 9 (added 2026-10-29) | proved, no `sorry` | 1–2 weeks (estimate, unreviewed) |
+| 4a | Completeness of Yun (lemma-map RAT-1a): `squarefreeFactor A ≠ none` for `A ≠ 0` (Bronstein Lemmas 1.7.1–1.7.2, pp.28–31). Scheduled no later than task 9 (added 2026-10-29). *Corrected after the independent review (2026-10-29):* the original note said completeness of `integrateRational` depends on it; it does not, since `hermiteReduce` does not call `squarefreeFactor` and neither `integrateRational_ne_internalError` nor `integrateRational_complete` uses this result. A standalone result | proved, no `sorry` | 1–2 weeks (estimate, unreviewed) |
 | 4b | `integrateRational` never returns `internalError` on rational-residue inputs (needs Bronstein SI-I Thm 2.4.1(ii), p.47). Required before Phase 1 exit. Schedule alongside 4a, no later than task 9 (added 2026-10-29) | proved, no `sorry` | unestimated |
 | 5 | Abstract `exists_hermite` over `RatFunc K` | as approved in §1; sanity tests | 2–4 weeks |
 | 6 | Executable `hermiteReduce` and `hermiteReduce_spec`, with the divisibility clauses | spec proved; Example 2.2.1 by `#eval` | 2–3 weeks |
@@ -300,7 +300,7 @@ assume Mathlib and CompPoly need no upstream changes.
 | 9 | `integrateRational_sound` (Liouville form, docstring per §3) | both branches as in §3 | 1–2 weeks |
 | 10 | Transport to `C(x)` along `RatFunc.map` | `map` commutes with `d/dx`; corollary over `AlgebraicClosure ℚ` | 1–2 weeks |
 | 11 | Corpus: 50 rational integrands, SymPy cross-check | every positive answer checked by the task-7 checker (§6) | 1–2 weeks |
-| 12 | Rational Liouville lemma; `¬ HasElementaryIntegral (RatFunc ℚ) f` in the `needsAlgebraicExtension` branch | stretch goal; otherwise first task of Phase 2 | 3–5 weeks |
+| 12 | Rational Liouville lemma; `¬ HasElementaryIntegral (RatFunc ℚ) f` in the `needsAlgebraicExtension` branch; the roots of `logResultant f` are the residues of `f` (Bronstein Thm 2.4.1(i), p.47, needs residues at algebraic points; moved here from the Phase 1 exit criterion, 2026-10-29) | stretch goal; otherwise first task of Phase 2 | 3–5 weeks |
 
 **Total for tasks 1–11: about 18–30 weeks (4–7 months).** That is above the
 2–4 months that ADR 0001 and `PLAN.md` give for Phase 1. Adopting CompPoly
@@ -311,7 +311,14 @@ now uses this estimate (18–30 weeks).
 **Phase 1 exit:** tasks 1–11, 4a and 4b done.
 
 - `integrateRational` is executable and proved sound on all inputs, and
-  complete (returns `integral`) on inputs with rational residues.
+  complete in the provable form: if the resultant of the logarithmic part
+  of `f` (`logResultant`, canonical by uniqueness of the logarithmic part)
+  splits over `ℚ`, it returns `integral` (`integrateRational_complete`).
+  With soundness: it returns `integral` exactly when that resultant splits
+  (`integrateRational_integral_iff`). *Revised 2026-10-29 after the
+  independent review;* the original wording, "on inputs with rational
+  residues", needs Thm 2.4.1(i) (the roots of the resultant are the
+  residues), which moves to Phase 2 with task 12.
 - The SymPy cross-check passes.
 - The checker verifies every positive answer.
 

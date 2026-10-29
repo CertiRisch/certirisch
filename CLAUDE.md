@@ -131,8 +131,16 @@ Resolved by `notes/decisions/0002-base-field.md`:
 - the `sin x / x` encoding.
 
 Resolved by `notes/decisions/0003-phase1-design.md` (accepted): Phase 1
-design; the `Algebra ℚ (RatFunc ℚ)` diamond is handled by test policy (§4),
-with no new instance.
+design; the `Algebra ℚ (RatFunc ℚ)` diamond is handled by test policy (§4).
+The separate `Algebra ℤ (RatFunc K)` diamond needs the scoped instance
+`Risch.ratFuncIntAlgebra` (`notes/mathlib-diamond.md`).
+
+Approved 2026-10-29 (independent review): scoped instances
+`Risch.instDifferentialRat` (`Differential ℚ := ⟨0⟩`) and
+`Risch.instFactRatDerivZero`; `IsLogPart`, `rationalLogPart`,
+`logResultant`; the Phase 1 exit criterion is now
+`integrateRational_integral_iff` (ADR 0003 §5), with Bronstein Thm
+2.4.1(i) moved to Phase 2 (task 12).
 
 Need human decisions:
 
