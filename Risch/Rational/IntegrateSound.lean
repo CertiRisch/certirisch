@@ -143,8 +143,8 @@ lemma decompose_spec [Differential ℚ] [Fact (∀ c : ℚ, c′ = 0)] (f : RatF
   claim: `f = g′ + P + A/D` with `D` squarefree, `deg A < deg D`,
   `gcd(A, D) = 1`, and `p` nonconstant, without rational roots, dividing
   `R = res_x(D, A − z·D′)` (sizes `(deg D, deg D − 1)`).
-* `internalError`: no claim (a producer bug; task 4b proves it does not occur
-  on rational-residue inputs). -/
+* `internalError`: no claim (a producer bug; it never occurs, by
+  `integrateRational_ne_internalError`, task 4b). -/
 theorem integrateRational_sound [Differential ℚ] [Fact (∀ c : ℚ, c′ = 0)]
     (f : RatFn ℚ) :
     match integrateRational f with
