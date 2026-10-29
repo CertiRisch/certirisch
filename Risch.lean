@@ -6,6 +6,7 @@ import Risch.Rational.HermiteReduce
 import Risch.Rational.Poly
 import Risch.Rational.RatFn
 import Risch.Rational.Residue
+import Risch.Rational.Resultant
 import Risch.Rational.Squarefree
 
 /-!
