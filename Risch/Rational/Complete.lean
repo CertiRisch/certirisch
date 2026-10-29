@@ -4,7 +4,9 @@ import Risch.Rational.NoInternalError
 # Completeness of `integrateRational` (provable form)
 
 `integrateRational_complete`: if the resultant of the logarithmic part of `f`
-splits over `ℚ`, the integrator returns `integral`.
+splits over `ℚ`, the integrator returns `integral`. With soundness and
+`integrateRational_ne_internalError` this gives `integrateRational_integral_iff`:
+**`integrateRational` decides whether `logResultant f` splits over `ℚ`.**
 
 This is not the statement "the roots of `R` are the residues" (Bronstein,
 *Symbolic Integration I*, 2nd ed., Thm 2.4.1(i), p.47), which needs residues
@@ -68,5 +70,32 @@ theorem integrateRational_complete (f : RatFn ℚ) (h : (logResultant f.toRatFun
       (fun h0 => Nat.pos_iff_ne_zero.mp hdeg (Polynomial.natDegree_eq_of_degree_eq_some h0))
     exact absurd ha (hroots a)
   · exact absurd hres (integrateRational_ne_internalError f)
+
+/-- An `integral` answer means the resultant splits: the integrator only
+certifies when the resultant deflates to a constant over the rational roots
+it found. -/
+theorem logResultant_splits_of_integral {f : RatFn ℚ} {c : IntegralCert ℚ}
+    (h : integrateRational f = .integral c) : (logResultant f.toRatFunc).Splits := by
+  rw [logResultant_decompose]
+  simp only [integrateRational] at h
+  split_ifs at h with h1 h2 hm h3
+  · apply Polynomial.Splits.of_natDegree_le_one
+    have := natDegree_rtResultantMath_le (toPoly (decompose f).2.2.1)
+      (toPoly (decompose f).2.2.2)
+    rw [natDegree_toPoly] at h1
+    omega
+  · have hdeg := (decompose_spec f).2.2.2.2 h1
+    rw [← Poly.toPoly_rtResultant _ _ hdeg]
+    exact splits_of_deflateRoots_natDegree_eq_zero (rtResultant_toPoly_ne_zero f h1) h2
+  · have hdeg := (decompose_spec f).2.2.2.2 h1
+    rw [← Poly.toPoly_rtResultant _ _ hdeg]
+    exact splits_of_deflateRoots_natDegree_eq_zero (rtResultant_toPoly_ne_zero f h1)
+      (by rwa [deflateRoots_append])
+
+/-- **`integrateRational` decides whether the logarithmic part's resultant
+splits over `ℚ`**: it returns `integral` exactly when `logResultant f` splits. -/
+theorem integrateRational_integral_iff (f : RatFn ℚ) :
+    (∃ c, integrateRational f = .integral c) ↔ (logResultant f.toRatFunc).Splits :=
+  ⟨fun ⟨_, h⟩ => logResultant_splits_of_integral h, integrateRational_complete f⟩
 
 end Risch
