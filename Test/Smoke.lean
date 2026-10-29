@@ -15,6 +15,12 @@ namespace Risch
 open scoped Differential
 open Polynomial
 
+/-- `ℚ` with the zero derivation (its only derivation), so that the scoped
+instance `Risch.instDifferentialRatFunc` applies to `ℚ(X)`. -/
+local instance : Differential ℚ := ⟨0⟩
+
+local instance : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_apply c⟩
+
 /-- `X′ = 1`. -/
 theorem smoke_deriv_X : (RatFunc.X : RatFunc ℚ)′ = 1 := by
   change ratDeriv RatFunc.X = 1

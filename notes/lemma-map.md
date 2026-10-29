@@ -109,7 +109,7 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 |---|---|---|---|---|
 | RAT-0a | The quotient-rule formula `(p′q − pq′)/q²` depends only on `p/q` | Conrad Remark 4.5, pp.8–9 (d/dX on `C(X)` via the quotient rule) | `Risch.ratDerivAux_wellDefined` | `proved` |
 | RAT-0b | `d/dX` on `K(X)` is additive and satisfies Leibniz | Conrad Remark 4.5, pp.8–9 | `Risch.ratDeriv_add`, `Risch.ratDeriv_mul`, `Risch.ratDeriv_zero`, `Risch.ratDeriv_one` | `proved` |
-| RAT-0c | `d/dX` is a `Derivation ℤ`, giving `Differential (RatFunc K)` | design | `Risch.ratDerivation`, instance `Risch.instDifferentialRatFunc_risch` | `proved` |
+| RAT-0c | `d/dX` is a `Derivation ℤ`, giving `Differential (RatFunc K)` | design | `Risch.ratDerivation`; scoped instance `Risch.instDifferentialRatFunc` (`open scoped Risch`; needs `[Differential K] [Fact (∀ c : K, c′ = 0)]`) | `proved` |
 | RAT-0d | `d/dX` extends the polynomial derivative | elementary | `Risch.ratDeriv_algebraMap` | `proved` |
 | RAT-0e | `X′ = 1` and `(C c)′ = 0` | elementary | `Risch.smoke_deriv_X`, `Risch.smoke_deriv_C` (in `Test/Smoke.lean`, so not covered by the axiom audit) | `todo` |
 | RAT-0f | Mathlib's generic `Derivation` lemmas (`Derivation.leibniz`, …) apply to this instance | design | — (fails: `ratDerivation` uses `Ring.toIntAlgebra`, instance search finds `RatFunc.instAlgebraOfPolynomial ℚ ℤ`) | `blocked` |

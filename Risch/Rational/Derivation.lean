@@ -16,6 +16,7 @@ it lets us state `F′ = f` for `F, f : K(X)`.
 namespace Risch
 
 open Polynomial
+open scoped Differential
 
 variable {K : Type*} [Field K]
 
@@ -129,8 +130,16 @@ noncomputable def ratDerivation :
         simp only [smul_eq_mul]
         ring)
 
-/-- `K(X)` is a differential field with `X′ = 1` and `c′ = 0` for `c : K`. -/
-noncomputable instance : Differential (RatFunc K) := ⟨ratDerivation⟩
+/-- `K(X)` with `d/dX` is a differential field with `X′ = 1` and `c′ = 0` for
+`c : K`.
+
+Scoped (`open scoped Risch`), not global, and only for `K` with the trivial
+derivation (the `Fact` argument): over a differential field `K`, the
+derivation of `K(t)` must extend the one on `K`, which `ratDerivation` does
+not. -/
+noncomputable scoped instance instDifferentialRatFunc [Differential K]
+    [Fact (∀ c : K, c′ = 0)] : Differential (RatFunc K) :=
+  ⟨ratDerivation⟩
 
 lemma ratDeriv_algebraMap (p : K[X]) :
     ratDeriv (algebraMap K[X] (RatFunc K) p) =
