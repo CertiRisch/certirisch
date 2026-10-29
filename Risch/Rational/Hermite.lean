@@ -133,6 +133,49 @@ theorem exists_hermite (f : RatFunc K) :
   rw [RatFunc.num_div_denom] at hf
   exact ⟨_, _, hf, hsq, RatFunc.denom_div_dvd _ _, RatFunc.denom_div_dvd _ _⟩
 
+/-- **`1/x` is not a derivative** in `K(x)` (ADR 0003 §1). Proved by order of
+vanishing at `0` rather than via `residue`: write `g = P/(xᵏQ)` with `x ∤ Q`.
+If `k = 0`, `g′ = 1/x` gives `x(P′Q − PQ′) = Q²`, so `x ∣ Q`. If `k ≥ 1`, it
+gives `k·P·Q = x·(…)`, so `x ∣ P`, contradicting `gcd(P, xᵏQ) = 1`. -/
+theorem not_exists_deriv_eq_inv_X : ¬ ∃ g : RatFunc K, g′ = RatFunc.X⁻¹ := by
+  rintro ⟨g, hg⟩
+  change ratDeriv g = _ at hg
+  rw [← RatFunc.num_div_denom g, ← RatFunc.algebraMap_X] at hg
+  set P := g.num
+  have hcop : IsCoprime P g.denom := RatFunc.isCoprime_num_denom g
+  obtain ⟨k, Q, hXQ, hD⟩ := WfDvdMonoid.max_power_factor g.denom_ne_zero irreducible_X
+  rw [hD] at hg hcop
+  have hD0 : X ^ k * Q ≠ 0 := hD ▸ g.denom_ne_zero
+  -- the polynomial identity `(P′D − PD′)·x = D²`
+  have hpoly : (derivative P * (X ^ k * Q) - P * derivative (X ^ k * Q)) * X =
+      (X ^ k * Q) ^ 2 := by
+    apply RatFunc.algebraMap_injective K
+    rw [ratDeriv_div _ hD0, div_eq_iff (pow_ne_zero 2 (RatFunc.algebraMap_ne_zero hD0))] at hg
+    simp only [map_mul, map_sub, map_pow] at hg ⊢
+    rw [hg]
+    have hx : ι (X : K[X]) ≠ 0 := RatFunc.algebraMap_ne_zero X_ne_zero
+    field_simp
+  have hX := prime_X (R := K)
+  match k, hpoly, hcop with
+  | 0, hpoly, _ =>
+    refine hXQ (hX.dvd_of_dvd_pow (n := 2) ⟨derivative P * Q - P * derivative Q, ?_⟩)
+    simp only [pow_zero, one_mul] at hpoly
+    linear_combination -hpoly
+  | n + 1, hpoly, hcop =>
+    simp only [derivative_mul, derivative_pow, derivative_X, Nat.add_sub_cancel] at hpoly
+    have hcancel : X ^ (n + 1) * (X * derivative P * Q - C ((n + 1 : ℕ) : K) * P * Q -
+        X * P * derivative Q - X ^ (n + 1) * Q ^ 2) = 0 := by
+      linear_combination hpoly
+    have hkey := (mul_eq_zero.mp hcancel).resolve_left (pow_ne_zero _ X_ne_zero)
+    have hdvd : X ∣ C ((n + 1 : ℕ) : K) * P * Q :=
+      ⟨derivative P * Q - P * derivative Q - X ^ n * Q ^ 2, by linear_combination -hkey⟩
+    rcases hX.dvd_or_dvd hdvd with h | h
+    · rcases hX.dvd_or_dvd h with h | h
+      · exact not_isUnit_X (isUnit_of_dvd_unit h (isUnit_C.mpr (Ne.isUnit (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)))))
+      · exact not_isUnit_X (hcop.isUnit_of_dvd' h (dvd_mul_of_dvd_left (dvd_pow_self X
+          (Nat.succ_ne_zero n)) Q))
+    · exact hXQ h
+
 end Instance
 
 end Risch
