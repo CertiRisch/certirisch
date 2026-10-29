@@ -25,6 +25,8 @@ lemmas the project relies on are audited by `scripts/check_axioms.sh` (see
   division with remainder;
 * `CompPoly.CPolynomial.xgcd_toPoly_eq_xgcd`,
   `gcdMonic_toPoly_eq_normalize_gcd` — gcd and Bézout coefficients.
+* `CompPoly.CPolynomial.CLagrange.cinterpolate_eq_interpolate` — Lagrange
+  interpolation.
 -/
 
 namespace Risch

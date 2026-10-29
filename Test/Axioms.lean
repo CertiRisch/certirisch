@@ -48,7 +48,8 @@ def compPolyBridge : List Lean.Name :=
    ``CompPoly.CPolynomial.div_toPoly_eq_div,
    ``CompPoly.CPolynomial.mod_toPoly_eq_smul_mod,
    ``CompPoly.CPolynomial.xgcd_toPoly_eq_xgcd,
-   ``CompPoly.CPolynomial.gcdMonic_toPoly_eq_normalize_gcd]
+   ``CompPoly.CPolynomial.gcdMonic_toPoly_eq_normalize_gcd,
+   ``CompPoly.CPolynomial.CLagrange.cinterpolate_eq_interpolate]
 
 open Lean Elab Command in
 #eval show CommandElabM Unit from do
