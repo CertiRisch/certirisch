@@ -31,3 +31,16 @@ jobs:
         run: |
           chmod +x scripts/check_axioms.sh
           ./scripts/check_axioms.sh
+
+      - name: Test files
+        run: |
+          shopt -s nullglob
+          files=(Test/*.lean)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "error: no Test/*.lean files found" >&2
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            echo "== $f"
+            lake env lean "$f"
+          done
