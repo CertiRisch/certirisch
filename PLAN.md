@@ -77,7 +77,7 @@ risch/
 │       ├── Elab.lean              -- notation / tactics if needed
 │       └── NormNum.lean           -- small normalization helpers
 ├── Test/
-│   ├── Smoke.lean                 -- 50 hand-picked integrals
+│   ├── Smoke.lean                 -- sanity tests for d/dX on ℚ(X): X′ = 1, c′ = 0, X not constant
 │   └── Corpus/                    -- generated from SymPy / Rubi / Bronstein
 ├── Bench/
 ├── notes/
@@ -228,8 +228,9 @@ theorem, not a comment.
 
 ```lean
 /-- The Gaussian integral is not elementary. -/
+-- L = ℚ(x)(t) with t′ = -2 * x * t; the integrand t lies in L, not in ℚ(x).
 theorem gaussian_not_elementary :
-    ¬ HasElementaryIntegral (K := ℚ(x)) (gaussianMonomial) := ...
+    ¬ HasElementaryIntegral L t := ...
 
 /-- `exp x / x` is not elementary. -/
 theorem exp_over_x_not_elementary : ...
@@ -251,8 +252,10 @@ lemma about the standard model.
 Tasks:
 
 - [x] Install `elan` + Lean 4, create the Lake package, pin Mathlib.
-- [x] Add CI: `lake build`, `lake exe lint`, `#print axioms` check, `sorry` grep.
-- [x] Write `notes/formal-spec.md` with the exact definitions above.
+- [x] Add CI: `lake build`, `#print axioms` check, `sorry` grep.
+- [ ] Add CI lint step (`lake exe lint`).
+- [ ] Write `notes/formal-spec.md` with the exact definitions above (the Lean
+  blocks are sketches and do not compile yet).
 - [x] Write `notes/lemma-map.md`: paper lemma → Lean name → status.
 - [ ] Build the 50-integral smoke corpus.
 - [ ] Read Rosenlicht (1972) and Churchill (2006) line by line.
@@ -263,8 +266,7 @@ definitions; the smoke corpus is committed.
 Status (2026-10-29): `lake build` is green on Lean 4.35.0 / Mathlib v4.35.0;
 `Risch/DifferentialAlgebra/Basic.lean` defines `Constants` on top of Mathlib's `Differential`
 and proves the basic closure lemmas. The CI lint step is not yet enabled (no
-`lake exe lint` target), so that checkbox is marked done only for build,
-axioms, and the `sorry` grep.
+`lake exe lint` target), so it has its own unchecked box.
 
 ### Phase 1 — Rational integration (2–4 months)
 
