@@ -11,6 +11,7 @@ import Risch.Rational.RationalRoots
 import Risch.Rational.Residue
 import Risch.Rational.Resultant
 import Risch.Rational.RothsteinTrager
+import Risch.Rational.Transport
 import Risch.Rational.Squarefree
 
 /-!

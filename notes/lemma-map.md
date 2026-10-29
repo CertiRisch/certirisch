@@ -140,6 +140,7 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RAT-9a | On rational-residue inputs `integrateRational` never returns `internalError` (ADR 0003 task 4b; required for Phase 1 exit) | Bronstein SI-I Thm 2.4.1(ii), p.47 | — (evidence: 75-input family in `Test/Integrate.lean`) | `todo` |
 | RAT-9 | Correctness of RAT-8: `integral` gives the Liouville-form identity with all `Gᵢ ≠ 0`; `needsAlgebraicExtension p` gives `f = g′ + P + A/D` (`D` squarefree, `deg A < deg D`, coprime) with `p` nonconstant, no rational root, `p ∣ res_x(D, A − z·D′)`; `internalError` no claim (statement approved 2026-10-29, task 9) | composition | `Risch.integrateRational_sound` | `proved` |
 | RAT-10 | Certificate checker for rational integrals: `checkIntegral f c = true` iff `f = v′ + Σ cᵢ·Gᵢ′/Gᵢ` in `K(x)` with every `Gᵢ ≠ 0` (ADR 0003 §6, task 7) | design | `Risch.IntegralCert`, `Risch.checkIntegral` (definitions approved 2026-10-29), `Risch.checkIntegral_sound`, `Risch.checkIntegral_complete`; tests in `Test/Checker.lean` | `proved` |
+| RAT-11 | Transport `ℚ(x) → C(x)`: the coefficient map along `φ : K →+* L` commutes with `d/dx` (hence with `′` and `logDeriv`); an `integral` answer of `integrateRational` is a Liouville-form identity in `C(x)` for every `C` of characteristic 0 with the trivial derivation, in particular `AlgebraicClosure ℚ` (ADR 0002, ADR 0003 §2, task 10) | design | `Risch.ratFuncMap`, `Risch.ratDeriv_ratFuncMap`, `Risch.integrateRational_integral_map`, `Risch.integrateRational_integral_algebraicClosure` | `proved` |
 
 ---
 
