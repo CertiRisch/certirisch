@@ -120,16 +120,45 @@ integrands hit the limit (ADR 0003, task 8b).
 
 ## Status
 
-Bootstrap complete (2026-10-29): the literature review, bibliography, source
-archive, formal specification, project plan, and lemma map are in place. The
-Lean package builds against Lean 4.35.0 and Mathlib `v4.35.0`, with
-`Constants` (on top of Mathlib's `Differential`) in
-`Risch/DifferentialAlgebra/Basic.lean`, a
-smoke test, an axiom audit, and CI.
+As of 2026-10-29, Phase 1 (rational integration) tasks 1–10 of ADR 0003 are
+done. Everything below is proved in Lean with no `sorry`, and every
+declaration depends only on `propext`, `Classical.choice` and `Quot.sound`
+(`scripts/check_axioms.sh`). Lemma-by-lemma status: `notes/lemma-map.md`.
 
-Not yet done: the 50-integral corpus, the reading pass over Rosenlicht and
-Churchill, and every mathematical theorem after the definitions. See
-`PLAN.md` §9.
+Proved:
+
+- The derivation `d/dx` on `K(x)` (`Risch.ratDerivation`), with `x′ = 1` and
+  `c′ = 0`.
+- Executable polynomials and rational functions (CompPoly-backed `Risch.Poly`,
+  `Risch.RatFn`) with their meaning in Mathlib's `RatFunc`.
+- Squarefree factorization (Yun), validated, with soundness
+  (`squarefreeFactor_spec`).
+- Hermite reduction: existence (`exists_hermite`) and the executable
+  `hermiteReduce` with `hermiteReduce_spec`, reproducing Bronstein's
+  Example 2.2.1.
+- Residues at points of `K`; the residue of a derivative is zero
+  (`residue_deriv_eq_zero`); `1/x` is not a derivative
+  (`not_exists_deriv_eq_inv_X`).
+- The certificate checker for `∫ f = v + Σ cᵢ log Gᵢ`, sound and complete
+  (`checkIntegral_sound`, `checkIntegral_complete`).
+- Executable resultants and the Rothstein–Trager resultant, equal to
+  Mathlib's `Polynomial.resultant` (`toPoly_resultant`,
+  `toPoly_rtResultant`); rational roots, sound and complete.
+- The rational integrator `integrateRational` and its soundness
+  (`integrateRational_sound`): an `integral` answer is a Liouville-form
+  identity `f = v′ + Σ cᵢ·Gᵢ′/Gᵢ`; `needsAlgebraicExtension p` exhibits
+  irrational residues. Transported to `C(x)` for any characteristic-0 `C`,
+  including `AlgebraicClosure ℚ`.
+
+Not yet done:
+
+- Completeness of Yun's algorithm (task 4a) and that `integrateRational`
+  never returns `internalError` on rational-residue inputs (task 4b); both
+  are required for the Phase 1 exit.
+- The 50-integrand corpus with the SymPy cross-check (task 11, in progress).
+- `HasElementaryIntegral` and Liouville's theorem (Phase 2); the
+  transcendental Risch algorithm (Phase 3). An `integral` answer is an
+  identity in `K(x)`, not yet a statement about elementary extensions.
 
 ## Contributing
 
