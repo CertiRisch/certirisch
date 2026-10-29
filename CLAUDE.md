@@ -93,6 +93,13 @@ only against the zero derivation.
   the project builds this (`Risch/Rational/Derivation.lean`).
 - Executable code and specifications are separate: computable `def`s with
   proofs relating them to Mathlib's noncomputable objects.
+- `Risch.RatFn`'s `=` is **representational** equality (`1/2 ≠ 2/4`).
+  Checkers and soundness statements compare `RatFn` values with
+  `RatFn.Equiv`, or with `=` only after `RatFn.normalize`, never with `=` on
+  unnormalized data.
+- Kernel-side checks (`decide +kernel`) must not compute gcds. Certificates
+  carry Bézout coefficients and similar evidence, so the kernel only
+  multiplies and compares (ADR 0003 §6).
 
 ## Mathematical sources
 
