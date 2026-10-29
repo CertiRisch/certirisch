@@ -5,6 +5,9 @@
 %  Convention:
 %    file = {...}   local PDF is in ../sources/
 %    note = {...}   access status / why it matters
+%    localcopy = {...}  copyrighted PDF kept in ../sources/ on the
+%                       maintainer's machine only (gitignored; see
+%                       ../sources/SOURCES.md, "Local copies")
 %  Paywalled items have no file field.  Please do not redistribute
 %  copyrighted PDFs; the local copies are for research use only.
 % =====================================================================
@@ -74,7 +77,9 @@
   year      = {1979},
   pages     = {743--759},
   doi       = {10.2307/2373917},
-  note      = {Structure theory for elementary functions; paywalled.}
+  localcopy = {Risch-AlgebraicPropertiesElementary-1979.pdf},
+  note      = {Structure theory for elementary functions; paywalled. Local
+               copy is the JSTOR scan.}
 }
 
 @techreport{risch1968sdc,
@@ -119,9 +124,12 @@
   title     = {Integration in Finite Terms: Liouville's Theory of Elementary
                Methods},
   publisher = {Columbia University Press},
+  address   = {New York},
   year      = {1948},
   doi       = {10.7312/ritt91596},
-  note      = {Classical book-length treatment; historical notation.}
+  localcopy = {ritt-integration-in-finite-terms.pdf},
+  note      = {Classical book-length treatment; historical notation. Also
+               reprinted in facsimile in Raab--Singer (2022), pp.~31--136.}
 }
 
 @article{ostrowski1946,
@@ -220,9 +228,13 @@
   author    = {Geddes, Keith O. and Czapor, Stephen R. and Labahn, George},
   title     = {Algorithms for Computer Algebra},
   publisher = {Kluwer Academic Publishers},
+  address   = {Boston},
   year      = {1992},
-  note      = {Chapter 12, ``The Risch Integration Algorithm'', is a clear
-               textbook account.}
+  isbn      = {0-7923-9259-0},
+  localcopy = {geddes-czapor-labahn-algorithms-for-computer-algebra.pdf},
+  note      = {Chapter 11, ``Integration of Rational Functions'' (p.~473),
+               and Chapter 12, ``The Risch Integration Algorithm''
+               (pp.~511--573), are a clear textbook account.}
 }
 
 @article{raab2013,
@@ -241,10 +253,15 @@
   series    = {Texts \& Monographs in Symbolic Computation},
   publisher = {Springer},
   year      = {2022},
+  isbn      = {978-3-030-98767-1},
   doi       = {10.1007/978-3-030-98767-1},
-  note      = {Reprints Risch 1968/1969/1970 and Rosenlicht 1972 with modern
-               commentary. The best single entry point to the primary
-               literature.}
+  localcopy = {raab-singer-integration-in-finite-terms-fundamental-sources.pdf},
+  note      = {Reprints Rosenlicht 1972 (pp.~1--10, facsimile), Ritt 1948
+               (pp.~31--136, facsimile), a revised version of Risch's 1968
+               algebraic-case report (pp.~203--220) and Trager's 1984 thesis
+               (pp.~235--296, retypeset), each followed by commentary
+               (Singer, Khovanskii, Raab, Trager). The best single entry
+               point to the primary literature.}
 }
 
 @incollection{raab2022comments,
@@ -254,8 +271,9 @@
   booktitle = {Integration in Finite Terms: Fundamental Sources},
   publisher = {Springer},
   year      = {2022},
-  pages     = {217--229},
+  pages     = {221--233},
   doi       = {10.1007/978-3-030-98767-1_6},
+  localcopy = {raab-singer-integration-in-finite-terms-fundamental-sources.pdf},
   note      = {Explains what Risch's algebraic-case report does and does not
                establish; essential for scoping.}
 }
@@ -281,7 +299,12 @@
   year      = {2025},
   pages     = {42--51},
   doi       = {10.1145/3747199.3747545},
-  note      = {Recent progress on the reduction step for primitive towers;
+  eprint    = {2510.13456},
+  archiveprefix = {arXiv},
+  localcopy = {du-gao-li-li-complete-reduction-for-derivatives-in-a-primitive-tower.pdf},
+  note      = {Local copy is the arXiv preprint (v1, 15 Oct 2025); the
+               ISSAC page numbers are not verified against it.
+               Recent progress on the reduction step for primitive towers;
                relevant to a modern verified implementation.}
 }
 
@@ -351,6 +374,7 @@
   year      = {1992},
   pages     = {108--116},
   doi       = {10.1145/143242.143284},
+  localcopy = {richardson-elementary-constant-problem.pdf},
   note      = {Algorithms for zero recognition conditional on Schanuel.}
 }
 
@@ -362,6 +386,7 @@
   year      = {1994},
   pages     = {285--290},
   doi       = {10.1145/190347.190429},
+  localcopy = {richardson-fitch-the-identity-problem-for-elementary-functions-and-constants.pdf},
   note      = {Further development of the constant problem.}
 }
 
@@ -385,9 +410,12 @@
 @book{kaplansky1957,
   author    = {Kaplansky, Irving},
   title     = {An Introduction to Differential Algebra},
+  series    = {Publications de l'Institut de Math\'ematique de
+               l'Universit\'e de Nancago},
   publisher = {Hermann},
   address   = {Paris},
   year      = {1957},
+  localcopy = {kaplansky-intro-to-differential-algebra.pdf},
   note      = {Short classical introduction.}
 }
 
@@ -395,7 +423,9 @@
   author    = {Kolchin, Ellis R.},
   title     = {Differential Algebra and Algebraic Groups},
   publisher = {Academic Press},
+  address   = {New York and London},
   year      = {1973},
+  localcopy = {kolchin-differential-algebra-and-algebraic-groups.pdf},
   note      = {The comprehensive reference for differential algebra.}
 }
 
@@ -407,8 +437,12 @@
   publisher = {Springer},
   year      = {2003},
   doi       = {10.1007/978-3-642-55750-7},
+  localcopy = {van-der-put-singer-galois-theory-of-linear-differential-equations.pdf},
   note      = {Liouvillian extensions, differential Galois theory, and the
-               algebraic perspective behind the Risch differential equation.}
+               algebraic perspective behind the Risch differential equation.
+               The local copy is the authors' manuscript dated July 2002
+               (xvi+462 pp.), not this published edition; page numbers
+               differ.}
 }
 
 @article{singer1992,

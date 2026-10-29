@@ -24,6 +24,28 @@ indexed in `../sources/SOURCES.md`.
    Functions*** — a clear survey of where the algorithm sits in the wider
    landscape, including definite integration and special functions.
 
+## Then, from the local copies
+
+These are in `../sources/` on the maintainer's machine only (see
+`../sources/SOURCES.md`, "Local copies"). Page numbers are the printed ones.
+
+6. **Bronstein, *Symbolic Integration I*, 2nd ed. (2005)**, Ch. 5–6 — the
+   proofs behind the algorithm; most `notes/lemma-map.md` citations point
+   here.
+7. **Geddes, Czapor & Labahn (1992)**, Ch. 11–12 (pp. 473–573) — a gentler
+   textbook account of the same steps.
+8. **Raab & Singer (2022)** — Singer's comments on Rosenlicht (pp. 11–30),
+   then Risch's algebraic-case report with Raab's comments (pp. 203–233);
+   Trager's thesis (pp. 235–296) for the algebraic case.
+9. **Risch (1979)** — the structure theorem; read after Risch (1969).
+10. **Ritt (1948)** — Liouville's theory in classical form; background only.
+11. **Kaplansky (1957)**, then **Kolchin (1973)** and **van der Put & Singer**
+    as references for differential fields and Liouvillian extensions.
+12. **Richardson (1992)** and **Richardson & Fitch (1994)** — with
+    Richardson (1968), the limits on zero-testing constants.
+13. **Du, Gao, Li & Li (2025)** — current work on reduction in primitive
+    towers; not needed for v1.
+
 ## Primary sources
 
 | Work | Why it matters | Access |
@@ -32,10 +54,10 @@ indexed in `../sources/SOURCES.md`.
 | Risch (1969), *The problem of integration in finite terms* | Defines elementary functions, proves the structure theorem, gives the transcendental algorithm. | Local PDF |
 | Risch (1970), *The solution of the problem of integration in finite terms* | Announces the algebraic case; reduces it to torsion bounds on Jacobians. | Local PDF |
 | Risch (1968), *On the integration of elementary functions which are built up using algebraic operations* | The full algebraic-case report; reprinted with commentary in Raab–Singer (2022). | Paywalled reprint |
-| Risch (1979), *Algebraic properties of the elementary functions of analysis* | Structure theory; the mature statement of the transcendental/algebraic dichotomy. | Paywalled |
+| Risch (1979), *Algebraic properties of the elementary functions of analysis* | Structure theory; the mature statement of the transcendental/algebraic dichotomy. | Local copy (not committed) (JSTOR scan) |
 | Rosenlicht (1968), *Liouville's theorem on functions with elementary integrals* | First purely algebraic proof of Liouville. | Open (PJM) |
 | Rosenlicht (1972), *Integration in finite terms* | The best short exposition; the proof to formalize first. | Local PDF |
-| Ritt (1948), *Integration in Finite Terms* | Classical book; historical notation but complete. | Paywalled |
+| Ritt (1948), *Integration in Finite Terms* | Classical book; historical notation but complete. | Local copy (not committed) |
 | Ostrowski (1946) | Early differential-field treatment. | Paywalled |
 
 ## The algorithm and its extensions
@@ -48,12 +70,12 @@ indexed in `../sources/SOURCES.md`.
 | Davenport (1981), *On the Integration of Algebraic Functions* | First book on the algebraic case. | Paywalled |
 | Trager (1984), *On the Integration of Algebraic Functions* | Hermite reduction, Trager resultant, logarithmic part. | Local PDF |
 | Trager (1976), *Algebraic factoring and rational function integration* | The resultant method for the logarithmic part. | Paywalled |
-| Geddes, Czapor & Labahn (1992), *Algorithms for Computer Algebra* | Textbook chapter 12 is a readable Risch account. | Paywalled |
+| Geddes, Czapor & Labahn (1992), *Algorithms for Computer Algebra* | Ch. 11 (rational functions, p. 473) and Ch. 12 (the Risch algorithm, pp. 511–573) are a readable textbook account. | Local copy (not committed) |
 | Raab (2013), *Generalization of Risch's Algorithm to Special Functions* | Survey; connects to special functions and definite integration. | Local PDF |
-| Raab & Singer (2022), *Integration in Finite Terms: Fundamental Sources* | Reprints the four key primary texts with modern commentary. | Paywalled |
+| Raab & Singer (2022), *Integration in Finite Terms: Fundamental Sources* | Reprints the four key primary texts with modern commentary. | Local copy (not committed) |
 | Raab (2022), *Comments on Risch's algebraic-case report* | Explains what the algebraic case actually establishes. | Paywalled |
 | Kauers (2008), *Integration of Algebraic Functions: A Simple Heuristic...* | Practical alternative for the logarithmic part. | Local PDF |
-| Du, Gao, Li & Li (2025), *Complete Reduction for Derivatives in a Primitive Tower* | Recent progress on the reduction step. | Paywalled |
+| Du, Gao, Li & Li (2025), *Complete Reduction for Derivatives in a Primitive Tower* | Recent progress on the reduction step. | Local copy (not committed): arXiv:2510.13456 preprint, CC BY |
 | Chen (2022), *Stability Problems in Symbolic Integration* | Complexity/stability of the algorithms. | Local PDF |
 | Hebisch (2021), *Symbolic integration in the spirit of Liouville, Abel and Lie* | Modern differential-algebraic viewpoint. | Local PDF |
 | Jaoui & Kirby (2025), *Integration in finite terms and exponentially algebraic functions* | Current research frontier; model theory and exponential algebraicity. | Local PDF |
@@ -63,17 +85,17 @@ indexed in `../sources/SOURCES.md`.
 | Work | Why it matters | Access |
 |---|---|---|
 | Richardson (1968), *Some undecidable problems involving elementary functions of a real variable* | The identity problem for elementary functions is undecidable. This is why "for any elementary function" needs a precise caveat. | Paywalled |
-| Richardson (1992), *The elementary constant problem* | Zero recognition; conditional on Schanuel. | Paywalled |
-| Richardson & Fitch (1994), *The identity problem for elementary functions and constants* | Further development. | Paywalled |
+| Richardson (1992), *The elementary constant problem* | Zero recognition; conditional on Schanuel. | Local copy (not committed) |
+| Richardson & Fitch (1994), *The identity problem for elementary functions and constants* | Further development. | Local copy (not committed) |
 | Chow (1999), *What Is a Closed-Form Number?* | Accessible account of elementary numbers and the limits of closed-form decision procedures. | Open (arXiv math/9805045) |
 
 ## Differential algebra background
 
 | Work | Why it matters | Access |
 |---|---|---|
-| Kaplansky (1957), *An Introduction to Differential Algebra* | Short classical introduction. | Book |
-| Kolchin (1973), *Differential Algebra and Algebraic Groups* | The comprehensive reference. | Book |
-| van der Put & Singer (2003), *Galois Theory of Linear Differential Equations* | Liouvillian extensions and the Galois-theoretic view of the Risch differential equation. | Paywalled |
+| Kaplansky (1957), *An Introduction to Differential Algebra* | Short classical introduction. | Local copy (not committed) |
+| Kolchin (1973), *Differential Algebra and Algebraic Groups* | The comprehensive reference. | Local copy (not committed) |
+| van der Put & Singer (2003), *Galois Theory of Linear Differential Equations* | Liouvillian extensions and the Galois-theoretic view of the Risch differential equation. | Local copy (not committed): authors' 2002 manuscript, not the published edition |
 | Singer (1992), *Liouvillian first integrals of differential equations* | Integration beyond the elementary case. | Paywalled |
 
 ## Formal verification and Lean
