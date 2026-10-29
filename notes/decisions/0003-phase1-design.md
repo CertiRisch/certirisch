@@ -296,6 +296,7 @@ assume Mathlib and CompPoly need no upstream changes.
 | 6a | `residue_deriv_eq_zero`. The `residue` definition (approved 2026-10-29), its sanity tests and `not_exists_deriv_eq_inv_X` moved to task 5 | lemma proved | 1–2 weeks |
 | 7 | Positive certificate and checker (§6 pattern) | `checkIntegral_sound`: `true →` Liouville-form identity in `RatFunc K` | 1 week |
 | 8 | Split off the polynomial part; resultant `R` by interpolation, with proof; rational roots; `integrateRational` | `integral` / `needsAlgebraicExtension`; `R = Polynomial.resultant` proved | 5–8 weeks |
+| 8b | *Conditional:* only if task 11's corpus hits the rational-root limit on realistic integrands. Replace divisor enumeration in `Poly.rationalRoots` by Hensel lifting with rational reconstruction (polynomial in the bit size), keeping the completeness lemma (added 2026-10-29) | same soundness and completeness lemmas as now | unestimated |
 | 9 | `integrateRational_sound` (Liouville form, docstring per §3) | both branches as in §3 | 1–2 weeks |
 | 10 | Transport to `C(x)` along `RatFunc.map` | `map` commutes with `d/dx`; corollary over `AlgebraicClosure ℚ` | 1–2 weeks |
 | 11 | Corpus: 50 rational integrands, SymPy cross-check | every positive answer checked by the task-7 checker (§6) | 1–2 weeks |

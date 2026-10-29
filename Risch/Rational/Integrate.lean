@@ -19,6 +19,13 @@ The executable integrator for `f ∈ ℚ(x)` (ADR 0003 §3):
    Integration I*, 2nd ed., (2.8), p.47); otherwise `p` collects the
    irrational residues.
 
+**Known limit.** Step 3 enumerates divisors of the coefficients of the
+primitive squarefree part of `R` (`Poly.rationalRoots`): exponential in their
+bit size. On generated integrands with denominators of degree about 20 the
+coefficients reach 40 digits and the search does not finish (measured
+2026-10-29). Callers (corpus script, CLI) must apply a time limit outside the
+verified code; a polynomial-time root finder is task 8b (conditional).
+
 The `integral` answer is validated by the certificate checker before it is
 returned (`checkIntegral`); a failed check returns `internalError`, which
 signals a bug in the producer, not a property of `f`. Soundness is task 9;

@@ -105,6 +105,19 @@ lake env lean Test/Smoke.lean   # API smoke tests
 The toolchain is pinned in `lean-toolchain` (Lean 4.35.0) and the Mathlib
 revision in `lake-manifest.json`. CI additionally greps for `sorry`/`admit`.
 
+### Known limit: rational-root search
+
+`Risch.integrateRational` finds the rational residues by the rational root
+theorem, enumerating divisors of the constant and leading coefficients of the
+(primitive, squarefree) Rothstein–Trager resultant. That is correct and
+complete, but its running time is exponential in the bit size of those
+coefficients: on generated integrands with denominators of degree about 20
+they reach 40 digits and the search does not finish. **Any runner or
+executable that calls `integrateRational` (corpus script, CLI) must apply a
+time limit outside the verified code.** A polynomial-time replacement
+(Hensel lifting with rational reconstruction) is scheduled if realistic
+integrands hit the limit (ADR 0003, task 8b).
+
 ## Status
 
 Bootstrap complete (2026-10-29): the literature review, bibliography, source
