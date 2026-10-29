@@ -71,7 +71,7 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 |---|---|---|---|---|
 | MON-1 | Definition: primitive monomial (`D t ∈ K`) | Bronstein SI-I Def. 5.1.1, p.129 (primitive); Def. 3.4.1, p.91 (monomial) | `Risch.IsPrimitive` | `todo` |
 | MON-2 | Definition: hyperexponential monomial (`D t / t ∈ K`) | Bronstein SI-I Def. 5.1.1, p.129 (hyperexponential); Def. 3.4.1, p.91 (monomial) | `Risch.IsHyperexponential` | `todo` |
-| MON-3 | Definition: logarithmic / exponential monomial | Risch 1969 §1 | `Risch.IsLogarithmic`, `Risch.IsExponential` | `todo` |
+| MON-3 | Definition: logarithmic / exponential monomial | Risch 1969 §1; Bronstein SI-I Def. 5.1.3, p.133 (logarithm, exponential, elementary monomial) | `Risch.IsLogarithmic`, `Risch.IsExponential` | `todo` |
 | MON-4 | Definition: regular monomial: `t` transcendental over `K` and `Constants(K(t)) = Constants(K)` | Risch 1969 §1, p.168; Bronstein SI-I Def. 5.1.2, p.131 (Liouvillian monomial) and Def. 5.1.3, p.133 (elementary monomial) | `Risch.IsRegular` | `todo` |
 | MON-5 | A regular monomial is transcendental over `K` | immediate from MON-4 (transcendence is Bronstein SI-I Def. 3.4.1(i), p.91) | `Risch.IsRegular.transcendental` | `todo` |
 | MON-6 | For `t` primitive over `K`: if `D t ∉ D(K)` then `t` is a regular monomial; conversely, a regular primitive monomial has `D t ∉ D(K)` | Bronstein SI-I Thm 5.1.1, p.130 | `Risch.isRegular_primitive_iff` | `todo` |
