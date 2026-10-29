@@ -3,9 +3,11 @@
 # propext, Classical.choice, and Quot.sound (this catches sorryAx and
 # Lean.ofReduceBool from native_decide).
 #
-# Test/Axioms.lean prints one line per declaration in a `Risch.*` module:
+# Test/Axioms.lean prints one line per declaration in a `Risch.*` module and
+# per CompPoly bridge lemma the project relies on (ADR 0003):
 #   'Name' depends on axioms: [ax1, ax2]
-# followed by "audited N declarations".  We parse those lines here.
+# followed by "audited N declarations" and "audited M CompPoly bridge
+# declarations".  We parse those lines here.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -22,6 +24,12 @@ printf '%s\n' "$output"
 count="$(sed -n 's/^audited \([0-9][0-9]*\) declarations$/\1/p' <<<"$output")"
 if [[ -z "$count" || "$count" -eq 0 ]]; then
   echo "error: no declarations were audited" >&2
+  exit 1
+fi
+
+bridge="$(sed -n 's/^audited \([0-9][0-9]*\) CompPoly bridge declarations$/\1/p' <<<"$output")"
+if [[ -z "$bridge" || "$bridge" -eq 0 ]]; then
+  echo "error: no CompPoly bridge declarations were audited" >&2
   exit 1
 fi
 
@@ -50,4 +58,4 @@ if [[ $bad -ne 0 ]]; then
   exit 1
 fi
 
-echo "axiom audit passed ($count declarations)"
+echo "axiom audit passed ($count declarations, $bridge CompPoly bridge declarations)"

@@ -9,6 +9,10 @@ automatically; there is no list to maintain.
 
 `scripts/check_axioms.sh` runs this file and fails if any declaration depends
 on an axiom other than `propext`, `Classical.choice`, and `Quot.sound`.
+
+It also audits the CompPoly bridge lemmas the project relies on (ADR 0003;
+listed in `Risch/Rational/Poly.lean`). Add a name to `compPolyBridge` when
+the project starts using a new one.
 -/
 
 open Lean Elab Command in
@@ -26,3 +30,23 @@ open Lean Elab Command in
   for l in lines.qsort (· < ·) do
     logInfo l
   logInfo s!"audited {lines.size} declarations"
+
+/-- CompPoly declarations the project relies on (ADR 0003). -/
+def compPolyBridge : List Lean.Name :=
+  [``CompPoly.CPolynomial.ringEquiv,
+   ``CompPoly.CPolynomial.toPoly_injective,
+   ``CompPoly.CPolynomial.toPoly_add,
+   ``CompPoly.CPolynomial.toPoly_mul,
+   ``CompPoly.CPolynomial.derivative_toPoly,
+   ``CompPoly.CPolynomial.div_toPoly_eq_div,
+   ``CompPoly.CPolynomial.mod_toPoly_eq_smul_mod,
+   ``CompPoly.CPolynomial.xgcd_toPoly_eq_xgcd,
+   ``CompPoly.CPolynomial.gcdMonic_toPoly_eq_normalize_gcd]
+
+open Lean Elab Command in
+#eval show CommandElabM Unit from do
+  for n in compPolyBridge do
+    let axs ← liftCoreM <| collectAxioms n
+    let axStrs := axs.toList.map toString
+    logInfo s!"'{n}' depends on axioms: [{", ".intercalate axStrs}]"
+  logInfo s!"audited {compPolyBridge.length} CompPoly bridge declarations"
