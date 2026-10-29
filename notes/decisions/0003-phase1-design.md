@@ -1,20 +1,22 @@
 # ADR 0003: Phase 1 design (rational integration)
 
 **Date:** 2026-10-29
-**Status:** proposed, awaiting review. No Lean code has been written for it.
+**Status:** accepted (2026-10-29), **except §6** (per-example verification),
+which is proposed and awaiting review.
 **Deciders:** project lead
 
 Builds on ADR 0001 (first milestone: rational integrator, rational residues
 only) and ADR 0002 (theorems over `C(x)`, `C` algebraically closed; execution
 over `ℚ`).
 
-All Mathlib names below were checked with `#check` on v4.35.0 on 2026-10-29.
-Names introduced here (`Risch.*`) are proposals. Bronstein page numbers are
-printed pages of *Symbolic Integration I*, 2nd ed. (2005).
+All Mathlib and CompPoly names below were checked with `#check` on the
+pinned versions on 2026-10-29. `Risch.*` names other than `Risch.Poly` are
+planned, not yet written. Bronstein page numbers are printed pages of
+*Symbolic Integration I*, 2nd ed. (2005).
 
 ---
 
-## 1. Hermite reduction: statement
+## 1. Hermite reduction: statements
 
 **Source.**
 
@@ -25,14 +27,11 @@ printed pages of *Symbolic Integration I*, 2nd ed. (2005).
   same for all three: "Given a field K and A, D ∈ K[x] with D nonzero and
   coprime with A, return g, h ∈ K(x) such that A/D = Dg + h and h has a
   squarefree denominator."
-- Chapter 2 does not prove correctness; it defers to the transcendental
-  chapters (p.35). The general form is Thm 5.3.1 (p.138), for a monomial `t`
-  (here `t = x`). It finds `g, h, r` with `h` simple, `r` reduced, and
-  `f = Dg + h + r`. The denominators of `g`, `h`, `r` divide the denominator
-  of `f`.
-- Sanity example: Example 2.2.1 (p.40).
+- Chapter 2 defers the correctness proof (p.35). The general form is
+  Thm 5.3.1 (p.138), for a monomial `t` (here `t = x`): the denominators of
+  `g` and `h` divide the denominator of `f`.
 
-**Proposed statements.** The setting is
+**Approved statements.** The setting is
 `K` with `[Field K] [CharZero K] [Differential K] [Fact (∀ c : K, c′ = 0)]`
 and the scoped `Differential (RatFunc K)`.
 
@@ -42,94 +41,136 @@ theorem exists_hermite (f : RatFunc K) :
     ∃ g h : RatFunc K, f = g′ + h ∧ Squarefree h.denom ∧
       g.denom ∣ f.denom ∧ h.denom ∣ f.denom
 
-/-- The executable version (§2) agrees with it. -/
-theorem hermiteReduce_spec (f : Risch.RatFn K) :
+/-- The executable version agrees with it, including the divisibility clauses. -/
+theorem hermiteReduce_spec [DecidableEq K] (f : Risch.RatFn K) :
     let (g, h) := hermiteReduce f
-    f.toRatFunc = g.toRatFunc′ + h.toRatFunc ∧ Squarefree h.toRatFunc.denom
+    f.toRatFunc = g.toRatFunc′ + h.toRatFunc ∧
+      Squarefree h.toRatFunc.denom ∧
+      g.toRatFunc.denom ∣ f.toRatFunc.denom ∧
+      h.toRatFunc.denom ∣ f.toRatFunc.denom
 ```
 
-- `Squarefree` is Mathlib's predicate on `K[X]`.
-- `RatFunc.denom` is the normalized (monic) denominator.
 - `exists_hermite` elaborates with a `sorry` proof (scratch check,
-  2026-10-29). `hermiteReduce_spec` depends on the proposed types and has
-  not been checked.
+  2026-10-29). `hermiteReduce_spec` depends on `Risch.RatFn` (§2) and has not
+  been checked.
 - Following Bronstein's original version, `h` keeps the polynomial part.
-- The divisibility clauses come from Thm 5.3.1. They keep `g` from
-  introducing spurious poles, and they cost little to prove.
+  Task 8 splits it off (§3).
+
+**"`1/x` is not a derivative": its own lemma, proved via residues.**
+
+```lean
+/-- The residue at `a` of the derivative of any `g ∈ K(x)` is zero. -/
+theorem residue_deriv_eq_zero (g : RatFunc K) (a : K) : residue (g′) a = 0
+
+theorem not_exists_deriv_eq_inv_X : ¬ ∃ g : RatFunc K, g′ = RatFunc.X⁻¹
+```
+
+- `residue f a` is the coefficient of `(x − a)⁻¹` in the expansion of `f` at
+  `a`. Its definition is part of the task and is reviewed there.
+- The second lemma follows because `residue X⁻¹ 0 = 1 ≠ 0`.
+- This is the same mechanism as Bronstein's residue criterion. It is also the
+  first instance of the rational Liouville argument (task 12).
 
 **Sanity tests** (in `Test/`, proved, never against the zero derivation):
 
 - `1/x²` gives `g = −1/x`, `h = 0`;
-- `1/x` gives `g = 0`, `h = 1/x`, and `1/x` is not a derivative (needs the
-  Phase 1 rational Liouville lemma);
+- `1/x` gives `g = 0`, `h = 1/x`, together with `not_exists_deriv_eq_inv_X`;
 - Bronstein Example 2.2.1 (p.40), checked against the printed `g` and `h`.
 
-**Proof plan.** The abstract theorem is proved in `K[X]` with Mathlib's
+**Proof plan.** The abstract theorem is proved in `K[X]` with
 `Polynomial.derivative`, `Polynomial.derivative_mul` and the extended
-Euclidean algorithm (`EuclideanDomain.gcdA`, `EuclideanDomain.gcdB`). It
-uses Bronstein's reduction step (p.39): if `V` is squarefree, then
+Euclidean algorithm (`EuclideanDomain.gcdA`, `EuclideanDomain.gcdB`), using
+Bronstein's reduction step (p.39): if `V` is squarefree, then
 `gcd(V, V′) = 1` (`Polynomial.separable_def`,
-`PerfectField.separable_iff_squarefree`), which lowers the power of `V` by
-one. The partial-fraction lemmas
+`PerfectField.separable_iff_squarefree`). The partial-fraction lemmas
 (`Polynomial.div_prod_eq_quo_add_sum_rem_div`,
-`Polynomial.eq_quo_mul_pow_add_sum_rem_mul_pow`) cover the decomposition
-step. The executable version is proved against the abstract one through the
-correspondence in §2, not separately.
+`Polynomial.eq_quo_mul_pow_add_sum_rem_mul_pow`) cover the decomposition. The
+executable version is proved against the abstract one through `toPoly` (§2).
 
 ---
 
 ## 2. Executable representation
 
-**The problem.** Mathlib's `Polynomial` is noncomputable. Checked
-2026-10-29: `#eval ((X + 1 : ℚ[X]) * X).natDegree` and
-`#eval (C 2 + C 3 : ℚ[X]).coeff 0` both fail with "failed to compile
-definition … depends on 'instMul' / 'instAdd', which is 'noncomputable'".
-(`Polynomial.ofFn` happens to evaluate, but arithmetic does not.) `RatFunc`
-inherits this.
+**Decision: CompPoly**, behind a narrow interface.
 
-**Options.**
+- Mathlib's `Polynomial` is noncomputable: `#eval` fails on `+` and `*`
+  ("depends on 'instAdd' / 'instMul', which is 'noncomputable'").
+- CompPoly (Verified-zkEVM, Apache 2.0) provides `CompPoly.CPolynomial`,
+  with a proved ring equivalence to Mathlib's `Polynomial`.
 
-| Option | Pros | Cons |
-|---|---|---|
-| (a) Mathlib `Polynomial` / `RatFunc` | the specification language already used | not executable; kernel reduction (`decide`) on `Finsupp` is impractical |
-| (b) CompPoly (Verified-zkEVM; [Reservoir](https://reservoir.lean-lang.org/@Verified-zkEVM/CompPoly)) | its documentation describes computable univariate polynomials with a ring equivalence to Mathlib's `Polynomial` | new dependency: adding it changes `lake-manifest.json` (needs explicit approval); compatibility with Mathlib v4.35.0 is unknown; a 2026 third-party report says some bridge lemmas are stated but unproved (not checked here); still needs division, gcd, extended gcd and squarefree factorization on top; axiom footprint unaudited |
-| (c) Own dense coefficient type with a proved correspondence | no new dependency; small and auditable; we control the axioms; only the operations Phase 1 needs | we write and prove the arithmetic ourselves (estimate: a few hundred lines) |
-| (d) External producer (SymPy) and a checker only | no executable algorithm to verify | the checker still needs computable polynomial arithmetic, i.e. (b) or (c); and it gives no `integrateRational` |
+**Audit** (2026-10-29, commit `9be21b026e43`):
 
-**Recommendation: (c),** generic over `[Field K] [DecidableEq K]`, with a
-narrow interface so that (b) can replace it later if CompPoly stabilizes.
+- Its Lean toolchain and every dependency revision, Mathlib included, match
+  ours exactly.
+- The univariate bridge modules build cleanly.
+- All 839 declarations in the 20 loaded modules depend only on `propext`,
+  `Classical.choice` and `Quot.sound`. Upstream's own axiom baseline is
+  empty, and the source has no `implemented_by`, `extern` or `unsafe`.
+- `#eval` over `ℚ` gives correct products, derivatives, division and
+  Bézout coefficients.
+- Not covered: the full CompPoly library (finite fields, NTT and so on) was
+  not built or audited. We do not use it.
+
+**Done** (commits `caaa7a5`, `ba4aa4b`):
+
+- CompPoly is a dependency, pinned to `9be21b0` in `lakefile.toml`. The
+  manifest only gains the CompPoly entry; the Mathlib pin is unchanged.
+- `Risch/Rational/Poly.lean` defines `abbrev Risch.Poly K :=
+  CompPoly.CPolynomial K` and names the bridge lemmas the project relies on.
+- `scripts/check_axioms.sh` audits those lemmas (`Test/Axioms.lean`,
+  `compPolyBridge`) with the same allow-list:
+  - `ringEquiv`, `toPoly_injective`, `toPoly_add`, `toPoly_mul`;
+  - `derivative_toPoly`;
+  - `div_toPoly_eq_div`, `mod_toPoly_eq_smul_mod`;
+  - `xgcd_toPoly_eq_xgcd`, `gcdMonic_toPoly_eq_normalize_gcd`.
+
+  Each name is resolved at compile time, so a renamed lemma fails the audit.
+  Other code should go through `Risch.Poly` and these lemmas. Only
+  `Poly.lean` and the list should change if CompPoly is ever replaced.
+
+**Not in CompPoly.** We write these ourselves:
+
+- squarefree factorization over `ℚ` (CompPoly's squarefree code is root
+  finding over finite fields);
+- resultant computation (CompPoly only imports Mathlib's
+  `Polynomial.resultant`);
+- rational-root finding.
+
+**Rational functions.** The invariants live in two places:
 
 ```lean
-/-- Dense polynomial, coefficients from degree 0 up, no trailing zeros. -/
-structure Risch.Poly (K : Type*) [Field K] [DecidableEq K] where
-  coeffs : Array K
-  normalized : coeffs.back? ≠ some 0
-
-noncomputable def Risch.Poly.toPoly : Risch.Poly K → K[X]
--- proved: toPoly_add, toPoly_mul, toPoly_neg, toPoly_derivative,
--- toPoly_divMod, toPoly_gcd / xgcd (Bézout), toPoly_injective
-
-/-- `num / den` with `den` monic and `gcd num den = 1`. -/
 structure Risch.RatFn (K : Type*) [Field K] [DecidableEq K] where
   num : Risch.Poly K
   den : Risch.Poly K
-  -- invariants: den monic, coprime
+  den_ne_zero : den ≠ 0          -- proof field: toRatFunc needs it
 
-noncomputable def Risch.RatFn.toRatFunc : Risch.RatFn K → RatFunc K
--- proved: toRatFunc_add, toRatFunc_mul, toRatFunc_deriv
--- (via Risch.ratDeriv_mk), toRatFunc_injective
+/-- Reduced form: monic denominator, coprime numerator and denominator. -/
+def Risch.RatFn.IsReduced (f : Risch.RatFn K) : Prop  -- decidable predicate
+
+noncomputable def Risch.RatFn.toRatFunc (f : Risch.RatFn K) : RatFunc K
+-- proved: toRatFunc_add, toRatFunc_mul, toRatFunc_deriv (via Risch.ratDeriv_mk)
 ```
 
-- **Execution** is by `#eval` or a compiled executable.
-- **Proofs** are general theorems about the functions. No proof uses
-  `native_decide`, per the axiom policy.
-- **Risk.** A per-example theorem such as "`∫ 2x/(x² − 2) = log(x² − 2)`"
-  only needs the derivative check, which is symbolic and proved by
-  `toRatFunc_deriv`. Kernel evaluation of `Array ℚ` arithmetic (`decide`)
-  may be slow; if so, examples are proved by `ring`/`field_simp` on the
-  `RatFunc` side instead.
-- **Transport to `C(x)`** (ADR 0002) goes through `RatFunc.map` along
-  `ℚ → C`. The lemma target is that `RatFunc.map` commutes with `d/dx`.
+- `den ≠ 0` is a proof field, because it is the only invariant needed for
+  `toRatFunc` and for the soundness of a derivative check (§6).
+- Reducedness is a decidable predicate. Untrusted producer code may skip
+  normalizing, and the lemmas that need canonical denominators
+  (`hermiteReduce_spec`, equality tests) take `IsReduced` as a hypothesis.
+
+**Transport to `C(x)`** (ADR 0002) goes through `RatFunc.map` along
+`ℚ → C`. The lemma target is that `RatFunc.map` commutes with `d/dx`.
+
+**Known risk: Mathlib-bump coupling.**
+
+- CompPoly pins Mathlib itself. Bumping our Mathlib therefore needs a
+  CompPoly commit built for the same Mathlib version, and we audit that
+  commit again (build, sorry grep, `check_axioms.sh`).
+- Track record: CompPoly moved to v4.33, v4.34 and v4.35 within about four
+  weeks of each Mathlib release (2026-08-11, 2026-09-17, 2026-10-14).
+- If it falls behind, either we wait, or we fork the univariate modules
+  (about 20 files, Apache 2.0), or we replace `Risch.Poly`.
+
+Also recorded in `PLAN.md` §8 and `CLAUDE.md`.
 
 ---
 
@@ -146,109 +187,228 @@ noncomputable def Risch.RatFn.toRatFunc : Risch.RatFn K → RatFunc K
 
 Then `∫ A/D = Σ_{R(a)=0} a · log G_a` (2.8, p.47).
 
-**Algorithm** (over `ℚ`, after Hermite reduction):
+**Algorithm** (over `ℚ`, after Hermite reduction, `h = P + A/D`):
 
-1. Compute `R ∈ ℚ[z]`. It has degree at most `deg D`. One way: evaluate
-   resultants at `deg D + 1` rational points and interpolate. This avoids
-   bivariate arithmetic.
-2. Find the rational roots of `R` (rational root theorem; computable).
+0. **Split off the polynomial part.** Divide the numerator of `h` by `D` to
+   get `P ∈ ℚ[x]` and `A` with `deg A < deg D`. `P` is integrated termwise
+   (characteristic 0). This step is required: Thm 2.4.1 assumes
+   `deg A < deg D`.
+1. Compute `R ∈ ℚ[z]` (degree at most `deg D`). The chosen method is
+   evaluation at `deg D + 1` rational points followed by Lagrange
+   interpolation; that avoids bivariate arithmetic. **Budget:** proving that
+   the interpolant equals `Polynomial.resultant` needs:
+   - the evaluation lemma, `R(zⱼ) = res(D, A − zⱼD′)`;
+   - the degree bound `deg R ≤ deg D`;
+   - uniqueness of the interpolating polynomial.
+
+   Estimate: 2–3 weeks. CompPoly already provides the interpolation and its
+   Mathlib correspondence:
+   `CompPoly.CPolynomial.CLagrange.cinterpolate_eq_interpolate` says
+   `(interpolate s x y).toPoly = Lagrange.interpolate s x y`. Checked
+   2026-10-29; axioms `[propext, Classical.choice, Quot.sound]`. Once used, it
+   joins `compPolyBridge`, and the estimate covers only the resultant side.
+2. Find the rational roots of `R` (rational root theorem).
 3. If `R` splits over `ℚ`, return `integral` with
-   `v + Σ_a a · log G_a` and every `G_a ∈ ℚ[x]`.
+   `∫P + v + Σ_a a · log G_a`, every `G_a ∈ ℚ[x]`.
 4. Otherwise return `needsAlgebraicExtension p`, where `p` is `R` divided by
-   its rational linear factors: a polynomial whose roots are exactly the
-   non-rational residues. A partial integral over the rational residues can
-   be returned alongside.
+   its rational linear factors. A partial integral over the rational
+   residues can be returned alongside.
 
-**What is proved, and when.**
+**What is proved.**
 
-- **`integral` branch.** Soundness is the derivative check alone:
-  `(toRatFunc F)′ = toRatFunc f`, with the logarithms represented as pairs
-  `(c, G)` meaning `c · G′/G`. It does **not** depend on the correctness of
-  `R` or the root finder. That code is an untrusted producer
-  (PLAN §3, principle 2).
-- **`needsAlgebraicExtension` branch, Phase 1 minimum.** `p` is
-  nonconstant, has no rational root, and divides `R`, where `R` is proved
-  equal to Mathlib's `Polynomial.resultant` of the same inputs. This is a
-  computational fact, not yet a non-integrability claim.
+- **`integral` branch: a Liouville-form identity in `K(x)`.** The guarantee
+  is `f = v′ + Σ cᵢ · Differential.logDeriv uᵢ` in `RatFunc K`, with
+  `cᵢ ∈ K`. It is checked by the derivative check alone, so it does not
+  depend on the correctness of `R` or the root finder.
+
+  It is **not** `HasElementaryIntegral (RatFunc K) f`. Turning the identity
+  into an elementary extension that contains `Σ cᵢ log uᵢ` needs the
+  Phase 2 construction of logarithmic extensions (formal-spec §3.3,
+  "Converse"). The docstring of `integrateRational_sound` must say this.
+- **`needsAlgebraicExtension` branch.** `p` is nonconstant, has no rational
+  root, and divides `R`, where `R` is proved equal to Mathlib's
+  `Polynomial.resultant` (step 1). This is a computational fact, not a
+  non-integrability claim.
 - **Phase 1 stretch / Phase 2.** Prove `¬ HasElementaryIntegral (RatFunc ℚ) f`
-  in this branch, under the Rosenlicht-form definition (formal-spec §3.4).
-  This needs Thm 2.4.1(iii) and the rational Liouville lemma (PLAN Phase 1,
-  last task). Over `C(x)`, the same `f` *does* have an elementary integral,
-  because every rational function does. The result type says "outside the
-  rational-residue class", never "not elementary".
-- **Later, not Phase 1.** The Lazard–Rioboo–Trager variant (§2.5, p.49)
-  avoids splitting `R`. Computing in `ℚ(α)` turns `needsAlgebraicExtension`
-  into `integral` over a number field.
+  in that branch. This needs Thm 2.4.1(iii) and the rational Liouville lemma
+  (task 12). Over `C(x)`, the same `f` does have an elementary integral. The
+  result type says "outside the rational-residue class", never "not
+  elementary".
+- **Later, not Phase 1:** Lazard–Rioboo–Trager (§2.5, p.49); computing in
+  `ℚ(α)`.
 
 ---
 
 ## 4. Avoiding the `Algebra ℚ (RatFunc ℚ)` diamond in tests
 
+*Accepted as written.*
+
 **Facts** (`notes/mathlib-diamond.md`, plus a scratch check on 2026-10-29):
 
-- Instance search finds `DivisionRing.toRatAlgebra`, not `RatFunc`'s own
-  instance.
-- Explicit use works:
-  `(Risch.differentialAlgebra_ratFunc (K := ℚ)).deriv_algebraMap c`
-  elaborates, and `Risch.deriv_C c` proves `(RatFunc.C c)′ = 0` at `ℚ`.
-- `simp` is a trap. It rewrites `RatFunc.C c` to the coercion `↑c`. For the
-  goal `(RatFunc.C c)′ = RatFunc.C (c′)` it leaves `(↑c)′ = ↑c′` unsolved.
+- Instance search finds `DivisionRing.toRatAlgebra`.
+- Explicit use works: `(Risch.differentialAlgebra_ratFunc (K := ℚ)).deriv_algebraMap c`,
+  `Risch.deriv_C c`.
+- `simp` rewrites `RatFunc.C c` to `↑c`. For the goal
+  `(RatFunc.C c)′ = RatFunc.C (c′)` it leaves `(↑c)′ = ↑c′` unsolved.
 
-**Proposal.**
+**Policy.**
 
-1. **State every theorem over a generic `K`** (`[Field K] [CharZero K]`,
-   plus `[DecidableEq K]` for executable code). `ℚ` appears only by
-   specialization. Inside the generic proofs the instance is the right one.
-2. **Executable tests compare `Risch.Poly` / `Risch.RatFn` data.** These
-   have no `RatFunc` instances, so `#eval` and `decide` tests never touch
-   the diamond. The link to `RatFunc ℚ` is the generic `toRatFunc` lemmas,
-   specialized.
-3. **Lean tests at `ℚ` on the `RatFunc` side** use `Risch.deriv_C`,
+1. State every theorem over a generic `K`. `ℚ` appears only by
+   specialization.
+2. Executable tests compare `Risch.Poly` / `Risch.RatFn` data, which has no
+   `RatFunc` instances.
+3. Lean tests at `ℚ` on the `RatFunc` side use `Risch.deriv_C`,
    `Risch.deriv_X` and `RatFunc.C` explicitly, and avoid `simp` on
-   constants. `Test/Diamond.lean` gets a regression test that pins the
-   `simp` behaviour above. If it starts passing after a Mathlib bump, the
-   advice can be relaxed.
-4. **Not proposed now:** a scoped high-priority `Algebra ℚ (RatFunc ℚ)`
-   instance like `Risch.ratFuncIntAlgebra`. It is an instance, so it needs
-   sign-off. It is only worth adding if (1)–(3) prove too awkward in
-   practice.
+   constants. `Test/Diamond.lean` gets a regression test pinning the `simp`
+   behaviour.
+4. No new `Algebra ℚ (RatFunc ℚ)` instance.
 
 ---
 
 ## 5. Ordered task list for Phase 1
 
-Every task ends with: `lake build` green, `scripts/check_axioms.sh` passing,
-no `sorry`, tests in `Test/` compiled, and a `notes/lemma-map.md` row.
+Every task ends with:
+- `lake build` green;
+- `scripts/check_axioms.sh` passing, with new CompPoly lemmas added to
+  `compPolyBridge`;
+- no `sorry`;
+- tests in `Test/`;
+- a `notes/lemma-map.md` row.
 
-| # | Task | Exit criterion |
-|---|---|---|
-| 1 | `Risch.Poly`: add, neg, sub, mul, `derivative`, `divMod`, monic normalization | `toPoly_*` lemmas for each operation; `#eval` tests; sanity test that the derivative of `x²` is `2x` on both sides |
-| 2 | `gcd` and extended gcd on `Risch.Poly` | Bézout identity proved through `toPoly`; gcd agrees with `EuclideanDomain.gcd` up to normalization |
-| 3 | `Risch.RatFn` with invariants; `toRatFunc` | `toRatFunc_add`, `toRatFunc_mul`, `toRatFunc_deriv` (via `Risch.ratDeriv_mk`) |
-| 4 | Squarefree factorization: Yun's algorithm (Bronstein §1.7, p.32) | product equals the input; factors pairwise coprime and squarefree (`Squarefree`, `IsCoprime`) |
-| 5 | Abstract `exists_hermite` over `RatFunc K` | statement as in §1 (**needs sign-off**); sanity tests from §1 |
-| 6 | Executable `hermiteReduce` and `hermiteReduce_spec` | spec proved; Bronstein Example 2.2.1 reproduced by `#eval` |
-| 7 | Positive certificate and checker: `checkIntegral f (v, logs) : Bool` | `checkIntegral_sound`: `true → (antiderivative)′ = f` in `RatFunc K` |
-| 8 | Resultant `R`, rational roots, `integrateRational` | returns `integral` or `needsAlgebraicExtension`; `integral` branch sound via task 7 |
-| 9 | `integrateRational_sound` (headline statement, **needs sign-off**) | `integral` → derivative identity; `needsAlgebraicExtension p` → `p` nonconstant, no rational root, `p ∣ R` |
-| 10 | Transport to `C(x)` along `RatFunc.map` | lemma: `map` commutes with `d/dx`; corollary statement over `AlgebraicClosure ℚ` |
-| 11 | Corpus: 50 rational integrands with a SymPy cross-check script | all positive answers verified by the checker; disagreements triaged in a notes file |
-| 12 | Rational Liouville lemma and `¬ HasElementaryIntegral (RatFunc ℚ) f` for the `needsAlgebraicExtension` branch | stretch goal for Phase 1, otherwise first task of Phase 2 |
+Estimates are focused working time for one person with AI assistance. They
+assume Mathlib and CompPoly need no upstream changes.
 
-**Phase 1 exit** (refines `PLAN.md`): tasks 1–11 done.
+| # | Task | Exit criterion | Estimate |
+|---|---|---|---|
+| 1 | ~~`Risch.Poly` arithmetic and gcd~~ — replaced by CompPoly. Remaining: `ℚ` convenience lemmas (`toPoly` of `C`/`X` expressions, `toPoly_ne_zero`) | done: dependency, `Risch.Poly`, bridge audit (`caaa7a5`, `ba4aa4b`); remaining lemmas used by task 7 | 2–3 days |
+| 2 | ~~extended gcd~~ — merged into 1 (CompPoly `xgcd_toPoly_eq_xgcd`, `gcdMonic_toPoly_eq_normalize_gcd`) | — | — |
+| 3 | `Risch.RatFn`: `den_ne_zero` field, `IsReduced` predicate, normalization, `toRatFunc` | `toRatFunc_add`, `toRatFunc_mul`, `toRatFunc_deriv`; normalization produces `IsReduced` | 1–2 weeks |
+| 4 | Squarefree factorization (Yun, Bronstein §1.7, p.32) on `Risch.Poly` | product equals the input; factors squarefree and pairwise coprime | 2–3 weeks |
+| 5 | Abstract `exists_hermite` over `RatFunc K` | as approved in §1; sanity tests | 2–4 weeks |
+| 6 | Executable `hermiteReduce` and `hermiteReduce_spec`, with the divisibility clauses | spec proved; Example 2.2.1 by `#eval` | 2–3 weeks |
+| 6a | `residue`, `residue_deriv_eq_zero`, `not_exists_deriv_eq_inv_X` | lemmas proved; `residue` definition reviewed | 1–2 weeks |
+| 7 | Positive certificate and checker (§6 pattern) | `checkIntegral_sound`: `true →` Liouville-form identity in `RatFunc K` | 1 week |
+| 8 | Split off the polynomial part; resultant `R` by interpolation, with proof; rational roots; `integrateRational` | `integral` / `needsAlgebraicExtension`; `R = Polynomial.resultant` proved | 5–8 weeks |
+| 9 | `integrateRational_sound` (Liouville form, docstring per §3) | both branches as in §3 | 1–2 weeks |
+| 10 | Transport to `C(x)` along `RatFunc.map` | `map` commutes with `d/dx`; corollary over `AlgebraicClosure ℚ` | 1–2 weeks |
+| 11 | Corpus: 50 rational integrands, SymPy cross-check | every positive answer checked by the task-7 checker (§6) | 1–2 weeks |
+| 12 | Rational Liouville lemma; `¬ HasElementaryIntegral (RatFunc ℚ) f` in the `needsAlgebraicExtension` branch | stretch goal; otherwise first task of Phase 2 | 3–5 weeks |
+
+**Total for tasks 1–11: about 18–30 weeks (4–7 months).** That is above the
+2–4 months that ADR 0001 and `PLAN.md` give for Phase 1. Adopting CompPoly
+saved roughly 3–5 weeks of the in-house plan (tasks 1–2). Most of the
+remaining time is in Hermite (tasks 5–6) and the resultant (task 8). The
+`PLAN.md` estimate has not been changed here; that is for the project lead to
+decide.
+
+**Phase 1 exit:** tasks 1–11 done.
 
 - `integrateRational` is executable and proved sound on all inputs, and
   complete (returns `integral`) on inputs with rational residues.
 - The SymPy cross-check passes.
 - The checker verifies every positive answer.
-- Task 12 is not required for the exit, but its statement is agreed.
 
-## Decisions requested
+---
 
-1. Representation: approve (c), an in-house `Risch.Poly`/`Risch.RatFn`,
-   over (b), CompPoly.
-2. Approve the `exists_hermite` and `hermiteReduce_spec` statements (§1).
-3. Approve the `needsAlgebraicExtension` soundness content for Phase 1 (§3:
-   computational facts only, non-integrability over `ℚ(x)` deferred).
-4. Approve test policy (1)–(3) for the `ℚ` diamond (§4), without a new
-   instance.
+## 6. Per-example verification (proposed, awaiting review)
+
+**Question.** How does a concrete certificate check, for example
+"`∫ 2x/(x² − 2) = log(x² − 2)`", become a theorem without `native_decide`?
+
+**Experiments** (scratch files, 2026-10-29; Lean 4.35.0, Mathlib v4.35.0,
+CompPoly `9be21b0`):
+
+| Approach | Result |
+|---|---|
+| plain `decide` | **fails**, over `ℚ` (even `(1:ℚ)/2 + 1/2 = 1`), over `ℤ`, and on `CPolynomial` equality. The elaborator's reduction gets stuck on the `Rat` / `Int` / `Array` / `Subtype` decidability instances |
+| `decide +kernel` over `ℚ` | **works**: `ℚ` arithmetic, `CPolynomial ℚ` coefficients and `CPolynomial ℚ` equality. Axioms: `[propext, Classical.choice, Quot.sound]`, with no `Lean.ofReduceBool` |
+| `decide +kernel`, `ℤ` coefficients with a common denominator | works, but **slower**. Product of two degree-20 polynomials: `ℤ` 26.8 s vs `ℚ` 11.7 s wall time, about 5 s of each being import. Single runs, not averaged |
+| `field_simp` / `ring` on the `RatFunc` side | **works** for the toy: compute `(x² − 2)′ = 2x` with `Derivation.leibniz_pow`, `Risch.deriv_X` and `Derivation.map_natCast`, then unfold `logDeriv`. But each example needs its own proof, and scaling was not measured |
+
+**Recommendation.**
+
+- **Verified answers from the algorithm.** Each certificate is checked by a
+  `Bool` checker on `Risch.Poly` data. The checker's soundness lemma is
+  proved once for all inputs. Each instance is closed by `decide +kernel` on
+  `ℚ` data.
+- **Restating the result.** Small `toPoly` lemmas (`simp` with
+  `C_toPoly`, `X_toPoly`, `toPoly_mul`, `toPoly_sub`, `toPoly_pow`) restate
+  the result in `RatFunc` notation.
+- **Do not scale to `ℤ`:** it is slower, and it adds a lemma.
+- **Use `field_simp`/`ring` only for hand-written gallery examples**, where
+  readability matters more than automation.
+
+**Working toy example** (scratch only, not committed; it would become
+`Test/Certificate.lean` after review). Every declaration depends only on
+`[propext, Classical.choice, Quot.sound]`. The whole file checks in about
+5 s.
+
+```lean
+import Risch
+open scoped Differential Risch
+open CompPoly CPolynomial
+
+local instance : Differential ℚ := ⟨0⟩
+local instance : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_apply c⟩
+local notation "ι" => algebraMap (Polynomial ℚ) (RatFunc ℚ)
+
+/-- `A / D = c · G′ / G` with `D, G ≠ 0`, checked by cross-multiplication. -/
+def checkLog (A D G : Risch.Poly ℚ) (c : ℚ) : Bool :=
+  decide (D ≠ 0 ∧ G ≠ 0 ∧ A * G = C c * derivative G * D)
+
+theorem deriv_ι (p : Polynomial ℚ) : (ι p)′ = ι (Polynomial.derivative p) :=
+  Risch.ratDeriv_algebraMap p
+
+theorem toPoly_ne_zero {p : Risch.Poly ℚ} (h : p ≠ 0) : p.toPoly ≠ 0 := fun h0 =>
+  h (toPoly_injective (h0.trans toPoly_zero.symm))
+
+/-- Soundness of `checkLog`, proved once for all inputs. -/
+theorem checkLog_sound {A D G : Risch.Poly ℚ} {c : ℚ} (h : checkLog A D G c = true) :
+    ι A.toPoly / ι D.toPoly = RatFunc.C c * Differential.logDeriv (ι G.toPoly) := by
+  obtain ⟨hD, hG, h'⟩ := of_decide_eq_true h
+  have h' := congrArg CPolynomial.toPoly h'
+  simp only [toPoly_mul, C_toPoly, derivative_toPoly] at h'
+  have hD' := RatFunc.algebraMap_ne_zero (toPoly_ne_zero hD)
+  have hG' := RatFunc.algebraMap_ne_zero (toPoly_ne_zero hG)
+  rw [Differential.logDeriv, deriv_ι, div_eq_iff hD', ← RatFunc.algebraMap_C]
+  field_simp
+  have := congrArg ι h'
+  simp only [map_mul] at this
+  linear_combination this
+
+def A : Risch.Poly ℚ := C 2 * X          -- 2x
+def D : Risch.Poly ℚ := X ^ 2 - C 2      -- x² − 2
+
+/-- The concrete check, reduced by the kernel: no `native_decide`. -/
+theorem toy_check : checkLog A D D 1 = true := by decide +kernel
+
+theorem ι_A : ι A.toPoly = 2 * RatFunc.X := by
+  simp [A, toPoly_mul, X_toPoly, RatFunc.algebraMap_X]
+theorem ι_D : ι D.toPoly = RatFunc.X ^ 2 - 2 := by
+  simp [D, toPoly_sub, toPoly_pow, X_toPoly, RatFunc.algebraMap_X]
+
+/-- `∫ 2x/(x² − 2) = log(x² − 2)`, as a Liouville-form identity in `ℚ(x)`. -/
+theorem toy_certificate :
+    (2 * RatFunc.X / (RatFunc.X ^ 2 - 2) : RatFunc ℚ) =
+      Differential.logDeriv (RatFunc.X ^ 2 - 2 : RatFunc ℚ) := by
+  have := checkLog_sound toy_check
+  rw [ι_A, ι_D, map_one, one_mul] at this
+  exact this
+```
+
+**Corroboration.** This is the pattern CompPoly itself uses. Its agent
+guide (`CLAUDE.md` in the package) forbids `native_decide`. It recommends
+kernel-efficient checkers whose equivalence to the clean definition is proved
+once, and batching checks into one conjunction when `decide` is slow.
+
+**Open points for review.**
+
+- **Trust base.** `decide +kernel` trusts the kernel's reduction, like
+  `rfl`. It is not `native_decide` and adds no axiom. It does bypass the
+  elaborator's check, so a failure appears as a kernel error.
+- **Limits at scale.** Kernel time and recursion depth on large certificates
+  are unmeasured beyond degree 20. Task 11 (corpus) should record timings.
+- **The task-7 checker generalizes `checkLog`:** a rational part `v`, several
+  `(cᵢ, Gᵢ)`, and `RatFn` inputs. The cross-multiplied identity is
+  `A·D_v²·∏Gᵢ = …`, so degrees grow with the number of logarithms. Measure
+  this before fixing the certificate format.
