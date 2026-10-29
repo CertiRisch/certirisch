@@ -521,3 +521,23 @@ The **producer timed out (60 s) for n = 10, 15, 20**, so those rows use the
 closed-form certificate `cᵢ = (−1)^(n−i)/((i−1)!(n−i)!)`. This is the
 rational-root limit (task 8b) on a realistic integrand, which is 8b's trigger
 condition; decision pending.
+
+**Task 8b, cheap version (2026-10-29).** `Poly.fastRationalRoots`
+(`Risch/Rational/FastRoots.lean`): roots mod a small prime, Newton/Hensel
+lifting, rational reconstruction; unverified search, but every listed root is
+checked by exact evaluation, and only "is a root" and "no duplicates" are
+proved. `integrateRational` deflates `R` over these roots first and runs the
+proved-complete divisor search only on a nonconstant leftover factor. The
+statements of `integrateRational_sound` and `integrateRational_ne_internalError`
+are unchanged (their proofs gained the leftover step). Producer times, compiled:
+
+- many-logarithm family, `n = 5, 10, 15, 20`: 0.10, 0.15, 0.30, 1.71 s, all
+  `integral` (before: `n ≥ 10` timed out at 60 s);
+- the 50-integrand corpus: all answered, at most 0.35 s each (H-big2, the
+  `10^9` stress case, is now `integral`; before: timeout);
+- the 75-input synthetic family of `Test/HermiteReduce` (irrational residues):
+  22 answered (median 0.25 s, max 18.1 s), **53 exceed 20 s**, all in the
+  complete search on the leftover factor. This meets the trigger for the
+  original task 8b. A cheaper alternative (no root mod a small prime `q ∤ lc`
+  certifies "no rational root") is proposed in the Phase 1 exit report; a
+  prototype certifies all 75 leftovers with a prime among the first 20.
