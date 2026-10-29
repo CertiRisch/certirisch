@@ -42,7 +42,7 @@ lemma ratDerivAux_wellDefined {p q a : K[X]} (hq : q ≠ 0) (ha : a ≠ 0) :
 noncomputable def ratDeriv (f : RatFunc K) : RatFunc K :=
   f.liftOn' ratDerivAux ratDerivAux_wellDefined
 
-lemma ratDeriv_mk (p q : K[X]) (hq : q ≠ 0) :
+lemma ratDeriv_mk (p q : K[X]) (_hq : q ≠ 0) :
     ratDeriv (RatFunc.mk p q) = ratDerivAux p q := by
   rw [ratDeriv, RatFunc.mk_eq_div]
   exact RatFunc.liftOn'_div p q ratDerivAux (by simp [ratDerivAux]) ratDerivAux_wellDefined
@@ -59,7 +59,7 @@ lemma ratDeriv_add (f g : RatFunc K) :
         field_simp [RatFunc.algebraMap_ne_zero hq, RatFunc.algebraMap_ne_zero hs]
       rw [hpq, ratDeriv_mk _ _ (mul_ne_zero hq hs), ratDeriv_mk p q hq,
         ratDeriv_mk r s hs]
-      simp only [ratDerivAux, derivative_add, derivative_mul, map_add, map_mul, map_sub]
+      simp only [ratDerivAux, derivative_mul, map_add, map_mul]
       field_simp [RatFunc.algebraMap_ne_zero hq, RatFunc.algebraMap_ne_zero hs]
       ring
 
