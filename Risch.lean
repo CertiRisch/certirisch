@@ -1,6 +1,7 @@
 import Risch.DifferentialAlgebra.Basic
 import Risch.Rational.Derivation
 import Risch.Rational.Poly
+import Risch.Rational.RatFn
 
 /-!
 # Risch: a verified integration procedure
