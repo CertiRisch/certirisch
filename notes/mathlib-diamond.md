@@ -1,0 +1,102 @@
+# `Algebra ℤ (RatFunc K)` diamond (draft upstream report)
+
+Mathlib v4.35.0, Lean 4.35.0. Found while defining `d/dX` on `RatFunc K`
+(`Risch/Rational/Derivation.lean`).
+
+## Summary
+
+`RatFunc K` carries two `Algebra ℤ` instances:
+
+- `Ring.toIntAlgebra (RatFunc K)`: the generic one. Mathlib's `Differential`
+  class (`Mathlib/RingTheory/Derivation/DifferentialRing.lean`) bakes it into
+  the type `Derivation ℤ R R` of its field.
+- `RatFunc.instAlgebraOfPolynomial K ℤ`: what instance search actually finds
+  on `RatFunc K`.
+
+They are propositionally equal (`int_algebra_subsingleton`), but **not
+definitionally equal**, not even with `with_unfolding_all`. As a result:
+
+1. a `Derivation ℤ (RatFunc K) (RatFunc K)` written in the usual way cannot be
+   used to build a `Differential (RatFunc K)` instance;
+2. generic lemmas such as `Derivation.leibniz` and `Derivation.leibniz_inv`
+   do not rewrite under `Differential (RatFunc K)`, because the instance
+   they synthesize does not match the one in the term.
+
+## Minimal example
+
+```lean
+import Mathlib.FieldTheory.RatFunc.Basic
+import Mathlib.RingTheory.Derivation.DifferentialRing
+
+variable (K : Type) [Field K]
+
+-- (1) fails, also with plain `rfl`
+example : RatFunc.instAlgebraOfPolynomial K ℤ = Ring.toIntAlgebra (RatFunc K) := by
+  with_unfolding_all rfl
+
+-- (2) succeeds
+example : RatFunc.instAlgebraOfPolynomial K ℤ = Ring.toIntAlgebra (RatFunc K) :=
+  Subsingleton.elim _ _
+
+-- (3) fails: application type mismatch
+example (D : Derivation ℤ (RatFunc K) (RatFunc K)) : Differential (RatFunc K) := ⟨D⟩
+
+-- (4) fails: synthesized instance not defeq to inferred one
+example [Differential (RatFunc K)] (x y : RatFunc K) :
+    Differential.deriv (x * y) = x * Differential.deriv y + y * Differential.deriv x := by
+  rw [Derivation.leibniz]; simp only [smul_eq_mul]
+```
+
+The pointwise maps are not defeq by `rfl` either:
+`@algebraMap ℤ (RatFunc K) _ _ (RatFunc.instAlgebraOfPolynomial K ℤ) n` and
+`@algebraMap ℤ (RatFunc K) _ _ (Ring.toIntAlgebra (RatFunc K)) n`.
+
+## Errors (verbatim)
+
+(1):
+```
+error: Tactic `rfl` failed: The left-hand side
+  RatFunc.instAlgebraOfPolynomial K ℤ
+is not definitionally equal to the right-hand side
+  Ring.toIntAlgebra (RatFunc K)
+```
+
+(3):
+```
+error: Application type mismatch: The argument
+  D
+has type
+  @Derivation ℤ (RatFunc K) (RatFunc K) Int.instCommSemiring Field.toSemifield.toCommSemiring
+    Field.toSemifield.toAddCommMonoid (RatFunc.instAlgebraOfPolynomial K ℤ) Semiring.toModule
+    (AddCommGroup.toIntModule (RatFunc K))
+but is expected to have type
+  @Derivation ℤ (RatFunc K) (RatFunc K) Int.instCommSemiring CommRing.toCommSemiring
+    CommRing.toCommSemiring.toAddCommMonoid (Ring.toIntAlgebra (RatFunc K)) Semiring.toModule
+    (AddCommGroup.toIntModule (RatFunc K))
+```
+
+(4):
+```
+error: synthesized type class instance is not definitionally equal to expression inferred by typing rules, synthesized
+  RatFunc.instAlgebraOfPolynomial K ℤ
+inferred
+  Ring.toIntAlgebra (RatFunc K)
+```
+
+## Workaround in this project
+
+`Risch/Rational/Derivation.lean` declares
+
+```lean
+noncomputable scoped instance (priority := high) ratFuncIntAlgebra :
+    Algebra ℤ (RatFunc K) := Ring.toIntAlgebra _
+```
+
+in namespace `Risch`. Under `open scoped Risch`, instance search finds
+`Ring.toIntAlgebra`, and (3) and (4) go through.
+
+## Possible upstream fixes
+
+- Define `RatFunc.instAlgebraOfPolynomial` (or its `ℤ` specialization) so that
+  its `toRingHom`/`smul` agree definitionally with `Ring.toIntAlgebra`.
+- Or have `Differential` not fix the `Algebra ℤ` instance in its field type.

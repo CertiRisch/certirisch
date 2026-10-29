@@ -99,11 +99,22 @@ noncomputable def ratDerivAddHom : RatFunc K →+ RatFunc K where
   map_zero' := ratDeriv_zero
   map_add' := ratDeriv_add
 
+/-- `Ring.toIntAlgebra` as the preferred `Algebra ℤ` instance on `K(X)`.
+
+`RatFunc K` carries two `Algebra ℤ` structures: `RatFunc.instAlgebraOfPolynomial
+K ℤ`, which instance search finds, and `Ring.toIntAlgebra`, which `Differential`
+uses.  They are equal (`int_algebra_subsingleton`) but not definitionally
+equal, even with `with_unfolding_all`, so without this instance generic lemmas
+such as `Derivation.leibniz` do not apply to `Differential (RatFunc K)`.
+Minimal example and errors: `notes/mathlib-diamond.md`. -/
+noncomputable scoped instance (priority := high) ratFuncIntAlgebra :
+    Algebra ℤ (RatFunc K) :=
+  Ring.toIntAlgebra _
+
 /-- The standard derivation `d/dX` on the rational function field.
 
-The explicit instance arguments are needed: `RatFunc K` carries two `Algebra ℤ`
-structures (the generic one through `K[X]` and `Ring.toIntAlgebra`), and
-`Differential` uses the latter. -/
+The explicit instance arguments pin `Ring.toIntAlgebra`, the `Algebra ℤ`
+structure that `Differential` uses; see `ratFuncIntAlgebra`. -/
 noncomputable def ratDerivation :
     @Derivation ℤ (RatFunc K) (RatFunc K) _ _ _
       (Ring.toIntAlgebra (RatFunc K)) (Semiring.toModule)
