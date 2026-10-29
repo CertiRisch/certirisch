@@ -113,14 +113,11 @@ Resolved by `notes/decisions/0002-base-field.md`:
 - the scope of `HasElementaryIntegral`;
 - the `sin x / x` encoding.
 
+Resolved by `notes/decisions/0003-phase1-design.md` (accepted): Phase 1
+design; the `Algebra ℚ (RatFunc ℚ)` diamond is handled by test policy (§4),
+with no new instance.
+
 Need human decisions:
 
-- **Per-example verification**: `notes/decisions/0003-phase1-design.md` §6
-  (proposed, awaiting review). The rest of ADR 0003 is accepted.
-- **`Algebra ℚ (RatFunc ℚ)` diamond** (`notes/mathlib-diamond.md`). Instance
-  search finds `DivisionRing.toRatAlgebra`, not `RatFunc`'s own instance, so
-  `Risch.differentialAlgebra_ratFunc` does not apply at `K = ℚ` without
-  naming the instance. Should the project add a scoped workaround instance,
-  like `Risch.ratFuncIntAlgebra` for `ℤ`? Adding one needs sign-off.
 - **`formal-spec.md` §7, still open:** Q3 (tower representation), Q5 (field
   vs function statements), Q6 (certificate format).
