@@ -98,19 +98,41 @@ some `a ∈ K`; an **exponential** monomial is a hyperexponential monomial with
 ### 2.2 Regularity
 
 Risch (1969) restricts to **regular** elementary extensions to avoid new
-transcendental constants and the multiple-valued logarithm. The precise
-conditions (following Bronstein, *Symbolic Integration I*, 2nd ed., §5.1,
-Thms 5.1.1–5.1.2 (p.130) and Def. 5.1.2 (p.131), and Risch 1969 §1, p.168)
-are:
+transcendental constants and the multiple-valued logarithm. A monomial `t`
+over `K` (§2.1) is **regular** if
 
-- `t` is transcendental over `K`;
-- for a primitive `t`, `D(t) ≠ 0` (otherwise `t` is a constant);
-- for a hyperexponential `t`, `D(t)/t` is not of the form `D(u)/u` for
-  `u ∈ K` (otherwise `t` is a constant multiple of an element of `K`);
-- the constant field does not grow: `Constants(K(t)) = Constants(K)`.
+- `t` is transcendental over `K` (Bronstein, *Symbolic Integration I*,
+  2nd ed., Def. 3.4.1(i), p.91), and
+- the constant field does not grow: `Constants(K(t)) = Constants(K)`
+  (Risch 1969 §1, p.168; also part of Bronstein's *elementary monomial*,
+  Def. 5.1.3, p.133).
 
-The last condition is the important one for Liouville's theorem. It should be
-a hypothesis (`IsRegularMonomial`), not a silent assumption.
+The second condition is the important one for Liouville's theorem. It should
+be a hypothesis (`IsRegularMonomial`), not a silent assumption.
+
+**Lemma targets.** The derivative criteria are theorems about this
+definition, not part of it (`notes/lemma-map.md` MON-6 to MON-8). Quoted from
+Bronstein, *Symbolic Integration I*, 2nd ed., p.130 (`k` is a differential
+field of characteristic 0):
+
+- **Theorem 5.1.1.** "If t is a primitive over k and Dt is not the derivative
+  of an element of k, then t is a monomial over k, Const(k(t)) = Const(k),
+  and S = k (i.e. S^irr = S_1^irr = ∅). Conversely, if t is transcendental and
+  primitive over k, and Const(k(t)) = Const(k), then Dt is not the derivative
+  of an element of k."
+- **Theorem 5.1.2.** "If t is an hyperexponential over k and Dt/t is not a
+  logarithmic derivative of a k-radical, then t is a monomial over k,
+  Const(k(t)) = Const(k), and S^irr = S_1^irr = {t}. Conversely, if t is
+  transcendental and hyperexponential over k, and Const(k(t)) = Const(k), then
+  Dt/t is not a logarithmic derivative of a k-radical."
+- **Definition 3.4.3** (p.97). `u ∈ k` is a *logarithmic derivative of a
+  k-radical* if there exist `v ∈ k*` and an integer `n ≠ 0` with
+  `n u = D(v)/v`.
+
+So, for a primitive or hyperexponential `t`, regularity is equivalent to
+`D(t) ∉ D(K)`, respectively to `D(t)/t` not being a logarithmic derivative
+of a `K`-radical. The `S`-statements (special polynomials, Bronstein §3.4)
+are not needed here.
 
 ### 2.3 Towers
 
