@@ -509,6 +509,7 @@ The project is a good fit for AI assistance because it has:
 | Constant problem blocks totality | Certain | High | Restrict to decidable constants; document the frontier; three-way result |
 | Algebraic case is open | Certain | High | Separate research track; do not promise it in v1 |
 | Mathlib lacks a needed lemma | Medium | Medium | Build it; upstream when possible; budget time |
+| CompPoly lags a Mathlib release (it pins Mathlib itself; ADR 0003 §2) | Medium | Medium | Bump Mathlib only to a version with a matching CompPoly commit; re-audit that commit (build, sorry grep, `check_axioms.sh`); fallback: fork the ~20 univariate modules (Apache 2.0) or replace `Risch.Poly` |
 | Proof engineering takes longer than expected | High | High | Certificate architecture; incremental papers; avoid premature generality |
 | AI hallucinated lemmas | High | Medium | Kernel + `#check` + human review |
 | Performance is poor | Medium | Low in v1 | Producer/checker separation; optimize later |
