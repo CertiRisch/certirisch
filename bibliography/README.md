@@ -75,7 +75,7 @@ These are in `../sources/` on the maintainer's machine only (see
 | Raab & Singer (2022), *Integration in Finite Terms: Fundamental Sources* | Reprints the four key primary texts with modern commentary. | Local copy (not committed) |
 | Raab (2022), *Comments on Risch's algebraic-case report* | Explains what the algebraic case actually establishes. | Paywalled |
 | Kauers (2008), *Integration of Algebraic Functions: A Simple Heuristic...* | Practical alternative for the logarithmic part. | Local PDF |
-| Du, Gao, Li & Li (2025), *Complete Reduction for Derivatives in a Primitive Tower* | Recent progress on the reduction step. | Local copy (not committed): arXiv:2510.13456 preprint, CC BY |
+| Du, Gao, Li & Li (2025), *Complete Reduction for Derivatives in a Primitive Tower* | Recent progress on the reduction step. | Local PDF (arXiv:2510.13456 preprint, CC BY 4.0) |
 | Chen (2022), *Stability Problems in Symbolic Integration* | Complexity/stability of the algorithms. | Local PDF |
 | Hebisch (2021), *Symbolic integration in the spirit of Liouville, Abel and Lie* | Modern differential-algebraic viewpoint. | Local PDF |
 | Jaoui & Kirby (2025), *Integration in finite terms and exponentially algebraic functions* | Current research frontier; model theory and exponential algebraicity. | Local PDF |

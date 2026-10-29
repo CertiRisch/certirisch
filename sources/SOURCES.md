@@ -25,6 +25,7 @@ Generated 2026-10-29.
 | `siu1996` → `hku1996-integration-finite-terms.pdf` | Siu, *Integration in Finite Terms: From Liouville's Work to the Calculus Classroom of Today* (1996) | HKU scan | 2.6M | `b4dc17a5256a2d43` |
 | `xu2021-verified-integrals.pdf` | Xu, Li & Zhan, *Verified Interactive Computation of Definite Integrals* (2021) | Author's copy (published version: DOI `10.1007/978-3-030-79876-5_28`) | 520K | `0044843d74ce9b50` |
 | `davenport2016.pdf` | Davenport, *Complexity of Integration, Special Values, and Recent Developments* (2016) | ICMS 2016 slides | 220K | `15bdee2e86198d7d` |
+| `du-gao-li-li-complete-reduction-for-derivatives-in-a-primitive-tower.pdf` | Du, Gao, Li & Li, *Complete Reduction for Derivatives in a Primitive Tower* (2025), arXiv:2510.13456v1 preprint of the ISSAC '25 paper. © the authors; licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), redistributed unmodified | arXiv:2510.13456 | 704K | `45d86735409ec2e9` |
 
 ## Local copies (not committed)
 
@@ -32,8 +33,8 @@ These files are present in `sources/` on the maintainer's machine for
 verifying citations, but are listed in `.gitignore` and are **not**
 redistributed with the repository. Identification is from each file's title
 or copyright page, not its filename. "OCR" means a searchable text layer over
-page images; "typeset" means born-digital text. Files marked ⚑ may be open
-access; their licence should be checked before anyone commits them.
+page images; "typeset" means born-digital text. Files marked ⚑ are
+also available publicly; see the links below the table.
 
 | File | Work (edition as in the file) | Pages | Size | SHA-256 | Text layer | Completeness |
 |---|---|---|---|---|---|---|
@@ -48,21 +49,18 @@ access; their licence should be checked before anyone commits them.
 | `van-der-put-singer-galois-theory-of-linear-differential-equations.pdf` ⚑ | van der Put & Singer, *Galois Theory of Linear Differential Equations*: **authors' manuscript dated July 2002**, not the published Grundlehren 328 edition (Springer, 2003); page numbers differ from the book | 478 | 3.3M (3449390 bytes) | `520cddf44db32b0d23ececd110dab03f196b18399842bd58fa0e129012fba223` | typeset (dvips) | complete manuscript: pp. i–xvi and 1–462, numbering continuous |
 | `richardson-elementary-constant-problem.pdf` ⚑ | Richardson, "The elementary constant problem", *ISSAC '92* (ACM, 1992) 108–116 | 9 | 932K (953577 bytes) | `5d59862cf21498cfec9a1eae50456fd95373124c7cf7e9e3ee880301d6e5db51` | OCR (ACM) | complete: pp. 108–116 |
 | `richardson-fitch-the-identity-problem-for-elementary-functions-and-constants.pdf` ⚑ | Richardson & Fitch, "The identity problem for elementary functions and constants", *ISSAC '94* (ACM, 1994) 285–290 | 6 | 676K (688246 bytes) | `c1e8c77d48c9c02827f1c6007cb9725601ecf3decc631c681ef7fb71d30c1cf9` | OCR (ACM) | complete: pp. 285–290 |
-| `du-gao-li-li-complete-reduction-for-derivatives-in-a-primitive-tower.pdf` ⚑ | Du, Gao, Li & Li, "Complete Reduction for Derivatives in a Primitive Tower": **arXiv:2510.13456v1** (15 Oct 2025), preprint of the ISSAC '25 paper | 10 | 704K (716906 bytes) | `45d86735409ec2e9a9320e98173308fd1e45f7059b904ced66ce02b8092067a4` | typeset | complete (10 pages) |
 
-Flags (⚑):
+Flags (⚑): kept local; public copies:
 
-- **van der Put & Singer**: an authors' manuscript, which the authors may have
-  posted publicly; not the published edition.
-- **Richardson (1992), Richardson & Fitch (1994)**: ACM papers from before
-  2000. The ACM Digital Library made its archive free to read, but the
-  redistribution licence is not stated in the files.
-- **Du, Gao, Li & Li**: the arXiv preprint states "the authors have applied a
-  CC BY public copyright license to any author-accepted manuscript version".
-
-`xu-li-zhan-verified-interactive-computation-of-definite-integrals.pdf`, if
-present, is a byte-identical duplicate (same SHA-256) of the committed
-`xu2021-verified-integrals.pdf` and can be deleted.
+- **van der Put & Singer**: an authors' manuscript; the published edition is
+  Grundlehren 328 (Springer, 2003), https://doi.org/10.1007/978-3-642-55750-7.
+  Singer lists the manuscript on his publications page,
+  https://singer.math.ncsu.edu/ms_papers.html (not reachable when checked on
+  2026-10-29; listed from a search-engine snippet).
+- **Richardson (1992)**: https://doi.org/10.1145/143242.143284 (ACM Digital
+  Library).
+- **Richardson & Fitch (1994)**: https://doi.org/10.1145/190347.190429 (ACM
+  Digital Library).
 
 ## Notes on individual files
 
@@ -101,7 +99,6 @@ DOI link.
 | Richardson, *The elementary constant problem* (ISSAC '92) — local copy, see above | `10.1145/143242.143284` |
 | Richardson & Fitch, *The identity problem for elementary functions and constants* (ISSAC '94) — local copy, see above | `10.1145/190347.190429` |
 | Geddes, Czapor & Labahn, *Algorithms for Computer Algebra* (1992) — local copy, see above | book |
-| Du, Gao, Li & Li, *Complete Reduction for Derivatives in a Primitive Tower* (ISSAC '25) — local copy is the arXiv preprint, see above | `10.1145/3747199.3747545` |
 
 ## Re-downloading
 
