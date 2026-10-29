@@ -103,19 +103,24 @@ citations "unverified." Citations use the printed page numbers of the edition
 listed in SOURCES.md, never PDF page indices.
 
 
-## Open issues (from audit, 2026-10-29)
+## Open issues (updated 2026-10-29)
+
+Resolved by `notes/decisions/0002-base-field.md`:
+- the Liouville statement;
+- the tower sketches;
+- the scope of `HasElementaryIntegral`;
+- the `sin x / x` encoding.
 
 Need human decisions:
 
-- **Liouville statement.** Align with Mathlib: Rosenlicht form (extensions
-  with the same constants, coefficients in the base field), headline examples
-  over `C(X)` with `C` algebraically closed. (Spec §3.2's attribution is
-  fixed: the algebraically-closed form is Risch's strong Liouville theorem.)
-- **Tower definitions** (PLAN §4.2–4.3): the sketches are still `Prop`-valued
-  structures with data fields; make them `Type`-valued and align `IsMonomial`
-  with the regular-monomial definition in `formal-spec.md` §2.2.
-- **`HasElementaryIntegral`** must quantify over all elementary extensions
-  (including algebraic steps), not only transcendental towers; restrict the
-  algorithm's *inputs*, not the definition.
-- **`sin x / x` scope:** hypertangent monomial `tan(x/2)` over `ℚ(x)`
-  (Bronstein tutorial Ex. 13) or `exp(ix)` over `ℚ(i)(x)`.
+- **Phase 1 design**: `notes/decisions/0003-phase1-design.md` (proposed,
+  awaiting review). It covers the Hermite reduction statement, the executable
+  polynomial representation, rational vs algebraic residues, and how tests
+  avoid the `ℚ` diamond.
+- **`Algebra ℚ (RatFunc ℚ)` diamond** (`notes/mathlib-diamond.md`). Instance
+  search finds `DivisionRing.toRatAlgebra`, not `RatFunc`'s own instance, so
+  `Risch.differentialAlgebra_ratFunc` does not apply at `K = ℚ` without
+  naming the instance. Should the project add a scoped workaround instance,
+  like `Risch.ratFuncIntAlgebra` for `ℤ`? Adding one needs sign-off.
+- **`formal-spec.md` §7, still open:** Q3 (tower representation), Q5 (field
+  vs function statements), Q6 (certificate format).
