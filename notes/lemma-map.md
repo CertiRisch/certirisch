@@ -61,7 +61,7 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 | DA-8 | The derivation kills integers and naturals | elementary | `Risch.deriv_intCast`, `Risch.deriv_natCast` | `proved` |
 | DA-5 | Constants of `K(x)` with `D x = 1` are `C` | elementary; no proof located in `sources/` (Rosenlicht §2, p.965, only defines constants) | `Risch.constants_rational` | `todo` |
 | DA-6 | A primitive monomial with `D t = 0` is constant | immediate from the definition of constant (Bronstein SI-I Def. 3.1.1, p.75); the real criterion is Bronstein SI-I Thm 5.1.1, p.130 | `Risch.primitive_const` | `todo` |
-| DA-7 | A hyperexponential monomial with `D t / t = D u / u` is `c·u` | Bronstein SI-I Lemma 5.12.1, p.178 (case n = m = 1); cf. proof of Thm 5.1.2, pp.130–131 | `Risch.hyperexp_coboundary` | `todo` |
+| DA-7 | If `t` is a regular hyperexponential monomial over `K` (MON-4), then `D t / t ≠ D u / u` for every `u ∈ K*` (otherwise `t/u` is a constant of `K(t)`, so lies in `K` by regularity, and `t ∈ K` contradicts transcendence) | Bronstein SI-I Thm 5.1.2 converse, case `n = 1`, p.130; `t/u` constant: Lemma 5.12.1, p.178 (case n = m = 1) | `Risch.IsRegular.hyperexp_logDeriv_ne` | `todo` |
 
 ---
 
