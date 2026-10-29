@@ -324,7 +324,9 @@ Status (2026-10-29): `lake build` is green on Lean 4.35.0 / Mathlib v4.35.0;
 and proves the basic closure lemmas. The CI lint step is not yet enabled (no
 `lake exe lint` target), so it has its own unchecked box.
 
-### Phase 1 — Rational integration (2–4 months)
+### Phase 1 — Rational integration (18–30 weeks)
+
+*Estimate revised 2026-10-29 (ADR 0003 §5); it was 2–4 months.*
 
 *Order revised 2026-10-29; see `notes/decisions/0001-first-milestone.md`.*
 
