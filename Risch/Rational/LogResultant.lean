@@ -161,4 +161,108 @@ theorem logPart_unique {g₁ g₂ : RatFunc K} {P₁ P₂ A₁ A₂ D₁ D₂ : 
   · rw [div_eq_div_iff hι₁ hι₂]; exact h0
   · exact absurd h0 (mul_ne_zero hι₁ hι₂)
 
+/-! ## The canonical logarithmic part and resultant -/
+
+/-- `r` is a logarithmic part of `f`: `f = g′ + P + r` for some `g` and
+polynomial `P`, with `r` proper and its denominator squarefree. Unique by
+`isLogPart_unique`. -/
+def IsLogPart (f r : RatFunc K) : Prop :=
+  Squarefree r.denom ∧ r.num.degree < r.denom.degree ∧
+    ∃ (g : RatFunc K) (P : K[X]), f = g′ + ι P + r
+
+omit [CharZero K] in
+/-- Any decomposition `f = g′ + P + A/D`, `D` squarefree, `deg A < deg D` (not
+necessarily in lowest terms) gives a logarithmic part. -/
+lemma isLogPart_of_eq {f g : RatFunc K} {P A D : K[X]} (hD : Squarefree D)
+    (hA : A.degree < D.degree) (hf : f = g′ + ι P + ι A / ι D) :
+    IsLogPart f (ι A / ι D) := by
+  set r := ι A / ι D
+  have hD0 := hD.ne_zero
+  refine ⟨hD.squarefree_of_dvd (RatFunc.denom_div_dvd A D), ?_, g, P, hf⟩
+  -- `num·D = A·denom`, so `deg num + deg D = deg A + deg denom`
+  have hcross : r.num * D = A * r.denom := by
+    apply RatFunc.algebraMap_injective K
+    have h1 := RatFunc.num_div_denom r
+    have hd := RatFunc.algebraMap_ne_zero r.denom_ne_zero
+    have hD' := RatFunc.algebraMap_ne_zero hD0
+    simp only [map_mul]
+    rw [div_eq_iff hd] at h1
+    rw [h1]; simp only [r]; field_simp
+  have hdeg := congrArg degree hcross
+  rw [degree_mul, degree_mul] at hdeg
+  have hden := degree_ne_bot.mpr r.denom_ne_zero
+  have hDb := degree_ne_bot.mpr hD0
+  by_contra hle
+  refine (lt_irrefl (A.degree + r.denom.degree)) ?_
+  calc A.degree + r.denom.degree < D.degree + r.denom.degree :=
+        WithBot.add_lt_add_right hden hA
+    _ ≤ r.num.degree + D.degree := by
+        rw [add_comm r.num.degree]; exact add_le_add_right (not_lt.mp hle) _
+    _ = A.degree + r.denom.degree := hdeg
+
+/-- Every `f` has a logarithmic part (Hermite reduction, `exists_hermite`). -/
+theorem exists_isLogPart (f : RatFunc K) : ∃ r, IsLogPart f r := by
+  obtain ⟨g, h, hf, hsq, -, -⟩ := exists_hermite f
+  have hD0 : h.denom ≠ 0 := h.denom_ne_zero
+  refine ⟨_, isLogPart_of_eq hsq (degree_mod_lt h.num hD0) (g := g) (P := h.num / h.denom) ?_⟩
+  rw [hf, add_assoc]
+  congr 1
+  conv_lhs => rw [← RatFunc.num_div_denom h]
+  have hDι := RatFunc.algebraMap_ne_zero hD0
+  rw [EuclideanDomain.mod_eq_sub_mul_div, map_sub, map_mul]
+  field_simp
+  ring
+
+/-- **Uniqueness of the logarithmic part**, in terms of `IsLogPart`. -/
+theorem isLogPart_unique {f r₁ r₂ : RatFunc K} (h₁ : IsLogPart f r₁) (h₂ : IsLogPart f r₂) :
+    r₁ = r₂ := by
+  obtain ⟨hsq₁, hdeg₁, g₁, P₁, hf₁⟩ := h₁
+  obtain ⟨hsq₂, hdeg₂, g₂, P₂, hf₂⟩ := h₂
+  have e₁ := RatFunc.num_div_denom r₁
+  have e₂ := RatFunc.num_div_denom r₂
+  rw [← e₁, ← e₂]
+  exact logPart_unique hsq₁ hsq₂ hdeg₁ hdeg₂ (by rw [e₁, e₂]; exact hf₁.symm.trans hf₂)
+
+/-- **The logarithmic part of `f`**: the `A/D` of any decomposition
+`f = g′ + P + A/D` with `D` squarefree and `deg A < deg D`
+(`rationalLogPart_eq`). A choice, made canonical by `isLogPart_unique`. -/
+noncomputable def rationalLogPart (f : RatFunc K) : RatFunc K :=
+  Classical.choose (exists_isLogPart f)
+
+lemma isLogPart_rationalLogPart (f : RatFunc K) : IsLogPart f (rationalLogPart f) :=
+  Classical.choose_spec (exists_isLogPart f)
+
+/-- `rationalLogPart` computed from any decomposition. -/
+theorem rationalLogPart_eq {f g : RatFunc K} {P A D : K[X]} (hD : Squarefree D)
+    (hA : A.degree < D.degree) (hf : f = g′ + ι P + ι A / ι D) :
+    rationalLogPart f = ι A / ι D :=
+  isLogPart_unique (isLogPart_rationalLogPart f) (isLogPart_of_eq hD hA hf)
+
+/-- **The Rothstein–Trager resultant of `f`**: `res_x(D, A − z·D′)` for the
+logarithmic part `A/D` of `f` in lowest terms with `D` monic. -/
+noncomputable def logResultant (f : RatFunc K) : K[X] :=
+  rtResultantMath (rationalLogPart f).num (rationalLogPart f).denom
+
+omit [CharZero K] [Differential K] [Fact (∀ c : K, c′ = 0)] in
+/-- `A/D` with `gcd(A, D) = 1` and `D` monic is in lowest terms. -/
+lemma num_denom_div_of_isCoprime {A D : K[X]} (hcop : IsCoprime A D) (hmon : D.Monic) :
+    (ι A / ι D).num = A ∧ (ι A / ι D).denom = D := by
+  have hD0 := hmon.ne_zero
+  have hden : (ι A / ι D).denom = D :=
+    eq_of_monic_of_associated (RatFunc.monic_denom _) hmon
+      (associated_of_dvd_dvd (RatFunc.denom_div_dvd _ _) (dvd_denom_div_of_isCoprime hD0 hcop))
+  refine ⟨?_, hden⟩
+  apply RatFunc.algebraMap_injective K
+  have h1 := RatFunc.num_div_denom (ι A / ι D)
+  rw [hden] at h1
+  exact (div_left_inj' (RatFunc.algebraMap_ne_zero hD0)).mp h1
+
+/-- `logResultant` computed from a decomposition in lowest terms with `D` monic. -/
+theorem logResultant_eq {f g : RatFunc K} {P A D : K[X]} (hD : Squarefree D)
+    (hA : A.degree < D.degree) (hcop : IsCoprime A D) (hmon : D.Monic)
+    (hf : f = g′ + ι P + ι A / ι D) :
+    logResultant f = rtResultantMath A D := by
+  obtain ⟨hnum, hden⟩ := num_denom_div_of_isCoprime hcop hmon
+  rw [logResultant, rationalLogPart_eq hD hA hf, hnum, hden]
+
 end Risch
