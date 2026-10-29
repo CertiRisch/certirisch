@@ -117,6 +117,11 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RAT-0e | `X′ = 1` and `(C c)′ = 0` | elementary | `Risch.deriv_X`, `Risch.deriv_C` (for `K` with the trivial derivation) | `proved` |
 | RAT-0f | Mathlib's generic `Derivation` lemmas (`Derivation.leibniz`, …) apply to this instance | design | scoped instance `Risch.ratFuncIntAlgebra` (workaround for the `Algebra ℤ` diamond, `notes/mathlib-diamond.md`); regression test `Test/Diamond.lean` | `proved` |
 | RAT-0g | For `K` with the trivial derivation, `d/dX` on `K(X)` extends it (`DifferentialAlgebra K (RatFunc K)`) | elementary | `Risch.differentialAlgebra_ratFunc` (test in `Test/Diamond.lean`; does not apply at `K = ℚ` because of the `Algebra ℚ` diamond, `notes/mathlib-diamond.md`) | `proved` |
+| RAT-0h | Executable rational functions `num/den` (`den ≠ 0`) and their meaning in `RatFunc K` (ADR 0003 §2, task 3) | design | `Risch.RatFn`, `Risch.RatFn.toRatFunc`, `Risch.RatFn.IsReduced`, `Risch.RatFn.Equiv` (definitions; signed off 2026-10-29) | `proved` |
+| RAT-0i | `RatFn` operations commute with `toRatFunc`; `Equiv` is semantic equality | elementary | `Risch.RatFn.toRatFunc_ofPoly`, `toRatFunc_zero`, `toRatFunc_one`, `toRatFunc_add`, `toRatFunc_neg`, `toRatFunc_sub`, `toRatFunc_mul`, `toRatFunc_inv`, `equiv_iff` | `proved` |
+| RAT-0j | `RatFn.deriv` (quotient rule on executable data) is `d/dx` on `K(x)` | elementary (via RAT-0a) | `Risch.RatFn.toRatFunc_deriv` | `proved` |
+| RAT-0k | `normalize` preserves the value and produces reduced representatives | elementary (gcd, Bézout) | `Risch.RatFn.toRatFunc_normalize`, `Risch.RatFn.normalize_isReduced` | `proved` |
+| RAT-0l | A Bézout certificate `u·p + v·q = 1` gives `gcdMonic p q = 1` (kernel checks multiply instead of computing gcds; ADR 0003 §6) | elementary | `Risch.Poly.gcdMonic_eq_one_of_bezout`, `Risch.Poly.gcdMonic_eq_one_of_isCoprime` | `proved` |
 | RAT-1 | Squarefree factorization of a polynomial | Bronstein tutorial §1.2, p.8 | `Risch.squarefreeFactor` | `todo` |
 | RAT-2 | Partial fraction decomposition with respect to a squarefree denominator | Bronstein tutorial §1.1, pp.6–7 | `Risch.partialFraction` | `todo` |
 | RAT-3 | **Hermite reduction:** `f = D g + h` with `h` having a squarefree denominator | Bronstein tutorial §1.2, p.8; Hermite 1872 (not in `sources/`) | `Risch.hermiteReduce` | `todo` |
