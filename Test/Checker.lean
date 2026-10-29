@@ -12,10 +12,6 @@ namespace Risch.CheckerTest
 open CompPoly CPolynomial
 open scoped Differential Risch
 
-local instance : Differential ℚ := ⟨0⟩
-
-local instance : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_apply c⟩
-
 /-! ## `∫ 2x/(x² − 2) = log(x² − 2)` (the ADR 0003 §6 toy) -/
 
 def toyF : RatFn ℚ := ⟨C 2 * X, X ^ 2 - C 2, by decide +kernel⟩

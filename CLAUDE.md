@@ -38,8 +38,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    never reported as done.
 3. **Axiom policy.** Declarations in `Risch/` may depend only on `propext`,
    `Classical.choice`, and `Quot.sound`. Anything else fails CI, including
-   `sorryAx` and `Lean.ofReduceBool` (from `native_decide`), unless the human
-   has whitelisted that specific use.
+   `sorryAx` and the axiom `native_decide` adds (on this toolchain, Lean
+   4.35, an auxiliary axiom named `<decl>._native.native_decide.ax_…`, not
+   `Lean.ofReduceBool`), unless the human has whitelisted that specific use.
 4. **Small commits.** One definition or one theorem per commit, with a message
    saying what was proved and what was not.
 5. **Report honestly.** Never mark a checkbox in `PLAN.md` done unless you ran

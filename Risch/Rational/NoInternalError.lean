@@ -199,8 +199,6 @@ roots found, so all residues are rational and Bronstein's (2.8) holds
 (`RT.rt_identity`, Bronstein SI-I Thm 2.4.1, p.47). -/
 theorem integrateRational_ne_internalError (f : RatFn ℚ) :
     integrateRational f ≠ .internalError := by
-  let _ : Differential ℚ := ⟨0⟩
-  have _ : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_apply c⟩
   have hc : ∀ c, checkIntegral f c = true → certify f c ≠ .internalError := by
     intro c h; simp [certify, h]
   simp only [integrateRational]

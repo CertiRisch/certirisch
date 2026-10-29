@@ -163,10 +163,6 @@ theorem hermite_bronstein_2_2_1 :
 
 section Rat
 
-local instance : Differential ℚ := ⟨0⟩
-
-local instance : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_apply c⟩
-
 example := hermite_inv_X_sq (K := ℚ)
 example := hermite_inv_X (K := ℚ)
 example := inv_X_not_deriv (K := ℚ)
