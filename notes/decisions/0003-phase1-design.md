@@ -553,3 +553,23 @@ kernel time; the largest, H-deg29, 7.47 s). Many-logarithm family: producer
 `n = 5, 10, 15, 20`. Memory figures are now the resident memory of the whole
 process session; the earlier "kernel RSS" column (about 0.8 GB) measured
 `lake` alone and missed its `lean` child (3.7–5.7 GB).
+
+**"No rational root" certificate mod a prime (2026-10-29, approved).**
+`Poly.noRootPrime` (`Risch/Rational/NoRootMod.lean`) searches the first 20
+primes for `q ∤ lc` at which the leftover factor `p₁` has no root;
+`noRootPrime_spec` (via `eval_ne_zero_of_noRoot_zmod`, rational root theorem)
+turns a hit into "no rational root", and the integrator then returns
+`needsAlgebraicExtension p₁` without the divisor search. The statements of
+`integrateRational_sound` and `integrateRational_ne_internalError` are
+unchanged. Rerun on an idle machine, compiled, 20 s limit per input:
+
+- the 75-input family: 74 answered (median 0.10 s, p90 0.22 s, slowest 6.3 s),
+  1 over the limit (input 74: 35 s, of which 35.1 s is the Hermite reduction
+  `decompose` and 0.15 s the root steps — not a root-search limit);
+- the corpus: unchanged outcomes (29 / 21 / 0), producer median 0.082 s,
+  max 0.184 s; 29 certificates in CI (25.2 s). SymPy cross-check: only
+  G-11.13 (triaged).
+
+The original task 8b (completeness of Hensel lifting) stays conditional: no
+input in the corpus, the many-logarithm family or the 75-input family now
+reaches the divisor search.

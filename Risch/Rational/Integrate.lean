@@ -1,5 +1,6 @@
 import Risch.Certificate.Checker
 import Risch.Rational.FastRoots
+import Risch.Rational.NoRootMod
 import Risch.Rational.RationalRoots
 import Risch.Rational.RothsteinTrager
 
@@ -14,9 +15,11 @@ The executable integrator for `f ∈ ℚ(x)` (ADR 0003 §3):
    (`decompose`); `∫ P` is `antideriv P`.
 3. `R(z) = res_x(D, A − z·D′)` (`Poly.rtResultant`) and its rational roots:
    first the fast `p`-adic finder (`Poly.fastRationalRoots`, unverified
-   search, each root checked exactly); only if a nonconstant factor `p₁` of
-   `R` remains after deflation, the proved-complete search
-   (`Poly.rationalRoots`) on `p₁`.
+   search, each root checked exactly). If a nonconstant factor `p₁` of `R`
+   remains after deflation: a prime among the first 20 at which `p₁` has no
+   root certifies that `p₁` has no rational root (`Poly.noRootPrime`);
+   only if there is none, the proved-complete search (`Poly.rationalRoots`)
+   on `p₁`.
 4. Divide every rational linear factor out of `R`, leaving `p`
    (`deflateRoots`). If `p` is constant, all residues are rational and
    `∫ f = g + ∫P + Σ_a a·log gcd(D, A − a·D′)` (Bronstein, *Symbolic
@@ -26,9 +29,10 @@ The executable integrator for `f ∈ ℚ(x)` (ADR 0003 §3):
 **Known limit.** The complete search (`Poly.rationalRoots`) enumerates
 divisors of the coefficients of the primitive squarefree part of its input:
 exponential in their bit size. Since task 8b (cheap version, 2026-10-29) it
-runs only on the factor left after the fast finder, which is nonconstant only
-when some residue is irrational (or the fast finder found no suitable prime);
-it can still be slow when that leftover factor has large coefficients.
+runs only on the factor left after the fast finder, and only when no prime
+among the first 20 certifies that this factor has no rational root (for
+example when it has a root modulo every prime, as `(z²−2)(z²−3)(z²−6)`
+does); it can still be slow then if the factor has large coefficients.
 Callers (corpus script, CLI) must apply a time limit outside the verified
 code. Proving the fast finder complete (Hensel lifting with rational
 reconstruction) is the original task 8b, still conditional.
@@ -96,6 +100,7 @@ def integrateRational (f : RatFn ℚ) : RationalIntegral :=
     let fast := Poly.fastRationalRoots R
     let p₁ := Poly.deflateRoots R fast
     if p₁.natDegree = 0 then certify f (rationalCert f fast)
+    else if (Poly.noRootPrime p₁).isSome then .needsAlgebraicExtension p₁
     else
       let slow := Poly.rationalRoots p₁
       let p := Poly.deflateRoots p₁ slow

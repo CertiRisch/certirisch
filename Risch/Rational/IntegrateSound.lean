@@ -24,23 +24,25 @@ local notation "ι" => algebraMap (Polynomial ℚ) (RatFunc ℚ)
 lemma integrateRational_integral {f : RatFn ℚ} {c : IntegralCert ℚ}
     (h : integrateRational f = .integral c) : checkIntegral f c = true := by
   simp only [integrateRational, certify] at h
-  split_ifs at h with h1 hc h2 hc h3 hc
-  all_goals (simp only [RationalIntegral.integral.injEq] at h; exact h ▸ hc)
+  split_ifs at h
+  all_goals (simp only [RationalIntegral.integral.injEq] at h; subst h; assumption)
 
 lemma integrateRational_needs {f : RatFn ℚ} {p : Poly ℚ}
     (h : integrateRational f = .needsAlgebraicExtension p) :
-    (decompose f).2.2.2.natDegree ≠ 0 ∧
-      p = Poly.deflateRoots
-        (Poly.deflateRoots (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2)
+    (decompose f).2.2.2.natDegree ≠ 0 ∧ p.natDegree ≠ 0 ∧
+      ((p = (Poly.deflateRoots (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2)
+          (Poly.fastRationalRoots (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2))) ∧
+          (Poly.noRootPrime (Poly.deflateRoots (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2)
+          (Poly.fastRationalRoots (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2)))).isSome) ∨
+        p = Poly.deflateRoots (Poly.deflateRoots (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2)
           (Poly.fastRationalRoots (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2)))
-        (Poly.rationalRoots
-          (Poly.deflateRoots (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2)
-            (Poly.fastRationalRoots (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2)))) ∧
-      p.natDegree ≠ 0 := by
+          (Poly.rationalRoots (Poly.deflateRoots (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2)
+          (Poly.fastRationalRoots (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2))))) := by
   simp only [integrateRational, certify] at h
-  split_ifs at h with h1 hc h2 hc h3 hc
-  simp only [RationalIntegral.needsAlgebraicExtension.injEq] at h
-  exact ⟨h1, h.symm, by rw [← h]; exact h3⟩
+  split_ifs at h
+  all_goals simp only [RationalIntegral.needsAlgebraicExtension.injEq] at h
+  · subst h; exact ⟨‹_›, ‹_›, Or.inl ⟨rfl, ‹_›⟩⟩
+  · subst h; exact ⟨‹_›, ‹_›, Or.inr rfl⟩
 
 /-! ## Deflation -/
 
@@ -155,7 +157,7 @@ theorem integrateRational_sound [Differential ℚ] [Fact (∀ c : ℚ, c′ = 0)
     | .internalError => True := by
   rcases hres : integrateRational f with c | p | _
   · exact checkIntegral_sound (integrateRational_integral hres)
-  · obtain ⟨hD0, hp, hpdeg⟩ := integrateRational_needs hres
+  · obtain ⟨hD0, hpdeg, hp⟩ := integrateRational_needs hres
     obtain ⟨hf, hsq, hcop, hD, hdeg⟩ := decompose_spec f
     set A := (decompose f).2.2.1
     set D := (decompose f).2.2.2
@@ -172,15 +174,19 @@ theorem integrateRational_sound [Differential ℚ] [Fact (∀ c : ℚ, c′ = 0)
     have hp₁0 : (toPoly p₁).eval 0 ≠ 0 := by
       obtain ⟨q, hq⟩ := hdvd₁
       intro h0; exact hR0 (by rw [hq, Polynomial.eval_mul, h0, MulZeroClass.zero_mul])
-    obtain ⟨hdvd, -, hroots⟩ := deflateRoots_spec (Poly.rationalRoots p₁) p₁ hp₁
-    rw [← hp] at hdvd hroots
-    refine ⟨_, _, _, _, hf, hsq, hAD, hcop, ?_, ?_, by rw [← hRe]; exact hdvd.trans hdvd₁⟩
-    · rw [← natDegree_toPoly]; omega
-    · intro a ha
-      have hp₁a : (toPoly p₁).eval a = 0 := by
-        obtain ⟨q, hq⟩ := hdvd
-        rw [hq, Polynomial.eval_mul, ha, MulZeroClass.zero_mul]
-      exact hroots a (Poly.mem_rationalRoots_of_eval_eq_zero hp₁0 hp₁a) ha
+    -- in both branches `p ∣ p₁ ∣ R` and `p` has no rational root
+    obtain ⟨hdvd, hroots⟩ : toPoly p ∣ toPoly p₁ ∧ ∀ a : ℚ, (toPoly p).eval a ≠ 0 := by
+      rcases hp with ⟨rfl, hm⟩ | rfl
+      · obtain ⟨q, hq⟩ := Option.isSome_iff_exists.mp hm
+        exact ⟨dvd_rfl, Poly.noRootPrime_spec hq⟩
+      · obtain ⟨hdvd, -, hroots⟩ := deflateRoots_spec (Poly.rationalRoots p₁) p₁ hp₁
+        refine ⟨hdvd, fun a ha => ?_⟩
+        have hp₁a : (toPoly p₁).eval a = 0 := by
+          obtain ⟨q, hq⟩ := hdvd
+          rw [hq, Polynomial.eval_mul, ha, MulZeroClass.zero_mul]
+        exact hroots a (Poly.mem_rationalRoots_of_eval_eq_zero hp₁0 hp₁a) ha
+    refine ⟨_, _, _, _, hf, hsq, hAD, hcop, ?_, hroots, by rw [← hRe]; exact hdvd.trans hdvd₁⟩
+    rw [← natDegree_toPoly]; omega
   · trivial
 
 end Risch
