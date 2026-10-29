@@ -119,7 +119,7 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RAT-4 | Hermite reduction preserves the integral (soundness) | Bronstein tutorial §1.2, p.8 | `Risch.hermiteReduce_sound` | `todo` |
 | RAT-5 | Residue of `a/b` at a root of `b` is `a(α)/b'(α)` | Bronstein tutorial §1.3, pp.8–9 discusses the residues; the formula itself is unverified | `Risch.residue` | `todo` |
 | RAT-6 | **Rothstein–Trager:** logarithmic part is `Σ cᵢ log(gcd(a - cᵢ b', b))` | Bronstein tutorial §1.3, p.9, eqs. (5)–(6); Rothstein 1977 and Trager 1976 not in `sources/` | `Risch.rothsteinTrager` | `todo` |
-| RAT-7 | Rational residue criterion: `∫ a/b` elementary iff all residues are constants | Bronstein tutorial §1.1 eq. (4), p.7 and §1.3, p.9 | `Risch.rational_criterion` | `todo` |
+| RAT-7 | Logarithmic part of `∫ a/b` (`b` squarefree, `deg a < deg b`): it equals `Σ_{R(c)=0} c·log gcd(b, a − c b′)` with `R = res_x(b, a − z b′)`, and any expression of the integral as a sum of logarithms needs all roots of `R` | Bronstein SI-I Thm 2.4.1, p.47 and (2.8); Bronstein tutorial §1.3, p.9 | `Risch.rational_criterion` | `todo` |
 | RAT-8 | Decision procedure for `∫ p/q` over `ℚ(x)` | composition of RAT-3..7 | `Risch.integrateRational` | `todo` |
 | RAT-9 | Correctness of RAT-8 (both directions) | composition | `Risch.integrateRational_sound` | `todo` |
 
@@ -165,7 +165,7 @@ proof-engineering risk in Phase 3.
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
 | EX-1 | `∫ exp(-x²) dx` is not elementary | Rosenlicht 1972 §6, p.971; Conrad Ex. 4.6 | `Risch.gaussian_not_elementary` | `todo` |
-| EX-2 | `∫ exp(x)/x dx` is not elementary | Risch 1969; Bronstein | `Risch.exp_div_x_not_elementary` | `todo` |
+| EX-2 | `∫ exp(x)/x dx` is not elementary | Bronstein SI-I Example 6.1.1, p.186; Rosenlicht 1972 §6, p.971; Conrad Ex. 4.7, p.10 | `Risch.exp_div_x_not_elementary` | `todo` |
 | EX-3 | `∫ sin(x)/x dx` is not elementary | standard, via `exp(ix)` | `Risch.sin_div_x_not_elementary` | `todo` |
 | EX-4 | `∫ 1/log(x) dx` is not elementary (`li(x)`) | standard | `Risch.inv_log_not_elementary` | `todo` |
 | EX-5 | `∫ x exp(x) dx = (x-1) exp(x)` | elementary | `Risch.example_poly_exp` | `todo` |
