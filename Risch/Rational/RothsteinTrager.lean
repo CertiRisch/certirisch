@@ -62,6 +62,18 @@ lemma natDegree_rtResultantMath_le (A D : K[X]) :
   rw [rtResultantMath, resultant, sylvester_rt]
   simpa using natDegree_det_X_add_C_le (sylvester 0 (-derivative D) _ _) (sylvester D A _ _)
 
+/-- `R(0) = res(D, A) ≠ 0` when `gcd(A, D) = 1`, so `0` is never a residue and
+never a root candidate. -/
+lemma rtResultantMath_eval_zero_ne_zero {A D : K[X]} (hD : D ≠ 0)
+    (hA : A.natDegree ≤ D.natDegree - 1) (hcop : IsCoprime A D) :
+    (rtResultantMath A D).eval 0 ≠ 0 := by
+  rw [eval_rtResultantMath, map_zero, zero_mul, sub_zero]
+  have hk : D.natDegree - 1 = A.natDegree + (D.natDegree - 1 - A.natDegree) := by omega
+  rw [hk, resultant_add_right_deg _ _ _ _ _ le_rfl]
+  refine mul_ne_zero (pow_ne_zero _ ?_) (resultant_ne_zero D A hcop.symm)
+  rw [← leadingCoeff]
+  exact leadingCoeff_ne_zero.mpr hD
+
 end Risch
 
 namespace Risch.Poly
