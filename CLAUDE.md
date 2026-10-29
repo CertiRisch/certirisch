@@ -49,7 +49,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    no files. When asked for specific fixes, change only those; list anything
    else you notice instead of fixing it.
 7. **Keep git clean.** New files you create get committed with the work that
-   uses them. Don't leave work untracked.
+   uses them. Don't leave work untracked. Push every branch to `origin` as
+   soon as it has commits (backup), not only after merging.
 8. Scratch files go in ~/scratch, not /tmp (/tmp is RAM-backed on
    this server and counts against memory).
 
