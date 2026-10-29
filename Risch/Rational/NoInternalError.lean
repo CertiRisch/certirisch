@@ -179,7 +179,33 @@ lemma checkIntegral_rationalCert (f : RatFn ℚ) (roots : List ℚ) (hnd : roots
   refine Finset.sum_congr rfl fun a _ => ?_
   simp only [Function.comp_apply, hgcd, Differential.logDeriv, deriv_algebraMap]
 
+lemma rtResultant_toPoly_ne_zero (f : RatFn ℚ) (h0 : (decompose f).2.2.2.natDegree ≠ 0) :
+    toPoly (Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2) ≠ 0 := by
+  obtain ⟨-, -, hcop, hD0, hdeg⟩ := decompose_spec f
+  rw [Poly.toPoly_rtResultant _ _ (hdeg h0)]
+  intro h
+  exact rtResultantMath_eval_zero_ne_zero hD0 (by have := hdeg h0; omega) hcop
+    (by rw [h, Polynomial.eval_zero])
+
+/-- The fast roots and the roots found by the complete search on the
+leftover factor are disjoint (the leftover has no fast root left). -/
+lemma nodup_fast_append_slow (f : RatFn ℚ) (h0 : (decompose f).2.2.2.natDegree ≠ 0) :
+    let R := Poly.rtResultant (decompose f).2.2.1 (decompose f).2.2.2
+    (Poly.fastRationalRoots R ++
+      Poly.rationalRoots (Poly.deflateRoots R (Poly.fastRationalRoots R))).Nodup := by
+  intro R
+  obtain ⟨-, -, hnot⟩ := deflateRoots_spec (Poly.fastRationalRoots R) R
+    (rtResultant_toPoly_ne_zero f h0)
+  refine List.nodup_append.mpr ⟨Poly.nodup_fastRationalRoots R,
+    by unfold Poly.rationalRoots; exact List.nodup_dedup _, fun a ha b hb hab => ?_⟩
+  subst hab
+  exact hnot a ha (Poly.mem_rationalRoots hb)
+
 end Main
+
+lemma deflateRoots_append (R : Poly ℚ) (l₁ l₂ : List ℚ) :
+    Poly.deflateRoots R (l₁ ++ l₂) = Poly.deflateRoots (Poly.deflateRoots R l₁) l₂ := by
+  simp [Poly.deflateRoots, List.foldl_append]
 
 open scoped Differential in
 /-- **`integrateRational` never returns `internalError`** (task 4b): on every
@@ -194,9 +220,11 @@ theorem integrateRational_ne_internalError (f : RatFn ℚ) :
   have hc : ∀ c, checkIntegral f c = true → certify f c ≠ .internalError := by
     intro c h; simp [certify, h]
   simp only [integrateRational]
-  split_ifs with h1 h2
+  split_ifs with h1 h2 h3
   · exact hc _ (checkIntegral_rationalCert_const f h1)
-  · exact hc _ (checkIntegral_rationalCert f _ (List.nodup_dedup _) h1 h2)
+  · exact hc _ (checkIntegral_rationalCert f _ (Poly.nodup_fastRationalRoots _) h1 h2)
+  · refine hc _ (checkIntegral_rationalCert f _ ?_ h1 (by rwa [deflateRoots_append]))
+    exact nodup_fast_append_slow f h1
   · simp
 
 end Risch
