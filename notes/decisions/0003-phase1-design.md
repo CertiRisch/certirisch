@@ -55,7 +55,7 @@ theorem hermiteReduce_spec [DecidableEq K] (f : Risch.RatFn K) :
 - Following Bronstein's original version, `h` keeps the polynomial part.
   Task 8 splits it off (§3).
 
-**"`1/x` is not a derivative": its own lemma, proved via residues.**
+**"`1/x` is not a derivative": its own lemma, proved directly.**
 
 ```lean
 /-- The residue at `a` of the derivative of any `g ∈ K(x)` is zero. -/
@@ -65,10 +65,16 @@ theorem not_exists_deriv_eq_inv_X : ¬ ∃ g : RatFunc K, g′ = RatFunc.X⁻¹
 ```
 
 - `residue f a` is the coefficient of `(x − a)⁻¹` in the expansion of `f` at
-  `a`. Its definition is part of the task and is reviewed there.
-- The second lemma follows because `residue X⁻¹ 0 = 1 ≠ 0`.
-- This is the same mechanism as Bronstein's residue criterion. It is also the
-  first instance of the rational Liouville argument (task 12).
+  `a` (`Risch.residue`, definition approved 2026-10-29).
+- `not_exists_deriv_eq_inv_X` is proved directly, by order of vanishing at
+  `0` (task 5): with `g = P/(xᵏQ)` and `x ∤ Q`, `g′ = 1/x` forces `x ∣ Q`
+  (`k = 0`) or `x ∣ P` (`k ≥ 1`). The originally planned route via
+  `residue X⁻¹ 0 = 1 ≠ 0` needs `residue_deriv_eq_zero`, which is deferred to
+  task 6a: Mathlib's Laurent-series derivative has no Leibniz rule and no
+  compatibility with the `K(x) → K((x))` embedding.
+- `residue_deriv_eq_zero` is the same mechanism as Bronstein's residue
+  criterion. It is also the first instance of the rational Liouville argument
+  (task 12).
 
 **Sanity tests** (in `Test/`, proved, never against the zero derivation):
 
