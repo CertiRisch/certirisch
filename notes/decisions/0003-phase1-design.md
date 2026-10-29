@@ -436,14 +436,47 @@ denominator where the denominators are large, and measure both forms on the
 corpus. Avoiding gcds in the kernel is the fixed rule; the coefficient
 representation is decided by measurement.
 
-**Open points** (to settle in tasks 7 and 11).
+**Measurement on a realistic certificate** (task 7, 2026-10-29; decision:
+**`ℚ` coefficients**). The task-7 checker identity
+`A·Vd²·L = D·((Vn′Vd − VnVd′)·L + Vd²·S)` for
+`v = (x³ + 2x − 5)/(3x⁴ − x + 7)`, `3/7·log(x³ − 2x + 11/3)`,
+`−2/5·log(x⁴ + x² − 5/2)`: `f` has a degree-15 denominator, the identity has
+degree 29, coefficient denominators up to 945 (integer coefficients up to
+183385 once cleared). Each form was timed against a baseline file with the
+same definitions and no theorem, 5 runs each; the difference is the kernel
+check:
+
+| Form | kernel check (mean ± sd, 5 runs) | per run (s) |
+|---|---|---|
+| `ℚ`, fractional coefficients | 7.81 ± 0.05 s | 7.8, 7.8, 7.8, 7.8, 7.9 |
+| `ℤ`, denominators cleared | 7.15 ± 0.04 s | 7.2, 7.1, 7.1, 7.2, 7.2 |
+| `ℚ` holding the cleared integers | 7.65 ± 0.07 s | 7.7, 7.6, 7.6, 7.6, 7.7 |
+
+`ℤ` is about 8% faster here, which does not justify a separate checker and a
+`ℤ → ℚ` transfer lemma. The certificate (`Test/Checker.lean`, `real_check`)
+is part of the test suite.
+
+**Why the earlier single-run results were misleading.** They pointed in
+opposite directions (`ℤ` 2.3× *slower* on a degree-20 product, `ℤ` 3× *faster*
+on a Bézout check) because:
+
+- they were single runs, with no estimate of variance;
+- the product timings were whole-file wall times including about 5 s of
+  import, so the ratio of totals overstated the ratio of kernel times;
+- they measured different operations on different data: a bare product
+  whose `ℤ` form carried very large common denominators, and a Bézout
+  identity with coefficient denominators 237051, where `Rat` normalization
+  (a `Nat.gcd` per operation) dominates. Neither is the checker's identity
+  on a typical certificate.
+
+**Open points** (to settle in task 11).
 
 - **Trust base.** `decide +kernel` trusts the kernel's reduction, like
   `rfl`. It is not `native_decide` and adds no axiom. It does bypass the
   elaborator's check, so a failure appears as a kernel error.
 - **Limits at scale.** Kernel time and recursion depth on large certificates
   are unmeasured beyond degree 20. Task 11 (corpus) should record timings.
-- **The task-7 checker generalizes `checkLog`:** a rational part `v`, several
-  `(cᵢ, Gᵢ)`, and `RatFn` inputs. The cross-multiplied identity is
-  `A·D_v²·∏Gᵢ = …`, so degrees grow with the number of logarithms. Measure
-  this before fixing the certificate format.
+- **Degree growth.** The task-7 checker (`Risch.checkIntegral`) generalizes
+  `checkLog` to a rational part `v` and several `(cᵢ, Gᵢ)`. The
+  cross-multiplied identity contains `L = ∏ Gᵢ`, so its degree grows with the
+  number of logarithms; task 11 should record timings against that number.
