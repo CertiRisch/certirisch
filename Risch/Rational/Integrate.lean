@@ -1,4 +1,5 @@
 import Risch.Certificate.Checker
+import Risch.Rational.FastRoots
 import Risch.Rational.RationalRoots
 import Risch.Rational.RothsteinTrager
 
@@ -11,20 +12,26 @@ The executable integrator for `f ∈ ℚ(x)` (ADR 0003 §3):
    (`RatFn.hermiteReduce`).
 2. Split off the polynomial part: `h = P + A/D`, `deg A < deg D`
    (`decompose`); `∫ P` is `antideriv P`.
-3. `R(z) = res_x(D, A − z·D′)` (`Poly.rtResultant`) and its rational roots
-   (`Poly.rationalRoots`).
+3. `R(z) = res_x(D, A − z·D′)` (`Poly.rtResultant`) and its rational roots:
+   first the fast `p`-adic finder (`Poly.fastRationalRoots`, unverified
+   search, each root checked exactly); only if a nonconstant factor `p₁` of
+   `R` remains after deflation, the proved-complete search
+   (`Poly.rationalRoots`) on `p₁`.
 4. Divide every rational linear factor out of `R`, leaving `p`
    (`deflateRoots`). If `p` is constant, all residues are rational and
    `∫ f = g + ∫P + Σ_a a·log gcd(D, A − a·D′)` (Bronstein, *Symbolic
    Integration I*, 2nd ed., (2.8), p.47); otherwise `p` collects the
    irrational residues.
 
-**Known limit.** Step 3 enumerates divisors of the coefficients of the
-primitive squarefree part of `R` (`Poly.rationalRoots`): exponential in their
-bit size. On generated integrands with denominators of degree about 20 the
-coefficients reach 40 digits and the search does not finish (measured
-2026-10-29). Callers (corpus script, CLI) must apply a time limit outside the
-verified code; a polynomial-time root finder is task 8b (conditional).
+**Known limit.** The complete search (`Poly.rationalRoots`) enumerates
+divisors of the coefficients of the primitive squarefree part of its input:
+exponential in their bit size. Since task 8b (cheap version, 2026-10-29) it
+runs only on the factor left after the fast finder, which is nonconstant only
+when some residue is irrational (or the fast finder found no suitable prime);
+it can still be slow when that leftover factor has large coefficients.
+Callers (corpus script, CLI) must apply a time limit outside the verified
+code. Proving the fast finder complete (Hensel lifting with rational
+reconstruction) is the original task 8b, still conditional.
 
 The `integral` answer is validated by the certificate checker before it is
 returned (`checkIntegral`); a failed check returns `internalError`, which
@@ -86,9 +93,13 @@ def integrateRational (f : RatFn ℚ) : RationalIntegral :=
   if D.natDegree = 0 then certify f (rationalCert f [])
   else
     let R := Poly.rtResultant A D
-    let roots := Poly.rationalRoots R
-    let p := Poly.deflateRoots R roots
-    if p.natDegree = 0 then certify f (rationalCert f roots)
-    else .needsAlgebraicExtension p
+    let fast := Poly.fastRationalRoots R
+    let p₁ := Poly.deflateRoots R fast
+    if p₁.natDegree = 0 then certify f (rationalCert f fast)
+    else
+      let slow := Poly.rationalRoots p₁
+      let p := Poly.deflateRoots p₁ slow
+      if p.natDegree = 0 then certify f (rationalCert f (fast ++ slow))
+      else .needsAlgebraicExtension p
 
 end Risch
