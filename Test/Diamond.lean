@@ -38,10 +38,6 @@ end General
 
 section Rat
 
-local instance : Differential ℚ := ⟨0⟩
-
-local instance : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_apply c⟩
-
 /-- `(X⁻¹)′ = -X⁻²`, through `Derivation.leibniz_inv` and `Risch.deriv_X`. -/
 example : (RatFunc.X⁻¹ : RatFunc ℚ)′ = -(RatFunc.X⁻¹ ^ 2) := by
   rw [Derivation.leibniz_inv, Risch.deriv_X, smul_eq_mul, mul_one]

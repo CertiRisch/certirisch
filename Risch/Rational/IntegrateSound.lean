@@ -1,15 +1,20 @@
 import Risch.Rational.Integrate
+import Risch.Rational.LogResultant
 
 /-!
 # Soundness of `integrateRational` (task 9)
 
-`integrateRational_sound`, statement as approved (2026-10-29). The `integral`
-branch is the certificate checker's soundness (the answer is only returned
-after `checkIntegral` passes). The `needsAlgebraicExtension` branch combines
-the Hermite reduction (`hermiteReduce_spec`), the split of the polynomial
-part, completeness of the rational-root search
-(`mem_rationalRoots_of_eval_eq_zero`, with `R(0) ≠ 0`), and the identification
-of the interpolated resultant with Mathlib's (`toPoly_rtResultant`).
+`integrateRational_sound`, statement as approved (2026-10-29; the
+`needsAlgebraicExtension` branch restated in terms of the canonical
+`logResultant` after the independent review). The `integral` branch is the
+certificate checker's soundness (the answer is only returned after
+`checkIntegral` passes). The `needsAlgebraicExtension` branch combines the
+Hermite reduction (`hermiteReduce_spec`), the split of the polynomial part,
+completeness of the rational-root search (`mem_rationalRoots_of_eval_eq_zero`,
+with `R(0) ≠ 0`), the identification of the interpolated resultant with
+Mathlib's (`toPoly_rtResultant`), and the identification of that with
+`logResultant` (`logResultant_decompose`, by uniqueness of the logarithmic
+part).
 -/
 
 namespace Risch
@@ -127,6 +132,45 @@ lemma decompose_spec [Differential ℚ] [Fact (∀ c : ℚ, c′ = 0)] (f : RatF
     rw [hA]
     exact Polynomial.natDegree_mod_lt _ (by rwa [← natDegree_toPoly])
 
+/-! ## The decomposition when `D` is constant -/
+
+lemma decompose_num_eq_zero (f : RatFn ℚ) (h0 : (decompose f).2.2.2.natDegree = 0) :
+    toPoly (decompose f).2.2.1 = 0 := by
+  set h := (RatFn.hermiteReduce f).2
+  change toPoly (h.num - h.num / h.den * h.den) = 0
+  change h.den.natDegree = 0 at h0
+  have hD : toPoly h.den ≠ 0 := Poly.toPoly_ne_zero h.den_ne_zero
+  rw [natDegree_toPoly] at h0
+  have hu : IsUnit (toPoly h.den) := by
+    rw [Polynomial.eq_C_of_natDegree_eq_zero h0] at hD ⊢
+    exact Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr fun h => hD (by rw [h, map_zero]))
+  rw [toPoly_sub, toPoly_mul, Poly.toPoly_div', mul_comm, ← EuclideanDomain.mod_eq_sub_mul_div]
+  exact EuclideanDomain.mod_eq_zero.mpr hu.dvd
+
+
+/-- The `D` of `decompose` is monic (it is the denominator of a reduced `RatFn`). -/
+lemma decompose_monic (f : RatFn ℚ) : (toPoly (decompose f).2.2.2).Monic :=
+  (monic_toPoly_iff _).mp (RatFn.normalize_isReduced _).1
+
+/-- `deg A < deg D` for `decompose`, including the case of constant `D` (then `A = 0`). -/
+lemma decompose_degree_lt [Differential ℚ] [Fact (∀ c : ℚ, c′ = 0)] (f : RatFn ℚ) :
+    (toPoly (decompose f).2.2.1).degree < (toPoly (decompose f).2.2.2).degree := by
+  obtain ⟨-, -, -, hD, hdeg⟩ := decompose_spec f
+  by_cases h0 : (decompose f).2.2.2.natDegree = 0
+  · rw [decompose_num_eq_zero f h0, Polynomial.degree_zero]
+    exact bot_lt_iff_ne_bot.mpr (Polynomial.degree_ne_bot.mpr hD)
+  · have hA := hdeg h0
+    rcases eq_or_ne (toPoly (decompose f).2.2.1) 0 with hA0 | hA0
+    · rw [hA0, Polynomial.degree_zero]; exact bot_lt_iff_ne_bot.mpr (Polynomial.degree_ne_bot.mpr hD)
+    · exact Polynomial.degree_lt_degree hA
+
+/-- `logResultant` of `f` is the resultant of the `A`, `D` that `decompose` computes. -/
+theorem logResultant_decompose (f : RatFn ℚ) :
+    logResultant f.toRatFunc =
+      rtResultantMath (toPoly (decompose f).2.2.1) (toPoly (decompose f).2.2.2) := by
+  obtain ⟨hf, hsq, hcop, -, -⟩ := decompose_spec f
+  exact logResultant_eq hsq (decompose_degree_lt f) hcop (decompose_monic f) hf
+
 /-! ## Soundness -/
 
 /-- **Soundness of the rational integrator** (ADR 0003 §3).
@@ -134,13 +178,16 @@ lemma decompose_spec [Differential ℚ] [Fact (∀ c : ℚ, c′ = 0)] (f : RatF
   every `Gᵢ ≠ 0`. This is **not** `HasElementaryIntegral (RatFunc ℚ) f`;
   building the logarithmic extension is Phase 2 (formal-spec §3.3).
 * `needsAlgebraicExtension p`: a computational fact, not a non-integrability
-  claim: `f = g′ + P + A/D` with `D` squarefree, `deg A < deg D`,
-  `gcd(A, D) = 1`, and `p` nonconstant, without rational roots, dividing
-  `R = res_x(D, A − z·D′)` (sizes `(deg D, deg D − 1)`).
+  claim: `p` is nonconstant, has no rational root, and divides
+  `logResultant f`, the resultant `res_x(D, A − z·D′)` of the (unique)
+  logarithmic part `A/D` of `f`. In particular `logResultant f` does not
+  split over `ℚ` (`integrateRational_integral_iff`).
 * `internalError`: no claim (a producer bug; it never occurs, by
-  `integrateRational_ne_internalError`, task 4b). -/
-theorem integrateRational_sound [Differential ℚ] [Fact (∀ c : ℚ, c′ = 0)]
-    (f : RatFn ℚ) :
+  `integrateRational_ne_internalError`, task 4b).
+
+The derivations are the scoped ones: `0` on `ℚ` (`instDifferentialRat`) and
+`d/dx` on `ℚ(x)` (`instDifferentialRatFunc`). -/
+theorem integrateRational_sound (f : RatFn ℚ) :
     match integrateRational f with
     | .integral c =>
         f.toRatFunc = c.v.toRatFunc′ +
@@ -148,12 +195,8 @@ theorem integrateRational_sound [Differential ℚ] [Fact (∀ c : ℚ, c′ = 0)
               Differential.logDeriv (algebraMap (Polynomial ℚ) (RatFunc ℚ) aG.2.toPoly)).sum ∧
           ∀ aG ∈ c.logs, aG.2 ≠ 0
     | .needsAlgebraicExtension p =>
-        ∃ (g : RatFunc ℚ) (P A D : Polynomial ℚ),
-          f.toRatFunc = g′ + algebraMap (Polynomial ℚ) (RatFunc ℚ) P +
-              algebraMap (Polynomial ℚ) (RatFunc ℚ) A / algebraMap (Polynomial ℚ) (RatFunc ℚ) D ∧
-            Squarefree D ∧ A.natDegree < D.natDegree ∧ IsCoprime A D ∧
-            0 < p.toPoly.natDegree ∧ (∀ a : ℚ, p.toPoly.eval a ≠ 0) ∧
-            p.toPoly ∣ rtResultantMath A D
+        0 < p.toPoly.natDegree ∧ (∀ a : ℚ, p.toPoly.eval a ≠ 0) ∧
+          p.toPoly ∣ logResultant f.toRatFunc
     | .internalError => True := by
   rcases hres : integrateRational f with c | p | _
   · exact checkIntegral_sound (integrateRational_integral hres)
@@ -185,7 +228,8 @@ theorem integrateRational_sound [Differential ℚ] [Fact (∀ c : ℚ, c′ = 0)
           obtain ⟨q, hq⟩ := hdvd
           rw [hq, Polynomial.eval_mul, ha, MulZeroClass.zero_mul]
         exact hroots a (Poly.mem_rationalRoots_of_eval_eq_zero hp₁0 hp₁a) ha
-    refine ⟨_, _, _, _, hf, hsq, hAD, hcop, ?_, hroots, by rw [← hRe]; exact hdvd.trans hdvd₁⟩
+    refine ⟨?_, hroots, by
+      rw [logResultant_decompose, ← hRe]; exact hdvd.trans hdvd₁⟩
     rw [← natDegree_toPoly]; omega
   · trivial
 

@@ -38,8 +38,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    never reported as done.
 3. **Axiom policy.** Declarations in `Risch/` may depend only on `propext`,
    `Classical.choice`, and `Quot.sound`. Anything else fails CI, including
-   `sorryAx` and `Lean.ofReduceBool` (from `native_decide`), unless the human
-   has whitelisted that specific use.
+   `sorryAx` and the axiom `native_decide` adds (on this toolchain, Lean
+   4.35, an auxiliary axiom named `<decl>._native.native_decide.ax_…`, not
+   `Lean.ofReduceBool`), unless the human has whitelisted that specific use.
 4. **Small commits.** One definition or one theorem per commit, with a message
    saying what was proved and what was not.
 5. **Report honestly.** Never mark a checkbox in `PLAN.md` done unless you ran
@@ -131,8 +132,16 @@ Resolved by `notes/decisions/0002-base-field.md`:
 - the `sin x / x` encoding.
 
 Resolved by `notes/decisions/0003-phase1-design.md` (accepted): Phase 1
-design; the `Algebra ℚ (RatFunc ℚ)` diamond is handled by test policy (§4),
-with no new instance.
+design; the `Algebra ℚ (RatFunc ℚ)` diamond is handled by test policy (§4).
+The separate `Algebra ℤ (RatFunc K)` diamond needs the scoped instance
+`Risch.ratFuncIntAlgebra` (`notes/mathlib-diamond.md`).
+
+Approved 2026-10-29 (independent review): scoped instances
+`Risch.instDifferentialRat` (`Differential ℚ := ⟨0⟩`) and
+`Risch.instFactRatDerivZero`; `IsLogPart`, `rationalLogPart`,
+`logResultant`; the Phase 1 exit criterion is now
+`integrateRational_integral_iff` (ADR 0003 §5), with Bronstein Thm
+2.4.1(i) moved to Phase 2 (task 12).
 
 Need human decisions:
 

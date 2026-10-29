@@ -21,10 +21,11 @@ The executable integrator for `f ∈ ℚ(x)` (ADR 0003 §3):
    only if there is none, the proved-complete search (`Poly.rationalRoots`)
    on `p₁`.
 4. Divide every rational linear factor out of `R`, leaving `p`
-   (`deflateRoots`). If `p` is constant, all residues are rational and
+   (`deflateRoots`). If `p` is constant, `R` splits over `ℚ` and
    `∫ f = g + ∫P + Σ_a a·log gcd(D, A − a·D′)` (Bronstein, *Symbolic
-   Integration I*, 2nd ed., (2.8), p.47); otherwise `p` collects the
-   irrational residues.
+   Integration I*, 2nd ed., (2.8), p.47; `RT.rt_identity`); otherwise `p` is
+   a nonconstant factor of `R` with no rational root. That the roots of `R`
+   are the residues of `f` (Thm 2.4.1(i)) is not proved here (Phase 2).
 
 **Known limit.** The complete search (`Poly.rationalRoots`) enumerates
 divisors of the coefficients of the primitive squarefree part of its input:
@@ -41,7 +42,9 @@ The `integral` answer is validated by the certificate checker before it is
 returned (`checkIntegral`); a failed check returns `internalError`, which
 signals a bug in the producer, not a property of `f`. Soundness is task 9
 (`integrateRational_sound`); `internalError` never occurs, on any input
-(`integrateRational_ne_internalError`, task 4b; Bronstein Thm 2.4.1, p.47).
+(`integrateRational_ne_internalError`, task 4b; Bronstein Thm 2.4.1, p.47);
+`integral` is returned exactly when `logResultant f` splits over `ℚ`
+(`integrateRational_integral_iff`).
 -/
 
 namespace Risch
@@ -52,8 +55,11 @@ open CompPoly CPolynomial
 inductive RationalIntegral where
   /-- A checked certificate for `∫ f = v + Σ cᵢ log Gᵢ`. -/
   | integral (cert : IntegralCert ℚ)
-  /-- Some residue is irrational: `p` (nonconstant, no rational root) divides
-  the Rothstein–Trager resultant of the logarithmic part. -/
+  /-- `p` (nonconstant, no rational root) divides `logResultant f`, the
+  Rothstein–Trager resultant of the logarithmic part of `f`, so that resultant
+  does not split over `ℚ` (`integrateRational_sound`,
+  `integrateRational_integral_iff`). Not a claim about residues or
+  non-integrability. -/
   | needsAlgebraicExtension (p : Poly ℚ)
   /-- The producer's certificate failed the check: a bug, not a property of `f`. -/
   | internalError

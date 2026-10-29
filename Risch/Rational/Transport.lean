@@ -89,8 +89,6 @@ theorem integrateRational_integral_map {f : RatFn ℚ} {c : IntegralCert ℚ}
             Differential.logDeriv
               (algebraMap C[X] (RatFunc C) (aG.2.toPoly.map (algebraMap ℚ C)))).sum ∧
       ∀ aG ∈ c.logs, aG.2 ≠ 0 := by
-  let _ : Differential ℚ := ⟨0⟩
-  have _ : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_apply c⟩
   obtain ⟨hid, hG⟩ := checkIntegral_sound (integrateRational_integral h)
   refine ⟨?_, hG⟩
   have hm := congrArg (ratFuncMap (algebraMap ℚ C)) hid

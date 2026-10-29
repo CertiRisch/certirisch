@@ -141,6 +141,23 @@ noncomputable scoped instance instDifferentialRatFunc [Differential K]
     [Fact (∀ c : K, c′ = 0)] : Differential (RatFunc K) :=
   ⟨ratDerivation⟩
 
+/-- `ℚ` with the zero derivation, the only derivation it has
+(`rat_deriv_eq_zero`). Scoped (`open scoped Risch`), with
+`instFactRatDerivZero`, so that statements about `ℚ(x)` need no
+`[Differential ℚ] [Fact …]` arguments. -/
+noncomputable scoped instance instDifferentialRat : Differential ℚ := ⟨0⟩
+
+/-- Every derivation of `ℚ` is zero: `d·c = n` with `n, d ∈ ℤ`, so `d·c′ = n′ = 0`. -/
+theorem rat_deriv_eq_zero [Differential ℚ] (c : ℚ) : c′ = 0 := by
+  have hd : ((c.den : ℚ) * c)′ = 0 := by
+    rw [Rat.den_mul_eq_num]; exact Derivation.map_intCast _ _
+  rw [Derivation.leibniz, Derivation.map_natCast, smul_zero, add_zero, smul_eq_mul] at hd
+  exact (mul_eq_zero.mp hd).resolve_left (by exact_mod_cast c.den_nz)
+
+/-- The `Fact` that `instDifferentialRatFunc` needs, for any `Differential ℚ`. -/
+scoped instance instFactRatDerivZero [Differential ℚ] : Fact (∀ c : ℚ, c′ = 0) :=
+  ⟨rat_deriv_eq_zero⟩
+
 lemma ratDeriv_algebraMap (p : K[X]) :
     ratDeriv (algebraMap K[X] (RatFunc K) p) =
       algebraMap K[X] (RatFunc K) (derivative p) := by

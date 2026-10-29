@@ -86,22 +86,6 @@ lemma deflateRoots_factor : ∀ (roots : List ℚ) (p : Poly ℚ), toPoly p ≠ 
         exact ⟨b, List.mem_cons_of_mem a hb, rfl⟩
       · exact ⟨a, List.mem_cons_self, sub_eq_zero.mp (pow_eq_zero_iff'.mp h).1⟩
 
-/-! ## The decomposition when `D` is constant -/
-
-lemma decompose_num_eq_zero (f : RatFn ℚ) (h0 : (decompose f).2.2.2.natDegree = 0) :
-    toPoly (decompose f).2.2.1 = 0 := by
-  set h := (RatFn.hermiteReduce f).2
-  change toPoly (h.num - h.num / h.den * h.den) = 0
-  change h.den.natDegree = 0 at h0
-  have hD : toPoly h.den ≠ 0 := Poly.toPoly_ne_zero h.den_ne_zero
-  rw [natDegree_toPoly] at h0
-  have hu : IsUnit (toPoly h.den) := by
-    rw [Polynomial.eq_C_of_natDegree_eq_zero h0] at hD ⊢
-    exact Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr fun h => hD (by rw [h, map_zero]))
-  rw [toPoly_sub, toPoly_mul, Poly.toPoly_div', mul_comm, ← EuclideanDomain.mod_eq_sub_mul_div]
-  exact EuclideanDomain.mod_eq_zero.mpr hu.dvd
-
-
 /-! ## The candidate certificates pass the checker -/
 
 section Main
@@ -215,8 +199,6 @@ roots found, so all residues are rational and Bronstein's (2.8) holds
 (`RT.rt_identity`, Bronstein SI-I Thm 2.4.1, p.47). -/
 theorem integrateRational_ne_internalError (f : RatFn ℚ) :
     integrateRational f ≠ .internalError := by
-  let _ : Differential ℚ := ⟨0⟩
-  have _ : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_apply c⟩
   have hc : ∀ c, checkIntegral f c = true → certify f c ≠ .internalError := by
     intro c h; simp [certify, h]
   simp only [integrateRational]

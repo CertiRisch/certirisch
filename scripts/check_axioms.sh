@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Fail if any declaration in Risch/ depends on an axiom other than
-# propext, Classical.choice, and Quot.sound (this catches sorryAx and
-# Lean.ofReduceBool from native_decide).
+# propext, Classical.choice, and Quot.sound. This catches sorryAx and the
+# auxiliary axiom native_decide adds (on Lean 4.35 it is named
+# `<decl>._native.native_decide.ax_…`, not Lean.ofReduceBool): any axiom
+# outside the allowed list fails. Only declarations in `Risch.*` modules
+# imported by Risch.lean are audited, not Test/ files.
 #
 # Test/Axioms.lean prints one line per declaration in a `Risch.*` module and
 # per CompPoly bridge lemma the project relies on (ADR 0003):

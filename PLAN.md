@@ -352,8 +352,10 @@ Tasks:
   kernel-checked, SymPy cross-check (ADR 0003 task 11): `corpus/`,
   `Test/CorpusCertificates.lean`, `corpus/TRIAGE.md`.
 
-Exit criteria: `integrateRational` is executable and proved correct on all
-rational inputs with rational residues; the result is cross-checked against
+Exit criteria (revised 2026-10-29, ADR 0003 §5): `integrateRational` is
+executable, proved sound on all inputs, and returns `integral` exactly when
+the resultant of the logarithmic part splits over `ℚ`
+(`integrateRational_integral_iff`); the result is cross-checked against
 SymPy; the checker verifies every positive answer.
 
 Note: over an algebraically closed constant field every rational function is
@@ -376,6 +378,9 @@ Tasks:
 - [ ] Task 12 (moved from Phase 1, 2026-10-29): rational Liouville lemma,
   `¬ HasElementaryIntegral` over `ℚ` for the `needsAlgebraicExtension`
   branch; builds on `RT.rt_identity` and Bronstein Thm 2.4.1(iii), p.47.
+  Also Thm 2.4.1(i), p.47: the roots of `logResultant f` are the residues
+  of `f` (needs residues at algebraic points; moved from the Phase 1 exit
+  criterion, 2026-10-29).
 - [ ] First example: `∫ exp(-x²)` non-elementary.
 
 Exit criteria: `liouville` compiles with no `sorry`; the Gaussian example is

@@ -121,8 +121,16 @@ verified code** (`scripts/proclimit.py`).
 
 ## Status
 
+**Phase 1 headline: `integrateRational` decides whether the resultant of
+the logarithmic part splits over `ℚ`.** For every `f ∈ ℚ(x)` it returns
+`integral` (a kernel-checkable antiderivative) exactly when
+`logResultant f` splits over `ℚ` (`integrateRational_integral_iff`), and
+never returns `internalError`. Here `logResultant f = res_x(D, A − z·D′)` for
+the logarithmic part `A/D` of `f`, which is unique (`logPart_unique`).
+
 As of 2026-10-29, all Phase 1 tasks of ADR 0003 (rational integration) are
-done: 1–11, 4a, 4b and the cheap version of 8b; the Phase 1 exit awaits
+done: 1–11, 4a, 4b and the cheap version of 8b, plus the review fixes
+(uniqueness of the logarithmic part, completeness); the Phase 1 exit awaits
 sign-off. Everything below is proved in
 Lean with no `sorry`, and every declaration depends only on `propext`,
 `Classical.choice` and `Quot.sound` (`scripts/check_axioms.sh`).
@@ -154,11 +162,26 @@ Proved:
 - The rational integrator `integrateRational`:
   - soundness (`integrateRational_sound`): an `integral` answer is a
     Liouville-form identity `f = v′ + Σ cᵢ·Gᵢ′/Gᵢ`; `needsAlgebraicExtension p`
-    exhibits a nonconstant factor `p` of the resultant with no rational root;
+    exhibits a nonconstant factor `p` of `logResultant f` with no rational
+    root;
+  - completeness (`integrateRational_complete`): if `logResultant f` splits
+    over `ℚ`, the answer is `integral`; hence
+    `integrateRational_integral_iff`;
   - it never returns `internalError`, on any input
     (`integrateRational_ne_internalError`);
-  - transported to `C(x)` for any characteristic-0 `C`, including
-    `AlgebraicClosure ℚ` (`integrateRational_integral_map`).
+  - an `integral` answer is also an identity in `C(x)` for every field `C`
+    of characteristic 0 with the zero derivation, including
+    `AlgebraicClosure ℚ` (`integrateRational_integral_map`). Only the
+    `integral` branch is transported; `needsAlgebraicExtension` is a fact
+    about `ℚ`.
+- Uniqueness of the logarithmic part: in `f = g′ + P + A/D` with `D`
+  squarefree and `deg A < deg D`, `A/D` is determined by `f`
+  (`logPart_unique`), so `rationalLogPart f` and `logResultant f` are
+  functions of `f`.
+- Headline examples: three answers as plain identities in `ℚ(x)`, e.g.
+  `2x/(x² − 2) = logDeriv (x² − 2)`, i.e. `∫ 2x/(x² − 2) = log(x² − 2)`,
+  and Bronstein's (2.2), p.37, and Example 2.5.2, p.53
+  (`Risch/Examples/Positive.lean`).
 - Tested on a 50-integrand corpus (Bronstein, Geddes–Czapor–Labahn, SymPy's
   test file, hand-made): 29 `integral` answers, each kernel-checked in CI,
   21 `needsAlgebraicExtension`, cross-checked against SymPy 1.14.0
@@ -170,7 +193,35 @@ Not claimed:
   `HasElementaryIntegral`; `needsAlgebraicExtension` is not a
   non-integrability claim. Both wait for Phase 2 (task 12: the rational
   Liouville lemma, Bronstein Thm 2.4.1(iii)).
+- That the roots of `logResultant f` are the residues of `f` (Bronstein
+  Thm 2.4.1(i)): needs residues at algebraic points; Phase 2, with task 12.
+  So "splits over `ℚ`" is proved equivalent to the integrator's answer, not
+  yet to "all residues are rational".
 - No running-time bounds: see the known limits below.
+
+### What the statements depend on (trust)
+
+Besides Lean's kernel, Mathlib and CompPoly, the statements above depend on
+these definitions, and on these scoped instances, active only under
+`open scoped Risch`:
+
+- `Risch.instDifferentialRatFunc`: `d/dx` on `K(x)` (`ratDerivation`), for
+  `K` whose own derivation is zero. `X′ = 1`, and `X` is not a constant
+  (`Test/RatInstances.lean`).
+- `Risch.instDifferentialRat` (`Differential ℚ := ⟨0⟩`) and
+  `Risch.instFactRatDerivZero`: these let the `ℚ(x)` statements drop
+  `[Differential ℚ] [Fact …]` arguments. Harmless: every derivation of `ℚ`
+  is zero (`rat_deriv_eq_zero`).
+- `Risch.ratFuncIntAlgebra` (`Algebra ℤ (RatFunc K) := Ring.toIntAlgebra _`,
+  high priority): a workaround for an instance diamond, so that Mathlib's
+  generic `Derivation` lemmas apply (`notes/mathlib-diamond.md`). It is
+  propositionally equal to the instance it overrides (`Algebra ℤ` is a
+  subsingleton), so it changes no statement's meaning, only which lemmas
+  unify. Regression test: `Test/Diamond.lean`.
+- `rationalLogPart` is defined by choice (`Classical.choose`); uniqueness
+  (`isLogPart_unique`) makes it canonical. `logResultant` uses the lowest
+  terms of `rationalLogPart f` with monic denominator; the resultant depends
+  on that normalization.
 
 Next: `HasElementaryIntegral` and Liouville's theorem (Phase 2); the
 transcendental Risch algorithm (Phase 3).

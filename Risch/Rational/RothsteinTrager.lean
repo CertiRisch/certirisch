@@ -74,6 +74,17 @@ lemma rtResultantMath_eval_zero_ne_zero {A D : K[X]} (hD : D ≠ 0)
   rw [← leadingCoeff]
   exact leadingCoeff_ne_zero.mpr hD
 
+/-- `R ≠ 0` when `D ≠ 0`, `deg A < deg D` and `gcd(A, D) = 1`: by `R(0) ≠ 0`.
+Squarefreeness of `D` is not needed. -/
+lemma rtResultantMath_ne_zero {A D : K[X]} (hD : D ≠ 0) (hA : A.degree < D.degree)
+    (hcop : IsCoprime A D) : rtResultantMath A D ≠ 0 := by
+  have hA' : A.natDegree ≤ D.natDegree - 1 := by
+    rcases eq_or_ne A 0 with rfl | hA0
+    · simp
+    · have := natDegree_lt_natDegree hA0 hA; omega
+  intro h
+  exact rtResultantMath_eval_zero_ne_zero hD hA' hcop (by rw [h, eval_zero])
+
 end Risch
 
 namespace Risch.Poly

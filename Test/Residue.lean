@@ -112,10 +112,6 @@ section
 
 open scoped Differential Risch
 
-local instance : Differential ℚ := ⟨0⟩
-
-local instance : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_apply c⟩
-
 example := inv_X_not_deriv_via_residue (K := ℚ)
 
 end
