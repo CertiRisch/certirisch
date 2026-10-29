@@ -134,9 +134,9 @@ So, for a primitive or hyperexponential `t`, regularity is equivalent to
 of a `K`-radical. The `S`-statements (special polynomials, Bronstein §3.4)
 are not needed here.
 
-### 2.3 Towers
+### 2.3 Exp/log towers (algorithm inputs)
 
-An **elementary tower** over `K` is a finite sequence
+An **exp/log tower** over `K` is a finite sequence
 
 ```
 K = K₀ ⊂ K₁ ⊂ ... ⊂ Kₙ = L
@@ -144,85 +144,170 @@ K = K₀ ⊂ K₁ ⊂ ... ⊂ Kₙ = L
 
 where each `K_{i+1} = K_i(t_i)` and `t_i` is either:
 
-- algebraic over `K_i`;
 - a regular logarithmic monomial over `K_i`;
 - a regular exponential monomial over `K_i`.
 
-For v1, restrict to the exp/log case (no algebraic steps). Call this a
-**transcendental elementary tower**.
+This is the class of *inputs* the v1 algorithm accepts (§4). It is not the
+class that `HasElementaryIntegral` quantifies over: that is all elementary
+extensions, including algebraic steps (§3.1; `notes/decisions/0002-base-field.md`).
 
 ---
 
 ## 3. Elementary integrability
 
-### 3.1 Definition
+*Decisions: `notes/decisions/0002-base-field.md` (approved 2026-10-29).
+The Lean blocks in §3 and §6 elaborate against Mathlib v4.35.0 with `sorry`
+proofs. This was checked in a scratch file on 2026-10-29; the file is not in
+the repository. They are not yet definitions in `Risch/`.*
+
+### 3.1 Elementary extensions
+
+Let `F` be a differential field of characteristic 0 and `L` a differential
+field extension of `F` (`Algebra F L`, `DifferentialAlgebra F L`). Following
+Bronstein, *Symbolic Integration I*, 2nd ed., Defs. 5.1.3–5.1.4 (p.133), and
+Rosenlicht (1972) §5 (p.968), an element `t ∈ L` is **elementary over** an
+intermediate field `K` if it is
+
+- **algebraic** over `K`; or
+- a **logarithm** over `K`: `D(t) = D(u)/u` for some `u ∈ K*`; or
+- an **exponential** over `K`: `t ≠ 0` and `D(t)/t = D(u)` for some `u ∈ K`.
+
+`L` is an **elementary extension** of `F` if `L = F(t₁, …, tₙ)` with each `tᵢ`
+elementary over `F(t₁, …, tᵢ₋₁)`. No step has to be transcendental or
+regular. This is the class Liouville's theorem quantifies over, not the
+class the algorithm accepts (§2.3).
 
 ```lean
-def HasElementaryIntegral (K : Type*) [Field K] [Differential K]
-    (f : K) : Prop :=
-  ∃ (L : Type*) (_ : Field L) (_ : Algebra K L) (_ : Differential L)
-    (_ : DifferentialAlgebra K L) (_ : ElementaryTower K L), ∃ F : L,
-    F′ = algebraMap K L f
+/-- `t` is elementary over the intermediate field `K` (Bronstein Def. 5.1.3). -/
+def IsElementaryOver {F L : Type*} [Field F] [Field L] [Algebra F L]
+    [Differential L] (K : IntermediateField F L) (t : L) : Prop :=
+  IsAlgebraic K t ∨
+    (∃ u : K, u ≠ 0 ∧ t′ = Differential.logDeriv (u : L)) ∨
+    (t ≠ 0 ∧ ∃ u : K, Differential.logDeriv t = (u : L)′)
+
+/-- A finite elementary tower `F = K₀ ⊆ K₁ ⊆ ⋯ ⊆ Kₙ = L`. It carries data
+(the generators), so it is a `Type`; existence is `Nonempty`. -/
+structure ElementaryTower (F L : Type*) [Field F] [Field L] [Algebra F L]
+    [Differential L] where
+  n : ℕ
+  gen : Fin n → L
+  elementary : ∀ i, IsElementaryOver
+    (IntermediateField.adjoin F (gen '' Set.Iio i)) (gen i)
+  top : IntermediateField.adjoin F (Set.range gen) = ⊤
 ```
 
-For the transcendental v1, replace `ElementaryTower` by
-`TranscendentalElementaryTower`.
+Each intermediate field `F(t₁, …, tᵢ)` is closed under `D`. This is
+automatic: a logarithm has `D(t) ∈ K`, an exponential has `D(t) = D(u)·t`,
+and an algebraic element in characteristic 0 has `D(t) ∈ K(t)`. So the
+structure does not need to record it.
 
-### 3.2 Liouville's theorem
+### 3.2 Definition of `HasElementaryIntegral`
 
-**Theorem (strong Liouville theorem; Risch 1969, p.171; Bronstein tutorial
-Thm 4, p.16).** Let `K` be a differential field with
-algebraically closed constant field `C`. If `f ∈ K` has an elementary
-integral over `K`, then there exist `v ∈ K`, `c_1,...,c_m ∈ C`, and
-`u_1,...,u_m ∈ K \ {0}` such that
-
-```
-f = D(v) + Σ_{i=1}^m c_i · D(u_i)/u_i .
-```
-
-Conversely, any such expression is elementary (it is the derivative of
-`v + Σ c_i log(u_i)`; Rosenlicht 1972, p.968).
-
-This is the special case `C` algebraically closed of Risch's strong theorem,
-which in general has `c_i ∈ C̄`. Rosenlicht's form (1972 §5, p.968) is
-different: it assumes instead that the elementary extension has the same
-constants as `K`, and takes `c_i` among the constants of `K`. That is the
-form Mathlib's `IsLiouville` follows.
-
-**Lean shape:**
+`f ∈ F` has an **elementary integral** if some elementary extension `L` with
+the **same constants**, `Const(L) = Const(F)`, contains `g` with `D(g) = f`.
+This is Rosenlicht's form (1972 §5, p.968; Bronstein Thm 5.5.1, p.142).
 
 ```lean
-theorem liouville
-    [IsAlgClosed (Constants K)]
-    (f : K) (h : HasElementaryIntegral K f) :
-    ∃ (v : K) (ι : Type) [Fintype ι] (c : ι → Constants K) (u : ι → K),
-      (∀ i, u i ≠ 0) ∧
-      f = v′ + ∑ i, (c i : K) * Differential.logDeriv (u i)
+def HasElementaryIntegral (F : Type u) [Field F] [Differential F]
+    (f : F) : Prop :=
+  ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra F L)
+    (_ : DifferentialAlgebra F L) (_ : Differential.ContainConstants F L),
+    Nonempty (ElementaryTower F L) ∧ ∃ g : L, g′ = algebraMap F L f
 ```
 
-### 3.3 The constant-field caveat
+- `Differential.ContainConstants F L` (Mathlib,
+  `Mathlib/RingTheory/Derivation/DifferentialRing.lean`) says every constant
+  of `L` lies in the image of `F`. Together with `DifferentialAlgebra F L`,
+  this is `Const(L) = Const(F)`. It is also the hypothesis that
+  `IsLiouville.trans` needs.
+- The definition quantifies over **all** elementary extensions, including
+  algebraic steps. Only the algorithm's inputs are restricted (§2.3, §4).
+- `L` lives in the universe of `F`. Every elementary extension is generated
+  over `F` by finitely many elements, so this should lose nothing. Confirm
+  this when the Lean definition is written.
+- **Lemma target.** When `Const(F)` is algebraically closed, dropping
+  `ContainConstants` gives an equivalent predicate (Bronstein Thm 5.5.2,
+  p.144). The headline theorems do not need this lemma. It is what makes
+  them as strong as the unrestricted statements.
 
-The hypothesis `IsAlgClosed C` is not cosmetic. The residues `c_i` can be
-algebraic over the prime field even when `f` is defined over `ℚ`: for example
+### 3.3 Liouville's theorem (Rosenlicht form)
+
+**Theorem** (Rosenlicht 1972 §5, p.968; Bronstein Thm 5.5.1, p.142). Let `F`
+be a differential field of characteristic 0 and `f ∈ F`. Suppose `D(g) = f`
+for some `g` in an elementary extension of `F` with the same constants. Then
+there are constants `c₁, …, cₙ ∈ F` and elements `u₁, …, uₙ, v ∈ F` such that
 
 ```
-∫ dx/(x² - 2) = (1/(2√2)) log((x - √2)/(x + √2)).
+f = Σ_{i=1}^n c_i · D(u_i)/u_i + D(v) .
 ```
 
-So a computation over `ℚ` must either:
+**Lean shape.** The conclusion is Mathlib's `IsLiouville` conclusion verbatim
+(`Mathlib/FieldTheory/Differential/Liouville.lean`, class `IsLiouville`):
 
-1. work in a finite algebraic extension of `ℚ` containing the residues, or
-2. restrict to inputs whose residues are rational, or
-3. work over an algebraically closed computable field (hard: `ℂ` has no
-   computable zero test in general).
+```lean
+theorem liouville {F : Type u} [Field F] [CharZero F] [Differential F]
+    {f : F} (h : HasElementaryIntegral F f) :
+    ∃ (ι : Type) (_ : Fintype ι) (c : ι → F) (_ : ∀ i, (c i)′ = 0)
+      (u : ι → F) (v : F),
+      f = ∑ i, c i * Differential.logDeriv (u i) + v′
+```
 
-**Decision for v1:** the mathematical theorem is stated for algebraically
-closed constants; the executable algorithm works over `ℚ` (or `ℚ(i)`) and
-returns an explicit algebraic extension when residues require it. The
-certificate records the extension and the minimal polynomial. The first
-milestone restricts to rational residues to keep the trusted checker small.
+- The coefficients are elements of `F` with `cᵢ′ = 0`, not elements of a
+  `Constants F` subtype, as in `IsLiouville`.
+- There is no `uᵢ ≠ 0` hypothesis. `Differential.logDeriv a` is defined as
+  `a′ / a`, so `logDeriv 0 = 0` and a zero `uᵢ` contributes nothing.
+- **Proof route.**
+  1. Prove `IsLiouville F L` for every `L` with an `ElementaryTower F L` and
+     `ContainConstants F L`, by induction on the tower:
+     - algebraic steps: `isLiouville_of_finiteDimensional` (needs
+       `CharZero`);
+     - composition: `IsLiouville.trans` (needs `ContainConstants` for the
+       intermediate field, which follows from `ContainConstants F L`);
+     - logarithmic and exponential steps with no new constants: new work
+       (PLAN Phase 2; Rosenlicht pp.969–970; Bronstein's proof of
+       Thm 5.5.1, pp.142–143).
+  2. Apply `IsLiouville.isLiouville` with `a = f`, `ι = Empty`, `v = g`.
+- **Over `C(x)`** (decision 0002): take `F = C(x)` with `C` algebraically
+  closed of characteristic 0, the trivial derivation on `C`, and
+  `Risch.instDifferentialRatFunc`. Then `Const(C(x)) = C` (lemma target;
+  needs characteristic 0), so the `cᵢ` are elements of `C`.
+- **Converse** (Rosenlicht p.968, "an easy converse"). If
+  `f = Σ cᵢ · D(uᵢ)/uᵢ + D(v)` with all `uᵢ ≠ 0`, then `HasElementaryIntegral F f`.
+  Adjoin the logarithms one at a time. Each one is either already in the
+  current field, or it is a new primitive whose derivative is not a
+  derivative there, and then it adds no new constants (Bronstein Thm 5.1.1,
+  p.130). This is a lemma target. It needs the Phase 2 construction of
+  `K(t)` with a prescribed `t′`.
 
-This is one of the main design decisions to settle in Phase 0.
+### 3.4 The constant-field caveat
+
+The same-constants condition in §3.2 is harmless only when the constants are
+algebraically closed (Bronstein Thm 5.5.2, p.144). Over a smaller constant
+field it changes the answer:
+
+- Rosenlicht (p.968): over `ℝ(x)`, `1/(x² + 1)` has no Liouville form with
+  real constants, although `∫ 1/(x² + 1)` is elementary once `i` is adjoined.
+- Over `ℚ(x)`, `∫ dx/(x² − 2) = (1/(2√2)) log((x − √2)/(x + √2))` needs `√2`.
+  So `HasElementaryIntegral (RatFunc ℚ) (1/(X² − 2))` is **false** under §3.2.
+
+This is why the headline theorems are stated over `C(x)` with `C`
+algebraically closed, and only instantiated at `AlgebraicClosure ℚ` and `ℂ`
+as corollaries.
+
+**Computation is a separate matter.** The executable integrator computes
+over `ℚ`, where equality is decidable. Its answers are statements about
+`C(x)` for any algebraically closed `C` of characteristic 0, through the
+embedding `ℚ(x) → C(x)`:
+
+- **Rational residues.** It returns an antiderivative over `ℚ(x)` (with
+  logarithms of elements of `ℚ(x)`), checked by differentiation and then
+  transported.
+- **Algebraic residues.** It returns `needsAlgebraicExtension` with the
+  minimal polynomials. This is not a "no": every rational function has an
+  elementary integral over `C(x)` (Bronstein Ch. 2, p.35).
+
+The first milestone handles rational residues only (ADR 0001). The
+representation is designed in `notes/decisions/0003-phase1-design.md`.
 
 ---
 
@@ -332,60 +417,128 @@ theorem check_sound {f : L} (c : Certificate f) :
 
 ## 6. Worked examples
 
+*Decisions: `notes/decisions/0002-base-field.md`.*
+
+**Common setting.** `C` is an algebraically closed field of characteristic 0
+with the trivial derivation. `F = C(x)` with `x′ = 1`
+(`Risch.instDifferentialRatFunc`). `E = F(t)` with `t` transcendental over
+`F` and `t′ = a·t` for a given `a ∈ F`. Building `E` is the Phase 2 task
+"generalize the RatFunc derivation to `K(t)`". Until it exists, each example
+is stated for an abstract `E` given by hypotheses. Each one also needs a
+**non-vacuity lemma**: the construction satisfies the hypotheses.
+`AlgebraicClosure ℚ` and `ℂ` appear only as corollaries.
+
+**Shared lemma targets.**
+
+- *Regularity.* `Const(E) = C`. By Bronstein Thm 5.1.2 (p.130) it is enough
+  that `a` is not a logarithmic derivative of an `F`-radical. Over `C(x)`
+  with `C` algebraically closed, `D(v)/v = Σ m_k/(x − α_k)` has only simple
+  poles and vanishes at infinity. So it is never `n·a` for a nonzero
+  polynomial `a`, and the three `a` below (`−2x`, `1`, `i`) qualify.
+- *Reduction to a Risch differential equation.* Rosenlicht (1972) §6, p.971;
+  Conrad, Thm 4.4 (p.8); Bronstein tutorial §3.6 (p.28). Suppose an integrand
+  `Σ_j f_j t^j ∈ F[t, t⁻¹]` has an elementary integral. Liouville (§3.3) and
+  partial fractions in `F[t]` force `v = Σ_j v_j t^j` with `v_j ∈ F`, and for
+  every `j ≠ 0`:
+
+  ```
+  f_j = v_j′ + j·a·v_j        (tutorial p.28, with a = b′)
+  ```
+
+  Conversely, if these equations have solutions, `Σ_{j≠0} v_j t^j` integrates
+  the non-constant part (Conrad Thm 4.4).
+- *No solution in `C(x)`.* Every equation below is shown unsolvable by the
+  same argument (Conrad pp.9–10):
+  - **poles:** a pole of `v` of order `μ ≥ 1` at `z₀` gives a pole of order
+    `μ + 1 ≥ 2` in `v′`. Since `a` is a polynomial, `j·a·v` has order at most
+    `μ` there, so nothing cancels it. The right sides have at most simple
+    poles, so `v` is a polynomial.
+  - **polynomial part:** then the left side is a polynomial. For the
+    Gaussian, its degree is `deg v + 1` (or it is `0` if `v = 0`), never
+    the constant `1`. In the other examples, the right side is not a
+    polynomial.
+
+  The formal version follows this algebraic argument, using orders of poles
+  in `C[x]` and not analytic estimates.
+
 ### 6.1 The Gaussian integral
 
-Work in `K = ℚ(x)` and `L = K(t)` with `D(t) = -2xt`. Then `t` is an
-exponential monomial (of `-x²`). The claim is:
+`t = exp(−x²)`: `t′ = −2x·t`. Integrand `t`.
+
+**Risch differential equation:** `a′ − 2x·a = 1`, no solution `a ∈ C(x)`.
+Sources: Conrad Ex. 4.6 (p.9), which has this exact equation; Rosenlicht §6
+(p.971), which treats `e^{z²}` and gets `1 = a′ + 2za`; Bronstein tutorial
+p.28 with `b = −x²`, `j = 1`.
 
 ```lean
-theorem gaussian_not_elementary :
-    ¬ HasElementaryIntegral L t
-```
+open scoped Risch
+variable (C : Type u) [Field C] [CharZero C] [IsAlgClosed C] [Differential C]
+  [Fact (∀ c : C, c′ = 0)]
 
-Sketch: suppose `t = D(v) + Σ c_i D(u_i)/u_i`. Compare the exponential
-degree (or use the residue at infinity) to get a contradiction. The standard
-proof is in Rosenlicht (1972) §6, p.971 (for `e^{z²}`; the argument is the
-same) and Conrad, Ex. 4.6 (p.9): both reduce to the Risch differential
-equation `a′ − 2xa = 1`, which has no solution `a ∈ C(x)`. The formal version
-should follow the algebraic argument, not analytic estimates.
+theorem gaussian_not_elementary
+    {E : Type u} [Field E] [Differential E] [Algebra (RatFunc C) E]
+    [DifferentialAlgebra (RatFunc C) E] (t : E)
+    (ht : Transcendental (RatFunc C) t)
+    (hgen : IntermediateField.adjoin (RatFunc C) {t} = ⊤)
+    (hdt : t′ = algebraMap (RatFunc C) E (-2 * RatFunc.X) * t) :
+    ¬ HasElementaryIntegral E t
+```
 
 ### 6.2 `exp x / x`
 
-Work in `K = ℚ(x)` and `L = K(t)` with `D(t) = t` (so `t = exp x`). The
-integrand is `t/x`, a polynomial in `t`, so the residue criterion says
-nothing here. By Liouville's theorem, `∫ t/x` is elementary iff there is
-`a ∈ K` with `a′ + a = 1/x`, a Risch differential equation (Rosenlicht 1972
-§6, p.971; Conrad Thm 4.4 and Ex. 4.7, p.10; Bronstein tutorial §3.6,
-pp.27–28). It has no solution: `a` cannot be a polynomial, and a pole of `a`
-of order `μ ≥ 1` gives a pole of order `μ + 1` in `a′` that nothing cancels
-(at `x = 0` it would have to match the simple pole of `1/x`).
+`t = exp x`: `t′ = t`. Integrand `t/x`, a polynomial in `t`, so the residue
+criterion says nothing.
+
+**Risch differential equation:** `a′ + a = 1/x`, no solution `a ∈ C(x)`. The
+only pole that could match is at `x = 0`, and there `a′` has order at least 2.
+Sources: Rosenlicht §6 (p.971), `1/z = a′ + a`; Conrad Ex. 4.7 (p.10),
+`R′ + R = 1/X`; Bronstein tutorial p.28 with `b = x`, `j = 1`.
+
+Lean shape as in §6.1, with `hdt : t′ = t` and integrand
+`t * algebraMap (RatFunc C) E RatFunc.X⁻¹`.
 
 ### 6.3 `sin x / x`
 
-Two encodings are available, both ending in a Risch differential equation,
-not a residue argument:
+`i ∈ C` with `i² = −1`. It exists because `C` is algebraically closed
+(`IsAlgClosed.exists_pow_nat_eq`). `t = exp(ix)`: `t′ = i·t`.
 
-- **Exponential.** Rosenlicht (1972) §6, pp.971–972 substitutes `z ↦ √−1·z`,
-  reducing to `∫ (e^z − e^{−z})/z` over `ℂ(z, e^z)`, and obtains
-  `1/z = b₁′ + b₁`, impossible as in §6.2. Over `ℚ` this needs `i` in the
-  constant field.
-- **Tangent.** Bronstein tutorial Ex. 13 (p.29) works over `ℚ(x)` with
-  `t = tan(x/2)` and the coupled system (19), which has no solution in
-  `ℚ(x)`. No `i` is needed.
+Integrand: `(t − t⁻¹)/(2i·x)`, which is `sin x / x`.
 
-So the example does not force `i` into the constant field; that depends on
-the chosen encoding.
+**Risch differential equations**, the pair for `t` and `t⁻¹` (tutorial p.28
+with `b = ix`, `j = ±1`):
+
+```
+b₁′  + i·b₁  =  1/(2i·x)
+b₋₁′ − i·b₋₁ = −1/(2i·x)
+```
+
+Neither has a solution in `C(x)`, and either one alone suffices. Rosenlicht
+§6 (pp.971–972) proves the same thing after the substitution `z ↦ iz`, which
+turns the problem into `∫ (e^z − e^{−z})/z`. He obtains `1/z = b₁′ + b₁`
+(p.972), impossible as in §6.2. The proof uses the `t` equation. The `t⁻¹`
+equation is its image under `i ↦ −i`; it is recorded because a negative
+certificate (§5.2) should name both.
+
+Lean shape as in §6.1, with `(i : C) (hi : i ^ 2 = -1)`,
+`hdt : t′ = algebraMap (RatFunc C) E (RatFunc.C i) * t` and integrand
+`(t - t⁻¹) * algebraMap (RatFunc C) E (2 * RatFunc.C i * RatFunc.X)⁻¹`.
+
+Not in v1: the hypertangent encoding `t = tan(x/2)` over `ℚ(x)` (Bronstein
+tutorial Ex. 13, p.29), which needs no `i` but needs tangent monomials.
 
 ---
 
 ## 7. Open design questions
 
-1. **Base field.** `ℚ`, `ℚ(i)`, or an abstract `K` with `DecidableEq` and a
-   computable zero test? The abstract version is more reusable but makes the
-   examples harder.
-2. **Algebraic constants.** Do we allow `AlgebraicClosure ℚ` in v1, or
-   restrict to rational residues? The former is more complete; the latter is
-   much easier to verify.
+1. **Base field.** *Closed (2026-10-29, ADR 0002).* Headline theorems are
+   stated over `C(x)` for any algebraically closed `C` of characteristic 0
+   with the trivial derivation. `AlgebraicClosure ℚ` and `ℂ` appear only as
+   corollaries. The executable integrator computes over `ℚ` (§3.4).
+2. **Algebraic constants.** *Closed (2026-10-29, ADR 0002).* The theorems
+   allow any algebraically closed constant field. The algorithm reports
+   algebraic residues as `needsAlgebraicExtension` and does not compute in
+   number fields in the first milestone (ADR 0001). The representation is
+   designed in ADR 0003.
 3. **Tower representation.** `IntermediateField` towers vs a bundled
    `DifferentialTower` structure. The former reuses Mathlib; the latter is
    easier to recursed on.
