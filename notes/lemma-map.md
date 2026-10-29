@@ -31,6 +31,8 @@ lemma is not here, it is either infrastructure or it is missing.
 
 ## 0. Infrastructure and Mathlib prerequisites
 
+Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. (Springer, 2005); page numbers are the book's printed pages (local copy, see `sources/SOURCES.md`).
+
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
 | INF-1 | `Derivation R A M` is additive, Leibniz, and `R`-linear | Mathlib | `Derivation` | `mathlib` |
@@ -58,8 +60,8 @@ lemma is not here, it is either infrastructure or it is missing.
 | DA-4 | `D` is `C`-linear on constants | elementary | planned; `Risch.Constants.deriv_eq_zero` only unfolds membership and does not state `C`-linearity | `todo` |
 | DA-8 | The derivation kills integers and naturals | elementary | `Risch.deriv_intCast`, `Risch.deriv_natCast` | `proved` |
 | DA-5 | Constants of `K(x)` with `D x = 1` are `C` | elementary; no proof located in `sources/` (Rosenlicht §2, p.965, only defines constants) | `Risch.constants_rational` | `todo` |
-| DA-6 | A primitive monomial with `D t = 0` is constant | Bronstein §3.4 | `Risch.primitive_const` | `todo` |
-| DA-7 | A hyperexponential monomial with `D t / t = D u / u` is `c·u` | Bronstein §3.4 | `Risch.hyperexp_coboundary` | `todo` |
+| DA-6 | A primitive monomial with `D t = 0` is constant | immediate from the definition of constant (Bronstein SI-I Def. 3.1.1, p.75); the real criterion is Bronstein SI-I Thm 5.1.1, p.130 | `Risch.primitive_const` | `todo` |
+| DA-7 | A hyperexponential monomial with `D t / t = D u / u` is `c·u` | Bronstein SI-I Lemma 5.12.1, p.178 (case n = m = 1); cf. proof of Thm 5.1.2, pp.130–131 | `Risch.hyperexp_coboundary` | `todo` |
 
 ---
 
@@ -67,11 +69,11 @@ lemma is not here, it is either infrastructure or it is missing.
 
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
-| MON-1 | Definition: primitive monomial (`D t ∈ K`) | Bronstein §3.1 | `Risch.IsPrimitive` | `todo` |
-| MON-2 | Definition: hyperexponential monomial (`D t / t ∈ K`) | Bronstein §3.1 | `Risch.IsHyperexponential` | `todo` |
+| MON-1 | Definition: primitive monomial (`D t ∈ K`) | Bronstein SI-I Def. 5.1.1, p.129 (primitive); Def. 3.4.1, p.91 (monomial) | `Risch.IsPrimitive` | `todo` |
+| MON-2 | Definition: hyperexponential monomial (`D t / t ∈ K`) | Bronstein SI-I Def. 5.1.1, p.129 (hyperexponential); Def. 3.4.1, p.91 (monomial) | `Risch.IsHyperexponential` | `todo` |
 | MON-3 | Definition: logarithmic / exponential monomial | Risch 1969 §1 | `Risch.IsLogarithmic`, `Risch.IsExponential` | `todo` |
-| MON-4 | Regularity: `Constants(K(t)) = Constants(K)` | Risch 1969 §1; Bronstein §3.4 | `Risch.IsRegular` | `todo` |
-| MON-5 | A regular monomial is transcendental over `K` | Bronstein §3.4 | `Risch.IsRegular.transcendental` | `todo` |
+| MON-4 | Regularity: `Constants(K(t)) = Constants(K)` | Risch 1969 §1, p.168; Bronstein SI-I Def. 5.1.2, p.131 (Liouvillian monomial) and Def. 5.1.3, p.133 (elementary monomial) | `Risch.IsRegular` | `todo` |
+| MON-5 | A regular monomial is transcendental over `K` | Bronstein SI-I Thm 5.1.1 and Thm 5.1.2, p.130 (transcendence is part of Def. 3.4.1, p.91) | `Risch.IsRegular.transcendental` | `todo` |
 | TOW-1 | Definition: elementary tower (alg/log/exp steps) | Risch 1969 §1 | `Risch.ElementaryTower` | `todo` |
 | TOW-2 | Definition: transcendental elementary tower | Risch 1969 §1 | `Risch.TranscendentalTower` | `todo` |
 | TOW-3 | Constants of a regular tower equal constants of the base | Risch 1969 §1, p.168 (true by definition for monomial steps: a monomial adds no new constants); algebraic steps: unverified. Rosenlicht §5, p.968 *assumes* it as a hypothesis | `Risch.Tower.constants_eq` | `todo` |
@@ -127,15 +129,15 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
-| RISCH-1 | Polynomial part, primitive case: degree bound and ansatz | Bronstein §5.2; Risch 1969 §3 | `Risch.polynomialPartPrimitive` | `todo` |
-| RISCH-2 | Polynomial part, exponential case: integration by parts reduces degree | Bronstein §5.3; Risch 1969 §4 | `Risch.polynomialPartExponential` | `todo` |
-| RISCH-3 | Residue criterion in a monomial extension | Bronstein §5.6; Risch 1969 §5 | `Risch.residueCriterion` | `todo` |
-| RISCH-4 | Logarithmic part in a monomial extension (Rothstein–Trager variant) | Bronstein §5.7 | `Risch.logarithmicPart` | `todo` |
-| RISCH-5 | **Risch differential equation** `D y + a y = b` in `K`, exponential case | Bronstein §6.1; Risch 1969 §6 | `Risch.solveRDE` | `todo` |
-| RISCH-6 | RDE solvability criterion (no solution certificate) | Bronstein §6.1 | `Risch.solveRDE_spec` | `todo` |
-| RISCH-7 | Limited integration: bounded-degree search in the primitive case | Bronstein §6.2 | `Risch.limitedIntegrate` | `todo` |
-| RISCH-8 | Top-level procedure over a tower | Bronstein Ch. 5–6 | `Risch.risch` | `todo` |
-| RISCH-9 | Termination (well-founded measure on tower height × degree) | Bronstein Ch. 5–6 | `Risch.risch_terminates` | `todo` |
+| RISCH-1 | Polynomial part, primitive case: degree bound and ansatz | Bronstein SI-I §5.8, Thm 5.8.1, pp.157–158; Risch 1969 §3 (unverified) | `Risch.polynomialPartPrimitive` | `todo` |
+| RISCH-2 | Polynomial part, exponential case: integration by parts reduces degree | Bronstein SI-I §5.9, Thm 5.9.1, pp.160–161 (reduces each coefficient to a Risch d.e., not integration by parts); Risch 1969 §4 (unverified) | `Risch.polynomialPartExponential` | `todo` |
+| RISCH-3 | Residue criterion in a monomial extension | Bronstein SI-I §5.6, Thm 5.6.1, p.149; Risch 1969 §5 (unverified) | `Risch.residueCriterion` | `todo` |
+| RISCH-4 | Logarithmic part in a monomial extension (Rothstein–Trager variant) | Bronstein SI-I §5.6: Thm 5.6.1 and formula (5.8), p.149; Lazard–Rioboo–Trager variant pp.152–153 | `Risch.logarithmicPart` | `todo` |
+| RISCH-5 | **Risch differential equation** `D y + a y = b` in `K`, exponential case | Bronstein SI-I Ch. 6, pp.181–216 (§6.1 is only the normal part of the denominator); Risch 1969 §6 (unverified) | `Risch.solveRDE` | `todo` |
+| RISCH-6 | RDE solvability criterion (no solution certificate) | Bronstein SI-I Ch. 6, §§6.1–6.6, pp.181–216 (nonexistence is decided by the algorithm; no separate certificate theorem) | `Risch.solveRDE_spec` | `todo` |
+| RISCH-7 | Limited integration: bounded-degree search in the primitive case | Bronstein SI-I §7.2, pp.245–250 (arises in Thm 5.8.1, p.157) | `Risch.limitedIntegrate` | `todo` |
+| RISCH-8 | Top-level procedure over a tower | Bronstein SI-I §5.2, pp.134–137 (outline, Fig. 5.1) and Chs. 5–7 | `Risch.risch` | `todo` |
+| RISCH-9 | Termination (well-founded measure on tower height × degree) | Bronstein SI-I §5.2, p.136 (recursion on the tower) | `Risch.risch_terminates` | `todo` |
 | RISCH-10 | Soundness: `integral` case differentiates back; `notElementary` case is a proof | composition | `Risch.risch_sound` | `todo` |
 | RISCH-11 | Totality on the advertised class: `unknown` is impossible | composition + LIO | `Risch.risch_total` | `todo` |
 

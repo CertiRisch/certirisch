@@ -99,8 +99,9 @@ some `a ∈ K`; an **exponential** monomial is a hyperexponential monomial with
 
 Risch (1969) restricts to **regular** elementary extensions to avoid new
 transcendental constants and the multiple-valued logarithm. The precise
-conditions (following Bronstein, *Symbolic Integration I*, §3.4, and Risch
-1969 §1) are:
+conditions (following Bronstein, *Symbolic Integration I*, 2nd ed., §5.1,
+Thms 5.1.1–5.1.2 (p.130) and Def. 5.1.2 (p.131), and Risch 1969 §1, p.168)
+are:
 
 - `t` is transcendental over `K`;
 - for a primitive `t`, `D(t) ≠ 0` (otherwise `t` is a constant);
@@ -256,7 +257,9 @@ For `L = K(t)` with `t` a monomial:
 6. Recurse on the tower.
 
 The exact order and the treatment of the primitive case follow Bronstein
-(1990) and Bronstein, *Symbolic Integration I*, Chapters 5–6.
+(1990; not in `sources/`, unverified) and Bronstein, *Symbolic Integration I*,
+2nd ed.: Ch. 5 (pp.129–180; outline §5.2, p.134), Ch. 6 (Risch d.e.,
+pp.181–216) and §7.2 (limited integration, p.245).
 
 ---
 
