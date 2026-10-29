@@ -399,6 +399,36 @@ guide (`CLAUDE.md` in the package) forbids `native_decide`. It recommends
 kernel-efficient checkers whose equivalence to the clean definition is proved
 once, and batching checks into one conjunction when `decide` is slow.
 
+**Rule: kernel-side checks do not compute gcds** (added 2026-10-29).
+Certificates carry the evidence, so the kernel only multiplies and compares:
+
+- `gcd(a, b) = 1` is checked as `u·a + v·b = 1` for given `u, v`
+  (`Risch.Poly.gcdMonic_eq_one_of_bezout`);
+- squarefreeness of `D` is checked as `u·D + v·D′ = 1`;
+- similar evidence for any other gcd-based condition.
+
+Task 7's checker is designed this way.
+
+Measurements (`Test/RatFn.lean`, plus a scratch file for the `ℤ` row; kernel
+time per proof, single runs):
+
+| Check | gcd (`IsReduced`) | Bézout certificate over `ℚ` | same certificate cleared to `ℤ` |
+|---|---|---|---|
+| `(x + 1)/(x² + 1)` | 0.59 s | 0.41 s | — |
+| `(x⁵ + 3x² − 7)/(x⁶ + x + 1)` (coefficient denominators 237051) | 1.81 s | 1.93 s | 0.59 s |
+
+With fractional coefficients the certificate is not automatically faster: in
+the kernel, every `ℚ` operation normalizes its result with a `Nat.gcd`. The
+gain appears once the certificate's coefficients are cleared to integers
+(`U·a + V·b = c` with `c ∈ ℤ`, `c ≠ 0`). This is the opposite of the
+degree-20 product measurement above, where the `ℤ` version had very large
+common denominators.
+
+So task 7 should store certificates with integer coefficients and one common
+denominator where the denominators are large, and measure both forms on the
+corpus. Avoiding gcds in the kernel is the fixed rule; the coefficient
+representation is decided by measurement.
+
 **Open points** (to settle in tasks 7 and 11).
 
 - **Trust base.** `decide +kernel` trusts the kernel's reduction, like
