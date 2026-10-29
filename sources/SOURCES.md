@@ -88,7 +88,7 @@ DOI link.
 
 | Work | DOI / identifier |
 |---|---|
-| Bronstein, *Symbolic Integration I* (Springer) — local copy, see above | `10.1007/978-3-662-03386-9` |
+| Bronstein, *Symbolic Integration I*, 2nd ed. (Springer, 2005) — local copy, see above | `10.1007/b138171` |
 | Davenport, *On the Integration of Algebraic Functions* (LNCS 102) — local copy, see above | `10.1007/3-540-10290-6` |
 | Ritt, *Integration in Finite Terms* (Columbia, 1948) — local copy, see above | `10.7312/ritt91596` |
 | Risch, *Algebraic properties of the elementary functions of analysis* (1979) — local copy, see above | `10.2307/2373917` |

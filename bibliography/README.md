@@ -65,7 +65,7 @@ These are in `../sources/` on the maintainer's machine only (see
 | Work | Why it matters | Access |
 |---|---|---|
 | Bronstein (1990), *Integration of elementary functions* | The transcendental decision procedure; correctness proof and algorithms. | Paywalled (JSC) |
-| Bronstein (1997/2005), *Symbolic Integration I* | The standard textbook. Ch. 5 = Risch, Ch. 6 = Risch differential equation. | Paywalled |
+| Bronstein (2005, 2nd ed.; 1st ed. 1997), *Symbolic Integration I* | The standard textbook. Ch. 5 = Risch, Ch. 6 = Risch differential equation. | Paywalled |
 | Bronstein (1998), *Symbolic Integration Tutorial* | The fastest technical overview. | Local PDF |
 | Davenport (1981), *On the Integration of Algebraic Functions* | First book on the algebraic case. | Paywalled |
 | Trager (1984), *On the Integration of Algebraic Functions* | Hermite reduction, Trager resultant, logarithmic part. | Local PDF |
