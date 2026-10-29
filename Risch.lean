@@ -3,6 +3,7 @@ import Risch.Rational.Derivation
 import Risch.Rational.Hermite
 import Risch.Rational.Poly
 import Risch.Rational.RatFn
+import Risch.Rational.Residue
 import Risch.Rational.Squarefree
 
 /-!
