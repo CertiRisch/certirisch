@@ -168,6 +168,11 @@ lemma deriv_C (c : K) : (RatFunc.C c : RatFunc K)′ = 0 := by
   rw [← RatFunc.algebraMap_C, ratDeriv_algebraMap]
   simp
 
+/-- For `K` with the trivial derivation, `d/dX` on `K(X)` extends it. -/
+theorem differentialAlgebra_ratFunc : DifferentialAlgebra K (RatFunc K) where
+  deriv_algebraMap a := by
+    rw [RatFunc.algebraMap_eq_C, deriv_C, (Fact.out : ∀ c : K, c′ = 0) a, map_zero]
+
 end Instance
 
 end Risch

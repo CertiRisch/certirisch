@@ -83,6 +83,27 @@ inferred
   Ring.toIntAlgebra (RatFunc K)
 ```
 
+## A second instance of the same problem: `Algebra ℚ (RatFunc ℚ)`
+
+```lean
+import Mathlib.FieldTheory.RatFunc.Basic
+
+-- fails: `rfl` cannot close it, even with all definitions unfolded
+example : (DivisionRing.toRatAlgebra : Algebra ℚ (RatFunc ℚ)) =
+    RatFunc.instAlgebraOfPolynomial ℚ ℚ := by
+  with_unfolding_all rfl
+
+-- succeeds
+example : (DivisionRing.toRatAlgebra : Algebra ℚ (RatFunc ℚ)) =
+    RatFunc.instAlgebraOfPolynomial ℚ ℚ :=
+  Subsingleton.elim _ _
+```
+
+Instance search on `Algebra ℚ (RatFunc ℚ)` returns `DivisionRing.toRatAlgebra`,
+so a lemma proved for general `K` with the `RatFunc` algebra (for example
+`Risch.differentialAlgebra_ratFunc`) does not apply at `K = ℚ` without naming
+the instance. The project has no workaround for this one yet.
+
 ## Workaround in this project
 
 `Risch/Rational/Derivation.lean` declares

@@ -26,6 +26,14 @@ example (x : RatFunc K) : x⁻¹′ = -(x⁻¹ ^ 2) * x′ := by
 /-- A derivation stated the ordinary way now builds a `Differential`. -/
 example (D : Derivation ℤ (RatFunc K) (RatFunc K)) : Differential (RatFunc K) := ⟨D⟩
 
+/-- `Risch.differentialAlgebra_ratFunc`: the inclusion `K → K(X)` commutes with
+the derivations.  (Stated over a general `K`: over `ℚ`, instance search finds
+`DivisionRing.toRatAlgebra` instead of `RatFunc.instAlgebraOfPolynomial ℚ ℚ`;
+see `notes/mathlib-diamond.md`.) -/
+example (c : K) : (algebraMap K (RatFunc K) c)′ = algebraMap K (RatFunc K) c′ :=
+  haveI := Risch.differentialAlgebra_ratFunc (K := K)
+  deriv_algebraMap c
+
 end General
 
 section Rat

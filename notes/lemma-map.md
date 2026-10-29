@@ -116,6 +116,7 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RAT-0d | `d/dX` extends the polynomial derivative | elementary | `Risch.ratDeriv_algebraMap` | `proved` |
 | RAT-0e | `X′ = 1` and `(C c)′ = 0` | elementary | `Risch.deriv_X`, `Risch.deriv_C` (for `K` with the trivial derivation) | `proved` |
 | RAT-0f | Mathlib's generic `Derivation` lemmas (`Derivation.leibniz`, …) apply to this instance | design | scoped instance `Risch.ratFuncIntAlgebra` (workaround for the `Algebra ℤ` diamond, `notes/mathlib-diamond.md`); regression test `Test/Diamond.lean` | `proved` |
+| RAT-0g | For `K` with the trivial derivation, `d/dX` on `K(X)` extends it (`DifferentialAlgebra K (RatFunc K)`) | elementary | `Risch.differentialAlgebra_ratFunc` (test in `Test/Diamond.lean`; does not apply at `K = ℚ` because of the `Algebra ℚ` diamond, `notes/mathlib-diamond.md`) | `proved` |
 | RAT-1 | Squarefree factorization of a polynomial | Bronstein tutorial §1.2, p.8 | `Risch.squarefreeFactor` | `todo` |
 | RAT-2 | Partial fraction decomposition with respect to a squarefree denominator | Bronstein tutorial §1.1, pp.6–7 | `Risch.partialFraction` | `todo` |
 | RAT-3 | **Hermite reduction:** `f = D g + h` with `h` having a squarefree denominator | Bronstein tutorial §1.2, p.8; Hermite 1872 (not in `sources/`) | `Risch.hermiteReduce` | `todo` |
