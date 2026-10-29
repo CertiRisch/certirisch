@@ -22,9 +22,11 @@ scripts/check_axioms.sh             # axiom audit
 Every `.lean` file under `Risch/` must be imported (directly or transitively)
 from `Risch.lean`, so `lake build` and CI cover it.
 
-The Lean toolchain and Mathlib are pinned (`lean-toolchain`,
-`lake-manifest.json`, currently Mathlib v4.35.0). Never run `lake update` or
-change these files unless the human explicitly asks.
+The Lean toolchain, Mathlib and CompPoly are pinned (`lean-toolchain`,
+`lakefile.toml`, `lake-manifest.json`; currently Mathlib v4.35.0 and CompPoly
+`9be21b0`). Never run `lake update` or change these files unless the human
+explicitly asks. CompPoly pins Mathlib itself, so a Mathlib bump needs a
+matching, re-audited CompPoly commit (ADR 0003 §2).
 
 ## Hard rules
 
@@ -113,10 +115,8 @@ Resolved by `notes/decisions/0002-base-field.md`:
 
 Need human decisions:
 
-- **Phase 1 design**: `notes/decisions/0003-phase1-design.md` (proposed,
-  awaiting review). It covers the Hermite reduction statement, the executable
-  polynomial representation, rational vs algebraic residues, and how tests
-  avoid the `ℚ` diamond.
+- **Per-example verification**: `notes/decisions/0003-phase1-design.md` §6
+  (proposed, awaiting review). The rest of ADR 0003 is accepted.
 - **`Algebra ℚ (RatFunc ℚ)` diamond** (`notes/mathlib-diamond.md`). Instance
   search finds `DivisionRing.toRatAlgebra`, not `RatFunc`'s own instance, so
   `Risch.differentialAlgebra_ratFunc` does not apply at `K = ℚ` without
