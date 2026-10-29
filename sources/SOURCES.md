@@ -23,7 +23,7 @@ Generated 2026-10-29.
 | `conrad-elemint.pdf` | Conrad, *Impossibility theorems for elementary integration* | Author's notes, Stanford | 312K | `d9947faa2431d772` |
 | `churchill2006.pdf` | Churchill, *Liouville's Theorem on Integration in Terms of Elementary Functions* (2006) | Author's notes, CUNY | 212K | `0a32dd57010a3e73` |
 | `siu1996` → `hku1996-integration-finite-terms.pdf` | Siu, *Integration in Finite Terms: From Liouville's Work to the Calculus Classroom of Today* (1996) | HKU scan | 2.6M | `b4dc17a5256a2d43` |
-| `xu2021-verified-integrals.pdf` | Xu, Li & Zhan, *Verified Interactive Computation of Definite Integrals* (2021) | Author's copy | 520K | `0044843d74ce9b50` |
+| `xu2021-verified-integrals.pdf` | Xu, Li & Zhan, *Verified Interactive Computation of Definite Integrals* (2021) | Author's copy (published version: DOI `10.1007/978-3-030-79876-5_28`) | 520K | `0044843d74ce9b50` |
 | `davenport2016.pdf` | Davenport, *Complexity of Integration, Special Values, and Recent Developments* (2016) | ICMS 2016 slides | 220K | `15bdee2e86198d7d` |
 
 ## Notes on individual files
@@ -64,7 +64,6 @@ DOI link.
 | Richardson & Fitch, *The identity problem for elementary functions and constants* (ISSAC '94) | `10.1145/190347.190429` |
 | Geddes, Czapor & Labahn, *Algorithms for Computer Algebra* (1992) | book |
 | Du, Gao, Li & Li, *Complete Reduction for Derivatives in a Primitive Tower* (ISSAC '25) | `10.1145/3747199.3747545` |
-| Xu, Li & Zhan, *Verified Interactive Computation of Definite Integrals* (2021) | `10.1007/978-3-030-79876-5_28` |
 
 ## Re-downloading
 
