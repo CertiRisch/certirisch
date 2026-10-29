@@ -36,20 +36,30 @@ D(xy) = D(x)y + xD(y)
 
 The last two imply `D(1) = 0` and `D(x⁻¹) = -D(x)/x²` for `x ≠ 0`.
 
-In Lean we reuse `Mathlib.Algebra.Derivation`:
+In Lean we use Mathlib's `Differential` typeclass, which is a derivation over
+`ℤ`:
 
 ```lean
-class HasDerivation (K : Type*) [Field K] where
-  deriv : Derivation K K K
+open scoped Differential
+
+variable {K : Type*} [Field K] [Differential K]
+
+-- the derivation is written `x′`
 ```
+
+A custom `Derivation K K K` would be wrong: it is `K`-linear and the algebra
+map `K → K` is the identity, so it kills every element.  The base ring must be
+`ℤ` (equivalently `ℚ` in characteristic zero), which is what `Differential`
+provides.  For an extension `L/K`, `DifferentialAlgebra K L` records that the
+derivation on `L` extends the one on `K`.
 
 ### 1.2 Constants
 
 ```lean
-def Constants (K : Type*) [Field K] [HasDerivation K] : Subfield K
+def Constants (K : Type*) [Field K] [Differential K] : Subfield K
 ```
 
-with carrier `{x | D x = 0}`. The proof that it is a subfield uses:
+with carrier `{x | x′ = 0}`. The proof that it is a subfield uses:
 
 - `D(x - y) = 0` if `D x = D y = 0`;
 - `D(xy) = 0`;
@@ -122,11 +132,11 @@ For v1, restrict to the exp/log case (no algebraic steps). Call this a
 ### 3.1 Definition
 
 ```lean
-def HasElementaryIntegral (K : Type*) [Field K] [HasDerivation K]
+def HasElementaryIntegral (K : Type*) [Field K] [Differential K]
     (f : K) : Prop :=
-  ∃ (L : Type*) (_ : Field L) (_ : Algebra K L) (_ : HasDerivation L)
-    (_ : ElementaryTower K L), ∃ F : L,
-    HasDerivation.deriv F = algebraMap K L f
+  ∃ (L : Type*) (_ : Field L) (_ : Algebra K L) (_ : Differential L)
+    (_ : DifferentialAlgebra K L) (_ : ElementaryTower K L), ∃ F : L,
+    F′ = algebraMap K L f
 ```
 
 For the transcendental v1, replace `ElementaryTower` by
@@ -154,7 +164,7 @@ theorem liouville
     (f : K) (h : HasElementaryIntegral K f) :
     ∃ (v : K) (ι : Type) [Fintype ι] (c : ι → Constants K) (u : ι → K),
       (∀ i, u i ≠ 0) ∧
-      f = D v + ∑ i, (c i : K) * D (u i) / u i
+      f = v′ + ∑ i, (c i : K) * logDeriv (u i)
 ```
 
 ### 3.3 The constant-field caveat

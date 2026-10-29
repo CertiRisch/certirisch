@@ -121,29 +121,52 @@ therefore be staged:
   single extensions), with explicit hypotheses;
 - **v3:** the general algebraic case, as research.
 
-### 2.3 Formalization cost (Mathlib has the algebra, not the differential algebra)
+### 2.3 Formalization cost (Mathlib now has more than expected)
 
-Mathlib has:
+As of Mathlib `v4.35.0` (October 2026), Mathlib has:
 
 - `Derivation R A M`, with the Leibniz rule and standard constructions;
+- `Differential R`: a derivation `R → R` over `ℤ`, with the `x′` notation,
+  `DifferentialAlgebra`, and `Differential.ContainConstants`;
+- `Differential.logDeriv`, with the product, power, and algebraic-extension
+  lemmas;
+- `IsLiouville F K`: the property that Liouville's theorem holds for a field
+  extension, and a proof that **every finite-dimensional extension is
+  Liouville** (`isLiouville_of_finiteDimensional`) — this covers the
+  algebraic case of Liouville's theorem;
+- differential structures on `AdjoinRoot p` and on finite-dimensional
+  intermediate fields;
 - polynomial arithmetic, resultants, gcd, squarefree factorization;
 - field extensions, `IntermediateField`, `Algebraic`, `Transcendental`;
-- linear algebra, finitely generated algebras, basic algebraic geometry
-  (in progress).
+- linear algebra and basic algebraic geometry (in progress).
 
 Mathlib does **not** have:
 
-- differential fields as a bundled structure with a chosen derivation;
-- constants as a subfield, and the calculus of logarithmic/primitive
-  monomials;
-- elementary towers;
-- Liouville's theorem;
+- the derivation on the rational function field `K(X)` (the localization step
+  is missing, so this is a small library-building task);
+- transcendental monomial extensions and elementary towers;
+- the *transcendental* case of Liouville's theorem (the `IsLiouville`
+  instances currently cover algebraic extensions only);
 - Hermite reduction / Rothstein–Trager;
 - the Risch differential equation solver;
 - algebraic function fields, divisors, Jacobians, torsion bounds.
 
-The first two milestones are therefore genuine library-building, not just
-"use what is there". This is the main cost driver.
+One definitional trap, found while bootstrapping: `Derivation K K K` is
+degenerate. It is `K`-linear and the algebra map `K → K` is the identity, so
+it kills every element and the only such derivation is zero. The correct
+base ring is `ℤ` (or `ℚ` in characteristic zero), which is what Mathlib's
+`Differential` uses. The project therefore builds on `Differential`, not on a
+custom `HasDerivation` wrapper.
+
+One consequence for the plan: the "Liouville in Lean" milestone is smaller
+than originally estimated, because the algebraic case and the `IsLiouville`
+frastructure are already in Mathlib. The transcendental tower and the
+algorithm remain the hard parts.
+
+The remaining milestones are genuine library-building, but the differential
+algebra foundations and the algebraic Liouville case are already available.
+This lowers the cost of v0 and shifts the work toward the transcendental
+tower and the algorithm itself.
 
 ---
 

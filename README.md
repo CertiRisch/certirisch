@@ -16,9 +16,10 @@ is ruled out by Richardson's theorem (see `notes/feasibility.md` §2.1).
 
 - Risch's algorithm is one of the great results of computer algebra, but no
   complete formal verification of it exists in Lean, Coq, or Isabelle.
-- Mathlib has derivations and field theory, but no differential-algebraic
-  towers, no Liouville theorem, no Hermite/Rothstein–Trager reduction, no Risch
-  differential equation solver, and no algebraic function field machinery.
+- Mathlib has differential fields, logarithmic derivatives, and the algebraic
+  case of Liouville's theorem, but no transcendental towers, no
+  Hermite/Rothstein–Trager reduction, no Risch differential equation solver,
+  and no algebraic function field machinery.
 - A verified implementation would be a reference artifact: a transparent,
   auditable baseline that SymPy, FriCAS, Maple, and Mathematica can be tested
   against.
@@ -109,7 +110,8 @@ revision in `lake-manifest.json`. CI additionally greps for `sorry`/`admit`.
 Bootstrap complete (2026-10-29): the literature review, bibliography, source
 archive, formal specification, project plan, and lemma map are in place. The
 Lean package builds against Lean 4.35.0 and Mathlib `v4.35.0`, with
-`HasDerivation` and `Constants` in `Risch/DifferentialAlgebra/Basic.lean`, a
+`Constants` (on top of Mathlib's `Differential`) in
+`Risch/DifferentialAlgebra/Basic.lean`, a
 smoke test, an axiom audit, and CI.
 
 Not yet done: the 50-integral corpus, the reading pass over Rosenlicht and

@@ -34,8 +34,11 @@ lemma is not here, it is either infrastructure or it is missing.
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
 | INF-1 | `Derivation R A M` is additive, Leibniz, and `R`-linear | Mathlib | `Derivation` | `mathlib` |
-| INF-2 | Derivative of a constant function is zero | Mathlib | `Derivation.const` (confirm) | `mathlib` |
-| INF-3 | Product rule for `n` factors | Mathlib | `Derivation.leibniz` family | `mathlib` |
+| INF-2 | A derivation kills the base ring | Mathlib | `Derivation.map_algebraMap`, `Derivation.map_intCast` | `mathlib` |
+| INF-3 | Product rule for `n` factors | Mathlib | `Derivation.leibniz_pow` | `mathlib` |
+| INF-4a | A self-derivation over `ℤ`, with `x′` notation | Mathlib | `Differential`, `Differential.deriv` | `mathlib` |
+| INF-4b | Compatibility of derivations in a field extension | Mathlib | `DifferentialAlgebra`, `DifferentialAlgebra.deriv_algebraMap` | `mathlib` |
+| INF-4c | Logarithmic derivative and its product/power rules | Mathlib | `Differential.logDeriv`, `logDeriv_mul`, `logDeriv_pow` | `mathlib` |
 | INF-4 | Chain rule / derivation of a polynomial evaluation | Mathlib | `Derivation.comp` / `Polynomial.derivative` bridge | `todo` |
 | INF-5 | `K[X]` is a UFD; squarefree factorization | Mathlib | `UniqueFactorizationMonoid`, `Polynomial.squarefree` | `mathlib` |
 | INF-6 | Partial fractions over a field | Mathlib | `Polynomial.partialFractions` (confirm) | `todo` |
@@ -49,10 +52,11 @@ lemma is not here, it is either infrastructure or it is missing.
 
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
-| DA-1 | `D(x⁻¹) = -x⁻² D(x)` | elementary | `Risch.deriv_inv` | `todo` |
-| DA-2 | `D(xⁿ) = n xⁿ⁻¹ D(x)` | elementary | `Risch.deriv_pow` | `todo` |
-| DA-3 | The constants `ker D` form a subfield | elementary | `Risch.constants` | `todo` |
-| DA-4 | `D` is `C`-linear on constants | elementary | `Risch.deriv_const_mul` | `todo` |
+| DA-1 | `D(x⁻¹) = -x⁻² D(x)` | elementary | `Derivation.leibniz_inv` | `mathlib` |
+| DA-2 | `D(xⁿ) = n xⁿ⁻¹ D(x)` | elementary | `Derivation.leibniz_pow` | `mathlib` |
+| DA-3 | The constants `ker D` form a subfield | elementary | `Risch.Constants` | `proved` |
+| DA-4 | `D` is `C`-linear on constants | elementary | `Risch.Constants.deriv_eq_zero` + `map_smul` | `proved` |
+| DA-8 | The derivation kills integers and naturals | elementary | `Risch.deriv_intCast`, `Risch.deriv_natCast` | `proved` |
 | DA-5 | Constants of `K(x)` with `D x = 1` are `C` | Rosenlicht §2; Bronstein §2 | `Risch.constants_rational` | `todo` |
 | DA-6 | A primitive monomial with `D t = 0` is constant | Bronstein §3.4 | `Risch.primitive_const` | `todo` |
 | DA-7 | A hyperexponential monomial with `D t / t = D u / u` is `c·u` | Bronstein §3.4 | `Risch.hyperexp_coboundary` | `todo` |
@@ -79,9 +83,11 @@ lemma is not here, it is either infrastructure or it is missing.
 
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
-| LIO-1 | Logarithmic derivative identity: `D(uv) / uv = D u / u + D v / v` | elementary | `Risch.logDeriv_mul` | `todo` |
-| LIO-2 | `D(uⁿ)/uⁿ = n · D u / u` | elementary | `Risch.logDeriv_pow` | `todo` |
-| LIO-3 | **Liouville:** if `f` has an elementary integral over `K` and `C` is algebraically closed, then `f = D v + Σ cᵢ D(uᵢ)/uᵢ` with `cᵢ ∈ C`, `uᵢ ∈ K` | Rosenlicht 1972, Liouville theorem; Risch 1969 Thm 2.1 (confirm) | `Risch.liouville` | `todo` |
+| LIO-1 | Logarithmic derivative identity: `D(uv) / uv = D u / u + D v / v` | elementary | `Differential.logDeriv_mul` | `mathlib` |
+| LIO-2 | `D(uⁿ)/uⁿ = n · D u / u` | elementary | `Differential.logDeriv_pow` | `mathlib` |
+| LIO-3a | **Liouville, algebraic case:** every finite-dimensional extension is Liouville | Mathlib | `isLiouville_of_finiteDimensional` | `mathlib` |
+| LIO-3b | **Liouville, transcendental case:** exp/log towers satisfy `IsLiouville` | Rosenlicht 1972; Risch 1969 | `Risch.isLiouville_transcendental` | `todo` |
+| LIO-3c | Assembled Liouville theorem for elementary towers | Rosenlicht 1972 | `Risch.liouville` | `todo` |
 | LIO-4 | Converse: any Liouville form is elementary | elementary | `Risch.liouville_converse` | `todo` |
 | LIO-5 | Corollary: `f ∈ K` is elementary iff it has a Liouville form in `K` | Rosenlicht 1972 | `Risch.elementary_iff_liouville_form` | `todo` |
 | LIO-6 | Corollary: a nonzero residue forces a logarithm | Rosenlicht 1972 §4 | `Risch.residue_forces_log` | `todo` |

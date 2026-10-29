@@ -1,0 +1,133 @@
+import Mathlib.FieldTheory.RatFunc.Basic
+import Mathlib.Algebra.Polynomial.Derivation
+import Mathlib.RingTheory.Derivation.DifferentialRing
+
+/-!
+# The standard derivation on `K(X)`
+
+Mathlib has derivations on polynomial rings but not on fraction fields.  This
+file constructs the derivation `d/dX` on `RatFunc K` by the quotient rule and
+proves that it is a derivation.
+
+The construction is the first missing ingredient for the rational integrator:
+it lets us state `F′ = f` for `F, f : K(X)`.
+-/
+
+namespace Risch
+
+open Polynomial
+
+variable {K : Type*} [Field K]
+
+/-- The quotient-rule formula on a representative `p / q`:
+`(p' q - p q') / q²`.  This is a function of `p / q` alone; see
+`ratDerivAux_wellDefined`. -/
+noncomputable def ratDerivAux (p q : K[X]) : RatFunc K :=
+  (algebraMap K[X] (RatFunc K) (derivative p) * algebraMap K[X] (RatFunc K) q -
+      algebraMap K[X] (RatFunc K) p * algebraMap K[X] (RatFunc K) (derivative q)) /
+    (algebraMap K[X] (RatFunc K) q) ^ 2
+
+lemma ratDerivAux_wellDefined {p q a : K[X]} (hq : q ≠ 0) (ha : a ≠ 0) :
+    ratDerivAux (a * p) (a * q) = ratDerivAux p q := by
+  unfold ratDerivAux
+  rw [derivative_mul, derivative_mul]
+  simp only [map_add, map_mul]
+  have hq' : algebraMap K[X] (RatFunc K) q ≠ 0 := RatFunc.algebraMap_ne_zero hq
+  have ha' : algebraMap K[X] (RatFunc K) a ≠ 0 := RatFunc.algebraMap_ne_zero ha
+  field_simp
+  ring
+
+/-- The standard derivation on `K(X)`, characterised by `X′ = 1` and
+`c′ = 0` for `c : K`. -/
+noncomputable def ratDeriv (f : RatFunc K) : RatFunc K :=
+  f.liftOn' ratDerivAux ratDerivAux_wellDefined
+
+lemma ratDeriv_mk (p q : K[X]) (hq : q ≠ 0) :
+    ratDeriv (RatFunc.mk p q) = ratDerivAux p q := by
+  rw [ratDeriv, RatFunc.mk_eq_div]
+  exact RatFunc.liftOn'_div p q ratDerivAux (by simp [ratDerivAux]) ratDerivAux_wellDefined
+
+lemma ratDeriv_add (f g : RatFunc K) :
+    ratDeriv (f + g) = ratDeriv f + ratDeriv g := by
+  induction f using RatFunc.induction_on' with
+  | _ p q hq =>
+    induction g using RatFunc.induction_on' with
+    | _ r s hs =>
+      have hpq : RatFunc.mk p q + RatFunc.mk r s = RatFunc.mk (p * s + r * q) (q * s) := by
+        rw [RatFunc.mk_eq_div, RatFunc.mk_eq_div, RatFunc.mk_eq_div]
+        simp only [map_mul, map_add]
+        field_simp [RatFunc.algebraMap_ne_zero hq, RatFunc.algebraMap_ne_zero hs]
+      rw [hpq, ratDeriv_mk _ _ (mul_ne_zero hq hs), ratDeriv_mk p q hq,
+        ratDeriv_mk r s hs]
+      simp only [ratDerivAux, derivative_add, derivative_mul, map_add, map_mul, map_sub]
+      field_simp [RatFunc.algebraMap_ne_zero hq, RatFunc.algebraMap_ne_zero hs]
+      ring
+
+lemma ratDeriv_zero : ratDeriv (0 : RatFunc K) = 0 := by
+  have h : (0 : RatFunc K) = RatFunc.mk 0 1 := by
+    rw [RatFunc.mk_eq_div]
+    simp
+  rw [h, ratDeriv_mk 0 1 one_ne_zero]
+  simp [ratDerivAux]
+
+lemma ratDeriv_one : ratDeriv (1 : RatFunc K) = 0 := by
+  have h : (1 : RatFunc K) = RatFunc.mk 1 1 := by
+    rw [RatFunc.mk_eq_div]
+    simp
+  rw [h, ratDeriv_mk 1 1 one_ne_zero]
+  simp [ratDerivAux]
+
+lemma ratDeriv_mul (f g : RatFunc K) :
+    ratDeriv (f * g) = ratDeriv f * g + f * ratDeriv g := by
+  induction f using RatFunc.induction_on' with
+  | _ p q hq =>
+    induction g using RatFunc.induction_on' with
+    | _ r s hs =>
+      have hpq : RatFunc.mk p q * RatFunc.mk r s = RatFunc.mk (p * r) (q * s) := by
+        rw [RatFunc.mk_eq_div, RatFunc.mk_eq_div, RatFunc.mk_eq_div]
+        simp only [map_mul]
+        field_simp [RatFunc.algebraMap_ne_zero hq, RatFunc.algebraMap_ne_zero hs]
+      rw [hpq, ratDeriv_mk _ _ (mul_ne_zero hq hs), ratDeriv_mk p q hq,
+        ratDeriv_mk r s hs]
+      simp only [ratDerivAux, RatFunc.mk_eq_div, derivative_mul, map_add, map_mul]
+      field_simp [RatFunc.algebraMap_ne_zero hq, RatFunc.algebraMap_ne_zero hs]
+      ring
+
+/-- The derivation on `K(X)` packaged as an additive homomorphism. -/
+noncomputable def ratDerivAddHom : RatFunc K →+ RatFunc K where
+  toFun := ratDeriv
+  map_zero' := ratDeriv_zero
+  map_add' := ratDeriv_add
+
+/-- The standard derivation `d/dX` on the rational function field.
+
+The explicit instance arguments are needed: `RatFunc K` carries two `Algebra ℤ`
+structures (the generic one through `K[X]` and `Ring.toIntAlgebra`), and
+`Differential` uses the latter. -/
+noncomputable def ratDerivation :
+    @Derivation ℤ (RatFunc K) (RatFunc K) _ _ _
+      (Ring.toIntAlgebra (RatFunc K)) (Semiring.toModule)
+      (AddCommGroup.toIntModule (RatFunc K)) :=
+  @Derivation.mk ℤ (RatFunc K) (RatFunc K) _ _ _
+      (Ring.toIntAlgebra (RatFunc K)) (Semiring.toModule)
+      (AddCommGroup.toIntModule (RatFunc K))
+      ratDerivAddHom.toIntLinearMap ratDeriv_one (by
+        intro f g
+        change ratDeriv (f * g) = f • ratDeriv g + g • ratDeriv f
+        rw [ratDeriv_mul]
+        simp only [smul_eq_mul]
+        ring)
+
+/-- `K(X)` is a differential field with `X′ = 1` and `c′ = 0` for `c : K`. -/
+noncomputable instance : Differential (RatFunc K) := ⟨ratDerivation⟩
+
+lemma ratDeriv_algebraMap (p : K[X]) :
+    ratDeriv (algebraMap K[X] (RatFunc K) p) =
+      algebraMap K[X] (RatFunc K) (derivative p) := by
+  have h : algebraMap K[X] (RatFunc K) p = RatFunc.mk p 1 := by
+    rw [RatFunc.mk_eq_div]
+    simp
+  rw [h, ratDeriv_mk p 1 one_ne_zero]
+  simp [ratDerivAux]
+
+end Risch

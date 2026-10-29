@@ -10,29 +10,32 @@ in `Test/Corpus/`.
 
 namespace Risch
 
+open scoped Differential
+
 section TrivialDerivation
 
 /-- The zero derivation, used here only as a sanity-check instance. -/
-local instance : HasDerivation ℚ := ⟨0⟩
+local instance : Differential ℚ := ⟨0⟩
 
 example : (0 : ℚ) ∈ Constants ℚ := by simp
 
 example (n : ℕ) : (n : ℚ) ∈ Constants ℚ := by
   rw [mem_constants_iff]
-  exact HasDerivation.map_natCast n
+  simp
 
 example (n : ℤ) : (n : ℚ) ∈ Constants ℚ := by
   rw [mem_constants_iff]
-  exact HasDerivation.map_intCast n
+  simp
 
 example : (3 : ℚ) ∈ Constants ℚ := by
   rw [mem_constants_iff]
-  exact HasDerivation.map_ofNat 3
+  exact deriv_natCast 3
 
-example (x y : ℚ) : D (x * y) = D x * y + x * D y :=
-  HasDerivation.leibniz x y
+example (x y : ℚ) : (x * y)′ = x′ * y + x * y′ := by
+  rw [Derivation.leibniz]
+  ring
 
-example (x : ℚ) : D x⁻¹ = -(x⁻¹ ^ 2) * D x := by
+example (x : ℚ) : (x⁻¹)′ = -(x⁻¹ ^ 2) * x′ := by
   rw [Derivation.leibniz_inv]
   simp
 
