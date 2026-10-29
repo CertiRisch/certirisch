@@ -541,3 +541,15 @@ are unchanged (their proofs gained the leftover step). Producer times, compiled:
   original task 8b. A cheaper alternative (no root mod a small prime `q ∤ lc`
   certifies "no rational root") is proposed in the Phase 1 exit report; a
   prototype certifies all 75 leftovers with a prime among the first 20.
+
+**Idle-machine rerun (2026-10-29, after the proclimit fix).** The previous
+corpus rerun ran alongside two orphaned `lean` processes and its kernel times
+were inflated (baseline 4.8 s instead of 3.3 s); those numbers were discarded.
+Rerun sequentially under `scripts/proclimit.py`: corpus producer times median
+0.082 s, max 0.188 s, peak 74 MB; 29 `integral`, 21
+`needsAlgebraicExtension`, no timeout; 29 certificates in CI (25.4 s of
+kernel time; the largest, H-deg29, 7.47 s). Many-logarithm family: producer
+0.09 / 0.14 / 0.28 / 1.73 s and kernel 0.47 / 2.53 / 4.75 / 15.36 s for
+`n = 5, 10, 15, 20`. Memory figures are now the resident memory of the whole
+process session; the earlier "kernel RSS" column (about 0.8 GB) measured
+`lake` alone and missed its `lean` child (3.7–5.7 GB).

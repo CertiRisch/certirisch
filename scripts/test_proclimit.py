@@ -1,0 +1,85 @@
+"""Self-test of scripts/proclimit.py (run: python3 scripts/test_proclimit.py).
+
+Each check has a negative control showing that the check can fail.
+"""
+
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from proclimit import kill_session, run_limited, session_pids  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+# a unique sleep duration marks the processes this test starts
+MARK = f"sleep 100.{os.getpid()}"
+
+
+def marked():
+    """PIDs of sleeps started by this test (their argv carries MARK)."""
+    out = subprocess.run(["pgrep", "-f", MARK], capture_output=True, text=True).stdout
+    return [int(p) for p in out.split() if int(p) != os.getpid()]
+
+
+def sleeper():
+    return MARK
+
+
+def test_timeout_kills_grandchildren():
+    # the shell starts a background grandchild, then waits: on timeout the
+    # whole session, grandchild included, must be gone
+    st, secs, *_ = run_limited(["sh", "-c", f"({sleeper()}) & {sleeper()}"], 1)
+    assert st == "timeout", st
+    assert secs < 10, secs
+    assert marked() == [], marked()
+
+
+def test_orphan_is_found():
+    # the parent exits at once, leaving a reparented grandchild in its session:
+    # the run is "ok", but the grandchild must still be killed
+    st, *_ = run_limited(["sh", "-c", f"({sleeper()}) & exit 0"], 30)
+    assert st == "ok", st
+    time.sleep(0.2)
+    assert marked() == [], marked()
+
+
+def test_negative_control_session_scan():
+    # without the cleanup, the scan must see the live process (else the
+    # survivor check could never fire)
+    p = subprocess.Popen(["sh", "-c", sleeper()], start_new_session=True)
+    try:
+        time.sleep(0.2)
+        assert p.pid in session_pids(p.pid)
+        assert marked() != []
+    finally:
+        assert kill_session(p.pid) == []
+        p.wait()
+    assert marked() == []
+
+
+def test_wrapper_killed_by_sigterm():
+    # killing the wrapper (as `timeout` does) must take its command down too
+    w = subprocess.Popen([sys.executable, str(HERE / "proclimit.py"), "--secs", "100", "--",
+                          "sh", "-c", sleeper()])
+    time.sleep(0.5)
+    assert marked() != []  # negative control: the command is running
+    w.send_signal(signal.SIGTERM)
+    w.wait(timeout=10)
+    time.sleep(0.2)
+    assert marked() == [], marked()
+
+
+def test_output_and_rc():
+    st, _, _, rc, out, _ = run_limited(["sh", "-c", "echo hi; exit 3"], 10)
+    assert (st, rc, out) == ("ok", 3, "hi\n"), (st, rc, out)
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name, flush=True)
+    print("all proclimit tests passed")

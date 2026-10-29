@@ -1,5 +1,5 @@
 n,logs,deg_L,producer,producer_secs,certificate,kernel_status,kernel_secs,kernel_rss_mb,negative_control,negative_secs
-5,3,5,integral,0.1,producer,ok,0.39,795,rejected,0.4
-10,10,10,timeout,60.04,closed form,ok,2.46,794,rejected,1.6
-15,15,15,timeout,60.04,closed form,ok,6.84,794,rejected,3.97
-20,20,20,timeout,60.04,closed form,ok,15.45,794,rejected,8.64
+5,3,5,integral,0.09,producer,ok,0.47,3744,rejected,0.43
+10,10,10,integral,0.14,producer,ok,2.53,3992,rejected,1.79
+15,8,15,integral,0.28,producer,ok,4.75,4277,rejected,2.92
+20,20,20,integral,1.73,producer,ok,15.36,5663,rejected,8.63

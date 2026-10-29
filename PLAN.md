@@ -342,13 +342,12 @@ Tasks:
   inputs (ADR 0003 task 4b; Bronstein Thm 2.4.1(ii)); required before Phase 1
   exit, scheduled alongside 4a. Proved for all inputs:
   `integrateRational_ne_internalError`.
-- [ ] Hermite reduction, with correctness proof.
-- [ ] Residue criterion and the logarithmic part; detect the rational-residue
+- [x] Hermite reduction, with correctness proof.
+- [x] Residue criterion and the logarithmic part; detect the rational-residue
   case and report algebraic extensions otherwise.
-- [ ] Executable `integrateRational` returning `integral F` or
+- [x] Executable `integrateRational` returning `integral F` or
   `needsAlgebraicExtension`.
-- [ ] Positive certificate format: `F` plus `F′ = f`.
-- [ ] Rational Liouville lemma, proved from partial fractions.
+- [x] Positive certificate format: `F` plus `F′ = f`.
 - [x] Corpus: 50 rational integrands, every `integral` certificate
   kernel-checked, SymPy cross-check (ADR 0003 task 11): `corpus/`,
   `Test/CorpusCertificates.lean`, `corpus/TRIAGE.md`.
@@ -374,6 +373,9 @@ Tasks:
 - [ ] Liouville's theorem (Rosenlicht's proof), assembled from the tower
   instances.
 - [ ] Corollary: the "Liouville form" criterion.
+- [ ] Task 12 (moved from Phase 1, 2026-10-29): rational Liouville lemma,
+  `¬ HasElementaryIntegral` over `ℚ` for the `needsAlgebraicExtension`
+  branch; builds on `RT.rt_identity` and Bronstein Thm 2.4.1(iii), p.47.
 - [ ] First example: `∫ exp(-x²)` non-elementary.
 
 Exit criteria: `liouville` compiles with no `sorry`; the Gaussian example is
