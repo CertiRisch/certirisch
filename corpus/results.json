@@ -1,16 +1,16 @@
 {
  "meta": {
-  "baseline_secs": 3.37,
-  "ci_certificates": 28,
-  "ci_kernel_secs": 22.3
+  "baseline_secs": 3.31,
+  "ci_certificates": 29,
+  "ci_kernel_secs": 25.4
  },
  "results": [
   {
    "id": "B-2.1.3",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.083,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -39,14 +39,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.2
+   "kernel_secs": 0.3
   },
   {
    "id": "B-2.2.1",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.087,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -75,14 +75,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 2.82
+   "kernel_secs": 3.11
   },
   {
    "id": "B-2.4.1",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.088,
+   "producer_rss_mb": 74,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -101,8 +101,8 @@
    "id": "B-2.5.2",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.085,
+   "producer_rss_mb": 71,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -133,14 +133,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.5
+   "kernel_secs": 0.66
   },
   {
    "id": "B-Exc2.1",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.082,
+   "producer_rss_mb": 74,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -155,8 +155,8 @@
    "id": "B-Exc2.2",
    "expected": null,
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.128,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -179,8 +179,8 @@
    "id": "B-Exc2.3",
    "expected": null,
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.102,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -201,8 +201,8 @@
    "id": "B-Exc2.4",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.083,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -219,8 +219,8 @@
    "id": "B-Exc2.8",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.083,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -235,8 +235,8 @@
    "id": "G-11.1",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.059,
+   "producer_rss_mb": 5,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -250,14 +250,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.15
+   "kernel_secs": 0.35
   },
   {
    "id": "G-11.3",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.081,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -272,8 +272,8 @@
    "id": "G-11.4",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.068,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -296,14 +296,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 2.26
+   "kernel_secs": 2.46
   },
   {
    "id": "G-11.5",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.252,
-   "producer_rss_mb": 77,
+   "producer_secs": 0.095,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -321,6 +321,13 @@
     ],
     "logs": [
      {
+      "c": "91125/16",
+      "G": [
+       "2/3",
+       "1"
+      ]
+     },
+     {
       "c": "-8000",
       "G": [
        "1/2",
@@ -333,25 +340,18 @@
        "-2/5",
        "1"
       ]
-     },
-     {
-      "c": "91125/16",
-      "G": [
-       "2/3",
-       "1"
-      ]
      }
     ]
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 2.62
+   "kernel_secs": 2.79
   },
   {
    "id": "G-11.11",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.201,
+   "producer_secs": 0.188,
    "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
@@ -379,8 +379,8 @@
    "id": "G-11.12",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 71,
+   "producer_secs": 0.091,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -399,8 +399,8 @@
    "id": "G-11.13",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.091,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -419,8 +419,8 @@
    "id": "G-Exc13",
    "expected": null,
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.104,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -441,8 +441,8 @@
    "id": "S-zero",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.06,
+   "producer_rss_mb": 71,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -455,14 +455,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.0
+   "kernel_secs": 0.16
   },
   {
    "id": "S-const",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.059,
+   "producer_rss_mb": 5,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -476,14 +476,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.05
+   "kernel_secs": 0.22
   },
   {
    "id": "S-x",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.06,
+   "producer_rss_mb": 5,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -498,14 +498,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.1
+   "kernel_secs": 0.29
   },
   {
    "id": "S-poly",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.06,
+   "producer_rss_mb": 5,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -526,14 +526,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.6
+   "kernel_secs": 0.68
   },
   {
    "id": "S-log1",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.083,
+   "producer_rss_mb": 71,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -554,14 +554,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.1
+   "kernel_secs": 0.15
   },
   {
    "id": "S-cancel",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.059,
+   "producer_rss_mb": 5,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -577,14 +577,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.15
+   "kernel_secs": 0.28
   },
   {
    "id": "S-atan",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.081,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -599,8 +599,8 @@
    "id": "S-2.2.1-scaled",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.084,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -615,8 +615,8 @@
    "id": "S-cyclo3",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.082,
+   "producer_rss_mb": 74,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -631,8 +631,8 @@
    "id": "S-cube",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.082,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -647,8 +647,8 @@
    "id": "S-sign",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.08,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -670,14 +670,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.15
+   "kernel_secs": 0.21
   },
   {
    "id": "S-deriv",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.06,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -693,14 +693,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.2
+   "kernel_secs": 0.29
   },
   {
    "id": "S-5414",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.081,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -715,8 +715,8 @@
    "id": "S-25896a",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.083,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -739,14 +739,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.26
+   "kernel_secs": 0.31
   },
   {
    "id": "S-25896b",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.081,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -761,8 +761,8 @@
    "id": "S-logpart1",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.082,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -784,14 +784,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.15
+   "kernel_secs": 0.21
   },
   {
    "id": "S-logpart2",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 68,
+   "producer_secs": 0.082,
+   "producer_rss_mb": 72,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -814,14 +814,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.25
+   "kernel_secs": 0.28
   },
   {
    "id": "H-const-frac",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 68,
+   "producer_secs": 0.061,
+   "producer_rss_mb": 6,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -835,14 +835,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.0
+   "kernel_secs": 0.06
   },
   {
    "id": "H-poly-frac",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.059,
+   "producer_rss_mb": 6,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -858,14 +858,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.15
+   "kernel_secs": 0.19
   },
   {
    "id": "H-unreduced",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.082,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -887,14 +887,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.2
+   "kernel_secs": 0.22
   },
   {
    "id": "H-pole5",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.062,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -911,14 +911,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.7
+   "kernel_secs": 0.81
   },
   {
    "id": "H-mixed-mult",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.087,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -934,16 +934,16 @@
     ],
     "logs": [
      {
-      "c": "3/16",
+      "c": "-3/16",
       "G": [
-       "-1",
+       "1",
        "1"
       ]
      },
      {
-      "c": "-3/16",
+      "c": "3/16",
       "G": [
-       "1",
+       "-1",
        "1"
       ]
      }
@@ -951,14 +951,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.85
+   "kernel_secs": 0.82
   },
   {
    "id": "H-signs",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 71,
+   "producer_secs": 0.082,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -968,6 +968,13 @@
      "1"
     ],
     "logs": [
+     {
+      "c": "-1/2",
+      "G": [
+       "-1",
+       "1"
+      ]
+     },
      {
       "c": "2/3",
       "G": [
@@ -981,26 +988,19 @@
        "1",
        "1"
       ]
-     },
-     {
-      "c": "-1/2",
-      "G": [
-       "-1",
-       "1"
-      ]
      }
     ]
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.26
+   "kernel_secs": 0.35
   },
   {
    "id": "H-frac-res",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.08,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -1021,14 +1021,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.1
+   "kernel_secs": 0.17
   },
   {
    "id": "H-mixed-res",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.084,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -1043,8 +1043,8 @@
    "id": "H-cuberoot",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.082,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -1060,8 +1060,8 @@
    "id": "H-big1",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.151,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.081,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -1089,22 +1089,56 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.2
+   "kernel_secs": 0.25
   },
   {
    "id": "H-big2",
    "expected": "integral",
-   "producer_status": "timeout",
-   "producer_secs": 60.044,
+   "producer_status": "ok",
+   "producer_secs": 0.085,
    "producer_rss_mb": 73,
-   "outcome": "timeout"
+   "result": {
+    "outcome": "integral",
+    "vnum": [
+     "0"
+    ],
+    "vden": [
+     "1"
+    ],
+    "logs": [
+     {
+      "c": "1/3996488468098319760",
+      "G": [
+       "999999937",
+       "1"
+      ]
+     },
+     {
+      "c": "1/3511307901683376",
+      "G": [
+       "-1000000007",
+       "1"
+      ]
+     },
+     {
+      "c": "-1/3508225580715660",
+      "G": [
+       "-998244353",
+       "1"
+      ]
+     }
+    ]
+   },
+   "outcome": "integral",
+   "kernel_status": "ok",
+   "kernel_secs": 0.28
   },
   {
    "id": "H-rational-only",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.064,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -1124,14 +1158,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 1.71
+   "kernel_secs": 1.74
   },
   {
    "id": "H-deg29",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.151,
-   "producer_rss_mb": 74,
+   "producer_secs": 0.166,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -1171,14 +1205,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 7.3
+   "kernel_secs": 7.47
   },
   {
    "id": "H-repeated-quad",
    "expected": "needsAlgebraicExtension",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 70,
+   "producer_secs": 0.081,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [
@@ -1193,8 +1227,8 @@
    "id": "H-scaled-log",
    "expected": "integral",
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 68,
+   "producer_secs": 0.083,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "integral",
     "vnum": [
@@ -1217,14 +1251,14 @@
    },
    "outcome": "integral",
    "kernel_status": "ok",
-   "kernel_secs": 0.25
+   "kernel_secs": 0.3
   },
   {
    "id": "H-family",
    "expected": null,
    "producer_status": "ok",
-   "producer_secs": 0.101,
-   "producer_rss_mb": 69,
+   "producer_secs": 0.086,
+   "producer_rss_mb": 73,
    "result": {
     "outcome": "needsAlgebraicExtension",
     "p": [

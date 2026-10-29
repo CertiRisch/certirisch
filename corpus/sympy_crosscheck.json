@@ -487,14 +487,13 @@
  {
   "id": "H-big2",
   "expected": "integral",
-  "ours": "timeout",
-  "issues": [
-   "our run: timeout"
-  ],
+  "ours": "integral",
+  "issues": [],
   "sympy_class": "integral",
   "stage": "done",
   "sympy_status": "ok",
-  "sympy": "log(x - 1000000007)/3511307901683376 - log(x - 998244353)/3508225580715660 + log(x + 999999937)/3996488468098319760"
+  "sympy": "log(x - 1000000007)/3511307901683376 - log(x - 998244353)/3508225580715660 + log(x + 999999937)/3996488468098319760",
+  "ours_expr": "log(x - 1000000007)/3511307901683376 - log(x - 998244353)/3508225580715660 + log(x + 999999937)/3996488468098319760"
  },
  {
   "id": "H-rational-only",
