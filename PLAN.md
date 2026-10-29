@@ -338,6 +338,9 @@ Tasks:
   possible).
 - [ ] Completeness of Yun's squarefree factorization (ADR 0003 task 4a,
   lemma-map RAT-1a); required before Phase 1 exit, due no later than task 9.
+- [ ] `integrateRational` never returns `internalError` on rational-residue
+  inputs (ADR 0003 task 4b; Bronstein Thm 2.4.1(ii)); required before Phase 1
+  exit, scheduled alongside 4a.
 - [ ] Hermite reduction, with correctness proof.
 - [ ] Residue criterion and the logarithmic part; detect the rational-residue
   case and report algebraic extensions otherwise.
