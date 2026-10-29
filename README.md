@@ -105,25 +105,28 @@ lake env lean Test/Smoke.lean   # API smoke tests
 The toolchain is pinned in `lean-toolchain` (Lean 4.35.0) and the Mathlib
 revision in `lake-manifest.json`. CI additionally greps for `sorry`/`admit`.
 
-### Known limit: rational-root search
+### Known limits: running time
 
-`Risch.integrateRational` finds the rational residues by the rational root
-theorem, enumerating divisors of the constant and leading coefficients of the
-(primitive, squarefree) Rothstein–Trager resultant. That is correct and
-complete, but its running time is exponential in the bit size of those
-coefficients: on generated integrands with denominators of degree about 20
-they reach 40 digits and the search does not finish. **Any runner or
-executable that calls `integrateRational` (corpus script, CLI) must apply a
-time limit outside the verified code.** A polynomial-time replacement
-(Hensel lifting with rational reconstruction) is scheduled if realistic
-integrands hit the limit (ADR 0003, task 8b).
+`Risch.integrateRational` is proved correct, not fast. Its rational roots come
+from a fast `p`-adic finder (unverified search, every root checked exactly)
+and, for a leftover factor, a certificate by reduction modulo one of the first
+20 primes. Only when no such prime exists (a factor with a root modulo every
+prime, such as `(z²−2)(z²−3)(z²−6)`) does it fall back to the complete
+divisor search, whose time is exponential in the bit size of the
+coefficients. The Hermite reduction can also be slow on inputs with high
+multiplicities and large coefficients (35 s on the hardest member of a
+75-input test family). **Any runner or executable that calls
+`integrateRational` (corpus script, CLI) must apply a time limit outside the
+verified code** (`scripts/proclimit.py`).
 
 ## Status
 
-As of 2026-10-29, Phase 1 (rational integration) tasks 1–10 of ADR 0003 are
-done. Everything below is proved in Lean with no `sorry`, and every
-declaration depends only on `propext`, `Classical.choice` and `Quot.sound`
-(`scripts/check_axioms.sh`). Lemma-by-lemma status: `notes/lemma-map.md`.
+As of 2026-10-29, all Phase 1 tasks of ADR 0003 (rational integration) are
+done: 1–11, 4a, 4b and the cheap version of 8b; the Phase 1 exit awaits
+sign-off. Everything below is proved in
+Lean with no `sorry`, and every declaration depends only on `propext`,
+`Classical.choice` and `Quot.sound` (`scripts/check_axioms.sh`).
+Lemma-by-lemma status: `notes/lemma-map.md`.
 
 Proved:
 
@@ -131,8 +134,8 @@ Proved:
   `c′ = 0`.
 - Executable polynomials and rational functions (CompPoly-backed `Risch.Poly`,
   `Risch.RatFn`) with their meaning in Mathlib's `RatFunc`.
-- Squarefree factorization (Yun), validated, with soundness
-  (`squarefreeFactor_spec`).
+- Squarefree factorization (Yun), sound and complete in characteristic 0
+  (`squarefreeFactor_spec`, `squarefreeFactor_eq_some`).
 - Hermite reduction: existence (`exists_hermite`) and the executable
   `hermiteReduce` with `hermiteReduce_spec`, reproducing Bronstein's
   Example 2.2.1.
@@ -143,22 +146,34 @@ Proved:
   (`checkIntegral_sound`, `checkIntegral_complete`).
 - Executable resultants and the Rothstein–Trager resultant, equal to
   Mathlib's `Polynomial.resultant` (`toPoly_resultant`,
-  `toPoly_rtResultant`); rational roots, sound and complete.
-- The rational integrator `integrateRational` and its soundness
-  (`integrateRational_sound`): an `integral` answer is a Liouville-form
-  identity `f = v′ + Σ cᵢ·Gᵢ′/Gᵢ`; `needsAlgebraicExtension p` exhibits
-  irrational residues. Transported to `C(x)` for any characteristic-0 `C`,
-  including `AlgebraicClosure ℚ`.
+  `toPoly_rtResultant`); rational roots by the complete divisor search, a
+  fast `p`-adic finder (each root checked exactly), and a "no rational root"
+  certificate by reduction modulo a prime (`noRootPrime_spec`).
+- The Rothstein–Trager identity `A/D = Σ a·Gₐ′/Gₐ` when every root of the
+  resultant is in a given set (`RT.rt_identity`, Bronstein Thm 2.4.1).
+- The rational integrator `integrateRational`:
+  - soundness (`integrateRational_sound`): an `integral` answer is a
+    Liouville-form identity `f = v′ + Σ cᵢ·Gᵢ′/Gᵢ`; `needsAlgebraicExtension p`
+    exhibits a nonconstant factor `p` of the resultant with no rational root;
+  - it never returns `internalError`, on any input
+    (`integrateRational_ne_internalError`);
+  - transported to `C(x)` for any characteristic-0 `C`, including
+    `AlgebraicClosure ℚ` (`integrateRational_integral_map`).
+- Tested on a 50-integrand corpus (Bronstein, Geddes–Czapor–Labahn, SymPy's
+  test file, hand-made): 29 `integral` answers, each kernel-checked in CI,
+  21 `needsAlgebraicExtension`, cross-checked against SymPy 1.14.0
+  (`corpus/`, `corpus/TRIAGE.md`).
 
-Not yet done:
+Not claimed:
 
-- Completeness of Yun's algorithm (task 4a) and that `integrateRational`
-  never returns `internalError` on rational-residue inputs (task 4b); both
-  are required for the Phase 1 exit.
-- The 50-integrand corpus with the SymPy cross-check (task 11, in progress).
-- `HasElementaryIntegral` and Liouville's theorem (Phase 2); the
-  transcendental Risch algorithm (Phase 3). An `integral` answer is an
-  identity in `K(x)`, not yet a statement about elementary extensions.
+- An `integral` answer is an identity in `K(x)`, not yet
+  `HasElementaryIntegral`; `needsAlgebraicExtension` is not a
+  non-integrability claim. Both wait for Phase 2 (task 12: the rational
+  Liouville lemma, Bronstein Thm 2.4.1(iii)).
+- No running-time bounds: see the known limits below.
+
+Next: `HasElementaryIntegral` and Liouville's theorem (Phase 2); the
+transcendental Risch algorithm (Phase 3).
 
 ## Contributing
 
