@@ -9,8 +9,8 @@ They are stated over a generic `K` of characteristic 0 (ADR 0003 §4,
 policy 1), with the derivation `d/dX` of `Risch.instDifferentialRatFunc`, and
 specialized to `ℚ` at the end.
 
-The `1/x` test does not yet include `not_exists_deriv_eq_inv_X`; that lemma
-waits for the review of the `residue` definition.
+The `1/x` test also checks `not_exists_deriv_eq_inv_X`: the `h` there cannot be
+moved into `g′`.
 -/
 
 namespace Risch.Hermite.Test
@@ -114,6 +114,10 @@ theorem hermite_inv_X :
   ⟨by rw [map_zero, zero_add], irreducible_X.squarefree.squarefree_of_dvd denom_inv_X_dvd,
     by simp, dvd_rfl⟩
 
+/-- In the `1/x` test, `h` cannot be absorbed into `g′`: `1/x` is not a derivative. -/
+theorem inv_X_not_deriv : ¬ ∃ g : RatFunc K, g′ = RatFunc.X⁻¹ :=
+  not_exists_deriv_eq_inv_X
+
 /-! ## Bronstein Example 2.2.1 (pp.40–41)
 
 `f = (x⁷ − 24x⁴ − 4x² + 8x − 8)/(x⁸ + 6x⁶ + 12x⁴ + 8x²)` has
@@ -165,6 +169,7 @@ local instance : Fact (∀ c : ℚ, c′ = 0) := ⟨fun c => Derivation.zero_app
 
 example := hermite_inv_X_sq (K := ℚ)
 example := hermite_inv_X (K := ℚ)
+example := inv_X_not_deriv (K := ℚ)
 example := hermite_bronstein_2_2_1 (K := ℚ)
 
 end Rat
