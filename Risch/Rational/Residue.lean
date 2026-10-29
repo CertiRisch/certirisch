@@ -1,5 +1,6 @@
 import Mathlib.RingTheory.LaurentSeries
-import Risch.Rational.Derivation
+import Mathlib.RingTheory.PowerSeries.Derivative
+import Risch.Rational.Hermite
 
 /-!
 # Residues of rational functions at points of `K`
@@ -122,5 +123,118 @@ lemma residue_div_X_sub_C (p q : K[X]) {a : K} (hq : q.eval a ≠ 0) :
   rw [zero_add, pow_one] at h
   rw [h, PowerSeries.coeff_zero_eq_constantCoeff_apply, map_mul, PowerSeries.constantCoeff_inv,
     constantCoeff_taylor, constantCoeff_taylor, div_eq_mul_inv]
+
+/-! ## The residue of a derivative is zero (ADR 0003 §1, task 6a)
+
+Proof by power series, without a derivative on Laurent series: translation
+commutes with `d/dx`; at `0`, write `G = P/(xᵏQ)` with `Q(0) ≠ 0`; then
+`G′ = N/(xᵏ⁺¹Q²)` with `N/Q² = x·h′ − k·h` for the power series `h = P/Q`,
+whose `k`-th coefficient is `k·hₖ − k·hₖ = 0`. -/
+
+lemma taylor_derivative (a : K) (p : K[X]) :
+    taylor a (derivative p) = derivative (taylor a p) := by
+  rw [taylor_apply, taylor_apply, derivative_comp, derivative_add, derivative_X, derivative_C,
+    add_zero, one_mul]
+
+/-- Translation commutes with `d/dx`. -/
+lemma shiftRatFunc_ratDeriv (a : K) (f : RatFunc K) :
+    shiftRatFunc a (ratDeriv f) = ratDeriv (shiftRatFunc a f) := by
+  induction f using RatFunc.induction_on with | f p q hq => ?_
+  have htq : taylor a q ≠ 0 := fun h => hq (taylor_injective a (by rw [h, map_zero]))
+  rw [ratDeriv_div p hq, map_div₀, map_div₀, shiftRatFunc_algebraMap, shiftRatFunc_algebraMap,
+    ratDeriv_div _ htq]
+  simp only [map_sub, map_mul, map_pow, shiftRatFunc_algebraMap, taylor_derivative]
+
+lemma shiftRatFunc_zero (f : RatFunc K) : shiftRatFunc 0 f = f := by
+  induction f using RatFunc.induction_on with | f p q _ => ?_
+  rw [map_div₀, shiftRatFunc_algebraMap, shiftRatFunc_algebraMap, taylor_zero, taylor_zero]
+
+/-- The residue at `a` is the residue at `0` after translating by `a`. -/
+lemma residue_eq_residue_shift (f : RatFunc K) (a : K) :
+    residue f a = residue (shiftRatFunc a f) 0 := by
+  rw [residue, residue, shiftRatFunc_zero]
+
+/-- The residue at `0` of a derivative is zero. -/
+lemma residue_ratDeriv_zero (G : RatFunc K) : residue (ratDeriv G) 0 = 0 := by
+  obtain ⟨k, Q, hXQ, hD⟩ := WfDvdMonoid.max_power_factor G.denom_ne_zero irreducible_X
+  set P := G.num
+  have hD0 : X ^ k * Q ≠ 0 := hD ▸ G.denom_ne_zero
+  have hQ : Q ≠ 0 := right_ne_zero_of_mul hD0
+  have hQ0 : Q.eval 0 ≠ 0 := by
+    rw [← coeff_zero_eq_eval_zero]
+    exact fun h => hXQ (X_dvd_iff.mpr h)
+  have hXk : X * derivative (X ^ k : K[X]) = C (k : K) * X ^ k := by
+    cases k with
+    | zero => simp
+    | succ n =>
+      rw [derivative_X_pow, Nat.add_sub_cancel]
+      ring
+  set N := X * (derivative P * Q - P * derivative Q) - C (k : K) * P * Q
+  have hpoly : (derivative P * (X ^ k * Q) - P * derivative (X ^ k * Q)) * (X ^ (k + 1) * Q ^ 2) =
+      N * (X ^ k * Q) ^ 2 := by
+    rw [derivative_mul]
+    linear_combination (-P * Q ^ 3 * X ^ k) * hXk
+  have hG : ratDeriv G = ι N / (ι (X - C 0) ^ (k + 1) * ι (Q ^ 2)) := by
+    rw [← RatFunc.num_div_denom G, hD, ratDeriv_div _ hD0,
+      div_eq_div_iff (pow_ne_zero 2 (RatFunc.algebraMap_ne_zero hD0))
+        (mul_ne_zero (pow_ne_zero _ (RatFunc.algebraMap_ne_zero (X_sub_C_ne_zero 0)))
+          (RatFunc.algebraMap_ne_zero (pow_ne_zero 2 hQ)))]
+    have h := congrArg ι hpoly
+    simp only [map_mul, map_sub, map_pow, map_zero, sub_zero] at h ⊢
+    linear_combination h
+  rw [hG, residue_div_X_sub_C_pow_succ N (Q ^ 2) k (by rw [eval_pow]; exact pow_ne_zero 2 hQ0),
+    taylor_zero, taylor_zero]
+  -- power series
+  set q : PowerSeries K := (Q : PowerSeries K)
+  set p : PowerSeries K := (P : PowerSeries K)
+  have hc : PowerSeries.constantCoeff q ≠ 0 := by
+    rwa [constantCoeff_coe, coeff_zero_eq_eval_zero]
+  set qi := q⁻¹
+  have hqi : q * qi = 1 := PowerSeries.mul_inv_cancel q hc
+  have h2 : q ^ 2 * (q ^ 2)⁻¹ = 1 :=
+    PowerSeries.mul_inv_cancel _ (by rw [map_pow]; exact pow_ne_zero 2 hc)
+  have hinv2 : (q ^ 2)⁻¹ = qi ^ 2 := by
+    linear_combination (-(q ^ 2)⁻¹ * (q * qi + 1)) * hqi + qi ^ 2 * h2
+  set d : Derivation K (PowerSeries K) (PowerSeries K) := PowerSeries.derivative (R := K)
+  have hlei : q * d qi + qi * d q = 0 := by
+    have := d.leibniz q qi
+    rw [hqi, Derivation.map_one_eq_zero, smul_eq_mul, smul_eq_mul] at this
+    linear_combination -this
+  have hdqi : d qi = -qi ^ 2 * d q := by
+    linear_combination (-d qi) * hqi + qi * hlei
+  set h := p * qi
+  have hdh : d h = d p * qi + p * d qi := by
+    rw [d.leibniz, smul_eq_mul, smul_eq_mul]
+    ring
+  have hN : ((N : K[X]) : PowerSeries K) * qi ^ 2 =
+      PowerSeries.X * d h - PowerSeries.C (k : K) * h := by
+    simp only [N, coe_sub, coe_mul, coe_X, coe_C]
+    rw [← PowerSeries.derivative_coe, ← PowerSeries.derivative_coe, hdh, hdqi]
+    linear_combination (PowerSeries.X * (PowerSeries.derivative (R := K)) p * qi -
+      PowerSeries.C (k : K) * p * qi) * hqi
+  rw [coe_pow, hinv2, hN, map_sub, PowerSeries.coeff_C_mul]
+  cases k with
+  | zero => simp
+  | succ n =>
+    rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative]
+    push_cast
+    ring
+
+/-- **The residue of a derivative is zero** at every point of `K`. -/
+lemma residue_ratDeriv (g : RatFunc K) (a : K) : residue (ratDeriv g) a = 0 := by
+  rw [residue_eq_residue_shift, shiftRatFunc_ratDeriv, residue_ratDeriv_zero]
+
+section Instance
+
+open scoped Differential Risch
+
+variable [Differential K] [Fact (∀ c : K, c′ = 0)]
+
+/-- **The residue at `a` of the derivative of any `g ∈ K(x)` is zero** (ADR 0003 §1,
+statement as approved). -/
+theorem residue_deriv_eq_zero (g : RatFunc K) (a : K) : residue (g′) a = 0 :=
+  residue_ratDeriv g a
+
+end Instance
 
 end Risch
