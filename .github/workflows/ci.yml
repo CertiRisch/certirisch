@@ -42,5 +42,10 @@ jobs:
           fi
           for f in "${files[@]}"; do
             echo "== $f"
-            lake env lean "$f"
+            if [ "$f" = Test/CorpusCertificates.lean ]; then
+              # task-11 budget: 5 min total for the corpus certificates
+              timeout 300 lake env lean "$f"
+            else
+              lake env lean "$f"
+            fi
           done

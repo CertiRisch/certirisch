@@ -1,0 +1,890 @@
+[
+ {
+  "id": "B-2.1.3",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Ex. 2.1.3, p.38; also Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Ex. 11.2, p.481",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "0",
+   "1",
+   "0",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "B-2.2.1",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Ex. 2.2.1, pp.40-41; also SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py",
+  "num": [
+   "-8",
+   "8",
+   "-4",
+   "0",
+   "-24",
+   "0",
+   "0",
+   "1"
+  ],
+  "den": [
+   "0",
+   "0",
+   "8",
+   "0",
+   "12",
+   "0",
+   "6",
+   "0",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "B-2.4.1",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Ex. 2.4.1, p.48; also Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Exercise 16, p.509, and SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py",
+  "num": [
+   "6",
+   "0",
+   "-3",
+   "0",
+   "1"
+  ],
+  "den": [
+   "4",
+   "0",
+   "5",
+   "0",
+   "-5",
+   "0",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "B-2.5.2",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Ex. 2.5.2, p.53, and Ex. 2.7.2, p.58; also SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py",
+  "num": [
+   "36"
+  ],
+  "den": [
+   "-2",
+   "1",
+   "4",
+   "-2",
+   "-2",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "B-Exc2.1",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Exercise 2.1, p.72; also Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Exercise 4, p.508, and SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py",
+  "num": [
+   "5",
+   "-1",
+   "1",
+   "4",
+   "-1",
+   "1"
+  ],
+  "den": [
+   "4",
+   "-4",
+   "5",
+   "-2",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "B-Exc2.2",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Exercise 2.2, p.72; also Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Exercise 12, p.509",
+  "num": [
+   "-7",
+   "-2",
+   "23",
+   "30",
+   "-6",
+   "-26",
+   "-4",
+   "-12",
+   "1",
+   "8"
+  ],
+  "den": [
+   "-2",
+   "-4",
+   "3",
+   "10",
+   "7",
+   "0",
+   "-4",
+   "-2",
+   "-2",
+   "0",
+   "1"
+  ],
+  "expected": null
+ },
+ {
+  "id": "B-Exc2.3",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Exercise 2.3, p.72",
+  "num": [
+   "-96",
+   "576",
+   "1440",
+   "-312",
+   "-1280",
+   "-192",
+   "256",
+   "72"
+  ],
+  "den": [
+   "9",
+   "-108",
+   "288",
+   "468",
+   "-78",
+   "-252",
+   "-32",
+   "36",
+   "9"
+  ],
+  "expected": null
+ },
+ {
+  "id": "B-Exc2.4",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Exercise 2.4, p.72",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "1",
+   "0",
+   "0",
+   "0",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "B-Exc2.8",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Exercise 2.8, p.73 (3/(5 - 4 cos x) after u = tan(x/2))",
+  "num": [
+   "6"
+  ],
+  "den": [
+   "1",
+   "0",
+   "9"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "G-11.1",
+  "source": "Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Ex. 11.1, p.481",
+  "num": [
+   "-1"
+  ],
+  "den": [
+   "1",
+   "2",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "G-11.3",
+  "source": "Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Ex. 11.3, p.481, and Ex. 11.9, p.500",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "-2",
+   "0",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "G-11.4",
+  "source": "Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Ex. 11.4, pp.485-486, and Ex. 11.6, p.490",
+  "num": [
+   "24500",
+   "-43253",
+   "3713",
+   "7695",
+   "4085",
+   "-2861",
+   "780",
+   "441"
+  ],
+  "den": [
+   "49",
+   "-154",
+   "135",
+   "20",
+   "-65",
+   "6",
+   "9"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "G-11.5",
+  "source": "Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Ex. 11.5, p.486, Ex. 11.7, p.491, Ex. 11.10, p.502",
+  "num": [
+   "3044/15",
+   "-3242/5",
+   "-407",
+   "13807/6",
+   "183",
+   "126",
+   "36"
+  ],
+  "den": [
+   "-8/1125",
+   "4/1125",
+   "124/1125",
+   "2/1125",
+   "-1349/2250",
+   "-263/900",
+   "17/15",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "G-11.11",
+  "source": "Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Ex. 11.11 (Tobey), pp.502-503",
+  "num": [
+   "3",
+   "3",
+   "-4",
+   "-4",
+   "0",
+   "0",
+   "-7",
+   "4",
+   "10",
+   "0",
+   "0",
+   "0",
+   "0",
+   "7"
+  ],
+  "den": [
+   "1",
+   "2",
+   "-1",
+   "-4",
+   "-2",
+   "0",
+   "0",
+   "-2",
+   "-2",
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "G-11.12",
+  "source": "Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Ex. 11.12, pp.505-507",
+  "num": [
+   "8",
+   "8",
+   "-18",
+   "-8",
+   "6",
+   "6"
+  ],
+  "den": [
+   "1",
+   "2",
+   "-2",
+   "-8",
+   "-5",
+   "0",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "G-11.13",
+  "source": "Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Ex. 11.13, p.507",
+  "num": [
+   "11",
+   "50",
+   "-159",
+   "60",
+   "-19",
+   "2"
+  ],
+  "den": [
+   "1",
+   "-17",
+   "-66",
+   "-85",
+   "58",
+   "-13",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "G-Exc13",
+  "source": "Geddes-Czapor-Labahn, Algorithms for Computer Algebra, Exercise 13, p.509",
+  "num": [
+   "-39",
+   "-38",
+   "96",
+   "40",
+   "-53",
+   "-38",
+   "7",
+   "6"
+  ],
+  "den": [
+   "-5",
+   "-10",
+   "11",
+   "42",
+   "23",
+   "-8",
+   "-10",
+   "0",
+   "1"
+  ],
+  "expected": null
+ },
+ {
+  "id": "S-zero",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint",
+  "num": [
+   "0"
+  ],
+  "den": [
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "S-const",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint",
+  "num": [
+   "7"
+  ],
+  "den": [
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "S-x",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint",
+  "num": [
+   "0",
+   "1"
+  ],
+  "den": [
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "S-poly",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint",
+  "num": [
+   "1",
+   "2",
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   "8"
+  ],
+  "den": [
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "S-log1",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "1",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "S-cancel",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint (unreduced (x^3 - x)/(x - 1))",
+  "num": [
+   "0",
+   "-1",
+   "0",
+   "1"
+  ],
+  "den": [
+   "-1",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "S-atan",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "1",
+   "0",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "S-2.2.1-scaled",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint (x^3 f/(x g) for Bronstein Ex. 2.2.1, unreduced)",
+  "num": [
+   "0",
+   "0",
+   "0",
+   "-8",
+   "8",
+   "-4",
+   "0",
+   "-24",
+   "0",
+   "0",
+   "1"
+  ],
+  "den": [
+   "0",
+   "0",
+   "0",
+   "8",
+   "0",
+   "12",
+   "0",
+   "6",
+   "0",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "S-cyclo3",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "1",
+   "1",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "S-cube",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "1",
+   "0",
+   "0",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "S-sign",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint",
+  "num": [
+   "0",
+   "1"
+  ],
+  "den": [
+   "1",
+   "0",
+   "-1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "S-deriv",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint (derivative of x/4 - 4/(1 - x))",
+  "num": [
+   "-15",
+   "-2",
+   "1"
+  ],
+  "den": [
+   "4",
+   "-8",
+   "4"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "S-5414",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_issue_5414",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "16",
+   "0",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "S-25896a",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_issue_25896 ((2x + 1)/(x^2 + x + 1) + 1/x)",
+  "num": [
+   "1",
+   "2",
+   "3"
+  ],
+  "den": [
+   "0",
+   "1",
+   "1",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "S-25896b",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_issue_25896 ((4x + 7)/(x^2 + 4x + 6) + 2/x)",
+  "num": [
+   "12",
+   "15",
+   "6"
+  ],
+  "den": [
+   "0",
+   "6",
+   "4",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "S-logpart1",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint_logpart",
+  "num": [
+   "0",
+   "1"
+  ],
+  "den": [
+   "-9",
+   "0",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "S-logpart2",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_rationaltools.py, test_ratint_logpart",
+  "num": [
+   "0",
+   "0",
+   "1"
+  ],
+  "den": [
+   "-5",
+   "0",
+   "0",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-const-frac",
+  "source": "hand-written edge case",
+  "num": [
+   "3/5"
+  ],
+  "den": [
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-poly-frac",
+  "source": "hand-written edge case",
+  "num": [
+   "1/7",
+   "-2/3",
+   "1"
+  ],
+  "den": [
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-unreduced",
+  "source": "hand-written edge case: (x^2 - 1)/((x - 1)(x + 2)) = (x + 1)/(x + 2)",
+  "num": [
+   "-1",
+   "0",
+   "1"
+  ],
+  "den": [
+   "-2",
+   "1",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-pole5",
+  "source": "hand-written edge case: a pole of order 5",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-mixed-mult",
+  "source": "hand-written edge case: poles of orders 3 and 2",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "-1",
+   "1",
+   "2",
+   "-2",
+   "-1",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-signs",
+  "source": "hand-written edge case: residues of mixed sign",
+  "num": [
+   "0",
+   "1"
+  ],
+  "den": [
+   "2",
+   "-1",
+   "-2",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-frac-res",
+  "source": "hand-written edge case: fractional residue",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "3",
+   "2"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-mixed-res",
+  "source": "hand-written edge case: one rational and two irrational residues",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "-1",
+   "1",
+   "-1",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "H-cuberoot",
+  "source": "hand-written edge case: residues involving 2^(1/3)",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "-2",
+   "0",
+   "0",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "H-big1",
+  "source": "hand-written edge case: large rational residues (primes near 10^6)",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "-999985999949",
+   "20",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-big2",
+  "source": "hand-written edge case: large rational residues (primes near 10^9)",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "998244297098315791774240327",
+   "-999999874122894849",
+   "-998244423",
+   "1"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-rational-only",
+  "source": "hand-written edge case: derivative of (x^3 + 2x - 5)/(3x^4 - x + 7)",
+  "num": [
+   "9",
+   "0",
+   "21",
+   "58",
+   "-18",
+   "0",
+   "-3"
+  ],
+  "den": [
+   "49",
+   "-14",
+   "1",
+   "0",
+   "42",
+   "-6",
+   "0",
+   "0",
+   "9"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-deg29",
+  "source": "hand-written edge case: the degree-29 certificate's integrand (ADR 0003 \u00a76)",
+  "num": [
+   "4725",
+   "-27034",
+   "-49852",
+   "-151823",
+   "183385",
+   "-34095",
+   "-67467",
+   "8294",
+   "7974",
+   "1917",
+   "2427",
+   "-13842",
+   "5346",
+   "-630",
+   "-594"
+  ],
+  "den": [
+   "-94325",
+   "78400",
+   "21105",
+   "-56035",
+   "-29120",
+   "33635",
+   "29750",
+   "-34230",
+   "17745",
+   "-3780",
+   "8190",
+   "315",
+   "5670",
+   "-1890",
+   "0",
+   "1890"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-repeated-quad",
+  "source": "hand-written edge case: a repeated irreducible quadratic",
+  "num": [
+   "1"
+  ],
+  "den": [
+   "1",
+   "0",
+   "3",
+   "0",
+   "3",
+   "0",
+   "1"
+  ],
+  "expected": "needsAlgebraicExtension"
+ },
+ {
+  "id": "H-scaled-log",
+  "source": "hand-written edge case: (3/7) d/dx log(x^3 - 2x + 11/3)",
+  "num": [
+   "-6",
+   "0",
+   "9"
+  ],
+  "den": [
+   "77/3",
+   "-14",
+   "0",
+   "7"
+  ],
+  "expected": "integral"
+ },
+ {
+  "id": "H-family",
+  "source": "hand-written edge case: a member of the Test/HermiteReduce family",
+  "num": [
+   "7",
+   "-3",
+   "0",
+   "0",
+   "1"
+  ],
+  "den": [
+   "0",
+   "0",
+   "5",
+   "11",
+   "8",
+   "3",
+   "1"
+  ],
+  "expected": null
+ }
+]

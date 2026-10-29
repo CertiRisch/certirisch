@@ -482,3 +482,19 @@ on a Bézout check) because:
   `checkLog` to a rational part `v` and several `(cᵢ, Gᵢ)`. The
   cross-multiplied identity contains `L = ∏ Gᵢ`, so its degree grows with the
   number of logarithms; task 11 should record timings against that number.
+
+**Task 11 results (2026-10-29).** Recorded in `corpus/results.csv`; per-run
+kernel times are file wall time minus the median of three import-only runs
+(3.37 s), single runs, so differences under about 0.3 s are noise.
+
+- *Limits at scale.* All 28 `integral` certificates of the corpus pass
+  `decide +kernel`; 27 take at most 2.8 s, and the largest (H-deg29:
+  denominator of degree 15, `deg v.den = 4`, two logarithms with
+  `deg L = 7`) takes 7.3 s. No recursion-depth failure occurred. All 28 fit
+  the CI budget (at most 10 s each, 22.3 s in total; the file compiles in
+  28.8 s at 2.4 GB peak).
+- *Degree growth.* The corpus reaches only 3 logarithms (`deg L ≤ 7`), so
+  the dependence on their number is barely exercised; at this size kernel time
+  follows the degree of `v.den` more than the number of logarithms (G-11.4,
+  no logarithms, 2.26 s; H-signs, three logarithms, 0.26 s). Still open for
+  integrands with many logarithms.

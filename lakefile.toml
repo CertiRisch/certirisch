@@ -22,3 +22,9 @@ rev = "v4.35.0"
 name = "CompPoly"
 git = "https://github.com/Verified-zkEVM/CompPoly"
 rev = "9be21b026e43ff9b032113dc9b766d2b17fd6c3c"
+
+# Corpus runner (task 11): `lake exe corpus NUM DEN`. Not verified code; the
+# driver scripts/run_corpus.py applies time and memory limits.
+[[lean_exe]]
+name = "corpus"
+root = "Scripts.Corpus"

@@ -1,0 +1,4 @@
+# Python tools for the corpus (task 11): scripts/make_corpus.py and
+# scripts/sympy_crosscheck.py. Install into a venv, e.g. ~/venvs/risch.
+mpmath==1.3.0
+sympy==1.14.0
