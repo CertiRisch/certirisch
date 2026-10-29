@@ -313,11 +313,11 @@ Tasks:
 - [ ] Write `notes/formal-spec.md` with the exact definitions above (the Lean
   blocks are sketches and do not compile yet).
 - [x] Write `notes/lemma-map.md`: paper lemma → Lean name → status.
-- [ ] Build the 50-integral smoke corpus.
 - [ ] Read Rosenlicht (1972) and Churchill (2006) line by line.
 
 Exit criteria: `lake build` is green; the spec has no `TODO` in the
-definitions; the smoke corpus is committed.
+definitions. (The smoke corpus moved to Phase 3 on 2026-10-29: the
+rational corpus is Phase 1 task 11, the exp/log one needs Phase 3.)
 
 Status (2026-10-29): `lake build` is green on Lean 4.35.0 / Mathlib v4.35.0;
 `Risch/DifferentialAlgebra/Basic.lean` defines `Constants` on top of Mathlib's `Differential`
@@ -348,6 +348,9 @@ Tasks:
   `needsAlgebraicExtension`.
 - [ ] Positive certificate format: `F` plus `F′ = f`.
 - [ ] Rational Liouville lemma, proved from partial fractions.
+- [x] Corpus: 50 rational integrands, every `integral` certificate
+  kernel-checked, SymPy cross-check (ADR 0003 task 11): `corpus/`,
+  `Test/CorpusCertificates.lean`, `corpus/TRIAGE.md`.
 
 Exit criteria: `integrateRational` is executable and proved correct on all
 rational inputs with rational residues; the result is cross-checked against
@@ -386,6 +389,7 @@ Tasks:
 - [ ] Top-level algorithm with termination proof.
 - [ ] Three-way result: integral / not elementary / unknown.
 - [ ] Prove `unknown` is impossible for the advertised class.
+- [ ] exp/log smoke corpus (SymPy, Rubi, Bronstein); moved from Phase 0.
 
 Exit criteria: `risch` handles the full exp/log tower class; the test corpus
 passes; the completeness theorem has explicit hypotheses (decidable
