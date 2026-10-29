@@ -14,3 +14,11 @@ pp.unicode.fun = true
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
 rev = "v4.35.0"
+
+# Computable polynomials with proved correspondence to Mathlib's `Polynomial`
+# (ADR 0003). Pinned to the commit audited on 2026-10-29; its own Mathlib pin
+# is identical to ours. Bumping Mathlib requires a matching CompPoly commit.
+[[require]]
+name = "CompPoly"
+git = "https://github.com/Verified-zkEVM/CompPoly"
+rev = "9be21b026e43ff9b032113dc9b766d2b17fd6c3c"
