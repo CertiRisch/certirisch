@@ -32,6 +32,9 @@ jobs:
           chmod +x scripts/check_axioms.sh
           ./scripts/check_axioms.sh
 
+      - name: Harness self-test (process-group cleanup)
+        run: python3 scripts/test_proclimit.py
+
       - name: Test files
         run: |
           shopt -s nullglob

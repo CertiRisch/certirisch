@@ -7,7 +7,8 @@ For each integrand of corpus/rational.json:
  1. `.lake/build/bin/corpus NUM DEN` under a 60 s wall-clock limit and a 4 GB
     resident-memory limit (the integrator itself has no time limit; see the
     module docs of Risch/Rational/Integrate.lean). Outcome, wall time and peak
-    RSS are recorded.
+    RSS are recorded. Limits are enforced by scripts/proclimit.py, which kills
+    the whole process session (no `lean` child survives a timeout).
  2. For an `integral` answer, the certificate is re-checked by the Lean kernel:
     a file with `checkIntegral f c = true := by decide +kernel` is run with
     `lake env lean` under a 120 s limit. The kernel time is the file's wall
@@ -25,9 +26,11 @@ import csv
 import json
 import os
 import statistics
-import subprocess
-import time
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "corpus" / "rational.json"
@@ -42,30 +45,9 @@ CI_TOTAL_SECS = 300
 
 
 def run_limited(cmd, secs, rss_mb=None, cwd=ROOT):
-    """Run cmd; kill it after `secs` seconds or above `rss_mb` MB resident."""
-    p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                         text=True, start_new_session=True)
-    t0 = time.monotonic()
-    peak = 0
-    status = "ok"
-    while p.poll() is None:
-        try:
-            with open(f"/proc/{p.pid}/status") as fh:
-                for line in fh:
-                    if line.startswith("VmRSS:"):
-                        peak = max(peak, int(line.split()[1]) // 1024)
-        except FileNotFoundError:
-            pass
-        if time.monotonic() - t0 > secs:
-            status = "timeout"
-        elif rss_mb is not None and peak > rss_mb:
-            status = "memory"
-        if status != "ok":
-            os.killpg(p.pid, 9)
-            break
-        time.sleep(0.05)
-    out, err = p.communicate()
-    return status, time.monotonic() - t0, peak, p.returncode, out, err
+    """Run cmd; kill its whole session after `secs` seconds or above `rss_mb`
+    MB resident (scripts/proclimit.py; no process survives)."""
+    return proclimit.run_limited(cmd, secs, rss_mb, cwd=cwd)
 
 
 def lean_rat(s):
