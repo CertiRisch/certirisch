@@ -274,8 +274,8 @@ and proves the basic closure lemmas. The CI lint step is not yet enabled (no
 
 Tasks:
 
-- [ ] Derivation on `RatFunc ℚ` with `x′ = 1` (the localization step missing
-  from Mathlib).
+- [x] Derivation on `RatFunc ℚ` with `x′ = 1` (the localization step missing
+  from Mathlib): `Risch.ratDerivation`, `Risch.deriv_X`, `Risch.deriv_C`.
 - [ ] Squarefree factorization and partial fractions (reuse Mathlib where
   possible).
 - [ ] Hermite reduction, with correctness proof.
@@ -298,6 +298,8 @@ elementary, so this phase produces **no non-elementarity results**. The first
 
 Tasks:
 
+- [ ] Generalize the RatFunc derivation to K(t) over a differential K with
+  prescribed t′; derive the current construction as the special case.
 - [ ] `IsMonomial`, `ElementaryTower`, regularity conditions.
 - [ ] Constants of a regular transcendental tower.
 - [ ] `IsLiouville` for logarithmic and exponential monomial extensions
