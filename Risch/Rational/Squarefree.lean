@@ -16,9 +16,10 @@ I*, 2nd ed., p.28) with the constant split off; Bronstein folds it into `A₁`.
 * `Poly.squarefreeFactor_spec` (soundness): every returned factorization is a
   squarefree factorization of `A`.
 
-Completeness — `squarefreeFactor A ≠ none` for `A ≠ 0`, i.e. the correctness
-of Yun's algorithm (Bronstein Lemmas 1.7.1–1.7.2, pp.28–31) — is **not**
-proved here.
+Completeness — `squarefreeFactor A = some (yun A)` for `A ≠ 0` in
+characteristic 0, i.e. the correctness of Yun's algorithm (Bronstein
+Lemmas 1.7.1–1.7.2, pp.28–30) — is `Poly.squarefreeFactor_eq_some` in
+`Risch/Rational/YunComplete.lean`.
 -/
 
 namespace Risch.Poly

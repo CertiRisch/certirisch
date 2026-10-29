@@ -13,6 +13,7 @@ import Risch.Rational.Resultant
 import Risch.Rational.RothsteinTrager
 import Risch.Rational.Transport
 import Risch.Rational.Squarefree
+import Risch.Rational.YunComplete
 
 /-!
 # Risch: a verified integration procedure
