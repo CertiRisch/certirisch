@@ -40,12 +40,8 @@ example (n : ℕ) : (n : RatFunc ℚ) ∈ Constants (RatFunc ℚ) := by
   rw [mem_constants_iff]
   simp
 
-/-- Leibniz rule on a concrete element: `(X²)′ = 2X`.
-
-This goes through `ratDeriv_mul` rather than `Derivation.leibniz`: the generic
-Mathlib lemmas do not currently apply to this instance, because `ratDerivation`
-uses `Ring.toIntAlgebra` while instance search on `RatFunc ℚ` finds
-`RatFunc.instAlgebraOfPolynomial ℚ ℤ`. -/
+/-- Leibniz rule on a concrete element: `(X²)′ = 2X`, via `ratDeriv_mul`.
+(`Test/Diamond.lean` checks the same through `Derivation.leibniz_pow`.) -/
 example : ((RatFunc.X : RatFunc ℚ) ^ 2)′ = 2 * RatFunc.X := by
   change ratDeriv (RatFunc.X ^ 2) = 2 * RatFunc.X
   rw [pow_two, ratDeriv_mul]
