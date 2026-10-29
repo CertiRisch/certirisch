@@ -109,9 +109,11 @@ Papers are in `sources/` (manifest: `sources/SOURCES.md`), with reading order
 in `bibliography/README.md`. When formalizing a paper lemma, read the actual
 PDF, cite page and proposition numbers, and add a row to `notes/lemma-map.md`
 (paper reference → Lean name → status). Bronstein's *Symbolic Integration I*
-is **not** in `sources/`: don't cite it from memory as if verified; mark such
-citations "unverified." Citations use the printed page numbers of the edition 
-listed in SOURCES.md, never PDF page indices.
+(2nd ed.) is in `sources/` as `bronstein-symbolic-integration-i.pdf`; its text
+layer is OCR, so check garbled formulas against the page image. Don't cite
+any source from memory as if verified; mark a citation you have not checked
+against the PDF "unverified." Citations use the printed page numbers of the
+edition listed in SOURCES.md, never PDF page indices.
 
 
 ## Open issues (updated 2026-10-29)
