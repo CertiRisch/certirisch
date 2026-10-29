@@ -26,6 +26,17 @@ Generated 2026-10-29.
 | `xu2021-verified-integrals.pdf` | Xu, Li & Zhan, *Verified Interactive Computation of Definite Integrals* (2021) | Author's copy (published version: DOI `10.1007/978-3-030-79876-5_28`) | 520K | `0044843d74ce9b50` |
 | `davenport2016.pdf` | Davenport, *Complexity of Integration, Special Values, and Recent Developments* (2016) | ICMS 2016 slides | 220K | `15bdee2e86198d7d` |
 
+## Local copies (not committed)
+
+These copyrighted books are present in `sources/` on the maintainer's machine
+for verifying citations, but are listed in `.gitignore` and are **not**
+redistributed with the repository.
+
+| File | Work | Size | SHA-256 |
+|---|---|---|---|
+| `bronstein-symbolic-integration-i.pdf` | Bronstein, *Symbolic Integration I: Transcendental Functions*, 2nd ed. (Springer, 2005), ISBN 3-540-21493-3 | 16M (15888779 bytes) | `582952a6a77710b55de2f7eaa16115db1475e12a17eac48d99e17b314b976eeb` |
+| `davenport-on-the-integration-of-algebraic-functions.pdf` | Davenport, *On the Integration of Algebraic Functions* (LNCS 102, 1981) | 13M (12995592 bytes) | `e1b36c34b16ace7a88978a493fab0874fa5883fff1a7f732bfdbbe7da110ffcc` |
+
 ## Notes on individual files
 
 - **`risch1969.pdf`** is the full Transactions paper (pp. 167–189), scanned
@@ -52,8 +63,8 @@ DOI link.
 
 | Work | DOI / identifier |
 |---|---|
-| Bronstein, *Symbolic Integration I* (Springer) | `10.1007/978-3-662-03386-9` |
-| Davenport, *On the Integration of Algebraic Functions* (LNCS 102) | `10.1007/3-540-10290-6` |
+| Bronstein, *Symbolic Integration I* (Springer) — local copy, see above | `10.1007/978-3-662-03386-9` |
+| Davenport, *On the Integration of Algebraic Functions* (LNCS 102) — local copy, see above | `10.1007/3-540-10290-6` |
 | Ritt, *Integration in Finite Terms* (Columbia, 1948) | `10.7312/ritt91596` |
 | Risch, *Algebraic properties of the elementary functions of analysis* (1979) | `10.2307/2373917` |
 | Raab & Singer (eds.), *Integration in Finite Terms: Fundamental Sources* (2022) | `10.1007/978-3-030-98767-1` |

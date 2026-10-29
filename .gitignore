@@ -14,3 +14,7 @@
 
 # Local tooling
 .env
+
+# Copyrighted books kept locally only (listed in sources/SOURCES.md; not redistributed)
+sources/bronstein-symbolic-integration-i.pdf
+sources/davenport-on-the-integration-of-algebraic-functions.pdf
