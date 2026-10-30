@@ -1,5 +1,6 @@
 import Risch.DifferentialAlgebra.Elementary
 import Risch.Rational.Hermite
+import Risch.Rational.LogDeriv
 
 /-!
 # T10 exit controls (ADR 0004): towers and H4
@@ -9,7 +10,11 @@ import Risch.Rational.Hermite
 * (ii) the two-step tower `log x`, `log log x` in `L₂`, with `t₂`'s step over
   `ℚ(x)⟮t₁⟯` (this pins the `Set.Iio` indexing);
 * (iii) negative: no elementary tower of `ℚ(t)`, `t′ = 1`, over `ℚ`
-  (proved from the definitions), and `¬ HasElementaryIntegral ℚ 1` (via H4).
+  (proved from the definitions), and `¬ HasElementaryIntegral ℚ 1` (via H4);
+* (iv) positive, through log steps over a monomial extension, with
+  `ContainConstants` proved (v0.2 review L1, L2): `∫ 1/(x·log x) = log(log x)`
+  over `ℚ(x)(log x)`, and `∫ −2x·t/(t+1) = log(t+1)` over the Gaussian field
+  `ℚ(x)(t)`, `t′ = −2x·t`.
 -/
 
 namespace Risch.Elementary.Test
@@ -170,5 +175,157 @@ example : ¬ HasElementaryIntegral ℚ 1 := by
 
 /-- S7: a derivative has an elementary integral (the empty tower). -/
 example : HasElementaryIntegral F 1 := hasElementaryIntegral_of_eq_deriv deriv_X
+
+/-! ### (iv) integrals through tower steps over a non-rational base (v0.2 review L1, L2)
+
+Each integrand lives in a monomial extension `K(t)` and needs a genuine log
+step over it. `ContainConstants` is proved by H2a, which needs the integrand
+not to be a derivative in `K(t)`. -/
+
+section Steps
+
+variable {K : Type} [Field K] [CharZero K] [Differential K]
+
+/-- On the model `K(t)`, `Δp/p` for a normal irreducible `p` is not a
+derivative: it has a simple pole at `p`, while `Δv` has either no pole at `p`
+or one of order at least 2. -/
+lemma not_deriv_eq_logDeriv {η p : K[X]} (hp : Irreducible p)
+    (hn : ¬ p ∣ Differential.implicitDeriv η p) {u : MonomialExt K η}
+    (hu : u = (algebraMap K[X] (RatFunc K) p : MonomialExt K η)) (v : MonomialExt K η) :
+    v′ ≠ Differential.logDeriv u := by
+  intro h
+  subst hu
+  have hlog : valuationAt hp (monomialDerivation (algebraMap K[X] (RatFunc K) η) v) =
+      WithZero.exp (1 : ℤ) :=
+    (congrArg (valuationAt hp) h).trans (valuation_logDeriv_self hp η hn)
+  have h1 := valuation_deriv_le_one hp η (valuation_le_one_of_deriv_le η hp hn hlog.le)
+  rw [hlog, ← WithZero.exp_zero, WithZero.exp_le_exp] at h1
+  omega
+
+end Steps
+
+/-! L1: `∫ 1/(x·log x) = log(log x)` over `L₁ = ℚ(x)(log x)`, through `L₂`. -/
+
+lemma logDeriv_t₁ : Differential.logDeriv t₁ = algebraMap F L₁ RatFunc.X⁻¹ * t₁⁻¹ := by
+  rw [Differential.logDeriv, t₁_deriv, div_eq_mul_inv]
+
+lemma s₂_deriv' : s₂′ = algebraMap L₁ L₂ (Differential.logDeriv t₁) :=
+  MonomialExt.deriv_t_of_eq_C (η := η₂) (by rw [logDeriv_t₁]; rfl)
+
+/-- `X` is normal for `t₁′ = 1/x` (no new constants in `ℚ(x)(t₁)`). -/
+lemma normal_X_η₁ : ¬ (X : F[X]) ∣ Differential.implicitDeriv η₁ X :=
+  not_dvd_implicitDeriv_of_primitive _ (modelNoNewConstants_of_primitive _
+    fun v hv => not_exists_deriv_eq_inv_X ⟨v, hv⟩) irreducible_X
+
+/-- `ℚ(x)(log x)(log log x)` has no constants beyond `ℚ(x)(log x)` (H2a):
+`1/(x log x)` has no antiderivative in `ℚ(x)(log x)`. -/
+instance containConstants_L₂ : Differential.ContainConstants L₁ L₂ where
+  mem_range_of_deriv_eq_zero {y} hy := by
+    have hnc : NoNewConstants L₁ s₂ :=
+      noNewConstants_of_primitive s₂ _ s₂_deriv' (MonomialExt.transcendental_t _)
+        (not_deriv_eq_logDeriv irreducible_X normal_X_η₁ RatFunc.algebraMap_X.symm)
+    exact hnc y (by rw [s₂, MonomialExt.adjoin_t]; trivial) hy
+
+/-- The step `log log x` over `ℚ(x)(log x)`. -/
+noncomputable def tower₃ : ElementaryTower L₁ L₂ where
+  n := 1
+  gen := ![s₂]
+  elementary i := by
+    fin_cases i
+    refine Or.inr (Or.inl ⟨⟨algebraMap L₁ L₂ t₁, IntermediateField.algebraMap_mem _ _⟩,
+      fun h => s₁_ne_zero (congrArg Subtype.val h), ?_⟩)
+    simp only [Fin.zero_eta, Fin.isValue, Matrix.cons_val_fin_one]
+    rw [s₂_deriv', Differential.logDeriv_algebraMap]
+  top := by
+    rw [Matrix.range_cons, Matrix.range_empty, Set.union_empty, s₂, MonomialExt.adjoin_t]
+
+/-- **(iv) L1** `∫ 1/(x·log x) = log(log x)`. -/
+example : HasElementaryIntegral L₁ (algebraMap F L₁ RatFunc.X⁻¹ * t₁⁻¹) :=
+  ⟨L₂, inferInstance, inferInstance, inferInstance, inferInstance, containConstants_L₂,
+    ⟨tower₃⟩, s₂, by rw [s₂_deriv', logDeriv_t₁]⟩
+
+/-- Negative control for L1: H2a's hypothesis matters. Over `L₁`, a second
+`log x` (`s′ = 1/x`, already `t₁′`) adds the new constant `s − t₁`. -/
+noncomputable def ηD : L₁[X] := Polynomial.C (algebraMap F L₁ RatFunc.X⁻¹)
+abbrev D := MonomialExt L₁ ηD
+
+example : ¬ Differential.ContainConstants L₁ D := by
+  intro h
+  have hc : (MonomialExt.t - algebraMap L₁ D t₁ : D)′ = 0 := by
+    rw [Derivation.map_sub, MonomialExt.deriv_t_of_eq_C (η := ηD) rfl, deriv_algebraMap,
+      t₁_deriv, sub_self]
+  obtain ⟨y, hy⟩ := h.mem_range_of_deriv_eq_zero hc
+  exact not_mem_range_of_transcendental (MonomialExt.transcendental_t (K := L₁) ηD)
+    ⟨y + t₁, by rw [map_add, hy, sub_add_cancel]⟩
+
+/-! L2: in the Gaussian field `G = ℚ(x)(t)`, `t′ = −2x·t`,
+`∫ −2x·t/(t+1) = log(t+1)` through a log step over `G`. -/
+
+noncomputable def ηG : F[X] := Polynomial.C (-2 * RatFunc.X) * X
+abbrev G := MonomialExt F ηG
+noncomputable def tG : G := MonomialExt.t
+
+lemma tG_deriv : tG′ = algebraMap F G (-2 * RatFunc.X) * tG :=
+  MonomialExt.deriv_t_of_eq_C_mul_X (η := ηG) rfl
+
+/-- `(t+1)′/(t+1) = −2x·t/(t+1)`. -/
+lemma logDeriv_tG_add_one :
+    Differential.logDeriv (tG + 1) = algebraMap F G (-2 * RatFunc.X) * tG / (tG + 1) := by
+  rw [Differential.logDeriv, Derivation.map_add, Derivation.map_one_eq_zero, add_zero, tG_deriv]
+
+lemma tG_add_one_eq : tG + 1 = (algebraMap F[X] (RatFunc F) (X + Polynomial.C 1) : G) := by
+  rw [map_add, RatFunc.algebraMap_X, map_one, map_one]
+  rfl
+
+lemma tG_add_one_ne_zero : tG + 1 ≠ 0 := by
+  rw [tG_add_one_eq]
+  exact RatFunc.algebraMap_ne_zero (X_add_C_ne_zero 1)
+
+/-- `t + 1` is normal for `t′ = −2x·t`. -/
+lemma normal_X_add_one : ¬ (X + Polynomial.C 1 : F[X]) ∣ Differential.implicitDeriv ηG
+    (X + Polynomial.C 1) := by
+  refine not_dvd_implicitDeriv_of_hyperexp _ (modelNoNewConstants_of_hyperexp _ ?_)
+    (irreducible_of_degree_eq_one (degree_X_add_C 1)) ?_
+  · rw [show (-2 * RatFunc.X : F) = algebraMap ℚ[X] F (Polynomial.C (-2) * X) by
+      rw [map_mul, RatFunc.algebraMap_C, RatFunc.algebraMap_X, map_neg, map_ofNat]]
+    exact not_isLogDerivRadical_algebraMap_polynomial (mul_ne_zero (by simp) X_ne_zero)
+  · rw [show (X + Polynomial.C 1 : F[X]) = X - Polynomial.C (-1) by rw [map_neg, sub_neg_eq_add],
+      dvd_iff_isRoot]
+    simp
+
+noncomputable def ηH : G[X] := Polynomial.C (Differential.logDeriv (tG + 1))
+abbrev H := MonomialExt G ηH
+noncomputable def T : H := MonomialExt.t
+
+lemma T_deriv : T′ = algebraMap G H (Differential.logDeriv (tG + 1)) :=
+  MonomialExt.deriv_t_of_eq_C (η := ηH) rfl
+
+/-- `G(log(t+1))` has no constants beyond `G` (H2a). -/
+instance containConstants_H : Differential.ContainConstants G H where
+  mem_range_of_deriv_eq_zero {y} hy := by
+    have hnc : NoNewConstants G T :=
+      noNewConstants_of_primitive T _ T_deriv (MonomialExt.transcendental_t _)
+        (not_deriv_eq_logDeriv (irreducible_of_degree_eq_one (degree_X_add_C 1))
+          normal_X_add_one tG_add_one_eq)
+    exact hnc y (by rw [T, MonomialExt.adjoin_t]; trivial) hy
+
+/-- The step `log(t+1)` over `G`. -/
+noncomputable def towerG : ElementaryTower G H where
+  n := 1
+  gen := ![T]
+  elementary i := by
+    fin_cases i
+    refine Or.inr (Or.inl ⟨⟨algebraMap G H (tG + 1), IntermediateField.algebraMap_mem _ _⟩,
+      fun h => tG_add_one_ne_zero ((_root_.map_eq_zero_iff _
+        (FaithfulSMul.algebraMap_injective G H)).mp (congrArg Subtype.val h)), ?_⟩)
+    simp only [Fin.zero_eta, Fin.isValue, Matrix.cons_val_fin_one]
+    rw [T_deriv, Differential.logDeriv_algebraMap]
+  top := by
+    rw [Matrix.range_cons, Matrix.range_empty, Set.union_empty, T, MonomialExt.adjoin_t]
+
+/-- **(iv) L2** `∫ −2x·t/(t+1) = log(t+1)` in the Gaussian field. -/
+example : HasElementaryIntegral G (algebraMap F G (-2 * RatFunc.X) * tG / (tG + 1)) :=
+  ⟨H, inferInstance, inferInstance, inferInstance, inferInstance, containConstants_H,
+    ⟨towerG⟩, T, by rw [T_deriv, logDeriv_tG_add_one]⟩
 
 end Risch.Elementary.Test
