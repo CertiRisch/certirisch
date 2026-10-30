@@ -82,6 +82,7 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 | MON-T3 | With no new constants: every irreducible is normal (primitive); every irreducible `≠ t` is normal (hyperexponential) | Bronstein SI-I Thms 5.1.1–5.1.2, p.130 (`S = k`, `S^irr = {t}`); Rosenlicht 1972 §4 Lemma, pp.966–967 | `Risch.not_dvd_implicitDeriv_of_primitive`, `Risch.not_dvd_implicitDeriv_of_hyperexp` | `proved` |
 | MON-T4 | Rosenlicht §4 consequences: primitive, `D q ∈ K ⇒ q = c·t + d`, `c′ = 0`; hyperexponential, `Δ(q/tᵏ) ∈ K ⇒ q/tᵏ ∈ K` | Bronstein SI-I Lemma 5.1.2, p.131; Rosenlicht 1972 pp.966–967, p.970 | `Risch.eq_C_mul_X_add_C_of_implicitDeriv_eq_C`, `Risch.mem_range_of_deriv_mem_range_of_hyperexp` | `proved` |
 | MON-T5 | The lift `K(t) → E`, `t ↦ t`, commutes with derivations and has image `K⟮t⟯`; so `NoNewConstants K t` iff the model has no new constants | elementary | `Risch.ratFuncLift_deriv`, `Risch.adjoin_eq_fieldRange`, `Risch.noNewConstants_iff_model` | `proved` |
+| MON-T6 | Logarithmic part: `Δu/u = w′/w + Σₚ (aₚ − bₚ)·Δp/p`; the coefficient of `Δp/p` vanishes at a normal `p` where the sum has no pole | Rosenlicht 1972 §5, pp.969–970; Bronstein SI-I Thm 5.5.1 proof, p.143 (eq. (5.5)) | `Risch.deriv_div_eq_sum`, `Risch.eq_zero_of_valuation_sum_le_one`, `Risch.exists_sum_logDeriv_eq` | `proved` |
 | MON-1 | Definition: primitive monomial (`D t ∈ K`) | Bronstein SI-I Def. 5.1.1, p.129 (primitive); Def. 3.4.1, p.91 (monomial) | `Risch.IsPrimitive` | `todo` |
 | MON-2 | Definition: hyperexponential monomial (`D t / t ∈ K`) | Bronstein SI-I Def. 5.1.1, p.129 (hyperexponential); Def. 3.4.1, p.91 (monomial) | `Risch.IsHyperexponential` | `todo` |
 | MON-3 | Definition: logarithmic / exponential monomial | Risch 1969 §1; Bronstein SI-I Def. 5.1.3, p.133 (logarithm, exponential, elementary monomial) | `Risch.IsLogarithmic`, `Risch.IsExponential` | `proved` (definitions, T4; tests `Test/Monomial.lean`) |
@@ -104,7 +105,7 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 | LIO-1 | Logarithmic derivative identity: `D(uv) / uv = D u / u + D v / v` | elementary | `Differential.logDeriv_mul` | `mathlib` |
 | LIO-2 | `D(uⁿ)/uⁿ = n · D u / u` | elementary | `Differential.logDeriv_pow` | `mathlib` |
 | LIO-3a | **Liouville, algebraic case:** every finite-dimensional extension is Liouville | Mathlib | `isLiouville_of_finiteDimensional` | `mathlib` |
-| LIO-3b | **Liouville, transcendental case:** exp/log towers satisfy `IsLiouville` | Rosenlicht 1972; Risch 1969 | `Risch.isLiouville_transcendental` | `todo` |
+| LIO-3b | **Liouville, transcendental case:** one elementary monomial step satisfies `IsLiouville` (H3) | Rosenlicht 1972 §5, pp.969–970; Bronstein SI-I Thm 5.5.1, Cases 1a–1b, pp.143–144 | `Risch.isLiouville_of_isElementaryMonomial` (H3); model cases `Risch.isLiouville_model_log`, `Risch.isLiouville_model_exp` | `proved` |
 | LIO-3c | Assembled Liouville theorem for elementary towers | Rosenlicht 1972 | `Risch.liouville` | `todo` |
 | LIO-4 | Converse: any Liouville form is elementary | elementary | `Risch.liouville_converse` | `todo` |
 | LIO-5 | Corollary: `f ∈ K` is elementary iff it has a Liouville form in `K` | Rosenlicht 1972 | `Risch.elementary_iff_liouville_form` | `todo` |
