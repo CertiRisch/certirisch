@@ -243,6 +243,12 @@ This avoids a dependent recursive type with recursively defined
 `Differential` instances. Those instances are global and would need
 sign-off one by one.
 
+The promise of no new instance concerns **global** instances only. Local
+instances inside a proof (`letI : Differential (Lvl n) := ⟨T.D⟩`,
+`letI := ρ.toAlgebra`), used to apply library lemmas stated for
+`[Differential F]`, are approved (lead, 2026-10-30). They do not escape the
+proof and change no statement's meaning.
+
 ### D3. The executable representation
 
 Level `n` is a computable field `Lvl n` (named `Elem T n` in the first
@@ -390,9 +396,10 @@ becomes class A for totality and class B for soundness. Accepted by the lead
 
 None of these is in `Risch/DifferentialAlgebra/`. But S10–S13 fix what the
 headline theorems mean, and S14–S16 are certificate language
-(`Risch/Certificate/`). So all need sign-off. **No new `Differential`
-instance is proposed** (D2): executable levels have a computable derivation
-*function*, and models use the existing `MonomialExt` instances.
+(`Risch/Certificate/`). So all need sign-off. **No new global
+`Differential` instance is proposed** (D2): executable levels have a
+computable derivation *function*, and models use the existing `MonomialExt`
+instances. Local `letI` instances inside proofs are approved (D2).
 
 | # | Definition | Sanity tests (negative controls in bold) |
 |---|---|---|
@@ -536,7 +543,7 @@ ends with:
 | P0 | Elaborate the statements with `sorry` in scratch; sign-off on S10–S17 and the headlines; Q1–Q5 answered | — | approved | — | — (elaborated 2026-10-30; Q1–Q4 decided; sign-off pending) |
 | P1 | **Spike:** `Lvl` for two levels (`ℚ(x)(log x)`); computable field via `Function.Injective.field`; `#eval` timing of normalization; `decide +kernel` timing of a cross-multiplied derivative check | P0 | measured; go/no-go recorded in this ADR | ~600 | 2–3 |
 | P2 | `Tower`, `Lvl n` for all `n`, derivation, `toModel` (S10, S11) | P1 | S11 tests | ~1,200 | 4–6 |
-| P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport), including the base-change lemma: no new constants over `ℚ` implies none over `C` (Kolchin II.1 Cor. 2, p.88, via Thm 1 and Cor. 1, pp.86–87); `Realization.algebraicIndependent` (Cor. 1); the Wronskian criterion for differential fields, which Mathlib lacks (S12) | P2 | proved; S12 tests | ~1,400 | 5–7 |
+| P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport), including the base change: no new constants over `ℚ` implies none over `C`; `Realization.algebraicIndependent`. Both rebuilt on Phase 2's `eq_zero_of_sum_const_mul` (T14; Kolchin II.1 Cor. 1), no Wronskian; see follow-ups, item 3 (S12) | P2 | proved; S12 tests | ~1,200 | 4–6 |
 | P4 | Hermite reduction in `k(t)` (Thm 5.3.1): spec, executable, agreement | P2 | proved; tests on `ℚ(x)(log x)` | ~900 | 3–5 |
 | P5 | Rothstein–Trager in `k(t)`, Thm 2.4.1 (task 12), root-sum evidence (D5, S15); residue criterion Thm 5.6.1, Lemmas 5.6.1–5.6.2, Thm 5.7.1 | P4 | proved; S15 tests | ~1,800 | 6–9 |
 | P6 | Linear algebra over `ℚ` with certificates (rank/inconsistency vectors); ConstantSystem (Lemma 7.1.2) | P2 | proved; tests | ~700 | 2–4 |
@@ -553,9 +560,9 @@ ends with:
 
 - **Focused person-weeks** (P1–P13): about 70–105 weeks and 17,000 lines,
   twice Phase 2's estimate. *After P0 and its review:* P3 grows from 3–4 to
-  5–7 weeks (~1,400 lines: the base change and the Wronskian criterion), so
-  P1–P13 is about 72–108 weeks. P7 (8–14 weeks) now falls after the exit
-  (Q3), so the exit itself needs about 64–94. The largest items:
+  4–6 weeks (~1,200 lines: the base change and the independence lemma, on
+  top of T14), so P1–P13 is about 71–107 weeks. P7 (8–14 weeks) now falls
+  after the exit (Q3), so the exit itself needs about 63–93. The largest items:
   - P7 (structure theorem): no source proof is formalized anywhere, and it
     needs Kähler differentials or a new argument;
   - P5 and P9: proof-heavy, with many prose-only proofs to complete (G3);
@@ -724,18 +731,60 @@ rejected (2 errors).
   assumes only a differential field `k` with constants `C`, not `C`
   algebraically closed.
 
-How `exists_realization` uses it (P3): embed `Lvl n` into the C-model `M`
-(iterated `MonomialExt` over `RatFunc C`, with the images of the step
-arguments). `M = ℱ·C` with `ℱ` the image of `Lvl n`, whose constants are `ℚ`
-by regularity. Cor. 2 with `𝒟₀ = C` gives that the constants of `M` are `C`.
-Constructing `M` needs no regularity; only the constants statement does.
+**Revised (2026-10-30, agreed by the lead): reuse T14, not Kolchin's
+Thm 1.** Phase 2 already proved Kolchin's Cor. 1 for differential fields:
+- `Risch.eq_zero_of_sum_const_mul` (`Risch/Monomial/Specialize.lean`;
+  lemma-map LIO-9a; Bronstein Cor. 3.3.2, p.89). For `F ⊆ L` with
+  `DifferentialAlgebra F L`, a family in `F` that is linearly independent
+  over `Constants F` stays independent over the constants of `L`.
+- Its proof, `exists_const_dependence`, is an induction on the support, with
+  no Wronskian.
 
-What we must formalize: Thm 1 for one derivation (the Wronskian criterion;
-`Polynomial.wronskian` in Mathlib is for polynomials only), then Cors. 1–2.
-I estimate +300–500 lines, included in the revised P3 estimate. Mathlib has
-`IntermediateField.LinearDisjoint` and
-`IntermediateField.LinearDisjoint.linearIndependent_left` (checked with
-`#check`) for stating Cor. 1.
+This is van der Put–Singer Cor. 1.13 as stated. It is also the basis form of
+Kolchin's Cor. 1, linear disjointness of `F` and `Const(L)` over
+`Const(F)`. Kolchin is more general (a differential algebra in place of `L`,
+several derivations), but P3 needs only fields and one derivation. Neither
+use below needs Mathlib's `IntermediateField.LinearDisjoint` form;
+`IntermediateField.LinearDisjoint.of_basis_left` would give it if wanted.
+
+The two P3 arguments, rebuilt on it:
+1. **`Realization.algebraicIndependent`.** A relation over `C` among
+   `ρ x, ρ t₁, …, ρ tₙ` reads `Σ pₘ·ρ(μₘ) = 0`, with `pₘ ∈ C` and `μₘ` the
+   monomials in the generators of `Lvl n`.
+   - The `algebraMap C L pₘ` are constants of `L` (field `const`).
+   - The `μₘ` are linearly independent over `Constants (Lvl n)`, which is
+     `ℚ` by regularity.
+   - So `eq_zero_of_sum_const_mul` gives `algebraMap C L pₘ = 0`, hence
+     `pₘ = 0`.
+2. **The constants of the C-model `M` are `C`** (inside
+   `exists_realization`; replaces Kolchin's Cor. 2). Embed `Lvl n` into `M`
+   (iterated `MonomialExt` over `RatFunc C`, with the images of the step
+   arguments; this needs no regularity). Let `y` be a constant of `M`.
+   - `M` is generated over `C` by the image of `Lvl n`. Mathlib's
+     `IntermediateField.mem_adjoin_iff_div` and `Algebra.adjoin_eq_span`
+     give `y = a/b`, with `a, b` combinations over `C` of images of
+     elements of `Lvl n`.
+   - Rewrite those elements in a finite ℚ-basis `(eₗ)` of their span, by
+     the same `Module.finBasis` step as T14's `exists_const_specialization`:
+     `a = Σ αₗ·eₗ` and `b = Σ βₗ·eₗ`, with `αₗ, βₗ ∈ C`.
+   - Then `y·b − a = Σ (y·βₗ − αₗ)·eₗ = 0`, and every coefficient is a
+     constant. So `y·βₗ = αₗ` for each `l`.
+   - Since `b ≠ 0`, some `βₗ ≠ 0`, and `y = αₗ / βₗ ∈ C`.
+
+Plumbing, all small:
+- the local instances `letI : Differential (Lvl n) := ⟨T.D⟩` and
+  `letI := ρ.toAlgebra`, with `DifferentialAlgebra` from `ρ.deriv`
+  (approved, D2);
+- regularity restated as `Constants (Lvl n) = ⊥`, and ℚ-linear independence
+  transferred to independence over that subfield;
+- ℚ-algebraic independence of the generators in `Lvl n`, via `toModel`.
+  P2/P3 need it anyway.
+
+Kolchin's Thm 1 and Cors. 1–2 remain the cited mathematical sources. They
+are not formalized. Estimate: about 150–250 lines on top of T14, instead of
+300–500 for Thm 1 and Cors. 1–2. P3 is ~1,200 lines, 4–6 weeks. These are
+estimates; nothing has been implemented. The Mathlib names above were
+checked with `#check`.
 
 ## Consequences (if accepted)
 
