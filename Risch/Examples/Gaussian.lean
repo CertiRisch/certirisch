@@ -1,4 +1,5 @@
 import Risch.Monomial.ExpCriterion
+import Risch.Monomial.AnyConstants
 import Risch.Rational.LogDeriv
 
 /-!
@@ -16,6 +17,13 @@ derivation (ADR 0004 D7: `[IsAlgClosed C]` dropped):
 
 `gaussian_not_elementary` (H6) has the same-constants meaning: no elementary
 extension of `E` with the constants of `E` contains an antiderivative of `t`.
+
+**H6c** (`gaussian_not_elementary_algebraicClosure`, the README headline) has
+the plain meaning, at `C = AlgebraicClosure ℚ`: no elementary extension at
+all, new constants allowed. The constants of the model `C(x)(t)` are `C`
+(`constantsAlgClosed_gaussianModel`), so H7 (Bronstein Thm 5.5.2) turns an
+antiderivative in any elementary extension into a Liouville form, H8 into
+one with the same constants, and H6′ rules that out.
 -/
 
 namespace Risch
@@ -138,5 +146,85 @@ theorem gaussian_not_elementary_algebraicClosure_sameConstants :
   letI : Differential (AlgebraicClosure ℚ) := ⟨0⟩
   letI : Fact (∀ c : AlgebraicClosure ℚ, c′ = 0) := ⟨fun _ => rfl⟩
   gaussian_not_elementary_model (AlgebraicClosure ℚ)
+
+section Plain
+
+variable (C : Type u) [Field C] [CharZero C] [Differential C] [Fact (∀ c : C, c′ = 0)]
+
+local notation "φ" => algebraMap C[X] (RatFunc C)
+
+/-- The constants of `C(x)` (with `d/dx` and `C` constant) are `C`. -/
+lemma ratFunc_mem_range_of_deriv_eq_zero {y : RatFunc C} (hy : y′ = 0) :
+    y ∈ (algebraMap C (RatFunc C)).range :=
+  modelNoNewConstants_of_primitive 1
+    (fun v hv => one_ne_zero (hv.symm.trans ((Fact.out : ∀ c : C, c′ = 0) v))) y
+    (by rw [← ratFunc_deriv_eq_monomialDerivation]; exact hy)
+
+omit [CharZero C] in
+lemma ratFunc_deriv_algebraMap (c : C) : (algebraMap C (RatFunc C) c)′ = 0 := by
+  rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, ratFunc_deriv_eq_monomialDerivation,
+    monomialDerivation_algebraMap_polynomial]
+  simp [(Fact.out : ∀ c : C, c′ = 0)]
+
+/-- The constants of the Gaussian model `C(x)(t)`, `t′ = −2x·t`, are `C`. -/
+theorem gaussianModel_mem_range_of_deriv_eq_zero
+    {y : MonomialExt (RatFunc C) (Polynomial.C (-2 * RatFunc.X) * X)} (hy : y′ = 0) :
+    y ∈ (algebraMap C (MonomialExt (RatFunc C) (Polynomial.C (-2 * RatFunc.X) * X))).range := by
+  have hg : (-RatFunc.X ^ 2 : RatFunc C)′ = -2 * RatFunc.X := by
+    rw [Derivation.map_neg, Derivation.leibniz_pow, deriv_X]
+    simp only [nsmul_eq_mul, Nat.cast_ofNat, smul_eq_mul]
+    ring
+  have ht : (MonomialExt.t : MonomialExt (RatFunc C) (Polynomial.C (-2 * RatFunc.X) * X))′ =
+      algebraMap (RatFunc C) _ (-RatFunc.X ^ 2 : RatFunc C)′ * MonomialExt.t := by
+    rw [hg]
+    exact MonomialExt.deriv_t_of_eq_C_mul_X rfl
+  have hnc := noNewConstants_of_exponential _ _ ht (MonomialExt.transcendental_t _) (by
+    rw [hg, neg_two_X_eq]
+    exact not_isLogDerivRadical_algebraMap_polynomial (mul_ne_zero (by simp) X_ne_zero))
+  obtain ⟨z, rfl⟩ := hnc y (by rw [MonomialExt.adjoin_t]; trivial) hy
+  have hz : z′ = 0 := FaithfulSMul.algebraMap_injective (RatFunc C)
+    (MonomialExt (RatFunc C) (Polynomial.C (-2 * RatFunc.X) * X)) (by
+      rw [← deriv_algebraMap, hy, map_zero])
+  obtain ⟨c, rfl⟩ := ratFunc_mem_range_of_deriv_eq_zero C hz
+  exact ⟨c, (IsScalarTower.algebraMap_apply C (RatFunc C) _ c).symm⟩
+
+/-- S9 for the Gaussian model when `C` is algebraically closed. -/
+theorem constantsAlgClosed_gaussianModel [IsAlgClosed C] :
+    ConstantsAlgClosed (MonomialExt (RatFunc C) (Polynomial.C (-2 * RatFunc.X) * X)) := by
+  let E := MonomialExt (RatFunc C) (Polynomial.C (-2 * RatFunc.X) * X)
+  let e : C →+* Constants E := (algebraMap C E).codRestrict (Constants E) fun c => by
+    rw [mem_constants_iff, IsScalarTower.algebraMap_apply C (RatFunc C) E, deriv_algebraMap,
+      ratFunc_deriv_algebraMap, map_zero]
+  exact IsAlgClosed.of_ringEquiv C (Constants E) (RingEquiv.ofBijective e
+    ⟨fun a b h => FaithfulSMul.algebraMap_injective C E (congrArg Subtype.val h),
+      fun ⟨y, hy⟩ => by
+        obtain ⟨c, rfl⟩ := gaussianModel_mem_range_of_deriv_eq_zero C hy
+        exact ⟨c, rfl⟩⟩)
+
+/-- The plain meaning of H6′ over any algebraically closed `C` of
+characteristic 0: no elementary extension of the Gaussian model, with or
+without new constants, contains an antiderivative of `t`. -/
+theorem gaussian_not_elementary_model_anyConstants [IsAlgClosed C] :
+    ¬ HasElementaryIntegralAnyConstants
+      (MonomialExt (RatFunc C) (Polynomial.C (-2 * RatFunc.X) * X))
+      (MonomialExt.t : MonomialExt (RatFunc C) (Polynomial.C (-2 * RatFunc.X) * X)) :=
+  fun h => gaussian_not_elementary_model C (hasElementaryIntegral_of_liouville
+    (liouville_anyConstants (constantsAlgClosed_gaussianModel C) h))
+
+end Plain
+
+/-- **H6c**, the README headline: `exp(−x²)` has no antiderivative in any
+elementary extension of `C(x)(e^{−x²})`, `C = AlgebraicClosure ℚ`, with or
+without new constants. Closed, no hypotheses; statement-level `letI`, so no
+`Differential` instance is added. -/
+theorem gaussian_not_elementary_algebraicClosure :
+    letI : Differential (AlgebraicClosure ℚ) := ⟨0⟩
+    letI : Fact (∀ c : AlgebraicClosure ℚ, c′ = 0) := ⟨fun _ => rfl⟩
+    ¬ HasElementaryIntegralAnyConstants
+      (MonomialExt (RatFunc (AlgebraicClosure ℚ)) (Polynomial.C (-2 * RatFunc.X) * X))
+      MonomialExt.t :=
+  letI : Differential (AlgebraicClosure ℚ) := ⟨0⟩
+  letI : Fact (∀ c : AlgebraicClosure ℚ, c′ = 0) := ⟨fun _ => rfl⟩
+  gaussian_not_elementary_model_anyConstants (AlgebraicClosure ℚ)
 
 end Risch
