@@ -60,6 +60,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
 9. Every validation step (checker, cross-check script, test harness)
    must include negative controls: deliberately wrong inputs that it
    is shown to reject.
+10. Independent review sessions change no repo files. They work in
+    ~/scratch/review-<topic>/ and write their final report to
+    REPORT.md there, as well as printing it. The main session then
+    copies the report verbatim into notes/reviews/, adding how each
+    finding was resolved.
 
 ## Definitions need human sign-off
 
