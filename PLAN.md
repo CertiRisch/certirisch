@@ -377,7 +377,7 @@ Tasks (ADR 0004 "Ordered tasks"):
 - [x] T3: H1 (every `K(t)` is the model); `IsLiouville` transfer.
 - [x] T4: predicates `IsMonomial`, `IsLogarithmic`, `IsExponential`,
   `NoNewConstants`, `IsRegular`, `IsElementaryMonomial`, `IsLogDerivRadical`.
-- [ ] T5: monomial toolkit (Rosenlicht §4 Lemma, normal polynomials, pole
+- [x] T5: monomial toolkit (Rosenlicht §4 Lemma, normal polynomials, pole
   orders, partial fractions in `K(t)`).
 - [ ] T6: H2a, H2b (no new constants).
 - [ ] T7, T8: H3, `IsLiouville` for elementary monomials (log, exp).
