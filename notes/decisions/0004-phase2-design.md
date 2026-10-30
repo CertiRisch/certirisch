@@ -719,3 +719,41 @@ definition changed.
   scratch file behind the first draft had this error in the definition of
   `L₁`; the ADR text was not affected.
 
+
+## Implementation notes (T13–T15, 2026-10-30)
+
+Where the code departs from the plan above (Phase 2 review L1). No
+signed-off statement or definition changed.
+
+- **H8 (T13) skips integrable logarithms.** `exists_logExtension` adjoins
+  `log uᵢ` as a model step only when `uᵢ′/uᵢ` has no antiderivative in the
+  field built so far; otherwise it uses that antiderivative. Each adjoined
+  step then adds no constants by H2a. Every generator is a logarithm of an
+  element of `F`, so the tower's order is irrelevant.
+- **Cor. 3.3.2 without the Wronskian (T14).** The T14 row and Risk 5 list
+  Bronstein Lemma 3.3.5 (the Wronskian, p.88). It is not formalized:
+  `exists_const_dependence` proves Cor. 3.3.2 (p.89) by induction on the
+  support of a dependence (normalize, differentiate, recurse).
+- **Lemma 3.3.6 in the form used (T14).** `exists_const_specialization`
+  proves it for one equation and one inequation, not an arbitrary set `S`;
+  that is all Thm 5.5.2 needs. The polynomials are split along a basis of
+  the `Const(F)`-span of their coefficients, and Mathlib's
+  `MvPolynomial.vanishingIdeal_zeroLocus_eq_radical` is applied over
+  `Const(F)`.
+- **No finite generation of `Const(E)` (T14).** As planned, H7 rebases at
+  `M = F⟮Const(L)⟯` and collects only the finitely many constants the
+  Liouville data use. Bronstein's proof (p.145) uses
+  `Const(E) = C(a₁, …, a_m)`; the claim is true for elementary `E` but is
+  stated without proof there.
+- **Helper definitions (T14)**, in `Risch/Monomial/Specialize.lean`, not
+  `DifferentialAlgebra/`: `basisComponent` (the component of a polynomial
+  along a basis vector), `mvCoeffDeriv` (`κ_D` on several variables),
+  `liouvillePoly` (the polynomial whose vanishing is a Liouville identity).
+  None appears in a headline statement or S-definition (Phase 2 review §4).
+- **Added statements (not signed off as headlines):**
+  `elementary_iff_liouville_form` (H4 and H8), `HasElementaryIntegral.anyConstants`
+  (S7 ⇒ S8, in `Elementary.lean`), `hasElementaryIntegral_iff_anyConstants`
+  (S7 ↔ S8 under S9), and, behind H6c,
+  `gaussian_not_elementary_model_anyConstants` (any algebraically closed
+  `C`) and `constantsAlgClosed_gaussianModel`.
+- **Page citation.** Thm 5.5.2 is stated on p.144 and proved on p.145.
