@@ -1,13 +1,13 @@
 # ADR 0005: Phase 3 design: the transcendental Risch algorithm on exp/log towers
 
 **Date:** 2026-10-30
-**Status:** proposed. Q1–Q4 decided by the lead on 2026-10-30 (see
-"Decisions of the lead"); P0 done 2026-10-30 (see "P0 results"). S10–S17
-signed off conditionally (shape) on 2026-10-30; the conditions are addressed
-in "P0 review follow-ups". The independent review
-(`notes/reviews/2026-10-30-adr0005.md`) found two High, two Medium and seven
-Low issues; all are addressed in "ADR review revisions" below. S16 is **not**
-signed off (review M-2; task P7.5). No library code has been written.
+**Status:** **accepted** 2026-10-30, with the revisions after the
+independent review (`notes/reviews/2026-10-30-adr0005.md`). Signed off:
+S10–S15, S17 and the headline statements. **S16 is not signed off**; it is
+redesigned in task P7.5, together with the `unknown` evidence (M-1
+decision, below). History: Q1–Q4 decided ("Decisions of the lead"), P0
+("P0 results"), conditional sign-off ("P0 review follow-ups"), review
+("ADR review revisions"). No library code has been written.
 **Deciders:** project lead
 
 ## Context
@@ -524,9 +524,11 @@ How to read them:
   `unknown` cites an instance `(m, g, w)` on which the spec of Bronstein's
   heuristic (p.253) returns `failed`. *Residual gap:* the theorem does not
   say the instance arose from `f`. An algorithm that always cites one fixed
-  failing instance would satisfy it. Closing this needs a trace-level spec
-  of the run. For now the class-B exit relies on the per-example theorems
-  for non-triviality.
+  failing instance would satisfy it. *Lead's decision (2026-10-30):* close
+  it in P7.5 with a checked reduction chain from `f` to the instance, so that
+  `∫ f` is elementary iff the instance is solvable (`risch_unknown_sound`,
+  "Acceptance and the M-1 decision"). The fallback, if that proves
+  disproportionate, is the per-example caveat.
 - `risch_sound` takes `IsRegularTower T`. Without it, an irregular tower can
   have realizations when `C` has transcendentals (S12), and until P7
   `risch` does not detect them. Over `C` algebraic over `ℚ`, a realization
@@ -572,9 +574,10 @@ needed):
 - `v0.4`;
 - `risch_correct` on all regular exp/log towers, including
   `exists_realization` (P3) (lead, 2026-10-30);
-- the exponential pipeline P11, sound, with `risch_unknown_spec`: every
-  `unknown` cites an instance on which the p.253 heuristic fails (review
-  M-1; residual gap above);
+- the exponential pipeline P11, sound, with `risch_unknown_sound`: every
+  `unknown` carries a checked reduction chain from `f` to an instance on
+  which the p.253 heuristic fails, and `∫ f` is elementary iff that
+  instance is solvable (lead, 2026-10-30; fallback per the M-1 decision);
 - per-example theorems through the algorithm: the Gaussian (agreeing with
   H6c), `exp(x)/x`, and `exp(x)(1 + x)` positive. `sin x / x` is optional
   and not in the exit (Q4): it needs `i` in the base;
@@ -605,7 +608,7 @@ ends with:
 | P5 | Rothstein–Trager in `k(t)`, Thm 2.4.1 (task 12), root-sum evidence (D5, S15); residue criterion Thm 5.6.1, Lemmas 5.6.1–5.6.2, Thm 5.7.1 | P4 | proved; S15 tests | ~1,800 | 6–9 |
 | P6 | Linear algebra over `ℚ` with certificates (rank/inconsistency vectors); ConstantSystem (Lemma 7.1.2) | P2 | proved; tests | ~700 | 2–4 |
 | P7 | *After the exit (Q3).* Structure-theorem check: Thm 9.3.1 (via 9.2.1 / Kähler, or direct), Cor. 9.3.1, `checkTower` (D4, S13); converses of H2a/H2b (Thms 5.1.1–5.1.2) | P3, P6 | proved; S13 tests | ~2,000 | 8–14 |
-| P7.5 | **Redesign the negative certificate tree (S16), before P8** (review M-2). Node kinds for: (a) RDE and parametric-RDE non-existence in `k`, including PolyRischDECancelPrim's recursive `RischDE(b, lc(c))` (p.212) and NoCancel2's hand-back; (b) limited-integration non-existence, e.g. IntegratePrimitive's (5.13) failure (p.158); (c) negative answers of recognition oracles inside degree bounds (RdeBoundDegreePrim, ParamRdeBoundDegreePrim, pp.198, 228); coefficients in `k`, with ConstantSystem (pp.224–225) only as the last step; every node tied to `f` by its evidence (normal denominator, bound, SPDE data with Bézout evidence, ADR 0003 §6). Sanity test above level 0: `¬∫ log(log x)` | P0 | design written; **its own sign-off** | — | 1–2 |
+| P7.5 | **Redesign the negative certificate tree (S16), before P8** (review M-2). Node kinds for: (a) RDE and parametric-RDE non-existence in `k`, including PolyRischDECancelPrim's recursive `RischDE(b, lc(c))` (p.212) and NoCancel2's hand-back; (b) limited-integration non-existence, e.g. IntegratePrimitive's (5.13) failure (p.158); (c) negative answers of recognition oracles inside degree bounds (RdeBoundDegreePrim, ParamRdeBoundDegreePrim, pp.198, 228); coefficients in `k`, with ConstantSystem (pp.224–225) only as the last step; every node tied to `f` by its evidence (normal denominator, bound, SPDE data with Bézout evidence, ADR 0003 §6). Sanity test above level 0: `¬∫ log(log x)`. **Also (M-1 decision):** the `unknown` evidence, a checked reduction chain from `f` to the cited parametric-log-derivative instance, reusing the reduction nodes, with `risch_unknown_sound` elaborated. The task must produce an implementation estimate for this chain; if disproportionate, report (fallback: the per-example caveat) | P0 | design written; statements elaborated; estimate; **its own sign-off** | — | 2–3 (design only) |
 | P8 | RDE, shared stages: weak normalization, normal denominator, SPDE, NoCancel1/2, base-case bound (Thms 6.1.1–6.1.2, 6.4.1, Lemma 6.5.1, Cor. 6.3.1) | P4, P6 | proved; tests over `ℚ(x)` | ~1,800 | 6–9 |
 | P9 | Parametric RDE, limited integration (Thm/Cor. 7.2.1, LinearConstraints, ParSPDE), primitive cancellation, primitive bounds (Lemmas 6.3.2–6.3.3); CancelPrim (G3) | P8 | proved; tests | ~2,200 | 8–12 |
 | P10 | IntegratePrimitive (Thms 5.8.1–5.8.2); top-level recursion with termination; `risch_correct_logTower` | P5, P9 | `v0.4` headlines | ~1,200 | 4–6 |
@@ -685,6 +688,35 @@ As first asked:
 - **Q4: optional, not in the exit.**
 - **Q5: stays open.**
 - **R1** starts with a literature search (see the task table).
+
+### Acceptance and the M-1 decision (2026-10-30)
+
+- **Accepted** with the review revisions. Sign-off on S10–S15 and S17; S16
+  stays pending until P7.5.
+- **M-1 (the gap in `risch_unknown_spec`).** Neither accept the gap nor
+  write a full run-level spec. Instead, in P7.5, design the `unknown`
+  evidence as a **checked reduction chain** from `f` to the cited
+  parametric-log-derivative instance, reusing the S16 reduction nodes.
+  `unknown` then means:
+  - `∫ f` is elementary iff the cited instance is solvable; and
+  - the §7.3 heuristic failed on that instance.
+
+  This is **part of the exit**. If P7.5's estimate shows it is
+  disproportionate, report to the lead. The fallback is the per-example
+  caveat (the residual gap as recorded in "How to read them").
+- Sketch of the exit statement, to be elaborated and signed off in P7.5. It
+  replaces `risch_unknown_spec`. `PLDSolvable` is the existence of
+  `n ≠ 0`, `m` and `v ≠ 0` with `n·g = Dv/v + m·w` (7.37, p.250). Whether
+  solvability is stated over `Lvl (m+1)` or in realizations is fixed in
+  P7.5.
+
+  ```lean
+  theorem risch_unknown_sound (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+      (r : UnknownReason T) (h : risch T f = .unknown r) :
+      ∃ m hm g w, r = .parametricLogDeriv m hm g w ∧   -- with a checked chain
+        paramLogDerivHeuristic (T.prefix (m + 1) hm) g w = .failed ∧
+        ∀ C L ρ, (HasElementaryIntegral L (ρ.ρ f) ↔ PLDSolvable … g w)
+  ```
 
 ## P0 results (2026-10-30)
 
