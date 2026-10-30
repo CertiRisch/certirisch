@@ -69,6 +69,9 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
+| MON-0a | Definition: the derivation `κ_D + w·d/dt` of `K(t)` extending `D` with `t ↦ w` | Bronstein SI-I Thm 3.2.2, p.81 (existence; ADR 0004 S1) | `Risch.monomialDerivation`, `Risch.coeffDerivation`, `Risch.monomialDerivation_eq_coeffDerivation_add` | `proved` |
+| MON-0b | Uniqueness of that derivation | Bronstein SI-I Thm 3.2.2, p.81 (uniqueness) | `Risch.monomialDerivation_unique` | `proved` |
+| MON-0c | For `K` with the zero derivation, `w = 1` gives Phase 1's `d/dt` | consistency (ADR 0004 D1) | `Risch.monomialDerivation_one` | `proved` |
 | MON-1 | Definition: primitive monomial (`D t ∈ K`) | Bronstein SI-I Def. 5.1.1, p.129 (primitive); Def. 3.4.1, p.91 (monomial) | `Risch.IsPrimitive` | `todo` |
 | MON-2 | Definition: hyperexponential monomial (`D t / t ∈ K`) | Bronstein SI-I Def. 5.1.1, p.129 (hyperexponential); Def. 3.4.1, p.91 (monomial) | `Risch.IsHyperexponential` | `todo` |
 | MON-3 | Definition: logarithmic / exponential monomial | Risch 1969 §1; Bronstein SI-I Def. 5.1.3, p.133 (logarithm, exponential, elementary monomial) | `Risch.IsLogarithmic`, `Risch.IsExponential` | `todo` |
