@@ -1,0 +1,79 @@
+import Risch.DifferentialAlgebra.MonomialExt
+
+/-!
+# Diamond checks for `Algebra R (MonomialExt K η)` (ADR 0004, T2 exit)
+
+Record of what holds on Mathlib v4.35.0. The failing checks are wrapped in
+`fail_if_success`, so this file breaks (and must be revisited) if they start
+to hold.
+
+* `R = K`: the field-restricted instance equals Mathlib's
+  `RatFunc.instAlgebraOfPolynomial K K` by `rfl` at default transparency,
+  **not** at instance transparency. `Derivation.leibniz` rewrites.
+* `R = ℚ`: once `MonomialExt K η` has `CharZero`, instance search finds
+  `DivisionRing.toRatAlgebra`, which is **not** definitionally equal to the
+  field-restricted instance, even with `with_unfolding_all`; they are equal
+  only propositionally (`Subsingleton.elim`). Mathlib's `RatFunc K` has the
+  same diamond. `Derivation.leibniz` rewrites either way.
+-/
+
+namespace Risch.MonomialExtDiamond.Test
+
+open Polynomial
+open scoped Differential
+
+noncomputable section
+
+variable {K : Type} [Field K] (η : K[X])
+
+/-- `R = K`: definitional at default transparency. -/
+example : @Eq (Algebra K (RatFunc K)) (MonomialExt.instAlgebra η (R := K))
+    (RatFunc.instAlgebraOfPolynomial K K) := rfl
+
+/-- `R = K`: not at instance transparency. -/
+example : @Eq (Algebra K (RatFunc K)) (MonomialExt.instAlgebra η (R := K))
+    (RatFunc.instAlgebraOfPolynomial K K) := by
+  fail_if_success with_reducible_and_instances rfl
+  rfl
+
+section Q
+
+variable [CharZero K]
+
+local instance : CharZero (MonomialExt K η) := inferInstanceAs (CharZero (RatFunc K))
+
+/-- `R = ℚ`: not definitional, even unfolding everything; only propositional. -/
+example : @Eq (Algebra ℚ (MonomialExt K η)) (MonomialExt.instAlgebra η (R := ℚ))
+    DivisionRing.toRatAlgebra := by
+  fail_if_success with_unfolding_all rfl
+  exact Subsingleton.elim _ _
+
+/-- The same diamond already exists on Mathlib's `RatFunc K`. -/
+example : @Eq (Algebra ℚ (RatFunc K)) (RatFunc.instAlgebraOfPolynomial K ℚ)
+    DivisionRing.toRatAlgebra := by
+  fail_if_success with_unfolding_all rfl
+  exact Subsingleton.elim _ _
+
+end Q
+
+variable [Differential K]
+
+/-- `Derivation.leibniz` rewrites with `algebraMap K`. -/
+example (c : K) (x : MonomialExt K η) :
+    (algebraMap K (MonomialExt K η) c * x)′ =
+      algebraMap K _ c * x′ + x * (algebraMap K (MonomialExt K η) c)′ := by
+  rw [Derivation.leibniz]
+  simp only [smul_eq_mul]
+
+/-- `Derivation.leibniz` rewrites with `algebraMap ℚ` (here
+`DivisionRing.toRatAlgebra`, via the local `CharZero`). -/
+example [CharZero K] (q : ℚ) (x : MonomialExt K η) :
+    letI : CharZero (MonomialExt K η) := inferInstanceAs (CharZero (RatFunc K))
+    (algebraMap ℚ (MonomialExt K η) q * x)′ =
+      algebraMap ℚ _ q * x′ + x * (algebraMap ℚ (MonomialExt K η) q)′ := by
+  rw [Derivation.leibniz]
+  simp only [smul_eq_mul]
+
+end
+
+end Risch.MonomialExtDiamond.Test

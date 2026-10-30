@@ -43,4 +43,9 @@ example : ((RatFunc.X : RatFunc ℚ) ^ 2)′ = 2 * RatFunc.X := by
   rw [smoke_deriv_X]
   ring
 
+/-- ADR 0004 T0: Mathlib's Liouville development is reachable from `Risch`. -/
+example : IsLiouville (RatFunc ℚ) (RatFunc ℚ) := IsLiouville.rfl (RatFunc ℚ)
+
+example : IsLiouville ℚ ℚ := inferInstance
+
 end Risch

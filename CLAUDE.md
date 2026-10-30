@@ -144,7 +144,14 @@ Approved 2026-10-29 (independent review): scoped instances
 `integrateRational_integral_iff` (ADR 0003 §5), with Bronstein Thm
 2.4.1(i) moved to Phase 2 (task 12).
 
+Accepted 2026-10-30: ADR 0004 (Phase 2 design: `monomialDerivation`, the
+model `MonomialExt K η`, predicates S3–S9, statements H1–H8 and H6c,
+tasks T0–T16, milestone `v0.2` after T12). It closes formal-spec §7 Q3
+(towers are `IntermediateField`s inside `L`). The `Algebra ℚ` diamond on
+`MonomialExt` is accepted by test policy, like ADR 0003 §4
+(`notes/mathlib-diamond.md`); no Phase 2 statement mentions `algebraMap ℚ`.
+
 Need human decisions:
 
-- **`formal-spec.md` §7, still open:** Q3 (tower representation), Q5 (field
-  vs function statements), Q6 (certificate format).
+- **`formal-spec.md` §7, still open:** Q5 (field vs function statements),
+  Q6 (certificate format beyond rational integration).
