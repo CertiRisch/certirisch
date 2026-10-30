@@ -8,7 +8,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-tmp="$(mktemp -d)"
+# Fixtures go in ~/scratch, not /tmp (CLAUDE.md rule 8).
+mkdir -p "$HOME/scratch"
+tmp="$(mktemp -d "$HOME/scratch/check_axioms.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
 bridge="'CompPoly.CPolynomial.toPoly_add' depends on axioms: [propext]
