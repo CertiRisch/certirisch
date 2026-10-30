@@ -1,8 +1,9 @@
 # ADR 0005: Phase 3 design: the transcendental Risch algorithm on exp/log towers
 
 **Date:** 2026-10-30
-**Status:** proposed, awaiting review. Nothing here is signed off, and no
-code has been written for it.
+**Status:** proposed. Q1–Q4 decided by the lead on 2026-10-30 (see
+"Decisions of the lead"); P0 done 2026-10-30 (see "P0 results"). S10–S17
+and the headline statements await sign-off. No library code has been written.
 **Deciders:** project lead
 
 ## Context
@@ -219,12 +220,14 @@ Why not state results over the `ℚ`-tower:
 ### D2. Realizations, not a recursive model type
 
 A **realization** of a descriptor `T` in a differential field `L` with
-`[Algebra C L]` consists of:
-- a ring hom `ρ` from `T`'s executable elements into `L`, with:
-  - `ρ (D a) = (ρ a)′`;
-  - `ρ` mapping `ℚ` into `C`;
-  - `C` consisting of constants;
-- generation: `IntermediateField.adjoin C {ρ x, ρ t₁, …} = ⊤`.
+`[Algebra C L]` consists of (as elaborated in P0):
+- a ring hom `ρ` from the top level `Lvl n` into `L` with `ρ (D a) = (ρ a)′`
+  (`ρ` fixes `ℚ` automatically, being a ring hom);
+- `C` consists of constants, and **every constant of `L` is in `C`**;
+- `ρ x, ρ t₁, …, ρ tₙ` are **algebraically independent over `C`**;
+- generation: `IntermediateField.adjoin C (range ρ) = ⊤`.
+
+The last three fields were missing from the first draft; see "P0 results".
 
 Headline statements quantify over all realizations, as Phase 2's statements
 quantify over abstract `E` (ADR 0004 D3). Non-vacuity is a separate theorem:
@@ -237,10 +240,14 @@ sign-off one by one.
 
 ### D3. The executable representation
 
-Level `n` is a computable field `Elem T n`:
-- `Elem 0` is reduced fractions over `Risch.Poly ℚ`;
-- `Elem (n+1)` is reduced fractions over `Risch.Poly (Elem n)`;
+Level `n` is a computable field `Lvl n` (named `Elem T n` in the first
+draft; the carrier does not depend on `T`, see "P0 results"):
+- `Lvl 0` is reduced fractions over `Risch.Poly ℚ`;
+- `Lvl (n+1)` is reduced fractions over `Risch.Poly (Lvl n)`;
 - "reduced" means a monic denominator, coprime to the numerator.
+
+The tower fixes only the derivation `T.D : Derivation ℤ (Lvl n) (Lvl n)`, a
+value and not a `Differential` instance.
 
 Each level carries:
 - computable `Field`, `BEq` and `LawfulBEq` instances. The field axioms come
@@ -287,9 +294,13 @@ Proving Thm 9.3.1 (p.283) needs either:
 - a direct Liouville-style argument (*unverified* that one exists in the
   sources).
 
-**Fallback (milestone only):** the algorithm takes `IsRegularTower` as a
-hypothesis, and `checkTower` comes later. Per ADR 0004 Risk 1, that would
-not meet the Phase 3 exit.
+**Decided (Q3):** the Phase 3 exit takes `IsRegularTower T` as a
+hypothesis; `checkTower` (P7) is a separate milestone after the exit. Since
+P0, `IsRegularTower` is defined over `ℚ`, on the executable top level ("no
+new constants"; transcendence holds by construction). The transfer to `C`
+described above moves into `exists_realization` (P3). The completeness
+hypotheses are then those PLAN.md's exit already names: decidable constants,
+regular tower.
 
 ### D5. Algebraic residues: root-sum results with carried evidence
 
@@ -297,7 +308,8 @@ Phase 1 returned `needsAlgebraicExtension` for algebraic residues. A tower
 integrator cannot stop there: `∫ 1/(x² − 2)` is elementary (over `C`), and
 totality would fail on the simplest inputs. Proposal:
 - **Output.** The positive result may contain *root sums* `(R, S)` with
-  `R ∈ ℚ[z]` and `S ∈ Elem[z][t]`. They mean `Σ_{α ∈ C, R(α) = 0} α·log S(α, t)`.
+  `R ∈ ℚ[z]` and `S ∈ Lvl n[z]` (coefficients in the top level, which contains `t`). They
+  mean `Σ_{α ∈ C, R(α) = 0} α·log S(α)`.
 - **Production.** Producer code may compute them however it likes
   (Lazard–Rioboo–Trager in `#eval`).
 - **Evidence.** Each root sum carries polynomial identities modulo `R` that
@@ -314,11 +326,11 @@ theory is needed (G5).
 ### D6. Results and certificates
 
 ```lean
-inductive RischResult (T : Tower) (f : T.Elem) where
-  | integral (c : TowerIntegralCert T f)        -- checked; Liouville form
-  | notElementary (c : NonElemCert T f)          -- checked transcript
+inductive RischResult {n : ℕ} (T : Tower n) (f : Lvl n) where   -- as elaborated in P0
+  | integral (c : TowerIntegralCert T f) (h : checkTowerIntegral T f c = true)
+  | notElementary (c : NonElemCert n T f) (h : checkNonElem c = true)
   | unknown (r : UnknownReason)
-  | invalidTower (w : TowerRelation T)           -- D4
+  | invalidTower (w : TowerRelation T)           -- D4; from P7 on
 
 inductive UnknownReason where
   | parametricLogDeriv     -- G1: the §7.3 heuristic returned "failed"
@@ -365,8 +377,8 @@ inductive UnknownReason where
   fails. We claim no totality. Closing G1 is research item R1.
 
 This **changes the PLAN.md Phase 3 exit**: "the full exp/log tower class"
-becomes class A for totality and class B for soundness. That needs the
-lead's decision (Q1 below).
+becomes class A for totality and class B for soundness. Accepted by the lead
+(Q1); PLAN.md updated.
 
 ## Definitions needing sign-off
 
@@ -378,46 +390,75 @@ instance is proposed** (D2): executable levels have a computable derivation
 
 | # | Definition | Sanity tests (negative controls in bold) |
 |---|---|---|
-| S10 | `Tower`: descriptor (list of `log u` / `exp b` steps, each argument an `Elem` of the previous level) | `log x`; `exp(x²)`; `log log x`; **`log 0` rejected by construction** |
-| S11 | `Elem T n` (D3), its computable `Field`, `D`, and `toModel` | `x′ = 1`; `(log x)′ = 1/x`; `(exp(x²))′ = 2x·exp(x²)`; `D` is not zero on any level; **`1/2 ≠ 2/4` cannot occur (reduced)**; `toModel` commutes with `D` on random tests |
-| S12 | `Realization T C L` (D2) | exists for regular towers (model); two realizations of `log x` are isomorphic; **no realization of `log x` sends `t` to a constant** |
-| S13 | `checkTower`, `IsRegularTower T` | `log x`, `log(x+1)` pass; **`log(x²)` beside `log x` fails with `t₂ − 2t₁` constant**; **`exp(log x)` fails, algebraic over the tower**; **`log(exp x)` fails** |
-| S14 | `TowerIntegralCert`, `checkTowerIntegral` | `∫ 1/(x log x)`; `∫ exp(x)·(1 + x)`; **wrong `v` rejected**; **`c = 0` hack rejected** |
-| S15 | Root sums and their evidence (D5) | `∫ 1/(x² − 2)` with `R = 8z² − 1`; **evidence for the wrong `S` rejected**; **an `R` with a root that is not a residue rejected** |
-| S16 | `NonElemCert`, `checkNonElem` | `exp(x²)` (Gaussian, agrees with H6c); `1/log x`; `exp(x)/x`; **the certificate tree for an integrable `f` cannot check** (mutation tests) |
-| S17 | `RischResult`, `UnknownReason`, `TowerRelation` | `unknown` is never returned on class-A corpus inputs; **`internalError` unreachable** (proved) |
+| S10 | `Step n` (`log u` with a proof `u ≠ 0`, or `exp b`; `u, b : Lvl n`); `Tower : ℕ → Type` (`base`, `snoc T s`); `Tower.IsLogTower` | `log x`; `exp(x²)`; `log log x`; **`log 0` rejected by construction**; `logX.IsLogTower` by `trivial`, **`¬ gauss.IsLogTower`** |
+| S11 | `Frac K` (reduced `RatFn K`, a subtype), `Lvl n`, `Lvl.up`, `Lvl.x`, `Lvl.t`, `Lvl.gens`; `Model n` (iterated `RatFunc`), `toModel : Lvl n ≃+* Model n`; `Tower.D` | `x′ = 1`; `(log x)′ = 1/x`; `(exp(x²))′ = 2x·exp(x²)`; `(log log x)′ = 1/(x log x)`; **`(log x)′ ≠ 0`**; **`1/2 ≠ 2/4` cannot occur (reduced)**; `toModel` commutes with `D` on random tests; `Lvl (n+1) = Frac (Lvl n)` and its `Field` instance hold by `rfl` (**`Lvl (n+1) = Lvl n` by `rfl` is rejected**) |
+| S12 | `Realization T C L` (D2, with the P0 fields) | exists for regular towers (`exists_realization`); two realizations of `log x` are isomorphic; **no realization of `log x` sends `t` to a constant**; **irregular towers have none** (`isEmpty_realization`) |
+| S13 | `IsRegularTower T` (every `a : Lvl n` with `T.D a = 0` is rational); `TowerRelation T` (a new constant, with proofs); `checkTower` (P7) | `log x`, `log log x` regular; **`log x`, `log(x²)`: `t₂ − 2t₁` is a new constant**; **`exp(log x)`: `t₂/x` is a new constant**; **`log(exp x)` irregular** |
+| S14 | `TowerIntegralCert T f` (`v`, rational logs `(cᵢ, uᵢ)`, root sums), `checkTowerIntegral` | `∫ 1/(x log x)`; `∫ exp(x)·(1 + x)`; **wrong `v` rejected**; **`c = 0` hack rejected** |
+| S15 | `RootSum n` (`R : Poly ℚ`, `S : Poly (Lvl n)` in `z`, evidence) and `RootSum.eval` (sum over the roots of `R` in `C`, with multiplicity) | `∫ 1/(x² − 2)` with `R = 8z² − 1`; **evidence for the wrong `S` rejected**; **an `R` with a root that is not a residue rejected**; **a non-squarefree `R` rejected** (`eval` counts multiplicity) |
+| S16 | `NonElemCert n T f` (`residue`, `rde`, `down` to the prefix tower), `checkNonElem` | `exp(x²)` (Gaussian, agrees with H6c); `1/log x`; `exp(x)/x`; **the certificate tree for an integrable `f` cannot check** (mutation tests) |
+| S17 | `RischResult T f` (constructors carry the checker's `= true` proof), `UnknownReason`, `TowerRelation` | `unknown` is never returned on class-A corpus inputs; **`internalError` unreachable on regular towers** (proved) |
+
+The evidence records inside `RootSum`, `ResidueEvidence` and `RdeEvidence`
+are placeholders in P0. Sign-off now covers the shape (S15, S16); their exact
+fields come back for sign-off with P5, P8 and P12.
 
 ## Headline statements (sign-off)
 
-**These are sketches.** They have not been elaborated against Lean.
-Elaborating them with `sorry` proofs in a scratch file is the first step of
-P0, before sign-off, as was done for ADR 0004. Names are proposals.
+**Elaborated in P0** (2026-10-30) with `sorry` proofs, against the pinned
+Mathlib and the current library; the full scratch file is in the appendix.
+Names are proposals.
 
 ```lean
-/-- Soundness. `C` algebraically closed, char 0; `ρ` any realization. -/
-theorem risch_sound (T : Tower) (f : T.top) {C L : Type u} [Field C] [IsAlgClosed C]
-    [CharZero C] [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L) :
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+theorem checkTowerIntegral_sound {n : ℕ} {T : Tower n} {f : Lvl n} {c : TowerIntegralCert T f}
+    (h : checkTowerIntegral T f c = true) (ρ : Realization T C L) :
+    ρ.ρ f = (ρ.ρ c.v)′ + (c.logs.map fun p => (p.1 : L) * Differential.logDeriv (ρ.ρ p.2)).sum
+      + (c.roots.map (RootSum.eval ρ)).sum
+
+theorem checkNonElem_sound {n : ℕ} {T : Tower n} {f : Lvl n} {c : NonElemCert n T f}
+    (h : checkNonElem c = true) (ρ : Realization T C L) :
+    ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
+
+theorem risch_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :
     match risch T f with
-    | .integral _       => HasElementaryIntegral L (ρ f)
-    | .notElementary _  => ¬ HasElementaryIntegralAnyConstants L (ρ f)
-    | .invalidTower _   => ¬ IsRegularTower T
-    | .unknown _        => True
+    | .integral _ _ => HasElementaryIntegral L (ρ.ρ f)
+    | .notElementary _ _ => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
+    | .invalidTower _ => ¬ IsRegularTower T
+    | .unknown _ => True
 
-/-- Totality on log towers (class A). -/
-theorem risch_ne_unknown_of_logTower (T : Tower) (hT : T.IsLogTower) (f : T.top) :
-    ∀ r, risch T f ≠ .unknown r
+theorem risch_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (hreg : IsRegularTower T) (f : Lvl n) (r : UnknownReason) :
+    risch T f ≠ .unknown r
 
-/-- `internalError` never occurs (as Phase 1's `integrateRational_ne_internalError`). -/
-theorem risch_ne_internalError (T : Tower) (f : T.top) : risch T f ≠ .unknown .internalError
+theorem risch_ne_internalError {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    risch T f ≠ .unknown .internalError
 
-/-- Non-vacuity: every regular tower has a realization over every such `C`. -/
-theorem exists_realization (T : Tower) (hT : IsRegularTower T) (C : Type u) [Field C]
-    [IsAlgClosed C] [CharZero C] : ∃ (L : Type u) (_ : Field L) (_ : Differential L)
-    (_ : Algebra C L), Nonempty (Realization T C L)
+theorem exists_realization {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] :
+    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)
 
-/-- Checker soundness (once for all inputs). -/
-theorem checkTowerIntegral_sound … ; theorem checkNonElem_sound …
+theorem isEmpty_realization {n : ℕ} (T : Tower n) (hT : ¬ IsRegularTower T) (C L : Type u)
+    [Field C] [CharZero C] [Field L] [Differential L] [Algebra C L] :
+    IsEmpty (Realization T C L)
+
+-- P7, separate milestone (Q3)
+theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
+    checkTower T = none ↔ IsRegularTower T
 ```
+
+How to read them:
+- `risch_sound` needs no regularity hypothesis: an irregular tower has no
+  realization (`isEmpty_realization`), so the statement is vacuous there.
+  Non-vacuity on regular towers is `exists_realization`.
+- The `invalidTower` case is immediate, because `TowerRelation` carries its
+  proofs. Until P7, `risch` does not return `invalidTower`.
+- `.integral` gives S7 (same constants) because `L`'s constants are `C`,
+  which is algebraically closed (H8). `.notElementary` gives ¬S8, the
+  stronger negative.
 
 **Supporting statements** (these fix the interfaces):
 
@@ -435,10 +476,11 @@ executable code and specifications are separate).
 
 ## Exit criteria
 
-**Milestone `v0.4` (log towers).** P0–P10 and P12–P14 restricted to
-class A (P11, exp-case RDE, is not needed):
+**Milestone `v0.4` (log towers).** P0–P6, P8–P10 and P12–P13 restricted
+to class A (P7 is after the exit, per Q3; P11, exp-case RDE, is not
+needed):
 - `risch_sound` for log towers;
-- `risch_ne_unknown_of_logTower`;
+- `risch_ne_unknown_of_logTower`, with `IsRegularTower T` as a hypothesis;
 - `exists_realization`;
 - the class-A corpus passes;
 - positive and negative per-example theorems: `∫ 1/(x log x)`, `∫ log x`,
@@ -450,11 +492,15 @@ class A (P11, exp-case RDE, is not needed):
 - the exponential pipeline P11, sound, with `unknown .parametricLogDeriv`
   only from the §7.3 heuristic;
 - per-example theorems through the algorithm: the Gaussian (agreeing with
-  H6c), `exp(x)/x`, and `exp(x)(1 + x)` positive. `sin x / x` depends
-  on Q4, since it needs `i` in the base;
+  H6c), `exp(x)/x`, and `exp(x)(1 + x)` positive. `sin x / x` is optional
+  and not in the exit (Q4): it needs `i` in the base;
 - the full corpus has no `internalError`, and every `unknown` is logged.
 
 R1 (closing G1) is not an exit requirement.
+
+**Milestone after the exit: tower check.** P7: `checkTower`,
+`checkTower_eq_none_iff`, and `risch` returning `invalidTower`, which drops
+the `IsRegularTower` hypothesis from the totality theorems.
 
 ## Ordered tasks
 
@@ -467,21 +513,21 @@ ends with:
 
 | # | Task | Depends on | Exit criterion | Size | Weeks |
 |---|---|---|---|---|---|
-| P0 | Elaborate the statements with `sorry` in scratch; sign-off on S10–S17 and the headlines; Q1–Q5 answered | — | approved | — | — |
-| P1 | **Spike:** `Elem` for two levels (`ℚ(x)(log x)`); computable field via `Function.Injective.field`; `#eval` timing of normalization; `decide +kernel` timing of a cross-multiplied derivative check | P0 | measured; go/no-go recorded in this ADR | ~600 | 2–3 |
-| P2 | `Tower`, `Elem T n` for all `n`, derivation, `toModel` (S10, S11) | P1 | S11 tests | ~1,200 | 4–6 |
-| P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport) (S12) | P2 | proved; S12 tests | ~700 | 3–4 |
+| P0 | Elaborate the statements with `sorry` in scratch; sign-off on S10–S17 and the headlines; Q1–Q5 answered | — | approved | — | — (elaborated 2026-10-30; Q1–Q4 decided; sign-off pending) |
+| P1 | **Spike:** `Lvl` for two levels (`ℚ(x)(log x)`); computable field via `Function.Injective.field`; `#eval` timing of normalization; `decide +kernel` timing of a cross-multiplied derivative check | P0 | measured; go/no-go recorded in this ADR | ~600 | 2–3 |
+| P2 | `Tower`, `Lvl n` for all `n`, derivation, `toModel` (S10, S11) | P1 | S11 tests | ~1,200 | 4–6 |
+| P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport), including the new base-change lemma: no new constants over `ℚ` implies none over `C` (D4); `isEmpty_realization` (S12) | P2 | proved; S12 tests | ~1,000 | 4–6 |
 | P4 | Hermite reduction in `k(t)` (Thm 5.3.1): spec, executable, agreement | P2 | proved; tests on `ℚ(x)(log x)` | ~900 | 3–5 |
 | P5 | Rothstein–Trager in `k(t)`, Thm 2.4.1 (task 12), root-sum evidence (D5, S15); residue criterion Thm 5.6.1, Lemmas 5.6.1–5.6.2, Thm 5.7.1 | P4 | proved; S15 tests | ~1,800 | 6–9 |
 | P6 | Linear algebra over `ℚ` with certificates (rank/inconsistency vectors); ConstantSystem (Lemma 7.1.2) | P2 | proved; tests | ~700 | 2–4 |
-| P7 | Structure-theorem check: Thm 9.3.1 (via 9.2.1 / Kähler, or direct), Cor. 9.3.1, `checkTower` (D4, S13); converses of H2a/H2b (Thms 5.1.1–5.1.2) | P3, P6 | proved; S13 tests | ~2,000 | 8–14 |
+| P7 | *After the exit (Q3).* Structure-theorem check: Thm 9.3.1 (via 9.2.1 / Kähler, or direct), Cor. 9.3.1, `checkTower` (D4, S13); converses of H2a/H2b (Thms 5.1.1–5.1.2) | P3, P6 | proved; S13 tests | ~2,000 | 8–14 |
 | P8 | RDE, shared stages: weak normalization, normal denominator, SPDE, NoCancel1/2, base-case bound (Thms 6.1.1–6.1.2, 6.4.1, Lemma 6.5.1, Cor. 6.3.1) | P4, P6 | proved; tests over `ℚ(x)` | ~1,800 | 6–9 |
 | P9 | Parametric RDE, limited integration (Thm/Cor. 7.2.1, LinearConstraints, ParSPDE), primitive cancellation, primitive bounds (Lemmas 6.3.2–6.3.3); CancelPrim (G3) | P8 | proved; tests | ~2,200 | 8–12 |
 | P10 | IntegratePrimitive (Thms 5.8.1–5.8.2); top-level recursion with termination; `risch_sound` for log towers; totality on class A | P5, P7, P9 | `v0.4` headlines | ~1,200 | 4–6 |
 | P11 | Exponential case: special denominator, bound, CancelExp, the §7.3 heuristic (sound "failed"), IntegrateHyperexponential (Thms 5.9.1–5.9.2) | P10 | sound, as in the exit | ~2,000 | 7–11 |
 | P12 | Certificates: `TowerIntegralCert`, `NonElemCert`, checkers, soundness (S14, S16); per-example theorems | P10 (P11 for exp) | proved; mutation tests | ~1,500 | 5–7 |
 | P13 | Corpus: exp/log smoke set (SymPy's `risch` tests, Bronstein's examples), with licences recorded | P10 | runs; results logged | ~400 | 1–2 |
-| R1 | *Research, not an exit item:* close G1. Options: (a) prove Ex. 7.1's generalized Lemma 7.3.1 and the recursive completion (p.253); (b) prove Bronstein's p.255 claim and use Cor. 9.3.1 | P11 | either totality on class B, or a documented obstruction | ? | 6–20+ |
+| R1 | *Research, not an exit item:* close G1. Step 1 (lead, 2026-10-30): a literature search on the parametric logarithmic derivative problem since Bronstein, starting from `sources/` (Raab–Singer, Du–Gao–Li–Li), reporting what is there before proposing anything. Options from Bronstein alone: (a) prove Ex. 7.1's generalized Lemma 7.3.1 and the recursive completion (p.253); (b) prove Bronstein's p.255 claim and use Cor. 9.3.1 | P11 | either totality on class B, or a documented obstruction | ? | 6–20+ |
 
 ## Estimates
 
@@ -526,6 +572,8 @@ ends with:
 
 ## Questions for the lead
 
+As first asked:
+
 - **Q1.** Accept D7: totality on log towers, and soundness only (with
   `unknown`) for exponentials, changing the PLAN.md Phase 3 exit?
 - **Q2.** Accept D5 (root sums with carried evidence), which brings Phase 2
@@ -538,6 +586,61 @@ ends with:
 - **Q5.** formal-spec §7 Q5 (field vs function statements) and Q6
   (certificate formats beyond rational integration). This ADR answers Q6
   as D6 and leaves Q5 open.
+
+### Decisions of the lead (2026-10-30)
+
+- **Q1: accepted.** Totality for log towers; exponentials sound, with
+  `unknown`. PLAN.md's Phase 3 exit is updated.
+- **Q2: accepted.** Root sums with evidence (D5); task 12 is in Phase 3.
+- **Q3: hypothesis for the exit.** P7, the tower check, is a separate
+  milestone after the exit.
+- **Q4: optional, not in the exit.**
+- **Q5: stays open.**
+- **R1** starts with a literature search (see the task table).
+
+## P0 results (2026-10-30)
+
+The definitions S10–S17 and every headline statement were written in
+`~/scratch/p0/P0.lean` with `sorry` bodies and proofs and checked with
+`lake env lean` against the pinned toolchain and the current library
+(appendix). The file elaborates with no errors; the only warnings are
+`declaration uses 'sorry'`. Negative control: two deliberately false
+`example`s added to a copy (`Lvl (n + 1) = Lvl n := rfl`,
+`gauss.IsLogTower := trivial`) were rejected, two errors.
+
+What did not elaborate, or turned out wrong, and what changed:
+
+1. **`Elem T n` cannot be defined as drafted.** The draft makes the tower
+   and its elements mutually dependent (each step's argument is an element
+   of the previous level), which needs induction-recursion; Lean 4 does
+   not have it. *Fix:* the carrier `Lvl n` depends only on `n`, the tower
+   is `Tower : ℕ → Type` with steps over `Lvl n`, and the tower fixes only
+   the derivation `T.D`. This also makes `Lvl` reusable across towers.
+2. **Instances on a recursively defined type.** `Field (Lvl n)` for variable
+   `n` needs the type and its instances defined together. *Fix:* a bundled
+   `LevelData` (carrier, `Field`, `DecidableEq`) defined by recursion;
+   `Lvl (n+1) = Frac (Lvl n)` and the `Field` instance agree by `rfl`.
+   `Model n` is bundled the same way. Whether this is fast enough is P1.
+3. **The realization was too weak.** Without "every constant of `L` is in
+   `C`", `HasElementaryIntegral L` is S7 over the wrong constants. Without
+   algebraic independence of `ρ x, ρ tᵢ` over `C`, a realization could
+   collapse the tower (send `t` to an element algebraic over `C(x)`), and
+   no ℚ-computation would transfer. Both are now fields (D2). Consequence:
+   irregular towers have no realization (`isEmpty_realization`). Open for
+   sign-off: whether independence follows from the other fields on regular
+   towers, so it could be dropped.
+4. **Regularity is now intrinsic, over `ℚ`.** `IsRegularTower T`: every
+   `a : Lvl n` with `T.D a = 0` is rational. Transcendence is automatic in
+   `Lvl`. The ℚ-to-`C` transfer that D4 argued informally becomes a proof
+   obligation of `exists_realization` (P3, re-estimated). Its source is
+   *unverified*: I have not found it stated in Bronstein; it is a
+   linear-disjointness argument over the constants.
+5. **`RootSum.eval` needs `CharZero C`** (for `algebraMap ℚ C`). It sums
+   over the roots of `R` in `C` with multiplicity, so the checker must also
+   verify that `R` is squarefree (new S15 negative control).
+6. **Regularity hypotheses (Q3).** `risch_ne_unknown_of_logTower` and
+   `risch_ne_internalError` take `IsRegularTower T`. `risch_sound` does not
+   need it (point 3).
 
 ## Consequences (if accepted)
 
@@ -552,3 +655,313 @@ ends with:
   formalized.
 - **Phase 1/2:** nothing changes. Phase 2's optional T16 (`exp(x)/x`,
   `sin x / x`) is subsumed by the Phase 3 exit examples.
+
+## Appendix: the P0 scratch file
+
+`~/scratch/p0/P0.lean`, verbatim, as elaborated on 2026-10-30. Scratch only:
+it contains `sorry` and is not part of the build.
+
+```lean
+import Risch
+
+/-!
+# ADR 0005, task P0: S10–S17 and the headline statements, elaborated with `sorry`
+
+Scratch only. Every `sorry` here is either a definition body (P1/P2 work) or a
+proof. The point is that the *statements* typecheck against the pinned Mathlib
+and the existing library.
+-/
+
+open scoped Differential
+open CompPoly CPolynomial
+
+namespace Risch.P0
+
+universe u
+
+/-! ## S11. Executable levels -/
+
+/-- Reduced fractions over `Poly K`: monic denominator, coprime to the numerator. -/
+def Frac (K : Type) [Field K] [DecidableEq K] : Type := {f : RatFn K // f.IsReduced}
+
+instance (K : Type) [Field K] [DecidableEq K] : DecidableEq (Frac K) :=
+  inferInstanceAs (DecidableEq {f : RatFn K // f.IsReduced})
+
+/-- Field instance for reduced fractions. P1: `Function.Injective.field` along
+`toRatFunc`. -/
+instance (K : Type) [Field K] [DecidableEq K] : Field (Frac K) := sorry
+
+/-- A level: the carrier with its instances, bundled so that `Lvl n` can be
+defined by recursion on `n` with instances available for variable `n`. -/
+structure LevelData where
+  carrier : Type
+  [field : Field carrier]
+  [deq : DecidableEq carrier]
+
+/-- Level `0` is `ℚ(x)`; level `n+1` is reduced fractions over level `n`. -/
+def levelData : ℕ → LevelData
+  | 0 => ⟨Frac ℚ⟩
+  | n + 1 =>
+    letI := (levelData n).field
+    letI := (levelData n).deq
+    ⟨Frac (levelData n).carrier⟩
+
+/-- **S11.** The executable field at level `n`. It does not depend on the tower:
+the tower only fixes the derivation. -/
+abbrev Lvl (n : ℕ) : Type := (levelData n).carrier
+
+instance (n : ℕ) : Field (Lvl n) := (levelData n).field
+instance (n : ℕ) : DecidableEq (Lvl n) := (levelData n).deq
+
+/-- The inclusion of level `n` into level `n+1` (constant polynomials). -/
+def Lvl.up {n : ℕ} : Lvl n →+* Lvl (n + 1) := sorry
+
+/-- `x` at every level. -/
+def Lvl.x : (n : ℕ) → Lvl n
+  | 0 => sorry
+  | n + 1 => Lvl.up (Lvl.x n)
+
+/-- The newest generator `tₙ₊₁` at level `n+1`. -/
+def Lvl.t (n : ℕ) : Lvl (n + 1) := sorry
+
+/-- The noncomputable model: iterated `RatFunc`, bundled as for `Lvl`. -/
+structure ModelData where
+  carrier : Type
+  [field : Field carrier]
+
+noncomputable def modelData : ℕ → ModelData
+  | 0 => ⟨RatFunc ℚ⟩
+  | n + 1 =>
+    letI := (modelData n).field
+    ⟨RatFunc (modelData n).carrier⟩
+
+abbrev Model (n : ℕ) : Type := (modelData n).carrier
+
+noncomputable instance (n : ℕ) : Field (Model n) := (modelData n).field
+
+/-- **S11.** The executable level is the model, as a ring. -/
+noncomputable def toModel (n : ℕ) : Lvl n ≃+* Model n := sorry
+
+/-! ## S10. Tower descriptors -/
+
+/-- One step over level `n`. `log 0` is rejected by construction. -/
+inductive Step (n : ℕ) where
+  | log (u : Lvl n) (hu : u ≠ 0)
+  | exp (b : Lvl n)
+
+/-- **S10.** A tower descriptor with `n` steps over `ℚ(x)`. -/
+inductive Tower : ℕ → Type where
+  | base : Tower 0
+  | snoc {n : ℕ} (T : Tower n) (s : Step n) : Tower (n + 1)
+
+/-- **S11.** The derivation of the tower on its top level. A value, not a
+`Differential` instance (D2). `x′ = 1`; `t′ = u′/u` or `t′ = b′·t`. -/
+def Tower.D : {n : ℕ} → Tower n → Derivation ℤ (Lvl n) (Lvl n) := sorry
+
+/-- Every step is a logarithm (class A, D7). -/
+def Tower.IsLogTower : {n : ℕ} → Tower n → Prop
+  | 0, .base => True
+  | _, .snoc T (.log _ _) => T.IsLogTower
+  | _, .snoc _ (.exp _) => False
+
+/-! ## S13. Regularity -/
+
+/-- **S13.** No new constants: every constant of the top level is rational.
+Transcendence of each `tᵢ` holds by construction (each level is a field of
+fractions), so this is all of "regular" over `ℚ`. -/
+def IsRegularTower {n : ℕ} (T : Tower n) : Prop :=
+  ∀ a : Lvl n, T.D a = 0 → ∃ q : ℚ, a = (q : Lvl n)
+
+/-- **S17.** A witness that the tower is not regular: a new constant. -/
+structure TowerRelation {n : ℕ} (T : Tower n) where
+  a : Lvl n
+  deriv_eq : T.D a = 0
+  not_rat : ∀ q : ℚ, a ≠ (q : Lvl n)
+
+/-- P7 (separate milestone, Q3): the Cor. 9.3.1 check. -/
+def checkTower {n : ℕ} (T : Tower n) : Option (TowerRelation T) := sorry
+
+/-- The generators `x, t₁, …, tₙ` of the top level. -/
+def Lvl.gens : (n : ℕ) → Fin (n + 1) → Lvl n
+  | 0 => fun _ => Lvl.x 0
+  | n + 1 => Fin.lastCases (Lvl.t n) (fun i => Lvl.up (Lvl.gens n i))
+
+/-! ## S12. Realizations -/
+
+/-- **S12.** A realization of `T` over the constants `C` in `L`: a differential
+embedding of the top level, generating `L` over `C`, with constants exactly `C`,
+and with `x, t₁, …, tₙ` algebraically independent over `C`. -/
+structure Realization {n : ℕ} (T : Tower n) (C L : Type u) [Field C] [Field L]
+    [Differential L] [Algebra C L] where
+  ρ : Lvl n →+* L
+  deriv : ∀ a, ρ (T.D a) = (ρ a)′
+  const : ∀ c : C, (algebraMap C L c)′ = 0
+  constants : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range
+  indep : AlgebraicIndependent C (fun i => ρ (Lvl.gens n i))
+  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤
+
+/-! ## S15. Root sums -/
+
+/-- **S15.** `Σ_{R(α) = 0} α·log S(α)`, with `S ∈ (top level)[z]`, and evidence
+that `S(α) = gcd(a − α·Dd, d)` for every root. Evidence fields: P5. -/
+structure RootSum (n : ℕ) where
+  R : Poly ℚ
+  S : Poly (Lvl n)
+  a : Poly (Lvl n)
+  d : Poly (Lvl n)
+  bezoutA : Poly (Poly (Lvl n))
+  bezoutB : Poly (Poly (Lvl n))
+  quotients : List (Poly (Poly (Lvl n)))
+
+/-- The value of a root sum in a realization, as an element of the Liouville form. -/
+noncomputable def RootSum.eval {n : ℕ} {T : Tower n} {C L : Type u} [Field C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (ρ : Realization T C L) (r : RootSum n) : L :=
+  (((r.R.toPoly.map (algebraMap ℚ C)).roots).map fun α =>
+    algebraMap C L α *
+      Differential.logDeriv ((r.S.toPoly.map ρ.ρ).eval (algebraMap C L α))).sum
+
+/-! ## S14. Positive certificates -/
+
+/-- **S14.** `∫ f = v + Σ cᵢ log uᵢ + Σ root sums`. -/
+structure TowerIntegralCert {n : ℕ} (T : Tower n) (f : Lvl n) where
+  v : Lvl n
+  logs : List (ℚ × Lvl n)
+  roots : List (RootSum n)
+
+def checkTowerIntegral {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) :
+    Bool := sorry
+
+/-! ## S16. Negative certificates -/
+
+/-- Thm 5.6.1(ii): a coefficient of the monic resultant factor with nonzero derivative. -/
+structure ResidueEvidence (n : ℕ) where
+  factor : Poly (Lvl n)
+  index : ℕ
+
+/-- (5.13) or an RDE with no solution: the degree bound and an inconsistency vector. -/
+structure RdeEvidence (n : ℕ) where
+  bound : ℤ
+  system : List (List ℚ)
+  inconsistency : List ℚ
+
+/-- **S16.** A certificate tree: local evidence, or a reduction to the level below. -/
+inductive NonElemCert : (n : ℕ) → Tower n → Lvl n → Type where
+  | residue {n : ℕ} {T : Tower n} {f : Lvl n} (ev : ResidueEvidence n) : NonElemCert n T f
+  | rde {n : ℕ} {T : Tower n} {f : Lvl n} (ev : RdeEvidence n) : NonElemCert n T f
+  | down {n : ℕ} {T : Tower n} {s : Step n} {f : Lvl (n + 1)} (g : Lvl n)
+      (link : List (Lvl (n + 1))) (sub : NonElemCert n T g) : NonElemCert (n + 1) (T.snoc s) f
+
+def checkNonElem {n : ℕ} {T : Tower n} {f : Lvl n} (c : NonElemCert n T f) : Bool := sorry
+
+/-! ## S17. Results -/
+
+inductive UnknownReason where
+  | parametricLogDeriv
+  | internalError
+  deriving DecidableEq
+
+inductive RischResult {n : ℕ} (T : Tower n) (f : Lvl n) where
+  | integral (c : TowerIntegralCert T f) (h : checkTowerIntegral T f c = true)
+  | notElementary (c : NonElemCert n T f) (h : checkNonElem c = true)
+  | unknown (r : UnknownReason)
+  | invalidTower (w : TowerRelation T)
+
+def risch {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f := sorry
+
+/-! ## Headline statements -/
+
+section Headlines
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- Positive checker soundness: the Liouville form in every realization. -/
+theorem checkTowerIntegral_sound {n : ℕ} {T : Tower n} {f : Lvl n} {c : TowerIntegralCert T f}
+    (h : checkTowerIntegral T f c = true) (ρ : Realization T C L) :
+    ρ.ρ f = (ρ.ρ c.v)′ + (c.logs.map fun p => (p.1 : L) * Differential.logDeriv (ρ.ρ p.2)).sum
+      + (c.roots.map (RootSum.eval ρ)).sum := sorry
+
+/-- Negative checker soundness. -/
+theorem checkNonElem_sound {n : ℕ} {T : Tower n} {f : Lvl n} {c : NonElemCert n T f}
+    (h : checkNonElem c = true) (ρ : Realization T C L) :
+    ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := sorry
+
+/-- **Soundness.** -/
+theorem risch_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :
+    match risch T f with
+    | .integral _ _ => HasElementaryIntegral L (ρ.ρ f)
+    | .notElementary _ _ => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
+    | .invalidTower _ => ¬ IsRegularTower T
+    | .unknown _ => True := sorry
+
+end Headlines
+
+/-- **Totality on regular log towers** (class A; Q3: regularity is a hypothesis). -/
+theorem risch_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (hreg : IsRegularTower T) (f : Lvl n) (r : UnknownReason) :
+    risch T f ≠ .unknown r := sorry
+
+/-- `internalError` never occurs on regular towers. -/
+theorem risch_ne_internalError {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    risch T f ≠ .unknown .internalError := sorry
+
+/-- Non-vacuity: every regular tower has a realization over every such `C`. -/
+theorem exists_realization {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] :
+    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L) := sorry
+
+/-- Irregular towers have no realization (S12 negative control). -/
+theorem isEmpty_realization {n : ℕ} (T : Tower n) (hT : ¬ IsRegularTower T) (C L : Type u)
+    [Field C] [CharZero C] [Field L] [Differential L] [Algebra C L] :
+    IsEmpty (Realization T C L) := sorry
+
+/-- P7: the tower check is sound and complete (Cor. 9.3.1). -/
+theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
+    checkTower T = none ↔ IsRegularTower T := sorry
+
+/-! ## Sanity tests (statements only; proofs are P2–P12) -/
+
+section Tests
+
+/-- The recursion unfolds definitionally, instances included. -/
+example (n : ℕ) : Lvl (n + 1) = Frac (Lvl n) := rfl
+example (n : ℕ) : (inferInstance : Field (Lvl (n + 1))) = (inferInstance : Field (Frac (Lvl n))) :=
+  rfl
+example (n : ℕ) : Model (n + 1) = RatFunc (Model n) := rfl
+
+/-- `ℚ(x)(log x)`. -/
+def x0 : Lvl 0 := Lvl.x 0
+theorem x0_ne_zero : x0 ≠ 0 := sorry
+def logX : Tower 1 := .snoc .base (.log x0 x0_ne_zero)
+/-- `ℚ(x)(exp(x²))`. -/
+def gauss : Tower 1 := .snoc .base (.exp (x0 ^ 2))
+/-- `ℚ(x)(log x)(log log x)`. -/
+def logLogX : Tower 2 := .snoc logX (.log (Lvl.t 0) sorry)
+/-- `log x` and `log (x²)`: not regular. -/
+def logXlogX2 : Tower 2 := .snoc logX (.log (Lvl.up (x0 ^ 2)) sorry)
+/-- `exp (log x)`: not regular (`t/x` is constant). -/
+def expLogX : Tower 2 := .snoc logX (.exp (Lvl.t 0))
+
+example : Tower.base.D x0 = 1 := sorry
+example : logX.D (Lvl.t 0) = 1 / Lvl.up x0 := sorry
+example : gauss.D (Lvl.t 0) = 2 * Lvl.up x0 * Lvl.t 0 := sorry
+example : logX.D (Lvl.t 0) ≠ 0 := sorry
+example : logLogX.D (Lvl.t 1) = 1 / (Lvl.up (Lvl.up x0) * Lvl.t 1) := sorry
+example : IsRegularTower logX := sorry
+example : IsRegularTower logLogX := sorry
+example : ¬ IsRegularTower logXlogX2 := sorry
+example : logXlogX2.D (Lvl.t 1 - 2 * Lvl.up (Lvl.t 0)) = 0 := sorry
+example : ¬ IsRegularTower expLogX := sorry
+example : expLogX.D (Lvl.t 1 / Lvl.up (Lvl.up x0)) = 0 := sorry
+example : logX.IsLogTower := trivial
+example : ¬ gauss.IsLogTower := id
+example {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L]
+    (ρ : Realization logX C L) (c : C) : ρ.ρ (Lvl.t 0) ≠ algebraMap C L c := sorry
+/-- Gaussian: agrees with H6c. -/
+example : ∃ c h, risch gauss (Lvl.t 0) = .notElementary c h := sorry
+
+end Tests
+
+end Risch.P0
+```

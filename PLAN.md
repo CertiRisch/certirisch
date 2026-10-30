@@ -412,9 +412,13 @@ Tasks:
 - [ ] Prove `unknown` is impossible for the advertised class.
 - [ ] exp/log smoke corpus (SymPy, Rubi, Bronstein); moved from Phase 0.
 
-Exit criteria: `risch` handles the full exp/log tower class; the test corpus
-passes; the completeness theorem has explicit hypotheses (decidable
-constants, regular tower).
+Exit criteria (lead's decision 2026-10-30, ADR 0005 D7, Q1, Q3): `risch` is
+sound on the full exp/log tower class, and total (never `unknown`) on log
+towers; on towers with exponentials it may return `unknown` only when
+Bronstein's §7.3 parametric logarithmic derivative heuristic fails; the test
+corpus passes; the completeness theorem has explicit hypotheses (decidable
+constants, regular tower). The tower check (ADR 0005 P7) is a separate
+milestone after the exit.
 
 ### Phase 4 — Certificates, examples, release (2–4 months)
 
