@@ -85,15 +85,20 @@ branch is needed.
 
 ### 2.1 Definition
 
-Let `L = K(t)` be a transcendental extension with a derivation extending `D`
-on `K`. Then `t` is a **monomial** over `K` if either:
+*Revised 2026-10-30 (ADR 0004, Terminology).* Let `L ⊇ K` be a differential
+extension and `t ∈ L`. Then `t` is a **monomial** over `K` if it is
+transcendental over `K` and `D(t) ∈ K[t]` (Bronstein Def. 3.4.1, p.91;
+`Risch.IsMonomial`). A monomial may add new constants (`log 2` over `ℚ`,
+Bronstein p.131).
 
-- **primitive:** `D(t) ∈ K`, or
-- **hyperexponential:** `D(t)/t ∈ K`.
-
-A **logarithmic** monomial is a primitive monomial with `D(t) = D(a)/a` for
-some `a ∈ K`; an **exponential** monomial is a hyperexponential monomial with
-`D(t)/t = D(a)` for some `a ∈ K`.
+- `t` is **primitive** if `D(t) ∈ K`, **hyperexponential** if `D(t)/t ∈ K`
+  (Bronstein Def. 5.1.1, p.129). Both are monomials when transcendental.
+- `t` is a **logarithm** over `K` if `D(t) = D(a)/a` for some `a ∈ K*`, an
+  **exponential** if `D(t)/t = D(a)` for some `a ∈ K` (Bronstein Def. 5.1.3,
+  p.133; `Risch.IsLogarithmic`, `Risch.IsExponential`). Neither says anything
+  about transcendence or constants.
+- An **elementary monomial** is a regular (§2.2) logarithm or exponential
+  (Bronstein Def. 5.1.3; `Risch.IsElementaryMonomial`).
 
 ### 2.2 Regularity
 
@@ -225,10 +230,13 @@ def HasElementaryIntegral (F : Type u) [Field F] [Differential F]
 - `L` lives in the universe of `F`. Every elementary extension is generated
   over `F` by finitely many elements, so this should lose nothing. Confirm
   this when the Lean definition is written.
-- **Lemma target.** When `Const(F)` is algebraically closed, dropping
-  `ContainConstants` gives an equivalent predicate (Bronstein Thm 5.5.2,
-  p.144). The headline theorems do not need this lemma. It is what makes
-  them as strong as the unrestricted statements.
+- **Phase 2 exit requirement** (ADR 0004, revised 2026-10-30). When
+  `Const(F)` is algebraically closed, dropping `ContainConstants` gives an
+  equivalent predicate (Bronstein Thm 5.5.2, p.144, with the converse of
+  Liouville). The predicate without it is
+  `HasElementaryIntegralAnyConstants`; the README headline
+  (`gaussian_not_elementary_algebraicClosure`, ADR 0004 H6c) is stated with
+  it, so that it has its plain meaning.
 
 ### 3.3 Liouville's theorem (Rosenlicht form)
 
@@ -474,9 +482,13 @@ Sources: Conrad Ex. 4.6 (p.9), which has this exact equation; Rosenlicht §6
 (p.971), which treats `e^{z²}` and gets `1 = a′ + 2za`; Bronstein tutorial
 p.28 with `b = −x²`, `j = 1`.
 
+*Revised 2026-10-30 (ADR 0004 D7):* `[IsAlgClosed C]` is dropped; the proof
+does not use it. The statement has the same-constants meaning (§3.2); the
+plain-meaning headline is ADR 0004 H6c at `C = AlgebraicClosure ℚ`.
+
 ```lean
 open scoped Risch
-variable (C : Type u) [Field C] [CharZero C] [IsAlgClosed C] [Differential C]
+variable (C : Type u) [Field C] [CharZero C] [Differential C]
   [Fact (∀ c : C, c′ = 0)]
 
 theorem gaussian_not_elementary
@@ -543,9 +555,10 @@ tutorial Ex. 13, p.29), which needs no `i` but needs tangent monomials.
    algebraic residues as `needsAlgebraicExtension` and does not compute in
    number fields in the first milestone (ADR 0001). The representation is
    designed in ADR 0003.
-3. **Tower representation.** `IntermediateField` towers vs a bundled
-   `DifferentialTower` structure. The former reuses Mathlib; the latter is
-   easier to recursed on.
+3. **Tower representation.** *Closed (2026-10-30, ADR 0004 D6).*
+   `IntermediateField` towers inside `L` (§3.1), with the derivation on an
+   intermediate field given by `restrictDifferential`, a `def`, not an
+   instance. A bundled `DifferentialTower` was rejected.
 4. **Regularity.** *Closed (2026-10-29).* A regular monomial is
    transcendental over `K` with `Constants(K(t)) = Constants(K)` (§2.2,
    Bronstein Def. 3.4.1 and Risch 1969 p.168); Bronstein's derivative

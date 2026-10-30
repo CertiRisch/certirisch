@@ -102,7 +102,54 @@ example : (DivisionRing.toRatAlgebra : Algebra ℚ (RatFunc ℚ)) =
 Instance search on `Algebra ℚ (RatFunc ℚ)` returns `DivisionRing.toRatAlgebra`,
 so a lemma proved for general `K` with the `RatFunc` algebra (for example
 `Risch.differentialAlgebra_ratFunc`) does not apply at `K = ℚ` without naming
-the instance. The project has no workaround for this one yet.
+the instance. The project does not work around it; it is accepted by test
+policy (ADR 0003 §4, and ADR 0004 for the Phase 2 model below).
+
+## Both diamonds on the Phase 2 model `MonomialExt K η` (2026-10-30)
+
+`Risch.MonomialExt K η` (ADR 0004 D2) is `RatFunc K` under a new name, with
+`Algebra R (MonomialExt K η)` for every **field** `R` with `Algebra R K`
+(needed for towers of models). It meets both diamonds above.
+
+**`Algebra ℤ`.** With `[CommRing R]` instead of `[Field R]`, the instance
+also fires at `R = ℤ`, and on the two-step tower
+`L₂ = MonomialExt (MonomialExt (RatFunc ℚ) η₁) η₂`:
+
+```
+error: synthesized type class instance is not definitionally equal to
+expression inferred by typing rules, synthesized
+  instAlgebraMonomialExt (…)
+inferred
+  Ring.toIntAlgebra L₂
+```
+
+so `Derivation.leibniz` does not rewrite. Restricting to fields (`ℤ` is not
+a field) avoids it: `Algebra ℤ L₂` is then `Ring.toIntAlgebra L₂`, checked at
+instance transparency in `Test/MonomialExt.lean`.
+
+**`Algebra ℚ`.** With `[CharZero K]`, `MonomialExt K η` has a `CharZero`
+instance, so instance search finds `DivisionRing.toRatAlgebra` for
+`Algebra ℚ (MonomialExt K η)`. It equals `MonomialExt.instAlgebra (R := ℚ)`
+only propositionally (`Subsingleton.elim`), not even with
+`with_unfolding_all rfl`, exactly as for `RatFunc K` above. Accepted, as in
+ADR 0003 §4 (human decision 2026-10-30, option A): no Phase 2 statement
+mentions `algebraMap ℚ`, and `Derivation.leibniz` rewrites either way
+(it concerns `Algebra ℤ` only).
+
+**`R = K`.** `MonomialExt.instAlgebra (R := K)` equals
+`RatFunc.instAlgebraOfPolynomial K K` by `rfl`, but not at instance
+transparency (the synonym `MonomialExt` is a plain `def`). Standard lemmas
+(`IsScalarTower.algebraMap_apply`, `Algebra.smul_def`) apply by `rw` and
+`simp` on the model.
+
+Regression tests: `Test/MonomialExtDiamond.lean` (the failing checks are
+wrapped in `fail_if_success`) and `Test/MonomialExt.lean`.
+
+A related hazard, not a diamond: `η` appears in the type `MonomialExt K η`,
+so rewriting with a ring-hom lemma (say `map_mul` on `Polynomial.C (a * b)`)
+can rewrite inside the type and leave an ill-typed goal. Name the `η` as a
+definition and use `MonomialExt.deriv_t_of_eq_C` / `deriv_t_of_eq_C_mul_X`,
+which take an equation and use `subst`.
 
 ## Workaround in this project
 

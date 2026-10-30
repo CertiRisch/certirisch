@@ -362,29 +362,41 @@ Note: over an algebraically closed constant field every rational function is
 elementary, so this phase produces **no non-elementarity results**. The first
 "no" waits for Phase 2.
 
-### Phase 2 — Differential algebra + Liouville (3–6 months)
+### Phase 2 — Differential algebra + Liouville (33–50 focused weeks)
 
-Tasks:
+Design, statements and exit criteria: ADR 0004 (accepted 2026-10-30). The
+estimate there is 33–50 focused person-weeks (about 6,900 lines), beyond the
+original 3–6 months; the AI-assisted guess is 2–4 weeks of calendar time.
 
-- [ ] Generalize the RatFunc derivation to K(t) over a differential K with
-  prescribed t′; derive the current construction as the special case.
-- [ ] `IsMonomial`, `ElementaryTower`, regularity conditions.
-- [ ] Constants of a regular transcendental tower.
-- [ ] `IsLiouville` for logarithmic and exponential monomial extensions
-  (the algebraic case is already in Mathlib).
-- [ ] Liouville's theorem (Rosenlicht's proof), assembled from the tower
-  instances.
-- [ ] Corollary: the "Liouville form" criterion.
-- [ ] Task 12 (moved from Phase 1, 2026-10-29): rational Liouville lemma,
-  `¬ HasElementaryIntegral` over `ℚ` for the `needsAlgebraicExtension`
-  branch; builds on `RT.rt_identity` and Bronstein Thm 2.4.1(iii), p.47.
-  Also Thm 2.4.1(i), p.47: the roots of `logResultant f` are the residues
-  of `f` (needs residues at algebraic points; moved from the Phase 1 exit
-  criterion, 2026-10-29).
-- [ ] First example: `∫ exp(-x²)` non-elementary.
+Tasks (ADR 0004 "Ordered tasks"):
 
-Exit criteria: `liouville` compiles with no `sorry`; the Gaussian example is
-proved; a paper draft exists.
+- [x] T0: sign-off; import `Mathlib.FieldTheory.Differential.Liouville`.
+- [x] T1: `monomialDerivation`, `coeffDerivation`; uniqueness; consistency
+  with `ratDerivation` (generalizes the Phase 1 construction).
+- [x] T2: the model `MonomialExt K η` and its instances; diamond checks.
+- [ ] T3: H1 (every `K(t)` is the model); `IsLiouville` transfer.
+- [ ] T4: predicates `IsMonomial`, `IsLogarithmic`, `IsExponential`,
+  `NoNewConstants`, `IsRegular`, `IsElementaryMonomial`, `IsLogDerivRadical`.
+- [ ] T5: monomial toolkit (Rosenlicht §4 Lemma, normal polynomials, pole
+  orders, partial fractions in `K(t)`).
+- [ ] T6: H2a, H2b (no new constants).
+- [ ] T7, T8: H3, `IsLiouville` for elementary monomials (log, exp).
+- [ ] T9: `restrictDifferential`.
+- [ ] T10: `ElementaryTower`, `HasElementaryIntegral`; H4 `liouville`.
+- [ ] T11: H5 (Rosenlicht §6 criterion).
+- [ ] T12: H6, H6′: `∫ exp(−x²)` is not elementary (same constants), and
+  the closed corollary at `AlgebraicClosure ℚ`.
+- [ ] **Milestone `v0.2`:** T0–T12.
+- [ ] T13: H8, the converse of Liouville (LIO-4).
+- [ ] T14: H7, Bronstein Thm 5.5.2 (new constants do not help).
+- [ ] T15: H6c, the plain-meaning README headline.
+- [ ] T16 (optional): `exp(x)/x`, `sin x / x`; task 12 (moved from
+  Phase 1, 2026-10-29: rational Liouville lemma and Bronstein
+  Thm 2.4.1(i)/(iii), p.47).
+
+Exit criteria: T0–T15 done (ADR 0004 "Exit criteria"): `liouville`, its
+converse and Bronstein Thm 5.5.2 with no `sorry`; the Gaussian theorems H6,
+H6′ and H6c proved; a paper draft exists.
 
 ### Phase 3 — Transcendental Risch (9–18 months)
 
