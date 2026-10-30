@@ -207,7 +207,7 @@ proof-engineering risk in Phase 3.
 
 | ID | Statement | Source | Lean name | Status |
 |---|---|---|---|---|
-| EX-1 | `∫ exp(-x²) dx` is not elementary (H6: same-constants meaning, any `C` of characteristic 0; H6′ on the model; closed corollary at `AlgebraicClosure ℚ`). Plain meaning (H6c) is T15 | Rosenlicht 1972 §6, p.971; Conrad Ex. 4.6 | `Risch.gaussian_not_elementary`, `Risch.gaussian_not_elementary_model`, `Risch.gaussian_not_elementary_algebraicClosure_sameConstants`; the RDE `Risch.not_exists_deriv_add_mul_neg_two_X_eq_one` | `proved` |
+| EX-1 | `∫ exp(-x²) dx` is not elementary (H6: same-constants meaning, any `C` of characteristic 0; H6′ on the model; closed corollary at `AlgebraicClosure ℚ`); plain meaning, new constants allowed, at `C = AlgebraicClosure ℚ` (H6c, from H6′, H7 and H8) | Rosenlicht 1972 §6, p.971; Conrad Ex. 4.6 | `Risch.gaussian_not_elementary`, `Risch.gaussian_not_elementary_model`, `Risch.gaussian_not_elementary_algebraicClosure_sameConstants`; H6c `Risch.gaussian_not_elementary_algebraicClosure` (via `Risch.gaussian_not_elementary_model_anyConstants`, `Risch.constantsAlgClosed_gaussianModel`); the RDE `Risch.not_exists_deriv_add_mul_neg_two_X_eq_one` | `proved` |
 | EX-2 | `∫ exp(x)/x dx` is not elementary | Bronstein SI-I Example 6.1.1, p.186; Rosenlicht 1972 §6, p.971; Conrad Ex. 4.7, p.10 | `Risch.exp_div_x_not_elementary` | `todo` |
 | EX-3 | `∫ sin(x)/x dx` is not elementary | standard, via `exp(ix)` | `Risch.sin_div_x_not_elementary` | `todo` |
 | EX-4 | `∫ 1/log(x) dx` is not elementary (`li(x)`) | standard | `Risch.inv_log_not_elementary` | `todo` |
