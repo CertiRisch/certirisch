@@ -59,4 +59,15 @@ example (w : RatFunc (RatFunc ℚ)) :
     monomialDerivation w (x * t) = coeffDerivation (x * t) + w * ratDerivation (x * t) :=
   monomialDerivation_eq_coeffDerivation_add w _
 
+/-- Uniqueness needs the derivation to extend `K`'s: `ratDerivation` on `K(t)`,
+`K = ℚ(x)`, sends `t` to `1` but kills `x`, and it is not
+`monomialDerivation 1`. -/
+example : ratDerivation ≠ monomialDerivation (1 : RatFunc (RatFunc ℚ)) := by
+  intro h
+  have h1 := congrArg (fun D => D x) h
+  simp only [deriv_x] at h1
+  change ratDeriv (algebraMap (RatFunc ℚ) _ RatFunc.X) = 1 at h1
+  rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, ratDeriv_algebraMap] at h1
+  simp at h1
+
 end Risch.MonomialDerivation.Test

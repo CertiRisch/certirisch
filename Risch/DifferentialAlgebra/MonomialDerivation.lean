@@ -192,4 +192,42 @@ theorem monomialDerivation_eq_coeffDerivation_add (w f : RatFunc K) :
     field_simp [RatFunc.algebraMap_ne_zero hq]
     ring
 
+/-- A derivation of `K(t)` that extends `K`'s and sends `t` to `w` is
+`κ_D p + w·p′` on polynomials (Mathlib's `Differential.deriv_aeval_eq`). -/
+lemma apply_algebraMap_polynomial_of_extends (w : RatFunc K)
+    (Δ : @Derivation ℤ (RatFunc K) (RatFunc K) _ _ _
+      (Ring.toIntAlgebra (RatFunc K)) (Semiring.toModule)
+      (AddCommGroup.toIntModule (RatFunc K)))
+    (hK : ∀ c : K, Δ (algebraMap K (RatFunc K) c) = algebraMap K (RatFunc K) c′)
+    (hX : Δ RatFunc.X = w) (p : K[X]) :
+    Δ (algebraMap K[X] (RatFunc K) p) = monomialPolyDeriv w p := by
+  let : Differential (RatFunc K) := ⟨Δ⟩
+  have : DifferentialAlgebra K (RatFunc K) := ⟨hK⟩
+  have ha : ∀ q : K[X], aeval (RatFunc.X : RatFunc K) q = algebraMap K[X] (RatFunc K) q := by
+    intro q
+    rw [← RatFunc.algebraMap_X, aeval_algebraMap_apply, aeval_X_left_apply]
+  have h := Differential.deriv_aeval_eq (A := K) (RatFunc.X : RatFunc K) p
+  rw [ha, ha, ha] at h
+  change Δ _ = _ + _ * Δ RatFunc.X at h
+  rw [h, hX, monomialPolyDeriv]
+  ring
+
+/-- **Uniqueness** (Bronstein SI-I Thm 3.2.2, p.81): a derivation of `K(t)`
+that extends the derivation of `K` and sends `t` to `w` is
+`monomialDerivation w`. -/
+theorem monomialDerivation_unique (w : RatFunc K)
+    (Δ : @Derivation ℤ (RatFunc K) (RatFunc K) _ _ _
+      (Ring.toIntAlgebra (RatFunc K)) (Semiring.toModule)
+      (AddCommGroup.toIntModule (RatFunc K)))
+    (hK : ∀ c : K, Δ (algebraMap K (RatFunc K) c) = algebraMap K (RatFunc K) c′)
+    (hX : Δ RatFunc.X = w) : Δ = monomialDerivation w := by
+  ext f
+  induction f using RatFunc.induction_on' with
+  | _ p q _ =>
+    rw [RatFunc.mk_eq_div, Derivation.leibniz_div, Derivation.leibniz_div,
+      apply_algebraMap_polynomial_of_extends w Δ hK hX,
+      apply_algebraMap_polynomial_of_extends w Δ hK hX,
+      monomialDerivation_algebraMap_polynomial, monomialDerivation_algebraMap_polynomial]
+    rfl
+
 end Risch
