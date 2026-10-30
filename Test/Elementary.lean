@@ -10,7 +10,9 @@ import Risch.Rational.LogDeriv
 * (ii) the two-step tower `log x`, `log log x` in `L₂`, with `t₂`'s step over
   `ℚ(x)⟮t₁⟯` (this pins the `Set.Iio` indexing);
 * (iii) negative: no elementary tower of `ℚ(t)`, `t′ = 1`, over `ℚ`
-  (proved from the definitions), and `¬ HasElementaryIntegral ℚ 1` (via H4);
+  (proved from the definitions), `¬ HasElementaryIntegral ℚ 1` (via H4), and
+  `¬ HasElementaryIntegralAnyConstants ℚ 1` (S8, from the definitions; Phase 2
+  review L3);
 * (iv) positive, through log steps over a monomial extension, with
   `ContainConstants` proved (v0.2 review L1, L2): `∫ 1/(x·log x) = log(log x)`
   over `ℚ(x)(log x)`, and `∫ −2x·t/(t+1) = log(t+1)` over the Gaussian field
@@ -172,6 +174,64 @@ example : ¬ HasElementaryIntegral ℚ 1 := by
   intro h
   obtain ⟨ι, _, c, -, u, v, h⟩ := liouville h
   simp [Differential.logDeriv, rat_deriv_eq_zero] at h
+
+/-- An element algebraic over a field of constants is a constant (char 0). -/
+lemma deriv_eq_zero_of_isAlgebraic {B L : Type*} [Field B] [Field L] [Algebra B L]
+    [Differential L] [CharZero L] (K : IntermediateField B L) (hK : ∀ y ∈ K, y′ = 0) {x : L} (hx : IsAlgebraic K x) :
+    x′ = 0 := by
+  let _ : Differential K := ⟨0⟩
+  have _ : DifferentialAlgebra K L := ⟨fun a => by
+    change (a : L)′ = algebraMap K L (0 : K)
+    rw [hK _ a.2, map_zero]⟩
+  have hint := hx.isIntegral
+  have h := Differential.deriv_aeval_eq x (minpoly K x)
+  have hmc : Differential.mapCoeffs (minpoly K x) = 0 := by
+    ext n
+    rw [Differential.coeff_mapCoeffs]
+    rfl
+  rw [minpoly.aeval, Derivation.map_zero, hmc, map_zero, zero_add] at h
+  refine (mul_eq_zero.mp h.symm).resolve_left ?_
+  rw [← minpoly.dvd_iff]
+  have hpos : 0 < (minpoly K x).natDegree := minpoly.natDegree_pos hint
+  refine not_dvd_of_natDegree_lt ?_ (natDegree_derivative_lt (Nat.ne_zero_of_lt hpos))
+  intro h0
+  have := derivative_eq_zero.mp h0
+  omega
+
+/-- **S8 negative control** (Phase 2 review L3): `1` has no elementary
+integral over `ℚ`, even with new constants. Every step of a tower over `ℚ`
+is a constant (by induction along the `Set.Iio` indexing), so every element
+of `L` is, and `g′ = 1` is impossible. Proved from the definitions. -/
+theorem not_hasElementaryIntegralAnyConstants_one : ¬ HasElementaryIntegralAnyConstants ℚ 1 := by
+  rintro ⟨L, _, _, _, _, ⟨T⟩, g, hg⟩
+  have : CharZero L := charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective ℚ L)
+  -- the constants of `L`, as an intermediate field over `ℚ`
+  let C : IntermediateField ℚ L := (Constants L).toIntermediateField fun q => by
+    rw [mem_constants_iff, deriv_algebraMap, rat_deriv_eq_zero, map_zero]
+  have hall : ∀ k (i : Fin T.n), i.val = k → (T.gen i)′ = 0 := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+      intro i hik
+      have hK : ∀ y ∈ IntermediateField.adjoin ℚ (T.gen '' Set.Iio i), y′ = 0 := by
+        have hle : IntermediateField.adjoin ℚ (T.gen '' Set.Iio i) ≤ C :=
+          IntermediateField.adjoin_le_iff.mpr (by
+            rintro _ ⟨j, hj, rfl⟩
+            exact ih j.val (by rw [← hik]; exact hj) j rfl)
+        exact fun y hy => hle hy
+      rcases T.elementary i with hal | ⟨u, -, hu⟩ | ⟨h0, u, hu⟩
+      · exact deriv_eq_zero_of_isAlgebraic _ hK hal
+      · rw [hu, Differential.logDeriv, hK _ u.2, zero_div]
+      · rw [hK _ u.2] at hu
+        exact (Differential.logDeriv_eq_zero _).mp hu
+  have htop : IntermediateField.adjoin ℚ (Set.range T.gen) ≤ C :=
+    IntermediateField.adjoin_le_iff.mpr (by
+      rintro _ ⟨i, rfl⟩
+      exact hall i.val i rfl)
+  rw [T.top] at htop
+  have h0 : g′ = 0 := htop IntermediateField.mem_top
+  rw [hg, map_one] at h0
+  exact one_ne_zero h0
 
 /-- S7: a derivative has an elementary integral (the empty tower). -/
 example : HasElementaryIntegral F 1 := hasElementaryIntegral_of_eq_deriv deriv_X

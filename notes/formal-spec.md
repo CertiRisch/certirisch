@@ -228,15 +228,19 @@ def HasElementaryIntegral (F : Type u) [Field F] [Differential F]
 - The definition quantifies over **all** elementary extensions, including
   algebraic steps. Only the algorithm's inputs are restricted (§2.3, §4).
 - `L` lives in the universe of `F`. Every elementary extension is generated
-  over `F` by finitely many elements, so this should lose nothing. Confirm
-  this when the Lean definition is written.
-- **Phase 2 exit requirement** (ADR 0004, revised 2026-10-30). When
-  `Const(F)` is algebraically closed, dropping `ContainConstants` gives an
-  equivalent predicate (Bronstein Thm 5.5.2, p.144, with the converse of
-  Liouville). The predicate without it is
-  `HasElementaryIntegralAnyConstants`; the README headline
-  (`gaussian_not_elementary_algebraicClosure`, ADR 0004 H6c) is stated with
-  it, so that it has its plain meaning.
+  over `F` by finitely many elements, so this should lose nothing. The Lean
+  definition (ADR 0004, T10) keeps this choice; the claim that nothing is
+  lost is not formalized (ADR 0004 D6).
+- **Without the same-constants condition** (ADR 0004 S8; proved in Phase 2,
+  2026-10-30). `HasElementaryIntegralAnyConstants` is the definition above
+  without `ContainConstants` (Bronstein Def. 5.1.4, p.133). When `Const(F)`
+  is algebraically closed (`ConstantsAlgClosed`, S9) the two are equivalent:
+  `hasElementaryIntegral_iff_anyConstants`, from Bronstein Thm 5.5.2
+  (pp.144–145; `liouville_anyConstants`, H7) and the converse of Liouville
+  (`hasElementaryIntegral_of_liouville`, H8). The README headline
+  `gaussian_not_elementary_algebraicClosure` (H6c) is stated with S8, so it
+  has its plain meaning. `¬ HasElementaryIntegralAnyConstants ℚ 1` is proved
+  from the definitions (`Test/Elementary.lean`).
 
 ### 3.3 Liouville's theorem (Rosenlicht form)
 

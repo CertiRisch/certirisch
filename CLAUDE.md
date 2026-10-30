@@ -129,7 +129,7 @@ against the PDF "unverified." Citations use the printed page numbers of the
 edition listed in SOURCES.md, never PDF page indices.
 
 
-## Open issues (updated 2026-10-29)
+## Open issues (updated 2026-10-30)
 
 Resolved by `notes/decisions/0002-base-field.md`:
 - the Liouville statement;
@@ -155,6 +155,11 @@ tasks T0–T16, milestone `v0.2` after T12). It closes formal-spec §7 Q3
 (towers are `IntermediateField`s inside `L`). The `Algebra ℚ` diamond on
 `MonomialExt` is accepted by test policy, like ADR 0003 §4
 (`notes/mathlib-diamond.md`); no Phase 2 statement mentions `algebraMap ℚ`.
+
+Phase 2 done 2026-10-30 (T0–T15; `v0.2` after T12, `v0.3` after T15;
+reviews in `notes/reviews/`): H1–H8, H6′ and the README headline H6c are
+proved; S8, S9 defined as signed off. Not done: the paper draft in the
+`PLAN.md` exit; optional T16 (`exp(x)/x`, `sin x / x`, task 12).
 
 Need human decisions:
 

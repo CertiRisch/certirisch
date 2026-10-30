@@ -10,7 +10,8 @@ import Mathlib.NumberTheory.Real.Irrational
   are algebraically closed.
 * S9: holds for `C(x)` with `C = AlgebraicClosure ℚ`; fails for `ℚ(x)`
   (`X² − 2` has no root among the constants `ℚ`).
-* H7 on a witness with a new constant.
+* H7 instantiated at `C(x)`, `C = AlgebraicClosure ℚ`, `f = 1/x` (an
+  implication; no S8 witness is constructed).
 -/
 
 namespace Risch.AnyConstants.Test
@@ -109,8 +110,9 @@ example : ¬ ConstantsAlgClosed F := by
 
 /-! ### H7 -/
 
-/-- H7 accepts a witness that adds a constant (`L₀`), and returns a Liouville
-form over the base. Over `ℚ(x)` S9 fails, so this uses `C = AlgebraicClosure ℚ`. -/
+/-- H7 instantiated at `C(x)`, `C = AlgebraicClosure ℚ` (S9 fails over `ℚ(x)`),
+for `f = 1/x`: any S8 witness gives a Liouville form over `C(x)`. This only
+checks that H7 applies with S9 discharged; no witness is constructed. -/
 example :
     letI : Differential (AlgebraicClosure ℚ) := ⟨0⟩
     letI : Fact (∀ c : AlgebraicClosure ℚ, c′ = 0) := ⟨fun _ => rfl⟩
