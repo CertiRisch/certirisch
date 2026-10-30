@@ -161,6 +161,14 @@ reviews in `notes/reviews/`): H1–H8, H6′ and the README headline H6c are
 proved; S8, S9 defined as signed off. Not done: the paper draft in the
 `PLAN.md` exit; optional T16 (`exp(x)/x`, `sin x / x`, task 12).
 
+Accepted 2026-10-30: ADR 0005 (Phase 3 design: transcendental Risch on
+exp/log towers; tasks P0–P13, P7.5, R1). Signed off: S10–S15, S17 and the
+headline statements. S16 (negative certificates) and the `unknown` evidence
+chain are pending task P7.5. Totality is claimed for log towers only; the
+exit takes `IsRegularTower` as a hypothesis (the tower check P7 comes
+after). Local `letI` instances inside proofs are allowed; the no-new-instance
+rule concerns global instances.
+
 Need human decisions:
 
 - **`formal-spec.md` §7, still open:** Q5 (field vs function statements),
