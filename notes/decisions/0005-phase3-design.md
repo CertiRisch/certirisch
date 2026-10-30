@@ -7,7 +7,12 @@ S10–S15, S17 and the headline statements. **S16 is not signed off**; it is
 redesigned in task P7.5, together with the `unknown` evidence (M-1
 decision, below). History: Q1–Q4 decided ("Decisions of the lead"), P0
 ("P0 results"), conditional sign-off ("P0 review follow-ups"), review
-("ADR review revisions"). No library code has been written.
+("ADR review revisions"). P1 done 2026-10-30, results accepted ("P1 results
+and the revised plan"): the reference algorithm stays on `Lvl n`, a fast
+unverified producer works on the new flat representation, and certificates
+are checked over it. **S18–S20 (`FlatPoly n`/`Flat n`, its hom into
+`Lvl n`, the scaled derivation) are drafted and await sign-off.** No
+library code has been written.
 **Deciders:** project lead
 
 ## Context
@@ -266,9 +271,11 @@ The tower fixes only the derivation `T.D : Derivation ℤ (Lvl n) (Lvl n)`, a
 value and not a `Differential` instance.
 
 Each level carries:
-- computable `Field`, `BEq` and `LawfulBEq` instances. The field axioms come
-  from `Function.Injective.field` along the injective map to the
-  noncomputable model;
+- computable `Field`, `BEq` and `LawfulBEq` instances. *Revised after P1:*
+  the field axioms are proved one by one through the injective map to the
+  noncomputable model. `Function.Injective.field` is unusable here: it takes
+  that map as data, so the instance is not computable, and elaboration took
+  over 5 minutes;
 - a computable derivation;
 - a ring equivalence to `RatFunc (model of level n)` that commutes with the
   derivation.
@@ -277,11 +284,13 @@ Uniqueness of reduced forms makes `=` semantic at every level. This avoids
 `RatFn`'s representational equality (CLAUDE.md), so no `Equiv` is needed
 above level 0.
 
-**The main engineering risk.** Two things are unmeasured:
-- the cost of nested gcd normalization in `#eval`;
-- the cost of kernel checks on nested data.
-
-Task P1 is a go/no-go spike.
+**Role after P1 (lead, 2026-10-30).** `Lvl n` is the representation of the
+*verified reference algorithm* and of all specifications. It must run only
+on small examples. Real use goes through a separate fast, unverified
+producer on the flat representation `Flat n` (S18–S20), whose answers are
+checked by the verified checker, also over `Flat n`. No equivalence between
+producer and reference is needed for soundness. P1's measurements are in
+"P1 results and the revised plan".
 
 ### D4. The tower check is part of the algorithm (Cor. 9.3.1)
 
@@ -431,6 +440,14 @@ instances. Local `letI` instances inside proofs are approved (D2).
 | S15 | `RootSum n` (`R : Poly ℚ`, `S : Poly (Lvl n)` in `z`, evidence) and `RootSum.eval` (sum over the roots of `R` in `C`, with multiplicity) | `∫ 1/(x² − 2)` with `R = 8z² − 1`; **evidence for the wrong `S` rejected**; **an `R` with a root that is not a residue rejected**; **a non-squarefree `R` rejected** (`eval` counts multiplicity); **`R = 0` rejected** (no roots, value 0); **`S` not invertible mod `R` rejected** (`S(α) = 0` would contribute 0) (review L-5) |
 | S16 | **Not signed off** (review M-2). P0 placeholder: `NonElemCert n T f` (`residue`, `rde`, `down` to the prefix tower), `checkNonElem`, soundness with `IsRegularTower T`. Redesign in task P7.5, with its own sign-off | `exp(x²)` (Gaussian, agrees with H6c); `1/log x`; `exp(x)/x`; **`¬∫ log(log x)`**, where (5.13) fails in `ℚ(x)(log x)` (needs a node above level 0); **the certificate tree for an integrable `f` cannot check** (mutation tests) |
 | S17 | `RischResult T f` (constructors carry the checker's `= true` proof), `UnknownReason T` (`parametricLogDeriv` carries the failing instance), `PLDOutcome`, the spec `paramLogDerivHeuristic`, `TowerRelation` | `unknown` is never returned on class-A corpus inputs; **`internalError` unreachable on regular towers** (proved); **every `unknown` on an exp tower cites an instance on which the p.253 heuristic fails** (`risch_unknown_spec`) |
+| S18 | **Draft (P1 revision), not signed off.** `FlatPoly n`: polynomials in `x, t₁, …, tₙ` over `ℚ`, nested dense (`FlatPoly 0 = Poly ℚ`, `FlatPoly (n+1) = Poly (FlatPoly n)`, bundled like `Lvl`), with `CommRing`, `DecidableEq`, `Nontrivial`, `CharZero`. `Flat n`: `num`, `den ≠ 0`; representational `=`, semantic `Flat.Equiv` by cross-multiplication | `FlatPoly (n+1) = Poly (FlatPoly n)` by `rfl`; **`FlatPoly 1 = Lvl 1` by `rfl` rejected**; **`⟨1, 2⟩ ≠ ⟨2, 4⟩` but `Equiv`**; **no `Inv (Flat n)`** (inverses are not flat) |
+| S19 | **Draft, not signed off.** `FlatPoly.toLvl n : FlatPoly n →+* Lvl n` (`x ↦ Lvl.x`, `tᵢ ↦` the `i`-th generator), injective; `Flat.toLvl` = `num/den`; `Flat.equiv_iff : f.Equiv g ↔ f.toLvl = g.toLvl`; `Lvl.toFlat` (clears nested denominators; producer and tests only) | `toLvl t = Lvl.t 0`; `toLvl x = Lvl.up x0`; **`toLvl (t − x) ≠ 0`** (the hom does not collapse generators) |
+| S20 | **Draft, not signed off.** `ScaledDeriv T`: `σ ≠ 0` and `δ : FlatPoly n → FlatPoly n` with `toLvl (δ p) = toLvl σ * T.D (toLvl p)`; `Tower.scaled T` builds it recursively (for `log u`, `u = a/b` flat: `σ` gains `a·b`, `δ t = δa·b − a·δb`; for `exp b`, `b = a/c`: `σ` gains `c²`, `δ t = (δa·c − a·δc)·t`). `checkFlatDeriv T f v`: `σ·Nf·Dv² = (δNv·Dv − Nv·δDv)·Df`, with `checkFlatDeriv_sound : … → f.toLvl = T.D v.toLvl` | `log x`: `σ = x`, `δ t = 1`, `δ x = x`, `δ(xt) = xt + x`; Gaussian: `σ = 1`, `δ θ = 2xθ`; `log log x`: `δ s = 1` (`σ = xt`); **`toLvl (δ t) ≠ T.D t` on `log x`** (scaled ≠ unscaled); **`δ t` is not a `Lvl` element by `rfl`**; **`checkFlatDeriv` rejects `∫ 1/x = t + 1/x`** and accepts `∫ 1/x = t` |
+
+S18–S20 are elaborated with `sorry` in `~/scratch/p2f/Flat.lean` (appendix
+B): no errors (64 `sorry` warnings); three negative controls rejected
+(`~/scratch/p2f/FlatNeg.lean`, 3 errors). Under the revised plan, S14–S16's
+certificate data move from `Lvl n` to `Flat n` (P12).
 
 The evidence records inside `RootSum`, `ResidueEvidence` and `RdeEvidence`
 are placeholders in P0. Sign-off covers the shape of S15 only; its exact
@@ -582,6 +599,12 @@ needed):
   H6c), `exp(x)/x`, and `exp(x)(1 + x)` positive. `sin x / x` is optional
   and not in the exit (Q4): it needs `i` in the base;
 - the full corpus has no `internalError`, and every `unknown` is logged.
+- **The practical tool (lead, 2026-10-30, option 1).** The headline
+  theorems above are about the *reference* algorithm `risch` on `Lvl n`.
+  The practical tool is the fast producer (P14) plus the verified checker
+  over `Flat n` (P12). It is documented as **sound**: every answer it
+  returns passed the checker. Its **completeness is measured on the
+  corpus, not proved**. The README keeps the two distinct.
 
 R1 (closing G1) is not an exit requirement.
 
@@ -601,8 +624,10 @@ ends with:
 | # | Task | Depends on | Exit criterion | Size | Weeks |
 |---|---|---|---|---|---|
 | P0 | Elaborate the statements with `sorry` in scratch; sign-off on S10–S17 and the headlines; Q1–Q5 answered | — | approved | — | — (elaborated 2026-10-30; Q1–Q4 decided; sign-off pending) |
-| P1 | **Spike:** `Lvl` for two levels (`ℚ(x)(log x)`); computable field via `Function.Injective.field`; `#eval` timing of normalization; `decide +kernel` timing of a cross-multiplied derivative check | P0 | measured; go/no-go recorded in this ADR | ~600 | 2–3 |
-| P2 | `Tower`, `Lvl n` for all `n`, derivation, `toModel`, `CharZero (Lvl n)` and a compatible `ratCast` (S10, S11; review L-3). Note (review L-7): stating lemmas on `Model` through the `RatFunc` API may meet the `Algebra ℤ (RatFunc K)` diamond (`notes/mathlib-diamond.md`), though instance search on `Model (n+1)` does not | P1 | S11 tests | ~1,200 | 4–6 |
+| P1 | **Spike:** `Lvl` for two levels (`ℚ(x)(log x)`); computable field; compiled timing of normalization | P0 | **done 2026-10-30**; see "P1 results" | ~600 | 2–3 |
+| P1b | **Kernel spike:** `decide +kernel` timing of the flat cross-multiplied derivative check and of a root-sum trace check at levels 1 and 2, at the sizes the flat producer outputs; growth of unreduced flat data | P1 | measured; go/no-go for the flat certificate format | ~400 | 1–2 |
+| P2 | `Tower`, `Lvl n` for all `n`, derivation, `toModel`, `CharZero (Lvl n)` and a compatible `ratCast` (S10, S11; review L-3). The reference representation, run only on small examples: normalization uses the remainder-only division (`CompPoly.CPolynomial.modByMonicRemainderOnly`, with its agreement lemma `modByMonicRemainderOnly_eq_modByMonic`) and an exact-division routine, not `CPolynomial.mod`/`div`, which compute full quotients by general multiplication (P1). Tests above level 1 are proofs, not evaluations. Note (review L-7): stating lemmas on `Model` through the `RatFunc` API may meet the `Algebra ℤ (RatFunc K)` diamond (`notes/mathlib-diamond.md`), though instance search on `Model (n+1)` does not | P1 | S11 tests | ~1,200 | 4–6 |
+| P2f | **Flat representation (S18–S20, sign-off first):** `FlatPoly n`, `Flat n`, `FlatPoly.toLvl` (ring hom, injective), `Flat.equiv_iff`, `Lvl.toFlat`, `Tower.scaled` with its spec, `checkFlatDeriv` and its soundness | P2, P1b | proved; S18–S20 tests | ~900 | 3–4 |
 | P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport), including the base change: no new constants over `ℚ` implies none over `C`; `Realization.algebraicIndependent`. Both rebuilt on Phase 2's `eq_zero_of_sum_const_mul` (T14; Kolchin II.1 Cor. 1), no Wronskian; see follow-ups, item 3 (S12) | P2 | proved; S12 tests | ~1,200 | 4–6 |
 | P4 | Hermite reduction in `k(t)` (Thm 5.3.1): spec, executable, agreement | P2 | proved; tests on `ℚ(x)(log x)` | ~900 | 3–5 |
 | P5 | Rothstein–Trager in `k(t)`, Thm 2.4.1 (task 12), root-sum evidence (D5, S15); residue criterion Thm 5.6.1, Lemmas 5.6.1–5.6.2, Thm 5.7.1 | P4 | proved; S15 tests | ~1,800 | 6–9 |
@@ -613,8 +638,9 @@ ends with:
 | P9 | Parametric RDE, limited integration (Thm/Cor. 7.2.1, LinearConstraints, ParSPDE), primitive cancellation, primitive bounds (Lemmas 6.3.2–6.3.3); CancelPrim (G3) | P8 | proved; tests | ~2,200 | 8–12 |
 | P10 | IntegratePrimitive (Thms 5.8.1–5.8.2); top-level recursion with termination; `risch_correct_logTower` | P5, P9 | `v0.4` headlines | ~1,200 | 4–6 |
 | P11 | Exponential case: special denominator, bound, CancelExp, the §7.3 heuristic (sound "failed"), IntegrateHyperexponential (Thms 5.9.1–5.9.2) | P10 | sound, as in the exit | ~2,000 | 7–11 |
-| P12 | Certificates: `TowerIntegralCert` (trace-form root sums, D5), `NonElemCert` as redesigned in P7.5, checkers, soundness (S14, S16); per-example theorems | P7.5, P10 (P11 for exp) | proved; mutation tests | ~1,500 | 5–7 |
-| P13 | Corpus: exp/log smoke set (SymPy's `risch` tests, Bronstein's examples), with licences recorded | P10 | runs; results logged | ~400 | 1–2 |
+| P12 | **Moved earlier (after P2f and P1b).** Certificates over `Flat n`: `TowerIntegralCert` (trace-form root sums, D5), `NonElemCert` as redesigned in P7.5, checkers, soundness through `FlatPoly.toLvl` (S14, S16). Per-example theorems through the reference algorithm wait for P10/P11 | P2f, P1b, P7.5 (negative part) | proved; mutation tests | ~1,500 | 5–7 |
+| P13 | Corpus: exp/log smoke set (SymPy's `risch` tests, Bronstein's examples), with licences recorded; run through the practical tool (P14 + checker), completeness measured and logged | P12, P14 | runs; results logged | ~400 | 1–2 |
+| P14 | **Fast producer (unverified):** integration on `Flat n` with fraction-free gcds (pseudo-remainders, content and primitive part) instead of nested-field arithmetic; emits certificates for the P12 checkers; in the corpus executable. Not part of any proof obligation | P12 | corpus runs; every answer checked | ~2,500 | 4–8 |
 | R1 | *Research, not an exit item:* close G1. Step 1 (lead, 2026-10-30): a literature search on the parametric logarithmic derivative problem since Bronstein, starting from `sources/` (Raab–Singer, Du–Gao–Li–Li), reporting what is there before proposing anything. Options from Bronstein alone: (a) prove Ex. 7.1's generalized Lemma 7.3.1 and the recursive completion (p.253); (b) prove Bronstein's p.255 claim and use Cor. 9.3.1 | P11 | either totality on class B, or a documented obstruction | ? | 6–20+ |
 
 ## Estimates
@@ -623,7 +649,9 @@ ends with:
   twice Phase 2's estimate. *After P0 and its review:* P3 grows from 3–4 to
   4–6 weeks (~1,200 lines: the base change and the independence lemma, on
   top of T14), so P1–P13 is about 71–107 weeks. P7 (8–14 weeks) now falls
-  after the exit (Q3), so the exit itself needs about 63–93. The largest items:
+  after the exit (Q3), so the exit itself needs about 63–93. *After P1
+  (revised plan):* P1b (1–2), P2f (3–4) and P14 (4–8) add 8–14 weeks and
+  ~3,800 lines: P1–P14 about 79–121 weeks, the exit about 71–107. The largest items:
   - P7 (structure theorem): no source proof is formalized anywhere, and it
     needs Kähler differentials or a new argument;
   - P5 and P9: proof-heavy, with many prose-only proofs to complete (G3);
@@ -643,12 +671,12 @@ ends with:
 
 ## Risks
 
-1. **Performance of nested exact arithmetic (D3).** `#eval` on a 3–4 level
-   tower may be slow, and kernel checks slower. *Mitigation:* the P1 spike
-   is a go/no-go. If it fails:
-   - certificates over a sparse multivariate representation in
-     `ℚ[x, t₁, …, tₙ]` with common denominators;
-   - per-example `field_simp` proofs for the gallery only.
+1. **Performance of nested exact arithmetic (D3).** *Realized in P1:*
+   nested reduced fractions are too slow beyond level 1. *Mitigation
+   adopted:* the reference stays on `Lvl n` for small examples only; real
+   use goes through the flat producer and checker (P2f, P12, P14). The
+   kernel cost of flat checks is P1b. If P1b fails, the fallback is
+   per-example `field_simp` proofs for the gallery only.
 2. **P7 has no formal precedent.** *Fallback:* `IsRegularTower` as a
    hypothesis, checked per example by hand-written proofs (H2a, H2b), as
    in Phase 2's tests. This would miss the exit (ADR 0004 Risk 1:
@@ -717,6 +745,68 @@ As first asked:
         paramLogDerivHeuristic (T.prefix (m + 1) hm) g w = .failed ∧
         ∀ C L ρ, (HasElementaryIntegral L (ρ.ρ f) ↔ PLDSolvable … g w)
   ```
+
+## P1 results and the revised plan (2026-10-30)
+
+**Setup.** A native executable compiled from the spike source with the
+toolchain's `clang` and linked against the object files already built for
+`lake exe corpus` (no repository file changed; `~/scratch/p1/exe/`). Caps
+60–120 s per run. Interpreter timings (`#eval`) were discarded as
+unrepresentative. Two builds:
+- **A:** the library's verified `RatFn.normalize`, which uses CompPoly's
+  `gcdMonic` and `div`;
+- **B:** an unverified schoolbook division and Euclidean gcd, doing only
+  the necessary coefficient operations (proofs `sorry`; scratch only).
+
+**Results.**
+- The computable field on reduced fractions works. Its axioms are proved
+  through `toRF_injective`; it elaborates in about 5 s.
+  `Function.Injective.field` was unusable: >5 min to elaborate, and the
+  instance kept noncomputable data.
+- Sanity (compiled): `x′ = 1`, `(log x)′ = 1/x`, `(log log x)′ = 1/(x log x)`
+  and `(exp x²)′ = 2x·exp x²` hold. Four perturbed versions are rejected.
+  `1/2 = 2/4` holds semantically.
+
+  | Build A | time | result: degrees (t, x), largest coefficient |
+  |---|---|---|
+  | level 1: sum of 5 reciprocals | 129 ms | [5, 4], 7 bits |
+  | level 1: `((t+x)/(xt−1))^5` | 915 ms | [5, 5], 4 bits |
+  | level 1: derivative of that, power 2 | 33.5 s | [3, 4], 2 bits |
+  | of which: one gcd, two degree-4 polynomials over `ℚ(x)` | 33.4 s | — |
+  | level-0 gcd, degrees 20 and 10 | 2 ms | — |
+
+- **The cost is CompPoly's `mod`/`div`, not data size.** They compute the
+  full quotient with a general multiplication `q·X^k` at every step, and
+  over `ℚ(x)` each coefficient operation is a reduced field operation with
+  its own gcd. Build B does the same gcd in 171 ms (about 200 times faster)
+  and level-1 derivatives in about 2 ms.
+- **Level 2 is out of reach even in build B.** The derivative of
+  `(s² + ts + x)/(xs + t)` (`s = log log x`) did not finish in 120 s. The
+  unreduced derivative is computed in milliseconds (degrees ≤ 3, 2-bit
+  coefficients); the time is in the level-2 gcd. Not isolated further.
+- **Flat data is cheap.** Unreduced common-denominator arithmetic over
+  `ℚ[x][t][s]` with a scaled derivation computed the level-2 power in under
+  1 ms (nested: 485 ms). One final reduction through the nested field took
+  827 ms.
+- **Not done:** the full benchmark matrix with sizes, the strategy
+  comparison at growing sizes, the comparison of build A against B results,
+  and any kernel timing (now P1b).
+
+**Decision of the lead (2026-10-30), option 1.**
+- The headline theorems are about the reference algorithm on `Lvl n`.
+- The practical tool (fast producer + verified checker over `Flat n`) is
+  documented as sound, with completeness measured on the corpus, not
+  proved.
+- The README keeps the two distinct.
+
+**Revised plan.**
+- P1b (kernel spike) before P2f.
+- P2 uses the remainder-only division.
+- P2f, new: `Flat n`, its hom into `Lvl n`, and the scaled derivation
+  (S18–S20, drafted above for sign-off).
+- P12 moves earlier and states certificates over `Flat n`.
+- P14, new: the fast producer.
+- P13 measures completeness through the practical tool.
 
 ## P0 results (2026-10-30)
 
@@ -969,7 +1059,7 @@ Each of the following is rejected:
 - **Phase 1/2:** nothing changes. Phase 2's optional T16 (`exp(x)/x`,
   `sin x / x`) is subsumed by the Phase 3 exit examples.
 
-## Appendix: the P0 scratch file
+## Appendix A: the P0 scratch file
 
 `~/scratch/p0r/P0.lean` (revised after the review), verbatim, as elaborated
 on 2026-10-30. Scratch only:
@@ -1360,6 +1450,137 @@ example : ∃ (L : Type) (_ : Field L) (_ : Differential L)
 example : ∃ c h, risch gauss (Lvl.t 0) = .notElementary c h := sorry
 
 end Tests
+
+end Risch.P0
+```
+
+## Appendix B: S18–S20 draft (`~/scratch/p2f/Flat.lean`, the part after the P0 file)
+
+Scratch only; contains `sorry`. Elaborated 2026-10-30 against the P0
+statements of appendix A.
+
+```lean
+/-! ## S18–S20 (draft, ADR 0005 P1 revision): the flat certificate representation
+
+Certificates and the checker work over polynomials in `x, t₁, …, tₙ` with
+rational coefficients and no fractions inside (nested dense `Poly`), with a
+common denominator. Their meaning is a ring hom into the reference level
+`Lvl n`. The derivation is scaled by `σ_T` so that it maps polynomials to
+polynomials. -/
+
+/-- Bundled carrier with its instances (as for `Lvl`). -/
+structure FlatData where
+  carrier : Type
+  [ring : CommRing carrier]
+  [deq : DecidableEq carrier]
+  [nontriv : Nontrivial carrier]
+
+/-- `ℚ[x]`, then `(previous)[tₙ₊₁]`. -/
+def flatData : ℕ → FlatData
+  | 0 => ⟨Poly ℚ⟩
+  | n + 1 =>
+    letI := (flatData n).ring
+    letI := (flatData n).deq
+    letI := (flatData n).nontriv
+    ⟨Poly (flatData n).carrier⟩
+
+/-- **S18.** Polynomials in `x, t₁, …, tₙ` over `ℚ`, nested dense. -/
+abbrev FlatPoly (n : ℕ) : Type := (flatData n).carrier
+
+instance (n : ℕ) : CommRing (FlatPoly n) := (flatData n).ring
+instance (n : ℕ) : DecidableEq (FlatPoly n) := (flatData n).deq
+instance (n : ℕ) : Nontrivial (FlatPoly n) := (flatData n).nontriv
+/-- As for `Lvl` (review L-3): P2f provides it. -/
+instance (n : ℕ) : CharZero (FlatPoly n) := sorry
+
+/-- **S18.** A flat fraction: numerator and nonzero denominator. Equality is
+representational, as for `RatFn`; compare with `Flat.Equiv`. -/
+structure Flat (n : ℕ) where
+  num : FlatPoly n
+  den : FlatPoly n
+  den_ne_zero : den ≠ 0
+
+/-- Semantic equality by cross-multiplication (no gcd). -/
+def Flat.Equiv {n : ℕ} (f g : Flat n) : Prop := f.num * g.den = g.num * f.den
+
+instance {n : ℕ} (f g : Flat n) : Decidable (f.Equiv g) :=
+  inferInstanceAs (Decidable (_ = _))
+
+/-- The generators `x, t₁, …, tₙ` as flat polynomials (outermost is `tₙ`). -/
+def FlatPoly.gens : (n : ℕ) → Fin (n + 1) → FlatPoly n := sorry
+
+/-- **S19.** The meaning of a flat polynomial: the ring hom into the reference
+level sending `x ↦ Lvl.x n` and `tᵢ ↦` the `i`-th generator. Injective,
+since the generators of `Lvl n` are algebraically independent over `ℚ`. -/
+noncomputable def FlatPoly.toLvl (n : ℕ) : FlatPoly n →+* Lvl n := sorry
+
+/-- **S19.** The meaning of a flat fraction. -/
+noncomputable def Flat.toLvl {n : ℕ} (f : Flat n) : Lvl n :=
+  FlatPoly.toLvl n f.num / FlatPoly.toLvl n f.den
+
+/-- Conversion from the reference level (clears nested denominators; used by
+the producer and the tests, not by the checker). -/
+def Lvl.toFlat {n : ℕ} (a : Lvl n) : Flat n := sorry
+
+/-- **S20.** The scaled derivation of a tower: `σ ≠ 0` and `δ = σ·D` on flat
+polynomials. Built recursively: for `log u` with `u = a/b` (flat), `σ` gains
+the factor `a·b` and `δ t = δa·b − a·δb`; for `exp b` with `b = a/c`, `σ`
+gains `c²` and `δ t = (δa·c − a·δc)·t`. -/
+structure ScaledDeriv {n : ℕ} (T : Tower n) where
+  σ : FlatPoly n
+  δ : FlatPoly n → FlatPoly n
+  σ_ne_zero : σ ≠ 0
+  spec : ∀ p, FlatPoly.toLvl n (δ p) = FlatPoly.toLvl n σ * T.D (FlatPoly.toLvl n p)
+
+/-- **S20.** The computable scaled derivation of `T`. -/
+def Tower.scaled {n : ℕ} (T : Tower n) : ScaledDeriv T := sorry
+
+/-- The checker's flat identity for `∫ f = v` (no gcd): `σ·Nf·Dv² =
+(δNv·Dv − Nv·δDv)·Df`. -/
+def checkFlatDeriv {n : ℕ} (T : Tower n) (f v : Flat n) : Bool :=
+  let S := T.scaled
+  S.σ * f.num * v.den * v.den == (S.δ v.num * v.den - v.num * S.δ v.den) * f.den
+
+/-- Its soundness, through the hom (no equivalence with the reference algorithm). -/
+theorem checkFlatDeriv_sound {n : ℕ} (T : Tower n) (f v : Flat n)
+    (h : checkFlatDeriv T f v = true) : f.toLvl = T.D v.toLvl := sorry
+
+/-- The hom respects `Equiv`, and `Equiv` is exactly equality of meanings. -/
+theorem Flat.equiv_iff {n : ℕ} (f g : Flat n) : f.Equiv g ↔ f.toLvl = g.toLvl := sorry
+
+theorem FlatPoly.toLvl_injective (n : ℕ) : Function.Injective (FlatPoly.toLvl n) := sorry
+
+/-! ### Sanity tests for S18–S20 (statements; negative controls in comments) -/
+
+section FlatTests
+
+example (n : ℕ) : FlatPoly (n + 1) = Poly (FlatPoly n) := rfl
+/-- `t = X` at level 1. -/
+def ft : FlatPoly 1 := CompPoly.CPolynomial.X
+def fx1 : FlatPoly 1 := CompPoly.CPolynomial.C CompPoly.CPolynomial.X
+example : FlatPoly.toLvl 1 ft = Lvl.t 0 := sorry
+example : FlatPoly.toLvl 1 fx1 = Lvl.up x0 := sorry
+-- `log x`: `σ = x`, `δ t = 1`, `δ x = x`, `δ (x t) = x t + x`.
+example : logX.scaled.σ = fx1 := sorry
+example : logX.scaled.δ ft = 1 := sorry
+example : logX.scaled.δ fx1 = fx1 := sorry
+example : logX.scaled.δ (fx1 * ft) = fx1 * ft + fx1 := sorry
+-- Gaussian: `σ = 1`, `δ θ = 2x·θ`.
+example : gauss.scaled.σ = 1 := sorry
+example : gauss.scaled.δ ft = 2 * fx1 * ft := sorry
+-- `log log x`: `σ = x·t`, `δ s = 1`.
+example : logLogX.scaled.δ CompPoly.CPolynomial.X = 1 := sorry
+-- Negative controls: `δ` is not the unscaled derivation; the hom does not
+-- collapse `t` onto `x`; representational vs semantic equality.
+example : FlatPoly.toLvl 1 (logX.scaled.δ ft) ≠ logX.D (Lvl.t 0) := sorry
+example : FlatPoly.toLvl 1 (ft - fx1) ≠ 0 := sorry
+example : (⟨1, 2, two_ne_zero⟩ : Flat 1) ≠ ⟨2, 4, sorry⟩ := sorry
+example : (⟨1, 2, two_ne_zero⟩ : Flat 1).Equiv ⟨2, 4, sorry⟩ := sorry
+-- The checker rejects a wrong antiderivative: `∫ 1/x ≠ t + 1/x` on `log x`.
+example : checkFlatDeriv logX ⟨1, fx1, sorry⟩ ⟨ft + 1, fx1, sorry⟩ = false := sorry
+example : checkFlatDeriv logX ⟨1, fx1, sorry⟩ ⟨ft, 1, one_ne_zero⟩ = true := sorry
+
+end FlatTests
 
 end Risch.P0
 ```
