@@ -136,6 +136,17 @@ ADR 0003 §4 (human decision 2026-10-30, option A): no Phase 2 statement
 mentions `algebraMap ℚ`, and `Derivation.leibniz` rewrites either way
 (it concerns `Algebra ℤ` only).
 
+*Found in T4 (2026-10-30):* the diamond also bites at `R = K = ℚ`. Over the
+base `ℚ`, `IsMonomial ℚ (t : MonomialExt ℚ η)` elaborated with
+`DivisionRing.toRatAlgebra`, while `MonomialExt.deriv_t` is stated with
+`instAlgebra`, and applying it failed ("synthesized type class instance is
+not definitionally equal"). Fix: `instAlgebra` has `(priority := high)`, so
+instance search finds it for every field `R`, including `ℚ`.
+`DivisionRing.toRatAlgebra` still exists and is still only propositionally
+equal; it appears only where a generic lemma names it. Checked in
+`Test/MonomialExtDiamond.lean` (search result at instance transparency) and
+`Test/Monomial.lean` (the base-`ℚ` controls).
+
 **`R = K`.** `MonomialExt.instAlgebra (R := K)` equals
 `RatFunc.instAlgebraOfPolynomial K K` by `rfl`, but not at instance
 transparency (the synonym `MonomialExt` is a plain `def`). Standard lemmas
