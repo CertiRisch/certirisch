@@ -28,7 +28,7 @@ is ruled out by Richardson's theorem (see `notes/feasibility.md` §2.1).
 
 | Track | Scope | Status |
 |---|---|---|
-| v0 | Differential algebra foundations + Liouville's theorem + first non-elementarity proof | planned |
+| v0 | Differential algebra foundations + Liouville's theorem + first non-elementarity proof | done (Phase 2, 2026-10-30) |
 | v1 | Rational integration + transcendental Risch (exp/log towers) + certificates | planned |
 | v2 | Restricted algebraic extensions (simple radicals, genus 0/1) | research |
 | v3 | General algebraic case (divisors, Jacobians, torsion bounds) | open research |
@@ -121,6 +121,39 @@ verified code** (`scripts/proclimit.py`).
 
 ## Status
 
+**Phase 2 headline: `∫ exp(−x²) dx` is not elementary**
+(`gaussian_not_elementary_algebraicClosure`, H6c,
+`Risch/Examples/Gaussian.lean`). Let `C = AlgebraicClosure ℚ` with the zero
+derivation, and `E = C(x)(t)` with `x′ = 1` and `t′ = −2x·t` (so `t = e^{−x²}`).
+Then no elementary extension of `E`, with or without new constants, contains
+`g` with `g′ = t`. The statement is closed: no hypotheses, and its
+`Differential` instance on `C` is a statement-level `letI`.
+
+As of 2026-10-30, Phase 2 (ADR 0004, tasks T0–T15) is done in Lean. The
+paper draft in the `PLAN.md` exit is not written. Proved, with the same axiom
+policy as Phase 1:
+
+- Liouville's theorem (`liouville`, Rosenlicht 1972 §5; Bronstein Thm 5.5.1)
+  for elementary towers (algebraic, logarithmic and exponential steps) over
+  any differential field of characteristic 0, with the same constants;
+- its converse (`hasElementaryIntegral_of_liouville`), so an element has an
+  elementary integral iff it has a Liouville form
+  (`elementary_iff_liouville_form`);
+- new constants do not help when the constants are algebraically closed
+  (`liouville_anyConstants`, Bronstein Thm 5.5.2);
+- Rosenlicht's §6 criterion for `∫ f·e^g` (`hasElementaryIntegral_mul_exp_iff`);
+- `∫ exp(−x²)` is not elementary: over any `C(x)` of characteristic 0 with
+  the same constants (`gaussian_not_elementary`), and with new constants at
+  `C = AlgebraicClosure ℚ` (H6c).
+
+Not claimed in Phase 2:
+
+- Extensions are taken in the universe of the base field (ADR 0004 D6). An
+  elementary extension is finitely generated, so it has a copy there, but
+  this is not formalized.
+- No algorithm for towers yet: deciding integrability in exp/log towers is
+  Phase 3.
+
 **Phase 1 headline: `integrateRational` decides whether the resultant of
 the logarithmic part splits over `ℚ`.** For every `f ∈ ℚ(x)` it returns
 `integral` (a kernel-checkable antiderivative) exactly when
@@ -191,10 +224,10 @@ Not claimed:
 
 - An `integral` answer is an identity in `K(x)`, not yet
   `HasElementaryIntegral`; `needsAlgebraicExtension` is not a
-  non-integrability claim. Both wait for Phase 2 (task 12: the rational
-  Liouville lemma, Bronstein Thm 2.4.1(iii)).
+  non-integrability claim. Both wait for task 12 (the rational Liouville
+  lemma, Bronstein Thm 2.4.1(iii)), now the optional Phase 2 task T16.
 - That the roots of `logResultant f` are the residues of `f` (Bronstein
-  Thm 2.4.1(i)): needs residues at algebraic points; Phase 2, with task 12.
+  Thm 2.4.1(i)): needs residues at algebraic points; with task 12 (T16).
   So "splits over `ℚ`" is proved equivalent to the integrator's answer, not
   yet to "all residues are rational".
 - No running-time bounds: see the known limits below.
@@ -223,8 +256,7 @@ these definitions, and on these scoped instances, active only under
   terms of `rationalLogPart f` with monic denominator; the resultant depends
   on that normalization.
 
-Next: `HasElementaryIntegral` and Liouville's theorem (Phase 2); the
-transcendental Risch algorithm (Phase 3).
+Next: the transcendental Risch algorithm (Phase 3).
 
 ## Contributing
 
