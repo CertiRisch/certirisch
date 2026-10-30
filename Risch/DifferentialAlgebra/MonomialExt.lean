@@ -32,7 +32,16 @@ variable {K : Type*} [Field K] (η : K[X])
 
 noncomputable instance : Field (MonomialExt K η) := inferInstanceAs (Field (RatFunc K))
 
-noncomputable instance (priority := high) instAlgebra {R : Type*} [Field R] [Algebra R K] :
+/-- The model as a `K`-algebra. High priority: at `K = ℚ` it must win over
+`DivisionRing.toRatAlgebra`, because the model's lemmas are stated with it. -/
+noncomputable instance (priority := high) instAlgebraBase : Algebra K (MonomialExt K η) :=
+  inferInstanceAs (Algebra K (RatFunc K))
+
+/-- The model as an algebra over every field `R` below `K` (for towers of
+models). Low priority: Mathlib's own instances must win, for example
+`Algebra ↥⊥ (MonomialExt ℚ η)` for the intermediate field `⊥` (which has an
+`Algebra ↥⊥ ℚ`). Restricted to fields, so it never fires at `ℤ`. -/
+noncomputable instance (priority := low) instAlgebra {R : Type*} [Field R] [Algebra R K] :
     Algebra R (MonomialExt K η) :=
   inferInstanceAs (Algebra R (RatFunc K))
 
@@ -41,9 +50,8 @@ instance {R : Type*} [Field R] [Algebra R K] : IsScalarTower R K (MonomialExt K 
 
 /-- In characteristic 0, so is the model. `DivisionRing.toRatAlgebra` then
 also gives `Algebra ℚ (MonomialExt K η)`; it equals `instAlgebra` only
-propositionally (the `RatFunc` diamond; `notes/mathlib-diamond.md`).
-`instAlgebra` has high priority so that instance search finds it, also at
-`K = ℚ`, where it is the `Algebra K` instance the model's lemmas use. -/
+propositionally (the `RatFunc` diamond; `notes/mathlib-diamond.md`). At
+`K = ℚ`, `instAlgebraBase` wins. -/
 instance [CharZero K] : CharZero (MonomialExt K η) := inferInstanceAs (CharZero (RatFunc K))
 
 /-- The generator `t`. -/

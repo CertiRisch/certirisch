@@ -14,8 +14,13 @@ to hold.
   is a second `Algebra ℚ` instance, **not** definitionally equal to the
   field-restricted one, even with `with_unfolding_all`; they are equal only
   propositionally (`Subsingleton.elim`). Mathlib's `RatFunc K` has the same
-  diamond. `instAlgebra` has high priority, so instance search finds it
-  (checked below). `Derivation.leibniz` rewrites with either.
+  diamond; instance search finds `DivisionRing.toRatAlgebra` here. At
+  `K = ℚ` it finds the high-priority direct instance `instAlgebraBase`,
+  which the model's lemmas use (checked below). `Derivation.leibniz`
+  rewrites with either.
+* Subfields of the model: the general instance has low priority, so
+  `Algebra ↥⊥ (MonomialExt ℚ η)` is Mathlib's subfield instance (checked
+  below), not `instAlgebra` (which would apply, via `Algebra ↥⊥ ℚ`).
 -/
 
 namespace Risch.MonomialExtDiamond.Test
@@ -43,8 +48,14 @@ variable [CharZero K]
 
 local instance : CharZero (MonomialExt K η) := inferInstanceAs (CharZero (RatFunc K))
 
-/-- Instance search finds the model's instance, not `DivisionRing.toRatAlgebra`. -/
-example : (inferInstance : Algebra ℚ (MonomialExt K η)) = MonomialExt.instAlgebra η := by
+/-- At `K = ℚ`, instance search finds the direct instance. -/
+example (η : ℚ[X]) : (inferInstance : Algebra ℚ (MonomialExt ℚ η)) =
+    MonomialExt.instAlgebraBase η := by
+  with_reducible_and_instances rfl
+
+/-- On the subfield `⊥`, instance search finds Mathlib's instance. -/
+example (η : ℚ[X]) : (inferInstance : Algebra (⊥ : IntermediateField ℚ (MonomialExt ℚ η))
+    (MonomialExt ℚ η)) = (⊥ : IntermediateField ℚ (MonomialExt ℚ η)).instAlgebraSubtypeMem := by
   with_reducible_and_instances rfl
 
 /-- `R = ℚ`: not definitional, even unfolding everything; only propositional. -/

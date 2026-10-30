@@ -1,5 +1,6 @@
 import Risch.Certificate.Checker
 import Risch.DifferentialAlgebra.Basic
+import Risch.DifferentialAlgebra.Elementary
 import Risch.DifferentialAlgebra.MonomialDerivation
 import Risch.DifferentialAlgebra.MonomialExt
 import Risch.DifferentialAlgebra.Restrict
