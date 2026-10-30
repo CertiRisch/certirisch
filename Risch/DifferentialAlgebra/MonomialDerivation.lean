@@ -172,4 +172,24 @@ lemma monomialDerivation_algebraMap (w : RatFunc K) (c : K) :
   rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, monomialDerivation_algebraMap_polynomial]
   simp [RatFunc.algebraMap_C]
 
+/-- **`κ_D`**: the derivation of `K(t)` that derives the coefficients and
+kills `t` (Bronstein SI-I, p.81), i.e. `monomialDerivation 0`. -/
+noncomputable def coeffDerivation :
+    @Derivation ℤ (RatFunc K) (RatFunc K) _ _ _
+      (Ring.toIntAlgebra (RatFunc K)) (Semiring.toModule)
+      (AddCommGroup.toIntModule (RatFunc K)) :=
+  monomialDerivation 0
+
+/-- **`Δ = κ_D + w·d/dt`** (Bronstein SI-I Thm 3.2.2, p.81), with `d/dt` the
+Phase 1 `ratDerivation`. -/
+theorem monomialDerivation_eq_coeffDerivation_add (w f : RatFunc K) :
+    monomialDerivation w f = coeffDerivation f + w * ratDerivation f := by
+  induction f using RatFunc.induction_on' with
+  | _ p q hq =>
+    change monomialDeriv w _ = monomialDeriv 0 _ + w * ratDeriv _
+    rw [monomialDeriv_mk, monomialDeriv_mk, ratDeriv_mk p q hq]
+    simp only [monomialDerivAux, monomialPolyDeriv, ratDerivAux]
+    field_simp [RatFunc.algebraMap_ne_zero hq]
+    ring
+
 end Risch

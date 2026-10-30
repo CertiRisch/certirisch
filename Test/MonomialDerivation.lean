@@ -42,4 +42,21 @@ example : monomialDerivation (0 : RatFunc (RatFunc ℚ)) x ≠ 0 := by
   rw [deriv_x]
   exact one_ne_zero
 
+/-- `κ_D` kills `t` but not the coefficient `x`. -/
+example : coeffDerivation t = 0 := monomialDerivation_X 0
+
+example : coeffDerivation x = 1 := deriv_x 0
+
+/-- Negative control: `κ_D` is not `d/dt` (`κ_D t = 0`, `t′ = 1` under `d/dt`). -/
+example : coeffDerivation t ≠ ratDerivation t := by
+  rw [show coeffDerivation t = 0 from monomialDerivation_X 0]
+  change (0 : RatFunc (RatFunc ℚ)) ≠ ratDeriv RatFunc.X
+  rw [← RatFunc.algebraMap_X, ratDeriv_algebraMap]
+  simp
+
+/-- The decomposition `Δ = κ_D + w·d/dt` on `x·t`. -/
+example (w : RatFunc (RatFunc ℚ)) :
+    monomialDerivation w (x * t) = coeffDerivation (x * t) + w * ratDerivation (x * t) :=
+  monomialDerivation_eq_coeffDerivation_add w _
+
 end Risch.MonomialDerivation.Test
