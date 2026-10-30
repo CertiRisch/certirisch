@@ -3,7 +3,9 @@
 **Date:** 2026-10-30
 **Status:** proposed. Q1–Q4 decided by the lead on 2026-10-30 (see
 "Decisions of the lead"); P0 done 2026-10-30 (see "P0 results"). S10–S17
-and the headline statements await sign-off. No library code has been written.
+signed off conditionally (shape) on 2026-10-30; the conditions are addressed
+in "P0 review follow-ups". Final sign-off waits for an independent review.
+No library code has been written.
 **Deciders:** project lead
 
 ## Context
@@ -224,10 +226,13 @@ A **realization** of a descriptor `T` in a differential field `L` with
 - a ring hom `ρ` from the top level `Lvl n` into `L` with `ρ (D a) = (ρ a)′`
   (`ρ` fixes `ℚ` automatically, being a ring hom);
 - `C` consists of constants, and **every constant of `L` is in `C`**;
-- `ρ x, ρ t₁, …, ρ tₙ` are **algebraically independent over `C`**;
 - generation: `IntermediateField.adjoin C (range ρ) = ⊤`.
 
-The last three fields were missing from the first draft; see "P0 results".
+The constants fields were missing from the first draft; see "P0 results".
+`ρ` is a field hom, hence injective. On a regular tower, algebraic
+independence of `ρ x, ρ t₁, …, ρ tₙ` over `C` is a lemma
+(`Realization.algebraicIndependent`), not a field; see "P0 review
+follow-ups", item 2.
 
 Headline statements quantify over all realizations, as Phase 2's statements
 quantify over abstract `E` (ADR 0004 D3). Non-vacuity is a separate theorem:
@@ -298,7 +303,8 @@ Proving Thm 9.3.1 (p.283) needs either:
 hypothesis; `checkTower` (P7) is a separate milestone after the exit. Since
 P0, `IsRegularTower` is defined over `ℚ`, on the executable top level ("no
 new constants"; transcendence holds by construction). The transfer to `C`
-described above moves into `exists_realization` (P3). The completeness
+described above moves into `exists_realization` (P3), via Kolchin II.1
+Cor. 2 (p.88); see "P0 review follow-ups", item 3. The completeness
 hypotheses are then those PLAN.md's exit already names: decidable constants,
 regular tower.
 
@@ -392,7 +398,7 @@ instance is proposed** (D2): executable levels have a computable derivation
 |---|---|---|
 | S10 | `Step n` (`log u` with a proof `u ≠ 0`, or `exp b`; `u, b : Lvl n`); `Tower : ℕ → Type` (`base`, `snoc T s`); `Tower.IsLogTower` | `log x`; `exp(x²)`; `log log x`; **`log 0` rejected by construction**; `logX.IsLogTower` by `trivial`, **`¬ gauss.IsLogTower`** |
 | S11 | `Frac K` (reduced `RatFn K`, a subtype), `Lvl n`, `Lvl.up`, `Lvl.x`, `Lvl.t`, `Lvl.gens`; `Model n` (iterated `RatFunc`), `toModel : Lvl n ≃+* Model n`; `Tower.D` | `x′ = 1`; `(log x)′ = 1/x`; `(exp(x²))′ = 2x·exp(x²)`; `(log log x)′ = 1/(x log x)`; **`(log x)′ ≠ 0`**; **`1/2 ≠ 2/4` cannot occur (reduced)**; `toModel` commutes with `D` on random tests; `Lvl (n+1) = Frac (Lvl n)` and its `Field` instance hold by `rfl` (**`Lvl (n+1) = Lvl n` by `rfl` is rejected**) |
-| S12 | `Realization T C L` (D2, with the P0 fields) | exists for regular towers (`exists_realization`); two realizations of `log x` are isomorphic; **no realization of `log x` sends `t` to a constant**; **irregular towers have none** (`isEmpty_realization`) |
+| S12 | `Realization T C L` (D2, with the P0 fields; no independence field) | exists for regular towers (`exists_realization`); generators independent over `C` on regular towers (`Realization.algebraicIndependent`); two realizations of `log x` are isomorphic; **no realization of `log x` sends `t` to a constant**; **the irregular `log x, log(x²)` has a realization (`t₂ − 2t₁ ↦ √2`), so regularity must be a hypothesis** |
 | S13 | `IsRegularTower T` (every `a : Lvl n` with `T.D a = 0` is rational); `TowerRelation T` (a new constant, with proofs); `checkTower` (P7) | `log x`, `log log x` regular; **`log x`, `log(x²)`: `t₂ − 2t₁` is a new constant**; **`exp(log x)`: `t₂/x` is a new constant**; **`log(exp x)` irregular** |
 | S14 | `TowerIntegralCert T f` (`v`, rational logs `(cᵢ, uᵢ)`, root sums), `checkTowerIntegral` | `∫ 1/(x log x)`; `∫ exp(x)·(1 + x)`; **wrong `v` rejected**; **`c = 0` hack rejected** |
 | S15 | `RootSum n` (`R : Poly ℚ`, `S : Poly (Lvl n)` in `z`, evidence) and `RootSum.eval` (sum over the roots of `R` in `C`, with multiplicity) | `∫ 1/(x² − 2)` with `R = 8z² − 1`; **evidence for the wrong `S` rejected**; **an `R` with a root that is not a residue rejected**; **a non-squarefree `R` rejected** (`eval` counts multiplicity) |
@@ -422,12 +428,18 @@ theorem checkNonElem_sound {n : ℕ} {T : Tower n} {f : Lvl n} {c : NonElemCert 
     (h : checkNonElem c = true) (ρ : Realization T C L) :
     ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
 
-theorem risch_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :
-    match risch T f with
-    | .integral _ _ => HasElementaryIntegral L (ρ.ρ f)
-    | .notElementary _ _ => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
-    | .invalidTower _ => ¬ IsRegularTower T
-    | .unknown _ => True
+def RischResult.Holds {n : ℕ} {T : Tower n} {f : Lvl n} (ρ : Realization T C L) :
+    RischResult T f → Prop
+  | .integral _ _ => HasElementaryIntegral L (ρ.ρ f)
+  | .notElementary _ _ => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
+  | .invalidTower _ => ¬ IsRegularTower T
+  | .unknown _ => True
+
+theorem risch_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (ρ : Realization T C L) : (risch T f).Holds ρ
+
+theorem Realization.algebraicIndependent {n : ℕ} {T : Tower n} (hreg : IsRegularTower T)
+    (ρ : Realization T C L) : AlgebraicIndependent C (fun i => ρ.ρ (Lvl.gens n i))
 
 theorem risch_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
     (hreg : IsRegularTower T) (f : Lvl n) (r : UnknownReason) :
@@ -441,9 +453,13 @@ theorem exists_realization {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (C : 
     ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
       Nonempty (Realization T C L)
 
-theorem isEmpty_realization {n : ℕ} (T : Tower n) (hT : ¬ IsRegularTower T) (C L : Type u)
-    [Field C] [CharZero C] [Field L] [Differential L] [Algebra C L] :
-    IsEmpty (Realization T C L)
+/-- Combined headline (lead, 2026-10-30). Proof in P0: the two above. -/
+theorem risch_correct {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) (C : Type u)
+    [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (risch T f).Holds ρ
 
 -- P7, separate milestone (Q3)
 theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
@@ -451,9 +467,10 @@ theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
 ```
 
 How to read them:
-- `risch_sound` needs no regularity hypothesis: an irregular tower has no
-  realization (`isEmpty_realization`), so the statement is vacuous there.
-  Non-vacuity on regular towers is `exists_realization`.
+- `risch_correct` is the headline: on a regular tower, realizations exist
+  (so the statement is not vacuous), and the answer is correct in every one.
+  `risch_sound` takes `IsRegularTower T`: without it, an irregular tower can
+  have realizations (S12), and until P7 `risch` does not detect them.
 - The `invalidTower` case is immediate, because `TowerRelation` carries its
   proofs. Until P7, `risch` does not return `invalidTower`.
 - `.integral` gives S7 (same constants) because `L`'s constants are `C`,
@@ -479,7 +496,8 @@ executable code and specifications are separate).
 **Milestone `v0.4` (log towers).** P0–P6, P8–P10 and P12–P13 restricted
 to class A (P7 is after the exit, per Q3; P11, exp-case RDE, is not
 needed):
-- `risch_sound` for log towers;
+- `risch_correct` (hence `risch_sound` and `exists_realization`, P3) for
+  log towers;
 - `risch_ne_unknown_of_logTower`, with `IsRegularTower T` as a hypothesis;
 - `exists_realization`;
 - the class-A corpus passes;
@@ -489,6 +507,8 @@ needed):
 
 **Phase 3 exit (proposed).**
 - `v0.4`;
+- `risch_correct` on all regular exp/log towers, including
+  `exists_realization` (P3) (lead, 2026-10-30);
 - the exponential pipeline P11, sound, with `unknown .parametricLogDeriv`
   only from the §7.3 heuristic;
 - per-example theorems through the algorithm: the Gaussian (agreeing with
@@ -516,7 +536,7 @@ ends with:
 | P0 | Elaborate the statements with `sorry` in scratch; sign-off on S10–S17 and the headlines; Q1–Q5 answered | — | approved | — | — (elaborated 2026-10-30; Q1–Q4 decided; sign-off pending) |
 | P1 | **Spike:** `Lvl` for two levels (`ℚ(x)(log x)`); computable field via `Function.Injective.field`; `#eval` timing of normalization; `decide +kernel` timing of a cross-multiplied derivative check | P0 | measured; go/no-go recorded in this ADR | ~600 | 2–3 |
 | P2 | `Tower`, `Lvl n` for all `n`, derivation, `toModel` (S10, S11) | P1 | S11 tests | ~1,200 | 4–6 |
-| P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport), including the new base-change lemma: no new constants over `ℚ` implies none over `C` (D4); `isEmpty_realization` (S12) | P2 | proved; S12 tests | ~1,000 | 4–6 |
+| P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport), including the base-change lemma: no new constants over `ℚ` implies none over `C` (Kolchin II.1 Cor. 2, p.88, via Thm 1 and Cor. 1, pp.86–87); `Realization.algebraicIndependent` (Cor. 1); the Wronskian criterion for differential fields, which Mathlib lacks (S12) | P2 | proved; S12 tests | ~1,400 | 5–7 |
 | P4 | Hermite reduction in `k(t)` (Thm 5.3.1): spec, executable, agreement | P2 | proved; tests on `ℚ(x)(log x)` | ~900 | 3–5 |
 | P5 | Rothstein–Trager in `k(t)`, Thm 2.4.1 (task 12), root-sum evidence (D5, S15); residue criterion Thm 5.6.1, Lemmas 5.6.1–5.6.2, Thm 5.7.1 | P4 | proved; S15 tests | ~1,800 | 6–9 |
 | P6 | Linear algebra over `ℚ` with certificates (rank/inconsistency vectors); ConstantSystem (Lemma 7.1.2) | P2 | proved; tests | ~700 | 2–4 |
@@ -532,7 +552,10 @@ ends with:
 ## Estimates
 
 - **Focused person-weeks** (P1–P13): about 70–105 weeks and 17,000 lines,
-  twice Phase 2's estimate. The largest items:
+  twice Phase 2's estimate. *After P0 and its review:* P3 grows from 3–4 to
+  5–7 weeks (~1,400 lines: the base change and the Wronskian criterion), so
+  P1–P13 is about 72–108 weeks. P7 (8–14 weeks) now falls after the exit
+  (Q3), so the exit itself needs about 64–94. The largest items:
   - P7 (structure theorem): no source proof is formalized anywhere, and it
     needs Kähler differentials or a new argument;
   - P5 and P9: proof-heavy, with many prose-only proofs to complete (G3);
@@ -625,22 +648,94 @@ What did not elaborate, or turned out wrong, and what changed:
    `C`", `HasElementaryIntegral L` is S7 over the wrong constants. Without
    algebraic independence of `ρ x, ρ tᵢ` over `C`, a realization could
    collapse the tower (send `t` to an element algebraic over `C(x)`), and
-   no ℚ-computation would transfer. Both are now fields (D2). Consequence:
-   irregular towers have no realization (`isEmpty_realization`). Open for
-   sign-off: whether independence follows from the other fields on regular
-   towers, so it could be dropped.
+   no ℚ-computation would transfer. Both were made fields. *Revised after
+   review:* the independence field is dropped and proved as a lemma on
+   regular towers (follow-ups, item 2).
 4. **Regularity is now intrinsic, over `ℚ`.** `IsRegularTower T`: every
    `a : Lvl n` with `T.D a = 0` is rational. Transcendence is automatic in
    `Lvl`. The ℚ-to-`C` transfer that D4 argued informally becomes a proof
-   obligation of `exists_realization` (P3, re-estimated). Its source is
-   *unverified*: I have not found it stated in Bronstein; it is a
-   linear-disjointness argument over the constants.
+   obligation of `exists_realization` (P3, re-estimated). Source: Kolchin
+   II.1 Cor. 2 (follow-ups, item 3).
 5. **`RootSum.eval` needs `CharZero C`** (for `algebraMap ℚ C`). It sums
    over the roots of `R` in `C` with multiplicity, so the checker must also
    verify that `R` is squarefree (new S15 negative control).
-6. **Regularity hypotheses (Q3).** `risch_ne_unknown_of_logTower` and
-   `risch_ne_internalError` take `IsRegularTower T`. `risch_sound` does not
-   need it (point 3).
+6. **Regularity hypotheses (Q3).** `risch_ne_unknown_of_logTower`,
+   `risch_ne_internalError` and (after review) `risch_sound` take
+   `IsRegularTower T`.
+
+## P0 review follow-ups (2026-10-30)
+
+The lead signed off S10–S17 (shape) on three conditions.
+
+**1. Vacuity.** `exists_realization` (P3) is now in the `v0.4` list and the
+Phase 3 exit. The combined headline `risch_correct` states, for a regular
+`T`: realizations exist, and in every realization `risch`'s answer holds
+(`RischResult.Holds`). It elaborates; in the scratch file its proof is the
+pair `⟨exists_realization …, risch_sound …⟩`. README now says that answers
+will be meaningful only for regular towers until P7.
+
+**2. The independence field.** Yes: a realization includes a field hom
+`ρ : Lvl n →+* L` (a ring hom out of a field, so injective; Mathlib
+`RingHom.injective`). But injectivity alone gives independence only over
+`ℚ`, not over `C`. The step to `C` needs regularity plus Kolchin II.1
+Cor. 1 (below):
+- `ρ(Lvl n)` is a differential subfield of `L` whose constants are
+  `ρ(ℚ) = ℚ`, because the tower is regular and `ρ` is an injective
+  differential hom;
+- by Cor. 1, `ρ(Lvl n)` and the constants of `L` (which are `C`) are
+  linearly disjoint over `ℚ`;
+- the monomials in `x, t₁, …, tₙ` are ℚ-linearly independent in `Lvl n`
+  (each level is a field of fractions), so their images are C-linearly
+  independent: `AlgebraicIndependent C`.
+
+So the field is dropped, and independence is the lemma
+`Realization.algebraicIndependent (hreg)`. Consequence: an irregular tower
+can now have a realization. Example: `log x, log(x²)` over
+`AlgebraicClosure ℚ`, with `t₂ − 2t₁ ↦ √2` (a sanity test, stated in the
+scratch file). So `isEmpty_realization` is false and is removed, and
+`risch_sound` takes `IsRegularTower T`, as `risch_correct` does anyway.
+Re-elaborated: no errors; the two negative-control `example`s are still
+rejected (2 errors).
+
+**3. The ℚ → C transfer: sources.** Both fit, read against the page images.
+- **Kolchin, *Differential Algebra and Algebraic Groups* (1973), Ch. II §1**
+  ("Linear dependence over constants"):
+  - Thm 1 (pp.86–87): elements are linearly dependent over the constants
+    iff the generalized Wronskians vanish.
+  - **Cor. 1 (p.87):** "Let 𝒜 be a differential algebra over ℱ with ring
+    of constants 𝒜₀. Then ℱ and 𝒜₀ are linearly disjoint over 𝒞" (𝒞 the
+    constants of ℱ). This is item 2.
+  - **Cor. 2 (p.88):** for 𝒟 the field of constants of an extension of ℱ,
+    `𝒟₀ ↦ ℱ𝒟₀` and `𝒢 ↦ 𝒢 ∩ 𝒟` are inverse bijections between fields
+    `𝒞 ⊆ 𝒟₀ ⊆ 𝒟` and differential fields `ℱ ⊆ 𝒢 ⊆ ℱ𝒟`. In particular,
+    the constants of `ℱ𝒟₀` are `(ℱ𝒟₀) ∩ 𝒟 = 𝒟₀`.
+
+  Kolchin allows several commuting derivations and any characteristic; we
+  need one derivation in characteristic 0.
+- **van der Put–Singer** (authors' manuscript, July 2002; page numbers
+  differ from the published book, SOURCES.md):
+  - Lemma 1.12 (p.9): `y₁, …, yₙ ∈ k` are linearly dependent over `C` iff
+    their Wronskian is 0;
+  - **Cor. 1.13 (p.10):** for `k₁ ⊂ k₂` with constants `C₁ ⊂ C₂`,
+    elements of `k₁` are linearly independent over `C₁` iff they are over
+    `C₂`.
+
+  Cor. 1.13 is the linear-disjointness statement (Cor. 1) for fields. §1.2
+  assumes only a differential field `k` with constants `C`, not `C`
+  algebraically closed.
+
+How `exists_realization` uses it (P3): embed `Lvl n` into the C-model `M`
+(iterated `MonomialExt` over `RatFunc C`, with the images of the step
+arguments). `M = ℱ·C` with `ℱ` the image of `Lvl n`, whose constants are `ℚ`
+by regularity. Cor. 2 with `𝒟₀ = C` gives that the constants of `M` are `C`.
+Constructing `M` needs no regularity; only the constants statement does.
+
+What we must formalize: Thm 1 for one derivation (the Wronskian criterion;
+`Polynomial.wronskian` in Mathlib is for polynomials only), then Cors. 1–2.
+I estimate +300–500 lines, included in the revised P3 estimate. Mathlib has
+`IntermediateField.LinearDisjoint` and
+`IntermediateField.LinearDisjoint.linearIndependent_left` (checked with
+`#check`) for stating Cor. 1.
 
 ## Consequences (if accepted)
 
@@ -789,15 +884,16 @@ def Lvl.gens : (n : ℕ) → Fin (n + 1) → Lvl n
 /-! ## S12. Realizations -/
 
 /-- **S12.** A realization of `T` over the constants `C` in `L`: a differential
-embedding of the top level, generating `L` over `C`, with constants exactly `C`,
-and with `x, t₁, …, tₙ` algebraically independent over `C`. -/
+embedding of the top level, generating `L` over `C`, with constants exactly `C`.
+`ρ` is a ring hom from a field, hence injective. Algebraic independence of
+`x, t₁, …, tₙ` over `C` is a lemma on regular towers
+(`Realization.algebraicIndependent`), not a field. -/
 structure Realization {n : ℕ} (T : Tower n) (C L : Type u) [Field C] [Field L]
     [Differential L] [Algebra C L] where
   ρ : Lvl n →+* L
   deriv : ∀ a, ρ (T.D a) = (ρ a)′
   const : ∀ c : C, (algebraMap C L c)′ = 0
   constants : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range
-  indep : AlgebraicIndependent C (fun i => ρ (Lvl.gens n i))
   gen : IntermediateField.adjoin C (Set.range ρ) = ⊤
 
 /-! ## S15. Root sums -/
@@ -886,13 +982,22 @@ theorem checkNonElem_sound {n : ℕ} {T : Tower n} {f : Lvl n} {c : NonElemCert 
     (h : checkNonElem c = true) (ρ : Realization T C L) :
     ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := sorry
 
-/-- **Soundness.** -/
-theorem risch_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :
-    match risch T f with
-    | .integral _ _ => HasElementaryIntegral L (ρ.ρ f)
-    | .notElementary _ _ => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
-    | .invalidTower _ => ¬ IsRegularTower T
-    | .unknown _ => True := sorry
+/-- What an answer means in a realization. -/
+def RischResult.Holds {n : ℕ} {T : Tower n} {f : Lvl n} (ρ : Realization T C L) :
+    RischResult T f → Prop
+  | .integral _ _ => HasElementaryIntegral L (ρ.ρ f)
+  | .notElementary _ _ => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
+  | .invalidTower _ => ¬ IsRegularTower T
+  | .unknown _ => True
+
+/-- **Soundness** on regular towers. -/
+theorem risch_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (ρ : Realization T C L) : (risch T f).Holds ρ := sorry
+
+/-- Independence of the generators over `C`: from injectivity of `ρ`, regularity,
+and Kolchin II.1 Cor. 1 (p.87). -/
+theorem Realization.algebraicIndependent {n : ℕ} {T : Tower n} (hreg : IsRegularTower T)
+    (ρ : Realization T C L) : AlgebraicIndependent C (fun i => ρ.ρ (Lvl.gens n i)) := sorry
 
 end Headlines
 
@@ -911,10 +1016,15 @@ theorem exists_realization {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (C : 
     ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
       Nonempty (Realization T C L) := sorry
 
-/-- Irregular towers have no realization (S12 negative control). -/
-theorem isEmpty_realization {n : ℕ} (T : Tower n) (hT : ¬ IsRegularTower T) (C L : Type u)
-    [Field C] [CharZero C] [Field L] [Differential L] [Algebra C L] :
-    IsEmpty (Realization T C L) := sorry
+/-- **Combined headline** (lead, 2026-10-30): on a regular tower, realizations
+exist, and in every realization `risch`'s answer is correct. -/
+theorem risch_correct {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) (C : Type u)
+    [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (risch T f).Holds ρ :=
+  ⟨exists_realization T hreg C, fun _ _ _ _ ρ => risch_sound T hreg f ρ⟩
 
 /-- P7: the tower check is sound and complete (Cor. 9.3.1). -/
 theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
@@ -958,6 +1068,10 @@ example : logX.IsLogTower := trivial
 example : ¬ gauss.IsLogTower := id
 example {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L]
     (ρ : Realization logX C L) (c : C) : ρ.ρ (Lvl.t 0) ≠ algebraMap C L c := sorry
+/-- Without the independence field, an irregular tower can have a realization
+(`t₂ − 2t₁ ↦ √2`); hence the `IsRegularTower` hypotheses. -/
+example : ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L),
+    Nonempty (Realization logXlogX2 (AlgebraicClosure ℚ) L) := sorry
 /-- Gaussian: agrees with H6c. -/
 example : ∃ c h, risch gauss (Lvl.t 0) = .notElementary c h := sorry
 

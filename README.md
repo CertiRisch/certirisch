@@ -256,7 +256,11 @@ these definitions, and on these scoped instances, active only under
   terms of `rationalLogPart f` with monic denominator; the resultant depends
   on that normalization.
 
-Next: the transcendental Risch algorithm (Phase 3).
+Next: the transcendental Risch algorithm (Phase 3; design in
+`notes/decisions/0005-phase3-design.md`, proposed). Its answers will be
+meaningful only for regular towers until the tower check (ADR 0005, task
+P7) is done: the correctness theorem takes regularity (no new constants) as
+a hypothesis, and on an irregular tower the algorithm's answer may be wrong.
 
 ## Contributing
 
