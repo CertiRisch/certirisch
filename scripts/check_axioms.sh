@@ -11,16 +11,23 @@
 #   'Name' depends on axioms: [ax1, ax2]
 # followed by "audited N declarations" and "audited M CompPoly bridge
 # declarations".  We parse those lines here.
+#
+# Usage: check_axioms.sh [OUTPUT_FILE]
+# With OUTPUT_FILE, parse that saved output instead of running Lean
+# (scripts/test_check_axioms.sh uses this for its negative controls).
 set -euo pipefail
-
-cd "$(dirname "$0")/.."
 
 allowed=(propext Classical.choice Quot.sound)
 
-if ! output="$(lake env lean Test/Axioms.lean 2>&1)"; then
-  printf '%s\n' "$output"
-  echo "error: Test/Axioms.lean failed to compile" >&2
-  exit 1
+if [[ $# -ge 1 ]]; then
+  output="$(cat "$1")"
+else
+  cd "$(dirname "$0")/.."
+  if ! output="$(lake env lean Test/Axioms.lean 2>&1)"; then
+    printf '%s\n' "$output"
+    echo "error: Test/Axioms.lean failed to compile" >&2
+    exit 1
+  fi
 fi
 printf '%s\n' "$output"
 

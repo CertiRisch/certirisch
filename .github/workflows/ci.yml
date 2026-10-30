@@ -27,6 +27,11 @@ jobs:
             exit 1
           fi
 
+      - name: Axiom audit self-test
+        run: |
+          chmod +x scripts/check_axioms.sh scripts/test_check_axioms.sh
+          ./scripts/test_check_axioms.sh
+
       - name: Axiom audit
         run: |
           chmod +x scripts/check_axioms.sh
