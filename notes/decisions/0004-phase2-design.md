@@ -685,3 +685,37 @@ Signed off by the human with these additions, applied above:
    `Risch/DifferentialAlgebra/Basic.lean`), not the custom polynomial
    condition of the review draft.
 3. Milestone `v0.2` after T0–T12; T13–T15 complete Phase 2.
+
+## Implementation notes (T0–T12, 2026-10-30)
+
+Where the code departs from the plan above; no signed-off statement or
+definition changed.
+
+- **Instances on `MonomialExt` (D2).** Final layout: a direct
+  `instAlgebraBase : Algebra K (MonomialExt K η)` with high priority, and the
+  general field-restricted `instAlgebra : Algebra R (MonomialExt K η)` with
+  low priority. A single general instance at default priority lost to
+  `DivisionRing.toRatAlgebra` at `K = ℚ` (T4); at high priority it shadowed
+  Mathlib's `Algebra ↥⊥ (MonomialExt ℚ η)` (T10). Both diamonds and the
+  checks are in `notes/mathlib-diamond.md` and `Test/MonomialExtDiamond.lean`.
+- **T5 uses valuations, not partial fractions.** The toolkit works with
+  Mathlib's `p`-adic valuation on `K(t)` (`Risch/Monomial/Valuation.lean`):
+  pole orders, logarithmic derivatives, "no poles ⇒ polynomial". The
+  partial-fraction uniqueness item is not needed.
+- **Helper definitions** (not semantic, outside `DifferentialAlgebra/`
+  except `restrictDifferential`): `valuationAt`, `heightOneOfIrreducible`,
+  `ModelNoNewConstants` (the model's constants lie in `K`), `ratFuncLift`
+  (`K(X) → E`, `X ↦ t`). `NoNewConstants K t ↔ ModelNoNewConstants η`
+  (`noNewConstants_iff_model`) connects them to the signed-off predicates.
+- **T7 and T8** were done on one branch (`phase2-t7-t8`); the exponential
+  case reuses the logarithmic machinery.
+- **H5's proof** compares the coefficient of `t^{k+1}` instead of
+  Rosenlicht's degree argument, and does not need the `cᵢ` to be constants.
+- **Moved tests.** The S4 positive controls are in T6
+  (`Test/MonomialConstants.lean`); the S5 control "`1/x²` is not a
+  logarithmic derivative of a radical" is in T5 (`Test/MonomialToolkit.lean`).
+- **Parsing trap.** `Polynomial.C RatFunc.X⁻¹` parses as
+  `(Polynomial.C RatFunc.X)⁻¹`; write `Polynomial.C (RatFunc.X⁻¹)`. The
+  scratch file behind the first draft had this error in the definition of
+  `L₁`; the ADR text was not affected.
+
