@@ -17,6 +17,7 @@ lake build                          # full build; must be green before any commi
 lake build Risch.Rational.Derivation   # build one module while iterating
 lake env lean path/to/File.lean     # check a single file
 scripts/check_axioms.sh             # axiom audit
+python3 scripts/check_imports.py    # every Risch/*.lean imported from Risch.lean
 ```
 
 Every `.lean` file under `Risch/` must be imported (directly or transitively)
