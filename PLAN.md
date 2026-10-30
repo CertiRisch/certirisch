@@ -386,9 +386,9 @@ Tasks (ADR 0004 "Ordered tasks"):
 - [x] T11: H5 (Rosenlicht §6 criterion).
 - [x] T12: H6, H6′: `∫ exp(−x²)` is not elementary (same constants), and
   the closed corollary at `AlgebraicClosure ℚ`.
-- [ ] **Milestone `v0.2`:** T0–T12. All done on `main` (2026-10-30); not tagged,
-  pending human review.
-- [ ] T13: H8, the converse of Liouville (LIO-4).
+- [x] **Milestone `v0.2`:** T0–T12. Reviewed and tagged `v0.2` (2026-10-30;
+  `notes/reviews/2026-10-30-v0.2.md`).
+- [x] T13: H8, the converse of Liouville (LIO-4).
 - [ ] T14: H7, Bronstein Thm 5.5.2 (new constants do not help).
 - [ ] T15: H6c, the plain-meaning README headline.
 - [ ] T16 (optional): `exp(x)/x`, `sin x / x`; task 12 (moved from
