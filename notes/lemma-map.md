@@ -108,6 +108,7 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 | LIO-3a | **Liouville, algebraic case:** every finite-dimensional extension is Liouville | Mathlib | `isLiouville_of_finiteDimensional` | `mathlib` |
 | LIO-3b | **Liouville, transcendental case:** one elementary monomial step satisfies `IsLiouville` (H3) | Rosenlicht 1972 §5, pp.969–970; Bronstein SI-I Thm 5.5.1, Cases 1a–1b, pp.143–144 | `Risch.isLiouville_of_isElementaryMonomial` (H3); model cases `Risch.isLiouville_model_log`, `Risch.isLiouville_model_exp` | `proved` |
 | LIO-3c | Assembled Liouville theorem for elementary towers (H4) | Rosenlicht 1972 §5, p.968; Bronstein SI-I Thm 5.5.1, p.142 | `Risch.liouville` (via `Risch.isLiouville_of_elementaryTower`) | `proved` |
+| LIO-8 | H5: for `t = e^g` regular over `F` generating `E`, `∫ f·t` elementary over `E` iff `f = a′ + a·g′` for some `a ∈ F` | Rosenlicht 1972 §6, pp.970–971 | `Risch.hasElementaryIntegral_mul_exp_iff`; model core `Risch.exists_eq_deriv_add_mul_of_hyperexp` | `proved` |
 | LIO-4 | Converse: any Liouville form is elementary | elementary | `Risch.liouville_converse` | `todo` |
 | LIO-5 | Corollary: `f ∈ K` is elementary iff it has a Liouville form in `K` | Rosenlicht 1972 | `Risch.elementary_iff_liouville_form` | `todo` |
 | LIO-6 | Corollary: a nonzero residue forces a logarithm | Risch 1969 §1, pp.169–170 (part (c) and the proof of Liouville's theorem); Bronstein tutorial §3.4, pp.24–25 | `Risch.residue_forces_log` | `todo` |

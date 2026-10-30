@@ -383,7 +383,7 @@ Tasks (ADR 0004 "Ordered tasks"):
 - [x] T7, T8: H3, `IsLiouville` for elementary monomials (log, exp).
 - [x] T9: `restrictDifferential`.
 - [x] T10: `ElementaryTower`, `HasElementaryIntegral`; H4 `liouville`.
-- [ ] T11: H5 (Rosenlicht §6 criterion).
+- [x] T11: H5 (Rosenlicht §6 criterion).
 - [ ] T12: H6, H6′: `∫ exp(−x²)` is not elementary (same constants), and
   the closed corollary at `AlgebraicClosure ℚ`.
 - [ ] **Milestone `v0.2`:** T0–T12.
