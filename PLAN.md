@@ -381,7 +381,7 @@ Tasks (ADR 0004 "Ordered tasks"):
   orders, partial fractions in `K(t)`).
 - [x] T6: H2a, H2b (no new constants).
 - [x] T7, T8: H3, `IsLiouville` for elementary monomials (log, exp).
-- [ ] T9: `restrictDifferential`.
+- [x] T9: `restrictDifferential`.
 - [ ] T10: `ElementaryTower`, `HasElementaryIntegral`; H4 `liouville`.
 - [ ] T11: H5 (Rosenlicht §6 criterion).
 - [ ] T12: H6, H6′: `∫ exp(−x²)` is not elementary (same constants), and
