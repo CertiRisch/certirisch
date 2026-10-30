@@ -32,17 +32,18 @@ variable {K : Type*} [Field K] (η : K[X])
 
 noncomputable instance : Field (MonomialExt K η) := inferInstanceAs (Field (RatFunc K))
 
-noncomputable instance instAlgebra {R : Type*} [Field R] [Algebra R K] :
+noncomputable instance (priority := high) instAlgebra {R : Type*} [Field R] [Algebra R K] :
     Algebra R (MonomialExt K η) :=
   inferInstanceAs (Algebra R (RatFunc K))
 
 instance {R : Type*} [Field R] [Algebra R K] : IsScalarTower R K (MonomialExt K η) :=
   inferInstanceAs (IsScalarTower R K (RatFunc K))
 
-/-- In characteristic 0, so is the model. With it, instance search finds
-`DivisionRing.toRatAlgebra` for `Algebra ℚ (MonomialExt K η)`, which equals
-`instAlgebra` only propositionally (the `RatFunc` diamond; ADR 0004, T2;
-`notes/mathlib-diamond.md`). No Phase 2 statement mentions `algebraMap ℚ`. -/
+/-- In characteristic 0, so is the model. `DivisionRing.toRatAlgebra` then
+also gives `Algebra ℚ (MonomialExt K η)`; it equals `instAlgebra` only
+propositionally (the `RatFunc` diamond; `notes/mathlib-diamond.md`).
+`instAlgebra` has high priority so that instance search finds it, also at
+`K = ℚ`, where it is the `Algebra K` instance the model's lemmas use. -/
 instance [CharZero K] : CharZero (MonomialExt K η) := inferInstanceAs (CharZero (RatFunc K))
 
 /-- The generator `t`. -/
@@ -82,6 +83,13 @@ instance {R : Type*} [Field R] [Differential R] [Algebra R K] [DifferentialAlgeb
 theorem deriv_t : (t : MonomialExt K η)′ = aeval (t : MonomialExt K η) η := by
   rw [aeval_t]
   exact monomialDerivation_X _
+
+/-- `t′ = p(t)` for any `p = η`, stated with an equation so that `η` is never
+rewritten inside the type `MonomialExt K η`. -/
+theorem deriv_t_of_eq {η p : K[X]} (h : η = p) :
+    (t : MonomialExt K η)′ = aeval (t : MonomialExt K η) p := by
+  subst h
+  exact deriv_t _
 
 /-- Primitive case: if `η = a` (a constant polynomial), `t′ = a`. Stated with
 an equation, so that `η` is never rewritten inside the type. -/
