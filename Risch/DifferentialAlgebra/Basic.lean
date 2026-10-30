@@ -1,6 +1,7 @@
 import Mathlib.FieldTheory.Differential.Basic
 import Mathlib.Algebra.Field.Subfield.Basic
 import Mathlib.FieldTheory.Differential.Liouville
+import Mathlib.FieldTheory.IsAlgClosed.Basic
 
 /-!
 # Differential fields: the first definitions
@@ -58,6 +59,10 @@ lemma mem_constants_iff {x : K} : x ∈ Constants K ↔ x′ = 0 := Iff.rfl
 
 /-- A constant is fixed by the derivation. -/
 lemma Constants.deriv_eq_zero {x : K} (hx : x ∈ Constants K) : x′ = 0 := hx
+
+/-- **S9.** The constant field is algebraically closed (ADR 0004). -/
+def ConstantsAlgClosed (F : Type*) [Field F] [Differential F] : Prop :=
+  IsAlgClosed (Risch.Constants F)
 
 /-- The derivation kills integers. -/
 @[simp]

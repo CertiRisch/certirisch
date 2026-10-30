@@ -53,6 +53,21 @@ def HasElementaryIntegral (F : Type u) [Field F] [Differential F]
     (_ : DifferentialAlgebra F L) (_ : Differential.ContainConstants F L),
     Nonempty (ElementaryTower F L) ∧ ∃ g : L, g′ = algebraMap F L f
 
+/-- **S8.** `f ∈ F` has an elementary integral in some elementary extension
+of `F`, possibly with new constants (Bronstein Def. 5.1.4, p.133; ADR 0004).
+`HasElementaryIntegral` (S7) without `ContainConstants`. -/
+def HasElementaryIntegralAnyConstants (F : Type u) [Field F] [Differential F]
+    (f : F) : Prop :=
+  ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra F L)
+    (_ : DifferentialAlgebra F L),
+    Nonempty (ElementaryTower F L) ∧ ∃ g : L, g′ = algebraMap F L f
+
+/-- S7 implies S8. -/
+theorem HasElementaryIntegral.anyConstants {F : Type u} [Field F] [Differential F] {f : F}
+    (h : HasElementaryIntegral F f) : HasElementaryIntegralAnyConstants F f := by
+  obtain ⟨L, i₁, i₂, i₃, i₄, -, hT, hg⟩ := h
+  exact ⟨L, i₁, i₂, i₃, i₄, hT, hg⟩
+
 section Mono
 
 variable {F₁ F₂ L : Type*} [Field F₁] [Field F₂] [Field L] [Algebra F₁ L] [Algebra F₂ L]
