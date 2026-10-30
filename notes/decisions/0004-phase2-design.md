@@ -1,7 +1,7 @@
 # ADR 0004: Phase 2 design: monomial extensions, Liouville, the Gaussian
 
 **Date:** 2026-10-30 (revised the same day after independent review)
-**Status:** proposed (awaiting sign-off; no code written)
+**Status:** accepted 2026-10-30, with the additions in "Sign-off" at the end
 **Deciders:** project lead
 
 ## Context
@@ -325,7 +325,7 @@ the sanity tests listed, including negative controls. `ℚ(x)` below is
 | S6 | `restrictDifferential` on a `D`-stable intermediate field (a `@[reducible] def`) | agrees with `L` on elements; agreement lemma with Mathlib's instance on finite-dimensional fields; **on a proper subfield:** `B = ℚ(x)⟮t₁⟯ ⊊ L₂` (`B ≠ ⊤` proved), where the restricted derivation sends `t₁` to `1/x`, so it is not zero |
 | S7 | `IsElementaryOver`, `ElementaryTower`, `HasElementaryIntegral` (formal-spec §3.1–§3.2, unchanged) | the empty tower; `f = v′` gives `HasElementaryIntegral` with `L = F`; the T10 and T12 controls below (`1/x` through a log step, the two-step tower, `IsEmpty`, `¬ HasElementaryIntegral ℚ 1`, the Gaussian field's own derivative) |
 | S8 | `HasElementaryIntegralAnyConstants` (new; Bronstein Def. 5.1.4, p.133: S7 without `ContainConstants`) | S7 implies S8; the model `t′ = 0` over `ℚ(x)` is an elementary extension (a logarithm of `1`) with a new constant, so S8's extensions may add constants (`¬ ContainConstants`); with H7 and H8, S7 ↔ S8 when the constants are algebraically closed |
-| S9 | `ConstantsAlgClosed F` (new): every nonconstant polynomial with constant coefficients has a constant root | holds for `RatFunc (AlgebraicClosure ℚ)`; negative: fails for `ℚ(x)` (`X² − 2`) |
+| S9 | `ConstantsAlgClosed F` (new): `IsAlgClosed (Risch.Constants F)` | holds for `RatFunc (AlgebraicClosure ℚ)`; negative: fails for `ℚ(x)` (`X² − 2`) |
 
 ## Headline statements (sign-off)
 
@@ -458,7 +458,7 @@ def HasElementaryIntegralAnyConstants (F : Type u) [Field F] [Differential F]
     (_ : DifferentialAlgebra F L),
     Nonempty (ElementaryTower F L) ∧ ∃ g : L, g′ = algebraMap F L f
 def ConstantsAlgClosed (F : Type*) [Field F] [Differential F] : Prop :=
-  ∀ p : F[X], 0 < p.natDegree → (∀ n, (p.coeff n)′ = 0) → ∃ c : F, c′ = 0 ∧ p.IsRoot c
+  IsAlgClosed (Risch.Constants F)
 ```
 
 Names follow the planned IDs in `notes/lemma-map.md`: MON-3
@@ -469,7 +469,11 @@ targets, not exit requirements.
 
 ## Exit criteria
 
-**Phase 2 exit:** T0–T15 done (T16 is optional). Concretely, with no
+**Milestone `v0.2`:** T0–T12 done: H4, H6, H6′ and the closed corollary
+at `AlgebraicClosure ℚ` in the same-constants meaning (T12 (iv)).
+
+**Phase 2 exit:** T0–T15 done (T16 is optional); T13–T14 (H8, H7) and T15
+(the plain-meaning headline H6c) complete Phase 2 after `v0.2`. Concretely, with no
 `sorry`, only the three allowed axioms, and all controls below proved:
 
 1. `liouville` (H4) and its converse (H8);
@@ -508,6 +512,13 @@ is not estimated here.
 - (iv) the closed same-constants corollary at `C = AlgebraicClosure ℚ`
   (H6′ instantiated with statement-level `letI`, as in H6c).
 
+**T2 exit (diamond tests, added at sign-off).** The field-restricted
+`Algebra R (MonomialExt K η)` instance is checked at `R = K` against the
+direct `Algebra K (RatFunc K)` instance, and at `R = ℚ` against
+`DivisionRing.toRatAlgebra`: the instances agree definitionally, and
+`Derivation.leibniz` rewrites at each. If either fails, work stops and is
+reported before going further.
+
 **T15 exit:** H6c, from H6′, H7 and H8, with the README headline switched
 to it.
 
@@ -522,7 +533,7 @@ controls, and lemma-map rows.
 |---|---|---|---|---|---|
 | T0 | Sign-off on S1–S9 and H1–H8 (this ADR); import `Mathlib.FieldTheory.Differential.Liouville` | — | approved; `#check IsLiouville` from `Risch` | — | — |
 | T1 | `coeffDerivation`, `monomialDerivation` (D1); uniqueness; consistency with `ratDerivation` | T0 | S1 tests, including those over `ℚ(x)` | ~350 | 1.5–2.5 |
-| T2 | `MonomialExt` and its instances (D2), `t′ = η(t)`, `Transcendental`, `adjoin = ⊤`; diamond checks first | T1 | S2 tests | ~250 | 1–2 |
+| T2 | `MonomialExt` and its instances (D2), `t′ = η(t)`, `Transcendental`, `adjoin = ⊤`; diamond checks first | T1 | S2 tests, including the diamond tests below | ~250 | 1–2 |
 | T3 | H1; `IsLiouville` transfer along differential isomorphisms | T1, T2 | H1 proved | ~300 | 1–2 |
 | T4 | Predicates S3–S5 | T2 | S3–S5 tests (those needing T6 move there) | ~250 | 1–1.5 |
 | T5 | Monomial toolkit: Rosenlicht §4 Lemma; `p ∤ p′` for normal irreducible `p`; pole order `r → r + 1` (generalizing Phase 1's lemma); partial-fraction uniqueness in `K(t)` | T2 | lemmas proved | ~600 | 3–4 |
@@ -661,3 +672,16 @@ probe files in `~/scratch/review-adr0004/`, not in the repository).
 Found while revising: `Algebra K (MonomialExt K η)` alone does not support
 iterated towers, and the general `Algebra R` instance must be restricted to
 fields to avoid the `Algebra ℤ` diamond (D2).
+
+## Sign-off (2026-10-30)
+
+Signed off by the human with these additions, applied above:
+
+1. T2's exit includes the diamond tests at `R = K` and `R = ℚ`; if either
+   fails, stop and report.
+2. Interpretations confirmed: `¬ HasElementaryIntegral ℚ 1` may use H4;
+   the S3/S4 controls are as listed. Names approved. `ConstantsAlgClosed F`
+   is `IsAlgClosed (Risch.Constants F)` (the existing subfield in
+   `Risch/DifferentialAlgebra/Basic.lean`), not the custom polynomial
+   condition of the review draft.
+3. Milestone `v0.2` after T0–T12; T13–T15 complete Phase 2.
