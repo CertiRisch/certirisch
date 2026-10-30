@@ -73,6 +73,8 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 | MON-0b | Uniqueness of that derivation | Bronstein SI-I Thm 3.2.2, p.81 (uniqueness) | `Risch.monomialDerivation_unique` | `proved` |
 | MON-0c | For `K` with the zero derivation, `w = 1` gives Phase 1's `d/dt` | consistency (ADR 0004 D1) | `Risch.monomialDerivation_one` | `proved` |
 | MON-0d | The model `K(t)`, `t′ = η(t)`: `t` transcendental, `K⟮t⟯ = ⊤`, `t′ = η(t)`; extends `K` and every differential field below | Bronstein SI-I Thm 3.2.2, p.81 (existence); ADR 0004 D2, S2 | `Risch.MonomialExt`, `Risch.MonomialExt.transcendental_t`, `Risch.MonomialExt.adjoin_t`, `Risch.MonomialExt.deriv_t` | `proved` |
+| MON-0e | H1: every `K(t)` with `t` transcendental, `K⟮t⟯ = E`, `t′ = η(t)` is differentially isomorphic to the model | Bronstein SI-I Thm 3.2.2, p.81 (uniqueness); ADR 0004 H1 | `Risch.exists_monomialExt_equiv` | `proved` |
+| MON-0f | `IsLiouville` transfers along a differential `F`-algebra isomorphism (Mathlib's `IsLiouville.equiv` needs algebraic targets) | elementary; ADR 0004 D3 | `Risch.isLiouville_of_algEquiv` | `proved` |
 | MON-1 | Definition: primitive monomial (`D t ∈ K`) | Bronstein SI-I Def. 5.1.1, p.129 (primitive); Def. 3.4.1, p.91 (monomial) | `Risch.IsPrimitive` | `todo` |
 | MON-2 | Definition: hyperexponential monomial (`D t / t ∈ K`) | Bronstein SI-I Def. 5.1.1, p.129 (hyperexponential); Def. 3.4.1, p.91 (monomial) | `Risch.IsHyperexponential` | `todo` |
 | MON-3 | Definition: logarithmic / exponential monomial | Risch 1969 §1; Bronstein SI-I Def. 5.1.3, p.133 (logarithm, exponential, elementary monomial) | `Risch.IsLogarithmic`, `Risch.IsExponential` | `todo` |

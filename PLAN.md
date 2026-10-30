@@ -374,7 +374,7 @@ Tasks (ADR 0004 "Ordered tasks"):
 - [x] T1: `monomialDerivation`, `coeffDerivation`; uniqueness; consistency
   with `ratDerivation` (generalizes the Phase 1 construction).
 - [x] T2: the model `MonomialExt K η` and its instances; diamond checks.
-- [ ] T3: H1 (every `K(t)` is the model); `IsLiouville` transfer.
+- [x] T3: H1 (every `K(t)` is the model); `IsLiouville` transfer.
 - [ ] T4: predicates `IsMonomial`, `IsLogarithmic`, `IsExponential`,
   `NoNewConstants`, `IsRegular`, `IsElementaryMonomial`, `IsLogDerivRadical`.
 - [ ] T5: monomial toolkit (Rosenlicht §4 Lemma, normal polynomials, pole
