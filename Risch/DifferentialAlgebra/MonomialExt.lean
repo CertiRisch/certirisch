@@ -1,4 +1,5 @@
 import Risch.DifferentialAlgebra.MonomialDerivation
+import Mathlib.FieldTheory.RatFunc.IntermediateField
 
 /-!
 # The model `K(t)` with `t′ = η(t)` (ADR 0004, D2)
@@ -38,13 +39,62 @@ noncomputable instance instAlgebra {R : Type*} [Field R] [Algebra R K] :
 instance {R : Type*} [Field R] [Algebra R K] : IsScalarTower R K (MonomialExt K η) :=
   inferInstanceAs (IsScalarTower R K (RatFunc K))
 
+/-- In characteristic 0, so is the model. With it, instance search finds
+`DivisionRing.toRatAlgebra` for `Algebra ℚ (MonomialExt K η)`, which equals
+`instAlgebra` only propositionally (the `RatFunc` diamond; ADR 0004, T2;
+`notes/mathlib-diamond.md`). No Phase 2 statement mentions `algebraMap ℚ`. -/
+instance [CharZero K] : CharZero (MonomialExt K η) := inferInstanceAs (CharZero (RatFunc K))
+
+/-- The generator `t`. -/
+noncomputable def t {η : K[X]} : MonomialExt K η := (RatFunc.X : RatFunc K)
+
+/-- `t` is transcendental over `K`. -/
+theorem transcendental_t : Transcendental K (t : MonomialExt K η) :=
+  RatFunc.transcendental_X
+
+/-- `t` generates the model over `K`. -/
+theorem adjoin_t : IntermediateField.adjoin K {(t : MonomialExt K η)} = ⊤ :=
+  RatFunc.adjoin_X
+
+/-- Evaluating at `t` is the inclusion `K[X] → K(X)`. -/
+theorem aeval_t (p : K[X]) :
+    aeval (t : MonomialExt K η) p = algebraMap K[X] (RatFunc K) p := by
+  change aeval (RatFunc.X : RatFunc K) p = _
+  rw [← RatFunc.algebraMap_X, aeval_algebraMap_apply, aeval_X_left_apply]
+
 variable [Differential K]
 
 noncomputable instance : Differential (MonomialExt K η) :=
   ⟨monomialDerivation (algebraMap K[X] (RatFunc K) η)⟩
 
-/-- The generator `t`. -/
-noncomputable def t {η : K[X]} : MonomialExt K η := (RatFunc.X : RatFunc K)
+/-- The derivation of the model extends that of `K`. -/
+instance : DifferentialAlgebra K (MonomialExt K η) :=
+  ⟨monomialDerivation_algebraMap _⟩
+
+/-- ... and that of every differential field `R` below `K`. -/
+instance {R : Type*} [Field R] [Differential R] [Algebra R K] [DifferentialAlgebra R K] :
+    DifferentialAlgebra R (MonomialExt K η) where
+  deriv_algebraMap r := by
+    rw [IsScalarTower.algebraMap_apply R K (MonomialExt K η), deriv_algebraMap,
+      deriv_algebraMap, ← IsScalarTower.algebraMap_apply]
+
+/-- **`t′ = η(t)`.** -/
+theorem deriv_t : (t : MonomialExt K η)′ = aeval (t : MonomialExt K η) η := by
+  rw [aeval_t]
+  exact monomialDerivation_X _
+
+/-- Primitive case: if `η = a` (a constant polynomial), `t′ = a`. Stated with
+an equation, so that `η` is never rewritten inside the type. -/
+theorem deriv_t_of_eq_C {η : K[X]} {a : K} (h : η = Polynomial.C a) :
+    (t : MonomialExt K η)′ = algebraMap K (MonomialExt K η) a := by
+  subst h
+  rw [deriv_t, aeval_C]
+
+/-- Hyperexponential case: if `η = a·X`, `t′ = a·t`. -/
+theorem deriv_t_of_eq_C_mul_X {η : K[X]} {a : K} (h : η = Polynomial.C a * X) :
+    (t : MonomialExt K η)′ = algebraMap K (MonomialExt K η) a * t := by
+  subst h
+  rw [deriv_t, map_mul, aeval_C, aeval_X]
 
 end MonomialExt
 
