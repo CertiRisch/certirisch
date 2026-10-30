@@ -62,3 +62,6 @@ jobs:
               lake env lean "$f"
             fi
           done
+
+      - name: Set.Iic mutation check (ElementaryTower indexing)
+        run: python3 scripts/mutation_iic.py
