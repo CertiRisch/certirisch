@@ -6,6 +6,7 @@ import Risch.DifferentialAlgebra.MonomialExt
 import Risch.DifferentialAlgebra.Restrict
 import Risch.DifferentialAlgebra.Monomial
 import Risch.DifferentialAlgebra.MonomialEquiv
+import Risch.Examples.Gaussian
 import Risch.Examples.Positive
 import Risch.Monomial.Constants
 import Risch.Monomial.ExpCriterion
