@@ -265,7 +265,7 @@ theorem liouville {F : Type u} [Field F] [CharZero F] [Differential F]
        intermediate field, which follows from `ContainConstants F L`);
      - logarithmic and exponential steps with no new constants: new work
        (PLAN Phase 2; Rosenlicht pp.969–970; Bronstein's proof of
-       Thm 5.5.1, pp.142–143).
+       Thm 5.5.1, Cases 1a–1b, pp.143–144).
   2. Apply `IsLiouville.isLiouville` with `a = f`, `ι = Empty`, `v = g`.
 - **Over `C(x)`** (decision 0002): take `F = C(x)` with `C` algebraically
   closed of characteristic 0, the trivial derivation on `C`, and
