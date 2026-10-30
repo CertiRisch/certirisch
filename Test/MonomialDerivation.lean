@@ -70,4 +70,17 @@ example : ratDerivation ≠ monomialDerivation (1 : RatFunc (RatFunc ℚ)) := by
   rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, ratDeriv_algebraMap] at h1
   simp at h1
 
+/-- Consistency: over `ℚ` (zero derivation), `monomialDerivation 1` is `d/dt`. -/
+example : monomialDerivation (1 : RatFunc ℚ) = ratDerivation := monomialDerivation_one
+
+/-- Negative control: over `ℚ`, `w = 0` gives the zero derivation ... -/
+example : monomialDerivation (0 : RatFunc ℚ) = 0 :=
+  (monomialDerivation_unique 0 0 (fun c => by simp [rat_deriv_eq_zero c]) rfl).symm
+
+/-- ... while `w = 1` does not. -/
+example : monomialDerivation (1 : RatFunc ℚ) ≠ 0 := by
+  intro h
+  have := congrArg (fun D => D RatFunc.X) h
+  simp at this
+
 end Risch.MonomialDerivation.Test

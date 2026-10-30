@@ -230,4 +230,17 @@ theorem monomialDerivation_unique (w : RatFunc K)
       monomialDerivation_algebraMap_polynomial, monomialDerivation_algebraMap_polynomial]
     rfl
 
+/-- **Consistency with Phase 1**: over `K` with the zero derivation,
+`monomialDerivation 1` is `ratDerivation`, i.e. `d/dt`. -/
+theorem monomialDerivation_one [Fact (∀ c : K, c′ = 0)] :
+    monomialDerivation (1 : RatFunc K) = ratDerivation := by
+  refine (monomialDerivation_unique 1 ratDerivation (fun c => ?_) ?_).symm
+  · change ratDeriv _ = _
+    rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C, ratDeriv_algebraMap,
+      (Fact.out : ∀ c : K, c′ = 0) c]
+    simp
+  · change ratDeriv _ = _
+    rw [← RatFunc.algebraMap_X, ratDeriv_algebraMap]
+    simp
+
 end Risch
