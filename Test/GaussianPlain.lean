@@ -8,8 +8,9 @@ import Mathlib.NumberTheory.Real.Irrational
 * positive control in the same field: `−2x·t` has an antiderivative (`t`),
   so S8 is not false everywhere in the model;
 * S9 holds for the model over `AlgebraicClosure ℚ`, and fails over `ℚ`
-  (constants `ℚ`, `X² − 2`), so H7 does not apply there and H6c's hypothesis
-  `IsAlgClosed C` is used.
+  (constants `ℚ`, `X² − 2`). So H7 does not apply over `ℚ`, and the
+  hypothesis `IsAlgClosed C` of `gaussian_not_elementary_model_anyConstants`
+  (through which H6c, itself hypothesis-free, is proved) is used.
 -/
 
 namespace Risch.GaussianPlain.Test
