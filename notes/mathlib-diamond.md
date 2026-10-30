@@ -147,6 +147,24 @@ equal; it appears only where a generic lemma names it. Checked in
 `Test/MonomialExtDiamond.lean` (search result at instance transparency) and
 `Test/Monomial.lean` (the base-`ℚ` controls).
 
+*Revised in T10 (2026-10-30):* `(priority := high)` on the general instance
+was too broad. It also answered `Algebra ↥⊥ (MonomialExt ℚ η)` for the
+intermediate field `⊥` (Mathlib has `Algebra ↥⊥ ℚ`), shadowing Mathlib's
+subfield instance and breaking `IsAlgebraic.restrictScalars` there. Final
+layout: a direct `instAlgebraBase : Algebra K (MonomialExt K η)` with high
+priority (it can only fire at `R = K`, and wins over
+`DivisionRing.toRatAlgebra` at `K = ℚ`), and the general field-restricted
+`instAlgebra` with **low** priority (towers of models; Mathlib's instances win
+elsewhere). Both are `inferInstanceAs (Algebra _ (RatFunc K))`, so at `R = K`
+they agree by `rfl`. Checked in `Test/MonomialExtDiamond.lean` (search
+results at instance transparency, including `⊥`).
+
+Separately, Mathlib's own `ℚ` diamond appears on subfields: at base `ℚ`,
+`Algebra ℚ ↥⊥` is `DivisionRing.toRatAlgebra`, not the intermediate-field
+algebra, so `FiniteDimensional ℚ ⊥`-based instances do not apply.
+`Risch.isAlgebraic_of_isAlgebraic_bot` is stated for a general base to avoid
+it.
+
 **`R = K`.** `MonomialExt.instAlgebra (R := K)` equals
 `RatFunc.instAlgebraOfPolynomial K K` by `rfl`, but not at instance
 transparency (the synonym `MonomialExt` is a plain `def`). Standard lemmas
