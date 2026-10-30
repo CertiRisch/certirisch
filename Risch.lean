@@ -5,6 +5,7 @@ import Risch.DifferentialAlgebra.MonomialExt
 import Risch.DifferentialAlgebra.Monomial
 import Risch.DifferentialAlgebra.MonomialEquiv
 import Risch.Examples.Positive
+import Risch.Monomial.Valuation
 import Risch.Rational.Complete
 import Risch.Rational.Derivation
 import Risch.Rational.Hermite
