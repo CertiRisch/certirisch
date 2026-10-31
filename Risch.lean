@@ -2,11 +2,11 @@ import Risch.Certificate.Checker
 import Risch.Certificate.Kronecker
 import Risch.DifferentialAlgebra.Basic
 import Risch.DifferentialAlgebra.Elementary
+import Risch.DifferentialAlgebra.Monomial
 import Risch.DifferentialAlgebra.MonomialDerivation
+import Risch.DifferentialAlgebra.MonomialEquiv
 import Risch.DifferentialAlgebra.MonomialExt
 import Risch.DifferentialAlgebra.Restrict
-import Risch.DifferentialAlgebra.Monomial
-import Risch.DifferentialAlgebra.MonomialEquiv
 import Risch.Examples.Gaussian
 import Risch.Examples.Positive
 import Risch.Monomial.AnyConstants
@@ -23,22 +23,25 @@ import Risch.Rational.Complete
 import Risch.Rational.Derivation
 import Risch.Rational.FastDiv
 import Risch.Rational.Hermite
+import Risch.Rational.HermiteReduce
 import Risch.Rational.Integrate
 import Risch.Rational.IntegrateSound
 import Risch.Rational.LogDeriv
-import Risch.Rational.LogResultant
 import Risch.Rational.LogPart
+import Risch.Rational.LogResultant
 import Risch.Rational.NoInternalError
-import Risch.Rational.HermiteReduce
 import Risch.Rational.Poly
 import Risch.Rational.RatFn
 import Risch.Rational.RationalRoots
 import Risch.Rational.Residue
 import Risch.Rational.Resultant
 import Risch.Rational.RothsteinTrager
-import Risch.Rational.Transport
 import Risch.Rational.Squarefree
+import Risch.Rational.Transport
 import Risch.Rational.YunComplete
+import Risch.Tower.Frac
+import Risch.Tower.Level
+import Risch.Tower.Model
 
 /-!
 # Risch: a verified integration procedure
