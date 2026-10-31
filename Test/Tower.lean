@@ -1,4 +1,4 @@
-import Risch.Tower.Model
+import Risch.Tower.Uniqueness
 
 /-!
 # S11 sanity tests for the reference levels (ADR 0005, P2)
@@ -17,6 +17,17 @@ example (n : ℕ) : Lvl (n + 1) = Frac (Lvl n) := rfl
 example (n : ℕ) : (inferInstance : Field (Lvl (n + 1))) = (inferInstance : Field (Frac (Lvl n))) :=
   rfl
 example (n : ℕ) : Model (n + 1) = RatFunc (Model n) := rfl
+
+/-! Negative control (S11 sign-off, review P2–P3 L-2): the levels are distinct types,
+so `Lvl (n+1) = Lvl n` is not provable by `rfl`. -/
+example : True := by
+  fail_if_success
+    have : ∀ n : ℕ, Lvl (n + 1) = Lvl n := fun _ => rfl
+  trivial
+
+/-! `toModel` agrees with the `ℚ`-casts (S11, review L-3; review P2–P3 L-2). -/
+example (n : ℕ) (q : ℚ) : toModel n (q : Lvl n) = (q : Model n) := map_ratCast _ q
+example (q : ℚ) : toModel 1 (q : Lvl 1) = (q : Model 1) := map_ratCast _ q
 
 /-! Equality is semantic: `1/2 = 2/4`. -/
 example : (1 : Lvl 1) / 2 = 2 / 4 := by norm_num
@@ -83,5 +94,42 @@ example : Model.D logX (toModel 1 (Lvl.t 0)) ≠ toModel 1 1 := by
     refine Lvl.up_injective.ne fun h => ?_
     have hx : Lvl.x 0 = 1 := ((div_eq_one_iff_eq (Lvl.x_ne_zero 0)).mp h).symm
     exact Frac.X_ne_C (1 : ℚ) (hx.trans (map_one Frac.C).symm))
+
+/-! `Tower.D_unique` (review P2–P3 I-2): the values on the generators fix `T.D`. -/
+example (D' : Derivation ℤ (Lvl 1) (Lvl 1)) (hx : D' (Lvl.up (Lvl.x 0)) = 1)
+    (ht : D' (Lvl.t 0) = Lvl.up (1 / Lvl.x 0)) : D' = logX.D := by
+  apply Tower.D_unique
+  intro i
+  induction i using Fin.lastCases with
+  | last => rw [Lvl.gens_last, ht, logX, Tower.D_log_t, Tower.D_base_x]
+  | cast i =>
+    have hi : i = 0 := Subsingleton.elim _ _
+    subst hi
+    rw [Lvl.gens_castSucc]
+    change D' (Lvl.up (Lvl.x 0)) = logX.D (Lvl.up (Lvl.x 0))
+    rw [hx, logX, Tower.D_up, Tower.D_base_x, map_one]
+
+/-- Negative control: a derivation with a different value on a generator is not `T.D`
+(the zero derivation has `x′ = 0`). -/
+example : (0 : Derivation ℤ (Lvl 0) (Lvl 0)) ≠ Tower.base.D := fun h => by
+  have := congrArg (fun D : Derivation ℤ (Lvl 0) (Lvl 0) => D (Lvl.x 0)) h
+  simp only [Derivation.zero_apply, Tower.D_base_x] at this
+  exact zero_ne_one this
+
+/-! `MD_log_t`, `MD_exp_t` (review P2–P3 I-3), over `F = ℚ`. -/
+example : MD ℚ logX (RatFunc.X : RatFunc (MO ℚ 0)) =
+    RatFunc.C (MD ℚ Tower.base (emb ℚ 0 (Lvl.x 0)) / emb ℚ 0 (Lvl.x 0)) :=
+  MD_log_t ℚ _ _ _
+example : MD ℚ gauss (RatFunc.X : RatFunc (MO ℚ 0)) =
+    RatFunc.C (MD ℚ Tower.base (emb ℚ 0 (Lvl.x 0 ^ 2))) * RatFunc.X :=
+  MD_exp_t ℚ _ _
+/-- Negative control: in the model of `log x`, `t′ ≠ 0`. -/
+example : MD ℚ logX (RatFunc.X : RatFunc (MO ℚ 0)) ≠ 0 := by
+  intro h0
+  have h := (MD_log_t ℚ Tower.base (Lvl.x 0) (Lvl.x_ne_zero 0)).symm.trans h0
+  rw [← emb_D, Tower.D_base_x, map_one] at h
+  have h' : (RatFunc.C (1 / emb ℚ 0 (Lvl.x 0)) : RatFunc (MO ℚ 0)) = RatFunc.C 0 :=
+    h.trans (map_zero _).symm
+  exact one_div_ne_zero ((map_ne_zero _).mpr (Lvl.x_ne_zero 0)) (RatFunc.C_injective h')
 
 end Risch.TowerTest

@@ -675,15 +675,15 @@ ends with:
 | P0 | Elaborate the statements with `sorry` in scratch; sign-off on S10–S17 and the headlines; Q1–Q5 answered | — | approved | — | — (elaborated 2026-10-30; Q1–Q4 decided; sign-off pending) |
 | P1 | **Spike:** `Lvl` for two levels (`ℚ(x)(log x)`); computable field; compiled timing of normalization | P0 | **done 2026-10-30**; see "P1 results" | ~600 | 2–3 |
 | P1b | **Kernel spike:** `decide +kernel` timing of the flat derivative check and a root-sum check at levels 1 and 2, at producer sizes; growth of unreduced flat data | P1 | **done 2026-10-30: go with the Kronecker checker**; see "P1b results" | ~400 | 1–2 |
-| P2 | `Tower`, `Lvl n` for all `n`, derivation, `toModel`, `CharZero (Lvl n)` and a compatible `ratCast` (S10, S11; review L-3). The reference representation, run only on small examples: normalization uses `RatFn.normalizeR` (`Risch/Rational/FastDiv.lean`, done 2026-10-31): the unscaled-remainder gcd `gcdU` and the scaled-shift quotient `divR`, each proved equal to CompPoly's operation (see "P2 progress"). Tests above level 1 are proofs, not evaluations. Note (review L-7): stating lemmas on `Model` through the `RatFunc` API may meet the `Algebra ℤ (RatFunc K)` diamond (`notes/mathlib-diamond.md`), though instance search on `Model (n+1)` does not | P1 | S11 tests | ~1,200 | 4–6 |
+| P2 | `Tower`, `Lvl n` for all `n`, derivation, `toModel`, `CharZero (Lvl n)` and a compatible `ratCast` (S10, S11; review L-3). The reference representation, run only on small examples: normalization uses `RatFn.normalizeR` (`Risch/Rational/FastDiv.lean`, done 2026-10-31): the unscaled-remainder gcd `gcdU` and the scaled-shift quotient `divR`, each proved equal to CompPoly's operation (see "P2 progress"). Tests above level 1 are proofs, not evaluations. Note (review L-7): stating lemmas on `Model` through the `RatFunc` API may meet the `Algebra ℤ (RatFunc K)` diamond (`notes/mathlib-diamond.md`). *Corrected (review P2–P3 M-1):* `Model n` does meet a ℚ-algebra diamond: since P3's global `instAlgebraMO : Algebra C (MO C n)` (signed off under ADR 0003 §4), instance search on `Algebra ℚ (Model n)` returns it, and it equals `DivisionRing.toRatAlgebra` only propositionally (`Test/ModelOverDiamond.lean`) | P1 | S11 tests | ~1,200 | 4–6 |
 | P2f | **Integer flat representation and checker core (S18–S22, sign-off first):** `IPoly`, `IExpr` (with `lift`), `toMv`/`toLvl`/`denote`, `ITower` and `toTower`, `ITower.scaled` and `scaled_spec`, `FExpr` and `denote_numDen`; the Kronecker lemmas (`ident_sound` at `toMv`, covering the checker's own bounds and short degree lists; `nonzero_iff`); `checkDerivK`, `checkRootK` with end-to-end soundness | P2, P1b | proved; S18–S22 tests and forgery controls (rule 9b) | ~1,500 | 5–6 |
 | P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport), including the base change: no new constants over `ℚ` implies none over `C`; `Realization.algebraicIndependent`. Both rebuilt on Phase 2's `eq_zero_of_sum_const_mul` (T14; Kolchin II.1 Cor. 1), no Wronskian; see follow-ups, item 3 (S12) | P2 | proved; S12 tests; **`toModel` commutes with `D`** (the S11 test deferred from P2, lead 2026-10-31) | ~1,200 | 4–6 |
 | P4 | Hermite reduction in `k(t)` (Thm 5.3.1): spec, executable, agreement | P2 | proved; tests on `ℚ(x)(log x)` | ~900 | 3–5 |
 | P5 | Rothstein–Trager in `k(t)`, Thm 2.4.1 (task 12), root-sum evidence (D5, S15); residue criterion Thm 5.6.1, Lemmas 5.6.1–5.6.2, Thm 5.7.1 | P4 | proved; S15 tests | ~1,800 | 6–9 |
 | P6 | Linear algebra over `ℚ` with certificates (rank/inconsistency vectors); ConstantSystem (Lemma 7.1.2) | P2 | proved; tests | ~700 | 2–4 |
 | P7 | *After the exit (Q3).* Structure-theorem check: Thm 9.3.1 (via 9.2.1 / Kähler, or direct), Cor. 9.3.1, `checkTower` (D4, S13); converses of H2a/H2b (Thms 5.1.1–5.1.2) | P3, P6 | proved; S13 tests | ~2,000 | 8–14 |
-| P7.5 | **Redesign the negative certificate tree (S16), before P8** (review M-2). Node kinds for: (a) RDE and parametric-RDE non-existence in `k`, including PolyRischDECancelPrim's recursive `RischDE(b, lc(c))` (p.212) and NoCancel2's hand-back; (b) limited-integration non-existence, e.g. IntegratePrimitive's (5.13) failure (p.158); (c) negative answers of recognition oracles inside degree bounds (RdeBoundDegreePrim, ParamRdeBoundDegreePrim, pp.198, 228); coefficients in `k`, with ConstantSystem (pp.224–225) only as the last step; every node tied to `f` by its evidence (normal denominator, bound, SPDE data with Bézout evidence, ADR 0003 §6). Sanity test above level 0: `¬∫ log(log x)`. **Also (M-1 decision):** the `unknown` evidence, a checked reduction chain from `f` to the cited parametric-log-derivative instance, reusing the reduction nodes, with `risch_unknown_sound` elaborated. The task must produce an implementation estimate for this chain; if disproportionate, report (fallback: the per-example caveat) | P0 | design written; statements elaborated; estimate; **its own sign-off** | — | 2–3 (design only) |
-| P8 | RDE, shared stages: weak normalization, normal denominator, SPDE, NoCancel1/2, base-case bound (Thms 6.1.1–6.1.2, 6.4.1, Lemma 6.5.1, Cor. 6.3.1) | P4, P6 | proved; tests over `ℚ(x)` | ~1,800 | 6–9 |
+| P7.5 | **Redesign the negative certificate tree (S16), before P8** (review M-2). Node kinds for: (a) RDE and parametric-RDE non-existence in `k`, including PolyRischDECancelPrim's recursive `RischDE(b, lc(c))` (p.212) and NoCancel2's hand-back; (b) limited-integration non-existence, e.g. IntegratePrimitive's (5.13) failure (p.158); (c) negative answers of recognition oracles inside degree bounds (RdeBoundDegreePrim, ParamRdeBoundDegreePrim, pp.198, 228); coefficients in `k`, with ConstantSystem (pp.224–225) only as the last step; every node tied to `f` by its evidence (normal denominator, bound, SPDE data with Bézout evidence, ADR 0003 §6). Sanity test above level 0: `¬∫ log(log x)`. **Also (M-1 decision):** the `unknown` evidence, a checked reduction chain from `f` to the cited parametric-log-derivative instance, reusing the reduction nodes, with `risch_unknown_sound` elaborated. The task must produce an implementation estimate for this chain; if disproportionate, report (fallback: the per-example caveat). **Also (review P2–P3 I-4):** state and prove that `HasElementaryIntegralAnyConstants` is invariant under a differential `C`-isomorphism, the lemma that carries negative claims through `Realization.equivModel` | P0 | design written; statements elaborated; estimate; **its own sign-off** | — | 2–3 (design only) |
+| P8 | RDE, shared stages: weak normalization, normal denominator, SPDE, NoCancel1/2, base-case bound (Thms 6.1.1–6.1.2, 6.4.1, Lemma 6.5.1, Cor. 6.3.1). Before the first negative claim is transferred: the invariance of `HasElementaryIntegralAnyConstants` under a differential `C`-isomorphism (review P2–P3 I-4; designed in P7.5) | P4, P6 | proved; tests over `ℚ(x)` | ~1,800 | 6–9 |
 | P9 | Parametric RDE, limited integration (Thm/Cor. 7.2.1, LinearConstraints, ParSPDE), primitive cancellation, primitive bounds (Lemmas 6.3.2–6.3.3); CancelPrim (G3) | P8 | proved; tests | ~2,200 | 8–12 |
 | P10 | IntegratePrimitive (Thms 5.8.1–5.8.2); top-level recursion with termination; `risch_correct_logTower` | P5, P9 | `v0.4` headlines | ~1,200 | 4–6 |
 | P11 | Exponential case: special denominator, bound, CancelExp, the §7.3 heuristic (sound "failed"), IntegrateHyperexponential (Thms 5.9.1–5.9.2) | P10 | sound, as in the exit | ~2,000 | 7–11 |
@@ -1117,6 +1117,34 @@ control for the necessity of `IsRegularTower` in `risch_sound` and in
 `Realization.equivModel`. Without regularity, realizations exist over large
 `C` but are not unique, so a negative claim proved in one model says nothing
 about another. Over `Q̄` they do not exist at all (`isRegularTower_of_realization`).
+
+**Review P2–P3 resolutions (2026-10-31; `notes/reviews/2026-10-31-p2p3.md`).**
+- **Global instance `instAlgebraMO : Algebra C (MO C n)`** (M-1). Signed off by the
+  lead under the ADR 0003 §4 policy (propositional equality). At `C = ℚ` it is a
+  ℚ-algebra diamond with `DivisionRing.toRatAlgebra`: equal only by
+  `Subsingleton.elim`, not by `rfl`, and neither is `smul`. Pinned in
+  `Test/ModelOverDiamond.lean` and recorded in `notes/mathlib-diamond.md`. No
+  `Algebra ℤ` overlap: the instance needs `[Field C]`. Reminder (D2): a new global
+  instance needs sign-off *before* it is added.
+- **Hypotheses dropped from signed-off texts** (L-3). Both results are strictly more
+  general, and the signed-off forms follow by instantiation:
+  - `Realization.algebraicIndependent` drops `[IsAlgClosed C] [CharZero C]` from the
+    headline `variable` line;
+  - `exists_realization_of_charZero` drops `[IsAlgClosed C]`. The signed-off
+    `exists_realization` keeps it and is proved from the general form.
+- **New lemmas** (I-2, I-3):
+  - `Tower.D_unique`: a derivation of `Lvl n` agreeing with `T.D` on `x, t₁, …, tₙ`
+    is `T.D`. This makes the local-instance policy for `Tower.D` checkable.
+  - `MD_log_t`, `MD_exp_t`, `MD_up`: the model derivation's values, stated in the
+    model alone.
+- **New tests** (L-1, L-2):
+  - negative controls `MO_constants_needs_regular` and
+    `algebraicIndependent_needs_regular` on the irregular tower;
+  - a positive independence test on `log x`;
+  - `Lvl (n+1) = Lvl n` rejected by `rfl` (`fail_if_success`);
+  - `toModel` agrees with the `ℚ`-casts.
+- **Task added to P7.5/P8** (I-4): invariance of `HasElementaryIntegralAnyConstants`
+  under a differential `C`-isomorphism.
 
 ## P2 status (2026-10-31)
 

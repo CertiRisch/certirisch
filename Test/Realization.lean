@@ -33,6 +33,12 @@ theorem logX_regular : IsRegularTower logX :=
   IsRegularTower.base.snoc_log (Lvl.x_ne_zero 0) fun v => by
     rw [Tower.D_base_x]; exact Tower.base_D_ne_inv_x v
 
+/-- The generators of any realization of `log x` are independent over `C`
+(`Realization.algebraicIndependent`; review P2–P3 L-1). -/
+example {C L : Type} [Field C] [Field L] [Differential L] [Algebra C L]
+    (ρ : Realization logX C L) : AlgebraicIndependent C (fun i => ρ.ρ (Lvl.gens 1 i)) :=
+  ρ.algebraicIndependent logX_regular
+
 example : ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L),
     Nonempty (Realization logX (AlgebraicClosure ℚ) L) :=
   exists_realization logX logX_regular _
@@ -65,16 +71,19 @@ theorem D_t2 : logXlogX2.D (Lvl.t 1) =
 theorem D_up_t1 : logXlogX2.D (Lvl.up (Lvl.t 0)) = Lvl.up (Lvl.up (1 / Lvl.x 0)) := by
   rw [logXlogX2, Tower.D_up, logX_D_t]
 
+/-- `t₂ − t₁ − t₁` is a constant of `log x, log x²`. -/
+theorem D_newConstant :
+    logXlogX2.D (Lvl.t 1 - Lvl.up (Lvl.t 0) - Lvl.up (Lvl.t 0)) = 0 := by
+  have hx : Lvl.x 0 ≠ 0 := Lvl.x_ne_zero 0
+  have hin : 2 * Lvl.x 0 / Lvl.x 0 ^ 2 - 1 / Lvl.x 0 - 1 / Lvl.x 0 = 0 := by
+    field_simp
+    ring
+  rw [map_sub, map_sub, D_t2, D_up_t1]
+  simp only [← map_div₀, ← map_sub, hin, map_zero]
+
 theorem not_regular_logXlogX2 : ¬ IsRegularTower logXlogX2 := by
   intro hreg
-  have hx : Lvl.x 0 ≠ 0 := Lvl.x_ne_zero 0
-  have hD : logXlogX2.D (Lvl.t 1 - Lvl.up (Lvl.t 0) - Lvl.up (Lvl.t 0)) = 0 := by
-    have hin : 2 * Lvl.x 0 / Lvl.x 0 ^ 2 - 1 / Lvl.x 0 - 1 / Lvl.x 0 = 0 := by
-      field_simp
-      ring
-    rw [map_sub, map_sub, D_t2, D_up_t1]
-    simp only [← map_div₀, ← map_sub, hin, map_zero]
-  obtain ⟨q, hq⟩ := hreg _ hD
+  obtain ⟨q, hq⟩ := hreg _ D_newConstant
   have ht : Lvl.t 1 = Lvl.up (Lvl.t 0 + Lvl.t 0 + (q : Lvl 1)) := by
     rw [map_add, map_add, map_ratCast, ← hq]
     ring
@@ -104,16 +113,6 @@ of `risch_sound`. -/
 section Irregular
 
 variable {C : Type} [Field C] [CharZero C]
-
-theorem derivation_ratCast {K : Type*} [Field K] [CharZero K] (D : Derivation ℤ K K) (q : ℚ) :
-    D (q : K) = 0 := by
-  have hb : ((q.den : ℤ) : K) ≠ 0 := by exact_mod_cast q.den_ne_zero
-  have hq : (q : K) * ((q.den : ℤ) : K) = ((q.num : ℤ) : K) := by
-    rw [Rat.cast_def]; push_cast; field_simp
-  have h := congrArg D hq
-  rw [Derivation.leibniz, ← map_intCast (algebraMap ℤ K), ← map_intCast (algebraMap ℤ K),
-    D.map_algebraMap, D.map_algebraMap, smul_zero, zero_add, smul_eq_mul] at h
-  exact (mul_eq_zero.mp h).resolve_left (by rwa [map_intCast])
 
 instance : CharZero (MO C 1) := charZero_of_injective_algebraMap (algebraMap C (MO C 1)).injective
 
@@ -249,6 +248,46 @@ theorem irr_not_equiv {c₂ : C} (hc₂ : Transcendental ℚ c₂) (hne : c ≠ 
   have h := he (Lvl.t 1 - Lvl.up (Lvl.t 0) - Lvl.up (Lvl.t 0))
   rw [irrHom_newConstant, irrHom_newConstant, AlgHom.commutes] at h
   exact hne ((algebraMap C (MO C 1)).injective h)
+
+/-! Negative controls for the regularity hypotheses (review P2–P3 L-1). -/
+
+/-- Without regularity the model has a constant outside `C`: `MO_constants` needs
+`IsRegularTower`. -/
+theorem MO_constants_needs_regular :
+    ¬ ∀ y : MO C 2, MD C logXlogX2 y = 0 → y ∈ (algebraMap C (MO C 2)).range := by
+  intro h
+  have hD : MD C logXlogX2 (emb C 2 (Lvl.t 1 - Lvl.up (Lvl.t 0) - Lvl.up (Lvl.t 0))) = 0 := by
+    rw [← emb_D, D_newConstant, map_zero]
+  obtain ⟨k, hk⟩ := h _ hD
+  rw [map_sub, map_sub, emb_t, emb_up, algebraMap_MO] at hk
+  -- `X = C (k + 2 t)` in `RatFunc (MO C 1)`: `X` would be algebraic
+  have hX : (RatFunc.X : RatFunc (MO C 1)) =
+      algebraMap (MO C 1) (RatFunc (MO C 1))
+        (algC C 1 k + emb C 1 (Lvl.t 0) + emb C 1 (Lvl.t 0)) := by
+    rw [RatFunc.algebraMap_eq_C, map_add, map_add]
+    have : (RatFunc.C (algC C 1 k) : RatFunc (MO C 1)) =
+        RatFunc.X - RatFunc.C (emb C 1 (Lvl.t 0)) - RatFunc.C (emb C 1 (Lvl.t 0)) := hk
+    rw [this]
+    ring
+  exact RatFunc.transcendental_X (K := MO C 1) (hX ▸ isAlgebraic_algebraMap _)
+
+/-- Without regularity the generators of a realization are dependent over `C`
+(`t₂ − 2t₁ − c = 0`): `Realization.algebraicIndependent` needs `IsRegularTower`. -/
+theorem algebraicIndependent_needs_regular :
+    ¬ AlgebraicIndependent C (fun i => irrHom c hc (Lvl.gens 2 i)) := by
+  intro hind
+  let p : MvPolynomial (Fin 3) C := .X 2 - 2 * .X 1 - .C c
+  have hp : p ≠ 0 := fun h => by
+    have := congrArg (MvPolynomial.eval ![0, 0, c + 1]) h
+    simp [p] at this
+  apply hp
+  apply (algebraicIndependent_iff_injective_aeval.mp hind)
+  rw [map_zero]
+  have h2 := irrHom_gens hc 2
+  have h1 := irrHom_gens hc 1
+  simp only [p, map_sub, map_mul, MvPolynomial.aeval_X, MvPolynomial.aeval_C, h1, h2, map_ofNat]
+  simp only [irrVals, Matrix.cons_val]
+  ring
 
 end Irregular
 

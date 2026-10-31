@@ -15,6 +15,8 @@ its `Field` instance defined together by recursion (`ModelOverData`), as for `Lv
   `monomialDerivation` with `t′ = emb (D u / u)` or `t′ = emb (D b)·t`.
 * `emb_D`: `emb` carries `T.D` to `MD F T`, by induction on the tower and
   `ratFuncMap_monomialDeriv`.
+* `MD_log_t`, `MD_exp_t`, `MD_up`: the values of `MD` on `t` and on the level below,
+  stated in the model alone.
 -/
 
 universe u
@@ -86,6 +88,37 @@ theorem emb_D : {n : ℕ} → (T : Tower n) → (a : Lvl n) → emb F n (T.D a) 
     erw [Frac.toRF_derivation]
     rw [ratFuncMap_monomialDeriv _ hφ, Frac.tpRF_C_mul_X, map_mul,
       ratFuncMap_C, ratFuncMap_X]
+    rfl
+
+/-! Value lemmas for `MD`, stated in the model alone (review P2–P3 I-3): the step
+coefficient is computed from the model derivation one level down. -/
+
+theorem MD_log_t {n : ℕ} (T : Tower n) (u : Lvl n) (hu : u ≠ 0) :
+    MD F (T.snoc (.log u hu)) (RatFunc.X : RatFunc (MO F n)) =
+      RatFunc.C (MD F T (emb F n u) / emb F n u) := by
+  let _ : Differential (MO F n) := ⟨MD F T⟩
+  change monomialDerivation _ RatFunc.X = _
+  rw [monomialDerivation_X, map_div₀, emb_D]
+
+theorem MD_exp_t {n : ℕ} (T : Tower n) (b : Lvl n) :
+    MD F (T.snoc (.exp b)) (RatFunc.X : RatFunc (MO F n)) =
+      RatFunc.C (MD F T (emb F n b)) * RatFunc.X := by
+  let _ : Differential (MO F n) := ⟨MD F T⟩
+  change monomialDerivation _ RatFunc.X = _
+  rw [monomialDerivation_X, emb_D]
+  rfl
+
+theorem MD_up {n : ℕ} (T : Tower n) (s : Step n) (y : MO F n) :
+    MD F (T.snoc s) (RatFunc.C y : RatFunc (MO F n)) = RatFunc.C (MD F T y) := by
+  let _ : Differential (MO F n) := ⟨MD F T⟩
+  cases s with
+  | log u hu =>
+    change monomialDerivation _ (RatFunc.C y) = _
+    rw [← RatFunc.algebraMap_eq_C, monomialDerivation_algebraMap, RatFunc.algebraMap_eq_C]
+    rfl
+  | exp b =>
+    change monomialDerivation _ (RatFunc.C y) = _
+    rw [← RatFunc.algebraMap_eq_C, monomialDerivation_algebraMap, RatFunc.algebraMap_eq_C]
     rfl
 
 end Risch
