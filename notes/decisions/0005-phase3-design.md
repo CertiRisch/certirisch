@@ -1042,6 +1042,82 @@ are proofs, not evaluations, as planned for P2.
   the cases (6.9 s and 6.7 s), agrees with the recorded increments within
   ±0.2 s.
 
+## P3 status (2026-10-31)
+
+Library code on branch `p3-realizations`, all sorry-free, only the three standard
+axioms:
+- `Risch/Tower/MapDeriv.lean`: `ratFuncMap_monomialDeriv`. A field hom
+  commuting with the base derivations carries `monomialDeriv w` to
+  `monomialDeriv (ratFuncMap φ w)`. This reuses Phase 1's `ratFuncMap`.
+- `Risch/Tower/ModelOver.lean`: the model `MO F n` over any field `F` of
+  characteristic 0, the embedding `emb F n`, and the model derivation `MD F T`,
+  defined independently as Phase 2's `monomialDerivation` at each step. `emb_D`
+  proves that `emb` carries `T.D` to `MD`.
+- `Risch/Tower/Model.lean`: `Model n := MO ℚ n` and `toModel := emb ℚ n`
+  (bijective). **`toModel_D`, the S11 test deferred from P2, is proved.**
+- `Risch/Tower/Realization.lean`:
+  - `Realization` (S12, as signed off);
+  - `MD_algC`: constants have derivative 0;
+  - `emb_gen`: generation;
+  - **`MO_constants`**: on a regular tower the constants of the model are `C`,
+    by T14's `eq_zero_of_sum_const_mul` with a ℚ-basis of `Lvl n`, as planned
+    in follow-ups item 3;
+  - **`exists_realization`**, as signed off, and the stronger
+    `exists_realization_of_charZero`, which drops `IsAlgClosed`;
+  - **`isRegularTower_of_realization`** (review H-1). `ℚ` is algebraically
+    closed in every level, by Lüroth's `isAlgebraic_adjoin_simple_X`.
+  - **`Realization.algebraicIndependent`**. `Lvl.algebraicIndependent_gens`
+    over `ℚ` comes from `sumElim_comp`; the step to `C` is T14.
+- `Risch/Tower/Regular.lean`: sufficient conditions for regularity, from
+  Phase 2's `modelNoNewConstants_of_primitive`:
+  - `IsRegularTower.base`;
+  - `IsRegularTower.snoc_log`;
+  - `1/x` is not a derivative in `ℚ(x)`.
+- Tests:
+  - `Test/Tower.lean` gains the `toModel_D` tests.
+  - `Test/Realization.lean`:
+    - `ℚ(x)` and `log x` regular;
+    - `log x` realized over `Q̄`;
+    - no realization sends `t` to a constant;
+    - `log x, log x²` irregular (`t₂ − t₁ − t₁` is a new constant) with no
+      realization over `Q̄`.
+
+**S12 tests and uniqueness (2026-10-31, lead's question before merging P3).**
+Is "extend a realization by a transcendental step" needed later? Yes. Positive
+claims (an integral found in the model) transfer to a realization through `ρ`
+alone, but negative ones do not:
+- `checkNonElem_sound_real` (P7.5, P12);
+- the `notElementary` case of `risch_sound` (P8);
+- the "∫f elementary iff the instance is solvable" half of `risch_unknown_sound`.
+
+Each has to carry non-integrability from the model `MO C n` to an arbitrary
+realization `L`. That needs a differential `C`-isomorphism `MO C n ≃ L`
+compatible with `ρ`, i.e. uniqueness of realizations. It was built in P3,
+`Risch/Tower/Uniqueness.lean`. Instead of extending one step at a time, it
+matches independent generating families: `algEquivOfIndep`, `algHomOfIndep`
+through `AlgebraicIndependent.aevalEquivField`, with
+`Realization.algebraicIndependent` and `Lvl.adjoin_gens` (`x, t₁, …, tₙ`
+generate `Lvl n`).
+- `Realization.equivModel hreg ρ : MO C n ≃ₐ[C] L`, with `equivModel_emb`
+  (extends `ρ`) and `equivModel_MD` (carries `MD C T` to `′`). Both are proved
+  by equalizer subfields: `ringHom_eq_of_adjoin` and `deriv_eq_of_adjoin`.
+- `Realization.equiv`, `equiv_ρ`, `equiv_deriv`: any two realizations of a
+  regular tower are isomorphic.
+
+The two S12 tests are in `Test/Realization.lean`:
+- two realizations of `log x` are isomorphic (`Realization.equiv`);
+- the irregular `log x, log x²` is realized in the model of `log x` over any
+  `C` with `c` transcendental over `ℚ`, by `t₂ ↦ 2t + c` (`irrRealization`).
+  This is instantiated over the algebraically closed
+  `C = AlgebraicClosure (RatFunc ℚ)`, `c = X`. The realizations for `c` and
+  `c + 1` are matched by no `C`-algebra map (`irr_not_equiv`).
+
+**Permanent control.** The irregular-tower realization is the permanent
+control for the necessity of `IsRegularTower` in `risch_sound` and in
+`Realization.equivModel`. Without regularity, realizations exist over large
+`C` but are not unique, so a negative claim proved in one model says nothing
+about another. Over `Q̄` they do not exist at all (`isRegularTower_of_realization`).
+
 ## P2 status (2026-10-31)
 
 Library code, all sorry-free, built and passing the import and axiom audits

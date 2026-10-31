@@ -68,4 +68,20 @@ example : Tower.base.D (Lvl.x 0) ≠ 0 := by
 -- `t` is not a constant of the level below (transcendence)
 example (a : Lvl 0) : Lvl.t 0 ≠ Lvl.up a := Lvl.t_ne_up a
 
+/-! `toModel` commutes with `D` (deferred from P2; part of P3's exit). The model
+derivation is defined independently (Phase 2's monomial derivation at each step). -/
+example {n : ℕ} (T : Tower n) (a : Lvl n) : toModel n (T.D a) = Model.D T (toModel n a) :=
+  toModel_D T a
+-- On `log x`: the model derivation sends `toModel t` to `toModel (1/x)`.
+example : Model.D logX (toModel 1 (Lvl.t 0)) = toModel 1 (1 / Lvl.x 1) := by
+  rw [← toModel_D, logX_D_t]
+-- Negative control: not to `toModel 1`.
+example : Model.D logX (toModel 1 (Lvl.t 0)) ≠ toModel 1 1 := by
+  rw [← toModel_D]
+  exact (toModel 1).injective.ne (by
+    rw [logX_D_t, Lvl.x_succ, ← map_one (Lvl.up (n := 0)), ← map_div₀]
+    refine Lvl.up_injective.ne fun h => ?_
+    have hx : Lvl.x 0 = 1 := ((div_eq_one_iff_eq (Lvl.x_ne_zero 0)).mp h).symm
+    exact Frac.X_ne_C (1 : ℚ) (hx.trans (map_one Frac.C).symm))
+
 end Risch.TowerTest

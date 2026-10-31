@@ -41,7 +41,12 @@ import Risch.Rational.Transport
 import Risch.Rational.YunComplete
 import Risch.Tower.Frac
 import Risch.Tower.Level
+import Risch.Tower.MapDeriv
 import Risch.Tower.Model
+import Risch.Tower.ModelOver
+import Risch.Tower.Realization
+import Risch.Tower.Regular
+import Risch.Tower.Uniqueness
 
 /-!
 # Risch: a verified integration procedure

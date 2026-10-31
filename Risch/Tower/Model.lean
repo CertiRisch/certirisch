@@ -1,17 +1,15 @@
-import Risch.Tower.Level
+import Risch.Tower.ModelOver
 
 /-!
 # The noncomputable model of the levels (ADR 0005, S11)
 
 `Model n` is iterated `RatFunc` over `ℚ`: `Model 0 = RatFunc ℚ` and
-`Model (n+1) = RatFunc (Model n)`. As for `Lvl`, the type and its `Field` instance
-are defined together by recursion (`ModelData`).
+`Model (n+1) = RatFunc (Model n)`.
 
-`toModel n : Lvl n ≃+* Model n` identifies the executable level with the model:
-* at level 0, `Frac.toRFEquiv` (reduced fractions are `RatFunc`, by uniqueness of
-  reduced representatives and `RatFunc.num_div_denom`);
-* at level `n+1`, `Frac.toRFEquiv` followed by `ratFuncCongr (toModel n)`, the
-  equivalence of fraction fields induced by `Polynomial.mapEquiv`.
+`Model n` is `MO ℚ n` (`Risch/Tower/ModelOver.lean`), and
+`toModel n : Lvl n ≃+* Model n` is `emb ℚ n`, which is bijective: reduced fractions
+are `RatFunc` (`Frac.toRF_surjective`, by `RatFunc.num_div_denom`), level by level.
+`toModel_D`: it carries `T.D` to the model derivation `Model.D T`.
 -/
 
 namespace Risch
@@ -47,31 +45,30 @@ noncomputable def toRFEquiv : Frac K ≃+* RatFunc K :=
 
 end Frac
 
-/-- `RatFunc K ≃+* RatFunc L` from `K ≃+* L`. -/
-noncomputable def ratFuncCongr {K L : Type} [Field K] [Field L] (e : K ≃+* L) :
-    RatFunc K ≃+* RatFunc L :=
-  IsFractionRing.ringEquivOfRingEquiv (Polynomial.mapEquiv e)
+/-- **S11.** The noncomputable model of level `n`: iterated `RatFunc` over `ℚ`
+(`MO ℚ n`, `Risch/Tower/ModelOver.lean`). -/
+abbrev Model (n : ℕ) : Type := MO ℚ n
 
-/-- The model, bundled with its `Field` instance. -/
-structure ModelData where
-  carrier : Type
-  [field : Field carrier]
-
-/-- Level `0` is `RatFunc ℚ`; level `n+1` is `RatFunc` of level `n`. -/
-noncomputable def modelData : ℕ → ModelData
-  | 0 => ⟨RatFunc ℚ⟩
-  | n + 1 =>
-    letI := (modelData n).field
-    ⟨RatFunc (modelData n).carrier⟩
-
-/-- **S11.** The noncomputable model of level `n`. -/
-abbrev Model (n : ℕ) : Type := (modelData n).carrier
-
-noncomputable instance (n : ℕ) : Field (Model n) := (modelData n).field
+theorem emb_rat_surjective : (n : ℕ) → Function.Surjective (emb ℚ n)
+  | 0 => by
+    have h : Function.Surjective (algebraMap ℚ ℚ) := fun q => ⟨q, rfl⟩
+    exact (ratFuncMap_surjective _ h).comp Frac.toRF_surjective
+  | n + 1 => (ratFuncMap_surjective _ (emb_rat_surjective n)).comp
+      (Frac.toRF_surjective (K := Lvl n))
 
 /-- **S11.** The executable level is the model, as a ring. -/
-noncomputable def toModel : (n : ℕ) → Lvl n ≃+* Model n
-  | 0 => Frac.toRFEquiv
-  | n + 1 => (Frac.toRFEquiv (K := Lvl n)).trans (ratFuncCongr (toModel n))
+noncomputable def toModel (n : ℕ) : Lvl n ≃+* Model n :=
+  RingEquiv.ofBijective (emb ℚ n) ⟨(emb ℚ n).injective, emb_rat_surjective n⟩
+
+@[simp] theorem toModel_apply (n : ℕ) (a : Lvl n) : toModel n a = emb ℚ n a := rfl
+
+/-- The model derivation of a tower (`MD ℚ T`). -/
+noncomputable abbrev Model.D {n : ℕ} (T : Tower n) : Derivation ℤ (Model n) (Model n) := MD ℚ T
+
+/-- **`toModel` commutes with `D`** (the S11 test deferred from P2 to P3's exit).
+The model derivation is defined independently, as Phase 2's monomial derivation at
+each step; this is `emb_D` over `ℚ`. -/
+theorem toModel_D {n : ℕ} (T : Tower n) (a : Lvl n) : toModel n (T.D a) = Model.D T (toModel n a) :=
+  emb_D ℚ T a
 
 end Risch
