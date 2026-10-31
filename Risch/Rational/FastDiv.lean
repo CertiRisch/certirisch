@@ -3,17 +3,25 @@ import Risch.Rational.RatFn
 /-!
 # Faster division and gcd for nested coefficient fields (ADR 0005, P2)
 
-CompPoly's `mod`, `div` and `gcdMonic` go through `divModByMonicAux`, which at
-every step computes `q * X ^ k` by general multiplication. Over a coefficient field
+CompPoly's `gcdMonic` is slow because `Raw.mod` scales the dividend by `lc(q)⁻¹`,
+and along the Euclidean loop these unit factors compound. On a degree-31/30
+example over `ℚ`, the largest coefficient at remainder degree 11 has about
+291,000 bits with the scaling and about 1,600 without. Over a coefficient field
 whose operations are themselves expensive (reduced fractions over `ℚ(x)`, ADR 0005
-"P1 results"), that dominates: a degree-4 gcd over `ℚ(x)` took 33 s.
+"P1 results"), a degree-4 gcd took 33 s. The quotient work in `mod` and `div`
+(`q * X ^ k` by general multiplication, in `divModByMonicAux`) is a secondary cost.
 
-This file gives drop-in replacements that do only the necessary coefficient
-operations, each **proved equal** to CompPoly's operation:
+This file gives drop-in replacements, each **proved to compute the same result**
+as CompPoly's operation:
+
+* `CPolynomial.modU`, `gcdU`: the Euclidean gcd with the **unscaled** remainder
+  `p %ₘ (q / lc q)` (Mathlib's `p % q`). `gcdU_eq : gcdU p q = gcdMonic p q`, proved
+  through `toPoly = normalize (gcd p q)`. This is the fix that matters;
 
 * `Raw.modR` / `CPolynomial.modR`: `mod` by the remainder-only reduction
   (`modByMonicRemainderOnly`, with CompPoly's agreement lemma);
-* `Raw.gcdMonicR` / `CPolynomial.gcdMonicR`: the monic Euclidean gcd using `modR`;
+* `Raw.gcdMonicR` / `CPolynomial.gcdMonicR`: the monic Euclidean gcd using `modR`
+  (still scaled, so it is not faster in practice);
 * `Raw.divR` / `CPolynomial.divR`: `div`, with the subtraction `p − c·q·Xᵏ` done by
   `subScaledShift` (CompPoly's `subScaledShift_eq_sub_C_mul_X_pow`).
 

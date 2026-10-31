@@ -677,7 +677,7 @@ ends with:
 | P1b | **Kernel spike:** `decide +kernel` timing of the flat derivative check and a root-sum check at levels 1 and 2, at producer sizes; growth of unreduced flat data | P1 | **done 2026-10-30: go with the Kronecker checker**; see "P1b results" | ~400 | 1–2 |
 | P2 | `Tower`, `Lvl n` for all `n`, derivation, `toModel`, `CharZero (Lvl n)` and a compatible `ratCast` (S10, S11; review L-3). The reference representation, run only on small examples: normalization uses `RatFn.normalizeR` (`Risch/Rational/FastDiv.lean`, done 2026-10-31): the unscaled-remainder gcd `gcdU` and the scaled-shift quotient `divR`, each proved equal to CompPoly's operation (see "P2 progress"). Tests above level 1 are proofs, not evaluations. Note (review L-7): stating lemmas on `Model` through the `RatFunc` API may meet the `Algebra ℤ (RatFunc K)` diamond (`notes/mathlib-diamond.md`), though instance search on `Model (n+1)` does not | P1 | S11 tests | ~1,200 | 4–6 |
 | P2f | **Integer flat representation and checker core (S18–S22, sign-off first):** `IPoly`, `IExpr` (with `lift`), `toMv`/`toLvl`/`denote`, `ITower` and `toTower`, `ITower.scaled` and `scaled_spec`, `FExpr` and `denote_numDen`; the Kronecker lemmas (`ident_sound` at `toMv`, covering the checker's own bounds and short degree lists; `nonzero_iff`); `checkDerivK`, `checkRootK` with end-to-end soundness | P2, P1b | proved; S18–S22 tests and forgery controls (rule 9b) | ~1,500 | 5–6 |
-| P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport), including the base change: no new constants over `ℚ` implies none over `C`; `Realization.algebraicIndependent`. Both rebuilt on Phase 2's `eq_zero_of_sum_const_mul` (T14; Kolchin II.1 Cor. 1), no Wronskian; see follow-ups, item 3 (S12) | P2 | proved; S12 tests | ~1,200 | 4–6 |
+| P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport), including the base change: no new constants over `ℚ` implies none over `C`; `Realization.algebraicIndependent`. Both rebuilt on Phase 2's `eq_zero_of_sum_const_mul` (T14; Kolchin II.1 Cor. 1), no Wronskian; see follow-ups, item 3 (S12) | P2 | proved; S12 tests; **`toModel` commutes with `D`** (the S11 test deferred from P2, lead 2026-10-31) | ~1,200 | 4–6 |
 | P4 | Hermite reduction in `k(t)` (Thm 5.3.1): spec, executable, agreement | P2 | proved; tests on `ℚ(x)(log x)` | ~900 | 3–5 |
 | P5 | Rothstein–Trager in `k(t)`, Thm 2.4.1 (task 12), root-sum evidence (D5, S15); residue criterion Thm 5.6.1, Lemmas 5.6.1–5.6.2, Thm 5.7.1 | P4 | proved; S15 tests | ~1,800 | 6–9 |
 | P6 | Linear algebra over `ℚ` with certificates (rank/inconsistency vectors); ConstantSystem (Lemma 7.1.2) | P2 | proved; tests | ~700 | 2–4 |
@@ -826,11 +826,21 @@ unrepresentative. Two builds:
   | of which: one gcd, two degree-4 polynomials over `ℚ(x)` | 33.4 s | — |
   | level-0 gcd, degrees 20 and 10 | 2 ms | — |
 
-- **The cost is CompPoly's `mod`/`div`, not data size.** They compute the
-  full quotient with a general multiplication `q·X^k` at every step, and
-  over `ℚ(x)` each coefficient operation is a reduced field operation with
-  its own gcd. Build B does the same gcd in 171 ms (about 200 times faster)
-  and level-1 derivatives in about 2 ms.
+- **The cost is in CompPoly's gcd, not in data size.** *Corrected
+  2026-10-31* (side investigation, `~/scratch/comppoly-div/ISSUE.md`; "P2
+  progress"). The first diagnosis blamed the quotient work in `mod`/`div`
+  (`q·X^k` by general multiplication). The dominant cost is instead
+  `Raw.mod` scaling the dividend by `lc(q)⁻¹`: along the Euclidean loop the
+  unit factors compound.
+  - On a degree-31/30 example over `ℚ`, the largest coefficient at
+    remainder degree 11 has about 291,000 bits with the scaling and about
+    1,600 without; the scaled sizes grow by about ×1.6 per step.
+  - Over `ℚ(x)` every coefficient operation is also a reduced field
+    operation with its own gcd, which makes it worse.
+  - The quotient work is a real but secondary cost for single `mod` calls,
+    and makes no measurable difference to the gcd.
+  - Build B (no scaling) does the same gcd in 171 ms (about 200 times faster)
+    and level-1 derivatives in about 2 ms.
 - **Level 2 is out of reach even in build B.** The derivative of
   `(s² + ts + x)/(xs + t)` (`s = log log x`) did not finish in 120 s. The
   unreduced derivative is computed in milliseconds (degrees ≤ 3, 2-bit
@@ -1059,15 +1069,18 @@ Library code, all sorry-free, built and passing the import and axiom audits
     `(log log x)′ = 1/(x·log x)`;
   - negative controls `(log x)′ ≠ 0`, `(log x)′ ≠ 1`, `x′ ≠ 0`, `t ≠ up a`.
 
-**Local instances in a definition.** `Tower.D` supplies the previous level's
-derivation to `Frac.derivation` as a local `letI : Differential (Lvl n) := ⟨T.D⟩`
-inside the definition body, not only inside proofs as approved for P3. It does
-not escape the definition: no global `Differential` instance exists. Flagged for
-the lead.
+**Local instances in a definition (approved by the lead, 2026-10-31).**
+`Tower.D` supplies the previous level's derivation to `Frac.derivation` as a
+local `letI : Differential (Lvl n) := ⟨T.D⟩` inside the definition body. It
+does not escape the definition: no global `Differential` instance exists.
+**Policy:** local instances in definition bodies are acceptable when the
+definition's behavior is fixed by proved spec lemmas, here the value lemmas
+`Tower.D_base_x`, `D_log_t`, `D_exp_t`, `D_up` and `Frac.toRF_derivation`.
+Global instances still need sign-off (D2).
 
 **Not yet done.**
-- The S11 test "`toModel` commutes with `D`" needs the model derivation, which
-  belongs with P3's realizations.
+- The S11 test "`toModel` commutes with `D`" is deferred to P3 (lead,
+  2026-10-31) and is part of P3's exit criterion.
 - The full test suite has not been re-run since these commits (deferred while a
   side session benchmarks). It is required before merging.
 
