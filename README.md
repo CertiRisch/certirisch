@@ -257,10 +257,21 @@ these definitions, and on these scoped instances, active only under
   on that normalization.
 
 Next: the transcendental Risch algorithm (Phase 3; design in
-`notes/decisions/0005-phase3-design.md`, proposed). Its answers will be
-meaningful only for regular towers until the tower check (ADR 0005, task
-P7) is done: the correctness theorem takes regularity (no new constants) as
-a hypothesis, and on an irregular tower the algorithm's answer may be wrong.
+`notes/decisions/0005-phase3-design.md`, accepted). It will come in two
+parts, with different guarantees:
+
+- **The reference algorithm** `risch`, on nested reduced fractions. The
+  headline theorems are about it: soundness, and totality on log towers.
+  It is meant to run only on small examples.
+- **The practical tool**: a fast, unverified producer whose answers are
+  checked by a verified certificate checker. Every answer it returns is
+  sound (it passed the checker). Its completeness is measured on a test
+  corpus, not proved.
+
+Both will be meaningful only for regular towers until the tower check
+(ADR 0005, task P7) is done: the correctness theorem takes regularity (no
+new constants) as a hypothesis, and on an irregular tower an answer may be
+wrong.
 
 ## Contributing
 
