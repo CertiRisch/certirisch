@@ -1,5 +1,7 @@
 import Risch.Tower.ModelOver
 import Risch.Monomial.Specialize
+import Mathlib.FieldTheory.RatFunc.IntermediateField
+import Mathlib.Algebra.Algebra.Hom.Rat
 
 /-!
 # Realizations of a tower (ADR 0005, D2, S12)
@@ -269,5 +271,73 @@ theorem exists_realization {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (C : 
     ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
       Nonempty (Realization T C L) :=
   exists_realization_of_charZero C T hT
+
+
+/-! ### Over algebraic constants, a realization forces regularity (review H-1) -/
+
+/-- An element of `K(X)` algebraic over `K` is a constant (Lüroth's
+`isAlgebraic_adjoin_simple_X` and `transcendental_X`). -/
+theorem RatFunc.eq_C_of_isAlgebraic {K : Type*} [Field K] {f : RatFunc K}
+    (hf : IsAlgebraic K f) : ∃ c, f = RatFunc.C c := by
+  by_contra h
+  have hX := RatFunc.isAlgebraic_adjoin_simple_X f h
+  have := IntermediateField.isAlgebraic_adjoin_simple hf.isIntegral
+  exact RatFunc.transcendental_X (hX.restrictScalars K)
+
+/-- `ℚ` is algebraically closed in every level. -/
+theorem Lvl.eq_ratCast_of_isAlgebraic : (n : ℕ) → (a : Lvl n) → IsAlgebraic ℚ a →
+    ∃ q : ℚ, a = (q : Lvl n)
+  | 0, a, h => by
+    -- `toRF` as a `ℚ`-algebra hom into `RatFunc ℚ` with `RatFunc`'s own algebra structure
+    -- (avoids the `Algebra ℚ (RatFunc ℚ)` diamond, `notes/mathlib-diamond.md`)
+    let _ : Algebra ℚ (RatFunc ℚ) := RatFunc.instAlgebraOfPolynomial ℚ ℚ
+    let φ : Lvl 0 →ₐ[ℚ] RatFunc ℚ :=
+      { (Frac.toRFHom (K := ℚ)) with
+        commutes' := fun q => by
+          change Frac.toRF (Frac.cst (q : ℚ)) = _
+          rw [Frac.toRF_cst, RatFunc.algebraMap_eq_C] }
+    have h' : IsAlgebraic ℚ (φ a) := (isAlgebraic_algHom_iff φ Frac.toRFHom_injective).mpr h
+    obtain ⟨c, hc⟩ := RatFunc.eq_C_of_isAlgebraic h'
+    refine ⟨c, Frac.toRF_injective ?_⟩
+    change φ a = Frac.toRF (Frac.cst (c : ℚ))
+    rw [hc, Frac.toRF_cst]
+  | n + 1, a, h => by
+    let _ : Algebra (Lvl n) (Lvl (n + 1)) := (Lvl.up (n := n)).toAlgebra
+    have : IsScalarTower ℚ (Lvl n) (Lvl (n + 1)) :=
+      IsScalarTower.of_algebraMap_eq fun q => (map_ratCast (Lvl.up (n := n)) q).symm
+    have h1 : IsAlgebraic (Lvl n) a := h.tower_top (Lvl n)
+    -- `toRF` as an `Lvl n`-algebra hom into `RatFunc (Lvl n)`
+    let φ : Lvl (n + 1) →ₐ[Lvl n] RatFunc (Lvl n) :=
+      { (Frac.toRFHom (K := Lvl n)) with
+        commutes' := fun c => by
+          change Frac.toRF (Frac.C c) = _
+          rw [Frac.toRF_C, RatFunc.algebraMap_eq_C] }
+    have h2 : IsAlgebraic (Lvl n) (φ a) :=
+      (isAlgebraic_algHom_iff φ Frac.toRFHom_injective).mpr h1
+    obtain ⟨c, hc⟩ := RatFunc.eq_C_of_isAlgebraic h2
+    have hac : a = Lvl.up c := Frac.toRF_injective (by
+      change φ a = Frac.toRF (Frac.C c)
+      rw [hc, Frac.toRF_C])
+    have hcalg : IsAlgebraic ℚ c := by
+      rw [hac] at h
+      exact (isAlgebraic_algHom_iff (Lvl.up (n := n)).toRatAlgHom (Lvl.up_injective)).mp h
+    obtain ⟨q, hq⟩ := Lvl.eq_ratCast_of_isAlgebraic n c hcalg
+    exact ⟨q, by rw [hac, hq, map_ratCast]⟩
+
+/-- **Review H-1.** Over constants algebraic over `ℚ`, a realization forces
+regularity: a non-rational constant of `Lvl n` is transcendental over `ℚ`, `ρ` is
+injective, and its image is a constant of `L`, hence in `C`, hence algebraic. -/
+theorem isRegularTower_of_realization {n : ℕ} {T : Tower n} {C L : Type u} [Field C]
+    [CharZero C] [Algebra.IsAlgebraic ℚ C] [Field L] [Differential L] [Algebra C L]
+    (ρ : Realization T C L) : IsRegularTower T := by
+  intro a ha
+  have hc : (ρ.ρ a)′ = 0 := by rw [← ρ.deriv, ha, map_zero]
+  obtain ⟨c, hc'⟩ := ρ.constants _ hc
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap C L).injective
+  have h1 : IsAlgebraic ℚ (algebraMap C L c) :=
+    (Algebra.IsAlgebraic.isAlgebraic c).algHom (algebraMap C L).toRatAlgHom
+  rw [hc'] at h1
+  exact Lvl.eq_ratCast_of_isAlgebraic n a
+    ((isAlgebraic_algHom_iff ρ.ρ.toRatAlgHom ρ.ρ.injective).mp h1)
 
 end Risch
