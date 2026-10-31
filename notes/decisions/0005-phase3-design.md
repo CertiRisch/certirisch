@@ -1042,6 +1042,55 @@ are proofs, not evaluations, as planned for P2.
   the cases (6.9 s and 6.7 s), agrees with the recorded increments within
   ±0.2 s.
 
+## P3 status (2026-10-31)
+
+Library code on branch `p3-realizations`, all sorry-free, only the three standard
+axioms:
+- `Risch/Tower/MapDeriv.lean`: `ratFuncMap_monomialDeriv`. A field hom
+  commuting with the base derivations carries `monomialDeriv w` to
+  `monomialDeriv (ratFuncMap φ w)`. This reuses Phase 1's `ratFuncMap`.
+- `Risch/Tower/ModelOver.lean`: the model `MO F n` over any field `F` of
+  characteristic 0, the embedding `emb F n`, and the model derivation `MD F T`,
+  defined independently as Phase 2's `monomialDerivation` at each step. `emb_D`
+  proves that `emb` carries `T.D` to `MD`.
+- `Risch/Tower/Model.lean`: `Model n := MO ℚ n` and `toModel := emb ℚ n`
+  (bijective). **`toModel_D`, the S11 test deferred from P2, is proved.**
+- `Risch/Tower/Realization.lean`:
+  - `Realization` (S12, as signed off);
+  - `MD_algC`: constants have derivative 0;
+  - `emb_gen`: generation;
+  - **`MO_constants`**: on a regular tower the constants of the model are `C`,
+    by T14's `eq_zero_of_sum_const_mul` with a ℚ-basis of `Lvl n`, as planned
+    in follow-ups item 3;
+  - **`exists_realization`**, as signed off, and the stronger
+    `exists_realization_of_charZero`, which drops `IsAlgClosed`;
+  - **`isRegularTower_of_realization`** (review H-1). `ℚ` is algebraically
+    closed in every level, by Lüroth's `isAlgebraic_adjoin_simple_X`.
+  - **`Realization.algebraicIndependent`**. `Lvl.algebraicIndependent_gens`
+    over `ℚ` comes from `sumElim_comp`; the step to `C` is T14.
+- `Risch/Tower/Regular.lean`: sufficient conditions for regularity, from
+  Phase 2's `modelNoNewConstants_of_primitive`:
+  - `IsRegularTower.base`;
+  - `IsRegularTower.snoc_log`;
+  - `1/x` is not a derivative in `ℚ(x)`.
+- Tests:
+  - `Test/Tower.lean` gains the `toModel_D` tests.
+  - `Test/Realization.lean`:
+    - `ℚ(x)` and `log x` regular;
+    - `log x` realized over `Q̄`;
+    - no realization sends `t` to a constant;
+    - `log x, log x²` irregular (`t₂ − t₁ − t₁` is a new constant) with no
+      realization over `Q̄`.
+
+**Not yet done (S12 tests):**
+- "two realizations of `log x` are isomorphic";
+- "the irregular `log x, log x²` has a realization over
+  `AlgebraicClosure (RatFunc ℚ)` (`t₂ − 2t₁ ↦ X`)".
+
+Both need the construction "extend a realization of `T` to `T.snoc s` by
+evaluating `t` at an element transcendental over the image". That is
+substantial; the lead decides whether it belongs to P3.
+
 ## P2 status (2026-10-31)
 
 Library code, all sorry-free, built and passing the import and axiom audits
