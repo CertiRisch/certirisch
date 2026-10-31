@@ -79,8 +79,11 @@ section Model
 
 variable (C : Type u) [Field C] [CharZero C]
 
-/-- The model as a `C`-algebra (internal: `MO` is opaque to instance search, so this
-does not overlap `RatFunc`'s instances). -/
+/-- The model as a `C`-algebra. Global instance, signed off under the ADR 0003 §4 policy
+(review P2–P3 M-1). `MO` is opaque to instance search, so this does not overlap
+`RatFunc`'s instances, but at `C = ℚ` it overlaps `DivisionRing.toRatAlgebra` and wins
+instance search; the two agree only propositionally (`Test/ModelOverDiamond.lean`,
+`notes/mathlib-diamond.md`). -/
 noncomputable instance (n : ℕ) : Algebra C (MO C n) := (algC C n).toAlgebra
 
 omit [CharZero C] in

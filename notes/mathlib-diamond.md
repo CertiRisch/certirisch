@@ -180,6 +180,34 @@ can rewrite inside the type and leave an ill-typed goal. Name the `η` as a
 definition and use `MonomialExt.deriv_t_of_eq_C` / `deriv_t_of_eq_C_mul_X`,
 which take an equation and use `subst`.
 
+## `Algebra ℚ` on the Phase 3 model `MO C n` (2026-10-31)
+
+P3 (ADR 0005) adds a global instance
+`Risch.instAlgebraMO : Algebra C (MO C n) := (algC C n).toAlgebra` for every field
+`C` of characteristic 0: the constants inside the model `MO C n` (iterated
+`RatFunc` over `C`). `MO` is opaque to instance search, so the instance does not
+overlap `RatFunc`'s. At `C = ℚ`, however, it overlaps Mathlib's
+`DivisionRing.toRatAlgebra`. The independent P2–P3 review found this (M-1), and it
+affects `Model n := MO ℚ n`:
+
+- instance search on `Algebra ℚ (MO ℚ n)` and `Algebra ℚ (Model n)` returns
+  `instAlgebraMO ℚ n` (checked at instance transparency);
+- `instAlgebraMO ℚ 0 = DivisionRing.toRatAlgebra` fails by `rfl` and by
+  `with_reducible_and_instances rfl`, and so does agreement of the two `smul`s;
+- they are equal propositionally (`Subsingleton.elim`), hence so are
+  `algebraMap` and `smul`.
+
+Accepted by the lead under ADR 0003 §4 (propositional equality, pinned by tests).
+No statement in scope changes meaning, since a ring hom out of `ℚ` is unique. A
+lemma on `Model n` that uses the ℚ-module structure (`Rat.smul_def`, ℚ-linear
+independence, `IsScalarTower ℚ …`) gets `instAlgebraMO` and may need bridging by
+`eq_ratCast`/`map_ratCast`. There is no `Algebra ℤ` overlap, because the instance
+requires `[Field C]`.
+
+Regression tests: `Test/ModelOverDiamond.lean`. It pins the search result, the two
+failing `rfl`s (in `fail_if_success`), and the propositional agreement of
+`algebraMap` and `smul` at every level.
+
 ## Workaround in this project
 
 `Risch/Rational/Derivation.lean` declares
