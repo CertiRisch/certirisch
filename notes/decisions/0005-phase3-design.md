@@ -675,7 +675,7 @@ ends with:
 | P0 | Elaborate the statements with `sorry` in scratch; sign-off on S10–S17 and the headlines; Q1–Q5 answered | — | approved | — | — (elaborated 2026-10-30; Q1–Q4 decided; sign-off pending) |
 | P1 | **Spike:** `Lvl` for two levels (`ℚ(x)(log x)`); computable field; compiled timing of normalization | P0 | **done 2026-10-30**; see "P1 results" | ~600 | 2–3 |
 | P1b | **Kernel spike:** `decide +kernel` timing of the flat derivative check and a root-sum check at levels 1 and 2, at producer sizes; growth of unreduced flat data | P1 | **done 2026-10-30: go with the Kronecker checker**; see "P1b results" | ~400 | 1–2 |
-| P2 | `Tower`, `Lvl n` for all `n`, derivation, `toModel`, `CharZero (Lvl n)` and a compatible `ratCast` (S10, S11; review L-3). The reference representation, run only on small examples: normalization uses the remainder-only division (`CompPoly.CPolynomial.modByMonicRemainderOnly`, with its agreement lemma `modByMonicRemainderOnly_eq_modByMonic`) and an exact-division routine, not `CPolynomial.mod`/`div`, which compute full quotients by general multiplication (P1). Tests above level 1 are proofs, not evaluations. Note (review L-7): stating lemmas on `Model` through the `RatFunc` API may meet the `Algebra ℤ (RatFunc K)` diamond (`notes/mathlib-diamond.md`), though instance search on `Model (n+1)` does not | P1 | S11 tests | ~1,200 | 4–6 |
+| P2 | `Tower`, `Lvl n` for all `n`, derivation, `toModel`, `CharZero (Lvl n)` and a compatible `ratCast` (S10, S11; review L-3). The reference representation, run only on small examples: normalization uses `RatFn.normalizeR` (`Risch/Rational/FastDiv.lean`, done 2026-10-31): the unscaled-remainder gcd `gcdU` and the scaled-shift quotient `divR`, each proved equal to CompPoly's operation (see "P2 progress"). Tests above level 1 are proofs, not evaluations. Note (review L-7): stating lemmas on `Model` through the `RatFunc` API may meet the `Algebra ℤ (RatFunc K)` diamond (`notes/mathlib-diamond.md`), though instance search on `Model (n+1)` does not | P1 | S11 tests | ~1,200 | 4–6 |
 | P2f | **Integer flat representation and checker core (S18–S22, sign-off first):** `IPoly`, `IExpr` (with `lift`), `toMv`/`toLvl`/`denote`, `ITower` and `toTower`, `ITower.scaled` and `scaled_spec`, `FExpr` and `denote_numDen`; the Kronecker lemmas (`ident_sound` at `toMv`, covering the checker's own bounds and short degree lists; `nonzero_iff`); `checkDerivK`, `checkRootK` with end-to-end soundness | P2, P1b | proved; S18–S22 tests and forgery controls (rule 9b) | ~1,500 | 5–6 |
 | P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport), including the base change: no new constants over `ℚ` implies none over `C`; `Realization.algebraicIndependent`. Both rebuilt on Phase 2's `eq_zero_of_sum_const_mul` (T14; Kolchin II.1 Cor. 1), no Wronskian; see follow-ups, item 3 (S12) | P2 | proved; S12 tests | ~1,200 | 4–6 |
 | P4 | Hermite reduction in `k(t)` (Thm 5.3.1): spec, executable, agreement | P2 | proved; tests on `ℚ(x)(log x)` | ~900 | 3–5 |
@@ -975,6 +975,62 @@ directed by the lead:
   - P1 (wrong integrand, honest data) is still rejected.
 - The unrevised file still accepts F1–F3, as before.
 - The same cases in the draft's `checkRootK` are decided the same way.
+
+## P2 progress: the gcd finding (2026-10-31)
+
+**Finding.** CompPoly's `gcdMonic` was slow over nested coefficient fields because
+`Raw.mod` scales the dividend by `lc(q)⁻¹` at every Euclidean step.
+- Over `ℚ(x)` that scale factor is a rational function, so the remainders
+  accumulate rational-function factors and every coefficient operation grows.
+- The quotient computation was not the cause. Swapping only the remainder-only
+  reduction (`gcdMonicR`, which keeps the scaling) gave little.
+- A side investigation on `ℚ` (`~/scratch/comppoly-div/`) found the same:
+  about 1× from the swap alone, 150–180× from dropping the scaling.
+
+**Fix (library, `Risch/Rational/FastDiv.lean`, `359fc0a`).**
+- `CPolynomial.gcdU`: Euclid with the unscaled remainder `modU p q = p %ₘ (q/lc q)`,
+  which is Mathlib's `p % q`.
+- `gcdU_eq : gcdU p q = gcdMonic p q`, proved at the polynomial level: both have
+  `toPoly = normalize (gcd p q)`. The intermediate remainders differ by units, so
+  the proof does not compare step by step.
+- `divR = div` (quotient recursion with `subScaledShift`), `modR = mod`, and
+  `RatFn.normalizeR = normalize` (`normalizeR_eq`). Every Phase 1 lemma about
+  `normalize` applies unchanged.
+- Only the three standard axioms. `Test/FastDiv.lean`: kernel-decided examples
+  with negative controls.
+
+**Timings.**
+- Compiled, one at a time under `proclimit.py`, nothing else running (`ps`
+  checked before each command). This is a re-run after a concurrent session's
+  benchmarks contaminated the earlier runs.
+- Build A is the library `normalize`; build B is the unverified schoolbook build
+  of P1.
+
+| Case | A: `normalize` | `normalizeR` with `gcdU` | B (unverified) |
+|---|---|---|---|
+| level-1 gcd, two degree-4 polynomials over `ℚ(x)` | 33.6 s | 25 ms | 180 ms |
+| level 1, `D(((t+x)/(xt−1))²)` | 33.9 s | 43 ms | 22 ms |
+
+With `normalizeR` on `gcdU`, larger cases:
+
+| Case | Time |
+|---|---|
+| level 1, `((t+x)/(xt−1))^10` | 0.96 s |
+| level 1, sum of 20 reciprocals | 3.7 s |
+| level 1, `D(((t+x)/(xt−1))⁵)` | 12.7 s |
+| level 2, `r³` | 3.3 s |
+| level 1, derivative of a 10-term sum | over 120 s |
+| level 2, every derivative | over 120 s (also in build B) |
+
+So the reference representation runs small level-1 examples. Its level-2 tests
+are proofs, not evaluations, as planned for P2.
+
+**Re-run of the earlier tables (same conditions).**
+- The P1 compiled table and the full P1b series (CompPoly and Kronecker) agree
+  with the recorded numbers within noise, so the go/no-go conclusions stand.
+- The P1b-review `checkDerivK` table, with its baseline measured before and after
+  the cases (6.9 s and 6.7 s), agrees with the recorded increments within
+  ±0.2 s.
 
 ## P1b review 2 revisions (2026-10-31)
 
