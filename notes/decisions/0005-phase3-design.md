@@ -14,8 +14,11 @@ are checked over it. P1b done 2026-10-30, **go with the Kronecker checker**;
 CompPoly kernel checking is dropped ("P1b results"). **S18–S22 (integer
 nested lists, their hom into `Lvl n`, the scaled derivation, the readable
 integrand language, packed evidence and the end-to-end checker soundness
-statements) are drafted and await an independent review and sign-off.** No
-library code has been written.
+statements) are drafted.** The independent review of P1b
+(`notes/reviews/2026-10-30-p1b.md`: two High, four Medium, four Low) is
+addressed in "P1b review revisions". Sign-off pending; per M-4 a checker is
+signed off only after its positive controls are proved. No library code has
+been written.
 **Deciders:** project lead
 
 ## Context
@@ -352,9 +355,20 @@ totality would fail on the simplest inputs. Proposal:
 
   The trace is then `Tr_R(z·D S·S⁻¹) = (Σᵢ pᵢ·gᵢ)/(e·σ·B)`, with `pᵢ` the
   power sums of `R`, computed in the kernel from `R` (Newton; a small
-  rational computation). All three conditions are integer polynomial
+  rational computation). The three conditions are integer polynomial
   identities checked by Kronecker evaluation (S22). The kernel does no
   polynomial division and no gcd.
+- **Side conditions (P1b review H-1).** The three identities imply the
+  root-sum claim only together with four checks, all made by `checkRootK`:
+  - `lc R ≠ 0`;
+  - `deg_z g < deg R`, by length; otherwise `g`'s high coefficients are
+    silently dropped from the trace (forgery F1);
+  - `B ≠ 0` (forgery F2);
+  - `e ≠ 0` (forgery F3).
+
+  `fd ≠ 0` and `σ ≠ 0` come from `wellDefined` and the tower descriptor.
+  **Squarefreeness of `R` is not required** (review M-3): `eval` and the
+  power sums both count multiplicity, so soundness does not need it.
 - **Soundness proof.** `ρ` and `z ↦ α` transport the identity to any
   realization, because a trace is the sum over the roots of `R` with
   multiplicity, and `α` is a constant. This needs **no regularity** and does
@@ -448,22 +462,20 @@ instances. Local `letI` instances inside proofs are approved (D2).
 | S12 | `Realization T C L` (D2, with the P0 fields; no independence field) | exists for regular towers (`exists_realization`); generators independent over `C` on regular towers (`Realization.algebraicIndependent`); two realizations of `log x` are isomorphic; **over `C` algebraic over `ℚ`, a realization forces regularity** (`isRegularTower_of_realization`; so `log x, log(x²)` has none over `AlgebraicClosure ℚ`; exercises the `constants` field); **over `C = AlgebraicClosure (RatFunc ℚ)`, the irregular `log x, log(x²)` has a realization (`t₂ − 2t₁ ↦ X`), so regularity must be a hypothesis** (review H-1, L-4; replaces the false `√2` test and the weak "`t` not sent to a constant" test) |
 | S13 | `IsRegularTower T` (every `a : Lvl n` with `T.D a = 0` is rational); `TowerRelation T` (a new constant, with proofs); `checkTower` (P7) | `log x`, `log log x` regular; **`log x`, `log(x²)`: `t₂ − 2t₁` is a new constant**; **`exp(log x)`: `t₂/x` is a new constant**; **`log(exp x)` irregular** |
 | S14 | `TowerIntegralCert T f` (`v`, rational logs `(cᵢ, uᵢ)`, root sums), `checkTowerIntegral` | `∫ 1/(x log x)`; `∫ exp(x)·(1 + x)`; **wrong `v` rejected**; **the "`c = 0` hack" rejected**: a log term `(0, u)` or `(c, 0)` (both contribute 0, since `logDeriv 0 = 0`) is refused, so every displayed term means what it shows (review L-5). Checker soundness needs no regularity (D5) |
-| S15 | `RootSum n` (`R : Poly ℚ`, `S : Poly (Lvl n)` in `z`, evidence) and `RootSum.eval` (sum over the roots of `R` in `C`, with multiplicity) | `∫ 1/(x² − 2)` with `R = 8z² − 1`; **evidence for the wrong `S` rejected**; **an `R` with a root that is not a residue rejected**; **a non-squarefree `R` rejected** (`eval` counts multiplicity); **`R = 0` rejected** (no roots, value 0); **`S` not invertible mod `R` rejected** (`S(α) = 0` would contribute 0) (review L-5) |
+| S15 | `RootSum n` (`R : Poly ℚ`, `S : Poly (Lvl n)` in `z`, evidence) and `RootSum.eval` (sum over the roots of `R` in `C`, with multiplicity) | *Revised by S22 after the P1b review (M-3).* Soundness tests: `∫ 1/(x(t² − 2))` accepted; **wrong integrand, perturbed `B`, perturbed `g` rejected**; forgeries **F1** (junk in `z`-degree ≥ `deg R`), **F2** (`B = 0`), **F3** (`e = 0`), **F4** (`R` with a trailing zero) rejected; `S` not invertible mod `R` is covered by `B ≠ 0`. *Moved to completeness tests* (P5/P13, not checker soundness): an `R` with a root that is not a residue; non-squarefree `R` (the checker accepts it; soundness counts multiplicity). Superseded: "`R = 0` rejected" is now `lc R ≠ 0` |
 | S16 | **Not signed off** (review M-2). P0 placeholder: `NonElemCert n T f` (`residue`, `rde`, `down` to the prefix tower), `checkNonElem`, soundness with `IsRegularTower T`. Redesign in task P7.5, with its own sign-off | `exp(x²)` (Gaussian, agrees with H6c); `1/log x`; `exp(x)/x`; **`¬∫ log(log x)`**, where (5.13) fails in `ℚ(x)(log x)` (needs a node above level 0); **the certificate tree for an integrable `f` cannot check** (mutation tests) |
 | S17 | `RischResult T f` (constructors carry the checker's `= true` proof), `UnknownReason T` (`parametricLogDeriv` carries the failing instance), `PLDOutcome`, the spec `paramLogDerivHeuristic`, `TowerRelation` | `unknown` is never returned on class-A corpus inputs; **`internalError` unreachable on regular towers** (proved); **every `unknown` on an exp tower cites an instance on which the p.253 heuristic fails** (`risch_unknown_spec`) |
-| S18 | **Draft (after P1b), not signed off.** `IPoly n`: integer polynomials in `x, t₁, …, tₙ` as nested lists (`IPoly 0 = List Int`, `IPoly (n+1) = List (IPoly n)`), lowest degree first, not canonical; `IExpr n`: expressions `p | add | sub | mul` over them, with evaluation `ev`, 1-norm bound `nm` (`‖ab‖ ≤ ‖a‖‖b‖`) and degree bounds `dg` | `(x+1)(x−1) = x²−1` and `(t+x)² = t² + 2xt + x²` by `ident`, decided by the kernel; **`IPoly 1 = Lvl 1` by `rfl` rejected** |
-| S19 | **Draft, not signed off.** `IPoly.toLvl n : IPoly n → Lvl n` (`x ↦ Lvl.x`, `tᵢ ↦` the `i`-th generator); `IExpr.denote` compositional (`+ − *` in `Lvl n`). Not a ring hom: lists are not a ring | `oneOverX.denote = 1 / Lvl.x 1` |
-| S20 | **Draft, not signed off.** `ScaledI T`: `σ` with `toLvl σ ≠ 0`, `δ : IPoly n → IPoly n` with `toLvl (δ p) = toLvl σ · T.D (toLvl p)`; `Tower.scaledI` computable from the tower (denominators cleared to integers); `IExpr.δ` by linearity and Leibniz, with `denote (e.δ S) = toLvl σ · T.D (denote e)` | as for the earlier S20: `log x`: `σ = x`, `δ t = 1`; Gaussian: `δ θ = 2xθ`; **`δ t ≠ T.D t` on `log x`** |
-| S21 | **Draft, not signed off.** The readable integrand language `FExpr n`: `x`, `t i`, integer constants, `+ − * /`, `^ k`; `denote : FExpr n → Lvl n`; `numDen` (numerator and denominator as `IExpr`s, nothing expanded); `wellDefined` (every denominator nonzero, by evaluation) | **a zero denominator (`1/(x − x)`) is rejected** |
-| S22 | **Draft, not signed off.** The Kronecker check `ident lhs rhs` (its own bound computation: `M = nm lhs + nm rhs`, `N = 2^(log₂ M + 2)`, points from `dg`); `nonzero`; `Packed` evidence (one `Nat`; format fixed in P12); `RootSumK` (D5 data with `g`, `H`); `checkDerivK`, `checkRootK`, `checkTowerIntegralK`, and the **end-to-end soundness theorems**: check `= true` → the identity in `Lvl n`, and in every realization (`checkDerivK_sound(_real)`, `checkRootK_sound(_real)`, `checkTowerIntegralK_sound(_real)`, `checkTowerIntegralK_hasElementaryIntegral`). Internal lemmas (not for sign-off): `ident_sound`, `nonzero_sound`, `IExpr.denote_δ` | **`x = 2` rejected by `ident`, though naive evaluation at `x = 2` agrees** (shows the bound computation matters); **zero polynomial with trailing zeros is not `nonzero`**; `∫ 1/x = t` and `= t + 1` accepted, **`= 2t` rejected**; the P1b root sum for `∫ 1/(x(t² − 2))` accepted, **perturbed `B`, perturbed `g`, wrong integrand rejected**; **the integrand cannot be packed** (type error); **`RootSumK.eval` needs `CharZero C`** |
+| S18 | **Draft (after the P1b review), not signed off.** `IPoly n`: integer polynomials as nested lists (not canonical), with `zero`, `const`, `x`, `gen` (body written), `topPow`; `IExpr n`: `p`, `int`, `add`, `sub`, `mul`, and `lift` (an expression of the level below), with `ev`, a 1-norm bound `nm` and degree bounds `dg` | `(x+1)(x−1) = x²−1` by `ident` (kernel); **`IPoly 1 = Lvl 1` by `rfl` rejected** |
+| S19 | **Draft, not signed off.** `IPoly.toMv`, `IExpr.toMv` into `MvPolynomial (Fin (n+1)) ℤ` (variable 0 is `x`, variable `i+1` is `tᵢ₊₁`); `toLvl` and `IExpr.denote` *defined through* `toMv` (`aeval Lvl.gens`) (review M-2/L-2) | `(1/x).denote = 1 / Lvl.x 1` (statement) |
+| S20 | **Draft, not signed off.** The integer tower descriptor `ITower n` (steps `log(un/ud)`, `exp(bn/bd)` over `IPoly n`), `valid` (`un, ud, bd` nonzero by `nonzero`), the noncomputable meaning `ITower.toTower : ITower n → Tower n` (total; junk `log 1` on invalid steps); `ITower.scaled` (`σ` and `δ` on `IExpr`, computed from integer data only, review H-2) with `scaled_spec` (`σ ≠ 0`, `δ = σ·D`) | **kernel-decided:** `log x`: `σ = x`, `δ t = 1`, **`δ t ≠ 0`**; Gaussian `δ θ = 2xθ`; `log log x`: `δ s = 1`; **kernel timing of `checkDerivK` measured** (P1b review revisions) |
+| S21 | **Draft, not signed off.** `FExpr n` (readable integrand), `denote`, `numDen`, `wellDefined`, invariant `denote_numDen` | **kernel-decided:** `1/(x − 2)` well defined (review M-1), **`1/(x − x)` not** |
+| S22 | **Draft, not signed off.** `ident` (own bounds); `nonzero` at `ident`'s base (review M-1, exact); `checkDerivK` (no separate `nonzero fd`, L-4); `powerSums`, `RootSumK`, `checkRootK` **with body** and the four side conditions (H-1); `RootSumK.traceLvl` defined from `R` and `S` only (trace from `Lvl n[z]/(R)` of `z·DS·S⁻¹`, `Ring.inverse`) (M-2); `RootSumK.eval`; end-to-end theorems `checkDerivK_sound(_real)` (any `C`, L-1), `checkRootK_sound(_real)`. *Not for sign-off yet* (no bodies, M-4): `Packed`, `decodeIntegral`, `checkTowerIntegralK` and its theorem. Internal lemmas: `ident_sound` (at `toMv`), `nonzero_iff`, `IExpr.denote_ne_zero`, `denote_numDen` | **kernel-decided positive controls** (M-4): `∫ 1/x = t`, `= t + 1`; Gaussian `∫ 2xθ = θ`, `∫ (2x²+1)θ = xθ`; `∫ −1/(x−2)² = 1/(x−2)`; root sum `∫ 1/(x(t²−2))`. **Kernel-decided negative controls:** `∫ 1/x = 2t`, `1/(x − x)`, `∫ θ = θ` on Gaussian; root sum: wrong integrand, perturbed `B`, perturbed `g`, **forgeries F1–F4**; `x = 2` rejected (bounds matter); `nonzero` rejects `[0,0,0]` and `x·x − x²` |
 
-S18–S22 are elaborated with `sorry` in `~/scratch/p2k/FlatK.lean`
-(appendix B): no errors, 67 `sorry` warnings; the six Kronecker tests that need
-no tower are decided by the kernel. Negative controls
-(`~/scratch/p2k/FlatKNeg.lean`): five, each rejected at its own line. **S14
-and S15 are revised by S22** (certificate data are integer polynomials and
-packed evidence) and need sign-off again with S22. The earlier
-CompPoly-based draft of S18–S20 is superseded.
+S18–S22 (revised) are elaborated in `~/scratch/p2k2/FlatK2.lean` (appendix B):
+no errors, 55 `sorry` warnings; 30 tests decided by the kernel. Negative
+controls (`~/scratch/p2k2/FlatK2Neg.lean`): seven, each rejected at its own
+line. **S14 and S15 are revised by S22** and need sign-off again with S22. The
+CompPoly-based draft and the first integer draft are superseded.
 
 The evidence records inside `RootSum`, `ResidueEvidence` and `RdeEvidence`
 are placeholders in P0. Sign-off covers the shape of S15 only; its exact
@@ -643,7 +655,7 @@ ends with:
 | P1 | **Spike:** `Lvl` for two levels (`ℚ(x)(log x)`); computable field; compiled timing of normalization | P0 | **done 2026-10-30**; see "P1 results" | ~600 | 2–3 |
 | P1b | **Kernel spike:** `decide +kernel` timing of the flat derivative check and a root-sum check at levels 1 and 2, at producer sizes; growth of unreduced flat data | P1 | **done 2026-10-30: go with the Kronecker checker**; see "P1b results" | ~400 | 1–2 |
 | P2 | `Tower`, `Lvl n` for all `n`, derivation, `toModel`, `CharZero (Lvl n)` and a compatible `ratCast` (S10, S11; review L-3). The reference representation, run only on small examples: normalization uses the remainder-only division (`CompPoly.CPolynomial.modByMonicRemainderOnly`, with its agreement lemma `modByMonicRemainderOnly_eq_modByMonic`) and an exact-division routine, not `CPolynomial.mod`/`div`, which compute full quotients by general multiplication (P1). Tests above level 1 are proofs, not evaluations. Note (review L-7): stating lemmas on `Model` through the `RatFunc` API may meet the `Algebra ℤ (RatFunc K)` diamond (`notes/mathlib-diamond.md`), though instance search on `Model (n+1)` does not | P1 | S11 tests | ~1,200 | 4–6 |
-| P2f | **Integer flat representation and checker core (S18–S22, sign-off first):** `IPoly`, `IExpr`, `IPoly.toLvl`, `Tower.scaledI` and `IExpr.denote_δ`, `FExpr` and `numDen`; the Kronecker lemmas (`ident_sound`: balanced base-`N` digits, covering the checker's own bounds; `nonzero_sound`); `checkDerivK` and `checkRootK` with end-to-end soundness | P2, P1b | proved; S18–S22 tests | ~1,200 | 4–5 |
+| P2f | **Integer flat representation and checker core (S18–S22, sign-off first):** `IPoly`, `IExpr` (with `lift`), `toMv`/`toLvl`/`denote`, `ITower` and `toTower`, `ITower.scaled` and `scaled_spec`, `FExpr` and `denote_numDen`; the Kronecker lemmas (`ident_sound` at `toMv`, covering the checker's own bounds and short degree lists; `nonzero_iff`); `checkDerivK`, `checkRootK` with end-to-end soundness | P2, P1b | proved; S18–S22 tests and forgery controls (rule 9b) | ~1,500 | 5–6 |
 | P3 | `Realization`, `exists_realization` (iterated `MonomialExt`, H1 transport), including the base change: no new constants over `ℚ` implies none over `C`; `Realization.algebraicIndependent`. Both rebuilt on Phase 2's `eq_zero_of_sum_const_mul` (T14; Kolchin II.1 Cor. 1), no Wronskian; see follow-ups, item 3 (S12) | P2 | proved; S12 tests | ~1,200 | 4–6 |
 | P4 | Hermite reduction in `k(t)` (Thm 5.3.1): spec, executable, agreement | P2 | proved; tests on `ℚ(x)(log x)` | ~900 | 3–5 |
 | P5 | Rothstein–Trager in `k(t)`, Thm 2.4.1 (task 12), root-sum evidence (D5, S15); residue criterion Thm 5.6.1, Lemmas 5.6.1–5.6.2, Thm 5.7.1 | P4 | proved; S15 tests | ~1,800 | 6–9 |
@@ -881,6 +893,67 @@ unrepresentative. Two builds:
 - S18–S22 drafted (see the sign-off table), with end-to-end soundness
   covering the checker's own bound computation. They go to an independent
   review before sign-off.
+
+## P1b review revisions (2026-10-30)
+
+Review: `notes/reviews/2026-10-30-p1b.md` (verbatim, with resolutions). As
+directed by the lead:
+
+- **H-1 (forged root sums).**
+  - `checkRootK` now has a body checking `deg_z g < deg R`, `B ≠ 0`,
+    `e ≠ 0` and `lc R ≠ 0` (D5).
+  - The forgeries F1–F3 and a trailing-zero `R` (F4) are permanent
+    negative controls, decided by the kernel.
+  - New CLAUDE.md rule 9b: negative controls must include adversarial
+    forgeries.
+- **H-2 (tower data in the kernel).**
+  - The checkers take an integer tower descriptor `ITower n`.
+  - `ITower.scaled` uses integer data only, building `σ` and `δ` as
+    expressions, so no symbolic multiplication.
+  - The meaning `ITower.toTower` is noncomputable, and `u ≠ 0` comes from
+    `nonzero`.
+  - The recursion over `IExpr` is written over a general index, so it is
+    structural and the kernel reduces it.
+  - **Measured** (`decide +kernel`, `proclimit.py`, sequential): the draft
+    file alone takes 6.96 s; each case adds:
+
+  | `checkDerivK` case | Δ over the base |
+  |---|---|
+  | `log x`: `∫ 1/x = t` | 0.12 s |
+  | Gaussian: `∫ 2xθ = θ` / `∫ (2x²+1)θ = xθ` | ≈0 / 0.08 s |
+  | `log x`: `D((t+x)/(xt−1))^k`, readable integrand, k = 2 / 6 / 10 / 13 | ≈0 / 0.18 / 0.33 / 0.41 s |
+  | same, k = 6, wrong `v` (negative control) | rejected, 0.07 s |
+  | `log log x`: `D(((s²+ts+x)/(xs+t))^k)`, readable, k = 1 / 2 / 6 | 0.10 / 0.40 / 0.78 s |
+
+  For comparison, P1b's hand-coded checker took 0.8 s at `k = 13` and 0.95 s
+  at level 2, `k = 6`. Noise is about ±0.1–0.3 s.
+- **M-1.** `nonzero` uses `ident`'s base, so it is exact. `1/(x − 2)` is a
+  positive test, and so are `t − 2x` and `∫ −1/(x−2)² = 1/(x−2)`.
+- **M-2/L-2.**
+  - New `IPoly.toMv` into `MvPolynomial`. `ident_sound` concludes
+    `lhs.toMv = rhs.toMv`.
+  - `toLvl` and `denote` are defined through `toMv`, and `gen` has a body.
+  - `traceLvl` is defined from `R` and `S` only.
+- **M-3.** Squarefreeness of `R` is no longer required. The
+  completeness-type tests move out of the checker's list, and S15's test
+  list is revised.
+- **M-4.** A checker is signed off only after its positive controls are
+  proved:
+  - `checkDerivK` and `checkRootK`: proved by the kernel;
+  - `checkTowerIntegralK` and `decodeIntegral`: not yet (no bodies; P12).
+- **L-1.** `checkDerivK_sound_real` holds for any `C`.
+- **L-3.** The short-degree-list lemma is part of `ident_sound`.
+- **L-4.** The redundant `nonzero fd` is dropped. Gallery theorems for whole
+  certificates state `decodeIntegral n c = some d`.
+
+**Re-run of the reviewer's probes.**
+- `~/scratch/review-p1b/ProbeHeadK.lean`, verbatim, against the spike
+  checker with the four side conditions (`~/scratch/p2k2/ProbeHeadK_rev.lean`):
+  - F1, F2, F3 are now rejected;
+  - the honest certificate (P0) is still accepted;
+  - P1 (wrong integrand, honest data) is still rejected.
+- The unrevised file still accepts F1–F3, as before.
+- The same cases in the draft's `checkRootK` are decided the same way.
 
 ## P0 results (2026-10-30)
 
@@ -1528,51 +1601,32 @@ end Tests
 end Risch.P0
 ```
 
-## Appendix B: S18–S22 draft (`~/scratch/p2k/FlatK.lean`, the part after the P0 file)
+## Appendix B: S18–S22 draft, revised after the P1b review (`~/scratch/p2k2/FlatK2.lean`, the part after the P0 file)
 
 Scratch only; contains `sorry`. Elaborated 2026-10-30 against the P0
-statements of appendix A. Supersedes the CompPoly-based S18–S20 draft.
+statements of appendix A.
 
 ```lean
-/-! ## S18–S22 (draft after P1b; supersedes the CompPoly-based draft of S18–S20)
+/-! ## S18–S22, revised after the P1b review (`notes/reviews/2026-10-30-p1b.md`)
 
-The checker works on **integer nested lists**: polynomials in `x, t₁, …, tₙ` with
-integer coefficients, lowest degree first, outermost variable first. Identities are
-checked by **Kronecker evaluation** at a point the checker computes from degree and
-coefficient bounds (P1b). Meanings go into the reference level `Lvl n`, and from there
-into every realization. The integrand is written in a small readable language
-(`FExpr`); only the producer's evidence is packed (`Packed`). -/
+Integer nested lists (`IPoly`), expressions over them (`IExpr`, now with `lift` and
+`int`), meaning through `MvPolynomial` (`toMv`, review M-2/L-2), an integer tower
+descriptor for the checkers (`ITower`, review H-2), the readable integrand
+(`FExpr`), and the checkers with end-to-end soundness. -/
+
+/-! ### S18. Integer polynomials and expressions -/
 
 /-- **S18.** Integer polynomials in `x, t₁, …, tₙ`, nested lists, lowest degree
-first. Not canonical: trailing zeros are allowed, and equality of lists is not
-equality of polynomials. -/
+first, outermost variable first. Not canonical (trailing zeros allowed). -/
 def IPoly : ℕ → Type
   | 0 => List Int
   | n + 1 => List (IPoly n)
 
 namespace IPoly
 
-/-- Evaluation at points `[v_outer, …, v_x]` (Horner). -/
-def ev : (n : ℕ) → List Int → IPoly n → Int
-  | 0, pts, p => (p : List Int).foldr (fun c acc => c + pts.headD 0 * acc) 0
-  | n + 1, pts, p => (p : List (IPoly n)).foldr
-      (fun a acc => ev n pts.tail a + pts.headD 0 * acc) 0
-
-/-- 1-norm. -/
-def nm : (n : ℕ) → IPoly n → Nat
-  | 0, p => (p : List Int).foldl (fun s c => s + c.natAbs) 0
-  | n + 1, p => (p : List (IPoly n)).foldl (fun s a => s + nm n a) 0
-
-def zipMax : List Nat → List Nat → List Nat
-  | a :: as, b :: bs => max a b :: zipMax as bs
-  | [], bs => bs
-  | as, [] => as
-
-/-- Degree bounds per variable, outermost first (`length − 1`). -/
-def dg : (n : ℕ) → IPoly n → List Nat
-  | 0, p => [(p : List Int).length - 1]
-  | n + 1, p => ((p : List (IPoly n)).length - 1) ::
-      (p : List (IPoly n)).foldl (fun m a => zipMax m (dg n a)) []
+def zero : (n : ℕ) → IPoly n
+  | 0 => ([] : List Int)
+  | n + 1 => ([] : List (IPoly n))
 
 def const : (n : ℕ) → Int → IPoly n
   | 0, k => ([k] : List Int)
@@ -1582,101 +1636,229 @@ def x : (n : ℕ) → IPoly n
   | 0 => ([0, 1] : List Int)
   | n + 1 => ([x n] : List (IPoly n))
 
-/-- The generator `tᵢ` (`i : Fin n`, `t₁` is `i = 0`). -/
-def gen : (n : ℕ) → Fin n → IPoly n := sorry
+/-- The generator `tᵢ₊₁` (`i : Fin n`): the outermost variable if `i = n − 1`,
+otherwise a generator of the level below, lifted. -/
+def gen : (n : ℕ) → Fin n → IPoly n
+  | 0, i => i.elim0
+  | n + 1, i =>
+    if h : (i : ℕ) = n then ([zero n, const n 1] : List (IPoly n))
+    else ([gen n ⟨i, by omega⟩] : List (IPoly n))
+
+/-- `z^k` as an outermost-variable monomial (used for `z`-polynomials). -/
+def topPow (n : ℕ) (k : ℕ) : IPoly (n + 1) :=
+  (List.replicate k (zero n) ++ [const n 1] : List (IPoly n))
+
+def ev : (n : ℕ) → List Int → IPoly n → Int
+  | 0, pts, p => (p : List Int).foldr (fun c acc => c + pts.headD 0 * acc) 0
+  | n + 1, pts, p => (p : List (IPoly n)).foldr
+      (fun a acc => ev n pts.tail a + pts.headD 0 * acc) 0
+
+def nm : (n : ℕ) → IPoly n → Nat
+  | 0, p => (p : List Int).foldl (fun s c => s + c.natAbs) 0
+  | n + 1, p => (p : List (IPoly n)).foldl (fun s a => s + nm n a) 0
+
+def zipMax : List Nat → List Nat → List Nat
+  | a :: as, b :: bs => max a b :: zipMax as bs
+  | [], bs => bs
+  | as, [] => as
+
+def dg : (n : ℕ) → IPoly n → List Nat
+  | 0, p => [(p : List Int).length - 1]
+  | n + 1, p => ((p : List (IPoly n)).length - 1) ::
+      (p : List (IPoly n)).foldl (fun m a => zipMax m (dg n a)) []
+
+/-- **S19.** The polynomial a list denotes: variable `0` is `x`, variable `i + 1`
+is `tᵢ₊₁` (review M-2/L-2). -/
+noncomputable def toMv : (n : ℕ) → IPoly n → MvPolynomial (Fin (n + 1)) ℤ
+  | 0, p => (p : List Int).foldr (fun c acc => MvPolynomial.C c + MvPolynomial.X 0 * acc) 0
+  | n + 1, p => (p : List (IPoly n)).foldr (fun a acc =>
+      MvPolynomial.rename Fin.castSucc (toMv n a) + MvPolynomial.X (Fin.last (n + 1)) * acc) 0
+
+/-- **S19.** Meaning in the reference level, through `toMv`. -/
+noncomputable def toLvl (n : ℕ) (p : IPoly n) : Lvl n :=
+  MvPolynomial.aeval (Lvl.gens n) (toMv n p)
+
+/-- A list of coefficients of the level below, as a polynomial one level up. -/
+def ofCoeffs {n : ℕ} (l : List (IPoly n)) : IPoly (n + 1) := l
+/-- The coefficients of a polynomial one level up. -/
+def coeffs {n : ℕ} (a : IPoly (n + 1)) : List (IPoly n) := a
 
 end IPoly
 
-/-- **S19.** The meaning of an integer polynomial in the reference level: substitute
-`x ↦ Lvl.x n`, `tᵢ ↦` the `i`-th generator. Not a ring hom (lists are not a
-ring); its compatibility with the checker's operations is stated on `IExpr`. -/
-noncomputable def IPoly.toLvl : (n : ℕ) → IPoly n → Lvl n := sorry
-
-/-- **S18.** Expressions over integer polynomials: what identities are stated in. -/
-inductive IExpr (n : ℕ) where
-  | p (a : IPoly n)
-  | add (a b : IExpr n)
-  | sub (a b : IExpr n)
-  | mul (a b : IExpr n)
+/-- **S18.** Expressions over integer polynomials (`lift` embeds a coefficient
+expression of the level below). -/
+inductive IExpr : ℕ → Type where
+  | p {n : ℕ} (a : IPoly n) : IExpr n
+  | int {n : ℕ} (k : Int) : IExpr n
+  | add {n : ℕ} (a b : IExpr n) : IExpr n
+  | sub {n : ℕ} (a b : IExpr n) : IExpr n
+  | mul {n : ℕ} (a b : IExpr n) : IExpr n
+  | lift {n : ℕ} (a : IExpr n) : IExpr (n + 1)
 
 namespace IExpr
-variable {n : ℕ}
-def ev (pts : List Int) : IExpr n → Int
-  | p a => IPoly.ev n pts a
-  | add a b => a.ev pts + b.ev pts
-  | sub a b => a.ev pts - b.ev pts
-  | mul a b => a.ev pts * b.ev pts
-/-- Bound on the 1-norm of the expanded polynomial (`‖ab‖₁ ≤ ‖a‖₁‖b‖₁`). -/
-def nm : IExpr n → Nat
-  | p a => IPoly.nm n a
-  | add a b => a.nm + b.nm
-  | sub a b => a.nm + b.nm
-  | mul a b => a.nm * b.nm
+
 def zipAdd : List Nat → List Nat → List Nat
   | a :: as, b :: bs => (a + b) :: zipAdd as bs
   | [], bs => bs
   | as, [] => as
-/-- Degree bounds per variable. -/
-def dg : IExpr n → List Nat
-  | p a => IPoly.dg n a
-  | add a b => IPoly.zipMax a.dg b.dg
-  | sub a b => IPoly.zipMax a.dg b.dg
-  | mul a b => zipAdd a.dg b.dg
-/-- **S19.** Meaning in `Lvl n`, compositionally. -/
-noncomputable def denote : IExpr n → Lvl n
-  | p a => IPoly.toLvl n a
-  | add a b => a.denote + b.denote
-  | sub a b => a.denote - b.denote
-  | mul a b => a.denote * b.denote
+
+def ev : {n : ℕ} → List Int → IExpr n → Int
+  | n, pts, p a => IPoly.ev n pts a
+  | _, _, int k => k
+  | _, pts, add a b => a.ev pts + b.ev pts
+  | _, pts, sub a b => a.ev pts - b.ev pts
+  | _, pts, mul a b => a.ev pts * b.ev pts
+  | _, pts, lift a => a.ev pts.tail
+
+/-- Bound on the 1-norm of the expanded polynomial. -/
+def nm : {n : ℕ} → IExpr n → Nat
+  | n, p a => IPoly.nm n a
+  | _, int k => k.natAbs
+  | _, add a b => a.nm + b.nm
+  | _, sub a b => a.nm + b.nm
+  | _, mul a b => a.nm * b.nm
+  | _, lift a => a.nm
+
+/-- Degree bounds per variable, outermost first. -/
+def dg : {n : ℕ} → IExpr n → List Nat
+  | n, p a => IPoly.dg n a
+  | _, int _ => []
+  | _, add a b => IPoly.zipMax a.dg b.dg
+  | _, sub a b => IPoly.zipMax a.dg b.dg
+  | _, mul a b => zipAdd a.dg b.dg
+  | _, lift a => 0 :: a.dg
+
+/-- **S19.** The polynomial an expression denotes. -/
+noncomputable def toMv : {n : ℕ} → IExpr n → MvPolynomial (Fin (n + 1)) ℤ
+  | n, p a => IPoly.toMv n a
+  | _, int k => MvPolynomial.C k
+  | _, add a b => a.toMv + b.toMv
+  | _, sub a b => a.toMv - b.toMv
+  | _, mul a b => a.toMv * b.toMv
+  | _, lift a => MvPolynomial.rename Fin.castSucc a.toMv
+
+/-- **S19.** Meaning in `Lvl n`. -/
+noncomputable def denote {n : ℕ} (e : IExpr n) : Lvl n :=
+  MvPolynomial.aeval (Lvl.gens n) e.toMv
+
+/-- A sum of expressions. -/
+def sum {n : ℕ} (l : List (IExpr n)) : IExpr n := l.foldr add (int 0)
+
 end IExpr
 
-/-- Kronecker points, outermost first: `x = N`, then each variable gets the previous
-point raised to `(degree bound + 1)`. -/
+/-! ### S22 (core). The Kronecker check and the nonzero test -/
+
 def kpoints (N : Nat) (D : List Nat) : List Int :=
   (D.foldr (fun d (acc : List Int × Nat) => ((acc.2 : Int) :: acc.1, acc.2 ^ (d + 1)))
     ([], N)).1
 
-/-- The Kronecker identity check, including its own bound computation. -/
+/-- The Kronecker identity check, with its own bound computation. -/
 def ident {n : ℕ} (lhs rhs : IExpr n) : Bool :=
   let M := lhs.nm + rhs.nm
   let B := Nat.log2 M + 2
   let pts := kpoints (2 ^ B) (IPoly.zipMax lhs.dg rhs.dg)
   lhs.ev pts == rhs.ev pts
 
-/-- A nonzero test: a polynomial that evaluates to a nonzero integer is nonzero. -/
+/-- The nonzero test, at `ident`'s base (review M-1): exact. -/
 def nonzero {n : ℕ} (e : IExpr n) : Bool :=
-  e.ev (kpoints 2 e.dg) != 0
+  e.ev (kpoints (2 ^ (Nat.log2 e.nm + 2)) e.dg) != 0
 
-/-- *Internal.* Kronecker injectivity with the checker's bounds: equal values at the
-computed point mean equal meanings. -/
+/-- *Internal.* Kronecker injectivity with the checker's own bounds, at the
+polynomial level (review L-2). Its proof includes the short-degree-list lemma
+(review L-3): a missing entry in `dg` belongs to a variable that does not occur,
+and `ev` evaluates it at `0`. -/
 theorem ident_sound {n : ℕ} {lhs rhs : IExpr n} (h : ident lhs rhs = true) :
-    lhs.denote = rhs.denote := sorry
+    lhs.toMv = rhs.toMv := sorry
 
-/-- *Internal.* A nonzero value means a nonzero meaning. -/
-theorem nonzero_sound {n : ℕ} {e : IExpr n} (h : nonzero e = true) : e.denote ≠ 0 := sorry
+/-- *Internal.* `nonzero` is exact. -/
+theorem nonzero_iff {n : ℕ} (e : IExpr n) : nonzero e = true ↔ e.toMv ≠ 0 := sorry
 
-/-- **S20.** The scaled derivation of a tower on integer polynomials: `σ` and `δ`
-with `toLvl (δ p) = toLvl σ · D (toLvl p)` and `σ ≠ 0`. It extends to `IExpr` by
-linearity and Leibniz (`IExpr.δ`). -/
-structure ScaledI {n : ℕ} (T : Tower n) where
-  σ : IPoly n
-  δ : IPoly n → IPoly n
-  σ_ne_zero : IPoly.toLvl n σ ≠ 0
-  spec : ∀ p, IPoly.toLvl n (δ p) = IPoly.toLvl n σ * T.D (IPoly.toLvl n p)
+/-- *Internal.* Generators of `Lvl n` are algebraically independent over `ℤ`, so a
+nonzero polynomial has a nonzero meaning. -/
+theorem IExpr.denote_ne_zero {n : ℕ} {e : IExpr n} (h : e.toMv ≠ 0) : e.denote ≠ 0 := sorry
 
-/-- **S20.** Computable, from the tower's steps (denominators cleared to integers). -/
-def Tower.scaledI {n : ℕ} (T : Tower n) : ScaledI T := sorry
+/-! ### S20. The integer tower descriptor and its scaled derivation (review H-2) -/
 
-def IExpr.δ {n : ℕ} {T : Tower n} (S : ScaledI T) : IExpr n → IExpr n
-  | p a => p (S.δ a)
-  | add a b => add (a.δ S) (b.δ S)
-  | sub a b => sub (a.δ S) (b.δ S)
-  | mul a b => add (mul (a.δ S) b) (mul a (b.δ S))
+/-- One step over level `n`, as integer data: `log(un/ud)` or `exp(bn/bd)`. -/
+inductive IStep (n : ℕ) where
+  | log (un ud : IPoly n)
+  | exp (bn bd : IPoly n)
 
-theorem IExpr.denote_δ {n : ℕ} {T : Tower n} (S : ScaledI T) (e : IExpr n) :
-    (e.δ S).denote = IPoly.toLvl n S.σ * T.D e.denote := sorry
+/-- **S20.** An integer tower descriptor (what the checkers read). -/
+inductive ITower : ℕ → Type where
+  | base : ITower 0
+  | snoc {n : ℕ} (T : ITower n) (s : IStep n) : ITower (n + 1)
 
-/-- **S21.** The readable integrand language. -/
+/-- Every step's data is nonzero where it must be (`un, ud ≠ 0`; `bd ≠ 0`). -/
+def ITower.valid : {n : ℕ} → ITower n → Bool
+  | 0, .base => true
+  | _, .snoc T (.log un ud) => T.valid && nonzero (.p un) && nonzero (.p ud)
+  | _, .snoc T (.exp _ bd) => T.valid && nonzero (.p bd)
+
+/-- **S20.** The meaning of an integer descriptor: the `Lvl` tower with
+`u = toLvl un / toLvl ud` (its `u ≠ 0` from `nonzero`) and `b = toLvl bn / toLvl bd`.
+Total: an invalid step means `log 1` (junk; every checker checks `valid`). -/
+noncomputable def ITower.toTower : {n : ℕ} → ITower n → Tower n := sorry
+
+/-- The scaled derivation as data: `σ` and `δ` on expressions. -/
+structure Scaled (n : ℕ) where
+  σ : IExpr n
+  δ : IExpr n → IExpr n
+
+/-- `d/dx` on `ℤ[x]`, symbolically. -/
+def derivX (a : IPoly 0) : IPoly 0 :=
+  (((a : List Int).zipIdx.drop 1).map fun (c, j) => (j : Int) * c : List Int)
+
+/-- One level up: coefficients scaled by `m` (`σ' = σ·m`), `δ' t = dt`. Written over a
+general index `k` with `k = n + 1`, so that the recursion is structural (and the
+kernel can reduce it). -/
+def δUpAux {n : ℕ} (S : Scaled n) (m : IExpr n) (dt : IExpr (n + 1)) :
+    {k : ℕ} → IExpr k → k = n + 1 → IExpr (n + 1)
+  | _, .p a, h => IExpr.sum (((h ▸ a : IPoly (n + 1)).coeffs.zipIdx).map fun (c, i) =>
+      .add (.mul (.lift (.mul m (S.δ (.p c)))) (.p (IPoly.topPow n i)))
+        (.mul (.mul (.int i) (.mul (.lift (.p c)) (.p (IPoly.topPow n (i - 1))))) dt))
+  | _, .int _, _ => .int 0
+  | _, .add a b, h => .add (δUpAux S m dt a h) (δUpAux S m dt b h)
+  | _, .sub a b, h => .sub (δUpAux S m dt a h) (δUpAux S m dt b h)
+  | _, .mul a b, h => .add (.mul (δUpAux S m dt a h) (h ▸ b)) (.mul (h ▸ a) (δUpAux S m dt b h))
+  | _, .lift c, h => .mul (.lift m) (.lift (S.δ (Nat.succ.inj h ▸ c)))
+
+def δUp {n : ℕ} (S : Scaled n) (m : IExpr n) (dt : IExpr (n + 1)) (e : IExpr (n + 1)) :
+    IExpr (n + 1) := δUpAux S m dt e rfl
+
+/-- `d/dx` on level-0 expressions (general index, as for `δUpAux`). -/
+def δ0Aux : {k : ℕ} → IExpr k → k = 0 → IExpr 0
+  | _, .p a, h => .p (derivX (h ▸ a))
+  | _, .int _, _ => .int 0
+  | _, .add a b, h => .add (δ0Aux a h) (δ0Aux b h)
+  | _, .sub a b, h => .sub (δ0Aux a h) (δ0Aux b h)
+  | _, .mul a b, h => .add (.mul (δ0Aux a h) (h ▸ b)) (.mul (h ▸ a) (δ0Aux b h))
+  | _, .lift _, h => absurd h (Nat.succ_ne_zero _)
+
+/-- **S20.** The scaled derivation of an integer tower, from integer data only:
+base `σ = 1`, `δ = d/dx`; `log(un/ud)`: `σ' = σ·un·ud`, `δ' t = δun·ud − un·δud`;
+`exp(bn/bd)`: `σ' = σ·bd²`, `δ' t = (δbn·bd − bn·δbd)·t`. -/
+def ITower.scaled : {n : ℕ} → ITower n → Scaled n
+  | 0, .base => ⟨.int 1, fun e => δ0Aux e rfl⟩
+  | _, .snoc T (.log un ud) =>
+    let S := T.scaled
+    let m : IExpr _ := .mul (.p un) (.p ud)
+    let dt : IExpr (_ + 1) := .lift (.sub (.mul (S.δ (.p un)) (.p ud)) (.mul (.p un) (S.δ (.p ud))))
+    ⟨.lift (.mul S.σ m), δUp S m dt⟩
+  | _, .snoc T (.exp bn bd) =>
+    let S := T.scaled
+    let m : IExpr _ := .mul (.p bd) (.p bd)
+    let dt : IExpr (_ + 1) := .mul (.lift (.sub (.mul (S.δ (.p bn)) (.p bd)) (.mul (.p bn) (S.δ (.p bd)))))
+      (.p (IPoly.topPow _ 1))
+    ⟨.lift (.mul S.σ m), δUp S m dt⟩
+
+/-- **S20.** The spec, on valid descriptors: `σ ≠ 0` and `δ = σ·D`. -/
+theorem ITower.scaled_spec {n : ℕ} (T : ITower n) (hT : T.valid = true) :
+    T.scaled.σ.denote ≠ 0 ∧
+      ∀ e, (T.scaled.δ e).denote = T.scaled.σ.denote * T.toTower.D e.denote := sorry
+
+/-! ### S21. The readable integrand language -/
+
 inductive FExpr (n : ℕ) where
   | x
   | t (i : Fin n)
@@ -1689,7 +1871,6 @@ inductive FExpr (n : ℕ) where
 
 namespace FExpr
 variable {n : ℕ}
-/-- **S21.** Meaning in `Lvl n` (field operations; `a / 0 = 0` as in any field). -/
 noncomputable def denote : FExpr n → Lvl n
   | x => Lvl.x n
   | t i => Lvl.gens n i.succ
@@ -1699,33 +1880,55 @@ noncomputable def denote : FExpr n → Lvl n
   | mul a b => a.denote * b.denote
   | div a b => a.denote / b.denote
   | pow a k => a.denote ^ k
-/-- Numerator and denominator as expressions, without expanding anything. -/
 def numDen : FExpr n → IExpr n × IExpr n
-  | x => (.p (IPoly.x n), .p (IPoly.const n 1))
-  | t i => (.p (IPoly.gen n i), .p (IPoly.const n 1))
-  | int k => (.p (IPoly.const n k), .p (IPoly.const n 1))
+  | x => (.p (IPoly.x n), .int 1)
+  | t i => (.p (IPoly.gen n i), .int 1)
+  | int k => (.int k, .int 1)
   | add a b => let (p, q) := a.numDen; let (r, s) := b.numDen; (.add (.mul p s) (.mul r q), .mul q s)
   | sub a b => let (p, q) := a.numDen; let (r, s) := b.numDen; (.sub (.mul p s) (.mul r q), .mul q s)
   | mul a b => let (p, q) := a.numDen; let (r, s) := b.numDen; (.mul p r, .mul q s)
   | div a b => let (p, q) := a.numDen; let (r, s) := b.numDen; (.mul p s, .mul q r)
-  | pow a k => let (p, q) := a.numDen; ((List.replicate k p).foldl .mul (.p (IPoly.const n 1)),
-      (List.replicate k q).foldl .mul (.p (IPoly.const n 1)))
-/-- Every denominator that occurs is nonzero (so `denote` never divides by zero). -/
+  | pow a k => let (p, q) := a.numDen; ((List.replicate k p).foldl .mul (.int 1),
+      (List.replicate k q).foldl .mul (.int 1))
 def wellDefined : FExpr n → Bool
   | div a b => a.wellDefined && b.wellDefined && nonzero b.numDen.1 && nonzero b.numDen.2
   | add a b | sub a b | mul a b => a.wellDefined && b.wellDefined
   | pow a _ => a.wellDefined
   | _ => true
+/-- *Internal.* The `numDen` invariant. -/
+theorem denote_numDen (f : FExpr n) (h : f.wellDefined = true) :
+    f.numDen.2.denote ≠ 0 ∧ f.denote = f.numDen.1.denote / f.numDen.2.denote := sorry
 end FExpr
 
-/-! **S22.** Packed evidence: a single `Nat` (format fixed in P12: a stream of
-zigzag-encoded integers in base `2^64`, with length prefixes for the nesting). -/
+/-! ### S22. Checkers -/
 
-structure Packed where
-  data : Nat
+/-- **S22.** `∫ f = vnum/vden` on the integer tower `T` (review L-4: no separate
+`nonzero fd`, implied by `wellDefined`). -/
+def checkDerivK {n : ℕ} (T : ITower n) (f : FExpr n) (vnum vden : IPoly n) : Bool :=
+  let S := T.scaled
+  let (fn, fd) := f.numDen
+  let vn : IExpr n := .p vnum
+  let vd : IExpr n := .p vden
+  T.valid && f.wellDefined && nonzero vd &&
+    ident (.mul (.mul (.mul S.σ fn) vd) vd) (.mul (.sub (.mul (S.δ vn) vd) (.mul vn (S.δ vd))) fd)
 
-/-- A root sum (D5): `R ∈ ℤ[z]`, `S, A, Q, g, H ∈ (ℤ[x, t…])[z]`, `B ∈ ℤ[x, t…]`,
-`e ∈ ℤ`, with `S·A − B = R·Q` and `e·z·δS·A = g + R·H`. -/
+/-- Power sums `p₀, …, p_{m−1}` of the roots of `R` (`m = deg R`; Newton). -/
+def powerSums (R : List Int) : List Rat := Id.run do
+  let m := R.length - 1
+  let lc : Rat := R.getD m 1
+  let c := fun (j : Nat) => (R.getD j 0 : Rat) / lc
+  let mut p : Array Rat := #[(m : Rat)]
+  for k in [1:m] do
+    let mut s : Rat := (k : Rat) * c (m - k)
+    for j in [1:k] do
+      s := s + c (m - j) * p.getD (k - j) 0
+    p := p.push (-s)
+  return p.toList
+
+def lcmDen (l : List Rat) : Nat := l.foldl (fun a q => Nat.lcm a q.den) 1
+
+/-- **S22.** A root sum (D5): `R ∈ ℤ[z]`; `S, A, Q, g, H ∈ ℤ[x, t…][z]` (lists of
+coefficients in `z`); `B ∈ ℤ[x, t…]`; `e ∈ ℤ`. -/
 structure RootSumK (n : ℕ) where
   R : List Int
   S : List (IPoly n)
@@ -1736,21 +1939,42 @@ structure RootSumK (n : ℕ) where
   B : IPoly n
   e : Int
 
-/-- The decoded positive certificate: `v = vnum/vden`, logs `(p/q)·log(un/ud)`, and
-root sums. -/
-structure IntegralDataK (n : ℕ) where
-  vnum : IPoly n
-  vden : IPoly n
-  logs : List (Int × Nat × IPoly n × IPoly n)
-  roots : List (RootSumK n)
+/-- **S22.** `∫ f = Σ_{R(α)=0} α·log S(α)`. Side conditions (review H-1): `lc R ≠ 0`,
+`deg_z g < deg R` (by length), `B ≠ 0`, `e ≠ 0`; then the three identities
+1. `S·A − B = R·Q`,  2. `e·z·δS·A = g + R·H`,  3. `d·e·fn·σ·B = (Σᵢ cᵢ gᵢ)·fd`
+with `cᵢ = d·pᵢ`. Squarefreeness of `R` is not required (review M-3: soundness
+counts multiplicity). -/
+def checkRootK {n : ℕ} (T : ITower n) (f : FExpr n) (r : RootSumK n) : Bool :=
+  let S := T.scaled
+  let (fn, fd) := f.numDen
+  let ps := powerSums r.R
+  let d := lcmDen ps
+  let cs : List Int := ps.map fun (q : Rat) => (q * (d : Rat)).num
+  let Rz : IPoly (n + 1) := IPoly.ofCoeffs (r.R.map (IPoly.const n))
+  let dS : IExpr (n + 1) := IExpr.sum ((r.S.zipIdx).map fun (c, i) =>
+    .mul (.lift (S.δ (.p c))) (.p (IPoly.topPow n i)))
+  let tr : IExpr n := IExpr.sum ((r.g.zip cs).map fun (gi, ci) => .mul (.int ci) (.p gi))
+  T.valid && f.wellDefined && r.R.getLastD 0 != 0 && decide (r.g.length < r.R.length) &&
+    nonzero (.p r.B) && r.e != 0 &&
+    ident (.sub (.mul (.p (IPoly.ofCoeffs r.S)) (.p (IPoly.ofCoeffs r.A))) (.lift (.p r.B)))
+      (.mul (.p Rz) (.p (IPoly.ofCoeffs r.Q))) &&
+    ident (.mul (.int r.e) (.mul (.p (IPoly.topPow n 1)) (.mul dS (.p (IPoly.ofCoeffs r.A)))))
+      (.add (.p (IPoly.ofCoeffs r.g)) (.mul (.p Rz) (.p (IPoly.ofCoeffs r.H)))) &&
+    ident (.mul (.mul (.mul (.int ((d : Int) * r.e)) fn) S.σ) (.p r.B)) (.mul tr fd)
 
-def decodeIntegral (n : ℕ) (c : Packed) : Option (IntegralDataK n) := sorry
+/-- **S22.** The trace term in `Lvl n`, from `R` and `S` only (review M-2): the trace
+from `Lvl n[z]/(R)` of `z·(D S)·S⁻¹` (`Ring.inverse`: `0` if `S` is not a unit). -/
+noncomputable def RootSumK.traceLvl {n : ℕ} (T : Tower n) (r : RootSumK n) : Lvl n :=
+  let toP : List (Lvl n) → Polynomial (Lvl n) :=
+    fun l => l.foldr (fun c p => Polynomial.C c + Polynomial.X * p) 0
+  let Rp := toP (r.R.map fun k : Int => (k : Lvl n))
+  let Sp := toP (r.S.map (IPoly.toLvl n))
+  let DSp := toP (r.S.map fun s => T.D (IPoly.toLvl n s))
+  Algebra.trace (Lvl n) (AdjoinRoot Rp)
+    (AdjoinRoot.root Rp * AdjoinRoot.mk Rp DSp * Ring.inverse (AdjoinRoot.mk Rp Sp))
 
-/-- The trace term of a root sum in `Lvl n`: `Tr_R(z·D S·S⁻¹)`, with `S⁻¹ = A/B`
-modulo `R` (spec level). -/
-noncomputable def RootSumK.traceLvl {n : ℕ} (T : Tower n) (r : RootSumK n) : Lvl n := sorry
-
-/-- The value of a root sum in a realization: `Σ_{R(α)=0} α·logDeriv(S(α))`. -/
+/-- The value of a root sum in a realization: `Σ_{R(α)=0} α·logDeriv(S(α))`, roots
+with multiplicity. -/
 noncomputable def RootSumK.eval {n : ℕ} {T : Tower n} {C L : Type u} [Field C] [CharZero C]
     [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L) (r : RootSumK n) : L :=
   ((((r.R.map (fun k : Int => (k : ℚ))).foldr (fun c p => Polynomial.C c + Polynomial.X * p) 0 :
@@ -1759,111 +1983,116 @@ noncomputable def RootSumK.eval {n : ℕ} {T : Tower n} {C L : Type u} [Field C]
       ((r.S.map fun s => ρ.ρ (IPoly.toLvl n s)).foldr
         (fun c acc => c + algebraMap C L α * acc) 0)).sum
 
-/-- The positive checker. It also rejects junk that would contribute `0` silently
-(review L-5): a log term with `p = 0`, `q = 0` or `un/ud = 0`, `R = 0`, and a
-non-squarefree `R`. -/
-def checkTowerIntegralK {n : ℕ} (T : Tower n) (f : FExpr n) (c : Packed) : Bool := sorry
+/-! **S22.** Packed evidence and the whole positive certificate (not for sign-off
+until P12 gives bodies and proved positive controls; review M-4). -/
 
-/-- The derivative check alone: `∫ f = vnum/vden`. -/
-def checkDerivK {n : ℕ} (T : Tower n) (f : FExpr n) (vnum vden : IPoly n) : Bool :=
-  let S := T.scaledI
-  let (fn, fd) := f.numDen
-  let vn : IExpr n := .p vnum
-  let vd : IExpr n := .p vden
-  f.wellDefined && nonzero vd && nonzero fd &&
-    ident (.mul (.mul (.mul (.p S.σ) fn) vd) vd)
-      (.mul (.sub (.mul (vn.δ S) vd) (.mul vn (vd.δ S))) fd)
+structure Packed where
+  data : Nat
 
-/-- The root-sum check alone: `∫ f = Σ_{R(α)=0} α·log S(α)`. -/
-def checkRootK {n : ℕ} (T : Tower n) (f : FExpr n) (r : RootSumK n) : Bool := sorry
+structure IntegralDataK (n : ℕ) where
+  vnum : IPoly n
+  vden : IPoly n
+  logs : List (Int × Nat × IPoly n × IPoly n)
+  roots : List (RootSumK n)
 
-/-! ### End-to-end soundness (the statements to sign off) -/
+def decodeIntegral (n : ℕ) (c : Packed) : Option (IntegralDataK n) := sorry
+def checkTowerIntegralK {n : ℕ} (T : ITower n) (f : FExpr n) (c : Packed) : Bool := sorry
+
+/-! ### End-to-end soundness -/
+
+section EndToEndAnyC
+variable {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L]
+
+theorem checkDerivK_sound {n : ℕ} (T : ITower n) (f : FExpr n) (vnum vden : IPoly n)
+    (h : checkDerivK T f vnum vden = true) :
+    f.denote = T.toTower.D (IPoly.toLvl n vnum / IPoly.toLvl n vden) := sorry
+
+/-- Review L-1: no `IsAlgClosed C`/`CharZero C`. -/
+theorem checkDerivK_sound_real {n : ℕ} (T : ITower n) (f : FExpr n) (vnum vden : IPoly n)
+    (h : checkDerivK T f vnum vden = true) (ρ : Realization T.toTower C L) :
+    ρ.ρ f.denote = (ρ.ρ (IPoly.toLvl n vnum / IPoly.toLvl n vden))′ := sorry
+
+end EndToEndAnyC
 
 section EndToEnd
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
-/-- Derivative check, in `Lvl n`. Covers the checker's own bound computation. -/
-theorem checkDerivK_sound {n : ℕ} (T : Tower n) (f : FExpr n) (vnum vden : IPoly n)
-    (h : checkDerivK T f vnum vden = true) :
-    f.denote = T.D (IPoly.toLvl n vnum / IPoly.toLvl n vden) := sorry
+theorem checkRootK_sound {n : ℕ} (T : ITower n) (f : FExpr n) (r : RootSumK n)
+    (h : checkRootK T f r = true) : f.denote = r.traceLvl T.toTower := sorry
 
-/-- Derivative check, in every realization. -/
-theorem checkDerivK_sound_real {n : ℕ} (T : Tower n) (f : FExpr n) (vnum vden : IPoly n)
-    (h : checkDerivK T f vnum vden = true) (ρ : Realization T C L) :
-    ρ.ρ f.denote = (ρ.ρ (IPoly.toLvl n vnum / IPoly.toLvl n vden))′ := sorry
-
-/-- Root-sum check, in `Lvl n` (trace form). -/
-theorem checkRootK_sound {n : ℕ} (T : Tower n) (f : FExpr n) (r : RootSumK n)
-    (h : checkRootK T f r = true) : f.denote = r.traceLvl T := sorry
-
-/-- Root-sum check, in every realization (sum over the roots of `R` in `C`). -/
-theorem checkRootK_sound_real {n : ℕ} (T : Tower n) (f : FExpr n) (r : RootSumK n)
-    (h : checkRootK T f r = true) (ρ : Realization T C L) :
+theorem checkRootK_sound_real {n : ℕ} (T : ITower n) (f : FExpr n) (r : RootSumK n)
+    (h : checkRootK T f r = true) (ρ : Realization T.toTower C L) :
     ρ.ρ f.denote = r.eval ρ := sorry
 
-/-- The whole positive certificate, in `Lvl n`. -/
-theorem checkTowerIntegralK_sound {n : ℕ} (T : Tower n) (f : FExpr n) (c : Packed)
-    (h : checkTowerIntegralK T f c = true) :
-    ∃ d, decodeIntegral n c = some d ∧
-      f.denote = T.D (IPoly.toLvl n d.vnum / IPoly.toLvl n d.vden) +
-        (d.logs.map fun l => ((l.1 : Lvl n) / (l.2.1 : Lvl n)) *
-          (T.D (IPoly.toLvl n l.2.2.1 / IPoly.toLvl n l.2.2.2) /
-            (IPoly.toLvl n l.2.2.1 / IPoly.toLvl n l.2.2.2))).sum +
-        (d.roots.map (RootSumK.traceLvl T)).sum := sorry
-
-/-- The whole positive certificate, in every realization; hence an elementary
-integral with the same constants (H8). -/
-theorem checkTowerIntegralK_sound_real {n : ℕ} (T : Tower n) (f : FExpr n) (c : Packed)
-    (h : checkTowerIntegralK T f c = true) (ρ : Realization T C L) :
+theorem checkTowerIntegralK_sound_real {n : ℕ} (T : ITower n) (f : FExpr n) (c : Packed)
+    (h : checkTowerIntegralK T f c = true) (ρ : Realization T.toTower C L) :
     ∃ d, decodeIntegral n c = some d ∧
       ρ.ρ f.denote = (ρ.ρ (IPoly.toLvl n d.vnum / IPoly.toLvl n d.vden))′ +
         (d.logs.map fun l => ((l.1 : L) / (l.2.1 : L)) *
           Differential.logDeriv (ρ.ρ (IPoly.toLvl n l.2.2.1 / IPoly.toLvl n l.2.2.2))).sum +
         (d.roots.map (RootSumK.eval ρ)).sum := sorry
 
-theorem checkTowerIntegralK_hasElementaryIntegral {n : ℕ} (T : Tower n) (f : FExpr n)
-    (c : Packed) (h : checkTowerIntegralK T f c = true) (ρ : Realization T C L) :
-    HasElementaryIntegral L (ρ.ρ f.denote) := sorry
-
 end EndToEnd
 
-/-! ### Sanity tests for S18–S22 -/
+/-! ### Sanity tests and permanent negative controls (kernel-decided unless noted) -/
 
 section KTests
 
--- Kronecker identity checks, decided by the kernel (no tower involved):
--- `(x + 1)(x − 1) = x² − 1` in `ℤ[x]`.
+/-- `log x` and `exp(x²)` as integer descriptors. -/
+def logXI : ITower 1 := .snoc .base (.log (IPoly.x 0) (IPoly.const 0 1))
+def gaussI : ITower 1 := .snoc .base (.exp ([0, 0, 1] : List Int) (IPoly.const 0 1))
+def logLogXI : ITower 2 := .snoc logXI (.log (IPoly.gen 1 0) (IPoly.const 1 1))
+
+-- S18/S22 core
 example : ident (n := 0) (.mul (.p ([1, 1] : List Int)) (.p ([-1, 1] : List Int)))
     (.p ([-1, 0, 1] : List Int)) = true := by decide +kernel
--- `x = 2` is rejected, although naive evaluation at `x = 2` agrees: the bound
--- computation is what makes the check sound.
 example : ident (n := 0) (.p ([0, 1] : List Int)) (.p ([2] : List Int)) = false := by
   decide +kernel
 example : IPoly.ev 0 [2] ([0, 1] : List Int) = IPoly.ev 0 [2] ([2] : List Int) := by
   decide +kernel
--- Level 1 (`ℤ[x][t]`): `(t + x)² = t² + 2xt + x²`.
-example : ident (n := 1)
-    (.mul (.p ([[0, 1], [1]] : List (List Int))) (.p ([[0, 1], [1]] : List (List Int))))
-    (.p ([[0, 0, 1], [0, 2], [1]] : List (List Int))) = true := by decide +kernel
--- `nonzero` rejects the zero polynomial with trailing zeros, accepts `x`.
+-- `nonzero` (review M-1): `x − 2` and `t − 2x` are nonzero; `[0,0,0]` and `x·x − x²` are not.
+example : nonzero (n := 0) (.p ([-2, 1] : List Int)) = true := by decide +kernel
+example : nonzero (n := 1) (.p ([[0, -2], [1]] : List (List Int))) = true := by decide +kernel
 example : nonzero (n := 0) (.p ([0, 0, 0] : List Int)) = false := by decide +kernel
-example : nonzero (n := 0) (.p ([0, 1] : List Int)) = true := by decide +kernel
-
--- End-to-end (statements; proofs after P2f/P12):
-/-- `1/x` on `log x`, readable. -/
+example : nonzero (n := 0) (.sub (.mul (.p ([0, 1] : List Int)) (.p ([0, 1] : List Int)))
+    (.p ([0, 0, 1] : List Int))) = false := by decide +kernel
+-- S20: `log x`: `σ = x`, `δ t = 1`; Gaussian: `δ θ = 2xθ` (as identities of expressions).
+example : ident logXI.scaled.σ (.p (IPoly.x 1)) = true := by decide +kernel
+example : ident (logXI.scaled.δ (.p (IPoly.gen 1 0))) (.int 1) = true := by decide +kernel
+example : ident (gaussI.scaled.δ (.p (IPoly.gen 1 0)))
+    (.mul (.mul (.int 2) (.p (IPoly.x 1))) (.p (IPoly.gen 1 0))) = true := by decide +kernel
+example : ident (logXI.scaled.δ (.p (IPoly.gen 1 0))) (.int 0) = false := by decide +kernel
+-- `log log x`: `σ = x·t`, `δ s = 1`.
+example : ident (logLogXI.scaled.δ (.p (IPoly.gen 2 1))) (.int 1) = true := by decide +kernel
+-- S21: `1/(x − 2)` is well defined (review M-1); `1/(x − x)` is not.
+example : (FExpr.div (.int 1) (.sub .x (.int 2)) : FExpr 0).wellDefined = true := by decide +kernel
+example : (FExpr.div (.int 1) (.sub .x .x) : FExpr 0).wellDefined = false := by decide +kernel
+example : (FExpr.div (.int 1) .x : FExpr 1).denote = 1 / Lvl.x 1 := sorry
+-- checkDerivK: positive controls (review M-4) and negative controls.
 def oneOverX : FExpr 1 := .div (.int 1) .x
-example : oneOverX.denote = 1 / Lvl.x 1 := sorry
--- `∫ 1/x = t` accepted; `∫ 1/x = t + 1` accepted (constants are free); `∫ 1/x = 2t`
--- rejected; a zero denominator in the integrand rejected.
-example : checkDerivK logX oneOverX ([[], [1]] : List (List Int)) ([[1]] : List (List Int)) = true := sorry
-example : checkDerivK logX oneOverX ([[1], [1]] : List (List Int)) ([[1]] : List (List Int)) = true := sorry
-example : checkDerivK logX oneOverX ([[], [2]] : List (List Int)) ([[1]] : List (List Int)) = false := sorry
-example : checkDerivK logX (.div (.int 1) (.sub .x .x)) ([[], [1]] : List (List Int))
-    ([[1]] : List (List Int)) = false := sorry
--- Root sum: `∫ 1/(x(t² − 2))` on `log x`, the P1b certificate (`m = 2`): `R = 16z² − 2`,
--- `S = t − 4z`, `A = t + 4z`, `Q = −1`, `B = t² − 2`, `e = 4`, `g = 2 + 4t·z`, `H = 1`.
-def f2 : FExpr 1 := .div (.int 1) (.mul .x (.sub (.pow (.t 0) 2) (.int 2)))
+example : checkDerivK logXI oneOverX (IPoly.gen 1 0) (IPoly.const 1 1) = true := by decide +kernel
+example : checkDerivK logXI oneOverX ([[1], [1]] : List (List Int)) (IPoly.const 1 1) = true := by
+  decide +kernel
+example : checkDerivK logXI oneOverX ([[], [2]] : List (List Int)) (IPoly.const 1 1) = false := by
+  decide +kernel
+example : checkDerivK logXI (.div (.int 1) (.sub .x .x)) (IPoly.gen 1 0) (IPoly.const 1 1) = false := by
+  decide +kernel
+-- Gaussian: `∫ (2x² + 1)·θ = x·θ`; `∫ 2xθ = θ`; wrong `∫ θ = θ` rejected.
+example : checkDerivK gaussI (.mul (.add (.mul (.int 2) (.pow .x 2)) (.int 1)) (.t 0))
+    ([[], [0, 1]] : List (List Int)) (IPoly.const 1 1) = true := by
+  decide +kernel
+example : checkDerivK gaussI (.mul (.mul (.int 2) .x) (.t 0)) (IPoly.gen 1 0) (IPoly.const 1 1) = true := by
+  decide +kernel
+example : checkDerivK gaussI (.t 0) (IPoly.gen 1 0) (IPoly.const 1 1) = false := by decide +kernel
+-- Level 0: `∫ −1/(x − 2)² = 1/(x − 2)` (review M-1).
+example : checkDerivK .base (.div (.int (-1)) (.pow (.sub .x (.int 2)) 2)) (IPoly.const 0 1)
+    ([-2, 1] : List Int) = true := by decide +kernel
+
+-- checkRootK: the P1b certificate for `∫ 1/(x(t² − 2))` on `log x`.
+def fRoot : FExpr 1 := .div (.int 1) (.mul .x (.sub (.pow (.t 0) 2) (.int 2)))
+def fRoot2 : FExpr 1 := .div (.int 2) (.mul .x (.sub (.pow (.t 0) 2) (.int 2)))
+def fRoot5 : FExpr 1 := .div (.int 5) (.mul .x (.sub (.pow (.t 0) 2) (.int 2)))
 def r2 : RootSumK 1 where
   R := [-2, 0, 16]
   S := [([[], [1]] : List (List Int)), ([[-4]] : List (List Int))]
@@ -1873,11 +2102,27 @@ def r2 : RootSumK 1 where
   H := [([[1]] : List (List Int))]
   B := ([[-2], [], [1]] : List (List Int))
   e := 4
-example : checkRootK logX f2 r2 = true := sorry
--- Negative controls: perturbed `B`, perturbed `g`, and the wrong integrand.
-example : checkRootK logX f2 { r2 with B := ([[-3], [], [1]] : List (List Int)) } = false := sorry
-example : checkRootK logX f2 { r2 with g := [([[3]] : List (List Int)), ([[], [4]] : List (List Int))] } = false := sorry
-example : checkRootK logX (.div (.int 2) (.mul .x (.sub (.pow (.t 0) 2) (.int 2)))) r2 = false := sorry
+-- Positive control (reviewer's P0).
+example : checkRootK logXI fRoot r2 = true := by decide +kernel
+-- Negative controls: wrong integrand (reviewer's P1), perturbed `B`, perturbed `g`.
+example : checkRootK logXI fRoot2 r2 = false := by decide +kernel
+example : checkRootK logXI fRoot { r2 with B := ([[-3], [], [1]] : List (List Int)) } = false := by
+  decide +kernel
+example : checkRootK logXI fRoot { r2 with g := [([[3]] : List (List Int)), ([[], [4]] : List (List Int))] } = false := by
+  decide +kernel
+-- Permanent forgery controls (review H-1, CLAUDE.md rule 9b):
+-- F1: junk moved into `z`-degree ≥ deg R (`g' = g − R`, `H' = H + 1`).
+example : checkRootK logXI fRoot2 { r2 with
+    g := [([[4]] : List (List Int)), ([[], [4]] : List (List Int)), ([[-16]] : List (List Int))],
+    H := [([[2]] : List (List Int))] } = false := by decide +kernel
+-- F2: `B = A = Q = g = H = 0` (would certify any integrand, here `f = 1`).
+example : checkRootK logXI (.int 1) { r2 with
+    S := [([[1]] : List (List Int))], A := [], Q := [], g := [], H := [],
+    B := ([] : List (List Int)), e := 1 } = false := by decide +kernel
+-- F3: `e = 0`, `g = H = 0` (would certify `5/(x(t² − 2))`).
+example : checkRootK logXI fRoot5 { r2 with g := [], H := [], e := 0 } = false := by decide +kernel
+-- F4: `R` with a trailing zero (`lc R = 0`).
+example : checkRootK logXI fRoot { r2 with R := [-2, 0, 16, 0] } = false := by decide +kernel
 
 end KTests
 

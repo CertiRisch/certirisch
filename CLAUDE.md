@@ -60,6 +60,13 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
 9. Every validation step (checker, cross-check script, test harness)
    must include negative controls: deliberately wrong inputs that it
    is shown to reject.
+9b. A checker's negative controls must include **adversarial
+    forgeries**, not only perturbations of an honest certificate: inputs
+    built to satisfy as many of the checked conditions as possible while
+    the claim is false (degenerate data such as zero denominators or zero
+    scale factors, evidence moved outside the range a check reads,
+    non-canonical encodings such as trailing zeros). Each forgery found
+    becomes a permanent test.
 10. Independent review sessions change no repo files. They work in
     ~/scratch/review-<topic>/ and write their final report to
     REPORT.md there, as well as printing it. The main session then
