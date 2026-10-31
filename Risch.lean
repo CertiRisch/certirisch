@@ -21,6 +21,7 @@ import Risch.Monomial.Specialize
 import Risch.Monomial.Valuation
 import Risch.Rational.Complete
 import Risch.Rational.Derivation
+import Risch.Rational.FastDiv
 import Risch.Rational.Hermite
 import Risch.Rational.Integrate
 import Risch.Rational.IntegrateSound
