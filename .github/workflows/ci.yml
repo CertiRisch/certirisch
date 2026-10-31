@@ -65,3 +65,6 @@ jobs:
 
       - name: Set.Iic mutation check (ElementaryTower indexing)
         run: python3 scripts/mutation_iic.py
+
+      - name: Checker mutation check (every conjunct of checkDerivK/checkRootK is needed)
+        run: python3 scripts/mutation_checkers.py

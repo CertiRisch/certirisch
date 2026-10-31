@@ -273,6 +273,14 @@ Both will be meaningful only for regular towers until the tower check
 new constants) as a hypothesis, and on an irregular tower an answer may be
 wrong.
 
+The certificate checkers (`Risch/Certificate/Kronecker.lean`, ADR 0005
+S18–S22) read an integer tower descriptor. Their validity check is about
+nonzero data, not regularity: degenerate towers such as `exp 0` or
+`log x, log x²` pass it. The checkers' statements are true in the reference
+field for every valid descriptor. Statements about actual functions (every
+realization) need the tower to be regular, which is a hypothesis of the
+headline theorems.
+
 ## Contributing
 
 The project is structured for human + AI collaboration. Working rules are in
