@@ -1042,6 +1042,122 @@ are proofs, not evaluations, as planned for P2.
   the cases (6.9 s and 6.7 s), agrees with the recorded increments within
   ±0.2 s.
 
+## P4 design: Hermite reduction in `k(t)` (draft for sign-off, 2026-10-31)
+
+P4 (Bronstein Thm 5.3.1, pp.138–139) needs four notions that the project does
+not have yet: Bronstein's normal and special polynomials (Def. 3.4.2, p.92) and
+simple and reduced elements (Def. 3.5.2, p.103). Page numbers are printed pages,
+checked against the PDF (the offset is 11 in Ch. 3 and 9 in Ch. 5). They fix what the residue
+criterion (P5) and the completeness theorem mean, so they need sign-off before
+library code uses them. Draft file: `~/scratch/p4/Draft.lean`, copied in Appendix C. It elaborates
+against the current library; the definitions and their sanity tests are proved,
+and the two theorem statements below carry `sorry` (scratch only).
+
+### S23 (proposed). Normal, special, simple, reduced
+
+For a field `k` with `[Differential k]` and the monomial derivation of `k[t]`
+with `Dt = η` (Mathlib's `Differential.implicitDeriv η`; on `k(t)` it is
+`monomialDerivation (algebraMap η)`):
+
+```lean
+/-- Def 3.4.2: `gcd(p, Dp) = 1`. -/
+def IsNormalPoly (η p : k[X]) : Prop := IsCoprime p (Differential.implicitDeriv η p)
+/-- Def 3.4.2: `p ∣ Dp`. -/
+def IsSpecialPoly (η p : k[X]) : Prop := p ∣ Differential.implicitDeriv η p
+/-- Def 3.5.2: the (monic, reduced) denominator is normal. -/
+def IsSimpleElt (η : k[X]) (f : RatFunc k) : Prop := IsNormalPoly η f.denom
+/-- Def 3.5.2: the denominator is special (Bronstein's `k⟨t⟩`). -/
+def IsReducedElt (η : k[X]) (f : RatFunc k) : Prop := IsSpecialPoly η f.denom
+```
+
+Choices for the lead:
+- `IsCoprime` rather than `gcd = 1`. They agree over a field, and `IsCoprime`
+  needs no `NormalizedGCDMonoid` or `DecidableEq`.
+- `0` is special and not normal, as in Bronstein (`gcd(0, 0) = 0`). Units of `k`
+  are both, which is the "(p) = (1)" case on p.92.
+- The element notions use `RatFunc.denom` (monic, coprime to the numerator), so
+  they do not depend on the representation.
+- Location: `Risch/Monomial/Hermite.lean` (not `Risch/DifferentialAlgebra/`), with
+  the definitions in their own section.
+
+Sanity tests (proved in the draft; negative controls in bold), over
+`k = ℚ(x)`, `D = d/dx`:
+- `log x` (`η = 1/x`): `t` is normal; **`t²` is not normal**; `1/t` is simple.
+- `exp x` (`η = t`): `t` is special; **`t` is not normal**; `1/t` is reduced,
+  **not simple**.
+- `tan x` (`η = 1 + t²`): `t² + 1` is special.
+- Polynomials are both simple and reduced.
+- **`1/t²` in `log x` is neither simple nor reduced**. So the trivial
+  decompositions `(0, f, 0)` and `(0, 0, f)` fail, and the spec below is not
+  vacuous.
+
+### Statements (proposed)
+
+```lean
+variable {k : Type*} [Field k] [CharZero k] [Differential k]
+local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
+
+/-- Thm 5.3.1, existence form. -/
+theorem hermite_exists (η : k[X]) (f : RatFunc k) : ∃ g h r : RatFunc k,
+    f = (Δ η) g + h + r ∧ IsSimpleElt η h ∧ IsReducedElt η r ∧
+      g.denom ∣ f.denom ∧ h.denom ∣ f.denom ∧ r.denom ∣ f.denom
+
+variable {K : Type*} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+
+/-- Executable agreement, in the form of Phase 1's `hermiteReduce_spec`. -/
+theorem hermiteReduceM_spec (η : Poly K) (f : RatFn K) :
+    let (g, h, r) := hermiteReduceM η f
+    f.toRatFunc = (Δ (toPoly η)) g.toRatFunc + h.toRatFunc + r.toRatFunc ∧
+      IsSimpleElt (toPoly η) h.toRatFunc ∧ IsReducedElt (toPoly η) r.toRatFunc ∧
+      g.toRatFunc.denom ∣ f.toRatFunc.denom ∧ h.toRatFunc.denom ∣ f.toRatFunc.denom ∧
+      r.toRatFunc.denom ∣ f.toRatFunc.denom
+```
+
+Notes:
+- `hermite_exists` is a corollary of `hermiteReduceM_spec` only for computable
+  `k`. It is stated separately because P5 and the completeness proof (P13) work
+  on the model `RatFunc k` over a realization's level, which is not computable.
+  It will be proved directly (the induction on p.138), or from a noncomputable
+  copy of the loop.
+- Bronstein's clause "`g = 0` or `μ(g) < μ(f)`" is left out: nothing in P5–P13
+  uses it (it serves iterated Hermite, Ex. 5.3). This can be added if wanted.
+- `[CharZero k]`: each step divides by `1 − m`, `m ≥ 2`.
+- The executable runs on `Lvl (n+1) = Frac (Lvl n)`, with
+  `Differential (Lvl n) := ⟨T.D⟩` as a local instance (policy D2 and the P2 `letI`
+  decision). `Tower.D_unique` pins that instance.
+
+### Algorithm and the lemmas it needs
+
+The algorithm follows Phase 1's `hermiteReduce`: extended Euclid and gcds only, with
+fuel arguments that are degree bounds and fallback branches that are proved
+unreachable.
+1. **Split the denominator** `d = d_s·d_n` with `d_s` special and every squarefree
+   factor of `d_n` normal: `SplitFactor` (Thm 3.5.1, pp.99–100; pseudocode p.100), computed as
+   `S = gcd(p, Dp)/gcd(p, dp/dt)`, recursively.
+   - Needs Lemma 3.4.4 (p.93: the gcd of `p` and `Dp` across a coprime factorization).
+   - Needs Thm 3.5.1(i): `S` is the product of the special irreducible factors.
+   - The proof uses irreducible factors; the code does not.
+2. **Canonical representation** `f = f_p + f_s + f_n` (p.102):
+   - polynomial division gives `f_p`;
+   - a Bézout split between `d_n` and `d_s`, which are coprime (p.100), gives
+     `f_s` and `f_n`.
+3. **Hermite steps on `f_n = a/d_n`**: Phase 1's `findSplit` search (`V` squarefree,
+   `V² ∣ d_n`, `gcd(U, V) = 1`), plus the normality `gcd(U·DV, V) = 1`.
+   - That normality holds because a squarefree divisor of `d_n` has only normal
+     irreducible factors, and a squarefree product of normal irreducibles is
+     normal (Thm 3.4.1, p.93).
+   - The step itself is Phase 1's `hermiteStep` with `D` for `d/dt`:
+     `b·u·Dv + c·v = a`, then `a ← (1 − m)c − u·Db` and `g += b/v^{m−1}`.
+4. **Output**: `h = a/(u·v)` (simple, by step 3), and `r = f_p + f_s + q`
+   (reduced: `k⟨t⟩` is a subring of `k(t)`, Cor. 4.4.1, p.121, as used on p.139).
+
+Estimate: as in the task table, about 900 lines and 3–5 weeks. About half is
+step 1's lemmas, which P5 reuses (the residue criterion needs splitting
+factorizations).
+
+**Asked of the lead:** sign-off on S23 and the two statements, or changes.
+Nothing of P4 enters `Risch/` before that.
+
 ## P3 status (2026-10-31)
 
 Library code on branch `p3-realizations`, all sorry-free, only the three standard
@@ -2027,4 +2143,162 @@ example : gaussI.toTower = gauss := sorry
 example : (FExpr.div (.int 1) .x : FExpr 1).denote = 1 / Lvl.x 1 := sorry
 
 end Risch.P0
+```
+
+## Appendix C: the P4 draft (`~/scratch/p4/Draft.lean`)
+
+Elaborated 2026-10-31 against `main` at `8e84cbd`: no errors; three `sorry`
+warnings (the two statements and the placeholder body of `hermiteReduceM`).
+
+```lean
+import Risch
+
+/-! P4 draft: normal/special polynomials and simple/reduced elements (Bronstein Defs
+3.4.2, 3.5.2). Scratch only, for sign-off. -/
+
+namespace Risch
+
+open Polynomial
+open scoped Differential
+
+variable {k : Type*} [Field k] [Differential k]
+
+/-- Def 3.4.2: `p` is normal w.r.t. the derivation of `k[t]` with `Dt = η`:
+`gcd(p, Dp) = 1`. -/
+def IsNormalPoly (η p : k[X]) : Prop := IsCoprime p (Differential.implicitDeriv η p)
+
+/-- Def 3.4.2: `p` is special: `p ∣ Dp`. -/
+def IsSpecialPoly (η p : k[X]) : Prop := p ∣ Differential.implicitDeriv η p
+
+/-- Def 3.5.2: `f` is simple: its (monic, reduced) denominator is normal. -/
+def IsSimpleElt (η : k[X]) (f : RatFunc k) : Prop := IsNormalPoly η f.denom
+
+/-- Def 3.5.2: `f` is reduced: its denominator is special. -/
+def IsReducedElt (η : k[X]) (f : RatFunc k) : Prop := IsSpecialPoly η f.denom
+
+end Risch
+
+namespace Risch.P4Draft
+open Risch Polynomial
+open scoped Differential Risch
+
+abbrev k := RatFunc ℚ
+noncomputable def x : k := RatFunc.X
+
+-- log x: `Dt = 1/x`: `t` is normal; `t²` is not
+example : IsNormalPoly (C (1 / x)) (X : k[X]) := by
+  have hx : x ≠ 0 := RatFunc.X_ne_zero
+  refine ⟨0, C x, ?_⟩
+  rw [Differential.implicitDeriv_X, zero_mul, zero_add, ← C_mul, mul_one_div_cancel hx, C_1]
+
+example : ¬ IsNormalPoly (C (1 / x)) (X ^ 2 : k[X]) := by
+  intro h
+  have hd1 : (X : k[X]) ∣ X ^ 2 := dvd_pow_self X two_ne_zero
+  have hd2 : (X : k[X]) ∣ Differential.implicitDeriv (C (1 / x)) (X ^ 2) := by
+    rw [Derivation.leibniz_pow, Differential.implicitDeriv_X, nsmul_eq_mul, smul_eq_mul, pow_one]
+    exact ⟨(2 : ℕ) * C (1 / x), by ring⟩
+  exact not_isUnit_X (h.isUnit_of_dvd' hd1 hd2)
+
+-- exp x: `Dt = t`: `t` is special, not normal
+example : IsSpecialPoly (C 1 * X) (X : k[X]) := by
+  simp [IsSpecialPoly]
+
+example : ¬ IsNormalPoly (C 1 * X) (X : k[X]) := by
+  intro h
+  exact not_isUnit_X (h.isUnit_of_dvd' dvd_rfl (by simp))
+
+-- tan x: `Dt = 1 + t²`: `t² + 1` is special
+example : IsSpecialPoly (1 + X ^ 2) (X ^ 2 + 1 : k[X]) := by
+  refine ⟨2 * X, ?_⟩
+  simp only [map_add, Derivation.leibniz_pow, Differential.implicitDeriv_X, smul_eq_mul]
+  rw [show (1 : k[X]) = C 1 from C_1.symm, Differential.implicitDeriv_C, Derivation.map_one_eq_zero]
+  simp; ring
+
+-- polynomials are simple and reduced; `1/t` is simple for log, reduced and not simple for exp
+example (η p : k[X]) : IsSimpleElt η (algebraMap _ _ p) ∧ IsReducedElt η (algebraMap _ _ p) := by
+  simp [IsSimpleElt, IsReducedElt, IsNormalPoly, IsSpecialPoly, RatFunc.denom_algebraMap,
+    isCoprime_one_left]
+
+theorem denom_inv_X : (RatFunc.X⁻¹ : RatFunc k).denom = X := by
+  rw [← one_div, ← RatFunc.algebraMap_X, ← map_one (algebraMap k[X] (RatFunc k)),
+    RatFunc.denom_div _ X_ne_zero]
+  simp
+
+example : IsSimpleElt (C (1 / x)) (RatFunc.X⁻¹ : RatFunc k) := by
+  rw [IsSimpleElt, denom_inv_X]
+  have hx : x ≠ 0 := RatFunc.X_ne_zero
+  refine ⟨0, C x, ?_⟩
+  rw [Differential.implicitDeriv_X, zero_mul, zero_add, ← C_mul, mul_one_div_cancel hx, C_1]
+
+example : IsReducedElt (C 1 * X) (RatFunc.X⁻¹ : RatFunc k) ∧
+    ¬ IsSimpleElt (C 1 * X) (RatFunc.X⁻¹ : RatFunc k) := by
+  rw [IsReducedElt, IsSimpleElt, denom_inv_X]
+  exact ⟨by simp [IsSpecialPoly], fun h => not_isUnit_X (h.isUnit_of_dvd' dvd_rfl (by simp))⟩
+
+end Risch.P4Draft
+
+/-! ## Statements (draft, `sorry` in scratch only) -/
+namespace Risch
+open Polynomial
+open scoped Differential Risch
+
+section Spec
+variable {k : Type*} [Field k] [CharZero k] [Differential k]
+
+local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
+
+/-- **P4-H (spec).** Bronstein Thm 5.3.1 (pp.138–139), existence form: for any monomial
+derivation `Dt = η` on `k(t)`, every `f` is `Dg + h + r` with `h` simple, `r` reduced,
+and the denominators of `g, h, r` dividing that of `f`. -/
+theorem hermite_exists (η : k[X]) (f : RatFunc k) : ∃ g h r : RatFunc k,
+    f = (Δ η) g + h + r ∧ IsSimpleElt η h ∧ IsReducedElt η r ∧
+      g.denom ∣ f.denom ∧ h.denom ∣ f.denom ∧ r.denom ∣ f.denom := sorry
+
+end Spec
+
+section Exec
+variable {K : Type*} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+
+local notation "Δ" η => monomialDerivation (algebraMap (Polynomial K) (RatFunc K) η)
+
+/-- Executable Hermite reduction in `K(t)`, `Dt = η` (placeholder body in scratch). -/
+noncomputable def hermiteReduceM (η : Poly K) (f : RatFn K) : RatFn K × RatFn K × RatFn K :=
+  sorry
+
+/-- **P4-H (executable agreement).** -/
+theorem hermiteReduceM_spec (η : Poly K) (f : RatFn K) :
+    let (g, h, r) := hermiteReduceM η f
+    f.toRatFunc = (Δ (CompPoly.CPolynomial.toPoly η)) g.toRatFunc + h.toRatFunc + r.toRatFunc ∧
+      IsSimpleElt (CompPoly.CPolynomial.toPoly η) h.toRatFunc ∧
+      IsReducedElt (CompPoly.CPolynomial.toPoly η) r.toRatFunc ∧
+      g.toRatFunc.denom ∣ f.toRatFunc.denom ∧
+      h.toRatFunc.denom ∣ f.toRatFunc.denom ∧
+      r.toRatFunc.denom ∣ f.toRatFunc.denom := sorry
+
+end Exec
+end Risch
+
+namespace Risch.P4Draft
+open Risch Polynomial
+open scoped Differential Risch
+
+theorem denom_inv_X_sq : ((RatFunc.X ^ 2)⁻¹ : RatFunc k).denom = X ^ 2 := by
+  rw [← one_div, ← RatFunc.algebraMap_X, ← map_pow, ← map_one (algebraMap k[X] (RatFunc k)),
+    RatFunc.denom_div _ (pow_ne_zero 2 X_ne_zero)]
+  simp
+
+/-- Non-vacuity of the Hermite spec: `1/t²` in `log x` is neither simple nor reduced. -/
+example : ¬ IsSimpleElt (C (1 / x)) ((RatFunc.X ^ 2)⁻¹ : RatFunc k) ∧
+    ¬ IsReducedElt (C (1 / x)) ((RatFunc.X ^ 2)⁻¹ : RatFunc k) := by
+  have hx : x ≠ 0 := RatFunc.X_ne_zero
+  have hD : Differential.implicitDeriv (C (1 / x)) (X ^ 2 : k[X]) = C (2 / x) * X := by
+    rw [Derivation.leibniz_pow, Differential.implicitDeriv_X, nsmul_eq_mul, smul_eq_mul, pow_one]
+    rw [show (2 / x : k) = 2 * (1 / x) by ring, C_mul]; simp only [one_div, map_ofNat]; ring
+  rw [IsSimpleElt, IsReducedElt, denom_inv_X_sq, IsNormalPoly, IsSpecialPoly, hD]
+  refine ⟨fun h => not_isUnit_X (h.isUnit_of_dvd' (dvd_pow_self X two_ne_zero)
+    (dvd_mul_left _ _)), fun h => ?_⟩
+  have := natDegree_le_of_dvd h (mul_ne_zero (C_ne_zero.mpr (by simp [hx])) X_ne_zero)
+  rw [natDegree_C_mul_X _ (by simp [hx])] at this
+  simp at this
+end Risch.P4Draft
 ```
