@@ -44,6 +44,7 @@ import Risch.Tower.Level
 import Risch.Tower.MapDeriv
 import Risch.Tower.Model
 import Risch.Tower.ModelOver
+import Risch.Tower.Realization
 
 /-!
 # Risch: a verified integration procedure
