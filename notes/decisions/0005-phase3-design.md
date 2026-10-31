@@ -1032,6 +1032,45 @@ are proofs, not evaluations, as planned for P2.
   the cases (6.9 s and 6.7 s), agrees with the recorded increments within
   ±0.2 s.
 
+## P2 status (2026-10-31)
+
+Library code, all sorry-free, built and passing the import and axiom audits
+(1,101 declarations):
+- `Risch/Tower/Frac.lean`: reduced fractions over a computable field on
+  `normalizeR`.
+  - A computable `Field`, axiom by axiom through `toRF_injective`.
+  - `CharZero`, `Frac.C`, `Frac.X`, `X_ne_C`.
+  - `Frac.derivation tp`, the derivation of `K(t)` with `t′ = tp`. Its spec is
+    `toRF_derivation`: on representatives it is Phase 2's `monomialDeriv`.
+- `Risch/Tower/Level.lean`: `Lvl n` (recursive bundling with `Field`,
+  `DecidableEq`, `CharZero`), `Lvl.up`/`x`/`t`/`gens`, `Step`, `Tower`,
+  `Tower.D`, `IsLogTower`, `IsRegularTower`, `TowerRelation`.
+  - Value lemmas: `D x = 1`, `D t = up(D u/u)`, `D t = up(D b)·t`,
+    `D (up a) = up (D a)`.
+  - Facts: `t ≠ up a` (transcendence), `x ≠ 0`, `t ≠ 0`.
+- `Risch/Tower/Model.lean`: `Model n` (iterated `RatFunc`) and
+  `toModel : Lvl n ≃+* Model n`, by `Frac.toRFEquiv` and
+  `IsFractionRing.ringEquivOfRingEquiv`.
+- `Test/Tower.lean`: S11 sanity tests, proved through the value lemmas (not by
+  kernel evaluation):
+  - definitional unfolding;
+  - `1/2 = 2/4`;
+  - `x′ = 1` at levels 0–2, `(log x)′ = 1/x`, `(exp x²)′ = up(2x)·exp x²`,
+    `(log log x)′ = 1/(x·log x)`;
+  - negative controls `(log x)′ ≠ 0`, `(log x)′ ≠ 1`, `x′ ≠ 0`, `t ≠ up a`.
+
+**Local instances in a definition.** `Tower.D` supplies the previous level's
+derivation to `Frac.derivation` as a local `letI : Differential (Lvl n) := ⟨T.D⟩`
+inside the definition body, not only inside proofs as approved for P3. It does
+not escape the definition: no global `Differential` instance exists. Flagged for
+the lead.
+
+**Not yet done.**
+- The S11 test "`toModel` commutes with `D`" needs the model derivation, which
+  belongs with P3's realizations.
+- The full test suite has not been re-run since these commits (deferred while a
+  side session benchmarks). It is required before merging.
+
 ## P1b review 2 revisions (2026-10-31)
 
 Review: `notes/reviews/2026-10-30-p1b-2.md` (verbatim, with resolutions). No
