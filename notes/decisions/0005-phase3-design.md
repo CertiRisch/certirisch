@@ -1082,14 +1082,41 @@ axioms:
     - `log x, log x²` irregular (`t₂ − t₁ − t₁` is a new constant) with no
       realization over `Q̄`.
 
-**Not yet done (S12 tests):**
-- "two realizations of `log x` are isomorphic";
-- "the irregular `log x, log x²` has a realization over
-  `AlgebraicClosure (RatFunc ℚ)` (`t₂ − 2t₁ ↦ X`)".
+**S12 tests and uniqueness (2026-10-31, lead's question before merging P3).**
+Is "extend a realization by a transcendental step" needed later? Yes. Positive
+claims (an integral found in the model) transfer to a realization through `ρ`
+alone, but negative ones do not:
+- `checkNonElem_sound_real` (P7.5, P12);
+- the `notElementary` case of `risch_sound` (P8);
+- the "∫f elementary iff the instance is solvable" half of `risch_unknown_sound`.
 
-Both need the construction "extend a realization of `T` to `T.snoc s` by
-evaluating `t` at an element transcendental over the image". That is
-substantial; the lead decides whether it belongs to P3.
+Each has to carry non-integrability from the model `MO C n` to an arbitrary
+realization `L`. That needs a differential `C`-isomorphism `MO C n ≃ L`
+compatible with `ρ`, i.e. uniqueness of realizations. It was built in P3,
+`Risch/Tower/Uniqueness.lean`. Instead of extending one step at a time, it
+matches independent generating families: `algEquivOfIndep`, `algHomOfIndep`
+through `AlgebraicIndependent.aevalEquivField`, with
+`Realization.algebraicIndependent` and `Lvl.adjoin_gens` (`x, t₁, …, tₙ`
+generate `Lvl n`).
+- `Realization.equivModel hreg ρ : MO C n ≃ₐ[C] L`, with `equivModel_emb`
+  (extends `ρ`) and `equivModel_MD` (carries `MD C T` to `′`). Both are proved
+  by equalizer subfields: `ringHom_eq_of_adjoin` and `deriv_eq_of_adjoin`.
+- `Realization.equiv`, `equiv_ρ`, `equiv_deriv`: any two realizations of a
+  regular tower are isomorphic.
+
+The two S12 tests are in `Test/Realization.lean`:
+- two realizations of `log x` are isomorphic (`Realization.equiv`);
+- the irregular `log x, log x²` is realized in the model of `log x` over any
+  `C` with `c` transcendental over `ℚ`, by `t₂ ↦ 2t + c` (`irrRealization`).
+  This is instantiated over the algebraically closed
+  `C = AlgebraicClosure (RatFunc ℚ)`, `c = X`. The realizations for `c` and
+  `c + 1` are matched by no `C`-algebra map (`irr_not_equiv`).
+
+**Permanent control.** The irregular-tower realization is the permanent
+control for the necessity of `IsRegularTower` in `risch_sound` and in
+`Realization.equivModel`. Without regularity, realizations exist over large
+`C` but are not unique, so a negative claim proved in one model says nothing
+about another. Over `Q̄` they do not exist at all (`isRegularTower_of_realization`).
 
 ## P2 status (2026-10-31)
 
