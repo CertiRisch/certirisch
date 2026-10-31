@@ -340,4 +340,130 @@ theorem isRegularTower_of_realization {n : ℕ} {T : Tower n} {C L : Type u} [Fi
   exact Lvl.eq_ratCast_of_isAlgebraic n a
     ((isAlgebraic_algHom_iff ρ.ρ.toRatAlgHom ρ.ρ.injective).mp h1)
 
+
+/-! ### Algebraic independence of the generators -/
+
+/-- The newest generator is transcendental over the level below. -/
+theorem Lvl.transcendental_t (n : ℕ) :
+    letI : Algebra (Lvl n) (Lvl (n + 1)) := (Lvl.up (n := n)).toAlgebra
+    Transcendental (Lvl n) (Lvl.t n) := by
+  let _ : Algebra (Lvl n) (Lvl (n + 1)) := (Lvl.up (n := n)).toAlgebra
+  let φ : Lvl (n + 1) →ₐ[Lvl n] RatFunc (Lvl n) :=
+    { (Frac.toRFHom (K := Lvl n)) with
+      commutes' := fun c => by
+        change Frac.toRF (Frac.C c) = _
+        rw [Frac.toRF_C, RatFunc.algebraMap_eq_C] }
+  intro h
+  have h' : IsAlgebraic (Lvl n) (φ (Lvl.t n)) :=
+    (isAlgebraic_algHom_iff φ Frac.toRFHom_injective).mpr h
+  have hX : φ (Lvl.t n) = RatFunc.X := Frac.toRF_X
+  rw [hX] at h'
+  exact RatFunc.transcendental_X h'
+
+/-- `x` is transcendental over `ℚ`. -/
+theorem Lvl.transcendental_x0 : Transcendental ℚ (Lvl.x 0) := by
+  let _ : Algebra ℚ (RatFunc ℚ) := RatFunc.instAlgebraOfPolynomial ℚ ℚ
+  let φ : Lvl 0 →ₐ[ℚ] RatFunc ℚ :=
+    { (Frac.toRFHom (K := ℚ)) with
+      commutes' := fun q => by
+        change Frac.toRF (Frac.cst (q : ℚ)) = _
+        rw [Frac.toRF_cst, RatFunc.algebraMap_eq_C] }
+  intro h
+  have h' : IsAlgebraic ℚ (φ (Lvl.x 0)) := (isAlgebraic_algHom_iff φ Frac.toRFHom_injective).mpr h
+  have hX : φ (Lvl.x 0) = RatFunc.X := Frac.toRF_X
+  rw [hX] at h'
+  exact RatFunc.transcendental_X h'
+
+/-- The generators `x, t₁, …, tₙ` are algebraically independent over `ℚ`. -/
+theorem Lvl.algebraicIndependent_gens : (n : ℕ) → AlgebraicIndependent ℚ (Lvl.gens n)
+  | 0 => by
+    have : Unique (Fin (0 + 1)) := inferInstanceAs (Unique (Fin 1))
+    rw [algebraicIndependent_unique_type_iff]
+    exact Lvl.transcendental_x0
+  | n + 1 => by
+    let _ : Algebra (Lvl n) (Lvl (n + 1)) := (Lvl.up (n := n)).toAlgebra
+    have : IsScalarTower ℚ (Lvl n) (Lvl (n + 1)) :=
+      IsScalarTower.of_algebraMap_eq fun q => (map_ratCast (Lvl.up (n := n)) q).symm
+    have hy : AlgebraicIndependent (Lvl n) (fun _ : Unit => Lvl.t n) := by
+      rw [algebraicIndependent_unique_type_iff]
+      exact Lvl.transcendental_t n
+    have hsum := (Lvl.algebraicIndependent_gens n).sumElim_comp hy
+    let f : Fin (n + 2) → Unit ⊕ Fin (n + 1) := Fin.lastCases (Sum.inl ()) Sum.inr
+    have hf : Function.Injective f := by
+      intro i j hij
+      induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
+        simp_all [f, Fin.lastCases_last, Fin.lastCases_castSucc]
+    have heq : Sum.elim (fun _ : Unit => Lvl.t n) (algebraMap (Lvl n) (Lvl (n + 1)) ∘ Lvl.gens n) ∘ f =
+        Lvl.gens (n + 1) := by
+      funext i
+      induction i using Fin.lastCases with
+      | last => simp [f, Lvl.gens, Fin.lastCases_last]
+      | cast i => simp [f, Lvl.gens, Fin.lastCases_castSucc]; rfl
+    rw [← heq]
+    exact hsum.comp f hf
+
+
+/-- On a regular tower, a ℚ-independent family stays independent over the constants
+of `Lvl n`. -/
+theorem linearIndependent_constants_of_rat {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
+    {ι : Type*} [Fintype ι] {v : ι → Lvl n} (hv : LinearIndependent ℚ v) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    LinearIndependent (Constants (Lvl n)) v := by
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  rw [Fintype.linearIndependent_iff]
+  intro g hg i
+  have hq : ∀ j, ∃ q : ℚ, ((g j : Constants (Lvl n)) : Lvl n) = (q : Lvl n) :=
+    fun j => hreg _ (g j).2
+  choose q hq using hq
+  have hsum : ∑ j, q j • v j = 0 := by
+    rw [← hg]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Subfield.smul_def, smul_eq_mul, hq j, Rat.smul_def]
+  have h0 := Fintype.linearIndependent_iff.mp hv q hsum i
+  apply Subtype.ext
+  rw [hq i, h0, Rat.cast_zero]
+  rfl
+
+/-- **S12** (ADR 0005, P0 follow-ups item 2). On a regular tower, the generators of a realization are
+algebraically independent over `C` (injectivity of `ρ`, the ℚ-independence of the
+generators, and Phase 2's T14 lemma `eq_zero_of_sum_const_mul`). -/
+theorem Realization.algebraicIndependent {n : ℕ} {T : Tower n} {C L : Type u} [Field C]
+    [Field L] [Differential L] [Algebra C L] (hreg : IsRegularTower T) (ρ : Realization T C L) :
+    AlgebraicIndependent C (fun i => ρ.ρ (Lvl.gens n i)) := by
+  classical
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  let _ : Algebra (Lvl n) L := ρ.ρ.toAlgebra
+  have : DifferentialAlgebra (Lvl n) L := ⟨fun a => (ρ.deriv a).symm⟩
+  -- the monomial values in `Lvl n` are ℚ-independent
+  let μ : (Fin (n + 1) →₀ ℕ) → Lvl n := fun d => d.prod fun i k => Lvl.gens n i ^ k
+  have hμ : LinearIndependent ℚ μ := by
+    have hinj := (algebraicIndependent_iff_injective_aeval).mp (Lvl.algebraicIndependent_gens n)
+    have := (MvPolynomial.basisMonomials (Fin (n + 1)) ℚ).linearIndependent.map'
+      (MvPolynomial.aeval (Lvl.gens n)).toLinearMap (LinearMap.ker_eq_bot.mpr hinj)
+    convert this using 1
+    funext d
+    simp [μ, MvPolynomial.coe_basisMonomials, MvPolynomial.aeval_monomial]
+  rw [algebraicIndependent_iff_injective_aeval, injective_iff_map_eq_zero]
+  intro p hp
+  have expand : MvPolynomial.aeval (fun i => ρ.ρ (Lvl.gens n i)) p =
+      ∑ d : p.support, algebraMap C L (p.coeff d) * algebraMap (Lvl n) L (μ d) := by
+    conv_lhs => rw [p.as_sum]
+    rw [map_sum, ← Finset.sum_coe_sort]
+    refine Finset.sum_congr rfl fun d _ => ?_
+    rw [MvPolynomial.aeval_monomial]
+    congr 1
+    change _ = ρ.ρ (μ d)
+    simp only [μ, map_finsuppProd, map_pow]
+  rw [expand] at hp
+  have hli : LinearIndependent (Constants (Lvl n)) (fun d : p.support => μ d) :=
+    linearIndependent_constants_of_rat T hreg (hμ.comp _ Subtype.val_injective)
+  have hzero := eq_zero_of_sum_const_mul hli (fun d => algebraMap C L (p.coeff d))
+    (fun d => ρ.const _) hp
+  ext d
+  by_cases hd : d ∈ p.support
+  · have := hzero ⟨d, hd⟩
+    rw [map_eq_zero_iff _ (algebraMap C L).injective] at this
+    simpa using this
+  · simpa using MvPolynomial.notMem_support_iff.mp hd
+
 end Risch
