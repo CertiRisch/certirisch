@@ -1379,7 +1379,30 @@ Nothing downstream needs the general form:
 - **B.** Keep the general statement and build the constant-extension step now
   (about 2–4 weeks; it would get its own short design note).
 
-**Proposed for `Examples/` (needs sign-off; lead's note).** "`li` is not elementary":
+**Lead's decision (2026-11-01): A.** `residue_criterion` is amended to take
+`hC : ConstantsAlgClosed k` (after `hnc`); the rest of the signed-off statement is
+unchanged. *Reason:* the general form needs Bronstein's constant-extension step (p.146),
+and no downstream statement needs it. The general form is an **optional later task**.
+That task needs:
+- Bronstein's constant extension `K ↦ C̄K` (p.146), carrying an elementary integral (S8)
+  across it;
+- the observation that Lemma 5.6.2 (p.148) identifies `Const(k(t))` with `Const(k)`
+  silently (recorded in `notes/paper-notes.md`).
+
+The proved theorem is now `Risch.residue_criterion`, with the amended signature. `hcop`
+and `hdeg` are part of the statement; the proof does not need them.
+
+**`li` example: signed off (2026-11-01) in model form**, in
+`Risch/Examples/Li.lean`:
+- `li_not_elementary`: over `Q̄(x)(log x)`, `¬ HasElementaryIntegralAnyConstants … (1/t)`,
+  the plain meaning. It needs no hypotheses and uses statement-level `letI`, like H6c.
+- the positive control `loglog_elementary`: `HasElementaryIntegral … ((1/x)/t)`, by H8 with
+  `log t`.
+- the general-`C` forms `li_not_elementary_model` and `loglog_elementary_model`.
+
+The realization form comes after the I-4 invariance lemma.
+
+*Earlier proposal, for the record:* **Proposed for `Examples/` (needs sign-off; lead's note).** "`li` is not elementary":
 1. Model form, now:
    ```lean
    theorem li_not_elementary :

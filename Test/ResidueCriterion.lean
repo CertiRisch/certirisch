@@ -90,6 +90,12 @@ theorem t_normal : IsNormalPoly (C (1 / x)) (X : (RatFunc Q)[X]) := by
   refine ⟨0, C x, ?_⟩
   rw [Differential.implicitDeriv_X, zero_mul, zero_add, ← C_mul, mul_one_div_cancel hx, C_1]
 
+theorem t_coprime : IsCoprime (C 1 : (RatFunc Q)[X]) X := by
+  rw [C_1]; exact isCoprime_one_left
+
+theorem t_deg : (C 1 : (RatFunc Q)[X]).degree < (X : (RatFunc Q)[X]).degree := by
+  rw [degree_C one_ne_zero, degree_X]; exact zero_lt_one
+
 theorem zero_reduced (η : (RatFunc Q)[X]) : IsReducedElt η 0 := by
   simp [IsReducedElt, IsSpecialPoly]
 
@@ -123,7 +129,7 @@ theorem li_not_elementary :
       (RatFunc.X : RatFunc (RatFunc Q))⁻¹ := by
     rw [map_zero, C_1, map_one, RatFunc.algebraMap_X, zero_add, add_zero]
     exact one_div (RatFunc.X : RatFunc (RatFunc Q))
-  exact residue_criterion_of_constantsAlgClosed (C (1 / x)) hnc hC (p := 0) t_normal
+  exact residue_criterion (C (1 / x)) hnc hC (p := 0) t_normal t_coprime t_deg
     (zero_reduced _) (by rw [e]; exact hint)
 
 /-- Positive: `∫ (1/x)/log x = log log x` passes the criterion (`r = (1 − z)/x`). -/
@@ -177,5 +183,9 @@ example : ∃ cs : List (RatFunc Q × (RatFunc Q)[X]), (∀ cu ∈ cs, cu.1′ =
     · simp
 
 end Log
+
+/-! The signed-off `Examples/` theorems (model form), instantiated. -/
+example := li_not_elementary
+example := loglog_elementary
 
 end Risch.ResidueCriterionTest

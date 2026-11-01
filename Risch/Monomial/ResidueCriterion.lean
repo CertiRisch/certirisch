@@ -42,6 +42,15 @@ def MonicConstCoeffs (r : k[X]) : Prop := ∀ i, (r.coeff i / r.leadingCoeff)′
 /-- `MonicConstCoeffs 0` holds trivially; `monoRTResultant_ne_zero` excludes this case. -/
 theorem monicConstCoeffs_zero : MonicConstCoeffs (0 : k[X]) := fun i => by simp
 
+/-- For `d = t` and `Dt = c ∈ k`: `r = a₀ − c·z`. -/
+theorem monoRTResultant_C_X (a0 c : k) :
+    monoRTResultant (C c) (C a0) X = C a0 - C c * X := by
+  have e : ((C a0 : k[X]).map C - C X * ((𝒟 (C c)) X).map C : k[X][X]) =
+      C (C a0 - C c * X) := by
+    rw [Differential.implicitDeriv_X, Polynomial.map_C, Polynomial.map_C, ← C_mul, ← C_sub,
+      mul_comm]
+  rw [monoRTResultant, e, natDegree_C, resultant_zero_right_deg, natDegree_X, coeff_C_zero, pow_one]
+
 /-- Evaluating `r` at `z₀` gives `res_t(d, a − z₀·Dd)` (at the same sizes). -/
 theorem eval_monoRTResultant (η a d : k[X]) (z₀ : k) :
     (monoRTResultant η a d).eval z₀ =
@@ -375,12 +384,17 @@ theorem not_dvd_implicitDeriv_of_isNormalPoly {η p : k[X]} (hp : Irreducible p)
     (hn : IsNormalPoly η p) : ¬ p ∣ (𝒟 η) p := fun hdvd =>
   hp.not_isUnit (hn.isUnit_of_dvd' dvd_rfl hdvd)
 
-/-- **Residue criterion with algebraically closed constants** (Bronstein Thm 5.6.1(ii),
-p.149, via Lemmas 5.6.1–5.6.2): if `p + a/d + h` (`d` normal, `h` reduced) has an elementary
-integral over `k(t)`, the monic part of `res_t(d, a − z·Dd)` has constant coefficients. -/
-theorem residue_criterion_of_constantsAlgClosed (η : k[X]) (hnc : ModelNoNewConstants η)
-    (hC : ConstantsAlgClosed k) {a d p : k[X]} (hd : IsNormalPoly η d) {h : RatFunc k}
-    (hh : IsReducedElt η h)
+/-- **P5-ii, as amended** (ADR 0005, "P5 status": the lead's decision A, 2026-11-01). The residue
+criterion, Bronstein Thm 5.6.1(ii), p.149, negative direction, with **algebraically closed
+constants**: if `p + a/d + h` (`a/d` proper with normal `d`, `h` reduced) has an elementary
+integral over `k(t)` (any constants), the monic part of `r = res_t(d, a − z·Dd)` has constant
+coefficients. Bronstein's general form (no `hC`) needs the constant-extension step of p.146;
+it is an optional later task. `hcop` and `hdeg` are part of the statement; the proof does
+not need them. -/
+theorem residue_criterion (η : k[X]) (hnc : ModelNoNewConstants η)
+    (hC : ConstantsAlgClosed k) {a d p : k[X]}
+    (hd : IsNormalPoly η d) (_hcop : IsCoprime a d) (_hdeg : a.degree < d.degree)
+    {h : RatFunc k} (hh : IsReducedElt η h)
     (hint : HasElementaryIntegralAnyConstants (MonomialExt k η)
       (ι p + ι a / ι d + h : RatFunc k)) :
     MonicConstCoeffs (monoRTResultant η a d) := by
