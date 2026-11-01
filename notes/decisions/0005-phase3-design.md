@@ -1363,6 +1363,11 @@ the research-scale part of P7.
 **Recommendation: the hybrid, after the exit (Q3).** Log towers get a complete tower check
 with no new theory, and route R stays a separate research milestone.
 
+**Lead's decision (2026-11-01): hybrid, after the Phase 3 exit.** Log steps are decided by
+integration one level down (route I), once P13 exists. Route R (Rosenlicht §9.2, Thm 9.3.1,
+Cor. 9.3.1) is deferred as a separate milestone, which also makes exp steps complete. The
+finished part of P7 (Thms 5.1.1–5.1.2 on towers) is merged now.
+
 *Sequencing note.* The lead's instruction ("continue to P6 and P7") meets decision Q3, which
 puts P7 after the exit, and neither route can finish `checkTower` before P13 (I) or without
 §9.2 (R). The independent part of P7 (Thms 5.1.1–5.1.2) is done now. The rest waits for the
