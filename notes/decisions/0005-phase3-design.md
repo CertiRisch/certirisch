@@ -1314,6 +1314,61 @@ step and Thm 4.4.3 are the largest parts.
   P5-7.1 need `k̄` in their statements);
 - the S15 completeness-evidence proposal (defer to P12).
 
+## P7 status and design draft (2026-11-01, for the lead)
+
+**Done** (branch `p7-tower`, sorry-free, standard axioms): Bronstein Thms 5.1.1–5.1.2
+(p.130) in full on towers, `Risch/Tower/RegularIff.lean`.
+- `IsRegularTower.snoc_log_iff`: on a regular `T`, `T.snoc (log u)` is regular iff `u′/u` is
+  not a derivative in `Lvl n`.
+- `IsRegularTower.snoc_exp` (H2b on towers) and `snoc_exp_iff`: `T.snoc (exp b)` is regular
+  iff `b′` is not the logarithmic derivative of a radical of `Lvl n`.
+- The converses of H2a/H2b, `not_isRegularTower_snoc_log` and
+  `not_isRegularTower_snoc_exp`, need no regularity of `T`. They produce the new constant:
+  `t − v`, resp. `tᵏ/w`.
+- Tests (`Test/RegularIff.lean`): `log x` regular; **`exp(log x)` irregular**; **`log(exp x)`
+  irregular** (S13's sanity list, with `log x, log x²` in `Test/Realization.lean`).
+
+**Not done: `checkTower` and `checkTower_eq_none_iff`.** By Thms 5.1.1–5.1.2, deciding one step
+is an in-field question at the level below:
+- `log u`: is `u′/u` a derivative in `Lvl n`?
+- `exp b`: is `b′` the logarithmic derivative of an `Lvl n`-radical?
+
+Bronstein decides both by Cor. 9.3.1 (p.284): a ℚ-linear system (9.8)/(9.9) over the
+earlier generators, solved by Lemma 7.1.2 and linear algebra (both P6, done). Cor. 9.3.1 rests
+on Thm 9.3.1 (p.283). Thm 9.3.1 rests on **Rosenlicht's Cor. 9.2.2** (§9.2, pp.279–282), a
+transcendence-degree statement whose proof is the Kähler-differential argument. This is
+the research-scale part of P7.
+
+**Options for the lead:**
+- **R. The structure-theorem route** (as planned): formalize Rosenlicht 9.2.1/Cor. 9.2.2 with
+  Mathlib's `KaehlerDifferential`, then Lemma 9.3.1, Thm 9.3.1 and Cor. 9.3.1.
+  - `checkTower` is then pure ℚ-linear algebra, for log *and* exp steps.
+  - New definitions needing sign-off: the index sets `E_{K/k}`, `L_{K/k}` (9.6)/(9.7), stated
+    on `Tower`. These are cheap, because the tower records which steps are logs and exps.
+    The statements of Thm 9.3.1 and Cor. 9.3.1 also need sign-off.
+  - Estimate 8–14 weeks (task table), most of it in §9.2.
+- **I. The in-field-integration route for log steps**: decide "is `u′/u` a derivative in
+  `Lvl n`" with the integration algorithm itself, on the (regular, by induction) lower tower
+  (§5.12, in-field integration).
+  - No structure theorem is needed.
+  - It needs `risch` on level `n` to be complete for in-field integration. So it comes
+    after P13, which agrees with Q3 ("`checkTower` is a separate milestone after the
+    exit").
+  - Exp steps need "logarithmic derivative of a radical" (§5.12), the same parametric
+    problem as §7.3. That is class B: possibly `unknown` (D7). Exp steps would therefore
+    stay heuristic without route R.
+- **Hybrid**: I for log steps (complete on log towers, matching D7's totality claim for log
+  towers), R deferred for exp steps.
+
+**Recommendation: the hybrid, after the exit (Q3).** Log towers get a complete tower check
+with no new theory, and route R stays a separate research milestone.
+
+*Sequencing note.* The lead's instruction ("continue to P6 and P7") meets decision Q3, which
+puts P7 after the exit, and neither route can finish `checkTower` before P13 (I) or without
+§9.2 (R). The independent part of P7 (Thms 5.1.1–5.1.2) is done now. The rest waits for the
+lead's choice of route, which also sets the sign-off items (R: index sets and Thm 9.3.1/
+Cor. 9.3.1; I: only `checkTower`'s body, against the signed-off `checkTower_eq_none_iff`).
+
 ## P6 status (2026-11-01)
 
 P6 is done on branch `p6-linear`: sorry-free, standard axioms only, no new definitions that a
