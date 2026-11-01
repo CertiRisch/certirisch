@@ -183,6 +183,10 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RISCH-9 | Termination (well-founded measure on tower height × degree) | Bronstein SI-I §5.2, p.136 (recursion on the tower) | `Risch.risch_terminates` | `todo` |
 | RISCH-10 | Soundness: `integral` case differentiates back; `notElementary` case is a proof | composition | `Risch.risch_sound` | `todo` |
 | RISCH-11 | Totality on the advertised class: `unknown` is impossible | composition + LIO | `Risch.risch_total` | `todo` |
+| RISCH-12 | Normal and special polynomials; simple and reduced elements (S23, signed off 2026-11-01) | Bronstein SI-I Def. 3.4.2, p.92; Def. 3.5.2, p.103 | `Risch.IsNormalPoly`, `Risch.IsSpecialPoly`, `Risch.IsSimpleElt`, `Risch.IsReducedElt` (`Risch/Monomial/Hermite.lean`) | `proved` (definitions; sanity tests in `Test/MonomialHermite.lean`) |
+| RISCH-13 | Products and factors of normal / special polynomials | Bronstein SI-I Thm 3.4.1(i)–(iii), p.93 (via Lemma 3.4.4, p.93) | `Risch.IsNormalPoly.mul`, `.of_dvd`; `Risch.IsSpecialPoly.mul`, `.pow`, `.of_dvd` (char 0) | `proved` |
+| RISCH-14 | Splitting a squarefree polynomial into special and normal parts by `gcd(p, Dp)` | Bronstein SI-I Thm 3.5.1(ii), p.99 | `Risch.split_squarefree`, `Risch.Poly.split_spec` | `proved` |
+| RISCH-15 | Hermite reduction in `k(t)`: `f = Dg + h + r`, `h` simple, `r` reduced, denominators dividing `f`'s (without the `μ(g) < μ(f)` clause, by the lead's decision) | Bronstein SI-I Thm 5.3.1, pp.138–139 (quadratic step p.138) | `Risch.hermite_exists`, `Risch.RatFn.hermiteReduceM_spec`, `Risch.hermite_step_eq` (`Risch/Monomial/HermiteReduce.lean`) | `proved` |
 
 **Dependency order.** RISCH-5 is the recursion point: solving the RDE in `K`
 may itself require integration in `K`, so the termination proof must be

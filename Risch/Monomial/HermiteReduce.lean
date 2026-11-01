@@ -4,7 +4,22 @@ import Risch.Rational.YunComplete
 /-!
 # Hermite reduction in `k(t)` (ADR 0005, P4; Bronstein Thm 5.3.1, pp.138–139)
 
-Work in progress.
+For a field `k` of characteristic 0 with a derivation and the monomial derivation
+`Dt = η` of `k(t)` (`monomialDerivation η`):
+
+* `hermite_step_eq`: one quadratic Hermite step, `A/(U·Vᵐ⁺¹) = Δ(B/Vᵐ) + (C − U·DB)/(U·Vᵐ)`
+  when `B·U·DV·(−m) + C·V = A` (p.138, with `D` for `d/dt`).
+* `RatFn.hermiteReduceM η f`: the executable reduction, with gcds and extended Euclid only.
+  1. Yun's squarefree factorization `d = ∏ qᵢ^(i+1)` of the denominator (total by
+     Phase 1's `squarefreeFactor_eq_some`).
+  2. Each `qᵢ` is split into `sᵢ = gcd(qᵢ, Dqᵢ)` (special) and `nᵢ = qᵢ/sᵢ` (normal)
+     (`split_spec`, Thm 3.5.1(ii), p.99).
+  3. A Bézout split of `A/d` gives `r = A·b₁/∏ sᵢ^(i+1)` (reduced) and `A·b₂/∏ nᵢ^(i+1)`.
+  4. Hermite steps (`hstep`, `hinner`, `hlist`) reduce the latter to `Δg + a/∏ nᵢ`.
+  The polynomial part is not split off: it stays in `h` (allowed by the spec, which only
+  asks for a normal denominator).
+* **`RatFn.hermiteReduceM_spec`** and **`hermite_exists`**: the two statements signed off in
+  ADR 0005 ("P4 design").
 -/
 
 namespace Risch
@@ -622,3 +637,37 @@ theorem hermiteReduceM_spec [CharZero K] (η : Poly K) (f : RatFn K) :
   · exact (RatFunc.denom_div_dvd _ _).trans hdS
 
 end Risch.RatFn
+
+namespace Risch
+
+open Polynomial
+open scoped Differential
+
+/-- **P4-H (spec), as signed off** (ADR 0005, S23 and "P4 design"): Bronstein Thm 5.3.1
+(pp.138–139), existence form. For any monomial derivation `Dt = η` on `k(t)` (`k` of
+characteristic 0), every `f` is `Δg + h + r` with `h` simple, `r` reduced, and the
+denominators of `g, h, r` dividing that of `f`. From `hermiteReduceM_spec`, run on a
+representative of `f` (with classical decidable equality on `k`). -/
+theorem hermite_exists {k : Type*} [Field k] [CharZero k] [Differential k] (η : k[X])
+    (f : RatFunc k) : ∃ g h r : RatFunc k,
+    f = (monomialDerivation (algebraMap k[X] (RatFunc k) η)) g + h + r ∧
+      IsSimpleElt η h ∧ IsReducedElt η r ∧
+      g.denom ∣ f.denom ∧ h.denom ∣ f.denom ∧ r.denom ∣ f.denom := by
+  classical
+  let lift : k[X] → Poly k := fun p => ⟨p.toImpl, CompPoly.CPolynomial.Raw.isCanonical_toImpl p⟩
+  have hlift : ∀ p, CompPoly.CPolynomial.toPoly (lift p) = p :=
+    fun p => CompPoly.CPolynomial.toPoly_mk_toImpl p
+  have hden : lift f.denom ≠ 0 := fun h0 => by
+    have := congrArg CompPoly.CPolynomial.toPoly h0
+    rw [hlift, CompPoly.CPolynomial.toPoly_zero] at this
+    exact f.denom_ne_zero this
+  let F : RatFn k := ⟨lift f.num, lift f.denom, hden⟩
+  have hF : F.toRatFunc = f := by
+    rw [RatFn.toRatFunc_def]
+    simp only [F, hlift]
+    exact RatFunc.num_div_denom f
+  have := RatFn.hermiteReduceM_spec (lift η) F
+  rw [hlift, hF] at this
+  exact ⟨_, _, _, this⟩
+
+end Risch

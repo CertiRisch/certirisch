@@ -1169,6 +1169,65 @@ controls: **`t` is not special in `log x`**, and **`t + 1` is not special in
    any directory.
 3. `IsCoprime` is approved.
 
+## P4 status (2026-11-01)
+
+P4 is done on branch `p4-hermite`. Both signed-off statements are proved, sorry-free,
+and use only the three standard axioms:
+- `Risch.RatFn.hermiteReduceM_spec`, the executable agreement;
+- `Risch.hermite_exists`, the model form, for any `k` of characteristic 0.
+  `hermite_exists` follows from the executable spec, run on a representative of `f`
+  with classical decidable equality on `k`. No separate noncomputable proof was
+  needed.
+
+**Library.**
+- `Risch/Monomial/Hermite.lean`:
+  - the S23 definitions, as signed off;
+  - `IsNormalPoly.mul`, `IsNormalPoly.of_dvd` (Thm 3.4.1(i), p.93);
+  - `IsSpecialPoly.mul`, `.pow`, `.of_dvd` (Thm 3.4.1(ii)–(iii); `of_dvd` needs
+    char 0, through the multiplicity of an irreducible factor);
+  - `split_squarefree` (Thm 3.5.1(ii), p.99).
+- `Risch/Monomial/HermiteReduce.lean`:
+  - `hermite_step_eq` (p.138, with `D` for `d/dt`);
+  - the executable `hermiteReduceM`: Yun's factorization, then the
+    special/normal split `sᵢ = gcd(qᵢ, Dqᵢ)`, then a Bézout split, then
+    Hermite steps;
+  - specs `hstep_spec`, `hinner_spec`, `hlist_spec`, `split_spec`, and the
+    two headline statements.
+
+The algorithm uses no `SplitFactor` recursion (Thm 3.5.1(i)) and no irreducible
+factorization. Yun's factorization is total by Phase 1, and on a squarefree factor
+the split is one gcd. So Lemma 3.4.4 is needed only in its two-factor form, inside
+the proofs of the closure lemmas.
+
+**Tests.**
+- `Test/MonomialHermite.lean`: the S23 sanity tests, including the lead's controls
+  "`t` not special in `log x`" and "`t + 1` not special in `exp x`".
+- `Test/MonomialHermiteReduce.lean`: a runtime validation harness `valid`. It
+  recomputes `f − (Dg + h + r)`, checks that `h` is simple and `r` reduced, and
+  checks the divisibility clauses.
+  - Positive: 10 inputs over `ℚ` (`Dt = 1`, `t`, `1 + t²`), plus expected shapes.
+  - Negative controls, each rejected:
+    - the trivial decompositions `(0, f, 0)` and `(0, 0, f)`;
+    - a sign-flipped `g`;
+    - `h` and `r` swapped;
+    - `g` perturbed by `t`;
+    - the output checked against the wrong `η`;
+    - an adversarial `g + 1/(t−1)` with a compensating `h` (the identity still
+      holds; rejected because `h` is not simple).
+  - Flipping a control makes its `#guard` fail (checked).
+  - The library's `Differential ℚ` is noncomputable, so the tests use a
+    computable zero derivation on `ℚ`. `t` is then a monomial over the
+    constants. Tests over `ℚ(x)` with a nonzero base derivation are proofs, not
+    evaluations, as in P2.
+
+**Differences from Bronstein to note for P5.** `hermiteReduceM` does not split off
+the polynomial part: `h = a/∏ nᵢ` may have `deg a ≥ deg ∏ nᵢ`. Bronstein puts the
+quotient into `r` (p.139, `PolyDivide(a, uv)`), which is allowed because
+polynomials are reduced. The signed-off spec does not ask for a proper `h`. If P5's
+residue criterion needs one, P5 adds the division and a properness lemma; the
+change does not touch the signed-off statements. Bronstein's `μ(g) < μ(f)` clause
+is omitted, as decided.
+
 ## P3 status (2026-10-31)
 
 Library code on branch `p3-realizations`, all sorry-free, only the three standard
