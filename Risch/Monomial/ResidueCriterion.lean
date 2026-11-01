@@ -428,4 +428,110 @@ theorem residue_criterion_of_constantsAlgClosed (η : k[X]) (hnc : ModelNoNewCon
 
 end Criterion
 
+/-! ## Rothstein–Trager in `k(t)` -/
+
+section RT
+
+variable [CharZero k]
+
+omit [CharZero k] in
+/-- The monic part of `r`, lifted to the constants. -/
+theorem exists_monic_lift {r : k[X]} (hr : MonicConstCoeffs r) (hr0 : r ≠ 0) :
+    ∃ QC : (Constants k)[X], QC.Monic ∧ C r.leadingCoeff⁻¹ * r = QC.map (Constants k).subtype := by
+  have hl : r.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hr0
+  have hmon : (C r.leadingCoeff⁻¹ * r).Monic := by
+    rw [Monic, leadingCoeff_mul, leadingCoeff_C, inv_mul_cancel₀ hl]
+  have hlift : C r.leadingCoeff⁻¹ * r ∈ lifts (Constants k).subtype := by
+    rw [lifts_iff_coeff_lifts]
+    intro n
+    refine ⟨⟨_, hr n⟩, ?_⟩
+    simp [coeff_C_mul, div_eq_inv_mul]
+  obtain ⟨QC, hQ, -, hQm⟩ := lifts_and_degree_eq_and_monic hlift hmon
+  exact ⟨QC, hQm, hQ.symm⟩
+
+variable (hC : ConstantsAlgClosed k)
+include hC
+
+omit [CharZero k] in
+/-- At a root `β` of a normal `d`, the residue `a(β)/Dd(β)` is a root of the monic part of `r`,
+hence a constant of `k` (when `MonicConstCoeffs r` and the constants are algebraically
+closed). -/
+theorem exists_root_residue {η a d : k[X]} (hd : IsNormalPoly η d) (hr0 : monoRTResultant η a d ≠ 0)
+    {QC : (Constants k)[X]} (hQC : C (monoRTResultant η a d).leadingCoeff⁻¹ * monoRTResultant η a d =
+      QC.map (Constants k).subtype)
+    {K' : Type*} [Field K'] [Algebra k K'] (hs : (d.map (algebraMap k K')).Splits) {β : K'}
+    (hβ : β ∈ (d.map (algebraMap k K')).roots) :
+    ∃ c ∈ QC.roots, aeval β a = algebraMap k K' (c : k) * aeval β ((𝒟 η) d) := by
+  have : IsAlgClosed (Constants k) := hC
+  set r := monoRTResultant η a d
+  have hD := aeval_deriv_ne_zero_of_root hd hβ
+  set γ := aeval β a / aeval β ((𝒟 η) d)
+  -- `r(γ) = 0` by the product formula
+  have hrγ : (r.map (algebraMap k K')).eval γ = 0 := by
+    rw [map_monoRTResultant η a d hs, eval_mul, eval_multiset_prod]
+    refine mul_eq_zero_of_right _ (Multiset.prod_eq_zero (Multiset.mem_map.mpr
+      ⟨_, Multiset.mem_map_of_mem _ hβ, ?_⟩))
+    simp only [γ, eval_sub, eval_C, eval_mul, eval_X]
+    rw [div_mul_cancel₀ _ hD, sub_self]
+  have hinj : Function.Injective (algebraMap k K') := (algebraMap k K').injective
+  -- so `γ` is a root of the lifted monic part
+  set ψ : Constants k →+* K' := (algebraMap k K').comp (Constants k).subtype
+  have hQ0 : QC ≠ 0 := by
+    intro h0
+    have := hQC
+    rw [h0, Polynomial.map_zero, mul_eq_zero, C_eq_zero, inv_eq_zero, leadingCoeff_eq_zero] at this
+    exact hr0 (this.resolve_left (by simp [hr0]))
+  have hγ : γ ∈ (QC.map ψ).roots := by
+    have hψ : Function.Injective ψ := hinj.comp (Constants k).subtype_injective
+    rw [mem_roots_map_of_injective hψ hQ0, ← eval_map]
+    have : QC.map ψ = (C (algebraMap k K' r.leadingCoeff⁻¹)) * r.map (algebraMap k K') := by
+      rw [show QC.map ψ = (QC.map (Constants k).subtype).map (algebraMap k K') by
+        rw [Polynomial.map_map], ← hQC, Polynomial.map_mul, map_C]
+    rw [this, eval_mul, hrγ, mul_zero]
+  rw [(IsAlgClosed.splits QC).roots_map ψ] at hγ
+  obtain ⟨c, hc, hcγ⟩ := Multiset.mem_map.mp hγ
+  refine ⟨c, hc, ?_⟩
+  change algebraMap k K' (c : k) = γ at hcγ
+  rw [hcγ, div_mul_cancel₀ _ hD]
+
+omit [CharZero k] in
+/-- Every irreducible factor `q` of a normal `d` has a constant residue `c`, a root of the monic
+part of `r`: `q ∣ a − c·Dd`. -/
+theorem exists_root_dvd {η a d q : k[X]} (hd : IsNormalPoly η d)
+    (hr0 : monoRTResultant η a d ≠ 0) {QC : (Constants k)[X]}
+    (hQC : C (monoRTResultant η a d).leadingCoeff⁻¹ * monoRTResultant η a d =
+      QC.map (Constants k).subtype) (hq : Irreducible q) (hqd : q ∣ d) :
+    ∃ c ∈ QC.roots, q ∣ a - C (c : k) * (𝒟 η) d := by
+  have hd0 : d ≠ 0 := hd.ne_zero
+  set K' := d.SplittingField
+  have hs : (d.map (algebraMap k K')).Splits := SplittingField.splits d
+  have hqs : (q.map (algebraMap k K')).Splits :=
+    hs.of_dvd ((Polynomial.map_ne_zero_iff (algebraMap k K').injective).mpr hd0)
+      (Polynomial.map_dvd _ hqd)
+  -- a root of `q`
+  have hdeg : (q.map (algebraMap k K')).roots ≠ 0 := by
+    intro h0
+    have := hqs.natDegree_eq_card_roots
+    rw [h0, Multiset.card_zero, natDegree_map] at this
+    exact hq.not_isUnit (isUnit_iff_degree_eq_zero.mpr (degree_eq_natDegree hq.ne_zero ▸ by
+      rw [this]; rfl))
+  obtain ⟨β, hβq⟩ := Multiset.exists_mem_of_ne_zero hdeg
+  have hβd : β ∈ (d.map (algebraMap k K')).roots := by
+    rw [mem_roots_map_of_injective (algebraMap k K').injective hd0]
+    obtain ⟨w, rfl⟩ := hqd
+    rw [mem_roots_map_of_injective (algebraMap k K').injective hq.ne_zero] at hβq
+    rw [eval₂_mul, hβq, zero_mul]
+  obtain ⟨c, hc, hcβ⟩ := exists_root_residue hC hd hr0 hQC hs hβd
+  refine ⟨c, hc, ?_⟩
+  have hroot : aeval β q = 0 := by
+    rw [mem_roots_map_of_injective (algebraMap k K').injective hq.ne_zero] at hβq
+    rwa [aeval_def]
+  have hmin := minpoly.eq_of_irreducible hq hroot
+  have hdvd : minpoly k β ∣ a - C (c : k) * (𝒟 η) d := minpoly.dvd k β (by
+    rw [map_sub, map_mul, aeval_C, hcβ, sub_self])
+  rw [← hmin] at hdvd
+  exact (dvd_mul_right q _).trans hdvd
+
+end RT
+
 end Risch
