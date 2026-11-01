@@ -1314,6 +1314,174 @@ step and Thm 4.4.3 are the largest parts.
   P5-7.1 need `k̄` in their statements);
 - the S15 completeness-evidence proposal (defer to P12).
 
+## P7.5 design: negative certificates and the `unknown` chain (draft for sign-off, 2026-11-01)
+
+Scratch files (elaborated against `main` at `ecff7f8`; copied in Appendix E):
+- `~/scratch/p75/Tree.lean`: the tree, the chain and the soundness statements (`sorry` proofs);
+- `~/scratch/p75/ResidueNode.lean`: the residue node's evidence, an executable draft checker,
+  its soundness statement, and 16 forgery tests;
+- `~/scratch/p75/Invariance.lean`: the I-4 lemma, **proved**.
+
+### 1. The tree (S16, redesigned)
+
+`NonElemCert T f` (`f ∈ Lvl n`) has four node kinds. Each node is about the top monomial
+`t` over `k = Lvl m`, and each carries a **Hermite link** `f = Δg + rest`, checked by
+cross-multiplication without gcds (P4).
+
+| node | claim | evidence | soundness from |
+|---|---|---|---|
+| `residue` | the simple part fails Thm 5.6.1(ii) | Hermite link; `d` normal (Bézout); `a, d` coprime (Bézout); `deg a < deg d`; `h` reduced (`D hd = hd·m`); an index with a non-constant coefficient of the monic part of `r` | `residue_criterion` (P5) + the agreement of the executable `r` (P8) |
+| `primPoly` | log step: (5.13) has no solution (p.158) | Hermite link, `m = deg p`, `a = lc p`; subtree `LimIntNo k a (Dt)` | Thm 5.8.1 (P9) |
+| `expPoly` | exp step: some RDE `Dv + i·b′·v = aᵢ` (5.16)/(5.17) has no solution in `k` | Hermite link, `i ≠ 0`; subtree `RdeNo k (i·b′) aᵢ` | Thm 5.9.1 (P10) |
+| `down` | the remainder `a₀ ∈ k` has no elementary integral over `k` | Hermite link `f = Δg + a₀`; subtree at level `m` | the p.136 theorem (below) |
+
+The subtrees:
+- **`RdeNo T b c`** (no `y ∈ Lvl n` with `Dy + b·y = c`; P8, P10) has two constructors:
+  - `system`: staged evidence (weak normalization, normal denominator, degree bound, SPDE data
+    with Bézout evidence), ending in a ConstantSystem output and an **inconsistency vector**
+    (P6, `solve_spec`);
+  - `cancel`: the cancellation recursion `RischDE(b, lc c)` one level down (p.212).
+- **`LimIntNo T a w`** (no `y` and constant `c` with `a = Dy + c·w`; §7.2, P9): staged evidence
+  and an inconsistency vector.
+
+At level 0 there is **no negative node**: every element of `ℚ(x)` has an elementary integral
+with algebraic constants.
+
+**Supporting statement for `down` (new, for sign-off):** for a regular tower and `t` a log
+or exp over `k`, `f ∈ k` has an elementary integral over `k(t)` iff it has one over `k`
+(Bronstein p.136, "having an elementary integral over `k(t)` is equivalent to having an
+elementary integral over `k`"; any constants, algebraically closed `C`).
+- For a log `t`, a term `c·Dt` is itself a log term over `k`.
+- (⇐) is H8 in `k(t)`.
+- (⇒) uses H7 and `reduced_integral_form` (P5): `f ∈ k` is reduced.
+- Estimate: 300–500 lines (P9/P10).
+
+**Sanity test `¬∫ log(log x)`** (ADR row P7.5) uses `down` and `residue` only, both of whose
+mathematics is done:
+- on `ℚ(x)(t₁ = log x)(t₂ = log t₁)`, `t₂ = D(x·t₂) − 1/t₁`;
+- `down` then reduces to `−1/t₁` over `ℚ(x)(t₁)`;
+- there a `residue` node certifies it, with `r = −1 − z/x` (the `li` example of P5).
+
+### 2. Soundness statements
+
+- `checkNonElem_sound_model`: over the model `MO C n` with `MD C T` (constants `C`,
+  algebraically closed), `¬ HasElementaryIntegralAnyConstants (MO C n) (emb f)`.
+- **`checkNonElem_sound`**: in **every** realization over an algebraically closed `C`. This
+  is the signed-off P0 form, unchanged. It follows from the model form through
+  `Realization.equivModel` (P3) and the I-4 lemma.
+
+### 3. The I-4 lemma (proved)
+
+```lean
+theorem hasElementaryIntegralAnyConstants_congr {F F' : Type u} [Field F] [CharZero F]
+    [Differential F] [Field F'] [Differential F'] (e : F ≃+* F') (he : ∀ x, e (x′) = (e x)′)
+    (hC : ConstantsAlgClosed F) (f : F) :
+    HasElementaryIntegralAnyConstants F f ↔ HasElementaryIntegralAnyConstants F' (e f)
+```
+
+The proof goes through Phase 2's H7/H8. Both sides are equivalent to a Liouville form, and a
+Liouville form is carried along `e`. **The hypothesis `ConstantsAlgClosed F`** holds in every
+use (`MO C n` and realizations over algebraically closed `C`). The general form would have to
+move an elementary tower across `e`, including its intermediate fields; it is not needed.
+
+### 4. The residue node: draft checker and forgeries
+
+The checker is the conjunction of 9 conjuncts (`residueParts`, in S22's `…Parts` style):
+- 0: `d ≠ 0`;
+- 1: `hd ≠ 0`;
+- 2: the Hermite link;
+- 3: `d` normal (Bézout);
+- 4: `a, d` coprime (Bézout);
+- 5: `a/d` proper;
+- 6: `hd` special;
+- 7: `r ≠ 0`;
+- 8: a non-constant coefficient of `r/lc r`.
+
+`r` is computed by interpolation at `z = 0, …, deg d` (compiled code; the kernel encoding is
+P12). Tests run over `ℚ(x)(t)` (`Frac ℚ` with `d/dx`, computable).
+- **Genuine certificates accepted:** `∫ 1/log x`; the same with the non-canonical encoding
+  `2/(2t)`.
+- **Forgeries tried, all rejected** (the conjuncts that failed are in brackets):
+
+| # | forgery | failed |
+|---|---|---|
+| F1 | the integrable `(1/x)/t = (log log x)′` with honest evidence, indices 0–2 (`r`'s monic part is constant) | [8] |
+| F2 | integrable `(1/x)/t` presented with the evidence of `1/t` (link lie) | [2] |
+| F3 | compensation through `h = (1/x − 1)/t` claimed reduced: the link holds, but `t` is not special | [6] |
+| F4 | compensation through the polynomial part `q` | [2] |
+| F5 | non-normal `d = t²` (`∫ 1/log² x`), zero Bézout data | [3, 8] |
+| F6 | `a = d = t`, not coprime (would make `r` degenerate) | [4, 5, 8] |
+| F7 | coefficient index out of range (`i = 5`) | [8] |
+| F8 | exponential monomial, `1/t` with `d = t` (special, not normal) | [3, 8] |
+| F9 | exponential, `1/t` moved into the reduced part (`d = 1`, `r` constant) | [8] |
+| F10 | improper `a/d` (`a = t + 1`, `d = t`) | [5] |
+| F11 | zero denominators: `d = 0` / `hd = 0` | [0, 2, 3, 5, 8] / [1] |
+| F12 | a wrong `g` in the link | [2] |
+| F13 | genuine `1/t` with wrong normality Bézout data | [3] only |
+| F14 | genuine `1/t` with wrong coprimality Bézout data | [4] only |
+
+Single-conjunct forgeries exist for 1, 2, 3, 4, 5, 6 and 8. **Conjuncts 0 and 7 are
+redundant:**
+- 0 is implied by 3 (Bézout fails for `d = 0`);
+- 7 is implied by 8 (`lc 0 = 0` makes every quotient `0`, a constant).
+
+`mutation_checkers.py` would therefore leave their mutants alive. **Asked:** drop them (the
+S22 policy), or keep them as documented defence in depth with a mutation-script exemption.
+Not representable, so not tried: trailing-zero encodings, because `CompPoly.CPolynomial` is
+canonical by type. That changes in P12's integer encoding, where it becomes a forgery class
+again.
+
+### 5. The `unknown` chain (M-1)
+
+`UnknownChain T f` carries:
+- the cited instance `(m, hm, g, w)`;
+- a list of **iff-preserving** steps:
+  - `hermite`: `∫f ⇔ ∫(f − Δg)`;
+  - `rtPass`: when `rₙ ∈ k`, the Rothstein–Trager part is elementary;
+  - `expCoeff`: Thm 5.9.1, both directions;
+  - `down`: p.136;
+  - `rde`: the RDE stage reductions;
+  - `pld`: "the current RDE is solvable ⇔ (7.37) is solvable", pp.252–253.
+
+Each step kind needs an iff lemma; the negative tree needs only one direction of the same
+lemmas.
+
+**Statement (replaces `risch_unknown_spec`, for sign-off):**
+
+```lean
+def PLDSolvable (ρ : Realization T C L) (g w : Lvl (m + 1)) : Prop :=
+  ∃ (n k : ℤ) (v : L), n ≠ 0 ∧ v ≠ 0 ∧ v ∈ IntermediateField.adjoin C (Set.range ρ.ρ) ∧
+    (n : L) * ρ.ρ g = Differential.logDeriv v + (k : L) * ρ.ρ w
+
+theorem checkChain_sound (hreg : IsRegularTower T) (c : UnknownChain T f)
+    (h : checkChain c = true) (ρ : Realization T C L)
+    (ρ' : Realization (Tower.prefix T (c.m + 1) c.hm) C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ PLDSolvable ρ' c.g c.w
+```
+
+Solvability is stated in the realization, with `v` in the `C`-span of the level (decision
+asked: the alternative is `Lvl (m+1)` itself, i.e. `C = ℚ`). `Tower.prefix` is a placeholder in
+the draft (P11 defines it).
+
+**Implementation estimate for the chain:** 800–1,200 lines and 4–6 weeks *beyond* P8–P11.
+- The iff versions of the stage lemmas cost little extra, because Bronstein's stages are
+  equivalences.
+- The `pld` link is the open part: which RDE case invokes the heuristic, and the exact
+  equivalence. It is pinned down in P10/P11.
+
+This is **not disproportionate**. Recommendation: proceed (no fallback to the per-example
+caveat).
+
+### 6. Asked of the lead
+1. The S16 grammar: four nodes, `RdeNo{system, cancel}`, `LimIntNo`. Evidence fields are fixed
+   per node in P8–P11, each with its own forgery list, as here.
+2. The residue node's evidence and checker as drafted; conjuncts 0/7 (drop or exempt).
+3. The `down` supporting statement (p.136).
+4. I-4 with the `ConstantsAlgClosed` hypothesis (proved).
+5. `checkChain_sound` replacing `risch_unknown_spec`; `PLDSolvable` in the realization's
+   `C`-span.
+6. The chain estimate: proceed.
+
 ## P7 status and design draft (2026-11-01, for the lead)
 
 **Done** (branch `p7-tower`, sorry-free, standard axioms): Bronstein Thms 5.1.1–5.1.2
@@ -2844,4 +3012,381 @@ example : MonicConstCoeffs (monoRTResultant (C (1 / x)) (C (1 / x)) X) := by
     simp
   · simp
 end Risch.P5Draft
+```
+
+## Appendix E: the P7.5 drafts (`~/scratch/p75/`)
+
+Elaborated 2026-11-01 against `main` at `ecff7f8`. `Tree.lean` has `sorry` warnings (statements and placeholder bodies); `ResidueNode.lean` has one (`checkResidue_sound`), and all its `#guard`s pass; `Invariance.lean` is sorry-free.
+
+### `Tree.lean`
+
+```lean
+import Risch
+
+/-!
+P7.5 draft (scratch, for sign-off): the negative certificate tree (S16), the `unknown`
+reduction chain, and their soundness statements. Evidence records are placeholders whose
+fields are fixed by the task that proves each node's soundness (P8–P11); the residue node's
+evidence is drafted in full (`ResidueNode.lean`).
+-/
+
+namespace Risch.P75
+
+open Risch
+open scoped Differential
+
+universe u
+
+/-- Evidence placeholders (fields fixed in P8–P11, each with its own forgery list). -/
+structure HermiteLinkEv (n : ℕ) where        -- f = Δg + rest, cross-multiplied (P4)
+  g : Lvl n
+structure ResidueEvT (n : ℕ) where           -- drafted in full in `ResidueNode.lean` (P5)
+  index : ℕ
+structure ExpPolyEv (n : ℕ) where            -- p = Σ aᵢ tⁱ, chosen i ≠ 0 (Thm 5.9.1, (5.16)/(5.17))
+  i : ℤ
+structure PrimPolyEv (n : ℕ) where           -- p ∈ k[t], deg p = m ≥ 1, a = lc p ((5.13))
+  m : ℕ
+structure RdeStageEv (n : ℕ) where           -- weak normalization, normal denominator, bound,
+  bound : ℤ                                  --   SPDE data with Bézout evidence (P8)
+structure LinearNoEv where                   -- ConstantSystem rows + inconsistency vector (P6)
+  inconsistency : List ℚ
+
+mutual
+/-- **S16 (redesigned).** `NonElemCert T f`: `f ∈ Lvl n` has no elementary integral over the
+tower. -/
+inductive NonElemCert : {n : ℕ} → Tower n → Lvl n → Type where
+  /-- Thm 5.6.1(ii) at the top monomial. -/
+  | residue {m : ℕ} {T : Tower m} {s : Step m} {f : Lvl (m + 1)}
+      (link : HermiteLinkEv (m + 1)) (ev : ResidueEvT (m + 1)) : NonElemCert (T.snoc s) f
+  /-- Log step, polynomial part: (5.13) has no solution (limited integration in `k`, p.158). -/
+  | primPoly {m : ℕ} {T : Tower m} {u : Lvl m} {hu : u ≠ 0} {f : Lvl (m + 1)}
+      (link : HermiteLinkEv (m + 1)) (ev : PrimPolyEv (m + 1)) (a w : Lvl m)
+      (sub : LimIntNo T a w) : NonElemCert (T.snoc (.log u hu)) f
+  /-- Exp step, polynomial part: some RDE `Dv + i·b′·v = aᵢ` has no solution in `k` (5.16). -/
+  | expPoly {m : ℕ} {T : Tower m} {b : Lvl m} {f : Lvl (m + 1)}
+      (link : HermiteLinkEv (m + 1)) (ev : ExpPolyEv (m + 1)) (bi ai : Lvl m)
+      (sub : RdeNo T bi ai) : NonElemCert (T.snoc (.exp b)) f
+  /-- The remainder is in `k`: integrability over `k(t)` equals integrability over `k` for an
+  elementary monomial `t` (p.136); recurse one level down. -/
+  | down {m : ℕ} {T : Tower m} {s : Step m} {f : Lvl (m + 1)}
+      (link : HermiteLinkEv (m + 1)) (a0 : Lvl m) (sub : NonElemCert T a0) :
+      NonElemCert (T.snoc s) f
+
+/-- `Dy + b·y = c` has no solution `y ∈ Lvl n` (P8, P10): staged evidence ending in an
+inconsistency vector, or the cancellation recursion `RischDE(b, lc c)` one level down (p.212). -/
+inductive RdeNo : {n : ℕ} → Tower n → Lvl n → Lvl n → Type where
+  | system {n : ℕ} {T : Tower n} {b c : Lvl n} (stages : List (RdeStageEv n)) (ev : LinearNoEv) :
+      RdeNo T b c
+  | cancel {m : ℕ} {T : Tower m} {s : Step m} {b c : Lvl (m + 1)}
+      (stages : List (RdeStageEv (m + 1))) (b' c' : Lvl m) (sub : RdeNo T b' c') :
+      RdeNo (T.snoc s) b c
+
+/-- No `y ∈ Lvl n` and constant `c` with `a = Dy + c·w` (limited integration, §7.2; P9). -/
+inductive LimIntNo : {n : ℕ} → Tower n → Lvl n → Lvl n → Type where
+  | system {n : ℕ} {T : Tower n} {a w : Lvl n} (stages : List (RdeStageEv n)) (ev : LinearNoEv) :
+      LimIntNo T a w
+end
+
+/-- The checker (body per node in P8–P12; the residue node is drafted in `ResidueNode.lean`). -/
+def checkNonElem {n : ℕ} {T : Tower n} {f : Lvl n} (c : NonElemCert T f) : Bool := sorry
+
+/-- **Soundness, model form**: over the model `MO C n` with `MD C T` (constants `C`,
+algebraically closed, by `MO_constants`). -/
+theorem checkNonElem_sound_model {n : ℕ} {T : Tower n} (hreg : IsRegularTower T) {f : Lvl n}
+    (c : NonElemCert T f) (h : checkNonElem c = true) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f) := sorry
+
+/-- **Soundness in every realization** (the signed-off form of `checkNonElem_sound`): from the
+model form through `Realization.equivModel` and the I-4 invariance lemma
+`hasElementaryIntegralAnyConstants_congr`. -/
+theorem checkNonElem_sound {n : ℕ} {T : Tower n} (hreg : IsRegularTower T) {f : Lvl n}
+    (c : NonElemCert T f) (h : checkNonElem c = true) {C L : Type u} [Field C] [IsAlgClosed C]
+    [CharZero C] [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L) :
+    ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := sorry
+
+/-! ## The `unknown` reduction chain (M-1 decision) -/
+
+/-- The prefix tower of length `k` (to be defined in P11; placeholder here). -/
+noncomputable def Tower.prefix {n : ℕ} (T : Tower n) (k : ℕ) (hk : k ≤ n) : Tower k := sorry
+
+/-- (7.37), p.250: `n·g = Dv/v + m·w` with `n ≠ 0`, solvable in the realization over the
+`C`-span of the level. -/
+def PLDSolvable {m : ℕ} {T : Tower (m + 1)} {C L : Type u} [Field C] [Field L] [Differential L]
+    [Algebra C L] (ρ : Realization T C L) (g w : Lvl (m + 1)) : Prop :=
+  ∃ (n k : ℤ) (v : L), n ≠ 0 ∧ v ≠ 0 ∧
+    v ∈ IntermediateField.adjoin C (Set.range ρ.ρ) ∧
+    (n : L) * ρ.ρ g = Differential.logDeriv v + (k : L) * ρ.ρ w
+
+/-- A reduction step that preserves solvability **both ways** (each step's lemma is an iff). -/
+inductive ChainStep : ℕ → Type where
+  | hermite {n : ℕ} (ev : HermiteLinkEv n) : ChainStep n              -- ∫f ⇔ ∫(f − Δg)
+  | rtPass {n : ℕ} (ev : HermiteLinkEv n) : ChainStep n               -- rₙ ∈ k: ∫ simple part
+  | expCoeff {n : ℕ} (ev : ExpPolyEv n) : ChainStep n                 -- Thm 5.9.1: ∀ i ≠ 0 RDEs
+  | down {n : ℕ} : ChainStep n                                        -- p.136
+  | rde {n : ℕ} (ev : RdeStageEv n) : ChainStep n                     -- RDE stage reductions
+  | pld {n : ℕ} : ChainStep n                                         -- RDE ⇔ (7.37), pp.252–253
+
+/-- A chain from `f` (level `n`) to a PLD instance `(g, w)` at level `m + 1`. -/
+structure UnknownChain {n : ℕ} (T : Tower n) (f : Lvl n) where
+  m : ℕ
+  hm : m + 1 ≤ n
+  g : Lvl (m + 1)
+  w : Lvl (m + 1)
+  steps : List (Σ k, ChainStep k)
+
+def checkChain {n : ℕ} {T : Tower n} {f : Lvl n} (c : UnknownChain T f) : Bool := sorry
+
+/-- **`risch_unknown_sound`** (M-1; replaces `risch_unknown_spec`): a checked chain makes
+`unknown` an exact reduction: `∫ f` is elementary in a realization iff the cited instance is
+solvable there, and the §7.3 heuristic failed on it. -/
+theorem checkChain_sound {n : ℕ} {T : Tower n} (hreg : IsRegularTower T) {f : Lvl n}
+    (c : UnknownChain T f) (h : checkChain c = true) {C L : Type u} [Field C] [IsAlgClosed C]
+    [CharZero C] [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L)
+    (ρ' : Realization (Tower.prefix T (c.m + 1) c.hm) C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ PLDSolvable ρ' c.g c.w := sorry
+
+end Risch.P75
+```
+
+### `ResidueNode.lean`
+
+```lean
+import Risch
+
+/-!
+P7.5 draft: the residue node of the negative certificate, with an executable checker
+(compiled code; the kernel/integer encoding is P12) and its soundness statement.
+-/
+
+namespace Risch.NonElem
+
+open Risch CompPoly CPolynomial Poly
+open scoped Differential
+
+variable {K : Type*} [Field K] [DecidableEq K] [Differential K]
+
+/-- `D f` on `K(t)` with `Dt = η`, by the quotient rule (unnormalized). -/
+def derivR (η : Poly K) (f : RatFn K) : RatFn K :=
+  ⟨polyDM η f.num * f.den - f.num * polyDM η f.den, f.den * f.den,
+    Poly.mul_ne_zero f.den_ne_zero f.den_ne_zero⟩
+
+/-- `r(z₀) = res_t(d, a − z₀·Dd)` at the generic sizes. -/
+def rtValue (η a d : Poly K) (z₀ : K) : K :=
+  resultantMN d (a - CPolynomial.C z₀ * polyDM η d) d.natDegree
+    (max a.natDegree (polyDM η d).natDegree)
+
+/-- `r = res_t(d, a − z·Dd)` by interpolation through `z = 0, …, deg d` (`deg_z r ≤ deg d`). -/
+def rtResultantM (η a d : Poly K) : Poly K :=
+  CLagrange.interpolate (Finset.range (d.natDegree + 1)) (fun i : ℕ => (i : K))
+    (fun i : ℕ => rtValue η a d (i : K))
+
+/-- **Evidence of a residue node** (Thm 5.6.1(ii)), for `f ∈ K(t)`:
+`f = Δg + q + a/d + hn/hd` (P4's Hermite link, checked by cross-multiplication), `d` normal
+(Bézout `u·d + v·Dd = 1`), `a, d` coprime (Bézout `s·a + w·d = 1`), `deg a < deg d`, `hd`
+special (`D hd = hd·m`), and an index `i` at which the monic part of `r` has a non-constant
+coefficient. -/
+structure ResidueEv (K : Type*) [Field K] [DecidableEq K] where
+  g : RatFn K
+  q : Poly K
+  a : Poly K
+  d : Poly K
+  hn : Poly K
+  hd : Poly K
+  u : Poly K
+  v : Poly K
+  s : Poly K
+  w : Poly K
+  m : Poly K
+  i : ℕ
+
+/-- The conjuncts, each a forgery's target (as in S22's `…Parts`). -/
+def residueParts (η : Poly K) (f : RatFn K) (ev : ResidueEv K) : List Bool :=
+  let D := polyDM η
+  let rest : RatFn K := if h : ev.d = 0 then 0 else ⟨ev.a, ev.d, h⟩
+  let hfrac : RatFn K := if h : ev.hd = 0 then 0 else ⟨ev.hn, ev.hd, h⟩
+  let rhs := derivR η ev.g + RatFn.ofPoly ev.q + rest + hfrac
+  let r := rtResultantM η ev.a ev.d
+  [ decide (ev.d ≠ 0),                                         -- 0: d ≠ 0
+    decide (ev.hd ≠ 0),                                        -- 1: hd ≠ 0
+    decide (f.num * rhs.den = rhs.num * f.den),                -- 2: Hermite link
+    decide (ev.u * ev.d + ev.v * D ev.d = 1),                  -- 3: d normal
+    decide (ev.s * ev.a + ev.w * ev.d = 1),                    -- 4: a, d coprime
+    decide (ev.a.natDegree < ev.d.natDegree ∨ ev.a = 0),       -- 5: a/d proper
+    decide (D ev.hd = ev.hd * ev.m),                           -- 6: hd special
+    decide (r ≠ 0),                                            -- 7: r ≠ 0
+    decide ((r.coeff ev.i / r.leadingCoeff)′ ≠ 0) ]            -- 8: non-constant coefficient
+
+def checkResidue (η : Poly K) (f : RatFn K) (ev : ResidueEv K) : Bool :=
+  (residueParts η f ev).all id
+
+/-- **Soundness of the residue node** (draft statement; proof from `residue_criterion` plus the
+agreement of `rtResultantM` with `monoRTResultant`, to be written in P8/P12): with no new
+constants and algebraically closed constants, a checked node proves that `f` has no
+elementary integral over `K(t)`, new constants allowed. -/
+theorem checkResidue_sound [CharZero K] (η : Poly K)
+    (hnc : ModelNoNewConstants (CompPoly.CPolynomial.toPoly η)) (hC : ConstantsAlgClosed K)
+    (f : RatFn K) (ev : ResidueEv K) (h : checkResidue η f ev = true) :
+    ¬ HasElementaryIntegralAnyConstants (MonomialExt K (CompPoly.CPolynomial.toPoly η))
+      (f.toRatFunc : RatFunc K) := sorry
+
+end Risch.NonElem
+
+/-! ## Forgeries against the draft checker, over `ℚ(x)(t)` -/
+
+namespace Risch.NonElemForgeries
+
+open Risch Risch.NonElem CompPoly CPolynomial
+open scoped Differential
+
+def zeroDer : Derivation ℤ ℚ ℚ where
+  toFun := fun _ => 0
+  map_add' := fun _ _ => by simp
+  map_smul' := fun _ _ => by simp
+  map_one_eq_zero' := rfl
+  leibniz' := fun _ _ => by simp
+
+abbrev k := Frac ℚ
+
+def withDx {α : Type} (body : [Differential k] → α) : α :=
+  letI : Differential ℚ := ⟨zeroDer⟩
+  letI : Differential k := ⟨Frac.derivation (CPolynomial.C 1)⟩
+  body
+
+def x : k := Frac.X
+def P (l : List k) : Poly k := CPolynomial.ofArray l.toArray
+def mk (a b : Poly k) : RatFn k := if h : b = 0 then 0 else ⟨a, b, h⟩
+/-- `Dt = 1/x` (`t = log x`), `Dt = t` (`t = exp x`). -/
+def logη : Poly k := P [1 / x]
+def expη : Poly k := P [0, 1]
+
+def ev (g : RatFn k) (q a d hn hd u v s w m : Poly k) (i : ℕ) : ResidueEv k :=
+  ⟨g, q, a, d, hn, hd, u, v, s, w, m, i⟩
+
+/-- Genuine: `∫ 1/log x` (`f = 1/t`; `u·t + v·(1/x) = 1` with `u = 0, v = x`). -/
+def li : ResidueEv k := ev 0 0 (P [1]) (P [0, 1]) 0 (P [1]) 0 (P [x]) (P [1]) 0 0 0
+#guard withDx (checkResidue logη (mk (P [1]) (P [0, 1])) li)
+#guard withDx (residueParts logη (mk (P [1]) (P [0, 1])) li) == List.replicate 9 true
+-- Genuine, non-canonical encoding: `2/(2t)`
+#guard withDx (checkResidue logη (mk (P [2]) (P [0, 2]))
+  (ev 0 0 (P [2]) (P [0, 2]) 0 (P [1]) 0 (P [x / 2]) (P [1 / 2]) 0 0 0))
+
+/-! Forgeries (each must be rejected; the comment names the conjunct expected to fire). -/
+-- F1. Integrable `(1/x)/t = (log log x)′`, honest link: `r` has constant monic part (8)
+#guard withDx ((List.range 3).all fun i => !checkResidue logη (mk (P [1 / x]) (P [0, 1]))
+  (ev 0 0 (P [1 / x]) (P [0, 1]) 0 (P [1]) 0 (P [x]) (P [x]) 0 0 i))
+-- F2. Integrable `(1/x)/t` with the evidence of `1/t` (link lie) (2)
+#guard withDx (!checkResidue logη (mk (P [1 / x]) (P [0, 1])) li)
+-- F3. Compensating `h = (1/x − 1)/t`, claimed reduced: link holds, `t` is not special (6)
+def f3 : ResidueEv k :=
+  ev 0 0 (P [1]) (P [0, 1]) (P [1 / x - 1]) (P [0, 1]) 0 (P [x]) (P [1]) 0 (P [1 / x]) 0
+#guard withDx ((residueParts logη (mk (P [1 / x]) (P [0, 1])) f3)[2]! &&
+  !checkResidue logη (mk (P [1 / x]) (P [0, 1])) f3)
+-- F4. Compensating polynomial part: `q` cannot absorb a pole (2)
+#guard withDx (!checkResidue logη (mk (P [1 / x]) (P [0, 1]))
+  (ev 0 (P [1 / x - 1]) (P [1]) (P [0, 1]) 0 (P [1]) 0 (P [x]) (P [1]) 0 0 0))
+-- F5. Non-normal `d = t²` (`∫ 1/log² x`) with zero Bézout data (3)
+#guard withDx (!checkResidue logη (mk (P [1]) (P [0, 0, 1]))
+  (ev 0 0 (P [1]) (P [0, 0, 1]) 0 (P [1]) 0 0 (P [1]) 0 0 0))
+-- F6. Not coprime: `a = d = t` (`r = 0` would make the criterion vacuous) (4, 5)
+#guard withDx (!checkResidue logη (mk (P [0, 1]) (P [0, 1]))
+  (ev 0 0 (P [0, 1]) (P [0, 1]) 0 (P [1]) 0 (P [x]) 0 0 0 0))
+-- F7. Coefficient index out of range: `i = 5` reads a zero coefficient (8)
+#guard withDx (!checkResidue logη (mk (P [1]) (P [0, 1]))
+  (ev 0 0 (P [1]) (P [0, 1]) 0 (P [1]) 0 (P [x]) (P [1]) 0 0 5))
+-- F8. Exponential monomial: `1/t` is reduced, `t` special, so no normal `d` exists (3)
+#guard withDx (!checkResidue expη (mk (P [1]) (P [0, 1]))
+  (ev 0 0 (P [1]) (P [0, 1]) 0 (P [1]) 0 (P [1]) (P [1]) 0 0 0))
+-- F9. Exponential, `1/t` moved into `h` (reduced): `d = 1`, `r` constant (8)
+#guard withDx (!checkResidue expη (mk (P [1]) (P [0, 1]))
+  (ev 0 0 0 (P [1]) (P [1]) (P [0, 1]) (P [1]) 0 0 (P [1]) (P [1]) 0))
+-- F10. Improper `a/d`: `a = t + 1`, `d = t` (5)
+#guard withDx (!checkResidue logη (mk (P [1, 1]) (P [0, 1]))
+  (ev 0 0 (P [1, 1]) (P [0, 1]) 0 (P [1]) 0 (P [x]) (P [1]) (P [-1]) 0 0))
+-- F11. Zero denominators: `d = 0`, `hd = 0` (0, 1)
+#guard withDx (!checkResidue logη (mk (P [1]) (P [0, 1]))
+  (ev 0 0 (P [1]) 0 0 (P [1]) 0 (P [x]) (P [1]) 0 0 0))
+#guard withDx (!checkResidue logη (mk (P [1]) (P [0, 1]))
+  (ev 0 0 (P [1]) (P [0, 1]) 0 0 0 (P [x]) (P [1]) 0 0 0))
+-- F12. A wrong `g` (non-zero derivative added to the link) (2)
+#guard withDx (!checkResidue logη (mk (P [1]) (P [0, 1]))
+  (ev (mk (P [0, 1]) (P [1])) 0 (P [1]) (P [0, 1]) 0 (P [1]) 0 (P [x]) (P [1]) 0 0 0))
+
+-- F13. Genuine `1/t` with wrong normality Bézout data `(0, 1)`: only (3)
+#guard withDx (!checkResidue logη (mk (P [1]) (P [0, 1]))
+  (ev 0 0 (P [1]) (P [0, 1]) 0 (P [1]) 0 (P [1]) (P [1]) 0 0 0))
+-- F14. Genuine `1/t` with wrong coprimality Bézout data `(0, 0)`: only (4)
+#guard withDx (!checkResidue logη (mk (P [1]) (P [0, 1]))
+  (ev 0 0 (P [1]) (P [0, 1]) 0 (P [1]) 0 (P [x]) 0 0 0 0))
+end Risch.NonElemForgeries
+```
+
+### `Invariance.lean`
+
+```lean
+import Risch
+
+/-! P7.5 draft: the I-4 invariance lemma. -/
+
+namespace Risch
+
+open scoped Differential
+
+universe u
+
+/-- A ring isomorphism compatible with the derivations carries constants to constants. -/
+theorem constantsAlgClosed_of_equiv {F F' : Type u} [Field F] [Differential F] [Field F']
+    [Differential F'] (e : F ≃+* F') (he : ∀ x, e (x′) = (e x)′) (hC : ConstantsAlgClosed F) :
+    ConstantsAlgClosed F' := by
+  have : IsAlgClosed (Constants F) := hC
+  have hmem : ∀ c : Constants F, e c ∈ Constants F' := fun c => by
+    rw [mem_constants_iff, ← he, show (c : F)′ = 0 from c.2, map_zero]
+  let φ : Constants F ≃+* Constants F' :=
+    { toFun := fun c => ⟨e c, hmem c⟩
+      invFun := fun c => ⟨e.symm c, by
+        rw [mem_constants_iff]
+        apply e.injective
+        rw [he, RingEquiv.apply_symm_apply, map_zero]; exact c.2⟩
+      left_inv := fun c => Subtype.ext (e.symm_apply_apply c)
+      right_inv := fun c => Subtype.ext (e.apply_symm_apply c)
+      map_mul' := fun a b => Subtype.ext (by simp)
+      map_add' := fun a b => Subtype.ext (by simp) }
+  exact IsAlgClosed.of_ringEquiv _ _ φ
+
+/-- A Liouville form is carried along a ring isomorphism compatible with the derivations. -/
+theorem liouvilleForm_map {F F' : Type*} [Field F] [Differential F] [Field F'] [Differential F']
+    (e : F ≃+* F') (he : ∀ x, e (x′) = (e x)′) {f : F}
+    (h : ∃ (ι : Type) (_ : Fintype ι) (c : ι → F) (_ : ∀ i, (c i)′ = 0) (u : ι → F) (v : F),
+      f = ∑ i, c i * Differential.logDeriv (u i) + v′) :
+    ∃ (ι : Type) (_ : Fintype ι) (c : ι → F') (_ : ∀ i, (c i)′ = 0) (u : ι → F') (v : F'),
+      e f = ∑ i, c i * Differential.logDeriv (u i) + v′ := by
+  obtain ⟨ι, _, c, hc, u, v, rfl⟩ := h
+  refine ⟨ι, inferInstance, fun i => e (c i), fun i => by rw [← he, hc i, map_zero],
+    fun i => e (u i), e v, ?_⟩
+  simp only [map_add, map_sum, map_mul, Differential.logDeriv, map_div₀, he]
+
+/-- **I-4** (review P2–P3; ADR 0005 P7.5/P8): `HasElementaryIntegralAnyConstants` is invariant
+under a ring isomorphism compatible with the derivations, when the constants are algebraically
+closed (the case of the model `MO C n` and of every realization over an algebraically closed
+`C`). Through Phase 2's H7/H8: both sides are equivalent to a Liouville form. -/
+theorem hasElementaryIntegralAnyConstants_congr {F F' : Type u} [Field F] [CharZero F]
+    [Differential F] [Field F'] [Differential F'] (e : F ≃+* F') (he : ∀ x, e (x′) = (e x)′)
+    (hC : ConstantsAlgClosed F) (f : F) :
+    HasElementaryIntegralAnyConstants F f ↔ HasElementaryIntegralAnyConstants F' (e f) := by
+  have : CharZero F' := ⟨fun a b h => Nat.cast_injective (R := F) (by
+    simpa only [map_natCast] using congrArg e.symm h)⟩
+  have hC' := constantsAlgClosed_of_equiv e he hC
+  have he' : ∀ x, e.symm (x′) = (e.symm x)′ := fun x => by
+    apply e.injective; rw [he, RingEquiv.apply_symm_apply, RingEquiv.apply_symm_apply]
+  constructor
+  · intro h
+    exact (hasElementaryIntegral_of_liouville
+      (liouvilleForm_map e he (liouville_anyConstants hC h))).anyConstants
+  · intro h
+    have := (hasElementaryIntegral_of_liouville
+      (liouvilleForm_map e.symm he' (liouville_anyConstants hC' h))).anyConstants
+    rwa [RingEquiv.symm_apply_apply] at this
+
+end Risch
 ```
