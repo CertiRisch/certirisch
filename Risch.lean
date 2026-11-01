@@ -52,6 +52,7 @@ import Risch.Tower.Model
 import Risch.Tower.ModelOver
 import Risch.Tower.Realization
 import Risch.Tower.Regular
+import Risch.Tower.RegularIff
 import Risch.Tower.Uniqueness
 
 /-!
