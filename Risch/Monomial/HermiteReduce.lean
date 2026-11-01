@@ -440,6 +440,41 @@ lemma prod_fst_dvd_denP {ps : List (Poly K × ℕ)} (h : ∀ p ∈ ps, 1 ≤ p.2
     exact mul_dvd_mul (dvd_pow_self _ (by have := h p List.mem_cons_self; omega))
       (ih fun q hq => h q (List.mem_cons_of_mem _ hq))
 
+omit [CharZero K] in
+/-- `∏ sᵉ` and `∏ nᵉ` are coprime when the `q = s·n` are squarefree and pairwise coprime. -/
+lemma isCoprime_denP_split (η : Poly K) : ∀ {ps : List (Poly K × ℕ)},
+    (∀ p ∈ ps, Squarefree (τ p.1)) →
+    ps.Pairwise (fun a b => IsCoprime (τ a.1) (τ b.1)) →
+    IsCoprime (τ (denP (ps.map fun p => (specialPart η p.1, p.2))))
+      (τ (denP (ps.map fun p => (p.1 / specialPart η p.1, p.2))))
+  | [], _, _ => by simpa [denP, toPoly_one] using isCoprime_one_left
+  | p :: ps, hsq, hpw => by
+    rw [List.pairwise_cons] at hpw
+    have hp := split_spec η p.1 (hsq p List.mem_cons_self)
+    have hs_dvd : τ (specialPart η p.1) ∣ τ p.1 := hp.1 ▸ dvd_mul_right _ _
+    have hn_dvd : τ (p.1 / specialPart η p.1) ∣ τ p.1 := hp.1 ▸ dvd_mul_left _ _
+    -- the factors of the rest
+    have hrest : ∀ q ∈ ps, τ (specialPart η q.1) ∣ τ q.1 ∧ τ (q.1 / specialPart η q.1) ∣ τ q.1 :=
+      fun q hq => by
+        have := split_spec η q.1 (hsq q (List.mem_cons_of_mem _ hq))
+        exact ⟨this.1 ▸ dvd_mul_right _ _, this.1 ▸ dvd_mul_left _ _⟩
+    have h1 : IsCoprime (τ (specialPart η p.1))
+        (τ (denP (ps.map fun p => (p.1 / specialPart η p.1, p.2)))) :=
+      (isCoprime_toPoly_denP fun q hq => by
+        obtain ⟨q', hq', rfl⟩ := List.mem_map.mp hq
+        exact (((hpw.1 q' hq').of_isCoprime_of_dvd_left hs_dvd).of_isCoprime_of_dvd_right
+          (hrest q' hq').2).symm).symm
+    have h2 : IsCoprime (τ (denP (ps.map fun p => (specialPart η p.1, p.2))))
+        (τ (p.1 / specialPart η p.1)) :=
+      isCoprime_toPoly_denP fun q hq => by
+        obtain ⟨q', hq', rfl⟩ := List.mem_map.mp hq
+        exact (((hpw.1 q' hq').of_isCoprime_of_dvd_left hn_dvd).of_isCoprime_of_dvd_right
+          (hrest q' hq').1).symm
+    have ih := isCoprime_denP_split η (fun q hq => hsq q (List.mem_cons_of_mem _ hq)) hpw.2
+    simp only [List.map_cons, toPoly_denP_cons]
+    exact IsCoprime.mul_left (IsCoprime.mul_right (hp.2.2.2.pow) h1.pow_left)
+      (IsCoprime.mul_right h2.pow_right ih)
+
 end Risch.Poly
 
 namespace Risch.RatFn
@@ -468,5 +503,122 @@ def hermiteReduceM (η : Poly K) (f : RatFn K) : RatFn K × RatFn K × RatFn K :
   let hd := (pN.map Prod.fst).prod
   let h : RatFn K := if hh : hd = 0 then 0 else ⟨gh.2, hd, hh⟩
   (gh.1.normalize, h.normalize, r.normalize)
+
+/-! ### The spec -/
+
+local notation "ι" => algebraMap (Polynomial K) (RatFunc K)
+local notation "τ" => CPolynomial.toPoly
+local notation "Δ" η => monomialDerivation (algebraMap (Polynomial K) (RatFunc K) η)
+
+/-- **P4-H (executable agreement), as signed off** (ADR 0005, S23 and "P4 design"; Bronstein
+Thm 5.3.1, pp.138–139): `f = Δg + h + r` with `h` simple, `r` reduced, and the
+denominators of `g`, `h`, `r` dividing that of `f`. -/
+theorem hermiteReduceM_spec [CharZero K] (η : Poly K) (f : RatFn K) :
+    let (g, h, r) := hermiteReduceM η f
+    f.toRatFunc = (Δ (CompPoly.CPolynomial.toPoly η)) g.toRatFunc + h.toRatFunc + r.toRatFunc ∧
+      IsSimpleElt (CompPoly.CPolynomial.toPoly η) h.toRatFunc ∧
+      IsReducedElt (CompPoly.CPolynomial.toPoly η) r.toRatFunc ∧
+      g.toRatFunc.denom ∣ f.toRatFunc.denom ∧
+      h.toRatFunc.denom ∣ f.toRatFunc.denom ∧
+      r.toRatFunc.denom ∣ f.toRatFunc.denom := by
+  set f' := f.normalize with hf'
+  have hfn : f.toRatFunc = ι (τ f'.num) / ι (τ f'.den) := by
+    rw [← toRatFunc_normalize f, toRatFunc_def]
+  have hred := normalize_isReduced f
+  have hDdvd : τ f'.den ∣ f.toRatFunc.denom := by
+    rw [hfn]
+    exact dvd_denom_div_of_isCoprime (Poly.toPoly_ne_zero f'.den_ne_zero)
+      (Poly.isCoprime_of_gcdMonic_eq_one hred.2)
+  have hmon : (τ f'.den).Monic := (CPolynomial.monic_toPoly_iff _).mp hred.1
+  have hd0 : τ f'.den ≠ 0 := hmon.ne_zero
+  -- Yun's factorization
+  obtain ⟨hprod, hsqf, hpw⟩ := squarefreeFactor_spec (squarefreeFactor_eq_some f'.den_ne_zero)
+  rw [hmon.leadingCoeff, Polynomial.C_1, one_mul] at hprod
+  set ps := withExp 1 (yun f'.den) with hps
+  have hd : τ f'.den = τ (denP ps) := by rw [hprod, toPoly_denP_withExp]
+  have hps_sq : ∀ p ∈ ps, Squarefree (τ p.1) := fun p hp => hsqf _ (mem_withExp hp).1
+  have hps_pw : ps.Pairwise (fun a b => IsCoprime (τ a.1) (τ b.1)) := pairwise_withExp hpw
+  -- the special and normal parts
+  set pS := ps.map fun p => (specialPart η p.1, p.2) with hpS
+  set pN := ps.map fun p => (p.1 / specialPart η p.1, p.2) with hpN
+  have hsplit : ∀ p ∈ ps, τ p.1 = τ (specialPart η p.1) * τ (p.1 / specialPart η p.1) ∧
+      IsSpecialPoly (τ η) (τ (specialPart η p.1)) ∧
+      IsNormalPoly (τ η) (τ (p.1 / specialPart η p.1)) ∧
+      IsCoprime (τ (specialPart η p.1)) (τ (p.1 / specialPart η p.1)) :=
+    fun p hp => split_spec η p.1 (hps_sq p hp)
+  have hdsn := toPoly_denP_map_mul ps (specialPart η) (fun q => q / specialPart η q)
+    fun p hp => (hsplit p hp).1
+  beta_reduce at hdsn
+  rw [← hpS, ← hpN] at hdsn
+  have hds_sp : IsSpecialPoly (τ η) (τ (denP pS)) := isSpecialPoly_denP η fun p hp => by
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    exact (hsplit q hq).2.1
+  have hpN_norm : ∀ p ∈ pN, IsNormalPoly (τ η) (τ p.1) ∧ 1 ≤ p.2 := fun p hp => by
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    exact ⟨(hsplit q hq).2.2.1, (mem_withExp hq).2⟩
+  have hpN_pw : pN.Pairwise (fun a b => IsCoprime (τ a.1) (τ b.1)) := by
+    rw [hpN, List.pairwise_map]
+    refine hps_pw.imp_of_mem fun {a b} ha hb hab => ?_
+    have ha' := (hsplit a ha).1
+    have hb' := (hsplit b hb).1
+    exact (hab.of_isCoprime_of_dvd_left (ha' ▸ dvd_mul_left _ _)).of_isCoprime_of_dvd_right
+      (hb' ▸ dvd_mul_left _ _)
+  have hcop : IsCoprime (τ (denP pN)) (τ (denP pS)) := (isCoprime_denP_split η hps_sq hps_pw).symm
+  have hdsn0 : τ (denP pS) * τ (denP pN) ≠ 0 := by rw [← hdsn, ← hd]; exact hd0
+  have hds0 : τ (denP pS) ≠ 0 := left_ne_zero_of_mul hdsn0
+  have hdn0 : τ (denP pN) ≠ 0 := right_ne_zero_of_mul hdsn0
+  have hb := bezout_spec hcop
+  set b := bezout (denP pN) (denP pS)
+  -- the list loop on the normal part
+  obtain ⟨hl, hlg⟩ := hlist_spec η pN 1 (f'.num * b.2) (by rw [toPoly_one]; exact one_ne_zero)
+    hpN_norm hpN_pw (fun _ _ => by rw [toPoly_one]; exact isCoprime_one_left)
+  have hPi : IsNormalPoly (τ η) (τ (pN.map Prod.fst).prod) :=
+    isNormalPoly_prod_fst η (fun p hp => (hpN_norm p hp).1) hpN_pw
+  have hPi0 : τ (pN.map Prod.fst).prod ≠ 0 := hPi.ne_zero
+  have hPidvd : τ (pN.map Prod.fst).prod ∣ τ (denP pN) :=
+    prod_fst_dvd_denP fun p hp => (hpN_norm p hp).2
+  -- the three outputs
+  have hdsP : denP pS ≠ 0 := Poly.ne_zero_of_toPoly_ne_zero hds0
+  have hPiP : (pN.map Prod.fst).prod ≠ 0 := Poly.ne_zero_of_toPoly_ne_zero hPi0
+  have eg : (hermiteReduceM η f).1.toRatFunc = (hlist η 1 pN (f'.num * b.2)).1.toRatFunc := by
+    simp only [hermiteReduceM, toRatFunc_normalize]; rfl
+  have eh : (hermiteReduceM η f).2.1.toRatFunc =
+      ι (τ (hlist η 1 pN (f'.num * b.2)).2) / ι (τ (pN.map Prod.fst).prod) := by
+    simp only [hermiteReduceM, toRatFunc_normalize]
+    rw [dite_eq_right hPiP]; rfl
+  have er : (hermiteReduceM η f).2.2.toRatFunc = ι (τ (f'.num * b.1)) / ι (τ (denP pS)) := by
+    simp only [hermiteReduceM, toRatFunc_normalize]
+    rw [dite_eq_right hdsP]; rfl
+  show f.toRatFunc = (Δ (τ η)) (hermiteReduceM η f).1.toRatFunc +
+      (hermiteReduceM η f).2.1.toRatFunc + (hermiteReduceM η f).2.2.toRatFunc ∧
+    IsSimpleElt (τ η) (hermiteReduceM η f).2.1.toRatFunc ∧
+    IsReducedElt (τ η) (hermiteReduceM η f).2.2.toRatFunc ∧
+    (hermiteReduceM η f).1.toRatFunc.denom ∣ f.toRatFunc.denom ∧
+    (hermiteReduceM η f).2.1.toRatFunc.denom ∣ f.toRatFunc.denom ∧
+    (hermiteReduceM η f).2.2.toRatFunc.denom ∣ f.toRatFunc.denom
+  rw [eg, eh, er]
+  have hdS : τ (denP pS) ∣ f.toRatFunc.denom :=
+    (Dvd.intro _ (hdsn.symm.trans hd.symm)).trans hDdvd
+  have hdN : τ (denP pN) ∣ f.toRatFunc.denom :=
+    (Dvd.intro_left _ (hdsn.symm.trans hd.symm)).trans hDdvd
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · -- the equation
+    have inj := IsFractionRing.injective (Polynomial K) (RatFunc K)
+    have hS : ι (τ (denP pS)) ≠ 0 := (map_ne_zero_iff _ inj).mpr hds0
+    have hN : ι (τ (denP pN)) ≠ 0 := (map_ne_zero_iff _ inj).mpr hdn0
+    rw [toPoly_one, map_one, one_mul, one_mul] at hl
+    rw [← hl, hfn, hd, hdsn]
+    have hb' := congrArg ι hb
+    simp only [map_add, map_mul, map_one] at hb'
+    rw [toPoly_mul, toPoly_mul, map_mul, map_mul, map_mul]
+    field_simp
+    linear_combination (-ι (τ f'.num)) * hb'
+  · exact hPi.of_dvd (RatFunc.denom_div_dvd _ _)
+  · exact hds_sp.of_dvd hds0 (RatFunc.denom_div_dvd _ _)
+  · obtain ⟨a, ha⟩ := hlg
+    rw [ha]
+    exact (RatFunc.denom_div_dvd _ _).trans hdN
+  · exact (RatFunc.denom_div_dvd _ _).trans (hPidvd.trans hdN)
+  · exact (RatFunc.denom_div_dvd _ _).trans hdS
 
 end Risch.RatFn
