@@ -193,4 +193,61 @@ theorem monicConstCoeffs_of_roots {η a d : k[X]} (hd : IsNormalPoly η d)
 
 end Product
 
+/-! ## Constant residues at a normal irreducible, by valuations -/
+
+section Residue
+
+open IsDedekindDomain WithZero
+
+local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
+
+theorem squarefree_of_isNormalPoly {η d : k[X]} (hd : IsNormalPoly η d) : Squarefree d := by
+  intro x hx
+  obtain ⟨y, rfl⟩ := hx
+  apply hd.isUnit_of_dvd' (dvd_mul_of_dvd_left (dvd_mul_right x x) y)
+  rw [implicitDeriv_mul, implicitDeriv_mul]
+  exact dvd_add (dvd_mul_of_dvd_left (dvd_mul_right x x) _)
+    (dvd_mul_of_dvd_right (dvd_add (dvd_mul_right x _) (dvd_mul_right x _)) _)
+
+variable {p : k[X]} (hp : Irreducible p)
+
+local notation "ν" => valuationAt hp
+
+include hp
+
+/-- **Pole test** (the residue of `a/d` at `p` is `c`): for `d = p·w` with `p ∤ w`,
+`a/d − c·Dp/p` has no pole at `p` iff `p ∣ a − c·Dd`. -/
+theorem valuation_sub_logDeriv_le_one_iff (η a d w : k[X]) (hdw : d = p * w) (hw : ¬ p ∣ w)
+    (c : k) :
+    ν (ι a / ι d - algebraMap k (RatFunc k) c * ((Δ η) (ι p) / ι p)) ≤ 1 ↔
+      p ∣ a - C c * (𝒟 η) d := by
+  have hp0 : p ≠ 0 := hp.ne_zero
+  have hw0 : w ≠ 0 := fun h => hw (h ▸ dvd_zero p)
+  have inj := IsFractionRing.injective k[X] (RatFunc k)
+  have hP : ι p ≠ 0 := (map_ne_zero_iff _ inj).mpr hp0
+  have hW : ι w ≠ 0 := (map_ne_zero_iff _ inj).mpr hw0
+  set N := a - C c * (w * (𝒟 η) p)
+  have hx : ι a / ι d - algebraMap k (RatFunc k) c * ((Δ η) (ι p) / ι p) = ι N / (ι p * ι w) := by
+    rw [hdw, monomialDerivation_ι, RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C]
+    simp only [N, map_sub, map_mul]
+    field_simp
+  have hND : p ∣ a - C c * (𝒟 η) d ↔ p ∣ N := by
+    have : a - C c * (𝒟 η) d = N - p * (C c * (𝒟 η) w) := by
+      rw [hdw, implicitDeriv_mul]; ring
+    rw [this, dvd_sub_left (dvd_mul_right _ _)]
+  rw [hx, hND]
+  constructor
+  · intro h
+    by_contra hN
+    rw [map_div₀, map_mul, (valuation_algebraMap_eq_one_iff hp N).mpr hN,
+      (valuation_algebraMap_eq_one_iff hp w).mpr hw, valuation_algebraMap_self hp, mul_one,
+      one_div, ← exp_neg, neg_neg] at h
+    exact absurd (exp_le_exp.mp (h.trans (exp_zero (M := ℤ)).ge)) (by norm_num)
+  · rintro ⟨M, hM⟩
+    rw [hM, map_mul, mul_div_mul_left _ _ hP, map_div₀, (valuation_algebraMap_eq_one_iff hp w).mpr hw,
+      div_one]
+    exact valuation_algebraMap_le_one hp M
+
+end Residue
+
 end Risch
