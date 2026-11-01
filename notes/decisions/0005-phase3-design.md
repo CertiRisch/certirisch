@@ -1319,7 +1319,7 @@ step and Thm 4.4.3 are the largest parts.
 Scratch files (elaborated against `main` at `ecff7f8`; copied in Appendix E):
 - `~/scratch/p75/Tree.lean`: the tree, the chain and the soundness statements (`sorry` proofs);
 - `~/scratch/p75/ResidueNode.lean`: the residue node's evidence, an executable draft checker,
-  its soundness statement, and 16 forgery tests;
+  its soundness statement, and 15 forgery tests (F1–F14, F11 in two variants);
 - `~/scratch/p75/Invariance.lean`: the I-4 lemma, **proved**.
 
 ### 1. The tree (S16, redesigned)
