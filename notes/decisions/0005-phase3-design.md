@@ -1158,6 +1158,17 @@ factorizations).
 **Asked of the lead:** sign-off on S23 and the two statements, or changes.
 Nothing of P4 enters `Risch/` before that.
 
+**Lead's decision (2026-11-01).** S23 is signed off, with two added negative
+controls: **`t` is not special in `log x`**, and **`t + 1` is not special in
+`exp x`**.
+1. The `μ` clause is omitted, on condition that `hermite_exists` keeps the
+   divisibility clauses: the denominators of `g`, `h` and `r` divide `f`'s.
+   Confirmed: both statements keep all three.
+2. `Risch/Monomial/Hermite.lean` is approved. CLAUDE.md now says that the
+   sign-off rule covers any new definition a headline statement depends on, in
+   any directory.
+3. `IsCoprime` is approved.
+
 ## P3 status (2026-10-31)
 
 Library code on branch `p3-realizations`, all sorry-free, only the three standard
