@@ -2,6 +2,7 @@ import Risch.Monomial.HermiteReduce
 import Risch.Monomial.LogPart
 import Risch.Rational.RothsteinTrager
 import Risch.Monomial.AnyConstants
+import Risch.Monomial.Liouville
 import Risch.DifferentialAlgebra.MonomialExt
 
 /-!
@@ -636,5 +637,133 @@ theorem rothsteinTrager_monomial (η : k[X]) (hC : ConstantsAlgClosed k) {a d : 
         hqd (h.trans (hUd c)))
 
 end RT
+
+/-! ## Integration of reduced elements (Bronstein Thm 5.7.1) -/
+
+section Reduced
+
+variable [CharZero k]
+
+omit [CharZero k] in
+/-- An irreducible polynomial that is not normal is special (Bronstein p.92). -/
+theorem isSpecialPoly_of_irreducible_of_not_normal {η π : k[X]} (hπ : Irreducible π)
+    (hn : ¬ IsNormalPoly η π) : IsSpecialPoly η π := by
+  by_contra hs
+  exact hn ((hπ.coprime_iff_not_dvd).mpr hs)
+
+omit [CharZero k] in
+/-- A nonzero polynomial whose irreducible factors are all special is special. -/
+theorem isSpecialPoly_of_irreducible_factors {η x : k[X]}
+    (h : ∀ π, Irreducible π → π ∣ x → IsSpecialPoly η π) : IsSpecialPoly η x := by
+  induction x using UniqueFactorizationMonoid.induction_on_prime with
+  | h₁ => simp [IsSpecialPoly]
+  | h₂ y hy => exact IsSpecialPoly.of_isUnit hy
+  | h₃ a π _ hπ ih =>
+    exact (h π hπ.irreducible (dvd_mul_right π a)).mul
+      (ih fun ρ hρ hdvd => h ρ hρ (hdvd.trans (dvd_mul_left a π)))
+
+/-- **P5-7.1, as signed off** (ADR 0005, "P5 design"; Bronstein Thm 5.7.1, p.155), with
+algebraically closed constants and no new constants: a reduced `f` with an elementary integral
+over `k(t)` is `Δv + Σ cᵢ·Δuᵢ/uᵢ` with `v` reduced, `cᵢ` constants and `uᵢ` special. -/
+theorem reduced_integral_form (η : k[X]) (hnc : ModelNoNewConstants η) (hC : ConstantsAlgClosed k)
+    {f : RatFunc k} (hf : IsReducedElt η f)
+    (hint : HasElementaryIntegralAnyConstants (MonomialExt k η) (f : RatFunc k)) :
+    ∃ (v : RatFunc k) (cs : List (k × k[X])), IsReducedElt η v ∧
+      (∀ cu ∈ cs, cu.1′ = 0 ∧ cu.2 ≠ 0 ∧ IsSpecialPoly η cu.2) ∧
+      f = monomialDerivation (ι η) v +
+        (cs.map fun cu => RatFunc.C cu.1 * (monomialDerivation (ι η) (ι cu.2) / ι cu.2)).sum := by
+  classical
+  obtain ⟨ι', _, c, hc, u, v, hfL⟩ :=
+    liouville_anyConstants (constantsAlgClosed_monomialExt η hnc hC) hint
+  -- the constants are in `k`
+  have hck : ∀ i, ∃ c' : k, c'′ = 0 ∧ algebraMap k (RatFunc k) c' = (c i : RatFunc k) := fun i => by
+    obtain ⟨c', hc'⟩ := hnc (c i) (hc i)
+    refine ⟨c', ?_, hc'⟩
+    have h2 : (algebraMap k (MonomialExt k η) c')′ = 0 := by
+      have e : algebraMap k (MonomialExt k η) c' = c i := hc'
+      rw [e]; exact hc i
+    rw [deriv_algebraMap] at h2
+    exact (algebraMap k (MonomialExt k η)).injective (h2.trans (map_zero _).symm)
+  choose c' hc'0 hc'e using hck
+  let u' : ι' → RatFunc k := u
+  let v' : RatFunc k := v
+  have hf' : f = ∑ i, algebraMap k (RatFunc k) (c' i) *
+      (monomialDerivation (ι η) (u' i) / u' i) + monomialDerivation (ι η) v' := by
+    have e : ∀ i, c i = algebraMap k (MonomialExt k η) (c' i) := fun i => (hc'e i).symm
+    have := hfL
+    simp only [e, Differential.logDeriv] at this
+    exact this
+  -- `v` has no pole at a normal irreducible
+  have hvq : ∀ q (hq : Irreducible q), IsNormalPoly η q → valuationAt hq v' ≤ 1 := fun q hq hqn => by
+    have hn := not_dvd_implicitDeriv_of_isNormalPoly hq hqn
+    apply valuation_le_one_of_deriv_le η hq hn
+    rw [show monomialDerivation (ι η) v' = f - ∑ i, algebraMap k (RatFunc k) (c' i) *
+      (monomialDerivation (ι η) (u' i) / u' i) by rw [hf']; ring]
+    refine (Valuation.map_sub _ _ _).trans (max_le (((valuation_le_one_iff hq f).mpr
+      (not_dvd_denom_of_isReducedElt hq hqn hf)).trans ?_) (valuation_sum_logDeriv_le hq hn c' u'))
+    rw [← WithZero.exp_zero]; exact WithZero.exp_le_exp.mpr (by norm_num)
+  have hvred : IsReducedElt η v' := isSpecialPoly_of_irreducible_factors fun π hπ hdvd =>
+    isSpecialPoly_of_irreducible_of_not_normal hπ fun hπn =>
+      (valuation_le_one_iff hπ v').mp (hvq π hπ hπn) hdvd
+  -- group the logarithmic part over monic irreducibles
+  obtain ⟨P, dd, hP, hdd, hsum⟩ := exists_sum_logDeriv_eq η c' u'
+  have hdd0 := hdd hc'0
+  -- the coefficients at normal irreducibles vanish
+  have hnormal : ∀ p ∈ P, IsNormalPoly η p → dd p = 0 := fun p hpP hpn => by
+    have hp := (hP p hpP).1
+    have hn := not_dvd_implicitDeriv_of_isNormalPoly hp hpn
+    refine eq_zero_of_valuation_sum_le_one η hp (hP p hpP).2 hn P hP hpP dd ?_
+    have hfv : ∑ p ∈ P, algebraMap k (RatFunc k) (dd p) *
+        (monomialDerivation (ι η) (ι p) / ι p) = f - monomialDerivation (ι η) v' -
+        algebraMap k (RatFunc k) (∑ x, c' x * Differential.logDeriv (u' x).num.leadingCoeff) := by
+      rw [hf', hsum]; ring
+    rw [hfv]
+    refine (Valuation.map_sub _ _ _).trans (max_le ((Valuation.map_sub _ _ _).trans (max_le
+      ((valuation_le_one_iff hp f).mpr (not_dvd_denom_of_isReducedElt hp hpn hf))
+      (valuation_deriv_le_one hp η (hvq p hp hpn)))) (valuationAt_algebraMap_le_one hp _))
+  -- the output
+  let I := Finset.univ.filter fun i => (u' i).num.leadingCoeff ≠ 0
+  let Ps := P.filter fun p => ¬ IsNormalPoly η p
+  refine ⟨v', (I.toList.map fun i => (c' i, C (u' i).num.leadingCoeff)) ++
+    (Ps.toList.map fun p => (dd p, p)), hvred, ?_, ?_⟩
+  · intro cu hcu
+    rcases List.mem_append.mp hcu with h | h
+    · obtain ⟨i, hi, rfl⟩ := List.mem_map.mp h
+      have hi' := (Finset.mem_filter.mp (Finset.mem_toList.mp hi)).2
+      exact ⟨hc'0 i, C_ne_zero.mpr hi', IsSpecialPoly.of_isUnit (isUnit_C.mpr (IsUnit.mk0 _ hi'))⟩
+    · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp h
+      have hp' := Finset.mem_filter.mp (Finset.mem_toList.mp hp)
+      exact ⟨hdd0 p, (hP p hp'.1).1.ne_zero,
+        isSpecialPoly_of_irreducible_of_not_normal (hP p hp'.1).1 hp'.2⟩
+  · rw [hf', hsum, List.map_append, List.sum_append, List.map_map, List.map_map,
+      Finset.sum_map_toList, Finset.sum_map_toList]
+    have h1 : algebraMap k (RatFunc k) (∑ x, c' x * Differential.logDeriv (u' x).num.leadingCoeff) =
+        ∑ i ∈ I, RatFunc.C (c' i) * (monomialDerivation (ι η) (ι (C (u' i).num.leadingCoeff)) /
+          ι (C (u' i).num.leadingCoeff)) := by
+      rw [map_sum, ← Finset.sum_filter_add_sum_filter_not Finset.univ
+        fun i => (u' i).num.leadingCoeff ≠ 0]
+      have h0 : ∑ i ∈ Finset.univ.filter (fun i => ¬ (u' i).num.leadingCoeff ≠ 0),
+          algebraMap k (RatFunc k) (c' i * Differential.logDeriv (u' i).num.leadingCoeff) = 0 :=
+        Finset.sum_eq_zero fun i hi => by
+          rw [not_not.mp (Finset.mem_filter.mp hi).2, Differential.logDeriv_zero, mul_zero, map_zero]
+      rw [h0, add_zero]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [RatFunc.algebraMap_C, ← RatFunc.algebraMap_eq_C, monomialDerivation_div_algebraMap,
+        map_mul, RatFunc.algebraMap_eq_C]
+    have h2 : ∑ p ∈ P, algebraMap k (RatFunc k) (dd p) * (monomialDerivation (ι η) (ι p) / ι p) =
+        ∑ p ∈ Ps, RatFunc.C (dd p) * (monomialDerivation (ι η) (ι p) / ι p) := by
+      rw [← Finset.sum_filter_add_sum_filter_not P fun p => ¬ IsNormalPoly η p]
+      have h0 : ∑ p ∈ P.filter (fun p => ¬ ¬ IsNormalPoly η p),
+          algebraMap k (RatFunc k) (dd p) * (monomialDerivation (ι η) (ι p) / ι p) = 0 :=
+        Finset.sum_eq_zero fun p hp => by
+          have hp' := Finset.mem_filter.mp hp
+          rw [hnormal p hp'.1 (not_not.mp hp'.2), map_zero, zero_mul]
+      rw [h0, add_zero]
+      simp only [RatFunc.algebraMap_eq_C]; rfl
+    rw [h1, h2]
+    simp only [Function.comp_def]
+    ring
+
+end Reduced
 
 end Risch
