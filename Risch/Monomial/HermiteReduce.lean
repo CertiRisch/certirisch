@@ -108,6 +108,229 @@ def hlist (η : Poly K) : Poly K → List (Poly K × ℕ) → Poly K → RatFn K
 /-- The special part `gcd(q, Dq)` of a squarefree `q`. -/
 def specialPart (η q : Poly K) : Poly K := gcdMonic q (polyDM η q)
 
+/-! ### Specs through `toPoly` -/
+
+local notation "ι" => algebraMap (Polynomial K) (RatFunc K)
+local notation "τ" => CPolynomial.toPoly
+local notation "𝒟" η => Differential.implicitDeriv η
+local notation "Δ" η => monomialDerivation (algebraMap (Polynomial K) (RatFunc K) η)
+
+omit [Differential K] in
+/-- `toPoly` as a ring hom. -/
+noncomputable def toPolyHom : Poly K →+* Polynomial K where
+  toFun := CPolynomial.toPoly
+  map_one' := toPoly_one
+  map_mul' := toPoly_mul
+  map_zero' := toPoly_zero
+  map_add' := toPoly_add
+
+omit [Differential K] in
+@[simp] lemma toPolyHom_apply (p : Poly K) : toPolyHom p = CPolynomial.toPoly p := rfl
+
+omit [Differential K] in
+lemma toPoly_denP (ps : List (Poly K × ℕ)) :
+    CPolynomial.toPoly (denP ps) = (ps.map fun p => CPolynomial.toPoly p.1 ^ p.2).prod := by
+  rw [denP, ← toPolyHom_apply, map_list_prod, List.map_map]
+  simp [Function.comp_def]
+
+lemma toPoly_polyDM (η p : Poly K) :
+    CPolynomial.toPoly (polyDM η p) = (𝒟 (CPolynomial.toPoly η)) (CPolynomial.toPoly p) := by
+  have hmap : (CPolynomial.ofArray (p.val.map (·′))).toPoly =
+      Differential.mapCoeffs p.toPoly := by
+    ext i
+    rw [Differential.coeff_mapCoeffs, ← coeff_toPoly, ← coeff_toPoly, coeff_ofArray]
+    simp only [Array.getD_eq_getD_getElem?, Array.getElem?_map]
+    cases h : p.val[i]? with
+    | none =>
+      simp only [Option.map_none, Option.getD_none]
+      have : p.coeff i = 0 := by
+        simp [CPolynomial.coeff, CPolynomial.Raw.coeff, Array.getD_eq_getD_getElem?, h]
+      exact (Derivation.map_zero _).symm
+    | some c => simp only [Option.map_some, Option.getD_some]
+  rw [polyDM, toPoly_add, toPoly_mul, hmap, derivative_toPoly]
+  simp [Differential.implicitDeriv, smul_eq_mul, mul_comm]
+
+variable [CharZero K]
+
+/-- **Spec of one step.** -/
+lemma hstep_spec (η A U V : Poly K) (m : ℕ) (hm : m ≠ 0) (hU : CPolynomial.toPoly U ≠ 0)
+    (hV : CPolynomial.toPoly V ≠ 0)
+    (hcop : IsCoprime (CPolynomial.toPoly U * (𝒟 (CPolynomial.toPoly η)) (CPolynomial.toPoly V))
+      (CPolynomial.toPoly V)) :
+    ι (CPolynomial.toPoly A) / (ι (CPolynomial.toPoly U) * ι (CPolynomial.toPoly V) ^ (m + 1)) =
+      (Δ (CPolynomial.toPoly η)) (ι (CPolynomial.toPoly (hstep η A U V m).1) /
+        ι (CPolynomial.toPoly V) ^ m) +
+      ι (CPolynomial.toPoly (hstep η A U V m).2) /
+        (ι (CPolynomial.toPoly U) * ι (CPolynomial.toPoly V) ^ m) := by
+  set P := (CPolynomial.toPoly : Poly K → Polynomial K)
+  have hb := bezout_spec (p := U * polyDM η V) (q := V)
+    (by rw [toPoly_mul, toPoly_polyDM]; exact hcop)
+  rw [toPoly_mul, toPoly_polyDM] at hb
+  have hmK : (m : K) ≠ 0 := Nat.cast_ne_zero.mpr hm
+  have hc : Polynomial.C (-(m : K))⁻¹ * Polynomial.C (-(m : K)) = 1 := by
+    rw [← Polynomial.C_mul, inv_mul_cancel₀ (neg_ne_zero.mpr hmK), Polynomial.C_1]
+  have hmC : (-(m : Polynomial K)) = Polynomial.C (-(m : K)) := by simp
+  have key := hermite_step_eq (P η) (P A) (P (hstep η A U V m).1)
+    (P ((bezout (U * polyDM η V) V).2 * A + CPolynomial.C (-(m : K)) *
+      ((CPolynomial.C (-(m : K))⁻¹ * ((bezout (U * polyDM η V) V).1 * A)) / V) * U *
+      polyDM η V)) (P U) (P V) hU hV m (by
+      simp only [hstep, P, toPoly_sub, toPoly_mul, toPoly_add, C_toPoly, toPoly_div',
+        toPoly_polyDM]
+      rw [hmC]
+      linear_combination (P A) * hb + (P (bezout (U * polyDM η V) V).1) * (P A) * (P U) *
+        ((𝒟 (P η)) (P V)) * hc)
+  have h2 : P (hstep η A U V m).2 = P ((bezout (U * polyDM η V) V).2 * A +
+      CPolynomial.C (-(m : K)) * ((CPolynomial.C (-(m : K))⁻¹ *
+        ((bezout (U * polyDM η V) V).1 * A)) / V) * U * polyDM η V) -
+      P U * (𝒟 (P η)) (P (hstep η A U V m).1) := by
+    simp only [P, hstep, toPoly_sub, toPoly_mul, toPoly_polyDM]
+  rw [key, h2]
+
+omit [Differential K] [CharZero K] in
+lemma toRatFunc_fracPow (B V : Poly K) (j : ℕ) (hV : CPolynomial.toPoly V ≠ 0) :
+    (fracPow B V j).toRatFunc = ι (CPolynomial.toPoly B) / ι (CPolynomial.toPoly V) ^ j := by
+  have h : V ^ j ≠ 0 := fun h0 => pow_ne_zero j hV (by rw [← toPoly_pow, h0, toPoly_zero])
+  simp only [fracPow, h, ↓reduceDIte]
+  rw [RatFn.toRatFunc_def, toPoly_pow, map_pow]
+
+/-- `x` has a representation over the denominator `P`. -/
+def HasDen (P : Polynomial K) (x : RatFunc K) : Prop := ∃ a, x = ι a / ι P
+
+omit [DecidableEq K] [Differential K] [CharZero K] in
+lemma HasDen.add {P : Polynomial K} {x y : RatFunc K} (hx : HasDen P x) (hy : HasDen P y) :
+    HasDen P (x + y) := by
+  obtain ⟨a, rfl⟩ := hx
+  obtain ⟨b, rfl⟩ := hy
+  exact ⟨a + b, by rw [map_add, add_div]⟩
+
+omit [DecidableEq K] [Differential K] [CharZero K] in
+lemma HasDen.of_dvd {P Q : Polynomial K} (hQ : Q ≠ 0) (hPQ : P ∣ Q) {x : RatFunc K}
+    (hx : HasDen P x) : HasDen Q x := by
+  obtain ⟨a, rfl⟩ := hx
+  obtain ⟨c, rfl⟩ := hPQ
+  have hc : c ≠ 0 := right_ne_zero_of_mul hQ
+  have hP : P ≠ 0 := left_ne_zero_of_mul hQ
+  have inj := IsFractionRing.injective (Polynomial K) (RatFunc K)
+  refine ⟨a * c, ?_⟩
+  rw [map_mul, map_mul]
+  field_simp [(map_ne_zero_iff _ inj).mpr hc, (map_ne_zero_iff _ inj).mpr hP]
+
+omit [DecidableEq K] [Differential K] [CharZero K] in
+lemma HasDen.zero (P : Polynomial K) : HasDen P 0 := ⟨0, by simp⟩
+
+/-- **Spec of the inner loop**: `A/(U·Vᵐ⁺¹) = Δg + A'/(U·V)`, `g` over `Vᵐ`. -/
+lemma hinner_spec (η U V : Poly K) (hU : CPolynomial.toPoly U ≠ 0)
+    (hV : CPolynomial.toPoly V ≠ 0)
+    (hcop : IsCoprime (CPolynomial.toPoly U * (𝒟 (CPolynomial.toPoly η)) (CPolynomial.toPoly V))
+      (CPolynomial.toPoly V)) :
+    ∀ (m : ℕ) (A : Poly K),
+      ι (CPolynomial.toPoly A) / (ι (CPolynomial.toPoly U) * ι (CPolynomial.toPoly V) ^ (m + 1)) =
+        (Δ (CPolynomial.toPoly η)) (hinner η U V m A).1.toRatFunc +
+          ι (CPolynomial.toPoly (hinner η U V m A).2) /
+            (ι (CPolynomial.toPoly U) * ι (CPolynomial.toPoly V)) ∧
+      HasDen (CPolynomial.toPoly V ^ m) (hinner η U V m A).1.toRatFunc
+  | 0, A => by
+    refine ⟨?_, ?_⟩
+    · simp [hinner]
+    · simpa [hinner] using HasDen.zero _
+  | m + 1, A => by
+    obtain ⟨ih, ihd⟩ := hinner_spec η U V hU hV hcop m (hstep η A U V (m + 1)).2
+    have hs := hstep_spec η A U V (m + 1) (Nat.succ_ne_zero m) hU hV hcop
+    simp only [hinner, RatFn.toRatFunc_add, map_add, toRatFunc_fracPow _ _ _ hV]
+    refine ⟨?_, ?_⟩
+    · rw [hs, ih]; ring
+    · refine HasDen.add ⟨_, by rw [← map_pow]⟩ (ihd.of_dvd (pow_ne_zero _ hV)
+        (pow_dvd_pow _ (Nat.le_succ m)))
+
+omit [Differential K] [CharZero K] in
+lemma toPoly_denP_cons (p : Poly K × ℕ) (ps : List (Poly K × ℕ)) :
+    CPolynomial.toPoly (denP (p :: ps)) =
+      CPolynomial.toPoly p.1 ^ p.2 * CPolynomial.toPoly (denP ps) := by
+  simp [denP, toPoly_mul, toPoly_pow]
+
+omit [Differential K] [CharZero K] in
+lemma toPoly_denP_ne_zero {ps : List (Poly K × ℕ)}
+    (h : ∀ p ∈ ps, CPolynomial.toPoly p.1 ≠ 0) : CPolynomial.toPoly (denP ps) ≠ 0 := by
+  induction ps with
+  | nil => simp [denP, toPoly_one]
+  | cons p ps ih =>
+    have h1 : CPolynomial.toPoly p.1 ≠ 0 := h p List.mem_cons_self
+    have h2 : CPolynomial.toPoly (denP ps) ≠ 0 :=
+      ih fun q hq => h q (List.mem_cons_of_mem _ hq)
+    rw [toPoly_denP_cons]
+    exact _root_.mul_ne_zero (pow_ne_zero p.2 h1) (by exact h2)
+
+omit [Differential K] [CharZero K] in
+lemma isCoprime_toPoly_denP {ps : List (Poly K × ℕ)} {x : Polynomial K}
+    (h : ∀ p ∈ ps, IsCoprime (CPolynomial.toPoly p.1) x) :
+    IsCoprime (CPolynomial.toPoly (denP ps)) x := by
+  induction ps with
+  | nil => simpa [denP, toPoly_one] using isCoprime_one_left
+  | cons p ps ih =>
+    rw [toPoly_denP_cons]
+    exact IsCoprime.mul_left ((h p (by simp)).pow_left) (ih fun q hq => h q (by simp [hq]))
+
+omit [Differential K] [CharZero K] in
+lemma toPoly_prod_fst_cons (p : Poly K × ℕ) (ps : List (Poly K × ℕ)) :
+    CPolynomial.toPoly ((p :: ps).map Prod.fst).prod =
+      CPolynomial.toPoly p.1 * CPolynomial.toPoly (ps.map Prod.fst).prod := by
+  simp [toPoly_mul]
+
+/-- **Spec of the list loop**: `A/(W·∏ vᵉ) = Δg + A'/(W·∏ v)` for pairwise coprime normal
+`v`, `e ≥ 1`, and `W ≠ 0` coprime to every `v`; `g` is over `∏ vᵉ`. -/
+lemma hlist_spec (η : Poly K) : ∀ (ps : List (Poly K × ℕ)) (W A : Poly K),
+    CPolynomial.toPoly W ≠ 0 →
+    (∀ p ∈ ps, IsNormalPoly (CPolynomial.toPoly η) (CPolynomial.toPoly p.1) ∧ 1 ≤ p.2) →
+    ps.Pairwise (fun a b => IsCoprime (CPolynomial.toPoly a.1) (CPolynomial.toPoly b.1)) →
+    (∀ p ∈ ps, IsCoprime (CPolynomial.toPoly W) (CPolynomial.toPoly p.1)) →
+    ι (CPolynomial.toPoly A) / (ι (CPolynomial.toPoly W) * ι (CPolynomial.toPoly (denP ps))) =
+        (Δ (CPolynomial.toPoly η)) (hlist η W ps A).1.toRatFunc +
+          ι (CPolynomial.toPoly (hlist η W ps A).2) /
+            (ι (CPolynomial.toPoly W) * ι (CPolynomial.toPoly (ps.map Prod.fst).prod)) ∧
+      HasDen (CPolynomial.toPoly (denP ps)) (hlist η W ps A).1.toRatFunc
+  | [], W, A, _, _, _, _ => by
+    refine ⟨?_, ?_⟩
+    · simp [hlist, denP]
+    · simpa [hlist] using HasDen.zero _
+  | p :: ps, W, A, hW, hn, hpw, hcW => by
+    have hv := (hn p (by simp)).1
+    have he := (hn p (by simp)).2
+    have hrest : ∀ q ∈ ps, IsNormalPoly (τ η) (τ q.1) ∧ 1 ≤ q.2 := fun q hq => hn q (by simp [hq])
+    have hpw' := List.pairwise_cons.mp hpw
+    have hv0 : τ p.1 ≠ 0 := hv.ne_zero
+    have hR0 : τ (denP ps) ≠ 0 := toPoly_denP_ne_zero fun q hq => (hrest q hq).1.ne_zero
+    have hRv : IsCoprime (τ (denP ps)) (τ p.1) :=
+      isCoprime_toPoly_denP fun q hq => (hpw'.1 q hq).symm
+    have hU : τ (W * denP ps) ≠ 0 := by rw [toPoly_mul]; exact _root_.mul_ne_zero hW hR0
+    have hcop : IsCoprime (τ (W * denP ps) * (𝒟 (τ η)) (τ p.1)) (τ p.1) := by
+      rw [toPoly_mul]
+      exact IsCoprime.mul_left (IsCoprime.mul_left (hcW p (by simp)) hRv) hv.symm
+    obtain ⟨hi, hid⟩ := hinner_spec η (W * denP ps) p.1 hU hv0 hcop (p.2 - 1) A
+    obtain ⟨ih, ihd⟩ := hlist_spec η ps (W * p.1) (hinner η (W * denP ps) p.1 (p.2 - 1) A).2
+      (by rw [toPoly_mul]; exact _root_.mul_ne_zero hW hv0) hrest hpw'.2
+      (fun q hq => by rw [toPoly_mul]; exact IsCoprime.mul_left (hcW q (by simp [hq])) (hpw'.1 q hq))
+    have hpe : p.2 - 1 + 1 = p.2 := Nat.sub_add_cancel he
+    rw [hpe] at hi
+    simp only [hlist, RatFn.toRatFunc_add, map_add]
+    have hd : τ (denP (p :: ps)) = τ p.1 ^ p.2 * τ (denP ps) := toPoly_denP_cons p ps
+    refine ⟨?_, ?_⟩
+    · rw [hd, toPoly_prod_fst_cons]
+      have e1 : ι (τ A) / (ι (τ W) * ι (τ p.1 ^ p.2 * τ (denP ps))) =
+          ι (τ A) / (ι (τ (W * denP ps)) * ι (τ p.1) ^ p.2) := by
+        simp only [toPoly_mul, map_mul, map_pow]; ring
+      have e2 : ι (τ (hinner η (W * denP ps) p.1 (p.2 - 1) A).2) /
+          (ι (τ (W * denP ps)) * ι (τ p.1)) =
+          ι (τ (hinner η (W * denP ps) p.1 (p.2 - 1) A).2) /
+            (ι (τ (W * p.1)) * ι (τ (denP ps))) := by
+        simp only [toPoly_mul, map_mul]; ring
+      rw [e1, hi, e2, ih]
+      simp only [toPoly_mul, map_mul]
+      ring
+    · have hd0 : τ (denP (p :: ps)) ≠ 0 := by rw [hd]; exact _root_.mul_ne_zero (pow_ne_zero _ hv0) hR0
+      refine HasDen.add (hid.of_dvd hd0 ?_) (ihd.of_dvd hd0 ?_)
+      · rw [hd]; exact (pow_dvd_pow _ (Nat.sub_le _ _)).trans (dvd_mul_right _ _)
+      · rw [hd]; exact dvd_mul_left _ _
+
 end Risch.Poly
 
 namespace Risch.RatFn
