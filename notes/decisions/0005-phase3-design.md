@@ -1314,6 +1314,88 @@ step and Thm 4.4.3 are the largest parts.
   P5-7.1 need `k̄` in their statements);
 - the S15 completeness-evidence proposal (defer to P12).
 
+## P5 status (2026-11-01)
+
+The lead signed off S24 and the three statements on 2026-11-01, with the conditions below.
+- **"No new constants": Bronstein's standing assumptions** (lead's item 1). Ch. 5 does
+  *not* assume `Const(k(t)) = Const(k)`. §5.6 opens with only "let `(k, D)` be a
+  differential field and `t` a monomial over `k`" (p.147), and Def. 3.4.1 of a monomial
+  (transcendental, `Dt ∈ k[t]`) says nothing about constants.
+  - Thm 5.7.1 (p.155) works with `C = Const(k(t))` explicitly.
+  - Lemma 5.6.2 (p.148) applies Thm 5.5.1 to `k(t)` and concludes `residue ∈ Const(k)`.
+    That identifies `Const(k(t))` with `Const(k)` without saying so.
+  - Our `hnc` makes the identification an explicit hypothesis. It holds in every regular
+    tower.
+- **`r ≠ 0`** (lead's condition): `monoRTResultant_ne_zero` (for coprime `a, d`; normality
+  is not needed) is used in `rothsteinTrager_monomial`, the theorem that consumes
+  `MonicConstCoeffs`. Tests: `MonicConstCoeffs 0` holds trivially; `r ≠ 0` on a test
+  input; **control: without coprimality `r = 0` occurs** (`a = d = t`, `Dt = 0`).
+
+**Proved, sorry-free, standard axioms only** (`Risch/Monomial/ResidueCriterion.lean`):
+- S24: `monoRTResultant`, `MonicConstCoeffs`, `monoRTResultant_ne_zero`.
+- **`rothsteinTrager_monomial`** (P5-RT), as signed off. The signature matches the
+  signed-off text; `hdeg` is accepted but not needed.
+- **`reduced_integral_form`** (P5-7.1), as signed off.
+- `residue_criterion_of_constantsAlgClosed`: P5-ii **with the extra hypothesis
+  `ConstantsAlgClosed k`**.
+- Supporting lemmas:
+  - `map_monoRTResultant`: the product formula `r = lc(d)ᴺ·∏ (a(β) − z·Dd(β))` over a
+    splitting field;
+  - `monicConstCoeffs_of_roots`;
+  - `valuation_sub_logDeriv_le_one_iff`: the pole test, "residue `c` at `p` iff
+    `p ∣ a − c·Dd`";
+  - `exists_const_residue`: Lemmas 5.6.1–5.6.2 by Phase 2's valuations, with no residue
+    rings;
+  - `exists_root_residue`, `exists_root_dvd`;
+  - `constantsAlgClosed_monomialExt`;
+  - `squarefree_of_isNormalPoly`.
+
+**Tests** (`Test/ResidueCriterion.lean`): the S24 tests, the `r ≠ 0` tests, a
+Rothstein–Trager instance (`∫ (1/x)/log x`), and **`li_not_elementary`**: `∫ 1/log x`
+has no elementary integral over `Q̄(x)(log x)`, by the criterion.
+
+**Not proved: the signed-off general `residue_criterion` (without `ConstantsAlgClosed`).**
+The proof needs Bronstein's constant-extension step (p.146): pass from `k(t)` to
+`C̄k(t)` and carry the elementary integral (S8) across.
+- Phase 2's H7 does this only when the constants are already algebraically closed.
+- In general, the constants of the elementary extension `L` (or of
+  `M = k(t)⟮Const L⟯`) must be shown algebraic over `Const(k)` after specialization, and
+  `M` must be identified with a model `k'(t)` (`t` transcendental over `k'`) before the
+  valuation argument applies.
+- This is new infrastructure, roughly 2–4 weeks. My P5 draft underestimated it: it said
+  the finite splitting field of `r·d` would suffice, but that handles only the roots of
+  `r`, not Liouville's constants.
+
+Nothing downstream needs the general form:
+- negative results are about realizations over an algebraically closed `C`
+  (`risch_sound`, `checkNonElem_sound`);
+- completeness (P13) runs on models over such `C`;
+- the `li` example is over `Q̄`.
+
+**Asked of the lead** (a change to a signed-off statement, so I stopped here):
+- **A (recommended).** Amend `residue_criterion` to take `ConstantsAlgClosed k`, as
+  already proved (`residue_criterion_of_constantsAlgClosed`). The general form becomes
+  an optional later task.
+- **B.** Keep the general statement and build the constant-extension step now
+  (about 2–4 weeks; it would get its own short design note).
+
+**Proposed for `Examples/` (needs sign-off; lead's note).** "`li` is not elementary":
+1. Model form, now:
+   ```lean
+   theorem li_not_elementary :
+       letI : Differential (AlgebraicClosure ℚ) := ⟨0⟩
+       ¬ HasElementaryIntegralAnyConstants
+         (MonomialExt (RatFunc (AlgebraicClosure ℚ)) (C (1 / RatFunc.X)))
+         (RatFunc.X⁻¹ : RatFunc (RatFunc (AlgebraicClosure ℚ)))
+   ```
+   This is proved in `Test/ResidueCriterion.lean`, where it uses section variables
+   `[Differential Q̄] [Fact (∀ c, c′ = 0)]`. The `Examples/` form would fix the zero
+   derivation as above.
+2. Realization form, once the invariance under differential `C`-isomorphisms (I-4,
+   P7.5/P8) exists: for the tower `log x` and every realization `ρ` over an algebraically
+   closed `C`, `¬ HasElementaryIntegralAnyConstants L (ρ.ρ (1/t))`. It transfers form 1
+   through `Realization.equivModel`.
+
 ## P4 status (2026-11-01)
 
 P4 is done on branch `p4-hermite`. Both signed-off statements are proved, sorry-free,
