@@ -532,6 +532,109 @@ theorem exists_root_dvd {η a d q : k[X]} (hd : IsNormalPoly η d)
   rw [← hmin] at hdvd
   exact (dvd_mul_right q _).trans hdvd
 
+omit [CharZero k] hC in
+/-- `ν_q(Δu/u) ≤ 1` when `q ∤ u` (a polynomial `u`). -/
+theorem valuation_logDeriv_le_one_of_not_dvd (η : k[X]) {q u : k[X]} (hq : Irreducible q)
+    (hqu : ¬ q ∣ u) :
+    valuationAt hq (monomialDerivation (ι η) (ι u) / ι u) ≤ 1 := by
+  rw [map_div₀, (valuation_algebraMap_eq_one_iff hq u).mpr hqu, div_one]
+  exact valuation_deriv_le_one hq η (valuation_algebraMap_le_one hq u)
+
+omit hC in
+/-- **P5-RT, as signed off** (ADR 0005, "P5 design"; Bronstein Thm 5.6.1(i)–(ii) with
+formula (5.8), pp.149–150), with algebraically closed constants: if the monic part of
+`r = res_t(d, a − z·Dd)` has constant coefficients, then `a/d − Σ c·Du/u ∈ k[t]`, the sum
+over the (constant) roots `c` of `r`, with `u = gcd(d, a − c·Dd)`. (`hdeg` is part of the
+signed-off statement; the proof does not need it.) -/
+theorem rothsteinTrager_monomial (η : k[X]) (hC : ConstantsAlgClosed k) {a d : k[X]}
+    (hd : IsNormalPoly η d) (hcop : IsCoprime a d) (_hdeg : a.degree < d.degree)
+    (hr : MonicConstCoeffs (monoRTResultant η a d)) :
+    ∃ cs : List (k × k[X]), (∀ cu ∈ cs, cu.1′ = 0 ∧ cu.2 ≠ 0 ∧
+        cu.2 ∣ d ∧ cu.2 ∣ a - C cu.1 * (𝒟 η) d ∧
+        ∀ w, w ∣ d → w ∣ a - C cu.1 * (𝒟 η) d → w ∣ cu.2) ∧
+      ι a / ι d - (cs.map fun cu => RatFunc.C cu.1 *
+        (monomialDerivation (ι η) (ι cu.2) / ι cu.2)).sum ∈ (algebraMap k[X] (RatFunc k)).range := by
+  classical
+  have hr0 := monoRTResultant_ne_zero η hcop
+  obtain ⟨QC, -, hQC⟩ := exists_monic_lift hr hr0
+  have hd0 : d ≠ 0 := hd.ne_zero
+  have hsq := squarefree_of_isNormalPoly hd
+  set S : Finset k := (QC.roots.map Subtype.val).toFinset
+  let U : k → k[X] := fun c => EuclideanDomain.gcd d (a - C c * (𝒟 η) d)
+  have hU0 : ∀ c, U c ≠ 0 := fun c h0 => hd0 (EuclideanDomain.gcd_eq_zero_iff.mp h0).1
+  have hUd : ∀ c, U c ∣ d := fun c => EuclideanDomain.gcd_dvd_left _ _
+  refine ⟨S.toList.map fun c => (c, U c), ?_, ?_⟩
+  · intro cu hcu
+    obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hcu
+    have hcS : c ∈ S := Finset.mem_toList.mp hc
+    obtain ⟨c', -, rfl⟩ := Multiset.mem_map.mp (Multiset.mem_toFinset.mp hcS)
+    exact ⟨c'.2, hU0 _, hUd _, EuclideanDomain.gcd_dvd_right _ _,
+      fun w h1 h2 => EuclideanDomain.dvd_gcd h1 h2⟩
+  · rw [List.map_map]
+    have hsum : ((S.toList.map ((fun cu : k × k[X] => RatFunc.C cu.1 *
+        (monomialDerivation (ι η) (ι cu.2) / ι cu.2)) ∘ fun c => (c, U c))).sum) =
+        ∑ c ∈ S, RatFunc.C c * (monomialDerivation (ι η) (ι (U c)) / ι (U c)) := by
+      exact Finset.sum_map_toList S _
+    rw [hsum]
+    set x := ι a / ι d - ∑ c ∈ S, RatFunc.C c * (monomialDerivation (ι η) (ι (U c)) / ι (U c))
+    refine ⟨x.num, (eq_algebraMap_num_of_valuation_le_one fun q hq => ?_).symm⟩
+    have hCle : ∀ c : k, valuationAt hq (RatFunc.C c) ≤ 1 := fun c => by
+      rw [← RatFunc.algebraMap_eq_C]; exact valuation_algebraMap_const_le_one hq c
+    by_cases hqd : q ∣ d
+    · -- a pole of `a/d`: cancelled by the term of the residue `c_q`
+      obtain ⟨cq, hcq, hdvd⟩ := exists_root_dvd hC hd hr0 hQC hq hqd
+      have hcqS : (cq : k) ∈ S := Multiset.mem_toFinset.mpr (Multiset.mem_map_of_mem _ hcq)
+      obtain ⟨w, hw⟩ := hqd
+      have hqw : ¬ q ∣ w := fun ⟨y, hy⟩ => hq.not_isUnit (hsq q ⟨y, by rw [hw, hy, mul_assoc]⟩)
+      have hqn : ¬ q ∣ (𝒟 η) q :=
+        not_dvd_implicitDeriv_of_isNormalPoly hq (hd.of_dvd ⟨w, hw⟩)
+      -- `q ∣ U c` exactly when `c = c_q`
+      have hqU : ∀ c, q ∣ U c → c = cq := fun c h => by
+        by_contra hne
+        have h1 : q ∣ a - C c * (𝒟 η) d := h.trans (EuclideanDomain.gcd_dvd_right _ _)
+        have h2 : q ∣ C ((cq : k) - c) * (𝒟 η) d := by
+          have := dvd_sub h1 hdvd
+          rw [show a - C c * (𝒟 η) d - (a - C (cq : k) * (𝒟 η) d) =
+            C ((cq : k) - c) * (𝒟 η) d by rw [C_sub]; ring] at this
+          exact this
+        have hu : IsUnit (C ((cq : k) - c)) := isUnit_C.mpr (IsUnit.mk0 _ (sub_ne_zero.mpr (Ne.symm hne)))
+        have h3 : q ∣ (𝒟 η) d := (hu.dvd_mul_left).mp h2
+        exact hq.not_isUnit (hd.isUnit_of_dvd' ⟨w, hw⟩ h3)
+      have hUq : q ∣ U cq := EuclideanDomain.dvd_gcd ⟨w, hw⟩ hdvd
+      -- `U c_q = q·w'` with `q ∤ w'`
+      obtain ⟨w', hw'⟩ := hUq
+      have hqw' : ¬ q ∣ w' := fun ⟨y, hy⟩ => hq.not_isUnit (hsq.squarefree_of_dvd (hUd cq) q
+        ⟨y, by rw [hw', hy, mul_assoc]⟩)
+      have hνU : valuationAt hq (ι (U cq)) = WithZero.exp (-(1 : ℤ)) := by
+        rw [hw', map_mul, map_mul, valuation_algebraMap_self hq,
+          (valuation_algebraMap_eq_one_iff hq w').mpr hqw', mul_one]
+      have hlog := valuation_logDeriv_sub_le_one hq η (map_ne_zero_iff _
+        (IsFractionRing.injective k[X] (RatFunc k)) |>.mpr (hU0 cq)) hνU
+      rw [Int.cast_one, one_mul] at hlog
+      have hpole := (valuation_sub_logDeriv_le_one_iff hq η a d w hw hqw cq).mpr hdvd
+      have hx : x = (ι a / ι d - algebraMap k (RatFunc k) cq *
+            (monomialDerivation (ι η) (ι q) / ι q)) -
+          RatFunc.C (cq : k) * (monomialDerivation (ι η) (ι (U cq)) / ι (U cq) -
+            monomialDerivation (ι η) (ι q) / ι q) -
+          ∑ c ∈ S.erase cq, RatFunc.C c * (monomialDerivation (ι η) (ι (U c)) / ι (U c)) := by
+        simp only [x, ← Finset.add_sum_erase S _ hcqS, RatFunc.algebraMap_eq_C]
+        ring
+      rw [hx]
+      refine (Valuation.map_sub _ _ _).trans (max_le ((Valuation.map_sub _ _ _).trans (max_le hpole
+        ?_)) (Valuation.map_sum_le _ fun c hc => ?_))
+      · rw [map_mul]; exact mul_le_one' (hCle _) hlog
+      · rw [map_mul]
+        refine mul_le_one' (hCle _) (valuation_logDeriv_le_one_of_not_dvd η hq fun h => ?_)
+        exact (Finset.mem_erase.mp hc).1 (hqU c h)
+    · -- no pole of `a/d`, and no pole of the logarithmic derivatives
+      have had : valuationAt hq (ι a / ι d) ≤ 1 := by
+        rw [map_div₀, (valuation_algebraMap_eq_one_iff hq d).mpr hqd, div_one]
+        exact valuation_algebraMap_le_one hq a
+      refine (Valuation.map_sub _ _ _).trans (max_le had (Valuation.map_sum_le _ fun c _ => ?_))
+      rw [map_mul]
+      exact mul_le_one' (hCle _) (valuation_logDeriv_le_one_of_not_dvd η hq fun h =>
+        hqd (h.trans (hUd c)))
+
 end RT
 
 end Risch
