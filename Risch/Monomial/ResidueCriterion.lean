@@ -248,6 +248,84 @@ theorem valuation_sub_logDeriv_le_one_iff (η a d w : k[X]) (hdw : d = p * w) (h
       div_one]
     exact valuation_algebraMap_le_one hp M
 
+omit [Differential k] in
+theorem valuation_algebraMap_const_le_one (c : k) : ν (algebraMap k (RatFunc k) c) ≤ 1 := by
+  rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C]
+  exact valuation_algebraMap_le_one hp _
+
+/-- **A constant residue from a Liouville form** (Bronstein Lemmas 5.6.1–5.6.2, pp.147–148,
+by valuations, with the constants in `k`): if `p₀ + a/d + h = Σ cᵢ·Δuᵢ/uᵢ + Δv` with
+constants `cᵢ ∈ k`, `p` normal irreducible dividing the squarefree `d`, and `h` without pole
+at `p`, then `p ∣ a − c·Dd` for the constant `c = Σ cᵢ·ν_p(uᵢ)`. -/
+theorem exists_const_residue [CharZero k] (η a d p₀ : k[X]) (h v : RatFunc k) {ι' : Type*}
+    [Fintype ι'] (c : ι' → k) (hc : ∀ i, (c i)′ = 0) (u : ι' → RatFunc k)
+    (hf : ι p₀ + ι a / ι d + h =
+      ∑ i, algebraMap k (RatFunc k) (c i) * ((Δ η) (u i) / u i) + (Δ η) v)
+    (hn : ¬ p ∣ (𝒟 η) p) (hpd : p ∣ d) (hsq : Squarefree d) (hh : ν h ≤ 1) :
+    ∃ c₀ : k, c₀′ = 0 ∧ p ∣ a - C c₀ * (𝒟 η) d := by
+  classical
+  obtain ⟨w, hw⟩ := hpd
+  have hpw : ¬ p ∣ w := fun ⟨y, hy⟩ =>
+    hp.not_isUnit (hsq p ⟨y, by rw [hw, hy, mul_assoc]⟩)
+  have hw0 : w ≠ 0 := fun h0 => hpw (h0 ▸ dvd_zero p)
+  have e1 : (exp (1 : ℤ) : ℤᵐ⁰) = (exp (-1 : ℤ))⁻¹ := by rw [← exp_neg, neg_neg]
+  have h1 : (1 : ℤᵐ⁰) ≤ exp 1 := by rw [← exp_zero]; exact exp_le_exp.mpr (by norm_num)
+  -- `a/d` has at most a simple pole
+  have had : ν (ι a / ι d) ≤ exp 1 := by
+    rw [map_div₀, hw, map_mul, map_mul, valuation_algebraMap_self hp,
+      (valuation_algebraMap_eq_one_iff hp w).mpr hpw, mul_one, e1, div_eq_mul_inv]
+    calc ν (ι a) * (exp (-1 : ℤ))⁻¹ ≤ 1 * (exp (-1 : ℤ))⁻¹ := by
+          gcongr; exact valuation_algebraMap_le_one hp a
+      _ = _ := one_mul _
+  -- the logarithmic sum has at most a simple pole
+  have hS : ν (∑ i, algebraMap k (RatFunc k) (c i) * ((Δ η) (u i) / u i)) ≤ exp 1 :=
+    Valuation.map_sum_le _ fun i _ => by
+      rw [map_mul]
+      calc ν (algebraMap k (RatFunc k) (c i)) * ν ((Δ η) (u i) / u i) ≤ 1 * exp 1 := by
+            gcongr
+            · exact valuation_algebraMap_const_le_one hp _
+            · exact valuation_logDeriv_le η hp hn _
+        _ = exp 1 := one_mul _
+  -- so `v` has no pole at `p`
+  have hDv : ν ((Δ η) v) ≤ exp 1 := by
+    have : (Δ η) v = ι p₀ + ι a / ι d + h -
+        ∑ i, algebraMap k (RatFunc k) (c i) * ((Δ η) (u i) / u i) := by rw [hf]; ring
+    rw [this]
+    refine (Valuation.map_sub _ _ _).trans (max_le ((Valuation.map_add _ _ _).trans (max_le
+      ((Valuation.map_add _ _ _).trans (max_le ((valuation_algebraMap_le_one hp _).trans h1) had))
+      (hh.trans h1))) hS)
+  have hv1 : ν ((Δ η) v) ≤ 1 :=
+    valuation_deriv_le_one hp η (valuation_le_one_of_deriv_le η hp hn hDv)
+  -- the orders of the `uᵢ`
+  let e : ι' → ℤ := fun i => if hu : u i = 0 then 0 else (exists_valuation_eq_exp hp hu).choose
+  have hterm : ∀ i, ν (algebraMap k (RatFunc k) (c i) *
+      ((Δ η) (u i) / u i - (e i : RatFunc k) * ((Δ η) (ι p) / ι p))) ≤ 1 := fun i => by
+    rw [map_mul]
+    refine mul_le_one' (valuation_algebraMap_const_le_one hp _) ?_
+    by_cases hu : u i = 0
+    · simp only [e, hu, ↓reduceDIte, Int.cast_zero, zero_mul, sub_zero, div_zero]
+      simp
+    · simp only [e, hu, ↓reduceDIte]
+      exact valuation_logDeriv_sub_le_one hp η hu (exists_valuation_eq_exp hp hu).choose_spec
+  refine ⟨∑ i, c i * (e i : k), ?_, ?_⟩
+  · rw [map_sum]
+    exact Finset.sum_eq_zero fun i _ => by rw [Derivation.leibniz, hc i, deriv_intCast]; simp
+  · rw [← valuation_sub_logDeriv_le_one_iff hp η a d w hw hpw]
+    have hid : ι a / ι d - algebraMap k (RatFunc k) (∑ i, c i * (e i : k)) *
+        ((Δ η) (ι p) / ι p) =
+        (∑ i, algebraMap k (RatFunc k) (c i) *
+          ((Δ η) (u i) / u i - (e i : RatFunc k) * ((Δ η) (ι p) / ι p))) + (Δ η) v - ι p₀ - h := by
+      rw [map_sum]
+      simp only [map_mul, map_intCast, mul_sub, Finset.sum_sub_distrib, Finset.sum_mul]
+      rw [show ∑ i, algebraMap k (RatFunc k) (c i) * ((Δ η) (u i) / u i) =
+        ι p₀ + ι a / ι d + h - (Δ η) v by rw [hf]; ring]
+      simp only [mul_assoc]
+      ring
+    rw [hid]
+    refine (Valuation.map_sub _ _ _).trans (max_le ((Valuation.map_sub _ _ _).trans (max_le
+      ((Valuation.map_add _ _ _).trans (max_le (Valuation.map_sum_le _ fun i _ => hterm i) hv1))
+      (valuation_algebraMap_le_one hp _))) hh)
+
 end Residue
 
 end Risch
