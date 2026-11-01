@@ -8,6 +8,7 @@ import Risch.DifferentialAlgebra.MonomialEquiv
 import Risch.DifferentialAlgebra.MonomialExt
 import Risch.DifferentialAlgebra.Restrict
 import Risch.Examples.Gaussian
+import Risch.Examples.Li
 import Risch.Examples.Positive
 import Risch.Monomial.AnyConstants
 import Risch.Monomial.Constants
@@ -19,6 +20,7 @@ import Risch.Monomial.Lift
 import Risch.Monomial.Liouville
 import Risch.Monomial.LogPart
 import Risch.Monomial.Normal
+import Risch.Monomial.ResidueCriterion
 import Risch.Monomial.Specialize
 import Risch.Monomial.Valuation
 import Risch.Rational.Complete

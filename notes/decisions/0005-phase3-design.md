@@ -1169,6 +1169,256 @@ controls: **`t` is not special in `log x`**, and **`t + 1` is not special in
    any directory.
 3. `IsCoprime` is approved.
 
+## P5 design: the residue criterion and Rothstein–Trager in `k(t)` (draft for sign-off, 2026-11-01)
+
+P5 needs two new definitions and three supporting statements. The ADR lists the
+statements ("Supporting statements": Thm 5.6.1(ii), Rothstein–Trager in `k(t)`,
+Thm 5.7.1) but has never drafted them. Per CLAUDE.md, the definitions need sign-off
+before any library code uses them.
+
+Draft file: `~/scratch/p5/Draft.lean`, copied in Appendix D. It elaborates against
+`main` at `4dd1ec0`. The definitions and their sanity tests are proved; the three
+statements carry `sorry` (scratch only).
+
+### S24 (proposed). The Rothstein–Trager resultant in `k(t)`; "monic part constant"
+
+```lean
+/-- r(z) = res_t(d, a − z·Dd) in k[z], D the monomial derivation Dt = η
+(Bronstein Thm 5.6.1, p.149). Sizes: deg d and the t-degree of a − z·Dd. -/
+noncomputable def monoRTResultant (η a d : k[X]) : k[X] :=
+  resultant (d.map C) (a.map C - C X * ((𝒟 η) d).map C) d.natDegree
+    (a.map C - C X * ((𝒟 η) d).map C).natDegree
+
+/-- r has a monic multiple with constant coefficients. -/
+def MonicConstCoeffs (r : k[X]) : Prop := ∀ i, (r.coeff i / r.leadingCoeff)′ = 0
+```
+
+Choices for the lead:
+- **`MonicConstCoeffs` instead of Bronstein's splitting factorization `r = rₙ·rₛ`
+  with `rₙ ∈ k`.** The two are equivalent:
+  - if `rₙ ∈ k`, the monic part of `rₛ` has constant coefficients (p.151);
+  - if the monic `r` has constant coefficients, then `κ_D r = (lc r)′/lc r · r`, so
+    `r` is special.
+  
+  This keeps `SplitFactor` out of the statements. One caveat: `MonicConstCoeffs 0`
+  holds trivially. P5 will prove `monoRTResultant η a d ≠ 0` for normal `d` coprime
+  to `a`, so the criterion cannot hold vacuously; the tests below have `r ≠ 0`.
+- **Sizes.** `deg d` and the actual `t`-degree of `a − z·Dd`. For nonlinear
+  monomials `Dd` can have degree above `deg d`. For `η = 1` and `deg a < deg d` the
+  sizes are Phase 1's `(deg d, deg d − 1)`. P5 will prove agreement with Phase 1's
+  `rtResultantMath` as a lemma.
+- Location: `Risch/Monomial/ResidueCriterion.lean`.
+
+Sanity tests (proved in the draft; `rt_deg_one`: for `d = t` and `Dt = c ∈ k`,
+`r = a₀ − c·z`):
+- `t = x` over `ℚ`, `∫ 1/t`: `r = 1 − z`, so `MonicConstCoeffs` holds (positive).
+- `log x` over `ℚ(x)`, `∫ 1/log x`: `r = 1 − z/x`, monic part `z − x`.
+  **`MonicConstCoeffs` fails** (negative). Once P5-ii is proved, this is the proof
+  that `li` is not elementary.
+- `log x`, `∫ (1/x)/log x = log log x`: `r = (1 − z)/x`, so `MonicConstCoeffs`
+  holds (positive).
+
+### Statements (proposed)
+
+```lean
+variable {k : Type*} [Field k] [Differential k] [CharZero k]
+
+/-- P5-ii: Bronstein Thm 5.6.1(ii), p.149, negative direction. -/
+theorem residue_criterion (η : k[X]) (hnc : ModelNoNewConstants η) {a d p : k[X]}
+    (hd : IsNormalPoly η d) (hcop : IsCoprime a d) (hdeg : a.degree < d.degree)
+    {h : RatFunc k} (hh : IsReducedElt η h)
+    (hint : HasElementaryIntegralAnyConstants (MonomialExt k η)
+      (ι p + ι a / ι d + h : RatFunc k)) :
+    MonicConstCoeffs (monoRTResultant η a d)
+
+/-- P5-RT: Thm 5.6.1(i)–(ii) with formula (5.8), pp.149–150, with algebraically
+closed constants: f − Σ c·Du/u ∈ k[t] over the roots c of r,
+u = gcd(d, a − c·Dd). -/
+theorem rothsteinTrager_monomial (η : k[X]) (hC : ConstantsAlgClosed k) {a d : k[X]}
+    (hd : IsNormalPoly η d) (hcop : IsCoprime a d) (hdeg : a.degree < d.degree)
+    (hr : MonicConstCoeffs (monoRTResultant η a d)) :
+    ∃ cs : List (k × k[X]), (∀ cu ∈ cs, cu.1′ = 0 ∧ cu.2 ≠ 0 ∧
+        cu.2 ∣ d ∧ cu.2 ∣ a - C cu.1 * (𝒟 η) d ∧
+        ∀ w, w ∣ d → w ∣ a - C cu.1 * (𝒟 η) d → w ∣ cu.2) ∧
+      ι a / ι d - (cs.map fun cu => RatFunc.C cu.1 *
+        (monomialDerivation (ι η) (ι cu.2) / ι cu.2)).sum ∈ (algebraMap k[X] (RatFunc k)).range
+
+/-- P5-7.1: Bronstein Thm 5.7.1, p.155. -/
+theorem reduced_integral_form (η : k[X]) (hnc : ModelNoNewConstants η)
+    (hC : ConstantsAlgClosed k) {f : RatFunc k} (hf : IsReducedElt η f)
+    (hint : HasElementaryIntegralAnyConstants (MonomialExt k η) (f : RatFunc k)) :
+    ∃ (v : RatFunc k) (cs : List (k × k[X])), IsReducedElt η v ∧
+      (∀ cu ∈ cs, cu.1′ = 0 ∧ cu.2 ≠ 0 ∧ IsSpecialPoly η cu.2) ∧
+      f = monomialDerivation (ι η) v +
+        (cs.map fun cu => RatFunc.C cu.1 * (monomialDerivation (ι η) (ι cu.2) / ι cu.2)).sum
+```
+
+**Departures from Bronstein (for the lead):**
+1. **`hnc` (no new constants in `k(t)`) on P5-ii and P5-7.1.** Bronstein assumes
+   only that `t` is a monomial. His proofs use Liouville over `k(t)` with constants
+   algebraic over `Const(k)`, which needs `Const(k(t)) = Const(k)`. In a monomial
+   with new constants, such as `η = 0`, Liouville's constants come from
+   `Const(k(t))`, and Lemma 5.6.1's `E` is then not algebraic over `Const(k)`. Every
+   use is in a regular tower (`hnc` holds there, by `MO_constants`), so the
+   hypothesis costs nothing downstream. It is still an added hypothesis on a
+   supporting statement.
+2. **P5-RT and P5-7.1 assume algebraically closed constants (`ConstantsAlgClosed`,
+   S9).** Bronstein states (5.8) with the roots in `k̄`, and Thm 5.7.1 over
+   `k(c₁, …, cₙ)`.
+   - With `Const(k)` algebraically closed, the roots of a constant-coefficient
+     polynomial lie in `Const(k) ⊆ k`, so no field extension appears in the
+     statement.
+   - The completeness proof (P13) runs on models over a realization's constants
+     `C`, which are algebraically closed. These are the forms it needs.
+   - P5-ii keeps Bronstein's generality (no `ConstantsAlgClosed`). Its proof
+     passes to a finite extension of `k`: the splitting field of `r·d`, with
+     Mathlib's `differentialFiniteDimensional`. That is Bronstein's "replace `k` by
+     `k̄`" (Cor. 3.4.1), done finitely.
+3. **Polynomial part.** P5-ii takes `f = p + a/d + h`, with `p` arbitrary and `h`
+   reduced, as in Bronstein. The proper part `a/d` comes from P4's `h` after the
+   division that the P4 status deferred to P5.
+
+**Root-sum evidence (S15 "exact fields").** S22 signed off the soundness evidence
+(`RootSumK`, `checkRootK`), so positive claims need nothing more. D5's *completeness*
+evidence (identities mod `R` showing `S(α, ·) = gcd(a − α·Dd, d)`) is only for
+display and totality, and its format is certificate language. **Proposal:** P5
+proves the mathematics (P5-RT). The completeness-evidence format moves to P12 (the
+full positive certificate), with its own sign-off there. If you want it fixed in P5
+instead, it needs a further draft.
+
+### Proof plan
+
+These internal definitions and lemmas do not appear in the signed-off statements:
+- **Residues at a normal irreducible `p`:** `residueAt p f ∈ k[t]/(p)`
+  (`AdjoinRoot p`), equal to `a·(Dd)⁻¹ mod p` for `f = a/d` (Bronstein Def. 4.4.1 and
+  Thm 4.4.1, p.118). This is an internal definition; by CLAUDE.md's new rule it needs no
+  sign-off, because no signed-off statement mentions it. It will be marked
+  internal.
+- **Cor. 4.4.2 (p.122):** `residue_p(Du/u) = ν_p(u)`, using Phase 2's valuations
+  (`Risch/Monomial/Valuation.lean`).
+- **Lemma 5.6.1**, and Thm 4.4.3 (p.124; with Lemma 4.4.3, p.123: the roots of `r`
+  are the residues).
+- **Liouville over `k(t)`:** Phase 2's `liouville_anyConstants`.
+- **Passing to the splitting field of `r·d`.** This is the main risk: the model
+  `MonomialExt k' η` over a finite extension `k'`, and transporting simple and
+  reduced elements.
+- **`monoRTResultant_ne_zero`**, and agreement with Phase 1 for `η = 1`.
+
+Estimate: as in the task table, about 1,800 lines and 6–9 weeks. The finite-extension
+step and Thm 4.4.3 are the largest parts.
+
+**Asked of the lead:**
+- sign-off on S24 (`monoRTResultant`, `MonicConstCoeffs`) and the three statements,
+  or changes;
+- departures 1–2: accept them, or ask for Bronstein's generality (then P5-RT and
+  P5-7.1 need `k̄` in their statements);
+- the S15 completeness-evidence proposal (defer to P12).
+
+## P5 status (2026-11-01)
+
+The lead signed off S24 and the three statements on 2026-11-01, with the conditions below.
+- **"No new constants": Bronstein's standing assumptions** (lead's item 1). Ch. 5 does
+  *not* assume `Const(k(t)) = Const(k)`. §5.6 opens with only "let `(k, D)` be a
+  differential field and `t` a monomial over `k`" (p.147), and Def. 3.4.1 of a monomial
+  (transcendental, `Dt ∈ k[t]`) says nothing about constants.
+  - Thm 5.7.1 (p.155) works with `C = Const(k(t))` explicitly.
+  - Lemma 5.6.2 (p.148) applies Thm 5.5.1 to `k(t)` and concludes `residue ∈ Const(k)`.
+    That identifies `Const(k(t))` with `Const(k)` without saying so.
+  - Our `hnc` makes the identification an explicit hypothesis. It holds in every regular
+    tower.
+- **`r ≠ 0`** (lead's condition): `monoRTResultant_ne_zero` (for coprime `a, d`; normality
+  is not needed) is used in `rothsteinTrager_monomial`, the theorem that consumes
+  `MonicConstCoeffs`. Tests: `MonicConstCoeffs 0` holds trivially; `r ≠ 0` on a test
+  input; **control: without coprimality `r = 0` occurs** (`a = d = t`, `Dt = 0`).
+
+**Proved, sorry-free, standard axioms only** (`Risch/Monomial/ResidueCriterion.lean`):
+- S24: `monoRTResultant`, `MonicConstCoeffs`, `monoRTResultant_ne_zero`.
+- **`rothsteinTrager_monomial`** (P5-RT), as signed off. The signature matches the
+  signed-off text; `hdeg` is accepted but not needed.
+- **`reduced_integral_form`** (P5-7.1), as signed off.
+- `residue_criterion_of_constantsAlgClosed`: P5-ii **with the extra hypothesis
+  `ConstantsAlgClosed k`**.
+- Supporting lemmas:
+  - `map_monoRTResultant`: the product formula `r = lc(d)ᴺ·∏ (a(β) − z·Dd(β))` over a
+    splitting field;
+  - `monicConstCoeffs_of_roots`;
+  - `valuation_sub_logDeriv_le_one_iff`: the pole test, "residue `c` at `p` iff
+    `p ∣ a − c·Dd`";
+  - `exists_const_residue`: Lemmas 5.6.1–5.6.2 by Phase 2's valuations, with no residue
+    rings;
+  - `exists_root_residue`, `exists_root_dvd`;
+  - `constantsAlgClosed_monomialExt`;
+  - `squarefree_of_isNormalPoly`.
+
+**Tests** (`Test/ResidueCriterion.lean`): the S24 tests, the `r ≠ 0` tests, a
+Rothstein–Trager instance (`∫ (1/x)/log x`), and **`li_not_elementary`**: `∫ 1/log x`
+has no elementary integral over `Q̄(x)(log x)`, by the criterion.
+
+**Not proved: the signed-off general `residue_criterion` (without `ConstantsAlgClosed`).**
+The proof needs Bronstein's constant-extension step (p.146): pass from `k(t)` to
+`C̄k(t)` and carry the elementary integral (S8) across.
+- Phase 2's H7 does this only when the constants are already algebraically closed.
+- In general, the constants of the elementary extension `L` (or of
+  `M = k(t)⟮Const L⟯`) must be shown algebraic over `Const(k)` after specialization, and
+  `M` must be identified with a model `k'(t)` (`t` transcendental over `k'`) before the
+  valuation argument applies.
+- This is new infrastructure, roughly 2–4 weeks. My P5 draft underestimated it: it said
+  the finite splitting field of `r·d` would suffice, but that handles only the roots of
+  `r`, not Liouville's constants.
+
+Nothing downstream needs the general form:
+- negative results are about realizations over an algebraically closed `C`
+  (`risch_sound`, `checkNonElem_sound`);
+- completeness (P13) runs on models over such `C`;
+- the `li` example is over `Q̄`.
+
+**Asked of the lead** (a change to a signed-off statement, so I stopped here):
+- **A (recommended).** Amend `residue_criterion` to take `ConstantsAlgClosed k`, as
+  already proved (`residue_criterion_of_constantsAlgClosed`). The general form becomes
+  an optional later task.
+- **B.** Keep the general statement and build the constant-extension step now
+  (about 2–4 weeks; it would get its own short design note).
+
+**Lead's decision (2026-11-01): A.** `residue_criterion` is amended to take
+`hC : ConstantsAlgClosed k` (after `hnc`); the rest of the signed-off statement is
+unchanged. *Reason:* the general form needs Bronstein's constant-extension step (p.146),
+and no downstream statement needs it. The general form is an **optional later task**.
+That task needs:
+- Bronstein's constant extension `K ↦ C̄K` (p.146), carrying an elementary integral (S8)
+  across it;
+- the observation that Lemma 5.6.2 (p.148) identifies `Const(k(t))` with `Const(k)`
+  silently (recorded in `notes/paper-notes.md`).
+
+The proved theorem is now `Risch.residue_criterion`, with the amended signature. `hcop`
+and `hdeg` are part of the statement; the proof does not need them.
+
+**`li` example: signed off (2026-11-01) in model form**, in
+`Risch/Examples/Li.lean`:
+- `li_not_elementary`: over `Q̄(x)(log x)`, `¬ HasElementaryIntegralAnyConstants … (1/t)`,
+  the plain meaning. It needs no hypotheses and uses statement-level `letI`, like H6c.
+- the positive control `loglog_elementary`: `HasElementaryIntegral … ((1/x)/t)`, by H8 with
+  `log t`.
+- the general-`C` forms `li_not_elementary_model` and `loglog_elementary_model`.
+
+The realization form comes after the I-4 invariance lemma.
+
+*Earlier proposal, for the record:* **Proposed for `Examples/` (needs sign-off; lead's note).** "`li` is not elementary":
+1. Model form, now:
+   ```lean
+   theorem li_not_elementary :
+       letI : Differential (AlgebraicClosure ℚ) := ⟨0⟩
+       ¬ HasElementaryIntegralAnyConstants
+         (MonomialExt (RatFunc (AlgebraicClosure ℚ)) (C (1 / RatFunc.X)))
+         (RatFunc.X⁻¹ : RatFunc (RatFunc (AlgebraicClosure ℚ)))
+   ```
+   This is proved in `Test/ResidueCriterion.lean`, where it uses section variables
+   `[Differential Q̄] [Fact (∀ c, c′ = 0)]`. The `Examples/` form would fix the zero
+   derivation as above.
+2. Realization form, once the invariance under differential `C`-isomorphisms (I-4,
+   P7.5/P8) exists: for the tower `log x` and every realization `ρ` over an algebraically
+   closed `C`, `¬ HasElementaryIntegralAnyConstants L (ρ.ρ (1/t))`. It transfers form 1
+   through `Realization.equivModel`.
+
 ## P4 status (2026-11-01)
 
 P4 is done on branch `p4-hermite`. Both signed-off statements are proved, sorry-free,
@@ -2371,4 +2621,138 @@ example : ¬ IsSimpleElt (C (1 / x)) ((RatFunc.X ^ 2)⁻¹ : RatFunc k) ∧
   rw [natDegree_C_mul_X _ (by simp [hx])] at this
   simp at this
 end Risch.P4Draft
+```
+
+## Appendix D: the P5 draft (`~/scratch/p5/Draft.lean`)
+
+Elaborated 2026-11-01 against `main` at `4dd1ec0`: no errors; three `sorry`
+warnings (the three statements).
+
+```lean
+import Risch
+
+/-! P5 draft (scratch, for sign-off): the Rothstein–Trager resultant in `k(t)`, the
+residue criterion (Bronstein Thm 5.6.1), Rothstein–Trager in `k(t)`, and the integration
+of reduced elements (Thm 5.7.1). Statements carry `sorry`; definitions and sanity tests
+are proved. -/
+
+namespace Risch
+
+open Polynomial
+open scoped Differential
+
+variable {k : Type*} [Field k] [Differential k]
+
+local notation "𝒟" η => Differential.implicitDeriv η
+local notation "ι" => algebraMap k[X] (RatFunc k)
+
+/-- **S24 (proposed).** `r(z) = res_t(d, a − z·Dd)` in `k[z]`, with `D` the monomial
+derivation `Dt = η` (Bronstein Thm 5.6.1, p.149). The outer `Polynomial` is in `t`, the
+inner one (`k[X]` as coefficients) is `k[z]`; `C X` is `z`. Sizes: `deg d` and the
+`t`-degree of `a − z·Dd`. -/
+noncomputable def monoRTResultant (η a d : k[X]) : k[X] :=
+  resultant (d.map C) (a.map C - C X * ((𝒟 η) d).map C) d.natDegree
+    (a.map C - C X * ((𝒟 η) d).map C).natDegree
+
+/-- `r` has a monic multiple with constant coefficients (Bronstein: `rₙ ∈ k`, p.149;
+"the monic part of `rₛ` always has constant coefficients", p.151). -/
+def MonicConstCoeffs (r : k[X]) : Prop := ∀ i, (r.coeff i / r.leadingCoeff)′ = 0
+
+variable [CharZero k]
+
+/-- **P5-ii (proposed).** Residue criterion, Bronstein Thm 5.6.1(ii), p.149, negative
+direction: if `p + a/d + h` (`a/d` proper with normal `d`, `h` reduced) has an elementary
+integral over `k(t)` (any constants), the Rothstein–Trager resultant has a monic multiple
+with constant coefficients. Hypothesis `hnc` (no new constants in `k(t)`): see the ADR. -/
+theorem residue_criterion (η : k[X]) (hnc : ModelNoNewConstants η) {a d p : k[X]}
+    (hd : IsNormalPoly η d) (hcop : IsCoprime a d) (hdeg : a.degree < d.degree)
+    {h : RatFunc k} (hh : IsReducedElt η h)
+    (hint : HasElementaryIntegralAnyConstants (MonomialExt k η)
+      (ι p + ι a / ι d + h : RatFunc k)) :
+    MonicConstCoeffs (monoRTResultant η a d) := sorry
+
+/-- **P5-RT (proposed).** Rothstein–Trager in `k(t)` (Thm 5.6.1(i)–(ii) with the formula
+(5.8), pp.149–150) when the constants of `k` are algebraically closed: if `r` has a monic
+multiple with constant coefficients, then `a/d − Σ c·Du/u ∈ k[t]` with `c` running over
+the roots of `r` (constants) and `u = gcd(d, a − c·Dd)`. -/
+theorem rothsteinTrager_monomial (η : k[X]) (hC : ConstantsAlgClosed k) {a d : k[X]}
+    (hd : IsNormalPoly η d) (hcop : IsCoprime a d) (hdeg : a.degree < d.degree)
+    (hr : MonicConstCoeffs (monoRTResultant η a d)) :
+    ∃ cs : List (k × k[X]), (∀ cu ∈ cs, cu.1′ = 0 ∧ cu.2 ≠ 0 ∧
+        -- `cu.2` is a gcd of `d` and `a − c·Dd`
+        cu.2 ∣ d ∧ cu.2 ∣ a - C cu.1 * (𝒟 η) d ∧
+        ∀ w, w ∣ d → w ∣ a - C cu.1 * (𝒟 η) d → w ∣ cu.2) ∧
+      ι a / ι d - (cs.map fun cu => RatFunc.C cu.1 *
+        (monomialDerivation (ι η) (ι cu.2) / ι cu.2)).sum ∈ (algebraMap k[X] (RatFunc k)).range :=
+  sorry
+
+/-- **P5-7.1 (proposed).** Bronstein Thm 5.7.1, p.155, with algebraically closed constants
+and no new constants: a reduced `f` with an elementary integral over `k(t)` is
+`Δv + Σ cᵢ·Δuᵢ/uᵢ` with `v` reduced, `cᵢ` constants and `uᵢ` special. -/
+theorem reduced_integral_form (η : k[X]) (hnc : ModelNoNewConstants η) (hC : ConstantsAlgClosed k)
+    {f : RatFunc k} (hf : IsReducedElt η f)
+    (hint : HasElementaryIntegralAnyConstants (MonomialExt k η) (f : RatFunc k)) :
+    ∃ (v : RatFunc k) (cs : List (k × k[X])), IsReducedElt η v ∧
+      (∀ cu ∈ cs, cu.1′ = 0 ∧ cu.2 ≠ 0 ∧ IsSpecialPoly η cu.2) ∧
+      f = monomialDerivation (ι η) v +
+        (cs.map fun cu => RatFunc.C cu.1 * (monomialDerivation (ι η) (ι cu.2) / ι cu.2)).sum :=
+  sorry
+
+end Risch
+
+/-! ## Sanity tests for S24 -/
+namespace Risch.P5Draft
+open Risch Polynomial
+open scoped Differential Risch
+
+/-- For `d = t` and `Dt = c ∈ k`: `r = a₀ − c·z`. -/
+theorem rt_deg_one {k : Type*} [Field k] [Differential k] (a0 c : k) :
+    monoRTResultant (C c) (C a0) X = C a0 - C c * X := by
+  have e : ((C a0 : k[X]).map C - C X * ((Differential.implicitDeriv (C c)) X).map C : k[X][X]) =
+      C (C a0 - C c * X) := by
+    rw [Differential.implicitDeriv_X, Polynomial.map_C, Polynomial.map_C, ← C_mul, ← C_sub,
+      mul_comm]
+  rw [monoRTResultant, e, natDegree_C, resultant_zero_right_deg, natDegree_X, coeff_C_zero, pow_one]
+
+/-- `t = x` over `ℚ`, `∫ 1/t`: `r = 1 − z`, monic part `z − 1` (positive). -/
+example : MonicConstCoeffs (k := ℚ) (monoRTResultant (C 1) (C 1) X) := by
+  rw [rt_deg_one]; intro i; exact rat_deriv_eq_zero _
+
+abbrev K := RatFunc ℚ
+noncomputable def x : K := RatFunc.X
+
+/-- `log x`, `∫ 1/log x`: `r = 1 − z/x`, monic part `z − x` (not constant): the residue
+criterion will prove `∫ 1/log x` (`li`) non-elementary. -/
+example : ¬ MonicConstCoeffs (monoRTResultant (C (1 / x)) (C 1) X) := by
+  rw [rt_deg_one]
+  intro h
+  have hx : x ≠ 0 := RatFunc.X_ne_zero
+  have h0 := h 0
+  have hlc : (C 1 - C (1 / x) * X : K[X]).leadingCoeff = -(1 / x) := by
+    rw [sub_eq_add_neg, ← neg_mul, ← C_neg, add_comm, leadingCoeff_linear (by simpa using hx)]
+  rw [hlc] at h0
+  have : (C 1 - C (1 / x) * X : K[X]).coeff 0 = 1 := by simp
+  rw [this, show (1 : K) / -(1 / x) = -x by field_simp] at h0
+  rw [Derivation.map_neg, neg_eq_zero] at h0
+  have hX : x′ = 1 := deriv_X
+  rw [hX] at h0
+  exact one_ne_zero h0
+
+/-- `log x`, `∫ (1/x)/log x = log log x`: `r = 1/x − z/x`, monic part `z − 1` (positive). -/
+example : MonicConstCoeffs (monoRTResultant (C (1 / x)) (C (1 / x)) X) := by
+  rw [rt_deg_one]
+  have hx : x ≠ 0 := RatFunc.X_ne_zero
+  have hlc : (C (1 / x) - C (1 / x) * X : K[X]).leadingCoeff = -(1 / x) := by
+    rw [sub_eq_add_neg, ← neg_mul, ← C_neg, add_comm, leadingCoeff_linear (by simpa using hx)]
+  intro i
+  rw [hlc]
+  rcases i with _ | _ | i
+  · simp only [coeff_sub, coeff_C_zero, coeff_C_mul, coeff_X_zero, mul_zero, sub_zero]
+    rw [show (1 / x) / -(1 / x) = (-1 : K) by field_simp]
+    simp
+  · simp only [coeff_sub, coeff_C_succ, coeff_C_mul, zero_add, coeff_X_one, mul_one, zero_sub]
+    rw [show -(1 / x) / -(1 / x) = (1 : K) by field_simp]
+    simp
+  · simp
+end Risch.P5Draft
 ```

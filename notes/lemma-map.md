@@ -187,6 +187,11 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RISCH-13 | Products and factors of normal / special polynomials | Bronstein SI-I Thm 3.4.1(i)–(iii), p.93 (via Lemma 3.4.4, p.93) | `Risch.IsNormalPoly.mul`, `.of_dvd`; `Risch.IsSpecialPoly.mul`, `.pow`, `.of_dvd` (char 0) | `proved` |
 | RISCH-14 | Splitting a squarefree polynomial into special and normal parts by `gcd(p, Dp)` | Bronstein SI-I Thm 3.5.1(ii), p.99 | `Risch.split_squarefree`, `Risch.Poly.split_spec` | `proved` |
 | RISCH-15 | Hermite reduction in `k(t)`: `f = Dg + h + r`, `h` simple, `r` reduced, denominators dividing `f`'s (without the `μ(g) < μ(f)` clause, by the lead's decision) | Bronstein SI-I Thm 5.3.1, pp.138–139 (quadratic step p.138) | `Risch.hermite_exists`, `Risch.RatFn.hermiteReduceM_spec`, `Risch.hermite_step_eq` (`Risch/Monomial/HermiteReduce.lean`) | `proved` |
+| RISCH-16 | Rothstein–Trager resultant in `k(t)`; "monic part has constant coefficients"; `r ≠ 0` for coprime `a, d` (S24) | Bronstein SI-I Thm 5.6.1, p.149; p.151 | `Risch.monoRTResultant`, `Risch.MonicConstCoeffs`, `Risch.monoRTResultant_ne_zero` | `proved` |
+| RISCH-17 | Residue criterion, Thm 5.6.1(ii) (negative direction), with algebraically closed constants (amended, decision A) | Bronstein SI-I Thm 5.6.1(ii), p.149; Lemmas 5.6.1–5.6.2, pp.147–148 | `Risch.residue_criterion` | `proved` (general form without `ConstantsAlgClosed`: optional, `todo`) |
+| RISCH-20 | `∫ 1/log x` is not elementary over `Q̄(x)(log x)`; positive control `∫ (1/x)/log x = log log x` | Liouville 1835; via Bronstein Thm 5.6.1(ii), p.149 | `Risch.li_not_elementary`, `Risch.loglog_elementary` (`Risch/Examples/Li.lean`) | `proved` |
+| RISCH-18 | Rothstein–Trager in `k(t)` (Thm 5.6.1(i)–(ii), formula (5.8)), algebraically closed constants | Bronstein SI-I pp.149–150 | `Risch.rothsteinTrager_monomial` | `proved` |
+| RISCH-19 | Integration of reduced elements | Bronstein SI-I Thm 5.7.1, p.155 | `Risch.reduced_integral_form` | `proved` |
 
 **Dependency order.** RISCH-5 is the recursion point: solving the RDE in `K`
 may itself require integration in `K`, so the termination proof must be
