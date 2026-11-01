@@ -331,6 +331,115 @@ lemma hlist_spec (η : Poly K) : ∀ (ps : List (Poly K × ℕ)) (W A : Poly K),
       · rw [hd]; exact (pow_dvd_pow _ (Nat.sub_le _ _)).trans (dvd_mul_right _ _)
       · rw [hd]; exact dvd_mul_left _ _
 
+/-! ### Exponents, the split, and the two denominators -/
+
+omit [DecidableEq K] [Differential K] [CharZero K] in
+lemma mem_withExp : ∀ {k : ℕ} {l : List (Poly K)} {p : Poly K × ℕ}, p ∈ withExp k l →
+    p.1 ∈ l ∧ k ≤ p.2
+  | _, [], _, h => by simp [withExp] at h
+  | k, q :: l, p, h => by
+    simp only [withExp, List.mem_cons] at h
+    rcases h with rfl | h
+    · simp
+    · obtain ⟨h1, h2⟩ := mem_withExp h
+      exact ⟨List.mem_cons_of_mem _ h1, by omega⟩
+
+omit [DecidableEq K] [Differential K] [CharZero K] in
+lemma pairwise_withExp {R : Poly K → Poly K → Prop} : ∀ {k : ℕ} {l : List (Poly K)},
+    l.Pairwise R → (withExp k l).Pairwise fun a b => R a.1 b.1
+  | _, [], _ => by simp [withExp]
+  | k, q :: l, h => by
+    rw [List.pairwise_cons] at h
+    simp only [withExp, List.pairwise_cons]
+    exact ⟨fun a ha => h.1 _ (mem_withExp ha).1, pairwise_withExp h.2⟩
+
+omit [Differential K] [CharZero K] in
+lemma toPoly_denP_withExp : ∀ (k : ℕ) (l : List (Poly K)),
+    τ (denP (withExp k l)) = (l.mapIdx fun i a => τ a ^ (i + k)).prod
+  | _, [] => by simp [withExp, denP, toPoly_one]
+  | k, q :: l => by
+    rw [withExp, toPoly_denP_cons, toPoly_denP_withExp (k + 1) l, List.mapIdx_cons,
+      List.prod_cons]
+    congr 2
+    · simp
+    · congr 1; funext i a; congr 1; omega
+
+omit [DecidableEq K] [Differential K] [CharZero K] in
+lemma isCoprime_of_squarefree_mul {s n : Polynomial K} (h : Squarefree (s * n)) :
+    IsCoprime s n := by
+  have hn0 : n ≠ 0 := right_ne_zero_of_mul h.ne_zero
+  exact isCoprime_of_irreducible_dvd (fun h' => hn0 h'.2) fun π hπ hπs hπn =>
+    hπ.not_isUnit (h π (mul_dvd_mul hπs hπn))
+
+omit [CharZero K] in
+/-- The split of one squarefree factor: `q = s·n`, `s` special, `n` normal, coprime. -/
+lemma split_spec (η q : Poly K) (hq : Squarefree (τ q)) :
+    τ q = τ (specialPart η q) * τ (q / specialPart η q) ∧
+      IsSpecialPoly (τ η) (τ (specialPart η q)) ∧
+      IsNormalPoly (τ η) (τ (q / specialPart η q)) ∧
+      IsCoprime (τ (specialPart η q)) (τ (q / specialPart η q)) := by
+  have hdvd : τ (specialPart η q) ∣ τ q := gcdMonic_dvd_left _ _
+  have hsq : τ q = τ (specialPart η q) * τ (q / specialPart η q) := by
+    rw [toPoly_div']
+    exact (EuclideanDomain.mul_div_cancel' (ne_zero_of_dvd_ne_zero hq.ne_zero hdvd) hdvd).symm
+  have hsD : τ (specialPart η q) ∣ (𝒟 (τ η)) (τ q) := by
+    rw [← toPoly_polyDM]; exact gcdMonic_dvd_right _ _
+  have hgcd : ∀ π, π ∣ τ q → π ∣ (𝒟 (τ η)) (τ q) → π ∣ τ (specialPart η q) := by
+    intro π h1 h2
+    rw [specialPart, gcdMonic_toPoly_eq_normalize_gcd, dvd_normalize_iff, toPoly_polyDM]
+    exact EuclideanDomain.dvd_gcd h1 h2
+  obtain ⟨hs, hn⟩ := split_squarefree hq hsq hsD hgcd
+  exact ⟨hsq, hs, hn, isCoprime_of_squarefree_mul (hsq ▸ hq)⟩
+
+omit [Differential K] [CharZero K] in
+lemma toPoly_denP_map_mul (ps : List (Poly K × ℕ)) (f g : Poly K → Poly K)
+    (h : ∀ p ∈ ps, τ p.1 = τ (f p.1) * τ (g p.1)) :
+    τ (denP ps) = τ (denP (ps.map fun p => (f p.1, p.2))) *
+      τ (denP (ps.map fun p => (g p.1, p.2))) := by
+  induction ps with
+  | nil => simp [denP, toPoly_one]
+  | cons p ps ih =>
+    simp only [List.map_cons, toPoly_denP_cons]
+    rw [ih fun q hq => h q (List.mem_cons_of_mem _ hq), h p List.mem_cons_self, mul_pow]
+    ring
+
+omit [CharZero K] in
+lemma isSpecialPoly_denP (η : Poly K) {ps : List (Poly K × ℕ)}
+    (h : ∀ p ∈ ps, IsSpecialPoly (τ η) (τ p.1)) : IsSpecialPoly (τ η) (τ (denP ps)) := by
+  induction ps with
+  | nil => simpa [denP, toPoly_one] using IsSpecialPoly.of_isUnit isUnit_one
+  | cons p ps ih =>
+    rw [toPoly_denP_cons]
+    exact ((h p List.mem_cons_self).pow _).mul (ih fun q hq => h q (List.mem_cons_of_mem _ hq))
+
+omit [CharZero K] in
+lemma isNormalPoly_prod_fst (η : Poly K) {ps : List (Poly K × ℕ)}
+    (h : ∀ p ∈ ps, IsNormalPoly (τ η) (τ p.1))
+    (hpw : ps.Pairwise fun a b => IsCoprime (τ a.1) (τ b.1)) :
+    IsNormalPoly (τ η) (τ (ps.map Prod.fst).prod) := by
+  induction ps with
+  | nil => simpa [toPoly_one, IsNormalPoly] using isCoprime_one_left
+  | cons p ps ih =>
+    rw [List.pairwise_cons] at hpw
+    rw [toPoly_prod_fst_cons]
+    refine (h p List.mem_cons_self).mul (ih (fun q hq => h q (List.mem_cons_of_mem _ hq)) hpw.2) ?_
+    have hprod : τ (ps.map Prod.fst).prod = ((ps.map Prod.fst).map toPolyHom).prod := by
+      rw [← map_list_prod]; rfl
+    rw [hprod, List.map_map]
+    exact Yun.isCoprime_prod_of_forall fun x hx => by
+      obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hx
+      exact hpw.1 q hq
+
+omit [Differential K] [CharZero K] in
+lemma prod_fst_dvd_denP {ps : List (Poly K × ℕ)} (h : ∀ p ∈ ps, 1 ≤ p.2) :
+    τ (ps.map Prod.fst).prod ∣ τ (denP ps) := by
+  induction ps with
+  | nil => simp
+  | cons p ps ih =>
+    rw [toPoly_prod_fst_cons, toPoly_denP_cons]
+    exact mul_dvd_mul (dvd_pow_self _ (by have := h p List.mem_cons_self; omega))
+      (ih fun q hq => h q (List.mem_cons_of_mem _ hq))
+
 end Risch.Poly
 
 namespace Risch.RatFn
