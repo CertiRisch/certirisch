@@ -86,6 +86,9 @@ before creating or changing** any of these:
 - the statement (not the proof) of any headline theorem: Liouville,
   `risch_sound`, `integrateRational_sound`, the `Examples/` theorems;
 - definitions in `notes/formal-spec.md` §2–§5.
+- any new definition that a headline statement (or a statement signed off in
+  an ADR) depends on, **in any directory** (e.g. `IsNormalPoly`,
+  `IsSimpleElt` in `Risch/Monomial/Hermite.lean`, signed off as ADR 0005 S23).
 
 When proposing a definition, also give **sanity tests** that would fail if it
 were vacuous or trivial: for example, `X′ = 1` in `K(X)`, `c′ = 0` for

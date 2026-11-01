@@ -13,6 +13,8 @@ import Risch.Monomial.AnyConstants
 import Risch.Monomial.Constants
 import Risch.Monomial.Converse
 import Risch.Monomial.ExpCriterion
+import Risch.Monomial.Hermite
+import Risch.Monomial.HermiteReduce
 import Risch.Monomial.Lift
 import Risch.Monomial.Liouville
 import Risch.Monomial.LogPart
