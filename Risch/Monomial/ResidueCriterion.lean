@@ -122,6 +122,75 @@ theorem map_monoRTResultant (η a d : k[X]) (hs : (d.map (algebraMap k K')).Spli
     ext c : 1; simp
   rw [hc, ← hom_eval₂, ← hom_eval₂, eval_C, ← aeval_def, ← aeval_def]
 
+/-- A root of `d` is not a root of `Dd` when `d` is normal. -/
+theorem aeval_deriv_ne_zero_of_root {η d : k[X]} (hd : IsNormalPoly η d) {β : K'}
+    (hβ : β ∈ (d.map (algebraMap k K')).roots) : aeval β ((𝒟 η) d) ≠ 0 := by
+  obtain ⟨u, v, huv⟩ := hd
+  have hroot : aeval β d = 0 := by
+    have := (mem_roots'.mp hβ).2
+    rwa [IsRoot, eval_map, ← aeval_def] at this
+  intro h0
+  have := congrArg (aeval β) huv
+  rw [map_add, map_mul, map_mul, hroot, h0, mul_zero, mul_zero, add_zero, map_one] at this
+  exact zero_ne_one this
+
+/-- **Constant residues give `MonicConstCoeffs`.** If `d` is normal and splits over `K'`, and
+at every root `β` of `d`, `a(β) = c·Dd(β)` for a constant `c ∈ k`, then the monic part of
+`r` has constant coefficients (Bronstein p.151: `r` is `∏ (z − cᵦ)` up to a factor in `k`). -/
+theorem monicConstCoeffs_of_roots {η a d : k[X]} (hd : IsNormalPoly η d)
+    (hs : (d.map (algebraMap k K')).Splits)
+    (hc : ∀ β ∈ (d.map (algebraMap k K')).roots, ∃ c : k, c′ = 0 ∧
+      aeval β a = algebraMap k K' c * aeval β ((𝒟 η) d)) :
+    MonicConstCoeffs (monoRTResultant η a d) := by
+  classical
+  set roots := (d.map (algebraMap k K')).roots
+  have hinj : Function.Injective (algebraMap k K') := (algebraMap k K').injective
+  -- choose the constants
+  let cf : K' → Constants k := fun β =>
+    if h : β ∈ roots then ⟨Classical.choose (hc β h), (Classical.choose_spec (hc β h)).1⟩ else 0
+  have hcf : ∀ β ∈ roots, aeval β a = algebraMap k K' (cf β : k) * aeval β ((𝒟 η) d) :=
+    fun β hβ => by simp only [cf, hβ, ↓reduceDIte]; exact (Classical.choose_spec (hc β hβ)).2
+  -- `Q = ∏ (z − cᵦ)` over the constants
+  let QC : (Constants k)[X] := (roots.map fun β => X - C (cf β)).prod
+  let Q : k[X] := QC.map (Constants k).subtype
+  have hQmon : QC.Monic := monic_multiset_prod_of_monic _ _ fun β _ => monic_X_sub_C _
+  have hQ : Q.map (algebraMap k K') = (roots.map fun β => X - C (algebraMap k K' (cf β : k))).prod := by
+    simp only [Q, QC, Polynomial.map_multiset_prod, Multiset.map_map]
+    congr 1
+    refine Multiset.map_congr rfl fun β _ => ?_
+    simp
+  -- the product formula, rearranged
+  set μ : K' := algebraMap k K' d.leadingCoeff ^ (rtPoly η a d).natDegree *
+    (roots.map fun β => -aeval β ((𝒟 η) d)).prod
+  have hμ : μ ≠ 0 := by
+    refine mul_ne_zero (pow_ne_zero _ ?_) ?_
+    · rw [map_ne_zero_iff _ hinj, leadingCoeff_ne_zero]
+      exact hd.ne_zero
+    · refine Multiset.prod_ne_zero fun h0 => ?_
+      obtain ⟨β, hβ, h⟩ := Multiset.mem_map.mp h0
+      exact aeval_deriv_ne_zero_of_root hd hβ (neg_eq_zero.mp h)
+  have hmap : (monoRTResultant η a d).map (algebraMap k K') = C μ * Q.map (algebraMap k K') := by
+    have hfac : (roots.map fun β => C (aeval β a) - X * C (aeval β ((𝒟 η) d))) =
+        roots.map fun β => C (-aeval β ((𝒟 η) d)) * (X - C (algebraMap k K' (cf β : k))) :=
+      Multiset.map_congr rfl fun β hβ => by
+        rw [hcf β hβ, C_mul, C_neg]; ring
+    have hC : (roots.map fun β => (C (-aeval β ((𝒟 η) d)) : K'[X])).prod =
+        C ((roots.map fun β => -aeval β ((𝒟 η) d)).prod) := by
+      rw [map_multiset_prod, Multiset.map_map]; rfl
+    rw [map_monoRTResultant η a d hs, hQ, hfac, Multiset.prod_map_mul, hC, ← mul_assoc, ← C_mul]
+  have hQmon' : (Q.map (algebraMap k K')).Monic := (hQmon.map _).map _
+  have hlc : algebraMap k K' (monoRTResultant η a d).leadingCoeff = μ := by
+    rw [← leadingCoeff_map_of_injective hinj, hmap, leadingCoeff_mul, leadingCoeff_C,
+      hQmon'.leadingCoeff, mul_one]
+  intro i
+  have hcoeff : (monoRTResultant η a d).coeff i / (monoRTResultant η a d).leadingCoeff =
+      (QC.coeff i : k) := by
+    apply hinj
+    rw [map_div₀, hlc, ← coeff_map, hmap, coeff_C_mul, mul_div_cancel_left₀ _ hμ, coeff_map]
+    simp [Q]
+  rw [hcoeff]
+  exact (QC.coeff i).2
+
 end Product
 
 end Risch
