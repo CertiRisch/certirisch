@@ -1290,13 +1290,14 @@ instead, it needs a further draft.
 
 These internal definitions and lemmas do not appear in the signed-off statements:
 - **Residues at a normal irreducible `p`:** `residueAt p f ∈ k[t]/(p)`
-  (`AdjoinRoot p`), equal to `a·(Dd)⁻¹ mod p` for `f = a/d` (Bronstein Thm 4.4.1,
-  p.~119). This is an internal definition; by CLAUDE.md's new rule it needs no
+  (`AdjoinRoot p`), equal to `a·(Dd)⁻¹ mod p` for `f = a/d` (Bronstein Def. 4.4.1 and
+  Thm 4.4.1, p.118). This is an internal definition; by CLAUDE.md's new rule it needs no
   sign-off, because no signed-off statement mentions it. It will be marked
   internal.
-- **Cor. 4.4.2:** `residue_p(Du/u) = ν_p(u)`, using Phase 2's valuations
+- **Cor. 4.4.2 (p.122):** `residue_p(Du/u) = ν_p(u)`, using Phase 2's valuations
   (`Risch/Monomial/Valuation.lean`).
-- **Lemma 5.6.1**, and Thm 4.4.3 (the roots of `r` are the residues).
+- **Lemma 5.6.1**, and Thm 4.4.3 (p.124; with Lemma 4.4.3, p.123: the roots of `r`
+  are the residues).
 - **Liouville over `k(t)`:** Phase 2's `liouville_anyConstants`.
 - **Passing to the splitting field of `r·d`.** This is the main risk: the model
   `MonomialExt k' η` over a finite extension `k'`, and transporting simple and
