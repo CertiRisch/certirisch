@@ -1,6 +1,8 @@
 import Risch.Monomial.HermiteReduce
 import Risch.Monomial.LogPart
 import Risch.Rational.RothsteinTrager
+import Risch.Monomial.AnyConstants
+import Risch.DifferentialAlgebra.MonomialExt
 
 /-!
 # The residue criterion and Rothstein–Trager in `k(t)` (ADR 0005, P5)
@@ -327,5 +329,103 @@ theorem exists_const_residue [CharZero k] (η a d p₀ : k[X]) (h v : RatFunc k)
       (valuation_algebraMap_le_one hp _))) hh)
 
 end Residue
+
+/-! ## The residue criterion with algebraically closed constants -/
+
+section Criterion
+
+variable [CharZero k]
+
+/-- With no new constants, the constants of `k(t)` are those of `k`; so they are algebraically
+closed when those of `k` are. -/
+theorem constantsAlgClosed_monomialExt (η : k[X]) (hnc : ModelNoNewConstants η)
+    (hC : ConstantsAlgClosed k) : ConstantsAlgClosed (MonomialExt k η) := by
+  have hmem : ∀ c : Constants k, algebraMap k (MonomialExt k η) (c : k) ∈ Constants (MonomialExt k η) :=
+    fun c => by
+      rw [mem_constants_iff, deriv_algebraMap, show (c : k)′ = 0 from c.2, map_zero]
+  let φ : Constants k →+* Constants (MonomialExt k η) :=
+    { toFun := fun c => ⟨_, hmem c⟩
+      map_one' := Subtype.ext (by simp)
+      map_mul' := fun x y => Subtype.ext (by simp)
+      map_zero' := Subtype.ext (by simp)
+      map_add' := fun x y => Subtype.ext (by simp) }
+  have hbij : Function.Bijective φ := by
+    refine ⟨fun x y hxy => Subtype.ext ((algebraMap k (MonomialExt k η)).injective
+      (congrArg Subtype.val hxy)), fun y => ?_⟩
+    obtain ⟨c, hc⟩ := hnc y.1 y.2
+    refine ⟨⟨c, ?_⟩, Subtype.ext (show algebraMap k (MonomialExt k η) c = y.1 from hc)⟩
+    have h2 : (algebraMap k (MonomialExt k η) c)′ = 0 := by
+      have e : algebraMap k (MonomialExt k η) c = y.1 := hc
+      rw [e]; exact y.2
+    rw [deriv_algebraMap] at h2
+    exact (algebraMap k (MonomialExt k η)).injective (h2.trans (map_zero _).symm)
+  have : IsAlgClosed (Constants k) := hC
+  exact IsAlgClosed.of_ringEquiv _ _ (RingEquiv.ofBijective φ hbij)
+
+/-- A normal irreducible `p` dividing a nonzero polynomial with a special... is impossible:
+the denominator of a reduced element has no normal irreducible factor. -/
+theorem not_dvd_denom_of_isReducedElt {η p : k[X]} (hp : Irreducible p) (hn : IsNormalPoly η p)
+    {h : RatFunc k} (hh : IsReducedElt η h) : ¬ p ∣ h.denom := fun hdvd =>
+  hp.not_isUnit (hn.isUnit_of_dvd' dvd_rfl (hh.of_dvd (RatFunc.denom_ne_zero h) hdvd))
+
+omit [CharZero k] in
+/-- A normal irreducible is not special. -/
+theorem not_dvd_implicitDeriv_of_isNormalPoly {η p : k[X]} (hp : Irreducible p)
+    (hn : IsNormalPoly η p) : ¬ p ∣ (𝒟 η) p := fun hdvd =>
+  hp.not_isUnit (hn.isUnit_of_dvd' dvd_rfl hdvd)
+
+/-- **Residue criterion with algebraically closed constants** (Bronstein Thm 5.6.1(ii),
+p.149, via Lemmas 5.6.1–5.6.2): if `p + a/d + h` (`d` normal, `h` reduced) has an elementary
+integral over `k(t)`, the monic part of `res_t(d, a − z·Dd)` has constant coefficients. -/
+theorem residue_criterion_of_constantsAlgClosed (η : k[X]) (hnc : ModelNoNewConstants η)
+    (hC : ConstantsAlgClosed k) {a d p : k[X]} (hd : IsNormalPoly η d) {h : RatFunc k}
+    (hh : IsReducedElt η h)
+    (hint : HasElementaryIntegralAnyConstants (MonomialExt k η)
+      (ι p + ι a / ι d + h : RatFunc k)) :
+    MonicConstCoeffs (monoRTResultant η a d) := by
+  classical
+  obtain ⟨ι', _, c, hc, u, v, hf⟩ :=
+    liouville_anyConstants (constantsAlgClosed_monomialExt η hnc hC) hint
+  -- the constants are in `k`
+  have hck : ∀ i, ∃ c' : k, c'′ = 0 ∧ algebraMap k (RatFunc k) c' = (c i : RatFunc k) := fun i => by
+    obtain ⟨c', hc'⟩ := hnc (c i) (hc i)
+    refine ⟨c', ?_, hc'⟩
+    have h2 : (algebraMap k (MonomialExt k η) c')′ = 0 := by
+      have e : algebraMap k (MonomialExt k η) c' = c i := hc'
+      rw [e]; exact hc i
+    rw [deriv_algebraMap] at h2
+    exact (algebraMap k (MonomialExt k η)).injective (h2.trans (map_zero _).symm)
+  choose c' hc'0 hc'e using hck
+  let u' : ι' → RatFunc k := u
+  let v' : RatFunc k := v
+  have hf' : ι p + ι a / ι d + h = ∑ i, algebraMap k (RatFunc k) (c' i) *
+      (monomialDerivation (ι η) (u' i) / u' i) + monomialDerivation (ι η) v' := by
+    have e : ∀ i, c i = algebraMap k (MonomialExt k η) (c' i) := fun i => (hc'e i).symm
+    have := hf
+    simp only [e, Differential.logDeriv] at this
+    exact this
+  have hsq := squarefree_of_isNormalPoly hd
+  refine monicConstCoeffs_of_roots hd (SplittingField.splits d) fun β hβ => ?_
+  have hd0 : d ≠ 0 := hd.ne_zero
+  have hroot : aeval β d = 0 := by
+    have := (mem_roots'.mp hβ).2
+    rwa [IsRoot, eval_map, ← aeval_def] at this
+  have hint' : IsIntegral k β := ⟨d * C d.leadingCoeff⁻¹, monic_mul_leadingCoeff_inv hd0,
+    by rw [← aeval_def, map_mul, hroot, zero_mul]⟩
+  set q := minpoly k β
+  have hq : Irreducible q := minpoly.irreducible hint'
+  have hqd : q ∣ d := minpoly.dvd k β hroot
+  have hqn : IsNormalPoly η q := hd.of_dvd hqd
+  obtain ⟨c₀, hc₀, hdvd⟩ := exists_const_residue hq η a d p h v' c' hc'0 u' hf'
+    (not_dvd_implicitDeriv_of_isNormalPoly hq hqn) hqd hsq
+    ((valuation_le_one_iff hq h).mpr (not_dvd_denom_of_isReducedElt hq hqn hh))
+  refine ⟨c₀, hc₀, ?_⟩
+  have := minpoly.aeval k β
+  obtain ⟨w, hw⟩ := hdvd
+  have h0 := congrArg (aeval β) hw
+  rw [map_mul, this, zero_mul, map_sub, map_mul, aeval_C, sub_eq_zero] at h0
+  exact h0
+
+end Criterion
 
 end Risch
