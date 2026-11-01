@@ -10,6 +10,8 @@ import Risch.DifferentialAlgebra.Restrict
 import Risch.Examples.Gaussian
 import Risch.Examples.Li
 import Risch.Examples.Positive
+import Risch.Linear.ConstantSystem
+import Risch.Linear.Solve
 import Risch.Monomial.AnyConstants
 import Risch.Monomial.Constants
 import Risch.Monomial.Converse

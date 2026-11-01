@@ -190,6 +190,8 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RISCH-16 | Rothstein–Trager resultant in `k(t)`; "monic part has constant coefficients"; `r ≠ 0` for coprime `a, d` (S24) | Bronstein SI-I Thm 5.6.1, p.149; p.151 | `Risch.monoRTResultant`, `Risch.MonicConstCoeffs`, `Risch.monoRTResultant_ne_zero` | `proved` |
 | RISCH-17 | Residue criterion, Thm 5.6.1(ii) (negative direction), with algebraically closed constants (amended, decision A) | Bronstein SI-I Thm 5.6.1(ii), p.149; Lemmas 5.6.1–5.6.2, pp.147–148 | `Risch.residue_criterion` | `proved` (general form without `ConstantsAlgClosed`: optional, `todo`) |
 | RISCH-20 | `∫ 1/log x` is not elementary over `Q̄(x)(log x)`; positive control `∫ (1/x)/log x = log log x` | Liouville 1835; via Bronstein Thm 5.6.1(ii), p.149 | `Risch.li_not_elementary`, `Risch.loglog_elementary` (`Risch/Examples/Li.lean`) | `proved` |
+| RISCH-21 | Exact linear solving: a solution or an inconsistency vector (`yᵀA = 0`, `y·u ≠ 0`); a kernel spanning list | linear algebra (Gaussian elimination); used by Bronstein Chs. 6–7 | `Risch.Linear.solve_spec`, `Risch.Linear.kernel_spec` | `proved` |
+| RISCH-22 | ConstantSystem: a constant-coefficient system with the same constant solutions; termination | Bronstein SI-I Lemma 7.1.2, pp.224–225 (termination only asserted) | `Risch.Linear.constantSystem_spec`, `Risch.Linear.no_const_solution` | `proved` |
 | RISCH-18 | Rothstein–Trager in `k(t)` (Thm 5.6.1(i)–(ii), formula (5.8)), algebraically closed constants | Bronstein SI-I pp.149–150 | `Risch.rothsteinTrager_monomial` | `proved` |
 | RISCH-19 | Integration of reduced elements | Bronstein SI-I Thm 5.7.1, p.155 | `Risch.reduced_integral_form` | `proved` |
 

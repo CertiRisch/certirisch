@@ -1314,6 +1314,35 @@ step and Thm 4.4.3 are the largest parts.
   P5-7.1 need `k̄` in their statements);
 - the S15 completeness-evidence proposal (defer to P12).
 
+## P6 status (2026-11-01)
+
+P6 is done on branch `p6-linear`: sorry-free, standard axioms only, no new definitions that a
+signed-off statement depends on. The format that carries an inconsistency vector inside a
+negative certificate is P7.5's (sign-off there).
+- `Risch/Linear/Solve.lean`, over a field with decidable equality:
+  - `solve`: elimination on the first column, removing the pivot row with `Fin.succAbove`.
+    `solve_spec`: the result is a solution, or an inconsistency vector `y` (`yᵀA = 0`,
+    `y·u ≠ 0`). So for every input exactly one of the two holds, and no `internalError`
+    path is needed.
+  - `kernel`: `kernel_spec` says the list lies in the kernel and spans it.
+- `Risch/Linear/ConstantSystem.lean`, over a differential field: `constantSystem`
+  (Bronstein Lemma 7.1.2).
+  - `constantSystem_spec`: the coefficients are constants, and the constant solutions are
+    the original system's.
+  - `no_const_solution`: a non-constant right-hand side means no constant solution.
+  - The columns are processed left to right. The invariant "columns `< j` are constant"
+    (`csStep_colsConst`) proves termination, which Bronstein only asserts (p.225). No
+    row-echelon form is needed first.
+- `Test/Linear.lean`:
+  - a runtime validator, `#guard`ed on consistent, inconsistent, underdetermined and
+    zero-column systems;
+  - negative controls: a wrong solution, `yᵀA ≠ 0`, the adversarial `y = 0`, and a `y` on a
+    consistent system are all rejected (a flipped control fails);
+  - kernel counts;
+  - ConstantSystem over `ℚ(x)` (`Frac ℚ` with `d/dx`, test-local `letI`): `x₀ + x·x₁ = 0`
+    has only the constant solution 0; `x₀ − x₁ = 0` keeps `(1, 1)`; `x₀ = x` has no constant
+    solution.
+
 ## P5 status (2026-11-01)
 
 The lead signed off S24 and the three statements on 2026-11-01, with the conditions below.
