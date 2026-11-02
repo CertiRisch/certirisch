@@ -32,6 +32,7 @@ import Risch.Rde.NoCancel
 import Risch.Rde.NormalDenom
 import Risch.Rde.SpecialPrim
 import Risch.Rde.Param
+import Risch.Rde.LimInt
 import Risch.Rde.Spde
 import Risch.Rde.WeakNorm
 import Risch.Rde.Stage
