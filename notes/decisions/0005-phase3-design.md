@@ -647,8 +647,9 @@ needed):
 - the exponential pipeline P11, sound, with `risch_unknown_sound`: every
   `unknown` cites an instance (reached by the run, proved about the run) on
   which the p.253 heuristic fails. *Amended 2026-11-02 (P7.5 §8.4, §9):* the
-  statement is "`∫ f` elementary iff some `m` solves the cited instance and
-  the cited RDE has a solution of degree `≤ max(n₀, m)`", with the corollary
+  statement is "`∫ f` elementary iff some `m ∈ ℤ`, `z ∈ k*` give
+  `α = m·Dθ/θ + Dz/z` (the **element form**, §10–11) and the cited RDE has a
+  solution of degree `≤ max(n₀, m)`", with the corollary
   **an unsolvable instance ⇒ `∫ f` not elementary**. The old "iff the instance
   is solvable" is refuted by a permanent control (P7.5 §9, item 4);
 - per-example theorems through the algorithm: the Gaussian (agreeing with
@@ -1845,6 +1846,32 @@ The degree-bound half of §8.4 (a solvable instance with no solution within
 **Asked of the lead:** confirm the element form in the corrected statement. `UnknownReason`
 would then cite `(α, θ)` at the bound, and the heuristic is used only to try to decide that
 question.
+
+### 11. Decisions of the lead on §10 (2026-11-02)
+
+1. **Approved: the element form.** The `unknown` statement uses `α = m·Dθ/θ + Dz/z` with
+   `z ∈ k*` (`n = 1`). `UnknownReason` cites `(α, θ)` at the bound, where
+   `α = −lc(b)/lc(a)` comes from RdeBoundDegreeExp (p.200), or from the analogous oracle of
+   RdeSpecialDenomExp (p.190) when `n_b = 0`.
+2. **When the heuristic decides the bound question.** The p.253 heuristic answers (7.37),
+   where `n ≠ 0` is free. The run uses its answer only in two cases:
+   - **a solution with `n = 1`**: decided yes, with that `m`, and the bound is `max(n₀, m)`;
+   - **a verified "no solution"**: "no" for (7.37) implies "no" for the element form; the
+     soundness of the heuristic's "no" is a P11 lemma. The bound is then `n₀`.
+
+   **A solution with `n ≠ 1` does not decide it.** Neither does "failed". In both cases the
+   run reports `unknown`, citing the element-form instance.
+
+   Tests (`Test/UnknownIffControl.lean`):
+   - `boundQ_of_solution_one` and `not_boundQ_of_not_pld`: the two deciding cases are sound.
+   - `n_two_undecided_no`: at `α = −1/2`, `(2, −1, 1)` solves (7.37), the rule leaves it
+     undecided, and `BoundQ` is false.
+   - `n_two_undecided_yes`: at `α = −1`, `(2, −2, 1)` solves (7.37), the rule leaves it
+     undecided, and `BoundQ` is true (`m = −1`, `z = 1`). So an `n ≠ 1` solution is
+     compatible with both answers.
+
+   `HeurOut` and `boundAnswer` are test-local models. P11 implements the rule on S17's
+   `PLDOutcome`.
 
 ## P7 status and design draft (2026-11-01, for the lead)
 

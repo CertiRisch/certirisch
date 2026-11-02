@@ -374,6 +374,68 @@ theorem corollary_consistent (hK : NoConstLogDeriv K) (hC : ConstantsAlgClosed K
       ¬ HasElementaryIntegralAnyConstants (Ph K) (MonomialExt.t : Ph K) :=
   ⟨bound_question_unsolvable hK, phi_not_elementary_anyConstants hK hC x hx⟩
 
+/-! ## When the heuristic decides the bound question (§10, lead 2026-11-02)
+
+The bound question at RdeBoundDegreeExp (p.200) is the element form `BoundQ α w`. The p.253
+heuristic answers (7.37), which allows any `n ≠ 0`. It **decides** `BoundQ` only if it
+returns
+- a solution with `n = 1` (decided yes, with that `m`), or
+- a verified "no solution" (no (7.37) solution, hence no element-form one).
+
+A solution with `n ≠ 1` decides nothing: below, `α = −1/2` and `α = −1` both have an `n = 2`
+solution, yet `BoundQ` is false for the first and true for the second. In that case, and on
+"failed", the run reports `unknown` citing the element-form instance `(α, θ)`. -/
+
+/-- The heuristic's outputs on `(α, θ)` (p.253; a test-local model of `PLDOutcome`). -/
+inductive HeurOut (K : Type u) where
+  | failed
+  | noSolution
+  | solution (n m : ℤ) (v : K)
+
+/-- The element-form bound question (p.200): `α = m·w + z′/z` with `m ∈ ℤ`, `z ∈ k*`. -/
+def BoundQ (α w : K) : Prop :=
+  ∃ (m : ℤ) (z : K), z ≠ 0 ∧ α = (m : K) * w + Differential.logDeriv z
+
+/-- The decision rule: `some (some m)` decided yes (bound `max(n₀, m)`), `some none` decided no
+(bound `n₀`), `none` undecided (`unknown`, citing `BoundQ α w`). -/
+def boundAnswer : HeurOut K → Option (Option ℤ)
+  | .solution n m _ => if n = 1 then some (some m) else none
+  | .noSolution => some none
+  | .failed => none
+
+omit [CharZero K] in
+/-- A (7.37) solution with `n = 1` answers `BoundQ` positively. -/
+theorem boundQ_of_solution_one {α w v : K} {m : ℤ} (hv : v ≠ 0)
+    (h : ((1 : ℤ) : K) * α = Differential.logDeriv v + (m : K) * w) : BoundQ α w :=
+  ⟨m, v, hv, by rw [Int.cast_one, one_mul] at h; rw [h, add_comm]⟩
+
+omit [CharZero K] in
+/-- A verified "no solution" for (7.37) answers `BoundQ` negatively. -/
+theorem not_boundQ_of_not_pld {α w : K} (h : ¬ PLD737 K α w) : ¬ BoundQ α w :=
+  fun ⟨m, z, hz, hα⟩ => h ⟨1, m, z, one_ne_zero, hz, by rw [Int.cast_one, one_mul, hα, add_comm]⟩
+
+omit [Field K] [CharZero K] [Differential K] in
+theorem boundAnswer_solution_one (m : ℤ) (v : K) :
+    boundAnswer (.solution 1 m v) = some (some m) := rfl
+
+/-- **`n = 2`, answer "no"**: at `α = −1/2` the solution `(2, −1, 1)` is valid for (7.37), the
+rule leaves the question undecided, and `BoundQ` is false. -/
+theorem n_two_undecided_no (hK : NoConstLogDeriv K) :
+    PLD737 K (-1 / 2) 1 ∧ boundAnswer (HeurOut.solution 2 (-1) (1 : K)) = none ∧
+      ¬ BoundQ (-1 / 2 : K) 1 :=
+  ⟨pld_solvable, rfl, bound_question_unsolvable hK⟩
+
+/-- **`n = 2`, answer "yes"**: at `α = −1` the solution `(2, −2, 1)` is valid for (7.37), the
+rule leaves the question undecided, and `BoundQ` is true (`m = −1`, `z = 1`). So an `n ≠ 1`
+solution is compatible with both answers. -/
+theorem n_two_undecided_yes :
+    PLD737 K (-1) 1 ∧ boundAnswer (HeurOut.solution 2 (-2) (1 : K)) = none ∧ BoundQ (-1 : K) 1 :=
+  ⟨⟨2, -2, 1, two_ne_zero, one_ne_zero, by rw [Differential.logDeriv_one]; push_cast; ring⟩, rfl,
+    ⟨-1, 1, one_ne_zero, by rw [Differential.logDeriv_one]; push_cast; ring⟩⟩
+
+omit [Field K] [CharZero K] [Differential K] in
+theorem boundAnswer_failed : boundAnswer (HeurOut.failed : HeurOut K) = none := rfl
+
 end Model
 
 /-! ## `K = C(x)` -/
