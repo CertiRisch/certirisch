@@ -62,6 +62,19 @@ assumption explicit. Citations use the printed page numbers of the edition liste
   remainder back to `k` (with `b₀ = 0` when `b = 0`). `noCancel2_spec` is proved for the
   corrected version (`Risch/Rde/NoCancel.lean`).
 
+  **Comparison with FriCAS** (side check, 2026-11-02; `~/scratch/fricas-nc2/REPORT.md`):
+  - **Current FriCAS (1.3.11)** integrates the corner inputs correctly, but this says nothing about
+    p.209. It never treats `tan` as a monomial: `tan u` is rewritten through `exp(2iu)`, so the
+    tower has `δ ≤ 1`, and its RDE code has no NoCancel2 counterpart.
+  - **Bronstein's Axiom code** `RDETR` `SPDEnocancel2` (`rderf.spad`, dated 2 November 1995; shipped
+    in FriCAS ≤ 1.2.3) has the corner-2 exit too, and its degree-0 branch is unreachable. It was
+    never called on a nonlinear monomial, since `polyRDE`'s callers have `deg Dt ≤ 1`.
+  - **Caveats.**
+    - The old FriCAS behaviour comes from a literal transcription of that source, which was **not
+      executed** (old FriCAS was not run).
+    - That the p.209 box derives from the 1995 code (it adds `if n = 0 then m ← 0`) is an
+      **inference**, not stated by any source.
+
   Machine-checked:
   - `Test/RdeExec.lean` transcribes the p.209 pseudo-code faithfully (`bronsteinNoCancel2`;
     control: it reproduces Example 6.5.2) and traces it to "no" on both inputs;
