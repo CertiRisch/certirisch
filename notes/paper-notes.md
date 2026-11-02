@@ -48,7 +48,7 @@ assumption explicit. Citations use the printed page numbers of the edition liste
   `Risch/Linear/ConstantSystem.lean`).
 - Minor: p.145 writes `u₁, …, u_m ∈ F*` (next to `c₁, …, c_n`) where `u_n` is meant.
 
-- **PolyRischDENoCancel2 (p.209) is incomplete when `δ(t) ≥ 2`.** Both cases were found while
+- **PolyRischDENoCancel2 (p.209) is incomplete when `δ(t) ≥ 2`** *(pending independent check)*. Both cases were found while
   proving its completeness (P8); neither arises on log/exp towers (`δ ≤ 1`).
   1. In the degree-0 step, "if `deg(b) ≠ deg(c)` then no solution" is wrong for `b = 0`,
      `deg c = 0`. `Dq = c` may have a solution `q ∈ k`: for example `Dt = t²` over `ℚ(x)` and
@@ -61,6 +61,12 @@ assumption explicit. Citations use the printed page numbers of the edition liste
   The formalization sends every `m ≤ 0` case to the degree-0 branch and hands a constant
   remainder back to `k` (with `b₀ = 0` when `b = 0`). `noCancel2_spec` is proved for the
   corrected version (`Risch/Rde/NoCancel.lean`).
+
+  Machine-checked:
+  - `Test/RdeExec.lean` transcribes the p.209 pseudo-code faithfully (`bronsteinNoCancel2`;
+    control: it reproduces Example 6.5.2) and traces it to "no" on both inputs;
+  - `Test/Rde.lean` proves that solutions exist (`q = x` and `q = 1`) and that both inputs lie in
+    the algorithm's domain.
 
 ## Proof-route departures
 

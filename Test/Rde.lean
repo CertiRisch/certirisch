@@ -52,6 +52,27 @@ example : ¬ PolyRdeSolvable (k := ℚ) 1 1 0 1 0 := by
   rw [(Fact.out : ∀ c : ℚ, c′ = 0), C_0] at h
   exact zero_ne_one h
 
+
+/-! ## The two NoCancel2 corners (paper-notes; pending independent check): solutions exist
+
+On both, Bronstein's p.209 pseudo-code answers "no" (traced in `Test/RdeExec.lean`). The
+formalized `noCancel2` is proved correct (`noCancel2_spec`). -/
+
+/-- Corner 1: `Dt = t²` over `ℚ(x)`, `b = 0`, `c = 1`, bound 0: `q = x`. -/
+example : PolyRdeSolvable (k := RatFunc ℚ) (X ^ 2) 1 0 1 0 :=
+  ⟨C RatFunc.X, Or.inr (by simp), by
+    rw [Differential.implicitDeriv_C, deriv_X, zero_mul, add_zero, one_mul, C_1]⟩
+
+/-- Corner 2: `Dt = t³` over `ℚ`, `b = t`, `c = t`, bound 5: `q = 1`. -/
+example : PolyRdeSolvable (k := ℚ) (X ^ 3) 1 X X 5 :=
+  ⟨1, Or.inr (by simp), by simp⟩
+
+/-- Both lie in `noCancel2`'s domain (`deg b < δ − 1` or `b = 0`, and `δ ≥ 2`). -/
+example : 2 ≤ delta (X ^ 2 : (RatFunc ℚ)[X]) := by simp [delta]
+
+example : ((X : ℚ[X]).natDegree : ℤ) < delta (X ^ 3 : ℚ[X]) - 1 ∧ 2 ≤ delta (X ^ 3 : ℚ[X]) := by
+  simp [delta]
+
 end Sanity
 
 section N1
