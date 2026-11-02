@@ -129,7 +129,10 @@ review, and include the results in the ADR:
 5. **Path coverage.** Trace the top-level algorithm on the exit's
    target class (e.g. IntegratePrimitive on log towers) and confirm
    that every branch it can take lands in a stated stage of this task
-   or an explicitly assigned later one.
+   or an explicitly assigned later one. Include at least one end-to-end
+   path test on a real example of the exit's target class: the example
+   must actually flow through every stage, not just have each branch
+   land in a stated stage.
 
 ## Lean conventions
 
