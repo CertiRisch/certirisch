@@ -386,7 +386,7 @@ def sys2 : List (Eqn k 7) :=
 -- Unknowns `(c₀, c₁, e₀, e₁, e₂, e₃, e₄)`.
 #guard combQ 7 (rowsQ sys2) [0, 1, 0, 0, 0, 0, 0] [1, 0, 0, 0, 0, 0, 0]
 #guard combQ 7 (rowsQ sys2) [1, 0, 0, 0, 0, 0, 0] [0, 1, 0, 0, 0, 0, 0]
--- control: the output rows alone admit `c₀ = 1` (the divide-by-`g` row is what decides)
+-- control: the output rows alone allow `c₀ = 1` (the divide-by-`g` row is what decides)
 #guard withDx (allConstQ (eqns 7 (outRows 2 run2S) : List (Eqn k 7)))
 #guard solvesQ (rowsQ (eqns 7 (outRows 2 run2S) : List (Eqn k 7))) [1, 0, 1, 0, 1, 0, 0]
 #guard !solvesQ (rowsQ sys2) [1, 0, 1, 0, 1, 0, 0]

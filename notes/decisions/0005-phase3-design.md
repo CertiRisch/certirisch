@@ -2647,6 +2647,97 @@ with the implementation.
 3. P9b before P11.
 4. A second path test (with `deg h > 0`) at implementation time.
 
+## P9 status (2026-11-02)
+
+P9 (the parametric RDE on the limited-integration path, option 1) is implemented on branch
+`p9-impl`, as signed off (P9.8–P9.10). Nothing in `Risch/Rde/` uses `sorry`; all axioms are the
+three allowed.
+
+| module | content (all proved) |
+|---|---|
+| `Risch/Rde/Param.lean` | S28–S30; `PSound`, `PSoundBounded`, `.trans`, `.constrain`; `ParamRdeAns` with `Check`, `Spans`, `sound`; `ParamPolyOut`; `limInt_iff_param`; the invariant chain (`invariant_init`, `_divGcd`, `_spde`, `_final`, `invariant_run`, `invariant_chain`); `polyParam_neg`; `intLim_of_limInt` |
+| `Risch/Rde/LimInt.lean` | `ParamNormalDenomEv`, `Check`, `CheckLI` (monic `h`); the local lemma `limInt_valuation_mul_h_le_one`; `limIntNormalDenom_sound` |
+| `Risch/Rde/LimIntStages.lean` | `paramSpecial_prim` (rational `gᵢ`), `linearConstraints_sound`, `divGcd_sound`, `parSpde_sound`, `limIntBound_sound` (with `implicitDeriv_C_natDegree_ge`: `deg DP ≥ deg P − 1` when `η₀` is not a derivative) |
+| `Risch/Rde/Liouvillian.lean` | `LState`, `LState.Rel`, `LState.next`, `liouRound` (one round is exact), `liouRun`, `liouQueries`, `liouRun_spec`; `liouInit` (coefficients above `n` through P6's `constantSystem`), `liouInit_rel`; `LState.toOut`, `toOut_sol`; **`paramLiouvillian`, `paramLiouvillianQueries`, `paramLiouvillian_spec`**, `paramLiouvillian_rowsConst` |
+| `Risch/Rde/Reencode.lean` | `findW_spec`, `reencode_spans`; **`constFieldAns`** (computable), `constFieldAns_spec`, `paramRde_constField`; `boundBase_mono`, `boundBase_param_sound` |
+
+**Departures from the signed-off stage list (for the lead to confirm).**
+1. **Level 0 uses `paramLiouvillian`, not `paramNoCancel2`.** At the bottom of the tower
+   (`ℚ(x)` over `ℚ`, `D = d/dx`, `b = 0`), `t = x` is primitive with `η₀ = 1`, and `1` is not a
+   derivative in `(ℚ, 0)`. So `paramLiouvillian` with `constFieldAns` as its oracle, and
+   `limIntBound_sound`, cover level 0. The restricted `paramNoCancel2` is then not needed on the
+   path. It is not implemented; with the general `paramNoCancel1/2` it moves to P11.
+   `boundBase_param_sound` is proved but is likewise not needed on the path.
+2. **Unused hypotheses.** The proofs do not use three hypotheses of the signed-off statements:
+   - `hη₀` of `paramLiouvillian_spec`. The degree argument that needs it lives in
+     `limIntBound_sound`.
+   - `hh` and `hA` of `reencode_spans`.
+
+   They are kept, renamed `_hη₀`, `_hh` and `_hA`; the statements are unchanged.
+3. **Off-path stages move to P11**, with P9b:
+   - `boundPrim`, `boundPrim_param_sound`;
+   - `cancelPrimStage` and `RdeNoneCorrect`;
+   - the general `paramNoCancel1/2`;
+   - the parametric normal denominator with `f ≠ 0`;
+   - the forgery F2.
+
+   Their signed-off drafts stay in `~/scratch/p9/Draft.lean` (Appendix G).
+
+**The end-to-end path tests** (`Test/LimIntE2E.lean`, 47 `#guard`s, all pass; merge condition).
+In the table:
+- **E** means executed: the stage's check and its computed next problem run as code.
+- **W** means a witness was supplied by hand and checked by the stage's check.
+- **T** means run by an executable twin of the proved definition (`roundX`/`runX`/`outRows` for
+  `LState.next`/`liouRun`/`LState.toOut`). The twins' agreement lemmas are P10 work, as for P8.
+- **—** means not exercised.
+
+| stage (lemma) | test 1: `LimitedIntegrate(1, 1/(x t₁))` | test 2: `LimitedIntegrate(1/t₁², 1/(x t₁))` |
+|---|---|---|
+| normal denominator, `f = 0`, monic `h` (`limIntNormalDenom_sound`) | W+E: `e = t₁`, `h = 1` | W+E: `e = t₁²`, **`h = t₁`** |
+| special part, primitive (`paramSpecial_prim`) | E (no-op: `b = 0`) | E: `b = −1/x` polynomial |
+| LinearConstraints (`linearConstraints_sound`) | E: `d = t₁`, row `c₁·(−1/x) = 0` | E: `d = 1`, no rows |
+| bound (`limIntBound_sound`) | E: `μ = 0`, `N = 1` | E: `μ = 1`, `N = 1` |
+| ParSPDE (`parSpde_sound`) | — (`a = 1`) | **W+E**: `a = t₁`, `b = −1/x`, `r = (−x, 0)`, `z = (0, −1/x)` |
+| divide-by-`g` (`divGcd_sound`) | — | **W+E**: `g = t₁`, row `c₀ − c₁/x = 0` |
+| invariant `b = 0` (`invariant_chain`) | E (trivially) | E: `t₁ ↦ 1`, ending at `a = 1`, `b = 0` |
+| Liouvillian rounds, level 1 (`paramLiouvillian_spec`) | **T**: rounds `j = 1, 0`; queries `(0, 0)` and `(1, 0, −1/x)` | **T**: round `j = 0`; query `(0, 0)` |
+| level 0: normal denominator, LinearConstraints, bound | W+E | E (trivial: `e = 1`) |
+| level 0: Liouvillian rounds, `η₀ = 1` over `(ℚ, 0)` | **T**: `j = 1, 0` | **T**: `j = 0` |
+| **constant-field answer** (`constFieldAns_spec`) | **E: the proved `constFieldAns`**, checked | **E: the proved `constFieldAns`**, checked |
+| output rows (`LState.toOut`) | T | T |
+| `W` (`findW_spec`) | E: P6's `solve`, then `ParamRdeAns.Check` | E: likewise |
+| ConstantSystem (P6) | E on the non-constant row; kernel certified by witnesses | E likewise |
+| result | `v = x` (up to a constant), `c = 0` | no solution (`c₀ = c₁ = 0` forced) |
+
+Negative controls in the same file:
+- an oracle answer for the wrong `b` fails `ansCheck`, so the round rejects;
+- the basis `2x` in place of `x` admits no `W`;
+- a wrong solution and a wrong row combination are rejected;
+- without the divide-by-`g` row, `c₀ = 1` is admitted.
+
+**Finding (P6, not fixed; reported per rule 6).** P6's `kernel` and `constantSystem` build their
+eliminated matrices as nested closures (`fun i j => A (p.succAbove i) j.succ − …`). The cost of an
+entry is therefore exponential in the elimination depth. On the path tests' 10-column system
+over `ℚ(x)`, `kernel` did not finish in 10 minutes. The tests:
+- apply `constantSystem` only to the non-constant row (equivalent by `constantSystem_spec`, since
+  the output rows are constant);
+- certify the kernel by witnesses: a solution, and row combinations `yᵀA = φ`, all checked by
+  multiplication.
+
+An executable pipeline (P10) needs a materialized (array-based) elimination, with its agreement
+lemma.
+
+**Full CI-equivalent suite on `p9-impl`** (`~/scratch/fullsuite.sh`), all passing:
+- `lake build`: 2855 jobs;
+- no `sorry`;
+- the import check (72 files) and the axiom audit (1899 declarations), each with its self-test;
+- the proclimit tests;
+- all `Test/*.lean` (0 failures, including `Test/LimIntE2E.lean` and `Test/Param.lean`);
+- `mutation_iic` (mutant killed) and `mutation_checkers` (every mutant killed).
+
+Other tests: `Test/Param.lean` holds the draft's degenerate settings, F1, `yes_unique` and the
+degenerate witnesses, proved against the implemented definitions.
+
 ## P7 status and design draft (2026-11-01, for the lead)
 
 **Done** (branch `p7-tower`, sorry-free, standard axioms): Bronstein Thms 5.1.1–5.1.2

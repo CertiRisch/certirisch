@@ -197,6 +197,9 @@ Pointers only; the ADRs hold the decisions.
   - P8: signed off (S25–S27, `Outcome.Sound`/`SoundBounded`, the split SPDE lemmas) and done
     ("P8 status"; `Risch/Rde/`). The agreement lemmas of the executable twins are deferred to
     P10.
+  - P9: option 1 (limited integration, monic witnesses, invariant `b_final = 0`) signed off and
+    implemented ("P9 status"). Level 0 uses `paramLiouvillian` with `η₀ = 1` (lead to confirm);
+    off-path stages and P9b move to P11. P10 discharges only the spanning hypothesis (row 7).
 
 Need human decisions:
 
