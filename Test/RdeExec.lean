@@ -196,6 +196,42 @@ def specialPrimStage (b c : RatFn K) : Out (Poly K × Poly K) :=
     .next (CPolynomial.C (b.den.leadingCoeff)⁻¹ * b.num, CPolynomial.C (c.den.leadingCoeff)⁻¹ * c.num)
   else .reject
 
+
+/-- **Bronstein's PolyRischDENoCancel2, transcribed faithfully from p.209** (a test oracle, not the
+formalized stage). `deg 0 = −∞` is `none`, and `λ = lc(Dt)`. Outputs: `.no`, `.sol q`, or
+`.handBack h b₀ c₀`. The fuel bounds the loop; the bound `n` drops each round. -/
+inductive BOut (K : Type*) [Field K] [DecidableEq K] where
+  | no
+  | sol (q : Poly K)
+  | handBack (h : Poly K) (b₀ c₀ : K)
+
+def degO (p : Poly K) : Option ℕ := if p == 0 then none else some p.natDegree
+
+def bronsteinNoCancel2 (η b c : Poly K) (n : ℤ) : BOut K :=
+  go (n.toNat + 2) 0 c n
+where
+  go : ℕ → Poly K → Poly K → ℤ → BOut K
+    | 0, _, _, _ => .no
+    | fuel + 1, q, c, n =>
+      if c == 0 then .sol q
+      else
+        let δ : ℤ := η.natDegree
+        let m : ℤ := if n == 0 then 0 else (c.natDegree : ℤ) - δ + 1
+        if n < 0 || m < 0 || m > n then .no
+        else if 0 < m then
+          let p := CPolynomial.C (c.leadingCoeff / ((m : K) * η.leadingCoeff)) * CPolynomial.X ^ m.toNat
+          go fuel (q + p) (c - polyDM η p - b * p) (m - 1)
+        else
+          if degO b != degO c then .no
+          else if degO b == some 0 then .handBack q (b.coeff 0) (c.coeff 0)
+          else
+            let p := CPolynomial.C (c.leadingCoeff / b.leadingCoeff)
+            go fuel (q + p) (c - polyDM η p - b * p) (m - 1)
+
+def BOut.isNo : BOut K → Bool
+  | .no => true
+  | _ => false
+
 /-- `x ≡ y` as fractions (cross-multiplication). -/
 def feq (x y : RatFn K) : Bool := x.num * y.den == y.num * x.den
 
@@ -388,6 +424,18 @@ def ndUnred (cg : CopE ℚ) : NormDenE ℚ :=
       | _ => false)
   | _ => false
 
+/-! ## NoCancel2 corner 2 (paper-notes; pending independent check), over `k = ℚ`
+
+`Dt = t³` (`δ = 3`), `b = t` (`deg b = 1 < δ − 1`), `c = t`, bound `n = 5`. The pseudo-code
+computes `m = deg c − δ + 1 = −1 < 0` and answers "no", yet `q = 1` is a solution
+(`D1 + t·1 = t`). -/
+-- faithfulness control: Bronstein's Example 6.5.2 (p.209), `D = d/dt`, `b = 0`,
+-- `c = t/2 − 1/4`, gives `h = t²/4 − t/4`
+#guard match bronsteinNoCancel2 η1 0 (P [-1 / 4, 1 / 2]) 10 with
+  | .sol q => q == P [0, -1 / 4, 1 / 4] | _ => false
+#guard (bronsteinNoCancel2 (P [0, 0, 0, 1]) (P [0, 1]) (P [0, 1]) 5).isNo
+#guard polyDM (P [0, 0, 0, 1]) 1 + P [0, 1] * 1 == P [0, 1]
+
 end Q
 
 /-! ## `k = ℚ(x)`, `t = log x` -/
@@ -418,6 +466,13 @@ def m1 : WeakNormE k :=
   List.replicate 8 true
 -- the squarefree step is needed: the same `(A, B)` on `r` itself fails conjunct 6
 #guard withDx (!(m1.np.check (rtRes ηlog (Q [-3, 2]) (Q [2, -3, 1]))))
+
+/-! ## NoCancel2 corner 1 (paper-notes; pending independent check), over `k = ℚ(x)`
+
+`Dt = t²` (`δ = 2`), `b = 0`, `c = 1`, bound `n = 0`. The pseudo-code reaches `m = 0`, finds
+`deg b = −∞ ≠ deg c = 0` and answers "no", yet `q = x ∈ k` is a solution (`Dx = 1`). -/
+#guard withDx ((bronsteinNoCancel2 (Q [0, 0, 1]) 0 1 0).isNo)
+#guard withDx (polyDM (Q [0, 0, 1]) (Q [x]) + 0 * Q [x] == 1)
 
 end LogX
 
