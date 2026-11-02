@@ -194,6 +194,7 @@ cosmetic; see `notes/formal-spec.md` §3.3.
 | RISCH-22 | ConstantSystem: a constant-coefficient system with the same constant solutions; termination | Bronstein SI-I Lemma 7.1.2, pp.224–225 (termination only asserted) | `Risch.Linear.constantSystem_spec`, `Risch.Linear.no_const_solution` | `proved` |
 | RISCH-23 | Regularity of one log / exp step on a tower (Thms 5.1.1–5.1.2 in full; converses of H2a/H2b) | Bronstein SI-I Thms 5.1.1–5.1.2, p.130 | `Risch.IsRegularTower.snoc_log_iff`, `Risch.IsRegularTower.snoc_exp_iff`, `Risch.not_isRegularTower_snoc_log`, `Risch.not_isRegularTower_snoc_exp` | `proved` |
 | RISCH-24 | Risch structure theorem and Cor. 9.3.1 (the tower check) | Bronstein SI-I Thm 9.3.1, p.283; Cor. 9.3.1, p.284; algorithm p.285; Rosenlicht Cor. 9.2.2, pp.279–282 | `Risch.checkTower`, `Risch.checkTower_eq_none_iff` | `todo` (route to be decided, ADR 0005 "P7 status") |
+| RISCH-25 | Elementary integrability (any constants) invariant under a differential isomorphism; transfer of negatives from the model to realizations | project lemma (ADR 0005 review I-4; via Bronstein Thm 5.5.2 = H7 and H8) | `Risch.hasElementaryIntegralAnyConstants_congr`, `Risch.constantsAlgClosed_MO`, `Risch.transfer_negative` | `proved` |
 | RISCH-18 | Rothstein–Trager in `k(t)` (Thm 5.6.1(i)–(ii), formula (5.8)), algebraically closed constants | Bronstein SI-I pp.149–150 | `Risch.rothsteinTrager_monomial` | `proved` |
 | RISCH-19 | Integration of reduced elements | Bronstein SI-I Thm 5.7.1, p.155 | `Risch.reduced_integral_form` | `proved` |
 
