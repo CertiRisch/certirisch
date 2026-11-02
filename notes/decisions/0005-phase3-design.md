@@ -1841,7 +1841,7 @@ cite the **element form**, with its `m`:
 > not elementary.**
 
 The degree-bound half of §8.4 (a solvable instance with no solution within
-`max(n₀, m)`) is not exercised by this `f`. It remains argued, not machine-checked.
+`max(n₀, m)`) is not exercised by this `f`; it is machine-checked separately in §12.
 
 **Asked of the lead:** confirm the element form in the corrected statement. `UnknownReason`
 would then cite `(α, θ)` at the bound, and the heuristic is used only to try to decide that
@@ -1872,6 +1872,41 @@ question.
 
    `HeurOut` and `boundAnswer` are test-local models. P11 implements the rule on S17's
    `PLDOutcome`.
+
+### 12. The other half of §8.4, machine-checked (2026-11-02)
+
+Timeboxed attempt, successful. This is the second control in `Test/UnknownIffControl.lean`
+(`solvable_instance_not_elementary_ratFunc`; no `sorry`; axioms
+`[propext, Classical.choice, Quot.sound]`).
+
+**The setup.**
+- Tower: `C(x)(θ)(ψ)` with `θ = eˣ` and `ψ′ = β₂·ψ`, where
+  `β₂ = −1 − 1/θ = (−x + e^{−x})′`. The step is regular (`not_isLogDerivRadical_βs`).
+- The integrand: `f = x·ψ`.
+
+**What the run does.**
+1. RdeSpecialDenomExp (p.190) gives `θ·Dq − (θ + 1)·q = x·θ` (`rde_iff_special₂`).
+2. RdeBoundDegreeExp (p.200) has `n₀ = 0` and `α = 1` (`alpha_eq₂`).
+3. The heuristic returns "failed" on `(1, θ)`, as on every constant `α` with `w = 1`
+   (cf. Example 7.3.2, p.254). This is argued from the pseudo-code, not executed.
+
+**Proved.**
+- The element-form instance is solvable: `1 = 1·1 + 1′/1`, so `m = 1`.
+- Hence the bound is `max(0, 1) = 1`.
+- The RDE `Dy + β₂·y = x` has no solution in `C(x)(θ)` (`not_exists_rde₂`), so in particular
+  none of degree `≤ 1`.
+- `∫ f` is not elementary, new constants allowed.
+- Hence `¬ (∫ f elementary ↔ BoundQ 1 1)`.
+
+So the instance alone does not determine `∫ f` in either direction:
+- the first control is radical-solvable with `∫ f` not elementary;
+- this one is element-solvable with `∫ f` not elementary.
+
+The corrected statement (§10–11) needs both clauses: element-form solvability with `m`, **and**
+a solution of the cited RDE within `max(n₀, m)`.
+
+**Shared proof.** Both controls use one reduction lemma, `rde_reduce` (any `s ∈ ℚ`, any `e ∈ K*`,
+for `Dy + (s − 1/θ)·y = e`). It finishes differently at the top coefficient in each case.
 
 ## P7 status and design draft (2026-11-01, for the lead)
 
