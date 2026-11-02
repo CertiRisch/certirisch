@@ -1514,6 +1514,240 @@ The sign-off asks of §6 stand, with these revisions. The draft files are in
 `~/scratch/p75/`: `Tree.lean`, `ResidueNode.lean`, `Invariance.lean`; `TreeFull.lean` and
 `TreeChecks.lean` assemble them with the review checks.
 
+### 8. Design assessment after review 2 (2026-11-02; `notes/reviews/2026-11-02-p75-2.md`)
+
+Asked by the lead before any patching. This section contains no code; the only code change is
+the H-4 fix (§8.5).
+
+#### 8.1 The pattern
+
+Both reviews found the same defect: a node's **type index** is a sub-problem instance
+chosen by the certificate's author, and nothing checks it against `f`.
+
+| finding | node | free index |
+|---|---|---|
+| review 1, H-1 (T1, T2) | `primPoly`, `expPoly` | the sub-RDE / limited-integration instance |
+| review 2, H-1 (R1) | `RdeNo.cancelPrim` | `c′` (should be `lc c_k`, the loop's current `c_k`) |
+| review 2, H-2 (R2) | `LimIntNo.paramCancel` | `(a′, w′)` and the parameter list |
+| review 2, H-3 (R3) | `BoundEv` | the bound `B` and the oracle's question `q` |
+| review 2, H-5 | `Chain.expCoeff`, `Chain.pld` | the sub-chain's integrand; `f, g, w` of the leaf |
+
+Typing patches each index after the fact (`sub : RdeNo T (i·b′) (laurentCoeff pos neg i)`).
+That works only where the sub-problem is a function of node data alone. It breaks as soon
+as the sub-problem depends on the **solutions of earlier stages**, which is the normal case
+in Bronstein's loops:
+- `c_k` in CancelPrim (p.212);
+- the extended parameter list in the parametric cancellation;
+- `β` after a positive answer to the bound oracle (pp.198, 228).
+
+The tree mirrors the algorithm's *decisions* but not its *data flow*. Every edge where data
+flows is a place to forge.
+
+#### 8.2 Option A: certificates carry only witnesses
+
+**The rule.** A certificate holds only answers to questions the checker computes:
+- solutions (`y` with `Dy + by = c`, checked by substitution);
+- Bézout and divisibility data replacing every gcd (ADR 0003 §6);
+- inconsistency vectors (`solve_spec`'s `inr`);
+- positive oracle answers (`m, z` with `α = m·Dt + Dz`, checked);
+- negative oracle answers, as a recursive certificate **for the question the checker
+  computed**.
+
+The certificate has no type indices. Its shape is
+`check : Problem → Cert → Bool`, where `Problem` is computed. Soundness reads
+`check P c = true → ¬ Solvable P`.
+
+In practice, the model-level checker is the reference pipeline with every
+nondeterministic or expensive step replaced by "read the witness and check it". Each
+sub-problem is computed by the same stage functions (Hermite, weak normalization, SPDE,
+the bound formulas, the cancellation recurrences) from `f` and the witnesses read so far.
+
+How it removes the findings:
+- **Review 1 H-1, review 2 H-1/H-2.** The sub-instance is the stage function's output:
+  - `lc c_k` from `c` and the witnessed `q₀, …, q_{k−1}`;
+  - `(a′, w′, params)` from `(a, w)` and the stage data.
+
+  No index exists to forge. T1, T2, R1 and R2 become inputs on which the checker computes
+  the honest sub-problem and then demands a certificate for it. That certificate does not
+  exist when the sub-claim is false, so the forgeries fail.
+- **H-3.** `B` is computed by the bound formula from `(a, b, c)` and the oracle answers. The
+  oracle *question* is also computed from the stage, so a certificate for the wrong
+  question (R3's `NotLogDerivRad (2/x + 1)` where p.198 asks `α = m·Dt + Dz`) is a
+  certificate for a different `Problem` and fails the check. The positive branch is a
+  witness `(m, z)` plus the recomputed `β` question.
+- **H-5.** The `unknown` chain becomes the same trace with one branch left open. The other
+  coefficients `i` carry their solutions, `a₀` carries a positive certificate, and the open
+  branch ends at the PLD instance the checker computes. The `pld` leaf has no free
+  `f, g, w`.
+
+What it does **not** remove:
+- statement bugs such as H-4, which concern the soundness statement, not the certificate;
+- the witness checks themselves, each of which still needs adversarial forgeries (rule 9b).
+
+The forgery surface shrinks to "is each witness check strong enough". That is the kind of
+question the residue node's 7-conjunct suite already answers.
+
+**M-1 (completeness on log towers) under A.** The gaps become the algorithm's own oracle
+calls:
+- (a) the bound oracles (integer limited integration, element log-derivatives) are computed
+  questions answered by witness or recursion;
+- (b) `NotLogDerivRad` becomes the run of the §5.12 recognition (residues, polynomial part,
+  recursion one level down), not a single `system` node;
+- (c) the parameter list is whatever the stage carries.
+
+The grammar is then complete exactly when the pipeline is. The proof of completeness is
+the producer–checker agreement: "on a regular log tower, the certificate `risch` emits for a
+`notElementary` answer checks". That theorem is needed anyway for
+`risch_ne_internalError` once `notElementary` carries a checked certificate. **It is the
+same size as the checker's soundness proof.**
+
+**The cost of A before the exit** is large, because A turns the checker into a second
+pipeline:
+- a checker covering every negative exit of P8–P11, about 12–15 stage kinds: 1,500–2,500
+  lines;
+- soundness per stage (reusing the stage lemmas): 1,000–1,800;
+- base change per stage, as L-3 and H-4 (H-4 shows these statements are error-prone):
+  400–800;
+- forgery suites: 600–1,000 test lines;
+- producer–checker agreement: 800–1,500.
+
+That is about **4,300–7,600 lines and 15–25 weeks beyond P8–P11**. On top of that, P12's
+kernel encoding of the negative part replaces every gcd in the pipeline by a witness:
+**+1,500–2,500 lines, +5–8 weeks.**
+
+#### 8.3 Option B: negative certificates off the exit path
+
+The exit statements are proved **directly about the reference algorithm's run**:
+
+- **`risch_sound`, `notElementary` branch.** By induction on the run (P10's recursion), each
+  negative exit applies the one-direction stage lemma that P8–P11 prove anyway, for example
+  "RdeBoundDegreePrim's bound plus an inconsistent bounded system ⇒ no solution". The proof
+  is in the model, then transferred with I-4 (`transfer_negative`, proved). Supporting
+  pieces:
+  - `down_iff`;
+  - the residue criterion;
+  - `checkResidue_baseChange` as corrected, or its analogue for the executable residue test.
+
+  Extra cost beyond P8–P11: **400–700 lines, 2–3 weeks**, mostly wiring the stage lemmas to
+  the run's exits.
+- **`risch_unknown_sound`.** The iff versions of the stage lemmas are chained along the run,
+  and the cited instance is the one the run reached. There is no `Chain` type, no
+  `checkChain`, and no chain forgeries. Extra cost: **600–1,000 lines, 3–5 weeks**. That is
+  below §5's chain estimate (800–1,200, 4–6), because the data structure and its checker are
+  gone. The statement correction in §8.4 is part of this.
+- **What B gives up until the post-exit milestone:**
+  1. *Kernel-checked negative per-example theorems.* Evaluating `risch` in the kernel would
+     compute gcds on `Lvl n` (ADR 0003 §6; P2: tests above level 1 are proofs). The exit's
+     negatives are therefore proved by hand from the stage lemmas, as `li_not_elementary`
+     already is. `¬∫ log(log x)` costs about 100–200 lines (`down_iff` plus the residue
+     criterion).
+  2. *Certified negatives from the practical tool.* P14's negative answers would not be
+     checked until the milestone, so the exit's "every answer it returns passed the checker"
+     covers `integral` only. Negatives are reported as uncertified.
+  3. *The signed-off S17 constructor and `checkNonElem_sound`.* `RischResult.notElementary`
+     would carry no certificate (`Holds` and `risch_sound` are unchanged), and
+     `checkNonElem_sound` moves to the milestone. **Both changes need the lead's sign-off.**
+
+  Under B alone, the post-exit certificate milestone still costs about A's full amount,
+  minus the stage lemmas.
+
+#### 8.4 A correction needed under any option: the shape of the `unknown` iff
+
+Checked against the PDF:
+- **p.200, RdeBoundDegreeExp:** "if `α = m·Dt/t + Dz/z` for `z ∈ k*` and `m ∈ ℤ` then
+  `n ← max(n, m)`";
+- **p.254, Example 7.3.2:** "it arises from bounding the degree in `θ` of the solutions … of
+  (7.43)".
+
+So the PLD answer enters only as a **degree bound**. The exit's wording, "`∫ f` is
+elementary iff that instance is solvable", fails in both directions:
+- the RDE may have a solution within the unconditional bound `n₀` while the PLD instance is
+  unsolvable;
+- the PLD instance may be solvable with `m` while no solution of degree `≤ max(n₀, m)`
+  exists.
+
+This is argued from the algorithm. No concrete `f` was constructed.
+
+What the run does support (proposed for sign-off), with the algorithm trying the bound `n₀`
+first and returning `integral` if that succeeds:
+
+> `∫ f` elementary **iff** `∃ m`, `m` solves the cited PLD instance (as `PLDSolvable`, with
+> its `m` exposed) **and** the cited RDE has a polynomial solution of degree `≤ max(n₀, m)`.
+> In particular, an unsolvable PLD instance gives `¬ ∫ f`.
+
+`m` is unique (Lemma 6.2.2, cited on p.200), so this is a finite question once the oracle
+answers.
+
+Two more consequences:
+- The run must finish the other coefficients `i` (and `a₀`) before reporting `unknown`.
+  Otherwise a later definite "no" could make `∫ f` non-elementary regardless of the
+  instance.
+- With several open instances, `UnknownReason` cites a list, and the statement becomes a
+  conjunction.
+
+The details are pinned down in P11, where the exp-case bound is implemented.
+
+#### 8.5 H-4, fixed now
+
+`checkResidue_baseChange` now takes:
+- `s : Step m`;
+- `η := stepEta T s`;
+- `IsRegularTower (T.snoc s)`.
+
+It concludes `¬ HasElementaryIntegralAnyConstants (MO C (m+1)) (emb C (m+1) (Frac.mk f))`
+under `MD C (T.snoc s)`. It moved to `Tree.lean`, next to `stepEta`.
+
+Tests:
+- R4 is a permanent test: the checker alone accepts it with `η = 0`.
+- `stepEta_log_ne_zero` is proved.
+- R4's `η = 0` arises from `log 2`, which is irregular; `log x` is admissible.
+
+`checkLogPart` has no base-change statement yet. When it gets one, it takes the same
+corrected form (listed, not done).
+
+#### 8.6 Recommendation: B for the exit, with A's rule built into P8–P11
+
+1. **Prove the exit directly (B).** `risch_sound`'s `notElementary` branch and the corrected
+   `risch_unknown_sound` are proved about the run. The `NonElemCert` tree and `Chain` drafts
+   are shelved. What carries over:
+   - `down_iff`;
+   - I-4 / `transfer_negative`;
+   - `IsRegularTower.of_snoc`;
+   - the corrected `checkResidue_baseChange`;
+   - the residue node's checker and its forgery suite (the residue node is already
+     witness-only: its input is `f`, and `η` is computed).
+2. **Write P8–P11 in witness-passing style.** Each stage is
+   `stage : Problem → Witness → Option Result`, and its lemma quantifies over **every**
+   witness that passes the stage's checks: Bézout instead of gcd, an inconsistency vector
+   instead of "the solver found none", a positive oracle answer checked by substitution.
+   `risch` supplies the witnesses by computing them. P6's `solve_spec` already has this
+   form. With this discipline the direct proof of B *is* the soundness of the replayed
+   pipeline under any witnesses. The post-exit certificate is the recorded witness stream,
+   the model-level checker is the replay, and A's rule holds by construction: the
+   certificate contains no problem instances.
+3. **After the exit: the certificate milestone.** It covers serialization, P12's integer and
+   kernel encoding of the negative replay, its agreement with the model replay, forgery
+   suites per witness check, and P14 emitting witnesses. It runs alongside P7.
+
+**Estimates** (focused person-weeks beyond P8–P11; calibration as in "Estimates": actuals
+have been far below, so the ratios matter more than the totals):
+
+| route | before the exit | after the exit |
+|---|---|---|
+| A, now | 4,300–7,600 lines, 15–25 weeks (+P12 negative part 1,500–2,500, 5–8) | — |
+| B alone | 1,000–1,700, 5–8 | the certificate route at about A's cost |
+| **B + witness-passing (recommended)** | 1,500–2,700, 7–11 (B plus 10–20% stage overhead) | 2,500–4,000, 8–12 |
+
+**Asked of the lead:**
+1. The route: B + witness-passing, A, or B alone.
+2. Under B, sign-off on:
+   - `RischResult.notElementary` without a certificate (S17);
+   - `checkNonElem_sound` and per-example kernel negatives moving to the milestone;
+   - the exit's practical-tool claim covering `integral` answers only.
+3. The corrected `unknown` statement (§8.4), replacing "iff the instance is solvable" in
+   the exit.
+4. H-4's corrected statement (§8.5).
+
 ## P7 status and design draft (2026-11-01, for the lead)
 
 **Done** (branch `p7-tower`, sorry-free, standard axioms): Bronstein Thms 5.1.1–5.1.2
@@ -3048,7 +3282,7 @@ end Risch.P5Draft
 
 ## Appendix E: the P7.5 drafts, revised after review (`~/scratch/p75/`)
 
-Elaborated 2026-11-02 against `main` at `ecff7f8`, with 0 errors. `sorry` appears only in the draft statements and placeholder bodies; `Invariance.lean` is sorry-free. The first drafts are in `~/scratch/p75/v1/`. `TreeFull.lean` is `ResidueNode.lean` (up to its forgeries) followed by `Tree.lean`.
+Elaborated 2026-11-02 against `main` at `ecff7f8`, with 0 errors. `sorry` appears only in the draft statements and placeholder bodies; `Invariance.lean` is sorry-free. The first drafts are in `~/scratch/p75/v1/`, the first revision in `~/scratch/p75/v2/`. **Updated after review 2 (2026-11-02):** H-4 only (`checkResidue_baseChange` corrected and moved to `Tree.lean`; `stepEta_log_ne_zero`; R4 and the exclusion tests); the rest awaits §8's decision. `TreeFull.lean` is `ResidueNode.lean` (up to its forgeries) followed by `Tree.lean`.
 
 ### `Tree.lean`
 
@@ -3199,6 +3433,30 @@ theorem down_iff {m : ℕ} {T : Tower m} {s : Step m} (hreg : IsRegularTower (T.
       HasElementaryIntegralAnyConstants (MO C (m + 1)) (RatFunc.C f : RatFunc (MO C m))) ↔
     (letI : Differential (MO C m) := ⟨MD C T⟩; HasElementaryIntegralAnyConstants (MO C m) f) :=
   sorry
+
+/-- **L-3, corrected after review 2 (H-4).** A residue-node check on `Lvl m` data, with `η`
+computed from the step and the extended tower regular, proves non-elementarity in the model
+`MO C (m+1)` over any algebraically closed `C`. Normality, coprimality and properness transport
+by `emb`; a non-constant coefficient stays non-constant because `emb` is injective and
+differential; `IsRegularTower (T.snoc s)` gives the model no new constants (P3), which
+`checkResidue_sound` needs. The first draft took any `η` and only `IsRegularTower T`, and was
+false (review 2, R4: `η = 0`). -/
+theorem checkResidue_baseChange {m : ℕ} {T : Tower m} {s : Step m}
+    (hreg : IsRegularTower (T.snoc s)) (f : RatFn (Lvl m)) (ev : NonElem.ResidueEv (Lvl m))
+    (h : letI : Differential (Lvl m) := ⟨T.D⟩; NonElem.checkResidue (stepEta T s) f ev = true)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    letI : Differential (MO C (m + 1)) := ⟨MD C (T.snoc s)⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C (m + 1)) (emb C (m + 1) (Frac.mk f)) := sorry
+
+/-- R4's `η = 0` cannot come from a log step of a regular tower. -/
+theorem stepEta_log_ne_zero {m : ℕ} {T : Tower m} {u : Lvl m} {hu : u ≠ 0}
+    (hreg : IsRegularTower (T.snoc (.log u hu))) : stepEta T (.log u hu) ≠ 0 := by
+  intro h0
+  have hc : T.D u / u = 0 := by
+    have := congrArg CompPoly.CPolynomial.toPoly h0
+    rwa [stepEta, CompPoly.CPolynomial.C_toPoly, CompPoly.CPolynomial.toPoly_zero,
+      Polynomial.C_eq_zero] at this
+  exact not_isRegularTower_snoc_log hu (v := 0) (by rw [map_zero, hc]) hreg
 
 theorem checkNonElem_sound_model {n : ℕ} {T : Tower n} (hreg : IsRegularTower T) {f : Lvl n}
     (c : NonElemCert T f) (h : checkNonElem c = true) (C : Type u) [Field C] [IsAlgClosed C]
@@ -3432,18 +3690,9 @@ namespace Risch.NonElem
 open Risch
 open scoped Differential
 
-/-- A residue-node check on `Lvl m` data (`Differential (Lvl m) := ⟨T.D⟩`, `η = stepEta`) proves
-non-elementarity in the model `MO C (m+1)` over any algebraically closed `C`: normality,
-coprimality and properness transport by `emb`; a non-constant coefficient stays
-non-constant because `emb` is injective and differential. -/
-theorem checkResidue_baseChange {m : ℕ} (T : Tower m) (hreg : IsRegularTower T)
-    (η : Poly (Lvl m)) (f : RatFn (Lvl m)) (ev : ResidueEv (Lvl m))
-    (h : letI : Differential (Lvl m) := ⟨T.D⟩; checkResidue η f ev = true)
-    (C : Type) [Field C] [IsAlgClosed C] [CharZero C] :
-    letI : Differential (MO C m) := ⟨MD C T⟩
-    ¬ HasElementaryIntegralAnyConstants
-      (MonomialExt (MO C m) ((CompPoly.CPolynomial.toPoly η).map (emb C m)))
-      (ratFuncMap (emb C m) f.toRatFunc : RatFunc (MO C m)) := sorry
+/- `checkResidue_baseChange` moved to `Tree.lean` (review 2, H-4): it needs `η = stepEta T s`
+and `IsRegularTower (T.snoc s)`, which are defined there. The first statement here took any `η`
+and was false (forgery R4 below). -/
 
 end Risch.NonElem
 
@@ -3582,6 +3831,21 @@ def lpHonest : ResidueEv k := ev 0 (P [0, 1 / (x + 1)]) (P [1 / x]) (P [0, 1]) 0
 -- LP6. `hd = 0` (0)
 #guard withDx (!checkLogPart logη (mk (P [1 / x]) (P [0, 1]))
   (ev 0 0 (P [1 / x]) (P [0, 1]) 0 0 0 (P [x]) (P [x]) 0 0 0))
+
+
+/-! ## Review 2, R4 (permanent): the checker alone does not know `η`
+
+With `η = 0` (`Dt = 0`, so `t` is a new constant), `f = x/(t − x)` passes every conjunct, yet
+`f = D(−x − t·log(x − t))` is elementary over `K(t)`. Soundness therefore needs `η` computed
+from a step of a regular tower (`checkResidue_baseChange` in `Tree.lean`; `η = 0` is excluded
+there by `stepEta_log_ne_zero` and the `log 2` test in `TreeChecks.lean`). -/
+def zeroη : Poly k := 0
+-- `d = t − x`, `Dd = −1`: Bézout `(0, −1)`; `a = x`: coprimality `(1/x, 0)`; `r = z + x`
+def r4 : ResidueEv k := ev 0 0 (P [x]) (P [-x, 1]) 0 (P [1]) 0 (P [-1]) (P [1 / x]) 0 0 0
+#guard withDx (checkResidue zeroη (mk (P [x]) (P [-x, 1])) r4)
+-- control: with the log step's `η = 1/x` the same data fails normality (conjunct 2) only
+#guard withDx (residueParts logη (mk (P [x]) (P [-x, 1])) r4) ==
+  [true, true, false, true, true, true, true]
 
 end Risch.NonElemForgeries
 ```
@@ -3780,6 +4044,25 @@ example (C : Type) [Field C] [CharZero C] [Differential C] [Fact (∀ c : C, c�
     ¬ IsLogDerivRadical (1 : RatFunc C) := by
   have := not_isLogDerivRadical_algebraMap_polynomial (K := C) (r := 1) one_ne_zero
   simpa using this
+
+
+/-! ## Review 2, H-4: R4's `η = 0` is excluded by the corrected hypotheses -/
+
+/-- `η = 0` arises from `log 2` (`2′/2 = 0`), and that step is irregular (`t − 0` is a new
+constant), so the corrected `checkResidue_baseChange` does not apply to R4. -/
+example : ¬ IsRegularTower (Tower.base.snoc (.log (2 : Lvl 0) two_ne_zero)) :=
+  not_isRegularTower_snoc_log two_ne_zero (v := 0) (by
+    rw [map_zero, show (2 : Lvl 0) = ((2 : ℕ) : Lvl 0) by norm_num, Derivation.map_natCast,
+      zero_div])
+
+example : stepEta Tower.base (.log (2 : Lvl 0) two_ne_zero) = 0 := by
+  rw [stepEta, show (2 : Lvl 0) = ((2 : ℕ) : Lvl 0) by norm_num, Derivation.map_natCast,
+    zero_div, CompPoly.CPolynomial.C_zero]
+
+/-- The positive side: `log x` is a regular step, so its `η = 1/x` is admissible (and nonzero). -/
+example : stepEta Tower.base (.log (Lvl.x 0) (Lvl.x_ne_zero 0)) ≠ 0 :=
+  stepEta_log_ne_zero (IsRegularTower.base.snoc_log (Lvl.x_ne_zero 0) fun v => by
+    rw [Tower.D_base_x]; exact Tower.base_D_ne_inv_x v)
 
 end Risch.P75Checks
 ```
