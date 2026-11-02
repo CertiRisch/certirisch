@@ -67,6 +67,13 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     scale factors, evidence moved outside the range a check reads,
     non-canonical encodings such as trailing zeros). Each forgery found
     becomes a permanent test.
+9c. **Witnesses, not instances.** Certificates and the inputs of algorithm
+    stages carry only witnesses: solutions, Bézout and inconsistency
+    vectors, checked oracle answers. They never carry problem instances.
+    Checkers (and stages) compute every sub-problem from `f` and the
+    witnesses, and each stage's soundness lemma holds for **any** witness
+    that passes its checks (ADR 0005 §8; both P7.5 reviews found forgeries
+    through author-chosen sub-instances).
 10. Independent review sessions change no repo files. They work in
     ~/scratch/review-<topic>/ and write their final report to
     REPORT.md there, as well as printing it. The main session then
@@ -178,6 +185,11 @@ chain are pending task P7.5. Totality is claimed for log towers only; the
 exit takes `IsRegularTower` as a hypothesis (the tower check P7 comes
 after). Local `letI` instances inside proofs are allowed; the no-new-instance
 rule concerns global instances.
+
+Decided 2026-11-02 (ADR 0005 P7.5 §9): the exit is proved directly about
+the reference algorithm (`notElementary` carries no certificate); P8–P11
+stages are witness-passing (rule 9c); `checkNonElem_sound` and
+kernel-checked negatives move to a post-exit certificate milestone.
 
 Need human decisions:
 

@@ -264,9 +264,11 @@ parts, with different guarantees:
   headline theorems are about it: soundness, and totality on log towers.
   It is meant to run only on small examples.
 - **The practical tool**: a fast, unverified producer whose answers are
-  checked by a verified certificate checker. Every answer it returns is
-  sound (it passed the checker). Its completeness is measured on a test
-  corpus, not proved.
+  checked by a verified certificate checker. Every `integral` answer it
+  returns is sound (it passed the checker). Its "not elementary" answers are
+  **not checked** until the negative-certificate milestone after Phase 3
+  (ADR 0005 P7.5 §9); the reference algorithm's negative answers are proved
+  correct by theorem. Completeness is measured on a test corpus, not proved.
 
 Both will be meaningful only for regular towers until the tower check
 (ADR 0005, task P7) is done: the correctness theorem takes regularity (no
