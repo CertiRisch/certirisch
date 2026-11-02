@@ -34,6 +34,7 @@ import Risch.Rde.SpecialPrim
 import Risch.Rde.Param
 import Risch.Rde.LimInt
 import Risch.Rde.LimIntStages
+import Risch.Rde.Liouvillian
 import Risch.Rde.Spde
 import Risch.Rde.WeakNorm
 import Risch.Rde.Stage
