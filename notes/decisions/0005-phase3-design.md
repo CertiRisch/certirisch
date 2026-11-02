@@ -2523,6 +2523,130 @@ IntegratePrimitivePolynomial, pp.158–160). The path, branch by branch:
 3. The P10 discharge list (rows 1–7).
 4. **P9b** (element log-derivative recognition on log towers) as a new task before P10.
 
+### P9.8 Revision after review 2 (2026-11-02; `notes/reviews/2026-11-02-p9-2.md`)
+
+**The lead's decision on M-1: option 1** (the limited-integration route, §7.2).
+- **Monic gcd and `h` witnesses** on the limited-integration path: `ParamNormalDenomEv.CheckLI`
+  requires a monic `h`, and every divide-by-`g` witness on the path is monic.
+- **The invariant `b_final = 0` is proved** (`invariant_chain`; the acceptance condition). The
+  argument tracks the homogeneous solution `p_hom`:
+  - `invariant_init`: it starts as `h` (with `f = 0`, `a = h` and `b = −Dh`).
+  - `invariant_divGcd`: divide-by-`g` keeps it, and keeps `a` monic.
+  - `invariant_spde`: an SPDE step divides it by `a` and keeps it monic.
+  - `invariant_final`: at `a = 1`, a monic `p` with `Dp + b·p = 0` over a primitive `t` forces
+    `b = 0`, because the top coefficient of `Dp` is `(lc p)′ = 0`.
+
+  `invariant_run` carries this along any list of valid steps (`LIStep`, `runLI`, `AllValid`).
+  All of these use only `[propext, Classical.choice, Quot.sound]`.
+- **`hspan` is restricted to `b′ = 0`:**
+  - `paramLiouvillian` is stated for `b = 0` and primitive `t` (`hη` restricted, L-1);
+  - its `hspan` covers only the queries it makes (`paramLiouvillianQueries`, L-1);
+  - `paramNoCancel2`'s `hspan` covers only `b′ = 0`.
+- **The bound uses §7.2** (Thm 7.2.1, Cor. 7.2.1, LimitedIntegrateReduce, pp.246–248):
+  `limIntBound_sound`, `deg p ≤ deg h + max(0, 1 − μ)`, with no oracle. With `f = 0`, the
+  parametric normal denominator's `h = gcd(e_n, De_n)` is Thm 7.2.1's `h_n`, and
+  `isWeaklyNormalized_zero` discharges `hwn`.
+- **P9b (the element log-derivative question) moves to before P11** (the exponential case), not
+  before P10.
+- **The P10 discharge list shrinks** (P9.5's rows):
+  - rows 1–6 are **off the log-tower path**: the primitive bound with `f ≠ 0`, and CancelPrim,
+    belong to RischDE over primitive fields, used by P11;
+  - row 7 is restricted to `b′ = 0` and to the queries made.
+
+  So **P10 discharges only row 7, by recursion on limited integration.**
+
+**H-1.**
+- `paramSpecial_prim` is restated for **rational `gᵢ`**, through the new problem `PolyParamRdeSolR`
+  (a polynomial unknown with rational right sides). LinearConstraints then makes the right sides
+  polynomial.
+- **The end-to-end path test** `~/scratch/p9/E2E.lean` (19 `#guard`s, all passing) runs the
+  limited integration from `∫ log(log x)`, `LimitedIntegrate(1, 1/(x t₁))` over `ℚ(x)(t₁)`, as
+  set out below.
+
+**M-2.**
+- `reencode_spans` states the re-encoding of the pipeline's output as a `ParamRdeAns` (block (7.18),
+  p.234).
+- `findW_spec` computes `W` with P6's `solve` on `Aᵀ·W = vec`. An `.inr` result is a genuine
+  unsoundness certificate, so the honest recursion is accepted.
+- In the path test, the re-encoding rows are computed (`reencodeRows`), and `W` is computed by
+  `solve` and passes `ParamRdeAns.Check`.
+
+**L-1.**
+- `hη` is restricted (primitive `t`; the general linear form `Dt = η₁t + η₀` is not needed on the
+  path).
+- The `n < 0` glue `polyParam_neg` is proved.
+- `hspan` is restricted to the queries made.
+
+**The end-to-end path test, stage by stage** (`E2E.lean`). **Executed** means the stage's check
+and its computed next problem run as code; **witness** means the data was supplied by hand and
+checked by the stage's check.
+
+| stage | on this input | how |
+|---|---|---|
+| parametric normal denominator (`f = 0`, monic `h`) | `e = t₁` (witness; quotients checked, `e ≠ 0`); split `1·t₁`; `h = gcd(t₁, 1/x) = 1`; giving `a = 1`, `b = −Dh = 0` | executed checks on witnesses |
+| special part (primitive, rational `gᵢ`) | `b = 0` polynomial; `gᵢ` unchanged | a no-op on this input (stated, not exercised) |
+| LinearConstraints | `d = t₁`; `q = (1, 0)`, `r = (0, −1/x)` by division; the row `c₁·(−1/x) = 0` | executed |
+| limited-integration bound | `μ = 0`, `N = 1` | executed |
+| divide-by-`g` / SPDE | `a = 1`, so no step; `b = 0` (the invariant) | trivial on this input |
+| Liouvillian round `n = 1` | query `(0, 0)`; answer `f = (1)`, checked | executed check |
+| Liouvillian round `n = 0` | query `(1, 0, −1/x)` over `ℚ(x)` | the level-0 pipeline below |
+| level 0: normal denominator, LinearConstraints, bound | `e = x`, `h = 1`; row `d₁ = 0`; `N = 1` | executed |
+| level 0: ParamNoCancel2 (`D = d/dt`, `b = 0`) | `h = (x, 0, 0)`; remainders `0` | executed |
+| level 0: constant-field hand-back | basis `(1)` | stated (`paramRde_constField`), not executed |
+| re-encoding (7.18) | rows computed by `reencodeRows` | executed |
+| `W` | P6's `solve`; then `ParamRdeAns.Check` passes | executed |
+| ConstantSystem (P6) | constant rows; kernel one-dimensional: `c₁ = 0`, `d₁ = 0`, `e₀ = c₀` | executed |
+| result | `c₀ = 1` gives `v = x`, `c = 0`; `Dx = 1` | executed |
+
+Two stages are **not exercised** by this input: the special part (no special denominator) and
+SPDE (`a = 1` from the start). Exercising them needs an input with `deg h > 0` (an `e_n` with a
+repeated normal factor), e.g. `LimitedIntegrate(1/t₁², Dt₂)`. That second path test is planned
+with the implementation.
+
+**Full CI-equivalent suite on `p9-review-fixes`** (part 3; P8's `SplitEv.Check` now requires
+`d_s ≠ 0`), all passing:
+- `lake build`: 2849 jobs, no errors;
+- no `sorry`;
+- the import check (67 files) and the axiom audit (1633 declarations), each with its self-test;
+- the proclimit tests;
+- all `Test/*.lean` (0 failures);
+- `mutation_iic` (mutant killed) and `mutation_checkers` (every mutant killed).
+
+### P9.9 Pre-sign-off checklist on the revised draft
+
+1. **Rule 9c.** As in P9.6. In addition, the limited-integration path's `h` and gcd witnesses are
+   required to be monic: a unit choice would change `b_final` (review 2, M-1(c)). `W` is computed,
+   not supplied. No problem data comes from the producer.
+2. **Degenerate inputs and witnesses.**
+   - P9.6's rows are kept: F1, `d_s = 0`, `z = 0`, the empty answer, `a = b = 0`, F2.
+   - **Non-monic witnesses** are excluded by `CheckLI` and `LIStep.Valid` (review 2, M-1(c): a unit
+     `λ = x` would give `f = 1/x`, not weakly normalized).
+   - `n < 0` (`polyParam_neg`, proved).
+3. **Honest-input controls.** The path test is an honest run: it is accepted at every stage and
+   ends with the right solution. The review's `ch7.py` controls go into `Test/RdeExec.lean` with
+   the implementation.
+4. **No unstated signatures** on the path: every stage in the table above has a stated lemma.
+   `paramRde_constField` is stated (and true, per the review). Its execution in the path test is
+   by hand.
+5. **Path coverage**, re-traced. IntegratePrimitive on log towers now uses:
+   - P4 (Hermite) and P5 (residues), both done;
+   - the limited-integration route, every stage stated;
+   - `down`, which is P10.
+
+   No element log-derivative answer is needed. The **end-to-end path test** passes, with the two
+   unexercised stages noted above.
+
+### P9.10 Asked of the lead
+
+1. The revised stage set for the limited-integration path:
+   - `CheckLI` (monic), `paramSpecial_prim` for rational `gᵢ`, `limIntBound_sound`;
+   - the invariant lemmas (proved);
+   - the restricted `paramLiouvillian` and `paramNoCancel2`;
+   - `reencode_spans`, `findW_spec`, `polyParam_neg`.
+2. P10's discharge list reduced to row 7 (`b′ = 0`, queried inputs).
+3. P9b before P11.
+4. A second path test (with `deg h > 0`) at implementation time.
+
 ## P7 status and design draft (2026-11-01, for the lead)
 
 **Done** (branch `p7-tower`, sorry-free, standard axioms): Bronstein Thms 5.1.1–5.1.2
@@ -5732,11 +5856,14 @@ end LogX
 end Risch.P8Exec
 ```
 
-## Appendix G: the P9 draft, revised after review (`~/scratch/p9/Draft.lean`)
+## Appendix G: the P9 draft and path test, revised after reviews 1–2 (`~/scratch/p9/`)
 
-Elaborated 2026-11-02 against `p9-review-fixes` (with P8's `d_s ≠ 0` hardening), with 0 errors.
-The 20 `sorry`s are statements or definition bodies; the composition and stability lemmas and
-all the tests at the end are proved. v1 is in `~/scratch/p9/v1/`.
+Elaborated 2026-11-02 against `p9-review-fixes`, with 0 errors. `Draft.lean` has 24 `sorry`s,
+all statements or definition bodies. The invariant lemmas, composition and stability lemmas,
+`polyParam_neg` and the tests are proved. `E2E.lean` has 19 `#guard`s, all passing. v1 and v2 are
+in `~/scratch/p9/v1/` and `~/scratch/p9/v2/`.
+
+### `Draft.lean`
 
 ```lean
 import Risch
@@ -5924,6 +6051,12 @@ def ParamNormalDenomEv.Check (η : k[X]) (f : RatFunc k) {m : ℕ} (g : Fin m �
     ev.c₀.Check ev.sd.dn ev.se.dn ∧ ev.c₁.Check ev.se.dn ((𝒟 η) ev.se.dn) ∧
     ev.c₂.Check ev.c₀.g ((𝒟 η) ev.c₀.g) ∧ ev.c₁.g = ev.h * ev.c₂.g
 
+/-- **On the limited-integration path** (option 1) the check also requires a **monic** `h`, which
+the invariant `b_final = 0` needs. -/
+def ParamNormalDenomEv.CheckLI (η : k[X]) {m : ℕ} (g : Fin m → RatFunc k)
+    (ev : ParamNormalDenomEv k m) : Prop :=
+  ev.Check η 0 g ∧ ev.h.Monic
+
 theorem paramNormalDenom_sound (η : k[X]) (f : RatFunc k) (hwn : IsWeaklyNormalized η f)
     {m : ℕ} (g : Fin m → RatFunc k) (ev : ParamNormalDenomEv k m) (hev : ev.Check η f g) :
     PSound (fun x : (Fin m → k) × RatFunc k => ParamRdeSol η f g x.1 x.2)
@@ -5932,14 +6065,20 @@ theorem paramNormalDenom_sound (η : k[X]) (f : RatFunc k) (hwn : IsWeaklyNormal
         (fun i => φ (ev.sd.dn * ev.h ^ 2) * g i) x.1 x.2)
       (fun x => (x.1, x.2 / φ ev.h)) := sorry
 
-/-- **The parametric special part, primitive case (p.220)**: with only constant special polynomials,
-`k⟨t⟩ = k[t]`. The polynomial `b` and `gᵢ` are computed as numerators of denominator-`1`
-fractions, as in P8's `special_prim`. Exact, with `T (c, p) = (c, φ p)`. -/
-theorem paramSpecial_prim (η a : k[X]) (b : RatFunc k) {m : ℕ} (g : Fin m → RatFunc k)
-    (hsp : ∀ p : k[X], IsSpecialPoly η p → p ≠ 0 → p.natDegree = 0) (hb : b.denom = 1)
-    (hg : ∀ i, (g i).denom = 1) :
-    PSound (fun x : (Fin m → k) × RatFunc k => ParamRdeSolSpecial η a b g x.1 x.2)
-      (fun x : (Fin m → k) × k[X] => ∃ n, PolyParamRdeSol η a b.num (fun i => (g i).num) n x.1 x.2)
+/-- **S28.** A polynomial unknown with **rational** right sides: `a·Dp + b·p = Σ cᵢ·gᵢ` with
+`p ∈ k[t]` and `gᵢ ∈ k(t)`. This is the problem between the special part and LinearConstraints
+(review 2, H-1). -/
+def PolyParamRdeSolR (η a b : k[X]) {m : ℕ} (g : Fin m → RatFunc k) (c : Fin m → k)
+    (p : k[X]) : Prop :=
+  IsConstVec c ∧ φ a * (Δ η) (φ p) + φ b * φ p = ∑ i, algebraMap k (RatFunc k) (c i) * g i
+
+/-- **The parametric special part, primitive case (p.220), with rational `gᵢ`** (review 2, H-1): with
+only constant special polynomials, `q ∈ k⟨t⟩` means `q ∈ k[t]`. The `gᵢ` are unchanged; only `b` must
+be polynomial (on the limited-integration path `b = −Dh`). Exact, with `T (c, p) = (c, φ p)`. -/
+theorem paramSpecial_prim (η a : k[X]) (b : k[X]) {m : ℕ} (g : Fin m → RatFunc k)
+    (hsp : ∀ p : k[X], IsSpecialPoly η p → p ≠ 0 → p.natDegree = 0) :
+    PSound (fun x : (Fin m → k) × RatFunc k => ParamRdeSolSpecial η a (φ b) g x.1 x.2)
+      (fun x : (Fin m → k) × k[X] => PolyParamRdeSolR η a b g x.1 x.2)
       (fun x => (x.1, φ x.2)) := sorry
 
 /-- **Linear constraints (Lemma 7.1.1, p.223).** For a polynomial left side and rational `gᵢ`,
@@ -6138,24 +6277,30 @@ noncomputable def paramNoCancel2 (η b : k[X]) {m : ℕ} (q : Fin m → k[X]) (n
 theorem paramNoCancel2_spec (η b : k[X])
     (hdom : (b = 0 ∨ (b.natDegree : ℤ) < delta η - 1) ∧ (IsDdt η ∨ 2 ≤ delta η))
     {m : ℕ} (q : Fin m → k[X]) (n : ℤ) (oracle : k → (Fin m → k) → ParamRdeAns k m)
-    (hspan : ∀ b' g, (oracle b' g).Spans b' g) :
+    (hspan : b.coeff 0 = 0 → ∀ g, (oracle 0 g).Spans 0 g) :
     match paramNoCancel2 η b q n oracle with
     | .sol o => ∀ c p, PolyParamRdeSol η 1 b q n c p ↔ IsConstVec c ∧ o.Sol c p
     | .no => False
     | .reject => True := sorry
 
-/-- **The Liouvillian cancellation case (pp.241–242)**: `b ∈ k`, `D ≠ d/dt`, `Dt ∈ k` (primitive) or
-`Dt/t ∈ k`. Each round equates the coefficients of `tⁿ`, giving a parametric RDE over `k` ((7.22)
-or (7.23)) with a **growing parameter list**. Its answers are checked; the spanning contracts are
-hypotheses. Each round's question is computed. -/
-noncomputable def paramLiouvillian (η : k[X]) (b : k) {m : ℕ} (q : Fin m → k[X]) (n : ℕ)
-    (oracle : k → (M : ℕ) → (Fin M → k) → ParamRdeAns k M) : SolOut (ParamPolyOut k m) := sorry
+/-- **The Liouvillian cancellation case (pp.241–242), on the limited-integration path**: `b = 0`
+(the invariant above) and `t` primitive (`Dt = η₀ ∈ k`; review 2, L-1, `hη` restricted). Each
+round equates the coefficients of `tⁿ`, giving the level-below problem `Dyₙ = Σ cᵢ·coeff(gᵢ, tⁿ)`
+((7.22) with `b = 0`). Its parameter list grows each round. The answers are checked; the spanning
+contract is a hypothesis **only for the queries the stage actually makes**
+(`paramLiouvillianQueries`), and only for `b′ = 0`. -/
+noncomputable def paramLiouvillian (η₀ : k) {m : ℕ} (q : Fin m → k[X]) (n : ℕ)
+    (oracle : (M : ℕ) → (Fin M → k) → ParamRdeAns k M) : SolOut (ParamPolyOut k m) := sorry
 
-theorem paramLiouvillian_spec (η : k[X]) (b : k) (hη : η.natDegree ≤ 1) {m : ℕ}
-    (q : Fin m → k[X]) (n : ℕ) (oracle : k → (M : ℕ) → (Fin M → k) → ParamRdeAns k M)
-    (hspan : ∀ (b' : k) (M : ℕ) (g : Fin M → k), (oracle b' M g).Spans b' g) :
-    match paramLiouvillian η b q n oracle with
-    | .sol o => ∀ c p, PolyParamRdeSol η 1 (C b) q n c p ↔ IsConstVec c ∧ o.Sol c p
+/-- The level-below queries `paramLiouvillian` makes (computed). -/
+noncomputable def paramLiouvillianQueries (η₀ : k) {m : ℕ} (q : Fin m → k[X]) (n : ℕ)
+    (oracle : (M : ℕ) → (Fin M → k) → ParamRdeAns k M) : List (Σ M : ℕ, Fin M → k) := sorry
+
+theorem paramLiouvillian_spec (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) {m : ℕ} (q : Fin m → k[X])
+    (n : ℕ) (oracle : (M : ℕ) → (Fin M → k) → ParamRdeAns k M)
+    (hspan : ∀ x ∈ paramLiouvillianQueries η₀ q n oracle, (oracle x.1 x.2).Spans 0 x.2) :
+    match paramLiouvillian η₀ q n oracle with
+    | .sol o => ∀ c p, PolyParamRdeSol (C η₀) 1 0 q n c p ↔ IsConstVec c ∧ o.Sol c p
     | .no => False
     | .reject => True := sorry
 
@@ -6169,6 +6314,210 @@ theorem divGcd_sound (η a b : k[X]) (ha : a ≠ 0) (G : GcdEv k) (hG : G.Check 
     (ht : ∀ i, tq i = 0 ∨ (tq i).natDegree < G.g.natDegree) (n : ℤ) (c : Fin m → k) (p : k[X]) :
     PolyParamRdeSol η a b q n c p ↔
       ∑ i, C (c i) * tq i = 0 ∧ PolyParamRdeSol η G.qa G.qb sq n c p := sorry
+
+/-! ## The limited-integration path (review 2, M-1, option 1; Bronstein §7.2, pp.246–248)
+
+On IntegratePrimitive's path every parametric problem has `f = 0` (limited integration). With
+**monic** gcd and `h` witnesses, the post-SPDE `b` is `0` (the invariant below), so the recursion
+stays in limited-integration form (`b′ = 0`) and needs no element log-derivative answer.
+P9b moves to before P11. -/
+
+omit [CharZero k] in
+/-- `f = 0` is weakly normalized: the parametric normal denominator applies with no oracle. For
+`f = 0` its `h` is `gcd(e_n, De_n)`, which is Thm 7.2.1's `h_n = gcd(c, dc/dt)` (with `D`; P8.6
+L-1). -/
+theorem isWeaklyNormalized_zero (η : k[X]) : IsWeaklyNormalized η 0 := by
+  intro p hp _ _ hpd
+  rw [RatFunc.denom_zero] at hpd
+  exact absurd (isUnit_of_dvd_one hpd) hp.not_isUnit
+
+/-- **The limited-integration bound (Cor. 7.2.1(ii), p.247; LimitedIntegrateReduce, p.248)**,
+primitive case (`δ = 0`, no special polynomials, so `h_s = 1`). Every polynomial solution `p` of
+`h·Dp − Dh·p = Σ cᵢ·(h²·gᵢ)` has `deg p ≤ deg h + max(0, 1 − μ)`, where `μ` is **any** lower bound
+for `ν∞` of the nonzero `gᵢ` (computed as their minimum; a smaller `μ` only weakens the bound).
+No oracle. -/
+theorem limIntBound_sound (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (h : k[X]) (hh : h ≠ 0)
+    {m : ℕ} (g : Fin m → RatFunc k) (μ : ℤ)
+    (hμ : ∀ i, g i ≠ 0 → μ ≤ ((g i).denom.natDegree : ℤ) - (g i).num.natDegree)
+    (c : Fin m → k) (p : k[X])
+    (hp : PolyParamRdeSolR (C η₀) h (-(𝒟 (C η₀)) h) (fun i => φ (h ^ 2) * g i) c p) :
+    p = 0 ∨ (p.natDegree : ℤ) ≤ h.natDegree + max 0 (1 - μ) := sorry
+
+/-! ### The invariant `b_final = 0` (proved; the acceptance condition of option 1)
+
+Track the **homogeneous solution** `p_hom` through the chain:
+* it starts as `h` (normal denominator with `f = 0`: `a = h`, `b = −Dh`, and `h·Dh − Dh·h = 0`);
+* divide-by-`g` keeps it (`invariant_divGcd`);
+* an SPDE step divides it by `a` (`invariant_spde`; `c = 0` gives `r = 0`).
+
+With monic witnesses it stays **monic**. At the end (`deg a = 0`, `a` monic, so `a = 1`),
+`invariant_final` gives `b = 0`. -/
+
+omit [CharZero k] in
+/-- The homogeneous problem's solution at the start: `h·Dh + (−Dh)·h = 0`. -/
+theorem invariant_init (η h : k[X]) : h * (𝒟 η) h + (-(𝒟 η) h) * h = 0 := by ring
+
+omit [CharZero k] in
+/-- **Divide by `g`** keeps the homogeneous solution, and keeps `a` monic when `a, g` are. -/
+theorem invariant_divGcd (η a b : k[X]) (G : GcdEv k) (hG : G.Check a b) (ha : a ≠ 0)
+    (p : k[X]) (hp : a * (𝒟 η) p + b * p = 0) :
+    G.qa * (𝒟 η) p + G.qb * p = 0 ∧ (a.Monic → G.g.Monic → G.qa.Monic) := by
+  obtain ⟨h1, h2, -⟩ := hG
+  have hg0 : G.g ≠ 0 := by rintro h0; rw [h1, h0, zero_mul] at ha; exact ha rfl
+  refine ⟨mul_left_cancel₀ hg0 ?_, fun ham hgm => ?_⟩
+  · rw [mul_zero, ← hp, h1, h2]; ring
+  · rw [h1] at ham
+    exact hgm.of_mul_monic_left ham
+
+omit [CharZero k] in
+/-- **An SPDE step** divides the homogeneous solution by `a` (`gcd(a, b) = 1`), and keeps it
+monic when `a` is. -/
+theorem invariant_spde (η a b : k[X]) (ha0 : a ≠ 0) (s t : k[X]) (hst : s * a + t * b = 1)
+    (p : k[X])
+    (hp : a * (𝒟 η) p + b * p = 0) :
+    ∃ p', p = a * p' ∧ a * (𝒟 η) p' + (b + (𝒟 η) a) * p' = 0 ∧
+      (a.Monic → p.Monic → p'.Monic) := by
+  -- `a ∣ b·p`, and `a, b` coprime
+  have hdiv : a ∣ p := by
+    have hcop : IsCoprime a b := ⟨s, t, hst⟩
+    exact hcop.dvd_of_dvd_mul_left ⟨-(𝒟 η) p, by linear_combination hp⟩
+  obtain ⟨p', rfl⟩ := hdiv
+  refine ⟨p', rfl, ?_, fun ham hpm => ham.of_mul_monic_left hpm⟩
+  apply mul_left_cancel₀ ha0
+  rw [mul_zero, ← hp, implicitDeriv_mul]; ring
+
+omit [CharZero k] in
+/-- **The end of the chain** (primitive `t`, `Dt = η₀ ∈ k`): if `p` is monic and `Dp + b·p = 0`,
+then `b = 0`. The top coefficient of `Dp` is `(lc p)′ = 0`, so `deg Dp < deg p ≤ deg(b·p)` unless
+`b = 0`. -/
+theorem invariant_final (η₀ : k) (b p : k[X]) (hp : p.Monic)
+    (h : (𝒟 (C η₀)) p + b * p = 0) : b = 0 := by
+  by_contra hb
+  have hp0 : p ≠ 0 := hp.ne_zero
+  set d := p.natDegree
+  -- the coefficient of `t^d` in `Dp` is `(lc p)′ = 1′ = 0`
+  have htop : ((𝒟 (C η₀)) p).coeff d = 0 := by
+    rw [coeff_implicitDeriv_C, coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_self d), zero_mul,
+      mul_zero, add_zero, show p.coeff d = 1 from hp, Derivation.map_one_eq_zero]
+  have hle : ((𝒟 (C η₀)) p).natDegree ≤ d := by
+    refine natDegree_le_iff_coeff_eq_zero.mpr fun i hi => ?_
+    rw [coeff_implicitDeriv_C, coeff_eq_zero_of_natDegree_lt hi,
+      coeff_eq_zero_of_natDegree_lt (by omega : d < i + 1), map_zero, zero_mul, mul_zero, add_zero]
+  have hbp : (b * p).natDegree = b.natDegree + d := natDegree_mul hb hp0
+  have heq : (b * p) = -(𝒟 (C η₀)) p := by linear_combination h
+  by_cases hD : (𝒟 (C η₀)) p = 0
+  · rw [hD, neg_zero] at heq
+    exact mul_ne_zero hb hp0 heq
+  · have hlt : ((𝒟 (C η₀)) p).natDegree < d := by
+      rcases Nat.lt_or_ge ((𝒟 (C η₀)) p).natDegree d with h1 | h1
+      · exact h1
+      · exfalso; apply hD
+        have h2 : ((𝒟 (C η₀)) p).natDegree = d := le_antisymm hle h1
+        rw [← leadingCoeff_eq_zero, leadingCoeff, h2, htop]
+    have := congrArg natDegree heq
+    rw [natDegree_neg, hbp] at this
+    omega
+
+/-- A step of the limited-integration chain on `(a, b)`: divide by a witnessed gcd, or one SPDE
+step (Bézout witness for `gcd(a, b) = 1`). -/
+inductive LIStep (k : Type*) [Field k] where
+  | div (G : GcdEv k)
+  | spde (s t : k[X])
+
+/-- The step's effect on `(a, b)` (the right sides do not matter for the invariant). -/
+noncomputable def LIStep.apply (η : k[X]) : LIStep k → k[X] × k[X] → k[X] × k[X]
+  | .div G, _ => (G.qa, G.qb)
+  | .spde _ _, (a, b) => (a, b + (𝒟 η) a)
+
+/-- A step is valid with **monic** witnesses. -/
+def LIStep.Valid : LIStep k → k[X] × k[X] → Prop
+  | .div G, (a, b) => G.Check a b ∧ G.g.Monic
+  | .spde s t, (a, b) => s * a + t * b = 1
+
+/-- Run a list of steps. -/
+noncomputable def runLI (η : k[X]) : List (LIStep k) → k[X] × k[X] → k[X] × k[X]
+  | [], ab => ab
+  | st :: rest, ab => runLI η rest (st.apply η ab)
+
+/-- Every step of the list is valid at the point where it is applied. -/
+def AllValid (η : k[X]) : List (LIStep k) → k[X] × k[X] → Prop
+  | [], _ => True
+  | st :: rest, ab => st.Valid ab ∧ AllValid η rest (st.apply η ab)
+
+omit [CharZero k] in
+/-- The invariant along a run: `a` monic, and a monic homogeneous solution exists. -/
+theorem invariant_run (η : k[X]) :
+    ∀ (L : List (LIStep k)) (ab : k[X] × k[X]), AllValid η L ab → ab.1.Monic →
+      (∃ p : k[X], p.Monic ∧ ab.1 * (𝒟 η) p + ab.2 * p = 0) →
+      (runLI η L ab).1.Monic ∧
+        ∃ p : k[X], p.Monic ∧ (runLI η L ab).1 * (𝒟 η) p + (runLI η L ab).2 * p = 0
+  | [], ab, _, ham, hp => ⟨ham, hp⟩
+  | .div G :: rest, (a, b), ⟨⟨hG, hgm⟩, hrest⟩, ham, ⟨p, hpm, hp⟩ => by
+    obtain ⟨hp', hm⟩ := invariant_divGcd η a b G hG ham.ne_zero p hp
+    exact invariant_run η rest (G.qa, G.qb) hrest (hm ham hgm) ⟨p, hpm, hp'⟩
+  | .spde s t :: rest, (a, b), ⟨hst, hrest⟩, ham, ⟨p, hpm, hp⟩ => by
+    obtain ⟨p', rfl, hp', hm⟩ := invariant_spde η a b ham.ne_zero s t hst p hp
+    exact invariant_run η rest (a, b + (𝒟 η) a) hrest ham ⟨p', hm ham hpm, hp'⟩
+
+omit [CharZero k] in
+/-- **The invariant `b_final = 0`** (option 1's acceptance condition). On the limited-integration
+path over a primitive `t`, start from `(h, −Dh)` with `h` monic and apply any list of valid steps
+with monic gcd witnesses. If `a` ends at `1`, then `b` ends at `0`. -/
+theorem invariant_chain (η₀ : k) (h : k[X]) (hh : h.Monic) (L : List (LIStep k))
+    (hL : AllValid (C η₀) L (h, -(𝒟 (C η₀)) h)) (hend : (runLI (C η₀) L (h, -(𝒟 (C η₀)) h)).1 = 1) :
+    (runLI (C η₀) L (h, -(𝒟 (C η₀)) h)).2 = 0 := by
+  obtain ⟨-, p, hpm, hp⟩ := invariant_run (C η₀) L (h, -(𝒟 (C η₀)) h) hL hh
+    ⟨h, hh, invariant_init (C η₀) h⟩
+  rw [hend, one_mul] at hp
+  exact invariant_final η₀ _ p hpm hp
+
+/-! ### The `n < 0` glue (review 2, L-1) -/
+
+omit [CharZero k] in
+/-- A negative bound leaves only `p = 0`, so the problem is the constraint `Σ cᵢ qᵢ = 0`. -/
+theorem polyParam_neg (η a b : k[X]) {m : ℕ} (q : Fin m → k[X]) (n : ℤ) (hn : n < 0)
+    (c : Fin m → k) (p : k[X]) :
+    PolyParamRdeSol η a b q n c p ↔ IsConstVec c ∧ p = 0 ∧ ∑ i, C (c i) * q i = 0 := by
+  constructor
+  · rintro ⟨hc, hpn, hpe⟩
+    have hp0 : p = 0 := by
+      rcases hpn with h | h
+      · exact h
+      · omega
+    subst hp0
+    exact ⟨hc, rfl, by rw [← hpe]; simp⟩
+  · rintro ⟨hc, rfl, hs⟩
+    exact ⟨hc, Or.inl rfl, by rw [hs]; simp⟩
+
+/-! ## Re-encoding the pipeline's output as a checked `ParamRdeAns` (review 2, M-2)
+
+For the recursion, the level-below pipeline's result must be a `ParamRdeAns`. The composite map is
+`y = (Σ cᵢ Rᵢ + Σ dⱼ Hⱼ)/h`. Its `c`-dependent part (ParSPDE's `Σ cᵢ rᵢ`) is re-encoded with new
+parameters `d′ᵢ = cᵢ`, the block (7.18) of p.234, so that `f = (R/h; H/h)`. `W` is computed by
+P6's `solve` on `Aᵀ·W = vec`. -/
+
+/-- **Computing `W`**: `solve` either returns `W` with `Aᵀ·W = vec` (and the answer passes `Check`),
+or a vector in `ker A` with `vec·y ≠ 0`. Since `A` is constant, that vector yields a constant one,
+so the answer is genuinely unsound. -/
+theorem findW_spec [DecidableEq k] {s n : ℕ} (A : Matrix (Fin s) (Fin n) k) (vec : Fin n → k) :
+    match Risch.Linear.solve n s A.transpose vec with
+    | .inl W => ∀ j, ∑ l, W l * A l j = vec j
+    | .inr y => Matrix.mulVec A y = 0 ∧ dotProduct y vec ≠ 0 := sorry
+
+/-- **The re-encoding stage**: from a pipeline whose solution set is `PSound` over
+`T (c, d) = (c, (Σ cᵢ Rᵢ + Σ dⱼ Hⱼ)/h)` with constraint rows `A` (constant entries), the answer
+with `f = (R/h; H/h)`, the rows `A` plus the block (7.18), and the computed `W` satisfies `Spans`.
+It also satisfies `Check` whenever `findW` returns `.inl`. -/
+theorem reencode_spans (b : k) {m r s : ℕ} (g : Fin m → k) (R : Fin m → k) (H : Fin r → k)
+    (h : k) (hh : h ≠ 0) (A : Fin s → Fin (m + r) → k) (hA : ∀ l j, (A l j)′ = 0)
+    (hsound : PSound (fun x : (Fin m → k) × k => IsConstVec x.1 ∧ x.2′ + b * x.2 = ∑ i, x.1 i * g i)
+      (fun x : (Fin m → k) × (Fin r → k) => IsConstVec x.1 ∧ IsConstVec x.2 ∧
+        ∀ l, ∑ j, A l j * Fin.append x.1 x.2 j = 0)
+      (fun x => (x.1, (∑ i, x.1 i * R i + ∑ j, x.2 j * H j) / h))) :
+    ∀ (c : Fin m → k) (y : k), IsConstVec c → y′ + b * y = ∑ i, c i * g i →
+      ∃ (d' : Fin m → k) (d : Fin r → k), IsConstVec d' ∧ IsConstVec d ∧ d' = c ∧
+        (∀ l, ∑ j, A l j * Fin.append c d j = 0) ∧
+        y = ∑ i, d' i * (R i / h) + ∑ j, d j * (H j / h) := sorry
 
 /-! ## Stages found by checklist item 5 (the IntegratePrimitive path trace, ADR P9.6) -/
 
@@ -6379,4 +6728,201 @@ example (G : GcdEv k) (h : G.Check 0 0) : G.g = 0 := by
 end DegenerateWitness
 
 end Risch.P9
+```
+
+### `E2E.lean`
+
+```lean
+import Risch
+
+/-!
+# P9 end-to-end path test (checklist item 5): the limited integration of `∫ log(log x)`
+
+IntegratePrimitivePolynomial on `t₂ = log t₁`, `t₁ = log x`, calls
+`LimitedIntegrate(1, Dt₂ = 1/(x·t₁))` over `K = ℚ(x)(t₁)`: find `v ∈ K` and a constant `c` with
+`1 = Dv + c·(1/(x t₁))`. The honest answer is `v = x`, `c = 0`. In parametric form (`f = 0`):
+`Dv = c₀·1 + c₁·(−1/(x t₁))` with `c₀ = 1`.
+
+The run, stage by stage (each stage's check and computed next problem are executed):
+1. **parametric normal denominator** (`f = 0`, monic `h`): `e = t₁`, `h = gcd(t₁, Dt₁) = 1`, giving
+   `a = 1`, `b = 0`;
+2. **special part, primitive** (rational `gᵢ`; `b` polynomial);
+3. **LinearConstraints**: `d = t₁`, `q = (1, 0)`, `r = (0, −1/x)`, so the row `c₁·(−1/x) = 0`;
+4. **limited-integration bound** (Cor. 7.2.1): `μ = 0`, `N = 1`;
+5. **divide-by-g / SPDE**: `a = 1` already, so no step; **the invariant** `b = 0` holds;
+6. **Liouvillian rounds** (`b = 0`, primitive), with level-below queries over `ℚ(x)`:
+   - `n = 1`: query `Dy₁ = c·(0, 0)`, answer `f = (1)`;
+   - `n = 0`: query `Dy₀ = c·(1, 0, −1/x)`, whose answer is **computed by running the level-0
+     pipeline** (normal denominator, LinearConstraints, bound, ParamNoCancel2 with `D = d/dt`,
+     the constant-field hand-back, re-encoding with block (7.18), and `W` by P6's `solve`), and
+     checked by `ParamRdeAns.Check`;
+7. **ConstantSystem** (P6) on all the rows: `c₁ = 0`, `d₁ = 0`, `e₁ = c₀`. With `c₀ = 1`,
+   `v = x + e₂`, and `Dv = 1`.
+-/
+
+namespace Risch.P9E2E
+
+open Risch CompPoly CPolynomial Risch.Poly Risch.Linear
+open scoped Differential
+
+section Generic
+variable {K : Type*} [Field K] [DecidableEq K] [Differential K]
+
+def gcdCheck (a b g qa qb s t : Poly K) : Bool :=
+  a == g * qa && b == g * qb && s * a + t * b == g
+
+def splitCheck (η d ds dn s qs : Poly K) (N : ℕ) (qn u v w : Poly K) : Bool :=
+  d == ds * dn && dn == s * qs && s ^ N == dn * qn && u * s + v * polyDM η s == 1 &&
+    polyDM η ds == ds * w && ds != 0
+
+/-- `ν∞(x) = deg den − deg num` for `x ≠ 0`. -/
+def nuInf (x : RatFn K) : ℤ := (x.den.natDegree : ℤ) - x.num.natDegree
+
+/-- LinearConstraints (Lemma 7.1.1): divide `num gᵢ · qdᵢ` by `d`; the rows are the coefficients
+of the remainders. -/
+def linCons (d : Poly K) (g : List (RatFn K)) (qd : List (Poly K)) :
+    List (Poly K) × List (Poly K) :=
+  let pairs := (g.zip qd).map fun (gi, qi) => ((gi.num * qi) / d, (gi.num * qi) % d)
+  (pairs.map Prod.fst, pairs.map Prod.snd)
+
+def rowsOf {n : ℕ} (r : Fin n → Poly K) (deg : ℕ) : List (Eqn K n) :=
+  (List.range (deg + 1)).map fun j => (fun i => (r i).coeff j, 0)
+
+/-- The `ParamRdeAns.Check` identity for `b`, `g`, a basis `f`, rows `A`, and `W`. -/
+def ansCheck {m r s : ℕ} (b : K) (g : Fin m → K) (f : Fin r → K) (A : Fin s → Fin (m + r) → K)
+    (W : Fin s → K) : Bool :=
+  (List.finRange s).all (fun l => (List.finRange (m + r)).all fun j => (A l j)′ == 0) &&
+  (List.finRange (m + r)).all fun j =>
+    (List.finRange s).foldl (fun acc l => acc + W l * A l j) 0 ==
+      Fin.addCases (fun i => -g i) (fun j' => (f j')′ + b * f j') j
+
+end Generic
+
+/-! ## Level 1: `K = ℚ(x)(t₁)`, coefficients in `k = ℚ(x)`, `Dt₁ = 1/x` -/
+
+def zeroDer : Derivation ℤ ℚ ℚ where
+  toFun := fun _ => 0
+  map_add' := fun _ _ => by simp
+  map_smul' := fun _ _ => by simp
+  map_one_eq_zero' := rfl
+  leibniz' := fun _ _ => by simp
+
+abbrev k := Frac ℚ
+
+def withDx {α : Type} (body : [Differential k] → α) : α :=
+  letI : Differential ℚ := ⟨zeroDer⟩
+  letI : Differential k := ⟨Frac.derivation (CPolynomial.C 1)⟩
+  body
+
+def x : k := Frac.X
+def Q (l : List k) : Poly k := CPolynomial.ofArray l.toArray
+def mkk (a b : Poly k) : RatFn k := if h : b = 0 then 0 else ⟨a, b, h⟩
+def ηlog : Poly k := Q [1 / x]
+
+/-- The right sides `g = (1, −1/(x t₁))`. -/
+def g1 : List (RatFn k) := [mkk (Q [1]) (Q [1]), mkk (Q [-1 / x]) (Q [0, 1])]
+
+/-! ### Stage 1: parametric normal denominator, `f = 0`, monic witnesses -/
+-- `e = t₁` is a common multiple: `den g₁ = 1`, `den g₂ = t₁` (quotients `t₁`, `1`); `e ≠ 0`
+#guard withDx (Q [0, 1] == (g1.getD 0 0).den * Q [0, 1] && Q [0, 1] == (g1.getD 1 0).den * Q [1] && Q [0, 1] != 0)
+-- split `e = 1·t₁`, `t₁` normal (`0·t₁ + x·(1/x) = 1`)
+#guard withDx (splitCheck ηlog (Q [0, 1]) 1 (Q [0, 1]) (Q [0, 1]) 1 1 1 0 (Q [x]) 0)
+-- `h = gcd(t₁, Dt₁) = 1`, monic; `c₀ = gcd(1, t₁) = 1`, `c₂ = 1`
+#guard withDx (gcdCheck (Q [0, 1]) (polyDM ηlog (Q [0, 1])) 1 (Q [0, 1]) (Q [1 / x]) 0 (Q [x]) &&
+  (1 : Poly k).leadingCoeff == 1)
+-- next problem: `a = h = 1`, `b = −Dh = 0`, right sides `h²·g = g`
+#guard withDx (polyDM ηlog 1 == 0)
+
+/-! ### Stage 2: special part (primitive): `b = 0` is polynomial; `gᵢ` stay rational -/
+
+/-! ### Stage 3: LinearConstraints, `d = t₁` -/
+#guard withDx (let (q, r) := linCons (Q [0, 1]) g1 [Q [0, 1], Q [1]]
+  q == [Q [1], 0] && r == [0, Q [-1 / x]])
+-- the row `c₁·(−1/x) = 0` (coefficient of `t₁⁰`)
+def topRows : List (Eqn k 5) := withDx [(![0, -1 / x, 0, 0, 0], 0)]
+
+/-! ### Stage 4: the limited-integration bound (Cor. 7.2.1): `μ = min(0, 1) = 0`, `N = 0 + 1 = 1` -/
+#guard withDx (min (nuInf (g1.getD 0 0)) (nuInf (g1.getD 1 0)) == 0 &&
+  ((1 : Poly k).natDegree : ℤ) + max (0 : ℤ) (1 - min (nuInf (g1.getD 0 0)) (nuInf (g1.getD 1 0))) == 1)
+
+/-! ### Stage 5: divide-by-g / SPDE: `a = 1`, so no step; the invariant `b = 0` holds -/
+#guard withDx ((1 : Poly k) == 1 && (0 : Poly k) == 0)
+
+/-! ### Stage 6: Liouvillian rounds (`b = 0`, `Dt₁ = 1/x`), polynomial right sides `q = (1, 0)` -/
+-- round `n = 1`: coefficients of `t₁¹` are `(0, 0)`; level-below answer `f = (1)`, no rows
+#guard withDx ((Q [1]).coeff 1 == 0 && (0 : Poly k).coeff 1 == 0 &&
+  ansCheck (K := k) (m := 2) (r := 1) (s := 0) 0 ![0, 0] ![1] Fin.elim0 Fin.elim0)
+-- substituting `q = d₁·t₁ + h′` extends the right sides by `−D(1·t₁) = −1/x` (parameters `c₀, c₁, d₁`)
+#guard withDx (polyDM ηlog (Q [0, 1]) == Q [1 / x])
+-- round `n = 0`: coefficients of `t₁⁰` are `(1, 0, −1/x)`: the level-below query over `ℚ(x)`
+
+/-! ### The level-below query over `ℚ(x)`, by the level-0 pipeline (`t = x` over `ℚ`, `η = 1`)
+
+Query: `y′ = c₀·1 + c₁·0 + d₁·(−1/x)`. -/
+
+section Level0
+local instance : Differential ℚ := ⟨zeroDer⟩
+def P (l : List ℚ) : Poly ℚ := CPolynomial.ofArray l.toArray
+def mk (a b : Poly ℚ) : RatFn ℚ := if h : b = 0 then 0 else ⟨a, b, h⟩
+def η0 : Poly ℚ := P [1]
+def g0 : List (RatFn ℚ) := [mk (P [1]) 1, 0, mk (P [-1]) (P [0, 1])]
+
+-- normal denominator: `e = x`, split `1·x` (`0·x + 1·1 = 1`), `h = gcd(x, 1) = 1` monic
+#guard splitCheck η0 (P [0, 1]) 1 (P [0, 1]) (P [0, 1]) 1 1 1 0 1 0
+#guard gcdCheck (P [0, 1]) (polyDM η0 (P [0, 1])) 1 (P [0, 1]) 1 0 1
+-- LinearConstraints with `d = x`: `q = (1, 0, 0)`, `r = (0, 0, −1)`, so the row `d₁ = 0`
+#guard (let (q, r) := linCons (P [0, 1]) g0 [P [0, 1], P [0, 1], P [1]]
+  q == [P [1], 0, 0] && r == [0, 0, P [-1]])
+-- bound: `μ = 0`, `N = 1`
+#guard min (nuInf (g0.getD 0 0)) (nuInf (g0.getD 2 0)) == 0
+-- ParamPolyRischDENoCancel2, `D = d/dt`, `b = 0`, `n = 1`: `sᵢ = coeff(qᵢ, 0)/(1·1)`, `hᵢ = sᵢ·x`
+#guard (let h := [P [1], 0, 0].map fun qi => CPolynomial.C (qi.coeff 0) * P [0, 1]
+  h == [P [0, 1], 0, 0] &&
+    ((([P [1], 0, 0].zip h).map fun (qi, hi) => qi - polyDM η0 hi).all fun r => r == 0))
+-- the `b ∈ k` hand-back (`b = 0`) over the constants: `paramRde_constField`, basis `(1)`
+-- re-encoding (block (7.18)): basis `f = (x, 0, 0, 1)` on parameters `(c₀, c₁, d₁ ; e₀, e₁, e₂, e₃)`,
+-- rows `eᵢ − cᵢ = 0` (i = 0, 1, 2) and the LinearConstraints row `−d₁ = 0`
+end Level0
+
+/-- **The re-encoding (block (7.18), p.234), computed.** With `m` original parameters and the
+basis `(h₁ … h_m, 1)`, the rows are `eᵢ − cᵢ = 0` (the block) followed by the LinearConstraints
+rows, padded with zeros on the new parameters. -/
+def reencodeRows (lcRows : List (Fin 3 → k)) : List (Fin (3 + 4) → k) :=
+  ((List.finRange 3).map fun i =>
+    Fin.addCases (motive := fun _ => k) (fun i' => if i' = i then -1 else 0)
+      (fun j => if (j : ℕ) = i then 1 else 0)) ++
+  lcRows.map fun row => Fin.addCases (motive := fun _ => k) row (fun _ => 0)
+
+-- the level-0 answer, transported to `k = ℚ(x)`: `W` is computed by `solve` on `Aᵀ·W = vec`
+def ansA : Fin 4 → Fin (3 + 4) → k :=
+  ![![-1, 0, 0, 1, 0, 0, 0], ![0, -1, 0, 0, 1, 0, 0], ![0, 0, -1, 0, 0, 1, 0], ![0, 0, -1, 0, 0, 0, 0]]
+def ansF : Fin 4 → k := withDx ![x, 0, 0, 1]
+def gq : Fin 3 → k := withDx ![1, 0, -1 / x]
+def vecQ : Fin 7 → k := withDx (Fin.addCases (motive := fun _ => k) (fun i => -gq i) (fun j => (ansF j)′))
+def ansW : Option (Fin 4 → k) := withDx
+  (match solve 7 4 (Matrix.transpose ansA) vecQ with
+  | .inl W => some W
+  | .inr _ => none)
+-- the re-encoding computes exactly these rows (the LinearConstraints row is `−d₁ = 0`)
+#guard withDx (reencodeRows [![0, 0, -1]] == (List.finRange 4).map ansA)
+#guard withDx (match ansW with
+  | some W => ansCheck (m := 3) (r := 4) (s := 4) 0 gq ansF ansA W
+  | none => false)
+
+/-! ### Stage 7: ConstantSystem on all the rows
+
+Unknowns `(c₀, c₁, d₁, e₀, e₁)` (`e₂, e₃` free and omitted): the top row `c₁·(−1/x) = 0` and the
+level-0 rows `e₀ − c₀ = 0`, `e₁ − c₁ = 0`, `−d₁ = 0`. ConstantSystem makes them constant. Its
+kernel is `c₁ = 0`, `d₁ = 0`, `e₀ = c₀`, `e₁ = 0`, one-dimensional. With `c₀ = 1`: `v = e₀·x + …`,
+so `v = x` (up to a constant), `c = c₁ = 0`. -/
+def allRows : List (Eqn k 5) := withDx
+  (topRows ++ [(![-1, 0, 0, 1, 0], 0), (![0, -1, 0, 0, 1], 0), (![0, 0, -1, 0, 0], 0)])
+def toMat {n : ℕ} (E : List (Eqn k n)) : Matrix (Fin E.length) (Fin n) k := fun i => (E.get i).1
+#guard withDx ((constantSystem allRows).all fun e => (List.finRange 5).all fun j => (e.1 j)′ == 0)
+#guard withDx (let K := kernel _ 5 (toMat (constantSystem allRows))
+  K.length == 1 && K.all fun v => v 1 == 0 && v 2 == 0 && v 4 == 0 && v 3 == v 0 && v 0 != 0)
+-- and the recovered `v = x` solves the limited integration: `Dx = 1 = 1 − 0·(1/(x t₁))`
+#guard withDx (polyDM ηlog (Q [x]) == Q [1])
+
+end Risch.P9E2E
 ```
