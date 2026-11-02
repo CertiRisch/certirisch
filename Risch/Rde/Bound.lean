@@ -1,6 +1,8 @@
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Data.Rat.Defs
-import Mathlib.Tactic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
 
 /-!
 # The base-case degree bound (Bronstein Lemma 6.3.1, p.193; RdeBoundDegreeBase, p.199)
