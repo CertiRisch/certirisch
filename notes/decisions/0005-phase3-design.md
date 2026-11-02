@@ -2270,6 +2270,128 @@ Lemma-map rows RISCH-25 to RISCH-32.
 - NoCancel3 (`δ ≥ 2`, `deg b = δ − 1`), which is not needed for log/exp towers;
 - the parametric RDE and cancellation (P9).
 
+## P9 design: parametric RDE, limited integration, primitive bounds and cancellation (draft for sign-off, 2026-11-02)
+
+P9's first sign-off point comes before implementation. Under the witness-passing rule (9c), it
+adds new problem definitions, a new stage form, and an oracle interface. The draft is
+`~/scratch/p9/Draft.lean`, elaborated against `main` with 0 errors; the 10 `sorry`s are
+statements or definition bodies to be written in P9. It is copied in Appendix G.
+
+### P9.1 Scope and sources (Bronstein, printed pages checked against the PDF)
+
+| stage | source | form |
+|---|---|---|
+| parametric normal denominator | Thm 7.1.1, p.218; Cor. 7.1.1, p.219; ParamRdeNormalDenominator, p.219 | exact (`PSound`), `q ↦ q/h` |
+| parametric special part, primitive | p.220 | exact, `p ↦ φ p` |
+| linear constraints | Lemma 7.1.1, p.223 (LinearConstraints) | exact, with constraints `Σ cᵢ rᵢ = 0` |
+| ConstantSystem | Lemma 7.1.2, pp.224–225 | **done in P6** |
+| primitive degree bound | Lemmas 6.3.2–6.3.3, pp.196–197; RdeBoundDegreePrim, p.198 | a bound, with oracle answers |
+| parametric primitive bound | ParamRdeBoundDegreePrim, p.228 | the same, `dc = max deg qᵢ` |
+| parametric SPDE | Thm 7.1.2, p.230; ParSPDE, p.231 | bounded (`PSoundBounded`), `(c, p) ↦ (c, a·p + Σ cᵢ rᵢ)` |
+| limited integration | (7.30), p.245; Cor. 7.2.1, p.247 | an equivalence with a parametric RDE |
+| primitive cancellation | PolyRischDECancelPrim, p.212 | "yes": integration in `k[t]` (P10); "no": a level-below RDE loop |
+
+### P9.2 Definitions for sign-off
+
+- **S28, the problems.**
+  - `IsConstVec`;
+  - `ParamRdeSol` ((7.1));
+  - `ParamRdeSolSpecial` ((7.2)–(7.3), `q ∈ k⟨t⟩`);
+  - `PolyParamRdeSol` ((7.7), bounded);
+  - `LimIntSol` ((7.30));
+  - the oracle questions, in **element form** (P7.5 §10–11; P8 review 2, M-4):
+    - `IntLimIntSolvable α β`: `α = m·β + z′`, `m ∈ ℤ`, `z ∈ k`;
+    - `IsLogDerivElt α`: `α = z′/z`, `z ∈ k*`.
+- **S29, the parametric stage forms.** A parametric problem always has the trivial solution
+  `c = 0, y = 0` (a machine-checked test), so there is **no "no" exit**. Stages relate solution
+  spaces through an explicit, computed map `T`:
+  - `PSound Sol Sol′ T`: `Sol x ⇔ ∃ x′, Sol′ x′ ∧ T x′ = x`;
+  - `PSoundBounded`: bounded solutions lift to bounded next solutions, and unbounded next solutions
+    map to unbounded current ones (the analogue of `Outcome.SoundBounded`, with the same
+    unbounded-recovery clause).
+
+  The final ConstantSystem step (P6) turns the remaining constraints into a linear system over the
+  constants.
+- **S30, the oracle interface.** RdeBoundDegreePrim, ParamRdeBoundDegreePrim and CancelPrim ask
+  questions **about `k`, the level below**. The questions are computed from the stage data
+  (rule 9c); the answers are inputs:
+  - **"yes"** carries a witness checked by substitution (`IntLimAns.yes m z`: `α = m·β + z′`;
+    `LogDerivAns.yes z`; an RDE solution `s`);
+  - **"no"** is an input whose correctness is a hypothesis (`…Correct`, `RdeOracleCorrect`).
+    P10's induction on the tower level discharges it. This is route B: the reference algorithm's
+    own recursive answer is proved correct, with no certificate.
+
+  A "yes" witness to `IntLimIntSolvable α (Dt)` gives the **unique** `m` (Lemma 6.3.2): two
+  witnesses differ by `(m − m′)·Dt = (z′ − z)′`, impossible under regularity
+  (`hη₀ : ∀ v, v′ ≠ Dt`). So any passing witness gives the right bound.
+
+**Points for the lead:**
+1. **The common multiple of the `gᵢ` denominators need not be the lcm** in the parametric normal
+   denominator. A larger common multiple enlarges `h` but keeps Thm 7.1.1's bound valid: in both
+   cases of its proof (p.218), `ν_p(h)` only grows. So the witness is "a common multiple" (quotients
+   checked), not "the lcm", which would need a minimality certificate. Argued; proved in P9.
+2. **`boundPrim` takes `deg 0 = −∞` for `b`.** The cancellation branches need `b ≠ 0`. This is the
+   P8 `boundBase` lesson, applied before review; there is a test.
+3. **CancelPrim's "no" branch** needs `¬ IsLogDerivElt b` for completeness: the RDE in `k` then
+   has at most one solution (Lemma 5.9.1), so each leading coefficient is forced. That is its
+   hypothesis, and the "yes" branch handles the rest.
+
+### P9.3 Pre-sign-off checklist (CLAUDE.md)
+
+**1. Rule 9c table.**
+
+| stage | problem data (computed or input) | witnesses / answers | computed by the stage |
+|---|---|---|---|
+| parametric normal denominator | `f, gᵢ`; `hwn` from P8's `weakNormCheck_sound` | splittings `sd, se`; `e` with quotients `qeᵢ`; gcds `c₀, c₁, c₂`; `h` (quotient) | the next problem `(d_n h, d_n h f − d_n Dh, d_n h² gᵢ)`; `T` |
+| parametric special, primitive | `a, b, gᵢ` | none | the numerators (`denom = 1` checked); `T` |
+| linear constraints | `a, b, gᵢ` | `d` with quotients `qdᵢ` | `qᵢ, rᵢ` by division; the constraint rows (coefficients of `rᵢ`) |
+| primitive bound | `a, b, dc` | `ans1`, `ansL`, `ans2` ("yes": checked; "no": `Correct` hypothesis) | the questions `α`, `β`; the bound |
+| parametric SPDE | `a, b, qᵢ, n` | Bézout `(s, t)` for `gcd(a, b) = 1`; `(rᵢ, zᵢ)` with `qᵢ = a zᵢ + b rᵢ`, `deg rᵢ < deg a` (unique) | the next problem; `T` |
+| limited integration | `f, wᵢ` | none | the parametric problem `(0, (f, −w))`, with `c₀ = 1` |
+| CancelPrim | `b, c, n` | `LogDerivAns` for `b`; the integration answer ("yes"); the RDE oracle `rde` ("no") | each round's question `Ds + b·s = lc c` |
+
+No problem data comes from the producer. The "no" answers are the only hypotheses, and P10's
+recursion proves them.
+
+**2. Degenerate settings**, machine-checked in the draft where feasible:
+
+| setting | effect | test |
+|---|---|---|
+| any problem, `c = 0`, `y = 0` | always a solution, so no parametric "no" exit | `ParamRdeSol η f g 0 0` |
+| `m = 0` (no parameters) | the homogeneous RDE; limited integration becomes integration | two `↔` examples |
+| non-constant `c` | excluded by `IsConstVec` | `c = x` over `ℚ(x)` is rejected |
+| `Dt` a derivative in `k` | irregular step, `t − v` constant | `hη₀` fails for `Dt = 1` over `ℚ(x)` (`x′ = 1`); the bound's hypothesis is not vacuous |
+| `b = 0` in CancelPrim | `0 = Dz/z` with `z = 1`, so the integration branch | `IsLogDerivElt 0` |
+| `β = 0` in the bound question | "is `α` a derivative" | an `↔` example |
+| `b = 0` in `boundPrim` | the `deg 0 = −∞` convention | `boundPrim a 0 … = max(0, dc − deg a + 1)` |
+| `a = 0` in ParSPDE | Thm 7.1.2 needs `a ≠ 0`; `ha : 0 < deg a` | by hypothesis; S1-type forgery test in P9 |
+| `gᵢ` already polynomial | `d = 1`, `rᵢ = 0`, no constraints | P9 test (planned) |
+| characteristic `p` | excluded by `[CharZero k]` (P8, N1) | inherited |
+
+**3. Honest-input controls (planned for P9; the stages are not implemented yet):**
+- Example 6.3.1 (p.198): `t = log x` over `ℚ(x, e^{−1/x})`, the primitive bound with cancellation.
+- Example 7.1.1 (p.224): LinearConstraints and ConstantSystem on `(2t³ + 3t + 1)/(t² − 1)`, with
+  solution space `(c₁, c₂, c₃) = (λ, −3λ, −2λ)`.
+- Example 6.4.1 (p.203), parametric analogue.
+- `q′ + q = x`-style CancelPrim control: `b ∈ k*` not a logarithmic derivative, with a solution;
+  must not answer "no".
+- A limited-integration control from IntegratePrimitive (`∫ log x`).
+- The forgeries of P7.5 review 2 (R1 `c′` free, R2 parameter list free, R3 the wrong oracle
+  question) become tests of these stages: each recomputes the honest sub-problem.
+
+**4. No unstated signatures.** Every stage of P9.1 has a stated lemma in the draft. Two bodies
+are `sorry` here and are written in P9: `cancelPrimNo` (the p.212 loop) and the stage functions.
+ConstantSystem is P6.
+
+### P9.4 Asked of the lead
+
+1. S28 (problems, with element-form oracle questions), S29 (`PSound`, `PSoundBounded`) and S30
+   (oracle answers with `Correct`; "no" discharged by P10's recursion, route B).
+2. The stage signatures in the draft.
+3. Points 1–3 of P9.2 (common multiple, not lcm; `deg 0 = −∞` in `boundPrim`; CancelPrim's
+   hypothesis).
+4. The planned controls in P9.3.
+
 ## P7 status and design draft (2026-11-01, for the lead)
 
 **Done** (branch `p7-tower`, sorry-free, standard axioms): Bronstein Thms 5.1.1–5.1.2
@@ -5477,4 +5599,321 @@ def m1 : WeakNormE k :=
 end LogX
 
 end Risch.P8Exec
+```
+
+## Appendix G: the P9 draft (`~/scratch/p9/Draft.lean`)
+
+Elaborated 2026-11-02 against `main`, with 0 errors. The 10 `sorry`s are statements or
+definition bodies; the degenerate-setting tests at the end are proved.
+
+```lean
+import Risch
+
+/-!
+# P9 draft (for sign-off): parametric RDE, limited integration, primitive bounds and cancellation
+
+ADR 0005, P9; witness-passing (rule 9c), building on P8 (`Risch/Rde/`). Sources (Bronstein, printed
+pages):
+* parametric normal denominator: Thm 7.1.1, p.218; Cor. 7.1.1, p.219;
+* the special part, primitive case: p.220;
+* linear constraints: Lemma 7.1.1, p.223 (LinearConstraints); ConstantSystem, Lemma 7.1.2, p.224
+  (P6);
+* primitive degree bounds: Lemmas 6.3.2–6.3.3, pp.196–197; RdeBoundDegreePrim, p.198;
+  ParamRdeBoundDegreePrim, p.228;
+* parametric SPDE: Thm 7.1.2, p.230; ParSPDE, p.231;
+* limited integration: (7.30), p.245; Cor. 7.2.1, p.247;
+* primitive cancellation: PolyRischDECancelPrim, p.212.
+
+**New in P9 (for sign-off).**
+1. S28, the parametric problems. They describe solution **spaces** (the trivial solution
+   `c = 0, y = 0` always exists), so there is no "no" exit.
+2. The parametric stage forms `PSound` and `PSoundBounded`. They relate solution spaces through an
+   explicit computed map.
+3. The oracle interface for the primitive bounds and cancellation. Questions are computed at the
+   level below; a "yes" answer is a checked witness; a "no" answer's correctness is a hypothesis
+   (`OracleCorrect`), discharged by P10's induction on the tower level.
+-/
+
+namespace Risch.P9
+
+open Polynomial Risch.Rde
+open scoped Differential
+
+variable {k : Type*} [Field k] [CharZero k] [Differential k]
+
+local notation "φ" => algebraMap k[X] (RatFunc k)
+local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
+local notation "𝒟" η => Differential.implicitDeriv η
+
+/-! ## S28: the parametric problems -/
+
+/-- **S28.** A vector of constants of `k`. -/
+def IsConstVec {m : ℕ} (c : Fin m → k) : Prop := ∀ i, (c i)′ = 0
+
+/-- **S28.** A solution of the parametric RDE (7.1), p.217: constants `c` and `y ∈ k(t)` with
+`Dy + f·y = Σ cᵢ·gᵢ`. -/
+def ParamRdeSol (η : k[X]) (f : RatFunc k) {m : ℕ} (g : Fin m → RatFunc k) (c : Fin m → k)
+    (y : RatFunc k) : Prop :=
+  IsConstVec c ∧ (Δ η) y + f * y = ∑ i, algebraMap k (RatFunc k) (c i) * g i
+
+/-- **S28.** The same with `a·Dq + b·q = Σ cᵢ·gᵢ` and `q ∈ k⟨t⟩` ((7.2)–(7.3), pp.219–220). -/
+def ParamRdeSolSpecial (η a : k[X]) (b : RatFunc k) {m : ℕ} (g : Fin m → RatFunc k)
+    (c : Fin m → k) (q : RatFunc k) : Prop :=
+  IsConstVec c ∧ HasSpecialDenom η q ∧
+    φ a * (Δ η) q + b * q = ∑ i, algebraMap k (RatFunc k) (c i) * g i
+
+/-- **S28.** The polynomial parametric problem (7.7), p.223: `p ∈ k[t]`, `deg p ≤ n`. -/
+def PolyParamRdeSol (η a b : k[X]) {m : ℕ} (q : Fin m → k[X]) (n : ℤ) (c : Fin m → k)
+    (p : k[X]) : Prop :=
+  IsConstVec c ∧ (p = 0 ∨ (p.natDegree : ℤ) ≤ n) ∧ a * (𝒟 η) p + b * p = ∑ i, C (c i) * q i
+
+/-- **S28.** Limited integration (7.30), p.245: constants `c` and `v ∈ k(t)` with
+`f = Dv + Σ cᵢ·wᵢ`. -/
+def LimIntSol (η : k[X]) (f : RatFunc k) {m : ℕ} (w : Fin m → RatFunc k) (c : Fin m → k)
+    (v : RatFunc k) : Prop :=
+  IsConstVec c ∧ f = (Δ η) v + ∑ i, algebraMap k (RatFunc k) (c i) * w i
+
+/-- **S28, oracle question (element form; P7.5 §10–11).** `α = m·β + z′` for `m ∈ ℤ`, `z ∈ k`.
+Asked by RdeBoundDegreePrim (p.198) with `β = Dt`. -/
+def IntLimIntSolvable (α β : k) : Prop := ∃ (m : ℤ) (z : k), α = (m : k) * β + z′
+
+/-- **S28, oracle question.** `α = z′/z` for `z ∈ k*` (an element, not a radical: P8 review 2,
+M-4; p.198, p.212). -/
+def IsLogDerivElt (α : k) : Prop := ∃ z : k, z ≠ 0 ∧ α = z′ / z
+
+/-! ## S29: parametric stage forms -/
+
+/-- **S29, exact parametric stage.** The current problem's solutions are exactly the images, under
+the computed map `T`, of the next problem's solutions. -/
+def PSound {X X' : Type*} (Sol : X → Prop) (Sol' : X' → Prop) (T : X' → X) : Prop :=
+  ∀ x, Sol x ↔ ∃ x', Sol' x' ∧ T x' = x
+
+/-- **S29, bounded parametric stage** (as `Outcome.SoundBounded`). Every bounded solution is the
+image of a bounded next solution, and every unbounded next solution maps to an unbounded current
+one. -/
+def PSoundBounded {X X' : Type*} (S Sinf : X → Prop) (S' S'inf : X' → Prop) (T : X' → X) : Prop :=
+  (∀ x, S x → ∃ x', S' x' ∧ T x' = x) ∧ ∀ x', S'inf x' → Sinf (T x')
+
+/-! ## S30: the oracle interface -/
+
+/-- **S30.** An oracle answer to `IntLimIntSolvable α β`: a checked witness, or "no". -/
+inductive IntLimAns (k : Type*) where
+  | yes (m : ℤ) (z : k)
+  | no
+
+/-- **S30.** What a correct answer means. "yes" is checked by substitution; "no" is the
+hypothesis that the level-below pipeline (P10, by induction on the tower) discharges. -/
+def IntLimAns.Correct (α β : k) : IntLimAns k → Prop
+  | .yes m z => α = (m : k) * β + z′
+  | .no => ¬ IntLimIntSolvable α β
+
+/-- **S30.** An answer to `IsLogDerivElt α`. -/
+inductive LogDerivAns (k : Type*) where
+  | yes (z : k)
+  | no
+
+def LogDerivAns.Correct (α : k) : LogDerivAns k → Prop
+  | .yes z => z ≠ 0 ∧ α = z′ / z
+  | .no => ¬ IsLogDerivElt α
+
+/-! ## Stage signatures (sketch; proofs in P9) -/
+
+/-- **Parametric normal denominator (Thm 7.1.1, p.218; Cor. 7.1.1, p.219).** The witnesses are
+P8's `SplitEv`/`GcdEv`, with `e` **any common multiple** of the denominators of the `gᵢ`
+(quotients checked; minimality is not needed for soundness, since a larger `e` only enlarges `h`).
+`h = gcd(e_n, De_n)/gcd(c, Dc)` as in P8. An exact stage, mapping `q ↦ y = q/h`. -/
+structure ParamNormalDenomEv (k : Type*) [Field k] (m : ℕ) where
+  sd : SplitEv k
+  e : k[X]
+  qe : Fin m → k[X]
+  se : SplitEv k
+  c₀ : GcdEv k
+  c₁ : GcdEv k
+  c₂ : GcdEv k
+  h : k[X]
+
+def ParamNormalDenomEv.Check (η : k[X]) (f : RatFunc k) {m : ℕ} (g : Fin m → RatFunc k)
+    (ev : ParamNormalDenomEv k m) : Prop :=
+  ev.sd.Check η f.denom ∧ (∀ i, ev.e = (g i).denom * ev.qe i) ∧ ev.se.Check η ev.e ∧
+    ev.c₀.Check ev.sd.dn ev.se.dn ∧ ev.c₁.Check ev.se.dn ((𝒟 η) ev.se.dn) ∧
+    ev.c₂.Check ev.c₀.g ((𝒟 η) ev.c₀.g) ∧ ev.c₁.g = ev.h * ev.c₂.g
+
+theorem paramNormalDenom_sound (η : k[X]) (f : RatFunc k) (hwn : IsWeaklyNormalized η f)
+    {m : ℕ} (g : Fin m → RatFunc k) (ev : ParamNormalDenomEv k m) (hev : ev.Check η f g) :
+    PSound (fun x : (Fin m → k) × RatFunc k => ParamRdeSol η f g x.1 x.2)
+      (fun x : (Fin m → k) × RatFunc k => ParamRdeSolSpecial η (ev.sd.dn * ev.h)
+        (φ (ev.sd.dn * ev.h) * f - φ (ev.sd.dn * (𝒟 η) ev.h))
+        (fun i => φ (ev.sd.dn * ev.h ^ 2) * g i) x.1 x.2)
+      (fun x => (x.1, x.2 / φ ev.h)) := sorry
+
+/-- **The parametric special part, primitive case (p.220)**: with only constant special polynomials,
+`k⟨t⟩ = k[t]`. The polynomial `b` and `gᵢ` are computed as numerators of denominator-`1`
+fractions, as in P8's `special_prim`. Exact, with `T (c, p) = (c, φ p)`. -/
+theorem paramSpecial_prim (η a : k[X]) (b : RatFunc k) {m : ℕ} (g : Fin m → RatFunc k)
+    (hsp : ∀ p : k[X], IsSpecialPoly η p → p ≠ 0 → p.natDegree = 0) (hb : b.denom = 1)
+    (hg : ∀ i, (g i).denom = 1) :
+    PSound (fun x : (Fin m → k) × RatFunc k => ParamRdeSolSpecial η a b g x.1 x.2)
+      (fun x : (Fin m → k) × k[X] => ∃ n, PolyParamRdeSol η a b.num (fun i => (g i).num) n x.1 x.2)
+      (fun x => (x.1, φ x.2)) := sorry
+
+/-- **Linear constraints (Lemma 7.1.1, p.223).** For a polynomial left side and rational `gᵢ`,
+with a common denominator `d` (witnessed, quotients checked) and the computed division
+`d·gᵢ = d·qᵢ + rᵢ`, a solution forces `Σ cᵢ·rᵢ = 0`, and the problem becomes polynomial. The
+constraint rows are the computed coefficients of the `rᵢ`. Exact, with `T = id`. -/
+theorem linearConstraints_sound (η a b : k[X]) {m : ℕ} (g : Fin m → RatFunc k) (d : k[X])
+    (hd : d ≠ 0) (qd : Fin m → k[X]) (hqd : ∀ i, d = (g i).denom * qd i)
+    (q r : Fin m → k[X]) (hdiv : ∀ i, (g i).num * qd i = d * q i + r i)
+    (hr : ∀ i, r i = 0 ∨ (r i).natDegree < d.natDegree) (c : Fin m → k) (p : k[X]) :
+    (IsConstVec c ∧ φ a * (Δ η) (φ p) + φ b * φ p = ∑ i, algebraMap k (RatFunc k) (c i) * g i ↔
+      IsConstVec c ∧ ∑ i, C (c i) * r i = 0 ∧ a * (𝒟 η) p + b * p = ∑ i, C (c i) * q i) := sorry
+
+/-! **The primitive degree bound (RdeBoundDegreePrim, p.198; Lemmas 6.3.2–6.3.3)**, with
+`Dt = η₀ ∈ k` not a derivative in `k`, which is regularity of the step (Thm 5.1.1). The
+cancellation questions are **computed** from `(a, b)`:
+* `α = −lc b/lc a` when `deg b = deg a − 1`;
+* or, when `deg b = deg a`, first `α = −lc b/lc a` as a logarithmic derivative, then
+  `β = −lc(a·Dz + b·z)/(z·lc a)`.
+
+Their answers are the inputs `ans1`, `ans2`, with `Correct` hypotheses. -/
+open Classical in
+/-- RdeBoundDegreePrim (p.198), generalized to a right side of degree `≤ dc` (so that
+ParamRdeBoundDegreePrim, p.228, is `dc = max deg qᵢ`). **`deg 0 = −∞` for `b`** (checklist
+item 2, as for `boundBase`): the cancellation branches need `b ≠ 0`. A "yes" answer raises the
+bound to its `m`; a "no" leaves it. -/
+noncomputable def boundPrim (a b : k[X]) (dc : ℕ) (ans1 : IntLimAns k) (ansL : LogDerivAns k)
+    (ans2 : IntLimAns k) : ℤ :=
+  let da : ℤ := a.natDegree
+  let db : ℤ := b.natDegree
+  let n : ℤ := if b ≠ 0 ∧ db > da then max 0 (dc - db) else max 0 (dc - da + 1)
+  if b ≠ 0 ∧ db = da - 1 then
+    match ans1 with
+    | .yes m _ => max n m
+    | .no => n
+  else if b ≠ 0 ∧ db = da then
+    match ansL, ans2 with
+    | .yes _, .yes m _ => max n m
+    | _, _ => n
+  else n
+
+/-- **Lemma 6.3.3 with the bound (p.197)**: every solution of `a·Dq + b·q = c` with `deg c ≤ dc`
+has `deg q ≤ boundPrim`, given correct answers to the computed questions. -/
+theorem boundPrim_sound (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (a b c : k[X]) (ha : a ≠ 0)
+    (dc : ℕ) (hc : c.natDegree ≤ dc)
+    (ans1 : IntLimAns k) (h1 : ans1.Correct (-b.leadingCoeff / a.leadingCoeff) η₀)
+    (ansL : LogDerivAns k) (hL : ansL.Correct (-b.leadingCoeff / a.leadingCoeff))
+    (ans2 : IntLimAns k) (h2 : ∀ z, ansL = .yes z →
+      ans2.Correct (-(a * (𝒟 (C η₀)) (C z) + b * C z).leadingCoeff / (z * a.leadingCoeff)) η₀)
+    (q : k[X]) (hq : a * (𝒟 (C η₀)) q + b * q = c) :
+    q = 0 ∨ (q.natDegree : ℤ) ≤ boundPrim a b dc ans1 ansL ans2 := sorry
+
+/-- **ParamRdeBoundDegreePrim (p.228)**: the same bound for every parametric solution, with
+`dc = max deg qᵢ`. -/
+theorem boundPrim_param_sound (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (a b : k[X]) (ha : a ≠ 0)
+    {m : ℕ} (q : Fin m → k[X]) (dc : ℕ) (hdc : ∀ i, (q i).natDegree ≤ dc)
+    (ans1 : IntLimAns k) (h1 : ans1.Correct (-b.leadingCoeff / a.leadingCoeff) η₀)
+    (ansL : LogDerivAns k) (hL : ansL.Correct (-b.leadingCoeff / a.leadingCoeff))
+    (ans2 : IntLimAns k) (h2 : ∀ z, ansL = .yes z →
+      ans2.Correct (-(a * (𝒟 (C η₀)) (C z) + b * C z).leadingCoeff / (z * a.leadingCoeff)) η₀)
+    (n : ℤ) (c : Fin m → k) (p : k[X]) (hp : PolyParamRdeSol (C η₀) a b q n c p) :
+    p = 0 ∨ (p.natDegree : ℤ) ≤ boundPrim a b dc ans1 ansL ans2 := sorry
+
+/-- **Parametric SPDE step (Thm 7.1.2, p.230; ParSPDE, p.231)**, bounded, with
+`T (c, p) = (c, a·p + Σ cᵢ·rᵢ)`. The witnesses are `(rᵢ, zᵢ)` with `qᵢ = a·zᵢ + b·rᵢ` and
+`deg rᵢ < deg a`; `gcd(a, b) = 1` by a Bézout witness. -/
+theorem parSpde_sound (η a b : k[X]) (ha : 0 < a.natDegree) (s t : k[X])
+    (hst : s * a + t * b = 1) {m : ℕ} (q r z : Fin m → k[X])
+    (hqr : ∀ i, q i = a * z i + b * r i) (hr : ∀ i, r i = 0 ∨ (r i).natDegree < a.natDegree)
+    (n : ℤ) :
+    PSoundBounded (fun x : (Fin m → k) × k[X] => PolyParamRdeSol η a b q n x.1 x.2)
+      (fun x => ∃ n', PolyParamRdeSol η a b q n' x.1 x.2)
+      (fun x : (Fin m → k) × k[X] =>
+        PolyParamRdeSol η a (b + (𝒟 η) a) (fun i => z i - (𝒟 η) (r i)) (n - a.natDegree) x.1 x.2)
+      (fun x => ∃ n', PolyParamRdeSol η a (b + (𝒟 η) a) (fun i => z i - (𝒟 η) (r i)) n' x.1 x.2)
+      (fun x => (x.1, a * x.2 + ∑ i, C (x.1 i) * r i)) := sorry
+
+/-- **Limited integration as a parametric RDE (Cor. 7.2.1, p.247)**: `f = Dv + Σ cᵢ·wᵢ` iff
+`(c₀, −c) = (1, −c)` solves `Dv = c₀·f − Σ cᵢ·wᵢ`. -/
+theorem limInt_iff_param (η : k[X]) (f : RatFunc k) {m : ℕ} (w : Fin m → RatFunc k)
+    (c : Fin m → k) (v : RatFunc k) :
+    LimIntSol η f w c v ↔ ParamRdeSol η 0 (Fin.cons f fun i => -w i) (Fin.cons 1 c) v := sorry
+
+/-- **Primitive cancellation (PolyRischDECancelPrim, p.212)**, `b ∈ k`, `Dt = η₀ ∈ k`. The
+question "`b = Dz/z`, `z ∈ k*`" is computed; its answer comes with `Correct`.
+
+**"yes" `z`**: `Dq + b·q = c ⇔ D(z·q) = z·c`, an integration problem in `k[t]` (P10's
+IntegratePrimitive, polynomial part). Its answer is an input too. -/
+theorem cancelPrim_yes (η₀ b : k) (c : k[X]) (z : k) (hz : z ≠ 0) (hb : b = z′ / z)
+    (q : k[X]) :
+    (𝒟 (C η₀)) q + C b * q = c ↔ (𝒟 (C η₀)) (C z * q) = C z * c := sorry
+
+/-- **"no"**: the loop of p.212. Each round asks the level-below RDE `Ds + b·s = lc c`; that
+question is computed, and `rde` supplies the answer. Each leading term is `s·t^{deg c}`. -/
+noncomputable def cancelPrimNo (η₀ b : k) (rde : k → Option k) (c : k[X]) (n : ℤ) :
+    Option k[X] := sorry
+
+/-- A correct level-below RDE oracle: `some s` solves `Ds + b·s = γ`; `none` means no solution. -/
+def RdeOracleCorrect (b : k) (rde : k → Option k) : Prop :=
+  ∀ γ, match rde γ with
+    | some s => s′ + b * s = γ
+    | none => ¬ ∃ s : k, s′ + b * s = γ
+
+/-- **The "no" branch is correct** when `b` is not a logarithmic derivative of an element (then
+the RDE in `k` has at most one solution, Lemma 5.9.1, so each leading coefficient is forced). -/
+theorem cancelPrimNo_spec (η₀ b : k) (hb : ¬ IsLogDerivElt b) (rde : k → Option k)
+    (hrde : RdeOracleCorrect b rde) (c : k[X]) (n : ℤ) :
+    (∀ q, cancelPrimNo η₀ b rde c n = some q →
+      (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧ (𝒟 (C η₀)) q + C b * q = c) ∧
+    (cancelPrimNo η₀ b rde c n = none → ¬ PolyRdeSolvable (C η₀) 1 (C b) c n) := sorry
+
+/-! ## Pre-sign-off checklist, item 2: degenerate settings, machine-checked -/
+
+section Degenerate
+
+/-- The trivial solution `c = 0`, `y = 0` always exists, so there is no parametric "no". -/
+example (η : k[X]) (f : RatFunc k) {m : ℕ} (g : Fin m → RatFunc k) :
+    ParamRdeSol η f g 0 0 :=
+  ⟨fun _ => by simp, by simp⟩
+
+/-- With no parameters (`m = 0`), the problem is the homogeneous RDE. -/
+example (η : k[X]) (f y : RatFunc k) (c : Fin 0 → k) :
+    ParamRdeSol η f Fin.elim0 c y ↔ (Δ η) y + f * y = 0 := by
+  simp [ParamRdeSol, IsConstVec]
+
+/-- Limited integration with no parameters is integration in `k(t)`. -/
+example (η : k[X]) (f v : RatFunc k) (c : Fin 0 → k) :
+    LimIntSol η f Fin.elim0 c v ↔ f = (Δ η) v := by
+  simp [LimIntSol, IsConstVec]
+
+/-- `0` is the logarithmic derivative of an element (`z = 1`): CancelPrim with `b = 0` takes the
+integration branch. -/
+example : IsLogDerivElt (0 : k) := ⟨1, one_ne_zero, by simp⟩
+
+/-- `β = 0`: the bound question becomes "is `α` a derivative". -/
+example (α : k) : IntLimIntSolvable α 0 ↔ ∃ z : k, α = z′ := by
+  simp [IntLimIntSolvable]
+
+/-- `b = 0` in the primitive bound: the `deg 0 = −∞` convention gives `max(0, dc − deg a + 1)`. -/
+example (a : k[X]) (dc : ℕ) (ans1 : IntLimAns k) (ansL : LogDerivAns k) (ans2 : IntLimAns k) :
+    boundPrim a 0 dc ans1 ansL ans2 = max 0 ((dc : ℤ) - a.natDegree + 1) := by
+  simp [boundPrim]
+
+end Degenerate
+
+section DegenerateQ
+open scoped Risch
+
+/-- Non-constant parameters are excluded: over `ℚ(x)`, `c = x` is not a constant vector. -/
+example : ¬ IsConstVec (k := RatFunc ℚ) (fun _ : Fin 1 => RatFunc.X) := fun h => by
+  have := h 0
+  rw [deriv_X] at this
+  exact one_ne_zero this
+
+/-- The regularity hypothesis `hη₀` of the primitive bound is not vacuous: over `ℚ(x)`, `Dt = 1`
+is a derivative (`x′ = 1`), so `t` with `Dt = 1` is irregular (`t − x` is constant) and is
+excluded. -/
+example : ¬ ∀ v : RatFunc ℚ, v′ ≠ 1 := fun h => h RatFunc.X deriv_X
+
+end DegenerateQ
+
+end Risch.P9
 ```
