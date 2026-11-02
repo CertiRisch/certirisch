@@ -2106,7 +2106,7 @@ No stage takes problem data from the producer. The one bare hypothesis left is `
 | zero derivation (`η = 0`, `t` constant) | no normal polynomials; every polynomial is special | statements hold. Test: `d_n = t` rejected (Bézout), `d_s = t` accepted |
 | `b = 0` in the bound | `deg 0` convention | **defect 1**, fixed; test |
 | `c = 0` | `natDegree 0 = 0` over-approximates the bound | sound (a larger bound); `n < 0 ⇒ q = 0` by S25 |
-| `a = 0` or `a = b = 0` in SPDE | `g = gcd(0, b) = b`; `g = 0` | `spde_no` is still true (`b·q = c`; `0 = c`). `spde_next` needs `0 < deg a′` |
+| `a = 0` or `a = b = 0` in SPDE | `g = gcd(0, b) = b`; for `a = b = 0`, `g = 0` with **free quotients** | `spde_no` is still true (`b·q = c`; `0 = c`). *Corrected (review 2, H-1):* the v2 claim "`spde_next` needs `0 < deg a′`" was **wrong**, because the guard does not pin `a′` (forgery S1). Now `a ≠ 0` (p.202) is required, and `spdeStep` rejects `a = 0`; S1 is a Lean and a `#guard` test |
 | `f = 0`, `g = 0`, constant `f` | trivial denominators | tests `triv`, the `−1/x²` run with `f = 0` |
 | repeated factors in `den f`, `den g` | v1's `SplitEv` rejected them | H-3 fixed. Tests `1/x²` (`d₁ = 1`), `1/(x²(x + 1))` (`d₁ = x + 1`, rejected for residue `1`), `−1/x²` |
 | repeated roots of `r` | route (a) incomplete | M-1 fixed (squarefree part); the `(2t − 3)/((t − 1)(t − 2))` test |
@@ -2137,6 +2137,88 @@ No stage takes problem data from the producer. The one bare hypothesis left is `
    (review Info).
 4. `normalDenom_no` keeps `hwn`, marked "drop if unused".
 5. The two checklist defects and their fixes.
+
+### P8.9 Revision after review 2 (2026-11-02; `notes/reviews/2026-11-02-p8-2.md`)
+
+All the findings are adopted. The revised drafts are `~/scratch/p8/Draft.lean` (0 errors, 16
+statements with `sorry`) and `~/scratch/p8/Exec.lean` (39 `#guard`s, all passing). v2 is kept in
+`~/scratch/p8/v2/`.
+
+- **H-1.** `spde_next_bounded` and `spde_next_recover` take `a ≠ 0` (p.202, "`a ≠ 0`"; SPDE's input
+  spec, p.203), and `spdeStep` rejects `a = 0`. **S1 is permanent** in both forms:
+  - Lean: `S1_check`, `S1_ha`, `S1_lhs`, `S1_rhs`;
+  - `#guard`: v2 returned `next (x, 1, 1, −1)`, and the stage now rejects.
+
+  The P8.7 row is corrected.
+- **H-2. The stage form changes (shown below, awaiting the lead).** Bounded stages use
+  `Outcome.SoundBounded`, with `next` giving `S p → S′ p′` and `S′ p′ → S∞ p`. SPDE's `next`
+  lemma is split into `spde_next_bounded` and `spde_next_recover`. **S2 is permanent:**
+  - `S2_lhs`, `S2_rhs` and `S2_not_iff` refute the old `⇔`;
+  - `S2_recovered`: the recovered `q = x` solves the original at degree `1 > n = 0`;
+  - the `#guard` computes the next problem `(x², 1 + 2x, 0, −2)` and checks the recovered
+    solution.
+- **M-1.**
+  - The new predicate `IsDdt η` (`D = d/dt`: `η = 1` and `D|k = 0`) and `delta η = deg η`.
+  - `noCancel1_spec` takes `b ≠ 0 ∧ (IsDdt η ∨ deg b > max(0, δ − 1))` (p.208).
+  - `noCancel2_spec` takes `(b = 0 ∨ deg b < δ − 1) ∧ (IsDdt η ∨ δ ≥ 2)` (p.209), with
+    `deg 0 = −∞`.
+  - The executable `noCancel1E` is added, with tests:
+    - **`q′ + q = x` → `q = x − 1`**;
+    - "no" at bound 0;
+    - `Dq + t·q = t² + 1` → `q = t`, the P8.7 control, now executable.
+- **L-1.** `special_prim` now takes `b, c : k(t)` with reduced denominator `1`, and uses
+  `b.num, c.num`. The glue lemma `normalDenom_next_prim_denom` (the normal-denominator outputs
+  have denominator `1` in the primitive case) is stated. The executable `specialPrimStage` divides
+  exactly by a constant denominator and rejects otherwise; there are tests for both.
+- **L-2.** The bounds are `n : ℤ` where Bronstein allows `+∞` (NoCancel1, p.208). That is harmless:
+  every caller supplies a finite bound (`boundBase`; `special_prim`'s `∃ n`, whose witness is the
+  bound P9/P10 compute). Recorded on `noCancel1`.
+- **CLAUDE.md, checklist item 2:** every degenerate row is backed by a machine-checked test where
+  feasible, not only a reason.
+
+**The revised stage-form statements (for the lead):**
+
+```lean
+/-- Exact stages (weak normalization; normal denominator into `k⟨t⟩`), unchanged. -/
+def Outcome.Sound {P P' : Type*} (S : P → Prop) (S' : P' → Prop) (p : P) : Outcome P' → Prop
+  | .next p' => (S p ↔ S' p')
+  | .no => ¬ S p
+  | .reject => True
+
+/-- Bounded stages (new). `S` is bounded, `Sinf` unbounded, `S'` the next problem with its
+bound. -/
+def Outcome.SoundBounded {P P' : Type*} (S Sinf : P → Prop) (S' : P' → Prop) (p : P) :
+    Outcome P' → Prop
+  | .next p' => (S p → S' p') ∧ (S' p' → Sinf p)
+  | .no => ¬ S p
+  | .reject => True
+
+theorem spde_next_bounded (η a b c : k[X]) (n : ℤ) (ha0 : a ≠ 0) (e : SpdeEv k)
+    (he : e.Check a b c) (ha : 0 < e.g.qa.natDegree) :
+    PolyRdeSolvable η a b c n → PolyRdeSolvable η e.g.qa (e.g.qb + (𝒟 η) e.g.qa)
+      (e.z - (𝒟 η) e.r) (n - e.g.qa.natDegree)
+
+theorem spde_next_recover (η a b c : k[X]) (ha0 : a ≠ 0) (e : SpdeEv k) (he : e.Check a b c)
+    (m : ℤ) :
+    PolyRdeSolvable η e.g.qa (e.g.qb + (𝒟 η) e.g.qa) (e.z - (𝒟 η) e.r) m →
+      ∃ n : ℤ, PolyRdeSolvable η a b c n
+```
+
+**Which stages use which form:**
+- `Outcome.Sound`: weak normalization and the normal denominator. Both are equivalences:
+  `RdeSolvable ↔ RdeSolvableSpecial`, with no bound.
+- `Outcome.SoundBounded`: SPDE and the no-cancellation hand-back.
+- Terminal stages (`noCancel1`, a `sol`) return a solution together with its bound check.
+
+**How the pipeline uses the two forms:**
+- **"no"** composes the `⇒` halves down to the final "no", so `¬ S_n` at the start. With the
+  degree bound (`boundBase_sound`: every solution has `deg ≤ n`), that becomes `¬ RdeSolvable`.
+- **A solution** found at the end composes the recovery halves, giving an unbounded solution of
+  the original. That is all `integral` needs.
+
+**Asked:**
+1. `Outcome.SoundBounded` and the split SPDE lemmas, as above.
+2. The rest of P8.9.
 
 ## P7 status and design draft (2026-11-01, for the lead)
 
@@ -4457,10 +4539,11 @@ example : stepEta Tower.base (.log (Lvl.x 0) (Lvl.x_ne_zero 0)) ≠ 0 :=
 end Risch.P75Checks
 ```
 
-## Appendix F: the P8 drafts, revised after review (`~/scratch/p8/`)
+## Appendix F: the P8 drafts, revised after reviews 1–2 (`~/scratch/p8/`)
 
-Elaborated 2026-11-02 against `main`, with 0 errors. `Draft.lean` has 14 `sorry` warnings, all in
-statements. `Exec.lean` has 32 `#guard`s, all passing. The first draft is in `~/scratch/p8/v1/`.
+Elaborated 2026-11-02 against `main`, with 0 errors. `Draft.lean` has 16 `sorry` warnings, all in
+statements. `Exec.lean` has 39 `#guard`s, all passing. v1 and v2 are in `~/scratch/p8/v1/` and
+`~/scratch/p8/v2/`.
 
 ### `Draft.lean`
 
@@ -4610,12 +4693,31 @@ inductive Outcome (P : Type*) where
   | no
   | reject
 
-/-- The lemma form every stage proves, **for every witness**:
+/-- The lemma form of an **exact** stage, for every witness:
 - `next` preserves solvability (`⇔`);
 - `no` refutes it;
-- `reject` claims nothing. -/
+- `reject` claims nothing.
+
+Used where the next problem is equivalent to the current one (weak normalization; the normal
+denominator, with `k⟨t⟩`). -/
 def Outcome.Sound {P P' : Type*} (S : P → Prop) (S' : P' → Prop) (p : P) : Outcome P' → Prop
   | .next p' => (S p ↔ S' p')
+  | .no => ¬ S p
+  | .reject => True
+
+/-- **The lemma form of a bounded stage** (review 2, H-2), for every witness. Here `S` is the
+bounded problem (`deg ≤ n`), `S'` the computed next problem with its own bound, and `Sinf` the
+unbounded problem. Then:
+- `next` gives **`S p → S' p′`**, which is all a "no" downstream needs;
+- and **`S' p′ → Sinf p`**, the recovery: a solution of the next problem yields a solution of the
+  original, possibly above the bound `n`;
+- `no` refutes `S p`;
+- `reject` claims nothing.
+
+`⇔` would be false: review 2's S2 has `S' p′` true and `S p` false. -/
+def Outcome.SoundBounded {P P' : Type*} (S Sinf : P → Prop) (S' : P' → Prop) (p : P) :
+    Outcome P' → Prop
+  | .next p' => (S p → S' p') ∧ (S' p' → Sinf p)
   | .no => ¬ S p
   | .reject => True
 
@@ -4700,11 +4802,22 @@ theorem normalDenom_no (η : k[X]) (f g : RatFunc k) (_hwn : IsWeaklyNormalized 
 
 /-! ## Stage 3: the special part, primitive case -/
 
-/-- When every special polynomial is a constant (`t` primitive with no new constants), `k⟨t⟩ = k[t]`:
-a polynomial problem with no degree bound. -/
-theorem special_prim (η a b c : k[X]) (hsp : ∀ p : k[X], IsSpecialPoly η p → p ≠ 0 →
-    p.natDegree = 0) :
-    RdeSolvableSpecial η a (φ b) (φ c) ↔ ∃ n : ℤ, PolyRdeSolvable η a b c n := sorry
+/-- When every special polynomial is a constant (`t` primitive with no new constants),
+`k⟨t⟩ = k[t]`. The polynomial `b, c` are **computed** (review 2, L-1; rule 9c): their reduced
+denominators must be `1`. The executable twin divides exactly by a constant denominator and
+rejects otherwise. -/
+theorem special_prim (η a : k[X]) (b c : RatFunc k) (hsp : ∀ p : k[X], IsSpecialPoly η p →
+    p ≠ 0 → p.natDegree = 0) (hb : b.denom = 1) (hc : c.denom = 1) :
+    RdeSolvableSpecial η a b c ↔ ∃ n : ℤ, PolyRdeSolvable η a b.num c.num n := sorry
+
+/-- In the primitive case the normal-denominator stage's `b, c` do have denominator `1`
+(review 2, L-1: `d_s` is a constant, so `d_n·f ∈ k[t]`, and `e_n ∣ d_n h²`). This is the glue
+lemma, so the executable `reject` is unreachable for honest inputs. -/
+theorem normalDenom_next_prim_denom (η : k[X]) (f g : RatFunc k)
+    (hsp : ∀ p : k[X], IsSpecialPoly η p → p ≠ 0 → p.natDegree = 0)
+    (e : NormalDenomEv k) (he : e.Check η f g) (hdiv : e.se.dn ∣ e.sd.dn * e.h ^ 2) :
+    (φ (e.sd.dn * e.h) * f - φ (e.sd.dn * (𝒟 η) e.h)).denom = 1 ∧
+      (φ (e.sd.dn * e.h ^ 2) * g).denom = 1 := sorry
 
 /-! ## Stage 4: the base-case degree bound (`D = d/dt` on `ℚ[t]`, level 0) -/
 
@@ -4745,28 +4858,46 @@ degree (the remainder is computed, not supplied). -/
 theorem spde_no (η a b c : k[X]) (n : ℤ) (g : GcdEv k) (hg : g.Check a b) (hnd : ¬ g.g ∣ c) :
     ¬ PolyRdeSolvable η a b c n := sorry
 
-/-- **Next problem (Thm 6.4.1)**: with `a′ = a/g`, `b′ = b/g`, `0 < deg a′`, solutions of degree
-`≤ n` correspond to solutions of `a′·Dh + (b′ + Da′)·h = z − Dr` of degree `≤ n − deg a′`, with
-`q = a′h + r`. -/
-theorem spde_next (η a b c : k[X]) (n : ℤ) (e : SpdeEv k) (he : e.Check a b c)
-    (ha : 0 < e.g.qa.natDegree) :
-    PolyRdeSolvable η a b c n ↔ PolyRdeSolvable η e.g.qa (e.g.qb + (𝒟 η) e.g.qa)
+/-- **Next problem, bounded part (Thm 6.4.1, p.202; SPDE's output spec, p.203)**: for `a ≠ 0`
+(Bronstein's hypothesis; review 2, H-1), `a′ = a/g`, `b′ = b/g` and `0 < deg a′`, a solution of
+degree `≤ n` gives one of `a′·Dh + (b′ + Da′)·h = z − Dr` of degree `≤ n − deg a′`
+(`h = (q − r)/a′`). -/
+theorem spde_next_bounded (η a b c : k[X]) (n : ℤ) (ha0 : a ≠ 0) (e : SpdeEv k)
+    (he : e.Check a b c) (ha : 0 < e.g.qa.natDegree) :
+    PolyRdeSolvable η a b c n → PolyRdeSolvable η e.g.qa (e.g.qb + (𝒟 η) e.g.qa)
       (e.z - (𝒟 η) e.r) (n - e.g.qa.natDegree) := sorry
+
+/-- **Next problem, recovery (Thm 6.4.1, converse)**: any solution `h` of the next problem, of
+any degree, gives the solution `q = a′h + r` of the original, unbounded. -/
+theorem spde_next_recover (η a b c : k[X]) (ha0 : a ≠ 0) (e : SpdeEv k) (he : e.Check a b c)
+    (m : ℤ) :
+    PolyRdeSolvable η e.g.qa (e.g.qb + (𝒟 η) e.g.qa) (e.z - (𝒟 η) e.r) m →
+      ∃ n : ℤ, PolyRdeSolvable η a b c n := sorry
 
 /-! ## Stage 6: no cancellation (Lemma 6.5.1, p.206; PolyRischDENoCancel1–2, pp.208–209) -/
 
-/-- PolyRischDENoCancel1 (p.208), `deg b > max(0, δ(t) − 1)`: all computed (leading terms), no
-witnesses. -/
+/-- **`D = d/dt`** (review 2, M-1): the derivation is zero on `k` and `Dt = 1`. This is Bronstein's
+"base case" (level 0 of a tower: `ℚ(x)`, `x′ = 1`). -/
+def IsDdt (η : k[X]) : Prop := η = 1 ∧ ∀ c : k, c′ = 0
+
+/-- `δ(t) = deg Dt`. -/
+def delta (η : k[X]) : ℤ := η.natDegree
+
+/-- PolyRischDENoCancel1 (p.208): all computed (leading terms), no witnesses. Its executable twin
+is `noCancel1E` in `Exec.lean`. The bound is `n : ℤ` where Bronstein allows `+∞` (review 2,
+L-2): callers supply a finite bound (`boundBase`, `special_prim`'s `∃ n`). -/
 noncomputable def noCancel1 (η b c : k[X]) (n : ℤ) : Option k[X] := sorry
 
+/-- The domain is Bronstein's (p.208; Lemma 6.5.1(i)): `b ≠ 0`, and **`D = d/dt` or
+`deg b > max(0, δ(t) − 1)`** (review 2, M-1). -/
 theorem noCancel1_spec (η b c : k[X]) (n : ℤ) (hb : b ≠ 0)
-    (hdeg : (b.natDegree : ℤ) > max 0 ((η.natDegree : ℤ) - 1)) :
+    (hdom : IsDdt η ∨ (b.natDegree : ℤ) > max 0 (delta η - 1)) :
     (∀ q, noCancel1 η b c n = some q → (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧
       (𝒟 η) q + b * q = c) ∧
     (noCancel1 η b c n = none → ¬ PolyRdeSolvable η 1 b c n) := sorry
 
-/-- PolyRischDENoCancel2 (p.209), `deg b < δ(t) − 1` or `D = d/dt`: "no", a solution, or a
-hand-back `(h, b₀, c₀)` to `k` (the cancellation case, P9). -/
+/-- PolyRischDENoCancel2 (p.209): "no", a solution, or a hand-back `(h, b₀, c₀)` to `k` (the
+cancellation case, P9). -/
 inductive NoCancel2Out (k : Type*) [Field k] where
   | no
   | sol (q : k[X])
@@ -4774,7 +4905,10 @@ inductive NoCancel2Out (k : Type*) [Field k] where
 
 noncomputable def noCancel2 (η b c : k[X]) (n : ℤ) : NoCancel2Out k := sorry
 
-theorem noCancel2_spec (η b c : k[X]) (n : ℤ) :
+/-- The domain is Bronstein's (p.209): **`deg b < δ(t) − 1` and (`D = d/dt` or `δ(t) ≥ 2`)**,
+with `deg 0 = −∞` (review 2, M-1). On log/exp towers that is `b = 0` with `D = d/dt`. -/
+theorem noCancel2_spec (η b c : k[X]) (n : ℤ)
+    (hdom : (b = 0 ∨ (b.natDegree : ℤ) < delta η - 1) ∧ (IsDdt η ∨ 2 ≤ delta η)) :
     match noCancel2 η b c n with
     | .no => ¬ PolyRdeSolvable η 1 b c n
     | .sol q => (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧ (𝒟 η) q + b * q = c
@@ -4822,6 +4956,70 @@ example : True := by
   trivial
 
 end N1
+
+/-! ## Review 2: S1 and S2, permanent (over `ℚ(x)`, `t = x`, `η = 1`) -/
+
+section SPDE
+open scoped Risch
+
+lemma R2_D (p : ℚ[X]) : Differential.implicitDeriv (1 : ℚ[X]) p = derivative p := by
+  ext i
+  simp [Differential.implicitDeriv]
+  rfl
+
+/-- **S1** (H-1): `a = b = c = 0`, `n = 0`. `g = 0` passes with the free quotient `qa = x`; the
+problem is solvable (`q = 0`) but the computed next problem is not. Now excluded by `a ≠ 0`. -/
+noncomputable def S1 : SpdeEv ℚ := ⟨⟨0, X, 0, 0, 0⟩, X, 0, 1⟩
+
+theorem S1_check : S1.Check (0 : ℚ[X]) 0 0 := by
+  refine ⟨⟨by simp [S1], by simp [S1], by simp [S1]⟩, by simp [S1], by simp [S1], Or.inl rfl⟩
+
+theorem S1_ha : 0 < S1.g.qa.natDegree := by simp [S1]
+
+theorem S1_lhs : PolyRdeSolvable (k := ℚ) 1 0 0 0 0 := ⟨0, Or.inl rfl, by simp⟩
+
+theorem S1_rhs : ¬ PolyRdeSolvable (k := ℚ) 1 S1.g.qa (S1.g.qb + Differential.implicitDeriv 1 S1.g.qa)
+    (S1.z - Differential.implicitDeriv 1 S1.r) (0 - S1.g.qa.natDegree) := by
+  rintro ⟨q, hq, h⟩
+  simp only [S1, R2_D, natDegree_X] at hq h
+  rcases hq with rfl | hq
+  · simp at h
+  · omega
+
+/-- **S2** (H-2): `x²·Dq + q = x² + x`, `n = 0`; `g = 1`, `r = x`, `z = 1`. There is no solution
+of degree `≤ 0`, but `h = 0` solves the next problem: the bounded `⇔` is false. The bounded form
+holds (`⇒` vacuously), and the recovery gives `q = x²·0 + x = x`, of degree 1 > 0. -/
+noncomputable def S2 : SpdeEv ℚ := ⟨⟨1, X ^ 2, 1, 0, 1⟩, X ^ 2 + X, X, 1⟩
+
+theorem S2_check : S2.Check (X ^ 2 : ℚ[X]) 1 (X ^ 2 + X) := by
+  refine ⟨⟨by simp [S2], by simp [S2], by simp [S2]⟩, by simp [S2], by simp [S2], Or.inr ?_⟩
+  simp [S2]
+
+theorem S2_lhs : ¬ PolyRdeSolvable (k := ℚ) 1 (X ^ 2) 1 (X ^ 2 + X) 0 := by
+  rintro ⟨q, hq, h⟩
+  have hq0 : q.natDegree = 0 := by
+    rcases hq with rfl | hq
+    · simp
+    · omega
+  rw [eq_C_of_natDegree_eq_zero hq0, R2_D] at h
+  have := congrArg (fun p => p.coeff 1) h
+  simp at this
+
+theorem S2_rhs : PolyRdeSolvable (k := ℚ) 1 S2.g.qa (S2.g.qb + Differential.implicitDeriv 1 S2.g.qa)
+    (S2.z - Differential.implicitDeriv 1 S2.r) (0 - S2.g.qa.natDegree) :=
+  ⟨0, Or.inl rfl, by simp [S2, R2_D]⟩
+
+/-- The recovered solution: `q = x` solves `x²·Dq + q = x² + x` at bound 1. -/
+theorem S2_recovered : PolyRdeSolvable (k := ℚ) 1 (X ^ 2) 1 (X ^ 2 + X) 1 :=
+  ⟨X, Or.inr (by simp), by simp⟩
+
+/-- So the old bounded `⇔` is refuted (kept as a statement-level control). -/
+theorem S2_not_iff : ¬ (PolyRdeSolvable (k := ℚ) 1 (X ^ 2) 1 (X ^ 2 + X) 0 ↔
+    PolyRdeSolvable (k := ℚ) 1 S2.g.qa (S2.g.qb + Differential.implicitDeriv 1 S2.g.qa)
+      (S2.z - Differential.implicitDeriv 1 S2.r) (0 - S2.g.qa.natDegree)) :=
+  fun h => S2_lhs (h.mpr S2_rhs)
+
+end SPDE
 
 end Risch.P8
 ```
@@ -4994,11 +5192,36 @@ structure SpdeE (K : Type*) [Field K] [DecidableEq K] where
 /-- One SPDE step (Thm 6.4.1, p.202): `no` when `g ∤ c` (remainder computed); otherwise the next
 problem `(a/g, b/g + D(a/g), z − Dr, n − deg(a/g))`. -/
 def spdeStep (η a b c : Poly K) (n : ℤ) (e : SpdeE K) : Out (Poly K × Poly K × Poly K × ℤ) :=
-  if !(e.g.check a b) then .reject
+  if a == 0 then .reject                       -- Bronstein's `a ≠ 0` (p.202; review 2, H-1)
+  else if !(e.g.check a b) then .reject
   else if c % e.g.g != 0 then .no
   else if !(c == e.g.g * e.qc && e.qc == e.g.qa * e.z + e.g.qb * e.r &&
       (e.r == 0 || decide (e.r.natDegree < e.g.qa.natDegree))) then .reject
   else .next (e.g.qa, e.g.qb + polyDM η e.g.qa, e.z - polyDM η e.r, n - e.g.qa.natDegree)
+
+/-- PolyRischDENoCancel1 (p.208), `D = d/dt` or `deg b > max(0, δ − 1)`, `b ≠ 0`: leading terms
+only, all computed. `none` is "no solution of degree `≤ n`". The fuel is `deg c + 2`; each round
+lowers `deg c`. -/
+def noCancel1E (η b c : Poly K) (n : ℤ) : Option (Poly K) :=
+  go (c.natDegree + 2) 0 c n
+where
+  go : ℕ → Poly K → Poly K → ℤ → Option (Poly K)
+    | 0, _, _, _ => none
+    | fuel + 1, q, c, n =>
+      if c == 0 then some q
+      else
+        let m : ℤ := (c.natDegree : ℤ) - b.natDegree
+        if n < 0 || m < 0 || m > n then none
+        else
+          let p := CPolynomial.C (c.leadingCoeff / b.leadingCoeff) * CPolynomial.X ^ m.toNat
+          go fuel (q + p) (c - polyDM η p - b * p) (m - 1)
+
+/-- The special part, primitive case (review 2, L-1): the polynomial `b, c` are **computed** by
+exact division by a constant denominator; any other denominator rejects. -/
+def specialPrimStage (b c : RatFn K) : Out (Poly K × Poly K) :=
+  if b.den.natDegree == 0 && c.den.natDegree == 0 then
+    .next (CPolynomial.C (b.den.leadingCoeff)⁻¹ * b.num, CPolynomial.C (c.den.leadingCoeff)⁻¹ * c.num)
+  else .reject
 
 /-- `x ≡ y` as fractions (cross-multiplication). -/
 def feq (x y : RatFn K) : Bool := x.num * y.den == y.num * x.den
@@ -5143,6 +5366,32 @@ def ndUnred (cg : CopE ℚ) : NormDenE ℚ :=
   | .reject => true | _ => false
 -- control: the false "no" the conjunct prevents (`x²(x+1) ∤ x²`)
 #guard (P [0, 0, 1]) % (P [0, 0, 1, 1]) != 0
+
+
+/-! Review 2, permanent: S1 (`a = 0` rejected) and S2 (the bounded next problem). -/
+-- S1: `a = b = c = 0`, `g = ⟨0, x, 0, 0, 0⟩`, `qc = x`, `r = 0`, `z = 1`: v2 returned `next (x, 1, 1, −1)`
+#guard match spdeStep η1 0 0 0 0 ⟨⟨0, P [0, 1], 0, 0, 0⟩, P [0, 1], 0, 1⟩ with
+  | .reject => true | _ => false
+-- S2: `x²·Dq + q = x² + x`, `n = 0`: next `(x², 1 + 2x, 0, −2)`, solved by `h = 0`; the recovered
+-- `q = x²·0 + x = x` solves the original but has degree `1 > n` (so only `⇒` holds at the bound)
+#guard match spdeStep η1 (P [0, 0, 1]) 1 (P [0, 1, 1]) 0 ⟨⟨1, P [0, 0, 1], 1, 0, 1⟩, P [0, 1, 1], P [0, 1], 1⟩ with
+  | .next (a, b, c, n) => a == P [0, 0, 1] && b == P [1, 2] && c == 0 && n == -2 &&
+      (P [0, 0, 1] * polyDM η1 (P [0, 1]) + 1 * P [0, 1] == P [0, 1, 1])
+  | _ => false
+
+/-! No cancellation (review 2, M-1): the `D = d/dt` domain, and honest controls. -/
+-- `q′ + q = x` (from `∫ x·eˣ`; `b = 1`, degree 0, `D = d/dt`): `q = x − 1`
+#guard noCancel1E η1 1 (P [0, 1]) 1 == some (P [-1, 1])
+-- at bound 0 the honest answer is "no" (the only solution has degree 1)
+#guard noCancel1E η1 1 (P [0, 1]) 0 == none
+-- `Dq + t·q = t² + 1` (`b = t`): `q = t` (the P8.7 control, now executable)
+#guard noCancel1E η1 (P [0, 1]) (P [1, 0, 1]) 3 == some (P [0, 1])
+
+/-! The special part, primitive case (review 2, L-1). -/
+#guard match specialPrimStage (mk (P [2, 4]) (P [2])) (mk (P [1]) (P [3])) with
+  | .next (b, c) => b == P [1, 2] && c == P [1 / 3] | _ => false
+#guard match specialPrimStage (mk (P [1]) (P [0, 1])) (mk (P [1]) 1) with
+  | .reject => true | _ => false
 
 end Q
 

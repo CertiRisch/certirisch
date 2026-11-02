@@ -113,8 +113,11 @@ review, and include the results in the ADR:
    problem data may be supplied.
 2. **Degenerate settings.** Try each statement in characteristic `p`,
    with the zero derivation, with zero or constant inputs, and with
-   repeated factors. Add the needed hypotheses, or a counterexample
-   test showing why one isn't needed.
+   repeated factors. Add the needed hypotheses. Back every degenerate
+   row with a **machine-checked test** where one is feasible (Lean or
+   `#guard`), not only a stated reason: a reason alone is how a wrong
+   row slips through (P8 review 2: "`a = b = 0` in SPDE" was argued safe
+   and was not).
 3. **Honest-input controls.** For every "no" or reject exit, a test
    with an ordinary or solvable input showing it is *not* rejected
    (e.g. `Dy = −1/x²` must not reach reject).
