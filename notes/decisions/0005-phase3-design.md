@@ -2647,6 +2647,176 @@ with the implementation.
 3. P9b before P11.
 4. A second path test (with `deg h > 0`) at implementation time.
 
+## P10 design: IntegratePrimitive on log towers and the top-level run (draft for sign-off, 2026-11-02)
+
+P10 delivers the `v0.4` headline `risch_correct_logTower` (signed off in P0): realizations
+exist, the answer `risch T f` holds in every realization, and it is never `unknown` on a regular
+log tower. The draft statements are in `~/scratch/p10/Draft.lean` (Appendix H); they elaborate
+against the library (no errors; proofs `sorry`).
+
+### P10.1 The run (Bronstein Thms 5.8.1–5.8.2, pp.157–160, checked against the PDF)
+
+`risch T f` on `Lvl n`, by recursion on `n`:
+- **`n = 0`**: rational integration (Phase 1, `integrateRational`), re-expressed as a
+  `RischResult`.
+- **`n + 1`, `log` step** (IntegratePrimitive, p.160), with `k = Lvl n` and `Dt = η₀ = Du/u`:
+  1. HermiteReduce (P4): `f = Dg₁ + h + r`, with `h` simple and `r` reduced.
+  2. ResidueReduce (P5): if the monic part of the Rothstein–Trager resultant has a
+     non-constant coefficient, the answer is **notElementary** (`residue_criterion`).
+     Otherwise `g₂` is the root-sum log part, and `h − Dg₂ ∈ k[t]` (`rothsteinTrager_monomial`;
+     with algebraically closed constants, p.159's "not in `k[t]`" exit cannot occur, so no
+     lemma is needed for it).
+  3. IntegratePrimitivePolynomial (Thm 5.8.1, p.158), by recursion on `deg p`:
+     - if `p ∈ k`, stop;
+     - otherwise query LimitedIntegrate(`lc p`, `Dt`) in `k` (the P9 pipeline at level `n`);
+     - "no solution" gives **notElementary** (`ipp_no`);
+     - a solution `(b, c)` gives `q₀ = c/(m+1)·t^{m+1} + b·t^m` and recurses on `p − Dq₀`,
+       whose degree is `< m` (`ipp_next`).
+  4. `f − Dg ∈ k`: recurse at level `n` (`down_iff`), and add `g` to the result.
+- **`exp` step**: P11 (see Q2).
+
+Termination: structural on `n`; inside a level, on `deg p` (fuel `deg p + 1`). The level-below
+parametric answers recurse on `n` only.
+
+The model side is where each exit is proved. Every stage lemma (P4, P5, P8, P9, and the new
+P10 ones) is over a generic `k` with `RatFunc k`, instantiated at `MO C n`. `MO C n` has
+algebraically closed constants (`constantsAlgClosed_MO`), and `transfer_negative` carries each
+negative to every realization.
+
+### P10.2 What P10 adds (statements in Appendix H)
+
+| item | statement | source |
+|---|---|---|
+| `ipp_no` | `deg p > 0` and no `(b, c)` with `lc p = Db + c·Dt` ⇒ `p` not elementary over `k(t)` | Thm 5.8.1 proof, (5.12)–(5.13), pp.157–158 |
+| `ipp_next` | with `lc p = Db + c·Dt`, `deg(p − Dq₀) < deg p` | IntegratePrimitivePolynomial, p.158 |
+| `hasElemAny_sub_deriv` | subtracting a derivative preserves integrability | — |
+| `down_iff` | `f ∈ k` is elementary over `k(t)` iff over `k` (statement from P7.5) | p.136 |
+| `paramAnsModel`, `paramAnsModel_spec` | **row 7 discharged**: the reference level-below answer passes `Check` and `Spans`, by induction on `n` (`constFieldAns_spec` at the bottom, P9 exactness above) | P9 discharge list |
+| transfer lemmas (`gcdEv_check_map`, one per check) | a check passed on `Lvl n` passes in `MO C n` under `emb` (checks are ring identities and `≠ 0`; `emb` is injective and commutes with `D`) | — |
+| S14′ `TowerIntegralCert`, `RootSumL`, `checkTowerIntegral` | the positive certificate on `Lvl n` (see Q1) | D5, S14/S22 |
+| `risch`, `risch_sound`, `risch_ne_unknown_of_logTower`, `risch_correct_logTower` | as signed off in P0, with S17 as amended in P7.5 §9 | — |
+
+**Architecture of the proofs (rule 9c).** The run is executable on `Lvl n`. Every stage emits
+witnesses (gcd and Bézout, splits, divisions, `W`, inconsistency vectors), and each witness is
+checked. The proof of each exit:
+1. maps the checked witnesses to the model with `emb` (transfer lemmas);
+2. applies the model stage lemma, which holds for any passing witness;
+3. carries the conclusion to every realization (`transfer_negative`, or the certificate
+   checker for `integral`).
+
+This replaces most twin-agreement lemmas: what must agree are the *checks*, not the
+producers. **Totality** (`≠ unknown`) is the exception. It needs the producers to succeed:
+- every computed witness passes (division, extended gcd and `solve` are correct on `Lvl n`);
+- every level-below answer exists (row 7, `paramAnsModel_spec`);
+- every root sum is found (Q3).
+
+### P10.3 Pre-sign-off checklist (CLAUDE.md)
+
+1. **Rule 9c table.**
+
+| stage / checker | witnesses | problem data (computed from `f` and the tower) |
+|---|---|---|
+| HermiteReduce (P4) | — (computed, then `hermiteReduceM_spec`) | `f`, `η` |
+| ResidueReduce (P5) | resultant and root-sum evidence (D5: `A`, `B`, `Q`, `g`, `H`, `e`) | `a`, `d` from Hermite; `η` |
+| LimitedIntegrate (P9) | gcd/split/division witnesses, `W`, kernel or inconsistency vectors | `lc p`, `Dt` |
+| level-below answers | the answer itself (checked by `Check`; `Spans` proved, row 7) | the query `g`, computed by the stage |
+| IPP step | `(b, c)` (checked: `lc p = Db + c·Dt`, `c′ = 0`) | `p` |
+| `checkTowerIntegral` | `v`, logs, root sums | `f`, `T` |
+
+   No stage takes a problem instance from the producer. Each query (`lc p`, `p − Dq₀`, `f − Dg`)
+   is recomputed by the run from the data above.
+2. **Degenerate settings**, each to get a machine-checked test with the implementation:
+   - `n = 0` (rational integration, Phase 1);
+   - `f = 0` (`integral` with `v = 0`, no logs);
+   - `f ∈ k` at level `n + 1` (Hermite and residues trivial; straight to `down`);
+   - `p` of degree 0 (IPP stops immediately);
+   - `lc p` a constant multiple of `Dt` (`b = 0`; e.g. `∫ 1/x` over `ℚ(x)(log x)`);
+   - characteristic `p` and the zero derivation are excluded by `Lvl` (`CharZero`, `x′ = 1`);
+   - an irregular tower: `log x, log x²`. Here `risch_sound` assumes regularity and
+     `invalidTower` is P7's (Q4).
+3. **Honest-input controls** for each "no" exit:
+   - `ipp_no` must not fire on `∫ log x` (`lc p = 1 = D(x)`), nor on `∫ (log x)²`;
+   - the residue exit must not fire on `∫ 1/(x log x)` (residue `1`), nor on
+     `∫ 1/(x((log x)² − 2))` (algebraic residues `±1/(2√2)`, a root sum).
+4. **No unstated signatures**: every new stage has a stated lemma (Appendix H). `risch`'s
+   body has none to state: its meaning is the signed-off `Holds`.
+5. **Path coverage, with end-to-end path tests on log towers** (to be built with the
+   implementation):
+   - **notElementary through `down`**: `∫ log(log x)`. At level 2, IPP runs
+     LimitedIntegrate(`1`, `1/(x t₁)`) in `ℚ(x)(t₁)`, which has the solution `b = x`, `c = 0`
+     (P9's path test 1). So `q₀ = x·t₂`, and `p − Dq₀ = −1/t₁ ∈ k`. `down` then passes
+     `∫ −1/log x` to level 1, where the residue exit fires (`li`). This path exercises IPP's
+     reduction step, `down`, and the residue exit.
+   - **notElementary through IPP's "no" exit**: `∫ log x/(x + 1)` (a dilogarithm). At level 1,
+     LimitedIntegrate(`1/(x+1)`, `1/x`) in `ℚ(x)` has no solution, because `1/(x+1) = Db + c/x`
+     is impossible with `b ∈ ℚ(x)`. So `ipp_no` fires.
+   - **integral**:
+     - `∫ log x = x log x − x` (IPP, `down`, rational);
+     - `∫ 1/(x log x) = log log x` (residue, rational log);
+     - `∫ 1/(x((log x)² − 2))` (a root sum).
+
+### P10.4 Estimate (revised)
+
+PLAN.md's ~1,200 lines and 4–6 weeks are too low. They predate route B, rule 9c, and the
+executable/model split. A revised estimate:
+
+| part | lines |
+|---|---|
+| `ipp_no`, `ipp_next`, `down_iff`, assembly | 600–800 |
+| row 7: `paramAnsModel` and its induction | 400–600 |
+| executable stages on `Lvl n` (P8/P9 checks as code) and transfer lemmas | 800–1,200 |
+| S14′ checker and its soundness (trace-form root sums on `Lvl`) | 500–800 |
+| root-sum producer and its correctness (Q3) | 600–1,500 |
+| `risch`, `risch_sound`, totality, `risch_correct_logTower` | 500–800 |
+| tests (degenerate rows, controls, path tests) | 300–500 |
+
+That totals **3,700–6,200 lines, 12–20 weeks**. The range is driven by Q3.
+
+### P10.5 Asked of the lead
+
+1. **Q1, the positive certificate (S14 needs sign-off again, per S22).** Proposal: S14′ on
+   `Lvl n`. It has `v`, rational logs `(cᵢ ≠ 0, uᵢ ≠ 0)`, and root sums `(R ∈ ℚ[z], S ∈ Lvl n[z])`
+   with D5's evidence (`A`, `B`, `Q`, `g`, `H`, `e` and the four side conditions), checked by
+   exact arithmetic in `Lvl n` (no gcd in the check). Soundness is D5's argument on `Lvl` data.
+   The P12 integer checker (`checkTowerIntegralK`) stays the kernel path for per-example
+   theorems.
+   - Alternative: encode the run's answers as `ITower` data and use P12 directly. This is
+     cheaper in checker code, but needs an `Lvl → IPoly` encoding with scaling, and couples the
+     reference run to the kernel format.
+
+   Sanity tests as S14/S22: `∫ 1/(x log x)`, the root sum `∫ 1/(x(t² − 2))`, **wrong `v`**,
+   **`(0, u)` and `(c, 0)` log terms**, **F1–F4**.
+2. **Q2, exp steps before P11.** `risch` is total in its signature. Until P11, an exp step
+   needs some answer:
+   - **(a) recommended:** a temporary constructor `UnknownReason.notYetImplemented`
+     (an S17 change, removed in P11). `risch_sound` holds, `risch_correct_logTower` is
+     unaffected, and `risch_ne_internalError` stays true;
+   - **(b):** `unknown .internalError` on exp steps, with `risch_ne_internalError` false until
+     P11.
+3. **Q3, the root-sum producer (totality).** D5 lets the producer compute root sums however it
+   likes; totality needs a **proved** producer. Options:
+   - **(a) recommended:** factor the monic resultant `R ∈ ℚ[z]` into irreducibles over `ℚ`
+     (a new ℚ-factorization with a correctness proof; or Phase 1's rational-root path where it
+     suffices). For each irreducible `Rᵢ`, compute `Sᵢ = gcd(d, a − z·Dd)` in `Lvl n[z]/(Rᵢ)[t]`.
+     That is a field, because `ℚ` is algebraically closed in `Lvl n`. Then emit D5's evidence.
+     Correctness is the Rothstein–Trager theorem in `k(t)` (P5, `rothsteinTrager_monomial`),
+     transported along `ℚ(α) ⊂ C`;
+   - **(b):** dynamic evaluation (split `R` when a gcd meets a zero divisor). This avoids
+     factoring, but its correctness proof is harder;
+   - **(c):** Lazard–Rioboo–Trager. It is the standard producer, but needs subresultant
+     theory (G5 avoided it).
+
+   Each option is a significant part of P10 (600–1,500 lines).
+4. **Q4, irregular towers.** `risch` returns `invalidTower` only from P7 (after the exit). On
+   an irregular tower, P10's `risch` may answer anything, and `risch_sound` assumes regularity
+   (as signed off). Confirm that nothing more is wanted in P10.
+5. **Q5, the revised estimate** (P10.4) and whether to split P10 into:
+   - **P10a**, the model lemmas and row 7;
+   - **P10b**, the executable run with `risch_sound` and `integral` certificates;
+   - **P10c**, totality and the root-sum producer.
+
+   `risch_correct_logTower` lands with P10c.
+
 ## P9 status (2026-11-02)
 
 P9 (the parametric RDE on the limited-integration path, option 1) is implemented on branch
@@ -7016,4 +7186,128 @@ def toMat {n : ℕ} (E : List (Eqn k n)) : Matrix (Fin E.length) (Fin n) k := fu
 #guard withDx (polyDM ηlog (Q [x]) == Q [1])
 
 end Risch.P9E2E
+```
+
+## Appendix H: the P10 draft (`~/scratch/p10/Draft.lean`)
+
+```lean
+import Risch
+
+/-!
+# ADR 0005, P10 draft (for sign-off): IntegratePrimitive on log towers and the top-level run
+
+Statements elaborated against the library; proofs `sorry`. Model-level stage lemmas are over a
+generic `k` with `RatFunc k` (as in P8–P9); the run is on `Lvl n` and is tied to the model by
+witness transfer through `emb`.
+-/
+
+namespace Risch.P10
+
+open Polynomial
+open scoped Differential
+
+universe u
+
+section Stages
+
+variable {k : Type*} [Field k] [CharZero k] [Differential k]
+
+local notation "φ" => algebraMap k[X] (RatFunc k)
+local notation "𝒟" η => Differential.implicitDeriv η
+
+/-- **Thm 5.8.1, the "no" exit (p.158).** `t` primitive (`Dt = η₀`, not a derivative), constants
+algebraically closed, no new constants. If `deg p = m > 0` and LimitedIntegrate(`lc p`, `Dt`)
+has no solution (`lc p = Db + c·Dt`, `b ∈ k`, `c` constant), then `p` has no elementary integral
+over `k(t)`. -/
+theorem ipp_no (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (hC : ConstantsAlgClosed k)
+    (hnc : ModelNoNewConstants (C η₀)) (p : k[X]) (hm : 0 < p.natDegree)
+    (hli : ¬ ∃ b c : k, c′ = 0 ∧ p.leadingCoeff = b′ + c * η₀) :
+    ¬ HasElementaryIntegralAnyConstants (MonomialExt k (C η₀)) (φ p : RatFunc k) := sorry
+
+/-- **Thm 5.8.1, the reduction step** (IntegratePrimitivePolynomial, p.158): with
+`lc p = Db + c·Dt` (`c` constant), `q₀ = c/(m+1)·t^{m+1} + b·t^m` lowers the degree. -/
+theorem ipp_next (η₀ : k) (p : k[X]) (hm : 0 < p.natDegree) (b c : k) (hc : c′ = 0)
+    (h : p.leadingCoeff = b′ + c * η₀) :
+    (p - (𝒟 (C η₀)) (C (c / (p.natDegree + 1)) * X ^ (p.natDegree + 1) +
+      C b * X ^ p.natDegree)).degree < p.natDegree := sorry
+
+/-- The trivial direction used at every reduction: subtracting a derivative does not change
+elementary integrability. -/
+theorem hasElemAny_sub_deriv {F : Type u} [Field F] [CharZero F] [Differential F] (f g : F) :
+    HasElementaryIntegralAnyConstants F (f - g′) ↔ HasElementaryIntegralAnyConstants F f := sorry
+
+/- Thm 5.8.2's exit "if `h − Dg₂ + r ∉ k[t]`, not elementary" (p.159) is not needed in the model:
+with algebraically closed constants, `rothsteinTrager_monomial` (P5) gives `h − Dg₂ ∈ k[t]` whenever
+the monic part is constant, and `residue_criterion` (P5) covers the other case. (A first draft stated
+"simple with a non-trivial denominator ⇒ not elementary", which is false: `Du/u`, `u` normal.) -/
+
+end Stages
+
+/-! ## Recursion one level down (P7.5, L-1) -/
+
+/-- **`down_iff` (p.136), model form**, as carried over from P7.5. -/
+theorem down_iff {m : ℕ} {T : Tower m} {s : Step m} (hreg : IsRegularTower (T.snoc s))
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (f : MO C m) :
+    (letI : Differential (MO C (m + 1)) := ⟨MD C (T.snoc s)⟩;
+      HasElementaryIntegralAnyConstants (MO C (m + 1)) (RatFunc.C f : RatFunc (MO C m))) ↔
+    (letI : Differential (MO C m) := ⟨MD C T⟩; HasElementaryIntegralAnyConstants (MO C m) f) :=
+  sorry
+
+/-! ## Row 7: the level-below answers span (P9's discharge list, by induction on the level) -/
+
+/-- **The reference answer** of the level-below parametric RDE with `b = 0`, on the model of a
+log tower: the P9 pipeline (normal denominator, special part, LinearConstraints, bound, SPDE,
+divide-by-`g`, `paramLiouvillian`, re-encoding, `W`), with this function as its own oracle one
+level down and `constFieldAns` at the bottom. Witnesses by the executable twin, transferred.
+(Body: P10.) -/
+noncomputable def paramAnsModel {n : ℕ} (T : Tower n) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] {M : ℕ} (g : Fin M → MO C n) : Rde.ParamRdeAns (MO C n) M := sorry
+
+/-- **Row 7 discharged**: on a regular log tower every reference answer passes `Check` and
+spans, so `paramLiouvillian_spec`'s hypothesis holds at every level. By induction on `n`:
+`constFieldAns_spec` at the bottom (P9), the exactness of each stage (P9) above it. -/
+theorem paramAnsModel_spec {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] {M : ℕ} (g : Fin M → MO C n) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    (paramAnsModel T C g).Check 0 g ∧ (paramAnsModel T C g).Spans 0 g := sorry
+
+/-! ## Witness transfer: a check that passes on `Lvl` passes in the model -/
+
+/-- Representative transfer lemma (one per check): a gcd witness checked over `Lvl n` maps to one
+over `MO C n` under the coefficient map of `emb`. -/
+theorem gcdEv_check_map {n : ℕ} (C : Type u) [Field C] [CharZero C]
+    (a b : (Lvl n)[X]) (e : Rde.GcdEv (Lvl n)) (h : e.Check a b) :
+    (⟨e.g.map (emb C n), e.qa.map (emb C n), e.qb.map (emb C n), e.s.map (emb C n),
+      e.t.map (emb C n)⟩ : Rde.GcdEv (MO C n)).Check (a.map (emb C n)) (b.map (emb C n)) := sorry
+
+/-! ## S14′ (proposed): the positive certificate on `Lvl n` -/
+
+/-- A root sum on level `n` (D5/S22, on `Lvl` rather than integer data): `Σ_{R(α)=0} α·log S(α)`,
+`R ∈ ℚ[z]` with `lc R ≠ 0`; `S ∈ Lvl n[t][z]` read as `Lvl n`-coefficients in `z`. -/
+structure RootSumL (n : ℕ) where
+  R : Polynomial ℚ
+  S : Polynomial (Lvl n)
+
+/-- **S14′.** `v`, rational logs `(cᵢ, uᵢ)`, and root sums. -/
+structure TowerIntegralCert {n : ℕ} (T : Tower n) (f : Lvl n) where
+  v : Lvl n
+  logs : List (ℚ × Lvl n)
+  roots : List (RootSumL n)
+
+/-- **S14′, the check** (body proposed in the ADR): every displayed term is nonzero
+(`cᵢ ≠ 0`, `uᵢ ≠ 0`, `lc R ≠ 0`), and `f = Dv + Σ cᵢ·Duᵢ/uᵢ + Σ tr_R(z·DS/S)`, the trace taken
+in `Lvl n[z]/(R)` with a Bézout witness for `S` mod `R` (no gcd in the check). -/
+noncomputable def checkTowerIntegral {n : ℕ} (T : Tower n) (f : Lvl n)
+    (c : TowerIntegralCert T f) : Bool := sorry
+
+/-! ## The result type, as amended (P7.5 §9) -/
+
+/-- **S17, as amended**: `notElementary` carries no certificate. -/
+inductive RischResult {n : ℕ} (T : Tower n) (f : Lvl n) where
+  | integral (c : TowerIntegralCert T f) (h : checkTowerIntegral T f c = true)
+  | notElementary
+  | unknown (reason : Unit)
+  | invalidTower (w : TowerRelation T)
+
+end Risch.P10
 ```
