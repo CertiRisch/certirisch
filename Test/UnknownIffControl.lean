@@ -28,6 +28,11 @@ So the run reaches `unknown` with the instance `(g, w) = (−1/2, 1)` over `K`. 
 The corrected statement (§8.4) uses the element form of the bound question, `α = m + Dz/z`,
 `z ∈ K*`, which is unsolvable here (`bound_question_unsolvable`), and its corollary
 "unsolvable ⇒ `∫ f` not elementary" holds on this `f` (`corollary_consistent`).
+
+**The second control** (§8.4, the other half; `solvable_instance_not_elementary`):
+`f = x·exp(−x + e^{−x})`. The element-form instance `(1, 1)` is solvable (`m = 1`), but the
+RDE has no solution of degree `≤ max(n₀, m) = 1` (none at all), and `∫ f` is not elementary.
+So even the element-form iff fails, and the RDE clause of the corrected statement is needed.
 -/
 
 namespace Risch.UnknownIffControl
@@ -66,13 +71,27 @@ theorem hnc₁ (hK : NoConstLogDeriv K) : ModelNoNewConstants (C (1 : K) * X) :=
 
 /-! ## `∫ φ` is not elementary: `Dy + β·y = 1` has no solution in `K(θ)` -/
 
-/-- **The RDE is unsolvable** (pole orders, then the lowest and top coefficients). -/
-theorem not_exists_rde (hK : NoConstLogDeriv K) :
-    ¬ ∃ a : RatFunc K, (1 : RatFunc K) = Δ a + a * βR := by
-  rintro ⟨a, ha⟩
+/-- `β_s = s − 1/θ`, in `RatFunc K` (`βR = β_{1/2}`; the second control uses `β_{−1}`). -/
+noncomputable def βs (s : ℚ) : RatFunc K := (s : RatFunc K) - 1 / RatFunc.X
+
+omit [Differential K] in
+theorem βR_eq : (βR : RatFunc K) = βs (1 / 2) := by
+  rw [βR, βs]
+  push_cast
+  rfl
+
+/-- **The reduction of `Dy + β_s·y = e`** (`e ∈ K*`): a solution forces `y = q/θᵏ` with
+`q ≠ 0`, lowest coefficient `q_{k+1} = −e` at `θ^{k+1}`, and top coefficient `q_d`
+(`d ≥ k + 1`) with `q_d′ + (d − k + s)·q_d = 0` (pole orders, then the lowest and top
+coefficients of `θ^{k+1}·e = θ·(Dq − k·q + s·q) − q`). -/
+theorem rde_reduce (hK : NoConstLogDeriv K) (s : ℚ) (e : K) (he : e ≠ 0) (a : RatFunc K)
+    (ha : φ (C e) = Δ a + a * βs s) :
+    ∃ (q : K[X]) (k : ℕ), q ≠ 0 ∧ k + 1 ≤ q.natDegree ∧ q.coeff (k + 1) = -e ∧
+      (q.coeff q.natDegree)′ + ((q.natDegree : K) - k + s) * q.coeff q.natDegree = 0 := by
   have hnc := hnc₁ hK
   have hX0 : φ X ≠ 0 := RatFunc.algebraMap_ne_zero X_ne_zero
   have hRX : (RatFunc.X : RatFunc K) = φ X := (RatFunc.algebraMap_X).symm
+  have hsC : (s : RatFunc K) = φ (C (s : K)) := by rw [RatFunc.algebraMap_C, map_ratCast]
   -- 1. no pole at a normal `p` (`p ≠ θ`)
   have hpole : ∀ (p : K[X]) (hp : Irreducible p), ¬ p ∣ X → valuationAt hp a ≤ 1 := by
     intro p hp hpX
@@ -80,83 +99,89 @@ theorem not_exists_rde (hK : NoConstLogDeriv K) :
     push Not at hlt
     have hn := not_dvd_implicitDeriv_of_hyperexp 1 hnc hp hpX
     have ha0 : a ≠ 0 := by rintro rfl; simp at hlt
-    obtain ⟨e, he⟩ := exists_valuation_eq_exp hp ha0
-    rw [he, ← exp_zero, exp_lt_exp] at hlt
-    obtain ⟨r, hr⟩ : ∃ r : ℕ, -e = (r : ℤ) + 1 := ⟨(-e - 1).toNat, by omega⟩
-    rw [hr] at he
-    have hd := valuation_deriv_of_pole hp (C 1 * X) hn he
-    have hβ : valuationAt hp (βR : RatFunc K) ≤ 1 := by
+    obtain ⟨ex, hex⟩ := exists_valuation_eq_exp hp ha0
+    rw [hex, ← exp_zero, exp_lt_exp] at hlt
+    obtain ⟨r, hr⟩ : ∃ r : ℕ, -ex = (r : ℤ) + 1 := ⟨(-ex - 1).toNat, by omega⟩
+    rw [hr] at hex
+    have hd := valuation_deriv_of_pole hp (C 1 * X) hn hex
+    have hβ : valuationAt hp (βs s : RatFunc K) ≤ 1 := by
       have hXv : valuationAt hp (φ X) = 1 := (valuation_algebraMap_eq_one_iff hp X).mpr hpX
-      have h2 : (1 / 2 : RatFunc K) = φ (C (1 / 2)) := by
-        rw [RatFunc.algebraMap_C, map_div₀, map_one, map_ofNat]
-      rw [βR, h2, hRX]
+      rw [βs, hsC, hRX]
       refine (Valuation.map_sub _ _ _).trans (max_le (valuation_algebraMap_le_one hp _) ?_)
       rw [one_div, map_inv₀, hXv, inv_one]
-    have hsmall : valuationAt hp (a * βR) < valuationAt hp (Δ a) := by
-      rw [map_mul, hd, he]
-      calc exp ((r : ℤ) + 1) * valuationAt hp (βR : RatFunc K)
+    have hsmall : valuationAt hp (a * βs s) < valuationAt hp (Δ a) := by
+      rw [map_mul, hd, hex]
+      calc exp ((r : ℤ) + 1) * valuationAt hp (βs s : RatFunc K)
           ≤ exp ((r : ℤ) + 1) * 1 := by gcongr
         _ < exp ((r : ℤ) + 2) := by rw [mul_one, exp_lt_exp]; omega
     have h1 := congrArg (valuationAt hp) ha
-    rw [Valuation.map_add_eq_of_lt_left _ hsmall, hd, map_one] at h1
-    exact absurd (exp_eq_one.mp h1.symm) (by omega)
-  -- 2. `a = q/θᵏ`, and the polynomial identity `θ^{k+1} = θ·(Dq − k·q + q/2) − q`
+    rw [Valuation.map_add_eq_of_lt_left _ hsmall, hd] at h1
+    have h2 := valuation_algebraMap_le_one hp (C e)
+    rw [h1, ← exp_zero, exp_le_exp] at h2
+    omega
+  -- 2. `a = q/θᵏ`, and the polynomial identity `θ^{k+1}·e = θ·(Dq − k·q + s·q) − q`
   obtain ⟨q, k, hq⟩ := exists_eq_div_X_pow_of_valuation_le_one hpole
-  have hpoly : (X ^ (k + 1) : K[X]) =
-      X * (Differential.implicitDeriv (C 1 * X) q - C ((1 : K) * k) * q + C (1 / 2) * q) - q := by
+  have hpoly : (X ^ (k + 1) * C e : K[X]) =
+      X * (Differential.implicitDeriv (C 1 * X) q - C ((1 : K) * k) * q + C (s : K) * q) - q := by
     apply IsFractionRing.injective K[X] (RatFunc K)
-    rw [hq, monomialDerivation_div_X_pow, βR, hRX] at ha
+    rw [hq, monomialDerivation_div_X_pow, βs, hRX, hsC] at ha
     have hXk : φ X ^ k ≠ 0 := pow_ne_zero _ hX0
     simp only [map_sub, map_mul, map_add, map_pow, map_one] at ha ⊢
-    rw [show (φ (C (1 / 2 : K))) = 1 / 2 by
-      rw [RatFunc.algebraMap_C, map_div₀, map_one, map_ofNat]]
     field_simp at ha
-    linear_combination (1 / 2 : RatFunc K) * ha
+    linear_combination ha
   have hq0 : q ≠ 0 := by
     rintro rfl
-    simp at hpoly
-  -- 3. the lowest coefficient: `natTrailingDegree q = k + 1`
-  set s := q.natTrailingDegree
-  have hcs := congrArg (fun r => r.coeff s) hpoly
+    simp [he] at hpoly
+  -- 3. the lowest coefficient: `natTrailingDegree q = k + 1`, `q_{k+1} = −e`
+  set t := q.natTrailingDegree
+  have hcs := congrArg (fun r => r.coeff t) hpoly
   have hlow : (X * (Differential.implicitDeriv (C 1 * X) q - C ((1 : K) * k) * q +
-      C (1 / 2) * q)).coeff s = 0 := by
-    rcases hs : s with _ | s'
+      C (s : K) * q)).coeff t = 0 := by
+    rcases ht : t with _ | t'
     · simp
     · rw [coeff_X_mul]
-      have h0 : q.coeff s' = 0 := coeff_eq_zero_of_lt_natTrailingDegree (by omega)
+      have h0 : q.coeff t' = 0 := coeff_eq_zero_of_lt_natTrailingDegree (by omega)
       simp only [coeff_add, coeff_sub, coeff_implicitDeriv_C_mul_X, coeff_C_mul, h0,
         map_zero, mul_zero, add_zero, sub_zero]
-  simp only [coeff_sub, hlow, zero_sub, coeff_X_pow] at hcs
-  have htc : q.coeff s ≠ 0 := by
-    have := trailingCoeff_nonzero_iff_nonzero.mpr hq0
-    exact this
-  have hsk : s = k + 1 := by
+  simp only [coeff_sub, hlow, zero_sub, coeff_mul_C, coeff_X_pow] at hcs
+  have htc : q.coeff t ≠ 0 := trailingCoeff_nonzero_iff_nonzero.mpr hq0
+  have htk : t = k + 1 := by
     by_contra hne
-    simp only [hne, ↓reduceIte] at hcs
+    simp only [hne, ↓reduceIte, zero_mul] at hcs
     exact htc (neg_eq_zero.mp hcs.symm)
-  -- 4. the top coefficient: `q_d′ = (k − d − 1/2)·q_d`
+  simp only [htk, ↓reduceIte, one_mul] at hcs
+  -- 4. the top coefficient
   set d := q.natDegree
-  have hds : s ≤ d := natTrailingDegree_le_natDegree q
+  have hds : t ≤ d := natTrailingDegree_le_natDegree q
   have hct := congrArg (fun r => r.coeff (d + 1)) hpoly
-  simp only [coeff_X_pow, coeff_sub, coeff_X_mul, coeff_add, coeff_implicitDeriv_C_mul_X,
-    coeff_C_mul] at hct
+  simp only [coeff_mul_C, coeff_X_pow, coeff_sub, coeff_X_mul, coeff_add,
+    coeff_implicitDeriv_C_mul_X, coeff_C_mul] at hct
   have hne : d + 1 ≠ k + 1 := by omega
-  simp only [hne, ↓reduceIte] at hct
+  simp only [hne, ↓reduceIte, zero_mul] at hct
   rw [coeff_eq_zero_of_natDegree_lt (by omega : d < d + 1), sub_zero] at hct
-  have hlc : q.coeff d ≠ 0 := leadingCoeff_ne_zero.mpr hq0
-  apply hlc
-  apply hK ((k : ℚ) - d - 1 / 2) (by
+  refine ⟨q, k, hq0, by omega, by rw [hcs, neg_neg], ?_⟩
+  linear_combination -hct
+
+/-- **The RDE is unsolvable** (`s = 1/2`, `e = 1`): the top coefficient would satisfy
+`q_d′ = (k − d − 1/2)·q_d`. -/
+theorem not_exists_rde (hK : NoConstLogDeriv K) :
+    ¬ ∃ a : RatFunc K, (1 : RatFunc K) = Δ a + a * βR := by
+  rintro ⟨a, ha⟩
+  rw [βR_eq, show (1 : RatFunc K) = φ (C 1) by simp] at ha
+  obtain ⟨q, k, hq0, -, -, htop⟩ := rde_reduce hK (1 / 2) 1 one_ne_zero a ha
+  apply (leadingCoeff_ne_zero.mpr hq0 : q.coeff q.natDegree ≠ 0)
+  apply hK ((k : ℚ) - q.natDegree - 1 / 2) (by
     intro h0
-    have : (2 : ℚ) * k - 2 * d = 1 := by linarith
-    have h2 : (2 : ℤ) * k - 2 * d = 1 := by exact_mod_cast this
-    omega) (q.coeff d)
-  push_cast
-  linear_combination (-1 : K) * hct
+    have : (2 : ℚ) * k - 2 * q.natDegree = 1 := by linarith
+    have h2 : (2 : ℤ) * k - 2 * q.natDegree = 1 := by exact_mod_cast this
+    omega) (q.coeff q.natDegree)
+  push_cast at htop ⊢
+  linear_combination htop
 
 /-- **Regularity of the step `φ`**: `β = 1/2 − 1/θ` is not the logarithmic derivative of a
 `K(θ)`-radical (at `θ`, a logarithmic derivative has no pole, `β` has a simple one). -/
-theorem not_isLogDerivRadical_β :
-    ¬ ∃ (n : ℤ) (v : RatFunc K), n ≠ 0 ∧ v ≠ 0 ∧ (n : RatFunc K) * βR = Δ v / v := by
+theorem not_isLogDerivRadical_βs (s : ℚ) :
+    ¬ ∃ (n : ℤ) (v : RatFunc K), n ≠ 0 ∧ v ≠ 0 ∧ (n : RatFunc K) * βs s = Δ v / v := by
   rintro ⟨n, v, hn, hv, h⟩
   have hXi : Irreducible (X : K[X]) := irreducible_X
   set ν := valuationAt hXi
@@ -206,15 +231,15 @@ theorem not_isLogDerivRadical_β :
       (valuation_algebraMap_eq_one_iff hXi _).mpr (by
         rw [X_dvd_iff, coeff_C_zero]; exact hn0), valuation_algebraMap_self, one_div, ← exp_neg,
       neg_neg]
-  have hn2 : ν ((n : RatFunc K) / 2) ≤ 1 := by
-    rw [show (n : RatFunc K) / 2 = φ (C ((n : K) / 2)) by
-      rw [RatFunc.algebraMap_C, map_div₀, map_intCast, map_ofNat]]
+  have hn2 : ν ((n : RatFunc K) * s) ≤ 1 := by
+    rw [show (n : RatFunc K) * s = φ (C ((n : K) * s)) by
+      rw [RatFunc.algebraMap_C, map_mul, map_intCast, map_ratCast]]
     exact valuation_algebraMap_le_one hXi _
-  have hlt : ν ((n : RatFunc K) / 2) < ν ((n : RatFunc K) / RatFunc.X) := by
+  have hlt : ν ((n : RatFunc K) * s) < ν ((n : RatFunc K) / RatFunc.X) := by
     rw [hnθ]
     exact hn2.trans_lt (by rw [← exp_zero, exp_lt_exp]; norm_num)
-  have hβv : ν ((n : RatFunc K) * βR) = exp 1 := by
-    rw [βR, mul_sub, mul_one_div, mul_one_div, Valuation.map_sub_eq_of_lt_right _ hlt, hnθ]
+  have hβv : ν ((n : RatFunc K) * βs s) = exp 1 := by
+    rw [βs, mul_sub, mul_one_div, Valuation.map_sub_eq_of_lt_right _ hlt, hnθ]
   rw [h] at hβv
   have := hβv ▸ hlog
   rw [← exp_zero, exp_le_exp] at this
@@ -265,7 +290,8 @@ theorem deriv_g (x : K) (hx : x′ = 1) :
 /-- **The step `φ` is regular** (Thm 5.1.2): `β` is not the logarithmic derivative of a
 `K(θ)`-radical. -/
 theorem not_isLogDerivRadical_β' : ¬ IsLogDerivRadical (β : Th K) :=
-  fun ⟨n, v, hn, hv, h⟩ => not_isLogDerivRadical_β ⟨n, v, hn, hv, h⟩
+  fun ⟨n, v, hn, hv, h⟩ => not_isLogDerivRadical_βs (1 / 2) ⟨n, v, hn, hv, by
+    rw [← βR_eq]; exact h⟩
 
 /-- `∫ φ` elementary iff `Dy + β·y = 1` is solvable in `K(θ)` (H5); it is not. -/
 theorem phi_not_elementary (hK : NoConstLogDeriv K) (x : K) (hx : x′ = 1) :
@@ -436,6 +462,153 @@ theorem n_two_undecided_yes :
 omit [Field K] [CharZero K] [Differential K] in
 theorem boundAnswer_failed : boundAnswer (HeurOut.failed : HeurOut K) = none := rfl
 
+/-! ## The second control (§8.4, the other half): a solvable instance, no solution within the bound
+
+On `K(θ)(ψ)` with `ψ′ = β₂·ψ`, `β₂ = −1 − 1/θ = (−x + e^{−x})′`, so `ψ = exp(−x + e^{−x})`,
+take `f = x·ψ`. The run:
+* H5 / Thm 5.9.1: `∫ x·ψ` is elementary iff `Dy + β₂·y = x` is solvable in `K(θ)`;
+* RdeSpecialDenomExp (p.190): `n_b = −1`, `n_c = 0`, `n = 0`, `N = 1`, giving
+  `θ·Dq − (θ + 1)·q = x·θ` (`rde_iff_special₂`);
+* RdeBoundDegreeExp (p.200): `d_a = d_b = d_c = 1`, `n₀ = 0`, `α = 1` (`alpha_eq₂`);
+* the p.253 heuristic on `(1, θ)` with `w = 1` returns "failed", as for every constant `α`
+  (`d = e = 1`, `p = 1`, `q = 1`, `B = 0`, `l = 1`, `z = 1 ∈ k`; cf. Example 7.3.2, p.254);
+* the element-form question **is solvable**: `1 = 1·1 + 1′/1`, so `m = 1` and the bound is
+  `max(n₀, m) = 1`;
+* but the RDE has **no solution of degree `≤ 1`**, indeed none at all (`not_exists_rde₂`), and
+  `∫ x·ψ` is not elementary.
+
+So "the instance is solvable ⇒ `∫ f` elementary" fails, even in the element form: the RDE
+clause of the corrected statement (§8.4, §10) is needed. -/
+
+/-- `β₂ = −1 − 1/θ ∈ K(θ)`. -/
+noncomputable def β₂ : Th K := (βs (-1) : RatFunc K)
+
+/-- `K(θ)(ψ)` with `ψ′ = β₂·ψ`. -/
+abbrev Ps (K : Type u) [Field K] [CharZero K] [Differential K] : Type u :=
+  MonomialExt (Th K) (C (β₂ : Th K) * X)
+
+/-- **The RDE `Dy + β₂·y = x` is unsolvable** (`x′ = 1`): the top coefficient would satisfy
+`q_d′ = (k + 1 − d)·q_d`; at `d = k + 1` it is `q_d = −x`, whose derivative is `−1 ≠ 0`. -/
+theorem not_exists_rde₂ (hK : NoConstLogDeriv K) (x : K) (hx : x′ = 1) :
+    ¬ ∃ a : RatFunc K, φ (C x) = Δ a + a * βs (-1) := by
+  rintro ⟨a, ha⟩
+  have hx0 : x ≠ 0 := by rintro rfl; rw [map_zero] at hx; exact zero_ne_one hx
+  obtain ⟨q, k, hq0, -, hlow, htop⟩ := rde_reduce hK (-1) x hx0 a ha
+  by_cases hd : q.natDegree = k + 1
+  · rw [hd, hlow] at htop
+    have h0 : (-x)′ = 0 := by push_cast at htop; linear_combination htop
+    rw [Derivation.map_neg, hx] at h0
+    norm_num at h0
+  · apply (leadingCoeff_ne_zero.mpr hq0 : q.coeff q.natDegree ≠ 0)
+    apply hK ((k : ℚ) + 1 - q.natDegree) (by
+      intro h0
+      apply hd
+      have : (q.natDegree : ℚ) = k + 1 := by linarith
+      exact_mod_cast this) (q.coeff q.natDegree)
+    push_cast at htop ⊢
+    linear_combination htop
+
+/-- `g₂ = −x + 1/θ` has `g₂′ = β₂`, so `ψ = exp(g₂)`. -/
+theorem deriv_g₂ (x : K) (hx : x′ = 1) :
+    (algebraMap K (Th K) (-x) + (θ : Th K)⁻¹)′ = β₂ := by
+  rw [Derivation.map_add, DifferentialAlgebra.deriv_algebraMap, Derivation.leibniz_inv, deriv_θ,
+    smul_eq_mul, Derivation.map_neg, hx]
+  have hθ := θ_ne_zero (K := K)
+  rw [show algebraMap K (Th K) (-1) = -1 by
+      rw [map_neg, show algebraMap K (Th K) 1 = 1 from map_one _],
+    show (β₂ : Th K) = -1 - 1 / θ by
+      change ((((-1 : ℚ)) : RatFunc K) - 1 / RatFunc.X) = _
+      push_cast
+      rfl]
+  field_simp
+  ring
+
+theorem not_isLogDerivRadical_β₂ : ¬ IsLogDerivRadical (β₂ : Th K) :=
+  fun ⟨n, v, hn, hv, h⟩ => not_isLogDerivRadical_βs (-1) ⟨n, v, hn, hv, h⟩
+
+/-- `∫ x·ψ` elementary iff `Dy + β₂·y = x` is solvable in `K(θ)` (H5); it is not. -/
+theorem psi_not_elementary (hK : NoConstLogDeriv K) (x : K) (hx : x′ = 1) :
+    ¬ HasElementaryIntegral (Ps K)
+      (algebraMap (Th K) (Ps K) (algebraMap K (Th K) x) * MonomialExt.t) := by
+  intro h
+  have hg := deriv_g₂ x hx
+  have ht : (MonomialExt.t : Ps K)′ = algebraMap (Th K) (Ps K)
+      (algebraMap K (Th K) (-x) + (θ : Th K)⁻¹)′ * MonomialExt.t := by
+    rw [hg]
+    exact MonomialExt.deriv_t_of_eq_C_mul_X rfl
+  have hreg : IsRegular (Th K) (MonomialExt.t : Ps K) :=
+    ⟨MonomialExt.transcendental_t _, noNewConstants_of_exponential _ _ ht
+      (MonomialExt.transcendental_t _) (by rw [hg]; exact not_isLogDerivRadical_β₂)⟩
+  obtain ⟨a, ha⟩ := (hasElementaryIntegral_mul_exp_iff _ _ _ ht hreg
+    (MonomialExt.adjoin_t _)).mp h
+  rw [hg] at ha
+  exact not_exists_rde₂ hK x hx ⟨a, by
+    change algebraMap K (RatFunc K) x = _ at ha
+    rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C] at ha
+    exact ha⟩
+
+theorem constantsAlgClosed_Ps (hK : NoConstLogDeriv K) (hC : ConstantsAlgClosed K) :
+    ConstantsAlgClosed (Ps K) :=
+  constantsAlgClosed_monomialExt _ (modelNoNewConstants_of_hyperexp _ not_isLogDerivRadical_β₂)
+    (constantsAlgClosed_monomialExt _ (hnc₁ hK) hC)
+
+/-- **`∫ x·ψ` is not elementary, new constants allowed.** -/
+theorem psi_not_elementary_anyConstants (hK : NoConstLogDeriv K) (hC : ConstantsAlgClosed K)
+    (x : K) (hx : x′ = 1) :
+    ¬ HasElementaryIntegralAnyConstants (Ps K)
+      (algebraMap (Th K) (Ps K) (algebraMap K (Th K) x) * MonomialExt.t) := fun h =>
+  psi_not_elementary hK x hx ((hasElementaryIntegral_iff_anyConstants
+    (constantsAlgClosed_Ps hK hC)).mpr h)
+
+omit [CharZero K] in
+/-- RdeSpecialDenomExp (p.190) on `(1, β₂, x)` returns `θ·Dq − (θ + 1)·q = x·θ` with `h = 1`. -/
+theorem rde_iff_special₂ (x : K) (y : Th K) :
+    y′ + β₂ * y = algebraMap K (Th K) x ↔
+      θ * y′ + (-θ - 1) * y = algebraMap K (Th K) x * θ := by
+  have hβ : (β₂ : Th K) = -1 - 1 / θ := by
+    change ((((-1 : ℚ)) : RatFunc K) - 1 / RatFunc.X) = _
+    push_cast
+    rfl
+  have key : θ * (y′ + (-1 - 1 / θ) * y) = θ * y′ + (-θ - 1) * y := by
+    rw [mul_add, ← mul_assoc, mul_sub, mul_one_div_cancel θ_ne_zero]
+    ring
+  rw [hβ]
+  constructor
+  · intro h
+    rw [← key, h, mul_comm]
+  · intro h
+    apply mul_left_cancel₀ (θ_ne_zero (K := K))
+    rw [key, h, mul_comm]
+
+omit [Differential K] in
+/-- RdeBoundDegreeExp (p.200): `d_a = d_b`, and `α = −lc(b)/lc(a) = 1`. -/
+theorem alpha_eq₂ :
+    (X : K[X]).natDegree = (C (-1 : K) * X - 1).natDegree ∧
+      -(C (-1 : K) * X - 1).leadingCoeff / (X : K[X]).leadingCoeff = 1 := by
+  have e : (C (-1 : K) * X - 1) = C (-1) * (X - C (-1)) := by
+    rw [mul_sub, ← C_mul, show (-1 : K) * -1 = 1 by norm_num, C_1]
+  rw [e, natDegree_C_mul (by norm_num), natDegree_X_sub_C, natDegree_X, leadingCoeff_mul,
+    leadingCoeff_C, leadingCoeff_X_sub_C, leadingCoeff_X]
+  norm_num
+
+/-- **The second control**: the element-form instance `(1, 1)` is solvable (`m = 1`, `z = 1`),
+the RDE has no solution (in particular none of degree `≤ max(n₀, m) = 1`), and `∫ x·ψ` is not
+elementary. So the element-form iff "`∫ f` elementary ⇔ `BoundQ α w`" fails too; the RDE
+clause is needed. -/
+theorem solvable_instance_not_elementary (hK : NoConstLogDeriv K) (hC : ConstantsAlgClosed K)
+    (x : K) (hx : x′ = 1) :
+    BoundQ (1 : K) 1 ∧ (¬ ∃ y : Th K, y′ + β₂ * y = algebraMap K (Th K) x) ∧
+      ¬ (HasElementaryIntegralAnyConstants (Ps K)
+        (algebraMap (Th K) (Ps K) (algebraMap K (Th K) x) * MonomialExt.t) ↔ BoundQ (1 : K) 1) := by
+  have hq : BoundQ (1 : K) 1 := ⟨1, 1, one_ne_zero, by rw [Differential.logDeriv_one]; push_cast; ring⟩
+  refine ⟨hq, fun ⟨y, hy⟩ => not_exists_rde₂ hK x hx ⟨y, ?_⟩,
+    fun h => psi_not_elementary_anyConstants hK hC x hx (h.mpr hq)⟩
+  rw [mul_comm (β₂ : Th K) y] at hy
+  have hy' := hy.symm
+  change algebraMap K (RatFunc K) x = _ at hy'
+  rw [RatFunc.algebraMap_eq_C, ← RatFunc.algebraMap_C] at hy'
+  exact hy'
+
 end Model
 
 /-! ## `K = C(x)` -/
@@ -466,6 +639,16 @@ theorem corollary_consistent_ratFunc [IsAlgClosed C] :
         (-1 / 2 : RatFunc C) = (m : RatFunc C) * 1 + Differential.logDeriv z) ∧
       ¬ HasElementaryIntegralAnyConstants (Ph (RatFunc C)) (MonomialExt.t : Ph (RatFunc C)) :=
   corollary_consistent (hK_ratFunc C) (constantsAlgClosed_ratFunc C) RatFunc.X deriv_X
+
+/-- **The second control over `C(x)`** (`f = x·exp(−x + e^{−x})`). -/
+theorem solvable_instance_not_elementary_ratFunc [IsAlgClosed C] :
+    BoundQ (1 : RatFunc C) 1 ∧
+      (¬ ∃ y : Th (RatFunc C), y′ + β₂ * y = algebraMap (RatFunc C) (Th (RatFunc C)) RatFunc.X) ∧
+      ¬ (HasElementaryIntegralAnyConstants (Ps (RatFunc C))
+        (algebraMap (Th (RatFunc C)) (Ps (RatFunc C))
+          (algebraMap (RatFunc C) (Th (RatFunc C)) RatFunc.X) * MonomialExt.t) ↔
+        BoundQ (1 : RatFunc C) 1) :=
+  solvable_instance_not_elementary (hK_ratFunc C) (constantsAlgClosed_ratFunc C) RatFunc.X deriv_X
 
 end RatFuncC
 
