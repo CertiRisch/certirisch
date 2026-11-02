@@ -411,6 +411,10 @@ inductive UnknownReason {n : ℕ} (T : Tower n) where   -- revised, review M-1
   | internalError          -- producer bug; proved impossible, as in Phase 1
 ```
 
+*Amended 2026-11-02 (P7.5 §9, signed off):* `notElementary` from the reference
+algorithm carries no certificate. Its meaning is proved by `risch_sound` about the run.
+`checkNonElem_sound` and the negative certificate below move to the post-exit milestone.
+
 - **Positive certificate:** the rational part `v`, rational logs
   `(cᵢ, uᵢ)` and root sums (D5). It is checked by one derivative identity
   in the tower, by cross-multiplication and without gcds, generalizing
@@ -641,9 +645,12 @@ needed):
 - `risch_correct` on all regular exp/log towers, including
   `exists_realization` (P3) (lead, 2026-10-30);
 - the exponential pipeline P11, sound, with `risch_unknown_sound`: every
-  `unknown` carries a checked reduction chain from `f` to an instance on
-  which the p.253 heuristic fails, and `∫ f` is elementary iff that
-  instance is solvable (lead, 2026-10-30; fallback per the M-1 decision);
+  `unknown` cites an instance (reached by the run, proved about the run) on
+  which the p.253 heuristic fails. *Amended 2026-11-02 (P7.5 §8.4, §9):* the
+  statement is "`∫ f` elementary iff some `m` solves the cited instance and
+  the cited RDE has a solution of degree `≤ max(n₀, m)`", with the corollary
+  **an unsolvable instance ⇒ `∫ f` not elementary**. The old "iff the instance
+  is solvable" is refuted by a permanent control (P7.5 §9, item 4);
 - per-example theorems through the algorithm: the Gaussian (agreeing with
   H6c), `exp(x)/x`, and `exp(x)(1 + x)` positive. `sin x / x` is optional
   and not in the exit (Q4): it needs `i` in the base;
@@ -651,8 +658,9 @@ needed):
 - **The practical tool (lead, 2026-10-30, option 1).** The headline
   theorems above are about the *reference* algorithm `risch` on `Lvl n`.
   The practical tool is the fast producer (P14) plus the verified checker
-  over integer data (`IPoly n`, S18–S22; P12). It is documented as **sound**: every answer it
-  returns passed the checker. Its **completeness is measured on the
+  over integer data (`IPoly n`, S18–S22; P12). It is documented as **sound**: every
+  `integral` answer it returns passed the checker (*amended 2026-11-02, P7.5 §9:* its negative
+  answers are unchecked until the post-exit certificate milestone). Its **completeness is measured on the
   corpus, not proved**. The README keeps the two distinct.
 
 R1 (closing G1) is not an exit requirement.
@@ -1747,6 +1755,40 @@ have been far below, so the ratios matter more than the totals):
 3. The corrected `unknown` statement (§8.4), replacing "iff the instance is solvable" in
    the exit.
 4. H-4's corrected statement (§8.5).
+
+### 9. Decisions of the lead (2026-11-02)
+
+1. **Route: the combination.** B for the exit, and witness-passing stages in P8–P11, each
+   sound for any witness passing its checks. This is now CLAUDE.md rule 9c.
+2. **Signed off (the B changes):**
+   - `notElementary` from the reference algorithm carries no certificate; its correctness is
+     a theorem (`risch_sound`, proved about the run). S17 is amended accordingly.
+   - `checkNonElem_sound` and kernel-checked negative per-example theorems move to a
+     **post-exit milestone: negative certificates** (the recorded witness stream, its model
+     replay, P12's integer and kernel encoding, P14 emitting witnesses; 2,500–4,000 lines,
+     8–12 weeks).
+   - Until then, the README limits "every answer checked" to `integral` answers (done).
+   - The exit's negative per-example theorems (`¬∫ 1/log x`, `¬∫ log(log x)`) are proved
+     from the stage lemmas, as `li_not_elementary` is.
+3. **H-4:** the corrected `checkResidue_baseChange` (§8.5) is approved. The constant-residue
+   node's base change, when written, takes the same form: `s`, `η := stepEta T s`,
+   `IsRegularTower (T.snoc s)`, conclusion in `MO C (m+1)`.
+4. **§8.4: approved in principle**, subject to a machine-checked concrete `f` on which the
+   old iff fails. That `f` is kept as a permanent control. The corollary "an unsolvable
+   instance ⇒ `∫ f` not elementary" is to be stated prominently, as its own theorem. The exit
+   criteria are amended above.
+5. **The `NonElemCert` tree and the `Chain` drafts are shelved** (`~/scratch/p75/`, Appendix
+   E). What carries over:
+   - `down_iff`;
+   - I-4 / `transfer_negative`;
+   - `IsRegularTower.of_snoc`;
+   - `stepEta_log_ne_zero`;
+   - the corrected `checkResidue_baseChange`;
+   - the residue and constant-residue checkers with their forgery suites (F1–F14, A1–A8,
+     LP1–LP6, R4), for the post-exit milestone.
+
+   The review-2 forgeries R1–R3 become permanent tests of the witness-passing stages in P8
+   and P9. Each stage must reject them by recomputing the honest sub-problem.
 
 ## P7 status and design draft (2026-11-01, for the lead)
 
