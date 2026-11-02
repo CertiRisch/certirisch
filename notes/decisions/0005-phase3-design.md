@@ -1989,6 +1989,8 @@ roots (p.183). A witness must certify that the list is complete. Two options:
 
 ### P8.4 Proposed sanity tests (written with the definitions)
 
+*Superseded in part by P8.6–P8.7: "rejects `d_n = t²`" was wrong (review H-3) and is now "accepts `t²`".*
+
 - `RdeSolvable`:
   - `Dy = 1` over `ℚ(x)` is solvable (`y = x`);
   - the Gaussian `Dy − 2x·y = 1` is not (reusing `not_exists_deriv_add_mul_neg_two_X_eq_one`);
@@ -2014,10 +2016,127 @@ roots (p.183). A witness must certify that the list is complete. Two options:
 
 ### P8.5 Asked of the lead
 
+*Superseded by P8.8.*
+
 1. S25, S26 and S27 as drafted.
 2. The stage form (`Outcome`, lemmas for every witness, `reject` → `internalError`).
 3. The weak-normality certificate: (a), (b) or both.
 4. The sanity tests and forgery classes above.
+
+### P8.6 Revision after review (2026-11-02; `notes/reviews/2026-11-02-p8.md`)
+
+All the review's findings are adopted. The revised draft is `~/scratch/p8/Draft.lean`, with the
+statements; `~/scratch/p8/Exec.lean` has the executable checks and 32 `#guard` tests. The first
+draft is kept in `~/scratch/p8/v1/`. Both files are copied in Appendix F, revised.
+
+- **H-1.** `[CharZero k]` is on every stage statement (section variable). **N1 is permanent:**
+  `N1_solvable` (`y = t⁻³` over `ZMod 3`), `not_charZero_zmod3`, and a `fail_if_success` showing
+  `normalDenom_no` no longer applies.
+- **H-2.** There is a new stage `weakNormCheck` (`WeakNormEv`, 8 conjuncts in `Exec.lean`).
+  - `d₁` is computed as `(d_n/g₁)/g₂` with `g₁ = gcd(d_n, Dd_n)` and `g₂ = gcd(d_n/g₁, g₁)`. It
+    is complete by construction (WeakNormalizer, p.183).
+  - `a` comes from `num = a·c + b·d₁`.
+  - `r = res_t(a − z·Dd₁, d₁)` is computed (`weakNormRes`; the twin interpolates).
+  - `weakNormCheck_sound : Check → IsWeaklyNormalized` is stated (via Thm 4.4.3).
+  - **N3 is permanent:** `f = 1 + 1/x` fails only at conjunct 6, root `1`. The reviewer's `d₁ = 1`
+    forgery fails at conjunct 0 (a wrong split) or 2 (a wrong gcd).
+- **H-3.** `SplitEv` now witnesses normality of the squarefree part: `d_n = s·q_s`,
+  `s^N = d_n·q_n`, and Bézout for `(s, Ds)`. `SplitEv.sound` is stated (every irreducible factor of
+  `d_n` is normal). Tests:
+  - "accepts `t²`" replaces "rejects `t²`";
+  - **`∫ −1/x²` must not reject.** `h = x ≠ 1`, `x² ∣ x²`, and the next problem `x·Dq − q = −1`
+    is solved by `q = 1 = y·h`;
+  - forgeries `h = 1` and `gcd(x², 2x) = 1` are rejected.
+- **M-1.** `r` is made squarefree first, by a witnessed `r/gcd(r, r′)`. The check is stated to run
+  over `Lvl m`, where the constants are `ℚ`. **The `(2t − 3)/((t − 1)(t − 2))` example passes**:
+  `r = −(1 − z/x)²`, squarefree part `−1 + z/x`, and `r₀ = 1 = (−1)·(−1 + z/x) + (−x)·κ(−1 + z/x)`.
+  The same `(A, B)` on the unsquarefreed `r` fails.
+- **M-2.** S25 gains `HasSpecialDenom` and `RdeSolvableSpecial` ((6.2), `q ∈ k⟨t⟩`). There is now
+  a next-problem lemma, `normalDenom_next` (with `hwn`). `normalDenom_no` keeps `hwn`, marked
+  "dropped if unused" (the review argues it is not needed).
+- **M-3.** Every P8 stage now has a signature:
+  - `Outcome.Sound` (the lemma form);
+  - `special_prim` (`k⟨t⟩ = k[t]` when special polynomials are constants);
+  - `boundBase` and `boundBase_sound` (Lemma 6.3.1, RdeBoundDegreeBase);
+  - `SpdeEv`, `spde_no` and `spde_next` (Thm 6.4.1);
+  - `noCancel1` and `noCancel1_spec`;
+  - `NoCancel2Out`, `noCancel2` and `noCancel2_spec` (with the hand-back to P9).
+- **L-1. Departure, recorded.** `h` uses `gcd(·, D·)` where Bronstein uses `d/dt` (Thm 6.1.2,
+  p.184; p.185). For polynomials whose irreducible factors are all normal, the two agree:
+  `ν_p(Dq) = ν_p(q) − 1 = ν_p(dq/dt)` for normal `p ∣ q`. `SplitEv` guarantees this for `d_n` and
+  `e_n`, and hence for `c = gcd(d_n, e_n)`.
+- **L-2.** `NoPosIntRootQ` is the decidable form: a Cauchy bound plus a finite check. It comes with
+  `noPosIntRootQ_iff` (stated). `NoPosIntRootEv.sound` is **proved** from it (the review's proof).
+  The citation is fixed: Def. 3.5.1 is on p.99 (SplitFactor is on p.100).
+
+**Two further defects, found by the pre-sign-off checklist and fixed:**
+1. **`deg 0` in the base-case bound** (item 2). With `natDegree 0 = 0`, `boundBase 1 0 1 = 0`,
+   but `q′ = 1` has the solution `q = t`. Bronstein's `deg 0 = −∞` drops `deg b` from the `max`
+   when `b = 0`, and the draft now does so. Tests: `boundBaseE 1 0 1 = 1`, and the naive reading
+   gives `0` (kept as a control).
+2. **Unreduced `RatFn`** (rule 9b, non-canonical encodings; CLAUDE.md on representational `=`).
+   The executable checks read `den` as given.
+   - `f = x/x²` passes the weak-normality conjuncts with `d₁ = 1`, although `1/x` has residue `1`.
+   - `g = (x + 1)/(x²(x + 1)) = 1/x²` (solvable) would give a false "no": `e_n = x²(x + 1) ∤ h² = x²`.
+   - Fix: Bézout witnesses that `(num, den)` are coprime, for `f` (weak normality) and for `f, g`
+     (normal denominator). Both forgeries are now tests, and both are rejected.
+
+### P8.7 Pre-sign-off checklist (CLAUDE.md), results
+
+**1. Rule 9c table** (every input of every stage):
+
+| stage | problem data (computed upstream or the input) | witnesses (checked) | computed by the stage |
+|---|---|---|---|
+| `weakNorm_iff` | `η, f, g` | `q ≠ 0` | next `(f − Dq/q, q·g)` |
+| `weakNormCheck` | `f` | `cf` (reduced); `sp` (split of `den f`); `g1`, `g2` (gcds); `c, a, b` (checked by `den = d₁·c`, `num = a·c + b·d₁`); `rs` (gcd of `r, r′`); `np` | `d₁ = g2.qa`; `r`; `r′`; the squarefree part `rs.qa` |
+| `normalDenom_next` / `_no` | `f, g`; `hwn` **from `weakNormCheck_sound`** | `cf, cg`; `sd, se`; `c₀, c₁, c₂`; `h` (quotient `c₁ = h·c₂`, `c₂ ≠ 0`) | the gcd arguments; next `(d_n h, d_n h f − d_n Dh, d_n h² g)`; the "no" test (a remainder) |
+| `special_prim` | `a, b, c` (from the previous stage) | none | `hsp` is a property of the step, proved from regularity (Thm 5.1.1), not supplied |
+| `boundBase` | `a, b, c` | none | everything, including integrality over `ℚ` |
+| SPDE | `a, b, c, n` | `g` (gcd); `qc`; `r, z` (checked by `qc = a′z + b′r`, `deg r < deg a′`; unique) | next `(a′, b′ + Da′, z − Dr, n − deg a′)`; "no" by remainder |
+| `noCancel1/2` | `b, c, n` | none | the solution or "no"; the hand-back `(h, b₀, c₀)` |
+
+No stage takes problem data from the producer. The one bare hypothesis left is `hwn` on
+`normalDenom_next`/`_no`. The pipeline discharges it with `weakNormCheck_sound`.
+
+**2. Degenerate settings:**
+
+| setting | effect | resolution / test |
+|---|---|---|
+| characteristic `p` | Lemma 6.1.1 fails, and v1 proved `False` (N1) | `[CharZero k]`; N1 permanent |
+| zero derivation (`η = 0`, `t` constant) | no normal polynomials; every polynomial is special | statements hold. Test: `d_n = t` rejected (Bézout), `d_s = t` accepted |
+| `b = 0` in the bound | `deg 0` convention | **defect 1**, fixed; test |
+| `c = 0` | `natDegree 0 = 0` over-approximates the bound | sound (a larger bound); `n < 0 ⇒ q = 0` by S25 |
+| `a = 0` or `a = b = 0` in SPDE | `g = gcd(0, b) = b`; `g = 0` | `spde_no` is still true (`b·q = c`; `0 = c`). `spde_next` needs `0 < deg a′` |
+| `f = 0`, `g = 0`, constant `f` | trivial denominators | tests `triv`, the `−1/x²` run with `f = 0` |
+| repeated factors in `den f`, `den g` | v1's `SplitEv` rejected them | H-3 fixed. Tests `1/x²` (`d₁ = 1`), `1/(x²(x + 1))` (`d₁ = x + 1`, rejected for residue `1`), `−1/x²` |
+| repeated roots of `r` | route (a) incomplete | M-1 fixed (squarefree part); the `(2t − 3)/((t − 1)(t − 2))` test |
+| unreduced encodings | false "no" | **defect 2**, fixed; two forgery tests |
+| constants beyond `ℚ` (`MO C m`, `C ⊋ ℚ̄`) | route (a) incomplete for transcendental constant residues | the check runs over `Lvl m` (stated); the model is reached by base change |
+
+**3. Honest-input controls** (each "no" or reject exit, on an ordinary or solvable input):
+
+| exit | honest input that must pass | test |
+|---|---|---|
+| weak normality reject | `f = 1` (after WeakNormalizer of N3), `−1/x`, `1/x²`, `(2t − 3)/((t − 1)(t − 2))` over `log x` | `triv`, `negx`, `dbl`, `m1` |
+| normal denominator reject | `Dy = −1/x²` | `ndX2` (next problem solved by `q = 1`) |
+| normal denominator "no" | does not fire on `−1/x²`; fires on the unsolvable `Dy = 1/x` | both are tests |
+| SPDE reject / "no" | `x·Dq − q = −1` passes to `(x, 0, 0, −1)` (`q = 1`); `x²·Dq + x·q = 1` gives "no" (no polynomial solution) | both are tests; plus the forgery `gcd(x², x) = 1`, rejected |
+| bound | `q′ = 1` (bound `1`); the Gaussian (bound `0`, Ex. 6.3.2); `t·q′ − 3q = t³` (cancellation, `m = 3`) | `boundBaseE` tests |
+| no-cancellation "no" | not executable yet | P8 implementation tests: `Dq + t·q = t² + 1` (`q = t`, NoCancel1) must not give "no" |
+
+**4. No unstated signatures.** Every stage of P8.1 has a stated lemma (14 statements with `sorry`).
+`NoPosIntRootEv.sound` is proved.
+
+### P8.8 Asked of the lead (revised)
+
+1. S25 (`RdeSolvable`, `HasSpecialDenom`, `RdeSolvableSpecial`, `PolyRdeSolvable`), S26
+   (`GcdEv`, `SplitEv` with the squarefree part, `NoPosIntRootQ`/`NoPosIntRootEv`, and the
+   coprimality witness of the executable twin), and S27, as revised.
+2. The stage form (`Outcome.Sound`) and the stage signatures of P8.6 (M-3).
+3. Route (a) for weak normality, with the squarefree step, over `Lvl m`. Option (b) is not needed
+   (review Info).
+4. `normalDenom_no` keeps `hwn`, marked "drop if unused".
+5. The two checklist defects and their fixes.
 
 ## P7 status and design draft (2026-11-01, for the lead)
 
@@ -4338,25 +4457,33 @@ example : stepEta Tower.base (.log (Lvl.x 0) (Lvl.x_ne_zero 0)) ≠ 0 :=
 end Risch.P75Checks
 ```
 
-## Appendix F: the P8 draft (`~/scratch/p8/Draft.lean`)
+## Appendix F: the P8 drafts, revised after review (`~/scratch/p8/`)
 
-Elaborated 2026-11-02 against `main`, with 0 errors. `sorry` appears only in the statements.
+Elaborated 2026-11-02 against `main`, with 0 errors. `Draft.lean` has 14 `sorry` warnings, all in
+statements. `Exec.lean` has 32 `#guard`s, all passing. The first draft is in `~/scratch/p8/v1/`.
+
+### `Draft.lean`
 
 ```lean
 import Risch
 
 /-!
-# P8 draft (for sign-off): RDE shared stages in witness-passing form (ADR 0005, P8; rule 9c)
+# P8 draft v2 (for sign-off): RDE shared stages in witness-passing form
 
-`Dy + f·y = g` over the model `k(t)` (`t′ = η(t)`), Bronstein Ch. 6:
+ADR 0005, P8; rule 9c; revised after `notes/reviews/2026-11-02-p8.md`.
+
+`Dy + f·y = g` over the model `k(t)` (`t′ = η(t)`), `k` of **characteristic 0** (review H-1).
+The sources are in Bronstein Ch. 6 (printed pages):
 * weak normalization: Thm 6.1.1, p.182; WeakNormalizer, p.183;
 * normal denominator: Thm 6.1.2, p.184; Cor. 6.1.1, p.185; RdeNormalDenominator, p.185;
+* the special part, primitive case (trivial; the exponential case is P11): §6.2;
+* the base-case degree bound: Lemma 6.3.1, p.193; RdeBoundDegreeBase, p.199;
 * SPDE: Thm 6.4.1, p.202; SPDE, p.203;
-* no cancellation: Lemma 6.5.1, p.206; PolyRischDENoCancel1–3, pp.208–210;
-* base-case degree bound: Lemma 6.3.1, p.193; RdeBoundDegreeBase, p.199.
+* no cancellation: Lemma 6.5.1, p.206; PolyRischDENoCancel1–2, pp.208–209.
 
-Every stage reads witnesses and checks them. Its lemma holds for **any** witness that passes the
-checks. The next problem is computed from the current one and the witnesses, never supplied.
+Every stage reads witnesses and checks them, and its lemma holds for **any** witness that passes.
+The next problem is computed from the current one and the witnesses. `Exec.lean` has the
+executable twins of the checks and runs the honest-input controls and forgeries.
 -/
 
 namespace Risch.P8
@@ -4364,26 +4491,33 @@ namespace Risch.P8
 open Polynomial
 open scoped Differential
 
-variable {k : Type*} [Field k] [Differential k]
+variable {k : Type*} [Field k] [CharZero k] [Differential k]
 
 local notation "φ" => algebraMap k[X] (RatFunc k)
 local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
 local notation "𝒟" η => Differential.implicitDeriv η
 
-/-! ## S25 (proposed): the problems -/
+/-! ## S25: the problems -/
 
-/-- **S25.** `Dy + f·y = g` has a solution in `k(t)`. -/
+/-- **S25.** `Dy + f·y = g` has a solution in `k(t)` ((6.1), p.181). -/
 def RdeSolvable (η : k[X]) (f g : RatFunc k) : Prop :=
   ∃ y : RatFunc k, (Δ η) y + f * y = g
 
-/-- **S25.** `a·Dq + b·q = c` has a solution `q ∈ k[t]` with `deg q ≤ n` (for `n < 0` only
-`q = 0`). -/
+/-- **S25.** `q ∈ k⟨t⟩`: the denominator of `q` is special (no normal pole; p.184). -/
+def HasSpecialDenom (η : k[X]) (q : RatFunc k) : Prop := IsSpecialPoly η q.denom
+
+/-- **S25 (review M-2).** `a·Dq + b·q = c` has a solution `q ∈ k⟨t⟩` ((6.2), p.185). -/
+def RdeSolvableSpecial (η a : k[X]) (b c : RatFunc k) : Prop :=
+  ∃ q : RatFunc k, HasSpecialDenom η q ∧ φ a * (Δ η) q + b * q = c
+
+/-- **S25.** `a·Dq + b·q = c` has a solution `q ∈ k[t]` with `deg q ≤ n` (only `q = 0` for `n < 0`;
+(6.12)). -/
 def PolyRdeSolvable (η a b c : k[X]) (n : ℤ) : Prop :=
   ∃ q : k[X], (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧ a * (𝒟 η) q + b * q = c
 
-/-! ## S26 (proposed): witnesses, each with its check -/
+/-! ## S26: witnesses, each with its check (multiply, compare, divide; no gcds) -/
 
-/-- **S26.** `g` is a gcd of `a, b`: `g ∣ a`, `g ∣ b` by quotients, and a Bézout identity. -/
+/-- **S26.** `g` is a gcd of `a, b`: `g ∣ a`, `g ∣ b` by quotients, plus a Bézout identity. -/
 structure GcdEv (k : Type*) [Field k] where
   g : k[X]
   qa : k[X]
@@ -4394,68 +4528,654 @@ structure GcdEv (k : Type*) [Field k] where
 def GcdEv.Check (a b : k[X]) (e : GcdEv k) : Prop :=
   a = e.g * e.qa ∧ b = e.g * e.qb ∧ e.s * a + e.t * b = e.g
 
-/-- **S26.** A splitting factorization `d = d_s·d_n` (p.100): `d_n` normal (S23) by Bézout,
-`d_s` special (S23) by a quotient. -/
+/-- **S26 (review H-3).** A splitting factorization `d = d_s·d_n` (Def. 3.5.1, **p.99**): `d_s`
+special by a quotient, and every squarefree factor of `d_n` normal. That is witnessed by a
+squarefree part `s` (`s ∣ d_n`, `d_n ∣ s^N`) with `s` normal by Bézout. `d_n` may have
+multiplicities. -/
 structure SplitEv (k : Type*) [Field k] where
   ds : k[X]
   dn : k[X]
+  s : k[X]
+  qs : k[X]
+  N : ℕ
+  qn : k[X]
   u : k[X]
   v : k[X]
   w : k[X]
 
 def SplitEv.Check (η d : k[X]) (e : SplitEv k) : Prop :=
-  d = e.ds * e.dn ∧ e.u * e.dn + e.v * (𝒟 η) e.dn = 1 ∧ (𝒟 η) e.ds = e.ds * e.w
+  d = e.ds * e.dn ∧ e.dn = e.s * e.qs ∧ e.s ^ e.N = e.dn * e.qn ∧
+    e.u * e.s + e.v * (𝒟 η) e.s = 1 ∧ (𝒟 η) e.ds = e.ds * e.w
 
-/-- **S26 (design point P8.2).** "No root of `r ∈ k[z]` is a positive integer", via the
-constants: a positive integer is a constant, so a root `n` of `r` is a root of `κ_D r` (the
-coefficientwise derivative) as well. Witness: `r₀ ∈ ℚ[z]` and `A, B ∈ k[z]` with
-`r₀ = A·r + B·κ_D r` (checked by multiplication), `r₀ ≠ 0`, and the positive integer roots of
-`r₀` excluded over `ℚ` (Phase 1's exact rational-root machinery). -/
+/-- What a passing `SplitEv` gives: every irreducible factor of `d_n` is normal, and `d_s` is
+special. -/
+theorem SplitEv.sound {η d : k[X]} {e : SplitEv k} (h : e.Check η d) :
+    (∀ p : k[X], Irreducible p → p ∣ e.dn → IsNormalPoly η p) ∧ IsSpecialPoly η e.ds := sorry
+
+/-- **S26 (review L-2).** The decidable form of "no positive integer root" over `ℚ`: `r₀ ≠ 0`, and
+`r₀(n) ≠ 0` for `1 ≤ n ≤ B`, where `B = 1 + ⌈Σ_{i<d} |c_i / c_d|⌉` is Cauchy's bound. -/
+noncomputable def cauchyBound (r : ℚ[X]) : ℕ :=
+  ⌈(∑ i ∈ Finset.range r.natDegree, |r.coeff i / r.leadingCoeff|)⌉₊ + 1
+
+def NoPosIntRootQ (r : ℚ[X]) : Prop :=
+  r ≠ 0 ∧ ∀ n ∈ Finset.Icc 1 (cauchyBound r), r.eval (n : ℚ) ≠ 0
+
+/-- The decidable form is equivalent to the infinite statement. -/
+theorem noPosIntRootQ_iff (r : ℚ[X]) :
+    NoPosIntRootQ r ↔ r ≠ 0 ∧ ∀ n : ℕ, 0 < n → r.eval (n : ℚ) ≠ 0 := sorry
+
+/-- **S26.** "No root of `r ∈ k[z]` is a positive integer", via the constants (route (a)): a
+positive integer is a constant, so a root of `r` is also a root of `κ_D r`. The witness is
+`r₀ ∈ ℚ[z]` with `r₀ = A·r + B·κ_D r` and `NoPosIntRootQ r₀`. Complete for **squarefree** `r`
+over `Lvl m` (constants `ℚ`), review M-1. The stage below makes `r` squarefree first. -/
 structure NoPosIntRootEv (k : Type*) [Field k] where
   r₀ : ℚ[X]
   A : k[X]
   B : k[X]
 
-def NoPosIntRootEv.Check [CharZero k] (r : k[X]) (e : NoPosIntRootEv k) : Prop :=
-  e.r₀.map (algebraMap ℚ k) = e.A * r + e.B * Differential.mapCoeffs r ∧ e.r₀ ≠ 0 ∧
-    ∀ n : ℕ, 0 < n → e.r₀.eval (n : ℚ) ≠ 0
+def NoPosIntRootEv.Check (r : k[X]) (e : NoPosIntRootEv k) : Prop :=
+  e.r₀.map (algebraMap ℚ k) = e.A * r + e.B * Differential.mapCoeffs r ∧ NoPosIntRootQ e.r₀
 
-/-- Sanity property of the witness (to be proved with the draft): a passing witness excludes every
-positive integer root of `r`. -/
-theorem NoPosIntRootEv.sound [CharZero k] {r : k[X]} (e : NoPosIntRootEv k)
-    (h : e.Check r) (n : ℕ) (hn : 0 < n) : r.eval (n : k) ≠ 0 := sorry
+/-- Sound for any witness (the review's proof, adapted to the decidable form). -/
+theorem NoPosIntRootEv.sound {r : k[X]} (e : NoPosIntRootEv k) (h : e.Check r) (n : ℕ)
+    (hn : 0 < n) : r.eval (n : k) ≠ 0 := by
+  intro h0
+  obtain ⟨hid, hq⟩ := h
+  have hroots := ((noPosIntRootQ_iff _).mp hq).2
+  have hD : (Differential.mapCoeffs r).eval (n : k) = 0 := by
+    have := Differential.deriv_aeval_eq (A := k) (R := k) (n : k) r
+    simp only [aeval_def, Algebra.algebraMap_self, eval₂_eq_eval_map, Polynomial.map_id, h0,
+      map_zero, Derivation.map_natCast, mul_zero, add_zero] at this
+    exact this.symm
+  have h1 : (e.r₀.map (algebraMap ℚ k)).eval (n : k) = 0 := by
+    rw [hid, eval_add, eval_mul, eval_mul, h0, hD, mul_zero, mul_zero, add_zero]
+  rw [eval_map, eval₂_at_natCast] at h1
+  exact hroots n hn ((algebraMap ℚ k).injective (by rw [h1, map_zero]))
 
-/-! ## Stage outcomes and the stage-lemma form -/
+/-! ## S27: weak normality -/
 
-/-- A stage either hands on a computed problem, proves "no solution", or rejects its witnesses
-(a producer bug: `internalError`, proved unreachable for the reference producer). -/
+/-- **S27.** `f` is weakly normalized (Def. 6.1.1, p.181): at every normal irreducible `p` where `f`
+has a simple pole, the residue `a/(d′·Dp) mod p` (`f = a/(p·d′)`) is not a positive integer, i.e.
+`p ∤ a − n·Dp·d′` for every `n ∈ ℤ_{>0}`. Off simple poles the residue is `0`. -/
+def IsWeaklyNormalized (η : k[X]) (f : RatFunc k) : Prop :=
+  ∀ p : k[X], Irreducible p → IsNormalPoly η p → ¬ (p ^ 2 ∣ f.denom) → p ∣ f.denom →
+    ∀ n : ℕ, 0 < n → ¬ (p ∣ f.num - C (n : k) * (𝒟 η) p * (f.denom / p))
+
+/-! ## The stage form (review M-3) -/
+
+/-- A stage's outcome: a computed next problem, "no solution", or a witness that failed its
+checks (a producer bug, `internalError`). -/
 inductive Outcome (P : Type*) where
   | next (p : P)
   | no
   | reject
 
-/-! ## Stage statements (sketch) -/
+/-- The lemma form every stage proves, **for every witness**:
+- `next` preserves solvability (`⇔`);
+- `no` refutes it;
+- `reject` claims nothing. -/
+def Outcome.Sound {P P' : Type*} (S : P → Prop) (S' : P' → Prop) (p : P) : Outcome P' → Prop
+  | .next p' => (S p ↔ S' p')
+  | .no => ¬ S p
+  | .reject => True
 
-/-- **Weak normalization (Thm 6.1.1, p.182)**, for **any** `q ≠ 0`: `Dy + f·y = g` iff
-`Dz + (f − Dq/q)·z = q·g`, with `z = q·y`. -/
+/-! ## Stage 1: weak normalization -/
+
+/-- **Thm 6.1.1 (p.182)**, for **any** `q ≠ 0`: `Dy + f·y = g ⇔ Dz + (f − Dq/q)·z = q·g`. -/
 theorem weakNorm_iff (η : k[X]) (f g : RatFunc k) (q : k[X]) (hq : q ≠ 0) :
     RdeSolvable η f g ↔ RdeSolvable η (f - (Δ η) (φ q) / φ q) (φ q * g) := sorry
 
-/-- **S27 (proposed).** `f` is weakly normalized (Def. 6.1.1, p.181): at every normal irreducible
-`p` where `f` has a simple pole, the residue `a/(d′·Dp) mod p` (`f = a/(p·d′)`) is not a positive
-integer, i.e. `p ∤ a − n·Dp·d′` for every `n ∈ ℤ_{>0}`. (Off simple poles the residue is `0`.) -/
-def IsWeaklyNormalized (η : k[X]) (f : RatFunc k) : Prop :=
-  ∀ (p : k[X]), Irreducible p → IsNormalPoly η p → ¬ (p ^ 2 ∣ f.denom) → p ∣ f.denom →
-    ∀ n : ℕ, 0 < n → ¬ (p ∣ f.num - C (n : k) * (𝒟 η) p * (f.denom / p))
+/-- **Review H-2: the weak-normality check.** All its data is computed from `f` and witnesses:
+* the splitting `den f = d_s·d_n` (`sp`);
+* `g₁ = gcd(d_n, D d_n)` and `d* = d_n/g₁` (`g1.qa`);
+* `g₂ = gcd(d*, g₁)` and `d₁ = d*/g₂` (`g2.qa`): the product of the simple normal factors,
+  complete by construction (WeakNormalizer, p.183);
+* `den f = d₁·c` and `num f = a·c + b·d₁` (so `f = a/d₁ + b/c`);
+* `r = res_t(a − z·D d₁, d₁)`, **computed**;
+* its squarefree part `r/gcd(r, r′)` (`rs`, review M-1);
+* `NoPosIntRootEv` on that part.
 
-/-- **Normal denominator, "no solution" exit (Cor. 6.1.1(ii), p.185)**, for witnessed splittings
-`d = d_s d_n` of `den f`, `e = e_s e_n` of `den g`, and gcds giving `h` (Thm 6.1.2): if `f` is
-weakly normalized and `e_n ∤ d_n·h²`, there is no solution. -/
-theorem normalDenom_no (η : k[X]) (f g : RatFunc k) (hwn : IsWeaklyNormalized η f)
-    (sd se : SplitEv k) (hsd : sd.Check η f.denom) (hse : se.Check η g.denom)
-    (c₀ c₁ c₂ : GcdEv k) (h1 : c₀.Check sd.dn se.dn) (h2 : c₁.Check se.dn ((𝒟 η) se.dn))
-    (h3 : c₂.Check c₀.g ((𝒟 η) c₀.g)) (h : k[X]) (hh : c₁.g = h * c₂.g)
-    (hnd : ¬ se.dn ∣ sd.dn * h ^ 2) : ¬ RdeSolvable η f g := sorry
+At this level `f.num, f.denom` are reduced by construction. The executable twin reads a `RatFn`
+as given, so it also checks a Bézout witness that `num, den` are coprime (`Exec.lean`, conjunct 7;
+the agreement lemma uses it). -/
+structure WeakNormEv (k : Type*) [Field k] where
+  sp : SplitEv k
+  g1 : GcdEv k
+  g2 : GcdEv k
+  c : k[X]
+  a : k[X]
+  b : k[X]
+  rs : GcdEv k
+  np : NoPosIntRootEv k
+
+/-- `r(z) = res_t(d₁, a − z·D d₁) ∈ k[z]`, computed (the executable twin interpolates). -/
+noncomputable def weakNormRes (η a d₁ : k[X]) : k[X] :=
+  resultant (d₁.map C) (a.map C - Polynomial.C X * ((𝒟 η) d₁).map C)
+
+def WeakNormEv.Check (η : k[X]) (f : RatFunc k) (e : WeakNormEv k) : Prop :=
+  e.sp.Check η f.denom ∧ e.g1.Check e.sp.dn ((𝒟 η) e.sp.dn) ∧ e.g2.Check e.g1.qa e.g1.g ∧
+    f.denom = e.g2.qa * e.c ∧ f.num = e.a * e.c + e.b * e.g2.qa ∧
+    e.rs.Check (weakNormRes η e.a e.g2.qa) (derivative (weakNormRes η e.a e.g2.qa)) ∧
+    e.np.Check e.rs.qa
+
+/-- **The weak-normality stage is sound** for any passing witness. The proof goes through
+Thm 4.4.3: each residue at a simple normal pole is a root of `r`, hence of its squarefree
+part. -/
+theorem weakNormCheck_sound (η : k[X]) (f : RatFunc k) (e : WeakNormEv k)
+    (h : e.Check η f) : IsWeaklyNormalized η f := sorry
+
+/-! ## Stage 2: normal denominator -/
+
+/-- Witnesses for RdeNormalDenominator (p.185): the splittings of `den f`, `den g`;
+`c₀ = gcd(d_n, e_n)`, `c₁ = gcd(e_n, D e_n)`, `c₂ = gcd(c₀, D c₀)`; `h` with `c₁ = h·c₂`
+(Thm 6.1.2, with `D` for `d/dt`, departure L-1). The executable twin also checks that `f` and `g`
+are reduced. An unreduced `g = (x+1)/(x²(x+1))` would otherwise give a false "no"
+(`Exec.lean`). -/
+structure NormalDenomEv (k : Type*) [Field k] where
+  sd : SplitEv k
+  se : SplitEv k
+  c₀ : GcdEv k
+  c₁ : GcdEv k
+  c₂ : GcdEv k
+  h : k[X]
+
+def NormalDenomEv.Check (η : k[X]) (f g : RatFunc k) (e : NormalDenomEv k) : Prop :=
+  e.sd.Check η f.denom ∧ e.se.Check η g.denom ∧ e.c₀.Check e.sd.dn e.se.dn ∧
+    e.c₁.Check e.se.dn ((𝒟 η) e.se.dn) ∧ e.c₂.Check e.c₀.g ((𝒟 η) e.c₀.g) ∧
+    e.c₁.g = e.h * e.c₂.g
+
+/-- **Cor. 6.1.1(i) (p.185), the next problem**: with `f` weakly normalized,
+`Dy + f·y = g` is solvable in `k(t)` iff `d_n h·Dq + (d_n h f − d_n Dh)·q = d_n h² g` is solvable
+in `k⟨t⟩`, with `q = y·h`. -/
+theorem normalDenom_next (η : k[X]) (f g : RatFunc k) (hwn : IsWeaklyNormalized η f)
+    (e : NormalDenomEv k) (he : e.Check η f g) :
+    RdeSolvable η f g ↔ RdeSolvableSpecial η (e.sd.dn * e.h)
+      (φ (e.sd.dn * e.h) * f - φ (e.sd.dn * (𝒟 η) e.h)) (φ (e.sd.dn * e.h ^ 2) * g) := sorry
+
+/-- **Cor. 6.1.1(ii) (p.185), the "no" exit.** The review (M-2) argues that `hwn` is not needed
+here. It is **kept and marked**: dropped if the proof does not use it. -/
+theorem normalDenom_no (η : k[X]) (f g : RatFunc k) (_hwn : IsWeaklyNormalized η f)
+    (e : NormalDenomEv k) (he : e.Check η f g) (hnd : ¬ e.se.dn ∣ e.sd.dn * e.h ^ 2) :
+    ¬ RdeSolvable η f g := sorry
+
+/-! ## Stage 3: the special part, primitive case -/
+
+/-- When every special polynomial is a constant (`t` primitive with no new constants), `k⟨t⟩ = k[t]`:
+a polynomial problem with no degree bound. -/
+theorem special_prim (η a b c : k[X]) (hsp : ∀ p : k[X], IsSpecialPoly η p → p ≠ 0 →
+    p.natDegree = 0) :
+    RdeSolvableSpecial η a (φ b) (φ c) ↔ ∃ n : ℤ, PolyRdeSolvable η a b c n := sorry
+
+/-! ## Stage 4: the base-case degree bound (`D = d/dt` on `ℚ[t]`, level 0) -/
+
+/-- RdeBoundDegreeBase (p.199), all computed, no witnesses. The integrality of `−lc b/lc a` is
+decided over `ℚ`. **`deg 0 = −∞`** (pre-sign-off checklist, item 2): with `b = 0` the term `deg b`
+drops out of the `max`. Reading `natDegree 0 = 0` instead under-bounds `q′ = 1` (`a = 1`,
+`b = 0`, `c = 1`) at `0`, although `q = t`. -/
+noncomputable def boundBase (a b c : ℚ[X]) : ℤ :=
+  let da : ℤ := a.natDegree
+  let db : ℤ := b.natDegree
+  let dc : ℤ := c.natDegree
+  let n := max 0 (dc - (if b = 0 then da - 1 else max db (da - 1)))
+  if b ≠ 0 ∧ db = da - 1 ∧ (-b.leadingCoeff / a.leadingCoeff).den = 1 then
+    max n (max (-b.leadingCoeff / a.leadingCoeff).num (dc - db))
+  else n
+
+/-- **Lemma 6.3.1 (p.193)**: every polynomial solution of `a·q′ + b·q = c` has
+`deg q ≤ boundBase a b c`. -/
+theorem boundBase_sound (a b c q : ℚ[X]) (ha : a ≠ 0) (hq : a * derivative q + b * q = c) :
+    q = 0 ∨ (q.natDegree : ℤ) ≤ boundBase a b c := sorry
+
+/-! ## Stage 5: SPDE (Thm 6.4.1, p.202; SPDE, p.203) -/
+
+/-- Witnesses for one SPDE step: `g = gcd(a, b)`, `c = g·qc`; then `r, z` with
+`qc = (a/g)·z + (b/g)·r` and `deg r < deg(a/g)`. -/
+structure SpdeEv (k : Type*) [Field k] where
+  g : GcdEv k
+  qc : k[X]
+  r : k[X]
+  z : k[X]
+
+def SpdeEv.Check (a b c : k[X]) (e : SpdeEv k) : Prop :=
+  e.g.Check a b ∧ c = e.g.g * e.qc ∧ e.qc = e.g.qa * e.z + e.g.qb * e.r ∧
+    (e.r = 0 ∨ e.r.natDegree < e.g.qa.natDegree)
+
+/-- **"No" exit**: if a common divisor of `a, b` does not divide `c`, there is no solution of any
+degree (the remainder is computed, not supplied). -/
+theorem spde_no (η a b c : k[X]) (n : ℤ) (g : GcdEv k) (hg : g.Check a b) (hnd : ¬ g.g ∣ c) :
+    ¬ PolyRdeSolvable η a b c n := sorry
+
+/-- **Next problem (Thm 6.4.1)**: with `a′ = a/g`, `b′ = b/g`, `0 < deg a′`, solutions of degree
+`≤ n` correspond to solutions of `a′·Dh + (b′ + Da′)·h = z − Dr` of degree `≤ n − deg a′`, with
+`q = a′h + r`. -/
+theorem spde_next (η a b c : k[X]) (n : ℤ) (e : SpdeEv k) (he : e.Check a b c)
+    (ha : 0 < e.g.qa.natDegree) :
+    PolyRdeSolvable η a b c n ↔ PolyRdeSolvable η e.g.qa (e.g.qb + (𝒟 η) e.g.qa)
+      (e.z - (𝒟 η) e.r) (n - e.g.qa.natDegree) := sorry
+
+/-! ## Stage 6: no cancellation (Lemma 6.5.1, p.206; PolyRischDENoCancel1–2, pp.208–209) -/
+
+/-- PolyRischDENoCancel1 (p.208), `deg b > max(0, δ(t) − 1)`: all computed (leading terms), no
+witnesses. -/
+noncomputable def noCancel1 (η b c : k[X]) (n : ℤ) : Option k[X] := sorry
+
+theorem noCancel1_spec (η b c : k[X]) (n : ℤ) (hb : b ≠ 0)
+    (hdeg : (b.natDegree : ℤ) > max 0 ((η.natDegree : ℤ) - 1)) :
+    (∀ q, noCancel1 η b c n = some q → (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧
+      (𝒟 η) q + b * q = c) ∧
+    (noCancel1 η b c n = none → ¬ PolyRdeSolvable η 1 b c n) := sorry
+
+/-- PolyRischDENoCancel2 (p.209), `deg b < δ(t) − 1` or `D = d/dt`: "no", a solution, or a
+hand-back `(h, b₀, c₀)` to `k` (the cancellation case, P9). -/
+inductive NoCancel2Out (k : Type*) [Field k] where
+  | no
+  | sol (q : k[X])
+  | handBack (h : k[X]) (b₀ c₀ : k)
+
+noncomputable def noCancel2 (η b c : k[X]) (n : ℤ) : NoCancel2Out k := sorry
+
+theorem noCancel2_spec (η b c : k[X]) (n : ℤ) :
+    match noCancel2 η b c n with
+    | .no => ¬ PolyRdeSolvable η 1 b c n
+    | .sol q => (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧ (𝒟 η) q + b * q = c
+    | .handBack h b₀ c₀ => ∀ q : k[X], (q = 0 ∨ (q.natDegree : ℤ) ≤ n) →
+        (𝒟 η) q + b * q = c → ∃ y : k, q - h = C y ∧ y′ + b₀ * y = c₀ := sorry
+
+/-! ## N1 (review H-1), permanent: the stages need characteristic 0
+
+`k = ZMod 3` with the zero derivation, `η = 1`, `f = t²`, `g = t⁻¹`: `y = t⁻³` is a solution, since
+`D(t³) = 3t² = 0`. All of v1's `normalDenom_no` hypotheses held, so v1 proved `False`. Now the
+stage statements require `[CharZero k]`, and they do not apply. -/
+
+section N1
+
+local instance instDiffZMod3 : Differential (ZMod 3) := ⟨0⟩
+
+local notation "ψ" => algebraMap (ZMod 3)[X] (RatFunc (ZMod 3))
+local notation "Δ3" => monomialDerivation (algebraMap (ZMod 3)[X] (RatFunc (ZMod 3)) 1)
+
+/-- `RdeSolvable` without `CharZero` (same body, since S25's definitions carry the section's
+`CharZero`). -/
+def RdeSolvable3 (f g : RatFunc (ZMod 3)) : Prop := ∃ y, Δ3 y + f * y = g
+
+lemma N1_D_X3 : Δ3 (ψ (X ^ 3)) = 0 := by
+  rw [monomialDerivation_algebraMap_eq_implicitDeriv, Derivation.leibniz_pow,
+    Differential.implicitDeriv_X]
+  have : ((3 : ℕ) : (ZMod 3)[X]) = 0 := by
+    rw [← map_natCast C 3, show ((3 : ℕ) : ZMod 3) = 0 from rfl, map_zero]
+  simp only [Nat.reduceSub, smul_eq_mul, mul_one, nsmul_eq_mul, this, zero_mul, map_zero]
+
+theorem N1_solvable : RdeSolvable3 (ψ (X ^ 2)) (ψ X)⁻¹ := by
+  refine ⟨(ψ (X ^ 3))⁻¹, ?_⟩
+  rw [Derivation.leibniz_inv, N1_D_X3, smul_zero, zero_add]
+  have hX : (ψ (X : (ZMod 3)[X])) ≠ 0 := by
+    rw [Ne, map_eq_zero_iff _ (IsFractionRing.injective _ _)]; exact X_ne_zero
+  simp only [map_pow]
+  field_simp
+
+theorem not_charZero_zmod3 : ¬ CharZero (ZMod 3) := fun h =>
+  absurd (h.cast_injective (show ((3 : ℕ) : ZMod 3) = ((0 : ℕ) : ZMod 3) from rfl)) (by norm_num)
+
+/-- The stage statements no longer apply at `ZMod 3`: the instance is missing. -/
+example : True := by
+  fail_if_success have := @normalDenom_no (ZMod 3) _ inferInstance
+  trivial
+
+end N1
 
 end Risch.P8
+```
+
+### `Exec.lean`
+
+```lean
+import Risch
+
+/-!
+# P8 draft v2: executable checks, honest-input controls and forgeries (pre-sign-off checklist)
+
+Executable twins (on `Poly`/`RatFn`, compiled code) of the checks in `Draft.lean`. They are run on:
+* `k = ℚ` (zero derivation), `t = x` (`η = 1`), i.e. `ℚ(x)`;
+* `k = ℚ(x)` (`d/dx`), `t = log x` (`η = 1/x`).
+
+Each `#guard` is a permanent test once the stages exist.
+-/
+
+namespace Risch.P8Exec
+
+open Risch CompPoly CPolynomial Risch.Poly
+open scoped Differential
+
+section Checks
+
+variable {K : Type*} [Field K] [DecidableEq K] [Differential K]
+
+/-- `r(z₀) = res_t(d, a − z₀·Dd)`. -/
+def rtValue (η a d : Poly K) (z₀ : K) : K :=
+  resultantMN d (a - CPolynomial.C z₀ * polyDM η d) d.natDegree
+    (max a.natDegree (polyDM η d).natDegree)
+
+/-- `r = res_t(d, a − z·Dd)` by interpolation through `z = 0, …, deg d`; **computed**. -/
+def rtRes (η a d : Poly K) : Poly K :=
+  CLagrange.interpolate (Finset.range (d.natDegree + 1)) (fun i : ℕ => (i : K))
+    (fun i : ℕ => rtValue η a d (i : K))
+
+structure GcdE (K : Type*) [Field K] [DecidableEq K] where
+  g : Poly K
+  qa : Poly K
+  qb : Poly K
+  s : Poly K
+  t : Poly K
+
+def GcdE.check (a b : Poly K) (e : GcdE K) : Bool :=
+  a == e.g * e.qa && b == e.g * e.qb && e.s * a + e.t * b == e.g
+
+structure SplitE (K : Type*) [Field K] [DecidableEq K] where
+  ds : Poly K
+  dn : Poly K
+  s : Poly K
+  qs : Poly K
+  N : ℕ
+  qn : Poly K
+  u : Poly K
+  v : Poly K
+  w : Poly K
+
+def SplitE.check (η d : Poly K) (e : SplitE K) : Bool :=
+  d == e.ds * e.dn && e.dn == e.s * e.qs && e.s ^ e.N == e.dn * e.qn &&
+    e.u * e.s + e.v * polyDM η e.s == 1 && polyDM η e.ds == e.ds * e.w
+
+/-- Cauchy's bound for the roots of `r ∈ ℚ[z]`. -/
+def cauchyB (r : Poly ℚ) : ℕ :=
+  ⌈((List.range r.natDegree).map fun i => |r.coeff i / r.leadingCoeff|).sum⌉₊ + 1
+
+/-- The decidable positive-integer-root exclusion over `ℚ` (L-2). -/
+def noPosIntRootQ (r : Poly ℚ) : Bool :=
+  r != 0 && (List.range (cauchyB r)).all fun i => CPolynomial.eval ((i + 1 : ℕ) : ℚ) r != 0
+
+def mapQ [CharZero K] (r₀ : Poly ℚ) : Poly K :=
+  CPolynomial.ofArray (Array.map (β := K) (fun c : ℚ => ((c : ℚ) : K)) (r₀.val : Array ℚ))
+
+/-- `κ_D`: the coefficientwise derivative. -/
+def kappa (p : Poly K) : Poly K := CPolynomial.ofArray (p.val.map (·′))
+
+structure NoPosE (K : Type*) [Field K] [DecidableEq K] where
+  r₀ : Poly ℚ
+  A : Poly K
+  B : Poly K
+
+def NoPosE.check [CharZero K] (r : Poly K) (e : NoPosE K) : Bool :=
+  mapQ e.r₀ == e.A * r + e.B * kappa r && noPosIntRootQ e.r₀
+
+/-- `num, den` coprime (Bézout `s·num + t·den = 1`): the representation is reduced. The checks read
+`den` as given (`RatFn` equality is representational), so an unreduced input is a forgery class
+(rule 9b). -/
+structure CopE (K : Type*) [Field K] [DecidableEq K] where
+  s : Poly K
+  t : Poly K
+
+def CopE.check (f : RatFn K) (e : CopE K) : Bool := e.s * f.num + e.t * f.den == 1
+
+structure WeakNormE (K : Type*) [Field K] [DecidableEq K] where
+  cf : CopE K
+  sp : SplitE K
+  g1 : GcdE K
+  g2 : GcdE K
+  c : Poly K
+  a : Poly K
+  b : Poly K
+  rs : GcdE K
+  np : NoPosE K
+
+/-- The conjuncts of the weak-normality check; `d₁ = g2.qa` and `r` are computed. -/
+def weakNormParts [CharZero K] (η : Poly K) (f : RatFn K) (e : WeakNormE K) : List Bool :=
+  let d₁ := e.g2.qa
+  let r := rtRes η e.a d₁
+  [ e.sp.check η f.den,                                   -- 0 splitting of den f
+    e.g1.check e.sp.dn (polyDM η e.sp.dn),                -- 1 g₁ = gcd(d_n, D d_n)
+    e.g2.check e.g1.qa e.g1.g,                            -- 2 g₂ = gcd(d*, g₁); d₁ = d*/g₂
+    f.den == d₁ * e.c,                                    -- 3 den f = d₁·c
+    f.num == e.a * e.c + e.b * d₁,                        -- 4 f = a/d₁ + b/c
+    e.rs.check r (CPolynomial.derivative r),              -- 5 squarefree part of r
+    e.np.check e.rs.qa,                                   -- 6 no positive integer root
+    e.cf.check f ]                                        -- 7 reduced representation
+
+def weakNormCheck [CharZero K] (η : Poly K) (f : RatFn K) (e : WeakNormE K) : Bool :=
+  (weakNormParts η f e).all id
+
+structure NormDenE (K : Type*) [Field K] [DecidableEq K] where
+  cf : CopE K
+  cg : CopE K
+  sd : SplitE K
+  se : SplitE K
+  c₀ : GcdE K
+  c₁ : GcdE K
+  c₂ : GcdE K
+  h : Poly K
+
+inductive Out (P : Type*) where
+  | next (p : P)
+  | no
+  | reject
+deriving Repr
+
+/-- RdeNormalDenominator (p.185) in witness-passing form; the next problem `(a, b, c)` and the
+"no" test are **computed**. -/
+def normDenStage (η : Poly K) (f g : RatFn K) (e : NormDenE K) :
+    Out (Poly K × RatFn K × RatFn K) :=
+  let ok := e.cf.check f && e.cg.check g && e.sd.check η f.den && e.se.check η g.den && e.c₀.check e.sd.dn e.se.dn &&
+    e.c₁.check e.se.dn (polyDM η e.se.dn) && e.c₂.check e.c₀.g (polyDM η e.c₀.g) &&
+    e.c₁.g == e.h * e.c₂.g
+  if !ok then .reject
+  else if (e.sd.dn * e.h ^ 2) % e.se.dn != 0 then .no
+  else .next (e.sd.dn * e.h, RatFn.ofPoly (e.sd.dn * e.h) * f - RatFn.ofPoly (e.sd.dn * polyDM η e.h),
+    RatFn.ofPoly (e.sd.dn * e.h ^ 2) * g)
+
+
+/-- RdeBoundDegreeBase (p.199) over `ℚ`, with `deg 0 = −∞` (see `Draft.boundBase`). -/
+def boundBaseE (a b c : Poly ℚ) : ℤ :=
+  let da : ℤ := a.natDegree
+  let db : ℤ := b.natDegree
+  let dc : ℤ := c.natDegree
+  let n := max 0 (dc - (if b == 0 then da - 1 else max db (da - 1)))
+  let m := -b.leadingCoeff / a.leadingCoeff
+  if b != 0 && db == da - 1 && m.den == 1 then max n (max m.num (dc - db)) else n
+
+/-- The `natDegree 0 = 0` reading, kept as a negative control. -/
+def boundBaseNaive (a b c : Poly ℚ) : ℤ :=
+  max 0 ((c.natDegree : ℤ) - max (b.natDegree : ℤ) ((a.natDegree : ℤ) - 1))
+
+structure SpdeE (K : Type*) [Field K] [DecidableEq K] where
+  g : GcdE K
+  qc : Poly K
+  r : Poly K
+  z : Poly K
+
+/-- One SPDE step (Thm 6.4.1, p.202): `no` when `g ∤ c` (remainder computed); otherwise the next
+problem `(a/g, b/g + D(a/g), z − Dr, n − deg(a/g))`. -/
+def spdeStep (η a b c : Poly K) (n : ℤ) (e : SpdeE K) : Out (Poly K × Poly K × Poly K × ℤ) :=
+  if !(e.g.check a b) then .reject
+  else if c % e.g.g != 0 then .no
+  else if !(c == e.g.g * e.qc && e.qc == e.g.qa * e.z + e.g.qb * e.r &&
+      (e.r == 0 || decide (e.r.natDegree < e.g.qa.natDegree))) then .reject
+  else .next (e.g.qa, e.g.qb + polyDM η e.g.qa, e.z - polyDM η e.r, n - e.g.qa.natDegree)
+
+/-- `x ≡ y` as fractions (cross-multiplication). -/
+def feq (x y : RatFn K) : Bool := x.num * y.den == y.num * x.den
+
+end Checks
+
+/-! ## `k = ℚ`, `t = x` -/
+
+/-- The zero derivation on `ℚ` (computable; the scoped `Risch.instDifferentialRat` is not). -/
+def zeroDer : Derivation ℤ ℚ ℚ where
+  toFun := fun _ => 0
+  map_add' := fun _ _ => by simp
+  map_smul' := fun _ _ => by simp
+  map_one_eq_zero' := rfl
+  leibniz' := fun _ _ => by simp
+
+section Q
+
+/-- Local to this test section: `ℚ` with the zero derivation. -/
+local instance : Differential ℚ := ⟨zeroDer⟩
+
+def P (l : List ℚ) : Poly ℚ := CPolynomial.ofArray l.toArray
+def mk (a b : Poly ℚ) : RatFn ℚ := if h : b = 0 then 0 else ⟨a, b, h⟩
+def η1 : Poly ℚ := P [1]
+
+/-- **N3 (review H-2), permanent**: `f = 1 + 1/x` has residue `1` at `x`, so it is not weakly
+normalized. With the computed `d₁ = x` and `r = 1 − z` (root `1`), the check fails only at
+conjunct 6. -/
+def n3 : WeakNormE ℚ :=
+  ⟨⟨1, -1⟩, ⟨1, P [0, 1], P [0, 1], 1, 1, 1, 0, 1, 0⟩, ⟨1, P [0, 1], 1, 0, 1⟩, ⟨1, P [0, 1], 1, 0, 1⟩,
+    1, 1, 1, ⟨1, rtRes η1 1 (P [0, 1]), -1, 0, -1⟩, ⟨rtRes η1 1 (P [0, 1]), 1, 0⟩⟩
+#guard weakNormParts η1 (mk (P [1, 1]) (P [0, 1])) n3 == [true, true, true, true, true, true, false, true]
+-- N3 forgery: claim `d₁ = 1` via `g₂ = x` (`gcd(x, 1) = x`): conjunct 2 fails
+#guard !weakNormCheck η1 (mk (P [1, 1]) (P [0, 1]))
+  { n3 with g2 := ⟨P [0, 1], 1, 0, 0, 1⟩, a := P [1, 1], b := 0 }
+-- N3, the reviewer's form: `d₁ = 1` through a wrong split (`d_n = 1`): conjunct 0 fails
+#guard !weakNormCheck η1 (mk (P [1, 1]) (P [0, 1]))
+  { n3 with sp := ⟨P [0, 1], 1, 1, 1, 1, 1, 1, 0, 0⟩ }
+
+/-- Positive control: after WeakNormalizer (`q = x`), `f̃ = f − q′/q = 1` passes. -/
+def triv (num : Poly ℚ) : WeakNormE ℚ :=
+  ⟨⟨0, 1⟩, ⟨1, 1, 1, 1, 1, 1, 1, 0, 0⟩, ⟨1, 1, 0, 1, 0⟩, ⟨1, 1, 1, 1, 0⟩, 1, 0, num,
+    ⟨1, rtRes η1 0 1, 0, 1, 0⟩, ⟨P [1], 1, 0⟩⟩
+#guard weakNormCheck η1 (mk (P [1]) (P [1])) (triv 1)
+-- and `f = −1/x` (residue `−1`) passes: `r = −1 − z`, no positive root
+def negx : WeakNormE ℚ :=
+  ⟨⟨-1, 0⟩, ⟨1, P [0, 1], P [0, 1], 1, 1, 1, 0, 1, 0⟩, ⟨1, P [0, 1], 1, 0, 1⟩, ⟨1, P [0, 1], 1, 0, 1⟩,
+    1, -1, 0, ⟨1, rtRes η1 (-1) (P [0, 1]), -1, 0, -1⟩, ⟨rtRes η1 (-1) (P [0, 1]), 1, 0⟩⟩
+#guard weakNormCheck η1 (mk (P [-1]) (P [0, 1])) negx
+
+/-- **`∫ −1/x²`, must not reject (review H-3)**: `Dy + 0·y = −1/x²`. The splitting of `x²`
+(`d_n = x²`, squarefree part `x`) is accepted (the replaced test said "rejects `t²`"). Then
+`h = x ≠ 1`, `x² ∣ 1·x²`, and the next problem is `x·Dq − q = −1`, solved by `q = 1 = y·h`. -/
+def ndX2 : NormDenE ℚ :=
+  ⟨⟨0, 1⟩, ⟨-1, 0⟩, ⟨1, 1, 1, 1, 1, 1, 1, 0, 0⟩,                          -- den f = 1
+    ⟨1, P [0, 0, 1], P [0, 1], P [0, 1], 2, 1, 0, 1, 0⟩,   -- den g = x² = 1·x², s = x
+    ⟨1, 1, P [0, 0, 1], 1, 0⟩,                             -- gcd(1, x²) = 1
+    ⟨P [0, 1], P [0, 1], 2, 0, P [1 / 2]⟩,                 -- gcd(x², 2x) = x
+    ⟨1, 1, 0, 1, 0⟩,                                       -- gcd(1, 0) = 1
+    P [0, 1]⟩                                              -- h = x
+#guard (ndX2.se.check η1 (P [0, 0, 1]))                    -- accepts t²
+#guard match normDenStage η1 (mk 0 1) (mk (P [-1]) (P [0, 0, 1])) ndX2 with
+  | .next (a, b, c) => a == P [0, 1] && feq b (mk (P [-1]) 1) && feq c (mk (P [-1]) 1) &&
+      -- q = 1 solves a·Dq + b·q = c
+      feq (RatFn.ofPoly (a * polyDM η1 1) + b * RatFn.ofPoly 1) c
+  | _ => false
+-- forgeries: `h = 1` (conjunct `c₁ = h·c₂` fails), and `gcd(x², 2x) = 1` (Bézout fails): reject
+#guard match normDenStage η1 (mk 0 1) (mk (P [-1]) (P [0, 0, 1])) { ndX2 with h := 1 } with
+  | .reject => true | _ => false
+#guard match normDenStage η1 (mk 0 1) (mk (P [-1]) (P [0, 0, 1]))
+    { ndX2 with c₁ := ⟨1, P [0, 0, 1], P [0, 2], 0, 0⟩, h := 1 } with
+  | .reject => true | _ => false
+-- honest "no": `Dy = 1/x` (e_n = x, d_n = 1, h = gcd(x, 1)/1 = 1, x ∤ 1)
+#guard match normDenStage η1 (mk 0 1) (mk 1 (P [0, 1]))
+    ⟨⟨0, 1⟩, ⟨1, 0⟩, ⟨1, 1, 1, 1, 1, 1, 1, 0, 0⟩, ⟨1, P [0, 1], P [0, 1], 1, 1, 1, 0, 1, 0⟩,
+      ⟨1, 1, P [0, 1], 1, 0⟩, ⟨1, P [0, 1], 1, 0, 1⟩, ⟨1, 1, 0, 1, 0⟩, 1⟩ with
+  | .no => true | _ => false
+
+/-! The decidable root check (L-2). -/
+#guard !noPosIntRootQ (P [1, -1])        -- 1 − z: root 1
+#guard noPosIntRootQ (P [1, 1])          -- 1 + z
+#guard !noPosIntRootQ (P [-6, 1])        -- z − 6: root 6 (inside the bound)
+#guard noPosIntRootQ (P [1, 0, 2])       -- 1 + 2z²
+#guard !noPosIntRootQ 0                  -- zero data rejected
+
+
+/-! Repeated factors in `den f` (checklist item 2): `d₁` is the simple part only. -/
+-- `f = 1/x²`: `g₁ = gcd(x², 2x) = x`, `d* = x`, `g₂ = gcd(x, x) = x`, so `d₁ = 1`: no simple pole
+def dbl : WeakNormE ℚ :=
+  ⟨⟨1, 0⟩, ⟨1, P [0, 0, 1], P [0, 1], P [0, 1], 2, 1, 0, 1, 0⟩, ⟨P [0, 1], P [0, 1], 2, 0, P [1 / 2]⟩,
+    ⟨P [0, 1], 1, 1, 0, 1⟩, P [0, 0, 1], 0, 1, ⟨1, rtRes η1 0 1, 0, 1, 0⟩, ⟨P [1], 1, 0⟩⟩
+#guard weakNormCheck η1 (mk (P [1]) (P [0, 0, 1])) dbl
+-- `f = 1/(x²(x+1))` (`= −1/x + 1/x² + 1/(x+1)`): `d₁ = x + 1`, residue `1` there, so rejected at 6
+def mix : WeakNormE ℚ :=
+  let r := rtRes η1 1 (P [1, 1])
+  ⟨⟨1, 0⟩, ⟨1, P [0, 0, 1, 1], P [0, 1, 1], P [0, 1], 2, P [1, 1], P [-4], P [1, 2], 0⟩,
+    ⟨P [0, 1], P [0, 1, 1], P [2, 3], P [-9 / 2], P [1 / 2, 3 / 2]⟩,
+    ⟨P [0, 1], P [1, 1], 1, 0, 1⟩,
+    P [0, 0, 1], 1, P [1, -1], ⟨1, r, -1, 0, -1⟩, ⟨P [1, -1], 1, 0⟩⟩
+#guard weakNormParts η1 (mk (P [1]) (P [0, 0, 1, 1])) mix ==
+  [true, true, true, true, true, true, false, true]
+
+/-! Base-case bound, degenerate `b = 0` (checklist item 2) and honest controls. -/
+#guard boundBaseE (P [1]) 0 (P [1]) == 1          -- q′ = 1: q = t, bound 1
+#guard boundBaseNaive (P [1]) 0 (P [1]) == 0      -- the naive reading under-bounds (control)
+#guard boundBaseE (P [1]) (P [0, -2]) (P [1]) == 0 -- the Gaussian q′ − 2t·q = 1: bound 0 (Ex. 6.3.2)
+#guard boundBaseE (P [0, 1]) (P [-3]) (P [0, 0, 0, 1]) == 3 -- t·q′ − 3q = t³: the cancellation case, m = −lc b/lc a = 3
+
+/-! SPDE step: honest input not rejected, and the "no" exit. -/
+-- the `−1/x²` next problem `x·Dq − q = −1`: `gcd(x, −1) = 1`, `−1 = x·0 + (−1)·1` (`r = 1`);
+-- next `(x, 0, 0, n − 1)`, solved by `h = 0`, so `q = x·0 + 1 = 1`
+#guard match spdeStep η1 (P [0, 1]) (P [-1]) (P [-1]) 0 ⟨⟨1, P [0, 1], P [-1], 0, -1⟩, -1, 1, 0⟩ with
+  | .next (a, b, c, n) => a == P [0, 1] && b == 0 && c == 0 && n == -1
+  | _ => false
+-- `x²·Dq + x·q = 1`: `gcd(x², x) = x ∤ 1`, so "no" (honest: no polynomial solution)
+#guard match spdeStep η1 (P [0, 0, 1]) (P [0, 1]) 1 5 ⟨⟨P [0, 1], P [0, 1], 1, 0, 1⟩, 0, 0, 0⟩ with
+  | .no => true | _ => false
+-- forgery: claim `gcd(x², x) = 1` to avoid "no": Bézout fails, so reject
+#guard match spdeStep η1 (P [0, 0, 1]) (P [0, 1]) 1 5 ⟨⟨1, P [0, 0, 1], P [0, 1], 0, 0⟩, 1, 0, 0⟩ with
+  | .reject => true | _ => false
+
+/-! Zero derivation on `k[t]` (`η = 0`, `t` constant; checklist item 2): `t` is special, not normal. -/
+#guard !((⟨1, P [0, 1], P [0, 1], 1, 1, 1, 0, 1, 0⟩ : SplitE ℚ).check 0 (P [0, 1]))  -- d_n = t: Bézout fails
+#guard ((⟨P [0, 1], 1, 1, 1, 1, 1, 1, 0, 0⟩ : SplitE ℚ).check 0 (P [0, 1]))           -- d_s = t: accepted
+
+
+/-! Non-canonical encodings (rule 9b): an unreduced `RatFn`. -/
+-- `f = x/x²` (`= 1/x`, residue 1): with `den = x²` every other conjunct passes; only 7 rejects
+def unred : WeakNormE ℚ :=
+  ⟨⟨0, 0⟩, ⟨1, P [0, 0, 1], P [0, 1], P [0, 1], 2, 1, 0, 1, 0⟩, ⟨P [0, 1], P [0, 1], 2, 0, P [1 / 2]⟩,
+    ⟨P [0, 1], 1, 1, 0, 1⟩, P [0, 0, 1], 0, P [0, 1], ⟨1, rtRes η1 0 1, 0, 1, 0⟩, ⟨P [1], 1, 0⟩⟩
+#guard weakNormParts η1 (mk (P [0, 1]) (P [0, 0, 1])) unred ==
+  [true, true, true, true, true, true, true, false]
+-- `g = (x+1)/(x²(x+1))` (`= 1/x²`, solvable by `y = −1/x`): read as given, `e_n = x²(x+1)` and
+-- `h = x`, so `e_n ∤ h²` would give a false "no"; the coprimality conjunct rejects instead
+def ndUnred (cg : CopE ℚ) : NormDenE ℚ :=
+  ⟨⟨0, 1⟩, cg, ⟨1, 1, 1, 1, 1, 1, 1, 0, 0⟩,
+    ⟨1, P [0, 0, 1, 1], P [0, 1, 1], P [0, 1], 2, P [1, 1], P [-4], P [1, 2], 0⟩,
+    ⟨1, 1, P [0, 0, 1, 1], 1, 0⟩, ⟨P [0, 1], P [0, 1, 1], P [2, 3], P [-9 / 2], P [1 / 2, 3 / 2]⟩,
+    ⟨1, 1, 0, 1, 0⟩, P [0, 1]⟩
+#guard match normDenStage η1 (mk 0 1) (mk (P [1, 1]) (P [0, 0, 1, 1])) (ndUnred ⟨0, 0⟩) with
+  | .reject => true | _ => false
+-- control: the false "no" the conjunct prevents (`x²(x+1) ∤ x²`)
+#guard (P [0, 0, 1]) % (P [0, 0, 1, 1]) != 0
+
+end Q
+
+/-! ## `k = ℚ(x)`, `t = log x` -/
+
+section LogX
+
+abbrev k := Frac ℚ
+
+def withDx {α : Type} (body : [Differential k] → α) : α :=
+  letI : Differential ℚ := ⟨zeroDer⟩
+  letI : Differential k := ⟨Frac.derivation (CPolynomial.C 1)⟩
+  body
+
+def x : k := Frac.X
+def Q (l : List k) : Poly k := CPolynomial.ofArray l.toArray
+def mkk (a b : Poly k) : RatFn k := if h : b = 0 then 0 else ⟨a, b, h⟩
+def ηlog : Poly k := Q [1 / x]
+
+/-- **The review's M-1 example, must not reject**: `f = (2t − 3)/((t − 1)(t − 2))` over
+`ℚ(x)(log x)`. Both residues are `x`, so `r = −(1 − z/x)²`. Its squarefree part `−1 + z/x`
+admits `r₀ = 1 = (−1)·(−1 + z/x) + (−x)·κ(−1 + z/x)`. -/
+def m1 : WeakNormE k :=
+  let d := Q [2, -3, 1]
+  ⟨⟨Q [-3, 2], Q [-4]⟩, ⟨1, d, d, 1, 1, 1, Q [-4], Q [-3 * x, 2 * x], 0⟩, ⟨1, d, Q [-3 / x, 2 / x], Q [-4], Q [-3 * x, 2 * x]⟩,
+    ⟨1, d, 1, 0, 1⟩, 1, Q [-3, 2], 0,
+    ⟨Q [1, -1 / x], Q [-1, 1 / x], Q [2 / x], 0, Q [x / 2]⟩, ⟨P [1], Q [-1], Q [-x]⟩⟩
+#guard withDx (weakNormParts ηlog (mkk (Q [-3, 2]) (Q [2, -3, 1])) m1) ==
+  List.replicate 8 true
+-- the squarefree step is needed: the same `(A, B)` on `r` itself fails conjunct 6
+#guard withDx (!(m1.np.check (rtRes ηlog (Q [-3, 2]) (Q [2, -3, 1]))))
+
+end LogX
+
+end Risch.P8Exec
 ```
