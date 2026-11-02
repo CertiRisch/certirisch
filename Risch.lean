@@ -26,6 +26,8 @@ import Risch.Monomial.ResidueCriterion
 import Risch.Monomial.Specialize
 import Risch.Monomial.Valuation
 import Risch.Rational.Complete
+import Risch.Rde.Basic
+import Risch.Rde.Stage
 import Risch.Rational.Derivation
 import Risch.Rational.FastDiv
 import Risch.Rational.Hermite
