@@ -184,11 +184,11 @@ Pointers only; the ADRs hold the decisions.
     and certificates move to a post-exit milestone (§8–9). The `unknown` guarantee uses the
     element form, and the heuristic decides only by an `n = 1` solution or a verified "no"
     (§10–11). Two machine-checked controls are in `Test/UnknownIffControl.lean` (§10, §12).
-  - P8: design draft awaiting sign-off: S25–S27, the stage form, and the weak-normality
-    certificate (a)/(b) ("P8 design", branch `p8-rde-stages`).
+  - P8: signed off (S25–S27, `Outcome.Sound`/`SoundBounded`, the split SPDE lemmas) and done
+    ("P8 status"; `Risch/Rde/`). The agreement lemmas of the executable twins are deferred to
+    P10.
 
 Need human decisions:
 
-- the P8 sign-off items above;
 - **`formal-spec.md` §7, still open:** Q5 (field vs function statements),
   Q6 (certificate format beyond rational integration).

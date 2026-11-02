@@ -48,6 +48,20 @@ assumption explicit. Citations use the printed page numbers of the edition liste
   `Risch/Linear/ConstantSystem.lean`).
 - Minor: p.145 writes `u₁, …, u_m ∈ F*` (next to `c₁, …, c_n`) where `u_n` is meant.
 
+- **PolyRischDENoCancel2 (p.209) is incomplete when `δ(t) ≥ 2`.** Both cases were found while
+  proving its completeness (P8); neither arises on log/exp towers (`δ ≤ 1`).
+  1. In the degree-0 step, "if `deg(b) ≠ deg(c)` then no solution" is wrong for `b = 0`,
+     `deg c = 0`. `Dq = c` may have a solution `q ∈ k`: for example `Dt = t²` over `ℚ(x)` and
+     `c = 1`, solved by `q = x`. The text before the algorithm covers only `b ∈ k*` and
+     `deg b > 0`.
+  2. For `n > 0`, `m = deg(c) − δ(t) + 1 < 0` returns "no solution", though a solution in `k` may
+     exist: for example `δ = 3`, `b = t`, `c = t`, `q = 1`. The text does treat `q ∈ k`
+     separately.
+
+  The formalization sends every `m ≤ 0` case to the degree-0 branch and hands a constant
+  remainder back to `k` (with `b₀ = 0` when `b = 0`). `noCancel2_spec` is proved for the
+  corrected version (`Risch/Rde/NoCancel.lean`).
+
 ## Proof-route departures
 
 Where the formalization proves a source result by a different route. Details are in the
@@ -65,6 +79,12 @@ ADRs' "Departures" and status sections.
   constant extension; no-new-constants is an explicit hypothesis (above; ADR 0005, P5).
 - **Thm 5.3.1 (pp.138–139)** without the `μ(g) < μ(f)` clause (above; ADR 0005, P4).
 - **Lemma 7.1.2** via a column-constancy invariant (above; ADR 0005, P6).
+- **Ch. 6 stages in witness-passing form** (ADR 0005, P8; CLAUDE.md rule 9c). Each stage checks
+  supplied gcds, splittings and Bézout identities instead of computing them. Weak normality is
+  certified via the constants: a positive-integer root of `r` is also a root of `κ_D r`, after
+  taking `r`'s squarefree part. Thm 6.1.2 is proved locally with `p`-adic valuations, with `gcd`
+  taken against `D` instead of `d/dt` (they agree for normal factors). SPDE's degree-bounded step
+  is stated as "bounded ⇒ bounded" plus unbounded recovery, since the bounded `⇔` is false.
 - **Negative answers of the transcendental algorithm** are proved about the reference
   algorithm's run, not checked by a certificate. Certificates follow after Phase 3, and the
   algorithm's stages carry only checkable witnesses (ADR 0005, P7.5 §8–9).

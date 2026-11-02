@@ -2220,6 +2220,56 @@ theorem spde_next_recover (η a b c : k[X]) (ha0 : a ≠ 0) (e : SpdeEv k) (he :
 1. `Outcome.SoundBounded` and the split SPDE lemmas, as above.
 2. The rest of P8.9.
 
+## P8 status (2026-11-02)
+
+P8 (RDE shared stages, witness-passing) is **done** on branch `p8-rde-stages`, as signed off
+(S25–S27, `Outcome.Sound` and `Outcome.SoundBounded` with the unbounded recovery clause, the
+split SPDE lemmas). Nothing in `Risch/Rde/` uses `sorry`; all axioms are the three allowed.
+
+| module | content (all proved) |
+|---|---|
+| `Risch/Rde/Stage.lean` | `Outcome`, `Outcome.Sound`, `Outcome.SoundBounded`, `bind`; the composition lemmas `SoundBounded.bind` (bounded then bounded) and `Sound.bind` (exact then bounded); `no_imp`, `recover` |
+| `Risch/Rde/Basic.lean` | S25–S27; `SplitEv.sound`; `noPosIntRootQ_iff` (via Mathlib's Cauchy bound); `NoPosIntRootEv.sound` |
+| `Risch/Rde/WeakNorm.lean` | `weakNorm_iff` (Thm 6.1.1); `WeakNormEv`; **`weakNormCheck_sound`** (a residue at a simple normal pole is a root of `r`, hence of its squarefree part, hence excluded) |
+| `Risch/Rde/NormalDenom.lean` | the local lemma `valuation_mul_h_le_one` (Thm 6.1.2(i): three cases on the pole order of `f`, weak normality for the simple pole); `normalDenom_next`, `normalDenom_no` (Cor. 6.1.1) |
+| `Risch/Rde/SpecialPrim.lean` | `special_prim` (`k⟨t⟩ = k[t]`); the glue `normalDenom_next_prim_denom` |
+| `Risch/Rde/Bound.lean` | `boundBase`, `boundBase_sound` (Lemma 6.3.1, base case) |
+| `Risch/Rde/Spde.lean` | `spde_no`, `spde_next_bounded`, `spde_next_recover` (Thm 6.4.1); `spdeStage`, `spdeStage_sound` |
+| `Risch/Rde/NoCancel.lean` | `IsDdt`, `delta`; Lemma 6.5.1(i)/(ii) (`lead_noCancel1`, `lead_noCancel2`); `noCancel1`, `noCancel1_spec`; `noCancel2`, `noCancel2_spec` |
+
+Also: `Risch/Tower/Invariance.lean` (I-4, step 0).
+
+Tests:
+- `Test/Rde.lean`:
+  - definition sanity tests (`Dy = 1` solvable; the Gaussian not; degree sensitivity);
+  - N1, S1, S2;
+  - **stage composition**: two and three bounded stages, and exact then bounded.
+- `Test/RdeExec.lean` (40 `#guard`s):
+  - N3 and the unreduced-encoding forgeries;
+  - the honest-input controls;
+  - `∫ −1/x²` (with `h = x`) and the `(2t − 3)/((t − 1)(t − 2))` example;
+  - `q′ + q = x` → `x − 1`;
+  - **a two-stage SPDE chain** on `x²·Dq + q = 3x⁴ + x³ + 1`, recovering `q = x³ + 1`.
+
+Lemma-map rows RISCH-25 to RISCH-32.
+
+**Departures and choices** (none changes a signed-off statement):
+1. **NoCancel2 (p.209) for `δ(t) ≥ 2`.** Two corners of the pseudo-code are incomplete; both were
+   found while proving completeness (`notes/paper-notes.md`). `noCancel2` sends every `m ≤ 0` to
+   the degree-0 branch and hands back a constant remainder when `b = 0`. `noCancel2_spec` is
+   proved as signed off. Neither corner arises on log/exp towers.
+2. `weakNormRes` is S24's `monoRTResultant` (`weakNormRes_eq`, by `natDegree_map`).
+3. `boundBase`'s `let n` is the definition `boundBaseN` (same value).
+4. `normalDenom_no` does use `hwn` (through `normalDenom_next`), so the marked hypothesis stays.
+5. **Executable twins.** The stage checks run as compiled code in `Test/RdeExec.lean`, as a test
+   harness. Their agreement lemmas with the spec-level stages are deferred to P10, where the
+   executable pipeline on `Lvl n` is assembled. No unverified executable code is in `Risch/`.
+
+**Not in P8** (by scope):
+- the exponential special denominator (P11);
+- NoCancel3 (`δ ≥ 2`, `deg b = δ − 1`), which is not needed for log/exp towers;
+- the parametric RDE and cancellation (P9).
+
 ## P7 status and design draft (2026-11-01, for the lead)
 
 **Done** (branch `p7-tower`, sorry-free, standard axioms): Bronstein Thms 5.1.1–5.1.2
