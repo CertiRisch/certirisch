@@ -103,6 +103,24 @@ constants, some element that is *not* a constant, `t′ = -2 * X * t` for the
 Gaussian monomial. Prove these in `Test/` alongside the definition. Never test
 only against the zero derivation.
 
+### Pre-sign-off checklist
+
+Run this on every draft before asking for sign-off or an independent
+review, and include the results in the ADR:
+
+1. **Rule 9c table.** List every input of every stage and checker and
+   classify it as a witness or as problem data computed from `f`. No
+   problem data may be supplied.
+2. **Degenerate settings.** Try each statement in characteristic `p`,
+   with the zero derivation, with zero or constant inputs, and with
+   repeated factors. Add the needed hypotheses, or a counterexample
+   test showing why one isn't needed.
+3. **Honest-input controls.** For every "no" or reject exit, a test
+   with an ordinary or solvable input showing it is *not* rejected
+   (e.g. `Dy = −1/x²` must not reach reject).
+4. **No unstated signatures.** Every stage has a stated lemma; nothing
+   is signed off on prose alone.
+
 ## Lean conventions
 
 - Differential fields use Mathlib's `Differential` (a `Derivation ℤ R R`) and
