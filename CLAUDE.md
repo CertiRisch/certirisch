@@ -103,6 +103,24 @@ constants, some element that is *not* a constant, `t′ = -2 * X * t` for the
 Gaussian monomial. Prove these in `Test/` alongside the definition. Never test
 only against the zero derivation.
 
+### Pre-sign-off checklist
+
+Run this on every draft before asking for sign-off or an independent
+review, and include the results in the ADR:
+
+1. **Rule 9c table.** List every input of every stage and checker and
+   classify it as a witness or as problem data computed from `f`. No
+   problem data may be supplied.
+2. **Degenerate settings.** Try each statement in characteristic `p`,
+   with the zero derivation, with zero or constant inputs, and with
+   repeated factors. Add the needed hypotheses, or a counterexample
+   test showing why one isn't needed.
+3. **Honest-input controls.** For every "no" or reject exit, a test
+   with an ordinary or solvable input showing it is *not* rejected
+   (e.g. `Dy = −1/x²` must not reach reject).
+4. **No unstated signatures.** Every stage has a stated lemma; nothing
+   is signed off on prose alone.
+
 ## Lean conventions
 
 - Differential fields use Mathlib's `Differential` (a `Derivation ℤ R R`) and
@@ -146,52 +164,28 @@ against the PDF "unverified." Citations use the printed page numbers of the
 edition listed in SOURCES.md, never PDF page indices.
 
 
-## Open issues (updated 2026-10-30)
+## Open issues (updated 2026-11-02)
 
-Resolved by `notes/decisions/0002-base-field.md`:
-- the Liouville statement;
-- the tower sketches;
-- the scope of `HasElementaryIntegral`;
-- the `sin x / x` encoding.
+Pointers only; the ADRs hold the decisions.
 
-Resolved by `notes/decisions/0003-phase1-design.md` (accepted): Phase 1
-design; the `Algebra ℚ (RatFunc ℚ)` diamond is handled by test policy (§4).
-The separate `Algebra ℤ (RatFunc K)` diamond needs the scoped instance
-`Risch.ratFuncIntAlgebra` (`notes/mathlib-diamond.md`).
-
-Approved 2026-10-29 (independent review): scoped instances
-`Risch.instDifferentialRat` (`Differential ℚ := ⟨0⟩`) and
-`Risch.instFactRatDerivZero`; `IsLogPart`, `rationalLogPart`,
-`logResultant`; the Phase 1 exit criterion is now
-`integrateRational_integral_iff` (ADR 0003 §5), with Bronstein Thm
-2.4.1(i) moved to Phase 2 (task 12).
-
-Accepted 2026-10-30: ADR 0004 (Phase 2 design: `monomialDerivation`, the
-model `MonomialExt K η`, predicates S3–S9, statements H1–H8 and H6c,
-tasks T0–T16, milestone `v0.2` after T12). It closes formal-spec §7 Q3
-(towers are `IntermediateField`s inside `L`). The `Algebra ℚ` diamond on
-`MonomialExt` is accepted by test policy, like ADR 0003 §4
-(`notes/mathlib-diamond.md`); no Phase 2 statement mentions `algebraMap ℚ`.
-
-Phase 2 done 2026-10-30 (T0–T15; `v0.2` after T12, `v0.3` after T15;
-reviews in `notes/reviews/`): H1–H8, H6′ and the README headline H6c are
-proved; S8, S9 defined as signed off. Not done: the paper draft in the
-`PLAN.md` exit; optional T16 (`exp(x)/x`, `sin x / x`, task 12).
-
-Accepted 2026-10-30: ADR 0005 (Phase 3 design: transcendental Risch on
-exp/log towers; tasks P0–P13, P7.5, R1). Signed off: S10–S15, S17 and the
-headline statements. S16 (negative certificates) and the `unknown` evidence
-chain are pending task P7.5. Totality is claimed for log towers only; the
-exit takes `IsRegularTower` as a hypothesis (the tower check P7 comes
-after). Local `letI` instances inside proofs are allowed; the no-new-instance
-rule concerns global instances.
-
-Decided 2026-11-02 (ADR 0005 P7.5 §9): the exit is proved directly about
-the reference algorithm (`notElementary` carries no certificate); P8–P11
-stages are witness-passing (rule 9c); `checkNonElem_sound` and
-kernel-checked negatives move to a post-exit certificate milestone.
+- **Phases 1–2: done.** ADR 0002 (base field, Liouville statement, `sin x / x`), ADR 0003
+  (Phase 1; the `Algebra ℚ`/`Algebra ℤ` diamonds, `notes/mathlib-diamond.md`), ADR 0004
+  (Phase 2: H1–H8, H6c). Not done: the paper draft, optional T16.
+- **Phase 3: ADR 0005**, accepted. Signed off: S10–S15, S17, S23 (P4), S24 (P5), the headline
+  statements. Local `letI` inside proofs is allowed; the no-new-instance rule concerns global
+  instances. Status per task in its "P… status" sections.
+  - P5: `residue_criterion` takes `ConstantsAlgClosed` (decision A); the `li` example is
+    signed off ("P5 status").
+  - P7: hybrid route after the exit; route R deferred ("P7 status").
+  - P7.5: negatives are proved about the reference run, the stages pass witnesses (rule 9c),
+    and certificates move to a post-exit milestone (§8–9). The `unknown` guarantee uses the
+    element form, and the heuristic decides only by an `n = 1` solution or a verified "no"
+    (§10–11). Two machine-checked controls are in `Test/UnknownIffControl.lean` (§10, §12).
+  - P8: design draft awaiting sign-off: S25–S27, the stage form, and the weak-normality
+    certificate (a)/(b) ("P8 design", branch `p8-rde-stages`).
 
 Need human decisions:
 
+- the P8 sign-off items above;
 - **`formal-spec.md` §7, still open:** Q5 (field vs function statements),
   Q6 (certificate format beyond rational integration).
