@@ -1908,6 +1908,117 @@ a solution of the cited RDE within `max(n₀, m)`.
 **Shared proof.** Both controls use one reduction lemma, `rde_reduce` (any `s ∈ ℚ`, any `e ∈ K*`,
 for `Dy + (s − 1/θ)·y = e`). It finishes differently at the top coefficient in each case.
 
+## P8 design: RDE shared stages, witness-passing (draft for sign-off, 2026-11-02)
+
+P8 is the first task under the combination route (P7.5 §9) and rule 9c. Its first sign-off
+point comes before any implementation: the problem predicates and witness formats that every
+later stage, and `risch_sound`'s `notElementary` branch, will depend on.
+
+Draft: `~/scratch/p8/Draft.lean`, elaborated against `main` with 0 errors; `sorry` appears only in
+the statements. It is copied in Appendix F.
+
+### P8.1 Scope and sources
+
+All are in Bronstein Ch. 6 (printed pages checked against the PDF):
+
+| stage | source | negative exits |
+|---|---|---|
+| weak normalization | Thm 6.1.1, p.182; WeakNormalizer, p.183 | none (an equivalence) |
+| normal denominator | Thm 6.1.2, p.184; Cor. 6.1.1, p.185; RdeNormalDenominator, p.185 | `e_n ∤ d_n·h²` |
+| base-case degree bound | Lemma 6.3.1, p.193; RdeBoundDegreeBase, p.199 | none (a bound) |
+| SPDE | Thm 6.4.1, p.202; SPDE, p.203 | `gcd(a, b) ∤ c`; bound `< 0` |
+| no cancellation | Lemma 6.5.1, p.206; PolyRischDENoCancel1–3, pp.208–210 | a degree mismatch in the recursion |
+
+Also in P8, with no sign-off needed:
+- **done (step 0):** move the proved I-4 file (`~/scratch/p75/Invariance.lean`: `constantsAlgClosed_of_equiv`,
+  `liouvilleForm_map`, `hasElementaryIntegralAnyConstants_congr`, `constantsAlgClosed_MO`,
+  `transfer_negative`) into `Risch/Tower/Invariance.lean` before the first negative transfer
+  (ADR row P8; lemma-map RISCH-25);
+- the forgeries R1–R3 of review 2 become tests when the stages that would see them exist (R3 at
+  the bound in P8/P9; R1, R2 in P9).
+
+### P8.2 Definitions for sign-off
+
+- **S25. The problems.**
+  - `RdeSolvable η f g := ∃ y ∈ k(t), Dy + f·y = g`;
+  - `PolyRdeSolvable η a b c n := ∃ q ∈ k[t], (q = 0 ∨ deg q ≤ n) ∧ a·Dq + b·q = c`.
+- **S26. Witnesses, each with a `Check`** that only multiplies, compares and divides (no gcds;
+  ADR 0003 §6):
+  - `GcdEv`: `g, qa, qb, s, t` with `a = g·qa`, `b = g·qb`, `s·a + t·b = g`;
+  - `SplitEv`: a splitting factorization `d = d_s·d_n` (p.100) with `d_n` normal by Bézout and
+    `d_s` special by a quotient. These are S23's predicates (`IsNormalPoly`, `IsSpecialPoly`),
+    witnessed;
+  - non-divisibility, as a nonzero remainder (computed by division, not supplied);
+  - **`NoPosIntRootEv` (design point, below).**
+- **S27. `IsWeaklyNormalized η f`** (Def. 6.1.1, p.181): at every normal irreducible `p` where
+  `f` has a simple pole, the residue is not a positive integer. It is stated by divisibility:
+  `p ∤ a − n·Dp·d′` for `f = a/(p·d′)`.
+- **The stage form.** Each stage is
+  `stage : Problem → Witness → Outcome Problem′`, with `Outcome = next p | no | reject`. The
+  next problem is computed. Its lemma holds for **every** witness:
+  - `next p′` gives "solvable ⇔ solvable" (or "⇒" where only a bound is claimed);
+  - `no` gives "not solvable";
+  - `reject` is a witness-check failure. It becomes `internalError`, which is proved
+    unreachable for the reference producer.
+
+### P8.3 The design point: certifying weak normality
+
+The normal-denominator "no" exit, and every later "no" through the bound `h`, is sound only if
+`f` is weakly normalized (Thm 6.1.2's hypothesis). That is a statement that a resultant
+`r(z) = res_t(a − z·Dd₁, d₁) ∈ k[z]` has **no positive integer root**. Bronstein computes the
+roots (p.183). A witness must certify that the list is complete. Two options:
+
+- **(a) Constants (recommended).** A positive integer `n` is a constant, so `r(n) = 0`
+  implies `(κ_D r)(n) = 0`, where `κ_D` is the coefficientwise derivative (Mathlib's
+  `Differential.mapCoeffs`). Witness:
+  - `r₀ ∈ ℚ[z]` and `A, B ∈ k[z]` with `r₀ = A·r + B·κ_D r`, checked by multiplication;
+  - `r₀ ≠ 0`;
+  - no positive integer roots of `r₀`, excluded exactly over `ℚ` (Phase 1's rational-root
+    machinery).
+
+  It is sound for any witness (`NoPosIntRootEv.sound`, stated). It may need iterated `κ_D`,
+  a combination of `r, κ_D r, κ_D² r, …`, when `gcd(r, κ_D r)` still has non-constant
+  coefficients. Its completeness rests on the constant roots of `r` being Galois-stable
+  algebraic constants, so their monic product lies in `ℚ[z]`. That is argued, to be proved
+  in P8.
+- **(b) Specialization.** Evaluate the coefficients at a rational point avoiding the nested
+  denominators, which is a partial ring hom `Lvl m ⇀ ℚ`. Then bound and evaluate. This needs a
+  new evaluation definition on `Lvl m`, with its own sign-off, and points can be unlucky.
+
+**Asked:** (a), (b), or both.
+
+### P8.4 Proposed sanity tests (written with the definitions)
+
+- `RdeSolvable`:
+  - `Dy = 1` over `ℚ(x)` is solvable (`y = x`);
+  - the Gaussian `Dy − 2x·y = 1` is not (reusing `not_exists_deriv_add_mul_neg_two_X_eq_one`);
+  - `Dy + y = 1/x` is not (review 2, R1).
+- `PolyRdeSolvable` is degree-sensitive: `Dq = 1` (`t = x`) is solvable at `n = 1` but not at
+  `n = 0`.
+- `GcdEv.Check` rejects `g = 0` for `a = b = 1`, and a `g` that does not divide.
+- `SplitEv.Check` over `log x`:
+  - it accepts `t·1` with `d_n = t`;
+  - it rejects `d_n = t²`, since `gcd(t², 2t/x) = t`;
+  - over `exp x`, it rejects `d_n = t`, since `t` is special.
+- `NoPosIntRootEv`:
+  - it accepts `r = z + 1` (`r₀ = z + 1`, `A = 1`, `B = 0`);
+  - **no witness passes for `r = z − 1`** (by soundness);
+  - a forgery with `r₀ = 1`, `A = B = 0` fails the identity.
+- `IsWeaklyNormalized` (`t = x` over `ℚ`): `1/x` is **not** weakly normalized (residue `1`);
+  `−1/x` and `(1/2)/x` are.
+- Forgeries (rule 9b) for each `Check`:
+  - zero data (`g = 0`, `d_n = 0`, `r₀ = 0`);
+  - a non-canonical encoding (a trailing-zero `Poly`, in P12's integer encoding);
+  - a witness for the wrong problem: under rule 9c, the checker recomputes the problem, so the
+    witness must fail.
+
+### P8.5 Asked of the lead
+
+1. S25, S26 and S27 as drafted.
+2. The stage form (`Outcome`, lemmas for every witness, `reject` → `internalError`).
+3. The weak-normality certificate: (a), (b) or both.
+4. The sanity tests and forgery classes above.
+
 ## P7 status and design draft (2026-11-01, for the lead)
 
 **Done** (branch `p7-tower`, sorry-free, standard axioms): Bronstein Thms 5.1.1–5.1.2
@@ -4225,4 +4336,126 @@ example : stepEta Tower.base (.log (Lvl.x 0) (Lvl.x_ne_zero 0)) ≠ 0 :=
     rw [Tower.D_base_x]; exact Tower.base_D_ne_inv_x v)
 
 end Risch.P75Checks
+```
+
+## Appendix F: the P8 draft (`~/scratch/p8/Draft.lean`)
+
+Elaborated 2026-11-02 against `main`, with 0 errors. `sorry` appears only in the statements.
+
+```lean
+import Risch
+
+/-!
+# P8 draft (for sign-off): RDE shared stages in witness-passing form (ADR 0005, P8; rule 9c)
+
+`Dy + f·y = g` over the model `k(t)` (`t′ = η(t)`), Bronstein Ch. 6:
+* weak normalization: Thm 6.1.1, p.182; WeakNormalizer, p.183;
+* normal denominator: Thm 6.1.2, p.184; Cor. 6.1.1, p.185; RdeNormalDenominator, p.185;
+* SPDE: Thm 6.4.1, p.202; SPDE, p.203;
+* no cancellation: Lemma 6.5.1, p.206; PolyRischDENoCancel1–3, pp.208–210;
+* base-case degree bound: Lemma 6.3.1, p.193; RdeBoundDegreeBase, p.199.
+
+Every stage reads witnesses and checks them. Its lemma holds for **any** witness that passes the
+checks. The next problem is computed from the current one and the witnesses, never supplied.
+-/
+
+namespace Risch.P8
+
+open Polynomial
+open scoped Differential
+
+variable {k : Type*} [Field k] [Differential k]
+
+local notation "φ" => algebraMap k[X] (RatFunc k)
+local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
+local notation "𝒟" η => Differential.implicitDeriv η
+
+/-! ## S25 (proposed): the problems -/
+
+/-- **S25.** `Dy + f·y = g` has a solution in `k(t)`. -/
+def RdeSolvable (η : k[X]) (f g : RatFunc k) : Prop :=
+  ∃ y : RatFunc k, (Δ η) y + f * y = g
+
+/-- **S25.** `a·Dq + b·q = c` has a solution `q ∈ k[t]` with `deg q ≤ n` (for `n < 0` only
+`q = 0`). -/
+def PolyRdeSolvable (η a b c : k[X]) (n : ℤ) : Prop :=
+  ∃ q : k[X], (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧ a * (𝒟 η) q + b * q = c
+
+/-! ## S26 (proposed): witnesses, each with its check -/
+
+/-- **S26.** `g` is a gcd of `a, b`: `g ∣ a`, `g ∣ b` by quotients, and a Bézout identity. -/
+structure GcdEv (k : Type*) [Field k] where
+  g : k[X]
+  qa : k[X]
+  qb : k[X]
+  s : k[X]
+  t : k[X]
+
+def GcdEv.Check (a b : k[X]) (e : GcdEv k) : Prop :=
+  a = e.g * e.qa ∧ b = e.g * e.qb ∧ e.s * a + e.t * b = e.g
+
+/-- **S26.** A splitting factorization `d = d_s·d_n` (p.100): `d_n` normal (S23) by Bézout,
+`d_s` special (S23) by a quotient. -/
+structure SplitEv (k : Type*) [Field k] where
+  ds : k[X]
+  dn : k[X]
+  u : k[X]
+  v : k[X]
+  w : k[X]
+
+def SplitEv.Check (η d : k[X]) (e : SplitEv k) : Prop :=
+  d = e.ds * e.dn ∧ e.u * e.dn + e.v * (𝒟 η) e.dn = 1 ∧ (𝒟 η) e.ds = e.ds * e.w
+
+/-- **S26 (design point P8.2).** "No root of `r ∈ k[z]` is a positive integer", via the
+constants: a positive integer is a constant, so a root `n` of `r` is a root of `κ_D r` (the
+coefficientwise derivative) as well. Witness: `r₀ ∈ ℚ[z]` and `A, B ∈ k[z]` with
+`r₀ = A·r + B·κ_D r` (checked by multiplication), `r₀ ≠ 0`, and the positive integer roots of
+`r₀` excluded over `ℚ` (Phase 1's exact rational-root machinery). -/
+structure NoPosIntRootEv (k : Type*) [Field k] where
+  r₀ : ℚ[X]
+  A : k[X]
+  B : k[X]
+
+def NoPosIntRootEv.Check [CharZero k] (r : k[X]) (e : NoPosIntRootEv k) : Prop :=
+  e.r₀.map (algebraMap ℚ k) = e.A * r + e.B * Differential.mapCoeffs r ∧ e.r₀ ≠ 0 ∧
+    ∀ n : ℕ, 0 < n → e.r₀.eval (n : ℚ) ≠ 0
+
+/-- Sanity property of the witness (to be proved with the draft): a passing witness excludes every
+positive integer root of `r`. -/
+theorem NoPosIntRootEv.sound [CharZero k] {r : k[X]} (e : NoPosIntRootEv k)
+    (h : e.Check r) (n : ℕ) (hn : 0 < n) : r.eval (n : k) ≠ 0 := sorry
+
+/-! ## Stage outcomes and the stage-lemma form -/
+
+/-- A stage either hands on a computed problem, proves "no solution", or rejects its witnesses
+(a producer bug: `internalError`, proved unreachable for the reference producer). -/
+inductive Outcome (P : Type*) where
+  | next (p : P)
+  | no
+  | reject
+
+/-! ## Stage statements (sketch) -/
+
+/-- **Weak normalization (Thm 6.1.1, p.182)**, for **any** `q ≠ 0`: `Dy + f·y = g` iff
+`Dz + (f − Dq/q)·z = q·g`, with `z = q·y`. -/
+theorem weakNorm_iff (η : k[X]) (f g : RatFunc k) (q : k[X]) (hq : q ≠ 0) :
+    RdeSolvable η f g ↔ RdeSolvable η (f - (Δ η) (φ q) / φ q) (φ q * g) := sorry
+
+/-- **S27 (proposed).** `f` is weakly normalized (Def. 6.1.1, p.181): at every normal irreducible
+`p` where `f` has a simple pole, the residue `a/(d′·Dp) mod p` (`f = a/(p·d′)`) is not a positive
+integer, i.e. `p ∤ a − n·Dp·d′` for every `n ∈ ℤ_{>0}`. (Off simple poles the residue is `0`.) -/
+def IsWeaklyNormalized (η : k[X]) (f : RatFunc k) : Prop :=
+  ∀ (p : k[X]), Irreducible p → IsNormalPoly η p → ¬ (p ^ 2 ∣ f.denom) → p ∣ f.denom →
+    ∀ n : ℕ, 0 < n → ¬ (p ∣ f.num - C (n : k) * (𝒟 η) p * (f.denom / p))
+
+/-- **Normal denominator, "no solution" exit (Cor. 6.1.1(ii), p.185)**, for witnessed splittings
+`d = d_s d_n` of `den f`, `e = e_s e_n` of `den g`, and gcds giving `h` (Thm 6.1.2): if `f` is
+weakly normalized and `e_n ∤ d_n·h²`, there is no solution. -/
+theorem normalDenom_no (η : k[X]) (f g : RatFunc k) (hwn : IsWeaklyNormalized η f)
+    (sd se : SplitEv k) (hsd : sd.Check η f.denom) (hse : se.Check η g.denom)
+    (c₀ c₁ c₂ : GcdEv k) (h1 : c₀.Check sd.dn se.dn) (h2 : c₁.Check se.dn ((𝒟 η) se.dn))
+    (h3 : c₂.Check c₀.g ((𝒟 η) c₀.g)) (h : k[X]) (hh : c₁.g = h * c₂.g)
+    (hnd : ¬ se.dn ∣ sd.dn * h ^ 2) : ¬ RdeSolvable η f g := sorry
+
+end Risch.P8
 ```
