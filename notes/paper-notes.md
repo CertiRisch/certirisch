@@ -23,3 +23,63 @@ assumption explicit. Citations use the printed page numbers of the edition liste
   general form, which needs this constant-extension step, is an optional later task.
 - Thm 5.3.1 (pp.138–139): the formalization drops the clause `μ(g) < μ(f)` (not used
   later) and keeps the polynomial part in `h` (ADR 0005, "P4 status").
+- **Degree bound in the exponential case asks for an element, not a radical.**
+  RdeBoundDegreeExp (p.200) needs to know whether `α = m·Dθ/θ + Dz/z` with `z ∈ k*` (element
+  form). The parametric logarithmic derivative problem of §7.3 ((7.37), p.250) allows any
+  nonzero integer multiple, i.e. logarithmic derivatives of radicals. That is the form the
+  heuristic (p.253) addresses: its specification is `nf = Dv/v + m·Dθ/θ` with `n ≠ 0`. The
+  two differ: for `f = exp(x/2 + e⁻ˣ)` the radical form is solvable (with `n = 2`), the element
+  form is not, and `∫ f` is not elementary. So "∫ f elementary iff the cited instance is
+  solvable" is false with the radical form. This is machine-checked in
+  `Test/UnknownIffControl.lean`. The formalization states the `unknown` guarantee with the
+  element form (ADR 0005, P7.5 §10–11).
+- **§7.3's parametric logarithmic derivative algorithm is a heuristic.** Bronstein titles it
+  "Heuristic" (p.253) and says the method "is not a complete algorithm" (p.251). The
+  exponential case of the Risch differential equation needs it. So the formalization claims
+  totality only for logarithmic towers, and on exponential towers it returns `unknown`, with a
+  precise guarantee, when the heuristic fails.
+- **Thm 5.5.2's proof (p.145) asserts that `Const(E)` is finitely generated without proof**
+  ("Write … `Const(E) = C(a₁, …, a_m)` for some constants"). This is an omitted standard
+  argument, not a gap; an independent review sketched it. The formalization avoids it by
+  rebasing at `F⟮Const(L)⟯` (ADR 0004, "Departures"). The theorem is stated on p.144.
+- **Lemma 7.1.2 (ConstantSystem, pp.224–225): termination is asserted, not proved.** The
+  proof says "Repeating this, we eventually obtain a matrix `B` …" (p.225). The formalization
+  proves it via the invariant that the columns up to `j` are constant (`csStep_colsConst`,
+  `Risch/Linear/ConstantSystem.lean`).
+- Minor: p.145 writes `u₁, …, u_m ∈ F*` (next to `c₁, …, c_n`) where `u_n` is meant.
+
+## Proof-route departures
+
+Where the formalization proves a source result by a different route. Details are in the
+ADRs' "Departures" and status sections.
+
+- **Cor. 3.3.2 (p.89) without the Wronskian.** Lemma 3.3.5 (pp.88–89) is not formalized.
+  `exists_const_dependence` proves the corollary by induction on the support of a dependence
+  (ADR 0004).
+- **Lemma 3.3.6 only in the form used.** The formalization covers one equation and one
+  inequation, via `MvPolynomial.vanishingIdeal_zeroLocus_eq_radical` over `Const(F)`
+  (ADR 0004).
+- **Thm 5.5.2 (p.145)** by rebasing at `F⟮Const(L)⟯`, as above. H8 adjoins `log uᵢ` only when
+  `uᵢ′/uᵢ` has no antiderivative yet (ADR 0004).
+- **Thm 5.6.1(ii) (p.149)** with algebraically closed constants, avoiding the p.146
+  constant extension; no-new-constants is an explicit hypothesis (above; ADR 0005, P5).
+- **Thm 5.3.1 (pp.138–139)** without the `μ(g) < μ(f)` clause (above; ADR 0005, P4).
+- **Lemma 7.1.2** via a column-constancy invariant (above; ADR 0005, P6).
+- **Negative answers of the transcendental algorithm** are proved about the reference
+  algorithm's run, not checked by a certificate. Certificates follow after Phase 3, and the
+  algorithm's stages carry only checkable witnesses (ADR 0005, P7.5 §8–9).
+
+## Mathlib and dependencies
+
+- **Pinned:** Lean 4.35, Mathlib v4.35.0, CompPoly `9be21b0` (computable polynomials with a
+  proved correspondence to `Polynomial`; ADR 0003).
+- **Derivations** are Mathlib's `Differential` (`Derivation ℤ R R`). Mathlib's Liouville
+  development (`IsLiouville`) is extended, not duplicated. Mathlib has no derivation on
+  `RatFunc`; the project builds one (`Risch/Rational/Derivation.lean`).
+- **Instance diamonds** (`notes/mathlib-diamond.md`):
+  - `Algebra ℤ (RatFunc K)`: Mathlib's instance is not definitionally `Ring.toIntAlgebra`,
+    which `Differential` bakes in. It is worked around by the scoped instance
+    `Risch.ratFuncIntAlgebra`, and is a candidate upstream report.
+  - `Algebra ℚ (RatFunc ℚ)`, `Algebra ℚ (MonomialExt K η)` and `Algebra ℚ (MO ℚ n)`: these
+    agree only propositionally. They are accepted by test policy (ADR 0003 §4) and pinned by
+    regression tests (`Test/ModelOverDiamond.lean`).
