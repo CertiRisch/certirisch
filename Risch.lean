@@ -28,6 +28,7 @@ import Risch.Monomial.Valuation
 import Risch.Rational.Complete
 import Risch.Rde.Basic
 import Risch.Rde.Bound
+import Risch.Rde.NoCancel
 import Risch.Rde.Spde
 import Risch.Rde.WeakNorm
 import Risch.Rde.Stage
