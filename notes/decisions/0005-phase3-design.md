@@ -1790,6 +1790,62 @@ have been far below, so the ratios matter more than the totals):
    The review-2 forgeries R1–R3 become permanent tests of the witness-passing stages in P8
    and P9. Each stage must reject them by recomputing the honest sub-problem.
 
+### 10. The §8.4 control (2026-11-02; `Test/UnknownIffControl.lean`, for the lead)
+
+A machine-checked `f` on which the old `unknown` iff fails, kept as a permanent control.
+
+**The setup.**
+- Tower: `C(x)(θ)(φ)` with `θ′ = θ` (`θ = eˣ`) and `φ′ = β·φ`, where
+  `β = 1/2 − 1/θ = (x/2 + e^{−x})′`.
+- The integrand: `f = φ = exp(x/2 + e^{−x})`.
+- The model: `MonomialExt` twice over `RatFunc C`, with `C` algebraically closed of
+  characteristic 0.
+
+**What the run does** (checked against the PDF; the heuristic is argued from its pseudo-code,
+not executed, since it is P11):
+1. H5 / Thm 5.9.1 reduces `∫ φ` to `Dy + β·y = 1` in `C(x)(θ)`.
+2. RdeSpecialDenomExp (p.190) computes `n_b = −1`, `n_c = 0`, `n = 0`, `N = 1`, giving
+   `θ·Dq + (θ/2 − 1)·q = θ` (`rde_iff_special`).
+3. RdeBoundDegreeExp (p.200) has `d_a = d_b`, `n₀ = 0` and `α = −1/2` (`alpha_eq`). It asks
+   whether `−1/2 = m·Dθ/θ + Dz/z`.
+4. The p.253 heuristic on `(−1/2, θ)` with `w = 1` returns **failed** (`z = 1 ∈ k`).
+
+So the run returns `unknown` with the instance `(g, w) = (−1/2, 1)`.
+
+**Proved** (axioms `[propext, Classical.choice, Quot.sound]`; no `sorry`):
+- `pld_solvable`: (7.37) is solvable, since `2·(−1/2) = 1′/1 + (−1)·1`.
+- `phi_not_elementary_anyConstants`: `∫ φ` is not elementary, new constants allowed. The
+  ingredients:
+  - `not_exists_rde`: `Dy + β·y = 1` has no solution in `C(x)(θ)`. A normal pole would grow
+    under `D`. The lowest coefficient forces `y ∈ θ·C(x)[θ]`. The top coefficient gives
+    `q_d′ = (k − d − 1/2)·q_d`, which is impossible in `C(x)`.
+  - `not_isLogDerivRadical_β`: the step is regular, because at `θ` a logarithmic derivative
+    has no pole while `β` has a simple one.
+- **`old_unknown_iff_fails_ratFunc`**: `¬ (∫ φ elementary ↔ PLD737 (−1/2) 1)`.
+- **`corollary_consistent_ratFunc`**: the element-form bound question
+  `−1/2 = m + z′/z`, `z ∈ C(x)*`, is unsolvable, and `∫ φ` is not elementary. So the
+  corollary of the corrected statement holds on this `f`.
+- `positive_control`: in the same field, `∫ β·φ = φ` is elementary.
+
+**A further correction this shows.** The old iff fails here not through the degree bound but
+through the **notion of solvability**. (7.37) allows any `n ≠ 0` (radicals), and it is
+solvable with `n = 2`, `m = −1`. The bound needs the element form `α = m·Dθ/θ + Dz/z` with
+`z ∈ k*` (`n = 1`; p.200, review 2 M-4), which is unsolvable here. So §8.4's statement must
+cite the **element form**, with its `m`:
+
+> `∫ f` elementary **iff** `∃ m ∈ ℤ, ∃ z ∈ k*, α = m·Dθ/θ + Dz/z` **and** the cited RDE has a
+> solution of degree `≤ max(n₀, m)`.
+>
+> Corollary, stated prominently: **if the element-form instance is unsolvable, then `∫ f` is
+> not elementary.**
+
+The degree-bound half of §8.4 (a solvable instance with no solution within
+`max(n₀, m)`) is not exercised by this `f`. It remains argued, not machine-checked.
+
+**Asked of the lead:** confirm the element form in the corrected statement. `UnknownReason`
+would then cite `(α, θ)` at the bound, and the heuristic is used only to try to decide that
+question.
+
 ## P7 status and design draft (2026-11-01, for the lead)
 
 **Done** (branch `p7-tower`, sorry-free, standard axioms): Bronstein Thms 5.1.1–5.1.2
