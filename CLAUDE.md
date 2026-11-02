@@ -113,7 +113,10 @@ review, and include the results in the ADR:
    problem data may be supplied.
 2. **Degenerate settings.** Try each statement in characteristic `p`,
    with the zero derivation, with zero or constant inputs, and with
-   repeated factors. Add the needed hypotheses. Back every degenerate
+   repeated factors, and with **degenerate witnesses** too: zero,
+   constant or trivial witness data (a zero common multiple, a zero
+   special part, a zero log-derivative witness, an empty answer).
+   Add the needed hypotheses. Back every degenerate
    row with a **machine-checked test** where one is feasible (Lean or
    `#guard`), not only a stated reason: a reason alone is how a wrong
    row slips through (P8 review 2: "`a = b = 0` in SPDE" was argued safe
@@ -123,6 +126,10 @@ review, and include the results in the ADR:
    (e.g. `Dy = −1/x²` must not reach reject).
 4. **No unstated signatures.** Every stage has a stated lemma; nothing
    is signed off on prose alone.
+5. **Path coverage.** Trace the top-level algorithm on the exit's
+   target class (e.g. IntegratePrimitive on log towers) and confirm
+   that every branch it can take lands in a stated stage of this task
+   or an explicitly assigned later one.
 
 ## Lean conventions
 
