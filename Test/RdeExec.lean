@@ -54,7 +54,7 @@ structure SplitE (K : Type*) [Field K] [DecidableEq K] where
 
 def SplitE.check (η d : Poly K) (e : SplitE K) : Bool :=
   d == e.ds * e.dn && e.dn == e.s * e.qs && e.s ^ e.N == e.dn * e.qn &&
-    e.u * e.s + e.v * polyDM η e.s == 1 && polyDM η e.ds == e.ds * e.w
+    e.u * e.s + e.v * polyDM η e.s == 1 && polyDM η e.ds == e.ds * e.w && e.ds != 0
 
 /-- Cauchy's bound for the roots of `r ∈ ℚ[z]`. -/
 def cauchyB (r : Poly ℚ) : ℕ :=

@@ -67,7 +67,8 @@ def GcdEv.Check (a b : k[X]) (e : GcdEv k) : Prop :=
 /-- **S26 (review H-3).** A splitting factorization `d = d_s·d_n` (Def. 3.5.1, **p.99**): `d_s`
 special by a quotient, and every squarefree factor of `d_n` normal. That is witnessed by a
 squarefree part `s` (`s ∣ d_n`, `d_n ∣ s^N`) with `s` normal by Bézout. `d_n` may have
-multiplicities. -/
+multiplicities. **`d_s ≠ 0`** (P9 review, H-1): otherwise `0 = 0·d_n` with `D0 = 0·w` passes, so
+`0` would count as special and `0` could be "split". -/
 structure SplitEv (k : Type*) [Field k] where
   ds : k[X]
   dn : k[X]
@@ -81,14 +82,14 @@ structure SplitEv (k : Type*) [Field k] where
 
 def SplitEv.Check (η d : k[X]) (e : SplitEv k) : Prop :=
   d = e.ds * e.dn ∧ e.dn = e.s * e.qs ∧ e.s ^ e.N = e.dn * e.qn ∧
-    e.u * e.s + e.v * (𝒟 η) e.s = 1 ∧ (𝒟 η) e.ds = e.ds * e.w
+    e.u * e.s + e.v * (𝒟 η) e.s = 1 ∧ (𝒟 η) e.ds = e.ds * e.w ∧ e.ds ≠ 0
 
 omit [CharZero k] in
 /-- What a passing `SplitEv` gives: every irreducible factor of `d_n` is normal, and `d_s` is
 special. -/
 theorem SplitEv.sound {η d : k[X]} {e : SplitEv k} (h : e.Check η d) :
     (∀ p : k[X], Irreducible p → p ∣ e.dn → IsNormalPoly η p) ∧ IsSpecialPoly η e.ds := by
-  obtain ⟨-, -, hsN, huv, hw⟩ := h
+  obtain ⟨-, -, hsN, huv, hw, -⟩ := h
   refine ⟨fun p hp hpd => ?_, ⟨e.w, hw⟩⟩
   have hps : p ∣ e.s := hp.prime.dvd_of_dvd_pow (hsN ▸ dvd_mul_of_dvd_left hpd e.qn)
   exact IsNormalPoly.of_dvd ⟨e.u, e.v, huv⟩ hps
