@@ -3465,6 +3465,146 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 6 (2026-11-03): part 2 design (totality, the (b′) producer), for sign-off
+
+Branch `p10c-part2`. Draft: `~/scratch/p10c2/Part2.lean`, copied as **Appendix I**. It elaborates
+with 0 errors and 17 `sorry` warnings (statements and producer bodies, scratch only).
+
+**Merged before this:** `p10c-tests-back` (full suite passed): the four checks are back in
+`Test/`, and CI has no native build.
+
+### Fuzz batch: where totality fails today
+
+The runs are in scratch (`~/scratch/p10c/Fuzz.lean`, `Fuzz2.lean`), interpreted:
+
+| batch | inputs | result |
+|---|---|---|
+| level 0 | 16 rational functions (non-rational residues `1/(x²−2)`, `1/(x³−2)`, `1/(x⁴+1)`, `1/(x⁶−1)`; repeated factors; P10.7's rational blocking example `1/x + 2/(x−1) + 2/(x−2)`; `0`, `3`) | all `integral` |
+| level 1 (`t = log x`) | 24 (`t`, `t²`, `t³`, `1/t`, `1/(x t)`, `1/(x(t²−2))`, `t/(x+1)`, `1/(x²t)`, repeated factors, …) | 21 `integral`, 3 `notElementary` (`1/t`, `t/(x+1)`, `1/(x²t)`) |
+| targeted | P10.7's reducible-modulus case with **non-rational** residues | **3 × `internalError`** (below) |
+| level 2 (`s = log log x`) | 6 (`s`, `1/s`, `1/(x t s)`, `s/(x t)`, `s²/(x t)`, `1/(x t (s²−2))`) | all `integral`/`notElementary`; about 300 s for the six |
+
+**The `internalError` inputs** are now permanent tests in `Test/P10cTotality.lean`, to flip
+to `integral`:
+- `1/(x²−2) + 1/((x−1)²−2) + 1/(x²−3)` (level 0);
+- `1/(x²−2) + 1/((x−1)²−2) + 1/(x²−8)` (level 0);
+- the first one in `t` with the factor `1/x` (level 1).
+
+The squarefree non-rational part of `R` is `(z² − 1/8)(z² − 1/12)` (respectively
+`(z² − 1/8)(z² − 1/32)`). The gcd `gcd(d, a − α·Dd)` has degree 2 at the roots of the first
+factor and degree 1 at those of the second. So Euclid modulo the reducible `R` meets a leading
+coefficient that vanishes at some roots only. This is the case P10.7 predicted, and the reason
+for (b′). Controls: the same shapes without the mismatch answer `integral`.
+
+### Everything P10c still owes
+
+The run's failure sites on log towers, each with the statement that excludes it (Appendix I):
+
+| # | failure site | excluded by | status |
+|---|---|---|---|
+| 1 | `pipeline`: `liouRunX` fails, `h = 0`, `solveSel` returns `inr`, `pipeChecks` (incl. `nB ≥ 0`) or `ansCheckX` false | `paramAns_isSome` (H v5, signed off). Sub-items: producer correctness of division, extended gcd, `solve` and the array kernel; `exists_W` on the executable data; `nB ≥ 0` (P10b point 6) | owed |
+| 2 | `limitedIntegrateX = fail` | `limitedIntegrateX_ne_fail` (from 1) | owed |
+| 3 | `ippCheckX` false on a `sol` | `limitedIntegrateX_sol` (`Check` in `Lvl n` from `paramAns_spec` and the injective `emb`, then `ParamRdeAns.sound`) | owed |
+| 4 | IPP fuel runs out | `ipp_next` (degree drops); part of `ippLoop_ne_err` | owed |
+| 5 | `logPartX`: a coefficient of `R`'s monic part is not read as a rational | core 2 (`monic_dvd_toK_rat`; no regularity, L-1) and **`lvlToRat_ratCast` (new)** | owed |
+| 6 | the root-sum producer meets a zero divisor or a failed `xgcd` | **(b′)** (`rootSumsB`, dynamic evaluation; core 3, core 4) | owed; **fails today** (fuzz) |
+| 7 | `rootOkG` false on the producer's output | cores 3–4 | owed |
+| 8 | `ippEntryX = none` (non-polynomial remainder) | M-3 (a): core 3 with `rothsteinTrager_monomial` | owed |
+| 9 | level 0: `logStage` answers `no` or `err` | `logStage_base_ok`; M-3 (e), the producer in the model `C(x)` | owed |
+| 10 | `risch`: the run's `int` certificate fails `checkTowerIntegral` | **`runX_int_check` (new; not listed before)** | owed |
+| 11 | an exp step | outside log towers: `notYetImplemented` (test added) | test done |
+
+Not P10c: the irregular-tower answer (P7, `Test/IrregularTower.lean`), `parametricLogDeriv` and
+`risch_unknown_spec` (P11).
+
+**Observation (I-6):** level 2 is slow interpreted, about 300 s for six integrands. It is not a
+totality item.
+
+### The (b′) producer (new definitions, for sign-off)
+
+As in P10.7, with L-2's two conditions:
+- **`factorWitnessOk R Rs`:** `Rs` is nonempty, each factor is monic with `deg ≥ 1`, and
+  `Π Rs = R`. A failing witness is discarded, and the run uses `[R]` (never `unknown`).
+- **`unitTest R c`:** an extended gcd of `c` and `R` in `K[z]`. The result is:
+  - `unit inv` (Bézout with `gcd = 1`);
+  - `split G`: a proper monic divisor, read in `ℚ[z]` by `ToRat` and checked by multiplication
+    (core 2 makes it rational on every tower);
+  - `fail`: the reader failed, impossible by core 2 and `lvlToRat_ratCast`.
+- **`dynGcd R`:** Euclid in `(K[z]/(R))[t]`. Coefficients are reduced modulo `R` and zero
+  leading coefficients are stripped (L-2.1). Each leading coefficient is unit-tested, and the
+  result is the monic gcd `S` or a `split`.
+- **`rootSumsB η₀ a B d fuel R`:**
+  - on `split G`, it recurses on `G` and `R/G`; the measure is `(deg R, deg_t)`, and the fuel is
+    `deg R` splits;
+  - on `gcd S`, it builds D5's evidence exactly as `rootSumX` does now.
+
+  Invariant (`rootSumsB_prod`): the leaves multiply to `R`.
+- **`logPartB`:** rational residues as now (`fastRationalRoots`), then `rootSumsB` on each factor
+  of the checked witness of the rest. `logPartB_isSome_iff`: the witness affects only speed and
+  output shape. In P10c the factor source is the trivial `[rest]`, as P10.7 recommended; a real
+  factorizer is optional code.
+- `logStage` uses `logPartB` in place of `logPartX`. The output type `RootSumG` (D5) and S14′
+  are **unchanged**, so soundness (`risch_sound`) is untouched.
+
+### Pre-sign-off checklist
+
+1. **Rule 9c.** The producer's inputs are `a, B, d` (computed by Hermite and `residueInputsX`) and
+   `R` (computed by `rtResultantM`). The witnesses are the factor list (checked by
+   `factorWitnessOk`), Bézout coefficients (checked by multiplication), the splits `G` (checked by
+   multiplication) and the root-sum evidence (checked by `rootOkG`). No problem data is
+   supplied.
+2. **Degenerate settings:**
+
+   | setting | row | test |
+   |---|---|---|
+   | `q = 0`, negative, non-integer `q` at levels 0–2; non-rationals | `lvlToRat_ratCast` | `Test/P10cTotality.lean` (**done**, with controls `x`, `t`, `x + 1/2`) |
+   | `R` constant (`deg 0`) in core 2 | `G = 1`, rational | at implementation |
+   | `R = 0` in core 2 | excluded by `hR` (everything divides 0) | stated |
+   | `R` not monic in `rootSumsB_prod` | the leaves are monic, so `hR : R` monic is needed | **added** to the statement |
+   | empty, constant or zero factor list | rejected by `factorWitnessOk` (`Rs ≠ []`, `deg ≥ 1`, monic; zero is not monic) | at implementation (L-6) |
+   | a factor list with the wrong product | rejected | at implementation |
+   | `f = 0`, `f ∈ k`, repeated factors | `logStage_ne_err` | fuzz rows `0`, `3`, `1/((x²−2)²)`, `1/(x(t²−2)²)` |
+   | `p = 0` or constant in IPP | `ippLoop_ne_err` holds for **any** `p` (LI answers `sol` or `no`) | existing P10b rows |
+   | the zero derivation (level 0, `Dℚ = 0`) | `logStage_base_ok`: the residue test passes trivially | fuzz level 0 |
+   | an exp step | `notYetImplemented` | `Test/P10cTotality.lean` (**done**) |
+   | characteristic `p` | not applicable: `Lvl n` has characteristic 0 | — |
+
+3. **Honest-input controls:**
+   - the three `internalError` targets must become `integral`;
+   - their controls already answer `integral`;
+   - the existing `notElementary` rows (`1/t`, `t/(x+1)`, `∫ log(log x)`) must not change.
+4. **Stated lemmas:** Appendix I.
+5. **Path coverage:** every exit of `runX` on log towers is in the table above; each row is a
+   stated lemma of this task. The end-to-end paths are the fuzz rows and the three (b′) targets
+   at levels 0 and 1.
+6. **Stand-ins:** none.
+
+**Estimate** (P10.10's figures, minus what is done): the (b′) producer with cores 1–4 takes
+1,300–2,150 lines. Producer correctness on `Lvl n` takes 300–600, M-3 (a) and (e) 200–400, and
+the remaining totality lemmas with `runX_int_check` and `lvlToRat_ratCast` 300–500. Total
+**2,100–3,650 lines**.
+
+**Asked of the lead:**
+1. Sign off the (b′) definitions as described: `factorWitnessOk`, `unitTest`, `dynGcd`,
+   `rootSumsB`, `logPartB`, with `logStage` switched to `logPartB`.
+2. Sign off the new statements in Appendix I:
+   - `lvlToRat_ratCast`;
+   - `monic_dvd_toK_rat`;
+   - `rootSumsB_prod`;
+   - `logPartB_isSome_iff`;
+   - `limitedIntegrateX_ne_fail`;
+   - `limitedIntegrateX_sol`;
+   - `logStage_ne_err`;
+   - `logStage_base_ok`;
+   - `ippLoop_ne_err`;
+   - `runX_total`;
+   - `runX_int_check`.
+
+   The signed-off ones (`paramAns_isSome`, `risch_ne_unknown_of_logTower`,
+   `risch_correct_logTower`) are unchanged.
+3. Order of work: I propose `lvlToRat_ratCast` and the IPP/LI lemmas (2–4) first, then
+   `paramAns_isSome`, then (b′) with cores 1–4, then the assembly.
+
 ## P10c status 5 (2026-11-03): lead's decisions on P10c status 4
 
 1. **`p10c-o34` merged** (full suite passed at `dc521b1`; afterwards only this docstring and ADR
@@ -10497,4 +10637,146 @@ def PQ (l : List ℚ) : Poly ℚ := CPolynomial.ofArray l.toArray
 -- at a point where the degree does not drop (`z = 0`), the two agree with `R(0) = 6`
 #guard resultantMN (PQ [1, 0, 2]) (PQ [1, 2]) 2 1 == 6
 #guard resultant (PQ [1, 0, 2]) (PQ [1, 2]) == 6
+```
+
+## Appendix I: the P10c part 2 draft (`~/scratch/p10c2/Part2.lean`)
+
+Elaborates with 0 errors and 17 `sorry` warnings (scratch only).
+
+```lean
+import Risch
+
+/-!
+# P10c part 2: draft statements for sign-off (scratch; `sorry` only here)
+
+New definitions (the (b′) producer) and the totality lemmas. Signed-off statements
+(`paramAns_isSome` of Appendix H v5, `risch_ne_unknown_of_logTower`, `risch_correct_logTower` of P0)
+are restated unchanged at the end.
+-/
+
+namespace Risch.Run.P10c2
+
+open Risch Risch.Run Risch.Rde CompPoly
+open scoped Differential
+
+/-! ## 1. The rational reader on rationals (needed by `logPartX`'s totality) -/
+
+theorem lvlToRat_ratCast (n : ℕ) (q : ℚ) : lvlToRat n (q : Lvl n) = some q := sorry
+
+/-! ## 2. Core 2: a monic divisor of a rational polynomial is rational (no regularity) -/
+
+theorem monic_dvd_toK_rat (n : ℕ) (R : Poly ℚ) (hR : R ≠ 0) (G : Poly (Lvl n))
+    (hG : G.leadingCoeff = 1) (hdvd : G ∣ toK (Lvl n) R) :
+    ∃ Gq : Poly ℚ, G = toK (Lvl n) Gq := sorry
+
+/-! ## 3. The (b′) producer -/
+
+section Producer
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K]
+
+/-- **Factor witness check** (L-6): the product is `R` and every factor is monic and
+nonconstant. A failed check discards the witness (the run uses `[R]`). -/
+def factorWitnessOk (R : Poly ℚ) (Rs : List (Poly ℚ)) : Bool :=
+  decide (Rs ≠ []) && Rs.all (fun Ri => decide (Ri.leadingCoeff = 1) && decide (1 ≤ Ri.natDegree)) &&
+    decide (Rs.prod = R)
+
+/-- The unit test of dynamic evaluation: an inverse of `c` modulo `R` (by an extended gcd in
+`K[z]`), or a proper monic divisor `G` of `R`, read in `ℚ[z]` (core 2). -/
+inductive UnitTest (K : Type) [Field K] [DecidableEq K] where
+  | unit (inv : Poly K)
+  | split (G : Poly ℚ)
+  | fail
+
+def unitTest (R : Poly ℚ) (c : Poly K) : UnitTest K := sorry
+
+/-- Euclid in `(K[z]/(R))[t]` with unit-tested leading coefficients: the monic gcd `S`, or a
+split of `R`. -/
+inductive DynGcd (K : Type) [Field K] [DecidableEq K] where
+  | gcd (S : List (Poly K))
+  | split (G : Poly ℚ)
+  | fail
+
+def dynGcd (R : Poly ℚ) (fuel : ℕ) (p q : List (Poly K)) : DynGcd K := sorry
+
+variable [Differential K]
+
+/-- **The (b′) root sums**: dynamic evaluation on `R`; on a split `G`, recurse on `G` and `R/G`
+(measure `(deg R, deg_t)`); on a gcd, D5's evidence as in `rootSumX`. -/
+def rootSumsB (η₀ : K) (a B d : Poly K) (fuel : ℕ) (R : Poly ℚ) :
+    Option (List (RootSumG (Frac K))) := sorry
+
+/-- The (b′) log part: rational residues as now, then `rootSumsB` on each factor of the witness
+(the factors `Rs` from any factorizer, checked by `factorWitnessOk`; else `[rest]`). -/
+def logPartB (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (a B d R : Poly K) :
+    Option (List (ℚ × Frac K) × List (RootSumG (Frac K))) := sorry
+
+/-- **Invariant of the split recursion** (L-2): the leaves multiply to `R`, each monic. -/
+theorem rootSumsB_prod (η₀ : K) (a B d : Poly K) (fuel : ℕ) (R : Poly ℚ)
+    (hR : R.leadingCoeff = 1) (rs : List (RootSumG (Frac K))) (h : rootSumsB η₀ a B d fuel R = some rs) :
+    (rs.map (·.R)).prod = R := sorry
+
+/-- **A wrong factor witness changes nothing but speed and shape**: `logPartB` with any `Rs`
+succeeds iff it succeeds with the trivial factorizer. -/
+theorem logPartB_isSome_iff (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (a B d R : Poly K) :
+    (logPartB η₀ Rs a B d R).isSome ↔ (logPartB η₀ (fun R => [R]) a B d R).isSome := sorry
+
+end Producer
+
+/-! ## 4. Totality of the stages on regular log towers -/
+
+variable {n : ℕ}
+
+/-- **The level-below answer always exists** (Appendix H v5, unchanged). -/
+theorem paramAns_isSome (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
+    {M : ℕ} (g : Fin M → Lvl n) : (paramAns T g).isSome := sorry
+
+/-- LimitedIntegrate never fails (from `paramAns_isSome`). -/
+theorem limitedIntegrateX_ne_fail (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
+    (f w : Lvl n) : limitedIntegrateX T f w ≠ .fail := sorry
+
+/-- LimitedIntegrate's `sol` is a solution, so `ippCheckX` passes. -/
+theorem limitedIntegrateX_sol (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
+    (f w b c : Lvl n) (h : limitedIntegrateX T f w = .sol b c) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    c′ = 0 ∧ f = b′ + c * w := sorry
+
+/-- **Hermite, the residue exit, the log part and the IPP entry never fail** (cores 1–4, M-3 (a)),
+with the (b′) producer in `logStage`. -/
+theorem logStage_ne_err (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
+    (u : Lvl n) (hu : u ≠ 0) (hreg' : IsRegularTower (T.snoc (.log u hu))) (f : Lvl (n + 1)) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    logStage (T.D u / u) f ≠ .err := sorry
+
+/-- **Level 0 (M-3 (e))**: neither `no` nor `err` (the residue test passes since `Dℚ = 0`; the
+producer's correctness is proved in the model `C(x)`). -/
+theorem logStage_base_ok (f : Lvl 0) :
+    letI : Differential ℚ := ⟨0⟩
+    logStage (1 : ℚ) f ≠ .err ∧ logStage (1 : ℚ) f ≠ .no := sorry
+
+/-- **The IPP loop never fails**: LimitedIntegrate never fails, `sol` passes `ippCheckX`, and the
+degree drops (`ipp_next`), so the fuel `deg p + 1` suffices. -/
+theorem ippLoop_ne_err (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T) (u : Lvl n)
+    (p : Poly (Lvl n)) (acc : Frac (Lvl n)) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    ippLoop (T.D u / u) (fun lc => limitedIntegrateX T lc (T.D u / u)) (p.natDegree + 1) p acc
+      ≠ .err := sorry
+
+/-- **The run never answers unknown on regular log towers.** -/
+theorem runX_total (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T) (f : Lvl n) :
+    runX T f ≠ .internalError ∧ runX T f ≠ .notYetImplemented := sorry
+
+/-- **Certificate completeness**: the run's own `int` answer passes S14′. -/
+theorem runX_int_check (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T) (f : Lvl n)
+    (v : Lvl n) (logs : List (ℚ × Lvl n)) (roots : List (RootSumX n))
+    (h : runX T f = .int v logs roots) :
+    checkTowerIntegral T f (certOf v logs roots) = true := sorry
+
+/-! ## 5. The signed-off headlines (P0), unchanged -/
+
+theorem risch_ne_unknown_of_logTower (T : Tower n) (hT : T.IsLogTower)
+    (hreg : IsRegularTower T) (f : Lvl n) (r : UnknownReason T) :
+    risch T f ≠ .unknown r := sorry
+
+end Risch.Run.P10c2
 ```

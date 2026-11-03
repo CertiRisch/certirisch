@@ -218,8 +218,8 @@ Pointers only; the ADRs hold the decisions.
     `notElementary`; profile and O1–O4 in "P10c status 1–2". O1 dropped; O3, O4 implemented and
     merged ("P10c status 4"); the acceptance test (37 s interpreted) is signed off as complete,
     and the slow checks are back in `Test/` (`lake exe slowtests` is an opt-in tool, not in CI;
-    "P10c status 5"). Next: `paramAns_isSome`, the (b′) root-sum producer,
-    `risch_ne_unknown_of_logTower`, `risch_correct_logTower`.
+    "P10c status 5"). Part 2 (totality, the (b′) producer) drafted for sign-off ("P10c status
+    6", Appendix I); the fuzz batch found three `internalError` inputs (`Test/P10cTotality.lean`).
 
 Need human decisions:
 
