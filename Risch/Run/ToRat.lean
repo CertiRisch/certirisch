@@ -11,7 +11,12 @@ checks its output (the log-part producer's roots, `rootOkG`; O3's rational matri
 
 namespace Risch.Run
 
-/-- A constant of `K` read as a rational, if it is one (unverified helper). -/
+/-- A constant of `K` read as a rational, if it is one (unverified helper).
+
+**Signed off as a new class (ADR 0005 "P10c status 5")** because no correctness of the reader is
+assumed anywhere. In particular, `solveSel_eq` gives the same answer as `solveArr` for **any**
+reader: a wrong `toRat?` changes only speed (a rejected witness falls back to `solveArr`). The
+other uses check its output as well (`rootOkG`, `ratWitnessOk` in `reduceX`). -/
 class ToRat (K : Type) where
   toRat? : K → Option ℚ
 

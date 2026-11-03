@@ -3465,6 +3465,26 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 5 (2026-11-03): lead's decisions on P10c status 4
+
+1. **`p10c-o34` merged** (full suite passed at `dc521b1`; afterwards only this docstring and ADR
+   text changed, and `lake build` was rerun). Deviations 1–4 accepted.
+   - **Deviation 5:** `ToRat` (`Risch/Run/ToRat.lean`) is **signed off as a new class**. The
+     basis is that no correctness of the reader is assumed: `solveSel_eq` holds for any rational
+     reader, and the other uses check its output (`rootOkG`, `ratWitnessOk` in `reduceX`).
+     This is stated in `ToRat`'s docstring.
+   - The `[CharZero K] [ToRat K]` binders on `pipeline`, `pipeline_eq_some` and `pipeline_spec`
+     stand.
+2. **The four `slowtests` checks move back to `Test/`** (100 s interpreted). The native build and
+   cache leave CI. `Scripts/SlowTests.lean` (`lake exe slowtests`) stays as an opt-in tool, not
+   run in CI.
+3. **The acceptance test is signed off as complete** (computed path, no stand-ins). P10c
+   continues with:
+   - `paramAns_isSome`;
+   - the root-sum producer (b′) and its correctness, including level 0;
+   - `risch_ne_unknown_of_logTower` with the `notYetImplemented` test;
+   - `risch_correct_logTower`.
+
 ## P10c status 4 (2026-11-03): O3 and O4 implemented; remeasurement
 
 Branch `p10c-o34` (from `main` after the `p10c-exe-main` merge). **Not merged.**
