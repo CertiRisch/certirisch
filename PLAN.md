@@ -418,7 +418,8 @@ lines and 24–39 weeks** (re-estimated after the P10b review); the earlier figu
 lines and 4–6 weeks. It is split into:
 - **P10a**: model lemmas and array-based elimination (done 2026-11-03);
 - **P10b**: the executable run with its agreement lemmas, the composite chain, the spanning
-  induction (row 7), and `risch_sound` (12–20 weeks), followed by the milestone tag `v0.4-sound`;
+  induction (row 7), and `risch_sound` (12–20 weeks), followed by the milestone tag `v0.4-sound`
+  (implemented 2026-11-03, ADR 0005 "P10b status"; the tag waits for the lead's review);
 - **P10c**: totality and the root-sum producer (7–11 weeks).
 
 Each part has its own sign-off (ADR 0005 "P10 design", P10.10, P10.14). Phase 3's 9–18 months has not

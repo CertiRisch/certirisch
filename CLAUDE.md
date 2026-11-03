@@ -205,8 +205,9 @@ Pointers only; the ADRs hold the decisions.
     P10.6–P10.10): split into P10a/b/c, tag `v0.4-sound` after P10b; row 7 is on `Lvl` with round
     agreement (P10b); Q3 recommends (b′). L-5 disputed (P10.9; no paper note). **P10a signed off
     and done** ("P10a status"; array-based `solve` added; `ipp_next` without `hm`). P10b's
-    checklist run (P10.11); agreement lemmas stated (P10.12); reviewed and revised (P10.13–P10.14,
-    Appendix H v5: failure channel, chain, per-root-sum lemma); awaiting sign-off.
+    statements signed off (Appendix H v5) and implemented ("P10b status"): every statement proved,
+    `risch` and `risch_sound` proved; review points listed there. The `v0.4-sound` tag waits for
+    the lead's independent review.
 
 Need human decisions:
 

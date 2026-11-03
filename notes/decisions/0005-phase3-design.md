@@ -3463,6 +3463,116 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10b status (2026-11-03)
+
+**Signed off (lead, 2026-11-03):** the statements of Appendix H v5: `paramAns` with its failure
+channel and the conditional `paramAns_spec`; `rootSumOk`, `contrib`, `contrib_sound`; the query
+agreement and `oracleL` (with `junkAns`); `ChainEv` and the chain lemmas; the normalization lemmas;
+the per-level instantiation lemmas; the revised A3, A5, A6, A8, A10, A11. *Lead, mid-task:* the
+witness producers' gcds use the project's `gcdU`/`normalizeR`, not CompPoly's `gcdMonic`.
+
+**Implemented. Every signed-off statement is proved, sorry-free, with the standard axioms only.**
+`risch` and `risch_sound` (P0's statement, S17 as amended) are proved too. Not merged and not
+tagged: the lead reviews the proved statements before `v0.4-sound`.
+
+| module | contents |
+|---|---|
+| `Risch/Run/Map.lean`, `Witness.lean`, `Stages.lean` | `pm`, `rm`; A0–A12: the executable witnesses (`GcdEvX`, `SplitEvX`, `ParamNormalDenomEvX`, rescaled A3/A5 with no `hnorm`), LinearConstraints, the bound, the divide-by-`g`/SPDE steps (`ChainStepX`), with check transfer and agreement |
+| `Risch/Run/Liou.lean` | A13–A22: `kernel_map`, `solve_map`, `constantSystem_map`, `liouInitX_agree`, `ansCheckX`, `ParamRdeAns.check_map_iff`, `junkAns`, `oracleL(_spec)`, `LStateX.next_agree`, `liouRunX_agree`, `liouQueriesX_agree`, `LStateX.toOut_agree` (equality form, via `HEq` on the row count), `reencodeX_agree`, `findW_agree`, `constFieldAns_map` |
+| `Risch/Run/Chain.lean` | the composite chain (M-2): `ChainEv`, `chain_sound`, `chain_hsound`, `chain_hvec` |
+| `Risch/Run/Pipeline.lean`, `PipelineSpec.lean` | the executable pipeline (failure channel; producers with `gcdU`/`divR` and an unscaled extended Euclid `xgcdUFuel`); `pipeline_spec`: a returned answer, mapped to any model, passes `Check` and spans, given that the oracle's answers span |
+| `Risch/Run/ParamAns.lean` | `paramAns` (base: `η₀ = 1`, oracle `constFieldAns 0`; log step: the pipeline with `paramAns` of the prefix; exp: `none`); `paramAns_spec` by induction; `MO_log_not_deriv`, `MO_log_noNewConstants`, `MO_exp_noNewConstants`, `MO_constantsAlgClosed` |
+| `Risch/Run/LimIntX.lean` | `LIAnswer`, `limitedIntegrateX` (array-based `solveArr` on the answer's rows with `c₀ = 1`), `limitedIntegrateX_fail`, `limitedIntegrateX_no`; `IPPStep`, `ippFromLI(_fail, _notElementary)` |
+| `Risch/Run/Residue.lean` | `rtResultantM`, `toPoly_rtResultantM`; `rm_num_denom_of_isReduced`, `hermiteReduceM_map` (A23), `residueInputsX(_spec)`, `ippEntryX(_some)`, `ippFromEntry(_none)`, `ippCheckX_map` (A24), `ippNextX_agree` (A25) |
+| `Risch/Run/PowerSums.lean`, `RootSum.lean`, `S14.lean` | S14′ on `Lvl n` and its soundness (done earlier on this branch) |
+| `Risch/Run/Run.lean` | the run: `logStage` (Hermite, the residue exit, the log part, the IPP entry), `ippLoop`, `stepRunG`, `baseRun`, `runX`; the **unverified** log-part producer `logPartX` |
+| `Risch/Run/Risch.lean` | S17 as amended (`UnknownReason` with `notYetImplemented`, `RischResult` with a certificate-free `notElementary`), `risch` |
+| `Risch/Run/RischSound.lean` | `logStage_no`, `logStage_ok`, `ippLoop_spec`, `stepRunG_no` (generic model `k(t)`), `runX_no` (the models, by induction), `integral_holds`, `RischResult.Holds`, **`risch_sound`** |
+
+**Points for the review.**
+1. **`UnknownReason`'s `parametricLogDeriv` payload** follows P0 (`(m) (hm : m + 1 ≤ n) (f w)`),
+   plus Q2's `notYetImplemented`. Appendix H v5 wrote an argument-free `UnknownReasonP10`. P10
+   never produces `parametricLogDeriv`, and P11 settles its payload. Please confirm the P0 shape.
+2. **The residue "no" exit also requires `deg d > 0`.** That is `toPoly_rtResultantM`'s
+   hypothesis `deg a < deg d`. A constant `d` has no log part, so nothing is lost.
+3. **The log-part producer is unverified** (P10.8: allowed until P10c):
+   - rational residues (by `fastRationalRoots`) give rational logs `(c, gcd(d, a − c·Dd))`;
+   - the remaining cofactor becomes one root sum, computed by a gcd over `K[z]/(R)` as if `R`
+     were irreducible;
+   - the root sums are checked by `rootOkG` inside the run, so `contribG_sound` applies;
+   - a zero divisor or a failed check answers `internalError`.
+4. **`rtResultantM` interpolates at `deg d + N + 1` points**, with `N = max(deg a, deg B)`. The
+   proved bound on `deg_z` is `deg d + N` (the Sylvester matrix is affine in `z`). The draft said
+   "≥ deg d + 1 points".
+5. **Soundness does not use the IPP check.** `ippLoop_spec` needs only `ippNextX_agree`:
+   subtracting a derivative never changes elementarity. `ippCheckX` only guarantees that the
+   degree decreases.
+6. **Unchanged from P10.13:** the chain needs `nB = N − drop ≥ 0`; otherwise the run answers
+   `internalError` (a P10c totality item).
+
+**Tests** (the merge conditions). Commands: `lake env lean Test/P10bPath.lean` (about 55 s) and
+`lake env lean Test/P10bS14.lean` (about 20 s), with 0 errors in each.
+- **Both path tests run through P10b's real stages and the real S14′ check**
+  (`Test/P10bPath.lean`):
+  - `∫ log x/(x + 1)`: LimitedIntegrate(`1/(x+1)`, `1/x`) answers **no**, and `risch` answers
+    `notElementary`. Honest controls: `∫ log x` (the `sol` answer, checked) and `∫ (log x)²`
+    answer `integral`.
+  - **M-1**, `∫ (1/(x((log x)² − 2)) + log x/(x + 1))`, with **Hermite executed at level 1**:
+    - Hermite returns `g = 0`, `r = 0` and `h = f`: the polynomial part stays in `h`, whose
+      denominator `t² − 2` is normal;
+    - `residueInputsX` splits `h` into `q = t/(x+1)`, `a = 1/x`, `d = t² − 2`;
+    - `rtResultantM` has the monic part `z² − 1/8`, with constant coefficients;
+    - the producer's root sum passes the real `rootSumOk`, and its `contrib` is the log part;
+    - the remainder is `t/(x+1)`;
+    - IPP's LimitedIntegrate answers no, and `risch` answers `notElementary`.
+
+    Honest control: `∫ 1/(x((log x)² − 2))` answers `integral`, with one root sum that passes
+    `checkTowerIntegral`.
+- **Forced failures answer `internalError`:**
+  - a failing LimitedIntegrate on the input that otherwise gives `no` (control: the real one
+    gives `no`);
+  - a broken oracle, and a wrong oracle answer (`junkAns`), make the pipeline fail (control: the
+    proved oracle succeeds).
+
+  Observation: LimitedIntegrate(`1/(x+1)`, `1/x`) queries only `y = 0`, on which `junkAns` is a
+  correct answer. That test therefore uses LimitedIntegrate(`1`, `1/x`), which queries
+  `(1, 0, −1)`.
+- **Degenerate rows:**
+  - `f = 0` at levels 0 and 1;
+  - `1/(x² − 2)` at level 0 (a root sum);
+  - `f ∈ k` at level 1 (straight to `down`);
+  - `∫ 1/(x log x)` (a rational log);
+  - an exp step (`notYetImplemented`).
+- **S14′ on the real check** (`Test/P10bS14.lean`):
+  - the honest certificates and their negative controls;
+  - the degenerate log terms;
+  - the L-3 forgeries `R = z`, `R = 1` and `(z − 1)²`, rejected. Each comes with a control:
+    a test-local copy of `rootOkG` with that one check switched off accepts the forgery;
+  - L-4's V1 and V2: accepted (sound), and rejected by `producerShape`;
+  - the producer's level-0 root sum, which is producer-shaped;
+  - M-1's root sum at level 1;
+  - `checkTowerIntegral_up` on a lifted certificate.
+- **Not covered:** P10.3's `∫ log(log x)` (`notElementary` through `down`) answers
+  `internalError` at level 2, which is sound but not the intended answer, and it takes about
+  2 minutes. It is left to P10c's totality work, and is not in the test files.
+- Lemma-map rows RISCH-50..58. The CompPoly bridge list gains F2's `X_toPoly`, `coeff_toPoly`
+  and `toPoly_neg`, and the run's `monic_toPoly_iff`, `toPoly_eq_zero_iff`,
+  `coeff_eq_zero_of_natDegree_lt`, `modByMonic_toPoly_eq_modByMonic` and `toPoly_mapRingHom`.
+
+**Full suite** (`~/scratch/fullsuite.sh` on `p10b-impl`, 2026-11-03), exit 0:
+- build: 2880 jobs;
+- no `sorry`;
+- import check: 94 files;
+- axiom audit: 2850 declarations and 25 CompPoly bridge declarations;
+- lemma map: 113 proved rows;
+- array timing: 6.8 s against the 30 s bound; the closure control timed out;
+- proclimit tests passed;
+- `Test/*.lean`: 0 failures;
+- both mutation checks: PASS.
+
+**Next:** stop before tagging `v0.4-sound`. The lead runs an independent review of the proved
+statements.
+
 ## P10a status (2026-11-03)
 
 **Signed off (lead, 2026-11-03):**
