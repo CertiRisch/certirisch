@@ -72,6 +72,7 @@ import Risch.Run.GcdWitSpec
 import Risch.Run.SplitWitSpec
 import Risch.Run.NdWitSpec
 import Risch.Run.PipeTotal
+import Risch.Run.PipelineTotal
 import Risch.Run.Liou
 import Risch.Run.Map
 import Risch.Run.ParamAns
