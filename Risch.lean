@@ -11,6 +11,7 @@ import Risch.Examples.Gaussian
 import Risch.Examples.Li
 import Risch.Examples.Positive
 import Risch.Linear.Arr
+import Risch.Linear.ArrQ
 import Risch.Linear.ConstantSystem
 import Risch.Linear.Solve
 import Risch.Monomial.AnyConstants
@@ -76,6 +77,7 @@ import Risch.Run.Risch
 import Risch.Run.RischSound
 import Risch.Run.RootSum
 import Risch.Run.Run
+import Risch.Run.ToRat
 import Risch.Run.S14
 import Risch.Run.Stages
 import Risch.Run.Witness

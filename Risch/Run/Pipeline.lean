@@ -1,6 +1,8 @@
 import Risch.Run.Liou
 import Risch.Tower.Frac
 import Risch.Rational.FastDiv
+import Risch.Run.ToRat
+import Risch.Linear.ArrQ
 
 /-!
 # The executable pipeline for one parametric RDE with `b = 0` (ADR 0005 P10b)
@@ -13,7 +15,8 @@ import Risch.Rational.FastDiv
 - the divide-by-`g` / SPDE loop;
 - the Liouvillian rounds;
 - the re-encoding (block (7.18));
-- `W` by the array-based `solve`.
+- `W` by the array-based `solve`, with the constant matrix eliminated over `ℚ` when its entries
+  read as rationals (O3, `solveSel`; the answer is the same, `solveSel_eq`).
 
 Every witness is produced here and **checked**. The answer is returned only if all checks and
 `ansCheckX` pass; otherwise the result is `none`, the failure channel (review H-1). The producers
@@ -178,7 +181,8 @@ def assemble (η₀ : K) {m : ℕ} (D : PipeData K m) (gr : Fin m → RatFn K) (
     fun l j => Frac.C ((ansRowsX S D.r D.steps).get l j), W⟩
 
 /-- **The executable pipeline.** `none` on any failed check (H-1). -/
-def pipeline (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M)) {m : ℕ}
+def pipeline [CharZero K] [ToRat K] (η₀ : K)
+    (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M)) {m : ℕ}
     (g : Fin m → Frac K) : Option (ParamRdeAns (Frac K) m) :=
   letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
   let gr : Fin m → RatFn K := fun i => (g i).1
@@ -190,7 +194,7 @@ def pipeline (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (Param
     let rows := ansRowsX S D.r D.steps
     let vec : Fin (m + (m + S.M)) → Frac K :=
       Fin.addCases (fun i => -g i) (fun j => (basisX η₀ D gr S hh j)′)
-    match Risch.Linear.solveArr (m + (m + S.M)) rows.length
+    match Risch.Linear.solveSel (Rat.castHom (Frac K)) ToRat.toRat? (m + (m + S.M)) rows.length
         (Risch.Linear.Arr.ofMatrix fun j l => Frac.C (rows.get l j)) (Array.ofFn vec) with
     | .inr _ => none
     | .inl W =>
@@ -199,7 +203,8 @@ def pipeline (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (Param
       else none
 
 /-- What `pipeline` returning `some` means. -/
-theorem pipeline_eq_some (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M))
+theorem pipeline_eq_some [CharZero K] [ToRat K] (η₀ : K)
+    (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M))
     {m : ℕ} (g : Fin m → Frac K) (ans : ParamRdeAns (Frac K) m)
     (h : pipeline η₀ oracle g = some ans) :
     ∃ S hh W, liouRunX η₀ oracle ((pipeData η₀ fun i => (g i).1).nB + 1)

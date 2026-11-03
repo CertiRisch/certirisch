@@ -1,6 +1,7 @@
 import Risch.Run.Residue
 import Risch.Run.S14
 import Risch.Rational.FastRoots
+import Risch.Run.ToRat
 
 /-!
 # The executable run on log towers (ADR 0005 P10b)
@@ -48,23 +49,13 @@ def monicConstB (R : Poly K) : Bool :=
 
 end ResTest
 
-/-! ## The log-part producer (unverified; root sums are checked by the run) -/
+/-! ## The log-part producer (unverified; root sums are checked by the run)
+
+`ToRat` (the rational reader) is in `Risch/Run/ToRat.lean`. -/
 
 section Producer
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
-
-/-- A constant of `K` read as a rational, if it is one (unverified helper). -/
-class ToRat (K : Type) where
-  toRat? : K → Option ℚ
-
-instance : ToRat ℚ := ⟨some⟩
-
-instance [ToRat K] : ToRat (Frac K) where
-  toRat? f :=
-    if f.1.num.natDegree = 0 ∧ f.1.den.natDegree = 0 then
-      ToRat.toRat? (f.1.num.coeff 0 / f.1.den.coeff 0)
-    else none
 
 /-- Reduction modulo `R` in `K[z]`. -/
 def eRed (RK e : Poly K) : Poly K := CPolynomial.modU e RK
@@ -272,15 +263,6 @@ def baseRun (f : Frac ℚ) : RunResG (Frac ℚ) :=
   | .err => .internalError
 
 /-! ## The tower -/
-
-/-- Reading a rational constant at level `n` (unverified helper). -/
-def lvlToRat : (n : ℕ) → Lvl n → Option ℚ
-  | 0 => ToRat.toRat? (K := Frac ℚ)
-  | n + 1 =>
-    letI : ToRat (Lvl n) := ⟨lvlToRat n⟩
-    ToRat.toRat? (K := Frac (Lvl n))
-
-instance (n : ℕ) : ToRat (Lvl n) := ⟨lvlToRat n⟩
 
 /-- Is every step a logarithm (decided). -/
 def _root_.Risch.Tower.isLogB : {n : ℕ} → Tower n → Bool

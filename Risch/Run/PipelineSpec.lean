@@ -190,7 +190,7 @@ end ChainCheck
 
 section Spec
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K]
   {k : Type*} [Field k] [CharZero k] [Differential k] [DecidableEq k]
 
 theorem pipeline_spec (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
