@@ -66,6 +66,7 @@ import Risch.Rde.WeakNorm
 import Risch.Run.Chain
 import Risch.Run.Liou
 import Risch.Run.Map
+import Risch.Run.ParamAns
 import Risch.Run.Pipeline
 import Risch.Run.PipelineSpec
 import Risch.Run.PowerSums
