@@ -3465,6 +3465,102 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 4 (2026-11-03): O3 and O4 implemented; remeasurement
+
+Branch `p10c-o34` (from `main` after the `p10c-exe-main` merge). **Not merged.**
+
+**O3** (`Risch/Linear/ArrQ.lean`):
+- `solveArrQ ι` runs `solveArr`'s recursion with the matrix over `ℚ` (pivot and multipliers in
+  `ℚ`); only the right-hand side and the back substitution are computed in `K`.
+- `ratWitnessOk` checks a rational witness entrywise. `solveSel` uses `solveArrQ` on a passing
+  witness (read by the unverified `ToRat.toRat?`), and `solveArr` otherwise.
+- Proved: `solveArrQ_map` (agreement with P6's `solve` on the mapped matrix), `solveArrQ_eq`,
+  `solveSel_eq` (agreement with `solveArr` for **any** reader), `ratWitnessOk_toMatrix`.
+- Call sites: the pipeline's final solve and `limitedIntegrateX`'s solve. `limitedIntegrateX_no`
+  rewrites by `solveSel_eq`.
+- `ToRat`/`lvlToRat` moved unchanged from `Risch/Run/Run.lean` to `Risch/Run/ToRat.lean`.
+
+**O4** (`Risch/Run/Reduce.lean`):
+- `reduceAns`, `SelOk` (as signed off: a constant `P` with `P·V = I`).
+- Proved: `reduceAns_check`, `reduceAns_spans`, `reduceAns_map`, `deriv_ratCast`, and
+  `reduceX_spec`: for **any** ring hom `ψ` into a characteristic-0 differential field, if the
+  mapped answer passes `Check` and spans, so does the mapped `reduceX` answer.
+- `paramAns` applies `reduceX g` to every `pipeline` answer. `paramAns_spec` (statement
+  unchanged) adds `reduceX_spec` at both cases.
+
+**Deviations from the drafts:**
+1. **`reduceAns` takes `(r′ : ℕ) (V : Fin r′ → …)`** instead of a `List`. Mapping a list changes
+   its length only propositionally, so `reduceAns_map` (needed for the model transfer) would
+   need heterogeneous equalities. Same meaning; `hspan` uses `Set.range V`.
+2. **The kernel is computed over `ℚ`** (`kernelArr` on the rational witness checked by
+   `ratWitnessOk`); `V` is its image. In the model, `kernel_map` identifies the mapped `V` with
+   the kernel of the mapped matrix, and `kernel_mem_subfield` shows its vectors are constant.
+   The draft said "`V := kernel` of the answer's `A`" without fixing the field; eliminating
+   over `Lvl n` would cost what O3 saves.
+3. **No `ansCheckX` re-check of the reduced answer.** `reduceX_spec` proves `Check` and `Spans`
+   with no hypothesis on `ψ` (not even `hD`), so the re-check would be redundant. The checklist
+   tests run `ansCheckX` on reduced answers anyway.
+4. **The executable selector** is over `ℚ`:
+   - `selQ` gives the free-column candidate, unverified;
+   - `selOkQ` checks `P·V = I` by multiplication;
+   - its image is constant by `deriv_ratCast`.
+5. **`pipeline`, `pipeline_eq_some` and `pipeline_spec` gain `[CharZero K] [ToRat K]` binders**
+   (for `Rat.castHom` and the reader). Their conclusions are unchanged. `paramAns_spec`,
+   `limitedIntegrateX_no`, `risch_sound` and the other signed-off statements are textually
+   unchanged.
+
+**Checklist results:**
+1. **Rule 9c:**
+   - O3: the rational matrix is a witness checked by `ratWitnessOk`; `solveSel_eq` holds for any
+     reader.
+   - O4: `V` is computed (the kernel); `P` is a witness checked by `selOkQ`; `ans` and `g` are the
+     stage's own data.
+   - No problem data is supplied.
+2. **Degenerate cases, machine-checked:**
+   - O3 (`Test/P10cO3.lean`):
+     - `m = 0`, `n = 0`, the zero matrix (with zero and nonzero right-hand sides), a zero first
+       column;
+     - a non-rational entry (fallback);
+     - forged witnesses (rule 9b): a lying reader rejected; a short row hiding a nonzero entry
+       rejected; a short row over a zero entry accepted correctly; extra entries beyond `n`
+       ignored with the same answer;
+     - a negative control for the agreement test itself.
+   - O4 (`Test/P10cO4.lean`):
+     - an empty kernel (`r′ = 0`, row `c₀ = 0`);
+     - `r = 0`, `s = 0` (kept), `m = 0`;
+     - a non-rational entry (kept) against its rational control (reduced);
+     - forged selectors rejected;
+     - a non-kernel `V` making `ansCheckX` fail, so the kernel hypothesis is needed.
+3. **Honest controls:**
+   - O3: a consistent system (solution checked) and an inconsistent one, both on the `ℚ` path.
+   - O4: four level-0 pipeline answers, reduced (for example `r = 5, s = 7` to `r′ = 1, s′ = 2`)
+     and still passing `ansCheckX`.
+   - LimitedIntegrate(`1/(x+1)`, `1/x`) is still `no` (`Test/P10bPath.lean`), and
+     LimitedIntegrate(`1`, `1/(x log x)`) is still `sol` (`slowtests`).
+4. **Stated lemmas:** RISCH-60, RISCH-61 in the lemma map.
+5. **Path:** `∫ log(log x)` through both solves and `reduceX` at levels 0 and 1 (`slowtests`).
+6. **Stand-ins:** none.
+
+**Remeasurement** (quiet machine, sequential, `scripts/proclimit.py`):
+
+| | compiled `slowtests` (4 checks) | interpreted `∫ log(log x)` + control | interpreted, all 4 checks |
+|---|---|---|---|
+| `main` (O2) | 189–191 s | 474 s | ≈ 32 min (8 + 13 + 11, "P10c status 2") |
+| + O3 | **55 s** (19.2 / 1.4 / 18.7 / 15.5 s) | **155 s** | not measured |
+| + O3 + O4 | **10 s** (3.2 / 1.4 / 2.5 / 2.9 s), peak RSS 74 MB | **37 s** | **100 s** (one file, with a negative-control guard) |
+
+The interpreted runs include about 10 s of import and elaboration. With O3 and O4, the 5-minute
+bound is met **interpreted** as well (37 s). The lead's decision (c) may therefore be revisited:
+moving the four checks back to `Test/` would cost about 100 s of interpreted CI time and remove the
+native build (≈ 7 min cold).
+
+**Asked of the lead (P10c sign-off point):**
+1. Review and merge `p10c-o34` (O3 + O4, with the deviations above).
+2. Keep the compiled runner (c), or move the four checks back to `Test/` now that they take
+   100 s interpreted.
+3. Sign off the completeness of the P10c acceptance (`∫ log(log x)` → `notElementary`, computed
+   path, no stand-ins), or name what P10c still owes.
+
 ## P10c status 3 (2026-11-03): the compiled slow tests (decision (c))
 
 **Lead's decisions** (after "P10c status 2"):

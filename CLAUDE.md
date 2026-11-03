@@ -217,7 +217,9 @@ Pointers only; the ADRs hold the decisions.
     (ConstantSystem on the LinearConstraints rows; "P10c status 1"); `∫ log(log x)` answers
     `notElementary`; profile and O1–O4 in "P10c status 1–2". Decision (c): the slow checks run
     compiled, `lake exe slowtests` (`Scripts/SlowTests.lean`, with a `--wrong` negative control;
-    CI caches the native objects; "P10c status 3"). O3, O4 signed off; O1 dropped.
+    CI caches the native objects; "P10c status 3"). O1 dropped. O3, O4 signed off and implemented on
+    `p10c-o34` (not merged; "P10c status 4"): `slowtests` 10 s, the acceptance test 37 s
+    interpreted.
 
 Need human decisions:
 
