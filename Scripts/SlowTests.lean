@@ -1,0 +1,111 @@
+import Risch
+
+/-!
+# Compiled slow tests (ADR 0005 "P10c status 3", lead's decision (c))
+
+`lake exe slowtests` runs the checks that are too slow for the interpreter (`lake env lean` on a
+`#guard` takes 8–13 min each; ADR 0005 "P10c status 2"). Each check computes an answer and
+compares it with the expected one, as the `#guard` it replaces did:
+
+- `accept`: `∫ log(log x)` on `ℚ(x)(log x)(log log x)` answers `notElementary` (the P10c
+  acceptance test, formerly `Test/P10cAccept.lean`);
+- `accept-control`: the honest control `∫ Ds = ∫ 1/(x log x)` answers `integral`;
+- `li-level1`: LimitedIntegrate(`1`, `1/(x log x)`) at level 1 answers `sol`, and the solution
+  satisfies `1 = Db + c/(x log x)`, `c′ = 0` (formerly the last `#guard` of `Test/P10cF1.lean`);
+- `irregular`: on the irregular tower `ℚ(x)(log x)(log x²)`, `∫ κ/(x+1)` answers
+  `notElementary` (the **current, wrong** answer, formerly in `Test/IrregularTower.lean`; P7 must
+  make it `invalidTower`, and then this expectation flips).
+
+Usage:
+- `slowtests`: run every check; exit 0 iff all match.
+- `slowtests --only NAME`: run one check.
+- `slowtests --wrong [--only NAME]`: **negative control** (CLAUDE.md rule 9). Each check is compared
+  with a deliberately wrong expectation; the runner must report a mismatch and exit 1. CI asserts
+  the exit code is 1.
+
+This is evaluated code, like `#guard` (not a kernel proof), compiled to native code instead of
+interpreted.
+-/
+
+-- Closed terms such as `risch T2 s` would otherwise be evaluated at program start, for every
+-- check, ignoring `--only` and the per-check timings.
+set_option compiler.extract_closed false
+
+open Risch Risch.Run
+open scoped Differential
+
+namespace SlowTests
+
+def kind {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
+  | .integral _ _ => "integral"
+  | .notElementary => "notElementary"
+  | .unknown .internalError => "internalError"
+  | .unknown .notYetImplemented => "notYetImplemented"
+  | .unknown _ => "unknown"
+  | .invalidTower _ => "invalidTower"
+
+def T0 : Tower 0 := Tower.base
+def x : Lvl 0 := Lvl.x 0
+def T1 : Tower 1 := T0.snoc (.log x (Lvl.x_ne_zero 0))
+def t : Lvl 1 := Lvl.t 0
+/-- `ℚ(x)(log x)(log log x)`. -/
+def T2 : Tower 2 := T1.snoc (.log t (Lvl.t_ne_zero 0))
+def s : Lvl 2 := Lvl.t 1
+
+/-- The irregular tower `ℚ(x)(t₁ = log x)(t₂ = log x²)` and `κ = t₂ − 2t₁` (see
+`Test/IrregularTower.lean`, which keeps the checks `D κ = 0`, `κ ≠ 0`). -/
+def X : Lvl 1 := Lvl.up x
+def X2 : Lvl 1 := X ^ 2
+theorem X2_ne : X2 ≠ 0 := pow_ne_zero _ ((map_ne_zero _).mpr (Lvl.x_ne_zero 0))
+def T2i : Tower 2 := T1.snoc (.log X2 X2_ne)
+def U (a : Lvl 1) : Lvl 2 := Lvl.up a
+def κ : Lvl 2 := Lvl.t 1 - 2 * U t
+
+def liCheck (_ : Unit) : String :=
+  letI : Differential (Lvl 1) := ⟨T1.D⟩
+  match limitedIntegrateX T1 1 (1 / (Lvl.up x * t)) with
+  | .sol b c =>
+    if (1 : Lvl 1) == b′ + c * (1 / (Lvl.up x * t)) && c′ == 0 then "sol, checked"
+    else "sol, check fails"
+  | .no => "no"
+  | .fail => "fail"
+
+/-- A check: its name, the computation, the expected answer, and a wrong answer for the negative
+control. -/
+structure Check where
+  name : String
+  run : Unit → String
+  expected : String
+  wrong : String
+
+def checks : List Check :=
+  [ ⟨"accept", fun _ => kind (risch T2 s), "notElementary", "integral"⟩,
+    ⟨"accept-control", fun _ => kind (risch T2 (T2.D s)), "integral", "notElementary"⟩,
+    ⟨"li-level1", fun u => liCheck u, "sol, checked", "fail"⟩,
+    ⟨"irregular", fun _ => kind (risch T2i (κ / (U X + 1))), "notElementary", "invalidTower"⟩ ]
+
+def parseArgs : List String → Bool × Option String
+  | [] => (false, none)
+  | "--wrong" :: rest => ((true, (parseArgs rest).2))
+  | "--only" :: n :: rest => ((parseArgs rest).1, some n)
+  | _ :: rest => parseArgs rest
+
+end SlowTests
+
+open SlowTests in
+def main (args : List String) : IO UInt32 := do
+  let (wrong, only) := parseArgs args
+  let sel := checks.filter fun c => only.all (· == c.name)
+  if sel.isEmpty then
+    IO.eprintln s!"slowtests: no check named {only}"
+    return 2
+  let mut ok := true
+  for c in sel do
+    let t0 ← IO.monoMsNow
+    let got := c.run ()
+    let want := if wrong then c.wrong else c.expected
+    let pass := got == want
+    ok := ok && pass
+    IO.println s!"{if pass then "PASS" else "FAIL"} {c.name}: got {got}, expected {want} \
+      ({(← IO.monoMsNow) - t0} ms)"
+  return if ok then 0 else 1
