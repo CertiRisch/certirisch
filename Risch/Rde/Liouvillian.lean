@@ -443,7 +443,7 @@ noncomputable def paramLiouvillianQueries (η₀ : k) {m : ℕ} (q : Fin m → k
 
 /-- **The Liouvillian stage is exact**, given that the answers to the queries it makes span (the
 hypothesis P10 discharges, row 7, at `b = 0`). It never answers "no". -/
-theorem paramLiouvillian_spec (η₀ : k) (_hη₀ : ∀ v : k, v′ ≠ η₀) {m : ℕ} (q : Fin m → k[X])
+theorem paramLiouvillian_spec (η₀ : k) {m : ℕ} (q : Fin m → k[X])
     (n : ℕ) (oracle : (M : ℕ) → (Fin M → k) → ParamRdeAns k M)
     (hspan : ∀ x ∈ paramLiouvillianQueries η₀ q n oracle, (oracle x.1 x.2).Spans 0 x.2) :
     match paramLiouvillian η₀ q n oracle with

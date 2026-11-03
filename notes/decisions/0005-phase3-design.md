@@ -2668,12 +2668,14 @@ three allowed.
    `limIntBound_sound`, cover level 0. The restricted `paramNoCancel2` is then not needed on the
    path. It is not implemented; with the general `paramNoCancel1/2` it moves to P11.
    `boundBase_param_sound` is proved but is likewise not needed on the path.
+   *Lead, 2026-11-03: P9 accepted, including this departure.*
 2. **Unused hypotheses.** The proofs do not use three hypotheses of the signed-off statements:
    - `hη₀` of `paramLiouvillian_spec`. The degree argument that needs it lives in
      `limIntBound_sound`.
    - `hh` and `hA` of `reencode_spans`.
 
-   They are kept, renamed `_hη₀`, `_hh` and `_hA`; the statements are unchanged.
+   *Lead, 2026-11-03 (signed off):* dropped from the statements, not kept renamed
+   (branch `p9-drop-unused-hyps`). Both lemmas are stronger as stated now.
 3. **Off-path stages move to P11**, with P9b:
    - `boundPrim`, `boundPrim_param_sound`;
    - `cancelPrimStage` and `RdeNoneCorrect`;
