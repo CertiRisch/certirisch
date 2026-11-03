@@ -103,23 +103,48 @@ def pipeChecks (η₀ : K) {m : ℕ} (g : Fin m → RatFn K) (nd : ParamNormalDe
     decide ((stepsEndX η steps nx.1 nx.2.1 q).1 = 1) &&
     decide ((stepsEndX η steps nx.1 nx.2.1 q).2.1 = 0)
 
+/-- The rows on `(c ; d)` (as `ChainEv.rows`). -/
+def innerRowsX {m : ℕ} (S : LStateX K m) (r : Fin m → Poly K) (steps : List (ChainStepX K m)) :
+    List (Fin (m + S.M) → K) :=
+  (S.rows.map (fun v => Fin.append (0 : Fin m → K) v) ++
+    (List.finRange m).map fun i => Fin.append (-(Pi.single i (1 : K))) (Pi.single (S.emb i) 1)) ++
+  ((polyRowsX r) ++ (stepsConsX steps).flatMap polyRowsX).map fun v => Fin.append v 0
+
 /-- The re-encoded rows on `(c ; d′ ; d)` (as `ChainEv.ansRows`). -/
 def ansRowsX {m : ℕ} (S : LStateX K m) (r : Fin m → Poly K) (steps : List (ChainStepX K m)) :
     List (Fin (m + (m + S.M)) → K) :=
-  let rows : List (Fin (m + S.M) → K) :=
-    (S.rows.map (fun v => Fin.append (0 : Fin m → K) v) ++
-      (List.finRange m).map fun i => Fin.append (-(Pi.single i (1 : K))) (Pi.single (S.emb i) 1)) ++
-    ((polyRowsX r) ++ (stepsConsX steps).flatMap polyRowsX).map fun v => Fin.append v 0
   (List.finRange m).map (fun i => Fin.append (-(Pi.single i 1)) (Fin.append (Pi.single i 1) 0)) ++
-    rows.map fun v => Fin.append (fun i => v (Fin.castAdd S.M i))
+    (innerRowsX S r steps).map fun v => Fin.append (fun i => v (Fin.castAdd S.M i))
       (Fin.append (0 : Fin m → K) (fun j => v (Fin.natAdd m j)))
 
-/-- **The executable pipeline.** `none` on any failed check (H-1). -/
-def pipeline (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M)) {m : ℕ}
-    (g : Fin m → Frac K) : Option (ParamRdeAns (Frac K) m) :=
-  letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+/-- The run's witnesses before the Liouvillian stage. -/
+structure PipeData (K : Type) [Field K] (m : ℕ) where
+  nd : ParamNormalDenomEvX K m
+  d : Poly K
+  qd : Fin m → Poly K
+  q : Fin m → Poly K
+  r : Fin m → Poly K
+  steps : List (ChainStepX K m)
+  μ : ℤ
+  nB : ℕ
+
+/-- The next problem after the normal denominator. -/
+def PipeData.nx (η₀ : K) {m : ℕ} (D : PipeData K m) (gr : Fin m → RatFn K) :
+    Poly K × Poly K × (Fin m → RatFn K) := ndNextX (CPolynomial.C η₀) D.nd gr
+
+/-- The final problem after the steps. -/
+def PipeData.fin (η₀ : K) {m : ℕ} (D : PipeData K m) (gr : Fin m → RatFn K) :
+    Poly K × Poly K × (Fin m → Poly K) :=
+  stepsEndX (CPolynomial.C η₀) D.steps (D.nx η₀ gr).1 (D.nx η₀ gr).2.1 D.q
+
+/-- The back-transform `(ρ, M)`. -/
+def PipeData.back (η₀ : K) {m : ℕ} (D : PipeData K m) (gr : Fin m → RatFn K) :
+    (Fin m → Poly K) × Poly K :=
+  stepsBackX (CPolynomial.C η₀) D.steps (D.nx η₀ gr).1 (D.nx η₀ gr).2.1 D.q
+
+/-- **Producing the witnesses** (unverified; all checked later). -/
+def pipeData (η₀ : K) {m : ℕ} (gr : Fin m → RatFn K) : PipeData K m :=
   let η := CPolynomial.C η₀
-  let gr : Fin m → RatFn K := fun i => (g i).1
   let nd := ndWit η gr
   let nx := ndNextX η nd gr
   let g₁ := nx.2.2
@@ -130,24 +155,71 @@ def pipeline (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (Param
   let steps := stepsWit η (2 * nx.1.natDegree + 2) nx.1 nx.2.1 q
   let μ := muX g₁
   let nB : ℕ := ((nd.h.natDegree : ℤ) + max 0 (1 - μ) - stepsDropX steps nx.1).toNat
-  let fin := stepsEndX η steps nx.1 nx.2.1 q
-  match liouRunX η₀ oracle (nB + 1) (liouInitX fin.2.2 nB) with
+  ⟨nd, d, qd, q, r, steps, μ, nB⟩
+
+/-- The re-encoded basis (block (7.18)). -/
+def basisX (η₀ : K) {m : ℕ} (D : PipeData K m) (gr : Fin m → RatFn K) (S : LStateX K m)
+    (hh : D.nd.h ≠ 0) : Fin (m + S.M) → Frac K :=
+  Fin.append (fun i => Frac.mk ⟨(D.back η₀ gr).1 i, D.nd.h, hh⟩)
+    (fun j => Frac.mk ⟨(D.back η₀ gr).2 * S.P j, D.nd.h, hh⟩)
+
+/-- The answer, given `W`. -/
+def assemble (η₀ : K) {m : ℕ} (D : PipeData K m) (gr : Fin m → RatFn K) (S : LStateX K m)
+    (hh : D.nd.h ≠ 0) (W : Fin (ansRowsX S D.r D.steps).length → Frac K) :
+    ParamRdeAns (Frac K) m :=
+  ⟨m + S.M, basisX η₀ D gr S hh, (ansRowsX S D.r D.steps).length,
+    fun l j => Frac.C ((ansRowsX S D.r D.steps).get l j), W⟩
+
+/-- **The executable pipeline.** `none` on any failed check (H-1). -/
+def pipeline (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M)) {m : ℕ}
+    (g : Fin m → Frac K) : Option (ParamRdeAns (Frac K) m) :=
+  letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+  let gr : Fin m → RatFn K := fun i => (g i).1
+  let D := pipeData η₀ gr
+  match liouRunX η₀ oracle (D.nB + 1) (liouInitX (D.fin η₀ gr).2.2 D.nB) with
   | none => none
   | some S =>
-    if hh : nd.h = 0 then none else
-    let back := stepsBackX η steps nx.1 nx.2.1 q
-    let basis : Fin (m + S.M) → Frac K := Fin.append
-      (fun i => Frac.mk ⟨back.1 i, nd.h, hh⟩) (fun j => Frac.mk ⟨back.2 * S.P j, nd.h, hh⟩)
-    let rows := ansRowsX S r steps
-    let A : Fin rows.length → Fin (m + (m + S.M)) → Frac K := fun l j => Frac.C (rows.get l j)
+    if hh : D.nd.h = 0 then none else
+    let rows := ansRowsX S D.r D.steps
     let vec : Fin (m + (m + S.M)) → Frac K :=
-      Fin.addCases (fun i => -g i) (fun j => (basis j)′)
+      Fin.addCases (fun i => -g i) (fun j => (basisX η₀ D gr S hh j)′)
     match Risch.Linear.solveArr (m + (m + S.M)) rows.length
-        (Risch.Linear.Arr.ofMatrix fun j l => A l j) (Array.ofFn vec) with
+        (Risch.Linear.Arr.ofMatrix fun j l => Frac.C (rows.get l j)) (Array.ofFn vec) with
     | .inr _ => none
     | .inl W =>
-      let ans : ParamRdeAns (Frac K) m :=
-        ⟨m + S.M, basis, rows.length, A, Risch.Linear.Arr.toVec rows.length W⟩
-      if pipeChecks η₀ gr nd d qd q r steps μ nB && ansCheckX 0 g ans then some ans else none
+      let ans := assemble η₀ D gr S hh (Risch.Linear.Arr.toVec _ W)
+      if pipeChecks η₀ gr D.nd D.d D.qd D.q D.r D.steps D.μ D.nB && ansCheckX 0 g ans then some ans
+      else none
+
+/-- What `pipeline` returning `some` means. -/
+theorem pipeline_eq_some (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M))
+    {m : ℕ} (g : Fin m → Frac K) (ans : ParamRdeAns (Frac K) m)
+    (h : pipeline η₀ oracle g = some ans) :
+    ∃ S hh W, liouRunX η₀ oracle ((pipeData η₀ fun i => (g i).1).nB + 1)
+        (liouInitX ((pipeData η₀ fun i => (g i).1).fin η₀ fun i => (g i).1).2.2
+          (pipeData η₀ fun i => (g i).1).nB) = some S ∧
+      ans = assemble η₀ (pipeData η₀ fun i => (g i).1) (fun i => (g i).1) S hh W ∧
+      pipeChecks η₀ (fun i => (g i).1) (pipeData η₀ fun i => (g i).1).nd
+        (pipeData η₀ fun i => (g i).1).d (pipeData η₀ fun i => (g i).1).qd
+        (pipeData η₀ fun i => (g i).1).q (pipeData η₀ fun i => (g i).1).r
+        (pipeData η₀ fun i => (g i).1).steps (pipeData η₀ fun i => (g i).1).μ
+        (pipeData η₀ fun i => (g i).1).nB = true ∧
+      (letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩;
+        ansCheckX 0 g ans = true) := by
+  unfold pipeline at h
+  dsimp only at h
+  split at h
+  · cases h
+  rename_i S hS
+  split at h
+  · cases h
+  rename_i hh
+  split at h
+  · cases h
+  rename_i W hW
+  split_ifs at h with hc
+  cases h
+  simp only [Bool.and_eq_true] at hc
+  exact ⟨S, hh, _, hS, rfl, hc.1, hc.2⟩
 
 end Risch.Run
