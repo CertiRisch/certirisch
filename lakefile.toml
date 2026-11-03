@@ -29,8 +29,8 @@ rev = "9be21b026e43ff9b032113dc9b766d2b17fd6c3c"
 name = "corpus"
 root = "Scripts.Corpus"
 
-# Compiled slow tests (ADR 0005 "P10c status 3", lead's decision (c)): `lake exe slowtests`.
-# Checks too slow for the interpreter; run by CI with a wrong-answer negative control.
+# Compiled slow tests (ADR 0005 "P10c status 3", "P10c status 5"): `lake exe slowtests`, an opt-in
+# profiling tool, not run by CI (the same checks run interpreted in `Test/`).
 [[lean_exe]]
 name = "slowtests"
 root = "Scripts.SlowTests"
