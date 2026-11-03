@@ -61,6 +61,9 @@ def ippNext (p : Poly k) (b c : k) : Poly k :=
 -- `∫ (log x)²`: `p = t²`
 #guard ippCheck (P [0, 0, 1]) x 0
 #guard ippNext (P [0, 0, 1]) x 0 == P [0, -2]
+-- `deg p = 0` (`ipp_next` without `hm`): `p = 1`, witness `(x, 0)`, `q₀ = x`, `p − Dq₀ = 0`
+#guard ippCheck (P [1]) x 0
+#guard ippNext (P [1]) x 0 == 0
 -- degenerate witness `(0, 0)` on `∫ log x`: rejected, and no reduction
 #guard !ippCheck (P [0, 1]) 0 0
 #guard (ippNext (P [0, 1]) 0 0).natDegree == 1

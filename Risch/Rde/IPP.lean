@@ -22,7 +22,7 @@ variable {k : Type*} [Field k] [CharZero k] [Differential k]
 
 local notation "𝒟" η => Differential.implicitDeriv η
 
-theorem ipp_next (η₀ : k) (p : k[X]) (hm : 0 < p.natDegree) (b c : k) (hc : c′ = 0)
+theorem ipp_next (η₀ : k) (p : k[X]) (b c : k) (hc : c′ = 0)
     (h : p.leadingCoeff = b′ + c * η₀) :
     (p - (𝒟 (C η₀)) (C (c / (p.natDegree + 1)) * X ^ (p.natDegree + 1) +
       C b * X ^ p.natDegree)).degree < p.natDegree := by

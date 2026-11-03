@@ -3182,8 +3182,9 @@ the draft for review, and their sign-off is P10b's.
 | `Risch/Linear/Arr.lean` | `kernelArr`, `solveArr`, `csStepArr`, `csAuxArr`, `constantSystemArr`. They follow P6's recursion and materialize each eliminated matrix with `Array.ofFn`. The agreement lemmas `kernelArr_eq`, `solveArr_eq` and `constantSystemArr_eq` are proved by the same recursion, so P6's `kernel_spec`, `solve_spec` and `constantSystem_spec` carry over |
 
 **Observations.**
-- `ipp_next` also holds for `deg p = 0`, so its hypothesis `hm` is not needed mathematically. It is
-  kept as signed off.
+- `ipp_next` also holds for `deg p = 0`, so its hypothesis `hm` is not needed mathematically.
+  *Lead, 2026-11-03 (signed off): dropped, since the proof did not use it (branch
+  `p10a-ipp-next-hm`; test `deg p = 0` in `Test/P10a.lean`).*
 - `hasElemAny_sub_logDeriv`'s `hu` is used, since the adjoined `log u` needs `u ≠ 0`. With
   `u = 0` the statement is trivially true (`logDeriv 0 = 0`).
 
