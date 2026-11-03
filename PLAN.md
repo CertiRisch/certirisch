@@ -412,6 +412,17 @@ Tasks:
 - [ ] Prove `unknown` is impossible for the advertised class.
 - [ ] exp/log smoke corpus (SymPy, Rubi, Bronstein); moved from Phase 0.
 
+Task estimates are in ADR 0005's task table. *P10 revised 2026-11-03 (lead):* the log-tower top
+level (IntegratePrimitive, the run, `risch_correct_logTower`) is estimated at **5,150–8,350
+lines and 17–28 weeks**; the earlier figure was ~1,200 lines and 4–6 weeks. It is split into:
+- **P10a**: model lemmas, the spanning induction, and array-based elimination (5–8 weeks);
+- **P10b**: the executable run and `risch_sound` (6–9 weeks), followed by the milestone tag
+  `v0.4-sound`;
+- **P10c**: totality and the root-sum producer (6–11 weeks).
+
+Each part has its own sign-off (ADR 0005 "P10 design", P10.8). Phase 3's 9–18 months has not
+been re-totaled.
+
 Exit criteria (lead's decision 2026-10-30, ADR 0005 D7, Q1, Q3): `risch` is
 sound on the full exp/log tower class, and total (never `unknown`) on log
 towers; on towers with exponentials it may return `unknown` only when

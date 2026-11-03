@@ -694,7 +694,7 @@ ends with:
 | P7.5 | **Redesign the negative certificate tree (S16), before P8** (review M-2). Node kinds for: (a) RDE and parametric-RDE non-existence in `k`, including PolyRischDECancelPrim's recursive `RischDE(b, lc(c))` (p.212) and NoCancel2's hand-back; (b) limited-integration non-existence, e.g. IntegratePrimitive's (5.13) failure (p.158); (c) negative answers of recognition oracles inside degree bounds (RdeBoundDegreePrim, ParamRdeBoundDegreePrim, pp.198, 228); coefficients in `k`, with ConstantSystem (pp.224–225) only as the last step; every node tied to `f` by its evidence (normal denominator, bound, SPDE data with Bézout evidence, ADR 0003 §6). Sanity test above level 0: `¬∫ log(log x)`. **Also (M-1 decision):** the `unknown` evidence, a checked reduction chain from `f` to the cited parametric-log-derivative instance, reusing the reduction nodes, with `risch_unknown_sound` elaborated. The task must produce an implementation estimate for this chain; if disproportionate, report (fallback: the per-example caveat). **Also (review P2–P3 I-4):** state and prove that `HasElementaryIntegralAnyConstants` is invariant under a differential `C`-isomorphism, the lemma that carries negative claims through `Realization.equivModel` | P0 | design written; statements elaborated; estimate; **its own sign-off** | — | 2–3 (design only) |
 | P8 | RDE, shared stages: weak normalization, normal denominator, SPDE, NoCancel1/2, base-case bound (Thms 6.1.1–6.1.2, 6.4.1, Lemma 6.5.1, Cor. 6.3.1). Before the first negative claim is transferred: the invariance of `HasElementaryIntegralAnyConstants` under a differential `C`-isomorphism (review P2–P3 I-4; designed in P7.5) | P4, P6 | proved; tests over `ℚ(x)` | ~1,800 | 6–9 |
 | P9 | Parametric RDE, limited integration (Thm/Cor. 7.2.1, LinearConstraints, ParSPDE), primitive cancellation, primitive bounds (Lemmas 6.3.2–6.3.3); CancelPrim (G3) | P8 | proved; tests | ~2,200 | 8–12 |
-| P10 | IntegratePrimitive (Thms 5.8.1–5.8.2); top-level recursion with termination; `risch_correct_logTower` | P5, P9 | `v0.4` headlines | ~1,200 | 4–6 |
+| P10 | IntegratePrimitive (Thms 5.8.1–5.8.2); top-level recursion with termination; `risch_correct_logTower`. *Revised 2026-11-03 (lead): split into P10a (model lemmas, row 7, array-based elimination), P10b (executable run, `risch_sound`; tag `v0.4-sound`), P10c (totality, root-sum producer); see "P10 design", P10.8* | P5, P9 | `v0.4` headlines | 5,150–8,350 (was ~1,200) | 17–28 (was 4–6) |
 | P11 | Exponential case: special denominator, bound, CancelExp, the §7.3 heuristic (sound "failed"), IntegrateHyperexponential (Thms 5.9.1–5.9.2) | P10 | sound, as in the exit | ~2,000 | 7–11 |
 | P12 | **Moved earlier (after P2f and P1b).** The full positive certificate over integer data (`checkTowerIntegralK`, S22), `NonElemCert` as redesigned in P7.5, checkers, end-to-end soundness. **Compact encoding** of the evidence (`Packed`, one `Nat`, decoded in the kernel); measured on the P1b sizes, including level 2 at `k = 13`, where nested literals took over 120 s to elaborate. *P1b review 2, L-5:* the body must check `q ≠ 0`, `un ≠ 0`, `ud ≠ 0` and `vden ≠ 0` for every log term and the rational part. A checker that clears denominators would otherwise turn `q/0 = 0` or `logDeriv 0 = 0` into `0 = 0`. Each check needs its own forgery control, defined as a `…Parts` conjunct under `mutation_checkers.py`. The integrand stays readable (`FExpr`). Per-example theorems through the reference algorithm wait for P10/P11 | P2f, P7.5 (negative part) | proved; mutation tests; encoding measured | ~1,800 | 6–8 |
 | P13 | Corpus: exp/log smoke set (SymPy's `risch` tests, Bronstein's examples), with licences recorded; run through the practical tool (P14 + checker), completeness measured and logged | P12, P14 | runs; results logged | ~400 | 1–2 |
@@ -2658,7 +2658,8 @@ against the library (no errors; proofs `sorry`).
 
 `risch T f` on `Lvl n`, by recursion on `n`:
 - **`n = 0`**: rational integration (Phase 1, `integrateRational`), re-expressed as a
-  `RischResult`.
+  `RischResult`. *Corrected in P10.7:* when `R` does not split over `ℚ`, the root-sum producer
+  runs at level 0 as well.
 - **`n + 1`, `log` step** (IntegratePrimitive, p.160), with `k = Lvl n` and `Dt = η₀ = Du/u`:
   1. HermiteReduce (P4): `f = Dg₁ + h + r`, with `h` simple and `r` reduced.
   2. ResidueReduce (P5): if the monic part of the Rothstein–Trager resultant has a
@@ -2793,7 +2794,7 @@ That totals **3,700–6,200 lines, 12–20 weeks**. The range is driven by Q3.
      unaffected, and `risch_ne_internalError` stays true;
    - **(b):** `unknown .internalError` on exp steps, with `risch_ne_internalError` false until
      P11.
-3. **Q3, the root-sum producer (totality).** D5 lets the producer compute root sums however it
+3. **Q3, the root-sum producer (totality).** *Superseded by P10.7, which recommends (b′).* D5 lets the producer compute root sums however it
    likes; totality needs a **proved** producer. Options:
    - **(a) recommended:** factor the monic resultant `R ∈ ℚ[z]` into irreducibles over `ℚ`
      (a new ℚ-factorization with a correctness proof; or Phase 1's rational-root path where it
@@ -2816,6 +2817,157 @@ That totals **3,700–6,200 lines, 12–20 weeks**. The range is driven by Q3.
    - **P10c**, totality and the root-sum producer.
 
    `risch_correct_logTower` lands with P10c.
+
+### P10.6 Lead's decisions (2026-11-03)
+
+- **P9 accepted**, including level 0 through `paramLiouvillian` with `η₀ = 1`.
+- **Unused hypotheses dropped** (signed off): `hη₀` from `paramLiouvillian_spec`, and `hh` and
+  `hA` from `reencode_spans`. They are not kept renamed. Done on branch `p9-drop-unused-hyps`.
+- **New task: array-based elimination** (P10a.1). It replaces P6's closure-based `kernel` and
+  `constantSystem`, carrying over their spec lemmas, so that the reference algorithm computes
+  kernels at realistic sizes. It comes with a timing test on the 10-column system from P9's
+  path tests.
+- **Q1: agreed.** S14′ is defined on `Lvl n`, with D5's root-sum evidence.
+- **Q2: (a), with conditions.**
+  - `UnknownReason.notYetImplemented` is used for exp steps.
+  - The log-tower totality theorem must prove that it never occurs on log towers, with a test:
+    a log-tower example provably not answered `notYetImplemented`. The control is an exp
+    tower that is answered `notYetImplemented`, which shows the test is not vacuous.
+  - P11 removes the constructor; P11's sign-off checks that it is gone.
+- **Q3: assess first** (P10.7).
+- **Q4: nothing more for P10.** The README already states it: "Both will be meaningful only for
+  regular towers until the tower check (ADR 0005, task P7) is done: the correctness theorem
+  takes regularity (no new constants) as a hypothesis, and on an irregular tower an answer may
+  be wrong." No change is needed.
+- **Q5: split** into P10a, P10b and P10c, each with its own sign-off, and a milestone tag after
+  P10b (P10.8). PLAN.md's P10 estimate is updated. An independent review of the P10 design comes
+  before the final sign-off.
+
+### P10.7 Q3 assessment: the root-sum producer
+
+**Setting.** After ResidueReduce at level `n + 1` (`k = Lvl n`), the monic resultant is
+`R ∈ ℚ[z]`; the constants of a regular tower are `ℚ`. The producer emits root sums `(Rⱼ, Sⱼ)`
+with D5's evidence. Two facts frame the choice:
+- **Soundness never depends on the producer.** S14′'s check (D5) needs neither irreducibility
+  nor squarefreeness of `Rⱼ` (D5, review M-3).
+- **Only totality does.** Totality needs a proof that the producer always emits evidence that
+  passes, on every regular log tower.
+
+**Correction to P10.1 (level 0).** P10.1's "`n = 0`: Phase 1" breaks totality. `integrateRational`
+returns `needsAlgebraicExtension` when `R` does not split over `ℚ` (e.g. `∫ 1/(x² − 2)`), and
+that is not a `RischResult`. At level 0 the run uses Phase 1 when `R` splits, and otherwise the
+same root-sum producer with `k = ℚ`, `t = x`. The producer is generic over a computable field `k`,
+and `rothsteinTrager_monomial` is generic in `k`. So this adds no new code, only the path test
+`∫ 1/(x² − 2)`.
+
+**Does "factor over `ℚ`" need a verified irreducible factorization?**
+- **For soundness, no**, by the first fact above.
+- **For totality, yes, in option (a)** as proposed. Euclid in `k[z]/(Rᵢ)[t]` inverts leading
+  coefficients. Only irreducibility of `Rᵢ` over `k` guarantees that every nonzero coefficient it
+  meets is invertible. (Irreducibility over `k` is the same as over `ℚ`, by the core lemma
+  below.)
+- **A reducible modulus can block the run.** It meets a zero divisor whenever the degree of
+  `gcd(d, a − α·Dd)` differs between the roots `α` of `Rᵢ`. Example:
+  `f = 1/x + 2/(x − 1) + 2/(x − 2)` has residues `1, 2, 2`, and
+  `R ∝ (z − 1)(z − 2)²`, with squarefree part `(z − 1)(z − 2)`. The gcd is `x` at `z = 1` and
+  `(x − 1)(x − 2)` at `z = 2`. So Euclid modulo `(z − 1)(z − 2)` meets a leading coefficient
+  vanishing at one root only.
+- **Hence an unverified factorization alone gives no totality.** Handling the blocked case means
+  splitting, which is option (b).
+
+**The common core (every option): 700–1,100 lines.**
+1. **Squarefree part of `R`.** Phase 1's Yun (`squarefreeFactor`, proved) supplies it. The trace
+   counts multiplicity, while Rothstein–Trager sums over distinct residues. (50–100)
+2. **`ℚ` is algebraically closed in `k` on a regular tower.** Consequence: a monic divisor in
+   `k[z]` of `R ∈ ℚ[z]` lies in `ℚ[z]`. In the model, its coefficients are polynomials in the
+   roots, hence constants, hence in `ℚ`. (100–200)
+3. **Per-root evidence makes S14′ pass.**
+   - The evidence is a set of identities modulo `Rⱼ`:
+     - `S·Q₁ ≡ d`;
+     - `S·Q₂ ≡ a − z·Dd`;
+     - `U·d + V·(a − z·Dd) ≡ S`;
+     - `S` monic in `t`.
+   - From these, evaluation gives "`S(α) = gcd(d, a − α·Dd)` at every root `α`".
+   - Next, `rothsteinTrager_monomial` must be restated as a sum over the distinct roots of `R`.
+     The proved statement gives a list `cs` with the gcd property; the restatement needs that
+     `cs` ranges over the roots and that roots with trivial gcd contribute 0.
+   - Finally, "the identity holds at every root of squarefree `R`" becomes the trace identity
+     modulo `R`, by interpolation.
+   
+   (400–600)
+4. **D5's evidence.** The inverse of `S` modulo `R` comes from an extended gcd in `Lvl n[z]`
+   (`S(α) ≠ 0` at every root, so it is a unit). The reduction `g + R·H` comes from division by
+   the monic `R`. Both need correctness proofs. (150–250)
+
+**Options, each including the core:**
+
+| option | producer-specific part | lines (total) | runtime | totality depends on |
+|---|---|---|---|---|
+| **(a)** verified factorization, then field Euclid in `k[z]/(Rᵢ)` | a verified complete factorizer over `ℚ`, plus a computable field `k[z]/(Rᵢ)` (inverse by extended gcd; field proof from irreducibility, 200–400). With **Kronecker's method**: interpolation at `⌊deg/2⌋ + 1` points, divisor enumeration, Gauss's lemma, completeness of the search (1,000–1,500). With **Zassenhaus/van Hoeij**: Hensel lifting, recombination, coefficient bounds (my guess is 4,000+; the Isabelle/HOL Berlekamp–Zassenhaus development was a multi-paper effort, size not checked, *unverified*) | Kronecker 1,900–3,000; Zassenhaus 4,700+ | Kronecker: exponential in `deg R` | the verified factorizer |
+| **(b)** dynamic evaluation in `k[z]/(R)` | <ul><li>extended Euclid in `(k[z]/(R))[t]`, testing each leading coefficient `c` by an extended gcd of `c` and `R` in `k[z]`;</li><li>the test returns an inverse (Bézout `u·c + v·R = 1`) or a proper monic divisor `G`;</li><li>`G ∈ ℚ[z]` by core 2, checked; a coefficient outside `ℚ` means an irregular tower, answered `unknown .internalError`, impossible on regular towers;</li><li>on a split, restart on `G` and `R/G`.</li></ul> Proofs: Euclid over a commutative ring with unit leading coefficients (300–500); the split recursion, termination on `(deg R, deg_t)`, invariant `Π Rⱼ = R` (250–450) | 1,250–2,050 | polynomial; no factoring | nothing beyond (b) |
+| **(b′)** (b) with unverified factor witnesses | <ul><li>factors `R₁ … R_s` from any factorizer, checked by product: `Π Rᵢ = sqfree(R)`, each nonconstant;</li><li>a failed check discards the witness and uses `[R]`, never `unknown`;</li><li>(b) then runs on each `Rᵢ` and never splits when `Rᵢ` is irreducible.</li></ul> (+100–200) | **1,350–2,250** | polynomial; fewer splits | nothing beyond (b); witness quality affects only speed and output shape |
+| **(c)** Lazard–Rioboo–Trager | subresultant theory (Mathlib has none; G5) | 2,000–3,500 | polynomial | the subresultant theory |
+
+**No complete irreducibility certificate exists to rescue (a) cheaply.** Certificates such as
+"irreducible mod `p`" or degree patterns across primes are incomplete: `z⁴ + 1` is irreducible
+over `ℚ` but factors modulo every prime. So totality cannot rest on them.
+
+**Revised recommendation: (b′).**
+- **This reverses P10.5's recommendation.** P10.5 called (b)'s proof "harder". That is wrong under
+  the witness architecture: the output of (b) is checked by the core's per-root evidence. No
+  specialization lemma about the run is needed. Its extra proof is a ring Euclid and a split
+  recursion, smaller than any verified factorizer.
+- **The factor source for P10** is Phase 1's rational-root finder (`fastRationalRoots`, each root
+  checked exactly), which supplies the linear factors; the rest of `R` is kept whole. A full
+  unverified factorizer is optional and later: code only, no proofs.
+- **Output shape.** Without irreducible factors, a root sum may be indexed by a reducible `Rⱼ`.
+  That is correct (D5 sums over all roots), only less canonical for display.
+
+### P10.8 Revised split and estimate
+
+Each part has its own sign-off. The estimate uses P10.4's rate (about 310 lines a week) and
+replaces P10.4's totals.
+
+**P10a: model lemmas, row 7, and array-based elimination.** 1,500–2,350 lines, 5–8 weeks.
+
+| item | lines |
+|---|---|
+| P10a.1: array-based `kernel` and `constantSystem` (P6). The spec lemmas carry over through an equality with the closure versions, or are reproved. Timing test: the 10-column system from P9's path tests, under `proclimit` (bound to fix with the measurement; proposed 10 s). The P9 path tests then compute their kernels directly; the witness certification stays as a cross-check | 400–800 |
+| `ipp_no`, `ipp_next`, `hasElemAny_sub_deriv`, `down_iff` | 600–800 |
+| `paramAnsModel`, `paramAnsModel_spec` (row 7) | 400–600 |
+| tests: degenerate rows for these lemmas; honest controls for `ipp_no` (`∫ log x`, `∫ (log x)²`) | 100–150 |
+
+**P10b: the executable run, proved sound.** 1,750–2,750 lines, 6–9 weeks. Root sums come from an
+unverified producer and are checked by S14′, so `integral` answers are sound. A producer failure
+answers `unknown .internalError`, which is allowed until P10c.
+
+| item | lines |
+|---|---|
+| executable stages on `Lvl n` and transfer lemmas | 800–1,200 |
+| S14′ (`TowerIntegralCert`, `checkTowerIntegral`) and its soundness; S14/S22 sanity tests and forgeries F1–F4 | 500–800 |
+| S17 change: `UnknownReason.notYetImplemented` (exp steps); `risch`, `risch_sound` | 300–500 |
+| path tests (P10.3 item 5, plus level-0 `∫ 1/(x² − 2)`) and controls | 150–250 |
+
+**Milestone tag after P10b:** proposed `v0.4-sound`. The reference run on log towers is proved
+sound; totality is not yet proved. The tag needs the full suite to pass.
+
+**P10c: totality.** 1,900–3,250 lines, 6–11 weeks.
+
+| item | lines |
+|---|---|
+| the root-sum producer (b′), the common core, and their correctness | 1,350–2,250 |
+| producer correctness on `Lvl n`: division, extended gcd, `solve` and the array kernel always pass their checks | 300–600 |
+| `risch_ne_unknown_of_logTower` (so neither `notYetImplemented` nor `internalError` occurs on log towers), `risch_correct_logTower` | 200–300 |
+| tests: the `notYetImplemented` test and its exp-tower control (Q2) | 50–100 |
+
+**P10 total: 5,150–8,350 lines, 17–28 weeks** (P10.4 said 3,700–6,200 and 12–20). The increase
+comes from four places:
+- the array task (+400–800, new);
+- producer correctness, now itemized (+300–600; it was implicit before);
+- the root-sum common core (item 3 above was missing from P10.4's 600–1,500 row);
+- level-0 root sums.
+
+Phase 3's overall 9–18 months has not been re-totaled.
 
 ## P9 status (2026-11-02)
 
