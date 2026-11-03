@@ -155,6 +155,12 @@ review, and include the results in the ADR:
    output (instead of computing it) only temporarily. Record each
    stand-in in the ADR, and re-run the test with the computed output
    before signing off that stage's completeness.
+7. **Failure-site table.** Every row of the ADR's failure-site table
+   names, in its "excluded by" cell, at least one lemma declared in the
+   draft file, and every Lean name it cites exists (draft or `Risch/`).
+   Run `python3 scripts/check_failure_sites.py <ADR> --section "<status
+   heading>" --draft <draft.lean>` and include its output (P10c review
+   H-1: three rows were folded into one lemma and signed off on prose).
 
 ## Lean conventions
 
@@ -235,8 +241,8 @@ Pointers only; the ADRs hold the decisions.
     `notElementary`; profile and O1–O4 in "P10c status 1–2". O1 dropped; O3, O4 implemented and
     merged ("P10c status 4"); the acceptance test (37 s interpreted) is signed off as complete,
     and the slow checks are back in `Test/` (`lake exe slowtests` is an opt-in tool, not in CI;
-    "P10c status 5"). Next: `paramAns_isSome`, the (b′) root-sum producer,
-    `risch_ne_unknown_of_logTower`, `risch_correct_logTower`.
+    "P10c status 5"). Part 2 (totality, the (b′) producer) drafted for sign-off ("P10c status
+    6", Appendix I); the fuzz batch found three `internalError` inputs (`Test/P10cTotality.lean`).
 
 Need human decisions:
 

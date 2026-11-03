@@ -58,6 +58,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "lemma map selftest" 1 python3 scripts/test_check_lemma_map.py
     step "lemma map" 1 python3 scripts/check_lemma_map.py
     step "fullsuite selftest" 1 ./scripts/test_fullsuite.sh
+    step "failure-site check selftest" 1 python3 scripts/test_check_failure_sites.py
     step proclimit 1 python3 scripts/test_proclimit.py
     # correctness files in parallel (per-job memory cap), then the timing-sensitive
     # files sequentially; prints FAIL/ERR lines and "tests fail=0|1"
