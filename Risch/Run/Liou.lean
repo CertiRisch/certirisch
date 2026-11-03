@@ -574,6 +574,65 @@ theorem constFieldAns_map (φ : K →+* L) (b : K) {m : ℕ} (g : Fin m → K) :
     refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp
   · funext l; fin_cases l; simp
 
+omit [DecidableEq K] in
+/-- **(C) A19, the equality form** (as signed off): the executable output, mapped, is the model
+output. The row count agrees only propositionally (`List.length_map`), hence the `HEq` step. -/
+theorem LStateX.toOut_agree (φ : K →+* L) {m : ℕ} (S : LStateX K m) :
+    S.toOutX.toModel φ = (S.toModel φ).toOut := by
+  obtain ⟨M, e, P, Q, rows⟩ := S
+  simp only [ParamPolyOutX.toModel, LStateX.toOutX, LState.toOut, LStateX.toModel]
+  have hlen : rows.length = (rows.map fun v j => φ (v j)).length := (List.length_map _).symm
+  congr 1
+  · rw [hlen]
+  · refine Function.hfunext (by rw [hlen]) fun l l' hl => ?_
+    have hv : (l : ℕ) = l' := (Fin.heq_ext_iff (by rw [hlen])).mp hl
+    apply heq_of_eq
+    revert l' hv hl
+    refine Fin.addCases (fun a => ?_) (fun i => ?_) l <;> intro l' hl hv
+    · have hl' : l' = Fin.castAdd m ⟨a, by rw [← hlen]; exact a.2⟩ := by
+        ext; simpa using hv.symm
+      subst hl'
+      funext j
+      simp only [Fin.append_left]
+      refine Fin.addCases (fun i' => ?_) (fun i' => ?_) j
+      · simp
+      · simp only [Fin.append_right, List.get_eq_getElem, List.getElem_map]
+    · have hl' : l' = Fin.natAdd (rows.map fun v j => φ (v j)).length i := by
+        ext; simp at hv ⊢; omega
+      subst hl'
+      funext j
+      simp only [Fin.append_right]
+      refine Fin.addCases (fun i' => ?_) (fun i' => ?_) j
+      · simp only [Fin.append_left, Pi.neg_apply]
+        by_cases h : i' = i <;> simp [Pi.single_apply, h]
+      · simp only [Fin.append_right]
+        by_cases h : i' = e i
+        · subst h
+          erw [Pi.single_eq_same, Pi.single_eq_same, map_one]
+        · erw [Pi.single_eq_of_ne h, Pi.single_eq_of_ne h, map_zero]
+
+/-- **(C) A20.** The re-encoding (block (7.18)): the basis `Rᵢ/h`, `Hⱼ/h` as fractions, the rows
+entrywise. -/
+def reencodeX {m r s : ℕ} (R : Fin m → Poly K) (H : Fin r → Poly K) (h : Poly K) (hh : h ≠ 0)
+    (A : Fin s → Fin (m + r) → K) : (Fin (m + r) → RatFn K) × (Fin s → Fin (m + r) → K) :=
+  (Fin.append (fun i => ⟨R i, h, hh⟩) (fun j => ⟨H j, h, hh⟩), A)
+
+theorem reencodeX_agree (φ : K →+* L) {m r s : ℕ} (R : Fin m → Poly K) (H : Fin r → Poly K)
+    (h : Poly K) (hh : h ≠ 0) (A : Fin s → Fin (m + r) → K) :
+    (∀ i, rm φ ((reencodeX R H h hh A).1 (Fin.castAdd r i)) =
+      algebraMap L[X] (RatFunc L) (pm φ (R i)) / algebraMap L[X] (RatFunc L) (pm φ h)) ∧
+    (∀ j, rm φ ((reencodeX R H h hh A).1 (Fin.natAdd m j)) =
+      algebraMap L[X] (RatFunc L) (pm φ (H j)) / algebraMap L[X] (RatFunc L) (pm φ h)) :=
+  ⟨fun i => by simp only [reencodeX, Fin.append_left]; exact rm_eq φ _,
+    fun j => by simp only [reencodeX, Fin.append_right]; exact rm_eq φ _⟩
+
+/-- **(C, M) A21.** `W` by `solve` commutes with `φ` (A14). -/
+theorem findW_agree (φ : K →+* L) [DecidableEq L] {s N : ℕ} (A : Matrix (Fin s) (Fin N) K)
+    (vec : Fin N → K) :
+    (Risch.Linear.solve N s A.transpose vec).map (fun x j => φ (x j)) (fun y i => φ (y i)) =
+      Risch.Linear.solve N s (fun i j => φ (A.transpose i j)) (fun i => φ (vec i)) :=
+  solve_map φ N s A.transpose vec
+
 end Out
 
 end Risch.Run
