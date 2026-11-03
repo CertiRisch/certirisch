@@ -694,7 +694,7 @@ ends with:
 | P7.5 | **Redesign the negative certificate tree (S16), before P8** (review M-2). Node kinds for: (a) RDE and parametric-RDE non-existence in `k`, including PolyRischDECancelPrim's recursive `RischDE(b, lc(c))` (p.212) and NoCancel2's hand-back; (b) limited-integration non-existence, e.g. IntegratePrimitive's (5.13) failure (p.158); (c) negative answers of recognition oracles inside degree bounds (RdeBoundDegreePrim, ParamRdeBoundDegreePrim, pp.198, 228); coefficients in `k`, with ConstantSystem (pp.224–225) only as the last step; every node tied to `f` by its evidence (normal denominator, bound, SPDE data with Bézout evidence, ADR 0003 §6). Sanity test above level 0: `¬∫ log(log x)`. **Also (M-1 decision):** the `unknown` evidence, a checked reduction chain from `f` to the cited parametric-log-derivative instance, reusing the reduction nodes, with `risch_unknown_sound` elaborated. The task must produce an implementation estimate for this chain; if disproportionate, report (fallback: the per-example caveat). **Also (review P2–P3 I-4):** state and prove that `HasElementaryIntegralAnyConstants` is invariant under a differential `C`-isomorphism, the lemma that carries negative claims through `Realization.equivModel` | P0 | design written; statements elaborated; estimate; **its own sign-off** | — | 2–3 (design only) |
 | P8 | RDE, shared stages: weak normalization, normal denominator, SPDE, NoCancel1/2, base-case bound (Thms 6.1.1–6.1.2, 6.4.1, Lemma 6.5.1, Cor. 6.3.1). Before the first negative claim is transferred: the invariance of `HasElementaryIntegralAnyConstants` under a differential `C`-isomorphism (review P2–P3 I-4; designed in P7.5) | P4, P6 | proved; tests over `ℚ(x)` | ~1,800 | 6–9 |
 | P9 | Parametric RDE, limited integration (Thm/Cor. 7.2.1, LinearConstraints, ParSPDE), primitive cancellation, primitive bounds (Lemmas 6.3.2–6.3.3); CancelPrim (G3) | P8 | proved; tests | ~2,200 | 8–12 |
-| P10 | IntegratePrimitive (Thms 5.8.1–5.8.2); top-level recursion with termination; `risch_correct_logTower`. *Revised 2026-11-03 (lead): split into P10a (model lemmas, row 7, array-based elimination), P10b (executable run, `risch_sound`; tag `v0.4-sound`), P10c (totality, root-sum producer); see "P10 design", P10.10* | P5, P9 | `v0.4` headlines | 6,450–10,950 (P10.10, after the design review; was ~1,200) | 22–35 (was 4–6) |
+| P10 | IntegratePrimitive (Thms 5.8.1–5.8.2); top-level recursion with termination; `risch_correct_logTower`. *Revised 2026-11-03 (lead): split into P10a (model lemmas, row 7, array-based elimination), P10b (executable run, `risch_sound`; tag `v0.4-sound`), P10c (totality, root-sum producer); see "P10 design", P10.10 and P10.14* | P5, P9 | `v0.4` headlines | 7,200–12,250 (P10.14, after the P10b review; was ~1,200) | 24–39 (was 4–6) |
 | P11 | Exponential case: special denominator, bound, CancelExp, the §7.3 heuristic (sound "failed"), IntegrateHyperexponential (Thms 5.9.1–5.9.2) | P10 | sound, as in the exit | ~2,000 | 7–11 |
 | P12 | **Moved earlier (after P2f and P1b).** The full positive certificate over integer data (`checkTowerIntegralK`, S22), `NonElemCert` as redesigned in P7.5, checkers, end-to-end soundness. **Compact encoding** of the evidence (`Packed`, one `Nat`, decoded in the kernel); measured on the P1b sizes, including level 2 at `k = 13`, where nested literals took over 120 s to elaborate. *P1b review 2, L-5:* the body must check `q ≠ 0`, `un ≠ 0`, `ud ≠ 0` and `vden ≠ 0` for every log term and the rational part. A checker that clears denominators would otherwise turn `q/0 = 0` or `logDeriv 0 = 0` into `0 = 0`. Each check needs its own forgery control, defined as a `…Parts` conjunct under `mutation_checkers.py`. The integrand stays readable (`FExpr`). Per-example theorems through the reference algorithm wait for P10/P11 | P2f, P7.5 (negative part) | proved; mutation tests; encoding measured | ~1,800 | 6–8 |
 | P13 | Corpus: exp/log smoke set (SymPy's `risch` tests, Bronstein's examples), with licences recorded; run through the practical tool (P14 + checker), completeness measured and logged | P12, P14 | runs; results logged | ~400 | 1–2 |
@@ -3359,6 +3359,109 @@ as `hermiteReduceM` does), and a lemma "normalized ⇒ `hnorm`" joins A3/A5 in P
 
 **Estimate.** The 25 lemmas fall within P10.10's "executable stages with agreement lemmas,
 1,200–2,000 lines". With A13–A15 and `hnorm` made explicit, I expect the upper half of that range.
+
+### P10.13 Revision after the P10b review (2026-11-03; `notes/reviews/2026-11-03-p10b.md`)
+
+The lead's decisions are adopted; the draft is v5 (Appendix H; v4 is kept as `Draft-v4.lean`).
+Each finding's resolution is in the review's table. In summary:
+- **H-1, option (a).** `paramAns` returns an `Option`. `paramAns_spec` assumes success; the run
+  maps a failure to `unknown .internalError` (`LIAnswer.fail`, `ippFromLI`). P10c's
+  `paramAns_isSome` (stated) shows the failure never happens on log towers. P10b's scope is
+  unchanged.
+- **L-4: no new check.** The S14′ documentation now says that vacuous terms (`S` constant at the
+  roots, cancelling pairs) are sound and allowed, and that the producer emits none
+  (`producerShape`).
+- **M-1:** `rootSumOk`, `contrib`, `contrib_sound`, `emb_logTerm`, and the path test
+  `∫ (1/(x((log x)² − 2)) + log x/(x+1))`.
+- **M-2:** the query agreement (`liouQueriesX_agree`), `oracleL` (with `junkAns`, `oracleL_spec`),
+  and the composite chain (`ChainEv`, `chain_sound`, `chain_hsound`, `chain_hvec`).
+- **M-3:** A3 and A5 by witness rescaling, with no `hnorm`. Normalization lemmas for the residue
+  exit (`rm_num_denom_of_isReduced`, `residueInputsX_spec`). A non-polynomial IPP entry answers
+  `internalError` (`ippFromEntry_none`).
+- **L-1** (`hN`), **L-2** (`a ≠ 0`, `0 < deg a` in `validX`, `divQCheckX`, `spdeQCheckX`), and
+  **L-3** (`MO_log_not_deriv`, `MO_log_noNewConstants`, `MO_exp_noNewConstants`,
+  `MO_constantsAlgClosed`).
+
+### P10.14 Pre-sign-off checklist on the changes
+
+**Commands run** (0 errors in each):
+- `lake env lean ~/scratch/p10/Draft.lean` (v5): **74 `sorry` warnings**, from statements and
+  executable bodies. Proved:
+  - `next_agree`, `junkAns_check_iff`, `ippFromLI_fail`, `ippFromLI_notElementary`,
+    `ippFromEntry_none`, `MO_constantsAlgClosed`, `findW_agree`;
+  - the L-1 `example`;
+  - three L-2 `#guard`s.
+- `~/scratch/p10b/Path.lean`: all `#guard`s pass, including H-1's failure tests.
+- `~/scratch/p10b/S14.lean`: all `#guard`s pass, including L-4 and the M-1 path (about 45 s,
+  which is level-1 evaluation).
+- `~/scratch/p10b/Agree.lean` and `~/scratch/p10b/Res.lean`: unchanged.
+
+**1. Rule 9c table (the new items).**
+
+| item | witnesses | problem data |
+|---|---|---|
+| `paramAns` (now `Option`) | none from outside | `g`, `T` |
+| `limitedIntegrateX` | none | `f`, `w` (from `lc p` and `Dt`) |
+| `ChainEv` (model level) | every field: `nd`, `(d, qd, q, r)`, the steps with their data, `μ`, `nB`, `o` | `g`. The next problems, rows, back-transform and basis are computed (`stepsEnd`, `stepsBack`, `stepsCons`, `polyRows`, `ChainEv.g₁`, `basis`, `ansRows`) |
+| `oracleL` | none (a definition) | — |
+| `rootSumOk`, `contrib` | the root sum `rs` | `T` (and `DS`, the power sums, computed) |
+| `residueInputsX`, `ippEntryX` | none (computed) | Hermite's `h`, the remainder |
+
+**2. Degenerate settings and witnesses (the new items).**
+
+| setting / witness | result | evidence |
+|---|---|---|
+| a forced internal failure: broken oracle | `fail`, then `internalError`; **never "no"** | `Path.lean` (#guard) |
+| a forced internal failure: missing `W` | `fail`; not `notElementary` | `Path.lean` (#guard) |
+| `oracleL` off the image: `junkAns` | passes `Check` only for `g = 0` | `junkAns_check_iff` (proved) |
+| A6 with `d` constant (`N = 0`, `r = 0`) | the lemma applies | `example` in the draft (L-1) |
+| SPDE with constant `a`; divide-by-`g` with `a = 0` | rejected; `deg a = 1` accepted | `#guard`s in the draft (L-2) |
+| `contrib`, `deg R = 1` | `1·Dx/x = 1/x` | `S14.lean` |
+| vacuous terms V1 and V2 | accepted by S14′ (sound); rejected by `producerShape` | `S14.lean` |
+| `paramAns_spec`, `M = 0` and `g = 0` | basis spans the constants | `Path.lean` (unchanged) |
+| `ChainEv` with no steps (`steps = []`) | `StepsOk` is `True`; `stepsBack = (0, 1)`; `stepsEnd` is the identity | by definition (`rfl`) |
+
+**3. Honest-input controls.**
+- H-1's failure channel does not fire on honest inputs: `∫ log x/(x+1)` answers `no`, and
+  `∫ log x` answers `sol`.
+- The new negative path (M-1): `1/(x((log x)² − 2))` alone is integrable. Its remainder is 0 and
+  its certificate passes S14′.
+
+**4. No unstated signatures.**
+- Every item the review listed as missing is now stated: queries, `oracleL`, the chain,
+  `contrib_sound`, the residue normalization, the IPP entry, and the instantiation lemmas.
+- `ChainEv.Check` is an explicit conjunction of P9's checked hypotheses, on data computed by
+  explicit definitions. None of its parts is a `sorry` body.
+
+**5. Path coverage: the M-1 path** `∫ (1/(x((log x)² − 2)) + log x/(x + 1))`, at level 1.
+
+| stage | status |
+|---|---|
+| resultant, fixed size (F1), at `deg d + 1 = 3` points | **E** |
+| monic part `z² − 1/8` constant | **E** |
+| root sum `rootOk` | **E** |
+| `contrib = h` | **E** |
+| remainder `t/(x+1) ∈ k[t]` | **E** |
+| IPP's LimitedIntegrate(`1/(x+1)`, `1/x`) | **E**, the level-0 run in `Path.lean`: answer **no** |
+| conclusion | `notElementary` via `ipp_no`, `contrib_sound`, `hasElemAny_sub_logDeriv` |
+
+- Hermite at level 1 is checked only in that its split `h + p` is the input as written; the
+  executable `hermiteReduceM` at level 1 was not run.
+- As in P10.11, the run goes through the copied list twins and the S14′ draft body, not P10b's
+  stages, which are not yet implemented.
+
+**Estimate.** H-1 (a) keeps P10b's scope, but the new statements need proofs. P10b goes from
+2,950–5,000 lines to **3,700–6,300**, or 12–20 weeks:
+- the chain lemmas (`chain_sound`, `chain_hsound`, `chain_hvec`): composition by induction on the
+  step list, 400–700;
+- queries and `oracleL`: 100–200;
+- `contrib_sound` as a lemma of its own: +100;
+- the residue normalization and IPP entry: 100–200;
+- the instantiation lemmas: 50–100.
+
+**The P10 total is now 7,200–12,250 lines and 24–39 weeks.**
+
+**Sign-off asked:** P10b's statements as in Appendix H v5.
 
 ## P10a status (2026-11-03)
 
@@ -7806,17 +7909,21 @@ def toMat {n : ℕ} (E : List (Eqn k n)) : Matrix (Fin E.length) (Fin n) k := fu
 end Risch.P9E2E
 ```
 
-## Appendix H: the P10 draft, v4 (`~/scratch/p10/Draft.lean`) and the P10b checklist files
+## Appendix H: the P10 draft, v5 (`~/scratch/p10/Draft.lean`) and the P10b checklist files
 
-v1 (reviewed), v2 and v3 are kept as `~/scratch/p10/Draft-v1.lean`, `Draft-v2.lean` and `Draft-v3.lean`.
+v1 (reviewed), v2, v3 and v4 (reviewed) are kept as `~/scratch/p10/Draft-v1.lean` … `Draft-v4.lean`.
 
-### `~/scratch/p10/Draft.lean` (v4)
+### `~/scratch/p10/Draft.lean` (v5)
 
 ```lean
 import Risch
 
 /-!
 # ADR 0005, P10 draft (for sign-off): IntegratePrimitive on log towers and the top-level run
+
+**v5 (2026-11-03): revised after the P10b review (`notes/reviews/2026-11-03-p10b.md`): H-1 failure
+channel, M-1 per-root-sum lemma, M-2 queries/`oracleL`/chain, M-3 rescaling and residue
+normalization, L-1, L-2, L-3, L-4.**
 
 **v4 (2026-11-03): every per-stage agreement lemma stated (section `StageAgreement`, A0–A25).**
 
@@ -7911,19 +8018,72 @@ def ParamRdeAns.map {k K : Type*} [Field k] [Field K] (φ : k →+* K) {m : ℕ}
 /-- **The executable level-below answer** (P10b; computable). The P9 pipeline on `Lvl n` data
 (normal denominator, special part, LinearConstraints, bound, SPDE, divide-by-`g`, Liouvillian
 rounds, re-encoding, `W`), with `paramAns` of the prefix as its oracle and `constFieldAns` on
-`(ℚ, 0)` at `n = 0`. Body: P10b. -/
-def paramAns {n : ℕ} (T : Tower n) {M : ℕ} (g : Fin M → Lvl n) : Rde.ParamRdeAns (Lvl n) M :=
+`(ℚ, 0)` at `n = 0`. Body: P10b.
+
+**v5 (P10b review H-1, option (a)): a failure channel.** `none` when any internal witness check
+fails (a split, gcd, division, SPDE, oracle answer or `W` check). No fallback answer is ever
+returned: the natural one (`r = 0`, rows `c = 0`) is the under-claiming answer of
+`Test/LevelBelowControl.lean` and would turn into a false "no". -/
+def paramAns {n : ℕ} (T : Tower n) {M : ℕ} (g : Fin M → Lvl n) :
+    Option (Rde.ParamRdeAns (Lvl n) M) :=
   sorry
 
 /-- **Row 7, restated (H-1).** On a regular log tower the executable answer, mapped to any model
 by `emb`, passes `Check` and spans the model's solutions. By induction on `n`, using the round
 agreement lemmas below (the executable round, mapped, is the model round) and `exists_W` for the
-`Check` half. This is a soundness lemma (the IPP "no" exit), so it is P10b. -/
+`Check` half. This is a soundness lemma (the IPP "no" exit), so it is P10b.
+
+**v5 (H-1): conditional on success.** It speaks only about an answer the run returned. -/
 theorem paramAns_spec {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
-    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] {M : ℕ} (g : Fin M → Lvl n) :
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] {M : ℕ} (g : Fin M → Lvl n)
+    (ans : Rde.ParamRdeAns (Lvl n) M) (hans : paramAns T g = some ans) :
     letI : Differential (MO C n) := ⟨MD C T⟩
-    (ParamRdeAns.map (emb C n) (paramAns T g)).Check 0 (fun i => emb C n (g i)) ∧
-      (ParamRdeAns.map (emb C n) (paramAns T g)).Spans 0 (fun i => emb C n (g i)) := sorry
+    (ParamRdeAns.map (emb C n) ans).Check 0 (fun i => emb C n (g i)) ∧
+      (ParamRdeAns.map (emb C n) ans).Spans 0 (fun i => emb C n (g i)) := sorry
+
+/-- **P10c (totality), stated for the record:** on a regular log tower the run never fails. -/
+theorem paramAns_isSome {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
+    {M : ℕ} (g : Fin M → Lvl n) : (paramAns T g).isSome := sorry
+
+/-- The answer of LimitedIntegrate(`f`, `w`) on `Lvl n` (H-1): a solution, "no", or an internal
+failure (`paramAns` returned `none`). -/
+inductive LIAnswer (k : Type*) where
+  | sol (b c : k)
+  | no
+  | fail
+
+/-- LimitedIntegrate on `Lvl n` through `paramAns T ![f, −w]` (Cor. 7.2.1): `fail` exactly when
+`paramAns` fails; otherwise the kernel (array-based) decides `c₀ = 1`. Body: P10b. -/
+def limitedIntegrateX {n : ℕ} (T : Tower n) (f w : Lvl n) : LIAnswer (Lvl n) := sorry
+
+theorem limitedIntegrateX_fail {n : ℕ} (T : Tower n) (f w : Lvl n) :
+    limitedIntegrateX T f w = .fail ↔ paramAns T ![f, -w] = none := sorry
+
+/-- **The "no" exit is sound** (from `paramAns_spec`, `limInt_iff_param` and the kernel): no
+`(b, c)` exists in any model. -/
+theorem limitedIntegrateX_no {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
+    (f w : Lvl n) (h : limitedIntegrateX T f w = .no) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n f = b′ + c * emb C n w := sorry
+
+/-- What one IPP step does with LimitedIntegrate's answer (and with the remainder's entry test,
+review M-3): reduce, answer `notElementary`, or answer `unknown .internalError`. -/
+inductive IPPStep (k : Type*) where
+  | reduce (b c : k)
+  | notElementary
+  | internalError
+
+def ippFromLI {k : Type*} : LIAnswer k → IPPStep k
+  | .sol b c => .reduce b c
+  | .no => .notElementary
+  | .fail => .internalError
+
+/-- **H-1: a failure is never a "no".** (Definitional; the run turns `internalError` into
+`unknown .internalError`, which P10c's totality excludes on log towers.) -/
+theorem ippFromLI_fail {k : Type*} : ippFromLI (k := k) .fail = .internalError := rfl
+theorem ippFromLI_notElementary {k : Type*} (a : LIAnswer k) :
+    ippFromLI a = .notElementary ↔ a = .no := by cases a <;> simp [ippFromLI]
 
 section Agreement
 
@@ -8008,9 +8168,10 @@ Notation: `φ : K →+* L` a ring hom of differential fields commuting with `D` 
 * **(M) map commutation**: a P6 algorithm commutes with `φ` (decisions `x ≠ 0` and `x′ ≠ 0` are
   preserved by an injective differential `φ`).
 
-Not fitting the uniform pattern (C): everything marked (T), (V), (O), (M), and the two
-representation hypotheses `hnorm` (checks that read `RatFunc.denom` need normalized executable
-fractions). The special part (primitive case) has **no executable stage** (it is a logical step,
+Not fitting the uniform pattern (C): everything marked (T), (V), (O), (M). v5 (review M-3):
+A3 and A5 no longer need normalized executable fractions (the witness quotients are rescaled);
+normalization is needed only at the residue exit (`rm_num_denom_of_isReduced`,
+`residueInputsX_spec`). The special part (primitive case) has **no executable stage** (it is a logical step,
 `paramSpecial_prim`), and `down` has none beyond `emb_up`. -/
 
 section StageAgreement
@@ -8100,13 +8261,14 @@ noncomputable def ParamNormalDenomEvX.toModel (φ : K →+* L) {m : ℕ}
   ⟨ev.sd.toModel φ, pm φ ev.e, fun i => pm φ (ev.qe i), ev.se.toModel φ, ev.c₀.toModel φ,
     ev.c₁.toModel φ, ev.c₂.toModel φ, pm φ ev.h⟩
 
-/-- **(T) A3, not uniform: `hnorm`.** The normal-denominator check transfers, **provided the
-executable right sides are normalized** (their `den` is the monic reduced denominator after
-mapping): the model check reads `RatFunc.denom`. -/
+/-- **(T) A3, v5 (review M-3): no `hnorm`.** For any representation, `den gᵢ = denom gᵢ·cᵢ`, so
+`e = den gᵢ·qeᵢ = denom gᵢ·(cᵢ·qeᵢ)`: the model check holds for the witness with **rescaled**
+quotients `qe'`, and the other fields (`sd`, `se`, the gcds, `h`) unchanged. -/
 theorem ParamNormalDenomEvX.checkLI_map (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η : Poly K)
-    {m : ℕ} (g : Fin m → RatFn K) (hnorm : ∀ i, (rm φ (g i)).denom = pm φ (g i).den)
-    (ev : ParamNormalDenomEvX K m) (h : ev.checkLI η g = true) :
-    (ev.toModel φ).CheckLI (pm φ η) (fun i => rm φ (g i)) := sorry
+    {m : ℕ} (g : Fin m → RatFn K) (ev : ParamNormalDenomEvX K m) (h : ev.checkLI η g = true) :
+    ∃ qe' : Fin m → L[X],
+      ({ ev.toModel φ with qe := qe' } : Rde.ParamNormalDenomEv L m).CheckLI (pm φ η)
+        (fun i => rm φ (g i)) := sorry
 
 /-- **(C) A4.** The next problem after the normal denominator (`a = d_n·h`, `b = −d_n·Dh`,
 `gᵢ ↦ d_n·h²·gᵢ`), computed on `K`, mapped. -/
@@ -8128,22 +8290,23 @@ def linConsCheckX {m : ℕ} (d : Poly K) (g : Fin m → RatFn K) (qd q r : Fin m
     d == (g i).den * qd i && (g i).num * qd i == d * q i + r i &&
       (r i == 0 || (r i).natDegree < d.natDegree)
 
-/-- **(T) A5, not uniform: `hnorm`.** The hypotheses of `linearConstraints_sound` on the mapped
-data. -/
+/-- **(T) A5, v5 (review M-3): no `hnorm`.** With `num gᵢ = numer gᵢ·cᵢ`, `den gᵢ = denom gᵢ·cᵢ`,
+the rescaled quotient `qd'ᵢ = cᵢ·qdᵢ` satisfies `linearConstraints_sound`'s hypotheses with the
+**same** `q`, `r` (the data the stage uses). -/
 theorem linConsCheckX_map (φ : K →+* L) {m : ℕ} (d : Poly K) (g : Fin m → RatFn K)
-    (hnorm : ∀ i, (rm φ (g i)).denom = pm φ (g i).den ∧ (rm φ (g i)).num = pm φ (g i).num)
     (qd q r : Fin m → Poly K) (h : linConsCheckX d g qd q r = true) :
-    pm φ d ≠ 0 ∧ (∀ i, pm φ d = (rm φ (g i)).denom * pm φ (qd i)) ∧
-      (∀ i, (rm φ (g i)).num * pm φ (qd i) = pm φ d * pm φ (q i) + pm φ (r i)) ∧
+    ∃ qd' : Fin m → L[X], pm φ d ≠ 0 ∧ (∀ i, pm φ d = (rm φ (g i)).denom * qd' i) ∧
+      (∀ i, (rm φ (g i)).num * qd' i = pm φ d * pm φ (q i) + pm φ (r i)) ∧
       ∀ i, pm φ (r i) = 0 ∨ (pm φ (r i)).natDegree < (pm φ d).natDegree := sorry
 
 /-- The constraint rows: the coefficients `j < N` of the `rᵢ`. -/
 def linRowsX {m : ℕ} (r : Fin m → Poly K) (N : ℕ) : List (Fin m → K) :=
   (List.range N).map fun j i => (r i).coeff j
 
-/-- **(C) A6.** The rows say `Σ cᵢ·rᵢ = 0` on the model. -/
+/-- **(C) A6.** The rows say `Σ cᵢ·rᵢ = 0` on the model. v5 (review L-1): `hN` allows `rᵢ = 0`,
+so `d` constant (`N = 0`, all `rᵢ = 0`, no rows) is covered. -/
 theorem linRowsX_agree (φ : K →+* L) {m : ℕ} (r : Fin m → Poly K) (N : ℕ)
-    (hN : ∀ i, (r i).natDegree < N) (c : Fin m → L) :
+    (hN : ∀ i, r i = 0 ∨ (r i).natDegree < N) (c : Fin m → L) :
     (∀ v ∈ linRowsX r N, ∑ i, φ (v i) * c i = 0) ↔ ∑ i, C (c i) * pm φ (r i) = 0 := sorry
 
 /-! ### The bound (V) -/
@@ -8170,17 +8333,24 @@ noncomputable def LIStepX.toModel (φ : K →+* L) : LIStepX K → Rde.LIStep L
   | .div G => .div (G.toModel φ)
   | .spde s t => .spde (pm φ s) (pm φ t)
 
+/-- v5 (review L-2): also `a ≠ 0` (divide-by-`g`, `divGcd_sound`) and `0 < deg a` (SPDE,
+`parSpde_sound`); a constant `a` would pass `s·a + t·b = 1` with `s = 1/a`. -/
 def LIStepX.validX : LIStepX K → Poly K × Poly K → Bool
-  | .div G, (a, b) => G.check a b && G.g.leadingCoeff == 1
-  | .spde s t, (a, b) => s * a + t * b == 1
+  | .div G, (a, b) => G.check a b && G.g.leadingCoeff == 1 && a != 0
+  | .spde s t, (a, b) => s * a + t * b == 1 && 0 < a.natDegree
 
 def LIStepX.applyX (η : Poly K) : LIStepX K → Poly K × Poly K → Poly K × Poly K
   | .div G, _ => (G.qa, G.qb)
   | .spde _ _, (a, b) => (a, b + Poly.polyDM η a)
 
-/-- **(T) A8.** Validity transfers. -/
+/-- **(T) A8.** Validity transfers, with the side conditions of the model lemmas (v5, L-2):
+`a ≠ 0` for divide-by-`g`, `0 < deg a` for SPDE (`φ` injective keeps degrees). -/
 theorem LIStepX.valid_map (φ : K →+* L) (st : LIStepX K) (ab : Poly K × Poly K)
-    (h : st.validX ab = true) : (st.toModel φ).Valid (pm φ ab.1, pm φ ab.2) := sorry
+    (h : st.validX ab = true) :
+    (st.toModel φ).Valid (pm φ ab.1, pm φ ab.2) ∧
+      (match st with
+        | .div _ => pm φ ab.1 ≠ 0
+        | .spde _ _ => 0 < (pm φ ab.1).natDegree) := sorry
 
 /-- **(C) A9.** The effect on `(a, b)`. -/
 theorem LIStepX.apply_agree (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η : Poly K)
@@ -8189,23 +8359,28 @@ theorem LIStepX.apply_agree (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (
       (st.toModel φ).apply (pm φ η) (pm φ ab.1, pm φ ab.2) := sorry
 
 /-- The right sides under divide-by-`g`: `qᵢ = g·sqᵢ + tqᵢ`, `deg tqᵢ < deg g`. -/
-def divQCheckX {m : ℕ} (G : GcdEvX K) (q sq tq : Fin m → Poly K) : Bool :=
-  (List.finRange m).all fun i => q i == G.g * sq i + tq i && (tq i == 0 || (tq i).natDegree < G.g.natDegree)
+def divQCheckX {m : ℕ} (a : Poly K) (G : GcdEvX K) (q sq tq : Fin m → Poly K) : Bool :=
+  a != 0 && (List.finRange m).all fun i =>
+    q i == G.g * sq i + tq i && (tq i == 0 || (tq i).natDegree < G.g.natDegree)
 
-/-- **(T) A10.** The hypotheses `hq`, `ht` of `divGcd_sound` on the mapped data. -/
-theorem divQCheckX_map (φ : K →+* L) {m : ℕ} (G : GcdEvX K) (q sq tq : Fin m → Poly K)
-    (h : divQCheckX G q sq tq = true) :
-    (∀ i, pm φ (q i) = pm φ G.g * pm φ (sq i) + pm φ (tq i)) ∧
+/-- **(T) A10.** The hypotheses `ha`, `hq`, `ht` of `divGcd_sound` on the mapped data (v5, L-2:
+with `a ≠ 0`). -/
+theorem divQCheckX_map (φ : K →+* L) {m : ℕ} (a : Poly K) (G : GcdEvX K)
+    (q sq tq : Fin m → Poly K) (h : divQCheckX a G q sq tq = true) :
+    pm φ a ≠ 0 ∧ (∀ i, pm φ (q i) = pm φ G.g * pm φ (sq i) + pm φ (tq i)) ∧
       ∀ i, pm φ (tq i) = 0 ∨ (pm φ (tq i)).natDegree < (pm φ G.g).natDegree := sorry
 
 /-- The right sides under SPDE: `qᵢ = a·zᵢ + b·rᵢ`, `deg rᵢ < deg a`; new right sides
 `zᵢ − D rᵢ`. -/
 def spdeQCheckX {m : ℕ} (a b : Poly K) (q r z : Fin m → Poly K) : Bool :=
-  (List.finRange m).all fun i => q i == a * z i + b * r i && (r i == 0 || (r i).natDegree < a.natDegree)
+  0 < a.natDegree && (List.finRange m).all fun i =>
+    q i == a * z i + b * r i && (r i == 0 || (r i).natDegree < a.natDegree)
 
-/-- **(T) A11.** The hypotheses `hqr`, `hr` of `parSpde_sound` on the mapped data. -/
+/-- **(T) A11.** The hypotheses `ha`, `hqr`, `hr` of `parSpde_sound` on the mapped data (v5, L-2:
+with `0 < deg a`). -/
 theorem spdeQCheckX_map (φ : K →+* L) {m : ℕ} (a b : Poly K) (q r z : Fin m → Poly K)
     (h : spdeQCheckX a b q r z = true) :
+    0 < (pm φ a).natDegree ∧
     (∀ i, pm φ (q i) = pm φ a * pm φ (z i) + pm φ b * pm φ (r i)) ∧
       ∀ i, pm φ (r i) = 0 ∨ (pm φ (r i)).natDegree < (pm φ a).natDegree := sorry
 
@@ -8259,24 +8434,87 @@ theorem ParamRdeAns.check_map_iff (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)
     (g : Fin m → K) (ans : Rde.ParamRdeAns K m) :
     (ParamRdeAns.map φ ans).Check (φ b) (fun i => φ (g i)) ↔ ans.Check b g := sorry
 
-/-- The executable rounds (`liouRun`), with the Boolean check. -/
-def liouRunX (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Rde.ParamRdeAns K M) {m : ℕ} :
+/-- The executable rounds (`liouRun`), with the Boolean check. v5 (H-1): the oracle may fail
+(`paramAns` of the prefix), and a failure stops the run. -/
+def liouRunX (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (Rde.ParamRdeAns K M)) {m : ℕ} :
     ℕ → LStateX K m → Option (LStateX K m)
   | 0, S => some S
   | j + 1, S =>
-    if ansCheckX 0 (fun l => (S.Q l).coeff j) (oracle S.M fun l => (S.Q l).coeff j) then
-      liouRunX η₀ oracle j (S.next η₀ j (oracle S.M fun l => (S.Q l).coeff j))
-    else none
+    match oracle S.M (fun l => (S.Q l).coeff j) with
+    | none => none
+    | some a =>
+      if ansCheckX 0 (fun l => (S.Q l).coeff j) a then liouRunX η₀ oracle j (S.next η₀ j a)
+      else none
 
-/-- **(O) A18, not uniform: an oracle hypothesis.** The executable rounds, mapped, are the model
-rounds, **when the model oracle answers each mapped query with the mapped executable answer**
-(in the run: `paramAns` of the prefix, mapped; `paramAns_spec`'s induction supplies this). -/
+/-- The queries the executable rounds make, up to a failure. -/
+def liouQueriesX (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (Rde.ParamRdeAns K M))
+    {m : ℕ} : ℕ → LStateX K m → List (Σ M : ℕ, Fin M → K)
+  | 0, _ => []
+  | j + 1, S =>
+    ⟨S.M, fun l => (S.Q l).coeff j⟩ ::
+      match oracle S.M (fun l => (S.Q l).coeff j) with
+      | none => []
+      | some a =>
+        if ansCheckX 0 (fun l => (S.Q l).coeff j) a then
+          liouQueriesX η₀ oracle j (S.next η₀ j a)
+        else []
+
+/-- The empty answer (used by `oracleL` off the image of `φ`; it passes `Check` only for
+`g = 0`). -/
+def junkAns (L : Type*) [Field L] (M : ℕ) : Rde.ParamRdeAns L M :=
+  ⟨0, Fin.elim0, 0, Fin.elim0, Fin.elim0⟩
+
+/-- The filler passes `Check` only for `g = 0` (checklist: degenerate witness), so off the image
+of `φ` the model rounds reject rather than accept an under-claiming answer. -/
+theorem junkAns_check_iff (b : L) {M : ℕ} (g : Fin M → L) :
+    (junkAns L M).Check b g ↔ ∀ i, g i = 0 := by
+  constructor
+  · rintro ⟨-, h⟩ i
+    have := h (Fin.castAdd 0 i)
+    erw [Fin.addCases_left, Fin.sum_univ_zero] at this
+    exact neg_eq_zero.mp this.symm
+  · intro hg
+    refine ⟨fun l => l.elim0, fun j => ?_⟩
+    refine Fin.addCases (fun i => ?_) (fun i => i.elim0) j
+    erw [Fin.addCases_left, Fin.sum_univ_zero]
+    rw [hg i, neg_zero]
+
+open Classical in
+/-- **The model oracle** (review M-2): on a mapped query `φ ∘ x` it is the mapped executable
+answer (well defined since `φ` is injective); elsewhere, and when the executable oracle fails,
+the empty answer. -/
+noncomputable def oracleL (φ : K →+* L)
+    (oracle : (M : ℕ) → (Fin M → K) → Option (Rde.ParamRdeAns K M)) (M : ℕ) (y : Fin M → L) :
+    Rde.ParamRdeAns L M :=
+  if h : ∃ x : Fin M → K, (fun l => φ (x l)) = y then
+    match oracle M h.choose with
+    | some a => ParamRdeAns.map φ a
+    | none => junkAns L M
+  else junkAns L M
+
+/-- `oracleL` on a mapped query. -/
+theorem oracleL_spec (φ : K →+* L)
+    (oracle : (M : ℕ) → (Fin M → K) → Option (Rde.ParamRdeAns K M)) {M : ℕ} (x : Fin M → K)
+    (a : Rde.ParamRdeAns K M) (ha : oracle M x = some a) :
+    oracleL φ oracle M (fun l => φ (x l)) = ParamRdeAns.map φ a := sorry
+
+/-- **(O) A18, not uniform: an oracle hypothesis (v5: on success).** When the executable rounds
+succeed, the model rounds with `oracleL` succeed with the mapped state. -/
 theorem liouRunX_agree (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
-    (oracle : (M : ℕ) → (Fin M → K) → Rde.ParamRdeAns K M)
-    (oracleL : (M : ℕ) → (Fin M → L) → Rde.ParamRdeAns L M)
-    (horacle : ∀ M (y : Fin M → K), oracleL M (fun l => φ (y l)) = ParamRdeAns.map φ (oracle M y))
-    {m : ℕ} (n : ℕ) (S : LStateX K m) :
-    (liouRunX η₀ oracle n S).map (·.toModel φ) = Rde.liouRun (φ η₀) oracleL n (S.toModel φ) :=
+    (oracle : (M : ℕ) → (Fin M → K) → Option (Rde.ParamRdeAns K M))
+    {m : ℕ} (n : ℕ) (S S' : LStateX K m) (h : liouRunX η₀ oracle n S = some S') :
+    Rde.liouRun (φ η₀) (oracleL φ oracle) n (S.toModel φ) = some (S'.toModel φ) := sorry
+
+/-- **(O) A18′, query agreement (review M-2).** On success, the model's queries
+(`paramLiouvillian_spec`'s `hspan` ranges over them) are exactly the mapped executable queries,
+and each was answered (`some`) and passed `ansCheckX`. This is what lets `paramAns_spec`'s
+induction hypothesis supply `hspan`. -/
+theorem liouQueriesX_agree (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+    (oracle : (M : ℕ) → (Fin M → K) → Option (Rde.ParamRdeAns K M))
+    {m : ℕ} (n : ℕ) (S S' : LStateX K m) (h : liouRunX η₀ oracle n S = some S') :
+    Rde.liouQueries (φ η₀) (oracleL φ oracle) n (S.toModel φ) =
+        (liouQueriesX η₀ oracle n S).map (fun x => ⟨x.1, fun l => φ (x.2 l)⟩) ∧
+      ∀ x ∈ liouQueriesX η₀ oracle n S, ∃ a, oracle x.1 x.2 = some a ∧ ansCheckX 0 x.2 a = true :=
   sorry
 
 /-- The executable output (`LState.toOut`). -/
@@ -8359,7 +8597,281 @@ theorem ippNextX_agree [CharZero K] [CharZero L] (φ : K →+* L) (hD : ∀ x, �
 (`emb C (n+1) (Lvl.up a) = RatFunc.C (emb C n a)`, proved in P3). The positive certificate:
 `checkTowerIntegral` is decided directly on `Lvl n`, so it needs no agreement lemma. -/
 
+/-! ### Degenerate checks (P10b review L-1, L-2), machine-checked -/
+
+/-- L-1: with `d` constant all `rᵢ = 0` and `N = 0`; `hN` is now satisfiable. -/
+example (φ : K →+* L) (c : Fin 1 → L) :
+    (∀ v ∈ linRowsX (fun _ : Fin 1 => (0 : Poly K)) 0, ∑ i, φ (v i) * c i = 0) ↔
+      ∑ i, C (c i) * pm φ ((fun _ : Fin 1 => (0 : Poly K)) i) = 0 :=
+  linRowsX_agree φ _ 0 (fun _ => Or.inl rfl) c
+
+-- L-2: SPDE with a constant `a` is rejected (`s = 1/a` would pass `s·a + t·b = 1`); a step with
+-- `deg a = 1` is accepted; divide-by-`g` with `a = 0` is rejected
+#guard !(LIStepX.validX (K := ℚ) (.spde (CompPoly.CPolynomial.C (1 / 2)) 0) (CompPoly.CPolynomial.C 2, 0))
+#guard LIStepX.validX (K := ℚ) (.spde 0 1) (CompPoly.CPolynomial.X, 1)
+#guard !(LIStepX.validX (K := ℚ) (.div ⟨1, 0, 1, 0, 1⟩) (0, 1))
+
+/-! ### Normalization at the residue exit (review M-3) -/
+
+/-- **`hnorm` for reduced fractions.** A reduced `RatFn` (coprime, monic `den`, the `Frac`
+invariant) maps to its `RatFunc` numerator and denominator. -/
+theorem rm_num_denom_of_isReduced (φ : K →+* L) (f : RatFn K) (hf : f.IsReduced) :
+    (rm φ f).num = pm φ f.num ∧ (rm φ f).denom = pm φ f.den := sorry
+
+/-- The residue stage's inputs from Hermite's simple part `h` (executable: split off the
+polynomial part, `h = q + a/d`, `deg a < deg d`). Body P10b. -/
+def residueInputsX (h : RatFn K) : Poly K × Poly K × Poly K := sorry
+
+/-- **(T) The residue exit's inputs on the model (review M-3).** For Hermite's `h`
+(`hermiteReduceM` normalizes it), the split `q + a/d` maps to `rm h`, with exactly the hypotheses
+`residue_criterion` and `toPoly_rtResultantM` take: `IsNormalPoly η d`, `IsCoprime a d`,
+`deg a < deg d`. -/
+theorem residueInputsX_spec [CharZero K] [CharZero L] (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′)
+    (η : Poly K) (f : RatFn K) :
+    let h := (RatFn.hermiteReduceM η f).2.1
+    let qad := residueInputsX h
+    rm φ h = algebraMap L[X] (RatFunc L) (pm φ qad.1) +
+        algebraMap L[X] (RatFunc L) (pm φ qad.2.1) / algebraMap L[X] (RatFunc L) (pm φ qad.2.2) ∧
+      IsNormalPoly (pm φ η) (pm φ qad.2.2) ∧ IsCoprime (pm φ qad.2.1) (pm φ qad.2.2) ∧
+      (pm φ qad.2.1).degree < (pm φ qad.2.2).degree := sorry
+
+/-- **The IPP entry (review M-3).** The remainder `h − Dg₂ + r` must lie in `k[t]`; the executable
+test returns the polynomial, or `none`. -/
+def ippEntryX (rem : RatFn K) : Option (Poly K) := sorry
+
+theorem ippEntryX_some (φ : K →+* L) (rem : RatFn K) (p : Poly K) (h : ippEntryX rem = some p) :
+    rm φ rem = algebraMap L[X] (RatFunc L) (pm φ p) := sorry
+
+/-- **A non-polynomial remainder answers `unknown .internalError`, never a negative** (soundness;
+P10c's M-3 (a) shows the branch is dead on regular log towers). -/
+def ippFromEntry {k : Type*} (e : Option (Poly K)) (next : Poly K → IPPStep k) : IPPStep k :=
+  match e with
+  | some p => next p
+  | none => .internalError
+
+theorem ippFromEntry_none {k : Type*} (next : Poly K → IPPStep k) :
+    ippFromEntry (k := k) none next = .internalError := rfl
+
 end StageAgreement
+
+/-! ## Per-level instantiation (review L-3): the model hypotheses at level `n + 1` -/
+
+/-- **`t` is not a derivative in the model** (needed by `limIntBound_sound` inside
+`paramAns_spec`, and by `ipp_no`): for **every** `v ∈ MO C n`, not only those in `emb`'s image. From
+`MO_constants` at level `n + 1` (otherwise `t − v` is a new constant). -/
+theorem MO_log_not_deriv {n : ℕ} {T : Tower n} {u : Lvl n} {hu : u ≠ 0}
+    (hreg : IsRegularTower (T.snoc (.log u hu))) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ∀ v : MO C n, v′ ≠ emb C n (T.D u / u) := sorry
+
+/-- **No new constants in the model step, log case** (`ModelNoNewConstants (C η₀)`, P5's and
+P9's hypothesis); from `MO_constants` (as inside `down_iff`'s proof, P10a). -/
+theorem MO_log_noNewConstants {n : ℕ} {T : Tower n} {u : Lvl n} {hu : u ≠ 0}
+    (hreg : IsRegularTower (T.snoc (.log u hu))) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ModelNoNewConstants (Polynomial.C (emb C n (T.D u / u))) := sorry
+
+/-- The exp case (for `down` on exp steps and for P11). -/
+theorem MO_exp_noNewConstants {n : ℕ} {T : Tower n} {b : Lvl n}
+    (hreg : IsRegularTower (T.snoc (.exp b))) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ModelNoNewConstants (Polynomial.C (emb C n (T.D b)) * X) := sorry
+
+/-- Algebraically closed constants at every level (P7.5's `constantsAlgClosed_MO`, restated for
+the record). -/
+theorem MO_constantsAlgClosed {n : ℕ} {T : Tower n} (hreg : IsRegularTower T) (C : Type u)
+    [Field C] [IsAlgClosed C] [CharZero C] :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ConstantsAlgClosed (MO C n) := constantsAlgClosed_MO hreg C
+
+/-! ## The composite chain (review M-2): the P9 stages composed into `reencode_spans`'s `hsound`
+and `findW_inl`'s `hvec` (model level, generic `k`)
+
+The witnesses of one LimitedIntegrate/parametric-RDE run with `b = 0` on `k(t)`, `Dt = η₀`:
+the normal denominator `nd`, the LinearConstraints division `(d, qd, q, r)`, the divide-by-`g`
+and SPDE steps with their right-side data, the bound data `μ`, `nB`, and the Liouvillian output
+`o`. Everything else (the next problems, the rows, the back-transform, the basis) is computed
+from them by the definitions below. -/
+
+section Chain
+
+variable {k : Type*} [Field k] [CharZero k] [Differential k]
+
+local notation "φk" => algebraMap k[X] (RatFunc k)
+local notation "𝒟" η => Differential.implicitDeriv η
+
+/-- One divide-by-`g` or SPDE step with its right-side data. -/
+inductive ChainStep (k : Type*) [Field k] (m : ℕ) where
+  | div (G : Rde.GcdEv k) (sq tq : Fin m → k[X])
+  | spde (s t : k[X]) (r z : Fin m → k[X])
+
+/-- The steps' checks along the way, from `(a, b, q)`: P9's `LIStep.Valid` with the side
+conditions of `divGcd_sound` (`a ≠ 0`) and `parSpde_sound` (`0 < deg a`), and the right-side
+division data. -/
+def StepsOk (η : k[X]) {m : ℕ} : List (ChainStep k m) → k[X] → k[X] → (Fin m → k[X]) → Prop
+  | [], _, _, _ => True
+  | .div G sq tq :: rest, a, b, q =>
+    G.Check a b ∧ G.g.Monic ∧ a ≠ 0 ∧ (∀ i, q i = G.g * sq i + tq i) ∧
+      (∀ i, tq i = 0 ∨ (tq i).natDegree < G.g.natDegree) ∧ StepsOk η rest G.qa G.qb sq
+  | .spde s t r z :: rest, a, b, q =>
+    s * a + t * b = 1 ∧ 0 < a.natDegree ∧ (∀ i, q i = a * z i + b * r i) ∧
+      (∀ i, r i = 0 ∨ (r i).natDegree < a.natDegree) ∧
+      StepsOk η rest a (b + (𝒟 η) a) (fun i => z i - (𝒟 η) (r i))
+
+/-- The problem `(a, b, q)` after the steps. -/
+noncomputable def stepsEnd (η : k[X]) {m : ℕ} :
+    List (ChainStep k m) → k[X] → k[X] → (Fin m → k[X]) → k[X] × k[X] × (Fin m → k[X])
+  | [], a, b, q => (a, b, q)
+  | .div G sq _ :: rest, _, _, _ => stepsEnd η rest G.qa G.qb sq
+  | .spde _ _ r z :: rest, a, b, _ => stepsEnd η rest a (b + (𝒟 η) a) (fun i => z i - (𝒟 η) (r i))
+
+/-- The total degree drop of the SPDE steps (the bound goes from `N` to `N − drop`). -/
+def stepsDrop {m : ℕ} : List (ChainStep k m) → k[X] → ℕ
+  | [], _ => 0
+  | .div G _ _ :: rest, _ => stepsDrop rest G.qa
+  | .spde _ _ _ _ :: rest, a => a.natDegree + stepsDrop rest a
+
+/-- The back-transform `p = M·p_fin + Σ cᵢ ρᵢ` (SPDE: `p = a·p′ + Σ cᵢ rᵢ`; divide: `p = p′`),
+as `(ρ, M)`. -/
+noncomputable def stepsBack (η : k[X]) {m : ℕ} :
+    List (ChainStep k m) → k[X] → k[X] → (Fin m → k[X]) → (Fin m → k[X]) × k[X]
+  | [], _, _, _ => (0, 1)
+  | .div G sq _ :: rest, _, _, _ => stepsBack η rest G.qa G.qb sq
+  | .spde _ _ r z :: rest, a, b, _ =>
+    let back := stepsBack η rest a (b + (𝒟 η) a) (fun i => z i - (𝒟 η) (r i))
+    (fun i => a * back.1 i + r i, a * back.2)
+
+/-- The constraint vectors of the divide-by-`g` steps (`Σ cᵢ·tqᵢ = 0` for each). -/
+def stepsCons {m : ℕ} : List (ChainStep k m) → List (Fin m → k[X])
+  | [] => []
+  | .div _ _ tq :: rest => tq :: stepsCons rest
+  | .spde _ _ _ _ :: rest => stepsCons rest
+
+/-- The rows of `Σ cᵢ·vᵢ = 0` (coefficients up to the top degree). -/
+noncomputable def polyRows {m : ℕ} (v : Fin m → k[X]) : List (Fin m → k) :=
+  (List.range ((Finset.univ.sup fun i => (v i).natDegree) + 1)).map fun j i => (v i).coeff j
+
+/-- The witnesses of one run. -/
+structure ChainEv (k : Type*) [Field k] (m : ℕ) where
+  nd : Rde.ParamNormalDenomEv k m
+  d : k[X]
+  qd : Fin m → k[X]
+  q : Fin m → k[X]
+  r : Fin m → k[X]
+  steps : List (ChainStep k m)
+  μ : ℤ
+  nB : ℕ
+  o : Rde.ParamPolyOut k m
+
+variable {m : ℕ}
+
+/-- The problem after the normal denominator: `a₀ = d_n·h`, `b₀ = −d_n·Dh`, `g₁ = d_n·h²·g`. -/
+noncomputable def ChainEv.g₁ (ev : ChainEv k m) (g : Fin m → RatFunc k) : Fin m → RatFunc k :=
+  fun i => φk (ev.nd.sd.dn * ev.nd.h ^ 2) * g i
+
+/-- **The checks of the run.** Every stage's checked hypotheses, on the problem data each stage
+computes from `g` and the earlier witnesses. -/
+def ChainEv.Check (η₀ : k) (g : Fin m → RatFunc k)
+    (oracle : (M : ℕ) → (Fin M → k) → Rde.ParamRdeAns k M) (ev : ChainEv k m) : Prop :=
+  ev.nd.CheckLI (C η₀) g ∧
+  -- LinearConstraints on `g₁` with `d`
+  ev.d ≠ 0 ∧ (∀ i, ev.d = (ev.g₁ g i).denom * ev.qd i) ∧
+  (∀ i, (ev.g₁ g i).num * ev.qd i = ev.d * ev.q i + ev.r i) ∧
+  (∀ i, ev.r i = 0 ∨ (ev.r i).natDegree < ev.d.natDegree) ∧
+  -- the bound: `μ` below every `ν∞(g₁ᵢ)`, and `nB = N − drop`
+  (∀ i, ev.g₁ g i ≠ 0 → ev.μ ≤ ((ev.g₁ g i).denom.natDegree : ℤ) - (ev.g₁ g i).num.natDegree) ∧
+  ((ev.nB : ℤ) = ev.nd.h.natDegree + max 0 (1 - ev.μ) -
+      stepsDrop ev.steps (ev.nd.sd.dn * ev.nd.h)) ∧
+  -- divide-by-`g` and SPDE
+  StepsOk (C η₀) ev.steps (ev.nd.sd.dn * ev.nd.h) (-(ev.nd.sd.dn * (𝒟 (C η₀)) ev.nd.h)) ev.q ∧
+  -- the invariant at the end (option 1): `a = 1`, `b = 0`
+  (stepsEnd (C η₀) ev.steps (ev.nd.sd.dn * ev.nd.h) (-(ev.nd.sd.dn * (𝒟 (C η₀)) ev.nd.h))
+      ev.q).1 = 1 ∧
+  (stepsEnd (C η₀) ev.steps (ev.nd.sd.dn * ev.nd.h) (-(ev.nd.sd.dn * (𝒟 (C η₀)) ev.nd.h))
+      ev.q).2.1 = 0 ∧
+  -- the Liouvillian stage succeeded with output `o`, and its queries' answers span
+  Rde.paramLiouvillian η₀ (stepsEnd (C η₀) ev.steps (ev.nd.sd.dn * ev.nd.h)
+      (-(ev.nd.sd.dn * (𝒟 (C η₀)) ev.nd.h)) ev.q).2.2 ev.nB oracle = .sol ev.o ∧
+  ∀ x ∈ Rde.paramLiouvillianQueries η₀ (stepsEnd (C η₀) ev.steps (ev.nd.sd.dn * ev.nd.h)
+      (-(ev.nd.sd.dn * (𝒟 (C η₀)) ev.nd.h)) ev.q).2.2 ev.nB oracle,
+    (oracle x.1 x.2).Spans 0 x.2
+
+/-- The back-transform data `(ρ, M)` of the run. -/
+noncomputable def ChainEv.back (η₀ : k) (ev : ChainEv k m) : (Fin m → k[X]) × k[X] :=
+  stepsBack (C η₀) ev.steps (ev.nd.sd.dn * ev.nd.h) (-(ev.nd.sd.dn * (𝒟 (C η₀)) ev.nd.h)) ev.q
+
+/-- The target solution set: constant `(c, d)` satisfying the output rows, the LinearConstraints
+condition, and every divide-by-`g` condition. -/
+def ChainEv.Sol' (ev : ChainEv k m) (c : Fin m → k) (d : Fin ev.o.r → k) : Prop :=
+  Rde.IsConstVec c ∧ Rde.IsConstVec d ∧ (∀ l, ∑ j, ev.o.A l j * Fin.append c d j = 0) ∧
+    ∑ i, C (c i) * ev.r i = 0 ∧ ∀ v ∈ stepsCons ev.steps, ∑ i, C (c i) * v i = 0
+
+/-- The transform `T (c, d) = (Σ cᵢ ρᵢ + M·Σ dⱼ hⱼ)/h`. -/
+noncomputable def ChainEv.T (η₀ : k) (ev : ChainEv k m) (c : Fin m → k) (d : Fin ev.o.r → k) :
+    RatFunc k :=
+  φk (∑ i, C (c i) * (ev.back η₀).1 i + (ev.back η₀).2 * ∑ j, C (d j) * ev.o.h j) / φk ev.nd.h
+
+/-- **The composite chain (M-2).** On a passing run, the solutions of `Dy = Σ cᵢ gᵢ` are exactly the
+images under `T` of `Sol'` (composition of `limIntNormalDenom_sound`, `paramSpecial_prim`,
+`linearConstraints_sound`, `limIntBound_sound`, `divGcd_sound`/`parSpde_sound` along the steps,
+the invariant, and `paramLiouvillian_spec`). -/
+theorem chain_sound (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (g : Fin m → RatFunc k)
+    (oracle : (M : ℕ) → (Fin M → k) → Rde.ParamRdeAns k M) (ev : ChainEv k m)
+    (hev : ev.Check η₀ g oracle) :
+    Rde.PSound (fun x : (Fin m → k) × RatFunc k => Rde.ParamRdeSol (C η₀) 0 g x.1 x.2)
+      (fun x : (Fin m → k) × (Fin ev.o.r → k) => ev.Sol' x.1 x.2)
+      (fun x => (x.1, ev.T η₀ x.1 x.2)) := sorry
+
+/-- The re-encoded answer's basis (block (7.18)): `ρᵢ/h` for `i < m`, `M·hⱼ/h`. -/
+noncomputable def ChainEv.basis (η₀ : k) (ev : ChainEv k m) : Fin (m + ev.o.r) → RatFunc k :=
+  Fin.append (fun i => φk ((ev.back η₀).1 i) / φk ev.nd.h)
+    (fun j => φk ((ev.back η₀).2 * ev.o.h j) / φk ev.nd.h)
+
+/-- Its rows on `(c ; d)`: the output rows, the LinearConstraints rows and the divide-by-`g` rows
+(the latter two on `c` only). -/
+noncomputable def ChainEv.rows (ev : ChainEv k m) : List (Fin (m + ev.o.r) → k) :=
+  List.ofFn ev.o.A ++ ((polyRows ev.r) ++ (stepsCons ev.steps).flatMap polyRows).map
+    fun v => Fin.append v 0
+
+/-- The answer's rows on `(c ; d′ ; d)` (the re-encoding, `d′ = c`): the link rows `d′ᵢ − cᵢ = 0`,
+and `rows` on `(c ; d)` with the `d′` columns zero. -/
+noncomputable def ChainEv.ansRows (ev : ChainEv k m) : List (Fin (m + (m + ev.o.r)) → k) :=
+  (List.finRange m).map (fun i => Fin.append (-(Pi.single i 1)) (Fin.append (Pi.single i 1) 0)) ++
+    ev.rows.map fun v => Fin.append (fun i => v (Fin.castAdd ev.o.r i))
+      (Fin.append (0 : Fin m → k) (fun j => v (Fin.natAdd m j)))
+
+/-- **`hvec` for `findW_inl` (M-2).** The coefficient vector `(−g ; D(basis))` of the re-encoded
+answer vanishes on every constant vector of its rows' kernel (the sound direction of
+`chain_sound`, read through the re-encoding). With `findW_inl` this gives `W`, hence `Check`. -/
+theorem chain_hvec (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (g : Fin m → RatFunc k)
+    (oracle : (M : ℕ) → (Fin M → k) → Rde.ParamRdeAns k M) (ev : ChainEv k m)
+    (hev : ev.Check η₀ g oracle) :
+    letI : Differential (RatFunc k) := ⟨monomialDerivation (φk (C η₀))⟩
+    ∀ x : Fin (m + (m + ev.o.r)) → RatFunc k, Rde.IsConstVec x →
+      (∀ v ∈ ev.ansRows, ∑ j, algebraMap k (RatFunc k) (v j) * x j = 0) →
+      ∑ j, Fin.addCases (motive := fun _ => RatFunc k) (fun i => -g i)
+        (fun j' => (ev.basis η₀ j')′) j * x j = 0 := sorry
+
+/-- **`hsound` for `reencode_spans` (M-2)**, over `F = k(t)`: constants of `F` are constants of
+`k` (`hnc`), so `chain_sound` becomes the `PSound` that `reencode_spans` takes, with `R = ρ·`,
+`H = M·hⱼ`, `h`, and the rows. -/
+theorem chain_hsound (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (hnc : ModelNoNewConstants (C η₀))
+    (g : Fin m → RatFunc k) (oracle : (M : ℕ) → (Fin M → k) → Rde.ParamRdeAns k M)
+    (ev : ChainEv k m) (hev : ev.Check η₀ g oracle) :
+    letI : Differential (RatFunc k) := ⟨monomialDerivation (φk (C η₀))⟩
+    Rde.PSound
+      (fun x : (Fin m → RatFunc k) × RatFunc k => Rde.IsConstVec x.1 ∧
+        x.2′ + 0 * x.2 = ∑ i, x.1 i * g i)
+      (fun x : (Fin m → RatFunc k) × (Fin ev.o.r → RatFunc k) => Rde.IsConstVec x.1 ∧
+        Rde.IsConstVec x.2 ∧
+        ∀ v ∈ ev.rows, ∑ j, algebraMap k (RatFunc k) (v j) * Fin.append x.1 x.2 j = 0)
+      (fun x => (x.1, (∑ i, x.1 i * φk ((ev.back η₀).1 i) +
+        ∑ j, x.2 j * φk ((ev.back η₀).2 * ev.o.h j)) / φk ev.nd.h)) := sorry
+
+end Chain
 
 /-! ## `W` exists on honest data (review M-1) -/
 
@@ -8475,7 +8987,14 @@ structure TowerIntegralCert {n : ℕ} (T : Tower n) (f : Lvl n) where
 `uᵢ ≠ 0`); for every root sum: `lc R ≠ 0`, **`deg R ≥ 1`**, **`R(0) ≠ 0`** (L-3; no vacuous
 root sums), `u·R + v·R′ = 1`, `B ≠ 0`, `e ≠ 0`, `deg g < deg R`, `S·A − B = R·Q`,
 `e·z·(DS)·A = g + R·H` with `DS` computed coefficientwise by `T.D`; and
-`f = Dv + Σ cᵢ·Duᵢ/uᵢ + Σ (Σⱼ pⱼ(R)·gⱼ)/(e·B)` (`pⱼ` the power sums of `R`). No gcd. -/
+`f = Dv + Σ cᵢ·Duᵢ/uᵢ + Σ (Σⱼ pⱼ(R)·gⱼ)/(e·B)` (`pⱼ` the power sums of `R`). No gcd.
+
+**v5 (review L-4, lead's decision): no further check.** A passing certificate may contain
+**vacuous terms**: a root sum with `S` constant at every root (`α·log S(α)` with `S(α)` a
+constant, contributing `0`), and **cancelling pairs** (`log x − log x`). These are sound
+(`checkTowerIntegral_sound` holds). The display policy excludes only the `0` values (`cᵢ = 0`,
+`uᵢ = 0`, `R(0) = 0`, `deg R = 0`). The producer's own output contains no vacuous terms; that is
+tested (`producerShape`, `~/scratch/p10b/S14.lean`). -/
 def checkTowerIntegral {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) : Bool :=
   sorry
 
@@ -8493,6 +9012,34 @@ theorem checkTowerIntegral_sound {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerI
           algebraMap C (MO C n) α * Differential.logDeriv
             (((CompPoly.CPolynomial.toPoly rs.S).map (emb C n)).eval
               (algebraMap C (MO C n) α))).sum := sorry
+
+/-- **The per-root-sum check** (the root-sum part of `checkTowerIntegral`, used on its own on the
+negative path, review M-1): all of D5's conditions for one root sum, with `deg R ≥ 1` and
+`R(0) ≠ 0`. Body P10b. -/
+def rootSumOk {n : ℕ} (T : Tower n) (rs : RootSumX n) : Bool := sorry
+
+/-- Its contribution `Tr_R(z·DS/S) = (Σⱼ pⱼ(R)·gⱼ)/(e·B)`, computed on `Lvl n`. Body P10b. -/
+def contrib {n : ℕ} (T : Tower n) (rs : RootSumX n) : Lvl n := sorry
+
+/-- **The per-root-sum lemma (review M-1).** A root sum that passes `rootSumOk` contributes, in
+every model, the sum over the **distinct** roots `α ∈ C` of `α·logDeriv S(α)`. Needed without a
+whole passing certificate: on the negative path the run subtracts the log part and continues to
+IPP, and `hasElemAny_sub_logDeriv` (P10a) carries the conclusion back. No regularity needed. -/
+theorem contrib_sound {n : ℕ} (T : Tower n) (rs : RootSumX n) (h : rootSumOk T rs = true)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] [DecidableEq C] :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    emb C n (contrib T rs) =
+      ∑ α ∈ ((CompPoly.CPolynomial.toPoly rs.R).map (algebraMap ℚ C)).roots.toFinset,
+        algebraMap C (MO C n) α * Differential.logDeriv
+          (((CompPoly.CPolynomial.toPoly rs.S).map (emb C n)).eval (algebraMap C (MO C n) α)) :=
+  sorry
+
+/-- The rational-log analogue (trivial, by `emb_D`). -/
+theorem emb_logTerm {n : ℕ} (T : Tower n) (c : ℚ) (u : Lvl n) (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    emb C n ((c : Lvl n) * (T.D u / u)) =
+      algebraMap C (MO C n) (c : C) * Differential.logDeriv (emb C n u) := sorry
 
 /-- The certificate lifted one level (`Lvl.up` on every entry; M-3 (c)). Body P10b. -/
 def TowerIntegralCert.up {n : ℕ} {T : Tower n} {f : Lvl n} (s : Step n)
@@ -8766,6 +9313,74 @@ def runZ : Option (LSx ℚ) := runX (1 : ℚ) (cfOracle 0) 1 (initX [0])
   | none => false
 
 end Risch.P10bPath
+
+/-! ## H-1: a forced internal failure answers `unknown`, never "no" (review H-1, option (a))
+
+`liX` mirrors `limitedIntegrateX` on the twins: `fail` when the rounds fail (an oracle answer
+fails its check) or when no `W` exists; otherwise the kernel decides. `ippX` mirrors `ippFromLI`. -/
+namespace Risch.P10bPath
+
+open Risch.Linear
+
+local instance : Differential ℚ := ⟨zeroDer⟩
+
+inductive LIA where
+  | sol
+  | no
+  | fail
+deriving DecidableEq
+
+inductive IPPS where
+  | reduce
+  | notElementary
+  | internalError
+deriving DecidableEq
+
+def ippX : LIA → IPPS
+  | .sol => .reduce
+  | .no => .notElementary
+  | .fail => .internalError
+
+/-- LimitedIntegrate on the twins: the rounds with `oracle`, the answer's `Check` (with `W`), then
+the kernel. -/
+def liX (oracle : List ℚ → Option (LAns ℚ)) (nRounds : ℕ) (q : List (Poly ℚ))
+    (lcR : List (List ℚ)) (gv : Fin 2 → k) : LIA :=
+  match runX (1 : ℚ) oracle nRounds (initX q) with
+  | none => .fail
+  | some S =>
+    let fk := S.P.map liftP
+    let Ak := (outRows 2 S ++ lcR.map (· ++ List.replicate S.P.length 0)).map
+      fun (r : List ℚ) => r.map liftQ
+    if !withDx (solveCheck 2 S.P.length Ak.length 0 gv (vec S.P.length fk)
+        (mat Ak.length (2 + S.P.length) Ak)) then .fail
+    else
+      let cs := withDx (constantSystemArr (2 + S.P.length) (Ak.map fun r => (r.toArray, 0)))
+      let ker := kernelArr cs.length (2 + S.P.length) (cs.map (·.1)).toArray
+      if ker.any (fun v => v.getD 0 0 != 0) then .sol else .no
+
+-- honest: `∫ log x/(x+1)` is "no", `∫ log x` is a solution
+#guard liX (cfOracle 0) 1 [0, 0] lcRows gk == .no
+#guard ippX (liX (cfOracle 0) 1 [0, 0] lcRows gk) == .notElementary
+#guard liX (cfOracle 0) 2 [P [1], 0] [[0, -1]] gck == .sol
+
+/-- A forced internal failure: an oracle that answers for the wrong `b` (its answer fails
+`ansCheck`), so the rounds fail. -/
+def brokenOracle (g : List ℚ) : Option (LAns ℚ) :=
+  let gv : Fin g.length → ℚ := fun i => g.get i
+  let ans := Risch.Rde.constFieldAns (1 : ℚ) gv
+  let f : Fin 1 → ℚ := ans.f
+  let A : Fin 1 → Fin (g.length + 1) → ℚ := ans.A
+  let W : Fin 1 → ℚ := ans.W
+  if ansCheck 0 gv f A W then some ([f 0], [List.ofFn (A 0)]) else none
+-- the forced failure gives `fail`, hence `internalError`, on both inputs: **never "no"**
+#guard liX brokenOracle 1 [0, 0] lcRows gk == .fail
+#guard ippX (liX brokenOracle 1 [0, 0] lcRows gk) == .internalError
+#guard liX brokenOracle 2 [P [1], 0] [[0, -1]] gck == .fail
+-- a second forced failure: the LinearConstraints rows dropped, so no `W` exists (unsound answer)
+#guard liX (cfOracle 0) 1 [0, 0] [] gk == .fail
+#guard ippX (liX (cfOracle 0) 1 [0, 0] [] gk) != .notElementary
+
+end Risch.P10bPath
 ```
 
 ### `~/scratch/p10b/S14.lean`: S14′ v2 draft body and the L-3 forgeries
@@ -8919,6 +9534,78 @@ theorem no_sqfree_witness (u v : Polynomial ℚ) :
   intro h
   have := congrArg (Polynomial.eval 1) h
   simp [Polynomial.derivative_pow] at this
+
+end Risch.S14Draft
+
+/-! ## L-4: the producer's output has no vacuous terms
+
+`producerShape`: no root sum has `S` constant at every root (`DS ≢ 0 mod R`), and no two root sums
+share `S` (no cancelling pair). The certificates the run's producer emits (the honest ones below,
+built from Rothstein–Trager at the actual residues) pass it. The review's vacuous forms V1 and V2
+fail it, while still passing the S14′ check (the lead's decision: no new check). -/
+namespace Risch.S14Draft
+
+open Risch CompPoly CPolynomial Risch.Poly
+
+def producerShape {K : Type*} [Field K] [DecidableEq K] [Differential K]
+    (roots : List (RootSumX K)) : Bool :=
+  roots.all (fun rs => dz rs.S % toK rs.R != 0) &&
+  (roots.zip (List.range roots.length)).all fun (rs, i) =>
+    (roots.zip (List.range roots.length)).all fun (rs', j) => i == j || rs.S != rs'.S
+
+#guard withDx (producerShape [rsHonest])
+/-- V1: `S = 1` at the root of `R = z − 1` (contributes `0`). -/
+def v1 : RootSumX k := ⟨PQ [-1, 1], PK [1], 0, PQ [1], PK [1], 1, 0, 1, 0, 0⟩
+#guard withDx (checkV2 0 0 [] [v1])          -- accepted by S14′ (sound, vacuous)
+#guard withDx (!producerShape [v1])          -- not producer-shaped
+/-- V2: the cancelling pair `log x − log x` (`R = z − 1` and `R = z + 1`, both `S = x`). -/
+def v2a : RootSumX k := ⟨PQ [-1, 1], PK [x], 0, PQ [1], PK [1], x, 0, 1, PK [1], PK [1]⟩
+def v2b : RootSumX k := ⟨PQ [1, 1], PK [x], 0, PQ [1], PK [1], x, 0, 1, PK [-1], PK [1]⟩
+#guard withDx (checkV2 0 0 [] [v2a, v2b])    -- accepted by S14′ (sound, vacuous)
+#guard withDx (!producerShape [v2a, v2b])    -- not producer-shaped
+-- `contrib` with `deg R = 1` (one root `α = 1`): `1·Dx/x = 1/x` (the per-root-sum lemma's degenerate row)
+#guard withDx (rootOk true true true v2a && contrib v2a == 1 / x)
+
+/-! ## M-1 path: `∫ (1/(x((log x)² − 2)) + log x/(x + 1))` at level 1
+
+`K₁ = ℚ(x)(t)`, `t = log x`. Hermite: `h = 1/(x(t² − 2))` (simple), `p = t/(x+1)`.
+ResidueReduce: `d = t² − 2`, `a = 1/x`, `Dd = 2t/x`; `R(z) = (1 − 8z²)/x²`, monic part `z² − 1/8`
+(constant coefficients), computed at `deg d + 1 = 3` points by the **fixed-size** resultant (F1).
+The root sum `Σ_{8α²=1} α·log(t − 4α)` passes `rootOk` (the per-root-sum check, M-1), and
+`contrib` equals `h`. So the remainder `f − contrib = t/(x+1)` lies in `k[t]`, and IPP queries
+LimitedIntegrate(`1/(x+1)`, `1/x`), which answers **no** (`Path.lean`). So `notElementary`, by
+`ipp_no`, `contrib_sound` and `hasElemAny_sub_logDeriv`. **Honest control:** for
+`f′ = 1/(x((log x)² − 2))` alone the remainder is `0`, and the whole certificate passes S14′. -/
+
+abbrev k₁ := Frac k
+def withDx1 {α : Type} (body : [Differential k₁] → α) : α :=
+  letI : Differential ℚ := ⟨zeroDer⟩
+  letI : Differential k := ⟨Frac.derivation (CPolynomial.C 1)⟩
+  letI : Differential k₁ := ⟨Frac.derivation (CPolynomial.C (1 / x))⟩
+  body
+def t : k₁ := Frac.X
+def up (a : k) : k₁ := Frac.cst a
+def P1 (l : List k₁) : Poly k₁ := CPolynomial.ofArray l.toArray
+def Pk (l : List k) : Poly k := CPolynomial.ofArray l.toArray
+
+-- the resultant at `z = 0, 1, 2` (fixed sizes `(2, 1)`): `(1 − 8z²)/x²`
+#guard withDx ((List.range 3).all fun i =>
+  resultantMN (Pk [-2, 0, 1]) (Pk [1 / x] - CPolynomial.C (i : k) * Pk [0, 2 / x]) 2 1 ==
+    (1 - 8 * (i : k) ^ 2) / x ^ 2)
+
+def rs1 : RootSumX k₁ :=
+  ⟨PQ [-1/8, 0, 1], P1 [t, -4], PQ [-8], PQ [0, 4], P1 [t, 4], t ^ 2 - 2, P1 [-16], 1,
+    P1 [up (1 / (2 * x)), t / up x], P1 [up (4 / x)]⟩
+#guard withDx1 (rootOk true true true rs1)
+#guard withDx1 (contrib rs1 == 1 / (up x * (t ^ 2 - 2)))
+-- the remainder is the polynomial `t/(x+1)`: IPP's input (then LimitedIntegrate says no)
+def f1 : k₁ := 1 / (up x * (t ^ 2 - 2)) + t / up (x + 1)
+#guard withDx1 (f1 - contrib rs1 == t / up (x + 1))
+-- honest control: `f′` alone has remainder `0` and its certificate passes S14′
+#guard withDx1 (checkV2 (1 / (up x * (t ^ 2 - 2))) 0 [] [rs1])
+-- negative control: the certificate does not certify `f1` (the `t/(x+1)` part is not integrable)
+#guard withDx1 (!checkV2 f1 0 [] [rs1])
+#guard withDx1 (producerShape [rs1])
 
 end Risch.S14Draft
 ```

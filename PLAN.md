@@ -414,14 +414,14 @@ Tasks:
 
 Task estimates are in ADR 0005's task table. *P10 revised 2026-11-03 (lead):* the log-tower top
 level (IntegratePrimitive, the run, `risch_correct_logTower`) is estimated at **6,450–10,950
-lines and 22–35 weeks** (re-estimated after the P10 design review); the earlier figure was ~1,200
+lines and 24–39 weeks** (re-estimated after the P10b review); the earlier figure was ~1,200
 lines and 4–6 weeks. It is split into:
-- **P10a**: model lemmas and array-based elimination (5–8 weeks);
-- **P10b**: the executable run with its agreement lemmas, the spanning induction (row 7), and
-  `risch_sound` (10–16 weeks), followed by the milestone tag `v0.4-sound`;
+- **P10a**: model lemmas and array-based elimination (done 2026-11-03);
+- **P10b**: the executable run with its agreement lemmas, the composite chain, the spanning
+  induction (row 7), and `risch_sound` (12–20 weeks), followed by the milestone tag `v0.4-sound`;
 - **P10c**: totality and the root-sum producer (7–11 weeks).
 
-Each part has its own sign-off (ADR 0005 "P10 design", P10.10). Phase 3's 9–18 months has not
+Each part has its own sign-off (ADR 0005 "P10 design", P10.10, P10.14). Phase 3's 9–18 months has not
 been re-totaled.
 
 Exit criteria (lead's decision 2026-10-30, ADR 0005 D7, Q1, Q3): `risch` is
