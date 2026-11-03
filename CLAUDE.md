@@ -134,6 +134,10 @@ review, and include the results in the ADR:
    path test on a real example of the exit's target class: the example
    must actually flow through every stage, not just have each branch
    land in a stated stage.
+6. **Stand-ins are temporary.** A path test may hand-supply a stage's
+   output (instead of computing it) only temporarily. Record each
+   stand-in in the ADR, and re-run the test with the computed output
+   before signing off that stage's completeness.
 
 ## Lean conventions
 
