@@ -20,6 +20,18 @@ jobs:
           lint: false
           use-github-cache: false
 
+      # Native objects (`*.c.o*`) of the dependencies, for the compiled slow tests. The Mathlib
+      # cache ships `.olean` and `.c` files but not objects, so a cold build compiles every
+      # imported Mathlib module's C code (ADR 0005 "P10c status 3"). Restored after the packages
+      # exist (lake would not clone into a partly restored directory); saved at the end of the job
+      # whenever the key is new. The key changes only with the toolchain or the dependency pins.
+      - name: Cache native objects of the dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            .lake/packages/*/.lake/build/ir/**/*.c.o*
+          key: native-objs-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+
       - name: Reject sorry and admit
         run: |
           if grep -rn --include='*.lean' -E '\b(sorry|admit)\b' Risch Test; then
@@ -70,6 +82,22 @@ jobs:
               lake env lean "$f"
             fi
           done
+
+      - name: Compiled slow tests (lake exe slowtests; checks too slow to interpret)
+        run: |
+          lake build slowtests
+          .lake/build/bin/slowtests
+
+      - name: Compiled slow tests, negative control (wrong expectations must fail with exit 1)
+        run: |
+          set +e
+          .lake/build/bin/slowtests --wrong --only li-level1
+          rc=$?
+          set -e
+          if [ "$rc" -ne 1 ]; then
+            echo "error: slowtests --wrong exited $rc, expected 1" >&2
+            exit 1
+          fi
 
       - name: Set.Iic mutation check (ElementaryTower indexing)
         run: python3 scripts/mutation_iic.py
