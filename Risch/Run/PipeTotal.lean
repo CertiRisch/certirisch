@@ -45,6 +45,18 @@ theorem pipeData_linCons [Differential K] (η₀ : K) {m : ℕ} (gr : Fin m → 
   · exact (add_sub_cancel _ _).symm
   · exact (sub_mul_divR_natDegree _ _ hd).imp id decide_eq_true
 
+/-- **The Liouvillian rounds succeed** when the oracle always answers, with answers that pass
+`ansCheckX`. -/
+theorem liouRunX_isSome [Differential K] (η₀ : K)
+    (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M))
+    (horacle : ∀ M (y : Fin M → K), ∃ a, oracle M y = some a ∧ ansCheckX 0 y a = true) {m : ℕ} :
+    ∀ (fuel : ℕ) (S : LStateX K m), (liouRunX η₀ oracle fuel S).isSome
+  | 0, S => rfl
+  | j + 1, S => by
+    obtain ⟨a, ha, hc⟩ := horacle S.M (fun l => (S.Q l).coeff j)
+    simp only [liouRunX, ha, hc, ite_true]
+    exact liouRunX_isSome η₀ oracle horacle j _
+
 section Steps
 
 variable [CharZero K] [Differential K]
