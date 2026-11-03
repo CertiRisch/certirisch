@@ -78,6 +78,7 @@ import Risch.Run.RischSound
 import Risch.Run.RootSum
 import Risch.Run.Run
 import Risch.Run.ToRat
+import Risch.Run.ToRatSpec
 import Risch.Run.S14
 import Risch.Run.Stages
 import Risch.Run.Witness
