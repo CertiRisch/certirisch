@@ -3465,6 +3465,96 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 1 (2026-11-03): F-1 implemented; the acceptance test profiled
+
+**F-1 (signed off) is implemented** on branch `p10c-f1`:
+- **Model:** `ChainEv.rawConsRows`, `ChainEv.consRows` (ConstantSystem, using classical
+  decidability in the model) and `ChainEv.rows` built from `consRows`, in `Risch/Run/Chain.lean`.
+  New lemmas: `consRows_const` (every row constant) and `consRows_iff` (the same constant
+  solutions). `rows_iff` now takes `hc : ∀ i, (c i)′ = 0`; all three call sites have it.
+- **Executable:** `consRowsX` (the array ConstantSystem) and `innerRowsX` using it, in
+  `Risch/Run/Pipeline.lean`. `consRowsX_map` gives the agreement (`constantSystemArr_eq`,
+  `constantSystem_map`). `innerRowsX_mem` now takes `hD`.
+- **`constantSystem_rhs_zero`** (Lemma 7.1.2, "if `u = 0` then `v = 0`") is in
+  `Risch/Linear/ConstantSystem.lean`.
+- **Signed-off statements unchanged:** `chain_sound`, `chain_hsound`, `chain_hvec`,
+  `pipeline_spec`, `paramAns_spec`, `limitedIntegrateX_no`, `risch_sound`.
+- Lemma map: RISCH-59.
+- **`t ≠ 0`:** the scratch axiom is gone. The tests use `Lvl.t_ne_zero`, which already existed
+  (`Risch/Tower/Level.lean:73`, proved). The scratch timeout came from writing `Lvl.x_ne_zero 1`
+  instead.
+- **Tests:**
+  - `Test/P10cF1.lean`: the degenerate rows (machine-checked), the negative control (the raw row
+    `(0, −1/x)` is not constant), and LimitedIntegrate(`1`, `1/(x log x)`) at level 1 answering
+    `sol` with the identity checked. About 13 min.
+  - `Test/P10cAccept.lean`: the acceptance test, `risch` on `∫ log(log x)` answering
+    `notElementary`, with the honest control `∫ Ds` answering `integral`. It passes, 0 errors,
+    in **17 min 53 s** (`lake env lean Test/P10cAccept.lean`, run alongside the full suite). The
+    5-minute bound is **not yet met**.
+- **CLAUDE.md:** checklist item 6 added (stand-ins are temporary).
+
+### The profile (scratch: `~/scratch/p10c/Prof*.lean`, `IO.monoMsNow` around each stage)
+
+The run is interpreted: `#eval` runs the IR interpreter, since `precompileModules` is off and the
+lakefile is pinned. Timings vary by ±20% between runs.
+
+| stage | time |
+|---|---|
+| **`risch T2 s` (`∫ log(log x)`) total** | **700–781 s** |
+| level 2: `logStage` (Hermite, residue inputs, resultant, IPP entry) | 6.3 s |
+| level 2: `down`, i.e. `runX T1 (−1/t)` (the residue exit) | 0.2 s |
+| **level 1: LimitedIntegrate(`1`, `1/(x log x)`), the rest** | **≈ 700–880 s** |
+| — `paramAns T1 ![1, −w]` (the level-1 pipeline), total | 195–245 s |
+| —— `pipeData` (normal denominator, LinearConstraints, steps) | 0.4 s |
+| —— Liouvillian rounds (`liouRunX`, `nB + 1 = 2` rounds) | 17 s |
+| ——— level-0 oracle calls (`paramAns T0`): `M = 2` → `r = 6`; `M = 8` → `r = 18` | 5.7 s, 10.1 s |
+| —— the answer's rows and `vec` | 1.2 s |
+| —— **the pipeline's `solveArr`** (32 rows × 30 unknowns over `Frac (Lvl 0)`) | **143 s** |
+| —— `pipeChecks` / `ansCheckX` | 0.9 s / 25 s |
+| — **the LI solve** (`solveArr`, 32 × 29 over `Lvl 1`), concrete `Lvl 1` instances | **123–169 s** |
+| — the same solve **at a generic level `n` (= 1)**, as inside `limitedIntegrateX` | **520 s** |
+| reading `ans.A`, `ans.f`, `ans.W` (closures) | ≈ 10 ms per entry; not a cost |
+
+**Where the time goes:**
+1. **R1, generic-level arithmetic: a 3.4× overhead** (520 s against 151 s for the same solve). At
+   a generic `n`, the field instances of `Lvl n = Frac (Lvl (n−1))` are rebuilt from `n` at
+   runtime. Every operation in `solveArr` goes through them. This explains why
+   `limitedIntegrateX` (736–887 s) costs about twice `paramAns` plus a concrete solve (≈ 330–420 s).
+   `paramAns` itself is generic too, so its 195–245 s probably carries the same overhead.
+2. **R2, Gaussian elimination over rational-function fields:** two solves, 143 s + 151–520 s.
+   - Both matrices have **constant** entries: the answer's `A` and `liMat` are constants. Only the
+     right-hand side genuinely lives in `Frac K`. But `solveArr` does every operation in the
+     field, with gcd normalization of `RatFn`.
+   - The multiplier `c i` is a closure, recomputed for every column: `m·n` field divisions where
+     `m` would do.
+3. **R3, answer size:** a 2-column query gives `r = 28`, `s = 32`. The level-0 answers already
+   have `r = 6` and `r = 18`. Nothing reduces the basis or removes dependent rows, so the systems
+   are larger than the problem (`rank` is at most `m = 2` plus the kernel dimension).
+4. Not a cost: Hermite, the resultant, the residue exit, `down`, and the closure reads.
+
+### Proposed optimizations (decision asked; none implemented)
+
+| item | change | expected effect | sign-off needed? |
+|---|---|---|---|
+| **O1** | specialize the levels: compute the `Lvl n` instances once per run (one instance value passed down, or `@[specialize]`/`@[inline]` on the recursive instance), instead of rebuilding them per operation | up to the measured 3.4× on the solves | the `Lvl` instances are S11 definitions: **yes**, if their definition changes; no, if only the call sites change |
+| **O2** | `solveArr` with the multiplier array memoized (`c` as an `Array`) | `m·n` → `m` divisions per pivot step | no (same function, `solveArr_eq` re-proved) |
+| **O3** | eliminate the constant matrix over `ℚ` (its entries are rational on these towers) and carry the right-hand side along as `Frac K` combinations | the field operations on the matrix become rational; only `O(m·n)` RHS updates in `Frac K` | yes: a new executable `solve` variant with an agreement lemma |
+| **O4** | reduce each oracle answer: drop dependent rows of `A` and the basis elements that no constraint uses (row-reduce `A` once, over the constants) | smaller `r`, `s` at every level, compounding up the tower | yes: it changes the shape of `paramAns`'s answers (`paramAns_spec`'s statement is unchanged) |
+
+**Recommendation:** O2 first (no definition change), then O1 at the call sites, then remeasure.
+O1 and O2 together should bring the acceptance test to about 4–6 minutes: the LI solve goes from
+520 s to about 150 s or less. O3 and O4 are likely needed for margin under 5 minutes and for
+deeper towers.
+- **If under 5 minutes is not reached within P10c:** move `Test/P10cAccept.lean`, and the other
+  tests over 5 min (`Test/P10cF1.lean`'s level-1 query, `Test/IrregularTower.lean`), into a
+  separate **slow CI job** (`Test/Slow/`, run by a `fullsuite --slow` step), not drop them.
+- **Not proposed:** `precompileModules` (a lakefile change; compiled code could be several times
+  faster than the interpreter). It is the lead's call.
+
+**Asked of the lead:**
+1. Approve the order O2 → O1 (call sites) → remeasure.
+2. Decide whether to draft O3 and O4 for sign-off now.
+
 ## P10c design, part 1: the acceptance test and a missing ConstantSystem (draft for sign-off, 2026-11-03)
 
 P10c (totality) starts from its acceptance test, `∫ log(log x)` answering `notElementary`
