@@ -19,6 +19,8 @@ lake env lean path/to/File.lean     # check a single file
 scripts/check_axioms.sh             # axiom audit
 python3 scripts/check_imports.py    # every Risch/*.lean imported from Risch.lean
 python3 scripts/check_lemma_map.py  # every `proved` lemma-map row names audited declarations
+scripts/fullsuite.sh                # full local suite (JOBS=N for the parallel test phase)
+python3 scripts/run_tests.py        # just the Test/*.lean files: parallel, then timing-sensitive ones
 ```
 
 Every `.lean` file under `Risch/` must be imported (directly or transitively)
@@ -56,8 +58,10 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    soon as it has commits (backup), not only after merging.
    `git switch -c <branch>` is the first action of every task, before any
    edit.
-8. Scratch files go in ~/scratch, not /tmp (/tmp is RAM-backed on this
-   server and counts against memory).
+8. Scratch files go in ~/scratch, not /tmp (/tmp is a tmpfs on the main
+   machine too, so it counts against memory). The machine is shared with
+   other users' jobs: memory limits are per job or relative to MemTotal,
+   never an absolute system-wide figure.
 9. Every validation step (checker, cross-check script, test harness)
    must include negative controls: deliberately wrong inputs that it
    is shown to reject.
@@ -80,6 +84,19 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     REPORT.md there, as well as printing it. The main session then
     copies the report verbatim into notes/reviews/, adding how each
     finding was resolved.
+11. Never use pkill or killall with a pattern. Kill processes only by
+    PID, and only processes this session started: this machine is shared
+    (an Ollama server and another user's Lean jobs run here), and a loose
+    pattern has already matched this session's own shell twice.
+12. **CI is checked, not waited for.** After pushing to `main`, note the
+    CI run ID (`gh run list --branch main --limit 3`) and continue with
+    the next task immediately. Check pending runs with `gh` at the next
+    natural stop point (a sign-off, or the end of a task). If a run
+    failed, stop and report it before anything else; otherwise list the
+    results in the report. Documentation-only pushes start no run
+    (`.github/workflows/ci.yml`, `paths`). The read-only token cannot use
+    `gh run watch` (HTTP 403 on annotations); use
+    `gh run view <id> --json status,conclusion`.
 
 ## Definitions need human sign-off
 
