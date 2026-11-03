@@ -3284,6 +3284,82 @@ instance is taken from the producer.
 
 The independent review of P10b comes next.
 
+### P10.12 Lead's decisions on P10.11, and every agreement lemma stated (2026-11-03)
+
+**Decisions:**
+1. **Every per-stage agreement lemma is stated explicitly.** They are in the draft v4 (section
+   `StageAgreement`, A0–A25), elaborated with `sorry`. `lake env lean ~/scratch/p10/Draft.lean`:
+   **0 errors, 53 `sorry` warnings** (statements, and the bodies of executable definitions). v3 is
+   kept as `Draft-v3.lean`.
+2. **F1 and F3 are confirmed as body requirements.**
+   - `rtResultantM` uses the fixed-size resultant (`resultantMN` at `deg d` and the generic
+     `deg_t(a − z·B)`) with at least `deg d + 1` evaluation points.
+   - The S14′ check includes `deg R ≥ 1`.
+3. **F2.** `X_toPoly`, `coeff_toPoly` and `toPoly_neg` go on `Test/Axioms.lean`'s
+   `compPolyBridge` list when `next_agree` moves into `Risch/`.
+
+**The agreement lemmas.** `φ : K →+* L` commutes with `D`; in the run, `φ = emb C n`. There are
+five shapes:
+- **(C) computation**, the uniform pattern: `(stageX inputs).toModel = stage (inputs.toModel)`;
+- **(T) check transfer**: an executable Boolean check implies the model's `Prop` check on the
+  mapped data;
+- **(V) value**;
+- **(O) oracle-conditioned**;
+- **(M) map commutation** of a P6 algorithm.
+
+| # | stage | lemma | shape |
+|---|---|---|---|
+| A0 | executable `D` on `K[t]` (P4's `polyDM`) | `pm_polyDM` | C |
+| A1 | gcd witness | `GcdEvX.check_map` (with monicity) | T |
+| A2 | splitting witness | `SplitEvX.check_map` | T |
+| A3 | normal denominator | `ParamNormalDenomEvX.checkLI_map` | T, **`hnorm`** |
+| A4 | next problem after the normal denominator | `ndNextX_agree` | C |
+| — | special part (primitive) | **no executable stage** (`paramSpecial_prim` is a logical step) | — |
+| A5 | LinearConstraints division data | `linConsCheckX_map` | T, **`hnorm`** |
+| A6 | LinearConstraints rows | `linRowsX_agree` | C (an iff with `Σ cᵢ rᵢ = 0`) |
+| A7 | the bound | `limIntBoundX_agree` | **V**: `μ` meets `limIntBound_sound`'s hypothesis, and the bound equals the model's |
+| A8 | LI step validity | `LIStepX.valid_map` | T |
+| A9 | LI step effect on `(a, b)` | `LIStepX.apply_agree` | C |
+| A10 | divide-by-`g` right sides | `divQCheckX_map` | T |
+| A11 | SPDE right sides | `spdeQCheckX_map` | T |
+| A12 | SPDE new right sides `z − Dr` | `spdeNextQ_agree` | C |
+| A13 | P6 `kernel` | `kernel_map` | **M** |
+| A14 | P6 `solve` | `solve_map` | **M** |
+| A15 | P6 `constantSystem` | `constantSystem_map` (needs `hD`) | **M** |
+| A16 | Liouvillian init | `liouInitX_agree` (via A15) | C |
+| — | Liouvillian round | `LStateX.next_agree` (**proved**, v3) | C |
+| A17 | answer check | `ansCheckX_iff`, `ParamRdeAns.check_map_iff` (both directions) | T |
+| A18 | Liouvillian run | `liouRunX_agree` | **O**: needs `horacle` (the model oracle answers each mapped query with the mapped executable answer; `paramAns_spec`'s induction supplies it) |
+| A19 | output | `LStateX.toOut_agree` | C |
+| A20 | re-encoding | `reencodeX_agree` | C, entrywise (the model side is `reencode_spans`'s formula, not a function) |
+| A21 | `W` | `findW_agree` (= A14; with P10a's `solveArr_eq`) | C/M |
+| A22 | bottom answer | `constFieldAns_map` | C |
+| A23 | Hermite (run) | `hermiteReduceM_map` (the proved properties transfer) | T |
+| A24 | IPP witness check (run) | `ippCheckX_map` | T |
+| A25 | IPP step `p − Dq₀` (run) | `ippNextX_agree` | C |
+| — | residue exit (run) | `toPoly_rtResultantM` (stated), `monoRTResultant_map`, `monicConstCoeffs_map_iff` (P10a, proved) | C, T |
+| — | `down` (run) | no executable stage beyond `emb_up` (P3, proved) | — |
+| — | positive certificate | none: `checkTowerIntegral` is decided on `Lvl n` | — |
+
+**Not fitting the uniform pattern (C):**
+- every T-shaped lemma: A1–A3, A5, A8, A10, A11, A17, A23, A24. These are the stages whose model
+  lemma holds for any passing witness (rule 9c), so soundness needs only the check to transfer,
+  not the producer to agree;
+- the value lemma A7;
+- the oracle-conditioned run A18;
+- the map-commutation lemmas A13–A15 (P6's algorithms, whose decisions `x ≠ 0` and `x′ ≠ 0` an
+  injective differential `φ` preserves);
+- A20, entrywise against a formula.
+
+**A finding from stating them: `hnorm`.** The model checks of A3 and A5 read `RatFunc.denom`
+and `RatFunc.num`, the monic reduced representatives. The executable `RatFn` is representational
+(CLAUDE.md), so the transfer holds only for normalized executable fractions. A3 and A5 carry
+the hypothesis `hnorm` explicitly. The body must normalize the right sides first (`RatFn.normalize`,
+as `hermiteReduceM` does), and a lemma "normalized ⇒ `hnorm`" joins A3/A5 in P10b.
+
+**Estimate.** The 25 lemmas fall within P10.10's "executable stages with agreement lemmas,
+1,200–2,000 lines". With A13–A15 and `hnorm` made explicit, I expect the upper half of that range.
+
 ## P10a status (2026-11-03)
 
 **Signed off (lead, 2026-11-03):**
@@ -7730,17 +7806,19 @@ def toMat {n : ℕ} (E : List (Eqn k n)) : Matrix (Fin E.length) (Fin n) k := fu
 end Risch.P9E2E
 ```
 
-## Appendix H: the P10 draft, v3 (`~/scratch/p10/Draft.lean`) and the P10b checklist files
+## Appendix H: the P10 draft, v4 (`~/scratch/p10/Draft.lean`) and the P10b checklist files
 
-v1 (reviewed) and v2 are kept as `~/scratch/p10/Draft-v1.lean` and `Draft-v2.lean`.
+v1 (reviewed), v2 and v3 are kept as `~/scratch/p10/Draft-v1.lean`, `Draft-v2.lean` and `Draft-v3.lean`.
 
-### `~/scratch/p10/Draft.lean` (v3)
+### `~/scratch/p10/Draft.lean` (v4)
 
 ```lean
 import Risch
 
 /-!
 # ADR 0005, P10 draft (for sign-off): IntegratePrimitive on log towers and the top-level run
+
+**v4 (2026-11-03): every per-stage agreement lemma stated (section `StageAgreement`, A0–A25).**
 
 **v3 (2026-11-03): `LStateX.next` has a body and `next_agree` is proved (P10b checklist).**
 
@@ -7912,6 +7990,376 @@ theorem LStateX.next_agree (φ : K →+* L) (η₀ : K) {m : ℕ} (S : LStateX K
         simp
 
 end Agreement
+
+/-! ## Every per-stage agreement lemma, stated (lead, 2026-11-03; v4)
+
+Notation: `φ : K →+* L` a ring hom of differential fields commuting with `D` (`hD`); in the run
+`K = Lvl n`, `L = MO C n`, `φ = emb C n` (`emb_D`). `pm φ` maps a CompPoly polynomial, `rm φ` a
+`RatFn`. Each lemma is one of five shapes; the shape is named on each:
+
+* **(C) computation agreement**: `(stageX inputs).toModel = stage (inputs.toModel)`, the uniform
+  pattern;
+* **(T) check transfer**: an executable Boolean check that passes implies the model's `Prop` check
+  on the mapped data (stages whose model lemma holds for any passing witness, rule 9c);
+* **(V) value agreement**: a number (a degree bound) computed on `K` equals the model's formula on
+  the mapped data, plus the model lemma's side hypothesis;
+* **(O) oracle-conditioned**: agreement of a run that calls an oracle, under the hypothesis that the
+  oracles agree on mapped queries;
+* **(M) map commutation**: a P6 algorithm commutes with `φ` (decisions `x ≠ 0` and `x′ ≠ 0` are
+  preserved by an injective differential `φ`).
+
+Not fitting the uniform pattern (C): everything marked (T), (V), (O), (M), and the two
+representation hypotheses `hnorm` (checks that read `RatFunc.denom` need normalized executable
+fractions). The special part (primitive case) has **no executable stage** (it is a logical step,
+`paramSpecial_prim`), and `down` has none beyond `emb_up`. -/
+
+section StageAgreement
+
+variable {K : Type*} [Field K] [DecidableEq K] [Differential K] {L : Type*} [Field L]
+  [Differential L]
+
+/-- A CompPoly polynomial, mapped. -/
+noncomputable def pm (φ : K →+* L) (p : Poly K) : L[X] := (CompPoly.CPolynomial.toPoly p).map φ
+
+/-- A `RatFn`, mapped (as a fraction, no normalization). -/
+noncomputable def rm (φ : K →+* L) (f : RatFn K) : RatFunc L :=
+  algebraMap L[X] (RatFunc L) (pm φ f.num) / algebraMap L[X] (RatFunc L) (pm φ f.den)
+
+/-- **(C) A0.** The executable `D` on `K[t]` (P4's `polyDM`) agrees with `𝒟η`. -/
+theorem pm_polyDM (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η p : Poly K) :
+    pm φ (Poly.polyDM η p) = Differential.implicitDeriv (pm φ η) (pm φ p) := sorry
+
+/-! ### Witness checks (T) -/
+
+/-- A gcd witness over `K` (CompPoly). -/
+structure GcdEvX (K : Type*) [Field K] where
+  g : Poly K
+  qa : Poly K
+  qb : Poly K
+  s : Poly K
+  t : Poly K
+
+def GcdEvX.check (a b : Poly K) (e : GcdEvX K) : Bool :=
+  a == e.g * e.qa && b == e.g * e.qb && e.s * a + e.t * b == e.g
+
+noncomputable def GcdEvX.toModel (φ : K →+* L) (e : GcdEvX K) : Rde.GcdEv L :=
+  ⟨pm φ e.g, pm φ e.qa, pm φ e.qb, pm φ e.s, pm φ e.t⟩
+
+/-- **(T) A1.** A gcd witness checked on `K` is one on `L`; monicity transfers. -/
+theorem GcdEvX.check_map (φ : K →+* L) (a b : Poly K) (e : GcdEvX K) (h : e.check a b = true) :
+    (e.toModel φ).Check (pm φ a) (pm φ b) ∧
+      (e.g.leadingCoeff = 1 → (pm φ e.g).Monic) := sorry
+
+/-- A splitting witness over `K`. -/
+structure SplitEvX (K : Type*) [Field K] where
+  ds : Poly K
+  dn : Poly K
+  s : Poly K
+  qs : Poly K
+  N : ℕ
+  qn : Poly K
+  u : Poly K
+  v : Poly K
+  w : Poly K
+
+def SplitEvX.check (η d : Poly K) (e : SplitEvX K) : Bool :=
+  d == e.ds * e.dn && e.dn == e.s * e.qs && e.s ^ e.N == e.dn * e.qn &&
+    e.u * e.s + e.v * Poly.polyDM η e.s == 1 && Poly.polyDM η e.ds == e.ds * e.w && e.ds != 0
+
+noncomputable def SplitEvX.toModel (φ : K →+* L) (e : SplitEvX K) : Rde.SplitEv L :=
+  ⟨pm φ e.ds, pm φ e.dn, pm φ e.s, pm φ e.qs, e.N, pm φ e.qn, pm φ e.u, pm φ e.v, pm φ e.w⟩
+
+/-- **(T) A2.** A splitting checked on `K` is one on `L` (needs `hD` for `𝒟η`, and `φ`
+injective for `d_s ≠ 0`). -/
+theorem SplitEvX.check_map (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η d : Poly K)
+    (e : SplitEvX K) (h : e.check η d = true) :
+    (e.toModel φ).Check (pm φ η) (pm φ d) := sorry
+
+/-- The normal-denominator witness over `K` (P9's `ParamNormalDenomEv`). -/
+structure ParamNormalDenomEvX (K : Type*) [Field K] (m : ℕ) where
+  sd : SplitEvX K
+  e : Poly K
+  qe : Fin m → Poly K
+  se : SplitEvX K
+  c₀ : GcdEvX K
+  c₁ : GcdEvX K
+  c₂ : GcdEvX K
+  h : Poly K
+
+/-- The limited-integration check (`f = 0`, monic `h`). -/
+def ParamNormalDenomEvX.checkLI (η : Poly K) {m : ℕ} (g : Fin m → RatFn K)
+    (ev : ParamNormalDenomEvX K m) : Bool :=
+  ev.e != 0 && ev.sd.check η 1 && (List.finRange m).all (fun i => ev.e == (g i).den * ev.qe i) &&
+    ev.se.check η ev.e && ev.c₀.check ev.sd.dn ev.se.dn &&
+    ev.c₁.check ev.se.dn (Poly.polyDM η ev.se.dn) &&
+    ev.c₂.check ev.c₀.g (Poly.polyDM η ev.c₀.g) && ev.c₁.g == ev.h * ev.c₂.g &&
+    ev.h.leadingCoeff == 1
+
+noncomputable def ParamNormalDenomEvX.toModel (φ : K →+* L) {m : ℕ}
+    (ev : ParamNormalDenomEvX K m) : Rde.ParamNormalDenomEv L m :=
+  ⟨ev.sd.toModel φ, pm φ ev.e, fun i => pm φ (ev.qe i), ev.se.toModel φ, ev.c₀.toModel φ,
+    ev.c₁.toModel φ, ev.c₂.toModel φ, pm φ ev.h⟩
+
+/-- **(T) A3, not uniform: `hnorm`.** The normal-denominator check transfers, **provided the
+executable right sides are normalized** (their `den` is the monic reduced denominator after
+mapping): the model check reads `RatFunc.denom`. -/
+theorem ParamNormalDenomEvX.checkLI_map (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η : Poly K)
+    {m : ℕ} (g : Fin m → RatFn K) (hnorm : ∀ i, (rm φ (g i)).denom = pm φ (g i).den)
+    (ev : ParamNormalDenomEvX K m) (h : ev.checkLI η g = true) :
+    (ev.toModel φ).CheckLI (pm φ η) (fun i => rm φ (g i)) := sorry
+
+/-- **(C) A4.** The next problem after the normal denominator (`a = d_n·h`, `b = −d_n·Dh`,
+`gᵢ ↦ d_n·h²·gᵢ`), computed on `K`, mapped. -/
+def ndNextX (η : Poly K) {m : ℕ} (ev : ParamNormalDenomEvX K m) (g : Fin m → RatFn K) :
+    Poly K × Poly K × (Fin m → RatFn K) := sorry
+
+theorem ndNextX_agree (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η : Poly K) {m : ℕ}
+    (ev : ParamNormalDenomEvX K m) (g : Fin m → RatFn K) :
+    pm φ (ndNextX η ev g).1 = pm φ ev.sd.dn * pm φ ev.h ∧
+      pm φ (ndNextX η ev g).2.1 = -(pm φ ev.sd.dn * Differential.implicitDeriv (pm φ η) (pm φ ev.h)) ∧
+      ∀ i, rm φ ((ndNextX η ev g).2.2 i) =
+        algebraMap L[X] (RatFunc L) (pm φ ev.sd.dn * pm φ ev.h ^ 2) * rm φ (g i) := sorry
+
+/-! ### LinearConstraints (T) and its rows (C) -/
+
+/-- The division data: `num gᵢ·qdᵢ = d·qᵢ + rᵢ`, `deg rᵢ < deg d`, `d = den gᵢ·qdᵢ`, `d ≠ 0`. -/
+def linConsCheckX {m : ℕ} (d : Poly K) (g : Fin m → RatFn K) (qd q r : Fin m → Poly K) : Bool :=
+  d != 0 && (List.finRange m).all fun i =>
+    d == (g i).den * qd i && (g i).num * qd i == d * q i + r i &&
+      (r i == 0 || (r i).natDegree < d.natDegree)
+
+/-- **(T) A5, not uniform: `hnorm`.** The hypotheses of `linearConstraints_sound` on the mapped
+data. -/
+theorem linConsCheckX_map (φ : K →+* L) {m : ℕ} (d : Poly K) (g : Fin m → RatFn K)
+    (hnorm : ∀ i, (rm φ (g i)).denom = pm φ (g i).den ∧ (rm φ (g i)).num = pm φ (g i).num)
+    (qd q r : Fin m → Poly K) (h : linConsCheckX d g qd q r = true) :
+    pm φ d ≠ 0 ∧ (∀ i, pm φ d = (rm φ (g i)).denom * pm φ (qd i)) ∧
+      (∀ i, (rm φ (g i)).num * pm φ (qd i) = pm φ d * pm φ (q i) + pm φ (r i)) ∧
+      ∀ i, pm φ (r i) = 0 ∨ (pm φ (r i)).natDegree < (pm φ d).natDegree := sorry
+
+/-- The constraint rows: the coefficients `j < N` of the `rᵢ`. -/
+def linRowsX {m : ℕ} (r : Fin m → Poly K) (N : ℕ) : List (Fin m → K) :=
+  (List.range N).map fun j i => (r i).coeff j
+
+/-- **(C) A6.** The rows say `Σ cᵢ·rᵢ = 0` on the model. -/
+theorem linRowsX_agree (φ : K →+* L) {m : ℕ} (r : Fin m → Poly K) (N : ℕ)
+    (hN : ∀ i, (r i).natDegree < N) (c : Fin m → L) :
+    (∀ v ∈ linRowsX r N, ∑ i, φ (v i) * c i = 0) ↔ ∑ i, C (c i) * pm φ (r i) = 0 := sorry
+
+/-! ### The bound (V) -/
+
+/-- `μ = min ν∞(gᵢ)` over the nonzero `gᵢ`, and the bound `deg h + max 0 (1 − μ)`. -/
+def muX {m : ℕ} (g : Fin m → RatFn K) : ℤ := sorry
+def limIntBoundX {m : ℕ} (h : Poly K) (g : Fin m → RatFn K) : ℤ :=
+  (h.natDegree : ℤ) + max 0 (1 - muX g)
+
+/-- **(V) A7.** `μ` satisfies `limIntBound_sound`'s hypothesis on the mapped data (the degree
+difference is invariant under the fraction's representation), and the bound is the model's. -/
+theorem limIntBoundX_agree (φ : K →+* L) {m : ℕ} (h : Poly K) (g : Fin m → RatFn K) :
+    (∀ i, rm φ (g i) ≠ 0 →
+      muX g ≤ ((rm φ (g i)).denom.natDegree : ℤ) - (rm φ (g i)).num.natDegree) ∧
+    limIntBoundX h g = ((pm φ h).natDegree : ℤ) + max 0 (1 - muX g) := sorry
+
+/-! ### divide-by-`g` and SPDE steps (T for validity and division data, C for the effect) -/
+
+inductive LIStepX (K : Type*) [Field K] where
+  | div (G : GcdEvX K)
+  | spde (s t : Poly K)
+
+noncomputable def LIStepX.toModel (φ : K →+* L) : LIStepX K → Rde.LIStep L
+  | .div G => .div (G.toModel φ)
+  | .spde s t => .spde (pm φ s) (pm φ t)
+
+def LIStepX.validX : LIStepX K → Poly K × Poly K → Bool
+  | .div G, (a, b) => G.check a b && G.g.leadingCoeff == 1
+  | .spde s t, (a, b) => s * a + t * b == 1
+
+def LIStepX.applyX (η : Poly K) : LIStepX K → Poly K × Poly K → Poly K × Poly K
+  | .div G, _ => (G.qa, G.qb)
+  | .spde _ _, (a, b) => (a, b + Poly.polyDM η a)
+
+/-- **(T) A8.** Validity transfers. -/
+theorem LIStepX.valid_map (φ : K →+* L) (st : LIStepX K) (ab : Poly K × Poly K)
+    (h : st.validX ab = true) : (st.toModel φ).Valid (pm φ ab.1, pm φ ab.2) := sorry
+
+/-- **(C) A9.** The effect on `(a, b)`. -/
+theorem LIStepX.apply_agree (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η : Poly K)
+    (st : LIStepX K) (ab : Poly K × Poly K) :
+    (pm φ (st.applyX η ab).1, pm φ (st.applyX η ab).2) =
+      (st.toModel φ).apply (pm φ η) (pm φ ab.1, pm φ ab.2) := sorry
+
+/-- The right sides under divide-by-`g`: `qᵢ = g·sqᵢ + tqᵢ`, `deg tqᵢ < deg g`. -/
+def divQCheckX {m : ℕ} (G : GcdEvX K) (q sq tq : Fin m → Poly K) : Bool :=
+  (List.finRange m).all fun i => q i == G.g * sq i + tq i && (tq i == 0 || (tq i).natDegree < G.g.natDegree)
+
+/-- **(T) A10.** The hypotheses `hq`, `ht` of `divGcd_sound` on the mapped data. -/
+theorem divQCheckX_map (φ : K →+* L) {m : ℕ} (G : GcdEvX K) (q sq tq : Fin m → Poly K)
+    (h : divQCheckX G q sq tq = true) :
+    (∀ i, pm φ (q i) = pm φ G.g * pm φ (sq i) + pm φ (tq i)) ∧
+      ∀ i, pm φ (tq i) = 0 ∨ (pm φ (tq i)).natDegree < (pm φ G.g).natDegree := sorry
+
+/-- The right sides under SPDE: `qᵢ = a·zᵢ + b·rᵢ`, `deg rᵢ < deg a`; new right sides
+`zᵢ − D rᵢ`. -/
+def spdeQCheckX {m : ℕ} (a b : Poly K) (q r z : Fin m → Poly K) : Bool :=
+  (List.finRange m).all fun i => q i == a * z i + b * r i && (r i == 0 || (r i).natDegree < a.natDegree)
+
+/-- **(T) A11.** The hypotheses `hqr`, `hr` of `parSpde_sound` on the mapped data. -/
+theorem spdeQCheckX_map (φ : K →+* L) {m : ℕ} (a b : Poly K) (q r z : Fin m → Poly K)
+    (h : spdeQCheckX a b q r z = true) :
+    (∀ i, pm φ (q i) = pm φ a * pm φ (z i) + pm φ b * pm φ (r i)) ∧
+      ∀ i, pm φ (r i) = 0 ∨ (pm φ (r i)).natDegree < (pm φ a).natDegree := sorry
+
+/-- **(C) A12.** The new right sides `zᵢ − D rᵢ`. -/
+theorem spdeNextQ_agree (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η : Poly K) {m : ℕ}
+    (r z : Fin m → Poly K) (i : Fin m) :
+    pm φ (z i - Poly.polyDM η (r i)) =
+      pm φ (z i) - Differential.implicitDeriv (pm φ η) (pm φ (r i)) := sorry
+
+/-! ### P6's algorithms under `φ` (M) -/
+
+/-- **(M) A13.** `kernel` commutes with `φ` (field homs are injective, so `findFin`'s decisions
+`A i 0 ≠ 0` are preserved). -/
+theorem kernel_map (φ : K →+* L) [DecidableEq L] (m n : ℕ) (A : Matrix (Fin m) (Fin n) K) :
+    (Risch.Linear.kernel m n A).map (fun v j => φ (v j)) =
+      Risch.Linear.kernel m n (fun i j => φ (A i j)) := sorry
+
+/-- **(M) A14.** `solve` commutes with `φ`. -/
+theorem solve_map (φ : K →+* L) [DecidableEq L] (m n : ℕ) (A : Matrix (Fin m) (Fin n) K)
+    (u : Fin m → K) :
+    (Risch.Linear.solve m n A u).map (fun x j => φ (x j)) (fun y i => φ (y i)) =
+      Risch.Linear.solve m n (fun i j => φ (A i j)) (fun i => φ (u i)) := sorry
+
+/-- **(M) A15.** `constantSystem` commutes with a **differential** `φ` (its decisions are
+`x′ ≠ 0`). -/
+theorem constantSystem_map (φ : K →+* L) [DecidableEq L] (hD : ∀ x, φ x′ = (φ x)′) {n : ℕ}
+    (E : List (Risch.Linear.Eqn K n)) :
+    (Risch.Linear.constantSystem E).map (fun e => (fun j => φ (e.1 j), φ e.2)) =
+      Risch.Linear.constantSystem (E.map fun e => (fun j => φ (e.1 j), φ e.2)) := sorry
+
+/-! ### The Liouvillian stage (C, O) and the answer (T, C) -/
+
+/-- The executable initial state (`liouInit`: truncation at `n`, ConstantSystem on the rows
+above `n`, array-based). -/
+def liouInitX {m : ℕ} (q : Fin m → Poly K) (n : ℕ) : LStateX K m := sorry
+
+/-- **(C) A16.** It is the model's initial state on the mapped right sides (via A15). -/
+theorem liouInitX_agree (φ : K →+* L) [DecidableEq L] (hD : ∀ x, φ x′ = (φ x)′) {m : ℕ}
+    (q : Fin m → Poly K) (n : ℕ) :
+    (liouInitX q n).toModel φ = Rde.liouInit (fun i => pm φ (q i)) n := sorry
+
+/-- The executable answer check (decides `ParamRdeAns.Check`). -/
+def ansCheckX (b : K) {m : ℕ} (g : Fin m → K) (ans : Rde.ParamRdeAns K m) : Bool := sorry
+
+theorem ansCheckX_iff (b : K) {m : ℕ} (g : Fin m → K) (ans : Rde.ParamRdeAns K m) :
+    ansCheckX b g ans = true ↔ ans.Check b g := sorry
+
+/-- **(T) A17, both directions.** `Check` is invariant under an injective differential `φ`
+(constancy `x′ = 0` and the coefficient identity are preserved and reflected). -/
+theorem ParamRdeAns.check_map_iff (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (b : K) {m : ℕ}
+    (g : Fin m → K) (ans : Rde.ParamRdeAns K m) :
+    (ParamRdeAns.map φ ans).Check (φ b) (fun i => φ (g i)) ↔ ans.Check b g := sorry
+
+/-- The executable rounds (`liouRun`), with the Boolean check. -/
+def liouRunX (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Rde.ParamRdeAns K M) {m : ℕ} :
+    ℕ → LStateX K m → Option (LStateX K m)
+  | 0, S => some S
+  | j + 1, S =>
+    if ansCheckX 0 (fun l => (S.Q l).coeff j) (oracle S.M fun l => (S.Q l).coeff j) then
+      liouRunX η₀ oracle j (S.next η₀ j (oracle S.M fun l => (S.Q l).coeff j))
+    else none
+
+/-- **(O) A18, not uniform: an oracle hypothesis.** The executable rounds, mapped, are the model
+rounds, **when the model oracle answers each mapped query with the mapped executable answer**
+(in the run: `paramAns` of the prefix, mapped; `paramAns_spec`'s induction supplies this). -/
+theorem liouRunX_agree (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+    (oracle : (M : ℕ) → (Fin M → K) → Rde.ParamRdeAns K M)
+    (oracleL : (M : ℕ) → (Fin M → L) → Rde.ParamRdeAns L M)
+    (horacle : ∀ M (y : Fin M → K), oracleL M (fun l => φ (y l)) = ParamRdeAns.map φ (oracle M y))
+    {m : ℕ} (n : ℕ) (S : LStateX K m) :
+    (liouRunX η₀ oracle n S).map (·.toModel φ) = Rde.liouRun (φ η₀) oracleL n (S.toModel φ) :=
+  sorry
+
+/-- The executable output (`LState.toOut`). -/
+structure ParamPolyOutX (K : Type*) [Field K] (m : ℕ) where
+  r : ℕ
+  h : Fin r → Poly K
+  s : ℕ
+  A : Fin s → Fin (m + r) → K
+
+noncomputable def ParamPolyOutX.toModel (φ : K →+* L) {m : ℕ} (o : ParamPolyOutX K m) :
+    Rde.ParamPolyOut L m :=
+  ⟨o.r, fun j => pm φ (o.h j), o.s, fun l j => φ (o.A l j)⟩
+
+def LStateX.toOutX {m : ℕ} (S : LStateX K m) : ParamPolyOutX K m := sorry
+
+/-- **(C) A19.** -/
+theorem LStateX.toOut_agree (φ : K →+* L) {m : ℕ} (S : LStateX K m) :
+    S.toOutX.toModel φ = (S.toModel φ).toOut := sorry
+
+/-- **(C) A20, trivially uniform.** The re-encoding (block (7.18)): the basis `Rᵢ/h`, `Hⱼ/h` as
+fractions, the rows entrywise. The model side has no function (it is `reencode_spans`'s
+statement), so the agreement is the entrywise formula. -/
+def reencodeX {m r s : ℕ} (R : Fin m → Poly K) (H : Fin r → Poly K) (h : Poly K) (hh : h ≠ 0)
+    (A : Fin s → Fin (m + r) → K) : (Fin (m + r) → RatFn K) × (Fin s → Fin (m + r) → K) :=
+  (Fin.append (fun i => ⟨R i, h, hh⟩) (fun j => ⟨H j, h, hh⟩), A)
+
+theorem reencodeX_agree (φ : K →+* L) {m r s : ℕ} (R : Fin m → Poly K) (H : Fin r → Poly K)
+    (h : Poly K) (hh : h ≠ 0) (A : Fin s → Fin (m + r) → K) :
+    (∀ i, rm φ ((reencodeX R H h hh A).1 (Fin.castAdd r i)) =
+      algebraMap L[X] (RatFunc L) (pm φ (R i)) / algebraMap L[X] (RatFunc L) (pm φ h)) ∧
+    (∀ j, rm φ ((reencodeX R H h hh A).1 (Fin.natAdd m j)) =
+      algebraMap L[X] (RatFunc L) (pm φ (H j)) / algebraMap L[X] (RatFunc L) (pm φ h)) := sorry
+
+/-- **(C, M) A21.** `W` by the array-based `solve` (P10a `solveArr_eq`) commutes with `φ`
+(A14). -/
+theorem findW_agree (φ : K →+* L) [DecidableEq L] {s N : ℕ} (A : Matrix (Fin s) (Fin N) K)
+    (vec : Fin N → K) :
+    (Risch.Linear.solve N s A.transpose vec).map (fun x j => φ (x j)) (fun y i => φ (y i)) =
+      Risch.Linear.solve N s (fun i j => φ (A.transpose i j)) (fun i => φ (vec i)) :=
+  solve_map φ N s A.transpose vec
+
+/-- **(C) A22.** The bottom answer. -/
+theorem constFieldAns_map (φ : K →+* L) (b : K) {m : ℕ} (g : Fin m → K) :
+    ParamRdeAns.map φ (Rde.constFieldAns b g) = Rde.constFieldAns (φ b) (fun i => φ (g i)) :=
+  sorry
+
+/-! ### Stages of the run (`risch`) -/
+
+/-- **(T) A23.** Hermite reduction (P4's computable `RatFn.hermiteReduceM`): its proved
+properties transfer to the mapped data. -/
+theorem hermiteReduceM_map [CharZero K] [CharZero L] (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′)
+    (η : Poly K) (f : RatFn K) :
+    let ghr := RatFn.hermiteReduceM η f
+    rm φ f = monomialDerivation (algebraMap L[X] (RatFunc L) (pm φ η)) (rm φ ghr.1) +
+        rm φ ghr.2.1 + rm φ ghr.2.2 ∧
+      IsSimpleElt (pm φ η) (rm φ ghr.2.1) ∧ IsReducedElt (pm φ η) (rm φ ghr.2.2) := sorry
+
+/-- The IPP check and step on `K` (`ipp_next`'s `q₀`). -/
+def ippCheckX (η₀ : K) (p : Poly K) (b c : K) : Bool :=
+  p.leadingCoeff == b′ + c * η₀ && c′ == 0
+def ippNextX (η₀ : K) (p : Poly K) (b c : K) : Poly K :=
+  p - Poly.polyDM (CompPoly.CPolynomial.C η₀)
+    (CompPoly.CPolynomial.C (c / (p.natDegree + 1)) * CompPoly.CPolynomial.X ^ (p.natDegree + 1) +
+      CompPoly.CPolynomial.C b * CompPoly.CPolynomial.X ^ p.natDegree)
+
+/-- **(T) A24.** The IPP witness check transfers (`ipp_next`'s hypotheses on the mapped data). -/
+theorem ippCheckX_map [CharZero K] (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K) (p : Poly K)
+    (b c : K) (h : ippCheckX η₀ p b c = true) :
+    (pm φ p).leadingCoeff = (φ b)′ + φ c * φ η₀ ∧ (φ c)′ = 0 := sorry
+
+/-- **(C) A25.** The IPP step `p − Dq₀`. -/
+theorem ippNextX_agree [CharZero K] [CharZero L] (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′)
+    (η₀ : K) (p : Poly K) (b c : K) :
+    pm φ (ippNextX η₀ p b c) = pm φ p - Differential.implicitDeriv (C (φ η₀))
+      (C (φ c / ((pm φ p).natDegree + 1)) * X ^ ((pm φ p).natDegree + 1) +
+        C (φ b) * X ^ (pm φ p).natDegree) := sorry
+
+/- The residue exit: `toPoly_rtResultantM` (stated above) and `monoRTResultant_map`,
+`monicConstCoeffs_map_iff` (P10a, proved). `down`: no executable stage beyond `emb_up`
+(`emb C (n+1) (Lvl.up a) = RatFunc.C (emb C n a)`, proved in P3). The positive certificate:
+`checkTowerIntegral` is decided directly on `Lvl n`, so it needs no agreement lemma. -/
+
+end StageAgreement
 
 /-! ## `W` exists on honest data (review M-1) -/
 

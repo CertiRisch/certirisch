@@ -205,7 +205,8 @@ Pointers only; the ADRs hold the decisions.
     P10.6–P10.10): split into P10a/b/c, tag `v0.4-sound` after P10b; row 7 is on `Lvl` with round
     agreement (P10b); Q3 recommends (b′). L-5 disputed (P10.9; no paper note). **P10a signed off
     and done** ("P10a status"; array-based `solve` added; `ipp_next` without `hm`). P10b's
-    checklist run (P10.11, Appendix H v3); awaiting independent review before sign-off.
+    checklist run (P10.11); every agreement lemma stated (P10.12, Appendix H v4); awaiting
+    independent review before sign-off.
 
 Need human decisions:
 
