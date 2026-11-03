@@ -6,7 +6,7 @@ import Risch.Linear.Arr
 
 `limitedIntegrateX T f w` asks `paramAns T ![f, −w]` (Bronstein Cor. 7.2.1, p.247: `f = Db + c·w`
 iff `(1, c)` solves `Dy = c₀·f − c₁·w`). If `paramAns` fails, the answer is `fail` (review H-1).
-Otherwise the array-based `solve` decides whether the answer's rows admit `c₀ = 1`:
+Otherwise the array-based `solve` decides whether the answer's rows allow `c₀ = 1`:
 * a solution `(c, d)` gives `sol (Σ dⱼ fⱼ) c`. It is not proved here; the IPP step checks it
   (`ippCheckX`);
 * an inconsistency vector gives `no`, which is proved sound in every model
