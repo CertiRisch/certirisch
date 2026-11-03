@@ -3161,6 +3161,129 @@ increase is H-1: the agreement lemmas that P9 deferred and P10.4–P10.8 had dro
 P10b's statements (`paramAns_spec`, `LStateX.next_agree`, `toPoly_rtResultantM`, S14′ v2) are in
 the draft for review, and their sign-off is P10b's.
 
+### P10.11 P10b pre-sign-off checklist (2026-11-03, on Appendix H v3)
+
+**In scope:**
+- `paramAns`, `paramAns_spec`, `ParamRdeAns.map`;
+- `LStateX` (`toModel`, `next`, `next_agree`);
+- `rtResultantM`, `toPoly_rtResultantM`;
+- S14′ v2: `RootSumX`, `TowerIntegralCert`, `checkTowerIntegral`, `checkTowerIntegral_sound`;
+- `TowerIntegralCert.up`, `checkTowerIntegral_up`;
+- `UnknownReasonP10` (with `notYetImplemented`), `RischResult`;
+- `risch` and `risch_sound`, as signed off in P0 with S17 as amended.
+
+**v3 changes** (draft `~/scratch/p10/Draft.lean`; v2 is kept as `Draft-v2.lean`):
+- `LStateX.next` now has a body, following P9's `LState.next`.
+- **`LStateX.next_agree` is proved** for every input.
+- The draft elaborates: **0 errors, 22 `sorry` warnings**.
+
+The check files are in `~/scratch/p10b/` and reproduced in Appendix H. Commands run, each 0 errors:
+- `lake env lean ~/scratch/p10b/Path.lean` (all `#guard`s pass);
+- `~/scratch/p10b/S14.lean` (all `#guard`s pass, one theorem);
+- `~/scratch/p10b/Agree.lean`;
+- `~/scratch/p10b/Res.lean`;
+- `~/scratch/p10/Draft.lean`.
+
+**1. Rule 9c table.**
+
+| stage / checker | witnesses | problem data (computed) |
+|---|---|---|
+| `paramAns` (executable) | none from outside. The stage witnesses (gcd, split, division, `W`, kernel) are computed and checked inside, as in P9 | the query `g` and `T` |
+| `paramAns_spec` | none: it is a statement about the producer's output | `g`, `T` |
+| agreement lemmas (`next_agree`, one per stage) | none: equalities of computations | the executable state and answer |
+| `rtResultantM` | none (computed) | `a`, `d` from Hermite, and `B = 𝒟η d`, computed by the run |
+| `checkTowerIntegral` | `v`, logs `(cᵢ, uᵢ)`, and root sums `(R, S, u, v, A, B, Q, e, g, H)` | `f`, `T`. `DS` and the power sums of `R` are computed by the checker |
+| `checkTowerIntegral_up` | the certificate, lifted by `Lvl.up` | `f`, the step `s` |
+| `risch` | none | `f`, `T` |
+
+`R` is a witness (part of the claim). Soundness holds for any `R` that passes, so no problem
+instance is taken from the producer.
+
+**2. Degenerate settings and witnesses.**
+
+| setting / witness | result | evidence |
+|---|---|---|
+| characteristic `p`, zero derivation | excluded: `Lvl` has `CharZero` and `x′ = 1`; the model likewise | — |
+| `paramAns_spec`, `M = 0` (no parameters) | the answer must span the constants; the executed basis is `(1)` | `Path.lean` (executed) |
+| `paramAns_spec`, `g = (0)` | basis `(0, 1)` | `Path.lean` (executed) |
+| `paramAns_spec`, base `n = 0` | the whole P9 pipeline over `C(x)`, with `constFieldAns` on `(C, 0)` (review H-1 note) | `Path.lean` runs it for `∫ log x/(x+1)` |
+| irregular tower; exp step | excluded by `hreg` and `hT`. On exp steps the run answers `notYetImplemented` (Q2) | — |
+| **`next_agree`**: empty answer `r = 0`; `M = 0`; `j = 0` (`X^(j−1) = X⁰`, coefficient `η₀·0·f = 0`); `η₀ = 0`; no rows `s = 0` | holds | **proved for every input** (`Agree.lean`, Draft v3), with the `r = 0` and `M = j = η₀ = 0` cases as corollaries |
+| **`toPoly_rtResultantM`**: an evaluation point where `deg_t(a − z·B)` drops | the natural-size resultant is **wrong** there; the fixed-size `resultantMN` is right (`d = 2t² + 1`, `a = 2t + 1`, `B = 2t`, `z = 1`: 2 vs 1) | `Res.lean` (**finding F1**) |
+| `toPoly_rtResultantM`, `deg d = 0` | excluded by `hdeg` | — |
+| **S14′, `R = z`** (L-3; vacuous) | rejected by `R(0) ≠ 0`; **accepted without it** | `S14.lean` |
+| **S14′, `R = 1`** (L-3; no roots) | rejected by `deg R ≥ 1`; **accepted without it** | `S14.lean` |
+| **S14′, `R = (z − 1)²`, `S = x`** (L-3; certifies `2/x`, displays `log x`) | rejected by the squarefree witness; **accepted without it**; **no witness exists** (`no_sqfree_witness`, proved) | `S14.lean` |
+| S14′: log terms `(0, u)` and `(c, 0)`; a wrong `v`; a wrong `f` | rejected | `S14.lean` |
+| S14′: `f = 0` with the empty certificate | accepted | `S14.lean` |
+| `checkTowerIntegral_up`: empty logs or roots; `uᵢ ≠ 0`, `B ≠ 0` after lifting | preserved (`Lvl.up` is injective and `D(up a) = up(Da)`). **Not yet machine-checked**: the body is P10b | to be tested with the body |
+
+**3. Honest-input controls.**
+- **LimitedIntegrate "no"** (the exit `paramAns_spec` makes sound): `∫ log x`, i.e.
+  LimitedIntegrate(`1`, `1/x`) at level 0, has a kernel vector with `c₀ = 1` that recovers
+  `v = x` (`Path.lean`). P9's path test 1 checks the same at level 1.
+- **S14′ rejection exits:** the honest root sum `∫ 1/(x² − 2) = Σ_{8α²=1} α·log(x − 4α)` (all of
+  D5's evidence), the rational log `∫ 1/x`, and the empty certificate for `0` are accepted
+  (`S14.lean`).
+- **Residue exit (`rtResultantM`):** the control `∫ 1/(x log x)` (monic part constant, so it
+  must not fire) needs the executable body. It is planned with P10b's implementation; P5's
+  tests cover `monoRTResultant` itself.
+
+**4. No unstated signatures.**
+- Every P10b item above is stated in Appendix H v3.
+- **Gap (asked of the lead):** the per-stage agreement lemmas are stated **by one
+  representative** (`next_agree`, now proved) plus a uniform pattern,
+  "`(stageX inputs).toModel φ = stage (inputs.toModel φ)`". The pattern covers normal
+  denominator, special part, LinearConstraints, bound, SPDE, divide-by-`g`, `liouInit`,
+  `liouRun`, `toOut`, re-encoding and `W`. They are not stated individually.
+- `risch`'s body has nothing to state; its meaning is the signed-off `Holds`.
+
+**5. Path coverage: end-to-end path test `∫ log x/(x + 1)`** (`Path.lean`).
+- **The run:** level 1 is `ℚ(x)(log x)`, with `p = t/(x+1)`. Hermite and the residue stage are
+  trivial (`p ∈ k[t]`). IPP queries LimitedIntegrate(`1/(x+1)`, `1/x`) over `ℚ(x)`. As a
+  parametric RDE with `g = (1/(x+1), −1/x)` this is `paramAns base g`, which is
+  `paramAns_spec` at `n = 0`.
+
+| stage | `∫ log x/(x+1)` | control `∫ log x` |
+|---|---|---|
+| normal denominator (`e = x(x+1)`, split, `h = 1`) | **E** (witnesses checked; a wrong split rejected) | E |
+| special part | n/a (primitive) | n/a |
+| LinearConstraints (`d = x² + x`; rows `−c₁ = 0`, `c₀ − c₁ = 0`) | **E** | E |
+| bound (`μ = 1`, `N = 0`) | **E** | E (`N = 1`) |
+| SPDE | no-op (`a = 1`) | no-op |
+| Liouvillian round(s) with the proved `constFieldAns` | **E** (`j = 0`) | E (`j = 1, 0`) |
+| answer: `Check` with `W` computed by `solve` | **E** (control: without the LinearConstraints rows no `W` exists) | E |
+| ConstantSystem, kernel: **array-based** (P10a.1) | **E**: kernel `[(0,0,0,0,1)]`, so `c₀ = 0` | E: a vector with `c₀ = 1`, `v = x` |
+| conclusion | LimitedIntegrate **no**. With `Spans` (`paramAns_spec`) and `limInt_iff_param` this is `hli`, and `ipp_no` (P10a, proved) gives **notElementary** | solution `v = x` |
+
+- **Executed through the list twins** (P9's `roundX`, `runX`, `outRows`, `linCons`, copied),
+  not through P10b's executable stages, which are not yet implemented. In P10b's
+  implementation the test becomes a run of `paramAns` and `risch`, and the twins are dropped.
+- **Not exercised by this path:** `rtResultantM`, S14′ on a tower (tested on `ℚ(x)` in
+  `S14.lean`), `down`, Hermite and residues at level 1. The integral paths (P10.3 item 5) cover
+  these in P10b's implementation.
+
+**Findings of the checklist.**
+- **F1.** `rtResultantM`'s body must use the **fixed-size** resultant (`resultantMN` at
+  `deg d` and the generic `deg_t(a − z·B)`), at least `deg d + 1` evaluation points (`deg_z R ≤ deg d`).
+  The natural-size resultant is wrong at points where the degree drops (`Res.lean`). Recorded in
+  the body's docstring requirements.
+- **F2.** The proof of `next_agree` uses the CompPoly lemmas `X_toPoly`, `coeff_toPoly` and
+  `toPoly_neg`. They are not yet on `Test/Axioms.lean`'s `compPolyBridge` list, and must be added
+  when the lemma moves into `Risch/`.
+- **F3.** In S14′'s condition "`deg g < deg R`", the encoding matters for the constant-`R`
+  forgery. With "`natDegree g < natDegree R`", a constant `R` is already rejected (`0 < 0`
+  fails). With the draft's "`g = 0 ∨ natDegree g < natDegree R`", it is accepted unless
+  `deg R ≥ 1` is checked (`fc` control). The new check `deg R ≥ 1` makes the result independent
+  of the encoding.
+
+**Asked of the lead before sign-off:**
+1. the per-stage agreement lemmas: is the representative plus the uniform pattern acceptable, or
+   should each be stated (item 4)?
+2. F1 and F3 as body requirements.
+
+The independent review of P10b comes next.
+
 ## P10a status (2026-11-03)
 
 **Signed off (lead, 2026-11-03):**
@@ -7607,15 +7730,19 @@ def toMat {n : ℕ} (E : List (Eqn k n)) : Matrix (Fin E.length) (Fin n) k := fu
 end Risch.P9E2E
 ```
 
-## Appendix H: the P10 draft, v2 after the design review (`~/scratch/p10/Draft.lean`)
+## Appendix H: the P10 draft, v3 (`~/scratch/p10/Draft.lean`) and the P10b checklist files
 
-v1 (reviewed) is kept as `~/scratch/p10/Draft-v1.lean`.
+v1 (reviewed) and v2 are kept as `~/scratch/p10/Draft-v1.lean` and `Draft-v2.lean`.
+
+### `~/scratch/p10/Draft.lean` (v3)
 
 ```lean
 import Risch
 
 /-!
 # ADR 0005, P10 draft (for sign-off): IntegratePrimitive on log towers and the top-level run
+
+**v3 (2026-11-03): `LStateX.next` has a body and `next_agree` is proved (P10b checklist).**
 
 **v2, revised after the P10 design review** (`notes/reviews/2026-11-03-p10.md`): row 7 restated on
 `Lvl` for the executable answer, with round agreement (H-1); `W` existence (M-1); the resultant
@@ -7737,15 +7864,52 @@ noncomputable def LStateX.toModel (φ : K →+* L) {m : ℕ} (S : LStateX K m) :
   ⟨S.M, S.emb, fun l => (CompPoly.CPolynomial.toPoly (S.P l)).map φ,
     fun l => (CompPoly.CPolynomial.toPoly (S.Q l)).map φ, S.rows.map fun v j => φ (v j)⟩
 
-/-- The executable round (P10b; computable). -/
+/-- The executable round (computable), following `LState.next` (v3: body given). -/
 def LStateX.next (η₀ : K) {m : ℕ} (S : LStateX K m) (j : ℕ) (ans : Rde.ParamRdeAns K S.M) :
-    LStateX K m := sorry
+    LStateX K m where
+  M := S.M + ans.r
+  emb := fun i => Fin.castAdd ans.r (S.emb i)
+  P := Fin.append S.P fun x => CompPoly.CPolynomial.C (ans.f x) * CompPoly.CPolynomial.X ^ j
+  Q := Fin.append (fun l => S.Q l - CompPoly.CPolynomial.C ((S.Q l).coeff j) *
+      CompPoly.CPolynomial.X ^ j)
+    fun x => -(CompPoly.CPolynomial.C (η₀ * j * ans.f x) * CompPoly.CPolynomial.X ^ (j - 1))
+  rows := S.rows.map (fun v => Fin.append v 0) ++ List.ofFn ans.A
 
 /-- **Round agreement** (representative; one such lemma per executable stage). The executable
-round, mapped, is the model round on the mapped state and answer. -/
+round, mapped, is the model round on the mapped state and answer. **v3: proved** for every input
+(including the degenerate `r = 0`, `M = 0`, `j = 0`, `η₀ = 0`; `~/scratch/p10b/Agree.lean`). -/
 theorem LStateX.next_agree (φ : K →+* L) (η₀ : K) {m : ℕ} (S : LStateX K m) (j : ℕ)
     (ans : Rde.ParamRdeAns K S.M) :
-    (S.next η₀ j ans).toModel φ = (S.toModel φ).next (φ η₀) j (ParamRdeAns.map φ ans) := sorry
+    (S.next η₀ j ans).toModel φ = (S.toModel φ).next (φ η₀) j (ParamRdeAns.map φ ans) := by
+  simp only [LStateX.next, LStateX.toModel, Rde.LState.next, ParamRdeAns.map]
+  congr 1
+  · funext l
+    refine Fin.addCases (fun i => ?_) (fun i => ?_) l
+    · simp
+    · simp [CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.C_toPoly,
+        CompPoly.CPolynomial.toPoly_pow, CompPoly.CPolynomial.X_toPoly]
+  · funext l
+    refine Fin.addCases (fun i => ?_) (fun i => ?_) l
+    · simp only [Fin.append_left, CompPoly.CPolynomial.toPoly_sub,
+        CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.C_toPoly,
+        CompPoly.CPolynomial.toPoly_pow, CompPoly.CPolynomial.X_toPoly, Polynomial.map_sub,
+        Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow, Polynomial.map_X,
+        ← CompPoly.CPolynomial.coeff_toPoly, Polynomial.coeff_map]
+    · simp [CompPoly.CPolynomial.toPoly_neg, CompPoly.CPolynomial.toPoly_mul,
+        CompPoly.CPolynomial.C_toPoly, CompPoly.CPolynomial.toPoly_pow,
+        CompPoly.CPolynomial.X_toPoly]
+  · simp only [List.map_append, List.map_map, Function.comp_def, List.map_ofFn]
+    congr 1
+    · refine List.map_congr_left fun v _ => ?_
+      funext l
+      refine Fin.addCases (fun i => ?_) (fun i => ?_) l
+      · show φ (Fin.append v (0 : Fin ans.r → K) (Fin.castAdd ans.r i)) =
+          Fin.append (fun j => φ (v j)) (0 : Fin ans.r → L) (Fin.castAdd ans.r i)
+        rw [Fin.append_left, Fin.append_left]
+      · show φ (Fin.append v (0 : Fin ans.r → K) (Fin.natAdd S.M i)) =
+          Fin.append (fun j => φ (v j)) (0 : Fin ans.r → L) (Fin.natAdd S.M i)
+        rw [Fin.append_right, Fin.append_right]
+        simp
 
 end Agreement
 
@@ -7907,4 +8071,542 @@ inductive RischResult {n : ℕ} (T : Tower n) (f : Lvl n) where
   | invalidTower (w : TowerRelation T)
 
 end Risch.P10
+```
+
+### `~/scratch/p10b/Path.lean`: the end-to-end path test `∫ log x/(x+1)`
+
+```lean
+import Risch
+
+/-!
+# P10b path test (draft for the pre-sign-off checklist): `∫ log x/(x + 1)` through IPP's "no"
+
+Level 1 is `ℚ(x)(t)`, `t = log x`, with `p = t/(x+1)`. Hermite reduction and the residue stage
+are trivial, since `p ∈ k[t]`. IntegratePrimitivePolynomial queries
+LimitedIntegrate(`lc p`, `Dt`) = LimitedIntegrate(`1/(x+1)`, `1/x`) over `k = ℚ(x)`. As a
+parametric RDE (Cor. 7.2.1) that is `Dy = c₀·g₁ + c₁·g₂` with `g = (1/(x+1), −1/x)`, `b = 0`.
+
+That is the level-0 executable answer, `paramAns base g` (`paramAns_spec`, `n = 0`). It is the P9
+pipeline over `ℚ(x)` with `t = x`, `η₀ = 1`, and `constFieldAns` on `(ℚ, 0)` below. Every stage
+runs:
+1. normal denominator: `e = x(x+1)`, all normal, `h = 1`;
+2. special part: none (primitive);
+3. LinearConstraints, `d = x² + x`: rows `−c₁ = 0`, `c₀ − c₁ = 0`;
+4. bound: `μ = 1`, `N = 0`;
+5. SPDE: `a = 1`, no step;
+6. Liouvillian round `j = 0`, executed with the proved `constFieldAns`;
+7. the answer `(f, A)`, with `W` computed by `solve`: **`ParamRdeAns.Check` passes**;
+8. ConstantSystem and the kernel, by the **array-based** `constantSystemArr` and `kernelArr`
+   (P10a.1): every kernel vector has `c₀ = 0`.
+
+So `c₀ = 1` is impossible, and LimitedIntegrate answers **no**. With `Spans` (`paramAns_spec`,
+P10b) and `limInt_iff_param`, this is `ipp_no`'s hypothesis `hli`, and `ipp_no` (P10a) gives
+**notElementary**.
+
+**Honest-input control**: `∫ log x`, i.e. LimitedIntegrate(`1`, `1/x`) at level 0, runs the same
+stages and its kernel contains a vector with `c₀ = 1` (`v = x`).
+-/
+
+namespace Risch.P10bPath
+
+open Risch CompPoly CPolynomial Risch.Poly Risch.Linear
+open scoped Differential
+section Generic
+variable {K : Type*} [Field K] [DecidableEq K] [Differential K]
+
+def gcdCheck (a b g qa qb s t : Poly K) : Bool :=
+  a == g * qa && b == g * qb && s * a + t * b == g
+
+def splitCheck (η d ds dn s qs : Poly K) (N : ℕ) (qn u v w : Poly K) : Bool :=
+  d == ds * dn && dn == s * qs && s ^ N == dn * qn && u * s + v * polyDM η s == 1 &&
+    polyDM η ds == ds * w && ds != 0
+
+/-- `x ≡ y` as fractions (cross-multiplication). -/
+def feq (x y : RatFn K) : Bool := x.num * y.den == y.num * x.den
+
+/-- `ν∞(x) = deg den − deg num` for `x ≠ 0`. -/
+def nuInf (x : RatFn K) : ℤ := (x.den.natDegree : ℤ) - x.num.natDegree
+
+/-- LinearConstraints (Lemma 7.1.1): divide `num gᵢ · qdᵢ` by `d`; the rows are the coefficients
+of the remainders. -/
+def linCons (d : Poly K) (g : List (RatFn K)) (qd : List (Poly K)) :
+    List (Poly K) × List (Poly K) :=
+  let pairs := (g.zip qd).map fun (gi, qi) => ((gi.num * qi) / d, (gi.num * qi) % d)
+  (pairs.map Prod.fst, pairs.map Prod.snd)
+
+def rowsOf {n : ℕ} (r : Fin n → Poly K) (deg : ℕ) : List (Eqn K n) :=
+  (List.range (deg + 1)).map fun j => (fun i => (r i).coeff j, 0)
+
+/-- The `ParamRdeAns.Check` identity for `b`, `g`, a basis `f`, rows `A`, and `W`. -/
+def ansCheck {m r s : ℕ} (b : K) (g : Fin m → K) (f : Fin r → K) (A : Fin s → Fin (m + r) → K)
+    (W : Fin s → K) : Bool :=
+  (List.finRange s).all (fun l => (List.finRange (m + r)).all fun j => (A l j)′ == 0) &&
+  (List.finRange (m + r)).all fun j =>
+    (List.finRange s).foldl (fun acc l => acc + W l * A l j) 0 ==
+      Fin.addCases (fun i => -g i) (fun j' => (f j')′ + b * f j') j
+
+
+/-- An answer in list form: the basis `f` and the rows on `(query parameters ; d)`. -/
+abbrev LAns (K : Type*) := List K × List (List K)
+
+/-- **The constant-field oracle, executed**: the proved `Risch.Rde.constFieldAns`
+(`constFieldAns_spec`), checked by `ansCheck`, in list form. -/
+def cfOracle (b : K) (g : List K) : Option (LAns K) :=
+  let gv : Fin g.length → K := fun i => g.get i
+  let ans := Risch.Rde.constFieldAns b gv
+  let f : Fin 1 → K := ans.f
+  let A : Fin 1 → Fin (g.length + 1) → K := ans.A
+  let W : Fin 1 → K := ans.W
+  if ansCheck b gv f A W then some ([f 0], [List.ofFn (A 0)]) else none
+
+/-- `a·tʲ`. -/
+def mono (a : K) (j : ℕ) : Poly K := CPolynomial.C a * CPolynomial.X ^ j
+
+/-- The state of the Liouvillian rounds, in list form (`LState`, with `emb` the first `m`). -/
+structure LSx (K : Type*) [Zero K] where
+  P : List (Poly K)
+  Q : List (Poly K)
+  rows : List (List K)
+
+/-- **One Liouvillian round, executed** (`LState.next`): query the coefficients of `tʲ`, extend
+the parameters by the answer's basis. -/
+def roundX (η₀ : K) (oracle : List K → Option (LAns K)) (j : ℕ) (S : LSx K) : Option (LSx K) :=
+  match oracle (S.Q.map fun q => q.coeff j) with
+  | none => none
+  | some (f, A) => some
+    { P := S.P ++ f.map (mono · j)
+      Q := S.Q.map (fun q => q - mono (q.coeff j) j) ++ f.map fun fi => -mono (η₀ * j * fi) (j - 1)
+      rows := S.rows.map (· ++ List.replicate f.length 0) ++ A }
+
+/-- The rounds `j − 1, …, 0` (`liouRun`). -/
+def runX (η₀ : K) (oracle : List K → Option (LAns K)) : ℕ → LSx K → Option (LSx K)
+  | 0, S => some S
+  | j + 1, S => (roundX η₀ oracle j S).bind (runX η₀ oracle j)
+
+/-- The initial state (`liouInit`, when no coefficient lies above `n`). -/
+def initX (q : List (Poly K)) : LSx K := ⟨q.map fun _ => 0, q, []⟩
+
+/-- The output rows on `(c ; e)` (`LState.toOut`): the link rows `e_i − c_i = 0`, then the state's
+rows padded on `c`. -/
+def outRows (m : ℕ) (S : LSx K) : List (List K) :=
+  ((List.range m).map fun i =>
+    (List.range m).map (fun i' => if i' = i then (-1 : K) else 0) ++
+      (List.range S.P.length).map fun l => if l = i then (1 : K) else 0) ++
+  S.rows.map (List.replicate m 0 ++ ·)
+
+/-- Lists to `Fin` vectors and matrices. -/
+def vec (n : ℕ) (l : List K) : Fin n → K := fun j => l.getD j 0
+def mat (s n : ℕ) (rows : List (List K)) : Fin s → Fin n → K := fun i => vec n (rows.getD i [])
+def eqns (n : ℕ) (rows : List (List K)) : List (Eqn K n) := rows.map fun r => (vec n r, 0)
+
+/-- `W` by P6's `solve` on `Aᵀ·W = vec`, then `ansCheck` (as `findW_spec`). -/
+def solveCheck (m r s : ℕ) (b : K) (g : Fin m → K) (f : Fin r → K) (A : Fin s → Fin (m + r) → K) :
+    Bool :=
+  match solve (m + r) s (Matrix.transpose A)
+      (Fin.addCases (motive := fun _ => K) (fun i => -g i) (fun j => (f j)′ + b * f j)) with
+  | .inl W => ansCheck b g f A W
+  | .inr _ => false
+
+end Generic
+
+def zeroDer : Derivation ℤ ℚ ℚ where
+  toFun := fun _ => 0
+  map_add' := fun _ _ => by simp
+  map_smul' := fun _ _ => by simp
+  map_one_eq_zero' := rfl
+  leibniz' := fun _ _ => by simp
+
+local instance : Differential ℚ := ⟨zeroDer⟩
+def P (l : List ℚ) : Poly ℚ := CPolynomial.ofArray l.toArray
+def mk (a b : Poly ℚ) : RatFn ℚ := if h : b = 0 then 0 else ⟨a, b, h⟩
+def η0 : Poly ℚ := P [1]
+
+/-! ## `∫ log x/(x+1)`: LimitedIntegrate(`1/(x+1)`, `1/x`) at level 0, `g = (1/(x+1), −1/x)` -/
+def g : List (RatFn ℚ) := [mk (P [1]) (P [1, 1]), mk (P [-1]) (P [0, 1])]
+
+-- 1. normal denominator: `e = x² + x` with quotients `x`, `x + 1`; split `1·e`, `e` normal
+--    (`−4·e + (2x+1)·De = 1`); `h = gcd(e, De) = 1` monic
+#guard P [0, 1, 1] == (g.getD 0 0).den * P [0, 1] && P [0, 1, 1] == (g.getD 1 0).den * P [1, 1]
+#guard splitCheck η0 (P [0, 1, 1]) 1 (P [0, 1, 1]) (P [0, 1, 1]) 1 1 1 (P [-4]) (P [1, 2]) 0
+#guard gcdCheck (P [0, 1, 1]) (polyDM η0 (P [0, 1, 1])) 1 (P [0, 1, 1]) (P [1, 2]) (P [-4]) (P [1, 2])
+-- negative control: a non-squarefree "split" witness fails (`s = x²`)
+#guard !splitCheck η0 (P [0, 1, 1]) 1 (P [0, 1, 1]) (P [0, 0, 1]) 1 1 1 (P [-4]) (P [1, 2]) 0
+-- 2. special part: none (primitive). 3. LinearConstraints, `d = x² + x`
+#guard (let (q, r) := linCons (P [0, 1, 1]) g [P [0, 1], P [1, 1]]
+  q == [0, 0] && r == [P [0, 1], P [-1, -1]])
+-- rows (coefficients of `t⁰`, `t¹` of `Σ cᵢ rᵢ`): `−c₁ = 0`, `c₀ − c₁ = 0`
+def lcRows : List (List ℚ) := [[0, -1], [1, -1]]
+-- 4. bound: `μ = min(1, 1) = 1`, `N = deg h + max 0 (1 − μ) = 0`
+#guard min (nuInf (g.getD 0 0)) (nuInf (g.getD 1 0)) == 1
+-- 5. SPDE: `a = 1`, no step. 6. the Liouvillian round `j = 0` on `q = (0, 0)`, **executed**
+def run : Option (LSx ℚ) := runX (1 : ℚ) (cfOracle 0) 1 (initX [0, 0])
+#guard match run with
+  | some S => S.P == [0, 0, P [1]] && S.Q.all (· == 0) && S.rows == [[0, 0, 0]]
+  | none => false
+def runS : LSx ℚ := run.getD ⟨[], [], []⟩
+-- 7. the answer on `(c₀, c₁ ; e₀, e₁, e₂)`: link rows, state rows, LinearConstraints rows
+def ansf : List ℚ := runS.P.map fun p => p.eval 0
+def ansA : List (List ℚ) := outRows 2 runS ++ lcRows.map (· ++ [0, 0, 0])
+#guard ansf == [0, 0, 1] && ansA.length == 5
+
+/-! ### Over `k = ℚ(x)`: `Check` with `W` from `solve`, then the kernel (array-based) -/
+
+abbrev k := Frac ℚ
+def withDx {α : Type} (body : [Differential k] → α) : α :=
+  letI : Differential ℚ := ⟨zeroDer⟩
+  letI : Differential k := ⟨Frac.derivation (CPolynomial.C 1)⟩
+  body
+def x : k := Frac.X
+def liftQ (a : ℚ) : k := Frac.cst a
+def liftP (p : Poly ℚ) : k := Frac.mk (RatFn.ofPoly p)
+
+def fk : List k := runS.P.map liftP
+def Ak : List (List k) := ansA.map fun (r : List ℚ) => r.map liftQ
+def gk : Fin 2 → k := ![1 / (x + 1), -1 / x]
+-- `W` is computed by `solve`, and the answer passes `ParamRdeAns.Check`
+#guard withDx (solveCheck 2 3 5 0 gk (vec 3 fk) (mat 5 5 Ak))
+-- negative control: dropping the LinearConstraints rows makes the answer unsound (no `W`)
+#guard withDx (!solveCheck 2 3 3 0 gk (vec 3 fk) (mat 3 5 (Ak.take 3)))
+
+-- 8. ConstantSystem (array-based; the rows are constant) and the kernel (array-based)
+def cs : List (EqnArr k) := withDx (constantSystemArr 5 (Ak.map fun r => (r.toArray, 0)))
+def ker : List (Array k) := kernelArr cs.length 5 (cs.map (·.1)).toArray
+#guard ker.length == 1
+-- every kernel vector has `c₀ = 0`: `c₀ = 1` is impossible, LimitedIntegrate answers **no**
+#guard ker.all fun v => v.getD 0 0 == 0
+#guard ker.map (·.toList) == [[0, 0, 0, 0, 1]]
+
+/-! ## Honest-input control: `∫ log x`, LimitedIntegrate(`1`, `1/x`), `g = (1, −1/x)` -/
+def gc : List (RatFn ℚ) := [mk (P [1]) 1, mk (P [-1]) (P [0, 1])]
+-- normal denominator `e = x`, `h = 1`; LinearConstraints `d = x`: `q = (1, 0)`, `r = (0, −1)`
+#guard splitCheck η0 (P [0, 1]) 1 (P [0, 1]) (P [0, 1]) 1 1 1 0 1 0
+#guard (let (q, r) := linCons (P [0, 1]) gc [P [0, 1], P [1]]
+  q == [P [1], 0] && r == [0, P [-1]])
+-- bound: `μ = 0`, `N = 1`; rounds `j = 1, 0` on `q = (1, 0)`, executed
+#guard min (nuInf (gc.getD 0 0)) (nuInf (gc.getD 1 0)) == 0
+def runc : Option (LSx ℚ) := runX (1 : ℚ) (cfOracle 0) 2 (initX [P [1], 0])
+def runcS : LSx ℚ := runc.getD ⟨[], [], []⟩
+#guard runc.isSome
+def fck : List k := runcS.P.map liftP
+def Ack : List (List k) :=
+  (outRows 2 runcS ++ [[0, -1] ++ List.replicate runcS.P.length 0]).map fun (r : List ℚ) => r.map liftQ
+def gck : Fin 2 → k := ![1, -1 / x]
+#guard withDx (solveCheck 2 runcS.P.length Ack.length 0 gck (vec runcS.P.length fck)
+  (mat Ack.length (2 + runcS.P.length) Ack))
+def csc : List (EqnArr k) :=
+  withDx (constantSystemArr (2 + runcS.P.length) (Ack.map fun r => (r.toArray, 0)))
+def kerc : List (Array k) := kernelArr csc.length (2 + runcS.P.length) (csc.map (·.1)).toArray
+-- a kernel vector with `c₀ ≠ 0` exists: LimitedIntegrate has a solution (`∫ log x` integrable)
+#guard kerc.any fun v => v.getD 0 0 != 0
+-- and it recovers `v = Σ dⱼ fⱼ = x` with `c₀ = 1`, `c₁ = 0`
+#guard kerc.any fun v => v.getD 0 0 == 1 && v.getD 1 0 == 0 &&
+  ((List.range runcS.P.length).map fun j => v.getD (2 + j) 0 * fck.getD j 0).sum == x
+
+/-! ## Degenerate setting `M = 0` (no parameters): the answer must span the constants
+
+`Dy = 0`: normal denominator and LinearConstraints are empty, the bound is `N = 0`, and round
+`j = 0` queries `()`; `constFieldAns` answers `f = (1)`. So the basis is `(1)`, which spans the
+constants: `Spans` holds (`y′ = 0 ⇒ y ∈ ℚ`, P3's `MO_constants` in the model). -/
+def run0 : Option (LSx ℚ) := runX (1 : ℚ) (cfOracle 0) 1 (initX [])
+#guard match run0 with
+  | some S => S.P == [P [1]] && S.rows == [[0]]
+  | none => false
+-- `g = (0)` (one zero right side): the basis is `(0, 1)`, still spanning the constants
+def runZ : Option (LSx ℚ) := runX (1 : ℚ) (cfOracle 0) 1 (initX [0])
+#guard match runZ with
+  | some S => S.P == [0, P [1]]
+  | none => false
+
+end Risch.P10bPath
+```
+
+### `~/scratch/p10b/S14.lean`: S14′ v2 draft body and the L-3 forgeries
+
+```lean
+import Risch
+
+/-!
+# S14′ v2, draft body (for the pre-sign-off checklist; P10b review L-3)
+
+A computable draft of the root-sum check and of `checkTowerIntegral`'s identity, generic over a
+differential field `K` (the run's `Lvl n`). It is tested at level 0 (`K = ℚ(x)`):
+* honest: `∫ 1/(x² − 2)` as a root sum over `R = z² − 1/8`, and `∫ 1/x` as a rational log;
+* the L-3 forgeries `R = z`, constant `R`, `R = (z − 1)²`, each rejected by exactly the new
+  condition. Each is accepted by the check **without** that condition (the control shows the
+  condition is load-bearing). For `(z − 1)²` it is proved that **no** squarefree witness exists;
+* the S14 degenerate log terms `(0, u)`, `(c, 0)`, and a wrong `v`.
+-/
+
+namespace Risch.S14Draft
+
+open Risch CompPoly CPolynomial Risch.Poly
+open scoped Differential
+
+section Generic
+
+variable {K : Type*} [Field K] [DecidableEq K] [Differential K]
+
+/-- A root sum with D5's evidence on `K` data (Appendix H v2's `RootSumX`). -/
+structure RootSumX (K : Type*) [Field K] where
+  R : Poly ℚ
+  S : Poly K
+  u : Poly ℚ
+  v : Poly ℚ
+  A : Poly K
+  B : K
+  Q : Poly K
+  e : ℚ
+  g : Poly K
+  H : Poly K
+
+def toK (p : Poly ℚ) : Poly K :=
+  CPolynomial.ofArray ((List.range (p.natDegree + 1)).map fun i => ((p.coeff i : ℚ) : K)).toArray
+/-- `D` coefficientwise (`z` is a constant). -/
+def dz (p : Poly K) : Poly K := CPolynomial.ofArray (p.val.map (·′))
+
+/-- Power sums `p₀, …, p_{N-1}` of the roots of `R` (Newton's identities), with multiplicity. -/
+def powerSums (R : Poly ℚ) (N : ℕ) : List ℚ :=
+  let n := R.natDegree
+  let c : ℕ → ℚ := fun i => R.coeff i / R.leadingCoeff
+  (List.range N).foldl (fun ps k =>
+    if k = 0 then ps ++ [(n : ℚ)]
+    else
+      let s := ((List.range (k - 1)).map fun i =>
+        (if n ≥ i + 1 then c (n - (i + 1)) else 0) * ps.getD (k - (i + 1)) 0).sum
+      let t := if k ≤ n then (k : ℚ) * c (n - k) else
+        ((List.range (n)).map fun i => c i * ps.getD (k - n + i) 0).sum - 0
+      ps ++ [-(s + (if k ≤ n then t else 0))]) []
+
+/-- The conditions of one root sum. Flags switch off the three new conditions (controls). -/
+def rootOk (useR0 useDeg useSq : Bool) (rs : RootSumX K) : Bool :=
+  rs.R != 0 &&
+  (!useDeg || 1 ≤ rs.R.natDegree) &&
+  (!useR0 || rs.R.eval 0 != 0) &&
+  (!useSq || rs.u * rs.R + rs.v * derivative rs.R == 1) &&
+  rs.B != 0 && rs.e != 0 &&
+  (rs.g == 0 || rs.g.natDegree < rs.R.natDegree) &&
+  rs.S * rs.A - CPolynomial.C rs.B == toK rs.R * rs.Q &&
+  CPolynomial.C (rs.e : K) * CPolynomial.X * dz rs.S * rs.A == rs.g + toK rs.R * rs.H
+
+/-- Its contribution `Tr_R(z·DS/S) = (Σⱼ pⱼ·gⱼ)/(e·B)`. -/
+def contrib (rs : RootSumX K) : K :=
+  let ps := powerSums rs.R rs.R.natDegree
+  ((List.range rs.R.natDegree).map fun j => (ps.getD j 0 : K) * rs.g.coeff j).sum /
+    ((rs.e : K) * rs.B)
+
+/-- **S14′ v2, draft**: nonzero log terms, every root sum passes, and the identity. -/
+def check (useR0 useDeg useSq : Bool) (f v : K) (logs : List (ℚ × K))
+    (roots : List (RootSumX K)) : Bool :=
+  logs.all (fun cu => cu.1 != 0 && cu.2 != 0) &&
+  roots.all (rootOk useR0 useDeg useSq) &&
+  f == v′ + (logs.map fun cu => (cu.1 : K) * cu.2′ / cu.2).sum + (roots.map contrib).sum
+
+def checkV2 (f v : K) (logs : List (ℚ × K)) (roots : List (RootSumX K)) : Bool :=
+  check true true true f v logs roots
+
+end Generic
+
+def zeroDer : Derivation ℤ ℚ ℚ where
+  toFun := fun _ => 0
+  map_add' := fun _ _ => by simp
+  map_smul' := fun _ _ => by simp
+  map_one_eq_zero' := rfl
+  leibniz' := fun _ _ => by simp
+
+abbrev k := Frac ℚ
+def withDx {α : Type} (body : [Differential k] → α) : α :=
+  letI : Differential ℚ := ⟨zeroDer⟩
+  letI : Differential k := ⟨Frac.derivation (CPolynomial.C 1)⟩
+  body
+def x : k := Frac.X
+def PQ (l : List ℚ) : Poly ℚ := CPolynomial.ofArray l.toArray
+def PK (l : List k) : Poly k := CPolynomial.ofArray l.toArray
+
+#guard powerSums (PQ [-1/8, 0, 1]) 2 == [2, 0]
+#guard powerSums (PQ [1, -2, 1]) 2 == [2, 2]
+#guard powerSums (PQ [6, -5, 1]) 3 == [2, 5, 13]
+
+/-! ## Honest certificates -/
+
+/-- `∫ 1/(x² − 2) = Σ_{8α² = 1} α·log(x − 4α)`: `R = z² − 1/8`, `S = x − 4z`; `u·R + v·R′ = 1`
+with `u = −8`, `v = 4z`; `S·(x + 4z) − (x² − 2) = R·(−16)`; `z·DS·A = xz + 1/2 + R·4`. -/
+def rsHonest : RootSumX k :=
+  ⟨PQ [-1/8, 0, 1], PK [x, -4], PQ [-8], PQ [0, 4], PK [x, 4], x ^ 2 - 2, PK [-16], 1,
+    PK [1/2, x], PK [4]⟩
+#guard withDx (checkV2 (1 / (x ^ 2 - 2)) 0 [] [rsHonest])
+#guard withDx (checkV2 (1 / x) 0 [(1, x)] [])
+#guard withDx (checkV2 (0 : k) 0 [] [])
+-- negative controls: a wrong `v`, a wrong integrand
+#guard withDx (!checkV2 (1 / (x ^ 2 - 2)) x [] [rsHonest])
+#guard withDx (!checkV2 (2 / (x ^ 2 - 2)) 0 [] [rsHonest])
+
+/-! ## Degenerate log terms (S14 policy) -/
+#guard withDx (!checkV2 0 0 [(0, x)] [])
+#guard withDx (!checkV2 (0 : k) 0 [(1, 0)] [])
+
+/-! ## L-3 forgeries -/
+
+/-- `R = z`: the root sum is `0·log S(0)`, vacuous. `u = 0`, `v = 1`; `S·1 − x = 0`;
+`z·DS·1 = 0 + z·1`. -/
+def fz : RootSumX k := ⟨PQ [0, 1], PK [x], 0, PQ [1], PK [1], x, 0, 1, 0, PK [1]⟩
+#guard withDx (!checkV2 0 0 [] [fz])
+#guard withDx (check false true true 0 0 [] [fz])   -- control: accepted without `R(0) ≠ 0`
+
+/-- `R = 1` (degree 0): no roots, vacuous. `u = 1`, `v = 0`; `S·1 − x = 0`; `z·DS·1 = 0 + 1·z`. -/
+def fc : RootSumX k := ⟨PQ [1], PK [x], PQ [1], 0, PK [1], x, 0, 1, 0, PK [0, 1]⟩
+#guard withDx (!checkV2 0 0 [] [fc])
+#guard withDx (check true false true 0 0 [] [fc])   -- control: accepted without `deg R ≥ 1`
+
+/-- `R = (z − 1)²`, `S = x`: the trace counts the root `1` twice, so it certifies `2/x` while
+the display reads `1·log x`. -/
+def fsq (u v : Poly ℚ) : RootSumX k :=
+  ⟨PQ [1, -2, 1], PK [x], u, v, PK [1], x, 0, 1, PK [0, 1], 0⟩
+#guard withDx (check true true false (2 / x) 0 [] [fsq 0 0])   -- control: accepted without the witness
+#guard withDx (!checkV2 (2 / x) 0 [] [fsq 0 0])
+#guard withDx (!checkV2 (2 / x) 0 [] [fsq (PQ [1]) (PQ [-1/2])])
+
+/-- **No** squarefree witness exists for `(z − 1)²`: evaluate `u·R + v·R′` at `z = 1`. -/
+theorem no_sqfree_witness (u v : Polynomial ℚ) :
+    u * (Polynomial.X - 1) ^ 2 + v * Polynomial.derivative ((Polynomial.X - 1) ^ 2) ≠ 1 := by
+  intro h
+  have := congrArg (Polynomial.eval 1) h
+  simp [Polynomial.derivative_pow] at this
+
+end Risch.S14Draft
+```
+
+### `~/scratch/p10b/Agree.lean`: `LStateX.next_agree` and its degenerate witnesses
+
+```lean
+import Risch
+
+/-!
+# P10b draft: `LStateX.next` with a body, and `LStateX.next_agree` proved (checklist item 2)
+
+Appendix H v2 states `LStateX.next_agree` for a `sorry` body. Here the body follows `LState.next`
+(P9), and the agreement is proved for **every** input. That includes the degenerate witnesses:
+- an answer with `r = 0` (empty basis);
+- a state with `M = 0`;
+- `j = 0`, where `X^(j−1) = X^0` but the coefficient `η₀·0·f` is `0` on both sides;
+- `η₀ = 0`;
+- an answer with no rows (`s = 0`).
+
+Each is a corollary below.
+-/
+
+namespace Risch.P10bAgree
+
+open Polynomial
+open scoped Differential
+
+variable {K : Type*} [Field K] [DecidableEq K] {L : Type*} [Field L]
+
+structure LStateX (K : Type*) [Field K] (m : ℕ) where
+  M : ℕ
+  emb : Fin m → Fin M
+  P : Fin M → Risch.Poly K
+  Q : Fin M → Risch.Poly K
+  rows : List (Fin M → K)
+
+noncomputable def LStateX.toModel (φ : K →+* L) {m : ℕ} (S : LStateX K m) : Rde.LState L m :=
+  ⟨S.M, S.emb, fun l => (CompPoly.CPolynomial.toPoly (S.P l)).map φ,
+    fun l => (CompPoly.CPolynomial.toPoly (S.Q l)).map φ, S.rows.map fun v j => φ (v j)⟩
+
+def ansMap (φ : K →+* L) {m : ℕ} (a : Rde.ParamRdeAns K m) : Rde.ParamRdeAns L m :=
+  ⟨a.r, fun j => φ (a.f j), a.s, fun l j => φ (a.A l j), fun l => φ (a.W l)⟩
+
+open CompPoly CPolynomial in
+/-- The executable round (computable), following `LState.next`. -/
+def LStateX.next (η₀ : K) {m : ℕ} (S : LStateX K m) (j : ℕ) (ans : Rde.ParamRdeAns K S.M) :
+    LStateX K m where
+  M := S.M + ans.r
+  emb := fun i => Fin.castAdd ans.r (S.emb i)
+  P := Fin.append S.P fun x => CPolynomial.C (ans.f x) * CPolynomial.X ^ j
+  Q := Fin.append (fun l => S.Q l - CPolynomial.C ((S.Q l).coeff j) * CPolynomial.X ^ j)
+    fun x => -(CPolynomial.C (η₀ * j * ans.f x) * CPolynomial.X ^ (j - 1))
+  rows := S.rows.map (fun v => Fin.append v 0) ++ List.ofFn ans.A
+
+theorem LStateX.next_agree (φ : K →+* L) (η₀ : K) {m : ℕ} (S : LStateX K m) (j : ℕ)
+    (ans : Rde.ParamRdeAns K S.M) :
+    (S.next η₀ j ans).toModel φ = (S.toModel φ).next (φ η₀) j (ansMap φ ans) := by
+  simp only [LStateX.next, LStateX.toModel, Rde.LState.next, ansMap]
+  congr 1
+  · funext l
+    refine Fin.addCases (fun i => ?_) (fun i => ?_) l
+    · simp
+    · simp [CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.C_toPoly,
+        CompPoly.CPolynomial.toPoly_pow, CompPoly.CPolynomial.X_toPoly]
+  · funext l
+    refine Fin.addCases (fun i => ?_) (fun i => ?_) l
+    · simp only [Fin.append_left, CompPoly.CPolynomial.toPoly_sub,
+        CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.C_toPoly,
+        CompPoly.CPolynomial.toPoly_pow, CompPoly.CPolynomial.X_toPoly, Polynomial.map_sub,
+        Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow, Polynomial.map_X,
+        ← CompPoly.CPolynomial.coeff_toPoly, Polynomial.coeff_map]
+    · simp [CompPoly.CPolynomial.toPoly_neg, CompPoly.CPolynomial.toPoly_mul,
+        CompPoly.CPolynomial.C_toPoly, CompPoly.CPolynomial.toPoly_pow,
+        CompPoly.CPolynomial.X_toPoly]
+  · simp only [List.map_append, List.map_map, Function.comp_def, List.map_ofFn]
+    congr 1
+    · refine List.map_congr_left fun v _ => ?_
+      funext l
+      refine Fin.addCases (fun i => ?_) (fun i => ?_) l
+      · show φ (Fin.append v (0 : Fin ans.r → K) (Fin.castAdd ans.r i)) =
+          Fin.append (fun j => φ (v j)) (0 : Fin ans.r → L) (Fin.castAdd ans.r i)
+        rw [Fin.append_left, Fin.append_left]
+      · show φ (Fin.append v (0 : Fin ans.r → K) (Fin.natAdd S.M i)) =
+          Fin.append (fun j => φ (v j)) (0 : Fin ans.r → L) (Fin.natAdd S.M i)
+        rw [Fin.append_right, Fin.append_right]
+        simp
+
+/-! ## The degenerate witnesses, as corollaries -/
+
+/-- `r = 0`: the empty answer. -/
+example (φ : K →+* L) (η₀ : K) {m : ℕ} (S : LStateX K m) (j : ℕ) :
+    (S.next η₀ j ⟨0, Fin.elim0, 0, Fin.elim0, Fin.elim0⟩).toModel φ =
+      (S.toModel φ).next (φ η₀) j (ansMap φ ⟨0, Fin.elim0, 0, Fin.elim0, Fin.elim0⟩) :=
+  LStateX.next_agree φ η₀ S j _
+
+/-- `M = 0`, `j = 0`, `η₀ = 0`. -/
+example (φ : K →+* L) (ans : Rde.ParamRdeAns K 0) :
+    ((⟨0, Fin.elim0, Fin.elim0, Fin.elim0, []⟩ : LStateX K 0).next 0 0 ans).toModel φ =
+      ((⟨0, Fin.elim0, Fin.elim0, Fin.elim0, []⟩ : LStateX K 0).toModel φ).next (φ 0) 0
+        (ansMap φ ans) :=
+  LStateX.next_agree φ 0 (⟨0, Fin.elim0, Fin.elim0, Fin.elim0, []⟩ : LStateX K 0) 0 ans
+
+end Risch.P10bAgree
+```
+
+### `~/scratch/p10b/Res.lean`: the fixed-size resultant (finding F1)
+
+```lean
+import Risch
+
+/-!
+# P10b draft check: `rtResultantM` must use the generic sizes (degenerate evaluation points)
+
+`toPoly_rtResultantM` (Appendix H v2) computes `res_t(d, a − z·B)` by evaluation at `z = 0, …, N`
+and interpolation. At an evaluation point where the `t`-degree of `a − z·B` drops, the resultant
+**at the natural sizes** differs from the value of the generic resultant. Only the **fixed-size**
+resultant (`resultantMN`, Phase 1, with sizes `deg d` and `deg_t(a − z·B)` generically) agrees.
+
+Example: `d = 2t² + 1`, `a = 2t + 1`, `B = 2t`. Generically `a − zB = (2 − 2z)t + 1`, and
+`R(z) = Res_{2,1} = 2·1² + 1·(2 − 2z)² = 2 + (2 − 2z)²`, so `R(1) = 2`. At `z = 1`, `a − B = 1`:
+- `resultantMN d 1 2 1 = 2` (correct);
+- `resultant d 1 = 1` at the natural sizes `(2, 0)` (wrong).
+
+So the implementation must use `resultantMN` with the generic sizes, and the evaluation points
+must number at least `deg_z R + 1 ≤ deg d + 1`.
+-/
+
+open Risch CompPoly CPolynomial Risch.Poly
+
+def PQ (l : List ℚ) : Poly ℚ := CPolynomial.ofArray l.toArray
+
+#guard resultantMN (PQ [1, 0, 2]) (PQ [1]) 2 1 == 2
+#guard resultant (PQ [1, 0, 2]) (PQ [1]) == 1
+#guard (2 + (2 - 2 * 1) ^ 2 : ℚ) == 2
+-- at a point where the degree does not drop (`z = 0`), the two agree with `R(0) = 6`
+#guard resultantMN (PQ [1, 0, 2]) (PQ [1, 2]) 2 1 == 6
+#guard resultant (PQ [1, 0, 2]) (PQ [1, 2]) == 6
 ```
