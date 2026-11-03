@@ -37,12 +37,11 @@ def paramAns : {n : ℕ} → (T : Tower n) → {M : ℕ} → (g : Fin M → Lvl 
 
 section Inst
 
-variable (C : Type u) [Field C] [CharZero C]
-
 /-- **`t` is not a derivative in the model**, for every `v ∈ MO C n` (from `MO_constants` at
 level `n + 1`: otherwise `t − v` is a new constant). -/
 theorem MO_log_not_deriv {n : ℕ} {T : Tower n} {u : Lvl n} {hu : u ≠ 0}
-    (hreg : IsRegularTower (T.snoc (.log u hu))) :
+    (hreg : IsRegularTower (T.snoc (.log u hu))) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
     letI : Differential (MO C n) := ⟨MD C T⟩
     ∀ v : MO C n, v′ ≠ emb C n (T.D u / u) := by
   let _ : Differential (MO C n) := ⟨MD C T⟩
@@ -65,7 +64,8 @@ theorem MO_log_not_deriv {n : ℕ} {T : Tower n} {u : Lvl n} {hu : u ≠ 0}
 
 /-- **No new constants in the model step, log case.** -/
 theorem MO_log_noNewConstants {n : ℕ} {T : Tower n} {u : Lvl n} {hu : u ≠ 0}
-    (hreg : IsRegularTower (T.snoc (.log u hu))) :
+    (hreg : IsRegularTower (T.snoc (.log u hu))) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
     letI : Differential (MO C n) := ⟨MD C T⟩
     ModelNoNewConstants (Polynomial.C (emb C n (T.D u / u))) := by
   let _ : Differential (MO C n) := ⟨MD C T⟩
@@ -76,7 +76,8 @@ theorem MO_log_noNewConstants {n : ℕ} {T : Tower n} {u : Lvl n} {hu : u ≠ 0}
 
 /-- **No new constants in the model step, exp case** (for `down` on exp steps and P11). -/
 theorem MO_exp_noNewConstants {n : ℕ} {T : Tower n} {b : Lvl n}
-    (hreg : IsRegularTower (T.snoc (.exp b))) :
+    (hreg : IsRegularTower (T.snoc (.exp b))) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
     letI : Differential (MO C n) := ⟨MD C T⟩
     ModelNoNewConstants (Polynomial.C (emb C n (T.D b)) * X) := by
   let _ : Differential (MO C n) := ⟨MD C T⟩
@@ -86,7 +87,8 @@ theorem MO_exp_noNewConstants {n : ℕ} {T : Tower n} {b : Lvl n}
   exact ⟨algC C n γ, by rw [← hγ, algebraMap_MO]; rfl⟩
 
 /-- Algebraically closed constants at every level (P7.5's `constantsAlgClosed_MO`, restated). -/
-theorem MO_constantsAlgClosed {n : ℕ} {T : Tower n} (hreg : IsRegularTower T) [IsAlgClosed C] :
+theorem MO_constantsAlgClosed {n : ℕ} {T : Tower n} (hreg : IsRegularTower T) (C : Type u)
+    [Field C] [IsAlgClosed C] [CharZero C] :
     letI : Differential (MO C n) := ⟨MD C T⟩
     ConstantsAlgClosed (MO C n) := constantsAlgClosed_MO hreg C
 
@@ -136,8 +138,8 @@ theorem paramAns_spec : {n : ℕ} → (T : Tower n) → T.IsLogTower → IsRegul
         (ParamRdeAns.map (emb C n) a).Spans 0 (fun l => emb C n (y l)) := by
       intro M' y a ha
       exact (paramAns_spec T hT hreg.of_snoc C y a ha).2
-    exact pipeline_spec (emb C n) hD (T.D u / u) (MO_log_not_deriv C hreg)
-      (MO_log_noNewConstants C hreg) (fun _ y => paramAns T y) horacle g ans hans
+    exact pipeline_spec (emb C n) hD (T.D u / u) (MO_log_not_deriv hreg C)
+      (MO_log_noNewConstants hreg C) (fun _ y => paramAns T y) horacle g ans hans
   | _, .snoc _ (.exp _), hT, _, _, _, _, _, _, _, _, _ => hT.elim
 
 end Risch.Run

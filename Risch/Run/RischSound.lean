@@ -374,8 +374,8 @@ theorem runX_no : ∀ {n : ℕ} (T : Tower n), T.IsLogTower → IsRegularTower T
           ⟨monomialDerivation (RatFunc.C (emb C n (T.D u / u)))⟩
         ¬ HasElementaryIntegralAnyConstants (RatFunc (MO C n)) (RatFunc.C (emb C n a₀)) :=
       fun a₀ ha hint => runX_no T hT hreg.of_snoc a₀ ha C ((down_iff hreg C (emb C n a₀)).mp hint)
-    exact stepRunG_no (emb C n) (emb_D C T) (T.D u / u) (MO_log_not_deriv C hreg)
-      (MO_log_noNewConstants C hreg) (constantsAlgClosed_MO hreg.of_snoc C)
+    exact stepRunG_no (emb C n) (emb_D C T) (T.D u / u) (MO_log_not_deriv hreg C)
+      (MO_log_noNewConstants hreg C) (constantsAlgClosed_MO hreg.of_snoc C)
       (constantsAlgClosed_MO hreg C) _ hLI (runX T) hdown f h
   | _, .snoc _ (.exp _), hT, _, _, _, _, _, _, _ => hT.elim
 
