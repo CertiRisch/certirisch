@@ -6,8 +6,8 @@ import Risch
 - **Degenerate rows** (pre-sign-off checklist): the row of `∫ log(log x)` becomes constant; constant
   rows, zero rows, the empty list and the zero derivation are unchanged.
 - **The level-1 query of `∫ log(log x)`:** LimitedIntegrate(`1`, `1/(x log x)`) now answers `sol`
-  (P10b: `fail`), and the solution is checked: `1 = Db + c/(x log x)` with `c′ = 0`. This check
-  runs compiled: `lake exe slowtests --only li-level1` (`Scripts/SlowTests.lean`).
+  (P10b: `fail`), and the solution is checked: `1 = Db + c/(x log x)` with `c′ = 0` (about 25 s
+  with O3 and O4; 13 min before).
 - **Negative control:** the raw rows (P10b's `innerRowsX`) are not constant on this input, which
   is why P10b's answer failed `Check`.
 -/
@@ -44,8 +44,14 @@ local instance : Differential ℚ := ⟨0⟩
 #guard L (consRowsX ![CPolynomial.C (1 : ℚ), CPolynomial.C 5] []) == [[1, 5]]
 end
 
--- The level-1 query of `∫ log(log x)` (LimitedIntegrate(`1`, `1/(x log x)`) answers `sol`, and the
--- solution is checked) is the `li-level1` check of the compiled runner `lake exe slowtests`
--- (`Scripts/SlowTests.lean`; interpreted it took about 13 min, ADR 0005 "P10c status 3").
+def liKind {K : Type} : LIAnswer K → String
+  | .sol _ _ => "sol" | .no => "no" | .fail => "fail"
+
+-- the level-1 query of `∫ log(log x)`, now answered and checked
+#guard
+  letI : Differential (Lvl 1) := ⟨T1.D⟩
+  match limitedIntegrateX T1 1 (1 / (Lvl.up x * t)) with
+  | .sol b c => (1 : Lvl 1) == b′ + c * (1 / (Lvl.up x * t)) && c′ == 0
+  | _ => false
 
 end Risch.Test.P10cF1

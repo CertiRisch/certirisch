@@ -9,10 +9,9 @@ regular (`IsRegularTower` fails) and `risch_sound` says nothing about it. In the
 confident wrong answer outside `risch_sound`'s hypothesis (P10.5 Q4: "on an irregular tower,
 P10's `risch` may answer anything").
 
-**P7 acceptance test.** P7's tower check must answer `invalidTower` on this input. The `risch` call
-runs compiled, as the `irregular` check of `lake exe slowtests` (`Scripts/SlowTests.lean`;
-interpreted it took about 11 min). When P7 lands, flip that check's expectation from
-`"notElementary"` to `"invalidTower"`. This file keeps the checks that `κ` is a nonzero constant.
+**P7 acceptance test.** P7's tower check must answer `invalidTower` on this input. When it does,
+flip the last `#guard` below from `"notElementary"` to `"invalidTower"` (and the `irregular` check
+of the opt-in tool `Scripts/SlowTests.lean`).
 -/
 
 namespace Risch.Test.IrregularTower
@@ -33,8 +32,18 @@ def U (a : Lvl 1) : Lvl 2 := Lvl.up a
 /-- The new constant `κ = t₂ − 2t₁`. -/
 def κ : Lvl 2 := t2 - 2 * U t
 
+def kind {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
+  | .integral _ _ => "integral"
+  | .notElementary => "notElementary"
+  | .unknown .internalError => "internalError"
+  | .unknown .notYetImplemented => "notYetImplemented"
+  | .unknown _ => "unknown"
+  | .invalidTower _ => "invalidTower"
+
 -- `κ` is a constant, and it is not zero
 #guard decide (T2.D κ = 0)
 #guard decide (κ ≠ 0)
+-- **current (P10b) answer, wrong**: P7 must make this `"invalidTower"`
+#guard kind (risch T2 (κ / (U X + 1))) == "notElementary"
 
 end Risch.Test.IrregularTower
