@@ -413,7 +413,7 @@ Tasks:
 - [ ] exp/log smoke corpus (SymPy, Rubi, Bronstein); moved from Phase 0.
 
 Task estimates are in ADR 0005's task table. *P10 revised 2026-11-03 (lead):* the log-tower top
-level (IntegratePrimitive, the run, `risch_correct_logTower`) is estimated at **6,450–10,950
+level (IntegratePrimitive, the run, `risch_correct_logTower`) is estimated at **7,200–12,250
 lines and 24–39 weeks** (re-estimated after the P10b review); the earlier figure was ~1,200
 lines and 4–6 weeks. It is split into:
 - **P10a**: model lemmas and array-based elimination (done 2026-11-03);
