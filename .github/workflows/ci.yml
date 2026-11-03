@@ -42,6 +42,11 @@ jobs:
           chmod +x scripts/check_axioms.sh
           ./scripts/check_axioms.sh
 
+      - name: Lemma map (every `proved` row names audited declarations)
+        run: |
+          python3 scripts/test_check_lemma_map.py
+          python3 scripts/check_lemma_map.py
+
       - name: Harness self-test (process-group cleanup)
         run: python3 scripts/test_proclimit.py
 
