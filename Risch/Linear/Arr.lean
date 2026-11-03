@@ -98,7 +98,8 @@ def solveArr : (m n : ℕ) → Array (Array K) → Array K → Array K ⊕ Array
       | .inl x => .inl (Array.ofFn (Fin.cons (0 : K) (Arr.toVec n x)))
       | .inr y => .inr y
     | some p =>
-      let c : Fin m → K := fun i => M (p.succAbove i) 0 / M p 0
+      -- O2 (P10c): the multipliers are computed once (an array), not once per column
+      let c : Fin m → K := Arr.toVec m (Array.ofFn fun i : Fin m => M (p.succAbove i) 0 / M p 0)
       match solveArr m n (Arr.ofMatrix fun i j => M (p.succAbove i) j.succ - c i * M p j.succ)
           (Array.ofFn fun i => U (p.succAbove i) - c i * U p) with
       | .inl x => .inl (Array.ofFn (Fin.cons ((U p - ∑ j, M p j.succ * Arr.toVec n x j) / M p 0)
@@ -133,7 +134,7 @@ theorem solveArr_eq : ∀ (m n : ℕ) (A : Array (Array K)) (u : Array K),
       | inl x => simp
       | inr y => simp
     | some p =>
-      simp only
+      simp only [Arr.toVec_ofFn]
       have ih := solveArr_eq m n
         (Arr.ofMatrix fun i j => Arr.toMatrix (m + 1) (n + 1) A (p.succAbove i) j.succ -
           Arr.toMatrix (m + 1) (n + 1) A (p.succAbove i) 0 / Arr.toMatrix (m + 1) (n + 1) A p 0 *
