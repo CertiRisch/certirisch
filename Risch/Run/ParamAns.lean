@@ -1,4 +1,5 @@
 import Risch.Run.PipelineSpec
+import Risch.Run.Reduce
 import Risch.Tower.Realization
 import Risch.Tower.Regular
 import Risch.Tower.Invariance
@@ -22,15 +23,16 @@ namespace Risch.Run
 open Polynomial Risch.Rde CompPoly
 open scoped Differential
 
-/-- **The executable level-below answer** (signed off, Appendix H v5). -/
+/-- **The executable level-below answer** (signed off, Appendix H v5). Each pipeline answer is
+re-encoded by the kernel of its constant matrix (O4, `reduceX`; `reduceX_spec`). -/
 def paramAns : {n : ℕ} → (T : Tower n) → {M : ℕ} → (g : Fin M → Lvl n) →
     Option (ParamRdeAns (Lvl n) M)
   | 0, .base, _, g =>
     letI : Differential ℚ := ⟨0⟩
-    pipeline (K := ℚ) 1 (fun _ y => some (constFieldAns 0 y)) g
+    (pipeline (K := ℚ) 1 (fun _ y => some (constFieldAns 0 y)) g).map (reduceX g)
   | _, .snoc T (.log u _), _, g =>
     letI : Differential (Lvl _) := ⟨T.D⟩
-    pipeline (T.D u / u) (fun _ y => paramAns T y) g
+    (pipeline (T.D u / u) (fun _ y => paramAns T y) g).map (reduceX g)
   | _, .snoc _ (.exp _), _, _ => none
 
 /-! ## Per-level instantiation (review L-3) -/
@@ -106,6 +108,8 @@ theorem paramAns_spec : {n : ℕ} → (T : Tower n) → T.IsLogTower → IsRegul
       (ParamRdeAns.map (emb C n) ans).Spans 0 (fun i => emb C n (g i))
   | 0, .base, _, _, C, _, _, _, M, g, ans, hans => by
     classical
+    -- O4: the answer is `reduceX` of the pipeline's answer
+    obtain ⟨ans, hpipe, rfl⟩ := Option.map_eq_some_iff.mp hans
     let _ : Differential ℚ := ⟨0⟩
     let _ : Differential C := ⟨0⟩
     have hD : ∀ x : ℚ, algebraMap ℚ C x′ = (algebraMap ℚ C x)′ := fun _ =>
@@ -123,11 +127,18 @@ theorem paramAns_spec : {n : ℕ} → (T : Tower n) → T.IsLogTower → IsRegul
       rw [constFieldAns_map, map_zero]
       exact (constFieldAns_spec (fun _ => rfl) _ _).2
     have := pipeline_spec (algebraMap ℚ C) hD 1 hη₀ hnc (fun _ y => some (constFieldAns 0 y))
-      horacle g ans hans
+      horacle g ans hpipe
     have e : (RatFunc.C (algebraMap ℚ C 1) : RatFunc C) = 1 := by rw [map_one, map_one]
     rw [e] at this
-    exact this
+    let _ : Differential (MO C 0) := ⟨MD C Tower.base⟩
+    have _ : CharZero (MO C 0) :=
+      charZero_of_injective_algebraMap (algebraMap C (MO C 0)).injective
+    exact reduceX_spec (L := MO C 0) (emb C 0) 0 g ans this.1 this.2
   | n + 1, .snoc T (.log u hu), hT, hreg, C, _, _, _, M, g, ans, hans => by
+    -- O4: the answer is `reduceX` of the pipeline's answer
+    have h1 := (Option.map_eq_some_iff (f := reduceX g)).mp hans
+    obtain ⟨ans, hpipe, hre⟩ := h1
+    subst hre
     classical
     let _ : Differential (Lvl n) := ⟨T.D⟩
     let _ : Differential (MO C n) := ⟨MD C T⟩
@@ -138,8 +149,12 @@ theorem paramAns_spec : {n : ℕ} → (T : Tower n) → T.IsLogTower → IsRegul
         (ParamRdeAns.map (emb C n) a).Spans 0 (fun l => emb C n (y l)) := by
       intro M' y a ha
       exact (paramAns_spec T hT hreg.of_snoc C y a ha).2
-    exact pipeline_spec (emb C n) hD (T.D u / u) (MO_log_not_deriv hreg C)
-      (MO_log_noNewConstants hreg C) (fun _ y => paramAns T y) horacle g ans hans
+    have := pipeline_spec (emb C n) hD (T.D u / u) (MO_log_not_deriv hreg C)
+      (MO_log_noNewConstants hreg C) (fun _ y => paramAns T y) horacle g ans hpipe
+    let _ : Differential (MO C (n + 1)) := ⟨MD C (T.snoc (.log u hu))⟩
+    have _ : CharZero (MO C (n + 1)) :=
+      charZero_of_injective_algebraMap (algebraMap C (MO C (n + 1))).injective
+    exact reduceX_spec (L := MO C (n + 1)) (emb C (n + 1)) 0 g ans this.1 this.2
   | _, .snoc _ (.exp _), hT, _, _, _, _, _, _, _, _, _ => hT.elim
 
 end Risch.Run
