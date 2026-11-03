@@ -72,7 +72,10 @@ import Risch.Run.Pipeline
 import Risch.Run.PipelineSpec
 import Risch.Run.PowerSums
 import Risch.Run.Residue
+import Risch.Run.Risch
+import Risch.Run.RischSound
 import Risch.Run.RootSum
+import Risch.Run.Run
 import Risch.Run.S14
 import Risch.Run.Stages
 import Risch.Run.Witness
