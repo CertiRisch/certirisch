@@ -69,6 +69,7 @@ import Risch.Run.LimIntX
 import Risch.Run.LimIntXSpec
 import Risch.Run.IppTotal
 import Risch.Run.GcdWitSpec
+import Risch.Run.SplitWitSpec
 import Risch.Run.Liou
 import Risch.Run.Map
 import Risch.Run.ParamAns
