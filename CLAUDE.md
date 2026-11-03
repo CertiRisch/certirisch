@@ -88,6 +88,15 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     PID, and only processes this session started: this machine is shared
     (an Ollama server and another user's Lean jobs run here), and a loose
     pattern has already matched this session's own shell twice.
+12. **CI is checked, not waited for.** After pushing to `main`, note the
+    CI run ID (`gh run list --branch main --limit 3`) and continue with
+    the next task immediately. Check pending runs with `gh` at the next
+    natural stop point (a sign-off, or the end of a task). If a run
+    failed, stop and report it before anything else; otherwise list the
+    results in the report. Documentation-only pushes start no run
+    (`.github/workflows/ci.yml`, `paths`). The read-only token cannot use
+    `gh run watch` (HTTP 403 on annotations); use
+    `gh run view <id> --json status,conclusion`.
 
 ## Definitions need human sign-off
 
