@@ -18,6 +18,7 @@ lake build Risch.Rational.Derivation   # build one module while iterating
 lake env lean path/to/File.lean     # check a single file
 scripts/check_axioms.sh             # axiom audit
 python3 scripts/check_imports.py    # every Risch/*.lean imported from Risch.lean
+python3 scripts/check_lemma_map.py  # every `proved` lemma-map row names audited declarations
 ```
 
 Every `.lean` file under `Risch/` must be imported (directly or transitively)
