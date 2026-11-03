@@ -342,4 +342,238 @@ theorem solve_map (φ : K →+* L) (m n : ℕ) (A : Matrix (Fin m) (Fin n) K) (u
 
 end P6
 
+/-! ### The initial state, the rounds and the queries (A16, A18, A18′) -/
+
+section Run
+
+variable {K : Type*} [Field K] [DecidableEq K] [Differential K] {L : Type*} [Field L]
+  [Differential L]
+
+/-- `lowPart`, executed. -/
+def lowPartX (n : ℕ) (x : Poly K) : Poly K :=
+  ∑ j ∈ Finset.range (n + 1), CompPoly.CPolynomial.C (x.coeff j) * CompPoly.CPolynomial.X ^ j
+
+/-- `highEqs`, executed. -/
+def highEqsX {m : ℕ} (q : Fin m → Poly K) (n : ℕ) : List (Risch.Linear.Eqn K m) :=
+  (List.range' (n + 1) (Finset.univ.sup fun i => (q i).natDegree)).map
+    fun j => (fun i => (q i).coeff j, 0)
+
+/-- **The executable initial state** (array-based ConstantSystem, P10a.1). -/
+def liouInitX {m : ℕ} (q : Fin m → Poly K) (n : ℕ) : LStateX K m where
+  M := m
+  emb := id
+  P := 0
+  Q := fun i => lowPartX n (q i)
+  rows := (Risch.Linear.constantSystemArr m ((highEqsX q n).map fun e => (Array.ofFn e.1, e.2))).map
+    fun e => Risch.Linear.Arr.toVec m e.1
+
+theorem pm_lowPartX (φ : K →+* L) (n : ℕ) (x : Poly K) :
+    pm φ (lowPartX n x) = lowPart n (pm φ x) := by
+  have hpm : ∀ p, pm φ p = ((Polynomial.mapRingHom φ).comp
+      (CompPoly.CPolynomial.ringEquiv (R := K)).toRingHom) p := fun p => rfl
+  simp only [lowPartX, lowPart]
+  rw [hpm, map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [← hpm]
+  rw [pm_mul, pm_C, pm_pow, pm_X, coeff_pm]
+
+/-- **(C) A16.** -/
+theorem liouInitX_agree [DecidableEq L] (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) {m : ℕ}
+    (q : Fin m → Poly K) (n : ℕ) :
+    (liouInitX q n).toModel φ = liouInit (fun i => pm φ (q i)) n := by
+  have hrows : (Risch.Linear.constantSystemArr m ((highEqsX q n).map fun e =>
+      (Array.ofFn e.1, e.2))).map (fun e => Risch.Linear.Arr.toVec m e.1) =
+      (Risch.Linear.constantSystem (highEqsX q n)).map Prod.fst := by
+    have := Risch.Linear.constantSystemArr_eq m ((highEqsX q n).map fun e => (Array.ofFn e.1, e.2))
+    rw [List.map_map] at this
+    simp only [Function.comp_def, Risch.Linear.Arr.toVec_ofFn] at this
+    rw [List.map_id'] at this
+    rw [← this, List.map_map]
+    rfl
+  have hhigh : (highEqsX q n).map (fun e => (fun j => φ (e.1 j), φ e.2)) =
+      highEqs (fun i => pm φ (q i)) n := by
+    simp only [highEqsX, highEqs, List.map_map, natDegree_pm]
+    refine List.map_congr_left fun j _ => ?_
+    simp [coeff_pm]
+  have hcs := @constantSystem_map K _ L _ _ _ _ (fun a b => Classical.propDecidable (a = b)) φ hD _
+    (highEqsX q n)
+  rw [hhigh] at hcs
+  simp only [liouInitX, LStateX.toModel, liouInit]
+  congr 1
+  · funext l; simp [CompPoly.CPolynomial.toPoly_zero]
+  · funext i; exact pm_lowPartX φ n (q i)
+  · rw [hrows, List.map_map]
+    convert congrArg (List.map Prod.fst) hcs using 1
+    rw [List.map_map]
+    rfl
+
+/-- The executable rounds (`liouRun`), with an `Option` oracle (H-1). -/
+def liouRunX (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M)) {m : ℕ} :
+    ℕ → LStateX K m → Option (LStateX K m)
+  | 0, S => some S
+  | j + 1, S =>
+    match oracle S.M (fun l => (S.Q l).coeff j) with
+    | none => none
+    | some a =>
+      if ansCheckX 0 (fun l => (S.Q l).coeff j) a then liouRunX η₀ oracle j (S.next η₀ j a)
+      else none
+
+/-- The queries the executable rounds make, up to a failure. -/
+def liouQueriesX (η₀ : K) (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M))
+    {m : ℕ} : ℕ → LStateX K m → List (Σ M : ℕ, Fin M → K)
+  | 0, _ => []
+  | j + 1, S =>
+    ⟨S.M, fun l => (S.Q l).coeff j⟩ ::
+      match oracle S.M (fun l => (S.Q l).coeff j) with
+      | none => []
+      | some a =>
+        if ansCheckX 0 (fun l => (S.Q l).coeff j) a then
+          liouQueriesX η₀ oracle j (S.next η₀ j a)
+        else []
+
+theorem toModel_query (φ : K →+* L) {m : ℕ} (S : LStateX K m) (j : ℕ) :
+    (S.toModel φ).query j = fun l => φ ((S.Q l).coeff j) := by
+  funext l
+  show ((CompPoly.CPolynomial.toPoly (S.Q l)).map φ).coeff j = _
+  rw [coeff_map, ← CompPoly.CPolynomial.coeff_toPoly]
+
+/-- **(O) A18 (on success).** -/
+theorem liouRunX_agree (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+    (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M))
+    {m : ℕ} : ∀ (n : ℕ) (S S' : LStateX K m), liouRunX η₀ oracle n S = some S' →
+      liouRun (φ η₀) (oracleL φ oracle) n (S.toModel φ) = some (S'.toModel φ)
+  | 0, S, S', h => by cases h; rfl
+  | j + 1, S, S', h => by
+    simp only [liouRunX] at h
+    split at h
+    · cases h
+    · rename_i a ha
+      split_ifs at h with hc
+      have hc' := (ansCheckX_iff _ _ _).mp hc
+      have hor : oracleL φ oracle (S.toModel φ).M ((S.toModel φ).query j) =
+          ParamRdeAns.map φ a := by
+        rw [toModel_query]; exact oracleL_spec φ oracle _ a ha
+      rw [liouRun, hor, if_pos]
+      · erw [← LStateX.next_agree]
+        exact liouRunX_agree φ hD η₀ oracle j _ S' h
+      · rw [toModel_query, show (0 : L) = φ 0 from (map_zero φ).symm]
+        exact (ParamRdeAns.check_map_iff φ hD 0 _ a).mpr hc'
+
+/-- **(O) A18′, query agreement (on success).** -/
+theorem liouQueriesX_agree (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+    (oracle : (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M))
+    {m : ℕ} : ∀ (n : ℕ) (S S' : LStateX K m), liouRunX η₀ oracle n S = some S' →
+      liouQueries (φ η₀) (oracleL φ oracle) n (S.toModel φ) =
+          (liouQueriesX η₀ oracle n S).map (fun x => ⟨x.1, fun l => φ (x.2 l)⟩) ∧
+        ∀ x ∈ liouQueriesX η₀ oracle n S, ∃ a, oracle x.1 x.2 = some a ∧ ansCheckX 0 x.2 a = true
+  | 0, S, S', _ => ⟨rfl, by simp [liouQueriesX]⟩
+  | j + 1, S, S', h => by
+    simp only [liouRunX] at h
+    split at h
+    · cases h
+    · rename_i a ha
+      split_ifs at h with hc
+      have hc' := (ansCheckX_iff _ _ _).mp hc
+      have hor : oracleL φ oracle (S.toModel φ).M ((S.toModel φ).query j) =
+          ParamRdeAns.map φ a := by
+        rw [toModel_query]; exact oracleL_spec φ oracle _ a ha
+      obtain ⟨ih1, ih2⟩ := liouQueriesX_agree φ hD η₀ oracle j _ S' h
+      have hcm : (ParamRdeAns.map φ a).Check 0 ((S.toModel φ).query j) := by
+        rw [toModel_query, show (0 : L) = φ 0 from (map_zero φ).symm]
+        exact (ParamRdeAns.check_map_iff φ hD 0 _ a).mpr hc'
+      constructor
+      · simp only [liouQueries, liouQueriesX, ha, hc, if_true, List.map_cons]
+        rw [hor, if_pos hcm]
+        erw [← LStateX.next_agree, ih1]
+        rw [toModel_query]
+        rfl
+      · intro x hx
+        simp only [liouQueriesX, ha, hc, if_true, List.mem_cons] at hx
+        rcases hx with rfl | hx
+        · exact ⟨a, ha, hc⟩
+        · exact ih2 x hx
+
+end Run
+
+/-! ### The output (A19), the bottom answer (A22) -/
+
+section Out
+
+variable {K : Type*} [Field K] [DecidableEq K] {L : Type*} [Field L]
+
+/-- The executable output (`LState.toOut`). -/
+structure ParamPolyOutX (K : Type*) [Field K] (m : ℕ) where
+  r : ℕ
+  h : Fin r → Poly K
+  s : ℕ
+  A : Fin s → Fin (m + r) → K
+
+noncomputable def ParamPolyOutX.toModel (φ : K →+* L) {m : ℕ} (o : ParamPolyOutX K m) :
+    ParamPolyOut L m :=
+  ⟨o.r, fun j => pm φ (o.h j), o.s, fun l j => φ (o.A l j)⟩
+
+/-- `LState.toOut`, executed. -/
+def LStateX.toOutX {m : ℕ} (S : LStateX K m) : ParamPolyOutX K m where
+  r := S.M
+  h := S.P
+  s := S.rows.length + m
+  A := Fin.append (fun l => Fin.append (0 : Fin m → K) (S.rows.get l))
+    fun i => Fin.append (-(Pi.single i (1 : K))) (Pi.single (S.emb i) 1)
+
+theorem ofFn_get_map {α β : Type*} (l : List α) (f : α → β) :
+    List.ofFn (fun i : Fin l.length => f (l.get i)) = l.map f :=
+  List.ofFn_getElem_eq_map l f
+
+/-- The rows of `toOut` as a list (any field). -/
+theorem LState.ofFn_toOut_A {k : Type*} [Field k] {m : ℕ} (S : LState k m) :
+    List.ofFn S.toOut.A = S.rows.map (fun v => Fin.append (0 : Fin m → k) v) ++
+      (List.finRange m).map fun i => Fin.append (-(Pi.single i (1 : k))) (Pi.single (S.emb i) 1) := by
+  simp only [LState.toOut]
+  rw [List.ofFn_fin_append, ofFn_get_map]
+  congr 1
+  exact List.ofFn_eq_map
+
+theorem LStateX.ofFn_toOutX_A {m : ℕ} (S : LStateX K m) :
+    List.ofFn S.toOutX.A = S.rows.map (fun v => Fin.append (0 : Fin m → K) v) ++
+      (List.finRange m).map fun i => Fin.append (-(Pi.single i (1 : K))) (Pi.single (S.emb i) 1) := by
+  simp only [LStateX.toOutX]
+  rw [List.ofFn_fin_append, ofFn_get_map]
+  congr 1
+  exact List.ofFn_eq_map
+
+/-- **(C) A19, as lists**: the output's rows (`ofFn_toOutX_A`), mapped, are the model output's
+rows. -/
+theorem toOut_rows_agree (φ : K →+* L) {m : ℕ} (S : LStateX K m) :
+    (S.rows.map (fun v => Fin.append (0 : Fin m → K) v) ++
+      (List.finRange m).map fun i => Fin.append (-(Pi.single i (1 : K))) (Pi.single (S.emb i) 1)).map
+        (fun v j => φ (v j)) = List.ofFn (S.toModel φ).toOut.A := by
+  rw [LState.ofFn_toOut_A, List.map_append, List.map_map, List.map_map]
+  simp only [LStateX.toModel, List.map_map]
+  congr 1
+  · refine List.map_congr_left fun v _ => ?_
+    funext j
+    refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp
+  · refine List.map_congr_left fun i _ => ?_
+    funext j
+    refine Fin.addCases (fun i' => ?_) (fun i' => ?_) j
+    · simp only [Function.comp_apply, Fin.append_left, Pi.neg_apply]
+      by_cases h : i' = i <;> simp [Pi.single_apply, h]
+    · simp only [Function.comp_apply, Fin.append_right]
+      by_cases h : i' = S.emb i
+      · subst h
+        erw [Pi.single_eq_same, Pi.single_eq_same, map_one]
+      · erw [Pi.single_eq_of_ne h, Pi.single_eq_of_ne h, map_zero]
+
+/-- **(C) A22.** The bottom answer. -/
+theorem constFieldAns_map (φ : K →+* L) (b : K) {m : ℕ} (g : Fin m → K) :
+    ParamRdeAns.map φ (Rde.constFieldAns b g) = Rde.constFieldAns (φ b) (fun i => φ (g i)) := by
+  simp only [ParamRdeAns.map, Rde.constFieldAns]
+  congr 1
+  · funext j; fin_cases j; simp
+  · funext l j
+    refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp
+  · funext l; fin_cases l; simp
+
+end Out
+
 end Risch.Run
