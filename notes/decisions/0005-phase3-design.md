@@ -3465,6 +3465,412 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 2 (2026-11-03): O2, O1, the remeasurement, compiled code, and the O3/O4 drafts
+
+Branch `p10c-perf` (from `p10c-f1`). The measurement branches are `p10c-compiled` and `p10c-exe`.
+They change the lakefile and are **not on `main`**.
+
+### O2 (done) and O1 (measured: no effect, not committed)
+
+- **O2.** `solveArr` computes its row multipliers once, as an array. `solveArr_eq` is re-proved;
+  no statement changes.
+- **O1 at the call sites: no measurable effect,** so no code was committed. Microbenchmarks
+  (scratch `~/scratch/p10c/Inst*.lean`):
+
+  | test | without binding | instances bound once (`letI`) |
+  |---|---|---|
+  | 8 × 8 solve over `Lvl 1` at generic `n` | 43.7 s | 44.0 s |
+  | 10 equality tests at generic `n = 2` | 2.8 s | 3.0 s |
+  | 10 steps `b + a − a` at generic `n = 2` | 7.9 s | 7.6 s |
+
+  A `levelData` variant with the recursive call bound once (`levelDataB`) is **slower**: one
+  level-2 operation takes 3.2 s against 2.1 s.
+- **Cost per level.** One small operation (`(x + 3)/(x + 1)`) takes:
+
+  | level | time |
+  |---|---|
+  | 1 | 57 ms |
+  | 2 | 2.1–2.4 s |
+  | 3 | 84 s |
+
+  That is about 40× per level. Even `decide (a = a)` at level 2 takes 276 ms, and so does
+  constructing `0`.
+- **Where the overhead is.** The concrete/generic gap (P10c status 1, R1) is therefore not
+  instance construction at the call sites. It is the cost of interpreting the nested
+  `Frac`/`CPolynomial` operations, which compiled code removes (below).
+
+### Remeasurement and compiled code (quiet machine, sequential, `scripts/proclimit.py`)
+
+`ps` before each run showed only two idle Claude sessions (< 3% CPU).
+
+| | how | `∫ log(log x)` + control | extra build | notes |
+|---|---|---|---|---|
+| **(a)** interpreted, with O2 | `lake env lean Test/P10cAccept.lean` | **474 s** (was 13–18 min) | none | peak RSS 3.9 GB |
+| **(b)** `precompileModules = true` | `lake lean Test/P10cAccept.lean` | **81 s** (elaboration and dynlib loading included) | **≈ 24 min:** the first `lake build` was killed at 1226 s by the 13 GB RSS limit (4 threads); the rebuild with `LEAN_NUM_THREADS=2` finished in 212 s, peak 7.4 GB. 19,211 jobs, because Lake compiles **every dependency** (Mathlib, CompPoly) to shared libraries. `.lake/packages/mathlib/.lake/build/lib` is 6.3 GB | negative control: a copy expecting `integral` fails (rc 1, guard error) |
+| **(c)** compiled runner `lake exe accept` (`Scripts/Accept.lean`) | `.lake/build/bin/accept` | **66 s** (peak RSS 76 MB) | 274 s for 5,745 jobs, **after (b)**, so Mathlib's C objects already existed. A cold build compiles the C code of every imported Mathlib module (not measured; at least (b)'s order) | the runner exits 1 unless the answers are `notElementary` and `integral`; its internal timers print 0 ms because the closed terms are evaluated at initialization |
+
+**CI impact** (GitHub `ubuntu-latest`; CI uses the Mathlib olean cache, which has no C objects or
+dynlibs):
+- **(a):** no build change. The test step grows by about 8 min (`P10cAccept`), plus 13 min
+  (`P10cF1`) and 11 min (`IrregularTower`).
+- **(b):** every CI run must compile Mathlib's C code and dynlibs (≈ 20–30 min on 4 cores, at a
+  memory peak near the runner's 16 GB unless the thread count is limited). After that, every
+  `Test/*.lean` with `#eval`/`#guard` runs natively. Cacheable with `actions/cache` on `.lake`
+  (several GB).
+- **(c):** the same C compilation, once, for the executable only. The tests stay interpreted, and
+  only the acceptance check moves into the exe. A slow-job candidate.
+
+**The 5-minute bound** is reached by (b) and (c), not by (a) alone (474 s). With O3 and O4, (a)
+may get under it; not measured, since they are not implemented. The fallback (`Test/Slow/`) is
+therefore **not** executed: (b) or (c) reaches the bound, and the choice is the lead's.
+
+**Full suite** (`~/scratch/fullsuite.sh` on `p10c-perf`, with O2), exit 0:
+- build: 2880 jobs; no `sorry`;
+- imports: 94 files;
+- axiom audit: 2863 declarations;
+- lemma map: 114 rows;
+- array timing: 5.9 s;
+- proclimit tests passed;
+- `Test/*.lean`: 0 failures, **including `Test/P10cAccept.lean`** (a `ps` watcher saw the suite
+  run it at 18:24:42);
+- both mutation checks: PASS.
+
+### O3 draft (for sign-off): elimination with the constant matrix over `ℚ`
+
+Scratch: `~/scratch/p10c/O34.lean`; the statements elaborate, with `sorry` only there.
+
+```lean
+def solveArrQ (ι : ℚ →+* K) : (m n : ℕ) → Array (Array ℚ) → Array K → Array K ⊕ Array K
+  -- solveArr's recursion: the pivot is chosen and the multipliers computed in ℚ;
+  -- the right-hand side is updated in K by `U i − ι (c i) * U p`
+def ratWitnessOk (ι : ℚ →+* K) (m n : ℕ) (A : Array (Array K)) (B : Array (Array ℚ)) : Bool :=
+  decide (∀ i : Fin m, ∀ j : Fin n, ι ((B.getD i #[]).getD j 0) = (A.getD i #[]).getD j 0)
+theorem solveArrQ_eq (ι) (m n A B u) (hB : ratWitnessOk ι m n A B = true) :
+    (solveArrQ ι m n B u).map (Arr.toVec n) (Arr.toVec m) =
+      (solveArr m n A u).map (Arr.toVec n) (Arr.toVec m)
+def solveSel (ι : ℚ →+* K) (toQ : K → Option ℚ) (m n : ℕ) (A : Array (Array K)) (u : Array K) :
+    Array K ⊕ Array K   -- solveArrQ on a passing witness `A.mapM (·.mapM toQ)`, else solveArr
+theorem solveSel_eq (ι toQ m n A u) :
+    (solveSel ι toQ m n A u).map (Arr.toVec n) (Arr.toVec m) =
+      (solveArr m n A u).map (Arr.toVec n) (Arr.toVec m)
+```
+
+- **Call sites:** the pipeline's final solve (the rows are constants of `K`), and
+  `limitedIntegrateX`'s solve (`liMat`, constants of `Lvl n`). Both use `solveSel` with `ι` the
+  cast and `toQ = ToRat.toRat?`.
+- **Proofs:** they rewrite once by `solveSel_eq`. `pipeline_eq_some`, `pipeline_spec` and
+  `limitedIntegrateX_no` keep their statements.
+- **Checklist:**
+  1. **Rule 9c.** `B` is a witness produced by the unverified `ToRat` and checked entrywise
+     (`ratWitnessOk`). `solveSel_eq` holds for **any** `toQ`, so a wrong `ToRat` changes only
+     speed.
+  2. **Degenerate cases:**
+     - `m = 0`, `n = 0` and the zero matrix: the same recursion as `solveArr`;
+     - a non-rational entry, or a forged `B`: the fallback `solveArr`;
+     - a zero pivot in `ℚ` exactly when it is zero in `K`, since `ι` is injective (char 0) and
+       the pivot choice is the same.
+
+     To be machine-checked: `#guard`s comparing `solveSel` with `solveArr` on these, plus a
+     forged-witness control that must fall back.
+  3. **Honest controls:** the existing path tests, unchanged in outcome.
+  4. **Stated lemmas:** `solveArrQ_eq`, `solveSel_eq`.
+  5. **Path:** `∫ log(log x)` (both solves).
+- **Estimate:** 200–350 lines.
+
+### O4 draft (for sign-off): re-encode each oracle answer by its kernel
+
+```lean
+def reduceAns {m : ℕ} (g : Fin m → k) (ans : ParamRdeAns k m)
+    (V : List (Fin (m + ans.r) → k)) : ParamRdeAns k m :=
+  ⟨V.length, fun i => ∑ j, V[i] (Fin.natAdd m j) * ans.f j, m,
+    fun l => Fin.append (Pi.single l 1) (fun i => -(V[i] (Fin.castAdd ans.r l))),
+    fun l => -g l⟩
+def SelOk {N : ℕ} (V : List (Fin N → k)) (P : Fin V.length → Fin N → k) : Prop :=
+  (∀ i j, (P i j)′ = 0) ∧ ∀ i i', ∑ j, P i j * V[i'] j = if i = i' then 1 else 0
+theorem reduceAns_check (b g ans) (h : ans.Check b g) (V)
+    (hV : ∀ v ∈ V, IsConstVec v ∧ ∀ l, ∑ j, ans.A l j * v j = 0) :
+    (reduceAns g ans V).Check b g
+theorem reduceAns_spans (b g ans) (hs : ans.Spans b g) (V) (hV : …)
+    (hspan : ∀ x, (∀ l, ∑ j, ans.A l j * x j = 0) → x ∈ Submodule.span k {v | v ∈ V})
+    (P) (hP : SelOk V P) :
+    (reduceAns g ans V).Spans b g
+```
+
+- **Meaning.** A solution `(c, y)` corresponds to a constant kernel vector `(c ; d)` of `A`
+  (old `Spans`). That vector is `Σ λᵢ·Vᵢ` with `λ = P·(c ; d)`, constant because `P` and `(c ; d)`
+  are constant and `P·V = I`. Then `c = Σ λᵢ·Vᵢ[..m]` (the new rows) and
+  `y = Σ dⱼ fⱼ = Σ λᵢ f′ᵢ`.
+- **`Check`:**
+  - the first `m` columns give `Σ_l (−g_l)·δ = −g`;
+  - column `i` gives `Σ_l g_l Vᵢ[l] = Σ_j Vᵢ[m+j](Df_j + b f_j)`, from the old `Check` and
+    `A·Vᵢ = 0`.
+- **In `paramAns`:**
+  - after each `pipeline` answer, `V := kernel` of the answer's `A` (computed, with `kernel_spec`
+    for `hspan`);
+  - `P` is the free-column selector, a witness checked by multiplication;
+  - the reduced answer is kept only when `V.length < ans.r`, else `ans`; both are sound;
+  - `ansCheckX` re-checks it.
+  - `paramAns_spec`'s statement is unchanged. Its proof adds `reduceAns_spans`, and `kernel_map`
+    for the model transfer.
+- **Expected effect:** at level 1, `r = 28`, `s = 32` becomes `r′ = dim ker ≤ 30 − rank`, `s′ = 2`.
+  The two solves, the Liouvillian state and the level-2 query shrink with it.
+- **Checklist:**
+  1. **Rule 9c.** `V` is computed (not supplied); `P` is a witness checked by `SelOk`.
+  2. **Degenerate cases:**
+     - an empty kernel (`r′ = 0`): the rows force `c = 0`, which is correct when only the
+       trivial solution exists;
+     - `m = 0`;
+     - `r = 0`;
+     - `s = 0`: the kernel is everything, `V.length = m + r ≥ r`, so `ans` is kept;
+     - a selector that is not a left inverse: rejected, and `ans` is kept.
+
+     To be machine-checked.
+  3. **Honest controls:** LimitedIntegrate(`1`, `1/(x log x)`) still `sol`;
+     LimitedIntegrate(`1/(x+1)`, `1/x`) still `no`; all path tests unchanged.
+  4. **Stated lemmas:** `reduceAns_check`, `reduceAns_spans`.
+  5. **Path:** `∫ log(log x)` at every level.
+- **Estimate:** 300–500 lines.
+
+**Asked of the lead:**
+1. **Compiled code:** choose (b), (c), or neither, for `main` and CI.
+2. **Sign off O3 and O4** (or one of them) for implementation.
+3. **O1:** confirm dropping the call-site version; the data shows no gain.
+
+## P10c status 1 (2026-11-03): F-1 implemented; the acceptance test profiled
+
+**F-1 (signed off) is implemented** on branch `p10c-f1`:
+- **Model:** `ChainEv.rawConsRows`, `ChainEv.consRows` (ConstantSystem, using classical
+  decidability in the model) and `ChainEv.rows` built from `consRows`, in `Risch/Run/Chain.lean`.
+  New lemmas: `consRows_const` (every row constant) and `consRows_iff` (the same constant
+  solutions). `rows_iff` now takes `hc : ∀ i, (c i)′ = 0`; all three call sites have it.
+- **Executable:** `consRowsX` (the array ConstantSystem) and `innerRowsX` using it, in
+  `Risch/Run/Pipeline.lean`. `consRowsX_map` gives the agreement (`constantSystemArr_eq`,
+  `constantSystem_map`). `innerRowsX_mem` now takes `hD`.
+- **`constantSystem_rhs_zero`** (Lemma 7.1.2, "if `u = 0` then `v = 0`") is in
+  `Risch/Linear/ConstantSystem.lean`.
+- **Signed-off statements unchanged:** `chain_sound`, `chain_hsound`, `chain_hvec`,
+  `pipeline_spec`, `paramAns_spec`, `limitedIntegrateX_no`, `risch_sound`.
+- Lemma map: RISCH-59.
+- **`t ≠ 0`:** the scratch axiom is gone. The tests use `Lvl.t_ne_zero`, which already existed
+  (`Risch/Tower/Level.lean:73`, proved). The scratch timeout came from writing `Lvl.x_ne_zero 1`
+  instead.
+- **Tests:**
+  - `Test/P10cF1.lean`: the degenerate rows (machine-checked), the negative control (the raw row
+    `(0, −1/x)` is not constant), and LimitedIntegrate(`1`, `1/(x log x)`) at level 1 answering
+    `sol` with the identity checked. About 13 min.
+  - `Test/P10cAccept.lean`: the acceptance test, `risch` on `∫ log(log x)` answering
+    `notElementary`, with the honest control `∫ Ds` answering `integral`. It passes, 0 errors,
+    in **17 min 53 s** (`lake env lean Test/P10cAccept.lean`, run alongside the full suite). The
+    5-minute bound is **not yet met**.
+- **CLAUDE.md:** checklist item 6 added (stand-ins are temporary).
+
+**Full suite** (`~/scratch/fullsuite.sh` on `p10c-f1`, 2026-11-03), exit 0:
+- build: 2880 jobs; no `sorry`;
+- imports: 94 files;
+- axiom audit: 2863 declarations;
+- lemma map: 114 rows;
+- array timing: 11.2 s (run alongside the acceptance test);
+- proclimit tests passed;
+- `Test/*.lean`: 0 failures;
+- both mutation checks: PASS.
+
+`Test/P10cAccept.lean` was also run on its own (above).
+
+### The profile (scratch: `~/scratch/p10c/Prof*.lean`, `IO.monoMsNow` around each stage)
+
+The run is interpreted: `#eval` runs the IR interpreter, since `precompileModules` is off and the
+lakefile is pinned. Timings vary by ±20% between runs.
+
+| stage | time |
+|---|---|
+| **`risch T2 s` (`∫ log(log x)`) total** | **700–781 s** |
+| level 2: `logStage` (Hermite, residue inputs, resultant, IPP entry) | 6.3 s |
+| level 2: `down`, i.e. `runX T1 (−1/t)` (the residue exit) | 0.2 s |
+| **level 1: LimitedIntegrate(`1`, `1/(x log x)`), the rest** | **≈ 700–880 s** |
+| — `paramAns T1 ![1, −w]` (the level-1 pipeline), total | 195–245 s |
+| —— `pipeData` (normal denominator, LinearConstraints, steps) | 0.4 s |
+| —— Liouvillian rounds (`liouRunX`, `nB + 1 = 2` rounds) | 17 s |
+| ——— level-0 oracle calls (`paramAns T0`): `M = 2` → `r = 6`; `M = 8` → `r = 18` | 5.7 s, 10.1 s |
+| —— the answer's rows and `vec` | 1.2 s |
+| —— **the pipeline's `solveArr`** (32 rows × 30 unknowns over `Frac (Lvl 0)`) | **143 s** |
+| —— `pipeChecks` / `ansCheckX` | 0.9 s / 25 s |
+| — **the LI solve** (`solveArr`, 32 × 29 over `Lvl 1`), concrete `Lvl 1` instances | **123–169 s** |
+| — the same solve **at a generic level `n` (= 1)**, as inside `limitedIntegrateX` | **520 s** |
+| reading `ans.A`, `ans.f`, `ans.W` (closures) | ≈ 10 ms per entry; not a cost |
+
+**Where the time goes:**
+1. **R1, generic-level arithmetic: a 3.4× overhead** (520 s against 151 s for the same solve). At
+   a generic `n`, the field instances of `Lvl n = Frac (Lvl (n−1))` are rebuilt from `n` at
+   runtime. Every operation in `solveArr` goes through them. This explains why
+   `limitedIntegrateX` (736–887 s) costs about twice `paramAns` plus a concrete solve (≈ 330–420 s).
+   `paramAns` itself is generic too, so its 195–245 s probably carries the same overhead.
+2. **R2, Gaussian elimination over rational-function fields:** two solves, 143 s + 151–520 s.
+   - Both matrices have **constant** entries: the answer's `A` and `liMat` are constants. Only the
+     right-hand side genuinely lives in `Frac K`. But `solveArr` does every operation in the
+     field, with gcd normalization of `RatFn`.
+   - The multiplier `c i` is a closure, recomputed for every column: `m·n` field divisions where
+     `m` would do.
+3. **R3, answer size:** a 2-column query gives `r = 28`, `s = 32`. The level-0 answers already
+   have `r = 6` and `r = 18`. Nothing reduces the basis or removes dependent rows, so the systems
+   are larger than the problem (`rank` is at most `m = 2` plus the kernel dimension).
+4. Not a cost: Hermite, the resultant, the residue exit, `down`, and the closure reads.
+
+### Proposed optimizations (decision asked; none implemented)
+
+| item | change | expected effect | sign-off needed? |
+|---|---|---|---|
+| **O1** | specialize the levels: compute the `Lvl n` instances once per run (one instance value passed down, or `@[specialize]`/`@[inline]` on the recursive instance), instead of rebuilding them per operation | up to the measured 3.4× on the solves | the `Lvl` instances are S11 definitions: **yes**, if their definition changes; no, if only the call sites change |
+| **O2** | `solveArr` with the multiplier array memoized (`c` as an `Array`) | `m·n` → `m` divisions per pivot step | no (same function, `solveArr_eq` re-proved) |
+| **O3** | eliminate the constant matrix over `ℚ` (its entries are rational on these towers) and carry the right-hand side along as `Frac K` combinations | the field operations on the matrix become rational; only `O(m·n)` RHS updates in `Frac K` | yes: a new executable `solve` variant with an agreement lemma |
+| **O4** | reduce each oracle answer: drop dependent rows of `A` and the basis elements that no constraint uses (row-reduce `A` once, over the constants) | smaller `r`, `s` at every level, compounding up the tower | yes: it changes the shape of `paramAns`'s answers (`paramAns_spec`'s statement is unchanged) |
+
+**Recommendation:** O2 first (no definition change), then O1 at the call sites, then remeasure.
+O1 and O2 together should bring the acceptance test to about 4–6 minutes: the LI solve goes from
+520 s to about 150 s or less. O3 and O4 are likely needed for margin under 5 minutes and for
+deeper towers.
+- **If under 5 minutes is not reached within P10c:** move `Test/P10cAccept.lean`, and the other
+  tests over 5 min (`Test/P10cF1.lean`'s level-1 query, `Test/IrregularTower.lean`), into a
+  separate **slow CI job** (`Test/Slow/`, run by a `fullsuite --slow` step), not drop them.
+- **Not proposed:** `precompileModules` (a lakefile change; compiled code could be several times
+  faster than the interpreter). It is the lead's call.
+
+**Asked of the lead:**
+1. Approve the order O2 → O1 (call sites) → remeasure.
+2. Decide whether to draft O3 and O4 for sign-off now.
+
+## P10c design, part 1: the acceptance test and a missing ConstantSystem (draft for sign-off, 2026-11-03)
+
+P10c (totality) starts from its acceptance test, `∫ log(log x)` answering `notElementary`
+(P10.3 item 5). On `v0.4-sound` it answers `unknown .internalError`. The cause is a definition
+gap, not only a missing proof. Fixing it changes signed-off definitions (`ChainEv.rows`, and
+through it `ansRows`; the executable `innerRowsX` and `ansRowsX`). **This is P10c's first
+sign-off point.** The rest of P10c (part 2: the totality statements and the root-sum producer
+(b′)) is outlined in P10c.4 and will be drafted after this decision.
+
+### P10c.1 Diagnosis (scratch: `~/scratch/p10c/Diag.lean`, `Diag2.lean`)
+
+On `ℚ(x)(t = log x)(s = log t)`, `f = s`:
+- level 1, `runX T1 (−1/t)`: `no`. The `down` step and the residue exit are fine;
+- level 1, `limitedIntegrateX T1 1 (1/(x t))`: **`fail`**, because `paramAns T1 ![1, −1/(x t)]`
+  is `none`.
+
+Inside that pipeline (K = `Lvl 0`, `η₀ = 1/x`, oracle `paramAns T0`):
+- every check before the answer passes: `pipeChecks = true` (`nB = 1`, no SPDE or divide steps,
+  `deg d = 1`);
+- the Liouvillian rounds succeed (`liouRunX`: `M = 26`, 26 rows);
+- `solveArr` finds `W`;
+- **`ansCheckX` fails**, in its first conjunct. Row 30 of 31 is not constant. It is the one
+  `polyRowsX r` row: `r = (0, −1/x)`, the LinearConstraints remainder (Lemma 7.1.1, p.223), whose
+  coefficient row `(0, −1/x)` has a non-constant entry.
+
+**The gap.** Bronstein p.223 forms the matrix `M` of (7.8) from the coefficients of the `rᵢ`,
+"with coefficients in `k`". Then p.224: "Since we are interested only in the constant solutions of
+(7.8), we need to reduce it to an equivalent system with coefficients in `Const(k)`", which is
+ConstantSystem (Lemma 7.1.2, pp.224–225). P9's `ChainEv.rows` and P10b's `innerRowsX` use the
+coefficient rows of `r` and of the divide-by-`g` cofactors `tq` directly. The model statements
+are still true: `chain_hsound` and `chain_hvec` quantify over constant vectors, for which the
+raw rows are correct. But the answer's `A` is then not constant, so `ParamRdeAns.Check` fails.
+
+- **Soundness was never at risk.** The pipeline checks `ansCheckX`, so a non-constant row gives
+  `none`, which becomes `internalError` (H-1).
+- **But `paramAns_isSome` (stated) is false as the definitions stand.** Any query whose `r` or
+  `tq` has a non-constant coefficient fails. `∫ log(log x)` is the first such path.
+
+### P10c.2 Proposed change F-1
+
+Apply ConstantSystem (right-hand side 0) to the LinearConstraints and divide-by-`g` rows before
+they enter the answer, both in the model and in the executable:
+
+```lean
+-- model (Risch/Run/Chain.lean)
+noncomputable def ChainEv.consRows (ev : ChainEv k m) : List (Fin m → k) :=
+  (Risch.Linear.constantSystem
+    (((polyRows ev.r) ++ (stepsCons ev.steps).flatMap polyRows).map fun v => (v, 0))).map (·.1)
+
+noncomputable def ChainEv.rows (ev : ChainEv k m) : List (Fin (m + ev.o.r) → k) :=
+  List.ofFn ev.o.A ++ ev.consRows.map fun v => Fin.append v 0      -- was: the raw polyRows
+
+-- executable (Risch/Run/Pipeline.lean), likewise
+def consRowsX {m : ℕ} (r : Fin m → Poly K) (steps : List (ChainStepX K m)) : List (Fin m → K) :=
+  (Risch.Linear.constantSystemArr m
+    (((polyRowsX r) ++ (stepsConsX steps).flatMap polyRowsX).map fun v => (Array.ofFn v, 0))).map
+    fun e => Risch.Linear.Arr.toVec m e.1
+-- innerRowsX uses consRowsX in place of the raw rows; ansRowsX is unchanged in form
+```
+
+- **The statements of every signed-off lemma stay the same:** `chain_sound`, `chain_hsound`,
+  `chain_hvec`, `pipeline_spec`, `paramAns_spec`, `limitedIntegrateX_no` and `risch_sound`. Only
+  the definitions of the rows change, and the proofs of `chain_hsound`/`chain_hvec` (and the row
+  agreement inside `pipeline_spec`) are redone.
+- **Proof route:**
+  - `constantSystem_spec` (RISCH-22): on constant `c ∈ k`, `Sat (constantSystem E) c ↔ Sat E c`.
+    In `chain_hsound` the constant `x ∈ RatFunc k` are images of constants of `k` (`hnc`,
+    `constVec_preimage`), so the rows' meaning on them is unchanged;
+  - `constantSystem_map` (A15, proved) and `constantSystemArr_eq` (P10a.1) give the executable
+    agreement, exactly as for the `highEqsX` rows of `liouInitX`;
+  - the new conclusion that matters for totality is the first half of `constantSystem_spec`:
+    every row is constant, so the `A` part of `Check` holds.
+- **Estimate:** 150–300 lines (proof repairs in `Chain.lean` and `PipelineSpec.lean`, plus tests).
+
+**Experiment** (`~/scratch/p10c/Fix.lean`: scratch copies `pipeline'`, `paramAns'`, `li'`, `runX'`
+with F-1; one scratch `axiom` for `t ≠ 0`, scratch only):
+
+| input | P10b | with F-1 | time with F-1 |
+|---|---|---|---|
+| LimitedIntegrate(`1`, `1/(x log x)`) at level 1 | `fail` | **`sol`** | 880 s |
+| `runX` on `∫ log(log x)` at level 2 | `internalError` | **`no`** (so `risch` answers `notElementary`) | 781 s |
+| honest control `∫ D s = ∫ 1/(x log x)` at level 2 | `int` | `int` | 5.6 s |
+
+### P10c.3 Pre-sign-off checklist for F-1
+
+1. **Rule 9c.** The new rows are computed, by the pipeline and by `ChainEv`, from `r` and the
+   step cofactors. Those are witnesses that `pipeChecks` (`linConsCheckX`, `stepsOkX`) checks
+   against `g`. No problem data is supplied.
+2. **Degenerate settings,** machine-checked in `~/scratch/p10c/CsRows.lean` (5 `#guard`s, all
+   pass; they move to `Test/` with the implementation):
+   - ∫ log(log x)'s row `(0, −1/x)` becomes `(0, 1), (0, 0)` (the constraint `c₂ = 0`);
+   - constant rows are unchanged;
+   - `r = 0` gives zero rows, which stay zero;
+   - an empty list stays empty;
+   - the zero derivation (level 0, `ℚ`) is the identity.
+
+   Characteristic `p` is excluded by `CharZero` as before. A zero right-hand side stays zero
+   (Lemma 7.1.2, "if `u = 0` then `v = 0`"), so `no_const_solution` cannot fire on these rows.
+3. **Honest controls:** the level-2 `∫ D s` (above). After implementation, every existing path
+   test (`Test/P10bPath.lean`, `Test/P10bS14.lean`) re-runs unchanged in outcome.
+4. **No unstated signatures:** `consRows`/`consRowsX` are the only new definitions. Their meaning
+   is `constantSystem_spec`.
+5. **Path coverage:** `∫ log(log x)` flows through every stage:
+   - IPP's reduce step at level 2;
+   - LimitedIntegrate at level 1, through the pipeline with F-1 and the Liouvillian rounds over
+     the level-0 oracle;
+   - `down` to `∫ −1/log x`;
+   - the residue exit at level 1.
+
+### P10c.4 Performance (v0.4 review I-6), and the rest of P10c
+
+- **Cost.** With F-1 the acceptance test takes about 13 minutes, and one level-1
+  LimitedIntegrate about 15. P10b's irregular-tower test takes 11 min (it is now in
+  `Test/IrregularTower.lean`). The 26-row Liouvillian state at level 1 suggests that the level-0
+  oracle answers grow the basis quickly; profiling comes first. **Proposed acceptance bound:**
+  `∫ log(log x)` in `Test/` under 5 minutes, measured by the full suite. Please confirm or set
+  one.
+- **Part 2 (next sign-off), outline:**
+  - `paramAns_isSome` (stated) and LimitedIntegrate totality;
+  - the root-sum producer (b′) with its evidence format and core lemmas 1–4 (P10.7);
+  - M-3 (a), the dead `ippEntryX = none` branch, and (e), the level-0 producer in the model;
+  - the IPP loop's fuel and `ippCheckX`;
+  - `nB ≥ 0` (P10b point 6);
+  - `baseRun` never failing;
+  - `risch_ne_unknown_of_logTower` and `risch_correct_logTower` with the new `UnknownReason`;
+  - the tests: `∫ log(log x)` (acceptance), the (b′) witness controls (L-6), and
+    `notYetImplemented` with its exp control.
+
+**Asked of the lead:**
+1. Sign off F-1: `ChainEv.consRows` and the changed `ChainEv.rows`; `consRowsX` and the changed
+   `innerRowsX`; signed-off statements unchanged.
+2. The performance bound for the acceptance test (proposed: 5 minutes).
+
 ## v0.4 review (2026-11-03): resolutions
 
 The lead's independent review of the proved P10b statements is in

@@ -103,12 +103,19 @@ def pipeChecks (η₀ : K) {m : ℕ} (g : Fin m → RatFn K) (nd : ParamNormalDe
     decide ((stepsEndX η steps nx.1 nx.2.1 q).1 = 1) &&
     decide ((stepsEndX η steps nx.1 nx.2.1 q).2.1 = 0)
 
+/-- **F-1 (P10c, signed off 2026-11-03).** The LinearConstraints and divide-by-`g` rows made
+constant by the array-based ConstantSystem (as `ChainEv.consRows`; Bronstein p.224). -/
+def consRowsX {m : ℕ} (r : Fin m → Poly K) (steps : List (ChainStepX K m)) : List (Fin m → K) :=
+  (Risch.Linear.constantSystemArr m
+    (((polyRowsX r) ++ (stepsConsX steps).flatMap polyRowsX).map fun v => (Array.ofFn v, 0))).map
+    fun e => Risch.Linear.Arr.toVec m e.1
+
 /-- The rows on `(c ; d)` (as `ChainEv.rows`). -/
 def innerRowsX {m : ℕ} (S : LStateX K m) (r : Fin m → Poly K) (steps : List (ChainStepX K m)) :
     List (Fin (m + S.M) → K) :=
   (S.rows.map (fun v => Fin.append (0 : Fin m → K) v) ++
     (List.finRange m).map fun i => Fin.append (-(Pi.single i (1 : K))) (Pi.single (S.emb i) 1)) ++
-  ((polyRowsX r) ++ (stepsConsX steps).flatMap polyRowsX).map fun v => Fin.append v 0
+  (consRowsX r steps).map fun v => Fin.append v 0
 
 /-- The re-encoded rows on `(c ; d′ ; d)` (as `ChainEv.ansRows`). -/
 def ansRowsX {m : ℕ} (S : LStateX K m) (r : Fin m → Poly K) (steps : List (ChainStepX K m)) :
