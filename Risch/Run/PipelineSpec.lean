@@ -131,15 +131,50 @@ theorem pipe_chainCheck (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η�
     rw [oracleL_spec φ oracle y.2 a ha]
     exact horacle y.1 y.2 a ha
 
+/-- **F-1 agreement:** the mapped executable `consRowsX` are the model's `consRows`
+(`constantSystemArr_eq`, `constantSystem_map`). -/
+theorem consRowsX_map (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) {m : ℕ} (D : PipeData K m)
+    (S : LStateX K m) (qe' qd' : Fin m → k[X]) :
+    (consRowsX D.r D.steps).map (fun w j => φ (w j)) = (D.toModel φ S qe' qd').consRows := by
+  set raw := (polyRowsX D.r) ++ (stepsConsX D.steps).flatMap polyRowsX
+  have hrows : consRowsX D.r D.steps =
+      (Risch.Linear.constantSystem (raw.map fun v => (v, (0 : K)))).map Prod.fst := by
+    have := Risch.Linear.constantSystemArr_eq m (raw.map fun v => (Array.ofFn v, (0 : K)))
+    rw [List.map_map] at this
+    simp only [Function.comp_def, Risch.Linear.Arr.toVec_ofFn] at this
+    unfold consRowsX
+    rw [← this, List.map_map]
+    rfl
+  have hraw : (raw.map fun v => (v, (0 : K))).map (fun e => (fun j => φ (e.1 j), φ e.2)) =
+      (D.toModel φ S qe' qd').rawConsRows.map fun v => (v, (0 : k)) := by
+    simp only [raw, ChainEv.rawConsRows, PipeData.toModel, List.map_map, List.map_append,
+      List.map_flatMap]
+    rw [← polyRowsX_map, stepsConsX_agree, List.flatMap_map]
+    simp only [List.map_map, Function.comp_def, map_zero]
+    congr 1
+    refine List.flatMap_congr fun v _ => ?_
+    rw [← polyRowsX_map, List.map_map]
+    rfl
+  have hcs := @constantSystem_map K _ k _ _ _ _ (fun a b => Classical.propDecidable (a = b)) φ hD _
+    (raw.map fun v => (v, (0 : K)))
+  rw [hraw] at hcs
+  rw [hrows, List.map_map]
+  unfold ChainEv.consRows
+  convert congrArg (List.map Prod.fst) hcs using 1
+  rw [List.map_map]
+  rfl
+
 /-- Each mapped executable inner row is a row of the model chain. -/
-theorem innerRowsX_mem (φ : K →+* k) {m : ℕ} (D : PipeData K m) (S : LStateX K m)
-    (qe' qd' : Fin m → k[X]) (w : Fin (m + S.M) → K) (hw : w ∈ innerRowsX S D.r D.steps) :
+theorem innerRowsX_mem (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) {m : ℕ} (D : PipeData K m)
+    (S : LStateX K m) (qe' qd' : Fin m → k[X]) (w : Fin (m + S.M) → K)
+    (hw : w ∈ innerRowsX S D.r D.steps) :
     (fun j => φ (w j)) ∈ (D.toModel φ S qe' qd').rows := by
   have hpad : ∀ u : Fin m → K, (fun j => φ (Fin.append u (0 : Fin S.M → K) j)) =
       Fin.append (fun i => φ (u i)) (0 : Fin S.M → k) := fun u => by
     funext j; refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp
   unfold innerRowsX at hw
-  simp only [ChainEv.rows, PipeData.toModel]
+  have hcons := consRowsX_map φ hD D S qe' qd'
+  simp only [ChainEv.rows, PipeData.toModel] at hcons ⊢
   refine List.mem_append.mpr ?_
   rcases List.mem_append.mp hw with hw | hw
   · left
@@ -148,14 +183,8 @@ theorem innerRowsX_mem (φ : K →+* k) {m : ℕ} (D : PipeData K m) (S : LState
   · right
     obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hw
     refine List.mem_map.mpr ⟨fun i => φ (u i), ?_, (hpad u).symm⟩
-    refine List.mem_append.mpr ?_
-    rcases List.mem_append.mp hu with hu | hu
-    · left; rw [← polyRowsX_map]; exact List.mem_map_of_mem hu
-    · right
-      obtain ⟨v, hv, hu⟩ := List.mem_flatMap.mp hu
-      refine List.mem_flatMap.mpr ⟨fun i => pm φ (v i), ?_, ?_⟩
-      · rw [stepsConsX_agree]; exact List.mem_map_of_mem hv
-      · rw [← polyRowsX_map]; exact List.mem_map_of_mem hu
+    rw [← hcons]
+    exact List.mem_map_of_mem (f := fun w j => φ (w j)) hu
 
 end ChainCheck
 
@@ -211,7 +240,7 @@ theorem pipeline_spec (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ 
       erw [Fin.append_left, Fin.append_right, Fin.append_left]
       ring
     · obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hv
-      have := hrows _ (innerRowsX_mem φ _ S qe' qd' w hw)
+      have := hrows _ (innerRowsX_mem φ hD _ S qe' qd' w hw)
       rw [Fin.sum_univ_add] at this
       rw [Fin.sum_univ_add, Fin.sum_univ_add]
       simp only [Fin.append_left, Fin.append_right] at this ⊢
