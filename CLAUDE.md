@@ -215,11 +215,11 @@ Pointers only; the ADRs hold the decisions.
     `n₀` (spec `risch_unknown_sound` in P11); irregular-tower wrong `notElementary` kept as a P7
     test (`Test/IrregularTower.lean`). Tagged `v0.4-sound`. **P10c:** F-1 signed off and implemented
     (ConstantSystem on the LinearConstraints rows; "P10c status 1"); `∫ log(log x)` answers
-    `notElementary`; profile and O1–O4 in "P10c status 1–2". Decision (c): the slow checks run
-    compiled, `lake exe slowtests` (`Scripts/SlowTests.lean`, with a `--wrong` negative control;
-    CI caches the native objects; "P10c status 3"). O1 dropped. O3, O4 signed off and implemented on
-    `p10c-o34` (not merged; "P10c status 4"): `slowtests` 10 s, the acceptance test 37 s
-    interpreted.
+    `notElementary`; profile and O1–O4 in "P10c status 1–2". O1 dropped; O3, O4 implemented and
+    merged ("P10c status 4"); the acceptance test (37 s interpreted) is signed off as complete,
+    and the slow checks are back in `Test/` (`lake exe slowtests` is an opt-in tool, not in CI;
+    "P10c status 5"). Next: `paramAns_isSome`, the (b′) root-sum producer,
+    `risch_ne_unknown_of_logTower`, `risch_correct_logTower`.
 
 Need human decisions:
 

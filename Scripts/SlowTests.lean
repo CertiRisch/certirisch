@@ -1,27 +1,29 @@
 import Risch
 
 /-!
-# Compiled slow tests (ADR 0005 "P10c status 3", lead's decision (c))
+# Compiled slow tests: an opt-in tool (ADR 0005 "P10c status 3" and "P10c status 5")
 
-`lake exe slowtests` runs the checks that are too slow for the interpreter (`lake env lean` on a
-`#guard` takes 8–13 min each; ADR 0005 "P10c status 2"). Each check computes an answer and
-compares it with the expected one, as the `#guard` it replaces did:
+`lake exe slowtests` runs, compiled, the same checks as these `#guard`s in `Test/`:
+`Test/P10cAccept.lean`, the last `#guard` of `Test/P10cF1.lean`, and the `risch` call of
+`Test/IrregularTower.lean`. With O3 and O4 they take 100 s interpreted, so since "P10c status 5"
+they run in `Test/` and **this tool is not run by CI**. It is kept for profiling (about 10 s
+compiled) and needs a native build of the dependencies (about 7 min cold). Each check computes an
+answer and compares it with the expected one:
 
 - `accept`: `∫ log(log x)` on `ℚ(x)(log x)(log log x)` answers `notElementary` (the P10c
-  acceptance test, formerly `Test/P10cAccept.lean`);
+  acceptance test, `Test/P10cAccept.lean`);
 - `accept-control`: the honest control `∫ Ds = ∫ 1/(x log x)` answers `integral`;
 - `li-level1`: LimitedIntegrate(`1`, `1/(x log x)`) at level 1 answers `sol`, and the solution
-  satisfies `1 = Db + c/(x log x)`, `c′ = 0` (formerly the last `#guard` of `Test/P10cF1.lean`);
+  satisfies `1 = Db + c/(x log x)`, `c′ = 0` (the last `#guard` of `Test/P10cF1.lean`);
 - `irregular`: on the irregular tower `ℚ(x)(log x)(log x²)`, `∫ κ/(x+1)` answers
-  `notElementary` (the **current, wrong** answer, formerly in `Test/IrregularTower.lean`; P7 must
+  `notElementary` (the **current, wrong** answer, as in `Test/IrregularTower.lean`; P7 must
   make it `invalidTower`, and then this expectation flips).
 
 Usage:
 - `slowtests`: run every check; exit 0 iff all match.
 - `slowtests --only NAME`: run one check.
 - `slowtests --wrong [--only NAME]`: **negative control** (CLAUDE.md rule 9). Each check is compared
-  with a deliberately wrong expectation; the runner must report a mismatch and exit 1. CI asserts
-  the exit code is 1.
+  with a deliberately wrong expectation; the runner must report a mismatch and exit 1.
 
 This is evaluated code, like `#guard` (not a kernel proof), compiled to native code instead of
 interpreted.
