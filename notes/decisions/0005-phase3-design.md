@@ -694,7 +694,7 @@ ends with:
 | P7.5 | **Redesign the negative certificate tree (S16), before P8** (review M-2). Node kinds for: (a) RDE and parametric-RDE non-existence in `k`, including PolyRischDECancelPrim's recursive `RischDE(b, lc(c))` (p.212) and NoCancel2's hand-back; (b) limited-integration non-existence, e.g. IntegratePrimitive's (5.13) failure (p.158); (c) negative answers of recognition oracles inside degree bounds (RdeBoundDegreePrim, ParamRdeBoundDegreePrim, pp.198, 228); coefficients in `k`, with ConstantSystem (pp.224–225) only as the last step; every node tied to `f` by its evidence (normal denominator, bound, SPDE data with Bézout evidence, ADR 0003 §6). Sanity test above level 0: `¬∫ log(log x)`. **Also (M-1 decision):** the `unknown` evidence, a checked reduction chain from `f` to the cited parametric-log-derivative instance, reusing the reduction nodes, with `risch_unknown_sound` elaborated. The task must produce an implementation estimate for this chain; if disproportionate, report (fallback: the per-example caveat). **Also (review P2–P3 I-4):** state and prove that `HasElementaryIntegralAnyConstants` is invariant under a differential `C`-isomorphism, the lemma that carries negative claims through `Realization.equivModel` | P0 | design written; statements elaborated; estimate; **its own sign-off** | — | 2–3 (design only) |
 | P8 | RDE, shared stages: weak normalization, normal denominator, SPDE, NoCancel1/2, base-case bound (Thms 6.1.1–6.1.2, 6.4.1, Lemma 6.5.1, Cor. 6.3.1). Before the first negative claim is transferred: the invariance of `HasElementaryIntegralAnyConstants` under a differential `C`-isomorphism (review P2–P3 I-4; designed in P7.5) | P4, P6 | proved; tests over `ℚ(x)` | ~1,800 | 6–9 |
 | P9 | Parametric RDE, limited integration (Thm/Cor. 7.2.1, LinearConstraints, ParSPDE), primitive cancellation, primitive bounds (Lemmas 6.3.2–6.3.3); CancelPrim (G3) | P8 | proved; tests | ~2,200 | 8–12 |
-| P10 | IntegratePrimitive (Thms 5.8.1–5.8.2); top-level recursion with termination; `risch_correct_logTower` | P5, P9 | `v0.4` headlines | ~1,200 | 4–6 |
+| P10 | IntegratePrimitive (Thms 5.8.1–5.8.2); top-level recursion with termination; `risch_correct_logTower`. *Revised 2026-11-03 (lead): split into P10a (model lemmas, row 7, array-based elimination), P10b (executable run, `risch_sound`; tag `v0.4-sound`), P10c (totality, root-sum producer); see "P10 design", P10.10* | P5, P9 | `v0.4` headlines | 6,450–10,950 (P10.10, after the design review; was ~1,200) | 22–35 (was 4–6) |
 | P11 | Exponential case: special denominator, bound, CancelExp, the §7.3 heuristic (sound "failed"), IntegrateHyperexponential (Thms 5.9.1–5.9.2) | P10 | sound, as in the exit | ~2,000 | 7–11 |
 | P12 | **Moved earlier (after P2f and P1b).** The full positive certificate over integer data (`checkTowerIntegralK`, S22), `NonElemCert` as redesigned in P7.5, checkers, end-to-end soundness. **Compact encoding** of the evidence (`Packed`, one `Nat`, decoded in the kernel); measured on the P1b sizes, including level 2 at `k = 13`, where nested literals took over 120 s to elaborate. *P1b review 2, L-5:* the body must check `q ≠ 0`, `un ≠ 0`, `ud ≠ 0` and `vden ≠ 0` for every log term and the rational part. A checker that clears denominators would otherwise turn `q/0 = 0` or `logDeriv 0 = 0` into `0 = 0`. Each check needs its own forgery control, defined as a `…Parts` conjunct under `mutation_checkers.py`. The integrand stays readable (`FExpr`). Per-example theorems through the reference algorithm wait for P10/P11 | P2f, P7.5 (negative part) | proved; mutation tests; encoding measured | ~1,800 | 6–8 |
 | P13 | Corpus: exp/log smoke set (SymPy's `risch` tests, Bronstein's examples), with licences recorded; run through the practical tool (P14 + checker), completeness measured and logged | P12, P14 | runs; results logged | ~400 | 1–2 |
@@ -1512,7 +1512,8 @@ All review findings are adopted.
 - **Proved now** (`Invariance.lean`, Tree):
   - `constantsAlgClosed_MO` (L-2);
   - `transfer_negative`, with no extra hypothesis;
-  - `IsRegularTower.of_snoc` (L-1);
+  - `IsRegularTower.of_snoc` (L-1). *Correction (P10 review M-3 (d), 2026-11-03): it was
+    proved only in `~/scratch/p75`; it is now in `Risch/Tower/Regular.lean`.*
   - `Chain.le`.
 - **Stated:** `down_iff` on the model levels (L-1), and `checkResidue_baseChange` (L-3).
 - **Added to P8's agreement list:** `checkResidue_baseChange`, from tower data to the model
@@ -2647,6 +2648,591 @@ with the implementation.
 3. P9b before P11.
 4. A second path test (with `deg h > 0`) at implementation time.
 
+## P10 design: IntegratePrimitive on log towers and the top-level run (draft for sign-off, 2026-11-02)
+
+P10 delivers the `v0.4` headline `risch_correct_logTower` (signed off in P0): realizations
+exist, the answer `risch T f` holds in every realization, and it is never `unknown` on a regular
+log tower. The draft statements are in `~/scratch/p10/Draft.lean` (Appendix H); they elaborate
+against the library (no errors; proofs `sorry`).
+
+### P10.1 The run (Bronstein Thms 5.8.1–5.8.2, pp.157–160, checked against the PDF)
+
+`risch T f` on `Lvl n`, by recursion on `n`:
+- **`n = 0`**: rational integration (Phase 1, `integrateRational`), re-expressed as a
+  `RischResult`. *Corrected in P10.7:* when `R` does not split over `ℚ`, the root-sum producer
+  runs at level 0 as well.
+- **`n + 1`, `log` step** (IntegratePrimitive, p.160), with `k = Lvl n` and `Dt = η₀ = Du/u`:
+  1. HermiteReduce (P4): `f = Dg₁ + h + r`, with `h` simple and `r` reduced.
+  2. ResidueReduce (P5): if the monic part of the Rothstein–Trager resultant has a
+     non-constant coefficient, the answer is **notElementary** (`residue_criterion`).
+     Otherwise `g₂` is the root-sum log part, and `h − Dg₂ ∈ k[t]` (`rothsteinTrager_monomial`;
+     with algebraically closed constants, p.159's "not in `k[t]`" exit cannot occur, so no
+     lemma is needed for it).
+  3. IntegratePrimitivePolynomial (Thm 5.8.1, p.158), by recursion on `deg p`:
+     - if `p ∈ k`, stop;
+     - otherwise query LimitedIntegrate(`lc p`, `Dt`) in `k` (the P9 pipeline at level `n`);
+     - "no solution" gives **notElementary** (`ipp_no`);
+     - a solution `(b, c)` gives `q₀ = c/(m+1)·t^{m+1} + b·t^m` and recurses on `p − Dq₀`,
+       whose degree is `< m` (`ipp_next`).
+  4. `f − Dg ∈ k`: recurse at level `n` (`down_iff`), and add `g` to the result.
+- **`exp` step**: P11 (see Q2).
+
+Termination: structural on `n`; inside a level, on `deg p` (fuel `deg p + 1`). The level-below
+parametric answers recurse on `n` only.
+
+The model side is where each exit is proved. Every stage lemma (P4, P5, P8, P9, and the new
+P10 ones) is over a generic `k` with `RatFunc k`, instantiated at `MO C n`. `MO C n` has
+algebraically closed constants (`constantsAlgClosed_MO`), and `transfer_negative` carries each
+negative to every realization.
+
+### P10.2 What P10 adds (statements in Appendix H)
+
+| item | statement | source |
+|---|---|---|
+| `ipp_no` | `deg p > 0` and no `(b, c)` with `lc p = Db + c·Dt` ⇒ `p` not elementary over `k(t)` | Thm 5.8.1 proof, (5.12)–(5.13), pp.157–158 |
+| `ipp_next` | with `lc p = Db + c·Dt`, `deg(p − Dq₀) < deg p` | IntegratePrimitivePolynomial, p.158 |
+| `hasElemAny_sub_deriv` | subtracting a derivative preserves integrability | — |
+| `down_iff` | `f ∈ k` is elementary over `k(t)` iff over `k` (statement from P7.5) | p.136 |
+| `paramAnsModel`, `paramAnsModel_spec` | **row 7 discharged**: the reference level-below answer passes `Check` and `Spans`, by induction on `n` (`constFieldAns_spec` at the bottom, P9 exactness above) | P9 discharge list |
+| transfer lemmas (`gcdEv_check_map`, one per check) | a check passed on `Lvl n` passes in `MO C n` under `emb` (checks are ring identities and `≠ 0`; `emb` is injective and commutes with `D`) | — |
+| S14′ `TowerIntegralCert`, `RootSumL`, `checkTowerIntegral` | the positive certificate on `Lvl n` (see Q1) | D5, S14/S22 |
+| `risch`, `risch_sound`, `risch_ne_unknown_of_logTower`, `risch_correct_logTower` | as signed off in P0, with S17 as amended in P7.5 §9 | — |
+
+**Architecture of the proofs (rule 9c).** The run is executable on `Lvl n`. Every stage emits
+witnesses (gcd and Bézout, splits, divisions, `W`, inconsistency vectors), and each witness is
+checked. The proof of each exit:
+1. maps the checked witnesses to the model with `emb` (transfer lemmas);
+2. applies the model stage lemma, which holds for any passing witness;
+3. carries the conclusion to every realization (`transfer_negative`, or the certificate
+   checker for `integral`).
+
+This replaces most twin-agreement lemmas: what must agree are the *checks*, not the
+producers. **Totality** (`≠ unknown`) is the exception. It needs the producers to succeed:
+- every computed witness passes (division, extended gcd and `solve` are correct on `Lvl n`);
+- every level-below answer exists (row 7, `paramAnsModel_spec`);
+- every root sum is found (Q3).
+
+### P10.3 Pre-sign-off checklist (CLAUDE.md)
+
+1. **Rule 9c table.**
+
+| stage / checker | witnesses | problem data (computed from `f` and the tower) |
+|---|---|---|
+| HermiteReduce (P4) | — (computed, then `hermiteReduceM_spec`) | `f`, `η` |
+| ResidueReduce (P5) | resultant and root-sum evidence (D5: `A`, `B`, `Q`, `g`, `H`, `e`) | `a`, `d` from Hermite; `η` |
+| LimitedIntegrate (P9) | gcd/split/division witnesses, `W`, kernel or inconsistency vectors | `lc p`, `Dt` |
+| level-below answers | the answer itself (checked by `Check`; `Spans` proved, row 7) | the query `g`, computed by the stage |
+| IPP step | `(b, c)` (checked: `lc p = Db + c·Dt`, `c′ = 0`) | `p` |
+| `checkTowerIntegral` | `v`, logs, root sums | `f`, `T` |
+
+   No stage takes a problem instance from the producer. Each query (`lc p`, `p − Dq₀`, `f − Dg`)
+   is recomputed by the run from the data above.
+2. **Degenerate settings**, each to get a machine-checked test with the implementation:
+   - `n = 0` (rational integration, Phase 1);
+   - `f = 0` (`integral` with `v = 0`, no logs);
+   - `f ∈ k` at level `n + 1` (Hermite and residues trivial; straight to `down`);
+   - `p` of degree 0 (IPP stops immediately);
+   - `lc p` a constant multiple of `Dt` (`b = 0`; e.g. `∫ 1/x` over `ℚ(x)(log x)`);
+   - characteristic `p` and the zero derivation are excluded by `Lvl` (`CharZero`, `x′ = 1`);
+   - an irregular tower: `log x, log x²`. Here `risch_sound` assumes regularity and
+     `invalidTower` is P7's (Q4).
+   - *Degenerate witnesses (added after review L-6):* see the table in P10.9.
+3. **Honest-input controls** for each "no" exit:
+   - `ipp_no` must not fire on `∫ log x` (`lc p = 1 = D(x)`), nor on `∫ (log x)²`;
+   - the residue exit must not fire on `∫ 1/(x log x)` (residue `1`), nor on
+     `∫ 1/(x((log x)² − 2))` (algebraic residues `±1/(2√2)`, a root sum).
+4. **No unstated signatures**: every new stage has a stated lemma (Appendix H). `risch`'s
+   body has none to state: its meaning is the signed-off `Holds`.
+5. **Path coverage, with end-to-end path tests on log towers** (to be built with the
+   implementation):
+   - **notElementary through `down`**: `∫ log(log x)`. At level 2, IPP runs
+     LimitedIntegrate(`1`, `1/(x t₁)`) in `ℚ(x)(t₁)`, which has the solution `b = x`, `c = 0`
+     (P9's path test 1). So `q₀ = x·t₂`, and `p − Dq₀ = −1/t₁ ∈ k`. `down` then passes
+     `∫ −1/log x` to level 1, where the residue exit fires (`li`). This path exercises IPP's
+     reduction step, `down`, and the residue exit.
+   - **notElementary through IPP's "no" exit**: `∫ log x/(x + 1)` (a dilogarithm). At level 1,
+     LimitedIntegrate(`1/(x+1)`, `1/x`) in `ℚ(x)` has no solution, because `1/(x+1) = Db + c/x`
+     is impossible with `b ∈ ℚ(x)`. So `ipp_no` fires.
+   - **integral**:
+     - `∫ log x = x log x − x` (IPP, `down`, rational);
+     - `∫ 1/(x log x) = log log x` (residue, rational log);
+     - `∫ 1/(x((log x)² − 2))` (a root sum).
+
+### P10.4 Estimate (revised)
+
+PLAN.md's ~1,200 lines and 4–6 weeks are too low. They predate route B, rule 9c, and the
+executable/model split. A revised estimate:
+
+| part | lines |
+|---|---|
+| `ipp_no`, `ipp_next`, `down_iff`, assembly | 600–800 |
+| row 7: `paramAnsModel` and its induction | 400–600 |
+| executable stages on `Lvl n` (P8/P9 checks as code) and transfer lemmas | 800–1,200 |
+| S14′ checker and its soundness (trace-form root sums on `Lvl`) | 500–800 |
+| root-sum producer and its correctness (Q3) | 600–1,500 |
+| `risch`, `risch_sound`, totality, `risch_correct_logTower` | 500–800 |
+| tests (degenerate rows, controls, path tests) | 300–500 |
+
+That totals **3,700–6,200 lines, 12–20 weeks**. The range is driven by Q3.
+
+### P10.5 Asked of the lead
+
+1. **Q1, the positive certificate (S14 needs sign-off again, per S22).** Proposal: S14′ on
+   `Lvl n`. It has `v`, rational logs `(cᵢ ≠ 0, uᵢ ≠ 0)`, and root sums `(R ∈ ℚ[z], S ∈ Lvl n[z])`
+   with D5's evidence (`A`, `B`, `Q`, `g`, `H`, `e` and the four side conditions), checked by
+   exact arithmetic in `Lvl n` (no gcd in the check). Soundness is D5's argument on `Lvl` data.
+   The P12 integer checker (`checkTowerIntegralK`) stays the kernel path for per-example
+   theorems.
+   - Alternative: encode the run's answers as `ITower` data and use P12 directly. This is
+     cheaper in checker code, but needs an `Lvl → IPoly` encoding with scaling, and couples the
+     reference run to the kernel format.
+
+   Sanity tests as S14/S22: `∫ 1/(x log x)`, the root sum `∫ 1/(x(t² − 2))`, **wrong `v`**,
+   **`(0, u)` and `(c, 0)` log terms**, **F1–F4**.
+2. **Q2, exp steps before P11.** `risch` is total in its signature. Until P11, an exp step
+   needs some answer:
+   - **(a) recommended:** a temporary constructor `UnknownReason.notYetImplemented`
+     (an S17 change, removed in P11). `risch_sound` holds, `risch_correct_logTower` is
+     unaffected, and `risch_ne_internalError` stays true;
+   - **(b):** `unknown .internalError` on exp steps, with `risch_ne_internalError` false until
+     P11.
+3. **Q3, the root-sum producer (totality).** *Superseded by P10.7, which recommends (b′).* D5 lets the producer compute root sums however it
+   likes; totality needs a **proved** producer. Options:
+   - **(a) recommended:** factor the monic resultant `R ∈ ℚ[z]` into irreducibles over `ℚ`
+     (a new ℚ-factorization with a correctness proof; or Phase 1's rational-root path where it
+     suffices). For each irreducible `Rᵢ`, compute `Sᵢ = gcd(d, a − z·Dd)` in `Lvl n[z]/(Rᵢ)[t]`.
+     That is a field, because `ℚ` is algebraically closed in `Lvl n`. Then emit D5's evidence.
+     Correctness is the Rothstein–Trager theorem in `k(t)` (P5, `rothsteinTrager_monomial`),
+     transported along `ℚ(α) ⊂ C`;
+   - **(b):** dynamic evaluation (split `R` when a gcd meets a zero divisor). This avoids
+     factoring, but its correctness proof is harder;
+   - **(c):** Lazard–Rioboo–Trager. It is the standard producer, but needs subresultant
+     theory (G5 avoided it).
+
+   Each option is a significant part of P10 (600–1,500 lines).
+4. **Q4, irregular towers.** `risch` returns `invalidTower` only from P7 (after the exit). On
+   an irregular tower, P10's `risch` may answer anything, and `risch_sound` assumes regularity
+   (as signed off). Confirm that nothing more is wanted in P10.
+5. **Q5, the revised estimate** (P10.4) and whether to split P10 into:
+   - **P10a**, the model lemmas and row 7;
+   - **P10b**, the executable run with `risch_sound` and `integral` certificates;
+   - **P10c**, totality and the root-sum producer.
+
+   `risch_correct_logTower` lands with P10c.
+
+### P10.6 Lead's decisions (2026-11-03)
+
+- **P9 accepted**, including level 0 through `paramLiouvillian` with `η₀ = 1`.
+- **Unused hypotheses dropped** (signed off): `hη₀` from `paramLiouvillian_spec`, and `hh` and
+  `hA` from `reencode_spans`. They are not kept renamed. Done on branch `p9-drop-unused-hyps`.
+- **New task: array-based elimination** (P10a.1). It replaces P6's closure-based `kernel` and
+  `constantSystem`, carrying over their spec lemmas, so that the reference algorithm computes
+  kernels at realistic sizes. It comes with a timing test on the 10-column system from P9's
+  path tests.
+- **Q1: agreed.** S14′ is defined on `Lvl n`, with D5's root-sum evidence.
+- **Q2: (a), with conditions.**
+  - `UnknownReason.notYetImplemented` is used for exp steps.
+  - The log-tower totality theorem must prove that it never occurs on log towers, with a test:
+    a log-tower example provably not answered `notYetImplemented`. The control is an exp
+    tower that is answered `notYetImplemented`, which shows the test is not vacuous.
+  - P11 removes the constructor; P11's sign-off checks that it is gone.
+- **Q3: assess first** (P10.7).
+- **Q4: nothing more for P10.** The README already states it: "Both will be meaningful only for
+  regular towers until the tower check (ADR 0005, task P7) is done: the correctness theorem
+  takes regularity (no new constants) as a hypothesis, and on an irregular tower an answer may
+  be wrong." No change is needed.
+- **Q5: split** into P10a, P10b and P10c, each with its own sign-off, and a milestone tag after
+  P10b (P10.8). PLAN.md's P10 estimate is updated. An independent review of the P10 design comes
+  before the final sign-off.
+
+### P10.7 Q3 assessment: the root-sum producer
+
+**Setting.** After ResidueReduce at level `n + 1` (`k = Lvl n`), the monic resultant is
+`R ∈ ℚ[z]`; the constants of a regular tower are `ℚ`. The producer emits root sums `(Rⱼ, Sⱼ)`
+with D5's evidence. Two facts frame the choice:
+- **Soundness never depends on the producer.** S14′'s check (D5) needs neither irreducibility
+  nor squarefreeness of `Rⱼ` (D5, review M-3).
+- **Only totality does.** Totality needs a proof that the producer always emits evidence that
+  passes, on every regular log tower.
+
+**Correction to P10.1 (level 0).** P10.1's "`n = 0`: Phase 1" breaks totality. `integrateRational`
+returns `needsAlgebraicExtension` when `R` does not split over `ℚ` (e.g. `∫ 1/(x² − 2)`), and
+that is not a `RischResult`. At level 0 the run uses Phase 1 when `R` splits, and otherwise the
+same root-sum producer with `k = ℚ`, `t = x`. The producer is generic over a computable field `k`,
+and `rothsteinTrager_monomial` is generic in `k`. So this adds no new code, only the path test
+`∫ 1/(x² − 2)`.
+
+**Does "factor over `ℚ`" need a verified irreducible factorization?**
+- **For soundness, no**, by the first fact above.
+- **For totality, yes, in option (a)** as proposed. Euclid in `k[z]/(Rᵢ)[t]` inverts leading
+  coefficients. Only irreducibility of `Rᵢ` over `k` guarantees that every nonzero coefficient it
+  meets is invertible. (Irreducibility over `k` is the same as over `ℚ`, by the core lemma
+  below.)
+- **A reducible modulus can block the run.** It meets a zero divisor whenever the degree of
+  `gcd(d, a − α·Dd)` differs between the roots `α` of `Rᵢ`. Example:
+  `f = 1/x + 2/(x − 1) + 2/(x − 2)` has residues `1, 2, 2`, and
+  `R ∝ (z − 1)(z − 2)²`, with squarefree part `(z − 1)(z − 2)`. The gcd is `x` at `z = 1` and
+  `(x − 1)(x − 2)` at `z = 2`. So Euclid modulo `(z − 1)(z − 2)` meets a leading coefficient
+  vanishing at one root only.
+- **Hence an unverified factorization alone gives no totality.** Handling the blocked case means
+  splitting, which is option (b).
+
+**The common core (every option): 700–1,100 lines.**
+1. **Squarefree part of `R`.** Phase 1's Yun (`squarefreeFactor`, proved) supplies it. The trace
+   counts multiplicity, while Rothstein–Trager sums over distinct residues. (50–100)
+2. **`ℚ` is algebraically closed in `k` on a regular tower.** Consequence: a monic divisor in
+   `k[z]` of `R ∈ ℚ[z]` lies in `ℚ[z]`. In the model, its coefficients are polynomials in the
+   roots, hence constants, hence in `ℚ`. (100–200)
+3. **Per-root evidence makes S14′ pass.**
+   - The evidence is a set of identities modulo `Rⱼ`:
+     - `S·Q₁ ≡ d`;
+     - `S·Q₂ ≡ a − z·Dd`;
+     - `U·d + V·(a − z·Dd) ≡ S`;
+     - `S` monic in `t`.
+   - From these, evaluation gives "`S(α) = gcd(d, a − α·Dd)` at every root `α`".
+   - Next, `rothsteinTrager_monomial` must be restated as a sum over the distinct roots of `R`.
+     The proved statement gives a list `cs` with the gcd property; the restatement needs that
+     `cs` ranges over the roots and that roots with trivial gcd contribute 0.
+   - Finally, "the identity holds at every root of squarefree `R`" becomes the trace identity
+     modulo `R`, by interpolation.
+   
+   (400–600)
+4. **D5's evidence.** The inverse of `S` modulo `R` comes from an extended gcd in `Lvl n[z]`
+   (`S(α) ≠ 0` at every root, so it is a unit). The reduction `g + R·H` comes from division by
+   the monic `R`. Both need correctness proofs. (150–250)
+
+**Options, each including the core:**
+
+| option | producer-specific part | lines (total) | runtime | totality depends on |
+|---|---|---|---|---|
+| **(a)** verified factorization, then field Euclid in `k[z]/(Rᵢ)` | a verified complete factorizer over `ℚ`, plus a computable field `k[z]/(Rᵢ)` (inverse by extended gcd; field proof from irreducibility, 200–400). With **Kronecker's method**: interpolation at `⌊deg/2⌋ + 1` points, divisor enumeration, Gauss's lemma, completeness of the search (1,000–1,500). With **Zassenhaus/van Hoeij**: Hensel lifting, recombination, coefficient bounds (my guess is 4,000+; the Isabelle/HOL Berlekamp–Zassenhaus development was a multi-paper effort, size not checked, *unverified*) | Kronecker 1,900–3,000; Zassenhaus 4,700+ | Kronecker: exponential in `deg R` | the verified factorizer |
+| **(b)** dynamic evaluation in `k[z]/(R)` | <ul><li>extended Euclid in `(k[z]/(R))[t]`, testing each leading coefficient `c` by an extended gcd of `c` and `R` in `k[z]`;</li><li>the test returns an inverse (Bézout `u·c + v·R = 1`) or a proper monic divisor `G`;</li><li>`G ∈ ℚ[z]` by core 2, checked; a coefficient outside `ℚ` means an irregular tower, answered `unknown .internalError`, impossible on regular towers;</li><li>on a split, restart on `G` and `R/G`.</li></ul> Proofs: Euclid over a commutative ring with unit leading coefficients (300–500); the split recursion, termination on `(deg R, deg_t)`, invariant `Π Rⱼ = R` (250–450) | 1,250–2,050 | polynomial; no factoring | nothing beyond (b) |
+| **(b′)** (b) with unverified factor witnesses | <ul><li>factors `R₁ … R_s` from any factorizer, checked by product: `Π Rᵢ = sqfree(R)`, each nonconstant;</li><li>a failed check discards the witness and uses `[R]`, never `unknown`;</li><li>(b) then runs on each `Rᵢ` and never splits when `Rᵢ` is irreducible.</li></ul> (+100–200) | **1,350–2,250** | polynomial; fewer splits | nothing beyond (b); witness quality affects only speed and output shape |
+| **(c)** Lazard–Rioboo–Trager | subresultant theory (Mathlib has none; G5) | 2,000–3,500 | polynomial | the subresultant theory |
+
+**No complete irreducibility certificate exists to rescue (a) cheaply.** Certificates such as
+"irreducible mod `p`" or degree patterns across primes are incomplete: `z⁴ + 1` is irreducible
+over `ℚ` but factors modulo every prime. So totality cannot rest on them.
+
+**Revised recommendation: (b′).**
+- **This reverses P10.5's recommendation.** P10.5 called (b)'s proof "harder". That is wrong under
+  the witness architecture: the output of (b) is checked by the core's per-root evidence. No
+  specialization lemma about the run is needed. Its extra proof is a ring Euclid and a split
+  recursion, smaller than any verified factorizer.
+- **The factor source for P10** is Phase 1's rational-root finder (`fastRationalRoots`, each root
+  checked exactly), which supplies the linear factors; the rest of `R` is kept whole. A full
+  unverified factorizer is optional and later: code only, no proofs.
+- **Output shape.** Without irreducible factors, a root sum may be indexed by a reducible `Rⱼ`.
+  That is correct (D5 sums over all roots), only less canonical for display.
+
+### P10.8 Revised split and estimate
+
+*Superseded by P10.10 after the design review (row 7 moved into P10b; new items M-1, M-2, M-3).*
+
+Each part has its own sign-off. The estimate uses P10.4's rate (about 310 lines a week) and
+replaces P10.4's totals.
+
+**P10a: model lemmas, row 7, and array-based elimination.** 1,500–2,350 lines, 5–8 weeks.
+
+| item | lines |
+|---|---|
+| P10a.1: array-based `kernel` and `constantSystem` (P6). The spec lemmas carry over through an equality with the closure versions, or are reproved. Timing test: the 10-column system from P9's path tests, under `proclimit` (bound to fix with the measurement; proposed 10 s). The P9 path tests then compute their kernels directly; the witness certification stays as a cross-check | 400–800 |
+| `ipp_no`, `ipp_next`, `hasElemAny_sub_deriv`, `down_iff` | 600–800 |
+| `paramAnsModel`, `paramAnsModel_spec` (row 7) | 400–600 |
+| tests: degenerate rows for these lemmas; honest controls for `ipp_no` (`∫ log x`, `∫ (log x)²`) | 100–150 |
+
+**P10b: the executable run, proved sound.** 1,750–2,750 lines, 6–9 weeks. Root sums come from an
+unverified producer and are checked by S14′, so `integral` answers are sound. A producer failure
+answers `unknown .internalError`, which is allowed until P10c.
+
+| item | lines |
+|---|---|
+| executable stages on `Lvl n` and transfer lemmas | 800–1,200 |
+| S14′ (`TowerIntegralCert`, `checkTowerIntegral`) and its soundness; S14/S22 sanity tests and forgeries F1–F4 | 500–800 |
+| S17 change: `UnknownReason.notYetImplemented` (exp steps); `risch`, `risch_sound` | 300–500 |
+| path tests (P10.3 item 5, plus level-0 `∫ 1/(x² − 2)`) and controls | 150–250 |
+
+**Milestone tag after P10b:** proposed `v0.4-sound`. The reference run on log towers is proved
+sound; totality is not yet proved. The tag needs the full suite to pass.
+
+**P10c: totality.** 1,900–3,250 lines, 6–11 weeks.
+
+| item | lines |
+|---|---|
+| the root-sum producer (b′), the common core, and their correctness | 1,350–2,250 |
+| producer correctness on `Lvl n`: division, extended gcd, `solve` and the array kernel always pass their checks | 300–600 |
+| `risch_ne_unknown_of_logTower` (so neither `notYetImplemented` nor `internalError` occurs on log towers), `risch_correct_logTower` | 200–300 |
+| tests: the `notYetImplemented` test and its exp-tower control (Q2) | 50–100 |
+
+**P10 total: 5,150–8,350 lines, 17–28 weeks** (P10.4 said 3,700–6,200 and 12–20). The increase
+comes from four places:
+- the array task (+400–800, new);
+- producer correctness, now itemized (+300–600; it was implicit before);
+- the root-sum common core (item 3 above was missing from P10.4's 600–1,500 row);
+- level-0 root sums.
+
+Phase 3's overall 9–18 months has not been re-totaled.
+
+### P10.9 Revision after the design review (2026-11-03; `notes/reviews/2026-11-03-p10.md`)
+
+The lead adopted the review's findings, with one decision of the lead's own (L-3), and added a
+process fix. The revised draft is `~/scratch/p10/Draft.lean` (v2, Appendix H; v1 is kept as
+`Draft-v1.lean`). **It elaborates: 0 errors, 24 `sorry` warnings** (statements and the bodies of
+executable definitions).
+
+**H-1: row 7 restated on `Lvl`.**
+- `paramAnsModel` and `paramAnsModel_spec` are withdrawn.
+- Row 7 is now `paramAns_spec`: for the executable answer `paramAns T g` (on `Lvl n` data,
+  computable, body P10b), `ParamRdeAns.map (emb C n) (paramAns T g)` passes `Check` and
+  `Spans 0 (emb ∘ g)` in every model `MO C n`, on regular log towers.
+- The proof is by induction on `n`, with **round-agreement lemmas**: the executable round,
+  mapped, is the model round. The representative is `LStateX.next_agree`, with one such lemma
+  per executable stage.
+- It is a **soundness** lemma (the IPP "no" exit), so it moves into **P10b, before the
+  `v0.4-sound` tag**.
+- The review's control (an under-claiming answer passes `Check` and does not span) is now a
+  permanent test, `Test/LevelBelowControl.lean`, with a control that `Check` is not vacuous.
+- P10.2's "what must agree are the checks, not the producers" is withdrawn for row 7.
+
+**M-1: `W` exists.**
+- `exists_W`: a constant matrix's kernel is spanned by constant vectors, so a vector vanishing
+  on the constant kernel lies in the row space.
+- Its corollary `findW_inl`: P6's `solve` returns `W` on honest data.
+- Both are model-generic, so P10a.
+
+**M-2: resultant agreement restored.**
+- `rtResultantM` is the executable `res_t(d, a − z·B)`, by interpolation as in Phase 1.
+  `toPoly_rtResultantM` states that it equals `monoRTResultant`. Both are P10b.
+- `monoRTResultant_map` and `monicConstCoeffs_map_iff` are the base change for an injective
+  differential ring hom. They are P10a.
+- Together they replace P7.5's `checkResidue_baseChange`, since `notElementary` carries no
+  certificate in P10.
+
+**M-3: the totality walk's five lemmas.**
+- (a) The branch `h − Dg₂ + r ∉ k[t]` is dead (P10c). Its proof is core 3 together with
+  `rothsteinTrager_monomial`.
+- (b) `hasElemAny_sub_logDeriv` (P10a, stated).
+- (c) `checkTowerIntegral_up` (P10b, stated), with `TowerIntegralCert.up`.
+- (d) `IsRegularTower.of_snoc`: **moved into `Risch/Tower/Regular.lean` now** (branch
+  `p10-review-fixes`), with tests in `Test/RegularIff.lean`. They cover the positive case, the
+  contrapositive, and a control that the converse fails. Lemma-map RISCH-42.
+- (e) The level-0 producer's correctness is proved in the model `MO C 0 = C(x)` over `(C, 0)`, not
+  at `k = ℚ`, because `rothsteinTrager_monomial` takes `ConstantsAlgClosed k` (P10c). P10.7's
+  "`k = ℚ`, `t = x`" describes the executable only.
+- The statements of (a) and (e) depend on the producer's evidence format, which is fixed at
+  P10c's sign-off.
+
+**L-1.** Core 2 uses `Risch.Lvl.eq_ratCast_of_isAlgebraic` (`#check`ed; every `n`, no regularity).
+It remains to prove that a monic divisor in `k[z]` of `R ∈ ℚ[z]` has algebraic coefficients.
+Estimate: 50–100 lines (was 100–200). In (b), the branch "a coefficient outside `ℚ`" is
+**dropped**: it is dead on every tower, and the extraction of the rational is total.
+
+**L-2: the producer's two conditions, stated.**
+1. **Reduction and stripping.** Before each unit test, coefficients are reduced modulo `Rⱼ` and
+   zero leading coefficients are stripped. So every split is proper (`0 < deg G < deg Rⱼ`), and
+   the measure `(deg Rⱼ, deg_t)` decreases.
+2. **Invariant.** `Π Rⱼ = sqfree(R)`, with the `Rⱼ` monic, hence pairwise coprime.
+
+A factor witness is compared after making each factor monic, so a non-monic factorizer is not
+discarded.
+
+**L-3 (lead's decision).**
+- S14′ requires **squarefree `R` through a Bézout witness** `u·R + v·R′ = 1` (gcd-free).
+- Its meaning is the **sum over distinct roots**. `checkTowerIntegral_sound` states it with
+  `roots.toFinset`.
+- New checks: **`R(0) ≠ 0`** and **`deg R ≥ 1`**.
+- Permanent forgeries (rule 9b), in P10b's tests:
+  - `R = z` with `g = 0`, `H = e·δS·A`;
+  - `deg R = 0` with `g = []`;
+  - the non-squarefree `R = (z − 1)²`, `S = x` (it certifies `2/x` while the display reads
+    `log x`).
+- The honest producer never violates these checks: each `Rⱼ` divides `sqfree(R)`, and
+  `R(0) ∝ res(d, a) ≠ 0`.
+- Core 4's extended gcd is in `Lvl (n+1)[z]` (S's coefficients contain `t`).
+
+**L-4.** S14′ is computable: `RootSumX` and `TowerIntegralCert` use CompPoly, and
+`checkTowerIntegral` is a `def` (body P10b), so the run decides it. There is no twin, so no
+agreement lemma is needed.
+
+**L-5: not adopted as written; the lead to decide.** The instruction was to record that
+Thm 5.8.1 obtains `b, c` in an algebraic extension and never justifies descending to `k`. The
+page images do not bear that out:
+- **p.157 (PDF p.166, image checked):** "Theorem 5.7.1 says that if `p` has an elementary
+  integral over `k(t)`, then there are `v ∈ k[t]`, `c₁, …, cₙ ∈ C̄` and
+  `u₁, …, uₙ ∈ k(c₁, …, cₙ)`". So `v` is over `k`, and `b, c` are coefficients of `v`. Only the
+  `uᵢ` are over `K`.
+- **p.155:** the proof of Thm 5.7.1 gets `v ∈ k(t)` from Thm 5.5.3, so the descent is done
+  there.
+- **Not re-checked:** I did not read the proof of Thm 5.5.3.
+
+So no paper note was written. `hC` stays on `ipp_no`: our Liouville form
+(`liouville_anyConstants`) needs it. The review's other L-5 points (the reparametrization
+`c ↔ (m+1)c`, `hm`, `down_iff`'s p.136 statement) agree with the ADR.
+
+**L-6: degenerate-witness rows, added to P10.3 item 2.**
+
+| witness | test | where |
+|---|---|---|
+| under-claiming level-below answer (`r = 0`, row `c₀ = 0`) | passes `Check`, does not span | `Test/LevelBelowControl.lean` (**done**) |
+| IPP witness `b = 0`, `c = 0` where the honest `b ≠ 0` (`∫ log x`: `lc p = 1`, honest `b = x`) | the check `lc p = Db + c·Dt` rejects it | P10a |
+| empty, constant or zero factor list in (b′) | the product check rejects it, and the run falls back to `[sqfree R]` | P10c (the review's `controls.py` cases) |
+| S14′ with `R = z` or constant `R`, and non-squarefree `R` | rejected by `R(0) ≠ 0`, `deg R ≥ 1` and the Bézout witness | P10b |
+
+**Info.**
+- P5 status names `residue_criterion_of_constantsAlgClosed`. After decision A it was renamed
+  `residue_criterion`, as noted there.
+- `IsRegularTower.of_snoc`, listed as "Proved now" in P7.5, existed only in `~/scratch/p75`.
+  It is now in `Risch/`.
+
+**Process fix: the lemma-map check.**
+- `scripts/check_lemma_map.py` checks every lemma-map row marked `proved`:
+  - it must name at least one `Risch.` declaration;
+  - every backticked name in its Lean-name cell must exist. Qualified names must be in the axiom
+    audit with allowed axioms; relative names are resolved against the cell's namespaces; other
+    names are `#check`ed.
+- `scripts/test_check_lemma_map.py` gives 1 positive control and 7 negative controls:
+  - a missing declaration;
+  - a `sorryAx` declaration;
+  - an unresolved relative name;
+  - a relative name resolving to a `sorryAx` declaration;
+  - a row with no `Risch.` name;
+  - a missing external name;
+  - the native_decide axiom.
+- Both are in CI (`.github/workflows/ci.yml`) and in the full suite.
+- Run on the repository, it found two stale rows: **MON-6 and MON-7**. They named planned iffs
+  (`isRegular_primitive_iff`, `isRegular_hyperexponential_iff`) that never existed. They now
+  point to RISCH-23's tower-level iffs, `snoc_log_iff` and `snoc_exp_iff`.
+- It now passes: 97 `proved` rows, 1 external name.
+
+**Asked of the lead (new, small).** P6's `solve` builds `A'` as a closure, as `kernel` does, and
+`findW` uses it. I recommend adding `solveArr` to P10a.1 (+100–200 lines). I have not added it,
+because the decision named only `kernel` and `constantSystem`.
+
+### P10.10 Re-estimate (replaces P10.8's figures)
+
+Same rate as P10.4 (about 310 lines a week).
+
+**P10a: model lemmas and array-based elimination.** 1,450–2,400 lines, 5–8 weeks.
+
+| item | lines |
+|---|---|
+| P10a.1: `kernelArr`, `constantSystemArr` with `kernelArr_eq`, `constantSystemArr_eq`; timing test on the 10-column system (proposed bound 10 s) | 400–800 |
+| `ipp_no`, `ipp_next`, `hasElemAny_sub_deriv`, `hasElemAny_sub_logDeriv`, `down_iff` | 650–880 |
+| M-1: `exists_W`, `findW_inl` | 150–300 |
+| M-2, model half: `monoRTResultant_map`, `monicConstCoeffs_map_iff` | 150–250 |
+| tests: degenerate rows, honest controls for `ipp_no`, the IPP degenerate witness (L-6) | 100–150 |
+
+Row 7 has left P10a (it was 400–600 there).
+
+**P10b: the executable run, proved sound.** 2,950–5,000 lines, 10–16 weeks.
+
+| item | lines |
+|---|---|
+| executable stages on `Lvl n` (CompPoly), each with an agreement lemma: normal denominator, special part, LinearConstraints, bound, SPDE, divide-by-`g`, Liouvillian init, round and run, `toOut`, re-encoding, `W` (H-1; was "executable stages and transfer lemmas", 800–1,200) | 1,200–2,000 |
+| row 7: `paramAns`, `paramAns_spec` by induction (H-1) | 400–700 |
+| M-2, executable half: `rtResultantM`, `toPoly_rtResultantM` | 250–450 |
+| S14′ computable (L-3, L-4), `checkTowerIntegral_sound` (distinct roots), `TowerIntegralCert.up`, `checkTowerIntegral_up` | 600–1,000 |
+| S17 change (`notYetImplemented`); `risch`, `risch_sound` | 300–500 |
+| tests: path tests (P10.3 item 5 and level-0 `∫ 1/(x² − 2)`), honest controls, the L-3 forgeries | 200–350 |
+
+The `v0.4-sound` tag follows P10b. It now includes row 7 and the resultant agreement, both
+needed for soundness.
+
+**P10c: totality.** 2,050–3,550 lines, 7–11 weeks.
+
+| item | lines |
+|---|---|
+| root-sum producer (b′) with the common core; core 2 smaller (L-1) | 1,300–2,150 |
+| producer correctness on `Lvl n` (division, extended gcd, `solve`, array kernel) | 300–600 |
+| M-3 (a), the dead branch | 100–200 |
+| M-3 (e), the level-0 producer in the model `C(x)` | 100–200 |
+| `risch_ne_unknown_of_logTower`, `risch_correct_logTower` | 200–300 |
+| tests: `notYetImplemented` and its exp control (Q2); the (b′) witness controls (L-6) | 50–100 |
+
+**P10 total: 6,450–10,950 lines, 22–35 weeks** (P10.8 said 5,150–8,350 and 17–28). Most of the
+increase is H-1: the agreement lemmas that P9 deferred and P10.4–P10.8 had dropped, plus row 7 on
+`Lvl`. Smaller parts are M-1, M-2 and the L-3/L-4 S14′ changes; L-1 makes core 2 smaller.
+
+**Sign-off asked now:** P10a's statements, as in Appendix H v2:
+- `ipp_no`, `ipp_next`, `hasElemAny_sub_deriv`, `hasElemAny_sub_logDeriv`, `down_iff`;
+- `exists_W`, `findW_inl`, `monoRTResultant_map`, `monicConstCoeffs_map_iff`;
+- the array definitions and their agreement lemmas.
+
+P10b's statements (`paramAns_spec`, `LStateX.next_agree`, `toPoly_rtResultantM`, S14′ v2) are in
+the draft for review, and their sign-off is P10b's.
+
+## P10a status (2026-11-03)
+
+**Signed off (lead, 2026-11-03):**
+- P10a's statements: `ipp_no`, `ipp_next`, `hasElemAny_sub_deriv`, `hasElemAny_sub_logDeriv`,
+  `down_iff`, `exists_W`, `findW_inl`, `monoRTResultant_map`, `monicConstCoeffs_map_iff`, and the
+  array definitions with their agreement lemmas;
+- an array-based `solve`, added to P10a.1 with its agreement lemma and the timing test;
+- L-5: the recorded disagreement (P10.9) stays in the ADR, and no paper note is written.
+
+**Done. Every statement is proved, sorry-free, with the standard axioms only, as signed off.**
+
+| module | contents |
+|---|---|
+| `Risch/Rde/IPP.lean` | `ipp_next`; `ipp_no`, via P5's `reduced_integral_form`: in the primitive case special polynomials are constants (`natDegree_eq_zero_of_isSpecialPoly_prim`) and reduced elements are polynomials (`eq_algebraMap_num_of_isReducedElt_prim`). A coefficient comparison gives `deg v ≤ m + 1`, using `hη₀`, and then `(b, c) = (v_m, (m+1)·v_{m+1})` |
+| `Risch/Monomial/ElemExtend.lean` | `IsElementaryOver.map`; `ElementaryTower.snocLog` (an elementary tower extends by `log u`, `u ∈ F`); `hasElemAny_sub_deriv`, `hasElemAny_add_logDeriv`, `hasElemAny_sub_logDeriv`. No hypothesis on the constants is needed |
+| `Risch/Tower/Down.lean` | `hasElemAny_up` (Liouville form and its converse); `hasElemAny_down_log`, `hasElemAny_down_exp` (H3's `exists_liouville_form_log/exp`, Phase 2); `down_iff` on `MO C m`. The model step is identified with `MonomialExt (MO C m) η` by `RingEquiv.refl` and `hasElementaryIntegralAnyConstants_congr`. It holds for log and exp steps |
+| `Risch/Monomial/ResultantMap.lean` | `implicitDeriv_map`, `monoRTResultant_map` (via Mathlib's `resultant_map_map`), `monicConstCoeffs_map_iff` |
+| `Risch/Rde/ExistsW.lean` | `kernel_mem_subfield` (P6's `kernel` of a matrix over a subfield returns vectors over it); `findW_inl`, `exists_W`. An inconsistency vector from `solve` lies in the kernel, which constant vectors span, so it contradicts `hvec` |
+| `Risch/Linear/Arr.lean` | `kernelArr`, `solveArr`, `csStepArr`, `csAuxArr`, `constantSystemArr`. They follow P6's recursion and materialize each eliminated matrix with `Array.ofFn`. The agreement lemmas `kernelArr_eq`, `solveArr_eq` and `constantSystemArr_eq` are proved by the same recursion, so P6's `kernel_spec`, `solve_spec` and `constantSystem_spec` carry over |
+
+**Observations.**
+- `ipp_next` also holds for `deg p = 0`, so its hypothesis `hm` is not needed mathematically. It is
+  kept as signed off.
+- `hasElemAny_sub_logDeriv`'s `hu` is used, since the adjoined `log u` needs `u ≠ 0`. With
+  `u = 0` the statement is trivially true (`logDeriv 0 = 0`).
+
+**Tests.**
+- **`Test/ArrayTiming.lean`, the timing test** (P9's 10-column system over `ℚ(x)`):
+  - `constantSystemArr` runs on the **whole** system, which P9's test could not afford. Its output
+    is checked constant.
+  - `kernelArr` returns `[sol, e₇]`, where `sol` is P9's witness solution and `e₇` is the free
+    unknown. Every kernel vector has `c₁ = 0`, `e₂ = 0`, `e₆ = c₀` (P9's certified
+    constraints).
+  - `solveArr` solves a consistent right side and returns a checked inconsistency vector for an
+    inconsistent one.
+  - Negative controls: a wrong kernel vector and a wrong solution are rejected.
+- **`scripts/array_timing.py`** (in CI and the full suite) runs that file under a 30 s bound; it
+  takes about 7 s, of which about 4 s is `import Risch`. **Negative control:**
+  `scripts/fixtures/ClosureTiming.lean`, the same system through P6's closure versions, must
+  exceed the same bound. It timed out at 30 s, and also at 60 s in a manual run.
+- **`Test/P10a.lean`:**
+  - the IPP step, executed with P4's `polyDM` over `ℚ(x)(log x)`:
+    - for `∫ log x`, witness `(x, 0)`: `p − Dq₀ = −1`;
+    - for `∫ (log x)²`: `p − Dq₀ = −2t`;
+    - **degenerate witnesses** (review L-6): `(0, 0)` is rejected by the IPP check and gives no
+      reduction; a non-constant `c` is rejected;
+  - the honest-input control for `ipp_no` on `∫ log x`, proved;
+  - **`exists_W`'s `hA` is load-bearing**: for `A = (1  x)` and `vec = (0, 1)`, `hvec` holds and no
+    `W` exists, proved;
+  - array versus P6 cross-checks: `kernel`, `solve` (consistent and inconsistent), and
+    `constantSystem` over `ℚ(x)`.
+- Lemma-map rows RISCH-43..49.
+
+**Full suite** (`~/scratch/fullsuite.sh` on `p10a`, 2026-11-03):
+- build: 2861 jobs;
+- no `sorry`;
+- import check: 78 files;
+- axiom audit: 1958 declarations;
+- lemma map: 104 rows;
+- array timing: 6.6 s against the 30 s bound; the closure control timed out;
+- proclimit tests passed;
+- `Test/*.lean`: 0 failures;
+- both mutation checks: PASS.
+
+**Not done in P10a:** `ipp_no`'s positive path test (`∫ log x/(x + 1)`). It needs the executable
+LimitedIntegrate "no" on `ℚ(x)`, and is planned with P10b's path tests (P10.3 item 5).
+
+**Next: P10b's sign-off.** The draft statements are in Appendix H v2: `paramAns_spec`,
+`LStateX.next_agree`, `rtResultantM` and `toPoly_rtResultantM`, S14′ v2, `checkTowerIntegral_up`.
+Before sign-off they need P10b's pre-sign-off checklist: the rule 9c table, degenerate rows
+(including the L-3 forgeries), honest controls, and path coverage. It has not been run yet.
+
 ## P9 status (2026-11-02)
 
 P9 (the parametric RDE on the limited-integration path, option 1) is implemented on branch
@@ -2852,7 +3438,7 @@ The lead signed off S24 and the three statements on 2026-11-01, with the conditi
   signed-off text; `hdeg` is accepted but not needed.
 - **`reduced_integral_form`** (P5-7.1), as signed off.
 - `residue_criterion_of_constantsAlgClosed`: P5-ii **with the extra hypothesis
-  `ConstantsAlgClosed k`**.
+  `ConstantsAlgClosed k`**. *(Renamed `residue_criterion` after decision A; noted 2026-11-03, P10 review Info.)*
 - Supporting lemmas:
   - `map_monoRTResultant`: the product formula `r = lc(d)ᴺ·∏ (a(β) − z·Dd(β))` over a
     splitting field;
@@ -7018,4 +7604,306 @@ def toMat {n : ℕ} (E : List (Eqn k n)) : Matrix (Fin E.length) (Fin n) k := fu
 #guard withDx (polyDM ηlog (Q [x]) == Q [1])
 
 end Risch.P9E2E
+```
+
+## Appendix H: the P10 draft, v2 after the design review (`~/scratch/p10/Draft.lean`)
+
+v1 (reviewed) is kept as `~/scratch/p10/Draft-v1.lean`.
+
+```lean
+import Risch
+
+/-!
+# ADR 0005, P10 draft (for sign-off): IntegratePrimitive on log towers and the top-level run
+
+**v2, revised after the P10 design review** (`notes/reviews/2026-11-03-p10.md`): row 7 restated on
+`Lvl` for the executable answer, with round agreement (H-1); `W` existence (M-1); the resultant
+agreement (M-2); `hasElemAny_sub_logDeriv` (M-3 (b)); S14′ computable, squarefree via a Bézout
+witness, `R(0) ≠ 0`, `deg R ≥ 1`, meaning over distinct roots (L-3, L-4); `checkTowerIntegral_up`
+(M-3 (c)); array-based elimination (lead's P10a.1). `paramAnsModel` (v1) is withdrawn.
+
+Statements elaborated against the library; proofs `sorry`. Model-level stage lemmas are over a
+generic `k` with `RatFunc k` (as in P8–P9); the run is on `Lvl n` and is tied to the model by
+witness transfer through `emb`.
+-/
+
+namespace Risch.P10
+
+open Polynomial Risch.Poly
+open scoped Differential
+
+universe u
+
+section Stages
+
+variable {k : Type*} [Field k] [CharZero k] [Differential k]
+
+local notation "φ" => algebraMap k[X] (RatFunc k)
+local notation "𝒟" η => Differential.implicitDeriv η
+
+/-- **Thm 5.8.1, the "no" exit (p.158).** `t` primitive (`Dt = η₀`, not a derivative), constants
+algebraically closed, no new constants. If `deg p = m > 0` and LimitedIntegrate(`lc p`, `Dt`)
+has no solution (`lc p = Db + c·Dt`, `b ∈ k`, `c` constant), then `p` has no elementary integral
+over `k(t)`. -/
+theorem ipp_no (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (hC : ConstantsAlgClosed k)
+    (hnc : ModelNoNewConstants (C η₀)) (p : k[X]) (hm : 0 < p.natDegree)
+    (hli : ¬ ∃ b c : k, c′ = 0 ∧ p.leadingCoeff = b′ + c * η₀) :
+    ¬ HasElementaryIntegralAnyConstants (MonomialExt k (C η₀)) (φ p : RatFunc k) := sorry
+
+/-- **Thm 5.8.1, the reduction step** (IntegratePrimitivePolynomial, p.158): with
+`lc p = Db + c·Dt` (`c` constant), `q₀ = c/(m+1)·t^{m+1} + b·t^m` lowers the degree. -/
+theorem ipp_next (η₀ : k) (p : k[X]) (hm : 0 < p.natDegree) (b c : k) (hc : c′ = 0)
+    (h : p.leadingCoeff = b′ + c * η₀) :
+    (p - (𝒟 (C η₀)) (C (c / (p.natDegree + 1)) * X ^ (p.natDegree + 1) +
+      C b * X ^ p.natDegree)).degree < p.natDegree := sorry
+
+/-- The trivial direction used at every reduction: subtracting a derivative does not change
+elementary integrability. -/
+theorem hasElemAny_sub_deriv {F : Type u} [Field F] [CharZero F] [Differential F] (f g : F) :
+    HasElementaryIntegralAnyConstants F (f - g′) ↔ HasElementaryIntegralAnyConstants F f := sorry
+
+/-- **M-3 (b).** Subtracting a constant multiple of a logarithmic derivative (a root-sum term
+`α·DS(α)/S(α)` in the model, `α ∈ C`) does not change elementary integrability. -/
+theorem hasElemAny_sub_logDeriv {F : Type u} [Field F] [CharZero F] [Differential F] (f c u : F)
+    (hc : c′ = 0) (hu : u ≠ 0) :
+    HasElementaryIntegralAnyConstants F (f - c * Differential.logDeriv u) ↔
+      HasElementaryIntegralAnyConstants F f := sorry
+
+/- Thm 5.8.2's exit "if `h − Dg₂ + r ∉ k[t]`, not elementary" (p.159) is not needed in the model:
+with algebraically closed constants, `rothsteinTrager_monomial` (P5) gives `h − Dg₂ ∈ k[t]` whenever
+the monic part is constant, and `residue_criterion` (P5) covers the other case. (A first draft stated
+"simple with a non-trivial denominator ⇒ not elementary", which is false: `Du/u`, `u` normal.) -/
+
+end Stages
+
+/-! ## Recursion one level down (P7.5, L-1) -/
+
+/-- **`down_iff` (p.136), model form**, as carried over from P7.5. -/
+theorem down_iff {m : ℕ} {T : Tower m} {s : Step m} (hreg : IsRegularTower (T.snoc s))
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (f : MO C m) :
+    (letI : Differential (MO C (m + 1)) := ⟨MD C (T.snoc s)⟩;
+      HasElementaryIntegralAnyConstants (MO C (m + 1)) (RatFunc.C f : RatFunc (MO C m))) ↔
+    (letI : Differential (MO C m) := ⟨MD C T⟩; HasElementaryIntegralAnyConstants (MO C m) f) :=
+  sorry
+
+/-! ## Witness transfer: a check that passes on `Lvl` passes in the model -/
+
+/-- Representative transfer lemma (one per check): a gcd witness checked over `Lvl n` maps to one
+over `MO C n` under the coefficient map of `emb`. -/
+theorem gcdEv_check_map {n : ℕ} (C : Type u) [Field C] [CharZero C]
+    (a b : (Lvl n)[X]) (e : Rde.GcdEv (Lvl n)) (h : e.Check a b) :
+    (⟨e.g.map (emb C n), e.qa.map (emb C n), e.qb.map (emb C n), e.s.map (emb C n),
+      e.t.map (emb C n)⟩ : Rde.GcdEv (MO C n)).Check (a.map (emb C n)) (b.map (emb C n)) := sorry
+
+/-! ## Row 7 on `Lvl` (review H-1): the executable answers, mapped, pass `Check` and span -/
+
+/-- An answer mapped along a ring hom (entrywise). -/
+def ParamRdeAns.map {k K : Type*} [Field k] [Field K] (φ : k →+* K) {m : ℕ}
+    (a : Rde.ParamRdeAns k m) : Rde.ParamRdeAns K m :=
+  ⟨a.r, fun j => φ (a.f j), a.s, fun l j => φ (a.A l j), fun l => φ (a.W l)⟩
+
+/-- **The executable level-below answer** (P10b; computable). The P9 pipeline on `Lvl n` data
+(normal denominator, special part, LinearConstraints, bound, SPDE, divide-by-`g`, Liouvillian
+rounds, re-encoding, `W`), with `paramAns` of the prefix as its oracle and `constFieldAns` on
+`(ℚ, 0)` at `n = 0`. Body: P10b. -/
+def paramAns {n : ℕ} (T : Tower n) {M : ℕ} (g : Fin M → Lvl n) : Rde.ParamRdeAns (Lvl n) M :=
+  sorry
+
+/-- **Row 7, restated (H-1).** On a regular log tower the executable answer, mapped to any model
+by `emb`, passes `Check` and spans the model's solutions. By induction on `n`, using the round
+agreement lemmas below (the executable round, mapped, is the model round) and `exists_W` for the
+`Check` half. This is a soundness lemma (the IPP "no" exit), so it is P10b. -/
+theorem paramAns_spec {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] {M : ℕ} (g : Fin M → Lvl n) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    (ParamRdeAns.map (emb C n) (paramAns T g)).Check 0 (fun i => emb C n (g i)) ∧
+      (ParamRdeAns.map (emb C n) (paramAns T g)).Spans 0 (fun i => emb C n (g i)) := sorry
+
+section Agreement
+
+variable {K : Type*} [Field K] [DecidableEq K] {L : Type*} [Field L]
+
+/-- The executable state of the Liouvillian rounds (CompPoly polynomials). -/
+structure LStateX (K : Type*) [Field K] (m : ℕ) where
+  M : ℕ
+  emb : Fin m → Fin M
+  P : Fin M → Poly K
+  Q : Fin M → Poly K
+  rows : List (Fin M → K)
+
+/-- Its image in the model under a ring hom `φ` (with `toPoly`). -/
+noncomputable def LStateX.toModel (φ : K →+* L) {m : ℕ} (S : LStateX K m) : Rde.LState L m :=
+  ⟨S.M, S.emb, fun l => (CompPoly.CPolynomial.toPoly (S.P l)).map φ,
+    fun l => (CompPoly.CPolynomial.toPoly (S.Q l)).map φ, S.rows.map fun v j => φ (v j)⟩
+
+/-- The executable round (P10b; computable). -/
+def LStateX.next (η₀ : K) {m : ℕ} (S : LStateX K m) (j : ℕ) (ans : Rde.ParamRdeAns K S.M) :
+    LStateX K m := sorry
+
+/-- **Round agreement** (representative; one such lemma per executable stage). The executable
+round, mapped, is the model round on the mapped state and answer. -/
+theorem LStateX.next_agree (φ : K →+* L) (η₀ : K) {m : ℕ} (S : LStateX K m) (j : ℕ)
+    (ans : Rde.ParamRdeAns K S.M) :
+    (S.next η₀ j ans).toModel φ = (S.toModel φ).next (φ η₀) j (ParamRdeAns.map φ ans) := sorry
+
+end Agreement
+
+/-! ## `W` exists on honest data (review M-1) -/
+
+/-- **The kernel of a constant matrix is spanned by constant vectors**, so a vector that vanishes
+on every constant kernel vector lies in the row space: `W` exists. -/
+theorem exists_W {k : Type*} [Field k] [Differential k] {s N : ℕ} (A : Fin s → Fin N → k)
+    (hA : ∀ l j, (A l j)′ = 0) (vec : Fin N → k)
+    (hvec : ∀ x : Fin N → k, Rde.IsConstVec x → (∀ l, ∑ j, A l j * x j = 0) →
+      ∑ j, vec j * x j = 0) :
+    ∃ W : Fin s → k, ∀ j, ∑ l, W l * A l j = vec j := sorry
+
+/-- Hence `findW` (P6's `solve`) returns `W` on honest data, never an inconsistency vector. -/
+theorem findW_inl {k : Type*} [Field k] [DecidableEq k] [Differential k] {s N : ℕ}
+    (A : Matrix (Fin s) (Fin N) k) (hA : ∀ l j, (A l j)′ = 0) (vec : Fin N → k)
+    (hvec : ∀ x : Fin N → k, Rde.IsConstVec x → (∀ l, ∑ j, A l j * x j = 0) →
+      ∑ j, vec j * x j = 0) :
+    ∃ W, Risch.Linear.solve N s A.transpose vec = .inl W := sorry
+
+/-! ## The resultant agreement (review M-2; P7.5's list) -/
+
+section Resultant
+
+variable {k : Type*} [Field k] [CharZero k] [Differential k]
+
+local notation "𝒟" η => Differential.implicitDeriv η
+
+/-- The executable Rothstein–Trager resultant in a monomial extension (P10b; computable):
+`res_t(d, a − z·B)` with `B` the executable `𝒟η d`, by evaluation at `z = 0, …, N` and Lagrange
+interpolation (as Phase 1's `Poly.rtResultant`). -/
+def rtResultantM [DecidableEq k] (a B d : Poly k) : Poly k := sorry
+
+/-- **Agreement**: it is `monoRTResultant` when `B` is `𝒟η d` and `deg a < deg d`. -/
+theorem toPoly_rtResultantM [DecidableEq k] (η : k[X]) (a B d : Poly k)
+    (hB : CompPoly.CPolynomial.toPoly B = (𝒟 η) (CompPoly.CPolynomial.toPoly d))
+    (hdeg : (CompPoly.CPolynomial.toPoly a).natDegree < (CompPoly.CPolynomial.toPoly d).natDegree) :
+    CompPoly.CPolynomial.toPoly (rtResultantM a B d) =
+      Risch.monoRTResultant η (CompPoly.CPolynomial.toPoly a) (CompPoly.CPolynomial.toPoly d) :=
+  sorry
+
+/-- **Base change**: `monoRTResultant` commutes with an injective differential ring hom. -/
+theorem monoRTResultant_map {K : Type*} [Field K] [CharZero K] [Differential K] (φ : k →+* K)
+    (hφ : Function.Injective φ) (hD : ∀ x, φ x′ = (φ x)′) (η a d : k[X]) :
+    (Risch.monoRTResultant η a d).map φ = Risch.monoRTResultant (η.map φ) (a.map φ) (d.map φ) :=
+  sorry
+
+/-- The residue exit's test transfers: "the monic part has constant coefficients" is invariant
+under an injective differential ring hom. -/
+theorem monicConstCoeffs_map_iff {K : Type*} [Field K] [Differential K] (φ : k →+* K)
+    (hφ : Function.Injective φ) (hD : ∀ x, φ x′ = (φ x)′) (r : k[X]) :
+    Risch.MonicConstCoeffs (r.map φ) ↔ Risch.MonicConstCoeffs r := sorry
+
+end Resultant
+
+/-! ## Array-based elimination (lead's P10a.1) -/
+
+section Arrays
+
+variable {K : Type*} [Field K] [DecidableEq K]
+
+/-- A matrix as rows of an array (missing entries read as `0`). -/
+def Arr.toMatrix (m n : ℕ) (A : Array (Array K)) : Matrix (Fin m) (Fin n) K :=
+  fun i j => (A.getD i #[]).getD j 0
+
+/-- A vector from an array. -/
+def Arr.toVec (n : ℕ) (v : Array K) : Fin n → K := fun j => v.getD j 0
+
+/-- Array-based `kernel` (P10a.1; computable, no nested closures). -/
+def kernelArr (m n : ℕ) (A : Array (Array K)) : List (Array K) := sorry
+
+/-- **Agreement with P6's `kernel`**, which carries `kernel_spec` over. -/
+theorem kernelArr_eq (m n : ℕ) (A : Array (Array K)) :
+    (kernelArr m n A).map (Arr.toVec n) = Risch.Linear.kernel m n (Arr.toMatrix m n A) := sorry
+
+/-- An equation of `ConstantSystem` in array form. -/
+abbrev EqnArr (K : Type*) := Array K × K
+
+/-- Array-based `constantSystem` (P10a.1; computable). -/
+def constantSystemArr [Differential K] (n : ℕ) (E : List (EqnArr K)) : List (EqnArr K) := sorry
+
+/-- **Agreement with P6's `constantSystem`**, which carries `constantSystem_spec` over. -/
+theorem constantSystemArr_eq [Differential K] (n : ℕ) (E : List (EqnArr K)) :
+    (constantSystemArr n E).map (fun e => (Arr.toVec n e.1, e.2)) =
+      Risch.Linear.constantSystem (E.map fun e => (Arr.toVec n e.1, e.2)) := sorry
+
+end Arrays
+
+/-! ## S14′, revised (L-3, L-4): computable, on `Lvl n` -/
+
+/-- **A root sum on level `n`** (`Σ_{α : R(α)=0} α·log S(α)`, a sum over the **distinct** roots),
+with D5's evidence on `Lvl` data. `R ∈ ℚ[z]`, `S ∈ Lvl n[z]`; CompPoly throughout (L-4).
+- squarefree: `u·R + v·R′ = 1` (L-3);
+- `S` invertible at every root: `S·A − B = R·Q`, `B ≠ 0`;
+- the reduction `e·z·(DS)·A = g + R·H`, `deg g < deg R`, `e ≠ 0`. -/
+structure RootSumX (n : ℕ) where
+  R : Poly ℚ
+  S : Poly (Lvl n)
+  u : Poly ℚ
+  v : Poly ℚ
+  A : Poly (Lvl n)
+  B : Lvl n
+  Q : Poly (Lvl n)
+  e : ℚ
+  g : Poly (Lvl n)
+  H : Poly (Lvl n)
+
+/-- **S14′.** `v`, rational logs `(cᵢ, uᵢ)`, and root sums. -/
+structure TowerIntegralCert {n : ℕ} (T : Tower n) (f : Lvl n) where
+  v : Lvl n
+  logs : List (ℚ × Lvl n)
+  roots : List (RootSumX n)
+
+/-- **S14′, the check** (computable; body P10b). Every displayed term is nonzero (`cᵢ ≠ 0`,
+`uᵢ ≠ 0`); for every root sum: `lc R ≠ 0`, **`deg R ≥ 1`**, **`R(0) ≠ 0`** (L-3; no vacuous
+root sums), `u·R + v·R′ = 1`, `B ≠ 0`, `e ≠ 0`, `deg g < deg R`, `S·A − B = R·Q`,
+`e·z·(DS)·A = g + R·H` with `DS` computed coefficientwise by `T.D`; and
+`f = Dv + Σ cᵢ·Duᵢ/uᵢ + Σ (Σⱼ pⱼ(R)·gⱼ)/(e·B)` (`pⱼ` the power sums of `R`). No gcd. -/
+def checkTowerIntegral {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) : Bool :=
+  sorry
+
+/-- **S14′ soundness, model form**: in every model over an algebraically closed `C`, `f` is
+`Dv + Σ cᵢ·Duᵢ/uᵢ + Σ_{R(α)=0} α·DS(α)/S(α)`, the last sum over the distinct roots `α ∈ C`.
+No regularity needed (D5). -/
+theorem checkTowerIntegral_sound {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f)
+    (h : checkTowerIntegral T f c = true) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    [DecidableEq C] :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    emb C n f = (emb C n c.v)′ +
+      (c.logs.map fun cu => (cu.1 : MO C n) * Differential.logDeriv (emb C n cu.2)).sum +
+      (c.roots.map fun rs =>
+        ∑ α ∈ ((CompPoly.CPolynomial.toPoly rs.R).map (algebraMap ℚ C)).roots.toFinset,
+          algebraMap C (MO C n) α * Differential.logDeriv
+            (((CompPoly.CPolynomial.toPoly rs.S).map (emb C n)).eval
+              (algebraMap C (MO C n) α))).sum := sorry
+
+/-- The certificate lifted one level (`Lvl.up` on every entry; M-3 (c)). Body P10b. -/
+def TowerIntegralCert.up {n : ℕ} {T : Tower n} {f : Lvl n} (s : Step n)
+    (c : TowerIntegralCert T f) : TowerIntegralCert (T.snoc s) (Lvl.up f) := sorry
+
+/-- **M-3 (c)**: lifting preserves the check (`down`'s `integral` case). -/
+theorem checkTowerIntegral_up {n : ℕ} {T : Tower n} {f : Lvl n} (s : Step n)
+    (c : TowerIntegralCert T f) (h : checkTowerIntegral T f c = true) :
+    checkTowerIntegral (T.snoc s) (Lvl.up f) (c.up s) = true := sorry
+
+/-! ## The result type, as amended (P7.5 §9; Q2) -/
+
+/-- **S17, as amended**: `notYetImplemented` (exp steps until P11; Q2). -/
+inductive UnknownReasonP10 where
+  | parametricLogDeriv
+  | internalError
+  | notYetImplemented
+
+/-- **S17, as amended**: `notElementary` carries no certificate. -/
+inductive RischResult {n : ℕ} (T : Tower n) (f : Lvl n) where
+  | integral (c : TowerIntegralCert T f) (h : checkTowerIntegral T f c = true)
+  | notElementary
+  | unknown (reason : UnknownReasonP10)
+  | invalidTower (w : TowerRelation T)
+
+end Risch.P10
 ```

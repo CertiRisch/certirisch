@@ -201,6 +201,10 @@ Pointers only; the ADRs hold the decisions.
   - P9: option 1 (limited integration, monic witnesses, invariant `b_final = 0`) signed off and
     implemented ("P9 status"). Level 0 uses `paramLiouvillian` with `η₀ = 1` (confirmed 2026-11-03);
     off-path stages and P9b move to P11. P10 discharges only the spanning hypothesis (row 7).
+  - P10: design reviewed (`notes/reviews/2026-11-03-p10.md`) and revised ("P10 design",
+    P10.6–P10.10): split into P10a/b/c, tag `v0.4-sound` after P10b; row 7 is on `Lvl` with round
+    agreement (P10b); Q3 recommends (b′). L-5 disputed (P10.9; no paper note). **P10a signed off
+    and done** ("P10a status"; array-based `solve` added). Next: P10b's checklist and sign-off.
 
 Need human decisions:
 
