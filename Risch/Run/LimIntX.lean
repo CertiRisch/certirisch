@@ -1,12 +1,14 @@
 import Risch.Run.ParamAns
-import Risch.Linear.Arr
+import Risch.Linear.ArrQ
 
 /-!
 # LimitedIntegrate on `Lvl n` and the IPP step's answer (ADR 0005 P10b)
 
 `limitedIntegrateX T f w` asks `paramAns T ![f, −w]` (Bronstein Cor. 7.2.1, p.247: `f = Db + c·w`
 iff `(1, c)` solves `Dy = c₀·f − c₁·w`). If `paramAns` fails, the answer is `fail` (review H-1).
-Otherwise the array-based `solve` decides whether the answer's rows allow `c₀ = 1`:
+Otherwise the array-based `solve` decides whether the answer's rows allow `c₀ = 1` (O3: with the
+constant matrix over `ℚ` when its entries read as rationals, `solveSel`, the same answer by
+`solveSel_eq`):
 * a solution `(c, d)` gives `sol (Σ dⱼ fⱼ) c`. It is not proved here; the IPP step checks it
   (`ippCheckX`);
 * an inconsistency vector gives `no`, which is proved sound in every model
@@ -66,7 +68,8 @@ def limitedIntegrateX (T : Tower n) (f w : Lvl n) : LIAnswer (Lvl n) :=
   match paramAns T ![f, -w] with
   | none => .fail
   | some ans =>
-    match solveArr ans.s (1 + ans.r) (Arr.ofMatrix (liMat ans)) (Array.ofFn (liRhs ans)) with
+    match solveSel (Rat.castHom (Lvl n)) ToRat.toRat? ans.s (1 + ans.r) (Arr.ofMatrix (liMat ans))
+        (Array.ofFn (liRhs ans)) with
     | .inl x =>
       let xv := Arr.toVec (1 + ans.r) x
       .sol (∑ j : Fin ans.r, xv (Fin.natAdd 1 j) * ans.f j) (xv (Fin.castAdd ans.r 0))
@@ -96,12 +99,13 @@ theorem limitedIntegrateX_no (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegular
   | some ans =>
     rw [hans] at h
     simp only at h
-    cases hs : solveArr ans.s (1 + ans.r) (Arr.ofMatrix (liMat ans)) (Array.ofFn (liRhs ans))
-      with
+    cases hs : solveSel (Rat.castHom (Lvl n)) ToRat.toRat? ans.s (1 + ans.r)
+        (Arr.ofMatrix (liMat ans)) (Array.ofFn (liRhs ans)) with
     | inl x => rw [hs] at h; cases h
     | inr y =>
-      have hsol := solveArr_eq ans.s (1 + ans.r) (Arr.ofMatrix (liMat ans))
-        (Array.ofFn (liRhs ans))
+      have hsol := (solveSel_eq (Rat.castHom (Lvl n)) ToRat.toRat? ans.s (1 + ans.r)
+        (Arr.ofMatrix (liMat ans)) (Array.ofFn (liRhs ans))).trans
+        (solveArr_eq ans.s (1 + ans.r) (Arr.ofMatrix (liMat ans)) (Array.ofFn (liRhs ans)))
       rw [hs, Arr.toMatrix_ofMatrix, Arr.toVec_ofFn] at hsol
       have hspec := solve_spec ans.s (1 + ans.r) (liMat ans) (liRhs ans)
       rw [← hsol] at hspec
