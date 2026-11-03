@@ -178,7 +178,7 @@ against the PDF "unverified." Citations use the printed page numbers of the
 edition listed in SOURCES.md, never PDF page indices.
 
 
-## Open issues (updated 2026-11-02)
+## Open issues (updated 2026-11-03)
 
 Pointers only; the ADRs hold the decisions.
 
@@ -206,8 +206,10 @@ Pointers only; the ADRs hold the decisions.
     agreement (P10b); Q3 recommends (b′). L-5 disputed (P10.9; no paper note). **P10a signed off
     and done** ("P10a status"; array-based `solve` added; `ipp_next` without `hm`). P10b's
     statements signed off (Appendix H v5) and implemented ("P10b status"): every statement proved,
-    `risch` and `risch_sound` proved; review points listed there. The `v0.4-sound` tag waits for
-    the lead's independent review.
+    `risch` and `risch_sound` proved. Reviewed (`notes/reviews/2026-11-03-v04.md`, "v0.4 review"):
+    S17's `UnknownReason.parametricLogDeriv` now cites an exp-step index `j`, `α : Lvl j`, optional
+    `n₀` (spec `risch_unknown_sound` in P11); irregular-tower wrong `notElementary` kept as a P7
+    test (`Test/IrregularTower.lean`). Tagged `v0.4-sound`. P10c (totality) next.
 
 Need human decisions:
 

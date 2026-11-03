@@ -419,8 +419,10 @@ lines and 4–6 weeks. It is split into:
 - **P10a**: model lemmas and array-based elimination (done 2026-11-03);
 - **P10b**: the executable run with its agreement lemmas, the composite chain, the spanning
   induction (row 7), and `risch_sound` (12–20 weeks), followed by the milestone tag `v0.4-sound`
-  (implemented 2026-11-03, ADR 0005 "P10b status"; the tag waits for the lead's review);
-- **P10c**: totality and the root-sum producer (7–11 weeks).
+  (implemented 2026-11-03, ADR 0005 "P10b status"; reviewed, `notes/reviews/2026-11-03-v04.md`;
+  S17's `UnknownReason` payload changed per review M-1; tagged after the review's resolutions);
+- **P10c**: totality and the root-sum producer (7–11 weeks). Acceptance test: `∫ log(log x)`
+  answers `notElementary`; level-2 performance (v0.4 review I-6: 12 min 49 s for a level-2 batch).
 
 Each part has its own sign-off (ADR 0005 "P10 design", P10.10, P10.14). Phase 3's 9–18 months has not
 been re-totaled.
