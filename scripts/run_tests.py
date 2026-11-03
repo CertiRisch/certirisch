@@ -37,12 +37,6 @@ TIMED = {
 NO_LIMIT = 10 ** 9
 
 
-def sys_mb_limit(reserve_mb):
-    with open("/proc/meminfo") as fh:
-        total_kb = int(next(line for line in fh if line.startswith("MemTotal:")).split()[1])
-    return total_kb // 1024 - reserve_mb
-
-
 def run_one(f, secs, rss_mb, sys_mb):
     st, wall, peak, rc, out, err = proclimit.run_limited(
         ["lake", "env", "lean", f], secs or NO_LIMIT, rss_mb, cwd=str(ROOT), sys_mb=sys_mb)
@@ -58,7 +52,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--jobs", type=int, default=10)
     ap.add_argument("--rss-mb", type=int, default=6144)
-    ap.add_argument("--sys-reserve-mb", type=int, default=4096)
+    ap.add_argument("--sys-reserve-mb", type=int, default=proclimit.SYS_RESERVE_MB)
     ap.add_argument("--log", default=os.path.expanduser("~/scratch/run_tests.tsv"))
     ap.add_argument("--only", nargs="+", help="run only these files (for controls)")
     ap.add_argument("--timed", nargs="+", default=[], metavar="FILE=SECS",
@@ -73,7 +67,7 @@ def main():
     if not files:
         print("error: no Test/*.lean files found", file=sys.stderr)
         sys.exit(1)
-    sys_mb = sys_mb_limit(a.sys_reserve_mb)
+    sys_mb = proclimit.default_sys_mb(a.sys_reserve_mb)
     par = [f for f in files if f not in TIMED]
     seq = [f for f in files if f in TIMED]
     results = []
