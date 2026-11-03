@@ -1,6 +1,7 @@
 """Run a command under time and memory limits, and leave nothing behind.
 
-Used by scripts/run_corpus.py and scripts/many_logs.py, and as a wrapper:
+Used by scripts/run_corpus.py, scripts/many_logs.py, scripts/array_timing.py and
+scripts/run_tests.py, and as a wrapper:
     python3 scripts/proclimit.py [--secs S] [--rss-mb M] [--sys-mb M | --sys-reserve-mb R] -- CMD...
 
 The command starts in a new session. Its whole session is killed (SIGKILL)
