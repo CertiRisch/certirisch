@@ -70,6 +70,21 @@ theorem hasElemAny_sub_finset {ι : Type*} (f : F) (s : Finset ι) (c v : ι →
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, add_comm, ← sub_sub, hasElemAny_sub_logDeriv' _ _ _ (hc a), ih]
 
+theorem deriv_ratCast' (q : ℚ) : ((q : F))′ = 0 := by
+  have h : (algebraMap (Constants F) F (q : Constants F))′ = 0 := (q : Constants F).2
+  rwa [map_ratCast] at h
+
+theorem hasElemAny_sub_listSum {α : Type*} (f : F) (l : List α) (g : α → F)
+    (hg : ∀ a ∈ l, ∀ X : F, HasElementaryIntegralAnyConstants F (X - g a) ↔
+      HasElementaryIntegralAnyConstants F X) :
+    HasElementaryIntegralAnyConstants F (f - (l.map g).sum) ↔
+      HasElementaryIntegralAnyConstants F f := by
+  induction l generalizing f with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.map_cons, List.sum_cons, add_comm, ← sub_sub, hg a List.mem_cons_self,
+      ih _ fun b hb => hg b (List.mem_cons_of_mem _ hb)]
+
 end Sub
 
 /-! ## The model `k(t)` and `MonomialExt` -/
@@ -187,6 +202,258 @@ theorem logStage_no (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : 
   rw [h6] at hm
   exact absurd hm (by decide)
 
+/-- What `logStage`'s `ok` answer records. -/
+theorem logStage_ok_cond (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (ℚ × Frac K)}
+    {roots : List (RootSumG (Frac K))} {p : Poly K} (h : logStage η₀ f = .ok v₀ logs roots p) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+    (∀ rs ∈ roots, rootOkG rs = true) ∧
+      ippEntryX (f - v₀′ - (logs.map fun cu => (cu.1 : Frac K) * (cu.2′ / cu.2)).sum -
+        (roots.map contribG).sum).1 = some p := by
+  unfold logStage at h
+  simp only at h
+  split_ifs at h with hc
+  split at h
+  · cases h
+  · rename_i logs' roots' _
+    split_ifs at h with hr
+    split at h
+    · cases h
+    · rename_i p' hp'
+      cases h
+      simp only [Bool.not_eq_false, List.all_eq_true] at hr
+      exact ⟨hr, hp'⟩
+
+/-- **The stages before IPP preserve elementarity**: `f` is elementary iff the remainder `p` is. -/
+theorem logStage_ok (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+    (hCF : letI : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩;
+      ConstantsAlgClosed (RatFunc k))
+    (f : Frac K) {v₀ : Frac K} {logs : List (ℚ × Frac K)} {roots : List (RootSumG (Frac K))}
+    {p : Poly K} (h : logStage η₀ f = .ok v₀ logs roots p) :
+    letI : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩
+    (HasElementaryIntegralAnyConstants (RatFunc k) (psiF φ f) ↔
+      HasElementaryIntegralAnyConstants (RatFunc k) (algebraMap k[X] (RatFunc k) (pm φ p))) := by
+  classical
+  let _ : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩
+  let _ : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+  obtain ⟨hroots, hentry⟩ := logStage_ok_cond η₀ f h
+  have hψ : ∀ a : Frac K, psiF φ (a′) = (psiF φ a)′ := fun a => psiF_deriv φ hD η₀ a
+  have hrem := ippEntryX_some φ _ p hentry
+  rw [← psiF_apply] at hrem
+  rw [← hrem]
+  -- the constants of `k(t)`
+  have : IsAlgClosed (Constants (RatFunc k)) := hCF
+  have hconst : ∀ c : Constants (RatFunc k),
+      (algebraMap (Constants (RatFunc k)) (RatFunc k) c)′ = 0 := fun c => c.2
+  simp only [map_sub, map_list_sum, List.map_map]
+  rw [List.map_congr_left (f := ⇑(psiF φ) ∘ contribG)
+    fun rs hrs => contribG_sound (psiF φ) hψ hconst rs (hroots rs hrs)]
+  rw [hasElemAny_sub_listSum _ _ _ fun rs _ X =>
+    hasElemAny_sub_finset X _ _ _ fun α => hconst α]
+  rw [hasElemAny_sub_listSum _ _ _ fun cu _ X => by
+    simp only [Function.comp_apply, map_mul, map_ratCast, map_div₀, psiF_deriv φ hD η₀]
+    exact hasElemAny_sub_logDeriv' X (cu.1 : RatFunc k) (psiF φ cu.2) (deriv_ratCast' _)]
+  rw [psiF_deriv φ hD η₀]
+  exact (hasElemAny_sub_deriv (psiF φ f) (psiF φ v₀)).symm
+
+/-- **The IPP loop is sound**: its **no** is `ipp_no`, and each checked step subtracts a
+derivative, so a `done a₀` remainder is elementary iff `p` is. -/
+theorem ippLoop_spec (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+    (hη₀ : ∀ v : k, v′ ≠ φ η₀) (hnc : ModelNoNewConstants (C (φ η₀))) (hC : ConstantsAlgClosed k)
+    (hCF : letI : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩;
+      ConstantsAlgClosed (RatFunc k))
+    (LI : K → LIAnswer K)
+    (hLI : ∀ lc, LI lc = .no → ¬ ∃ b c : k, c′ = 0 ∧ φ lc = b′ + c * φ η₀) :
+    ∀ (fuel : ℕ) (p : Poly K) (acc : Frac K),
+      letI : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩
+      (ippLoop η₀ LI fuel p acc = .no →
+        ¬ HasElementaryIntegralAnyConstants (RatFunc k) (algebraMap k[X] (RatFunc k) (pm φ p))) ∧
+      (∀ a₀ acc', ippLoop η₀ LI fuel p acc = .done a₀ acc' →
+        (HasElementaryIntegralAnyConstants (RatFunc k) (algebraMap k[X] (RatFunc k) (pm φ p)) ↔
+          HasElementaryIntegralAnyConstants (RatFunc k) (RatFunc.C (φ a₀)))) := by
+  let _ : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩
+  intro fuel
+  induction fuel with
+  | zero => intro p acc; simp [ippLoop]
+  | succ fuel ih =>
+    intro p acc
+    unfold ippLoop
+    split_ifs with hdeg
+    · refine ⟨fun h => (nomatch h), fun a₀ acc' h => ?_⟩
+      cases h
+      have h0 : (pm φ p).natDegree = 0 := by rw [natDegree_pm]; exact hdeg
+      rw [eq_C_of_natDegree_eq_zero h0, coeff_pm, RatFunc.algebraMap_C]
+    · cases hli : LI p.leadingCoeff with
+      | sol b c =>
+        simp only [ippFromLI]
+        split_ifs with hchk
+        · obtain ⟨ih1, ih2⟩ := ih (ippNextX η₀ p b c)
+            (acc + Frac.mk (RatFn.ofPoly (ippQ0 p b c)))
+          -- one step subtracts a derivative
+          have hstep : HasElementaryIntegralAnyConstants (RatFunc k)
+              (algebraMap k[X] (RatFunc k) (pm φ (ippNextX η₀ p b c))) ↔
+              HasElementaryIntegralAnyConstants (RatFunc k)
+                (algebraMap k[X] (RatFunc k) (pm φ p)) := by
+            rw [ippNextX_agree φ hD, map_sub, ← monomialDerivation_algebraMap_eq_implicitDeriv,
+              RatFunc.algebraMap_C]
+            exact hasElemAny_sub_deriv _ _
+          exact ⟨fun h hint => ih1 h (hstep.mpr hint),
+            fun a₀ acc' h => hstep.symm.trans (ih2 a₀ acc' h)⟩
+        · exact ⟨fun h => (nomatch h), fun _ _ h => (nomatch h)⟩
+      | no =>
+        simp only [ippFromLI]
+        refine ⟨fun _ hint => ?_, fun _ _ h => (nomatch h)⟩
+        have hm : 0 < (pm φ p).natDegree := by rw [natDegree_pm]; omega
+        have hli' : ¬ ∃ b c : k, c′ = 0 ∧ (pm φ p).leadingCoeff = b′ + c * φ η₀ := by
+          rw [leadingCoeff_pm]; exact hLI _ hli
+        exact ipp_no (φ η₀) hη₀ hC hnc (pm φ p) hm hli'
+          ((hasElemAny_monomialExt_iff (φ η₀) hCF _).mp hint)
+      | fail =>
+        simp only [ippFromLI]
+        exact ⟨fun h => (nomatch h), fun _ _ h => (nomatch h)⟩
+
+/-- **One level's no is sound** (generic model), given that `down`'s **no** is. -/
+theorem stepRunG_no (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+    (hη₀ : ∀ v : k, v′ ≠ φ η₀) (hnc : ModelNoNewConstants (C (φ η₀))) (hC : ConstantsAlgClosed k)
+    (hCF : letI : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩;
+      ConstantsAlgClosed (RatFunc k))
+    (LI : K → LIAnswer K)
+    (hLI : ∀ lc, LI lc = .no → ¬ ∃ b c : k, c′ = 0 ∧ φ lc = b′ + c * φ η₀)
+    (down : K → RunResG K)
+    (hdown : ∀ a₀, down a₀ = .no →
+      letI : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩
+      ¬ HasElementaryIntegralAnyConstants (RatFunc k) (RatFunc.C (φ a₀)))
+    (f : Frac K) (h : stepRunG η₀ LI down f = .no) :
+    letI : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩
+    ¬ HasElementaryIntegralAnyConstants (RatFunc k) (psiF φ f) := by
+  let _ : Differential (RatFunc k) := ⟨monomialDerivation (RatFunc.C (φ η₀))⟩
+  unfold stepRunG at h
+  cases hls : logStage η₀ f with
+  | no => exact logStage_no φ hD η₀ hnc hC hCF f hls
+  | err => rw [hls] at h; exact nomatch h
+  | ok v₀ logs roots p =>
+    rw [hls] at h
+    simp only at h
+    have hok := logStage_ok φ hD η₀ hCF f hls
+    have hspec := ippLoop_spec φ hD η₀ hη₀ hnc hC hCF LI hLI (p.natDegree + 1) p 0
+    cases hip : ippLoop η₀ LI (p.natDegree + 1) p 0 with
+    | no => rw [hok]; exact hspec.1 hip
+    | err => rw [hip] at h; exact nomatch h
+    | done a₀ acc =>
+      rw [hip] at h
+      simp only at h
+      cases hd : down a₀ with
+      | no => rw [hok, hspec.2 a₀ acc hip]; exact hdown a₀ hd
+      | int v' logs' roots' => rw [hd] at h; exact nomatch h
+      | internalError => rw [hd] at h; exact nomatch h
+      | notYetImplemented => rw [hd] at h; exact nomatch h
+
 end Generic
 
+/-! ## The run on the models -/
+
+/-- **The run's no is sound in every model** (by induction on the tower). -/
+theorem runX_no : ∀ {n : ℕ} (T : Tower n), T.IsLogTower → IsRegularTower T → ∀ (f : Lvl n),
+    runX T f = .no → ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)
+  | 0, .base, _, _, f, h, C, _, _, _ => by
+    exfalso
+    change baseRun f = .no at h
+    unfold baseRun at h
+    split at h <;> exact nomatch h
+  | n + 1, .snoc T (.log u hu), hT, hreg, f, h, C, _, _, _ => by
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    let _ : Differential (MO C n) := ⟨MD C T⟩
+    have : CharZero (MO C n) :=
+      charZero_of_injective_algebraMap (algebraMap C (MO C n)).injective
+    have hLI : ∀ lc, limitedIntegrateX T lc (T.D u / u) = .no →
+        ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n lc = b′ + c * emb C n (T.D u / u) :=
+      fun lc hlc => limitedIntegrateX_no T hT hreg.of_snoc lc (T.D u / u) hlc C
+    have hdown : ∀ a₀, runX T a₀ = .no →
+        letI : Differential (RatFunc (MO C n)) :=
+          ⟨monomialDerivation (RatFunc.C (emb C n (T.D u / u)))⟩
+        ¬ HasElementaryIntegralAnyConstants (RatFunc (MO C n)) (RatFunc.C (emb C n a₀)) :=
+      fun a₀ ha hint => runX_no T hT hreg.of_snoc a₀ ha C ((down_iff hreg C (emb C n a₀)).mp hint)
+    exact stepRunG_no (emb C n) (emb_D C T) (T.D u / u) (MO_log_not_deriv C hreg)
+      (MO_log_noNewConstants C hreg) (constantsAlgClosed_MO hreg.of_snoc C)
+      (constantsAlgClosed_MO hreg C) _ hLI (runX T) hdown f h
+  | _, .snoc _ (.exp _), hT, _, _, _, _, _, _, _ => hT.elim
+
+/-- An explicit Liouville form gives an elementary integral. -/
+theorem hasElementaryIntegral_of_list {F : Type u} [Field F] [CharZero F] [Differential F]
+    (f v : F) (l : List (F × F)) (hl : ∀ p ∈ l, p.1′ = 0)
+    (hf : f = v′ + (l.map fun p => p.1 * Differential.logDeriv p.2).sum) :
+    HasElementaryIntegral F f :=
+  hasElementaryIntegral_of_liouville ⟨Fin l.length, inferInstance, fun i => (l.get i).1,
+    fun i => hl _ (List.get_mem _ _), fun i => (l.get i).2, v, by
+      rw [hf, ← ofFn_get_map, List.sum_ofFn, add_comm]⟩
+
 end Risch.Run
+
+namespace Risch
+
+open Risch.Run
+open scoped Differential
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- **What an answer means in a realization** (P0, as signed off; S17 as amended). -/
+def RischResult.Holds {n : ℕ} {T : Tower n} {f : Lvl n} (ρ : Realization T C L) :
+    RischResult T f → Prop
+  | .integral _ _ => HasElementaryIntegral L (ρ.ρ f)
+  | .notElementary => ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f)
+  | .invalidTower _ => ¬ IsRegularTower T
+  | .unknown _ => True
+
+/-- **The positive answer is sound** in every realization (no regularity): the checked S14′
+certificate is a Liouville form there. -/
+theorem integral_holds {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f)
+    (h : checkTowerIntegral T f c = true) (ρ : Realization T C L) :
+    HasElementaryIntegral L (ρ.ρ f) := by
+  classical
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap C L).injective
+  have hc := checkTowerIntegral_sound_gen T c h ρ.ρ ρ.deriv ρ.const (C := C)
+  let ev : RootSumX n → C → L × L := fun rs α =>
+    (algebraMap C L α, ((CompPoly.CPolynomial.toPoly rs.S).map ρ.ρ).eval (algebraMap C L α))
+  let sR : RootSumX n → Finset C := fun rs =>
+    ((CompPoly.CPolynomial.toPoly rs.R).map (algebraMap ℚ C)).roots.toFinset
+  let l : List (L × L) := c.logs.map (fun cu => (((cu.1 : ℚ) : L), ρ.ρ cu.2)) ++
+    c.roots.flatMap fun rs => (sR rs).toList.map (ev rs)
+  refine hasElementaryIntegral_of_list _ (ρ.ρ c.v) l ?_ ?_
+  · intro p hp
+    rcases List.mem_append.mp hp with hp | hp
+    · obtain ⟨cu, -, rfl⟩ := List.mem_map.mp hp
+      exact deriv_ratCast' _
+    · obtain ⟨rs, -, hp⟩ := List.mem_flatMap.mp hp
+      obtain ⟨α, -, rfl⟩ := List.mem_map.mp hp
+      exact ρ.const α
+  · rw [hc, add_assoc]
+    congr 1
+    simp only [l, List.map_append, List.sum_append, List.map_map]
+    congr 1
+    induction c.roots with
+    | nil => rfl
+    | cons rs rest ih =>
+      rw [List.flatMap_cons, List.map_append, List.sum_append, List.map_cons, List.sum_cons, ih,
+        List.map_map, Finset.sum_map_toList]
+      rfl
+
+/-- **Soundness** on regular towers (P0, as signed off). -/
+theorem risch_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (ρ : Realization T C L) : (risch T f).Holds ρ := by
+  unfold risch
+  split_ifs with hlog
+  · have hT := (Tower.isLogB_iff T).mp hlog
+    cases hr : runX T f with
+    | int v logs roots =>
+      simp only
+      split_ifs with hc
+      · exact integral_holds _ hc ρ
+      · trivial
+    | no => exact transfer_negative hreg ρ f (runX_no T hT hreg f hr C)
+    | internalError => trivial
+    | notYetImplemented => trivial
+  · trivial
+
+end Risch
