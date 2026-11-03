@@ -168,6 +168,46 @@ theorem stepsWit_spec (η₀ : K) {m : ℕ} :
         · exact (sub_mul_divR_natDegree _ _ ha0).imp id id
         · rw [hdegp]; omega
 
+/-- **All of the pipeline's checks before `ansCheckX` pass on `pipeData`** (primitive case,
+model without new constants). -/
+theorem pipeData_checks {k : Type*} [Field k] [CharZero k] [Differential k] (φ : K →+* k)
+    (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K) (hnc : ModelNoNewConstants (C (φ η₀))) {m : ℕ}
+    (gr : Fin m → RatFn K) :
+    pipeChecks η₀ gr (pipeData η₀ gr).nd (pipeData η₀ gr).d (pipeData η₀ gr).qd
+      (pipeData η₀ gr).q (pipeData η₀ gr).r (pipeData η₀ gr).steps (pipeData η₀ gr).μ
+      (pipeData η₀ gr).nB = true := by
+  have hLI := ndWit_checkLI φ hD η₀ hnc gr
+  set nd := ndWit (CompPoly.CPolynomial.C η₀) gr with hnd
+  have hh : nd.h.leadingCoeff = 1 := by
+    have := hLI
+    simp only [ParamNormalDenomEvX.checkLI, Bool.and_eq_true, decide_eq_true_eq] at this
+    exact this.2
+  have hPh : (P nd.h).Monic := (P_monic_iff _).mpr hh
+  -- the chain starts at `(1·h, −(1·Dh))` with homogeneous solution `h`
+  have hsd : nd.sd.dn = 1 := rfl
+  set nx := ndNextX (CompPoly.CPolynomial.C η₀) nd gr
+  have ha : (P nx.1).Monic := by
+    show (P (nd.sd.dn * nd.h)).Monic; rw [hsd, one_mul]; exact hPh
+  have hinv : P nx.1 * (𝒟 (C η₀)) (P nd.h) + P nx.2.1 * P nd.h = 0 := by
+    show P (nd.sd.dn * nd.h) * _ + P (-(nd.sd.dn * Poly.polyDM (CompPoly.CPolynomial.C η₀) nd.h)) *
+      _ = 0
+    rw [hsd, pm_neg, pm_mul, pm_mul, P_polyDM, pm_one, pm_C, RingHom.id_apply]; ring
+  have hdeg : nx.1.natDegree = nd.h.natDegree := by
+    show (nd.sd.dn * nd.h).natDegree = _; rw [hsd, one_mul]
+  obtain ⟨hok, hend1, hend2, hdrop⟩ := stepsWit_spec η₀ (2 * nx.1.natDegree + 2) nx.1 nx.2.1
+    (pipeData η₀ gr).q (P nd.h) ha hPh hinv (by rw [natDegree_pm, hdeg]; omega)
+  rw [natDegree_pm] at hdrop
+  have hsteps : (pipeData η₀ gr).steps =
+      stepsWit (CompPoly.CPolynomial.C η₀) (2 * nx.1.natDegree + 2) nx.1 nx.2.1
+        (pipeData η₀ gr).q := rfl
+  rw [← hsteps] at hdrop hok hend1 hend2
+  simp only [pipeChecks, Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨⟨⟨⟨⟨⟨hLI, pipeData_linCons η₀ gr⟩, rfl⟩, ?_⟩, hok⟩, hend1⟩, hend2⟩
+  show ((((nd.h.natDegree : ℤ) + max 0 (1 - (pipeData η₀ gr).μ) -
+    stepsDropX (pipeData η₀ gr).steps nx.1).toNat : ℕ) : ℤ) = _
+  rw [Int.toNat_of_nonneg (by have := le_max_left (0 : ℤ) (1 - (pipeData η₀ gr).μ); omega)]
+  rfl
+
 end Steps
 
 end Risch.Run
