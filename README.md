@@ -273,7 +273,11 @@ parts, with different guarantees:
 Both will be meaningful only for regular towers until the tower check
 (ADR 0005, task P7) is done: the correctness theorem takes regularity (no
 new constants) as a hypothesis, and on an irregular tower an answer may be
-wrong.
+wrong. In particular, an irregular tower can produce a **wrong
+`notElementary`**: on `ℚ(x)(log x)(log x²)`, where `κ = log x² − 2 log x` is
+a new constant, `risch` answers `notElementary` for `κ/(x + 1)`, whose
+integral `κ·log(x + 1)` is elementary (`Test/IrregularTower.lean`; P7's tower
+check must answer `invalidTower` there).
 
 The certificate checkers (`Risch/Certificate/Kronecker.lean`, ADR 0005
 S18–S22) read an integer tower descriptor. Their validity check is about

@@ -15,9 +15,22 @@ namespace Risch
 
 open Risch.Run
 
-/-- **S17, as amended** (P0 shape; P10's Q2 adds `notYetImplemented`, removed in P11). -/
+/-- Step `j` of `T` is an exponential step `exp b` (`b : Lvl j`), so `θ = Lvl.t j` and
+`Dθ/θ = D b` are fixed by `j`. -/
+def Tower.IsExpStepAt : {n : ℕ} → Tower n → ℕ → Prop
+  | 0, .base, _ => False
+  | n + 1, .snoc T s, j => (j = n ∧ ∃ b, s = .exp b) ∨ T.IsExpStepAt j
+
+/-- **S17, as amended** (v0.4 review M-1, signed off 2026-11-03).
+
+`parametricLogDeriv j hj hexp α n₀` cites the element-form question (P7.5 §10–§11)
+`α = m·Dθ/θ + Dz/z`, `z ∈ (Lvl j)*`, at the exp step `j` (`θ = Lvl.t j`, `Dθ/θ = D b` where step
+`j` is `exp b`), with `α : Lvl j` and optionally the degree-bound datum `n₀` (§12). Its spec
+(`risch_unknown_sound`: the run did not decide that question on this payload) is P11's.
+P10's Q2 adds `notYetImplemented`, removed in P11. -/
 inductive UnknownReason {n : ℕ} (T : Tower n) where
-  | parametricLogDeriv (m : ℕ) (hm : m + 1 ≤ n) (f w : Lvl (m + 1))
+  | parametricLogDeriv (j : ℕ) (hj : j + 1 ≤ n) (hexp : T.IsExpStepAt j) (α : Lvl j)
+      (n₀ : Option ℕ)
   | internalError
   | notYetImplemented
 

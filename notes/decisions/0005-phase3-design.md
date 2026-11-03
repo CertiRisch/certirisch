@@ -405,6 +405,8 @@ inductive RischResult {n : ℕ} (T : Tower n) (f : Lvl n) where   -- as elaborat
   | invalidTower (w : TowerRelation T)           -- D4; from P7 on
 
 inductive UnknownReason {n : ℕ} (T : Tower n) where   -- revised, review M-1
+  -- superseded 2026-11-03 (v0.4 review M-1): see "v0.4 review", the payload is
+  -- (j) (hj : j + 1 ≤ n) (hexp : T.IsExpStepAt j) (α : Lvl j) (n₀ : Option ℕ)
   | parametricLogDeriv (m : ℕ) (hm : m + 1 ≤ n) (f w : Lvl (m + 1))
       -- G1: the §7.3 heuristic (p.253) returned "failed" on (f, w = Dθ/θ)
       -- over level m + 1 = k(t)
@@ -3463,6 +3465,51 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## v0.4 review (2026-11-03): resolutions
+
+The lead's independent review of the proved P10b statements is in
+`notes/reviews/2026-11-03-v04.md`. It found no soundness defect. Decisions (lead, 2026-11-03):
+
+- **M-1, S17 changed before tagging (signed off).** `UnknownReason.parametricLogDeriv` now cites
+  an exp-step index and the element-form datum:
+
+  ```lean
+  def Tower.IsExpStepAt : {n : ℕ} → Tower n → ℕ → Prop
+    | 0, .base, _ => False
+    | n + 1, .snoc T s, j => (j = n ∧ ∃ b, s = .exp b) ∨ T.IsExpStepAt j
+
+  inductive UnknownReason {n : ℕ} (T : Tower n) where
+    | parametricLogDeriv (j : ℕ) (hj : j + 1 ≤ n) (hexp : T.IsExpStepAt j) (α : Lvl j)
+        (n₀ : Option ℕ)
+    | internalError
+    | notYetImplemented      -- P10's Q2; removed in P11
+  ```
+
+  - `j` fixes `θ = Lvl.t j` and `Dθ/θ = D b` (step `j` is `exp b`). Level 0 can be cited (the
+    review's §10 control `(−1/2, eˣ)` is `Test/UnknownReasonShape.lean`'s `r0`).
+  - `Tower.IsExpStepAt` is the helper that makes "exp-step index" a Prop. Its sanity tests, in
+    `Test/UnknownReasonShape.lean`, cover an exp step at level 0 and below the top, with negative
+    controls at a log step, past the top, and on the base tower.
+  - The spec `risch_unknown_sound` stays in P11: the run did not decide the element-form question
+    `α = m·Dθ/θ + Dz/z`, `z ∈ (Lvl j)*`, on that payload. That is, the heuristic answered `failed`
+    or gave a solution with `n ≠ 1` (§11.2). The §8.4 corollary is stated on the same payload. This
+    replaces P0's `risch_unknown_spec`, whose `= .failed` conclusion contradicts §11.2.
+  - **Nothing proved changes:** P10 never constructs `parametricLogDeriv`, and
+    `Holds (.unknown _) = True`. `Risch/Run/RischSound.lean` builds unchanged, and
+    `risch_sound`'s axioms are unchanged.
+  - This supersedes the D6 and Appendix A text of `UnknownReason` and P10b status point 1.
+- **L-1, kept as a permanent test.** `Test/IrregularTower.lean` holds the irregular tower
+  `ℚ(x)(log x)(log x²)` and `f = κ/(x + 1)`, `κ = t₂ − 2t₁`. It guards `D κ = 0`, `κ ≠ 0` and
+  P10b's current answer `notElementary`, which is wrong. **P7's tower check must answer
+  `invalidTower` there** (flip the guard). The README now says that an irregular tower can
+  produce a wrong `notElementary`.
+- **L-2:** Appendix H v5's `gcdEv_check_map` is **withdrawn**, superseded by the generic
+  `GcdEvX.check_map` (CompPoly witnesses, any differential ring hom `φ`), which is what the run
+  uses. Nothing depends on it.
+- **I-6, for P10c:** the reviewer's level-2 batch (`Fuzz2.lean`) took **12 min 49 s**, against
+  33 s at level 1. Level-2 performance is a P10c item, together with `∫ log(log x)` (P10b
+  status, "Not covered").
+
 ## P10b status (2026-11-03)
 
 **Signed off (lead, 2026-11-03):** the statements of Appendix H v5: `paramAns` with its failure
@@ -3490,7 +3537,8 @@ tagged: the lead reviews the proved statements before `v0.4-sound`.
 | `Risch/Run/RischSound.lean` | `logStage_no`, `logStage_ok`, `ippLoop_spec`, `stepRunG_no` (generic model `k(t)`), `runX_no` (the models, by induction), `integral_holds`, `RischResult.Holds`, **`risch_sound`** |
 
 **Points for the review.**
-1. **`UnknownReason`'s `parametricLogDeriv` payload** follows P0 (`(m) (hm : m + 1 ≤ n) (f w)`),
+1. *(Superseded by the v0.4 review, M-1: the payload changed; see "v0.4 review".)*
+   **`UnknownReason`'s `parametricLogDeriv` payload** follows P0 (`(m) (hm : m + 1 ≤ n) (f w)`),
    plus Q2's `notYetImplemented`. Appendix H v5 wrote an argument-free `UnknownReasonP10`. P10
    never produces `parametricLogDeriv`, and P11 settles its payload. Please confirm the P0 shape.
 2. **The residue "no" exit also requires `deg d > 0`.** That is `toPoly_rtResultantM`'s
@@ -8022,6 +8070,9 @@ end Risch.P9E2E
 ## Appendix H: the P10 draft, v5 (`~/scratch/p10/Draft.lean`) and the P10b checklist files
 
 v1 (reviewed), v2, v3 and v4 (reviewed) are kept as `~/scratch/p10/Draft-v1.lean` … `Draft-v4.lean`.
+
+*v0.4 review L-2 (2026-11-03):* `gcdEv_check_map` below is **withdrawn**, superseded by
+`GcdEvX.check_map`.
 
 ### `~/scratch/p10/Draft.lean` (v5)
 
