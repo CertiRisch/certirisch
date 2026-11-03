@@ -28,6 +28,14 @@ def sleeper():
     return MARK
 
 
+def wait_until(cond, secs=30.0):
+    """Poll `cond` every 50 ms until it holds or `secs` pass; return its last value."""
+    deadline = time.monotonic() + secs
+    while not (v := cond()) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    return v
+
+
 def test_timeout_kills_grandchildren():
     # the shell starts a background grandchild, then waits: on timeout the
     # whole session, grandchild included, must be gone
@@ -42,8 +50,8 @@ def test_orphan_is_found():
     # the run is "ok", but the grandchild must still be killed
     st, *_ = run_limited(["sh", "-c", f"({sleeper()}) & exit 0"], 30)
     assert st == "ok", st
-    time.sleep(0.2)
-    assert marked() == [], marked()
+    # polled (reaping can lag under load); a real survivor sleeps 100 s, so 5 s cannot hide it
+    assert wait_until(lambda: marked() == [], 5.0), marked()
 
 
 def test_negative_control_session_scan():
@@ -51,9 +59,8 @@ def test_negative_control_session_scan():
     # survivor check could never fire)
     p = subprocess.Popen(["sh", "-c", sleeper()], start_new_session=True)
     try:
-        time.sleep(0.2)
+        assert wait_until(lambda: marked() != []), "the command never started"
         assert p.pid in session_pids(p.pid)
-        assert marked() != []
     finally:
         assert kill_session(p.pid) == []
         p.wait()
@@ -64,12 +71,12 @@ def test_wrapper_killed_by_sigterm():
     # killing the wrapper (as `timeout` does) must take its command down too
     w = subprocess.Popen([sys.executable, str(HERE / "proclimit.py"), "--secs", "100", "--",
                           "sh", "-c", sleeper()])
-    time.sleep(0.5)
-    assert marked() != []  # negative control: the command is running
+    # negative control: the command is running (polled: startup is slow under load)
+    assert wait_until(lambda: marked() != []), "the command never started"
     w.send_signal(signal.SIGTERM)
     w.wait(timeout=10)
-    time.sleep(0.2)
-    assert marked() == [], marked()
+    # polled (reaping can lag under load); a real survivor sleeps 100 s, so 5 s cannot hide it
+    assert wait_until(lambda: marked() == [], 5.0), marked()
 
 
 def test_output_and_rc():
