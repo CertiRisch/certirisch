@@ -3465,7 +3465,14 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
-## P10c status 7 (2026-11-03): part 2 revised after review, for sign-off
+## P10c status 7 (2026-11-03): part 2 revised after review, signed off
+
+**Signed off (lead, 2026-11-03):** (1) the (b′) producer definitions, `logStageB` replacing
+`logStage`'s body, and the helper definitions; (2) the new statements of Appendix I v2, §1–§8;
+(3) the order of work. **Conditions for merging the implementation:** T-1, T-2 and T-3 exist and
+pass; the three fuzz targets of `Test/P10cTotality.lean` flip from `internalError` to
+`integral`; the full suite passes. A signed-off statement found false during the proofs is
+reported with a counterexample, not adjusted.
 
 Branch `p10c-review2` (from `p10c-part2`, `main` merged in). Review:
 `notes/reviews/2026-11-03-p10c2.md` (copied verbatim, with resolutions). The lead adopted every
