@@ -1,0 +1,83 @@
+#!/bin/bash
+# Full local suite: build, sorry scan, checker self-tests, axiom and lemma-map
+# audits, every Test/*.lean, mutation tests. Run from anywhere:
+#   scripts/fullsuite.sh            (JOBS=N for the parallel test phase, default 10)
+#
+# Every step runs to the end even if an earlier one failed; each step's last
+# lines are shown and its full output kept in $FULLSUITE_LOGDIR (default
+# ~/scratch/fullsuite). A step fails when its command exits non-zero. The suite
+# exits 1 if any step failed, naming them, and 0 otherwise.
+#
+# FULLSUITE_STEPS=selftest-pass|selftest-fail runs stub steps instead of the
+# real ones (used by scripts/test_fullsuite.sh); FULLSUITE_INJECT=<command>
+# appends <command> as an extra step to the real suite (end-to-end control).
+set -u
+cd "$(dirname "$(readlink -f "$0")")/.."
+LOGDIR=${FULLSUITE_LOGDIR:-$HOME/scratch/fullsuite}
+mkdir -p "$LOGDIR"
+failed=()
+
+# step NAME N CMD...: run CMD, show its last N lines, record a failure on a non-zero exit
+step() {
+  local name=$1 n=$2 rc
+  shift 2
+  local log="$LOGDIR/${name// /_}.log"
+  echo "## $name"
+  "$@" >"$log" 2>&1
+  rc=$?
+  tail -n "$n" "$log"
+  if [ "$rc" -ne 0 ]; then
+    echo "STEP FAILED: $name (exit $rc; full output in $log)"
+    failed+=("$name")
+  fi
+}
+
+no_sorry() {
+  if grep -rn --include='*.lean' -E '\b(sorry|admit)\b' Risch Test; then return 1; fi
+  echo none
+}
+
+case "${FULLSUITE_STEPS:-real}" in
+  selftest-pass)
+    step "stub one" 1 echo "stub one passed"
+    step "stub two" 1 echo "stub two passed"
+    ;;
+  selftest-fail)
+    step "stub one" 1 echo "stub one passed"
+    # prints a success line but exits non-zero: only the exit code may decide
+    step "stub failing" 1 sh -c 'echo "looks passed"; exit 3'
+    step "stub after" 1 echo "stub after ran"
+    ;;
+  real)
+    step build 1 lake build
+    step sorry 20 no_sorry
+    step "imports selftest" 1 python3 scripts/test_check_imports.py
+    step imports 1 python3 scripts/check_imports.py
+    step "axioms selftest" 1 ./scripts/test_check_axioms.sh
+    step axioms 1 ./scripts/check_axioms.sh
+    step "lemma map selftest" 1 python3 scripts/test_check_lemma_map.py
+    step "lemma map" 1 python3 scripts/check_lemma_map.py
+    step "fullsuite selftest" 1 ./scripts/test_fullsuite.sh
+    step proclimit 1 python3 scripts/test_proclimit.py
+    # correctness files in parallel (per-job memory cap), then the timing-sensitive
+    # files sequentially; prints FAIL/ERR lines and "tests fail=0|1"
+    step tests 40 python3 scripts/run_tests.py --jobs "${JOBS:-10}"
+    # timing-sensitive, after the parallel phase so the machine is quiet
+    step "array timing selftest" 1 python3 scripts/test_array_timing.py
+    step "array timing" 3 python3 scripts/array_timing.py
+    step mutation_iic 1 python3 scripts/mutation_iic.py
+    step mutation_checkers 1 python3 scripts/mutation_checkers.py
+    if [ -n "${FULLSUITE_INJECT:-}" ]; then step injected 5 sh -c "$FULLSUITE_INJECT"; fi
+    ;;
+  *)
+    echo "unknown FULLSUITE_STEPS=${FULLSUITE_STEPS}" >&2
+    exit 2
+    ;;
+esac
+
+echo "## result"
+if [ ${#failed[@]} -gt 0 ]; then
+  echo "SUITE FAILED: ${#failed[@]} step(s): ${failed[*]}"
+  exit 1
+fi
+echo "suite passed"

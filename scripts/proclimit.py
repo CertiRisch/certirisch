@@ -1,11 +1,13 @@
 """Run a command under time and memory limits, and leave nothing behind.
 
 Used by scripts/run_corpus.py and scripts/many_logs.py, and as a wrapper:
-    python3 scripts/proclimit.py [--secs S] [--rss-mb M] [--sys-mb M] -- CMD...
+    python3 scripts/proclimit.py [--secs S] [--rss-mb M] [--sys-mb M | --sys-reserve-mb R] -- CMD...
 
 The command starts in a new session. Its whole session is killed (SIGKILL)
 when it exceeds `secs` seconds, when the resident memory of the session
-exceeds `rss_mb`, when the system's used memory exceeds `sys_mb`, and also
+exceeds `rss_mb`, when the system's used memory exceeds `sys_mb` (by default
+MemTotal minus a 4 GB reserve, `default_sys_mb`: the machine is shared, so no
+absolute system-wide figure), and also
 when this wrapper receives SIGTERM/SIGINT or exits. Afterwards every process
 of the session must be gone: a survivor (for example a `lean` child of `lake`
 that outlived its parent) is killed and reported as an error. Sessions are
@@ -60,6 +62,22 @@ def system_used_mb():
         info = dict(line.split(":", 1) for line in fh)
     kb = lambda key: int(info[key].split()[0])  # noqa: E731
     return (kb("MemTotal") - kb("MemAvailable")) // 1024
+
+
+SYS_RESERVE_MB = 4096
+
+
+def total_mb():
+    with open("/proc/meminfo") as fh:
+        for line in fh:
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1]) // 1024
+    raise RuntimeError("MemTotal not found in /proc/meminfo")
+
+
+def default_sys_mb(reserve_mb=SYS_RESERVE_MB):
+    """System-memory limit: MemTotal minus `reserve_mb` (relative, not absolute)."""
+    return total_mb() - reserve_mb
 
 
 def kill_session(sid, wait_secs=5.0):
@@ -154,11 +172,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--secs", type=float, default=600)
     ap.add_argument("--rss-mb", type=int, default=None)
-    ap.add_argument("--sys-mb", type=int, default=12000)
+    ap.add_argument("--sys-mb", type=int, default=None,
+                    help="absolute system-memory limit (default: MemTotal minus --sys-reserve-mb)")
+    ap.add_argument("--sys-reserve-mb", type=int, default=SYS_RESERVE_MB)
     ap.add_argument("cmd", nargs=argparse.REMAINDER)
     a = ap.parse_args()
     cmd = a.cmd[1:] if a.cmd[:1] == ["--"] else a.cmd
-    status, secs, peak, rc, _, _ = run_limited(cmd, a.secs, a.rss_mb, sys_mb=a.sys_mb,
+    sys_mb = a.sys_mb if a.sys_mb is not None else default_sys_mb(a.sys_reserve_mb)
+    status, secs, peak, rc, _, _ = run_limited(cmd, a.secs, a.rss_mb, sys_mb=sys_mb,
                                               capture=False)
     print(f"proclimit: status={status} rc={rc} secs={secs:.0f} peak_rss_mb={peak} survivors=0",
           file=sys.stderr, flush=True)

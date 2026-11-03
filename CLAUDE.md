@@ -19,6 +19,8 @@ lake env lean path/to/File.lean     # check a single file
 scripts/check_axioms.sh             # axiom audit
 python3 scripts/check_imports.py    # every Risch/*.lean imported from Risch.lean
 python3 scripts/check_lemma_map.py  # every `proved` lemma-map row names audited declarations
+scripts/fullsuite.sh                # full local suite (JOBS=N for the parallel test phase)
+python3 scripts/run_tests.py        # just the Test/*.lean files: parallel, then timing-sensitive ones
 ```
 
 Every `.lean` file under `Risch/` must be imported (directly or transitively)
@@ -56,8 +58,10 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    soon as it has commits (backup), not only after merging.
    `git switch -c <branch>` is the first action of every task, before any
    edit.
-8. Scratch files go in ~/scratch, not /tmp (/tmp is RAM-backed on this
-   server and counts against memory).
+8. Scratch files go in ~/scratch, not /tmp (/tmp is a tmpfs on the main
+   machine too, so it counts against memory). The machine is shared with
+   other users' jobs: memory limits are per job or relative to MemTotal,
+   never an absolute system-wide figure.
 9. Every validation step (checker, cross-check script, test harness)
    must include negative controls: deliberately wrong inputs that it
    is shown to reject.
