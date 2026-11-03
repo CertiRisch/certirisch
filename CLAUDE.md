@@ -84,6 +84,10 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     REPORT.md there, as well as printing it. The main session then
     copies the report verbatim into notes/reviews/, adding how each
     finding was resolved.
+11. Never use pkill or killall with a pattern. Kill processes only by
+    PID, and only processes this session started: this machine is shared
+    (an Ollama server and another user's Lean jobs run here), and a loose
+    pattern has already matched this session's own shell twice.
 
 ## Definitions need human sign-off
 
