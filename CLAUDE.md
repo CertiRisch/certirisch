@@ -198,7 +198,7 @@ Pointers only; the ADRs hold the decisions.
     ("P8 status"; `Risch/Rde/`). The agreement lemmas of the executable twins are deferred to
     P10.
   - P9: option 1 (limited integration, monic witnesses, invariant `b_final = 0`) signed off and
-    implemented ("P9 status"). Level 0 uses `paramLiouvillian` with `η₀ = 1` (lead to confirm);
+    implemented ("P9 status"). Level 0 uses `paramLiouvillian` with `η₀ = 1` (confirmed 2026-11-03);
     off-path stages and P9b move to P11. P10 discharges only the spanning hypothesis (row 7).
   - P10: design draft with the lead's decisions ("P10 design", P10.6–P10.8): split into
     P10a/b/c, tag `v0.4-sound` after P10b; Q3 assessed (recommends (b′)); awaiting independent

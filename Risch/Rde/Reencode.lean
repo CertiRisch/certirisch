@@ -50,7 +50,7 @@ variable {k : Type*} [Field k] [Differential k]
 `T (c, d) = (c, (Σ cᵢ Rᵢ + Σ dⱼ Hⱼ)/h)` with constraint rows `A`, every solution is
 `y = Σ d′ᵢ (Rᵢ/h) + Σ dⱼ (Hⱼ/h)` with `d′ = c` (block (7.18)) and the rows `A` on `(c, d)`. -/
 theorem reencode_spans (b : k) {m r s : ℕ} (g : Fin m → k) (R : Fin m → k) (H : Fin r → k)
-    (h : k) (_hh : h ≠ 0) (A : Fin s → Fin (m + r) → k) (_hA : ∀ l j, (A l j)′ = 0)
+    (h : k) (A : Fin s → Fin (m + r) → k)
     (hsound : PSound (fun x : (Fin m → k) × k => IsConstVec x.1 ∧ x.2′ + b * x.2 = ∑ i, x.1 i * g i)
       (fun x : (Fin m → k) × (Fin r → k) => IsConstVec x.1 ∧ IsConstVec x.2 ∧
         ∀ l, ∑ j, A l j * Fin.append x.1 x.2 j = 0)
