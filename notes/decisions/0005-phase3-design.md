@@ -3465,6 +3465,69 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 3 (2026-11-03): the compiled slow tests (decision (c))
+
+**Lead's decisions** (after "P10c status 2"):
+1. Compiled code: **option (c)**. Move `P10cAccept`, `P10cF1`'s level-1 test and `IrregularTower`'s
+   `risch` call into the compiled runner, with its wrong-answer negative control; everything else
+   stays interpreted. CI caches the native objects; the cold-build cost is recorded. Option (b) is
+   not adopted.
+2. O3 and O4 signed off: implement O3, then O4, with their checklist tests, and remeasure both
+   interpreted and compiled (below, and "P10c status 4").
+3. O1 dropped.
+
+`p10c-f1` and `p10c-perf` were merged into `main` (full suite passed at `07a0478`, "P10c status
+2").
+
+**The runner** (`Scripts/SlowTests.lean`, `lake exe slowtests`, lakefile target `slowtests`).
+Four checks, each comparing a computed answer with the expected one, as the `#guard`s they
+replace did:
+
+| check | computation | expected | formerly |
+|---|---|---|---|
+| `accept` | `risch` on `∫ log(log x)` | `notElementary` | `Test/P10cAccept.lean` (removed) |
+| `accept-control` | `risch` on `∫ Ds = ∫ 1/(x log x)` | `integral` | `Test/P10cAccept.lean` |
+| `li-level1` | LimitedIntegrate(`1`, `1/(x log x)`) at level 1, the solution checked | `sol, checked` | last `#guard` of `Test/P10cF1.lean` |
+| `irregular` | `risch` on `∫ κ/(x+1)` over `ℚ(x)(log x)(log x²)` | `notElementary` (the current **wrong** answer; P7 flips it to `invalidTower`) | last `#guard` of `Test/IrregularTower.lean` |
+
+- The fast checks stay in `Test/`: `P10cF1`'s degenerate rows, and `IrregularTower`'s `D κ = 0`,
+  `κ ≠ 0`.
+- **Negative control** (rule 9): `slowtests --wrong` compares every check with a deliberately
+  wrong expectation and must exit 1. CI and the full suite run `slowtests --wrong --only
+  li-level1` and fail unless the exit code is 1. All four mismatches were observed (exit 1).
+- `set_option compiler.extract_closed false` in the runner, and `liCheck` takes a `Unit`
+  argument. Otherwise the closed terms are evaluated at program start: `--only` would not
+  select, and the timers print 0 ms (seen in measurement (c) of "P10c status 2", and again for
+  `liCheck` before the fix).
+- Like `#guard`, these checks are evaluated, not kernel proofs. They are compiled instead of
+  interpreted.
+
+**Times** (quiet machine, `scripts/proclimit.py`, 4 cores), without O3/O4 (`main` + runner):
+
+| check | time |
+|---|---|
+| `accept` | 64.6 s |
+| `accept-control` | 1.4 s |
+| `li-level1` | 63.6 s |
+| `irregular` | 60.7 s |
+| total | **191 s**, peak RSS 76 MB |
+
+**Cold build of the runner** (the `.c` files from the Mathlib cache; all native objects of the
+dependencies and of Risch moved aside first): **407 s** for 5,745 jobs, about 2,866 of which
+compile C objects; peak RSS 4.2 GB; 4 cores. The objects come to about 400 MB (28,698 files,
+counting the `.hash`/`.trace` files). A warm rebuild after a Risch change takes 13 s plus the
+changed modules.
+
+**CI** (`.github/workflows/ci.yml`):
+- After the lean-action build step, `actions/cache@v4` restores
+  `.lake/packages/*/.lake/build/ir/**/*.c.o*`, keyed on `lean-toolchain` and `lake-manifest.json`.
+  It is restored after the packages exist, because lake would not clone into a partly restored
+  directory. It is saved at the end of a job whose key was new.
+- Steps "Compiled slow tests" (`lake build slowtests`, then the runner) and its negative control.
+- CI impact: about 7 min for the first run per dependency pin, plus about 3 min for the run
+  (10 s with O3/O4, "P10c status 4"). Afterwards, the cache restore (about 400 MB) and the run.
+  Not yet observed on GitHub: the first CI run after the merge will show the real numbers.
+
 ## P10c status 2 (2026-11-03): O2, O1, the remeasurement, compiled code, and the O3/O4 drafts
 
 Branch `p10c-perf` (from `p10c-f1`). The measurement branches are `p10c-compiled` and `p10c-exe`.
