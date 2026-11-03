@@ -3478,6 +3478,13 @@ Each finding's resolution is in the review's table. In summary:
 2. **The four `slowtests` checks move back to `Test/`** (100 s interpreted). The native build and
    cache leave CI. `Scripts/SlowTests.lean` (`lake exe slowtests`) stays as an opt-in tool, not
    run in CI.
+   Done:
+   - `Test/P10cAccept.lean` restored (36 s);
+   - `Test/P10cF1.lean`'s level-1 `#guard` restored (file 23 s);
+   - `Test/IrregularTower.lean`'s `risch` `#guard` restored (file 30 s);
+   - negative control: a copy of `P10cAccept` expecting `integral` fails (rc 1);
+   - the CI cache step and the two `slowtests` steps removed; the lakefile target kept, with a
+     comment marking it opt-in.
 3. **The acceptance test is signed off as complete** (computed path, no stand-ins). P10c
    continues with:
    - `paramAns_isSome`;
