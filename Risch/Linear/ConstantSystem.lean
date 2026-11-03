@@ -140,6 +140,33 @@ theorem constantSystem_spec {n : ℕ} (E : List (Eqn K n)) :
       ∀ x : Fin n → K, (∀ k, (x k)′ = 0) → (Sat (constantSystem E) x ↔ Sat E x) :=
   ⟨fun e he k => csAux_colsConst n E le_rfl e he k k.2, fun x hx => csAux_sat x hx n E⟩
 
+theorem csStep_rhs_zero {n : ℕ} (j : Fin n) (E : List (Eqn K n)) (h : ∀ e ∈ E, e.2 = 0) :
+    ∀ e ∈ csStep j E, e.2 = 0 := by
+  unfold csStep
+  split
+  · exact h
+  · rename_i e he
+    have he0 : e.2 = 0 := h e (List.mem_of_find?_eq_some he)
+    intro f hf
+    rcases List.mem_cons.mp hf with rfl | hf
+    · simp [he0]
+    · obtain ⟨g, hg, rfl⟩ := List.mem_map.mp hf
+      simp [he0, h g hg]
+
+theorem csAux_rhs_zero {n : ℕ} : ∀ (j : ℕ) (E : List (Eqn K n)), (∀ e ∈ E, e.2 = 0) →
+    ∀ e ∈ csAux j E, e.2 = 0
+  | 0, E, h => h
+  | j + 1, E, h => by
+    simp only [csAux]
+    split
+    · exact csStep_rhs_zero _ _ (csAux_rhs_zero j E h)
+    · exact csAux_rhs_zero j E h
+
+/-- **A homogeneous system stays homogeneous** (Lemma 7.1.2: "if `u = 0`, then `v = 0`"). -/
+theorem constantSystem_rhs_zero {n : ℕ} (E : List (Eqn K n)) (h : ∀ e ∈ E, e.2 = 0) :
+    ∀ e ∈ constantSystem E, e.2 = 0 :=
+  csAux_rhs_zero n E h
+
 /-- If some right-hand side is not constant, there is no constant solution (p.225). -/
 theorem no_const_solution {n : ℕ} (E : List (Eqn K n)) {e : Eqn K n} (he : e ∈ constantSystem E)
     (hne : e.2′ ≠ 0) : ¬ ∃ x : Fin n → K, (∀ k, (x k)′ = 0) ∧ Sat E x := by
