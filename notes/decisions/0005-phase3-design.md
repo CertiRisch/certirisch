@@ -3465,6 +3465,139 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c design, part 1: the acceptance test and a missing ConstantSystem (draft for sign-off, 2026-11-03)
+
+P10c (totality) starts from its acceptance test, `∫ log(log x)` answering `notElementary`
+(P10.3 item 5). On `v0.4-sound` it answers `unknown .internalError`. The cause is a definition
+gap, not only a missing proof. Fixing it changes signed-off definitions (`ChainEv.rows`, and
+through it `ansRows`; the executable `innerRowsX` and `ansRowsX`). **This is P10c's first
+sign-off point.** The rest of P10c (part 2: the totality statements and the root-sum producer
+(b′)) is outlined in P10c.4 and will be drafted after this decision.
+
+### P10c.1 Diagnosis (scratch: `~/scratch/p10c/Diag.lean`, `Diag2.lean`)
+
+On `ℚ(x)(t = log x)(s = log t)`, `f = s`:
+- level 1, `runX T1 (−1/t)`: `no`. The `down` step and the residue exit are fine;
+- level 1, `limitedIntegrateX T1 1 (1/(x t))`: **`fail`**, because `paramAns T1 ![1, −1/(x t)]`
+  is `none`.
+
+Inside that pipeline (K = `Lvl 0`, `η₀ = 1/x`, oracle `paramAns T0`):
+- every check before the answer passes: `pipeChecks = true` (`nB = 1`, no SPDE or divide steps,
+  `deg d = 1`);
+- the Liouvillian rounds succeed (`liouRunX`: `M = 26`, 26 rows);
+- `solveArr` finds `W`;
+- **`ansCheckX` fails**, in its first conjunct. Row 30 of 31 is not constant. It is the one
+  `polyRowsX r` row: `r = (0, −1/x)`, the LinearConstraints remainder (Lemma 7.1.1, p.223), whose
+  coefficient row `(0, −1/x)` has a non-constant entry.
+
+**The gap.** Bronstein p.223 forms the matrix `M` of (7.8) from the coefficients of the `rᵢ`,
+"with coefficients in `k`". Then p.224: "Since we are interested only in the constant solutions of
+(7.8), we need to reduce it to an equivalent system with coefficients in `Const(k)`", which is
+ConstantSystem (Lemma 7.1.2, pp.224–225). P9's `ChainEv.rows` and P10b's `innerRowsX` use the
+coefficient rows of `r` and of the divide-by-`g` cofactors `tq` directly. The model statements
+are still true: `chain_hsound` and `chain_hvec` quantify over constant vectors, for which the
+raw rows are correct. But the answer's `A` is then not constant, so `ParamRdeAns.Check` fails.
+
+- **Soundness was never at risk.** The pipeline checks `ansCheckX`, so a non-constant row gives
+  `none`, which becomes `internalError` (H-1).
+- **But `paramAns_isSome` (stated) is false as the definitions stand.** Any query whose `r` or
+  `tq` has a non-constant coefficient fails. `∫ log(log x)` is the first such path.
+
+### P10c.2 Proposed change F-1
+
+Apply ConstantSystem (right-hand side 0) to the LinearConstraints and divide-by-`g` rows before
+they enter the answer, both in the model and in the executable:
+
+```lean
+-- model (Risch/Run/Chain.lean)
+noncomputable def ChainEv.consRows (ev : ChainEv k m) : List (Fin m → k) :=
+  (Risch.Linear.constantSystem
+    (((polyRows ev.r) ++ (stepsCons ev.steps).flatMap polyRows).map fun v => (v, 0))).map (·.1)
+
+noncomputable def ChainEv.rows (ev : ChainEv k m) : List (Fin (m + ev.o.r) → k) :=
+  List.ofFn ev.o.A ++ ev.consRows.map fun v => Fin.append v 0      -- was: the raw polyRows
+
+-- executable (Risch/Run/Pipeline.lean), likewise
+def consRowsX {m : ℕ} (r : Fin m → Poly K) (steps : List (ChainStepX K m)) : List (Fin m → K) :=
+  (Risch.Linear.constantSystemArr m
+    (((polyRowsX r) ++ (stepsConsX steps).flatMap polyRowsX).map fun v => (Array.ofFn v, 0))).map
+    fun e => Risch.Linear.Arr.toVec m e.1
+-- innerRowsX uses consRowsX in place of the raw rows; ansRowsX is unchanged in form
+```
+
+- **The statements of every signed-off lemma stay the same:** `chain_sound`, `chain_hsound`,
+  `chain_hvec`, `pipeline_spec`, `paramAns_spec`, `limitedIntegrateX_no` and `risch_sound`. Only
+  the definitions of the rows change, and the proofs of `chain_hsound`/`chain_hvec` (and the row
+  agreement inside `pipeline_spec`) are redone.
+- **Proof route:**
+  - `constantSystem_spec` (RISCH-22): on constant `c ∈ k`, `Sat (constantSystem E) c ↔ Sat E c`.
+    In `chain_hsound` the constant `x ∈ RatFunc k` are images of constants of `k` (`hnc`,
+    `constVec_preimage`), so the rows' meaning on them is unchanged;
+  - `constantSystem_map` (A15, proved) and `constantSystemArr_eq` (P10a.1) give the executable
+    agreement, exactly as for the `highEqsX` rows of `liouInitX`;
+  - the new conclusion that matters for totality is the first half of `constantSystem_spec`:
+    every row is constant, so the `A` part of `Check` holds.
+- **Estimate:** 150–300 lines (proof repairs in `Chain.lean` and `PipelineSpec.lean`, plus tests).
+
+**Experiment** (`~/scratch/p10c/Fix.lean`: scratch copies `pipeline'`, `paramAns'`, `li'`, `runX'`
+with F-1; one scratch `axiom` for `t ≠ 0`, scratch only):
+
+| input | P10b | with F-1 | time with F-1 |
+|---|---|---|---|
+| LimitedIntegrate(`1`, `1/(x log x)`) at level 1 | `fail` | **`sol`** | 880 s |
+| `runX` on `∫ log(log x)` at level 2 | `internalError` | **`no`** (so `risch` answers `notElementary`) | 781 s |
+| honest control `∫ D s = ∫ 1/(x log x)` at level 2 | `int` | `int` | 5.6 s |
+
+### P10c.3 Pre-sign-off checklist for F-1
+
+1. **Rule 9c.** The new rows are computed, by the pipeline and by `ChainEv`, from `r` and the
+   step cofactors. Those are witnesses that `pipeChecks` (`linConsCheckX`, `stepsOkX`) checks
+   against `g`. No problem data is supplied.
+2. **Degenerate settings,** machine-checked in `~/scratch/p10c/CsRows.lean` (5 `#guard`s, all
+   pass; they move to `Test/` with the implementation):
+   - ∫ log(log x)'s row `(0, −1/x)` becomes `(0, 1), (0, 0)` (the constraint `c₂ = 0`);
+   - constant rows are unchanged;
+   - `r = 0` gives zero rows, which stay zero;
+   - an empty list stays empty;
+   - the zero derivation (level 0, `ℚ`) is the identity.
+
+   Characteristic `p` is excluded by `CharZero` as before. A zero right-hand side stays zero
+   (Lemma 7.1.2, "if `u = 0` then `v = 0`"), so `no_const_solution` cannot fire on these rows.
+3. **Honest controls:** the level-2 `∫ D s` (above). After implementation, every existing path
+   test (`Test/P10bPath.lean`, `Test/P10bS14.lean`) re-runs unchanged in outcome.
+4. **No unstated signatures:** `consRows`/`consRowsX` are the only new definitions. Their meaning
+   is `constantSystem_spec`.
+5. **Path coverage:** `∫ log(log x)` flows through every stage:
+   - IPP's reduce step at level 2;
+   - LimitedIntegrate at level 1, through the pipeline with F-1 and the Liouvillian rounds over
+     the level-0 oracle;
+   - `down` to `∫ −1/log x`;
+   - the residue exit at level 1.
+
+### P10c.4 Performance (v0.4 review I-6), and the rest of P10c
+
+- **Cost.** With F-1 the acceptance test takes about 13 minutes, and one level-1
+  LimitedIntegrate about 15. P10b's irregular-tower test takes 11 min (it is now in
+  `Test/IrregularTower.lean`). The 26-row Liouvillian state at level 1 suggests that the level-0
+  oracle answers grow the basis quickly; profiling comes first. **Proposed acceptance bound:**
+  `∫ log(log x)` in `Test/` under 5 minutes, measured by the full suite. Please confirm or set
+  one.
+- **Part 2 (next sign-off), outline:**
+  - `paramAns_isSome` (stated) and LimitedIntegrate totality;
+  - the root-sum producer (b′) with its evidence format and core lemmas 1–4 (P10.7);
+  - M-3 (a), the dead `ippEntryX = none` branch, and (e), the level-0 producer in the model;
+  - the IPP loop's fuel and `ippCheckX`;
+  - `nB ≥ 0` (P10b point 6);
+  - `baseRun` never failing;
+  - `risch_ne_unknown_of_logTower` and `risch_correct_logTower` with the new `UnknownReason`;
+  - the tests: `∫ log(log x)` (acceptance), the (b′) witness controls (L-6), and
+    `notYetImplemented` with its exp control.
+
+**Asked of the lead:**
+1. Sign off F-1: `ChainEv.consRows` and the changed `ChainEv.rows`; `consRowsX` and the changed
+   `innerRowsX`; signed-off statements unchanged.
+2. The performance bound for the acceptance test (proposed: 5 minutes).
+
 ## v0.4 review (2026-11-03): resolutions
 
 The lead's independent review of the proved P10b statements is in
