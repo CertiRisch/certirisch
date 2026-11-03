@@ -360,11 +360,21 @@ noncomputable def ChainEv.basis (η₀ : k) (ev : ChainEv k m) : Fin (m + ev.o.r
   Fin.append (fun i => φk ((ev.back η₀).1 i) / φk ev.nd.h)
     (fun j => φk ((ev.back η₀).2 * ev.o.h j) / φk ev.nd.h)
 
-/-- Its rows on `(c ; d)`: the output rows, the LinearConstraints rows and the divide-by-`g` rows
-(the latter two on `c` only). -/
+/-- The raw LinearConstraints and divide-by-`g` rows (on `c`): coefficients in `k`, (7.8). -/
+noncomputable def ChainEv.rawConsRows (ev : ChainEv k m) : List (Fin m → k) :=
+  (polyRows ev.r) ++ (stepsCons ev.steps).flatMap polyRows
+
+open Classical in
+/-- **F-1 (P10c, signed off 2026-11-03).** The LinearConstraints and divide-by-`g` rows made
+constant by ConstantSystem (Bronstein p.224, Lemma 7.1.2): the same constant solutions, constant
+coefficients. -/
+noncomputable def ChainEv.consRows (ev : ChainEv k m) : List (Fin m → k) :=
+  (Risch.Linear.constantSystem (ev.rawConsRows.map fun v => (v, (0 : k)))).map (·.1)
+
+/-- Its rows on `(c ; d)`: the output rows, and the constant LinearConstraints and divide-by-`g`
+rows (`consRows`, on `c` only). -/
 noncomputable def ChainEv.rows (ev : ChainEv k m) : List (Fin (m + ev.o.r) → k) :=
-  List.ofFn ev.o.A ++ ((polyRows ev.r) ++ (stepsCons ev.steps).flatMap polyRows).map
-    fun v => Fin.append v 0
+  List.ofFn ev.o.A ++ ev.consRows.map fun v => Fin.append v 0
 
 /-- The answer's rows on `(c ; d′ ; d)` (the re-encoding, `d′ = c`): the link rows `d′ᵢ − cᵢ = 0`,
 and `rows` on `(c ; d)` with the `d′` columns zero. -/
@@ -399,26 +409,67 @@ theorem polyRows_iff (w : Fin m → k[X]) (c : Fin m → k) :
     simp only [hcoeff, coeff_zero] at this
     exact this
 
-omit [CharZero k] [Differential k] in
+omit [CharZero k] in
+/-- `consRows` has constant coefficients (`constantSystem_spec`). -/
+theorem ChainEv.consRows_const (ev : ChainEv k m) : ∀ v ∈ ev.consRows, ∀ i, (v i)′ = 0 := by
+  classical
+  intro v hv i
+  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hv
+  convert (Risch.Linear.constantSystem_spec _).1 e he i
+
+omit [CharZero k] in
+/-- On constant `c`, `consRows` says what the raw rows say (`constantSystem_spec`). -/
+theorem ChainEv.consRows_iff (ev : ChainEv k m) (c : Fin m → k) (hc : ∀ i, (c i)′ = 0) :
+    (∀ v ∈ ev.consRows, ∑ i, v i * c i = 0) ↔ ∀ v ∈ ev.rawConsRows, ∑ i, v i * c i = 0 := by
+  classical
+  set E := ev.rawConsRows.map fun v => (v, (0 : k))
+  have h0 := Risch.Linear.constantSystem_rhs_zero E (by simp [E])
+  have hS := (Risch.Linear.constantSystem_spec E).2 c hc
+  have hcs : ev.consRows = (Risch.Linear.constantSystem E).map (·.1) := by
+    unfold ChainEv.consRows; congr
+  rw [hcs]
+  constructor
+  · intro H v hv
+    have := hS.mp (fun e he => by
+      rw [h0 e he]; exact H e.1 (List.mem_map_of_mem he)) (v, 0) (List.mem_map_of_mem hv)
+    simpa [dotProduct] using this
+  · intro H v hv
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hv
+    have := hS.mpr (fun e' he' => by
+      obtain ⟨w, hw, rfl⟩ := List.mem_map.mp he'
+      simpa [dotProduct] using H w hw) e he
+    rw [h0 e he] at this
+    simpa [dotProduct] using this
+
+omit [CharZero k] in
 /-- What `rows` says on constants `(c ; d)`. -/
-theorem ChainEv.rows_iff (ev : ChainEv k m) (c : Fin m → k) (d : Fin ev.o.r → k) :
+theorem ChainEv.rows_iff (ev : ChainEv k m) (c : Fin m → k) (hc : ∀ i, (c i)′ = 0)
+    (d : Fin ev.o.r → k) :
     (∀ v ∈ ev.rows, ∑ j, v j * Fin.append c d j = 0) ↔
       (∀ l, ∑ j, ev.o.A l j * Fin.append c d j = 0) ∧ ∑ i, C (c i) * ev.r i = 0 ∧
         ∀ v ∈ stepsCons ev.steps, ∑ i, C (c i) * v i = 0 := by
   have hpad : ∀ v : Fin m → k, ∑ j, Fin.append v (0 : Fin ev.o.r → k) j * Fin.append c d j =
       ∑ i, v i * c i := fun v => by
     rw [Fin.sum_univ_add]; simp
-  simp only [ChainEv.rows, List.mem_append, List.mem_ofFn, List.mem_map, List.mem_flatMap]
-  constructor
-  · intro H
-    refine ⟨fun l => H _ (Or.inl ⟨l, rfl⟩), (polyRows_iff _ _).mp fun v hv => ?_,
-      fun w hw => (polyRows_iff _ _).mp fun v hv => ?_⟩
-    · rw [← hpad]; exact H _ (Or.inr ⟨v, Or.inl hv, rfl⟩)
-    · rw [← hpad]; exact H _ (Or.inr ⟨v, Or.inr ⟨w, hw, hv⟩, rfl⟩)
-  · rintro ⟨h1, h2, h3⟩ v (⟨l, rfl⟩ | ⟨v', hv' | ⟨w, hw, hv'⟩, rfl⟩)
-    · exact h1 l
-    · rw [hpad]; exact (polyRows_iff _ _).mpr h2 v' hv'
-    · rw [hpad]; exact (polyRows_iff _ _).mpr (h3 w hw) v' hv'
+  have hraw : (∀ v ∈ ev.rows, ∑ j, v j * Fin.append c d j = 0) ↔
+      (∀ l, ∑ j, ev.o.A l j * Fin.append c d j = 0) ∧
+        ∀ v ∈ ev.rawConsRows, ∑ i, v i * c i = 0 := by
+    rw [← ev.consRows_iff c hc]
+    simp only [ChainEv.rows, List.mem_append, List.mem_ofFn, List.mem_map]
+    constructor
+    · intro H
+      exact ⟨fun l => H _ (Or.inl ⟨l, rfl⟩), fun v hv => by
+        rw [← hpad]; exact H _ (Or.inr ⟨v, hv, rfl⟩)⟩
+    · rintro ⟨h1, h2⟩ v (⟨l, rfl⟩ | ⟨v', hv', rfl⟩)
+      · exact h1 l
+      · rw [hpad]; exact h2 v' hv'
+  rw [hraw]
+  simp only [ChainEv.rawConsRows, List.mem_append, List.mem_flatMap]
+  refine and_congr Iff.rfl ⟨fun H => ⟨(polyRows_iff _ _).mp fun v hv => H v (Or.inl hv),
+    fun w hw => (polyRows_iff _ _).mp fun v hv => H v (Or.inr ⟨w, hw, hv⟩)⟩, ?_⟩
+  rintro ⟨h2, h3⟩ v (hv | ⟨w, hw, hv⟩)
+  · exact (polyRows_iff _ _).mpr h2 v hv
+  · exact (polyRows_iff _ _).mpr (h3 w hw) v hv
 
 /-- Constants of `k(t)` come from constants of `k`. -/
 theorem constVec_preimage (η₀ : k) (hnc : ModelNoNewConstants (C η₀)) {N : ℕ}
@@ -490,7 +541,7 @@ theorem chain_hsound (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (hnc : Mod
        fun j => by
         show monomialDerivation _ _ = 0
         rw [monomialDerivation_algebraMap, hd j, map_zero],
-       (hrowsF c'' d).mpr ((ev.rows_iff c'' d).mpr hrest)⟩, ?_⟩
+       (hrowsF c'' d).mpr ((ev.rows_iff c'' hc' d).mpr hrest)⟩, ?_⟩
     simp only [Prod.mk.injEq, true_and]
     rw [ChainEv.T_eq]
   · rintro ⟨⟨c, d⟩, ⟨hc, hd, hrows⟩, hT⟩
@@ -502,7 +553,7 @@ theorem chain_hsound (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (hnc : Mod
     simp only [Prod.mk.injEq] at hT
     obtain ⟨rfl, rfl⟩ := hT
     have hsol := (CS (c', ev.T η₀ c' d')).mpr
-      ⟨(c', d'), ⟨hc', hd', (ev.rows_iff c' d').mp ((hrowsF c' d').mp hrows)⟩, rfl⟩
+      ⟨(c', d'), ⟨hc', hd', (ev.rows_iff c' hc' d').mp ((hrowsF c' d').mp hrows)⟩, rfl⟩
     refine ⟨fun i => by
       show monomialDerivation _ _ = 0
       rw [monomialDerivation_algebraMap, hc' i, map_zero], ?_⟩
@@ -544,7 +595,7 @@ theorem chain_hvec (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (g : Fin m �
     rw [Fin.sum_univ_add]
     simpa [Fin.append_left, Fin.append_right, c, d] using this
   have hsol := (chain_sound η₀ hη₀ g oracle ev hev (c, ev.T η₀ c d)).mpr
-    ⟨(c, d), ⟨fun i => hx' _, fun j => hx' _, (ev.rows_iff c d).mp hrcd⟩, rfl⟩
+    ⟨(c, d), ⟨fun i => hx' _, fun j => hx' _, (ev.rows_iff c (fun i => hx' _) d).mp hrcd⟩, rfl⟩
   -- `Σ vecⱼ xⱼ = −Σ cᵢ gᵢ + (T c d)′ = 0`
   have hT : ev.T η₀ c d = ∑ j, algebraMap k (RatFunc k) (x' (Fin.natAdd m j)) * ev.basis η₀ j := by
     rw [ChainEv.T_eq, Fin.sum_univ_add, add_div, Finset.sum_div, Finset.sum_div]
