@@ -3493,6 +3493,18 @@ Each finding's resolution is in the review's table. In summary:
     5-minute bound is **not yet met**.
 - **CLAUDE.md:** checklist item 6 added (stand-ins are temporary).
 
+**Full suite** (`~/scratch/fullsuite.sh` on `p10c-f1`, 2026-11-03), exit 0:
+- build: 2880 jobs; no `sorry`;
+- imports: 94 files;
+- axiom audit: 2863 declarations;
+- lemma map: 114 rows;
+- array timing: 11.2 s (run alongside the acceptance test);
+- proclimit tests passed;
+- `Test/*.lean`: 0 failures;
+- both mutation checks: PASS.
+
+`Test/P10cAccept.lean` was also run on its own (above).
+
 ### The profile (scratch: `~/scratch/p10c/Prof*.lean`, `IO.monoMsNow` around each stage)
 
 The run is interpreted: `#eval` runs the IR interpreter, since `precompileModules` is off and the

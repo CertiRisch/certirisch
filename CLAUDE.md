@@ -213,7 +213,9 @@ Pointers only; the ADRs hold the decisions.
     `risch` and `risch_sound` proved. Reviewed (`notes/reviews/2026-11-03-v04.md`, "v0.4 review"):
     S17's `UnknownReason.parametricLogDeriv` now cites an exp-step index `j`, `α : Lvl j`, optional
     `n₀` (spec `risch_unknown_sound` in P11); irregular-tower wrong `notElementary` kept as a P7
-    test (`Test/IrregularTower.lean`). Tagged `v0.4-sound`. P10c (totality) next.
+    test (`Test/IrregularTower.lean`). Tagged `v0.4-sound`. **P10c:** F-1 signed off and implemented
+    (ConstantSystem on the LinearConstraints rows; "P10c status 1"); `∫ log(log x)` answers
+    `notElementary` (`Test/P10cAccept.lean`, 18 min against a 5-min bound); profile and O1–O4 there.
 
 Need human decisions:
 
