@@ -355,6 +355,228 @@ theorem chain_sound (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (g : Fin m 
     show _ = φk (back.2 * pf + ∑ i, C (c' i) * back.1 i) / φk h
     rw [add_comm (back.2 * pf)]
 
+/-- The re-encoded answer's basis (block (7.18)): `ρᵢ/h` for `i < m`, `M·hⱼ/h`. -/
+noncomputable def ChainEv.basis (η₀ : k) (ev : ChainEv k m) : Fin (m + ev.o.r) → RatFunc k :=
+  Fin.append (fun i => φk ((ev.back η₀).1 i) / φk ev.nd.h)
+    (fun j => φk ((ev.back η₀).2 * ev.o.h j) / φk ev.nd.h)
+
+/-- Its rows on `(c ; d)`: the output rows, the LinearConstraints rows and the divide-by-`g` rows
+(the latter two on `c` only). -/
+noncomputable def ChainEv.rows (ev : ChainEv k m) : List (Fin (m + ev.o.r) → k) :=
+  List.ofFn ev.o.A ++ ((polyRows ev.r) ++ (stepsCons ev.steps).flatMap polyRows).map
+    fun v => Fin.append v 0
+
+/-- The answer's rows on `(c ; d′ ; d)` (the re-encoding, `d′ = c`): the link rows `d′ᵢ − cᵢ = 0`,
+and `rows` on `(c ; d)` with the `d′` columns zero. -/
+noncomputable def ChainEv.ansRows (ev : ChainEv k m) : List (Fin (m + (m + ev.o.r)) → k) :=
+  (List.finRange m).map (fun i => Fin.append (-(Pi.single i 1)) (Fin.append (Pi.single i 1) 0)) ++
+    ev.rows.map fun v => Fin.append (fun i => v (Fin.castAdd ev.o.r i))
+      (Fin.append (0 : Fin m → k) (fun j => v (Fin.natAdd m j)))
+
+/-! ### The rows -/
+
+omit [CharZero k] [Differential k] in
+theorem polyRows_iff (w : Fin m → k[X]) (c : Fin m → k) :
+    (∀ v ∈ polyRows w, ∑ i, v i * c i = 0) ↔ ∑ i, C (c i) * w i = 0 := by
+  set N := (Finset.univ.sup fun i => (w i).natDegree) + 1
+  have hcoeff : ∀ j, (∑ i, C (c i) * w i).coeff j = ∑ i, (w i).coeff j * c i := fun j => by
+    rw [finset_sum_coeff]
+    exact Finset.sum_congr rfl fun i _ => by rw [coeff_C_mul, mul_comm]
+  constructor
+  · intro H
+    ext j
+    rw [hcoeff, coeff_zero]
+    by_cases hj : j < N
+    · exact H _ (List.mem_map.mpr ⟨j, List.mem_range.mpr hj, rfl⟩)
+    · refine Finset.sum_eq_zero fun i _ => ?_
+      rw [coeff_eq_zero_of_natDegree_lt, zero_mul]
+      have : (w i).natDegree ≤ Finset.univ.sup fun i => (w i).natDegree :=
+        Finset.le_sup (f := fun i => (w i).natDegree) (Finset.mem_univ i)
+      omega
+  · intro H v hv
+    obtain ⟨j, -, rfl⟩ := List.mem_map.mp hv
+    have := congrArg (fun p => p.coeff j) H
+    simp only [hcoeff, coeff_zero] at this
+    exact this
+
+omit [CharZero k] [Differential k] in
+/-- What `rows` says on constants `(c ; d)`. -/
+theorem ChainEv.rows_iff (ev : ChainEv k m) (c : Fin m → k) (d : Fin ev.o.r → k) :
+    (∀ v ∈ ev.rows, ∑ j, v j * Fin.append c d j = 0) ↔
+      (∀ l, ∑ j, ev.o.A l j * Fin.append c d j = 0) ∧ ∑ i, C (c i) * ev.r i = 0 ∧
+        ∀ v ∈ stepsCons ev.steps, ∑ i, C (c i) * v i = 0 := by
+  have hpad : ∀ v : Fin m → k, ∑ j, Fin.append v (0 : Fin ev.o.r → k) j * Fin.append c d j =
+      ∑ i, v i * c i := fun v => by
+    rw [Fin.sum_univ_add]; simp
+  simp only [ChainEv.rows, List.mem_append, List.mem_ofFn, List.mem_map, List.mem_flatMap]
+  constructor
+  · intro H
+    refine ⟨fun l => H _ (Or.inl ⟨l, rfl⟩), (polyRows_iff _ _).mp fun v hv => ?_,
+      fun w hw => (polyRows_iff _ _).mp fun v hv => ?_⟩
+    · rw [← hpad]; exact H _ (Or.inr ⟨v, Or.inl hv, rfl⟩)
+    · rw [← hpad]; exact H _ (Or.inr ⟨v, Or.inr ⟨w, hw, hv⟩, rfl⟩)
+  · rintro ⟨h1, h2, h3⟩ v (⟨l, rfl⟩ | ⟨v', hv' | ⟨w, hw, hv'⟩, rfl⟩)
+    · exact h1 l
+    · rw [hpad]; exact (polyRows_iff _ _).mpr h2 v' hv'
+    · rw [hpad]; exact (polyRows_iff _ _).mpr (h3 w hw) v' hv'
+
+/-- Constants of `k(t)` come from constants of `k`. -/
+theorem constVec_preimage (η₀ : k) (hnc : ModelNoNewConstants (C η₀)) {N : ℕ}
+    (x : Fin N → RatFunc k) (hx : ∀ i, monomialDerivation (φk (C η₀)) (x i) = 0) :
+    ∃ x' : Fin N → k, IsConstVec x' ∧ ∀ i, algebraMap k (RatFunc k) (x' i) = x i := by
+  choose x' hx' using fun i => hnc (x i) (hx i)
+  refine ⟨x', fun i => ?_, hx'⟩
+  apply FaithfulSMul.algebraMap_injective k (RatFunc k)
+  rw [map_zero, ← monomialDerivation_algebraMap (φk (C η₀)), hx', hx i]
+
+theorem alg_mul_phi (a : k) (p : k[X]) :
+    algebraMap k (RatFunc k) a * φk p = φk (C a * p) := by
+  rw [map_mul, RatFunc.algebraMap_C, RatFunc.algebraMap_eq_C]
+
+/-- `T` as the `F`-combination of the basis. -/
+theorem ChainEv.T_eq (η₀ : k) (ev : ChainEv k m) (c : Fin m → k) (d : Fin ev.o.r → k) :
+    ev.T η₀ c d = (∑ i, algebraMap k (RatFunc k) (c i) * φk ((ev.back η₀).1 i) +
+      ∑ j, algebraMap k (RatFunc k) (d j) * φk ((ev.back η₀).2 * ev.o.h j)) / φk ev.nd.h := by
+  rw [ChainEv.T, map_add, map_sum, Finset.mul_sum, map_sum]
+  congr 2
+  · exact Finset.sum_congr rfl fun i _ => (alg_mul_phi _ _).symm
+  · exact Finset.sum_congr rfl fun j _ => by rw [alg_mul_phi]; ring_nf
+
+/-- **`hsound` for `reencode_spans` (M-2)**, over `F = k(t)`. -/
+theorem chain_hsound (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (hnc : ModelNoNewConstants (C η₀))
+    (g : Fin m → RatFunc k) (oracle : (M : ℕ) → (Fin M → k) → ParamRdeAns k M)
+    (ev : ChainEv k m) (hev : ev.Check η₀ g oracle) :
+    letI : Differential (RatFunc k) := ⟨monomialDerivation (φk (C η₀))⟩
+    PSound
+      (fun x : (Fin m → RatFunc k) × RatFunc k => IsConstVec x.1 ∧
+        x.2′ + 0 * x.2 = ∑ i, x.1 i * g i)
+      (fun x : (Fin m → RatFunc k) × (Fin ev.o.r → RatFunc k) => IsConstVec x.1 ∧
+        IsConstVec x.2 ∧
+        ∀ v ∈ ev.rows, ∑ j, algebraMap k (RatFunc k) (v j) * Fin.append x.1 x.2 j = 0)
+      (fun x => (x.1, (∑ i, x.1 i * φk ((ev.back η₀).1 i) +
+        ∑ j, x.2 j * φk ((ev.back η₀).2 * ev.o.h j)) / φk ev.nd.h)) := by
+  letI : Differential (RatFunc k) := ⟨monomialDerivation (φk (C η₀))⟩
+  have CS := chain_sound η₀ hη₀ g oracle ev hev
+  have hrowsF : ∀ (c : Fin m → k) (d : Fin ev.o.r → k),
+      (∀ v ∈ ev.rows, ∑ j, algebraMap k (RatFunc k) (v j) *
+        Fin.append (fun i => algebraMap k (RatFunc k) (c i))
+          (fun j => algebraMap k (RatFunc k) (d j)) j = 0) ↔
+      ∀ v ∈ ev.rows, ∑ j, v j * Fin.append c d j = 0 := fun c d => by
+    refine forall₂_congr fun v _ => ?_
+    have : ∑ j, algebraMap k (RatFunc k) (v j) * Fin.append (fun i => algebraMap k (RatFunc k)
+        (c i)) (fun j => algebraMap k (RatFunc k) (d j)) j =
+        algebraMap k (RatFunc k) (∑ j, v j * Fin.append c d j) := by
+      rw [map_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [map_mul]
+      congr 1
+      refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp
+    rw [this, map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective k (RatFunc k))]
+  rintro ⟨c, y⟩
+  constructor
+  · rintro ⟨hc, hy⟩
+    obtain ⟨c', hc', rfl⟩ : ∃ c' : Fin m → k, IsConstVec c' ∧
+        (fun i => algebraMap k (RatFunc k) (c' i)) = c := by
+      obtain ⟨c', h1, h2⟩ := constVec_preimage η₀ hnc c hc
+      exact ⟨c', h1, funext h2⟩
+    have hsol : ParamRdeSol (C η₀) 0 g c' y := ⟨hc', by simpa using hy⟩
+    obtain ⟨⟨c'', d⟩, ⟨_, hd, hrest⟩, hT⟩ := (CS (c', y)).mp hsol
+    simp only [Prod.mk.injEq] at hT
+    obtain ⟨rfl, rfl⟩ := hT
+    refine ⟨(fun i => algebraMap k (RatFunc k) (c'' i), fun j => algebraMap k (RatFunc k) (d j)),
+      ⟨fun i => by
+        show monomialDerivation _ _ = 0
+        rw [monomialDerivation_algebraMap, hc' i, map_zero],
+       fun j => by
+        show monomialDerivation _ _ = 0
+        rw [monomialDerivation_algebraMap, hd j, map_zero],
+       (hrowsF c'' d).mpr ((ev.rows_iff c'' d).mpr hrest)⟩, ?_⟩
+    simp only [Prod.mk.injEq, true_and]
+    rw [ChainEv.T_eq]
+  · rintro ⟨⟨c, d⟩, ⟨hc, hd, hrows⟩, hT⟩
+    obtain ⟨c', hc', hcc⟩ := constVec_preimage η₀ hnc c hc
+    obtain ⟨d', hd', hdd⟩ := constVec_preimage η₀ hnc d hd
+    have hc'' : c = fun i => algebraMap k (RatFunc k) (c' i) := funext fun i => (hcc i).symm
+    have hd'' : d = fun j => algebraMap k (RatFunc k) (d' j) := funext fun j => (hdd j).symm
+    subst hc'' hd''
+    simp only [Prod.mk.injEq] at hT
+    obtain ⟨rfl, rfl⟩ := hT
+    have hsol := (CS (c', ev.T η₀ c' d')).mpr
+      ⟨(c', d'), ⟨hc', hd', (ev.rows_iff c' d').mp ((hrowsF c' d').mp hrows)⟩, rfl⟩
+    refine ⟨fun i => by
+      show monomialDerivation _ _ = 0
+      rw [monomialDerivation_algebraMap, hc' i, map_zero], ?_⟩
+    rw [← ChainEv.T_eq]
+    simpa using hsol.2
+
+/-- **`hvec` for `findW_inl` (M-2).** -/
+theorem chain_hvec (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (g : Fin m → RatFunc k)
+    (oracle : (M : ℕ) → (Fin M → k) → ParamRdeAns k M) (ev : ChainEv k m)
+    (hev : ev.Check η₀ g oracle) :
+    letI : Differential (RatFunc k) := ⟨monomialDerivation (φk (C η₀))⟩
+    ∀ x : Fin (m + (m + ev.o.r)) → RatFunc k, IsConstVec x →
+      (∀ v ∈ ev.ansRows, ∑ j, algebraMap k (RatFunc k) (v j) * x j = 0) →
+      ∑ j, Fin.addCases (motive := fun _ => RatFunc k) (fun i => -g i)
+        (fun j' => (ev.basis η₀ j')′) j * x j = 0 := by
+  letI : Differential (RatFunc k) := ⟨monomialDerivation (φk (C η₀))⟩
+  intro x hx hrows
+  have hnc := modelNoNewConstants_of_primitive η₀ hη₀
+  obtain ⟨x', hx', hxx⟩ := constVec_preimage η₀ hnc x hx
+  have hxe : x = fun j => algebraMap k (RatFunc k) (x' j) := funext fun j => (hxx j).symm
+  subst hxe
+  set c : Fin m → k := fun i => x' (Fin.castAdd (m + ev.o.r) i)
+  set d' : Fin m → k := fun i => x' (Fin.natAdd m (Fin.castAdd ev.o.r i))
+  set d : Fin ev.o.r → k := fun j => x' (Fin.natAdd m (Fin.natAdd m j))
+  have hrows' : ∀ v ∈ ev.ansRows, ∑ j, v j * x' j = 0 := fun v hv => by
+    have := hrows v hv
+    rw [← map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective k (RatFunc k)), map_sum]
+    simpa [map_mul] using this
+  -- the link rows give `d′ = c`
+  have hlink : d' = c := funext fun i => by
+    have := hrows' _ (List.mem_append_left _ (List.mem_map.mpr ⟨i, List.mem_finRange i, rfl⟩))
+    rw [Fin.sum_univ_add, Fin.sum_univ_add] at this
+    simp [Fin.append_left, Fin.append_right, Pi.single_apply] at this
+    linear_combination this
+  -- the other rows say `rows` on `(c ; d)`
+  have hrcd : ∀ v ∈ ev.rows, ∑ j, v j * Fin.append c d j = 0 := fun v hv => by
+    have := hrows' _ (List.mem_append_right _ (List.mem_map.mpr ⟨v, hv, rfl⟩))
+    rw [Fin.sum_univ_add, Fin.sum_univ_add] at this
+    rw [Fin.sum_univ_add]
+    simpa [Fin.append_left, Fin.append_right, c, d] using this
+  have hsol := (chain_sound η₀ hη₀ g oracle ev hev (c, ev.T η₀ c d)).mpr
+    ⟨(c, d), ⟨fun i => hx' _, fun j => hx' _, (ev.rows_iff c d).mp hrcd⟩, rfl⟩
+  -- `Σ vecⱼ xⱼ = −Σ cᵢ gᵢ + (T c d)′ = 0`
+  have hT : ev.T η₀ c d = ∑ j, algebraMap k (RatFunc k) (x' (Fin.natAdd m j)) * ev.basis η₀ j := by
+    rw [ChainEv.T_eq, Fin.sum_univ_add, add_div, Finset.sum_div, Finset.sum_div]
+    congr 1
+    · refine Finset.sum_congr rfl fun i _ => ?_
+      rw [ChainEv.basis, Fin.append_left, mul_div_assoc]
+      congr 2
+      exact congrFun hlink.symm i
+    · refine Finset.sum_congr rfl fun j _ => ?_
+      rw [ChainEv.basis, Fin.append_right, mul_div_assoc]
+  have hD : (ev.T η₀ c d)′ = ∑ j, algebraMap k (RatFunc k) (x' (Fin.natAdd m j)) *
+      (ev.basis η₀ j)′ := by
+    rw [hT, map_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul]
+    show _ * _ + _ * monomialDerivation _ (algebraMap k (RatFunc k) _) = _
+    rw [monomialDerivation_algebraMap, hx', map_zero, mul_zero, add_zero, mul_comm]
+  have h2 := hsol.2
+  simp only [zero_mul, add_zero] at h2
+  rw [Fin.sum_univ_add]
+  simp only [Fin.addCases_left, Fin.addCases_right]
+  have : ∑ j, (ev.basis η₀ j)′ * algebraMap k (RatFunc k) (x' (Fin.natAdd m j)) =
+      ∑ i, algebraMap k (RatFunc k) (c i) * g i := by
+    rw [← h2]
+    show _ = (ev.T η₀ c d)′
+    rw [hD]
+    exact Finset.sum_congr rfl fun j _ => mul_comm _ _
+  erw [this]
+  simp only [neg_mul, Finset.sum_neg_distrib, c]
+  rw [neg_add_eq_zero]
+  exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+
 end Chain
 
 end Risch.Run

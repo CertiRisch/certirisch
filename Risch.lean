@@ -63,6 +63,7 @@ import Risch.Rde.Spde
 import Risch.Rde.SpecialPrim
 import Risch.Rde.Stage
 import Risch.Rde.WeakNorm
+import Risch.Run.Chain
 import Risch.Run.Map
 import Risch.Run.PowerSums
 import Risch.Run.RootSum
