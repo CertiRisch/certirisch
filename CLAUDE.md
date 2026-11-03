@@ -215,7 +215,9 @@ Pointers only; the ADRs hold the decisions.
     `n₀` (spec `risch_unknown_sound` in P11); irregular-tower wrong `notElementary` kept as a P7
     test (`Test/IrregularTower.lean`). Tagged `v0.4-sound`. **P10c:** F-1 signed off and implemented
     (ConstantSystem on the LinearConstraints rows; "P10c status 1"); `∫ log(log x)` answers
-    `notElementary` (`Test/P10cAccept.lean`, 18 min against a 5-min bound); profile and O1–O4 there.
+    `notElementary`; profile and O1–O4 in "P10c status 1–2". Decision (c): the slow checks run
+    compiled, `lake exe slowtests` (`Scripts/SlowTests.lean`, with a `--wrong` negative control;
+    CI caches the native objects; "P10c status 3"). O3, O4 signed off; O1 dropped.
 
 Need human decisions:
 
