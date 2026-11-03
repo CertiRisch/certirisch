@@ -3465,6 +3465,177 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 2 (2026-11-03): O2, O1, the remeasurement, compiled code, and the O3/O4 drafts
+
+Branch `p10c-perf` (from `p10c-f1`). The measurement branches are `p10c-compiled` and `p10c-exe`.
+They change the lakefile and are **not on `main`**.
+
+### O2 (done) and O1 (measured: no effect, not committed)
+
+- **O2.** `solveArr` computes its row multipliers once, as an array. `solveArr_eq` is re-proved;
+  no statement changes.
+- **O1 at the call sites: no measurable effect,** so no code was committed. Microbenchmarks
+  (scratch `~/scratch/p10c/Inst*.lean`):
+
+  | test | without binding | instances bound once (`letI`) |
+  |---|---|---|
+  | 8 × 8 solve over `Lvl 1` at generic `n` | 43.7 s | 44.0 s |
+  | 10 equality tests at generic `n = 2` | 2.8 s | 3.0 s |
+  | 10 steps `b + a − a` at generic `n = 2` | 7.9 s | 7.6 s |
+
+  A `levelData` variant with the recursive call bound once (`levelDataB`) is **slower**: one
+  level-2 operation takes 3.2 s against 2.1 s.
+- **Cost per level.** One small operation (`(x + 3)/(x + 1)`) takes:
+
+  | level | time |
+  |---|---|
+  | 1 | 57 ms |
+  | 2 | 2.1–2.4 s |
+  | 3 | 84 s |
+
+  That is about 40× per level. Even `decide (a = a)` at level 2 takes 276 ms, and so does
+  constructing `0`.
+- **Where the overhead is.** The concrete/generic gap (P10c status 1, R1) is therefore not
+  instance construction at the call sites. It is the cost of interpreting the nested
+  `Frac`/`CPolynomial` operations, which compiled code removes (below).
+
+### Remeasurement and compiled code (quiet machine, sequential, `scripts/proclimit.py`)
+
+`ps` before each run showed only two idle Claude sessions (< 3% CPU).
+
+| | how | `∫ log(log x)` + control | extra build | notes |
+|---|---|---|---|---|
+| **(a)** interpreted, with O2 | `lake env lean Test/P10cAccept.lean` | **474 s** (was 13–18 min) | none | peak RSS 3.9 GB |
+| **(b)** `precompileModules = true` | `lake lean Test/P10cAccept.lean` | **81 s** (elaboration and dynlib loading included) | **≈ 24 min:** the first `lake build` was killed at 1226 s by the 13 GB RSS limit (4 threads); the rebuild with `LEAN_NUM_THREADS=2` finished in 212 s, peak 7.4 GB. 19,211 jobs, because Lake compiles **every dependency** (Mathlib, CompPoly) to shared libraries. `.lake/packages/mathlib/.lake/build/lib` is 6.3 GB | negative control: a copy expecting `integral` fails (rc 1, guard error) |
+| **(c)** compiled runner `lake exe accept` (`Scripts/Accept.lean`) | `.lake/build/bin/accept` | **66 s** (peak RSS 76 MB) | 274 s for 5,745 jobs, **after (b)**, so Mathlib's C objects already existed. A cold build compiles the C code of every imported Mathlib module (not measured; at least (b)'s order) | the runner exits 1 unless the answers are `notElementary` and `integral`; its internal timers print 0 ms because the closed terms are evaluated at initialization |
+
+**CI impact** (GitHub `ubuntu-latest`; CI uses the Mathlib olean cache, which has no C objects or
+dynlibs):
+- **(a):** no build change. The test step grows by about 8 min (`P10cAccept`), plus 13 min
+  (`P10cF1`) and 11 min (`IrregularTower`).
+- **(b):** every CI run must compile Mathlib's C code and dynlibs (≈ 20–30 min on 4 cores, at a
+  memory peak near the runner's 16 GB unless the thread count is limited). After that, every
+  `Test/*.lean` with `#eval`/`#guard` runs natively. Cacheable with `actions/cache` on `.lake`
+  (several GB).
+- **(c):** the same C compilation, once, for the executable only. The tests stay interpreted, and
+  only the acceptance check moves into the exe. A slow-job candidate.
+
+**The 5-minute bound** is reached by (b) and (c), not by (a) alone (474 s). With O3 and O4, (a)
+may get under it; not measured, since they are not implemented. The fallback (`Test/Slow/`) is
+therefore **not** executed: (b) or (c) reaches the bound, and the choice is the lead's.
+
+**Full suite** (`~/scratch/fullsuite.sh` on `p10c-perf`, with O2), exit 0:
+- build: 2880 jobs; no `sorry`;
+- imports: 94 files;
+- axiom audit: 2863 declarations;
+- lemma map: 114 rows;
+- array timing: 5.9 s;
+- proclimit tests passed;
+- `Test/*.lean`: 0 failures, **including `Test/P10cAccept.lean`** (a `ps` watcher saw the suite
+  run it at 18:24:42);
+- both mutation checks: PASS.
+
+### O3 draft (for sign-off): elimination with the constant matrix over `ℚ`
+
+Scratch: `~/scratch/p10c/O34.lean`; the statements elaborate, with `sorry` only there.
+
+```lean
+def solveArrQ (ι : ℚ →+* K) : (m n : ℕ) → Array (Array ℚ) → Array K → Array K ⊕ Array K
+  -- solveArr's recursion: the pivot is chosen and the multipliers computed in ℚ;
+  -- the right-hand side is updated in K by `U i − ι (c i) * U p`
+def ratWitnessOk (ι : ℚ →+* K) (m n : ℕ) (A : Array (Array K)) (B : Array (Array ℚ)) : Bool :=
+  decide (∀ i : Fin m, ∀ j : Fin n, ι ((B.getD i #[]).getD j 0) = (A.getD i #[]).getD j 0)
+theorem solveArrQ_eq (ι) (m n A B u) (hB : ratWitnessOk ι m n A B = true) :
+    (solveArrQ ι m n B u).map (Arr.toVec n) (Arr.toVec m) =
+      (solveArr m n A u).map (Arr.toVec n) (Arr.toVec m)
+def solveSel (ι : ℚ →+* K) (toQ : K → Option ℚ) (m n : ℕ) (A : Array (Array K)) (u : Array K) :
+    Array K ⊕ Array K   -- solveArrQ on a passing witness `A.mapM (·.mapM toQ)`, else solveArr
+theorem solveSel_eq (ι toQ m n A u) :
+    (solveSel ι toQ m n A u).map (Arr.toVec n) (Arr.toVec m) =
+      (solveArr m n A u).map (Arr.toVec n) (Arr.toVec m)
+```
+
+- **Call sites:** the pipeline's final solve (the rows are constants of `K`), and
+  `limitedIntegrateX`'s solve (`liMat`, constants of `Lvl n`). Both use `solveSel` with `ι` the
+  cast and `toQ = ToRat.toRat?`.
+- **Proofs:** they rewrite once by `solveSel_eq`. `pipeline_eq_some`, `pipeline_spec` and
+  `limitedIntegrateX_no` keep their statements.
+- **Checklist:**
+  1. **Rule 9c.** `B` is a witness produced by the unverified `ToRat` and checked entrywise
+     (`ratWitnessOk`). `solveSel_eq` holds for **any** `toQ`, so a wrong `ToRat` changes only
+     speed.
+  2. **Degenerate cases:**
+     - `m = 0`, `n = 0` and the zero matrix: the same recursion as `solveArr`;
+     - a non-rational entry, or a forged `B`: the fallback `solveArr`;
+     - a zero pivot in `ℚ` exactly when it is zero in `K`, since `ι` is injective (char 0) and
+       the pivot choice is the same.
+
+     To be machine-checked: `#guard`s comparing `solveSel` with `solveArr` on these, plus a
+     forged-witness control that must fall back.
+  3. **Honest controls:** the existing path tests, unchanged in outcome.
+  4. **Stated lemmas:** `solveArrQ_eq`, `solveSel_eq`.
+  5. **Path:** `∫ log(log x)` (both solves).
+- **Estimate:** 200–350 lines.
+
+### O4 draft (for sign-off): re-encode each oracle answer by its kernel
+
+```lean
+def reduceAns {m : ℕ} (g : Fin m → k) (ans : ParamRdeAns k m)
+    (V : List (Fin (m + ans.r) → k)) : ParamRdeAns k m :=
+  ⟨V.length, fun i => ∑ j, V[i] (Fin.natAdd m j) * ans.f j, m,
+    fun l => Fin.append (Pi.single l 1) (fun i => -(V[i] (Fin.castAdd ans.r l))),
+    fun l => -g l⟩
+def SelOk {N : ℕ} (V : List (Fin N → k)) (P : Fin V.length → Fin N → k) : Prop :=
+  (∀ i j, (P i j)′ = 0) ∧ ∀ i i', ∑ j, P i j * V[i'] j = if i = i' then 1 else 0
+theorem reduceAns_check (b g ans) (h : ans.Check b g) (V)
+    (hV : ∀ v ∈ V, IsConstVec v ∧ ∀ l, ∑ j, ans.A l j * v j = 0) :
+    (reduceAns g ans V).Check b g
+theorem reduceAns_spans (b g ans) (hs : ans.Spans b g) (V) (hV : …)
+    (hspan : ∀ x, (∀ l, ∑ j, ans.A l j * x j = 0) → x ∈ Submodule.span k {v | v ∈ V})
+    (P) (hP : SelOk V P) :
+    (reduceAns g ans V).Spans b g
+```
+
+- **Meaning.** A solution `(c, y)` corresponds to a constant kernel vector `(c ; d)` of `A`
+  (old `Spans`). That vector is `Σ λᵢ·Vᵢ` with `λ = P·(c ; d)`, constant because `P` and `(c ; d)`
+  are constant and `P·V = I`. Then `c = Σ λᵢ·Vᵢ[..m]` (the new rows) and
+  `y = Σ dⱼ fⱼ = Σ λᵢ f′ᵢ`.
+- **`Check`:**
+  - the first `m` columns give `Σ_l (−g_l)·δ = −g`;
+  - column `i` gives `Σ_l g_l Vᵢ[l] = Σ_j Vᵢ[m+j](Df_j + b f_j)`, from the old `Check` and
+    `A·Vᵢ = 0`.
+- **In `paramAns`:**
+  - after each `pipeline` answer, `V := kernel` of the answer's `A` (computed, with `kernel_spec`
+    for `hspan`);
+  - `P` is the free-column selector, a witness checked by multiplication;
+  - the reduced answer is kept only when `V.length < ans.r`, else `ans`; both are sound;
+  - `ansCheckX` re-checks it.
+  - `paramAns_spec`'s statement is unchanged. Its proof adds `reduceAns_spans`, and `kernel_map`
+    for the model transfer.
+- **Expected effect:** at level 1, `r = 28`, `s = 32` becomes `r′ = dim ker ≤ 30 − rank`, `s′ = 2`.
+  The two solves, the Liouvillian state and the level-2 query shrink with it.
+- **Checklist:**
+  1. **Rule 9c.** `V` is computed (not supplied); `P` is a witness checked by `SelOk`.
+  2. **Degenerate cases:**
+     - an empty kernel (`r′ = 0`): the rows force `c = 0`, which is correct when only the
+       trivial solution exists;
+     - `m = 0`;
+     - `r = 0`;
+     - `s = 0`: the kernel is everything, `V.length = m + r ≥ r`, so `ans` is kept;
+     - a selector that is not a left inverse: rejected, and `ans` is kept.
+
+     To be machine-checked.
+  3. **Honest controls:** LimitedIntegrate(`1`, `1/(x log x)`) still `sol`;
+     LimitedIntegrate(`1/(x+1)`, `1/x`) still `no`; all path tests unchanged.
+  4. **Stated lemmas:** `reduceAns_check`, `reduceAns_spans`.
+  5. **Path:** `∫ log(log x)` at every level.
+- **Estimate:** 300–500 lines.
+
+**Asked of the lead:**
+1. **Compiled code:** choose (b), (c), or neither, for `main` and CI.
+2. **Sign off O3 and O4** (or one of them) for implementation.
+3. **O1:** confirm dropping the call-site version; the data shows no gain.
+
 ## P10c status 1 (2026-11-03): F-1 implemented; the acceptance test profiled
 
 **F-1 (signed off) is implemented** on branch `p10c-f1`:
