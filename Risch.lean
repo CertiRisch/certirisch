@@ -68,6 +68,8 @@ import Risch.Run.Map
 import Risch.Run.PowerSums
 import Risch.Run.RootSum
 import Risch.Run.S14
+import Risch.Run.Stages
+import Risch.Run.Witness
 import Risch.Tower.Down
 import Risch.Tower.Frac
 import Risch.Tower.Invariance
