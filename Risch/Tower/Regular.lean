@@ -11,6 +11,8 @@ Sufficient conditions for `IsRegularTower` (no new constants), from Phase 2's
 * `IsRegularTower.base`: the constants of `ℚ(x)` are `ℚ`;
 * `IsRegularTower.snoc_log`: adjoining `log u` to a regular tower keeps it regular
   when `u′/u` is not a derivative in the level below.
+* `IsRegularTower.of_snoc`: a prefix of a regular tower is regular (ADR 0005 P7.5, L-1; moved
+  from the P7.5 scratch drafts after the P10 design review, M-3(d)).
 
 `Tower.base_D_ne_inv_x`: `1/x` is not a derivative in `ℚ(x)` (Phase 1's
 `not_exists_deriv_eq_inv_X`), so `log x` is regular. The decision procedure (the
@@ -41,6 +43,13 @@ theorem IsRegularTower.base : IsRegularTower Tower.base := by
   refine ⟨q, Frac.toRF_injective ?_⟩
   change Frac.toRF a = Frac.toRF (Frac.cst (q : ℚ))
   rw [← hq, Frac.toRF_cst, RatFunc.algebraMap_eq_C]
+
+/-- **A prefix of a regular tower is regular.** A constant `a` of `T` lifts to the constant
+`Lvl.up a` of `T.snoc s`, which is rational; `Lvl.up` is injective. -/
+theorem IsRegularTower.of_snoc {n : ℕ} {T : Tower n} {s : Step n}
+    (h : IsRegularTower (T.snoc s)) : IsRegularTower T := fun a ha => by
+  obtain ⟨q, hq⟩ := h (Lvl.up a) (by rw [Tower.D_up, ha, map_zero])
+  exact ⟨q, Lvl.up_injective (by rw [hq, map_ratCast])⟩
 
 /-- Adjoining `log u` keeps a tower regular when `u′/u` is not a derivative in the
 level below. -/
