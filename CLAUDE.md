@@ -155,6 +155,12 @@ review, and include the results in the ADR:
    output (instead of computing it) only temporarily. Record each
    stand-in in the ADR, and re-run the test with the computed output
    before signing off that stage's completeness.
+7. **Failure-site table.** Every row of the ADR's failure-site table
+   names, in its "excluded by" cell, at least one lemma declared in the
+   draft file, and every Lean name it cites exists (draft or `Risch/`).
+   Run `python3 scripts/check_failure_sites.py <ADR> --section "<status
+   heading>" --draft <draft.lean>` and include its output (P10c review
+   H-1: three rows were folded into one lemma and signed off on prose).
 
 ## Lean conventions
 
