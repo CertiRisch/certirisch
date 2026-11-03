@@ -47,6 +47,9 @@ jobs:
           python3 scripts/test_check_lemma_map.py
           python3 scripts/check_lemma_map.py
 
+      - name: Array-based elimination timing (P10a.1; closure-based control must time out)
+        run: python3 scripts/array_timing.py
+
       - name: Harness self-test (process-group cleanup)
         run: python3 scripts/test_proclimit.py
 
