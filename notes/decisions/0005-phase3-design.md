@@ -3161,6 +3161,78 @@ increase is H-1: the agreement lemmas that P9 deferred and P10.4–P10.8 had dro
 P10b's statements (`paramAns_spec`, `LStateX.next_agree`, `toPoly_rtResultantM`, S14′ v2) are in
 the draft for review, and their sign-off is P10b's.
 
+## P10a status (2026-11-03)
+
+**Signed off (lead, 2026-11-03):**
+- P10a's statements: `ipp_no`, `ipp_next`, `hasElemAny_sub_deriv`, `hasElemAny_sub_logDeriv`,
+  `down_iff`, `exists_W`, `findW_inl`, `monoRTResultant_map`, `monicConstCoeffs_map_iff`, and the
+  array definitions with their agreement lemmas;
+- an array-based `solve`, added to P10a.1 with its agreement lemma and the timing test;
+- L-5: the recorded disagreement (P10.9) stays in the ADR, and no paper note is written.
+
+**Done. Every statement is proved, sorry-free, with the standard axioms only, as signed off.**
+
+| module | contents |
+|---|---|
+| `Risch/Rde/IPP.lean` | `ipp_next`; `ipp_no`, via P5's `reduced_integral_form`: in the primitive case special polynomials are constants (`natDegree_eq_zero_of_isSpecialPoly_prim`) and reduced elements are polynomials (`eq_algebraMap_num_of_isReducedElt_prim`). A coefficient comparison gives `deg v ≤ m + 1`, using `hη₀`, and then `(b, c) = (v_m, (m+1)·v_{m+1})` |
+| `Risch/Monomial/ElemExtend.lean` | `IsElementaryOver.map`; `ElementaryTower.snocLog` (an elementary tower extends by `log u`, `u ∈ F`); `hasElemAny_sub_deriv`, `hasElemAny_add_logDeriv`, `hasElemAny_sub_logDeriv`. No hypothesis on the constants is needed |
+| `Risch/Tower/Down.lean` | `hasElemAny_up` (Liouville form and its converse); `hasElemAny_down_log`, `hasElemAny_down_exp` (H3's `exists_liouville_form_log/exp`, Phase 2); `down_iff` on `MO C m`. The model step is identified with `MonomialExt (MO C m) η` by `RingEquiv.refl` and `hasElementaryIntegralAnyConstants_congr`. It holds for log and exp steps |
+| `Risch/Monomial/ResultantMap.lean` | `implicitDeriv_map`, `monoRTResultant_map` (via Mathlib's `resultant_map_map`), `monicConstCoeffs_map_iff` |
+| `Risch/Rde/ExistsW.lean` | `kernel_mem_subfield` (P6's `kernel` of a matrix over a subfield returns vectors over it); `findW_inl`, `exists_W`. An inconsistency vector from `solve` lies in the kernel, which constant vectors span, so it contradicts `hvec` |
+| `Risch/Linear/Arr.lean` | `kernelArr`, `solveArr`, `csStepArr`, `csAuxArr`, `constantSystemArr`. They follow P6's recursion and materialize each eliminated matrix with `Array.ofFn`. The agreement lemmas `kernelArr_eq`, `solveArr_eq` and `constantSystemArr_eq` are proved by the same recursion, so P6's `kernel_spec`, `solve_spec` and `constantSystem_spec` carry over |
+
+**Observations.**
+- `ipp_next` also holds for `deg p = 0`, so its hypothesis `hm` is not needed mathematically. It is
+  kept as signed off.
+- `hasElemAny_sub_logDeriv`'s `hu` is used, since the adjoined `log u` needs `u ≠ 0`. With
+  `u = 0` the statement is trivially true (`logDeriv 0 = 0`).
+
+**Tests.**
+- **`Test/ArrayTiming.lean`, the timing test** (P9's 10-column system over `ℚ(x)`):
+  - `constantSystemArr` runs on the **whole** system, which P9's test could not afford. Its output
+    is checked constant.
+  - `kernelArr` returns `[sol, e₇]`, where `sol` is P9's witness solution and `e₇` is the free
+    unknown. Every kernel vector has `c₁ = 0`, `e₂ = 0`, `e₆ = c₀` (P9's certified
+    constraints).
+  - `solveArr` solves a consistent right side and returns a checked inconsistency vector for an
+    inconsistent one.
+  - Negative controls: a wrong kernel vector and a wrong solution are rejected.
+- **`scripts/array_timing.py`** (in CI and the full suite) runs that file under a 30 s bound; it
+  takes about 7 s, of which about 4 s is `import Risch`. **Negative control:**
+  `scripts/fixtures/ClosureTiming.lean`, the same system through P6's closure versions, must
+  exceed the same bound. It timed out at 30 s, and also at 60 s in a manual run.
+- **`Test/P10a.lean`:**
+  - the IPP step, executed with P4's `polyDM` over `ℚ(x)(log x)`:
+    - for `∫ log x`, witness `(x, 0)`: `p − Dq₀ = −1`;
+    - for `∫ (log x)²`: `p − Dq₀ = −2t`;
+    - **degenerate witnesses** (review L-6): `(0, 0)` is rejected by the IPP check and gives no
+      reduction; a non-constant `c` is rejected;
+  - the honest-input control for `ipp_no` on `∫ log x`, proved;
+  - **`exists_W`'s `hA` is load-bearing**: for `A = (1  x)` and `vec = (0, 1)`, `hvec` holds and no
+    `W` exists, proved;
+  - array versus P6 cross-checks: `kernel`, `solve` (consistent and inconsistent), and
+    `constantSystem` over `ℚ(x)`.
+- Lemma-map rows RISCH-43..49.
+
+**Full suite** (`~/scratch/fullsuite.sh` on `p10a`, 2026-11-03):
+- build: 2861 jobs;
+- no `sorry`;
+- import check: 78 files;
+- axiom audit: 1958 declarations;
+- lemma map: 104 rows;
+- array timing: 6.6 s against the 30 s bound; the closure control timed out;
+- proclimit tests passed;
+- `Test/*.lean`: 0 failures;
+- both mutation checks: PASS.
+
+**Not done in P10a:** `ipp_no`'s positive path test (`∫ log x/(x + 1)`). It needs the executable
+LimitedIntegrate "no" on `ℚ(x)`, and is planned with P10b's path tests (P10.3 item 5).
+
+**Next: P10b's sign-off.** The draft statements are in Appendix H v2: `paramAns_spec`,
+`LStateX.next_agree`, `rtResultantM` and `toPoly_rtResultantM`, S14′ v2, `checkTowerIntegral_up`.
+Before sign-off they need P10b's pre-sign-off checklist: the rule 9c table, degenerate rows
+(including the L-3 forgeries), honest controls, and path coverage. It has not been run yet.
+
 ## P9 status (2026-11-02)
 
 P9 (the parametric RDE on the limited-integration path, option 1) is implemented on branch
