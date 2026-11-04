@@ -33,6 +33,7 @@ TIMED = {
     "Test/CorpusCertificates.lean": 300,       # task-11 budget: 5 min per certificate file
     "Test/ManyLogsCertificates.lean": 300,     # same
     "Test/P10cAccept.lean": None,              # lead's 5-minute bound (documented in the file)
+    "Test/HermiteGcdU.lean": 120,              # v0.5 review M-1: ~5 s with gcdU, > 300 s scaled
 }
 NO_LIMIT = 10 ** 9
 
