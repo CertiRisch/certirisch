@@ -119,18 +119,24 @@ multiplicities and large coefficients (35 s on the hardest member of a
 `integrateRational` (corpus script, CLI) must apply a time limit outside the
 verified code** (`scripts/proclimit.py`).
 
-The tower procedure `Risch.risch` has a known performance limit at level 1 and above
-(v0.5 review M-1, `notes/reviews/2026-11-03-v05.md`; ADR 0005 "P10c status 13"). Its
-Rothstein–Trager resultant is now computed by evaluation and interpolation in `x`
-(`FastResultant`, proved equal to the Euclidean one): about 0.7 s for a degree-6 denominator over
-`ℚ(x)`, where it took about 40 minutes. The remaining bottleneck is the log-part producer's
-dynamic-evaluation gcd (`dynGcd`), when the residues are algebraic (a non-split cubic factor of
-the resultant). It runs Euclid over `ℚ(x)[z]/(R)`, whose coefficients swell the same way. For
-`(t − x)(t² + x)(t³ − 2)` its remainder steps take 0.2 s, 32 s and more than 14 minutes; five of 26 fuzz
-inputs at level 1 still give no answer within 15 minutes. Denominators of degree ≤ 4, rational
-coefficients, or rational residues take seconds. Totality and correctness are proved
-(`risch_correct_logTower`); only the running time is affected. Callers should apply a time limit,
-as above.
+The tower procedure `Risch.risch` is the **verified reference algorithm**. It is meant for small
+and medium inputs (v0.5 review M-1; ADR 0005 "P10c status 13–16"). At level 1 and above its
+arithmetic is nested-field arithmetic over `ℚ(x)`: every operation in `ℚ(x)(t)` normalizes with
+a Euclidean gcd over `ℚ(x)`, and those gcds swell.
+- The resultant (`FastResultant`) and the algebraic part of the log part (a subresultant fast
+  path with a checked fallback) no longer dominate.
+- **Inputs that are still slow:** level-1 integrands whose numerator and denominator in `t` have
+  degree about 8 or more, with coefficients of moderate degree in `x`. In the v0.5 fuzz set these
+  are cases 10, 11 and 26 (for example `t/(t − x)² + 1/(t² + 1)² + …`, or sums of terms such as
+  `1/(t² − 2)`). They give no answer within 15 minutes; case 17 takes about 13 minutes.
+- Smaller inputs take seconds.
+- Totality and correctness are proved (`risch_correct_logTower`); only the running time is
+  affected.
+- **Large inputs are the job of the fast producer** (ADR 0005 task **P14**, after the Phase 3
+  exit). It is unverified, works on integer flat data with fraction-free gcds instead of nested
+  fields, and its answers are checked by the verified certificate checkers.
+
+Until then, callers should apply a time limit, as above.
 
 ## Status
 
