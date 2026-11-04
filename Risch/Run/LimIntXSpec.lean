@@ -20,7 +20,7 @@ open Polynomial Risch.Rde Risch.Linear Matrix
 open scoped Differential
 
 /-- **`solveArrQ`'s solution lies in any subfield containing the right-hand side.** -/
-theorem solveArrQ_inl_mem {K : Type*} [Field K] [DecidableEq K] (S : Subfield K) (ι : ℚ →+* K) :
+theorem solveArrQ_inl_mem_aux {K : Type*} [Field K] [DecidableEq K] (S : Subfield K) (ι : ℚ →+* K) :
     ∀ (m n : ℕ) (B : Array (Array ℚ)) (u : Array K), (∀ i, Arr.toVec m u i ∈ S) →
       ∀ (x : Array K), solveArrQ ι m n B u = .inl x → ∀ j, Arr.toVec n x j ∈ S
   | m, 0, B, u, hu, x, h, j => j.elim0
@@ -40,7 +40,7 @@ theorem solveArrQ_inl_mem {K : Type*} [Field K] [DecidableEq K] (S : Subfield K)
         rw [Arr.toVec_ofFn]
         refine Fin.cases S.zero_mem (fun j => ?_) j
         rw [Fin.cons_succ]
-        exact solveArrQ_inl_mem S ι (m + 1) n _ u hu x' hx' j
+        exact solveArrQ_inl_mem_aux S ι (m + 1) n _ u hu x' hx' j
       · cases h
     · rename_i p _
       split at h
@@ -54,7 +54,7 @@ theorem solveArrQ_inl_mem {K : Type*} [Field K] [DecidableEq K] (S : Subfield K)
           intro i
           rw [Arr.toVec_ofFn]
           exact S.sub_mem (hu _) (S.mul_mem (hι _) (hu _))
-        have ih := solveArrQ_inl_mem S ι m n _ _ hu' x' hx'
+        have ih := solveArrQ_inl_mem_aux S ι m n _ _ hu' x' hx'
         rw [Arr.toVec_ofFn]
         refine Fin.cases ?_ (fun j => ?_) j
         · rw [Fin.cons_zero]
@@ -63,6 +63,13 @@ theorem solveArrQ_inl_mem {K : Type*} [Field K] [DecidableEq K] (S : Subfield K)
         · rw [Fin.cons_succ]
           exact ih j
       · cases h
+
+/-- **`solveArrQ`'s solution lies in `S`** (Appendix I v2, signed off; binder names as signed off,
+v0.5 review L-2). -/
+theorem solveArrQ_inl_mem {K : Type*} [Field K] [DecidableEq K] (S : Subfield K) (ι : ℚ →+* K)
+    (m n : ℕ) (B : Array (Array ℚ)) (u : Array K) (hu : ∀ i, Arr.toVec m u i ∈ S)
+    (x : Array K) (h : solveArrQ ι m n B u = .inl x) : ∀ j, Arr.toVec n x j ∈ S :=
+  solveArrQ_inl_mem_aux S ι m n B u hu x h
 
 /-- `mapM` in `Option` when every entry has a value. -/
 theorem List.mapM_option_eq_some {α β : Type*} (f : α → Option β) (g : α → β) :

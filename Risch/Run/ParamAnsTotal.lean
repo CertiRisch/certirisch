@@ -18,7 +18,7 @@ open Polynomial Risch.Rde
 open scoped Differential
 
 /-- **The level-below answer always exists** (Appendix H v5, signed off). -/
-theorem paramAns_isSome : {n : ℕ} → (T : Tower n) → T.IsLogTower → IsRegularTower T →
+theorem paramAns_isSome_aux : {n : ℕ} → (T : Tower n) → T.IsLogTower → IsRegularTower T →
     {M : ℕ} → (g : Fin M → Lvl n) → (paramAns T g).isSome
   | 0, .base, _, _, M, g => by
     classical
@@ -54,7 +54,7 @@ theorem paramAns_isSome : {n : ℕ} → (T : Tower n) → T.IsLogTower → IsReg
     have hreg' : IsRegularTower T := IsRegularTower.of_snoc hreg
     have hsome : ∀ M' (y : Fin M' → Lvl n), ∃ a, paramAns T y = some a ∧
         ansCheckX 0 y a = true := fun M' y => by
-      obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (paramAns_isSome T hT' hreg' y)
+      obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (paramAns_isSome_aux T hT' hreg' y)
       exact ⟨a, ha, (ansCheckX_iff _ _ _).mpr (paramAns_check T hT' hreg' y a ha)⟩
     have horacle : ∀ M' (y : Fin M' → Lvl n) a, paramAns T y = some a →
         (ParamRdeAns.map (emb C n) a).Spans 0 (fun l => emb C n (y l)) := fun M' y a ha => by
@@ -65,6 +65,12 @@ theorem paramAns_isSome : {n : ℕ} → (T : Tower n) → T.IsLogTower → IsReg
       (pipeline_isSome (emb C n) (fun x => emb_D C T x) (T.D u / u)
         (MO_log_not_deriv hreg C) (MO_log_noNewConstants hreg C) _ hsome horacle g)
   | _, .snoc _ (.exp _), hT, _, _, _ => absurd hT id
+
+/-- **The level-below answer always exists on regular log towers** (Appendix H v5, signed off;
+binder names as signed off, v0.5 review L-2). -/
+theorem paramAns_isSome {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
+    {M : ℕ} (g : Fin M → Lvl n) : (paramAns T g).isSome :=
+  paramAns_isSome_aux T hT hreg g
 
 variable {n : ℕ}
 

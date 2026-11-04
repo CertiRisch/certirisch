@@ -74,7 +74,7 @@ theorem lvlToRat_ratCast : (n : ℕ) → (q : ℚ) → lvlToRat n (q : Lvl n) = 
     exact lvlToRat_ratCast n q
 
 /-- **Sound** (Appendix I v2 §1): a read rational is the element. -/
-theorem lvlToRat_sound : (n : ℕ) → (a : Lvl n) → (q : ℚ) → lvlToRat n a = some q →
+theorem lvlToRat_sound_aux : (n : ℕ) → (a : Lvl n) → (q : ℚ) → lvlToRat n a = some q →
     a = (q : Lvl n)
   | 0, a, q, h => by
     change ToRat.toRat? (K := Frac ℚ) a = some q at h
@@ -91,12 +91,18 @@ theorem lvlToRat_sound : (n : ℕ) → (a : Lvl n) → (q : ℚ) → lvlToRat n 
       at h
     simp only [ToRat.toRat?] at h
     split_ifs at h with hdeg
-    have hq := lvlToRat_sound n _ q h
+    have hq := lvlToRat_sound_aux n _ q h
     change (a : Frac (Lvl n)) = ((q : Lvl (n + 1)) : Frac (Lvl n))
     apply Frac.toRF_injective
     rw [Frac.toRF_of_natDegree_zero (K := Lvl n) a hdeg.1 hdeg.2, hq]
     change _ = Frac.toRF ((q : Frac (Lvl n)))
     rw [Frac.toRF_ratCast, map_ratCast]
+
+/-- **The reader is sound** (Appendix I v2, signed off; binder names as signed off, v0.5 review
+L-2). -/
+theorem lvlToRat_sound (n : ℕ) (a : Lvl n) (q : ℚ) (h : lvlToRat n a = some q) :
+    a = (q : Lvl n) :=
+  lvlToRat_sound_aux n a q h
 
 end Run
 
