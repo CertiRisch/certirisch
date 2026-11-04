@@ -105,7 +105,14 @@ import Risch.Run.Residue
 import Risch.Run.Risch
 import Risch.Run.Question
 import Risch.Exp.Stages
+import Risch.Exp.ElemForm0
 import Risch.Exp.Cancel
+import Risch.Exp.PolyStages
+import Risch.Exp.AnsOk
+import Risch.Exp.Spec.CancelExpSpec
+import Risch.Exp.Spec.IntExpSpec
+import Risch.Exp.Spec.BoundSpec
+import Risch.Exp.Spec.SpecialDenomSpec
 import Risch.Run.RischSound
 import Risch.Run.RootSum
 import Risch.Run.Run
