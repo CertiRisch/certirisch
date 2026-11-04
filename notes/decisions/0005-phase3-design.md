@@ -3544,11 +3544,12 @@ input, 900 s cap; `~/scratch/fuzz-0505/results.sorted.txt`): **the same answers 
 | `readMonic`, `sqfreeQ`, rational roots (`2`, `−1/2`) | 50 ms |
 | the two rational logs (`gcdU d (a − c·B)`) | 50 ms, 86 ms |
 | `restQ`: the cubic factor of `R` (algebraic residues) | 1 ms |
-| **`dynGcd`** over `ℚ(x)[z]/(cubic)` on `(d, a − z·B)` (`t`-lengths 7, 6) | **> 19 min** (stopped) |
+| **`dynGcd`** over `ℚ(x)[z]/(cubic)` on `(d, a − z·B)` (`t`-lengths 7, 6) | **> 19 min** (stopped; a second run, step by step, below) |
 
 Inside `dynGcd`, the Euclidean remainder steps over `K[z]/(R)`, `K = ℚ(x)`:
 - step 0: 0.23 s, the remainder's coefficients go from `x`-degree 2 to **8**;
-- step 1: did not finish in **15 minutes** (stopped).
+- step 1: 31.8 s, `x`-degree **21**;
+- step 2: did not finish in **14 minutes** (stopped; the run's 15-minute total minus steps 0–1).
 
 This is the same coefficient swell as the resultant's (status 12), now in the log-part
 producer's dynamic-evaluation gcd. Cases 10, 11, 17 and 26 were not profiled; they share the

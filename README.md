@@ -126,7 +126,7 @@ Rothstein–Trager resultant is now computed by evaluation and interpolation in 
 `ℚ(x)`, where it took about 40 minutes. The remaining bottleneck is the log-part producer's
 dynamic-evaluation gcd (`dynGcd`), when the residues are algebraic (a non-split cubic factor of
 the resultant). It runs Euclid over `ℚ(x)[z]/(R)`, whose coefficients swell the same way. For
-`(t − x)(t² + x)(t³ − 2)` its second remainder step did not finish in 15 minutes; five of 26 fuzz
+`(t − x)(t² + x)(t³ − 2)` its remainder steps take 0.2 s, 32 s and more than 14 minutes; five of 26 fuzz
 inputs at level 1 still give no answer within 15 minutes. Denominators of degree ≤ 4, rational
 coefficients, or rational residues take seconds. Totality and correctness are proved
 (`risch_correct_logTower`); only the running time is affected. Callers should apply a time limit,
