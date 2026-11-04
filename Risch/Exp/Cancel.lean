@@ -124,6 +124,38 @@ noncomputable def cancelExpStage {Q : Type*} (ask : k → Q) (η₀ b : k) (ansb
     | .undecided qs => .undecided (ask b :: qs)
     | o => o
 
+set_option linter.unusedVariables false in
+/-- **CancelExp's yes-branch integration** (U4): for `b = Dz/z + m·η₀`, `D(z·tᵐ·q) = z·tᵐ·c`,
+integrated coefficientwise (`rde` for exponent `i + m ≠ 0`, `deriv` for `i + m = 0`); the free
+constant is `0`; then `deg q ≤ n` is tested (a failure is a correct "no", review 2 I-4). -/
+noncomputable def intExp {Q : Type*} (η₀ b : k) (m : ℤ) (z : k) (rde : k → k → Ans3 k Q)
+    (deriv : k → Ans3 k Q) (c : k[X]) (n : ℤ) : Ans3 k[X] Q :=
+  let coef (i : ℕ) : Ans3 k Q :=
+    if c.coeff i = 0 then .some 0 else
+    if (i : ℤ) + m = 0 then deriv (z * c.coeff i)
+    else rde ((((i : ℤ) + m : ℤ) : k) * η₀) (z * c.coeff i)
+  match Ans3.all ((List.range (c.natDegree + 1)).map coef) with
+  | .some vs =>
+    let q := ∑ i ∈ Finset.range (c.natDegree + 1), C (vs.getD i 0 / z) * X ^ i
+    if q = 0 ∨ (q.natDegree : ℤ) ≤ n then .some q else .none
+  | .none => .none
+  | .undecided qs => .undecided qs
+
+/-- **`b = 0`: `Dq = c` in `k[t]`** (§5.12, p.175). -/
+noncomputable def cancelExpZero {Q : Type*} (η₀ : k) (rde : k → k → Ans3 k Q)
+    (deriv : k → Ans3 k Q) (c : k[X]) (n : ℤ) : SolOutU k[X] Q :=
+  if c = 0 then .sol 0 else
+  if n < (c.natDegree : ℤ) then .no else
+  let coef (i : ℕ) : Ans3 k Q :=
+    if c.coeff i = 0 then .some 0 else
+    if i = 0 then deriv (c.coeff 0) else rde ((i : k) * η₀) (c.coeff i)
+  match Ans3.all ((List.range (c.natDegree + 1)).map coef) with
+  | .some vs =>
+    let q := ∑ i ∈ Finset.range (c.natDegree + 1), C (vs.getD i 0) * X ^ i
+    if (𝒟 (C η₀ * X)) q = c then .sol q else .reject
+  | .none => .no
+  | .undecided qs => .undecided qs
+
 end Model
 
 /-! ## Executable -/
@@ -179,6 +211,38 @@ def cancelExpStageX {Q : Type*} (ask : K → Q) (η₀ b : K) (ansb : ExpLogDeri
     | .no => .undecided [ask b]
     | .undecided qs => .undecided (ask b :: qs)
     | o => o
+
+set_option linter.unusedVariables false in
+/-- `intExp`, executable. -/
+def intExpX {Q : Type*} (η₀ b : K) (m : ℤ) (z : K) (rde : K → K → Ans3 K Q)
+    (deriv : K → Ans3 K Q) (c : Poly K) (n : ℤ) : Ans3 (Poly K) Q :=
+  let coef (i : ℕ) : Ans3 K Q :=
+    if c.coeff i = 0 then .some 0 else
+    if (i : ℤ) + m = 0 then deriv (z * c.coeff i)
+    else rde ((((i : ℤ) + m : ℤ) : K) * η₀) (z * c.coeff i)
+  match Ans3.all ((List.range (c.natDegree + 1)).map coef) with
+  | .some vs =>
+    let q := ∑ i ∈ Finset.range (c.natDegree + 1),
+      CompPoly.CPolynomial.C (vs.getD i 0 / z) * CompPoly.CPolynomial.X ^ i
+    if q = 0 ∨ (q.natDegree : ℤ) ≤ n then .some q else .none
+  | .none => .none
+  | .undecided qs => .undecided qs
+
+/-- `cancelExpZero`, executable. -/
+def cancelExpZeroX {Q : Type*} (η₀ : K) (rde : K → K → Ans3 K Q)
+    (deriv : K → Ans3 K Q) (c : Poly K) (n : ℤ) : SolOutU (Poly K) Q :=
+  if c = 0 then .sol 0 else
+  if n < (c.natDegree : ℤ) then .no else
+  let coef (i : ℕ) : Ans3 K Q :=
+    if c.coeff i = 0 then .some 0 else
+    if i = 0 then deriv (c.coeff 0) else rde ((i : K) * η₀) (c.coeff i)
+  match Ans3.all ((List.range (c.natDegree + 1)).map coef) with
+  | .some vs =>
+    let q := ∑ i ∈ Finset.range (c.natDegree + 1),
+      CompPoly.CPolynomial.C (vs.getD i 0) * CompPoly.CPolynomial.X ^ i
+    if dPolyX η₀ q = c then .sol q else .reject
+  | .none => .no
+  | .undecided qs => .undecided qs
 
 end Exec
 
@@ -265,6 +329,57 @@ theorem cancelExpStageX_agree {Q : Type*} (ask : K → Q) (η₀ b : K) (ansb : 
     rw [← hloop]
     generalize cancelExpLoopX η₀ b rde (c.natDegree + 2) c n 0 = r
     cases r <;> rfl
+
+lemma toPoly_sum_C_mul_X_pow (N : ℕ) (g : ℕ → K) :
+    τ (∑ i ∈ Finset.range N, CompPoly.CPolynomial.C (g i) * CompPoly.CPolynomial.X ^ i) =
+      ∑ i ∈ Finset.range N, C (g i) * X ^ i := by
+  rw [← CompPoly.CPolynomial.toPolyRingHom_apply, map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_mul, map_pow, CompPoly.CPolynomial.toPolyRingHom_apply,
+    CompPoly.CPolynomial.toPolyRingHom_apply, CompPoly.CPolynomial.C_toPoly,
+    CompPoly.CPolynomial.X_toPoly]
+
+/-- **`intExpX` computes `intExp`.** -/
+theorem intExpX_agree {Q : Type*} (η₀ b : K) (m : ℤ) (z : K) (rde : K → K → Ans3 K Q)
+    (deriv : K → Ans3 K Q) (c : Poly K) (n : ℤ) :
+    (intExpX η₀ b m z rde deriv c n).map τ = intExp η₀ b m z rde deriv (τ c) n := by
+  unfold intExpX intExp
+  simp only [← CompPoly.CPolynomial.natDegree_toPoly, ← CompPoly.CPolynomial.coeff_toPoly]
+  generalize Ans3.all _ = r
+  cases r with
+  | some vs =>
+    dsimp only
+    rw [← toPoly_sum_C_mul_X_pow]
+    have h0 := CompPoly.CPolynomial.toPoly_eq_zero_iff
+      (∑ i ∈ Finset.range (c.natDegree + 1),
+        CompPoly.CPolynomial.C (vs.getD i 0 / z) * CompPoly.CPolynomial.X ^ i)
+    simp only [← CompPoly.CPolynomial.natDegree_toPoly, h0]
+    split_ifs <;> rfl
+  | none => rfl
+  | undecided qs => rfl
+
+/-- **`cancelExpZeroX` computes `cancelExpZero`.** -/
+theorem cancelExpZeroX_agree {Q : Type*} (η₀ : K) (rde : K → K → Ans3 K Q)
+    (deriv : K → Ans3 K Q) (c : Poly K) (n : ℤ) :
+    (cancelExpZeroX η₀ rde deriv c n).map τ = cancelExpZero η₀ rde deriv (τ c) n := by
+  have hc : (τ c = 0) ↔ c = 0 := CompPoly.CPolynomial.toPoly_eq_zero_iff c
+  unfold cancelExpZeroX cancelExpZero
+  simp only [← CompPoly.CPolynomial.natDegree_toPoly, ← CompPoly.CPolynomial.coeff_toPoly, hc]
+  split_ifs
+  · rfl
+  · rfl
+  · generalize Ans3.all _ = r
+    cases r with
+    | some vs =>
+      dsimp only
+      rw [← toPoly_sum_C_mul_X_pow, ← toPoly_dPolyX]
+      have he := (CompPoly.CPolynomial.toPoly_inj (p := dPolyX η₀ (∑ i ∈ Finset.range
+        (c.natDegree + 1), CompPoly.CPolynomial.C (vs.getD i 0) * CompPoly.CPolynomial.X ^ i))
+        (q := c))
+      simp only [he]
+      split_ifs <;> rfl
+    | none => rfl
+    | undecided qs => rfl
 
 end Agree
 

@@ -53,3 +53,24 @@ def isSol (o : SolOutU (Poly ℚ) Unit) (q : Poly ℚ) : Bool :=
   | .reject => true | _ => false
 
 end Risch.Test.ExpCancel
+
+namespace Risch.Test.ExpCancel2
+open Risch Risch.Exp CompPoly
+local instance : Differential ℚ := ⟨0⟩
+def rdeQ (β γ : ℚ) : Ans3 ℚ Unit :=
+  if β = 0 then (if γ = 0 then .some 0 else .none) else .some (γ / β)
+def derivQ (γ : ℚ) : Ans3 ℚ Unit := if γ = 0 then .some 0 else .none
+def P (l : List ℚ) : Poly ℚ := (l.zipIdx.map fun (c, i) => CPolynomial.C c * CPolynomial.X ^ i).sum
+def isSome' (o : Ans3 (Poly ℚ) Unit) (q : Poly ℚ) : Bool :=
+  match o with | .some q' => decide (q' = q) | _ => false
+-- `intExpX`, `m = 1`: `q = (3/2)θ`; `m = −1`, `c = 3θ`: no (`3 = Dv` fails); `c = 3`: `q = −3`
+#guard isSome' (intExpX 1 1 1 1 rdeQ derivQ (P [0, 3]) 1) (P [0, 3 / 2])
+#guard match intExpX 1 (-1) (-1) 1 rdeQ derivQ (P [0, 3]) 1 with | .none => true | _ => false
+#guard isSome' (intExpX 1 (-1) (-1) 1 rdeQ derivQ (P [3]) 0) (P [-3])
+-- `cancelExpZeroX`: `Dq = 3θ` ⇒ `3θ`; `Dq = 3θ + 2` ⇒ no; bound `0` ⇒ no; lying `deriv` ⇒ reject
+#guard match cancelExpZeroX 1 rdeQ derivQ (P [0, 3]) 1 with
+  | .sol q => decide (q = P [0, 3]) | _ => false
+#guard match cancelExpZeroX 1 rdeQ derivQ (P [2, 3]) 1 with | .no => true | _ => false
+#guard match cancelExpZeroX 1 rdeQ derivQ (P [0, 3]) 0 with | .no => true | _ => false
+#guard match cancelExpZeroX 1 rdeQ (fun _ => .some 5) (P [2, 3]) 1 with | .reject => true | _ => false
+end Risch.Test.ExpCancel2
