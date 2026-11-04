@@ -1,5 +1,6 @@
 import Risch.Exp.Stages
 import Risch.Run.Run
+import Risch.Rational.RationalRoots
 
 /-!
 # P11a item 3: the element-form question at `j = 0` (`ℚ(x)`, `D = d/dx`)
@@ -17,7 +18,11 @@ level 0 `m` is always determined):
    over `ℤ`). Then `z = ∏ gcd(d, a − n·d′)ⁿ`, and `β = Dz/z` is **checked** before the answer
    `yes m z`.
 
-Unverified producer: a `yes` is checked by every stage (`yesOk`). The correctness of its `no`
+Unverified producer: a `yes` is checked by every stage (`yesOk`). The residues are found by the fast
+root finder only when it accounts for every root of the squarefree `Rq` (strong check);
+otherwise by the **complete** `Poly.rationalRoots` (`mem_rationalRoots_of_eval_eq_zero`). With the
+fast finder alone the procedure gave a wrong `no` on residues `1, 1 + P` congruent mod every small
+prime (`Test/ElemForm0Cex.lean`, found while proving `elemForm0_no`). The correctness of its `no`
 (`elemForm0_no`) is a separate proof. A failing internal check gives `undecided`, never `no`.
 -/
 
@@ -70,7 +75,8 @@ def elemForm0 (η α : Lvl 0) : ExpLogDerivAns (Lvl 0) :=
     else
     let R := rtResultantF a (CPolynomial.derivative d) d
     let Rq := CPolynomial.divR R (CPolynomial.gcdU R (CPolynomial.derivative R))
-    let rts := Poly.fastRationalRoots Rq
+    let fast := Poly.fastRationalRoots Rq
+    let rts := if fast.length = Rq.natDegree then fast else Poly.rationalRoots Rq
     if rts.length ≠ Rq.natDegree ∨ rts.any (fun n => n.den ≠ 1) then .no else
     let fac (n : ℚ) : Lvl 0 := Run.ofP (CPolynomial.gcdU d (a - CPolynomial.C n * CPolynomial.derivative d))
     let z : Lvl 0 := rts.foldl (fun (acc : Lvl 0) (n : ℚ) => acc * fac n ^ n.num) 1
