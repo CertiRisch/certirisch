@@ -38,6 +38,7 @@ theorem readMonic_isSome {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (R : 
 
 /-- **Hermite's denominator is monic** (Appendix I v2 §5, signed off): it is reduced. -/
 theorem logInputs_den_monic {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K]
+    [FastResultant K]
     [Differential K] (η₀ : K) (f : Frac K) : (logInputs η₀ f).2.2.1.leadingCoeff = 1 := by
   have hred : (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).2.1.IsReduced :=
     (RatFn.hermiteReduceM_isReduced _ _).2.1

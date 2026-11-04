@@ -50,7 +50,7 @@ section Data
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K] [Differential K]
 
 /-- The stage's `R` is nonzero and nonzero at `0`. -/
-theorem logInputs_R_ne (η₀ : K) (f : Frac K) :
+theorem logInputs_R_ne [FastResultant K] (η₀ : K) (f : Frac K) :
     (logInputs η₀ f).2.2.2 ≠ 0 ∧ (logInputs η₀ f).2.2.2.eval 0 ≠ 0 := by
   by_cases h1 : 1 ≤ (logInputs η₀ f).2.2.1.natDegree
   · have h0 := logInputs_eval_zero η₀ f h1
@@ -67,7 +67,7 @@ theorem logInputs_R_ne (η₀ : K) (f : Frac K) :
 
 /-- **The data of the log part** (for a sound reader): the read monic part `Rm`, its squarefree
 part and the rest are monic, squarefree and nonzero at `0`; a nonconstant rest needs `deg d ≥ 1`. -/
-theorem logPart_data (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
+theorem logPart_data [FastResultant K] (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
     (η₀ : K) (f : Frac K) (Rm : Poly ℚ) (hRm : readMonic (logInputs η₀ f).2.2.2 = some Rm) :
     (restQ (sqfreeQ Rm)).leadingCoeff = 1 ∧
       Squarefree (CompPoly.CPolynomial.toPoly (restQ (sqfreeQ Rm))) ∧
@@ -158,7 +158,7 @@ theorem logPartB_logs (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (a B d R :
       cases hr; rfl
 
 /-- **The rational logs have `c ≠ 0`, `u ≠ 0`** (Appendix I v2 §5, signed off; M-4). -/
-theorem logPartB_logs_ne_zero (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
+theorem logPartB_logs_ne_zero [FastResultant K] (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
     (η₀ : K) (f : Frac K) (Rs : Poly ℚ → List (Poly ℚ)) (logs : List (ℚ × Frac K))
     (roots : List (RootSumG (Frac K)))
     (h : logPartB η₀ Rs (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
@@ -190,7 +190,7 @@ theorem logPartB_logs_ne_zero (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = s
     exact hg hT
 
 /-- **The log part's root sums pass `rootOkG`** (for a sound reader). -/
-theorem logPartB_roots_ok (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
+theorem logPartB_roots_ok [FastResultant K] (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
     (η₀ : K) (f : Frac K) (Rs : Poly ℚ → List (Poly ℚ)) (logs : List (ℚ × Frac K))
     (roots : List (RootSumG (Frac K)))
     (h : logPartB η₀ Rs (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
@@ -228,7 +228,7 @@ end Data
 /-- **The log part succeeds** once the residue test passed (generic form of `logPartB_isSome`):
 over a field whose rationals are read soundly and completely, and whose `readMonic` succeeds on
 every nonzero `R` passing `monicConstB`. -/
-theorem logPartB_isSome_gen {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K]
+theorem logPartB_isSome_gen {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K] [FastResultant K]
     [Differential K]
     (hrat : ∀ R : Poly ℚ, R ≠ 0 → ∀ G : Poly K, G.leadingCoeff = 1 → G ∣ toK K R →
       ∃ Gq : Poly ℚ, G = toK K Gq)

@@ -222,7 +222,7 @@ theorem psiF_logTerm (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ :
 /-- **M-3 (a), generic model**: for a sound reader and a differential embedding into a field `k`
 with algebraically closed constants and no new constants in `k(t)`, the remainder after the log
 part is a polynomial. -/
-theorem logRem_mem_range_gen (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
+theorem logRem_mem_range_gen [FastResultant K] (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
     (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (hC : ConstantsAlgClosed k) (η₀ : K)
     (hnc : ModelNoNewConstants (Polynomial.C (φ η₀))) (f : Frac K)
     (Rs : Poly ℚ → List (Poly ℚ)) (logs : List (ℚ × Frac K)) (roots : List (RootSumG (Frac K)))

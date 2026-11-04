@@ -50,13 +50,14 @@ instance : Field BadQ := inferInstanceAs (Field ℚ)
 instance : DecidableEq BadQ := inferInstanceAs (DecidableEq ℚ)
 instance : CharZero BadQ := inferInstanceAs (CharZero ℚ)
 instance : ToRat BadQ := ⟨fun x => if (x : ℚ) = -1 / 8 then none else some x⟩
+instance : FastResultant BadQ := ⟨Poly.resultantMN, fun _ _ _ _ _ _ => rfl⟩
 
 /-- F1 of the review: `1/(x²−2) + 1/((x−1)²−2) + 1/(x²−3)` over `K`. -/
 def F1 (K : Type) [Field K] [DecidableEq K] : Frac K :=
   let x : Frac K := Frac.X
   1 / (x ^ 2 - 2) + 1 / ((x - 1) ^ 2 - 2) + 1 / (x ^ 2 - 3)
 
-def run (K : Type) [Field K] [DecidableEq K] [CharZero K] [ToRat K]
+def run (K : Type) [Field K] [DecidableEq K] [CharZero K] [ToRat K] [FastResultant K]
     (Rs : Poly ℚ → List (Poly ℚ)) : Bool :=
   letI : Differential K := ⟨0⟩
   let I := logInputs (1 : K) (F1 K)

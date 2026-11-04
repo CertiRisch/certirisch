@@ -13,7 +13,7 @@ P10c, Appendix I v2 §8)
 namespace Risch.Run
 
 /-- **One log level never fails** if its stages, its IPP loop and the level below never do. -/
-theorem stepRunG_total {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K]
+theorem stepRunG_total {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K] [FastResultant K]
     [Differential K] (η₀ : K) (LI : K → LIAnswer K) (down : K → RunResG K) (f : Frac K)
     (hs : logStage η₀ f ≠ .err)
     (hipp : ∀ p : Poly K, ippLoop η₀ LI (p.natDegree + 1) p 0 ≠ .err)

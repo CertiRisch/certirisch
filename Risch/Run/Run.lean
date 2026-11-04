@@ -2,6 +2,7 @@ import Risch.Run.Residue
 import Risch.Run.S14
 import Risch.Rational.FastRoots
 import Risch.Run.ToRat
+import Risch.Run.FastResultant
 
 /-!
 # The executable run on log towers (ADR 0005 P10b)
@@ -300,13 +301,14 @@ def logPartB [ToRat K] (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (a B d R 
     ((factorsOf rest (Rs rest)).mapM fun Ri => rootSumsB η₀ a B d Ri.natDegree Ri).map
       fun rss => (logs, rss.flatten)
 
-/-- The stage's data `(a, B, d, R)`. -/
-def logInputs (η₀ : K) (f : Frac K) : Poly K × Poly K × Poly K × Poly K :=
+/-- The stage's data `(a, B, d, R)`. The resultant is computed by `rtResultantF`
+(`FastResultant`; equal to `rtResultantM` by `rtResultantF_eq`, "P10c status 13"). -/
+def logInputs [FastResultant K] (η₀ : K) (f : Frac K) : Poly K × Poly K × Poly K × Poly K :=
   let η : Poly K := CPolynomial.C η₀
   let ghr := RatFn.hermiteReduceM η f.1
   let qad := residueInputsX ghr.2.1
   let B := Poly.polyDM η qad.2.2
-  (qad.2.1, B, qad.2.2, rtResultantM qad.2.1 B qad.2.2)
+  (qad.2.1, B, qad.2.2, rtResultantF qad.2.1 B qad.2.2)
 
 /-- The remainder after Hermite and the log part. -/
 def logRem (η₀ : K) (f : Frac K) (logs : List (ℚ × Frac K)) (roots : List (RootSumG (Frac K))) :
@@ -353,6 +355,7 @@ end IPP
 section Step
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K]
+  [FastResultant K]
 
 /-- The result of the stages before IPP. -/
 inductive LogRes (K : Type) [Field K] [DecidableEq K] where
