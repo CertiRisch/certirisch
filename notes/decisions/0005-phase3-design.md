@@ -3465,6 +3465,97 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P11a status 2 (2026-11-04): items 1–5 (stage lemmas, the P8 stages at an exp level, `j = 0`, the exp step, the drivers)
+
+Lead (2026-11-04): continue through items 1–5 without stopping between them.
+
+**1. The stage correctness lemmas: all eleven proved** (`Risch/Exp/Spec/*.lean`).
+- The statements are draft v5's, unchanged, checked character for character.
+- Only the three standard axioms.
+- The proofs were written by four fresh-context agents, each in its own scratch file importing
+  only the stage modules. I verified each independently: `lake env lean`, `#print axioms`, no
+  `sorry`.
+
+| file | statements | Bronstein |
+|---|---|---|
+| `SpecialDenomSpec.lean` | `specialDenomExp_sound`, `_poly`, `_isSome` | Lemmas 6.2.1–6.2.3, Thm 5.1.2 (p.186–190) |
+| `BoundSpec.lean` | `expLogDeriv_m_unique`, `boundExp_sound`, `boundExp_isSome` | Lemma 6.2.2, Lemma 6.3.4 (p.189, 200) |
+| `CancelExpSpec.lean` | `cancelExpStage_spec`, `cancelExpStage_ne_reject` | p.213, Lemma 5.9.1 |
+| `IntExpSpec.lean` | `intExp_spec`, `cancelExpZero_spec`, `cancelExpZero_ne_reject` | p.213, §5.12 |
+
+The agents found some hypotheses unnecessary. The statements are kept as signed off:
+- `hη` in `intExp_spec`, `cancelExpZero_spec` and `cancelExpStage_spec`;
+- `hb0` in `cancelExpStage_spec`;
+- `ha` in `specialDenomExp_sound`.
+
+**2. P8's polynomial stages at an exp level** (`Risch/Exp/PolyStages.lean`).
+- NoCancel1: `noCancel1X_agree`.
+- Executable witnesses whose passing checks are P8's model checks on the image under any
+  differential field hom `φ`: `SpdeEvX.check_map`, `NormalDenomEvX.check_map` and
+  `WeakNormEvX.check_map`.
+- An executable "no positive integer root" check: `noPosIntRootX_iff`.
+- Producers, parameterized by the derivation and the splitting: `spdeWit`, `ndWitG`/`ndWitExp`,
+  `weakNormWitG`/`weakNormWit` (Thm 6.1.1's `q`), `splitWitExp`.
+- Tests: `Test/ExpPolyStages.lean`.
+
+**3. The `j = 0` element-form decision** (`Risch/Exp/ElemForm0.lean`, `elemForm0`).
+- At level 0, `η = Db` always has a nonzero polynomial or non-simple part, so `m` is forced.
+  Review 2 L-4's "free `m`" case does not arise at `j = 0`.
+- **A bug in my producer, found while proving its `no`.**
+  - The fast root finder alone gave a wrong `no` on an input that is in element form: residues
+    `1` and `1 + P`, where `P` is the primorial of the finder's primes.
+  - The proving agent machine-checked it, kept as `Test/ElemForm0Cex.lean`.
+  - Fixed: the fast finder is accepted only when it finds every root of the squarefree `Rq`;
+    otherwise the complete `rationalRoots` runs.
+- `elemForm0_no` (the `no` is correct) is **not yet proved**. The agent's analysis: the three
+  other `no` exits follow from the uniqueness of Hermite's split. That needs a new lemma, that
+  Hermite's `g` is proper.
+- Tests: `Test/ElemForm0.lean`, covering the P11.10 controls.
+
+**4. The exp step** (`Risch/Exp/ExpStep.lean`, `expLogStage`).
+- Hermite with `Dθ = η₀θ`; the residue criterion; the log part (fast path, then `dynGcd`) under
+  the exp derivation (`rootSumOfST tp`); the Laurent remainder (`laurentEntryX`).
+- Tests: `Test/ExpStep.lean`, including E5 computed by the stage and passing `checkTowerIntegral`.
+
+**5. The drivers** (`Risch/Exp/Driver.lean`).
+- **`rdeX`/`derivX`** by recursion on the tower (`rdeD`):
+  - base `ℚ(x)`: weak normalization, normal denominator, `boundBaseX`, SPDE, then NoCancel1 or
+    polynomial integration;
+  - exp levels: weak normalization, normal denominator, `specialDenomExpX` and `boundExpX` with
+    `elemOracle`, SPDE, then NoCancel1 / `cancelExpStageX` (+ `intExpX`) / `cancelExpZeroX`.
+  - A computed `y` is checked by substitution before it is returned.
+- **`runU`:**
+  - `stepExpU` at exp steps: `expLogStage`, `rdeX` per Laurent coefficient, `runUcore` on `a₀`;
+    a definite `no` wins;
+  - `runX` at log steps over log towers;
+  - the P11a guard (`isLogBelowExpB`) gives `notYetImplemented` otherwise.
+- **`rischU`:** the certificate check, and `unknown (parametricLogDeriv qs)`.
+- **P1 proved:** `rischU_undecided_iff`, `rischU_no_iff`, `rischU_int_iff`.
+- **P2 and P3 by definition (`rfl`):** `rdeX_exp`, `derivX_exp`, `runUcore_exp`. Every cited
+  question is `askAt T' b0 α site bound` with `α` computed by a stage, or a lifted one from a
+  recursive call.
+- **End to end** (`Test/RunU.lean`, 49 s; each `int` certificate passes `checkTowerIntegral`):
+  - `∫ x·eˣ = (x − 1)eˣ`, `∫ e^{2x}`, E5, and `∫ (2x+1)eˣe^{x²}` are `int`;
+  - `∫ eˣ/x`, `∫ 1/(eˣ + x)`, `∫ e^{−x²}`, P7.5 §10's `∫ φ` (decided at `j = 0`) and
+    `∫ eˣe^{x²}` (CancelExp's no branch) are **no**;
+  - **the `unknown` channel (E7):** `Dv + (1/2 − θ/φ)v = 1` on `ℚ(x)(eˣ)(e^{eˣ})` cites exactly
+    the degree bound's `α = −1/2` at `j = 1` with bound `0`;
+  - a log-above-exp tower gives `notYetImplemented`.
+
+**Not done (P11a remainder; no sign-off needed except where noted):**
+- **RDEs at a log level below an exp step** (P9's off-path `boundPrim`, `cancelPrimStage`) are
+  not written: `rdeD` answers `err` there. So exp steps over log levels (e.g. `ℚ(x)(log x)(eˣ)`)
+  answer `internalError` today.
+- **The `j ≥ 1` oracle** (Lemma 7.3.1, p.253): `elemOracle` answers `undecided` there.
+- **The `rdeX`/`runU` soundness and totality proofs:** `rdeX_no`, `rdeX_undecided`, `runU_no`,
+  `runU_undecided`, `rdeX_ne_err`, `runU_total`, `runU_int_check`. Also `rde_baseChange` (direct,
+  U3 (a)), `elemForm0_no`, the `expLogStage` lemmas, and agreement for the base-level twins
+  (`noCancel1T`, `boundBaseX`, the SPDE loop).
+- **Switching `risch` to `rischU`** and changing `UnknownReason` (both signed off). This needs
+  `risch_sound`, `risch_correct_logTower` and `risch_ne_unknown_of_logTower` reproved through
+  "`runU = runX` on log towers". Until then the new run sits next to `risch`, which is unchanged.
+- **P11-iff** (scheduled, P11.13).
+
 ## P11a status 1 (2026-11-04): provenance definitions and the first executable exp-level stages
 
 **Lead (2026-11-04):**

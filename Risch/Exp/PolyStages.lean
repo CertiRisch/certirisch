@@ -185,16 +185,19 @@ def splitWitExp (η₀ : K) (d : Poly K) : SplitEvX K :=
   ⟨ds, dn, s, CompPoly.CPolynomial.divR dn s, N, CompPoly.CPolynomial.divR (s ^ N) dn, G.s, G.t,
     CompPoly.CPolynomial.C ((k : K) * η₀)⟩
 
-/-- **The normal-denominator witness** for `Dy + f·y = g` at an exp level (RdeNormalDenominator,
-p.185): `p = gcd(d_n, e_n)`, `h = gcd(e_n, De_n)/gcd(p, Dp)`. -/
-def ndWitExp (η₀ : K) (f g : Frac K) : NormalDenomEvX K :=
-  let η := CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X
-  let sd := splitWitExp η₀ f.1.den
-  let se := splitWitExp η₀ g.1.den
+/-- **The normal-denominator witness** for `Dy + f·y = g` (RdeNormalDenominator, p.185), for a
+derivation `Dt = tp` and a splitting producer: `p = gcd(d_n, e_n)`, `h = gcd(e_n, De_n)/gcd(p, Dp)`. -/
+def ndWitG (tp : Poly K) (split : Poly K → SplitEvX K) (f g : Frac K) : NormalDenomEvX K :=
+  let sd := split f.1.den
+  let se := split g.1.den
   let c₀ := gcdWit sd.dn se.dn
-  let c₁ := gcdWit se.dn (Poly.polyDM η se.dn)
-  let c₂ := gcdWit c₀.g (Poly.polyDM η c₀.g)
+  let c₁ := gcdWit se.dn (Poly.polyDM tp se.dn)
+  let c₂ := gcdWit c₀.g (Poly.polyDM tp c₀.g)
   ⟨sd, se, c₀, c₁, c₂, CompPoly.CPolynomial.divR c₁.g c₂.g⟩
+
+/-- The normal-denominator witness at an exp level. -/
+def ndWitExp (η₀ : K) (f g : Frac K) : NormalDenomEvX K :=
+  ndWitG (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X) (splitWitExp η₀) f g
 
 /-! ## "No positive integer root", executable -/
 
@@ -298,18 +301,19 @@ theorem WeakNormEvX.check_map [FastResultant K] [Differential L] [CharZero L] (�
       pm φ e.A * pm φ e.rs.qa + pm φ e.B * Differential.mapCoeffs (pm φ e.rs.qa)
     rw [← pm_toK φ, h8, pm_add, pm_mul, pm_mul, pm_dz φ hD]
 
-/-- The weak-normality witness for `f` (unverified producer; `WeakNormEvX.check` decides). -/
-def weakNormEvFor [FastResultant K] [ToRat K] (η₀ : K) (f : Frac K) : WeakNormEvX K :=
-  let η := CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X
-  let sp := splitWitExp η₀ f.1.den
-  let g1 := gcdWit sp.dn (Poly.polyDM η sp.dn)
+/-- The weak-normality witness for `f` (unverified producer; `WeakNormEvX.check` decides), for
+`Dt = tp` and a splitting producer. -/
+def weakNormEvForG [FastResultant K] [ToRat K] (tp : Poly K) (split : Poly K → SplitEvX K)
+    (f : Frac K) : WeakNormEvX K :=
+  let sp := split f.1.den
+  let g1 := gcdWit sp.dn (Poly.polyDM tp sp.dn)
   let g2 := gcdWit g1.qa g1.g
   let d₁ := g2.qa
   let c := CompPoly.CPolynomial.divR f.1.den d₁
   let bz := gcdWit c d₁
   let a := CompPoly.CPolynomial.modU (bz.s * f.1.num) d₁
   let b := CompPoly.CPolynomial.divR (f.1.num - a * c) d₁
-  let r := rtResultantF a (Poly.polyDM η d₁) d₁
+  let r := rtResultantF a (Poly.polyDM tp d₁) d₁
   let rs := gcdWit r (CompPoly.CPolynomial.derivative r)
   let gk := gcdWit rs.qa (dz rs.qa)
   let r₀ := (readMonic gk.g).getD 1
@@ -317,15 +321,23 @@ def weakNormEvFor [FastResultant K] [ToRat K] (η₀ : K) (f : Frac K) : WeakNor
 
 /-- **Weak normalization** (Thm 6.1.1, unverified producer): `q` and the witness for
 `f − Dq/q`, with `q = ∏ gcd(a − n·Dd₁, d₁)ⁿ` over the positive integer roots `n` of `r₀`. -/
-def weakNormWit [FastResultant K] [ToRat K] (η₀ : K) (f : Frac K) : Poly K × WeakNormEvX K :=
-  let η := CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X
-  let e := weakNormEvFor η₀ f
+def weakNormWitG [FastResultant K] [ToRat K] (tp : Poly K) (split : Poly K → SplitEvX K)
+    (f : Frac K) : Poly K × WeakNormEvX K :=
+  let e := weakNormEvForG tp split f
   let ns : List ℚ := (Poly.fastRationalRoots e.r₀).filter fun (n : ℚ) => decide (0 < n ∧ n.den = 1)
   if ns.isEmpty then (1, e) else
   let d₁ := e.g2.qa
   let q := ns.foldl (fun (acc : Poly K) (n : ℚ) => acc * CompPoly.CPolynomial.gcdU
-    (e.a - CompPoly.CPolynomial.C (n : K) * Poly.polyDM η d₁) d₁ ^ n.num.toNat) 1
-  let f' := f - Run.ofP (Poly.polyDM η q) / Run.ofP q
-  (q, weakNormEvFor η₀ f')
+    (e.a - CompPoly.CPolynomial.C (n : K) * Poly.polyDM tp d₁) d₁ ^ n.num.toNat) 1
+  let f' := f - Run.ofP (Poly.polyDM tp q) / Run.ofP q
+  (q, weakNormEvForG tp split f')
+
+/-- The weak-normality witness at an exp level. -/
+def weakNormEvFor [FastResultant K] [ToRat K] (η₀ : K) (f : Frac K) : WeakNormEvX K :=
+  weakNormEvForG (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X) (splitWitExp η₀) f
+
+/-- Weak normalization at an exp level. -/
+def weakNormWit [FastResultant K] [ToRat K] (η₀ : K) (f : Frac K) : Poly K × WeakNormEvX K :=
+  weakNormWitG (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X) (splitWitExp η₀) f
 
 end Risch.Exp
