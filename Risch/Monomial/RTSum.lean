@@ -98,4 +98,44 @@ theorem rothsteinTrager_sum (η : k[X]) {a d : k[X]}
       hqd (h.trans (hUd c)))
 
 
+/-- **The same with monic gcds**: normalizing each gcd changes its log-derivative by `μ′/μ` with
+`μ ∈ k`, a polynomial. -/
+theorem rothsteinTrager_sum_normalize (η : k[X]) {a d : k[X]}
+    (hd : IsNormalPoly η d) (S : Finset k)
+    (hS : ∀ q : k[X], Irreducible q → q ∣ d → ∃ c ∈ S, q ∣ a - C c * (𝒟 η) d) :
+    ι a / ι d - ∑ c ∈ S, RatFunc.C c *
+        (monomialDerivation (ι η) (ι (normalize (EuclideanDomain.gcd d (a - C c * (𝒟 η) d)))) /
+          ι (normalize (EuclideanDomain.gcd d (a - C c * (𝒟 η) d)))) ∈
+      (algebraMap k[X] (RatFunc k)).range := by
+  have h := rothsteinTrager_sum η hd S hS
+  have hd0 : d ≠ 0 := hd.ne_zero
+  set U : k → k[X] := fun c => EuclideanDomain.gcd d (a - C c * (𝒟 η) d) with hU
+  have hU0 : ∀ c, U c ≠ 0 := fun c h0 => hd0 (EuclideanDomain.gcd_eq_zero_iff.mp h0).1
+  -- each normalized term differs by a constant of `k`
+  have key : ∀ c, monomialDerivation (ι η) (ι (normalize (U c))) / ι (normalize (U c)) =
+      monomialDerivation (ι η) (ι (U c)) / ι (U c) +
+        algebraMap k (RatFunc k) ((↑(normUnit (U c).leadingCoeff) : k)′ /
+          (↑(normUnit (U c).leadingCoeff) : k)) := by
+    intro c
+    set μ : k := ↑(normUnit (U c).leadingCoeff)
+    have hμ : μ ≠ 0 := Units.ne_zero _
+    have hn : normalize (U c) = U c * C μ := by rw [normalize_apply, coe_normUnit]
+    have hx : ι (U c) ≠ 0 := RatFunc.algebraMap_ne_zero (hU0 c)
+    have hy : algebraMap k (RatFunc k) μ ≠ 0 := (_root_.map_ne_zero _).mpr hμ
+    rw [hn, map_mul, RatFunc.algebraMap_C, ← RatFunc.algebraMap_eq_C, Derivation.leibniz,
+      smul_eq_mul, smul_eq_mul, monomialDerivation_algebraMap, map_div₀]
+    field_simp
+    ring
+  have hsum : ∑ c ∈ S, RatFunc.C c * (monomialDerivation (ι η) (ι (normalize (U c))) /
+      ι (normalize (U c))) = ∑ c ∈ S, RatFunc.C c * (monomialDerivation (ι η) (ι (U c)) / ι (U c)) +
+      ∑ c ∈ S, ι (C (c * ((↑(normUnit (U c).leadingCoeff) : k)′ /
+        (↑(normUnit (U c).leadingCoeff) : k)))) := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun c _ => ?_
+    rw [key, mul_add, RatFunc.algebraMap_C, map_mul, ← RatFunc.algebraMap_eq_C]
+  show ι a / ι d - ∑ c ∈ S, RatFunc.C c * (monomialDerivation (ι η) (ι (normalize (U c))) /
+    ι (normalize (U c))) ∈ (algebraMap k[X] (RatFunc k)).range
+  rw [hsum, ← sub_sub]
+  exact Subring.sub_mem _ h (Subring.sum_mem _ fun c _ => ⟨_, rfl⟩)
+
 end Risch
