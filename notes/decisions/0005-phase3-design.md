@@ -3465,6 +3465,47 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 14 (2026-11-04): the fast root-sum path (lead's P11.13 item 4)
+
+**Implemented** (branch `dyngcd-fast`; `Risch/Run/Run.lean`):
+- **`logPartF`** (unverified): `logPartB`'s rational logs, and for each factor `Rᵢ` a root sum
+  from the **subresultant PRS** of `d` and `a − z·B` over `K[z]` (`subresPRS`, Collins). It takes
+  the member of `t`-degree `m`, where `m` is `Rᵢ`'s multiplicity in `R` (Lazard–Rioboo–Trager),
+  reduces it mod `Rᵢ`, and makes it monic.
+- **`logStageB`** tries `logStageFast` first, and accepts its result only if every root sum passes
+  `rootOkG` **and the remainder is a polynomial**. Otherwise it runs `logStageTail`, the
+  signed-off body (`logPartB`, `dynGcd`).
+- **Why the extra remainder check:** `rootOkG` alone does not imply that `S` is the gcd, and the
+  totality proofs need that (`rootSumsB_root_gcd`). `Test/LogPartFast.lean` shows a wrong `S`,
+  whose evidence `rootSumOfS` recomputes, that passes `rootOkG` but leaves a non-polynomial
+  remainder. With both checks, a fast result is only ever an `ok`, so `logStage_ne_err` and
+  totality hold unchanged.
+
+**Statements:**
+- No signed-off statement changes, and no headline changes.
+- One internal lemma, `logStage_ok_data`, has a weaker first conjunct: the log part comes from
+  `logPartB` **or** `logPartF`.
+- New lemmas: `logStageFast_spec`, `logPartF_logs`, `logPartF_logs_ne_zero`,
+  `logStage_ok_logs_ne_zero`, and `ratLogs_ne_zero` (factored out of `logPartB_logs_ne_zero`).
+- Proofs patched: `logStage_no_cond`, `logStage_ok_cond`, `logStage_ne_err`, `logStage_base_ok`
+  and `runX_int_check_aux`.
+
+**Test** `Test/LogPartFast.lean` (timed, budget 400 s; about 105 s):
+- on case 21, the fast result is accepted: one root sum, passing `rootOkG`, with a polynomial
+  remainder;
+- negative controls: a perturbed `S` fails `rootOkG`, and the wrong-`S` case above fails the
+  remainder check;
+- `risch` answers `integral` on case 21.
+
+**Fuzz, the five slow cases** (900 s cap; `~/scratch/fuzz-0506/results.txt`):
+- **case 21 now answers `integral`, correctly, in 57 s** (no answer within 900 s before);
+- cases 10, 11, 17 and 26 still give no answer in 900 s.
+
+**Profile of case 10:** `logInputs` (Hermite and the resultant) did not finish in 15 minutes.
+Its denominator has repeated factors (`(t − x)²`, `(t² + 1)²`), so Hermite does real work over
+`ℚ(x)`. The bottleneck there is upstream of the log part, a different one from case 21's. Cases
+11, 17 and 26 were not profiled.
+
 ## P10c status 13 (2026-11-04): `FastResultant` (lead's decision 1), and the next bottleneck
 
 **Lead's decision 1 (2026-11-04):** approve the fast resultant, "as a separate lawful class (e.g.
@@ -4278,6 +4319,55 @@ replace items 2 and 3.
    failure. Totality and soundness are unchanged. Then re-run the five slow fuzz cases.
 
 Then proceed with P11a after the review, under the same rules.
+### P11.14 Third review (narrow): provenance of cited questions; proposal for sign-off (2026-11-04)
+
+The narrow third review (fresh context, `~/scratch/review-p11-3/REPORT.md`;
+`notes/reviews/2026-11-04-p11-3.md`) attacked only the five `unknown` statements. It found
+**2 High, 2 Medium, 1 Low, 2 Info**, with machine-checked fakes (`CE3.lean`; re-run here:
+0 errors). The pure constructions use the three standard axioms; the relative ones use `sorryAx`
+only through the draft's own `sorry` objects.
+
+**The finding.** The statements do not tie a cited question to `f`:
+- **H-1:** an oracle undecided on every `α ≠ 0` at `j ≥ 1` satisfies every oracle lemma.
+  `fake1` then cites the solvable `α = Dx/x` for every `f`, and satisfies every `rischU`
+  statement, including v4's `rischU_cited_undecided`.
+- **H-2:** `fake2` turns every decided answer into `unknown`, citing a question whose truth
+  matches the honest answer. It also satisfies the natural form of P11-iff.
+- **M-1:** `runU_undecided` and `rdeX_undecided` have no oracle tie.
+- **M-2:** "a definite no wins" is only a docstring.
+- **L-1:** `bound` is free, so the iff "with its bound" is vacuous unless the stage fixes it.
+- **I-1** (by hand): even the honest p.253 heuristic answers "failed" on trivially solvable
+  questions at `j ≥ 1`. Strengthening the oracle cannot close H-1; only **provenance** can.
+
+**Resolution: proposed (needs your sign-off: it adds definitions and fixes the drivers' shape).**
+- **P1** (no new definition; follows from the signed-off `risch` body change; **added in draft
+  v5**): `rischU_undecided_iff`, `rischU_no_iff` and `rischU_int_iff`, tying `rischU`'s answers to
+  `runU`'s.
+- **P2** (`runU`'s exp branch as a stated equation): on `T'.snoc (.exp b)`, `runU` is
+  `expLogStage`, then `rdeX T' (i·Db) aᵢ` for each `i ∈ s` and `runU T' a₀`, with:
+  - a definite `no` among them giving `no` (M-2);
+  - otherwise `undecided` exactly with the concatenation of their lifted lists.
+
+  New definition: **`PLDQ.lift`** (same question, taller tower; sketched in v5, one `sorry` in
+  its `hb` proof).
+- **P3** (`rdeX`'s exp branch as a stated equation): weak normalization and the normal
+  denominator (P8, at `Lvl`), then `specialDenomExp`, `boundExp`, SPDE, and NoCancel1 /
+  `cancelExpStage` / `cancelExpZero`. The oracle answers are `expLogDerivX` on the
+  **stage-computed** `α` (`alphaSD a b`, `−lc b/lc a`, the cancellation `b`). The cited question
+  is built by a new **`askAt`** with `site` and the stage's own `bound` (L-1). Recursive calls
+  `rdeX T'` happen only on stage-computed `(β, γ)`.
+
+  New definitions: `askAt`, and names for the `Lvl`-level pre-stages (`rdeExpPre`).
+- **Recommended way to state P2 and P3:** write `rdeX`'s and `runU`'s exp-branch **bodies**
+  (P11a's first step), so that P2 and P3 are their defining equations (`rfl`). Provenance, and
+  rule 9c at the driver level, then hold by construction, as the reviewer suggests.
+  `rischU_cited_undecided` becomes a consequence.
+- **P11-iff** (scheduled, P11.13) must then be stated about the instance **computed by these
+  stages** (`openInstance T f` from P2/P3), not about questions the run chooses (H-2: a free
+  choice defeats the iff).
+
+Not done: P2 and P3 are not written, and no driver body is written. Both need your sign-off on
+`PLDQ.lift`, `askAt` and `rdeExpPre`, and on the "bodies as specification" approach.
 ## P10c status 12 (2026-11-04): the resultant (M-1 remainder), profiled; fix needs sign-off
 
 Overnight item 2 (lead, 2026-11-04): profile `rtResultantM` at level 1, then fix it if the fix is a
