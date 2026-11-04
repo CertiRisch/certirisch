@@ -86,6 +86,7 @@ import Risch.Run.TToZ
 import Risch.Run.LeafSpec
 import Risch.Run.RootOkSpec
 import Risch.Run.RootSumIsSome
+import Risch.Run.ResultantSide
 import Risch.Run.Liou
 import Risch.Run.Map
 import Risch.Run.ParamAns
