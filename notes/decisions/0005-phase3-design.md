@@ -3465,6 +3465,78 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 12 (2026-11-04): the resultant (M-1 remainder), profiled; fix needs sign-off
+
+Overnight item 2 (lead, 2026-11-04): profile `rtResultantM` at level 1, then fix it if the fix is a
+faster routine proved equal to the existing one, with no definition or statement change.
+**Result: the fast routine exists and is ~5,000× faster on the reproducer, but wiring it in needs
+a definition change. So this item stops here, with the proposal below.**
+
+**Profile** (fuzz case 21, `deg d = 6`, `deg a = deg B = 5`, coefficients in `ℚ(x)`;
+interpreted; scratch `~/scratch/m1/prof6.lean`). One Euclidean resultant `resultantMN d (a − 3B)`,
+step by step:
+
+| remainder step | time | `deg_t` of remainder | max `x`-degree of its coefficients | max bits |
+|---|---|---|---|---|
+| 0 | 16 ms | 4 | 4 | 19 |
+| 1 | 53 ms | 3 | 9 | 43 |
+| 2 | 0.6 s | 2 | 17 | 65 |
+| 3 | 12.9 s | 1 | 30 | 107 |
+| 4 | 128 s | 0 | 45 | 133 |
+
+The resultant itself has `x`-degree 16. The cost is coefficient swell in the Euclidean remainder
+sequence over `ℚ(x)`: every `Frac ℚ` operation normalizes by a gcd over `ℚ[x]`, and the
+remainders' coefficients reach `x`-degree 45. That is intrinsic to the method, not to one
+operation (`divR` in place of `/` gives 158 s against 211 s). `rtResultantM` does this at
+`deg d + max(deg a, deg B) + 1 = 12` points: about 40 minutes.
+
+**The fast routine** (prototype, `~/scratch/m1/prof7.lean`, unverified). It works for any
+`k = Frac K` with `K` of characteristic 0, because the resultant is the determinant of the
+fixed-size Sylvester matrix:
+1. Clear denominators: `f = F / L_f`, `g = G / L_g` with `F, G ∈ K[x][t]`, where `L` is the lcm
+   of the coefficient denominators.
+2. Then `resultant f g m n = L_f^{-n} · L_g^{-m} · resultant F G m n`
+   (Mathlib `resultant_C_mul_left/right`).
+3. `resultant F G m n ∈ K[x]` has `x`-degree at most `D = n·deg_x F + m·deg_x G`. This is a
+   determinant-degree bound, by columns.
+4. Evaluate at `x = 0, 1, …, D`. Each value is a resultant over `K` at the same sizes
+   (Mathlib `resultant_map_map` with the evaluation hom; sizes are fixed, so no leading-coefficient
+   condition is needed). Interpolate (`Lagrange.eq_interpolate_of_eval_eq`, as in
+   `toPoly_rtResultantM`). Over `K = Lvl n` the inner resultant recurses, so the same routine
+   serves level 2 and above.
+
+Measured: **37 ms** per evaluation, against 211 s (resultant x-degree 16, as expected; the value
+at `z = 2` is `0`, and 2 is a residue of `2·Dlog(t² + x)`). **0.6 s for all 12 points** of
+`rtResultantM`, against about 40 minutes. Equality with the existing routine on the same input:
+COMPARE.
+
+**Why it needs a definition change.** `rtResultantM`, `logInputs`, `logStageB`, `logStage` and
+`stepRunG` are generic in the coefficient field `K` (`[Field K] [DecidableEq K] [CharZero K]
+[ToRat K] [Differential K]`). The fast routine needs to know that `K = Frac K'`, and Lean has no
+way to dispatch on that inside a generic definition. Every way to pass it in changes a signed-off
+definition:
+- **(a) recommended: extend `ToRat`** (signed off as a class in "P10c status 5") with a resultant
+  routine and its correctness proof as a field. The class would become
+  `class ToRat (K) [Field K] [DecidableEq K]` with `toRat?`, `res : Poly K → Poly K → ℕ → ℕ → K`
+  and `res_eq : ∀ f g m n, f.natDegree ≤ m → g.natDegree ≤ n → res f g m n = Poly.resultantMN f g m n`.
+  - Instances: `ToRat ℚ` with `res := Poly.resultantMN`, and `ToRat (Frac K)` with the fast
+    routine (inner resultants by `ToRat.res` on `K`).
+  - `logInputs` calls `rtResultantF` (the same interpolation, with `ToRat.res` at each point).
+    `rtResultantF_eq : rtResultantF a B d = rtResultantM a B d` comes from `res_eq`, so every
+    lemma about `logInputs` goes through by one rewrite.
+  - **No statement text changes:** every binder `[ToRat K]` stays as written. The class's type
+    changes, and `logInputs`'s body changes (as O3 changed `pipeline`'s).
+  - Semantics: `ToRat` stays "no correctness assumed" for `toRat?`; `res` is correct by its
+    proof field, so no new trust.
+- **(b) a new class `ResultantImpl K`** with the same two fields. It leaves `ToRat` alone, but adds
+  a binder `[ResultantImpl K]` to every generic statement that reaches `logInputs`: about 40
+  statements, a mechanical but large diff. The `Lvl n` headlines are unchanged.
+- **(c) leave it:** the README states the limit (done in status 11).
+
+**Proof cost of the routine** (either option): clearing denominators in `Frac K`, the
+determinant-degree bound for the Sylvester matrix, evaluation through `resultant_map_map`,
+interpolation. About 400–700 lines, 1–2 days. **Asked of the lead:** (a), (b) or (c).
+
 ## P10c status 11 (2026-11-03): v0.5 review resolutions
 
 Review: `notes/reviews/2026-11-03-v05.md` (no High; one Medium, four Low, one Info). Branch
