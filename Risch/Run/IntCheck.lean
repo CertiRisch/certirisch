@@ -86,16 +86,15 @@ theorem logStage_ok_data [FastResultant K] (η₀ : K) (f : Frac K) {v₀ : Frac
         (logInputs η₀ f).2.2.2 = some (logs, roots)) ∧
       v₀ = Frac.mk (RatFn.hermiteReduceM (CompPoly.CPolynomial.C η₀) f.1).1 ∧
       ippEntryX (logRem η₀ f logs roots).1 = some p := by
-  unfold logStage logStageB at h
-  simp only at h
+  unfold logStage at h
+  rw [logStageB_eq] at h
   split_ifs at h with hc
   split at h
   · rename_i r hF
     obtain ⟨logs', roots', p', rfl, hpF, -, hp'⟩ := logStageFast_spec _ _ _ _ hF
     cases h
     exact ⟨Or.inr hpF, rfl, hp'⟩
-  unfold logStageTail at h
-  simp only at h
+  unfold logStageTail logStageTailH at h
   split at h
   · cases h
   · rename_i logs' roots' hp
@@ -124,8 +123,7 @@ theorem logStage_ok_eq [FastResultant K] (η₀ : K) (f : Frac K) {v₀ : Frac K
   let _ : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
   obtain ⟨-, hv, he⟩ := logStage_ok_data η₀ f h
   have e := eq_of_ippEntryX _ p he
-  unfold logRem at e
-  simp only at e
+  unfold logRem logRemH at e
   subst hv
   rw [← e]
   ring

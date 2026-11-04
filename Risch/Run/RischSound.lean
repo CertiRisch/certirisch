@@ -140,7 +140,9 @@ theorem logStage_no_cond (η₀ : K) (f : Frac K) (h : logStage η₀ f = .no) :
       monicConstB (rtResultantM qad.2.1 (Poly.polyDM (CPolynomial.C η₀) qad.2.2) qad.2.2) =
         false := by
   intro qad
-  unfold logStage logStageB logInputs at h
+  unfold logStage at h
+  rw [logStageB_eq] at h
+  unfold logInputs logInputsH at h
   simp only [rtResultantF_eq] at h
   split_ifs at h with hc
   · exact hc
@@ -149,8 +151,7 @@ theorem logStage_no_cond (η₀ : K) (f : Frac K) (h : logStage η₀ f = .no) :
     · rename_i r hF
       obtain ⟨_, _, _, rfl, -⟩ := logStageFast_spec _ _ _ _ hF
       cases h
-    · unfold logStageTail at h
-      simp only at h
+    · unfold logStageTail logStageTailH at h
       split at h
       · cases h
       · split_ifs at h
@@ -216,16 +217,15 @@ theorem logStage_ok_cond (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (
     (∀ rs ∈ roots, rootOkG rs = true) ∧
       ippEntryX (f - v₀′ - (logs.map fun cu => (cu.1 : Frac K) * (cu.2′ / cu.2)).sum -
         (roots.map contribG).sum).1 = some p := by
-  unfold logStage logStageB at h
-  simp only at h
+  unfold logStage at h
+  rw [logStageB_eq] at h
   split_ifs at h with hc
   split at h
   · rename_i r hF
     obtain ⟨logs', roots', p', rfl, -, hr, hp'⟩ := logStageFast_spec _ _ _ _ hF
     cases h
     exact ⟨hr, hp'⟩
-  unfold logStageTail at h
-  simp only at h
+  unfold logStageTail logStageTailH at h
   split at h
   · cases h
   · rename_i logs' roots' _

@@ -372,7 +372,7 @@ theorem logRem_mem_range_gen [FastResultant K] (hread : ∀ (x : K) (q : ℚ), T
       monomialDerivation (RatFunc.C (φ η₀)) (rm φ (RatFn.hermiteReduceM η f.1).1) -
       (logs.map fun cu => psiF φ ((cu.1 : Frac K) * (cu.2′ / cu.2))).sum -
       (roots.map fun r => psiF φ (contribG r)).sum := by
-    unfold logRem
+    unfold logRem logRemH
     simp only [map_sub, map_list_sum, List.map_map]
     rw [psiF_deriv φ hD η₀, psiF_mk]
     rfl

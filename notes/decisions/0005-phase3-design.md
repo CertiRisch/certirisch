@@ -3465,6 +3465,37 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 16 (2026-11-04): option (B) done; the reference algorithm's optimization stops here
+
+Lead (2026-11-04): do (B), then (A2). On learning (A2)'s obstacle, the lead decided: **stop
+optimizing the reference algorithm after (B)**, and don't pursue (A1) or (A2). The reference only
+needs small and medium inputs; big inputs are the post-exit fast producer's job (P14, per the P1
+decision).
+
+**(B), implemented** (branch `perf-b`): one Hermite run per stage.
+- New functions: `logInputsH`, `logRemH`, `logStageTailH`, `logStageFastH` and `logStageBH`. They
+  take the Hermite result (and `v₀`) as arguments.
+- `logInputs`, `logRem`, `logStageTail`, `logStageFast` and `logStageB` are these applied to
+  `hermiteReduceM`, **by definition** (`logStageB_eq` is `rfl`). So no statement changes.
+- Before (B), the normalization of `f` inside Hermite ran three times per stage (`logInputs`,
+  `logRem`'s `v₀`, and the `ok` result); now it runs once.
+- Proof edits: unfolding through the `H` variants (`rw [logStageB_eq]`, `erw`) in `RischSound`,
+  `IntCheck`, `LogStageBase`, `LogStageTotal` and `RemPolySpec`.
+
+**Fuzz, the four slow cases** (900 s cap; `~/scratch/fuzz-B/results.txt`):
+- **case 17 now answers `integral`, correctly, in 759 s** (no answer within 900 s before);
+- cases 10, 11 and 26 still give no answer in 900 s. Their time is in building and normalizing
+  the integrand over `ℚ(x)` (status 15).
+
+**(A1)/(A2): not pursued.** (A2) would not have left the generic statements untouched, as status
+15 claimed. If `Lvl (n+1)` normalized with a different gcd, its `Field` instance would no longer
+be definitionally `Frac (Lvl n)`'s, and the generic `Frac K` statements would stop applying at the
+levels unless the routine became a parameter of `Frac`. That is (A1)'s binder spread: by grep, up
+to 312 declarations in 23 files.
+
+**README:** the known-limits paragraph now names the slow inputs, and says that the fast producer
+(P14) addresses them.
+
 ## P10c status 15 (2026-11-04): where cases 10, 11, 17 and 26 spend their time; options (not implemented)
 
 Lead (P11.15 item 2): profile, and propose options in the same pattern (fast path, strong check,

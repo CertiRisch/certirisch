@@ -396,21 +396,32 @@ def logPartF [ToRat K] (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ))
     if rest.natDegree = 0 then some (logs, []) else
     ((factorsOf rest (Rs rest)).mapM fun Ri => rootSumF η₀ a B d R Ri).map fun rss => (logs, rss)
 
-/-- The stage's data `(a, B, d, R)`. The resultant is computed by `rtResultantF`
-(`FastResultant`; equal to `rtResultantM` by `rtResultantF_eq`, "P10c status 13"). -/
-def logInputs [FastResultant K] (η₀ : K) (f : Frac K) : Poly K × Poly K × Poly K × Poly K :=
+/-- `logInputs` from a Hermite result computed once (status 16, option (B); `logInputs` is this
+applied to `hermiteReduceM`, by definition). -/
+def logInputsH [FastResultant K] (η₀ : K) (ghr : RatFn K × RatFn K × RatFn K) :
+    Poly K × Poly K × Poly K × Poly K :=
   let η : Poly K := CPolynomial.C η₀
-  let ghr := RatFn.hermiteReduceM η f.1
   let qad := residueInputsX ghr.2.1
   let B := Poly.polyDM η qad.2.2
   (qad.2.1, B, qad.2.2, rtResultantF qad.2.1 B qad.2.2)
 
+/-- The stage's data `(a, B, d, R)`. The resultant is computed by `rtResultantF`
+(`FastResultant`; equal to `rtResultantM` by `rtResultantF_eq`, "P10c status 13"). -/
+def logInputs [FastResultant K] (η₀ : K) (f : Frac K) : Poly K × Poly K × Poly K × Poly K :=
+  logInputsH η₀ (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1)
+
+/-- `logRem` with `v₀` computed once (status 16, (B); `logRem` is this, by definition). -/
+def logRemH (η₀ : K) (f v₀ : Frac K) (logs : List (ℚ × Frac K))
+    (roots : List (RootSumG (Frac K))) : Frac K :=
+  letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+  f - v₀′ - (logs.map fun cu => (cu.1 : Frac K) * (cu.2′ / cu.2)).sum - (roots.map contribG).sum
+
 /-- The remainder after Hermite and the log part. -/
 def logRem (η₀ : K) (f : Frac K) (logs : List (ℚ × Frac K)) (roots : List (RootSumG (Frac K))) :
     Frac K :=
-  letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
-  let v₀ := Frac.mk (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).1
-  f - v₀′ - (logs.map fun cu => (cu.1 : Frac K) * (cu.2′ / cu.2)).sum - (roots.map contribG).sum
+  logRemH η₀ f (Frac.mk (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).1) logs roots
+
+
 
 end Producer
 
@@ -458,31 +469,41 @@ inductive LogRes (K : Type) [Field K] [DecidableEq K] where
   | no
   | err
 
-/-- The log part by the proved (b′) producer `logPartB`, then the checks (the body of `logStageB`
-before the fast path; P10c status 7). -/
-def logStageTail (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : LogRes K :=
+/-- `logStageTail` with `logInputs` and `v₀` from one Hermite run (status 16, (B)). -/
+def logStageTailH (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K)
+    (I : Poly K × Poly K × Poly K × Poly K) (v₀ : Frac K) : LogRes K :=
   letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
-  let I := logInputs η₀ f
   match logPartB η₀ Rs I.1 I.2.1 I.2.2.1 I.2.2.2 with
   | none => .err
   | some (logs, roots) =>
     if roots.all rootOkG = false then .err else
-    match ippEntryX (logRem η₀ f logs roots).1 with
+    match ippEntryX (logRemH η₀ f v₀ logs roots).1 with
     | none => .err
-    | some p => .ok (Frac.mk (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).1) logs roots p
+    | some p => .ok v₀ logs roots p
 
-/-- **The fast path** (P11.13 item 4; unverified producer `logPartF`): its result is used only if
+/-- The log part by the proved (b′) producer `logPartB`, then the checks (the body of `logStageB`
+before the fast path; P10c status 7). -/
+def logStageTail (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : LogRes K :=
+  logStageTailH η₀ Rs f (logInputs η₀ f) (Frac.mk (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).1)
+
+/- **The fast path** (P11.13 item 4; unverified producer `logPartF`): its result is used only if
 every root sum passes `rootOkG` and the remainder is a polynomial, i.e. only as an `ok`. -/
-def logStageFast (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : Option (LogRes K) :=
+/-- `logStageFast` with `logInputs` and `v₀` from one Hermite run (status 16, (B)). -/
+def logStageFastH (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K)
+    (I : Poly K × Poly K × Poly K × Poly K) (v₀ : Frac K) : Option (LogRes K) :=
   letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
-  let I := logInputs η₀ f
   match logPartF η₀ Rs I.1 I.2.1 I.2.2.1 I.2.2.2 with
   | none => none
   | some (logs, roots) =>
     if roots.all rootOkG = false then none else
-    match ippEntryX (logRem η₀ f logs roots).1 with
+    match ippEntryX (logRemH η₀ f v₀ logs roots).1 with
     | none => none
-    | some p => some (.ok (Frac.mk (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).1) logs roots p)
+    | some p => some (.ok v₀ logs roots p)
+
+/-- **The fast path** (P11.13 item 4), from `logInputs` and `hermiteReduceM`. -/
+def logStageFast (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : Option (LogRes K) :=
+  logStageFastH η₀ Rs f (logInputs η₀ f) (Frac.mk (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).1)
+
 
 /-- What an accepted fast result is. -/
 theorem logStageFast_spec (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) (r : LogRes K)
@@ -492,8 +513,7 @@ theorem logStageFast_spec (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : F
       logPartF η₀ Rs (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
         (logInputs η₀ f).2.2.2 = some (logs, roots) ∧
       (∀ rs ∈ roots, rootOkG rs = true) ∧ ippEntryX (logRem η₀ f logs roots).1 = some p := by
-  unfold logStageFast at h
-  simp only at h
+  unfold logStageFast logStageFastH at h
   split at h
   · cases h
   · rename_i logs roots hp
@@ -505,16 +525,32 @@ theorem logStageFast_spec (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : F
       refine ⟨logs, roots, p, rfl, hp, ?_, hpe⟩
       simpa using hr
 
-/-- **Hermite, the residue exit, the log part and the IPP entry** (ADR 0005 P10c status 7, signed off;
+/- **Hermite, the residue exit, the log part and the IPP entry** (ADR 0005 P10c status 7, signed off;
 the fast path in front, P11.13 item 4): `Rs` is the factor source (any; checked by
 `factorWitnessOk`). The fast result is used only as an `ok` that passed the checks; otherwise
 `logStageTail`, the signed-off body. -/
-def logStageB (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : LogRes K :=
-  let I := logInputs η₀ f
+/-- `logStageB` from one Hermite run (status 16, (B)): `logInputs`, the fast path, the fallback
+and `v₀` all share `ghr`, so the normalization of `f` inside Hermite runs once, not three times.
+`logStageB` is this applied to `hermiteReduceM`, by definition. -/
+def logStageBH (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K)
+    (ghr : RatFn K × RatFn K × RatFn K) : LogRes K :=
+  let I := logInputsH η₀ ghr
+  let v₀ := Frac.mk ghr.1
   if 0 < I.2.2.1.natDegree ∧ monicConstB I.2.2.2 = false then .no else
-  match logStageFast η₀ Rs f with
+  match logStageFastH η₀ Rs f I v₀ with
   | some r => r
-  | none => logStageTail η₀ Rs f
+  | none => logStageTailH η₀ Rs f I v₀
+
+def logStageB (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : LogRes K :=
+  logStageBH η₀ Rs f (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1)
+
+/-- `logStageB` unfolded, in terms of the one-Hermite pieces (for proofs). -/
+theorem logStageB_eq (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) :
+    logStageB η₀ Rs f =
+      if 0 < (logInputs η₀ f).2.2.1.natDegree ∧ monicConstB (logInputs η₀ f).2.2.2 = false then .no
+      else match logStageFast η₀ Rs f with
+        | some r => r
+        | none => logStageTail η₀ Rs f := rfl
 
 /-- **The stages before IPP** (P10c: `logStageB` with the trivial factor source `[rest]`, P10.7). -/
 def logStage (η₀ : K) (f : Frac K) : LogRes K := logStageB η₀ (fun R => [R]) f

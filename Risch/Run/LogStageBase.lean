@@ -75,20 +75,19 @@ theorem logStage_base_ok (f : Lvl 0) (Rs : Poly ℚ → List (Poly ℚ)) :
   obtain ⟨p, hp'⟩ := Option.isSome_iff_exists.mp
     (ippEntryX_isSome (algebraMap ℚ C) (logRem (1 : ℚ) f logs roots).1 hrem)
   have hok := logPartB_roots_ok toRat_rat_sound (1 : ℚ) f Rs logs roots hp
-  unfold logStageB
+  erw [logStageB_eq]
   simp only [hmcAll, Bool.true_eq_false, and_false, ↓reduceIte]
   split
   · rename_i r hF
     obtain ⟨_, _, _, rfl, -⟩ := logStageFast_spec _ _ _ _ hF
     exact ⟨fun h => (by cases h), fun h => (by cases h)⟩
-  unfold logStageTail
-  simp only
+  unfold logStageTail logStageTailH
   rw [hp]
   simp only
   let _ : Differential (Frac ℚ) := ⟨Frac.derivation (CompPoly.CPolynomial.C (1 : ℚ))⟩
   rw [show roots.all rootOkG = true by simpa [List.all_eq_true] using hok]
   simp only [Bool.true_eq_false, ↓reduceIte]
-  rw [hp']
+  erw [hp']
   refine ⟨fun h => ?_, fun h => ?_⟩ <;> cases h
 
 end Base

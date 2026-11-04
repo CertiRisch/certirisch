@@ -25,8 +25,7 @@ theorem logStage_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRe
     letI : Differential (Lvl n) := ⟨T.D⟩
     logStageB (T.D u / u) Rs f ≠ .err := by
   let _ : Differential (Lvl n) := ⟨T.D⟩
-  unfold logStageB
-  simp only
+  erw [logStageB_eq]
   split_ifs with hc
   · exact fun h => by cases h
   · have hmon : 0 < (logInputs (T.D u / u) f).2.2.1.natDegree →
@@ -37,8 +36,7 @@ theorem logStage_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRe
     · rename_i r hF
       obtain ⟨_, _, _, rfl, -⟩ := logStageFast_spec _ _ _ _ hF
       exact fun h => by cases h
-    unfold logStageTail
-    simp only
+    unfold logStageTail logStageTailH
     obtain ⟨⟨logs, roots⟩, hp⟩ :=
       Option.isSome_iff_exists.mp (logPartB_isSome T hreg (T.D u / u) f Rs hmon)
     rw [hp]
@@ -51,7 +49,7 @@ theorem logStage_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRe
     have hrem := logPartB_rem_poly T hreg u hu hreg' f Rs logs roots (AlgebraicClosure ℚ) hmon hp
     obtain ⟨p, hp'⟩ := Option.isSome_iff_exists.mp
       (ippEntryX_isSome (emb (AlgebraicClosure ℚ) n) (logRem (T.D u / u) f logs roots).1 hrem)
-    rw [hp']
+    erw [hp']
     exact fun h => by cases h
 
 end Risch.Run
