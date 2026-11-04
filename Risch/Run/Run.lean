@@ -301,6 +301,101 @@ def logPartB [ToRat K] (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (a B d R 
     ((factorsOf rest (Rs rest)).mapM fun Ri => rootSumsB η₀ a B d Ri.natDegree Ri).map
       fun rss => (logs, rss.flatten)
 
+/-! ### The fast root-sum path (lead 2026-11-04, ADR 0005 P11.13 item 4)
+
+**Unverified.** `S = gcd_t(d, a − z·B)` over `K[z]/(Rᵢ)` from the **subresultant PRS** of `d` and
+`a − z·B` over `K[z]` (Collins), whose coefficients are minors and do not swell as Euclid's over
+`K[z]/(R)` does (`dynGcd`, ADR "P10c status 13"). The member of `t`-degree `m` (the multiplicity of
+`Rᵢ` in `R`: Lazard–Rioboo–Trager) is reduced mod `Rᵢ` and made monic. `logStageB` uses the result
+only if every root sum passes `rootOkG` and the remainder is a polynomial; otherwise it falls back
+to `logPartB` (`dynGcd`), on which the totality proofs rest. Nothing here is proved. -/
+
+/-- The leading `t`-coefficient of a `t`-list. -/
+def tLc (p : List (Poly K)) : Poly K := p.getLastD 0
+/-- `c·p`. -/
+def tScale (c : Poly K) (p : List (Poly K)) : List (Poly K) := p.map (c * ·)
+/-- `p − q`. -/
+def tSubL (p q : List (Poly K)) : List (Poly K) :=
+  (List.range (max p.length q.length)).map fun i => p.getD i 0 - q.getD i 0
+/-- `tᵏ·p`. -/
+def tShiftL (k : ℕ) (p : List (Poly K)) : List (Poly K) := List.replicate k 0 ++ p
+/-- Coefficientwise (exact) division by `c ∈ K[z]`. -/
+def tDivD (p : List (Poly K)) (c : Poly K) : List (Poly K) := p.map (CPolynomial.divR · c)
+
+/-- The pseudo-remainder `lc(q)^(deg p − deg q + 1)·p mod q` over `K[z][t]`. -/
+def tPrem (p q : List (Poly K)) : List (Poly K) := Id.run do
+  let q := tTrim q
+  let mut r := tTrim p
+  if q.length == 0 then return r
+  let lq := tLc q
+  let mut e : ℕ := r.length + 1 - q.length
+  for _ in List.range (p.length + 1) do
+    if r.length < q.length || r.length == 0 then break
+    r := tTrim (tSubL (tScale lq r) (tShiftL (r.length - q.length) (tScale (tLc r) q)))
+    e := e - 1
+  return tTrim (tScale (lq ^ e) r)
+
+/-- The subresultant PRS of `p`, `q` over `K[z]` (Collins; `deg p > deg q`). -/
+def subresPRS (p q : List (Poly K)) : List (List (Poly K)) := Id.run do
+  let mut r0 := tTrim p
+  let mut r1 := tTrim q
+  let mut out : List (List (Poly K)) := [r0, r1]
+  if r1.length == 0 then return out
+  let mut d : ℕ := r0.length - r1.length
+  let mut ψ : Poly K := -1
+  let mut β : Poly K := (-1) ^ (d + 1)
+  for _ in List.range (p.length + 2) do
+    if r1.length ≤ 1 then break
+    let r2 := tTrim (tDivD (tPrem r0 r1) β)
+    if r2.length == 0 then break
+    out := out ++ [r2]
+    let γ := tLc r1
+    let d' := r1.length - r2.length
+    ψ := CPolynomial.divR ((-γ) ^ d) (ψ ^ (d - 1))
+    β := -γ * ψ ^ d'
+    r0 := r1; r1 := r2; d := d'
+  return out
+
+/-- The multiplicity of `Rᵢ` in `R` (exact divisions, at most `deg R`). -/
+def multIn (R : Poly K) (Ri : Poly K) : ℕ := Id.run do
+  let mut m := 0
+  let mut r := R
+  for _ in List.range (R.natDegree + 1) do
+    if Ri.natDegree = 0 ∨ r = 0 ∨ CPolynomial.modU r Ri ≠ 0 then break
+    r := CPolynomial.divR r Ri
+    m := m + 1
+  return m
+
+/-- **The fast root sum** for one factor `Rᵢ` (unverified; `none` on any failure). -/
+def rootSumF (η₀ : K) (a B d R : Poly K) (Ri : Poly ℚ) :
+    Option (RootSumG (Frac K)) :=
+  let RK := toK K Ri
+  let m := multIn R RK
+  let qT : List (Poly K) := (List.range (max a.natDegree B.natDegree + 1)).map fun i =>
+    CPolynomial.C (a.coeff i) - CPolynomial.X * CPolynomial.C (B.coeff i)
+  let prs := subresPRS (tConst d) qT
+  match prs.find? (fun r => r.length == m + 1) with
+  | none => none
+  | some G =>
+    let Gr := G.map (eRed RK)
+    match eInv RK (tLc Gr) with
+    | none => none
+    | some li => rootSumOfS η₀ Ri (Gr.map fun e => eRed RK (e * li))
+
+/-- **The fast log part** (unverified): `logPartB`'s rational logs, and `rootSumF` per factor. -/
+def logPartF [ToRat K] (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ))
+    (a B d R : Poly K) : Option (List (ℚ × Frac K) × List (RootSumG (Frac K))) :=
+  match readMonic R with
+  | none => none
+  | some Rm =>
+    let Rq := sqfreeQ Rm
+    let rts := Poly.fastRationalRoots Rq
+    let logs : List (ℚ × Frac K) := rts.map fun (c : ℚ) =>
+      (c, Frac.mk (RatFn.ofPoly (CPolynomial.gcdU d (a - CPolynomial.C (c : K) * B))))
+    let rest := restQ Rq
+    if rest.natDegree = 0 then some (logs, []) else
+    ((factorsOf rest (Rs rest)).mapM fun Ri => rootSumF η₀ a B d R Ri).map fun rss => (logs, rss)
+
 /-- The stage's data `(a, B, d, R)`. The resultant is computed by `rtResultantF`
 (`FastResultant`; equal to `rtResultantM` by `rtResultantF_eq`, "P10c status 13"). -/
 def logInputs [FastResultant K] (η₀ : K) (f : Frac K) : Poly K × Poly K × Poly K × Poly K :=
@@ -363,12 +458,11 @@ inductive LogRes (K : Type) [Field K] [DecidableEq K] where
   | no
   | err
 
-/-- **Hermite, the residue exit, the log part and the IPP entry, with the (b′) producer** (ADR 0005
-P10c status 7, signed off): `Rs` is the factor source (any; checked by `factorWitnessOk`). -/
-def logStageB (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : LogRes K :=
+/-- The log part by the proved (b′) producer `logPartB`, then the checks (the body of `logStageB`
+before the fast path; P10c status 7). -/
+def logStageTail (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : LogRes K :=
   letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
   let I := logInputs η₀ f
-  if 0 < I.2.2.1.natDegree ∧ monicConstB I.2.2.2 = false then .no else
   match logPartB η₀ Rs I.1 I.2.1 I.2.2.1 I.2.2.2 with
   | none => .err
   | some (logs, roots) =>
@@ -376,6 +470,51 @@ def logStageB (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : Log
     match ippEntryX (logRem η₀ f logs roots).1 with
     | none => .err
     | some p => .ok (Frac.mk (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).1) logs roots p
+
+/-- **The fast path** (P11.13 item 4; unverified producer `logPartF`): its result is used only if
+every root sum passes `rootOkG` and the remainder is a polynomial, i.e. only as an `ok`. -/
+def logStageFast (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : Option (LogRes K) :=
+  letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+  let I := logInputs η₀ f
+  match logPartF η₀ Rs I.1 I.2.1 I.2.2.1 I.2.2.2 with
+  | none => none
+  | some (logs, roots) =>
+    if roots.all rootOkG = false then none else
+    match ippEntryX (logRem η₀ f logs roots).1 with
+    | none => none
+    | some p => some (.ok (Frac.mk (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).1) logs roots p)
+
+/-- What an accepted fast result is. -/
+theorem logStageFast_spec (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) (r : LogRes K)
+    (h : logStageFast η₀ Rs f = some r) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+    ∃ logs roots p, r = .ok (Frac.mk (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).1) logs roots p ∧
+      logPartF η₀ Rs (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
+        (logInputs η₀ f).2.2.2 = some (logs, roots) ∧
+      (∀ rs ∈ roots, rootOkG rs = true) ∧ ippEntryX (logRem η₀ f logs roots).1 = some p := by
+  unfold logStageFast at h
+  simp only at h
+  split at h
+  · cases h
+  · rename_i logs roots hp
+    split_ifs at h with hr
+    split at h
+    · cases h
+    · rename_i p hpe
+      cases h
+      refine ⟨logs, roots, p, rfl, hp, ?_, hpe⟩
+      simpa using hr
+
+/-- **Hermite, the residue exit, the log part and the IPP entry** (ADR 0005 P10c status 7, signed off;
+the fast path in front, P11.13 item 4): `Rs` is the factor source (any; checked by
+`factorWitnessOk`). The fast result is used only as an `ok` that passed the checks; otherwise
+`logStageTail`, the signed-off body. -/
+def logStageB (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : LogRes K :=
+  let I := logInputs η₀ f
+  if 0 < I.2.2.1.natDegree ∧ monicConstB I.2.2.2 = false then .no else
+  match logStageFast η₀ Rs f with
+  | some r => r
+  | none => logStageTail η₀ Rs f
 
 /-- **The stages before IPP** (P10c: `logStageB` with the trivial factor source `[rest]`, P10.7). -/
 def logStage (η₀ : K) (f : Frac K) : LogRes K := logStageB η₀ (fun R => [R]) f

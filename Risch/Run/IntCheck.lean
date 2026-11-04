@@ -76,16 +76,26 @@ section Stage
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K]
 
-/-- What an `ok` answer of the stages records. -/
+/-- What an `ok` answer of the stages records. **P11.13 item 4:** the log part comes from the
+proved producer `logPartB` or from the accepted fast path `logPartF`. -/
 theorem logStage_ok_data [FastResultant K] (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (ℚ × Frac K)}
     {roots : List (RootSumG (Frac K))} {p : Poly K} (h : logStage η₀ f = .ok v₀ logs roots p) :
-    logPartB η₀ (fun R => [R]) (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
-        (logInputs η₀ f).2.2.2 = some (logs, roots) ∧
+    (logPartB η₀ (fun R => [R]) (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
+        (logInputs η₀ f).2.2.2 = some (logs, roots) ∨
+      logPartF η₀ (fun R => [R]) (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
+        (logInputs η₀ f).2.2.2 = some (logs, roots)) ∧
       v₀ = Frac.mk (RatFn.hermiteReduceM (CompPoly.CPolynomial.C η₀) f.1).1 ∧
       ippEntryX (logRem η₀ f logs roots).1 = some p := by
   unfold logStage logStageB at h
   simp only at h
   split_ifs at h with hc
+  split at h
+  · rename_i r hF
+    obtain ⟨logs', roots', p', rfl, hpF, -, hp'⟩ := logStageFast_spec _ _ _ _ hF
+    cases h
+    exact ⟨Or.inr hpF, rfl, hp'⟩
+  unfold logStageTail at h
+  simp only at h
   split at h
   · cases h
   · rename_i logs' roots' hp
@@ -94,7 +104,16 @@ theorem logStage_ok_data [FastResultant K] (η₀ : K) (f : Frac K) {v₀ : Frac
     · cases h
     · rename_i p' hp'
       cases h
-      exact ⟨hp, rfl, hp'⟩
+      exact ⟨Or.inl hp, rfl, hp'⟩
+
+/-- The rational logs of an `ok` answer have `c ≠ 0`, `u ≠ 0` (either producer). -/
+theorem logStage_ok_logs_ne_zero [FastResultant K]
+    (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K)) (η₀ : K) (f : Frac K)
+    {v₀ : Frac K} {logs : List (ℚ × Frac K)} {roots : List (RootSumG (Frac K))} {p : Poly K}
+    (h : logStage η₀ f = .ok v₀ logs roots p) : ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
+  rcases (logStage_ok_data η₀ f h).1 with hp | hp
+  · exact logPartB_logs_ne_zero hread η₀ f _ logs roots hp
+  · exact logPartF_logs_ne_zero hread η₀ f _ logs roots hp
 
 /-- **The stages' identity**: `f = v₀′ + Σ logs + Σ roots + p`. -/
 theorem logStage_ok_eq [FastResultant K] (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (ℚ × Frac K)}
@@ -245,8 +264,7 @@ theorem runX_int_check_aux : {n : ℕ} → (T : Tower n) → (f v : Lvl n) →
     let _ : Differential ℚ := ⟨0⟩
     let _ : Differential (Frac ℚ) := ⟨Frac.derivation (CompPoly.CPolynomial.C (1 : ℚ))⟩
     obtain ⟨v₀, p, hs, rfl⟩ := baseRun_int f h
-    obtain ⟨hpart, -, -⟩ := logStage_ok_data (1 : ℚ) f hs
-    have hlogs := logPartB_logs_ne_zero toRat_rat_sound (1 : ℚ) f (fun R => [R]) logs roots hpart
+    have hlogs := logStage_ok_logs_ne_zero toRat_rat_sound (1 : ℚ) f hs
     have hroots := (logStage_ok_cond (1 : ℚ) f hs).1
     have he := logStage_ok_eq_int (1 : ℚ) f hs _ (deriv_polyIntQ p)
     unfold checkTowerIntegral certOf
@@ -273,9 +291,7 @@ theorem runX_int_check_aux : {n : ℕ} → (T : Tower n) → (f v : Lvl n) →
         exact hc.2
     obtain ⟨v₀, logs₀, roots₀, p, a₀, acc, v', logs', roots', hs, hl, hd, rfl, rfl, rfl⟩ :=
       stepRunG_int _ _ _ f h'
-    obtain ⟨hpart, -, -⟩ := logStage_ok_data _ f hs
-    have hlogs := logPartB_logs_ne_zero (fun x q hx => lvlToRat_sound _ x q hx) _ f
-      (fun R => [R]) logs₀ roots₀ hpart
+    have hlogs := logStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound _ x q hx) _ f hs
     have hroots := (logStage_ok_cond _ f hs).1
     have hc := hlift a₀ v' logs' roots' hd
     unfold checkTowerIntegral TowerIntegralCert.up certOf at hc

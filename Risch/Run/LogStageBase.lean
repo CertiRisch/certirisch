@@ -77,6 +77,12 @@ theorem logStage_base_ok (f : Lvl 0) (Rs : Poly ℚ → List (Poly ℚ)) :
   have hok := logPartB_roots_ok toRat_rat_sound (1 : ℚ) f Rs logs roots hp
   unfold logStageB
   simp only [hmcAll, Bool.true_eq_false, and_false, ↓reduceIte]
+  split
+  · rename_i r hF
+    obtain ⟨_, _, _, rfl, -⟩ := logStageFast_spec _ _ _ _ hF
+    exact ⟨fun h => (by cases h), fun h => (by cases h)⟩
+  unfold logStageTail
+  simp only
   rw [hp]
   simp only
   let _ : Differential (Frac ℚ) := ⟨Frac.derivation (CompPoly.CPolynomial.C (1 : ℚ))⟩

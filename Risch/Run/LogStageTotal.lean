@@ -33,6 +33,12 @@ theorem logStage_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRe
         monicConstB (logInputs (T.D u / u) f).2.2.2 = true := fun hd => by
       by_contra hm
       exact hc ⟨hd, by simpa using hm⟩
+    split
+    · rename_i r hF
+      obtain ⟨_, _, _, rfl, -⟩ := logStageFast_spec _ _ _ _ hF
+      exact fun h => by cases h
+    unfold logStageTail
+    simp only
     obtain ⟨⟨logs, roots⟩, hp⟩ :=
       Option.isSome_iff_exists.mp (logPartB_isSome T hreg (T.D u / u) f Rs hmon)
     rw [hp]
