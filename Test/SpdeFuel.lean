@@ -41,4 +41,24 @@ def t : Lvl 1 := Lvl.t 0
 -- and the same-shape RDE `Dy + y/(2(θ−1)) = 1/θ` is solvable: its answer passes substitution
 #guard match rdeX TE f0 (1 / θ) with | .sol y => decide (TE.D y + f0 * y = 1 / θ) | _ => false
 
+/-! ### Weak normalization's positive integer roots (found while proving `rdeLog_spec`)
+
+The weak-normalization producer took the roots of `r₀` from the fast finder only. With residues
+`1` and `1/P` (`P` the primorial of the finder's primes) it found none, kept the first-pass
+witness, whose check then failed: `err` at `ℚ(x)` and at a log level. It now adds the complete
+`rationalRoots` on the deflated rest (fast inputs unchanged: the controls above). -/
+
+def P : ℕ := ((List.range 2000).filter Nat.Prime).prod
+def Pq : Lvl 1 := ((P : ℚ) : Lvl 1)
+def X : Lvl 1 := Lvl.up x
+def F : Lvl 1 := 1 / (X * t) + 1 / (Pq * X * (t - 1))
+-- the fast finder misses both roots of `(z − 1)(P·z − 1)` (it finds them for `2` instead of `P`)
+#guard Poly.fastRationalRoots ((CompPoly.CPolynomial.X - 1) *
+  (CompPoly.CPolynomial.C (P : ℚ) * CompPoly.CPolynomial.X - 1)) = []
+#guard (Poly.fastRationalRoots ((CompPoly.CPolynomial.X - 1) *
+  (CompPoly.CPolynomial.C (2 : ℚ) * CompPoly.CPolynomial.X - 1))).length = 2
+-- The full driver run on `F` is not a test here: the complete finder must factor the 843-digit
+-- `P` (the reference algorithm's limit, as in `Test/ElemForm0Cex.lean`). Its correctness is the
+-- totality proof of the drivers (`rdeX_ne_err`), not this file.
+
 end Risch.Test.SpdeFuel
