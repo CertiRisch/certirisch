@@ -250,6 +250,9 @@ Pointers only; the ADRs hold the decisions.
     Appendix I v2; two statements revised by the lead, "P10c status 9"). **P10c done** ("P10c
     status 10"): all of Appendix I v2 and the headlines `risch_ne_unknown_of_logTower`,
     `risch_correct_logTower` are proved. Next: P11 (exp towers, `risch_unknown_spec`).
+    `v0.5-total` tagged (CI green). The resultant's 5,000× speedup awaits a decision ("P10c status
+    12"). **P11 design** drafted and independently reviewed; v2 awaits sign-off ("P11 design",
+    "P11.9", Appendix J; summary in `notes/overnight-2026-11-04.md`).
 
 Need human decisions:
 

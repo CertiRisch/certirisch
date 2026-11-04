@@ -60,12 +60,67 @@ No wrong answer and no `unknown` anywhere.
 
 ## 4. P11 design draft and review
 
-ITEM4
+**Draft:** ADR 0005 "P11 design" (P11.1–P11.8) and "P11.9" (the v2 revision); Appendix J has the
+Lean statements (`~/scratch/p11/Draft.lean`; elaborates with 0 errors; `sorry` only there).
+Bronstein's exp case was extracted with printed-page citations, every formula checked against the
+page image (`~/scratch/p11/bronstein-exp.md`; it lists five misprints in the book).
+
+**Main design points.**
+- **Split.**
+  - **P11a** covers towers with no log step above an exp step. There the exp step needs only the
+    non-parametric RDE one level down (p.162), and `a₀` recurses.
+  - **P11b** covers log above exp. It needs LimitedIntegrate over an exp level, i.e. the
+    parametric exp stages.
+- **New pieces:**
+  - an RDE driver `rdeX` over three level kinds;
+  - the exp special denominator (p.190), the exp degree bound (p.200) and CancelExp (p.213);
+  - P9b on log towers;
+  - an in-field derivative oracle;
+  - the element-form oracle (S31).
+- **The element-form question is decided at `j = 0`** (an exp step over `ℚ(x)`). So both P7.5
+  controls (§10, §12) and Rothstein's degree-11 example are decided, and `unknown` can only
+  arise at `j ≥ 1` through the heuristic's "failed" exit.
+
+**Independent review** (fresh-context sub-agent, rule 10): `~/scratch/review-p11/REPORT.md`,
+copied to `notes/reviews/2026-11-04-p11.md` with resolutions. It found 4 High, 5 Medium and
+4 Low. All were adopted in v2:
+- **H-1:** a false lemma pair (wrong sign in the special denominator's `c̄`, with a
+  machine-checked counterexample). Fixed and machine-checked.
+- **H-2 to H-4:** three holes in the `unknown` handling:
+  - CancelExp stopping on `undecided`;
+  - `Option` oracles unable to carry `undecided`;
+  - several questions per run.
+
+  Fixed by three-valued oracle answers and by citing a **list** of questions.
+- **M-5:** the stages now check a `yes (m, z)` answer; forgeries are rejected (machine-checked).
+- **M-1:** the `j = 0` procedure is corrected.
+
+The new failure-site table has 12 rows. Its check passes, and the negative control (the same
+table against v1) fails as it should.
+
+**Not done (owed before sign-off):**
+- the end-to-end path test through every new stage (checklist item 5, with stand-ins);
+- machine-checked honest-input controls (item 3);
+- some degenerate rows still prose (`specialDenomExp` with `c = 0`; the CancelExp forgeries).
+
+I did not run a second review of v2. **Estimate:** P11a 6,000–10,000 lines; P11b 3,000–5,000.
 
 ## Decisions waiting for you
 
-DECISIONS
+1. **The resultant (item 2):** (a) extend `ToRat` with a proved resultant (recommended), (b) a
+   new class, or (c) leave it (ADR "P10c status 12").
+2. **P11 (ADR "P11.8", as revised in P11.9):**
+   - the P11a/P11b split;
+   - U2: keep `notYetImplemented` for log-above-exp towers until P11b;
+   - S31 and the new definitions;
+   - **the S17 change of U1 (a)**: `unknown` cites a list of questions;
+   - the changes to `RunResG`, `runX` and `risch`;
+   - U3 (how to prove `rde_baseChange`).
+3. Whether you want a second independent review of v2 before sign-off (the first review's
+   findings were substantial).
 
 ## Pending CI runs
 
-CIRUNS
+- **41774101972** (`main` at `67ef20a`, the `v0.5-total` tag): `completed success`.
+- The overnight branch adds only documentation (ADR, reviews, notes). Documentation-only pushes
+  to `main` start no CI run (`ci.yml` `paths`); see below for the merge.
