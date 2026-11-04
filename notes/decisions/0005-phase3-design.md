@@ -3482,6 +3482,20 @@ monic in a primitive extension, so both have degree below `deg d`.
 hypotheses are proved at the call site (`residueInputsX` for `a`; the degree drop of `Dd` for
 monic `d`).
 
+**Second revision (lead, 2026-11-03):** `logPartB_rem_poly` (M-3 (a)) as signed off assumes
+`IsRegularTower T` but not regularity of the new step. Counterexample: `T = base`, `u = 1`
+(`Dt = 0`, so `t` is special), `f = 1/t`: `logPartB` succeeds with no logs (`deg d = 0`, the
+residue hypothesis is vacuous) and the remainder `1/t` is not a polynomial (`ippEntryX` is `none`).
+Control: the regular step `log x` with `f = 1/(x·t)` is entered. Permanent test in
+`Test/P10cProducer.lean`. **Fix:** add `hreg' : IsRegularTower (T.snoc (.log u hu))`; its only
+caller, `logStage_ne_err`, already has it. No definition changes.
+
+**Standing authorization (lead, 2026-11-03):** for the rest of P10c a signed-off statement found
+false may be fixed without stopping if (a) a machine-checked counterexample is kept as a permanent
+test, (b) the fix only adds a hypothesis every caller already has, (c) no definition changes, and
+(d) no headline statement changes; each such revision is recorded here and listed in the final
+report.
+
 **Process:** CLAUDE.md checklist item 2 now also covers inputs outside the call-site shape.
 
 ## P10c status 8 (2026-11-03): implementation, first merge (merge conditions met)
