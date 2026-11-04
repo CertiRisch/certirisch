@@ -1,4 +1,4 @@
-import Risch.Rational.RatFn
+import Risch.Rational.FastDiv
 
 /-!
 # Squarefree factorization
@@ -36,7 +36,7 @@ def yunLoop : ℕ → Poly K → Poly K → List (Poly K) → List (Poly K)
     let z := y - derivative s
     if z = 0 then acc ++ [s]
     else
-      let a := gcdMonic s z
+      let a := gcdU s z
       yunLoop n (s / a) (z / a) (acc ++ [a])
 
 /-- Yun's squarefree factorization (Bronstein §1.7, p.32), over a field: the
@@ -45,7 +45,7 @@ monic `[A₁, …, Aₘ]` with `A / lc(A) = A₁ · A₂² ⋯ Aₘᵐ`. Untrust
 def yun (A : Poly K) : List (Poly K) :=
   let S := C A.leadingCoeff⁻¹ * A
   let S' := derivative S
-  let Sm := gcdMonic S S'
+  let Sm := gcdU S S'
   yunLoop (S.natDegree + 1) (S / Sm) (S' / Sm) []
 
 /-- `c · A₁ · A₂² ⋯ Aₘᵐ` for `l = [A₁, …, Aₘ]`. -/

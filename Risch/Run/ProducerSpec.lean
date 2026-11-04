@@ -97,7 +97,7 @@ theorem leadingCoeff_cofactor {G H R : Poly ℚ} (hR : R.leadingCoeff = 1) (hG :
 
 /-- **Invariant of the split recursion** (Appendix I v2 §4, signed off): the leaves are monic and
 multiply to `R`. -/
-theorem rootSumsB_prod (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly ℚ),
+theorem rootSumsB_prod_aux (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly ℚ),
     R.leadingCoeff = 1 → ∀ (rs : List (RootSumG (Frac K))), rootSumsB η₀ a B d fuel R = some rs →
       (rs.map (·.R)).prod = R ∧ ∀ r ∈ rs, r.R.leadingCoeff = 1
   | 0, _, _, _, h => by cases h
@@ -119,14 +119,22 @@ theorem rootSumsB_prod (η₀ : K) (a B d : Poly K) : ∀ (fuel : ℕ) (R : Poly
       split at h
       · rename_i l₁ l₂ h₁ h₂
         cases h
-        obtain ⟨p₁, m₁⟩ := rootSumsB_prod η₀ a B d fuel G hG l₁ h₁
-        obtain ⟨p₂, m₂⟩ := rootSumsB_prod η₀ a B d fuel H hH l₂ h₂
+        obtain ⟨p₁, m₁⟩ := rootSumsB_prod_aux η₀ a B d fuel G hG l₁ h₁
+        obtain ⟨p₂, m₂⟩ := rootSumsB_prod_aux η₀ a B d fuel H hH l₂ h₂
         refine ⟨by rw [List.map_append, List.prod_append, p₁, p₂, hGH], fun r hr => ?_⟩
         rcases List.mem_append.mp hr with hr | hr
         · exact m₁ r hr
         · exact m₂ r hr
       · cases h
     · cases h
+
+/-- **The leaves are monic and multiply to `R`** (Appendix I v2, signed off; binder names as
+signed off, v0.5 review L-2). -/
+theorem rootSumsB_prod (η₀ : K) (a B d : Poly K) (fuel : ℕ) (R : Poly ℚ)
+    (hR : R.leadingCoeff = 1) (rs : List (RootSumG (Frac K)))
+    (h : rootSumsB η₀ a B d fuel R = some rs) :
+    (rs.map (·.R)).prod = R ∧ ∀ r ∈ rs, r.R.leadingCoeff = 1 :=
+  rootSumsB_prod_aux η₀ a B d fuel R hR rs h
 
 end Generic
 

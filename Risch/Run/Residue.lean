@@ -199,8 +199,10 @@ theorem hermiteReduceM_map (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (�
     rm φ f = monomialDerivation (algebraMap L[X] (RatFunc L) (pm φ η)) (rm φ ghr.1) +
         rm φ ghr.2.1 + rm φ ghr.2.2 ∧
       IsSimpleElt (pm φ η) (rm φ ghr.2.1) ∧ IsReducedElt (pm φ η) (rm φ ghr.2.2) := by
-  have hred1 : (RatFn.hermiteReduceM η f).2.1.IsReduced := RatFn.normalize_isReduced _
-  have hred2 : (RatFn.hermiteReduceM η f).2.2.IsReduced := RatFn.normalize_isReduced _
+  have hred1 : (RatFn.hermiteReduceM η f).2.1.IsReduced :=
+    (RatFn.hermiteReduceM_isReduced η f).2.1
+  have hred2 : (RatFn.hermiteReduceM η f).2.2.IsReduced :=
+    (RatFn.hermiteReduceM_isReduced η f).2.2
   have hspec := RatFn.hermiteReduceM_spec η f
   generalize RatFn.hermiteReduceM η f = ghr at hred1 hred2 hspec ⊢
   obtain ⟨g, h, r⟩ := ghr
@@ -264,7 +266,8 @@ theorem residueInputsX_spec (φ : K →+* L) (hD : ∀ x, φ x′ = (φ x)′) (
         algebraMap L[X] (RatFunc L) (pm φ qad.2.1) / algebraMap L[X] (RatFunc L) (pm φ qad.2.2) ∧
       IsNormalPoly (pm φ η) (pm φ qad.2.2) ∧ IsCoprime (pm φ qad.2.1) (pm φ qad.2.2) ∧
       (pm φ qad.2.1).degree < (pm φ qad.2.2).degree := by
-  have hred1 : (RatFn.hermiteReduceM η f).2.1.IsReduced := RatFn.normalize_isReduced _
+  have hred1 : (RatFn.hermiteReduceM η f).2.1.IsReduced :=
+    (RatFn.hermiteReduceM_isReduced η f).2.1
   have hspec := RatFn.hermiteReduceM_spec η f
   generalize RatFn.hermiteReduceM η f = ghr at hred1 hspec ⊢
   obtain ⟨g, h, r⟩ := ghr

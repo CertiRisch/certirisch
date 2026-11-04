@@ -196,4 +196,32 @@ def xx : Lvl 1 := Lvl.up (Lvl.x 0)
 -- control: the regular step `log x`
 #guard entered (Lvl.x 0) (1 / (xx * tt)) == some true
 
+/-! ## The run-level face (v0.5 review L-4): `hreg` is needed for `risch_ne_unknown_of_logTower`
+
+On the log tower `ℚ(x)(log 1)` (a log tower, irregular: `Dt = 0` and `t` is not read as a
+rational, so by `lvlToRat_ratCast` it is not one) `risch` answers `unknown .internalError` on `1/t`
+and `1/(t² − 2)`. **Controls:** on the same tower `t` and `1/x` answer `integral`; on the regular
+`ℚ(x)(log x)`, `1/t` answers `notElementary`. -/
+
+def kind {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
+  | .integral _ _ => "integral"
+  | .notElementary => "notElementary"
+  | .unknown .internalError => "internalError"
+  | .unknown .notYetImplemented => "notYetImplemented"
+  | .unknown _ => "unknown"
+  | .invalidTower _ => "invalidTower"
+
+def Tc : Tower 1 := Tower.base.snoc (.log 1 one_ne_zero)
+def Tl : Tower 1 := Tower.base.snoc (.log (Lvl.x 0) (Lvl.x_ne_zero 0))
+
+example : Tc.IsLogTower := trivial
+#guard Tc.D tt == 0
+#guard lvlToRat 1 tt == none
+#guard kind (risch Tc (1 / tt)) == "internalError"
+#guard kind (risch Tc (1 / (tt ^ 2 - 2))) == "internalError"
+-- controls
+#guard kind (risch Tc tt) == "integral"
+#guard kind (risch Tc (Lvl.up (1 / Lvl.x 0))) == "integral"
+#guard kind (risch Tl (1 / tt)) == "notElementary"
+
 end Risch.Test.P10cProducer

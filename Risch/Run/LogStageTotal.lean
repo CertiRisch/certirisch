@@ -16,8 +16,10 @@ namespace Risch.Run
 open Polynomial
 open scoped Differential
 
-/-- **The stages before IPP never fail**, for every factor source (rows 5–8). -/
-theorem logStage_ne_err {n : ℕ} (T : Tower n) (_hT : T.IsLogTower) (hreg : IsRegularTower T)
+set_option linter.unusedVariables false in
+/-- **The stages before IPP never fail**, for every factor source (rows 5–8). `hT` is unused by
+the proof but kept with its signed-off name (v0.5 review L-2). -/
+theorem logStage_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
     (u : Lvl n) (hu : u ≠ 0) (hreg' : IsRegularTower (T.snoc (.log u hu))) (f : Lvl (n + 1))
     (Rs : Poly ℚ → List (Poly ℚ)) :
     letI : Differential (Lvl n) := ⟨T.D⟩

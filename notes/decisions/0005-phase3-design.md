@@ -3465,6 +3465,55 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 11 (2026-11-03): v0.5 review resolutions
+
+Review: `notes/reviews/2026-11-03-v05.md` (no High; one Medium, four Low, one Info). Branch
+`m1-gcdu`.
+
+**M-1 (Hermite / resultant running time), diagnosed; Hermite fixed, the resultant reported.**
+- *Diagnosis.* `hermiteReduceM` used CompPoly's `gcdMonic` in `RatFn.normalize`, `yun` and
+  `specialPart` (and CompPoly's `xgcd` in `bezout`). On the reproducer
+  `1/((t − x)(t² + x)(t³ − 2))` over `ℚ(x)(log x)` (interpreted, `lake env lean --run`):
+  `gcdMonic d d′` > 600 s (stopped), `gcdU d d′` 0.3 s; `yun` with `gcdU` 0.4 s, `specialPart`
+  with `gcdU` 0.9 s; `bezout` (`xgcd`) 0.04 s and `hlist` 0.03 s (the denominator is squarefree
+  and normal, so neither does work). On fuzz case 21's input (numerator of degree 5)
+  `normalize` (`gcdMonic`) did not finish in 10 minutes, `normalizeR` 1.1 s.
+- *Fix (a swap with existing equality lemmas, as the lead allowed):* `yun`, `yunLoop`,
+  `specialPart` call `gcdU` (`gcdU_eq`), and `hermiteReduceM` normalizes with `normalizeR`
+  (`normalizeR_eq`), as the `Frac` layer already does. New helper lemmas `specialPart_eq`,
+  `hermiteReduceM_isReduced`; **no statement changes** (`hermiteReduceM_spec` and every caller
+  build unchanged in type). `hermiteReduceM` on the reproducer: > 300 s → 4 s; on case 21's
+  input 4.6 s. Permanent timed test `Test/HermiteGcdU.lean` (budget 120 s in
+  `scripts/run_tests.py`).
+- *Not fixed: the resultant.* After Hermite, the time is in `rtResultantM`: it interpolates the
+  Euclidean resultant `resultantMN d (a − i·B)` at `deg d + max(deg a, deg B) + 1 = 12` points. One
+  evaluation for case 21 (`deg a = deg B = 5`, `deg d = 6`) takes 211 s as implemented, and 158 s
+  with `divR` in place of `/` (coefficient swell in `ℚ(x)` along the remainder sequence), so about
+  40 minutes in all. This needs a different algorithm (subresultants, or evaluation in `x` as well),
+  not a swap; recorded in the README's known limits. Reruns of the six cases: case 34 now answers
+  `notElementary` (correct) in 5 s; cases 10, 11, 17, 21, 26 still give no answer within 900 s (case
+  21 profiled: the time is in `rtResultantM`; the others not profiled).
+
+**L-1.** `monicConstB_of_natDegree_eq_zero`'s generalization is recorded as revision 3 in status 10
+and in RISCH-68.
+
+**L-2.** The signed-off binder names are restored: `paramAns_isSome`, `lvlToRat_sound`,
+`rootSumsB_prod`, `solveArrQ_inl_mem` are one-line wrappers (named binders) of the recursive
+`…_aux` proofs; `logStage_ne_err` has `hT` again (unused; the linter is silenced for that
+declaration). `dynGcd_ne_fail` already had its names (checked by printing the binders). Types
+unchanged.
+
+**L-3.** `Test/P10cTotality.lean`: `isRegularTower_Texp` (from `IsRegularTower.snoc_exp` and
+`not_isLogDerivRadical_D_x`), so the `notYetImplemented` controls are on a regular tower.
+
+**L-4.** `Test/P10cProducer.lean`: on `ℚ(x)(log 1)` `risch` answers `unknown .internalError` on
+`1/t` and `1/(t² − 2)`; controls `t`, `1/x` (`integral`) and `1/t` on `ℚ(x)(log x)`
+(`notElementary`). Irregularity is checked by `#guard` (`Dt = 0`, `lvlToRat t = none`; with
+`lvlToRat_ratCast`, `t` is not rational); a kernel proof (`decide`) does not reduce `Frac`
+equality.
+
+**I-1.** RISCH-52 and RISCH-58 now point to the totality rows (RISCH-64, RISCH-72–74).
+
 ## P10c status 10 (2026-11-03): P10c done (`risch_correct_logTower` proved)
 
 Branch `p10c-impl`. **All 37 statements of Appendix I v2 are proved**, as signed off with the two
@@ -3493,9 +3542,15 @@ revisions of status 9, and so are the P0 headlines `risch_ne_unknown_of_logTower
 **Revisions of signed-off statements, complete list:** the two of status 9, both decided by the
 lead: (1) `dynGcd_ne_fail` and `rootSumsB_isSome` gain `deg a < deg d` and `deg B < deg d`;
 (2) `logPartB_rem_poly` gains `hreg'`. Each has a machine-checked counterexample in
-`Test/P10cProducer.lean`. **No revision was made under the standing authorization.** One binder
-is renamed: `logStage_ne_err`'s unused `hT` is now `_hT` (same type, same position; the linter
-flagged it).
+`Test/P10cProducer.lean`. **No revision was made under the standing authorization.**
+(3) *Added after the v0.5 review (L-1):* `monicConstB_of_natDegree_eq_zero` is proved in a more
+general form than signed off: `{K} [Field K] [DecidableEq K] [Differential K]`, without the draft
+§5 section variables `[CharZero K] [ToRat K]`. It is strictly more general (no caller loses
+anything), but it is a difference and belongs on this list.
+*Binder names (v0.5 review L-2):* this section first said only `logStage_ne_err`'s `hT` was
+renamed (to `_hT`). In fact four more statements, proved by pattern matching, had anonymous
+hypothesis binders: `paramAns_isSome`, `lvlToRat_sound`, `rootSumsB_prod`, `solveArrQ_inl_mem`.
+Since status 11 all five carry the signed-off names (see there).
 
 **How the proofs went (for the record):**
 
