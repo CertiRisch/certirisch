@@ -3465,6 +3465,141 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P11a status 3 (2026-11-04): (1) RDEs at a log level below an exp step, the exp fuzz set, (2) Lemma 7.3.1
+
+Lead (2026-11-04): continue P11a in order (1)–(5); after (1), a differential fuzz set on exp towers.
+
+**(1) The RDE at a log level** (`Risch/Exp/LogLevel.lean`, `Risch/Exp/Driver.lean`). No new
+signatures: `boundPrim` is P9's signed-off body (Appendix G), and `cancelPrimStage` has P9's
+signed-off signature and terminal type (`Rde.SolOut`; a duplicate I had written was removed).
+- Stages:
+  - `boundPrim`/`boundPrimX` (p.198);
+  - `cancelPrimStage`/`cancelPrimStageX` (p.212). A `yes z` is checked (`z ≠ 0 ∧ b = Dz/z`), the
+    integral `p` is checked (`Dp = z·c`, `deg p ≤ n`), and each level-below solution is checked
+    by substitution.
+- Oracles:
+  - `intLimOf`: integer limited integration through P10's `limitedIntegrateX`;
+  - P9b (`IsLogDerivElt`): `logDeriv0` at `ℚ(x)`, and `logDerivLog`/`stripLog` at a log level
+    (no non-simple part, polynomial part in `K`, integer residues, `z₁ = ∏ gcd(d, a − n·Dd)ⁿ`,
+    then recursion). It is called through `logDerivO`, by recursion on the log tower. Every
+    `yes` is checked.
+- `rdeLog`, the RDE at a log level, runs:
+  1. weak normalization and the normal denominator (the P8 witnesses, with `Dt = C η₀`);
+  2. the bound, whose questions are computed from `(a, b)`;
+  3. SPDE;
+  4. the terminal step: NoCancel1, `cancelPrimStageX`, or (for `b = 0`) `intPolyPrim`, which is
+     IPP followed by one more limited integration for the constant term (`q = acc + v + e·t`).
+
+  The computed `y` is checked by substitution.
+- `derivLog`: the log-tower run's integral, when it has no log part.
+- `rdeD`'s log case was `err`; it is now `rdeLog`/`derivLog`.
+- Tests: `Test/RunULog.lean` (timed 240; about 51 s).
+  - Stage forgeries: a wrong `z`, `z = 0`, a wrong `p`, `deg p` above the bound, a wrong
+    level-below `s`. Each is rejected, with honest controls.
+  - `boundPrimX`, and P9b yes/no at levels 0 and 1.
+  - `runU` on `ℚ(x)(log x)(eˣ)`:
+    - `∫ log x·eˣ`, `∫ eˣ/x` and `∫ eˣ/log x` are **no**;
+    - `∫ (log x + 1/x)eˣ` and `∫ (log² x + 2 log x/x)eˣ` are `int`, and their certificates pass
+      `checkTowerIntegral`;
+    - a wrong `v` is rejected.
+- Scratch only, not in `Test/`: on `ℚ(x)(log x)(log log x)(eˣ)` (level 3), `∫ log(log x)·eˣ` is
+  **no** (241 s) and `∫ (log log x + 1/(x log x))eˣ` is `int` (424 s). These are correct but slow
+  (the reference-algorithm limit, P14).
+
+**The differential fuzz set on exp towers** (`~/scratch/fuzz-exp/`: `gen.py`, `run.sh`,
+`check.py`; seed 11; 41 cases).
+- Towers: `ℚ(x)(eˣ)`, `ℚ(x)(e^{x²})`, `ℚ(x)(log x)(eˣ)`, `ℚ(x)(eˣ)(e^{x²})`; 5 cases of each
+  kind on each.
+- **Elementary by construction:** `f = Dv` with `v = Σ yᵢθⁱ` (`i ∈ {−1, 1, 2}`), sometimes
+  `+ c·Du/u`. Expected: `int`, with the certificate passing `checkTowerIntegral`.
+- **Non-elementary by construction:** `f = (Dy₀ + η·y₀ + c/(x − a))·θ` with `c ≠ 0`, `y₀` a
+  polynomial, `η = Dθ/θ`. A solution `w` of `Dw + ηw = c/(x − a)` one level down cannot exist:
+  - a pole of order `k ≥ 1` of `w` at `x = a` gives a pole of order `k + 1` on the left;
+  - a polynomial `w` gives a polynomial left side.
+
+  Over `ℚ(x)(log x)` and `ℚ(x)(eˣ)`, comparing coefficients in `log x` (resp. the Laurent
+  coefficients in `eˣ`) first reduces to that case.
+- **Control:** one deliberately mislabeled case (`D(x·eˣ)` labeled "no"). The checker must
+  report it as a MISMATCH.
+- **Result before (2)** (the code of (1)): all 40 labeled cases agree, every `int` certificate
+  passes, and the control is reported as a MISMATCH. Times are 1–40 s per case.
+- **After (2):**
+  - seed 11: 40 of 40 agree, control flagged;
+  - seed 23: 40 of 40 agree, control flagged (one case rerun alone after a concurrent rebuild
+    removed its olean);
+  - seed 37, through the repo script `scripts/fuzz_exp.py` (opt-in, not CI; exit 2 if the
+    control is not reported): 40 of 40 agree, control flagged, exit 0 (cases 1–40 s).
+
+**(2) The element-form oracle above level 0** (`expLogDerivX`, replacing "`undecided` above
+level 0"). This is the signed-off design, `expLogDerivX` (P11 design, "The oracles").
+- `lemma731` (Lemma 7.3.1, p.251; the heuristic p.253, with `n = 1` since S31 is the element
+  form). `B = max(0, δ(t) − 1) = 0` at both log and exp tops. It returns the unique candidate
+  `M` from either of the lemma's branches (`deg q > 0`, or the remainder modulo `l_s·l_n⁻`), or
+  "no" (a non-integer candidate, or no solution of the system), or "failed".
+- **One deviation from p.253:** Bronstein returns "no solution" for `s = 0`, but S31 allows
+  `m = 0`. So `s = 0` is the candidate `M = 0`.
+- An integer `M` reduces to `IsLogDerivElt (α − M·η)`:
+  - at a log top, by `logDerivLog`;
+  - at an exp top, by the new `logDerivExp`. Since `Dz/z = q·η₀ + Dc/c + Σ eᵢ·Dpᵢ/pᵢ`, it
+    strips the normal simple part (integer residues) and asks the remainder in `K` as the element
+    form one level down.
+- **"Failed":**
+  - At a log top with `η ∈ k` (`Dt ∈ k`, so `z = c·∏ pᵢ^eᵢ`): `stripLog`, then the element form
+    one level down. This is p.252's descent, extended to `α ∉ k`. A randomized check found three
+    `undecided` answers that this extension now decides.
+  - At an exp top it is `undecided`: the (7.40) case, which needs Ex. 7.1's generalized lemma.
+- `α = 0` is decided (`expLogDerivX_zero`).
+- Tests: `Test/ElemOracle.lean` (3.8 s).
+  - Bronstein's Example 7.3.1: candidate `M = 3`, then residue `1/2`, so **no** with `n = 1`
+    (the book's solution has `n = 2`, p.254).
+  - Yes instances from both branches at both tops, each checked by `yesOkX`.
+  - No instances: a non-integer candidate, a non-integer residue, `θ` in a denominator.
+  - The extended descent, the exp-top "failed" exit (`undecided`), `α = 0`, and `logDerivExp`.
+- Randomized check (`~/scratch/fuzz-elem/`; 40 cases on `ℚ(x)(log x)` and `ℚ(x)(eˣ)`,
+  `η = Db₀`):
+  - instances `α = M·η + Dz/z` (expected `yes M`);
+  - instances `α = (M + 1/2)·η + Dz/z` (expected `no`: two solutions would make `e^{b₀/2}`
+    radical over the level, contradicting the monomial).
+
+  Result: 40 of 40 agree, 0 undecided, 0 wrong. Before the extended descent: 37 agree,
+  3 undecided, 0 wrong.
+- **E7 moved.**
+  - The old E7 question (`α = −1/2`, `η = θ` on `ℚ(x)(eˣ)(e^{eˣ})`) is now decided: a **no**,
+    which is correct, since `m = −1/2` is forced at `ℚ(x)`.
+  - `Test/RunU.lean` now takes E7 on `ℚ(x)(eˣ)(e^{x²})`: the same RDE shape asks `α = −1/2`,
+    `η = 2x ∈ ℚ(x)` at `j = 1`. That reaches the exp-top "failed" exit, and the run cites exactly
+    that question. `RunU` takes 73 s (240 budget).
+
+**Names, and a signed-off statement that was false for the code.**
+- The oracles now have the signed-off names: `expLogDerivX` (same signature as the draft) and
+  `logDerivX : Tower n → Lvl n → LogDerivAns` (complete, as signed off).
+  - `logDerivX` is a wrapper over the `Option`-valued producer `logDerivO` that reads `none` as
+    `no`. Showing that `none` does not occur on regular log towers is part of
+    `logDerivX_correct`.
+  - `elemOracle` is `expLogDerivX`.
+- **`expLogDerivX_zero` (signed off, no hypotheses) was false for the base code.** `elemForm0`
+  answers `undecided` when `η` has zero polynomial and non-simple parts, including at `α = 0`
+  (`η = 0`, `η = 1/(x² − 2)`; `#eval` confirmed both).
+  - I fixed the **code**, not the statement: `expLogDerivX` decides `α = 0` first at every level.
+  - Tests: `Test/ElemOracle.lean`.
+  - `elemForm0` itself is unchanged.
+- **`expLogDerivX_base_decided` (signed off) looks false as stated; not yet changed.**
+  - Its only hypothesis is `¬ IsLogDerivRadical η`. For `η = 1/(x² − 2)` (irrational residues,
+    so not radical) and `α = 1`, the oracle answers `undecided` (test in `Test/ElemOracle.lean`).
+  - Every caller has `η = Db` (an exp step), and with that the first exit cannot occur. The fix
+    under the standing authorization would add `∃ b, η = D b`.
+  - That authorization needs a **machine-checked** counterexample, i.e. a Lean proof that
+    `1/(x² − 2)` is not a radical's logarithmic derivative. I have not written it yet; it is
+    scheduled in (3), before that theorem is proved. Until then the statement stays as signed
+    off, and this note records the expected revision.
+
+**Not proved (P11a item (3)):**
+- `rdeLog`'s soundness and totality, and agreement for `boundPrimX` and `cancelPrimStageX`.
+- `logDerivLog`'s and `logDerivExp`'s `no`.
+- `expLogDerivX_correct` (now about `expLogDerivX`) and `expLogDerivX_zero`.
+- `derivLog`'s and `derivExp`'s `.none` for an integral with a nonempty log part. That is a proof
+  obligation: an in-field antiderivative would make the log part constant.
+
 ## P11a status 2 (2026-11-04): items 1–5 (stage lemmas, the P8 stages at an exp level, `j = 0`, the exp step, the drivers)
 
 Lead (2026-11-04): continue through items 1–5 without stopping between them.
