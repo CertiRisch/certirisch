@@ -130,6 +130,7 @@ theorem monicConstB_iff {K : Type*} [Field K] [DecidableEq K] [Differential K] (
 section Generic
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K]
+  [FastResultant K]
   {k : Type u} [Field k] [CharZero k] [Differential k]
 
 /-- The condition under which `logStage` answers **no**. -/
@@ -140,7 +141,7 @@ theorem logStage_no_cond (η₀ : K) (f : Frac K) (h : logStage η₀ f = .no) :
         false := by
   intro qad
   unfold logStage logStageB logInputs at h
-  simp only at h
+  simp only [rtResultantF_eq] at h
   split_ifs at h with hc
   · exact hc
   · exfalso
@@ -255,6 +256,7 @@ theorem logStage_ok (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : 
   rw [psiF_deriv φ hD η₀]
   exact (hasElemAny_sub_deriv (psiF φ f) (psiF φ v₀)).symm
 
+omit [FastResultant K] in
 /-- **The IPP loop is sound**: its **no** is `ipp_no`, and each checked step subtracts a
 derivative, so a `done a₀` remainder is elementary iff `p` is. -/
 theorem ippLoop_spec (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)

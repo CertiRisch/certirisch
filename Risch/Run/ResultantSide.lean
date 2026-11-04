@@ -70,7 +70,7 @@ end Resultant
 
 section Side
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K] [Differential K]
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K] [FastResultant K] [Differential K]
 
 /-- The stage's `R` is `monoRTResultant` of its inputs, and `a`, `d` are coprime. -/
 theorem logInputs_res (η₀ : K) (f : Frac K) :
@@ -86,6 +86,7 @@ theorem logInputs_res (η₀ : K) (f : Frac K) :
   have hB := Poly.toPoly_polyDM (CPolynomial.C η₀)
     (residueInputsX (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).2.1).2.2
   rw [CPolynomial.C_toPoly] at hB
+  refine (congrArg CompPoly.CPolynomial.toPoly (rtResultantF_eq _ _ _)).trans ?_
   exact toPoly_rtResultantM' (Polynomial.C η₀) _ _ _ hB
 
 /-- **`R(0) ≠ 0`** (Appendix I v2 §5, signed off; M-4). -/

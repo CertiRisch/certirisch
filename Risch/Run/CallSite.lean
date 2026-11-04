@@ -39,7 +39,7 @@ theorem polyDM_C_natDegree_lt (η₀ : K) (d : Poly K) (hd : d.leadingCoeff = 1)
   · rw [← heq, ← Polynomial.leadingCoeff, hq.leadingCoeff, Derivation.map_one_eq_zero]
 
 /-- **The call-site degrees** (status 9): `deg a < deg d` and `deg B < deg d` when `deg d ≥ 1`. -/
-theorem logInputs_deg_lt [ToRat K] (η₀ : K) (f : Frac K)
+theorem logInputs_deg_lt [ToRat K] [FastResultant K] (η₀ : K) (f : Frac K)
     (h1 : 1 ≤ (logInputs η₀ f).2.2.1.natDegree) :
     (logInputs η₀ f).1.natDegree < (logInputs η₀ f).2.2.1.natDegree ∧
       (logInputs η₀ f).2.1.natDegree < (logInputs η₀ f).2.2.1.natDegree := by

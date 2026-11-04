@@ -77,7 +77,7 @@ section Stage
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K]
 
 /-- What an `ok` answer of the stages records. -/
-theorem logStage_ok_data (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (ℚ × Frac K)}
+theorem logStage_ok_data [FastResultant K] (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (ℚ × Frac K)}
     {roots : List (RootSumG (Frac K))} {p : Poly K} (h : logStage η₀ f = .ok v₀ logs roots p) :
     logPartB η₀ (fun R => [R]) (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
         (logInputs η₀ f).2.2.2 = some (logs, roots) ∧
@@ -97,7 +97,7 @@ theorem logStage_ok_data (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (
       exact ⟨hp, rfl, hp'⟩
 
 /-- **The stages' identity**: `f = v₀′ + Σ logs + Σ roots + p`. -/
-theorem logStage_ok_eq (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (ℚ × Frac K)}
+theorem logStage_ok_eq [FastResultant K] (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (ℚ × Frac K)}
     {roots : List (RootSumG (Frac K))} {p : Poly K} (h : logStage η₀ f = .ok v₀ logs roots p) :
     letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
     f = v₀′ + (logs.map fun cu => (cu.1 : Frac K) * (cu.2′ / cu.2)).sum +
@@ -112,7 +112,7 @@ theorem logStage_ok_eq (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (�
   ring
 
 /-- The decomposition of a level's `int` answer. -/
-theorem stepRunG_int (η₀ : K) (LI : K → LIAnswer K) (down : K → RunResG K) (f : Frac K)
+theorem stepRunG_int [FastResultant K] (η₀ : K) (LI : K → LIAnswer K) (down : K → RunResG K) (f : Frac K)
     {v : Frac K} {logs : List (ℚ × Frac K)} {roots : List (RootSumG (Frac K))}
     (h : stepRunG η₀ LI down f = .int v logs roots) :
     ∃ v₀ logs₀ roots₀ p a₀ acc v' logs' roots',
@@ -144,7 +144,7 @@ theorem stepRunG_int (η₀ : K) (LI : K → LIAnswer K) (down : K → RunResG K
 
 /-- **A level with the polynomial part integrated** (the base shape): if `w′ = p`, then
 `f = (v₀ + w)′ + Σ logs + Σ roots`. -/
-theorem logStage_ok_eq_int (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (ℚ × Frac K)}
+theorem logStage_ok_eq_int [FastResultant K] (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (ℚ × Frac K)}
     {roots : List (RootSumG (Frac K))} {p : Poly K} (h : logStage η₀ f = .ok v₀ logs roots p)
     (w : Frac K) (hw : Frac.derivation (CompPoly.CPolynomial.C η₀) w = Frac.mk (RatFn.ofPoly p)) :
     letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
@@ -159,7 +159,7 @@ theorem logStage_ok_eq_int (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List
 
 /-- **A log level's identity**, given the level below's identity for every `int` answer of
 `down`. -/
-theorem stepRunG_int_eq (η₀ : K) (LI : K → LIAnswer K) (down : K → RunResG K) (f : Frac K)
+theorem stepRunG_int_eq [FastResultant K] (η₀ : K) (LI : K → LIAnswer K) (down : K → RunResG K) (f : Frac K)
     {v : Frac K} {logs : List (ℚ × Frac K)} {roots : List (RootSumG (Frac K))}
     (h : stepRunG η₀ LI down f = .int v logs roots)
     (hdown : ∀ a₀ v' logs' roots', down a₀ = .int v' logs' roots' →
