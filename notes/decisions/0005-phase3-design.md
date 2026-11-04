@@ -3552,8 +3552,10 @@ Inside `dynGcd`, the Euclidean remainder steps over `K[z]/(R)`, `K = ℚ(x)`:
 - step 2: did not finish in **14 minutes** (stopped; the run's 15-minute total minus steps 0–1).
 
 This is the same coefficient swell as the resultant's (status 12), now in the log-part
-producer's dynamic-evaluation gcd. Cases 10, 11, 17 and 26 were not profiled; they share the
-shape (degree-6 denominators over `ℚ(x)`).
+producer's dynamic-evaluation gcd. Cases 10, 11, 17 and 26 were not timed. Each contains
+root-sum terms such as `1/(t² − 2)`, whose residues are irrational, so each runs the same
+`dynGcd` path. Case 26 (not elementary because of its polynomial part `t/(x − 1)`) reaches IPP
+only after the log part.
 
 **A fix is not a swap.** `dynGcd`, `unitTest` and `rootSumsB` are the (b′) producer. Its outputs
 are checked (`rootOkG`), so soundness does not depend on it, but **totality** does. `dynGcd_spec`,
@@ -3573,6 +3575,10 @@ The README's known-limits paragraph is updated (resultant fixed; `dynGcd` named 
 bottleneck).
 
 ## P11 design: the exponential case (draft for sign-off, 2026-11-04)
+
+**Status: draft v4.** P11.2–P11.4, P11.6's failure table and P11.9's failure table describe v1/v2
+and are **superseded** (review 2 M-2). The current statement list is P11.11 item 6, the current
+failure table is P11.12's, and the draft is Appendix J (v4).
 
 Overnight item 4 (lead, 2026-11-04). Draft file: `~/scratch/p11/Draft.lean` (Appendix J;
 elaborates against `main` at `67ef20a`, `sorry` only there). Sources: Bronstein's printed pages,
@@ -3936,6 +3942,318 @@ them as `FAIL`.
 
 The script checks names only, not truth: H-1's false row passed it in v1. That is why item 2's
 machine-checked tests matter.
+
+### P11.10 Checklist completion on draft v3 (2026-11-04, lead's decision 2)
+
+Lead (2026-11-04): P11 is not signed off yet. Complete the checklist on v2, run a second
+fresh-context review (`~/scratch/review-p11-2/`), resolve it, and bring the sign-off package
+(P11.11).
+
+**Draft v3** (`~/scratch/p11/Draft.lean`; v2 kept as `Draft_v2.lean`; Appendix J now holds v3).
+No v2 statement changed. The changes are:
+- **bodies** for `cancelExpStage` (p.213, with its "no" branch `cancelExpLoop`), `intExpX`,
+  `cancelExpZero` and the helper `Ans3.all`, so their exits can be machine-checked;
+- **two new statements**, `cancelExpStage_ne_reject` and `cancelExpZero_ne_reject` (no `reject`
+  on honest inputs). They cover the `reject` exits the bodies add: a failed substitution, and
+  loop fuel running out. Failure-site rows 5 and 13 below cite them.
+
+`lake env lean`: 0 errors, `sorry` only in the draft's statements and the six oracle and driver
+bodies still unwritten (`rdeX`, `logDerivX`, `derivX`, `expLogDerivX`, the exp step, `runU`).
+
+**How the tests run.** The draft is compiled to an `.olean` (`~/scratch/p11/run.sh`). The tests
+import it, so they exercise the draft's own definitions, not copies (v2's `SpecialDenomTests.lean`
+copied them). Every test file elaborates with 0 errors. Every computed stage output depends only
+on `propext`, `Classical.choice` and `Quot.sound` (`#print axioms`). The path compositions also
+depend on `sorryAx`, through the draft stage lemmas they compose (stand-in S-5 below).
+
+**Item 2, degenerate settings: now machine-checked** (`StageTests.lean`; `k = ℚ`, `D = 0`,
+`η₀ = 1`, where the honest level-below oracles are explicit):
+
+| row (v2: prose or missing) | test | result |
+|---|---|---|
+| `specialDenomExp` with `c = 0` | `sd_c_zero` | `(1, 0, 0, −1)` with the honest `yes (−1) 1`; `θ⁻¹` solves the input |
+| `specialDenomExp` with `b = 0`, `c = 1/θ` | `sd_b_zero` (via `ordT_X_inv = −1`) | `(1, −1, 1, −1)`; `−θ⁻¹` solves the input |
+| CancelExp, forged `yes` (wrong `m`) | `cancel_yes_forged_m` | `reject` |
+| CancelExp, zero witness `z = 0` | `cancel_yes_zero_z` | `reject` |
+| CancelExp, forged integration answer `q = 7θ` | `cancel_yes_forged_q` | `reject` (substitution) |
+| CancelExp, lying level-below RDE (`s = 5` always) | `cancel_rde_forged` | `reject` |
+| `cancelExpZero`, lying `deriv` | `zero_forged_deriv` | `reject` (substitution) |
+| CancelExp on `undecided` (H-2) | `cancel_undecided_solves`, `cancel_undecided_no` | the "no" branch's solution is used; its "no" becomes `undecided [ask b]` |
+| `boundExp`, forged `yes` | `bound_yes_forged` | `none` |
+
+*Still prose:*
+- the characteristic-`p` and zero-derivation rows (excluded by `[CharZero k]` and by
+  `¬ IsLogDerivRadical η₀`, as in v2);
+- the witness forgeries of the stages whose bodies are still `sorry` (`rdeX`, `derivX`,
+  `expLogDerivX` at `j ≥ 1`). They are implementation tests.
+
+**Item 3, honest-input controls: now machine-checked.**
+- *Stage level* (`StageTests.lean`):
+  - `cancel_no_branch_solves`: the "no" branch finds `q = 2θ` for `Dq + q/2 = 3θ`;
+  - `cancel_yes_honest`: the yes branch passes the checks and returns `(3/2)θ`;
+  - `intExp_honest`, `intExp_neg_m_solves`: `intExpX` with `m = 1` and `m = −1`;
+  - `zero_solves`: `cancelExpZero` on `Dq = 3θ`;
+  - `bound_yes_raises`: an honest `yes 3` raises the bound from 2 to 3;
+  - `sd_c_zero`, and v2's `h1_fixed`: an honest `yes` to `specialDenomExp`.
+- *S31 on `ℚ(x)`* (`ControlTests.lean`, `D = d/dx`):
+  - **yes:** `yes_m1` (`α = 2/x²`, `η = −1/x²`, `m = −2`); `yes_621` (Example 6.2.1);
+    `yes_s12` (P7.5 §12); `rde_exp_one_plus_x` (`∫ eˣ(1 + x)`: `v = x`).
+  - **no, machine-checked:** `no_s10` (P7.5 §10's `−1/2`) and `no_two_x` (`−2x`). In both,
+    `α − m` is a nonzero polynomial, and no nonzero polynomial is a logarithmic derivative in
+    `ℚ(x)` (`logDeriv_ne_algebraMap_polynomial`).
+- *Still prose:*
+  - `η = 1`, `α = −1/x²` answers **no** (Example 6.3.3, p.201). The argument is the double
+    pole. A machine check needs "a logarithmic derivative in `ℚ(x)` has simple poles", which the
+    project does not have yet.
+  - Example 7.3.1 (`j ≥ 1`).
+
+**Item 5, path coverage: end-to-end path tests** (`PathE1.lean`, `PathE2.lean`, `PathE5.lean`).
+Each runs a real example through the new stages. The bodied stages are **computed** on the
+example's data. Each composition then chains the draft's stage lemmas to the answer.
+
+| test | input | stages it runs (computed unless marked) | answer |
+|---|---|---|---|
+| E1 | P7.5 §10: `∫ φ`, `Dφ = (1/2 − 1/θ)φ`; RDE `Dv + (1/2 − 1/θ)v = 1` over `ℚ(x)(θ)` | weak normalization and normal denominator (S-1); `specialDenomExp` (`sd_E1`: `ν_θ(b) = −1`, no question, `(θ, θ/2 − 1, θ, 0)`); `boundExp` (`bd_E1`: question `−1/2`, answer **no** checked by `no_half`; bound `0`); SPDE and NoCancel1 (S-2, replaced by the direct check `no_const_sol`); composed by `specialDenomExp_sound` and `boundExp_sound` | `E1_no_special`: no solution with special denominator, hence (S-1) none in `k(θ)`. This agrees with `Test/UnknownIffControl.lean`'s fully proved `phi_not_elementary` |
+| E2 | `∫ θ·e^{x²}`; RDE `Dv + 2x·v = θ` | `specialDenomExp` (`sd_E2`: question `−2x`, **no** by `no_neg_b2`; `(1, 2x, θ, 0)`); `boundExp` (`bd_E2`: bound `1`); `cancelExpStage`'s "no" branch (`cancel_E2`; `ansb = no` by `no_b2`; level-0 query `Ds + (2x + 1)s = 1`, S-4) | `E2_no_special` (via `cancelExpStage_spec`): no solution |
+| E3 | `Dy + y = xθ` | `specialDenomExp` (`sd_E3`: question `−1`, honest **yes** `(−1, 1)`: `n = −1`, `b̄ = 0`, `c̄ = xθ²`); `boundExp` (`bd_E3`: `b = 0`, no question, bound `2`); `cancelExpZero` (`zero_E3`: `rde 2 x = x/2 − 1/4`, checked, S-4) | `E3_sol` (via `cancelExpZero_spec` and `specialDenomExp_sound`'s recovery): `y = (x/2 − 1/4)θ`; `E3_direct` checks it with no draft lemma |
+| E4 | `Dy − y = xθ` | `specialDenomExp` (`sd_E4`: question `1`, yes, `n` stays `0`); `boundExp` (`bd_E4`: question `1`, yes, bound `1`); `cancelExpStage`'s **yes** branch (`cancel_E4`) with `intExpX` (`int_E4`: `D(θ⁻¹q) = x` via `deriv x = x²/2`, checked, S-4) | `E4_sol` (via `cancelExpStage_spec`, `intExpX_spec`, recovery): `y = (x²/2)θ` |
+| E5 | `∫ (θ/(θ+1) + θ/(θ+1)² + 1/θ)` on `Lvl 1` (`Tower.base.snoc (.exp x)`), **executable** | Hermite with `η = Db·θ` (reused, computed: `g = −1/(θ+1)`); residue inputs and `R` (`rtResultantF`, computed: root `1`); log part (S-3: `[(1, θ+1)]`); Laurent remainder (computed: `θ⁻¹`, so `s = {−1}`); `Dv − v = 1` at level 0 (S-4, `v = −1`, checked) | the assembled `−1/(θ+1) + log(θ+1) − θ⁻¹` passes the real `checkTowerIntegral`. **Negative control:** the same without the Laurent term fails |
+
+*(Corrected in P11.12, review 2 M-3: the claim below is overstated; see P11.12's "not run"
+list.)* Together E1–E5 run the new **bodied** stages of P11.2's exp column: `specialDenomExp` (with no question,
+a "no" and a "yes"), `boundExp` (no question, "no", "yes"), CancelExp's "no" and "yes" branches,
+`intExpX` (through `rde` and through `deriv`), `cancelExpZero`, and the exp step's Hermite,
+residue, Laurent and assembly. E5 is the only one through `checkTowerIntegral`.
+
+*Not run:*
+- **E6** (a log level below an exp step, P9b): `∫ log(x)·eˣ` on `ℚ(x)(t)(θ)`, by hand. The RDE
+  `Dv + v = t` is at a log level. `boundPrim` asks whether `−1` is a logarithmic derivative in
+  `ℚ(x)` (P9b, **no**), giving bound `2`. `cancelPrimStage` then needs level-0 RDEs: `q₁ = 1`, then
+  `Dq₀ + q₀ = −1/x`, which has no solution in `ℚ(x)`. Answer **notElementary** (true:
+  `eˣ log x − Ei(x)`). These are P9's off-path statements (ADR "P9 status", Appendix: `boundPrim`
+  has a body, `cancelPrimStage` is `sorry`), assigned to P11a. Not machine-run.
+- **E7** (an `undecided` question at `j ≥ 1`): needs `expLogDerivX`'s body (Lemma 7.3.1's
+  "failed" exit). The channel is covered at stage level (`cancel_undecided_no`) and by the stated
+  specs. The example is owed at implementation.
+
+**Item 6, stand-ins** (each re-run with computed outputs before P11a's completeness is signed
+off):
+
+| id | where | stand-in for |
+|---|---|---|
+| S-1 | E1–E4 | P8's weak normalization and normal denominator (signed off). Hand-supplied `h = 1`; the special denominators of `b` and `c` are checked |
+| S-2 | E1 | P8's SPDE and NoCancel1. Replaced by the direct check `no_const_sol` |
+| S-3 | E5 | `expLogInputs`, `logPartE`, `expLogRem`, `laurentEntryX` (draft `sorry`). The log part is hand-supplied; the remainder is computed and checked |
+| S-4 | E2–E5 | the level-below oracles (`rdeX`, `derivX` at level 0). E3–E5 use hand-supplied answers checked by substitution; every other query gets the true answer (`idealRde`, Classical). E2's "no" is the hypothesis `hS4`, not checked |
+| S-5 | E1–E4 compositions | the draft lemmas `specialDenomExp_sound`, `boundExp_sound`, `cancelExpStage_spec`, `cancelExpZero_spec`, `intExpX_spec` (`sorry`) |
+
+**Item 7, failure-site table (v3):**
+
+| # | failure site | excluded by |
+|---|---|---|
+| 1 | exp step: log part `none`, or a root sum failing `rootOkG` | `expLogStage_ne_err` |
+| 2 | exp step: remainder not Laurent after a passing residue test | `expLogRem_laurent`, `laurentEntryX_isSome` |
+| 3 | `rdeX`: a stage witness rejected | `rdeX_ne_err` |
+| 4 | special denominator rejects an honest `yes`, or its output is not polynomial | `specialDenomExp_isSome`, `specialDenomExp_poly` |
+| 5 | CancelExp / `cancelExpZero` `reject`: a forged `yes`, a level-below `some` failing its check, an integration answer failing substitution | `cancelExpStage_ne_reject`, `cancelExpZero_ne_reject` |
+| 6 | a log level's integer limited integration failing | `rdeX_ne_err`, `limitedIntegrateX_ne_fail` |
+| 7 | `down` on `a₀`, and the run at any level | `runU_total` |
+| 8 | `notYetImplemented` or `internalError` on a P11a tower | `rischU_ne_internalError` |
+| 9 | the `j = 0` question `undecided` | `expLogDerivX_base_decided` |
+| 10 | `risch`'s certificate check on an `int` answer | `runU_int_check` |
+| 11 | `risch`'s mapping of `undecided qs` to `UnknownReason'` | `runU_undecided` |
+| 12 | Lemma 7.3.1's linear solve and the integer test on `s` | `expLogDerivX_correct` |
+| 13 | `cancelExpLoop`'s fuel (`deg c + 2`) running out (v3 body) | `cancelExpStage_ne_reject` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0005-phase3-design.md --section "P11.10
+Checklist completion" --draft ~/scratch/p11/Draft.lean`: `failure-site check passed (13 rows, …)`,
+with every row `ok`. **Negative control:** the same table against v2 (`--draft
+~/scratch/p11/Draft_v2.lean`) exits 1, with rows 5 and 13 `FAIL` (v2 declares neither
+`_ne_reject` lemma).
+
+### P11.11 The sign-off package (2026-11-04)
+
+What the lead is asked to decide, stated against the code in `Risch/` as it is now (`main` at
+`da1952a`, draft v4). Nothing here is implemented.
+
+**1. The split** (P11.1). Two parts:
+- **P11a** covers towers with `T.IsLogBelowExp`, i.e. no log step above an exp step (draft
+  `Tower.IsLogBelowExp`). Its exp steps need only the non-parametric RDE one level down (p.162),
+  and every log level of such a tower is a log tower.
+- **P11b** covers log steps above exp steps. Their IntegratePrimitivePolynomial needs limited
+  integration over an exp level, i.e. the parametric exp stages.
+
+The estimates are P11a 6,000–10,000 lines and P11b 3,000–5,000 (P11.7). P11a gains 300–600
+lines for the `j = 0` procedure with free `m` (review 2 L-4: residues over `ℚ̄` with a parameter, a
+bivariate resultant; its stage lemma and witness format are owed before P11a's sign-off).
+
+**2. U2: `notYetImplemented` for log-above-exp towers until P11b.** Today `risch` answers
+`unknown .notYetImplemented` on every tower with an exp step (`Risch/Run/Risch.lean`: `if
+T.isLogB then … else .unknown .notYetImplemented`, and `runX`'s exp branch). After P11a, it does
+so only on towers that are not `IsLogBelowExp`. `rischU_ne_internalError` (P11a headline) is
+stated for `IsLogBelowExp` towers only. The alternative, Q2's condition (no
+`notYetImplemented` anywhere before P11 is "done"), means doing P11a and P11b before either is
+merged.
+
+This **amends a signed-off condition** (review 2 I-1): P10.6's Q2 said "P11 removes the
+constructor; P11's sign-off checks that it is gone". Under U2 that check moves to P11b.
+
+**3. The S17 change (U1 (a), review 1 H-4).** Today (`Risch/Run/Risch.lean`, signed off as S17
+and amended after the v0.4 review):
+
+```lean
+| parametricLogDeriv (j : ℕ) (hj : j + 1 ≤ n) (hexp : T.IsExpStepAt j) (α : Lvl j)
+    (n₀ : Option ℕ)
+```
+
+Proposed (draft `UnknownReason'`, `PLDQ`):
+
+```lean
+| parametricLogDeriv (qs : List (PLDQ T)) (hne : qs ≠ [])
+-- PLDQ T: j, hj : j + 1 ≤ n, b : Lvl j, hb : T.stepAt j hj = .exp b, α : Lvl j,
+--         site : Site (specialDenom | degreeBound | cancel), bound : ℤ
+```
+
+- *Why:* one RDE can ask several questions, at different stages and levels. The corollary
+  ("if every cited question is unsolvable, `∫ f` is not elementary", `risch_unknown_sound`) needs
+  all of them (review 1 H-4). `bound : ℤ` replaces `n₀ : Option ℕ`, which could not hold the
+  special-denominator site's negative order bound (review 1 L-1). `hb` names the step's `b`, so
+  `PLDQ.Holds` can state the question, which `IsExpStepAt` alone cannot.
+- *What it touches* (review 2 L-3):
+  - `Test/UnknownReasonShape.lean` must be rewritten (its `r0`, `r0'`);
+  - `Tower.IsExpStepAt` becomes unused, unless kept with a bridge lemma
+    `T.stepAt j hj = .exp b → T.IsExpStepAt j` (proposed: keep it, add the bridge);
+  - the S17 docstring in `Risch/Run/Risch.lean` changes. No proved statement in `Risch/`
+  inspects the payload: `parametricLogDeriv` is never constructed by the current run (grep:
+  only `Risch/Run/Risch.lean` and that test mention it).
+- *Headlines:* `risch_sound`, `risch_correct_logTower` and `risch_ne_unknown_of_logTower` do not
+  mention the payload, so their statements are unchanged.
+
+**4. The run's types and the top level.**
+- **`RunResG` stays as it is.** On a P11a tower every log step's prefix is a log tower, so a log
+  step's `down` never returns `undecided` (draft `runU_logTower`). So `stepRunG`, `RunResG`, and
+  every P10 statement about them are unchanged. *Correction to P11.3 item 6*, which said that
+  `RunResG` gains `undecided`: the draft instead has a new Lvl-level type `RunResU T`, with
+  `undecided (qs : List (PLDQ T))`, used by the exp branch.
+- **`runX` stays as it is** for log towers. A new `runU` (draft) calls the existing log-step code
+  (`stepRunG`, as `runX` does) on log steps, and the exp step `stepExpX` on exp steps. That makes
+  `runU T f` and `runX T f` the same answer on log towers, which is the lemma P11a must prove to
+  keep the P10 headlines.
+- **`risch` (signed-off definition) changes its body:** on `IsLogBelowExp` towers it calls
+  `runU`; `undecided qs` (with `qs ≠ []`, `runU_undecided`) becomes
+  `unknown (parametricLogDeriv qs hne)`; the certificate check is unchanged. On log towers the
+  result is unchanged (by `runU = runX` there), so the P10 headlines keep their proofs up to that
+  rewrite.
+
+**5. U3: how to prove `rde_baseChange`** (draft:
+`(∃ y : MO C n, y′ + emb f·y = emb g) ↔ ∃ y : Lvl n, T.D y + f·y = g` on regular towers).
+- **(a) Directly, by linear disjointness** of `C` and `Lvl n` over `ℚ` (as `paramAns_spec`'s
+  spanning proof in P10b). A solution over `MO C n` is a `C`-combination of `Lvl n`-solutions:
+  write `y` in a `ℚ`-basis of `C`, and note that the coefficients solve the same equation, since
+  `f` and `g` are defined over `ℚ`. The stage lemmas then run on `k = Lvl n` itself; they are
+  generic in `k`. Only `expPoly_no` (which needs `ConstantsAlgClosed`) is applied in `MO C n`,
+  through this lemma. Estimate: 400–700 lines. **Recommended.**
+- **(b) Run every stage lemma in `MO C n`** on the images of the run's data (as P10b's
+  `pipeline_spec`). This needs no base-change lemma, but every stage's data must be transported
+  (`emb` of each witness and output). Estimate: 1,000–1,800 lines.
+
+**6. Definitions for sign-off** (unchanged from P11.3 except as noted):
+- S31 (`IsExpLogDerivElt`, `ExpLogDerivAns`, `yesOk`, `AnsOk`);
+- `Ans3` with `Ans3.Spec` and `Ans3.all` (v3);
+- `ordT`, `alphaSD`, `specialDenomExp`, `boundExp`;
+- `SolOutU`, and `cancelExpLoop`, `cancelExpStage`, `intExpX`, `cancelExpZero` (v3 bodies);
+- `Tower.IsLogBelowExp`, `prefix`, `lastStep`, `stepAt`;
+- `Site`, `PLDQ`, `PLDQ.Holds`;
+- **new in v4:** `boundExp_isSome`, `rischU_cited_undecided`, `expLogDerivX_zero`,
+  `not_isLogDerivRadical_emb`, `isLogBelowExp_of_isLogTower`; `specialDenomExp_poly` gains `hη`;
+  `Ans3.Spec`'s `undecided` requires a nonempty list; `rde_baseChange` at `C : Type u`;
+- P9's off-path stages on P11a's path: `boundPrim`, `boundPrim_sound` (Appendix G), and
+  `cancelPrimStage`, `cancelPrimStage_spec` (Appendix G, copied into the draft) with the new
+  `cancelPrimStage_ne_reject`;
+- `RdeOutX`, `RunResU`, and the bodies still to be written (`rdeX`, `logDerivX`, `derivX`,
+  `expLogDerivX`, the exp-step stages, `runU`, `rischU`), whose behaviour is fixed by their
+  stated lemmas.
+
+**7. What `unknown` must mean at P11a's exit** (review 2 H-2). Options:
+- (a) **state the §8.4 iff in P11a**: a run-computed `openInstance T f` and
+  `rischU T f = .inr (.parametricLogDeriv qs _) → (elementary ↔ the cited instance is solvable)`.
+  This is P7.5 §9's approved target and PLAN's exit criterion. It needs the cited RDE as data (U1)
+  and adds an estimated 800–1,500 lines.
+- (b) **accept the corollary plus `rischU_cited_undecided` as P11a's exit**, with the iff moved
+  to a later milestone. This **weakens PLAN.md's Phase 3 exit**, which must then be amended (your
+  decision; not edited here).
+- Related (review 2 I-2): on exp-only towers over `ℚ(x)`, p.253's "failed" exit could itself be
+  decided via (7.40) and Exercise 7.1. That would make P11a complete there, not only on one or two
+  exp steps. Its cost is not estimated.
+
+**8. Whether a third review is wanted.** Review 2 found two High findings on a draft that had
+passed the checklist. Both are fixed in v4, but the fixes add five statements (all `sorry`).
+
+### P11.12 Second review and draft v4 (2026-11-04; `notes/reviews/2026-11-04-p11-2.md`)
+
+The second fresh-context review (rule 10; `~/scratch/review-p11-2/REPORT.md`) found **2 High,
+5 Medium, 4 Low, 4 Info**. Both High findings come with machine-checked Lean files (three
+standard axioms). All findings are adopted in **draft v4** (`~/scratch/p11/Draft.lean`; v3 kept
+as `Draft_v3.lean`; Appendix J holds v4). v4 elaborates with 0 errors, and every test file below
+elaborates with 0 errors.
+
+| ID | finding | resolution in v4 |
+|---|---|---|
+| H-1 | `specialDenomExp_poly` false without regularity (`η₀ = 0`, `b = 1/(t − 1)`) | `hη : ¬ IsLogDerivRadical η₀` added. The reviewer's counterexample is a permanent test (`CE1.lean`, `specialDenomExp_poly_false`, three standard axioms) |
+| H-2 | the `unknown` statements hold for a run citing trivially solvable questions (`CE2.lean`, `fakeRischU`) | (1) **new** `rischU_cited_undecided`: every cited question is one `expLogDerivX` answered `undecided`. Also **new** `expLogDerivX_zero`: it decides `α = 0`. `CE2.lean` gains `fake_excluded`, showing the fake run violates the new statement (via `expLogDerivX_zero`). (2) **The iff is a decision for the lead** (P11.11 item 7): state §8.4's iff in P11a, or accept the corollary plus (1) as P11a's exit and record that weakening in PLAN.md. Not decided here |
+| M-1 | no rows for `boundExp`'s `none` and `cancelPrimStage`'s `reject` | **new** `boundExp_isSome`. P9's `cancelPrimStage` (signature and spec from Appendix G) is copied into the draft with **new** `cancelPrimStage_ne_reject`. Rows 14 and 15 below. P9's off-path stages are added to the statement list (P11.11 item 6), with their two-valued oracles explained: below a log level of a P11a tower there are only log levels |
+| M-2 | P11.2–P11.4 still describe v1; old failure tables remain | P11.2–P11.4, P11.6's table and P11.9's table are **superseded**; the note at the head of "P11 design" says so. The sign-off list is P11.11 item 6 (v4 names) |
+| M-3 | item 5's claim "E1–E5 run every new stage" is overstated; the undecided continuation is untested | P11.10's claim is corrected. Added `PathE1.lean`'s `bd_E1_undecided` and `E1_undecided_no_special`: an `undecided` answer at `boundExp` continues with the "no" bound and reaches "no" in the corollary's regime. The "not run" list is completed below |
+| M-4 | `Tower.IsLogBelowExp` untested | sanity tests in the draft: two positive (`ℚ(x)(log x)(eˣ)`, `ℚ(x)(eˣ)(e^{x²})`), two negative (`ℚ(x)(eˣ)(log x)` and the same with an exp step on top), and `isLogBelowExp_of_isLogTower` |
+| M-5 | `rde_baseChange` only for `C : Type` | `C : Type u` |
+| L-1 | `undecided []` allowed | `Ans3.Spec`'s `undecided qs` now requires `qs ≠ []`; so do the `undecided` cases of `cancelExpStage_spec` and `cancelExpZero_spec` |
+| L-2 | `PLDQ.site`, `bound` unconstrained | docstring: informational until the §8.4 iff |
+| L-3 | S17 change's consequences not listed | listed in P11.11 item 3 |
+| L-4 | `j = 0` with free `m` has no stated sub-lemma | recorded as owed: a stated stage lemma with its witness format (`m` and the residue witnesses), with its cost added to P11.11 item 1 (300–600 lines) |
+| I-1 | U2 amends Q2's signed-off condition | recorded as an amendment in P11.11 item 2 |
+| I-2 | exp-only towers over `ℚ(x)` could be complete via (7.40), Ex. 7.1 | noted as an option for the lead (P11.11 item 7) |
+| I-3 | model regularity of the exp step not stated | **new** `not_isLogDerivRadical_emb` |
+| I-4 | p.213 `k(t)` vs `k⟨t⟩` | comment at `intExpX` |
+
+**Item 5, corrected.** Computed by the tests: the five bodied stages (`specialDenomExp`,
+`boundExp`, `cancelExpStage`, `intExpX`, `cancelExpZero`) and, in E5, the reused P10 code
+(Hermite, `residueInputsX`, `rtResultantF`, `checkTowerIntegral`). **Not run by any test**, and
+owed before P11a's completeness is signed off:
+- the new exp-step definitions (`expLogInputs`, `logPartE`, `expLogRem`, `laurentEntryX`,
+  `expLogStage`; E5's remainder is a hand formula);
+- `rdeX`'s dispatch, and SPDE and NoCancel1 at an exp level (E1 replaces them with
+  `no_const_sol`);
+- every oracle body (`expLogDerivX`, `derivX`, `logDerivX`);
+- the run-level accumulation of questions and "a definite no wins" across coefficients (E7);
+- E6 (P9's off-path stages).
+
+The new `undecided` composition in E1 covers only the stage-level continuation.
+
+**Failure-site table (v4)** (rows 1–13 as in P11.10, plus):
+
+| # | failure site | excluded by |
+|---|---|---|
+| 1 | exp step: log part `none`, or a root sum failing `rootOkG` | `expLogStage_ne_err` |
+| 2 | exp step: remainder not Laurent after a passing residue test | `expLogRem_laurent`, `laurentEntryX_isSome` |
+| 3 | `rdeX`: a stage witness rejected | `rdeX_ne_err` |
+| 4 | special denominator rejects an honest `yes`, or its output is not polynomial | `specialDenomExp_isSome`, `specialDenomExp_poly` |
+| 5 | CancelExp / `cancelExpZero` `reject` | `cancelExpStage_ne_reject`, `cancelExpZero_ne_reject` |
+| 6 | a log level's integer limited integration failing | `rdeX_ne_err`, `limitedIntegrateX_ne_fail` |
+| 7 | `down` on `a₀`, and the run at any level | `runU_total` |
+| 8 | `notYetImplemented` or `internalError` on a P11a tower | `rischU_ne_internalError` |
+| 9 | the `j = 0` question `undecided` | `expLogDerivX_base_decided` |
+| 10 | `risch`'s certificate check on an `int` answer | `runU_int_check` |
+| 11 | `risch`'s mapping of `undecided qs` to `UnknownReason'` | `runU_undecided` |
+| 12 | Lemma 7.3.1's linear solve and the integer test on `s` | `expLogDerivX_correct` |
+| 13 | `cancelExpLoop`'s fuel running out | `cancelExpStage_ne_reject` |
+| 14 | `boundExp` returns `none` on an honest `yes` | `boundExp_isSome` |
+| 15 | `cancelPrimStage` `reject` at a log level below an exp step | `cancelPrimStage_ne_reject` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0005-phase3-design.md --section "P11.12
+Second review" --draft ~/scratch/p11/Draft.lean`: `failure-site check passed (15 rows, …)`.
+**Negative control:** against v3 (`Draft_v3.lean`) rows 14 and 15 `FAIL`. As the reviewer notes,
+the script checks names, not truth (H-1's row 4 passed while its lemma was false), so it does not
+replace items 2 and 3.
 
 ## P10c status 12 (2026-11-04): the resultant (M-1 remainder), profiled; fix needs sign-off
 
@@ -12059,9 +12377,10 @@ end Tests
 end Risch.Run.P10c2
 ```
 
-## Appendix J: the P11 draft, v2 (`~/scratch/p11/Draft.lean`; v1 in `~/scratch/p11/Draft_v1.lean`)
+## Appendix J: the P11 draft, v4 (`~/scratch/p11/Draft.lean`; earlier versions `Draft_v1`–`Draft_v3.lean`)
 
-Elaborates against `main` at `67ef20a` (`lake env lean`, 0 errors; `sorry` only here). Revised after the review (P11.9).
+Elaborates against `main` at `da1952a` (`lake env lean`, 0 errors; `sorry` only in statements and
+unwritten bodies). v4 resolves review 2 (P11.12). v2 and v3 are in this file's history.
 
 ```lean
 import Risch
@@ -12069,6 +12388,11 @@ import Risch
 /-!
 # P11a draft v2: the exponential case on towers with every log step below every exp step
 (scratch; `sorry` only here; for sign-off)
+
+**v3** (2026-11-04): bodies for `cancelExpStage` (with `cancelExpLoop`), `intExpX`,
+`cancelExpZero` and `Ans3.all`; new `cancelExpStage_ne_reject`, `cancelExpZero_ne_reject`
+(failure-site rows 5, 13). Checklist tests: `StageTests.lean`, `ControlTests.lean`, `PathE1.lean`,
+`PathE2.lean`, `PathE5.lean` (this directory). v2 is `Draft_v2.lean`.
 
 **v2** (2026-11-04) is revised after the independent review `~/scratch/review-p11/REPORT.md`.
 v1 is `~/scratch/p11/Draft_v1.lean`. Changes:
@@ -12120,7 +12444,7 @@ of a value, and the existence claim. **An `undecided qs` is a correct "no" when 
 def Ans3.Spec {A Q : Type*} (Holds : Q → Prop) (P : A → Prop) (Exists : Prop) : Ans3 A Q → Prop
   | .some a => P a
   | .none => ¬ Exists
-  | .undecided qs => (∀ q ∈ qs, ¬ Holds q) → ¬ Exists
+  | .undecided qs => qs ≠ [] ∧ ((∀ q ∈ qs, ¬ Holds q) → ¬ Exists)
 
 section Model
 
@@ -12206,8 +12530,10 @@ theorem specialDenomExp_sound (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (a 
       φ a * (Δ (C η₀ * X)) (φ r / φ (X ^ (-o.2.2.2).toNat)) +
         b * (φ r / φ (X ^ (-o.2.2.2).toNat)) = c) := sorry
 
-/-- The outputs are polynomials (so P8's polynomial stages apply). -/
-theorem specialDenomExp_poly (η₀ : k) (a : k[X]) (b c : RatFunc k)
+/-- The outputs are polynomials (so P8's polynomial stages apply). **v4 (review 2 H-1):** `hη` added;
+without it special denominators need not be powers of `t` (`η₀ = 0`, `b = 1/(t − 1)`:
+`CE1.lean`). -/
+theorem specialDenomExp_poly (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (a : k[X]) (b c : RatFunc k)
     (hb : HasSpecialDenom (C η₀ * X) b) (hc : HasSpecialDenom (C η₀ * X) c)
     (ans : ExpLogDerivAns k) (o : k[X] × RatFunc k × RatFunc k × ℤ)
     (ho : specialDenomExp η₀ a b c ans = some o) :
@@ -12239,6 +12565,12 @@ theorem boundExp_sound (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (a b c : k
     (q : k[X]) (hq : a * (𝒟 (C η₀ * X)) q + b * q = c) :
     q = 0 ∨ (q.natDegree : ℤ) ≤ B := sorry
 
+/-- **An honest `yes` is never rejected** (v4, review 2 M-1(a); failure-site row 14). -/
+theorem boundExp_isSome (η₀ : k) (a b c : k[X]) (ans : ExpLogDerivAns k)
+    (h : b ≠ 0 → a.natDegree = b.natDegree →
+      ans.yesOk η₀ (-b.leadingCoeff / a.leadingCoeff) = true) :
+    (boundExp η₀ a b c ans).isSome := sorry
+
 /-! ## 4. PolyRischDECancelExp (p.213) -/
 
 /-- A terminal stage's output: a solution, "no", undecided (with the questions), or `reject`. -/
@@ -12248,6 +12580,38 @@ inductive SolOutU (A Q : Type*) where
   | undecided (qs : List Q)
   | reject
 
+/-- Combine a list of oracle answers: a `none` wins, then `undecided` (questions concatenated),
+else all values. -/
+def Ans3.all {A Q : Type*} : List (Ans3 A Q) → Ans3 (List A) Q
+  | [] => .some []
+  | a :: l =>
+    match a, Ans3.all l with
+    | .none, _ => .none
+    | _, .none => .none
+    | .undecided q₁, .undecided q₂ => .undecided (q₁ ++ q₂)
+    | .undecided q₁, .some _ => .undecided q₁
+    | .some _, .undecided q₂ => .undecided q₂
+    | .some x, .some xs => .some (x :: xs)
+
+/-- **p.213's "no" branch** (v3 body): `Dq + b·q = c`, `deg q ≤ n`, from the top coefficient.
+Each step solves `Ds + (b + m·η₀)s = lc c` one level down (`rde`; a `some s` is **checked**),
+adds `s·tᵐ`, and lowers `deg c`. `fuel` bounds the steps (`deg c + 2` suffices). -/
+noncomputable def cancelExpLoop {Q : Type*} (η₀ b : k) (rde : k → k → Ans3 k Q) :
+    ℕ → k[X] → ℤ → k[X] → SolOutU k[X] Q
+  | 0, _, _, _ => .reject
+  | fuel + 1, c, n, acc =>
+    if c = 0 then .sol acc else
+    if n < (c.natDegree : ℤ) then .no else
+    match rde (b + (c.natDegree : k) * η₀) c.leadingCoeff with
+    | .some s =>
+      if s′ + (b + (c.natDegree : k) * η₀) * s = c.leadingCoeff then
+        cancelExpLoop η₀ b rde fuel
+          (c - C b * (C s * X ^ c.natDegree) - (𝒟 (C η₀ * X)) (C s * X ^ c.natDegree))
+          ((c.natDegree : ℤ) - 1) (acc + C s * X ^ c.natDegree)
+      else .reject
+    | .none => .no
+    | .undecided qs => .undecided qs
+
 /-- **PolyRischDECancelExp (p.213)**, `b ∈ k*`, as one stage (`Q` the question type, `ask b` this
 stage's question). Inputs:
 * `ansb` ("`b = Dz/z + m·η₀`?"): a `yes` is checked (M-5). On **`undecided` the stage runs the
@@ -12256,9 +12620,24 @@ stage's question). Inputs:
   substitution, and `undecided` is passed on.
 * `rde β γ`, the loop's level-below RDE: a `some s` is checked, and `undecided` is accumulated.
 
-Body: p.213. -/
+Body: p.213 (v3: written out; `cancelExpLoop` is the "no" branch). -/
 noncomputable def cancelExpStage {Q : Type*} (ask : k → Q) (η₀ b : k) (ansb : ExpLogDerivAns k)
-    (intAns : Ans3 k[X] Q) (rde : k → k → Ans3 k Q) (c : k[X]) (n : ℤ) : SolOutU k[X] Q := sorry
+    (intAns : Ans3 k[X] Q) (rde : k → k → Ans3 k Q) (c : k[X]) (n : ℤ) : SolOutU k[X] Q :=
+  match ansb with
+  | .yes m z =>
+    if (ExpLogDerivAns.yes m z).yesOk η₀ b = false then .reject else
+    match intAns with
+    | .some q =>
+      if (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧ (𝒟 (C η₀ * X)) q + C b * q = c then .sol q
+      else .reject
+    | .none => .no
+    | .undecided qs => .undecided qs
+  | .no => cancelExpLoop η₀ b rde (c.natDegree + 2) c n 0
+  | .undecided =>
+    match cancelExpLoop η₀ b rde (c.natDegree + 2) c n 0 with
+    | .no => .undecided [ask b]
+    | .undecided qs => .undecided (ask b :: qs)
+    | o => o
 
 /-- **CancelExp is correct.** `Holds (ask b) ↔ IsExpLogDerivElt η₀ b`; the oracles satisfy their
 `Ans3.Spec`. In the "no" branch the inner RDE's solution is unique (Lemma 5.9.1, p.160), because
@@ -12275,15 +12654,40 @@ theorem cancelExpStage_spec {Q : Type*} (Holds : Q → Prop) (ask : k → Q) (η
     match cancelExpStage ask η₀ b ansb intAns rde c n with
     | .sol q => (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧ (𝒟 (C η₀ * X)) q + C b * q = c
     | .no => ¬ PolyRdeSolvable (C η₀ * X) 1 (C b) c n
-    | .undecided qs => (∀ q ∈ qs, ¬ Holds q) → ¬ PolyRdeSolvable (C η₀ * X) 1 (C b) c n
+    | .undecided qs => qs ≠ [] ∧ ((∀ q ∈ qs, ¬ Holds q) → ¬ PolyRdeSolvable (C η₀ * X) 1 (C b) c n)
     | .reject => True := sorry
+
+/-- **No `reject` on honest inputs** (v3; failure-site row 5): with oracles meeting their `Spec`, a
+correct `yes`, and an integration answer meeting its `Spec`, every check passes, and `deg c + 2`
+steps suffice for the loop (each lowers `deg c`). -/
+theorem cancelExpStage_ne_reject {Q : Type*} (Holds : Q → Prop) (ask : k → Q) (η₀ : k)
+    (b : k) (ansb : ExpLogDerivAns k)
+    (hyes : ∀ m z, ansb = .yes m z → z ≠ 0 ∧ b = (m : k) * η₀ + z′ / z)
+    (intAns : Ans3 k[X] Q) (rde : k → k → Ans3 k Q) (c : k[X]) (n : ℤ)
+    (hrde : ∀ β γ, (rde β γ).Spec Holds (fun s => s′ + β * s = γ) (∃ s : k, s′ + β * s = γ))
+    (hint : ∀ m z, ansb = .yes m z → intAns.Spec Holds
+      (fun q => (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧ (𝒟 (C η₀ * X)) q + C b * q = c)
+      (∃ q : k[X], (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧ (𝒟 (C η₀ * X)) q + C b * q = c)) :
+    cancelExpStage ask η₀ b ansb intAns rde c n ≠ .reject := sorry
 
 /-- **The producer of CancelExp's first-branch answer** (M-2; U4). For `(m, z)` with
 `b = Dz/z + m·η₀`, `D(z·tᵐ·q) = z·tᵐ·c`. Integrate `z·tᵐ·c ∈ k[t, t⁻¹]` coefficientwise: `rde`
 for `i ≠ 0`, `deriv` for `i = 0`. The free constant is fixed so that `q` has no `t⁻ᵐ` term when
 `m > 0`. Then check `q ∈ k[t]` and `deg q ≤ n`. -/
+/- v4 (review 2 I-4): p.213 says `p ∈ k(t)` (text: `k⟨t⟩`); the coefficientwise integration in
+`k[t, t⁻¹]` is the same, since `D` raises the order of a normal pole. -/
 noncomputable def intExpX {Q : Type*} (η₀ b : k) (m : ℤ) (z : k) (rde : k → k → Ans3 k Q)
-    (deriv : k → Ans3 k Q) (c : k[X]) (n : ℤ) : Ans3 k[X] Q := sorry
+    (deriv : k → Ans3 k Q) (c : k[X]) (n : ℤ) : Ans3 k[X] Q :=
+  let coef (i : ℕ) : Ans3 k Q :=
+    if c.coeff i = 0 then .some 0 else
+    if (i : ℤ) + m = 0 then deriv (z * c.coeff i)
+    else rde ((((i : ℤ) + m : ℤ) : k) * η₀) (z * c.coeff i)
+  match Ans3.all ((List.range (c.natDegree + 1)).map coef) with
+  | .some vs =>
+    let q := ∑ i ∈ Finset.range (c.natDegree + 1), C (vs.getD i 0 / z) * X ^ i
+    if q = 0 ∨ (q.natDegree : ℤ) ≤ n then .some q else .none
+  | .none => .none
+  | .undecided qs => .undecided qs
 
 theorem intExpX_spec {Q : Type*} (Holds : Q → Prop) (η₀ : k) (hη : ¬ IsLogDerivRadical η₀)
     (b : k) (m : ℤ) (z : k) (hz : z ≠ 0) (hb : b = z′ / z + (m : k) * η₀)
@@ -12297,7 +12701,18 @@ theorem intExpX_spec {Q : Type*} (Holds : Q → Prop) (η₀ : k) (hη : ¬ IsLo
 /-- **`b = 0`: `Dq = c` in `k[t]`** (§5.12, p.175): `Dqᵢ + i·η₀·qᵢ = cᵢ` for `i ≥ 1` (`rde`) and
 `Dq₀ = c₀` (`deriv`). -/
 noncomputable def cancelExpZero {Q : Type*} (η₀ : k) (rde : k → k → Ans3 k Q)
-    (deriv : k → Ans3 k Q) (c : k[X]) (n : ℤ) : SolOutU k[X] Q := sorry
+    (deriv : k → Ans3 k Q) (c : k[X]) (n : ℤ) : SolOutU k[X] Q :=
+  if c = 0 then .sol 0 else
+  if n < (c.natDegree : ℤ) then .no else
+  let coef (i : ℕ) : Ans3 k Q :=
+    if c.coeff i = 0 then .some 0 else
+    if i = 0 then deriv (c.coeff 0) else rde ((i : k) * η₀) (c.coeff i)
+  match Ans3.all ((List.range (c.natDegree + 1)).map coef) with
+  | .some vs =>
+    let q := ∑ i ∈ Finset.range (c.natDegree + 1), C (vs.getD i 0) * X ^ i
+    if (𝒟 (C η₀ * X)) q = c then .sol q else .reject
+  | .none => .no
+  | .undecided qs => .undecided qs
 
 theorem cancelExpZero_spec {Q : Type*} (Holds : Q → Prop) (η₀ : k)
     (hη : ¬ IsLogDerivRadical η₀) (rde : k → k → Ans3 k Q) (deriv : k → Ans3 k Q) (c : k[X])
@@ -12307,8 +12722,46 @@ theorem cancelExpZero_spec {Q : Type*} (Holds : Q → Prop) (η₀ : k)
     match cancelExpZero η₀ rde deriv c n with
     | .sol q => (q = 0 ∨ (q.natDegree : ℤ) ≤ n) ∧ (𝒟 (C η₀ * X)) q = c
     | .no => ¬ PolyRdeSolvable (C η₀ * X) 1 0 c n
-    | .undecided qs => (∀ q ∈ qs, ¬ Holds q) → ¬ PolyRdeSolvable (C η₀ * X) 1 0 c n
+    | .undecided qs => qs ≠ [] ∧ ((∀ q ∈ qs, ¬ Holds q) → ¬ PolyRdeSolvable (C η₀ * X) 1 0 c n)
     | .reject => True := sorry
+
+/-- **No `reject` on honest inputs** (v3; failure-site row 5). -/
+theorem cancelExpZero_ne_reject {Q : Type*} (Holds : Q → Prop) (η₀ : k)
+    (rde : k → k → Ans3 k Q) (deriv : k → Ans3 k Q) (c : k[X]) (n : ℤ)
+    (hrde : ∀ β γ, (rde β γ).Spec Holds (fun s => s′ + β * s = γ) (∃ s : k, s′ + β * s = γ))
+    (hder : ∀ γ, (deriv γ).Spec Holds (fun v => v′ = γ) (∃ v : k, v′ = γ)) :
+    cancelExpZero η₀ rde deriv c n ≠ .reject := sorry
+
+/-! ## 4b. P9's off-path stages, now on P11a's path (v4, review 2 M-1(b))
+
+The RDE at a log level below an exp step (E6, `∫ log x · eˣ`) uses P9's primitive bound
+`boundPrim` (body in Appendix G) and cancellation `cancelPrimStage` (copied here from Appendix G,
+statement unchanged). Their oracles are two-valued (`LogDerivAns`, `Option`): below a log level
+of a P11a tower there are only log levels, so no `undecided` arises. -/
+
+/-- P9's terminal stage output (Appendix G). -/
+inductive SolOut (A : Type*) where
+  | sol (q : A)
+  | no
+  | reject
+
+/-- Appendix G: a level-below RDE oracle whose `none` answers are correct. -/
+def RdeNoneCorrect (b : k) (rde : k → Option k) : Prop :=
+  ∀ γ, rde γ = none → ¬ ∃ s : k, s′ + b * s = γ
+
+/-- **PolyRischDECancelPrim (p.212)**, Appendix G (body: P11a). -/
+noncomputable def cancelPrimStage (η₀ b : k) (ansb : LogDerivAns k) (intAns : Option k[X])
+    (rde : k → Option k) (c : k[X]) (n : ℤ) : SolOut k[X] := sorry
+
+/-- **No `reject` on honest inputs** (v4; failure-site row 15): a correct `yes z`, an `intAns`
+`some p` that solves `D p = z·c`, and level-below `some s` answers that solve their RDEs. -/
+theorem cancelPrimStage_ne_reject (η₀ b : k) (ansb : LogDerivAns k) (intAns : Option k[X])
+    (rde : k → Option k) (c : k[X]) (n : ℤ)
+    (hyes : ∀ z, ansb = .yes z → z ≠ 0 ∧ b = z′ / z)
+    (hint : ∀ z p, ansb = .yes z → intAns = some p →
+      (p = 0 ∨ (p.natDegree : ℤ) ≤ n) ∧ (𝒟 (C η₀)) p = C z * c)
+    (hrde : ∀ β γ s, rde γ = some s → s′ + β * s = γ) :
+    cancelPrimStage η₀ b ansb intAns rde c n ≠ .reject := sorry
 
 /-! ## 5. Theorem 5.9.1 (pp.160–162): the Laurent coefficients -/
 
@@ -12367,7 +12820,8 @@ inductive Site where
   | cancel
 
 /-- **An element-form question** of `T` (H-4, L-1): the exp step `j` with its `b`, `α : Lvl j`,
-the site, and the bound the run used for its "no" value. -/
+the site, and the bound the run used for its "no" value. `site` and `bound` are
+**informational** (v4, review 2 L-2): no lemma constrains them until the §8.4 iff is stated. -/
 structure PLDQ (T : Tower n) where
   j : ℕ
   hj : j + 1 ≤ n
@@ -12423,7 +12877,7 @@ theorem rdeX_sol (T : Tower n) (f g y : Lvl n) (h : rdeX T f g = .sol y) : T.D y
   sorry
 
 /-- **RDE solvability is invariant under the constants' base change** (U3). -/
-theorem rde_baseChange (T : Tower n) (hreg : IsRegularTower T) (C : Type) [Field C]
+theorem rde_baseChange (T : Tower n) (hreg : IsRegularTower T) (C : Type u) [Field C]
     [IsAlgClosed C] [CharZero C] (f g : Lvl n) :
     (letI : Differential (MO C n) := ⟨MD C T⟩
       ∃ y : MO C n, (y)′ + emb C n f * y = emb C n g) ↔ ∃ y : Lvl n, T.D y + f * y = g := sorry
@@ -12608,5 +13062,1200 @@ theorem rischU_ne_unknown_of_twoExp (b₁ : Lvl 0) (b₂ : Lvl 1)
     ∀ qs hne, rischU ((Tower.base.snoc (.exp b₁)).snoc (.exp b₂)) f ≠
       .inr (.parametricLogDeriv qs hne) := sorry
 
+/-! ### v4: what a cited question means (review 2 H-2)
+
+Without these, the `unknown` statements hold for a run that cites trivially solvable questions
+(review 2 CE2: `α := 0`). `rischU_cited_undecided` ties every cited question to an oracle that
+failed on it (the analogue of "the §7.3 heuristic failed", PLAN Phase 3 exit), and
+`expLogDerivX_zero` shows that the oracle decides `α = 0`, so CE2's fake violates it.
+Whether P11a also states the §8.4 iff (U1, `openInstance`) is a decision for the lead (P11.11). -/
+
+/-- **Every cited question is one the element-form oracle left undecided.** -/
+theorem rischU_cited_undecided (T : Tower n) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : rischU T f = .inr (.parametricLogDeriv qs hne)) :
+    ∀ q ∈ qs,
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided := sorry
+
+/-- Sanity: the oracle decides `α = 0` (`0 = 0·η + D1/1`). -/
+theorem expLogDerivX_zero (T : Tower n) (η : Lvl n) : expLogDerivX T η 0 ≠ .undecided := sorry
+
+/-- **I-3: the exp step stays regular in the model** (needed by `expPoly_no` on `MO C n`). -/
+theorem not_isLogDerivRadical_emb (T : Tower n) (b : Lvl n)
+    (hreg : IsRegularTower (T.snoc (.exp b))) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ IsLogDerivRadical (emb C n (T.D b)) := sorry
+
+/-! ### v4: sanity tests of `Tower.IsLogBelowExp` (review 2 M-4) -/
+
+section LogBelowExpTests
+def tx : Lvl 0 := Lvl.x 0
+/-- `ℚ(x)(log x)(eˣ)`: yes. -/
+example : ((Tower.base.snoc (.log tx (Lvl.x_ne_zero 0))).snoc (.exp (Lvl.up tx))).IsLogBelowExp :=
+  trivial
+/-- `ℚ(x)(eˣ)(e^{x²})`: yes. -/
+example : ((Tower.base.snoc (.exp tx)).snoc (.exp (Lvl.up (tx ^ 2)))).IsLogBelowExp :=
+  by simp [Tower.IsLogBelowExp]
+/-- `ℚ(x)(eˣ)(log x)`: **no** (a log step above an exp step). -/
+example : ¬ ((Tower.base.snoc (.exp tx)).snoc
+    (.log (Lvl.up tx) ((_root_.map_ne_zero _).mpr (Lvl.x_ne_zero 0)))).IsLogBelowExp :=
+  by simp [Tower.IsLogBelowExp, Tower.IsLogTower]
+/-- `ℚ(x)(eˣ)(log x)(eˣ)`: **no** (the violation is below the top). -/
+example : ¬ (((Tower.base.snoc (.exp tx)).snoc
+    (.log (Lvl.up tx) ((_root_.map_ne_zero _).mpr (Lvl.x_ne_zero 0)))).snoc
+      (.exp (Lvl.up (Lvl.up tx)))).IsLogBelowExp :=
+  by simp [Tower.IsLogBelowExp, Tower.IsLogTower]
+/-- Log towers are P11a towers. -/
+theorem isLogBelowExp_of_isLogTower : ∀ {n : ℕ} (T : Tower n), T.IsLogTower → T.IsLogBelowExp
+  | 0, .base, _ => trivial
+  | _, .snoc T (.log _ _), h => h
+  | _, .snoc _ (.exp _), h => h.elim
+end LogBelowExpTests
+
 end Risch.P11
+```
+
+## Appendix J.2: the P11 checklist tests (v4)
+
+Run with `~/scratch/p11/run.sh FILE` (compiles the draft to an `.olean` and imports it);
+`PathE5.lean` imports only `Risch`. `CE1.lean` and `CE2.lean` are review 2's counterexamples,
+kept as permanent tests.
+
+```bash
+#!/bin/bash
+# usage: run.sh Test.lean   (recompiles P11Draft from Draft.lean if newer, then checks the test)
+cd $HOME/scratch/p11
+if [ Draft.lean -nt olean/P11Draft.olean ]; then
+  cp Draft.lean P11Draft.lean
+  lake --dir /home/claude/risch env bash -c "cd $HOME/scratch/p11 && lean --root=. P11Draft.lean -o olean/P11Draft.olean" 2>&1 | grep -v "declaration uses .sorry." | grep . && echo "(draft messages above)"
+fi
+lake --dir /home/claude/risch env bash -c "cd $HOME/scratch/p11 && LEAN_PATH=\$LEAN_PATH:$HOME/scratch/p11/olean lean $1"
+```
+
+### `~/scratch/p11/StageTests.lean`
+
+```lean
+import P11Draft
+
+/-! P11 draft v3, checklist items 2, 3, 9b: the v3 bodies of `cancelExpStage`, `intExpX`,
+`cancelExpZero` and the `specialDenomExp` rows still prose in v2, machine-checked on
+`k = ℚ` with `D = 0` and `η₀ = 1` (`Dθ = θ`). There `Ds + βs = γ` is `βs = γ`, so the honest
+level-below oracles are explicit (`rdeQ`, `derivQ`). Scratch; imports the compiled draft. -/
+
+namespace Risch.P11.ST
+open Polynomial Risch Risch.P11
+open scoped Differential
+
+local instance : Differential ℚ := ⟨0⟩
+
+@[simp] lemma dQ (c : ℚ) : c′ = 0 := rfl
+
+/-- The honest level-below RDE over `(ℚ, 0)`: `βs = γ`. -/
+noncomputable def rdeQ (β γ : ℚ) : Ans3 ℚ Unit :=
+  if β = 0 then (if γ = 0 then .some 0 else .none) else .some (γ / β)
+/-- The honest in-field derivative oracle over `(ℚ, 0)`: only `0` is a derivative. -/
+noncomputable def derivQ (γ : ℚ) : Ans3 ℚ Unit := if γ = 0 then .some 0 else .none
+
+
+local notation "𝒟" η => Differential.implicitDeriv η
+
+lemma D_CX (s : ℚ) : (𝒟 (C (1 : ℚ) * X)) (C s * X) = C s * X := by
+  simp [Differential.implicitDeriv, Derivation.mapCoeffs]
+
+/-- **Honest-input control, "no" branch** (`b = 1/2`, not `m·1 + 0`): `Dq + q/2 = 3θ`, `deg q ≤ 1`.
+The loop finds `q = 2θ` (`D(2θ) + θ = 3θ`). -/
+theorem cancel_no_branch_solves :
+    cancelExpStage (fun _ => ()) (1 : ℚ) (1 / 2) .no (.none) rdeQ (C 3 * X) 1 = .sol (C 2 * X) := by
+  have hd : (C 3 * X : ℚ[X]).natDegree = 1 := natDegree_C_mul_X 3 (by norm_num)
+  have hl : (C 3 * X : ℚ[X]).leadingCoeff = 3 := by simp
+  have hne : (C 3 * X : ℚ[X]) ≠ 0 := by simp
+  have hc : (C 3 * X - C (1 / 2) * (C 2 * X) - C 2 * X : ℚ[X]) = 0 := by
+    ext n; simp only [coeff_sub, coeff_C_mul, coeff_X, coeff_zero]; split_ifs <;> norm_num
+  simp only [cancelExpStage]
+  rw [cancelExpLoop]
+  simp only [hne, ite_false, hd, hl, rdeQ]
+  norm_num
+  rw [hc, cancelExpLoop]
+  simp
+
+/-- **Bound control**: with `n = 0` the same input answers **no** (the unique solution `2θ` has
+degree `1`). -/
+theorem cancel_no_branch_bound :
+    cancelExpStage (fun _ => ()) (1 : ℚ) (1 / 2) .no (.none) rdeQ (C 3 * X) 0 = .no := by
+  have hd : (C 3 * X : ℚ[X]).natDegree = 1 := natDegree_C_mul_X 3 (by norm_num)
+  have hne : (C 3 * X : ℚ[X]) ≠ 0 := by simp
+  simp only [cancelExpStage]
+  rw [cancelExpLoop]
+  simp [hne, hd]
+
+/-- **H-2**: on `undecided` the stage runs the "no" branch and uses its solution. -/
+theorem cancel_undecided_solves :
+    cancelExpStage (fun _ => ()) (1 : ℚ) (1 / 2) .undecided (.none) rdeQ (C 3 * X) 1 =
+      .sol (C 2 * X) := by
+  have h := cancel_no_branch_solves
+  simp only [cancelExpStage] at h ⊢
+  rw [h]
+
+/-- **H-2**: a "no" of the branch becomes `undecided [ask b]`. -/
+theorem cancel_undecided_no :
+    cancelExpStage (fun _ => ()) (1 : ℚ) (1 / 2) .undecided (.none) rdeQ (C 3 * X) 0 =
+      .undecided [()] := by
+  have h := cancel_no_branch_bound
+  simp only [cancelExpStage] at h ⊢
+  rw [h]
+
+/-- **Forgery (9b)**: a lying level-below RDE (`s = 5` for everything) is **rejected**. -/
+theorem cancel_rde_forged :
+    cancelExpStage (fun _ => ()) (1 : ℚ) (1 / 2) .no (.none) (fun _ _ => .some 5) (C 3 * X) 1 =
+      .reject := by
+  have hd : (C 3 * X : ℚ[X]).natDegree = 1 := natDegree_C_mul_X 3 (by norm_num)
+  have hl : (C 3 * X : ℚ[X]).leadingCoeff = 3 := by simp
+  have hne : (C 3 * X : ℚ[X]) ≠ 0 := by simp
+  simp only [cancelExpStage]
+  rw [cancelExpLoop]
+  simp only [hne, ite_false, hd, hl]
+  norm_num
+
+/-! ### The "yes" branch and `intExpX` -/
+
+lemma sum2 (f : ℕ → ℚ[X]) : ∑ i ∈ Finset.range 2, f i = f 0 + f 1 := by
+  simp [Finset.sum_range_succ]
+
+/-- **Honest `intExpX`** (`b = 1 = 1·η₀ + D1/1`, so `m = 1`, `z = 1`): `D(θ·q) = θ·3θ`, the `θ²`
+coefficient by `rde 2 3 = 3/2`: `q = (3/2)θ`. -/
+theorem intExp_honest :
+    intExpX (1 : ℚ) 1 1 1 rdeQ derivQ (C 3 * X) 1 = .some (C (3 / 2) * X) := by
+  have hd : (C 3 * X : ℚ[X]).natDegree = 1 := natDegree_C_mul_X 3 (by norm_num)
+  simp only [intExpX, hd]
+  simp [List.range_succ, Ans3.all, rdeQ, coeff_C_mul, coeff_X, sum2]
+  norm_num
+
+/-- **Honest `yes` passes** (control): the stage checks `yes 1 1` and the integration answer by
+substitution and returns `q = (3/2)θ` (`D q + q = 3θ`). -/
+theorem cancel_yes_honest :
+    cancelExpStage (fun _ => ()) (1 : ℚ) 1 (.yes 1 1)
+      (intExpX (1 : ℚ) 1 1 1 rdeQ derivQ (C 3 * X) 1) rdeQ (C 3 * X) 1 = .sol (C (3 / 2) * X) := by
+  rw [intExp_honest]
+  have hq : (𝒟 (C (1 : ℚ) * X)) (C (3 / 2) * X) + C 1 * (C (3 / 2) * X) = C 3 * X := by
+    rw [D_CX]; ext n; simp only [coeff_add, coeff_C_mul, coeff_X, coeff_C, one_mul]
+    split_ifs <;> norm_num
+  have hq' : (C (3 / 2) * X + C (3 / 2) * X : ℚ[X]) = C 3 * X := by
+    rw [← add_mul, ← C_add]; norm_num
+  simp only [cancelExpStage, ExpLogDerivAns.yesOk]
+  simp [hq']
+
+/-- **Forgery (9b, M-5)**: a wrong `m` (`1 ≠ 5·1 + 0`) is **rejected**. -/
+theorem cancel_yes_forged_m :
+    cancelExpStage (fun _ => ()) (1 : ℚ) 1 (.yes 5 1) (.some 0) rdeQ (C 3 * X) 1 = .reject := by
+  simp only [cancelExpStage, ExpLogDerivAns.yesOk]; norm_num
+
+/-- **Forgery (9b)**: a zero witness `z = 0` is **rejected**. -/
+theorem cancel_yes_zero_z :
+    cancelExpStage (fun _ => ()) (1 : ℚ) 1 (.yes 1 0) (.some 0) rdeQ (C 3 * X) 1 = .reject := by
+  simp only [cancelExpStage, ExpLogDerivAns.yesOk]; norm_num
+
+/-- **Forgery (9b)**: a wrong integration answer (`q = 7θ`) is **rejected** by substitution. -/
+theorem cancel_yes_forged_q :
+    cancelExpStage (fun _ => ()) (1 : ℚ) 1 (.yes 1 1) (.some (C 7 * X)) rdeQ (C 3 * X) 1 =
+      .reject := by
+  have hq : (𝒟 (C (1 : ℚ) * X)) (C 7 * X) + C 1 * (C 7 * X) ≠ C 3 * X := by
+    rw [D_CX]; intro h; have := congrArg (fun p => p.coeff 1) h
+    simp only [coeff_add, coeff_C_mul, coeff_X_one, one_mul] at this; norm_num at this
+  have hq' : (C 7 * X + C 7 * X : ℚ[X]) ≠ C 3 * X := by
+    rw [← add_mul, ← C_add]; intro h; have := congrArg (fun p => p.coeff 1) h; simp at this
+    norm_num at this
+  simp only [cancelExpStage, ExpLogDerivAns.yesOk]
+  simp [hq']
+
+/-- **`m ≤ 0` through `deriv`** (`b = −1 = (−1)·η₀`, `z = 1`): `D(θ⁻¹q) = θ⁻¹·3θ = 3` needs
+`3 = Dv` in `(ℚ, 0)`: `derivQ` answers **no**, correctly (`Dq − q = 3θ` has no polynomial
+solution: `q = a + bθ` gives `−a`). -/
+theorem intExp_deriv_no :
+    intExpX (1 : ℚ) (-1) (-1) 1 rdeQ derivQ (C 3 * X) 1 = .none := by
+  have hd : (C 3 * X : ℚ[X]).natDegree = 1 := natDegree_C_mul_X 3 (by norm_num)
+  simp only [intExpX, hd]
+  simp [List.range_succ, Ans3.all, derivQ, coeff_C_mul, coeff_X]
+
+/-- Control for the same `b`: `c = 3` is solvable (`q = −3`: `D(−3) − (−3) = 3`), through the
+exponent `0 + (−1) = −1` (`rde (−1) 3 = −3`). -/
+theorem intExp_neg_m_solves :
+    intExpX (1 : ℚ) (-1) (-1) 1 rdeQ derivQ (C 3) 0 = .some (C (-3)) := by
+  simp only [intExpX, natDegree_C]
+  simp [Ans3.all, rdeQ]
+  norm_num
+
+/-! ### `cancelExpZero` (`b = 0`) -/
+
+/-- Control: `Dq = 3θ` gives `q = 3θ`. -/
+theorem zero_solves : cancelExpZero (1 : ℚ) rdeQ derivQ (C 3 * X) 1 = .sol (C 3 * X) := by
+  have hd : (C 3 * X : ℚ[X]).natDegree = 1 := natDegree_C_mul_X 3 (by norm_num)
+  have hne : (C 3 * X : ℚ[X]) ≠ 0 := by simp
+  simp only [cancelExpZero, hne, hd]
+  simp [List.range_succ, Ans3.all, rdeQ, coeff_C_mul, coeff_X, sum2, D_CX]
+
+/-- `Dq = 3θ + 2`: the constant term needs `2 = Dv` in `(ℚ, 0)`: **no** (correct: `D` kills
+constants). -/
+theorem zero_no : cancelExpZero (1 : ℚ) rdeQ derivQ (C 3 * X + C 2) 1 = .no := by
+  have hd : (C 3 * X + C 2 : ℚ[X]).natDegree = 1 := by
+    rw [natDegree_add_C]; exact natDegree_C_mul_X 3 (by norm_num)
+  have hne : (C 3 * X + C 2 : ℚ[X]) ≠ 0 := fun h => by
+    have := congrArg (fun p => p.coeff 1) h; simp at this
+  simp only [cancelExpZero, hne, hd]
+  simp [List.range_succ, Ans3.all, rdeQ, derivQ, coeff_C_mul, coeff_X, coeff_C]
+
+/-- `n = 0` for `Dq = 3θ`: **no**. -/
+theorem zero_bound : cancelExpZero (1 : ℚ) rdeQ derivQ (C 3 * X) 0 = .no := by
+  have hd : (C 3 * X : ℚ[X]).natDegree = 1 := natDegree_C_mul_X 3 (by norm_num)
+  have hne : (C 3 * X : ℚ[X]) ≠ 0 := by simp
+  simp [cancelExpZero, hne, hd]
+
+/-- **Forgery (9b)**: a lying `deriv` (`5`) is **rejected** by the final substitution. -/
+theorem zero_forged_deriv :
+    cancelExpZero (1 : ℚ) rdeQ (fun _ => .some 5) (C 3 * X + C 2) 1 = .reject := by
+  have hd : (C 3 * X + C 2 : ℚ[X]).natDegree = 1 := by
+    rw [natDegree_add_C]; exact natDegree_C_mul_X 3 (by norm_num)
+  have hne : (C 3 * X + C 2 : ℚ[X]) ≠ 0 := fun h => by
+    have := congrArg (fun p => p.coeff 1) h; simp at this
+  simp only [cancelExpZero, hne, hd]
+  simp [List.range_succ, Ans3.all, rdeQ, coeff_C_mul, coeff_X, coeff_C, sum2]
+
+/-! ### `specialDenomExp`: the rows still prose in v2 (`k = ℚ`, `D = 0`, `η₀ = 1`) -/
+
+local notation "φ" => algebraMap ℚ[X] (RatFunc ℚ)
+
+lemma ordT_one : ordT (1 : RatFunc ℚ) = 0 := by
+  unfold ordT; rw [RatFunc.num_one, RatFunc.denom_one]; simp
+
+lemma ordT_zero : ordT (0 : RatFunc ℚ) = 0 := by
+  unfold ordT; rw [RatFunc.num_zero, RatFunc.denom_zero]; simp
+
+lemma ordT_X_inv : ordT ((RatFunc.X : RatFunc ℚ)⁻¹) = -1 := by
+  have hX : (RatFunc.X : RatFunc ℚ) ≠ 0 := RatFunc.X_ne_zero
+  have hd : RatFunc.denom ((RatFunc.X : RatFunc ℚ)⁻¹) = X :=
+    eq_of_monic_of_associated (RatFunc.monic_denom _) monic_X
+      ((RatFunc.associated_denom_inv hX).trans (by rw [RatFunc.num_X]))
+  have hu : IsUnit (RatFunc.num ((RatFunc.X : RatFunc ℚ)⁻¹)) :=
+    (RatFunc.associated_num_inv hX).isUnit_iff.mpr (by rw [RatFunc.denom_X]; exact isUnit_one)
+  have hn : (RatFunc.num ((RatFunc.X : RatFunc ℚ)⁻¹)).rootMultiplicity 0 = 0 := by
+    rw [rootMultiplicity_eq_zero_iff]
+    intro h
+    exfalso
+    obtain ⟨c, hc, he⟩ := Polynomial.isUnit_iff.mp hu
+    rw [← he, IsRoot, eval_C] at h
+    exact hc.ne_zero h
+  have hm : (X : ℚ[X]).rootMultiplicity 0 = 1 := by
+    simpa using rootMultiplicity_X_sub_C_self (x := (0 : ℚ))
+  unfold ordT; rw [hd, hn, hm]; norm_num
+
+/-- **`c = 0`** (v2 row, prose): `ν_θ(0) = +∞` is handled. With `b = 1` and the honest `yes (−1) 1`
+(`α = −1 = (−1)·1`): `n = −1`, `N = 0`, output `(1, 0, 0, −1)`. The output equation `Dr = 0` has
+`r = 1`, and `q = r/θ = θ⁻¹` solves the input (`D(θ⁻¹) + θ⁻¹ = 0`). -/
+theorem sd_c_zero :
+    specialDenomExp (1 : ℚ) 1 1 0 (.yes (-1) 1) = some (1, 0, 0, -1) := by
+  have hα : alphaSD (1 : ℚ[X]) (1 : RatFunc ℚ) = -1 := by simp [alphaSD]
+  have h1 := ordT_one
+  simp only [specialDenomExp, hα, ExpLogDerivAns.yesOk]
+  rw [h1]
+  norm_num
+  exact hα
+
+/-- **`b = 0`, `c = 1/θ`** (H-1's second input, prose in v2): no question (`b = 0`); `n = −1`,
+`N = 0`, output `(1, −1, 1, −1)`. `Dr − r = 1` has `r = −1`, and `q = r/θ = −θ⁻¹` solves the input
+`Dq = θ⁻¹` (`D(−θ⁻¹) = θ⁻¹`). -/
+theorem sd_b_zero :
+    specialDenomExp (1 : ℚ) 1 0 (RatFunc.X⁻¹) .no = some (1, -1, 1, -1) := by
+  have hc : (RatFunc.X : RatFunc ℚ)⁻¹ ≠ 0 := inv_ne_zero RatFunc.X_ne_zero
+  simp only [specialDenomExp, ordT_zero, ordT_X_inv, hc]
+  norm_num
+  rw [inv_mul_cancel₀ RatFunc.X_ne_zero]
+
+/-! ### `boundExp`: an honest `yes` raises the bound (control) -/
+
+/-- `a = θ`, `b = −3θ`: `α = 3 = 3·η₀`; `yes 3 1` passes and raises `max(0, 3 − 1) = 2` to `3`. -/
+theorem bound_yes_raises :
+    boundExp (1 : ℚ) X (C (-3) * X) (C 5 * X ^ 3) (.yes 3 1) = some 3 := by
+  simp only [boundExp, ExpLogDerivAns.yesOk]
+  simp [natDegree_C_mul_X]
+
+/-- The same with a wrong `yes 4 1` is **rejected** (`none`), and with `no` the bound is `2`. -/
+theorem bound_yes_forged :
+    boundExp (1 : ℚ) X (C (-3) * X) (C 5 * X ^ 3) (.yes 4 1) = none := by
+  simp only [boundExp, ExpLogDerivAns.yesOk]
+  simp [natDegree_C_mul_X]
+
+theorem bound_no :
+    boundExp (1 : ℚ) X (C (-3) * X) (C 5 * X ^ 3) .no = some 2 := by
+  simp only [boundExp, ExpLogDerivAns.yesOk]
+  simp [natDegree_C_mul_X]
+
+end Risch.P11.ST
+```
+
+### `~/scratch/p11/ControlTests.lean`
+
+```lean
+import P11Draft
+
+/-! P11 draft v3, checklist item 3 (honest-input controls) and the S31 sanity tests on `ℚ(x)`
+(`D = d/dx`, the scoped instance of `Risch/Rational/Derivation.lean`). Scratch; imports the
+compiled draft.
+
+* **yes** (an honest input must not be answered "no"): `α = 2/x²` at `η = −1/x²` (`m = −2`,
+  M-1's control); Example 6.2.1 (p.190), `α = −1` at `η = 1`; P7.5 §12's `α = 1` at `η = 1`;
+  and `∫ eˣ(1 + x)`: `Dv + v = 1 + x` has `v = x`.
+* **no** (machine-checked): P7.5 §10's question `α = −1/2` at `η = 1`, and `α = −2x` at `η = 1`
+  (path E2): `α − m` is then a nonzero polynomial, never a logarithmic derivative in `ℚ(x)`
+  (`logDeriv_ne_algebraMap_polynomial`). -/
+
+namespace Risch.P11.CT
+open Polynomial Risch Risch.P11
+open scoped Differential Risch
+
+local notation "x" => (RatFunc.X : RatFunc ℚ)
+
+lemma dX : (x)′ = 1 := by
+  rw [← RatFunc.algebraMap_X, deriv_algebraMap_polynomial, derivative_X, map_one]
+
+/-- **yes**, M-1's control: `2/x² = (−2)·(−1/x²) + D1/1`. -/
+theorem yes_m1 : IsExpLogDerivElt (-1 / x ^ 2) (2 / x ^ 2) :=
+  ⟨-2, 1, one_ne_zero, by simp; ring⟩
+
+/-- **yes**, Example 6.2.1 (p.190): `−1 = (−1)·1`. -/
+theorem yes_621 : IsExpLogDerivElt (1 : RatFunc ℚ) (-1) := isExpLogDerivElt_neg_one
+
+/-- **yes**, P7.5 §12: `1 = 1·1`. -/
+theorem yes_s12 : IsExpLogDerivElt (1 : RatFunc ℚ) 1 := ⟨1, 1, one_ne_zero, by simp⟩
+
+/-- `∫ eˣ(1 + x)`: the coefficient RDE `Dv + 1·v = 1 + x` is solved by `v = x`. -/
+theorem rde_exp_one_plus_x : (x)′ + 1 * x = 1 + x := by rw [dX, one_mul]
+
+/-- A polynomial `p ≠ 0` minus nothing: `α = m·1 + Dz/z` with `α − m = p` is impossible. -/
+lemma not_elt_of_poly (α : RatFunc ℚ) (h : ∀ m : ℤ, ∃ r : ℚ[X], r ≠ 0 ∧
+    α - (m : RatFunc ℚ) = algebraMap ℚ[X] (RatFunc ℚ) r) :
+    ¬ IsExpLogDerivElt (1 : RatFunc ℚ) α := by
+  rintro ⟨m, z, hz, he⟩
+  obtain ⟨r, hr, hre⟩ := h m
+  apply logDeriv_ne_algebraMap_polynomial z hr
+  rw [Differential.logDeriv, ← hre, he]
+  ring
+
+/-- **no**, P7.5 §10's question: `−1/2 ≠ m + Dz/z` (`−1/2 − m` is a nonzero constant). -/
+theorem no_s10 : ¬ IsExpLogDerivElt (1 : RatFunc ℚ) (-1 / 2) := by
+  refine not_elt_of_poly _ fun m => ⟨C (-1 / 2 - m), ?_, ?_⟩
+  · rw [Ne, C_eq_zero]; intro h
+    have : (2 : ℚ) * m = -1 := by linarith
+    have h2 : (2 * m : ℤ) = -1 := by exact_mod_cast this
+    omega
+  · rw [RatFunc.algebraMap_C, map_sub]; simp
+
+/-- **no**, path E2's question: `−2x ≠ m + Dz/z`. -/
+theorem no_two_x : ¬ IsExpLogDerivElt (1 : RatFunc ℚ) (-2 * x) := by
+  refine not_elt_of_poly _ fun m => ⟨C (-2) * X + C (-(m : ℚ)), ?_, ?_⟩
+  · intro h; have := congrArg (fun p => p.coeff 1) h
+    simp only [coeff_add, coeff_C_mul_X, coeff_C, coeff_zero] at this; norm_num at this
+  · rw [map_add, map_mul, RatFunc.algebraMap_C, RatFunc.algebraMap_C, RatFunc.algebraMap_X]
+    simp; ring
+
+end Risch.P11.CT
+```
+
+### `~/scratch/p11/PathE1.lean`
+
+```lean
+import P11Draft
+
+/-!
+# P11 draft v3, checklist item 5: path test E1 (P7.5 §10's control `∫ φ`)
+
+Tower `ℚ(x)(θ)(φ)`, `θ = eˣ` (`Dθ = θ`), `Dφ = (1/2 − 1/θ)·φ`. IntegrateHyperexponential at `φ`:
+the integrand `φ` is a Laurent polynomial with the single coefficient `a₁ = 1`. Its RDE is
+`Dv + (1/2 − 1/θ)·v = 1` over `k(θ)`, `k = ℚ(x)` (model: `RatFunc k`, `θ = X`, `η₀ = 1`).
+
+The RDE runs through the **new** exp-level stages, each as in the draft:
+1. weak normalization and the normal denominator (P8): **stand-in S-1** (hand-supplied: `b` and
+   `c` have no normal pole, so `h = 1`). Checked here: `b`, `c` have special denominators.
+2. `specialDenomExp` (**computed**, `sd_E1`): `ν_θ(b) = −1`, no question; `n = 0`, `N = 1`;
+   output `(θ, θ/2 − 1, θ, 0)`.
+3. `boundExp` (**computed**, `bd_E1`): `deg a = deg b = 1`, question `α = −1/2` at `j = 0`;
+   answer `no` (**machine-checked correct**: `CT.no_s10`'s argument, `no_half`); bound `0`.
+4. SPDE and NoCancel1 (P8): **stand-in S-2**, replaced by a direct check (`no_const_sol`): no
+   `r` of degree `≤ 0` solves `θ·Dr + (θ/2 − 1)·r = θ`.
+5. Composition (`E1_no_special`): `boundExp_sound` and `specialDenomExp_sound` (draft, `sorry`)
+   give: **no solution with special denominator**. With S-1 that is "no solution in `k(θ)`",
+   which `expPoly_no` turns into "`∫ φ` is not elementary". That last step needs
+   `ConstantsAlgClosed`, so on `Lvl` it goes through `rde_baseChange` and `rdeX_no` (draft); the
+   same conclusion is **proved independently** in `Test/UnknownIffControl.lean`
+   (`phi_not_elementary`), which this path agrees with.
+
+The exp-step stages on `Lvl 2` (`expLogStage`, `laurentEntryX`; draft `sorry`) are **stand-in
+S-3**; `hermite_E1` computes the reused part (Hermite with `η = Db·X`): nothing to reduce.
+-/
+
+namespace Risch.P11.E1
+open Polynomial Risch Risch.P11 Risch.Rde
+open scoped Differential Risch
+
+local notation "k" => RatFunc ℚ
+local notation "φ" => algebraMap k[X] (RatFunc k)
+local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
+local notation "𝒟" η => Differential.implicitDeriv η
+
+/-- `b = 1/2 − 1/θ = (θ/2 − 1)/θ`. -/
+noncomputable def pb : k[X] := C (1 / 2) * X - 1
+noncomputable def b : RatFunc k := φ pb / φ X
+
+lemma pb_eval : pb.eval 0 = -1 := by simp [pb]
+
+lemma pb_ne : pb ≠ 0 := fun h => by
+  have := congrArg (eval 0) h; rw [pb_eval, eval_zero] at this; norm_num at this
+
+lemma pb_coprime : IsCoprime pb X :=
+  ((irreducible_X.coprime_iff_not_dvd).mpr (by
+    rw [X_dvd_iff, coeff_zero_eq_eval_zero, pb_eval]; norm_num)).symm
+
+lemma b_num_denom : b.num = pb ∧ b.denom = X := num_denom_div_of_isCoprime pb_coprime monic_X
+
+lemma rootMult_X : (X : k[X]).rootMultiplicity 0 = 1 := by
+  simpa using rootMultiplicity_X_sub_C_self (x := (0 : k))
+
+lemma rootMult_pb : pb.rootMultiplicity 0 = 0 := by
+  rw [rootMultiplicity_eq_zero_iff]; intro h; exfalso
+  rw [IsRoot, pb_eval] at h; norm_num at h
+
+/-- `ν_θ(b) = −1`. -/
+lemma ordT_b : ordT b = -1 := by
+  unfold ordT; rw [b_num_denom.1, b_num_denom.2, rootMult_pb, rootMult_X]; norm_num
+
+lemma ordT_one' : ordT (1 : RatFunc k) = 0 := by
+  unfold ordT; rw [RatFunc.num_one, RatFunc.denom_one]; simp
+
+lemma b_ne : b ≠ 0 := by
+  rw [b]; exact div_ne_zero ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr pb_ne)
+    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr X_ne_zero)
+
+lemma b_mul_X : b * φ X = φ pb := by
+  rw [b, div_mul_cancel₀]; exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr X_ne_zero
+
+/-- **Step 1 (checked part of S-1):** `b` and `c = 1` have special denominators (`θ ∣ Dθ`). -/
+theorem b_special : HasSpecialDenom (C 1 * X) b := by
+  rw [HasSpecialDenom, b_num_denom.2, IsSpecialPoly]
+  exact ⟨1, by simp [Differential.implicitDeriv]⟩
+
+theorem c_special : HasSpecialDenom (C 1 * X) (1 : RatFunc k) := by
+  rw [HasSpecialDenom, RatFunc.denom_one, IsSpecialPoly]; exact one_dvd _
+
+/-- **Step 2, computed:** `specialDenomExp` on `(a, b, c) = (1, b, 1)`: `(θ, θ/2 − 1, θ, 0)`
+(no question, so the answer is irrelevant; `no` is passed). -/
+theorem sd_E1 : specialDenomExp (1 : k) 1 b 1 .no = some (X, φ pb, φ X, 0) := by
+  simp only [specialDenomExp, ordT_b, ordT_one', b_ne]
+  norm_num
+  refine ⟨fun _ h => by norm_num [ordT_b] at h, ?_⟩
+  rw [← RatFunc.algebraMap_X, b_mul_X]
+
+/-- **Step 3, computed:** `boundExp` on `(θ, θ/2 − 1, θ)` with the answer `no`: bound `0`. -/
+theorem bd_E1 : boundExp (1 : k) X pb X .no = some 0 := by
+  have hd : pb.natDegree = 1 := by
+    rw [pb, ← C_1, natDegree_sub_C]; exact natDegree_C_mul_X _ (by norm_num)
+  simp only [boundExp, hd, natDegree_X, pb_ne, ExpLogDerivAns.yesOk]
+  norm_num
+
+/-- **Step 3, the answer is correct** (`α = −lc(b̄)/lc(ā) = −1/2`, `η = 1`): `−1/2 − m` is a
+nonzero constant, never a logarithmic derivative in `ℚ(x)`. -/
+theorem no_half : ¬ IsExpLogDerivElt (1 : k) (-pb.leadingCoeff / (X : k[X]).leadingCoeff) := by
+  have hl : pb.leadingCoeff = 1 / 2 := by
+    have hdeg : (C (1 : k)).degree < (C (1 / 2 : k) * X).degree := by
+      rw [degree_C one_ne_zero, degree_C_mul_X (by norm_num)]; exact zero_lt_one
+    rw [pb, ← C_1, leadingCoeff_sub_of_degree_lt hdeg, leadingCoeff_C_mul_X]
+  rw [hl, leadingCoeff_X, div_one]
+  rintro ⟨m, z, hz, he⟩
+  have hne : C (-(1 / 2) - (m : ℚ)) ≠ 0 := by
+    rw [Ne, C_eq_zero]; intro h
+    have h1 : (2 : ℚ) * m = -1 := by linarith
+    have h2 : (2 * m : ℤ) = -1 := by exact_mod_cast h1
+    omega
+  refine logDeriv_ne_algebraMap_polynomial z hne ?_
+  have h3 : z′ / z = -(1 / 2 : k) - (m : k) := by rw [he]; ring
+  rw [Differential.logDeriv, h3, RatFunc.algebraMap_C, map_sub]
+  simp
+
+/-- `1 = x′` is not the logarithmic derivative of a radical of `ℚ(x)` (`η₀ = 1` is regular). -/
+theorem eta_regular : ¬ IsLogDerivRadical (1 : k) := by
+  have := not_isLogDerivRadical_algebraMap_polynomial (K := ℚ) (r := 1) one_ne_zero
+  rwa [map_one] at this
+
+/-- **Step 4 (stand-in S-2 for SPDE and NoCancel1, checked directly):** no `r` of degree `≤ 0`
+solves `θ·Dr + (θ/2 − 1)·r = θ`. -/
+theorem no_const_sol (r : k[X]) (hr : r = 0 ∨ (r.natDegree : ℤ) ≤ 0) :
+    X * (𝒟 (C (1 : k) * X)) r + pb * r ≠ X := by
+  have hc : r = C (r.coeff 0) := by
+    rcases hr with h | h
+    · rw [h]; simp
+    · exact eq_C_of_natDegree_eq_zero (by omega)
+  intro h
+  rw [hc] at h
+  simp [Differential.implicitDeriv, pb] at h
+  set s := r.coeff 0
+  have e : (C 2⁻¹ * X - 1) * C s = C (2⁻¹ * s) * X - C s := by rw [C_mul]; ring
+  rw [e] at h
+  have h0 := congrArg (fun p => p.coeff 0) h
+  have h1 := congrArg (fun p => p.coeff 1) h
+  simp only [coeff_add, coeff_sub, coeff_C_mul_X, coeff_C_zero, coeff_X_zero, coeff_X_one,
+    coeff_C, one_ne_zero, if_false] at h0 h1
+  norm_num at h0 h1
+  rw [h0] at h1
+  simp at h1
+
+/-- **Step 5, the composition** (draft lemmas `specialDenomExp_sound`, `boundExp_sound`, with the
+computed outputs `sd_E1`, `bd_E1`, the checked answer `no_half`, and step 4): the RDE
+`Dq + (1/2 − 1/θ)·q = 1` has **no solution with special denominator**. With stand-in S-1 (P8's
+normal denominator, `h = 1`) this is: no solution in `k(θ)`. -/
+theorem E1_no_special : ¬ RdeSolvableSpecial (C (1 : k) * X) 1 b 1 := by
+  intro hS
+  obtain ⟨r, hr⟩ := (specialDenomExp_sound (1 : k) eta_regular 1 one_ne_zero (by simp) b 1
+    b_special c_special .no _ sd_E1).1 (fun _ h => by norm_num [ordT_b] at h) hS
+  simp only [map_one, one_mul] at hr
+  rw [monomialDerivation_algebraMap_eq_implicitDeriv] at hr
+  have hp : X * (𝒟 (C (1 : k) * X)) r + pb * r = X := by
+    apply IsFractionRing.injective k[X] (RatFunc k)
+    simpa [map_add, map_mul] using hr
+  exact no_const_sol r (boundExp_sound (1 : k) eta_regular X pb X X_ne_zero .no
+    (fun _ _ => no_half) 0 bd_E1 r hp) hp
+
+/-! ### The `undecided` continuation (review 2 M-3) -/
+
+/-- **Computed:** with the answer `undecided`, `boundExp` uses the "no" value: bound `0`. -/
+theorem bd_E1_undecided : boundExp (1 : k) X pb X .undecided = some 0 := by
+  have hd : pb.natDegree = 1 := by
+    rw [pb, ← C_1, natDegree_sub_C]; exact natDegree_C_mul_X _ (by norm_num)
+  simp only [boundExp, hd, natDegree_X, pb_ne, ExpLogDerivAns.yesOk]
+  norm_num
+
+/-- **The continuation, composed:** if the question is answered `undecided`, the run continues with
+bound `0` and reaches the same "no", which is then correct **if the cited question is
+unsolvable** (`AnsOk … undecided`): the corollary's regime (P11.2). -/
+theorem E1_undecided_no_special
+    (hq : ¬ IsExpLogDerivElt (1 : k) (-pb.leadingCoeff / (X : k[X]).leadingCoeff)) :
+    ¬ RdeSolvableSpecial (C (1 : k) * X) 1 b 1 := by
+  intro hS
+  obtain ⟨r, hr⟩ := (specialDenomExp_sound (1 : k) eta_regular 1 one_ne_zero (by simp) b 1
+    b_special c_special .no _ sd_E1).1 (fun _ h => by norm_num [ordT_b] at h) hS
+  simp only [map_one, one_mul] at hr
+  rw [monomialDerivation_algebraMap_eq_implicitDeriv] at hr
+  have hp : X * (𝒟 (C (1 : k) * X)) r + pb * r = X := by
+    apply IsFractionRing.injective k[X] (RatFunc k)
+    simpa [map_add, map_mul] using hr
+  exact no_const_sol r (boundExp_sound (1 : k) eta_regular X pb X X_ne_zero .undecided
+    (fun _ _ => hq) 0 bd_E1_undecided r hp) hp
+
+end Risch.P11.E1
+
+#print axioms Risch.P11.E1.sd_E1
+#print axioms Risch.P11.E1.bd_E1
+#print axioms Risch.P11.E1.no_half
+#print axioms Risch.P11.E1.no_const_sol
+#print axioms Risch.P11.E1.E1_no_special
+```
+
+### `~/scratch/p11/PathE2.lean`
+
+```lean
+import P11Draft
+
+/-!
+# P11 draft v3, checklist item 5: path tests E2–E4 (the cancellation stages)
+
+Exp level `k(θ)` over `k = ℚ(x)` (`D = d/dx`), `θ = eˣ` (model `RatFunc k`, `θ = X`, `η₀ = 1`).
+Each RDE `Dy + b·y = c` runs through the draft's **computed** bodies: `specialDenomExp`,
+`boundExp`, and then `cancelExpStage`, `cancelExpZero` or `intExpX`. The level-below oracles are
+**stand-ins**: `idealRde`/`idealDeriv` (Classical: the true answer, so their `Ans3.Spec` holds
+for every query), overridden on the queried instance by a hand-supplied answer that the stage
+checks (S-4). The S31 answers are machine-checked (`no_two_x`) or honest witnesses.
+
+* **E2** (`∫ θ·e^{x²}`, the coefficient RDE `Dv + 2x·v = θ`): no question survives
+  (`−2x` is decided **no**), bound `1`; `cancelExpStage`'s "no" branch asks the level-0 RDE
+  `Ds + (2x + 1)s = 1`, which has no solution (stand-in hypothesis `hS4`): **no**.
+* **E3** (`Dy + y = xθ`): `specialDenomExp` asks `α = −1`: **yes** `(−1, 1)`, so `n = −1` and the
+  output has `b̄ = 0`; `boundExp` asks nothing (bound `2`); `cancelExpZero` solves `Dr = xθ²` with
+  `rde 2 x = x/2 − 1/4` (checked): `r = (x/2 − 1/4)θ²`, `y = r/θ`.
+* **E4** (`Dy − y = xθ`): `specialDenomExp` asks `α = 1`: yes `(1, 1)`, `n` stays `0`;
+  `boundExp` asks `1`: yes, bound `1`; `cancelExpStage`'s **yes** branch (`b = −1 = (−1)·η₀`)
+  with `intExpX`: `D(θ⁻¹q) = x` needs `deriv x = x²/2` (checked): `q = (x²/2)θ`.
+-/
+
+namespace Risch.P11.E2
+open Polynomial Risch Risch.P11 Risch.Rde
+open scoped Differential Risch
+
+open Classical
+
+local notation "k" => RatFunc ℚ
+local notation "φ" => algebraMap k[X] (RatFunc k)
+local notation "𝒟" η => Differential.implicitDeriv η
+local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
+local notation "𝐱" => (RatFunc.X : RatFunc ℚ)
+
+lemma dX : (𝐱)′ = 1 := by
+  rw [← RatFunc.algebraMap_X, deriv_algebraMap_polynomial, derivative_X, map_one]
+
+/-! ## Valuations of the inputs -/
+
+lemma ordT_C (β : k) : ordT (φ (C β)) = 0 := by
+  unfold ordT; rw [RatFunc.num_algebraMap, RatFunc.denom_algebraMap]
+  rw [rootMultiplicity_C, rootMultiplicity_eq_zero_iff.mpr (fun h => by simp at h)]; simp
+
+lemma ordT_X : ordT (φ X) = 1 := by
+  unfold ordT; rw [RatFunc.num_algebraMap, RatFunc.denom_algebraMap]
+  have : (X : k[X]).rootMultiplicity 0 = 1 := by
+    simpa using rootMultiplicity_X_sub_C_self (x := (0 : k))
+  rw [this]; simp [rootMultiplicity_C]
+
+lemma alphaSD_C (β : k) : alphaSD (1 : k[X]) (φ (C β)) = -β := by
+  simp [alphaSD, RatFunc.num_algebraMap, RatFunc.denom_algebraMap]
+
+/-! ## The stand-in oracles (S-4) -/
+
+/-- The true answer of `Ds + βs = γ` in `k` (Classical; its `Spec` holds for every query). -/
+noncomputable def idealRde (β γ : k) : Ans3 k k :=
+  if h : ∃ s : k, s′ + β * s = γ then .some h.choose else .none
+
+noncomputable def idealDeriv (γ : k) : Ans3 k k :=
+  if h : ∃ v : k, v′ = γ then .some h.choose else .none
+
+/-- The question type of these tests: `Q = k`, a question `b` meaning "is `b = m·1 + Dz/z`?". -/
+def Holds (b : k) : Prop := IsExpLogDerivElt (1 : k) b
+
+lemma idealRde_spec (β γ : k) :
+    (idealRde β γ).Spec Holds (fun s => s′ + β * s = γ) (∃ s : k, s′ + β * s = γ) := by
+  unfold idealRde; split_ifs with h
+  · exact h.choose_spec
+  · exact h
+
+lemma idealDeriv_spec (γ : k) :
+    (idealDeriv γ).Spec Holds (fun v => v′ = γ) (∃ v : k, v′ = γ) := by
+  unfold idealDeriv; split_ifs with h
+  · exact h.choose_spec
+  · exact h
+
+/-- In `ℚ(x)`, `α − m` a nonzero polynomial for every `m` ⇒ `¬ IsExpLogDerivElt 1 α`. -/
+lemma not_elt_of_poly (α : k) (h : ∀ m : ℤ, ∃ r : ℚ[X], r ≠ 0 ∧
+    α - (m : k) = algebraMap ℚ[X] k r) : ¬ IsExpLogDerivElt (1 : k) α := by
+  rintro ⟨m, z, hz, he⟩
+  obtain ⟨r, hr, hre⟩ := h m
+  apply logDeriv_ne_algebraMap_polynomial z hr
+  rw [Differential.logDeriv, ← hre, he]
+  ring
+
+lemma eta_regular : ¬ IsLogDerivRadical (1 : k) := by
+  have := not_isLogDerivRadical_algebraMap_polynomial (K := ℚ) (r := 1) one_ne_zero
+  rwa [map_one] at this
+
+/-! ## E2: `Dv + 2x·v = θ` (from `∫ θ·e^{x²}`) -/
+
+noncomputable def b2 : k := 2 * 𝐱
+
+lemma b2_ne : b2 ≠ 0 := by
+  rw [b2]; exact mul_ne_zero two_ne_zero RatFunc.X_ne_zero
+
+lemma not_elt_pm_b2 (s : ℤ) (hs : s = 1 ∨ s = -1) : ¬ IsExpLogDerivElt (1 : k) (s * b2) := by
+  refine not_elt_of_poly _ fun m => ⟨C (2 * s : ℚ) * X + C (-(m : ℚ)), ?_, ?_⟩
+  · intro h; have := congrArg (fun p => p.coeff 1) h
+    simp only [coeff_add, coeff_C_mul_X, coeff_C, coeff_zero] at this
+    rcases hs with rfl | rfl <;> norm_num at this
+  · rw [map_add, map_mul, RatFunc.algebraMap_C, RatFunc.algebraMap_C, RatFunc.algebraMap_X, b2]
+    simp; ring
+
+/-- The two questions of E2 are decided **no** (machine-checked). -/
+theorem no_neg_b2 : ¬ IsExpLogDerivElt (1 : k) (-b2) := by
+  simpa using not_elt_pm_b2 (-1) (Or.inr rfl)
+theorem no_b2 : ¬ IsExpLogDerivElt (1 : k) b2 := by
+  simpa using not_elt_pm_b2 1 (Or.inl rfl)
+
+lemma C_b2_ne : (C b2 : k[X]) ≠ 0 := by rw [Ne, C_eq_zero]; exact b2_ne
+
+lemma phi_C_ne (β : k) (h : β ≠ 0) : φ (C β) ≠ 0 :=
+  (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr (by rwa [Ne, C_eq_zero])
+
+/-- **Computed:** `specialDenomExp` on `(1, b2, θ)`, question `−2x` answered `no`:
+output `(1, b2, θ, 0)`. -/
+theorem sd_E2 : specialDenomExp (1 : k) 1 (φ (C b2)) (φ X) .no = some (1, φ (C b2), φ X, 0) := by
+  simp only [specialDenomExp, ordT_C, ordT_X, phi_C_ne b2 b2_ne, ExpLogDerivAns.yesOk]
+  norm_num
+
+/-- **Computed:** `boundExp` on `(1, 2x, θ)`, question `−2x` answered `no`: bound `1`. -/
+theorem bd_E2 : boundExp (1 : k) 1 (C b2) X .no = some 1 := by
+  simp only [boundExp, natDegree_one, natDegree_C, natDegree_X, C_b2_ne, ExpLogDerivAns.yesOk]
+  norm_num
+
+/-- **Computed:** `cancelExpStage`'s "no" branch (`ansb = no`, correct by `no_b2`) asks the
+level-0 RDE `Ds + (2x + 1·1)s = lc θ = 1`. Under stand-in S-4 (`hS4`: it has no solution in
+`ℚ(x)`), the stage answers **no**. -/
+theorem cancel_E2 (hS4 : ¬ ∃ s : k, s′ + (b2 + 1) * s = 1) :
+    cancelExpStage (id : k → k) (1 : k) b2 .no .none idealRde X 1 = .no := by
+  simp only [cancelExpStage]
+  rw [cancelExpLoop]
+  simp only [X_ne_zero, ite_false, natDegree_X, leadingCoeff_X]
+  norm_num
+  simp only [idealRde, mul_one, Nat.cast_one]
+  rw [dite_eq_right_iff.mpr (fun h => absurd h hS4)]
+
+/-- **E2, composed** (draft lemmas `specialDenomExp_sound`, `boundExp_sound`,
+`cancelExpStage_spec`; computed `sd_E2`, `bd_E2`, `cancel_E2`; checked answers `no_neg_b2`,
+`no_b2`): no solution with special denominator, given S-4. -/
+theorem E2_no_special (hS4 : ¬ ∃ s : k, s′ + (b2 + 1) * s = 1) :
+    ¬ RdeSolvableSpecial (C (1 : k) * X) 1 (φ (C b2)) (φ X) := by
+  intro hS
+  have hpre : φ (C b2) ≠ 0 → ordT (φ (C b2)) = 0 →
+      AnsOk (1 : k) (alphaSD 1 (φ (C b2))) ExpLogDerivAns.no := fun _ _ => by
+    show ¬ _; rw [alphaSD_C]; exact no_neg_b2
+  have hsp : ∀ p : k[X], HasSpecialDenom (C (1 : k) * X) (φ p) := fun p => by
+    rw [HasSpecialDenom, RatFunc.denom_algebraMap, IsSpecialPoly]; exact one_dvd _
+  obtain ⟨r, hr⟩ := (specialDenomExp_sound (1 : k) eta_regular 1 one_ne_zero (by simp)
+    (φ (C b2)) (φ X) (hsp _) (hsp _) .no _ sd_E2).1 hpre hS
+  · simp only [map_one, one_mul] at hr
+    rw [monomialDerivation_algebraMap_eq_implicitDeriv] at hr
+    have hp : (1 : k[X]) * (𝒟 (C (1 : k) * X)) r + C b2 * r = X := by
+      apply IsFractionRing.injective k[X] (RatFunc k)
+      simpa [map_add, map_mul] using hr
+    have hdeg := boundExp_sound (1 : k) eta_regular 1 (C b2) X one_ne_zero .no
+      (fun _ _ => by show ¬ _; simpa using no_neg_b2) 1 bd_E2 r hp
+    have hspec := cancelExpStage_spec Holds id (1 : k) (fun _ => Iff.rfl) eta_regular b2 b2_ne .no
+      (fun _ => no_b2) .none idealRde X 1 idealRde_spec (fun _ _ h => nomatch h)
+    rw [cancel_E2 hS4] at hspec
+    exact hspec ⟨r, hdeg, hp⟩
+
+/-! ## Helpers for E3, E4 -/
+
+local notation "ψ" => algebraMap ℚ[X] (RatFunc ℚ)
+
+lemma ordT_CX (β : k) (hβ : β ≠ 0) (j : ℕ) : ordT (φ (C β * X ^ j)) = j := by
+  unfold ordT; rw [RatFunc.num_algebraMap, RatFunc.denom_algebraMap]
+  have hne : (C β * X ^ j : k[X]) ≠ 0 := mul_ne_zero (by rwa [Ne, C_eq_zero]) (pow_ne_zero _ X_ne_zero)
+  rw [rootMultiplicity_mul hne, rootMultiplicity_C]
+  have : ((X : k[X]) ^ j).rootMultiplicity 0 = j := by
+    simpa using rootMultiplicity_X_sub_C_pow (0 : k) j
+  rw [this]; simp [rootMultiplicity_C]
+
+lemma x_ne : (𝐱 : k) ≠ 0 := RatFunc.X_ne_zero
+
+lemma D_CX1 (s : k) : (𝒟 (C (1 : k) * X)) (C s * X) = C (s′ + s) * X := by
+  simp [Differential.implicitDeriv]; ring
+
+lemma D_CX2 (s : k) : (𝒟 (C (1 : k) * X)) (C s * X ^ 2) = C (s′ + 2 * s) * X ^ 2 := by
+  simp [Differential.implicitDeriv, C_mul]; rw [show (C (2 : k)) = 2 from rfl]; ring
+
+lemma dQ (p : ℚ[X]) : (ψ p)′ = ψ (derivative p) := deriv_algebraMap_polynomial p
+
+/-! ## E3: `Dy + y = xθ` -/
+
+/-- `s₃ = x/2 − 1/4`, the solution of `Ds + 2s = x`. -/
+noncomputable def s3 : k := ψ (C (1 / 2) * X - C (1 / 4))
+
+lemma s3_sol : s3′ + 2 * s3 = 𝐱 := by
+  rw [s3, dQ, ← RatFunc.algebraMap_X]
+  have : derivative (C (1 / 2 : ℚ) * X - C (1 / 4)) = C (1 / 2) := by simp
+  rw [this, ← map_ofNat ψ 2, ← map_mul, ← map_add]
+  congr 1
+  rw [show (OfNat.ofNat 2 : ℚ[X]) = C 2 from rfl, mul_sub, ← mul_assoc, ← C_mul, ← C_mul]
+  norm_num
+
+/-- The S31 answer of E3's special-denominator question `α = −b(0)/a(0) = −1`: an honest `yes`. -/
+lemma yes_neg_one : (ExpLogDerivAns.yes (-1) (1 : k)).yesOk (1 : k) (-1) = true := by
+  simp [ExpLogDerivAns.yesOk]
+
+/-- **Computed:** `specialDenomExp` on `(1, 1, xθ)` with `yes (−1) 1`: `n = −1`, output
+`(1, 0, xθ², −1)` (so `y = r/θ` and the new `b̄` is `0`). -/
+theorem sd_E3 :
+    specialDenomExp (1 : k) 1 (φ (C 1)) (φ (C 𝐱 * X)) (.yes (-1) 1) =
+      some (1, 0, φ (C 𝐱 * X ^ 2), -1) := by
+  have h1 : ordT (φ (C (1 : k))) = 0 := ordT_C 1
+  have hc : ordT (φ (C 𝐱 * X)) = 1 := by simpa using ordT_CX 𝐱 x_ne 1
+  have hα : alphaSD (1 : k[X]) (φ (C 1)) = -1 := alphaSD_C 1
+  have hne : φ (C (1 : k)) ≠ 0 := phi_C_ne 1 one_ne_zero
+  have hcne : φ (C 𝐱 * X) ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr
+    (mul_ne_zero (by rw [Ne, C_eq_zero]; exact x_ne) X_ne_zero)
+  simp only [specialDenomExp, h1, hc, hα, hne, hcne, yes_neg_one]
+  norm_num
+  ring
+
+/-- **Computed:** `boundExp` on `(1, 0, xθ²)`: `b = 0`, no question; bound `2`. -/
+theorem bd_E3 : boundExp (1 : k) 1 0 (C 𝐱 * X ^ 2) .no = some 2 := by
+  have hd : (C 𝐱 * X ^ 2 : k[X]).natDegree = 2 := natDegree_C_mul_X_pow 2 _ x_ne
+  have hne : (C 𝐱 * X ^ 2 : k[X]) ≠ 0 := mul_ne_zero (by rw [Ne, C_eq_zero]; exact x_ne)
+    (pow_ne_zero _ X_ne_zero)
+  simp [boundExp, hd, hne]
+
+/-- The level-0 RDE oracle with **stand-in S-4** for the one query `Ds + 2s = x` (answer `s₃`,
+checked by `s3_sol`); every other query gets the true answer. -/
+noncomputable def rde3 (β γ : k) : Ans3 k k := if β = 2 ∧ γ = 𝐱 then .some s3 else idealRde β γ
+
+lemma rde3_spec (β γ : k) :
+    (rde3 β γ).Spec Holds (fun s => s′ + β * s = γ) (∃ s : k, s′ + β * s = γ) := by
+  unfold rde3; split_ifs with h
+  · obtain ⟨rfl, rfl⟩ := h; exact s3_sol
+  · exact idealRde_spec β γ
+
+/-- **Computed:** `cancelExpZero` on `Dr = xθ²`: the `θ²` coefficient by `rde3 2 x = s₃`:
+`r = s₃·θ²`. -/
+theorem zero_E3 : cancelExpZero (1 : k) rde3 idealDeriv (C 𝐱 * X ^ 2) 2 = .sol (C s3 * X ^ 2) := by
+  have hd : (C 𝐱 * X ^ 2 : k[X]).natDegree = 2 := natDegree_C_mul_X_pow 2 _ x_ne
+  have hne : (C 𝐱 * X ^ 2 : k[X]) ≠ 0 := mul_ne_zero (by rw [Ne, C_eq_zero]; exact x_ne)
+    (pow_ne_zero _ X_ne_zero)
+  simp only [cancelExpZero, hne, hd]
+  simp [List.range_succ, Ans3.all, rde3, coeff_C_mul, coeff_X_pow, x_ne]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+  simp
+  rw [← s3_sol, C_add, C_mul, show (C (2 : k)) = 2 from rfl]
+  ring
+
+/-- **E3, composed** (draft lemmas `cancelExpZero_spec`, then `specialDenomExp_sound`'s recovery
+direction; computed `sd_E3`, `bd_E3`, `zero_E3`): `y = r/θ` with `r = s₃θ²` solves
+`Dy + y = xθ`. -/
+theorem E3_sol :
+    φ 1 * (Δ (C (1 : k) * X)) (φ (C s3 * X ^ 2) / φ (X ^ 1)) +
+      φ (C 1) * (φ (C s3 * X ^ 2) / φ (X ^ 1)) = φ (C 𝐱 * X) := by
+  have hsp : ∀ p : k[X], HasSpecialDenom (C (1 : k) * X) (φ p) := fun p => by
+    rw [HasSpecialDenom, RatFunc.denom_algebraMap, IsSpecialPoly]; exact one_dvd _
+  have hz := cancelExpZero_spec Holds (1 : k) eta_regular rde3 idealDeriv (C 𝐱 * X ^ 2) 2
+    rde3_spec idealDeriv_spec
+  rw [zero_E3] at hz
+  dsimp only at hz
+  have hrec := (specialDenomExp_sound (1 : k) eta_regular 1 one_ne_zero (by simp) (φ (C 1))
+    (φ (C 𝐱 * X)) (hsp _) (hsp _) (.yes (-1) 1) _ sd_E3).2 (C s3 * X ^ 2) (by
+      dsimp only
+      rw [monomialDerivation_algebraMap_eq_implicitDeriv, hz.2]; simp)
+  simpa using hrec
+
+/-- **Cross-check, no draft lemma:** `y = s₃θ` solves `Dy + y = xθ` directly. -/
+theorem E3_direct : (Δ (C (1 : k) * X)) (φ (C s3 * X)) + φ (C s3 * X) = φ (C 𝐱 * X) := by
+  rw [monomialDerivation_algebraMap_eq_implicitDeriv, D_CX1, ← map_add, ← s3_sol]
+  congr 1; rw [C_add, C_add, C_mul, show (C (2 : k)) = 2 from rfl]; ring
+
+/-! ## E4: `Dy − y = xθ` -/
+
+/-- `s₄ = x²/2`, with `Ds₄ = x`. -/
+noncomputable def s4 : k := ψ (C (1 / 2) * X ^ 2)
+
+lemma s4_deriv : s4′ = 𝐱 := by
+  rw [s4, dQ, ← RatFunc.algebraMap_X]; congr 1
+  rw [derivative_C_mul_X_pow]; norm_num
+
+lemma yes_one : (ExpLogDerivAns.yes 1 (1 : k)).yesOk (1 : k) 1 = true := by
+  simp [ExpLogDerivAns.yesOk]
+
+/-- **Computed:** `specialDenomExp` on `(1, −1, xθ)`: question `α = 1`, honest `yes 1 1`;
+`n = min(0, 1) = 0`, output `(1, −1, xθ, 0)` (nothing to clear). -/
+theorem sd_E4 :
+    specialDenomExp (1 : k) 1 (φ (C (-1))) (φ (C 𝐱 * X)) (.yes 1 1) =
+      some (1, φ (C (-1)), φ (C 𝐱 * X), 0) := by
+  have h1 : ordT (φ (C (-1 : k))) = 0 := ordT_C _
+  have hc : ordT (φ (C 𝐱 * X)) = 1 := by simpa using ordT_CX 𝐱 x_ne 1
+  have hα : alphaSD (1 : k[X]) (φ (C (-1))) = 1 := by rw [alphaSD_C]; ring
+  have hcne : φ (C 𝐱 * X) ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr
+    (mul_ne_zero (by rw [Ne, C_eq_zero]; exact x_ne) X_ne_zero)
+  simp only [specialDenomExp, h1, hc, hα, hcne, yes_one, phi_C_ne (-1) (by norm_num)]
+  norm_num
+
+/-- **Computed:** `boundExp` on `(1, −1, xθ)`: question `α = 1`, `yes 1 1`: bound `max(1, 1) = 1`. -/
+theorem bd_E4 : boundExp (1 : k) 1 (C (-1)) (C 𝐱 * X) (.yes 1 1) = some 1 := by
+  have hd : (C 𝐱 * X : k[X]).natDegree = 1 := natDegree_C_mul_X _ x_ne
+  have hne : (C (-1 : k)) ≠ 0 := by rw [Ne, C_eq_zero]; norm_num
+  simp only [boundExp, hd, natDegree_one, natDegree_C, hne, ExpLogDerivAns.yesOk]
+  norm_num [x_ne]
+
+/-- The in-field derivative oracle with **stand-in S-4** for the one query `x = Dv` (`s₄`). -/
+noncomputable def deriv4 (γ : k) : Ans3 k k := if γ = 𝐱 then .some s4 else idealDeriv γ
+
+lemma deriv4_spec (γ : k) : (deriv4 γ).Spec Holds (fun v => v′ = γ) (∃ v : k, v′ = γ) := by
+  unfold deriv4; split_ifs with h
+  · subst h; exact s4_deriv
+  · exact idealDeriv_spec γ
+
+/-- **Computed:** `intExpX` for `b = −1 = (−1)·1 + D1/1` (`m = −1`, `z = 1`): `D(θ⁻¹q) = x`, the
+`θ⁰` coefficient by `deriv4 x = s₄`: `q = s₄θ`. -/
+theorem int_E4 : intExpX (1 : k) (-1) (-1) 1 idealRde deriv4 (C 𝐱 * X) 1 = .some (C s4 * X) := by
+  have hd : (C 𝐱 * X : k[X]).natDegree = 1 := natDegree_C_mul_X _ x_ne
+  simp only [intExpX, hd]
+  simp [List.range_succ, Ans3.all, deriv4, coeff_C_mul, coeff_X, x_ne]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero]
+  simp
+  intro h; rw [natDegree_C_mul_X _ h]
+
+/-- **Computed:** `cancelExpStage`'s **yes** branch: `yes (−1) 1` for `b = −1` passes its check, and
+the integration answer `q = s₄θ` passes substitution (`Dq − q = (s₄′ + s₄ − s₄)θ = xθ`). -/
+theorem cancel_E4 :
+    cancelExpStage (id : k → k) (1 : k) (-1) (.yes (-1) 1)
+      (intExpX (1 : k) (-1) (-1) 1 idealRde deriv4 (C 𝐱 * X) 1) idealRde (C 𝐱 * X) 1 =
+      .sol (C s4 * X) := by
+  rw [int_E4]
+  have hs4 : s4 ≠ 0 := fun h => by
+    have := s4_deriv; rw [h, Derivation.map_zero] at this; exact x_ne this.symm
+  have hq : (𝒟 (C (1 : k) * X)) (C s4 * X) + C (-1) * (C s4 * X) = C 𝐱 * X := by
+    rw [D_CX1, s4_deriv, ← mul_assoc, ← C_mul, ← add_mul, ← C_add]; congr 2; ring
+  simp only [cancelExpStage, ExpLogDerivAns.yesOk]
+  simp only [hq]
+  simp [natDegree_C_mul_X _ hs4]
+
+/-- **E4, composed** (`cancelExpStage_spec` with `intExpX_spec`, then `specialDenomExp_sound`'s
+recovery with `n = 0`): `y = s₄θ = (x²/2)eˣ` solves `Dy − y = xθ`. -/
+theorem E4_sol :
+    φ 1 * (Δ (C (1 : k) * X)) (φ (C s4 * X) / φ (X ^ 0)) +
+      φ (C (-1)) * (φ (C s4 * X) / φ (X ^ 0)) = φ (C 𝐱 * X) := by
+  have hsp : ∀ p : k[X], HasSpecialDenom (C (1 : k) * X) (φ p) := fun p => by
+    rw [HasSpecialDenom, RatFunc.denom_algebraMap, IsSpecialPoly]; exact one_dvd _
+  have hb : (-1 : k) = (1 : k)′ / 1 + ((-1 : ℤ) : k) * 1 := by simp
+  have hint := intExpX_spec Holds (1 : k) eta_regular (-1) (-1) 1 one_ne_zero hb idealRde deriv4
+    idealRde_spec deriv4_spec (C 𝐱 * X) 1
+  have hc := cancelExpStage_spec Holds id (1 : k) (fun _ => Iff.rfl) eta_regular (-1)
+    (by norm_num) (.yes (-1) 1) (fun h => nomatch h) _ idealRde (C 𝐱 * X) 1 idealRde_spec
+    (fun m z h => by cases h; exact hint)
+  rw [cancel_E4] at hc
+  dsimp only at hc
+  have hrec := (specialDenomExp_sound (1 : k) eta_regular 1 one_ne_zero (by simp) (φ (C (-1)))
+    (φ (C 𝐱 * X)) (hsp _) (hsp _) (.yes 1 1) _ sd_E4).2 (C s4 * X) (by
+      dsimp only
+      rw [monomialDerivation_algebraMap_eq_implicitDeriv, ← map_mul, ← map_mul, ← map_add]
+      simpa using congrArg φ hc.2)
+  simpa using hrec
+
+end Risch.P11.E2
+
+#print axioms Risch.P11.E2.sd_E2
+#print axioms Risch.P11.E2.bd_E2
+#print axioms Risch.P11.E2.cancel_E2
+#print axioms Risch.P11.E2.no_b2
+#print axioms Risch.P11.E2.E2_no_special
+#print axioms Risch.P11.E2.sd_E3
+#print axioms Risch.P11.E2.zero_E3
+#print axioms Risch.P11.E2.E3_direct
+#print axioms Risch.P11.E2.E3_sol
+#print axioms Risch.P11.E2.sd_E4
+#print axioms Risch.P11.E2.bd_E4
+#print axioms Risch.P11.E2.int_E4
+#print axioms Risch.P11.E2.cancel_E4
+#print axioms Risch.P11.E2.E4_sol
+```
+
+### `~/scratch/p11/PathE5.lean`
+
+```lean
+import Risch
+
+/-!
+# P11 draft v3, checklist item 5: path test E5 (the exp step itself, executable on `Lvl 1`)
+
+`∫ (θ/(θ+1) + θ/(θ+1)² + 1/θ)` on `ℚ(x)(θ)`, `θ = eˣ` (`Tower.base.snoc (.exp x)`). It runs the
+exp step's stages with the project's **real executable code** where the draft reuses it, and
+**stand-ins** (S-3, S-4) where the draft's stage is still `sorry`:
+1. Hermite in `k(θ)` with `η = Db·θ` (reused, `RatFn.hermiteReduceM`): computed;
+2. the residue inputs and `R = res_θ(d, a − z·Dd)` (reused: `residueInputsX`, `Poly.polyDM`,
+   `rtResultantF`): computed; `R` has the single root `1`;
+3. the log part (`logPartE`, draft `sorry`): **stand-in S-3**, `[(1, θ + 1)]`;
+4. the Laurent remainder (`expLogRem`, `laurentEntryX`, draft `sorry`): **computed** as
+   `f − Dg − D(θ+1)/(θ+1)` and checked to be `θ⁻¹`: `s = {−1}`, `a₋₁ = 1`, `a₀ = 0`;
+5. the coefficient RDE `Dv + (−1)·1·v = 1` at level 0 (`rdeX`, draft `sorry`): **stand-in
+   S-4**, `v = −1`, checked by substitution;
+6. `a₀ = 0`: nothing for `down`;
+7. the assembled answer `∫ f = −1/(θ+1) + log(θ+1) − θ⁻¹` passes the **real S14′ checker**
+   `checkTowerIntegral`.
+-/
+
+namespace Risch.P11.E5
+open Risch Risch.Run CompPoly
+
+def T0 : Tower 0 := Tower.base
+def x : Lvl 0 := Lvl.x 0
+def T1 : Tower 1 := T0.snoc (.exp x)
+def θ : Lvl 1 := Lvl.t 0
+def f : Lvl 1 := θ / (θ + 1) + θ / (θ + 1) ^ 2 + 1 / θ
+
+instance : Differential (Lvl 0) := ⟨T0.D⟩
+
+/-- `η = Db·θ` with `b = x`: `Dθ = 1·θ`. -/
+def η : Poly (Lvl 0) := CPolynomial.C (T0.D x) * CPolynomial.X
+
+def ghr := RatFn.hermiteReduceM η f.1
+def g : Lvl 1 := Frac.mk ghr.1
+def h : Lvl 1 := Frac.mk ghr.2.1
+def r : Lvl 1 := Frac.mk ghr.2.2
+
+-- 1. Hermite: `f = Dg + h + r`, `g = −1/(θ+1)`
+#guard f = T1.D g + h + r
+#guard g = -1 / (θ + 1)
+#eval (h.1.num.natDegree, h.1.den.natDegree, r.1.num.natDegree, r.1.den.natDegree)
+
+-- 2. residue inputs and the resultant
+def qad := residueInputsX ghr.2.1
+def B := Poly.polyDM η qad.2.2
+def R := rtResultantF qad.2.1 B qad.2.2
+#eval (qad.2.2.natDegree, R.natDegree)
+#guard R.eval 1 = 0
+
+-- 3. stand-in S-3: the log part `[(1, θ + 1)]`
+def logs : List (ℚ × Lvl 1) := [(1, θ + 1)]
+
+-- 4. the Laurent remainder is `θ⁻¹`
+def rem : Lvl 1 := f - T1.D g - (logs.map fun cu => (cu.1 : Lvl 1) * (T1.D cu.2 / cu.2)).sum
+#guard rem = 1 / θ
+
+-- 5. stand-in S-4: `Dv − v = 1` at level 0, `v = −1`
+def vm1 : Lvl 0 := -1
+#guard T0.D vm1 + (-1 : Lvl 0) * T0.D x * vm1 = 1
+
+-- 7. the assembled answer passes the real certificate checker
+def vTot : Lvl 1 := g + Lvl.up vm1 * θ⁻¹
+#guard checkTowerIntegral T1 f (certOf vTot logs []) = true
+-- negative control: dropping the Laurent term fails
+#guard checkTowerIntegral T1 f (certOf g logs []) = false
+
+end Risch.P11.E5
+```
+
+### `~/scratch/p11/CE1.lean`
+
+```lean
+import P11Draft
+
+/-! Review 2, CE1: `specialDenomExp_poly` is false as stated (no regularity hypothesis on `η₀`).
+`k = ℚ` with the zero derivation, `η₀ = 0` (so `Dt = 0`): every polynomial is special, so
+`b = 1/(t − 1)` has a special denominator, but the output `b̄ = b` is not a polynomial. -/
+
+namespace Risch.P11.Review2
+open Polynomial Risch Risch.P11 Risch.Rde
+open scoped Differential
+
+local instance : Differential ℚ := ⟨0⟩
+
+local notation "φ" => algebraMap ℚ[X] (RatFunc ℚ)
+
+noncomputable def b : RatFunc ℚ := (φ (X - 1))⁻¹
+
+lemma hX1 : (X - 1 : ℚ[X]) ≠ 0 := X_sub_C_ne_zero 1
+
+lemma b_denom : b.denom = X - 1 := by
+  have h := RatFunc.associated_denom_inv (K := ℚ) (x := φ (X - 1))
+    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hX1)
+  rw [RatFunc.num_algebraMap] at h
+  exact eq_of_monic_of_associated (RatFunc.monic_denom _) (monic_X_sub_C 1) h
+
+lemma b_num_unit : IsUnit b.num := by
+  have h := RatFunc.associated_num_inv (K := ℚ) (x := φ (X - 1))
+    ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hX1)
+  rw [RatFunc.denom_algebraMap] at h
+  exact h.isUnit_iff.mpr isUnit_one
+
+lemma ordT_b : ordT b = 0 := by
+  unfold ordT
+  have h1 : b.num.rootMultiplicity 0 = 0 := by
+    rw [rootMultiplicity_eq_zero_iff]; intro h; exfalso
+    obtain ⟨c, hc, he⟩ := Polynomial.isUnit_iff.mp b_num_unit
+    rw [← he, IsRoot, eval_C] at h; exact hc.ne_zero h
+  have h2 : b.denom.rootMultiplicity 0 = 0 := by
+    rw [b_denom, rootMultiplicity_eq_zero_iff]; intro h; simp at h
+  rw [h1, h2]; simp
+
+lemma b_ne : b ≠ 0 := inv_ne_zero ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hX1)
+
+/-- `b`'s denominator is special for `η = C 0 * X = 0`: `𝒟 0` is zero on `ℚ[X]` here. -/
+lemma b_special : HasSpecialDenom (C (0 : ℚ) * X) b := by
+  rw [HasSpecialDenom, IsSpecialPoly]
+  have : (Differential.implicitDeriv (C (0 : ℚ) * X)) b.denom = 0 := by
+    simp [Differential.implicitDeriv]
+    ext n; simp; rfl
+  rw [this]; exact dvd_zero _
+
+lemma c_special : HasSpecialDenom (C (0 : ℚ) * X) (0 : RatFunc ℚ) := by
+  rw [HasSpecialDenom, RatFunc.denom_zero, IsSpecialPoly]; exact one_dvd _
+
+lemma sd_eq : specialDenomExp (0 : ℚ) 1 b 0 .no = some (1, b, 0, 0) := by
+  simp [specialDenomExp, ordT_b, b_ne, ExpLogDerivAns.yesOk]
+
+/-- **`specialDenomExp_poly` fails** for `η₀ = 0`, `a = 1`, `b = 1/(t − 1)`, `c = 0`, `ans = no`. -/
+theorem specialDenomExp_poly_false :
+    ¬ (∀ (η₀ : ℚ) (a : ℚ[X]) (b c : RatFunc ℚ) (_ : HasSpecialDenom (C η₀ * X) b)
+        (_ : HasSpecialDenom (C η₀ * X) c) (ans : ExpLogDerivAns ℚ)
+        (o : ℚ[X] × RatFunc ℚ × RatFunc ℚ × ℤ), specialDenomExp η₀ a b c ans = some o →
+        o.2.1.denom = 1 ∧ o.2.2.1.denom = 1) := by
+  intro h
+  have := (h 0 1 b 0 b_special c_special .no _ sd_eq).1
+  simp only [b_denom] at this
+  have h2 := congrArg (fun p => p.eval 1) this
+  simp at h2
+
+end Risch.P11.Review2
+
+#print axioms Risch.P11.Review2.specialDenomExp_poly_false
+```
+
+### `~/scratch/p11/CE2.lean`
+
+```lean
+import P11Draft
+
+/-! Review 2, CE2: the `unknown` headlines constrain nothing about *which* questions are cited.
+For every tower and every question `q`, the question with the same step and `α := 0` holds
+(`0 = 0·η + D1/1`). So an algorithm that answers `unknown` citing such a question satisfies
+`risch_unknown_sound`'s statement vacuously, and also `rischU_sound` and
+`rischU_ne_internalError`. -/
+
+namespace Risch.P11.Review2
+open Risch Risch.P11
+
+universe u
+
+variable {n : ℕ}
+
+/-- The same step, `α := 0`. -/
+def trivQ {T : Tower n} (q : PLDQ T) : PLDQ T :=
+  { j := q.j, hj := q.hj, b := q.b, hb := q.hb, α := 0, site := q.site, bound := q.bound }
+
+theorem trivQ_holds {T : Tower n} (q : PLDQ T) : (trivQ q).Holds := by
+  unfold PLDQ.Holds IsExpLogDerivElt trivQ
+  exact ⟨0, 1, one_ne_zero, by simp⟩
+
+/-- A "run" that cites a trivially solvable question whenever the tower has an exp step. -/
+noncomputable def fakeRischU (T : Tower n) (f : Lvl n) : RischResult T f ⊕ UnknownReason' T :=
+  open Classical in
+  if h : Nonempty (PLDQ T) then .inr (.parametricLogDeriv [trivQ h.some] (by simp))
+  else .inr .notYetImplemented
+
+/-- `risch_unknown_sound`'s statement, for `fakeRischU`: proved, vacuously. -/
+theorem fake_unknown_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (T : Tower n) (hT : T.IsLogBelowExp)
+    (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : fakeRischU T f = .inr (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := by
+  unfold fakeRischU at h
+  split_ifs at h with hq
+  · simp only [Sum.inr.injEq, UnknownReason'.parametricLogDeriv.injEq] at h
+    exact absurd (trivQ_holds hq.some) (hno _ (by rw [← h]; simp))
+  · simp at h
+
+/-- `rischU_sound`'s statement, for `fakeRischU` (it never answers `inl`). -/
+theorem fake_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (r : RischResult T f) (h : fakeRischU T f = .inl r) (ρ : Realization T C L) : r.Holds ρ := by
+  unfold fakeRischU at h; split_ifs at h
+
+/-- `rischU_ne_internalError`'s statement, for `fakeRischU`, on every tower with an exp step. -/
+theorem fake_ne_internalError (T : Tower n) (hq : Nonempty (PLDQ T)) (f : Lvl n) :
+    fakeRischU T f ≠ .inr .internalError ∧ fakeRischU T f ≠ .inr .notYetImplemented ∧
+      (∀ r, fakeRischU T f ≠ .inl (.unknown r)) := by
+  unfold fakeRischU; simp [hq]
+
+/-- **v4 (H-2 resolution):** the fake run violates `rischU_cited_undecided`'s conclusion, since the
+oracle decides `α = 0` (`expLogDerivX_zero`). So the new statement excludes CE2. -/
+theorem fake_excluded (T : Tower n) (f : Lvl n) (h : Nonempty (PLDQ T)) :
+    ¬ ∀ q ∈ [trivQ h.some],
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided := by
+  intro hall
+  exact expLogDerivX_zero _ _ (hall _ (List.mem_singleton_self _))
+
+end Risch.P11.Review2
+
+#print axioms Risch.P11.Review2.fake_unknown_sound
+#print axioms Risch.P11.Review2.fake_sound
+#print axioms Risch.P11.Review2.fake_ne_internalError
+#print axioms Risch.P11.Review2.fake_excluded
 ```
