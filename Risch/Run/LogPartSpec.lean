@@ -157,14 +157,13 @@ theorem logPartB_logs (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (a B d R :
     · obtain ⟨rss, -, hr⟩ := Option.map_eq_some_iff.mp h
       cases hr; rfl
 
-/-- **The rational logs have `c ≠ 0`, `u ≠ 0`** (Appendix I v2 §5, signed off; M-4). -/
-theorem logPartB_logs_ne_zero [FastResultant K] (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
-    (η₀ : K) (f : Frac K) (Rs : Poly ℚ → List (Poly ℚ)) (logs : List (ℚ × Frac K))
-    (roots : List (RootSumG (Frac K)))
-    (h : logPartB η₀ Rs (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
-      (logInputs η₀ f).2.2.2 = some (logs, roots)) :
-    ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
-  obtain ⟨Rm, hRm, rfl⟩ := logPartB_logs η₀ Rs _ _ _ _ logs roots h
+/-- The rational logs' formula has `c ≠ 0`, `u ≠ 0` (the body of `logPartB_logs_ne_zero`). -/
+theorem ratLogs_ne_zero [FastResultant K] (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
+    (η₀ : K) (f : Frac K) (Rm : Poly ℚ) (hRm : readMonic (logInputs η₀ f).2.2.2 = some Rm) :
+    ∀ cu ∈ (Poly.fastRationalRoots (sqfreeQ Rm)).map fun (c : ℚ) =>
+      (c, Frac.mk (RatFn.ofPoly (CompPoly.CPolynomial.gcdU (logInputs η₀ f).2.2.1
+        ((logInputs η₀ f).1 - CompPoly.CPolynomial.C (c : K) * (logInputs η₀ f).2.1)))),
+      cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
   obtain ⟨-, -, -, hRq0, -⟩ := logPart_data hread η₀ f Rm hRm
   have hd0 : CompPoly.CPolynomial.toPoly (logInputs η₀ f).2.2.1 ≠ 0 := by
     have := logInputs_den_monic η₀ f
@@ -188,6 +187,45 @@ theorem logPartB_logs_ne_zero [FastResultant K] (hread : ∀ (x : K) (q : ℚ), 
         ((logInputs η₀ f).1 - CompPoly.CPolynomial.C (c : K) * (logInputs η₀ f).2.1)))) (by
       rw [Ne, normalize_eq_zero, EuclideanDomain.gcd_eq_zero_iff]; exact fun h' => hd0 h'.1))
     exact hg hT
+
+
+/-- **The rational logs have `c ≠ 0`, `u ≠ 0`** (Appendix I v2 §5, signed off; M-4). -/
+theorem logPartB_logs_ne_zero [FastResultant K] (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
+    (η₀ : K) (f : Frac K) (Rs : Poly ℚ → List (Poly ℚ)) (logs : List (ℚ × Frac K))
+    (roots : List (RootSumG (Frac K)))
+    (h : logPartB η₀ Rs (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
+      (logInputs η₀ f).2.2.2 = some (logs, roots)) :
+    ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
+  obtain ⟨Rm, hRm, rfl⟩ := logPartB_logs η₀ Rs _ _ _ _ logs roots h
+  exact ratLogs_ne_zero hread η₀ f Rm hRm
+
+/-- The fast path's rational logs are `logPartB`'s (P11.13 item 4). -/
+theorem logPartF_logs (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (a B d R : Poly K)
+    (logs : List (ℚ × Frac K)) (roots : List (RootSumG (Frac K)))
+    (h : logPartF η₀ Rs a B d R = some (logs, roots)) :
+    ∃ Rm, readMonic R = some Rm ∧ logs = (Poly.fastRationalRoots (sqfreeQ Rm)).map fun (c : ℚ) =>
+      (c, Frac.mk (RatFn.ofPoly (CompPoly.CPolynomial.gcdU d (a - CompPoly.CPolynomial.C (c : K) * B)))) := by
+  unfold logPartF at h
+  cases hRm : readMonic R with
+  | none => rw [hRm] at h; cases h
+  | some Rm =>
+    rw [hRm] at h
+    simp only at h
+    refine ⟨Rm, rfl, ?_⟩
+    split_ifs at h
+    · cases h; rfl
+    · obtain ⟨rss, -, hr⟩ := Option.map_eq_some_iff.mp h
+      cases hr; rfl
+
+/-- **The fast path's rational logs have `c ≠ 0`, `u ≠ 0`** (P11.13 item 4). -/
+theorem logPartF_logs_ne_zero [FastResultant K] (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
+    (η₀ : K) (f : Frac K) (Rs : Poly ℚ → List (Poly ℚ)) (logs : List (ℚ × Frac K))
+    (roots : List (RootSumG (Frac K)))
+    (h : logPartF η₀ Rs (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
+      (logInputs η₀ f).2.2.2 = some (logs, roots)) :
+    ∀ cu ∈ logs, cu.1 ≠ 0 ∧ cu.2 ≠ 0 := by
+  obtain ⟨Rm, hRm, rfl⟩ := logPartF_logs η₀ Rs _ _ _ _ logs roots h
+  exact ratLogs_ne_zero hread η₀ f Rm hRm
 
 /-- **The log part's root sums pass `rootOkG`** (for a sound reader). -/
 theorem logPartB_roots_ok [FastResultant K] (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))

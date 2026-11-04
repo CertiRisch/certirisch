@@ -428,6 +428,14 @@ lines and 4–6 weeks. It is split into:
 Each part has its own sign-off (ADR 0005 "P10 design", P10.10, P10.14). Phase 3's 9–18 months has not
 been re-totaled.
 
+*P11 (the exponential case), lead 2026-11-04 (ADR 0005 P11.13):* split into
+- **P11a**: towers with no log step above an exp step (`IsLogBelowExp`); signed off, implementation
+  next;
+- **P11b**: log steps above exp steps; until then those towers answer `notYetImplemented`;
+- **P11-iff**: the full `unknown` guarantee, i.e. `∫ f` is elementary iff the cited element-form
+  instance (with its bound) is solvable. It is its own task, **required before the Phase 3 exit**
+  (the exit criterion below is unchanged); P11a's implementation may proceed first.
+
 Exit criteria (lead's decision 2026-10-30, ADR 0005 D7, Q1, Q3): `risch` is
 sound on the full exp/log tower class, and total (never `unknown`) on log
 towers; on towers with exponentials it may return `unknown` only when

@@ -35,6 +35,7 @@ TIMED = {
     "Test/P10cAccept.lean": None,              # lead's 5-minute bound (documented in the file)
     "Test/HermiteGcdU.lean": 120,              # v0.5 review M-1: ~5 s with gcdU, > 300 s scaled
     "Test/FastResultant.lean": 120,            # P10c status 13: ~30 s; Euclidean ~40 min on case 21
+    "Test/LogPartFast.lean": 400,             # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
 }
 NO_LIMIT = 10 ** 9
 

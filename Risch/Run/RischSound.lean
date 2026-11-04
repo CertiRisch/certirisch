@@ -146,9 +146,15 @@ theorem logStage_no_cond (η₀ : K) (f : Frac K) (h : logStage η₀ f = .no) :
   · exact hc
   · exfalso
     split at h
-    · cases h
-    · split_ifs at h
-      split at h <;> cases h
+    · rename_i r hF
+      obtain ⟨_, _, _, rfl, -⟩ := logStageFast_spec _ _ _ _ hF
+      cases h
+    · unfold logStageTail at h
+      simp only at h
+      split at h
+      · cases h
+      · split_ifs at h
+        split at h <;> cases h
 
 /-- **The residue exit is sound** (generic model). -/
 theorem logStage_no (φ : K →+* k) (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
@@ -210,9 +216,16 @@ theorem logStage_ok_cond (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (
     (∀ rs ∈ roots, rootOkG rs = true) ∧
       ippEntryX (f - v₀′ - (logs.map fun cu => (cu.1 : Frac K) * (cu.2′ / cu.2)).sum -
         (roots.map contribG).sum).1 = some p := by
-  unfold logStage logStageB logInputs at h
+  unfold logStage logStageB at h
   simp only at h
   split_ifs at h with hc
+  split at h
+  · rename_i r hF
+    obtain ⟨logs', roots', p', rfl, -, hr, hp'⟩ := logStageFast_spec _ _ _ _ hF
+    cases h
+    exact ⟨hr, hp'⟩
+  unfold logStageTail at h
+  simp only at h
   split at h
   · cases h
   · rename_i logs' roots' _

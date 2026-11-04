@@ -251,9 +251,10 @@ Pointers only; the ADRs hold the decisions.
     status 10"): all of Appendix I v2 and the headlines `risch_ne_unknown_of_logTower`,
     `risch_correct_logTower` are proved. Next: P11 (exp towers, `risch_unknown_spec`).
     `v0.5-total` tagged (CI green). `FastResultant` (lawful class, lead's decision 1) is merged
-    ("P10c status 13"); the next bottleneck, `dynGcd`, awaits a decision. **P11 design** draft v4:
-    checklist completed (P11.10), second review resolved (P11.12), sign-off package P11.11;
-    summary in `notes/2026-11-04-followup.md`.
+    ("P10c status 13"); the `dynGcd` fast path with a checked fallback is merged ("P10c status 14").
+    **P11:** split, U2, S17 list, `risch` change and `rde_baseChange` signed off (P11.13); the
+    `unknown` iff is task P11-iff (PLAN). Third review (P11.14): provenance statements P2/P3 need
+    sign-off before the drivers. Summary in `notes/2026-11-04-followup.md`.
 
 Need human decisions:
 
