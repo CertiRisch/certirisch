@@ -250,9 +250,10 @@ Pointers only; the ADRs hold the decisions.
     Appendix I v2; two statements revised by the lead, "P10c status 9"). **P10c done** ("P10c
     status 10"): all of Appendix I v2 and the headlines `risch_ne_unknown_of_logTower`,
     `risch_correct_logTower` are proved. Next: P11 (exp towers, `risch_unknown_spec`).
-    `v0.5-total` tagged (CI green). The resultant's 5,000× speedup awaits a decision ("P10c status
-    12"). **P11 design** drafted and independently reviewed; v2 awaits sign-off ("P11 design",
-    "P11.9", Appendix J; summary in `notes/overnight-2026-11-04.md`).
+    `v0.5-total` tagged (CI green). `FastResultant` (lawful class, lead's decision 1) is merged
+    ("P10c status 13"); the next bottleneck, `dynGcd`, awaits a decision. **P11 design** draft v4:
+    checklist completed (P11.10), second review resolved (P11.12), sign-off package P11.11;
+    summary in `notes/2026-11-04-followup.md`.
 
 Need human decisions:
 
