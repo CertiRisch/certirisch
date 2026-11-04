@@ -139,6 +139,11 @@ review, and include the results in the ADR:
    `#guard`), not only a stated reason: a reason alone is how a wrong
    row slips through (P8 review 2: "`a = b = 0` in SPDE" was argued safe
    and was not).
+   Item 2 also covers inputs outside the call-site shape: when a
+   statement is more general than its uses (e.g. arbitrary a, B where
+   callers pass a remainder mod d), test it on inputs that violate the
+   call-site invariants. Either the generality holds, or the statement
+   needs the invariant as a hypothesis.
 3. **Honest-input controls.** For every "no" or reject exit, a test
    with an ordinary or solvable input showing it is *not* rejected
    (e.g. `Dy = −1/x²` must not reach reject).
@@ -241,8 +246,10 @@ Pointers only; the ADRs hold the decisions.
     `notElementary`; profile and O1–O4 in "P10c status 1–2". O1 dropped; O3, O4 implemented and
     merged ("P10c status 4"); the acceptance test (37 s interpreted) is signed off as complete,
     and the slow checks are back in `Test/` (`lake exe slowtests` is an opt-in tool, not in CI;
-    "P10c status 5"). Part 2 (totality, the (b′) producer) drafted for sign-off ("P10c status
-    6", Appendix I); the fuzz batch found three `internalError` inputs (`Test/P10cTotality.lean`).
+    "P10c status 5"). Part 2 (totality, the (b′) producer) signed off ("P10c status 7",
+    Appendix I v2; two statements revised by the lead, "P10c status 9"). **P10c done** ("P10c
+    status 10"): all of Appendix I v2 and the headlines `risch_ne_unknown_of_logTower`,
+    `risch_correct_logTower` are proved. Next: P11 (exp towers, `risch_unknown_spec`).
 
 Need human decisions:
 
