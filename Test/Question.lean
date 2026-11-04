@@ -93,4 +93,39 @@ theorem lift_keeps : ((askAt T0 x (-1) .degreeBound 0).lift (.exp (Lvl.up (x ^ 2
 theorem lift_keeps_neg : ¬ ((askAt T0 x (1 / 2) .degreeBound 0).lift (.exp (Lvl.up (x ^ 2)))).Holds :=
   fun h => not_holds_half ((PLDQ.lift_holds _ _).mp h)
 
+/-! ### S31 is exactly §10–11's element form (lead, 2026-11-04) -/
+
+/-- **§10–11's element form**, written out as approved (ADR 0005 P7.5 §11 item 1):
+`α = m·Dθ/θ + Dz/z` with `m ∈ ℤ` and `z ∈ k*` (`n = 1`; a nonzero element, not a radical). -/
+def ElementForm {k : Type*} [Field k] [Differential k] (η α : k) : Prop :=
+  ∃ m : ℤ, ∃ z : k, z ≠ 0 ∧ α = (m : k) * η + Differential.logDeriv z
+
+/-- S31 is that form, word for word. -/
+theorem isExpLogDerivElt_iff_elementForm {k : Type*} [Field k] [Differential k] (η α : k) :
+    IsExpLogDerivElt η α ↔ ElementForm η α := Iff.rfl
+
+/-- (7.37), the radical form: some `n ≠ 0` (P7.5 §10's `PLD737`). -/
+def RadicalForm {k : Type*} [Field k] [Differential k] (η α : k) : Prop :=
+  ∃ (n m : ℤ) (v : k), n ≠ 0 ∧ v ≠ 0 ∧ (n : k) * α = Differential.logDeriv v + (m : k) * η
+
+/-- **Not a radical:** at `ℚ(x)(eˣ)` (`η = Dx = 1`), `α = 1/2` has the radical solution `n = 2`,
+`m = 1`, `v = 1` (`2·(1/2) = 0 + 1·1`), but **no** element-form solution (`not_holds_half`).
+So S31 is strictly the element form, as §10 requires. -/
+theorem radical_but_not_element :
+    (letI : Differential (Lvl 0) := ⟨T0.D⟩; RadicalForm (T0.D x) (1 / 2 : Lvl 0)) ∧
+      ¬ (letI : Differential (Lvl 0) := ⟨T0.D⟩; IsExpLogDerivElt (T0.D x) (1 / 2 : Lvl 0)) := by
+  refine ⟨?_, fun h => not_holds_half ((askAt_holds T0 x _ _ _).mpr h)⟩
+  let _ : Differential (Lvl 0) := ⟨T0.D⟩
+  refine ⟨2, 1, 1, two_ne_zero, one_ne_zero, ?_⟩
+  rw [D_x, Differential.logDeriv_one]
+  push_cast
+  ring_nf
+
+/-- **Integer `m`:** with a rational `m = 1/2` the same `α` would be `(1/2)·η + D1/1`; S31 rejects it
+(the same `not_holds_half`), so `m` ranges over `ℤ` only. -/
+example : (1 / 2 : Lvl 0) = (1 / 2 : Lvl 0) * T0.D x + (letI : Differential (Lvl 0) := ⟨T0.D⟩;
+    Differential.logDeriv (1 : Lvl 0)) := by
+  let _ : Differential (Lvl 0) := ⟨T0.D⟩
+  rw [D_x, Differential.logDeriv_one]; ring
+
 end Risch.Test.Question
