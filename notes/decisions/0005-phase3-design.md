@@ -3465,6 +3465,41 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 8 (2026-11-03): implementation, first merge (merge conditions met)
+
+Branch `p10c-impl`. **Merge conditions of status 7, all met:** T-1, T-2, T-3 exist and pass
+(`Test/P10cProducer.lean`, 5 s; flipping a T-1 or T-2 guard makes it fail); the three fuzz targets
+of `Test/P10cTotality.lean` answer `integral` (certificates checked by `risch`); the full suite
+passes (`scripts/fullsuite.sh`, exit 0).
+
+**Implemented (signed-off definitions):** the (b′) producer in `Risch/Run/Run.lean` (`unitTest`,
+`dynRem`, `dynGcd`, `rootSumsB`, `rootSumOfS`, `logPartB`, `monicQ`, `factorWitnessOk`,
+`factorsOf`, `linQ`, `restQ`, `readMonic`, `logInputs`, `logRem`), `logStageB`, and
+`logStage := logStageB η₀ (fun R => [R])`. `logPartX` stays (used by two older tests).
+`RischSound.lean` adapted (two proofs unfold the new layer); soundness is unchanged.
+
+**Proved (statements as signed off; axiom audit passes):**
+
+| statement | file |
+|---|---|
+| `lvlToRat_ratCast`, `lvlToRat_sound` | `Risch/Run/ToRatSpec.lean` |
+| `solveArrQ_inl_mem`, `liSolve_const`, `limitedIntegrateX_sol` | `Risch/Run/LimIntXSpec.lean` |
+| `paramAns_isSome` (H v5), `limitedIntegrateX_ne_fail`, `ippLoop_ne_err` | `Risch/Run/ParamAnsTotal.lean` |
+
+Supporting producer correctness (row 1): `xgcdUFuel_spec`, `gcdWit_check`, `gcdWit_monic`
+(`GcdWitSpec.lean`); `squarefree_div_gcd_derivative`, `dvd_div_gcd_derivative`,
+`isNormalPoly_of_squarefree_prim`, `splitWit_check` (`SplitWitSpec.lean`); `lcmX_spec`,
+`ndWit_checkLI` (`NdWitSpec.lean`); `pipeData_linCons`, `stepsWit_spec` (the chain ends at
+`(1, 0)`, drops `≤ deg h`, so `nB ≥ 0`), `pipeData_checks`, `liouRunX_isSome`
+(`PipeTotal.lean`); `ansRowsX_map`, `basisX_map`, `ChainEv.ansRows_const`, `pipeline_isSome`
+(`PipelineTotal.lean`; `W` exists through the model's `chain_hvec`). Rows 1–4 of the
+failure-site table are done. A fuzz of `paramAns` (162 inputs, levels 0–1) found no `none`.
+
+**Still owed (rows 5–10, the assembly):** the producer's lemmas (`unitTest_spec`, `dynGcd_spec`,
+`rootSumsB_*`, cores 2–4), the side conditions (M-2, M-4), M-3 (a) and (e), `logStage_ne_err`,
+`logStage_base_ok`, `runX_total`, `runX_int_check`, `risch_ne_unknown_of_logTower`,
+`risch_correct_logTower`. `runX_exp` is `rfl`. No signed-off statement was found false so far.
+
 ## P10c status 7 (2026-11-03): part 2 revised after review, signed off
 
 **Signed off (lead, 2026-11-03):** (1) the (b′) producer definitions, `logStageB` replacing
