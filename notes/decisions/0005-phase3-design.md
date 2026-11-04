@@ -4255,6 +4255,29 @@ Second review" --draft ~/scratch/p11/Draft.lean`: `failure-site check passed (15
 the script checks names, not truth (H-1's row 4 passed while its lemma was false), so it does not
 replace items 2 and 3.
 
+### P11.13 The lead's decisions on the sign-off package (2026-11-04)
+
+1. **`unknown`: the full guarantee is kept.** `∫ f` is elementary iff the cited element-form
+   instance is solvable, with the bound. PLAN.md's exit is **not** amended. The iff is scheduled as
+   its own task, **P11-iff**, required before the Phase 3 exit; P11a's implementation can proceed
+   first (PLAN.md, Phase 3). This decides P11.11 item 7, option (a), as a separate task.
+2. **Signed off:**
+   - the P11a/P11b split (P11.11 item 1);
+   - `notYetImplemented` for log-above-exp towers until P11b (item 2; the log-tower theorem is
+     unaffected). This amends Q2's condition (review 2 I-1);
+   - `unknown` citing a list (the S17 change, item 3);
+   - the `risch` body change (item 4);
+   - `rde_baseChange` proved directly (item 5, U3 (a)).
+3. **A narrow third review** (fresh context, `~/scratch/review-p11-3/`) of only the five
+   unknown-related statements: try to construct fake runs that satisfy them. Its findings are
+   resolved before those statements are implemented. Scope as briefed:
+   - `rischU_cited_undecided` and `expLogDerivX_zero` (new in v4);
+   - `risch_unknown_sound`, `runU_undecided` and `rdeX_undecided`, which they qualify.
+4. **`dynGcd`:** keep it as the proved fallback, and add a fast unverified path in front of it
+   (e.g. evaluation over ℚ). Its output is checked by `rootOkG`, falling back to `dynGcd` on
+   failure. Totality and soundness are unchanged. Then re-run the five slow fuzz cases.
+
+Then proceed with P11a after the review, under the same rules.
 ## P10c status 12 (2026-11-04): the resultant (M-1 remainder), profiled; fix needs sign-off
 
 Overnight item 2 (lead, 2026-11-04): profile `rtResultantM` at level 1, then fix it if the fix is a
