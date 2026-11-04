@@ -105,6 +105,7 @@ import Risch.Run.Residue
 import Risch.Run.Risch
 import Risch.Run.Question
 import Risch.Exp.Stages
+import Risch.Exp.ElemForm0
 import Risch.Exp.Cancel
 import Risch.Exp.PolyStages
 import Risch.Exp.AnsOk
