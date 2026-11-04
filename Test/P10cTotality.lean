@@ -36,6 +36,48 @@ def X : Lvl 1 := Lvl.up x
 
 -- `notYetImplemented` on exp towers
 def Texp : Tower 1 := T0.snoc (.exp x)
+
+section L3
+open scoped Differential Risch
+
+/-- `x′ = 1` is not the logarithmic derivative of a radical of `ℚ(x)` (Bronstein SI-I Def. 3.4.3,
+p.97; via `not_isLogDerivRadical_algebraMap_polynomial`). -/
+theorem not_isLogDerivRadical_D_x :
+    letI : Differential (Lvl 0) := ⟨T0.D⟩
+    ¬ IsLogDerivRadical (T0.D x) := by
+  let _ : Differential (Lvl 0) := ⟨T0.D⟩
+  rintro ⟨n, v, hn, hv, h⟩
+  have hD : ∀ w : Lvl 0, Frac.toRF (T0.D w) = (Frac.toRF w)′ := fun w => by
+    have h1 : Frac.toRF (Tower.base.D w) = monomialDeriv (Frac.tpRF (CompPoly.CPolynomial.C 1))
+        (Frac.toRF w) := Frac.toRF_derivation _ w
+    rw [Frac.tpRF_C, map_one] at h1
+    refine h1.trans ?_
+    rw [← monomialDerivation_apply, monomialDerivation_one]
+    rfl
+  apply not_isLogDerivRadical_algebraMap_polynomial (K := ℚ) (r := 1) one_ne_zero
+  refine ⟨n, Frac.toRF v, hn, fun h0 => hv (Frac.toRF_injective (h0.trans Frac.toRF_zero.symm)), ?_⟩
+  have hx : Frac.toRF (T0.D x) = 1 := by
+    rw [hD]; erw [Frac.toRF_X]; exact deriv_X
+  have h' : Frac.toRF ((n : Lvl 0) * T0.D x) = Frac.toRF (T0.D v / v) := congrArg Frac.toRF h
+  have hmul : ∀ a b : Lvl 0, Frac.toRF (a * b) = Frac.toRF a * Frac.toRF b :=
+    fun a b => Frac.toRF_mul a b
+  have hdiv : ∀ a b : Lvl 0, Frac.toRF (a / b) = Frac.toRF a / Frac.toRF b :=
+    fun a b => Frac.toRF_div a b
+  have hint : Frac.toRF (n : Lvl 0) = (n : RatFunc ℚ) := Frac.toRF_intCast n
+  have e1 : Frac.toRF ((n : Lvl 0) * T0.D x) = (n : RatFunc ℚ) := by
+    rw [hmul, hint, hx, mul_one]
+  have e2 : Frac.toRF (T0.D v / v) = (Frac.toRF v)′ / Frac.toRF v := by
+    rw [hdiv, hD]
+  rw [map_one, mul_one]
+  exact e1.symm.trans (h'.trans e2)
+
+/-- **`Texp` is regular** (v0.5 review L-3), so the `notYetImplemented` controls below show that
+`hT : T.IsLogTower` is needed *given* `hreg` (`IsRegularTower.snoc_exp`). -/
+theorem isRegularTower_Texp : IsRegularTower Texp :=
+  IsRegularTower.base.snoc_exp not_isLogDerivRadical_D_x
+
+end L3
+
 def θ : Lvl 1 := Lvl.t 0
 #guard kind (risch Texp θ) == "notYetImplemented"
 #guard kind (risch Texp (1 / θ)) == "notYetImplemented"
