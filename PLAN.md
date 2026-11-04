@@ -435,6 +435,16 @@ been re-totaled.
 - **P11-iff**: the full `unknown` guarantee, i.e. `∫ f` is elementary iff the cited element-form
   instance (with its bound) is solvable. It is its own task, **required before the Phase 3 exit**
   (the exit criterion below is unchanged); P11a's implementation may proceed first.
+- **Pre-exit decision (lead, 2026-11-04): close the exp-tower `unknown` gap?** The R1 literature
+  search (`notes/research/r1-parametric-logderiv.md`) found complete procedures for the parametric
+  logarithmic derivative problem, so `unknown` on exp towers is a design choice. Options:
+  - (a) **Raab 2012, Thm 4.21** (PhD thesis, §4.3.1, p.81): complete on admissible towers. Needs
+    verified irreducible factorization in `K[t]` (Lemma 4.23; the pipeline avoids factorization
+    today). Also check the element form (`n = 1`, the project's statements) against Raab's radical
+    form (Lemma 4.13, p.78), and fill in the proof of Thm 4.25, which is omitted (p.84).
+  - (b) **Bronstein Ch. 9 structure theorems** (Thm 9.3.1 p.283, Thm 9.4.1 p.293), shared with
+    P7's route R.
+  - (c) **Keep `unknown`** (the current exit criterion, with P11-iff).
 
 Exit criteria (lead's decision 2026-10-30, ADR 0005 D7, Q1, Q3): `risch` is
 sound on the full exp/log tower class, and total (never `unknown`) on log

@@ -81,6 +81,12 @@ assumption explicit. Citations use the printed page numbers of the edition liste
   - `Test/Rde.lean` proves that solutions exist (`q = x` and `q = 1`) and that both inputs lie in
     the algorithm's domain.
 
+- **The `unknown` exit on exp towers is a design choice, not a mathematical limit.** Bronstein's
+  §7.3 gives only a heuristic (pp.251, 253), but complete procedures for the parametric logarithmic
+  derivative problem exist: Raab's thesis (2012, Thm 4.21, p.81; admissible towers, with
+  factorization) and the structure theorems (Bronstein Ch. 9). See
+  `notes/research/r1-parametric-logderiv.md` and the pre-exit decision item in `PLAN.md`.
+
 ## Proof-route departures
 
 Where the formalization proves a source result by a different route. Details are in the
