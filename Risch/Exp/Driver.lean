@@ -464,16 +464,17 @@ def rdeLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) : Rde
     | _, _ => .err
   | _, _ => .err
 
-/-- **In-field derivatives at a log level over a log tower**: the log-tower run's integral, with no
-log part. -/
-def derivLog (γ : Lvl (n + 1)) : Ans3 (Lvl (n + 1)) (PLDQ (T'.snoc (.log u hu))) :=
-  if T'.isLogB then
-    match runX (T'.snoc (.log u hu)) γ with
-    | .int v [] [] => .some v
-    | .int _ _ _ => .none -- as `derivExp`: a nonempty log part is not in the field
-    | .no => .none
-    | _ => .some 0
-  else .some 0
+/-- **In-field derivatives at a log level** (`γ = Dv`, `v ∈ Lvl (n+1)`): the RDE `Dy = γ`
+(`rdeLog` with `f = 0`; its `b = 0` branch is IntegratePrimitivePolynomial with the final limited
+integration). The log-tower run's integral cannot be used: it writes `∫ 1/x` over `ℚ(x)(log x)` as
+a new `log x` (a log part) although `D t = 1/x` (`Test/RunULog.lean`). -/
+def derivLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (γ : Lvl (n + 1)) :
+    Ans3 (Lvl (n + 1)) (PLDQ (T'.snoc (.log u hu))) :=
+  match rdeLog T' u hu rdeBelow 0 γ with
+  | .sol v => .some v
+  | .no => .none
+  | .undecided qs => .undecided qs
+  | .err => .some 0
 
 end Log
 
@@ -488,7 +489,7 @@ def rdeD : {n : ℕ} → (T : Tower n) →
   | _, .snoc T' (.exp b0) =>
     (rdeExp T' b0 (rdeD T').1 (rdeD T').2, derivExp T' b0 (rdeD T').1 (rdeD T').2)
   | _, .snoc T' (.log u hu) =>
-    (rdeLog T' u hu (rdeD T').1, derivLog T' u hu)
+    (rdeLog T' u hu (rdeD T').1, derivLog T' u hu (rdeD T').1)
 
 /-- **The RDE driver** `Dy + f·y = g` on `Lvl n`. -/
 def rdeX {n : ℕ} (T : Tower n) : Lvl n → Lvl n → RdeOutX T := (rdeD T).1
