@@ -119,6 +119,7 @@ import Risch.Exp.Spec.BoundSpec
 import Risch.Exp.Spec.SpecialDenomSpec
 import Risch.Exp.Spec.OracleNo
 import Risch.Exp.Spec.BaseChange
+import Risch.Exp.Spec.BaseDecided
 import Risch.Run.RischSound
 import Risch.Run.RootSum
 import Risch.Run.Run
