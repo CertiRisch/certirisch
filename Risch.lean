@@ -125,6 +125,11 @@ import Risch.Exp.Spec.ExpStepSpec
 import Risch.Exp.Spec.DriverDefs
 import Risch.Exp.Spec.DerivExpSpec
 import Risch.Exp.Spec.ExpPoly
+import Risch.Exp.Spec.BaseLevelSpec
+import Risch.Exp.Spec.ExpLevelSpec
+import Risch.Exp.Spec.LogLevelDriverSpec
+import Risch.Exp.Spec.WeakNormTotal
+import Risch.Exp.Spec.RdeX
 import Risch.Run.RischSound
 import Risch.Run.RootSum
 import Risch.Run.Run
