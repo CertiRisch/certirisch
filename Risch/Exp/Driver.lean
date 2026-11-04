@@ -415,7 +415,7 @@ def rdeLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) : Rde
     let o1 : Option (IntLimAns (Lvl n)) :=
       if b ≠ 0 ∧ (b.natDegree : ℤ) = a.natDegree - 1 then intLimOf T' r₁ η₀ else some .no
     let oL : Option (LogDerivAns (Lvl n)) :=
-      if b ≠ 0 ∧ b.natDegree = a.natDegree then logDerivO T' r₁ else some .no
+      if b ≠ 0 ∧ b.natDegree = a.natDegree then some (logDerivX T' r₁) else some .no
     match o1, oL with
     | some ans1, some ansL =>
       let o2 : Option (IntLimAns (Lvl n)) := match ansL with
@@ -435,7 +435,7 @@ def rdeLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) : Rde
             | none => .reject
           else if b.natDegree = 0 then
             let β := b.coeff 0
-            match logDerivO T' β with
+            match some (logDerivX T' β) with
             | none => .reject
             | some ansb =>
               let intAns : Option (Option (Poly (Lvl n))) := match ansb with
