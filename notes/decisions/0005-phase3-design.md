@@ -9813,6 +9813,8 @@ noncomputable def boundPrim (a b : k[X]) (dc : ℕ) (ans1 : IntLimAns k) (ansL :
 has `deg q ≤ boundPrim`, given correct answers to the computed questions. **Each answer
 hypothesis is conditional on its branch** (review M-2(c)): `h1` only when `deg b = deg a − 1`, and
 `hL`, `h2` only when `deg b = deg a`. -/
+-- REVISED (P11a status 5, standing authorization): proved with `[CharZero k]` added to the
+-- section; false in characteristic 2 (`Test/BoundPrimCex.lean`: `ZMod 2`, `q = t²`).
 theorem boundPrim_sound (η₀ : k) (hη₀ : ∀ v : k, v′ ≠ η₀) (a b c : k[X]) (ha : a ≠ 0)
     (dc : ℕ) (hc : c.natDegree ≤ dc)
     (ans1 : IntLimAns k)
