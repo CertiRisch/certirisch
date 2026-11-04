@@ -17,6 +17,9 @@ S14′ checker `checkTowerIntegral`.
 * `ℚ(x)(eˣ)(e^{x²})`:
   - `∫ eˣ·e^{x²}` is **no** (path E2, through CancelExp's "no" branch);
   - `∫ (2x + 1)·eˣ·e^{x²} = eˣ·e^{x²}` is `int`.
+* The `unknown` channel (E7): on `ℚ(x)(eˣ)(e^{eˣ})` the old E7 question is now decided by
+  Lemma 7.3.1 (a **no**); on `ℚ(x)(eˣ)(e^{x²})` the same RDE shape reaches p.253's "failed" exit
+  and cites exactly its question.
 -/
 
 namespace Risch.Test.RunU
@@ -62,13 +65,19 @@ def f3 : Lvl 2 := (2 * Lvl.up X + 1) * θ3 * φ3
 
 /-! ### The `unknown` channel (path E7): a question at `j = 1` -/
 
--- `ℚ(x)(eˣ)(φ = e^{eˣ})`, `Dφ = θ·φ`: the RDE `Dv + (1/2 − θ/φ)·v = 1` (the coefficient RDE of
--- `∫ ψ` for `Dψ/ψ = 1/2 − θ/φ`, one step up). The degree bound asks `α = −1/2` at `j = 1`, where
--- the oracle answers `undecided`: the run continues with the "no" bound and cites that question.
+-- `ℚ(x)(eˣ)(φ = e^{eˣ})`, `Dφ = θ·φ`: the RDE `Dv + (1/2 − θ/φ)·v = 1`. Its degree bound asks
+-- `α = −1/2` with `η = θ` at `j = 1`. Before P11a (2) the oracle answered `undecided` there; now
+-- Lemma 7.3.1 decides it (candidate `M = 0`, then `m = −1/2` is forced at `ℚ(x)`): a **no**.
 def T2' : Tower 2 := T1.snoc (.exp θ)
 def φ' : Lvl 2 := Lvl.t 1
 def fR : Lvl 2 := 1 / 2 - Lvl.up θ / φ'
-#guard match rdeX T2' fR 1 with
+#guard match rdeX T2' fR 1 with | .no => true | _ => false
+
+-- `ℚ(x)(eˣ)(φ = e^{x²})`: the same RDE shape `Dv + (1/2 − θ/φ)·v = 1` asks `α = −1/2` with
+-- `η = 2x ∈ ℚ(x)` at `j = 1`: p.253's "failed" exit (`η, α` in the level below an exp top, the
+-- (7.40) case), so the oracle answers `undecided` and the run cites exactly that question.
+def fR3 : Lvl 2 := 1 / 2 - θ3 / φ3
+#guard match rdeX T3 fR3 1 with
   | .undecided [q] => decide (q.j = 1) && decide (q.α = -1 / 2) &&
       (match q.site with | .degreeBound => true | _ => false) && decide (q.bound = 0)
   | _ => false
