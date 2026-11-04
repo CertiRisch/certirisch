@@ -225,15 +225,20 @@ theorem logPartB_roots_ok (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some 
 
 end Data
 
-/-- **H-2, replacing `logPartB_isSome_iff`** (Appendix I v2 §5, signed off): on `Lvl n` the log
-part succeeds for **every** factor source, once the residue test passed. -/
-theorem logPartB_isSome {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (η₀ : Lvl n)
-    (f : Lvl (n + 1)) (Rs : Poly ℚ → List (Poly ℚ)) :
-    letI : Differential (Lvl n) := ⟨T.D⟩
+/-- **The log part succeeds** once the residue test passed (generic form of `logPartB_isSome`):
+over a field whose rationals are read soundly and completely, and whose `readMonic` succeeds on
+every nonzero `R` passing `monicConstB`. -/
+theorem logPartB_isSome_gen {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K]
+    [Differential K]
+    (hrat : ∀ R : Poly ℚ, R ≠ 0 → ∀ G : Poly K, G.leadingCoeff = 1 → G ∣ toK K R →
+      ∃ Gq : Poly ℚ, G = toK K Gq)
+    (hreadQ : ∀ Gq : Poly ℚ, (readMonic (toK K Gq)).isSome)
+    (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
+    (hreadM : ∀ R : Poly K, R ≠ 0 → monicConstB R = true → (readMonic R).isSome)
+    (η₀ : K) (f : Frac K) (Rs : Poly ℚ → List (Poly ℚ)) :
     (0 < (logInputs η₀ f).2.2.1.natDegree → monicConstB (logInputs η₀ f).2.2.2 = true) →
       (logPartB η₀ Rs (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
         (logInputs η₀ f).2.2.2).isSome := by
-  letI : Differential (Lvl n) := ⟨T.D⟩
   intro hres
   obtain ⟨hR0, -⟩ := logInputs_R_ne η₀ f
   have hmc : monicConstB (logInputs η₀ f).2.2.2 = true := by
@@ -241,9 +246,7 @@ theorem logPartB_isSome {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (η₀
     · exact hres hd
     · obtain ⟨h0, hdeg⟩ := rtResultantM_deg_zero η₀ f (by omega)
       exact monicConstB_of_natDegree_eq_zero _ h0 hdeg
-  obtain ⟨Rm, hRm⟩ := Option.isSome_iff_exists.mp (readMonic_isSome T hreg _ hR0 hmc)
-  have hread : ∀ (x : Lvl n) (q : ℚ), ToRat.toRat? x = some q → x = (q : Lvl n) :=
-    fun x q h => lvlToRat_sound n x q h
+  obtain ⟨Rm, hRm⟩ := Option.isSome_iff_exists.mp (hreadM _ hR0 hmc)
   obtain ⟨hrm, hrsq, -, -, hdeg⟩ := logPart_data hread η₀ f Rm hRm
   unfold logPartB
   rw [hRm]
@@ -256,7 +259,19 @@ theorem logPartB_isSome {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (η₀
   refine List.mapM_isSome_of_forall _ _ fun Ri hRi => ?_
   obtain ⟨hall, -⟩ := factorsOf_spec _ hrm h1 (Rs (restQ (sqfreeQ Rm)))
   obtain ⟨hRim, hRi1⟩ := hall Ri hRi
-  exact rootSumsB_isSome T η₀ _ _ _ (logInputs_den_monic η₀ f) (hdeg h1) ha hB Ri hRim hRi1
+  exact rootSumsB_isSome_gen hrat hreadQ hread η₀ _ _ _ (logInputs_den_monic η₀ f) (hdeg h1) ha hB Ri hRim hRi1
     (hrsq.squarefree_of_dvd (factorsOf_dvd _ hrm h1 _ Ri hRi)) _ le_rfl
+
+/-- **H-2, replacing `logPartB_isSome_iff`** (Appendix I v2 §5, signed off): on `Lvl n` the log
+part succeeds for **every** factor source, once the residue test passed. -/
+theorem logPartB_isSome {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (η₀ : Lvl n)
+    (f : Lvl (n + 1)) (Rs : Poly ℚ → List (Poly ℚ)) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    (0 < (logInputs η₀ f).2.2.1.natDegree → monicConstB (logInputs η₀ f).2.2.2 = true) →
+      (logPartB η₀ Rs (logInputs η₀ f).1 (logInputs η₀ f).2.1 (logInputs η₀ f).2.2.1
+        (logInputs η₀ f).2.2.2).isSome :=
+  letI : Differential (Lvl n) := ⟨T.D⟩
+  logPartB_isSome_gen (monic_dvd_toK_rat n) (readMonic_toK_isSome n) (fun a q h => lvlToRat_sound n a q h)
+    (fun R hR0 hmc => readMonic_isSome T hreg R hR0 hmc) η₀ f Rs
 
 end Risch.Run

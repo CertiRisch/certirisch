@@ -45,19 +45,25 @@ theorem readMonic_toK_isSome (n : ℕ) (Gq : Poly ℚ) : (readMonic (toK (Lvl n)
 theorem add_mul_mod_left' {F : Type*} [Field F] (A B q : F[X]) : (A + q * B) % q = A % q := by
   rw [Polynomial.add_mod, EuclideanDomain.mod_eq_zero.mpr (dvd_mul_right _ _), add_zero]
 
-/-- **`unitTest` never fails on `Lvl n`** (Appendix I v2 §4, signed off). -/
-theorem unitTest_ne_fail (n : ℕ) (R : Poly ℚ) (hR : R.leadingCoeff = 1) (h1 : 1 ≤ R.natDegree)
-    (c : Poly (Lvl n)) (hc : eRed (toK (Lvl n) R) c ≠ 0) : unitTest R c ≠ .fail := by
-  set RK := toK (Lvl n) R with hRKdef
+/-- **`unitTest` never fails** over a field whose monic divisors of rational polynomials are
+rational and read (generic form; `ℚ` itself, and `K` by core 2). -/
+theorem unitTest_ne_fail_gen [CharZero K] [ToRat K]
+    (hrat : ∀ R : Poly ℚ, R ≠ 0 → ∀ G : Poly K, G.leadingCoeff = 1 → G ∣ toK K R →
+      ∃ Gq : Poly ℚ, G = toK K Gq)
+    (hreadQ : ∀ Gq : Poly ℚ, (readMonic (toK K Gq)).isSome)
+    (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
+    (R : Poly ℚ) (hR : R.leadingCoeff = 1) (h1 : 1 ≤ R.natDegree)
+    (c : Poly K) (hc : eRed (toK K R) c ≠ 0) : unitTest R c ≠ .fail := by
+  set RK := toK (K) R with hRKdef
   have hR0' : R.toPoly ≠ 0 := fun h => by
     rw [CompPoly.CPolynomial.leadingCoeff_toPoly, h, Polynomial.leadingCoeff_zero] at hR
     exact zero_ne_one hR
-  have hRKP : RK.toPoly = R.toPoly.map (Rat.castHom (Lvl n)) := toPoly_toK _ _
+  have hRKP : RK.toPoly = R.toPoly.map (Rat.castHom (K)) := toPoly_toK _ _
   have hRK0 : RK.toPoly ≠ 0 := by
-    rw [hRKP]; exact (Polynomial.map_ne_zero_iff (Rat.castHom (Lvl n)).injective).mpr hR0'
+    rw [hRKP]; exact (Polynomial.map_ne_zero_iff (Rat.castHom (K)).injective).mpr hR0'
   have hRK0' : RK ≠ 0 := fun h => hRK0 (by rw [h, CompPoly.CPolynomial.toPoly_zero])
   have hRKdeg : RK.toPoly.natDegree = R.natDegree := by
-    rw [hRKP, Polynomial.natDegree_map_eq_of_injective (Rat.castHom (Lvl n)).injective,
+    rw [hRKP, Polynomial.natDegree_map_eq_of_injective (Rat.castHom (K)).injective,
       ← CompPoly.CPolynomial.natDegree_toPoly]
   have hcd : ¬ RK.toPoly ∣ c.toPoly := fun h => hc (CompPoly.CPolynomial.toPoly_injective (by
     rw [toPoly_eRed _ _ hRK0', CompPoly.CPolynomial.toPoly_zero]
@@ -122,25 +128,25 @@ theorem unitTest_ne_fail (n : ℕ) (R : Poly ℚ) (hR : R.leadingCoeff = 1) (h1 
     have hgmdeg : gm.natDegree = x.1.natDegree := by
       rw [CompPoly.CPolynomial.natDegree_toPoly, CompPoly.CPolynomial.natDegree_toPoly x.1, hgmP,
         Polynomial.natDegree_C_mul (inv_ne_zero hlc0)]
-    obtain ⟨Gq, hGq⟩ := monic_dvd_toK_rat n R (fun h => hR0' (by
+    obtain ⟨Gq, hGq⟩ := hrat R (fun h => hR0' (by
       rw [h, CompPoly.CPolynomial.toPoly_zero])) gm hgmlc ⟨_, eq_mul_divR_of_dvd hgmRK⟩
-    obtain ⟨G, hG⟩ := Option.isSome_iff_exists.mp (hGq ▸ readMonic_toK_isSome n Gq)
-    have hGK : toK (Lvl n) G = gm := by
-      rw [readMonic_spec (fun a q h => lvlToRat_sound n a q h) gm G hG, hgmlc, inv_one]
+    obtain ⟨G, hG⟩ := Option.isSome_iff_exists.mp (hGq ▸ hreadQ Gq)
+    have hGK : toK (K) G = gm := by
+      rw [readMonic_spec hread gm G hG, hgmlc, inv_one]
       exact CompPoly.CPolynomial.toPoly_injective (by
         rw [CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.C_toPoly, Polynomial.C_1, one_mul])
-    have hGP : G.toPoly.map (Rat.castHom (Lvl n)) = gm.toPoly := by rw [← toPoly_toK, hGK]
+    have hGP : G.toPoly.map (Rat.castHom (K)) = gm.toPoly := by rw [← toPoly_toK, hGK]
     have hGm : G.toPoly.Monic := by
       have hgl : gm.toPoly.leadingCoeff = 1 := by
         rw [← CompPoly.CPolynomial.leadingCoeff_toPoly]; exact hgmlc
       have := congrArg Polynomial.leadingCoeff hGP
-      rw [Polynomial.leadingCoeff_map_of_injective (Rat.castHom (Lvl n)).injective, hgl] at this
-      exact (Rat.castHom (Lvl n)).injective (this.trans (map_one _).symm)
+      rw [Polynomial.leadingCoeff_map_of_injective (Rat.castHom (K)).injective, hgl] at this
+      exact (Rat.castHom (K)).injective (this.trans (map_one _).symm)
     have hGdeg : G.natDegree = gm.natDegree := by
       rw [CompPoly.CPolynomial.natDegree_toPoly, CompPoly.CPolynomial.natDegree_toPoly gm, ← hGP,
-        Polynomial.natDegree_map_eq_of_injective (Rat.castHom (Lvl n)).injective]
+        Polynomial.natDegree_map_eq_of_injective (Rat.castHom (K)).injective]
     have hGR : G.toPoly ∣ R.toPoly := by
-      exact (Polynomial.map_dvd_map (Rat.castHom (Lvl n)) (Rat.castHom (Lvl n)).injective hGm).mp
+      exact (Polynomial.map_dvd_map (Rat.castHom (K)) (Rat.castHom (K)).injective hGm).mp
         (by rw [hGP, ← hRKP]; exact hgmRK)
     rw [hG]
     simp only
@@ -165,5 +171,10 @@ theorem unitTest_ne_fail (n : ℕ) (R : Poly ℚ) (hR : R.leadingCoeff = 1) (h1 
       have hRKgm : RK.toPoly ∣ gm.toPoly := by
         rw [hu]; exact (associated_mul_unit_left _ _ huu).dvd
       exact hRKgm.trans hgmc
+
+/-- **`unitTest` never fails on `Lvl n`** (Appendix I v2 §4, signed off). -/
+theorem unitTest_ne_fail (n : ℕ) (R : Poly ℚ) (hR : R.leadingCoeff = 1) (h1 : 1 ≤ R.natDegree)
+    (c : Poly (Lvl n)) (hc : eRed (toK (Lvl n) R) c ≠ 0) : unitTest R c ≠ .fail :=
+  unitTest_ne_fail_gen (monic_dvd_toK_rat n) (readMonic_toK_isSome n) (fun a q h => lvlToRat_sound n a q h) R hR h1 c hc
 
 end Risch.Run

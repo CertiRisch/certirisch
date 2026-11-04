@@ -96,16 +96,19 @@ theorem rootSumOfS_isSome (η₀ : K) (a B d : Poly K) (hd : d ≠ 0) (R : Poly 
     (hcop.isUnit_of_dvd' (EuclideanDomain.gcd_dvd_left _ _) (EuclideanDomain.gcd_dvd_right _ _))
   exact ⟨hx.1, hx.2, hy.1, hy.2⟩
 
-/-- **Totality of the root sums on `Lvl n`** (Appendix I v2 §4, revised in P10c status 9:
+/-- **Totality of the root sums on `K`** (Appendix I v2 §4, revised in P10c status 9:
 `deg a < deg d`, `deg B < deg d`): for **every** monic squarefree nonconstant `R`. -/
-theorem rootSumsB_isSome {n : ℕ} (T : Tower n) (η₀ : Lvl n) (a B d : Poly (Lvl n))
+theorem rootSumsB_isSome_gen
+    (hrat : ∀ R : Poly ℚ, R ≠ 0 → ∀ G : Poly K, G.leadingCoeff = 1 → G ∣ toK K R →
+      ∃ Gq : Poly ℚ, G = toK K Gq)
+    (hreadQ : ∀ Gq : Poly ℚ, (readMonic (toK K Gq)).isSome)
+    (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K))
+    (η₀ : K) (a B d : Poly K)
     (hd : d.leadingCoeff = 1) (hd1 : 1 ≤ d.natDegree) (ha : a.natDegree < d.natDegree)
     (hB : B.natDegree < d.natDegree) (R : Poly ℚ) (hR : R.leadingCoeff = 1)
     (h1 : 1 ≤ R.natDegree) (hsq : Squarefree (CompPoly.CPolynomial.toPoly R)) (fuel : ℕ)
     (hfuel : R.natDegree ≤ fuel) :
-    letI : Differential (Lvl n) := ⟨T.D⟩
     (rootSumsB η₀ a B d fuel R).isSome := by
-  letI : Differential (Lvl n) := ⟨T.D⟩
   have hd0 : d ≠ 0 := fun h => by
     rw [h, CompPoly.CPolynomial.natDegree_toPoly, CompPoly.CPolynomial.toPoly_zero,
       Polynomial.natDegree_zero] at hd1; omega
@@ -113,8 +116,8 @@ theorem rootSumsB_isSome {n : ℕ} (T : Tower n) (η₀ : Lvl n) (a B d : Poly (
   | zero => omega
   | succ fuel ih =>
     unfold rootSumsB
-    have hne := dynGcd_ne_fail n R hR h1 a B d hd hd1 ha hB (d.natDegree + 2) le_rfl
-    cases hg : dynGcd R (d.natDegree + 2) (tConst d) (tRT (toK (Lvl n) R) a B) with
+    have hne := dynGcd_ne_fail_gen hrat hreadQ hread R hR h1 a B d hd hd1 ha hB (d.natDegree + 2) le_rfl
+    cases hg : dynGcd R (d.natDegree + 2) (tConst d) (tRT (toK (K) R) a B) with
     | fail => exact absurd hg hne
     | gcd S =>
       simp only
@@ -139,5 +142,18 @@ theorem rootSumsB_isSome {n : ℕ} (T : Tower n) (η₀ : Lvl n) (a B d : Poly (
       obtain ⟨l₁, h₁⟩ := Option.isSome_iff_exists.mp (ih G hG hG0 hGsq (by omega))
       obtain ⟨l₂, h₂⟩ := Option.isSome_iff_exists.mp (ih H hH (by omega) hHsq (by omega))
       rw [h₁, h₂]; rfl
+
+/-- **Totality of the root sums on `Lvl n`** (Appendix I v2 §4, revised in P10c status 9:
+`deg a < deg d`, `deg B < deg d`): for **every** monic squarefree nonconstant `R`. -/
+theorem rootSumsB_isSome {n : ℕ} (T : Tower n) (η₀ : Lvl n) (a B d : Poly (Lvl n))
+    (hd : d.leadingCoeff = 1) (hd1 : 1 ≤ d.natDegree) (ha : a.natDegree < d.natDegree)
+    (hB : B.natDegree < d.natDegree) (R : Poly ℚ) (hR : R.leadingCoeff = 1)
+    (h1 : 1 ≤ R.natDegree) (hsq : Squarefree (CompPoly.CPolynomial.toPoly R)) (fuel : ℕ)
+    (hfuel : R.natDegree ≤ fuel) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    (rootSumsB η₀ a B d fuel R).isSome :=
+  letI : Differential (Lvl n) := ⟨T.D⟩
+  rootSumsB_isSome_gen (monic_dvd_toK_rat n) (readMonic_toK_isSome n) (fun a q h => lvlToRat_sound n a q h) η₀ a B d hd hd1 ha hB R hR h1
+    hsq fuel hfuel
 
 end Risch.Run
