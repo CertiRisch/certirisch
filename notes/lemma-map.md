@@ -66,7 +66,7 @@ Citation key: **Bronstein SI-I** = Bronstein, *Symbolic Integration I*, 2nd ed. 
 | DA-1 | `D(x⁻¹) = -x⁻² D(x)` | elementary | `Derivation.leibniz_inv` | `mathlib` |
 | DA-2 | `D(xⁿ) = n xⁿ⁻¹ D(x)` | elementary | `Derivation.leibniz_pow` | `mathlib` |
 | DA-3 | The constants `ker D` form a subfield | elementary | `Risch.Constants` | `proved` |
-| DA-4 | `D` is `C`-linear on constants | elementary | planned; `Risch.Constants.deriv_eq_zero` only unfolds membership and does not state `C`-linearity | `todo` |
+| DA-4 | `D` is `C`-linear on constants | elementary | no named lemma: `C`-linearity is `Derivation.leibniz` with `c′ = 0`, used inline (`Risch.Constants.deriv_eq_zero` only unfolds membership) | `drop` (reason: `Derivation.leibniz` with `c′ = 0`; no named lemma needed; lead, 2026-11-03) |
 | DA-8 | The derivation kills integers and naturals | elementary | `Risch.deriv_intCast`, `Risch.deriv_natCast` | `proved` |
 | DA-5 | Constants of `K(x)` with `D x = 1` are `C` | elementary; no proof located in `sources/` (Rosenlicht §2, p.965, only defines constants) | planned name constants_rational, not created. Model form: `Risch.modelNoNewConstants_of_primitive` with `a = 1` (`1` is not a derivative in `K` when `D = 0`); on towers `Risch.IsRegularTower.base` (the constants of `ℚ(x)` are `ℚ`) | `superseded` → MON-6; → TOW-5 |
 | DA-6 | A primitive monomial with `D t = 0` is constant | immediate from the definition of constant (Bronstein SI-I Def. 3.1.1, p.75); the real criterion is Bronstein SI-I Thm 5.1.1, p.130 | `Risch.primitive_const` | `todo` |
