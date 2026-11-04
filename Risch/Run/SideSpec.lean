@@ -67,4 +67,46 @@ theorem ippEntryX_isSome {K L : Type*} [Field K] [DecidableEq K] [Field L] (φ :
     rw [← natDegree_pm φ]; exact Polynomial.natDegree_eq_zero_of_isUnit hu
   simp only [hdeg, ite_true, Option.isSome_some]
 
+/-- **With a sound reader, `readMonic` reads the monic part.** -/
+theorem readMonic_spec {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K]
+    (hread : ∀ (x : K) (q : ℚ), ToRat.toRat? x = some q → x = (q : K)) (R : Poly K)
+    (Rm : Poly ℚ) (h : readMonic R = some Rm) :
+    toK K Rm = CompPoly.CPolynomial.C R.leadingCoeff⁻¹ * R := by
+  unfold readMonic at h
+  simp only at h
+  split_ifs at h with hn
+  cases h
+  rw [Bool.not_eq_true, List.any_eq_false] at hn
+  apply CompPoly.CPolynomial.toPoly_injective
+  ext i
+  rw [toPoly_toK, Polynomial.coeff_map, ← CompPoly.CPolynomial.coeff_toPoly,
+    CompPoly.CPolynomial.coeff_ofArray, CompPoly.CPolynomial.toPoly_mul,
+    CompPoly.CPolynomial.C_toPoly, Polynomial.coeff_C_mul, ← CompPoly.CPolynomial.coeff_toPoly]
+  by_cases hi : i < R.natDegree + 1
+  · have hmem : ToRat.toRat? (R.coeff i / R.leadingCoeff) ∈
+        (List.range (R.natDegree + 1)).map fun i => ToRat.toRat? (R.coeff i / R.leadingCoeff) :=
+      List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩
+    have hsome : (ToRat.toRat? (R.coeff i / R.leadingCoeff)).isSome := by
+      have h' := hn _ hmem
+      cases hc : ToRat.toRat? (R.coeff i / R.leadingCoeff) with
+      | none => rw [hc] at h'; exact absurd rfl h'
+      | some _ => rfl
+    obtain ⟨q, hq⟩ := Option.isSome_iff_exists.mp hsome
+    have hent : ((((List.range (R.natDegree + 1)).map fun i =>
+        ToRat.toRat? (R.coeff i / R.leadingCoeff)).map fun c => c.getD 0).toArray.getD i 0) = q := by
+      rw [Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_map, List.getElem?_map,
+        List.getElem?_range hi, Option.map_some, Option.map_some, hq]
+      rfl
+    rw [hent, show (Rat.castHom K) q = (q : K) from rfl, ← hread _ q hq, div_eq_inv_mul]
+  · have hz : R.coeff i = 0 := by
+      rw [CompPoly.CPolynomial.coeff_toPoly]
+      exact Polynomial.coeff_eq_zero_of_natDegree_lt
+        (by rw [← CompPoly.CPolynomial.natDegree_toPoly]; omega)
+    have hent : ((((List.range (R.natDegree + 1)).map fun i =>
+        ToRat.toRat? (R.coeff i / R.leadingCoeff)).map fun c => c.getD 0).toArray.getD i 0) = 0 := by
+      rw [Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_eq_none
+        (by simp only [List.length_map, List.length_range]; omega)]
+      rfl
+    rw [hent, map_zero, hz, mul_zero]
+
 end Risch.Run
