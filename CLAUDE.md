@@ -79,6 +79,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     witnesses, and each stage's soundness lemma holds for **any** witness
     that passes its checks (ADR 0005 §8; both P7.5 reviews found forgeries
     through author-chosen sub-instances).
+    **Any output that cites or depends on a sub-problem** (certificates,
+    `unknown` reasons, cited questions) must use sub-problems **computed
+    by the run from `f`**, never chosen. Its statements must say so:
+    the driver's body equations fix where each cited sub-problem comes
+    from (ADR 0005 P11.14–P11.15; review 3's fakes cited chosen
+    questions and satisfied every weaker statement).
 10. Independent review sessions change no repo files. They work in
     ~/scratch/review-<topic>/ and write their final report to
     REPORT.md there, as well as printing it. The main session then

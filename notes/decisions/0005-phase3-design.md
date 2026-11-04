@@ -3465,6 +3465,67 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 15 (2026-11-04): where cases 10, 11, 17 and 26 spend their time; options (not implemented)
+
+Lead (P11.15 item 2): profile, and propose options in the same pattern (fast path, strong check,
+proved fallback); report, don't implement. Scratch: `~/scratch/prof4/P*.lean`, `P*.out`, each
+stage timed with `IO.monoMsNow`, all four run in parallel.
+
+**Case 17** (finished):
+
+| stage | time |
+|---|---|
+| building `f` and `normalizeR f` (`num` degree 9, `den` degree 8 over `ℚ(x)`) | **245.6 s** |
+| `yun`, `specialPart`, `bezout`, `hlist` | 5.2 s, 0.1 s, 0.1 s, 0.5 s |
+| `hermiteReduceM`, whole | **249.3 s** (its own `normalizeR` of `f`) |
+| `rtResultantF` | 0.7 s |
+| `logPartF` (fast path; accepted: one root sum) | 14.9 s |
+| `rootOkG` | 1.8 s |
+| the remainder check (`logRem`, `Frac` arithmetic) | **249.2 s** |
+
+**Cases 10, 11 and 26:** no stage finished in **22 minutes**. The first timed stage is "build `f`
+and `normalizeR` it", the same operation that takes 246 s on case 17. Stopped.
+
+**Diagnosis.** The time is no longer in the resultant (status 13) or `dynGcd` (status 14). It is
+in **`Frac` normalization at level 1**: every `Frac (Lvl 0)` operation calls `RatFn.normalizeR`,
+i.e. `gcdU` over `ℚ(x)[t]`. That is Euclid over `ℚ(x)`, with the same coefficient swell: the gcd
+is small, the remainders are not. Each case pays it at least three times (building `f`, Hermite's
+first normalization, the remainder check), and the integrands of cases 10, 11 and 26 are larger.
+Building `f` from its parts is part of the test input, but a user's `f : Lvl 1` would be built the
+same way.
+
+**Options, in the pattern fast path, strong check, proved fallback:**
+- **(A) A fast gcd for `ℚ(x)[t]`, used by `normalizeR`.**
+  - *Fast path:* clear denominators; compute the gcd over `ℚ[t]` at several `x`-values;
+    interpolate in `x` (Brown's dense evaluation gcd); make the result monic.
+  - *Strong check:* `g` monic, `g ∣ num` and `g ∣ den` by exact division, and
+    `res_t(num/g, den/g) ≠ 0`, computed by `FastResultant` (fast). A nonzero resultant gives
+    `IsCoprime`, so `g` is the monic gcd.
+  - *Fallback:* `gcdU`.
+  - *Proof:* `gcdF_eq : gcdF a b = gcdMonic a b`, from the check, Mathlib's resultant and
+    coprimality lemmas, and `gcdU_eq`. Then `normalizeR_eq`, and every statement, are unchanged.
+  - **Obstacle (needs your decision):** `Frac K` is generic in `K`, and the fast path needs
+    `K = Frac K'` (as the resultant did). Two ways to dispatch:
+    - **(A1)** a lawful class `FastGcd K` used by `RatFn.normalizeR`. Its binder reaches every
+      generic `Frac` statement, which is much wider than `FastResultant`'s 26.
+    - **(A2)** carry the gcd routine in `LevelData` (with its law), and have `Lvl (n+1)` use a
+      `Frac` variant whose normalization takes that routine. This **changes S11** (`Frac`'s
+      operations); the generic statements are untouched.
+  - Estimate: 500–900 lines for the routine and `gcdF_eq`, plus the dispatch.
+- **(B) Fewer normalizations** (local, no statement change):
+  - the remainder check normalizes the full `f − Dv₀ − …` in `Frac`; it could test
+    polynomiality on `(a/d − log part)` with the already-reduced `a/d` (smaller degrees);
+  - Hermite re-normalizes an `f` that is already reduced (a `Frac` value is reduced by
+    definition, so `normalizeR` could be skipped there, with the `IsReduced` proof in hand).
+
+  This saves about two thirds of case 17's time, but not the cost of building `f`, and leaves
+  cases 10, 11 and 26 dominated by it.
+- **(C) Leave it:** README states the limit.
+
+**Recommendation:** (B) now (cheap, local, proved), and (A2) after your decision. (A2) keeps every
+generic statement, at the cost of an S11 change; (A1) keeps S11, at the cost of the binder
+spread.
+
 ## P10c status 14 (2026-11-04): the fast root-sum path (lead's P11.13 item 4)
 
 **Implemented** (branch `dyngcd-fast`; `Risch/Run/Run.lean`):
@@ -4368,6 +4429,20 @@ only through the draft's own `sorry` objects.
 
 Not done: P2 and P3 are not written, and no driver body is written. Both need your sign-off on
 `PLDQ.lift`, `askAt` and `rdeExpPre`, and on the "bodies as specification" approach.
+### P11.15 The lead's decisions on P11.14 (2026-11-04)
+
+1. **Signed off:**
+   - `PLDQ.lift`, `askAt`, and the named exp-level pre-stages;
+   - writing the `runU`/`rdeX` exp-branch **bodies first**, so that P2/P3 hold by definition;
+   - **P11-iff is stated about the instance the stages compute.**
+
+   Rule 9c in CLAUDE.md is extended: any output that cites or depends on a sub-problem
+   (certificates, `unknown` reasons) must use sub-problems computed by the run from `f`, never
+   chosen.
+2. **Profile** cases 10, 11, 17 and 26, and propose options in the same pattern (fast path,
+   strong check, proved fallback). **Report; don't implement.**
+
+Then start P11a with the provenance definitions, under the same rules.
 ## P10c status 12 (2026-11-04): the resultant (M-1 remainder), profiled; fix needs sign-off
 
 Overnight item 2 (lead, 2026-11-04): profile `rtResultantM` at level 1, then fix it if the fix is a
