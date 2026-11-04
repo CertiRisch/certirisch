@@ -4368,6 +4368,20 @@ only through the draft's own `sorry` objects.
 
 Not done: P2 and P3 are not written, and no driver body is written. Both need your sign-off on
 `PLDQ.lift`, `askAt` and `rdeExpPre`, and on the "bodies as specification" approach.
+### P11.15 The lead's decisions on P11.14 (2026-11-04)
+
+1. **Signed off:**
+   - `PLDQ.lift`, `askAt`, and the named exp-level pre-stages;
+   - writing the `runU`/`rdeX` exp-branch **bodies first**, so that P2/P3 hold by definition;
+   - **P11-iff is stated about the instance the stages compute.**
+
+   Rule 9c in CLAUDE.md is extended: any output that cites or depends on a sub-problem
+   (certificates, `unknown` reasons) must use sub-problems computed by the run from `f`, never
+   chosen.
+2. **Profile** cases 10, 11, 17 and 26, and propose options in the same pattern (fast path,
+   strong check, proved fallback). **Report; don't implement.**
+
+Then start P11a with the provenance definitions, under the same rules.
 ## P10c status 12 (2026-11-04): the resultant (M-1 remainder), profiled; fix needs sign-off
 
 Overnight item 2 (lead, 2026-11-04): profile `rtResultantM` at level 1, then fix it if the fix is a
