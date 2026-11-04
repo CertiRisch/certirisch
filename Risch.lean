@@ -110,6 +110,7 @@ import Risch.Exp.Cancel
 import Risch.Exp.PolyStages
 import Risch.Exp.ExpStep
 import Risch.Exp.LogLevel
+import Risch.Exp.OracleCore
 import Risch.Exp.Driver
 import Risch.Exp.AnsOk
 import Risch.Exp.Spec.CancelExpSpec

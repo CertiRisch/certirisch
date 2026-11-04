@@ -1,6 +1,7 @@
 import Risch.Exp.ExpStep
 import Risch.Exp.ElemForm0
 import Risch.Exp.LogLevel
+import Risch.Exp.OracleCore
 import Risch.Run.Risch
 
 /-!
@@ -28,7 +29,7 @@ provenance equations P2 and P3 hold **by definition**:
 
 A computed solution is **checked by substitution** before `rdeX` returns it. `elemOracle`
 (`expLogDerivX`) decides at `j = 0` (`elemForm0`); at `j ≥ 1` it runs Lemma 7.3.1's heuristic
-(p.251–253, `lemma731`) and answers `undecided` only at p.253's "failed" exit at an exp top.
+(p.251–253, `candG`) and answers `undecided` only at p.253's "failed" exit at an exp top.
 -/
 
 namespace Risch.Exp
@@ -139,123 +140,16 @@ def boundBaseX (a b c : Poly ℚ) : ℤ :=
     max N (max (-b.leadingCoeff / a.leadingCoeff).num ((c.natDegree : ℤ) - b.natDegree))
   else N
 
-/-- A fraction that is a polynomial, as one. -/
-def asPoly {K : Type} [Field K] [DecidableEq K] (f : Frac K) : Option (Poly K) :=
-  if f.1.den = 1 then some f.1.num else none
-
-/-- **The log part of a logarithmic derivative** at a log level `K(t)`, `Dt = η₀ = Du/u` (an
-unverified producer; its callers check every `yes`):
-`α = Dz/z` needs no non-simple part (Hermite's `g = 0`), a polynomial part `p ∈ K` (every `Dpᵢ/pᵢ`
-with `pᵢ` monic is proper), and integer residues (then the monic `res_t(d, a − z·Dd)` is in `ℚ[z]`).
-Then `z₁ = ∏ gcd(d, a − n·Dd)ⁿ`, and `α − Dz₁/z₁ ∈ K` goes to the level below (`below`). The roots
-are found by the fast finder only when it finds all of them, else by the complete `rationalRoots`.
-`some none` is a "no", `some (some (z₁, r))` leaves `α − Dz₁/z₁ = r ∈ K`, and `none` is a failed
-internal check. -/
-def stripLog {n : ℕ} (T' : Tower n) (u : Lvl n) (α : Lvl (n + 1)) :
-    Option (Option (Frac (Lvl n) × Lvl n)) :=
+/-- `stripG` at a log or exp level over `Lvl n`. -/
+def stripL {n : ℕ} (T' : Tower n) (tp : Poly (Lvl n)) (α : Lvl (n + 1)) :
+    Option (Option (Frac (Lvl n) × Poly (Lvl n))) :=
   letI : Differential (Lvl n) := ⟨T'.D⟩
-  let tp : Poly (Lvl n) := CompPoly.CPolynomial.C (T'.D u / u)
-  let ghr := RatFn.hermiteReduceM tp (ofL α).1
-  let qad := residueInputsX ghr.2.1
-  let p := qad.1 + CompPoly.CPolynomial.divR ghr.2.2.num ghr.2.2.den
-  let a := qad.2.1
-  let d := qad.2.2
-  if (Frac.mk ghr.1 : Frac (Lvl n)) ≠ 0 ∨ p.natDegree ≠ 0 then some none else
-  let z₁ : Option (Frac (Lvl n)) :=
-    if d.natDegree = 0 then some 1 else
-    let R := rtResultantF a (Poly.polyDM tp d) d
-    match readMonic R with
-    | none => none
-    | some Rm =>
-      let Rq := sqfreeQ Rm
-      let fast := Poly.fastRationalRoots Rq
-      let rts := if fast.length = Rq.natDegree then fast else Poly.rationalRoots Rq
-      if rts.length ≠ Rq.natDegree ∨ rts.any (fun m => m.den ≠ 1) then none else
-      some (rts.foldl (fun acc (m : ℚ) => acc * ofP (CompPoly.CPolynomial.gcdU d
-        (a - CompPoly.CPolynomial.C (m : Lvl n) * Poly.polyDM tp d)) ^ m.num) 1)
-  -- `z₁ = none`: an unread coefficient of the monic `R` or a non-integer residue, both a "no"
-  match z₁ with
-  | some z₁ =>
-    letI : Differential (Frac (Lvl n)) := ⟨Frac.derivation tp⟩
-    match asPoly (ofL α - z₁′ / z₁) with
-    | some r => if r.natDegree ≠ 0 then none else some (some (z₁, r.coeff 0))
-    | none => none
-  | none => some none
+  stripG tp (ofL α)
 
-/-- **P9b at a log level** (see `stripLog`), with `below` the question one level down. -/
-def logDerivLog {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
-    (below : Lvl n → Option (LogDerivAns (Lvl n))) (α : Lvl (n + 1)) :
-    Option (LogDerivAns (Lvl (n + 1))) :=
-  letI : Differential (Lvl n) := ⟨T'.D⟩
-  match stripLog T' u α with
-  | some (some (z₁, r)) =>
-    match below r with
-    | some (.yes z₀) =>
-      let z : Lvl (n + 1) := toL (Frac.C z₀ * z₁)
-      if z ≠ 0 ∧ α = (T'.snoc (.log u hu)).D z / z then some (.yes z) else none
-    | some .no => some .no
-    | none => none
-  | some none => some .no
-  | none => none
-
-/-- **P9b on a log tower** (the level below a log level is a log tower): `logDeriv0` at `ℚ(x)`,
-`logDerivLog` at each log step; not needed (`none`) at an exp step. -/
-def logDerivO : {n : ℕ} → Tower n → Lvl n → Option (LogDerivAns (Lvl n))
-  | 0, .base => logDeriv0
-  | _, .snoc T' (.log u hu) => logDerivLog T' u hu (logDerivO T')
-  | _, .snoc _ (.exp _) => fun _ => none
-
-/-- **P9b, the signed-off interface** (`logDerivX`, P11 design): `logDerivO`'s answer, with an
-internal failure (`none`) read as `no`. That `none` does not occur on regular log towers is part of
-`logDerivX_correct` (P11a item (3)). -/
-def logDerivX {n : ℕ} (T : Tower n) (α : Lvl n) : LogDerivAns (Lvl n) :=
-  (logDerivO T α).getD .no
-
-/-- A constant of `Lvl n` read as an integer, if it is one. -/
-def intOf {n : ℕ} (s : Lvl n) : Option ℤ :=
-  match ToRat.toRat? s with
-  | some r => if r.den = 1 then some r.num else none
-  | none => none
-
-/-- **Lemma 7.3.1's candidate** (p.251–253) for `α = m·η + Dv/v`, `m ∈ ℤ`, `v ∈ k(t)*` (the element
-form, `n = 1`), at a top generator `t` with `Dt = tp` (`special`: `t` is an exp, so the special
-polynomials are the powers of `t`). `B = max(0, δ(t) − 1) = 0` for both kinds.
-* `some (some M)`: the only possible `m` is `M` (by the lemma, every solution has it);
-* `some none`: no solution (the candidate is not an integer, or the lemma's system has none);
-* `none`: p.253's "failed" (`deg(l_s·l_n⁻) = 0`). -/
-def lemma731 {n : ℕ} (T' : Tower n) (special : Bool) (η α : Lvl (n + 1)) : Option (Option ℤ) :=
-  letI : Differential (Lvl n) := ⟨T'.D⟩
-  let u := ofL α
-  let w := ofL η
-  let d := u.1.den
-  let e := w.1.den
-  let p := CompPoly.CPolynomial.divR u.1.num d
-  let q := CompPoly.CPolynomial.divR w.1.num e
-  let C := max p.natDegree q.natDegree
-  if 0 < q.natDegree then
-    -- `deg(p − m·q) ≤ 0` (7.39): `m` is fixed by the coefficients of degree `1 … C`
-    let s := p.coeff q.natDegree / q.leadingCoeff
-    if (List.range C).all (fun i => p.coeff (i + 1) = s * q.coeff (i + 1)) then some (intOf s)
-    else some none
-  else if 0 < p.natDegree then some none
-  else
-    let l := Run.lcmX d e
-    let k := if special then ordX l else 0
-    let ls : Poly (Lvl n) := CompPoly.CPolynomial.X ^ k
-    let ln := CompPoly.CPolynomial.divR l ls
-    let z := ls * CompPoly.CPolynomial.gcdU ln (CompPoly.CPolynomial.derivative ln)
-    if z.natDegree = 0 then none else
-    match asPoly (ofP l * u), asPoly (ofP l * w) with
-    | some lu, some lw =>
-      -- `l·u ≡ m·l·w (mod l_s·l_n⁻)`; the remainder `r₂` is nonzero (p.252)
-      let r1 := CompPoly.CPolynomial.modU lu z
-      let r2 := CompPoly.CPolynomial.modU lw z
-      match (List.range z.natDegree).find? (fun i => r2.coeff i ≠ 0) with
-      | none => none
-      | some i =>
-        let s := r1.coeff i / r2.coeff i
-        if r1 = CompPoly.CPolynomial.C s * r2 then some (intOf s) else some none
-    | _, _ => none
+/-- `stripG` at `ℚ(x)` (`ℚ` has the zero derivation, `Dx = 1`). -/
+def strip0 (α : Lvl 0) : Option (Option (Frac ℚ × Poly ℚ)) :=
+  letI : Differential ℚ := ⟨0⟩
+  stripG (CompPoly.CPolynomial.C 1) (ofL0 α)
 
 /-- `α` read in the level below, if it is there. -/
 def inBelow {n : ℕ} (α : Lvl (n + 1)) : Option (Lvl n) :=
@@ -263,72 +157,73 @@ def inBelow {n : ℕ} (α : Lvl (n + 1)) : Option (Lvl n) :=
   | some p => if p.natDegree = 0 then some (p.coeff 0) else none
   | none => none
 
-/-- **P9b at an exp level** `K(θ)`, `Dθ = η₀·θ`, `η₀ = Db₀` (a `yes` is checked):
-`Dz/z = q·η₀ + Dc/c + Σ eᵢ·Dpᵢ/pᵢ` (`z = c·θ^q·∏ pᵢ^eᵢ`, `pᵢ` normal). So the denominator must be
-squarefree and prime to `θ`, the polynomial part of degree `0` (`Dp/p = deg p·η₀ + proper`), the
-residues integers; then `z₁ = ∏ gcd(d, a − n·Dd)ⁿ`, and `β − Dz₁/z₁ ∈ K` is the element-form
-question one level down (`below η₀`). -/
-def logDerivExp {n : ℕ} (T' : Tower n) (b0 : Lvl n)
-    (below : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (β : Lvl (n + 1)) :
-    Option (LogDerivAns (Lvl (n + 1))) :=
-  letI : Differential (Lvl n) := ⟨T'.D⟩
-  let η₀ := T'.D b0
-  let tp : Poly (Lvl n) := CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X
-  let u := ofL β
-  let d := u.1.den
-  let p := CompPoly.CPolynomial.divR u.1.num d
-  let a := CompPoly.CPolynomial.modU u.1.num d
-  if 0 < ordX d ∨ 0 < (CompPoly.CPolynomial.gcdU d (CompPoly.CPolynomial.derivative d)).natDegree ∨
-      0 < p.natDegree then some .no else
-  let Dd := Poly.polyDM tp d
-  let z₁ : Option (Frac (Lvl n)) :=
-    if d.natDegree = 0 then some 1 else
-    match readMonic (rtResultantF a Dd d) with
+/-- **P9b on a log tower** (`IsLogDerivElt α`; an unverified producer, every `yes` checked):
+`stripG` at each level; at `ℚ(x)` the remainder must vanish (`Dz/z` has no polynomial part), at a
+log level it must lie in `K` and go to the level below. Not needed (`none`) at an exp step. -/
+def logDerivO : {n : ℕ} → Tower n → Lvl n → Option (LogDerivAns (Lvl n))
+  | 0, .base => fun α =>
+    match strip0 α with
+    | some (some (z₁, r)) =>
+      if r ≠ 0 then some .no else
+      let z := toL0 z₁
+      if z ≠ 0 ∧ α = Tower.base.D z / z then some (.yes z) else none
+    | some none => some .no
     | none => none
-    | some Rm =>
-      let Rq := sqfreeQ Rm
-      let fast := Poly.fastRationalRoots Rq
-      let rts := if fast.length = Rq.natDegree then fast else Poly.rationalRoots Rq
-      if rts.length ≠ Rq.natDegree ∨ rts.any (fun m => m.den ≠ 1) then none else
-      some (rts.foldl (fun acc (m : ℚ) => acc * ofP (CompPoly.CPolynomial.gcdU d
-        (a - CompPoly.CPolynomial.C (m : Lvl n) * Dd)) ^ m.num) 1)
-  match z₁ with
-  | none => some .no
-  | some z₁ =>
-    letI : Differential (Frac (Lvl n)) := ⟨Frac.derivation tp⟩
-    match inBelow (toL (u - z₁′ / z₁)) with
+  | _, .snoc T' (.log u hu) => fun α =>
+    match stripL T' (CompPoly.CPolynomial.C (T'.D u / u)) α with
+    | some (some (z₁, r)) =>
+      if r.natDegree ≠ 0 then some .no else
+      match logDerivO T' (r.coeff 0) with
+      | some (.yes z₀) =>
+        let z : Lvl (_ + 1) := toL (Frac.C z₀ * z₁)
+        if z ≠ 0 ∧ α = (T'.snoc (.log u hu)).D z / z then some (.yes z) else none
+      | some .no => some .no
+      | none => none
+    | some none => some .no
     | none => none
-    | some r =>
-      match below η₀ r with
-      | .yes m c =>
-        let z : Lvl (n + 1) := toL (Frac.C c * Frac.X ^ m * z₁)
-        if z ≠ 0 ∧ β = (T'.snoc (.exp b0)).D z / z then some (.yes z) else none
-      | .no => some .no
-      | .undecided => none
+  | _, .snoc _ (.exp _) => fun _ => none
 
-/-- **The element-form oracle** `α = m·η + Dz/z` (S31) at an exp step over `Lvl n`, by recursion on
-the tower: `elemForm0` at `ℚ(x)`; above, Lemma 7.3.1's candidate `M` and then `IsLogDerivElt
-(α − M·η)` (P9b at a log or exp level). p.253's "failed" is `undecided`, except the p.252 descent
-at a log top when `η, α` lie one level down. `α = 0` is decided (`yes 0 1`). -/
+/-- **P9b, the signed-off interface** (`logDerivX`, P11 design): `logDerivO`'s answer, with an
+internal failure (`none`) read as `no`. That this is correct (no `none` on a logarithmic
+derivative) is part of `logDerivX_correct`. -/
+def logDerivX {n : ℕ} (T : Tower n) (α : Lvl n) : LogDerivAns (Lvl n) :=
+  (logDerivO T α).getD .no
+
+/-- **The element-form oracle** `α = m·η + Dz/z` (S31) at an exp step over `Lvl n`, by recursion
+on the tower: Lemma 7.3.1's candidate `M` (`candG`; exact polynomial parts at `ℚ(x)`), then
+`IsLogDerivElt (α − M·η)`. At a log top that is `logDerivO`. At an exp top it is `stripL` and the
+element form of the remainder one level down. p.253's "failed": at a log top with `η ∈ k`,
+`stripL α`, then the element form of the remainder one level down (p.252's descent, extended,
+`notes/paper-notes.md`); otherwise `undecided`. `α = 0` is decided. -/
 def expLogDerivX : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns (Lvl n)
-  | 0, .base => fun η α => if α = 0 then .yes 0 1 else elemForm0 η α
+  | 0, .base => fun η α =>
+    if α = 0 then .yes 0 1 else
+    letI : Differential ℚ := ⟨0⟩
+    match candG true false (CompPoly.CPolynomial.C 1) (ofL0 η) (ofL0 α) with
+    | some (some M) =>
+      match logDerivO Tower.base (α - (M : Lvl 0) * η) with
+      | some (.yes z) => .yes M z
+      | some .no => .no
+      | none => .undecided
+    | some none => .no
+    | none => .undecided
   | _, .snoc T' (.log u hu) => fun η α =>
     if α = 0 then .yes 0 1 else
-    match lemma731 T' false η α with
+    letI : Differential (Lvl _) := ⟨T'.D⟩
+    let tp : Poly (Lvl _) := CompPoly.CPolynomial.C (T'.D u / u)
+    match candG false false tp (ofL η) (ofL α) with
     | some (some M) =>
-      match logDerivLog T' u hu (logDerivO T') (α - (M : Lvl _) * η) with
+      match logDerivO (T'.snoc (.log u hu)) (α - (M : Lvl _) * η) with
       | some (.yes z) => .yes M z
       | some .no => .no
       | none => .undecided
     | some none => .no
     | none =>
-      -- p.252, extended: with `Dt ∈ k` and `η ∈ k`, `z = c·∏ pᵢ^eᵢ`, so `α` minus its log part
-      -- (`stripLog`) is `m·η + Dc/c` in `k`: the question one level down
-      match inBelow η, stripLog T' u α with
+      match inBelow η, stripL T' tp α with
       | some η', some (some (z₁, r)) =>
-        match expLogDerivX T' η' r with
+        if r.natDegree ≠ 0 then .no else
+        match expLogDerivX T' η' (r.coeff 0) with
         | .yes m c =>
-          letI : Differential (Lvl _) := ⟨T'.D⟩
           let z : Lvl (_ + 1) := toL (Frac.C c * z₁)
           if z ≠ 0 ∧ α = (m : Lvl _) * η + (T'.snoc (.log u hu)).D z / z then .yes m z
           else .undecided
@@ -338,16 +233,27 @@ def expLogDerivX : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns 
       | _, _ => .undecided
   | _, .snoc T' (.exp b0) => fun η α =>
     if α = 0 then .yes 0 1 else
-    match lemma731 T' true η α with
+    letI : Differential (Lvl _) := ⟨T'.D⟩
+    let η₀ := T'.D b0
+    let tp : Poly (Lvl _) := CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X
+    match candG false true tp (ofL η) (ofL α) with
     | some (some M) =>
-      match logDerivExp T' b0 (expLogDerivX T') (α - (M : Lvl _) * η) with
-      | some (.yes z) => .yes M z
-      | some .no => .no
+      let β := α - (M : Lvl _) * η
+      match stripL T' tp β with
+      | some (some (z₁, r)) =>
+        if r.natDegree ≠ 0 then .no else
+        match expLogDerivX T' η₀ (r.coeff 0) with
+        | .yes q c =>
+          let z : Lvl (_ + 1) := toL (Frac.C c * Frac.X ^ q * z₁)
+          if z ≠ 0 ∧ β = (T'.snoc (.exp b0)).D z / z then .yes M z else .undecided
+        | .no => .no
+        | .undecided => .undecided
+      | some none => .no
       | none => .undecided
     | some none => .no
     | none => .undecided
 
-/-- The element-form oracle at an exp step over `T'` (P11a (2): Lemma 7.3.1 above level 0). -/
+/-- The element-form oracle at an exp step over `T'`. -/
 def elemOracle {n : ℕ} (T' : Tower n) (η α : Lvl n) : ExpLogDerivAns (Lvl n) := expLogDerivX T' η α
 
 /-- **The RDE over `ℚ(x)`** (`D = d/dx`). -/

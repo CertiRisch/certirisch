@@ -108,6 +108,15 @@ ADRs' "Departures" and status sections.
   algorithm's run, not checked by a certificate. Certificates follow after Phase 3, and the
   algorithm's stages carry only checkable witnesses (ADR 0005, P7.5 §8–9).
 
+- **p.252's descent, extended (pending proof).** In the parametric logarithmic derivative
+  heuristic (p.253), Bronstein descends to `k` when the top monomial `t` is primitive and both
+  `f` and `Dθ/θ` lie in `k`; then any `v` lies in `k*`. `expLogDerivX` (ADR 0005 "P11a status 3")
+  also descends when only `η = Dθ/θ` lies in `k`. With `Dt ∈ k`, every `z ∈ k(t)*` is `c·∏ pᵢ^eᵢ`,
+  so `α − m·η` and `α` have the same part proper in `t`. That part must be `Σ eᵢ·Dpᵢ/pᵢ`, with
+  integer residues (`stripLog`), and the rest is `m·η + Dc/c` in `k`: the question one level
+  down. **Pending proof:** `expLogDerivX_correct`'s `no` for this branch. If it cannot be proved,
+  the branch is to answer `undecided` outside Bronstein's case (`α ∈ k`).
+
 ## Mathlib and dependencies
 
 - **Pinned:** Lean 4.35, Mathlib v4.35.0, CompPoly `9be21b0` (computable polynomials with a
