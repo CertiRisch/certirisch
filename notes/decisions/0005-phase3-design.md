@@ -3465,6 +3465,55 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P11a status 1 (2026-11-04): provenance definitions and the first executable exp-level stages
+
+**Lead (2026-11-04):**
+- `IsExpLogDerivElt` is signed off. A test confirms that it is exactly §10–11's element form.
+- Do (B), then stop optimizing the reference (P10c status 16).
+- Continue P11a: executable exp-level stages with agreement lemmas, then the `rdeX`/`runU`
+  exp-branch bodies.
+
+**Merged in `Risch/`** (no `sorry`; only the three standard axioms):
+- `Risch/Run/Question.lean`: the provenance definitions:
+  - `Tower.prefix`, `lastStep`, `stepAt`, `IsLogBelowExp`;
+  - S31 `IsExpLogDerivElt`;
+  - `Site`, `PLDQ`, `PLDQ.Holds`, `askAt`, `PLDQ.lift`;
+  - lemmas: `askAt_holds`, `lift_holds`, the prefix and step lemmas.
+- `Risch/Exp/Stages.lean`:
+  - the model `ExpLogDerivAns`, `yesOk`, `ordT`, `alphaSD`, `specialDenomExp` (p.190) and
+    `boundExp` (p.200);
+  - executable twins on `Frac K`/`Poly K`;
+  - **proved agreement:** `specialDenomExpX_agree`, `boundExpX_agree`, with `ordX_eq`,
+    `ordTX_eq`, `alphaSDX_eq`, `yesOkX_eq`, `toRF_num_denom`.
+- `Risch/Exp/Cancel.lean`:
+  - `Ans3` (with `Spec`, which requires nonempty `undecided` lists, and `all`, `map`), `SolOutU`;
+  - the model `cancelExpLoop`, `cancelExpStage` (p.213), `intExp` (U4) and `cancelExpZero`
+    (§5.12), and executable twins;
+  - **proved agreement:** `cancelExpLoopX_agree`, `cancelExpStageX_agree`, `intExpX_agree`,
+    `cancelExpZeroX_agree`, with `implicitDeriv_C_mul_X_pow`.
+
+**Tests** (each with negative controls):
+- `Test/Question.lean`:
+  - the element-form check;
+  - a question that holds and one that does not;
+  - a lift that keeps truth;
+  - towers that are, and are not, P11a towers.
+- `Test/ExpStages.lean`: E1's and E3's data through the executable stages; a forged `yes` and a
+  zero witness are rejected.
+- `Test/ExpCancel.lean`: honest controls; the bound; the H-2 `undecided` handling; six forgeries
+  rejected (a lying level-below RDE, a wrong `m`, `z = 0`, a wrong `q`, a lying `deriv`).
+
+Full suite passed before the merge.
+
+**Next (no sign-off needed):**
+- the stage *lemmas* for these bodies (`specialDenomExp_sound`, `boundExp_sound`,
+  `cancelExpStage_spec`/`_ne_reject`, `intExp_spec`, `cancelExpZero_spec`/`_ne_reject`, still
+  `sorry` in the draft);
+- executable weak normalization, normal denominator, SPDE and NoCancel1 at an exp level;
+- the `j = 0` element-form procedure;
+- the exp step (`expLogInputs`, …);
+- then the `rdeX`/`runU` exp-branch bodies (P2/P3 by definition).
+
 ## P10c status 16 (2026-11-04): option (B) done; the reference algorithm's optimization stops here
 
 Lead (2026-11-04): do (B), then (A2). On learning (A2)'s obstacle, the lead decided: **stop

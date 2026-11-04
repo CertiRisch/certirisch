@@ -260,7 +260,9 @@ Pointers only; the ADRs hold the decisions.
     ("P10c status 13"); the `dynGcd` fast path with a checked fallback is merged ("P10c status 14").
     **P11:** split, U2, S17 list, `risch` change and `rde_baseChange` signed off (P11.13); the
     `unknown` iff is task P11-iff (PLAN). Third review (P11.14): provenance statements P2/P3 need
-    sign-off before the drivers. Summary in `notes/2026-11-04-followup.md`.
+    sign-off before the drivers (signed off, P11.15). **P11a started** ("P11a status 1"): provenance
+    definitions, executable specialDenomExp/boundExp/CancelExp/intExp/cancelExpZero with proved
+    agreement. Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
 
 Need human decisions:
 
