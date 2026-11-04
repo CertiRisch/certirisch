@@ -3,10 +3,10 @@ import Risch
 /-!
 # P10c totality: current behaviour and the tests the part-2 statements need
 
-- **`notYetImplemented`** (Q2; `risch_ne_unknown_of_logTower` needs `T.IsLogTower`): on a tower
-  with an exp step, at the top (`ℚ(x)(eˣ)`) or below a log step (`ℚ(x)(eˣ)(log x)`), `risch`
-  answers `unknown .notYetImplemented`. **Control:** the log tower `ℚ(x)(log x)` answers
-  `integral` on the same kind of input.
+- **`notYetImplemented`** (Q2 until P11a; `risch_ne_unknown_of_logTower` needs `T.IsLogTower`):
+  since P11a's switch only a log step above an exp step (`ℚ(x)(eˣ)(log x)`, U2) answers
+  `unknown .notYetImplemented`; `ℚ(x)(eˣ)` now answers `integral` (ADR 0005 "P11a status 6").
+  **Control:** the log tower `ℚ(x)(log x)` answers `integral` on the same kind of input.
 - **The rational reader on rationals** (`lvlToRat_ratCast`, part 2 item 1) at levels 0–2,
   with negative controls (`x`, `t` and `x + 1/2` are not read as rationals).
 - **(b′) targets** (found by the P10c fuzz batch, ADR 0005 "P10c status 6"): three integrands
@@ -34,7 +34,7 @@ def T1 : Tower 1 := T0.snoc (.log x (Lvl.x_ne_zero 0))
 def t : Lvl 1 := Lvl.t 0
 def X : Lvl 1 := Lvl.up x
 
--- `notYetImplemented` on exp towers
+-- exp towers (`notYetImplemented` before P11a's switch)
 def Texp : Tower 1 := T0.snoc (.exp x)
 
 section L3
@@ -79,8 +79,14 @@ theorem isRegularTower_Texp : IsRegularTower Texp :=
 end L3
 
 def θ : Lvl 1 := Lvl.t 0
-#guard kind (risch Texp θ) == "notYetImplemented"
-#guard kind (risch Texp (1 / θ)) == "notYetImplemented"
+-- before P11a's switch both were `notYetImplemented` (an exp step, Q2). Now (ADR 0005 "P11a
+-- status 6", switch table): `∫ eˣ = eˣ` and `∫ e^{−x} = −e^{−x}`, `integral` with certificates that
+-- pass `checkTowerIntegral`; `hT : T.IsLogTower` is still needed for `risch_ne_unknown_of_logTower`
+-- (log-above-exp towers, `Tel` below, stay `notYetImplemented`)
+#guard kind (risch Texp θ) == "integral"
+#guard match risch Texp θ with | .integral c _ => decide (c.v = θ) | _ => false
+#guard kind (risch Texp (1 / θ)) == "integral"
+#guard match risch Texp (1 / θ) with | .integral c _ => decide (c.v = -1 / θ) | _ => false
 def Tel : Tower 2 := Texp.snoc (.log (Lvl.up x) ((map_ne_zero _).mpr (Lvl.x_ne_zero 0)))
 #guard kind (risch Tel (Lvl.t 1)) == "notYetImplemented"
 -- control: the log tower is not `unknown`

@@ -159,8 +159,13 @@ end
 #guard kind (risch T0 (1 / x + x)) == "integral"
 #guard kind (risch T1 (up (1 / x))) == "integral"         -- `f ∈ k`: straight to `down`
 #guard kind (risch T1 (1 / (up x * t))) == "integral"     -- `∫ 1/(x log x) = log log x`
--- an exp step is not yet implemented (Q2)
+-- an exp step: before P11a's switch `notYetImplemented` (Q2); now `∫ eˣ = eˣ` (`integral`, the
+-- certificate passes `checkTowerIntegral`; ADR 0005 "P11a status 6", switch table)
 def Texp : Tower 1 := T0.snoc (.exp x)
-#guard kind (risch Texp (Lvl.t 0)) == "notYetImplemented"
+#guard kind (risch Texp (Lvl.t 0)) == "integral"
+#guard match risch Texp (Lvl.t 0) with | .integral c _ => decide (c.v = Lvl.t 0) | _ => false
+-- a log step above an exp step is still `notYetImplemented` (U2, P11b)
+def Tel : Tower 2 := Texp.snoc (.log (Lvl.up x) ((map_ne_zero _).mpr (Lvl.x_ne_zero 0)))
+#guard kind (risch Tel (Lvl.t 1)) == "notYetImplemented"
 
 end Risch.Test.P10bPath

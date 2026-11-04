@@ -117,4 +117,19 @@ def certOk {n : ℕ} (T : Tower n) (f : Lvl n) : Bool := match runU T f with
 #guard !checkTowerIntegral T ((Lu + 1 / Xu) * θ) (certOf (2 * Lu * θ) [] [])
 #guard checkTowerIntegral T ((Lu + 1 / Xu) * θ) (certOf (Lu * θ) [] [])
 
+/-! ### In-field derivatives at a log level (regression: `derivX` gave a wrong "none")
+
+`∫ 1/x = t` lies in `ℚ(x)(log x)`, but the log-tower run writes it as a new `log x`. `derivLog`
+read any log part as "not in the field", so `derivX TL (1/x)` was `none` (found while writing
+`derivX_spec`). It now solves `Dy = γ` with `rdeLog`. -/
+
+def dsm {A Q : Type} : Ans3 A Q → String | .some _ => "some" | .none => "none" | .undecided _ => "undecided"
+#guard dsm (derivX TL (1 / X)) = "some"
+#guard match derivX TL (1 / X) with | .some v => decide (TL.D v = 1 / X) | _ => false
+#guard dsm (derivX TL (L / X)) = "some"                -- `D(t²/2)`
+-- controls: `1/(x·t)` (`= D log t`) and `t` (`∫ t = x·t − x`, in the field) / `1/t` (not)
+#guard dsm (derivX TL (1 / (X * L))) = "none"
+#guard dsm (derivX TL L) = "some"
+#guard dsm (derivX TL (1 / L)) = "none"
+
 end Risch.Test.RunULog

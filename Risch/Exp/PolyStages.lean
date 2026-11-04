@@ -4,6 +4,8 @@ import Risch.Rde.Spde
 import Risch.Run.Witness
 import Risch.Rde.NormalDenom
 import Risch.Run.ResultantSide
+import Risch.Rational.Integrate
+import Risch.Rational.NoRootMod
 
 /-!
 # P11a item 2: P8's polynomial stages, executable, at an exp level (`Dt = η₀·t`)
@@ -324,7 +326,13 @@ def weakNormEvForG [FastResultant K] [ToRat K] (tp : Poly K) (split : Poly K →
 def weakNormWitG [FastResultant K] [ToRat K] (tp : Poly K) (split : Poly K → SplitEvX K)
     (f : Frac K) : Poly K × WeakNormEvX K :=
   let e := weakNormEvForG tp split f
-  let ns : List ℚ := (Poly.fastRationalRoots e.r₀).filter fun (n : ℚ) => decide (0 < n ∧ n.den = 1)
+  -- all rational roots of `r₀`: the fast finder, then the complete `rationalRoots` on the deflated
+  -- rest (as `integrateRational`); the fast finder alone missed residues `1, 1/P` (`P` the primorial
+  -- of its primes; `Test/SpdeFuel.lean`), and the witness check then failed (`err`)
+  let fast := Poly.fastRationalRoots e.r₀
+  let p₁ := Poly.deflateRoots e.r₀ fast
+  let slow := if p₁.natDegree = 0 ∨ (Poly.noRootPrime p₁).isSome then [] else Poly.rationalRoots p₁
+  let ns : List ℚ := (fast ++ slow).dedup.filter fun (n : ℚ) => decide (0 < n ∧ n.den = 1)
   if ns.isEmpty then (1, e) else
   let d₁ := e.g2.qa
   let q := ns.foldl (fun (acc : Poly K) (n : ℚ) => acc * CompPoly.CPolynomial.gcdU

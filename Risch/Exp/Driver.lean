@@ -277,7 +277,7 @@ def rdeBase (f g : Lvl 0) : RdeOutX Tower.base :=
         (if c = 0 then .sol 0 else
           let q := polyIntQ c; if (q.natDegree : ℤ) ≤ n then .sol q else .no)
       else match noCancel1T tp b c n with | some q => .sol q | none => .no
-    match spdeLoop tp term (a.natDegree + 2) a b c (boundBaseX a b c) with
+    match spdeLoop tp term ((boundBaseX a b c).toNat + 2) a b c (boundBaseX a b c) with
     | .sol q =>
       let y : Lvl 0 := toL0 ((ofP q / ofP nd.h) / ofP q₀)
       if Tower.base.D y + f * y = g then .sol y else .err
@@ -341,7 +341,7 @@ def rdeExp (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → A
               | _ => .none
             cancelExpStageX (fun β => askAt T' b0 β .cancel m) η₀ β ansb intAns rde' c m
           else match noCancel1X η₀ b c m with | some q => .sol q | none => .no
-        match finishWith (pend₁ ++ pend₂) (spdeLoop tp term (a'.natDegree + 2) a' bP cP B) with
+        match finishWith (pend₁ ++ pend₂) (spdeLoop tp term (B.toNat + 2) a' bP cP B) with
         | .sol q =>
           let r : Frac (Lvl n) := ofP q / ofP (CPolynomial.X ^ (-nsd).toNat)
           let y : Lvl (n + 1) := toL ((r / ofP nd.h) / ofP q₀)
@@ -415,7 +415,7 @@ def rdeLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) : Rde
     let o1 : Option (IntLimAns (Lvl n)) :=
       if b ≠ 0 ∧ (b.natDegree : ℤ) = a.natDegree - 1 then intLimOf T' r₁ η₀ else some .no
     let oL : Option (LogDerivAns (Lvl n)) :=
-      if b ≠ 0 ∧ b.natDegree = a.natDegree then logDerivO T' r₁ else some .no
+      if b ≠ 0 ∧ b.natDegree = a.natDegree then some (logDerivX T' r₁) else some .no
     match o1, oL with
     | some ans1, some ansL =>
       let o2 : Option (IntLimAns (Lvl n)) := match ansL with
@@ -435,7 +435,7 @@ def rdeLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) : Rde
             | none => .reject
           else if b.natDegree = 0 then
             let β := b.coeff 0
-            match logDerivO T' β with
+            match some (logDerivX T' β) with
             | none => .reject
             | some ansb =>
               let intAns : Option (Option (Poly (Lvl n))) := match ansb with
@@ -453,7 +453,7 @@ def rdeLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) : Rde
                 | .no => .no
                 | .reject => .reject
           else match noCancel1T tp b c m with | some q => .sol q | none => .no
-        match spdeLoop tp term (a.natDegree + 2) a b c B with
+        match spdeLoop tp term (B.toNat + 2) a b c B with
         | .sol q =>
           let y : Lvl (n + 1) := toL ((ofP q / ofP nd.h) / ofP q₀)
           if (T'.snoc (.log u hu)).D y + f * y = g then .sol y else .err
@@ -464,16 +464,17 @@ def rdeLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) : Rde
     | _, _ => .err
   | _, _ => .err
 
-/-- **In-field derivatives at a log level over a log tower**: the log-tower run's integral, with no
-log part. -/
-def derivLog (γ : Lvl (n + 1)) : Ans3 (Lvl (n + 1)) (PLDQ (T'.snoc (.log u hu))) :=
-  if T'.isLogB then
-    match runX (T'.snoc (.log u hu)) γ with
-    | .int v [] [] => .some v
-    | .int _ _ _ => .none -- as `derivExp`: a nonempty log part is not in the field
-    | .no => .none
-    | _ => .some 0
-  else .some 0
+/-- **In-field derivatives at a log level** (`γ = Dv`, `v ∈ Lvl (n+1)`): the RDE `Dy = γ`
+(`rdeLog` with `f = 0`; its `b = 0` branch is IntegratePrimitivePolynomial with the final limited
+integration). The log-tower run's integral cannot be used: it writes `∫ 1/x` over `ℚ(x)(log x)` as
+a new `log x` (a log part) although `D t = 1/x` (`Test/RunULog.lean`). -/
+def derivLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (γ : Lvl (n + 1)) :
+    Ans3 (Lvl (n + 1)) (PLDQ (T'.snoc (.log u hu))) :=
+  match rdeLog T' u hu rdeBelow 0 γ with
+  | .sol v => .some v
+  | .no => .none
+  | .undecided qs => .undecided qs
+  | .err => .some 0
 
 end Log
 
@@ -488,7 +489,7 @@ def rdeD : {n : ℕ} → (T : Tower n) →
   | _, .snoc T' (.exp b0) =>
     (rdeExp T' b0 (rdeD T').1 (rdeD T').2, derivExp T' b0 (rdeD T').1 (rdeD T').2)
   | _, .snoc T' (.log u hu) =>
-    (rdeLog T' u hu (rdeD T').1, derivLog T' u hu)
+    (rdeLog T' u hu (rdeD T').1, derivLog T' u hu (rdeD T').1)
 
 /-- **The RDE driver** `Dy + f·y = g` on `Lvl n`. -/
 def rdeX {n : ℕ} (T : Tower n) : Lvl n → Lvl n → RdeOutX T := (rdeD T).1
@@ -571,6 +572,21 @@ def rischU {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f ⊕ UnknownU T 
   | .undecided qs => if h : qs ≠ [] then .inr (.parametricLogDeriv qs h) else .inr .internalError
   | .internalError => .inr .internalError
   | .notYetImplemented => .inr .notYetImplemented
+
+/-- **The Risch algorithm** (P11's signed-off body change, P11.13): the run `runU` (log towers
+as P10's `runX`, exp steps over log prefixes; `notYetImplemented` on log-above-exp towers, U2),
+the assembled S14′ certificate checked by the real `checkTowerIntegral`; `undecided qs` becomes
+`unknown (parametricLogDeriv qs hne)`. Its meaning is `risch_sound`. -/
+def _root_.Risch.risch {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f :=
+  match runU T f with
+  | .int v logs roots =>
+    if h : checkTowerIntegral T f (certOf v logs roots) = true then
+      .integral (certOf v logs roots) h
+    else .unknown .internalError
+  | .no => .notElementary
+  | .undecided qs => if h : qs ≠ [] then .unknown (.parametricLogDeriv qs h) else .unknown .internalError
+  | .internalError => .unknown .internalError
+  | .notYetImplemented => .unknown .notYetImplemented
 
 /-! ## P1: `rischU` matches `runU` (review 3 H-2) -/
 
