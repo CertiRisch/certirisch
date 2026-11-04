@@ -40,7 +40,7 @@ theorem readMonic_isSome {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (R : 
 theorem logInputs_den_monic {K : Type} [Field K] [DecidableEq K] [CharZero K] [ToRat K]
     [Differential K] (η₀ : K) (f : Frac K) : (logInputs η₀ f).2.2.1.leadingCoeff = 1 := by
   have hred : (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).2.1.IsReduced :=
-    RatFn.normalize_isReduced _
+    (RatFn.hermiteReduceM_isReduced _ _).2.1
   have := hred.1
   simp only [CPolynomial.monic, beq_iff_eq] at this
   exact this

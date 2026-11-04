@@ -121,7 +121,12 @@ def hlist (η : Poly K) : Poly K → List (Poly K × ℕ) → Poly K → RatFn K
     (r₁.1 + r₂.1, r₂.2)
 
 /-- The special part `gcd(q, Dq)` of a squarefree `q`. -/
-def specialPart (η q : Poly K) : Poly K := gcdMonic q (polyDM η q)
+def specialPart (η q : Poly K) : Poly K := gcdU q (polyDM η q)
+
+/-- `specialPart` computes `gcdMonic` (by `gcdU_eq`; the unscaled `gcdU` is the fast one, v0.5
+review M-1). -/
+lemma specialPart_eq (η q : Poly K) : specialPart η q = gcdMonic q (polyDM η q) :=
+  CPolynomial.gcdU_eq _ _
 
 /-! ### Specs through `toPoly` -/
 
@@ -393,15 +398,15 @@ lemma split_spec (η q : Poly K) (hq : Squarefree (τ q)) :
       IsSpecialPoly (τ η) (τ (specialPart η q)) ∧
       IsNormalPoly (τ η) (τ (q / specialPart η q)) ∧
       IsCoprime (τ (specialPart η q)) (τ (q / specialPart η q)) := by
-  have hdvd : τ (specialPart η q) ∣ τ q := gcdMonic_dvd_left _ _
+  have hdvd : τ (specialPart η q) ∣ τ q := specialPart_eq η q ▸ gcdMonic_dvd_left _ _
   have hsq : τ q = τ (specialPart η q) * τ (q / specialPart η q) := by
     rw [toPoly_div']
     exact (EuclideanDomain.mul_div_cancel' (ne_zero_of_dvd_ne_zero hq.ne_zero hdvd) hdvd).symm
   have hsD : τ (specialPart η q) ∣ (𝒟 (τ η)) (τ q) := by
-    rw [← toPoly_polyDM]; exact gcdMonic_dvd_right _ _
+    rw [← toPoly_polyDM, specialPart_eq]; exact gcdMonic_dvd_right _ _
   have hgcd : ∀ π, π ∣ τ q → π ∣ (𝒟 (τ η)) (τ q) → π ∣ τ (specialPart η q) := by
     intro π h1 h2
-    rw [specialPart, gcdMonic_toPoly_eq_normalize_gcd, dvd_normalize_iff, toPoly_polyDM]
+    rw [specialPart_eq, gcdMonic_toPoly_eq_normalize_gcd, dvd_normalize_iff, toPoly_polyDM]
     exact EuclideanDomain.dvd_gcd h1 h2
   obtain ⟨hs, hn⟩ := split_squarefree hq hsq hsD hgcd
   exact ⟨hsq, hs, hn, isCoprime_of_squarefree_mul (hsq ▸ hq)⟩
@@ -504,9 +509,13 @@ variable {K : Type*} [Field K] [DecidableEq K] [Differential K]
 The denominator `d` of `f` is factored by Yun (`d = ∏ qᵢ^(i+1)`), each squarefree `qᵢ` is
 split into its special part `sᵢ = gcd(qᵢ, Dqᵢ)` and normal part `nᵢ = qᵢ/sᵢ`
 (Thm 3.5.1(ii)), `f = A/d` is split by Bézout into `r = A·b₁/∏ sᵢ^(i+1)` and
-`A·b₂/∏ nᵢ^(i+1)`, and Hermite steps reduce the latter to `h = a/∏ nᵢ`. -/
+`A·b₂/∏ nᵢ^(i+1)`, and Hermite steps reduce the latter to `h = a/∏ nᵢ`.
+
+Gcds are the unscaled `gcdU` (in `normalizeR`, `yun`, `specialPart`), equal to `gcdMonic` by
+`gcdU_eq` / `normalizeR_eq`; CompPoly's `gcdMonic` takes minutes on degree-6 denominators over
+`ℚ(x)` (v0.5 review M-1). -/
 def hermiteReduceM (η : Poly K) (f : RatFn K) : RatFn K × RatFn K × RatFn K :=
-  let f' := f.normalize
+  let f' := f.normalizeR
   let ps := withExp 1 (yun f'.den)
   let pS := ps.map fun p => (specialPart η p.1, p.2)
   let pN := ps.map fun p => (p.1 / specialPart η p.1, p.2)
@@ -517,7 +526,14 @@ def hermiteReduceM (η : Poly K) (f : RatFn K) : RatFn K × RatFn K × RatFn K :
   let gh := hlist η 1 pN (f'.num * b.2)
   let hd := (pN.map Prod.fst).prod
   let h : RatFn K := if hh : hd = 0 then 0 else ⟨gh.2, hd, hh⟩
-  (gh.1.normalize, h.normalize, r.normalize)
+  (gh.1.normalizeR, h.normalizeR, r.normalizeR)
+
+/-- The outputs of `hermiteReduceM` are reduced (they are `normalizeR`d). -/
+lemma hermiteReduceM_isReduced (η : Poly K) (f : RatFn K) :
+    (hermiteReduceM η f).1.IsReduced ∧ (hermiteReduceM η f).2.1.IsReduced ∧
+      (hermiteReduceM η f).2.2.IsReduced := by
+  simp only [hermiteReduceM, normalizeR_eq]
+  exact ⟨normalize_isReduced _, normalize_isReduced _, normalize_isReduced _⟩
 
 /-! ### The spec -/
 
@@ -596,13 +612,13 @@ theorem hermiteReduceM_spec [CharZero K] (η : Poly K) (f : RatFn K) :
   have hdsP : denP pS ≠ 0 := Poly.ne_zero_of_toPoly_ne_zero hds0
   have hPiP : (pN.map Prod.fst).prod ≠ 0 := Poly.ne_zero_of_toPoly_ne_zero hPi0
   have eg : (hermiteReduceM η f).1.toRatFunc = (hlist η 1 pN (f'.num * b.2)).1.toRatFunc := by
-    simp only [hermiteReduceM, toRatFunc_normalize]; rfl
+    simp only [hermiteReduceM, normalizeR_eq, toRatFunc_normalize]; rfl
   have eh : (hermiteReduceM η f).2.1.toRatFunc =
       ι (τ (hlist η 1 pN (f'.num * b.2)).2) / ι (τ (pN.map Prod.fst).prod) := by
-    simp only [hermiteReduceM, toRatFunc_normalize]
+    simp only [hermiteReduceM, normalizeR_eq, toRatFunc_normalize]
     rw [dite_eq_right hPiP]; rfl
   have er : (hermiteReduceM η f).2.2.toRatFunc = ι (τ (f'.num * b.1)) / ι (τ (denP pS)) := by
-    simp only [hermiteReduceM, toRatFunc_normalize]
+    simp only [hermiteReduceM, normalizeR_eq, toRatFunc_normalize]
     rw [dite_eq_right hdsP]; rfl
   show f.toRatFunc = (Δ (τ η)) (hermiteReduceM η f).1.toRatFunc +
       (hermiteReduceM η f).2.1.toRatFunc + (hermiteReduceM η f).2.2.toRatFunc ∧

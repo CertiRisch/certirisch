@@ -319,12 +319,12 @@ lemma yunLoop_spec : ∀ (n : ℕ) (s y : Poly K) (acc : List (Poly K)) (Q : Lis
       · have hne : y - derivative s ≠ 0 := by
           rw [Ne, ← toPoly_eq_zero_iff, hz]
           exact _root_.mul_ne_zero ha.ne_zero (ys_ne_zero hR h1)
-        have hg : CPolynomial.toPoly (gcdMonic s (y - derivative s)) = a := by
-          rw [gcdMonic_toPoly_eq_normalize_gcd, hz, hs, List.prod_cons]
+        have hg : CPolynomial.toPoly (gcdU s (y - derivative s)) = a := by
+          rw [CPolynomial.gcdU_eq, gcdMonic_toPoly_eq_normalize_gcd, hz, hs, List.prod_cons]
           exact normalize_gcd_mul ha (isCoprime_prod_ys one_ne_zero hR)
-        obtain ⟨Q', hQ', hT⟩ := yunLoop_spec n (s / gcdMonic s (y - derivative s))
-          ((y - derivative s) / gcdMonic s (y - derivative s))
-          (acc ++ [gcdMonic s (y - derivative s)]) R hR
+        obtain ⟨Q', hQ', hT⟩ := yunLoop_spec n (s / gcdU s (y - derivative s))
+          ((y - derivative s) / gcdU s (y - derivative s))
+          (acc ++ [gcdU s (y - derivative s)]) R hR
           (by simp at hlen; omega)
           (by rw [toPoly_div', hs, hg, List.prod_cons, mul_div_cancel_left₀ _ ha.ne_zero])
           (by rw [toPoly_div', hz, hg, mul_div_cancel_left₀ _ ha.ne_zero])
@@ -371,11 +371,11 @@ theorem squarefreeFactor_eq_some {A : Poly K} (hA : A ≠ 0) :
   have hS1 : CPolynomial.toPoly S = E 0 Q * Q.prod := by rw [← hE, ← E_succ]
   have hS2 : CPolynomial.toPoly (derivative S) = E 0 Q * ys 1 Q := by
     rw [derivative_toPoly, ← hE, derivative_E]
-  have hg : CPolynomial.toPoly (gcdMonic S (derivative S)) = E 0 Q := by
-    rw [gcdMonic_toPoly_eq_normalize_gcd, hS1, hS2]
+  have hg : CPolynomial.toPoly (gcdU S (derivative S)) = E 0 Q := by
+    rw [CPolynomial.gcdU_eq, gcdMonic_toPoly_eq_normalize_gcd, hS1, hS2]
     exact normalize_gcd_mul hE0 (isCoprime_prod_ys one_ne_zero hQ)
-  obtain ⟨Q', hQ', hT⟩ := yunLoop_spec (S.natDegree + 1) (S / gcdMonic S (derivative S))
-    (derivative S / gcdMonic S (derivative S)) [] Q hQ
+  obtain ⟨Q', hQ', hT⟩ := yunLoop_spec (S.natDegree + 1) (S / gcdU S (derivative S))
+    (derivative S / gcdU S (derivative S)) [] Q hQ
     (by rw [natDegree_toPoly]; exact hlen)
     (by rw [toPoly_div', hS1, hg, mul_div_cancel_left₀ _ hE0.ne_zero])
     (by rw [toPoly_div', hS2, hg, mul_div_cancel_left₀ _ hE0.ne_zero])
