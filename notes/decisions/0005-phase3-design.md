@@ -3495,10 +3495,18 @@ Supporting producer correctness (row 1): `xgcdUFuel_spec`, `gcdWit_check`, `gcdW
 (`PipelineTotal.lean`; `W` exists through the model's `chain_hvec`). Rows 1–4 of the
 failure-site table are done. A fuzz of `paramAns` (162 inputs, levels 0–1) found no `none`.
 
-**Still owed (rows 5–10, the assembly):** the producer's lemmas (`unitTest_spec`, `dynGcd_spec`,
-`rootSumsB_*`, cores 2–4), the side conditions (M-2, M-4), M-3 (a) and (e), `logStage_ne_err`,
-`logStage_base_ok`, `runX_total`, `runX_int_check`, `risch_ne_unknown_of_logTower`,
-`risch_correct_logTower`. `runX_exp` is `rfl`. No signed-off statement was found false so far.
+**Second batch (proved):** `monic_dvd_toK_rat` (core 2, `Core2.lean`); `unitTest_spec`,
+`rootSumsB_prod`, `factorsOf_spec`, `readMonic_base`, `monicConstB_of_natDegree_eq_zero`,
+`runX_exp` (`ProducerSpec.lean`); `unitTest_ne_fail` (`UnitTestTotal.lean`); `readMonic_isSome`,
+`logInputs_den_monic`, `ippEntryX_isSome`, `readMonic_spec` (`SideSpec.lean`); `sqfreeQ_spec`,
+`restQ_spec` (`SqfreeSpec.lean`). **21 of the 37 statements of Appendix I v2 are proved.**
+
+**Still owed (16):** `dynGcd_spec`, `dynGcd_ne_fail`, `rootSumsB_rootOk`, `rootSumsB_root_gcd`,
+`rootSumsB_isSome` (cores 3–4: Euclid over `K[z]/(R)` and D5's evidence), `logInputs_eval_zero`,
+`rtResultantM_deg_zero`, `logPartB_logs_ne_zero`, `logPartB_isSome`, `logPartB_rem_poly`
+(M-3 (a)), `logStage_ne_err`, `logStage_base_ok` (M-3 (e)), `runX_total`, `runX_int_check`,
+`risch_ne_unknown_of_logTower`, `risch_correct_logTower`. No signed-off statement was found
+false so far.
 
 ## P10c status 7 (2026-11-03): part 2 revised after review, signed off
 
