@@ -3465,6 +3465,73 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P11a status 5 (2026-11-04): (3) — the stages, the exp step, base change, and the RDE driver
+
+Lead (2026-11-04): finish (3), then (4); stop at (5) with the P11-iff draft. Standing authorization
+applies.
+
+**Proved** (`Risch/Exp/Spec/*.lean`; no `sorry`; only the three standard axioms; each file
+verified here). Fresh-context agents proved them against statements written first
+(`~/scratch/p11a-s/W1.lean`, `W2.lean`, `W3a.lean`, `W3b.lean`), copying each statement
+character for character; I wrote the assemblies.
+- Signed-off statements:
+  - `expLogDerivX_base_decided` (with `hb`, status 4);
+  - `rde_baseChange` (U3) and `not_isLogDerivRadical_emb` (I-3);
+  - `cancelPrimStage_spec`, `cancelPrimStage_ne_reject`;
+  - `boundPrim_sound`, **revised** (item 4 below);
+  - `expLogStage_ok_eq`, `expLogStage_no`, `expLogStage_ne_err`;
+  - `expPoly_eq`, `expPoly_no`;
+  - `rdeX_sol`, `rdeX_no`, `rdeX_undecided`, `rdeX_ne_err`, `derivX_spec`.
+- New lemmas:
+  - `boundPrimX_agree`, `cancelPrimStageX_agree`, `expLogStage_ok_zero`;
+  - `stripG_ne_none`, `candG_base_ne_none`;
+  - `expPoly_a0_of_eq_deriv` (the `a₀` half for `η₀ = b′`), `expPoly_a0_mpr`, `expPoly_a0'`;
+  - `weakNorm_total_gen` and its base/log/exp corollaries (Thm 6.1.1: the producer's witness
+    always passes);
+  - the per-level specs `rdeBase_spec`, `rdeLog_spec`, `rdeExp_spec`, `derivBase_spec`,
+    `derivLog_spec`, `derivExp_spec` (predicates `RdeSpec`, `NoUndec`, `DerivSpec` in
+    `DriverDefs.lean`);
+  - `rdeX_logTower` (log towers cite nothing).
+
+**Code defects found while proving, all fixed in my executable code** (no signed-off definition
+changed; each has a regression test):
+1. **`derivLog` gave a wrong `none`.** It read the log-tower run's integral, which writes `∫ 1/x`
+   over `ℚ(x)(log x)` as a new `log x`, although `D t = 1/x`. Now it solves `Dy = γ` with `rdeLog`
+   (`f = 0`). Tests: `Test/RunULog.lean`.
+2. **SPDE's fuel was `deg a + 2`, too small** (with `gcd(a, b) = 1` a step keeps `deg a`). The
+   drivers answered `err` on solvable RDEs (`θ⁸`, `x¹⁰`, `t⁸`). The fuel is now `B.toNat + 2`.
+   Tests: `Test/SpdeFuel.lean`.
+3. **Weak normalization's positive integer roots came from the incomplete fast finder only.**
+   With residues `1, 1/P` (`P` the primorial of its primes) the drivers answered `err`. Now: fast
+   roots, then `rationalRoots` on the deflated rest (as `integrateRational`). Test:
+   `Test/SpdeFuel.lean`.
+   - **Limit:** on that adversarial input the complete finder enumerates the divisors of an
+     800-digit number, so the run is correct but does not finish in practice. This is the
+     reference algorithm's performance limit (README; P14).
+4. `rdeLog` now asks P9b through `logDerivX` (a `none` is read as a correct `no`), not
+   `logDerivO`, which removes an internal-error exit.
+
+**Statements:**
+- **`boundPrim_sound` (signed off, Appendix G) was false: revised under the standing
+  authorization.**
+  - Counterexample in characteristic 2 (`ZMod 2`, zero derivation, `η₀ = 1`, `a = 1`, `b = c = 0`:
+    `q = t²` solves `Dq = 0` above the bound `1`), machine-checked in `Test/BoundPrimCex.lean`.
+  - The fix adds `[CharZero k]`. Every caller works over `Lvl n`; no definition changes; not a
+    headline. Noted at the Appendix G text.
+- **`expPoly_a0` was my own proposal (wave 3; never signed off), and it was false.** The log term
+  `c·Dt/t = c·η₀` lands in `t⁰` (`η₀ = e^{−x²}`; `Test/ExpPolyA0Cex.lean`). It is replaced by
+  `expPoly_a0_of_eq_deriv` (the tower case `η₀ = Db₀`) and `expPoly_a0'`.
+- **For the lead: `cancelPrimStage_ne_reject` (signed off, draft v4) is true but never
+  applicable.** Its `hrde : ∀ β γ s, rde γ = some s → s′ + β·s = γ` quantifies over every `β`,
+  which no oracle returning a nonzero `s` satisfies.
+  - The drivers use `cancelPrimStage_ne_reject'`, which assumes `hrde` for the loop's own `b`
+    (same proof).
+  - The standing authorization covers only false statements, so the signed-off version is kept
+    as proved. **Decision requested:** replace it by the primed form?
+
+**Not done in (3) yet:** the `runU` lemmas (`runU_total`, `runU_logTower`, `runU_no`,
+`runU_undecided`, `runU_int_check`; an agent is running), then (4).
+
 ## P11a status 4 (2026-11-04): (3), first part — the oracles' answers are correct
 
 Lead (2026-11-04): in (3), prove the oracles' "no" answers correct first (`expLogDerivX`
