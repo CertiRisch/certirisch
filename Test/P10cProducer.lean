@@ -1,0 +1,152 @@
+import Risch
+
+/-!
+# The (b′) producer: tests T-1, T-2, T-3 (ADR 0005 P10c status 7; merge conditions)
+
+- **T-1 (review H-2).** The counterexample to v1's `logPartB_isSome_iff`: over `BadQ` (`ℚ` with a
+  reader that rejects `−1/8`), on F1 the trivial factor source meets the split `z² − 1/8`, whose
+  read fails, so `logPartB` is `none`; the witness `[z² − 1/8, z² − 1/12]` needs no split and gives
+  `some`. **Controls:** over `ℚ` (the correct reader) both give `some`, and the trivial run's split
+  is exactly `z² − 1/8 | z² − 1/12`. This is why `logPartB_isSome` is stated on `Lvl n` (whose
+  reader reads every rational, `lvlToRat_ratCast`).
+- **T-2 (review L-1).** The split fuel: residues `1, 2, 2, 3, 3, 3` give gcds of degrees 1, 2, 3 at
+  `z = 1, 2, 3`, so `rootSumsB` on `R = (z−1)(z−2)(z−3)` splits twice in a chain: fuel `deg R = 3`
+  gives three leaves, fuel `2` gives `none` (negative control), fuel `4` three leaves. The same
+  chain with **irrational** residues (nested quadratics, `z² = 1/8, 1/12, 1/20` with gcd degrees
+  1, 2, 3) goes through `logPartB` with the trivial source: three root sums.
+- **T-3 (review Q2).** Leaf-verifier forgeries, rejected by `rootOkG`: a leaf with the other
+  leaf's `S`, and one leaf's `S` and evidence on the whole `rest`. **Control:** the honest leaves
+  pass.
+- **Factor witnesses (rule 9b; ADR 0005 Appendix I v2 §10).** Honest and non-monic (L-2)
+  witnesses are accepted; empty, zero, unit, constant, repeated, extra and wrong-product ones are
+  rejected and fall back to `[rest]`.
+-/
+
+namespace Risch.Test.P10cProducer
+
+open Risch Risch.Run CompPoly
+open scoped Differential
+
+def zQ : Poly ℚ := CPolynomial.X
+def p₁ : Poly ℚ := zQ ^ 2 - CPolynomial.C (1 / 8)
+def p₂ : Poly ℚ := zQ ^ 2 - CPolynomial.C (1 / 12)
+def rest₁ : Poly ℚ := p₁ * p₂
+
+/-! ## T-1 -/
+
+/-- `ℚ` with a reader that rejects `−1/8` (and reads every other rational). -/
+def BadQ : Type := ℚ
+instance : Field BadQ := inferInstanceAs (Field ℚ)
+instance : DecidableEq BadQ := inferInstanceAs (DecidableEq ℚ)
+instance : CharZero BadQ := inferInstanceAs (CharZero ℚ)
+instance : ToRat BadQ := ⟨fun x => if (x : ℚ) = -1 / 8 then none else some x⟩
+
+/-- F1 of the review: `1/(x²−2) + 1/((x−1)²−2) + 1/(x²−3)` over `K`. -/
+def F1 (K : Type) [Field K] [DecidableEq K] : Frac K :=
+  let x : Frac K := Frac.X
+  1 / (x ^ 2 - 2) + 1 / ((x - 1) ^ 2 - 2) + 1 / (x ^ 2 - 3)
+
+def run (K : Type) [Field K] [DecidableEq K] [CharZero K] [ToRat K]
+    (Rs : Poly ℚ → List (Poly ℚ)) : Bool :=
+  letI : Differential K := ⟨0⟩
+  let I := logInputs (1 : K) (F1 K)
+  (logPartB (1 : K) Rs I.1 I.2.1 I.2.2.1 I.2.2.2).isSome
+
+-- the counterexample: a reader failure on a split makes the trivial source fail
+#guard !run BadQ (fun R => [R])
+#guard run BadQ (fun _ => [p₁, p₂])
+-- controls: the correct reader
+#guard run ℚ (fun R => [R])
+#guard run ℚ (fun _ => [p₁, p₂])
+
+/-- The trivial run's first split (over `ℚ`). -/
+def firstSplit : Option (Poly ℚ × Poly ℚ) :=
+  letI : Differential ℚ := ⟨0⟩
+  let I := logInputs (1 : ℚ) (F1 ℚ)
+  (readMonic I.2.2.2).bind fun Rm =>
+    let rest := restQ (sqfreeQ Rm)
+    match dynGcd (K := ℚ) rest (I.2.2.1.natDegree + 2) (tConst I.2.2.1)
+        (tRT (toK ℚ rest) I.1 I.2.1) with
+    | .split G H => some (G, H)
+    | _ => none
+#guard firstSplit == some (p₁, p₂)
+
+/-! ## T-2 -/
+
+def lin (c : ℚ) : Poly ℚ := zQ - CPolynomial.C c
+
+/-- Residues `1, 2, 2, 3, 3, 3`. -/
+def Fchain : Frac ℚ :=
+  let x : Frac ℚ := Frac.X
+  1 / x + 2 / (x - 1) + 2 / (x - 2) + 3 / (x - 3) + 3 / (x - 4) + 3 / (x - 5)
+
+def chain (fuel : ℕ) : Option ℕ :=
+  letI : Differential ℚ := ⟨0⟩
+  let I := logInputs (1 : ℚ) Fchain
+  (rootSumsB (1 : ℚ) I.1 I.2.1 I.2.2.1 fuel (lin 1 * lin 2 * lin 3)).map List.length
+
+#guard chain 3 == some 3
+#guard chain 2 == none
+#guard chain 4 == some 3
+
+/-- Nested quadratics with irrational residues and gcd degrees 1, 2, 3. -/
+def Fnest : Frac ℚ :=
+  let x : Frac ℚ := Frac.X
+  1 / (x ^ 2 - 2) + 1 / ((x - 7) ^ 2 - 3) + 1 / ((x - 8) ^ 2 - 3) +
+    1 / ((x - 15) ^ 2 - 5) + 1 / ((x - 16) ^ 2 - 5) + 1 / ((x - 17) ^ 2 - 5)
+
+def nest : Option ℕ :=
+  letI : Differential ℚ := ⟨0⟩
+  let I := logInputs (1 : ℚ) Fnest
+  (logPartB (1 : ℚ) (fun R => [R]) I.1 I.2.1 I.2.2.1 I.2.2.2).map fun r => r.2.length
+#guard nest == some 3
+
+/-! ## T-3 -/
+
+def leaves : List (RootSumG (Frac ℚ)) :=
+  letI : Differential ℚ := ⟨0⟩
+  let I := logInputs (1 : ℚ) (F1 ℚ)
+  match logPartB (1 : ℚ) (fun _ => [p₁, p₂]) I.1 I.2.1 I.2.2.1 I.2.2.2 with
+  | some (_, rs) => rs
+  | none => []
+
+def okAll (rs : List (RootSumG (Frac ℚ))) : List Bool :=
+  letI : Differential ℚ := ⟨0⟩
+  letI : Differential (Frac ℚ) := ⟨Frac.derivation (CPolynomial.C 1)⟩
+  rs.map rootOkG
+
+-- control: the honest leaves pass
+#guard okAll leaves == [true, true]
+-- forgeries: rejected
+#guard (match leaves with
+  | [r₁, r₂] => okAll [{ r₁ with S := r₂.S }, { r₂ with S := r₁.S }, { r₁ with R := rest₁ },
+      { r₂ with R := rest₁ }]
+  | _ => [true]) == [false, false, false, false]
+
+/-! ## Factor witnesses (rule 9b) -/
+
+#guard factorWitnessOk rest₁ [p₁, p₂]
+#guard factorWitnessOk rest₁ [p₂, p₁]
+#guard factorWitnessOk rest₁ [rest₁]
+#guard factorWitnessOk rest₁ [CPolynomial.C 2 * p₁, CPolynomial.C (1 / 2) * p₂]
+#guard factorsOf rest₁ [CPolynomial.C 2 * p₁, CPolynomial.C (1 / 2) * p₂] = [p₁, p₂]
+#guard !factorWitnessOk rest₁ []
+#guard !factorWitnessOk rest₁ [0]
+#guard !factorWitnessOk rest₁ [0, p₁, p₂]
+#guard !factorWitnessOk rest₁ [1, p₁, p₂]
+#guard !factorWitnessOk rest₁ [CPolynomial.C 3, p₁, p₂]
+#guard !factorWitnessOk rest₁ [p₁]
+#guard !factorWitnessOk rest₁ [p₁, p₁]
+#guard !factorWitnessOk rest₁ [p₁, p₂, p₂]
+#guard !factorWitnessOk rest₁ [p₁ * p₂ * p₂, CPolynomial.C 1 * zQ]
+#guard factorsOf rest₁ [] = [rest₁]
+#guard factorsOf rest₁ [0] = [rest₁]
+#guard factorsOf rest₁ [p₁] = [rest₁]
+#guard monicQ 0 = 0
+#guard monicQ (CPolynomial.C 2 * p₁) = p₁
+#guard restQ ((zQ - CPolynomial.C 1) * (zQ - CPolynomial.C 2)) = 1
+#guard restQ (rest₁ * (zQ - CPolynomial.C 3)) = rest₁
+#guard readMonic (K := ℚ) (CPolynomial.C 2 * rest₁) = some rest₁
+#guard readMonic (K := ℚ) (CPolynomial.C 5) = some 1
+
+end Risch.Test.P10cProducer
