@@ -3465,6 +3465,119 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P11-iff draft v1 (2026-11-04): for sign-off
+
+Lead (2026-11-04): stop at (5) and bring the P11-iff draft for sign-off with the checklist.
+Draft: `~/scratch/p11iff/Draft.lean` (elaborates; statements `sorry`; tests pass). Text:
+Appendix K below.
+
+**What P11-iff says.**
+- `risch` consults an element-form oracle (`expLogDerivX`) at three sites (p.190, p.200,
+  p.213). Each question is built by `askAt` from stage-computed data (P2/P3, rule 9c).
+- P11-iff: on a regular P11a tower, `∫ f` is elementary (any realization, new constants allowed)
+  **iff** the same run, with every consultation answered **truthfully** (`trueOracle`), answers
+  `int`.
+- The `unknown` answer cites exactly the consultations the real oracle left undecided
+  (`risch_cited_undecided`). With every cited question unsolvable, this is
+  `risch_unknown_sound` (proved).
+
+**New definitions (sign-off needed):**
+1. `ElemOracleFam` (an oracle at every level);
+2. `OracleCorrect`, `OracleDecisive`;
+3. `trueOracle` (classical, used only in statements);
+4. `rdeXWith orc`, `runUWith orc`: a refactor of `Risch/Exp/Driver.lean` that turns the oracle
+   into a parameter (`elemOracle T'` becomes `orc T'`). The current run is
+   `runUWith (expLogDerivX ·)` by `rfl` (`runUWith_expLogDerivX`), so `risch` is unchanged.
+
+**Statements:**
+- `runUWith_expLogDerivX`, `rdeXWith_expLogDerivX` (the refactor changes nothing);
+- `trueOracle_correct`, `trueOracle_decisive`, `expLogDerivX_oracleCorrect`;
+- the run's spec for any correct oracle: `runUWith_total`, `runUWith_no`, `runUWith_int_check`
+  (the proofs of `runU_*` use only `expLogDerivX_correct`, i.e. `OracleCorrect`);
+- `runUWith_decided` (a decisive oracle leaves nothing undecided);
+- `risch_cited_undecided` (draft v5's `rischU_cited_undecided`, for the switched `risch`);
+- **`risch_unknown_iff`**.
+
+**Two decisions for the lead:**
+1. **The form of the iff.** The draft's global form is honest about nesting. Answering one cited
+   question can change the run's path and raise new questions, so "the cited question is
+   solvable" alone cannot be the right-hand side when there are several or nested questions.
+   - Its hypothesis `h : risch T f = unknown …` is not needed for the truth of the iff (it holds
+     for every `f`). It locates where the iff carries information.
+   - The **local §8.4 form** ("elementary iff `∃ m z`, element form, and the cited RDE has a
+     solution of degree `≤ max(n₀, m)`") would need the cited RDE `(a, b, c, n₀)` as data in
+     `PLDQ` (an S17-type change). It is exact only when the cited question is the run's single
+     consultation.
+   - **Recommendation:** the global form as P11-iff. Optionally, the local form as a corollary
+     for single-question runs, after the `PLDQ` extension.
+2. **Whether to implement the refactor** (`runUWith`) or to state P11-iff about a copy of the
+   run. Recommendation: the refactor, since `rfl` keeps the body equations P2/P3.
+
+**Checklist** (CLAUDE.md, pre-sign-off):
+
+*1. Rule 9c table.*
+
+| input | of | classification |
+|---|---|---|
+| `T`, `f` | everything | problem data |
+| `qs` | `risch_cited_undecided`, `risch_unknown_iff` | **computed by the run** (`h : risch T f = unknown (parametricLogDeriv qs hne)`); never supplied |
+| `orc` | `runUWith`, `rdeXWith` | an oracle; in `risch_unknown_iff` it is `trueOracle`, fixed (not chosen per input), with `trueOracle_correct` |
+| the questions `orc` is asked | `runUWith` | computed by the stages (`askAt`, P2/P3 by the refactor's `rfl`) |
+| `ρ`, `C`, `L` | `risch_unknown_iff` | the realization (as in `risch_sound`) |
+
+*2. Degenerate settings* (draft tests: `#guard`s in `Draft.lean`, all pass):
+- Base tower and log towers: `risch` never cites, so the iff's hypothesis is unsatisfiable
+  (`risch_ne_unknown_of_logTower`; tests `risch Tower.base 0`, `1/x`).
+- `f = 0`, `f` constant on `ℚ(x)(eˣ)`: `integral` (tests).
+- `α = 0` at an oracle site: decided (`expLogDerivX_zero`).
+- Degenerate oracles:
+  - `orc ≡ undecided` is correct but not decisive, which shows `runUWith_decided` needs
+    `OracleDecisive`;
+  - `orc ≡ no` is decisive but not correct, which shows `runUWith_no` needs `OracleCorrect`.
+
+  Machine-checked tests of these need `runUWith`'s body: **planned, with the refactor (stand-in
+  until then)**.
+- Characteristic `p` / the zero derivation: excluded by the tower types (`Lvl n` has
+  characteristic 0; `IsRegularTower`).
+
+*3. Honest-input controls:*
+- `∫ x·eˣ` gives `integral`, and `∫ eˣ/x` gives `notElementary` (draft tests);
+- `expLogDerivX Tower.base 1 (−1/2)` is decided `no` (draft test; the true oracle's answer there
+  too).
+
+*4. No unstated signatures:* every new definition has its statement above.
+
+*5. Path coverage:* `risch` → `runU` → `stepExpU` → `rdeX` at each level → the oracle sites
+p.190 (`specialDenomExpX`, `pend₁`), p.200 (`boundExpX`, `pend₂`), p.213 (`cancelExpStageX`).
+Each is a consultation of `orc` in `rdeXWith`. Log levels and the base consult nothing.
+
+*6. Stand-ins:* the degenerate-oracle tests (item 2) wait for `runUWith`'s body.
+
+*7. Failure-site table.*
+
+| failure site | excluded by |
+|---|---|
+| the refactored run differs from `risch`'s run | `runUWith_expLogDerivX`, `rdeXWith_expLogDerivX` |
+| the true oracle answers wrongly | `trueOracle_correct` |
+| the true-oracle run answers `undecided` | `runUWith_decided`, `trueOracle_decisive` |
+| the true-oracle run answers `internalError`/`notYetImplemented` | `runUWith_total` |
+| the true-oracle run answers a wrong `no` | `runUWith_no` |
+| the true-oracle run's `int` certificate fails (the ← direction) | `runUWith_int_check` |
+| `unknown` cites a question the oracle decided (CE2-style fake) | `risch_cited_undecided`, `expLogDerivX_zero` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0005-phase3-design.md --section "P11-iff draft v1" --draft ~/scratch/p11iff/Draft.lean`:
+
+```
+ok   row the refactored run differs from `risch`'s run: runUWith_expLogDerivX, rdeXWith_expLogDerivX
+ok   row the true oracle answers wrongly: trueOracle_correct
+ok   row the true-oracle run answers `undecided`: runUWith_decided, trueOracle_decisive
+ok   row the true-oracle run answers `internalError`/`notYetImplemented`: runUWith_total
+ok   row the true-oracle run answers a wrong `no`: runUWith_no
+ok   row the true-oracle run's `int` certificate fails (the ← direction): runUWith_int_check
+ok   row `unknown` cites a question the oracle decided (CE2-style fake): risch_cited_undecided, expLogDerivX_zero
+failure-site check passed (7 rows, draft /home/claude/scratch/p11iff/Draft.lean)
+```
+
 ## P11a status 6 (2026-11-04): (3) finished; (4) the switch of `risch`
 
 **(3) finished.**
@@ -14926,4 +15039,145 @@ end Risch.P11.Review2
 #print axioms Risch.P11.Review2.fake_sound
 #print axioms Risch.P11.Review2.fake_ne_internalError
 #print axioms Risch.P11.Review2.fake_excluded
+```
+
+## Appendix K: the P11-iff draft v1 (`~/scratch/p11iff/Draft.lean`)
+
+```lean
+import Risch
+
+/-!
+# P11-iff, draft v1 (for sign-off; ADR 0005 Appendix K)
+
+**The full `unknown` guarantee** (PLAN: required before the Phase 3 exit), stated about the
+instances **the stages compute** (P11.13; rule 9c): `risch` consults an element-form oracle
+(`expLogDerivX`, p.251–253) at three sites (p.190, p.200, p.213), each question built by `askAt`
+from stage-computed data (P2/P3). P11-iff says that **answering exactly those consultations
+truthfully decides `∫ f`**: with the true oracle the same run never answers `undecided`, and its
+answer is correct.
+
+New definitions (sign-off needed): `ElemOracleFam`, `OracleCorrect`, `OracleDecisive`,
+`trueOracle`, and the run with the oracle as a parameter, `rdeXWith`/`runUWith` (a refactor of
+`Risch/Exp/Driver.lean`: `elemOracle T'` becomes `orc T'`; the current run is
+`runUWith (expLogDerivX ·)`, by `rfl`). Bodies here are `sorry` placeholders.
+-/
+
+open Risch Risch.Exp Risch.Run Risch.Rde Polynomial
+open scoped Differential
+
+universe u
+
+namespace Risch.P11iff
+
+/-- An element-form oracle at every level: an answer to `α = m·η + Dz/z` (S31). -/
+abbrev ElemOracleFam := ∀ {j : ℕ}, Tower j → Lvl j → Lvl j → ExpLogDerivAns (Lvl j)
+
+/-- **Correct**: a `yes` is a solution and a `no` is correct (on regular P11a prefixes, at a regular
+`η`, as `expLogDerivX_correct`). -/
+def OracleCorrect (orc : ElemOracleFam) : Prop :=
+  ∀ {j : ℕ} (T : Tower j), T.IsLogBelowExp → IsRegularTower T → ∀ η α : Lvl j,
+    (letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) →
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    match orc T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True
+
+/-- **Decisive**: never `undecided`. -/
+def OracleDecisive (orc : ElemOracleFam) : Prop :=
+  ∀ {j : ℕ} (T : Tower j) (η α : Lvl j), orc T η α ≠ .undecided
+
+/-- **The true oracle** (classical; used only in statements). -/
+noncomputable def trueOracle : ElemOracleFam := fun {j} T η α => by
+  classical
+  letI : Differential (Lvl j) := ⟨T.D⟩
+  exact if h : IsExpLogDerivElt η α then .yes h.choose h.choose_spec.choose else .no
+
+/-- The RDE driver with the element-form oracle as a parameter (`rdeX = rdeXWith (expLogDerivX ·)`;
+body: `Risch/Exp/Driver.lean`'s `rdeD` with `elemOracle T'` replaced by `orc T'`). -/
+noncomputable def rdeXWith (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) → Lvl n → Lvl n → RdeOutX T :=
+  sorry
+
+/-- The run with the element-form oracle as a parameter (`runU = runUWith (expLogDerivX ·)`). -/
+noncomputable def runUWith (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) → Lvl n → RunResU T :=
+  sorry
+
+/-! ## Statements -/
+
+/-- The refactor changes nothing (`rfl` once implemented). -/
+theorem runUWith_expLogDerivX {n : ℕ} (T : Tower n) (f : Lvl n) :
+    runUWith (fun T => expLogDerivX T) T f = runU T f := sorry
+theorem rdeXWith_expLogDerivX {n : ℕ} (T : Tower n) (f g : Lvl n) :
+    rdeXWith (fun T => expLogDerivX T) T f g = rdeX T f g := sorry
+
+theorem trueOracle_correct : OracleCorrect trueOracle := sorry
+theorem trueOracle_decisive : OracleDecisive trueOracle := sorry
+theorem expLogDerivX_oracleCorrect : OracleCorrect (fun T => expLogDerivX T) := sorry
+
+/-- The run's spec for **any correct oracle** (`runU_total`, `runU_no`, `runU_int_check`, as
+proved for `expLogDerivX`; the proofs use only `OracleCorrect`). -/
+theorem runUWith_total (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) (hreg : IsRegularTower T) (f : Lvl n) :
+    runUWith orc T f ≠ .internalError ∧ runUWith orc T f ≠ .notYetImplemented := sorry
+
+theorem runUWith_no (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) (hreg : IsRegularTower T) (f : Lvl n)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (h : runUWith orc T f = .no) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f) := sorry
+
+theorem runUWith_int_check (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f v : Lvl n)
+    (logs : List (ℚ × Lvl n)) (roots : List (RootSumX n))
+    (h : runUWith orc T f = .int v logs roots) :
+    checkTowerIntegral T f (certOf v logs roots) = true := sorry
+
+/-- A decisive oracle leaves nothing undecided (the only `undecided` sources are its answers). -/
+theorem runUWith_decided (orc : ElemOracleFam) (hd : OracleDecisive orc) {n : ℕ} (T : Tower n)
+    (f : Lvl n) (qs : List (PLDQ T)) : runUWith orc T f ≠ .undecided qs := sorry
+
+/-- **Every cited question is one the run's oracle left undecided** (H-2; draft v5's
+`rischU_cited_undecided`, for the switched `risch`). -/
+theorem risch_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : risch T f = .unknown (.parametricLogDeriv qs hne)) :
+    ∀ q ∈ qs,
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided := sorry
+
+/-- **P11-iff.** On a regular P11a tower, `∫ f` is elementary (new constants allowed, in any
+realization) **iff** the run, with the cited consultations answered truthfully, answers `int`.
+The `unknown` answer cites exactly the consultations left undecided (`risch_cited_undecided`);
+with all of them unsolvable this specializes to `risch_unknown_sound`. -/
+theorem risch_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : risch T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUWith trueOracle T f = .int v logs roots := sorry
+
+/-! ## Checklist tests (item 2: degenerate settings; item 3: honest controls) -/
+
+section Tests
+
+def x : Lvl 0 := Lvl.x 0
+def kind {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
+  | .integral _ _ => "integral" | .notElementary => "notElementary"
+  | .unknown (.parametricLogDeriv _ _) => "unknownPLD" | .unknown .internalError => "internalError"
+  | .unknown .notYetImplemented => "notYetImplemented" | .invalidTower _ => "invalidTower"
+
+-- degenerate: the base tower and log towers never cite (P11-iff's hypothesis is unsatisfiable)
+#guard kind (risch Tower.base 0) = "integral"
+#guard kind (risch Tower.base (1 / x)) = "integral"
+-- degenerate: `f = 0` and `f` constant on an exp tower
+def Texp : Tower 1 := Tower.base.snoc (.exp x)
+#guard kind (risch Texp 0) = "integral"
+#guard kind (risch Texp 3) = "integral"
+-- honest controls on exp towers: elementary → integral, non-elementary → notElementary
+#guard kind (risch Texp (Lvl.up x * Lvl.t 0)) = "integral"
+#guard kind (risch Texp (Lvl.t 0 / Lvl.up x)) = "notElementary"
+-- the oracle's sites: the true oracle answers what `expLogDerivX` decides (controls, decided cases)
+#guard (match expLogDerivX Tower.base 1 (-1 / 2) with | .no => true | _ => false)
+
+end Tests
+
+end Risch.P11iff
 ```
