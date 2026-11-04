@@ -277,7 +277,7 @@ def rdeBase (f g : Lvl 0) : RdeOutX Tower.base :=
         (if c = 0 then .sol 0 else
           let q := polyIntQ c; if (q.natDegree : ℤ) ≤ n then .sol q else .no)
       else match noCancel1T tp b c n with | some q => .sol q | none => .no
-    match spdeLoop tp term (a.natDegree + 2) a b c (boundBaseX a b c) with
+    match spdeLoop tp term ((boundBaseX a b c).toNat + 2) a b c (boundBaseX a b c) with
     | .sol q =>
       let y : Lvl 0 := toL0 ((ofP q / ofP nd.h) / ofP q₀)
       if Tower.base.D y + f * y = g then .sol y else .err
@@ -341,7 +341,7 @@ def rdeExp (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → A
               | _ => .none
             cancelExpStageX (fun β => askAt T' b0 β .cancel m) η₀ β ansb intAns rde' c m
           else match noCancel1X η₀ b c m with | some q => .sol q | none => .no
-        match finishWith (pend₁ ++ pend₂) (spdeLoop tp term (a'.natDegree + 2) a' bP cP B) with
+        match finishWith (pend₁ ++ pend₂) (spdeLoop tp term (B.toNat + 2) a' bP cP B) with
         | .sol q =>
           let r : Frac (Lvl n) := ofP q / ofP (CPolynomial.X ^ (-nsd).toNat)
           let y : Lvl (n + 1) := toL ((r / ofP nd.h) / ofP q₀)
@@ -453,7 +453,7 @@ def rdeLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) : Rde
                 | .no => .no
                 | .reject => .reject
           else match noCancel1T tp b c m with | some q => .sol q | none => .no
-        match spdeLoop tp term (a.natDegree + 2) a b c B with
+        match spdeLoop tp term (B.toNat + 2) a b c B with
         | .sol q =>
           let y : Lvl (n + 1) := toL ((ofP q / ofP nd.h) / ofP q₀)
           if (T'.snoc (.log u hu)).D y + f * y = g then .sol y else .err
