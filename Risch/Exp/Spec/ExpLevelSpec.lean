@@ -13,7 +13,7 @@ import Risch.Exp.Spec.DerivExpSpec
 hypotheses (binders verbatim from `W2.lean`) and `hWN`, the weak-normality check `rdeExp` performs
 (`wnCheck`) passing for every `f`. `RdeSpec`/`DerivSpec` are the repo's (`DriverDefs.lean`).
 
-Pieces (no `sorry`):
+Pieces (all proved):
 * producers: `splitWitExp_check` (Thm 5.1.2 via `hN_exp_model`; `isNormalPoly_of_squarefree_exp`),
   `ndWitG_check_of`, `ndWitExp_facts` (check passes; `t ∤ d_n, e_n, h`);
 * model stages: `wn_model` (Thm 6.1.1 both ways), `nd_model` (Cor. 6.1.1: the `no` exit, special

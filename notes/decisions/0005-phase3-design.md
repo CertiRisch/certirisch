@@ -3465,6 +3465,43 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P11a status 6 (2026-11-04): (3) finished; (4) the switch of `risch`
+
+**(3) finished.**
+- `runU_logTower`, `runU_total`, `runU_no`, `runU_undecided`, `runU_int_check` (signed off,
+  draft v5) are proved (`Risch/Exp/Spec/RunU.lean`; agent, verified).
+- `runU_int_check` needed `rdeX_NE`: `rdeX` never returns `undecided []`, structurally on any
+  tower.
+- Every item of (3) is done; the axiom audit passes on 4683 declarations.
+
+**(4) the switch** (signed off: P11.13, U1 (a)).
+- **`UnknownReason.parametricLogDeriv`** now cites `(qs : List (PLDQ T)) (hne : qs ≠ [])`.
+  `Risch/Run/Question.lean` imports `Risch.Run.Run` (it used nothing from `Risch.Run.Risch`), so
+  `Risch/Run/Risch.lean` can import it.
+- **`risch`** (`Risch/Exp/Driver.lean`, after the run) has P11's body: `runU`, the certificate
+  checked as before, `undecided qs` becomes `unknown (parametricLogDeriv qs hne)`.
+- **Headlines, reproved** (`Risch/Run/Headline.lean`):
+  - `risch_sound` (by `runU_no` and `transfer_negative`; on non-P11a towers the answer is
+    `notYetImplemented`);
+  - `risch_ne_unknown_of_logTower` and `risch_correct_logTower` (by
+    `runU_eq_runX_of_logTower`).
+  - **New:** `risch_unknown_sound`, the U1 (a) corollary, stated for the switched `risch`. The
+    draft stated it for `rischU`; the body equations make that a rewrite.
+- **Tests whose expected answers changed** (lead, 2026-11-04: for each, the old answer, the new
+  answer, and why the new one is correct). None changed from one definite answer to the other
+  (`integral` ↔ `notElementary`).
+
+| test | input | old | new | why the new answer is correct |
+|---|---|---|---|---|
+| `Test/P10bPath.lean` | `∫ eˣ` on `ℚ(x)(eˣ)` | `unknown notYetImplemented` (Q2) | `integral`, `v = eˣ`, no logs, no roots | the certificate passes `checkTowerIntegral` (the `integral` constructor carries that proof), and the test checks `v = θ`; `D θ = θ` |
+| `Test/P10cTotality.lean` | `∫ eˣ` on `ℚ(x)(eˣ)` | `unknown notYetImplemented` | `integral`, `v = eˣ` | as above |
+| `Test/P10cTotality.lean` | `∫ e^{−x}` (`1/θ`) | `unknown notYetImplemented` | `integral`, `v = −1/θ` | the certificate passes the checker, and the test checks `v = −1/θ`; `D(−θ⁻¹) = θ⁻¹` |
+| `Test/UnknownReasonShape.lean` | the payload shape | `parametricLogDeriv j hj hexp α n₀` | `parametricLogDeriv [q] hne` with `q = askAt …` | the signed-off S17 change (U1 (a)) |
+
+- Unchanged controls: `ℚ(x)(eˣ)(log x)` (a log step above an exp step, U2) still answers
+  `notYetImplemented` (`Test/P10cTotality.lean`; added to `Test/P10bPath.lean`). The log-tower
+  tests are unchanged, since `risch` equals P10's run there.
+
 ## P11a status 5 (2026-11-04): (3) — the stages, the exp step, base change, and the RDE driver
 
 Lead (2026-11-04): finish (3), then (4); stop at (5) with the P11-iff draft. Standing authorization

@@ -454,21 +454,4 @@ theorem integral_holds {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCer
         List.map_map, Finset.sum_map_toList]
       rfl
 
-/-- **Soundness** on regular towers (P0, as signed off). -/
-theorem risch_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
-    (ρ : Realization T C L) : (risch T f).Holds ρ := by
-  unfold risch
-  split_ifs with hlog
-  · have hT := (Tower.isLogB_iff T).mp hlog
-    cases hr : runX T f with
-    | int v logs roots =>
-      simp only
-      split_ifs with hc
-      · exact integral_holds _ hc ρ
-      · trivial
-    | no => exact transfer_negative hreg ρ f (runX_no T hT hreg f hr C)
-    | internalError => trivial
-    | notYetImplemented => trivial
-  · trivial
-
 end Risch
