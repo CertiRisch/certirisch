@@ -269,7 +269,11 @@ Pointers only; the ADRs hold the decisions.
     failed exit at an exp top). **P11a status 4:** the oracles' answers proved
     (`logDerivX_correct`, `expLogDerivX_correct` incl. the extended descent, `expLogDerivX_zero`;
     `Risch/Exp/Spec/Oracle*.lean`); `expLogDerivX_base_decided` revised (+`hb`, counterexample
-    `Test/BaseDecidedCex.lean`). Open: the rest of item 3, the switch of `risch`, P11-iff. Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
+    `Test/BaseDecidedCex.lean`). **P11a status 5–6:** item 3 done (stages, exp step,
+    `rde_baseChange`, `rdeX_*`, `derivX_spec`, `runU_*`; `boundPrim_sound` revised (+`CharZero`);
+    three code defects fixed); item 4 done (`risch` = `runU`, `UnknownReason` cites a list,
+    headlines reproved, `risch_unknown_sound`; switch table in the ADR). Next: P11-iff draft
+    (Appendix K) for sign-off; the pre-exit decision on closing the exp `unknown` gap (PLAN). Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
 
 Need human decisions:
 
