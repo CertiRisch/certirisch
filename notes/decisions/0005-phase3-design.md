@@ -3508,7 +3508,7 @@ fixed-size Sylvester matrix:
 Measured: **37 ms** per evaluation, against 211 s (resultant x-degree 16, as expected; the value
 at `z = 2` is `0`, and 2 is a residue of `2·Dlog(t² + x)`). **0.6 s for all 12 points** of
 `rtResultantM`, against about 40 minutes. Equality with the existing routine on the same input:
-COMPARE.
+**equal** (`==` on the reduced `Frac ℚ` values is `true`; this is a test, not a proof).
 
 **Why it needs a definition change.** `rtResultantM`, `logInputs`, `logStageB`, `logStage` and
 `stepRunG` are generic in the coefficient field `K` (`[Field K] [DecidableEq K] [CharZero K]
