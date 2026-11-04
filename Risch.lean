@@ -89,6 +89,7 @@ import Risch.Run.RootOkSpec
 import Risch.Run.RootSumIsSome
 import Risch.Run.ResultantSide
 import Risch.Run.LogPartSpec
+import Risch.Run.RemPolySpec
 import Risch.Run.Liou
 import Risch.Run.Map
 import Risch.Run.ParamAns
