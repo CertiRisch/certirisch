@@ -6,7 +6,7 @@ import Risch
 * The stages (`Risch/Exp/LogLevel.lean`): `cancelPrimStageX` on honest inputs and on forged
   oracle answers (a wrong `z`, a wrong or too-high `p`, a wrong level-below solution), and
   `boundPrimX`.
-* P9b (`logDeriv0`, `logDerivO` at a log level): honest yes/no, and non-integer residues.
+* P9b (`logDerivO` at `ℚ(x)` and at a log level): honest yes/no, and non-integer residues.
 * The run `runU` on `ℚ(x)(log x)(eˣ)` (it answered `internalError` before):
   - `∫ log x · eˣ` is **no**; `∫ eˣ/x` is **no**; `∫ eˣ/log x` is **no**;
   - `∫ (log x + 1/x)·eˣ = eˣ log x` is `int`, and `∫ (log² x + 2 log x/x)·eˣ = eˣ log² x`;
@@ -76,12 +76,12 @@ def sm {k : Type} : Option (LogDerivAns k) → String
   | some (.yes _) => "yes" | some .no => "no" | none => "none"
 
 def x0 : Lvl 0 := Lvl.x 0
-#guard sm (logDeriv0 (2 * x0 / (x0 ^ 2 + 1))) = "yes"
-#guard sm (logDeriv0 (-3 / x0)) = "yes"
-#guard sm (logDeriv0 (1 / (2 * x0))) = "no"   -- residue 1/2
-#guard sm (logDeriv0 x0) = "no"               -- polynomial part
-#guard sm (logDeriv0 (1 / x0 ^ 2)) = "no"     -- non-simple part
-#guard sm (logDeriv0 0) = "yes"
+#guard sm (logDerivO Tower.base (2 * x0 / (x0 ^ 2 + 1))) = "yes"
+#guard sm (logDerivO Tower.base (-3 / x0)) = "yes"
+#guard sm (logDerivO Tower.base (1 / (2 * x0))) = "no"   -- residue 1/2
+#guard sm (logDerivO Tower.base x0) = "no"               -- polynomial part
+#guard sm (logDerivO Tower.base (1 / x0 ^ 2)) = "no"     -- non-simple part
+#guard sm (logDerivO Tower.base 0) = "yes"
 
 def TL : Tower 1 := Tower.base.snoc (.log x0 (Lvl.x_ne_zero 0))
 def L : Lvl 1 := Lvl.t 0

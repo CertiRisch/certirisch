@@ -69,16 +69,19 @@ def ηD : Lvl 1 := TL.D (t + X)
 -- answered `undecided` for `η` with zero polynomial and non-simple parts (`η = 0`, `1/(x² − 2)`)
 #guard chk T0 0 0 = "yes 0"
 #guard chk T0 (1 / (x ^ 2 - 2)) 0 = "yes 0"
--- but `α ≠ 0` with such an `η` is still `undecided` (`elemForm0`'s first exit; no caller asks it,
--- since an exp step's `η = Db` has a polynomial or non-simple part)
-#guard chk T0 (1 / (x ^ 2 - 2)) 1 = "undecided"
+-- but `α = 1/x` with such an `η` is still `undecided` (Lemma 7.3.1 fails: no polynomial parts,
+-- squarefree `lcm`; no caller asks it, since an exp step's `η = Db` has a polynomial or a
+-- non-simple part); `α = 1` is a correct `no` (its polynomial part)
+#guard chk T0 (1 / (x ^ 2 - 2)) (1 / x) = "undecided"
+#guard chk T0 (1 / (x ^ 2 - 2)) 1 = "no"
 
--- P9b at an exp level
-def lsm {k : Type} : Option (LogDerivAns k) → String
-  | some (.yes _) => "yes" | some .no => "no" | none => "none"
-#guard lsm (logDerivExp T0 x (expLogDerivX T0) (2 + 3 * (t + 1) / (t + X) + 1 / X)) = "yes"
-#guard lsm (logDerivExp T0 x (expLogDerivX T0) (1 / t)) = "no"
-#guard lsm (logDerivExp T0 x (expLogDerivX T0) (1 / 2)) = "no"
-#guard lsm (logDerivExp T0 x (expLogDerivX T0) (1 / (t + X) ^ 2)) = "no"
+-- P9b at an exp level, through the exp top's path: `IsLogDerivElt β` is `stripL`, then the element
+-- form of the remainder one level down (here `β` asked of the oracle with `η = D(x·θ²)`,
+-- whose candidate is `M = 0`)
+def logDerivAtExp (β : Lvl 1) : String := chk T1 (T1.D (X * t ^ 2)) β
+#guard logDerivAtExp (2 + 3 * (t + 1) / (t + X) + 1 / X) = "yes 0"
+#guard logDerivAtExp (1 / t) = "no"
+#guard logDerivAtExp (1 / 2) = "no"
+#guard logDerivAtExp (1 / (t + X) ^ 2) = "no"
 
 end Risch.Test.ElemOracle

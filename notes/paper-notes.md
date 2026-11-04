@@ -108,6 +108,19 @@ ADRs' "Departures" and status sections.
   algorithm's run, not checked by a certificate. Certificates follow after Phase 3, and the
   algorithm's stages carry only checkable witnesses (ADR 0005, P7.5 §8–9).
 
+- **p.252's descent, extended (proved 2026-11-04).** In the parametric logarithmic derivative
+  heuristic (p.253), Bronstein descends to `k` when the top monomial `t` is primitive and both
+  `f` and `Dθ/θ` lie in `k`; then any `v` lies in `k*`. `expLogDerivX` (ADR 0005 "P11a status 3")
+  also descends when only `η = Dθ/θ` lies in `k`. With `Dt ∈ k`, every `z ∈ k(t)*` is `c·∏ pᵢ^eᵢ`,
+  so `α − m·η` and `α` have the same part proper in `t`. That part must be `Σ eᵢ·Dpᵢ/pᵢ`, with
+  integer residues (`stripG`), and the rest is `m·η + Dc/c` in `k`: the question one level down.
+  Proved as the log-top case of `Risch.Exp.OracleSpec.expLogDerivX_no` (`stripG_add_C`,
+  `polyLogDeriv_prim`; ADR 0005 "P11a status 4").
+- **Lemma 7.3.1's deflation against `D`.** `candG` (p.253's `z = l_s·gcd(l_n, dl_n/dt)`) takes
+  `gcd(l_n, D l_n)`; on normal factors both have order `ord − 1` (`valuation_implicitDeriv_poly`),
+  as in the Thm 6.1.2 departure. At `ℚ(x)` the polynomial parts are compared exactly (`Dv/v` has
+  none there), which decides some inputs Lemma 7.3.1 alone leaves open.
+
 ## Mathlib and dependencies
 
 - **Pinned:** Lean 4.35, Mathlib v4.35.0, CompPoly `9be21b0` (computable polynomials with a

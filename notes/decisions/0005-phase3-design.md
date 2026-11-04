@@ -3465,6 +3465,71 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P11a status 4 (2026-11-04): (3), first part — the oracles' answers are correct
+
+Lead (2026-11-04): in (3), prove the oracles' "no" answers correct first (`expLogDerivX`
+including the extended log-top descent, and `logDerivX`), before the other soundness/totality
+lemmas and before switching `risch`. If the extended descent cannot be proved, make it answer
+`undecided` outside p.252's case. Start with the counterexample for `expLogDerivX_base_decided`.
+Note the extended descent in `notes/paper-notes.md`.
+
+**1. `expLogDerivX_base_decided`: revised under the standing authorization.**
+- Machine-checked counterexample: `Test/BaseDecidedCex.lean`.
+  - `η = 1/(x² − 2)` is not a radical's logarithmic derivative (`η_not_radical`; via the
+    valuation at `x² − 2`, using `valuation_logDeriv_sub_le_one` and
+    `valuation_sub_logDeriv_le_one_iff`; only the standard axioms).
+  - The oracle answers `undecided` at `α = 1/x`.
+- Revision: adds `(hb : ∃ b : Lvl 0, η = Tower.base.D b)`. Every caller has it (an exp step's
+  `η = Db`), no definition changes, not a headline. Recorded in Appendix J.
+- The input first found (`α = 1`, through `elemForm0`) is now decided (a correct `no`; see 2).
+- `expLogDerivX_base_decided` itself is **not yet proved** (a totality statement, scheduled with
+  the rest of (3)).
+
+**2. The oracles on one generic core** (`Risch/Exp/OracleCore.lean`; no signed-off definition
+changes).
+- `stripG` is the log-derivative test at one monomial level. It requires `gcd(d, Dd) = 1`
+  (replacing Hermite's non-simple part), integer residues and `z₁`, and returns the remainder.
+- `candG` is Lemma 7.3.1's candidate:
+  - the deflation is taken against `D` (paper note);
+  - the polynomial parts are compared exactly at `ℚ(x)`, which replaces `elemForm0` on the path
+    (`elemForm0` and its tests are kept).
+- `logDerivO`, `logDerivX` (the signed-off total wrapper: internal failure read as `no`) and
+  `expLogDerivX` (all three tops and the extended descent) are thin wrappers over these.
+- `logDeriv0` and the earlier Hermite-based producers were removed.
+- Tests pass unchanged in outcome (`ElemOracle`, `RunULog`, `RunU`, `ElemForm0(Cex)`), and the
+  40-case oracle check agrees 40/40.
+
+**3. Proved** (`Risch/Exp/Spec/Oracle{Defs,AB,C,D,No}.lean`; no `sorry`; the axiom audit passes
+on 4093 declarations).
+- Groups A–D were each proved by a fresh-context agent in its own scratch file against
+  statements written first (`~/scratch/p11a-no/Statements.lean`). Each statement was copied
+  character for character, and each file was verified here (no errors, no `sorry`, only the
+  standard axioms):
+  - A–B (`OracleAB`): `lvlToRat_lawful`, `intOfG_sound`/`_int`, `polyLogDeriv_prim`/`_exp`,
+    `polyPart_add`/`_intMul`, `polyPart_logDeriv_natDegree`;
+  - C (`OracleC`): `stripG_not` (any `tp`), `stripG_some`, `stripG_add_C`;
+  - D (`OracleD`): `candG_correct` (Lemma 7.3.1, p.251).
+- E (`OracleNo`, the assembly, by me):
+  - `logDerivO_not`: P9b's `no`/`none` are correct on log towers; no regularity is needed;
+  - `logDerivO_yes`;
+  - `expLogDerivX_no`: at the base, at a log top **including the extended descent**, and at an
+    exp top;
+  - `expLogDerivX_yes`;
+  - the regularity bridges: `hnc_of_regular`, `hN_base`, `hN_log`, `hN_exp_model` (Thm 5.1.2),
+    and `not_radical_of_regular_exp`.
+- **Signed-off statements now proved**, under their signed-off names and binders:
+  `Risch.Exp.logDerivX_correct`, `Risch.Exp.expLogDerivX_correct`, `Risch.Exp.expLogDerivX_zero`.
+- **The extended descent is proved**, so it stays as implemented (the lead's fallback to
+  `undecided` is not needed). `notes/paper-notes.md` is updated.
+- `notes/lemma-map.md`: rows RISCH-75–77.
+
+**Not done in (3) yet:**
+- `expLogDerivX_base_decided` (with `hb`);
+- `rdeX`/`runU` soundness and totality (`rdeX_no`, `rdeX_undecided`, `rdeX_ne_err`, `runU_*`),
+  `rde_baseChange`, `rdeLog`'s stages (agreement for `boundPrimX`/`cancelPrimStageX`, their specs),
+  `derivX_spec`, and the `expLogStage` lemmas;
+- then (4), the switch of `risch`, and (5), P11-iff.
+
 ## P11a status 3 (2026-11-04): (1) RDEs at a log level below an exp step, the exp fuzz set, (2) Lemma 7.3.1
 
 Lead (2026-11-04): continue P11a in order (1)–(5); after (1), a differential fuzz set on exp towers.
@@ -13407,9 +13472,12 @@ theorem expLogDerivX_correct (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegu
     | .no => ¬ IsExpLogDerivElt η α
     | .undecided => True := sorry
 
-/-- **Decided at the base** (`j = 0`), for regular `η`. -/
+/-- **Decided at the base** (`j = 0`), for regular `η = Db` (an exp step's `Dθ/θ`). `hb` added
+under the standing authorization (ADR 0005 "P11a status 4"; counterexample without it:
+`Test/BaseDecidedCex.lean`, `η = 1/(x² − 2)`). -/
 theorem expLogDerivX_base_decided (η α : Lvl 0)
-    (hη : letI : Differential (Lvl 0) := ⟨Tower.base.D⟩; ¬ IsLogDerivRadical η) :
+    (hη : letI : Differential (Lvl 0) := ⟨Tower.base.D⟩; ¬ IsLogDerivRadical η)
+    (hb : ∃ b : Lvl 0, η = Tower.base.D b) :
     expLogDerivX Tower.base η α ≠ .undecided := sorry
 
 /-! ## 7. The exp step, the run, and the headlines -/

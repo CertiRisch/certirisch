@@ -14,8 +14,9 @@ At a log level `K(t)`, `Dt = η₀ ∈ K` (primitive), the RDE `Dy + f·y = g` n
 
 **Model** (`k[X]`): `boundPrim`, `cancelPrimLoop`, `cancelPrimStage`. **Executable**:
 `boundPrimX`, `cancelPrimLoopX`, `cancelPrimStageX`, with agreement `boundPrimX_agree`,
-`cancelPrimStageX_agree`. **Oracles at `ℚ(x)`**: `logDeriv0` (`α = Dz/z`), and integer limited
-integration through P10's `limitedIntegrateX` (`intLimOf`).
+`cancelPrimStageX_agree`. **Oracle**: integer limited integration through P10's
+`limitedIntegrateX` (`intLimOf`). P9b is `logDerivX` (`Risch/Exp/Driver.lean`, on
+`Risch/Exp/OracleCore.lean`).
 -/
 
 namespace Risch.Exp
@@ -152,26 +153,6 @@ end Exec
 
 /-- The derivation of `ℚ(x)`. -/
 local instance : Differential (Lvl 0) := ⟨Tower.base.D⟩
-
-/-- **`α = Dz/z` in `ℚ(x)`?** (P9b at level 0): no polynomial and no non-simple part, integer
-residues; `z = ∏ gcd(d, a − n·d′)ⁿ` is built and **checked**. Returns `none` only if an internal
-check fails (never a wrong `no`: the residues are found by the complete root finder when the fast
-one misses any). -/
-def logDeriv0 (α : Lvl 0) : Option (LogDerivAns (Lvl 0)) :=
-  let p := parts0 α
-  if p.1 ≠ 0 ∨ p.2.1 ≠ 0 then some .no else
-  let a := p.2.2.1
-  let d := p.2.2.2
-  if d.natDegree = 0 then (if α = 0 then some (.yes 1) else some .no) else
-  let R := rtResultantF a (CompPoly.CPolynomial.derivative d) d
-  let Rq := CompPoly.CPolynomial.divR R (CompPoly.CPolynomial.gcdU R (CompPoly.CPolynomial.derivative R))
-  let fast := Poly.fastRationalRoots Rq
-  let rts := if fast.length = Rq.natDegree then fast else Poly.rationalRoots Rq
-  if rts.length ≠ Rq.natDegree ∨ rts.any (fun n => n.den ≠ 1) then some .no else
-  let fac (n : ℚ) : Lvl 0 :=
-    Run.ofP (CompPoly.CPolynomial.gcdU d (a - CompPoly.CPolynomial.C n * CompPoly.CPolynomial.derivative d))
-  let z : Lvl 0 := rts.foldl (fun (acc : Lvl 0) (n : ℚ) => acc * fac n ^ n.num) 1
-  if z ≠ 0 ∧ α = Tower.base.D z / z then some (.yes z) else none
 
 /-- **Integer limited integration** `α = m·β + Dz`, `m ∈ ℤ` (`IntLimAns`), through P10's
 `limitedIntegrateX` (`α = Dz + c·β`; `c` is unique when `β` is not a derivative, so a non-integer
