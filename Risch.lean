@@ -105,6 +105,7 @@ import Risch.Run.Residue
 import Risch.Run.Risch
 import Risch.Run.Question
 import Risch.Exp.Stages
+import Risch.Exp.Cancel
 import Risch.Run.RischSound
 import Risch.Run.RootSum
 import Risch.Run.Run
