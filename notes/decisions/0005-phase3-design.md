@@ -3552,8 +3552,10 @@ Inside `dynGcd`, the Euclidean remainder steps over `K[z]/(R)`, `K = ℚ(x)`:
 - step 2: did not finish in **14 minutes** (stopped; the run's 15-minute total minus steps 0–1).
 
 This is the same coefficient swell as the resultant's (status 12), now in the log-part
-producer's dynamic-evaluation gcd. Cases 10, 11, 17 and 26 were not profiled; they share the
-shape (degree-6 denominators over `ℚ(x)`).
+producer's dynamic-evaluation gcd. Cases 10, 11, 17 and 26 were not timed. Each contains
+root-sum terms such as `1/(t² − 2)`, whose residues are irrational, so each runs the same
+`dynGcd` path. Case 26 (not elementary because of its polynomial part `t/(x − 1)`) reaches IPP
+only after the log part.
 
 **A fix is not a swap.** `dynGcd`, `unitTest` and `rootSumsB` are the (b′) producer. Its outputs
 are checked (`rootOkG`), so soundness does not depend on it, but **totality** does. `dynGcd_spec`,
