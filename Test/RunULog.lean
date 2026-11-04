@@ -6,7 +6,7 @@ import Risch
 * The stages (`Risch/Exp/LogLevel.lean`): `cancelPrimStageX` on honest inputs and on forged
   oracle answers (a wrong `z`, a wrong or too-high `p`, a wrong level-below solution), and
   `boundPrimX`.
-* P9b (`logDeriv0`, `logDerivT` at a log level): honest yes/no, and non-integer residues.
+* P9b (`logDeriv0`, `logDerivO` at a log level): honest yes/no, and non-integer residues.
 * The run `runU` on `ℚ(x)(log x)(eˣ)` (it answered `internalError` before):
   - `∫ log x · eˣ` is **no**; `∫ eˣ/x` is **no**; `∫ eˣ/log x` is **no**;
   - `∫ (log x + 1/x)·eˣ = eˣ log x` is `int`, and `∫ (log² x + 2 log x/x)·eˣ = eˣ log² x`;
@@ -86,14 +86,14 @@ def x0 : Lvl 0 := Lvl.x 0
 def TL : Tower 1 := Tower.base.snoc (.log x0 (Lvl.x_ne_zero 0))
 def L : Lvl 1 := Lvl.t 0
 def X : Lvl 1 := Lvl.up x0
-#guard sm (logDerivT TL (1 / (X * L))) = "yes"                    -- D(log x)/log x
-#guard sm (logDerivT TL (1 / X + 2 / (X * L))) = "yes"            -- z = x·log² x
-#guard sm (logDerivT TL (-3 / (X * L) + 2 * X / (X ^ 2 + 1))) = "yes"
-#guard sm (logDerivT TL (1 / (2 * X * L))) = "no"                 -- residue 1/2
-#guard sm (logDerivT TL (1 / L)) = "no"                           -- residue x, not constant
-#guard sm (logDerivT TL L) = "no"                                 -- polynomial part in t
-#guard sm (logDerivT TL (1 / (X * L ^ 2))) = "no"                 -- non-simple part
-#guard sm (logDerivT TL (1 / (2 * X))) = "no"                     -- the level below says no
+#guard sm (logDerivO TL (1 / (X * L))) = "yes"                    -- D(log x)/log x
+#guard sm (logDerivO TL (1 / X + 2 / (X * L))) = "yes"            -- z = x·log² x
+#guard sm (logDerivO TL (-3 / (X * L) + 2 * X / (X ^ 2 + 1))) = "yes"
+#guard sm (logDerivO TL (1 / (2 * X * L))) = "no"                 -- residue 1/2
+#guard sm (logDerivO TL (1 / L)) = "no"                           -- residue x, not constant
+#guard sm (logDerivO TL L) = "no"                                 -- polynomial part in t
+#guard sm (logDerivO TL (1 / (X * L ^ 2))) = "no"                 -- non-simple part
+#guard sm (logDerivO TL (1 / (2 * X))) = "no"                     -- the level below says no
 
 /-! ### `runU` on `ℚ(x)(log x)(eˣ)` -/
 

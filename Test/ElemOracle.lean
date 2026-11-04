@@ -3,7 +3,7 @@ import Risch
 /-!
 # P11a (2): the element-form oracle above level 0 (Lemma 7.3.1, p.251–253)
 
-`expLogDerivT T η α` answers `α = m·η + Dz/z` (`m ∈ ℤ`, `z ∈ Lvl n*`; S31):
+`expLogDerivX T η α` answers `α = m·η + Dz/z` (`m ∈ ℤ`, `z ∈ Lvl n*`; S31):
 * Bronstein's Example 7.3.1 (p.254): candidate `M = 3`; `f − 3w` has residue `1/2`, so with `n = 1`
   the answer is **no** (the book's solution has `n = 2`);
 * yes instances with the candidate from both of the lemma's branches (`deg q > 0`, and the
@@ -34,7 +34,7 @@ def sm {k : Type} : ExpLogDerivAns k → String
 /-- The answer, and a `yes` checked by substitution in `T`. -/
 def chk {n : ℕ} (T : Tower n) (η α : Lvl n) : String :=
   letI : Differential (Lvl n) := ⟨T.D⟩
-  let a := expLogDerivT T η α
+  let a := expLogDerivX T η α
   if yesOkX η α a then sm a else "UNCHECKED"
 
 -- Example 7.3.1 (p.254): `t = log x`, `η = Dθ/θ = −1/(x t²)`
@@ -65,12 +65,20 @@ def ηD : Lvl 1 := TL.D (t + X)
 #guard chk T1 (2 * X) (-1 / 2) = "undecided"
 #guard chk T1 (2 * X) 0 = "yes 0"
 
+-- `α = 0` at the base for every `η` (`expLogDerivX_zero`): before this was decided first, `elemForm0`
+-- answered `undecided` for `η` with zero polynomial and non-simple parts (`η = 0`, `1/(x² − 2)`)
+#guard chk T0 0 0 = "yes 0"
+#guard chk T0 (1 / (x ^ 2 - 2)) 0 = "yes 0"
+-- but `α ≠ 0` with such an `η` is still `undecided` (`elemForm0`'s first exit; no caller asks it,
+-- since an exp step's `η = Db` has a polynomial or non-simple part)
+#guard chk T0 (1 / (x ^ 2 - 2)) 1 = "undecided"
+
 -- P9b at an exp level
 def lsm {k : Type} : Option (LogDerivAns k) → String
   | some (.yes _) => "yes" | some .no => "no" | none => "none"
-#guard lsm (logDerivExp T0 x (expLogDerivT T0) (2 + 3 * (t + 1) / (t + X) + 1 / X)) = "yes"
-#guard lsm (logDerivExp T0 x (expLogDerivT T0) (1 / t)) = "no"
-#guard lsm (logDerivExp T0 x (expLogDerivT T0) (1 / 2)) = "no"
-#guard lsm (logDerivExp T0 x (expLogDerivT T0) (1 / (t + X) ^ 2)) = "no"
+#guard lsm (logDerivExp T0 x (expLogDerivX T0) (2 + 3 * (t + 1) / (t + X) + 1 / X)) = "yes"
+#guard lsm (logDerivExp T0 x (expLogDerivX T0) (1 / t)) = "no"
+#guard lsm (logDerivExp T0 x (expLogDerivX T0) (1 / 2)) = "no"
+#guard lsm (logDerivExp T0 x (expLogDerivX T0) (1 / (t + X) ^ 2)) = "no"
 
 end Risch.Test.ElemOracle

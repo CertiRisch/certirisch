@@ -22,11 +22,13 @@ provenance equations P2 and P3 hold **by definition**:
   `boundExpX` (questions answered by `elemOracle`), SPDE, then NoCancel1 (`deg b ≥ 1`),
   `cancelExpStageX` (`b ∈ K*`) or `cancelExpZeroX` (`b = 0`), with the level-below RDE and
   derivative oracles from the recursion;
-* a log level: not in P11a's drivers yet (`err`; P9's off-path stages, ADR P11.12 M-1).
+* log level `K(t)`, `Dt = Du/u` (below every exp step; P9's off-path stages, ADR P11a status 3):
+  weak normalization, normal denominator, `boundPrimX` (p.198; oracles `intLimOf` and P9b
+  `logDerivO`), SPDE, then NoCancel1, `cancelPrimStageX` (p.212) or `intPolyPrim` (`b = 0`).
 
 A computed solution is **checked by substitution** before `rdeX` returns it. `elemOracle`
-decides at `j = 0` (`elemForm0`); at `j ≥ 1` (Lemma 7.3.1's heuristic, not written yet) it
-answers `undecided`.
+(`expLogDerivX`) decides at `j = 0` (`elemForm0`); at `j ≥ 1` it runs Lemma 7.3.1's heuristic
+(p.251–253, `lemma731`) and answers `undecided` only at p.253's "failed" exit at an exp top.
 -/
 
 namespace Risch.Exp
@@ -198,10 +200,16 @@ def logDerivLog {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
 
 /-- **P9b on a log tower** (the level below a log level is a log tower): `logDeriv0` at `ℚ(x)`,
 `logDerivLog` at each log step; not needed (`none`) at an exp step. -/
-def logDerivT : {n : ℕ} → Tower n → Lvl n → Option (LogDerivAns (Lvl n))
+def logDerivO : {n : ℕ} → Tower n → Lvl n → Option (LogDerivAns (Lvl n))
   | 0, .base => logDeriv0
-  | _, .snoc T' (.log u hu) => logDerivLog T' u hu (logDerivT T')
+  | _, .snoc T' (.log u hu) => logDerivLog T' u hu (logDerivO T')
   | _, .snoc _ (.exp _) => fun _ => none
+
+/-- **P9b, the signed-off interface** (`logDerivX`, P11 design): `logDerivO`'s answer, with an
+internal failure (`none`) read as `no`. That `none` does not occur on regular log towers is part of
+`logDerivX_correct` (P11a item (3)). -/
+def logDerivX {n : ℕ} (T : Tower n) (α : Lvl n) : LogDerivAns (Lvl n) :=
+  (logDerivO T α).getD .no
 
 /-- A constant of `Lvl n` read as an integer, if it is one. -/
 def intOf {n : ℕ} (s : Lvl n) : Option ℤ :=
@@ -302,13 +310,13 @@ def logDerivExp {n : ℕ} (T' : Tower n) (b0 : Lvl n)
 the tower: `elemForm0` at `ℚ(x)`; above, Lemma 7.3.1's candidate `M` and then `IsLogDerivElt
 (α − M·η)` (P9b at a log or exp level). p.253's "failed" is `undecided`, except the p.252 descent
 at a log top when `η, α` lie one level down. `α = 0` is decided (`yes 0 1`). -/
-def expLogDerivT : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns (Lvl n)
-  | 0, .base => elemForm0
+def expLogDerivX : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns (Lvl n)
+  | 0, .base => fun η α => if α = 0 then .yes 0 1 else elemForm0 η α
   | _, .snoc T' (.log u hu) => fun η α =>
     if α = 0 then .yes 0 1 else
     match lemma731 T' false η α with
     | some (some M) =>
-      match logDerivLog T' u hu (logDerivT T') (α - (M : Lvl _) * η) with
+      match logDerivLog T' u hu (logDerivO T') (α - (M : Lvl _) * η) with
       | some (.yes z) => .yes M z
       | some .no => .no
       | none => .undecided
@@ -318,7 +326,7 @@ def expLogDerivT : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns 
       -- (`stripLog`) is `m·η + Dc/c` in `k`: the question one level down
       match inBelow η, stripLog T' u α with
       | some η', some (some (z₁, r)) =>
-        match expLogDerivT T' η' r with
+        match expLogDerivX T' η' r with
         | .yes m c =>
           letI : Differential (Lvl _) := ⟨T'.D⟩
           let z : Lvl (_ + 1) := toL (Frac.C c * z₁)
@@ -332,7 +340,7 @@ def expLogDerivT : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns 
     if α = 0 then .yes 0 1 else
     match lemma731 T' true η α with
     | some (some M) =>
-      match logDerivExp T' b0 (expLogDerivT T') (α - (M : Lvl _) * η) with
+      match logDerivExp T' b0 (expLogDerivX T') (α - (M : Lvl _) * η) with
       | some (.yes z) => .yes M z
       | some .no => .no
       | none => .undecided
@@ -340,7 +348,7 @@ def expLogDerivT : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns 
     | none => .undecided
 
 /-- The element-form oracle at an exp step over `T'` (P11a (2): Lemma 7.3.1 above level 0). -/
-def elemOracle {n : ℕ} (T' : Tower n) (η α : Lvl n) : ExpLogDerivAns (Lvl n) := expLogDerivT T' η α
+def elemOracle {n : ℕ} (T' : Tower n) (η α : Lvl n) : ExpLogDerivAns (Lvl n) := expLogDerivX T' η α
 
 /-- **The RDE over `ℚ(x)`** (`D = d/dx`). -/
 def rdeBase (f g : Lvl 0) : RdeOutX Tower.base :=
@@ -501,7 +509,7 @@ def rdeLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) : Rde
     let o1 : Option (IntLimAns (Lvl n)) :=
       if b ≠ 0 ∧ (b.natDegree : ℤ) = a.natDegree - 1 then intLimOf T' r₁ η₀ else some .no
     let oL : Option (LogDerivAns (Lvl n)) :=
-      if b ≠ 0 ∧ b.natDegree = a.natDegree then logDerivT T' r₁ else some .no
+      if b ≠ 0 ∧ b.natDegree = a.natDegree then logDerivO T' r₁ else some .no
     match o1, oL with
     | some ans1, some ansL =>
       let o2 : Option (IntLimAns (Lvl n)) := match ansL with
@@ -521,7 +529,7 @@ def rdeLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) : Rde
             | none => .reject
           else if b.natDegree = 0 then
             let β := b.coeff 0
-            match logDerivT T' β with
+            match logDerivO T' β with
             | none => .reject
             | some ansb =>
               let intAns : Option (Option (Poly (Lvl n))) := match ansb with
