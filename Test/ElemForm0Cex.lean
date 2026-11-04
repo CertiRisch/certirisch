@@ -73,9 +73,13 @@ lemma rf_int (m : ℤ) : rf (m : Lvl 0) = (m : RatFunc ℚ) := Frac.toRF_intCast
 lemma rf_nat (m : ℕ) : rf (m : Lvl 0) = (m : RatFunc ℚ) := Frac.toRF_natCast m
 lemma rf_pow (a : Lvl 0) (n : ℕ) : rf (a ^ n) = rf a ^ n := Frac.toRF_npow a n
 
-/-- **But `α` is in element form**: `α = 1·Dx + Dz/z`, `z = x·(x−1)^(1+P)`. -/
-theorem holds : IsExpLogDerivElt (1 : Lvl 0) α := by
-  refine ⟨1, x * (x - 1) ^ (1 + P), ?_, ?_⟩
+/-- `α` with `P` replaced by any `N`. -/
+def αN (N : ℕ) : Lvl 0 := 1 + 1 / x + ((1 + N : ℕ) : Lvl 0) / (x - 1)
+
+/-- **But `α` is in element form**, for every `N` (so no computation with `P`'s 843 digits):
+`α = 1·Dx + Dz/z`, `z = x·(x−1)^(1+N)`. (so no computation with `P`'s 843 digits): the input is in element form. -/
+theorem holds_gen (N : ℕ) : IsExpLogDerivElt (1 : Lvl 0) (αN N) := by
+  refine ⟨1, x * (x - 1) ^ (1 + N), ?_, ?_⟩
   · have hX : (RatFunc.X : RatFunc ℚ) ≠ 0 := RatFunc.X_ne_zero
     have hX1 : (RatFunc.X : RatFunc ℚ) - 1 ≠ 0 := by
       intro h
@@ -90,22 +94,24 @@ theorem holds : IsExpLogDerivElt (1 : Lvl 0) α := by
       intro h
       have := congrArg RatFunc.intDegree (sub_eq_zero.mp h)
       simp at this
-    have e : rf α = rf ((1 : Lvl 0) + Tower.base.D (x * (x - 1) ^ (1 + P)) /
-        (x * (x - 1) ^ (1 + P))) := by
+    have e : rf (αN N) = rf ((1 : Lvl 0) + Tower.base.D (x * (x - 1) ^ (1 + N)) /
+        (x * (x - 1) ^ (1 + N))) := by
       rw [rf_add, rf_div, rf_D, rf_mul, rf_pow, rf_sub, rf_x, rf_one]
-      simp only [α, rf_add, rf_div, rf_one, rf_nat, rf_sub, rf_x]
+      simp only [αN, rf_add, rf_div, rf_one, rf_nat, rf_sub, rf_x]
       rw [Derivation.leibniz, Derivation.leibniz_pow, map_sub, deriv_X,
         Derivation.map_one_eq_zero]
       simp only [smul_eq_mul, sub_zero, mul_one]
-      have hn : (1 + P : ℕ) = P + 1 := by omega
+      have hn : (1 + N : ℕ) = N + 1 := by omega
       rw [hn, pow_succ]
       simp only [Nat.add_sub_cancel]
       field_simp
       push_cast
       ring
     have e2 := rf_injective e
-    show α = ((1 : ℤ) : Lvl 0) * 1 + Tower.base.D (x * (x - 1) ^ (1 + P)) / (x * (x - 1) ^ (1 + P))
+    show αN N = ((1 : ℤ) : Lvl 0) * 1 + Tower.base.D (x * (x - 1) ^ (1 + N)) / (x * (x - 1) ^ (1 + N))
     rw [e2, Int.cast_one, one_mul]
+
+theorem holds : IsExpLogDerivElt (1 : Lvl 0) α := holds_gen P
 
 #print axioms holds
 
