@@ -3465,6 +3465,25 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 9 (2026-11-03): revision of two signed-off statements (lead's decision, option 1)
+
+**Found false during the proofs:** `dynGcd_ne_fail` and `rootSumsB_isSome` as signed off in
+Appendix I v2 (arbitrary `a`, `B`). Counterexample at `Lvl 0`: `R = z − 1` (monic, degree 1,
+squarefree), `d = t² + 1` (monic, degree 2), `a = t³`, `B = 0`, fuel `deg d + 2 = 4`:
+`dynGcd` returns `fail` and `rootSumsB` returns `none`. When `deg a > deg d` the first Euclid step
+only swaps the operands, and the remainder sequence `t² + 1, −t, 1, 0` needs one more step than
+the fuel. **Controls:** fuel 5 succeeds; inputs of the call-site shape (`deg a, deg B < deg d`)
+succeed at fuel 4. Permanent test: `Test/P10cProducer.lean` (flipping its guard makes it fail).
+The run is unaffected: at the only call site `a` is a remainder modulo `d` and `B = Dd` with `d`
+monic in a primitive extension, so both have degree below `deg d`.
+
+**Revision (lead, 2026-11-03, option 1):** both statements gain the hypotheses
+`a.natDegree < d.natDegree` and `B.natDegree < d.natDegree`; the definitions are unchanged. The
+hypotheses are proved at the call site (`residueInputsX` for `a`; the degree drop of `Dd` for
+monic `d`).
+
+**Process:** CLAUDE.md checklist item 2 now also covers inputs outside the call-site shape.
+
 ## P10c status 8 (2026-11-03): implementation, first merge (merge conditions met)
 
 Branch `p10c-impl`. **Merge conditions of status 7, all met:** T-1, T-2, T-3 exist and pass

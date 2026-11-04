@@ -139,6 +139,11 @@ review, and include the results in the ADR:
    `#guard`), not only a stated reason: a reason alone is how a wrong
    row slips through (P8 review 2: "`a = b = 0` in SPDE" was argued safe
    and was not).
+   Item 2 also covers inputs outside the call-site shape: when a
+   statement is more general than its uses (e.g. arbitrary a, B where
+   callers pass a remainder mod d), test it on inputs that violate the
+   call-site invariants. Either the generality holds, or the statement
+   needs the invariant as a hypothesis.
 3. **Honest-input controls.** For every "no" or reject exit, a test
    with an ordinary or solvable input showing it is *not* rejected
    (e.g. `Dy = −1/x²` must not reach reject).

@@ -17,6 +17,12 @@ import Risch
 - **T-3 (review Q2).** Leaf-verifier forgeries, rejected by `rootOkG`: a leaf with the other
   leaf's `S`, and one leaf's `S` and evidence on the whole `rest`. **Control:** the honest leaves
   pass.
+- **The `dynGcd` fuel counterexample (ADR 0005 P10c status 9).** `dynGcd_ne_fail` and
+  `rootSumsB_isSome` as first signed off (arbitrary `a`, `B`) are false: `R = z − 1`, `d = t² + 1`,
+  `a = t³`, `B = 0` gives `fail` at fuel `deg d + 2 = 4` (the remainder sequence needs one more
+  step when `deg a > deg d`), and `rootSumsB` is `none`. **Controls:** fuel 5 succeeds;
+  call-shaped inputs (`deg a, deg B < deg d`) succeed at fuel 4. The statements now assume
+  `deg a < deg d`, `deg B < deg d`.
 - **Factor witnesses (rule 9b; ADR 0005 Appendix I v2 §10).** Honest and non-monic (L-2)
   witnesses are accepted; empty, zero, unit, constant, repeated, extra and wrong-product ones are
   rejected and fall back to `[rest]`.
@@ -148,5 +154,24 @@ def okAll (rs : List (RootSumG (Frac ℚ))) : List Bool :=
 #guard restQ (rest₁ * (zQ - CPolynomial.C 3)) = rest₁
 #guard readMonic (K := ℚ) (CPolynomial.C 2 * rest₁) = some rest₁
 #guard readMonic (K := ℚ) (CPolynomial.C 5) = some 1
+
+/-! ## The `dynGcd` fuel counterexample (status 9) -/
+
+def tP : Poly ℚ := CPolynomial.X
+def dF : Poly (Lvl 0) := CPolynomial.X ^ 2 + 1
+def aF : Poly (Lvl 0) := CPolynomial.X ^ 3
+def RF : Poly ℚ := tP - CPolynomial.C 1
+
+def isFail (r : DynGcd (Lvl 0)) : Bool := match r with | .fail => true | _ => false
+
+-- the counterexample: all hypotheses of the first statements hold, the run fails
+#guard RF.leadingCoeff == 1 && RF.natDegree == 1 && dF.natDegree == 2 && aF.natDegree == 3
+#guard isFail (dynGcd (K := Lvl 0) RF (dF.natDegree + 2) (tConst dF) (tRT (toK (Lvl 0) RF) aF 0))
+#guard (letI : Differential (Lvl 0) := ⟨(Tower.base).D⟩
+  (rootSumsB (1 : Lvl 0) aF 0 dF RF.natDegree RF).isNone)
+-- controls: one more fuel succeeds; call-shaped inputs (`deg a, deg B < deg d`) succeed at fuel 4
+#guard !isFail (dynGcd (K := Lvl 0) RF (dF.natDegree + 3) (tConst dF) (tRT (toK (Lvl 0) RF) aF 0))
+#guard !isFail (dynGcd (K := Lvl 0) RF (dF.natDegree + 2) (tConst dF)
+  (tRT (toK (Lvl 0) RF) CPolynomial.X (CPolynomial.C 2 * CPolynomial.X)))
 
 end Risch.Test.P10cProducer
