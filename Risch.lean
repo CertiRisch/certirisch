@@ -74,6 +74,11 @@ import Risch.Run.NdWitSpec
 import Risch.Run.PipeTotal
 import Risch.Run.PipelineTotal
 import Risch.Run.ParamAnsTotal
+import Risch.Run.ProducerSpec
+import Risch.Run.SideSpec
+import Risch.Run.Core2
+import Risch.Run.UnitTestTotal
+import Risch.Run.SqfreeSpec
 import Risch.Run.Liou
 import Risch.Run.Map
 import Risch.Run.ParamAns
