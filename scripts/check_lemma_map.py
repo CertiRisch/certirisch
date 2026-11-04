@@ -19,8 +19,23 @@ Backticked text that is not a name (contains spaces, `/`, or operators, or is a 
 with neither `.` nor `_`, such as `K` or `todo`) is ignored. Planned names in a `proved`
 row must not be backticked as names; write them in prose or mark the row otherwise.
 
+Further checks (added for the v0.5 review):
+
+3. **Headlines.** Every headline theorem must be named by some `proved` row: `risch_sound`,
+   `risch_correct_logTower`, `risch_ne_unknown_of_logTower`, and every `theorem` (not `lemma`)
+   declared in `Risch/Examples/*.lean` (found by parsing those files, namespaces included).
+   A missing headline is an error.
+4. **Superseded rows.** A row whose status starts with `` `superseded` `` must name what replaced
+   it: an ID of a `proved` row of the map (written `→ ID`), or a `Risch.` declaration in the
+   audit. Otherwise it is an error.
+5. **Stale `todo` rows.** A `todo` row whose backticked `Risch.` name now exists in the audit, or
+   whose final name component is the final component of an audited declaration, gets a
+   **warning** (not an error): the row may be done or superseded.
+
 `--audit FILE` reads saved output of `lake env lean Test/Axioms.lean` (the format
-`scripts/check_axioms.sh` parses); without it the script runs that file. The self-test is
+`scripts/check_axioms.sh` parses); without it the script runs that file. `--examples-dir DIR`
+and `--headline NAME` (repeatable; replaces the default list) exist for the self-test. The
+self-test is
 `scripts/test_check_lemma_map.py`.
 """
 
@@ -66,14 +81,45 @@ def namespaces(qualified):
     return [".".join(parts[:i]) for i in range(len(parts) - 1, 0, -1)]
 
 
-def rows(path):
+HEADLINES = ["Risch.risch_sound", "Risch.risch_correct_logTower",
+             "Risch.risch_ne_unknown_of_logTower"]
+
+
+def all_rows(path):
+    """(line, id, lean-name cell, status cell) for every table row with an ID."""
     for i, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
         if not line.startswith("| "):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) < 3 or not cells[-1].startswith("`proved`"):
+        if len(cells) < 3 or set(cells[0]) <= set("-: ") or cells[0] == "ID":
             continue
-        yield i, cells[0], cells[-2]
+        yield i, cells[0], cells[-2], cells[-1]
+
+
+def rows(path):
+    for i, rid, cell, status in all_rows(path):
+        if status.startswith("`proved`"):
+            yield i, rid, cell
+
+
+def example_theorems(d):
+    """Qualified names of the `theorem`s declared in the `.lean` files of `d`."""
+    out = []
+    for f in sorted(Path(d).glob("*.lean")):
+        ns = []
+        for line in f.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"^namespace\s+(\S+)", line)
+            if m:
+                ns.append(m.group(1))
+                continue
+            m = re.match(r"^end\s+(\S+)\s*$", line)
+            if m and ns and ns[-1] == m.group(1):
+                ns.pop()
+                continue
+            m = re.match(r"^(?:@\[[^\]]*\]\s*)?(?:protected\s+)?theorem\s+([^\s:({\[]+)", line)
+            if m:
+                out.append(".".join(ns + [m.group(1)]))
+    return out
 
 
 def external_check(names):
@@ -108,11 +154,19 @@ def main():
     ap.add_argument("--map", default=str(ROOT / "notes" / "lemma-map.md"))
     ap.add_argument("--audit", default=None)
     ap.add_argument("--no-external", action="store_true")
+    ap.add_argument("--examples-dir", default=str(ROOT / "Risch" / "Examples"))
+    ap.add_argument("--headline", action="append", default=None)
     a = ap.parse_args()
     decls = load_audit(a.audit)
     errors = []
+    warnings = []
     external = {}  # name -> list of (line, id)
     nrows = 0
+    covered = set()  # audited declarations named by `proved` rows
+    proved_ids = set()
+    finals = {}  # final component -> audited declarations
+    for d in decls:
+        finals.setdefault(d.rsplit(".", 1)[-1], []).append(d)
     for ln, rid, cell in rows(a.map):
         nrows += 1
         context = []
@@ -130,6 +184,7 @@ def main():
                     errors.append(f"line {ln} ({rid}): `{tok}` depends on {sorted(bad)}")
                     continue
                 context.append(tok)
+                covered.add(tok)
                 named = True
                 continue
             cands = []
@@ -138,6 +193,7 @@ def main():
                     cands.append(ns + ("" if tok.startswith(".") else ".") + tok)
             hit = next((c for c in cands if c in decls), None)
             if hit is not None:
+                covered.add(hit)
                 bad = decls[hit] - ALLOWED
                 if bad:
                     errors.append(f"line {ln} ({rid}): `{tok}` (`{hit}`) depends on {sorted(bad)}")
@@ -149,16 +205,56 @@ def main():
             external.setdefault(tok, []).append((ln, rid))
         if not named:
             errors.append(f"line {ln} ({rid}): a `proved` row names no Risch. declaration")
+        else:
+            proved_ids.add(rid)
+    # superseded rows name their replacement; stale todo rows are flagged
+    all_ids = {rid for _, rid, _, _ in all_rows(a.map)}
+    nsup = 0
+    for ln, rid, cell, status in all_rows(a.map):
+        if status.startswith("`superseded`"):
+            nsup += 1
+            text = cell + " " + status
+            refs = re.findall(r"→\s*([A-Z]+-[0-9A-Za-z]+)", text)
+            names = [t for t in re.findall(r"`([^`]+)`", text) if t.startswith("Risch.")]
+            ok_ref = any(r in proved_ids for r in refs)
+            ok_name = any(n in decls and not (decls[n] - ALLOWED) for n in names)
+            for r in refs:
+                if r not in all_ids:
+                    errors.append(f"line {ln} ({rid}): superseded by `{r}`, which is not a row")
+            if not (ok_ref or ok_name):
+                errors.append(f"line {ln} ({rid}): a `superseded` row names no `proved` row "
+                              "(→ ID) and no audited Risch. declaration")
+        elif status.startswith("`todo`"):
+            for tok in re.findall(r"`([^`]+)`", cell):
+                if not tok.startswith("Risch.") or not is_name(tok):
+                    continue
+                if tok in decls:
+                    warnings.append(f"line {ln} ({rid}): `todo` row's planned name `{tok}` "
+                                    "exists in Risch/")
+                else:
+                    same = finals.get(tok.rsplit(".", 1)[-1], [])
+                    if same:
+                        warnings.append(f"line {ln} ({rid}): `todo` row's planned name `{tok}`: "
+                                        f"a declaration with the same final name exists "
+                                        f"({', '.join(sorted(same))})")
+    headlines = a.headline if a.headline is not None else HEADLINES
+    headlines = list(headlines) + example_theorems(a.examples_dir)
+    for h in headlines:
+        if h not in covered:
+            errors.append(f"headline `{h}` has no `proved` row naming it")
     if not a.no_external:
         for tok in sorted(external_check(set(external))):
             for ln, rid in external[tok]:
                 errors.append(f"line {ln} ({rid}): `{tok}` does not exist (#check failed)")
+    for w in warnings:
+        print("warning: " + w, file=sys.stderr)
     for e in errors:
         print("error: " + e, file=sys.stderr)
     if errors:
         sys.exit(1)
-    print(f"lemma-map check passed ({nrows} proved rows, {len(external)} external names"
-          f"{' not checked' if a.no_external else ' checked'})")
+    print(f"lemma-map check passed ({nrows} proved rows, {nsup} superseded rows, "
+          f"{len(headlines)} headlines checked, {len(warnings)} warnings, {len(external)} "
+          f"external names{' not checked' if a.no_external else ' checked'})")
 
 
 if __name__ == "__main__":
