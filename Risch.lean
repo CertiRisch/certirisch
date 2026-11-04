@@ -130,6 +130,7 @@ import Risch.Exp.Spec.ExpLevelSpec
 import Risch.Exp.Spec.LogLevelDriverSpec
 import Risch.Exp.Spec.WeakNormTotal
 import Risch.Exp.Spec.RdeX
+import Risch.Exp.Spec.RunU
 import Risch.Run.RischSound
 import Risch.Run.RootSum
 import Risch.Run.Run
