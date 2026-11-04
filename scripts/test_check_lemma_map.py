@@ -1,8 +1,11 @@
 """Self-test of scripts/check_lemma_map.py (run: python3 scripts/test_check_lemma_map.py).
 
-Fixture lemma maps and a fixture axiom audit under ~/scratch (CLAUDE.md rule 8). One positive
-control (qualified, relative and external names; a `todo` row naming a missing declaration is
-ignored) and seven negative controls, each of which must be rejected:
+Fixture lemma maps, a fixture axiom audit and a fixture `Examples/` directory under ~/scratch
+(CLAUDE.md rule 8). One positive control (qualified, relative and external names; headlines and
+example theorems covered; a `superseded` row pointing to a `proved` row; a `todo` row naming a
+missing declaration draws no warning; a `lemma` in `Examples/` is not required) and the negative
+controls below, each of which must be rejected (each fixture covers every headline except where
+the control removes one, so no headline error masks its own):
 
 1. a `proved` row naming a `Risch.` declaration that does not exist;
 2. a `proved` row naming a declaration that depends on `sorryAx`;
@@ -10,7 +13,17 @@ ignored) and seven negative controls, each of which must be rejected:
 4. a relative name that resolves to a `sorryAx` declaration;
 5. a `proved` row that names no `Risch.` declaration;
 6. an external (Mathlib-style) name that does not exist (`#check` fails);
-7. the native_decide auxiliary axiom.
+7. the native_decide auxiliary axiom;
+8. a headline (`risch_correct_logTower`) with no row;
+9. a headline named only by a `todo` row;
+10. an example theorem (a `theorem` in a nested namespace of `Examples/`) with no row;
+11. a `superseded` row naming nothing;
+12. a `superseded` row pointing to an ID that is not a row;
+13. a `superseded` row pointing only to a `todo` row.
+
+Warning controls (exit 0, warning printed): a `todo` row whose planned name exists; a `todo` row
+whose planned name's final component exists in another namespace. And no warning for a `todo`
+row naming a missing declaration.
 
 The real repository must pass.
 """
@@ -31,15 +44,33 @@ AUDIT = """'Risch.good' depends on axioms: [propext, Classical.choice, Quot.soun
 'Risch.Ns.bad_spec' depends on axioms: [propext, sorryAx]
 'Risch.bogus' depends on axioms: [sorryAx]
 'Risch.nd' depends on axioms: [Risch.nd._native.native_decide.ax_1_1]
-audited 6 declarations
+'Risch.risch_sound' depends on axioms: [propext]
+'Risch.risch_correct_logTower' depends on axioms: [propext]
+'Risch.risch_ne_unknown_of_logTower' depends on axioms: [propext]
+'Risch.ex_good' depends on axioms: [propext]
+'Risch.ex_helper' depends on axioms: [propext]
+'Risch.Sub.sub_ex' depends on axioms: [propext]
+audited 12 declarations
 """
+
+EXAMPLES = {
+    "Ex.lean": "namespace Risch\n\ntheorem ex_good : True := trivial\n\nlemma ex_helper : True := "
+               "trivial\n\nend Risch\n",
+    "Sub.lean": "namespace Risch.Sub\n\ntheorem sub_ex : True := trivial\n\nend Risch.Sub\n",
+}
+
+HL = ("| H-1 | x | y | `Risch.risch_sound`, `Risch.risch_correct_logTower`, "
+      "`Risch.risch_ne_unknown_of_logTower` | `proved` |\n")
+HLX = "| H-2 | x | y | `Risch.ex_good`, `Risch.Sub.sub_ex` | `proved` |\n"
 
 HEAD = "| ID | Paper | Source | Lean name | Status |\n|---|---|---|---|---|\n"
 
-GOOD = HEAD + (
+GOOD = HEAD + HL + HLX + (
     "| A-1 | x | y | `Risch.good`; `Risch.Ns.first` (`second_spec`, `.second_spec`); via "
     "Mathlib `mul_comm`; prose `K = ℚ`, `Test/X.lean`, `todo` | `proved` |\n"
     "| A-2 | x | y | `Risch.missing` | `todo` |\n"
+    "| A-3 | x | y | planned name old, replaced | `superseded` → A-1 |\n"
+    "| A-4 | x | y | replaced by `Risch.good` | `superseded` |\n"
 )
 
 BAD = {
@@ -55,6 +86,28 @@ BAD = {
     "external missing": ("| B-6 | x | y | `Risch.good`; `Mathlib.noSuchLemma_xyz` | `proved` |\n",
                          "#check failed"),
     "native_decide axiom": ("| B-7 | x | y | `Risch.nd` | `proved` |\n", "native_decide"),
+    "headline missing": ("| B-8 | x | y | `Risch.risch_sound`, `Risch.risch_ne_unknown_of_logTower`"
+                         " | `proved` |\n" + HLX,
+                         "headline `Risch.risch_correct_logTower` has no `proved` row"),
+    "headline only todo": ("| B-9 | x | y | `Risch.risch_sound`, `Risch.risch_ne_unknown_of_logTower`"
+                           " | `proved` |\n| B-9b | x | y | `Risch.risch_correct_logTower` | `todo` |\n"
+                           + HLX, "headline `Risch.risch_correct_logTower` has no `proved` row"),
+    "example theorem missing": (HL + "| B-10 | x | y | `Risch.ex_good` | `proved` |\n",
+                                "headline `Risch.Sub.sub_ex` has no `proved` row"),
+    "superseded names nothing": (HL + HLX + "| B-11 | x | y | replaced, see ADR | `superseded` |\n",
+                                 "names no `proved` row"),
+    "superseded to non-row": (HL + HLX + "| B-12 | x | y | `Risch.good` | `superseded` → ZZ-9 |\n",
+                              "which is not a row"),
+    "superseded to todo row": (HL + HLX + "| B-13a | x | y | `Risch.missing` | `todo` |\n"
+                               "| B-13 | x | y | old | `superseded` → B-13a |\n",
+                               "names no `proved` row"),
+}
+
+WARN = {
+    "todo name exists": ("| W-1 | x | y | `Risch.good` | `todo` |\n",
+                         "`todo` row's planned name `Risch.good` exists"),
+    "todo final name exists": ("| W-2 | x | y | `Risch.Other.first` | `todo` |\n",
+                               "same final name exists (Risch.Ns.first)"),
 }
 
 
@@ -72,18 +125,34 @@ def main():
     try:
         audit = d / "audit.txt"
         audit.write_text(AUDIT, encoding="utf-8")
+        ex = d / "Examples"
+        ex.mkdir()
+        for fn, text in EXAMPLES.items():
+            (ex / fn).write_text(text, encoding="utf-8")
+        common = ["--audit", str(audit), "--examples-dir", str(ex)]
         good = d / "good.md"
         good.write_text(GOOD, encoding="utf-8")
-        code, out = run(["--map", str(good), "--audit", str(audit)])
-        if code != 0:
-            print("FAIL positive control rejected:\n" + out)
+        code, out = run(["--map", str(good)] + common)
+        if code != 0 or "warning:" in out:
+            print("FAIL positive control rejected (or warned):\n" + out)
             fail = 1
         for name, (row, msg) in BAD.items():
             p = d / "bad.md"
-            p.write_text(HEAD + row, encoding="utf-8")
-            code, out = run(["--map", str(p), "--audit", str(audit)])
+            body = row if name.startswith(("headline", "example", "superseded")) else HL + HLX + row
+            p.write_text(HEAD + body, encoding="utf-8")
+            code, out = run(["--map", str(p)] + common)
             if code == 0 or msg not in out:
                 print(f"FAIL negative control '{name}' not rejected (or wrong message):\n{out}")
+                fail = 1
+            elif not name.startswith(("headline", "example")) and "error: headline" in out:
+                print(f"FAIL negative control '{name}': fixture misses a headline:\n{out}")
+                fail = 1
+        for name, (row, msg) in WARN.items():
+            p = d / "warn.md"
+            p.write_text(GOOD + row, encoding="utf-8")
+            code, out = run(["--map", str(p)] + common)
+            if code != 0 or msg not in out:
+                print(f"FAIL warning control '{name}' (exit {code}, or no warning):\n{out}")
                 fail = 1
         code, out = run([])
         if code != 0:
@@ -94,7 +163,7 @@ def main():
     if fail:
         sys.exit(1)
     print(f"check_lemma_map.py self-test passed (1 positive, {len(BAD)} negative controls, "
-          "repository map passes)")
+          f"{len(WARN)} warning controls, repository map passes)")
 
 
 if __name__ == "__main__":
