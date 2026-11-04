@@ -92,6 +92,7 @@ import Risch.Run.LogPartSpec
 import Risch.Run.RemPolySpec
 import Risch.Run.LogStageTotal
 import Risch.Run.LogStageBase
+import Risch.Run.RunTotal
 import Risch.Run.Liou
 import Risch.Run.Map
 import Risch.Run.ParamAns
