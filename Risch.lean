@@ -117,6 +117,7 @@ import Risch.Exp.Spec.CancelExpSpec
 import Risch.Exp.Spec.IntExpSpec
 import Risch.Exp.Spec.BoundSpec
 import Risch.Exp.Spec.SpecialDenomSpec
+import Risch.Exp.Spec.OracleNo
 import Risch.Run.RischSound
 import Risch.Run.RootSum
 import Risch.Run.Run
