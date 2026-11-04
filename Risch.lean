@@ -26,6 +26,7 @@ import Risch.Monomial.Liouville
 import Risch.Monomial.LogPart
 import Risch.Monomial.Normal
 import Risch.Monomial.ResidueCriterion
+import Risch.Monomial.RTSum
 import Risch.Monomial.ResultantMap
 import Risch.Monomial.Specialize
 import Risch.Monomial.Valuation
