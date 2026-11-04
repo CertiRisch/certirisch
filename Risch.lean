@@ -66,6 +66,14 @@ import Risch.Rde.Stage
 import Risch.Rde.WeakNorm
 import Risch.Run.Chain
 import Risch.Run.LimIntX
+import Risch.Run.LimIntXSpec
+import Risch.Run.IppTotal
+import Risch.Run.GcdWitSpec
+import Risch.Run.SplitWitSpec
+import Risch.Run.NdWitSpec
+import Risch.Run.PipeTotal
+import Risch.Run.PipelineTotal
+import Risch.Run.ParamAnsTotal
 import Risch.Run.Liou
 import Risch.Run.Map
 import Risch.Run.ParamAns
@@ -78,6 +86,7 @@ import Risch.Run.RischSound
 import Risch.Run.RootSum
 import Risch.Run.Run
 import Risch.Run.ToRat
+import Risch.Run.ToRatSpec
 import Risch.Run.S14
 import Risch.Run.Stages
 import Risch.Run.Witness

@@ -160,6 +160,161 @@ def logPartX [ToRat K] (η₀ : K) (a B d R : Poly K) :
   if rest.natDegree = 0 then some (logs, []) else
   (rootSumX η₀ a B d rest).map fun rs => (logs, [rs])
 
+/-! ### The (b′) producer (ADR 0005 P10c status 7, signed off): dynamic evaluation -/
+
+/-- `R` made monic (`0` stays `0`). -/
+def monicQ (R : Poly ℚ) : Poly ℚ := CPolynomial.C R.leadingCoeff⁻¹ * R
+
+/-- **Factor witness check** (P10.9 L-2): every factor nonconstant, and the product of the factors
+made monic is `rest`. A failed check discards the witness. -/
+def factorWitnessOk (rest : Poly ℚ) (Rs : List (Poly ℚ)) : Bool :=
+  decide (Rs ≠ []) && Rs.all (fun Ri => decide (1 ≤ Ri.natDegree)) &&
+    decide ((Rs.map monicQ).prod = rest)
+
+/-- The factors used: the checked witness made monic, else `[rest]`. -/
+def factorsOf (rest : Poly ℚ) (Rs : List (Poly ℚ)) : List (Poly ℚ) :=
+  if factorWitnessOk rest Rs then Rs.map monicQ else [rest]
+
+/-- The product of the linear factors of the rational roots. -/
+def linQ (rts : List ℚ) : Poly ℚ :=
+  rts.foldr (fun c acc => acc * (CPolynomial.X - CPolynomial.C c)) 1
+
+/-- What is left of `Rq` after its rational roots. -/
+def restQ (Rq : Poly ℚ) : Poly ℚ := CPolynomial.divR Rq (linQ (Poly.fastRationalRoots Rq))
+
+/-- The monic part of `R`, read in `ℚ[z]` (`none` if a coefficient is not read). -/
+def readMonic [ToRat K] (R : Poly K) : Option (Poly ℚ) :=
+  let cs := (List.range (R.natDegree + 1)).map fun i => ToRat.toRat? (R.coeff i / R.leadingCoeff)
+  if cs.any Option.isNone then none else
+    some (CPolynomial.ofArray (cs.map fun c => c.getD 0).toArray)
+
+/-- The result of a unit test. -/
+inductive UnitTest (K : Type) [Field K] [DecidableEq K] where
+  | unit (inv : Poly K)
+  | split (G H : Poly ℚ)
+  | fail
+
+/-- **The unit test** (`c` reduced modulo `R`): an extended gcd of `c` and `R` in `K[z]`. A constant
+gcd gives an inverse, **checked**; a non-constant gcd is made monic, read in `ℚ[z]`, and **checked**
+(L-3) to be a proper monic divisor with its cofactor. Anything else is `fail`. -/
+def unitTest [ToRat K] (R : Poly ℚ) (c : Poly K) : UnitTest K :=
+  let RK := toK K R
+  let x := xgcdUFuel (c.val.size + RK.val.size + 1) c RK 1 0 0 1
+  if x.1 = 0 then .fail else
+  if x.1.natDegree = 0 then
+    let inv := eRed RK (CPolynomial.C (x.1.coeff 0)⁻¹ * x.2.1)
+    if eRed RK (c * inv) = 1 then .unit inv else .fail
+  else
+    let gm := CPolynomial.C x.1.leadingCoeff⁻¹ * x.1
+    match readMonic gm with
+    | none => .fail
+    | some G =>
+      let H := CPolynomial.divR R G
+      if G.leadingCoeff = 1 ∧ 0 < G.natDegree ∧ G.natDegree < R.natDegree ∧ G * H = R then
+        .split G H
+      else .fail
+
+/-- The result of a dynamic-evaluation step: a value, or the first split met. -/
+inductive DynGcd (K : Type) [Field K] [DecidableEq K] where
+  | gcd (S : List (Poly K))
+  | split (G H : Poly ℚ)
+  | fail
+
+/-- The remainder of `p` by `q` over `K[z]/(R)`, leading coefficients unit-tested. -/
+def dynRem [ToRat K] (R : Poly ℚ) : ℕ → List (Poly K) → List (Poly K) → DynGcd K
+  | 0, _, _ => .fail
+  | fuel + 1, p, q =>
+    let p := tTrim p
+    let q := tTrim q
+    if p.length < q.length then .gcd p else
+    match q.getLast? with
+    | none => .fail
+    | some lq =>
+      match unitTest R lq with
+      | .unit li =>
+        let c := eRed (toK K R) (p.getLastD 0 * li)
+        dynRem R fuel (tSubShift (toK K R) p q c (p.length - q.length)).dropLast q
+      | .split G H => .split G H
+      | .fail => .fail
+
+/-- **Euclid in `(K[z]/(R))[t]`** with unit-tested leading coefficients: the gcd made monic, or the
+first split. -/
+def dynGcd [ToRat K] (R : Poly ℚ) : ℕ → List (Poly K) → List (Poly K) → DynGcd K
+  | 0, _, _ => .fail
+  | fuel + 1, p, q =>
+    let q := tTrim q
+    if q = [] then
+      let p := tTrim p
+      match p.getLast? with
+      | none => .fail
+      | some lp =>
+        match unitTest R lp with
+        | .unit li => .gcd (p.map fun x => eRed (toK K R) (x * li))
+        | .split G H => .split G H
+        | .fail => .fail
+    else
+      match dynRem R (p.length + 1) p q with
+      | .gcd r => dynGcd R fuel q r
+      | .split G H => .split G H
+      | .fail => .fail
+
+variable [Differential K]
+
+/-- D5's evidence for a gcd `S` over `K[z]/(R)` (the second half of `rootSumX`). -/
+def rootSumOfS (η₀ : K) (R : Poly ℚ) (S : List (Poly K)) : Option (RootSumG (Frac K)) :=
+  letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+  let SF := tToZ S R.natDegree
+  let RF := toK (Frac K) R
+  let x := xgcdUFuel (SF.val.size + RF.val.size + 1) SF RF 1 0 0 1
+  let y := xgcdUFuel (R.val.size + R.val.size + 1) R (CPolynomial.derivative R) 1 0 0 1
+  if x.1 = 0 ∨ x.1.natDegree ≠ 0 ∨ y.1 = 0 ∨ y.1.natDegree ≠ 0 then none else
+  let P := CPolynomial.X * dz SF * x.2.1
+  some ⟨R, SF, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.1, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.2,
+    x.2.1, x.1.coeff 0, -x.2.2, 1, CPolynomial.modU P RF, CPolynomial.divR P RF⟩
+
+/-- **The (b′) root sums**: dynamic evaluation on `R`; on a split, recurse on both factors (fuel is
+the split depth; `deg R ≤ fuel` suffices). -/
+def rootSumsB [ToRat K] (η₀ : K) (a B d : Poly K) : ℕ → Poly ℚ → Option (List (RootSumG (Frac K)))
+  | 0, _ => none
+  | fuel + 1, R =>
+    match dynGcd R (d.natDegree + 2) (tConst d) (tRT (toK K R) a B) with
+    | .gcd S => (rootSumOfS η₀ R S).map fun rs => [rs]
+    | .split G H =>
+      match rootSumsB η₀ a B d fuel G, rootSumsB η₀ a B d fuel H with
+      | some l₁, some l₂ => some (l₁ ++ l₂)
+      | _, _ => none
+    | .fail => none
+
+/-- **The (b′) log part**: rational residues, then `rootSumsB` on each checked factor of `rest`. -/
+def logPartB [ToRat K] (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (a B d R : Poly K) :
+    Option (List (ℚ × Frac K) × List (RootSumG (Frac K))) :=
+  match readMonic R with
+  | none => none
+  | some Rm =>
+    let Rq := sqfreeQ Rm
+    let rts := Poly.fastRationalRoots Rq
+    let logs : List (ℚ × Frac K) := rts.map fun (c : ℚ) =>
+      (c, Frac.mk (RatFn.ofPoly (CPolynomial.gcdU d (a - CPolynomial.C (c : K) * B))))
+    let rest := restQ Rq
+    if rest.natDegree = 0 then some (logs, []) else
+    ((factorsOf rest (Rs rest)).mapM fun Ri => rootSumsB η₀ a B d Ri.natDegree Ri).map
+      fun rss => (logs, rss.flatten)
+
+/-- The stage's data `(a, B, d, R)`. -/
+def logInputs (η₀ : K) (f : Frac K) : Poly K × Poly K × Poly K × Poly K :=
+  let η : Poly K := CPolynomial.C η₀
+  let ghr := RatFn.hermiteReduceM η f.1
+  let qad := residueInputsX ghr.2.1
+  let B := Poly.polyDM η qad.2.2
+  (qad.2.1, B, qad.2.2, rtResultantM qad.2.1 B qad.2.2)
+
+/-- The remainder after Hermite and the log part. -/
+def logRem (η₀ : K) (f : Frac K) (logs : List (ℚ × Frac K)) (roots : List (RootSumG (Frac K))) :
+    Frac K :=
+  letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+  let v₀ := Frac.mk (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).1
+  f - v₀′ - (logs.map fun cu => (cu.1 : Frac K) * (cu.2′ / cu.2)).sum - (roots.map contribG).sum
+
 end Producer
 
 /-! ## IntegratePrimitivePolynomial -/
@@ -205,25 +360,22 @@ inductive LogRes (K : Type) [Field K] [DecidableEq K] where
   | no
   | err
 
-/-- Hermite, the residue exit, the log part and the IPP entry. -/
-def logStage (η₀ : K) (f : Frac K) : LogRes K :=
+/-- **Hermite, the residue exit, the log part and the IPP entry, with the (b′) producer** (ADR 0005
+P10c status 7, signed off): `Rs` is the factor source (any; checked by `factorWitnessOk`). -/
+def logStageB (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ)) (f : Frac K) : LogRes K :=
   letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
-  let η : Poly K := CPolynomial.C η₀
-  let ghr := RatFn.hermiteReduceM η f.1
-  let qad := residueInputsX ghr.2.1
-  let B := Poly.polyDM η qad.2.2
-  let R := rtResultantM qad.2.1 B qad.2.2
-  if 0 < qad.2.2.natDegree ∧ monicConstB R = false then .no else
-  match logPartX η₀ qad.2.1 B qad.2.2 R with
+  let I := logInputs η₀ f
+  if 0 < I.2.2.1.natDegree ∧ monicConstB I.2.2.2 = false then .no else
+  match logPartB η₀ Rs I.1 I.2.1 I.2.2.1 I.2.2.2 with
   | none => .err
   | some (logs, roots) =>
     if roots.all rootOkG = false then .err else
-    let v₀ := Frac.mk ghr.1
-    let rem : Frac K := f - v₀′ - (logs.map fun cu => (cu.1 : Frac K) * (cu.2′ / cu.2)).sum -
-      (roots.map contribG).sum
-    match ippEntryX rem.1 with
+    match ippEntryX (logRem η₀ f logs roots).1 with
     | none => .err
-    | some p => .ok v₀ logs roots p
+    | some p => .ok (Frac.mk (RatFn.hermiteReduceM (CPolynomial.C η₀) f.1).1) logs roots p
+
+/-- **The stages before IPP** (P10c: `logStageB` with the trivial factor source `[rest]`, P10.7). -/
+def logStage (η₀ : K) (f : Frac K) : LogRes K := logStageB η₀ (fun R => [R]) f
 
 /-- **One log level** `K(t)`, `Dt = η₀`: the stages, then `down` on the degree-0 remainder. -/
 def stepRunG (η₀ : K) (LI : K → LIAnswer K) (down : K → RunResG K) (f : Frac K) :

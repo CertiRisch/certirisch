@@ -12,8 +12,8 @@ import Risch
 - **(b′) targets** (found by the P10c fuzz batch, ADR 0005 "P10c status 6"): three integrands
   whose non-rational residues have gcds of different degrees at the roots of one squarefree
   factor. The current producer meets a zero divisor modulo the reducible `R` and answers
-  `unknown .internalError` (sound, but not total). **When (b′) lands, flip these to
-  `"integral"`.**
+  `unknown .internalError` before the (b′) producer; with it they answer `integral` (the
+  certificate is checked by `risch`).
 -/
 
 namespace Risch.Test.P10cTotality
@@ -54,13 +54,13 @@ def Tel : Tower 2 := Texp.snoc (.log (Lvl.up x) ((map_ne_zero _).mpr (Lvl.x_ne_z
 #guard lvlToRat 1 (X + 1 / 2) == none
 #guard lvlToRat 0 (x / x) == some 1
 
--- (b′) targets: currently `internalError`; (b′) must make them `integral`
+-- (b′) targets: `internalError` before the (b′) producer; now `integral` (merge condition)
 #guard kind (risch T0 (1 / (x ^ 2 - 2) + 1 / ((x - 1) ^ 2 - 2) + 1 / (x ^ 2 - 3))) ==
-  "internalError"
+  "integral"
 #guard kind (risch T0 (1 / (x ^ 2 - 2) + 1 / ((x - 1) ^ 2 - 2) + 1 / (x ^ 2 - 8))) ==
-  "internalError"
+  "integral"
 #guard kind (risch T1 ((1 / X) * (1 / (t ^ 2 - 2) + 1 / ((t - 1) ^ 2 - 2) + 1 / (t ^ 2 - 3)))) ==
-  "internalError"
+  "integral"
 -- controls: the same shapes without the mismatch answer `integral`
 #guard kind (risch T0 (1 / (x ^ 2 - 2) + 1 / ((x - 1) ^ 2 - 2))) == "integral"
 #guard kind (risch T1 ((1 / X) * (1 / (t ^ 2 - 2) + 1 / ((t - 1) ^ 2 - 2)))) == "integral"

@@ -139,7 +139,7 @@ theorem logStage_no_cond (η₀ : K) (f : Frac K) (h : logStage η₀ f = .no) :
       monicConstB (rtResultantM qad.2.1 (Poly.polyDM (CPolynomial.C η₀) qad.2.2) qad.2.2) =
         false := by
   intro qad
-  unfold logStage at h
+  unfold logStage logStageB logInputs at h
   simp only at h
   split_ifs at h with hc
   · exact hc
@@ -209,7 +209,7 @@ theorem logStage_ok_cond (η₀ : K) (f : Frac K) {v₀ : Frac K} {logs : List (
     (∀ rs ∈ roots, rootOkG rs = true) ∧
       ippEntryX (f - v₀′ - (logs.map fun cu => (cu.1 : Frac K) * (cu.2′ / cu.2)).sum -
         (roots.map contribG).sum).1 = some p := by
-  unfold logStage at h
+  unfold logStage logStageB logInputs at h
   simp only at h
   split_ifs at h with hc
   split at h
