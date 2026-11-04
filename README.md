@@ -120,16 +120,17 @@ multiplicities and large coefficients (35 s on the hardest member of a
 verified code** (`scripts/proclimit.py`).
 
 The tower procedure `Risch.risch` has a known performance limit at level 1 and above
-(v0.5 review M-1, `notes/reviews/2026-11-03-v05.md`): on log towers its Rothstein–Trager
-resultant `rtResultantM` evaluates a Euclidean resultant over the coefficient field (`ℚ(x)` at
-level 1) at `deg d + max(deg a, deg B) + 1` points, and the remainder sequence's coefficients
-swell. For a squarefree denominator of degree 6 with coefficients in `ℚ(x)`, such as
-`(t − x)(t² + x)(t³ − 2)`, one evaluation takes about 3.5 minutes, so the run takes about 40
-minutes (six of 26 fuzz inputs at level 1 gave no answer within 15 minutes). Denominators of
-degree ≤ 4, or with rational coefficients, take seconds. Totality and correctness are proved
-(`risch_correct_logTower`); only the running time is affected. The Hermite step itself was
-fixed (unscaled gcds, `gcdU`); the resultant needs a different algorithm (subresultants, or
-evaluation in `x` too), not yet done. Callers should apply a time limit, as above.
+(v0.5 review M-1, `notes/reviews/2026-11-03-v05.md`; ADR 0005 "P10c status 13"). Its
+Rothstein–Trager resultant is now computed by evaluation and interpolation in `x`
+(`FastResultant`, proved equal to the Euclidean one): about 0.7 s for a degree-6 denominator over
+`ℚ(x)`, where it took about 40 minutes. The remaining bottleneck is the log-part producer's
+dynamic-evaluation gcd (`dynGcd`), when the residues are algebraic (a non-split cubic factor of
+the resultant). It runs Euclid over `ℚ(x)[z]/(R)`, whose coefficients swell the same way. For
+`(t − x)(t² + x)(t³ − 2)` its remainder steps take 0.2 s, 32 s and more than 14 minutes; five of 26 fuzz
+inputs at level 1 still give no answer within 15 minutes. Denominators of degree ≤ 4, rational
+coefficients, or rational residues take seconds. Totality and correctness are proved
+(`risch_correct_logTower`); only the running time is affected. Callers should apply a time limit,
+as above.
 
 ## Status
 

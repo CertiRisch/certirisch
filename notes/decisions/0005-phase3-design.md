@@ -3465,6 +3465,113 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 13 (2026-11-04): `FastResultant` (lead's decision 1), and the next bottleneck
+
+**Lead's decision 1 (2026-11-04):** approve the fast resultant, "as a separate lawful class (e.g.
+`FastResultant`) with its correctness law, not an extension of `ToRat` (`ToRat`'s safety rests on
+any reader being harmless; a resultant routine must be correct)". The instance for `Frac K'` is
+evaluation at `x`-values over ℚ (fixed-size resultants, which commute with evaluation), plus
+interpolation with a proved `x`-degree bound. Do it first, then re-run the five slow fuzz cases
+and profile any still slow. Branch `fast-resultant`.
+
+**Implemented** (`Risch/Run/FastResultant.lean`; axioms: `propext`, `Classical.choice`,
+`Quot.sound`):
+- **`class FastResultant (K) [Field K] [DecidableEq K]`**: a routine `res` and its law `res_eq`,
+  stating `res f g m n = Poly.resultantMN f g m n` when `deg f ≤ m` and `deg g ≤ n`.
+- **Instances:**
+  - `FastResultant ℚ`: `Poly.resultantMN` itself.
+  - `FastResultant (Frac K)` for `K` of characteristic 0 with a `FastResultant K` (`fracRes`).
+    It works in four steps:
+    1. clear denominators with a common denominator `L` (`commonDen`; **checked** by `clearOk`:
+       `L ≠ 0` and `num·(L/den) = clearNum·den` for every coefficient, with
+       `Poly.resultantMN` as the fallback when the check fails);
+    2. take resultants over `K` (by `FastResultant.res`) at `x = 0, …, D`, where
+       `D = n·deg_x F + m·deg_x G`;
+    3. interpolate;
+    4. rescale by `L_f^{−n}·L_g^{−m}`.
+  - `FastResultant (Lvl n)` by recursion (`lvlFastRes`, as `lvlToRat`).
+- **Proved:**
+  - `natDegree_det_le_sum` (a determinant's degree is at most the sum of column bounds);
+  - `natDegree_resultant_le` (the cleared resultant has degree ≤ `n·dF + m·dG`);
+  - **`fracRes_eq`** (the law), through Mathlib's `resultant_map_map`, `resultant_C_mul_left/right`
+    and `Lagrange.eq_interpolate_of_eval_eq`;
+  - `rtResultantF_eq : rtResultantF a B d = rtResultantM a B d`.
+- **Wiring:** `logInputs` computes `R` by `rtResultantF`. `logInputs_res` and `logStage_no_cond`
+  each gain one rewrite by `rtResultantF_eq`; no other proof changes.
+- **Statement change (binder only; lead's decision):** `[FastResultant K]` is added to the **26
+  generic declarations that reach `logInputs`**, and only to them. They are:
+  - `logInputs`, `logStageB`, `logStage`, `stepRunG`;
+  - `logInputs_res`, `logInputs_eval_zero`, `rtResultantM_deg_zero`, `logInputs_deg_lt`,
+    `logInputs_den_monic`, `logInputs_R_ne`;
+  - `logPart_data`, `logPartB_logs_ne_zero`, `logPartB_roots_ok`, `logPartB_isSome_gen`,
+    `logRem_mem_range_gen`;
+  - `logStage_no_cond`, `logStage_no`, `logStage_ok_cond`, `logStage_ok`, `logStage_ok_data`,
+    `logStage_ok_eq`, `logStage_ok_eq_int`;
+  - `stepRunG_no`, `stepRunG_int`, `stepRunG_int_eq`, `stepRunG_total`.
+
+  The list was produced by a `MetaM` scan of every `Risch` constant whose type mentions
+  `FastResultant` (`~/scratch/fastres/binders.lean`). A first, wider attempt put the binder on
+  section `variable` lines, and the scan showed that it then also reached `dynGcd`, `unitTest`,
+  `rootSumsB` and others that never call `logInputs`. Those were narrowed back, and
+  `ippLoop_spec` has `omit [FastResultant K] in`. **The `Lvl n` headlines are unchanged**
+  (`Risch/Run/Headline.lean` and `risch_sound` are untouched; the instance is found).
+- **Tests** (`Test/FastResultant.lean`, timed, budget 120 s; 28 s):
+  - agreement with `Poly.resultantMN` over `ℚ(x)` and over `ℚ(x)(t)` (where the inner resultant
+    is itself `fracRes`), including zero, constant, common-factor and zero-coefficient inputs,
+    sizes above the degrees, and `m = n = 0`;
+  - **negative controls**: `clearOk` rejects `L = 0` and an `L` missing one denominator factor
+    (three forgeries), and accepts a multiple. With one evaluation point fewer than `D + 1`, the
+    result is **wrong** on an input where the bound is attained (`x`-degree 4), so the bound is
+    not slack;
+  - case 21's resultant: `R(2) = 0` (a residue), `R(3) ≠ 0`.
+- **Full suite** (`scripts/fullsuite.sh`, `JOBS=6`): `suite passed`, exit 0. Every test passed:
+  64 parallel, 6 timed, `Test/FastResultant.lean` 28.2 s.
+
+**Speed.** Case 21's twelve resultant evaluations take **0.69 s** (about 40 minutes before), and
+give the same values as the prototype of status 12. `logInputs` on case 21 takes **7 s** in all,
+most of it Hermite.
+
+**Fuzz re-run** (the v0.5 reviewer's 39 inputs, on `fast-resultant` at `e63d39a`, one file per
+input, 900 s cap; `~/scratch/fuzz-0505/results.sorted.txt`): **the same answers as on
+`67ef20a`.** 34 of the 39 inputs answered, all correctly, as before; no wrong answer and no
+`unknown`. **Cases 10, 11, 17, 21 and 26 still give no answer in 900 s.**
+
+**Profile of case 21 after the fix** (`~/scratch/fastres/prof21b.lean`, `prof21c.lean`):
+
+| stage | time |
+|---|---|
+| `logInputs` (Hermite and `R`) | 7.2 s |
+| `readMonic`, `sqfreeQ`, rational roots (`2`, `−1/2`) | 50 ms |
+| the two rational logs (`gcdU d (a − c·B)`) | 50 ms, 86 ms |
+| `restQ`: the cubic factor of `R` (algebraic residues) | 1 ms |
+| **`dynGcd`** over `ℚ(x)[z]/(cubic)` on `(d, a − z·B)` (`t`-lengths 7, 6) | **> 19 min** (stopped; a second run, step by step, below) |
+
+Inside `dynGcd`, the Euclidean remainder steps over `K[z]/(R)`, `K = ℚ(x)`:
+- step 0: 0.23 s, the remainder's coefficients go from `x`-degree 2 to **8**;
+- step 1: 31.8 s, `x`-degree **21**;
+- step 2: did not finish in **14 minutes** (stopped; the run's 15-minute total minus steps 0–1).
+
+This is the same coefficient swell as the resultant's (status 12), now in the log-part
+producer's dynamic-evaluation gcd. Cases 10, 11, 17 and 26 were not profiled; they share the
+shape (degree-6 denominators over `ℚ(x)`).
+
+**A fix is not a swap.** `dynGcd`, `unitTest` and `rootSumsB` are the (b′) producer. Its outputs
+are checked (`rootOkG`), so soundness does not depend on it, but **totality** does. `dynGcd_spec`,
+`dynGcd_ne_fail` and `rootSumsB_isSome` (Appendix I v2) are proved about this code. Options
+(none implemented):
+- (a) compute `S = gcd_t(d, a − z·Dd)` over `K[z]/(R)` from **subresultants** (Lazard–Rioboo–
+  Trager: the subresultant of degree `i` of `d` and `a − z·Dd`, reduced mod the factor `Rᵢ`).
+  These are fixed-size determinants, so the evaluation/interpolation of this status applies.
+  The totality proofs would need rework (the `.split` branch is replaced), so it needs your
+  sign-off.
+- (b) keep `dynGcd`, but run it on images: evaluate `x` at a few points, compute `S` over
+  `ℚ[z]/(R)` at each, and interpolate. This is unverified and checked afterwards by `rootOkG`, so
+  soundness is safe, but proving totality is harder.
+- (c) leave it (README).
+
+The README's known-limits paragraph is updated (resultant fixed; `dynGcd` named as the remaining
+bottleneck).
+
 ## P11 design: the exponential case (draft for sign-off, 2026-11-04)
 
 Overnight item 4 (lead, 2026-11-04). Draft file: `~/scratch/p11/Draft.lean` (Appendix J;
