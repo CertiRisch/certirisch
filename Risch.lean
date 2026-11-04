@@ -75,6 +75,7 @@ import Risch.Run.PipeTotal
 import Risch.Run.PipelineTotal
 import Risch.Run.ParamAnsTotal
 import Risch.Run.ProducerSpec
+import Risch.Run.SideSpec
 import Risch.Run.Liou
 import Risch.Run.Map
 import Risch.Run.ParamAns
