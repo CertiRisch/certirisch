@@ -3465,6 +3465,85 @@ Each finding's resolution is in the review's table. In summary:
 
 **Sign-off asked:** P10b's statements as in Appendix H v5.
 
+## P10c status 10 (2026-11-03): P10c done (`risch_correct_logTower` proved)
+
+Branch `p10c-impl`. **All 37 statements of Appendix I v2 are proved**, as signed off with the two
+revisions of status 9, and so are the P0 headlines `risch_ne_unknown_of_logTower` and
+`risch_correct_logTower`. Their statements match P0's text exactly (compared token by token), and
+`#print axioms` lists only `propext`, `Classical.choice`, `Quot.sound`. No `sorry` under `Risch/`.
+
+**The 16 owed in status 8:**
+
+| statement | file |
+|---|---|
+| `dynGcd_spec` | `Risch/Run/DynGcdSpec.lean` |
+| `dynGcd_ne_fail` (revised, status 9) | `Risch/Run/DynGcdTotal.lean` |
+| `rootSumsB_root_gcd` | `Risch/Run/LeafSpec.lean` |
+| `rootSumsB_rootOk` | `Risch/Run/RootOkSpec.lean` |
+| `rootSumsB_isSome` (revised, status 9) | `Risch/Run/RootSumIsSome.lean` |
+| `logInputs_eval_zero`, `rtResultantM_deg_zero` | `Risch/Run/ResultantSide.lean` |
+| `logPartB_logs_ne_zero`, `logPartB_isSome` | `Risch/Run/LogPartSpec.lean` |
+| `logPartB_rem_poly` (M-3 (a); revised, status 9) | `Risch/Run/RemPolySpec.lean` |
+| `logStage_ne_err` | `Risch/Run/LogStageTotal.lean` |
+| `logStage_base_ok` (M-3 (e)) | `Risch/Run/LogStageBase.lean` |
+| `runX_total` | `Risch/Run/RunTotal.lean` |
+| `runX_int_check` | `Risch/Run/IntCheck.lean` |
+| `risch_ne_unknown_of_logTower`, `risch_correct_logTower` | `Risch/Run/Headline.lean` |
+
+**Revisions of signed-off statements, complete list:** the two of status 9, both decided by the
+lead: (1) `dynGcd_ne_fail` and `rootSumsB_isSome` gain `deg a < deg d` and `deg B < deg d`;
+(2) `logPartB_rem_poly` gains `hreg'`. Each has a machine-checked counterexample in
+`Test/P10cProducer.lean`. **No revision was made under the standing authorization.** One binder
+is renamed: `logStage_ne_err`'s unused `hT` is now `_hT` (same type, same position; the linter
+flagged it).
+
+**How the proofs went (for the record):**
+
+- **M-3 (a)** is proved once, generically, as `logRem_mem_range_gen`: for any differential
+  embedding `φ : K →+* k` with `ConstantsAlgClosed k` and `ModelNoNewConstants (C (φ η₀))`. The
+  root sums are taken over `Constants k`, so the covering set of `rothsteinTrager_sum_normalize`
+  is the image of the roots of `Rq` there. `exists_root_dvd`'s residue then lies in it directly,
+  because its monic lift is `Rm` mapped to `Constants k`. `logPartB_rem_poly` instantiates it at
+  `emb C n` (`constantsAlgClosed_MO hreg`, `MO_log_noNewConstants hreg'`). `logStage_base_ok`
+  instantiates it at `algebraMap ℚ C` into `C(x)`, with `C = AlgebraicClosure ℚ` and the zero
+  derivation (`constantsAlgClosed_zero`, `modelNoNewConstants_of_primitive`).
+- **Level 0 needs the totality chain over `ℚ`.** `unitTest_ne_fail`, `dynGcd_ne_fail`,
+  `rootSumsB_isSome` and `logPartB_isSome` are stated on `Lvl n`, and level 0 runs over `K = ℚ`.
+  So each now has a `_gen` form over any field with three reader facts as hypotheses:
+  - monic divisors of rational polynomials are rational;
+  - their monic part is read;
+  - the reader is sound.
+
+  The signed-off `Lvl n` statements are one-line instances (textually unchanged, checked by
+  script). Over `ℚ` the three facts are trivial. T-1's `BadQ` fails the second, as it should.
+- **`runX_int_check`** follows the plan of row 10. It goes through generic identities:
+  - `logStage_ok_eq`: `f = v₀′ + Σ logs + Σ roots + p`, from `ippEntryX`;
+  - `ippLoop_done_eq`: `p = acc′ + a₀`;
+  - `deriv_polyIntQ`: `(∫p)′ = p` at level 0.
+
+  They are applied at `Lvl` with `exact` (defeq). Restating them at `Lvl` mixes `Lvl n` and
+  `Frac (Lvl n)` terms, and instance search fails on that.
+- **Pitfall:** `cases h : logStage (T.D u / u) f` on a concrete `Lvl` goal times out in `whnf`
+  (abstracting the term). The case splits on the stages are done in generic lemmas
+  (`stepRunG_total`, `stepRunG_int`), where they are instant.
+
+**Failure-site table (status 7): every row is done.**
+- Rows 1–4: status 8.
+- Row 5: `readMonic_isSome`, `rtResultantM_deg_zero`, `readMonic_base`.
+- Row 6: `rootSumsB_isSome` and `logPartB_isSome`.
+- Row 7: `rootSumsB_rootOk`, via `logPartB_roots_ok`.
+- Row 8: `logPartB_rem_poly` with `ippEntryX_isSome`.
+- Row 9: `logStage_base_ok`.
+- Row 10: `runX_int_check`.
+- Row 11: `runX_exp`.
+
+**Checks run:** `lake build` (2915 jobs, green); `scripts/check_axioms.sh` (passed, 3227
+declarations); `python3 scripts/check_imports.py` (127 files); `#print axioms` on the
+headlines; `scripts/fullsuite.sh` (exit 0, "suite passed", 2 min 48 s; tests fail=0; mutants killed).
+
+**Not done:** the deprecation warnings (`if_neg`, `if_pos`) in older files are left as they are.
+P11 (exp towers, `risch_unknown_spec`) is next.
+
 ## P10c status 9 (2026-11-03): revision of two signed-off statements (lead's decision, option 1)
 
 **Found false during the proofs:** `dynGcd_ne_fail` and `rootSumsB_isSome` as signed off in
