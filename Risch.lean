@@ -108,6 +108,7 @@ import Risch.Exp.Stages
 import Risch.Exp.ElemForm0
 import Risch.Exp.Cancel
 import Risch.Exp.PolyStages
+import Risch.Exp.ExpStep
 import Risch.Exp.AnsOk
 import Risch.Exp.Spec.CancelExpSpec
 import Risch.Exp.Spec.IntExpSpec
