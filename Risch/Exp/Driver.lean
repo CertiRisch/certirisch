@@ -1,5 +1,6 @@
 import Risch.Exp.ExpStep
 import Risch.Exp.ElemForm0
+import Risch.Exp.LogLevel
 import Risch.Run.Risch
 
 /-!
@@ -30,7 +31,7 @@ answers `undecided`.
 
 namespace Risch.Exp
 
-open Risch Risch.Run CompPoly
+open Risch Risch.Run Risch.Rde CompPoly
 open scoped Differential
 
 set_option linter.unusedSectionVars false
@@ -262,6 +263,164 @@ def derivExp (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n →
 
 end Exp
 
+/-- **P9b at a log level** `K(t)`, `Dt = η₀ = Du/u` (an unverified producer; a `yes` is checked):
+`α = Dz/z` needs no non-simple part (Hermite's `g = 0`), a polynomial part `p ∈ K` (every `Dpᵢ/pᵢ`
+with `pᵢ` monic is proper), and integer residues (then the monic `res_t(d, a − z·Dd)` is in `ℚ[z]`).
+Then `z₁ = ∏ gcd(d, a − n·Dd)ⁿ`, and `α − Dz₁/z₁ ∈ K` goes to the level below (`below`). The roots
+are found by the fast finder only when it finds all of them, else by the complete `rationalRoots`.
+`none` when an internal check fails or `below` has no answer. -/
+def logDerivLog {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
+    (below : Lvl n → Option (LogDerivAns (Lvl n))) (α : Lvl (n + 1)) :
+    Option (LogDerivAns (Lvl (n + 1))) :=
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  let tp : Poly (Lvl n) := CompPoly.CPolynomial.C (T'.D u / u)
+  let ghr := RatFn.hermiteReduceM tp (ofL α).1
+  let qad := residueInputsX ghr.2.1
+  let p := qad.1 + CompPoly.CPolynomial.divR ghr.2.2.num ghr.2.2.den
+  let a := qad.2.1
+  let d := qad.2.2
+  if (Frac.mk ghr.1 : Frac (Lvl n)) ≠ 0 ∨ p.natDegree ≠ 0 then some .no else
+  let z₁ : Option (Frac (Lvl n)) :=
+    if d.natDegree = 0 then some 1 else
+    let R := rtResultantF a (Poly.polyDM tp d) d
+    match readMonic R with
+    | none => none
+    | some Rm =>
+      let Rq := sqfreeQ Rm
+      let fast := Poly.fastRationalRoots Rq
+      let rts := if fast.length = Rq.natDegree then fast else Poly.rationalRoots Rq
+      if rts.length ≠ Rq.natDegree ∨ rts.any (fun m => m.den ≠ 1) then none else
+      some (rts.foldl (fun acc (m : ℚ) => acc * ofP (CompPoly.CPolynomial.gcdU d
+        (a - CompPoly.CPolynomial.C (m : Lvl n) * Poly.polyDM tp d)) ^ m.num) 1)
+  -- `z₁ = none`: an unread coefficient of the monic `R` or a non-integer residue, both a "no"
+  match z₁ with
+  | some z₁ =>
+    letI : Differential (Frac (Lvl n)) := ⟨Frac.derivation tp⟩
+    let rest := ofL α - z₁′ / z₁
+    match asPoly rest with
+    | some r =>
+      if r.natDegree ≠ 0 then none else
+      match below (r.coeff 0) with
+      | some (.yes z₀) =>
+        let z : Lvl (n + 1) := toL (Frac.C z₀ * z₁)
+        if z ≠ 0 ∧ α = (T'.snoc (.log u hu)).D z / z then some (.yes z) else none
+      | some .no => some .no
+      | none => none
+    | none => none
+  | none => some .no
+
+/-- **P9b on a log tower** (the level below a log level is a log tower): `logDeriv0` at `ℚ(x)`,
+`logDerivLog` at each log step; not needed (`none`) at an exp step. -/
+def logDerivT : {n : ℕ} → Tower n → Lvl n → Option (LogDerivAns (Lvl n))
+  | 0, .base => logDeriv0
+  | _, .snoc T' (.log u hu) => logDerivLog T' u hu (logDerivT T')
+  | _, .snoc _ (.exp _) => fun _ => none
+
+section Log
+
+variable {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
+
+/-- `Dq = c` in `K[t]`, `Dt = η₀` (primitive), `deg q ≤ m`: IntegratePrimitivePolynomial (P10's
+`ippLoop`, limited integration one level down), then the constant term `a₀ = Dv + e·η₀` by one more
+limited integration, `q = acc + v + e·t`. `some none` is a "no", `none` an internal error. -/
+def intPolyPrim (η₀ : Lvl n) (c : Poly (Lvl n)) (m : ℤ) : Option (Option (Poly (Lvl n))) :=
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  match ippLoop η₀ (fun lc => limitedIntegrateX T' lc η₀) (c.natDegree + 2) c 0 with
+  | .done a₀ acc =>
+    match asPoly acc, limitedIntegrateX T' a₀ η₀ with
+    | some accP, .sol v e =>
+      let q := accP + CompPoly.CPolynomial.C v + CompPoly.CPolynomial.C e * CompPoly.CPolynomial.X
+      some (if q = 0 ∨ (q.natDegree : ℤ) ≤ m then some q else none)
+    | _, .no => some none
+    | _, _ => none
+  | .no => some none
+  | .err => none
+
+/-- **The RDE at a log level** `Lvl n(t)`, `Dt = Du/u` (P9's off-path stages, p.198, p.212). -/
+def rdeLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) : RdeOutX (T'.snoc (.log u hu)) :=
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  let η₀ := T'.D u / u
+  let tp : Poly (Lvl n) := CompPoly.CPolynomial.C η₀
+  let split := splitWit tp
+  let w := weakNormWitG tp split (ofL f)
+  let q₀ := w.1
+  let fb : Frac (Lvl n) := ofL f - ofP (Poly.polyDM tp q₀) / ofP q₀
+  let gb : Frac (Lvl n) := ofP q₀ * ofL g
+  if !w.2.check tp fb then .err else
+  let nd := ndWitG tp split fb gb
+  if !nd.check tp fb gb then .err else
+  if CompPoly.CPolynomial.modU (nd.sd.dn * nd.h ^ 2) nd.se.dn ≠ 0 then .no else
+  let a := nd.sd.dn * nd.h
+  match asPoly (ofP a * fb - ofP (nd.sd.dn * Poly.polyDM tp nd.h)),
+      asPoly (ofP (nd.sd.dn * nd.h ^ 2) * gb) with
+  | some b, some c =>
+    -- the bound's questions (p.198), computed from `(a, b)`
+    let r₁ := -b.leadingCoeff / a.leadingCoeff
+    let o1 : Option (IntLimAns (Lvl n)) :=
+      if b ≠ 0 ∧ (b.natDegree : ℤ) = a.natDegree - 1 then intLimOf T' r₁ η₀ else some .no
+    let oL : Option (LogDerivAns (Lvl n)) :=
+      if b ≠ 0 ∧ b.natDegree = a.natDegree then logDerivT T' r₁ else some .no
+    match o1, oL with
+    | some ans1, some ansL =>
+      let o2 : Option (IntLimAns (Lvl n)) := match ansL with
+        | .yes z =>
+          let lcq := (a * Poly.polyDM tp (CompPoly.CPolynomial.C z) + b * CompPoly.CPolynomial.C z).leadingCoeff
+          if b ≠ 0 ∧ b.natDegree = a.natDegree then intLimOf T' (-lcq / (z * a.leadingCoeff)) η₀
+          else some .no
+        | .no => some .no
+      match o2 with
+      | some ans2 =>
+        let B := boundPrimX a b c.natDegree ans1 ansL ans2
+        let term (b c : Poly (Lvl n)) (m : ℤ) : SolOutU (Poly (Lvl n)) (PLDQ (T'.snoc (.log u hu))) :=
+          if b = 0 then
+            match intPolyPrim T' η₀ c m with
+            | some (some q) => .sol q
+            | some none => .no
+            | none => .reject
+          else if b.natDegree = 0 then
+            let β := b.coeff 0
+            match logDerivT T' β with
+            | none => .reject
+            | some ansb =>
+              let intAns : Option (Option (Poly (Lvl n))) := match ansb with
+                | .yes z => intPolyPrim T' η₀ (CompPoly.CPolynomial.C z * c) m
+                | .no => some none
+              match intAns with
+              | none => .reject
+              | some ia =>
+                let rde (γ : Lvl n) : Option (Lvl n) := match rdeBelow β γ with
+                  | .sol s => some s
+                  | .no => none
+                  | _ => some 0
+                match cancelPrimStageX η₀ β ansb ia rde c m with
+                | .sol q => .sol q
+                | .no => .no
+                | .reject => .reject
+          else match noCancel1T tp b c m with | some q => .sol q | none => .no
+        match spdeLoop tp term (a.natDegree + 2) a b c B with
+        | .sol q =>
+          let y : Lvl (n + 1) := toL ((ofP q / ofP nd.h) / ofP q₀)
+          if (T'.snoc (.log u hu)).D y + f * y = g then .sol y else .err
+        | .no => .no
+        | .undecided qs => .undecided qs
+        | .reject => .err
+      | none => .err
+    | _, _ => .err
+  | _, _ => .err
+
+/-- **In-field derivatives at a log level over a log tower**: the log-tower run's integral, with no
+log part. -/
+def derivLog (γ : Lvl (n + 1)) : Ans3 (Lvl (n + 1)) (PLDQ (T'.snoc (.log u hu))) :=
+  if T'.isLogB then
+    match runX (T'.snoc (.log u hu)) γ with
+    | .int v [] [] => .some v
+    | .int _ _ _ => .none -- as `derivExp`: a nonempty log part is not in the field
+    | .no => .none
+    | _ => .some 0
+  else .some 0
+
+end Log
+
 /-- The RDE driver and the derivative oracle, by recursion on the tower. -/
 def rdeD : {n : ℕ} → (T : Tower n) →
     (Lvl n → Lvl n → RdeOutX T) × (Lvl n → Ans3 (Lvl n) (PLDQ T))
@@ -272,7 +431,8 @@ def rdeD : {n : ℕ} → (T : Tower n) →
       | _ => .some 0)
   | _, .snoc T' (.exp b0) =>
     (rdeExp T' b0 (rdeD T').1 (rdeD T').2, derivExp T' b0 (rdeD T').1 (rdeD T').2)
-  | _, .snoc _ (.log _ _) => (fun _ _ => .err, fun _ => .some 0)
+  | _, .snoc T' (.log u hu) =>
+    (rdeLog T' u hu (rdeD T').1, derivLog T' u hu)
 
 /-- **The RDE driver** `Dy + f·y = g` on `Lvl n`. -/
 def rdeX {n : ℕ} (T : Tower n) : Lvl n → Lvl n → RdeOutX T := (rdeD T).1
