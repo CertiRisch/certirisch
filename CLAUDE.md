@@ -262,7 +262,9 @@ Pointers only; the ADRs hold the decisions.
     `unknown` iff is task P11-iff (PLAN). Third review (P11.14): provenance statements P2/P3 need
     sign-off before the drivers (signed off, P11.15). **P11a started** ("P11a status 1"): provenance
     definitions, executable specialDenomExp/boundExp/CancelExp/intExp/cancelExpZero with proved
-    agreement. Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
+    agreement. **P11a status 2:** all eleven stage lemmas proved; P8 stages at an exp level; the
+    j = 0 decision; the exp step; `rdeX`/`runU`/`rischU` with P1 proved and P2/P3 by definition.
+    Open: log-level RDEs, the j ≥ 1 oracle, the driver proofs, the switch of `risch`. Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
 
 Need human decisions:
 
