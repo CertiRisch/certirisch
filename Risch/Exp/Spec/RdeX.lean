@@ -71,11 +71,19 @@ theorem rdeXWith_no (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T 
     (f g : Lvl n) (h : rdeXWith orc T f g = .no) : ¬ ∃ y : Lvl n, T.D y + f * y = g :=
   ((rdeDWith_spec orc hc T hT hreg).1 f g).2.2.1 h
 
+/-- `undecided` with no cited question `Good` means unsolvable (P11-iff (a)'s strengthening). -/
+theorem rdeXWith_undecided_good (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ}
+    (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (f g : Lvl n) (qs : List (PLDQ T)) (h : rdeXWith orc T f g = .undecided qs) :
+    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Good) → ¬ ∃ y : Lvl n, T.D y + f * y = g) :=
+  ((rdeDWith_spec orc hc T hT hreg).1 f g).2.2.2 qs h
+
 theorem rdeXWith_undecided (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T : Tower n)
     (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
     (f g : Lvl n) (qs : List (PLDQ T)) (h : rdeXWith orc T f g = .undecided qs) :
     qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) → ¬ ∃ y : Lvl n, T.D y + f * y = g) :=
-  ((rdeDWith_spec orc hc T hT hreg).1 f g).2.2.2 qs h
+  let h' := rdeXWith_undecided_good orc hc T hT hreg f g qs h
+  ⟨h'.1, fun hall => h'.2 fun q hq hg => hall q hq (PLDQ.holds_of_good hg)⟩
 
 theorem rdeXWith_ne_err (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T : Tower n)
     (hT : T.IsLogBelowExp) (hreg : IsRegularTower T) (f g : Lvl n) : rdeXWith orc T f g ≠ .err :=
@@ -88,7 +96,7 @@ theorem rdeX_no {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegular
 theorem rdeX_undecided {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
     (f g : Lvl n) (qs : List (PLDQ T)) (h : rdeX T f g = .undecided qs) :
     qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) → ¬ ∃ y : Lvl n, T.D y + f * y = g) :=
-  ((rdeD_spec T hT hreg).1 f g).2.2.2 qs h
+  rdeXWith_undecided expFam expFam_oracleCorrect T hT hreg f g qs h
 
 theorem rdeX_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
     (f g : Lvl n) : rdeX T f g ≠ .err :=
@@ -96,8 +104,15 @@ theorem rdeX_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsReg
 
 theorem derivX_spec {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
     (γ : Lvl n) :
-    (derivX T γ).Spec PLDQ.Holds (fun v => T.D v = γ) (∃ v : Lvl n, T.D v = γ) :=
-  (rdeD_spec T hT hreg).2.1 γ
+    (derivX T γ).Spec PLDQ.Holds (fun v => T.D v = γ) (∃ v : Lvl n, T.D v = γ) := by
+  have h : (derivX T γ).Spec PLDQ.Good (fun v => T.D v = γ) (∃ v : Lvl n, T.D v = γ) :=
+    (rdeD_spec T hT hreg).2.1 γ
+  revert h
+  rcases derivX T γ with v | _ | qs
+  · exact id
+  · exact id
+  · intro h
+    exact ⟨h.1, fun hall => h.2 fun q hq hg => hall q hq (PLDQ.holds_of_good hg)⟩
 
 theorem rdeX_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
     (f g : Lvl n) (qs : List (PLDQ T)) : rdeX T f g ≠ .undecided qs :=

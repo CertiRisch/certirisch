@@ -30,7 +30,8 @@ theorem citedBy_lift (orc : ElemOracleFam) {n : ℕ} {T : Tower n} (s : Step n) 
   rw [Tower.prefix_snoc_of_le T s q.j (by have := q.hj; omega)]
 
 theorem citedBy_askAt (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (b α : Lvl n) (site : Site)
-    (bound : ℤ) : CitedBy orc (askAt T b α site bound) ↔ orc T (T.D b) α = .undecided := by
+    (bound : ℤ) (inst : Option (Poly (Lvl n) × Poly (Lvl n) × Poly (Lvl n)) := none) :
+    CitedBy orc (askAt T b α site bound inst) ↔ orc T (T.D b) α = .undecided := by
   unfold CitedBy askAt
   simp only
   rw [Tower.prefix_snoc_of_le T (.exp b) n le_rfl, Tower.prefix_self]
@@ -211,11 +212,11 @@ theorem rdeExp_Q {n : ℕ} (T' : Tower n) (b0 : Lvl n)
   intro qs h
   have hr' := fun x y => rdeAns_Q orc (.exp b0) _ (hr x y)
   have hd' := fun x => derivAns_Q orc (.exp b0) _ (hd x)
-  have hpend : ∀ (ask : Bool) (α : Lvl n) (site : Site) (B : ℤ),
+  have hpend : ∀ (ask : Bool) (α : Lvl n) (site : Site) (B : ℤ) inst,
       (ask && (if ask then orc T' (T'.D b0) α else .no).isUndec) = true →
-      CitedBy orc (askAt T' b0 α site B) := by
-    intro ask α site B hu
-    rw [citedBy_askAt]
+      CitedBy orc (askAt T' b0 α site B inst) := by
+    intro ask α site B inst hu
+    rw [citedBy_askAt orc T' b0 α site B inst]
     cases ask
     · simp at hu
     · simp only [ite_true, Bool.true_and] at hu
@@ -234,7 +235,7 @@ theorem rdeExp_Q {n : ℕ} (T' : Tower n) (b0 : Lvl n)
         simp +zetaDelta only at hq
         first
           | exact (List.not_mem_nil hq).elim
-          | (rw [List.mem_singleton] at hq; subst hq; exact hpend _ _ _ _ ‹_›)
+          | (rw [List.mem_singleton] at hq; subst hq; exact hpend _ _ _ _ _ ‹_›)
     refine spdeLoop_Q (CitedBy orc) _ _ ?_ _ _ _ _ _
     intro b c m qs hq
     try simp +zetaDelta only at hq

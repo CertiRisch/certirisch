@@ -227,7 +227,7 @@ theorem oracle_yes (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.ex
   exact this
 
 theorem rdeAns_spec (rde : Lvl n → Lvl n → RdeOutX T') (h1 : RdeSpec T' rde) (β γ : Lvl n) :
-    (rdeAns (.exp b0) (rde β γ)).Spec PLDQ.Holds (fun s => T'.D s + β * s = γ)
+    (rdeAns (.exp b0) (rde β γ)).Spec PLDQ.Good (fun s => T'.D s + β * s = γ)
       (∃ s : Lvl n, T'.D s + β * s = γ) := by
   obtain ⟨he, hs, hn, hu⟩ := h1 β γ
   revert he hs hn hu
@@ -237,12 +237,12 @@ theorem rdeAns_spec (rde : Lvl n → Lvl n → RdeOutX T') (h1 : RdeSpec T' rde)
   · obtain ⟨hne, hq⟩ := hu qs rfl
     refine ⟨by simpa using hne, fun hall => hq fun q hq' => ?_⟩
     have := hall (q.lift (.exp b0)) (List.mem_map.mpr ⟨q, hq', rfl⟩)
-    rwa [PLDQ.lift_holds] at this
+    rwa [good_lift] at this
   · exact absurd rfl he
 
 theorem derivAns_spec (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T')) (h2 : DerivSpec T' deriv)
     (γ : Lvl n) :
-    (derivAns (.exp b0) (deriv γ)).Spec PLDQ.Holds (fun v => T'.D v = γ)
+    (derivAns (.exp b0) (deriv γ)).Spec PLDQ.Good (fun v => T'.D v = γ)
       (∃ v : Lvl n, T'.D v = γ) := by
   have h := h2 γ
   revert h
@@ -252,7 +252,7 @@ theorem derivAns_spec (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T')) (h2 : DerivSpec
   · obtain ⟨hne, hq⟩ := h
     refine ⟨by simpa using hne, fun hall => hq fun q hq' => ?_⟩
     have := hall (q.lift (.exp b0)) (List.mem_map.mpr ⟨q, hq', rfl⟩)
-    rwa [PLDQ.lift_holds] at this
+    rwa [good_lift] at this
 
 end Pieces
 
@@ -292,18 +292,18 @@ theorem termE_ne_reject (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc
   · intro h
     have := congrArg (SolOutU.map τ) h
     rw [cancelExpZeroX_agree] at this
-    exact cancelExpZero_ne_reject PLDQ.Holds (T'.D b0) _ _ (τ c) m hrde hder this
+    exact cancelExpZero_ne_reject PLDQ.Good (T'.D b0) _ _ (τ c) m hrde hder this
   · intro h
     have := congrArg (SolOutU.map τ) h
     rw [cancelExpStageX_agree] at this
-    refine cancelExpStage_ne_reject PLDQ.Holds _ (T'.D b0) (b.coeff 0) _
+    refine cancelExpStage_ne_reject PLDQ.Good _ (T'.D b0) (b.coeff 0) _
       (fun m z hy => oracle_yes T' b0 hT' hreg elem helem _ m z hy) _ _ (τ c) m hrde ?_ this
     intro m' z hy
     rw [hy]
     simp only
     rw [intExpX_agree]
     obtain ⟨hz, hbz⟩ := oracle_yes T' b0 hT' hreg elem helem _ m' z hy
-    exact intExp_spec PLDQ.Holds (T'.D b0) (Risch.Exp.OracleSpec.not_radical_of_regular_exp T' b0 hreg)
+    exact intExp_spec PLDQ.Good (T'.D b0) (Risch.Exp.OracleSpec.not_radical_of_regular_exp T' b0 hreg)
       _ m' z hz (by rw [hbz, add_comm]; rfl) _ _ hrde hder (τ c) m
   · split <;> simp
 
@@ -324,7 +324,7 @@ theorem termE_spec (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.ex
     | .sol q => (𝒟 (C (T'.D b0) * X)) (τ q) + τ b * τ q = τ c
     | .no => ¬ PolyRdeSolvable (C (T'.D b0) * X) 1 (τ b) (τ c) m
     | .undecided qs => qs ≠ [] ∧
-        ((∀ q ∈ qs, ¬ q.Holds) → ¬ PolyRdeSolvable (C (T'.D b0) * X) 1 (τ b) (τ c) m)
+        ((∀ q ∈ qs, ¬ q.Good) → ¬ PolyRdeSolvable (C (T'.D b0) * X) 1 (τ b) (τ c) m)
     | .reject => True := by
   letI : Differential (Lvl n) := ⟨T'.D⟩
   have hη := Risch.Exp.OracleSpec.not_radical_of_regular_exp T' b0 hreg
@@ -334,7 +334,7 @@ theorem termE_spec (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.ex
   simp only
   split_ifs with hb hd
   · subst hb
-    have h := cancelExpZero_spec PLDQ.Holds (T'.D b0) hη _ _ (τ c) m hrde hder
+    have h := cancelExpZero_spec PLDQ.Good (T'.D b0) hη _ _ (τ c) m hrde hder
     rw [← cancelExpZeroX_agree] at h
     generalize cancelExpZeroX _ _ _ c m = o at h ⊢
     rw [CompPoly.CPolynomial.toPoly_zero]
@@ -351,8 +351,8 @@ theorem termE_spec (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.ex
       apply CompPoly.CPolynomial.toPoly_injective
       rw [hτb, h0, map_zero, CompPoly.CPolynomial.toPoly_zero]
     have hcor := helem (T'.D b0) (b.coeff 0) hη
-    have h := cancelExpStage_spec PLDQ.Holds (fun β => askAt T' b0 β .cancel m) (T'.D b0)
-      (fun β => askAt_holds T' b0 β .cancel m) hη (b.coeff 0) hb0 (elem (T'.D b0) (b.coeff 0))
+    have h := cancelExpStage_spec PLDQ.Good (fun β => askAt T' b0 β .cancel m) (T'.D b0)
+      (fun β => good_askAt_none T' b0 β .cancel m) hη (b.coeff 0) hb0 (elem (T'.D b0) (b.coeff 0))
       (fun hno => by
         rw [hno] at hcor; exact hcor)
       (Ans3.map τ (match elem (T'.D b0) (b.coeff 0) with
@@ -364,7 +364,7 @@ theorem termE_spec (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.ex
         simp only
         rw [intExpX_agree]
         obtain ⟨hz, hbz⟩ := oracle_yes T' b0 hT' hreg elem helem _ m' z hy
-        exact intExp_spec PLDQ.Holds (T'.D b0) hη _ m' z hz (by rw [hbz, add_comm]; rfl) _ _
+        exact intExp_spec PLDQ.Good (T'.D b0) hη _ m' z hz (by rw [hbz, add_comm]; rfl) _ _
           hrde hder (τ c) m)
     rw [← cancelExpStageX_agree] at h
     generalize cancelExpStageX _ _ _ _ _ _ c m = o at h ⊢
@@ -751,7 +751,7 @@ theorem ansOk_of_pend (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (
     (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (helem : OracleCorrectAt T' elem)
     (ask : Bool) (α : Lvl n) (site : Site) (B : ℤ)
     (hall : ∀ q ∈ (if (ask && (if ask = true then elem (T'.D b0) α else .no).isUndec) = true
-      then [askAt T' b0 α site B] else []), ¬ q.Holds) (hask : ask = true) :
+      then [askAt T' b0 α site B] else []), ¬ q.Good) (hask : ask = true) :
     letI : Differential (Lvl n) := ⟨T'.D⟩
     AnsOk (T'.D b0) α (if ask = true then elem (T'.D b0) α else .no) := by
   letI : Differential (Lvl n) := ⟨T'.D⟩
@@ -764,7 +764,67 @@ theorem ansOk_of_pend (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (
   · exact hcor
   · exact hcor
   · have := hall _ (List.mem_singleton.mpr rfl)
-    rwa [askAt_holds] at this
+    rwa [good_askAt_none] at this
+
+local notation "τ" => CompPoly.CPolynomial.toPoly
+
+/-- **The degree bound with its cited RDE** (P11-iff (a)): if the bound's pending question (which
+carries `(a, b, c)`) is not `Good`, the bound `B` the run used is a correct bound for every
+solution. Decided answers: the oracle is correct. Undecided: either `α` is not of the element
+form (the "no" bound is correct), or it is, with `m`, and then the true bound is `max B m`
+(`boundExpX` with `yes m z`), where the cited RDE has no solution by `¬ Good`. -/
+theorem bound_of_pend (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (helem : OracleCorrectAt T' elem)
+    (a b c : Poly (Lvl n)) (ha : a ≠ 0) (B : ℤ)
+    (hB : letI : Differential (Lvl n) := ⟨T'.D⟩
+      boundExpX (T'.D b0) a b c
+      (if decide (b ≠ 0 ∧ a.natDegree = b.natDegree) = true then
+        elem (T'.D b0) (-b.leadingCoeff / a.leadingCoeff) else .no) = some B)
+    (hall : ∀ q ∈ (if (decide (b ≠ 0 ∧ a.natDegree = b.natDegree) &&
+        (if decide (b ≠ 0 ∧ a.natDegree = b.natDegree) = true then
+          elem (T'.D b0) (-b.leadingCoeff / a.leadingCoeff) else .no).isUndec) = true then
+        [askAt T' b0 (-b.leadingCoeff / a.leadingCoeff) .degreeBound B (some (a, b, c))] else []),
+        ¬ q.Good)
+    (hr : letI : Differential (Lvl n) := ⟨T'.D⟩
+      ∃ r : (Lvl n)[X], τ a * (Differential.implicitDeriv (C (T'.D b0) * X)) r + τ b * r = τ c) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    PolyRdeSolvable (C (T'.D b0) * X) (τ a) (τ b) (τ c) B := by
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  have hη := OracleSpec.not_radical_of_regular_exp T' b0 hreg
+  by_cases hask : b ≠ 0 ∧ a.natDegree = b.natDegree
+  · have hd : decide (b ≠ 0 ∧ a.natDegree = b.natDegree) = true := decide_eq_true hask
+    rw [hd] at hB hall
+    simp only [if_true, Bool.true_and] at hB hall
+    have hcor := helem (T'.D b0) (-b.leadingCoeff / a.leadingCoeff) hη
+    revert hB hall hcor
+    rcases hel : elem (T'.D b0) (-b.leadingCoeff / a.leadingCoeff) with ⟨m, z⟩ | _ | _ <;>
+      intro hB hall hcor
+    · exact bound_exec (T'.D b0) hη a b c ha _ B hB (fun _ _ => hcor) hr
+    · exact bound_exec (T'.D b0) hη a b c ha _ B hB (fun _ _ => hcor) hr
+    · have hng := hall _ (List.mem_singleton.mpr rfl)
+      rw [good_askAt] at hng
+      by_cases hel' : IsExpLogDerivElt (T'.D b0) (-b.leadingCoeff / a.leadingCoeff)
+      · obtain ⟨m, z, hz, hmz⟩ := hel'
+        exfalso
+        refine hng ⟨m, z, hz, hmz, fun a₁ b₁ c₁ he => ?_⟩
+        simp only [Option.some.injEq, Prod.mk.injEq] at he
+        obtain ⟨rfl, rfl, rfl⟩ := he
+        have hB' : boundExpX (T'.D b0) a b c (.yes m z) = some (max B m) := by
+          unfold boundExpX at hB ⊢
+          simp only [hask, ne_eq, not_false_eq_true, and_self, if_true] at hB ⊢
+          have hok : yesOkX (T'.D b0) (-b.leadingCoeff / a.leadingCoeff) (.yes m z) = true := by
+            simp [yesOkX, hz, hmz]
+          simp only [yesOkX, if_false] at hB
+          rw [hok]
+          simp only [Bool.true_eq_false, if_false]
+          cases hB
+          rfl
+        exact bound_exec (T'.D b0) hη a b c ha _ _ hB' (fun _ _ => ⟨hz, hmz⟩) hr
+      · exact bound_exec (T'.D b0) hη a b c ha _ B hB (fun _ _ => hel') hr
+  · have hd : decide (b ≠ 0 ∧ a.natDegree = b.natDegree) = false := decide_eq_false hask
+    rw [hd] at hB
+    simp only [Bool.false_eq_true, if_false] at hB
+    exact bound_exec (T'.D b0) hη a b c ha _ B hB (fun hb hdeg => absurd ⟨hb, hdeg⟩ hask) hr
 
 end AnsPend
 
@@ -850,7 +910,7 @@ theorem rdeExp_core (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.e
     (rdeExp T' b0 elem rde deriv f g = .no →
       ¬ ∃ y : Lvl (n + 1), (T'.snoc (.exp b0)).D y + f * y = g) ∧
     (∀ qs, rdeExp T' b0 elem rde deriv f g = .undecided qs → qs ≠ [] ∧
-      ((∀ q ∈ qs, ¬ q.Holds) → ¬ ∃ y : Lvl (n + 1), (T'.snoc (.exp b0)).D y + f * y = g)) := by
+      ((∀ q ∈ qs, ¬ q.Good) → ¬ ∃ y : Lvl (n + 1), (T'.snoc (.exp b0)).D y + f * y = g)) := by
   letI : Differential (Lvl n) := ⟨T'.D⟩
   have hη := OracleSpec.not_radical_of_regular_exp T' b0 hreg
   have hok := oracle_yesOk T' b0 hT' hreg elem helem
@@ -911,10 +971,10 @@ theorem rdeExp_core (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.e
       ¬ PolyRdeSolvable (τ tp) 1 (τ b) (τ c) m := by
     intro b c m h; have := hTs b c m; rw [h] at this; rw [htp, toPoly_tpX]; exact this
   have hundT : ∀ b c m qs, termE T' b0 elem rde deriv b c m = .undecided qs → qs ≠ [] ∧
-      ((∀ q ∈ qs, ¬ q.Holds) → ¬ PolyRdeSolvable (τ tp) 1 (τ b) (τ c) m) := by
+      ((∀ q ∈ qs, ¬ q.Good) → ¬ PolyRdeSolvable (τ tp) 1 (τ b) (τ c) m) := by
     intro b c m qs h; have := hTs b c m; rw [h] at this; rw [htp, toPoly_tpX]; exact this
   have hsp := spdeLoop_sound tp (termE T' b0 elem rde deriv) hsolT hnoT (B.toNat + 2) a' bP cP B ha'0
-  have hun := spdeLoop_undec tp (termE T' b0 elem rde deriv) PLDQ.Holds hundT (B.toNat + 2) a' bP cP B ha'0
+  have hun := spdeLoop_undec tp (termE T' b0 elem rde deriv) PLDQ.Good hundT (B.toNat + 2) a' bP cP B ha'0
   have hnr := spdeLoop_ne_reject tp (termE T' b0 elem rde deriv)
     (termE_ne_reject T' b0 hT' hreg elem helem rde deriv h1 h2) (B.toNat + 2) a' bP cP B ha'0 le_rfl
   rw [htp, toPoly_tpX] at hsp hun
@@ -925,14 +985,14 @@ theorem rdeExp_core (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.e
       (if (decide (bP ≠ 0 ∧ a'.natDegree = bP.natDegree) &&
           (if decide (bP ≠ 0 ∧ a'.natDegree = bP.natDegree) = true then
             elem (T'.D b0) (-bP.leadingCoeff / a'.leadingCoeff) else .no).isUndec) = true then
-        [askAt T' b0 (-bP.leadingCoeff / a'.leadingCoeff) .degreeBound B] else []) →
-      (∀ q ∈ pend, ¬ q.Holds) → (∃ y : Lvl (n + 1), (T'.snoc (.exp b0)).D y + f * y = g) →
+        [askAt T' b0 (-bP.leadingCoeff / a'.leadingCoeff) .degreeBound B (some (a', bP, cP))]
+        else []) →
+      (∀ q ∈ pend, ¬ q.Good) → (∃ y : Lvl (n + 1), (T'.snoc (.exp b0)).D y + f * y = g) →
       PolyRdeSolvable (C (T'.D b0) * X) (τ a') (τ bP) (τ cP) B := by
     rintro pend rfl hall hs
     have hA₁ := ansOk_of_pend T' b0 hT' hreg elem helem _ _ _ _ (fun q hq => hall q (List.mem_append_left _ hq))
-    have hA₂ := ansOk_of_pend T' b0 hT' hreg elem helem _ _ _ _ (fun q hq => hall q (List.mem_append_right _ hq))
-    refine bound_exec (T'.D b0) hη a' bP cP ha'0 _ B hB
-      (fun hb hd => hA₂ (decide_eq_true ⟨hb, hd⟩)) (hBack (fun hb0 hot => ?_) (hSol (hWM.1 hs)))
+    refine bound_of_pend T' b0 hT' hreg elem helem a' bP cP ha'0 B hB
+      (fun q hq => hall q (List.mem_append_right _ hq)) (hBack (fun hb0 hot => ?_) (hSol (hWM.1 hs)))
     rw [← alphaSDX_eq]
     exact hA₁ (decide_eq_true ⟨fun h0 => hb0 (by rw [h0, Frac.toRF_zero]), by rw [ordTX_eq]; exact hot⟩)
   split

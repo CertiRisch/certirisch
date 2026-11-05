@@ -544,15 +544,15 @@ theorem derivExp_spec {n : ℕ} (T' : Tower n) (b0 : Lvl n) (hT' : T'.IsLogBelow
         rw [derivAns_none _ (map_eq_none' hl.symm)] at this
         exact this
     | undecided qs =>
-      show qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) → ¬ ∃ v : Lvl (n + 1), (T'.snoc (.exp b0)).D v = γ)
+      show qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Good) → ¬ ∃ v : Lvl (n + 1), (T'.snoc (.exp b0)).D v = γ)
       obtain ⟨qs', hm, hsub⟩ := all_undec hall
       have key : ∀ (E : Prop) (qs₀ : List (PLDQ T')), qs' = qs₀.map (PLDQ.lift (.exp b0)) →
-          (qs₀ ≠ [] ∧ ((∀ q ∈ qs₀, ¬ q.Holds) → ¬ E)) →
+          (qs₀ ≠ [] ∧ ((∀ q ∈ qs₀, ¬ q.Good) → ¬ E)) →
           (¬ E → ¬ ∃ v : Lvl (n + 1), (T'.snoc (.exp b0)).D v = γ) →
-          qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) → ¬ ∃ v : Lvl (n + 1), (T'.snoc (.exp b0)).D v = γ) := by
+          qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Good) → ¬ ∃ v : Lvl (n + 1), (T'.snoc (.exp b0)).D v = γ) := by
         intro E qs₀ hq hsp hE
         refine ⟨fun hqs => ?_, fun hnot => hE (hsp.2 fun q hq₀ hH => hnot _
-          (hsub _ (hq ▸ List.mem_map_of_mem hq₀)) ((PLDQ.lift_holds _ _).mpr hH))⟩
+          (hsub _ (hq ▸ List.mem_map_of_mem hq₀)) ((good_lift _ _).mpr hH))⟩
         obtain ⟨q₀, hq₀⟩ := List.exists_mem_of_ne_nil qs₀ hsp.1
         have := hsub _ (hq ▸ List.mem_map_of_mem hq₀)
         rw [hqs] at this

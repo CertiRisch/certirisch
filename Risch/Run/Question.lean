@@ -87,6 +87,10 @@ structure PLDQ {n : ℕ} (T : Tower n) where
   α : Lvl j
   site : Site
   bound : ℤ
+  /-- **The cited RDE** (P11-iff (a), A1, signed off 2026-11-05): at the degree-bound site the
+  SPDE-reduced polynomial problem `(a, b, c)` over `Lvl j` that the bound is for; `none` at the
+  other sites. Informational for `Holds`; the local corollary reads it. -/
+  inst : Option (Poly (Lvl j) × Poly (Lvl j) × Poly (Lvl j)) := none
 
 /-- Its "yes" semantics: `α = m·Db + Dz/z` in the level of the step. -/
 def PLDQ.Holds {n : ℕ} {T : Tower n} (q : PLDQ T) : Prop :=
@@ -94,7 +98,8 @@ def PLDQ.Holds {n : ℕ} {T : Tower n} (q : PLDQ T) : Prop :=
   IsExpLogDerivElt ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α
 
 /-- **The question at the top exp step** of `T.snoc (.exp b)`. -/
-def askAt {n : ℕ} (T : Tower n) (b α : Lvl n) (site : Site) (bound : ℤ) :
+def askAt {n : ℕ} (T : Tower n) (b α : Lvl n) (site : Site) (bound : ℤ)
+    (inst : Option (Poly (Lvl n) × Poly (Lvl n) × Poly (Lvl n)) := none) :
     PLDQ (T.snoc (.exp b)) where
   j := n
   hj := le_rfl
@@ -103,6 +108,7 @@ def askAt {n : ℕ} (T : Tower n) (b α : Lvl n) (site : Site) (bound : ℤ) :
   α := α
   site := site
   bound := bound
+  inst := inst
 
 /-- **The same question on a taller tower.** -/
 def PLDQ.lift {n : ℕ} {T : Tower n} (s : Step n) (q : PLDQ T) : PLDQ (T.snoc s) where
@@ -113,9 +119,11 @@ def PLDQ.lift {n : ℕ} {T : Tower n} (s : Step n) (q : PLDQ T) : PLDQ (T.snoc s
   α := q.α
   site := q.site
   bound := q.bound
+  inst := q.inst
 
-theorem askAt_holds {n : ℕ} (T : Tower n) (b α : Lvl n) (site : Site) (bound : ℤ) :
-    (askAt T b α site bound).Holds ↔
+theorem askAt_holds {n : ℕ} (T : Tower n) (b α : Lvl n) (site : Site) (bound : ℤ)
+    (inst : Option (Poly (Lvl n) × Poly (Lvl n) × Poly (Lvl n)) := none) :
+    (askAt T b α site bound inst).Holds ↔
       letI : Differential (Lvl n) := ⟨T.D⟩
       IsExpLogDerivElt (T.D b) α := by
   unfold PLDQ.Holds askAt

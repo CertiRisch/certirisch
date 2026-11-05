@@ -335,7 +335,7 @@ def rdeExp (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (rdeBelow : Lvl n
       | none => .err
       | some B =>
         let pend₂ : List (PLDQ (T'.snoc (.exp b0))) :=
-          if ask₂ && ans₂.isUndec then [askAt T' b0 α₂ .degreeBound B] else []
+          if ask₂ && ans₂.isUndec then [askAt T' b0 α₂ .degreeBound B (some (a', bP, cP))] else []
         let rde' (β γ : Lvl n) := rdeAns (.exp b0) (rdeBelow β γ)
         let deriv' (γ : Lvl n) := derivAns (.exp b0) (derivBelow γ)
         let term (b c : Poly (Lvl n)) (m : ℤ) : SolOutU (Poly (Lvl n)) (PLDQ (T'.snoc (.exp b0))) :=
