@@ -355,6 +355,27 @@ theorem bound_question_unsolvable (hK : NoConstLogDeriv K) :
   field_simp at h ⊢
   linear_combination -h
 
+/-- **The integer-`m` radical form is unsolvable too** (form (3) of `structure-theorems-scope.md`
+§6, Bronstein 1990 Def. 3.2): `N·(−1/2 − m·1) = z′/z` with `N, m ∈ ℤ`, `N ≠ 0`, `z ∈ K*` fails.
+So this control separates (7.37) (`pld_solvable`) from both the element form and this form, but not
+these two from each other. -/
+theorem integer_m_radical_unsolvable (hK : NoConstLogDeriv K) :
+    ¬ ∃ (N m : ℤ) (z : K), N ≠ 0 ∧ z ≠ 0 ∧
+      (N : K) * ((-1 / 2 : K) - (m : K) * 1) = Differential.logDeriv z := by
+  rintro ⟨N, m, z, hN, hz, h⟩
+  apply hz
+  apply hK (N * (-1 / 2 - m)) (by
+    intro h0
+    rcases mul_eq_zero.mp h0 with h1 | h1
+    · exact hN (by exact_mod_cast h1)
+    · have : (2 : ℚ) * m = -1 := by linarith
+      have h2 : (2 : ℤ) * m = -1 := by exact_mod_cast this
+      omega) z
+  rw [Differential.logDeriv] at h
+  push_cast
+  field_simp at h ⊢
+  linear_combination -h
+
 /-! ## The reduction the run performs -/
 
 /-- RdeSpecialDenomExp (p.190) on `(1, β, 1)` returns `θ·Dq + (θ/2 − 1)·q = θ` with `h = 1`. -/
@@ -639,6 +660,13 @@ theorem corollary_consistent_ratFunc [IsAlgClosed C] :
         (-1 / 2 : RatFunc C) = (m : RatFunc C) * 1 + Differential.logDeriv z) ∧
       ¬ HasElementaryIntegralAnyConstants (Ph (RatFunc C)) (MonomialExt.t : Ph (RatFunc C)) :=
   corollary_consistent (hK_ratFunc C) (constantsAlgClosed_ratFunc C) RatFunc.X deriv_X
+
+/-- Form (3) over `C(x)`. -/
+theorem integer_m_radical_unsolvable_ratFunc :
+    ¬ ∃ (N m : ℤ) (z : RatFunc C), N ≠ 0 ∧ z ≠ 0 ∧
+      (N : RatFunc C) * ((-1 / 2 : RatFunc C) - (m : RatFunc C) * 1) =
+        Differential.logDeriv z :=
+  integer_m_radical_unsolvable (hK_ratFunc C)
 
 /-- **The second control over `C(x)`** (`f = x·exp(−x + e^{−x})`). -/
 theorem solvable_instance_not_elementary_ratFunc [IsAlgClosed C] :

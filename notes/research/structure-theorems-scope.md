@@ -263,15 +263,32 @@ integration algorithm (Sect. 5.12)", in a degree bound.
 logarithmic derivative of an `F`-radical", and it gives no step back from `F` to `K`, nor from
 rational `rᵢ` to integer exponents.
 
-**Def. 3.2 is the radical form with an integer `m`** (our reading). It takes `v ∈ k̄`, not
-`v ∈ k`.
-- For `u ∈ k`, `Dv/v = u − mη` with `v ∈ k̄*` implies `N·(u − mη) = D(N(v))/N(v)`, where `N(v)`
-  is the norm from `k(v)` and `N = [k(v):k]`. Conversely, an `N`-th root of a radical witness is
-  in `k̄`. The element form and the radical form coincide only over `k̄`.
-- This is still stronger than the book's (7.37), `n·u = Dv/v + m·η`, where only `m/n` needs to be
-  rational.
-- `r1-parametric-logderiv.md` (Follow-ups 2) and `algebraic-case-bronstein-1990.md` (the `μ` row)
-  are corrected accordingly.
+**Three forms of the question** (agreed with the lead, 2026-11-05). For `u ∈ k`, `η = Dθ/θ`:
+
+| | Form | Statement | Who uses it |
+|---|---|---|---|
+| (1) | element | `u = m·η + Dz/z`, `m ∈ ℤ`, `z ∈ k*` | the project: `PLDQ.Good`, `yesOkX`, the `unknown` iff (signed off, proved); book p.200 |
+| (2) | (7.37) radical | `n·u = m·η + Dz/z`, `n, m ∈ ℤ`, `n ≠ 0`, `z ∈ k*` (only `m/n` rational) | book §7.3 (p.250), Raab §4.3.1, Cor. 9.3.1 (ii) |
+| (3) | integer `m`, radical `z` | `N·(u − m·η) = Dz/z`, `N, m ∈ ℤ`, `N ≠ 0`, `z ∈ k*`; equivalently `u = m·η + Dv/v` with `v ∈ k̄*` | Bronstein 1990, Def. 3.2 (p.160) |
+
+- (1) ⇒ (3) ⇒ (2). The forms (1) and (3) coincide over `k̄`, not over `k`.
+- Why (3) is Def. 3.2 (our reading): if `v ∈ k̄*` works, take norms from `k(v)` to get
+  `N·(u − mη) = D(N(v))/N(v)` with `N = [k(v):k]`. Conversely, an `N`-th root of `z` lies in `k̄`.
+  `r1-parametric-logderiv.md` (Follow-ups 2), `algebraic-case-bronstein-1990.md` (the `μ` row) and
+  `paper-notes.md` are corrected accordingly.
+
+**What the §10 control rules out** (`exp(x/2 + e^{−x})`; the question `u = −1/2`, `η = 1`,
+`k = C(x)`; all in `Test/UnknownIffControl.lean`, axioms `propext`, `Classical.choice`,
+`Quot.sound`):
+
+| Form | §10's question | Machine-checked by |
+|---|---|---|
+| (1) element | **unsolvable** | `bound_question_unsolvable`, `corollary_consistent_ratFunc` |
+| (2) (7.37) | **solvable** (`n = 2`, `m = −1`, `z = 1`) | `pld_solvable` |
+| (3) integer `m`, radical `z` | **unsolvable** | `integer_m_radical_unsolvable`, `_ratFunc` (added 2026-11-05) |
+
+Since `∫ exp(x/2 + e^{−x})` is not elementary (`phi_not_elementary_anyConstants`), §10 rules out
+form (2) for the `unknown` iff. It does **not** separate (1) from (3).
 
 **The reading to evaluate.** Write `η = Db` with `b ∈ k`. Then `u − m·η = Dv/v` iff
 `∫u = m·b + log v` up to a constant. The candidate decision procedure:
@@ -322,23 +339,17 @@ rational `rᵢ` to integer exponents.
     never leaves `unknown`) and the structure theorems on `Lvl j`, which covers E and L steps.
   - Lean will need the recursion stated explicitly: the oracle family becomes level-indexed
     instead of a fixed `expFam`.
-- **Decision (lead, 2026-11-05): the degree-bound site keeps the element form.** The radical
-  form is not adopted there.
-  - **The lead's reason.** The ADR 0005 §10 control `exp(x/2 + e^{−x})` (`u = −1/2`, `η = 1`,
-    `k = C(x)`) is radical-solvable but not element-solvable, and `∫` is not elementary. So
-    `Good` and the `unknown` iff need the element form for elements of `k`.
-  - **Our note on that reason** (for the lead; unverified). §10 is solvable in the book's (7.37)
-    form (`n = 2`, `m = −1`), and that is the form it rules out. It is **not** solvable in the
-    integer-`m` radical form `N·(u − m·η) = Dw/w`: that would need `N(−1/2 − m) = Dw/w` in
-    `C(x)`, and a constant log-derivative in `C(x)` is 0. So §10 does not separate the integer-`m`
-    radical form from the element form.
-  - **The argument that §10 does not answer** (ours). `m` is unique in the integer-`m` radical
-    form: two solutions `m₁, m₂` would make `θ^{N₁N₂(m₁−m₂)}` times an element of `k` constant,
-    impossible for a monomial `θ` with no new constants. So a radical-form `m` would give the
-    same bound `max(n, m)` whenever an element-form `m` exists, and a larger, still valid, bound
-    otherwise. The statements (`PLDQ.Good`, `yesOkX`) would stay element form either way.
-  - **Whether it still matters.** The decision stands for the project as it is. The question
-    matters only if root extraction (component 6) turns out to be costly at the bound site.
+- **The degree-bound site keeps form (1)** (lead, 2026-11-05). The code and the statements stay
+  element form: they are signed off and proved.
+- **Open question for the spike: does form (3) suffice at the degree-bound site?** It needs a proof
+  or a counterexample before anything changes.
+  - What would make it true (our sketch, unverified): `m` is unique in form (3). Two solutions
+    `m₁ ≠ m₂` would make `θ^{N₁N₂(m₁−m₂)}` times an element of `k` constant, which is impossible for
+    a monomial `θ` with no new constants. So a form-(3) `m` equals the form-(1) `m` whenever the
+    latter exists, and otherwise only enlarges the bound `max(n, m)`.
+  - What the sketch does not settle: whether a larger bound is harmless everywhere the run uses
+    it, and how a form-(3) answer would be witnessed and checked, since `yesOkX` checks form (1).
+  - Why it might matter: form (3) avoids root extraction (component 6) at that site.
 - **Cost.** Every question costs a full integration one level down, nested once per exp level.
   This compounds the P14 slow inputs (P11a review M-2).
 
