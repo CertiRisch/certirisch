@@ -5,6 +5,7 @@ import Risch.Exp.Spec.IntExpSpec
 import Risch.Exp.Spec.SpecialDenomSpec
 import Risch.Exp.Spec.BoundSpec
 import Risch.Exp.Spec.DerivExpSpec
+import Risch.Exp.Spec.QuestionsGen
 
 /-!
 # W2, `rdeExp_spec` modulo weak-normalization totality
@@ -1025,6 +1026,179 @@ theorem rdeExp_core (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.e
         (hchain _ rfl (fun q hq => hall q (List.mem_append_left _ hq)) hs)⟩
   · rename_i heq
     exact absurd (finishWith_reject heq) hnr
+
+/-- Not a degree-bound question at the top step. -/
+def NotTopDB (q : PLDQ (T'.snoc (.exp b0))) : Prop := q.site ≠ .degreeBound ∨ q.j < n
+
+/-- **The cited RDE recovers** (P11-iff (a)): a top-step degree-bound question's polynomial
+problem, if solvable, gives a solution of the RDE `Dy + f·y = g` it was reduced from. -/
+def RecP (f g : Lvl (n + 1)) (q : PLDQ (T'.snoc (.exp b0))) : Prop :=
+  q.j = n → q.site = .degreeBound → ∃ a b c, q.inst = some (a, b, c) ∧
+    ((letI : Differential (Lvl q.j) :=
+        ⟨((T'.snoc (.exp b0)).prefix q.j (by have := q.hj; omega)).D⟩
+      ∃ r : (Lvl q.j)[X], τ a * (Differential.implicitDeriv
+        (C (((T'.snoc (.exp b0)).prefix q.j (by have := q.hj; omega)).D q.b) * X)) r +
+          τ b * r = τ c) →
+    ∃ y : Lvl (n + 1), (T'.snoc (.exp b0)).D y + f * y = g)
+
+theorem recP_of_notTop (f g : Lvl (n + 1)) (q : PLDQ (T'.snoc (.exp b0))) (h : NotTopDB T' b0 q) :
+    RecP T' b0 f g q := by
+  intro hj hs
+  rcases h with h | h
+  · exact absurd hs h
+  · omega
+
+theorem recP_askAt (f g : Lvl (n + 1)) (α : Lvl n) (B : ℤ) (a b c : Poly (Lvl n))
+    (h : letI : Differential (Lvl n) := ⟨T'.D⟩
+      (∃ r : (Lvl n)[X], τ a * (Differential.implicitDeriv (C (T'.D b0) * X)) r + τ b * r = τ c) →
+      ∃ y : Lvl (n + 1), (T'.snoc (.exp b0)).D y + f * y = g) :
+    RecP T' b0 f g (askAt T' b0 α .degreeBound B (some (a, b, c))) := by
+  unfold RecP askAt
+  simp only
+  rintro - -
+  refine ⟨a, b, c, rfl, ?_⟩
+  rw [Tower.prefix_snoc_of_le T' (.exp b0) n le_rfl, Tower.prefix_self]
+  exact h
+
+theorem rdeAns_notTop (o : RdeOutX T') : AllQ (NotTopDB T' b0) (rdeAns (.exp b0) o) := by
+  intro qs h
+  cases o <;> simp [rdeAns] at h
+  subst h
+  intro q hq
+  obtain ⟨q₀, -, rfl⟩ := List.mem_map.mp hq
+  exact Or.inr (by have := q₀.hj; show q₀.j < n; omega)
+
+theorem derivAns_notTop (o : Ans3 (Lvl n) (PLDQ T')) :
+    AllQ (NotTopDB T' b0) (derivAns (.exp b0) o) := by
+  intro qs h
+  cases o <;> simp [derivAns] at h
+  subst h
+  intro q hq
+  obtain ⟨q₀, -, rfl⟩ := List.mem_map.mp hq
+  exact Or.inr (by have := q₀.hj; show q₀.j < n; omega)
+
+/-- The terminal stage cites no top-step degree-bound question (its own questions are at the
+cancellation site, the others are lifted from the level below). -/
+theorem termE_notTop (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n))
+    (rde : Lvl n → Lvl n → RdeOutX T') (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T'))
+    (b c : Poly (Lvl n)) (m : ℤ) : AllS (NotTopDB T' b0) (termE T' b0 elem rde deriv b c m) := by
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  have hr' := fun x y => rdeAns_notTop T' b0 (rde x y)
+  have hd' := fun x => derivAns_notTop T' b0 (deriv x)
+  unfold termE
+  simp only
+  split_ifs with hb hd
+  · exact cancelExpZeroX_Q (NotTopDB T' b0) _ _ _ _ _ hr' hd'
+  · refine cancelExpStageX_Q (NotTopDB T' b0) _ _ _ _ (fun _ => Or.inl (by intro h; cases h)) _ _ _ _ ?_ hr'
+    split
+    · exact intExpX_Q (NotTopDB T' b0) _ _ _ _ _ _ _ _ hr' hd'
+    · intro qs h; cases h
+  · intro qs h; split at h <;> cases h
+
+/-- **Every cited question of `rdeExp` satisfies `RecP`** (P11-iff (a)): the degree-bound
+question at the top step carries `(a', b, c)`, and a polynomial solution of it is carried back
+by the special denominator, the normal denominator and weak normalization (`sd_exec`,
+`nd_model`, `wn_model`, as for `sol`); every other cited question is not a top-step degree-bound
+question (`termE_notTop`, the lifts). -/
+theorem rdeExp_recP (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (helem : OracleCorrectAt T' elem)
+    (rde : Lvl n → Lvl n → RdeOutX T') (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T'))
+    (f g : Lvl (n + 1)) (hwn : wnCheck T' b0 f = true) :
+    ∀ qs, rdeExp T' b0 elem rde deriv f g = .undecided qs → ∀ q ∈ qs, RecP T' b0 f g q := by
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  have hη := OracleSpec.not_radical_of_regular_exp T' b0 hreg
+  have hok := oracle_yesOk T' b0 hT' hreg elem helem
+  have hq0 : (weakNormWit (T'.D b0) (ofL f)).1 ≠ 0 :=
+    weakNormWitG_fst_ne_zero _ _ (fun d hd h0 => by
+      have := (splitWitExp_check (T'.D b0) hη d hd).2.1
+      rw [h0, CompPoly.CPolynomial.toPoly_zero] at this
+      exact this (dvd_zero _)) _
+  have hWM := wn_model T' b0 _ hq0 f g
+  unfold wnCheck at hwn
+  simp only at hwn
+  have hwnM := weakNormCheck_sound _ _ _
+    (WeakNormEvX.check_map (RingHom.id (Lvl n)) (fun _ => rfl) _ _ _ hwn)
+  rw [pm_idK, rm_idK, toPoly_tpX] at hwnM
+  have hND := nd_model (T'.D b0) hη _ (ofP (weakNormWit (T'.D b0) (ofL f)).1 * ofL g) hwnM
+  unfold rdeExp
+  simp only at hND ⊢
+  rw [hwn]
+  simp only [Bool.not_true, Bool.false_eq_true, if_false]
+  rw [(ndWitExp_facts (T'.D b0) hη _ _).1]
+  simp only [Bool.not_true, Bool.false_eq_true, if_false]
+  generalize ndWitExp (T'.D b0) _ _ = nd at *
+  obtain ⟨hNo, hNy⟩ := hND
+  by_cases hmod : CompPoly.CPolynomial.modU (nd.sd.dn * nd.h ^ 2) nd.se.dn ≠ 0
+  · rw [if_pos hmod]
+    intro qs h; cases h
+  rw [if_neg hmod]
+  obtain ⟨hSb, hSc, ha0, hat, hSol, hFwd⟩ := hNy (not_not.mp hmod)
+  split
+  · rename_i hsd
+    refine absurd hsd (Option.ne_none_iff_isSome.mpr (specialDenomExpX_isSome' _ _ _ _ _ ?_))
+    intro hk
+    rw [if_pos hk]
+    exact hok _
+  rename_i a' b' c' nsd hsd
+  obtain ⟨ha'0, hbS, hcS, hSD⟩ := sd_exec (T'.D b0) hη _ ha0 hat _ _ hSb hSc _ a' b' c' nsd hsd
+  obtain ⟨bP, hbP⟩ := Option.isSome_iff_exists.mp hbS
+  obtain ⟨cP, hcP⟩ := Option.isSome_iff_exists.mp hcS
+  obtain ⟨hBack, hRec⟩ := hSD bP cP hbP hcP
+  rw [hbP, hcP]
+  simp only
+  split
+  · rename_i hB
+    refine absurd hB (Option.ne_none_iff_isSome.mpr (boundExpX_isSome' _ _ _ _ _ ?_))
+    intro hk
+    rw [if_pos (decide_eq_true hk)]
+    exact hok _
+  rename_i B hB
+  have hrec : ∀ q : Poly (Lvl n),
+      τ a' * (Differential.implicitDeriv (C (T'.D b0) * X)) (τ q) + τ bP * τ q = τ cP →
+      ∃ y : Lvl (n + 1), (T'.snoc (.exp b0)).D y + f * y = g :=
+    fun q h => ⟨_, hWM.2 _ (hFwd _ (hRec q h))⟩
+  have hrecP : ∀ α B, RecP T' b0 f g (askAt T' b0 α .degreeBound B (some (a', bP, cP))) := by
+    intro α B
+    refine recP_askAt T' b0 f g α B a' bP cP ?_
+    rintro ⟨r, hr⟩
+    have e : τ (CompPoly.CPolynomial.ringEquiv.symm r) = r := by
+      rw [← CompPoly.CPolynomial.ringEquiv_apply]; exact RingEquiv.apply_symm_apply _ _
+    refine hrec (CompPoly.CPolynomial.ringEquiv.symm r) ?_
+    rw [e]
+    exact hr
+  have hT := spdeLoop_Q (NotTopDB T' b0)
+    (CompPoly.CPolynomial.C (T'.D b0) * CompPoly.CPolynomial.X) (termE T' b0 elem rde deriv)
+    (termE_notTop T' b0 elem rde deriv)
+  split
+  · intro qs h; split_ifs at h <;> cases h
+  · intro qs h; cases h
+  · rename_i qs heq
+    intro qs' h
+    cases h
+    intro q hq
+    have hpend : ∀ (l₁ l₂ : List (PLDQ (T'.snoc (.exp b0)))),
+        (∀ q ∈ l₁, RecP T' b0 f g q) → (∀ q ∈ l₂, RecP T' b0 f g q) →
+        ∀ q ∈ l₁ ++ l₂, RecP T' b0 f g q := by
+      intro l₁ l₂ h₁ h₂ q hq
+      rcases List.mem_append.mp hq with hq | hq
+      · exact h₁ q hq
+      · exact h₂ q hq
+    have hsing : ∀ (c : Prop) [Decidable c] (q₀ : PLDQ (T'.snoc (.exp b0))), RecP T' b0 f g q₀ →
+        ∀ q ∈ (if c then [q₀] else []), RecP T' b0 f g q := by
+      intro c _ q₀ h q hq
+      split_ifs at hq
+      · rw [List.mem_singleton] at hq; subst hq; exact h
+      · cases hq
+    rcases finishWith_undec heq with ⟨-, -, rfl⟩ | ⟨qs'', ho, rfl⟩
+    · refine hpend _ _ ?_ ?_ q hq
+      · refine hsing _ _ ?_; exact recP_of_notTop T' b0 f g _ (Or.inl (by intro h; cases h))
+      · exact hsing _ _ (hrecP _ _)
+    · rcases List.mem_append.mp hq with hq | hq
+      · refine hpend _ _ ?_ ?_ q hq
+        · refine hsing _ _ ?_; exact recP_of_notTop T' b0 f g _ (Or.inl (by intro h; cases h))
+        · exact hsing _ _ (hrecP _ _)
+      · exact recP_of_notTop T' b0 f g q (hT _ _ _ _ _ _ ho q hq)
+  · intro qs h; cases h
 
 end Reduce
 
