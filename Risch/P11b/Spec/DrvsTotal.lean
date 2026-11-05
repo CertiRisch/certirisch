@@ -71,7 +71,7 @@ theorem paramExpLI_isSome {n : ℕ} (T' : Tower n) (b0 : Lvl n)
   exact coreG_isSome (emb C n) hD Kind.exp (T'.D b0) below hb hnc 0 g _ hback ha0 hH0
 
 /-- The log level's parametric driver answers. -/
-theorem drvs_log_param (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+theorem drvs_log_param_ne (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
     (u : Lvl n) (hu : u ≠ 0) (hreg : IsRegularTower (T'.snoc (.log u hu)))
     (ih1 : ∀ f M g, (drvs orc T').param f M g ≠ none)
     (ih2 : ∀ f w, ∃ r qs, (drvs orc T').li f w = some (r, qs) ∧ r ≠ .fail) :
@@ -103,7 +103,7 @@ theorem drvs_log_param (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : �
   simp
 
 /-- The log level's LimitedIntegrate answers. -/
-theorem drvs_log_li (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
+theorem drvs_log_li_total (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
     (hreg : IsRegularTower (T'.snoc (.log u hu)))
     (hparam : ∀ f M g, (drvs orc (T'.snoc (.log u hu))).param f M g ≠ none) (f w : Lvl (n + 1)) :
     ∃ r qs, (drvs orc (T'.snoc (.log u hu))).li f w = some (r, qs) ∧ r ≠ .fail := by
@@ -121,7 +121,7 @@ theorem drvs_log_li (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (u : Lvl n) (
     exact liFromParam_total _ (hparam 0 2 _)
 
 /-- The exp level's LimitedIntegrate answers. -/
-theorem drvs_exp_li (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+theorem drvs_exp_li_total (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
     (b0 : Lvl n) (hreg : IsRegularTower (T'.snoc (.exp b0)))
     (ih1 : ∀ f M g, (drvs orc T').param f M g ≠ none) (f w : Lvl (n + 1)) :
     ∃ r qs, (drvs orc (T'.snoc (.exp b0))).li f w = some (r, qs) ∧ r ≠ .fail := by
@@ -138,7 +138,7 @@ theorem drvs_exp_li (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} 
   exact fun h => hne (Option.map_eq_none_iff.mp h)
 
 /-- The exp level's parametric driver answers. -/
-theorem drvs_exp_param (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+theorem drvs_exp_param_ne (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
     (b0 : Lvl n) (hreg : IsRegularTower (T'.snoc (.exp b0)))
     (ih1 : ∀ f M g, (drvs orc T').param f M g ≠ none) :
     ∀ f M g, (drvs orc (T'.snoc (.exp b0))).param f M g ≠ none := by
@@ -163,11 +163,11 @@ theorem drvs_total (orc : ElemOracleFam) (hc : OracleCorrectAll orc) :
     simp
   | _, .snoc T' (.log u hu), hreg => by
     obtain ⟨ih1, ih2⟩ := drvs_total orc hc T' (IsRegularTower.of_snoc hreg)
-    have hparam := drvs_log_param orc hc T' u hu hreg ih1 ih2
-    exact ⟨hparam, drvs_log_li orc T' u hu hreg hparam⟩
+    have hparam := drvs_log_param_ne orc hc T' u hu hreg ih1 ih2
+    exact ⟨hparam, drvs_log_li_total orc T' u hu hreg hparam⟩
   | _, .snoc T' (.exp b0), hreg => by
     obtain ⟨ih1, -⟩ := drvs_total orc hc T' (IsRegularTower.of_snoc hreg)
-    exact ⟨drvs_exp_param orc hc T' b0 hreg ih1, drvs_exp_li orc hc T' b0 hreg ih1⟩
+    exact ⟨drvs_exp_param_ne orc hc T' b0 hreg ih1, drvs_exp_li_total orc hc T' b0 hreg ih1⟩
 
 /-- **S2: the parametric driver never fails on a regular tower** (statements v4
 `drvs_param_ne_none`). -/
