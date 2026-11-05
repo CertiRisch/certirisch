@@ -4072,6 +4072,29 @@ cases take over 1200 s interpreted.
   (`Test/P11bParamExp.lean` hits the p.221 and p.229 questions); a cited question surviving to
   `unknown` on the new class is not yet tested.
 
+## P11b status 3 (2026-11-05): proofs started, statements v3 drafted
+
+**Proved** (`Risch/P11b/Spec/`, no `sorry`):
+- `check_divQ`, `spans_divQ`: weak normalization preserves an answer.
+- `expRound`: the exp round (7.23) is exact.
+- `primRound`: the primitive round (7.22) is exact for any `b ∈ k`; P9's `liouRound` is the case
+  `b = 0`.
+- `nc1Step_inv`, `nc1Loop_inv`, `nc1_exact`: ParamPolyRischDENoCancel1 (p.234) is exact for any
+  degree-non-raising derivation.
+
+These are model-level statements in any differential field. The agreement of the executable
+bodies with them is still owed.
+
+**Statements v3** (Appendix L.3) are draft v2's statements with the bodies' names. Every one
+elaborates. They are not yet for sign-off: the pre-sign-off checklist still has to run.
+
+**Path test 6** (a cited question surviving to `unknown` on the new class) is
+`slowtests mixed-weak-unknown`. The weak oracle leaves `α = −2x` at the base exp step undecided.
+No question arises on a log-over-exp top (LimitedIntegrate at the exp level asks none, M-2), so
+the cheapest input is P14's M6, and the test is native only.
+
+**`mixed-eex-int`** (P14 M3): PASS natively in 203 s.
+
 ## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
 
 Review: `notes/reviews/2026-11-05-p11a.md`. Lead's decisions: M-1 cheap candidates; M-2 recorded
@@ -16414,4 +16437,187 @@ theorem fakeOrc_correct : OracleCorrect fakeOrc := by
 end Tests
 
 end Risch.P11b
+```
+
+## Appendix L.3: the P11b statements v3, against the bodies (`~/scratch/p11b/stmts/Statements.lean`)
+
+Not yet for sign-off: the pre-sign-off checklist still has to run on it ("P11b status 3").
+
+```lean
+import Risch
+
+/-!
+# P11b statements v3, against the bodies (ADR 0005 "P11b statements v3"; for sign-off, decision 8)
+
+The bodies exist (`Risch/P11b/Exec.lean`), and the body equations hold by `rfl`
+(`Risch/P11b/Body.lean`). These are draft v2's statements with the bodies' names:
+- the parametric driver is `(drvs orc T).param`, returning `Option (answer × questions)`: `none` is
+  draft v2's `fail`, `[]` is `ans`, and nonempty questions are `cond`;
+- LimitedIntegrate is `(drvs orc T).li`;
+- P9b is `logDeriv3`;
+- the run is `runUW`, and `risch'` is the function the headlines are stated for.
+
+Proofs are `sorry`.
+-/
+
+open Risch Risch.Exp Risch.Run Risch.Rde Risch.P11b
+open scoped Differential
+
+universe u
+
+namespace Risch.P11b.Statements
+
+/-! ## The oracle on every regular tower (decision 6, unchanged from v2) -/
+
+def OracleCorrectAll (orc : ElemOracleFam) : Prop :=
+  ∀ {j : ℕ} (T : Tower j), IsRegularTower T → ∀ η α : Lvl j,
+    (letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) →
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    match orc T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True
+
+theorem OracleCorrectAll.toOracleCorrect {orc : ElemOracleFam} (h : OracleCorrectAll orc) :
+    OracleCorrect orc := fun T _ hreg η α hη => h T hreg η α hη
+
+theorem expFam_correct_all : OracleCorrectAll expFam := sorry
+theorem trueOracle_correct_all : OracleCorrectAll trueOracle := sorry
+
+/-! ## The parametric driver (draft `paramRdeXWith_spec`, `_ne_fail`, `_cited`, `_logTower`) -/
+
+/-- **S1: soundness and conditional spanning, in the model** (as draft v2's `ParamSpecM`). An
+answer always passes the check. If every cited question fails, it spans. -/
+theorem drvs_param_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (f : Lvl n)
+    {M : ℕ} (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+    (h : (drvs orc T).param f M g = some (a, qs)) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    (ParamRdeAns.map (emb C n) a).Check (emb C n f) (fun i => emb C n (g i)) ∧
+      ((∀ q ∈ qs, ¬ q.Holds) →
+        (ParamRdeAns.map (emb C n) a).Spans (emb C n f) (fun i => emb C n (g i))) := sorry
+
+/-- **S2: totality** (L-5): the driver never fails on a regular tower. -/
+theorem drvs_param_ne_none (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) :
+    (drvs orc T).param f M g ≠ none := sorry
+
+/-- **S3: every cited question was left undecided by the oracle** (rule 9c with the body
+equations). -/
+theorem drvs_param_cited (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n) {M : ℕ}
+    (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+    (h : (drvs orc T).param f M g = some (a, qs)) : ∀ q ∈ qs, CitedBy orc q := sorry
+
+/-- **S4: on log towers the driver asks nothing.** -/
+theorem drvs_param_logTower (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+    (h : (drvs orc T).param f M g = some (a, qs)) : qs = [] := sorry
+
+/-- **S5: the questions' sites and data** (draft `paramExp_questions`, L-2). At an exp top every
+question is `askAt T' b0 α s B` with `s ∈ {pSpecialDenom, pDegreeBound}`, which the oracle left
+undecided, or a lift of a question one level down. -/
+theorem paramExpX_questions (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (below : BelowP T') (f : Lvl (n + 1)) {M : ℕ} (g : Fin M → Lvl (n + 1))
+    (a : ParamRdeAns (Frac (Lvl n)) M) (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : paramExpX orc T' b0 below f g = some (a, qs)) :
+    ∀ q ∈ qs, (∃ α B, (q = askAt T' b0 α .pSpecialDenom B ∨ q = askAt T' b0 α .pDegreeBound B) ∧
+      orc T' (T'.D b0) α = .undecided) ∨ (∃ q₀ : PLDQ T', q = q₀.lift (.exp b0)) := sorry
+
+/-! ## LimitedIntegrate and P9b (draft `limInt3With_exp_noQuestion`, `logDeriv3With_spec`) -/
+
+/-- **S6: LimitedIntegrate.** A solution is checked. A "no" whose questions all fail is a true
+"no" in the model. -/
+theorem drvs_li_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (f w : Lvl n) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    match (drvs orc T).li f w with
+    | some (.sol b c, _) => c′ = 0 ∧ f = b′ + c * w
+    | some (.no, qs) => (∀ q ∈ qs, ¬ q.Holds) →
+        ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n f = b′ + c * emb C n w
+    | _ => True := sorry
+
+/-- **S7: LimitedIntegrate at an exp level asks no question there** (M-2). -/
+theorem drvs_li_exp_noQuestion (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (f w : Lvl (n + 1)) (r : LIAnswer (Lvl (n + 1))) (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : (drvs orc (T'.snoc (.exp b0))).li f w = some (r, qs)) : ∀ q ∈ qs, q.j < n := sorry
+
+/-- **S8: P9b, 3-valued** (decision 5, H-3). A `yes` is a solution. A `no` whose questions all fail
+is a true `no` in `Lvl`. -/
+theorem logDeriv3_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (α : Lvl n) :
+    match logDeriv3 orc T α with
+    | some (.yes z, _) => z ≠ 0 ∧ α = T.D z / z
+    | some (.no, qs) => (∀ q ∈ qs, ¬ q.Holds) → ¬ ∃ z : Lvl n, z ≠ 0 ∧ α = T.D z / z
+    | none => True := sorry
+
+/-! ## The run (draft `runUWith'_*`) -/
+
+theorem runUW_of_logBelowExp (orc : ElemOracleFam) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) (f : Lvl n) : runUW orc T f = runUWith orc T f := sorry
+
+/-- **S9: totality.** -/
+theorem runUW_total (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) :
+    runUW orc T f ≠ .internalError ∧ runUW orc T f ≠ .notYetImplemented := sorry
+
+theorem runUW_no (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (h : runUW orc T f = .no) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f) := sorry
+
+theorem runUW_undecided (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] (qs : List (PLDQ T)) (h : runUW orc T f = .undecided qs) :
+    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)) := sorry
+
+theorem runUW_int_check (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f v : Lvl n)
+    (logs : List (ℚ × Lvl n)) (roots : List (RootSumX n))
+    (h : runUW orc T f = .int v logs roots) :
+    checkTowerIntegral T f (certOf v logs roots) = true := sorry
+
+theorem runUW_decided (orc : ElemOracleFam) (hd : OracleDecisive orc) {n : ℕ} (T : Tower n)
+    (f : Lvl n) (qs : List (PLDQ T)) : runUW orc T f ≠ .undecided qs := sorry
+
+theorem runUW_cited (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n)
+    (qs : List (PLDQ T)) (h : runUW orc T f = .undecided qs) : ∀ q ∈ qs, CitedBy orc q := sorry
+
+/-! ## Headlines (decision 4: `hT` dropped; the totality headline is new) -/
+
+theorem risch'_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (ρ : Realization T C L) : (risch' T f).Holds ρ := sorry
+
+/-- **The totality headline** (decision 4). -/
+theorem risch'_ne_internal {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    risch' T f ≠ .unknown .notYetImplemented ∧ risch' T f ≠ .unknown .internalError := sorry
+
+theorem risch'_unknown_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : risch' T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := sorry
+
+theorem risch'_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ []) (h : risch' T f = .unknown (.parametricLogDeriv qs hne))
+    (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots := sorry
+
+theorem risch'_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : risch' T f = .unknown (.parametricLogDeriv qs hne)) :
+    ∀ q ∈ qs,
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided := sorry
+
+theorem trueOracle_agree' {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    ((∃ v logs roots, runUW expFam T f = .int v logs roots) →
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots) ∧
+    (runUW expFam T f = .no → runUW trueOracle T f = .no) := sorry
+
+end Risch.P11b.Statements
 ```
