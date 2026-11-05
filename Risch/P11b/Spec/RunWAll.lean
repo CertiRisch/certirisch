@@ -353,4 +353,135 @@ theorem runUW_undecided (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : �
 
 end Sound
 
+section Total
+
+/-- **The 3-valued IPP never fails** when LimitedIntegrate answers (never `.fail`) and its `sol`
+is a solution. -/
+theorem ippLoop3_ne_err {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+    {Q : Type} (η₀ : K) (LI : K → Option (LIAnswer K × List Q))
+    (hLI : ∀ a, ∃ r qs, LI a = some (r, qs) ∧ r ≠ .fail)
+    (hsol : ∀ a b c qs, LI a = some (.sol b c, qs) → c′ = 0 ∧ a = b′ + c * η₀) :
+    ∀ (fuel : ℕ) (p : Poly K) (acc : Frac K), p.natDegree < fuel → ippLoop3 η₀ LI fuel p acc ≠ .err
+  | 0, p, _, h => absurd h (Nat.not_lt_zero _)
+  | fuel + 1, p, acc, h => by
+    unfold ippLoop3
+    split_ifs with h0
+    · exact fun e => by cases e
+    · obtain ⟨r, qs, hl, hf⟩ := hLI p.leadingCoeff
+      rw [hl]
+      rcases r with ⟨b, c⟩ | _ | _
+      · obtain ⟨hc, hb⟩ := hsol _ _ _ _ hl
+        have hchk : ippCheckX η₀ p b c = true := by
+          simp only [ippCheckX, Bool.and_eq_true, decide_eq_true_eq]; exact ⟨hb, hc⟩
+        dsimp only
+        simp only [hchk, ite_true]
+        refine ippLoop3_ne_err η₀ LI hLI hsol fuel _ _ ?_
+        have := ippNextX_natDegree_lt η₀ p b c (Nat.pos_of_ne_zero h0) hc hb
+        omega
+      · rcases qs with _ | ⟨q, qs⟩ <;> exact fun e => by cases e
+      · exact absurd rfl hf
+
+set_option maxHeartbeats 4000000 in
+/-- `stepLogW` never fails when its stages, its IPP and `down` do not. -/
+theorem stepLogW_total {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
+    (LI : Lvl n → Lvl n → Option (LIAnswer (Lvl n) × List (PLDQ T')))
+    (down : Lvl n → RunResU T') (f : Lvl (n + 1))
+    (hs : letI : Differential (Lvl n) := ⟨T'.D⟩; logStage (T'.D u / u) (ofL f) ≠ .err)
+    (hip : letI : Differential (Lvl n) := ⟨T'.D⟩
+      ∀ p : Poly (Lvl n), ippLoop3 (T'.D u / u) (fun lc => LI lc (T'.D u / u)) (p.natDegree + 1) p 0 ≠ .err)
+    (ih : ∀ g, down g ≠ .internalError ∧ down g ≠ .notYetImplemented) :
+    stepLogW T' u hu LI down f ≠ .internalError ∧ stepLogW T' u hu LI down f ≠ .notYetImplemented := by
+  let _ : Differential (Lvl n) := ⟨T'.D⟩
+  cases hls : logStage (T'.D u / u) (ofL f) with
+  | no => unfold stepLogW; simp only [hls]; exact ⟨nofun, nofun⟩
+  | err => exact absurd hls hs
+  | ok v₀ logs roots p =>
+    unfold stepLogW
+    simp only [hls]
+    have hi := hip p
+    cases hl : ippLoop3 (T'.D u / u) (fun lc => LI lc (T'.D u / u)) (p.natDegree + 1) p 0 with
+    | err => exact absurd hl hi
+    | no => simp only [hl]; exact ⟨nofun, nofun⟩
+    | undecided qs => simp only [hl]; exact ⟨nofun, nofun⟩
+    | done a₀ acc =>
+      simp only [hl]
+      have hd := ih a₀
+      cases hd' : down a₀ with
+      | internalError => exact absurd hd' hd.1
+      | notYetImplemented => exact absurd hd' hd.2
+      | _ => simp only [hd']; exact ⟨nofun, nofun⟩
+
+set_option maxHeartbeats 4000000 in
+/-- `stepExpR` never fails when its stages, its RDE and `down` do not. -/
+theorem stepExpR_total {n : ℕ} (T' : Tower n) (b0 : Lvl n) (rde : Lvl n → Lvl n → RdeOutX T')
+    (hrde : ∀ g g', rde g g' ≠ .err) (down : Lvl n → RunResU T') (f : Lvl (n + 1))
+    (he : letI : Differential (Lvl n) := ⟨T'.D⟩
+      expLogStage (T'.D b0) (fun R => [R]) (ofL f) ≠ .err)
+    (ih : ∀ g, down g ≠ .internalError ∧ down g ≠ .notYetImplemented) :
+    stepExpR T' b0 rde down f ≠ .internalError ∧ stepExpR T' b0 rde down f ≠ .notYetImplemented := by
+  let _ : Differential (Lvl n) := ⟨T'.D⟩
+  cases hs : expLogStage (T'.D b0) (fun R => [R]) (ofL f) with
+  | no => unfold stepExpR; simp only [hs]; exact ⟨nofun, nofun⟩
+  | err => exact absurd hs he
+  | ok v₀ logs roots s a =>
+    unfold stepExpR
+    simp only [hs]
+    have hd := ih (a 0)
+    split_ifs with h1
+    all_goals first
+      | exact absurd h1 (any_err_false _ (fun (i : ℤ) => rde ((i : Lvl n) * T'.D b0) (a i))
+          (fun i _ => hrde _ _))
+      | (split <;> first | exact absurd ‹_› hd.1 | exact absurd ‹_› hd.2 | exact ⟨nofun, nofun⟩)
+
+set_option maxHeartbeats 4000000 in
+/-- **S9: the run never fails on a regular tower** (statements v4 `runUW_total`). -/
+theorem runUW_total (orc : ElemOracleFam) (hc : OracleCorrectAll orc) :
+    ∀ {n : ℕ} (T : Tower n), IsRegularTower T → ∀ f : Lvl n,
+      runUW orc T f ≠ .internalError ∧ runUW orc T f ≠ .notYetImplemented
+  | 0, .base, hreg, f => ofRunResG_total _ (runX_total .base trivial hreg f)
+  | _, .snoc T' (.log u hu), hreg, f => by
+    rename_i n
+    have hreg' := IsRegularTower.of_snoc hreg
+    by_cases hL : T'.isLogB = true
+    · have hT : (T'.snoc (.log u hu)).IsLogTower := (Tower.isLogB_iff T').mp hL
+      have e : runUW orc (T'.snoc (.log u hu)) f = ofRunResG (runX (T'.snoc (.log u hu)) f) := by
+        show (if T'.isLogB then _ else _) = _
+        rw [if_pos hL]
+      rw [e]
+      exact ofRunResG_total _ (runX_total _ hT hreg f)
+    · have e : runUW orc (T'.snoc (.log u hu)) f =
+          stepLogW T' u hu (drvs orc T').li (runUW orc T') f := by
+        show (if T'.isLogB then _ else _) = _
+        rw [if_neg hL]
+      rw [e]
+      let _ : Differential (Lvl n) := ⟨T'.D⟩
+      refine stepLogW_total T' u hu _ _ f
+        (logStage_ne_err_any T' hreg' u hu hreg f (fun R => [R])) (fun p => ?_)
+        (runUW_total orc hc T' hreg')
+      refine ippLoop3_ne_err _ _ (fun a => drvs_li_total orc hc T' hreg' a _) (fun a b c qs h => ?_)
+        _ p 0 (Nat.lt_succ_self _)
+      have := drvs_li_spec (AlgebraicClosure ℚ) orc hc T' hreg' a (T'.D u / u)
+      rw [h] at this
+      exact this
+  | _, .snoc T' (.exp b0), hreg, f => by
+    rename_i n
+    have hreg' := IsRegularTower.of_snoc hreg
+    by_cases hL : (T'.snoc (.exp b0)).isLogBelowExpB = true
+    · have hT := (isLogBelowExpB_iff _).mp hL
+      have e : runUW orc (T'.snoc (.exp b0)) f = runUcoreWith orc (T'.snoc (.exp b0)) f := by
+        show (if (T'.snoc (.exp b0)).isLogBelowExpB then _ else _) = _
+        rw [if_pos hL]
+      rw [e]
+      exact runUcoreWith_total orc hc.toOracleCorrect _ hT hreg f
+    · have e : runUW orc (T'.snoc (.exp b0)) f =
+          stepExpR T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f := by
+        show (if (T'.snoc (.exp b0)).isLogBelowExpB then _ else _) = _
+        rw [if_neg hL]
+      rw [e]
+      exact stepExpR_total T' b0 _
+        (fun g g' => rdeFromParam_ne_err _ g g' (drvs_param_ne_none orc hc T' hreg' g ![g']))
+        (runUW orc T') f (expLogStage_ne_err_any T' hreg' b0 hreg f) (runUW_total orc hc T' hreg')
+
+end Total
+
 end Risch.P11b
