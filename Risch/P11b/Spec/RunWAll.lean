@@ -484,4 +484,284 @@ theorem runUW_total (orc : ElemOracleFam) (hc : OracleCorrectAll orc) :
 
 end Total
 
+section IntCheck
+
+/-- The 3-valued IPP's `done` identity: `p + D acc = D acc' + a₀`. -/
+theorem ippLoop3_done_eq {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+    {Q : Type} (η₀ : K) (LI : K → Option (LIAnswer K × List Q)) :
+    ∀ (fuel : ℕ) (p : Poly K) (acc : Frac K) (a₀ : K) (acc' : Frac K),
+      ippLoop3 η₀ LI fuel p acc = .done a₀ acc' →
+      Frac.mk (RatFn.ofPoly p) + Frac.derivation (CompPoly.CPolynomial.C η₀) acc =
+        Frac.derivation (CompPoly.CPolynomial.C η₀) acc' + Frac.C a₀
+  | 0, _, _, _, _, h => by cases h
+  | fuel + 1, p, acc, a₀, acc', h => by
+    unfold ippLoop3 at h
+    split_ifs at h with h0
+    · cases h
+      rw [mk_ofPoly_of_natDegree_zero p h0, add_comm]
+    · split at h
+      · split_ifs at h
+        have ih := ippLoop3_done_eq η₀ LI fuel _ _ a₀ acc' h
+        rw [← ih, mk_ofPoly_ippNextX, map_add]
+        ring
+      all_goals cases h
+
+set_option maxHeartbeats 4000000 in
+/-- The decomposition of `stepLogW`'s `int` answer. -/
+theorem stepLogW_int_cases {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
+    (LI : Lvl n → Lvl n → Option (LIAnswer (Lvl n) × List (PLDQ T')))
+    (down : Lvl n → RunResU T') (f : Lvl (n + 1)) {V : Lvl (n + 1)}
+    {L : List (ℚ × Lvl (n + 1))} {R : List (RootSumX (n + 1))}
+    (h : stepLogW T' u hu LI down f = .int V L R) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    ∃ v₀ logs₀ roots₀ p a₀ acc v' logs' roots',
+      logStage (T'.D u / u) (ofL f) = .ok v₀ logs₀ roots₀ p ∧
+      ippLoop3 (T'.D u / u) (fun lc => LI lc (T'.D u / u)) (p.natDegree + 1) p 0 =
+        .done a₀ acc ∧
+      down a₀ = .int v' logs' roots' ∧ V = toL (v₀ + acc + Frac.C v') ∧
+      L = logs₀ ++ logs'.map (fun cu => (cu.1, Frac.C cu.2)) ∧
+      R = roots₀ ++ roots'.map (RootSumG.map Frac.C) := by
+  let _ : Differential (Lvl n) := ⟨T'.D⟩
+  cases hs : logStage (T'.D u / u) (ofL f) with
+  | no => unfold stepLogW at h; simp only [hs] at h; cases h
+  | err => unfold stepLogW at h; simp only [hs] at h; cases h
+  | ok v₀ logs₀ roots₀ p =>
+    unfold stepLogW at h
+    simp only [hs] at h
+    cases hl : ippLoop3 (T'.D u / u) (fun lc => LI lc (T'.D u / u)) (p.natDegree + 1) p 0 with
+    | no => simp only [hl] at h; cases h
+    | err => simp only [hl] at h; cases h
+    | undecided qs => simp only [hl] at h; cases h
+    | done a₀ acc =>
+      simp only [hl] at h
+      cases hd : down a₀ with
+      | int v' logs' roots' =>
+        simp only [hd] at h
+        injection h with hV hL hR
+        exact ⟨_, _, _, _, _, _, _, _, _, rfl, hl, hd, hV.symm, hL.symm, hR.symm⟩
+      | _ => simp only [hd] at h; cases h
+
+set_option maxHeartbeats 4000000 in
+/-- **`stepLogW`'s `int` passes S14′**, given that `down`'s do. -/
+theorem stepLogW_int_check {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
+    (LI : Lvl n → Lvl n → Option (LIAnswer (Lvl n) × List (PLDQ T')))
+    (down : Lvl n → RunResU T')
+    (hdown : ∀ g v' l' r', down g = .int v' l' r' → checkTowerIntegral T' g (certOf v' l' r') = true)
+    (f : Lvl (n + 1)) (V : Lvl (n + 1)) (L : List (ℚ × Lvl (n + 1))) (R : List (RootSumX (n + 1)))
+    (h : stepLogW T' u hu LI down f = .int V L R) :
+    checkTowerIntegral (T'.snoc (.log u hu)) f (certOf V L R) = true := by
+  let _ : Differential (Lvl n) := ⟨T'.D⟩
+  let _ : Differential (Frac (Lvl n)) := ⟨Frac.derivation (CompPoly.CPolynomial.C (T'.D u / u))⟩
+  obtain ⟨v₀, logs₀, roots₀, p, a₀, acc, v', logs', roots', hs, hl, hd, rfl, rfl, rfl⟩ :=
+    stepLogW_int_cases T' u hu LI down f h
+  have hc := checkTowerIntegral_up (.log u hu) _ (hdown _ _ _ _ hd)
+  have hc' := hc
+  unfold checkTowerIntegral TowerIntegralCert.up certOf at hc
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hc
+  obtain ⟨⟨hl', hr'⟩, e3⟩ := hc
+  have hlogs := logStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound _ x q hx) _ (ofL f) hs
+  have hroots := (logStage_ok_cond _ (ofL f) hs).1
+  have e1 := logStage_ok_eq _ (ofL f) hs
+  have e2 := ippLoop3_done_eq _ _ _ p 0 a₀ acc hl
+  rw [map_zero, add_zero] at e2
+  have e2' : Frac.mk (RatFn.ofPoly p) = acc′ + Frac.C a₀ := e2
+  unfold checkTowerIntegral certOf
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨⟨List.all_eq_true.mpr fun cu hcu => ?_, List.all_eq_true.mpr fun rs hrs => ?_⟩, ?_⟩
+  · simp only [Bool.and_eq_true, decide_eq_true_eq]
+    rcases List.mem_append.mp hcu with hcu | hcu
+    · exact hlogs cu hcu
+    · exact hl' cu hcu
+  · rcases List.mem_append.mp hrs with hrs | hrs
+    · exact hroots rs hrs
+    · exact hr' rs hrs
+  · have e3' : (Frac.C a₀ : Frac (Lvl n)) = (Frac.C v')′ +
+        ((logs'.map fun cu => (cu.1, (Frac.C cu.2 : Frac (Lvl n)))).map
+          fun cu => (cu.1 : Frac (Lvl n)) * (cu.2′ / cu.2)).sum +
+        ((roots'.map (RootSumG.map Frac.C)).map contribG).sum := e3
+    show (ofL f : Frac (Lvl n)) = (v₀ + acc + Frac.C v')′ +
+        ((logs₀ ++ logs'.map fun cu => (cu.1, (Frac.C cu.2 : Frac (Lvl n)))).map
+          fun cu => (cu.1 : Frac (Lvl n)) * (cu.2′ / cu.2)).sum +
+        ((roots₀ ++ roots'.map (RootSumG.map Frac.C)).map contribG).sum
+    rw [List.map_append, List.sum_append, List.map_append, List.sum_append, map_add, map_add]
+    conv_lhs => rw [e1, e2', e3']
+    ring
+
+set_option maxHeartbeats 4000000 in
+/-- **The run's own `int` answer passes S14′** (statements v4 `runUW_int_check`; no
+hypotheses). -/
+theorem runUW_int_check (orc : ElemOracleFam) : ∀ {n : ℕ} (T : Tower n) (f v : Lvl n)
+    (logs : List (ℚ × Lvl n)) (roots : List (RootSumX n)),
+    runUW orc T f = .int v logs roots → checkTowerIntegral T f (certOf v logs roots) = true
+  | 0, .base, f, v, logs, roots, h => by
+    change ofRunResG (runX .base f) = _ at h
+    cases hr : runX .base f <;> rw [hr] at h <;> simp only [ofRunResG] at h <;> try cases h
+    exact runX_int_check _ _ _ _ _ hr
+  | _, .snoc T' (.log u hu), f, v, logs, roots, h => by
+    have h' : (if T'.isLogB then ofRunResG (runX (T'.snoc (.log u hu)) f)
+        else stepLogW T' u hu (drvs orc T').li (runUW orc T') f) = .int v logs roots := h
+    split_ifs at h' with hL
+    · cases hr : runX (T'.snoc (.log u hu)) f <;> rw [hr] at h' <;> simp only [ofRunResG] at h' <;>
+        try cases h'
+      exact runX_int_check _ _ _ _ _ hr
+    · exact stepLogW_int_check T' u hu _ _ (runUW_int_check orc T') f v logs roots h'
+  | _, .snoc T' (.exp b0), f, v, logs, roots, h => by
+    have h' : (if (T'.snoc (.exp b0)).isLogBelowExpB then runUcoreWith orc (T'.snoc (.exp b0)) f
+        else stepExpR T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f) =
+          .int v logs roots := h
+    split_ifs at h' with hL
+    · exact runUcoreWith_int_check orc _ f v logs roots h'
+    · exact stepExpR_int_check T' b0 _ (fun g g' qs hq => (rdeFromParam_qs _ g g' qs hq).1)
+        (fun g g' y hy => rdeFromParam_sol _ (drvs_param_check orc T') g g' y hy)
+        (runUW orc T') (runUW_int_check orc T') f v logs roots h'
+
+end IntCheck
+
+section Decided
+
+/-- The 3-valued IPP never answers `undecided []`. -/
+theorem ippLoop3_NE {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] {Q : Type}
+    (η₀ : K) (LI : K → Option (LIAnswer K × List Q)) :
+    ∀ (fuel : ℕ) (p : Poly K) (acc : Frac K) (qs : List Q),
+      ippLoop3 η₀ LI fuel p acc = .undecided qs → qs ≠ []
+  | 0, _, _, _, h => by cases h
+  | fuel + 1, p, acc, qs, h => by
+    unfold ippLoop3 at h
+    split_ifs at h
+    rcases hli : LI p.leadingCoeff with _ | ⟨⟨b, c⟩ | _ | _, qs'⟩
+    · rw [hli] at h; cases h
+    · rw [hli] at h
+      dsimp only at h
+      split_ifs at h
+      exact ippLoop3_NE η₀ LI fuel _ _ qs h
+    · rw [hli] at h
+      rcases qs' with _ | ⟨q, qs'⟩
+      · cases h
+      · cases h; exact List.cons_ne_nil _ _
+    · rw [hli] at h; cases h
+
+/-- Under a decisive oracle nothing is cited. -/
+theorem not_citedBy_of_decisive (orc : ElemOracleFam) (hd : OracleDecisive orc) {n : ℕ}
+    {T : Tower n} (q : PLDQ T) : ¬ CitedBy orc q := hd _ _ _
+
+set_option maxHeartbeats 4000000 in
+/-- **A decisive oracle's run never answers `undecided`** (statements v4 `runUW_decided`). -/
+theorem runUW_decided (orc : ElemOracleFam) (hd : OracleDecisive orc) :
+    ∀ {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T)), runUW orc T f ≠ .undecided qs
+  | 0, .base, f, qs => ofRunResG_NU _ _
+  | _, .snoc T' (.log u hu), f, qs => by
+    intro h
+    have h' : (if T'.isLogB then ofRunResG (runX (T'.snoc (.log u hu)) f)
+        else stepLogW T' u hu (drvs orc T').li (runUW orc T') f) = .undecided qs := h
+    split_ifs at h' with hL
+    · exact ofRunResG_NU _ _ h'
+    let _ : Differential (Lvl _) := ⟨T'.D⟩
+    obtain ⟨v₀, logs, roots, p, -, qs₀, rfl, hip⟩ :=
+      stepLogW_undec_cases T' u hu (drvs orc T').li (runUW orc T') f qs h'
+    rcases hip with hip | ⟨a₀, acc, -, hdn⟩
+    · obtain ⟨q₀, hq₀⟩ := List.exists_mem_of_ne_nil _ (ippLoop3_NE _ _ _ _ _ qs₀ hip)
+      obtain ⟨lc, hlc⟩ := ippLoop3_qs _ _ _ _ _ qs₀ hip
+      exact not_citedBy_of_decisive orc hd q₀ ((drvs_allCited orc T').2.1 _ _ _ _ hlc q₀ hq₀)
+    · exact runUW_decided orc hd T' a₀ qs₀ hdn
+  | _, .snoc T' (.exp b0), f, qs => by
+    intro h
+    have h' : (if (T'.snoc (.exp b0)).isLogBelowExpB then runUcoreWith orc (T'.snoc (.exp b0)) f
+        else stepExpR T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f) =
+          .undecided qs := h
+    split_ifs at h' with hL
+    · exact runUcoreWith_NU orc hd _ f qs h'
+    let _ : Differential (Lvl _) := ⟨T'.D⟩
+    obtain ⟨v₀, logs, roots, s, a, -, hcase⟩ :=
+      stepExpR_undec_cases T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f qs h'
+    rcases hcase with ⟨qd, hdn, -, -⟩ | ⟨i, -, qsi, hF, hqsi, -⟩
+    · exact runUW_decided orc hd T' (a 0) qd hdn
+    · obtain ⟨q₀, hq₀⟩ := List.exists_mem_of_ne_nil _ hqsi
+      obtain ⟨-, a', ha'⟩ := rdeFromParam_qs _ _ _ qsi hF
+      exact not_citedBy_of_decisive orc hd q₀ ((drvs_allCited orc T').1 _ _ _ _ _ ha' q₀ hq₀)
+
+/-- **The run on P11a towers is P11a's** (statements v4 `runUW_of_logBelowExp`). -/
+theorem runUW_of_logBelowExp (orc : ElemOracleFam) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) (f : Lvl n) : runUW orc T f = runUWith orc T f := by
+  have hb : T.isLogBelowExpB = true := (isLogBelowExpB_iff T).mpr hT
+  unfold runUWith
+  rw [if_pos hb]
+  match n, T, hT with
+  | 0, .base, _ => rfl
+  | _, .snoc T' (.log u hu), hT =>
+    have hT' : T'.IsLogTower := hT
+    have hL : T'.isLogB = true := (Tower.isLogB_iff T').mpr hT'
+    show (if T'.isLogB then _ else _) = (if T'.isLogB then _ else _)
+    rw [if_pos hL, if_pos hL]
+  | _, .snoc T' (.exp b0), hT =>
+    show (if (T'.snoc (.exp b0)).isLogBelowExpB then _ else _) = _
+    rw [if_pos hb]
+
+end Decided
+
+section Steps
+
+variable (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+
+/-- **A log step over a non-log level** (statements v4 `stepLogW_spec`; Thm 5.8.1 with the
+3-valued IPP). -/
+theorem stepLogW_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+    (u : Lvl n) (hu : u ≠ 0) (hreg : IsRegularTower (T'.snoc (.log u hu))) (f : Lvl (n + 1)) :
+    letI : Differential (MO C (n + 1)) := ⟨MD C (T'.snoc (.log u hu))⟩
+    match stepLogW T' u hu (drvs orc T').li (runUW orc T') f with
+    | .no => ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f)
+    | .undecided qs => qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+        ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f))
+    | _ => True := by
+  have hreg' := IsRegularTower.of_snoc hreg
+  have hLI : ∀ α qs, (drvs orc T').li α (T'.D u / u) = some (.no, qs) →
+      (∀ q ∈ qs, ¬ q.Holds) →
+      letI : Differential (MO C n) := ⟨MD C T'⟩
+      ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n α = b′ + c * emb C n (T'.D u / u) := by
+    intro α qs h
+    have := drvs_li_spec C orc hc T' hreg' α (T'.D u / u)
+    rw [h] at this
+    exact this
+  obtain ⟨h1, h2⟩ := stepLogW_sound T' u hu C hreg (drvs orc T').li hLI (runUW orc T')
+    (fun a h => runUW_no C orc hc T' hreg' a h)
+    (fun a qs h => runUW_undecided C orc hc T' hreg' a qs h) f
+  cases hs : stepLogW T' u hu (drvs orc T').li (runUW orc T') f with
+  | no => exact h1 hs
+  | undecided qs => exact h2 qs hs
+  | _ => trivial
+
+/-- **An exp step over a non-P11a level** (statements v4 `stepExpR_spec`; Thm 5.9.1). -/
+theorem stepExpR_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+    (b0 : Lvl n) (hreg : IsRegularTower (T'.snoc (.exp b0))) (f : Lvl (n + 1)) :
+    letI : Differential (MO C (n + 1)) := ⟨MD C (T'.snoc (.exp b0))⟩
+    match stepExpR T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f with
+    | .no => ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f)
+    | .undecided qs => qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+        ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f))
+    | _ => True := by
+  have hreg' := IsRegularTower.of_snoc hreg
+  have hP := (drvs_spec C orc hc T' hreg').1
+  have hrno : ∀ g g', rdeFromParam (drvs orc T').param g g' = .no →
+      letI : Differential (MO C n) := ⟨MD C T'⟩
+      ¬ ∃ y : MO C n, y′ + emb C n g * y = emb C n g' := by
+    intro g g' h
+    have := rdeFromParam_spec T' hreg' C _ hP g g'
+    rw [h] at this
+    exact this
+  have hrund : ∀ g g' qs, rdeFromParam (drvs orc T').param g g' = .undecided qs →
+      qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) → letI : Differential (MO C n) := ⟨MD C T'⟩
+        ¬ ∃ y : MO C n, y′ + emb C n g * y = emb C n g') := by
+    intro g g' qs h
+    have := rdeFromParam_spec T' hreg' C _ hP g g'
+    rw [h] at this
+    exact this
+  obtain ⟨h1, h2⟩ := stepExpR_sound T' b0 C hreg _ hrno hrund (runUW orc T')
+    (fun a h => runUW_no C orc hc T' hreg' a h)
+    (fun a qs h => runUW_undecided C orc hc T' hreg' a qs h) f
+  cases hs : stepExpR T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f with
+  | no => exact h1 hs
+  | undecided qs => exact h2 qs hs
+  | _ => trivial
+
+end Steps
+
 end Risch.P11b
