@@ -78,6 +78,7 @@ import Risch.P11b.Spec.Drvs
 import Risch.P11b.Spec.CoreTotal
 import Risch.P11b.Spec.CoreBack
 import Risch.P11b.Spec.CoreSome
+import Risch.P11b.Spec.ExpTotal
 import Risch.P11b.Spec.LogDeriv3Spec
 import Risch.P11b.Spec.PrimFront
 import Risch.P11b.Spec.PrimLevel
