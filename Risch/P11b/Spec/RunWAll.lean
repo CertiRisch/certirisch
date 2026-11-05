@@ -1,0 +1,255 @@
+import Risch.P11b.Spec.RdeFromParam
+import Risch.P11b.Spec.RunWExp
+
+/-!
+# P11b: the run on every tower (`runUW_*`, statements v4)
+
+Structural facts (no hypotheses): every parametric answer passes `ansCheckX` (each producer checks
+its answer at run time), so `rdeFromParam`'s `sol` solves; `runUW` never answers
+`undecided []`; every cited question was left undecided by the oracle; an `int` answer passes
+S14′.
+-/
+
+universe u
+
+namespace Risch.P11b
+
+open Polynomial Risch.Rde Risch.Run Risch.Exp
+open CompPoly (CPolynomial)
+open scoped Differential
+
+set_option linter.unusedSectionVars false
+
+/-- `viaWeak`'s answers are checked when the inner driver's are. -/
+theorem viaWeak_check {K : Type} [Field K] [DecidableEq K] [Differential K] {Q : Type}
+    (tp q : Poly K)
+    (solve : Frac K → {m : ℕ} → (Fin m → Frac K) → Option (ParamRdeAns (Frac K) m × List Q))
+    (hs : letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+      ∀ (f' : Frac K) (m : ℕ) (g' : Fin m → Frac K) a qs, solve f' g' = some (a, qs) →
+        ansCheckX f' g' a = true)
+    (f : Frac K) {m : ℕ} (g : Fin m → Frac K) (a : ParamRdeAns (Frac K) m) (qs : List Q)
+    (h : viaWeak tp q solve f g = some (a, qs)) :
+    letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+    ansCheckX f g a = true := by
+  obtain ⟨-, ⟨-, h1⟩ | ⟨-, a₀, -, -, hchk⟩⟩ := viaWeak_some tp q solve f g a qs h
+  · exact hs _ _ _ _ _ h1
+  · exact hchk
+
+set_option maxHeartbeats 4000000 in
+/-- **Every parametric answer is checked** (no hypotheses). -/
+theorem drvs_param_check (orc : ElemOracleFam) :
+    ∀ {n : ℕ} (T : Tower n) (f : Lvl n) (M : ℕ) (g : Fin M → Lvl n) a qs,
+      (drvs orc T).param f M g = some (a, qs) →
+      letI : Differential (Lvl n) := ⟨T.D⟩
+      ansCheckX f g a = true
+  | 0, .base, f, M, g, a, qs, h => by
+    let _ : Differential ℚ := ⟨0⟩
+    obtain ⟨a', ha', he⟩ := Option.map_eq_some_iff.mp h
+    have hae : a' = a := congrArg Prod.fst he
+    subst hae
+    have hW : baseParamW f g = some a' := ha'
+    unfold baseParamW at hW
+    obtain ⟨⟨a'', qs''⟩, hv, he'⟩ := Option.map_eq_some_iff.mp hW
+    have hae' : a'' = a' := he'
+    subst hae'
+    exact viaWeak_check (Q := Unit) _ _ _ (fun f' m g' a qs h => by
+      obtain ⟨a₀, ha₀, he₀⟩ := Option.map_eq_some_iff.mp h
+      have : a₀ = a := congrArg Prod.fst he₀
+      subst this
+      have hb := ha₀
+      unfold baseParamX at hb
+      dsimp only at hb
+      split_ifs at hb with hh hE hchk
+      cases hb
+      exact hchk) f g a'' qs'' hv
+  | _, .snoc T' (.log u hu), f, M, g, a, qs, h => by
+    rename_i n
+    let _ : Differential (Lvl n) := ⟨T'.D⟩
+    have h' : ((paramPrimX (T'.D u / u) (drvs orc T').li (logDeriv3 orc T') (drvs orc T').param
+        (ofL f) (fun i => ofL (g i))).map (fun r => (r.1, r.2.map (PLDQ.lift (.log u hu))))) =
+          some (a, qs) := h
+    obtain ⟨⟨ra, rq⟩, hr, hfr⟩ := Option.map_eq_some_iff.mp h'
+    have hra : ra = a := congrArg Prod.fst hfr
+    subst hra
+    have e : paramPrimX (T'.D u / u) (drvs orc T').li (logDeriv3 orc T') (drvs orc T').param
+        (ofL f) (fun i => ofL (g i)) = viaWeak (CPolynomial.C (T'.D u / u))
+          (weakNormWitG (CPolynomial.C (T'.D u / u)) (splitWit (CPolynomial.C (T'.D u / u)))
+            (ofL f)).1
+          (fun f' _ g' => paramPrimX0 (T'.D u / u) (drvs orc T').li (logDeriv3 orc T')
+            (drvs orc T').param f' g') (ofL f) (fun i => ofL (g i)) := rfl
+    rw [e] at hr
+    exact viaWeak_check _ _ _ (fun f' m g' a' qs' h'' =>
+      paramPrimX0_ansCheckG _ _ _ _ f' g' a' qs' h'') _ _ _ _ hr
+  | _, .snoc T' (.exp b0), f, M, g, a, qs, h => by
+    rename_i n
+    let _ : Differential (Lvl n) := ⟨T'.D⟩
+    have h' : paramExpX orc T' b0 (drvs orc T').param f g = some (a, qs) := h
+    rw [paramExpX_eq] at h'
+    exact viaWeak_check _ _ _ (fun f' m g' a' qs' h'' =>
+      paramExpX0_ansCheck T' b0 orc _ _ _ a' qs' h'') _ _ _ _ h'
+
+/-- **`rdeFromParam`'s `sol` solves**, for any driver whose answers are checked (no hypotheses on
+the tower). -/
+theorem rdeFromParam_sol {n : ℕ} {T : Tower n} (P : BelowP T)
+    (hck : letI : Differential (Lvl n) := ⟨T.D⟩
+      ∀ f M g a qs, P f M g = some (a, qs) → ansCheckX f g a = true)
+    (f g y : Lvl n) (h : rdeFromParam P f g = .sol y) : T.D y + f * y = g := by
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  unfold rdeFromParam at h
+  rcases hans : P f 1 ![g] with _ | ⟨ans, qs⟩
+  · rw [hans] at h; cases h
+  rw [hans] at h
+  dsimp only at h
+  have hcheck : ans.Check f ![g] := (ansCheckX_iff _ _ _).mp (hck f 1 ![g] ans qs hans)
+  set Am : Matrix (Fin ans.s) (Fin ans.r) (Lvl n) := fun l j => ans.A l (Fin.natAdd 1 j)
+  set u : Fin ans.s → Lvl n := fun l => -ans.A l 0
+  have hsol := (Risch.Linear.solveSel_eq (Rat.castHom (Lvl n)) ToRat.toRat? ans.s ans.r
+    (Risch.Linear.Arr.ofMatrix Am) (Array.ofFn u)).trans
+      (Risch.Linear.solveArr_eq ans.s ans.r (Risch.Linear.Arr.ofMatrix Am) (Array.ofFn u))
+  rw [Risch.Linear.Arr.toMatrix_ofMatrix, Risch.Linear.Arr.toVec_ofFn] at hsol
+  have hspec := Risch.Linear.solve_spec ans.s ans.r Am u
+  cases hs : Risch.Linear.solveSel (Rat.castHom (Lvl n)) ToRat.toRat? ans.s ans.r
+      (Risch.Linear.Arr.ofMatrix Am) (Array.ofFn u) with
+  | inr y' => rw [hs] at h; dsimp only at h; split_ifs at h <;> cases h
+  | inl x =>
+    rw [hs] at h
+    dsimp only at h
+    cases h
+    have hconst : ∀ j, (Risch.Linear.Arr.toVec ans.r x j)′ = 0 :=
+      solveSel_const (Rat.castHom (Lvl n)) ToRat.toRat? ans.s ans.r _ _
+        (fun i j => by rw [Risch.Linear.Arr.toMatrix_ofMatrix]; exact hcheck.1 _ _)
+        (fun i => by
+          rw [Risch.Linear.Arr.toVec_ofFn]
+          show (-ans.A i 0)′ = 0
+          rw [Derivation.map_neg, hcheck.1 i 0, neg_zero])
+        x hs
+    rw [hs] at hsol
+    rw [← hsol] at hspec
+    try simp only [Sum.map_inl] at hspec
+    set d := Risch.Linear.Arr.toVec ans.r x with hd
+    have hA : ∀ l, ∑ j, ans.A l j * Fin.append ![1] d j = 0 := by
+      intro l
+      rw [rde_row_expand]
+      have hl := congrFun hspec l
+      simp only [Matrix.mulVec, dotProduct, Am, u] at hl
+      rw [hl, add_neg_cancel]
+    have hc : IsConstVec (![1] : Fin 1 → Lvl n) := by
+      intro i
+      rw [Subsingleton.elim i 0]
+      exact Derivation.map_one_eq_zero _
+    have hsound := ParamRdeAns.sound f ![g] ans hcheck ![1] d hc (fun j => hconst j) hA
+    simp only [Fin.sum_univ_one, Matrix.cons_val_zero, one_mul] at hsound
+    exact hsound
+
+/-- `rdeFromParam`'s questions are the driver's. -/
+theorem rdeFromParam_qs {n : ℕ} {T : Tower n} (P : BelowP T) (f g : Lvl n) (qs : List (PLDQ T))
+    (h : rdeFromParam P f g = .undecided qs) : qs ≠ [] ∧ ∃ a, P f 1 ![g] = some (a, qs) := by
+  unfold rdeFromParam at h
+  rcases hans : P f 1 ![g] with _ | ⟨ans, qs'⟩
+  · rw [hans] at h; cases h
+  rw [hans] at h
+  dsimp only at h
+  split at h
+  · cases h
+  · split_ifs at h with hq
+    cases h
+    exact ⟨hq, ans, rfl⟩
+
+/-- `rdeFromParam` fails only when the driver does. -/
+theorem rdeFromParam_ne_err {n : ℕ} {T : Tower n} (P : BelowP T) (f g : Lvl n)
+    (h : P f 1 ![g] ≠ none) : rdeFromParam P f g ≠ .err := by
+  unfold rdeFromParam
+  rcases hans : P f 1 ![g] with _ | ⟨ans, qs⟩
+  · exact absurd hans h
+  dsimp only
+  split
+  · exact fun h => by cases h
+  · split_ifs <;> exact fun h => by cases h
+
+/-- The 3-valued IPP's questions are LimitedIntegrate's. -/
+theorem ippLoop3_qs {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] {Q : Type}
+    (η₀ : K) (LI : K → Option (LIAnswer K × List Q)) :
+    ∀ (fuel : ℕ) (p : Poly K) (acc : Frac K) (qs : List Q),
+      ippLoop3 η₀ LI fuel p acc = .undecided qs → ∃ lc, LI lc = some (.no, qs)
+  | 0, _, _, _, h => by cases h
+  | fuel + 1, p, acc, qs, h => by
+    unfold ippLoop3 at h
+    split_ifs at h
+    split at h
+    · split_ifs at h
+      exact ippLoop3_qs η₀ LI fuel _ _ qs h
+    · cases h
+    · rename_i qs' hli
+      cases h
+      exact ⟨_, hli⟩
+    · cases h
+    · cases h
+
+set_option maxHeartbeats 4000000 in
+/-- **Every question `runUW` cites was left undecided by the oracle** (statements v4
+`runUW_cited`). -/
+theorem runUW_cited (orc : ElemOracleFam) : ∀ {n : ℕ} (T : Tower n) (f : Lvl n)
+    (qs : List (PLDQ T)), runUW orc T f = .undecided qs → ∀ q ∈ qs, CitedBy orc q
+  | 0, .base, f, qs, h => absurd h (ofRunResG_NU _ _)
+  | _, .snoc T' (.log u hu), f, qs, h => by
+    have h' : (if T'.isLogB then ofRunResG (runX (T'.snoc (.log u hu)) f)
+        else stepLogW T' u hu (drvs orc T').li (runUW orc T') f) = .undecided qs := h
+    split_ifs at h' with hL
+    · exact absurd h' (ofRunResG_NU _ _)
+    let _ : Differential (Lvl _) := ⟨T'.D⟩
+    obtain ⟨v₀, logs, roots, p, -, qs₀, rfl, hip⟩ :=
+      stepLogW_undec_cases T' u hu (drvs orc T').li (runUW orc T') f qs h'
+    intro q hq
+    obtain ⟨q₀, hq₀, rfl⟩ := List.mem_map.mp hq
+    rw [citedBy_lift]
+    rcases hip with hip | ⟨a₀, acc, -, hd⟩
+    · obtain ⟨lc, hlc⟩ := ippLoop3_qs _ _ _ _ _ qs₀ hip
+      exact (drvs_allCited orc T').2.1 _ _ _ _ hlc q₀ hq₀
+    · exact runUW_cited orc T' a₀ qs₀ hd q₀ hq₀
+  | _, .snoc T' (.exp b0), f, qs, h => by
+    have h' : (if (T'.snoc (.exp b0)).isLogBelowExpB then runUcoreWith orc (T'.snoc (.exp b0)) f
+        else stepExpR T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f) =
+          .undecided qs := h
+    split_ifs at h' with hL
+    · exact runUcoreWith_cited orc _ f qs h'
+    let _ : Differential (Lvl _) := ⟨T'.D⟩
+    have hrc : ∀ (g g' : Lvl _), RdeCited orc (rdeFromParam (drvs orc T').param g g') := by
+      intro g g' qsi hqsi
+      obtain ⟨-, a, ha⟩ := rdeFromParam_qs _ g g' qsi hqsi
+      exact (drvs_allCited orc T').1 _ _ _ _ _ ha
+    unfold stepExpR at h'
+    simp only at h'
+    split at h'
+    · cases h'
+    · cases h'
+    rename_i v₀ logs roots s a _
+    have hrs : ∀ r ∈ (s.sort (· ≤ ·)).map (fun (i : ℤ) =>
+        (i, rdeFromParam (drvs orc T').param (((i : ℤ) : Lvl _) * T'.D b0) (a i))),
+        RdeCited orc r.2 := by
+      intro r hr
+      obtain ⟨i, -, rfl⟩ := List.mem_map.mp hr
+      exact hrc _ _
+    split at h'
+    · cases h'
+    cases hd : runUW orc T' (a 0) with
+    | internalError => rw [hd] at h'; cases h'
+    | notYetImplemented => rw [hd] at h'; cases h'
+    | no => rw [hd] at h'; cases h'
+    | undecided qd =>
+      rw [hd] at h'
+      simp only at h'
+      split_ifs at h'
+      cases h'
+      intro q hq
+      rcases List.mem_append.mp hq with hq | hq
+      · exact mem_flat_cited orc b0 _ hrs q hq
+      · obtain ⟨q₀, hq₀, rfl⟩ := List.mem_map.mp hq
+        exact (citedBy_lift orc _ q₀).mpr (runUW_cited orc T' (a 0) qd hd q₀ hq₀)
+    | int v' logs' roots' =>
+      rw [hd] at h'
+      simp only at h'
+      split_ifs at h'
+      cases h'
+      exact mem_flat_cited orc b0 _ hrs
+
+end Risch.P11b
