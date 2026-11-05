@@ -178,4 +178,170 @@ theorem ldAns_correct (hreg' : IsRegularTower T')
     obtain ⟨mm, w, hw, hαw⟩ := (isExpLogDerivElt_emb_iff T' hreg' C 0 α).mp hm
     exact hl hq ⟨w, hw, by rw [hαw]; simp⟩
 
+/-- **The primitive front end with the core: spanning for `paramPrimX0`.** -/
+theorem paramPrimX0_spans (hreg : IsRegularTower (T'.snoc (.log u hu)))
+    (li : Lvl n → Lvl n → Option (LIAnswer (Lvl n) × List (PLDQ T'))) (hli : LiSpec T' C li)
+    (ld : Lvl n → Option (LogDerivAns (Lvl n) × List (PLDQ T'))) (hld : LdSpec T' ld)
+    (below : BelowP T') (hb : BelowSpec T' C below) {M : ℕ} (f : Frac (Lvl n))
+    (g : Fin M → Frac (Lvl n)) (a : ParamRdeAns (Frac (Lvl n)) M) (qs : List (PLDQ T'))
+    (h : letI : Differential (Lvl n) := ⟨T'.D⟩
+      paramPrimX0 (T'.D u / u) li ld below f g = some (a, qs))
+    (hwn : letI : Differential (MO C n) := ⟨MD C T'⟩
+      IsWeaklyNormalized (Polynomial.C (emb C n (T'.D u / u))) (psiF (emb C n) f))
+    (hq : ∀ q ∈ qs, ¬ q.Holds) :
+    letI : Differential (MO C n) := ⟨MD C T'⟩
+    letI : Differential (RatFunc (MO C n)) :=
+      ⟨monomialDerivation (φk (pm (emb C n) (Kind.prim.tp (T'.D u / u))))⟩
+    (ParamRdeAns.map (psiF (emb C n)) a).Spans (psiF (emb C n) f)
+      (fun i => psiF (emb C n) (g i)) := by
+  classical
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  letI : Differential (MO C n) := ⟨MD C T'⟩
+  have : CharZero (MO C n) := charZero_of_injective_algebraMap (algebraMap C (MO C n)).injective
+  have hD : ∀ x, emb C n (T'.D x) = (emb C n x)′ := fun x => emb_D C T' x
+  have hreg' := IsRegularTower.of_snoc hreg
+  have hnc := MO_log_noNewConstants hreg C
+  have hη₀ := MO_log_not_deriv hreg C
+  have hpη : pm (emb C n) (Kind.prim.tp (T'.D u / u)) = Polynomial.C (emb C n (T'.D u / u)) := by
+    simp [Kind.tp, pm_C]
+  obtain ⟨hh, ans1, q1, ansL, qL, ans2, q2, r, h1, hL, h2, hr, rfl, rfl⟩ :=
+    paramPrimX0_eq_some (T'.D u / u) f g li ld below a qs h
+  have hq1 : ∀ q ∈ q1, ¬ q.Holds := fun q hq' => hq q (by simp [hq'])
+  have hqL : ∀ q ∈ qL, ¬ q.Holds := fun q hq' => hq q (by simp [hq'])
+  have hq2 : ∀ q ∈ q2, ¬ q.Holds := fun q hq' => hq q (by simp [hq'])
+  have hqr : ∀ q ∈ r.2, ¬ q.Holds := fun q hq' => hq q (by simp [hq'])
+  have hfront := primFront_spec (emb C n) hD (T'.D u / u) hnc hη₀ li ld f g hwn hh ans1 ansL ans2
+    (fun hb0 hdeg => by
+      unfold ppO1 at h1
+      rw [if_pos ⟨hb0, hdeg⟩] at h1
+      exact intLimFrom_correct T' u hu C hreg li hli _ ans1 q1 h1 hq1)
+    (fun hb0 hdeg => by
+      unfold ppOL at hL
+      rw [if_pos ⟨hb0, hdeg⟩] at hL
+      exact ldAns_correct T' C hreg' ld hld _ ansL qL hL hqL)
+    (fun hb0 hdeg z hz => by
+      subst hz
+      simp only [ppO2] at h2
+      split_ifs at h2 with hck
+      exact intLimFrom_correct T' u hu C hreg li hli _ ans2 q2 h2 hq2)
+  exact coreG_spans (emb C n) hD Kind.prim (T'.D u / u) below (fun q => ¬ q.Holds)
+    (fun b' M' rhs a' qs' hbe hg' => (hb b' M' rhs a' qs' hbe).2 hg')
+    (by rw [hpη]; exact degree_implicitDeriv_C_le _) (by rw [hpη]; exact hnc)
+    f g _ hfront r.1 r.2 hr hqr
+
+/-- `paramPrimX0`'s answers pass `ansCheckX`. -/
+theorem coreG_ansCheck_prim (li : Lvl n → Lvl n → Option (LIAnswer (Lvl n) × List (PLDQ T')))
+    (ld : Lvl n → Option (LogDerivAns (Lvl n) × List (PLDQ T'))) (below : BelowP T') {M : ℕ}
+    (f : Frac (Lvl n)) (g : Fin M → Frac (Lvl n)) (a : ParamRdeAns (Frac (Lvl n)) M)
+    (qs : List (PLDQ T'))
+    (h : letI : Differential (Lvl n) := ⟨T'.D⟩
+      paramPrimX0 (T'.D u / u) li ld below f g = some (a, qs)) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    letI : Differential (Frac (Lvl n)) := ⟨Frac.derivation (Kind.prim.tp (T'.D u / u))⟩
+    ansCheckX f g a = true := by
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  have hx := paramPrimX0_eq_some (T'.D u / u) f g li ld below a qs h
+  obtain ⟨-, ans1, q1, ansL, qL, ans2, q2, r, -, -, -, hr, ha, -⟩ := hx
+  rw [ha]
+  exact coreG_ansCheck Kind.prim (T'.D u / u) _ below f g r.1 r.2 hr
+
+set_option maxHeartbeats 1600000 in
+/-- **S1 at a log level**, with P9b abstracted (`hld`; the signed-off `paramPrimX_spec` takes
+`logDeriv3`, whose contract is S8). -/
+theorem paramPrimX_spec' (hreg : IsRegularTower (T'.snoc (.log u hu)))
+    (li : Lvl n → Lvl n → Option (LIAnswer (Lvl n) × List (PLDQ T'))) (hli : LiSpec T' C li)
+    (ld : Lvl n → Option (LogDerivAns (Lvl n) × List (PLDQ T'))) (hld : LdSpec T' ld)
+    (below : BelowP T') (hb : BelowSpec T' C below) :
+    BelowSpec (T'.snoc (.log u hu)) C (fun f _ g =>
+      letI : Differential (Lvl n) := ⟨T'.D⟩
+      (paramPrimX (T'.D u / u) li ld below (ofL f) (fun i => ofL (g i))).map
+        fun r => (r.1, r.2.map (PLDQ.lift (.log u hu)))) := by
+  classical
+  intro f M g a qs h
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  letI : Differential (MO C n) := ⟨MD C T'⟩
+  have : CharZero (MO C n) := charZero_of_injective_algebraMap (algebraMap C (MO C n)).injective
+  letI : Differential (Frac (Lvl n)) := ⟨Frac.derivation (CompPoly.CPolynomial.C (T'.D u / u))⟩
+  letI : Differential (RatFunc (MO C n)) :=
+    ⟨monomialDerivation (φk (pm (emb C n) (Kind.prim.tp (T'.D u / u))))⟩
+  have hψD : ∀ x : Frac (Lvl n), psiF (emb C n) (x′) = (psiF (emb C n) x)′ :=
+    fun x => psiF_derivG (emb C n) (fun y => emb_D C T' y) _ x
+  suffices H : ∀ (a' : ParamRdeAns (Frac (Lvl n)) M) (qs' : List (PLDQ T')),
+      paramPrimX (T'.D u / u) li ld below (ofL f) (fun i => ofL (g i)) = some (a', qs') →
+      (ParamRdeAns.map (psiF (emb C n)) a').Check (psiF (emb C n) (ofL f)) (fun i => psiF (emb C n) (ofL (g i))) ∧
+      ((∀ q ∈ qs', ¬ q.Holds) →
+        (ParamRdeAns.map (psiF (emb C n)) a').Spans (psiF (emb C n) (ofL f)) (fun i => psiF (emb C n) (ofL (g i)))) by
+    have hMD := MD_log_eq T' u hu C
+    obtain ⟨⟨a', qs'⟩, hr, hre⟩ := Option.map_eq_some_iff.mp h
+    obtain ⟨H1, H2⟩ := H a' qs' hr
+    simp only [Prod.mk.injEq] at hre
+    obtain ⟨rfl, rfl⟩ := hre
+    simp only [BelowSpec] at *
+    rw [hMD]
+    refine ⟨H1, fun hq => H2 fun q hq' => ?_⟩
+    have := hq (q.lift (.log u hu)) (List.mem_map_of_mem hq')
+    rwa [PLDQ.lift_holds] at this
+  intro a qs hP
+  set q := (weakNormWitG (CompPoly.CPolynomial.C (T'.D u / u))
+    (splitWit (CompPoly.CPolynomial.C (T'.D u / u))) (ofL f)).1 with hqdef
+  have hpsiP : ∀ p : Poly (Lvl n), psiF (emb C n) (ofP p) = φk (pm (emb C n) p) := fun p => by
+    rw [ofP, psiF_mk, rm_ofPoly]
+  have hderP : ∀ p : Poly (Lvl n), psiF (emb C n) ((ofP p)′) =
+      psiF (emb C n) (ofP (Poly.polyDM (Kind.prim.tp (T'.D u / u)) p)) := fun p => by
+    rw [hψD, hpsiP, hpsiP, pm_polyDM (emb C n) (fun y => emb_D C T' y),
+      ← monomialDerivation_algebraMap_eq_implicitDeriv]
+    rfl
+  have hwnq := wn_model_log T' u hu C hreg f
+  have hx := viaWeak_some (K := Lvl n) (Q := PLDQ T') (CompPoly.CPolynomial.C (T'.D u / u)) q
+    (fun f' _ g' => paramPrimX0 (T'.D u / u) li ld below f' g') (ofL f)
+    (fun i => ofL (g i)) a qs hP
+  dsimp only at hx
+  obtain ⟨hq0, hcase⟩ := hx
+  rcases hcase with ⟨hq1, hP1⟩ | ⟨hq1, a₀, hinner, ha, hchk⟩
+  · have hwn : IsWeaklyNormalized (Polynomial.C (emb C n (T'.D u / u))) (psiF (emb C n) (ofL f)) := by
+      have hz : ofP (0 : Poly (Lvl n)) / ofP 1 = (0 : Frac (Lvl n)) := by
+        apply Frac.toRF_injective
+        rw [Frac.toRF_div, toRF_ofP, toRF_ofP]
+        simp
+      rw [← hqdef, hq1, polyDM_one, hz, sub_zero] at hwnq
+      exact hwnq
+    refine ⟨?_, fun hq => paramPrimX0_spans T' u hu C hreg li hli ld hld below hb _ _ a qs hP1
+      hwn hq⟩
+    have h1 := coreG_ansCheck_prim T' u li ld below (ofL f) (fun i => ofL (g i)) a qs hP1
+    exact (ParamRdeAns.check_map_iff (psiF (emb C n)) hψD _ _ a).mpr ((ansCheckX_iff _ _ _).mp h1)
+  · refine ⟨(ParamRdeAns.check_map_iff (psiF (emb C n)) hψD _ _ _).mpr ((ansCheckX_iff _ _ _).mp hchk),
+      fun hq => ?_⟩
+    subst ha
+    have hqf : psiF (emb C n) (Run.ofP q : Frac (Lvl n)) ≠ 0 := (_root_.map_ne_zero _).mpr hq0
+    have hwn : IsWeaklyNormalized (Polynomial.C (emb C n (T'.D u / u)))
+        (psiF (emb C n) (ofL f - Frac.derivation (CompPoly.CPolynomial.C (T'.D u / u))
+          (Run.ofP q) / (Run.ofP q : Frac (Lvl n)))) := by
+      have e : psiF (emb C n) (ofL f - Frac.derivation (CompPoly.CPolynomial.C (T'.D u / u))
+          (Run.ofP q) / (Run.ofP q : Frac (Lvl n))) =
+          psiF (emb C n) (ofL f - ofP (Poly.polyDM (CompPoly.CPolynomial.C (T'.D u / u)) q) / ofP q) := by
+        rw [map_sub, map_sub, map_div₀, map_div₀]
+        congr 2
+        exact hderP q
+      rw [e]; exact hwnq
+    have hsp := paramPrimX0_spans T' u hu C hreg li hli ld hld below hb _ _ a₀ qs hinner hwn hq
+    have e1 : psiF (emb C n) (ofL f - Frac.derivation (CompPoly.CPolynomial.C (T'.D u / u))
+          (Run.ofP q) / (Run.ofP q : Frac (Lvl n))) =
+        psiF (emb C n) (ofL f) - (psiF (emb C n) (Run.ofP q : Frac (Lvl n)))′ /
+          psiF (emb C n) (Run.ofP q : Frac (Lvl n)) := by
+      rw [map_sub, map_div₀]
+      congr 2
+      exact hψD _
+    have e2 : (fun i => psiF (emb C n) ((Run.ofP q : Frac (Lvl n)) * ofL (g i))) =
+        fun i => psiF (emb C n) (Run.ofP q : Frac (Lvl n)) * psiF (emb C n) (ofL (g i)) := funext fun i => by
+      rw [map_mul]
+    rw [e1, e2] at hsp
+    have hdq := spans_divQ (psiF (emb C n) (ofL f)) (fun i => psiF (emb C n) (ofL (g i)))
+      (psiF (emb C n) (Run.ofP q : Frac (Lvl n))) hqf _ hsp
+    have hmap : ParamRdeAns.map (psiF (emb C n)) ⟨a₀.r, fun j => a₀.f j / (Run.ofP q : Frac (Lvl n)),
+        a₀.s, a₀.A, fun l => a₀.W l / (Run.ofP q : Frac (Lvl n))⟩ =
+        divQ (psiF (emb C n) (Run.ofP q : Frac (Lvl n))) (ParamRdeAns.map (psiF (emb C n)) a₀) := by
+      simp only [ParamRdeAns.map, divQ, map_div₀]
+    rw [hmap]
+    exact hdq
+
 end Risch.P11b
