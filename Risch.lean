@@ -70,6 +70,7 @@ import Risch.P11b.Spec.ExpExec
 import Risch.P11b.Spec.ExpFront
 import Risch.P11b.Spec.ExpFrontExec
 import Risch.P11b.Spec.ExpLevel
+import Risch.P11b.Spec.SolveConst
 import Risch.P11b.Spec.LogDeriv3Spec
 import Risch.P11b.Spec.PrimFront
 import Risch.P11b.Spec.PrimLevel
