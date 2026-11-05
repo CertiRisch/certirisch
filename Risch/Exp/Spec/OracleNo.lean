@@ -8,10 +8,10 @@ import Risch.Exp.Spec.OracleD
 By induction on the tower, from the one-level facts (`OracleAB`, `OracleC`, `OracleD`):
 * `logDerivO_not`: P9b's `no` and internal failure are correct on log towers (no regularity is
   needed); `logDerivO_yes`: its `yes` is checked;
-* `expLogDerivX_no`: the element-form oracle's `no` is correct on regular P11a towers, at `ℚ(x)`
+* `expLogDerivCore_no`: the element-form oracle's `no` is correct on regular P11a towers, at `ℚ(x)`
   (Lemma 7.3.1 with exact polynomial parts), at a log top (including the extended p.252 descent,
-  `notes/paper-notes.md`), and at an exp top; `expLogDerivX_yes`: its `yes` is checked;
-* the signed-off statements `logDerivX_correct`, `expLogDerivX_correct`, `expLogDerivX_zero`.
+  `notes/paper-notes.md`), and at an exp top; `expLogDerivCore_yes`: its `yes` is checked;
+* the signed-off statements `logDerivX_correct`, `expLogDerivCore_correct`, `expLogDerivCore_zero`.
 
 Regularity enters only through `candG_correct`'s `hN` (the special irreducibles): none at `ℚ(x)`
 (`hN_base`) or at a log level (`hN_log`, via `ModelNoNewConstants`), only `t` at an exp level
@@ -362,10 +362,10 @@ theorem rem_logDeriv_shift {K : Type} [Field K] [DecidableEq K] [Differential K]
   rw [ofP_sub', ofP_C', ← hr, this, map_mul, map_intCast, ← hη]
   rw [hα]; ring
 
-/-- **The element-form oracle's `no` is correct** on regular P11a towers (`expLogDerivX_correct`'s
+/-- **The element-form oracle's `no` is correct** on regular P11a towers (`expLogDerivCore_correct`'s
 `no` case), including the extended descent at a log top. -/
-theorem expLogDerivX_no : ∀ {n : ℕ} (T : Tower n), T.IsLogBelowExp → IsRegularTower T →
-    ∀ η α : Lvl n, expLogDerivX T η α = .no →
+theorem expLogDerivCore_no : ∀ {n : ℕ} (T : Tower n), T.IsLogBelowExp → IsRegularTower T →
+    ∀ η α : Lvl n, expLogDerivCore T η α = .no →
     letI : Differential (Lvl n) := ⟨T.D⟩
     ¬ IsExpLogDerivElt η α
   | 0, .base, _, _, η, α, h => by
@@ -374,7 +374,7 @@ theorem expLogDerivX_no : ∀ {n : ℕ} (T : Tower n), T.IsLogBelowExp → IsReg
     have hc := candG_correct ratLawful true false (CompPoly.CPolynomial.C 1)
       (Or.inl ⟨rfl, 1, rfl⟩) (fun _ => ⟨rfl, rfl, fun c => rfl⟩)
       (fun p hp hd => (hN_base p hp hd).elim) (η := ofL0 η) (α := ofL0 α) hz hα
-    simp only [expLogDerivX] at h
+    simp only [expLogDerivCore] at h
     split_ifs at h with h0
     rcases hcg : candG true false (CompPoly.CPolynomial.C 1) (ofL0 η) (ofL0 α) with _ | _ | M
     · rw [hcg] at h; cases h
@@ -395,7 +395,7 @@ theorem expLogDerivX_no : ∀ {n : ℕ} (T : Tower n), T.IsLogBelowExp → IsReg
     have hc := candG_correct (lvlToRat_lawful _) false false (CompPoly.CPolynomial.C (T'.D u / u))
       (Or.inl ⟨rfl, _, rfl⟩) (fun h => by cases h)
       (fun p hp hd => (hN_log T' u hu hreg p hp hd).elim) (η := ofL η) (α := ofL α) hz hα
-    simp only [expLogDerivX] at h
+    simp only [expLogDerivCore] at h
     split_ifs at h with h0
     rcases hcg : candG false false (CompPoly.CPolynomial.C (T'.D u / u)) (ofL η) (ofL α)
       with _ | _ | M
@@ -435,11 +435,11 @@ theorem expLogDerivX_no : ∀ {n : ℕ} (T : Tower n), T.IsLogBelowExp → IsReg
           rw [hrC, CompPoly.CPolynomial.coeff_C]; rfl
         rw [hs] at h
         simp only [hdeg, ne_eq, not_true_eq_false, ite_false] at h
-        rcases he : expLogDerivX T' η' (r.coeff 0) with ⟨q, w⟩ | _ | _
+        rcases he : expLogDerivCore T' η' (r.coeff 0) with ⟨q, w⟩ | _ | _
         · rw [he] at h
           simp only at h
           split_ifs at h
-        · exact expLogDerivX_no T' (Tower.isLogBelowExp_of_isLogTower T' hT') hreg' η' _ he
+        · exact expLogDerivCore_no T' (Tower.isLogBelowExp_of_isLogTower T' hT') hreg' η' _ he
             ⟨m, c, hc0, hco⟩
         · rw [he] at h; cases h
     · exact hc.1 hcg
@@ -464,7 +464,7 @@ theorem expLogDerivX_no : ∀ {n : ℕ} (T : Tower n), T.IsLogBelowExp → IsReg
         rwa [CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.C_toPoly,
           CompPoly.CPolynomial.X_toPoly] at hd)⟩)
       (η := ofL η) (α := ofL α) hz hα
-    simp only [expLogDerivX] at h
+    simp only [expLogDerivCore] at h
     split_ifs at h with h0
     rcases hcg : candG false true (CompPoly.CPolynomial.C (T'.D b0) * CompPoly.CPolynomial.X)
       (ofL η) (ofL α) with _ | _ | M
@@ -494,18 +494,18 @@ theorem expLogDerivX_no : ∀ {n : ℕ} (T : Tower n), T.IsLogBelowExp → IsReg
           rw [hrc, CompPoly.CPolynomial.coeff_C]; rfl
         rw [hs] at h
         simp only [hdeg, ne_eq, not_true_eq_false, ite_false] at h
-        rcases he : expLogDerivX T' (T'.D b0) (r.coeff 0) with ⟨q', w⟩ | _ | _
+        rcases he : expLogDerivCore T' (T'.D b0) (r.coeff 0) with ⟨q', w⟩ | _ | _
         · rw [he] at h
           simp only at h
           split_ifs at h
-        · exact expLogDerivX_no T' hT' hreg' _ _ he ⟨q, c, hc0, hco⟩
+        · exact expLogDerivCore_no T' hT' hreg' _ _ he ⟨q, c, hc0, hco⟩
         · rw [he] at h; cases h
 
 /-- **The element-form oracle's `yes` is checked.** -/
-theorem expLogDerivX_yes : ∀ {n : ℕ} (T : Tower n) (η α z : Lvl n) (m : ℤ),
-    expLogDerivX T η α = .yes m z → z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z
+theorem expLogDerivCore_yes : ∀ {n : ℕ} (T : Tower n) (η α z : Lvl n) (m : ℤ),
+    expLogDerivCore T η α = .yes m z → z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z
   | 0, .base, η, α, z, m, h => by
-    simp only [expLogDerivX] at h
+    simp only [expLogDerivCore] at h
     split_ifs at h with h0
     · cases h; exact ⟨one_ne_zero, by rw [h0, Derivation.map_one_eq_zero]; simp⟩
     · split at h
@@ -518,7 +518,7 @@ theorem expLogDerivX_yes : ∀ {n : ℕ} (T : Tower n) (η α z : Lvl n) (m : �
       · cases h
       · cases h
   | _, .snoc T' (.log u hu), η, α, z, m, h => by
-    simp only [expLogDerivX] at h
+    simp only [expLogDerivCore] at h
     split_ifs at h with h0
     · cases h; exact ⟨one_ne_zero, by rw [h0, Derivation.map_one_eq_zero]; simp⟩
     · split at h
@@ -539,7 +539,7 @@ theorem expLogDerivX_yes : ∀ {n : ℕ} (T : Tower n) (η α z : Lvl n) (m : �
         · cases h
         · cases h
   | _, .snoc T' (.exp b0), η, α, z, m, h => by
-    simp only [expLogDerivX] at h
+    simp only [expLogDerivCore] at h
     split_ifs at h with h0
     · cases h; exact ⟨one_ne_zero, by rw [h0, Derivation.map_one_eq_zero]; simp⟩
     · split at h
@@ -579,25 +579,25 @@ theorem logDerivX_correct {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : Is
 
 /-- **The element-form oracle is correct** (`yes` and `no`; `undecided` claims nothing; signed
 off, P11 draft). -/
-theorem expLogDerivX_correct {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+theorem expLogDerivCore_correct {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
     (hreg : IsRegularTower T) (η α : Lvl n)
     (hη : letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsLogDerivRadical η) :
     letI : Differential (Lvl n) := ⟨T.D⟩
-    match expLogDerivX T η α with
+    match expLogDerivCore T η α with
     | .yes m z => z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z
     | .no => ¬ IsExpLogDerivElt η α
     | .undecided => True := by
   letI : Differential (Lvl n) := ⟨T.D⟩
-  rcases h : expLogDerivX T η α with ⟨m, z⟩ | _ | _
-  · exact expLogDerivX_yes T η α z m h
-  · exact expLogDerivX_no T hT hreg η α h
+  rcases h : expLogDerivCore T η α with ⟨m, z⟩ | _ | _
+  · exact expLogDerivCore_yes T η α z m h
+  · exact expLogDerivCore_no T hT hreg η α h
   · trivial
 
 /-- Sanity: the oracle decides `α = 0` (`0 = 0·η + D1/1`; signed off, P11 draft v4). -/
-theorem expLogDerivX_zero {n : ℕ} (T : Tower n) (η : Lvl n) : expLogDerivX T η 0 ≠ .undecided := by
+theorem expLogDerivCore_zero {n : ℕ} (T : Tower n) (η : Lvl n) : expLogDerivCore T η 0 ≠ .undecided := by
   cases T with
-  | base => simp [expLogDerivX]
-  | snoc T' s => cases s <;> simp [expLogDerivX]
+  | base => simp [expLogDerivCore]
+  | snoc T' s => cases s <;> simp [expLogDerivCore]
 
 
 

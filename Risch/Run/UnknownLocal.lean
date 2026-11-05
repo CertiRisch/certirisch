@@ -59,6 +59,17 @@ theorem risch_runU_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLD
   | internalError => rw [hr] at h; cases h
   | notYetImplemented => rw [hr] at h; cases h
 
+/-- The implication form for any correct oracle. -/
+theorem runUWith_local_imp {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ}
+    (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hr : runUWith orc T f = .undecided qs) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) → ∃ q ∈ qs, q.Good := by
+  intro hel
+  by_contra hng
+  push Not at hng
+  exact transfer_negative hreg ρ f ((runUWith_undecided orc hc T hT hreg f C qs hr).2 hng) hel
+
 /-- **The local corollary, implication form** (every `unknown`): if `∫ f` is elementary, some
 cited question is `Good`. -/
 theorem risch_unknown_local_imp {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
@@ -142,9 +153,9 @@ theorem runUcoreWith_j (orc : ElemOracleFam) : ∀ {n : ℕ} (T : Tower n) (f : 
 
 /-! ## A good top-level degree-bound question solves its coefficient RDE -/
 
-theorem rdeX_top_good {m : ℕ} (T' : Tower m) (hT' : T'.IsLogBelowExp)
+theorem rdeXWith_top_good (orc : ElemOracleFam) (hc : OracleCorrect orc) {m : ℕ} (T' : Tower m) (hT' : T'.IsLogBelowExp)
     (hreg : IsRegularTower T') (F G : Lvl m) (qs : List (PLDQ T'))
-    (h : rdeX T' F G = .undecided qs) (q₀ : PLDQ T') (hq₀ : q₀ ∈ qs) (hj : q₀.j + 1 = m)
+    (h : rdeXWith orc T' F G = .undecided qs) (q₀ : PLDQ T') (hq₀ : q₀ ∈ qs) (hj : q₀.j + 1 = m)
     (hs : q₀.site = .degreeBound) (hg : q₀.Good) : ∃ y : Lvl m, T'.D y + F * y = G := by
   cases T' with
   | base => have := q₀.hj; omega
@@ -154,8 +165,8 @@ theorem rdeX_top_good {m : ℕ} (T' : Tower m) (hT' : T'.IsLogBelowExp)
     | exp b1 =>
       have hT'' : T''.IsLogBelowExp := hT'
       have hwn : wnCheck T'' b1 F = true := WN.weakNorm_total_exp T'' b1 hT'' hreg F
-      have hrec := rdeExp_recP T'' b1 hT'' hreg (expFam T'') (expFam_oracleCorrect.at hT''
-        hreg.of_snoc) (rdeX T'') (derivX T'') F G hwn qs h q₀ hq₀ (by omega) hs
+      have hrec := rdeExp_recP T'' b1 hT'' hreg (orc T'') (hc.at hT''
+        hreg.of_snoc) (rdeXWith orc T'') (derivXWith orc T'') F G hwn qs h q₀ hq₀ (by omega) hs
       obtain ⟨a, b, c, hinst, hrc⟩ := hrec
       obtain ⟨m, z, -, -, hpoly⟩ := hg
       obtain ⟨r, -, hr⟩ := hpoly a b c hinst
@@ -164,38 +175,37 @@ theorem rdeX_top_good {m : ℕ} (T' : Tower m) (hT' : T'.IsLogBelowExp)
 /-! ## The local iff -/
 
 set_option maxHeartbeats 4000000 in
-/-- **The local corollary** (P11-iff (a), §8.4 form, signed off as A1): for a single cited question
+/-- **The local corollary for any correct oracle** (P11-iff (a), §8.4 form, signed off as A1): for a single cited question
 at the degree-bound site of the top exp step's coefficient RDE (`q.j + 2 = n`), `∫ f` is elementary
 (new constants allowed, any realization) **iff** `q` is `Good`: `α = m·Db + Dz/z` for some `m`,
 `z ≠ 0`, and the cited polynomial RDE has a solution of degree `≤ max(bound, m)`. -/
-theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+theorem runUWith_local_iff (orc : ElemOracleFam) (hc : OracleCorrect orc) {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
     [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
-    (hreg : IsRegularTower T) (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
-    (h : risch T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
+    (hreg : IsRegularTower T) (f : Lvl n) (q : PLDQ T)
+    (hr : runUWith orc T f = .undecided [q]) (hs : q.site = .degreeBound)
     (htop : q.j + 2 = n) (ρ : Realization T C L) :
     HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good := by
   constructor
   · intro hel
-    obtain ⟨q', hq', hg⟩ := risch_unknown_local_imp T hT hreg f [q] hne h ρ hel
+    obtain ⟨q', hq', hg⟩ := runUWith_local_imp orc hc T hT hreg f [q] hr ρ hel
     rw [List.mem_singleton] at hq'
     exact hq' ▸ hg
   intro hg
-  have hr := risch_runU_undecided T f [q] hne h
   rw [← transfer_iff hreg ρ f]
   cases T with
   | base => omega
   | @snoc m T' st =>
   cases st with
-  | log u hu => exact absurd hr (runU_logTower (T'.snoc (.log u hu)) hT f [q])
+  | log u hu => exact absurd hr (runUWith_logTower orc (T'.snoc (.log u hu)) hT f [q])
   | exp b0 =>
   have hT' : T'.IsLogBelowExp := hT
   have hreg' : IsRegularTower T' := hreg.of_snoc
   let _ : Differential (Lvl m) := ⟨T'.D⟩
   let _ : Differential (MO C m) := ⟨MD C T'⟩
   have hB : (T'.snoc (.exp b0)).isLogBelowExpB = true := (isLogBelowExpB_iff _).mpr hT
-  have hr' : stepExpUWith expFam T' b0 (runUcoreWith expFam T') f = .undecided [q] := by
+  have hr' : stepExpUWith orc T' b0 (runUcoreWith orc T') f = .undecided [q] := by
     have := hr
-    unfold runU runUWith at this
+    unfold runUWith at this
     rw [if_pos hB, runUcoreWith_exp] at this
     exact this
   cases hs' : expLogStage (T'.D b0) (fun R => [R]) (ofL f) with
@@ -207,7 +217,7 @@ theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZe
   split at hr'
   · cases hr'
   rename_i hE
-  cases hd : runUcoreWith expFam T' (a 0) with
+  cases hd : runUcoreWith orc T' (a 0) with
   | internalError => rw [hd] at hr'; simp only [reduceCtorEq] at hr'
   | notYetImplemented => rw [hd] at hr'; simp only [reduceCtorEq] at hr'
   | no => rw [hd] at hr'; simp only [reduceCtorEq] at hr'
@@ -217,12 +227,12 @@ theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZe
     simp only at hr'
     split_ifs at hr'
     simp only [RunResU.undecided.injEq] at hr'
-    have hqd := (runUcoreWith_undecided expFam expFam_oracleCorrect C T' hT' hreg' (a 0) qd hd).1
+    have hqd := (runUcoreWith_undecided orc hc C T' hT' hreg' (a 0) qd hd).1
     obtain ⟨q₀, hq₀⟩ := List.exists_mem_of_ne_nil _ hqd
     have hmem : q₀.lift (.exp b0) ∈ [q] := by
       rw [← hr']; exact List.mem_append_right _ (List.mem_map.mpr ⟨q₀, hq₀, rfl⟩)
     rw [List.mem_singleton] at hmem
-    have h1 := runUcoreWith_j expFam T' (a 0) qd hd q₀ hq₀
+    have h1 := runUcoreWith_j orc T' (a 0) qd hd q₀ hq₀
     have h2 : (q₀.lift (.exp b0)).j = q₀.j := rfl
     rw [hmem] at h2
     omega
@@ -232,7 +242,7 @@ theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZe
   split_ifs at hr' with hN hQ
   simp only [RunResU.undecided.injEq] at hr'
   have heqs := hr'
-  let F : ℤ → RdeOutX T' := fun (i : ℤ) => rdeXWith expFam T' (((i : ℤ) : Lvl m) * T'.D b0) (a i)
+  let F : ℤ → RdeOutX T' := fun (i : ℤ) => rdeXWith orc T' (((i : ℤ) : Lvl m) * T'.D b0) (a i)
   -- every coefficient RDE is solvable
   have hsol : ∀ i ∈ s, ∃ y : Lvl m, T'.D y + ((i : Lvl m) * T'.D b0) * y = a i := by
     intro i hi
@@ -240,11 +250,11 @@ theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZe
     have e1 := any_err_false' _ F hE i hi'
     have e2 := any_no_false _ F hN i hi'
     cases hFi : F i with
-    | sol y => exact ⟨y, rdeXWith_sol expFam T' _ _ y hFi⟩
+    | sol y => exact ⟨y, rdeXWith_sol orc T' _ _ y hFi⟩
     | no => exact absurd hFi e2
     | err => exact absurd hFi e1
     | undecided qsi =>
-      have hne' := rdeX_NE T' _ _ qsi hFi
+      have hne' := rdeXWith_NE orc T' _ _ qsi hFi
       obtain ⟨q₀, hq₀⟩ := List.exists_mem_of_ne_nil _ hne'
       have hm := mem_qs_of b0 _ F i hi' qsi hFi q₀ hq₀
       replace hm : q₀.lift (.exp b0) ∈ [q] := by rw [← heqs]; exact hm
@@ -255,9 +265,9 @@ theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZe
         have : (q₀.lift (.exp b0)).site = q₀.site := rfl
         rw [hm] at this; rw [← this]; exact hs
       have hg₀ : q₀.Good := (good_lift (.exp b0) q₀).mp (hm ▸ hg)
-      exact rdeX_top_good T' hT' hreg' _ _ qsi hFi q₀ hq₀ (by omega) hs₀ hg₀
+      exact rdeXWith_top_good orc hc T' hT' hreg' _ _ qsi hFi q₀ hq₀ (by omega) hs₀ hg₀
   -- `a₀` has an elementary integral (in the model)
-  have hcert := runUcoreWith_int_check expFam T' (a 0) v' logs' roots' hd
+  have hcert := runUcoreWith_int_check orc T' (a 0) v' logs' roots' hd
   let ρ₀ : Realization T' C (MO C m) :=
     { ρ := emb C m
       deriv := emb_D C T'
@@ -289,5 +299,18 @@ theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZe
       emb C m (a i) := fun i hi => by simp only [v', dif_pos hi]; exact hv i hi
   rw [expPoly_a0_of_eq_deriv _ hη hCF (emb C m b0) hb s _ v' h0 hv']
   exact ha0
+
+/-- **The local corollary** (P11-iff (a), §8.4 form, signed off as A1): for a single cited question
+at the degree-bound site of the top exp step's coefficient RDE (`q.j + 2 = n`), `∫ f` is elementary
+(new constants allowed, any realization) **iff** `q` is `Good`: `α = m·Db + Dz/z` for some `m`,
+`z ≠ 0`, and the cited polynomial RDE has a solution of degree `≤ max(bound, m)`. -/
+theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (hreg : IsRegularTower T) (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
+    (h : risch T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
+    (htop : q.j + 2 = n) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good :=
+  runUWith_local_iff expFam expFam_oracleCorrect T hT hreg f q
+    (risch_runU_undecided T f [q] hne h) hs htop ρ
 
 end Risch.Exp

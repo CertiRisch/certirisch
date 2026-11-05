@@ -3661,7 +3661,7 @@ special-denominator consultations on `ℚ(x)(eˣ)(e^{x²})`, and none needed a `
 definitions alone.
 
 *(a) The local corollary (§8.4 form).*
-- **The data.** The cited RDE is the SPDE-reduced polynomial problem `(a', b, c)` at the degree
+- **The data.** The cited RDE is the SPDE-reduced polynomial problem `(a', b, c)` (*wording corrected in "P11a review": the problem after the special denominator, before SPDE*) at the degree
   bound, over `Lvl q.j`, with `n₀ = q.bound`. It is not in `PLDQ`, and rule 9c says it must be
   computed by the run.
 - **Proposal A1** (an S17-type change): `PLDQ` gains `inst : Option (Poly (Lvl j) × Poly (Lvl j) ×
@@ -3709,6 +3709,139 @@ definitions alone.
 
 **Commands and results**: in the final report (full suite before merge).
 
+## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
+
+Review: `notes/reviews/2026-11-05-p11a.md`. Lead's decisions: M-1 cheap candidates; M-2 recorded
+under P14; L-1 permanent control; L-2 retroactive checklist (this section); I-1 wording.
+
+**M-1.**
+- **The change:** `expLogDerivX` is now `expLogDerivCore` (Lemma 7.3.1's heuristic, unchanged)
+  followed, where the core leaves a question `undecided`, by `cheapYes`.
+- **`cheapYes`'s candidates:** `m = α/η` an integer with `z = 1`; `m = 0` with P9b's `z`; `α` in
+  the level below with P9b's `z` there.
+- **Soundness:** every candidate is checked before it is returned. The signed-off oracle lemmas
+  (`expLogDerivX_correct`, `_zero`, `_base_decided`) are re-derived for the wrapper
+  (`Risch/Exp/Spec/OracleCheap.lean`).
+- **Tests:** `Test/ElemOracle.lean` now has review 3 I-2's controls (`α = 2x, 4x, −6x` give
+  `yes m`; `α = 1/x` gives `yes 0`). The M-1 integral answers `integral` with `v = e^{x²}·ψ`
+  (`Test/LocalIffPositive.lean`). Regularity of the M-1 tower is machine-checked
+  (`isRegular_TM`; agent, verified).
+- **One changed test answer:** `Test/ElemOracle.lean`'s `chk T0 (1/(x² − 2)) (1/x)` went from
+  `undecided` to `yes 0`, which is correct (`1/x = Dx/x`). `Test/BaseDecidedCex.lean` now refers to
+  `expLogDerivCore`, the code its counterexample was about.
+
+**M-2.** C03 and C28 are recorded in `notes/p14-slow-inputs.md` (PLAN: performance limit, P14).
+
+**L-1.** `Test/OracleNecessary.lean` (the review's `adv/A1.lean`) makes it a permanent control: the
+always-`no` oracle turns an elementary integrand into `no`, and `noFam_not_correct` proves that
+oracle is not `OracleCorrect`.
+
+**I-1.** `PLDQ.inst`'s docstring, and status 1 and 2 above, now say "the problem after the special
+denominator (before SPDE)".
+
+**L-2: the pre-sign-off checklist, retroactively.** The Lean texts, verbatim:
+
+```lean
+def _root_.Risch.PLDQ.Good {n : ℕ} {T : Tower n} (q : PLDQ T) : Prop :=
+  letI : Differential (Lvl q.j) := ⟨(T.prefix q.j (by have := q.hj; omega)).D⟩
+  ∃ (m : ℤ) (z : Lvl q.j), z ≠ 0 ∧
+    q.α = (m : Lvl q.j) * (T.prefix q.j (by have := q.hj; omega)).D q.b +
+      (T.prefix q.j (by have := q.hj; omega)).D z / z ∧
+    ∀ a b c, q.inst = some (a, b, c) →
+      PolyRdeSolvable (Polynomial.C ((T.prefix q.j (by have := q.hj; omega)).D q.b) * X)
+        (CompPoly.CPolynomial.toPoly a) (CompPoly.CPolynomial.toPoly b)
+        (CompPoly.CPolynomial.toPoly c) (max q.bound m)
+
+theorem risch_unknown_local_imp {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : risch T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) → ∃ q ∈ qs, q.Good
+
+theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (hreg : IsRegularTower T) (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
+    (h : risch T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
+    (htop : q.j + 2 = n) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good
+```
+
+The same statements also hold for any correct oracle, as `runUWith_local_imp` and
+`runUWith_local_iff`; the tests use them with oracles that leave the question undecided.
+
+*1. Rule 9c table.*
+
+| input | kind | where it comes from |
+|---|---|---|
+| `T`, `f`, `ρ` | problem data / any realization | the caller |
+| `q` (and `qs`) | computed | `h : risch T f = …` (`risch_runU_undecided`) |
+| `q.j`, `q.b`, `q.α`, `q.site` | computed | `askAt` in `rdeExp`'s body, then `lift` (P2/P3) |
+| `q.bound` | computed | `boundExpX`'s value with the undecided answer (`n₀`) |
+| `q.inst` | computed | `(a', bP, cP)` in `rdeExp`'s body, the problem after the special denominator |
+| `m`, `z`, the polynomial solution | witnesses (existential in `Good`) | — |
+
+Nothing is supplied as problem data.
+
+*2. Degenerate settings* (each row machine-checked where a test is named):
+
+| setting | outcome | check |
+|---|---|---|
+| characteristic `p`, the zero derivation | excluded by the types (`Lvl n`, regular towers) | — |
+| `inst = none` at the degree-bound site (`Good` would collapse to `Holds`) | the run never produces it: `RecP` asserts `inst = some` for a top degree-bound question | `rdeExp_recP`; `Test/UnknownIff.lean` `instShape` |
+| `z = 0` | excluded by `Good`'s `z ≠ 0`; zero oracle witnesses are rejected by the stages | `Test/OracleNecessary.lean` (`zeroWit`) |
+| `m ≤ bound` | `max bound m = bound`; `Good` means `Holds` and the RDE is solvable within the run's own bound | `bound_of_pend` (both cases) |
+| `Holds` true, `Good` false, in scope | the §12 shape: `∫ x·e^{−x+e^{−x}}` not elementary | `Test/LocalIffPositive.lean` `holds_not_good` |
+| `Holds` false (so `Good` false), in scope | `∫ e^{b₀}` not elementary | `Test/UnknownIffExample.lean` `local_iff_consistent` |
+| `Good` true (both sides true), in scope | the M-1 integrand under the pre-M-1 oracle | `Test/LocalIffPositive.lean` `local_iff_both_true` |
+| outside the scope (`q.j + 2 < n`, other sites) | only `risch_unknown_local_imp` applies; the iff's hypotheses exclude them | the hypotheses `hs`, `htop` |
+| several questions | only the implication applies | `risch_unknown_local_imp` |
+
+A nested-question example (an implication that is strict) was not constructed. The argument that
+it can be strict is in "P11-iff status 1" (a).
+
+*3. Honest controls:*
+- the M-1 integral answers `integral`;
+- `∫ x·eˣ`, `∫ e^{2x}` answer `int` under every oracle tested (`Test/UnknownIff.lean`);
+- §12 answers `notElementary` under `risch`.
+
+*4. No unstated signatures:* the Lean texts are above; every helper is in
+`Risch/Run/UnknownLocal.lean`, `Risch/Exp/Spec/ExpLevelSpec.lean` and `Risch/Exp/Spec/QuestionsGen.lean`.
+
+*5. Path coverage:* `risch` → `runU` → `stepExpU` (the coefficient RDEs, `a₀`) → `rdeX` at `T'` →
+`rdeExp` → `boundExpX`'s question (`pend₂`) → SPDE `no`. The tests follow this path on the M-1,
+§12 and `e^{b₀}` integrands.
+
+*6. Stand-ins:* none. The run facts are `#guard`-checked and taken as hypotheses, as in every run
+test.
+
+*7. Failure-site table.*
+
+| failure site | excluded by |
+|---|---|
+| the cited question, its bound or its RDE is chosen rather than computed by the run | `risch_runU_undecided`, `rdeExp_recP`, `runUWith_cited` |
+| an undecided degree bound with `m > bound` makes an unsolvability argument wrong (⇒) | `runUWith_local_imp`, `bound_of_pend` |
+| a lifted (nested) question is taken for the top-level one | `runUcoreWith_j`, `termE_notTop` |
+| `inst = none` at the degree-bound site | `rdeXWith_top_good`, `rdeExp_recP` |
+| another coefficient RDE or `a₀` fails although `q` is `Good` (⇐) | `runUWith_local_iff`, `rdeXWith_sol`, `runUcoreWith_int_check` |
+| the model's answer differs from a realization's | `transfer_iff` |
+| a question at the special-denominator or cancellation site | `risch_unknown_local_imp` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0005-phase3-design.md --section "P11a review (2026-11-05)" --draft Risch/Run/UnknownLocal.lean`:
+
+```
+ok   row the cited question, its bound or its RDE is chosen rather than computed by the run: risch_runU_undecided, rdeExp_recP, runUWith_cited
+ok   row an undecided degree bound with `m > bound` makes an unsolvability argument wrong (⇒): runUWith_local_imp, bound_of_pend
+ok   row a lifted (nested) question is taken for the top-level one: runUcoreWith_j, termE_notTop
+ok   row `inst = none` at the degree-bound site: rdeXWith_top_good, rdeExp_recP
+ok   row another coefficient RDE or `a₀` fails although `q` is `Good` (⇐): runUWith_local_iff, rdeXWith_sol, runUcoreWith_int_check
+ok   row the model's answer differs from a realization's: transfer_iff
+ok   row a question at the special-denominator or cancellation site: risch_unknown_local_imp
+failure-site check passed (7 rows, draft Risch/Run/UnknownLocal.lean)
+```
+
+**Checklist result: nothing found.** Every degenerate row is excluded by a stated lemma or backed by
+a test. Per the lead's instruction, `PLDQ.Good` is thereby signed off.
+
 ## P11-iff status 2 (2026-11-05): (a) and (b) done; P11a complete
 
 **Lead's decisions (2026-11-05).**
@@ -3723,7 +3856,8 @@ definitions alone.
 - `PLDQ` gains `inst : Option (Poly (Lvl j) × Poly (Lvl j) × Poly (Lvl j)) := none`.
 - `askAt` takes it as an optional last argument, and `lift` keeps it.
 - `rdeExp` cites `askAt T' b0 α₂ .degreeBound B (some (a', bP, cP))`, where `(a', bP, cP)` is the
-  SPDE-reduced problem whose bound `B` the question is about.
+  problem after the special denominator (before SPDE; wording corrected, P11a review I-1) whose bound
+  `B` the question is about.
 - `Holds` is unchanged. The test `instShape` checks that `inst` is set exactly at the degree-bound
   site.
 

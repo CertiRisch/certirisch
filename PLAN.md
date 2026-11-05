@@ -451,6 +451,9 @@ been re-totaled.
   - **Decided (lead, 2026-11-05): (c) for the Phase 3 exit.** The next major milestone after the
     exit is (b), Bronstein Ch. 9's structure theorems, shared with P7's route R; it also closes the
     irregular-tower caveat (`Test/IrregularTower.lean`). (a) is not pursued for now.
+  - **Performance limit (P14):** inputs where the reference run is correct but too slow are listed
+    in `notes/p14-slow-inputs.md` (P11a review M-2: C03, C28; P11a status 5's weak-normalization
+    input).
   - **P11-iff (a), (b) (lead, 2026-11-05):** (a) the local corollary, with the cited RDE as data on
     the question (`PLDQ.inst`, A1): an iff for a single question at the top exp step's coefficient
     RDE, an implication elsewhere, tested on `∫ e^{b₀}`; (b) is `risch_cited_undecided` plus

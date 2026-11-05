@@ -3,9 +3,9 @@ import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.NumberTheory.Real.Irrational
 
 /-!
-# Counterexample: `expLogDerivX_base_decided` as signed off (P11 draft v5) is false
+# Counterexample: `expLogDerivCore_base_decided` as signed off (P11 draft v5) is false
 
-The statement: for `η α : Lvl 0` with `¬ IsLogDerivRadical η`, `expLogDerivX Tower.base η α ≠
+The statement: for `η α : Lvl 0` with `¬ IsLogDerivRadical η`, `expLogDerivCore Tower.base η α ≠
 .undecided`. Here `η = 1/(x² − 2)` is not a radical's logarithmic derivative (`η_not_radical`:
 its residues `±1/(2√2)` are irrational; formally the valuation at `p = x² − 2`), yet the oracle
 answers `undecided` at `α = 1/x`: Lemma 7.3.1's "failed" exit (`candG`: both polynomial parts are
@@ -101,7 +101,7 @@ lemma rf_η : rf η = 1 / algebraMap ℚ[X] (RatFunc ℚ) (X ^ 2 - C 2) := by
   simp [RatFunc.algebraMap_X, map_sub, map_pow]
 
 /-- **`η = 1/(x² − 2)` is regular** (`¬ IsLogDerivRadical η`), the hypothesis of the signed-off
-`expLogDerivX_base_decided`. -/
+`expLogDerivCore_base_decided`. -/
 theorem η_not_radical : ¬ IsLogDerivRadical η := by
   rintro ⟨n, v, hn, hv, h⟩
   have hv' : rf v ≠ 0 := fun h0 => hv (rf_injective (h0.trans rf_zero.symm))
@@ -112,10 +112,10 @@ theorem η_not_radical : ¬ IsLogDerivRadical η := by
   congr 1
   exact rf_D v
 
-/-- But the oracle answers `undecided` at `α = 1/x`, so `expLogDerivX_base_decided` is false as
+/-- But the oracle answers `undecided` at `α = 1/x`, so `expLogDerivCore_base_decided` is false as
 stated. -/
 def isUndec : ExpLogDerivAns (Lvl 0) → Bool | .undecided => true | _ => false
-#guard isUndec (expLogDerivX Tower.base η (1 / x))
+#guard isUndec (expLogDerivCore Tower.base η (1 / x))
 
 #print axioms η_not_radical
 end Risch.Test.BaseDecidedCex

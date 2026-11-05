@@ -1,14 +1,14 @@
 import Risch.Exp.Spec.OracleNo
 
 /-!
-# P11a item (3): the base decides (`expLogDerivX_base_decided`, revised in P11a status 4)
+# P11a item (3): the base decides (`expLogDerivCore_base_decided`, revised in P11a status 4)
 
 * `stripG_ne_none`: `stripG` never fails internally, at any `tp` (a passing gcd test and integer
   residues make `α − Dz₁/z₁` a polynomial; `model_strip_of_res`).
 * `candG_base_ne_none`: at `ℚ(x)` with `η = Db ≠ 0`, Lemma 7.3.1's candidate is found: `η` has a
   polynomial part, or a pole of order `≥ 2` (`base_double_pole`), so `z = gcd(l, Dl)` is
   non-constant and `l·η mod z ≠ 0`.
-* `expLogDerivX_base_decided` (signed off, with `hb`).
+* `expLogDerivCore_base_decided` (signed off, with `hb`).
 -/
 
 open Risch Risch.Exp Risch.Run Risch.Rde Polynomial
@@ -534,10 +534,10 @@ end BaseB
 
 /-! ## B: the base decides (revised, P11a status 4) -/
 
-theorem expLogDerivX_base_decided (η α : Lvl 0)
+theorem expLogDerivCore_base_decided (η α : Lvl 0)
     (hη : letI : Differential (Lvl 0) := ⟨Tower.base.D⟩; ¬ IsLogDerivRadical η)
     (hb : ∃ b : Lvl 0, η = Tower.base.D b) :
-    expLogDerivX Tower.base η α ≠ .undecided := by
+    expLogDerivCore Tower.base η α ≠ .undecided := by
   letI : Differential ℚ := ⟨0⟩
   have hη0 : η ≠ 0 := by
     rintro rfl
@@ -563,7 +563,7 @@ theorem expLogDerivX_base_decided (η α : Lvl 0)
         refine ⟨hz₁, ?_⟩
         rw [not_not.mp hr0, OracleSpec.ofP_zero', sub_eq_zero] at hr
         exact hr
-  simp only [expLogDerivX]
+  simp only [expLogDerivCore]
   split_ifs with h0
   · simp
   rcases hcg : candG true false (CompPoly.CPolynomial.C 1) (ofL0 η) (ofL0 α) with _ | _ | M

@@ -124,6 +124,7 @@ import Risch.Exp.Spec.SpecialDenomSpec
 import Risch.Exp.Spec.OracleNo
 import Risch.Exp.Spec.BaseChange
 import Risch.Exp.Spec.BaseDecided
+import Risch.Exp.Spec.OracleCheap
 import Risch.Exp.Spec.LogLevelSpec
 import Risch.Exp.Spec.ExpStepSpec
 import Risch.Exp.Spec.DriverDefs

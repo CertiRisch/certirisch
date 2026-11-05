@@ -277,7 +277,8 @@ Pointers only; the ADRs hold the decisions.
     runUWith expFam` by `rfl`); `cancelPrimStage_ne_reject` revised; the real `unknown` `∫ e^{b₀}`
     settled (not elementary, `Test/UnknownIffExample.lean`). **P11-iff status 2:** (a) A1 (`PLDQ.inst`)
     and the local corollary (`risch_unknown_local_iff`, `_imp`) proved; (b) as signed off; pre-exit
-    decision (c), Ch. 9 next after the exit (PLAN). **P11a complete**: next, its review and tag. Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
+    decision (c), Ch. 9 next after the exit (PLAN). **P11a complete**; reviewed (`notes/reviews/2026-11-05-p11a.md`, "P11a review" in the
+    ADR: cheap oracle candidates (M-1), P14 slow inputs (M-2), `PLDQ.Good` checklist (L-2), signed off). Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
 
 Need human decisions:
 
