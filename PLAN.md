@@ -432,6 +432,8 @@ been re-totaled.
 - **P11a**: towers with no log step above an exp step (`IsLogBelowExp`); signed off, implementation
   next;
 - **P11b**: log steps above exp steps; until then those towers answer `notYetImplemented`;
+  *Done 2026-11-05 (ADR 0005 "P11b status 4"):* statements v4 proved, `risch` switched to the run
+  on every regular tower (`risch_ne_internal`: never `notYetImplemented` or `internalError` there);
 - **P11-iff**: the full `unknown` guarantee, i.e. `∫ f` is elementary iff the cited element-form
   instance (with its bound) is solvable. It is its own task, **required before the Phase 3 exit**
   (the exit criterion below is unchanged); P11a's implementation may proceed first.

@@ -1326,7 +1326,9 @@ theorem expLogStage_no {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (b : Lv
     (constantsAlgClosed_MO hreg C) _ (ofL f) h h2
 
 
-theorem expLogStage_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+/-- **`expLogStage` never fails on any regular tower** (no `IsLogBelowExp`; P11b statements v3
+review I-2). -/
+theorem expLogStage_ne_err_any {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
     (b : Lvl n) (hreg' : IsRegularTower (T.snoc (.exp b))) (f : Lvl (n + 1)) :
     letI : Differential (Lvl n) := ⟨T.D⟩
     expLogStage (T.D b) (fun R => [R]) (ofL f) ≠ .err := by
@@ -1388,6 +1390,14 @@ theorem expLogStage_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg 
     rw [heq, pm_pow, pm_X]
   exact laurentEntryX_isSome_of_den rem i hden
 
+
+set_option linter.unusedVariables false in
+/-- P11a's form; `hT` is unused (it is `expLogStage_ne_err_any`). -/
+theorem expLogStage_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (b : Lvl n) (hreg' : IsRegularTower (T.snoc (.exp b))) (f : Lvl (n + 1)) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    expLogStage (T.D b) (fun R => [R]) (ofL f) ≠ .err :=
+  expLogStage_ne_err_any T hreg b hreg' f
 
 end Risch.Exp
 

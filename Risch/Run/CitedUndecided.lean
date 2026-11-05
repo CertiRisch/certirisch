@@ -6,7 +6,7 @@ import Risch.Exp.Spec.QuestionsGen
 
 For **any** element-form oracle `orc`: every question that `runUWith orc` cites is one at which
 `orc` answered `undecided`, at the question's own level and data (`CitedBy`). For `risch`
-(`orc = expFam`) this is the draft's `risch_cited_undecided` (ADR 0005 Appendix K; review 3 H-2:
+(`orc = expFam`) this is the draft's `rischP11a_cited_undecided` (ADR 0005 Appendix K; review 3 H-2:
 a run cannot cite a question its oracle decided). Structural, on every tower: the questions are
 built only by `askAt` at the three sites, and only when the consulted answer is `undecided`
 (the body equations P2/P3); everything else is a lift of a recursive call's question.
@@ -214,14 +214,14 @@ theorem runUWith_cited {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
   exact runUcoreWith_cited orc T f qs h
 
 /-- **Every cited question is one the run's oracle left undecided** (Appendix K's
-`risch_cited_undecided`, for the switched `risch`). -/
-theorem risch_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
-    (hne : qs ≠ []) (h : risch T f = .unknown (.parametricLogDeriv qs hne)) :
+`rischP11a_cited_undecided`, for the switched `risch`). -/
+theorem rischP11a_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : rischP11a T f = .unknown (.parametricLogDeriv qs hne)) :
     ∀ q ∈ qs,
       expLogDerivX (T.prefix q.j (by have := q.hj; omega))
         ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided := by
   have hr : runU T f = .undecided qs := by
-    unfold risch at h
+    unfold rischP11a at h
     cases hr : runU T f with
     | int v logs roots => rw [hr] at h; simp only at h; split_ifs at h <;> cases h
     | no => rw [hr] at h; cases h

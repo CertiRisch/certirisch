@@ -81,14 +81,17 @@ end L3
 def θ : Lvl 1 := Lvl.t 0
 -- before P11a's switch both were `notYetImplemented` (an exp step, Q2). Now (ADR 0005 "P11a
 -- status 6", switch table): `∫ eˣ = eˣ` and `∫ e^{−x} = −e^{−x}`, `integral` with certificates that
--- pass `checkTowerIntegral`; `hT : T.IsLogTower` is still needed for `risch_ne_unknown_of_logTower`
--- (log-above-exp towers, `Tel` below, stay `notYetImplemented`)
+-- pass `checkTowerIntegral`. Log-above-exp towers (`Tel` below) were `notYetImplemented` until
+-- P11b's switch (ADR 0005 "P11b status 4", switch table); now `risch_ne_internal` holds on every
+-- regular tower
 #guard kind (risch Texp θ) == "integral"
 #guard match risch Texp θ with | .integral c _ => decide (c.v = θ) | _ => false
 #guard kind (risch Texp (1 / θ)) == "integral"
 #guard match risch Texp (1 / θ) with | .integral c _ => decide (c.v = -1 / θ) | _ => false
 def Tel : Tower 2 := Texp.snoc (.log (Lvl.up x) ((map_ne_zero _).mpr (Lvl.x_ne_zero 0)))
-#guard kind (risch Tel (Lvl.t 1)) == "notYetImplemented"
+#guard kind (risch Tel (Lvl.t 1)) == "integral"
+#guard match risch Tel (Lvl.t 1) with
+  | .integral c _ => decide (c.v = Lvl.up (Lvl.up x) * Lvl.t 1 - Lvl.up (Lvl.up x)) | _ => false
 -- control: the log tower is not `unknown`
 #guard kind (risch T1 t) == "integral"
 #guard kind (risch T1 (1 / t)) == "notElementary"

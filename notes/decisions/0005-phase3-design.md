@@ -3709,6 +3709,654 @@ definitions alone.
 
 **Commands and results**: in the final report (full suite before merge).
 
+## P11b design v1 (2026-11-05): for sign-off
+
+**Scope.** P11b covers towers with a log step above an exp step: the complement of
+`IsLogBelowExp`, e.g. `ℚ(x)(eˣ)(log x)`. Today these answer `unknown .notYetImplemented` (U2).
+After P11b, `notYetImplemented` is gone on regular towers. This is Q2's condition, which U2 moved
+to P11b.
+
+**What a log step over an exp level needs** (Bronstein SI-I; pages from the PDF's text layer,
+checked against the index):
+
+| step | stage | source | status |
+|---|---|---|---|
+| 1 | Hermite, residue criterion, log part at the log level `k(t)`, `Dt = Du/u` | Thm 5.3.1, 5.6.1 | **reused** (P10's stages are generic in `k`) |
+| 2 | IntegratePrimitivePolynomial: each coefficient by limited integration over `k` | p.158 | reused, but its oracle changes (row 3) |
+| 3 | **LimitedIntegrate over an exp level** `k = k'(θ)` | §7.2, pp.245–250 (Thm 7.2.1, Cor. 7.2.1, LimitedIntegrateReduce p.248) | **new** |
+| 4 | the parametric RDE at the exp level: ParamRdeNormalDenominator p.219, **ParamRdeSpecialDenomExp p.221** (question: `−b(0)/a(0) = s·Dθ/θ + Dz/z`), LinearConstraints p.223, **ParamRdeBoundDegreeExp p.229** (question: `−lc b/lc a = s·Dθ/θ + Dz/z`), ParSPDE p.231, NoCancel1/2 pp.234, 238, the Liouvillian cancellation (7.23) p.241 | §7.1 | **new** |
+| 5 | (7.23) is a parametric RDE `Dy + (b + nη)y = Σ cᵢ gᵢₙ` **one level down, with `f ≠ 0`** | p.241 | **new at every level kind**: base (bound p.228), log (bound p.228 and (7.22); the bound's own oracles are limited integration and P9b one level down), exp (recursive) |
+| 6 | the log level's RDEs (`rdeLog`) when an exp step lies above: `boundPrim`'s oracles `intLimOf` (row 3) and P9b `logDerivX` **at an exp level** | p.198 | **new**: P9b at an exp level reduces (by `stripG`) to the element form one level down, so it is 3-valued |
+
+**Findings that shape the design:**
+- Both questions of the parametric exp case (rows 4, p.221 and p.229) have **the element form of
+  P11a** (`α = s·Dθ/θ + Dz/z`). `PLDQ` and `Holds` need no change. Only the sites are new: the
+  parametric special denominator and the parametric bound.
+- The parametric Liouvillian cancellation (7.23) asks **no** question. It recurses into a
+  parametric RDE one level down, unlike p.213's non-parametric CancelExp.
+- P9's pipeline (`Risch/Run/Pipeline.lean`) solves only `b = 0`, on primitive levels. Row 5 needs
+  the general parametric RDE (`b ≠ 0`) on all three kinds of level.
+
+**Decisions for the lead.**
+1. **Scope: one task for every regular tower** (recommended), removing `notYetImplemented`.
+   Alternative: first one log level above exp levels, then the rest.
+2. **The parametric driver:** a new `paramRdeX`, the parametric twin of `rdeX` (any `f`; base,
+   log and exp levels; constraints in P9's S28–S30 forms, witnesses checked as in P9).
+   Recommended: keep P9's pipeline and `runX` unchanged on log towers, so P10's signed-off
+   statements stand, and use `paramRdeX` where an exp level lies below.
+3. **`unknown` inside parametric problems:** `ParamRdeAns` gains a 3-valued wrapper (an answer,
+   or `undecided qs` citing `PLDQ`s), and so do limited integration and IPP. The meaning of
+   "undecided" is: if every cited question fails, the answer's "no" and spanning parts hold
+   (as `Ans3.Spec`). The run concatenates the lists as `stepExpU` does. Recommended. The
+   alternative, an undecided parametric question → `internalError`, would break totality.
+4. **Headlines** (statement changes; sign-off):
+   - `risch_unknown_sound`, `risch_unknown_iff` (global), `risch_cited_undecided` and
+     `trueOracle_agree_of_decided` drop `hT : T.IsLogBelowExp`;
+   - a new totality headline: on a regular tower `risch` never answers `notYetImplemented` or
+     `internalError`;
+   - `risch_sound` and the log-tower headlines are unchanged;
+   - the local corollary keeps P11a's scope (exactness was argued only for the top coefficient
+     RDE of an exp step).
+5. **P9b at an exp level** (row 6): decided by the element form one level down, so 3-valued;
+   its question is a `PLDQ` at that exp step (new site `.logDeriv`). Recommended.
+
+**Estimate:** 5,000–9,000 lines. Rows 4–5 are most of it (P9 was ~4,000 lines for `b = 0` on
+primitive levels alone).
+
+**Next, after sign-off:** the statement draft (Appendix L) with the pre-sign-off checklist,
+before any implementation (as P11a).
+
+### P11b draft v1: the statement draft (Appendix L, `~/scratch/p11b/Draft.lean`)
+
+The draft follows the recommended options 1–5 (above). New definitions:
+- `ParamAns3`: P9's `ParamRdeAns`, a **conditional answer** `cond a qs` (computed with every cited
+  question read as "no"), and `fail`;
+- `ParamSpec`;
+- `paramRdeXWith`, `stepLogUWith`, `runUWith'`, `risch'`;
+- three new `Site` constructors (`pSpecialDenom`, `pDegreeBound`, `logDeriv`).
+
+The statements:
+- the stages: `paramRdeXWith_spec`, `paramRdeXWith_cited`, `paramRdeXWith_logTower`;
+- the run: `runUWith'_of_logBelowExp` (no regression on P11a towers), `runUWith'_total`, `_no`,
+  `_undecided`, `_int_check`, `_decided`, `_cited`;
+- the headlines: `risch'_sound` (unchanged statement), **`risch'_ne_internal`** (new totality),
+  `risch'_unknown_sound`, `risch'_unknown_iff`, `risch'_cited_undecided` (each without `hT`).
+
+Bodies are `sorry`. The draft elaborates and its `#guard`s pass:
+`lake env lean ~/scratch/p11b/Draft.lean` gives no errors and only `sorry` warnings.
+
+**Pre-sign-off checklist (v1).**
+
+*1. Rule 9c table.*
+
+| stage / statement | input | kind |
+|---|---|---|
+| `paramRdeXWith orc T f g` | `T`, `f`, `g` | problem data from the caller: the run (IPP's coefficients, (7.23)'s right sides, the limited-integration pair `![f, −w]`) |
+| | `orc` | the oracle family (correctness is a hypothesis) |
+| `ParamAns3.ans a`, `.cond a qs` | `a` (`r, f, s, A, W`) | **witnesses**, checked (`ParamRdeAns.Check`) as in P9 |
+| | `qs` | computed: each question is built by `askAt` at the two parametric sites from stage-computed `α` (`−b(0)/a(0)` at p.221, `−lc b/lc a` at p.229), or at `.logDeriv` (P9b at an exp level); `paramRdeXWith_cited` |
+| `stepLogUWith orc T' u hu f` | `T'`, `u`, `f` | problem data |
+| headlines | `q ∈ qs` | from `h : risch' T f = …` only |
+
+No problem data is supplied by a witness.
+
+*2. Degenerate settings.*
+
+| setting | outcome | check |
+|---|---|---|
+| characteristic `p`, the zero derivation | excluded by the types | — |
+| `M = 0` (no right sides), `g = 0` | the answer is the basis of `Dy + f·y = 0` (constants, or nothing) | today's P9 interface on a log tower: `#guard`s in the draft (`paramAns TL ![]`, `![0]`) |
+| `f = 0` (limited integration) | P9's `b = 0` path on log levels; at an exp level the Laurent coefficient `i ≠ 0` gives (7.23) with `f = i·η ≠ 0` | stand-in (no body yet) |
+| `cond a []` (a conditional answer citing nothing) | excluded: `ParamSpec` requires `qs ≠ []` | the statement |
+| `fail` | excluded on regular towers: `ParamSpec _ _ _ .fail = False`, so `paramRdeXWith_spec` is also totality | the statement |
+| a witness `a` that passes `Check` but does not span | only allowed under `cond`, and only while some cited question holds | `ParamSpec` |
+| irregular towers | excluded by `hreg` (the irregular-tower caveat stays as in P11a: `Test/IrregularTower.lean`) | — |
+| log towers | nothing is cited (`paramRdeXWith_logTower`); `runUWith'` is `runX` there | statement; `runUWith'_of_logBelowExp` |
+| P11a towers | no change (`runUWith'_of_logBelowExp`) | statement; P11a's tests unchanged |
+| the exp level, today | `paramAns Texp ![θ] = none` (P9 has no exp branch): the gap this task closes | draft `#guard` |
+
+*3. Honest controls* (in the draft, machine-checked today where possible):
+- `∫ (eˣ·log x + eˣ/x) = eˣ·log x` (the antiderivative is checked: `Tel.D (θ·L) = θ·L + θ/X`);
+- `∫ eˣ·log x` (not elementary: Ei);
+- `∫ log x` (elementary).
+- Today all three answer `notYetImplemented` (`#guard`). After P11b they are the path tests, with
+  expected answers integral, notElementary, integral.
+- P11a's class is unaffected (`∫ x·eˣ` integral, `∫ eˣ/x` notElementary, `#guard`).
+
+*4. No unstated signatures:* every new definition has a stated lemma above. `stepLogUWith`'s
+internals (Hermite, residue, log part) are P10's stated stages. The P9b-at-exp-level oracle is a
+stage of `paramRdeXWith`'s spec (row 6 of the trace); its own statement is owed in v2 (see 7,
+last row).
+
+*5. Path coverage* on the target class (the trace above), for `∫ eˣ·log x + eˣ/x` on
+`ℚ(x)(eˣ)(L)`:
+1. the log level: Hermite (nothing), residue (nothing), polynomial part `θ·L + θ/x`;
+2. IPP: the leading coefficient `θ` gives limited integration over `ℚ(x)(eˣ)` with `w = 1/x`, i.e.
+   `paramRdeXWith` at the exp level with `f = 0`, `g = ![θ, −1/x]`;
+3. there: the normal denominator, the special denominator at `θ` (p.221; `f = 0` has `ν_θ(b) = 0`
+   and asks `−b(0)/a(0) = 0`, decided `yes 0`), LinearConstraints, the bound (p.229; `da ≠ db`),
+   ParSPDE, then cancellation (b = 0): (7.23) at `n = 1` gives the parametric RDE `Dy + y = c₁·1`
+   over `ℚ(x)` (**`f = 1 ≠ 0` at the base**), and at `n = 0` the parametric integration
+   `Dy = −c₂/x` over `ℚ(x)` (P9's base case);
+4. back at the log level, the next coefficient, the same, then `a₀`'s limited integration.
+
+Every branch lands in a stated stage of this task. **The path test is a stand-in until the bodies
+exist** (item 6).
+
+*6. Stand-ins:* the three path tests (item 3) and the degenerate rows marked stand-in. They are to
+be re-run with the computed outputs before the stages' completeness is signed off.
+
+*7. Failure-site table.*
+
+| failure site | excluded by |
+|---|---|
+| a parametric answer that does not span is used as if exact | `paramRdeXWith_spec`, `ParamRdeAns.sound` |
+| a conditional answer cites nothing (vacuous `cond`) | `paramRdeXWith_spec` |
+| a cited parametric question was decided by the oracle (CE2-style fake) | `paramRdeXWith_cited`, `runUWith'_cited` |
+| the run regresses on P11a towers | `runUWith'_of_logBelowExp` |
+| `notYetImplemented` or `internalError` on a regular tower | `runUWith'_total`, `risch'_ne_internal` |
+| a wrong `no` on the new class | `runUWith'_no`, `paramRdeXWith_spec` |
+| a wrong `int` | `runUWith'_int_check` |
+| an `unknown` whose questions all fail although `∫ f` is elementary | `runUWith'_undecided`, `risch'_unknown_sound` |
+| the true-oracle run fails to decide | `runUWith'_decided`, `risch'_unknown_iff` |
+| P9b at an exp level answers a wrong `no` | `paramRdeXWith_spec` (the oracle is a stage of the driver; its own statement is owed in v2) |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0005-phase3-design.md --section "P11b draft v1" --draft ~/scratch/p11b/Draft.lean`:
+`failure-site check passed (10 rows, draft /home/claude/scratch/p11b/Draft.lean)`.
+
+
+### P11b draft v2 (2026-11-05): revised after the independent review
+
+Review: `notes/reviews/2026-11-05-p11b-design.md` (3 High, 4 Medium, 5 Low, 3 Info). I reproduced
+its machine checks: `Fake.lean` and `Eval.lean` give 0 errors, with the axioms as reported. Draft
+v2: `~/scratch/p11b/Draft.lean`, Appendix L.2 (v1 kept as `Draft_v1.lean`). It elaborates, and
+every `#guard` passes.
+
+**H-3's evidence does not affect today's `risch`:** `runUWith` answers `notYetImplemented` before
+`runUcoreWith` on every non-P11a tower (`Risch/Exp/Driver.lean`, `runUWith`). So the wrong `no` of
+`logDerivX` at an exp level, the `err` of `rdeX Tel` and the `some 0` of `derivX Tel` are
+unreachable from `risch`. They are kept as negative controls in the draft.
+
+| id | resolution in v2 |
+|---|---|
+| H-1 | **New decision 6:** widen `OracleCorrect` to every regular tower (`OracleCorrectAll`; it implies the signed-off one, `OracleCorrectAll.toOracleCorrect`). The stated stage `expLogDerivX_correct_all` is new proof work: the `no` exits at a log top over an exp level. `trueOracle_correct_all`. The review's fake oracle is kept as a test (`fakeOrc_correct`, `#guard`) |
+| H-2 | **New decision 8: bodies first** (P11.15). The body equations are stated: `paramRdeXWith_exp_eq`, `runUWith'_log_eq`, `runUWith'_exp_eq`, and `paramExp_questions` (every cited question is `askAt` at the stage with an undecided answer, or a lift). They become `rfl` once the bodies exist. **Signing off the statements waits for the bodies**, since with `sorry` bodies the review's fakes still satisfy the stage statements. Only the design decisions can be signed off now |
+| H-3 | **New decision 7:** revise P9's off-path signatures (`boundPrim`'s `IntLimAns`/`LogDerivAns`, `cancelPrimStage`'s `rde : K → Option K`) to 3-valued answers. New stated stages: `logDeriv3With` (P9b, 3-valued, with `logDeriv3With_spec`), `limInt3With` (`LimInt3`), `rdeLog3` (no masking of `err`/`undecided`), `rdeDWith'` with `rdeDWith'_spec` on every regular tower and `rdeDWith'_of_logBelowExp` (no regression) |
+| M-1 | The parametric spec moves to the model: `ParamSpecM` (as `paramAns_spec`), so no parametric base change is needed |
+| M-2 | Limited integration over an exp level goes through LimitedIntegrateReduce (p.248; Thm 7.2.1, Cor. 7.2.1) and **asks no question at that level** (`limInt3With_exp_noQuestion`). Questions arise only inside (7.23)'s recursion and in `paramRdeXWith` proper |
+| M-3 | Trace corrected (below). The planned path tests now reach each new site (below) |
+| M-4 | Failure-site table v2 (below): a row for chosen questions (`paramExp_questions`, `paramRdeXWith_exp_eq`); P9b's row now names `logDeriv3With_spec`; `paramRdeXWith_spec`'s rows are split |
+| L-1 | `trueOracle_agree'` added |
+| L-2 | The new sites: `inst = none`; `bound` is the stage's "no" value (p.221: `min(0, n_c − min(0, n_b))`; p.229: `max(0, d_c − max(d_a, d_b))`; `.logDeriv`: `0`). The local corollary does not extend to the parametric sites (no `inst`) |
+| L-3 | Trace: (7.23)'s `f = b + nη` can be `0` (then it is P9's parametric integration); NoCancel2 (p.238) is not reached at an exp level (`δ(t) = 1`, `D ≠ d/dt`; p.240) |
+| L-4 | `Tel`'s regularity is owed as a machine-checked lemma, like `isRegular_TS`, before the path tests run (stand-in) |
+| L-5 | Correctness is conditional on success (`ParamSpecM _ .fail = True`); totality is separate (`paramRdeXWith_ne_fail`) |
+| I-1 | Noted. `logDeriv3With` at exp levels will also serve `cheapYes`/`logDerivO` inside the oracle (decision 5); expect frequent `unknown` until then |
+| I-2 | Estimate revised (below) |
+| I-3 | — |
+
+**Trace corrections (M-3, L-3).** On `∫ eˣ·log x + eˣ/x`, step 3 of the path: limited integration
+over `ℚ(x)(eˣ)` with `f = 0` reaches no question (`b = 0`, so `ν_θ(b) = ∞`; nothing is asked at
+p.221). (7.23) at `n = 1` gives `Dy + y = c₁` over `ℚ(x)` (`f = 1`). At `n = 0` it gives `Dy = −c₂/x`
+(`f = 0`: P9's parametric integration).
+
+**Planned path tests** (after the bodies; each a `#guard` plus the stated lemma):
+1. `∫ eˣ·log x + eˣ/x` (integral);
+2. `∫ eˣ·log x` (not elementary);
+3. a parametric RDE at an exp level with `b(0) ≠ 0`, reaching `pSpecialDenom`;
+4. one with `deg a = deg b`, reaching `pDegreeBound`;
+5. P9b at an exp level, reaching `logDeriv`;
+6. a cited question surviving to `unknown` on the new class;
+7. an exp step over `Tel` (`ℚ(x)(eˣ)(log x)(e^{x·log x})`).
+
+**Decisions for the lead (v2):** 1–5 as in v1, plus:
+- **6.** Widen `OracleCorrect` to all regular towers (`OracleCorrectAll`), with `expLogDerivX`'s
+  correctness re-proved there. Recommended.
+- **7.** Revise P9's signed-off off-path signatures (`boundPrim`, `cancelPrimStage`) to 3-valued
+  answers. Recommended.
+- **8.** Bodies before statement sign-off (as P11.15): sign off decisions 1–8 now, and the
+  statements after the bodies of `paramExp`, `stepLogUWith` and `runUWith'` exist with the
+  `rfl` body equations. Recommended.
+
+**Estimate (I-2):** 5,000–9,000 lines (v1), plus H-1 800–1,500, H-3 1,500–3,000 and M-1 300–600,
+giving **7,600–14,100 lines**.
+
+**Checklist v2.**
+- Items 1 (rule 9c), 2 (degenerate) and 3 (honest controls) are as in v1, with these changes:
+  - the degenerate rows now include the H-1 and H-3 controls (`#guard`, machine-checked);
+  - `fail` is no longer folded into correctness (L-5);
+  - the rule 9c row for `qs` points to `paramExp_questions` and the body equations.
+- Item 4: every stage reached on the new class now has a stated lemma (`logDeriv3With_spec`,
+  `limInt3With_exp_noQuestion`, `rdeDWith'_spec`, `paramRdeXWith_spec`), and every body equation
+  is stated. Their bodies are owed (decision 8).
+- Item 5: the path is traced above; the path tests are stand-ins until the bodies exist.
+- Item 6: the stand-ins are the path tests 1–7, the `M = 0`/`g = 0` rows for the new driver, and
+  `Tel`'s regularity.
+
+*Failure-site table v2.*
+
+| failure site | excluded by |
+|---|---|
+| a cited question is chosen rather than computed by the run | `paramExp_questions`, `paramRdeXWith_exp_eq`, `runUWith'_log_eq`, `runUWith'_exp_eq` |
+| a cited question was decided by the oracle | `paramRdeXWith_cited`, `runUWith'_cited` |
+| the oracle's `no` is wrong off P11a prefixes | `expLogDerivX_correct_all`, `OracleCorrectAll.toOracleCorrect` |
+| a parametric answer that does not span is used as exact | `paramRdeXWith_spec`, `ParamRdeAns.sound` |
+| a conditional answer cites nothing | `paramRdeXWith_spec` |
+| the parametric driver fails on a regular tower | `paramRdeXWith_ne_fail` |
+| limited integration over an exp level cites a question there | `limInt3With_exp_noQuestion` |
+| P9b at an exp level answers a wrong `no` | `logDeriv3With_spec` |
+| the log-level RDE over an exp level masks `err`/`undecided` or answers wrongly | `rdeDWith'_spec` |
+| the run regresses on P11a towers | `runUWith'_of_logBelowExp`, `rdeDWith'_of_logBelowExp` |
+| `notYetImplemented` or `internalError` on a regular tower | `runUWith'_total`, `risch'_ne_internal` |
+| a wrong `no` on the new class | `runUWith'_no` |
+| a wrong `int` | `runUWith'_int_check` |
+| an `unknown` whose questions all fail although `∫ f` is elementary | `runUWith'_undecided`, `risch'_unknown_sound` |
+| the true-oracle run fails to decide | `runUWith'_decided`, `risch'_unknown_iff`, `trueOracle_correct_all` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0005-phase3-design.md --section "P11b draft v2" --draft ~/scratch/p11b/Draft.lean`:
+`failure-site check passed (15 rows, draft /home/claude/scratch/p11b/Draft.lean)`. The check only
+confirms that the names exist; by H-2 the provenance rows hold only once the bodies exist
+(decision 8).
+
+**P11b stops here, for the lead's sign-off** (decisions 1–8; statements after the bodies).
+
+**Lead's decisions (2026-11-05).**
+- **Signed off:** decisions 1–5 as recommended (v1) and decisions 6–8 (v2).
+- **Order of work:** implement the bodies, then bring the statements for sign-off once provenance
+  holds by definition (the body equations by `rfl`, decision 8).
+- **Internal checkpoint (the lead's addition).** First get one log level above an exp level
+  working end to end, then generalize. The checkpoint is a path test through `paramRdeX` on a
+  tower such as `ℚ(x)(eˣ)(log(eˣ+1))`; report briefly when it passes.
+
+## P11b status 1 (2026-11-05): executable bodies, the checkpoint passes
+
+Branch `p11b`, file `Risch/P11b/Exec.lean`. These are executable bodies only. Every parametric
+answer is checked at run time (`ansCheckX`, the sound direction of `ParamRdeAns.sound`). The
+spanning direction and the stage statements are owed, per decision 8.
+
+**The lead's checkpoint passes** (`Test/P11bCheckpoint.lean`, about 145 s, 4.5 GB peak; timed):
+- Tower `ℚ(x)(eˣ)(t = log(eˣ+1))`; run `stepLogExpX` (P10's stages, IPP with `limIntExpX`, then
+  `runU` one level down).
+- Six integrals are certified by `checkTowerIntegral`.
+- Two non-elementary inputs (polylogarithms) answer `no`.
+- Eight limited integrations at the exp level check.
+
+**Bodies written:**
+
+| body | source | notes |
+|---|---|---|
+| `baseParamX` | ParamRdeNormalDenominator p.219, ParamRdeBoundDegreeBase p.228 | parametric RDE on `ℚ(x)` for **any** `f`. Departure: no SPDE. With `y = Σ dₑxᵉ/h`, `e ≤ n`, the equation is one linear system over `ℚ`, the coefficient rows of `E·(Dy + fy − Σ cᵢgᵢ)`. Spanning rests only on `h` (Thm 7.1.1) and `n` (Lemma 6.3.1 / p.228) |
+| `viaWeak`, `baseParamW` | Thm 6.1.1, Thm 7.1.1's hypothesis | `z = q·y`; the answer maps back as `(fⱼ/q, A, W/q)`. Test: `Dy + (2/x)y = 0` has `1/x²` only after weak normalization (positive test and negative control) |
+| `liReduceExp` | LimitedIntegrateReduce p.248, Cor. 7.2.1 (ii) | `h_n`, `h_s = tᵏ`, `N = deg h_n + k + max(0, −μ)` (`δ(t) = 1`). No question (M-2) |
+| `paramExpX0`, `paramExpX` | p.219, ParamRdeSpecialDenomExp p.221, ParamRdeBoundDegreeExp p.229 | the questions are `askAt T' b0 α .pSpecialDenom n` and `… .pDegreeBound n`, with the stage's `α` and "no" bound, asked only on `undecided`. `paramExpX` adds weak normalization (`weakNormWit`) |
+| `expCore` | LinearConstraints p.223, ParSPDE p.231 (P9's `stepsWit`), NoCancel1 p.234 (`noCancel1Exp`), cancellation (7.23) p.241 (`expRounds`, `nextExp`) | at an exp level `(7.23)` decouples: `D(qⱼtʲ) + b₀qⱼtʲ = (Dqⱼ + (b₀ + jη₀)qⱼ)tʲ`, one parametric RDE per `j` one level down (`below`), with no coupling to `tʲ⁻¹` |
+| `limIntExpX`, `stepLogExpX` | Cor. 7.2.1; Thm 5.8.1 (IPP) | a cited question in limited integration gives `fail` for now (decision 7's 3-valued IPP is owed) |
+| `Site` | L-2 | gains `pSpecialDenom`, `pDegreeBound`, `logDeriv` |
+
+`Test/P11bParamExp.lean` (about 15 s) runs `paramExpX` on eleven equations over `ℚ(x)(eˣ)`: the
+special-denominator question (`Dy + y = 1/θ`, `y = x/θ`), the degree-bound question
+(`Dy − y = θ`, `y = xθ`), NoCancel1 (`Dy + θy = θ`), the rounds, and two no-solution cases. Every
+solution found checks.
+
+**Owed, in order:**
+1. The parametric RDE with general `f` at log levels (row 5: an exp level above a log level, as in
+   `ℚ(x)(log x)(eˣ)(…)`). This is the primitive bound p.227 with its oracles, and the primitive
+   cancellation rounds with `b ≠ 0`.
+2. The 3-valued IPP and limited integration (decision 7, `LimInt3`), P9b at an exp level
+   (`logDeriv3With`, site `.logDeriv`, decision 5), `rdeLog3` and `rdeDWith'` (H-3).
+3. `paramRdeXWith` over every level kind, and `runUWith'` / `risch'` with the body equations by
+   `rfl` (H-2).
+4. The stage statements and their proofs, then the headlines for sign-off.
+
+## P11b status 2 (2026-11-05): drivers on every tower, the mixed-tower run, profile
+
+Still executable bodies only; proofs are owed (decision 8).
+
+**Added** (`Risch/P11b/Exec.lean`):
+- **The core** `coreG` is generic in the level kind:
+  - exp rounds (7.23), decoupled;
+  - primitive rounds (7.22) with `b ≠ 0`, using P9's `LStateX.next`;
+  - NoCancel1 (p.234) for either derivation.
+- **`paramPrimX`**: the parametric RDE at a log level for any `f`. Its bound (p.227) uses
+  LimitedIntegrate and P9b one level down, both 3-valued.
+- **`logDeriv3`**: P9b at every level (decision 5). At an exp level the remainder is the element
+  form one level down, citing `.logDeriv` when undecided.
+- **`drvs`**: the per-level drivers. LimitedIntegrate is P10's on log towers (decision 2) and
+  LimitedIntegrateReduce at exp levels (M-2).
+- **`ippLoop3`**: the 3-valued IPP (decision 7).
+- **`stepLogW`**: a log step over a non-log level.
+- **`rdeFromParam`, `stepExpR`**: the exp step's coefficient RDEs from the parametric driver (H-3).
+- **`runUW`**: the run on every tower.
+  - On log towers it is `runX`; on P11a towers it is `runUcoreWith`, so there is no regression by
+    construction.
+  - **It never answers `notYetImplemented`** (there is no such branch).
+
+**Tests:**
+- `Test/P11bParamPrim.lean` (about 15 s): nine log-level equations.
+- `Test/P11bMixed.lean` (about 375 s, timed 900 s): on `ℚ(x)(eˣ)(log x)`, four integrals certified
+  and `∫ eˣ log x` `no` (Ei).
+  - The exp step `xˣ` over it: `∫ xˣ` `no`.
+  - P9b at an exp level, six cases. One expectation was mine and wrong:
+    `1/(eˣ+1) = D(eˣ/(eˣ+1))/(eˣ/(eˣ+1))` is a log-derivative. That was fixed before the first
+    commit, so rule 14 does not apply.
+  - These were the draft's planned path tests 1, 2, 5 and 7.
+
+**The mixed-tower run and its profile** (lead, 2026-11-05):
+- The first full run (`Tel` cases and two exp steps over `Tel`) took about 15 minutes and was
+  correct. The cases on `Tel` take 14–25 s each; the exp steps over `Tel` are the slow part.
+- `perf` attributes the time mostly to the IR interpreter (`eval_body`, `call`, the symbol-cache
+  lookups). There are no big-integer routines among the top samples, so this is not coefficient
+  swell.
+- A native build is about 6× faster, but still slow: the parametric RDE at `Tel`'s log level in
+  `Lvl 2`. This is the reference algorithm's known cost (risk D3), recorded as P14 M1–M6
+  (`notes/p14-slow-inputs.md`).
+- The interpreted path test keeps the smallest exp step over `Tel`, M2 (`∫ xˣ`).
+
+**Opt-in compiled runner** (`lake exe slowtests`, not in CI), run once natively:
+
+| check | input | expected | result | native time |
+|---|---|---|---|---|
+| `mixed-ex2-int` | `ℚ(x)(eˣ)(log x)(ψ = e^{x²})`, `∫ 2x·ψ` | `int` (cert checked) | PASS | 311 s |
+| `mixed-ex2-erf` | same, `∫ ψ` | `no` (erf) | PASS | 281 s |
+| (the four P10c checks) | | | PASS | 0.5–1.1 s each |
+
+The negative control, `slowtests --wrong --only mixed-ex2-erf`, reports FAIL and exits 1. Both
+cases take over 1200 s interpreted.
+
+**Still owed:**
+- the body equations by `rfl` (`runUW` against the draft's `runUWith'` shape) and `risch'`;
+- every stage statement and proof (spanning of each new stage, `paramExp_questions`, the oracle on
+  all towers `expLogDerivX_correct_all`);
+- the headlines for sign-off;
+- the planned path tests 3, 4 and 6 through `runUW`. They are reached directly so far
+  (`Test/P11bParamExp.lean` hits the p.221 and p.229 questions); a cited question surviving to
+  `unknown` on the new class is not yet tested.
+
+## P11b status 3 (2026-11-05): proofs started, statements v3 drafted
+
+**Proved** (`Risch/P11b/Spec/`, no `sorry`):
+- `check_divQ`, `spans_divQ`: weak normalization preserves an answer.
+- `expRound`: the exp round (7.23) is exact.
+- `primRound`: the primitive round (7.22) is exact for any `b ∈ k`; P9's `liouRound` is the case
+  `b = 0`.
+- `nc1Step_inv`, `nc1Loop_inv`, `nc1_exact`: ParamPolyRischDENoCancel1 (p.234) is exact for any
+  degree-non-raising derivation.
+
+These are model-level statements in any differential field. The agreement of the executable
+bodies with them is still owed.
+
+**Statements v3** (Appendix L.3) are draft v2's statements with the bodies' names. Every one
+elaborates. They are not yet for sign-off: the pre-sign-off checklist still has to run.
+
+**Path test 6** (a cited question surviving to `unknown` on the new class) is
+`slowtests mixed-weak-unknown`. The weak oracle leaves `α = −2x` at the base exp step undecided.
+No question arises on a log-over-exp top (LimitedIntegrate at the exp level asks none, M-2), so
+the cheapest input is P14's M6, and the test is native only.
+
+**`mixed-eex-int`** (P14 M3): PASS natively in 203 s.
+
+**Path test 6 result:** `mixed-weak-unknown` PASS natively in 278 s.
+- The run answers `undecided`. Every cited question is the left-open one: `j = 0`, `b = x`,
+  `α = −2x`.
+- The sites `.logDeriv` (P9b at the exp level, from the log level's bound p.227) and
+  `.pSpecialDenom` (p.221, from the primitive rounds one level down) are both reached.
+- Control: the same input with `expFam` answers `no` (`mixed-ex2-erf`).
+
+## P11b statements v3 checklist (2026-11-05)
+
+Pre-sign-off checklist on Appendix L.3, with the stage statements added (item 4). The draft is
+`~/scratch/p11b/stmts/Statements.lean`; it elaborates with `sorry` proofs only.
+
+**1. Rule 9c table.**
+
+| stage | problem data, computed by the run from `f` (body equations, `rfl`) | witnesses, and how each is checked |
+|---|---|---|
+| `baseParamW` | `f`, `g` from the caller (the rounds' coefficients) | weak normalizer `q` (unchecked; `spans_divQ` holds for any `q ≠ 0`); `h`, bound `n` (unchecked, owed in the S1 proof: Thm 7.1.1, p.228); coefficient rows and `W` (checked: `ansCheckX`) |
+| `paramExpX0` | `f`, `g`; `α` at p.221 and p.229, computed from `(a, b)` | oracle `yes s z` (checked: `yesOkX`); oracle `no` (trusted: `OracleCorrectAll`); split, `h`, `N` (unchecked, owed in S1); LinearConstraints quotients (checked: `linConsCheckX`); step list (checked: `stepsOkX`); final answer (checked: `ansCheckX`) |
+| `liReduceExp` | `g` | `h_n`, `h_s`, `N` (unchecked, owed in `paramExpLI_spec`: Thm 7.2.1) |
+| `paramPrimX0` | `f`, `g`; `α`s at p.227 | LimitedIntegrate and P9b answers one level down (a `sol` / `yes` is checked; a "no" relies on `hli` / `logDeriv3_spec`); the rest as `paramExpX0` |
+| `coreG` | `CoreIn` from a front end | as above; the rounds' answers are checked by `ansCheckX` at the level below |
+| `logDeriv3` | `α` | `stripG`'s `z₁` (a `yes` is checked); oracle answers as above |
+| `stepLogW`, `stepExpR`, `rdeFromParam`, `liFromParam` | `f`; the coefficients from P10's / P11a's stages | IPP's `(b, c)` (checked: `ippCheckX`); RDE solutions (checked through the parametric answer) |
+
+No problem data is supplied by a caller or chosen. Every cited question is built by `askAt` from the
+stage's own `α` and bound (`paramExpX_questions`, `logDeriv3`'s body, the body equations). The
+**unchecked producers** (`h`, the bounds, the weak normalizer, the splittings) are why S1's spanning
+and S2's totality need proofs about the producers, not just about checked witnesses. This is the
+review's focus (S2).
+
+**2. Degenerate settings.** `Test/P11bDegenerate.lean`, machine-checked:
+- `M = 0`; zero right sides; `f = 0`; constant `f`; a special pole in `f`; repeated normal factors;
+  `α = 0`; LimitedIntegrate with `f = 0`; the RDE with `g = 0`;
+- `coreG` with `a = 0` or `H = 0` (outside the call-site shape) fails;
+- forged oracle witnesses (`yes 0 0`, `yes 5 1`) at p.221 are rejected.
+
+**This item found a defect:** `Dy + y/θ = …` failed. ParSPDE can run out of bound with
+`deg a > 0` (p.231's `n < 0` exit), which P9's `f = 0` pipeline never meets. Fixed by
+`stepsWitB` and `zeroStateX`; every P11b test passes again.
+
+Not applicable: characteristic `p` and the zero derivation of the top field (towers are over
+`ℚ(x)`, `Dx = 1`; the base's zero derivation on `ℚ` is the base case).
+
+**3. Honest-input controls.** Every "no" or reject exit has a solvable control that is not
+rejected:
+- `Test/P11bParamExp.lean`, nine solvable equations;
+- `Test/P11bParamPrim.lean`, seven;
+- `Test/P11bCheckpoint.lean`, six integrals and eight limited integrations;
+- `Test/P11bMixed.lean`, four integrals;
+- `slowtests`: `mixed-ex2-int`, `mixed-eex-int`;
+- for `yesOkX`, the honest oracle at the same question (`Test/P11bDegenerate.lean`).
+
+**4. No unstated signatures.** Stage statements added: `belowBase_spec`, `paramExpX_spec`,
+`paramExpLI_spec`, `paramPrimX_spec`, `liFromParam_spec`, `rdeFromParam_spec`, `stepLogW_spec`,
+`stepExpR_spec`, with the contract `BelowSpec`. The model lemmas already proved are `spans_divQ`,
+`check_divQ`, `expRound`, `primRound` and `nc1_exact`; their agreement with the executable bodies
+is owed with the proofs.
+
+**5. Path coverage.**
+- The run on the new class is traced in "P11b status 1–2".
+- Every new stage is reached end to end: on `Tel` and its exp step (`Test/P11bMixed.lean`), and
+  natively (`slowtests mixed-*`).
+- Path test 6 (a cited question surviving to `unknown`) is `mixed-weak-unknown`.
+
+**6. Stand-ins.** The path tests' towers have **no machine-checked regularity**: `Tel`,
+`ℚ(x)(eˣ)(log(eˣ+1))`, and the exp steps over `Tel`. L-4 owes this before completeness is signed
+off. An `int` answer is certified by `checkTowerIntegral` whatever the regularity.
+
+**7. Failure-site table.**
+
+| failure site | excluded by |
+|---|---|
+| a cited question is chosen rather than computed by the run | `paramExpX_questions`, `drvs_param_cited`, `runUW_exp_eq`, `runUW_log_eq`, `drvs_exp_param` |
+| a cited question was decided by the oracle | `drvs_param_cited`, `runUW_cited` |
+| the oracle's `no` is wrong off P11a prefixes | `expFam_correct_all`, `OracleCorrectAll.toOracleCorrect` |
+| a forged oracle `yes` is used | `paramExpX_spec`, `logDeriv3_spec` |
+| a parametric answer that does not span is used as exact | `drvs_param_spec`, `belowBase_spec`, `paramExpX_spec`, `paramPrimX_spec` |
+| weak normalization loses solutions | `paramExpX_spec`, `spans_divQ` |
+| a round (7.22)/(7.23) loses or adds solutions | `paramExpX_spec`, `paramPrimX_spec`, `expRound`, `primRound` |
+| NoCancel1 loses solutions | `paramExpX_spec`, `nc1_exact` |
+| ParSPDE runs out of bound with `deg a > 0` | `paramExpX_spec`, `paramPrimX_spec` |
+| LimitedIntegrateReduce's bound is too small | `paramExpLI_spec` |
+| the parametric driver fails on a regular tower | `drvs_param_ne_none` |
+| LimitedIntegrate at an exp level cites a question there | `drvs_li_exp_noQuestion` |
+| LimitedIntegrate answers a wrong "no" | `drvs_li_spec`, `liFromParam_spec` |
+| P9b at an exp level answers a wrong `no` | `logDeriv3_spec` |
+| the RDE over a mixed level masks `undecided` or answers wrongly | `rdeFromParam_spec` |
+| the run regresses on P11a towers | `runUW_of_logBelowExp`, `runUW_exp_of_logBelowExp` |
+| `notYetImplemented` or `internalError` on a regular tower | `runUW_total`, `risch'_ne_internal` |
+| a wrong `no` on the new class | `runUW_no`, `stepLogW_spec`, `stepExpR_spec` |
+| a wrong `int` | `runUW_int_check` |
+| an `unknown` whose questions all fail although `∫ f` is elementary | `runUW_undecided`, `risch'_unknown_sound` |
+| the true-oracle run fails to decide | `runUW_decided`, `risch'_unknown_iff`, `trueOracle_correct_all` |
+
+Output of `python3 scripts/check_failure_sites.py notes/decisions/0005-phase3-design.md --section
+"P11b statements v3 checklist" --draft ~/scratch/p11b/stmts/Statements_v3.lean` (added after the
+v3 review, L-3; the v3 draft is kept as `Statements_v3.lean`): 21 `ok` rows, then
+`failure-site check passed (21 rows, draft /home/claude/scratch/p11b/stmts/Statements_v3.lean)`.
+
+## P11b statements v4: the v3 review's resolutions, and the checklist re-run (2026-11-05)
+
+The v3 review (`notes/reviews/2026-11-05-p11b-statements-v3.md`) found 0 High, 2 Medium, 3 Low and
+3 Info items. Statements v4 (Appendix L.4, `~/scratch/p11b/stmts/Statements.lean`) is v3 plus:
+
+- **S5a `paramExpX0_questions`** replaces S5 (M-2). Each question at the exp top is the p.221
+  question with `α = ExpND.alphaSD` and bound `ExpND.n0`, or the p.229 question with
+  `α = ExpBD.alphaDB` and bound `ExpBD.nD0`, where `F = expND f g` and `nS` is `sdStage`'s bound;
+  or a lift.
+- **S5b `viaWeak_questions`** and **S5c `paramExpX_eq`** (proved by `rfl`): weak normalization
+  passes the questions through, with the computed `q`.
+- **S8c `logDeriv3_exp_questions`**: P9b's question at an exp level cites `ldAlpha0 α`.
+- **S6b `drvs_li_total`** and **S8b `logDeriv3_ne_none`** (M-1): LimitedIntegrate and P9b never
+  fail on a regular tower.
+- **`solveSel_const`** (L-1) and **`isExpLogDerivElt_emb_iff`** (L-2): proof obligations the
+  review found unstated.
+
+**New definitions for sign-off** (the statements depend on them; `Risch/P11b/Exec.lean`,
+`3d40e9c`): `ExpND`, `expND`, `ExpND.nb`, `ExpND.n0`, `ExpND.alphaSD`, `sdStage`, `ExpBD`, `expBD`,
+`ExpBD.alphaDB`, `bdStage`, `ldAlpha0`. `paramExpX0` is now built from them. Its behaviour is
+unchanged: `Test/P11bParamExp`, `P11bDegenerate` and `P11bParamPrim` pass unchanged, and no
+expected answer changed (rule 14).
+
+**Provenance resting on the bodies (M-2 option (b), for explicit sign-off).** The top-level
+questions are pinned by S5a and S8c. Which sub-problems a stage passes *down* is fixed only by
+these definitions in `Exec.lean`:
+- `coreG`'s rounds (`expRounds`, `primRounds`, the calls to `below`);
+- `paramPrimX0`'s calls to `li` and `ld` (through `intLimFrom`, with the p.227 `α`s);
+- `liFromParam` and `rdeFromParam`;
+- `ippLoop3` and `stepLogW`;
+- `stepExpR`'s coefficient RDEs.
+
+Their questions come back as lifts. The lead is asked to sign off these bodies as the provenance
+specification, as decision 8 anticipated.
+
+Also proved (I-2): `logStage_ne_err_any` and `expLogStage_ne_err_any`, the pre-IPP totality
+without `hT` (`fc8b99d`).
+
+**Checklist, re-run on v4.**
+
+1. **Rule 9c table.** As in v3, with two changes.
+   - The `α`s of `paramExpX0` are now named computations (`ExpND.alphaSD`, `ExpBD.alphaDB`, from
+     `f`, `g` and `sdStage`'s bound), and `logDeriv3`'s is `ldAlpha0`.
+   - Review I-1 corrects the v3 text: **S2 does not rest on the unchecked producers.** The `W`
+     solve succeeds as soon as every constant kernel vector of the rows gives a true solution,
+     which holds for any `h ≠ 0`, `N`, `nS ≤ 0` and `q ≠ 0`. Only S1's spanning needs the
+     producers to be right.
+2. **Degenerate settings.** The new definitions add no new exit: `expND` returns `none` iff
+   `h = 0`, as before. `Test/P11bDegenerate.lean` passes unchanged.
+3. **Controls.** `Test/P11bProvenance.lean`:
+   - honest questions at p.221, at p.229, at both, and P9b's `.logDeriv` question match the named
+     computations under an all-undecided oracle;
+   - negative controls: the review's fake (an extra question with a chosen `α⋆`) and a P9b
+     question with a chosen `α₀` are rejected by the same check.
+4. **No unstated signatures.** Every review-named obligation is now stated (list above).
+5. **Path coverage.** Unchanged from v3.
+6. **Stand-ins.**
+   - **`Tel = ℚ(x)(eˣ)(log x)` is now proved regular:** `isRegularTower_Tel` in
+     `Test/TelRegular.lean` (`1d99d5c`), using only `propext`, `Classical.choice` and
+     `Quot.sound`. The negative control `not_isRegularTower_logExp` shows `ℚ(x)(eˣ)(log eˣ)` is
+     not regular.
+   - With this, the headlines are non-vacuous on the new class, and `Tel`'s `no` answers will
+     follow from `runUW_no` once it is proved.
+   - **Still stand-ins:** `ℚ(x)(eˣ)(log(eˣ+1))` (checkpoint), the exp steps over `Tel`, and the
+     `slowtests` towers (`e^{x²}`, `e^{eˣ}`).
+7. **Failure-site table.**
+
+| failure site | excluded by |
+|---|---|
+| a cited question at an exp top is chosen rather than computed by the run | `paramExpX0_questions`, `viaWeak_questions`, `paramExpX_eq`, `logDeriv3_exp_questions`, `drvs_exp_param` |
+| a lifted question comes from a sub-problem chosen rather than computed by the run | `drvs_param_cited`, `runUW_exp_eq`, `runUW_log_eq`, `drvs_exp_param`, and by definition of `coreG`, `expRounds`, `primRounds`, `paramPrimX0`, `intLimFrom`, `liFromParam`, `rdeFromParam`, `ippLoop3`, `stepLogW`, `stepExpR` (option (b), for sign-off) |
+| a cited question was decided by the oracle | `drvs_param_cited`, `runUW_cited`, `paramExpX0_questions`, `logDeriv3_exp_questions` |
+| the oracle's `no` is wrong off P11a prefixes | `expFam_correct_all`, `OracleCorrectAll.toOracleCorrect` |
+| a forged oracle `yes` is used | `paramExpX_spec`, `logDeriv3_spec` |
+| a parametric answer that does not span is used as exact | `drvs_param_spec`, `belowBase_spec`, `paramExpX_spec`, `paramPrimX_spec` |
+| a "no" in `Lvl` is used as a "no" in the model | `isExpLogDerivElt_emb_iff`, `paramExpX_spec`, `paramPrimX_spec` |
+| weak normalization loses solutions | `paramExpX_spec`, `spans_divQ` |
+| a round (7.22)/(7.23) loses or adds solutions | `paramExpX_spec`, `paramPrimX_spec`, `expRound`, `primRound` |
+| NoCancel1 loses solutions | `paramExpX_spec`, `nc1_exact` |
+| ParSPDE runs out of bound with `deg a > 0` | `paramExpX_spec`, `paramPrimX_spec` |
+| LimitedIntegrateReduce's bound is too small | `paramExpLI_spec` |
+| the parametric driver fails on a regular tower | `drvs_param_ne_none` |
+| LimitedIntegrate fails (`none` or `.fail`) on a regular tower | `drvs_li_total` |
+| P9b fails on a regular tower | `logDeriv3_ne_none` |
+| a solve over constant rows returns a non-constant solution | `solveSel_const` |
+| LimitedIntegrate at an exp level cites a question there | `drvs_li_exp_noQuestion` |
+| LimitedIntegrate answers a wrong "no" | `drvs_li_spec`, `liFromParam_spec` |
+| P9b at an exp level answers a wrong `no` | `logDeriv3_spec` |
+| the RDE over a mixed level masks `undecided` or answers wrongly | `rdeFromParam_spec` |
+| the pre-IPP stages fail off P11a towers | `runUW_total`, `logStage_ne_err_any`, `expLogStage_ne_err_any` |
+| the run regresses on P11a towers | `runUW_of_logBelowExp`, `runUW_exp_of_logBelowExp` |
+| `notYetImplemented` or `internalError` on a regular tower | `runUW_total`, `risch'_ne_internal` |
+| a wrong `no` on the new class | `runUW_no`, `stepLogW_spec`, `stepExpR_spec` |
+| a wrong `int` | `runUW_int_check`, `solveSel_const` |
+| an `unknown` whose questions all fail although `∫ f` is elementary | `runUW_undecided`, `risch'_unknown_sound` |
+| the true-oracle run fails to decide | `runUW_decided`, `risch'_unknown_iff`, `trueOracle_correct_all` |
+
+Output of `python3 scripts/check_failure_sites.py notes/decisions/0005-phase3-design.md --section
+"P11b statements v4" --draft ~/scratch/p11b/stmts/Statements.lean`: 27 `ok` rows, then
+`failure-site check passed (27 rows, draft /home/claude/scratch/p11b/stmts/Statements.lean)`.
+`lake env lean ~/scratch/p11b/stmts/Statements.lean` prints only `declaration uses 'sorry'`
+warnings (exit 0); `paramExpX_eq` is proved (`rfl`).
+
+**Sign-off (lead, 2026-11-05).** Signed off:
+1. Statements v4 (Appendix L.4), including `risch'_ne_internal`.
+2. The new definitions `ExpND`, `expND`, `ExpND.nb`, `ExpND.n0`, `ExpND.alphaSD`, `sdStage`,
+   `ExpBD`, `expBD`, `ExpBD.alphaDB`, `bdStage`, `ldAlpha0`.
+3. Provenance by the bodies: `coreG`, `expRounds`, `primRounds`, `paramPrimX0`, `intLimFrom`,
+   `liFromParam`, `rdeFromParam`, `ippLoop3`, `stepLogW`, `stepExpR` are the provenance
+   specification. They are in CLAUDE.md's sign-off list (`1b09cdf`); changing any of them needs
+   the lead's approval.
+
+Next: the proofs. P11b is complete when the headlines are proved and `risch` is switched to
+`risch'`.
+
+## P11b status 4 (2026-11-05): statements v4 proved; `risch` switched
+
+Every statement of v4 (Appendix L.4) is proved, with only `propext`, `Classical.choice` and
+`Quot.sound`. `Test/P11bStatements.lean` is the signed-off file copied verbatim, each placeholder
+proof replaced by the repository lemma (37 statements; `paramExpX_eq` is `rfl` as signed off). If a
+proved lemma stops matching the signed-off text, that file stops compiling.
+
+**Where the proofs are** (`Risch/P11b/Spec/`):
+
+| statements | file(s) | how |
+|---|---|---|
+| S1 `drvs_param_spec`, S6 `drvs_li_spec`, `paramPrimX_spec` | `Drvs.lean` | one induction (`drvs_spec`): `belowBase_spec`, `paramExpX_spec`, `paramPrimX_spec'`, `liFromParam_spec`, `paramExpLI_spec` |
+| `paramExpLI_spec` | `ExpLI.lean`, `LiReduce.lean` | `liFront_spec` (Cor. 7.2.1 front) and `coreG_spans` |
+| S2 `drvs_param_ne_none`, S6b `drvs_li_total` | `CoreTotal`, `CoreBack`, `CoreSome`, `ExpTotal`, `ParamTotal`, `BaseTotal`, `DrvsTotal` | the `W` solve succeeds because every constant kernel vector of `coreG`'s rows is a true solution (`coreG_hvec`: `cRounds_bwd`, `core_steps_bwd`, LinearConstraints backward, and each front end's backward identity `CoreBack`: `expFront_back`, `primFront_back`, `liFront_back`); the step witnesses pass (`stepsWitB_spec`: measure `deg a + n`); `h ≠ 0`; an `OracleCorrectAll` `yes` passes `yesOkX`; `coeffRows_sum` at the base |
+| S8b `logDeriv3_ne_none` | `LogDeriv3Total.lean` | `stripG_ne_none`; the `yes` re-checks pass (`ld_log_check`, `ld_exp_check`) |
+| S3, S4, S7 | `QsCore.lean`, `DrvsQs.lean` | questions pass up unchanged through `coreG`, `viaWeak`, `intLimFrom`, `paramPrimX0`; new ones are `askAt` with an `undecided` answer |
+| `rdeFromParam_spec` | `RdeFromParam.lean` | as `liFromParam_spec` |
+| `stepLogW_spec`, `stepExpR_spec`, `runUW_*` | `RunW`, `RunWExp`, `RunWAll` | `ippLoop3_spec`; `stepExpR`'s case lemmas are P11a's `stepExpUWith` proofs with the RDE abstracted; `runUW_int_check`, `runUW_cited` need no hypotheses (`drvs_param_check`: every producer checks its answer at run time) |
+| `expFam_correct_all`, `trueOracle_correct_all` | `OracleAll.lean` | P11a's `expLogDerivCore_no` used `IsLogBelowExp` only to read P9b's `none` as "no"; P9b's `some .no` is a correct "no" on every tower (`logDerivO_not_some`), so P11a's proof runs on every regular tower (`expLogDerivCore_no_all`) |
+| headlines `risch'_*` | `Headlines.lean` | as P11a's, with `runUW` |
+
+**Deviations, all without changing a signed-off statement or body:**
+- `solveSel_const` (L-1) is proved in its signed-off form (array membership, no `CharZero`: it
+  follows from `ι : ℚ →+* K`). The form the drivers use is renamed `solveSel_const_vec`.
+- `DrvsTotal`'s per-level lemmas are named `drvs_*_ne`/`drvs_*_total` (Body.lean already has
+  `drvs_log_param` etc. as body equations).
+- New `Prop` definitions used only inside proofs (no statement depends on them): `CoreBack`,
+  `FinalBwd`, `RowsConstX`, `BelowQs`, `AllCited`.
+
+**The switch.** `risch` (`Risch/P11b/Switch.lean`) is now `risch'`. P11a's body is kept as
+`rischP11a` (`Risch/Exp/Driver.lean`), and `risch_eq_rischP11a` shows they agree on P11a towers.
+The headlines keep their signed-off statements:
+- `risch_sound`, `risch_cited_undecided`, `risch_unknown_sound` come from the P11b headlines,
+  on every regular tower; `risch_unknown_sound`'s `hT` is now unused.
+- `risch_ne_unknown_of_logTower`, `risch_correct_logTower`, `risch_unknown_iff` and
+  `risch_unknown_local_imp`/`_iff` are on P11a towers; they come from P11a's via
+  `risch_eq_rischP11a`.
+- New: `risch_ne_internal` (P11b's totality headline for `risch`).
+
+**Changed test expectations** (rule 14). No answer flipped between `integral` and `notElementary`.
+
+| test | input | old | new | why the new answer is correct |
+|---|---|---|---|---|
+| `Test/P10bPath.lean` | `∫ log x` on `ℚ(x)(eˣ)(log x)` | `unknown notYetImplemented` (U2) | `integral`, `v = x·log x − x`, no logs, no root sums | the `integral` constructor carries the `checkTowerIntegral` proof, and the test checks `v`; `D(x log x − x) = log x` |
+| `Test/P10cTotality.lean` | same | same | same | as above |
+
+P11a's run `runU` is unchanged (`Test/RunU.lean` still expects `notYetImplemented` there).
+
 ## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
 
 Review: `notes/reviews/2026-11-05-p11a.md`. Lead's decisions: M-1 cheap candidates; M-2 recorded
@@ -15507,4 +16155,1174 @@ def Texp : Tower 1 := Tower.base.snoc (.exp x)
 end Tests
 
 end Risch.P11iff
+```
+
+## Appendix L: the P11b draft v1 (`~/scratch/p11b/Draft_v1.lean`)
+
+```lean
+import Risch
+
+/-!
+# P11b, draft v1 (for sign-off; ADR 0005 "P11b design v1", Appendix L)
+
+**Scope.** Towers with a log step above an exp step (not `IsLogBelowExp`), e.g. `ℚ(x)(eˣ)(log x)`.
+After P11b, `risch` never answers `notYetImplemented` on a regular tower.
+
+**What changes** (the run's body; P2/P3-style provenance by definition):
+* a log step `t` over a level `k` that has an exp step below runs `stepLogUWith`: P10's Hermite,
+  residue and log-part stages (generic in `k`), then IntegratePrimitivePolynomial with **limited
+  integration over `k` answered by the parametric driver `paramRdeXWith`** (§7.2, pp.245–250);
+* `paramRdeXWith orc T f g`: the parametric RDE `Dy + f·y = Σ cᵢ gᵢ` on `Lvl n` for any `f`, at the
+  base (p.228), at log levels (p.228, (7.22)) and at exp levels (p.219, **p.221**, p.223,
+  **p.229**, p.231, pp.234/238, (7.23) p.241). The two bold sites consult the element-form oracle
+  `orc` (the same question form as P11a). An undecided answer is read as "no" and its question
+  is cited: the answer is **conditional** (`ParamAns3.cond`);
+* P9b at an exp level (`IsLogDerivElt α`, needed by `rdeLog` over a non-log tower) reduces by
+  `stripG` to the element form one level down, so it is 3-valued too (new site `.logDeriv`).
+
+**New definitions (sign-off needed):** `ParamAns3`, `ParamSpec`, `paramRdeXWith`, `stepLogUWith`,
+the extended `runUWith'` (it replaces `runUWith`'s log branch), and three new `Site` constructors
+(`pSpecialDenom`, `pDegreeBound`, `logDeriv`; listed in the ADR, not in this file, since `Site`
+is a repo type). Bodies here are `sorry` placeholders.
+-/
+
+open Risch Risch.Exp Risch.Run Risch.Rde Polynomial
+open scoped Differential
+
+universe u
+
+namespace Risch.P11b
+
+/-! ## The 3-valued parametric answer -/
+
+/-- **A parametric RDE answer with citations** (P9's `ParamRdeAns`, plus a conditional answer). `cond a
+qs` is the answer computed with every cited question read as "no"; it is exact if they all fail.
+`fail` is the checks' failure channel (as P9's `none`). -/
+inductive ParamAns3 {n : ℕ} (T : Tower n) (M : ℕ) where
+  | ans (a : ParamRdeAns (Lvl n) M)
+  | cond (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+  | fail
+
+/-- **What a correct parametric answer means** (S30's `Check` and `Spans`, at level `n`; for `cond`, the
+spanning part needs every cited question to fail). -/
+def ParamSpec {n : ℕ} (T : Tower n) (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) :
+    ParamAns3 T M → Prop :=
+  letI : Differential (Lvl n) := ⟨T.D⟩
+  fun o => match o with
+  | .ans a => a.Check f g ∧ a.Spans f g
+  | .cond a qs => a.Check f g ∧ qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) → a.Spans f g)
+  | .fail => False
+
+/-! ## The parametric driver and the run (bodies: placeholders) -/
+
+/-- **The parametric RDE driver** with the element-form oracle `orc` (any `f`; all level kinds). -/
+noncomputable def paramRdeXWith (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) → Lvl n →
+    {M : ℕ} → (Fin M → Lvl n) → ParamAns3 T M := sorry
+
+/-- **A log step over a level with an exp step below** (`T'` not a log tower): P10's stages, IPP with
+limited integration from `paramRdeXWith`. -/
+noncomputable def stepLogUWith (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (u : Lvl n)
+    (hu : u ≠ 0) : Lvl (n + 1) → RunResU (T'.snoc (.log u hu)) := sorry
+
+/-- **The run on every tower** (P11b): `runUWith` with the log branch completed (`runX` on log
+towers as before; `stepLogUWith` otherwise). The exp branch is P11a's `stepExpUWith`. -/
+noncomputable def runUWith' (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) → Lvl n → RunResU T :=
+  sorry
+
+/-- `risch` after P11b: `runUWith' expFam`, the certificate checked (as `risch` now). -/
+noncomputable def risch' {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f :=
+  match runUWith' expFam T f with
+  | .int v logs roots =>
+    if h : checkTowerIntegral T f (certOf v logs roots) = true then
+      .integral (certOf v logs roots) h
+    else .unknown .internalError
+  | .no => .notElementary
+  | .undecided qs => if h : qs ≠ [] then .unknown (.parametricLogDeriv qs h) else .unknown .internalError
+  | .internalError => .unknown .internalError
+  | .notYetImplemented => .unknown .notYetImplemented
+
+/-! ## Stage statements -/
+
+/-- **The parametric driver is correct** for any correct oracle, on every regular tower. -/
+theorem paramRdeXWith_spec (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) :
+    ParamSpec T f g (paramRdeXWith orc T f g) := sorry
+
+/-- **Provenance**: every question a conditional answer cites is one `orc` left undecided. -/
+theorem paramRdeXWith_cited (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n) {M : ℕ}
+    (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+    (h : paramRdeXWith orc T f g = .cond a qs) : ∀ q ∈ qs, CitedBy orc q := sorry
+
+/-- On log towers nothing is cited (P9's case: no oracle question below a log tower). -/
+theorem paramRdeXWith_logTower (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T)) :
+    paramRdeXWith orc T f g ≠ .cond a qs := sorry
+
+/-- **No regression**: on P11a towers the new run is P11a's. -/
+theorem runUWith'_of_logBelowExp (orc : ElemOracleFam) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) (f : Lvl n) : runUWith' orc T f = runUWith orc T f := sorry
+
+/-- **Totality on every regular tower** (Q2's condition, moved here by U2). -/
+theorem runUWith'_total (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) :
+    runUWith' orc T f ≠ .internalError ∧ runUWith' orc T f ≠ .notYetImplemented := sorry
+
+theorem runUWith'_no (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (h : runUWith' orc T f = .no) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f) := sorry
+
+theorem runUWith'_undecided (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (qs : List (PLDQ T)) (h : runUWith' orc T f = .undecided qs) :
+    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)) := sorry
+
+theorem runUWith'_int_check (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f v : Lvl n)
+    (logs : List (ℚ × Lvl n)) (roots : List (RootSumX n))
+    (h : runUWith' orc T f = .int v logs roots) :
+    checkTowerIntegral T f (certOf v logs roots) = true := sorry
+
+theorem runUWith'_decided (orc : ElemOracleFam) (hd : OracleDecisive orc) {n : ℕ} (T : Tower n)
+    (f : Lvl n) (qs : List (PLDQ T)) : runUWith' orc T f ≠ .undecided qs := sorry
+
+theorem runUWith'_cited (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n)
+    (qs : List (PLDQ T)) (h : runUWith' orc T f = .undecided qs) : ∀ q ∈ qs, CitedBy orc q := sorry
+
+/-! ## Headlines after P11b (statement changes: `hT : T.IsLogBelowExp` dropped) -/
+
+/-- **Soundness** (unchanged statement, for `risch'`). -/
+theorem risch'_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (ρ : Realization T C L) : (risch' T f).Holds ρ := sorry
+
+/-- **Totality** (new headline): on a regular tower `risch'` never answers `notYetImplemented` or
+`internalError`. -/
+theorem risch'_ne_internal {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    risch' T f ≠ .unknown .notYetImplemented ∧ risch' T f ≠ .unknown .internalError := sorry
+
+/-- **The `unknown` corollary on every tower** (was `hT : T.IsLogBelowExp`). -/
+theorem risch'_unknown_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : risch' T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := sorry
+
+/-- **P11-iff on every tower** (was `hT : T.IsLogBelowExp`). -/
+theorem risch'_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ []) (h : risch' T f = .unknown (.parametricLogDeriv qs hne))
+    (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUWith' trueOracle T f = .int v logs roots := sorry
+
+/-- **(b) on every tower.** -/
+theorem risch'_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : risch' T f = .unknown (.parametricLogDeriv qs hne)) :
+    ∀ q ∈ qs,
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided := sorry
+
+/-! ## Checklist tests (item 2, item 3; the run's bodies are placeholders, so behaviour tests are
+stand-ins recorded in the ADR) -/
+
+section Tests
+
+def T0 : Tower 0 := Tower.base
+def x : Lvl 0 := Lvl.x 0
+def Texp : Tower 1 := T0.snoc (.exp x)
+def Tel : Tower 2 := Texp.snoc (.log (Lvl.up x) ((_root_.map_ne_zero _).mpr (Lvl.x_ne_zero 0)))
+def θ : Lvl 2 := Lvl.up (Lvl.t 0)
+def L : Lvl 2 := Lvl.t 1
+def X : Lvl 2 := Lvl.up (Lvl.up x)
+
+def kind {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
+  | .integral _ _ => "integral" | .notElementary => "notElementary"
+  | .unknown (.parametricLogDeriv _ _) => "unknownPLD" | .unknown .internalError => "internalError"
+  | .unknown .notYetImplemented => "notYetImplemented" | .invalidTower _ => "invalidTower"
+
+-- today (U2): the target class answers `notYetImplemented`; after P11b these are the path tests:
+-- `∫ eˣ·log x + eˣ/x = eˣ·log x` (integral), `∫ eˣ·log x` (not elementary: `Ei`), `∫ log x` (integral)
+#guard kind (risch Tel (θ * L + θ / X)) = "notYetImplemented"
+#guard kind (risch Tel (θ * L)) = "notYetImplemented"
+#guard kind (risch Tel L) = "notYetImplemented"
+-- the mathematical controls of the path tests (exact, today): `D(θ·L) = θ·L + θ/X`
+#guard Tel.D (θ * L) = θ * L + θ / X
+-- control: P11a's class is unaffected
+#guard kind (risch Texp (Lvl.up x * Lvl.t 0)) = "integral"
+#guard kind (risch Texp (Lvl.t 0 / Lvl.up x)) = "notElementary"
+
+-- degenerate parametric inputs the driver must handle (today's P9 interface on a log tower):
+-- `M = 0` (no right sides) and `g = 0`
+def TL : Tower 1 := T0.snoc (.log x (Lvl.x_ne_zero 0))
+#guard (paramAns TL (M := 0) ![]).isSome
+#guard (paramAns TL ![(0 : Lvl 1)]).isSome
+-- and the exp level is where P9 stops today (`paramAns` has no exp branch): the stand-in
+#guard (paramAns Texp ![Lvl.t 0]).isNone
+
+end Tests
+
+end Risch.P11b
+```
+
+## Appendix L.2: the P11b draft v2 (`~/scratch/p11b/Draft.lean`)
+
+```lean
+import Risch
+
+/-!
+# P11b, draft v2 (for sign-off; ADR 0005 "P11b draft v2", Appendix L.2)
+
+Revised after the independent review (`notes/reviews/2026-11-05-p11b-design.md`; v1:
+`~/scratch/p11b/Draft_v1.lean`). Changes from v1:
+* **H-1** the oracle hypothesis is widened to every regular tower (`OracleCorrectAll`), and
+  `expLogDerivX_correct_all` (the oracle's answers on every regular tower) is a stated stage;
+* **H-2** bodies first (P11.15): the body equations of every new site are stated (`*_eq`
+  below); they are `rfl` once the bodies exist, and **signing off the statements waits for the
+  bodies**. Until then the provenance statements are not trustworthy (the review's fakes);
+* **H-3** the log-level stages over an exp level are stated: P9b 3-valued (`logDeriv3With`),
+  limited integration 3-valued (`limInt3With`), the log-level RDE and derivative oracle without
+  masking (`rdeLog3`), and the RDE driver's spec on every regular tower (`rdeDWith'_spec`);
+* **M-1** the parametric spec is in the model (`ParamSpecM`, as `paramAns_spec`);
+* **M-2** limited integration over an exp level uses LimitedIntegrateReduce (p.248; Thm 7.2.1,
+  Cor. 7.2.1) and asks **no** question at that level (`limInt3With_exp_noQuestion`);
+* **L-1** `trueOracle_agree'`; **L-2** the new sites' `bound`/`inst` fixed (`inst = none`; the bound
+  is the "no" value of the stage); **L-5** correctness conditional on success, totality separate.
+Bodies are `sorry` placeholders.
+-/
+
+open Risch Risch.Exp Risch.Run Risch.Rde Polynomial
+open scoped Differential
+
+universe u
+
+namespace Risch.P11b
+
+/-! ## H-1: the oracle on every regular tower -/
+
+/-- **Correct on every regular tower** (widens the signed-off `OracleCorrect`, which quantifies
+over P11a prefixes only). -/
+def OracleCorrectAll (orc : ElemOracleFam) : Prop :=
+  ∀ {j : ℕ} (T : Tower j), IsRegularTower T → ∀ η α : Lvl j,
+    (letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) →
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    match orc T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True
+
+theorem OracleCorrectAll.toOracleCorrect {orc : ElemOracleFam} (h : OracleCorrectAll orc) :
+    OracleCorrect orc := fun T _ hreg η α hη => h T hreg η α hη
+
+/-- **The oracle's answers on every regular tower** (the `no` exits at a log top over an exp level
+are new proof work: `candG`'s `some none`, `logDerivO` through `stripL`). -/
+theorem expLogDerivX_correct_all : OracleCorrectAll expFam := sorry
+
+theorem trueOracle_correct_all : OracleCorrectAll trueOracle := sorry
+
+/-! ## The 3-valued answers -/
+
+/-- A parametric RDE answer with citations (v1), unchanged. -/
+inductive ParamAns3 {n : ℕ} (T : Tower n) (M : ℕ) where
+  | ans (a : ParamRdeAns (Lvl n) M)
+  | cond (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+  | fail
+
+/-- **M-1: the parametric spec in the model** `MO C n` (as `paramAns_spec`). **L-5:** `fail` claims
+nothing here; totality is `paramRdeXWith_ne_fail`. -/
+def ParamSpecM {n : ℕ} (T : Tower n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) : ParamAns3 T M → Prop :=
+  letI : Differential (MO C n) := ⟨MD C T⟩
+  fun o => match o with
+  | .ans a => (ParamRdeAns.map (emb C n) a).Check (emb C n f) (fun i => emb C n (g i)) ∧
+      (ParamRdeAns.map (emb C n) a).Spans (emb C n f) (fun i => emb C n (g i))
+  | .cond a qs => (ParamRdeAns.map (emb C n) a).Check (emb C n f) (fun i => emb C n (g i)) ∧
+      qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+        (ParamRdeAns.map (emb C n) a).Spans (emb C n f) (fun i => emb C n (g i)))
+  | .fail => True
+
+/-- A limited-integration answer with citations (`Dy = f − c·w`, `c` constant). -/
+inductive LimInt3 {n : ℕ} (T : Tower n) where
+  | sol (y c : Lvl n)
+  | no
+  | cond (y c : Lvl n) (qs : List (PLDQ T))
+  | condNo (qs : List (PLDQ T))
+  | fail
+
+/-! ## The stages (bodies: placeholders) -/
+
+/-- The parametric RDE driver (any `f`; base, log and exp levels). -/
+noncomputable def paramRdeXWith (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) → Lvl n →
+    {M : ℕ} → (Fin M → Lvl n) → ParamAns3 T M := sorry
+
+/-- **The exp level's parametric step** (pp.219–241), given the oracle at the level below and the
+level below's parametric driver; it builds every question itself (`askAt` with the stage's `α`). -/
+noncomputable def paramExp (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (below : Lvl n → {M : ℕ} → (Fin M → Lvl n) → ParamAns3 T' M) :
+    Lvl (n + 1) → {M : ℕ} → (Fin M → Lvl (n + 1)) → ParamAns3 (T'.snoc (.exp b0)) M := sorry
+
+/-- **P9b, 3-valued** (`α = Dz/z`; at an exp level by `stripG` and the element form one level down,
+site `.logDeriv`). -/
+noncomputable def logDeriv3With (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (α : Lvl n) :
+    Ans3 (Lvl n) (PLDQ T) := sorry
+
+/-- **Limited integration, 3-valued**; at an exp level by LimitedIntegrateReduce (p.248), with no
+question at that level (M-2). -/
+noncomputable def limInt3With (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f w : Lvl n) :
+    LimInt3 T := sorry
+
+/-- The log level's RDE over any level (P9's off-path stages with 3-valued oracles; no masking). -/
+noncomputable def rdeLog3 (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
+    (rdeBelow : Lvl n → Lvl n → RdeOutX T') (f g : Lvl (n + 1)) :
+    RdeOutX (T'.snoc (.log u hu)) := sorry
+
+/-- The RDE driver and derivative oracle on every tower (`rdeDWith` with `rdeLog3`). -/
+noncomputable def rdeDWith' (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) →
+    (Lvl n → Lvl n → RdeOutX T) × (Lvl n → Ans3 (Lvl n) (PLDQ T)) := sorry
+
+/-- A log step over a level with an exp step below. -/
+noncomputable def stepLogUWith (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (u : Lvl n)
+    (hu : u ≠ 0) : Lvl (n + 1) → RunResU (T'.snoc (.log u hu)) := sorry
+
+/-- The run on every tower. -/
+noncomputable def runUWith' (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) → Lvl n → RunResU T :=
+  sorry
+
+noncomputable def risch' {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f :=
+  match runUWith' expFam T f with
+  | .int v logs roots =>
+    if h : checkTowerIntegral T f (certOf v logs roots) = true then
+      .integral (certOf v logs roots) h
+    else .unknown .internalError
+  | .no => .notElementary
+  | .undecided qs => if h : qs ≠ [] then .unknown (.parametricLogDeriv qs h) else .unknown .internalError
+  | .internalError => .unknown .internalError
+  | .notYetImplemented => .unknown .notYetImplemented
+
+/-! ## H-2: the body equations (`rfl` once the bodies exist; sign-off waits for them) -/
+
+/-- The exp branch of the parametric driver is `paramExp` with the oracle at the level below and
+the level below's driver (P3, parametric). -/
+theorem paramRdeXWith_exp_eq (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (f : Lvl (n + 1)) {M : ℕ} (g : Fin M → Lvl (n + 1)) :
+    paramRdeXWith orc (T'.snoc (.exp b0)) f g =
+      paramExp orc T' b0 (fun f' _ g' => paramRdeXWith orc T' f' g') f g := sorry
+
+/-- The run's log branch: `runX` on log towers, `stepLogUWith` otherwise (P2, log). -/
+theorem runUWith'_log_eq (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
+    (f : Lvl (n + 1)) :
+    runUWith' orc (T'.snoc (.log u hu)) f =
+      if T'.isLogB then ofRunResG (runX (T'.snoc (.log u hu)) f) else stepLogUWith orc T' u hu f :=
+  sorry
+
+/-- The run's exp branch is P11a's `stepExpUWith`, over the new run below (P2, exp). -/
+theorem runUWith'_exp_eq (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (f : Lvl (n + 1)) :
+    runUWith' orc (T'.snoc (.exp b0)) f = stepExpUWith orc T' b0 (runUWith' orc T') f := sorry
+
+/-- **The cited questions' sites and data** (L-2): every question of `paramExp` is `askAt T' b0 α s B`
+with `s ∈ {pSpecialDenom, pDegreeBound}` (as `Site` constructors after the change), `α` the stage's
+`−b(0)/a(0)` or `−lc b/lc a`, `B` the stage's "no" bound, `inst = none`; or a lift of a question of
+the level below. Stated here as the existence of that decomposition; its exact form follows from the
+body (`paramExp`'s text), as P11a's P3. -/
+theorem paramExp_questions (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (below : Lvl n → {M : ℕ} → (Fin M → Lvl n) → ParamAns3 T' M) (f : Lvl (n + 1)) {M : ℕ}
+    (g : Fin M → Lvl (n + 1)) (a : ParamRdeAns (Lvl (n + 1)) M) (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : paramExp orc T' b0 below f g = .cond a qs) :
+    ∀ q ∈ qs, (∃ α B s, q = askAt T' b0 α s B ∧ orc T' (T'.D b0) α = .undecided) ∨
+      (∃ q₀ : PLDQ T', q = q₀.lift (.exp b0)) := sorry
+
+/-! ## Stage statements -/
+
+theorem paramRdeXWith_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) :
+    ParamSpecM T C f g (paramRdeXWith orc T f g) := sorry
+
+/-- **L-5: totality, separately.** -/
+theorem paramRdeXWith_ne_fail (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) :
+    paramRdeXWith orc T f g ≠ .fail := sorry
+
+theorem paramRdeXWith_cited (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n) {M : ℕ}
+    (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+    (h : paramRdeXWith orc T f g = .cond a qs) : ∀ q ∈ qs, CitedBy orc q := sorry
+
+theorem paramRdeXWith_logTower (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T)) :
+    paramRdeXWith orc T f g ≠ .cond a qs := sorry
+
+/-- **P9b, 3-valued** (H-3, M-4's row): a `some` is a solution; `none` is correct; `undecided` with
+every cited question failing means no solution. -/
+theorem logDeriv3With_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (α : Lvl n) :
+    (logDeriv3With orc T α).Spec PLDQ.Holds (fun z => z ≠ 0 ∧ α = T.D z / z)
+      (∃ z : Lvl n, z ≠ 0 ∧ α = T.D z / z) := sorry
+
+/-- **Limited integration over an exp level asks no question there** (M-2): every cited question
+sits strictly below the top exp step. -/
+theorem limInt3With_exp_noQuestion (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (f w : Lvl (n + 1)) (qs : List (PLDQ (T'.snoc (.exp b0)))) (y c : Lvl (n + 1))
+    (h : limInt3With orc (T'.snoc (.exp b0)) f w = .cond y c qs ∨
+      limInt3With orc (T'.snoc (.exp b0)) f w = .condNo qs) :
+    ∀ q ∈ qs, q.j < n := sorry
+
+/-- **The RDE driver on every regular tower** (H-3; `rdeDWith_spec` without `hT`). -/
+theorem rdeDWith'_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) :
+    RdeSpec T (rdeDWith' orc T).1 ∧ DerivSpec T (rdeDWith' orc T).2 := sorry
+
+/-- On P11a towers the new driver is P11a's (no regression). -/
+theorem rdeDWith'_of_logBelowExp (orc : ElemOracleFam) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) : rdeDWith' orc T = rdeDWith orc T := sorry
+
+theorem runUWith'_of_logBelowExp (orc : ElemOracleFam) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) (f : Lvl n) : runUWith' orc T f = runUWith orc T f := sorry
+
+theorem runUWith'_total (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) :
+    runUWith' orc T f ≠ .internalError ∧ runUWith' orc T f ≠ .notYetImplemented := sorry
+
+theorem runUWith'_no (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (h : runUWith' orc T f = .no) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f) := sorry
+
+theorem runUWith'_undecided (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] (qs : List (PLDQ T)) (h : runUWith' orc T f = .undecided qs) :
+    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)) := sorry
+
+theorem runUWith'_int_check (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f v : Lvl n)
+    (logs : List (ℚ × Lvl n)) (roots : List (RootSumX n))
+    (h : runUWith' orc T f = .int v logs roots) :
+    checkTowerIntegral T f (certOf v logs roots) = true := sorry
+
+theorem runUWith'_decided (orc : ElemOracleFam) (hd : OracleDecisive orc) {n : ℕ} (T : Tower n)
+    (f : Lvl n) (qs : List (PLDQ T)) : runUWith' orc T f ≠ .undecided qs := sorry
+
+theorem runUWith'_cited (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n)
+    (qs : List (PLDQ T)) (h : runUWith' orc T f = .undecided qs) : ∀ q ∈ qs, CitedBy orc q := sorry
+
+/-! ## Headlines after P11b (`hT` dropped) -/
+
+theorem risch'_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (ρ : Realization T C L) : (risch' T f).Holds ρ := sorry
+
+theorem risch'_ne_internal {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    risch' T f ≠ .unknown .notYetImplemented ∧ risch' T f ≠ .unknown .internalError := sorry
+
+theorem risch'_unknown_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : risch' T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := sorry
+
+theorem risch'_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ []) (h : risch' T f = .unknown (.parametricLogDeriv qs hne))
+    (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUWith' trueOracle T f = .int v logs roots := sorry
+
+theorem risch'_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : risch' T f = .unknown (.parametricLogDeriv qs hne)) :
+    ∀ q ∈ qs,
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided := sorry
+
+/-- **L-1.** -/
+theorem trueOracle_agree' {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    ((∃ v logs roots, runUWith' expFam T f = .int v logs roots) →
+      ∃ v logs roots, runUWith' trueOracle T f = .int v logs roots) ∧
+    (runUWith' expFam T f = .no → runUWith' trueOracle T f = .no) := sorry
+
+/-! ## Checklist tests -/
+
+section Tests
+
+def T0 : Tower 0 := Tower.base
+def x : Lvl 0 := Lvl.x 0
+def Texp : Tower 1 := T0.snoc (.exp x)
+def Tel : Tower 2 := Texp.snoc (.log (Lvl.up x) ((_root_.map_ne_zero _).mpr (Lvl.x_ne_zero 0)))
+def θ : Lvl 2 := Lvl.up (Lvl.t 0)
+def L : Lvl 2 := Lvl.t 1
+def X : Lvl 2 := Lvl.up (Lvl.up x)
+def θ1 : Lvl 1 := Lvl.t 0
+
+def kind {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
+  | .integral _ _ => "integral" | .notElementary => "notElementary"
+  | .unknown (.parametricLogDeriv _ _) => "unknownPLD" | .unknown .internalError => "internalError"
+  | .unknown .notYetImplemented => "notYetImplemented" | .invalidTower _ => "invalidTower"
+
+-- today (U2): the target class answers `notYetImplemented`
+#guard kind (risch Tel (θ * L + θ / X)) = "notYetImplemented"
+#guard kind (risch Tel (θ * L)) = "notYetImplemented"
+#guard kind (risch Tel L) = "notYetImplemented"
+#guard Tel.D (θ * L) = θ * L + θ / X
+-- control: P11a's class is unaffected
+#guard kind (risch Texp (Lvl.up x * Lvl.t 0)) = "integral"
+#guard kind (risch Texp (Lvl.t 0 / Lvl.up x)) = "notElementary"
+
+-- **H-3's evidence, kept as permanent negative controls of today's off-class behaviour** (each is
+-- unreachable from `risch` today: `runUWith` answers `notYetImplemented` before `runUcoreWith` on
+-- non-P11a towers; the new stages must fix each):
+-- P9b's two-valued interface answers a wrong `no` at an exp level (`1 = Dθ/θ`)
+#guard Texp.D θ1 / θ1 = 1
+#guard (match logDerivX Texp 1 with | .no => true | _ => false)
+-- the log-level RDE over an exp level gives `err` on a solvable equation (`y = θ·L`)
+#guard (match rdeX Tel 0 (Tel.D (θ * L)) with | .err => true | _ => false)
+-- and the derivative oracle returns the wrong antiderivative `0`
+#guard (match derivX Tel (Tel.D L) with | .some v => decide (v = 0) | _ => false)
+#guard Tel.D L ≠ 0
+
+-- the exp level is where P9's parametric interface stops (`paramAns` has no exp branch)
+#guard (paramAns Texp ![Lvl.t 0]).isNone
+
+-- `OracleCorrect`'s narrowness (H-1), machine-checked: an oracle answering `no` off P11a prefixes
+def fakeOrc : ElemOracleFam := fun T η α => if T.isLogBelowExpB then expFam T η α else .no
+theorem fakeOrc_correct : OracleCorrect fakeOrc := by
+  intro j T hT hreg η α hη
+  have hB : T.isLogBelowExpB = true := (isLogBelowExpB_iff T).mpr hT
+  have := expFam_oracleCorrect T hT hreg η α hη
+  simp only [fakeOrc, hB, ite_true]
+  exact this
+-- … and it answers a true question (`0 = 0·η + D1/1`) `no` at `Tel`
+#guard (match fakeOrc Tel (L + 1) 0 with | .no => true | _ => false)
+
+end Tests
+
+end Risch.P11b
+```
+
+## Appendix L.3: the P11b statements v3, against the bodies (`~/scratch/p11b/stmts/Statements.lean`)
+
+The checklist ran on this version ("P11b statements v3 checklist"); an independent review follows.
+
+```lean
+import Risch
+
+/-!
+# P11b statements v3, against the bodies (ADR 0005 "P11b statements v3"; for sign-off, decision 8)
+
+The bodies exist (`Risch/P11b/Exec.lean`), and the body equations hold by `rfl`
+(`Risch/P11b/Body.lean`). These are draft v2's statements with the bodies' names:
+- the parametric driver is `(drvs orc T).param`, returning `Option (answer × questions)`: `none` is
+  draft v2's `fail`, `[]` is `ans`, and nonempty questions are `cond`;
+- LimitedIntegrate is `(drvs orc T).li`;
+- P9b is `logDeriv3`;
+- the run is `runUW`, and `risch'` is the function the headlines are stated for.
+
+Proofs are `sorry`.
+-/
+
+open Risch Risch.Exp Risch.Run Risch.Rde Risch.P11b
+open scoped Differential
+
+universe u
+
+namespace Risch.P11b.Statements
+
+/-! ## The oracle on every regular tower (decision 6, unchanged from v2) -/
+
+def OracleCorrectAll (orc : ElemOracleFam) : Prop :=
+  ∀ {j : ℕ} (T : Tower j), IsRegularTower T → ∀ η α : Lvl j,
+    (letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) →
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    match orc T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True
+
+theorem OracleCorrectAll.toOracleCorrect {orc : ElemOracleFam} (h : OracleCorrectAll orc) :
+    OracleCorrect orc := fun T _ hreg η α hη => h T hreg η α hη
+
+theorem expFam_correct_all : OracleCorrectAll expFam := sorry
+theorem trueOracle_correct_all : OracleCorrectAll trueOracle := sorry
+
+/-! ## The parametric driver (draft `paramRdeXWith_spec`, `_ne_fail`, `_cited`, `_logTower`) -/
+
+/-- **S1: soundness and conditional spanning, in the model** (as draft v2's `ParamSpecM`). An
+answer always passes the check. If every cited question fails, it spans. -/
+theorem drvs_param_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (f : Lvl n)
+    {M : ℕ} (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+    (h : (drvs orc T).param f M g = some (a, qs)) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    (ParamRdeAns.map (emb C n) a).Check (emb C n f) (fun i => emb C n (g i)) ∧
+      ((∀ q ∈ qs, ¬ q.Holds) →
+        (ParamRdeAns.map (emb C n) a).Spans (emb C n f) (fun i => emb C n (g i))) := sorry
+
+/-- **S2: totality** (L-5): the driver never fails on a regular tower. -/
+theorem drvs_param_ne_none (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) :
+    (drvs orc T).param f M g ≠ none := sorry
+
+/-- **S3: every cited question was left undecided by the oracle** (rule 9c with the body
+equations). -/
+theorem drvs_param_cited (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n) {M : ℕ}
+    (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+    (h : (drvs orc T).param f M g = some (a, qs)) : ∀ q ∈ qs, CitedBy orc q := sorry
+
+/-- **S4: on log towers the driver asks nothing.** -/
+theorem drvs_param_logTower (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+    (h : (drvs orc T).param f M g = some (a, qs)) : qs = [] := sorry
+
+/-- **S5: the questions' sites and data** (draft `paramExp_questions`, L-2). At an exp top every
+question is `askAt T' b0 α s B` with `s ∈ {pSpecialDenom, pDegreeBound}`, which the oracle left
+undecided, or a lift of a question one level down. -/
+theorem paramExpX_questions (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (below : BelowP T') (f : Lvl (n + 1)) {M : ℕ} (g : Fin M → Lvl (n + 1))
+    (a : ParamRdeAns (Frac (Lvl n)) M) (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : paramExpX orc T' b0 below f g = some (a, qs)) :
+    ∀ q ∈ qs, (∃ α B, (q = askAt T' b0 α .pSpecialDenom B ∨ q = askAt T' b0 α .pDegreeBound B) ∧
+      orc T' (T'.D b0) α = .undecided) ∨ (∃ q₀ : PLDQ T', q = q₀.lift (.exp b0)) := sorry
+
+/-! ## Stage statements (checklist item 4: every stage reached on the new class has a lemma) -/
+
+/-- **The contract of a level's parametric driver** (S1's conclusion as a hypothesis for the level
+above). -/
+def BelowSpec {n : ℕ} (T : Tower n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (P : BelowP T) : Prop :=
+  letI : Differential (MO C n) := ⟨MD C T⟩
+  ∀ (f : Lvl n) (M : ℕ) (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T)),
+    P f M g = some (a, qs) →
+      (ParamRdeAns.map (emb C n) a).Check (emb C n f) (fun i => emb C n (g i)) ∧
+        ((∀ q ∈ qs, ¬ q.Holds) →
+          (ParamRdeAns.map (emb C n) a).Spans (emb C n f) (fun i => emb C n (g i)))
+
+/-- **The base level** (`baseParamW`, p.219, p.228, Thm 6.1.1): the base case of S1. -/
+theorem belowBase_spec (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    BelowSpec Tower.base C belowBase := sorry
+
+/-- **An exp level** (`paramExpX`: weak normalization, p.219, p.221, p.229, the core with
+NoCancel1 or the rounds (7.23)), given the level below's contract and a correct oracle. -/
+theorem paramExpX_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+    (b0 : Lvl n) (hreg : IsRegularTower (T'.snoc (.exp b0))) (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] (below : BelowP T') (hb : BelowSpec T' C below) :
+    BelowSpec (T'.snoc (.exp b0)) C (fun f _ g => paramExpX orc T' b0 below f g) := sorry
+
+/-- **LimitedIntegrateReduce at an exp level** (`paramExpLI`, p.248, Cor. 7.2.1): the `f = 0`
+driver without questions at that level. -/
+theorem paramExpLI_spec {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (hreg : IsRegularTower (T'.snoc (.exp b0))) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] (below : BelowP T') (hb : BelowSpec T' C below) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    BelowSpec (T'.snoc (.exp b0)) C (fun f _ g =>
+      if f = 0 then (paramExpLI (T'.D b0) below (fun i => ofL (g i))).map fun r =>
+        (r.1, r.2.map (PLDQ.lift (.exp b0))) else none) := sorry
+
+/-- **A log level** (`paramPrimX`: weak normalization, p.219, p.227 with LimitedIntegrate and P9b
+one level down, the core with NoCancel1 or the rounds (7.22)). -/
+theorem paramPrimX_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+    (u : Lvl n) (hu : u ≠ 0) (hreg : IsRegularTower (T'.snoc (.log u hu))) (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] (D' : Drv T') (hb : BelowSpec T' C D'.param)
+    (hli : ∀ f w, letI : Differential (Lvl n) := ⟨T'.D⟩; letI : Differential (MO C n) := ⟨MD C T'⟩
+      match D'.li f w with
+      | some (.sol b c, _) => c′ = 0 ∧ f = b′ + c * w
+      | some (.no, qs) => (∀ q ∈ qs, ¬ q.Holds) →
+          ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n f = b′ + c * emb C n w
+      | _ => True) :
+    BelowSpec (T'.snoc (.log u hu)) C (fun f _ g =>
+      letI : Differential (Lvl n) := ⟨T'.D⟩
+      (paramPrimX (T'.D u / u) D'.li (logDeriv3 orc T') D'.param (ofL f) (fun i => ofL (g i))).map
+        fun r => (r.1, r.2.map (PLDQ.lift (.log u hu)))) := sorry
+
+/-- **LimitedIntegrate from a parametric answer** (Cor. 7.2.1, `liFromParam`). -/
+theorem liFromParam_spec {n : ℕ} (T : Tower n) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] (P : BelowP T) (hP : BelowSpec T C P) (f w : Lvl n) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    match liFromParam (P 0 2 ![f, -w]) with
+    | some (.sol b c, _) => c′ = 0 ∧ f = b′ + c * w
+    | some (.no, qs) => (∀ q ∈ qs, ¬ q.Holds) →
+        ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n f = b′ + c * emb C n w
+    | _ => True := sorry
+
+/-- **The RDE from the parametric driver** (`rdeFromParam`, H-3): P11a's `RdeSpec` on every
+regular tower. -/
+theorem rdeFromParam_spec {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] (P : BelowP T) (hP : BelowSpec T C P) (f g : Lvl n) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    match rdeFromParam P f g with
+    | .sol y => T.D y + f * y = g
+    | .no => ¬ ∃ y : MO C n, y′ + emb C n f * y = emb C n g
+    | .undecided qs => qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+        ¬ ∃ y : MO C n, y′ + emb C n f * y = emb C n g)
+    | .err => True := sorry
+
+/-- **A log step over a non-log level** (`stepLogW`; Thm 5.8.1 with the 3-valued IPP). -/
+theorem stepLogW_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+    (u : Lvl n) (hu : u ≠ 0) (hreg : IsRegularTower (T'.snoc (.log u hu))) (C : Type u)
+    [Field C] [IsAlgClosed C] [CharZero C] (f : Lvl (n + 1)) :
+    letI : Differential (MO C (n + 1)) := ⟨MD C (T'.snoc (.log u hu))⟩
+    match stepLogW T' u hu (drvs orc T').li (runUW orc T') f with
+    | .no => ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f)
+    | .undecided qs => qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+        ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f))
+    | _ => True := sorry
+
+/-- **An exp step over a non-P11a level** (`stepExpR` with `rdeFromParam`; Thm 5.9.1). -/
+theorem stepExpR_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+    (b0 : Lvl n) (hreg : IsRegularTower (T'.snoc (.exp b0))) (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] (f : Lvl (n + 1)) :
+    letI : Differential (MO C (n + 1)) := ⟨MD C (T'.snoc (.exp b0))⟩
+    match stepExpR T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f with
+    | .no => ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f)
+    | .undecided qs => qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+        ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f))
+    | _ => True := sorry
+
+/-! ## LimitedIntegrate and P9b (draft `limInt3With_exp_noQuestion`, `logDeriv3With_spec`) -/
+
+/-- **S6: LimitedIntegrate.** A solution is checked. A "no" whose questions all fail is a true
+"no" in the model. -/
+theorem drvs_li_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (f w : Lvl n) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    match (drvs orc T).li f w with
+    | some (.sol b c, _) => c′ = 0 ∧ f = b′ + c * w
+    | some (.no, qs) => (∀ q ∈ qs, ¬ q.Holds) →
+        ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n f = b′ + c * emb C n w
+    | _ => True := sorry
+
+/-- **S7: LimitedIntegrate at an exp level asks no question there** (M-2). -/
+theorem drvs_li_exp_noQuestion (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (f w : Lvl (n + 1)) (r : LIAnswer (Lvl (n + 1))) (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : (drvs orc (T'.snoc (.exp b0))).li f w = some (r, qs)) : ∀ q ∈ qs, q.j < n := sorry
+
+/-- **S8: P9b, 3-valued** (decision 5, H-3). A `yes` is a solution. A `no` whose questions all fail
+is a true `no` in `Lvl`. -/
+theorem logDeriv3_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (α : Lvl n) :
+    match logDeriv3 orc T α with
+    | some (.yes z, _) => z ≠ 0 ∧ α = T.D z / z
+    | some (.no, qs) => (∀ q ∈ qs, ¬ q.Holds) → ¬ ∃ z : Lvl n, z ≠ 0 ∧ α = T.D z / z
+    | none => True := sorry
+
+/-! ## The run (draft `runUWith'_*`) -/
+
+theorem runUW_of_logBelowExp (orc : ElemOracleFam) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) (f : Lvl n) : runUW orc T f = runUWith orc T f := sorry
+
+/-- **S9: totality.** -/
+theorem runUW_total (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) :
+    runUW orc T f ≠ .internalError ∧ runUW orc T f ≠ .notYetImplemented := sorry
+
+theorem runUW_no (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (h : runUW orc T f = .no) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f) := sorry
+
+theorem runUW_undecided (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] (qs : List (PLDQ T)) (h : runUW orc T f = .undecided qs) :
+    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)) := sorry
+
+theorem runUW_int_check (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f v : Lvl n)
+    (logs : List (ℚ × Lvl n)) (roots : List (RootSumX n))
+    (h : runUW orc T f = .int v logs roots) :
+    checkTowerIntegral T f (certOf v logs roots) = true := sorry
+
+theorem runUW_decided (orc : ElemOracleFam) (hd : OracleDecisive orc) {n : ℕ} (T : Tower n)
+    (f : Lvl n) (qs : List (PLDQ T)) : runUW orc T f ≠ .undecided qs := sorry
+
+theorem runUW_cited (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n)
+    (qs : List (PLDQ T)) (h : runUW orc T f = .undecided qs) : ∀ q ∈ qs, CitedBy orc q := sorry
+
+/-! ## Headlines (decision 4: `hT` dropped; the totality headline is new) -/
+
+theorem risch'_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (ρ : Realization T C L) : (risch' T f).Holds ρ := sorry
+
+/-- **The totality headline** (decision 4). -/
+theorem risch'_ne_internal {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    risch' T f ≠ .unknown .notYetImplemented ∧ risch' T f ≠ .unknown .internalError := sorry
+
+theorem risch'_unknown_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : risch' T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := sorry
+
+theorem risch'_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ []) (h : risch' T f = .unknown (.parametricLogDeriv qs hne))
+    (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots := sorry
+
+theorem risch'_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : risch' T f = .unknown (.parametricLogDeriv qs hne)) :
+    ∀ q ∈ qs,
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided := sorry
+
+theorem trueOracle_agree' {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    ((∃ v logs roots, runUW expFam T f = .int v logs roots) →
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots) ∧
+    (runUW expFam T f = .no → runUW trueOracle T f = .no) := sorry
+
+end Risch.P11b.Statements
+```
+
+## Appendix L.4: the P11b statements v4 (`~/scratch/p11b/stmts/Statements.lean`)
+
+v3 (Appendix L.3) plus the v3 review's resolutions ("P11b statements v4"). For sign-off.
+
+```lean
+import Risch
+
+/-!
+# P11b statements v4, against the bodies (ADR 0005 "P11b statements v4"; for sign-off, decision 8)
+
+v4 = v3 plus the resolutions of the v3 review (`notes/reviews/2026-11-05-p11b-statements-v3.md`):
+S5 pinned (S5a–c, S8c), totality of LimitedIntegrate and P9b (S6b, S8b), `solveSel_const`,
+`isExpLogDerivElt_emb_iff`.
+
+The bodies exist (`Risch/P11b/Exec.lean`), and the body equations hold by `rfl`
+(`Risch/P11b/Body.lean`). These are draft v2's statements with the bodies' names:
+- the parametric driver is `(drvs orc T).param`, returning `Option (answer × questions)`: `none` is
+  draft v2's `fail`, `[]` is `ans`, and nonempty questions are `cond`;
+- LimitedIntegrate is `(drvs orc T).li`;
+- P9b is `logDeriv3`;
+- the run is `runUW`, and `risch'` is the function the headlines are stated for.
+
+Proofs are `sorry`.
+-/
+
+open Risch Risch.Exp Risch.Run Risch.Rde Risch.P11b
+open scoped Differential
+
+universe u
+
+namespace Risch.P11b.Statements
+
+/-! ## The oracle on every regular tower (decision 6, unchanged from v2) -/
+
+def OracleCorrectAll (orc : ElemOracleFam) : Prop :=
+  ∀ {j : ℕ} (T : Tower j), IsRegularTower T → ∀ η α : Lvl j,
+    (letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) →
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    match orc T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True
+
+theorem OracleCorrectAll.toOracleCorrect {orc : ElemOracleFam} (h : OracleCorrectAll orc) :
+    OracleCorrect orc := fun T _ hreg η α hη => h T hreg η α hη
+
+theorem expFam_correct_all : OracleCorrectAll expFam := sorry
+theorem trueOracle_correct_all : OracleCorrectAll trueOracle := sorry
+
+/-! ## The parametric driver (draft `paramRdeXWith_spec`, `_ne_fail`, `_cited`, `_logTower`) -/
+
+/-- **S1: soundness and conditional spanning, in the model** (as draft v2's `ParamSpecM`). An
+answer always passes the check. If every cited question fails, it spans. -/
+theorem drvs_param_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (f : Lvl n)
+    {M : ℕ} (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+    (h : (drvs orc T).param f M g = some (a, qs)) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    (ParamRdeAns.map (emb C n) a).Check (emb C n f) (fun i => emb C n (g i)) ∧
+      ((∀ q ∈ qs, ¬ q.Holds) →
+        (ParamRdeAns.map (emb C n) a).Spans (emb C n f) (fun i => emb C n (g i))) := sorry
+
+/-- **S2: totality** (L-5): the driver never fails on a regular tower. -/
+theorem drvs_param_ne_none (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) :
+    (drvs orc T).param f M g ≠ none := sorry
+
+/-- **S3: every cited question was left undecided by the oracle** (rule 9c with the body
+equations). -/
+theorem drvs_param_cited (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n) {M : ℕ}
+    (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+    (h : (drvs orc T).param f M g = some (a, qs)) : ∀ q ∈ qs, CitedBy orc q := sorry
+
+/-- **S4: on log towers the driver asks nothing.** -/
+theorem drvs_param_logTower (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (f : Lvl n) {M : ℕ} (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T))
+    (h : (drvs orc T).param f M g = some (a, qs)) : qs = [] := sorry
+
+/-- **S5a: the exp front end's questions are the run's own** (draft `paramExp_questions`, L-2;
+review M-2). Every question of `paramExpX0 … f g` is the p.221 question with `α = F.alphaSD` and
+bound `F.n0`, or the p.229 question with `α = (expBD F nS).alphaDB` and bound `(expBD F nS).nD0`,
+where `F = expND f g` and `nS` is `sdStage`'s bound, each left undecided by the oracle; or a lift
+of a question one level down. Every `α` and bound is computed from `f`, `g` (rule 9c). -/
+theorem paramExpX0_questions (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (below : BelowP T') (f : Lvl (n + 1)) {M : ℕ} (g : Fin M → Lvl (n + 1))
+    (a : ParamRdeAns (Frac (Lvl n)) M) (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : paramExpX0 orc T' b0 below f g = some (a, qs)) :
+    ∃ F : ExpND n M, expND T' b0 f g = some F ∧ ∀ q ∈ qs,
+      (∃ α, F.alphaSD = some α ∧ orc T' (T'.D b0) α = .undecided ∧
+          q = askAt T' b0 α .pSpecialDenom F.n0) ∨
+      (∃ nS qs₁ α, sdStage orc T' b0 F = some (nS, qs₁) ∧
+          (expBD T' b0 F nS).alphaDB = some α ∧ orc T' (T'.D b0) α = .undecided ∧
+          q = askAt T' b0 α .pDegreeBound (expBD T' b0 F nS).nD0) ∨
+      (∃ q₀ : PLDQ T', q = q₀.lift (.exp b0)) := sorry
+
+/-- **S5b: weak normalization passes the questions through** (review M-2): they are the inner
+driver's questions on `(f, g)` (`q = 1`) or on the normalized `(f − Dq/q, q·g)`, with the
+computed `q`. -/
+theorem viaWeak_questions {K : Type} [Field K] [DecidableEq K] [Differential K] {Q : Type}
+    (tp q : Poly K)
+    (solve : Frac K → {m : ℕ} → (Fin m → Frac K) → Option (ParamRdeAns (Frac K) m × List Q))
+    (f : Frac K) {m : ℕ} (g : Fin m → Frac K) (a : ParamRdeAns (Frac K) m) (qs : List Q)
+    (h : viaWeak tp q solve f g = some (a, qs)) :
+    letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+    ∃ a₀, (q = 1 ∧ solve f g = some (a₀, qs)) ∨
+      (q ≠ 1 ∧ solve (f - (Run.ofP q)′ / Run.ofP q) (fun i => Run.ofP q * g i) = some (a₀, qs)) :=
+  sorry
+
+/-- **S5c: `paramExpX` is `paramExpX0` after `viaWeak`, with `q = weakNormWit`'s** (by definition). -/
+theorem paramExpX_eq (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (below : BelowP T') (f : Lvl (n + 1)) {M : ℕ} (g : Fin M → Lvl (n + 1)) :
+    paramExpX orc T' b0 below f g =
+      (letI : Differential (Lvl n) := ⟨T'.D⟩
+      viaWeak (CompPoly.CPolynomial.C (T'.D b0) * CompPoly.CPolynomial.X)
+        (weakNormWit (T'.D b0) (ofL f)).1
+        (fun f' _ g' => paramExpX0 orc T' b0 below (toL f') (fun i => toL (g' i)))
+        (ofL f) (fun i => ofL (g i))) := rfl
+
+/-! ## Stage statements (checklist item 4: every stage reached on the new class has a lemma) -/
+
+/-- **The contract of a level's parametric driver** (S1's conclusion as a hypothesis for the level
+above). -/
+def BelowSpec {n : ℕ} (T : Tower n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (P : BelowP T) : Prop :=
+  letI : Differential (MO C n) := ⟨MD C T⟩
+  ∀ (f : Lvl n) (M : ℕ) (g : Fin M → Lvl n) (a : ParamRdeAns (Lvl n) M) (qs : List (PLDQ T)),
+    P f M g = some (a, qs) →
+      (ParamRdeAns.map (emb C n) a).Check (emb C n f) (fun i => emb C n (g i)) ∧
+        ((∀ q ∈ qs, ¬ q.Holds) →
+          (ParamRdeAns.map (emb C n) a).Spans (emb C n f) (fun i => emb C n (g i)))
+
+/-- **The base level** (`baseParamW`, p.219, p.228, Thm 6.1.1): the base case of S1. -/
+theorem belowBase_spec (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    BelowSpec Tower.base C belowBase := sorry
+
+/-- **An exp level** (`paramExpX`: weak normalization, p.219, p.221, p.229, the core with
+NoCancel1 or the rounds (7.23)), given the level below's contract and a correct oracle. -/
+theorem paramExpX_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+    (b0 : Lvl n) (hreg : IsRegularTower (T'.snoc (.exp b0))) (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] (below : BelowP T') (hb : BelowSpec T' C below) :
+    BelowSpec (T'.snoc (.exp b0)) C (fun f _ g => paramExpX orc T' b0 below f g) := sorry
+
+/-- **LimitedIntegrateReduce at an exp level** (`paramExpLI`, p.248, Cor. 7.2.1): the `f = 0`
+driver without questions at that level. -/
+theorem paramExpLI_spec {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (hreg : IsRegularTower (T'.snoc (.exp b0))) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] (below : BelowP T') (hb : BelowSpec T' C below) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    BelowSpec (T'.snoc (.exp b0)) C (fun f _ g =>
+      if f = 0 then (paramExpLI (T'.D b0) below (fun i => ofL (g i))).map fun r =>
+        (r.1, r.2.map (PLDQ.lift (.exp b0))) else none) := sorry
+
+/-- **A log level** (`paramPrimX`: weak normalization, p.219, p.227 with LimitedIntegrate and P9b
+one level down, the core with NoCancel1 or the rounds (7.22)). -/
+theorem paramPrimX_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+    (u : Lvl n) (hu : u ≠ 0) (hreg : IsRegularTower (T'.snoc (.log u hu))) (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] (D' : Drv T') (hb : BelowSpec T' C D'.param)
+    (hli : ∀ f w, letI : Differential (Lvl n) := ⟨T'.D⟩; letI : Differential (MO C n) := ⟨MD C T'⟩
+      match D'.li f w with
+      | some (.sol b c, _) => c′ = 0 ∧ f = b′ + c * w
+      | some (.no, qs) => (∀ q ∈ qs, ¬ q.Holds) →
+          ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n f = b′ + c * emb C n w
+      | _ => True) :
+    BelowSpec (T'.snoc (.log u hu)) C (fun f _ g =>
+      letI : Differential (Lvl n) := ⟨T'.D⟩
+      (paramPrimX (T'.D u / u) D'.li (logDeriv3 orc T') D'.param (ofL f) (fun i => ofL (g i))).map
+        fun r => (r.1, r.2.map (PLDQ.lift (.log u hu)))) := sorry
+
+/-- **LimitedIntegrate from a parametric answer** (Cor. 7.2.1, `liFromParam`). -/
+theorem liFromParam_spec {n : ℕ} (T : Tower n) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] (P : BelowP T) (hP : BelowSpec T C P) (f w : Lvl n) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    match liFromParam (P 0 2 ![f, -w]) with
+    | some (.sol b c, _) => c′ = 0 ∧ f = b′ + c * w
+    | some (.no, qs) => (∀ q ∈ qs, ¬ q.Holds) →
+        ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n f = b′ + c * emb C n w
+    | _ => True := sorry
+
+/-- **The RDE from the parametric driver** (`rdeFromParam`, H-3): P11a's `RdeSpec` on every
+regular tower. -/
+theorem rdeFromParam_spec {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] (P : BelowP T) (hP : BelowSpec T C P) (f g : Lvl n) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    match rdeFromParam P f g with
+    | .sol y => T.D y + f * y = g
+    | .no => ¬ ∃ y : MO C n, y′ + emb C n f * y = emb C n g
+    | .undecided qs => qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+        ¬ ∃ y : MO C n, y′ + emb C n f * y = emb C n g)
+    | .err => True := sorry
+
+/-- **A log step over a non-log level** (`stepLogW`; Thm 5.8.1 with the 3-valued IPP). -/
+theorem stepLogW_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+    (u : Lvl n) (hu : u ≠ 0) (hreg : IsRegularTower (T'.snoc (.log u hu))) (C : Type u)
+    [Field C] [IsAlgClosed C] [CharZero C] (f : Lvl (n + 1)) :
+    letI : Differential (MO C (n + 1)) := ⟨MD C (T'.snoc (.log u hu))⟩
+    match stepLogW T' u hu (drvs orc T').li (runUW orc T') f with
+    | .no => ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f)
+    | .undecided qs => qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+        ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f))
+    | _ => True := sorry
+
+/-- **An exp step over a non-P11a level** (`stepExpR` with `rdeFromParam`; Thm 5.9.1). -/
+theorem stepExpR_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T' : Tower n)
+    (b0 : Lvl n) (hreg : IsRegularTower (T'.snoc (.exp b0))) (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] (f : Lvl (n + 1)) :
+    letI : Differential (MO C (n + 1)) := ⟨MD C (T'.snoc (.exp b0))⟩
+    match stepExpR T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f with
+    | .no => ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f)
+    | .undecided qs => qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+        ¬ HasElementaryIntegralAnyConstants (MO C (n + 1)) (emb C (n + 1) f))
+    | _ => True := sorry
+
+/-! ## LimitedIntegrate and P9b (draft `limInt3With_exp_noQuestion`, `logDeriv3With_spec`) -/
+
+/-- **S6: LimitedIntegrate.** A solution is checked. A "no" whose questions all fail is a true
+"no" in the model. -/
+theorem drvs_li_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (f w : Lvl n) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    match (drvs orc T).li f w with
+    | some (.sol b c, _) => c′ = 0 ∧ f = b′ + c * w
+    | some (.no, qs) => (∀ q ∈ qs, ¬ q.Holds) →
+        ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n f = b′ + c * emb C n w
+    | _ => True := sorry
+
+/-- **S7: LimitedIntegrate at an exp level asks no question there** (M-2). -/
+theorem drvs_li_exp_noQuestion (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (f w : Lvl (n + 1)) (r : LIAnswer (Lvl (n + 1))) (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : (drvs orc (T'.snoc (.exp b0))).li f w = some (r, qs)) : ∀ q ∈ qs, q.j < n := sorry
+
+/-- **S8: P9b, 3-valued** (decision 5, H-3). A `yes` is a solution. A `no` whose questions all fail
+is a true `no` in `Lvl`. -/
+theorem logDeriv3_spec (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (α : Lvl n) :
+    match logDeriv3 orc T α with
+    | some (.yes z, _) => z ≠ 0 ∧ α = T.D z / z
+    | some (.no, qs) => (∀ q ∈ qs, ¬ q.Holds) → ¬ ∃ z : Lvl n, z ≠ 0 ∧ α = T.D z / z
+    | none => True := sorry
+
+/-- **S6b: LimitedIntegrate never fails on a regular tower** (review M-1): it returns an answer,
+and never `.fail`. At an exp level this is `paramExpLI`'s totality. -/
+theorem drvs_li_total (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f w : Lvl n) :
+    ∃ r qs, (drvs orc T).li f w = some (r, qs) ∧ r ≠ .fail := sorry
+
+/-- **S8b: P9b never fails on a regular tower** (review M-1). -/
+theorem logDeriv3_ne_none (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (α : Lvl n) : logDeriv3 orc T α ≠ none := sorry
+
+/-- **S8c: P9b's question at an exp level is the run's own** (review M-2): `α₀ = ldAlpha0 α`,
+computed from `α`, left undecided by the oracle, at site `.logDeriv` with bound `0`. -/
+theorem logDeriv3_exp_questions (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (α : Lvl (n + 1)) (r : LogDerivAns (Lvl (n + 1))) (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : logDeriv3 orc (T'.snoc (.exp b0)) α = some (r, qs)) :
+    ∀ q ∈ qs, ∃ α₀, ldAlpha0 T' b0 α = some α₀ ∧ orc T' (T'.D b0) α₀ = .undecided ∧
+      q = askAt T' b0 α₀ .logDeriv 0 := sorry
+
+/-! ## Proof obligations named by the review (L-1, L-2) -/
+
+/-- **The selecting solve stays in the constants** (review L-1): a solution of a system whose
+matrix and right side are constants is constant. Used for the `.sol` arms of S6,
+`liFromParam_spec`, `rdeFromParam_spec` and `runUW_int_check`. -/
+theorem solveSel_const {K : Type} [Field K] [DecidableEq K] [Differential K] (ι : ℚ →+* K)
+    (toQ : K → Option ℚ) (m k : ℕ) (A : Array (Array K)) (u : Array K)
+    (hA : ∀ row ∈ A, ∀ c ∈ row, c′ = 0) (hu : ∀ c ∈ u, c′ = 0) (x : Array K)
+    (h : Risch.Linear.solveSel ι toQ m k A u = .inl x) : ∀ c ∈ x, c′ = 0 := sorry
+
+/-- **The element-form question descends from the model** (review L-2): on a regular tower,
+`α = m·η + Dz/z` has a solution in `MO C n` iff it has one in `Lvl n` (as `rde_baseChange`). With
+`η = 0` it is the log-derivative question of `logDeriv3_spec`. -/
+theorem isExpLogDerivElt_emb_iff {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (C : Type u)
+    [Field C] [IsAlgClosed C] [CharZero C] (η α : Lvl n) :
+    (letI : Differential (MO C n) := ⟨MD C T⟩; IsExpLogDerivElt (emb C n η) (emb C n α)) ↔
+      (letI : Differential (Lvl n) := ⟨T.D⟩; IsExpLogDerivElt η α) := sorry
+
+/-! ## The run (draft `runUWith'_*`) -/
+
+theorem runUW_of_logBelowExp (orc : ElemOracleFam) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) (f : Lvl n) : runUW orc T f = runUWith orc T f := sorry
+
+/-- **S9: totality.** -/
+theorem runUW_total (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) :
+    runUW orc T f ≠ .internalError ∧ runUW orc T f ≠ .notYetImplemented := sorry
+
+theorem runUW_no (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    (h : runUW orc T f = .no) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f) := sorry
+
+theorem runUW_undecided (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] (qs : List (PLDQ T)) (h : runUW orc T f = .undecided qs) :
+    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)) := sorry
+
+theorem runUW_int_check (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f v : Lvl n)
+    (logs : List (ℚ × Lvl n)) (roots : List (RootSumX n))
+    (h : runUW orc T f = .int v logs roots) :
+    checkTowerIntegral T f (certOf v logs roots) = true := sorry
+
+theorem runUW_decided (orc : ElemOracleFam) (hd : OracleDecisive orc) {n : ℕ} (T : Tower n)
+    (f : Lvl n) (qs : List (PLDQ T)) : runUW orc T f ≠ .undecided qs := sorry
+
+theorem runUW_cited (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n)
+    (qs : List (PLDQ T)) (h : runUW orc T f = .undecided qs) : ∀ q ∈ qs, CitedBy orc q := sorry
+
+/-! ## Headlines (decision 4: `hT` dropped; the totality headline is new) -/
+
+theorem risch'_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (ρ : Realization T C L) : (risch' T f).Holds ρ := sorry
+
+/-- **The totality headline** (decision 4). -/
+theorem risch'_ne_internal {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    risch' T f ≠ .unknown .notYetImplemented ∧ risch' T f ≠ .unknown .internalError := sorry
+
+theorem risch'_unknown_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : risch' T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := sorry
+
+theorem risch'_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ []) (h : risch' T f = .unknown (.parametricLogDeriv qs hne))
+    (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots := sorry
+
+theorem risch'_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : risch' T f = .unknown (.parametricLogDeriv qs hne)) :
+    ∀ q ∈ qs,
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided := sorry
+
+theorem trueOracle_agree' {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    ((∃ v logs roots, runUW expFam T f = .int v logs roots) →
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots) ∧
+    (runUW expFam T f = .no → runUW trueOracle T f = .no) := sorry
+
+end Risch.P11b.Statements
 ```

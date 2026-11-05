@@ -40,6 +40,8 @@ TIMED = {
     "Test/RunULog.lean": 240,                 # P11a (1): ~51 s, the log-below-exp runs
     "Test/UnknownIffExample.lean": 600,      # P11-iff: the run on ∫ e^{b₀} (~250 s interpreted)
     "Test/LocalIffPositive.lean": 1800,      # P11a review M-1/L-2: two runs on ∫ e^{bM} (~16 min)
+    "Test/P11bCheckpoint.lean": 600,         # P11b checkpoint: log over exp end to end (~145 s, 4.5 GB)
+    "Test/P11bMixed.lean": 900,              # P11b: the run on mixed towers, incl. ∫ xˣ (~375 s; P14 M2)
 }
 NO_LIMIT = 10 ** 9
 

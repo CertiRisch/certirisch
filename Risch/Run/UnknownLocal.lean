@@ -6,9 +6,9 @@ import Risch.Run.CitedUndecided
 The cited question carries its RDE at the degree-bound site (`PLDQ.inst`). `PLDQ.Good q` is the
 local right-hand side: `α = m·Db + Dz/z` for some `m ∈ ℤ`, `z ≠ 0`, and the cited polynomial RDE
 has a solution of degree `≤ max(bound, m)` (`Risch/Exp/Spec/DriverDefs.lean`).
-* **`risch_unknown_local_imp`** (every `unknown`): if `∫ f` is elementary, some cited question is
+* **`rischP11a_unknown_local_imp`** (every `unknown`): if `∫ f` is elementary, some cited question is
   `Good` (the RDE specs carry `Good`; `bound_of_pend`: the true bound is `max(bound, m)`).
-* **`risch_unknown_local_iff`** (a single cited question at the top exp step's coefficient RDE:
+* **`rischP11a_unknown_local_iff`** (a single cited question at the top exp step's coefficient RDE:
   degree-bound site, `q.j + 2 = n`): `∫ f` is elementary **iff** `q` is `Good`. The converse is
   `rdeExp_recP` (the cited RDE's solutions are carried back to the coefficient RDE) and
   `expPoly_a0_of_eq_deriv` (the other coefficients are solved and `a₀` has an integral).
@@ -43,10 +43,10 @@ theorem transfer_iff {n : ℕ} {T : Tower n} (hreg : IsRegularTower T) {C L : Ty
   show HasElementaryIntegralAnyConstants L (ρ.equivModel hreg (emb C n f)) ↔ _
   rw [ρ.equivModel_emb hreg]
 
-theorem risch_runU_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
-    (hne : qs ≠ []) (h : risch T f = .unknown (.parametricLogDeriv qs hne)) :
+theorem rischP11a_runU_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : rischP11a T f = .unknown (.parametricLogDeriv qs hne)) :
     runU T f = .undecided qs := by
-  unfold risch at h
+  unfold rischP11a at h
   cases hr : runU T f with
   | int v logs roots => rw [hr] at h; simp only at h; split_ifs at h <;> cases h
   | no => rw [hr] at h; cases h
@@ -72,17 +72,17 @@ theorem runUWith_local_imp {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C]
 
 /-- **The local corollary, implication form** (every `unknown`): if `∫ f` is elementary, some
 cited question is `Good`. -/
-theorem risch_unknown_local_imp {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+theorem rischP11a_unknown_local_imp {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
     [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
     (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
-    (h : risch T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+    (h : rischP11a T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
     HasElementaryIntegralAnyConstants L (ρ.ρ f) → ∃ q ∈ qs, q.Good := by
   intro hel
   by_contra hng
   push Not at hng
   exact transfer_negative hreg ρ f
     ((runUWith_undecided expFam expFam_oracleCorrect T hT hreg f C qs
-      (risch_runU_undecided T f qs hne h)).2 hng) hel
+      (rischP11a_runU_undecided T f qs hne h)).2 hng) hel
 
 /-! ## The run's questions sit at least two levels below the top -/
 
@@ -304,13 +304,13 @@ theorem runUWith_local_iff (orc : ElemOracleFam) (hc : OracleCorrect orc) {C L :
 at the degree-bound site of the top exp step's coefficient RDE (`q.j + 2 = n`), `∫ f` is elementary
 (new constants allowed, any realization) **iff** `q` is `Good`: `α = m·Db + Dz/z` for some `m`,
 `z ≠ 0`, and the cited polynomial RDE has a solution of degree `≤ max(bound, m)`. -/
-theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+theorem rischP11a_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
     [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
     (hreg : IsRegularTower T) (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
-    (h : risch T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
+    (h : rischP11a T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
     (htop : q.j + 2 = n) (ρ : Realization T C L) :
     HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good :=
   runUWith_local_iff expFam expFam_oracleCorrect T hT hreg f q
-    (risch_runU_undecided T f [q] hne h) hs htop ρ
+    (rischP11a_runU_undecided T f [q] hne h) hs htop ρ
 
 end Risch.Exp
