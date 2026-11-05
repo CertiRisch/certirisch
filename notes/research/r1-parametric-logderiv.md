@@ -330,19 +330,26 @@ above. Page numbers are the journals' printed pages.
 - It calls that method "currently heuristic" (p.758). It does not mention §7.3 or close it.
 - See `structure-theorems-scope.md` §5.
 
-**Bronstein 1990, "Integration of elementary functions"** (*JSC* 9, 117–173): **asks PLD in
-element form and claims it is decidable, with no proof.**
+**Bronstein 1990, "Integration of elementary functions"** (*JSC* 9, 117–173): **asks PLD with
+`v ∈ k̄` (equivalent to the radical form with an integer `m`) and claims it is decidable, with no
+proof.**
 - **Definition 3.2 (p.160; checked against the page image).**
   - Setting: `θ` exponentially primitive over `k` and `u ∈ k̄`.
-  - "If `∫u` is elementary over `k̄`, and `exp(∫u) = vθ^m` where `m ∈ ℤ` and `v ∈ k̄`, then let
+  - "If `∫u` is elementary over `k`, and `exp(∫u) = vθ^m` where `m ∈ ℤ` and `v ∈ k̄`, then let
     `μ(u) = m`. Otherwise, `μ(u)` is undefined."
   - Next sentence: "`μ(u)` is uniquely determined in both cases since `θ` is a monomial over
     `k`. It can be computed by integrating `u`."
-  - That is: decide whether `u = m·Dθ/θ + Dv/v` with `m ∈ ℤ`, `v ∈ k̄*`.
-    - This is the **element form** with one integer `m` and no `n`. In the project's notation,
-      `α = m·Dη + Dz/z`.
-    - Here `z` ranges over `k̄`, the algebraic closure of `k` (p.119 fixes `k̄` as "an algebraic
-      closure of k"), not over `k`.
+  - That is: decide whether `u = m·Dθ/θ + Dv/v` with `m ∈ ℤ`, `v ∈ k̄*`. Here `k̄` is the
+    algebraic closure of `k` (p.119 fixes `k̄` as "an algebraic closure of k").
+  - **Corrected 2026-11-05:** this is not the element form. For `u ∈ k` it is equivalent to the **radical form with an integer `m`**: `N·(u − m·η) = Dw/w` for some `N ≥ 1`, `w ∈ k*`.
+    - If `v ∈ k̄*` works, take norms from `k(v)`: `N·(u − m·η) = D(N(v))/N(v)` with
+      `N = [k(v):k]`. Conversely, an `N`-th root of `w` lies in `k̄`.
+    - The element form (`v ∈ k`) and the radical form coincide only over `k̄`.
+    - It is still stronger than the book's (7.37), `n·u = Dv/v + m·η`, where only `m/n` needs to
+      be rational. The ADR 0005 §10 control `exp(x/2 + e^{−x})` (`u = −1/2`, `η = 1`, `k = C(x)`)
+      separates the two: (7.37) holds with `n = 2`, `m = −1`, but no integer `m` works, since a
+      constant log-derivative in `C(x)` is 0. So Def. 3.2's `μ` is undefined there.
+    - The earlier reading of this paragraph as the element form was wrong.
 - **Where it is used.** Prop. 3.4 (iii) (p.161) is the lower bound for `ν_p(z)` at a special
   place, θ = 0 or ∞, in the Risch equation `z' + fz = Σ cᵢgᵢ` (R₁, p.160): "either
   `α_p ≥ min(0, γ_p)`, or `μ(v_p(f))` is defined and `α_p = −ε μ(v_p(f))`".
@@ -378,7 +385,8 @@ element form and claims it is decidable, with no proof.**
     - The paper does not say how that assumption is tested (*unverified* whether Risch 1969a
       does).
 - **Relevance to the project.**
-  - It confirms that PLD's **element form**, not the radical form, is what the exp-case bound
-    needs. That is the form the project chose (ADR 0005, P7.5 §10–11). The one difference is
-    that Def. 3.2 takes `v ∈ k̄`, not `v ∈ k`.
+  - It does **not** confirm the element form, as previously stated here (corrected
+    2026-11-05). Def. 3.2 uses the radical form with an integer `m`, which is enough for the
+    paper's bound (`m` is unique). The project keeps the element form (ADR 0005, P7.5 §10–11);
+    see `structure-theorems-scope.md` §6 for why.
   - It gives no algorithm that the project could use in place of `undecided`.
