@@ -59,9 +59,10 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    Creating the task's branch (in its own worktree, rule 13) is the first
    action of every task, before any edit.
 8. Scratch files go in ~/scratch, not /tmp (/tmp is a tmpfs on the main
-   machine too, so it counts against memory). The machine is shared with
-   other users' jobs: memory limits are per job or relative to MemTotal,
-   never an absolute system-wide figure.
+   machine too, so it counts against memory). This is a personal machine
+   that also runs the owner's workloads (Ollama, Lean jobs): memory limits
+   are per job or relative to MemTotal, never an absolute system-wide
+   figure.
 9. Every validation step (checker, cross-check script, test harness)
    must include negative controls: deliberately wrong inputs that it
    is shown to reject.
@@ -91,9 +92,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     copies the report verbatim into notes/reviews/, adding how each
     finding was resolved.
 11. Never use pkill or killall with a pattern. Kill processes only by
-    PID, and only processes this session started: this machine is shared
-    (an Ollama server and another user's Lean jobs run here), and a loose
-    pattern has already matched this session's own shell twice.
+    PID, and only processes this session started: this is a personal
+    machine that also runs the owner's workloads (Ollama, Lean jobs), and
+    a loose pattern has already matched this session's own shell twice.
 12. **CI is checked, not waited for.** After pushing to `main`, note the
     CI run ID (`gh run list --branch main --limit 3`) and continue with
     the next task immediately. Check pending runs with `gh` at the next
@@ -117,6 +118,13 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `git push origin HEAD:main`);
     - run `git worktree list` (and `git rev-parse --abbrev-ref HEAD`)
       before switching or committing.
+14. **Changed test expectations are recorded.** When a test's expected
+    answer changes, record the old answer, the new one and why in the
+    ADR. **Stop and report** before committing any flip between
+    `integral` and `notElementary`, in either direction.
+15. **Project rules live in this file**, which is version-controlled, not
+    in memory files. A memory note may point to a rule here, but it is
+    never the only place a rule is written.
 
 ## Definitions need human sign-off
 
@@ -129,7 +137,11 @@ before creating or changing** any of these:
   change meaning elsewhere);
 - `Risch/Certificate/Checker.lean` and the certificate language;
 - the statement (not the proof) of any headline theorem: Liouville,
-  `risch_sound`, `integrateRational_sound`, the `Examples/` theorems;
+  `risch_sound`, `integrateRational_sound`, `risch_correct_logTower`,
+  `risch_ne_unknown_of_logTower`, `risch_unknown_sound`, `risch_unknown_iff`,
+  the local corollary (`risch_unknown_local_iff`, `risch_unknown_local_imp`),
+  P11b's totality headline (`risch` never answers `notYetImplemented` or
+  `internalError` on a regular tower), and the `Examples/` theorems;
 - definitions in `notes/formal-spec.md` §2–§5.
 - any new definition that a headline statement (or a statement signed off in
   an ADR) depends on, **in any directory** (e.g. `IsNormalPoly`,
@@ -230,71 +242,24 @@ against the PDF "unverified." Citations use the printed page numbers of the
 edition listed in SOURCES.md, never PDF page indices.
 
 
-## Open issues (updated 2026-11-03)
+## Current state (2026-11-05)
 
-Pointers only; the ADRs hold the decisions.
+Pointers only; the ADRs and `PLAN.md` hold the decisions and the history.
 
-- **Phases 1–2: done.** ADR 0002 (base field, Liouville statement, `sin x / x`), ADR 0003
-  (Phase 1; the `Algebra ℚ`/`Algebra ℤ` diamonds, `notes/mathlib-diamond.md`), ADR 0004
-  (Phase 2: H1–H8, H6c). Not done: the paper draft, optional T16.
-- **Phase 3: ADR 0005**, accepted. Signed off: S10–S15, S17, S23 (P4), S24 (P5), the headline
-  statements. Local `letI` inside proofs is allowed; the no-new-instance rule concerns global
-  instances. Status per task in its "P… status" sections.
-  - P5: `residue_criterion` takes `ConstantsAlgClosed` (decision A); the `li` example is
-    signed off ("P5 status").
-  - P7: hybrid route after the exit; route R deferred ("P7 status").
-  - P7.5: negatives are proved about the reference run, the stages pass witnesses (rule 9c),
-    and certificates move to a post-exit milestone (§8–9). The `unknown` guarantee uses the
-    element form, and the heuristic decides only by an `n = 1` solution or a verified "no"
-    (§10–11). Two machine-checked controls are in `Test/UnknownIffControl.lean` (§10, §12).
-  - P8: signed off (S25–S27, `Outcome.Sound`/`SoundBounded`, the split SPDE lemmas) and done
-    ("P8 status"; `Risch/Rde/`). The agreement lemmas of the executable twins are deferred to
-    P10.
-  - P9: option 1 (limited integration, monic witnesses, invariant `b_final = 0`) signed off and
-    implemented ("P9 status"). Level 0 uses `paramLiouvillian` with `η₀ = 1` (confirmed 2026-11-03);
-    off-path stages and P9b move to P11. P10 discharges only the spanning hypothesis (row 7).
-  - P10: design reviewed (`notes/reviews/2026-11-03-p10.md`) and revised ("P10 design",
-    P10.6–P10.10): split into P10a/b/c, tag `v0.4-sound` after P10b; row 7 is on `Lvl` with round
-    agreement (P10b); Q3 recommends (b′). L-5 disputed (P10.9; no paper note). **P10a signed off
-    and done** ("P10a status"; array-based `solve` added; `ipp_next` without `hm`). P10b's
-    statements signed off (Appendix H v5) and implemented ("P10b status"): every statement proved,
-    `risch` and `risch_sound` proved. Reviewed (`notes/reviews/2026-11-03-v04.md`, "v0.4 review"):
-    S17's `UnknownReason.parametricLogDeriv` now cites an exp-step index `j`, `α : Lvl j`, optional
-    `n₀` (spec `risch_unknown_sound` in P11); irregular-tower wrong `notElementary` kept as a P7
-    test (`Test/IrregularTower.lean`). Tagged `v0.4-sound`. **P10c:** F-1 signed off and implemented
-    (ConstantSystem on the LinearConstraints rows; "P10c status 1"); `∫ log(log x)` answers
-    `notElementary`; profile and O1–O4 in "P10c status 1–2". O1 dropped; O3, O4 implemented and
-    merged ("P10c status 4"); the acceptance test (37 s interpreted) is signed off as complete,
-    and the slow checks are back in `Test/` (`lake exe slowtests` is an opt-in tool, not in CI;
-    "P10c status 5"). Part 2 (totality, the (b′) producer) signed off ("P10c status 7",
-    Appendix I v2; two statements revised by the lead, "P10c status 9"). **P10c done** ("P10c
-    status 10"): all of Appendix I v2 and the headlines `risch_ne_unknown_of_logTower`,
-    `risch_correct_logTower` are proved. Next: P11 (exp towers, `risch_unknown_spec`).
-    `v0.5-total` tagged (CI green). `FastResultant` (lawful class, lead's decision 1) is merged
-    ("P10c status 13"); the `dynGcd` fast path with a checked fallback is merged ("P10c status 14").
-    **P11:** split, U2, S17 list, `risch` change and `rde_baseChange` signed off (P11.13); the
-    `unknown` iff is task P11-iff (PLAN). Third review (P11.14): provenance statements P2/P3 need
-    sign-off before the drivers (signed off, P11.15). **P11a started** ("P11a status 1"): provenance
-    definitions, executable specialDenomExp/boundExp/CancelExp/intExp/cancelExpZero with proved
-    agreement. **P11a status 2:** all eleven stage lemmas proved; P8 stages at an exp level; the
-    j = 0 decision; the exp step; `rdeX`/`runU`/`rischU` with P1 proved and P2/P3 by definition.
-    **P11a status 3:** log-level RDEs below an exp step (`rdeLog`, P9b `logDerivX`), the exp
-    fuzz set (`scripts/fuzz_exp.py`), Lemma 7.3.1 (`expLogDerivX`; `undecided` only at p.253's
-    failed exit at an exp top). **P11a status 4:** the oracles' answers proved
-    (`logDerivX_correct`, `expLogDerivX_correct` incl. the extended descent, `expLogDerivX_zero`;
-    `Risch/Exp/Spec/Oracle*.lean`); `expLogDerivX_base_decided` revised (+`hb`, counterexample
-    `Test/BaseDecidedCex.lean`). **P11a status 5–6:** item 3 done (stages, exp step,
-    `rde_baseChange`, `rdeX_*`, `derivX_spec`, `runU_*`; `boundPrim_sound` revised (+`CharZero`);
-    three code defects fixed); item 4 done (`risch` = `runU`, `UnknownReason` cites a list,
-    headlines reproved, `risch_unknown_sound`; switch table in the ADR). **P11-iff status 1:** signed off (global form) and proved
-    (`risch_unknown_iff`, `runUWith_decided`, `risch_cited_undecided`; driver refactored, `runU =
-    runUWith expFam` by `rfl`); `cancelPrimStage_ne_reject` revised; the real `unknown` `∫ e^{b₀}`
-    settled (not elementary, `Test/UnknownIffExample.lean`). **P11-iff status 2:** (a) A1 (`PLDQ.inst`)
-    and the local corollary (`risch_unknown_local_iff`, `_imp`) proved; (b) as signed off; pre-exit
-    decision (c), Ch. 9 next after the exit (PLAN). **P11a complete**; reviewed (`notes/reviews/2026-11-05-p11a.md`, "P11a review" in the
-    ADR: cheap oracle candidates (M-1), P14 slow inputs (M-2), `PLDQ.Good` checklist (L-2), signed off). Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
+- **Done:** Phases 1–2 (ADRs 0002–0004). Phase 3 (ADR 0005) through P11a and P11-iff. Tags:
+  `v0.1`–`v0.3`, `v0.4-sound`, `v0.5-total`, `v0.6-exp` (exp towers with logs below; sound
+  `unknown` with the iff).
+- **In progress:** P11b, log steps over exp steps (ADR 0005 "P11b draft v2"; decisions 1–8 signed
+  off; branch `p11b`). The executable checkpoint passes (`Test/P11bCheckpoint.lean`); the bodies
+  come first, then the statements for sign-off.
+- **Next:** the Phase 3 exit (`PLAN.md` §5, Phase 3). Then the Ch. 9 structure-theorem milestone
+  (`notes/research/structure-theorems-scope.md`), and P14, the fast producer for slow inputs
+  (`notes/p14-slow-inputs.md`). The algebraic case is at the scoping stage
+  (`notes/research/algebraic-case-bronstein-1990.md`).
 
 Need human decisions:
 
-- **`formal-spec.md` §7, still open:** Q5 (field vs function statements),
-  Q6 (certificate format beyond rational integration).
+- **P11b's headline statements** (ADR 0005 "P11b draft v2", decision 8): for sign-off once the
+  bodies exist and provenance holds by definition.
+- **`formal-spec.md` §7:** Q5 (field vs function statements), Q6 (certificate format beyond
+  rational integration).
