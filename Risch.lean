@@ -61,6 +61,8 @@ import Risch.Monomial.Specialize
 import Risch.Monomial.Valuation
 import Risch.P11b.Body
 import Risch.P11b.Exec
+import Risch.P11b.Spec.CoreAgree
+import Risch.P11b.Spec.CoreChain
 import Risch.P11b.Spec.CoreFinal
 import Risch.P11b.Spec.CoreRounds
 import Risch.P11b.Spec.NoCancel1
