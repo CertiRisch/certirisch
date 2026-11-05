@@ -18,6 +18,8 @@ open scoped Differential
 
 local notation "𝒟" η => Differential.implicitDeriv η
 
+set_option linter.unusedSectionVars false
+
 variable {k : Type*} [Field k] [Differential k]
 
 /-- The solutions of a state with budget `j`, for `Dp + b·p = Σ cᵢ·qᵢ` at an exp level. -/
@@ -185,5 +187,108 @@ theorem primRound (η₀ b : k) {m : ℕ} (S : LState k m) (j : ℕ) (ans : Para
       rcases j with _ | j
       · simp
       · exact (degree_C_mul_X_pow_le _ _).trans_lt (by exact_mod_cast Nat.lt_succ_self j)
+
+/-! ## The backward directions (only the answer's check; for S2) -/
+
+/-- The degrees after an exp round, without the spanning hypothesis. -/
+theorem nextE_Q_deg {m : ℕ} (S : LState k m) (j : ℕ) (ans : ParamRdeAns k S.M)
+    (hQ : ∀ l, (S.Q l).degree < (j + 1 : ℕ)) : ∀ l, ((nextE S j ans).Q l).degree < j := by
+  intro l
+  refine Fin.addCases (fun l => ?_) (fun x => ?_) l
+  · simp only [nextE, Fin.append_left]
+    exact degree_sub_C_coeff_lt (hQ l)
+  · simp only [nextE, Fin.append_right, degree_zero]
+    exact WithBot.bot_lt_coe j
+
+/-- **One exp round, backward**: a checked answer turns solutions of the next state into
+solutions of this one. -/
+theorem expRound_bwd (η₀ b : k) {m : ℕ} (S : LState k m) (j : ℕ) (ans : ParamRdeAns k S.M)
+    (hchk : ans.Check (b + (j : k) * η₀) (S.query j)) (c : Fin m → k) (p : k[X]) :
+    RelE η₀ b (nextE S j ans) j c p → RelE η₀ b S (j + 1) c p := by
+  have hQsum : ∀ (e : Fin S.M → k) (d : Fin ans.r → k),
+      ∑ l, C (Fin.append e d l) * (nextE S j ans).Q l =
+        ∑ l, C (e l) * S.Q l - C (∑ l, e l * S.query j l) * X ^ j := by
+    intro e d
+    simp only [nextE, Fin.sum_univ_add, Fin.append_left, Fin.append_right, mul_sub,
+      Finset.sum_sub_distrib, mul_zero, Finset.sum_const_zero, add_zero, LState.query]
+    rw [sum_C_mul_C_mul_X_pow]
+  have hPsum : ∀ (e : Fin S.M → k) (d : Fin ans.r → k),
+      ∑ l, C (Fin.append e d l) * (nextE S j ans).P l =
+        ∑ l, C (e l) * S.P l + C (∑ x, d x * ans.f x) * X ^ j := by
+    intro e d
+    simp only [nextE, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+    rw [sum_C_mul_C_mul_X_pow]
+  rintro ⟨e', he', hemb, hrows, p'', hp''d, hD, rfl⟩
+  obtain ⟨e, d, rfl⟩ : ∃ e d, e' = Fin.append e d := ⟨_, _, Fin.append_castAdd_natAdd.symm⟩
+  obtain ⟨he, hd⟩ := (isConstVec_append e d).mp he'
+  obtain ⟨hrows', hA⟩ := (rowsSat_next S.rows ans.A e d).mp hrows
+  set y := ∑ x, d x * ans.f x
+  have hy := ParamRdeAns.sound (b + (j : k) * η₀) (S.query j) ans hchk e d he hd hA
+  refine ⟨e, he, fun i => by simpa [nextE] using hemb i, hrows', C y * X ^ j + p'', ?_, ?_, ?_⟩
+  · refine (degree_add_le _ _).trans_lt (max_lt ((degree_C_mul_X_pow_le _ _).trans_lt ?_) ?_)
+    · exact_mod_cast Nat.lt_succ_self j
+    · exact hp''d.trans (by exact_mod_cast Nat.lt_succ_self j)
+  · have hm := implicitDeriv_exp_monomial η₀ b y j
+    erw [hQsum] at hD
+    rw [map_add, mul_add]
+    rw [hy] at hm
+    linear_combination hm + hD
+  · erw [hPsum]; ring
+
+/-- The degrees after a primitive round, without the spanning hypothesis. -/
+theorem next_Q_deg (η₀ : k) {m : ℕ} (S : LState k m) (j : ℕ) (ans : ParamRdeAns k S.M)
+    (hQ : ∀ l, (S.Q l).degree < (j + 1 : ℕ)) : ∀ l, ((S.next η₀ j ans).Q l).degree < j := by
+  intro l
+  refine Fin.addCases (fun l => ?_) (fun x => ?_) l
+  · simp only [LState.next, Fin.append_left]
+    exact degree_sub_C_coeff_lt (hQ l)
+  · simp only [LState.next, Fin.append_right, degree_neg]
+    rcases j with _ | j
+    · simp
+    · exact (degree_C_mul_X_pow_le _ _).trans_lt (by exact_mod_cast Nat.lt_succ_self j)
+
+/-- **One primitive round, backward.** -/
+theorem primRound_bwd (η₀ b : k) {m : ℕ} (S : LState k m) (j : ℕ) (ans : ParamRdeAns k S.M)
+    (hchk : ans.Check b (S.query j)) (c : Fin m → k) (p : k[X]) :
+    RelP η₀ b (S.next η₀ j ans) j c p → RelP η₀ b S (j + 1) c p := by
+  have hQsum : ∀ (e : Fin S.M → k) (d : Fin ans.r → k),
+      ∑ l, C (Fin.append e d l) * (S.next η₀ j ans).Q l =
+        ∑ l, C (e l) * S.Q l - C (∑ l, e l * S.query j l) * X ^ j -
+          C (η₀ * j * ∑ x, d x * ans.f x) * X ^ (j - 1) := by
+    intro e d
+    simp only [LState.next, Fin.sum_univ_add, Fin.append_left, Fin.append_right, mul_sub,
+      Finset.sum_sub_distrib, mul_neg, Finset.sum_neg_distrib, LState.query]
+    rw [sum_C_mul_C_mul_X_pow, Finset.mul_sum, map_sum, map_sum, Finset.sum_mul, Finset.sum_mul]
+    have : ∀ x, C (d x) * (C (η₀ * ↑j * ans.f x) * X ^ (j - 1)) =
+        C (η₀ * ↑j * (d x * ans.f x)) * X ^ (j - 1) := fun x => by
+      rw [← mul_assoc, ← map_mul]; congr 2; ring
+    rw [Finset.sum_congr rfl fun x _ => this x]
+    ring
+  have hPsum : ∀ (e : Fin S.M → k) (d : Fin ans.r → k),
+      ∑ l, C (Fin.append e d l) * (S.next η₀ j ans).P l =
+        ∑ l, C (e l) * S.P l + C (∑ x, d x * ans.f x) * X ^ j := by
+    intro e d
+    simp only [LState.next, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+    rw [sum_C_mul_C_mul_X_pow]
+  have hmono : ∀ a : k, (𝒟 (C η₀)) (C a * X ^ j) + C b * (C a * X ^ j) =
+      C (a′ + b * a) * X ^ j + C (η₀ * j * a) * X ^ (j - 1) := fun a => by
+    rw [Rde.implicitDeriv_C_mul_X_pow]; simp only [map_add, map_mul]; ring
+  rintro ⟨e', he', hemb, hrows, p'', hp''d, hD, rfl⟩
+  obtain ⟨e, d, rfl⟩ : ∃ e d, e' = Fin.append e d := ⟨_, _, Fin.append_castAdd_natAdd.symm⟩
+  obtain ⟨he, hd⟩ := (isConstVec_append e d).mp he'
+  obtain ⟨hrows', hA⟩ := (rowsSat_next S.rows ans.A e d).mp hrows
+  set y := ∑ x, d x * ans.f x
+  have hy := ParamRdeAns.sound b (S.query j) ans hchk e d he hd hA
+  refine ⟨e, he, fun i => by simpa [LState.next] using hemb i, hrows', C y * X ^ j + p'', ?_, ?_,
+    ?_⟩
+  · refine (degree_add_le _ _).trans_lt (max_lt ((degree_C_mul_X_pow_le _ _).trans_lt ?_) ?_)
+    · exact_mod_cast Nat.lt_succ_self j
+    · exact hp''d.trans (by exact_mod_cast Nat.lt_succ_self j)
+  · have hm := hmono y
+    erw [hQsum] at hD
+    rw [map_add, mul_add]
+    rw [hy] at hm
+    linear_combination hm + hD
+  · erw [hPsum]; ring
 
 end Risch.P11b
