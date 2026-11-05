@@ -110,7 +110,7 @@ theorem rdeFromParam_sol {n : ℕ} {T : Tower n} (P : BelowP T)
   have hspec := Risch.Linear.solve_spec ans.s ans.r Am u
   cases hs : Risch.Linear.solveSel (Rat.castHom (Lvl n)) ToRat.toRat? ans.s ans.r
       (Risch.Linear.Arr.ofMatrix Am) (Array.ofFn u) with
-  | inr y' => rw [hs] at h; dsimp only at h; split_ifs at h <;> cases h
+  | inr y' => rw [hs] at h; dsimp only at h; split_ifs at h
   | inl x =>
     rw [hs] at h
     dsimp only at h
@@ -251,5 +251,106 @@ theorem runUW_cited (orc : ElemOracleFam) : ∀ {n : ℕ} (T : Tower n) (f : Lvl
       split_ifs at h'
       cases h'
       exact mem_flat_cited orc b0 _ hrs
+
+section Sound
+
+variable (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+
+set_option maxHeartbeats 4000000 in
+/-- **The run's `no` and `undecided` are sound**, by induction on the tower. -/
+theorem runUW_sound (orc : ElemOracleFam) (hc : OracleCorrectAll orc) :
+    ∀ {n : ℕ} (T : Tower n), IsRegularTower T → ∀ f : Lvl n,
+      (runUW orc T f = .no → letI : Differential (MO C n) := ⟨MD C T⟩
+        ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)) ∧
+      (∀ qs, runUW orc T f = .undecided qs → qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+        letI : Differential (MO C n) := ⟨MD C T⟩
+        ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)))
+  | 0, .base, hreg, f => by
+    refine ⟨fun h => ?_, fun qs h => absurd h (ofRunResG_NU _ _)⟩
+    change ofRunResG (runX .base f) = _ at h
+    cases hr : runX .base f <;> rw [hr] at h <;> simp only [ofRunResG] at h <;> try cases h
+    exact runX_no .base trivial hreg f hr C
+  | _, .snoc T' (.log u hu), hreg, f => by
+    rename_i n
+    have hreg' := IsRegularTower.of_snoc hreg
+    by_cases hL : T'.isLogB = true
+    · have hT : (T'.snoc (.log u hu)).IsLogTower := (Tower.isLogB_iff T').mp hL
+      have e : runUW orc (T'.snoc (.log u hu)) f = ofRunResG (runX (T'.snoc (.log u hu)) f) := by
+        show (if T'.isLogB then _ else _) = _
+        rw [if_pos hL]
+      rw [e]
+      refine ⟨fun h => ?_, fun qs h => absurd h (ofRunResG_NU _ _)⟩
+      cases hr : runX (T'.snoc (.log u hu)) f <;> rw [hr] at h <;> simp only [ofRunResG] at h <;>
+        try cases h
+      exact runX_no _ hT hreg f hr C
+    · have e : runUW orc (T'.snoc (.log u hu)) f =
+          stepLogW T' u hu (drvs orc T').li (runUW orc T') f := by
+        show (if T'.isLogB then _ else _) = _
+        rw [if_neg hL]
+      rw [e]
+      have hLI : ∀ α qs, (drvs orc T').li α (T'.D u / u) = some (.no, qs) →
+          (∀ q ∈ qs, ¬ q.Holds) →
+          letI : Differential (MO C n) := ⟨MD C T'⟩
+          ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n α = b′ + c * emb C n (T'.D u / u) := by
+        intro α qs h
+        have := drvs_li_spec C orc hc T' hreg' α (T'.D u / u)
+        rw [h] at this
+        exact this
+      exact stepLogW_sound T' u hu C hreg (drvs orc T').li hLI (runUW orc T')
+        (fun a h => (runUW_sound orc hc T' hreg' a).1 h)
+        (fun a qs h => (runUW_sound orc hc T' hreg' a).2 qs h) f
+  | _, .snoc T' (.exp b0), hreg, f => by
+    rename_i n
+    have hreg' := IsRegularTower.of_snoc hreg
+    by_cases hL : (T'.snoc (.exp b0)).isLogBelowExpB = true
+    · have hT := (isLogBelowExpB_iff _).mp hL
+      have e : runUW orc (T'.snoc (.exp b0)) f = runUcoreWith orc (T'.snoc (.exp b0)) f := by
+        show (if (T'.snoc (.exp b0)).isLogBelowExpB then _ else _) = _
+        rw [if_pos hL]
+      rw [e]
+      refine ⟨fun h => runUcoreWith_no orc hc.toOracleCorrect C _ hT hreg f h, fun qs h => ?_⟩
+      obtain ⟨hne, hcond⟩ := runUcoreWith_undecided orc hc.toOracleCorrect C _ hT hreg f qs h
+      exact ⟨hne, fun hq => hcond fun q hq' hg => hq q hq' (PLDQ.holds_of_good hg)⟩
+    · have e : runUW orc (T'.snoc (.exp b0)) f =
+          stepExpR T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f := by
+        show (if (T'.snoc (.exp b0)).isLogBelowExpB then _ else _) = _
+        rw [if_neg hL]
+      rw [e]
+      have hP := (drvs_spec C orc hc T' hreg').1
+      have hrno : ∀ g g', rdeFromParam (drvs orc T').param g g' = .no →
+          letI : Differential (MO C n) := ⟨MD C T'⟩
+          ¬ ∃ y : MO C n, y′ + emb C n g * y = emb C n g' := by
+        intro g g' h
+        have := rdeFromParam_spec T' hreg' C _ hP g g'
+        rw [h] at this
+        exact this
+      have hrund : ∀ g g' qs, rdeFromParam (drvs orc T').param g g' = .undecided qs →
+          qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) → letI : Differential (MO C n) := ⟨MD C T'⟩
+            ¬ ∃ y : MO C n, y′ + emb C n g * y = emb C n g') := by
+        intro g g' qs h
+        have := rdeFromParam_spec T' hreg' C _ hP g g'
+        rw [h] at this
+        exact this
+      exact stepExpR_sound T' b0 C hreg _ hrno hrund (runUW orc T')
+        (fun a h => (runUW_sound orc hc T' hreg' a).1 h)
+        (fun a qs h => (runUW_sound orc hc T' hreg' a).2 qs h) f
+
+/-- **The run's `no` is sound** (statements v4 `runUW_no`). -/
+theorem runUW_no (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ} (T : Tower n)
+    (hreg : IsRegularTower T) (f : Lvl n) (h : runUW orc T f = .no) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f) :=
+  (runUW_sound C orc hc T hreg f).1 h
+
+/-- **The run's `undecided` is sound** (statements v4 `runUW_undecided`). -/
+theorem runUW_undecided (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T))
+    (h : runUW orc T f = .undecided qs) :
+    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)) :=
+  (runUW_sound C orc hc T hreg f).2 qs h
+
+end Sound
 
 end Risch.P11b
