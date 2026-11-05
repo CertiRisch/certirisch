@@ -2,6 +2,7 @@ import Risch.P11b.Spec.ExpTotal
 import Risch.P11b.Spec.ExpLI
 import Risch.Exp.Spec.LogLevelDriverSpec
 import Risch.P11b.Spec.LiReduce
+import Risch.P11b.Spec.PrimLevel
 
 /-!
 # P11b: the parametric drivers answer (S2, `drvs_param_ne_none`)
@@ -218,5 +219,161 @@ theorem liFront_back (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K) {m : ℕ} (g 
   linear_combination heq
 
 end LI
+
+section Prim
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K] {Q : Type}
+
+/-- ParamRdeNormalDenominator's `h` at a primitive level is never `0`. -/
+theorem ppH_ne_zero (f : Frac K) {m : ℕ} (g : Fin m → Frac K) : ppH f g ≠ 0 := by
+  obtain ⟨hx0, -⟩ := pm_hExecG (RingHom.id K) f.1.den (ppE g) f.1.den_ne_zero (lcmL_ne_zero _)
+  exact monicP_ne_zero hx0
+
+/-- `intLimFrom` answers when LimitedIntegrate answers without `.fail`. -/
+theorem intLimFrom_isSome (li : K → K → Option (LIAnswer K × List Q))
+    (hli : ∀ α β, ∃ r qs, li α β = some (r, qs) ∧ r ≠ .fail) (α η₀ : K) :
+    ∃ r, intLimFrom li α η₀ = some r := by
+  obtain ⟨r, qs, hr, hf⟩ := hli α η₀
+  unfold intLimFrom
+  rw [hr]
+  rcases r with ⟨z, c⟩ | _ | _
+  · dsimp only
+    split
+    · split_ifs <;> exact ⟨_, rfl⟩
+    · exact ⟨_, rfl⟩
+  · exact ⟨_, rfl⟩
+  · exact absurd rfl hf
+
+variable {k : Type*} [Field k] [CharZero k] [Differential k] [DecidableEq k] (φ : K →+* k)
+
+local notation "φk" => algebraMap k[X] (RatFunc k)
+
+/-- **The primitive front end is sound backward** (`CoreBack`, p.219 read backward): with
+`y = p/h`, `a·Dp + b·p = dₙh²·(Dy + f·y)` and `Gᵢ = dₙh²·gᵢ`. -/
+theorem primFront_back (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K) (f : Frac K) {m : ℕ}
+    (g : Fin m → Frac K) (N : ℕ) :
+    CoreBack φ (Kind.prim.tp η₀) f g ⟨ppA f g, ppB η₀ f g, ppG f g, ppH f g, N⟩ := by
+  have hpη : pm φ (Kind.prim.tp η₀) = Polynomial.C (φ η₀) := by simp [Kind.tp, pm_C]
+  intro c p hsol
+  obtain ⟨hc, heq⟩ := hsol
+  simp only [hpη] at heq ⊢
+  have hd0 : pm φ f.1.den ≠ 0 := (pm_eq_zero_iff φ _).not.mpr f.1.den_ne_zero
+  have hh0 : pm φ (ppH f g) ≠ 0 := (pm_eq_zero_iff φ _).not.mpr (ppH_ne_zero f g)
+  have hhk : φk (pm φ (ppH f g)) ≠ 0 := RatFunc.algebraMap_ne_zero hh0
+  have hdk : φk (pm φ f.1.den) ≠ 0 := RatFunc.algebraMap_ne_zero hd0
+  refine (normalDenom_eq_iff (Polynomial.C (φ η₀)) (psiF φ f)
+    (∑ i, algebraMap k (RatFunc k) (c i) * psiF φ (g i)) (φk p / φk (pm φ (ppH f g)))
+    hd0 hh0).mpr ?_
+  have hyh : φk p / φk (pm φ (ppH f g)) * φk (pm φ (ppH f g)) = φk p := by field_simp
+  have hb : φk (pm φ f.1.den * pm φ (ppH f g)) * psiF φ f -
+      φk (pm φ f.1.den * Differential.implicitDeriv (Polynomial.C (φ η₀)) (pm φ (ppH f g))) =
+      φk (pm φ (ppB η₀ f g)) := by
+    rw [ppB, pm_sub, pm_mul, pm_mul, pm_polyDM φ hD, pm_C, psiF_apply, rm_eq]
+    simp only [map_mul, map_sub]
+    field_simp
+  have hG : ∀ i, rm φ (ppG f g i) = φk (pm φ f.1.den * pm φ (ppH f g) ^ 2) * psiF φ (g i) := by
+    intro i
+    rw [ppG, rm_eq, psiF_apply, rm_eq]
+    simp only [pm_mul, pm_pow, map_mul, map_pow]
+    ring
+  rw [hyh, hb, show pm φ f.1.den * pm φ (ppH f g) = pm φ (ppA f g) by rw [ppA, pm_mul], heq]
+  simp only [hG, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- **The primitive level's front end and core answer** (S2 at a primitive level, before weak
+normalization), given LimitedIntegrate and P9b one level down that answer, and a level below
+that answers with checked answers. -/
+theorem paramPrimX0_isSome (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+    (hnc : ModelNoNewConstants (pm φ (Kind.prim.tp η₀)))
+    (li : K → K → Option (LIAnswer K × List Q))
+    (hli : ∀ α β, ∃ r qs, li α β = some (r, qs) ∧ r ≠ .fail)
+    (ld : K → Option (LogDerivAns K × List Q)) (hld : ∀ α, ld α ≠ none)
+    (hldy : ∀ α z qs, ld α = some (.yes z, qs) → z ≠ 0 ∧ α = z′ / z)
+    (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
+    (hbelow : ∀ b' M rhs, ∃ a qs, below b' M rhs = some (a, qs) ∧ ansCheckX b' rhs a = true)
+    (f : Frac K) {m : ℕ} (g : Fin m → Frac K) :
+    ∃ r, paramPrimX0 η₀ li ld below f g = some r := by
+  classical
+  rw [paramPrimX0_eq_alt]
+  unfold paramPrimX0Alt
+  simp only [ppH_ne_zero f g, ↓reduceIte]
+  obtain ⟨⟨ans1, q1⟩, h1⟩ : ∃ r, ppO1 η₀ f g li = some r := by
+    unfold ppO1
+    split_ifs
+    · exact intLimFrom_isSome li hli _ _
+    · exact ⟨_, rfl⟩
+  obtain ⟨⟨ansL, qL⟩, hL⟩ : ∃ r, ppOL η₀ f g ld = some r := by
+    unfold ppOL
+    split_ifs
+    · exact Option.ne_none_iff_exists'.mp (hld _)
+    · exact ⟨_, rfl⟩
+  obtain ⟨⟨ans2, q2⟩, h2⟩ : ∃ r, ppO2 η₀ f g li ansL = some r := by
+    cases ansL with
+    | yes z =>
+      have hz : ld (ppR1 η₀ f g) = some (.yes z, qL) := by
+        unfold ppOL at hL
+        split_ifs at hL
+        · exact hL
+        · cases hL
+      have hck := hldy _ z qL hz
+      unfold ppO2
+      simp only [hck, not_true_eq_false, ↓reduceIte, ne_eq, not_false_eq_true, and_self]
+      exact intLimFrom_isSome li hli _ _
+    | no => exact ⟨_, rfl⟩
+  rw [h1, hL]
+  dsimp only
+  rw [h2]
+  dsimp only
+  have ha0 : ppA f g ≠ 0 := by
+    intro h0
+    have h1 := congrArg (pm φ) h0
+    rw [ppA, pm_mul, pm_zero] at h1
+    exact mul_ne_zero ((pm_eq_zero_iff φ _).not.mpr f.1.den_ne_zero)
+      ((pm_eq_zero_iff φ _).not.mpr (ppH_ne_zero f g)) h1
+  obtain ⟨r, hr⟩ := coreG_isSome φ hD Kind.prim η₀ below hbelow hnc f g _
+    (primFront_back φ hD η₀ f g _) ha0 (ppH_ne_zero f g)
+  rw [hr]
+  exact ⟨_, rfl⟩
+
+/-- `paramPrimX0`'s answers pass `ansCheckX` (any `K`). -/
+theorem paramPrimX0_ansCheckG (η₀ : K) (li : K → K → Option (LIAnswer K × List Q))
+    (ld : K → Option (LogDerivAns K × List Q))
+    (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
+    (f : Frac K) {m : ℕ} (g : Fin m → Frac K) (a : ParamRdeAns (Frac K) m) (qs : List Q)
+    (h : paramPrimX0 η₀ li ld below f g = some (a, qs)) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (Kind.prim.tp η₀)⟩
+    ansCheckX f g a = true := by
+  obtain ⟨-, ans1, q1, ansL, qL, ans2, q2, r, -, -, -, hr, rfl, -⟩ :=
+    paramPrimX0_eq_some η₀ f g li ld below a qs h
+  exact coreG_ansCheck Kind.prim η₀ _ below f g r.1 r.2 hr
+
+/-- **S2 at a primitive level** (`paramPrimX`: weak normalization, then `paramPrimX0`), with
+checked answers. -/
+theorem paramPrimX_isSome [FastResultant K] (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K)
+    (hnc : ModelNoNewConstants (pm φ (Kind.prim.tp η₀)))
+    (li : K → K → Option (LIAnswer K × List Q))
+    (hli : ∀ α β, ∃ r qs, li α β = some (r, qs) ∧ r ≠ .fail)
+    (ld : K → Option (LogDerivAns K × List Q)) (hld : ∀ α, ld α ≠ none)
+    (hldy : ∀ α z qs, ld α = some (.yes z, qs) → z ≠ 0 ∧ α = z′ / z)
+    (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
+    (hbelow : ∀ b' M rhs, ∃ a qs, below b' M rhs = some (a, qs) ∧ ansCheckX b' rhs a = true)
+    (f : Frac K) {m : ℕ} (g : Fin m → Frac K) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (Kind.prim.tp η₀)⟩
+    ∃ a qs, paramPrimX η₀ li ld below f g = some (a, qs) ∧ ansCheckX f g a = true := by
+  have hq0 : (weakNormWitG (CPolynomial.C η₀) (splitWit (CPolynomial.C η₀)) f).1 ≠ 0 :=
+    weakNormWitG_fst_ne_zero _ _ (fun _ hd => hd) _
+  have e : paramPrimX η₀ li ld below f g = viaWeak (CPolynomial.C η₀)
+      (weakNormWitG (CPolynomial.C η₀) (splitWit (CPolynomial.C η₀)) f).1
+      (fun f' _ g' => paramPrimX0 η₀ li ld below f' g') f g := rfl
+  have hsolve : letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+      ∀ (f' : Frac K) (M : ℕ) (g' : Fin M → Frac K), ∃ a qs,
+        paramPrimX0 η₀ li ld below f' g' = some (a, qs) ∧ ansCheckX f' g' a = true := by
+    intro f' M g'
+    obtain ⟨⟨a, qs⟩, ha⟩ := paramPrimX0_isSome φ hD η₀ hnc li hli ld hld hldy below hbelow f' g'
+    exact ⟨a, qs, ha, paramPrimX0_ansCheckG η₀ li ld below f' g' a qs ha⟩
+  rw [e]
+  exact viaWeak_isSome (Q := Q) _ _ hq0 (fun f' _ g' => paramPrimX0 η₀ li ld below f' g') hsolve f g
+
+end Prim
 
 end Risch.P11b
