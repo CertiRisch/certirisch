@@ -18,6 +18,9 @@ answer and compares it with the expected one:
 - `mixed-ex2-int`, `mixed-ex2-erf` (P11b): on `ℚ(x)(eˣ)(log x)(e^{x²})`, `∫ 2x·e^{x²}` answers `int`
   with a checked certificate and `∫ e^{x²}` answers `no` (erf). Over 20 minutes each interpreted
   (P14);
+- `mixed-eex-int` (P11b): on `ℚ(x)(eˣ)(log x)(e^{eˣ})`, `∫ eˣ·e^{eˣ}` answers `int` (P14 M3);
+- `mixed-weak-unknown` (P11b path test 6): `∫ e^{x²}` with a weak oracle answers `undecided`; every
+  cited question is the one left open, at the sites `.logDeriv` and `.pSpecialDenom`;
 - `irregular`: on the irregular tower `ℚ(x)(log x)(log x²)`, `∫ κ/(x+1)` answers
   `notElementary` (the **current, wrong** answer, as in `Test/IrregularTower.lean`; P7 must
   make it `invalidTower`, and then this expectation flips).
@@ -80,6 +83,39 @@ def kindU {n : ℕ} (T : Tower n) (f : Lvl n) : Risch.Exp.RunResU T → String
   | .internalError => "internalError" | .notYetImplemented => "notYetImplemented"
 def mixed (f : Lvl 3) : String := kindU Tq f (Risch.P11b.runUW Risch.Exp.expFam Tq f)
 
+/-- `ℚ(x)(eˣ)(log x)(e^{eˣ})` (P14 M3). -/
+def Tee : Tower 3 := Tel.snoc (.exp (Lvl.up (Lvl.t 0)))
+def mixedEE (f : Lvl 3) : String := kindU Tee f (Risch.P11b.runUW Risch.Exp.expFam Tee f)
+
+/-- **A deliberately weak oracle** (P11b path test 6): `expFam`, except that the question
+`α = −2x` at the base exp step (`j = 0`) is left `undecided`. -/
+def weakOrc : {j : ℕ} → Tower j → Lvl j → Lvl j → Risch.Exp.ExpLogDerivAns (Lvl j)
+  | 0, T, η, α => if α = -2 * x then .undecided else Risch.Exp.expFam T η α
+  | _ + 1, T, η, α => Risch.Exp.expFam T η α
+
+def siteName : Site → String
+  | .specialDenom => "sd" | .degreeBound => "db" | .cancel => "c"
+  | .pSpecialDenom => "psd" | .pDegreeBound => "pdb" | .logDeriv => "ld"
+
+/-- A cited question's provenance: the base exp step (`j = 0`, `b = x`) and `α = −2x`. -/
+def qProv {n : ℕ} {T : Tower n} (q : PLDQ T) : Bool :=
+  match q with
+  | ⟨0, _, b, _, α, _, _, _⟩ => decide (b = x) && decide (α = -2 * x)
+  | _ => false
+
+/-- **Path test 6**: `∫ e^{x²}` on `ℚ(x)(eˣ)(log x)(e^{x²})` with `weakOrc` reaches `undecided`.
+Every cited question is the left-open one (provenance), and both new sites are reached: `.logDeriv`
+(P9b at the exp level, from the log level's bound p.227) and `.pSpecialDenom` (p.221, from the
+primitive rounds (7.22) one level down). -/
+def weakUnknown (_ : Unit) : String :=
+  match Risch.P11b.runUW weakOrc Tq ψq with
+  | .undecided qs =>
+    let sites := (qs.map fun q => siteName q.site).dedup
+    if qs ≠ [] ∧ qs.all qProv ∧ "ld" ∈ sites ∧ "psd" ∈ sites then "undecided, provenance and sites ok"
+    else s!"undecided {qs.length}, prov {qs.all qProv}, sites {sites}"
+  | .no => "no" | .int _ _ _ => "int" | .internalError => "internalError"
+  | .notYetImplemented => "notYetImplemented"
+
 def liCheck (_ : Unit) : String :=
   letI : Differential (Lvl 1) := ⟨T1.D⟩
   match limitedIntegrateX T1 1 (1 / (Lvl.up x * t)) with
@@ -103,7 +139,10 @@ def checks : List Check :=
     ⟨"li-level1", fun u => liCheck u, "sol, checked", "fail"⟩,
     ⟨"irregular", fun _ => kind (risch T2i (κ / (U X + 1))), "notElementary", "invalidTower"⟩,
     ⟨"mixed-ex2-int", fun _ => mixed (2 * Lvl.up Xe * ψq), "int (cert ok? true)", "no"⟩,
-    ⟨"mixed-ex2-erf", fun _ => mixed ψq, "no", "int (cert ok? true)"⟩ ]
+    ⟨"mixed-ex2-erf", fun _ => mixed ψq, "no", "int (cert ok? true)"⟩,
+    ⟨"mixed-eex-int", fun _ => mixedEE (Lvl.up (Lvl.up (Lvl.t 0)) * Lvl.t 2), "int (cert ok? true)",
+      "no"⟩,
+    ⟨"mixed-weak-unknown", weakUnknown, "undecided, provenance and sites ok", "no"⟩ ]
 
 def parseArgs : List String → Bool × Option String
   | [] => (false, none)
