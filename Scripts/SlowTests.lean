@@ -15,6 +15,9 @@ answer and compares it with the expected one:
 - `accept-control`: the honest control `∫ Ds = ∫ 1/(x log x)` answers `integral`;
 - `li-level1`: LimitedIntegrate(`1`, `1/(x log x)`) at level 1 answers `sol`, and the solution
   satisfies `1 = Db + c/(x log x)`, `c′ = 0` (the last `#guard` of `Test/P10cF1.lean`);
+- `mixed-ex2-int`, `mixed-ex2-erf` (P11b): on `ℚ(x)(eˣ)(log x)(e^{x²})`, `∫ 2x·e^{x²}` answers `int`
+  with a checked certificate and `∫ e^{x²}` answers `no` (erf). Over 20 minutes each interpreted
+  (P14);
 - `irregular`: on the irregular tower `ℚ(x)(log x)(log x²)`, `∫ κ/(x+1)` answers
   `notElementary` (the **current, wrong** answer, as in `Test/IrregularTower.lean`; P7 must
   make it `invalidTower`, and then this expectation flips).
@@ -63,6 +66,20 @@ def T2i : Tower 2 := T1.snoc (.log X2 X2_ne)
 def U (a : Lvl 1) : Lvl 2 := Lvl.up a
 def κ : Lvl 2 := Lvl.t 1 - 2 * U t
 
+/-! P11b (ADR 0005 "P11b status 2"): an exp step over the mixed tower `ℚ(x)(eˣ)(log x)`. These
+two cases take over 20 minutes each interpreted, so they are not in `Test/` (P14). -/
+def Texp : Tower 1 := T0.snoc (.exp x)
+def Tel : Tower 2 := Texp.snoc (.log (Lvl.up x) ((_root_.map_ne_zero _).mpr (Lvl.x_ne_zero 0)))
+def Xe : Lvl 2 := Lvl.up (Lvl.up x)
+/-- `ℚ(x)(eˣ)(log x)(e^{x²})`. -/
+def Tq : Tower 3 := Tel.snoc (.exp (Xe ^ 2))
+def ψq : Lvl 3 := Lvl.t 2
+def kindU {n : ℕ} (T : Tower n) (f : Lvl n) : Risch.Exp.RunResU T → String
+  | .int v logs roots => s!"int (cert ok? {checkTowerIntegral T f (certOf v logs roots)})"
+  | .no => "no" | .undecided qs => s!"undecided {qs.length}"
+  | .internalError => "internalError" | .notYetImplemented => "notYetImplemented"
+def mixed (f : Lvl 3) : String := kindU Tq f (Risch.P11b.runUW Risch.Exp.expFam Tq f)
+
 def liCheck (_ : Unit) : String :=
   letI : Differential (Lvl 1) := ⟨T1.D⟩
   match limitedIntegrateX T1 1 (1 / (Lvl.up x * t)) with
@@ -84,7 +101,9 @@ def checks : List Check :=
   [ ⟨"accept", fun _ => kind (risch T2 s), "notElementary", "integral"⟩,
     ⟨"accept-control", fun _ => kind (risch T2 (T2.D s)), "integral", "notElementary"⟩,
     ⟨"li-level1", fun u => liCheck u, "sol, checked", "fail"⟩,
-    ⟨"irregular", fun _ => kind (risch T2i (κ / (U X + 1))), "notElementary", "invalidTower"⟩ ]
+    ⟨"irregular", fun _ => kind (risch T2i (κ / (U X + 1))), "notElementary", "invalidTower"⟩,
+    ⟨"mixed-ex2-int", fun _ => mixed (2 * Lvl.up Xe * ψq), "int (cert ok? true)", "no"⟩,
+    ⟨"mixed-ex2-erf", fun _ => mixed ψq, "no", "int (cert ok? true)"⟩ ]
 
 def parseArgs : List String → Bool × Option String
   | [] => (false, none)

@@ -4008,6 +4008,70 @@ solution found checks.
    `rfl` (H-2).
 4. The stage statements and their proofs, then the headlines for sign-off.
 
+## P11b status 2 (2026-11-05): drivers on every tower, the mixed-tower run, profile
+
+Still executable bodies only; proofs are owed (decision 8).
+
+**Added** (`Risch/P11b/Exec.lean`):
+- **The core** `coreG` is generic in the level kind:
+  - exp rounds (7.23), decoupled;
+  - primitive rounds (7.22) with `b ≠ 0`, using P9's `LStateX.next`;
+  - NoCancel1 (p.234) for either derivation.
+- **`paramPrimX`**: the parametric RDE at a log level for any `f`. Its bound (p.227) uses
+  LimitedIntegrate and P9b one level down, both 3-valued.
+- **`logDeriv3`**: P9b at every level (decision 5). At an exp level the remainder is the element
+  form one level down, citing `.logDeriv` when undecided.
+- **`drvs`**: the per-level drivers. LimitedIntegrate is P10's on log towers (decision 2) and
+  LimitedIntegrateReduce at exp levels (M-2).
+- **`ippLoop3`**: the 3-valued IPP (decision 7).
+- **`stepLogW`**: a log step over a non-log level.
+- **`rdeFromParam`, `stepExpR`**: the exp step's coefficient RDEs from the parametric driver (H-3).
+- **`runUW`**: the run on every tower.
+  - On log towers it is `runX`; on P11a towers it is `runUcoreWith`, so there is no regression by
+    construction.
+  - **It never answers `notYetImplemented`** (there is no such branch).
+
+**Tests:**
+- `Test/P11bParamPrim.lean` (about 15 s): nine log-level equations.
+- `Test/P11bMixed.lean` (about 375 s, timed 900 s): on `ℚ(x)(eˣ)(log x)`, four integrals certified
+  and `∫ eˣ log x` `no` (Ei).
+  - The exp step `xˣ` over it: `∫ xˣ` `no`.
+  - P9b at an exp level, six cases. One expectation was mine and wrong:
+    `1/(eˣ+1) = D(eˣ/(eˣ+1))/(eˣ/(eˣ+1))` is a log-derivative. That was fixed before the first
+    commit, so rule 14 does not apply.
+  - These were the draft's planned path tests 1, 2, 5 and 7.
+
+**The mixed-tower run and its profile** (lead, 2026-11-05):
+- The first full run (`Tel` cases and two exp steps over `Tel`) took about 15 minutes and was
+  correct. The cases on `Tel` take 14–25 s each; the exp steps over `Tel` are the slow part.
+- `perf` attributes the time mostly to the IR interpreter (`eval_body`, `call`, the symbol-cache
+  lookups). There are no big-integer routines among the top samples, so this is not coefficient
+  swell.
+- A native build is about 6× faster, but still slow: the parametric RDE at `Tel`'s log level in
+  `Lvl 2`. This is the reference algorithm's known cost (risk D3), recorded as P14 M1–M6
+  (`notes/p14-slow-inputs.md`).
+- The interpreted path test keeps the smallest exp step over `Tel`, M2 (`∫ xˣ`).
+
+**Opt-in compiled runner** (`lake exe slowtests`, not in CI), run once natively:
+
+| check | input | expected | result | native time |
+|---|---|---|---|---|
+| `mixed-ex2-int` | `ℚ(x)(eˣ)(log x)(ψ = e^{x²})`, `∫ 2x·ψ` | `int` (cert checked) | PASS | 311 s |
+| `mixed-ex2-erf` | same, `∫ ψ` | `no` (erf) | PASS | 281 s |
+| (the four P10c checks) | | | PASS | 0.5–1.1 s each |
+
+The negative control, `slowtests --wrong --only mixed-ex2-erf`, reports FAIL and exits 1. Both
+cases take over 1200 s interpreted.
+
+**Still owed:**
+- the body equations by `rfl` (`runUW` against the draft's `runUWith'` shape) and `risch'`;
+- every stage statement and proof (spanning of each new stage, `paramExp_questions`, the oracle on
+  all towers `expLogDerivX_correct_all`);
+- the headlines for sign-off;
+- the planned path tests 3, 4 and 6 through `runUW`. They are reached directly so far
+  (`Test/P11bParamExp.lean` hits the p.221 and p.229 questions); a cited question surviving to
+  `unknown` on the new class is not yet tested.
+
 ## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
 
 Review: `notes/reviews/2026-11-05-p11a.md`. Lead's decisions: M-1 cheap candidates; M-2 recorded
