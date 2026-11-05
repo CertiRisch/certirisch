@@ -72,6 +72,7 @@ import Risch.P11b.Spec.ExpFrontExec
 import Risch.P11b.Spec.ExpLevel
 import Risch.P11b.Spec.PrimFront
 import Risch.P11b.Spec.PrimLevel
+import Risch.P11b.Spec.BaseLevel
 import Risch.P11b.Spec.OracleM
 import Risch.P11b.Oracle
 import Risch.P11b.Spec.HOrder
