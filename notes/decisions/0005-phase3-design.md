@@ -4309,6 +4309,54 @@ warnings (exit 0); `paramExpX_eq` is proved (`rfl`).
 Next: the proofs. P11b is complete when the headlines are proved and `risch` is switched to
 `risch'`.
 
+## P11b status 4 (2026-11-05): statements v4 proved; `risch` switched
+
+Every statement of v4 (Appendix L.4) is proved, with only `propext`, `Classical.choice` and
+`Quot.sound`. `Test/P11bStatements.lean` is the signed-off file copied verbatim, each placeholder
+proof replaced by the repository lemma (37 statements; `paramExpX_eq` is `rfl` as signed off). If a
+proved lemma stops matching the signed-off text, that file stops compiling.
+
+**Where the proofs are** (`Risch/P11b/Spec/`):
+
+| statements | file(s) | how |
+|---|---|---|
+| S1 `drvs_param_spec`, S6 `drvs_li_spec`, `paramPrimX_spec` | `Drvs.lean` | one induction (`drvs_spec`): `belowBase_spec`, `paramExpX_spec`, `paramPrimX_spec'`, `liFromParam_spec`, `paramExpLI_spec` |
+| `paramExpLI_spec` | `ExpLI.lean`, `LiReduce.lean` | `liFront_spec` (Cor. 7.2.1 front) and `coreG_spans` |
+| S2 `drvs_param_ne_none`, S6b `drvs_li_total` | `CoreTotal`, `CoreBack`, `CoreSome`, `ExpTotal`, `ParamTotal`, `BaseTotal`, `DrvsTotal` | the `W` solve succeeds because every constant kernel vector of `coreG`'s rows is a true solution (`coreG_hvec`: `cRounds_bwd`, `core_steps_bwd`, LinearConstraints backward, and each front end's backward identity `CoreBack`: `expFront_back`, `primFront_back`, `liFront_back`); the step witnesses pass (`stepsWitB_spec`: measure `deg a + n`); `h ≠ 0`; an `OracleCorrectAll` `yes` passes `yesOkX`; `coeffRows_sum` at the base |
+| S8b `logDeriv3_ne_none` | `LogDeriv3Total.lean` | `stripG_ne_none`; the `yes` re-checks pass (`ld_log_check`, `ld_exp_check`) |
+| S3, S4, S7 | `QsCore.lean`, `DrvsQs.lean` | questions pass up unchanged through `coreG`, `viaWeak`, `intLimFrom`, `paramPrimX0`; new ones are `askAt` with an `undecided` answer |
+| `rdeFromParam_spec` | `RdeFromParam.lean` | as `liFromParam_spec` |
+| `stepLogW_spec`, `stepExpR_spec`, `runUW_*` | `RunW`, `RunWExp`, `RunWAll` | `ippLoop3_spec`; `stepExpR`'s case lemmas are P11a's `stepExpUWith` proofs with the RDE abstracted; `runUW_int_check`, `runUW_cited` need no hypotheses (`drvs_param_check`: every producer checks its answer at run time) |
+| `expFam_correct_all`, `trueOracle_correct_all` | `OracleAll.lean` | P11a's `expLogDerivCore_no` used `IsLogBelowExp` only to read P9b's `none` as "no"; P9b's `some .no` is a correct "no" on every tower (`logDerivO_not_some`), so P11a's proof runs on every regular tower (`expLogDerivCore_no_all`) |
+| headlines `risch'_*` | `Headlines.lean` | as P11a's, with `runUW` |
+
+**Deviations, all without changing a signed-off statement or body:**
+- `solveSel_const` (L-1) is proved in its signed-off form (array membership, no `CharZero`: it
+  follows from `ι : ℚ →+* K`). The form the drivers use is renamed `solveSel_const_vec`.
+- `DrvsTotal`'s per-level lemmas are named `drvs_*_ne`/`drvs_*_total` (Body.lean already has
+  `drvs_log_param` etc. as body equations).
+- New `Prop` definitions used only inside proofs (no statement depends on them): `CoreBack`,
+  `FinalBwd`, `RowsConstX`, `BelowQs`, `AllCited`.
+
+**The switch.** `risch` (`Risch/P11b/Switch.lean`) is now `risch'`. P11a's body is kept as
+`rischP11a` (`Risch/Exp/Driver.lean`), and `risch_eq_rischP11a` shows they agree on P11a towers.
+The headlines keep their signed-off statements:
+- `risch_sound`, `risch_cited_undecided`, `risch_unknown_sound` come from the P11b headlines,
+  on every regular tower; `risch_unknown_sound`'s `hT` is now unused.
+- `risch_ne_unknown_of_logTower`, `risch_correct_logTower`, `risch_unknown_iff` and
+  `risch_unknown_local_imp`/`_iff` are on P11a towers; they come from P11a's via
+  `risch_eq_rischP11a`.
+- New: `risch_ne_internal` (P11b's totality headline for `risch`).
+
+**Changed test expectations** (rule 14). No answer flipped between `integral` and `notElementary`.
+
+| test | input | old | new | why the new answer is correct |
+|---|---|---|---|---|
+| `Test/P10bPath.lean` | `∫ log x` on `ℚ(x)(eˣ)(log x)` | `unknown notYetImplemented` (U2) | `integral`, `v = x·log x − x`, no logs, no root sums | the `integral` constructor carries the `checkTowerIntegral` proof, and the test checks `v`; `D(x log x − x) = log x` |
+| `Test/P10cTotality.lean` | same | same | same | as above |
+
+P11a's run `runU` is unchanged (`Test/RunU.lean` still expects `notYetImplemented` there).
+
 ## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
 
 Review: `notes/reviews/2026-11-05-p11a.md`. Lead's decisions: M-1 cheap candidates; M-2 recorded
