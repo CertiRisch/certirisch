@@ -100,17 +100,40 @@ To close the `unknown` gap, two more pieces:
 
 ## 3. The hardest parts
 
-- **Thm 9.3.1 by tower descent** (recommended). This is the agent's own sketch, not Bronstein's,
-  and needs review. It is an induction on the top step.
-  - No normal poles: `ν_p(N·Dv) ≤ −2`, but `ν_p(Du/u) ≥ −1`.
-  - Log step: `v ∈ k[t]` and `u ∈ k*`. By `eq_C_mul_X_add_C_of_implicitDeriv_eq_C`, `v = c·t + v₀`
-    with `c ∈ ℚ`. Then descend, clearing `c`'s denominator, hence the radical form.
-  - Exp step: `v = q/tᵏ`. By `mem_range_of_deriv_mem_range_of_hyperexp`, `v ∈ k`. Then descend
-    with `u = w·tᵉ`.
-  - Base: `Dv = 0`.
-  - This avoids Kähler differentials, transcendence degrees and traces; algebraic steps are not
-    covered. Risch (1979, p.745) says the theorem was "originally obtained as a corollary of our
-    still unpublished general integration algorithm", which fits a descent proof.
+- **Thm 9.3.1 by tower descent** (recommended, **for constants ℚ only**). The sketch is the
+  agent's own, not Bronstein's. It was **reviewed and repaired** on 2026-11-05 (§6;
+  `notes/reviews/2026-11-05-structure-descent.md`).
+  - Statement, by induction on the top step: for a regular tower `T`, `N ≠ 0`, `u ≠ 0` and
+    `N·Dv = Du/u`, there are `r ∈ ℚⁿ` and `q ∈ ℚ` with `v + Σ rᵢθᵢ = q`.
+    - `θᵢ = tᵢ` for a log step and `bᵢ` for an exp step.
+    - The induction hypothesis quantifies over `N`, `v` and `u`.
+    - The reviewer's `structure_radical` / `Tower.theta` is the starting point for the sign-off
+      draft; neither is signed off.
+  - **No normal poles of `v`:** `ν_p(N·Dv) ≤ −2`, but `ν_p(Du/u) ≥ −1` (Thm 4.4.2(i), p.120;
+    Cor. 4.4.2(i), p.122). This is `valuation_le_one_of_eq` with `A = 0`.
+  - **No normal factors of `u`** (added on review, M-2). Now `ν_p(Du/u) ≥ 0`, while a normal
+    factor would give `−1` (Cor. 4.4.2(ii), p.122). So `u ∈ k*` at a log step and `u = w·tᵉ`
+    at an exp step. The single-`u` lemma is new work; the T7/T8 machinery is an alternative.
+  - **Log step:** `v ∈ k[t]`, and by `eq_C_mul_X_add_C_of_implicitDeriv_eq_C`, `v = c·t + v₀`
+    with `c′ = 0`.
+    - `c ∈ ℚ` needs regularity below (`IsRegularTower.of_snoc`; L-1).
+    - With `c = p/q`: `(qN)·Dv₀ = Du′/u′`, where `u′ = u^q·a^{−Np} ∈ k*`.
+    - Apply the induction hypothesis; `r_n = −c`.
+  - **Exp step** (corrected, M-1): `v = q/tᵏ`, and `v ∈ k` by
+    `mem_range_of_deriv_mem_range_of_hyperexp`.
+    - Descend with `v′ = v − (e/N)·b` and `u′ = w` (not `u = w·tᵉ`, since `tᵉ ∉ k`).
+    - Then `r_n = −e/N`. This matches Rosenlicht 1972 p.970 and T8.
+  - **Base `ℚ(x)`:** a proved step (L-2). The generic primitive lemmas with `η = 1` and
+    `hnc_base` give `v = c·x + d` and `N·c = 0`. T7 does not apply here.
+  - **Route:** refactor T7/T8 (`exists_liouville_form_log`, `_exp`) into "tracked" lemmas that
+    also return `v` in terms of `v₀`. Their proofs already compute those values. Thm 9.3.1 is
+    then a short induction on top.
+  - **Scope.** This avoids Kähler differentials, transcendence degrees and traces. It does not
+    cover algebraic steps or constants larger than ℚ: those would need a parametric induction
+    hypothesis and a ℚ-basis split (I-2). Lemma 9.3.1 is not needed on this route (I-3).
+  - No source contains a descent proof (I-4). Risch 1979 p.745 says the theorem was "originally
+    obtained as a corollary of our still unpublished general integration algorithm". That this
+    was a descent proof is **a guess**.
   - The cost is mainly the model-to-`Lvl` transfer, which the oracle proofs already exercise.
 - **Bronstein's route** goes through Rosenlicht's Thm 9.2.1 (credited on p.280; Rosenlicht 1976,
   *Pacific J. Math.* 65, not in `sources/`). It needs:
@@ -132,11 +155,11 @@ These are rough; the project's history says to widen them.
 | # | Component | Lines | Weeks |
 |---|---|---|---|
 | 1 | sign-off draft (definitions, statements, checklist) | 200–400 | 1–2 |
-| 2 | Lemma 9.3.1 | 150–300 | 0.5–1 |
-| 3 | Thm 9.3.1 by descent | 800–2,000 | 3–7 |
+| 2 | Lemma 9.3.1 (optional on the descent route, I-3) | 150–300 | 0.5–1 |
+| 3 | Thm 9.3.1 by descent (revised after review, I-1; mostly the transfer) | 400–1,200 | 2–5 |
 | 4 | Cor. 9.3.1 | 200–500 | 1–2 |
 | 5 | `checkTower`, spec, `invalidTower`, controls | 800–1,800 | 3–6 |
-| | **Regularity milestone** | **2,150–5,000** | **8.5–18** |
+| | **Regularity milestone** (with component 2) | **1,750–4,200** | **7.5–16** |
 | 6 | element-form root extraction | 500–1,200 | 2–4 |
 | 7 | provenance of `α` through the exp stages | 1,500–4,000 | 6–14 (high risk) |
 | 8 | route-R oracle replacing `undecided`; headlines | 1,000–3,000 | 4–10 |
@@ -145,7 +168,8 @@ These are rough; the project's history says to widen them.
 | 10 | optional: Thm 9.4.1 by descent, if primitive steps are added | 300–800 | 1–3 |
 
 **Suggested order:**
-1. Component 1, including a review of the descent sketch.
+1. Component 1. The descent sketch has been reviewed (§6). The sign-off draft states the
+   repaired induction statement.
 2. Components 2–5, then tag the regularity milestone. It is independent of the `unknown` work.
 3. A spike on component 7: provenance at one site, the top exp step's special denominator. If it
    fails, use Raab (radical form, plus root extraction) or keep `unknown`.
@@ -369,3 +393,31 @@ form (2) for the `unknown` iff. It does **not** separate (1) from (3).
    needs `checkTower`) or works with the Liouville form directly.
 3. Test the procedure by hand on the §10 and §12 controls (`Test/UnknownIffControl.lean`) and on
    the M-1 input before writing Lean.
+
+## 6. Review of the descent sketch (2026-11-05)
+
+A fresh-context reviewer checked §3's sketch against:
+- Bronstein Ch. 9 (page images of pp.282–283), Ch. 4 (pp.120, 122) and Ch. 5 (pp.130–131);
+- Rosenlicht 1972 (pp.966–967, 969–970);
+- Risch 1979 (pp.744–750);
+- Singer's commentary in Raab–Singer (pp.23–25).
+
+The report, verbatim, with resolutions: `notes/reviews/2026-11-05-structure-descent.md`.
+
+- **Verdict:** correct strategy, with repairs. It is Rosenlicht's Liouville descent with `a = 0`,
+  keeping track of `v`.
+- **Findings:**
+  - Two Medium findings, both repaired in §3: the exp step's descent (M-1) and the missing
+    `u`-side step (M-2).
+  - Four Low: `c ∈ ℚ` needs regularity (L-1); the base case must be proved (L-2); no induction
+    statement (L-3); a page error in a docstring (L-4).
+  - Four Info: the estimate (I-1); constants ℚ only (I-2); Lemma 9.3.1 not needed (I-3); no
+    source has a descent proof (I-4).
+- **Open:** L-4 needs a Lean docstring change (`Risch/Monomial/Valuation.lean`, Cor. 4.4.2 is on
+  p.122, not p.120). It goes into the next Lean commit.
+- **Not checked by the reviewer:**
+  - Rosenlicht 1976, Epstein–Caviness and Rothstein–Caviness are not local;
+  - no `#check` was run;
+  - the transfer was not prototyped.
+- **The milestone itself is not started.** Its definitions (`Tower.theta`, the tower forms of
+  Thm/Cor. 9.3.1) need sign-off first.
