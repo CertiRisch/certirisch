@@ -71,6 +71,9 @@ def row (o : ElemOracleFam) : List String :=
 -- decisive oracles: never `undecided`
 #guard row noFam == ["int", "no", "no", "int", "int", "int"]
 #guard row completeNo == ["int", "no", "no", "int", "int", "int"]
+-- **A dropped consultation** (P11-iff (b)): on `∫ (2x+1)·eˣ·e^{x²}` the run does consult (a false
+-- `yes` changes its answer, below), yet with every answer `undecided` it still answers `int`: the
+-- pending question is dropped because a checked solution was found (`finishWith`).
 -- degenerate witnesses: rejected by the stages' checks (`internalError`), never a wrong answer
 #guard row zeroWit == ["int", "no", "internalError", "internalError", "int", "int"]
 #guard row wrongYes == ["int", "no", "internalError", "internalError", "int", "int"]

@@ -294,15 +294,11 @@ theorem runUWith_decided (orc : ElemOracleFam) (hd : OracleDecisive orc) {n : �
 
 /-! ## P11-iff -/
 
-/-- **P11-iff** (signed off, global form). On a regular P11a tower, `∫ f` is elementary (new
-constants allowed, in any realization) **iff** the run, with every consultation of the
-element-form oracle answered truthfully, answers `int`. The hypothesis `h` (`risch` answered
-`unknown`, citing `qs`) is where the statement carries information: the other answers of `risch`
-are decided already (`risch_sound`). -/
-theorem risch_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
-    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
-    (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
-    (h : risch T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+/-- **The true-oracle run decides `∫ f`** (for every `f`; P11-iff without its `unknown`
+hypothesis). -/
+theorem runUWith_trueOracle_int_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C]
+    [Field L] [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (hreg : IsRegularTower T) (f : Lvl n) (ρ : Realization T C L) :
     HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
       ∃ v logs roots, runUWith trueOracle T f = .int v logs roots := by
   constructor
@@ -318,5 +314,39 @@ theorem risch_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] 
     | notYetImplemented => exact absurd hr h2
   · rintro ⟨v, logs, roots, hr⟩
     exact (integral_holds _ (runUWith_int_check trueOracle T f v logs roots hr) ρ).anyConstants
+
+/-- **P11-iff** (signed off, global form). On a regular P11a tower, `∫ f` is elementary (new
+constants allowed, in any realization) **iff** the run, with every consultation of the
+element-form oracle answered truthfully, answers `int`. The hypothesis `h` (`risch` answered
+`unknown`, citing `qs`) is where the statement carries information: the other answers of `risch`
+are decided already (`risch_sound`). -/
+theorem risch_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (_h : risch T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUWith trueOracle T f = .int v logs roots :=
+  runUWith_trueOracle_int_iff T hT hreg f ρ
+
+/-- **Where `risch`'s run decides, the true-oracle run gives the same kind of answer** (proposed
+for P11-iff (b); from soundness and `runUWith_trueOracle_int_iff`). -/
+theorem trueOracle_agree_of_decided {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (hreg : IsRegularTower T) (f : Lvl n) :
+    ((∃ v logs roots, runU T f = .int v logs roots) →
+      ∃ v logs roots, runUWith trueOracle T f = .int v logs roots) ∧
+    (runU T f = .no → runUWith trueOracle T f = .no) := by
+  obtain ⟨L, _, _, _, ⟨ρ⟩⟩ := exists_realization T hreg (AlgebraicClosure ℚ)
+  have hiff := runUWith_trueOracle_int_iff T hT hreg f ρ
+  refine ⟨fun ⟨v, logs, roots, hr⟩ => hiff.mp
+    (integral_holds _ (runU_int_check T f v logs roots hr) ρ).anyConstants, fun hr => ?_⟩
+  have hne : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) :=
+    transfer_negative hreg ρ f (runU_no T hT hreg f _ hr)
+  obtain ⟨h1, h2⟩ := runUWith_total trueOracle trueOracle_correct T hT hreg f
+  cases ht : runUWith trueOracle T f with
+  | int v logs roots => exact absurd (hiff.mpr ⟨v, logs, roots, ht⟩) hne
+  | no => rfl
+  | undecided qs' => exact absurd ht (runUWith_decided trueOracle trueOracle_decisive T f qs')
+  | internalError => exact absurd ht h1
+  | notYetImplemented => exact absurd ht h2
 
 end Risch.Exp
