@@ -3960,6 +3960,14 @@ confirms that the names exist; by H-2 the provenance rows hold only once the bod
 
 **P11b stops here, for the lead's sign-off** (decisions 1–8; statements after the bodies).
 
+**Lead's decisions (2026-11-05).**
+- **Signed off:** decisions 1–5 as recommended (v1) and decisions 6–8 (v2).
+- **Order of work:** implement the bodies, then bring the statements for sign-off once provenance
+  holds by definition (the body equations by `rfl`, decision 8).
+- **Internal checkpoint (the lead's addition).** First get one log level above an exp level
+  working end to end, then generalize. The checkpoint is a path test through `paramRdeX` on a
+  tower such as `ℚ(x)(eˣ)(log(eˣ+1))`; report briefly when it passes.
+
 ## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
 
 Review: `notes/reviews/2026-11-05-p11a.md`. Lead's decisions: M-1 cheap candidates; M-2 recorded
