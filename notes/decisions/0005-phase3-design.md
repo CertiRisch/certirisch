@@ -3968,6 +3968,46 @@ confirms that the names exist; by H-2 the provenance rows hold only once the bod
   working end to end, then generalize. The checkpoint is a path test through `paramRdeX` on a
   tower such as `ℚ(x)(eˣ)(log(eˣ+1))`; report briefly when it passes.
 
+## P11b status 1 (2026-11-05): executable bodies, the checkpoint passes
+
+Branch `p11b`, file `Risch/P11b/Exec.lean`. These are executable bodies only. Every parametric
+answer is checked at run time (`ansCheckX`, the sound direction of `ParamRdeAns.sound`). The
+spanning direction and the stage statements are owed, per decision 8.
+
+**The lead's checkpoint passes** (`Test/P11bCheckpoint.lean`, about 145 s, 4.5 GB peak; timed):
+- Tower `ℚ(x)(eˣ)(t = log(eˣ+1))`; run `stepLogExpX` (P10's stages, IPP with `limIntExpX`, then
+  `runU` one level down).
+- Six integrals are certified by `checkTowerIntegral`.
+- Two non-elementary inputs (polylogarithms) answer `no`.
+- Eight limited integrations at the exp level check.
+
+**Bodies written:**
+
+| body | source | notes |
+|---|---|---|
+| `baseParamX` | ParamRdeNormalDenominator p.219, ParamRdeBoundDegreeBase p.228 | parametric RDE on `ℚ(x)` for **any** `f`. Departure: no SPDE. With `y = Σ dₑxᵉ/h`, `e ≤ n`, the equation is one linear system over `ℚ`, the coefficient rows of `E·(Dy + fy − Σ cᵢgᵢ)`. Spanning rests only on `h` (Thm 7.1.1) and `n` (Lemma 6.3.1 / p.228) |
+| `viaWeak`, `baseParamW` | Thm 6.1.1, Thm 7.1.1's hypothesis | `z = q·y`; the answer maps back as `(fⱼ/q, A, W/q)`. Test: `Dy + (2/x)y = 0` has `1/x²` only after weak normalization (positive test and negative control) |
+| `liReduceExp` | LimitedIntegrateReduce p.248, Cor. 7.2.1 (ii) | `h_n`, `h_s = tᵏ`, `N = deg h_n + k + max(0, −μ)` (`δ(t) = 1`). No question (M-2) |
+| `paramExpX0`, `paramExpX` | p.219, ParamRdeSpecialDenomExp p.221, ParamRdeBoundDegreeExp p.229 | the questions are `askAt T' b0 α .pSpecialDenom n` and `… .pDegreeBound n`, with the stage's `α` and "no" bound, asked only on `undecided`. `paramExpX` adds weak normalization (`weakNormWit`) |
+| `expCore` | LinearConstraints p.223, ParSPDE p.231 (P9's `stepsWit`), NoCancel1 p.234 (`noCancel1Exp`), cancellation (7.23) p.241 (`expRounds`, `nextExp`) | at an exp level `(7.23)` decouples: `D(qⱼtʲ) + b₀qⱼtʲ = (Dqⱼ + (b₀ + jη₀)qⱼ)tʲ`, one parametric RDE per `j` one level down (`below`), with no coupling to `tʲ⁻¹` |
+| `limIntExpX`, `stepLogExpX` | Cor. 7.2.1; Thm 5.8.1 (IPP) | a cited question in limited integration gives `fail` for now (decision 7's 3-valued IPP is owed) |
+| `Site` | L-2 | gains `pSpecialDenom`, `pDegreeBound`, `logDeriv` |
+
+`Test/P11bParamExp.lean` (about 15 s) runs `paramExpX` on eleven equations over `ℚ(x)(eˣ)`: the
+special-denominator question (`Dy + y = 1/θ`, `y = x/θ`), the degree-bound question
+(`Dy − y = θ`, `y = xθ`), NoCancel1 (`Dy + θy = θ`), the rounds, and two no-solution cases. Every
+solution found checks.
+
+**Owed, in order:**
+1. The parametric RDE with general `f` at log levels (row 5: an exp level above a log level, as in
+   `ℚ(x)(log x)(eˣ)(…)`). This is the primitive bound p.227 with its oracles, and the primitive
+   cancellation rounds with `b ≠ 0`.
+2. The 3-valued IPP and limited integration (decision 7, `LimInt3`), P9b at an exp level
+   (`logDeriv3With`, site `.logDeriv`, decision 5), `rdeLog3` and `rdeDWith'` (H-3).
+3. `paramRdeXWith` over every level kind, and `runUWith'` / `risch'` with the body equations by
+   `rfl` (H-2).
+4. The stage statements and their proofs, then the headlines for sign-off.
+
 ## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
 
 Review: `notes/reviews/2026-11-05-p11a.md`. Lead's decisions: M-1 cheap candidates; M-2 recorded

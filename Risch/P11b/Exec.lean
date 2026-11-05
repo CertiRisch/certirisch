@@ -75,6 +75,30 @@ def coeffRows {N : ℕ} (v : Fin N → RatFn K) : Poly K × List (Fin N → K) :
 
 end Helpers
 
+/-! ## Weak normalization of `f` (Thm 7.1.1's hypothesis; Thm 6.1.1) -/
+
+section Weak
+
+variable {K : Type} [Field K] [DecidableEq K] [Differential K] {Q : Type}
+
+/-- **Solving through a weak normalizer `q`**: with `f' = f − Dq/q`, `y` solves
+`Dy + f·y = Σ cᵢ·gᵢ` iff `z = q·y` solves `Dz + f'·z = Σ cᵢ·(q·gᵢ)`. An answer `(fⱼ, A, W)` of the
+second gives `(fⱼ/q, A, W/q)` for the first (the checked identity divides by `q`). -/
+def viaWeak (tp : Poly K) (q : Poly K)
+    (solve : Frac K → {m : ℕ} → (Fin m → Frac K) → Option (ParamRdeAns (Frac K) m × List Q))
+    (f : Frac K) {m : ℕ} (g : Fin m → Frac K) : Option (ParamRdeAns (Frac K) m × List Q) :=
+  letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+  let qf : Frac K := Run.ofP q
+  if qf = 0 then none else
+  if q = 1 then solve f g else
+  match solve (f - (qf)′ / qf) (fun i => qf * g i) with
+  | none => none
+  | some (a, qs) =>
+    let ans : ParamRdeAns (Frac K) m := ⟨a.r, fun j => a.f j / qf, a.s, a.A, fun l => a.W l / qf⟩
+    if ansCheckX f g ans then some (ans, qs) else none
+
+end Weak
+
 /-! ## The base level `ℚ(x)`: the parametric RDE for any `f` -/
 
 section Base
@@ -122,6 +146,14 @@ def baseParamX {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) : Option (Param
     ⟨nB + 1, basis, cr.2.length, fun l j => Frac.C (cr.2.get l j),
       fun l => Frac.mk ⟨CPolynomial.X ^ (l : ℕ), cr.1, hE⟩⟩
   if ansCheckX f g ans then some ans else none
+
+/-- **`baseParamX` after weak normalization** (Thm 6.1.1 with `Dx = 1`; every irreducible is
+normal). -/
+def baseParamW {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) : Option (ParamRdeAns (Frac ℚ) m) :=
+  letI : Differential ℚ := ⟨0⟩
+  let q := (weakNormWitG (CPolynomial.C 1) (splitWit (CPolynomial.C 1)) f).1
+  (viaWeak (Q := Unit) (CPolynomial.C 1) q (fun f' _ g' => (baseParamX f' g').map fun a => (a, []))
+    f g).map Prod.fst
 
 end Base
 
@@ -266,7 +298,7 @@ abbrev BelowP (T' : Tower n) : Type :=
   Lvl n → (M : ℕ) → (Fin M → Lvl n) → Option (ParamRdeAns (Lvl n) M × List (PLDQ T'))
 
 /-- The base level's `below` (it asks nothing). -/
-def belowBase : BelowP Tower.base := fun f _ g => (baseParamX f g).map fun a => (a, [])
+def belowBase : BelowP Tower.base := fun f _ g => (baseParamW f g).map fun a => (a, [])
 
 /-- The `t`-adic order of `num/tᵏ` (`none` for `0`). -/
 def ordNum {K : Type} [Field K] [DecidableEq K] (num : Poly K) (k : ℕ) : Option ℤ :=
@@ -278,7 +310,7 @@ def ordNum {K : Type} [Field K] [DecidableEq K] (num : Poly K) (k : ℕ) : Optio
 Every question is `askAt T' b0 α s B` with the stage's own `α` and "no" bound `B`, asked only when
 the oracle answers `undecided` (rule 9c, P11.15). `f` must be weakly normalized (Thm 7.1.1); the
 weak normalization step is not yet included. -/
-def paramExpX (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) (below : BelowP T')
+def paramExpX0 (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) (below : BelowP T')
     {m : ℕ} (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) :
     Option (ParamRdeAns (Frac (Lvl n)) m × List (PLDQ (T'.snoc (.exp b0)))) :=
   letI : Differential (Lvl n) := ⟨T'.D⟩
@@ -343,6 +375,16 @@ def paramExpX (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) (below : BelowP 
   | some (nD, qs₂) =>
   (expCore η₀ below (ofL f) (fun i => ofL (g i)) ⟨A, B, Gs, H, nD.toNat⟩).map fun r =>
     (r.1, qs₁ ++ qs₂ ++ r.2.map (PLDQ.lift (.exp b0)))
+
+/-- **`paramExpX0` after weak normalization** at the exp level (Thm 6.1.1; `weakNormWit`). -/
+def paramExpX (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) (below : BelowP T')
+    {m : ℕ} (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) :
+    Option (ParamRdeAns (Frac (Lvl n)) m × List (PLDQ (T'.snoc (.exp b0)))) :=
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  let η₀ := T'.D b0
+  let q := (weakNormWit η₀ (ofL f)).1
+  viaWeak (CPolynomial.C η₀ * CPolynomial.X) q
+    (fun f' _ g' => paramExpX0 orc T' b0 below (toL f') (fun i => toL (g' i))) (ofL f) (fun i => ofL (g i))
 
 /-- **LimitedIntegrate at an exp level** `T'.snoc (.exp b0)`: `f = Dv + c·w` through
 `paramExpLI ![f, −w]`, then the constant solve (as `limitedIntegrateX`). A cited question makes
