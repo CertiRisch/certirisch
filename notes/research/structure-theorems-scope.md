@@ -220,3 +220,129 @@ dependence of a tower step, nor any regularity test.
 **Possible later use** (not this milestone): the Darboux-polynomial theory would be the starting
 point if the project ever adds non-monomial generators (Lambert W, Riccati monomials such as
 Example 2's `Dt = x − t²`, p.766). It is not on the current plan.
+
+## 6. Candidate approach: decide the question by integrating `u` (added 2026-11-05)
+
+Status: a candidate for the component-7 spike (§4) to evaluate. **Unverified.** The source
+readings below were checked against the page images (1990 paper, pp.160–161) or the OCR (book
+pp.175, 197, 251–255). Everything marked "our reading" is in no source and needs review. In
+these chapters the PDF page is the printed page + 9, not + 8 as in Ch. 9 (checked: PDF 184 =
+p.175, PDF 264 = p.255, PDF 291 = p.283).
+
+**The claim.** Bronstein 1990, Def. 3.2 (p.160): for `θ` exponentially primitive over `k` and
+`u ∈ k̄`, "If `∫u` is elementary over `k`, and `exp(∫u) = vθ^m` where `m ∈ ℤ` and `v ∈ k̄`, then
+let `μ(u) = m`. … `μ(u)` is uniquely determined in both cases since `θ` is a monomial over `k`.
+It can be computed by integrating `u`." Prop. 3.4 (iii) (p.161) uses it at the special places,
+the degree-bound site. The paper gives no further detail: that sentence is the whole argument
+(pp.160–173 searched; `algebraic-case-bronstein-1990.md`, `r1-parametric-logderiv.md`
+Follow-ups 2).
+
+**The book gives more detail** (p.255, the paragraph before the exercises of §7.3). It calls this
+"an efficient alternative to solving (7.37)", with this argument:
+- Suppose `f` has an elementary integral over `K`, "which turns out always to be the case in the
+  parametric logarithmic problems that arise from the integration of elementary functions" (this
+  is G1, still unproved).
+- Let `F` be an elementary extension of `K(θ)` and `g ∈ F` with `f = Dg`. If (7.37) has a
+  solution with `n ≠ 0`, then `f = Dg` is the log-derivative of an `F`-radical.
+- If `F = C(x)(t₁,…,tₙ)` with `C = Const(F)` and each `tᵢ` algebraic, (real) elementary or a
+  nonelementary primitive, then by Ch. 9 that holds iff there are `rᵢ ∈ ℚ` with
+  `Σ_L rᵢDtᵢ + Σ_E rᵢDtᵢ/tᵢ = f` (7.44).
+- (7.44) is solved by Lemma 7.1.2 and a projection onto a ℚ-basis of `C` containing 1. "This
+  method is also applicable to equations of the form (7.40)."
+
+So "integrate, then apply the structure theorems" is Bronstein's own route, stated briefly. Two
+other passages agree: §5.12 (p.175) calls the structure theorems "efficient alternatives to the
+use of modified integration algorithms, and in some cases the only complete algorithms for
+recognizing logarithmic derivatives". P.197 computes a needed `u` "by a variant of the
+integration algorithm (Sect. 5.12)", in a degree bound.
+
+**The book's version decides the radical form, not the element form.** Its conclusion is "the
+logarithmic derivative of an `F`-radical", and it gives no step back from `F` to `K`, nor from
+rational `rᵢ` to integer exponents.
+
+**Def. 3.2 is also the radical form** (our reading). It takes `v ∈ k̄`, not `v ∈ k`.
+- For `u ∈ k`, `Dv/v = u − mη` with `v ∈ k̄*` implies `N·(u − mη) = D(N(v))/N(v)`, where `N(v)`
+  is the norm from `k(v)` and `N = [k(v):k]`. Conversely, an `N`-th root of a radical witness is
+  in `k̄`.
+- So, contrary to the reading in `r1-parametric-logderiv.md` Follow-ups 2, the 1990 bound uses
+  the radical form with an integer `m`. That note is not changed here.
+
+**The reading to evaluate.** Write `η = Db` with `b ∈ k`. Then `u − m·η = Dv/v` iff
+`∫u = m·b + log v` up to a constant. The candidate decision procedure:
+1. Run `risch` on `u` in `k = Lvl j`, one level down.
+2. If it answers `notElementary`, answer **no**. An element-form solution would give the
+   elementary integral `m·b + log v`.
+3. If it answers `integral`, the certificate gives a Liouville form
+   `u = Dg + Σ qᵢDℓᵢ/ℓᵢ + (root sums)`, with `qᵢ ∈ ℚ` (`TowerIntegralCert`: `v`, `logs`,
+   `roots`).
+   - The question becomes: are there `m ∈ ℤ` and `v ∈ k*` with
+     `D(g − m·b) = Dv/v − Σ qᵢDℓᵢ/ℓᵢ − (root sums)`?
+   - Here a derivative of an element of `k` equals a combination of log-derivatives. Thm 9.3.1
+     (in a constant-coefficient form, after projecting onto a ℚ-basis of the constants) turns
+     this into one linear system over ℚ in `m` and the `rᵢ` of the tower's steps.
+   - Then the integer conditions: `m ∈ ℤ`, and the log part must be `Dv/v` for some `v ∈ k`,
+     which is root extraction (§2(c) item 6).
+4. If it answers `unknown`, there is a question at a lower exp level. See the towers point below.
+
+**Assessment** (our reading, unverified):
+- **Soundness.**
+  - A **yes** carries a witness `(m, z)`, which `yesOkX` already checks. So yes-answers are sound
+    whatever the procedure does.
+  - A **no** from step 2 is sound by `risch_sound` one level down.
+  - A **no** from step 3 needs the "only if" direction of the structure theorem: components
+    2–4, regular towers only.
+- **What it removes: provenance (component 7).** The procedure needs no provenance at all.
+  - Ch. 9 alone decides only an `α` known to be `Dg` plus log-derivative terms, which is G1 and
+    component 7.
+  - Here the integration *produces* that form, or proves `∫u` non-elementary, which already
+    settles the question.
+  - This is the main reason to consider the approach: it would replace the high-risk component
+    7 with a recursive call to `risch` plus the structure theorems.
+- **What it does not remove.**
+  - The structure theorems, with the regularity test: components 2–5. Thm 9.3.1 needs
+    `Const = C`, as does completeness of the level below (`Test/IrregularTower.lean`).
+  - Root extraction (component 6), for the element form.
+  - The constant-coefficient case: the root sums in the certificate carry algebraic constants,
+    and these need the projection onto a ℚ-basis that the book's footnote (p.285) warns about.
+    On regular towers over ℚ we expect them to be forced to cancel, but this is unchecked.
+- **Completeness on log towers.** The level below has only log steps, `risch` there is total
+  (`risch_ne_unknown_of_logTower`), and step 4 never occurs.
+- **Completeness on towers with exp steps below.**
+  - `risch` at `Lvl j` may answer `unknown`, but every question it cites is at an exp step
+    `j' < j`.
+  - The oracle can therefore be defined by strong recursion on the level: the oracle at `j`
+    runs `runUWith` on `Lvl j` with the oracle for levels `< j`.
+  - Completeness would follow by induction, given `runUWith_decided` (a correct, decisive oracle
+    never leaves `unknown`) and the structure theorems on `Lvl j`, which covers E and L steps.
+  - Lean will need the recursion stated explicitly: the oracle family becomes level-indexed
+    instead of a fixed `expFam`.
+- **The radical form suffices for the bound value** (our reading). The exponent `m` is unique in
+  the radical form too:
+  - If `N₁(u − m₁η)` and `N₂(u − m₂η)` are log-derivatives in `k`, then `θ^{N₁N₂(m₁−m₂)}` times
+    an element of `k` is constant.
+  - That forces `m₁ = m₂`, since `θ` is transcendental over `k` with no new constants.
+  - So at the degree-bound site, a radical-form `m` gives the same `max(n, m)` as the
+    element-form `m` whenever the latter exists. When it does not, the bound is merely larger,
+    which is harmless.
+  - This would let the bound site skip root extraction. But `PLDQ.Good` and `yesOkX` are
+    element form, so using it would need a new answer kind and sign-off. The cancellation and
+    special-denominator sites still use the element form.
+- **Cost.** Every question costs a full integration one level down, nested once per exp level.
+  This compounds the P14 slow inputs (P11a review M-2).
+
+**Hand check on the P11a review's M-1 input** (not machine-checked). `k = ℚ(x)(eˣ)`, `θ = e^{x²}`,
+`b = x²`, `u = α = 2x`.
+- `risch` on `2x` gives `g = x²` with no logs.
+- The system is `(1 − m)·x² + r·x ∈ ℚ` (`r` for the E-step `eˣ`, `a = x`), so `m = 1` and
+  `r = 0`, with `v = 1`.
+- Answer: **yes**, `m = 1`. The heuristic leaves this `undecided`.
+- With `u = x`, the system gives `m = 1/2`. That is a radical solution (`e^{x²/2} = √θ`) but no
+  integer `m`, so the answer is **no**: the bound stays `n`.
+
+**For the spike:**
+1. State the constant-coefficient Thm 9.3.1 actually needed in step 3, and check it against
+   pp.283–285.
+2. Decide whether step 3 adjoins the integral's logs as new steps (the book's `F`, which then
+   needs `checkTower`) or works with the Liouville form directly.
+3. Test the procedure by hand on the §10 and §12 controls (`Test/UnknownIffControl.lean`) and on
+   the M-1 input before writing Lean.
