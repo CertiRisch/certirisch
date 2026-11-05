@@ -40,8 +40,9 @@ theorem nd_exp_param (η₀ : k) (hnc : ModelNoNewConstants (C η₀ * X)) (f : 
     (D E : k[X]) (kf : ℕ) (hfd : f.denom = X ^ kf * D) (hE : E ≠ 0)
     (hgE : ∀ (π : k[X]) (hπ : Irreducible π), ¬ π ∣ X → ∀ i,
       valuationAt hπ (g i) * valuationAt hπ (φ E) ≤ 1)
-    (h : k[X]) (hh : ∀ (π : k[X]) (hπ : Irreducible π), ¬ π ∣ X →
-      valuationAt hπ (φ h) = valuationAt hπ (φ (hND D E)))
+    (h : k[X]) (hh : ∀ (π : k[X]) (hπ : Irreducible π), ¬ π ∣ X → ∀ d e : ℤ,
+      valuationAt hπ (φ D) = exp (-d) → valuationAt hπ (φ E) = exp (-e) →
+      valuationAt hπ (φ h) = exp (-(max (e - 1) 0 - max (min d e - 1) 0)))
     (π : k[X]) (hπ : Irreducible π) (hπX : ¬ π ∣ X) :
     valuationAt hπ (y * φ h) ≤ 1 := by
   have hD : D ≠ 0 := by
@@ -65,7 +66,7 @@ theorem nd_exp_param (η₀ : k) (hnc : ModelNoNewConstants (C η₀ * X)) (f : 
       _ = exp e := one_mul _
   refine valuation_mul_le_one_param _ f _ hwn y hy hπ hπn hδ hgε (φ h)
     (valuation_algebraMap_le_one hπ _) fun n hn hne => ?_
-  rw [hh π hπ hπX, val_hND hD hE hπ hd he, exp_le_exp]
+  rw [hh π hπ hπX d e hd he, exp_le_exp]
   omega
 
 /-- **ParamRdeSpecialDenomExp (p.221), the bound on the pole at `t`**: if `q = Q/tᵉ` solves
