@@ -65,6 +65,7 @@ import Risch.P11b.Spec.CoreAgree
 import Risch.P11b.Spec.CoreChain
 import Risch.P11b.Spec.CoreFinal
 import Risch.P11b.Spec.CoreRounds
+import Risch.P11b.Spec.ElemDescent
 import Risch.P11b.Spec.ExpExec
 import Risch.P11b.Spec.ExpFront
 import Risch.P11b.Spec.ExpFrontExec
