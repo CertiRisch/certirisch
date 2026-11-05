@@ -82,7 +82,7 @@ def row (o : ElemOracleFam) : List String :=
 -- `∫ eˣ·e^{x²}`, `inst` is set exactly at the degree-bound site.
 def instShape {n : ℕ} {T : Tower n} : RunResU T → List (String × Bool)
   | .undecided qs => qs.map fun q =>
-      ((match q.site with | .specialDenom => "sd" | .degreeBound => "db" | .cancel => "c"),
+      ((match q.site with | .specialDenom => "sd" | .degreeBound => "db" | .cancel => "c" | .pSpecialDenom => "psd" | .pDegreeBound => "pdb" | .logDeriv => "ld"),
         q.inst.isSome)
   | _ => []
 #guard (instShape (runUWith undecFam T3 (θ3 * φ3))).all fun p => (p.1 == "db") == p.2

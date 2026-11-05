@@ -20,7 +20,7 @@ and every other stage statement, are proved after the bodies, as decision 8 requ
   - the cancellation case `b ∈ k` (p.241, (7.23)), which decouples into one parametric RDE per
     power `tʲ`, `Dqⱼ + (b + j·η₀)·qⱼ = …` **one level down** (`below`);
   - the re-encoding, as P9's `ansRowsX`.
-  The non-cancellation case `deg b > 0` (NoCancel1, p.234) is not yet implemented (`none`).
+  - the non-cancellation case `deg b > 0` (ParamPolyRischDENoCancel1, p.234).
 * `limIntExpX`: LimitedIntegrate at an exp level (Cor. 7.2.1, through `liReduceExp`).
 * `stepLogExpX`: a log level over a level with an exp step below. P10's stages and IPP run with
   `limIntExpX`; the degree-0 remainder goes to `down`, P11a's run one level down.
@@ -163,9 +163,29 @@ def expRounds (η₀ b₀ : K)
         (expRounds η₀ b₀ below j (nextExp S j a)).map fun r => (r.1, qs ++ r.2)
       else none
 
+/-- **ParamPolyRischDENoCancel1 (p.234)** at an exp level (`deg b > 0 = δ(t) − 1`): the loop
+`sᵢ = coeff(qᵢ, tⁿ⁺ᵈᵇ)/lc b`, `hᵢ += sᵢtⁿ`, `qᵢ −= D(sᵢtⁿ) + b·sᵢtⁿ`, for `n = N, …, 0`.
+It returns the state with `P = h` (so `q = Σ cᵢ·hᵢ` through the link rows `dᵢ = cᵢ`, block
+(7.18)) and the constant rows of `Σ cᵢ·qᵢ = 0` (Lemma 7.1.2). -/
+def noCancel1Exp (η₀ : K) {m : ℕ} (b : Poly K) (N : ℕ) (q : Fin m → Poly K) : LStateX K m :=
+  let η : Poly K := CPolynomial.C η₀ * CPolynomial.X
+  let db := b.natDegree
+  let lb := b.leadingCoeff
+  let step : (Fin m → Poly K) × (Fin m → Poly K) → ℕ → (Fin m → Poly K) × (Fin m → Poly K) :=
+    fun hq n =>
+      let s : Fin m → Poly K := fun i =>
+        CPolynomial.C ((hq.2 i).coeff (n + db) / lb) * CPolynomial.X ^ n
+      (fun i => hq.1 i + s i, fun i => hq.2 i - (Poly.polyDM η (s i) + b * s i))
+  let hq := ((List.range (N + 1)).reverse).foldl step (0, q)
+  let eqs : List (Risch.Linear.Eqn K m) :=
+    (List.range (maxDeg hq.2 + 1)).map fun e => (fun i => (hq.2 i).coeff e, 0)
+  { M := m, emb := id, P := hq.1, Q := 0,
+    rows := (Risch.Linear.constantSystemArr m (eqs.map fun e => (Array.ofFn e.1, e.2))).map
+      fun e => Risch.Linear.Arr.toVec m e.1 }
+
 /-- **The polynomial core at an exp level** (LinearConstraints p.223, the ParSPDE loop p.231,
-the cancellation case `b ∈ k` p.241). `none` on a failed check or in the not yet implemented
-non-cancellation case `deg b > 0`. -/
+NoCancel1 p.234 for `deg b > 0`, the cancellation case `b ∈ k` p.241). `none` on a failed
+check. -/
 def expCore (η₀ : K) (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
     {m : ℕ} (f : Frac K) (g : Fin m → Frac K) (ci : CoreIn K m) :
     Option (ParamRdeAns (Frac K) m × List Q) :=
@@ -186,10 +206,11 @@ def expCore (η₀ : K) (below : K → (M : ℕ) → (Fin M → K) → Option (P
   let steps := stepsWit η (2 * a.natDegree + 2) a b q
   let fin := stepsEndX η steps a b q
   if fin.1 ≠ 1 then none else
-  if 0 < fin.2.1.natDegree then none else  -- NoCancel1 (p.234): not yet implemented
-  let b₀ := fin.2.1.coeff 0
   let nB : ℕ := ((ci.N : ℤ) - stepsDropX steps a).toNat
-  match expRounds η₀ b₀ below (nB + 1) (liouInitX fin.2.2 nB) with
+  let rounds : Option (LStateX K m × List Q) :=
+    if 0 < fin.2.1.natDegree then some (noCancel1Exp η₀ fin.2.1 nB fin.2.2, [])
+    else expRounds η₀ (fin.2.1.coeff 0) below (nB + 1) (liouInitX fin.2.2 nB)
+  match rounds with
   | none => none
   | some (S, qs) =>
     if hH : ci.H = 0 then none else
@@ -246,6 +267,82 @@ abbrev BelowP (T' : Tower n) : Type :=
 
 /-- The base level's `below` (it asks nothing). -/
 def belowBase : BelowP Tower.base := fun f _ g => (baseParamX f g).map fun a => (a, [])
+
+/-- The `t`-adic order of `num/tᵏ` (`none` for `0`). -/
+def ordNum {K : Type} [Field K] [DecidableEq K] (num : Poly K) (k : ℕ) : Option ℤ :=
+  if num = 0 then none else some ((ordX num : ℤ) - k)
+
+/-- **The parametric RDE at an exp level, with its questions** (the front end of the draft's
+`paramExp`): ParamRdeNormalDenominator (p.219), ParamRdeSpecialDenomExp (p.221; question at
+`.pSpecialDenom`), ParamRdeBoundDegreeExp (p.229; question at `.pDegreeBound`), then the core.
+Every question is `askAt T' b0 α s B` with the stage's own `α` and "no" bound `B`, asked only when
+the oracle answers `undecided` (rule 9c, P11.15). `f` must be weakly normalized (Thm 7.1.1); the
+weak normalization step is not yet included. -/
+def paramExpX (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) (below : BelowP T')
+    {m : ℕ} (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) :
+    Option (ParamRdeAns (Frac (Lvl n)) m × List (PLDQ (T'.snoc (.exp b0)))) :=
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  let η₀ := T'.D b0
+  let η : Poly (Lvl n) := CPolynomial.C η₀ * CPolynomial.X
+  let fr := (ofL f).1
+  let gr : Fin m → RatFn (Lvl n) := fun i => (ofL (g i)).1
+  -- ParamRdeNormalDenominator (p.219)
+  let kf := ordX fr.den
+  let dn := CPolynomial.divR fr.den (CPolynomial.X ^ kf)
+  let e := lcmL fun i => (gr i).den
+  let en := CPolynomial.divR e (CPolynomial.X ^ ordX e)
+  let p := CPolynomial.gcdU dn en
+  let h := monicP (CPolynomial.divR (CPolynomial.gcdU en (CPolynomial.derivative en))
+    (CPolynomial.gcdU p (CPolynomial.derivative p)))
+  if h = 0 then none else
+  let a := dn * h
+  -- `b = dₙhf − dₙDh = (h·num f − tᵏ·dₙ·Dh)/tᵏ`
+  let bnum := h * fr.num - CPolynomial.X ^ kf * dn * Poly.polyDM η h
+  let G : Fin m → RatFn (Lvl n) := fun i => ⟨dn * h ^ 2 * (gr i).num, (gr i).den, (gr i).den_ne_zero⟩
+  -- ParamRdeSpecialDenomExp (p.221)
+  let nb := ordNum bnum kf
+  let ncs := (List.finRange m).filterMap fun i => ordNum (G i).num (ordX (G i).den)
+  let n0 : ℤ := match ncs.min? with
+    | none => 0
+    | some nc => min 0 (nc - min 0 (nb.getD 0))
+  let sd : Option (ℤ × List (PLDQ (T'.snoc (.exp b0)))) :=
+    if nb = some 0 then
+      let α : Lvl n := -(bnum.coeff kf / a.coeff 0)
+      match orc T' η₀ α with
+      | .yes s z => if yesOkX η₀ α (.yes s z) then some (min n0 s, []) else none
+      | .no => some (n0, [])
+      | .undecided => some (n0, [askAt T' b0 α .pSpecialDenom n0])
+    else some (n0, [])
+  match sd with
+  | none => none
+  | some (nS, qs₁) =>
+  let N : ℕ := (max 0 (-(nb.getD 0))).toNat
+  let A := a * CPolynomial.X ^ N
+  let B := mulXz bnum ((N : ℤ) - kf) + CPolynomial.C ((nS : Lvl n) * η₀) * a * CPolynomial.X ^ N
+  let Gs : Fin m → RatFn (Lvl n) := fun i =>
+    ⟨(G i).num * CPolynomial.X ^ ((N : ℤ) - nS).toNat, (G i).den, (G i).den_ne_zero⟩
+  let H := h * CPolynomial.X ^ (-nS).toNat
+  -- ParamRdeBoundDegreeExp (p.229), on the polynomial parts (LinearConstraints, p.223)
+  let d := lcmL fun i => (Gs i).den
+  let qp : Fin m → Poly (Lvl n) := fun i =>
+    CPolynomial.divR ((Gs i).num * CPolynomial.divR d (Gs i).den) d
+  let da : ℤ := A.natDegree
+  let db : ℤ := degZ B
+  let dc : ℤ := maxDeg qp
+  let nD0 : ℤ := max 0 (dc - max db da)
+  let bd : Option (ℤ × List (PLDQ (T'.snoc (.exp b0)))) :=
+    if B ≠ 0 ∧ da = db then
+      let α : Lvl n := -(B.leadingCoeff / A.leadingCoeff)
+      match orc T' η₀ α with
+      | .yes s z => if yesOkX η₀ α (.yes s z) then some (max nD0 s, []) else none
+      | .no => some (nD0, [])
+      | .undecided => some (nD0, [askAt T' b0 α .pDegreeBound nD0])
+    else some (nD0, [])
+  match bd with
+  | none => none
+  | some (nD, qs₂) =>
+  (expCore η₀ below (ofL f) (fun i => ofL (g i)) ⟨A, B, Gs, H, nD.toNat⟩).map fun r =>
+    (r.1, qs₁ ++ qs₂ ++ r.2.map (PLDQ.lift (.exp b0)))
 
 /-- **LimitedIntegrate at an exp level** `T'.snoc (.exp b0)`: `f = Dv + c·w` through
 `paramExpLI ![f, −w]`, then the constant solve (as `limitedIntegrateX`). A cited question makes

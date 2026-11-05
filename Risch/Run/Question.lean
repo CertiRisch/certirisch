@@ -75,6 +75,12 @@ inductive Site where
   | specialDenom
   | degreeBound
   | cancel
+  /-- P11b (L-2, signed off 2026-11-05): ParamRdeSpecialDenomExp, p.221. -/
+  | pSpecialDenom
+  /-- P11b: ParamRdeBoundDegreeExp, p.229. -/
+  | pDegreeBound
+  /-- P11b (decision 5): P9b's log-derivative question at an exp level. -/
+  | logDeriv
   deriving DecidableEq
 
 /-- **An element-form question** of `T`: the exp step `j` with its `b`, the stage-computed `α`, the
