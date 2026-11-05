@@ -249,9 +249,8 @@ Pointers only; the ADRs and `PLAN.md` hold the decisions and the history.
 - **Done:** Phases 1–2 (ADRs 0002–0004). Phase 3 (ADR 0005) through P11a and P11-iff. Tags:
   `v0.1`–`v0.3`, `v0.4-sound`, `v0.5-total`, `v0.6-exp` (exp towers with logs below; sound
   `unknown` with the iff).
-- **In progress:** P11b, log steps over exp steps (ADR 0005 "P11b draft v2"; decisions 1–8 signed
-  off; branch `p11b`). The executable checkpoint passes (`Test/P11bCheckpoint.lean`); the bodies
-  come first, then the statements for sign-off.
+- **In progress:** P11b, log steps over exp steps (branch `p11b`). Bodies done; statements v4
+  signed off (ADR 0005 Appendix L.4, 2026-11-05); proofs in progress.
 - **Next:** the Phase 3 exit (`PLAN.md` §5, Phase 3). Then the Ch. 9 structure-theorem milestone
   (`notes/research/structure-theorems-scope.md`), and P14, the fast producer for slow inputs
   (`notes/p14-slow-inputs.md`). The algebraic case is at the scoping stage
@@ -259,7 +258,5 @@ Pointers only; the ADRs and `PLAN.md` hold the decisions and the history.
 
 Need human decisions:
 
-- **P11b's headline statements** (ADR 0005 "P11b draft v2", decision 8): for sign-off once the
-  bodies exist and provenance holds by definition.
 - **`formal-spec.md` §7:** Q5 (field vs function statements), Q6 (certificate format beyond
   rational integration).
