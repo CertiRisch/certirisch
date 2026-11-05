@@ -379,4 +379,189 @@ theorem expSD_fwd (hD : letI : Differential (Lvl n) := ⟨T'.D⟩; ∀ x, φ x�
       ← coeff_zero_eq_eval_zero, hcoef, ← coeff_zero_eq_eval_zero, coeff_pm, map_neg, map_div₀]
     ring
 
+/-- `expBD`'s fields, unfolded. -/
+theorem expBD_fields {m : ℕ} (F : ExpND n m) (nS : ℤ) :
+    let N : ℕ := (max 0 (-(F.nb.getD 0))).toNat
+    let E := expBD T' b0 F nS
+    let d := lcmL fun i => (E.Gs i).den
+    let qp : Fin m → Poly (Lvl n) := fun i =>
+      CPolynomial.divR ((E.Gs i).num * CPolynomial.divR d (E.Gs i).den) d
+    E.A = F.a * CPolynomial.X ^ N ∧
+      E.B = mulXz F.bnum ((N : ℤ) - F.kf) +
+        CPolynomial.C ((nS : Lvl n) * T'.D b0) * F.a * CPolynomial.X ^ N ∧
+      (∀ i, E.Gs i = ⟨(F.G i).num * CPolynomial.X ^ ((N : ℤ) - nS).toNat, (F.G i).den,
+        (F.G i).den_ne_zero⟩) ∧
+      E.H = F.h * CPolynomial.X ^ (-nS).toNat ∧
+      E.nD0 = max 0 ((maxDeg qp : ℤ) - max (degZ E.B) (E.A.natDegree : ℤ)) :=
+  ⟨rfl, rfl, fun _ => rfl, rfl, rfl⟩
+
+/-- `mulXz p e`, mapped: `p·tᵉ` exactly, when `t^{−e} ∣ p` for `e < 0`. -/
+theorem pm_mulXz [Differential (Lvl n)] {p : Poly (Lvl n)} {e : ℤ} (he : e < 0 → p ≠ 0 → (-e).toNat ≤ ordX p) :
+    φk (pm φ (mulXz p e)) * φk (X ^ (-e).toNat) = φk (pm φ p) * φk (X ^ e.toNat) := by
+  unfold mulXz
+  split_ifs with h0
+  · rw [pm_mul, pm_pow, pm_X, show (-e).toNat = 0 by omega, pow_zero, map_one, mul_one, map_mul]
+  · rw [show e.toNat = 0 by omega, pow_zero, map_one, mul_one]
+    by_cases hp : p = 0
+    · subst hp; simp only [pm_divR, pm_zero, EuclideanDomain.zero_div, map_zero, zero_mul]
+    obtain ⟨hs, -⟩ := pm_split_X φ p hp
+    have hk := he (by omega) hp
+    rw [pm_divR, pm_pow, pm_X, ← map_mul]
+    congr 1
+    obtain ⟨u, hu⟩ : X ^ (-e).toNat ∣ pm φ p := by
+      rw [hs]; exact dvd_mul_of_dvd_left (pow_dvd_pow X hk) _
+    rw [hu, mul_div_cancel_left₀ _ (pow_ne_zero _ X_ne_zero), mul_comm]
+
+/-- **The exp front end establishes `CoreFront`** (p.219, p.221, p.229), given the questions'
+`m`-bounds (supplied by the oracle answers, `expSD_m`/`expDB_m`). -/
+theorem expFront_spec (hD : letI : Differential (Lvl n) := ⟨T'.D⟩; ∀ x, φ x′ = (φ x)′)
+    (hnc : ModelNoNewConstants (C (φ (T'.D b0)) * X))
+    (hη : ¬ IsLogDerivRadical (φ (T'.D b0))) (orc : ElemOracleFam) {m : ℕ}
+    (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
+    {nS : ℤ} {qs₁ : List (PLDQ (T'.snoc (.exp b0)))} (hsd : sdStage orc T' b0 F = some (nS, qs₁))
+    {nD : ℤ} {qs₂ : List (PLDQ (T'.snoc (.exp b0)))}
+    (hbd : bdStage orc T' b0 (expBD T' b0 F nS) = some (nD, qs₂))
+    (hwn : IsWeaklyNormalized (C (φ (T'.D b0)) * X) (psiF φ (ofL f)))
+    (hSDm : ∀ α, F.alphaSD = some α → ∀ (mm : ℤ) (z : k), z ≠ 0 →
+      φ α = (mm : k) * φ (T'.D b0) + z′ / z → nS ≤ mm)
+    (hDBm : ∀ α, (expBD T' b0 F nS).alphaDB = some α → ∀ (mm : ℤ) (z : k), z ≠ 0 →
+      φ α = (mm : k) * φ (T'.D b0) + z′ / z → mm ≤ nD) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    CoreFront φ (Kind.exp.tp (T'.D b0)) (ofL f) (fun i => ofL (g i))
+      ⟨(expBD T' b0 F nS).A, (expBD T' b0 F nS).B, (expBD T' b0 F nS).Gs,
+        (expBD T' b0 F nS).H, nD.toNat⟩ := by
+  let _ : Differential (Lvl n) := ⟨T'.D⟩
+  have hη' : pm φ (Kind.exp.tp (T'.D b0)) = C (φ (T'.D b0)) * X := by
+    simp [Kind.tp, pm_mul, pm_C, pm_X]
+  intro c y hc hy
+  have hy' : (Δ (C (φ (T'.D b0)) * X)) y + psiF φ (ofL f) * y =
+      ∑ i, algebraMap k (RatFunc k) (c i) * psiF φ (ofL (g i)) := by
+    rw [← hη']; exact hy
+  simp only [hη']
+  obtain ⟨⟨e, hqe⟩, hqeq⟩ := expND_fwd T' b0 φ hD hnc f g F hF hwn c y hy'
+  set q := y * φk (pm φ F.h) with hqdef
+  have hse := expSD_fwd T' b0 φ hD hη orc f g F hF hsd hSDm c q hqe hqeq
+  obtain ⟨hD0, hXD, hh0, hXh, -⟩ := expND_facts T' b0 φ f g F hF
+  obtain ⟨hnS, hn0⟩ := sdStage_le T' b0 orc F hsd
+  obtain ⟨-, -, -, -, haF, -, -⟩ := expND_eq_some T' b0 f g F hF
+  obtain ⟨hA, hB, hGs, hH, hnD0⟩ := expBD_fields T' b0 F nS
+  set E := expBD T' b0 F nS
+  set N : ℕ := (max 0 (-(F.nb.getD 0))).toNat with hN
+  set s : ℕ := (-nS).toNat with hs
+  have hes : e ≤ s := by omega
+  have hsS : ((N : ℤ) - nS).toNat = N + s := by omega
+  set p1 : k[X] := q.num * X ^ (s - e) with hp1
+  have hX : φk X ≠ 0 := RatFunc.algebraMap_ne_zero X_ne_zero
+  have hq : q = φk q.num / φk (X ^ e) := by rw [← hqe, RatFunc.num_div_denom]
+  have hqs : q = φk p1 / φk (X ^ s) := by
+    have hXs : (X : k[X]) ^ s = X ^ e * X ^ (s - e) := by rw [← pow_add]; congr 1; omega
+    rw [hq, hp1, hXs, map_mul, map_mul]
+    have : φk (X ^ (s - e)) ≠ 0 := RatFunc.algebraMap_ne_zero (pow_ne_zero _ X_ne_zero)
+    field_simp
+  have hh0' : φk (pm φ F.h) ≠ 0 := RatFunc.algebraMap_ne_zero hh0
+  clear_value p1
+  -- `y = p₁/H`
+  have hyH : y = φk p1 / φk (pm φ E.H) := by
+    have hyq : y = q / φk (pm φ F.h) := by rw [hqdef, mul_div_cancel_right₀ _ hh0']
+    rw [hH, pm_mul, pm_pow, pm_X, map_mul, hyq, hqs]
+    field_simp
+  -- `b·tᴺ` is `mulXz bnum (N − kf)`
+  have hcond : ((N : ℤ) - F.kf) < 0 → F.bnum ≠ 0 → (-((N : ℤ) - F.kf)).toNat ≤ ordX F.bnum := by
+    intro _ hb
+    have : F.nb = some ((ordX F.bnum : ℤ) - F.kf) := by
+      unfold ExpND.nb ordNum; simp [hb]
+    rw [hN, this] at *
+    simp only [Option.getD_some] at *
+    omega
+  have hmul := pm_mulXz (k := k) φ (p := F.bnum) (e := (N : ℤ) - F.kf) hcond
+  have hbX : φk (pm φ F.bnum) / φk (X ^ F.kf) * φk (X ^ N) =
+      φk (pm φ (mulXz F.bnum ((N : ℤ) - F.kf))) := by
+    have hXk : φk (X ^ F.kf) ≠ 0 := RatFunc.algebraMap_ne_zero (pow_ne_zero _ X_ne_zero)
+    rcases le_or_gt F.kf N with hle | hlt
+    · rw [show (-((N : ℤ) - F.kf)).toNat = 0 by omega, pow_zero, map_one, mul_one,
+        show ((N : ℤ) - F.kf).toNat = N - F.kf by omega] at hmul
+      have hXN : (X : k[X]) ^ N = X ^ F.kf * X ^ (N - F.kf) := by
+        rw [← pow_add]; congr 1; omega
+      rw [hmul, hXN, map_mul]
+      field_simp
+    · rw [show ((N : ℤ) - F.kf).toNat = 0 by omega, pow_zero, map_one, mul_one,
+        show (-((N : ℤ) - F.kf)).toNat = F.kf - N by omega] at hmul
+      have hXk' : (X : k[X]) ^ F.kf = X ^ N * X ^ (F.kf - N) := by
+        rw [← pow_add]; congr 1; omega
+      rw [← hmul, hXk', map_mul]
+      have hXN : φk (X ^ N) ≠ 0 := RatFunc.algebraMap_ne_zero (pow_ne_zero _ X_ne_zero)
+      have hXr : φk (X ^ (F.kf - N)) ≠ 0 := RatFunc.algebraMap_ne_zero (pow_ne_zero _ X_ne_zero)
+      field_simp
+  -- the equation for `p₁`
+  have hDq : (Δ (C (φ (T'.D b0)) * X)) q =
+      φk (Differential.implicitDeriv (C (φ (T'.D b0)) * X) p1 - C (φ (T'.D b0) * s) * p1) /
+        φk (X ^ s) := by
+    rw [hqs, map_pow, monomialDerivation_div_X_pow]
+  have hnSs : (nS : k) = -(s : k) := by
+    have : nS = -(s : ℤ) := by omega
+    rw [this]; push_cast; ring
+  have hRHS : ∀ i, rm φ (E.Gs i) = rm φ (F.G i) * φk (X ^ (N + s)) := by
+    intro i
+    rw [hGs i, rm_eq, rm_eq, pm_mul, pm_pow, pm_X, hsS, map_mul]
+    ring
+  have heqP : φk (pm φ E.A) * (Δ (C (φ (T'.D b0)) * X)) (φk p1) + φk (pm φ E.B) * φk p1 =
+      ∑ i, algebraMap k (RatFunc k) (c i) * rm φ (E.Gs i) := by
+    simp only [hRHS, ← mul_assoc]
+    rw [← Finset.sum_mul, ← hqeq, hDq, monomialDerivation_algebraMap_eq_implicitDeriv, hA, hB,
+      pm_mul, pm_add, pm_mul, pm_mul, pm_C, pm_pow, pm_X, map_add, ← hbX, hqs, haF]
+    simp only [map_mul, map_add, map_sub, map_pow, map_neg, map_natCast, map_intCast, hnSs,
+      RatFunc.algebraMap_C, ← RatFunc.algebraMap_eq_C, pm_mul]
+    have hXs : φk X ^ s ≠ 0 := pow_ne_zero _ hX
+    field_simp
+    ring
+  -- LinearConstraints on `Gs`, then the degree bound (p.229)
+  have hlc := linCons_lcm E.Gs
+  obtain ⟨qd', hd0, hqd, hdiv, hr⟩ := linConsCheckX_map φ _ _ _ _ _ hlc
+  obtain ⟨-, -, hpoly⟩ := (linearConstraints_sound (C (φ (T'.D b0)) * X) (pm φ E.A) (pm φ E.B)
+    (fun i => rm φ (E.Gs i)) _ hd0 qd' hqd _ _ hdiv hr c p1).mp ⟨hc, heqP⟩
+  set qp : Fin m → Poly (Lvl n) := fun i => CPolynomial.divR ((E.Gs i).num *
+    CPolynomial.divR (lcmL fun i => (E.Gs i).den) (E.Gs i).den) (lcmL fun i => (E.Gs i).den)
+  have hA0 : pm φ E.A ≠ 0 := by
+    rw [hA, haF, pm_mul, pm_mul, pm_pow, pm_X]
+    exact mul_ne_zero (mul_ne_zero hD0 hh0) (pow_ne_zero _ X_ne_zero)
+  have hnD := bdStage_ge T' b0 orc E hbd
+  have hcdeg : (∑ i, C (c i) * pm φ (qp i)).natDegree ≤ maxDeg qp := by
+    refine natDegree_sum_le_of_forall_le _ _ fun i _ => ?_
+    refine (natDegree_C_mul_le _ _).trans ?_
+    rw [natDegree_pm]
+    exact Finset.le_sup (f := fun i => (qp i).natDegree) (Finset.mem_univ i)
+  have hBn : (if ∑ i, C (c i) * pm φ (qp i) = 0 then 0 else max 0
+      (((∑ i, C (c i) * pm φ (qp i)).natDegree : ℤ) - max ((pm φ E.A).natDegree : ℤ)
+        (if pm φ E.B = 0 then 0 else ((pm φ E.B).natDegree : ℤ)))) ≤ nD := by
+    rw [hnD0] at hnD
+    rw [natDegree_pm, natDegree_pm]
+    unfold degZ at hnD
+    by_cases hc0 : ∑ i, C (c i) * pm φ (qp i) = 0
+    · rw [if_pos hc0]; exact le_trans (le_max_left _ _) hnD
+    rw [if_neg hc0]
+    by_cases hB0 : pm φ E.B = 0
+    · have hB0' : E.B = 0 := (pm_eq_zero_iff φ _).mp hB0
+      rw [if_pos hB0]; rw [if_pos hB0'] at hnD
+      omega
+    · have hB0' : E.B ≠ 0 := fun h => hB0 (by rw [h, pm_zero])
+      rw [if_neg hB0]; rw [if_neg hB0'] at hnD
+      omega
+  have hm : pm φ E.B ≠ 0 → (pm φ E.A).natDegree = (pm φ E.B).natDegree →
+      ∀ (mm : ℤ) (z : k), z ≠ 0 →
+        -(pm φ E.B).leadingCoeff / (pm φ E.A).leadingCoeff = (mm : k) * φ (T'.D b0) + z′ / z →
+        mm ≤ nD := by
+    intro hB hdeg mm z hz hal
+    have hB' : E.B ≠ 0 := fun h0 => hB (by rw [h0, pm_zero])
+    have hal' : E.alphaDB = some (-(E.B.leadingCoeff / E.A.leadingCoeff)) := by
+      unfold ExpBD.alphaDB
+      rw [if_pos ⟨hB', by rw [natDegree_pm, natDegree_pm] at hdeg; simp [degZ, hB', hdeg]⟩]
+    refine hDBm _ hal' mm z hz ?_
+    rw [← hal, map_neg, map_div₀, ← leadingCoeff_pm, ← leadingCoeff_pm]
+    ring
+  have hbound := degBound_exp (φ (T'.D b0)) hη (pm φ E.A) (pm φ E.B) _ hA0 nD hBn hm p1 hpoly
+  refine ⟨p1, ?_, hyH, hc, heqP⟩
+  rcases hbound with h0 | hle
+  · exact Or.inl h0
+  · exact Or.inr (by omega)
+
 end Risch.P11b
