@@ -160,3 +160,63 @@ These are rough; the project's history says to widen them.
 
 The Rosenlicht facsimile in Raab–Singer is the 1972 *Monthly* paper (`rosenlicht1972.pdf`), not
 the 1976 paper.
+
+## 5. Bronstein (2007), "Structure theorems for parallel integration" (added 2026-11-05)
+
+Source: `sources/bronstein-2007-parallel.pdf` (*J. Symbolic Comput.* 42 (2007) 757–769;
+received 4 June 2004). Read in full from the typeset text layer. The page numbers below are the
+journal's printed pages. No formula needed the page image.
+
+**What the paper's "structure theorems" are.** They are not the Risch (1979) /
+Rothstein–Caviness structure theorems of Bronstein Ch. 9. They are refinements of the strong
+Liouville theorem that predict the *denominator of `v`* and the *logands* `uᵢ` in
+`f = Dv + Σ cᵢ Duᵢ/uᵢ`, for the Risch–Norman (parallel) method (abstract and p.758).
+
+- **Setting** (p.758): `K = F(X₁,…,Xₙ)` with an arbitrary derivation `D`, `D F ⊆ F`,
+  `Const_D(K) ⊆ F`, characteristic 0. The `Xᵢ` need not be monomials: Lambert W is the
+  motivating example.
+- **Thm 1** (p.761): the denominator of `v` is `s·∏ d_j^{j−1}`, where `d_j` are the squarefree
+  factors of the non-Darboux part of the integrand's denominator and `s` is a Darboux
+  polynomial. The logands are Darboux irreducibles, irreducible factors of that part, or constants
+  of `C̄F`.
+  - Darboux polynomial: `p | 𝒟p` for `𝒟 = den_D(K)·D` (Def. 1, p.758; Def. 2 and Prop. 3, p.760).
+  - The proof uses Lemma 2 (p.761): at an irreducible `p` with `p ∤ 𝒟p`, a pole of order `m`
+    becomes a pole of order `m+1` under `D`.
+- **Thm 2** (p.764): in a tower of nested monomial extensions, the irreducible Darboux
+  polynomials are exactly the special irreducibles of each level, cleared of denominators
+  (`S^irr_{K:F}`), together with the irreducible factors of `den_D(K)`.
+- **Thm 3** (p.767): for nested primitive extensions with `den_D(K)` squarefree, `K` is
+  "simple" (Def. 4, p.766), and `Df/f` has a squarefree denominator for every `f ∈ K*`.
+- **Cor. 1** (p.768): nested logarithmic extensions over one primitive are simple.
+- **Thm 4** (p.768): in simple fields the factor `s` is pinned down too. This generalizes
+  Davenport–Trager (1985).
+- **Status, by the paper's own account:** parallel integration "is currently heuristic". There
+  is "no proven degree bound for the numerator of `v`", and that "remains an open problem"
+  (p.758). The paper does not change this.
+
+**What it contributes to this milestone.** Little. It does not state or prove Lemma 9.3.1,
+Thm 9.3.1, Cor. 9.3.1 or Thm 9.4.1, nor any statement about new constants or algebraic
+dependence of a tower step, nor any regularity test.
+- **Thm 2 with Lemma 2** is a multivariate form of two facts the descent sketch (§3) already
+  uses in their one-variable form:
+  - normal irreducibles raise pole order under `D`;
+  - in log and exp towers the special polynomials are only the `tᵢ` of exp steps (the paper
+    cites "Bronstein (1997), Chap. 5" on p.764 and "Theorem 5.1.1" on pp.766–767; 1st edition).
+
+  It **supports** the "no normal poles" step of the sketch. It does not add to it, because our
+  towers are monomial and the one-variable facts are already in `Risch/`.
+- **Example 1** (pp.762–764) shows a ℚ-linear relation among `Dt`, `Dt/t` and `Dx/x` in
+  `ℚ(x, W(x²))`: `Dt + Dt/t = 2·Dx/x`, which is `W + log W = log x²`. This is a
+  structure-theorem-type relation in a **non-monomial** field.
+  - The paper uses it only to remove a redundant logarithm (p.764).
+  - It neither supports nor contradicts the sketch, which is restricted to log/exp monomial
+    steps. It does confirm that the restriction matters: the sketch's per-step descent needs
+    each step to be a monomial.
+- **Kähler differentials.** The paper works in polynomial rings with gcds and valuations, and
+  never uses differentials. It is no evidence for or against avoiding Kähler differentials in
+  Thm 9.3.1. The sketch remains the agent's own and still needs review (§3).
+- **Not a contradiction anywhere:** no statement in the paper conflicts with §1–§4.
+
+**Possible later use** (not this milestone): the Darboux-polynomial theory would be the starting
+point if the project ever adds non-monomial generators (Lambert W, Riccati monomials such as
+Example 2's `Dt = x − t²`, p.766). It is not on the current plan.

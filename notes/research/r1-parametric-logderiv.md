@@ -313,3 +313,72 @@ The citing papers I read say only this much about it:
 - `pdftotext` on the local Du–Gao–Li–Li and Bronstein PDFs; `sed -n 8316,8470p bron.txt`
   (§5.12, pp.175–178)
 - No Python was run on the downloaded files.
+
+## Follow-ups 2 (2026-11-05): Bronstein 1990 and Bronstein 2007
+
+Both papers are now local (`sources/bronstein-1990.pdf`, `sources/bronstein-2007-parallel.pdf`;
+`sources/SOURCES.md`). This section supersedes the first bullet of "Not obtained or not checked"
+above. Page numbers are the journals' printed pages.
+
+**Bronstein 2007, "Structure theorems for parallel integration"** (*JSC* 42, 757–769; received
+2004): **does not address PLD.**
+- Read in full (typeset text). A search of the text layer for "parametric", "logarithmic
+  derivative", "radical" and "Risch differential" finds no PLD question. "Logarithmic
+  derivative" occurs only as the identity `D(∏pᵢ^{eᵢ})/∏pᵢ^{eᵢ} = Σ eᵢ Dpᵢ/pᵢ` (pp.761, 768).
+- Its integration method is Risch–Norman. It solves for the constants of a guessed ansatz by
+  linear algebra (pp.758, 762–763), so it never meets the RDE that produces PLD.
+- It calls that method "currently heuristic" (p.758). It does not mention §7.3 or close it.
+- See `structure-theorems-scope.md` §5.
+
+**Bronstein 1990, "Integration of elementary functions"** (*JSC* 9, 117–173): **asks PLD in
+element form and claims it is decidable, with no proof.**
+- **Definition 3.2 (p.160; checked against the page image).**
+  - Setting: `θ` exponentially primitive over `k` and `u ∈ k̄`.
+  - "If `∫u` is elementary over `k̄`, and `exp(∫u) = vθ^m` where `m ∈ ℤ` and `v ∈ k̄`, then let
+    `μ(u) = m`. Otherwise, `μ(u)` is undefined."
+  - Next sentence: "`μ(u)` is uniquely determined in both cases since `θ` is a monomial over
+    `k`. It can be computed by integrating `u`."
+  - That is: decide whether `u = m·Dθ/θ + Dv/v` with `m ∈ ℤ`, `v ∈ k̄*`.
+    - This is the **element form** with one integer `m` and no `n`. In the project's notation,
+      `α = m·Dη + Dz/z`.
+    - Here `z` ranges over `k̄`, the algebraic closure of `k` (p.119 fixes `k̄` as "an algebraic
+      closure of k"), not over `k`.
+- **Where it is used.** Prop. 3.4 (iii) (p.161) is the lower bound for `ν_p(z)` at a special
+  place, θ = 0 or ∞, in the Risch equation `z' + fz = Σ cᵢgᵢ` (R₁, p.160): "either
+  `α_p ≥ min(0, γ_p)`, or `μ(v_p(f))` is defined and `α_p = −ε μ(v_p(f))`".
+  - This is the counterpart, on curves, of RdeBoundDegreeExp (book p.200). It is the
+    degree-bound site where the project's run cites its question (`askAt … .degreeBound`).
+- **No proof of computability.** The quoted sentence is the whole argument.
+  - Pp.160–163 were read.
+  - The OCR of pp.160–173 was searched for "integrat" and for the OCR renderings of `μ(`. The
+    only later use of `μ` is Prop. 3.4 (iii), which applies it and does not explain how it is
+    computed.
+  - Pp.164–170 were skimmed in OCR only.
+- **Our assessment** (*not in the source*): "by integrating `u`" is not enough as stated.
+  - Integrating `u` over `k̄` gives *some* Liouville form `u = Dw + Σ cᵢDuᵢ/uᵢ`, which is not
+    unique.
+  - Whether *some* form equals `m·Dθ/θ + Dv/v` is exactly the question that book §7.3 calls
+    hard: Lemma 7.3.1 "may fail to determine `m/n`" (p.251), and its algorithm is titled a
+    "Heuristic" (p.253).
+- **Bronstein's own later view.** The 1990 claim is decidability. The 2005 book downgrades the
+  same step to a heuristic and points to structure theorems "in practice" (p.253; rows above).
+  We found no text in which Bronstein comments on the change. That the book's heuristic is his
+  revision of Def. 3.2 is our **inference**.
+- **The other two "computed by integrating" claims** in the paper concern constant
+  coefficients, not integer ones:
+  - Def. 3.1 (p.160), primitive `θ`: `u = v' + cθ'` with `c ∈ ℚ`.
+    - Its uniqueness follows from `θ` being a monomial, as stated.
+    - Our assessment (*not in the source*): it is decidable by limited integration, since `c` is
+      unique.
+  - Def. 2.21 (p.153), exp case of the integration problem: `v_p(f) − v_p̄(f) = cη' + Σ cᵢdᵢ'/dᵢ`
+    with constants `c`, `cᵢ`.
+    - It assumes that "`η` is not a linear combination of logarithms with constant
+      coefficients" (p.153).
+    - It handles the excluded case by "a technique described by Risch (1969a)" (p.155).
+    - The paper does not say how that assumption is tested (*unverified* whether Risch 1969a
+      does).
+- **Relevance to the project.**
+  - It confirms that PLD's **element form**, not the radical form, is what the exp-case bound
+    needs. That is the form the project chose (ADR 0005, P7.5 §10–11). The one difference is
+    that Def. 3.2 takes `v ∈ k̄`, not `v ∈ k`.
+  - It gives no algorithm that the project could use in place of `undecided`.
