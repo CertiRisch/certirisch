@@ -16,10 +16,9 @@ namespace Risch.Run
 open Polynomial
 open scoped Differential
 
-set_option linter.unusedVariables false in
-/-- **The stages before IPP never fail**, for every factor source (rows 5–8). `hT` is unused by
-the proof but kept with its signed-off name (v0.5 review L-2). -/
-theorem logStage_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
+/-- **The stages before IPP never fail**, on any regular tower (no `IsLogTower`; P11b statements v3
+review I-2), for every factor source (rows 5–8). -/
+theorem logStage_ne_err_any {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
     (u : Lvl n) (hu : u ≠ 0) (hreg' : IsRegularTower (T.snoc (.log u hu))) (f : Lvl (n + 1))
     (Rs : Poly ℚ → List (Poly ℚ)) :
     letI : Differential (Lvl n) := ⟨T.D⟩
@@ -51,5 +50,15 @@ theorem logStage_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRe
       (ippEntryX_isSome (emb (AlgebraicClosure ℚ) n) (logRem (T.D u / u) f logs roots).1 hrem)
     erw [hp']
     exact fun h => by cases h
+
+set_option linter.unusedVariables false in
+/-- **The stages before IPP never fail**, for every factor source (rows 5–8). `hT` is unused (it
+is `logStage_ne_err_any`) but kept with its signed-off name (v0.5 review L-2). -/
+theorem logStage_ne_err {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
+    (u : Lvl n) (hu : u ≠ 0) (hreg' : IsRegularTower (T.snoc (.log u hu))) (f : Lvl (n + 1))
+    (Rs : Poly ℚ → List (Poly ℚ)) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    logStageB (T.D u / u) Rs f ≠ .err :=
+  logStage_ne_err_any T hreg u hu hreg' f Rs
 
 end Risch.Run
