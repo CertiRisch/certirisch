@@ -173,4 +173,210 @@ theorem expND_fwd (hD : letI : Differential (Lvl n) := ⟨T'.D⟩; ∀ x, φ x�
   simp only [pm_mul, pm_pow, map_mul, map_pow]
   ring
 
+section Small
+
+variable {K : Type} [Field K] [DecidableEq K] [Differential K]
+  {k : Type*} [Field k] [DecidableEq k] (φ : K →+* k)
+
+local notation "φk" => algebraMap k[X] (RatFunc k)
+local notation "νt" => valuationAt (irreducible_X : Irreducible (X : k[X]))
+
+/-- The order at `t` of an executable polynomial is `ordX`. -/
+theorem val_X_pm {A : Poly K} (hA : A ≠ 0) : νt (φk (pm φ A)) = exp (-(ordX A : ℤ)) := by
+  obtain ⟨hs, hX⟩ := pm_split_X φ A hA
+  rw [hs, map_mul, map_mul, map_pow, map_pow, valuation_algebraMap_self,
+    (valuation_algebraMap_eq_one_iff _ _).mpr hX, mul_one, ← exp_nsmul]
+  congr 1; simp
+
+/-- `ordT (A/B) = ordX A − ordX B`. -/
+theorem ordT_pm_div {A B : Poly K} (hA : A ≠ 0) (hB : B ≠ 0) :
+    ordT (φk (pm φ A) / φk (pm φ B)) = (ordX A : ℤ) - ordX B := by
+  have hA' : pm φ A ≠ 0 := (pm_eq_zero_iff φ A).not.mpr hA
+  have hB' : pm φ B ≠ 0 := (pm_eq_zero_iff φ B).not.mpr hB
+  have hx : φk (pm φ A) / φk (pm φ B) ≠ 0 :=
+    div_ne_zero (RatFunc.algebraMap_ne_zero hA') (RatFunc.algebraMap_ne_zero hB')
+  have h := val_X_eq_ordT hx
+  rw [map_div₀, val_X_pm φ hA, val_X_pm φ hB, ← exp_sub] at h
+  have := exp_injective h
+  omega
+
+/-- `t ∤ A` iff `ordX A = 0` (for `A ≠ 0`). -/
+theorem not_X_dvd_pm_iff {A : Poly K} (hA : A ≠ 0) : ¬ X ∣ pm φ A ↔ ordX A = 0 := by
+  have hA' : pm φ A ≠ 0 := (pm_eq_zero_iff φ A).not.mpr hA
+  rw [← valuation_algebraMap_eq_one_iff irreducible_X, val_X_pm φ hA, ← exp_zero,
+    exp_injective.eq_iff]
+  omega
+
+end Small
+
+/-- `sdStage`'s bound is at most `n₀ ≤ 0`. -/
+theorem sdStage_le (orc : ElemOracleFam) {m : ℕ} (F : ExpND n m) {nS : ℤ}
+    {qs : List (PLDQ (T'.snoc (.exp b0)))} (h : sdStage orc T' b0 F = some (nS, qs)) :
+    nS ≤ F.n0 ∧ F.n0 ≤ 0 := by
+  have hn0 : F.n0 ≤ 0 := by
+    unfold ExpND.n0; dsimp only; split <;> omega
+  refine ⟨?_, hn0⟩
+  unfold sdStage at h
+  split at h
+  · split at h
+    · split_ifs at h; cases h; omega
+    · cases h; omega
+    · cases h; omega
+  · cases h; omega
+
+/-- `bdStage`'s bound is at least `n_D0`. -/
+theorem bdStage_ge (orc : ElemOracleFam) {m : ℕ} (E : ExpBD n m) {nD : ℤ}
+    {qs : List (PLDQ (T'.snoc (.exp b0)))} (h : bdStage orc T' b0 E = some (nD, qs)) :
+    E.nD0 ≤ nD := by
+  unfold bdStage at h
+  split at h
+  · split at h
+    · split_ifs at h; cases h; omega
+    · cases h; omega
+    · cases h; omega
+  · cases h; omega
+
+/-- Facts about `expND`'s output in the model: `t ∤ dₙ`, `t ∤ h`, both nonzero. -/
+theorem expND_facts {m : ℕ} (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m)
+    (hF : expND T' b0 f g = some F) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    pm φ F.dn ≠ 0 ∧ ¬ X ∣ pm φ F.dn ∧ pm φ F.h ≠ 0 ∧ ¬ X ∣ pm φ F.h ∧
+      pm φ (ofL f).1.den = X ^ F.kf * pm φ F.dn := by
+  let _ : Differential (Lvl n) := ⟨T'.D⟩
+  obtain ⟨hkf, hdn, hhF, hh0, -, -, -⟩ := expND_eq_some T' b0 f g F hF
+  set fr := (ofL f).1
+  set gr : Fin m → RatFn (Lvl n) := fun i => (ofL (g i)).1
+  set e := lcmL fun i => (gr i).den
+  set en := CPolynomial.divR e (CPolynomial.X ^ ordX e)
+  have he0 : e ≠ 0 := lcmL_ne_zero gr
+  obtain ⟨-, hXE⟩ := pm_split_X φ e he0
+  obtain ⟨hfsplit, hXD⟩ := pm_split_X φ fr.den fr.den_ne_zero
+  rw [← hkf, ← hdn] at hfsplit hXD
+  have hD0 : pm φ F.dn ≠ 0 := fun h0 => hXD (h0 ▸ dvd_zero X)
+  have hE0 : pm φ en ≠ 0 := fun h0 => hXE (h0 ▸ dvd_zero X)
+  have hdn0 : F.dn ≠ 0 := (pm_eq_zero_iff φ _).not.mp hD0
+  have hen0 : en ≠ 0 := (pm_eq_zero_iff φ _).not.mp hE0
+  obtain ⟨hx0, hpmx⟩ := pm_hExec φ F.dn en hdn0 hen0
+  have hh0' : pm φ F.h ≠ 0 := (pm_eq_zero_iff φ _).not.mpr hh0
+  refine ⟨hD0, hXD, hh0', ?_, hfsplit⟩
+  have hlc0 : (CPolynomial.divR (CPolynomial.gcdU en (CPolynomial.derivative en))
+      (CPolynomial.gcdU (CPolynomial.gcdU F.dn en)
+        (CPolynomial.derivative (CPolynomial.gcdU F.dn en)))).leadingCoeff ≠ 0 := by
+    have := leadingCoeff_ne_zero.mpr ((pm_eq_zero_iff φ _).not.mpr hx0)
+    rw [leadingCoeff_pm] at this
+    exact fun h => this (by rw [h, map_zero])
+  rw [← valuation_algebraMap_eq_one_iff irreducible_X, hhF, pm_monicP φ _ hx0, hpmx,
+    val_mul_C irreducible_X (inv_ne_zero ((map_ne_zero φ).mpr hlc0))]
+  have hd : valuationAt irreducible_X (φk (pm φ F.dn)) = exp (-0) := by
+    rw [neg_zero, exp_zero]; exact (valuation_algebraMap_eq_one_iff _ _).mpr hXD
+  have he : valuationAt irreducible_X (φk (pm φ en)) = exp (-0) := by
+    rw [neg_zero, exp_zero]; exact (valuation_algebraMap_eq_one_iff _ _).mpr hXE
+  rw [(val_hNDn hD0 hE0 irreducible_X hd he).1]
+  simp
+
+/-- A fraction `P/tʲ` has denominator `tⁱ`. -/
+theorem denom_X_pow_of_div {x : RatFunc k} {P : k[X]} {j : ℕ} (hx : x = φk P / φk (X ^ j)) :
+    ∃ i : ℕ, x.denom = X ^ i := by
+  have hd : x.denom ∣ X ^ j := by rw [hx]; exact RatFunc.denom_div_dvd P (X ^ j)
+  obtain ⟨i, -, hi⟩ := (dvd_prime_pow Polynomial.prime_X j).mp hd
+  exact ⟨i, eq_of_monic_of_associated (RatFunc.monic_denom _) (monic_X_pow i) hi⟩
+
+/-- **The special denominator of the exp front end** (p.221): `n_s ≤ −e` for the pole order `e`
+of `q = y·h` at `t`. -/
+theorem expSD_fwd (hD : letI : Differential (Lvl n) := ⟨T'.D⟩; ∀ x, φ x′ = (φ x)′)
+    (hη : ¬ IsLogDerivRadical (φ (T'.D b0))) (orc : ElemOracleFam) {m : ℕ}
+    (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
+    {nS : ℤ} {qs₁ : List (PLDQ (T'.snoc (.exp b0)))} (hsd : sdStage orc T' b0 F = some (nS, qs₁))
+    (hSDm : ∀ α, F.alphaSD = some α → ∀ (mm : ℤ) (z : k), z ≠ 0 →
+      φ α = (mm : k) * φ (T'.D b0) + z′ / z → nS ≤ mm)
+    (c : Fin m → k) (q : RatFunc k) {e : ℕ} (hqe : q.denom = X ^ e)
+    (hqeq : φk (pm φ F.a) * (Δ (C (φ (T'.D b0)) * X)) q +
+        (φk (pm φ F.bnum) / φk (X ^ F.kf)) * q =
+        ∑ i, algebraMap k (RatFunc k) (c i) * rm φ (F.G i)) :
+    nS ≤ -(e : ℤ) := by
+  let _ : Differential (Lvl n) := ⟨T'.D⟩
+  obtain ⟨-, -, -, -, haF, -, hGF⟩ := expND_eq_some T' b0 f g F hF
+  obtain ⟨hD0, hXD, hh0, hXh, -⟩ := expND_facts T' b0 φ f g F hF
+  obtain ⟨hnS, hn0⟩ := sdStage_le T' b0 orc F hsd
+  set b : RatFunc k := φk (pm φ F.bnum) / φk (X ^ F.kf)
+  obtain ⟨β, hβ⟩ := denom_X_pow_of_div (k := k) (x := b) rfl
+  have ha0 : (pm φ F.a).eval 0 ≠ 0 := by
+    rw [haF, pm_mul, eval_mul]
+    exact mul_ne_zero (fun h => hXD (X_dvd_iff.mpr (by rwa [coeff_zero_eq_eval_zero])))
+      (fun h => hXh (X_dvd_iff.mpr (by rwa [coeff_zero_eq_eval_zero])))
+  -- the right side has denominator `tᵞ`
+  obtain ⟨γ, hγ⟩ : ∃ γ : ℕ, (∑ i, algebraMap k (RatFunc k) (c i) * rm φ (F.G i)).denom = X ^ γ := by
+    rw [← hqeq]
+    have hq : q = φk q.num / φk (X ^ e) := by rw [← hqe, RatFunc.num_div_denom]
+    rw [hq, map_pow, monomialDerivation_div_X_pow]
+    refine denom_X_pow_of_div (P := pm φ F.a * (Differential.implicitDeriv (C (φ (T'.D b0)) * X)
+      q.num - C (φ (T'.D b0) * e) * q.num) * X ^ F.kf + pm φ F.bnum * q.num)
+      (j := e + F.kf) ?_
+    have hX : φk X ≠ 0 := RatFunc.algebraMap_ne_zero X_ne_zero
+    simp only [b, map_mul, map_add, map_pow, map_sub, pow_add]
+    field_simp
+  -- `ordT b` is `F.nb`
+  have hXk : φk (X ^ F.kf) ≠ 0 := RatFunc.algebraMap_ne_zero (pow_ne_zero _ X_ne_zero)
+  have hordb : ordT b = F.nb.getD 0 := by
+    unfold ExpND.nb ordNum
+    by_cases hb0 : F.bnum = 0
+    · simp only [hb0, ↓reduceIte, Option.getD_none, b, pm_zero, map_zero, zero_div]
+      simp [ordT]
+    · simp only [hb0, ↓reduceIte, Option.getD_some]
+      have hbx : b ≠ 0 := div_ne_zero (RatFunc.algebraMap_ne_zero
+        ((pm_eq_zero_iff φ _).not.mpr hb0)) hXk
+      have h := val_X_eq_ordT hbx
+      rw [map_div₀, val_X_pm φ hb0, map_pow, map_pow, valuation_algebraMap_self, ← exp_nsmul,
+        ← exp_sub] at h
+      have := exp_injective h
+      simp at this
+      omega
+  refine sd_exp_param (φ (T'.D b0)) hη (pm φ F.a) ha0 b hβ c (fun i => rm φ (F.G i)) hγ q hqe
+    hqeq F.n0 nS hn0 hnS ?_ ?_
+  · -- every nonzero `Gᵢ` has `ordT Gᵢ ≥ n₀ + min(0, ordT b)`
+    intro i hi
+    rw [hordb]
+    have hnum : (F.G i).num ≠ 0 := fun h0 => hi (by rw [rm_eq, h0, pm_zero, map_zero, zero_div])
+    rw [rm_eq, ordT_pm_div φ hnum (F.G i).den_ne_zero]
+    have hmem : ((ordX (F.G i).num : ℤ) - ordX (F.G i).den) ∈
+        (List.finRange m).filterMap fun i => ordNum (F.G i).num (ordX (F.G i).den) := by
+      refine List.mem_filterMap.mpr ⟨i, List.mem_finRange i, ?_⟩
+      simp [ordNum, hnum]
+    unfold ExpND.n0
+    dsimp only
+    split
+    · rename_i hnone
+      rw [List.min?_eq_none_iff] at hnone
+      rw [hnone] at hmem; simp at hmem
+    · rename_i nc hnc
+      have := (List.min?_eq_some_iff.mp hnc).2 _ hmem
+      omega
+  · -- the question
+    intro hb0 hbt mm z hz hal
+    have hbnum : F.bnum ≠ 0 := fun h0 => hb0 (by simp [b, h0])
+    have hnb : F.nb = some 0 := by
+      have := hordb; rw [hbt] at this
+      unfold ExpND.nb ordNum at this ⊢
+      simp only [hbnum, ↓reduceIte, Option.getD_some] at this ⊢
+      rw [← this]
+    have hal' : F.alphaSD = some (-(F.bnum.coeff F.kf / F.a.coeff 0)) := by
+      unfold ExpND.alphaSD; rw [if_pos hnb]
+    refine hSDm _ hal' mm z hz ?_
+    rw [← hal]
+    have hok : (ordX F.bnum : ℤ) - F.kf = 0 := by
+      unfold ExpND.nb ordNum at hnb; simp only [hbnum, ↓reduceIte, Option.some.injEq] at hnb
+      exact hnb
+    obtain ⟨hsplit, hXQ⟩ := pm_split_X φ F.bnum hbnum
+    have hkf : ordX F.bnum = F.kf := by omega
+    rw [hkf] at hsplit hXQ
+    set Q := pm φ (CPolynomial.divR F.bnum (CPolynomial.X ^ F.kf))
+    have hbQ : b = φk Q := by
+      simp only [b]; rw [hsplit, map_mul, mul_div_cancel_left₀ _ hXk]
+    have hcoef : Q.coeff 0 = φ (F.bnum.coeff F.kf) := by
+      rw [← coeff_pm, hsplit, coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self]
+    unfold alphaSD
+    rw [hbQ, RatFunc.num_algebraMap, RatFunc.denom_algebraMap, eval_one, div_one,
+      ← coeff_zero_eq_eval_zero, hcoef, ← coeff_zero_eq_eval_zero, coeff_pm, map_neg, map_div₀]
+    ring
+
 end Risch.P11b
