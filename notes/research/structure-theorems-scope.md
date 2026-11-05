@@ -1,0 +1,162 @@
+# Scoping the post-exit milestone: the structure theorems (Bronstein Ch. 9)
+
+Status: research note, no code (overnight queue item 3, 2026-11-05). The research was done by an
+agent: Bronstein Ch. 9, pp.269–296, read in OCR, with every quoted formula of pp.278, 280–285 and
+293–294 checked against the page images, and §5.12 and §7.3 read in OCR only. Mathlib and project
+names were checked with `#check`. A few names were found by grep only, and the table marks them.
+Page numbers are Bronstein's printed pages; the PDF page is the printed page + 8. Anything not
+checked against a source is marked *unverified*.
+
+The milestone serves two routes (PLAN: pre-exit decision (b), P7's route R):
+- deciding regularity of a tower, i.e. new constants or algebraic dependence when a log or exp is
+  adjoined. This closes the irregular-tower caveat, `Test/IrregularTower.lean`;
+- deciding the exp-tower `unknown` questions (the parametric logarithmic derivative problem).
+
+## 1. The statements
+
+**Notation (p.282).** `K = k(t₁,…,tₙ)` is elementary over `k`. The two index sets are:
+- `E_{K/k}` (9.6): the `i` with `tᵢ` transcendental over the previous field and `Dtᵢ/tᵢ = Daᵢ`;
+- `L_{K/k}` (9.7): the `i` with `tᵢ` transcendental over the previous field and `Dtᵢ = Daᵢ/aᵢ`.
+
+When `Const(K) = Const(k)`, `E ∩ L = ∅`.
+
+- **Lemma 9.3.1 (p.282).** If `Const(K) = Const(k) = C` and `∏_E tᵢ^{eᵢ} ∏_L aᵢ^{eᵢ} ∈ C` with
+  `eᵢ ∈ ℤ`, then every `eᵢ = 0`. So the `wᵢ` (`Dtᵢ/tᵢ` for `i ∈ E`, `Dtᵢ` for `i ∈ L`) are
+  ℚ-linearly independent.
+- **Theorem 9.3.1 (Risch 1979, p.283).** Let `K` be elementary over `(C(x), d/dx)` with
+  `Const(K) = C`. If `Dv = Du/u` with `v ∈ K` and `u ∈ K*`, then there are `rᵢ ∈ ℚ` with
+  `v + Σ_L rᵢ tᵢ + Σ_E rᵢ aᵢ ∈ C`.
+- **Corollary 9.3.1 (p.284).**
+  - (i) `Da/a` is a derivative in `K` iff `Σ_L rᵢ Dtᵢ + Σ_E rᵢ Dtᵢ/tᵢ = Da/a` for some `rᵢ ∈ ℚ` (9.8).
+  - (ii) `Db` is the log-derivative of a `K`-radical iff `Σ_L rᵢ Dtᵢ + Σ_E rᵢ Dtᵢ/tᵢ = Db` (9.9).
+  - Both converses are constructive (p.284). The algorithm (p.285) solves a ℚ-linear system
+    (Lemma 7.1.2), then projects onto a ℚ-basis of `C`. Footnote 1 warns this "may cause
+    undecidability problems in general".
+- **Theorem 9.4.1 (Rothstein–Caviness 1979, p.293).** The same conclusion holds for log-explicit
+  Liouvillian `K`, i.e. towers that also contain nonsimple primitives (Def. 9.4.1–9.4.2). It
+  matters only if `Step` gains primitive steps such as `erf` or `li`.
+
+**What these give the project:**
+- **Regularity.** The existing `IsRegularTower.snoc_log_iff` and `snoc_exp_iff` (Thms 5.1.1–5.1.2)
+  reduce "is `T.snoc s` regular?" to Cor. 9.3.1 (i) or (ii). Each is one ℚ-linear system in the
+  `wᵢ` of the tower's steps, and a solution is a checkable witness for `TowerRelation`.
+  - This gives an executable `checkTower`, with `checkTower_eq_none_iff` (stubbed in ADR 0005).
+  - On a regular tower the constants are ℚ, so footnote 1 and Schanuel-type issues do not arise.
+  - It supersedes route I for log steps.
+- **The `unknown` questions.** Ch. 9 does **not** decide an arbitrary `α = m·Db + Dz/z`.
+  - It decides the question only when `α` is known to be `Dg` plus log-derivative terms, with `g`
+    in the tower.
+  - Bronstein asserts this for questions arising from integration (p.255) but does not prove it
+    (ADR 0005's G1).
+  - Ch. 9 also answers in **radical** form; the project's questions are in **element** form.
+
+## 2. Dependencies
+
+**(a) In the project.** Names were checked with `#check` unless marked "grep".
+
+| Need | Name |
+|---|---|
+| towers, regularity, new constants | `Risch.Tower`, `Risch.Step`, `Risch.Lvl`, `Risch.IsRegularTower`, `Risch.TowerRelation` |
+| Thms 5.1.1–5.1.2 on towers | `Risch.IsRegularTower.snoc_log_iff`, `.snoc_exp_iff`, `Risch.not_isRegularTower_snoc_log`, `_exp` |
+| the radical and element forms | `Risch.IsLogDerivRadical`, `Risch.IsExpLogDerivElt`, `Risch.PLDQ` |
+| per-step descent | `Risch.eq_C_mul_X_add_C_of_implicitDeriv_eq_C`, `Risch.mem_range_of_deriv_mem_range_of_hyperexp`, `Risch.not_dvd_implicitDeriv_of_primitive`, `_hyperexp` |
+| valuations | `Risch.valuation_deriv_of_pole`, `Risch.valuation_logDeriv_self` (grep: `valuation_logDeriv_sub_le_one`) |
+| Liouville | `Risch.liouville`, `Risch.exists_liouville_form_log`, `_exp` |
+| linear algebra (Lemma 7.1.2) | grep: `Risch.Linear.constantSystem`, `constantSystem_spec`, `Risch.Linear.solve` |
+| constants read as ℚ | grep: `Risch.Exp.OracleSpec.lvlToRat_lawful` |
+
+**(b) In Mathlib v4.35.0** (`#check`ed). These are needed only on the general route (§3):
+- Kähler differentials: `KaehlerDifferential`, `.D`, `Derivation.liftKaehlerDifferential`,
+  `KaehlerDifferential.map`, `.mvPolynomialBasis`, `.isLocalizedModule`,
+  `.tensorKaehlerEquivOfFormallyEtale`;
+- transcendence bases: `AlgebraicIndependent`, `IsTranscendenceBasis`, `Algebra.trdeg`;
+- trace: `Algebra.trace`;
+- differential fields: `Differential.logDeriv`, `IsLiouville`, `IsLiouville.trans`.
+
+Grep found no Mathlib file combining Kähler differentials with transcendence bases, and none
+combining `Derivation` with `Algebra.trace`.
+
+**(c) Missing** (the recommended route):
+1. New definitions, which need sign-off: the vector `w` of the steps' `Dtᵢ`/`Dbᵢ`, the vector `θ`
+   of the steps' `tᵢ`/`bᵢ`, and the tower forms of Lemma 9.3.1, Thm 9.3.1 and Cor. 9.3.1.
+2. Lemma 9.3.1 on regular towers.
+3. Thm 9.3.1 on regular towers, in radical form: from `N·Dv = Du/u`, conclude
+   `v + Σ rᵢθᵢ ∈ ℚ`.
+4. Cor. 9.3.1 (i)/(ii) on towers.
+5. An executable `checkTower`, its spec, and `risch` answering `invalidTower`.
+   - Negative controls: `exp 0`, `log 1`, `log x` with `log x²`, `exp x` with `exp(x/2)`, `exp(log x)`.
+   - Honest controls: `log x` with `log(x+1)`, `exp x` with `exp(x²)`.
+
+To close the `unknown` gap, two more pieces:
+
+6. **Element-form root extraction**: is `c·h` an `e`-th power in `Lvl j`? Recursive squarefree
+   decomposition. This is needed even on log towers, e.g. for `log(x²)`.
+7. **Provenance of `α`**: every cited `α` is `Dg + Dq/q` with `g` and `q` computed by the run. This
+   is in no source, and is the research risk. The agent's plausibility argument (*unverified*):
+   - the substitutions change `b/a` only by log-derivatives;
+   - `(t)` and `(1/t)` are differential ideals for hyperexponential `t`, so the site values
+     commute with `D`.
+
+## 3. The hardest parts
+
+- **Thm 9.3.1 by tower descent** (recommended). This is the agent's own sketch, not Bronstein's,
+  and needs review. It is an induction on the top step.
+  - No normal poles: `ν_p(N·Dv) ≤ −2`, but `ν_p(Du/u) ≥ −1`.
+  - Log step: `v ∈ k[t]` and `u ∈ k*`. By `eq_C_mul_X_add_C_of_implicitDeriv_eq_C`, `v = c·t + v₀`
+    with `c ∈ ℚ`. Then descend, clearing `c`'s denominator, hence the radical form.
+  - Exp step: `v = q/tᵏ`. By `mem_range_of_deriv_mem_range_of_hyperexp`, `v ∈ k`. Then descend
+    with `u = w·tᵉ`.
+  - Base: `Dv = 0`.
+  - This avoids Kähler differentials, transcendence degrees and traces; algebraic steps are not
+    covered. Risch (1979, p.745) says the theorem was "originally obtained as a corollary of our
+    still unpublished general integration algorithm", which fits a descent proof.
+  - The cost is mainly the model-to-`Lvl` transfer, which the oracle proofs already exercise.
+- **Bronstein's route** goes through Rosenlicht's Thm 9.2.1 (credited on p.280; Rosenlicht 1976,
+  *Pacific J. Math.* 65, not in `sources/`). It needs:
+  - `dim Ω_{K/k} = trdeg` (Thm 9.1.2);
+  - the skew-derivation on `Ω`;
+  - the trace on differentials (Lemma 9.2.1);
+  - a residue argument (Lemma 9.2.2).
+
+  Mathlib has pieces but not the assembly. This is Mathlib-contribution scale.
+- **Provenance (item 7).** If it fails at some site, that site stays heuristic, or needs Raab's
+  procedure. Raab's procedure is radical form only; see `r1-parametric-logderiv.md`, follow-ups.
+- **Decidability of ℚ-relations among constants:** not an issue on regular towers (constants ℚ;
+  `lvlToRat` is lawful).
+
+## 4. Estimate and order
+
+These are rough; the project's history says to widen them.
+
+| # | Component | Lines | Weeks |
+|---|---|---|---|
+| 1 | sign-off draft (definitions, statements, checklist) | 200–400 | 1–2 |
+| 2 | Lemma 9.3.1 | 150–300 | 0.5–1 |
+| 3 | Thm 9.3.1 by descent | 800–2,000 | 3–7 |
+| 4 | Cor. 9.3.1 | 200–500 | 1–2 |
+| 5 | `checkTower`, spec, `invalidTower`, controls | 800–1,800 | 3–6 |
+| | **Regularity milestone** | **2,150–5,000** | **8.5–18** |
+| 6 | element-form root extraction | 500–1,200 | 2–4 |
+| 7 | provenance of `α` through the exp stages | 1,500–4,000 | 6–14 (high risk) |
+| 8 | route-R oracle replacing `undecided`; headlines | 1,000–3,000 | 4–10 |
+| | **Closing the `unknown` gap** | **3,000–8,200** | **12–28** |
+| 9 | optional: the general route (Rosenlicht via Kähler differentials) | 5,000–10,000 | 20–40 |
+| 10 | optional: Thm 9.4.1 by descent, if primitive steps are added | 300–800 | 1–3 |
+
+**Suggested order:**
+1. Component 1, including a review of the descent sketch.
+2. Components 2–5, then tag the regularity milestone. It is independent of the `unknown` work.
+3. A spike on component 7: provenance at one site, the top exp step's special denominator. If it
+   fails, use Raab (radical form, plus root extraction) or keep `unknown`.
+4. Components 6 and 8.
+5. Components 9–10 only if algebraic or primitive steps enter the tower language.
+
+**External sources cited by Ch. 9:**
+- Rosenlicht 1976 (not local);
+- Ax 1971 (motivation only);
+- Risch 1979 (local: `sources/Risch-AlgebraicPropertiesElementary-1979.pdf`; its proof uses
+  differential forms on affine models);
+- Rothstein–Caviness 1979 (not local).
+
+The Rosenlicht facsimile in Raab–Singer is the 1972 *Monthly* paper (`rosenlicht1972.pdf`), not
+the 1976 paper.
