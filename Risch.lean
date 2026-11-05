@@ -87,6 +87,7 @@ import Risch.P11b.Spec.QsCore
 import Risch.P11b.Spec.DrvsQs
 import Risch.P11b.Spec.RunW
 import Risch.P11b.Spec.RunWExp
+import Risch.P11b.Spec.RdeFromParam
 import Risch.P11b.Spec.LogDeriv3Spec
 import Risch.P11b.Spec.PrimFront
 import Risch.P11b.Spec.PrimLevel
