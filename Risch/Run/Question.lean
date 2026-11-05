@@ -88,8 +88,8 @@ structure PLDQ {n : ℕ} (T : Tower n) where
   site : Site
   bound : ℤ
   /-- **The cited RDE** (P11-iff (a), A1, signed off 2026-11-05): at the degree-bound site the
-  SPDE-reduced polynomial problem `(a, b, c)` over `Lvl j` that the bound is for; `none` at the
-  other sites. Informational for `Holds`; the local corollary reads it. -/
+  polynomial problem `(a, b, c)` over `Lvl j` after the special denominator (p.190), the one the
+  degree bound is computed for and SPDE then runs on (P11a review I-1); `none` at the other sites. Informational for `Holds`; the local corollary reads it. -/
   inst : Option (Poly (Lvl j) × Poly (Lvl j) × Poly (Lvl j)) := none
 
 /-- Its "yes" semantics: `α = m·Db + Dz/z` in the level of the step. -/

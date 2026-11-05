@@ -64,15 +64,25 @@ def ηD : Lvl 1 := TL.D (t + X)
 -- p.253's "failed" exit (`η = 2x ∈ k` at an exp top): undecided
 #guard chk T1 (2 * X) (-1 / 2) = "undecided"
 #guard chk T1 (2 * X) 0 = "yes 0"
+-- **P11a review M-1** (review 3 I-2's control): at the same "failed" exit the cheap checked
+-- candidates decide the easy questions: `α = m·η` (`z = 1`) and `α = Dz/z` with `z` one level down
+#guard chk T1 (2 * X) (2 * X) = "yes 1"
+#guard chk T1 (2 * X) (4 * X) = "yes 2"
+#guard chk T1 (2 * X) (-6 * X) = "yes -3"
+#guard chk T1 (2 * X) (1 / X) = "yes 0"
+-- still `undecided` (no cheap candidate; `−1/2` and `x` are in fact unsolvable, `1 = Dθ/θ` solvable)
+#guard chk T1 (2 * X) X = "undecided"
+#guard chk T1 (2 * X) 1 = "undecided"
 
 -- `α = 0` at the base for every `η` (`expLogDerivX_zero`): before this was decided first, `elemForm0`
 -- answered `undecided` for `η` with zero polynomial and non-simple parts (`η = 0`, `1/(x² − 2)`)
 #guard chk T0 0 0 = "yes 0"
 #guard chk T0 (1 / (x ^ 2 - 2)) 0 = "yes 0"
--- but `α = 1/x` with such an `η` is still `undecided` (Lemma 7.3.1 fails: no polynomial parts,
+-- `α = 1/x` with such an `η` was `undecided` (Lemma 7.3.1 fails: no polynomial parts,
 -- squarefree `lcm`; no caller asks it, since an exp step's `η = Db` has a polynomial or a
 -- non-simple part); `α = 1` is a correct `no` (its polynomial part)
-#guard chk T0 (1 / (x ^ 2 - 2)) (1 / x) = "undecided"
+-- since P11a review M-1 the cheap candidate `z = x` (P9b) answers it: `1/x = Dx/x`
+#guard chk T0 (1 / (x ^ 2 - 2)) (1 / x) = "yes 0"
 #guard chk T0 (1 / (x ^ 2 - 2)) 1 = "no"
 
 -- P9b at an exp level, through the exp top's path: `IsLogDerivElt β` is `stripL`, then the element

@@ -1,4 +1,5 @@
 import Risch.Exp.Spec.BaseLevelSpec
+import Risch.Exp.Spec.OracleCheap
 import Risch.Exp.Spec.ExpLevelSpec
 import Risch.Exp.Spec.LogLevelDriverSpec
 import Risch.Exp.Spec.DerivExpSpec

@@ -195,7 +195,7 @@ on the tower: Lemma 7.3.1's candidate `M` (`candG`; exact polynomial parts at `�
 element form of the remainder one level down. p.253's "failed": at a log top with `η ∈ k`,
 `stripL α`, then the element form of the remainder one level down (p.252's descent, extended,
 `notes/paper-notes.md`); otherwise `undecided`. `α = 0` is decided. -/
-def expLogDerivX : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns (Lvl n)
+def expLogDerivCore : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns (Lvl n)
   | 0, .base => fun η α =>
     if α = 0 then .yes 0 1 else
     letI : Differential ℚ := ⟨0⟩
@@ -222,7 +222,7 @@ def expLogDerivX : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns 
       match inBelow η, stripL T' tp α with
       | some η', some (some (z₁, r)) =>
         if r.natDegree ≠ 0 then .no else
-        match expLogDerivX T' η' (r.coeff 0) with
+        match expLogDerivCore T' η' (r.coeff 0) with
         | .yes m c =>
           let z : Lvl (_ + 1) := toL (Frac.C c * z₁)
           if z ≠ 0 ∧ α = (m : Lvl _) * η + (T'.snoc (.log u hu)).D z / z then .yes m z
@@ -242,7 +242,7 @@ def expLogDerivX : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns 
       match stripL T' tp β with
       | some (some (z₁, r)) =>
         if r.natDegree ≠ 0 then .no else
-        match expLogDerivX T' η₀ (r.coeff 0) with
+        match expLogDerivCore T' η₀ (r.coeff 0) with
         | .yes q c =>
           let z : Lvl (_ + 1) := toL (Frac.C c * Frac.X ^ q * z₁)
           if z ≠ 0 ∧ β = (T'.snoc (.exp b0)).D z / z then .yes M z else .undecided
@@ -252,6 +252,35 @@ def expLogDerivX : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns 
       | none => .undecided
     | some none => .no
     | none => .undecided
+
+/-- **Cheap checked candidates** (P11a review M-1, review 3 I-2): `α = m·η` with `m = α/η` an
+integer (`z = 1`); `α = Dz/z` by P9b (`m = 0`, on log towers); `α` in the level below with P9b's
+`z` there (`belowLogDeriv`). Every candidate is checked
+(`z ≠ 0 ∧ α = m·η + Dz/z`) before it is returned, so only `yes` answers are added. -/
+def belowLogDeriv : {n : ℕ} → Tower n → Lvl n → Option (Lvl n)
+  | 0, .base => fun _ => none
+  | _, .snoc T' _ => fun α =>
+    match inBelow α with
+    | some α' => match logDerivO T' α' with
+      | some (.yes z) => some (Lvl.up z)
+      | _ => none
+    | none => none
+
+def cheapYes {n : ℕ} (T : Tower n) (η α : Lvl n) : ExpLogDerivAns (Lvl n) :=
+  let cands : List (ℤ × Lvl n) :=
+    (if η = 0 then [] else match intOfG (α / η) with | some m => [((m : ℤ), (1 : Lvl n))] | none => []) ++
+    (match logDerivO T α with | some (.yes z) => [((0 : ℤ), z)] | _ => []) ++
+    (match belowLogDeriv T α with | some z => [((0 : ℤ), z)] | none => [])
+  match cands.find? (fun p => decide (p.2 ≠ 0 ∧ α = (p.1 : Lvl n) * η + T.D p.2 / p.2)) with
+  | some (m, z) => .yes m z
+  | none => .undecided
+
+/-- **The element-form oracle** (S31): Lemma 7.3.1's heuristic (`expLogDerivCore`), and where it
+leaves the question undecided, the cheap checked candidates (`cheapYes`). -/
+def expLogDerivX {n : ℕ} (T : Tower n) (η α : Lvl n) : ExpLogDerivAns (Lvl n) :=
+  match expLogDerivCore T η α with
+  | .undecided => cheapYes T η α
+  | a => a
 
 /-- The element-form oracle at an exp step over `T'`. -/
 def elemOracle {n : ℕ} (T' : Tower n) (η α : Lvl n) : ExpLogDerivAns (Lvl n) := expLogDerivX T' η α
