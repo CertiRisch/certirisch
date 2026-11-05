@@ -65,6 +65,7 @@ import Risch.P11b.Spec.CoreAgree
 import Risch.P11b.Spec.CoreChain
 import Risch.P11b.Spec.CoreFinal
 import Risch.P11b.Spec.CoreRounds
+import Risch.P11b.Spec.HOrder
 import Risch.P11b.Spec.NoCancel1
 import Risch.P11b.Spec.NormalDenomParam
 import Risch.P11b.Spec.Questions
