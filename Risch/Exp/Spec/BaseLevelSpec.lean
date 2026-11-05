@@ -172,7 +172,7 @@ theorem derivBase_spec : DerivSpec Tower.base (derivX Tower.base) := by
   change (match baseRun γ with
       | .int v [] [] => (Ans3.some v : Ans3 (Lvl 0) (PLDQ Tower.base))
       | .int _ _ _ => .none
-      | _ => .some 0).Spec PLDQ.Holds (fun v => Tower.base.D v = γ) (∃ v : Lvl 0, Tower.base.D v = γ)
+      | _ => .some 0).Spec PLDQ.Good (fun v => Tower.base.D v = γ) (∃ v : Lvl 0, Tower.base.D v = γ)
   rw [hrun]
   by_cases hlr : logs = [] ∧ roots = []
   · obtain ⟨rfl, rfl⟩ := hlr

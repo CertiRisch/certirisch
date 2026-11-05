@@ -435,9 +435,9 @@ been re-totaled.
 - **P11-iff**: the full `unknown` guarantee, i.e. `∫ f` is elementary iff the cited element-form
   instance (with its bound) is solvable. It is its own task, **required before the Phase 3 exit**
   (the exit criterion below is unchanged); P11a's implementation may proceed first.
-  *Status (2026-11-04, ADR 0005 "P11-iff status 1"):* the global form is proved
-  (`risch_unknown_iff`); still required: (a) the local corollary and (b) the agreement lemma, both
-  awaiting sign-off on their statements.
+  *Status (2026-11-05, ADR 0005 "P11-iff status 1–2"):* done: the global form
+  (`risch_unknown_iff`), (a) the local corollary (`risch_unknown_local_iff`, `_imp`), (b)
+  (`risch_cited_undecided`, `trueOracle_agree_of_decided`). P11a is complete.
 - **Pre-exit decision (lead, 2026-11-04): close the exp-tower `unknown` gap?** The R1 literature
   search (`notes/research/r1-parametric-logderiv.md`) found complete procedures for the parametric
   logarithmic derivative problem, so `unknown` on exp towers is a design choice. Options:
@@ -448,6 +448,13 @@ been re-totaled.
   - (b) **Bronstein Ch. 9 structure theorems** (Thm 9.3.1 p.283, Thm 9.4.1 p.293), shared with
     P7's route R.
   - (c) **Keep `unknown`** (the current exit criterion, with P11-iff).
+  - **Decided (lead, 2026-11-05): (c) for the Phase 3 exit.** The next major milestone after the
+    exit is (b), Bronstein Ch. 9's structure theorems, shared with P7's route R; it also closes the
+    irregular-tower caveat (`Test/IrregularTower.lean`). (a) is not pursued for now.
+  - **P11-iff (a), (b) (lead, 2026-11-05):** (a) the local corollary, with the cited RDE as data on
+    the question (`PLDQ.inst`, A1): an iff for a single question at the top exp step's coefficient
+    RDE, an implication elsewhere, tested on `∫ e^{b₀}`; (b) is `risch_cited_undecided` plus
+    `trueOracle_agree_of_decided` (proved; the trace form B2 is not pursued).
 
 Exit criteria (lead's decision 2026-10-30, ADR 0005 D7, Q1, Q3): `risch` is
 sound on the full exp/log tower class, and total (never `unknown`) on log

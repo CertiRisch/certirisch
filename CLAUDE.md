@@ -275,8 +275,9 @@ Pointers only; the ADRs hold the decisions.
     headlines reproved, `risch_unknown_sound`; switch table in the ADR). **P11-iff status 1:** signed off (global form) and proved
     (`risch_unknown_iff`, `runUWith_decided`, `risch_cited_undecided`; driver refactored, `runU =
     runUWith expFam` by `rfl`); `cancelPrimStage_ne_reject` revised; the real `unknown` `∫ e^{b₀}`
-    settled (not elementary, `Test/UnknownIffExample.lean`). Next: sign-off on (a) (local §8.4
-    corollary: `PLDQ` data) and (b) (trace or the proved weaker form); the pre-exit decision (PLAN). Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
+    settled (not elementary, `Test/UnknownIffExample.lean`). **P11-iff status 2:** (a) A1 (`PLDQ.inst`)
+    and the local corollary (`risch_unknown_local_iff`, `_imp`) proved; (b) as signed off; pre-exit
+    decision (c), Ch. 9 next after the exit (PLAN). **P11a complete**: next, its review and tag. Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
 
 Need human decisions:
 

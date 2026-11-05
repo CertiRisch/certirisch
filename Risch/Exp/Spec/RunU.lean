@@ -792,7 +792,7 @@ theorem runUWith_no (hc : OracleCorrect orc) {n : ℕ} (T : Tower n) (hT : T.IsL
 theorem runUcoreWith_undecided (hc : OracleCorrect orc) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
     ∀ {n : ℕ} (T : Tower n), T.IsLogBelowExp → IsRegularTower T → ∀ (f : Lvl n)
     (qs : List (PLDQ T)), runUcoreWith orc T f = .undecided qs →
-    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Good) →
       letI : Differential (MO C n) := ⟨MD C T⟩
       ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f))
   | 0, .base, _, _, f, qs, h => absurd h (ofRunResG_ne_undecided _ _)
@@ -808,17 +808,17 @@ theorem runUcoreWith_undecided (hc : OracleCorrect orc) (C : Type u) [Field C] [
     · have ih := runUcoreWith_undecided hc C T hT' hreg.of_snoc (a 0) qd hd
       refine ⟨hne ih.1, fun hq => ?_⟩
       refine exp_step_no T b0 hreg C f hs (Or.inr (ih.2 fun q₀ hq₀ hh => ?_))
-      exact hq _ (hsub q₀ hq₀) ((PLDQ.lift_holds _ q₀).mpr hh)
+      exact hq _ (hsub q₀ hq₀) ((good_lift _ q₀).mpr hh)
     · obtain ⟨q₀, hq₀⟩ := List.exists_mem_of_ne_nil _ hqsi
       refine ⟨List.ne_nil_of_mem (hsub q₀ hq₀), fun hq => ?_⟩
-      have hu := (rdeXWith_undecided orc hc T hT' hreg.of_snoc _ _ qsi hF).2
-        (fun q hq' hh => hq _ (hsub q hq') ((PLDQ.lift_holds _ q).mpr hh))
+      have hu := (rdeXWith_undecided_good orc hc T hT' hreg.of_snoc _ _ qsi hF).2
+        (fun q hq' hh => hq _ (hsub q hq') ((good_lift _ q).mpr hh))
       exact exp_step_no T b0 hreg C f hs (Or.inl ⟨i, hi, hu⟩)
 
 theorem runUWith_undecided (hc : OracleCorrect orc) {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
     (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (qs : List (PLDQ T))
     (h : runUWith orc T f = .undecided qs) :
-    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Good) →
       letI : Differential (MO C n) := ⟨MD C T⟩
       ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)) := by
   unfold runUWith at h
@@ -927,7 +927,8 @@ theorem runU_undecided {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : Is
     qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
       letI : Differential (MO C n) := ⟨MD C T⟩
       ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)) :=
-  runUWith_undecided expFam expFam_oracleCorrect T hT hreg f C qs h
+  let h' := runUWith_undecided expFam expFam_oracleCorrect T hT hreg f C qs h
+  ⟨h'.1, fun hall => h'.2 fun q hq hg => hall q hq (PLDQ.holds_of_good hg)⟩
 
 theorem runU_int_check {n : ℕ} (T : Tower n) (f v : Lvl n) (logs : List (ℚ × Lvl n))
     (roots : List (RootSumX n)) (h : runU T f = .int v logs roots) :
