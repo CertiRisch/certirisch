@@ -3578,6 +3578,137 @@ ok   row `unknown` cites a question the oracle decided (CE2-style fake): risch_c
 failure-site check passed (7 rows, draft /home/claude/scratch/p11iff/Draft.lean)
 ```
 
+## P11-iff status 1 (2026-11-04): signed off, implemented; (a) and (b) drafted for sign-off
+
+**Lead's decisions (2026-11-04).**
+- P11-iff signed off in the global form, with `runUWith`, `OracleCorrect`, `OracleDecisive`,
+  `trueOracle`; route: refactor the driver, today's run recovered by `rfl`.
+- `cancelPrimStage_ne_reject`: replaced by its primed form (revision below).
+- Also required before the Phase 3 exit: (a) the local corollary for single-question runs (§8.4
+  form, with the cited RDE and bound); (b) an agreement lemma: `runUWith expLogDerivX` and
+  `runUWith trueOracle` agree up to the first consultation `expLogDerivX` leaves undecided, and
+  the cited questions are exactly those.
+- Settle the cited question on the `ℚ(x)(eˣ)(e^{x²})(e^{b₀})` example and record the true answer.
+
+**The refactor** (`Risch/Exp/Driver.lean`). `rdeExp` takes the oracle at the level below as an
+argument; `rdeDWith orc`, `rdeXWith`, `derivXWith`, `stepExpUWith`, `runUcoreWith`, `runUWith`
+take the family. `rdeD`, `rdeX`, `derivX`, `stepExpU`, `runUcore`, `runU` are the instances at
+`expFam := fun T => expLogDerivX T`. `runUWith_expLogDerivX` and `rdeXWith_expLogDerivX` are
+`rfl`, and so are the body equations P2/P3 (`rdeXWith_exp`, `runUcoreWith_exp`). The
+definitions `ElemOracleFam` (Driver), `OracleCorrect`, `OracleDecisive`, `trueOracle`
+(`Risch/Exp/Spec/DriverDefs.lean`) are Appendix K's, verbatim.
+- The exp-level and run specs are now proved for any oracle with `OracleCorrect` (the local
+  form `OracleCorrectAt T' elem` in `ExpLevelSpec`): `rdeDWith_spec`, `rdeXWith_no`/
+  `_undecided`/`_ne_err`/`_sol`, `runUWith_total`/`_no`/`_undecided`/`_int_check`/`_logTower`.
+  The signed-off `rdeX_*`, `runU_*` are their instances (`expFam_oracleCorrect`, from
+  `expLogDerivX_correct`). No signed-off statement changed.
+
+**Proved** (`Risch/Run/UnknownIff.lean`, `Risch/Run/CitedUndecided.lean`; axioms only `propext`,
+`Classical.choice`, `Quot.sound`, `#print axioms` on each):
+- `trueOracle_correct`, `trueOracle_decisive`;
+- `runUWith_decided` (a decisive oracle leaves nothing undecided: structural, any tower; the
+  `*_NU` lemmas mirror P11a's `*_NE`);
+- **`risch_unknown_iff`** (Appendix K's statement, verbatim), via `runUWith_trueOracle_int_iff`
+  (the same iff for every `f`, without the `unknown` hypothesis);
+- **`risch_cited_undecided`** (Appendix K's statement, verbatim), via `runUWith_cited` for any
+  oracle (`CitedBy orc q`: `orc` answered `undecided` at `q`'s level and data);
+- `trueOracle_agree_of_decided` (new, **not signed off**, proposed for (b) below): where `risch`'s
+  run answers `int` (resp. `no`), the true-oracle run answers `int` (resp. `no`).
+
+**Revision of a signed-off statement (lead's decision).** `cancelPrimStage_ne_reject` (draft v4)
+had `hrde : ∀ β γ s, rde γ = some s → s′ + β * s = γ`, which no caller can supply (it is true but
+vacuous in use). It now has `hrde : ∀ γ s, rde γ = some s → s′ + b * s = γ` (the former
+`cancelPrimStage_ne_reject'`, moved to `Risch/Exp/Spec/LogLevelDriverSpec.lean`; the ∀β form
+is removed). Its one caller is unchanged.
+
+**Degenerate-oracle tests** (checklist item 2; the stand-in of draft v1 item 6 is closed).
+`Test/UnknownIff.lean` (~100 s), inputs `∫ x·eˣ`, `∫ eˣ/x`, `∫ eˣ·e^{x²}`, `∫ (2x+1)·eˣ·e^{x²}`,
+`∫ e^{2x}`, `∫ 1/x`:
+
+| oracle | answers | reading |
+|---|---|---|
+| `expFam` (`risch`'s) | int, no, no, int, int, int | reference |
+| `undecFam` (always `undecided`: the empty answer) | int, no, **undecided 3**, int, int, int | more questions cited where `expLogDerivX` decides; the `int` on input 4 shows a dropped consultation (below) |
+| `noFam` (always `no`; decisive, not correct in general) | int, no, no, int, int, int | never `undecided` (`runUWith_decided`) |
+| `completeNo` (`expLogDerivX`, `undecided` read as `no`) | int, no, no, int, int, int | decisive; `completeNo_decisive` proved in the test |
+| `zeroWit` (`yes 0 0`: zero witness) | int, no, **internalError**, **internalError**, int, int | rejected by `yesOkX`, never a wrong definite answer |
+| `wrongYes` (`yes 1 1`: false witness) | as `zeroWit` | same |
+
+No input was found where `noFam`'s wrong `no` changes a definite answer. I also probed
+special-denominator consultations on `ℚ(x)(eˣ)(e^{x²})`, and none needed a `yes` there. So
+`OracleCorrect`'s necessity is argued, not tested. On `∫ e^{b₀}` below, `noFam` and
+`completeNo` answer `no` (probe, ~4 min each, not in the suite).
+
+**The real `unknown`: `∫ e^{b₀}`** (`Test/UnknownIffExample.lean`, timed, ~4 min). The tower is
+`ℚ(x)(eˣ)(e^{x²})(e^{b₀})`, with `b₀ = x/2 − eˣ/((1 − 2x)·e^{x²})` and `ψ = e^{b₀}`.
+- **The actual run** (`#guard`): `risch T4 ψ` answers `unknown`, citing exactly one question:
+  `j = 1` (`ℚ(x)(eˣ)`, the step `e^{x²}`), degree-bound site, bound 0, `α = −1/2`. The question
+  is whether `−1/2 = m·D(x²) + Dz/z`. This is p.253's "failed" exit (`η = 2x ∈ ℚ(x)`).
+- **The question settled, machine-checked: no** (`cited_unsolvable`). By `polyLogDeriv_exp`,
+  `Dz/z = q + Dc/c` with `c ∈ ℚ(x)`. The polynomial part at `ℚ(x)` (`polyLogDeriv_prim`,
+  `base_step`) then gives `−1/2 − q = 0` with `q ∈ ℤ`, which is impossible.
+- **The tower is regular** (`isRegular_T1/T3/T4`; agent, verified). `D b₀ =
+  1/2 − (θ/φ)(1 + 2/(1−2x)²)` has a simple pole at `φ = 0`, while `n·D b₀ = Dv/v` has none there
+  (`φ` is special: `val_logDeriv_le`, `special_of_assoc_X`).
+- **True answer: `∫ e^{b₀}` is not elementary** (new constants allowed, any realization):
+  `int_not_elementary`, via `risch_unknown_sound`. It is conditional on the run's answer, which
+  only the `#guard` checks: the kernel cannot evaluate the run.
+- **Consistent with P11-iff:** `trueOracle_run_not_int` (via `risch_unknown_iff`): the
+  true-oracle run does not answer `int`. With (a) (below), it also matches the local form: the
+  question has no `m`, so the right-hand side is false.
+
+**(a) and (b): what they need (for sign-off).** Neither can be stated faithfully with the signed-off
+definitions alone.
+
+*(a) The local corollary (§8.4 form).*
+- **The data.** The cited RDE is the SPDE-reduced polynomial problem `(a', b, c)` at the degree
+  bound, over `Lvl q.j`, with `n₀ = q.bound`. It is not in `PLDQ`, and rule 9c says it must be
+  computed by the run.
+- **Proposal A1** (an S17-type change): `PLDQ` gains `inst : Option (Poly (Lvl j) × Poly (Lvl j) ×
+  Poly (Lvl j))`, set by `askAt` at the degree-bound site to `(a', bP, cP)`, and `none` at the
+  other two sites. `Holds` is unchanged.
+- **Proposal A2** (no type change): a run-computed `openInstance T f : Option (OpenInst T)`, as
+  P11.11 item 7 sketched. It needs a second copy of the driver's path plus an agreement proof, so
+  it is worse than A1.
+- **Scope, exact only here:** `risch T f = unknown [q]`, `q.site = .degreeBound`, and `q.j + 2 = n`.
+  The last condition means the question comes from a Laurent-coefficient RDE of the top exp step,
+  not from a recursive call inside one: those have `q.j + 2 < n`. Then:
+
+  > `∫ f` elementary ↔ `∃ m z, z ≠ 0 ∧ q.α = m·Db + Dz/z ∧` the cited polynomial RDE has a
+  > solution of degree `≤ max(q.bound, m)`.
+
+  At the other sites the right-hand side is different: a yes at p.190 changes the special
+  denominator, and so every later stage. For a nested question it is only an implication, since
+  inside the cancellation loop a solvable inner RDE can be followed by a later `no`. The
+  `∫ e^{b₀}` example is in scope.
+- **Estimate:** roughly 400–700 lines: the converse chain of `rdeExp_core`, and `bound_exec`
+  under the yes answer.
+
+*(b) Agreement up to the first undecided consultation.*
+- **What the run actually does.** The literal "the cited questions are exactly those" is false.
+  The run **drops** consultations it left undecided when a checked solution is found
+  (`finishWith`'s `.sol`) or a definite `no` wins (`stepExpU`'s `anyNo`). This is
+  machine-checked: on `∫ (2x+1)·eˣ·e^{x²}`, `wrongYes` changes the answer (so the run consults),
+  but `undecFam` still answers `int` with nothing cited.
+- **What holds without new definitions** (proved):
+  - `risch_cited_undecided`: every cited question was left undecided;
+  - `trueOracle_agree_of_decided`: where `risch`'s run decides, the true-oracle run gives the same
+    kind. Values can differ: a `yes` witness of the true oracle may differ from `expLogDerivX`'s,
+    and SPDE may then return another solution of the same RDE.
+- **What the literal statement needs:** a consultation trace. Proposal B2: `runUWithLog orc T f :
+  RunResU T × List Consult`, the same body in a writer monad, with `runUWithLog_fst :
+  (runUWithLog orc T f).1 = runUWith orc T f`. Then:
+  - (i) for every oracle that agrees with `expLogDerivX` on the consultations before the first
+    undecided entry of `expFam`'s log, the two logs agree up to and including that entry;
+  - (ii) when the result is `undecided qs`, `qs` is exactly the log's undecided entries minus
+    those dropped by a checked `sol` or a definite `no` (a definable "live" filter on the log).
+  - B2 rewrites the driver's bodies (signed-off route: the `rfl` equations would hold for
+    `runUWithLog`'s first projection by a proof, not by `rfl`). Estimate: 600–1,000 lines.
+- **Recommendation for (b):** the two proved statements, plus a sentence in the exit notes that
+  dropped consultations are by design. Choose B2 if the trace statement itself is wanted.
+
+**Commands and results**: in the final report (full suite before merge).
+
 ## P11a status 6 (2026-11-04): (3) finished; (4) the switch of `risch`
 
 **(3) finished.**
