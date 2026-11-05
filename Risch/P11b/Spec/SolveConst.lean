@@ -5,7 +5,7 @@ import Risch.Run.LimIntXSpec
 
 `solveArr_inl_mem`: Gaussian elimination on a matrix and right side with entries in a subfield `S`
 returns a solution in `S` (as P10's `solveArrQ_inl_mem`). With `solveArrQ_inl_mem`, the selecting
-solve `solveSel` does too (`solveSel_inl_mem`); for the constants, `solveSel_const`.
+solve `solveSel` does too (`solveSel_inl_mem`); for the constants, `solveSel_const_vec`.
 -/
 
 namespace Risch.P11b
@@ -72,11 +72,87 @@ theorem solveSel_inl_mem {K : Type*} [Field K] [DecidableEq K] (S : Subfield K) 
     · exact solveArr_inl_mem S m n A u hA hu x h
   · exact solveArr_inl_mem S m n A u hA hu x h
 
-/-- **L-1, in the form the drivers use**: a constant system has constant solutions. -/
-theorem solveSel_const {K : Type*} [Field K] [CharZero K] [DecidableEq K] [Differential K]
+/-- **L-1, in the form the drivers use** (`toVec`/`toMatrix`): a constant system has constant
+solutions. -/
+theorem solveSel_const_vec {K : Type*} [Field K] [CharZero K] [DecidableEq K] [Differential K]
     (ι : ℚ →+* K) (toQ : K → Option ℚ) (m n : ℕ) (A : Array (Array K)) (u : Array K)
     (hA : ∀ i j, (Arr.toMatrix m n A i j)′ = 0) (hu : ∀ i, (Arr.toVec m u i)′ = 0)
     (x : Array K) (h : solveSel ι toQ m n A u = .inl x) : ∀ j, (Arr.toVec n x j)′ = 0 :=
   solveSel_inl_mem (Constants K) ι toQ m n A u hA hu x h
+
+/-- `solveArr`'s solution has `n` entries. -/
+theorem solveArr_inl_size {K : Type*} [Field K] [DecidableEq K] :
+    ∀ (m n : ℕ) (A : Array (Array K)) (u : Array K) (x : Array K),
+      solveArr m n A u = .inl x → x.size = n
+  | m, 0, A, u, x, h => by
+    unfold solveArr at h
+    split at h
+    · cases h
+    · cases h; rfl
+  | 0, n + 1, A, u, x, h => by
+    unfold solveArr at h
+    cases h
+    simp
+  | m + 1, n + 1, A, u, x, h => by
+    unfold solveArr at h
+    simp only at h
+    split at h <;> split at h <;> cases h <;> simp
+
+/-- `solveArrQ`'s solution has `n` entries. -/
+theorem solveArrQ_inl_size {K : Type*} [Field K] [DecidableEq K] (ι : ℚ →+* K) :
+    ∀ (m n : ℕ) (B : Array (Array ℚ)) (u : Array K) (x : Array K),
+      solveArrQ ι m n B u = .inl x → x.size = n
+  | m, 0, B, u, x, h => by
+    unfold solveArrQ at h
+    split at h
+    · cases h
+    · cases h; rfl
+  | 0, n + 1, B, u, x, h => by
+    unfold solveArrQ at h
+    cases h
+    simp
+  | m + 1, n + 1, B, u, x, h => by
+    unfold solveArrQ at h
+    simp only at h
+    split at h <;> split at h <;> cases h <;> simp
+
+/-- `solveSel`'s solution has `n` entries. -/
+theorem solveSel_inl_size {K : Type*} [Field K] [DecidableEq K] (ι : ℚ →+* K)
+    (toQ : K → Option ℚ) (m n : ℕ) (A : Array (Array K)) (u : Array K) (x : Array K)
+    (h : solveSel ι toQ m n A u = .inl x) : x.size = n := by
+  unfold solveSel at h
+  split at h
+  · split at h
+    · exact solveArrQ_inl_size ι m n _ u x h
+    · exact solveArr_inl_size m n A u x h
+  · exact solveArr_inl_size m n A u x h
+
+/-- An entry read with a default lies in any set containing the array and the default. -/
+theorem getD_mem_of {α : Type*} (a : Array α) (P : α → Prop) (j : ℕ) (d : α) (hd : P d)
+    (ha : ∀ c ∈ a, P c) : P (a.getD j d) := by
+  unfold Array.getD
+  split
+  · exact ha _ (Array.getElem_mem _)
+  · exact hd
+
+/-- **The selecting solve stays in the constants** (statements v4 `solveSel_const`, review L-1):
+a solution of a system whose matrix and right side are constants is constant. -/
+theorem solveSel_const {K : Type} [Field K] [DecidableEq K] [Differential K] (ι : ℚ →+* K)
+    (toQ : K → Option ℚ) (m k : ℕ) (A : Array (Array K)) (u : Array K)
+    (hA : ∀ row ∈ A, ∀ c ∈ row, c′ = 0) (hu : ∀ c ∈ u, c′ = 0) (x : Array K)
+    (h : Risch.Linear.solveSel ι toQ m k A u = .inl x) : ∀ c ∈ x, c′ = 0 := by
+  have : CharZero K := charZero_of_injective_ringHom ι.injective
+  have hA' : ∀ i j, (Arr.toMatrix m k A i j)′ = 0 := fun i j =>
+    getD_mem_of _ (fun c : K => c′ = 0) _ _ (Derivation.map_zero _)
+      (getD_mem_of A (fun row => ∀ c ∈ row, c′ = 0) i #[] (fun c hc => by simp at hc) hA)
+  have hu' : ∀ i, (Arr.toVec m u i)′ = 0 := fun i =>
+    getD_mem_of u (fun c : K => c′ = 0) _ _ (Derivation.map_zero _) hu
+  have h1 := solveSel_const_vec ι toQ m k A u hA' hu' x h
+  have hs := solveSel_inl_size ι toQ m k A u x h
+  intro c hc
+  obtain ⟨j, hj, rfl⟩ := Array.mem_iff_getElem.mp hc
+  have := h1 ⟨j, hs ▸ hj⟩
+  simp only [Arr.toVec, Array.getD, hj, ↓reduceDIte] at this
+  exact this
 
 end Risch.P11b

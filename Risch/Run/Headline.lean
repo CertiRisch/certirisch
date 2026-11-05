@@ -6,11 +6,11 @@ import Risch.Run.RischSound
 # The headlines (ADR 0005 P0, as signed off; P10c; P11a)
 
 `risch` is P11's run (`runU`, its certificate checked; `Risch/Exp/Driver.lean`).
-* `risch_sound`: on regular towers every answer holds in every realization (`integral` by the
+* `rischP11a_sound`: on regular towers every answer holds in every realization (`integral` by the
   checked certificate; `notElementary` by `runU_no` and `transfer_negative`).
-* `risch_unknown_sound` (U1 (a), P11): if every cited question is unsolvable, `∫ f` is not
+* `rischP11a_unknown_sound` (U1 (a), P11): if every cited question is unsolvable, `∫ f` is not
   elementary (new constants allowed).
-* `risch_ne_unknown_of_logTower`, `risch_correct_logTower` (P10c's log-tower headlines, reproved:
+* `rischP11a_ne_unknown_of_logTower`, `rischP11a_correct_logTower` (P10c's log-tower headlines, reproved:
   on log towers `runU` is P10's `runX`, `runU_eq_runX_of_logTower`).
 -/
 
@@ -41,9 +41,9 @@ theorem runU_eq_runX_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f 
     | exp b => exact hT.elim
 
 /-- **Soundness** on regular towers (P0, as signed off). -/
-theorem risch_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
-    (ρ : Realization T C L) : (risch T f).Holds ρ := by
-  unfold risch
+theorem rischP11a_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (ρ : Realization T C L) : (rischP11a T f).Holds ρ := by
+  unfold rischP11a
   cases hr : runU T f with
   | int v logs roots =>
     simp only
@@ -65,12 +65,12 @@ theorem risch_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n
 /-- **The `unknown` corollary** (P7.5 §9 item 4; U1 (a); P11 draft, for `risch` after the switch):
 if every cited element-form question is unsolvable, `∫ f` is not elementary (new constants
 allowed). -/
-theorem risch_unknown_sound {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+theorem rischP11a_unknown_sound {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
     (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
-    (h : risch T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (h : rischP11a T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
     (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := by
   have hr : runU T f = .undecided qs := by
-    unfold risch at h
+    unfold rischP11a at h
     cases hr : runU T f with
     | int v logs roots => rw [hr] at h; simp only at h; split_ifs at h <;> cases h
     | no => rw [hr] at h; cases h
@@ -85,11 +85,11 @@ theorem risch_unknown_sound {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
   exact transfer_negative hreg ρ f ((runU_undecided T hT hreg f C qs hr).2 hno)
 
 /-- **Completeness on log towers** (P0, as signed off; review M-1, class A). -/
-theorem risch_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+theorem rischP11a_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
     (hreg : IsRegularTower T) (f : Lvl n) (r : UnknownReason T) :
-    risch T f ≠ .unknown r := by
+    rischP11a T f ≠ .unknown r := by
   obtain ⟨h1, h2⟩ := runX_total T hT hreg f
-  unfold risch
+  unfold rischP11a
   rw [runU_eq_runX_of_logTower T hT f]
   cases hr : runX T f with
   | int v logs roots =>
@@ -101,14 +101,14 @@ theorem risch_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
 
 /-- **Headline for log towers** (P0, as signed off; review M-1): realizations exist, every answer
 holds in every realization, and `risch` never answers `unknown`. -/
-theorem risch_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+theorem rischP11a_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
     (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
     (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
       Nonempty (Realization T C L)) ∧
     (∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
-      (risch T f).Holds ρ) ∧
-    ∀ r, risch T f ≠ .unknown r :=
-  ⟨exists_realization T hreg C, fun _ _ _ _ ρ => risch_sound T hreg f ρ,
-    fun r => risch_ne_unknown_of_logTower T hT hreg f r⟩
+      (rischP11a T f).Holds ρ) ∧
+    ∀ r, rischP11a T f ≠ .unknown r :=
+  ⟨exists_realization T hreg C, fun _ _ _ _ ρ => rischP11a_sound T hreg f ρ,
+    fun r => rischP11a_ne_unknown_of_logTower T hT hreg f r⟩
 
 end Risch

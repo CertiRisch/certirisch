@@ -164,8 +164,12 @@ end
 def Texp : Tower 1 := T0.snoc (.exp x)
 #guard kind (risch Texp (Lvl.t 0)) == "integral"
 #guard match risch Texp (Lvl.t 0) with | .integral c _ => decide (c.v = Lvl.t 0) | _ => false
--- a log step above an exp step is still `notYetImplemented` (U2, P11b)
+-- a log step above an exp step: before P11b's switch `notYetImplemented` (U2); now (ADR 0005
+-- "P11b status 4", switch table) `∫ log x = x·log x − x` on `ℚ(x)(eˣ)(log x)` (`integral`, no logs,
+-- no root sums, the certificate passes `checkTowerIntegral`)
 def Tel : Tower 2 := Texp.snoc (.log (Lvl.up x) ((map_ne_zero _).mpr (Lvl.x_ne_zero 0)))
-#guard kind (risch Tel (Lvl.t 1)) == "notYetImplemented"
+#guard kind (risch Tel (Lvl.t 1)) == "integral"
+#guard match risch Tel (Lvl.t 1) with
+  | .integral c _ => decide (c.v = Lvl.up (Lvl.up x) * Lvl.t 1 - Lvl.up (Lvl.up x)) | _ => false
 
 end Risch.Test.P10bPath

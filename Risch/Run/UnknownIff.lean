@@ -10,7 +10,7 @@ The run takes its element-form oracle as a parameter (`runUWith orc`, `Risch/Exp
   sources of `undecided` are the oracle's answers);
 * `runUWith_int_check`, `runUWith_no`, `runUWith_total` for any correct oracle
   (`Risch/Exp/Spec/RunU.lean`);
-* **`risch_unknown_iff`**: on a regular P11a tower, `∫ f` is elementary (new constants allowed, in
+* **`rischP11a_unknown_iff`**: on a regular P11a tower, `∫ f` is elementary (new constants allowed, in
   any realization) iff the run with every consultation answered truthfully answers `int`.
 -/
 
@@ -319,11 +319,11 @@ theorem runUWith_trueOracle_int_iff {C L : Type u} [Field C] [IsAlgClosed C] [Ch
 constants allowed, in any realization) **iff** the run, with every consultation of the
 element-form oracle answered truthfully, answers `int`. The hypothesis `h` (`risch` answered
 `unknown`, citing `qs`) is where the statement carries information: the other answers of `risch`
-are decided already (`risch_sound`). -/
-theorem risch_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+are decided already (`rischP11a_sound`). -/
+theorem rischP11a_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
     [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
     (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
-    (_h : risch T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+    (_h : rischP11a T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
     HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
       ∃ v logs roots, runUWith trueOracle T f = .int v logs roots :=
   runUWith_trueOracle_int_iff T hT hreg f ρ

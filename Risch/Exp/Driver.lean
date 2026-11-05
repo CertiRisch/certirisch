@@ -638,8 +638,8 @@ def rischU {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f ⊕ UnknownU T 
 /-- **The Risch algorithm** (P11's signed-off body change, P11.13): the run `runU` (log towers
 as P10's `runX`, exp steps over log prefixes; `notYetImplemented` on log-above-exp towers, U2),
 the assembled S14′ certificate checked by the real `checkTowerIntegral`; `undecided qs` becomes
-`unknown (parametricLogDeriv qs hne)`. Its meaning is `risch_sound`. -/
-def _root_.Risch.risch {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f :=
+`unknown (parametricLogDeriv qs hne)`. Its meaning is `rischP11a_sound`. -/
+def _root_.Risch.rischP11a {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f :=
   match runU T f with
   | .int v logs roots =>
     if h : checkTowerIntegral T f (certOf v logs roots) = true then

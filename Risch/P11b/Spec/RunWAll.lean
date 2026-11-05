@@ -116,7 +116,7 @@ theorem rdeFromParam_sol {n : ℕ} {T : Tower n} (P : BelowP T)
     dsimp only at h
     cases h
     have hconst : ∀ j, (Risch.Linear.Arr.toVec ans.r x j)′ = 0 :=
-      solveSel_const (Rat.castHom (Lvl n)) ToRat.toRat? ans.s ans.r _ _
+      solveSel_const_vec (Rat.castHom (Lvl n)) ToRat.toRat? ans.s ans.r _ _
         (fun i j => by rw [Risch.Linear.Arr.toMatrix_ofMatrix]; exact hcheck.1 _ _)
         (fun i => by
           rw [Risch.Linear.Arr.toVec_ofFn]

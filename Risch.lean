@@ -91,6 +91,7 @@ import Risch.P11b.Spec.RdeFromParam
 import Risch.P11b.Spec.RunWAll
 import Risch.P11b.Spec.OracleAll
 import Risch.P11b.Spec.Headlines
+import Risch.P11b.Switch
 import Risch.P11b.Spec.LogDeriv3Spec
 import Risch.P11b.Spec.PrimFront
 import Risch.P11b.Spec.PrimLevel

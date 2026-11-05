@@ -5,7 +5,7 @@ import Risch.P11b.Spec.ExpLevel
 # P11b: LimitedIntegrate from a parametric answer (`liFromParam_spec`, Cor. 7.2.1)
 
 As P10's `limitedIntegrateX_sol`/`_no`, for any level-below driver `P` with the contract
-`BelowSpec`: a `sol` is a solution with a constant `c` (`solveSel_const`, the rows are constant by
+`BelowSpec`: a `sol` is a solution with a constant `c` (`solveSel_const_vec`, the rows are constant by
 `Check`); a `no` (the solve is inconsistent) is a true "no" in the model when the answer's
 questions fail (`Spans`).
 -/
@@ -41,7 +41,7 @@ theorem liFromParam_spec {n : ℕ} (T : Tower n) (C : Type u) [Field C] [IsAlgCl
   | inl x =>
     dsimp only
     have hconst : ∀ j, (Arr.toVec (1 + ans.r) x j)′ = 0 :=
-      solveSel_const (Rat.castHom (Lvl n)) ToRat.toRat? ans.s (1 + ans.r) _ _
+      solveSel_const_vec (Rat.castHom (Lvl n)) ToRat.toRat? ans.s (1 + ans.r) _ _
         (fun i j => by rw [Arr.toMatrix_ofMatrix]; exact hcheck.1 _ _)
         (fun i => by
           rw [Arr.toVec_ofFn]

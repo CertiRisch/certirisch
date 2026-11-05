@@ -4,7 +4,7 @@ import Risch.P11b.Spec.LiFromParam
 # P11b: the RDE from the parametric driver (`rdeFromParam_spec`, H-3)
 
 `Dy + f·y = g` is the parametric problem with the single right-hand side `g` and `c₀ = 1`. As
-`liFromParam_spec`: a `sol` is a solution (the solve's `d` is constant, `solveSel_const`); when
+`liFromParam_spec`: a `sol` is a solution (the solve's `d` is constant, `solveSel_const_vec`); when
 the solve is inconsistent, there is no solution in the model whenever the answer spans, i.e. when
 its cited questions all fail (`Spans` and the inconsistency vector). An empty question list gives
 an unconditional `no`.
@@ -54,7 +54,7 @@ theorem rdeFromParam_spec {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (C :
   | inl x =>
     dsimp only
     have hconst : ∀ j, (Arr.toVec ans.r x j)′ = 0 :=
-      solveSel_const (Rat.castHom (Lvl n)) ToRat.toRat? ans.s ans.r _ _
+      solveSel_const_vec (Rat.castHom (Lvl n)) ToRat.toRat? ans.s ans.r _ _
         (fun i j => by rw [Arr.toMatrix_ofMatrix]; exact hcheck.1 _ _)
         (fun i => by
           rw [Arr.toVec_ofFn]
