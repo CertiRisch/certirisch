@@ -15,7 +15,7 @@ and every other stage statement, are proved after the bodies, as decision 8 requ
   system over `ℚ`: the coefficient rows of `E·(Dy + f·y − Σ cᵢ·gᵢ)`.
 * `liReduceExp`: LimitedIntegrateReduce (p.248) at an exp level, for `Dv = Σ cᵢ·gᵢ`. It computes
   the normal part `h_n`, the special part `h_s = tᵏ` and the bound `N` with **no question** (M-2).
-* `expCore`: from LinearConstraints (p.223) on, at an exp level `k(t)`, `Dt = η₀·t`:
+* `coreG`: from LinearConstraints (p.223) on, at an exp (`Dt = η₀·t`) or primitive (`Dt = η₀`) level:
   - the divide-by-gcd / ParSPDE loop (P9's `stepsWit`, generic in `η`);
   - the cancellation case `b ∈ k` (p.241, (7.23)), which decouples into one parametric RDE per
     power `tʲ`, `Dqⱼ + (b + j·η₀)·qⱼ = …` **one level down** (`below`);
@@ -195,12 +195,38 @@ def expRounds (η₀ b₀ : K)
         (expRounds η₀ b₀ below j (nextExp S j a)).map fun r => (r.1, qs ++ r.2)
       else none
 
-/-- **ParamPolyRischDENoCancel1 (p.234)** at an exp level (`deg b > 0 = δ(t) − 1`): the loop
+/-- The primitive rounds (p.241, (7.22)): `Dqⱼ + b₀·qⱼ = (coefficients)` one level down, with the
+coupling `j·η₀·fₓ·tʲ⁻¹` of `D(fₓtʲ)` passed to the next round (`LStateX.next`, P9). -/
+def primRounds (η₀ b₀ : K)
+    (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q)) {m : ℕ} :
+    ℕ → LStateX K m → Option (LStateX K m × List Q)
+  | 0, S => some (S, [])
+  | j + 1, S =>
+    let rhs : Fin S.M → K := fun l => (S.Q l).coeff j
+    match below b₀ S.M rhs with
+    | none => none
+    | some (a, qs) =>
+      if ansCheckX b₀ rhs a then
+        (primRounds η₀ b₀ below j (S.next η₀ j a)).map fun r => (r.1, qs ++ r.2)
+      else none
+
+/-- The level kinds of the core. -/
+inductive Kind where
+  | exp
+  | prim
+
+/-- `Dt` as a polynomial: `η₀·t` (exp) or `η₀` (primitive). -/
+def Kind.tp (κ : Kind) (η₀ : K) : Poly K :=
+  match κ with
+  | .exp => CPolynomial.C η₀ * CPolynomial.X
+  | .prim => CPolynomial.C η₀
+
+/-- **ParamPolyRischDENoCancel1 (p.234)** for `Dt = η` a Liouvillian monomial (`deg b > 0 ≥
+δ(t) − 1`): the loop
 `sᵢ = coeff(qᵢ, tⁿ⁺ᵈᵇ)/lc b`, `hᵢ += sᵢtⁿ`, `qᵢ −= D(sᵢtⁿ) + b·sᵢtⁿ`, for `n = N, …, 0`.
 It returns the state with `P = h` (so `q = Σ cᵢ·hᵢ` through the link rows `dᵢ = cᵢ`, block
 (7.18)) and the constant rows of `Σ cᵢ·qᵢ = 0` (Lemma 7.1.2). -/
-def noCancel1Exp (η₀ : K) {m : ℕ} (b : Poly K) (N : ℕ) (q : Fin m → Poly K) : LStateX K m :=
-  let η : Poly K := CPolynomial.C η₀ * CPolynomial.X
+def noCancel1G (η : Poly K) {m : ℕ} (b : Poly K) (N : ℕ) (q : Fin m → Poly K) : LStateX K m :=
   let db := b.natDegree
   let lb := b.leadingCoeff
   let step : (Fin m → Poly K) × (Fin m → Poly K) → ℕ → (Fin m → Poly K) × (Fin m → Poly K) :=
@@ -215,14 +241,15 @@ def noCancel1Exp (η₀ : K) {m : ℕ} (b : Poly K) (N : ℕ) (q : Fin m → Pol
     rows := (Risch.Linear.constantSystemArr m (eqs.map fun e => (Array.ofFn e.1, e.2))).map
       fun e => Risch.Linear.Arr.toVec m e.1 }
 
-/-- **The polynomial core at an exp level** (LinearConstraints p.223, the ParSPDE loop p.231,
-NoCancel1 p.234 for `deg b > 0`, the cancellation case `b ∈ k` p.241). `none` on a failed
-check. -/
-def expCore (η₀ : K) (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
+/-- **The polynomial core at an exp or primitive level** (LinearConstraints p.223, the ParSPDE loop p.231,
+NoCancel1 p.234 for `deg b > 0`, the cancellation case `b ∈ k` p.241, (7.23) at an exp level, (7.22) at a primitive one). `none` on a
+failed check. -/
+def coreG (κ : Kind) (η₀ : K)
+    (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
     {m : ℕ} (f : Frac K) (g : Fin m → Frac K) (ci : CoreIn K m) :
     Option (ParamRdeAns (Frac K) m × List Q) :=
-  letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀ * CPolynomial.X)⟩
-  let η : Poly K := CPolynomial.C η₀ * CPolynomial.X
+  letI : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
+  let η : Poly K := κ.tp η₀
   if ci.a = 0 then none else
   -- LinearConstraints
   let d := lcmL fun i => (ci.G i).den
@@ -240,8 +267,10 @@ def expCore (η₀ : K) (below : K → (M : ℕ) → (Fin M → K) → Option (P
   if fin.1 ≠ 1 then none else
   let nB : ℕ := ((ci.N : ℤ) - stepsDropX steps a).toNat
   let rounds : Option (LStateX K m × List Q) :=
-    if 0 < fin.2.1.natDegree then some (noCancel1Exp η₀ fin.2.1 nB fin.2.2, [])
-    else expRounds η₀ (fin.2.1.coeff 0) below (nB + 1) (liouInitX fin.2.2 nB)
+    if 0 < fin.2.1.natDegree then some (noCancel1G η fin.2.1 nB fin.2.2, [])
+    else match κ with
+      | .exp => expRounds η₀ (fin.2.1.coeff 0) below (nB + 1) (liouInitX fin.2.2 nB)
+      | .prim => primRounds η₀ (fin.2.1.coeff 0) below (nB + 1) (liouInitX fin.2.2 nB)
   match rounds with
   | none => none
   | some (S, qs) =>
@@ -283,7 +312,73 @@ def liReduceExp (η₀ : K) {m : ℕ} (g : Fin m → Frac K) : CoreIn K m :=
 /-- **`Dv = Σ cᵢ·gᵢ` at an exp level** (LimitedIntegrateReduce, then the core). -/
 def paramExpLI (η₀ : K) (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
     {m : ℕ} (g : Fin m → Frac K) : Option (ParamRdeAns (Frac K) m × List Q) :=
-  expCore η₀ below 0 g (liReduceExp η₀ g)
+  coreG .exp η₀ below 0 g (liReduceExp η₀ g)
+
+/-- `IntLimAns` from a LimitedIntegrate answer (`α = s·η₀ + Dz`, `s ∈ ℤ`): `c` is unique since `t` is
+a monomial, so a non-integer `c` is a "no" (as `intLimOf`). A "no" carries the answer's cited
+questions (it is conditional on them). `none` on failure. -/
+def intLimFrom (li : K → K → Option (LIAnswer K × List Q)) (α η₀ : K) :
+    Option (IntLimAns K × List Q) :=
+  match li α η₀ with
+  | some (.sol z c, qs) =>
+    match ToRat.toRat? c with
+    | some q => if q.den = 1 then some (.yes q.num z, []) else some (.no, qs)
+    | none => some (.no, qs)
+  | some (.no, qs) => some (.no, qs)
+  | some (.fail, _) => none
+  | none => none
+
+/-- **The parametric RDE at a primitive level** `k(t)`, `Dt = η₀`, for weakly normalized `f`:
+ParamRdeNormalDenominator (p.219; every irreducible is normal), LinearConstraints (p.223),
+ParamRdeBoundDegreePrim (p.227, with the level below's limited integration `li` and P9b `ld`),
+then the core. -/
+def paramPrimX0 (η₀ : K) (li : K → K → Option (LIAnswer K × List Q))
+    (ld : K → Option (LogDerivAns K × List Q))
+    (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
+    {m : ℕ} (f : Frac K) (g : Fin m → Frac K) : Option (ParamRdeAns (Frac K) m × List Q) :=
+  let tp : Poly K := CPolynomial.C η₀
+  let fr := f.1
+  let dn := fr.den
+  let en := lcmL fun i => (g i).1.den
+  let p := CPolynomial.gcdU dn en
+  let h := monicP (CPolynomial.divR (CPolynomial.gcdU en (CPolynomial.derivative en))
+    (CPolynomial.gcdU p (CPolynomial.derivative p)))
+  if h = 0 then none else
+  let a := dn * h
+  let b := h * fr.num - dn * Poly.polyDM tp h
+  let G : Fin m → RatFn K := fun i => ⟨dn * h ^ 2 * (g i).1.num, (g i).1.den, (g i).1.den_ne_zero⟩
+  let d := lcmL fun i => (G i).den
+  let qp : Fin m → Poly K := fun i => CPolynomial.divR ((G i).num * CPolynomial.divR d (G i).den) d
+  -- the bound's questions (p.227), as `rdeLog`; a conditional "no" keeps the "no" bound and its
+  -- questions
+  let r₁ := -b.leadingCoeff / a.leadingCoeff
+  let o1 : Option (IntLimAns K × List Q) :=
+    if b ≠ 0 ∧ (b.natDegree : ℤ) = a.natDegree - 1 then intLimFrom li r₁ η₀ else some (.no, [])
+  let oL : Option (LogDerivAns K × List Q) :=
+    if b ≠ 0 ∧ b.natDegree = a.natDegree then ld r₁ else some (.no, [])
+  match o1, oL with
+  | some (ans1, q1), some (ansL, qL) =>
+    let o2 : Option (IntLimAns K × List Q) := match ansL with
+      | .yes z =>
+        if ¬ (z ≠ 0 ∧ r₁ = z′ / z) then none else
+        let lcq := (a * Poly.polyDM tp (CPolynomial.C z) + b * CPolynomial.C z).leadingCoeff
+        intLimFrom li (-lcq / (z * a.leadingCoeff)) η₀
+      | .no => some (.no, [])
+    match o2 with
+    | some (ans2, q2) =>
+      let nB := boundPrimX a b (maxDeg qp) ans1 ansL ans2
+      (coreG .prim η₀ below f g ⟨a, b, G, h, nB.toNat⟩).map fun r => (r.1, q1 ++ qL ++ q2 ++ r.2)
+    | none => none
+  | _, _ => none
+
+/-- **`paramPrimX0` after weak normalization** (Thm 6.1.1; every irreducible is normal). -/
+def paramPrimX [FastResultant K] (η₀ : K) (li : K → K → Option (LIAnswer K × List Q))
+    (ld : K → Option (LogDerivAns K × List Q))
+    (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
+    {m : ℕ} (f : Frac K) (g : Fin m → Frac K) : Option (ParamRdeAns (Frac K) m × List Q) :=
+  let tp : Poly K := CPolynomial.C η₀
+  let q := (weakNormWitG tp (splitWit tp) f).1
+  viaWeak tp q (fun f' _ g' => paramPrimX0 η₀ li ld below f' g') f g
 
 end ExpLevel
 
@@ -373,7 +468,7 @@ def paramExpX0 (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) (below : BelowP
   match bd with
   | none => none
   | some (nD, qs₂) =>
-  (expCore η₀ below (ofL f) (fun i => ofL (g i)) ⟨A, B, Gs, H, nD.toNat⟩).map fun r =>
+  (coreG .exp η₀ below (ofL f) (fun i => ofL (g i)) ⟨A, B, Gs, H, nD.toNat⟩).map fun r =>
     (r.1, qs₁ ++ qs₂ ++ r.2.map (PLDQ.lift (.exp b0)))
 
 /-- **`paramExpX0` after weak normalization** at the exp level (Thm 6.1.1; `weakNormWit`). -/
@@ -385,6 +480,82 @@ def paramExpX (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) (below : BelowP 
   let q := (weakNormWit η₀ (ofL f)).1
   viaWeak (CPolynomial.C η₀ * CPolynomial.X) q
     (fun f' _ g' => paramExpX0 orc T' b0 below (toL f') (fun i => toL (g' i))) (ofL f) (fun i => ofL (g i))
+
+set_option maxHeartbeats 4000000 in
+/-- **P9b, 3-valued, at every level** (decision 5): `α = Dz/z`. `stripG` removes the normal part
+(residues); the remainder must lie one level down. At a log level it is P9b one level down. At an
+exp level it is the element form `α₀ = s·η₀ + Dw/w` one level down (the oracle), and an
+`undecided` cites `askAt T' b0 α₀ .logDeriv 0`, a conditional "no". A `yes` is checked. `none` on a
+failed check or failure. -/
+def logDeriv3 (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) → Lvl n →
+    Option (LogDerivAns (Lvl n) × List (PLDQ T))
+  | 0, .base => fun α => (logDerivO Tower.base α).map fun a => (a, [])
+  | _, .snoc T' (.log u hu) => fun α =>
+    match stripL T' (CPolynomial.C (T'.D u / u)) α with
+    | some (some (z₁, r)) =>
+      if r.natDegree ≠ 0 then some (.no, []) else
+      match logDeriv3 orc T' (r.coeff 0) with
+      | some (.yes z₀, _) =>
+        let z : Lvl (_ + 1) := toL (Frac.C z₀ * z₁)
+        if z ≠ 0 ∧ α = (T'.snoc (.log u hu)).D z / z then some (.yes z, []) else none
+      | some (.no, qs) => some (.no, qs.map (PLDQ.lift (.log u hu)))
+      | none => none
+    | some none => some (.no, [])
+    | none => none
+  | _, .snoc T' (.exp b0) => fun α =>
+    match stripL T' (CPolynomial.C (T'.D b0) * CPolynomial.X) α with
+    | some (some (z₁, r)) =>
+      if r.natDegree ≠ 0 then some (.no, []) else
+      let α₀ := r.coeff 0
+      match orc T' (T'.D b0) α₀ with
+      | .yes s w =>
+        let z : Lvl (_ + 1) := toL (Frac.C w * Frac.X ^ s * z₁)
+        if z ≠ 0 ∧ α = (T'.snoc (.exp b0)).D z / z then some (.yes z, []) else none
+      | .no => some (.no, [])
+      | .undecided => some (.no, [askAt T' b0 α₀ .logDeriv 0])
+    | some none => some (.no, [])
+    | none => none
+
+/-- The per-level drivers: the parametric RDE, LimitedIntegrate and P9b, each 3-valued. -/
+structure Drv {n : ℕ} (T : Tower n) where
+  param : BelowP T
+  li : Lvl n → Lvl n → Option (LIAnswer (Lvl n) × List (PLDQ T))
+
+/-- LimitedIntegrate from a parametric answer for `Dv = c₀·f − c₁·w` (Cor. 7.2.1, p.247), with
+`c₀ = 1` solved over the constants (as `limitedIntegrateX`). A solution is definite; a "no" is
+conditional on the answer's questions. -/
+def liFromParam {n : ℕ} {Q : Type} (ans : Option (ParamRdeAns (Lvl n) 2 × List Q)) :
+    Option (LIAnswer (Lvl n) × List Q) :=
+  match ans with
+  | none => none
+  | some (ans, qs) =>
+    match Risch.Linear.solveSel (Rat.castHom (Lvl n)) ToRat.toRat? ans.s (1 + ans.r)
+        (Risch.Linear.Arr.ofMatrix (liMat ans)) (Array.ofFn (liRhs ans)) with
+    | .inl x =>
+      let xv := Risch.Linear.Arr.toVec (1 + ans.r) x
+      some (.sol (∑ j : Fin ans.r, xv (Fin.natAdd 1 j) * ans.f j) (xv (Fin.castAdd ans.r 0)), [])
+    | .inr _ => some (.no, qs)
+
+set_option maxHeartbeats 4000000 in
+/-- **The drivers on every tower**, by recursion. On log towers LimitedIntegrate is P10's
+(`limitedIntegrateX`, decision 2); at an exp level it is LimitedIntegrateReduce (M-2). -/
+def drvs (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) → Drv T
+  | 0, .base => ⟨belowBase, fun f w => some (limitedIntegrateX Tower.base f w, [])⟩
+  | _, .snoc T' (.log u hu) =>
+    let D' := drvs orc T'
+    let param : BelowP (T'.snoc (.log u hu)) := fun f _ g =>
+      letI : Differential (Lvl _) := ⟨T'.D⟩
+      (paramPrimX (T'.D u / u) D'.li (logDeriv3 orc T') D'.param (ofL f) (fun i => ofL (g i))).map
+        fun r => (r.1, r.2.map (PLDQ.lift (.log u hu)))
+    ⟨param, fun f w =>
+      if T'.isLogB then some (limitedIntegrateX (T'.snoc (.log u hu)) f w, [])
+      else liFromParam (param 0 2 ![f, -w])⟩
+  | _, .snoc T' (.exp b0) =>
+    let D' := drvs orc T'
+    ⟨fun f _ g => paramExpX orc T' b0 D'.param f g, fun f w =>
+      letI : Differential (Lvl _) := ⟨T'.D⟩
+      liFromParam ((paramExpLI (T'.D b0) D'.param (m := 2) ![ofL f, -ofL w]).map fun r =>
+        (r.1, r.2.map (PLDQ.lift (.exp b0))))⟩
 
 /-- **LimitedIntegrate at an exp level** `T'.snoc (.exp b0)`: `f = Dv + c·w` through
 `paramExpLI ![f, −w]`, then the constant solve (as `limitedIntegrateX`). A cited question makes
@@ -429,5 +600,117 @@ def stepLogExpX (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
       | .notYetImplemented => .notYetImplemented
 
 end Run
+
+/-! ## The run on every tower -/
+
+section RunAll
+
+variable {n : ℕ}
+
+/-- **IPP, 3-valued** (decision 7): as `ippLoop`, with a conditional "no" giving its questions. -/
+inductive Ipp3 (K : Type) [Field K] [DecidableEq K] (Q : Type) where
+  | done (a₀ : K) (acc : Frac K)
+  | no
+  | undecided (qs : List Q)
+  | err
+
+def ippLoop3 {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] {Q : Type}
+    (η₀ : K) (LI : K → Option (LIAnswer K × List Q)) : ℕ → Poly K → Frac K → Ipp3 K Q
+  | 0, _, _ => .err
+  | fuel + 1, p, acc =>
+    if p.natDegree = 0 then .done (p.coeff 0) acc else
+    match LI p.leadingCoeff with
+    | some (.sol b c, _) =>
+      if ippCheckX η₀ p b c then
+        ippLoop3 η₀ LI fuel (ippNextX η₀ p b c) (acc + Frac.mk (RatFn.ofPoly (ippQ0 p b c)))
+      else .err
+    | some (.no, []) => .no
+    | some (.no, qs) => .undecided qs
+    | some (.fail, _) => .err
+    | none => .err
+
+set_option maxHeartbeats 4000000 in
+/-- **A log level over a level that is not a log tower**: P10's stages, the 3-valued IPP with the
+level below's LimitedIntegrate, and `down`. -/
+def stepLogW (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
+    (LI : Lvl n → Lvl n → Option (LIAnswer (Lvl n) × List (PLDQ T'))) (down : Lvl n → RunResU T')
+    (f : Lvl (n + 1)) : RunResU (T'.snoc (.log u hu)) :=
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  let η₀ := T'.D u / u
+  let lift := fun (qs : List (PLDQ T')) => qs.map (PLDQ.lift (.log u hu))
+  match logStage η₀ (ofL f) with
+  | .no => .no
+  | .err => .internalError
+  | .ok v₀ logs roots p =>
+    match ippLoop3 η₀ (fun lc => LI lc η₀) (p.natDegree + 1) p 0 with
+    | .no => .no
+    | .err => .internalError
+    | .undecided qs => .undecided (lift qs)
+    | .done a₀ acc =>
+      match down a₀ with
+      | .int v' logs' roots' =>
+        .int (toL (v₀ + acc + Frac.C v')) (logs ++ logs'.map fun cu => (cu.1, Frac.C cu.2))
+          (roots ++ roots'.map (RootSumG.map Frac.C))
+      | .no => .no
+      | .undecided qs => .undecided (lift qs)
+      | .internalError => .internalError
+      | .notYetImplemented => .notYetImplemented
+
+/-- The RDE `Dy + f·y = g` from the parametric driver (`c₀ = 1`; H-3). -/
+def rdeFromParam {T : Tower n} (P : BelowP T) (f g : Lvl n) : RdeOutX T :=
+  match P f 1 ![g] with
+  | none => .err
+  | some (ans, qs) =>
+    match Risch.Linear.solveSel (Rat.castHom (Lvl n)) ToRat.toRat? ans.s ans.r
+        (Risch.Linear.Arr.ofMatrix fun l j => ans.A l (Fin.natAdd 1 j))
+        (Array.ofFn fun l => -ans.A l 0) with
+    | .inl dv =>
+      let d := Risch.Linear.Arr.toVec ans.r dv
+      .sol (∑ j, d j * ans.f j)
+    | .inr _ => if qs = [] then .no else .undecided qs
+
+set_option maxHeartbeats 4000000 in
+/-- **The exp step with a given coefficient RDE** (`stepExpUWith` with `rdeXWith orc T'` replaced
+by `rde`). -/
+def stepExpR {n : ℕ} (T' : Tower n) (b0 : Lvl n) (rde : Lvl n → Lvl n → RdeOutX T')
+    (down : Lvl n → RunResU T') (f : Lvl (n + 1)) : RunResU (T'.snoc (.exp b0)) :=
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  let η₀ := T'.D b0
+  match expLogStage η₀ (fun R => [R]) (ofL f) with
+  | .no => .no
+  | .err => .internalError
+  | .ok v₀ logs roots s a =>
+    let rs : List (ℤ × RdeOutX T') :=
+      (s.sort (· ≤ ·)).map fun (i : ℤ) => (i, rde (((i : ℤ) : Lvl n) * η₀) (a i))
+    let anyErr := rs.any fun r => match r.2 with | .err => true | _ => false
+    let anyNo := rs.any fun r => match r.2 with | .no => true | _ => false
+    let qs : List (PLDQ (T'.snoc (.exp b0))) := rs.flatMap fun r => match r.2 with
+      | .undecided qs => qs.map (PLDQ.lift (.exp b0)) | _ => []
+    if anyErr then .internalError else
+    match down (a 0) with
+    | .internalError => .internalError
+    | .notYetImplemented => .notYetImplemented
+    | .no => .no
+    | .undecided qd => if anyNo then .no else .undecided (qs ++ qd.map (PLDQ.lift (.exp b0)))
+    | .int v' logs' roots' =>
+      if anyNo then .no else
+      if qs ≠ [] then .undecided qs else
+      let vs : List (Frac (Lvl n)) := rs.map fun r => match r.2 with
+        | .sol y => Frac.C y * Frac.X ^ r.1 | _ => 0
+      .int (toL (v₀ + vs.sum + Frac.C v')) (logs ++ logs'.map fun cu => (cu.1, Frac.C cu.2))
+        (roots ++ roots'.map (RootSumG.map Frac.C))
+
+/-- **The run on every tower** (draft `runUWith'`): P10's `runX` on log towers, P11a's run on P11a
+towers (no regression), and the new steps elsewhere. -/
+def runUW (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) → Lvl n → RunResU T
+  | 0, .base, f => ofRunResG (runX .base f)
+  | _, .snoc T' (.log u hu), f =>
+    if T'.isLogB then ofRunResG (runX (T'.snoc (.log u hu)) f)
+    else stepLogW T' u hu (drvs orc T').li (runUW orc T') f
+  | _, .snoc T' (.exp b0), f =>
+    if (T'.snoc (.exp b0)).isLogBelowExpB then runUcoreWith orc (T'.snoc (.exp b0)) f
+    else stepExpR T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f
+
+end RunAll
 
 end Risch.P11b
