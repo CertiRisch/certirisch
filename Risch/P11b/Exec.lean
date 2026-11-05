@@ -435,21 +435,29 @@ def belowBase : BelowP Tower.base := fun f _ g => (baseParamW f g).map fun a => 
 def ordNum {K : Type} [Field K] [DecidableEq K] (num : Poly K) (k : ℕ) : Option ℤ :=
   if num = 0 then none else some ((ordX num : ℤ) - k)
 
-/-- **The parametric RDE at an exp level, with its questions** (the front end of the draft's
-`paramExp`): ParamRdeNormalDenominator (p.219), ParamRdeSpecialDenomExp (p.221; question at
-`.pSpecialDenom`), ParamRdeBoundDegreeExp (p.229; question at `.pDegreeBound`), then the core.
-Every question is `askAt T' b0 α s B` with the stage's own `α` and "no" bound `B`, asked only when
-the oracle answers `undecided` (rule 9c, P11.15). `f` must be weakly normalized (Thm 7.1.1); the
-weak normalization step is not yet included. -/
-def paramExpX0 (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) (below : BelowP T')
-    {m : ℕ} (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) :
-    Option (ParamRdeAns (Frac (Lvl n)) m × List (PLDQ (T'.snoc (.exp b0)))) :=
+/-- **ParamRdeNormalDenominator's data at an exp level** (p.219), computed from `f` and `g` by
+`expND` (review M-2: the front end's sub-problems are named, so S5 can pin the cited questions). -/
+structure ExpND (n m : ℕ) where
+  /-- `ord_t` of `den f`. -/
+  kf : ℕ
+  /-- The normal part `dₙ` of `den f`. -/
+  dn : Poly (Lvl n)
+  /-- The normal denominator `h`. -/
+  h : Poly (Lvl n)
+  /-- `a = dₙ·h`. -/
+  a : Poly (Lvl n)
+  /-- `b = bnum / tᵏ`, with `bnum = h·num f − tᵏ·dₙ·Dh`. -/
+  bnum : Poly (Lvl n)
+  /-- `G = dₙh²·g`. -/
+  G : Fin m → RatFn (Lvl n)
+
+/-- **`ExpND` from `f`, `g`** (p.219); `none` iff `h = 0`. -/
+def expND (T' : Tower n) (b0 : Lvl n) {m : ℕ} (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) :
+    Option (ExpND n m) :=
   letI : Differential (Lvl n) := ⟨T'.D⟩
-  let η₀ := T'.D b0
-  let η : Poly (Lvl n) := CPolynomial.C η₀ * CPolynomial.X
+  let η : Poly (Lvl n) := CPolynomial.C (T'.D b0) * CPolynomial.X
   let fr := (ofL f).1
   let gr : Fin m → RatFn (Lvl n) := fun i => (ofL (g i)).1
-  -- ParamRdeNormalDenominator (p.219)
   let kf := ordX fr.den
   let dn := CPolynomial.divR fr.den (CPolynomial.X ^ kf)
   let e := lcmL fun i => (gr i).den
@@ -458,54 +466,99 @@ def paramExpX0 (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) (below : BelowP
   let h := monicP (CPolynomial.divR (CPolynomial.gcdU en (CPolynomial.derivative en))
     (CPolynomial.gcdU p (CPolynomial.derivative p)))
   if h = 0 then none else
-  let a := dn * h
-  -- `b = dₙhf − dₙDh = (h·num f − tᵏ·dₙ·Dh)/tᵏ`
-  let bnum := h * fr.num - CPolynomial.X ^ kf * dn * Poly.polyDM η h
-  let G : Fin m → RatFn (Lvl n) := fun i => ⟨dn * h ^ 2 * (gr i).num, (gr i).den, (gr i).den_ne_zero⟩
-  -- ParamRdeSpecialDenomExp (p.221)
-  let nb := ordNum bnum kf
-  let ncs := (List.finRange m).filterMap fun i => ordNum (G i).num (ordX (G i).den)
-  let n0 : ℤ := match ncs.min? with
-    | none => 0
-    | some nc => min 0 (nc - min 0 (nb.getD 0))
-  let sd : Option (ℤ × List (PLDQ (T'.snoc (.exp b0)))) :=
-    if nb = some 0 then
-      let α : Lvl n := -(bnum.coeff kf / a.coeff 0)
-      match orc T' η₀ α with
-      | .yes s z => if yesOkX η₀ α (.yes s z) then some (min n0 s, []) else none
-      | .no => some (n0, [])
-      | .undecided => some (n0, [askAt T' b0 α .pSpecialDenom n0])
-    else some (n0, [])
-  match sd with
-  | none => none
-  | some (nS, qs₁) =>
-  let N : ℕ := (max 0 (-(nb.getD 0))).toNat
-  let A := a * CPolynomial.X ^ N
-  let B := mulXz bnum ((N : ℤ) - kf) + CPolynomial.C ((nS : Lvl n) * η₀) * a * CPolynomial.X ^ N
+  some ⟨kf, dn, h, dn * h, h * fr.num - CPolynomial.X ^ kf * dn * Poly.polyDM η h,
+    fun i => ⟨dn * h ^ 2 * (gr i).num, (gr i).den, (gr i).den_ne_zero⟩⟩
+
+/-- `ord_t b` (`none` for `b = 0`). -/
+def ExpND.nb {n m : ℕ} (F : ExpND n m) : Option ℤ := ordNum F.bnum F.kf
+
+/-- ParamRdeSpecialDenomExp's "no" bound `n₀` (p.221). -/
+def ExpND.n0 {n m : ℕ} (F : ExpND n m) : ℤ :=
+  let ncs := (List.finRange m).filterMap fun i => ordNum (F.G i).num (ordX (F.G i).den)
+  match ncs.min? with
+  | none => 0
+  | some nc => min 0 (nc - min 0 (F.nb.getD 0))
+
+/-- **The p.221 question's `α`** (`α = −b(0)/a(0)`, asked when `ord_t b = 0`), computed from
+`f`, `g` through `expND`. -/
+def ExpND.alphaSD {n m : ℕ} (F : ExpND n m) : Option (Lvl n) :=
+  if F.nb = some 0 then some (-(F.bnum.coeff F.kf / F.a.coeff 0)) else none
+
+/-- **ParamRdeSpecialDenomExp's oracle step** (p.221): the bound `n_s` and its question. -/
+def sdStage (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) {m : ℕ} (F : ExpND n m) :
+    Option (ℤ × List (PLDQ (T'.snoc (.exp b0)))) :=
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  match F.alphaSD with
+  | some α =>
+    match orc T' (T'.D b0) α with
+    | .yes s z => if yesOkX (T'.D b0) α (.yes s z) then some (min F.n0 s, []) else none
+    | .no => some (F.n0, [])
+    | .undecided => some (F.n0, [askAt T' b0 α .pSpecialDenom F.n0])
+  | none => some (F.n0, [])
+
+/-- **ParamRdeBoundDegreeExp's data** (p.229, with LinearConstraints p.223 on the polynomial
+parts), computed from `ExpND` and `n_s`. -/
+structure ExpBD (n m : ℕ) where
+  A : Poly (Lvl n)
+  B : Poly (Lvl n)
+  Gs : Fin m → RatFn (Lvl n)
+  H : Poly (Lvl n)
+  /-- The "no" bound `max(0, deg q − max(deg B, deg A))`. -/
+  nD0 : ℤ
+
+/-- **`ExpBD` from `ExpND` and `n_s`.** -/
+def expBD (T' : Tower n) (b0 : Lvl n) {m : ℕ} (F : ExpND n m) (nS : ℤ) : ExpBD n m :=
+  let N : ℕ := (max 0 (-(F.nb.getD 0))).toNat
+  let A := F.a * CPolynomial.X ^ N
+  let B := mulXz F.bnum ((N : ℤ) - F.kf) +
+    CPolynomial.C ((nS : Lvl n) * T'.D b0) * F.a * CPolynomial.X ^ N
   let Gs : Fin m → RatFn (Lvl n) := fun i =>
-    ⟨(G i).num * CPolynomial.X ^ ((N : ℤ) - nS).toNat, (G i).den, (G i).den_ne_zero⟩
-  let H := h * CPolynomial.X ^ (-nS).toNat
-  -- ParamRdeBoundDegreeExp (p.229), on the polynomial parts (LinearConstraints, p.223)
+    ⟨(F.G i).num * CPolynomial.X ^ ((N : ℤ) - nS).toNat, (F.G i).den, (F.G i).den_ne_zero⟩
   let d := lcmL fun i => (Gs i).den
   let qp : Fin m → Poly (Lvl n) := fun i =>
     CPolynomial.divR ((Gs i).num * CPolynomial.divR d (Gs i).den) d
-  let da : ℤ := A.natDegree
-  let db : ℤ := degZ B
-  let dc : ℤ := maxDeg qp
-  let nD0 : ℤ := max 0 (dc - max db da)
-  let bd : Option (ℤ × List (PLDQ (T'.snoc (.exp b0)))) :=
-    if B ≠ 0 ∧ da = db then
-      let α : Lvl n := -(B.leadingCoeff / A.leadingCoeff)
-      match orc T' η₀ α with
-      | .yes s z => if yesOkX η₀ α (.yes s z) then some (max nD0 s, []) else none
-      | .no => some (nD0, [])
-      | .undecided => some (nD0, [askAt T' b0 α .pDegreeBound nD0])
-    else some (nD0, [])
-  match bd with
+  ⟨A, B, Gs, F.h * CPolynomial.X ^ (-nS).toNat,
+    max 0 ((maxDeg qp : ℤ) - max (degZ B) (A.natDegree : ℤ))⟩
+
+/-- **The p.229 question's `α`** (`α = −lc B/lc A`, asked when `deg B = deg A`). -/
+def ExpBD.alphaDB {n m : ℕ} (E : ExpBD n m) : Option (Lvl n) :=
+  if E.B ≠ 0 ∧ (E.A.natDegree : ℤ) = degZ E.B then some (-(E.B.leadingCoeff / E.A.leadingCoeff))
+  else none
+
+/-- **ParamRdeBoundDegreeExp's oracle step** (p.229): the bound `N` and its question. -/
+def bdStage (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) {m : ℕ} (E : ExpBD n m) :
+    Option (ℤ × List (PLDQ (T'.snoc (.exp b0)))) :=
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  match E.alphaDB with
+  | some α =>
+    match orc T' (T'.D b0) α with
+    | .yes s z => if yesOkX (T'.D b0) α (.yes s z) then some (max E.nD0 s, []) else none
+    | .no => some (E.nD0, [])
+    | .undecided => some (E.nD0, [askAt T' b0 α .pDegreeBound E.nD0])
+  | none => some (E.nD0, [])
+
+/-- **The parametric RDE at an exp level, with its questions** (the front end of the draft's
+`paramExp`): ParamRdeNormalDenominator (`expND`, p.219), ParamRdeSpecialDenomExp (`sdStage`,
+p.221; question at `.pSpecialDenom`), ParamRdeBoundDegreeExp (`expBD`, `bdStage`, p.229; question
+at `.pDegreeBound`), then the core. Every question is `askAt T' b0 α s B` with the stage's own
+computed `α` (`ExpND.alphaSD`, `ExpBD.alphaDB`) and "no" bound `B`, asked only when the oracle
+answers `undecided` (rule 9c, P11.15). `f` must be weakly normalized (Thm 7.1.1): `paramExpX`. -/
+def paramExpX0 (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) (below : BelowP T')
+    {m : ℕ} (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) :
+    Option (ParamRdeAns (Frac (Lvl n)) m × List (PLDQ (T'.snoc (.exp b0)))) :=
+  match expND T' b0 f g with
+  | none => none
+  | some F =>
+  match sdStage orc T' b0 F with
+  | none => none
+  | some (nS, qs₁) =>
+  let E := expBD T' b0 F nS
+  match bdStage orc T' b0 E with
   | none => none
   | some (nD, qs₂) =>
-  (coreG .exp η₀ below (ofL f) (fun i => ofL (g i)) ⟨A, B, Gs, H, nD.toNat⟩).map fun r =>
-    (r.1, qs₁ ++ qs₂ ++ r.2.map (PLDQ.lift (.exp b0)))
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  (coreG .exp (T'.D b0) below (ofL f) (fun i => ofL (g i)) ⟨E.A, E.B, E.Gs, E.H, nD.toNat⟩).map
+    fun r => (r.1, qs₁ ++ qs₂ ++ r.2.map (PLDQ.lift (.exp b0)))
 
 /-- **`paramExpX0` after weak normalization** at the exp level (Thm 6.1.1; `weakNormWit`). -/
 def paramExpX (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n) (below : BelowP T')
@@ -551,6 +604,14 @@ def logDeriv3 (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) → Lvl n →
       | .undecided => some (.no, [askAt T' b0 α₀ .logDeriv 0])
     | some none => some (.no, [])
     | none => none
+
+/-- **The `.logDeriv` question's `α₀` at an exp level** (review M-2): the degree-0 remainder of
+`α` after `stripL` removes its normal part, computed from `α`. `logDeriv3` cites
+`askAt T' b0 α₀ .logDeriv 0` with exactly this `α₀`. -/
+def ldAlpha0 (T' : Tower n) (b0 : Lvl n) (α : Lvl (n + 1)) : Option (Lvl n) :=
+  match stripL T' (CPolynomial.C (T'.D b0) * CPolynomial.X) α with
+  | some (some (_, r)) => if r.natDegree ≠ 0 then none else some (r.coeff 0)
+  | _ => none
 
 /-- The per-level drivers: the parametric RDE, LimitedIntegrate and P9b, each 3-valued. -/
 structure Drv {n : ℕ} (T : Tower n) where
