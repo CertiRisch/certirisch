@@ -4,7 +4,7 @@ import Risch
 # P11b statements v4, machine-checked against the proofs
 
 The signed-off statements (ADR 0005 Appendix L.4, `~/scratch/p11b/stmts/Statements.lean`), copied
-verbatim, each `sorry` replaced by the proved lemma of `Risch/P11b/`. If a proved lemma ever stops
+verbatim, each placeholder proof replaced by the proved lemma of `Risch/P11b/`. If a proved lemma ever stops
 matching the signed-off text, this file stops compiling. The draft's own `OracleCorrectAll` and
 `BelowSpec` are kept: they are definitionally the repository's, which the proofs use.
 -/
