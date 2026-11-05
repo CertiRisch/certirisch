@@ -62,6 +62,7 @@ import Risch.Monomial.Valuation
 import Risch.P11b.Body
 import Risch.P11b.Exec
 import Risch.P11b.Spec.NoCancel1
+import Risch.P11b.Spec.Questions
 import Risch.P11b.Spec.Rounds
 import Risch.P11b.Spec.Weak
 import Risch.Rational.Complete
