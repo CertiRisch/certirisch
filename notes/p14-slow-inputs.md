@@ -11,7 +11,7 @@ ADR 0005 task table), not as correctness issues: totality is proved, and every a
 | C28 | P11a review M-2 (`~/scratch/review-p11a/fuzz/C28.lean`) | `ℚ(x)(E)(θ)`, `E = eˣ`, `θ = e^{E}`: `f = D((x² − 1)θ + ((x² − 1)/(E − 2))/θ) + 3·D(θ + (x − 2)/(x² − 2))/(θ + (x − 2)/(x² − 2)) + 3θ²` | `notElementary` (the `3θ²` term: `Dw + 2E·w = 3` has no solution in `ℚ(x)(E)`) | no answer in 2400 s |
 | M1 | P11b status 2 | `ℚ(x)(eˣ)(log x)(ψ = e^{x·log x})`: `f = (log x + 1)·ψ` | `integral` (`ψ`) | correct; 521 s interpreted, 85 s native |
 | M2 | P11b status 2 | same tower: `f = ψ` (`∫ xˣ`) | `notElementary` | correct; 303 s interpreted, 49 s native. Kept as the interpreted path test (`Test/P11bMixed.lean`) |
-| M3 | P11b status 2 | `ℚ(x)(eˣ)(log x)(ψ = e^{eˣ})`: `f = eˣ·ψ` | `integral` (`ψ`) | no answer in 1200 s interpreted (stopped by `timeout`) |
+| M3 | P11b status 2 (`slowtests` `mixed-eex-int`) | `ℚ(x)(eˣ)(log x)(ψ = e^{eˣ})`: `f = eˣ·ψ` | `integral` (`ψ`) | correct; no answer in 1200 s interpreted (stopped by `timeout`); **203 s native**, certificate checked |
 | M4 | P11b status 2 | same tower: `f = ψ` (`Ei(eˣ)`) | `notElementary` | correct; 1064 s interpreted |
 | M5 | P11b status 2 (`slowtests` `mixed-ex2-int`) | `ℚ(x)(eˣ)(log x)(ψ = e^{x²})`: `f = 2x·ψ` | `integral` (`ψ`) | correct; no answer in 1200 s interpreted; **311 s native** |
 | M6 | P11b status 2 (`slowtests` `mixed-ex2-erf`) | same tower: `f = ψ` (erf) | `notElementary` | correct; no answer in 1200 s interpreted; **281 s native** |
