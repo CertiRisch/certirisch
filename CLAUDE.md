@@ -146,6 +146,14 @@ before creating or changing** any of these:
 - any new definition that a headline statement (or a statement signed off in
   an ADR) depends on, **in any directory** (e.g. `IsNormalPoly`,
   `IsSimpleElt` in `Risch/Monomial/Hermite.lean`, signed off as ADR 0005 S23).
+- **P11b's provenance bodies** in `Risch/P11b/Exec.lean`: `coreG`,
+  `expRounds`, `primRounds`, `paramPrimX0`, `intLimFrom`, `liFromParam`,
+  `rdeFromParam`, `ippLoop3`, `stepLogW`, `stepExpR` (signed off 2026-11-05,
+  ADR 0005 "P11b statements v4"). Why: the statements pin the questions a
+  level asks itself (S5a, S8c), but which sub-problems are passed *down* a
+  level, whose questions come back as lifts, is fixed only by these bodies
+  (rule 9c; review M-2, option (b)). A change to them can make `unknown`
+  cite a chosen question while every statement still holds.
 
 When proposing a definition, also give **sanity tests** that would fail if it
 were vacuous or trivial: for example, `X′ = 1` in `K(X)`, `c′ = 0` for
