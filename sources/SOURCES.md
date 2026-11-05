@@ -51,6 +51,8 @@ also available publicly; see the links below the table.
 | `van-der-put-singer-galois-theory-of-linear-differential-equations.pdf` ⚑ | van der Put & Singer, *Galois Theory of Linear Differential Equations*: **authors' manuscript dated July 2002**, not the published Grundlehren 328 edition (Springer, 2003); page numbers differ from the book | 478 | 3.3M (3449390 bytes) | `520cddf44db32b0d23ececd110dab03f196b18399842bd58fa0e129012fba223` | typeset (dvips) | complete manuscript: pp. i–xvi and 1–462, numbering continuous |
 | `richardson-elementary-constant-problem.pdf` ⚑ | Richardson, "The elementary constant problem", *ISSAC '92* (ACM, 1992) 108–116 | 9 | 932K (953577 bytes) | `5d59862cf21498cfec9a1eae50456fd95373124c7cf7e9e3ee880301d6e5db51` | OCR (ACM) | complete: pp. 108–116 |
 | `richardson-fitch-the-identity-problem-for-elementary-functions-and-constants.pdf` ⚑ | Richardson & Fitch, "The identity problem for elementary functions and constants", *ISSAC '94* (ACM, 1994) 285–290 | 6 | 676K (688246 bytes) | `c1e8c77d48c9c02827f1c6007cb9725601ecf3decc631c681ef7fb71d30c1cf9` | OCR (ACM) | complete: pp. 285–290 |
+| `bronstein-1990.pdf` | Bronstein, "Integration of elementary functions", *J. Symbolic Computation* 9 (1990) 117–173 (Academic Press; received 1 September 1988; a revised version of the author's 1987 Berkeley dissertation, footnote p.117) | 57 | 2.5M (2563158 bytes) | `d79c72a9b63a9e98a311e4eda4a4de6273851fcd933a7a91c9522bf5f5bf07f0` | OCR (Elsevier scan; formulas often garbled, check the page image) | complete: pp. 117–173; PDF page = printed page − 116 |
+| `bronstein-2007-parallel.pdf` | Bronstein, "Structure theorems for parallel integration", *J. Symbolic Computation* 42 (2007) 757–769, doi:10.1016/j.jsc.2007.04.003 (Elsevier; received 4 June 2004, accepted 30 March 2007, online 20 April 2007; revision completed by Manuel Kauers after the author's death, footnote p.757). Renamed from `bronstein-2004.pdf` to match its publication year | 13 | 339K (346226 bytes) | `6ec62465d6417a9338f97deb0252bbed65fa463efd2217da0a19d53d10d6427f` | typeset (pdfeTeX) | complete: pp. 757–769 |
 
 Flags (⚑): kept local; public copies:
 
@@ -101,6 +103,8 @@ DOI link.
 | Richardson, *The elementary constant problem* (ISSAC '92) — local copy, see above | `10.1145/143242.143284` |
 | Richardson & Fitch, *The identity problem for elementary functions and constants* (ISSAC '94) — local copy, see above | `10.1145/190347.190429` |
 | Geddes, Czapor & Labahn, *Algorithms for Computer Algebra* (1992) — local copy, see above | book |
+| Bronstein, *Integration of elementary functions* (JSC 9, 1990) — local copy, see above | `10.1016/S0747-7171(08)80027-2` (from the PII in the PDF's metadata; not printed on the page) |
+| Bronstein, *Structure theorems for parallel integration* (JSC 42, 2007) — local copy, see above | `10.1016/j.jsc.2007.04.003` (printed on p.757) |
 
 ## Re-downloading
 

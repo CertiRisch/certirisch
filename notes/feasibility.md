@@ -102,6 +102,25 @@ These are deep algebraic-geometry problems. Risch's announcement is not a
 turnkey algorithm. Davenport (1981), Trager (1984), and Bronstein (1990)
 made large parts effective, but:
 
+- **Bronstein (1990) is conditional** (read 2026-11-05;
+  `notes/research/algebraic-case-bronstein-1990.md`). It claims a decision
+  procedure for algebraic extensions of `k(θ)`, `θ` a liouvillian monomial
+  (Theorems 1–2, p.120). That claim is relative to:
+  - an external test that each `θ` is a monomial (p.171);
+  - an explicit transcendence basis of the constants (p.171);
+  - torsion and principality algorithms cited from Serre–Tate, Trager and
+    Davenport (pp.129–130);
+  - Puiseux expansions over `k̄` (p.171).
+
+  One step is claimed without proof: `μ(u)`, the parametric logarithmic
+  derivative question at special places (Def. 3.2, p.160). Bronstein's 2005
+  book treats that question only heuristically (§7.3). The paper lists three
+  open obstacles to a fully "rational" algorithm (pp.171–172).
+- *Correction:* the bibliography (`bibliography/`) called Bronstein (1990) "the decision
+  procedure for the transcendental case". It is the mixed
+  algebraic–transcendental case; for the transcendental algorithm it cites
+  Risch (1969b) (p.120).
+
 - Bronstein's planned second volume on algebraic functions was never
   completed;
 - no computer algebra system implements the full mixed
