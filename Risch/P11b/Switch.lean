@@ -15,9 +15,10 @@ The headlines keep their signed-off statements, reproved for the switched `risch
 * `risch_sound`, `risch_cited_undecided`: the P11b headlines (`risch'_sound`,
   `risch'_cited_undecided`), on every regular tower;
 * `risch_unknown_sound`: from `risch'_unknown_sound` (its `hT` is no longer needed);
-* `risch_ne_unknown_of_logTower`, `risch_correct_logTower`, `risch_unknown_iff`,
-  `risch_unknown_local_imp`, `risch_unknown_local_iff` (P11a towers): from P11a's, by
-  `risch_eq_rischP11a`;
+* `risch_unknown_iff` (2026-11-05: `risch'_unknown_iff` promoted, no `hT`), and the combined
+  headline `risch_correct` (`exists_realization` and `risch_sound`), on every regular tower;
+* `risch_ne_unknown_of_logTower`, `risch_correct_logTower`, `risch_unknown_local_imp`,
+  `risch_unknown_local_iff` (P11a towers): from P11a's, by `risch_eq_rischP11a`;
 * new, P11b's totality headline: `risch_ne_internal`.
 -/
 
@@ -84,6 +85,16 @@ theorem risch_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
   ⟨exists_realization T hreg C, fun _ _ _ _ ρ => risch_sound T hreg f ρ,
     fun r => risch_ne_unknown_of_logTower T hT hreg f r⟩
 
+/-- **The combined headline** (signed off 2026-11-05): on every regular tower, realizations exist
+and in every realization `risch`'s answer holds. -/
+theorem risch_correct {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (risch T f).Holds ρ :=
+  ⟨exists_realization T hreg C, fun _ _ _ _ ρ => risch_sound T hreg f ρ⟩
+
 end Risch
 
 namespace Risch.Exp
@@ -98,14 +109,18 @@ theorem risch_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PL
         ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided :=
   risch'_cited_undecided T f qs hne h
 
-/-- **P11-iff** (signed off, global form, P11a towers). -/
+/-- **P11-iff on every regular tower** (signed off 2026-11-05: `risch'_unknown_iff` promoted,
+without `hT`). On a regular tower, `∫ f` is elementary (new constants allowed, in any realization)
+**iff** the run with every element-form consultation answered truthfully answers `int`. The
+hypothesis `_h` (`risch` answered `unknown`, citing `qs`) is where the statement carries
+information; the other answers are decided already (`risch_sound`). -/
 theorem risch_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
-    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
-    (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
-    (_h : risch T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ []) (_h : risch T f = .unknown (.parametricLogDeriv qs hne))
+    (ρ : Realization T C L) :
     HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
-      ∃ v logs roots, runUWith trueOracle T f = .int v logs roots :=
-  rischP11a_unknown_iff T hT hreg f qs hne (by rwa [← risch_eq_rischP11a T hT f]) ρ
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots :=
+  risch'_unknown_iff T hreg f qs hne _h ρ
 
 /-- **The local corollary, implication form** (signed off, P11a towers). -/
 theorem risch_unknown_local_imp {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]

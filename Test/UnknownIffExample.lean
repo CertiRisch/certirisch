@@ -405,7 +405,8 @@ theorem trueOracle_run_not_int (qs : List (PLDQ T4)) (hne : qs ≠ [])
     ¬ ∃ v logs roots, runUWith trueOracle T4 ψ = .int v logs roots := by
   obtain ⟨L, _, _, _, ⟨ρ⟩⟩ := exists_realization T4 isRegular_T4 (AlgebraicClosure ℚ)
   exact fun hi => int_not_elementary qs hne h hq ρ
-    ((risch_unknown_iff T4 trivial isRegular_T4 ψ qs hne h ρ).mpr hi)
+    ((risch_unknown_iff T4 isRegular_T4 ψ qs hne h ρ).mpr
+      (by rwa [Risch.P11b.runUW_of_logBelowExp trueOracle T4 trivial ψ]))
 
 /-- **Consistent with the local corollary** (P11-iff (a)): the single cited question is at the
 degree-bound site of the top step's coefficient RDE (`q.j + 2 = 3`), so `∫ e^{b₀}` is elementary

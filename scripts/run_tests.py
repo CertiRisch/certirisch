@@ -1,4 +1,4 @@
-"""Run every Test/*.lean with `lake env lean`, in two phases.
+"""Run every Test/*.lean and Test/Kernel/*.lean with `lake env lean`, in two phases.
 
 1. Correctness files, in parallel (`--jobs`, default 10). Each job runs under
    scripts/proclimit.py with a per-job resident-memory cap (`--rss-mb`) and a
@@ -42,6 +42,14 @@ TIMED = {
     "Test/LocalIffPositive.lean": 1800,      # P11a review M-1/L-2: two runs on ∫ e^{bM} (~16 min)
     "Test/P11bCheckpoint.lean": 600,         # P11b checkpoint: log over exp end to end (~145 s, 4.5 GB)
     "Test/P11bMixed.lean": 900,              # P11b: the run on mixed towers, incl. ∫ xˣ (~375 s; P14 M2)
+    "Test/Kernel/ExitExamples.lean": 600,    # Phase 3 exit: risch in the kernel (~85 s, 13 GB peak)
+}
+
+# Per-file resident-memory caps (MB) overriding --rss-mb, for timed files only.
+# Test/Kernel/ is not in CI's `Test/*.lean` loop: the private runner has too little memory for
+# whole-algorithm kernel evaluation (ADR 0005 "Phase 3 exit"); the local suite runs it.
+RSS_MB = {
+    "Test/Kernel/ExitExamples.lean": 20000,
 }
 NO_LIMIT = 10 ** 9
 
@@ -72,7 +80,8 @@ def main():
         TIMED[f] = float(secs)
 
     os.chdir(ROOT)
-    files = a.only or sorted(str(p.relative_to(ROOT)) for p in (ROOT / "Test").glob("*.lean"))
+    files = a.only or sorted(str(p.relative_to(ROOT)) for p in
+                             [*(ROOT / "Test").glob("*.lean"), *(ROOT / "Test" / "Kernel").glob("*.lean")])
     if not files:
         print("error: no Test/*.lean files found", file=sys.stderr)
         sys.exit(1)
@@ -91,7 +100,7 @@ def main():
     load = os.getloadavg()[0]
     t1 = time.monotonic()
     for f in seq:
-        results.append(run_one(f, TIMED[f], a.rss_mb, sys_mb))
+        results.append(run_one(f, TIMED[f], RSS_MB.get(f, a.rss_mb), sys_mb))
     t_seq = time.monotonic() - t1
 
     fail = 0
