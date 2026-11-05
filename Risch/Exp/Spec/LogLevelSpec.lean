@@ -8,7 +8,8 @@ import Risch.Exp.Spec.BoundSpec
 * `boundPrim_sound` (RdeBoundDegreePrim, p.198): **revised** under the standing authorization
   (ADR 0005 "P11a status 5"): `[CharZero k]` added; it is false in characteristic 2
   (`Test/BoundPrimCex.lean`).
-* `cancelPrimStage_spec`, `cancelPrimStage_ne_reject` (PolyRischDECancelPrim, p.212), as signed
+* `cancelPrimStage_spec` (PolyRischDECancelPrim, p.212; `cancelPrimStage_ne_reject`, revised, is in
+  `LogLevelDriverSpec.lean`), as signed
   off.
 * `boundPrimX_agree`, `cancelPrimStageX_agree`: the executable twins compute the model stages.
 -/
@@ -260,26 +261,8 @@ theorem cancelPrimStage_spec (η₀ b : k) (ansb : LogDerivAns k) (intAns : Opti
     | no => exact hl
     | reject => trivial
 
-theorem cancelPrimStage_ne_reject (η₀ b : k) (ansb : LogDerivAns k) (intAns : Option k[X])
-    (rde : k → Option k) (c : k[X]) (n : ℤ)
-    (hyes : ∀ z, ansb = .yes z → z ≠ 0 ∧ b = z′ / z)
-    (hint : ∀ z p, ansb = .yes z → intAns = some p →
-      (p = 0 ∨ (p.natDegree : ℤ) ≤ n) ∧ (𝒟 (C η₀)) p = C z * c)
-    (hrde : ∀ β γ s, rde γ = some s → s′ + β * s = γ) :
-    cancelPrimStage η₀ b ansb intAns rde c n ≠ .reject := by
-  cases ansb with
-  | yes z =>
-    obtain ⟨hz, hbz⟩ := hyes z rfl
-    simp only [cancelPrimStage, hz, hbz, ne_eq, not_true_eq_false, and_self, not_false_eq_true,
-      ↓reduceIte]
-    cases intAns with
-    | some p =>
-      have hi := hint z p rfl rfl
-      simp [hi]
-    | none => simp
-  | no =>
-    exact cancelPrimLoop_ne_reject η₀ b rde hrde (c.natDegree + 2) c n 0 (by omega)
-      (fun _ => le_refl _)
+-- `cancelPrimStage_ne_reject` (revised 2026-11-04, lead: the hypothesis `hrde` only for the
+-- loop's own `b`) is in `LogLevelDriverSpec.lean`, next to `cancelPrimLoop_ne_reject'`.
 
 end Model
 

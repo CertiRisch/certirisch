@@ -29,4 +29,41 @@ def NoUndec {n : ℕ} (T : Tower n) (rde : Lvl n → Lvl n → RdeOutX T) : Prop
 def DerivSpec {n : ℕ} (T : Tower n) (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T)) : Prop :=
   ∀ γ : Lvl n, (deriv γ).Spec PLDQ.Holds (fun v => T.D v = γ) (∃ v : Lvl n, T.D v = γ)
 
+/-- An element-form oracle at `T` is correct (as `expLogDerivX_correct`): a `yes` is a solution and
+a `no` is correct, at a regular `η`. -/
+def OracleCorrectAt {n : ℕ} (T : Tower n) (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) : Prop :=
+  ∀ η α : Lvl n, (letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsLogDerivRadical η) →
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    match elem η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True
+
+/-! ## P11-iff's oracle definitions (signed off, ADR 0005 "P11-iff draft v1", Appendix K) -/
+
+/-- **Correct**: a `yes` is a solution and a `no` is correct (on regular P11a prefixes, at a regular
+`η`, as `expLogDerivX_correct`). -/
+def OracleCorrect (orc : ElemOracleFam) : Prop :=
+  ∀ {j : ℕ} (T : Tower j), T.IsLogBelowExp → IsRegularTower T → ∀ η α : Lvl j,
+    (letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) →
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    match orc T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True
+
+/-- **Decisive**: never `undecided`. -/
+def OracleDecisive (orc : ElemOracleFam) : Prop :=
+  ∀ {j : ℕ} (T : Tower j) (η α : Lvl j), orc T η α ≠ .undecided
+
+/-- **The true oracle** (classical; used only in statements). -/
+noncomputable def trueOracle : ElemOracleFam := fun {j} T η α => by
+  classical
+  letI : Differential (Lvl j) := ⟨T.D⟩
+  exact if h : IsExpLogDerivElt η α then .yes h.choose h.choose_spec.choose else .no
+
+theorem OracleCorrect.at {orc : ElemOracleFam} (h : OracleCorrect orc) {n : ℕ} {T : Tower n}
+    (hT : T.IsLogBelowExp) (hreg : IsRegularTower T) : OracleCorrectAt T (orc T) :=
+  h T hT hreg
+
 end Risch.Exp

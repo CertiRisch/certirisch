@@ -435,6 +435,9 @@ been re-totaled.
 - **P11-iff**: the full `unknown` guarantee, i.e. `∫ f` is elementary iff the cited element-form
   instance (with its bound) is solvable. It is its own task, **required before the Phase 3 exit**
   (the exit criterion below is unchanged); P11a's implementation may proceed first.
+  *Status (2026-11-04, ADR 0005 "P11-iff status 1"):* the global form is proved
+  (`risch_unknown_iff`); still required: (a) the local corollary and (b) the agreement lemma, both
+  awaiting sign-off on their statements.
 - **Pre-exit decision (lead, 2026-11-04): close the exp-tower `unknown` gap?** The R1 literature
   search (`notes/research/r1-parametric-logderiv.md`) found complete procedures for the parametric
   logarithmic derivative problem, so `unknown` on exp towers is a design choice. Options:

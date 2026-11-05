@@ -9,6 +9,9 @@ import Risch.Run.RunTotal
 /-!
 # P11a item (3): the run `runU` is correct (draft v5 §7, signed off)
 
+Proved for the run with **any correct element-form oracle** (`runUWith orc`, `OracleCorrect orc`;
+P11-iff's refactor), then instantiated at `risch`'s oracle `expFam` under the signed-off names.
+
 * `runU_logTower`: on log towers nothing is cited; `runU_total`: never `internalError` or
   `notYetImplemented` on regular P11a towers;
 * `runU_no`, `runU_undecided`: a `no` (and an `undecided` whose every cited question is
@@ -27,6 +30,8 @@ universe u
 
 -- The facts formerly sorried here are now the proved `Risch.Exp` lemmas (commit 46629ae):
 -- `rdeX_*`, `expLogStage_*`, `expPoly_no`, `expPoly_a0_of_eq_deriv`.
+
+variable (orc : ElemOracleFam)
 
 -- helpers for the run (this agent)
 set_option maxHeartbeats 4000000
@@ -120,23 +125,23 @@ theorem sum_sort_map {M : Type*} [AddCommMonoid M] (s : Finset ℤ) (g : ℤ →
 section StepCases
 variable {n : ℕ} (T : Tower n) (b0 : Lvl n) (down : Lvl n → RunResU T) (f : Lvl (n + 1))
 
-theorem stepExpU_no_cases (h : stepExpU T b0 down f = .no) :
+theorem stepExpUWith_no_cases (h : stepExpUWith orc T b0 down f = .no) :
     letI : Differential (Lvl n) := ⟨T.D⟩
     expLogStage (T.D b0) (fun R => [R]) (ofL f) = .no ∨
       ∃ v₀ logs roots s a, expLogStage (T.D b0) (fun R => [R]) (ofL f) = .ok v₀ logs roots s a ∧
-        (down (a 0) = .no ∨ ∃ i ∈ s, rdeX T ((i : Lvl n) * T.D b0) (a i) = .no) := by
+        (down (a 0) = .no ∨ ∃ i ∈ s, rdeXWith orc T ((i : Lvl n) * T.D b0) (a i) = .no) := by
   let _ : Differential (Lvl n) := ⟨T.D⟩
   cases hs : expLogStage (T.D b0) (fun R => [R]) (ofL f) with
   | no => exact Or.inl rfl
-  | err => unfold stepExpU at h; simp only [hs] at h; cases h
+  | err => unfold stepExpUWith at h; simp only [hs] at h; cases h
   | ok v₀ logs roots s a =>
     right
     refine ⟨v₀, logs, roots, s, a, rfl, ?_⟩
-    unfold stepExpU at h
+    unfold stepExpUWith at h
     simp only [hs] at h
-    have key : ∀ (hb : ((List.map (fun (i : ℤ) => (i, rdeX T ((i : Lvl n) * T.D b0) (a i)))
+    have key : ∀ (hb : ((List.map (fun (i : ℤ) => (i, rdeXWith orc T ((i : Lvl n) * T.D b0) (a i)))
         (s.sort fun x1 x2 => x1 ≤ x2)).any fun r => match r.2 with | .no => true | _ => false) = true),
-        ∃ i ∈ s, rdeX T ((i : Lvl n) * T.D b0) (a i) = .no := fun hb => by
+        ∃ i ∈ s, rdeXWith orc T ((i : Lvl n) * T.D b0) (a i) = .no := fun hb => by
       obtain ⟨i, hi, he⟩ := any_no_true _ _ hb
       exact ⟨i, (Finset.mem_sort _).mp hi, he⟩
     split_ifs at h with h1 h2
@@ -144,27 +149,27 @@ theorem stepExpU_no_cases (h : stepExpU T b0 down f = .no) :
       | exact Or.inr (key (by assumption))
       | (split at h <;> first | (cases h; done) | exact Or.inl ‹_› | exact Or.inr (key (by assumption)))
 
-theorem stepExpU_undec_cases (qs' : List (PLDQ (T.snoc (.exp b0))))
-    (h : stepExpU T b0 down f = .undecided qs') :
+theorem stepExpUWith_undec_cases (qs' : List (PLDQ (T.snoc (.exp b0))))
+    (h : stepExpUWith orc T b0 down f = .undecided qs') :
     letI : Differential (Lvl n) := ⟨T.D⟩
     ∃ v₀ logs roots s a, expLogStage (T.D b0) (fun R => [R]) (ofL f) = .ok v₀ logs roots s a ∧
       ((∃ qd, down (a 0) = .undecided qd ∧ (∀ q₀ ∈ qd, q₀.lift (.exp b0) ∈ qs') ∧
           (qd ≠ [] → qs' ≠ [])) ∨
-        (∃ i ∈ s, ∃ qsi, rdeX T ((i : Lvl n) * T.D b0) (a i) = .undecided qsi ∧ qsi ≠ [] ∧
+        (∃ i ∈ s, ∃ qsi, rdeXWith orc T ((i : Lvl n) * T.D b0) (a i) = .undecided qsi ∧ qsi ≠ [] ∧
           ∀ q₀ ∈ qsi, q₀.lift (.exp b0) ∈ qs')) := by
   let _ : Differential (Lvl n) := ⟨T.D⟩
   cases hs : expLogStage (T.D b0) (fun R => [R]) (ofL f) with
-  | no => unfold stepExpU at h; simp only [hs] at h; cases h
-  | err => unfold stepExpU at h; simp only [hs] at h; cases h
+  | no => unfold stepExpUWith at h; simp only [hs] at h; cases h
+  | err => unfold stepExpUWith at h; simp only [hs] at h; cases h
   | ok v₀ logs roots s a =>
     refine ⟨v₀, logs, roots, s, a, rfl, ?_⟩
-    unfold stepExpU at h
+    unfold stepExpUWith at h
     simp only [hs] at h
     split_ifs at h with h1 h2 h3
     · split at h <;> cases h
     · obtain ⟨i, hi, qsi, hF, q₀, hq₀, -⟩ := qs_ne_nil b0 _ _ h3
       refine Or.inr ⟨i, (Finset.mem_sort _).mp hi, qsi, hF, List.ne_nil_of_mem hq₀, fun q hq => ?_⟩
-      have hm := mem_qs_of b0 _ (fun (i : ℤ) => rdeX T ((i : Lvl n) * T.D b0) (a i)) i hi qsi hF q hq
+      have hm := mem_qs_of b0 _ (fun (i : ℤ) => rdeXWith orc T ((i : Lvl n) * T.D b0) (a i)) i hi qsi hF q hq
       split at h <;> cases h
       · exact List.mem_append_left _ hm
       · exact hm
@@ -176,23 +181,23 @@ theorem stepExpU_undec_cases (qs' : List (PLDQ (T.snoc (.exp b0))))
       obtain ⟨q₀, hq₀⟩ := List.exists_mem_of_ne_nil _ hqd
       exact List.ne_nil_of_mem (List.mem_append_right _ (List.mem_map.mpr ⟨q₀, hq₀, rfl⟩))
 
-theorem stepExpU_int_cases (hNE : ∀ g g' qs, rdeX T g g' = .undecided qs → qs ≠ [])
+theorem stepExpUWith_int_cases (hNE : ∀ g g' qs, rdeXWith orc T g g' = .undecided qs → qs ≠ [])
     (V : Lvl (n + 1)) (L : List (ℚ × Lvl (n + 1))) (R : List (RootSumX (n + 1)))
-    (h : stepExpU T b0 down f = .int V L R) :
+    (h : stepExpUWith orc T b0 down f = .int V L R) :
     letI : Differential (Lvl n) := ⟨T.D⟩
     ∃ v₀ logs roots s a v' logs' roots', ∃ y : ℤ → Lvl n,
       expLogStage (T.D b0) (fun R => [R]) (ofL f) = .ok v₀ logs roots s a ∧
       down (a 0) = .int v' logs' roots' ∧
-      (∀ i ∈ s, rdeX T ((i : Lvl n) * T.D b0) (a i) = .sol (y i)) ∧
+      (∀ i ∈ s, rdeXWith orc T ((i : Lvl n) * T.D b0) (a i) = .sol (y i)) ∧
       V = toL (v₀ + ∑ i ∈ s, Frac.C (y i) * Frac.X ^ i + Frac.C v') ∧
       L = logs ++ logs'.map (fun cu => (cu.1, Frac.C cu.2)) ∧
       R = roots ++ roots'.map (RootSumG.map Frac.C) := by
   let _ : Differential (Lvl n) := ⟨T.D⟩
   cases hs : expLogStage (T.D b0) (fun R => [R]) (ofL f) with
-  | no => unfold stepExpU at h; simp only [hs] at h; cases h
-  | err => unfold stepExpU at h; simp only [hs] at h; cases h
+  | no => unfold stepExpUWith at h; simp only [hs] at h; cases h
+  | err => unfold stepExpUWith at h; simp only [hs] at h; cases h
   | ok v₀ logs roots s a =>
-    unfold stepExpU at h
+    unfold stepExpUWith at h
     simp only [hs] at h
     split_ifs at h with h1 h2 h3
     · split at h <;> exact nomatch h
@@ -205,7 +210,7 @@ theorem stepExpU_int_cases (hNE : ∀ g g' qs, rdeX T g g' = .undecided qs → q
     rename_i v' logs' roots' hd
     injection h with hV hL hR
     subst hL hR
-    let F : ℤ → RdeOutX T := fun (i : ℤ) => rdeX T ((i : Lvl n) * T.D b0) (a i)
+    let F : ℤ → RdeOutX T := fun (i : ℤ) => rdeXWith orc T ((i : Lvl n) * T.D b0) (a i)
     let y : ℤ → Lvl n := fun i => match F i with | .sol y => y | _ => 0
     have hsol : ∀ i ∈ s, F i = .sol (y i) := by
       intro i hi
@@ -399,11 +404,11 @@ theorem rdeLog_NE {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
   iterate 20 (all_goals (try ne_step2 hq))
 
 theorem rdeExp_NE {n : ℕ} (T' : Tower n) (b0 : Lvl n)
-    (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T'))
+    (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T'))
     (hr : ∀ x y qs, rdeBelow x y = .undecided qs → qs ≠ [])
     (hd : ∀ x qs, derivBelow x = .undecided qs → qs ≠ [])
     (f g : Lvl (n + 1)) (qs : List (PLDQ (T'.snoc (.exp b0))))
-    (h : rdeExp T' b0 rdeBelow derivBelow f g = .undecided qs) : qs ≠ [] := by
+    (h : rdeExp T' b0 elem rdeBelow derivBelow f g = .undecided qs) : qs ≠ [] := by
   have hr' := fun x y => rdeAns_NE (.exp b0) _ (hr x y)
   have hd' := fun x => derivAns_NE (.exp b0) _ (hd x)
   let _ : Differential (Lvl n) := ⟨T'.D⟩
@@ -453,20 +458,20 @@ theorem derivLog_NE {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0)
   · cases h; exact rdeLog_NE T' u hu rdeBelow _ _ _ ‹_›
   · cases h
 
-theorem rdeD_NE : ∀ {n : ℕ} (T : Tower n), (∀ f g qs, rdeX T f g = .undecided qs → qs ≠ []) ∧
-    (∀ γ qs, derivX T γ = .undecided qs → qs ≠ [])
+theorem rdeDWith_NE : ∀ {n : ℕ} (T : Tower n), (∀ f g qs, rdeXWith orc T f g = .undecided qs → qs ≠ []) ∧
+    (∀ γ qs, derivXWith orc T γ = .undecided qs → qs ≠ [])
   | 0, .base => ⟨fun f g qs h => rdeBase_NE f g qs h, fun γ qs h => by
-      simp only [derivX, rdeD] at h
+      simp only [derivXWith, rdeDWith] at h
       split at h <;> cases h⟩
   | _, .snoc T' (.exp b0) =>
-    have ih := rdeD_NE T'
-    ⟨fun f g qs h => rdeExp_NE T' b0 _ _ ih.1 ih.2 f g qs h,
+    have ih := rdeDWith_NE T'
+    ⟨fun f g qs h => rdeExp_NE T' b0 _ _ _ ih.1 ih.2 f g qs h,
       fun γ qs h => derivExp_NE T' b0 _ _ ih.1 ih.2 γ qs h⟩
   | _, .snoc T' (.log u hu) =>
     ⟨fun f g qs h => rdeLog_NE T' u hu _ f g qs h, fun γ qs h => derivLog_NE T' u hu _ γ qs h⟩
 
-theorem rdeX_NE {n : ℕ} (T : Tower n) (f g : Lvl n) (qs : List (PLDQ T))
-    (h : rdeX T f g = .undecided qs) : qs ≠ [] := (rdeD_NE T).1 f g qs h
+theorem rdeXWith_NE {n : ℕ} (T : Tower n) (f g : Lvl n) (qs : List (PLDQ T))
+    (h : rdeXWith orc T f g = .undecided qs) : qs ≠ [] := (rdeDWith_NE orc T).1 f g qs h
 
 
 
@@ -576,14 +581,14 @@ theorem ofRunResG_ne_undecided {n : ℕ} {T : Tower n} (r : RunResG (Lvl n)) (qs
     (ofRunResG r : RunResU T) ≠ .undecided qs := by
   cases r <;> simp [ofRunResG]
 
-theorem runU_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f : Lvl n) (qs : List (PLDQ T)) :
-    runU T f ≠ .undecided qs := by
-  unfold runU
+theorem runUWith_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f : Lvl n) (qs : List (PLDQ T)) :
+    runUWith orc T f ≠ .undecided qs := by
+  unfold runUWith
   split_ifs
   · match n, T, hT with
     | 0, .base, _ => exact ofRunResG_ne_undecided _ _
     | _, .snoc T' (.log u hu), _ =>
-      simp only [runUcore]
+      simp only [runUcoreWith]
       split_ifs
       · exact ofRunResG_ne_undecided _ _
       · simp
@@ -601,42 +606,42 @@ theorem ofRunResG_total {n : ℕ} {T : Tower n} (r : RunResG (Lvl n))
     (ofRunResG r : RunResU T) ≠ .internalError ∧ (ofRunResG r : RunResU T) ≠ .notYetImplemented := by
   cases r <;> simp_all [ofRunResG]
 
-theorem stepExpU_total {n : ℕ} (T : Tower n) (hT' : T.IsLogBelowExp) (b0 : Lvl n)
+theorem stepExpUWith_total (hc : OracleCorrect orc) {n : ℕ} (T : Tower n) (hT' : T.IsLogBelowExp) (b0 : Lvl n)
     (hreg : IsRegularTower (T.snoc (.exp b0))) (down : Lvl n → RunResU T)
     (ih : ∀ g, down g ≠ .internalError ∧ down g ≠ .notYetImplemented) (f : Lvl (n + 1)) :
-    stepExpU T b0 down f ≠ .internalError ∧ stepExpU T b0 down f ≠ .notYetImplemented := by
+    stepExpUWith orc T b0 down f ≠ .internalError ∧ stepExpUWith orc T b0 down f ≠ .notYetImplemented := by
   let _ : Differential (Lvl n) := ⟨T.D⟩
   have he := expLogStage_ne_err T hT' hreg.of_snoc b0 hreg f
   cases hs : expLogStage (T.D b0) (fun R => [R]) (ofL f) with
-  | no => unfold stepExpU; simp only [hs]; exact ⟨nofun, nofun⟩
+  | no => unfold stepExpUWith; simp only [hs]; exact ⟨nofun, nofun⟩
   | err => exact absurd hs he
   | ok v₀ logs roots s a =>
-    unfold stepExpU
+    unfold stepExpUWith
     simp only [hs]
     have hd := ih (a 0)
     split_ifs with h1
     all_goals first
-      | exact absurd h1 (any_err_false _ (fun (i : ℤ) => rdeX T ((i : Lvl n) * T.D b0) (a i))
-          (fun i _ => rdeX_ne_err T hT' hreg.of_snoc _ _))
+      | exact absurd h1 (any_err_false _ (fun (i : ℤ) => rdeXWith orc T ((i : Lvl n) * T.D b0) (a i))
+          (fun i _ => rdeXWith_ne_err orc hc T hT' hreg.of_snoc _ _))
       | (split <;> first | exact absurd ‹_› hd.1 | exact absurd ‹_› hd.2 | exact ⟨nofun, nofun⟩)
 
-theorem runUcore_total : {n : ℕ} → (T : Tower n) → T.IsLogBelowExp → IsRegularTower T →
-    (f : Lvl n) → runUcore T f ≠ .internalError ∧ runUcore T f ≠ .notYetImplemented
+theorem runUcoreWith_total (hc : OracleCorrect orc) : {n : ℕ} → (T : Tower n) → T.IsLogBelowExp → IsRegularTower T →
+    (f : Lvl n) → runUcoreWith orc T f ≠ .internalError ∧ runUcoreWith orc T f ≠ .notYetImplemented
   | 0, .base, _, hreg, f => ofRunResG_total _ (runX_total .base trivial hreg f)
   | _, .snoc T (.log u hu), hT, hreg, f => by
     have hT' : T.IsLogTower := hT
     have hb : T.isLogB = true := (Tower.isLogB_iff T).mpr hT'
-    simp only [runUcore, hb, ite_true]
+    simp only [runUcoreWith, hb, ite_true]
     exact ofRunResG_total _ (runX_total (T.snoc (.log u hu)) hT' hreg f)
   | _, .snoc T (.exp b0), hT, hreg, f => by
-    rw [runUcore_exp]
-    exact stepExpU_total T hT b0 hreg _ (runUcore_total T hT hreg.of_snoc) f
+    rw [runUcoreWith_exp orc]
+    exact stepExpUWith_total orc hc T hT b0 hreg _ (runUcoreWith_total hc T hT hreg.of_snoc) f
 
-theorem runU_total {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
-    (f : Lvl n) : runU T f ≠ .internalError ∧ runU T f ≠ .notYetImplemented := by
-  unfold runU
+theorem runUWith_total (hc : OracleCorrect orc) {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (f : Lvl n) : runUWith orc T f ≠ .internalError ∧ runUWith orc T f ≠ .notYetImplemented := by
+  unfold runUWith
   rw [if_pos ((isLogBelowExpB_iff T).mpr hT)]
-  exact runUcore_total T hT hreg f
+  exact runUcoreWith_total orc hc T hT hreg f
 
 theorem exp_hasElem_iff {n : ℕ} (T : Tower n) (b0 : Lvl n) (hreg' : IsRegularTower (T.snoc (.exp b0)))
     (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (f : Lvl (n + 1)) (v₀ : Lvl (n + 1))
@@ -753,8 +758,8 @@ theorem exp_step_no {n : ℕ} (T : Tower n) (b0 : Lvl n) (hreg' : IsRegularTower
       exact hno i hi (by push Not; exact hn)
 
 
-theorem runUcore_no (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] : ∀ {n : ℕ} (T : Tower n),
-    T.IsLogBelowExp → IsRegularTower T → ∀ (f : Lvl n), runUcore T f = .no →
+theorem runUcoreWith_no (hc : OracleCorrect orc) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] : ∀ {n : ℕ} (T : Tower n),
+    T.IsLogBelowExp → IsRegularTower T → ∀ (f : Lvl n), runUcoreWith orc T f = .no →
     letI : Differential (MO C n) := ⟨MD C T⟩
     ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)
   | 0, .base, _, hreg, f, h => by
@@ -762,72 +767,72 @@ theorem runUcore_no (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] : ∀ {n
     cases hr : runX .base f <;> rw [hr] at h <;> simp only [ofRunResG] at h <;> try cases h
     exact runX_no .base trivial hreg f hr C
   | _, .snoc T (.log u hu), hT, hreg, f, h => by
-    simp only [runUcore] at h
+    simp only [runUcoreWith] at h
     split_ifs at h
     · cases hr : runX (T.snoc (.log u hu)) f <;> rw [hr] at h <;> simp only [ofRunResG] at h <;>
         try cases h
       exact runX_no (T.snoc (.log u hu)) hT hreg f hr C
   | _, .snoc T (.exp b0), hT, hreg, f, h => by
     have hT' : T.IsLogBelowExp := hT
-    rw [runUcore_exp] at h
-    rcases stepExpU_no_cases T b0 _ f h with hs | ⟨v₀, logs, roots, s, a, hs, hd | ⟨i, hi, hi'⟩⟩
+    rw [runUcoreWith_exp orc] at h
+    rcases stepExpUWith_no_cases orc T b0 _ f h with hs | ⟨v₀, logs, roots, s, a, hs, hd | ⟨i, hi, hi'⟩⟩
     · exact expLogStage_no T hreg.of_snoc b0 hreg f C hs
-    · exact exp_step_no T b0 hreg C f hs (Or.inr (runUcore_no C T hT' hreg.of_snoc (a 0) hd))
+    · exact exp_step_no T b0 hreg C f hs (Or.inr (runUcoreWith_no hc C T hT' hreg.of_snoc (a 0) hd))
     · exact exp_step_no T b0 hreg C f hs
-        (Or.inl ⟨i, hi, rdeX_no T hT' hreg.of_snoc _ _ hi'⟩)
+        (Or.inl ⟨i, hi, rdeXWith_no orc hc T hT' hreg.of_snoc _ _ hi'⟩)
 
-theorem runU_no {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
-    (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (h : runU T f = .no) :
+theorem runUWith_no (hc : OracleCorrect orc) {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (h : runUWith orc T f = .no) :
     letI : Differential (MO C n) := ⟨MD C T⟩
     ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f) := by
-  unfold runU at h
+  unfold runUWith at h
   rw [if_pos ((isLogBelowExpB_iff T).mpr hT)] at h
-  exact runUcore_no C T hT hreg f h
+  exact runUcoreWith_no orc hc C T hT hreg f h
 
-theorem runUcore_undecided (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+theorem runUcoreWith_undecided (hc : OracleCorrect orc) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
     ∀ {n : ℕ} (T : Tower n), T.IsLogBelowExp → IsRegularTower T → ∀ (f : Lvl n)
-    (qs : List (PLDQ T)), runUcore T f = .undecided qs →
+    (qs : List (PLDQ T)), runUcoreWith orc T f = .undecided qs →
     qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
       letI : Differential (MO C n) := ⟨MD C T⟩
       ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f))
   | 0, .base, _, _, f, qs, h => absurd h (ofRunResG_ne_undecided _ _)
   | _, .snoc T (.log u hu), _, _, f, qs, h => by
-    simp only [runUcore] at h
+    simp only [runUcoreWith] at h
     split_ifs at h
     · exact absurd h (ofRunResG_ne_undecided _ _)
   | _, .snoc T (.exp b0), hT, hreg, f, qs, h => by
     have hT' : T.IsLogBelowExp := hT
-    rw [runUcore_exp] at h
-    obtain ⟨v₀, logs, roots, s, a, hs, hcase⟩ := stepExpU_undec_cases T b0 _ f qs h
+    rw [runUcoreWith_exp orc] at h
+    obtain ⟨v₀, logs, roots, s, a, hs, hcase⟩ := stepExpUWith_undec_cases orc T b0 _ f qs h
     rcases hcase with ⟨qd, hd, hsub, hne⟩ | ⟨i, hi, qsi, hF, hqsi, hsub⟩
-    · have ih := runUcore_undecided C T hT' hreg.of_snoc (a 0) qd hd
+    · have ih := runUcoreWith_undecided hc C T hT' hreg.of_snoc (a 0) qd hd
       refine ⟨hne ih.1, fun hq => ?_⟩
       refine exp_step_no T b0 hreg C f hs (Or.inr (ih.2 fun q₀ hq₀ hh => ?_))
       exact hq _ (hsub q₀ hq₀) ((PLDQ.lift_holds _ q₀).mpr hh)
     · obtain ⟨q₀, hq₀⟩ := List.exists_mem_of_ne_nil _ hqsi
       refine ⟨List.ne_nil_of_mem (hsub q₀ hq₀), fun hq => ?_⟩
-      have hu := (rdeX_undecided T hT' hreg.of_snoc _ _ qsi hF).2
+      have hu := (rdeXWith_undecided orc hc T hT' hreg.of_snoc _ _ qsi hF).2
         (fun q hq' hh => hq _ (hsub q hq') ((PLDQ.lift_holds _ q).mpr hh))
       exact exp_step_no T b0 hreg C f hs (Or.inl ⟨i, hi, hu⟩)
 
-theorem runU_undecided {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+theorem runUWith_undecided (hc : OracleCorrect orc) {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
     (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (qs : List (PLDQ T))
-    (h : runU T f = .undecided qs) :
+    (h : runUWith orc T f = .undecided qs) :
     qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
       letI : Differential (MO C n) := ⟨MD C T⟩
       ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)) := by
-  unfold runU at h
+  unfold runUWith at h
   rw [if_pos ((isLogBelowExpB_iff T).mpr hT)] at h
-  exact runUcore_undecided C T hT hreg f qs h
+  exact runUcoreWith_undecided orc hc C T hT hreg f qs h
 
-theorem stepExpU_int_check {n : ℕ} (T : Tower n) (b0 : Lvl n) (down : Lvl n → RunResU T)
+theorem stepExpUWith_int_check {n : ℕ} (T : Tower n) (b0 : Lvl n) (down : Lvl n → RunResU T)
     (hdown : ∀ g v' l' r', down g = .int v' l' r' → checkTowerIntegral T g (certOf v' l' r') = true)
     (f : Lvl (n + 1)) (V : Lvl (n + 1)) (L : List (ℚ × Lvl (n + 1))) (R : List (RootSumX (n + 1)))
-    (h : stepExpU T b0 down f = .int V L R) :
+    (h : stepExpUWith orc T b0 down f = .int V L R) :
     checkTowerIntegral (T.snoc (.exp b0)) f (certOf V L R) = true := by
   let _ : Differential (Lvl n) := ⟨T.D⟩
   obtain ⟨v₀, logs, roots, s, a, v', logs', roots', y, hs, hd, hsol, rfl, rfl, rfl⟩ :=
-    stepExpU_int_cases T b0 down f (fun g g' qs h => rdeX_NE T g g' qs h) V L R h
+    stepExpUWith_int_cases orc T b0 down f (fun g g' qs h => rdeXWith_NE orc T g g' qs h) V L R h
   have hc := checkTowerIntegral_up (.exp b0) _ (hdown _ _ _ _ hd)
   unfold checkTowerIntegral TowerIntegralCert.up certOf at hc
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hc
@@ -836,7 +841,7 @@ theorem stepExpU_int_check {n : ℕ} (T : Tower n) (b0 : Lvl n) (down : Lvl n �
     expLogStage_ok_logs_ne_zero (fun x q hx => lvlToRat_sound n x q hx) _ _ _ hs
   have e1 := expLogStage_ok_eq _ _ _ hs
   have hy : ∀ i ∈ s, T.D (y i) + ((i : Lvl n) * T.D b0) * y i = a i :=
-    fun i hi => rdeX_sol T _ _ _ (hsol i hi)
+    fun i hi => rdeXWith_sol orc T _ _ _ (hsol i hi)
   unfold checkTowerIntegral certOf
   simp only [Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨⟨List.all_eq_true.mpr fun cu hcu => ?_, List.all_eq_true.mpr fun rs hrs => ?_⟩, ?_⟩
@@ -873,30 +878,61 @@ theorem stepExpU_int_check {n : ℕ} (T : Tower n) (b0 : Lvl n) (down : Lvl n �
     rw [hP] at e1'
     linear_combination e1' + e2'
 
-theorem runUcore_int_check : {n : ℕ} → (T : Tower n) → (f v : Lvl n) →
-    (logs : List (ℚ × Lvl n)) → (roots : List (RootSumX n)) → runUcore T f = .int v logs roots →
+theorem runUcoreWith_int_check : {n : ℕ} → (T : Tower n) → (f v : Lvl n) →
+    (logs : List (ℚ × Lvl n)) → (roots : List (RootSumX n)) → runUcoreWith orc T f = .int v logs roots →
     checkTowerIntegral T f (certOf v logs roots) = true
   | 0, .base, f, v, logs, roots, h => by
     change ofRunResG (runX .base f) = _ at h
     cases hr : runX .base f <;> rw [hr] at h <;> simp only [ofRunResG] at h <;> try cases h
     exact runX_int_check _ _ _ _ _ hr
   | _, .snoc T (.log u hu), f, v, logs, roots, h => by
-    simp only [runUcore] at h
+    simp only [runUcoreWith] at h
     split_ifs at h
     · cases hr : runX (T.snoc (.log u hu)) f <;> rw [hr] at h <;> simp only [ofRunResG] at h <;>
         try cases h
       exact runX_int_check _ _ _ _ _ hr
   | _, .snoc T (.exp b0), f, v, logs, roots, h => by
-    rw [runUcore_exp] at h
-    exact stepExpU_int_check T b0 _ (runUcore_int_check T) f v logs roots h
+    rw [runUcoreWith_exp orc] at h
+    exact stepExpUWith_int_check orc T b0 _ (runUcoreWith_int_check T) f v logs roots h
+
+theorem runUWith_int_check {n : ℕ} (T : Tower n) (f v : Lvl n) (logs : List (ℚ × Lvl n))
+    (roots : List (RootSumX n)) (h : runUWith orc T f = .int v logs roots) :
+    checkTowerIntegral T f (certOf v logs roots) = true := by
+  unfold runUWith at h
+  split_ifs at h
+  exact runUcoreWith_int_check orc T f v logs roots h
+
+
+/-! ## `risch`'s run (`expFam`): the signed-off statements, as instances -/
+
+theorem rdeX_NE {n : ℕ} (T : Tower n) (f g : Lvl n) (qs : List (PLDQ T))
+    (h : rdeX T f g = .undecided qs) : qs ≠ [] := rdeXWith_NE expFam T f g qs h
+
+theorem runU_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f : Lvl n) (qs : List (PLDQ T)) :
+    runU T f ≠ .undecided qs := runUWith_logTower expFam T hT f qs
+
+theorem runU_total {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (f : Lvl n) : runU T f ≠ .internalError ∧ runU T f ≠ .notYetImplemented :=
+  runUWith_total expFam expFam_oracleCorrect T hT hreg f
+
+theorem runU_no {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (h : runU T f = .no) :
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f) :=
+  runUWith_no expFam expFam_oracleCorrect T hT hreg f C h
+
+theorem runU_undecided {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (qs : List (PLDQ T))
+    (h : runU T f = .undecided qs) :
+    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n f)) :=
+  runUWith_undecided expFam expFam_oracleCorrect T hT hreg f C qs h
 
 theorem runU_int_check {n : ℕ} (T : Tower n) (f v : Lvl n) (logs : List (ℚ × Lvl n))
     (roots : List (RootSumX n)) (h : runU T f = .int v logs roots) :
-    checkTowerIntegral T f (certOf v logs roots) = true := by
-  unfold runU at h
-  split_ifs at h
-  exact runUcore_int_check T f v logs roots h
-
+    checkTowerIntegral T f (certOf v logs roots) = true :=
+  runUWith_int_check expFam T f v logs roots h
 
 end Risch.Exp
 

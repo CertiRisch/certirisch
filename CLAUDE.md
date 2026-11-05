@@ -272,8 +272,11 @@ Pointers only; the ADRs hold the decisions.
     `Test/BaseDecidedCex.lean`). **P11a status 5–6:** item 3 done (stages, exp step,
     `rde_baseChange`, `rdeX_*`, `derivX_spec`, `runU_*`; `boundPrim_sound` revised (+`CharZero`);
     three code defects fixed); item 4 done (`risch` = `runU`, `UnknownReason` cites a list,
-    headlines reproved, `risch_unknown_sound`; switch table in the ADR). Next: P11-iff draft
-    (Appendix K) for sign-off; the pre-exit decision on closing the exp `unknown` gap (PLAN). Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
+    headlines reproved, `risch_unknown_sound`; switch table in the ADR). **P11-iff status 1:** signed off (global form) and proved
+    (`risch_unknown_iff`, `runUWith_decided`, `risch_cited_undecided`; driver refactored, `runU =
+    runUWith expFam` by `rfl`); `cancelPrimStage_ne_reject` revised; the real `unknown` `∫ e^{b₀}`
+    settled (not elementary, `Test/UnknownIffExample.lean`). Next: sign-off on (a) (local §8.4
+    corollary: `PLDQ` data) and (b) (trace or the proved weaker form); the pre-exit decision (PLAN). Reference optimization stopped after (B) ("P10c status 16"; large inputs: P14).
 
 Need human decisions:
 

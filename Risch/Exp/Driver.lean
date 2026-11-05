@@ -256,6 +256,13 @@ def expLogDerivX : {n : ℕ} → Tower n → Lvl n → Lvl n → ExpLogDerivAns 
 /-- The element-form oracle at an exp step over `T'`. -/
 def elemOracle {n : ℕ} (T' : Tower n) (η α : Lvl n) : ExpLogDerivAns (Lvl n) := expLogDerivX T' η α
 
+/-- **An element-form oracle at every level** (P11-iff, signed off): an answer to
+`α = m·η + Dz/z` (S31). The run takes it as a parameter (`runUWith`); `risch` uses `expFam`. -/
+abbrev ElemOracleFam := ∀ {j : ℕ}, Tower j → Lvl j → Lvl j → ExpLogDerivAns (Lvl j)
+
+/-- The executable oracle family (Lemma 7.3.1's heuristic, `expLogDerivX`). -/
+def expFam : ElemOracleFam := fun T => expLogDerivX T
+
 /-- **The RDE over `ℚ(x)`** (`D = d/dx`). -/
 def rdeBase (f g : Lvl 0) : RdeOutX Tower.base :=
   letI : Differential ℚ := ⟨0⟩
@@ -293,7 +300,7 @@ variable {n : ℕ} (T' : Tower n) (b0 : Lvl n)
 /-- **The RDE at an exp level** `Lvl n(θ)`, `Dθ = D(b0)·θ`, given the level-below RDE and
 derivative oracles. Every cited question is `askAt T' b0 α site bound` with a stage-computed `α`
 (P3), or a lifted question of a recursive call. -/
-def rdeExp (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T'))
+def rdeExp (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T'))
     (f g : Lvl (n + 1)) : RdeOutX (T'.snoc (.exp b0)) :=
   letI : Differential (Lvl n) := ⟨T'.D⟩
   let η₀ := T'.D b0
@@ -312,7 +319,7 @@ def rdeExp (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → A
   -- the special denominator (p.190): the question `α₁ = −b(0)/a(0)` when `ν_θ(b) = 0`
   let ask₁ := decide (b ≠ 0 ∧ ordTX b = 0)
   let α₁ := alphaSDX a b
-  let ans₁ : ExpLogDerivAns (Lvl n) := if ask₁ then elemOracle T' η₀ α₁ else .no
+  let ans₁ : ExpLogDerivAns (Lvl n) := if ask₁ then elem η₀ α₁ else .no
   match specialDenomExpX η₀ a b c ans₁ with
   | none => .err
   | some (a', b', c', nsd) =>
@@ -323,7 +330,7 @@ def rdeExp (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → A
       -- the degree bound (p.200): the question `α₂ = −lc b/lc a` when `deg a = deg b`
       let ask₂ := decide (bP ≠ 0 ∧ a'.natDegree = bP.natDegree)
       let α₂ := -bP.leadingCoeff / a'.leadingCoeff
-      let ans₂ : ExpLogDerivAns (Lvl n) := if ask₂ then elemOracle T' η₀ α₂ else .no
+      let ans₂ : ExpLogDerivAns (Lvl n) := if ask₂ then elem η₀ α₂ else .no
       match boundExpX η₀ a' bP cP ans₂ with
       | none => .err
       | some B =>
@@ -335,7 +342,7 @@ def rdeExp (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → A
           if b = 0 then cancelExpZeroX η₀ rde' deriv' c m
           else if b.natDegree = 0 then
             let β := b.coeff 0
-            let ansb := elemOracle T' η₀ β
+            let ansb := elem η₀ β
             let intAns := match ansb with
               | .yes m' z => intExpX η₀ β m' z rde' deriv' c m
               | _ => .none
@@ -478,8 +485,9 @@ def derivLog (rdeBelow : Lvl n → Lvl n → RdeOutX T') (γ : Lvl (n + 1)) :
 
 end Log
 
-/-- The RDE driver and the derivative oracle, by recursion on the tower. -/
-def rdeD : {n : ℕ} → (T : Tower n) →
+/-- The RDE driver and the derivative oracle, by recursion on the tower, with the element-form
+oracle `orc` as a parameter (P11-iff's refactor; `rdeD = rdeDWith expFam`). -/
+def rdeDWith (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) →
     (Lvl n → Lvl n → RdeOutX T) × (Lvl n → Ans3 (Lvl n) (PLDQ T))
   | 0, .base =>
     (rdeBase, fun γ => match baseRun γ with
@@ -487,15 +495,28 @@ def rdeD : {n : ℕ} → (T : Tower n) →
       | .int _ _ _ => .none
       | _ => .some 0)
   | _, .snoc T' (.exp b0) =>
-    (rdeExp T' b0 (rdeD T').1 (rdeD T').2, derivExp T' b0 (rdeD T').1 (rdeD T').2)
+    (rdeExp T' b0 (orc T') (rdeDWith orc T').1 (rdeDWith orc T').2,
+      derivExp T' b0 (rdeDWith orc T').1 (rdeDWith orc T').2)
   | _, .snoc T' (.log u hu) =>
-    (rdeLog T' u hu (rdeD T').1, derivLog T' u hu (rdeD T').1)
+    (rdeLog T' u hu (rdeDWith orc T').1, derivLog T' u hu (rdeDWith orc T').1)
+
+/-- The RDE driver with the oracle `orc`. -/
+def rdeXWith (orc : ElemOracleFam) {n : ℕ} (T : Tower n) : Lvl n → Lvl n → RdeOutX T :=
+  (rdeDWith orc T).1
+
+/-- The in-field derivative oracle with the element-form oracle `orc`. -/
+def derivXWith (orc : ElemOracleFam) {n : ℕ} (T : Tower n) : Lvl n → Ans3 (Lvl n) (PLDQ T) :=
+  (rdeDWith orc T).2
+
+/-- The RDE driver and the derivative oracle of `risch` (`expFam`). -/
+def rdeD {n : ℕ} (T : Tower n) : (Lvl n → Lvl n → RdeOutX T) × (Lvl n → Ans3 (Lvl n) (PLDQ T)) :=
+  rdeDWith expFam T
 
 /-- **The RDE driver** `Dy + f·y = g` on `Lvl n`. -/
-def rdeX {n : ℕ} (T : Tower n) : Lvl n → Lvl n → RdeOutX T := (rdeD T).1
+def rdeX {n : ℕ} (T : Tower n) : Lvl n → Lvl n → RdeOutX T := rdeXWith expFam T
 
 /-- The in-field derivative oracle on `Lvl n`. -/
-def derivX {n : ℕ} (T : Tower n) : Lvl n → Ans3 (Lvl n) (PLDQ T) := (rdeD T).2
+def derivX {n : ℕ} (T : Tower n) : Lvl n → Ans3 (Lvl n) (PLDQ T) := derivXWith expFam T
 
 /-! ## The run -/
 
@@ -510,7 +531,7 @@ set_option maxHeartbeats 4000000 in
 /-- **The exp step of the run** (P2 by definition): `expLogStage`, then `rdeX T'` on every
 Laurent coefficient `i ≠ 0` and `down` on `a₀`. A definite `no` wins; otherwise the lifted
 questions are concatenated. -/
-def stepExpU {n : ℕ} (T' : Tower n) (b0 : Lvl n) (down : Lvl n → RunResU T') (f : Lvl (n + 1)) :
+def stepExpUWith (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n) (down : Lvl n → RunResU T') (f : Lvl (n + 1)) :
     RunResU (T'.snoc (.exp b0)) :=
   letI : Differential (Lvl n) := ⟨T'.D⟩
   let η₀ := T'.D b0
@@ -519,7 +540,7 @@ def stepExpU {n : ℕ} (T' : Tower n) (b0 : Lvl n) (down : Lvl n → RunResU T')
   | .err => .internalError
   | .ok v₀ logs roots s a =>
     let rs : List (ℤ × RdeOutX T') :=
-      (s.sort (· ≤ ·)).map fun (i : ℤ) => (i, rdeX T' (((i : ℤ) : Lvl n) * η₀) (a i))
+      (s.sort (· ≤ ·)).map fun (i : ℤ) => (i, rdeXWith orc T' (((i : ℤ) : Lvl n) * η₀) (a i))
     let anyErr := rs.any fun r => match r.2 with | .err => true | _ => false
     let anyNo := rs.any fun r => match r.2 with | .no => true | _ => false
     let qs : List (PLDQ (T'.snoc (.exp b0))) := rs.flatMap fun r => match r.2 with
@@ -538,12 +559,20 @@ def stepExpU {n : ℕ} (T' : Tower n) (b0 : Lvl n) (down : Lvl n → RunResU T')
       .int (toL (v₀ + vs.sum + Frac.C v')) (logs ++ logs'.map fun cu => (cu.1, Frac.C cu.2))
         (roots ++ roots'.map (RootSumG.map Frac.C))
 
-/-- The run's recursion (on prefixes of a P11a tower every log step is over a log tower). -/
-def runUcore : {n : ℕ} → (T : Tower n) → Lvl n → RunResU T
+/-- The run's recursion (on prefixes of a P11a tower every log step is over a log tower), with
+the element-form oracle `orc`. -/
+def runUcoreWith (orc : ElemOracleFam) : {n : ℕ} → (T : Tower n) → Lvl n → RunResU T
   | 0, .base, f => ofRunResG (runX .base f)
   | _, .snoc T' (.log u hu), f =>
     if T'.isLogB then ofRunResG (runX (T'.snoc (.log u hu)) f) else .notYetImplemented
-  | _, .snoc T' (.exp b0), f => stepExpU T' b0 (runUcore T') f
+  | _, .snoc T' (.exp b0), f => stepExpUWith orc T' b0 (runUcoreWith orc T') f
+
+/-- The exp step of `risch`'s run (`expFam`). -/
+def stepExpU {n : ℕ} (T' : Tower n) (b0 : Lvl n) (down : Lvl n → RunResU T') (f : Lvl (n + 1)) :
+    RunResU (T'.snoc (.exp b0)) := stepExpUWith expFam T' b0 down f
+
+/-- The recursion of `risch`'s run (`expFam`). -/
+def runUcore {n : ℕ} (T : Tower n) (f : Lvl n) : RunResU T := runUcoreWith expFam T f
 
 /-- Is the tower in P11a's class (decided). -/
 def _root_.Risch.Tower.isLogBelowExpB : {n : ℕ} → Tower n → Bool
@@ -551,9 +580,13 @@ def _root_.Risch.Tower.isLogBelowExpB : {n : ℕ} → Tower n → Bool
   | _, .snoc T (.log _ _) => T.isLogB
   | _, .snoc T (.exp _) => T.isLogBelowExpB
 
-/-- **The run on P11a towers**; `notYetImplemented` on log-above-exp towers (U2). -/
-def runU {n : ℕ} (T : Tower n) (f : Lvl n) : RunResU T :=
-  if T.isLogBelowExpB then runUcore T f else .notYetImplemented
+/-- **The run on P11a towers with the element-form oracle `orc`** (P11-iff, signed off);
+`notYetImplemented` on log-above-exp towers (U2). -/
+def runUWith (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n) : RunResU T :=
+  if T.isLogBelowExpB then runUcoreWith orc T f else .notYetImplemented
+
+/-- **The run on P11a towers** (`risch`'s: the oracle `expFam`). -/
+def runU {n : ℕ} (T : Tower n) (f : Lvl n) : RunResU T := runUWith expFam T f
 
 /-- `unknown`'s reasons on P11a towers (the S17 change, signed off: a nonempty list of questions). -/
 inductive UnknownU {n : ℕ} (T : Tower n) where
@@ -631,7 +664,7 @@ theorem rischU_int_iff {n : ℕ} (T : Tower n) (f : Lvl n) :
 
 /-- **P3**: at an exp level, `rdeX` is `rdeExp` with the level below's `rdeX` and `derivX`. -/
 theorem rdeX_exp {n : ℕ} (T' : Tower n) (b0 : Lvl n) :
-    rdeX (T'.snoc (.exp b0)) = rdeExp T' b0 (rdeX T') (derivX T') := rfl
+    rdeX (T'.snoc (.exp b0)) = rdeExp T' b0 (elemOracle T') (rdeX T') (derivX T') := rfl
 
 theorem derivX_exp {n : ℕ} (T' : Tower n) (b0 : Lvl n) :
     derivX (T'.snoc (.exp b0)) = derivExp T' b0 (rdeX T') (derivX T') := rfl
@@ -639,5 +672,26 @@ theorem derivX_exp {n : ℕ} (T' : Tower n) (b0 : Lvl n) :
 /-- **P2**: at an exp step, the run is `stepExpU` with the run below. -/
 theorem runUcore_exp {n : ℕ} (T' : Tower n) (b0 : Lvl n) (f : Lvl (n + 1)) :
     runUcore (T'.snoc (.exp b0)) f = stepExpU T' b0 (runUcore T') f := rfl
+
+/-- **P3, any oracle**: at an exp level the oracle consulted is `orc` at the level below. -/
+theorem rdeXWith_exp (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n) :
+    rdeXWith orc (T'.snoc (.exp b0)) =
+      rdeExp T' b0 (orc T') (rdeXWith orc T') (derivXWith orc T') := rfl
+
+theorem derivXWith_exp (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n) :
+    derivXWith orc (T'.snoc (.exp b0)) = derivExp T' b0 (rdeXWith orc T') (derivXWith orc T') := rfl
+
+/-- **P2, any oracle.** -/
+theorem runUcoreWith_exp (orc : ElemOracleFam) {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+    (f : Lvl (n + 1)) :
+    runUcoreWith orc (T'.snoc (.exp b0)) f = stepExpUWith orc T' b0 (runUcoreWith orc T') f := rfl
+
+/-- **The refactor changes nothing** (P11-iff, signed off): `risch`'s run is the oracle-parameterized
+run with `expLogDerivX`. -/
+theorem runUWith_expLogDerivX {n : ℕ} (T : Tower n) (f : Lvl n) :
+    runUWith (fun T => expLogDerivX T) T f = runU T f := rfl
+
+theorem rdeXWith_expLogDerivX {n : ℕ} (T : Tower n) (f g : Lvl n) :
+    rdeXWith (fun T => expLogDerivX T) T f g = rdeX T f g := rfl
 
 end Risch.Exp

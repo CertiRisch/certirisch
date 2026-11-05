@@ -516,7 +516,10 @@ theorem cancelPrimLoop_ne_reject' (η₀ b : k) (rde : k → Option k)
         · omega
       | none => simp
 
-theorem cancelPrimStage_ne_reject' (η₀ b : k) (ansb : LogDerivAns k) (intAns : Option k[X])
+/-- **`cancelPrimStage_ne_reject`** (signed off in draft v4 with `hrde : ∀ β γ s, rde γ = some s →
+s′ + β * s = γ`, which no caller can supply; revised 2026-11-04 by the lead's decision to the
+hypothesis for the loop's own `b`). -/
+theorem cancelPrimStage_ne_reject (η₀ b : k) (ansb : LogDerivAns k) (intAns : Option k[X])
     (rde : k → Option k) (c : k[X]) (n : ℤ)
     (hyes : ∀ z, ansb = .yes z → z ≠ 0 ∧ b = z′ / z)
     (hint : ∀ z p, ansb = .yes z → intAns = some p →
@@ -892,7 +895,7 @@ theorem termL_ne_reject (hT' : T'.IsLogTower) (hreg : IsRegularTower (T'.snoc (.
     · rename_i hn; exact absurd hn (intAnsL_ne_none T' hT' hreg' _ c m _)
     · rename_i ia hia
       have hcor := logDerivX_correct T' hT' hreg' (b.coeff 0)
-      have hnr := cancelPrimStage_ne_reject' (T'.D u / u) (b.coeff 0) (logDerivX T' (b.coeff 0))
+      have hnr := cancelPrimStage_ne_reject (T'.D u / u) (b.coeff 0) (logDerivX T' (b.coeff 0))
         (ia.map τ) (rdeOpt T' rde (b.coeff 0)) (τ c) m
         (fun z hz => by rw [hz] at hcor; exact hcor)
         (cancel_hyps_sol T' u hT' hreg' c m _ ia hia)

@@ -28,7 +28,7 @@ theorem runU_eq_runX_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f 
     runU T f = ofRunResG (runX T f) := by
   have hB : T.isLogBelowExpB = true :=
     (isLogBelowExpB_iff T).mpr (Tower.isLogBelowExp_of_isLogTower T hT)
-  unfold runU
+  unfold runU runUWith
   rw [if_pos hB]
   cases T with
   | base => rfl
@@ -53,7 +53,7 @@ theorem risch_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n
   | no =>
     have hB : T.isLogBelowExpB = true := by
       by_contra hB
-      unfold runU at hr
+      unfold runU runUWith at hr
       rw [if_neg hB] at hr
       cases hr
     exact transfer_negative hreg ρ f
