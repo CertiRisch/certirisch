@@ -3709,6 +3709,68 @@ definitions alone.
 
 **Commands and results**: in the final report (full suite before merge).
 
+## P11-iff status 2 (2026-11-05): (a) and (b) done; P11a complete
+
+**Lead's decisions (2026-11-05).**
+- (a): A1 signed off (`PLDQ.inst`, set by `askAt` at the degree-bound site). The local corollary is
+  an iff for a single question at the top exp step's coefficient RDE and an implication
+  elsewhere; the `e^{b₀}` example is its test.
+- (b): signed off as `risch_cited_undecided` plus `trueOracle_agree_of_decided`; B2 not pursued.
+- Pre-exit: (c) for the Phase 3 exit; the Ch. 9 structure theorems (shared with P7's route R) are
+  the next major milestone after the exit (PLAN.md).
+
+**A1, the data.**
+- `PLDQ` gains `inst : Option (Poly (Lvl j) × Poly (Lvl j) × Poly (Lvl j)) := none`.
+- `askAt` takes it as an optional last argument, and `lift` keeps it.
+- `rdeExp` cites `askAt T' b0 α₂ .degreeBound B (some (a', bP, cP))`, where `(a', bP, cP)` is the
+  SPDE-reduced problem whose bound `B` the question is about.
+- `Holds` is unchanged. The test `instShape` checks that `inst` is set exactly at the degree-bound
+  site.
+
+**The local right-hand side**, `PLDQ.Good q` (`Risch/Exp/Spec/DriverDefs.lean`):
+- `α = m·Db + Dz/z` with `z ≠ 0`, and,
+- when `inst = some (a, b, c)`, `PolyRdeSolvable (C (Db)·X) a b c (max q.bound m)`.
+- It implies `Holds` (`holds_of_good`). At the other two sites it is `Holds` (`good_askAt_none`).
+- This is a new definition that the corollary's statement uses. Its shape is the lead's
+  decision 1; I recorded it here, not as a separate sign-off.
+
+**The implication everywhere.**
+- The internal specs `RdeSpec`/`DerivSpec` now read "no cited question `Good` ⇒ unsolvable"
+  (strengthened from `Holds`; they are not signed-off statements).
+- The new step is `bound_of_pend`. An undecided degree-bound answer whose question is not `Good`
+  still gives a correct bound: either `α` is not of the element form, or it is with `m`. In the
+  second case the true bound is `max B m` (`boundExpX` with `yes m z`), and the cited RDE has no
+  solution within it.
+- The signed-off `rdeX_undecided`, `derivX_spec`, `runU_undecided` and `risch_unknown_sound` are
+  re-derived unchanged.
+- **`risch_unknown_local_imp`**: if `∫ f` is elementary, some cited question is `Good` (any number
+  of questions, any site).
+
+**The iff at the top step.**
+- **`risch_unknown_local_iff`**: for `risch T f = unknown [q]` with `q.site = .degreeBound` and
+  `q.j + 2 = n`, `∫ f` is elementary (any realization, new constants allowed) **iff** `q.Good`.
+- ⇒ is the implication.
+- ⇐ goes in four steps:
+  1. `runUcoreWith_j`: the run's own questions sit at `j + 2 ≤ n`, those from `a₀` lower still, so
+     `q` comes from a coefficient RDE.
+  2. `rdeExp_recP`: a top-step degree-bound question carries its RDE, and any polynomial solution
+     of that RDE is carried back through the special denominator, the normal denominator and weak
+     normalization. The terminal stage cites none (`termE_notTop`).
+  3. Every coefficient RDE is then solved: `sol` directly, `undecided` only with `q` itself (via
+     `rdeX_top_good`). The `a₀` part has an integral (its certificate, in the model).
+  4. `expPoly_a0_of_eq_deriv`, then `transfer_iff` (new: the model ↔ any realization, from
+     `hasElementaryIntegralAnyConstants_congr`).
+- Supporting file: `Risch/Exp/Spec/QuestionsGen.lean` (the generic question-provenance lemmas,
+  moved from `CitedUndecided.lean`).
+
+**Test** (`Test/UnknownIffExample.lean`).
+- The run's question on `∫ e^{b₀}` carries its RDE (`isQT4` now requires `inst = some _`).
+- `local_iff_consistent`: `∫ e^{b₀}` elementary ↔ `q.Good`, and `¬ q.Good` (`q` does not even
+  hold), so both sides are false. This agrees with `int_not_elementary` and
+  `trueOracle_run_not_int`.
+
+**P11a is complete** (items (1)–(5); (5) = P11-iff with (a), (b)), ready for its review and tag.
+
 ## P11a status 6 (2026-11-04): (3) finished; (4) the switch of `risch`
 
 **(3) finished.**

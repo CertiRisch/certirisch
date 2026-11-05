@@ -78,4 +78,15 @@ def row (o : ElemOracleFam) : List String :=
 #guard row zeroWit == ["int", "no", "internalError", "internalError", "int", "int"]
 #guard row wrongYes == ["int", "no", "internalError", "internalError", "int", "int"]
 
+-- **The cited RDE** (P11-iff (a), A1): on the three questions the empty-answer oracle cites for
+-- `∫ eˣ·e^{x²}`, `inst` is set exactly at the degree-bound site.
+def instShape {n : ℕ} {T : Tower n} : RunResU T → List (String × Bool)
+  | .undecided qs => qs.map fun q =>
+      ((match q.site with | .specialDenom => "sd" | .degreeBound => "db" | .cancel => "c"),
+        q.inst.isSome)
+  | _ => []
+#guard (instShape (runUWith undecFam T3 (θ3 * φ3))).all fun p => (p.1 == "db") == p.2
+#guard (instShape (runUWith undecFam T3 (θ3 * φ3))).any fun p => p.1 == "db"
+#guard (instShape (runUWith undecFam T3 (θ3 * φ3))).any fun p => p.1 != "db"
+
 end Risch.Test.UnknownIff

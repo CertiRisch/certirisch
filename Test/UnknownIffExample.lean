@@ -13,7 +13,9 @@ writes `Dz/z = q + Dc/c`, `c ∈ ℚ(x)`, and the polynomial part at `ℚ(x)` fo
 The tower is regular (`isRegular_T4`: `D b₀` has a simple pole at `e^{x²} = 0`, which no `Dv/(n v)`
 has). Hence **`∫ e^{b₀}` is not elementary** in any realization, new constants allowed
 (`int_not_elementary`, via `risch_unknown_sound`), and, consistently with `risch_unknown_iff`, the
-run with the true oracle does not answer `int` (`trueOracle_run_not_int`).
+run with the true oracle does not answer `int` (`trueOracle_run_not_int`). The cited question
+carries its RDE and is in the local corollary's scope: `∫ e^{b₀}` is elementary iff the question
+is `Good`, and both are false (`local_iff_consistent`).
 -/
 
 open Risch Risch.Exp Risch.Run
@@ -367,20 +369,22 @@ theorem qT4_not_holds : ¬ qT4.Holds := fun h =>
   cited_unsolvable ((askAt_holds T1 (X ^ 2) (-1 / 2 : Lvl 1) .degreeBound 0).mp
     ((PLDQ.lift_holds (T := T3) (.exp b0) _).mp h))
 
-/-- A run-cited question that is `qT4` (decided field by field). -/
+/-- A run-cited question that is `qT4`, carrying its cited RDE (`inst = some _`, P11-iff (a)),
+decided field by field. -/
 def isQT4 (q : PLDQ T4) : Bool :=
   match q with
-  | ⟨1, _, b, _, α, .degreeBound, 0⟩ => decide (b = X ^ 2) && decide (α = -1 / 2)
+  | ⟨1, _, b, _, α, .degreeBound, 0, some _⟩ => decide (b = X ^ 2) && decide (α = -1 / 2)
   | _ => false
 
-theorem eq_qT4 (q : PLDQ T4) (h : isQT4 q = true) : q = qT4 := by
+theorem isQT4_spec (q : PLDQ T4) (h : isQT4 q = true) :
+    q.j = 1 ∧ q.site = .degreeBound ∧ (q.Holds ↔ qT4.Holds) := by
   match q, h with
-  | ⟨1, _, b, _, α, .degreeBound, 0⟩, h =>
+  | ⟨1, _, b, _, α, .degreeBound, 0, some _⟩, h =>
     simp only [isQT4, Bool.and_eq_true, decide_eq_true_eq] at h
     obtain ⟨rfl, rfl⟩ := h
-    rfl
+    exact ⟨rfl, rfl, Iff.rfl⟩
 
--- **The actual run**: `unknown`, citing exactly `qT4`.
+-- **The actual run**: `unknown`, citing exactly `qT4`, with its RDE.
 #guard match risch T4 ψ with
   | .unknown (.parametricLogDeriv [q] _) => isQT4 q
   | _ => false
@@ -392,7 +396,7 @@ theorem int_not_elementary {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [
     (h : risch T4 ψ = .unknown (.parametricLogDeriv qs hne)) (hq : ∀ q ∈ qs, isQT4 q = true)
     (ρ : Realization T4 C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ ψ) :=
   risch_unknown_sound T4 trivial isRegular_T4 ψ qs hne h
-    (fun q hm => (eq_qT4 q (hq q hm)).symm ▸ qT4_not_holds) ρ
+    (fun q hm hh => qT4_not_holds ((isQT4_spec q (hq q hm)).2.2.mp hh)) ρ
 
 /-- **Consistent with P11-iff**: the run with every consultation answered truthfully does not
 answer `int`. -/
@@ -402,5 +406,17 @@ theorem trueOracle_run_not_int (qs : List (PLDQ T4)) (hne : qs ≠ [])
   obtain ⟨L, _, _, _, ⟨ρ⟩⟩ := exists_realization T4 isRegular_T4 (AlgebraicClosure ℚ)
   exact fun hi => int_not_elementary qs hne h hq ρ
     ((risch_unknown_iff T4 trivial isRegular_T4 ψ qs hne h ρ).mpr hi)
+
+/-- **Consistent with the local corollary** (P11-iff (a)): the single cited question is at the
+degree-bound site of the top step's coefficient RDE (`q.j + 2 = 3`), so `∫ e^{b₀}` is elementary
+iff `q` is `Good` (`risch_unknown_local_iff`); `q` does not hold, so both sides are false. -/
+theorem local_iff_consistent {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] (q : PLDQ T4) (hne : [q] ≠ [])
+    (h : risch T4 ψ = .unknown (.parametricLogDeriv [q] hne)) (hq : isQT4 q = true)
+    (ρ : Realization T4 C L) :
+    (HasElementaryIntegralAnyConstants L (ρ.ρ ψ) ↔ q.Good) ∧ ¬ q.Good := by
+  obtain ⟨hj, hs, hh⟩ := isQT4_spec q hq
+  exact ⟨risch_unknown_local_iff T4 trivial isRegular_T4 ψ q hne h hs (by omega) ρ,
+    fun hg => qT4_not_holds (hh.mp (PLDQ.holds_of_good hg))⟩
 
 end CitedTest
