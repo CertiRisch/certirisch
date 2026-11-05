@@ -4095,6 +4095,13 @@ the cheapest input is P14's M6, and the test is native only.
 
 **`mixed-eex-int`** (P14 M3): PASS natively in 203 s.
 
+**Path test 6 result:** `mixed-weak-unknown` PASS natively in 278 s.
+- The run answers `undecided`. Every cited question is the left-open one: `j = 0`, `b = x`,
+  `α = −2x`.
+- The sites `.logDeriv` (P9b at the exp level, from the log level's bound p.227) and
+  `.pSpecialDenom` (p.221, from the primitive rounds one level down) are both reached.
+- Control: the same input with `expFam` answers `no` (`mixed-ex2-erf`).
+
 ## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
 
 Review: `notes/reviews/2026-11-05-p11a.md`. Lead's decisions: M-1 cheap candidates; M-2 recorded
