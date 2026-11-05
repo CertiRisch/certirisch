@@ -38,6 +38,7 @@ TIMED = {
     "Test/LogPartFast.lean": 400,             # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
     "Test/RunU.lean": 240,                    # P11a: the run end to end on exp towers (~50 s)
     "Test/RunULog.lean": 240,                 # P11a (1): ~51 s, the log-below-exp runs
+    "Test/UnknownIffExample.lean": 600,      # P11-iff: the run on ∫ e^{b₀} (~250 s interpreted)
 }
 NO_LIMIT = 10 ** 9
 
