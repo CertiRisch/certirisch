@@ -110,7 +110,8 @@ theorem isExpLogDerivElt_emb_iff {n : ℕ} (T : Tower n) (hreg : IsRegularTower 
       rw [map_sub, map_mul, map_intCast, hα]
       change z′ = _
       field_simp
-      rfl
+      ring
+      all_goals rfl
     obtain ⟨y, hy0, hy⟩ := homog_descent T hreg C _ hz0 hz
     refine ⟨m, y, hy0, ?_⟩
     show α = (m : Lvl n) * η + T.D y / y
