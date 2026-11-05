@@ -4297,6 +4297,18 @@ Output of `python3 scripts/check_failure_sites.py notes/decisions/0005-phase3-de
 `lake env lean ~/scratch/p11b/stmts/Statements.lean` prints only `declaration uses 'sorry'`
 warnings (exit 0); `paramExpX_eq` is proved (`rfl`).
 
+**Sign-off (lead, 2026-11-05).** Signed off:
+1. Statements v4 (Appendix L.4), including `risch'_ne_internal`.
+2. The new definitions `ExpND`, `expND`, `ExpND.nb`, `ExpND.n0`, `ExpND.alphaSD`, `sdStage`,
+   `ExpBD`, `expBD`, `ExpBD.alphaDB`, `bdStage`, `ldAlpha0`.
+3. Provenance by the bodies: `coreG`, `expRounds`, `primRounds`, `paramPrimX0`, `intLimFrom`,
+   `liFromParam`, `rdeFromParam`, `ippLoop3`, `stepLogW`, `stepExpR` are the provenance
+   specification. They are in CLAUDE.md's sign-off list (`1b09cdf`); changing any of them needs
+   the lead's approval.
+
+Next: the proofs. P11b is complete when the headlines are proved and `risch` is switched to
+`risch'`.
+
 ## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
 
 Review: `notes/reviews/2026-11-05-p11a.md`. Lead's decisions: M-1 cheap candidates; M-2 recorded
