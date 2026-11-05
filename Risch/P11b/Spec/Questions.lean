@@ -44,6 +44,35 @@ theorem viaWeak_questions {K : Type} [Field K] [DecidableEq K] [Differential K] 
       cases h
       exact ⟨a', Or.inr ⟨h1, he⟩⟩
 
+/-- **What `viaWeak` returning `some` means.** -/
+theorem viaWeak_some {K : Type} [Field K] [DecidableEq K] [Differential K] {Q : Type}
+    (tp q : Poly K)
+    (solve : Frac K → {m : ℕ} → (Fin m → Frac K) → Option (ParamRdeAns (Frac K) m × List Q))
+    (f : Frac K) {m : ℕ} (g : Fin m → Frac K) (a : ParamRdeAns (Frac K) m) (qs : List Q)
+    (h : viaWeak tp q solve f g = some (a, qs)) :
+    letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+    (Run.ofP q : Frac K) ≠ 0 ∧ ((q = 1 ∧ solve f g = some (a, qs)) ∨
+      (q ≠ 1 ∧ ∃ a₀ : ParamRdeAns (Frac K) m,
+        solve (f - (Run.ofP q)′ / Run.ofP q) (fun i => Run.ofP q * g i) = some (a₀, qs) ∧
+        a = ⟨a₀.r, fun j => a₀.f j / Run.ofP q, a₀.s, a₀.A, fun l => a₀.W l / Run.ofP q⟩ ∧
+        ansCheckX f g a = true)) := by
+  let _ : Differential (Frac K) := ⟨Frac.derivation tp⟩
+  unfold viaWeak at h
+  dsimp only at h
+  have h0 : ¬ (Run.ofP q : Frac K) = 0 := fun h0 => by simp only [h0, ↓reduceIte] at h; cases h
+  simp only [h0, ↓reduceIte] at h
+  refine ⟨h0, ?_⟩
+  by_cases h1 : q = 1
+  · simp only [h1, ↓reduceIte] at h
+    exact Or.inl ⟨h1, h⟩
+  · rw [if_neg h1] at h
+    split at h
+    · cases h
+    rename_i a' qs' he
+    split_ifs at h with hc
+    cases h
+    exact Or.inr ⟨h1, a', he, rfl, hc⟩
+
 /-- **S5c.** -/
 theorem paramExpX_eq {n : ℕ} (orc : ElemOracleFam) (T' : Tower n) (b0 : Lvl n)
     (below : BelowP T') (f : Lvl (n + 1)) {M : ℕ} (g : Fin M → Lvl (n + 1)) :

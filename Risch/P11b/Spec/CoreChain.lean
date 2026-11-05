@@ -173,6 +173,38 @@ theorem coreG_eq_some (below : K → (M : ℕ) → (Fin M → K) → Option (Par
   · rw [if_neg hans] at h
     cases h
 
+/-- `coreG`'s answers pass `ansCheckX`. -/
+theorem coreG_ansCheck (below : K → (M : ℕ) → (Fin M → K) → Option (ParamRdeAns K M × List Q))
+    (f : Frac K) (g : Fin m → Frac K) (ans : ParamRdeAns (Frac K) m) (qs : List Q)
+    (h : coreG κ η₀ below f g ci = some (ans, qs)) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
+    ansCheckX f g ans = true := by
+  let _ : Differential (Frac K) := ⟨Frac.derivation (κ.tp η₀)⟩
+  rw [coreG_eq_alt] at h
+  unfold coreGAlt at h
+  by_cases ha0 : ci.a = 0
+  · simp only [ha0, ↓reduceIte] at h; cases h
+  simp only [ha0, ↓reduceIte] at h
+  by_cases hchk : (!(linConsCheckX (cD ci) ci.G (cQd ci) (cQ0 ci) (cR ci) &&
+      stepsOkX (κ.tp η₀) (cSteps κ η₀ ci) (cA ci) (cB ci) (cQ ci))) = true
+  · simp only [hchk, ↓reduceIte] at h; cases h
+  simp only [hchk, Bool.false_eq_true, ↓reduceIte] at h
+  by_cases hfin : (cFin κ η₀ ci).1 ≠ 1 ∧ 0 ≤ cNBz κ η₀ ci
+  · rw [if_pos hfin] at h; cases h
+  rw [if_neg hfin] at h
+  split at h
+  · cases h
+  rename_i S qs' hR
+  by_cases hH : ci.H = 0
+  · rw [dif_pos hH] at h; cases h
+  rw [dif_neg hH] at h
+  split at h
+  · cases h
+  rename_i W hW
+  split_ifs at h with hans
+  cases h
+  exact hans
+
 end Named
 
 /-- **The executable LinearConstraints and divide-by-`g` rows, on constants**: they say
