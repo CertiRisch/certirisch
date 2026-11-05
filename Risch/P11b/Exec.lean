@@ -295,6 +295,8 @@ def coreG (κ : Kind) (η₀ : K)
   let q : Fin m → Poly K := fun i => q0 i * CPolynomial.C la⁻¹
   -- the divide-by-gcd / SPDE loop
   let steps := stepsWitB η (2 * a.natDegree + ci.N + 3) (ci.N : ℤ) a b q
+  -- the witness checks of LinearConstraints and of the step list (P9's, rule 9c)
+  if !(linConsCheckX d ci.G qd q0 r && stepsOkX η steps a b q) then none else
   let fin := stepsEndX η steps a b q
   let nBz : ℤ := (ci.N : ℤ) - stepsDropX steps a
   let nB : ℕ := nBz.toNat
