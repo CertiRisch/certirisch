@@ -29,28 +29,57 @@ theorem rdeLog_spec {n : ℕ} (T' : Tower n) (u : Lvl n) (hu : u ≠ 0) (hT' : T
   rdeLog_spec_of_wn T' u hu hT' hreg rde h1 h2 (fun f => WN.weakNorm_total_log T' u hu hT' hreg f)
 
 theorem rdeExp_spec {n : ℕ} (T' : Tower n) (b0 : Lvl n) (hT' : T'.IsLogBelowExp)
-    (hreg : IsRegularTower (T'.snoc (.exp b0))) (rde : Lvl n → Lvl n → RdeOutX T')
+    (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (helem : OracleCorrectAt T' elem) (rde : Lvl n → Lvl n → RdeOutX T')
     (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T')) (h1 : RdeSpec T' rde) (h2 : DerivSpec T' deriv) :
-    RdeSpec (T'.snoc (.exp b0)) (rdeExp T' b0 rde deriv) :=
-  rdeExp_spec_of_wn T' b0 hT' hreg rde deriv h1 h2 (fun f => WN.weakNorm_total_exp T' b0 hT' hreg f)
+    RdeSpec (T'.snoc (.exp b0)) (rdeExp T' b0 elem rde deriv) :=
+  rdeExp_spec_of_wn T' b0 hT' hreg elem helem rde deriv h1 h2 (fun f => WN.weakNorm_total_exp T' b0 hT' hreg f)
 
 /-! ## Assembly (main session) -/
 
-/-- The driver and the oracle are correct on every regular P11a tower (and cite nothing on log
-towers). -/
-theorem rdeD_spec : ∀ {n : ℕ} (T : Tower n), T.IsLogBelowExp → IsRegularTower T →
-    RdeSpec T (rdeD T).1 ∧ DerivSpec T (rdeD T).2 ∧ (T.IsLogTower → NoUndec T (rdeD T).1)
+/-- The driver and the oracle are correct on every regular P11a tower, **for any correct
+element-form oracle** (and cite nothing on log towers). -/
+theorem rdeDWith_spec (orc : ElemOracleFam) (hc : OracleCorrect orc) : ∀ {n : ℕ} (T : Tower n),
+    T.IsLogBelowExp → IsRegularTower T →
+    RdeSpec T (rdeDWith orc T).1 ∧ DerivSpec T (rdeDWith orc T).2 ∧
+      (T.IsLogTower → NoUndec T (rdeDWith orc T).1)
   | 0, .base, _, _ => ⟨rdeBase_spec.1, derivBase_spec, fun _ => rdeBase_spec.2⟩
   | _, .snoc T' (.log u hu), hT, hreg => by
     have hT' : T'.IsLogTower := hT
-    have ih := rdeD_spec T' (Tower.isLogBelowExp_of_isLogTower T' hT') (IsRegularTower.of_snoc hreg)
-    have h := rdeLog_spec T' u hu hT' hreg (rdeD T').1 ih.1 (ih.2.2 hT')
-    exact ⟨h.1, derivLog_spec T' u hu hT' hreg (rdeD T').1 ih.1 (ih.2.2 hT'), fun _ => h.2⟩
+    have ih := rdeDWith_spec orc hc T' (Tower.isLogBelowExp_of_isLogTower T' hT')
+      (IsRegularTower.of_snoc hreg)
+    have h := rdeLog_spec T' u hu hT' hreg (rdeDWith orc T').1 ih.1 (ih.2.2 hT')
+    exact ⟨h.1, derivLog_spec T' u hu hT' hreg (rdeDWith orc T').1 ih.1 (ih.2.2 hT'), fun _ => h.2⟩
   | _, .snoc T' (.exp b0), hT, hreg => by
     have hT' : T'.IsLogBelowExp := hT
-    have ih := rdeD_spec T' hT' (IsRegularTower.of_snoc hreg)
-    exact ⟨rdeExp_spec T' b0 hT' hreg _ _ ih.1 ih.2.1,
+    have ih := rdeDWith_spec orc hc T' hT' (IsRegularTower.of_snoc hreg)
+    exact ⟨rdeExp_spec T' b0 hT' hreg _ (hc.at hT' hreg.of_snoc) _ _ ih.1 ih.2.1,
       derivExp_spec T' b0 hT' hreg _ _ ih.1 ih.2.1, fun h => h.elim⟩
+
+/-- `expLogDerivX` is a correct oracle (`expLogDerivX_correct`). -/
+theorem expLogDerivX_oracleCorrect : OracleCorrect (fun T => expLogDerivX T) :=
+  fun T hT hreg η α hη => expLogDerivX_correct T hT hreg η α hη
+
+theorem expFam_oracleCorrect : OracleCorrect expFam := expLogDerivX_oracleCorrect
+
+theorem rdeD_spec {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T) :
+    RdeSpec T (rdeD T).1 ∧ DerivSpec T (rdeD T).2 ∧ (T.IsLogTower → NoUndec T (rdeD T).1) :=
+  rdeDWith_spec expFam expFam_oracleCorrect T hT hreg
+
+theorem rdeXWith_no (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (f g : Lvl n) (h : rdeXWith orc T f g = .no) : ¬ ∃ y : Lvl n, T.D y + f * y = g :=
+  ((rdeDWith_spec orc hc T hT hreg).1 f g).2.2.1 h
+
+theorem rdeXWith_undecided (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
+    (f g : Lvl n) (qs : List (PLDQ T)) (h : rdeXWith orc T f g = .undecided qs) :
+    qs ≠ [] ∧ ((∀ q ∈ qs, ¬ q.Holds) → ¬ ∃ y : Lvl n, T.D y + f * y = g) :=
+  ((rdeDWith_spec orc hc T hT hreg).1 f g).2.2.2 qs h
+
+theorem rdeXWith_ne_err (orc : ElemOracleFam) (hc : OracleCorrect orc) {n : ℕ} (T : Tower n)
+    (hT : T.IsLogBelowExp) (hreg : IsRegularTower T) (f g : Lvl n) : rdeXWith orc T f g ≠ .err :=
+  ((rdeDWith_spec orc hc T hT hreg).1 f g).1
 
 theorem rdeX_no {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp) (hreg : IsRegularTower T)
     (f g : Lvl n) (h : rdeX T f g = .no) : ¬ ∃ y : Lvl n, T.D y + f * y = g :=
@@ -74,9 +103,10 @@ theorem rdeX_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegu
     (f g : Lvl n) (qs : List (PLDQ T)) : rdeX T f g ≠ .undecided qs :=
   (rdeD_spec T (Tower.isLogBelowExp_of_isLogTower T hT) hreg).2.2 hT f g qs
 
-/-- **A checked solution** (no hypotheses: every `sol` passes the final substitution check). -/
-theorem rdeX_sol {n : ℕ} (T : Tower n) (f g y : Lvl n) (h : rdeX T f g = .sol y) :
-    T.D y + f * y = g := by
+/-- **A checked solution** (no hypotheses, any oracle: every `sol` passes the final substitution
+check). -/
+theorem rdeXWith_sol (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f g y : Lvl n)
+    (h : rdeXWith orc T f g = .sol y) : T.D y + f * y = g := by
   cases T with
   | base =>
     change rdeBase f g = .sol y at h
@@ -87,16 +117,19 @@ theorem rdeX_sol {n : ℕ} (T : Tower n) (f g y : Lvl n) (h : rdeX T f g = .sol 
   | snoc T' s =>
     cases s with
     | exp b0 =>
-      change rdeExp T' b0 (rdeD T').1 (rdeD T').2 f g = .sol y at h
+      change rdeExp T' b0 (orc T') (rdeDWith orc T').1 (rdeDWith orc T').2 f g = .sol y at h
       unfold rdeExp at h
       simp only at h
       repeat' (first | split_ifs at h | split at h)
       all_goals first | (cases h; assumption) | (cases h)
     | log u hu =>
-      change rdeLog T' u hu (rdeD T').1 f g = .sol y at h
+      change rdeLog T' u hu (rdeDWith orc T').1 f g = .sol y at h
       unfold rdeLog at h
       simp only at h
       repeat' (first | split_ifs at h | split at h)
       all_goals first | (cases h; assumption) | (cases h)
+
+theorem rdeX_sol {n : ℕ} (T : Tower n) (f g y : Lvl n) (h : rdeX T f g = .sol y) :
+    T.D y + f * y = g := rdeXWith_sol expFam T f g y h
 
 end Risch.Exp

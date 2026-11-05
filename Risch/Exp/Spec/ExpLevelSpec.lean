@@ -9,7 +9,7 @@ import Risch.Exp.Spec.DerivExpSpec
 /-!
 # W2, `rdeExp_spec` modulo weak-normalization totality
 
-`rdeExp_spec_of_wn`: `RdeSpec (T'.snoc (.exp b0)) (rdeExp T' b0 rde deriv)` from `rdeExp_spec`'s
+`rdeExp_spec_of_wn`: `RdeSpec (T'.snoc (.exp b0)) (rdeExp T' b0 elem rde deriv)` from `rdeExp_spec`'s
 hypotheses (binders verbatim from `W2.lean`) and `hWN`, the weak-normality check `rdeExp` performs
 (`wnCheck`) passing for every `f`. `RdeSpec`/`DerivSpec` are the repo's (`DriverDefs.lean`).
 
@@ -207,22 +207,22 @@ local notation "τ" => CompPoly.CPolynomial.toPoly
 
 /-- The element-form oracle's answers pass `yesOkX`. -/
 theorem oracle_yesOk (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (helem : OracleCorrectAt T' elem)
     (α : Lvl n) :
     letI : Differential (Lvl n) := ⟨T'.D⟩
-    yesOkX (T'.D b0) α (elemOracle T' (T'.D b0) α) = true := by
+    yesOkX (T'.D b0) α (elem (T'.D b0) α) = true := by
   letI : Differential (Lvl n) := ⟨T'.D⟩
-  have h := expLogDerivX_correct T' hT' hreg.of_snoc (T'.D b0) α (Risch.Exp.OracleSpec.not_radical_of_regular_exp T' b0 hreg)
-  unfold elemOracle
+  have h := helem (T'.D b0) α (Risch.Exp.OracleSpec.not_radical_of_regular_exp T' b0 hreg)
   revert h
-  rcases expLogDerivX T' (T'.D b0) α with ⟨m, z⟩ | _ | _ <;> intro h <;> simp [yesOkX] at h ⊢
+  rcases elem (T'.D b0) α with ⟨m, z⟩ | _ | _ <;> intro h <;> simp [yesOkX] at h ⊢
   exact ⟨h.1, h.2⟩
 
 theorem oracle_yes (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.exp b0)))
-    (α : Lvl n) (m : ℤ) (z : Lvl n) (h : elemOracle T' (T'.D b0) α = .yes m z) :
+    (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (helem : OracleCorrectAt T' elem)
+    (α : Lvl n) (m : ℤ) (z : Lvl n) (h : elem (T'.D b0) α = .yes m z) :
     z ≠ 0 ∧ α = (m : Lvl n) * T'.D b0 + T'.D z / z := by
   letI : Differential (Lvl n) := ⟨T'.D⟩
-  have := expLogDerivX_correct T' hT' hreg.of_snoc (T'.D b0) α (Risch.Exp.OracleSpec.not_radical_of_regular_exp T' b0 hreg)
-  unfold elemOracle at h
+  have := helem (T'.D b0) α (Risch.Exp.OracleSpec.not_radical_of_regular_exp T' b0 hreg)
   rw [h] at this
   exact this
 
@@ -262,7 +262,7 @@ variable {n : ℕ} (T' : Tower n) (b0 : Lvl n)
 local notation "τ" => CompPoly.CPolynomial.toPoly
 
 /-- `rdeExp`'s terminal stage (copied from its body). -/
-def termE (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T'))
+def termE (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T'))
     (b c : Poly (Lvl n)) (m : ℤ) : SolOutU (Poly (Lvl n)) (PLDQ (T'.snoc (.exp b0))) :=
   letI : Differential (Lvl n) := ⟨T'.D⟩
   let η₀ := T'.D b0
@@ -271,7 +271,7 @@ def termE (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → An
   if b = 0 then cancelExpZeroX η₀ rde' deriv' c m
   else if b.natDegree = 0 then
     let β := b.coeff 0
-    let ansb := elemOracle T' η₀ β
+    let ansb := elem η₀ β
     let intAns := match ansb with
       | .yes m' z => intExpX η₀ β m' z rde' deriv' c m
       | _ => .none
@@ -279,9 +279,10 @@ def termE (rdeBelow : Lvl n → Lvl n → RdeOutX T') (derivBelow : Lvl n → An
   else match noCancel1X η₀ b c m with | some q => .sol q | none => .no
 
 theorem termE_ne_reject (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (helem : OracleCorrectAt T' elem)
     (rde : Lvl n → Lvl n → RdeOutX T') (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T'))
     (h1 : RdeSpec T' rde) (h2 : DerivSpec T' deriv) (b c : Poly (Lvl n)) (m : ℤ) :
-    termE T' b0 rde deriv b c m ≠ .reject := by
+    termE T' b0 elem rde deriv b c m ≠ .reject := by
   letI : Differential (Lvl n) := ⟨T'.D⟩
   have hrde := rdeAns_spec T' b0 rde h1
   have hder := derivAns_spec T' b0 deriv h2
@@ -296,12 +297,12 @@ theorem termE_ne_reject (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc
     have := congrArg (SolOutU.map τ) h
     rw [cancelExpStageX_agree] at this
     refine cancelExpStage_ne_reject PLDQ.Holds _ (T'.D b0) (b.coeff 0) _
-      (fun m z hy => oracle_yes T' b0 hT' hreg _ m z hy) _ _ (τ c) m hrde ?_ this
+      (fun m z hy => oracle_yes T' b0 hT' hreg elem helem _ m z hy) _ _ (τ c) m hrde ?_ this
     intro m' z hy
     rw [hy]
     simp only
     rw [intExpX_agree]
-    obtain ⟨hz, hbz⟩ := oracle_yes T' b0 hT' hreg _ m' z hy
+    obtain ⟨hz, hbz⟩ := oracle_yes T' b0 hT' hreg elem helem _ m' z hy
     exact intExp_spec PLDQ.Holds (T'.D b0) (Risch.Exp.OracleSpec.not_radical_of_regular_exp T' b0 hreg)
       _ m' z hz (by rw [hbz, add_comm]; rfl) _ _ hrde hder (τ c) m
   · split <;> simp
@@ -315,10 +316,11 @@ theorem natDegree_tp_le (η₀ : Lvl n) : max 0 (delta (C η₀ * X : (Lvl n)[X]
 
 /-- **The terminal stage is sound** (each exit, in the model `K[t]`). -/
 theorem termE_spec (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (helem : OracleCorrectAt T' elem)
     (rde : Lvl n → Lvl n → RdeOutX T') (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T'))
     (h1 : RdeSpec T' rde) (h2 : DerivSpec T' deriv) (b c : Poly (Lvl n)) (m : ℤ) :
     letI : Differential (Lvl n) := ⟨T'.D⟩
-    match termE T' b0 rde deriv b c m with
+    match termE T' b0 elem rde deriv b c m with
     | .sol q => (𝒟 (C (T'.D b0) * X)) (τ q) + τ b * τ q = τ c
     | .no => ¬ PolyRdeSolvable (C (T'.D b0) * X) 1 (τ b) (τ c) m
     | .undecided qs => qs ≠ [] ∧
@@ -348,12 +350,12 @@ theorem termE_spec (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.ex
       intro h0; apply hb
       apply CompPoly.CPolynomial.toPoly_injective
       rw [hτb, h0, map_zero, CompPoly.CPolynomial.toPoly_zero]
-    have hcor := expLogDerivX_correct T' hT' hreg.of_snoc (T'.D b0) (b.coeff 0) hη
+    have hcor := helem (T'.D b0) (b.coeff 0) hη
     have h := cancelExpStage_spec PLDQ.Holds (fun β => askAt T' b0 β .cancel m) (T'.D b0)
-      (fun β => askAt_holds T' b0 β .cancel m) hη (b.coeff 0) hb0 (elemOracle T' (T'.D b0) (b.coeff 0))
+      (fun β => askAt_holds T' b0 β .cancel m) hη (b.coeff 0) hb0 (elem (T'.D b0) (b.coeff 0))
       (fun hno => by
-        unfold elemOracle at hno; rw [hno] at hcor; exact hcor)
-      (Ans3.map τ (match elemOracle T' (T'.D b0) (b.coeff 0) with
+        rw [hno] at hcor; exact hcor)
+      (Ans3.map τ (match elem (T'.D b0) (b.coeff 0) with
         | .yes m' z => intExpX (T'.D b0) (b.coeff 0) m' z (fun β γ => rdeAns (.exp b0) (rde β γ))
             (fun γ => derivAns (.exp b0) (deriv γ)) c m
         | _ => .none)) _ (τ c) m hrde
@@ -361,7 +363,7 @@ theorem termE_spec (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.ex
         rw [hy]
         simp only
         rw [intExpX_agree]
-        obtain ⟨hz, hbz⟩ := oracle_yes T' b0 hT' hreg _ m' z hy
+        obtain ⟨hz, hbz⟩ := oracle_yes T' b0 hT' hreg elem helem _ m' z hy
         exact intExp_spec PLDQ.Holds (T'.D b0) hη _ m' z hz (by rw [hbz, add_comm]; rfl) _ _
           hrde hder (τ c) m)
     rw [← cancelExpStageX_agree] at h
@@ -746,19 +748,19 @@ variable {n : ℕ} (T' : Tower n) (b0 : Lvl n)
 /-- **A pending question that fails makes its answer `AnsOk`** (asked and decided: the oracle is
 correct; asked and undecided: the cited question is unsolvable). -/
 theorem ansOk_of_pend (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (helem : OracleCorrectAt T' elem)
     (ask : Bool) (α : Lvl n) (site : Site) (B : ℤ)
-    (hall : ∀ q ∈ (if (ask && (if ask = true then elemOracle T' (T'.D b0) α else .no).isUndec) = true
+    (hall : ∀ q ∈ (if (ask && (if ask = true then elem (T'.D b0) α else .no).isUndec) = true
       then [askAt T' b0 α site B] else []), ¬ q.Holds) (hask : ask = true) :
     letI : Differential (Lvl n) := ⟨T'.D⟩
-    AnsOk (T'.D b0) α (if ask = true then elemOracle T' (T'.D b0) α else .no) := by
+    AnsOk (T'.D b0) α (if ask = true then elem (T'.D b0) α else .no) := by
   letI : Differential (Lvl n) := ⟨T'.D⟩
   subst hask
   simp only [if_true, Bool.true_and] at hall ⊢
-  have hcor := expLogDerivX_correct T' hT' hreg.of_snoc (T'.D b0) α
+  have hcor := helem (T'.D b0) α
     (OracleSpec.not_radical_of_regular_exp T' b0 hreg)
-  unfold elemOracle at hall ⊢
   revert hall hcor
-  rcases expLogDerivX T' (T'.D b0) α with ⟨m, z⟩ | _ | _ <;> intro hall hcor
+  rcases elem (T'.D b0) α with ⟨m, z⟩ | _ | _ <;> intro hall hcor
   · exact hcor
   · exact hcor
   · have := hall _ (List.mem_singleton.mpr rfl)
@@ -831,8 +833,8 @@ def wnCheck (f : Lvl (n + 1)) : Bool :=
   w.2.check tp fb
 
 /-- **The `sol` conjunct**: a returned solution passed the substitution check. -/
-theorem rdeExp_sol (rde : Lvl n → Lvl n → RdeOutX T') (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T'))
-    (f g y : Lvl (n + 1)) (h : rdeExp T' b0 rde deriv f g = .sol y) :
+theorem rdeExp_sol (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (rde : Lvl n → Lvl n → RdeOutX T') (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T'))
+    (f g y : Lvl (n + 1)) (h : rdeExp T' b0 elem rde deriv f g = .sol y) :
     (T'.snoc (.exp b0)).D y + f * y = g := by
   unfold rdeExp at h
   simp only at h
@@ -840,17 +842,18 @@ theorem rdeExp_sol (rde : Lvl n → Lvl n → RdeOutX T') (deriv : Lvl n → Ans
   all_goals (cases h; assumption)
 
 theorem rdeExp_core (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (helem : OracleCorrectAt T' elem)
     (rde : Lvl n → Lvl n → RdeOutX T') (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T'))
     (h1 : RdeSpec T' rde) (h2 : DerivSpec T' deriv) (f g : Lvl (n + 1))
     (hwn : wnCheck T' b0 f = true) :
-    rdeExp T' b0 rde deriv f g ≠ .err ∧
-    (rdeExp T' b0 rde deriv f g = .no →
+    rdeExp T' b0 elem rde deriv f g ≠ .err ∧
+    (rdeExp T' b0 elem rde deriv f g = .no →
       ¬ ∃ y : Lvl (n + 1), (T'.snoc (.exp b0)).D y + f * y = g) ∧
-    (∀ qs, rdeExp T' b0 rde deriv f g = .undecided qs → qs ≠ [] ∧
+    (∀ qs, rdeExp T' b0 elem rde deriv f g = .undecided qs → qs ≠ [] ∧
       ((∀ q ∈ qs, ¬ q.Holds) → ¬ ∃ y : Lvl (n + 1), (T'.snoc (.exp b0)).D y + f * y = g)) := by
   letI : Differential (Lvl n) := ⟨T'.D⟩
   have hη := OracleSpec.not_radical_of_regular_exp T' b0 hreg
-  have hok := oracle_yesOk T' b0 hT' hreg
+  have hok := oracle_yesOk T' b0 hT' hreg elem helem
   have hq0 : (weakNormWit (T'.D b0) (ofL f)).1 ≠ 0 :=
     weakNormWitG_fst_ne_zero _ _ (fun d hd h0 => by
       have := (splitWitExp_check (T'.D b0) hη d hd).2.1
@@ -900,34 +903,34 @@ theorem rdeExp_core (hT' : T'.IsLogBelowExp) (hreg : IsRegularTower (T'.snoc (.e
   set bF : Frac (Lvl n) := ofP (nd.sd.dn * nd.h) * (ofL f - ofP (Poly.polyDM tp
     (weakNormWit (T'.D b0) (ofL f)).1) / ofP (weakNormWit (T'.D b0) (ofL f)).1) -
     ofP (nd.sd.dn * Poly.polyDM tp nd.h) with hbF
-  have hTs := termE_spec T' b0 hT' hreg rde deriv h1 h2
-  have hsolT : ∀ b c m q, termE T' b0 rde deriv b c m = .sol q →
+  have hTs := termE_spec T' b0 hT' hreg elem helem rde deriv h1 h2
+  have hsolT : ∀ b c m q, termE T' b0 elem rde deriv b c m = .sol q →
       (Differential.implicitDeriv (τ tp)) (τ q) + τ b * τ q = τ c := by
     intro b c m q h; have := hTs b c m; rw [h] at this; rw [htp, toPoly_tpX]; exact this
-  have hnoT : ∀ b c m, termE T' b0 rde deriv b c m = .no →
+  have hnoT : ∀ b c m, termE T' b0 elem rde deriv b c m = .no →
       ¬ PolyRdeSolvable (τ tp) 1 (τ b) (τ c) m := by
     intro b c m h; have := hTs b c m; rw [h] at this; rw [htp, toPoly_tpX]; exact this
-  have hundT : ∀ b c m qs, termE T' b0 rde deriv b c m = .undecided qs → qs ≠ [] ∧
+  have hundT : ∀ b c m qs, termE T' b0 elem rde deriv b c m = .undecided qs → qs ≠ [] ∧
       ((∀ q ∈ qs, ¬ q.Holds) → ¬ PolyRdeSolvable (τ tp) 1 (τ b) (τ c) m) := by
     intro b c m qs h; have := hTs b c m; rw [h] at this; rw [htp, toPoly_tpX]; exact this
-  have hsp := spdeLoop_sound tp (termE T' b0 rde deriv) hsolT hnoT (B.toNat + 2) a' bP cP B ha'0
-  have hun := spdeLoop_undec tp (termE T' b0 rde deriv) PLDQ.Holds hundT (B.toNat + 2) a' bP cP B ha'0
-  have hnr := spdeLoop_ne_reject tp (termE T' b0 rde deriv)
-    (termE_ne_reject T' b0 hT' hreg rde deriv h1 h2) (B.toNat + 2) a' bP cP B ha'0 le_rfl
+  have hsp := spdeLoop_sound tp (termE T' b0 elem rde deriv) hsolT hnoT (B.toNat + 2) a' bP cP B ha'0
+  have hun := spdeLoop_undec tp (termE T' b0 elem rde deriv) PLDQ.Holds hundT (B.toNat + 2) a' bP cP B ha'0
+  have hnr := spdeLoop_ne_reject tp (termE T' b0 elem rde deriv)
+    (termE_ne_reject T' b0 hT' hreg elem helem rde deriv h1 h2) (B.toNat + 2) a' bP cP B ha'0 le_rfl
   rw [htp, toPoly_tpX] at hsp hun
   have hchain : ∀ pend, pend =
       (if (decide (bF ≠ 0 ∧ ordTX bF = 0) && (if decide (bF ≠ 0 ∧ ordTX bF = 0) = true then
-          elemOracle T' (T'.D b0) (alphaSDX (nd.sd.dn * nd.h) bF) else .no).isUndec) = true then
+          elem (T'.D b0) (alphaSDX (nd.sd.dn * nd.h) bF) else .no).isUndec) = true then
         [askAt T' b0 (alphaSDX (nd.sd.dn * nd.h) bF) .specialDenom nsd] else []) ++
       (if (decide (bP ≠ 0 ∧ a'.natDegree = bP.natDegree) &&
           (if decide (bP ≠ 0 ∧ a'.natDegree = bP.natDegree) = true then
-            elemOracle T' (T'.D b0) (-bP.leadingCoeff / a'.leadingCoeff) else .no).isUndec) = true then
+            elem (T'.D b0) (-bP.leadingCoeff / a'.leadingCoeff) else .no).isUndec) = true then
         [askAt T' b0 (-bP.leadingCoeff / a'.leadingCoeff) .degreeBound B] else []) →
       (∀ q ∈ pend, ¬ q.Holds) → (∃ y : Lvl (n + 1), (T'.snoc (.exp b0)).D y + f * y = g) →
       PolyRdeSolvable (C (T'.D b0) * X) (τ a') (τ bP) (τ cP) B := by
     rintro pend rfl hall hs
-    have hA₁ := ansOk_of_pend T' b0 hT' hreg _ _ _ _ (fun q hq => hall q (List.mem_append_left _ hq))
-    have hA₂ := ansOk_of_pend T' b0 hT' hreg _ _ _ _ (fun q hq => hall q (List.mem_append_right _ hq))
+    have hA₁ := ansOk_of_pend T' b0 hT' hreg elem helem _ _ _ _ (fun q hq => hall q (List.mem_append_left _ hq))
+    have hA₂ := ansOk_of_pend T' b0 hT' hreg elem helem _ _ _ _ (fun q hq => hall q (List.mem_append_right _ hq))
     refine bound_exec (T'.D b0) hη a' bP cP ha'0 _ B hB
       (fun hb hd => hA₂ (decide_eq_true ⟨hb, hd⟩)) (hBack (fun hb0 hot => ?_) (hSol (hWM.1 hs)))
     rw [← alphaSDX_eq]
@@ -969,7 +972,8 @@ end Reduce
 `rdeExp` produces for `f` passes the check `rdeExp` performs; Thm 6.1.1 totality, proved
 separately). The binders before `hWN` are `rdeExp_spec`'s (W2.lean), verbatim. -/
 theorem rdeExp_spec_of_wn {n : ℕ} (T' : Tower n) (b0 : Lvl n) (hT' : T'.IsLogBelowExp)
-    (hreg : IsRegularTower (T'.snoc (.exp b0))) (rde : Lvl n → Lvl n → RdeOutX T')
+    (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (elem : Lvl n → Lvl n → ExpLogDerivAns (Lvl n)) (helem : OracleCorrectAt T' elem) (rde : Lvl n → Lvl n → RdeOutX T')
     (deriv : Lvl n → Ans3 (Lvl n) (PLDQ T')) (h1 : RdeSpec T' rde) (h2 : DerivSpec T' deriv)
     (hWN : ∀ f : Lvl (n + 1),
       letI : Differential (Lvl n) := ⟨T'.D⟩
@@ -977,10 +981,10 @@ theorem rdeExp_spec_of_wn {n : ℕ} (T' : Tower n) (b0 : Lvl n) (hT' : T'.IsLogB
         (CompPoly.CPolynomial.C (T'.D b0) * CompPoly.CPolynomial.X)
         (ofL f - ofP (Poly.polyDM (CompPoly.CPolynomial.C (T'.D b0) * CompPoly.CPolynomial.X)
             (weakNormWit (T'.D b0) (ofL f)).1) / ofP (weakNormWit (T'.D b0) (ofL f)).1) = true) :
-    RdeSpec (T'.snoc (.exp b0)) (rdeExp T' b0 rde deriv) := by
+    RdeSpec (T'.snoc (.exp b0)) (rdeExp T' b0 elem rde deriv) := by
   intro f g
-  obtain ⟨hne, hno, hund⟩ := rdeExp_core T' b0 hT' hreg rde deriv h1 h2 f g (hWN f)
-  exact ⟨hne, fun y hy => rdeExp_sol T' b0 rde deriv f g y hy, hno, hund⟩
+  obtain ⟨hne, hno, hund⟩ := rdeExp_core T' b0 hT' hreg elem helem rde deriv h1 h2 f g (hWN f)
+  exact ⟨hne, fun y hy => rdeExp_sol T' b0 elem rde deriv f g y hy, hno, hund⟩
 
 end Risch.Exp
 
