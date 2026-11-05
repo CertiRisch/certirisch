@@ -59,6 +59,7 @@ import Risch.Monomial.ResidueCriterion
 import Risch.Monomial.ResultantMap
 import Risch.Monomial.Specialize
 import Risch.Monomial.Valuation
+import Risch.P11b.Body
 import Risch.P11b.Exec
 import Risch.Rational.Complete
 import Risch.Rational.Derivation
