@@ -56,8 +56,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
 7. **Keep git clean.** New files you create get committed with the work that
    uses them. Don't leave work untracked. Push every branch to `origin` as
    soon as it has commits (backup), not only after merging.
-   `git switch -c <branch>` is the first action of every task, before any
-   edit.
+   Creating the task's branch (in its own worktree, rule 13) is the first
+   action of every task, before any edit.
 8. Scratch files go in ~/scratch, not /tmp (/tmp is a tmpfs on the main
    machine too, so it counts against memory). The machine is shared with
    other users' jobs: memory limits are per job or relative to MemTotal,
@@ -103,6 +103,20 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     (`.github/workflows/ci.yml`, `paths`). The read-only token cannot use
     `gh run watch` (HTTP 403 on annotations); use
     `gh run view <id> --json status,conclusion`.
+13. **One session per checkout.** Several sessions work on this machine at
+    once, and a branch switch in a shared checkout silently redirects
+    another session's commits (2026-11-05). So:
+    - branch work happens in a worktree under `~/scratch`
+      (`git worktree add ~/scratch/wt-<topic> -b <branch> origin/main`);
+      symlink `.lake/packages` from the shared checkout to avoid a
+      Mathlib rebuild;
+    - the shared checkout `/home/claude/risch` stays on `main`: never
+      `git switch` there. Move refs with `git branch -f`;
+    - merge to `main` from a detached worktree
+      (`git worktree add --detach ~/scratch/wt-merge origin/main`, merge,
+      `git push origin HEAD:main`);
+    - run `git worktree list` (and `git rev-parse --abbrev-ref HEAD`)
+      before switching or committing.
 
 ## Definitions need human sign-off
 
