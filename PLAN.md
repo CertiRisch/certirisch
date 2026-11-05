@@ -448,6 +448,13 @@ been re-totaled.
   - (b) **Bronstein Ch. 9 structure theorems** (Thm 9.3.1 p.283, Thm 9.4.1 p.293), shared with
     P7's route R.
   - (c) **Keep `unknown`** (the current exit criterion, with P11-iff).
+  - **Decided (lead, 2026-11-05): (c) for the Phase 3 exit.** The next major milestone after the
+    exit is (b), Bronstein Ch. 9's structure theorems, shared with P7's route R; it also closes the
+    irregular-tower caveat (`Test/IrregularTower.lean`). (a) is not pursued for now.
+  - **P11-iff (a), (b) (lead, 2026-11-05):** (a) the local corollary, with the cited RDE as data on
+    the question (`PLDQ.inst`, A1): an iff for a single question at the top exp step's coefficient
+    RDE, an implication elsewhere, tested on `∫ e^{b₀}`; (b) is `risch_cited_undecided` plus
+    `trueOracle_agree_of_decided` (proved; the trace form B2 is not pursued).
 
 Exit criteria (lead's decision 2026-10-30, ADR 0005 D7, Q1, Q3): `risch` is
 sound on the full exp/log tower class, and total (never `unknown`) on log
