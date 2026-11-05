@@ -1,6 +1,7 @@
 import Risch.P11b.Spec.ExpTotal
 import Risch.P11b.Spec.ExpLI
 import Risch.Exp.Spec.LogLevelDriverSpec
+import Risch.P11b.Spec.LiReduce
 
 /-!
 # P11b: the parametric drivers answer (S2, `drvs_param_ne_none`)
@@ -14,6 +15,7 @@ import Risch.Exp.Spec.LogLevelDriverSpec
 namespace Risch.P11b
 
 open Polynomial Risch.Rde Risch.Run Risch.Exp
+open CompPoly (CPolynomial)
 open scoped Differential
 
 set_option linter.unusedSectionVars false
@@ -133,5 +135,88 @@ theorem paramExpX_isSome (orc : ElemOracleFam) (hc : OracleCorrectAll orc)
     (fun f' _ g' => paramExpX0 orc T' b0 below (toL f') (fun i => toL (g' i))) hsolve (ofL f) _
 
 end Exp
+
+section LI
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K] {Q : Type}
+  {k : Type*} [Field k] [CharZero k] [Differential k] [DecidableEq k] (φ : K →+* k)
+
+local notation "φk" => algebraMap k[X] (RatFunc k)
+local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
+
+set_option maxHeartbeats 1600000 in
+/-- **LimitedIntegrateReduce is sound backward** (`CoreBack`, p.248 read backward): with
+`y = p/(hₙtᵏ)`, `hₙ·Dp − (Dhₙ + k·η₀·hₙ)·p = hₙ²tᵏ·Dy` and `Gᵢ = hₙ²tᵏ·gᵢ`; and `a ≠ 0`,
+`H ≠ 0`. -/
+theorem liFront_back (hD : ∀ x, φ x′ = (φ x)′) (η₀ : K) {m : ℕ} (g : Fin m → Frac K) :
+    CoreBack φ (Kind.exp.tp η₀) 0 g (liReduceExp η₀ g) ∧ (liReduceExp η₀ g).a ≠ 0 ∧
+      (liReduceExp η₀ g).H ≠ 0 := by
+  have hpη : pm φ (Kind.exp.tp η₀) = Polynomial.C (φ η₀) * X := by
+    simp [Kind.tp, pm_mul, pm_C, pm_X]
+  obtain ⟨ks, hks⟩ : ∃ ks : Fin m → ℕ, ks = fun i => ordX (g i).1.den := ⟨_, rfl⟩
+  obtain ⟨dns, hdns⟩ : ∃ dns : Fin m → Poly K,
+      dns = fun i => CPolynomial.divR (g i).1.den (CPolynomial.X ^ ks i) := ⟨_, rfl⟩
+  have hsplit : ∀ i, pm φ (g i).1.den = X ^ ks i * pm φ (dns i) ∧ ¬ X ∣ pm φ (dns i) := by
+    intro i; rw [hdns, hks]; exact pm_split_X φ _ (g i).1.den_ne_zero
+  obtain ⟨cc, hcc⟩ : ∃ cc : Poly K, cc = lcmL dns := ⟨_, rfl⟩
+  have hXE : ¬ X ∣ pm φ cc := by rw [hcc]; exact not_X_dvd_lcmL φ dns fun i => (hsplit i).2
+  have hE0 : pm φ cc ≠ 0 := fun h0 => hXE (h0 ▸ dvd_zero X)
+  obtain ⟨hn, hhn⟩ : ∃ hn : Poly K,
+      hn = monicP (CPolynomial.gcdU cc (CPolynomial.derivative cc)) := ⟨_, rfl⟩
+  obtain ⟨kk, hkk⟩ : ∃ kk : ℕ, kk = Finset.univ.sup ks := ⟨_, rfl⟩
+  have hli : liReduceExp η₀ g = ⟨hn, -(Poly.polyDM (CPolynomial.C η₀ * CPolynomial.X) hn +
+      CPolynomial.C ((kk : K) * η₀) * hn),
+      fun i => ⟨hn ^ 2 * CPolynomial.X ^ kk * (g i).1.num, (g i).1.den, (g i).1.den_ne_zero⟩,
+      hn * CPolynomial.X ^ kk, (hn.natDegree + kk + max 0 (-muX fun i => (g i).1)).toNat⟩ := by
+    rw [hhn, hkk, hcc, hdns, hks]; rfl
+  rw [hli]
+  have hx0 : CPolynomial.gcdU cc (CPolynomial.derivative cc) ≠ 0 := by
+    intro h0
+    have := congrArg (pm φ) h0
+    rw [pm_gcdU, pm_zero, normalize_eq_zero] at this
+    exact hE0 (EuclideanDomain.gcd_eq_zero_iff.mp this).1
+  have hn0 : hn ≠ 0 := by rw [hhn]; exact monicP_ne_zero hx0
+  have hh0 : pm φ hn ≠ 0 := (pm_eq_zero_iff φ _).not.mpr hn0
+  have hH0 : hn * CPolynomial.X ^ kk ≠ 0 := by
+    intro h0
+    have h1 := congrArg (pm φ) h0
+    rw [pm_mul, pm_pow, pm_X, pm_zero] at h1
+    exact mul_ne_zero hh0 (pow_ne_zero _ X_ne_zero) h1
+  refine ⟨?_, hn0, hH0⟩
+  intro c p hsol
+  obtain ⟨hc, heq⟩ := hsol
+  simp only [hpη] at heq ⊢
+  have hX : φk X ≠ 0 := RatFunc.algebraMap_ne_zero X_ne_zero
+  have hXk : φk X ^ kk ≠ 0 := pow_ne_zero _ hX
+  have hhk : φk (pm φ hn) ≠ 0 := RatFunc.algebraMap_ne_zero hh0
+  set y := φk p / φk (pm φ (hn * CPolynomial.X ^ kk)) with hydef
+  have hyq : y * φk (pm φ hn) = φk p / φk X ^ kk := by
+    rw [hydef, pm_mul, pm_pow, pm_X, map_mul, map_pow]
+    field_simp
+  rw [map_zero, zero_mul, add_zero]
+  have h0 := (normalDenom_eq_iff (Polynomial.C (φ η₀) * X) 0
+    (∑ i, algebraMap k (RatFunc k) (c i) * psiF φ (g i)) y (d := 1) one_ne_zero hh0).mpr
+  rw [zero_mul, add_zero] at h0
+  refine h0 ?_
+  rw [hyq, monomialDerivation_div_X_pow]
+  rw [monomialDerivation_algebraMap_eq_implicitDeriv] at heq
+  have hG : ∀ i, rm φ (⟨hn ^ 2 * CPolynomial.X ^ kk * (g i).1.num, (g i).1.den,
+      (g i).1.den_ne_zero⟩ : RatFn K) = φk (pm φ hn) ^ 2 * φk X ^ kk * psiF φ (g i) := by
+    intro i
+    rw [rm_eq, psiF_apply, rm_eq]
+    simp only [pm_mul, pm_pow, pm_X, map_mul, map_pow]
+    ring
+  simp only [hG] at heq
+  have hsum : ∑ i, algebraMap k (RatFunc k) (c i) *
+      (φk (pm φ hn) ^ 2 * φk X ^ kk * psiF φ (g i)) =
+      φk (pm φ hn) ^ 2 * φk X ^ kk * ∑ i, algebraMap k (RatFunc k) (c i) * psiF φ (g i) := by
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+  rw [hsum] at heq
+  simp only [pm_neg, pm_add, pm_mul, pm_C, pm_polyDM φ hD, pm_X, map_neg, map_add, map_mul,
+    map_sub, map_natCast, RatFunc.algebraMap_C, one_mul, map_one, map_pow] at heq ⊢
+  field_simp
+  linear_combination heq
+
+end LI
 
 end Risch.P11b
