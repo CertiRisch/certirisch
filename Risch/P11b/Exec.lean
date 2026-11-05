@@ -241,6 +241,38 @@ def noCancel1G (η : Poly K) {m : ℕ} (b : Poly K) (N : ℕ) (q : Fin m → Pol
     rows := (Risch.Linear.constantSystemArr m (eqs.map fun e => (Array.ofFn e.1, e.2))).map
       fun e => Risch.Linear.Arr.toVec m e.1 }
 
+/-- **The ParSPDE loop with its bound** (p.231): P9's `stepsWit`, stopping after the SPDE step that
+makes the bound `n` negative (Bronstein's `n < 0` exit). Then the remaining unknown is `0`, and its
+equation becomes the constraint `Σ cᵢ·qᵢ = 0`. P9's `f = 0` pipeline always reaches `a = 1` first;
+for general `f` the bound can run out with `deg a > 0` (`Dy + y/θ = …`, `Test/P11bDegenerate.lean`). -/
+def stepsWitB {K : Type} [Field K] [DecidableEq K] [Differential K] (η : Poly K) {m : ℕ} :
+    ℕ → ℤ → Poly K → Poly K → (Fin m → Poly K) → List (ChainStepX K m)
+  | 0, _, _, _, _ => []
+  | fuel + 1, n, a, b, q =>
+    if a = 1 then [] else
+      let G := gcdWit a b
+      if 0 < G.g.natDegree then
+        let sq : Fin m → Poly K := fun i => CPolynomial.divR (q i) G.g
+        let tq : Fin m → Poly K := fun i => q i - G.g * sq i
+        .div G sq tq :: stepsWitB η fuel n G.qa G.qb sq
+      else
+        let r : Fin m → Poly K := fun i => G.t * q i - a * CPolynomial.divR (G.t * q i) a
+        let z : Fin m → Poly K := fun i => CPolynomial.divR (q i - b * r i) a
+        .spde G.s G.t r z ::
+          if n - a.natDegree < 0 then [] else
+          stepsWitB η fuel (n - a.natDegree) a (b + Poly.polyDM η a)
+            (fun i => z i - Poly.polyDM η (r i))
+
+/-- The state with no unknowns: the solution is `0`, subject to `Σ cᵢ·qᵢ = 0` (constant rows,
+Lemma 7.1.2). -/
+def zeroStateX {K : Type} [Field K] [DecidableEq K] [Differential K] {m : ℕ}
+    (q : Fin m → Poly K) : LStateX K m :=
+  let eqs : List (Risch.Linear.Eqn K m) :=
+    (List.range (maxDeg q + 1)).map fun e => (fun i => (q i).coeff e, 0)
+  { M := m, emb := id, P := 0, Q := 0,
+    rows := (Risch.Linear.constantSystemArr m (eqs.map fun e => (Array.ofFn e.1, e.2))).map
+      fun e => Risch.Linear.Arr.toVec m e.1 }
+
 /-- **The polynomial core at an exp or primitive level** (LinearConstraints p.223, the ParSPDE loop p.231,
 NoCancel1 p.234 for `deg b > 0`, the cancellation case `b ∈ k` p.241, (7.23) at an exp level, (7.22) at a primitive one). `none` on a
 failed check. -/
@@ -262,12 +294,14 @@ def coreG (κ : Kind) (η₀ : K)
   let b := ci.b * CPolynomial.C la⁻¹
   let q : Fin m → Poly K := fun i => q0 i * CPolynomial.C la⁻¹
   -- the divide-by-gcd / SPDE loop
-  let steps := stepsWit η (2 * a.natDegree + 2) a b q
+  let steps := stepsWitB η (2 * a.natDegree + ci.N + 3) (ci.N : ℤ) a b q
   let fin := stepsEndX η steps a b q
-  if fin.1 ≠ 1 then none else
-  let nB : ℕ := ((ci.N : ℤ) - stepsDropX steps a).toNat
+  let nBz : ℤ := (ci.N : ℤ) - stepsDropX steps a
+  let nB : ℕ := nBz.toNat
+  if fin.1 ≠ 1 ∧ 0 ≤ nBz then none else
   let rounds : Option (LStateX K m × List Q) :=
-    if 0 < fin.2.1.natDegree then some (noCancel1G η fin.2.1 nB fin.2.2, [])
+    if nBz < 0 then some (zeroStateX fin.2.2, [])
+    else if 0 < fin.2.1.natDegree then some (noCancel1G η fin.2.1 nB fin.2.2, [])
     else match κ with
       | .exp => expRounds η₀ (fin.2.1.coeff 0) below (nB + 1) (liouInitX fin.2.2 nB)
       | .prim => primRounds η₀ (fin.2.1.coeff 0) below (nB + 1) (liouInitX fin.2.2 nB)
