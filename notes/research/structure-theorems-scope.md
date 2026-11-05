@@ -4,7 +4,8 @@ Status: research note, no code (overnight queue item 3, 2026-11-05). The researc
 agent: Bronstein Ch. 9, pp.269–296, read in OCR, with every quoted formula of pp.278, 280–285 and
 293–294 checked against the page images, and §5.12 and §7.3 read in OCR only. Mathlib and project
 names were checked with `#check`. A few names were found by grep only, and the table marks them.
-Page numbers are Bronstein's printed pages; the PDF page is the printed page + 8. Anything not
+Page numbers are Bronstein's printed pages. The PDF page is the printed page + 9 in Chs. 5–7
+and + 8 in Ch. 9 (checked: PDF 184 = p.175, PDF 264 = p.255, PDF 291 = p.283). Anything not
 checked against a source is marked *unverified*.
 
 The milestone serves two routes (PLAN: pre-exit decision (b), P7's route R):
@@ -225,9 +226,7 @@ Example 2's `Dt = x − t²`, p.766). It is not on the current plan.
 
 Status: a candidate for the component-7 spike (§4) to evaluate. **Unverified.** The source
 readings below were checked against the page images (1990 paper, pp.160–161) or the OCR (book
-pp.175, 197, 251–255). Everything marked "our reading" is in no source and needs review. In
-these chapters the PDF page is the printed page + 9, not + 8 as in Ch. 9 (checked: PDF 184 =
-p.175, PDF 264 = p.255, PDF 291 = p.283).
+pp.175, 197, 251–255). Everything marked "our reading" is in no source and needs review.
 
 **The claim.** Bronstein 1990, Def. 3.2 (p.160): for `θ` exponentially primitive over `k` and
 `u ∈ k̄`, "If `∫u` is elementary over `k`, and `exp(∫u) = vθ^m` where `m ∈ ℤ` and `v ∈ k̄`, then
@@ -240,8 +239,12 @@ Follow-ups 2).
 **The book gives more detail** (p.255, the paragraph before the exercises of §7.3). It calls this
 "an efficient alternative to solving (7.37)", with this argument:
 - Suppose `f` has an elementary integral over `K`, "which turns out always to be the case in the
-  parametric logarithmic problems that arise from the integration of elementary functions" (this
-  is G1, still unproved).
+  parametric logarithmic problems that arise from the integration of elementary functions".
+  - **This is G1, and it is an unproved claim.** The book gives no proof, and neither does the 1990
+    paper (Def. 3.2 makes elementarity part of the definition instead).
+  - **The spike must check it.** It must either prove G1 for the questions the run cites, or show
+    that the procedure never relies on it. Step 2 below is meant to make G1 unnecessary: a
+    non-elementary `∫u` answers **no**. That this covers every case is our reading, unverified.
 - Let `F` be an elementary extension of `K(θ)` and `g ∈ F` with `f = Dg`. If (7.37) has a
   solution with `n ≠ 0`, then `f = Dg` is the log-derivative of an `F`-radical.
 - If `F = C(x)(t₁,…,tₙ)` with `C = Const(F)` and each `tᵢ` algebraic, (real) elementary or a
@@ -260,12 +263,15 @@ integration algorithm (Sect. 5.12)", in a degree bound.
 logarithmic derivative of an `F`-radical", and it gives no step back from `F` to `K`, nor from
 rational `rᵢ` to integer exponents.
 
-**Def. 3.2 is also the radical form** (our reading). It takes `v ∈ k̄`, not `v ∈ k`.
+**Def. 3.2 is the radical form with an integer `m`** (our reading). It takes `v ∈ k̄`, not
+`v ∈ k`.
 - For `u ∈ k`, `Dv/v = u − mη` with `v ∈ k̄*` implies `N·(u − mη) = D(N(v))/N(v)`, where `N(v)`
   is the norm from `k(v)` and `N = [k(v):k]`. Conversely, an `N`-th root of a radical witness is
-  in `k̄`.
-- So, contrary to the reading in `r1-parametric-logderiv.md` Follow-ups 2, the 1990 bound uses
-  the radical form with an integer `m`. That note is not changed here.
+  in `k̄`. The element form and the radical form coincide only over `k̄`.
+- This is still stronger than the book's (7.37), `n·u = Dv/v + m·η`, where only `m/n` needs to be
+  rational.
+- `r1-parametric-logderiv.md` (Follow-ups 2) and `algebraic-case-bronstein-1990.md` (the `μ` row)
+  are corrected accordingly.
 
 **The reading to evaluate.** Write `η = Db` with `b ∈ k`. Then `u − m·η = Dv/v` iff
 `∫u = m·b + log v` up to a constant. The candidate decision procedure:
@@ -316,17 +322,23 @@ rational `rᵢ` to integer exponents.
     never leaves `unknown`) and the structure theorems on `Lvl j`, which covers E and L steps.
   - Lean will need the recursion stated explicitly: the oracle family becomes level-indexed
     instead of a fixed `expFam`.
-- **The radical form suffices for the bound value** (our reading). The exponent `m` is unique in
-  the radical form too:
-  - If `N₁(u − m₁η)` and `N₂(u − m₂η)` are log-derivatives in `k`, then `θ^{N₁N₂(m₁−m₂)}` times
-    an element of `k` is constant.
-  - That forces `m₁ = m₂`, since `θ` is transcendental over `k` with no new constants.
-  - So at the degree-bound site, a radical-form `m` gives the same `max(n, m)` as the
-    element-form `m` whenever the latter exists. When it does not, the bound is merely larger,
-    which is harmless.
-  - This would let the bound site skip root extraction. But `PLDQ.Good` and `yesOkX` are
-    element form, so using it would need a new answer kind and sign-off. The cancellation and
-    special-denominator sites still use the element form.
+- **Decision (lead, 2026-11-05): the degree-bound site keeps the element form.** The radical
+  form is not adopted there.
+  - **The lead's reason.** The ADR 0005 §10 control `exp(x/2 + e^{−x})` (`u = −1/2`, `η = 1`,
+    `k = C(x)`) is radical-solvable but not element-solvable, and `∫` is not elementary. So
+    `Good` and the `unknown` iff need the element form for elements of `k`.
+  - **Our note on that reason** (for the lead; unverified). §10 is solvable in the book's (7.37)
+    form (`n = 2`, `m = −1`), and that is the form it rules out. It is **not** solvable in the
+    integer-`m` radical form `N·(u − m·η) = Dw/w`: that would need `N(−1/2 − m) = Dw/w` in
+    `C(x)`, and a constant log-derivative in `C(x)` is 0. So §10 does not separate the integer-`m`
+    radical form from the element form.
+  - **The argument that §10 does not answer** (ours). `m` is unique in the integer-`m` radical
+    form: two solutions `m₁, m₂` would make `θ^{N₁N₂(m₁−m₂)}` times an element of `k` constant,
+    impossible for a monomial `θ` with no new constants. So a radical-form `m` would give the
+    same bound `max(n, m)` whenever an element-form `m` exists, and a larger, still valid, bound
+    otherwise. The statements (`PLDQ.Good`, `yesOkX`) would stay element form either way.
+  - **Whether it still matters.** The decision stands for the project as it is. The question
+    matters only if root extraction (component 6) turns out to be costly at the bound site.
 - **Cost.** Every question costs a full integration one level down, nested once per exp level.
   This compounds the P14 slow inputs (P11a review M-2).
 
@@ -336,8 +348,8 @@ rational `rᵢ` to integer exponents.
 - The system is `(1 − m)·x² + r·x ∈ ℚ` (`r` for the E-step `eˣ`, `a = x`), so `m = 1` and
   `r = 0`, with `v = 1`.
 - Answer: **yes**, `m = 1`. The heuristic leaves this `undecided`.
-- With `u = x`, the system gives `m = 1/2`. That is a radical solution (`e^{x²/2} = √θ`) but no
-  integer `m`, so the answer is **no**: the bound stays `n`.
+- With `u = x`, the system gives `m = 1/2`. That is a (7.37) solution (`e^{x²/2} = √θ`) but there
+  is no integer `m`, so the answer is **no**: the bound stays `n`.
 
 **For the spike:**
 1. State the constant-coefficient Thm 9.3.1 actually needed in step 3, and check it against
