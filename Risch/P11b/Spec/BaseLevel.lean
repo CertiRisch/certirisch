@@ -453,4 +453,109 @@ theorem baseParamX_spans {m : ℕ} (f : Frac ℚ) (g : Fin m → Frac ℚ) (ans 
 
 end Model
 
+universe u
+
+set_option maxHeartbeats 1600000 in
+/-- **The base level** (`baseParamW`): the base case of S1 (statements v4 `belowBase_spec`). -/
+theorem belowBase_spec (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    BelowSpec Tower.base C belowBase := by
+  classical
+  intro f M g a qs h
+  letI : Differential C := ⟨0⟩
+  letI : Differential ℚ := ⟨0⟩
+  letI : Differential (Frac ℚ) := ⟨Frac.derivation (CPolynomial.C 1)⟩
+  letI : Differential (RatFunc C) :=
+    ⟨monomialDerivation (algebraMap C[X] (RatFunc C) (Polynomial.C 1))⟩
+  have hD : ∀ x : ℚ, algebraMap ℚ C x′ = (algebraMap ℚ C x)′ := fun x => by
+    show algebraMap ℚ C 0 = 0; exact map_zero _
+  have hψD : ∀ z : Frac ℚ, psiF (algebraMap ℚ C) (z′) = (psiF (algebraMap ℚ C) z)′ :=
+    fun z => by rw [show z′ = Frac.derivation (CPolynomial.C 1) z from rfl,
+      psiF_derivG _ hD _ z, pm_C, map_one]; rfl
+  suffices H : (ParamRdeAns.map (psiF (algebraMap ℚ C)) a).Check (psiF (algebraMap ℚ C) f)
+      (fun i => psiF (algebraMap ℚ C) (g i)) ∧ ((∀ q ∈ qs, ¬ q.Holds) →
+        (ParamRdeAns.map (psiF (algebraMap ℚ C)) a).Spans (psiF (algebraMap ℚ C) f)
+          (fun i => psiF (algebraMap ℚ C) (g i))) by
+    have hMD : MD C (Tower.base : Tower 0) =
+        monomialDerivation (algebraMap C[X] (RatFunc C) (Polynomial.C 1)) := by
+      show monomialDerivation (1 : RatFunc C) = _
+      rw [map_one, map_one]
+    rw [hMD]
+    exact H
+  have hP : baseParamW f g = some a := by
+    obtain ⟨a', ha', hae⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at hae
+    rw [← hae.1]; exact ha'
+  unfold baseParamW at hP
+  obtain ⟨⟨a', u⟩, hv, ha'⟩ := Option.map_eq_some_iff.mp hP
+  simp only at ha'
+  subst ha'
+  set q := (weakNormWitG (CPolynomial.C (1 : ℚ)) (splitWit (CPolynomial.C 1)) f).1 with hqdef
+  have hpsiP : ∀ p : Poly ℚ, psiF (algebraMap ℚ C) (ofP p) = algebraMap C[X] (RatFunc C)
+      (pm (algebraMap ℚ C) p) := fun p => by rw [ofP, psiF_mk, rm_ofPoly]
+  have hwnq : IsWeaklyNormalized (Polynomial.C 1) (psiF (algebraMap ℚ C)
+      (ofL0 f - ofP (Poly.polyDM (CPolynomial.C 1) q) / ofP q)) := by
+    have hc := WN.weakNorm_total_base' f
+    have hM := weakNormCheck_sound _ _ _
+      (WeakNormEvX.check_map (algebraMap ℚ C) hD _ _ _ hc)
+    rw [pm_C, map_one] at hM
+    exact hM
+  have hx := viaWeak_some (K := ℚ) (Q := Unit) (CPolynomial.C 1) q
+    (fun f' _ g' => (baseParamX f' g').map fun a => (a, [])) f g a' u hv
+  dsimp only at hx
+  obtain ⟨hq0, hcase⟩ := hx
+  rcases hcase with ⟨hq1, hP1⟩ | ⟨hq1, a₀, hinner, ha, hchk⟩
+  · obtain ⟨a1, hb1, hae⟩ := Option.map_eq_some_iff.mp hP1
+    simp only [Prod.mk.injEq] at hae
+    obtain ⟨rfl, -⟩ := hae
+    have hwn : IsWeaklyNormalized (Polynomial.C 1) (psiF (algebraMap ℚ C) f) := by
+      have hz : ofP (0 : Poly ℚ) / ofP 1 = (0 : Frac ℚ) := by
+        apply Frac.toRF_injective
+        rw [Frac.toRF_div, toRF_ofP, toRF_ofP]
+        simp
+      rw [hq1, polyDM_one, hz, sub_zero] at hwnq
+      exact hwnq
+    obtain ⟨-, -, -, hc1⟩ := baseParamX_eq_some f g _ hb1
+    exact ⟨(ParamRdeAns.check_map_iff _ hψD _ _ _).mpr ((ansCheckX_iff _ _ _).mp hc1),
+      fun _ => baseParamX_spans (k := C) f g _ hb1 hwn⟩
+  · have hb1 : baseParamX (ofL0 f - Frac.derivation (CPolynomial.C 1) (Run.ofP q) / Run.ofP q)
+        (fun i => (Run.ofP q : Frac ℚ) * ofL0 (g i)) = some a₀ := by
+      obtain ⟨a1, hb1, hae⟩ := Option.map_eq_some_iff.mp hinner
+      simp only [Prod.mk.injEq] at hae
+      exact hae.1 ▸ hb1
+    refine ⟨(ParamRdeAns.check_map_iff _ hψD _ _ _).mpr ((ansCheckX_iff _ _ _).mp hchk),
+      fun _ => ?_⟩
+    subst ha
+    have hqf : psiF (algebraMap ℚ C) (Run.ofP q : Frac ℚ) ≠ 0 := (_root_.map_ne_zero _).mpr hq0
+    have hwn : IsWeaklyNormalized (Polynomial.C 1) (psiF (algebraMap ℚ C)
+        (ofL0 f - Frac.derivation (CPolynomial.C 1) (Run.ofP q) / (Run.ofP q : Frac ℚ))) := by
+      have e : psiF (algebraMap ℚ C) (ofL0 f - Frac.derivation (CPolynomial.C 1) (Run.ofP q) /
+          (Run.ofP q : Frac ℚ)) = psiF (algebraMap ℚ C)
+            (ofL0 f - ofP (Poly.polyDM (CPolynomial.C 1) q) / ofP q) := by
+        rw [map_sub, map_sub, map_div₀, map_div₀]
+        congr 2
+        rw [show Frac.derivation (CPolynomial.C 1) (ofP q) = (ofP q : Frac ℚ)′ from rfl, hψD,
+          hpsiP, hpsiP, pm_polyDM _ hD, ← monomialDerivation_algebraMap_eq_implicitDeriv, pm_C,
+          map_one]
+        rfl
+      rw [e]; exact hwnq
+    have hsp := baseParamX_spans (k := C) _ _ a₀ hb1 hwn
+    have e1 : psiF (algebraMap ℚ C) (ofL0 f - Frac.derivation (CPolynomial.C 1) (Run.ofP q) /
+        (Run.ofP q : Frac ℚ)) = psiF (algebraMap ℚ C) f -
+          (psiF (algebraMap ℚ C) (Run.ofP q : Frac ℚ))′ / psiF (algebraMap ℚ C) (Run.ofP q) := by
+      rw [map_sub, map_div₀]
+      congr 2
+      exact hψD _
+    have e2 : (fun i => psiF (algebraMap ℚ C) ((Run.ofP q : Frac ℚ) * ofL0 (g i))) =
+        fun i => psiF (algebraMap ℚ C) (Run.ofP q : Frac ℚ) * psiF (algebraMap ℚ C) (g i) :=
+      funext fun i => by rw [map_mul]; rfl
+    rw [e1, e2] at hsp
+    have hdq := spans_divQ (psiF (algebraMap ℚ C) f) (fun i => psiF (algebraMap ℚ C) (g i))
+      (psiF (algebraMap ℚ C) (Run.ofP q : Frac ℚ)) hqf _ hsp
+    have hmap : ParamRdeAns.map (psiF (algebraMap ℚ C)) ⟨a₀.r, fun j => a₀.f j /
+        (Run.ofP q : Frac ℚ), a₀.s, a₀.A, fun l => a₀.W l / (Run.ofP q : Frac ℚ)⟩ =
+        divQ (psiF (algebraMap ℚ C) (Run.ofP q : Frac ℚ)) (ParamRdeAns.map (psiF (algebraMap ℚ C)) a₀) := by
+      simp only [ParamRdeAns.map, divQ, map_div₀]
+    rw [hmap]
+    exact hdq
+
 end Risch.P11b
