@@ -17,9 +17,13 @@ indexed in `../sources/SOURCES.md`.
 3. **Risch (1969), *The problem of integration in finite terms*** — the
    original transcendental algorithm. Read §1–§3 for definitions and the
    structure theorem; the later sections are the algorithmic core.
-4. **Bronstein (1990), *Integration of elementary functions*** — the modern
-   decision procedure for the transcendental case. This is the paper a
-   verified implementation should follow.
+4. **Bronstein (1990), *Integration of elementary functions*** — extends
+   Trager's algebraic-function algorithm to **mixed** towers (algebraic
+   extensions of `k(θ)`, `θ` a liouvillian monomial; Theorems 1–2, p.120).
+   It is *not* the transcendental algorithm (it cites Risch 1969b for that;
+   p.120); for v1 follow Bronstein's book (item 6). Read it before the
+   algebraic phase (v2/v3): `../notes/research/algebraic-case-bronstein-1990.md`.
+   Local copy (not committed).
 5. **Raab (2013), *Generalization of Risch's Algorithm to Special
    Functions*** — a clear survey of where the algorithm sits in the wider
    landscape, including definite integration and special functions.
@@ -45,6 +49,13 @@ These are in `../sources/` on the maintainer's machine only (see
     Richardson (1968), the limits on zero-testing constants.
 13. **Du, Gao, Li & Li (2025)** — current work on reduction in primitive
     towers; not needed for v1.
+14. **Bronstein (2007), *Structure theorems for parallel integration***
+    (received 2004) — Darboux polynomials and the denominator and logands
+    of an elementary integral, for the Risch–Norman method and
+    non-monomial fields such as Lambert W. Not the Risch (1979) structure
+    theorems, and it does not treat the parametric logarithmic derivative
+    problem. Optional; read after Ch. 3 and 5 of the book. Notes:
+    `../notes/research/structure-theorems-scope.md` §5.
 
 ## Primary sources
 
@@ -64,7 +75,8 @@ These are in `../sources/` on the maintainer's machine only (see
 
 | Work | Why it matters | Access |
 |---|---|---|
-| Bronstein (1990), *Integration of elementary functions* | The transcendental decision procedure; correctness proof and algorithms. | Paywalled (JSC) |
+| Bronstein (1990), *Integration of elementary functions* | Trager's method extended to algebraic extensions of `k(θ)`, `θ` a liouvillian monomial: Hermite-type reduction, a generalized Rothstein condition (Prop. 2.9, p.138), divisors and torsion, the Risch equation on curves. Not the transcendental algorithm. | Local copy (not committed); paywalled (JSC) |
+| Bronstein (2007), *Structure theorems for parallel integration* | Darboux-polynomial structure theorems behind Risch–Norman (Thms 1–4, pp.761–768); parallel integration is still heuristic (no degree bound, p.758). | Local copy (not committed); paywalled (JSC) |
 | Bronstein (2005, 2nd ed.; 1st ed. 1997), *Symbolic Integration I* | The standard textbook. Ch. 5 = Risch, Ch. 6 = Risch differential equation. | Paywalled |
 | Bronstein (1998), *Symbolic Integration Tutorial* | The fastest technical overview. | Local PDF |
 | Davenport (1981), *On the Integration of Algebraic Functions* | First book on the algebraic case. | Paywalled |
@@ -133,9 +145,9 @@ These are in `../sources/` on the maintainer's machine only (see
 - For the **first Lean milestone**, read Rosenlicht (1972) and Churchill
   (2006), then formalize Liouville's theorem. Keep Risch (1969) open for the
   precise definition of "elementary tower".
-- For the **algorithm**, follow Bronstein (1990) and the tutorial; use
-  Bronstein's book for the proofs and Trager's thesis for the algebraic
-  case.
+- For the **transcendental algorithm** (v1), follow Bronstein's book and
+  the tutorial. For the **algebraic case**, read Trager's thesis, then
+  Bronstein (1990) for mixed algebraic–transcendental towers.
 - For the **negative results**, read Richardson (1968) and Chow (1999)
   before promising a total decision procedure.
 - For **state-of-the-art claims**, cite the FriCAS wiki, the Wolfram blog,

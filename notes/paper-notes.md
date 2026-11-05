@@ -28,16 +28,31 @@ assumption explicit. Citations use the printed page numbers of the edition liste
   form). The parametric logarithmic derivative problem of §7.3 ((7.37), p.250) allows any
   nonzero integer multiple, i.e. logarithmic derivatives of radicals. That is the form the
   heuristic (p.253) addresses: its specification is `nf = Dv/v + m·Dθ/θ` with `n ≠ 0`. The
-  two differ: for `f = exp(x/2 + e⁻ˣ)` the radical form is solvable (with `n = 2`), the element
-  form is not, and `∫ f` is not elementary. So "∫ f elementary iff the cited instance is
+  two differ: for `f = exp(x/2 + e⁻ˣ)` the (7.37) radical form is solvable (with `n = 2`), the
+  element form is not, and `∫ f` is not elementary. So "∫ f elementary iff the cited instance is
   solvable" is false with the radical form. This is machine-checked in
   `Test/UnknownIffControl.lean`. The formalization states the `unknown` guarantee with the
   element form (ADR 0005, P7.5 §10–11).
+  - Bronstein (1990) asks the question at the same site in a third form (Def. 3.2, p.160, image
+    checked): "If `∫u` is elementary over `k`, and `exp(∫u) = vθ^m` where `m ∈ ℤ` and `v ∈ k̄`",
+    for the special-place bound of the Risch equation on curves (Prop. 3.4 (iii), p.161). Since
+    `v ∈ k̄`, this is the **integer-`m` radical form** `N·(u − m·η) = Dz/z`, `z ∈ k*`. It coincides
+    with the element form only over `k̄`. On `exp(x/2 + e⁻ˣ)` it is unsolvable, like the element
+    form (`integer_m_radical_unsolvable`); `structure-theorems-scope.md` §6 compares the three
+    forms. [Source: `sources/bronstein-1990.pdf`.]
 - **§7.3's parametric logarithmic derivative algorithm is a heuristic.** Bronstein titles it
   "Heuristic" (p.253) and says the method "is not a complete algorithm" (p.251). The
   exponential case of the Risch differential equation needs it. So the formalization claims
   totality only for logarithmic towers, and on exponential towers it returns `unknown`, with a
   precise guarantee, when the heuristic fails.
+  - **Bronstein's earlier view was stronger.** In 1990 he claimed the question, in the integer-`m`
+    radical form of Def. 3.2, "can be computed by integrating `u`" (p.160), with no further
+    argument. The 2005 book calls its method a heuristic (pp.251, 253). That the book revises the
+    1990 claim is our inference; no text by Bronstein comments on the change. [Source: `sources/bronstein-1990.pdf`
+    p.160; `r1-parametric-logderiv.md`, Follow-ups 2.]
+  - Bronstein (2007, *JSC* 42) does not return to it: its parallel method never meets the RDE, and
+    the paper calls parallel integration "currently heuristic" (p.758). [Source:
+    `sources/bronstein-2007-parallel.pdf`.]
 - **Thm 5.5.2's proof (p.145) asserts that `Const(E)` is finitely generated without proof**
   ("Write … `Const(E) = C(a₁, …, a_m)` for some constants"). This is an omitted standard
   argument, not a gap; an independent review sketched it. The formalization avoids it by
@@ -61,6 +76,11 @@ assumption explicit. Citations use the printed page numbers of the edition liste
   The formalization sends every `m ≤ 0` case to the degree-0 branch and hands a constant
   remainder back to `k` (with `b₀ = 0` when `b = 0`). `noCancel2_spec` is proved for the
   corrected version (`Risch/Rde/NoCancel.lean`).
+
+  Bronstein (2007) does not discuss the RDE or NoCancel2. It does use a natural nonlinear monomial
+  with `δ(t) = 2` and no special polynomials: `Dt = x − t²` over `ℚ(x)` (Example 2, p.766, via
+  "Bronstein, 1997, Theorem 3.4.3", the first edition as cited there). Our observation: that field is a candidate for further `δ ≥ 2` tests if
+  any are wanted. [Source: `sources/bronstein-2007-parallel.pdf` p.766.]
 
   **Comparison with FriCAS** (side check, 2026-11-02; `~/scratch/fricas-nc2/REPORT.md`):
   - **Current FriCAS (1.3.11)** integrates the corner inputs correctly, but this says nothing about
