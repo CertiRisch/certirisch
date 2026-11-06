@@ -18,7 +18,7 @@ is `Δ` on polynomials (Bronstein SI-I Def. 3.4.2, p.92).
   `exists_eq_algebraMap_of_deriv_mul` is the case `K` constant, `t′ = 1`.
 * `valuation_logDeriv_sub_le_one`: `u′/u − e·p′/p` has no pole at `p`, where
   `e` is the order of `u` at `p`; so (`p` normal) `u′/u` has at most a
-  simple pole there (Bronstein SI-I Cor. 4.4.2, p.120).
+  simple pole there (Bronstein SI-I Cor. 4.4.2, p.122).
 * `eq_algebraMap_num_of_valuation_le_one`: no pole anywhere ⇒ polynomial.
 
 This replaces the "partial-fraction uniqueness" item of ADR 0004 T5: the
@@ -178,7 +178,7 @@ theorem valuation_deriv_of_pole [CharZero K] (hn : ¬ p ∣ Differential.implici
   congr 1
   ring
 
-/-- **Logarithmic derivatives** (Bronstein SI-I Cor. 4.4.2, p.120): if
+/-- **Logarithmic derivatives** (Bronstein SI-I Cor. 4.4.2, p.122): if
 `ν u = exp (-e)`, then `u′/u − e·p′/p` has no pole at `p`. -/
 theorem valuation_logDeriv_sub_le_one {u : RatFunc K} (hu : u ≠ 0) {e : ℤ}
     (he : ν u = exp (-e)) :
