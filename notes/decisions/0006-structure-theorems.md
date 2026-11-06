@@ -596,6 +596,9 @@ statements needs a new sign-off.
   (`todo`) to the landed names (S6, S7, S6b and S1–S3), with status.
 - The docstring of `Risch/Tower/RegularIff.lean` (line 17).
 - A4 steps 6–7: the switch (A3's fates), the two rule 14 flips, and the corpus `checkTower` run.
+- **README update** (lead, 2026-11-06): regularity is no longer assumed; `risch` answers
+  `invalidTower` (with the new constant) on an irregular tower; performance as measured at the
+  switch (corpus runtimes before and after, kernel examples).
 - **Refactor T8** (`exists_liouville_form_exp`, `Risch/Monomial/Liouville.lean`) onto
   `mem_range_of_liouville_eq_exp` (`Risch/Structure/ExpModel.lean`, T0), removing the duplicated
   ~60 lines of its proof (lead, 2026-11-06, after T0).
@@ -809,6 +812,64 @@ switch, as instructed).**
 - **Next (not started):** H1–H7 and the switch (A3's fates, the rule 14 flips, the corpus run),
   then the landing checklist; landing Part A gets a gating top-level review (rule 10) before
   anything merges to `main` (lead, 2026-11-06).
+
+**The statement check's two known gaps** (lead, 2026-11-06). `Test/Adr6Statements.lean` with
+`scripts/test_adr6_statements.py` does **not** detect:
+1. **a change of binder kind** (`{n : ℕ}` vs `(n : ℕ)`, or `[inst]` vs `(inst)`): `rfl` on the two
+   types ignores binder info, and the applied proof still elaborates;
+2. **docstring changes**: only statement texts are copied and compared (the stage statements'
+   docstrings already differ, by the lead's optional `hN`/`hreg` remarks).
+
+**H1–H7 proved before the switch** (2026-11-06, `a1c1ca0`): all seven, from S6, S7 and the v1
+headlines, with one helper, `risch_ne_invalidTower` (no branch of `risch'` produces
+`invalidTower`). **All 29 statements of Appendices A and C are now proved**: 28 depend on
+`propext`, `Classical.choice`, `Quot.sound` only, `denL_pos` on `propext`, `Quot.sound`;
+`check_lemma_map.py` passes (71 signed-off statements checked).
+
+### The switch needs two signed-off texts changed (stop trigger; for sign-off)
+
+A3 says that at the switch `risch` becomes `rischV`. Two signed-off texts cannot survive that
+literally:
+1. **D4, `rischV`'s regular branch is `risch T f`.** With `risch := rischV` this is circular. It
+   must call the unchecked run: **`| .regular => risch' T f`**. Before the switch `risch` is
+   `risch'` by `rfl` (`Risch/P11b/Switch.lean`), so the definition's *value* is unchanged; only
+   its text names the run directly.
+2. **H7, `rischV T f = risch T f`** would become `rischV T f = rischV T f`, true and empty. A3's own
+   fate table says `risch_eq_risch'` "becomes H7 (`= risch'` on regular towers)". Proposed text:
+   **`theorem rischV_eq_risch {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (f : Lvl n) :
+   rischV T f = risch' T f`**.
+
+**What else the switch does, all as A3 signed off** (no further text decisions, listed so the
+sign-off covers the exact form):
+- `def risch` moves out of `Risch/P11b/Switch.lean` into a new module after `Risch/Structure/`
+  (it needs `checkTower`): `def risch {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f :=
+  rischV T f`.
+- **Restated without `hreg`** (the v1 text with `(hreg : IsRegularTower T)` deleted, nothing
+  else): `risch_sound` (from H1), `risch_ne_internal` (H3), `risch_ne_unknown_of_logTower` (H4),
+  `risch_unknown_sound` (H5), `Exp.risch_unknown_iff` (H6). `Test/ExitStatements.lean`'s copies of
+  `risch_unknown_iff` **and** `risch_unknown_sound` change with them (A3 names only the first; the
+  file holds both).
+- **Kept with their texts:** `risch_correct`, `risch_correct_logTower` (with `hreg`; Q2),
+  `Exp.risch_cited_undecided`, `Exp.risch_unknown_local_imp`, `Exp.risch_unknown_local_iff`.
+- **Lemmas:** `risch_eq_rischP11a` gains `hreg`; `risch_eq_risch'` becomes
+  `(hreg : IsRegularTower T) → risch T f = risch' T f` (no longer `rfl`).
+- **Callers whose proofs pass `hreg`** to the restated headlines lose that argument (proofs only):
+  `Test/IrregularTower.lean`, `Test/Kernel/ExitExamples.lean`, `Test/LocalIffPositive.lean`,
+  `Test/P10cAccept.lean`, `Test/P10cProducer.lean`, `Test/P10cTotality.lean`, `Test/Realization.lean`,
+  `Test/UnknownIffExample.lean` (to be checked file by file).
+- **The two recorded flips** (`Test/IrregularTower.lean`'s last `#guard`, `Scripts/SlowTests.lean`
+  line 140): `notElementary` to `invalidTower`.
+
+**Baselines before the switch** (2026-11-06, `structure-descent` at `a1c1ca0`, where `risch` is
+still `risch'`; machine load about 0.9):
+- **Corpus** (`~/scratch/adr6/corpus/before.json`; script `~/scratch/adr6/corpus/time_corpus.py`:
+  the compiled runner per entry under `proclimit`, 120 s, 4 GB, sequential; the full JSON answer of
+  each entry is kept for an exact comparison): 170 answered, 2 at the 120 s limit (S-issue23948,
+  S-hexp-logx2, both in `notes/p14-slow-inputs.md`); 612 s in total. Slowest answered: R-exp-1161
+  91 s, H-nested-exp 76 s, R-exp-1198 72 s, R-exp-1128 44 s, H-unknown-T4 40 s.
+- **Kernel examples** (`Test/Kernel/ExitExamples.lean`, `lake env lean` under `proclimit`, 20 GB):
+  exit 0, **84 s, 12.6 GB peak** (the suite's figure is about 85 s and 13 GB). Its towers have one
+  level, where the v3 review measured `decide +kernel` of `checkTower` at about 2 s.
 
 ## Review
 
