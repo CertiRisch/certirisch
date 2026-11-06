@@ -13,7 +13,7 @@ Fresh-context review: see "Review".
 
 ## Context
 
-v1 (ADR 0005; the Phase 3 release, merge `2887824`, tagged `v1.0` once CI is green there)
+v1 (ADR 0005; the Phase 3 release, tag `v1.0` at merge `2887824`, CI run 42149563326 green)
 proves `risch` correct on **regular** towers and assumes regularity. On
 an irregular tower it can answer wrongly. Example: on `ℚ(x)(log x)(log x²)`, where
 `κ = t₂ − 2t₁` is a new constant, it answers `notElementary` for `κ/(x+1)`, whose integral
