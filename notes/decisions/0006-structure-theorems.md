@@ -1,7 +1,8 @@
 # ADR 0006: the structure theorems (Bronstein Ch. 9): the tower check, then the `unknown` gap
 
 **Date:** 2026-11-05
-**Status:** **draft v1, for sign-off.** Nothing is signed off. The Lean draft is
+**Status:** **draft v2, for sign-off** (v1 reviewed; v2 has the review's resolutions,
+"Review"). Nothing is signed off. The Lean draft is
 `~/scratch/adr6/Draft.lean`; it compiles, and its 40 `#guard` controls pass. The statements end in
 `sorry`. Inputs:
 - the scoping note `notes/research/structure-theorems-scope.md`;
@@ -12,7 +13,8 @@ Fresh-context review: see "Review".
 
 ## Context
 
-v1 (ADR 0005, tag `v1.0`) proves `risch` correct on **regular** towers and assumes regularity. On
+v1 (ADR 0005; the Phase 3 release, merge `2887824`, tagged `v1.0` once CI is green there)
+proves `risch` correct on **regular** towers and assumes regularity. On
 an irregular tower it can answer wrongly. Example: on `ℚ(x)(log x)(log x²)`, where
 `κ = t₂ − 2t₁` is a new constant, it answers `notElementary` for `κ/(x+1)`, whose integral
 `κ·log(x+1)` is elementary (`Test/IrregularTower.lean`).
@@ -69,6 +71,16 @@ over a level `k` already found regular:
 - **`exp b`** is irregular iff `b′ ∈ span_ℚ{wᵢ}` (Cor. 9.3.1 (ii) with Thm 5.1.2).
   - With `N` the common denominator of `r`, `z = ∏ ρᵢ^{N rᵢ}` has `N·b′ = z′/z`.
   - So `t^N/z` is the new constant.
+  - *v2 (review L-2): the exp branch is faster.* On the review's 3-level control
+    (`exp x, exp x², exp(−x/3 + 2x²/5)`, `N = 15`), v1's `checkTower` took 304 s. Profiling found
+    two causes, and v2 removes both. `checkTower` there now takes **10.5 s**, and the review's own
+    check that the witness is a constant (`D a = 0`, `a ≠ 0`, decided at the top) passes:
+    - **Deciding `D(t^N/z) = 0` at the top level.** v2 decides `N·b′ = z′/z` one level down;
+      S0c turns that into `D a = 0`.
+    - **Building `t^N` with `Frac` powers** (229 s alone at level 3: each product re-normalizes).
+      v2 builds the witness directly as the polynomial `z⁻¹·X^N` over denominator 1
+      (`expWitness`), which is reduced by construction (obligation `RatFn.ofPoly_isReduced`), and
+      S0d states that it equals `t^N/z`.
 
 Span membership (`spanQ`) uses no derivation:
 - clear denominators level by level (P11b's `coeffRows`);
@@ -76,8 +88,9 @@ Span membership (`spanQ`) uses no derivation:
 - solve exactly over ℚ (`Linear.solveArr`, with a solution or an inconsistency vector).
 
 The two directions rest on different things:
-- **The "irregular" answer** is sound by arithmetic alone. The new constant is checked
-  (`D a = 0` is decided), and its irrationality follows from the transcendence of `t`.
+- **The "irregular" answer** is sound by arithmetic alone. Its defining identity is decided:
+  `D v = u′/u` (log), or `N·b′ = z′/z` with `z ≠ 0` (exp, then S0c; v2). Its irrationality
+  follows from the transcendence of `t`.
 - **The "regular" answer** needs Cor. 9.3.1 (S2, S3), i.e. Thm 9.3.1.
 
 This replaces ADR 0005 D4's plan (Lemma 7.1.2 then linear algebra) with a simpler exact system.
@@ -87,11 +100,28 @@ witnessed `relation`, `failed`; S7 says `failed` never happens).
 **A3. `risch` gains the check; the headlines lose `IsRegularTower`.**
 - `rischV T f` answers `invalidTower w` from `checkTower`, and otherwise `risch T f`.
 - On regular towers it **is** `risch` (H7), so every v1 theorem carries over.
-- At the switch (as `risch := risch'` in P11b), `risch` becomes `rischV`, and the signed-off v1
-  headlines are restated without `hreg` (H1–H6). This needs sign-off: they are headline
-  statements.
-- `risch_correct` keeps `IsRegularTower` for its realization-existence half: realizations are
-  constructed only for regular towers.
+- At the switch (as `risch := risch'` in P11b), `risch` becomes `rischV`. **Every** headline and
+  helper on `risch` in `Risch/P11b/Switch.lean` then gets the fate below (review M-1). The fates
+  need sign-off, because these are headline statements.
+
+  | declaration (on `main` at `2887824`) | fate at the switch |
+  |---|---|
+  | `risch_sound` | **restated without `hreg`** (H1) |
+  | `risch_ne_internal` | **restated without `hreg`** (H3) |
+  | `risch_ne_unknown_of_logTower` | **restated without `hreg`** (H4) |
+  | `risch_unknown_sound` | **restated without `hreg`** (H5) |
+  | `Exp.risch_unknown_iff` | **restated without `hreg`** (H6). `Test/ExitStatements.lean`'s copy changes with it |
+  | `risch_correct` | **kept** with `hreg`: realizations are built only for regular towers. Re-proved from H1 and `exists_realization` |
+  | `risch_correct_logTower` | **kept** with `hreg`, for the same reason. Re-proved from H1, H4 and `exists_realization` |
+  | `Exp.risch_cited_undecided` | **kept** unchanged (it has no `hreg`). Re-proved: `invalidTower ≠ unknown`, then the old proof |
+  | `Exp.risch_unknown_local_imp`, `_local_iff` | **kept** unchanged (they already take `hT` and `hreg`). Re-proved through `risch_eq_rischP11a`, which gains `hreg` |
+  | `risch_eq_rischP11a` (a lemma) | **gains `hreg`**. Without it, it is false after the switch: on `log x, log x²` (`IsLogBelowExp`), `rischP11a` answers `notElementary` and `risch` answers `invalidTower` |
+  | `risch_eq_risch'` (a lemma, `rfl`) | **becomes** H7 (`= risch'` on regular towers); no longer `rfl` |
+  | the new H2 (`invalidTower` iff not regular) | new |
+
+  Tests that evaluate `risch` now also run `checkTower`. On the kernel examples' 1-level towers,
+  `decide +kernel` of `checkTower` took 0.28 s and 0.37 s (review M-1, measured). The exit
+  examples are re-measured at the switch.
 
 **A4. Order.**
 1. This sign-off.
@@ -100,13 +130,16 @@ witnessed `relation`, `failed`; S7 says `failed` never happens).
 4. S2/S3.
 5. S6/S6a/S7.
 6. The switch and H1–H7.
-7. Flip `Test/IrregularTower.lean` (below).
+7. Flip `Test/IrregularTower.lean` and `Scripts/SlowTests.lean` (below). Run `checkTower` over
+   every tower of `corpus/explog.json`: all 172 are expected regular (review I-3, by
+   inspection), so there should be no flips.
 8. Tag the regularity milestone.
 
 Part B starts with its spike (below) and can run after step 1, in parallel.
 
-**Changed test expectation (rule 14), when the switch lands.** `Test/IrregularTower.lean`'s last
-`#guard`, `risch T2 (κ/(x+1))`:
+**Changed test expectations (rule 14), when the switch lands.** Two, on the same input. The first is
+`Test/IrregularTower.lean`'s last `#guard`; the second is the `irregular` entry of the opt-in tool
+`Scripts/SlowTests.lean` (line 140; review L-1). Both evaluate `risch T2 (κ/(x+1))`:
 - old: `"notElementary"`, a wrong answer on an irregular tower, documented as such;
 - new: `"invalidTower"`, with the witness `t₂ − 2t₁`;
 - why: this is the test's own stated acceptance criterion for P7.
@@ -119,7 +152,7 @@ This is not an `integral` ↔ `notElementary` flip.
 |---|---|---|---|
 | D1 | `Tower.theta`, `Tower.rad`, `Tower.w` | per step `i`, lifted to the top: `θᵢ` (`tᵢ` for `log u`, `b` for `exp b`), `ρᵢ` (`u` / `tᵢ`), `wᵢ` (`u′/u` / `b′`); Bronstein (9.6)–(9.7), p.282 | `TL.w 0 = 1/x`, `TE.w 0 = 1`, `θ` values; `D θ₀ = w₀`, `D ρ₀ = w₀ ρ₀` |
 | D2 | `flatQ`, `spanQ`, `combQ` | exact ℚ-span membership in `Lvl k` | `2/x ∈ span{1/x}` (`r = 2`); `1/(x+1)`, `1`, `2x` not in it; `0` in it (`r = 0`); the empty family |
-| D3 | `TowerCheck`, `TowerRelation.up`, `denL`, `radProd`, `stepCheck`, `checkTower` | the bottom-up check with witnesses | §"Checklist" item 2 |
+| D3 | `TowerCheck`, `TowerRelation.up`, `denL`, `radProd`, `expWitness`, `stepCheck`, `checkTower` | the bottom-up check with witnesses. v2: the exp case decides `N·b′ = z′/z` one level down, and builds `t^N/z` as a polynomial (L-2) | §"Checklist" item 2 |
 | D4 | `rischV` | `invalidTower` from the check, else `risch` | the path test |
 
 ## Statements for sign-off (Appendix A)
@@ -127,6 +160,8 @@ This is not an `integral` ↔ `notElementary` flip.
 | id | statement | source |
 |---|---|---|
 | S0a, S0b | `T.D (θᵢ) = wᵢ`; `ρᵢ ≠ 0`, `D ρᵢ = wᵢ ρᵢ` | (9.6)–(9.7) |
+| S0c `D_expWitness_eq_zero` | `N·b′ = z′/z`, `z ≠ 0` ⇒ `D(expWitness N z) = 0` in `T.snoc (exp b)` (v2) | — |
+| S0d `expWitness_eq` | `z ≠ 0` ⇒ `expWitness N z = t^N/up z` (v2) | — |
 | **S1** `structure_radical` | regular `T`, `N ≠ 0`, `u ≠ 0`, `N·Dv = Du/u` ⇒ `∃ r q, v + Σ rᵢθᵢ = q` | Thm 9.3.1, p.283, with `C = ℚ` |
 | S2 `logDeriv_isDeriv_iff` | regular `T`: `(∃ v, Dv = u′/u) ↔ ∃ r, u′/u = Σ rᵢwᵢ` | Cor. 9.3.1 (i), p.284 |
 | S3 `deriv_isLogDerivRadical_iff` | regular `T`: `IsLogDerivRadical (D b) ↔ ∃ r, D b = Σ rᵢwᵢ` | Cor. 9.3.1 (ii), p.284 |
@@ -135,16 +170,17 @@ This is not an `integral` ↔ `notElementary` flip.
 | S6a `stepCheck_spec` | regular `T`: `regular ↔ IsRegularTower (T.snoc s)`, and never `failed` | Thms 5.1.1–5.1.2 with S2/S3 |
 | S6 `checkTower_regular_iff` | `checkTower T = .regular ↔ IsRegularTower T` (ADR 0005 D4's stub) | — |
 | S7 `checkTower_ne_failed` | never `failed` | — |
-| H1 `rischV_sound` | every answer holds in every realization, **any tower** | was `risch_sound` (+`hreg`) |
+| H1 `rischV_sound` | every answer holds in every realization, **any tower** | was `risch_sound` (+`hreg`). For the other headlines on `risch`, see A3's table |
 | H2 `rischV_invalidTower_iff` | `invalidTower` iff not regular | new |
 | H3 `rischV_ne_internal` | never `notYetImplemented`/`internalError`, any tower | was `risch_ne_internal` (+`hreg`) |
 | H4 `rischV_ne_unknown_of_logTower` | never `unknown` on log towers | was (+`hreg`) |
 | H5, H6 | `risch_unknown_sound`, `risch_unknown_iff` without `hreg` | were (+`hreg`) |
 | H7 `rischV_eq_risch` | on regular towers `rischV = risch` | new |
 
-**Proof obligations inside definitions.** `stepCheck`'s exp case proves `not_rat`: `t^N = up(q·z)`
-is impossible for `N ≠ 0`. That is `t_zpow_ne_up`, now `private` in
-`Risch/Tower/RegularIff.lean`; it will be made public. The draft has `sorry` there.
+**Proof obligations inside definitions** (`sorry` in the draft):
+- `stepCheck`'s exp case proves `not_rat`: `t^N = up(q·z)` is impossible for `N ≠ 0`. That is
+  `t_zpow_ne_up`, now `private` in `Risch/Tower/RegularIff.lean`; it will be made public. With S0d.
+- `expWitness` needs `RatFn.ofPoly_isReduced` (a polynomial over `1` is reduced).
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v1
 
@@ -157,9 +193,9 @@ and checked.
 | `stepCheck` | `T`, `s` (from `T`) | problem data |
 | `spanQ` | `g = T.w`, `f = u′/u` or `b′` | computed from `T` by the run |
 | `flatQ` | the family `Fin.snoc g f` | computed |
-| span witness `r` | from `solveArr` | witness: re-checked (log: `D v = u′/u` decided; exp: `D a = 0` decided) |
-| `N`, `z`, `a` | from `r`, `T.rad` | computed from the witness; `z ≠ 0` and `D a = 0` decided |
-| inconsistency vector (`spanQ = none`) | from `solveArr` | witness: `solve_spec`'s `y·A = 0 ∧ y·b ≠ 0` (S5) |
+| span witness `r` | from `solveArr` | witness: re-checked (log: `D v = u′/u` decided; exp: `N·b′ = z′/z` decided, v2) |
+| `N`, `z`, `a` | from `r`, `T.rad` | computed from the witness; `z ≠ 0` and `N·b′ = z′/z` decided |
+| inconsistency vector (`spanQ = none`) | from `solveArr` | **discarded at run time** (review I-1). A `regular` answer has no run-time certificate: it rests on the proved `solve_spec` (S5) and on S1–S3. Nothing is supplied, so rule 9c holds. Keeping `y` and checking `y·A = 0 ∧ y·b ≠ 0` is an option for the implementation |
 | `rischV` | `T`, `f` | problem data |
 | `TowerRelation` (output) | `a` with proofs | witness |
 
@@ -218,10 +254,10 @@ End-to-end path tests (`#guard`, through the actual run):
 |---|---|
 | log step: `spanQ = some r` but `D(Σ rᵢθᵢ) ≠ u′/u` (`failed`) | `spanQ_spec`, `Tower.D_theta`, `stepCheck_spec` |
 | exp step: `z = 0` (`failed`) | `Tower.rad_spec`, `stepCheck_spec` |
-| exp step: `D(t^N/z) ≠ 0` (`failed`) | `spanQ_spec`, `Tower.rad_spec`, `stepCheck_spec` |
+| exp step: `N·b′ ≠ z′/z` (`failed`; v2) | `spanQ_spec`, `Tower.rad_spec`, `stepCheck_spec`, `D_expWitness_eq_zero` |
 | a `failed` below propagates up | `checkTower_ne_failed` |
 | `rischV` answers `internalError` from the check | `checkTower_ne_failed`, `rischV_ne_internal` |
-| `regular` on an irregular step (completeness of the check) | `logDeriv_isDeriv_iff`, `deriv_isLogDerivRadical_iff`, `structure_radical` |
+| `regular` on an irregular step (completeness of the check) | `spanQ_spec` (its none half), `logDeriv_isDeriv_iff`, `deriv_isLogDerivRadical_iff`, `structure_radical`, `IsRegularTower.snoc_log_iff`, `IsRegularTower.snoc_exp_iff` (review L-4) |
 | `relation` on a regular tower | `checkTower_regular_iff` |
 
 Checker output: see "Checklist outputs".
@@ -267,6 +303,11 @@ holds for questions arising from integration, as Bronstein asserts on p.255 with
   4. Prototype the oracle at this site as `risch` one level down plus `spanQ`, decide the
      corpus's `H-unknown-T4` (whose question is proved unsolvable), and check soundness on the
      three inputs.
+- **The recursion has an undecided exit** (review I-5). One level down, `risch` may itself answer
+  `unknown`. The spike must say how B1 handles it: strong recursion on the level, as in scoping
+  note §6, or leaving that question `undecided`.
+- **Root sums bring constants beyond `ℚ`**, which Part A's descent does not cover (descent review
+  I-2, this review I-5). Item 1 below must handle them.
 - **Exit criteria.**
   - **B1 goes ahead** if (1)–(4) all hold: the theorem is stated and source-checked, the three
     inputs answer as required, form (3) is settled, and the prototype decides `H-unknown-T4` as
@@ -275,6 +316,12 @@ holds for questions arising from integration, as Bronstein asserts on p.255 with
 - **Estimate:** 1–2 weeks (guess).
 
 **Decision requested later:** B1, B2, B3 or B4, after the spike, as its own sign-off.
+
+**Design notes from the review (I-4).**
+- `rischV` refuses the whole input when any level is irregular, even when `f` lies in a regular
+  prefix. This is intended: the descriptor is invalid.
+- B1's recursive integration one level down should call `risch`, not `rischV`, so as not to
+  re-run the check.
 
 ## Estimates
 
@@ -310,14 +357,20 @@ this draft. The executable check (D1–D4, about 200 lines) already exists in th
 
 ## Review
 
-A fresh-context review of this ADR and `~/scratch/adr6/Draft.lean`: see
-`notes/reviews/` (added after the review).
+A fresh-context review of draft v1 (`notes/reviews/2026-11-05-adr0006.md`, verbatim with
+resolutions) found no High finding. It found **one Medium**: M-1, the switch's full list of
+headlines, now in A3. It also found four Low (L-1 to L-4, all fixed; L-2 by a definition change in
+v2) and five Info. Its verdict: D1–D4 and S0–S7 are right to sign off. It found no counterexample,
+and 33 of its 35 adversarial `#guard`s ran and passed; 2 were not run for cost.
 
 ## Checklist outputs
 
-Run 2026-11-05 on draft v1:
-- `lake env lean ~/scratch/adr6/Draft.lean`: exit 0, 0 errors. All 40 `#guard`s pass. The
-  warnings are the 18 `sorry` declarations (the statements, and `stepCheck`'s `not_rat`).
+Run 2026-11-05 on draft v2 (v1: 18 `sorry` declarations, the same 40 guards passing):
+- `lake env lean ~/scratch/adr6/Draft.lean`: exit 0, 0 errors. All 40 `#guard`s pass,
+  including the exact witness values. The warnings are the 21 `sorry` declarations: the
+  statements, `stepCheck`'s `not_rat`, `RatFn.ofPoly_isReduced`, and `expWitness` through it.
+- The review's slow control on v2 (`~/scratch/adr6/l2/SlowV2.lean`): `checkTower` 10.5 s
+  (v1: 304 s); the review's `isConst` check passes in 37.6 s.
 - `python3 scripts/check_failure_sites.py notes/decisions/0006-structure-theorems.md --section
   "Pre-sign-off checklist" --draft ~/scratch/adr6/Draft.lean`:
 
@@ -325,13 +378,16 @@ Run 2026-11-05 on draft v1:
   failure-site check passed (7 rows, draft /home/claude/scratch/adr6/Draft.lean)
   ```
 
-## Appendix A: the Lean draft v1 (`~/scratch/adr6/Draft.lean`, verbatim)
+## Appendix A: the Lean draft v2 (`~/scratch/adr6/Draft.lean`, verbatim)
+
+v1, which the review read, is `~/scratch/adr6/Draft_v1.lean`. v2 differs in `stepCheck`'s exp
+branch and in the new `RatFn.ofPoly_isReduced`, `expWitness`, S0c and S0d.
 
 ```lean
 import Risch
 
 /-!
-# ADR 0006 draft v1: the tower-regularity check (Bronstein Ch. 9 by tower descent)
+# ADR 0006 draft v2: the tower-regularity check (Bronstein Ch. 9 by tower descent)
 
 Scratch draft for sign-off. Definitions are executable and tested below. Statements end in
 `sorry`. Nothing here is on `main`.
@@ -425,6 +481,26 @@ theorem denL_pos {m : ℕ} (r : Fin m → ℚ) : 0 < denL r := by
 /-- `∏ ρⱼ^{eⱼ}` with integer exponents. -/
 def radProd {k m : ℕ} (e : Fin m → ℤ) (ρ : Fin m → Lvl k) : Lvl k := ∏ j, ρ j ^ e j
 
+/-- A polynomial over denominator `1` is reduced (obligation; `sorry` in the draft). -/
+theorem RatFn.ofPoly_isReduced {K : Type} [Field K] [DecidableEq K] (p : Poly K) :
+    (RatFn.ofPoly p).IsReduced := sorry
+
+/-- **The exp witness `tᴺ/z`, built as the polynomial `z⁻¹·Xᴺ`** (review L-2: `Frac` powers
+normalize at every product; building `t¹⁵` at level 3 that way took 229 s, this takes about 6 s). -/
+def expWitness {k : ℕ} (N : ℕ) (z : Lvl k) : Lvl (k + 1) :=
+  toL (⟨RatFn.ofPoly (CompPoly.CPolynomial.monomial N z⁻¹), RatFn.ofPoly_isReduced _⟩ :
+    Frac (Lvl k))
+
+/-- **S0d.** The witness is `tᴺ/z`. -/
+theorem expWitness_eq {k : ℕ} (N : ℕ) (z : Lvl k) (hz : z ≠ 0) :
+    expWitness N z = Lvl.t k ^ N / Lvl.up z := sorry
+
+/-- **S0c.** If `N·b′ = z′/z` one level down, then `tᴺ/z` is a constant of `T.snoc (exp b)`.
+(Used inside `stepCheck`; review L-2.) -/
+theorem D_expWitness_eq_zero {k : ℕ} (T : Tower k) (b : Lvl k) (N : ℕ) (z : Lvl k) (hz : z ≠ 0)
+    (h : ((N : ℤ) : Lvl k) * T.D b = T.D z / z) :
+    (T.snoc (.exp b)).D (expWitness N z) = 0 := sorry
+
 /-- **D3, one step**, on a tower already known to be regular: is `T.snoc s` regular? -/
 def stepCheck {k : ℕ} (T : Tower k) : (s : Step k) → TowerCheck (T.snoc s)
   | .log u hu =>
@@ -446,11 +522,13 @@ def stepCheck {k : ℕ} (T : Tower k) : (s : Step k) → TowerCheck (T.snoc s)
       let N : ℕ := denL r
       let z := radProd (fun j => ((N : ℚ) * r j).num) T.rad
       if hz : z ≠ 0 then
-        let a := Lvl.t k ^ N / Lvl.up z
-        if h : (T.snoc (.exp b)).D a = 0 then
+        -- the identity `N·b′ = z′/z` is decided one level down (review L-2: deciding
+        -- `D(tᴺ/z) = 0` at the top level took 304 s on a 3-level control); S0c turns it into
+        -- `D(tᴺ/z) = 0`
+        if h : ((N : ℤ) : Lvl k) * T.D b = T.D z / z then
           .relation
-            { a := a
-              deriv_eq := h
+            { a := expWitness N z
+              deriv_eq := D_expWitness_eq_zero T b N z hz h
               -- `tᴺ = up (q·z)` is impossible for `N ≠ 0` (transcendence of `t`)
               not_rat := sorry }
         else .failed
