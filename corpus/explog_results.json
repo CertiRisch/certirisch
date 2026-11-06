@@ -119,7 +119,7 @@
   "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
   "expected": "integral",
   "strength": "verified",
-  "tower": "t1 = log(x); t2 = x*exp(x)",
+  "tower": "t1 = log(x); t2 = exp(t1 + x)",
   "f": "x*exp(x)",
   "ours": {
    "id": "H-exp-x-plus-logx",
@@ -144,7 +144,7 @@
   "source": "hand-written edge case (PLAN.md \u00a76, Corpus); e^x/x as in Bronstein Example 6.1.1, p.186",
   "expected": "notElementary",
   "strength": "source",
-  "tower": "t1 = log(x); t2 = x*exp(x)",
+  "tower": "t1 = log(x); t2 = exp(t1 + x)",
   "f": "exp(x)/x",
   "ours": {
    "id": "H-exp-x-plus-logx-ne",
@@ -164,7 +164,7 @@
   "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
   "expected": "integral",
   "strength": "verified",
-  "tower": "t1 = exp(x); t2 = exp(t0); t3 = exp(t1)",
+  "tower": "t1 = exp(x); t2 = exp(t1); t3 = exp(t2)",
   "f": "exp(x)*exp(exp(x))*exp(exp(exp(x)))",
   "ours": {
    "id": "H-nested-exp",
@@ -189,7 +189,7 @@
   "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
   "expected": "integral",
   "strength": "verified",
-  "tower": "t1 = log(x); t2 = log(t0)",
+  "tower": "t1 = log(x); t2 = log(t1)",
   "f": "1/(x*log(x)*log(log(x)))",
   "ours": {
    "id": "H-nested-log",
@@ -294,7 +294,7 @@
   "source": "Test/UnknownIffExample.lean: risch answers unknown citing one question (qT4); int_not_elementary proves the integral not elementary",
   "expected": "notElementary",
   "strength": "source",
-  "tower": "t1 = exp(x); t2 = exp(x**2); t3 = exp(x/2 - exp(x)*exp(-x**2)/(1 - 2*x))",
+  "tower": "t1 = exp(x); t2 = exp(x**2); t3 = exp(-t1/(t2*(1 - 2*x)) + x/2)",
   "f": "exp(x/2 - exp(x)*exp(-x**2)/(1 - 2*x))",
   "ours": {
    "id": "H-unknown-T4",
@@ -324,7 +324,7 @@
   "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
   "expected": "integral",
   "strength": "verified",
-  "tower": "t1 = exp(x); t2 = log(t0 + 1)",
+  "tower": "t1 = exp(x); t2 = log(t1 + 1)",
   "f": "exp(x)*log(exp(x) + 1)/(exp(x) + 1)",
   "ours": {
    "id": "H-log-over-exp",
@@ -349,7 +349,7 @@
   "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
   "expected": "notElementary",
   "strength": "presumed",
-  "tower": "t1 = exp(x); t2 = log(t0 + 1)",
+  "tower": "t1 = exp(x); t2 = log(t1 + 1)",
   "f": "log(exp(x) + 1)",
   "ours": {
    "id": "H-log-over-exp-ne",
@@ -484,7 +484,7 @@
   "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 278",
   "expected": "integral",
   "strength": "source",
-  "tower": "t1 = exp(x); t2 = exp(2*t0)",
+  "tower": "t1 = exp(x); t2 = exp(2*t1)",
   "f": "2*exp(x)*exp(2*exp(x))",
   "ours": {
    "id": "S-hexp-expexp",
@@ -509,7 +509,7 @@
   "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 282",
   "expected": "integral",
   "strength": "source",
-  "tower": "t1 = exp(x); t2 = exp(t0)",
+  "tower": "t1 = exp(x); t2 = exp(t1)",
   "f": "(27*x*exp(x) - 162*exp(x) - 27)*exp(exp(x))/(x - 6)**2",
   "ours": {
    "id": "S-hexp-e9",
@@ -692,7 +692,7 @@
   "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 399",
   "expected": "notElementary",
   "strength": "source",
-  "tower": "t1 = log(x); t2 = log(t0)",
+  "tower": "t1 = log(x); t2 = log(t1)",
   "f": "log(log(x))/log(x)",
   "ours": {
    "id": "S-prim-logloglog",
@@ -752,7 +752,7 @@
   "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 680",
   "expected": "notElementary",
   "strength": "source",
-  "tower": "t1 = exp(-x); t2 = log(t0*x + 1)",
+  "tower": "t1 = exp(-x); t2 = log(t1*x + 1)",
   "f": "log(x*exp(-x) + 1)",
   "ours": {
    "id": "S-ri-logxex",
@@ -847,7 +847,7 @@
   "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 713",
   "expected": "notElementary",
   "strength": "source",
-  "tower": "t1 = log(x); t2 = exp(t0*x)",
+  "tower": "t1 = log(x); t2 = exp(t1*x)",
   "f": "exp(x*log(x))*log(x)",
   "ours": {
    "id": "S-ne-xxlog",
@@ -867,7 +867,7 @@
   "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 719",
   "expected": "notElementary",
   "strength": "source",
-  "tower": "t1 = log(x); t2 = exp(t0*x)",
+  "tower": "t1 = log(x); t2 = exp(t1*x)",
   "f": "exp(x*log(x))",
   "ours": {
    "id": "S-ne-xx",
@@ -887,7 +887,7 @@
   "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 763",
   "expected": "integral",
   "strength": "verified",
-  "tower": "t1 = log(x); t2 = exp(x); t3 = log(-t0**2 - 2*t0*x + t1 - x**2 - x + 2)",
+  "tower": "t1 = log(x); t2 = exp(x); t3 = log(-t1**2 - 2*t1*x + t2 - x**2 - x + 2)",
   "f": "((4*x**6 - 42*x**5 + 144*x**4 - 108*x**3 - 324*x**2 + 486*x + (-2*x**5 + 24*x**4 - 108*x**3 + 216*x**2 - 162*x)*exp(x) + (4*x**5 - 44*x**4 + 168*x**3 - 216*x**2 - 108*x + 324)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2) + (-2*x**7 + 26*x**6 - 112*x**5 + 124*x**4 + 342*x**3 - 918*x**2 + 540*x + (-2*x**5 + 28*x**4 - 144*x**3 + 324*x**2 - 270*x)*log(x)**2 + (2*x**5 - 28*x**4 + 144*x**3 - 324*x**2 + 270*x)*exp(x) + (-4*x**6 + 56*x**5 - 288*x**4 + 648*x**3 - 540*x**2)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2)**2)/(2*x**2*exp(2*x)*log(x) - x*exp(3*x) + x*exp(2*x)*log(x)**2 + (x**3 + x**2 - 2*x)*exp(2*x))",
   "ours": {
    "outcome": "timeout",
@@ -2149,6 +2149,30 @@
   "triage": ""
  },
  {
+  "id": "R-exp-1128",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1128",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x); t2 = exp(t1)",
+  "f": "exp(x)/(exp(exp(x))/2 + exp(-exp(x))/2)",
+  "ours": {
+   "id": "R-exp-1128",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 45.43,
+   "rss_mb": 86
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(_z**2 + 1, Lambda(_i, _i*log(-_i + exp(-exp(x)))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
   "id": "R-exp-1129",
   "source": "Rubi test suite, 2.3 Exponential functions.m, line 1129",
   "expected": "integral",
@@ -2292,7 +2316,7 @@
   "source": "Rubi test suite, 2.3 Exponential functions.m, line 1161",
   "expected": "integral",
   "strength": "verified",
-  "tower": "t1 = log(x); t2 = exp(t0*x); t3 = exp(t1)",
+  "tower": "t1 = log(x); t2 = exp(t1*x); t3 = exp(t2)",
   "f": "x**(2*x)*(log(x) + 1)*exp(x**x)",
   "ours": {
    "id": "R-exp-1161",
@@ -2342,7 +2366,7 @@
   "source": "Rubi test suite, 2.3 Exponential functions.m, line 1163",
   "expected": "integral",
   "strength": "verified",
-  "tower": "t1 = log(x); t2 = exp(t0*(-2 - 1/x))",
+  "tower": "t1 = log(x); t2 = exp((-2*t1*x - t1)/x)",
   "f": "x**(-2 - 1/x)*(1 - log(x))",
   "ours": {
    "id": "R-exp-1163",
@@ -2549,7 +2573,7 @@
   "source": "Rubi test suite, 2.3 Exponential functions.m, line 1197",
   "expected": "integral",
   "strength": "verified",
-  "tower": "t1 = exp(x); t2 = exp(t0 + x)",
+  "tower": "t1 = exp(x); t2 = exp(t1 + x)",
   "f": "exp(x + exp(x))",
   "ours": {
    "id": "R-exp-1197",
@@ -2575,7 +2599,7 @@
   "source": "Rubi test suite, 2.3 Exponential functions.m, line 1198",
   "expected": "integral",
   "strength": "verified",
-  "tower": "t1 = exp(x); t2 = exp(t0); t3 = exp(t0 + t1 + x)",
+  "tower": "t1 = exp(x); t2 = exp(t1); t3 = exp(t1 + t2 + x)",
   "f": "exp(x + exp(x) + exp(exp(x)))",
   "ours": {
    "id": "R-exp-1198",
@@ -3265,7 +3289,7 @@
   "source": "Rubi test suite, 3.5 Logarithm functions.m, line 280",
   "expected": "integral",
   "strength": "verified",
-  "tower": "t1 = log(6*x); t2 = log(t0)",
+  "tower": "t1 = log(6*x); t2 = log(t1)",
   "f": "log(log(6*x))/(x*log(6*x))",
   "ours": {
    "id": "R-log-280",
@@ -3428,6 +3452,72 @@
   },
   "issues": [],
   "triage": ""
+ },
+ {
+  "id": "R-log-403",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 403",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x); t2 = log((t1**2 - 1)/(t1**2 + 1))",
+  "f": "log((exp(x) - exp(-x))/(exp(x) + exp(-x)))",
+  "ours": {
+   "id": "R-log-403",
+   "outcome": "notElementary",
+   "secs": 1.85,
+   "rss_mb": 85
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "x*log((exp(x) - exp(-x))/(exp(x) + exp(-x))) + Integral(-4*x*exp(2*x)/(exp(4*x) - 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-408",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 408",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(-x); t2 = log((-t1**2 - 1)/(t1**2 - 1))",
+  "f": "log((exp(x) + exp(-x))/(exp(x) - exp(-x)))",
+  "ours": {
+   "id": "R-log-408",
+   "outcome": "notElementary",
+   "secs": 1.85,
+   "rss_mb": 85
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "x*log((exp(x) + exp(-x))/(exp(x) - exp(-x))) + Integral(4*x*exp(2*x)/(exp(4*x) - 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-423",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 423",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x); t2 = log((t1**4 + 2*t1**2 + 1)/(4*t1**2))",
+  "f": "(exp(x)/2 - exp(-x)/2)*log((exp(x)/2 + exp(-x)/2)**2)",
+  "ours": {
+   "id": "R-log-423",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((((1/2))*t1^2 + ((1/2)))/(((1))*t1))*t2 + ((((-1))*t1^2 + ((-1)))/(((1))*t1))",
+   "secs": 3.38,
+   "rss_mb": 85,
+   "check": true
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral((exp(2*x)*log((exp(x)/2 + exp(-x)/2)**2) - log((exp(x)/2 + exp(-x)/2)**2))*exp(-x)/2, x)"
+  },
+  "issues": [
+   "SymPy notElementary"
+  ],
+  "triage": "SymPy wrong, not ours (added with review L-1: log(cosh^2 x) sinh x, hyperbolic functions written with e^x). SymPy 1.14.0 returns a NonElementaryIntegral; our checked answer v = ((t1^2 + 1)/(2 t1))\u00b7t2 - (t1^2 + 1)/t1 = cosh x\u00b7log(cosh^2 x) - 2 cosh x passes the independent check and is Rubi's answer. Same root cause as R-exp-1197/1198: parametric_log_deriv_heu(alpha = -1, eta = -1) returns None (proven no solution) although m = 1, z = 1 solve it (traced, ~/scratch/sympy-nc2/expexp/trace423.py)."
  },
  {
   "id": "R-log-435",
@@ -3898,7 +3988,7 @@
   "source": "Rubi test suite, 3.5 Logarithm functions.m, line 532",
   "expected": "integral",
   "strength": "verified",
-  "tower": "t1 = log((1 - (x - 1)**2)/((x - 1)**2 + 1))",
+  "tower": "t1 = log((-x**2 + 2*x)/(x**2 - 2*x + 2))",
   "f": "log((1 - (x - 1)**2)/((x - 1)**2 + 1))/x**2",
   "ours": {
    "id": "R-log-532",

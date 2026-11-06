@@ -265,6 +265,7 @@ def main():
         by = {e["id"]: e for e in corpus}
         rows = json.loads((ROOT / "corpus" / "explog_results.json").read_text())
         for r in rows:
+            r["tower"] = by[r["id"]]["tower_desc"]
             r["issues"] = issues(by[r["id"]], r["ours"], r["sympy"])
             r["triage"] = TRIAGE.get(r["id"], "" if not r["issues"] else "UNTRIAGED")
         return report(rows)
@@ -275,17 +276,21 @@ def main():
         keep = {i for i, r in prev.items() if r["ours"]["outcome"] == "timeout"}
         a.secs = a.retry_timeouts
     elif a.only:
+        # run these entries and merge them into the existing results (others are kept)
         keep = set(a.only.split(","))
+        res = ROOT / "corpus" / "explog_results.json"
+        if res.exists():
+            prev = {r["id"]: r for r in json.loads(res.read_text())}
     else:
         keep = None
     rows = []
     for e in corpus:
         if keep is not None and e["id"] not in keep:
             if e["id"] in prev:
-                rows.append(prev[e["id"]])
+                rows.append({**prev[e["id"]], "tower": e["tower_desc"]})
             continue
         ours = run_ours(e["id"], a.secs)
-        if e["id"] in prev:
+        if a.retry_timeouts and e["id"] in prev:
             ours["first_limit"] = f"timeout at {prev[e['id']]['ours']['secs']} s"
         if ours["outcome"] == "integral" and ours.get("roots", 0) == 0:
             r = limited(check_ours, e, ours, secs=SYMPY_SECS)

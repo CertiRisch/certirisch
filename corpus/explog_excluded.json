@@ -126,12 +126,6 @@
   "reason": "error: Reject: DifferentialExtension: Trigonometric extensions are not supported (yet!)"
  },
  {
-  "id": "R-exp-1128",
-  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1128",
-  "f_sympy": "exp(x)*sech(exp(x))",
-  "reason": "error: Reject: DifferentialExtension: Couldn't find an elementary transcendental extension for exp(x)*sech(exp(x)).  Try using a manual extension with the extension flag."
- },
- {
   "id": "R-exp-1130",
   "source": "Rubi test suite, 2.3 Exponential functions.m, line 1130",
   "f_sympy": "exp(x)*cos(3*x + 4)",
@@ -586,24 +580,6 @@
   "source": "Rubi test suite, 3.5 Logarithm functions.m, line 370",
   "f_sympy": "log(sin(x))*csc(x)**2",
   "reason": "error: Reject: DifferentialExtension: Trigonometric extensions are not supported (yet!)"
- },
- {
-  "id": "R-log-403",
-  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 403",
-  "f_sympy": "log(tanh(x))",
-  "reason": "error: Reject: DifferentialExtension: Couldn't find an elementary transcendental extension for log(tanh(x)).  Try using a manual extension with the extension flag."
- },
- {
-  "id": "R-log-408",
-  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 408",
-  "f_sympy": "log(coth(x))",
-  "reason": "error: Reject: DifferentialExtension: Couldn't find an elementary transcendental extension for log(coth(x)).  Try using a manual extension with the extension flag."
- },
- {
-  "id": "R-log-423",
-  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 423",
-  "f_sympy": "log(cosh(x)**2)*sinh(x)",
-  "reason": "error: Reject: DifferentialExtension: Couldn't find an elementary transcendental extension for log(cosh(x)**2)*sinh(x).  Try using a manual extension with the extension flag."
  },
  {
   "id": "R-log-434",
