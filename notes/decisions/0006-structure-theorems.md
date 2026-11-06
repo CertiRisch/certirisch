@@ -532,7 +532,11 @@ and 33 of its 35 adversarial `#guard`s ran and passed; 2 were not run for cost.
   statements S0a–S0e, S1–S7 (not S6b, which is proved from S6 and S7), S6c, H1–H7, and
   `RatFn.ofPoly_isReduced`. C1 and C2 have no `sorry` of their own (one line each, from S6).
 - Mutation control for the new forgery guards (`~/scratch/adr6/MutantNoRecheck.lean`: `stepFrom`
-  without its identity re-check, in both branches): see the result below.
+  without its identity re-check, in both branches, `deriv_eq := sorry`): exit 1. It fails
+  **exactly the 10 forgery guards** (the wrong value, zero and wrong sign for `log x²` and
+  `exp(x/2)`, the forged "yes" on `log(x+1)` and `exp(x²)`, and the empty `r` with a nonzero
+  target), and every other guard still passes. So the forgery guards are what catch a step logic
+  that trusts its span answer.
 - `python3 scripts/check_failure_sites.py notes/decisions/0006-structure-theorems.md --section
   "Pre-sign-off checklist" --draft ~/scratch/adr6/Draft.lean`:
 
