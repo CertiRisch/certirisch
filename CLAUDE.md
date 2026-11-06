@@ -95,7 +95,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     - **Reviews that gate a sign-off or a release run as top-level
       sessions**, briefed by the lead, and write their own REPORT.md.
       (The harness refuses report files from sub-agents: 2026-11-04/05,
-      six of six refused.)
+      six of six refused.) **For a top-level review, REPORT.md is the
+      canonical copy**, not the session's chat summary: the note copies
+      REPORT.md, and its provenance check compares REPORT.md with the
+      reviewer's own writes of it in the transcript (2026-11-06: a
+      reviewer printed only a summary while saying the report was
+      printed).
     - **Sub-agent reviewers are for lighter checks only.** Their report
       is their final message (the `SubagentHandback` message). The main
       session saves it with `scripts/extract_subagent_report.py
