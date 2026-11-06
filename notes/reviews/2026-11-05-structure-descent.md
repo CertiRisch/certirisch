@@ -11,6 +11,8 @@
 
 ---
 
+I couldn't write REPORT.md to `~/scratch/review-structure-descent/` because the harness blocked the Write call ("subagents should return findings as text"), so this message is the report. No repo files were changed.
+
 # Review: "Thm 9.3.1 by tower descent" (structure-theorems-scope.md §3, first bullet)
 
 ## 1. Verdict
@@ -206,3 +208,23 @@ The proofs already compute these values (`q.coeff 1`, `q.coeff 0`, `v₀`, `dX`)
 | I-2 | Accepted. The restriction to constants ℚ is stated in the scoping note |
 | I-3 | Accepted. Lemma 9.3.1 (component 2) is marked optional on this route |
 | I-4 | Accepted. The Risch 1979 p.745 "fits a descent proof" remark is now marked as a guess; no source has a descent proof |
+
+## Provenance check (2026-11-06)
+
+The reviewer's file write was refused, so the copy above was taken from its final message (rule
+10). Checked against the agent's transcript with the extraction script:
+
+- **Mismatch found, then fixed.** The first check found the copy identical except that the
+  message's first two lines (the agent's note about the refused write, and a blank line) had
+  been dropped, here and in `~/scratch/review-structure-descent/REPORT.md`. **The preamble was restored on
+  2026-11-06 after the provenance check** (lead's decision), in both places.
+- **After the restore:**
+
+  ```text
+  $ python3 scripts/extract_subagent_report.py ~/.claude/projects/-home-claude-risch/dd3185ad-…/subagents/agent-a68ca1e0253358f66.jsonl --compare <this note>
+  <this note> lines 14-192 (179 lines): identical to the agent's final message
+  ```
+
+  `~/scratch/review-structure-descent/REPORT.md` is the same text (checked with `cmp`).
+- **Full report, not a summary.** The transcript has exactly one `SubagentHandback`, delivered,
+  right after the refused `Write` of `REPORT.md`; the copy is that message, line for line.
