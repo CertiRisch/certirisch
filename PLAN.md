@@ -403,14 +403,35 @@ H6′ and H6c proved; a paper draft exists.
 
 Tasks:
 
-- [ ] Polynomial part in a monomial extension.
-- [ ] Residue criterion and logarithmic part.
-- [ ] Risch differential equation `y' + a y = b` (exponential case).
-- [ ] Limited integration / degree bounds.
-- [ ] Top-level algorithm with termination proof.
-- [ ] Three-way result: integral / not elementary / unknown.
-- [ ] Prove `unknown` is impossible for the advertised class.
-- [ ] exp/log smoke corpus (SymPy, Rubi, Bronstein); moved from Phase 0.
+- [x] Polynomial part in a monomial extension. *(2026-11-05: primitive `Risch.Rde.ipp_next`,
+  `Risch.Rde.ipp_no` (Thm 5.8.1), loop `Risch.P11b.ippLoop3_spec`; hyperexponential
+  `Risch.Exp.intExp_spec` (Thm 5.9.1).)*
+- [x] Residue criterion and logarithmic part. *(`Risch.residue_criterion` (Thm 5.6.1(ii)),
+  `Risch.rothsteinTrager_monomial`, `Risch.reduced_integral_form` (Thm 5.7.1).)*
+- [x] Risch differential equation `y' + a y = b` (exponential case). *(`Risch.Exp.rdeExp_spec`,
+  `Risch.Exp.specialDenomExp_sound`, `Risch.Exp.cancelExpStage_spec`; over log steps
+  `Risch.P11b.rdeFromParam_sol`.)*
+- [x] Limited integration / degree bounds. *(`Risch.Run.limitedIntegrateX_no`,
+  `Risch.Rde.limIntBound_sound`, `Risch.Rde.boundBase_sound`.)*
+- [x] Top-level algorithm with termination proof. *(`Risch.risch` is a Lean definition, so its
+  termination is checked by Lean; `Risch.risch_ne_internal`: never `notYetImplemented` or
+  `internalError` on a regular tower.)*
+- [x] Three-way result: integral / not elementary / unknown. *(`RischResult`;
+  `Risch.risch_sound`, `Risch.risch_correct` on every regular tower.)*
+- [x] Prove `unknown` is impossible for the advertised class. *(Log towers:
+  `Risch.risch_ne_unknown_of_logTower`. With exponentials the exit allows `unknown` only as the
+  §7.3 heuristic's failure: `Risch.risch_unknown_sound`, `Risch.Exp.risch_unknown_iff`,
+  `Risch.Exp.risch_cited_undecided`.)*
+- [x] exp/log smoke corpus (SymPy, Rubi, Bronstein); moved from Phase 0. *(`corpus/explog.json`,
+  168 entries; `scripts/run_expcorpus.py` ran it natively with a SymPy cross-check: no wrong
+  definite answer, no `internalError`, the one `unknown` logged with its cited question, one
+  timeout at 600 s; every issue triaged in `corpus/EXPLOG_TRIAGE.md`.)*
+
+*Checks behind the ticks (2026-11-05, branch `phase3-exit`, ADR 0005 "Phase 3 exit status"):*
+`scripts/fullsuite.sh` passed (build; no `sorry`; axiom audit, 5589 declarations, three axioms;
+`tests fail=0`; the lemma map, re-run after
+RISCH-80 was added: 136 `proved` rows, 22 headlines), and every name above passes `#check` on the pinned
+build.
 
 Task estimates are in ADR 0005's task table. *P10 revised 2026-11-03 (lead):* the log-tower top
 level (IntegratePrimitive, the run, `risch_correct_logTower`) is estimated at **7,200–12,250
@@ -468,6 +489,21 @@ Bronstein's §7.3 parametric logarithmic derivative heuristic fails; the test
 corpus passes; the completeness theorem has explicit hypotheses (decidable
 constants, regular tower). The tower check (ADR 0005 P7) is a separate
 milestone after the exit.
+
+*Status (2026-11-05, for the exit review; details in ADR 0005 "Phase 3 exit status"):*
+- met: soundness on every regular exp/log tower (`risch_correct`, `risch_sound`); totality on log
+  towers (`risch_ne_unknown_of_logTower`) and no `notYetImplemented`/`internalError` on any
+  regular tower (`risch_ne_internal`); `unknown` only as the heuristic's failure
+  (`risch_unknown_sound`, `risch_unknown_iff`, `risch_cited_undecided`); the explicit hypotheses
+  (`IsAlgClosed C`, `CharZero C`, `IsRegularTower T`); the per-example theorems
+  (`Test/Kernel/ExitExamples.lean`, by kernel evaluation; not in CI); the exp/log corpus
+  (`corpus/EXPLOG_TRIAGE.md`).
+- **for the lead:** ADR 0005's proposed exit list includes "the practical tool" (P14's fast
+  producer with the verified checker), and P13 runs the corpus through it. P14 does not exist;
+  P10c status 16 and CLAUDE.md place it after the exit. The corpus ran through the reference
+  algorithm, compiled (`lake exe expcorpus`).
+- not part of this exit: the paper draft (Phase 2's item), the tower check (P7), the Ch. 9
+  structure theorems, P14.
 
 ### Phase 4 — Certificates, examples, release (2–4 months)
 

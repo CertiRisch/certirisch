@@ -22,7 +22,8 @@ row must not be backticked as names; write them in prose or mark the row otherwi
 Further checks (added for the v0.5 review):
 
 3. **Headlines.** Every headline theorem must be named by some `proved` row: `risch_sound`,
-   `risch_correct_logTower`, `risch_ne_unknown_of_logTower`, and every `theorem` (not `lemma`)
+   `risch_correct_logTower`, `risch_ne_unknown_of_logTower`, `risch_correct` (the Phase 3
+   exit headline), and every `theorem` (not `lemma`)
    declared in `Risch/Examples/*.lean` (found by parsing those files, namespaces included).
    A missing headline is an error.
 4. **Superseded rows.** A row whose status starts with `` `superseded` `` must name what replaced
@@ -82,7 +83,7 @@ def namespaces(qualified):
 
 
 HEADLINES = ["Risch.risch_sound", "Risch.risch_correct_logTower",
-             "Risch.risch_ne_unknown_of_logTower"]
+             "Risch.risch_ne_unknown_of_logTower", "Risch.risch_correct"]
 
 
 def all_rows(path):

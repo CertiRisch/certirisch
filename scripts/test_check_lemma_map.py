@@ -16,6 +16,7 @@ the control removes one, so no headline error masks its own):
 7. the native_decide auxiliary axiom;
 8. a headline (`risch_correct_logTower`) with no row;
 9. a headline named only by a `todo` row;
+9b. the Phase 3 exit headline (`risch_correct`) with no row;
 10. an example theorem (a `theorem` in a nested namespace of `Examples/`) with no row;
 11. a `superseded` row naming nothing;
 12. a `superseded` row pointing to an ID that is not a row;
@@ -47,10 +48,11 @@ AUDIT = """'Risch.good' depends on axioms: [propext, Classical.choice, Quot.soun
 'Risch.risch_sound' depends on axioms: [propext]
 'Risch.risch_correct_logTower' depends on axioms: [propext]
 'Risch.risch_ne_unknown_of_logTower' depends on axioms: [propext]
+'Risch.risch_correct' depends on axioms: [propext]
 'Risch.ex_good' depends on axioms: [propext]
 'Risch.ex_helper' depends on axioms: [propext]
 'Risch.Sub.sub_ex' depends on axioms: [propext]
-audited 12 declarations
+audited 13 declarations
 """
 
 EXAMPLES = {
@@ -60,7 +62,7 @@ EXAMPLES = {
 }
 
 HL = ("| H-1 | x | y | `Risch.risch_sound`, `Risch.risch_correct_logTower`, "
-      "`Risch.risch_ne_unknown_of_logTower` | `proved` |\n")
+      "`Risch.risch_ne_unknown_of_logTower`, `Risch.risch_correct` | `proved` |\n")
 HLX = "| H-2 | x | y | `Risch.ex_good`, `Risch.Sub.sub_ex` | `proved` |\n"
 
 HEAD = "| ID | Paper | Source | Lean name | Status |\n|---|---|---|---|---|\n"
@@ -87,11 +89,14 @@ BAD = {
                          "#check failed"),
     "native_decide axiom": ("| B-7 | x | y | `Risch.nd` | `proved` |\n", "native_decide"),
     "headline missing": ("| B-8 | x | y | `Risch.risch_sound`, `Risch.risch_ne_unknown_of_logTower`"
-                         " | `proved` |\n" + HLX,
+                         ", `Risch.risch_correct` | `proved` |\n" + HLX,
                          "headline `Risch.risch_correct_logTower` has no `proved` row"),
     "headline only todo": ("| B-9 | x | y | `Risch.risch_sound`, `Risch.risch_ne_unknown_of_logTower`"
-                           " | `proved` |\n| B-9b | x | y | `Risch.risch_correct_logTower` | `todo` |\n"
+                           ", `Risch.risch_correct` | `proved` |\n| B-9b | x | y | `Risch.risch_correct_logTower` | `todo` |\n"
                            + HLX, "headline `Risch.risch_correct_logTower` has no `proved` row"),
+    "headline (exit) missing": ("| B-8c | x | y | `Risch.risch_sound`, `Risch.risch_correct_logTower`, "
+                              "`Risch.risch_ne_unknown_of_logTower` | `proved` |\n" + HLX,
+                              "headline `Risch.risch_correct` has no `proved` row"),
     "example theorem missing": (HL + "| B-10 | x | y | `Risch.ex_good` | `proved` |\n",
                                 "headline `Risch.Sub.sub_ex` has no `proved` row"),
     "superseded names nothing": (HL + HLX + "| B-11 | x | y | replaced, see ADR | `superseded` |\n",

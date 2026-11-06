@@ -1,0 +1,4248 @@
+[
+ {
+  "id": "X-gaussian",
+  "source": "PLAN.md Phase 3 exit example (Test/Kernel/ExitExamples.lean)",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = exp(-x**2)",
+  "f": "exp(-x**2)",
+  "ours": {
+   "id": "X-gaussian",
+   "outcome": "notElementary",
+   "secs": 0.04,
+   "rss_mb": 16
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(-x**2), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "X-expx-x",
+  "source": "PLAN.md Phase 3 exit example (Test/Kernel/ExitExamples.lean)",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/x",
+  "ours": {
+   "id": "X-expx-x",
+   "outcome": "notElementary",
+   "secs": 0.04,
+   "rss_mb": 24
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x)/x, x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "X-expx-1x",
+  "source": "PLAN.md Phase 3 exit example (Test/Kernel/ExitExamples.lean)",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "(x + 1)*exp(x)",
+  "ours": {
+   "id": "X-expx-1x",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1)*x)*t1",
+   "secs": 0.06,
+   "rss_mb": 27,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x*exp(x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "H-zero",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "",
+  "f": "0",
+  "ours": {
+   "id": "H-zero",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.03,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "0",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "H-const",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "",
+  "f": "3",
+  "ours": {
+   "id": "H-const",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(3)*x",
+   "secs": 0.03,
+   "rss_mb": 21,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "3*x",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "H-exp-x-plus-logx",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x); t2 = x*exp(x)",
+  "f": "x*exp(x)",
+  "ours": {
+   "id": "H-exp-x-plus-logx",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((((1)*x + (-1))/((1)*x)))*t2",
+   "secs": 1.94,
+   "rss_mb": 79,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(x - 1)*exp(x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "H-exp-x-plus-logx-ne",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus); e^x/x as in Bronstein Example 6.1.1, p.186",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = log(x); t2 = x*exp(x)",
+  "f": "exp(x)/x",
+  "ours": {
+   "id": "H-exp-x-plus-logx-ne",
+   "outcome": "notElementary",
+   "secs": 1.14,
+   "rss_mb": 79
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x)/x, x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "H-nested-exp",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x); t2 = exp(t0); t3 = exp(t1)",
+  "f": "exp(x)*exp(exp(x))*exp(exp(exp(x)))",
+  "ours": {
+   "id": "H-nested-exp",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((((1))))*t3",
+   "secs": 76.97,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(exp(exp(x)))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "H-nested-log",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x); t2 = log(t0)",
+  "f": "1/(x*log(x)*log(log(x)))",
+  "ours": {
+   "id": "H-nested-log",
+   "logs": [
+    [
+     "1",
+     "(((1)))*t2"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 1.02,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(log(log(x)))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "H-repeated-pole",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "(exp(x) + 1)**(-2)",
+  "ours": {
+   "id": "H-repeated-pole",
+   "logs": [
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1)*x)*t1 + ((1)*x + (1)))/(((1))*t1 + ((1)))",
+   "secs": 0.08,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x - log(exp(x) + 1) + 1/(exp(x) + 1)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "H-repeated-pole-log",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "1/(x*(log(x) + 1)**3)",
+  "ours": {
+   "id": "H-repeated-pole-log",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1/2)))/(((1))*t1^2 + ((2))*t1 + ((1)))",
+   "secs": 0.09,
+   "rss_mb": 79,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-1/(2*log(x)**2 + 4*log(x) + 2)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "H-li",
+  "source": "li(x); proved in Lean: Risch.li_not_elementary (Risch/Examples/Li.lean)",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = log(x)",
+  "f": "1/log(x)",
+  "ours": {
+   "id": "H-li",
+   "outcome": "notElementary",
+   "secs": 0.04,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(1/log(x), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "H-unknown-T4",
+  "source": "Test/UnknownIffExample.lean: risch answers unknown citing one question (qT4); int_not_elementary proves the integral not elementary",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = exp(x); t2 = exp(x**2); t3 = exp(x/2 - exp(x)*exp(-x**2)/(1 - 2*x))",
+  "f": "exp(x/2 - exp(x)*exp(-x**2)/(1 - 2*x))",
+  "ours": {
+   "id": "H-unknown-T4",
+   "outcome": "unknown",
+   "questions": [
+    {
+     "alpha": "((-1/2))",
+     "bound": "0",
+     "j": 1,
+     "site": "degreeBound"
+    }
+   ],
+   "secs": 40.65,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x/2 - exp(x)*exp(-x**2)/(1 - 2*x)), x)"
+  },
+  "issues": [
+   "ours unknown"
+  ],
+  "triage": "Expected unknown on this P11a-class input (the corpus's only one): risch cites one question, j = 1, site degreeBound, alpha = -1/2, bound 0, which is the test's qT4 (askAt T1 (x^2) (-1/2) degreeBound 0). Test/UnknownIffExample.lean proves qT4 unsolvable and hence, by risch_unknown_sound, that the integral is not elementary (int_not_elementary), so `unknown` here is the logged heuristic failure that the exit criterion allows."
+ },
+ {
+  "id": "H-log-over-exp",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x); t2 = log(t0 + 1)",
+  "f": "exp(x)*log(exp(x) + 1)/(exp(x) + 1)",
+  "ours": {
+   "id": "H-log-over-exp",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1/2)))*t2^2",
+   "secs": 2.51,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(exp(x) + 1)**2/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "H-log-over-exp-ne",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x); t2 = log(t0 + 1)",
+  "f": "log(exp(x) + 1)",
+  "ours": {
+   "id": "H-log-over-exp-ne",
+   "outcome": "notElementary",
+   "secs": 1.65,
+   "rss_mb": 79
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "x*log(exp(x) + 1) + Integral(-x*exp(x)/(exp(x) + 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "B-5.6.2",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Example 5.6.2, pp.151-152; Bronstein 1998 tutorial, Example 11, pp.24-25",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = log(x)",
+  "f": "(-x**2 + 2*log(x)**2 - log(x))/(-x**2*log(x) + log(x)**3)",
+  "ours": {
+   "id": "B-5.6.2",
+   "outcome": "notElementary",
+   "secs": 0.11,
+   "rss_mb": 80
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "-log(-x + log(x))/2 + log(x + log(x))/2 + Integral(1/log(x), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "B-6.1.1",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Example 6.1.1, p.186",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/x",
+  "ours": {
+   "id": "B-6.1.1",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x)/x, x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-hexp-x2",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 266",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = exp(x**2)",
+  "f": "exp(x**2)",
+  "ours": {
+   "id": "S-hexp-x2",
+   "outcome": "notElementary",
+   "secs": 0.04,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x**2), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-hexp-x",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 270",
+  "expected": "integral",
+  "strength": "source",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)",
+  "ours": {
+   "id": "S-hexp-x",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1))*t1",
+   "secs": 0.05,
+   "rss_mb": 27,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-hexp-ratexp",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 274",
+  "expected": "integral",
+  "strength": "source",
+  "tower": "t1 = exp(x)",
+  "f": "(25*exp(6*x) - 10*exp(5*x) + 7*exp(4*x) - 8*exp(3*x) + 13*exp(2*x) + 2*exp(x) - 1)/(25*exp(6*x) + 35*exp(4*x) + 11*exp(2*x) + 1)",
+  "ours": {
+   "id": "S-hexp-ratexp",
+   "logs": [
+    [
+     "1",
+     "((1))*t1^2 + ((1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1)*x)*t1^2 + ((2/5))*t1 + ((-1/5)*x + (-11/25)))/(((1))*t1^2 + ((1/5)))",
+   "secs": 0.22,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-x + (10*exp(x) - 11)/(25*exp(2*x) + 5) + log(exp(2*x) + 1)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-hexp-expexp",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 278",
+  "expected": "integral",
+  "strength": "source",
+  "tower": "t1 = exp(x); t2 = exp(2*t0)",
+  "f": "2*exp(x)*exp(2*exp(x))",
+  "ours": {
+   "id": "S-hexp-expexp",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1)))*t2",
+   "secs": 2.06,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(2*exp(x))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-hexp-e9",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 282",
+  "expected": "integral",
+  "strength": "source",
+  "tower": "t1 = exp(x); t2 = exp(t0)",
+  "f": "(27*x*exp(x) - 162*exp(x) - 27)*exp(exp(x))/(x - 6)**2",
+  "ours": {
+   "id": "S-hexp-e9",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((((27))/((1)*x + (-6))))*t2",
+   "secs": 3.11,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "27*exp(exp(x))/(x - 6)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-hexp-x2ex",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 285",
+  "expected": "integral",
+  "strength": "source",
+  "tower": "t1 = exp(x)",
+  "f": "x**2*exp(x)/2",
+  "ours": {
+   "id": "S-hexp-x2ex",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/2)*x^2 + (-1)*x + (1))*t1",
+   "secs": 0.06,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(x**2 - 2*x + 2)*exp(x)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-hexp-1pt",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 287",
+  "expected": "integral",
+  "strength": "source",
+  "tower": "t1 = exp(-x)",
+  "f": "(exp(x) + 1)*exp(-x)",
+  "ours": {
+   "id": "S-hexp-1pt",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((-1))*t1 + ((1)*x)",
+   "secs": 0.05,
+   "rss_mb": 21,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x - exp(-x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-hexp-x1pex",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 289",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = exp(x)",
+  "f": "x/(exp(x) + 1)",
+  "ours": {
+   "id": "S-hexp-x1pex",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 26
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x/(exp(x) + 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-hexp-logx2",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 297",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = log(x); t2 = exp(x**2)",
+  "f": "(8*x**7*log(x) - 4*x**7 - 12*x**6*log(x) + 4*x**6 - 4*x**5*log(x) + 4*x**5 + 8*x**4*log(x) - 4*x**4 - x**3 - x**2*log(x) + x**2 + (8*x**7 - 12*x**5 + 6*x**3 - x)*exp(4*x**2) + (24*x**8 + 8*x**7*log(x) - 8*x**6*log(x) - 36*x**6 - 4*x**5*log(x) - 4*x**5 + 22*x**4 + 2*x**3*log(x) + 4*x**3 + 2*x**2*log(x) - 7*x**2 - x*log(x) - x + 1)*exp(3*x**2) + (24*x**9 + 8*x**8*log(x) - 36*x**7 - 4*x**6*log(x) - 8*x**6 - 16*x**5*log(x) + 22*x**5 - 2*x**4*log(x) + 12*x**4 + 12*x**3*log(x) - 7*x**3 + x**2*log(x) - 6*x**2 - 2*x*log(x) + x + 1)*exp(2*x**2) + (8*x**10 + 8*x**8*log(x) - 12*x**8 - 4*x**7 - 8*x**6*log(x) + 2*x**6 - 16*x**5*log(x) + 12*x**5 + 6*x**4*log(x) + 3*x**4 + 10*x**3*log(x) - 9*x**3 - 2*x**2*log(x) - x**2 - x*log(x) + 2*x)*exp(x**2))/(8*x**10 - 12*x**8 + 6*x**6 - x**4 + (8*x**7 - 12*x**5 + 6*x**3 - x)*exp(4*x**2) + (24*x**8 + 8*x**7 - 36*x**6 - 12*x**5 + 18*x**4 + 6*x**3 - 3*x**2 - x)*exp(3*x**2) + (24*x**9 + 24*x**8 - 36*x**7 - 36*x**6 + 18*x**5 + 18*x**4 - 3*x**3 - 3*x**2)*exp(2*x**2) + (8*x**10 + 24*x**9 - 12*x**8 - 36*x**7 + 6*x**6 + 18*x**5 - x**4 - 3*x**3)*exp(x**2))",
+  "ours": {
+   "id": "S-hexp-logx2",
+   "outcome": "notElementary",
+   "secs": 206.97,
+   "rss_mb": 80,
+   "first_limit": "timeout at 120.11 s"
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "(-x*log(x) + log(x))/(2*x**3 - x + (2*x**2 - 1)*exp(x**2)) + Integral(exp(x**2)/(exp(x**2) + 1), x)"
+  },
+  "issues": [
+   "slow: timeout at 120.11 s, answered in the slow-case pass"
+  ],
+  "triage": "Slow, not wrong: no answer within the first limit (120 s); notElementary in 209 s in the slow-case pass (native), agreeing with the source (SymPy's test asserts a NonElementaryIntegral part) and with SymPy. Tower log x, e^{x^2}; a degree-4 integrand in e^{x^2} with degree-10 coefficients. Recorded for P14 in notes/p14-slow-inputs.md."
+ },
+ {
+  "id": "S-prim-log",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 389",
+  "expected": "integral",
+  "strength": "source",
+  "tower": "t1 = log(x)",
+  "f": "log(x)",
+  "ours": {
+   "id": "S-prim-log",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1)*x)*t1 + ((-1)*x)",
+   "secs": 0.05,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x*log(x) - x",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-prim-xlog",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 390",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = log(x)",
+  "f": "x/log(x)",
+  "ours": {
+   "id": "S-prim-xlog",
+   "outcome": "notElementary",
+   "secs": 0.04,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x/log(x), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-prim-loglog1",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 394",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = log(x); t2 = log(x + 1)",
+  "f": "log(x)/log(x + 1)",
+  "ours": {
+   "id": "S-prim-loglog1",
+   "outcome": "notElementary",
+   "secs": 0.36,
+   "rss_mb": 79
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(log(x)/log(x + 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-prim-logloglog",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 399",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = log(x); t2 = log(t0)",
+  "f": "log(log(x))/log(x)",
+  "ours": {
+   "id": "S-prim-logloglog",
+   "outcome": "notElementary",
+   "secs": 0.73,
+   "rss_mb": 79
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(log(log(x))/log(x), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-prim-rat",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 404",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = log(x)",
+  "f": "(x**2*log(x)**3 + x**2 + x + (3*x**2 + x)*log(x)**2 + (3*x**2 + 2*x)*log(x))/(x**2*log(x)**4 + 4*x**2*log(x)**3 + 6*x**2*log(x)**2 + 4*x**2*log(x) + x**2)",
+  "ours": {
+   "id": "S-prim-rat",
+   "outcome": "notElementary",
+   "secs": 0.08,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(1/(log(x) + 1), x) - 1/(log(x) + 1)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-ri-gsoc",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 672",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = exp(x**2)",
+  "f": "(x**4 + 2*x**3*exp(2*x**2) + 2*x**2 + 1)/(x**4*exp(x**2) + 2*x**2*exp(x**2) + exp(x**2))",
+  "ours": {
+   "id": "S-ri-gsoc",
+   "outcome": "notElementary",
+   "secs": 0.09,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(-x**2), x) + exp(x**2)/(x**2 + 1)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-ri-logxex",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 680",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = exp(-x); t2 = log(t0*x + 1)",
+  "f": "log(x*exp(-x) + 1)",
+  "ours": {
+   "id": "S-ri-logxex",
+   "outcome": "notElementary",
+   "secs": 1.78,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "x*log(x*exp(-x) + 1) + Integral((x**2 - x)/(x + exp(x)), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-ri-logxx",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 701",
+  "expected": "integral",
+  "strength": "source",
+  "tower": "t1 = log(x)",
+  "f": "x*log(x)",
+  "ours": {
+   "id": "S-ri-logxx",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/2)*x^2)*t1 + ((-1/4)*x^2)",
+   "secs": 0.05,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x**2*log(x)/2 - x**2/4",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-ri-logsqrt",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 704",
+  "expected": "integral",
+  "strength": "source",
+  "tower": "t1 = log(x)",
+  "f": "log(x)/2",
+  "ours": {
+   "id": "S-ri-logsqrt",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/2)*x)*t1 + ((-1/2)*x)",
+   "secs": 0.05,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x*log(x)/2 - x/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-ri-float",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 708",
+  "expected": "integral",
+  "strength": "source",
+  "tower": "t1 = exp(x)",
+  "f": "(-96*exp(4*x)/5 - 60*exp(x))*exp(4*x)",
+  "ours": {
+   "id": "S-ri-float",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((-12/5))*t1^8 + ((-12))*t1^5",
+   "secs": 0.12,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-12*exp(8*x)/5 - 12*exp(5*x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-ne-xxlog",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 713",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = log(x); t2 = exp(t0*x)",
+  "f": "exp(x*log(x))*log(x)",
+  "ours": {
+   "id": "S-ne-xxlog",
+   "outcome": "notElementary",
+   "secs": 1.16,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x*log(x))*log(x), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-ne-xx",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 719",
+  "expected": "notElementary",
+  "strength": "source",
+  "tower": "t1 = log(x); t2 = exp(t0*x)",
+  "f": "exp(x*log(x))",
+  "ours": {
+   "id": "S-ne-xx",
+   "outcome": "notElementary",
+   "secs": 1.01,
+   "rss_mb": 80
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x*log(x)), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "S-issue23948",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 763",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x); t2 = exp(x); t3 = log(-t0**2 - 2*t0*x + t1 - x**2 - x + 2)",
+  "f": "((4*x**6 - 42*x**5 + 144*x**4 - 108*x**3 - 324*x**2 + 486*x + (-2*x**5 + 24*x**4 - 108*x**3 + 216*x**2 - 162*x)*exp(x) + (4*x**5 - 44*x**4 + 168*x**3 - 216*x**2 - 108*x + 324)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2) + (-2*x**7 + 26*x**6 - 112*x**5 + 124*x**4 + 342*x**3 - 918*x**2 + 540*x + (-2*x**5 + 28*x**4 - 144*x**3 + 324*x**2 - 270*x)*log(x)**2 + (2*x**5 - 28*x**4 + 144*x**3 - 324*x**2 + 270*x)*exp(x) + (-4*x**6 + 56*x**5 - 288*x**4 + 648*x**3 - 540*x**2)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2)**2)/(2*x**2*exp(2*x)*log(x) - x*exp(3*x) + x*exp(2*x)*log(x)**2 + (x**3 + x**2 - 2*x)*exp(2*x))",
+  "ours": {
+   "outcome": "timeout",
+   "secs": 600.06,
+   "rss_mb": 79,
+   "first_limit": "timeout at 120.08 s"
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(x**4 - 12*x**3 + 54*x**2 - 108*x + 81)*exp(-2*x)*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2)**2",
+   "checked": true
+  },
+  "issues": [
+   "ours timeout"
+  ],
+  "triage": "Performance limit, not a wrong answer: no answer within 600 s (first limit 120 s, then the slow-case pass). Three-level tower log x, e^x, log(u) (a log step over an exp step, P11b) with a degree-12 integrand. Expected integral (SymPy's answer, re-checked numerically with log 5 replaced by 2). SymPy answers integral. Recorded for P14 in notes/p14-slow-inputs.md."
+ },
+ {
+  "id": "R-exp-15",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 15",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(6*exp(x) + 4)",
+  "ours": {
+   "id": "R-exp-15",
+   "logs": [
+    [
+     "1/6",
+     "((1))*t1 + ((2/3))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.07,
+   "rss_mb": 80,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(exp(x) + 2/3)/6",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-81",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 81",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(exp(2*x) + 1)",
+  "ours": {
+   "id": "R-exp-81",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.35,
+   "rss_mb": 82
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(4*_z**2 + 1, Lambda(_i, _i*log(2*_i + exp(x))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-82",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 82",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(1 - exp(2*x))",
+  "ours": {
+   "id": "R-exp-82",
+   "logs": [
+    [
+     "-1/2",
+     "((1))*t1 + ((-1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-log(exp(x) - 1)/2 + log(exp(x) + 1)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-83",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 83",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x*exp(x)/(1 - exp(2*x))",
+  "ours": {
+   "id": "R-exp-83",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(-x*exp(x)/(exp(2*x) - 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-84",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 84",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x**2*exp(x)/(1 - exp(2*x))",
+  "ours": {
+   "id": "R-exp-84",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 26
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(-x**2*exp(x)/(exp(2*x) - 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-85",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 85",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x**3*exp(x)/(1 - exp(2*x))",
+  "ours": {
+   "id": "R-exp-85",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 24
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(-x**3*exp(x)/(exp(2*x) - 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-195",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 195",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(4*x**3)",
+  "f": "x**2*exp(4*x**3)",
+  "ours": {
+   "id": "R-exp-195",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/12))*t1",
+   "secs": 0.05,
+   "rss_mb": 24,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(4*x**3)/12",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-302",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 302",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x/10)",
+  "f": "x*exp(-x/10)",
+  "ours": {
+   "id": "R-exp-302",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((-10)*x + (-100))*t1",
+   "secs": 0.05,
+   "rss_mb": 20,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(-10*x - 100)*exp(-x/10)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-800",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 800",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "1/(exp(2*x) + 2*exp(x) + 1)",
+  "ours": {
+   "id": "R-exp-800",
+   "logs": [
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1)*x)*t1 + ((1)*x + (1)))/(((1))*t1 + ((1)))",
+   "secs": 0.08,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x - log(exp(x) + 1) + 1/(exp(x) + 1)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-801",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 801",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "1/(exp(2*x) + 3*exp(x) + 2)",
+  "ours": {
+   "id": "R-exp-801",
+   "logs": [
+    [
+     "1/2",
+     "((1))*t1 + ((2))"
+    ],
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/2)*x)",
+   "secs": 0.09,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x/2 - log(exp(x) + 1) + log(exp(x) + 2)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-802",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 802",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "1/(exp(2*x) + exp(x) - 1)",
+  "ours": {
+   "id": "R-exp-802",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "((-1)*x)",
+   "secs": 0.39,
+   "rss_mb": 82
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-x + RootSum(5*_z**2 - 5*_z + 1, Lambda(_i, _i*log(-5*_i + exp(x) + 3)))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-803",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 803",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "1/(exp(2*x) + 3*exp(x) + 3)",
+  "ours": {
+   "id": "R-exp-803",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "((1/3)*x)",
+   "secs": 0.39,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x/3 + RootSum(9*_z**2 + 3*_z + 1, Lambda(_i, _i*log(-3*_i + exp(x) + 1)))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-806",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 806",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x/(exp(2*x) + 2*exp(x) + 1)",
+  "ours": {
+   "id": "R-exp-806",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 26
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "x/(exp(x) + 1) + Integral((x - 1)/(exp(x) + 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-807",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 807",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x/(exp(2*x) + 3*exp(x) + 2)",
+  "ours": {
+   "id": "R-exp-807",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 26
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x/(exp(2*x) + 3*exp(x) + 2), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-808",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 808",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x/(exp(2*x) + exp(x) - 1)",
+  "ours": {
+   "id": "R-exp-808",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x/(exp(2*x) + exp(x) - 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-809",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 809",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x/(exp(2*x) + 3*exp(x) + 3)",
+  "ours": {
+   "id": "R-exp-809",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x/(exp(2*x) + 3*exp(x) + 3), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-812",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 812",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x**2/(exp(2*x) + 2*exp(x) + 1)",
+  "ours": {
+   "id": "R-exp-812",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "x**2/(exp(x) + 1) + Integral((x**2 - 2*x)/(exp(x) + 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-813",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 813",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x**2/(exp(2*x) + 3*exp(x) + 2)",
+  "ours": {
+   "id": "R-exp-813",
+   "outcome": "notElementary",
+   "secs": 0.07,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x**2/(exp(2*x) + 3*exp(x) + 2), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-814",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 814",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x**2/(exp(2*x) + exp(x) - 1)",
+  "ours": {
+   "id": "R-exp-814",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x**2/(exp(2*x) + exp(x) - 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-815",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 815",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x**2/(exp(2*x) + 3*exp(x) + 3)",
+  "ours": {
+   "id": "R-exp-815",
+   "outcome": "notElementary",
+   "secs": 0.07,
+   "rss_mb": 26
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x**2/(exp(2*x) + 3*exp(x) + 3), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-834",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 834",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "1/(exp(x) + 2 + exp(-x))",
+  "ours": {
+   "id": "R-exp-834",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1)))/(((1))*t1 + ((1)))",
+   "secs": 0.07,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "1/(1 + exp(-x))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-835",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 835",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "x/(exp(x) + 2 + exp(-x))",
+  "ours": {
+   "id": "R-exp-835",
+   "logs": [
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1)*x)*t1)/(((1))*t1 + ((1)))",
+   "secs": 0.09,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-x + x/(1 + exp(-x)) - log(1 + exp(-x))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-836",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 836",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(-x)",
+  "f": "x**2/(exp(x) + 2 + exp(-x))",
+  "ours": {
+   "id": "R-exp-836",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "x**2/(1 + exp(-x)) + Integral(-2*x*exp(x)/(exp(x) + 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-844",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 844",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "1/(2*exp(x) + 1 - exp(-x))",
+  "ours": {
+   "id": "R-exp-844",
+   "logs": [
+    [
+     "1/3",
+     "((1))*t1 + ((-2))"
+    ],
+    [
+     "-1/3",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.1,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(exp(x) - 1/2)/3 - log(exp(x) + 1)/3",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1048",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1048",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(exp(2*x) + 4)",
+  "ours": {
+   "id": "R-exp-1048",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.35,
+   "rss_mb": 82
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(16*_z**2 + 1, Lambda(_i, _i*log(8*_i + exp(x))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1049",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1049",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(1 - exp(2*x))",
+  "ours": {
+   "id": "R-exp-1049",
+   "logs": [
+    [
+     "-1/2",
+     "((1))*t1 + ((-1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-log(exp(x) - 1)/2 + log(exp(x) + 1)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1050",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1050",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(3 - 4*exp(2*x))",
+  "ours": {
+   "id": "R-exp-1050",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.36,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(48*_z**2 - 1, Lambda(_i, _i*log(6*_i + exp(x))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1052",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1052",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x**2)",
+  "f": "x**3*exp(x**2)",
+  "ours": {
+   "id": "R-exp-1052",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/2)*x^2 + (-1/2))*t1",
+   "secs": 0.05,
+   "rss_mb": 27,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(x**2 - 1)*exp(x**2)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1055",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1055",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(exp(2*x) - 4)",
+  "ours": {
+   "id": "R-exp-1055",
+   "logs": [
+    [
+     "1/4",
+     "((1))*t1 + ((-2))"
+    ],
+    [
+     "-1/4",
+     "((1))*t1 + ((2))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(exp(x) - 2)/4 - log(exp(x) + 2)/4",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1062",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1062",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(2 - x**2)",
+  "f": "x*exp(2 - x**2)",
+  "ours": {
+   "id": "R-exp-1062",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((-1/2))*t1",
+   "secs": 0.05,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-exp(2 - x**2)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1064",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1064",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(2*x)",
+  "f": "(exp(2*x) - 1)/(exp(2*x) + 3)",
+  "ours": {
+   "id": "R-exp-1064",
+   "logs": [
+    [
+     "2/3",
+     "((1))*t1 + ((3))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((-1/3)*x)",
+   "secs": 0.07,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-x/3 + 2*log(exp(2*x) + 3)/3",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1066",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1066",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(2*x)",
+  "f": "exp(2*x)/(exp(4*x) + 1)",
+  "ours": {
+   "id": "R-exp-1066",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.36,
+   "rss_mb": 83
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(16*_z**2 + 1, Lambda(_i, _i*log(4*_i + exp(2*x))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1067",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1067",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "1/(exp(2*x) - 3*exp(x))",
+  "ours": {
+   "id": "R-exp-1067",
+   "logs": [
+    [
+     "1/9",
+     "((1))*t1 + ((-3))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1/9)*x)*t1 + ((1/3)))/(((1))*t1)",
+   "secs": 0.08,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-x/9 + log(exp(x) - 3)/9 + exp(-x)/3",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1068",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1068",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "(exp(x) - 2)*exp(x)/(exp(x) + 1)",
+  "ours": {
+   "id": "R-exp-1068",
+   "logs": [
+    [
+     "-3",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1))*t1",
+   "secs": 0.08,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(x) - 3*log(exp(x) + 1)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1075",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1075",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(exp(2*x) - 1)",
+  "ours": {
+   "id": "R-exp-1075",
+   "logs": [
+    [
+     "-1/2",
+     "((1))*t1 + ((1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((-1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(exp(x) - 1)/2 - log(exp(x) + 1)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1076",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1076",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(exp(2*x) + 1)",
+  "ours": {
+   "id": "R-exp-1076",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.36,
+   "rss_mb": 82
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(4*_z**2 + 1, Lambda(_i, _i*log(2*_i + exp(x))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1079",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1079",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(2*x)",
+  "f": "(exp(2*x) + exp(-2*x))/(exp(2*x) - exp(-2*x))",
+  "ours": {
+   "id": "R-exp-1079",
+   "logs": [
+    [
+     "1/2",
+     "((1))*t1^2 + ((-1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((-1)*x)",
+   "secs": 0.09,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-x + log(exp(4*x) - 1)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1085",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1085",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x**2)",
+  "f": "x*exp(x**2)/(exp(2*x**2) + 1)",
+  "ours": {
+   "id": "R-exp-1085",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.36,
+   "rss_mb": 80
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(16*_z**2 + 1, Lambda(_i, _i*log(4*_i + exp(x**2))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1094",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1094",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(16 - exp(2*x))",
+  "ours": {
+   "id": "R-exp-1094",
+   "logs": [
+    [
+     "-1/8",
+     "((1))*t1 + ((-4))"
+    ],
+    [
+     "1/8",
+     "((1))*t1 + ((4))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-log(exp(x) - 4)/8 + log(exp(x) + 4)/8",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1095",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1095",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(5*x)",
+  "f": "exp(5*x)/(exp(10*x) + 1)",
+  "ours": {
+   "id": "R-exp-1095",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.35,
+   "rss_mb": 80
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(100*_z**2 + 1, Lambda(_i, _i*log(10*_i + exp(5*x))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1104",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1104",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x**2 + 1)",
+  "f": "x*exp(x**2 + 1)",
+  "ours": {
+   "id": "R-exp-1104",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/2))*t1",
+   "secs": 0.05,
+   "rss_mb": 27,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(x**2 + 1)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1105",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1105",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x**3 + 1)",
+  "f": "x**2*exp(x**3 + 1)",
+  "ours": {
+   "id": "R-exp-1105",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/3))*t1",
+   "secs": 0.05,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(x**3 + 1)/3",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1108",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1108",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(3*x)",
+  "f": "(x**5 + 2*x**3 - 8)*exp(3*x)",
+  "ours": {
+   "id": "R-exp-1108",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/3)*x^5 + (-5/9)*x^4 + (38/27)*x^3 + (-38/27)*x^2 + (76/81)*x + (-724/243))*t1",
+   "secs": 0.07,
+   "rss_mb": 83,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(81*x**5 - 135*x**4 + 342*x**3 - 342*x**2 + 228*x - 724)*exp(3*x)/243",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1109",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1109",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "(x + exp(x))**2",
+  "ours": {
+   "id": "R-exp-1109",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/2))*t1^2 + ((2)*x + (-2))*t1 + ((1/3)*x^3)",
+   "secs": 0.07,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x**3/3 + (4*x - 4)*exp(x)/2 + exp(2*x)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1116",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1116",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "(exp(3*x) + exp(2*x) + exp(x))*exp(-4*x)",
+  "ours": {
+   "id": "R-exp-1116",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1))*t1^2 + ((-1/2))*t1 + ((-1/3)))/(((1))*t1^3)",
+   "secs": 0.09,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-exp(-x) - exp(-2*x)/2 - exp(-3*x)/3",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1117",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1117",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(exp(2*x) + 2*exp(x) + 1)",
+  "ours": {
+   "id": "R-exp-1117",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1)))/(((1))*t1 + ((1)))",
+   "secs": 0.07,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-1/(exp(x) + 1)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1125",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1125",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(2*x)/(exp(2*x) + 3*exp(x) + 2)",
+  "ours": {
+   "id": "R-exp-1125",
+   "logs": [
+    [
+     "2",
+     "((1))*t1 + ((2))"
+    ],
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.1,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-log(exp(x) + 1) + 2*log(exp(x) + 2)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1126",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1126",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(2*x)/(exp(x) + 1)",
+  "ours": {
+   "id": "R-exp-1126",
+   "logs": [
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1))*t1",
+   "secs": 0.08,
+   "rss_mb": 80,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(x) - log(exp(x) + 1)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1129",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1129",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "exp(-x)/(2*exp(x) + 1)",
+  "ours": {
+   "id": "R-exp-1129",
+   "logs": [
+    [
+     "2",
+     "((1))*t1 + ((2))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((-1))*t1",
+   "secs": 0.08,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "2*log(2 + exp(-x)) - exp(-x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1138",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1138",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "x*(exp(x) + exp(-x))",
+  "ours": {
+   "id": "R-exp-1138",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1)*x + (-1))*t1^2 + ((1)*x + (-1)))/(((1))*t1)",
+   "secs": 0.07,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(-x - 1)*exp(-x) + (x - 1)*exp(x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1139",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1139",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(exp(2*x) + 3*exp(x) + 2)",
+  "ours": {
+   "id": "R-exp-1139",
+   "logs": [
+    [
+     "1",
+     "((1))*t1 + ((1))"
+    ],
+    [
+     "-1",
+     "((1))*t1 + ((2))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.1,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(exp(x) + 1) - log(exp(x) + 2)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1153",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1153",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "(x**2 - 5*x)*exp(x)",
+  "ours": {
+   "id": "R-exp-1153",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1)*x^2 + (-7)*x + (7))*t1",
+   "secs": 0.06,
+   "rss_mb": 20,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(x**2 - 7*x + 7)*exp(x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1154",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1154",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(3*x)",
+  "f": "(x**2 - x)*exp(3*x)",
+  "ours": {
+   "id": "R-exp-1154",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/3)*x^2 + (-5/9)*x + (5/27))*t1",
+   "secs": 0.06,
+   "rss_mb": 20,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(9*x**2 - 15*x + 5)*exp(3*x)/27",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1161",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1161",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x); t2 = exp(t0*x); t3 = exp(t1)",
+  "f": "x**(2*x)*(log(x) + 1)*exp(x**x)",
+  "ours": {
+   "id": "R-exp-1161",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((((1)))*t2 + (((-1))))*t3",
+   "secs": 89.52,
+   "rss_mb": 80,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(x**x - 1)*exp(x**x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1162",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1162",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "(exp(7*x) + exp(5*x))/(exp(x) + exp(-x))",
+  "ours": {
+   "id": "R-exp-1162",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/6))*t1^6",
+   "secs": 0.07,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(6*x)/6",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1163",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1163",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x); t2 = exp(t0*(-2 - 1/x))",
+  "f": "x**(-2 - 1/x)*(1 - log(x))",
+  "ours": {
+   "id": "R-exp-1163",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1)*x^2))*t2",
+   "secs": 2.25,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-x**2*x**(-2 - 1/x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1183",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1183",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(3*x)/(exp(2*x) + 1)",
+  "ours": {
+   "id": "R-exp-1183",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "((1))*t1",
+   "secs": 0.38,
+   "rss_mb": 82
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(x) + RootSum(4*_z**2 + 1, Lambda(_i, _i*log(-2*_i + exp(x))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1184",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1184",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(3*x)/(exp(2*x) - 1)",
+  "ours": {
+   "id": "R-exp-1184",
+   "logs": [
+    [
+     "-1/2",
+     "((1))*t1 + ((1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((-1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1))*t1",
+   "secs": 0.09,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(x) + log(exp(x) - 1)/2 - log(exp(x) + 1)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1188",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1188",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(exp(2*x) - 8*exp(x) - 1)",
+  "ours": {
+   "id": "R-exp-1188",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.38,
+   "rss_mb": 82
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(68*_z**2 - 1, Lambda(_i, _i*log(-34*_i + exp(x) - 4)))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1189",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1189",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(7*x)",
+  "f": "x**3*exp(7*x)",
+  "ours": {
+   "id": "R-exp-1189",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/7)*x^3 + (-3/49)*x^2 + (6/343)*x + (-6/2401))*t1",
+   "secs": 0.06,
+   "rss_mb": 24,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(343*x**3 - 147*x**2 + 42*x - 6)*exp(7*x)/2401",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1190",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1190",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(8 - 2*x)",
+  "f": "x**3*exp(8 - 2*x)",
+  "ours": {
+   "id": "R-exp-1190",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((-1/2)*x^3 + (-3/4)*x^2 + (-3/4)*x + (-3/8))*t1",
+   "secs": 0.05,
+   "rss_mb": 24,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(-4*x**3 - 6*x**2 - 6*x - 3)*exp(8 - 2*x)/8",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1194",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1194",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x**4)",
+  "f": "x**3*(2 - 7*exp(x**4))**5",
+  "ours": {
+   "id": "R-exp-1194",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((-16807/20))*t1^5 + ((12005/8))*t1^4 + ((-3430/3))*t1^3 + ((490))*t1^2 + ((-140))*t1 + ((8)*x^4)",
+   "secs": 0.17,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "8*x**4 - 16807*exp(5*x**4)/20 + 12005*exp(4*x**4)/8 - 3430*exp(3*x**4)/3 + 490*exp(2*x**4) - 140*exp(x**4)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1196",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1196",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x**3)",
+  "f": "x**2*(1 - exp(4*x**3))**2*exp(x**3)",
+  "ours": {
+   "id": "R-exp-1196",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/27))*t1^9 + ((-2/15))*t1^5 + ((1/3))*t1",
+   "secs": 0.15,
+   "rss_mb": 80,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(9*x**3)/27 - 2*exp(5*x**3)/15 + exp(x**3)/3",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1197",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1197",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x); t2 = exp(t0 + x)",
+  "f": "exp(x + exp(x))",
+  "ours": {
+   "id": "R-exp-1197",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((((1)))/(((1))*t1))*t2",
+   "secs": 1.93,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x + exp(x)), x)"
+  },
+  "issues": [
+   "SymPy notElementary"
+  ],
+  "triage": "SymPy wrong, not ours. SymPy 1.14.0's risch_integrate returns NonElementaryIntegral(exp(x + exp(x))), but our checked answer v = t2/t1 = e^{e^x} satisfies D v = (t1 + 1 - 1)\u00b7v = e^x e^{e^x} = f (Lean certificate check, the independent numeric check, and Rubi's E^E^x)."
+ },
+ {
+  "id": "R-exp-1198",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1198",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x); t2 = exp(t0); t3 = exp(t0 + t1 + x)",
+  "f": "exp(x + exp(x) + exp(exp(x)))",
+  "ours": {
+   "id": "R-exp-1198",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((((((1)))/(((1))*t1)))/((((1)))*t2))*t3",
+   "secs": 71.76,
+   "rss_mb": 80,
+   "check": true
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x + exp(x) + exp(exp(x))), x)"
+  },
+  "issues": [
+   "SymPy notElementary"
+  ],
+  "triage": "SymPy wrong, not ours. SymPy returns NonElementaryIntegral(exp(x + exp(x) + exp(exp(x)))); our checked answer v = t3/(t1 t2) = e^{e^{e^x}} has D v / v = (t1 + t1 t2 + 1) - 1 - t1 = t1 t2, so D v = f (Rubi: E^E^E^x). The first run (2026-11-05) flagged this row WRONG: a false negative of the independent check, whose absolute tolerance failed at values near 10^(10^6); fixed to a relative tolerance at 60 digits, with controls (make_expcorpus.selftest)."
+ },
+ {
+  "id": "R-exp-1201",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1201",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "(exp(x) + exp(-x))**2",
+  "ours": {
+   "id": "R-exp-1201",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1/2))*t1^4 + ((2)*x)*t1^2 + ((1/2)))/(((1))*t1^2)",
+   "secs": 0.09,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "2*x + exp(2*x)/2 - exp(-2*x)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1202",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1202",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "1/(exp(x) + exp(-x))",
+  "ours": {
+   "id": "R-exp-1202",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.35,
+   "rss_mb": 82
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(4*_z**2 + 1, Lambda(_i, _i*log(-2*_i + exp(-x))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1203",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1203",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "(exp(x) + exp(-x))**(-2)",
+  "ours": {
+   "id": "R-exp-1203",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1/2)))/(((1))*t1^2 + ((1)))",
+   "secs": 0.08,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "1/(2 + 2*exp(-2*x))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1206",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1206",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "1/(exp(x) - exp(-x))",
+  "ours": {
+   "id": "R-exp-1206",
+   "logs": [
+    [
+     "-1/2",
+     "((1))*t1 + ((1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((-1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(exp(x) - 1)/2 - log(exp(x) + 1)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1207",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1207",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "(exp(x) - exp(-x))**(-2)",
+  "ours": {
+   "id": "R-exp-1207",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1/2)))/(((1))*t1^2 + ((-1)))",
+   "secs": 0.08,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-1/(2*exp(2*x) - 2)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1210",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1210",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "(exp(x) - exp(-x))**2*exp(x)",
+  "ours": {
+   "id": "R-exp-1210",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1))*t1^4 + ((-2))*t1^2 + ((1/3)))/(((1))*t1^3)",
+   "secs": 0.1,
+   "rss_mb": 80,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(3*x)/3 - 2*exp(x) - exp(-x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1211",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1211",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "(exp(x) - exp(-x))**3*exp(x)",
+  "ours": {
+   "id": "R-exp-1211",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1/2))*t1^6 + ((3)*x)*t1^4 + ((-3/2))*t1^2 + ((1/4)))/(((1))*t1^4)",
+   "secs": 0.13,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "3*x + exp(4*x)/4 - 3*exp(2*x)/2 + exp(-2*x)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1218",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1218",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(-x**2)",
+  "f": "(x**8 + x**6 + x**4)*exp(-x**2)",
+  "ours": {
+   "id": "R-exp-1218",
+   "outcome": "notElementary",
+   "secs": 0.07,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x**8*exp(-x**2) + x**6*exp(-x**2) + x**4*exp(-x**2), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1220",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1220",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "1/(exp(3*x) - exp(x))",
+  "ours": {
+   "id": "R-exp-1220",
+   "logs": [
+    [
+     "-1/2",
+     "((1))*t1 + ((1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((-1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1)))/(((1))*t1)",
+   "secs": 0.09,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(exp(x) - 1)/2 - log(exp(x) + 1)/2 + exp(-x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1221",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1221",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "(x**2 + x - 5)*exp(x)/(x - 1)**2",
+  "ours": {
+   "id": "R-exp-1221",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1)*x + (2))/((1)*x + (-1)))*t1",
+   "secs": 0.08,
+   "rss_mb": 79,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(x + 2)*exp(x)/(x - 1)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1222",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1222",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x**2)",
+  "f": "x**3*exp(x**2)/(x**2 + 1)**2",
+  "ours": {
+   "id": "R-exp-1222",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1/2))/((1)*x^2 + (1)))*t1",
+   "secs": 0.07,
+   "rss_mb": 80,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "exp(x**2)/(2*x**2 + 2)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1227",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1227",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x)",
+  "f": "(exp(x) + 1)/(x + exp(x))",
+  "ours": {
+   "id": "R-exp-1227",
+   "logs": [
+    [
+     "1",
+     "((1))*t1 + ((1)*x)"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.08,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(x + exp(x))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1228",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1228",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x**2)",
+  "f": "exp(x**2)/x**2",
+  "ours": {
+   "id": "R-exp-1228",
+   "outcome": "notElementary",
+   "secs": 0.04,
+   "rss_mb": 26
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x**2)/x**2, x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1229",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1229",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(x**2)",
+  "f": "(4*x**4 + 1)*exp(x**2)/x**2",
+  "ours": {
+   "id": "R-exp-1229",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((2)*x^2 + (-1))/((1)*x))*t1",
+   "secs": 0.07,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(2*x**2 - 1)*exp(x**2)/x",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1237",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1237",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-4*x)",
+  "f": "(x**2 - 3*x + 2)*exp(-4*x)",
+  "ours": {
+   "id": "R-exp-1237",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((-1/4)*x^2 + (5/8)*x + (-11/32))*t1",
+   "secs": 0.07,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(-8*x**2 + 20*x - 11)*exp(-4*x)/32",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1261",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1261",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = exp(-x)",
+  "f": "(exp(x) - exp(-x))*(exp(x) + exp(-x))**2*exp(x)",
+  "ours": {
+   "id": "R-exp-1261",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1/2))*t1^6 + ((-1)*x)*t1^4 + ((1/2))*t1^2 + ((1/4)))/(((1))*t1^4)",
+   "secs": 0.13,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-x + exp(4*x)/4 + exp(2*x)/2 + exp(-2*x)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1265",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1265",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "x/(x + exp(x))",
+  "ours": {
+   "id": "R-exp-1265",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 26
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x/(x + exp(x)), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1267",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1267",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(x + exp(x))",
+  "ours": {
+   "id": "R-exp-1267",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x)/(x + exp(x)), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-exp-1268",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1268",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x)",
+  "f": "exp(x)/(x**2 + exp(x))",
+  "ours": {
+   "id": "R-exp-1268",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(x)/(x**2 + exp(x)), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-166",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 166",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x**2 + x + 1)",
+  "f": "log(x**2 + x + 1)",
+  "ours": {
+   "id": "R-log-166",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "((1)*x)*t1 + ((-2)*x)",
+   "secs": 0.22,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x*log(x**2 + x + 1) - 2*x + log(x**2 + x + 1)/2 + sqrt(3)*atan(2*sqrt(3)*x/3 + sqrt(3)/3)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-209",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 209",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = log(x**2 + x + 1)",
+  "f": "x**2*log(x**2 + x + 1)/(x**2 + 3*x + 2)",
+  "ours": {
+   "id": "R-log-209",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 24
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x**2*log(x**2 + x + 1)/(x**2 + 3*x + 2), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-212",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 212",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = log(x**2 + x + 1)",
+  "f": "log(x**2 + x + 1)**2",
+  "ours": {
+   "id": "R-log-212",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 26
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "x*log(x**2 + x + 1)**2 + Integral((-4*x**2*log(x**2 + x + 1) - 2*x*log(x**2 + x + 1))/(x**2 + x + 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-214",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 214",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = log(x**2 + x - 1)",
+  "f": "log(x**2 + x - 1)**2/x**3",
+  "ours": {
+   "id": "R-log-214",
+   "outcome": "notElementary",
+   "secs": 0.12,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral((2*x*log(x**2 + x - 1) + log(x**2 + x - 1))/(x**4 + x**3 - x**2), x) - log(x**2 + x - 1)**2/(2*x**2)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-269",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 269",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "1/(x*(log(x) + 3))",
+  "ours": {
+   "id": "R-log-269",
+   "logs": [
+    [
+     "1",
+     "((1))*t1 + ((3))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.07,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(log(x) + 3)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-271",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 271",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "(log(x) + 1)**5/x",
+  "ours": {
+   "id": "R-log-271",
+   "logs": [
+    [
+     "1",
+     "((1)*x)"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/6))*t1^6 + ((1))*t1^5 + ((5/2))*t1^4 + ((10/3))*t1^3 + ((5/2))*t1^2",
+   "secs": 0.16,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(x)**6/6 + log(x)**5 + 5*log(x)**4/2 + 10*log(x)**3/3 + 5*log(x)**2/2 + log(x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-274",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 274",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "1/(x*(log(x)**2 + 1))",
+  "ours": {
+   "id": "R-log-274",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.34,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(4*_z**2 + 1, Lambda(_i, _i*log(2*_i + log(x))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-278",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 278",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(6*x)",
+  "f": "1/(x*(3*log(6*x)**3 + 2))",
+  "ours": {
+   "id": "R-log-278",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.49,
+   "rss_mb": 79
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(324*_z**3 - 1, Lambda(_i, _i*log(6*_i + log(6*x))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-280",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 280",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(6*x); t2 = log(t0)",
+  "f": "log(log(6*x))/(x*log(6*x))",
+  "ours": {
+   "id": "R-log-280",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1/2)))*t2^2",
+   "secs": 1.14,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(log(6*x))**2/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-283",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 283",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "(7 - log(x))/(x*(log(x) + 3))",
+  "ours": {
+   "id": "R-log-283",
+   "logs": [
+    [
+     "10",
+     "((1))*t1 + ((3))"
+    ],
+    [
+     "-1",
+     "((1)*x)"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-log(x) + 10*log(log(x) + 3)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-284",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 284",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "(2 - log(x))*(log(x) + 3)**2/x",
+  "ours": {
+   "id": "R-log-284",
+   "logs": [
+    [
+     "18",
+     "((1)*x)"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((-1/4))*t1^4 + ((-4/3))*t1^3 + ((3/2))*t1^2",
+   "secs": 0.11,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-log(x)**4/4 - 4*log(x)**3/3 + 3*log(x)**2/2 + 18*log(x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-286",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 286",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "(log(x) + 1)/(x*(2*log(x) + 3)**2)",
+  "ours": {
+   "id": "R-log-286",
+   "logs": [
+    [
+     "1/4",
+     "((1))*t1 + ((3/2))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1/8)))/(((1))*t1 + ((3/2)))",
+   "secs": 0.1,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(log(x) + 3/2)/4 + 1/(8*log(x) + 12)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-290",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 290",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "(log(x)**2 - 4*log(x) + 1)/(x*(log(x) - 1)**4)",
+  "ours": {
+   "id": "R-log-290",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1))*t1^2 + ((3))*t1 + ((-4/3)))/(((1))*t1^3 + ((-3))*t1^2 + ((3))*t1 + ((-1)))",
+   "secs": 0.14,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "(-3*log(x)**2 + 9*log(x) - 4)/(3*log(x)**3 - 9*log(x)**2 + 9*log(x) - 3)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-299",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 299",
+  "expected": "integral",
+  "strength": "unverified",
+  "tower": "t1 = exp(x)",
+  "f": "1/(x*log(exp(x)))",
+  "ours": {
+   "id": "R-log-299",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1))/((1)*x))",
+   "secs": 0.05,
+   "rss_mb": 27,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-1/x",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-435",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 435",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(2 - 3*x**2)",
+  "f": "x*log(2 - 3*x**2)",
+  "ours": {
+   "id": "R-log-435",
+   "logs": [
+    [
+     "-1/3",
+     "((1)*x^2 + (-2/3))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/2)*x^2)*t1 + ((-1/2)*x^2)",
+   "secs": 0.07,
+   "rss_mb": 80,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x**2*log(2 - 3*x**2)/2 - x**2/2 - log(3*x**2 - 2)/3",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-449",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 449",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "16*x**3*log(x)**2",
+  "ours": {
+   "id": "R-log-449",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((4)*x^4)*t1^2 + ((-2)*x^4)*t1 + ((1/2)*x^4)",
+   "secs": 0.08,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "4*x**4*log(x)**2 - 2*x**4*log(x) + x**4/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-451",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 451",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x + 2)",
+  "f": "x*log(sqrt(x + 2))",
+  "ours": {
+   "id": "R-log-451",
+   "logs": [
+    [
+     "-1",
+     "((1)*x + (2))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/4)*x^2)*t1 + ((-1/8)*x^2 + (1/2)*x)",
+   "secs": 0.07,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x**2*log(sqrt(x + 2))/2 - x**2/8 + x/2 - log(x + 2)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-452",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 452",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(3*x + 1)",
+  "f": "x*log((3*x + 1)**(1/3))",
+  "ours": {
+   "id": "R-log-452",
+   "logs": [
+    [
+     "-1/54",
+     "((1)*x + (1/3))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/6)*x^2)*t1 + ((-1/12)*x^2 + (1/18)*x)",
+   "secs": 0.07,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x**2*log((3*x + 1)**(1/3))/2 - x**2/12 + x/18 - log((3*x + 1)**(1/3))/18",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-453",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 453",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x**3 + x)",
+  "f": "x*log(x**3 + x)",
+  "ours": {
+   "id": "R-log-453",
+   "logs": [
+    [
+     "1/2",
+     "((1)*x^2 + (1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/2)*x^2)*t1 + ((-3/4)*x^2)",
+   "secs": 0.07,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x**2*log(x**3 + x)/2 - 3*x**2/4 + log(x**2 + 1)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-476",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 476",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "(1 - log(x))/x**2",
+  "ours": {
+   "id": "R-log-476",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((1))/((1)*x))*t1",
+   "secs": 0.07,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(x)/x",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-484",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 484",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x**3 + x)",
+  "f": "log(x**3 + x)",
+  "ours": {
+   "id": "R-log-484",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "((1)*x)*t1 + ((-3)*x)",
+   "secs": 0.21,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x*log(x**3 + x) - 3*x + 2*atan(x)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-486",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 486",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log((5*x - 11)/(76*x + 5))",
+  "f": "log((5*x - 11)/(76*x + 5))",
+  "ours": {
+   "id": "R-log-486",
+   "logs": [
+    [
+     "-5/76",
+     "((1)*x + (5/76))"
+    ],
+    [
+     "-11/5",
+     "((1)*x + (-11/5))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1)*x)*t1",
+   "secs": 0.06,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x*log((5*x - 11)/(76*x + 5)) - 11*log(x - 11/5)/5 - 5*log(x + 5/76)/76",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-487",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 487",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(1/(x + 13))",
+  "f": "log(1/(x + 13))",
+  "ours": {
+   "id": "R-log-487",
+   "logs": [
+    [
+     "-13",
+     "((1)*x + (13))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1)*x)*t1 + ((1)*x)",
+   "secs": 0.06,
+   "rss_mb": 27,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x*log(1/(x + 13)) + x - 13*log(x + 13)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-488",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 488",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log((x + 1)/x**2)",
+  "f": "x*log((x + 1)/x**2)",
+  "ours": {
+   "id": "R-log-488",
+   "logs": [
+    [
+     "-1/2",
+     "((1)*x + (1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/2)*x^2)*t1 + ((1/4)*x^2 + (1/2)*x)",
+   "secs": 0.07,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x**2*log((x + 1)/x**2)/2 + x**2/4 + x/2 - log(x + 1)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-489",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 489",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log((5*x + 7)/x**2)",
+  "f": "x**3*log((5*x + 7)/x**2)",
+  "ours": {
+   "id": "R-log-489",
+   "logs": [
+    [
+     "-2401/2500",
+     "((1)*x + (7/5))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/4)*x^4)*t1 + ((1/16)*x^4 + (7/60)*x^3 + (-49/200)*x^2 + (343/500)*x)",
+   "secs": 0.08,
+   "rss_mb": 82,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x**4*log((5*x + 7)/x**2)/4 + x**4/16 + 7*x**3/60 - 49*x**2/200 + 343*x/500 - 2401*log(5*x + 7)/2500",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-511",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 511",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(7*x)",
+  "f": "1/(x*log(7*x)**2 + x*log(7*x) + x)",
+  "ours": {
+   "id": "R-log-511",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.38,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(3*_z**2 + 1, Lambda(_i, _i*log(3*_i/2 + log(7*x) + 1/2)))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-513",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 513",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(3*x)",
+  "f": "(log(3*x) - 1)/(x*(log(3*x)**2 - log(3*x) + 1))",
+  "ours": {
+   "id": "R-log-513",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.41,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(3*_z**2 - 3*_z + 1, Lambda(_i, _i*log(-3*_i + log(3*x) + 1)))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-514",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 514",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(3*x)",
+  "f": "(log(3*x)**2 - 1)/(x*log(3*x)**3 + x)",
+  "ours": {
+   "id": "R-log-514",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.4,
+   "rss_mb": 80
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "RootSum(3*_z**2 - 3*_z + 1, Lambda(_i, _i*log(-3*_i + log(3*x) + 1)))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-515",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 515",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(3*x)",
+  "f": "(log(3*x)**2 - 1)/(x*log(3*x)**2 + x*log(3*x) + x)",
+  "ours": {
+   "id": "R-log-515",
+   "logs": [
+    [
+     "1",
+     "((1)*x)"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "0",
+   "secs": 0.39,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(x) + RootSum(_z**2 + _z + 1, Lambda(_i, _i*log(-_i + log(3*x))))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-518",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 518",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(1/x)",
+  "f": "log(1/x)**2/x**5",
+  "ours": {
+   "id": "R-log-518",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((-1/4))/((1)*x^4))*t1^2 + (((1/8))/((1)*x^4))*t1 + (((-1/32))/((1)*x^4))",
+   "secs": 1.78,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-log(1/x)**2/(4*x**4) + log(1/x)/(8*x**4) - 1/(32*x**4)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-527",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 527",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = log(x)",
+  "f": "log(x)/(x - 1)",
+  "ours": {
+   "id": "R-log-527",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(log(x)/(x - 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-532",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 532",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log((1 - (x - 1)**2)/((x - 1)**2 + 1))",
+  "f": "log((1 - (x - 1)**2)/((x - 1)**2 + 1))/x**2",
+  "ours": {
+   "id": "R-log-532",
+   "logs": [
+    [
+     "1/2",
+     "((1)*x^2 + (-2)*x)"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "(((-1))/((1)*x))*t1 + (((-1))/((1)*x))",
+   "secs": 0.23,
+   "rss_mb": 81
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(x**2 - 2*x)/2 - log(x**2 - 2*x + 2)/2 - atan(x - 1) - log((1 - (x - 1)**2)/((x - 1)**2 + 1))/x - 1/x",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-534",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 534",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(-x/(x + 1))",
+  "f": "log(-x/(x + 1))",
+  "ours": {
+   "id": "R-log-534",
+   "logs": [
+    [
+     "-1",
+     "((1)*x + (1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1)*x)*t1",
+   "secs": 0.06,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x*log(-x/(x + 1)) - log(x + 1)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-535",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 535",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log((x - 1)/(x + 1))",
+  "f": "log((x - 1)/(x + 1))",
+  "ours": {
+   "id": "R-log-535",
+   "logs": [
+    [
+     "-1",
+     "((1)*x^2 + (-1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1)*x)*t1",
+   "secs": 0.06,
+   "rss_mb": 27,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x*log((x - 1)/(x + 1)) - log(x**2 - 1)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-537",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 537",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log((1 - x**2)/(x**2 + 1))",
+  "f": "log((1 - x**2)/(x**2 + 1))/(x + 1)**2",
+  "ours": {
+   "id": "R-log-537",
+   "logs": [
+    [
+     "1/2",
+     "((1)*x^2 + (-1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 1,
+   "v": "(((-1))/((1)*x + (1)))*t1 + (((-1))/((1)*x + (1)))",
+   "secs": 0.25,
+   "rss_mb": 82
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(x**2 - 1)/2 - log(x**2 + 1)/2 - atan(x) - 4/(4*x + 4) - log((1 - x**2)/(x**2 + 1))/(x + 1)",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-541",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 541",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = log(x**2/(x**2 + 1))",
+  "f": "log(x**2/(x**2 + 1))/(x**2 + 1)",
+  "ours": {
+   "id": "R-log-541",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 21
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(log(x**2/(x**2 + 1))/(x**2 + 1), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-560",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 560",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = log(x)",
+  "f": "x**2/(x + log(x))",
+  "ours": {
+   "id": "R-log-560",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x**2/(x + log(x)), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-561",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 561",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = log(x)",
+  "f": "x/(x + log(x))",
+  "ours": {
+   "id": "R-log-561",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(x/(x + log(x)), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-562",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 562",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = log(x)",
+  "f": "1/(x + log(x))",
+  "ours": {
+   "id": "R-log-562",
+   "outcome": "notElementary",
+   "secs": 0.04,
+   "rss_mb": 27
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(1/(x + log(x)), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-563",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 563",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = log(x)",
+  "f": "1/(x*(x + log(x)))",
+  "ours": {
+   "id": "R-log-563",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 19
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(1/(x**2 + x*log(x)), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-564",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 564",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = log(x)",
+  "f": "1/(x**2*(x + log(x)))",
+  "ours": {
+   "id": "R-log-564",
+   "outcome": "notElementary",
+   "secs": 0.05,
+   "rss_mb": 17
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(1/(x**3 + x**2*log(x)), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-567",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 567",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "log(x)/(4*x*log(x)**2 + x)",
+  "ours": {
+   "id": "R-log-567",
+   "logs": [
+    [
+     "1/8",
+     "((1))*t1^2 + ((1/4))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.08,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "log(log(x)**2 + 1/4)/8",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-570",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 570",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log(x)",
+  "f": "(1 - log(x))/(x*(x + log(x)))",
+  "ours": {
+   "id": "R-log-570",
+   "logs": [
+    [
+     "1",
+     "((1))*t1 + ((1)*x)"
+    ],
+    [
+     "-1",
+     "((1)*x)"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 81,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "-log(x) + log(x + log(x))",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-571",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 571",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = log(x)",
+  "f": "(x + 1)/((x + log(x))*log(x))",
+  "ours": {
+   "id": "R-log-571",
+   "outcome": "notElementary",
+   "secs": 0.06,
+   "rss_mb": 21
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "-log(x + log(x)) + Integral((x + 1)/(x*log(x)), x)"
+  },
+  "issues": [],
+  "triage": ""
+ },
+ {
+  "id": "R-log-576",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 576",
+  "expected": "integral",
+  "strength": "verified",
+  "tower": "t1 = log((x + 1)/x)",
+  "f": "log(sqrt((x + 1)/x))",
+  "ours": {
+   "id": "R-log-576",
+   "logs": [
+    [
+     "1/2",
+     "((1)*x + (1))"
+    ]
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "((1/2)*x)*t1",
+   "secs": 0.06,
+   "rss_mb": 26,
+   "check": true
+  },
+  "sympy": {
+   "class": "integral",
+   "answer": "x*log(sqrt((x + 1)/x)) + log(2*x + 2)/2",
+   "checked": true
+  },
+  "issues": [],
+  "triage": ""
+ }
+]

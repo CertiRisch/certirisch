@@ -34,3 +34,9 @@ root = "Scripts.Corpus"
 [[lean_exe]]
 name = "slowtests"
 root = "Scripts.SlowTests"
+
+# The exp/log corpus runner (Phase 3 exit): `lake exe expcorpus FILE ID`. Not verified code; the
+# driver scripts/run_expcorpus.py applies time and memory limits.
+[[lean_exe]]
+name = "expcorpus"
+root = "Scripts.ExpCorpus"
