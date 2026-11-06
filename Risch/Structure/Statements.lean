@@ -23,11 +23,36 @@ variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differ
   [Algebra C L]
 
 /-- **S0a.** `wᵢ` is the derivative of `θᵢ`. -/
-theorem Tower.D_theta {n : ℕ} (T : Tower n) (i : Fin n) : T.D (T.theta i) = T.w i := sorry
+theorem Tower.D_theta {n : ℕ} (T : Tower n) (i : Fin n) : T.D (T.theta i) = T.w i := by
+  induction T with
+  | base => exact i.elim0
+  | snoc T s ih =>
+    refine Fin.lastCases ?_ (fun j => ?_) i
+    · cases s with
+      | log u hu =>
+        simp only [Tower.theta, Tower.w, Fin.lastCases_last, Tower.D_log_t]
+      | exp b =>
+        simp only [Tower.theta, Tower.w, Fin.lastCases_last, Tower.D_up]
+    · cases s <;> simp only [Tower.theta, Tower.w, Fin.lastCases_castSucc, Tower.D_up, ih]
 
 /-- **S0b.** `wᵢ` is the logarithmic derivative of `ρᵢ`, and `ρᵢ ≠ 0`. -/
 theorem Tower.rad_spec {n : ℕ} (T : Tower n) (i : Fin n) :
-    T.rad i ≠ 0 ∧ T.D (T.rad i) = T.w i * T.rad i := sorry
+    T.rad i ≠ 0 ∧ T.D (T.rad i) = T.w i * T.rad i := by
+  induction T with
+  | base => exact i.elim0
+  | snoc T s ih =>
+    refine Fin.lastCases ?_ (fun j => ?_) i
+    · cases s with
+      | log u hu =>
+        simp only [Tower.rad, Tower.w, Fin.lastCases_last, Tower.D_up, ← map_mul]
+        exact ⟨(map_ne_zero _).mpr hu, by rw [div_mul_cancel₀ _ hu]⟩
+      | exp b =>
+        simp only [Tower.rad, Tower.w, Fin.lastCases_last, Tower.D_exp_t]
+        exact ⟨Lvl.t_ne_zero _, trivial⟩
+    · obtain ⟨h0, h1⟩ := ih j
+      cases s <;>
+        simp only [Tower.rad, Tower.w, Fin.lastCases_castSucc, Tower.D_up, h1, map_mul] <;>
+        exact ⟨(map_ne_zero _).mpr h0, trivial⟩
 
 /-- **S1 (Thm 9.3.1, p.283, radical form, constants ℚ; by tower descent).** On a regular tower,
 if `N·Dv = Du/u` with `N ≠ 0`, then `v + Σ rᵢθᵢ ∈ ℚ` for some `r ∈ ℚⁿ`. (v4: no `u ≠ 0`; at

@@ -267,6 +267,22 @@ top step's term; `(T.snoc s).theta (Fin.last n)` is `t` for a log step and `up b
 (by definition). -/
 theorem combQ_snoc_theta {n : ℕ} (T : Tower n) (s : Step n) (r : Fin n → ℚ) (c : ℚ) :
     combQ (Fin.snoc r c : Fin (n + 1) → ℚ) (T.snoc s).theta =
-      Lvl.up (combQ r T.theta) + (c : Lvl (n + 1)) * (T.snoc s).theta (Fin.last n) := sorry
+      Lvl.up (combQ r T.theta) + (c : Lvl (n + 1)) * (T.snoc s).theta (Fin.last n) := by
+  have hcs : ∀ i : Fin n, (T.snoc s).theta i.castSucc = Lvl.up (T.theta i) := by
+    intro i
+    cases s <;> simp only [Tower.theta, Fin.lastCases_castSucc]
+  unfold combQ
+  rw [Fin.sum_univ_castSucc, Fin.snoc_last, map_sum]
+  simp only [Fin.snoc_castSucc, hcs, map_mul, map_ratCast]
+
+/-- The top `θ` of a log step is `t`. -/
+@[simp] theorem Tower.theta_last_log {n : ℕ} (T : Tower n) (u : Lvl n) (hu : u ≠ 0) :
+    (T.snoc (.log u hu)).theta (Fin.last n) = Lvl.t n := by
+  simp only [Tower.theta, Fin.lastCases_last]
+
+/-- The top `θ` of an exp step `exp b` is `b`. -/
+@[simp] theorem Tower.theta_last_exp {n : ℕ} (T : Tower n) (b : Lvl n) :
+    (T.snoc (.exp b)).theta (Fin.last n) = Lvl.up b := by
+  simp only [Tower.theta, Fin.lastCases_last]
 
 end Risch
