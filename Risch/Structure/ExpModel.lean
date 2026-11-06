@@ -78,4 +78,53 @@ theorem mem_range_of_liouville_eq_exp [CharZero K] {β : K}
     (by rw [← hv, hΔv]; exact ⟨_, rfl⟩)
   exact ⟨v₀, hv₀.trans hv.symm⟩
 
+/-- **T7, tracked** (Rosenlicht 1972 pp.969–970): on the logarithmic (primitive) model, if
+`A = Σ cᵢ·uᵢ′/uᵢ + v′` with `A ∈ K`, then `v = c₁·t + c₀` with `c₁, c₀ ∈ K` and `c₁′ = 0`. The
+argument is T7's (`exists_liouville_form_log`), stopped once `v` is known; it does not need `a` to
+be a logarithmic derivative. -/
+theorem exists_eq_mul_X_add_of_liouville_eq_log [CharZero K] {a : K}
+    (hnc : ModelNoNewConstants (C a)) (A : K) {ι : Type} [Fintype ι] (c : ι → K)
+    (u : ι → RatFunc K) (v : RatFunc K)
+    (h : algebraMap K (RatFunc K) A = ∑ x, algebraMap K (RatFunc K) (c x) *
+      (monomialDerivation (φ (C a)) (u x) / u x) + monomialDerivation (φ (C a)) v) :
+    ∃ c₁ c₀ : K, c₁′ = 0 ∧
+      v = algebraMap K (RatFunc K) c₁ * RatFunc.X + algebraMap K (RatFunc K) c₀ := by
+  classical
+  -- 1. `v` is a polynomial
+  have hv := eq_algebraMap_num_of_valuation_le_one fun p hp =>
+    valuation_le_one_of_eq hp (not_dvd_implicitDeriv_of_primitive a hnc hp) A c u v h
+  set q := v.num
+  -- 2. the logarithmic part
+  obtain ⟨P, d, hP, -, hsum⟩ := exists_sum_logDeriv_eq (C a) c u
+  set L := ∑ x, c x * Differential.logDeriv (u x).num.leadingCoeff
+  have hΔv : monomialDerivation (φ (C a)) v = φ (Differential.implicitDeriv (C a) q) := by
+    rw [hv, monomialDerivation_algebraMap_eq_implicitDeriv]
+  have hrest : ∑ p ∈ P, algebraMap K (RatFunc K) (d p) *
+      (monomialDerivation (φ (C a)) (φ p) / φ p) =
+        φ (C (A - L) - Differential.implicitDeriv (C a) q) := by
+    have hφ : φ (C (A - L) - Differential.implicitDeriv (C a) q) = algebraMap K (RatFunc K) A -
+        algebraMap K (RatFunc K) L - monomialDerivation (φ (C a)) v := by
+      rw [hΔv, map_sub φ (C (A - L)), RatFunc.algebraMap_C, RatFunc.algebraMap_eq_C]
+      simp only [map_sub]
+    rw [hφ, h, hsum]
+    ring
+  have hd0 : ∀ p ∈ P, d p = 0 := fun p hpP =>
+    eq_zero_of_valuation_sum_le_one (C a) (hP p hpP).1 (hP p hpP).2
+      (not_dvd_implicitDeriv_of_primitive a hnc (hP p hpP).1) P hP hpP d
+      (by rw [hrest]; exact valuation_algebraMap_le_one _ _)
+  have hzero : ∑ p ∈ P, algebraMap K (RatFunc K) (d p) *
+      (monomialDerivation (φ (C a)) (φ p) / φ p) = 0 :=
+    Finset.sum_eq_zero fun p hp => by rw [hd0 p hp, map_zero, zero_mul]
+  have hDq : Differential.implicitDeriv (C a) q = C (A - L) := by
+    have := hrest.symm.trans hzero
+    rw [map_eq_zero_iff _ (IsFractionRing.injective _ _), sub_eq_zero] at this
+    exact this.symm
+  -- 3. Rosenlicht's §4 Lemma: `q = c₁·t + c₀`, `c₁′ = 0`
+  obtain ⟨hq, hc1⟩ := eq_C_mul_X_add_C_of_implicitDeriv_eq_C a hnc hDq
+  refine ⟨q.coeff 1, q.coeff 0, hc1, ?_⟩
+  rw [hv]
+  conv_lhs => rw [hq]
+  rw [map_add, map_mul, RatFunc.algebraMap_C, RatFunc.algebraMap_C, RatFunc.algebraMap_X,
+    RatFunc.algebraMap_eq_C]
+
 end Risch
