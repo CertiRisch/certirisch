@@ -1,11 +1,12 @@
 # ADR 0006: the structure theorems (Bronstein Ch. 9): the tower check, then the `unknown` gap
 
 **Date:** 2026-11-05
-**Status:** **v4. Part A's definitions and statements are signed off (lead, 2026-11-06; "Sign-off"),
-and the Part B spike is approved. Proposed, not signed off: the 9.3.1 timebox** ("Proposed: the
-9.3.1 timebox"). History: v1 and v3 were reviewed ("Review"); v2 and v4 have those reviews'
-resolutions. The Lean draft is `~/scratch/adr6/Draft.lean` (v4); it compiles, and its 83 `#guard`
-controls pass ("Checklist outputs"). The statements end in `sorry`. Inputs:
+**Status:** **v5. Part A's definitions and statements are signed off (lead, 2026-11-06; "Sign-off"),
+the Part B spike is approved, and the 9.3.1 timebox is signed off with amendments ("The 9.3.1
+timebox"). For sign-off before T0 starts: the three stage statements** (Appendix C). History: v1
+and v3 were reviewed ("Review"); v2 and v4 have those reviews' resolutions. The Lean draft is
+`~/scratch/adr6/Draft.lean` (v5 = the signed-off v4, `Draft_v4.lean`, plus Appendix C); see
+"Checklist outputs" for its build. The statements end in `sorry`. Inputs:
 - the scoping note `notes/research/structure-theorems-scope.md`, and the raw research-agent report
   it was edited from (`notes/research/structure-theorems-scope-raw.md`, unreviewed);
 - the reviewed descent sketch (`notes/reviews/2026-11-05-structure-descent.md`).
@@ -582,31 +583,87 @@ The questions put to the lead in v3, and the answers:
   ch9 Part B items ("What the raw report adds") as inputs.
 
 The signed-off text is Appendix A (draft v4). Per CLAUDE.md, any change to these definitions or
-statements needs a new sign-off. Not yet updated (when Part A lands): ADR 0005's references to the
-old stub (A5's list) and lemma-map row RISCH-24.
+statements needs a new sign-off.
 
-## Proposed: the 9.3.1 timebox (for sign-off; not signed off)
+**Part A landing checklist** (lead, 2026-11-06; to do when Part A merges to `main`):
+- **ADR 0005's references to the old stub** (A5's list), each pointed to A5 / S6, S7, S6b:
+  - D4 (lines 310–336), including its "returns a proof object `IsRegular`";
+  - the S13 row (line 478);
+  - the P7 plan (lines 678–679, 702);
+  - "P7 status" (lines 7734–7778);
+  - the P0 file (lines 8553, 8756–8757).
+- **`notes/lemma-map.md` row RISCH-24**: from `Risch.checkTower`, `Risch.checkTower_eq_none_iff`
+  (`todo`) to the landed names (S6, S7, S6b and S1–S3), with status.
+- The docstring of `Risch/Tower/RegularIff.lean` (line 17).
+- A4 steps 6–7: the switch (A3's fates), the two rule 14 flips, and the corpus `checkTower` run.
 
-**What it covers:** component 3, S1 (`structure_radical`) by tower descent, in scratch first. It is
-built around the three open risks ("Risks"), the least known first, with a stop-and-report point
-after each stage. S2–S7 and the switch come after it (A4).
+## The 9.3.1 timebox (signed off 2026-11-06, with amendments)
+
+**Signed off by the lead on 2026-11-06, with these amendments** (they override the text below
+where they differ):
+0. ~~Wait for CI run 42250302203 to pass before starting.~~ *Changed by the lead the same day:*
+   do not wait for CI before starting. Check run 42250302203 at each report; **nothing new merges
+   to `main` until it has passed**; if it fails, report that before anything else.
+1. **The three stage statements** (`exp_step_descent`, `log_step_descent`, `combQ_snoc_theta`) are
+   written in Lean, ending in `sorry`, in this ADR and in the draft, **for sign-off before T0
+   starts**. Below, "Stage statements"; Lean text in Appendix C. **Not yet signed off.**
+2. **Work on a branch `structure-descent`**, not only in scratch, in its own worktree (rule 13);
+   commit at least daily.
+3. **Report at the end of T0, whether or not it overruns**: what is proved, the line count, and
+   surprises. **Wait for the lead's go-ahead before T1.**
+4. **At day 10, or at any stop trigger, report** what is proved, the line count, and a re-estimate
+   for the rest of Part A. **Do not continue without the lead's decision.**
+
+**What it covers:** component 3, S1 (`structure_radical`) by tower descent. It is built around the
+three open risks ("Risks"), the least known first, with a stop-and-report point after each stage.
+S2–S7 and the switch come after it (A4).
 
 **Budget.** The two estimates for component 3 are 2–5 focused weeks (lowered) and 3–7 (raw), and
-the project's calendar pace has run far ahead of its focused-week estimates (Calibration). Proposed:
+the project's calendar pace has run far ahead of its focused-week estimates (Calibration).
 **10 working days of calendar time in total**, split by stage below. At each stage's limit, stop and
 report whatever state it is in.
 
-| stage | what | days | exit criterion (all in `~/scratch/adr6/descent/`, `lake env lean`, exit 0) |
+**Stage statements (for sign-off before T0; amendment 1).** Each takes S1's hypothesis
+`N·Dv = Du/u` at level `n+1`, over a regular `T.snoc s`, and returns what the induction needs one
+level down. The descended equation is in S1's own shape, so S1's induction hypothesis applies to it
+directly.
+
+| statement | form of `v` one level down | form of `u` one level down | does `N` change? | S1's `r_n` |
+|---|---|---|---|---|
+| `exp_step_descent` (T0) | **yes:** `v = up v₀` (`v` lies in the level below) | **yes, when `u ≠ 0`:** `u = up w · tᵉ`, `w ≠ 0`, `e ∈ ℤ` | **no:** the same `N`, for `v₀ − (e/N)·b` and `u₀ = w` | `−e/N` |
+| `log_step_descent` (T1) | **yes:** `v = c·t + up v₀`, `c ∈ ℚ` | **yes, when `u ≠ 0`:** `u = up u₁`, `u₁ ≠ 0` | **yes:** `M = c.den · N`, for `v₀` and `u₀ = u₁^{c.den} · u0^{−N·c.num}` | `−c` |
+| `combQ_snoc_theta` (T2) | — (bookkeeping: `Σ_{i≤n} rᵢθᵢ = up(Σ_{i<n} rᵢθᵢ) + r_n·θ_n`) | — | — | — |
+
+Notes on the statements:
+- **`u = 0` is allowed**, as in S1 (v4): then `Du/u = 0`, `v` is rational, and the witnesses are
+  `w = 1`, `e = 0` (exp) or `c = 0`, `u₁ = 1` (log). So the form of `u` is stated only for `u ≠ 0`.
+- **The descended `u₀`, and `M`, are explicit**, not existential. So the induction cannot be fed a
+  chosen `u₀` (the rule 9c spirit), and the statements say exactly how `N` changes.
+- **The exp step keeps `N` but moves a rational multiple of `b` into `v`**: `v₀ − (e/N)·b`. The log
+  step keeps `v₀` but clears `c`'s denominator into `N`.
+- **Sanity instances** (`#guard`, Appendix C; each with a wrong-sign negative control):
+  - exp: `eˣ` with `N = 2`, `v = x/2`, `u = eˣ` (`e = 1`, `w = 1`); and `log x, eˣ` with
+    `v = log x + x`, `u = x·eˣ` (`w = x`, `e = 1`, `v₀ = t₁ + x`);
+  - log: `log x` with `N = 2`, `v = t/2`, `u = x` (`c = 1/2`, `M = 4`, `u₀ = 1`); and `eˣ, log x`
+    with `v = 2·log x + x`, `u = x²·eˣ` (`c = 2`, `v₀ = x`, `M = 1`, `u₀ = eˣ`);
+  - `combQ_snoc_theta` on `log x, log x²` and on `eˣ, exp(x/2)`.
+
+| stage | what | days | exit criterion (on branch `structure-descent`, no `sorry` in the stage's lemmas, `#print axioms` the standard three) |
 |---|---|---|---|
-| T0 | **Exp-step prototype** (open risk 3): from S1's hypothesis at an exp step `T.snoc (exp b)` over a regular tower, transfer to `RatFunc (Lvl n)` (as in Appendix B); no normal poles of `v`; no normal factors of `u` (the single-`u` lemma); `v ∈ k` by `mem_range_of_deriv_mem_range_of_hyperexp`; `u = w·tᵉ`; pull back to `Lvl n` | 3 | a lemma `exp_step_descent`: from `N·Dv = Du/u` at level `n+1` (`N ≠ 0`, `T.snoc (exp b)` regular) conclude `∃ v₀ w e, v = up v₀ ∧ N·T.D(v₀ − (e/N)·b) = T.D w / w`, **no `sorry`**, `#print axioms` the standard three |
-| T1 | **Tracked log step** (open risk 1): extend Appendix B through `eq_C_mul_X_add_C_of_implicitDeriv_eq_C`, with `c ∈ ℚ` from regularity below | 2 | `log_step_descent`: `∃ c : ℚ, ∃ v₀ u₀ M, v = Lvl.t n·c + up v₀ ∧ M ≠ 0 ∧ M·T.D v₀ = T.D u₀/u₀`, no `sorry`, standard axioms |
-| T2 | **θ bookkeeping** (open risk 2): `Tower.theta`/`Tower.w` under `snoc` and `up`; `combQ` with `Fin.snoc`; S0a, S0b | 2 | S0a and S0b proved; a lemma `combQ_snoc_theta` splitting the top sum into `up (Σ_{i<n} rᵢθᵢ) + r_n·θ_n`; no `sorry` |
-| T3 | **Base case and the induction**: the base `ℚ(x)` (descent review L-2), then S1 from T0–T2 | 3 | **S1 proved in scratch**, no `sorry`, standard axioms; S1 instances checked as tests (`TL` with `v = t`, `u = x`; an exp-step instance; `N = 2`), and `hT` shown to be needed: on the irregular `T_logx2`, `v = κ²` (`κ = t₂ − 2t₁`), `u = 1`, `N = 1` satisfies the hypothesis, but `κ² ∉ span_ℚ{t₁, t₂, 1}` (`spanQ` answers `none`) |
+| T0 | **Exp-step prototype** (open risk 3): from S1's hypothesis at an exp step, transfer to `RatFunc (Lvl n)` (as in Appendix B); no normal poles of `v`; no normal factors of `u` (the single-`u` lemma); `v ∈ k` by `mem_range_of_deriv_mem_range_of_hyperexp`; `u = w·tᵉ`; pull back to `Lvl n` | 3 | `exp_step_descent` as signed off (Appendix C) proved. **Then report and wait for the go-ahead** (amendment 3) |
+| T1 | **Tracked log step** (open risk 1): extend Appendix B through `eq_C_mul_X_add_C_of_implicitDeriv_eq_C`, with `c ∈ ℚ` from regularity below | 2 | `log_step_descent` as signed off proved |
+| T2 | **θ bookkeeping** (open risk 2): `Tower.theta`/`Tower.w` under `snoc` and `up`; S0a, S0b | 2 | `combQ_snoc_theta`, S0a and S0b proved |
+| T3 | **Base case and the induction**: the base `ℚ(x)` (descent review L-2), then S1 from T0–T2 | 3 | **S1 proved**, standard axioms; S1 instances checked as tests (`TL` with `v = t`, `u = x`; an exp-step instance; `N = 2`), and `hT` shown to be needed: on the irregular `T_logx2`, `v = κ²` (`κ = t₂ − 2t₁`), `u = 1`, `N = 1` satisfies the hypothesis, but `κ² ∉ span_ℚ{t₁, t₂, 1}` (`spanQ` answers `none`; already checked, "Checklist outputs") |
+
+**Where the work goes:** branch `structure-descent`, worktree `~/scratch/wt-descent`. The
+signed-off definitions it needs (D1–D3, `combQ`) go onto the branch first, under `Risch/Structure/`
+(imported from `Risch.lean`); statements not yet proved stay `sorry` there, which is allowed on a
+branch and never on `main` (rule 2).
 
 **Exit criteria for the whole timebox:**
-- **Success:** S1 is proved in scratch from T0–T3 with no `sorry` and only `propext`,
-  `Classical.choice` and `Quot.sound`. Report the line count against both estimates, then move to
-  `Risch/` (small commits, rule 4) and continue with A4's order.
+- **Success:** S1 is proved from T0–T3 with no `sorry` and only `propext`, `Classical.choice` and
+  `Quot.sound`. Report the line count against both estimates, and wait for the lead's decision
+  (amendment 4) before continuing with A4's order.
 - **Stop and report early** if: T0 is not done in 3 days (the exp step is then the obstruction; the
   report names the failing step and whether the route via `Model.lean` or the general Rosenlicht
   route, scoping note §3, would avoid it); any stage needs a **new definition or a changed
@@ -633,6 +690,12 @@ v2) and five Info. Its verdict: D1–D4 and S0–S7 are right to sign off. It fo
 and 33 of its 35 adversarial `#guard`s ran and passed; 2 were not run for cost.
 
 ## Checklist outputs
+
+**Run 2026-11-06 on draft v5** (v4 plus Appendix C; built against `main` at `5fb3ac3`):
+- `lake env lean ~/scratch/adr6/Draft.lean`: exit 0, 0 errors, 8 min 49 s. **All 98 `#guard`s
+  pass** (v4's 83 and Appendix C's 15, of which 3 are wrong-sign or wrong-witness negative
+  controls). 25 `sorry` declarations: v4's 22 and the three stage statements.
+- The failure-site check is unchanged (the stage statements are not failure sites).
 
 **Run 2026-11-06 on draft v4** (built against `main` at `5fb3ac3`):
 - `lake env lean ~/scratch/adr6/Draft.lean`: exit 0, 0 errors, 8 min 46 s. All 83 `#guard`s pass;
@@ -675,7 +738,7 @@ and 33 of its 35 adversarial `#guard`s ran and passed; 2 were not run for cost.
   computation is unchanged by the `stepFrom` split.
 - failure-site check: passed (7 rows).
 
-## Appendix A: the Lean draft v4 (`~/scratch/adr6/Draft.lean`, verbatim; signed off 2026-11-06)
+## Appendix A: the Lean draft v4 (`~/scratch/adr6/Draft_v4.lean`, verbatim; signed off 2026-11-06)
 
 Earlier versions: `~/scratch/adr6/Draft_v1.lean` (reviewed 2026-11-05), `Draft_v2.lean`,
 `Draft_v3.lean` (reviewed 2026-11-06). v4 differs from v3 only in S1's and S2's `hu` (dropped) and
@@ -1297,4 +1360,96 @@ end ReviewProto
 
 #print axioms ReviewProto.log_step_transfer
 #print axioms ReviewProto.log_step_T7
+```
+
+## Appendix C: the descent stage statements (draft v5; for sign-off before T0)
+
+The part of `~/scratch/adr6/Draft.lean` (v5) that is not in v4 (Appendix A), verbatim: the three
+stage statements, placed just before S1, and their sanity instances, at the end of the test
+section. Everything else in v5 is v4 unchanged.
+
+```lean
+/-! ## Descent stages for S1 (the 9.3.1 timebox, T0–T2; v5, for sign-off before T0)
+
+S1 is proved by induction on the top step. Each stage statement takes S1's hypothesis
+`N·Dv = Du/u` at level `n+1`, over a regular `T.snoc s`, and returns the form of `v` (and of `u`
+when `u ≠ 0`) one level down, with a descended equation in S1's own shape, so that the induction
+hypothesis applies to it directly. -/
+
+/-- **T0: the exp step** (open risk 3). Over a regular `T.snoc (exp b)`: `v` lies in the level
+below, `u` is `w·tᵉ` up to the lift, and `v₀ − (e/N)·b` satisfies S1's hypothesis one level down
+**with the same `N`** and `u₀ = w`. In S1's induction, `r_n = −e/N`. -/
+theorem exp_step_descent {n : ℕ} (T : Tower n) (b : Lvl n)
+    (hreg : IsRegularTower (T.snoc (.exp b))) (N : ℤ) (hN : N ≠ 0) (v u : Lvl (n + 1))
+    (h : (N : Lvl (n + 1)) * (T.snoc (.exp b)).D v = (T.snoc (.exp b)).D u / u) :
+    ∃ (v₀ w : Lvl n) (e : ℤ), v = Lvl.up v₀ ∧ w ≠ 0 ∧
+      (u ≠ 0 → u = Lvl.up w * Lvl.t n ^ e) ∧
+      (N : Lvl n) * T.D (v₀ - (((e : ℚ) / N : ℚ) : Lvl n) * b) = T.D w / w := sorry
+
+/-- **T1: the log step, tracked** (open risk 1). Over a regular `T.snoc (log u0)`: `v = c·t + v₀`
+with `c ∈ ℚ`, `u` lies in the level below, and `v₀` satisfies S1's hypothesis one level down
+**with `N` multiplied by `c`'s denominator** (`M = c.den·N`) and `u₀ = u₁^{c.den}·u0^{−N·c.num}`.
+In S1's induction, `r_n = −c`. -/
+theorem log_step_descent {n : ℕ} (T : Tower n) (u0 : Lvl n) (hu0 : u0 ≠ 0)
+    (hreg : IsRegularTower (T.snoc (.log u0 hu0))) (N : ℤ) (hN : N ≠ 0) (v u : Lvl (n + 1))
+    (h : (N : Lvl (n + 1)) * (T.snoc (.log u0 hu0)).D v = (T.snoc (.log u0 hu0)).D u / u) :
+    ∃ (c : ℚ) (v₀ u₁ : Lvl n), v = (c : Lvl (n + 1)) * Lvl.t n + Lvl.up v₀ ∧ u₁ ≠ 0 ∧
+      (u ≠ 0 → u = Lvl.up u₁) ∧
+      ((((c.den : ℤ) * N : ℤ)) : Lvl n) * T.D v₀ =
+        T.D (u₁ ^ (c.den : ℤ) * u0 ^ (-(N * c.num))) /
+          (u₁ ^ (c.den : ℤ) * u0 ^ (-(N * c.num))) := sorry
+
+/-- **T2: the θ bookkeeping** (open risk 2). The top sum splits into the lifted sum below and the
+top step's term; `(T.snoc s).theta (Fin.last n)` is `t` for a log step and `up b` for an exp step
+(by definition). -/
+theorem combQ_snoc_theta {n : ℕ} (T : Tower n) (s : Step n) (r : Fin n → ℚ) (c : ℚ) :
+    combQ (Fin.snoc r c : Fin (n + 1) → ℚ) (T.snoc s).theta =
+      Lvl.up (combQ r T.theta) + (c : Lvl (n + 1)) * (T.snoc s).theta (Fin.last n) := sorry
+```
+
+```lean
+/-! ### Descent stages (v5): instances of the stage statements' hypotheses and conclusions
+
+Each group checks one instance: S1's hypothesis at level `n+1`, then the stated conclusion's
+descended equation with the witnesses the statement predicts. A negative control with a wrong
+sign shows the check can fail. -/
+
+-- exp_step_descent on `eˣ`, `N = 2`, `v = x/2`, `u = eˣ`: predicts `v₀ = x/2`, `w = 1`, `e = 1`
+#guard decide (((2 : ℤ) : Lvl 1) * TE.D (X / 2) = TE.D t1 / t1)
+#guard decide (((2 : ℤ) : Lvl 0) * B.D (x / 2 - (((1 : ℚ) / (2 : ℤ) : ℚ) : Lvl 0) * x) = B.D 1 / 1)
+#guard !decide (((2 : ℤ) : Lvl 0) * B.D (x / 2 - (((-1 : ℚ) / (2 : ℤ) : ℚ) : Lvl 0) * x) =
+  B.D 1 / 1)                                                       -- wrong sign of `e`
+-- exp_step_descent with a nontrivial `w` and `v₀`: tower `log x, eˣ`, `N = 1`,
+-- `v = up(t₁ + X)` (= log x + x), `u = up X · t₂` (= x·eˣ): `Dv = 1/x + 1 = Du/u`. Predicts
+-- `v₀ = t₁ + X`, `w = X`, `e = 1`: `D(t₁ + X − X) = 1/x = D X / X`
+def T_le : Tower 2 := TL.snoc (.exp X)
+#guard decide (T_le.D (Lvl.up (t1 + X)) = T_le.D (Lvl.up X * Lvl.t 1) / (Lvl.up X * Lvl.t 1))
+#guard decide (((1 : ℤ) : Lvl 1) * TL.D (t1 + X - (((1 : ℚ) / (1 : ℤ) : ℚ) : Lvl 1) * X) =
+  TL.D X / X)
+#guard !decide (((1 : ℤ) : Lvl 1) * TL.D (t1 + X - (((0 : ℚ) / (1 : ℤ) : ℚ) : Lvl 1) * X) =
+  TL.D X / X)                                                      -- `e = 0` is wrong
+-- log_step_descent on `log x`, `N = 2`, `v = t/2`, `u = x`: predicts `c = 1/2`, `v₀ = 0`,
+-- `u₁ = x`, `M = 2·2 = 4`, `u₀ = x²·x^{−2} = 1`
+#guard decide (((2 : ℤ) : Lvl 1) * TL.D ((1 / 2 : Lvl 1) * t1) = TL.D X / X)
+#guard decide ((((2 : ℤ) * 2 : ℤ) : Lvl 0) * B.D 0 =
+  B.D (x ^ (2 : ℤ) * x ^ (-((2 : ℤ) * 1))) / (x ^ (2 : ℤ) * x ^ (-((2 : ℤ) * 1))))
+#guard !decide ((((2 : ℤ) * 2 : ℤ) : Lvl 0) * B.D 0 =
+  B.D (x ^ (2 : ℤ) * x ^ ((2 : ℤ) * 1)) / (x ^ (2 : ℤ) * x ^ ((2 : ℤ) * 1)))   -- wrong sign
+-- log_step_descent with `v₀ ≠ 0` one level down: tower `eˣ, log(x)`, `N = 1`,
+-- `v = 2·t₂ + up X` (`X` = x lifted), `u = x²·eˣ`: `Dv = 2/x + 1 = Du/u`. Predicts `c = 2`,
+-- `v₀ = x`, `u₁ = x²·eˣ`, `M = 1`, `u₀ = x²·eˣ·x^{−2} = eˣ`: `D x = 1 = D(eˣ)/eˣ`
+def T_el : Tower 2 := TE.snoc (.log X X_ne)
+#guard decide (T_el.D (2 * Lvl.t 1 + Lvl.up X) =
+  T_el.D (Lvl.up (X ^ 2 * t1)) / Lvl.up (X ^ 2 * t1))
+#guard decide ((((1 : ℤ) * 1 : ℤ) : Lvl 1) * TE.D X =
+  TE.D ((X ^ 2 * t1) ^ (1 : ℤ) * X ^ (-((1 : ℤ) * 2))) /
+    ((X ^ 2 * t1) ^ (1 : ℤ) * X ^ (-((1 : ℤ) * 2))))
+-- combQ_snoc_theta on `log x, log x²` with `r = (3)`, `c = −1`
+#guard combQ (Fin.snoc (![3] : Fin 1 → ℚ) (-1) : Fin 2 → ℚ) T_logx2.theta ==
+  Lvl.up (combQ ![3] TL.theta) + ((-1 : ℚ) : Lvl 2) * T_logx2.theta (Fin.last 1)
+-- … and on `eˣ, exp(x/2)` (an exp top step: `θ` is `up b`)
+#guard combQ (Fin.snoc (![1 / 2] : Fin 1 → ℚ) 5 : Fin 2 → ℚ) T_exphalf.theta ==
+  Lvl.up (combQ ![1 / 2] TE.theta) + ((5 : ℚ) : Lvl 2) * T_exphalf.theta (Fin.last 1)
+#guard T_exphalf.theta (Fin.last 1) == Lvl.up (X / 2)
+#guard T_logx2.theta (Fin.last 1) == Lvl.t 1
 ```
