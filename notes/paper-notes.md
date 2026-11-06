@@ -107,6 +107,28 @@ assumption explicit. Citations use the printed page numbers of the edition liste
   factorization) and the structure theorems (Bronstein Ch. 9). See
   `notes/research/r1-parametric-logderiv.md` and the pre-exit decision item in `PLAN.md`.
 
+## Other systems (cross-checks)
+
+- **SymPy 1.14.0 answers `NonElementaryIntegral` for two elementary integrals:**
+  - `∫ e^{x+eˣ} = e^{eˣ}`;
+  - `∫ e^{x+eˣ+e^{eˣ}} = e^{e^{eˣ}}`.
+
+  The exp/log corpus found both (`corpus/EXPLOG_TRIAGE.md`, R-exp-1197 and R-exp-1198, from Rubi's
+  test suite). Our answers are checked certificates.
+  - **The cause is one defect.** `parametric_log_deriv_heu` returns `None` ("proven no solution")
+    when Bronstein's heuristic *fails*, i.e. when the residue equations are vacuous because
+    `z ∈ k` (p.253). On `α = −1`, `η = 1` over `ℚ(x)` this loses Bronstein's Example 6.2.1
+    (p.190, `m = −1`). `special_denom` then misses the denominator `eˣ`, and the RDE's false "no"
+    becomes a definite non-elementarity claim.
+  - **The nested integral** reaches the same call one level down: the exp case of
+    `is_log_deriv_k_t_radical_in_field` recurses into it.
+  - **Upstream:** SymPy master fixed the root cause on 2026-08-04 (commit 5418d73; issue #28407 is
+    the first integral). By reading the source, the nested one is fixed too; master was not run.
+  - **For the paper:** this is the failure the project's `unknown` exists to avoid. A heuristic's
+    failure is reported as `unknown` with its cited question (`risch_unknown_sound`,
+    `risch_cited_undecided`), never as "not elementary".
+  - Reproduction and a draft (not posted): `~/scratch/sympy-nc2/ISSUE2.md`, `repro2.py`.
+
 ## Proof-route departures
 
 Where the formalization proves a source result by a different route. Details are in the

@@ -498,10 +498,11 @@ milestone after the exit.
   (`IsAlgClosed C`, `CharZero C`, `IsRegularTower T`); the per-example theorems
   (`Test/Kernel/ExitExamples.lean`, by kernel evaluation; not in CI); the exp/log corpus
   (`corpus/EXPLOG_TRIAGE.md`).
-- **for the lead:** ADR 0005's proposed exit list includes "the practical tool" (P14's fast
-  producer with the verified checker), and P13 runs the corpus through it. P14 does not exist;
-  P10c status 16 and CLAUDE.md place it after the exit. The corpus ran through the reference
-  algorithm, compiled (`lake exe expcorpus`).
+- **moved after the exit (lead, 2026-11-05):** "the practical tool" of ADR 0005's proposed exit
+  list (P14's fast producer with the verified checker; P13's corpus run through it). The exit's
+  corpus ran through the reference algorithm, compiled (`lake exe expcorpus`).
+- the per-example kernel theorems run outside CI, in the local suite with a 20 GB cap (lead,
+  2026-11-05: approved).
 - not part of this exit: the paper draft (Phase 2's item), the tower check (P7), the Ch. 9
   structure theorems, P14.
 

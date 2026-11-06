@@ -21,6 +21,10 @@ the control removes one, so no headline error masks its own):
 11. a `superseded` row naming nothing;
 12. a `superseded` row pointing to an ID that is not a row;
 13. a `superseded` row pointing only to a `todo` row.
+14–19. signed-off statements (check 3b): a statement's lemma with no row, or only a `todo` row;
+    a statement citing no lemma; a forgery citing a covered lemma of another name; a statement
+    citing two same-named lemmas; a stale exemption. A second positive control shows P11b's two
+    exemptions are honoured.
 
 Warning controls (exit 0, warning printed): a `todo` row whose planned name exists; a `todo` row
 whose planned name's final component exists in another namespace. And no warning for a `todo`
@@ -52,7 +56,9 @@ AUDIT = """'Risch.good' depends on axioms: [propext, Classical.choice, Quot.soun
 'Risch.ex_good' depends on axioms: [propext]
 'Risch.ex_helper' depends on axioms: [propext]
 'Risch.Sub.sub_ex' depends on axioms: [propext]
-audited 13 declarations
+'Risch.Ns.twin' depends on axioms: [propext]
+'Risch.Alt.twin' depends on axioms: [propext]
+audited 15 declarations
 """
 
 EXAMPLES = {
@@ -108,6 +114,38 @@ BAD = {
                                "names no `proved` row"),
 }
 
+# Signed-off statements files (check 3b). The default fixture's one statement cites
+# `Risch.risch_sound`, which HL names, so the controls above are not affected by it.
+STMT_OK = "namespace Risch.Test.X\n\ntheorem risch_sound : True := (_root_.Risch.risch_sound)\n\nend Risch.Test.X\n"
+# name -> (map body after HEAD, statements file name, its text, expected message)
+STMT_BAD = {
+    "statement lemma without row": (
+        HL + HLX, "XStatements.lean",
+        "theorem good : True := (_root_.Risch.good)\n",
+        "signed-off statement `good`: its lemma `Risch.good` has no `proved` row"),
+    "statement lemma only in a todo row": (
+        HL + HLX + "| S-2 | x | y | `Risch.good` | `todo` |\n", "XStatements.lean",
+        "theorem good : True := (_root_.Risch.good)\n",
+        "its lemma `Risch.good` has no `proved` row"),
+    "statement cites no lemma": (
+        HL + HLX, "XStatements.lean", "theorem foo : True := trivial\n",
+        "signed-off statement `foo` cites no repository lemma"),
+    # forgery: proved by a covered lemma of another name (the signed-off text is not that lemma's)
+    "statement cites a covered lemma of another name": (
+        HL + HLX, "XStatements.lean", "theorem foo : True := (_root_.Risch.risch_sound)\n",
+        "signed-off statement `foo` cites no repository lemma"),
+    "statement cites two same-named lemmas": (
+        HL + HLX + "| S-5 | x | y | `Risch.Ns.twin`, `Risch.Alt.twin` | `proved` |\n",
+        "XStatements.lean",
+        "theorem twin : True :=\n  (fun _ => _root_.Risch.Ns.twin) (_root_.Risch.Alt.twin)\n",
+        "cites more than one repository lemma"),
+    "stale exemption": (
+        HL + HLX, "P11bStatements.lean", STMT_OK, "matches no statement (stale)"),
+}
+# The exemptions are honoured: P11b's two exempt statements, with nothing else missing.
+STMT_EXEMPT_OK = (STMT_OK + "theorem paramExpX_eq : True := rfl\n"
+                  "theorem OracleCorrectAll.toOracleCorrect : True := trivial\n")
+
 WARN = {
     "todo name exists": ("| W-1 | x | y | `Risch.good` | `todo` |\n",
                          "`todo` row's planned name `Risch.good` exists"),
@@ -134,7 +172,11 @@ def main():
         ex.mkdir()
         for fn, text in EXAMPLES.items():
             (ex / fn).write_text(text, encoding="utf-8")
-        common = ["--audit", str(audit), "--examples-dir", str(ex)]
+        stmts = d / "Stmts"
+        stmts.mkdir()
+        (stmts / "XStatements.lean").write_text(STMT_OK, encoding="utf-8")
+        common = ["--audit", str(audit), "--examples-dir", str(ex),
+                  "--statements", str(stmts / "XStatements.lean")]
         good = d / "good.md"
         good.write_text(GOOD, encoding="utf-8")
         code, out = run(["--map", str(good)] + common)
@@ -152,6 +194,28 @@ def main():
             elif not name.startswith(("headline", "example")) and "error: headline" in out:
                 print(f"FAIL negative control '{name}': fixture misses a headline:\n{out}")
                 fail = 1
+        for name, (body, fname, text, msg) in STMT_BAD.items():
+            sd = d / ("S-" + str(abs(hash(name))))
+            sd.mkdir()
+            (sd / fname).write_text(text, encoding="utf-8")
+            p = d / "stmt.md"
+            p.write_text(HEAD + body, encoding="utf-8")
+            code, out = run(["--map", str(p), "--audit", str(audit), "--examples-dir", str(ex),
+                             "--statements", str(sd / fname)])
+            if code == 0 or msg not in out:
+                print(f"FAIL negative control '{name}' not rejected (or wrong message):\n{out}")
+                fail = 1
+            elif "error: headline" in out:
+                print(f"FAIL negative control '{name}': fixture misses a headline:\n{out}")
+                fail = 1
+        sd = d / "S-exempt"
+        sd.mkdir()
+        (sd / "P11bStatements.lean").write_text(STMT_EXEMPT_OK, encoding="utf-8")
+        code, out = run(["--map", str(good), "--audit", str(audit), "--examples-dir", str(ex),
+                         "--statements", str(sd / "P11bStatements.lean")])
+        if code != 0 or "(2 exempt)" not in out:
+            print("FAIL positive control: the exemptions are not honoured:\n" + out)
+            fail = 1
         for name, (row, msg) in WARN.items():
             p = d / "warn.md"
             p.write_text(GOOD + row, encoding="utf-8")
@@ -167,7 +231,8 @@ def main():
         shutil.rmtree(d)
     if fail:
         sys.exit(1)
-    print(f"check_lemma_map.py self-test passed (1 positive, {len(BAD)} negative controls, "
+    print(f"check_lemma_map.py self-test passed (2 positive, {len(BAD) + len(STMT_BAD)} "
+          "negative controls, "
           f"{len(WARN)} warning controls, repository map passes)")
 
 

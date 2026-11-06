@@ -26,6 +26,11 @@ Further checks (added for the v0.5 review):
    exit headline), and every `theorem` (not `lemma`)
    declared in `Risch/Examples/*.lean` (found by parsing those files, namespaces included).
    A missing headline is an error.
+3b. **Signed-off statements.** Every `theorem` of a signed-off statements file
+   (`Test/*Statements.lean`, e.g. `Test/P11bStatements.lean`) cites, in its proof, exactly one
+   repository lemma of the same name as `_root_.Risch.…`, and some `proved` row names that lemma.
+   Statements with no repository lemma (a helper, a body equation proved by `rfl`) are listed with
+   their reason in `STATEMENT_EXEMPT`; a stale exemption is an error.
 4. **Superseded rows.** A row whose status starts with `` `superseded` `` must name what replaced
    it: an ID of a `proved` row of the map (written `→ ID`), or a `Risch.` declaration in the
    audit. Otherwise it is an error.
@@ -123,6 +128,42 @@ def example_theorems(d):
     return out
 
 
+# Signed-off statements files (ADR 0005, e.g. "P11b status 4"): the signed-off statements copied
+# verbatim, each proof replaced by the repository lemma it cites as `_root_.Risch.…`.
+STATEMENTS_GLOB = "Test/*Statements.lean"
+# Statements with no repository lemma of their own, with the reason. Reported, not skipped silently;
+# an entry that no longer matches a statement is an error.
+STATEMENT_EXEMPT = {
+    "P11bStatements.lean": {
+        "OracleCorrectAll.toOracleCorrect": "a helper on the draft's own definition "
+                                            "OracleCorrectAll (definitionally the repository's)",
+        "paramExpX_eq": "a body equation, proved by rfl in the file itself",
+    },
+}
+DECL_START = re.compile(r"^(?:theorem|lemma|def|abbrev|instance|structure|inductive|end|namespace|"
+                        r"section|open|universe|variable|/-|--|@\[)")
+
+
+def signed_off_statements(path):
+    """(statement, cited lemmas of the same final name) for each `theorem` of a statements file."""
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    out = []
+    for i, line in enumerate(lines):
+        m = re.match(r"^theorem\s+([^\s:({\[]+)", line)
+        if not m:
+            continue
+        j = i + 1
+        while j < len(lines) and not DECL_START.match(lines[j]):
+            j += 1
+        chunk = "\n".join(lines[i:j])
+        name = m.group(1)
+        final = name.rsplit(".", 1)[-1]
+        refs = sorted({r for r in re.findall(r"_root_\.(Risch\.[\w.']+)", chunk)
+                       if r.rsplit(".", 1)[-1] == final})
+        out.append((name, refs))
+    return out
+
+
 def external_check(names):
     """Return the subset of `names` that fail `#check` (one generated file)."""
     if not names:
@@ -157,6 +198,9 @@ def main():
     ap.add_argument("--no-external", action="store_true")
     ap.add_argument("--examples-dir", default=str(ROOT / "Risch" / "Examples"))
     ap.add_argument("--headline", action="append", default=None)
+    ap.add_argument("--statements", action="append", default=None,
+                    help="a signed-off statements file (repeatable; replaces the default "
+                         f"{STATEMENTS_GLOB})")
     a = ap.parse_args()
     decls = load_audit(a.audit)
     errors = []
@@ -243,6 +287,26 @@ def main():
     for h in headlines:
         if h not in covered:
             errors.append(f"headline `{h}` has no `proved` row naming it")
+    stmt_files = a.statements if a.statements is not None else \
+        [str(f) for f in sorted(ROOT.glob(STATEMENTS_GLOB))]
+    nstmt, nexempt = 0, 0
+    for f in stmt_files:
+        exempt = dict(STATEMENT_EXEMPT.get(Path(f).name, {}))
+        for name, refs in signed_off_statements(f):
+            nstmt += 1
+            if name in exempt:
+                exempt.pop(name)
+                nexempt += 1
+                continue
+            if len(refs) != 1:
+                errors.append(f"{f}: signed-off statement `{name}` cites "
+                              f"{'no' if not refs else 'more than one'} repository lemma of the "
+                              "same name (`_root_.Risch.…`), and is not exempt")
+            elif refs[0] not in covered:
+                errors.append(f"{f}: signed-off statement `{name}`: its lemma `{refs[0]}` has no "
+                              "`proved` row naming it")
+        for name in exempt:
+            errors.append(f"{f}: exemption for `{name}` matches no statement (stale)")
     if not a.no_external:
         for tok in sorted(external_check(set(external))):
             for ln, rid in external[tok]:
@@ -254,7 +318,8 @@ def main():
     if errors:
         sys.exit(1)
     print(f"lemma-map check passed ({nrows} proved rows, {nsup} superseded rows, "
-          f"{len(headlines)} headlines checked, {len(warnings)} warnings, {len(external)} "
+          f"{len(headlines)} headlines checked, {nstmt} signed-off statements checked "
+          f"({nexempt} exempt), {len(warnings)} warnings, {len(external)} "
           f"external names{' not checked' if a.no_external else ' checked'})")
 
 
