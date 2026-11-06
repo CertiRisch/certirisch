@@ -430,7 +430,8 @@ Tasks:
 *Checks behind the ticks (2026-11-05, branch `phase3-exit`, ADR 0005 "Phase 3 exit status"):*
 `scripts/fullsuite.sh` passed (build; no `sorry`; axiom audit, 5589 declarations, three axioms;
 `tests fail=0`; the lemma map, re-run after
-RISCH-80 was added: 136 `proved` rows, 22 headlines), and every name above passes `#check` on the pinned
+RISCH-80 was added: 136 `proved` rows, 22 headlines; 145 after the P11b rows RISCH-81–89 and the
+signed-off statements check, exit review fixes), and every name above passes `#check` on the pinned
 build.
 
 Task estimates are in ADR 0005's task table. *P10 revised 2026-11-03 (lead):* the log-tower top

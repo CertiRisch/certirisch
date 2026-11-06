@@ -14,7 +14,8 @@ P11a's run, `runUW_of_logBelowExp`).
 The headlines keep their signed-off statements, reproved for the switched `risch`:
 * `risch_sound`, `risch_cited_undecided`: the P11b headlines (`risch'_sound`,
   `risch'_cited_undecided`), on every regular tower;
-* `risch_unknown_sound`: from `risch'_unknown_sound` (its `hT` is no longer needed);
+* `risch_unknown_sound`: from `risch'_unknown_sound`, on every regular tower (P11a's `hT`
+  dropped at the Phase 3 exit review, signed off);
 * `risch_unknown_iff` (2026-11-05: `risch'_unknown_iff` promoted, no `hT`), and the combined
   headline `risch_correct` (`exists_realization` and `risch_sound`), on every regular tower;
 * `risch_ne_unknown_of_logTower`, `risch_correct_logTower`, `risch_unknown_local_imp`,
@@ -59,9 +60,9 @@ theorem risch_ne_internal {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f :
     risch T f ≠ .unknown .notYetImplemented ∧ risch T f ≠ .unknown .internalError :=
   risch'_ne_internal T hreg f
 
-set_option linter.unusedVariables false in
-/-- **The `unknown` corollary** (U1 (a), as signed off; `hT` is no longer used). -/
-theorem risch_unknown_sound {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+/-- **The `unknown` corollary** (U1 (a); on every regular tower: P11a's `hT` dropped, signed off
+2026-11-05 at the Phase 3 exit review, I-1). -/
+theorem risch_unknown_sound {n : ℕ} (T : Tower n)
     (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
     (h : risch T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
     (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) :=

@@ -261,9 +261,10 @@ Pointers only; the ADRs and `PLAN.md` hold the decisions and the history.
   on every regular tower (`risch_ne_internal`: never `notYetImplemented` or `internalError`).
 - **Phase 3 exit items done** (2026-11-05, ADR 0005 "Phase 3 exit status"): `risch_correct`,
   the per-example kernel theorems (`Test/Kernel/`, not in CI), the exp/log corpus
-  (`corpus/EXPLOG_TRIAGE.md`). The exit review is pending; the "practical tool" item moved
-  after the exit with P14 (lead, 2026-11-05).
-- **Next:** the Phase 3 exit review. Then the Ch. 9 structure-theorem milestone
+  (`corpus/EXPLOG_TRIAGE.md`). Exit review done (`notes/reviews/2026-11-05-phase3-exit.md`);
+  tag `v1.0` once CI is green on the merge. The "practical tool" item moved after the exit with
+  P14 (lead, 2026-11-05).
+- **Next:** the Ch. 9 structure-theorem milestone
   (`notes/research/structure-theorems-scope.md`), and P14, the fast producer for slow inputs
   (`notes/p14-slow-inputs.md`). The algebraic case is at the scoping stage
   (`notes/research/algebraic-case-bronstein-1990.md`).
