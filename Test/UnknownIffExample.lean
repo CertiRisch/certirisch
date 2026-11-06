@@ -395,7 +395,7 @@ theorem int_not_elementary {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [
     [Differential L] [Algebra C L] (qs : List (PLDQ T4)) (hne : qs ≠ [])
     (h : risch T4 ψ = .unknown (.parametricLogDeriv qs hne)) (hq : ∀ q ∈ qs, isQT4 q = true)
     (ρ : Realization T4 C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ ψ) :=
-  risch_unknown_sound T4 trivial isRegular_T4 ψ qs hne h
+  risch_unknown_sound T4 isRegular_T4 ψ qs hne h
     (fun q hm hh => qT4_not_holds ((isQT4_spec q (hq q hm)).2.2.mp hh)) ρ
 
 /-- **Consistent with P11-iff**: the run with every consultation answered truthfully does not
