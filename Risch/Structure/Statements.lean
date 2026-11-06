@@ -1,4 +1,5 @@
 import Risch.Structure.Descent
+import Risch.Structure.Span
 
 /-!
 # ADR 0006's signed-off statements (S0a–S7, S6b, S6c, H1–H7, C1, C2)
@@ -10,6 +11,7 @@ reaches `main` (rule 2).
 
 open Risch Risch.Run Risch.Exp Risch.P11b
 open scoped Differential
+open Matrix
 
 universe u
 
@@ -101,12 +103,101 @@ theorem deriv_isLogDerivRadical_iff {n : ℕ} (T : Tower n) (hT : IsRegularTower
 
 /-- **S4.** The rows of `flatQ` are exactly the ℚ-relations of the family. -/
 theorem flatQ_spec (k : ℕ) {m : ℕ} (v : Fin m → Lvl k) (r : Fin m → ℚ) :
-    combQ r v = 0 ↔ ∀ row ∈ flatQ k v, ∑ j, r j * row j = 0 := sorry
+    combQ r v = 0 ↔ ∀ row ∈ flatQ k v, ∑ j, r j * row j = 0 := by
+  induction k with
+  | zero =>
+    have e : combQ r v = ∑ j, Frac.C (r j) * ofL0 (v j) := by
+      unfold combQ
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [eq_ratCast Frac.C]
+      rfl
+    rw [e]
+    exact coeffRows_comb_eq_zero_iff (fun j => ofL0 (v j)) r
+  | succ k ih =>
+    have e : combQ r v = ∑ j, Frac.C ((r j : Lvl k)) * ofL (v j) := by
+      unfold combQ
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [map_ratCast]
+      rfl
+    rw [e]
+    refine (coeffRows_comb_eq_zero_iff (fun j => ofL (v j)) (fun j => (r j : Lvl k))).trans ?_
+    show _ ↔ ∀ row' ∈ ((coeffRows fun j => (ofL (v j)).1).2).flatMap (flatQ k), _
+    simp only [List.mem_flatMap]
+    constructor
+    · rintro H row' ⟨row, hrow, hrow'⟩
+      exact (ih row).mp (H row hrow) row' hrow'
+    · intro H row hrow
+      exact (ih row).mpr fun row' hrow' => H row' ⟨row, hrow, hrow'⟩
 
 /-- **S5.** `spanQ` is exact, on every level. -/
 theorem spanQ_spec {k m : ℕ} (g : Fin m → Lvl k) (f : Lvl k) :
     (∀ r, spanQ g f = some r → combQ r g = f) ∧
-    (spanQ g f = none → ∀ r : Fin m → ℚ, combQ r g ≠ f) := sorry
+    (spanQ g f = none → ∀ r : Fin m → ℚ, combQ r g ≠ f) := by
+  set rows := flatQ k (Fin.snoc g f : Fin (m + 1) → Lvl k) with hrows
+  set A : Array (Array ℚ) :=
+    (rows.map fun row => Array.ofFn fun j : Fin m => row j.castSucc).toArray with hA
+  set b : Array ℚ := (rows.map fun row => row (Fin.last m)).toArray with hb
+  have hspan : spanQ g f = match Linear.solveArr rows.length m A b with
+      | .inl x => some (Linear.Arr.toVec m x)
+      | .inr _ => none := rfl
+  have hM : Linear.Arr.toMatrix rows.length m A = fun i j => (rows.get i) j.castSucc := by
+    funext i j
+    simp [Linear.Arr.toMatrix, hA, Array.getD_eq_getD_getElem?, List.get_eq_getElem]
+  have hbv : Linear.Arr.toVec rows.length b = fun i => (rows.get i) (Fin.last m) := by
+    funext i
+    simp [Linear.Arr.toVec, hb, Array.getD_eq_getD_getElem?, List.get_eq_getElem]
+  -- `combQ r g = f` iff `r` solves the system
+  have key : ∀ r : Fin m → ℚ, combQ r g = f ↔
+      Linear.Arr.toMatrix rows.length m A *ᵥ r = Linear.Arr.toVec rows.length b := by
+    intro r
+    have h4 := flatQ_spec k (Fin.snoc g f : Fin (m + 1) → Lvl k) (Fin.snoc r (-1))
+    rw [combQ_snoc, Rat.cast_neg, Rat.cast_one, neg_one_mul, ← sub_eq_add_neg, sub_eq_zero] at h4
+    rw [h4, hM, hbv]
+    constructor
+    · intro H
+      funext i
+      have := H (rows.get i) (List.get_mem _ _)
+      rw [Fin.sum_univ_castSucc] at this
+      simp only [Fin.snoc_castSucc, Fin.snoc_last] at this
+      simp only [Matrix.mulVec, dotProduct]
+      rw [show (∑ x, rows.get i x.castSucc * r x) = ∑ x, r x * rows.get i x.castSucc from
+        Finset.sum_congr rfl fun _ _ => mul_comm _ _]
+      linear_combination this
+    · intro H row hrow
+      rw [← hrows] at hrow
+      obtain ⟨i, rfl⟩ := List.get_of_mem hrow
+      have := congrFun H i
+      simp only [Matrix.mulVec, dotProduct] at this
+      rw [Fin.sum_univ_castSucc]
+      simp only [Fin.snoc_castSucc, Fin.snoc_last]
+      rw [show (∑ x, rows.get i x.castSucc * r x) = ∑ x, r x * rows.get i x.castSucc from
+        Finset.sum_congr rfl fun _ _ => mul_comm _ _] at this
+      linear_combination this
+  have hsol := Linear.solveArr_eq rows.length m A b
+  have hsp := Linear.solve_spec rows.length m (Linear.Arr.toMatrix rows.length m A)
+    (Linear.Arr.toVec rows.length b)
+  constructor
+  · intro r hr
+    rw [hspan] at hr
+    cases hs : Linear.solveArr rows.length m A b with
+    | inl x =>
+      rw [hs] at hr hsol
+      simp only [Option.some.injEq] at hr
+      subst hr
+      rw [Sum.map_inl] at hsol
+      rw [← hsol] at hsp
+      exact (key _).mpr hsp
+    | inr y => rw [hs] at hr; exact absurd hr (by simp)
+  · intro hn r hr
+    rw [hspan] at hn
+    cases hs : Linear.solveArr rows.length m A b with
+    | inl x => rw [hs] at hn; exact absurd hn (by simp)
+    | inr y =>
+      rw [hs, Sum.map_inr] at hsol
+      rw [← hsol] at hsp
+      obtain ⟨hyA, hyb⟩ := hsp
+      apply hyb
+      rw [← (key r).mp hr, Matrix.dotProduct_mulVec, hyA, zero_dotProduct]
 
 /-- **S6a.** One step, over a regular tower: `regular` iff the extended tower is regular, and never
 `failed`. (Over an irregular tower the answer says nothing; `checkTower` never asks then.) -/
