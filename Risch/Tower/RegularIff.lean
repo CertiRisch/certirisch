@@ -14,7 +14,8 @@ On a regular tower `T`:
   p.130). The forward direction (the converse of H2b): if `n·b′ = v′/v` then `tⁿ/v` is a new
   constant.
 
-These reduce the tower check (`checkTower`, S13) to in-field questions at the level below.
+These reduce the tower check to in-field questions at the level below; the check itself is
+`checkTower` (`Risch/Structure/Check.lean`, ADR 0006), proved correct with Cor. 9.3.1 (S6, S7).
 -/
 
 namespace Risch

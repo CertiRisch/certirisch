@@ -307,6 +307,8 @@ producer and reference is needed for soundness. P1's measurements are in
 
 ### D4. The tower check is part of the algorithm (Cor. 9.3.1)
 
+*Landed in ADR 0006 (2026-11-06; A5): `checkTower : (T : Tower n) → TowerCheck T` with S6 `checkTower_regular_iff`, S7 `checkTower_ne_failed`, and this statement kept as S6b through `TowerCheck.toOption`; Thm 9.3.1 by tower descent (S1), not Kähler differentials.* A passing check returns `.regular`, not a proof object `IsRegular`; the proof is S6.
+
 `checkTower T` runs Bronstein's p.285 procedure, level by level:
 - for a new `log u`, decide (9.8): is `u′/u` a ℚ-combination of the earlier
   logs' derivatives and the earlier exponents' derivatives, up to a
@@ -475,7 +477,7 @@ instances. Local `letI` instances inside proofs are approved (D2).
 | S10 | `Step n` (`log u` with a proof `u ≠ 0`, or `exp b`; `u, b : Lvl n`); `Tower : ℕ → Type` (`base`, `snoc T s`); `Tower.IsLogTower` | `log x`; `exp(x²)`; `log log x`; **`log 0` rejected by construction**; `logX.IsLogTower` by `trivial`, **`¬ gauss.IsLogTower`** |
 | S11 | `Frac K` (reduced `RatFn K`, a subtype), `Lvl n`, `Lvl.up`, `Lvl.x`, `Lvl.t`, `Lvl.gens`; `Model n` (iterated `RatFunc`), `toModel : Lvl n ≃+* Model n`; `Tower.D` | `x′ = 1`; `(log x)′ = 1/x`; `(exp(x²))′ = 2x·exp(x²)`; `(log log x)′ = 1/(x log x)`; **`(log x)′ ≠ 0`**; **`1/2 ≠ 2/4` cannot occur (reduced)**; `toModel` commutes with `D` on random tests; `Lvl (n+1) = Frac (Lvl n)` and its `Field` instance hold by `rfl` (**`Lvl (n+1) = Lvl n` by `rfl` is rejected**). P2 must also provide `CharZero (Lvl n)` (instance search does not find it) and a `ratCast` passed to `Function.Injective.field` that agrees with `toModel` (review L-3) |
 | S12 | `Realization T C L` (D2, with the P0 fields; no independence field) | exists for regular towers (`exists_realization`); generators independent over `C` on regular towers (`Realization.algebraicIndependent`); two realizations of `log x` are isomorphic; **over `C` algebraic over `ℚ`, a realization forces regularity** (`isRegularTower_of_realization`; so `log x, log(x²)` has none over `AlgebraicClosure ℚ`; exercises the `constants` field); **over `C = AlgebraicClosure (RatFunc ℚ)`, the irregular `log x, log(x²)` has a realization (`t₂ − 2t₁ ↦ X`), so regularity must be a hypothesis** (review H-1, L-4; replaces the false `√2` test and the weak "`t` not sent to a constant" test) |
-| S13 | `IsRegularTower T` (every `a : Lvl n` with `T.D a = 0` is rational); `TowerRelation T` (a new constant, with proofs); `checkTower` (P7) | `log x`, `log log x` regular; **`log x`, `log(x²)`: `t₂ − 2t₁` is a new constant**; **`exp(log x)`: `t₂/x` is a new constant**; **`log(exp x)` irregular** |
+| S13 | `IsRegularTower T` (every `a : Lvl n` with `T.D a = 0` is rational); `TowerRelation T` (a new constant, with proofs); `checkTower` (P7; landed as ADR 0006 D3, A5) | `log x`, `log log x` regular; **`log x`, `log(x²)`: `t₂ − 2t₁` is a new constant**; **`exp(log x)`: `t₂/x` is a new constant**; **`log(exp x)` irregular** |
 | S14 | `TowerIntegralCert T f` (`v`, rational logs `(cᵢ, uᵢ)`, root sums), `checkTowerIntegral` | `∫ 1/(x log x)`; `∫ exp(x)·(1 + x)`; **wrong `v` rejected**; **the "`c = 0` hack" rejected**: a log term `(0, u)` or `(c, 0)` (both contribute 0, since `logDeriv 0 = 0`) is refused, so every displayed term means what it shows (review L-5). Checker soundness needs no regularity (D5) |
 | S15 | `RootSum n` (`R : Poly ℚ`, `S : Poly (Lvl n)` in `z`, evidence) and `RootSum.eval` (sum over the roots of `R` in `C`, with multiplicity) | *Revised by S22 after the P1b review (M-3).* Soundness tests: `∫ 1/(x(t² − 2))` accepted; **wrong integrand, perturbed `B`, perturbed `g` rejected**; forgeries **F1** (junk in `z`-degree ≥ `deg R`), **F2** (`B = 0`), **F3** (`e = 0`), **F4** (`R` with a trailing zero) rejected; `S` not invertible mod `R` is covered by `B ≠ 0`. *Moved to completeness tests* (P5/P13, not checker soundness): an `R` with a root that is not a residue; non-squarefree `R` (the checker accepts it; soundness counts multiplicity). Superseded: "`R = 0` rejected" is now `lc R ≠ 0` |
 | S16 | **Not signed off** (review M-2). P0 placeholder: `NonElemCert n T f` (`residue`, `rde`, `down` to the prefix tower), `checkNonElem`, soundness with `IsRegularTower T`. Redesign in task P7.5, with its own sign-off | `exp(x²)` (Gaussian, agrees with H6c); `1/log x`; `exp(x)/x`; **`¬∫ log(log x)`**, where (5.13) fails in `ℚ(x)(log x)` (needs a node above level 0); **the certificate tree for an integrable `f` cannot check** (mutation tests) |
@@ -574,6 +576,7 @@ theorem risch_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
     ∀ r, risch T f ≠ .unknown r
 
 -- P7, separate milestone (Q3)
+-- Superseded (ADR 0006 A5, 2026-11-06): S6, S7; this text kept as S6b via `TowerCheck.toOption`
 theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
     checkTower T = none ↔ IsRegularTower T
 ```
@@ -677,7 +680,7 @@ R1 (closing G1) is not an exit requirement.
 
 **Milestone after the exit: tower check.** P7: `checkTower`,
 `checkTower_eq_none_iff`, and `risch` returning `invalidTower`, which drops
-the `IsRegularTower` hypothesis from the totality theorems.
+the `IsRegularTower` hypothesis from the totality theorems. *Landed in ADR 0006 (2026-11-06; A5): `checkTower : (T : Tower n) → TowerCheck T` with S6 `checkTower_regular_iff`, S7 `checkTower_ne_failed`, and this statement kept as S6b through `TowerCheck.toOption`; Thm 9.3.1 by tower descent (S1), not Kähler differentials.*
 
 ## Ordered tasks
 
@@ -699,7 +702,7 @@ ends with:
 | P4 | Hermite reduction in `k(t)` (Thm 5.3.1): spec, executable, agreement | P2 | proved; tests on `ℚ(x)(log x)` | ~900 | 3–5 |
 | P5 | Rothstein–Trager in `k(t)`, Thm 2.4.1 (task 12), root-sum evidence (D5, S15); residue criterion Thm 5.6.1, Lemmas 5.6.1–5.6.2, Thm 5.7.1 | P4 | proved; S15 tests | ~1,800 | 6–9 |
 | P6 | Linear algebra over `ℚ` with certificates (rank/inconsistency vectors); ConstantSystem (Lemma 7.1.2) | P2 | proved; tests | ~700 | 2–4 |
-| P7 | *After the exit (Q3).* Structure-theorem check: Thm 9.3.1 (via 9.2.1 / Kähler, or direct), Cor. 9.3.1, `checkTower` (D4, S13); converses of H2a/H2b (Thms 5.1.1–5.1.2) | P3, P6 | proved; S13 tests | ~2,000 | 8–14 |
+| P7 | *Done in ADR 0006 Part A (2026-11-06).* *After the exit (Q3).* Structure-theorem check: Thm 9.3.1 (via 9.2.1 / Kähler, or direct), Cor. 9.3.1, `checkTower` (D4, S13); converses of H2a/H2b (Thms 5.1.1–5.1.2) | P3, P6 | proved; S13 tests | ~2,000 | 8–14 |
 | P7.5 | **Redesign the negative certificate tree (S16), before P8** (review M-2). Node kinds for: (a) RDE and parametric-RDE non-existence in `k`, including PolyRischDECancelPrim's recursive `RischDE(b, lc(c))` (p.212) and NoCancel2's hand-back; (b) limited-integration non-existence, e.g. IntegratePrimitive's (5.13) failure (p.158); (c) negative answers of recognition oracles inside degree bounds (RdeBoundDegreePrim, ParamRdeBoundDegreePrim, pp.198, 228); coefficients in `k`, with ConstantSystem (pp.224–225) only as the last step; every node tied to `f` by its evidence (normal denominator, bound, SPDE data with Bézout evidence, ADR 0003 §6). Sanity test above level 0: `¬∫ log(log x)`. **Also (M-1 decision):** the `unknown` evidence, a checked reduction chain from `f` to the cited parametric-log-derivative instance, reusing the reduction nodes, with `risch_unknown_sound` elaborated. The task must produce an implementation estimate for this chain; if disproportionate, report (fallback: the per-example caveat). **Also (review P2–P3 I-4):** state and prove that `HasElementaryIntegralAnyConstants` is invariant under a differential `C`-isomorphism, the lemma that carries negative claims through `Realization.equivModel` | P0 | design written; statements elaborated; estimate; **its own sign-off** | — | 2–3 (design only) |
 | P8 | RDE, shared stages: weak normalization, normal denominator, SPDE, NoCancel1/2, base-case bound (Thms 6.1.1–6.1.2, 6.4.1, Lemma 6.5.1, Cor. 6.3.1). Before the first negative claim is transferred: the invariance of `HasElementaryIntegralAnyConstants` under a differential `C`-isomorphism (review P2–P3 I-4; designed in P7.5) | P4, P6 | proved; tests over `ℚ(x)` | ~1,800 | 6–9 |
 | P9 | Parametric RDE, limited integration (Thm/Cor. 7.2.1, LinearConstraints, ParSPDE), primitive cancellation, primitive bounds (Lemmas 6.3.2–6.3.3); CancelPrim (G3) | P8 | proved; tests | ~2,200 | 8–12 |
@@ -7731,7 +7734,7 @@ degenerate witnesses, proved against the implemented definitions.
 - Tests (`Test/RegularIff.lean`): `log x` regular; **`exp(log x)` irregular**; **`log(exp x)`
   irregular** (S13's sanity list, with `log x, log x²` in `Test/Realization.lean`).
 
-**Not done: `checkTower` and `checkTower_eq_none_iff`.** By Thms 5.1.1–5.1.2, deciding one step
+**Not done: `checkTower` and `checkTower_eq_none_iff`.** *Landed in ADR 0006 (2026-11-06; A5): `checkTower : (T : Tower n) → TowerCheck T` with S6 `checkTower_regular_iff`, S7 `checkTower_ne_failed`, and this statement kept as S6b through `TowerCheck.toOption`; Thm 9.3.1 by tower descent (S1), not Kähler differentials.* By Thms 5.1.1–5.1.2, deciding one step
 is an in-field question at the level below:
 - `log u`: is `u′/u` a derivative in `Lvl n`?
 - `exp b`: is `b′` the logarithmic derivative of an `Lvl n`-radical?
@@ -8550,6 +8553,7 @@ structure TowerRelation {n : ℕ} (T : Tower n) where
   not_rat : ∀ q : ℚ, a ≠ (q : Lvl n)
 
 /-- P7 (separate milestone, Q3): the Cor. 9.3.1 check. -/
+-- Superseded (ADR 0006 A5, 2026-11-06): `checkTower : (T : Tower n) → TowerCheck T`
 def checkTower {n : ℕ} (T : Tower n) : Option (TowerRelation T) := sorry
 
 /-- The generators `x, t₁, …, tₙ` of the top level. -/
@@ -8753,6 +8757,7 @@ theorem risch_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
     risch_ne_unknown_of_logTower T hT hreg f⟩
 
 /-- P7: the tower check is sound and complete (Cor. 9.3.1). -/
+-- Superseded (ADR 0006 A5, 2026-11-06): S6, S7; this text kept as S6b via `TowerCheck.toOption`
 theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
     checkTower T = none ↔ IsRegularTower T := sorry
 
