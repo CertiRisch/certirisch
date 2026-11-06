@@ -4,9 +4,10 @@ import Risch.Structure.Span
 /-!
 # ADR 0006's signed-off statements (S0a–S7, S6b, S6c, H1–H7, C1, C2)
 
-Moved from the signed-off ADR 0006 draft v4 (Appendix A) unchanged. All end in `sorry` except
-S6b, C1 and C2, which follow from the others. Branch `structure-descent` only: `sorry` never
-reaches `main` (rule 2).
+Moved from the signed-off ADR 0006 draft v4 (Appendix A) unchanged, and all proved (no `sorry`;
+`Test/Adr6Statements.lean` checks every statement against its signed-off text). H1–H7 are about
+`rischV`, the run with the tower check; before the switch its regular branch is `risch`, which is
+`risch'`.
 -/
 
 open Risch Risch.Run Risch.Exp Risch.P11b
@@ -367,38 +368,88 @@ instance TowerCheck.decEqRegular {n : ℕ} {T : Tower n} (c : TowerCheck T) :
   | .relation _ => isFalse (fun h => by cases h)
   | .failed => isFalse (fun h => by cases h)
 
+/-- The run never answers `invalidTower`: no branch of `risch'` produces it (ADR 0006 A3). -/
+theorem risch_ne_invalidTower {n : ℕ} (T : Tower n) (f : Lvl n) (w : TowerRelation T) :
+    risch T f ≠ .invalidTower w := by
+  show risch' T f ≠ _
+  unfold risch'
+  split
+  · split
+    · exact fun h => nomatch h
+    · exact fun h => nomatch h
+  · exact fun h => nomatch h
+  · split
+    · exact fun h => nomatch h
+    · exact fun h => nomatch h
+  · exact fun h => nomatch h
+  · exact fun h => nomatch h
+
 /-- **H1 (`risch_sound` without `IsRegularTower`).** Every answer holds in every realization. -/
 theorem rischV_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :
-    (rischV T f).Holds ρ := sorry
+    (rischV T f).Holds ρ := by
+  unfold rischV
+  split
+  · next w _ => exact w.not_isRegularTower
+  · next hc => exact absurd hc (checkTower_ne_failed T)
+  · next hc => exact risch_sound T ((checkTower_regular_iff T).mp hc) f ρ
 
 /-- **H2.** `invalidTower` exactly on irregular towers. -/
 theorem rischV_invalidTower_iff {n : ℕ} (T : Tower n) (f : Lvl n) :
-    (∃ w, rischV T f = .invalidTower w) ↔ ¬ IsRegularTower T := sorry
+    (∃ w, rischV T f = .invalidTower w) ↔ ¬ IsRegularTower T := by
+  unfold rischV
+  split
+  · next w _ => exact ⟨fun _ => w.not_isRegularTower, fun _ => ⟨w, rfl⟩⟩
+  · next hc => exact absurd hc (checkTower_ne_failed T)
+  · next hc =>
+    have hT := (checkTower_regular_iff T).mp hc
+    exact ⟨fun ⟨w, hw⟩ => absurd hw (risch_ne_invalidTower T f w), fun h => absurd hT h⟩
 
 /-- **H3 (`risch_ne_internal` without `IsRegularTower`).** -/
 theorem rischV_ne_internal {n : ℕ} (T : Tower n) (f : Lvl n) :
-    rischV T f ≠ .unknown .notYetImplemented ∧ rischV T f ≠ .unknown .internalError := sorry
+    rischV T f ≠ .unknown .notYetImplemented ∧ rischV T f ≠ .unknown .internalError := by
+  unfold rischV
+  split
+  · exact ⟨fun h => (nomatch h), fun h => nomatch h⟩
+  · next hc => exact absurd hc (checkTower_ne_failed T)
+  · next hc => exact risch_ne_internal T ((checkTower_regular_iff T).mp hc) f
 
 /-- **H4 (`risch_ne_unknown_of_logTower` without `IsRegularTower`).** -/
 theorem rischV_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f : Lvl n)
-    (r : UnknownReason T) : rischV T f ≠ .unknown r := sorry
+    (r : UnknownReason T) : rischV T f ≠ .unknown r := by
+  unfold rischV
+  split
+  · exact fun h => nomatch h
+  · next hc => exact absurd hc (checkTower_ne_failed T)
+  · next hc => exact risch_ne_unknown_of_logTower T hT ((checkTower_regular_iff T).mp hc) f r
 
 /-- **H5 (`risch_unknown_sound` without `IsRegularTower`).** -/
 theorem rischV_unknown_sound {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
     (hne : qs ≠ []) (h : rischV T f = .unknown (.parametricLogDeriv qs hne))
     (hno : ∀ q ∈ qs, ¬ q.Holds) (ρ : Realization T C L) :
-    ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := sorry
+    ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := by
+  unfold rischV at h
+  split at h
+  · exact nomatch h
+  · next hc => exact absurd hc (checkTower_ne_failed T)
+  · next hc => exact risch_unknown_sound T ((checkTower_regular_iff T).mp hc) f qs hne h hno ρ
 
 /-- **H6 (`risch_unknown_iff` without `IsRegularTower`).** -/
 theorem rischV_unknown_iff {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
     (hne : qs ≠ []) (h : rischV T f = .unknown (.parametricLogDeriv qs hne))
     (ρ : Realization T C L) :
     HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
-      ∃ v logs roots, runUW trueOracle T f = .int v logs roots := sorry
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots := by
+  unfold rischV at h
+  split at h
+  · exact nomatch h
+  · next hc => exact absurd hc (checkTower_ne_failed T)
+  · next hc => exact Exp.risch_unknown_iff T ((checkTower_regular_iff T).mp hc) f qs hne h ρ
 
 /-- **H7.** On a regular tower `rischV` is `risch` (so every v1 headline carries over). -/
 theorem rischV_eq_risch {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (f : Lvl n) :
-    rischV T f = risch T f := sorry
+    rischV T f = risch T f := by
+  unfold rischV
+  rw [(checkTower_regular_iff T).mpr hT]
 
 end Headlines
 

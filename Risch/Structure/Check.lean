@@ -11,8 +11,7 @@ Appendix A) unchanged, on branch `structure-descent`.
   top level (Bronstein (9.6)–(9.7), p.282).
 * **D2** `flatQ`, `spanQ`, `combQ`: exact ℚ-span membership in `Lvl k`.
 * **D3** `TowerCheck`, `stepTarget`, `stepFrom`, `stepCheck`, `checkTower`: bottom-up, with
-  witnesses; the obligations S0c, S0d, S0e and `RatFn.ofPoly_isReduced` are stated here (`sorry`
-  until proved).
+  witnesses; the obligations S0c, S0d, S0e and `RatFn.ofPoly_isReduced` are proved here.
 * **D4** `rischV`: `invalidTower` from `checkTower`, else `risch`.
 -/
 
