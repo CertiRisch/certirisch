@@ -1,4 +1,7 @@
 import Risch.Structure.Check
+import Risch.Structure.ExpModel
+import Risch.Exp.Spec.OracleNo
+import Risch.Exp.Spec.OracleAB
 
 /-!
 # The descent stages for S1 (ADR 0006, the 9.3.1 timebox; signed off 2026-11-06)
@@ -31,7 +34,101 @@ theorem exp_step_descent {n : ℕ} (T : Tower n) (b : Lvl n)
     (h : (N : Lvl (n + 1)) * (T.snoc (.exp b)).D v = (T.snoc (.exp b)).D u / u) :
     ∃ (v₀ w : Lvl n) (e : ℤ), v = Lvl.up v₀ ∧ w ≠ 0 ∧
       (u ≠ 0 → u = Lvl.up w * Lvl.t n ^ e) ∧
-      (N : Lvl n) * T.D (v₀ - (((e : ℚ) / N : ℚ) : Lvl n) * b) = T.D w / w := sorry
+      (N : Lvl n) * T.D (v₀ - (((e : ℚ) / N : ℚ) : Lvl n) * b) = T.D w / w := by
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  have ht0 : Lvl.t n ≠ 0 := Lvl.t_ne_zero n
+  have hNn : (N : Lvl n) ≠ 0 := Int.cast_ne_zero.mpr hN
+  -- the model `Lvl n (t)` with `t′ = b′·t`, and no new constants in it
+  have hnc := Exp.OracleSpec.hnc_of_regular T (.exp b) hreg
+    (CompPoly.CPolynomial.C (T.D b) * CompPoly.CPolynomial.X) (fun _ => rfl)
+  rw [CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.C_toPoly,
+    CompPoly.CPolynomial.X_toPoly] at hnc
+  have hD : ∀ f : Lvl (n + 1), Frac.toRF ((T.snoc (.exp b)).D f) =
+      monomialDerivation (algebraMap (Polynomial (Lvl n)) (RatFunc (Lvl n))
+        (Polynomial.C (T.D b) * Polynomial.X)) (Frac.toRF f) := by
+    intro f
+    have e : algebraMap (Polynomial (Lvl n)) (RatFunc (Lvl n))
+        (Polynomial.C (T.D b) * Polynomial.X) = RatFunc.C (T.D b) * RatFunc.X := by
+      rw [map_mul, RatFunc.algebraMap_C, RatFunc.algebraMap_X]
+    rw [monomialDerivation_apply, e, ← Frac.tpRF_C_mul_X]
+    exact Frac.toRF_derivation _ f
+  -- 1. `v` lies in the level below (T8, tracked)
+  have hm : (N : RatFunc (Lvl n)) * monomialDerivation (algebraMap (Polynomial (Lvl n))
+        (RatFunc (Lvl n)) (Polynomial.C (T.D b) * Polynomial.X)) (Frac.toRF v) =
+      monomialDerivation (algebraMap (Polynomial (Lvl n)) (RatFunc (Lvl n))
+        (Polynomial.C (T.D b) * Polynomial.X)) (Frac.toRF u) / Frac.toRF u := by
+    rw [← hD, ← hD]
+    have h1 : Frac.toRFHom ((N : Frac (Lvl n)) * ofL ((T.snoc (.exp b)).D v)) =
+        Frac.toRFHom (ofL ((T.snoc (.exp b)).D u) / ofL u) :=
+      congrArg (Frac.toRFHom (K := Lvl n)) h
+    rw [map_mul, map_div₀, map_intCast] at h1
+    exact h1
+  have hNr : (N : RatFunc (Lvl n)) ≠ 0 := Int.cast_ne_zero.mpr hN
+  obtain ⟨a, ha⟩ := mem_range_of_liouville_eq_exp hnc 0 (ι := Unit)
+    (fun _ => ((N : Lvl n))⁻¹) (fun _ => Frac.toRF u) (-Frac.toRF v) (by
+      rw [Fintype.sum_unique, map_zero, map_neg, map_inv₀, map_intCast, ← hm]
+      field_simp
+      ring)
+  have hv : v = Lvl.up (-a) := Frac.toRF_injective (by
+    change Frac.toRF v = Frac.toRF (Frac.C (-a))
+    rw [Frac.toRF_C, ← RatFunc.algebraMap_eq_C, map_neg, ha, neg_neg])
+  have hDv : (T.snoc (.exp b)).D v = Lvl.up (T.D (-a)) := by rw [hv, Tower.D_up]
+  rw [hDv] at h
+  by_cases hu : u = 0
+  · -- `u = 0`: then `Du/u = 0`, so `v₀` is a constant; `w = 1`, `e = 0`
+    refine ⟨-a, 1, 0, hv, one_ne_zero, fun h0 => absurd hu h0, ?_⟩
+    rw [hu, div_zero] at h
+    have h0 : (N : Lvl n) * T.D (-a) = 0 := by
+      apply Lvl.up_injective
+      rw [map_mul, map_intCast, h, map_zero]
+    simp only [Int.cast_zero, Rat.cast_zero, zero_div, zero_mul, sub_zero,
+      Derivation.map_one_eq_zero, div_one]
+    exact h0
+  · -- 2. `u′/u ∈ k` is `e·b′ + c′/c` (the polynomial part of a log-derivative)
+    obtain ⟨c, e, hc, hr⟩ := Exp.OracleSpec.polyLogDeriv_exp (K := Lvl n) (T.D b)
+      (w := (u : Frac (Lvl n))) hu (r := CompPoly.CPolynomial.C ((N : Lvl n) * T.D (-a))) (by
+        show Lvl.up ((N : Lvl n) * T.D (-a)) = (T.snoc (.exp b)).D u / u
+        rw [map_mul, map_intCast]
+        exact h)
+    have heq : (N : Lvl n) * T.D (-a) = (e : Lvl n) * T.D b + T.D c / c := by
+      have h2 := congrArg CompPoly.CPolynomial.toPoly hr
+      rw [CompPoly.CPolynomial.C_toPoly, CompPoly.CPolynomial.C_toPoly] at h2
+      exact Polynomial.C_injective h2
+    -- 3. `u / (c·tᵉ)` is a constant, hence rational: `u = q·c·tᵉ`
+    have hc' : Lvl.up c ≠ 0 := (map_ne_zero _).mpr hc
+    have hte : Lvl.t n ^ e ≠ 0 := zpow_ne_zero _ ht0
+    have hDt : (T.snoc (.exp b)).D (Lvl.t n ^ e) = (e : Lvl (n + 1)) * Lvl.up (T.D b) *
+        Lvl.t n ^ e := by
+      rw [Derivation.leibniz_zpow, Tower.D_exp_t, zpow_sub_one₀ ht0, zsmul_eq_mul, smul_eq_mul]
+      field_simp
+    have hDu : (T.snoc (.exp b)).D u = u * Lvl.up ((e : Lvl n) * T.D b + T.D c / c) := by
+      rw [← heq, map_mul, map_intCast, h]
+      field_simp
+    have hy : (T.snoc (.exp b)).D (u / (Lvl.up c * Lvl.t n ^ e)) = 0 := by
+      rw [Derivation.leibniz_div, Derivation.leibniz, hDt, hDu, Tower.D_up, smul_eq_mul,
+        smul_eq_mul, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_intCast, map_div₀]
+      field_simp
+      ring
+    obtain ⟨q, hq⟩ := hreg _ hy
+    have hq0 : (q : Lvl n) ≠ 0 := by
+      intro h0
+      apply hu
+      have : u / (Lvl.up c * Lvl.t n ^ e) = 0 := by
+        rw [hq, ← map_ratCast Lvl.up, h0, map_zero]
+      rwa [div_eq_zero_iff, or_iff_left (mul_ne_zero hc' hte)] at this
+    refine ⟨-a, (q : Lvl n) * c, e, hv, mul_ne_zero hq0 hc, fun _ => ?_, ?_⟩
+    · rw [map_mul, map_ratCast, ← hq]
+      field_simp
+    · have hDq : T.D (q : Lvl n) = 0 := Run.deriv_ratCast (L := Lvl n) q
+      have hDr : T.D ((((e : ℚ) / N : ℚ)) : Lvl n) = 0 := Run.deriv_ratCast (L := Lvl n) _
+      have hw : T.D ((q : Lvl n) * c) / ((q : Lvl n) * c) = T.D c / c := by
+        rw [Derivation.leibniz, hDq, smul_zero, add_zero, smul_eq_mul]
+        field_simp
+      rw [hw, Derivation.map_sub, Derivation.leibniz, hDr, smul_zero, add_zero, smul_eq_mul,
+        mul_sub, heq]
+      push_cast
+      field_simp
+      ring
 
 /-- **T1: the log step, tracked** (open risk 1). Over a regular `T.snoc (log u0)`: `v = c·t + v₀`
 with `c ∈ ℚ`, `u` lies in the level below, and `v₀` satisfies S1's hypothesis one level down
