@@ -52,3 +52,21 @@ below is *our reading* unless a page is cited.
 - `notes/research/structure-theorems-scope.md` (component 9 estimate: 5,000–10,000 lines).
 - `notes/research/algebraic-case-bronstein-1990.md` (the "outside test", p.171).
 - ADR 0006 Part A's proofs, for what transfers.
+
+## 5. To read for v2
+
+None of these has been read or obtained; nothing below is checked against the source. The
+descriptions are the lead's (2026-11-06).
+
+- **Brian L. Miller, "On the Integration of Elementary Functions: Computing the Logarithmic
+  Part"**, PhD dissertation, Texas Tech University, May 2012 (advisor Lourdes Juan).
+  *Not yet read or obtained.* It computes the logarithmic part for a transcendental tower followed
+  by an algebraic extension, with Gröbner bases and primary decomposition. By its own account it is
+  incomplete, so for this project it is a **candidate untrusted solver for mixed-case "yes"
+  answers** (whose output a checker would verify), **not a decision procedure**.
+- **D. Masser and U. Zannier, "Torsion points, Pell's equation, and integration in elementary
+  terms"**, *Acta Math.* 225(2) (2020) 227–312. *Not yet read or obtained.* On deciding the torsion
+  question that arises in the algebraic case.
+- **C. G. Raab, "Using Gröbner Bases for Finding the Logarithmic Part of the Integral of
+  Transcendental Functions"**, DK-Report 2011-03, JKU Linz. *Not yet read or obtained.*
+  Background for the Gröbner-basis approach.
