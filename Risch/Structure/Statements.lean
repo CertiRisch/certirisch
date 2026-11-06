@@ -93,13 +93,54 @@ theorem structure_radical {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (N : �
 a ℚ-combination of the `wᵢ`. (v4: no `u ≠ 0`; at `u = 0` both sides hold, with `v = 0` and
 `r = 0`; v3 review I-1.) -/
 theorem logDeriv_isDeriv_iff {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (u : Lvl n) :
-    (∃ v : Lvl n, T.D v = T.D u / u) ↔ ∃ r : Fin n → ℚ, T.D u / u = combQ r T.w := sorry
+    (∃ v : Lvl n, T.D v = T.D u / u) ↔ ∃ r : Fin n → ℚ, T.D u / u = combQ r T.w := by
+  have hDθ : T.D ∘ T.theta = T.w := funext fun i => Tower.D_theta T i
+  constructor
+  · rintro ⟨v, hv⟩
+    obtain ⟨r, q, hrq⟩ := structure_radical T hT 1 one_ne_zero v u (by rw [Int.cast_one, one_mul, hv])
+    refine ⟨-r, ?_⟩
+    have hD := congrArg T.D hrq
+    rw [Derivation.map_add, D_combQ, show T.D ((q : ℚ) : Lvl n) = 0 from by
+      let _ : Differential (Lvl n) := ⟨T.D⟩; exact Run.deriv_ratCast _] at hD
+    rw [combQ_neg, ← hv, ← show (fun i => T.D (T.theta i)) = T.w from hDθ]
+    linear_combination hD
+  · rintro ⟨r, hr⟩
+    refine ⟨combQ r T.theta, ?_⟩
+    rw [D_combQ, show (fun i => T.D (T.theta i)) = T.w from hDθ, hr]
 
 /-- **S3 (Cor. 9.3.1 (ii), p.284, on towers).** On a regular tower, `b′` is the logarithmic
 derivative of a radical iff it is a ℚ-combination of the `wᵢ`. -/
 theorem deriv_isLogDerivRadical_iff {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (b : Lvl n) :
     (letI : Differential (Lvl n) := ⟨T.D⟩; IsLogDerivRadical (T.D b)) ↔
-      ∃ r : Fin n → ℚ, T.D b = combQ r T.w := sorry
+      ∃ r : Fin n → ℚ, T.D b = combQ r T.w := by
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  have hDθ : (fun i => T.D (T.theta i)) = T.w := funext fun i => Tower.D_theta T i
+  constructor
+  · rintro ⟨m, v, hm, hv, hmv⟩
+    obtain ⟨r, q, hrq⟩ := structure_radical T hT m hm b v hmv
+    refine ⟨-r, ?_⟩
+    have hD := congrArg T.D hrq
+    rw [Derivation.map_add, D_combQ, hDθ,
+      show T.D ((q : ℚ) : Lvl n) = 0 from Run.deriv_ratCast _] at hD
+    rw [combQ_neg]
+    linear_combination hD
+  · rintro ⟨r, hr⟩
+    set N := denL r with hN
+    have hρ : ∀ i, T.rad i ≠ 0 := fun i => (Tower.rad_spec T i).1
+    obtain ⟨hz, hlog⟩ := logDeriv_radProd T (fun j => ((N : ℚ) * r j).num) T.rad hρ
+    refine ⟨N, radProd (fun j => ((N : ℚ) * r j).num) T.rad,
+      by exact_mod_cast (denL_pos r).ne', hz, ?_⟩
+    show (((N : ℤ)) : Lvl n) * T.D b = T.D _ / _
+    rw [hlog, hr, Int.cast_natCast]
+    unfold combQ
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    have hw : T.D (T.rad j) / T.rad j = T.w j := by
+      rw [(Tower.rad_spec T j).2, mul_div_cancel_right₀ _ (hρ j)]
+    rw [hw, show (((((N : ℚ) * r j).num : ℤ)) : Lvl n) = (((N : ℚ) * r j : ℚ) : Lvl n) from by
+      rw [← Rat.cast_intCast, denL_mul_num]]
+    push_cast
+    ring
 
 /-- **S4.** The rows of `flatQ` are exactly the ℚ-relations of the family. -/
 theorem flatQ_spec (k : ℕ) {m : ℕ} (v : Fin m → Lvl k) (r : Fin m → ℚ) :

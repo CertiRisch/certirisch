@@ -92,4 +92,73 @@ theorem combQ_snoc {k m : ℕ} (r : Fin m → ℚ) (c : ℚ) (g : Fin m → Lvl 
   rw [Fin.sum_univ_castSucc]
   simp only [Fin.snoc_castSucc, Fin.snoc_last]
 
+/-- Rational coefficients are constants: `D(Σ rⱼgⱼ) = Σ rⱼ·Dgⱼ`. -/
+theorem D_combQ {n m : ℕ} (T : Tower n) (r : Fin m → ℚ) (g : Fin m → Lvl n) :
+    T.D (combQ r g) = combQ r (fun i => T.D (g i)) := by
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  unfold combQ
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul,
+    show T.D ((r j : ℚ) : Lvl n) = 0 from Run.deriv_ratCast (L := Lvl n) _, mul_zero, add_zero]
+
+/-- `combQ` is linear in the coefficients: negation. -/
+theorem combQ_neg {n m : ℕ} (r : Fin m → ℚ) (g : Fin m → Lvl n) :
+    combQ (-r) g = -combQ r g := by
+  unfold combQ
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Pi.neg_apply, Rat.cast_neg, neg_mul]
+
+/-- Every denominator divides the common denominator. -/
+theorem dvd_denL {m : ℕ} (r : Fin m → ℚ) (j : Fin m) : (r j).den ∣ denL r := by
+  unfold denL
+  have key : ∀ l : List (Fin m), j ∈ l →
+      (r j).den ∣ l.foldr (fun j acc => Nat.lcm (r j).den acc) 1 := by
+    intro l hl
+    induction l with
+    | nil => cases hl
+    | cons i l ih =>
+      rcases List.mem_cons.mp hl with rfl | h
+      · exact Nat.dvd_lcm_left _ _
+      · exact (ih h).trans (Nat.dvd_lcm_right _ _)
+  exact key _ (List.mem_finRange j)
+
+/-- With `N` the common denominator, `N·rⱼ` is an integer, namely its numerator. -/
+theorem denL_mul_num {m : ℕ} (r : Fin m → ℚ) (j : Fin m) :
+    ((((denL r : ℚ) * r j).num : ℤ) : ℚ) = (denL r : ℚ) * r j := by
+  obtain ⟨k, hk⟩ := dvd_denL r j
+  have h1 : (denL r : ℚ) * r j = (((k : ℤ) * (r j).num : ℤ) : ℚ) := by
+    rw [hk, Nat.cast_mul, mul_comm ((r j).den : ℚ), mul_assoc, Rat.den_mul_eq_num]
+    push_cast
+    ring
+  rw [h1, Rat.num_intCast]
+
+/-- `D(xᵐ)/xᵐ = m·Dx/x` for an integer power. -/
+theorem D_zpow_div {K : Type*} [Field K] (D : Derivation ℤ K K) (x : K) (m : ℤ) (hx : x ≠ 0) :
+    D (x ^ m) / x ^ m = (m : K) * (D x / x) := by
+  rw [Derivation.leibniz_zpow, zpow_sub_one₀ hx, zsmul_eq_mul, smul_eq_mul]
+  field_simp
+
+/-- The radical `∏ ρⱼ^{eⱼ}` is nonzero, and its logarithmic derivative is `Σ eⱼ·ρⱼ′/ρⱼ`. -/
+theorem logDeriv_radProd {n m : ℕ} (T : Tower n) (e : Fin m → ℤ) (ρ : Fin m → Lvl n)
+    (hρ : ∀ i, ρ i ≠ 0) :
+    radProd e ρ ≠ 0 ∧ T.D (radProd e ρ) / radProd e ρ = ∑ i, (e i : Lvl n) * (T.D (ρ i) / ρ i) := by
+  unfold radProd
+  have key : ∀ s : Finset (Fin m), (∏ j ∈ s, ρ j ^ e j) ≠ 0 ∧
+      T.D (∏ j ∈ s, ρ j ^ e j) / (∏ j ∈ s, ρ j ^ e j) =
+        ∑ i ∈ s, (e i : Lvl n) * (T.D (ρ i) / ρ i) := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+      obtain ⟨h0, h1⟩ := ih
+      have hp : ρ a ^ e a ≠ 0 := zpow_ne_zero _ (hρ a)
+      rw [Finset.prod_insert ha, Finset.sum_insert ha]
+      refine ⟨mul_ne_zero hp h0, ?_⟩
+      rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, ← h1, ← D_zpow_div T.D _ _ (hρ a)]
+      field_simp
+      ring
+  exact key Finset.univ
+
 end Risch
