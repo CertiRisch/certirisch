@@ -59,7 +59,33 @@ if `N·Dv = Du/u` with `N ≠ 0`, then `v + Σ rᵢθᵢ ∈ ℚ` for some `r �
 `u = 0`, `Du/u = 0`, so `v ∈ ℚ` by regularity and `r = 0` works; v3 review I-1.) -/
 theorem structure_radical {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (N : ℤ) (hN : N ≠ 0)
     (v u : Lvl n) (h : (N : Lvl n) * T.D v = T.D u / u) :
-    ∃ (r : Fin n → ℚ) (q : ℚ), v + combQ r T.theta = (q : Lvl n) := sorry
+    ∃ (r : Fin n → ℚ) (q : ℚ), v + combQ r T.theta = (q : Lvl n) := by
+  induction T generalizing N with
+  | base =>
+    obtain ⟨q, hq⟩ := base_descent N hN v u h
+    refine ⟨Fin.elim0, q, ?_⟩
+    rw [hq]
+    simp [combQ]
+  | snoc T s ih =>
+    have hT' : IsRegularTower T := IsRegularTower.of_snoc hT
+    cases s with
+    | exp b =>
+      obtain ⟨v₀, w, e, hv, -, -, heq⟩ := exp_step_descent T b hT N hN v u h
+      obtain ⟨r, q, hrq⟩ := ih hT' N hN _ w heq
+      refine ⟨Fin.snoc r (-((e : ℚ) / N)), q, ?_⟩
+      rw [combQ_snoc_theta, Tower.theta_last_exp, hv, ← map_ratCast Lvl.up q, ← hrq]
+      simp only [map_add, map_sub, map_mul, map_ratCast]
+      push_cast
+      ring
+    | log u0 hu0 =>
+      obtain ⟨c, v₀, u₁, hv, -, -, heq⟩ := log_step_descent T u0 hu0 hT N hN v u h
+      have hM : ((c.den : ℤ) * N) ≠ 0 := mul_ne_zero (by exact_mod_cast c.den_nz) hN
+      obtain ⟨r, q, hrq⟩ := ih hT' _ hM v₀ _ heq
+      refine ⟨Fin.snoc r (-c), q, ?_⟩
+      rw [combQ_snoc_theta, Tower.theta_last_log, hv, ← map_ratCast Lvl.up q, ← hrq]
+      simp only [map_add]
+      push_cast
+      ring
 
 /-- **S2 (Cor. 9.3.1 (i), p.284, on towers).** On a regular tower, `u′/u` is a derivative iff it is
 a ℚ-combination of the `wᵢ`. (v4: no `u ≠ 0`; at `u = 0` both sides hold, with `v = 0` and

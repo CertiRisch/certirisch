@@ -285,4 +285,76 @@ theorem combQ_snoc_theta {n : ℕ} (T : Tower n) (s : Step n) (r : Fin n → ℚ
     (T.snoc (.exp b)).theta (Fin.last n) = Lvl.up b := by
   simp only [Tower.theta, Fin.lastCases_last]
 
+/-- **T3, the base `ℚ(x)`** (descent review L-2): if `N·Dv = Du/u` in `ℚ(x)` with `N ≠ 0`, then
+`v ∈ ℚ`. The tracked T7 with `a = 1` (`x′ = 1`, constants `ℚ`) gives `v = c₁·x + c₀`; then
+`Du/u = N·c₁` is a constant logarithmic derivative, which in `ℚ(x)` is `0` (`polyLogDeriv_prim`
+over `ℚ`, whose derivation is zero), so `c₁ = 0`. -/
+theorem base_descent (N : ℤ) (hN : N ≠ 0) (v u : Lvl 0)
+    (h : (N : Lvl 0) * (Tower.base : Tower 0).D v = (Tower.base : Tower 0).D u / u) :
+    ∃ q : ℚ, v = (q : Lvl 0) := by
+  let _ : Differential ℚ := ⟨0⟩
+  have hd0 : ∀ a : ℚ, a′ = 0 := fun _ => rfl
+  have hnc : ModelNoNewConstants (Polynomial.C (1 : ℚ)) :=
+    modelNoNewConstants_of_primitive (1 : ℚ) (fun w hw => zero_ne_one ((hd0 w).symm.trans hw))
+  have hD : ∀ f : Lvl 0, Frac.toRF ((Tower.base : Tower 0).D f) =
+      monomialDerivation (algebraMap (Polynomial ℚ) (RatFunc ℚ) (Polynomial.C 1))
+        (Frac.toRF f) := by
+    intro f
+    rw [monomialDerivation_apply, RatFunc.algebraMap_C, ← Frac.tpRF_C]
+    exact Frac.toRF_derivation _ (ofL0 f)
+  have hm : (N : RatFunc ℚ) * monomialDerivation (algebraMap (Polynomial ℚ) (RatFunc ℚ)
+        (Polynomial.C 1)) (Frac.toRF v) =
+      monomialDerivation (algebraMap (Polynomial ℚ) (RatFunc ℚ) (Polynomial.C 1))
+        (Frac.toRF u) / Frac.toRF u := by
+    rw [← hD, ← hD]
+    have h1 : Frac.toRFHom ((N : Frac ℚ) * ofL0 ((Tower.base : Tower 0).D v)) =
+        Frac.toRFHom (ofL0 ((Tower.base : Tower 0).D u) / ofL0 u) :=
+      congrArg (Frac.toRFHom (K := ℚ)) h
+    rw [map_mul, map_div₀, map_intCast] at h1
+    exact h1
+  have hNr : (N : RatFunc ℚ) ≠ 0 := Int.cast_ne_zero.mpr hN
+  obtain ⟨c₁, c₀, -, hv⟩ := exists_eq_mul_X_add_of_liouville_eq_log hnc 0 (ι := Unit)
+    (fun _ => ((N : ℚ))⁻¹) (fun _ => Frac.toRF u) (-Frac.toRF v) (by
+      rw [Fintype.sum_unique, map_zero, map_neg, map_inv₀, map_intCast, ← hm]
+      field_simp
+      ring)
+  have hv' := neg_eq_iff_eq_neg.mp hv
+  have key : Frac.toRFHom (ofL0 v) =
+      Frac.toRFHom ((((-c₁ : ℚ)) : Frac ℚ) * Frac.X + (((-c₀ : ℚ)) : Frac ℚ)) := by
+    rw [map_add, map_mul, map_ratCast, map_ratCast, Frac.toRFHom_apply, Frac.toRFHom_apply,
+      Frac.toRF_X]
+    rw [show Frac.toRF (ofL0 v) = Frac.toRF v from rfl, hv', RatFunc.algebraMap_eq_C,
+      eq_ratCast RatFunc.C c₁, eq_ratCast RatFunc.C c₀]
+    push_cast
+    ring
+  have hvf : v = (((-c₁ : ℚ)) : Lvl 0) * Lvl.x 0 + (((-c₀ : ℚ)) : Lvl 0) :=
+    Frac.toRFHom_injective key
+  have hDr : ∀ a : ℚ, (Tower.base : Tower 0).D ((a : ℚ) : Lvl 0) = 0 := fun a => by
+    let _ : Differential (Lvl 0) := ⟨(Tower.base : Tower 0).D⟩
+    exact Run.deriv_ratCast _
+  have hDv : (Tower.base : Tower 0).D v = (((-c₁ : ℚ)) : Lvl 0) := by
+    rw [hvf, Derivation.map_add, Derivation.leibniz, hDr, hDr, smul_zero, add_zero, add_zero,
+      smul_eq_mul, Tower.D_base_x, mul_one]
+  rw [hDv] at h
+  -- `Du/u = N·(−c₁)` is a constant; it must be `0`
+  have hc0 : (N : ℚ) * -c₁ = 0 := by
+    by_cases hu : u = 0
+    · rw [hu, div_zero] at h
+      exact_mod_cast h
+    · obtain ⟨c, hc, hr⟩ := Exp.OracleSpec.polyLogDeriv_prim (K := ℚ) 1 (w := (u : Frac ℚ)) hu
+        (r := CompPoly.CPolynomial.C ((N : ℚ) * -c₁)) (by
+          show Frac.C ((N : ℚ) * -c₁) = (Tower.base : Tower 0).D u / u
+          rw [eq_ratCast Frac.C, ← h]
+          push_cast
+          rfl)
+      have h2 := congrArg CompPoly.CPolynomial.toPoly hr
+      rw [CompPoly.CPolynomial.C_toPoly, CompPoly.CPolynomial.C_toPoly, hd0, zero_div] at h2
+      exact Polynomial.C_injective h2
+  have hc1 : c₁ = 0 := by
+    rcases mul_eq_zero.mp hc0 with h0 | h0
+    · exact absurd (Int.cast_eq_zero.mp h0) hN
+    · exact neg_eq_zero.mp h0
+  refine ⟨-c₀, ?_⟩
+  rw [hvf, hc1, neg_zero, Rat.cast_zero, zero_mul, zero_add]
+
 end Risch
