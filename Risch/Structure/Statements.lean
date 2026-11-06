@@ -4,7 +4,7 @@ import Risch.Structure.Span
 /-!
 # ADR 0006's signed-off statements (S0a–S7, S6b, S6c, H1–H7, C1, C2)
 
-Moved from the signed-off ADR 0006 draft v4 (Appendix A) unchanged, and all proved (no `sorry`;
+Moved from the signed-off ADR 0006 draft v4 (Appendix A) unchanged, and all proved (no placeholder proofs;
 `Test/Adr6Statements.lean` checks every statement against its signed-off text). H1–H7 are about
 `rischV`, the run with the tower check, whose regular branch is the unchecked run `risch'`; since
 the switch `risch` is `rischV` (`Risch/Structure/Switch.lean`).
@@ -348,7 +348,7 @@ def TowerCheck.toOption {n : ℕ} {T : Tower n} : TowerCheck T → Option (Tower
   | _ => none
 
 /-- **S6b (v3).** ADR 0005's signed-off `checkTower_eq_none_iff`, verbatim up to `toOption`. It
-follows from S6 and S7 (proved here from them, no `sorry` of its own). -/
+follows from S6 and S7 (proved here from them). -/
 theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
     (checkTower T).toOption = none ↔ IsRegularTower T := by
   rw [← checkTower_regular_iff]

@@ -92,7 +92,7 @@ theorem denL_pos {m : ℕ} (r : Fin m → ℚ) : 0 < denL r := by
 /-- `∏ ρⱼ^{eⱼ}` with integer exponents. -/
 def radProd {k m : ℕ} (e : Fin m → ℤ) (ρ : Fin m → Lvl k) : Lvl k := ∏ j, ρ j ^ e j
 
-/-- A polynomial over denominator `1` is reduced (obligation; `sorry` in the draft). -/
+/-- A polynomial over denominator `1` is reduced (an obligation of `expWitness`). -/
 theorem RatFn.ofPoly_isReduced {K : Type} [Field K] [DecidableEq K] (p : Poly K) :
     (RatFn.ofPoly p).IsReduced := by
   refine ⟨?_, ?_⟩

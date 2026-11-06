@@ -29,7 +29,7 @@ theorem denL_pos {m : ℕ} (r : Fin m → ℚ) : 0 < denL r :=
 
 example : type_of% @denL_pos = type_of% @_root_.Risch.denL_pos := rfl
 
-/-- A polynomial over denominator `1` is reduced (obligation; `sorry` in the draft). -/
+/-- A polynomial over denominator `1` is reduced (obligation; a placeholder in the draft). -/
 theorem RatFn.ofPoly_isReduced {K : Type} [Field K] [DecidableEq K] (p : Poly K) :
     (RatFn.ofPoly p).IsReduced :=
   (_root_.Risch.RatFn.ofPoly_isReduced p)
@@ -193,7 +193,7 @@ theorem stepFrom_relation_iff {k : ℕ} (T : Tower k) (s : Step k) (r : Fin k �
 example : type_of% @stepFrom_relation_iff = type_of% @_root_.Risch.stepFrom_relation_iff := rfl
 
 /-- **S6b (v3).** ADR 0005's signed-off `checkTower_eq_none_iff`, verbatim up to `toOption`. It
-follows from S6 and S7 (proved here from them, no `sorry` of its own). -/
+follows from S6 and S7 (proved here from them). -/
 theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
     (checkTower T).toOption = none ↔ IsRegularTower T :=
   (_root_.Risch.checkTower_eq_none_iff T)
