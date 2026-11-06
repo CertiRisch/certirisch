@@ -779,6 +779,37 @@ Calendar: T0–T3 took one afternoon against a 10-day box, so a guess for the re
 days; the focused-week calibration is no longer informative at this pace. The main risk has moved
 from the descent to S4/S5.
 
+**Part A status after S4–S7 (2026-11-06; branch `structure-descent`, stopped before H1–H7 and the
+switch, as instructed).**
+- **Statement check first** (`c42d2bc`): `Test/Adr6Statements.lean` copies all 29 signed-off
+  statements of Appendices A and C verbatim (a script checked each against the draft text), each
+  proved by the same-named repository lemma **and** a `type_of% … = type_of% … := rfl` comparison,
+  so a copy must match exactly, binder order included. `scripts/test_adr6_statements.py` (full
+  suite): 10 perturbed copies all fail, among them three that only the `rfl` comparison catches (an
+  added hypothesis, swapped binders, an added hypothesis on a universe-polymorphic statement); 2
+  honest copies pass. Not caught by design: a binder's kind (`{n}` vs `(n)`), and docstrings.
+  `check_lemma_map.py` (3b) now requires a `proved` row for each: the gate for landing.
+- **Proved, standard axioms only:** S4 `flatQ_spec`, S5 `spanQ_spec` (`8c7ba2e`, about 190 lines:
+  a combination of fractions vanishes iff every coefficient row is orthogonal to it, from P11b's
+  `coeffRows_sum`; S5 from S4 and `solve_spec`); S2, S3 (`f4f0664`); S0c, S0d, S0e,
+  `RatFn.ofPoly_isReduced`, S6c, S6a, S6, S7 (`b19dcf9`). With the obligations proved, `stepFrom`,
+  `stepCheck` and `checkTower` themselves, and S6b, C1, C2, depend on the standard axioms only.
+- **Remaining `sorry`: H1–H7** (`rischV_*`), the switch's statements. `check_lemma_map.py` lists
+  exactly these seven.
+- **Changes outside `Risch/Structure/`:** `t_zpow_ne_up` made public in
+  `Risch/Tower/RegularIff.lean` (as A2 said; visibility only). In `Statements.lean`, S6c's block
+  moved above S6a (order only; the text is unchanged, as the statement check confirms).
+- **Lines:** Part A has added 923 lines to `Risch/` (`e803085..b19dcf9`): about 490 for S1 and
+  its stages, about 430 for S2–S7 and the obligations; plus the statement test (285) and its control
+  (104). S4/S5 stayed far below the 1,600-line trigger.
+- **No stop trigger hit:** no new definition, no change to a signed-off statement. New lemmas
+  (`coeffRows_comb_eq_zero_iff`, `combQ_snoc`, `D_combQ`, `combQ_neg`, `dvd_denL`, `denL_mul_num`,
+  `D_zpow_div`, `logDeriv_radProd`, `radProd_denL_spec`, `TowerRelation.not_isRegularTower`) are
+  helpers, not definitions.
+- **Next (not started):** H1–H7 and the switch (A3's fates, the rule 14 flips, the corpus run),
+  then the landing checklist; landing Part A gets a gating top-level review (rule 10) before
+  anything merges to `main` (lead, 2026-11-06).
+
 ## Review
 
 **v3 (2026-11-06):** a fresh-context **top-level** review session
