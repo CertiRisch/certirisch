@@ -660,7 +660,7 @@ needed):
   H6c), `exp(x)/x`, and `exp(x)(1 + x)` positive. `sin x / x` is optional
   and not in the exit (Q4): it needs `i` in the base;
   *Done 2026-11-05 by kernel evaluation (`Test/Kernel/ExitExamples.lean`; lead: a recorded
-  exception to ADR 0003 §6, not in CI).*
+  exception to ADR 0003 §6; outside CI, in the local suite with a 20 GB cap, approved).*
 - the full corpus has no `internalError`, and every `unknown` is logged.
   *Done 2026-11-05: `corpus/EXPLOG_TRIAGE.md` (no wrong definite answer either).*
 - **The practical tool (lead, 2026-10-30, option 1).** The headline
@@ -670,8 +670,8 @@ needed):
   `integral` answer it returns passed the checker (*amended 2026-11-02, P7.5 §9:* its negative
   answers are unchecked until the post-exit certificate milestone). Its **completeness is measured on the
   corpus, not proved**. The README keeps the two distinct.
-  *Open, for the lead (2026-11-05): P14 does not exist, and P10c status 16 and CLAUDE.md place it
-  after the exit; the exp/log corpus ran through the reference algorithm, compiled.*
+  *Moved after the exit (lead, 2026-11-05), with P13's run through it (P14 is post-exit, as in
+  P10c status 16); the exit's corpus ran through the reference algorithm, compiled.*
 
 R1 (closing G1) is not an exit requirement.
 
@@ -4393,8 +4393,8 @@ by kernel evaluation; (3) `risch_correct` and `risch_unknown_iff` without `hT`, 
 - **Exception to ADR 0003 §6 (lead, 2026-11-05).** These kernel evaluations run gcds inside the
   kernel. That is allowed for this file only; checkers and certificates still never compute
   gcds in the kernel.
-- **Not in CI** (my decision; for review): CI's private runners cannot hold 13 GB. So the file
-  lives in `Test/Kernel/`, outside CI's `Test/*.lean` loop. `scripts/run_tests.py` collects
+- **Not in CI** (approved by the lead, 2026-11-05): CI's private runners cannot hold 13 GB. So the
+  file lives in `Test/Kernel/`, outside CI's `Test/*.lean` loop. `scripts/run_tests.py` collects
   `Test/Kernel/*.lean` too, and runs this file sequentially with a 600 s limit and a 20 GB
   memory cap (`RSS_MB`). It passed in the full suite.
 
@@ -4465,11 +4465,10 @@ by kernel evaluation; (3) `risch_correct` and `risch_unknown_iff` without `hT`, 
 | `unknown` impossible for the advertised class | `Risch.risch_ne_unknown_of_logTower`; with exponentials, `unknown` is allowed only as the heuristic's failure (`risch_unknown_sound`, `risch_unknown_iff`) |
 | exp/log corpus | item (1) |
 
-**Open, for the exit review:**
+**Open at this writing; resolved by the lead the same day (see "Phase 3 exit review fixes"):**
 - **The "practical tool" item** of the proposed exit list (P14 with the verified checker; P13
-  runs the corpus through it). P14 does not exist, and P10c status 16 and CLAUDE.md place it
-  after the exit. Either the item moves after the exit, or the exit waits for P14.
-- **Stale lemma-map rows,** listed here and not changed:
+  runs the corpus through it): moved after the exit.
+- **Stale lemma-map rows** (fixed the same day, see below):
   - RISCH-2, `todo (P11)`: the hyperexponential polynomial part, now `Risch.Exp.intExp_spec`;
   - RISCH-5, `partial`: the exponential RDE;
   - RISCH-8: still says that exp steps answer `notYetImplemented`;
@@ -4477,6 +4476,40 @@ by kernel evaluation; (3) `risch_correct` and `risch_unknown_iff` without `hT`, 
   - there are no rows for P11b's lemmas.
 - **The paper draft** (a Phase 2 exit criterion) does not exist (`notes/paper-notes.md` holds
   notes only).
+
+## Phase 3 exit review fixes (2026-11-05)
+
+The lead's decisions on "Phase 3 exit status". Branch `exit-review-fixes`.
+- **The practical tool moves after the exit.** This is the P14 item, with P13's corpus run
+  through it. It is recorded in the exit list above and in PLAN.md.
+- **The kernel examples stay outside CI** (approved). They run in the local suite with the 20 GB
+  cap.
+- **Lemma map.**
+  - New rows:
+    - RISCH-81: P11a's exponential case;
+    - RISCH-82–89: the lemma behind every statement of `Test/P11bStatements.lean`.
+  - RISCH-2 and RISCH-5 are now `superseded` (→ RISCH-81, 84, 86). RISCH-8 and RISCH-11 are
+    updated.
+  - `scripts/check_lemma_map.py` gains check 3b. Every `theorem` of a signed-off statements file
+    (`Test/*Statements.lean`) must cite, as `_root_.Risch.…`, exactly one repository lemma of the
+    same name, and a `proved` row must name that lemma.
+    - Two statements have no lemma of their own and are exempt, with the reason recorded in the
+      script: `OracleCorrectAll.toOracleCorrect` (a helper) and `paramExpX_eq` (`rfl`).
+    - A stale exemption is an error.
+    - Self-test: 6 new negative controls, among them a forgery that "proves" a statement by a
+      covered lemma of another name, and a positive control for the exemptions.
+    - Real-data control: removing RISCH-88 makes the check report the 7 `runUW_*` statements.
+    - Repository: 145 `proved` rows; 39 statements checked, 2 of them exempt.
+- **SymPy.** The corpus found two wrong SymPy answers (R-exp-1197, R-exp-1198), and they are now
+  in `notes/paper-notes.md`.
+  - The root cause, traced in 1.14.0: `parametric_log_deriv_heu` returns "proven no solution"
+    when the heuristic fails (`z ∈ k`). This loses Example 6.2.1's `m = −1`, so `special_denom`
+    misses the denominator `eˣ`.
+  - SymPy master already fixes the cause (commit 5418d73, 2026-08-04; issue #28407 is the first
+    integral). By reading master's source the nested integral is fixed too; master was not run.
+  - The second issue draft (`~/scratch/sympy-nc2/ISSUE2.md`, `repro2.py`, not posted) therefore
+    says the report is probably not worth filing as a bug. At most it proposes a regression test
+    for the nested case, which master's tests do not cover.
 
 ## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
 
