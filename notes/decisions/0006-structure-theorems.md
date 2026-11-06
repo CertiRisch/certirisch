@@ -948,6 +948,38 @@ unchecked run `risch'` (its old answers kept), and new guards check that `risch`
 The unchecked run `risch'` keeps all six old answers (the guards on it remain). `StructureCheck`'s
 guard documenting v1's wrong answer moved to `risch'` the same way (no answer changed).
 
+### Landing checklist: done (2026-11-06, `structure-descent`); ready for the gating review
+
+- **ADR 0005's stub references** (D4, the S13 row, the P7 plan and row, "P7 status", the P0 file):
+  notes beside the signed-off text point to A5 (`cf42d46`).
+- **Lemma map:** RISCH-24 is `proved`, naming the landed check and S1–S3; RISCH-90..98 cover Part A;
+  `check_lemma_map.py`: 155 proved rows, 71 signed-off statements, **0 warnings**.
+- **`RegularIff.lean`'s docstring** points to `Risch/Structure/Check.lean`.
+- **A4 steps 6–7:** the switch, the recorded flips and the corpus run (above).
+- **T7/T8 refactor** (`5e7f52b`): two tracked cores in `Risch/Monomial/Liouville.lean`
+  (`exists_liouville_form_log_tracked`, `_exp_tracked`); T7, T8 and the two tracked lemmas are
+  corollaries; `Risch/Structure/ExpModel.lean` (the duplicate) is gone. T7/T8's statements are
+  byte-identical.
+- **README** (`5ec1e12`): regularity checked, not assumed; `invalidTower`, what it means for users and
+  how to fix it; the headlines without `hreg`; the measured cost of the check.
+- **Full local suite** on `5ec1e12`: every step passed except the `sorry` scan, which matched the
+  word in five docstrings (no placeholder proof). Reworded (`6685b85`); the scan is
+  clean, `lake build Risch` passes, and the statement check and its control pass. Tests: 102 files,
+  **fail=0** (kernel examples included); axiom audit 5,735 declarations; mutation checks pass.
+
+**Branches:** `adr0006-structure` was merged into `structure-descent` (`f1191f6`), so Part A lands as
+one branch. Nothing has merged to `main`. **Next: the gating top-level review (rule 10).**
+
+**After Part A lands (lead, 2026-11-06; proposals for sign-off, no change before):**
+1. **Profile the full suite and CI:** wall time, peak memory, CPU use and dependencies per step; a
+   parallel plan locally (this machine, 128 GB, budget about 90 GB, leave cores free) and in CI as
+   parallel jobs, building once and running independent test steps against that build.
+2. **CI changes:** check the plan's monthly CI minutes and usage; propose build caching,
+   `cancel-in-progress` off for `main`, optionally CI on a branch before merging; compare (a)
+   caching plus parallel jobs on GitHub's machines with (b) a self-hosted runner here (fresh checkout
+   per run, ideally in a container, resource limits, possibly the kernel examples), with expected
+   run times and monthly minutes. Background: `~/scratch/ci-explainer/REPORT.md`.
+
 ## Review
 
 **v3 (2026-11-06):** a fresh-context **top-level** review session
