@@ -599,6 +599,8 @@ statements needs a new sign-off.
 - **Refactor T8** (`exists_liouville_form_exp`, `Risch/Monomial/Liouville.lean`) onto
   `mem_range_of_liouville_eq_exp` (`Risch/Structure/ExpModel.lean`, T0), removing the duplicated
   ~60 lines of its proof (lead, 2026-11-06, after T0).
+  *Proposed after T1, not yet approved:* likewise refactor T7 (`exists_liouville_form_log`) onto
+  `exists_eq_mul_X_add_of_liouville_eq_log` (about 40 duplicated lines).
 
 ## Errata after sign-off (2026-11-06; Rosenlicht 1976 read)
 
@@ -721,6 +723,21 @@ branch and never on `main` (rule 2).
     argument (about 60 lines) stopped once `v ∈ K`. Refactoring T8 to call it is possible later.
   - The transfer followed `IsRegularTower.snoc_exp` and `hnc_of_regular` exactly; nothing new.
   - No new definition and no change to a signed-off statement was needed.
+
+**T1 status (2026-11-06): done, within budget; waiting for the lead's go-ahead before T2.**
+- **Commit** `3ae84a7` on `structure-descent`.
+- **Proved, no `sorry`:** `log_step_descent` and a new model lemma
+  `exists_eq_mul_X_add_of_liouville_eq_log` (T7's argument stopped once `v = c₁·t + c₀`,
+  `c₁′ = 0`; it does not need the logand). `#print axioms`: the standard three for both;
+  `combQ_snoc_theta` (still `sorry`) shows `sorryAx`, as a control.
+- **Lines:** 46 (model lemma) plus about 120 lines of proof.
+- **Route:** the valuation route, as signed off. The `∂ = d/dt` route (Rosenlicht 1976 read, §2)
+  was not needed.
+- **Surprises:** none of substance. The proof mirrors T0: transfer as in the reviewer's prototype
+  (Appendix B); `c₁ ∈ ℚ` from regularity of the level below (`IsRegularTower.of_snoc`); P11a's
+  `polyLogDeriv_prim` gives `N·(c·a + v₀′) = c′/c`, and `u/c′` is a rational constant; the
+  denominator of `c` is then cleared into `M = c.den·N`. Again T7 is duplicated (about 40 lines)
+  rather than called, since it forgets `v`; the landing checklist's T8 refactor should cover T7 too.
 
 ## Review
 
