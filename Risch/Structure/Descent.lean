@@ -1,5 +1,5 @@
 import Risch.Structure.Check
-import Risch.Structure.ExpModel
+import Risch.Monomial.Liouville
 import Risch.Exp.Spec.OracleNo
 import Risch.Exp.Spec.OracleAB
 
