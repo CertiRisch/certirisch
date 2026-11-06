@@ -517,8 +517,9 @@ The report, verbatim, with resolutions: `notes/reviews/2026-11-05-structure-desc
     statement (L-3); a page error in a docstring (L-4).
   - Four Info: the estimate (I-1); constants ℚ only (I-2); Lemma 9.3.1 not needed (I-3); no
     source has a descent proof (I-4).
-- **Open:** L-4 needs a Lean docstring change (`Risch/Monomial/Valuation.lean`, Cor. 4.4.2 is on
-  p.122, not p.120). It goes into the next Lean commit.
+- **L-4, closed 2026-11-06:** `Risch/Monomial/Valuation.lean`'s docstrings now cite Cor. 4.4.2 at
+  p.122 (`main`, `5fb3ac3`). The review's "Ch. 4–5: + 10" offset is right for Ch. 4 only; Ch. 5 is
+  + 9 (erratum in the review note).
 - **Not checked by the reviewer:**
   - Rosenlicht 1976, Epstein–Caviness and Rothstein–Caviness are not local;
   - no `#check` was run;
