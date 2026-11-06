@@ -539,5 +539,7 @@ The report, verbatim, with resolutions: `notes/reviews/2026-11-05-structure-desc
     source with `n = 1`, but it has no descent proof of Thm 9.3.1);
   - no `#check` was run;
   - the transfer was not prototyped.
-- **The milestone itself is not started.** Its definitions (`Tower.theta`, the tower forms of
-  Thm/Cor. 9.3.1) need sign-off first.
+- **The milestone has started** (updated 2026-11-06). Its definitions and statements were signed
+  off in ADR 0006 (v4, and the stage statements in v5); the 9.3.1 timebox runs on branch
+  `structure-descent`, where T0 (`exp_step_descent`) and T1 (`log_step_descent`) are proved. See
+  ADR 0006, "The 9.3.1 timebox".

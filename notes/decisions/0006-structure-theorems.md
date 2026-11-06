@@ -599,8 +599,9 @@ statements needs a new sign-off.
 - **Refactor T8** (`exists_liouville_form_exp`, `Risch/Monomial/Liouville.lean`) onto
   `mem_range_of_liouville_eq_exp` (`Risch/Structure/ExpModel.lean`, T0), removing the duplicated
   ~60 lines of its proof (lead, 2026-11-06, after T0).
-  *Proposed after T1, not yet approved:* likewise refactor T7 (`exists_liouville_form_log`) onto
-  `exists_eq_mul_X_add_of_liouville_eq_log` (about 40 duplicated lines).
+- **Refactor T7** (`exists_liouville_form_log`, `Risch/Monomial/Liouville.lean`) onto
+  `exists_eq_mul_X_add_of_liouville_eq_log` (`Risch/Structure/ExpModel.lean`, T1), removing the
+  duplicated ~40 lines of its proof (lead, 2026-11-06, after T1).
 
 ## Errata after sign-off (2026-11-06; Rosenlicht 1976 read)
 
