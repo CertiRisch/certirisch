@@ -740,6 +740,45 @@ branch and never on `main` (rule 2).
   denominator of `c` is then cleared into `M = c.den·N`. Again T7 is duplicated (about 40 lines)
   rather than called, since it forgets `v`; the landing checklist's T8 refactor should cover T7 too.
 
+**T2 and T3 status (2026-11-06): S1 is proved. Timebox done on day 1 of 10; no stop trigger hit.**
+- **Commits** on `structure-descent`: `d87b0e5` (T2), `47197f8` (T3).
+- **Proved, no `sorry`, axioms `propext`, `Classical.choice`, `Quot.sound` only:**
+  - **S1 `structure_radical`** (Thm 9.3.1, radical form, constants `ℚ`), by induction on the top
+    step: `exp_step_descent` (T0) or `log_step_descent` (T1), the induction hypothesis one level
+    down, then `combQ_snoc_theta` with `r_n = −e/N` or `−c`;
+  - `base_descent` (the base `ℚ(x)`, descent review L-2): the tracked T7 with `a = 1`, then
+    `polyLogDeriv_prim` over `ℚ` forces `c₁ = 0`;
+  - T2: `combQ_snoc_theta`, **S0a** `Tower.D_theta`, **S0b** `Tower.rad_spec`, and two `simp`
+    lemmas `Tower.theta_last_log`/`_exp`.
+  - Control: S2 (still `sorry`) shows `sorryAx` in `#print axioms`.
+- **Tests:** `Test/StructureS1.lean` (12 guards, 32 s): S1 instances (`log x` with `v = t`; `eˣ`
+  with `N = 2`, `v = x/2`; a nonzero `q`), each with a wrong-witness control, and `hT` needed
+  (`κ²` on `log x, log x²` satisfies the hypothesis, `κ² ∉ span_ℚ{t₁, t₂, 1}`; control: `κ` is in
+  it).
+- **Lines:** 534 added since the setup commit (`e803085..47197f8`): 487 in `Risch/Structure/`
+  (model lemmas 130, stage lemmas, base and T2 306, S1 and S0a/S0b 57) and 47 of tests. Component 3
+  was estimated at 400–1,200 (lowered) and 800–2,000 (raw): the actual is at the bottom of the
+  lowered range.
+- **No new definition, no change to a signed-off statement.** The `∂ = d/dt` route was not needed.
+- **Surprises:** `simp [Tower.theta]` times out (it unfolds the `Lvl` levels); `simp only` with
+  the equation lemmas works. Otherwise none: every step reused existing Phase 2/P11a lemmas.
+
+**Re-estimate for the rest of Part A** (after S1; main session's figures, rough):
+
+| what | lines | notes |
+|---|---|---|
+| S2, S3 (Cor. 9.3.1, both directions) | 150–300 | forward: S1 with `N = 1` (S2) or `N = n` (S3); converse: S0a, S0b and the log-derivative of a product |
+| S4, S5 (`flatQ_spec`, `spanQ_spec`) | 300–800 | **the main remaining risk**: executable `coeffRows`/`ofL` recursion and `solveArr` against `combQ`; depends on how much of P11b's `coeffRows` spec exists |
+| S0c, S0d, S0e, `RatFn.ofPoly_isReduced`, S6c | 100–300 | `expWitness` as a `CPolynomial` monomial; `t_zpow_ne_up` made public |
+| S6a, S6, S7, S6b (done) | 100–250 | induction over `checkTower`, from S2/S3, S5, S6c and Thms 5.1.1–5.1.2 |
+| H1–H7, the switch (A3's fates), the rule 14 flips, the corpus `checkTower` run | 300–800 | re-proving the v1 headlines through H7; kernel examples re-measured |
+| landing checklist (T7/T8 refactors, ADR 0005 and lemma-map updates) | 50–150 | |
+| **rest of Part A** | **1,000–2,600** | the original Part A total was 1,000–2,900 including S1 |
+
+Calendar: T0–T3 took one afternoon against a 10-day box, so a guess for the rest is 2–6 working
+days; the focused-week calibration is no longer informative at this pace. The main risk has moved
+from the descent to S4/S5.
+
 ## Review
 
 **v3 (2026-11-06):** a fresh-context **top-level** review session
