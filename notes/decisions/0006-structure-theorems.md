@@ -674,6 +674,24 @@ branch and never on `main` (rule 2).
 
 **After it:** the Part B spike (approved, Q3), with the ch9 Part B items as inputs.
 
+**T0 status (2026-11-06): done, within budget; waiting for the lead's go-ahead before T1.**
+- **Branch** `structure-descent` (worktree `~/scratch/wt-descent`): `e803085` moved the signed-off
+  definitions and statements to `Risch/Structure/` (`Check.lean`, `Descent.lean`,
+  `Statements.lean`) and the controls to `Test/StructureCheck.lean` (all 98 guards pass there,
+  exit 0); `e4a4bc5` proved `exp_step_descent`.
+- **Proved, no `sorry`:** `exp_step_descent` and a new model lemma `mem_range_of_liouville_eq_exp`
+  (`Risch/Structure/ExpModel.lean`). `#print axioms`: `propext`, `Classical.choice`, `Quot.sound`
+  for both.
+- **Lines:** 81 (`ExpModel.lean`) plus about 100 lines of proof for `exp_step_descent`.
+- **Surprises:**
+  - **The single-`u` lemma was not needed.** Once `v = up v₀`, `u′/u = N·v₀′` lies in the level
+    below, and P11a's `polyLogDeriv_exp` gives `N·v₀′ = e·b′ + c′/c` directly. The form of `u`
+    then follows from regularity: `u/(c·tᵉ)` is a constant, hence a rational `q`, so `w = q·c`.
+  - **T8 had to be duplicated, not called:** its conclusion forgets `v`. The model lemma is T8's
+    argument (about 60 lines) stopped once `v ∈ K`. Refactoring T8 to call it is possible later.
+  - The transfer followed `IsRegularTower.snoc_exp` and `hnc_of_regular` exactly; nothing new.
+  - No new definition and no change to a signed-off statement was needed.
+
 ## Review
 
 **v3 (2026-11-06):** a fresh-context **top-level** review session
