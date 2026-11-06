@@ -208,8 +208,16 @@ against `main` at `8291991` (`~/scratch/scope-check/`):
     also return `v` in terms of `v₀`. Their proofs already compute those values. Thm 9.3.1 is
     then a short induction on top.
   - **Scope.** This avoids Kähler differentials, transcendence degrees and traces. It does not
-    cover algebraic steps or constants larger than ℚ: those would need a parametric induction
-    hypothesis and a ℚ-basis split (I-2). Lemma 9.3.1 is not needed on this route (I-3)
+    cover constants larger than ℚ or algebraic steps, and the repairs differ *[corrected
+    2026-11-06, Rosenlicht 1976 read, R-3]*:
+    - **constants beyond ℚ:** a parametric induction hypothesis (`Σ cᵢDuᵢ/uᵢ + Dv = 0`, `cᵢ`
+      ℚ-independent, renormalized after every step, as Rosenlicht 1976 p.491 does) and a
+      ℚ-basis split (I-2). Making the final coefficients rational probably also needs Lemma 9.3.1
+      (*unverified*; `rosenlicht-1976-read.md` §3);
+    - **algebraic steps: not enough.** Rosenlicht's Thm 3 handles an algebraic step by averaging
+      over conjugates (`Σ_σ σv`), which loses the given `v` that S1 tracks. A descent would need S1
+      for elements *algebraic over* each level, and residues on a curve at the base: component 9
+      territory. See `notes/research/v2-structure-theorems.md`. Lemma 9.3.1 is not needed on this route (I-3)
     *[descent review]*, **but** it is used on the `unknown` side (§1, *[restored]*), so it may be
     needed there.
   - No source contains a descent proof (I-4). Risch 1979 p.745 says the theorem was "originally
@@ -219,7 +227,10 @@ against `main` at `8291991` (`~/scratch/scope-check/`):
   - The cost is mainly the model-to-`Lvl` transfer, which the oracle proofs already exercise:
     **unverified**. The agent read those files by declaration name only (§2(a), *[restored]*).
 - **Bronstein's route** goes through Rosenlicht's Thm 9.2.1 (credited on p.280; Rosenlicht 1976,
-  *Pacific J. Math.* 65, not in `sources/`). It needs:
+  *Pacific J. Math.* 65, Thm 1, pp.488–489; **local since 2026-11-06**, `sources/rosenlicht-1976.pdf`,
+  read in `rosenlicht-1976-read.md`). It needs (as Bronstein proves it; Rosenlicht's own Prop. 4
+  uses a normal closure, sums over `Aut` and partial fractions instead of the trace and residues,
+  R-2):
   - `dim Ω_{K/k} = trdeg` (Thm 9.1.2);
   - the skew-derivation on `Ω`;
   - the trace on differentials (Lemma 9.2.1);
@@ -278,13 +289,15 @@ lowered figure is the main session's, and it rests on the unverified transfer cl
 5. Components 9–10 only if algebraic or primitive steps enter the tower language.
 
 **External sources cited by Ch. 9:**
-- Rosenlicht 1976 (not local);
+- Rosenlicht 1976 (local since 2026-11-06: `sources/rosenlicht-1976.pdf`; read in
+  `rosenlicht-1976-read.md`, unreviewed);
 - Ax 1971 (motivation only);
 - Risch 1979 (local: `sources/Risch-AlgebraicPropertiesElementary-1979.pdf`; its proof uses
   differential forms on affine models);
 - Rothstein–Caviness 1979 (not local).
 
-The agent read neither Rosenlicht 1976 nor Rothstein–Caviness 1979 (*[restored]*), and it took
+The agent read neither Rosenlicht 1976 nor Rothstein–Caviness 1979 (*[restored]*; Rosenlicht 1976
+has since been read, 2026-11-06, `rosenlicht-1976-read.md`), and it took
 ConstantSystem's page (p.225) from ADR 0005 without rechecking it (*unverified*, *[restored]*).
 
 The Rosenlicht facsimile in Raab–Singer is the 1972 *Monthly* paper (`rosenlicht1972.pdf`), not
@@ -521,7 +534,9 @@ The report, verbatim, with resolutions: `notes/reviews/2026-11-05-structure-desc
   p.122 (`main`, `5fb3ac3`). The review's "Ch. 4–5: + 10" offset is right for Ch. 4 only; Ch. 5 is
   + 9 (erratum in the review note).
 - **Not checked by the reviewer:**
-  - Rosenlicht 1976, Epstein–Caviness and Rothstein–Caviness are not local;
+  - Epstein–Caviness and Rothstein–Caviness are not local; Rosenlicht 1976 was not local then and
+    is now (2026-11-06, `rosenlicht-1976-read.md`: its Thm 2, p.490, is the stage statements'
+    source with `n = 1`, but it has no descent proof of Thm 9.3.1);
   - no `#check` was run;
   - the transfer was not prototyped.
 - **The milestone itself is not started.** Its definitions (`Tower.theta`, the tower forms of

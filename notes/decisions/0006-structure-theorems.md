@@ -596,6 +596,36 @@ statements needs a new sign-off.
   (`todo`) to the landed names (S6, S7, S6b and S1–S3), with status.
 - The docstring of `Risch/Tower/RegularIff.lean` (line 17).
 - A4 steps 6–7: the switch (A3's fates), the two rule 14 flips, and the corpus `checkTower` run.
+- **Refactor T8** (`exists_liouville_form_exp`, `Risch/Monomial/Liouville.lean`) onto
+  `mem_range_of_liouville_eq_exp` (`Risch/Structure/ExpModel.lean`, T0), removing the duplicated
+  ~60 lines of its proof (lead, 2026-11-06, after T0).
+
+## Errata after sign-off (2026-11-06; Rosenlicht 1976 read)
+
+`notes/research/rosenlicht-1976-read.md` (unreviewed research output) read Rosenlicht 1976, now
+local (`sources/rosenlicht-1976.pdf`). It found **no contradiction** with the stage statements or
+the descent: `exp_step_descent` and `log_step_descent` are special cases (`n = 1`) of Rosenlicht's
+Thm 2 (p.490). The signed-off text above is **not** rewritten; these errata apply to it.
+- **R-2 (Scope, "Out", "Rosenlicht 1976 via Kähler differentials, traces and residues"):**
+  imprecise attribution. The trace on differentials and the residue argument are **Bronstein's**
+  proof of Lemma 9.2.2 (Lemmas 9.2.1–9.2.2). Rosenlicht's Prop. 4 (p.487) uses a normal closure, a
+  sum over `Aut` and partial fractions instead. The Galois machinery is needed either way, so
+  component 9's scale estimate stands.
+- **R-4 (A1, "No source has this proof"):** still true for Thm 9.3.1 by descent, and for the
+  valuation proof of the per-step statements. Refined: the **stage statements** are Rosenlicht 1976
+  Thm 2 (p.490) with `n = 1`, and Thm 3's proof (pp.490–492) is a per-step induction with the same
+  bookkeeping, for Liouville's theorem (some `v`), not the given `v`. So the statement risk of
+  T0/T1 is lower; the proof risk was unchanged (and T0 is now proved).
+- **R-5 (Scope, "Out", "Lemma 9.3.1, which this route does not need"):** true for constants `ℚ`.
+  If constants beyond `ℚ` are ever in scope, Lemma 9.3.1 (or an equivalent) appears to be needed to
+  make the coefficients rational (*unverified*). Together with Part B's possible use of it ("What the
+  raw report adds"), Lemma 9.3.1 is out of Part A only.
+- **v2:** the descent does not extend to algebraic steps, constants beyond `ℚ` likely need Lemma
+  9.3.1, and the general route may be cheaper for v2: `notes/research/v2-structure-theorems.md`.
+- **For T1 onward:** the read's §2 sketches a `∂ = d/dt` proof of the stage statements (Rosenlicht's
+  argument at transcendence degree 1, no Kähler differentials; hand-checked only). The timebox stays
+  on the valuation route; if T1 hits a stop trigger, the report assesses that route first (lead,
+  2026-11-06).
 
 ## The 9.3.1 timebox (signed off 2026-11-06, with amendments)
 

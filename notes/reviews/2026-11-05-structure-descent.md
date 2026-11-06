@@ -215,6 +215,15 @@ for Ch. 5, where it is + 9** (PDF 139 = p.130). The review's page citations them
 **L-4 is now closed:** `Valuation.lean`'s two docstrings cite Cor. 4.4.2 at p.122 (`main`,
 `5fb3ac3`).
 
+**Resolution of §6's "not available locally" (2026-11-06; Rosenlicht 1976 read, R-1, R-4).**
+Rosenlicht 1976 is now local (`sources/rosenlicht-1976.pdf`) and has been read
+(`notes/research/rosenlicht-1976-read.md`, unreviewed). It contains **no descent proof of
+Thm 9.3.1**, so I-4 stays true, refined: the descent's per-step *statements* are Rosenlicht 1976
+Thm 2 (p.490) with `n = 1`, and Thm 3's proof (pp.490–492) is a per-step induction with the same
+bookkeeping, for Liouville's theorem (some `v`), not for the given `v`. Its per-step proofs use
+Kähler differentials, not valuations. Epstein–Caviness 1979 and Rothstein–Caviness 1979 remain
+not local.
+
 ## Provenance check (2026-11-06)
 
 The reviewer's file write was refused, so the copy above was taken from its final message (rule
