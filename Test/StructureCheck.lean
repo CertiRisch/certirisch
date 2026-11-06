@@ -201,7 +201,8 @@ def T_xx : Tower 2 := TL.snoc (.exp (X * t1))
 answers `invalidTower`; on a regular tower it is `risch`. -/
 
 def κ : Lvl 2 := Lvl.t 1 - 2 * Lvl.up t1
-#guard kind (risch T_logx2 (κ / (Lvl.up X + 1))) == "notElementary"     -- v1's wrong answer
+#guard kind (risch' T_logx2 (κ / (Lvl.up X + 1))) == "notElementary"    -- v1's wrong answer (the unchecked run; since the switch `risch` is `rischV`)
+#guard kind (risch T_logx2 (κ / (Lvl.up X + 1))) == "invalidTower"      -- `risch` after the switch
 #guard kind (rischV T_logx2 (κ / (Lvl.up X + 1))) == "invalidTower"     -- fixed
 #guard kind (rischV TL t1) == "integral"                                -- ∫ log x
 #guard kind (rischV TE (Lvl.t 0 / X)) == "notElementary"                 -- ∫ eˣ/x

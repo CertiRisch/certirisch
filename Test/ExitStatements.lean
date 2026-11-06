@@ -13,6 +13,8 @@ stops matching its signed-off text, this file stops compiling, and `scripts/chec
   the exit (2026-11-05): no `hT`, the right side about `runUW trueOracle`.
 - `risch_unknown_sound`: U1 (a) without P11a's unused `hT` (Phase 3 exit review I-1, signed off
   2026-11-05); Appendix L.4's `risch'_unknown_sound` with `risch` for `risch'`.
+- **ADR 0006's switch (2026-11-06):** `risch_unknown_iff` and `risch_unknown_sound` lose `hreg`
+  (A3's fates H6, H5); `risch_correct` keeps it (Q2).
 -/
 
 open Risch Risch.Exp Risch.Run Risch.P11b
@@ -33,18 +35,18 @@ theorem risch_correct {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl
   (_root_.Risch.risch_correct T hreg f C)
 
 theorem risch_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
-    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (f : Lvl n)
     (qs : List (PLDQ T)) (hne : qs ≠ []) (h : risch T f = .unknown (.parametricLogDeriv qs hne))
     (ρ : Realization T C L) :
     HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
       ∃ v logs roots, runUW trueOracle T f = .int v logs roots :=
-  (_root_.Risch.Exp.risch_unknown_iff T hreg f qs hne h ρ)
+  (_root_.Risch.Exp.risch_unknown_iff T f qs hne h ρ)
 
 theorem risch_unknown_sound {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
-    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (f : Lvl n)
     (qs : List (PLDQ T)) (hne : qs ≠ [])
     (h : risch T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
     (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) :=
-  (_root_.Risch.risch_unknown_sound T hreg f qs hne h hno ρ)
+  (_root_.Risch.risch_unknown_sound T f qs hne h hno ρ)
 
 end Risch.Test.ExitStatements

@@ -12,7 +12,8 @@ Appendix A) unchanged, on branch `structure-descent`.
 * **D2** `flatQ`, `spanQ`, `combQ`: exact ℚ-span membership in `Lvl k`.
 * **D3** `TowerCheck`, `stepTarget`, `stepFrom`, `stepCheck`, `checkTower`: bottom-up, with
   witnesses; the obligations S0c, S0d, S0e and `RatFn.ofPoly_isReduced` are proved here.
-* **D4** `rischV`: `invalidTower` from `checkTower`, else `risch`.
+* **D4** `rischV`: `invalidTower` from `checkTower`, else the unchecked run `risch'` (signed-off
+  text change at the switch, 2026-11-06: the branch named `risch`, which was `risch'` by `rfl`).
 -/
 
 open Risch Risch.Run Risch.Exp Risch.P11b
@@ -210,6 +211,6 @@ def rischV {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f :=
   match checkTower T with
   | .relation w => .invalidTower w
   | .failed => .unknown .internalError
-  | .regular => risch T f
+  | .regular => risch' T f
 
 end Risch

@@ -4,7 +4,8 @@ import Risch
 # ADR 0006's signed-off statements, machine-checked against the repository (Part A)
 
 Every `theorem` of ADR 0006 Appendix A (draft v4, signed off 2026-11-06, which already records the
-`hz` removals of v3 and the `hu` removals of v4) and Appendix C (the T0–T2 stage statements, draft
+`hz` removals of v3 and the `hu` removals of v4; H7 with the text change signed off at the switch,
+2026-11-06: `rischV T f = risch' T f`) and Appendix C (the T0–T2 stage statements, draft
 v5 `b095036`, signed off 2026-11-06), copied verbatim with its docstring, each proved by the
 repository lemma of the same name. Each proof is the bare lemma, so the copy's type must match the
 repository's **exactly**, binder order included, not merely imply it. If a repository statement
@@ -248,7 +249,7 @@ example : type_of% @rischV_unknown_iff.{u} = type_of% @_root_.Risch.rischV_unkno
 
 /-- **H7.** On a regular tower `rischV` is `risch` (so every v1 headline carries over). -/
 theorem rischV_eq_risch {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (f : Lvl n) :
-    rischV T f = risch T f :=
+    rischV T f = risch' T f :=
   (_root_.Risch.rischV_eq_risch T hT f)
 
 example : type_of% @rischV_eq_risch = type_of% @_root_.Risch.rischV_eq_risch := rfl

@@ -121,7 +121,7 @@ realization of `ℚ(x)(e^{−x²})` (new constants allowed). -/
 theorem gaussian_not_elementary_by_risch {C L : Type} [Field C] [IsAlgClosed C] [CharZero C]
     [Field L] [Differential L] [Algebra C L] (ρ : Realization Tg C L) :
     ¬ HasElementaryIntegralAnyConstants L (ρ.ρ (Lvl.t 0)) := by
-  have h := risch_sound Tg isRegular_Tg (Lvl.t 0) ρ
+  have h := risch_sound Tg (Lvl.t 0) ρ
   rw [gaussian_risch] at h
   exact h
 
@@ -135,7 +135,7 @@ theorem expx_over_x_risch : risch T1 (θ / X) = .notElementary :=
 theorem expx_over_x_not_elementary {C L : Type} [Field C] [IsAlgClosed C] [CharZero C]
     [Field L] [Differential L] [Algebra C L] (ρ : Realization T1 C L) :
     ¬ HasElementaryIntegralAnyConstants L (ρ.ρ (θ / X)) := by
-  have h := risch_sound T1 isRegular_T1 (θ / X) ρ
+  have h := risch_sound T1 (θ / X) ρ
   rw [expx_over_x_risch] at h
   exact h
 

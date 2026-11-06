@@ -37,7 +37,7 @@ PERTURB = [
      "a different hypothesis"),
     ("S6 sides swapped", "checkTower T = .regular ↔ IsRegularTower T :=",
      "IsRegularTower T ↔ checkTower T = .regular :=", "a different (equivalent) proposition"),
-    ("H7 equality flipped", "rischV T f = risch T f :=", "risch T f = rischV T f :=",
+    ("H7 equality flipped", "rischV T f = risch' T f :=", "risch' T f = rischV T f :=",
      "symmetric, not definitionally equal"),
     ("exp step: e/(N+1)", "(N : Lvl n) * T.D (v₀ - (((e : ℚ) / N : ℚ) : Lvl n) * b) = T.D w / w :=",
      "(N : Lvl n) * T.D (v₀ - (((e : ℚ) / (N + 1) : ℚ) : Lvl n) * b) = T.D w / w :=",

@@ -6,8 +6,8 @@ import Risch.Structure.Span
 
 Moved from the signed-off ADR 0006 draft v4 (Appendix A) unchanged, and all proved (no `sorry`;
 `Test/Adr6Statements.lean` checks every statement against its signed-off text). H1–H7 are about
-`rischV`, the run with the tower check; before the switch its regular branch is `risch`, which is
-`risch'`.
+`rischV`, the run with the tower check, whose regular branch is the unchecked run `risch'`; since
+the switch `risch` is `rischV` (`Risch/Structure/Switch.lean`).
 -/
 
 open Risch Risch.Run Risch.Exp Risch.P11b
@@ -368,10 +368,10 @@ instance TowerCheck.decEqRegular {n : ℕ} {T : Tower n} (c : TowerCheck T) :
   | .relation _ => isFalse (fun h => by cases h)
   | .failed => isFalse (fun h => by cases h)
 
-/-- The run never answers `invalidTower`: no branch of `risch'` produces it (ADR 0006 A3). -/
-theorem risch_ne_invalidTower {n : ℕ} (T : Tower n) (f : Lvl n) (w : TowerRelation T) :
-    risch T f ≠ .invalidTower w := by
-  show risch' T f ≠ _
+/-- The unchecked run never answers `invalidTower`: no branch of `risch'` produces it (ADR 0006
+A3). -/
+theorem risch'_ne_invalidTower {n : ℕ} (T : Tower n) (f : Lvl n) (w : TowerRelation T) :
+    risch' T f ≠ .invalidTower w := by
   unfold risch'
   split
   · split
@@ -391,7 +391,7 @@ theorem rischV_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L
   split
   · next w _ => exact w.not_isRegularTower
   · next hc => exact absurd hc (checkTower_ne_failed T)
-  · next hc => exact risch_sound T ((checkTower_regular_iff T).mp hc) f ρ
+  · next hc => exact risch'_sound T ((checkTower_regular_iff T).mp hc) f ρ
 
 /-- **H2.** `invalidTower` exactly on irregular towers. -/
 theorem rischV_invalidTower_iff {n : ℕ} (T : Tower n) (f : Lvl n) :
@@ -402,7 +402,7 @@ theorem rischV_invalidTower_iff {n : ℕ} (T : Tower n) (f : Lvl n) :
   · next hc => exact absurd hc (checkTower_ne_failed T)
   · next hc =>
     have hT := (checkTower_regular_iff T).mp hc
-    exact ⟨fun ⟨w, hw⟩ => absurd hw (risch_ne_invalidTower T f w), fun h => absurd hT h⟩
+    exact ⟨fun ⟨w, hw⟩ => absurd hw (risch'_ne_invalidTower T f w), fun h => absurd hT h⟩
 
 /-- **H3 (`risch_ne_internal` without `IsRegularTower`).** -/
 theorem rischV_ne_internal {n : ℕ} (T : Tower n) (f : Lvl n) :
@@ -411,7 +411,7 @@ theorem rischV_ne_internal {n : ℕ} (T : Tower n) (f : Lvl n) :
   split
   · exact ⟨fun h => (nomatch h), fun h => nomatch h⟩
   · next hc => exact absurd hc (checkTower_ne_failed T)
-  · next hc => exact risch_ne_internal T ((checkTower_regular_iff T).mp hc) f
+  · next hc => exact risch'_ne_internal T ((checkTower_regular_iff T).mp hc) f
 
 /-- **H4 (`risch_ne_unknown_of_logTower` without `IsRegularTower`).** -/
 theorem rischV_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f : Lvl n)
@@ -420,7 +420,7 @@ theorem rischV_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower
   split
   · exact fun h => nomatch h
   · next hc => exact absurd hc (checkTower_ne_failed T)
-  · next hc => exact risch_ne_unknown_of_logTower T hT ((checkTower_regular_iff T).mp hc) f r
+  · next hc => exact risch'_ne_unknown_of_logTower T hT ((checkTower_regular_iff T).mp hc) f r
 
 /-- **H5 (`risch_unknown_sound` without `IsRegularTower`).** -/
 theorem rischV_unknown_sound {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
@@ -431,7 +431,7 @@ theorem rischV_unknown_sound {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLD
   split at h
   · exact nomatch h
   · next hc => exact absurd hc (checkTower_ne_failed T)
-  · next hc => exact risch_unknown_sound T ((checkTower_regular_iff T).mp hc) f qs hne h hno ρ
+  · next hc => exact risch'_unknown_sound T ((checkTower_regular_iff T).mp hc) f qs hne h hno ρ
 
 /-- **H6 (`risch_unknown_iff` without `IsRegularTower`).** -/
 theorem rischV_unknown_iff {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
@@ -443,38 +443,16 @@ theorem rischV_unknown_iff {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ 
   split at h
   · exact nomatch h
   · next hc => exact absurd hc (checkTower_ne_failed T)
-  · next hc => exact Exp.risch_unknown_iff T ((checkTower_regular_iff T).mp hc) f qs hne h ρ
+  · next hc => exact risch'_unknown_iff T ((checkTower_regular_iff T).mp hc) f qs hne h ρ
 
-/-- **H7.** On a regular tower `rischV` is `risch` (so every v1 headline carries over). -/
+/-- **H7.** On a regular tower `rischV` is the unchecked run `risch'` (so every v1 headline carries
+over). Signed-off text change at the switch (2026-11-06): the right side was `risch T f`, which
+the switch makes `rischV T f` itself. -/
 theorem rischV_eq_risch {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (f : Lvl n) :
-    rischV T f = risch T f := by
+    rischV T f = risch' T f := by
   unfold rischV
   rw [(checkTower_regular_iff T).mpr hT]
 
 end Headlines
-
-/-- **C1 (v3).** `risch_correct` with the hypothesis `checkTower T = .regular` in place of
-`IsRegularTower T` (by S6). Stated on `risch`; at the switch `risch` becomes `rischV`, which equals
-it here (H7). The hypothesis is decided by `decide +kernel` on towers of up to 2 levels only (v4,
-review M-1). -/
-theorem risch_correct_of_check {n : ℕ} (T : Tower n) (hc : checkTower T = .regular) (f : Lvl n)
-    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
-    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
-      Nonempty (Realization T C L)) ∧
-    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
-      (risch T f).Holds ρ :=
-  risch_correct T ((checkTower_regular_iff T).mp hc) f C
-
-/-- **C2 (v3).** `risch_correct_logTower` with `checkTower T = .regular` in place of
-`IsRegularTower T`. -/
-theorem risch_correct_logTower_of_check {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
-    (hc : checkTower T = .regular) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C]
-    [CharZero C] :
-    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
-      Nonempty (Realization T C L)) ∧
-    (∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
-      (risch T f).Holds ρ) ∧
-    ∀ r, risch T f ≠ .unknown r :=
-  risch_correct_logTower T hT ((checkTower_regular_iff T).mp hc) f C
 
 end Risch
