@@ -1,0 +1,7868 @@
+[
+ {
+  "id": "X-gaussian",
+  "f_sympy": "exp(-x**2)",
+  "expected": "notElementary",
+  "strength": "source",
+  "source": "PLAN.md Phase 3 exit example (Test/Kernel/ExitExamples.lean)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "f": "t1",
+  "tower_desc": "t1 = exp(-x**2)",
+  "f_exact": "exp(-x**2)"
+ },
+ {
+  "id": "X-expx-x",
+  "f_sympy": "exp(x)/x",
+  "expected": "notElementary",
+  "strength": "source",
+  "source": "PLAN.md Phase 3 exit example (Test/Kernel/ExitExamples.lean)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/x"
+ },
+ {
+  "id": "X-expx-1x",
+  "f_sympy": "(x + 1)*exp(x)",
+  "expected": "integral",
+  "strength": "verified",
+  "source": "PLAN.md Phase 3 exit example (Test/Kernel/ExitExamples.lean)",
+  "note": "",
+  "antiderivative": "x*exp(x)",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "+",
+   "t1",
+   [
+    "*",
+    "t1",
+    "x"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "(x + 1)*exp(x)"
+ },
+ {
+  "id": "H-zero",
+  "f_sympy": "0",
+  "expected": "integral",
+  "strength": "verified",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "note": "",
+  "antiderivative": "0",
+  "tower": [],
+  "f": "0",
+  "tower_desc": "",
+  "f_exact": "0"
+ },
+ {
+  "id": "H-const",
+  "f_sympy": "3",
+  "expected": "integral",
+  "strength": "verified",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "note": "",
+  "antiderivative": "3*x",
+  "tower": [],
+  "f": "3",
+  "tower_desc": "",
+  "f_exact": "3"
+ },
+ {
+  "id": "H-exp-x-plus-logx",
+  "f_sympy": "x*exp(x)",
+  "expected": "integral",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "note": "tower log x, exp(x + log x) given by hand: t2 = x e^x",
+  "tower": [
+   [
+    "log",
+    "x"
+   ],
+   [
+    "exp",
+    [
+     "+",
+     "x",
+     "t1"
+    ]
+   ]
+  ],
+  "f": "t2",
+  "antiderivative": "(x - 1)*exp(x)",
+  "tower_desc": "t1 = log(x); t2 = x*exp(x)",
+  "f_exact": "x*exp(x)",
+  "strength": "verified"
+ },
+ {
+  "id": "H-exp-x-plus-logx-ne",
+  "f_sympy": "exp(x)/x",
+  "expected": "notElementary",
+  "strength": "source",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus); e^x/x as in Bronstein Example 6.1.1, p.186",
+  "note": "tower log x, exp(x + log x) given by hand; f = t2/x^2 = e^x/x",
+  "f": [
+   "/",
+   "t2",
+   [
+    "^",
+    "x",
+    "2"
+   ]
+  ],
+  "tower": [
+   [
+    "log",
+    "x"
+   ],
+   [
+    "exp",
+    [
+     "+",
+     "x",
+     "t1"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x); t2 = x*exp(x)",
+  "f_exact": "exp(x)/x"
+ },
+ {
+  "id": "H-nested-exp",
+  "f_sympy": "exp(exp(exp(x)))*exp(exp(x))*exp(x)",
+  "expected": "integral",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "note": "",
+  "antiderivative": "exp(exp(exp(x)))",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ],
+   [
+    "exp",
+    "t1"
+   ],
+   [
+    "exp",
+    "t2"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "t2",
+   "t3"
+  ],
+  "tower_desc": "t1 = exp(x); t2 = exp(t0); t3 = exp(t1)",
+  "f_exact": "exp(x)*exp(exp(x))*exp(exp(exp(x)))",
+  "strength": "verified"
+ },
+ {
+  "id": "H-nested-log",
+  "f_sympy": "1/(x*log(x)*log(log(x)))",
+  "expected": "integral",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "note": "",
+  "antiderivative": "log(log(log(x)))",
+  "tower": [
+   [
+    "log",
+    "x"
+   ],
+   [
+    "log",
+    "t1"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "-1"
+   ],
+   [
+    "^",
+    "t2",
+    "-1"
+   ],
+   [
+    "^",
+    "x",
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log(x); t2 = log(t0)",
+  "f_exact": "1/(x*log(x)*log(log(x)))",
+  "strength": "verified"
+ },
+ {
+  "id": "H-repeated-pole",
+  "f_sympy": "1/(exp(x) + 1)**2",
+  "expected": "integral",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "note": "",
+  "antiderivative": "x - log(exp(x) + 1) + 1/(exp(x) + 1)",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    "1",
+    [
+     "^",
+     "t1",
+     "2"
+    ],
+    [
+     "*",
+     "2",
+     "t1"
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "(exp(x) + 1)**(-2)",
+  "strength": "verified"
+ },
+ {
+  "id": "H-repeated-pole-log",
+  "f_sympy": "1/(x*(log(x) + 1)**3)",
+  "expected": "integral",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "note": "",
+  "antiderivative": "-1/(2*(log(x) + 1)**2)",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    "x",
+    [
+     "*",
+     "x",
+     [
+      "^",
+      "t1",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "3",
+     "t1",
+     "x"
+    ],
+    [
+     "*",
+     "3",
+     "x",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "1/(x*(log(x) + 1)**3)",
+  "strength": "verified"
+ },
+ {
+  "id": "H-li",
+  "f_sympy": "1/log(x)",
+  "expected": "notElementary",
+  "strength": "source",
+  "source": "li(x); proved in Lean: Risch.li_not_elementary (Risch/Examples/Li.lean)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   "t1",
+   "-1"
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "1/log(x)"
+ },
+ {
+  "id": "H-unknown-T4",
+  "f_sympy": "exp(x/2 - exp(x)/((1 - 2*x)*exp(x**2)))",
+  "expected": "notElementary",
+  "strength": "source",
+  "source": "Test/UnknownIffExample.lean: risch answers unknown citing one question (qT4); int_not_elementary proves the integral not elementary",
+  "note": "tower e^x, e^{x^2}, e^{b0} with b0 = x/2 - e^x/((1 - 2x) e^{x^2}) given by hand; included so that the corpus has an `unknown` answer to log",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ],
+   [
+    "exp",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ],
+   [
+    "exp",
+    [
+     "-",
+     [
+      "/",
+      "x",
+      "2"
+     ],
+     [
+      "/",
+      "t1",
+      [
+       "*",
+       [
+        "-",
+        "1",
+        [
+         "*",
+         "2",
+         "x"
+        ]
+       ],
+       "t2"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "f": "t3",
+  "tower_desc": "t1 = exp(x); t2 = exp(x**2); t3 = exp(x/2 - exp(x)*exp(-x**2)/(1 - 2*x))",
+  "f_exact": "exp(x/2 - exp(x)*exp(-x**2)/(1 - 2*x))"
+ },
+ {
+  "id": "H-log-over-exp",
+  "f_sympy": "log(exp(x) + 1)*exp(x)/(exp(x) + 1)",
+  "expected": "integral",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "note": "a log step over an exp step (P11b)",
+  "antiderivative": "log(exp(x) + 1)**2/2",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ],
+   [
+    "log",
+    [
+     "+",
+     "1",
+     "t1"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "t2",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     "t1"
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x); t2 = log(t0 + 1)",
+  "f_exact": "exp(x)*log(exp(x) + 1)/(exp(x) + 1)",
+  "strength": "verified"
+ },
+ {
+  "id": "H-log-over-exp-ne",
+  "f_sympy": "log(exp(x) + 1)",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "source": "hand-written edge case (PLAN.md \u00a76, Corpus)",
+  "note": "\u222b log(e^x + 1) = -Li2(-e^x), a dilogarithm (presumed, not a proof of non-elementarity)",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ],
+   [
+    "log",
+    [
+     "+",
+     "1",
+     "t1"
+    ]
+   ]
+  ],
+  "f": "t2",
+  "tower_desc": "t1 = exp(x); t2 = log(t0 + 1)",
+  "f_exact": "log(exp(x) + 1)"
+ },
+ {
+  "id": "B-5.6.2",
+  "f_sympy": "(-x**2 + 2*log(x)**2 - log(x))/(-x**2*log(x) + log(x)**3)",
+  "expected": "notElementary",
+  "strength": "source",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Example 5.6.2, pp.151-152; Bronstein 1998 tutorial, Example 11, pp.24-25",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     [
+      "*",
+      "-1",
+      [
+       "^",
+       "t1",
+       "3"
+      ]
+     ],
+     [
+      "*",
+      "t1",
+      [
+       "^",
+       "x",
+       "2"
+      ]
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "t1",
+    [
+     "^",
+     "x",
+     "2"
+    ],
+    [
+     "*",
+     "-2",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "(-x**2 + 2*log(x)**2 - log(x))/(-x**2*log(x) + log(x)**3)"
+ },
+ {
+  "id": "B-6.1.1",
+  "f_sympy": "exp(x)/x",
+  "expected": "notElementary",
+  "strength": "source",
+  "source": "Bronstein, Symbolic Integration I, 2nd ed., Example 6.1.1, p.186",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/x"
+ },
+ {
+  "id": "S-hexp-x2",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 266",
+  "f_sympy": "exp(x**2)",
+  "expected": "notElementary",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ]
+  ],
+  "f": "t1",
+  "tower_desc": "t1 = exp(x**2)",
+  "f_exact": "exp(x**2)"
+ },
+ {
+  "id": "S-hexp-x",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 270",
+  "f_sympy": "exp(x)",
+  "expected": "integral",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": "t1",
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)"
+ },
+ {
+  "id": "S-hexp-ratexp",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 274",
+  "f_sympy": "(25*exp(6*x) - 10*exp(5*x) + 7*exp(4*x) - 8*exp(3*x) + 13*exp(2*x) + 2*exp(x) - 1)/(25*exp(6*x) + 35*exp(4*x) + 11*exp(2*x) + 1)",
+  "expected": "integral",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "*",
+      "11",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "25",
+      [
+       "^",
+       "t1",
+       "6"
+      ]
+     ],
+     [
+      "*",
+      "35",
+      [
+       "^",
+       "t1",
+       "4"
+      ]
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "-1",
+    [
+     "*",
+     "-10",
+     [
+      "^",
+      "t1",
+      "5"
+     ]
+    ],
+    [
+     "*",
+     "-8",
+     [
+      "^",
+      "t1",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "2",
+     "t1"
+    ],
+    [
+     "*",
+     "7",
+     [
+      "^",
+      "t1",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "13",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "25",
+     [
+      "^",
+      "t1",
+      "6"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "(25*exp(6*x) - 10*exp(5*x) + 7*exp(4*x) - 8*exp(3*x) + 13*exp(2*x) + 2*exp(x) - 1)/(25*exp(6*x) + 35*exp(4*x) + 11*exp(2*x) + 1)"
+ },
+ {
+  "id": "S-hexp-expexp",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 278",
+  "f_sympy": "2*exp(x)*exp(2*exp(x))",
+  "expected": "integral",
+  "strength": "source",
+  "note": "integrand 2*t0*t**2 with t = exp(exp(x)), written as 2 e^x e^{2e^x}",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ],
+   [
+    "exp",
+    [
+     "*",
+     "2",
+     "t1"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "2",
+   "t1",
+   "t2"
+  ],
+  "tower_desc": "t1 = exp(x); t2 = exp(2*t0)",
+  "f_exact": "2*exp(x)*exp(2*exp(x))"
+ },
+ {
+  "id": "S-hexp-e9",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 282",
+  "f_sympy": "(27*x*exp(x) - 162*exp(x) - 27)*exp(exp(x))/(x - 6)**2",
+  "expected": "integral",
+  "strength": "source",
+  "note": "the test's integrand times the constant e^9 (dropped: not in Q); t = exp(-exp(x))",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ],
+   [
+    "exp",
+    "t1"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "36",
+     [
+      "^",
+      "x",
+      "2"
+     ],
+     [
+      "*",
+      "-12",
+      "x"
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    [
+     "*",
+     "-27",
+     "t2"
+    ],
+    [
+     "*",
+     "-162",
+     "t1",
+     "t2"
+    ],
+    [
+     "*",
+     "27",
+     "t1",
+     "t2",
+     "x"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(x); t2 = exp(t0)",
+  "f_exact": "(27*x*exp(x) - 162*exp(x) - 27)*exp(exp(x))/(x - 6)**2"
+ },
+ {
+  "id": "S-hexp-x2ex",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 285",
+  "f_sympy": "x**2*exp(x)/2",
+  "expected": "integral",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "1/2",
+   "t1",
+   [
+    "^",
+    "x",
+    "2"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x**2*exp(x)/2"
+ },
+ {
+  "id": "S-hexp-1pt",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 287",
+  "f_sympy": "(exp(x) + 1)*exp(-x)",
+  "expected": "integral",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "+",
+   "1",
+   "t1"
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "(exp(x) + 1)*exp(-x)"
+ },
+ {
+  "id": "S-hexp-x1pex",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 289",
+  "f_sympy": "x/(exp(x) + 1)",
+  "expected": "notElementary",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "x",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     "t1"
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x/(exp(x) + 1)"
+ },
+ {
+  "id": "S-hexp-logx2",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 297",
+  "f_sympy": "(8*x**7*log(x) - 4*x**7 - 12*x**6*log(x) + 4*x**6 - 4*x**5*log(x) + 4*x**5 + 8*x**4*log(x) - 4*x**4 - x**3 - x**2*log(x) + x**2 + (8*x**7 - 12*x**5 + 6*x**3 - x)*exp(4*x**2) + (24*x**8 + 8*x**7*log(x) - 8*x**6*log(x) - 36*x**6 - 4*x**5*log(x) - 4*x**5 + 22*x**4 + 2*x**3*log(x) + 4*x**3 + 2*x**2*log(x) - 7*x**2 - x*log(x) - x + 1)*exp(3*x**2) + (24*x**9 + 8*x**8*log(x) - 36*x**7 - 4*x**6*log(x) - 8*x**6 - 16*x**5*log(x) + 22*x**5 - 2*x**4*log(x) + 12*x**4 + 12*x**3*log(x) - 7*x**3 + x**2*log(x) - 6*x**2 - 2*x*log(x) + x + 1)*exp(2*x**2) + (8*x**10 + 8*x**8*log(x) - 12*x**8 - 4*x**7 - 8*x**6*log(x) + 2*x**6 - 16*x**5*log(x) + 12*x**5 + 6*x**4*log(x) + 3*x**4 + 10*x**3*log(x) - 9*x**3 - 2*x**2*log(x) - x**2 - x*log(x) + 2*x)*exp(x**2))/(8*x**10 - 12*x**8 + 6*x**6 - x**4 + (8*x**7 - 12*x**5 + 6*x**3 - x)*exp(4*x**2) + (24*x**8 + 8*x**7 - 36*x**6 - 12*x**5 + 18*x**4 + 6*x**3 - 3*x**2 - x)*exp(3*x**2) + (24*x**9 + 24*x**8 - 36*x**7 - 36*x**6 + 18*x**5 + 18*x**4 - 3*x**3 - 3*x**2)*exp(2*x**2) + (8*x**10 + 24*x**9 - 12*x**8 - 36*x**7 + 6*x**6 + 18*x**5 - x**4 - 3*x**3)*exp(x**2))",
+  "expected": "notElementary",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ],
+   [
+    "exp",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     [
+      "^",
+      "x",
+      "3"
+     ],
+     [
+      "*",
+      "-4",
+      [
+       "^",
+       "x",
+       "5"
+      ]
+     ],
+     [
+      "*",
+      "4",
+      [
+       "^",
+       "x",
+       "7"
+      ]
+     ],
+     [
+      "*",
+      "t2",
+      [
+       "^",
+       "x",
+       "3"
+      ]
+     ],
+     [
+      "*",
+      "x",
+      [
+       "^",
+       "t2",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "x",
+      [
+       "^",
+       "t2",
+       "3"
+      ]
+     ],
+     [
+      "*",
+      "-8",
+      "t2",
+      [
+       "^",
+       "x",
+       "4"
+      ]
+     ],
+     [
+      "*",
+      "-8",
+      [
+       "^",
+       "t2",
+       "2"
+      ],
+      [
+       "^",
+       "x",
+       "4"
+      ]
+     ],
+     [
+      "*",
+      "-4",
+      "t2",
+      [
+       "^",
+       "x",
+       "5"
+      ]
+     ],
+     [
+      "*",
+      "-4",
+      [
+       "^",
+       "t2",
+       "2"
+      ],
+      [
+       "^",
+       "x",
+       "3"
+      ]
+     ],
+     [
+      "*",
+      "-4",
+      [
+       "^",
+       "t2",
+       "3"
+      ],
+      [
+       "^",
+       "x",
+       "3"
+      ]
+     ],
+     [
+      "*",
+      "2",
+      "t2",
+      [
+       "^",
+       "x",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "2",
+      [
+       "^",
+       "t2",
+       "2"
+      ],
+      [
+       "^",
+       "x",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "4",
+      "t2",
+      [
+       "^",
+       "x",
+       "7"
+      ]
+     ],
+     [
+      "*",
+      "4",
+      [
+       "^",
+       "t2",
+       "2"
+      ],
+      [
+       "^",
+       "x",
+       "5"
+      ]
+     ],
+     [
+      "*",
+      "4",
+      [
+       "^",
+       "t2",
+       "3"
+      ],
+      [
+       "^",
+       "x",
+       "5"
+      ]
+     ],
+     [
+      "*",
+      "8",
+      "t2",
+      [
+       "^",
+       "x",
+       "6"
+      ]
+     ],
+     [
+      "*",
+      "8",
+      [
+       "^",
+       "t2",
+       "2"
+      ],
+      [
+       "^",
+       "x",
+       "6"
+      ]
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    [
+     "^",
+     "x",
+     "2"
+    ],
+    [
+     "*",
+     "-1",
+     "t2"
+    ],
+    [
+     "*",
+     "-1",
+     "x"
+    ],
+    [
+     "*",
+     "-1",
+     [
+      "^",
+      "t2",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "-2",
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "2",
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "t1",
+     "x"
+    ],
+    [
+     "*",
+     "t2",
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "x",
+     [
+      "^",
+      "t2",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "x",
+     [
+      "^",
+      "t2",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "-8",
+     [
+      "^",
+      "t2",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "-6",
+     "t1",
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "-4",
+     "t2",
+     [
+      "^",
+      "x",
+      "5"
+     ]
+    ],
+    [
+     "*",
+     "-4",
+     [
+      "^",
+      "t2",
+      "3"
+     ],
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "-2",
+     "t2",
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "-2",
+     [
+      "^",
+      "t2",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "3",
+     "t2",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "4",
+     "t1",
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "4",
+     "t2",
+     [
+      "^",
+      "x",
+      "7"
+     ]
+    ],
+    [
+     "*",
+     "4",
+     [
+      "^",
+      "t2",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "4",
+     [
+      "^",
+      "t2",
+      "3"
+     ],
+     [
+      "^",
+      "x",
+      "5"
+     ]
+    ],
+    [
+     "*",
+     "8",
+     [
+      "^",
+      "t2",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "6"
+     ]
+    ],
+    [
+     "*",
+     "t1",
+     "x",
+     [
+      "^",
+      "t2",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "-6",
+     "t1",
+     "t2",
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "-4",
+     "t1",
+     [
+      "^",
+      "t2",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "-2",
+     "t1",
+     "t2",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "-2",
+     "t1",
+     [
+      "^",
+      "t2",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "2",
+     "t1",
+     "t2",
+     "x"
+    ],
+    [
+     "*",
+     "4",
+     "t1",
+     "t2",
+     [
+      "^",
+      "x",
+      "5"
+     ]
+    ],
+    [
+     "*",
+     "4",
+     "t1",
+     [
+      "^",
+      "t2",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "5"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x); t2 = exp(x**2)",
+  "f_exact": "(8*x**7*log(x) - 4*x**7 - 12*x**6*log(x) + 4*x**6 - 4*x**5*log(x) + 4*x**5 + 8*x**4*log(x) - 4*x**4 - x**3 - x**2*log(x) + x**2 + (8*x**7 - 12*x**5 + 6*x**3 - x)*exp(4*x**2) + (24*x**8 + 8*x**7*log(x) - 8*x**6*log(x) - 36*x**6 - 4*x**5*log(x) - 4*x**5 + 22*x**4 + 2*x**3*log(x) + 4*x**3 + 2*x**2*log(x) - 7*x**2 - x*log(x) - x + 1)*exp(3*x**2) + (24*x**9 + 8*x**8*log(x) - 36*x**7 - 4*x**6*log(x) - 8*x**6 - 16*x**5*log(x) + 22*x**5 - 2*x**4*log(x) + 12*x**4 + 12*x**3*log(x) - 7*x**3 + x**2*log(x) - 6*x**2 - 2*x*log(x) + x + 1)*exp(2*x**2) + (8*x**10 + 8*x**8*log(x) - 12*x**8 - 4*x**7 - 8*x**6*log(x) + 2*x**6 - 16*x**5*log(x) + 12*x**5 + 6*x**4*log(x) + 3*x**4 + 10*x**3*log(x) - 9*x**3 - 2*x**2*log(x) - x**2 - x*log(x) + 2*x)*exp(x**2))/(8*x**10 - 12*x**8 + 6*x**6 - x**4 + (8*x**7 - 12*x**5 + 6*x**3 - x)*exp(4*x**2) + (24*x**8 + 8*x**7 - 36*x**6 - 12*x**5 + 18*x**4 + 6*x**3 - 3*x**2 - x)*exp(3*x**2) + (24*x**9 + 24*x**8 - 36*x**7 - 36*x**6 + 18*x**5 + 18*x**4 - 3*x**3 - 3*x**2)*exp(2*x**2) + (8*x**10 + 24*x**9 - 12*x**8 - 36*x**7 + 6*x**6 + 18*x**5 - x**4 - 3*x**3)*exp(x**2))"
+ },
+ {
+  "id": "S-prim-log",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 389",
+  "f_sympy": "log(x)",
+  "expected": "integral",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": "t1",
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "log(x)"
+ },
+ {
+  "id": "S-prim-xlog",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 390",
+  "f_sympy": "x/log(x)",
+  "expected": "notElementary",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "x",
+   [
+    "^",
+    "t1",
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "x/log(x)"
+ },
+ {
+  "id": "S-prim-loglog1",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 394",
+  "f_sympy": "log(x)/log(x + 1)",
+  "expected": "notElementary",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ],
+   [
+    "log",
+    [
+     "+",
+     "1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "t2",
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log(x); t2 = log(x + 1)",
+  "f_exact": "log(x)/log(x + 1)"
+ },
+ {
+  "id": "S-prim-logloglog",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 399",
+  "f_sympy": "log(log(x))/log(x)",
+  "expected": "notElementary",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ],
+   [
+    "log",
+    "t1"
+   ]
+  ],
+  "f": [
+   "*",
+   "t2",
+   [
+    "^",
+    "t1",
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log(x); t2 = log(t0)",
+  "f_exact": "log(log(x))/log(x)"
+ },
+ {
+  "id": "S-prim-rat",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 404",
+  "f_sympy": "(x**2*log(x)**3 + x**2 + x + (3*x**2 + x)*log(x)**2 + (3*x**2 + 2*x)*log(x))/(x**2*log(x)**4 + 4*x**2*log(x)**3 + 6*x**2*log(x)**2 + 4*x**2*log(x) + x**2)",
+  "expected": "notElementary",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "x",
+     [
+      "*",
+      "x",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "2",
+      "t1",
+      "x"
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "1",
+    "x",
+    [
+     "*",
+     "t1",
+     "x"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "(x**2*log(x)**3 + x**2 + x + (3*x**2 + x)*log(x)**2 + (3*x**2 + 2*x)*log(x))/(x**2*log(x)**4 + 4*x**2*log(x)**3 + 6*x**2*log(x)**2 + 4*x**2*log(x) + x**2)"
+ },
+ {
+  "id": "S-ri-gsoc",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 672",
+  "f_sympy": "(x**4 + 2*x**3*exp(2*x**2) + 2*x**2 + 1)/(x**4*exp(x**2) + 2*x**2*exp(x**2) + exp(x**2))",
+  "expected": "notElementary",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "t1",
+     [
+      "*",
+      "t1",
+      [
+       "^",
+       "x",
+       "4"
+      ]
+     ],
+     [
+      "*",
+      "2",
+      "t1",
+      [
+       "^",
+       "x",
+       "2"
+      ]
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "1",
+    [
+     "^",
+     "x",
+     "4"
+    ],
+    [
+     "*",
+     "2",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "2",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(x**2)",
+  "f_exact": "(x**4 + 2*x**3*exp(2*x**2) + 2*x**2 + 1)/(x**4*exp(x**2) + 2*x**2*exp(x**2) + exp(x**2))"
+ },
+ {
+  "id": "S-ri-logxex",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 680",
+  "f_sympy": "log(x*exp(-x) + 1)",
+  "expected": "notElementary",
+  "strength": "source",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ],
+   [
+    "log",
+    [
+     "+",
+     "1",
+     [
+      "*",
+      "t1",
+      "x"
+     ]
+    ]
+   ]
+  ],
+  "f": "t2",
+  "tower_desc": "t1 = exp(-x); t2 = log(t0*x + 1)",
+  "f_exact": "log(x*exp(-x) + 1)"
+ },
+ {
+  "id": "S-ri-logxx",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 701",
+  "f_sympy": "x*log(x)",
+  "expected": "integral",
+  "strength": "source",
+  "note": "log(x**x), which SymPy rewrites to x*log(x)",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "x"
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "x*log(x)"
+ },
+ {
+  "id": "S-ri-logsqrt",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 704",
+  "f_sympy": "log(x)/2",
+  "expected": "integral",
+  "strength": "source",
+  "note": "log(sqrt(x)) = log(x)/2",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "1/2",
+   "t1"
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "log(x)/2"
+ },
+ {
+  "id": "S-ri-float",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 708",
+  "f_sympy": "(-96*exp(4*x)/5 - 60*exp(x))*exp(4*x)",
+  "expected": "integral",
+  "strength": "source",
+  "note": "the float 19.2 written as 96/5",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "+",
+   [
+    "*",
+    "-60",
+    [
+     "^",
+     "t1",
+     "5"
+    ]
+   ],
+   [
+    "*",
+    "-96/5",
+    [
+     "^",
+     "t1",
+     "8"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "(-96*exp(4*x)/5 - 60*exp(x))*exp(4*x)"
+ },
+ {
+  "id": "S-ne-xxlog",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 713",
+  "f_sympy": "exp(x*log(x))*log(x)",
+  "expected": "notElementary",
+  "strength": "source",
+  "note": "x**x*log(x), x**x = exp(x*log(x))",
+  "tower": [
+   [
+    "log",
+    "x"
+   ],
+   [
+    "exp",
+    [
+     "*",
+     "t1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "t2"
+  ],
+  "tower_desc": "t1 = log(x); t2 = exp(t0*x)",
+  "f_exact": "exp(x*log(x))*log(x)"
+ },
+ {
+  "id": "S-ne-xx",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 719",
+  "f_sympy": "exp(x*log(x))",
+  "expected": "notElementary",
+  "strength": "source",
+  "note": "x**x = exp(x*log(x))",
+  "tower": [
+   [
+    "log",
+    "x"
+   ],
+   [
+    "exp",
+    [
+     "*",
+     "t1",
+     "x"
+    ]
+   ]
+  ],
+  "f": "t2",
+  "tower_desc": "t1 = log(x); t2 = exp(t0*x)",
+  "f_exact": "exp(x*log(x))"
+ },
+ {
+  "id": "S-issue23948",
+  "source": "SymPy 1.14.0 sympy/integrals/tests/test_risch.py, line 763",
+  "f_sympy": "((4*x**6 - 42*x**5 + 144*x**4 - 108*x**3 - 324*x**2 + 486*x + (-2*x**5 + 24*x**4 - 108*x**3 + 216*x**2 - 162*x)*exp(x) + (4*x**5 - 44*x**4 + 168*x**3 - 216*x**2 - 108*x + 324)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2) + (-2*x**7 + 26*x**6 - 112*x**5 + 124*x**4 + 342*x**3 - 918*x**2 + 540*x + (-2*x**5 + 28*x**4 - 144*x**3 + 324*x**2 - 270*x)*log(x)**2 + (2*x**5 - 28*x**4 + 144*x**3 - 324*x**2 + 270*x)*exp(x) + (-4*x**6 + 56*x**5 - 288*x**4 + 648*x**3 - 540*x**2)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2)**2)/(2*x**2*exp(2*x)*log(x) - x*exp(3*x) + x*exp(2*x)*log(x)**2 + (x**3 + x**2 - 2*x)*exp(2*x))",
+  "expected": "integral",
+  "strength": "verified",
+  "note": "log(5) replaced by 2 (the identity is polynomial in this constant, and is re-checked numerically)",
+  "antiderivative": "(x**4 - 12*x**3 + 54*x**2 - 108*x + 81)*exp(-2*x)*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2)**2",
+  "tower": [
+   [
+    "log",
+    "x"
+   ],
+   [
+    "exp",
+    "x"
+   ],
+   [
+    "log",
+    [
+     "+",
+     "2",
+     "t2",
+     [
+      "*",
+      "-1",
+      "x"
+     ],
+     [
+      "*",
+      "-1",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "-1",
+      [
+       "^",
+       "x",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "-2",
+      "t1",
+      "x"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     [
+      "*",
+      [
+       "^",
+       "t2",
+       "2"
+      ],
+      [
+       "^",
+       "x",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      [
+       "^",
+       "t2",
+       "2"
+      ],
+      [
+       "^",
+       "x",
+       "3"
+      ]
+     ],
+     [
+      "*",
+      "-1",
+      "x",
+      [
+       "^",
+       "t2",
+       "3"
+      ]
+     ],
+     [
+      "*",
+      "-2",
+      "x",
+      [
+       "^",
+       "t2",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "x",
+      [
+       "^",
+       "t1",
+       "2"
+      ],
+      [
+       "^",
+       "t2",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "2",
+      "t1",
+      [
+       "^",
+       "t2",
+       "2"
+      ],
+      [
+       "^",
+       "x",
+       "2"
+      ]
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    [
+     "*",
+     "-918",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "-324",
+     "t3",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "-112",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "5"
+     ]
+    ],
+    [
+     "*",
+     "-108",
+     "t3",
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "-42",
+     "t3",
+     [
+      "^",
+      "x",
+      "5"
+     ]
+    ],
+    [
+     "*",
+     "-2",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "7"
+     ]
+    ],
+    [
+     "*",
+     "4",
+     "t3",
+     [
+      "^",
+      "x",
+      "6"
+     ]
+    ],
+    [
+     "*",
+     "26",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "6"
+     ]
+    ],
+    [
+     "*",
+     "124",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "144",
+     "t3",
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "324",
+     "t1",
+     "t3"
+    ],
+    [
+     "*",
+     "342",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "486",
+     "t3",
+     "x"
+    ],
+    [
+     "*",
+     "540",
+     "x",
+     [
+      "^",
+      "t3",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "-540",
+     "t1",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "-324",
+     "t2",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "-288",
+     "t1",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "-270",
+     "x",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "^",
+      "t3",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "-216",
+     "t1",
+     "t3",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "-162",
+     "t2",
+     "t3",
+     "x"
+    ],
+    [
+     "*",
+     "-144",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "-108",
+     "t1",
+     "t3",
+     "x"
+    ],
+    [
+     "*",
+     "-108",
+     "t2",
+     "t3",
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "-44",
+     "t1",
+     "t3",
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "-28",
+     "t2",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "-4",
+     "t1",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "6"
+     ]
+    ],
+    [
+     "*",
+     "-2",
+     "t2",
+     "t3",
+     [
+      "^",
+      "x",
+      "5"
+     ]
+    ],
+    [
+     "*",
+     "-2",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "5"
+     ]
+    ],
+    [
+     "*",
+     "2",
+     "t2",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "5"
+     ]
+    ],
+    [
+     "*",
+     "4",
+     "t1",
+     "t3",
+     [
+      "^",
+      "x",
+      "5"
+     ]
+    ],
+    [
+     "*",
+     "24",
+     "t2",
+     "t3",
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "28",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "56",
+     "t1",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "5"
+     ]
+    ],
+    [
+     "*",
+     "144",
+     "t2",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "168",
+     "t1",
+     "t3",
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "216",
+     "t2",
+     "t3",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "270",
+     "t2",
+     "x",
+     [
+      "^",
+      "t3",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "324",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "648",
+     "t1",
+     [
+      "^",
+      "t3",
+      "2"
+     ],
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x); t2 = exp(x); t3 = log(-t0**2 - 2*t0*x + t1 - x**2 - x + 2)",
+  "f_exact": "((4*x**6 - 42*x**5 + 144*x**4 - 108*x**3 - 324*x**2 + 486*x + (-2*x**5 + 24*x**4 - 108*x**3 + 216*x**2 - 162*x)*exp(x) + (4*x**5 - 44*x**4 + 168*x**3 - 216*x**2 - 108*x + 324)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2) + (-2*x**7 + 26*x**6 - 112*x**5 + 124*x**4 + 342*x**3 - 918*x**2 + 540*x + (-2*x**5 + 28*x**4 - 144*x**3 + 324*x**2 - 270*x)*log(x)**2 + (2*x**5 - 28*x**4 + 144*x**3 - 324*x**2 + 270*x)*exp(x) + (-4*x**6 + 56*x**5 - 288*x**4 + 648*x**3 - 540*x**2)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2)**2)/(2*x**2*exp(2*x)*log(x) - x*exp(3*x) + x*exp(2*x)*log(x)**2 + (x**3 + x**2 - 2*x)*exp(2*x))"
+ },
+ {
+  "id": "R-exp-15",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 15",
+  "f_sympy": "exp(x)/(6*exp(x) + 4)",
+  "rubi_integrand": "E^x/(4 + 6*E^x)",
+  "rubi_antiderivative": "(1/6)*Log[2 + 3*E^x]",
+  "antiderivative": "log(3*exp(x) + 2)/6",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "4",
+     [
+      "*",
+      "6",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(6*exp(x) + 4)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-81",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 81",
+  "f_sympy": "exp(x)/(exp(2*x) + 1)",
+  "rubi_integrand": "x^0*E^x/(1 + E^(2*x))",
+  "rubi_antiderivative": "ArcTan[E^x]",
+  "antiderivative": "atan(exp(x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(exp(2*x) + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-82",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 82",
+  "f_sympy": "exp(x)/(1 - exp(2*x))",
+  "rubi_integrand": "x^0*E^x/(1 - E^(2*x))",
+  "rubi_antiderivative": "ArcTanh[E^x]",
+  "antiderivative": "atanh(exp(x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "-1",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(1 - exp(2*x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-83",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 83",
+  "f_sympy": "x*exp(x)/(1 - exp(2*x))",
+  "rubi_integrand": "x^1*E^x/(1 - E^(2*x))",
+  "rubi_antiderivative": "x*ArcTanh[E^x] + (1/2)*PolyLog[2, -E^x] - (1/2)*PolyLog[2, E^x]",
+  "antiderivative": "x*atanh(exp(x)) + PolyLog(2, -exp(x))/2 - PolyLog(2, exp(x))/2",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "-1",
+   "t1",
+   "x",
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x*exp(x)/(1 - exp(2*x))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-84",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 84",
+  "f_sympy": "x**2*exp(x)/(1 - exp(2*x))",
+  "rubi_integrand": "x^2*E^x/(1 - E^(2*x))",
+  "rubi_antiderivative": "x^2*ArcTanh[E^x] + x*PolyLog[2, -E^x] - x*PolyLog[2, E^x] - PolyLog[3, -E^x] + PolyLog[3, E^x]",
+  "antiderivative": "x**2*atanh(exp(x)) + x*PolyLog(2, -exp(x)) - x*PolyLog(2, exp(x)) - PolyLog(3, -exp(x)) + PolyLog(3, exp(x))",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "-1",
+   "t1",
+   [
+    "^",
+    "x",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x**2*exp(x)/(1 - exp(2*x))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-85",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 85",
+  "f_sympy": "x**3*exp(x)/(1 - exp(2*x))",
+  "rubi_integrand": "x^3*E^x/(1 - E^(2*x))",
+  "rubi_antiderivative": "x^3*ArcTanh[E^x] + (3/2)*x^2*PolyLog[2, -E^x] - (3/2)*x^2*PolyLog[2, E^x] - 3*x*PolyLog[3, -E^x] + 3*x*PolyLog[3, E^x] + 3*PolyLog[4, -E^x] - 3*PolyLog[4, E^x]",
+  "antiderivative": "x**3*atanh(exp(x)) + 3*x**2*PolyLog(2, -exp(x))/2 - 3*x**2*PolyLog(2, exp(x))/2 - 3*x*PolyLog(3, -exp(x)) + 3*x*PolyLog(3, exp(x)) + 3*PolyLog(4, -exp(x)) - 3*PolyLog(4, exp(x))",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "-1",
+   "t1",
+   [
+    "^",
+    "x",
+    "3"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x**3*exp(x)/(1 - exp(2*x))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-195",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 195",
+  "f_sympy": "x**2*exp(4*x**3)",
+  "rubi_integrand": "E^(4*x^3)*x^2",
+  "rubi_antiderivative": "E^(4*x^3)/12",
+  "antiderivative": "exp(4*x**3)/12",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "4",
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "2"
+   ]
+  ],
+  "tower_desc": "t1 = exp(4*x**3)",
+  "f_exact": "x**2*exp(4*x**3)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-302",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 302",
+  "f_sympy": "x*exp(-0.1*x)",
+  "rubi_integrand": "x/E^(0.1*x)",
+  "rubi_antiderivative": "-100./E^(0.1*x) - (10.*x)/E^(0.1*x)",
+  "antiderivative": "-10.0*x*exp(-0.1*x) - 100.0*exp(-0.1*x)",
+  "note": "floats written as fractions",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1/10",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "x"
+  ],
+  "tower_desc": "t1 = exp(-x/10)",
+  "f_exact": "x*exp(-x/10)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-800",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 800",
+  "f_sympy": "1/(exp(2*x) + 2*exp(x) + 1)",
+  "rubi_integrand": "1/(1 + 2*E^x + E^(2*x))",
+  "rubi_antiderivative": "1/(1 + E^x) + x - Log[1 + E^x]",
+  "antiderivative": "x - log(exp(x) + 1) + 1/(exp(x) + 1)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    "1",
+    [
+     "^",
+     "t1",
+     "2"
+    ],
+    [
+     "*",
+     "2",
+     "t1"
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "1/(exp(2*x) + 2*exp(x) + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-801",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 801",
+  "f_sympy": "1/(exp(2*x) + 3*exp(x) + 2)",
+  "rubi_integrand": "1/(2 + 3*E^x + E^(2*x))",
+  "rubi_antiderivative": "x/2 - Log[1 + E^x] + (1/2)*Log[2 + E^x]",
+  "antiderivative": "x/2 - log(exp(x) + 1) + log(exp(x) + 2)/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    "2",
+    [
+     "^",
+     "t1",
+     "2"
+    ],
+    [
+     "*",
+     "3",
+     "t1"
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "1/(exp(2*x) + 3*exp(x) + 2)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-802",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 802",
+  "f_sympy": "1/(exp(2*x) + exp(x) - 1)",
+  "rubi_integrand": "1/(-1 + E^x + E^(2*x))",
+  "rubi_antiderivative": "-x + (1/10)*(5 + Sqrt[5])*Log[1 - Sqrt[5] + 2*E^x] + (1/10)*(5 - Sqrt[5])*Log[1 + Sqrt[5] + 2*E^x]",
+  "antiderivative": "-x + (5 - sqrt(5))*log(2*exp(x) + 1 + sqrt(5))/10 + (sqrt(5) + 5)*log(2*exp(x) - sqrt(5) + 1)/10",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    "-1",
+    "t1",
+    [
+     "^",
+     "t1",
+     "2"
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "1/(exp(2*x) + exp(x) - 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-803",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 803",
+  "f_sympy": "1/(exp(2*x) + 3*exp(x) + 3)",
+  "rubi_integrand": "1/(3 + 3*E^x + E^(2*x))",
+  "rubi_antiderivative": "x/3 - ArcTan[(3 + 2*E^x)/Sqrt[3]]/Sqrt[3] - (1/6)*Log[3 + 3*E^x + E^(2*x)]",
+  "antiderivative": "x/3 - log(exp(2*x) + 3*exp(x) + 3)/6 - sqrt(3)*atan(sqrt(3)*(2*exp(x) + 3)/3)/3",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    "3",
+    [
+     "^",
+     "t1",
+     "2"
+    ],
+    [
+     "*",
+     "3",
+     "t1"
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "1/(exp(2*x) + 3*exp(x) + 3)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-806",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 806",
+  "f_sympy": "x/(exp(2*x) + 2*exp(x) + 1)",
+  "rubi_integrand": "x/(1 + 2*E^x + E^(2*x))",
+  "rubi_antiderivative": "-x + x/(1 + E^x) + x^2/2 + Log[1 + E^x] - x*Log[1 + E^x] - PolyLog[2, -E^x]",
+  "antiderivative": "x**2/2 - x*log(exp(x) + 1) - x + x/(exp(x) + 1) - PolyLog(2, -exp(x)) + log(exp(x) + 1)",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "x",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "2",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x/(exp(2*x) + 2*exp(x) + 1)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-807",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 807",
+  "f_sympy": "x/(exp(2*x) + 3*exp(x) + 2)",
+  "rubi_integrand": "x/(2 + 3*E^x + E^(2*x))",
+  "rubi_antiderivative": "x^2/4 + (1/2)*x*Log[1 + E^x/2] - x*Log[1 + E^x] - PolyLog[2, -E^x] + (1/2)*PolyLog[2, -(E^x/2)]",
+  "antiderivative": "x**2/4 + x*log(exp(x)/2 + 1)/2 - x*log(exp(x) + 1) - PolyLog(2, -exp(x)) + PolyLog(2, -exp(x)/2)/2",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "x",
+   [
+    "^",
+    [
+     "+",
+     "2",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "3",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x/(exp(2*x) + 3*exp(x) + 2)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-808",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 808",
+  "f_sympy": "x/(exp(2*x) + exp(x) - 1)",
+  "rubi_integrand": "x/(-1 + E^x + E^(2*x))",
+  "rubi_antiderivative": "x^2/(Sqrt[5]*(1 - Sqrt[5])) - x^2/(Sqrt[5]*(1 + Sqrt[5])) - (2*x*Log[1 + (2*E^x)/(1 - Sqrt[5])])/(Sqrt[5]*(1 - Sqrt[5])) + (2*x*Log[1 + (2*E^x)/(1 + Sqrt[5])])/(Sqrt[5]*(1 + Sqrt[5])) - (2*PolyLog[2, -((2*E^x)/(1 - Sqrt[5]))])/(Sqrt[5]*(1 - Sqrt[5])) + (2*PolyLog[2, -((2*E^x)/(1 + Sqrt[5]))])/(Sqrt[5]*(1 + Sqrt[5]))",
+  "antiderivative": "sqrt(5)*x**2/(5*(1 - sqrt(5))) - sqrt(5)*x**2/(5*(1 + sqrt(5))) - 2*sqrt(5)*x*log(2*exp(x)/(1 - sqrt(5)) + 1)/(5*(1 - sqrt(5))) + 2*sqrt(5)*x*log(2*exp(x)/(1 + sqrt(5)) + 1)/(5*(1 + sqrt(5))) - 2*sqrt(5)*PolyLog(2, -2*exp(x)/(1 - sqrt(5)))/(5*(1 - sqrt(5))) + 2*sqrt(5)*PolyLog(2, -2*exp(x)/(1 + sqrt(5)))/(5*(1 + sqrt(5)))",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "x",
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     "t1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x/(exp(2*x) + exp(x) - 1)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-809",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 809",
+  "f_sympy": "x/(exp(2*x) + 3*exp(x) + 3)",
+  "rubi_integrand": "x/(3 + 3*E^x + E^(2*x))",
+  "rubi_antiderivative": "-(x^2/(Sqrt[3]*(3*I - Sqrt[3]))) + x^2/(Sqrt[3]*(3*I + Sqrt[3])) - (2*x*Log[1 + (2*E^x)/(3 - I*Sqrt[3])])/(Sqrt[3]*(3*I + Sqrt[3])) + (2*x*Log[1 + (2*E^x)/(3 + I*Sqrt[3])])/(Sqrt[3]*(3*I - Sqrt[3])) - (2*PolyLog[2, -((2*E^x)/(3 - I*Sqrt[3]))])/(Sqrt[3]*(3*I + Sqrt[3])) + (2*PolyLog[2, -((2*E^x)/(3 + I*Sqrt[3]))])/(Sqrt[3]*(3*I - Sqrt[3]))",
+  "antiderivative": "sqrt(3)*x**2/(3*(sqrt(3) + 3*I)) - sqrt(3)*x**2/(3*(-sqrt(3) + 3*I)) - 2*sqrt(3)*x*log(2*exp(x)/(3 - sqrt(3)*I) + 1)/(3*(sqrt(3) + 3*I)) + 2*sqrt(3)*x*log(2*exp(x)/(3 + sqrt(3)*I) + 1)/(3*(-sqrt(3) + 3*I)) - 2*sqrt(3)*PolyLog(2, -2*exp(x)/(3 - sqrt(3)*I))/(3*(sqrt(3) + 3*I)) + 2*sqrt(3)*PolyLog(2, -2*exp(x)/(3 + sqrt(3)*I))/(3*(-sqrt(3) + 3*I))",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "x",
+   [
+    "^",
+    [
+     "+",
+     "3",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "3",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x/(exp(2*x) + 3*exp(x) + 3)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-812",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 812",
+  "f_sympy": "x**2/(exp(2*x) + 2*exp(x) + 1)",
+  "rubi_integrand": "x^2/(1 + 2*E^x + E^(2*x))",
+  "rubi_antiderivative": "-x^2 + x^2/(1 + E^x) + x^3/3 + 2*x*Log[1 + E^x] - x^2*Log[1 + E^x] + 2*PolyLog[2, -E^x] - 2*x*PolyLog[2, -E^x] + 2*PolyLog[3, -E^x]",
+  "antiderivative": "x**3/3 - x**2*log(exp(x) + 1) - x**2 + x**2/(exp(x) + 1) - 2*x*PolyLog(2, -exp(x)) + 2*x*log(exp(x) + 1) + 2*PolyLog(2, -exp(x)) + 2*PolyLog(3, -exp(x))",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "x",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "2",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x**2/(exp(2*x) + 2*exp(x) + 1)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-813",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 813",
+  "f_sympy": "x**2/(exp(2*x) + 3*exp(x) + 2)",
+  "rubi_integrand": "x^2/(2 + 3*E^x + E^(2*x))",
+  "rubi_antiderivative": "x^3/6 + (1/2)*x^2*Log[1 + E^x/2] - x^2*Log[1 + E^x] - 2*x*PolyLog[2, -E^x] + x*PolyLog[2, -(E^x/2)] + 2*PolyLog[3, -E^x] - PolyLog[3, -(E^x/2)]",
+  "antiderivative": "x**3/6 + x**2*log(exp(x)/2 + 1)/2 - x**2*log(exp(x) + 1) - 2*x*PolyLog(2, -exp(x)) + x*PolyLog(2, -exp(x)/2) + 2*PolyLog(3, -exp(x)) - PolyLog(3, -exp(x)/2)",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "x",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "2",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "3",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x**2/(exp(2*x) + 3*exp(x) + 2)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-814",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 814",
+  "f_sympy": "x**2/(exp(2*x) + exp(x) - 1)",
+  "rubi_integrand": "x^2/(-1 + E^x + E^(2*x))",
+  "rubi_antiderivative": "(2*x^3)/(3*Sqrt[5]*(1 - Sqrt[5])) - (2*x^3)/(3*Sqrt[5]*(1 + Sqrt[5])) - (2*x^2*Log[1 + (2*E^x)/(1 - Sqrt[5])])/(Sqrt[5]*(1 - Sqrt[5])) + (2*x^2*Log[1 + (2*E^x)/(1 + Sqrt[5])])/(Sqrt[5]*(1 + Sqrt[5])) - (4*x*PolyLog[2, -((2*E^x)/(1 - Sqrt[5]))])/(Sqrt[5]*(1 - Sqrt[5])) + (4*x*PolyLog[2, -((2*E^x)/(1 + Sqrt[5]))])/(Sqrt[5]*(1 + Sqrt[5])) + (4*PolyLog[3, -((2*E^x)/(1 - Sqrt[5]))])/(Sqrt[5]*(1 - Sqrt[5])) - (4*PolyLog[3, -((2*E^x)/(1 + Sqrt[5]))])/(Sqrt[5]*(1 + Sqrt[5]))",
+  "antiderivative": "2*sqrt(5)*x**3/(15*(1 - sqrt(5))) - 2*sqrt(5)*x**3/(15*(1 + sqrt(5))) - 2*sqrt(5)*x**2*log(2*exp(x)/(1 - sqrt(5)) + 1)/(5*(1 - sqrt(5))) + 2*sqrt(5)*x**2*log(2*exp(x)/(1 + sqrt(5)) + 1)/(5*(1 + sqrt(5))) - 4*sqrt(5)*x*PolyLog(2, -2*exp(x)/(1 - sqrt(5)))/(5*(1 - sqrt(5))) + 4*sqrt(5)*x*PolyLog(2, -2*exp(x)/(1 + sqrt(5)))/(5*(1 + sqrt(5))) + 4*sqrt(5)*PolyLog(3, -2*exp(x)/(1 - sqrt(5)))/(5*(1 - sqrt(5))) - 4*sqrt(5)*PolyLog(3, -2*exp(x)/(1 + sqrt(5)))/(5*(1 + sqrt(5)))",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "x",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     "t1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x**2/(exp(2*x) + exp(x) - 1)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-815",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 815",
+  "f_sympy": "x**2/(exp(2*x) + 3*exp(x) + 3)",
+  "rubi_integrand": "x^2/(3 + 3*E^x + E^(2*x))",
+  "rubi_antiderivative": "-((2*x^3)/(3*Sqrt[3]*(3*I - Sqrt[3]))) + (2*x^3)/(3*Sqrt[3]*(3*I + Sqrt[3])) - (2*x^2*Log[1 + (2*E^x)/(3 - I*Sqrt[3])])/(Sqrt[3]*(3*I + Sqrt[3])) + (2*x^2*Log[1 + (2*E^x)/(3 + I*Sqrt[3])])/(Sqrt[3]*(3*I - Sqrt[3])) - (4*x*PolyLog[2, -((2*E^x)/(3 - I*Sqrt[3]))])/(Sqrt[3]*(3*I + Sqrt[3])) + (4*x*PolyLog[2, -((2*E^x)/(3 + I*Sqrt[3]))])/(Sqrt[3]*(3*I - Sqrt[3])) + (4*PolyLog[3, -((2*E^x)/(3 - I*Sqrt[3]))])/(Sqrt[3]*(3*I + Sqrt[3])) - (4*PolyLog[3, -((2*E^x)/(3 + I*Sqrt[3]))])/(Sqrt[3]*(3*I - Sqrt[3]))",
+  "antiderivative": "2*sqrt(3)*x**3/(9*(sqrt(3) + 3*I)) - 2*sqrt(3)*x**3/(9*(-sqrt(3) + 3*I)) - 2*sqrt(3)*x**2*log(2*exp(x)/(3 - sqrt(3)*I) + 1)/(3*(sqrt(3) + 3*I)) + 2*sqrt(3)*x**2*log(2*exp(x)/(3 + sqrt(3)*I) + 1)/(3*(-sqrt(3) + 3*I)) - 4*sqrt(3)*x*PolyLog(2, -2*exp(x)/(3 - sqrt(3)*I))/(3*(sqrt(3) + 3*I)) + 4*sqrt(3)*x*PolyLog(2, -2*exp(x)/(3 + sqrt(3)*I))/(3*(-sqrt(3) + 3*I)) + 4*sqrt(3)*PolyLog(3, -2*exp(x)/(3 - sqrt(3)*I))/(3*(sqrt(3) + 3*I)) - 4*sqrt(3)*PolyLog(3, -2*exp(x)/(3 + sqrt(3)*I))/(3*(-sqrt(3) + 3*I))",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "x",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "3",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "3",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x**2/(exp(2*x) + 3*exp(x) + 3)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-834",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 834",
+  "f_sympy": "1/(exp(x) + 2 + exp(-x))",
+  "rubi_integrand": "1/(2 + E^(-x) + E^x)",
+  "rubi_antiderivative": "-(1/(1 + E^x))",
+  "antiderivative": "-1/(exp(x) + 1)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "2",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "1/(exp(x) + 2 + exp(-x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-835",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 835",
+  "f_sympy": "x/(exp(x) + 2 + exp(-x))",
+  "rubi_integrand": "x/(2 + E^(-x) + E^x)",
+  "rubi_antiderivative": "x - x/(1 + E^x) - Log[1 + E^x]",
+  "antiderivative": "x - x/(exp(x) + 1) - log(exp(x) + 1)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "x",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "2",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "x/(exp(x) + 2 + exp(-x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-836",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 836",
+  "f_sympy": "x**2/(exp(x) + 2 + exp(-x))",
+  "rubi_integrand": "x^2/(2 + E^(-x) + E^x)",
+  "rubi_antiderivative": "x^2 - x^2/(1 + E^x) - 2*x*Log[1 + E^x] - 2*PolyLog[2, -E^x]",
+  "antiderivative": "x**2 - x**2/(exp(x) + 1) - 2*x*log(exp(x) + 1) - 2*PolyLog(2, -exp(x))",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "2",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "x**2/(exp(x) + 2 + exp(-x))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-844",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 844",
+  "f_sympy": "1/(2*exp(x) + 1 - exp(-x))",
+  "rubi_integrand": "1/(1 - E^(-x) + 2*E^x)",
+  "rubi_antiderivative": "(1/3)*Log[1 - 2*E^x] - (1/3)*Log[1 + E^x]",
+  "antiderivative": "log(1 - 2*exp(x))/3 - log(exp(x) + 1)/3",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "-1",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "-2",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "-1",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "1/(2*exp(x) + 1 - exp(-x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1048",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1048",
+  "f_sympy": "exp(x)/(exp(2*x) + 4)",
+  "rubi_integrand": "E^x/(4 + E^(2*x))",
+  "rubi_antiderivative": "ArcTan[E^x/2]/2",
+  "antiderivative": "atan(exp(x)/2)/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "4",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(exp(2*x) + 4)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1049",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1049",
+  "f_sympy": "exp(x)/(1 - exp(2*x))",
+  "rubi_integrand": "E^x/(1 - E^(2*x))",
+  "rubi_antiderivative": "ArcTanh[E^x]",
+  "antiderivative": "atanh(exp(x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "-1",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(1 - exp(2*x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1050",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1050",
+  "f_sympy": "exp(x)/(3 - 4*exp(2*x))",
+  "rubi_integrand": "E^x/(3 - 4*E^(2*x))",
+  "rubi_antiderivative": "ArcTanh[(2*E^x)/Sqrt[3]]/(2*Sqrt[3])",
+  "antiderivative": "sqrt(3)*atanh(2*sqrt(3)*exp(x)/3)/6",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "-1",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "-3",
+     [
+      "*",
+      "4",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(3 - 4*exp(2*x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1052",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1052",
+  "f_sympy": "x**3*exp(x**2)",
+  "rubi_integrand": "E^x^2*x^3",
+  "rubi_antiderivative": "-(E^x^2/2) + (1/2)*E^x^2*x^2",
+  "antiderivative": "x**2*exp(x**2)/2 - exp(x**2)/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "3"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x**2)",
+  "f_exact": "x**3*exp(x**2)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1055",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1055",
+  "f_sympy": "exp(x)/(exp(2*x) - 4)",
+  "rubi_integrand": "E^x/(-4 + E^(2*x))",
+  "rubi_antiderivative": "-ArcTanh[E^x/2]/2",
+  "antiderivative": "-atanh(exp(x)/2)/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "-4",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(exp(2*x) - 4)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1062",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1062",
+  "f_sympy": "x*exp(2 - x**2)",
+  "rubi_integrand": "E^(2 - x^2)*x",
+  "rubi_antiderivative": "-E^(2 - x^2)/2",
+  "antiderivative": "-exp(2 - x**2)/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "+",
+     "2",
+     [
+      "*",
+      "-1",
+      [
+       "^",
+       "x",
+       "2"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "x"
+  ],
+  "tower_desc": "t1 = exp(2 - x**2)",
+  "f_exact": "x*exp(2 - x**2)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1064",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1064",
+  "f_sympy": "(exp(2*x) - 1)/(exp(2*x) + 3)",
+  "rubi_integrand": "(-1 + E^(2*x))/(3 + E^(2*x))",
+  "rubi_antiderivative": "-(x/3) + (2/3)*Log[3 + E^(2*x)]",
+  "antiderivative": "-x/3 + 2*log(exp(2*x) + 3)/3",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "2",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "3",
+     "t1"
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "-1",
+    "t1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(2*x)",
+  "f_exact": "(exp(2*x) - 1)/(exp(2*x) + 3)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1066",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1066",
+  "f_sympy": "exp(2*x)/(exp(4*x) + 1)",
+  "rubi_integrand": "E^(2*x)/(1 + E^(4*x))",
+  "rubi_antiderivative": "ArcTan[E^(2*x)]/2",
+  "antiderivative": "atan(exp(2*x))/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "2",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(2*x)",
+  "f_exact": "exp(2*x)/(exp(4*x) + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1067",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1067",
+  "f_sympy": "1/(exp(2*x) - 3*exp(x))",
+  "rubi_integrand": "1/(-3*E^x + E^(2*x))",
+  "rubi_antiderivative": "1/(E^x*3) - x/9 + (1/9)*Log[3 - E^x]",
+  "antiderivative": "-x/9 + log(3 - exp(x))/9 + exp(-x)/3",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    [
+     "^",
+     "t1",
+     "2"
+    ],
+    [
+     "*",
+     "-3",
+     "t1"
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "1/(exp(2*x) - 3*exp(x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1068",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1068",
+  "f_sympy": "(exp(x) - 2)*exp(x)/(exp(x) + 1)",
+  "rubi_integrand": "(E^x*(-2 + E^x))/(1 + E^x)",
+  "rubi_antiderivative": "E^x - 3*Log[1 + E^x]",
+  "antiderivative": "exp(x) - 3*log(exp(x) + 1)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     "t1"
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    [
+     "^",
+     "t1",
+     "2"
+    ],
+    [
+     "*",
+     "-2",
+     "t1"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "(exp(x) - 2)*exp(x)/(exp(x) + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1075",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1075",
+  "f_sympy": "exp(x)/(exp(2*x) - 1)",
+  "rubi_integrand": "E^x/(-1 + E^(2*x))",
+  "rubi_antiderivative": "-ArcTanh[E^x]",
+  "antiderivative": "-atanh(exp(x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(exp(2*x) - 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1076",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1076",
+  "f_sympy": "exp(x)/(exp(2*x) + 1)",
+  "rubi_integrand": "E^x/(1 + E^(2*x))",
+  "rubi_antiderivative": "ArcTan[E^x]",
+  "antiderivative": "atan(exp(x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(exp(2*x) + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1079",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1079",
+  "f_sympy": "(exp(2*x) + exp(-2*x))/(exp(2*x) - exp(-2*x))",
+  "rubi_integrand": "(E^(-2*x) + E^(2*x))/(-E^(-2*x) + E^(2*x))",
+  "rubi_antiderivative": "-x + (1/2)*Log[1 - E^(4*x)]",
+  "antiderivative": "-x + log(1 - exp(4*x))/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "2",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "1",
+    [
+     "^",
+     "t1",
+     "2"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(2*x)",
+  "f_exact": "(exp(2*x) + exp(-2*x))/(exp(2*x) - exp(-2*x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1085",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1085",
+  "f_sympy": "x*exp(x**2)/(exp(2*x**2) + 1)",
+  "rubi_integrand": "(E^x^2*x)/(1 + E^(2*x^2))",
+  "rubi_antiderivative": "ArcTan[E^x^2]/2",
+  "antiderivative": "atan(exp(x**2))/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "x",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x**2)",
+  "f_exact": "x*exp(x**2)/(exp(2*x**2) + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1094",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1094",
+  "f_sympy": "exp(x)/(16 - exp(2*x))",
+  "rubi_integrand": "E^x/(16 - E^(2*x))",
+  "rubi_antiderivative": "ArcTanh[E^x/4]/4",
+  "antiderivative": "atanh(exp(x)/4)/4",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "-1",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "-16",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(16 - exp(2*x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1095",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1095",
+  "f_sympy": "exp(5*x)/(exp(10*x) + 1)",
+  "rubi_integrand": "E^(5*x)/(1 + E^(10*x))",
+  "rubi_antiderivative": "ArcTan[E^(5*x)]/5",
+  "antiderivative": "atan(exp(5*x))/5",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "5",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(5*x)",
+  "f_exact": "exp(5*x)/(exp(10*x) + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1104",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1104",
+  "f_sympy": "x*exp(x**2 + 1)",
+  "rubi_integrand": "E^(1 + x^2)*x",
+  "rubi_antiderivative": "E^(1 + x^2)/2",
+  "antiderivative": "exp(x**2 + 1)/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "x"
+  ],
+  "tower_desc": "t1 = exp(x**2 + 1)",
+  "f_exact": "x*exp(x**2 + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1105",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1105",
+  "f_sympy": "x**2*exp(x**3 + 1)",
+  "rubi_integrand": "E^(1 + x^3)*x^2",
+  "rubi_antiderivative": "E^(1 + x^3)/3",
+  "antiderivative": "exp(x**3 + 1)/3",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "2"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x**3 + 1)",
+  "f_exact": "x**2*exp(x**3 + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1108",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1108",
+  "f_sympy": "(x**5 + 2*x**3 - 8)*exp(3*x)",
+  "rubi_integrand": "E^(3*x)*(-8 + 2*x^3 + x^5)",
+  "rubi_antiderivative": "-((724*E^(3*x))/243) + (76/81)*E^(3*x)*x - (38/27)*E^(3*x)*x^2 + (38/27)*E^(3*x)*x^3 - (5/9)*E^(3*x)*x^4 + (1/3)*E^(3*x)*x^5",
+  "antiderivative": "x**5*exp(3*x)/3 - 5*x**4*exp(3*x)/9 + 38*x**3*exp(3*x)/27 - 38*x**2*exp(3*x)/27 + 76*x*exp(3*x)/81 - 724*exp(3*x)/243",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "3",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "+",
+   [
+    "*",
+    "-8",
+    "t1"
+   ],
+   [
+    "*",
+    "t1",
+    [
+     "^",
+     "x",
+     "5"
+    ]
+   ],
+   [
+    "*",
+    "2",
+    "t1",
+    [
+     "^",
+     "x",
+     "3"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(3*x)",
+  "f_exact": "(x**5 + 2*x**3 - 8)*exp(3*x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1109",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1109",
+  "f_sympy": "(x + exp(x))**2",
+  "rubi_integrand": "(E^x + x)^2",
+  "rubi_antiderivative": "-2*E^x + E^(2*x)/2 + 2*E^x*x + x^3/3",
+  "antiderivative": "x**3/3 + 2*x*exp(x) + exp(2*x)/2 - 2*exp(x)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "+",
+   [
+    "^",
+    "t1",
+    "2"
+   ],
+   [
+    "^",
+    "x",
+    "2"
+   ],
+   [
+    "*",
+    "2",
+    "t1",
+    "x"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "(x + exp(x))**2",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1116",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1116",
+  "f_sympy": "(exp(3*x) + exp(2*x) + exp(x))*exp(-4*x)",
+  "rubi_integrand": "(E^x + E^(2*x) + E^(3*x))/E^(4*x)",
+  "rubi_antiderivative": "-(1/3)/E^(3*x) - 1/(E^(2*x)*2) - E^(-x)",
+  "antiderivative": "-exp(-x) - exp(-2*x)/2 - exp(-3*x)/3",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "-3"
+   ],
+   [
+    "+",
+    "1",
+    "t1",
+    [
+     "^",
+     "t1",
+     "2"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "(exp(3*x) + exp(2*x) + exp(x))*exp(-4*x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1117",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1117",
+  "f_sympy": "exp(x)/(exp(2*x) + 2*exp(x) + 1)",
+  "rubi_integrand": "E^x/(1 + 2*E^x + E^(2*x))",
+  "rubi_antiderivative": "-(1 + E^x)^(-1)",
+  "antiderivative": "-1/(exp(x) + 1)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "2",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(exp(2*x) + 2*exp(x) + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1125",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1125",
+  "f_sympy": "exp(2*x)/(exp(2*x) + 3*exp(x) + 2)",
+  "rubi_integrand": "E^(2*x)/(2 + 3*E^x + E^(2*x))",
+  "rubi_antiderivative": "-Log[1 + E^x] + 2*Log[2 + E^x]",
+  "antiderivative": "-log(exp(x) + 1) + 2*log(exp(x) + 2)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "2",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "3",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(2*x)/(exp(2*x) + 3*exp(x) + 2)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1126",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1126",
+  "f_sympy": "exp(2*x)/(exp(x) + 1)",
+  "rubi_integrand": "E^(2*x)/(1 + E^x)",
+  "rubi_antiderivative": "E^x - Log[1 + E^x]",
+  "antiderivative": "exp(x) - log(exp(x) + 1)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "1",
+     "t1"
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(2*x)/(exp(x) + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1129",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1129",
+  "f_sympy": "exp(-x)/(2*exp(x) + 1)",
+  "rubi_integrand": "1/(E^x*(1 + 2*E^x))",
+  "rubi_antiderivative": "-E^(-x) - 2*x + 2*Log[1 + 2*E^x]",
+  "antiderivative": "-2*x + 2*log(2*exp(x) + 1) - exp(-x)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "2",
+     "t1"
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "exp(-x)/(2*exp(x) + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1138",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1138",
+  "f_sympy": "x*(exp(x) + exp(-x))",
+  "rubi_integrand": "(E^(-x) + E^x)*x",
+  "rubi_antiderivative": "-E^(-x) - E^x - x/E^x + E^x*x",
+  "antiderivative": "x*exp(x) - x*exp(-x) - exp(x) - exp(-x)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "-1"
+   ],
+   [
+    "+",
+    "x",
+    [
+     "*",
+     "x",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "x*(exp(x) + exp(-x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1139",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1139",
+  "f_sympy": "exp(x)/(exp(2*x) + 3*exp(x) + 2)",
+  "rubi_integrand": "E^x/(2 + 3*E^x + E^(2*x))",
+  "rubi_antiderivative": "Log[1 + E^x] - Log[2 + E^x]",
+  "antiderivative": "log(exp(x) + 1) - log(exp(x) + 2)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "2",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "3",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(exp(2*x) + 3*exp(x) + 2)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1153",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1153",
+  "f_sympy": "(x**2 - 5*x)*exp(x)",
+  "rubi_integrand": "E^x*(-5*x + x^2)",
+  "rubi_antiderivative": "7*E^x - 7*E^x*x + E^x*x^2",
+  "antiderivative": "x**2*exp(x) - 7*x*exp(x) + 7*exp(x)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "+",
+   [
+    "*",
+    "t1",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ],
+   [
+    "*",
+    "-5",
+    "t1",
+    "x"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "(x**2 - 5*x)*exp(x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1154",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1154",
+  "f_sympy": "(x**2 - x)*exp(3*x)",
+  "rubi_integrand": "E^(3*x)*(-x + x^2)",
+  "rubi_antiderivative": "(5*E^(3*x))/27 - (5/9)*E^(3*x)*x + (1/3)*E^(3*x)*x^2",
+  "antiderivative": "x**2*exp(3*x)/3 - 5*x*exp(3*x)/9 + 5*exp(3*x)/27",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "3",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "+",
+   [
+    "*",
+    "t1",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ],
+   [
+    "*",
+    "-1",
+    "t1",
+    "x"
+   ]
+  ],
+  "tower_desc": "t1 = exp(3*x)",
+  "f_exact": "(x**2 - x)*exp(3*x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1161",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1161",
+  "f_sympy": "x**(2*x)*(log(x) + 1)*exp(x**x)",
+  "rubi_integrand": "E^x^x*x^(2*x)*(1 + Log[x])",
+  "rubi_antiderivative": "E^x^x*(-1 + x^x)",
+  "antiderivative": "(x**x - 1)*exp(x**x)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ],
+   [
+    "exp",
+    [
+     "*",
+     "t1",
+     "x"
+    ]
+   ],
+   [
+    "exp",
+    "t2"
+   ]
+  ],
+  "f": [
+   "+",
+   [
+    "*",
+    "t3",
+    [
+     "^",
+     "t2",
+     "2"
+    ]
+   ],
+   [
+    "*",
+    "t1",
+    "t3",
+    [
+     "^",
+     "t2",
+     "2"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x); t2 = exp(t0*x); t3 = exp(t1)",
+  "f_exact": "x**(2*x)*(log(x) + 1)*exp(x**x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1162",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1162",
+  "f_sympy": "(exp(7*x) + exp(5*x))/(exp(x) + exp(-x))",
+  "rubi_integrand": "(E^(5*x) + E^(7*x))/(E^(-x) + E^x)",
+  "rubi_antiderivative": "E^(6*x)/6",
+  "antiderivative": "exp(6*x)/6",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   "t1",
+   "6"
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "(exp(7*x) + exp(5*x))/(exp(x) + exp(-x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1163",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1163",
+  "f_sympy": "x**(-2 - 1/x)*(1 - log(x))",
+  "rubi_integrand": "x^(-2 - x^(-1))*(1 - Log[x])",
+  "rubi_antiderivative": "-x^(-x^(-1))",
+  "antiderivative": "-1/x**(1/x)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ],
+   [
+    "exp",
+    [
+     "*",
+     [
+      "^",
+      "x",
+      "-1"
+     ],
+     [
+      "+",
+      [
+       "*",
+       "-1",
+       "t1"
+      ],
+      [
+       "*",
+       "-2",
+       "t1",
+       "x"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "+",
+   "t2",
+   [
+    "*",
+    "-1",
+    "t1",
+    "t2"
+   ]
+  ],
+  "tower_desc": "t1 = log(x); t2 = exp(t0*(-2 - 1/x))",
+  "f_exact": "x**(-2 - 1/x)*(1 - log(x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1183",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1183",
+  "f_sympy": "exp(3*x)/(exp(2*x) + 1)",
+  "rubi_integrand": "E^(3*x)/(1 + E^(2*x))",
+  "rubi_antiderivative": "E^x - ArcTan[E^x]",
+  "antiderivative": "exp(x) - atan(exp(x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "3"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(3*x)/(exp(2*x) + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1184",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1184",
+  "f_sympy": "exp(3*x)/(exp(2*x) - 1)",
+  "rubi_integrand": "E^(3*x)/(-1 + E^(2*x))",
+  "rubi_antiderivative": "E^x - ArcTanh[E^x]",
+  "antiderivative": "exp(x) - atanh(exp(x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "3"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(3*x)/(exp(2*x) - 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1188",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1188",
+  "f_sympy": "exp(x)/(exp(2*x) - 8*exp(x) - 1)",
+  "rubi_integrand": "E^x/(-1 - 8*E^x + E^(2*x))",
+  "rubi_antiderivative": "ArcTanh[(4 - E^x)/Sqrt[17]]/Sqrt[17]",
+  "antiderivative": "sqrt(17)*atanh(sqrt(17)*(4 - exp(x))/17)/17",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "-8",
+      "t1"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(exp(2*x) - 8*exp(x) - 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1189",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1189",
+  "f_sympy": "x**3*exp(7*x)",
+  "rubi_integrand": "E^(7*x)*x^3",
+  "rubi_antiderivative": "-((6*E^(7*x))/2401) + (6/343)*E^(7*x)*x - (3/49)*E^(7*x)*x^2 + (1/7)*E^(7*x)*x^3",
+  "antiderivative": "x**3*exp(7*x)/7 - 3*x**2*exp(7*x)/49 + 6*x*exp(7*x)/343 - 6*exp(7*x)/2401",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "7",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "3"
+   ]
+  ],
+  "tower_desc": "t1 = exp(7*x)",
+  "f_exact": "x**3*exp(7*x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1190",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1190",
+  "f_sympy": "x**3*exp(8 - 2*x)",
+  "rubi_integrand": "E^(8 - 2*x)*x^3",
+  "rubi_antiderivative": "(-(3/8))*E^(8 - 2*x) - (3/4)*E^(8 - 2*x)*x - (3/4)*E^(8 - 2*x)*x^2 - (1/2)*E^(8 - 2*x)*x^3",
+  "antiderivative": "-x**3*exp(8 - 2*x)/2 - 3*x**2*exp(8 - 2*x)/4 - 3*x*exp(8 - 2*x)/4 - 3*exp(8 - 2*x)/8",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "+",
+     "8",
+     [
+      "*",
+      "-2",
+      "x"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "3"
+   ]
+  ],
+  "tower_desc": "t1 = exp(8 - 2*x)",
+  "f_exact": "x**3*exp(8 - 2*x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1194",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1194",
+  "f_sympy": "x**3*(2 - 7*exp(x**4))**5",
+  "rubi_integrand": "(2 - 7*E^x^4)^5*x^3",
+  "rubi_antiderivative": "-140*E^x^4 + 490*E^(2*x^4) - (3430*E^(3*x^4))/3 + (12005*E^(4*x^4))/8 - (16807*E^(5*x^4))/20 + 8*x^4",
+  "antiderivative": "8*x**4 - 16807*exp(5*x**4)/20 + 12005*exp(4*x**4)/8 - 3430*exp(3*x**4)/3 + 490*exp(2*x**4) - 140*exp(x**4)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "^",
+     "x",
+     "4"
+    ]
+   ]
+  ],
+  "f": [
+   "+",
+   [
+    "*",
+    "32",
+    [
+     "^",
+     "x",
+     "3"
+    ]
+   ],
+   [
+    "*",
+    "-16807",
+    [
+     "^",
+     "t1",
+     "5"
+    ],
+    [
+     "^",
+     "x",
+     "3"
+    ]
+   ],
+   [
+    "*",
+    "-13720",
+    [
+     "^",
+     "t1",
+     "3"
+    ],
+    [
+     "^",
+     "x",
+     "3"
+    ]
+   ],
+   [
+    "*",
+    "-560",
+    "t1",
+    [
+     "^",
+     "x",
+     "3"
+    ]
+   ],
+   [
+    "*",
+    "3920",
+    [
+     "^",
+     "t1",
+     "2"
+    ],
+    [
+     "^",
+     "x",
+     "3"
+    ]
+   ],
+   [
+    "*",
+    "24010",
+    [
+     "^",
+     "t1",
+     "4"
+    ],
+    [
+     "^",
+     "x",
+     "3"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(x**4)",
+  "f_exact": "x**3*(2 - 7*exp(x**4))**5",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1196",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1196",
+  "f_sympy": "x**2*(1 - exp(4*x**3))**2*exp(x**3)",
+  "rubi_integrand": "E^x^3*(1 - E^(4*x^3))^2*x^2",
+  "rubi_antiderivative": "E^x^3/3 - (2*E^(5*x^3))/15 + E^(9*x^3)/27",
+  "antiderivative": "exp(9*x**3)/27 - 2*exp(5*x**3)/15 + exp(x**3)/3",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "^",
+     "x",
+     "3"
+    ]
+   ]
+  ],
+  "f": [
+   "+",
+   [
+    "*",
+    "t1",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ],
+   [
+    "*",
+    [
+     "^",
+     "t1",
+     "9"
+    ],
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ],
+   [
+    "*",
+    "-2",
+    [
+     "^",
+     "t1",
+     "5"
+    ],
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(x**3)",
+  "f_exact": "x**2*(1 - exp(4*x**3))**2*exp(x**3)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1197",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1197",
+  "f_sympy": "exp(x + exp(x))",
+  "rubi_integrand": "E^(E^x + x)",
+  "rubi_antiderivative": "E^E^x",
+  "antiderivative": "exp(exp(x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ],
+   [
+    "exp",
+    [
+     "+",
+     "t1",
+     "x"
+    ]
+   ]
+  ],
+  "f": "t2",
+  "tower_desc": "t1 = exp(x); t2 = exp(t0 + x)",
+  "f_exact": "exp(x + exp(x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1198",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1198",
+  "f_sympy": "exp(x + exp(x) + exp(exp(x)))",
+  "rubi_integrand": "E^(E^E^x + E^x + x)",
+  "rubi_antiderivative": "E^E^E^x",
+  "antiderivative": "exp(exp(exp(x)))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ],
+   [
+    "exp",
+    "t1"
+   ],
+   [
+    "exp",
+    [
+     "+",
+     "t1",
+     "t2",
+     "x"
+    ]
+   ]
+  ],
+  "f": "t3",
+  "tower_desc": "t1 = exp(x); t2 = exp(t0); t3 = exp(t0 + t1 + x)",
+  "f_exact": "exp(x + exp(x) + exp(exp(x)))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1201",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1201",
+  "f_sympy": "(exp(x) + exp(-x))**2",
+  "rubi_integrand": "(E^(-x) + E^x)^2",
+  "rubi_antiderivative": "-(1/2)/E^(2*x) + E^(2*x)/2 + 2*x",
+  "antiderivative": "2*x + exp(2*x)/2 - exp(-2*x)/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "-2"
+   ],
+   [
+    "+",
+    "1",
+    [
+     "^",
+     "t1",
+     "4"
+    ],
+    [
+     "*",
+     "2",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "(exp(x) + exp(-x))**2",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1202",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1202",
+  "f_sympy": "1/(exp(x) + exp(-x))",
+  "rubi_integrand": "1/(E^(-x) + E^x)",
+  "rubi_antiderivative": "ArcTan[E^x]",
+  "antiderivative": "atan(exp(x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "1/(exp(x) + exp(-x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1203",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1203",
+  "f_sympy": "(exp(x) + exp(-x))**(-2)",
+  "rubi_integrand": "1/(E^(-x) + E^x)^2",
+  "rubi_antiderivative": "-1/(2*(1 + E^(2*x)))",
+  "antiderivative": "-1/(2*exp(2*x) + 2)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "4"
+     ],
+     [
+      "*",
+      "2",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "(exp(x) + exp(-x))**(-2)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1206",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1206",
+  "f_sympy": "1/(exp(x) - exp(-x))",
+  "rubi_integrand": "1/(-E^(-x) + E^x)",
+  "rubi_antiderivative": "-ArcTanh[E^x]",
+  "antiderivative": "-atanh(exp(x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "-1",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "1/(exp(x) - exp(-x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1207",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1207",
+  "f_sympy": "(exp(x) - exp(-x))**(-2)",
+  "rubi_integrand": "1/(-E^(-x) + E^x)^2",
+  "rubi_antiderivative": "1/(2*(1 - E^(2*x)))",
+  "antiderivative": "1/(2 - 2*exp(2*x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "t1",
+      "4"
+     ],
+     [
+      "*",
+      "-2",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "(exp(x) - exp(-x))**(-2)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1210",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1210",
+  "f_sympy": "(exp(x) - exp(-x))**2*exp(x)",
+  "rubi_integrand": "E^x*(-E^(-x) + E^x)^2",
+  "rubi_antiderivative": "-E^(-x) - 2*E^x + E^(3*x)/3",
+  "antiderivative": "exp(3*x)/3 - 2*exp(x) - exp(-x)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "-3"
+   ],
+   [
+    "+",
+    "1",
+    [
+     "^",
+     "t1",
+     "4"
+    ],
+    [
+     "*",
+     "-2",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "(exp(x) - exp(-x))**2*exp(x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1211",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1211",
+  "f_sympy": "(exp(x) - exp(-x))**3*exp(x)",
+  "rubi_integrand": "E^x*(-E^(-x) + E^x)^3",
+  "rubi_antiderivative": "1/(E^(2*x)*2) - (3*E^(2*x))/2 + E^(4*x)/4 + 3*x",
+  "antiderivative": "3*x + exp(4*x)/4 - 3*exp(2*x)/2 + exp(-2*x)/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "-4"
+   ],
+   [
+    "+",
+    "1",
+    [
+     "*",
+     "-1",
+     [
+      "^",
+      "t1",
+      "6"
+     ]
+    ],
+    [
+     "*",
+     "-3",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "3",
+     [
+      "^",
+      "t1",
+      "4"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "(exp(x) - exp(-x))**3*exp(x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1218",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1218",
+  "f_sympy": "(x**8 + x**6 + x**4)*exp(-x**2)",
+  "rubi_integrand": "(x^4 + x^6 + x^8)/E^x^2",
+  "rubi_antiderivative": "((-(147/16))*x)/E^x^2 - ((49/8)*x^3)/E^x^2 - ((9/4)*x^5)/E^x^2 - ((1/2)*x^7)/E^x^2 + (147/32)*Sqrt[Pi]*Erf[x]",
+  "antiderivative": "-x**7*exp(-x**2)/2 - 9*x**5*exp(-x**2)/4 - 49*x**3*exp(-x**2)/8 - 147*x*exp(-x**2)/16 + 147*sqrt(pi)*Erf(x)/32",
+  "note": "Rubi's answer uses Erf",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "+",
+   [
+    "*",
+    "t1",
+    [
+     "^",
+     "x",
+     "4"
+    ]
+   ],
+   [
+    "*",
+    "t1",
+    [
+     "^",
+     "x",
+     "6"
+    ]
+   ],
+   [
+    "*",
+    "t1",
+    [
+     "^",
+     "x",
+     "8"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x**2)",
+  "f_exact": "(x**8 + x**6 + x**4)*exp(-x**2)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-1220",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1220",
+  "f_sympy": "1/(exp(3*x) - exp(x))",
+  "rubi_integrand": "1/(-E^x + E^(3*x))",
+  "rubi_antiderivative": "E^(-x) - ArcTanh[E^x]",
+  "antiderivative": "-atanh(exp(x)) + exp(-x)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    [
+     "^",
+     "t1",
+     "3"
+    ],
+    [
+     "*",
+     "-1",
+     "t1"
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "1/(exp(3*x) - exp(x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1221",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1221",
+  "f_sympy": "(x**2 + x - 5)*exp(x)/(x - 1)**2",
+  "rubi_integrand": "(E^x*(-5 + x + x^2))/(-1 + x)^2",
+  "rubi_antiderivative": "E^x - (3*E^x)/(1 - x)",
+  "antiderivative": "exp(x) - 3*exp(x)/(1 - x)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "x",
+      "2"
+     ],
+     [
+      "*",
+      "-2",
+      "x"
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    [
+     "*",
+     "-5",
+     "t1"
+    ],
+    [
+     "*",
+     "t1",
+     "x"
+    ],
+    [
+     "*",
+     "t1",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "(x**2 + x - 5)*exp(x)/(x - 1)**2",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1222",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1222",
+  "f_sympy": "x**3*exp(x**2)/(x**2 + 1)**2",
+  "rubi_integrand": "(E^x^2*x^3)/(1 + x^2)^2",
+  "rubi_antiderivative": "E^x^2/(2*(1 + x^2))",
+  "antiderivative": "exp(x**2)/(2*x**2 + 2)",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "3"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "x",
+      "4"
+     ],
+     [
+      "*",
+      "2",
+      [
+       "^",
+       "x",
+       "2"
+      ]
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x**2)",
+  "f_exact": "x**3*exp(x**2)/(x**2 + 1)**2",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1227",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1227",
+  "f_sympy": "(exp(x) + 1)/(x + exp(x))",
+  "rubi_integrand": "(1 + E^x)/(E^x + x)",
+  "rubi_antiderivative": "Log[E^x + x]",
+  "antiderivative": "log(x + exp(x))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "t1",
+     "x"
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "1",
+    "t1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "(exp(x) + 1)/(x + exp(x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1228",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1228",
+  "f_sympy": "exp(x**2)/x**2",
+  "rubi_integrand": "E^x^2/x^2",
+  "rubi_antiderivative": "-(E^x^2/x) + Sqrt[Pi]*Erfi[x]",
+  "antiderivative": "sqrt(pi)*Erfi(x) - exp(x**2)/x",
+  "note": "Rubi's answer uses Erfi",
+  "tower": [
+   [
+    "exp",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "-2"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x**2)",
+  "f_exact": "exp(x**2)/x**2",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-1229",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1229",
+  "f_sympy": "(4*x**4 + 1)*exp(x**2)/x**2",
+  "rubi_integrand": "(E^x^2*(1 + 4*x^4))/x^2",
+  "rubi_antiderivative": "-(E^x^2/x) + 2*E^x^2*x",
+  "antiderivative": "2*x*exp(x**2) - exp(x**2)/x",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "x",
+    "-2"
+   ],
+   [
+    "+",
+    "t1",
+    [
+     "*",
+     "4",
+     "t1",
+     [
+      "^",
+      "x",
+      "4"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(x**2)",
+  "f_exact": "(4*x**4 + 1)*exp(x**2)/x**2",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1237",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1237",
+  "f_sympy": "(x**2 - 3*x + 2)*exp(-4*x)",
+  "rubi_integrand": "(2 - 3*x + x^2)/E^(4*x)",
+  "rubi_antiderivative": "-(11/32)/E^(4*x) + ((5/8)*x)/E^(4*x) - ((1/4)*x^2)/E^(4*x)",
+  "antiderivative": "-x**2*exp(-4*x)/4 + 5*x*exp(-4*x)/8 - 11*exp(-4*x)/32",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-4",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "+",
+   [
+    "*",
+    "2",
+    "t1"
+   ],
+   [
+    "*",
+    "t1",
+    [
+     "^",
+     "x",
+     "2"
+    ]
+   ],
+   [
+    "*",
+    "-3",
+    "t1",
+    "x"
+   ]
+  ],
+  "tower_desc": "t1 = exp(-4*x)",
+  "f_exact": "(x**2 - 3*x + 2)*exp(-4*x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1261",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1261",
+  "f_sympy": "(exp(x) - exp(-x))*(exp(x) + exp(-x))**2*exp(x)",
+  "rubi_integrand": "E^x*(-E^(-x) + E^x)*(E^(-x) + E^x)^2",
+  "rubi_antiderivative": "1/(E^(2*x)*2) + E^(2*x)/2 + E^(4*x)/4 - x",
+  "antiderivative": "-x + exp(4*x)/4 + exp(2*x)/2 + exp(-2*x)/2",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    [
+     "*",
+     "-1",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "-4"
+   ],
+   [
+    "+",
+    "1",
+    [
+     "^",
+     "t1",
+     "2"
+    ],
+    [
+     "*",
+     "-1",
+     [
+      "^",
+      "t1",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "-1",
+     [
+      "^",
+      "t1",
+      "6"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = exp(-x)",
+  "f_exact": "(exp(x) - exp(-x))*(exp(x) + exp(-x))**2*exp(x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-exp-1265",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1265",
+  "f_sympy": "x/(x + exp(x))",
+  "rubi_integrand": "x/(E^x + x)",
+  "rubi_antiderivative": "CannotIntegrate[x/(E^x + x), x]",
+  "antiderivative": "CannotIntegrate(x/(x + exp(x)), x)",
+  "note": "Rubi's answer uses CannotIntegrate",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "x",
+   [
+    "^",
+    [
+     "+",
+     "t1",
+     "x"
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "x/(x + exp(x))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-1267",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1267",
+  "f_sympy": "exp(x)/(x + exp(x))",
+  "rubi_integrand": "E^x/(E^x + x)",
+  "rubi_antiderivative": "CannotIntegrate[E^x/(E^x + x), x]",
+  "antiderivative": "CannotIntegrate(exp(x)/(x + exp(x)), x)",
+  "note": "Rubi's answer uses CannotIntegrate",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "t1",
+     "x"
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(x + exp(x))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-exp-1268",
+  "source": "Rubi test suite, 2.3 Exponential functions.m, line 1268",
+  "f_sympy": "exp(x)/(x**2 + exp(x))",
+  "rubi_integrand": "E^x/(E^x + x^2)",
+  "rubi_antiderivative": "CannotIntegrate[E^x/(E^x + x^2), x]",
+  "antiderivative": "CannotIntegrate(exp(x)/(x**2 + exp(x)), x)",
+  "note": "Rubi's answer uses CannotIntegrate",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "t1",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "exp(x)/(x**2 + exp(x))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-166",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 166",
+  "f_sympy": "log(x**2 + x + 1)",
+  "rubi_integrand": "Log[1 + x + x^2]",
+  "rubi_antiderivative": "-2*x + Sqrt[3]*ArcTan[(1 + 2*x)/Sqrt[3]] + (1/2)*Log[1 + x + x^2] + x*Log[1 + x + x^2]",
+  "antiderivative": "x*log(x**2 + x + 1) - 2*x + log(x**2 + x + 1)/2 + sqrt(3)*atan(sqrt(3)*(2*x + 1)/3)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "+",
+     "1",
+     "x",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "f": "t1",
+  "tower_desc": "t1 = log(x**2 + x + 1)",
+  "f_exact": "log(x**2 + x + 1)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-209",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 209",
+  "f_sympy": "x**2*log(x**2 + x + 1)/(x**2 + 3*x + 2)",
+  "rubi_integrand": "x^2*Log[1 + x + x^2]/(2 + 3*x + x^2)",
+  "rubi_antiderivative": "-2*x + Sqrt[3]*ArcTan[(1 + 2*x)/Sqrt[3]] - Log[2 + 2*x]*Log[-((1 - I*Sqrt[3] + 2*x)/(1 + I*Sqrt[3]))] + 4*Log[4 + 2*x]*Log[-((1 - I*Sqrt[3] + 2*x)/(3 + I*Sqrt[3]))] - Log[2 + 2*x]*Log[-((1 + I*Sqrt[3] + 2*x)/(1 - I*Sqrt[3]))] + 4*Log[4 + 2*x]*Log[-((1 + I*Sqrt[3] + 2*x)/(3 - I*Sqrt[3]))] + (1/2)*Log[1 + x + x^2] + x*Log[1 + x + x^2] + Log[2 + 2*x]*Log[1 + x + x^2] - 4*Log[4 + 2*x]*Log[1 + x + x^2] - PolyLog[2, (2*(1 + x))/(1 - I*Sqrt[3])] - PolyLog[2, (2*(1 + x))/(1 + I*Sqrt[3])] + 4*PolyLog[2, (2*(2 + x))/(3 - I*Sqrt[3])] + 4*PolyLog[2, (2*(2 + x))/(3 + I*Sqrt[3])]",
+  "antiderivative": "x*log(x**2 + x + 1) - 2*x - PolyLog(2, (2*x + 2)/(1 - sqrt(3)*I)) - PolyLog(2, (2*x + 2)/(1 + sqrt(3)*I)) + 4*PolyLog(2, (2*x + 4)/(3 - sqrt(3)*I)) + 4*PolyLog(2, (2*x + 4)/(3 + sqrt(3)*I)) - log(-(2*x + 1 + sqrt(3)*I)/(1 - sqrt(3)*I))*log(2*x + 2) - log(-(2*x + 1 - sqrt(3)*I)/(1 + sqrt(3)*I))*log(2*x + 2) + 4*log(-(2*x + 1 + sqrt(3)*I)/(3 - sqrt(3)*I))*log(2*x + 4) + 4*log(-(2*x + 1 - sqrt(3)*I)/(3 + sqrt(3)*I))*log(2*x + 4) + log(2*x + 2)*log(x**2 + x + 1) - 4*log(2*x + 4)*log(x**2 + x + 1) + log(x**2 + x + 1)/2 + sqrt(3)*atan(sqrt(3)*(2*x + 1)/3)",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "log",
+    [
+     "+",
+     "1",
+     "x",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "2",
+     [
+      "^",
+      "x",
+      "2"
+     ],
+     [
+      "*",
+      "3",
+      "x"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log(x**2 + x + 1)",
+  "f_exact": "x**2*log(x**2 + x + 1)/(x**2 + 3*x + 2)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-212",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 212",
+  "f_sympy": "log(x**2 + x + 1)**2",
+  "rubi_integrand": "Log[1 + x + x^2]^2",
+  "rubi_antiderivative": "8*x - 4*Sqrt[3]*ArcTan[(1 + 2*x)/Sqrt[3]] - (1/2)*(1 - I*Sqrt[3])*Log[1 - I*Sqrt[3] + 2*x]^2 - (1 + I*Sqrt[3])*Log[(I*(1 - I*Sqrt[3] + 2*x))/(2*Sqrt[3])]*Log[1 + I*Sqrt[3] + 2*x] - (1/2)*(1 + I*Sqrt[3])*Log[1 + I*Sqrt[3] + 2*x]^2 - (1 - I*Sqrt[3])*Log[1 - I*Sqrt[3] + 2*x]*Log[-((I*(1 + I*Sqrt[3] + 2*x))/(2*Sqrt[3]))] - 2*Log[1 + x + x^2] - 4*x*Log[1 + x + x^2] + (1 - I*Sqrt[3])*Log[1 - I*Sqrt[3] + 2*x]*Log[1 + x + x^2] + (1 + I*Sqrt[3])*Log[1 + I*Sqrt[3] + 2*x]*Log[1 + x + x^2] + x*Log[1 + x + x^2]^2 - (1 + I*Sqrt[3])*PolyLog[2, -((I - Sqrt[3] + 2*I*x)/(2*Sqrt[3]))] - (1 - I*Sqrt[3])*PolyLog[2, (I + Sqrt[3] + 2*I*x)/(2*Sqrt[3])]",
+  "antiderivative": "x*log(x**2 + x + 1)**2 - 4*x*log(x**2 + x + 1) + 8*x - (1 + sqrt(3)*I)*PolyLog(2, -sqrt(3)*(2*I*x - sqrt(3) + I)/6) - (1 - sqrt(3)*I)*PolyLog(2, sqrt(3)*(2*I*x + sqrt(3) + I)/6) - (1 + sqrt(3)*I)*log(sqrt(3)*I*(2*x + 1 - sqrt(3)*I)/6)*log(2*x + 1 + sqrt(3)*I) - (1 - sqrt(3)*I)*log(-sqrt(3)*I*(2*x + 1 + sqrt(3)*I)/6)*log(2*x + 1 - sqrt(3)*I) - (1 - sqrt(3)*I)*log(2*x + 1 - sqrt(3)*I)**2/2 + (1 - sqrt(3)*I)*log(2*x + 1 - sqrt(3)*I)*log(x**2 + x + 1) - (1 + sqrt(3)*I)*log(2*x + 1 + sqrt(3)*I)**2/2 + (1 + sqrt(3)*I)*log(2*x + 1 + sqrt(3)*I)*log(x**2 + x + 1) - 2*log(x**2 + x + 1) - 4*sqrt(3)*atan(sqrt(3)*(2*x + 1)/3)",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "log",
+    [
+     "+",
+     "1",
+     "x",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "^",
+   "t1",
+   "2"
+  ],
+  "tower_desc": "t1 = log(x**2 + x + 1)",
+  "f_exact": "log(x**2 + x + 1)**2",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-214",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 214",
+  "f_sympy": "log(x**2 + x - 1)**2/x**3",
+  "rubi_integrand": "Log[-1 + x + x^2]^2/x^3",
+  "rubi_antiderivative": "Log[x] - (1/2)*(1 + Sqrt[5])*Log[1 - Sqrt[5] + 2*x] + 3*Log[(1/2)*(-1 + Sqrt[5])]*Log[1 - Sqrt[5] + 2*x] - (1/4)*(3 + Sqrt[5])*Log[1 - Sqrt[5] + 2*x]^2 - (1/2)*(1 - Sqrt[5])*Log[1 + Sqrt[5] + 2*x] - (1/2)*(3 - Sqrt[5])*Log[-((1 - Sqrt[5] + 2*x)/(2*Sqrt[5]))]*Log[1 + Sqrt[5] + 2*x] - (1/4)*(3 - Sqrt[5])*Log[1 + Sqrt[5] + 2*x]^2 - (1/2)*(3 + Sqrt[5])*Log[1 - Sqrt[5] + 2*x]*Log[(1 + Sqrt[5] + 2*x)/(2*Sqrt[5])] + 3*Log[x]*Log[1 + (2*x)/(1 + Sqrt[5])] + Log[-1 + x + x^2]/x - 3*Log[x]*Log[-1 + x + x^2] + (1/2)*(3 + Sqrt[5])*Log[1 - Sqrt[5] + 2*x]*Log[-1 + x + x^2] + (1/2)*(3 - Sqrt[5])*Log[1 + Sqrt[5] + 2*x]*Log[-1 + x + x^2] - Log[-1 + x + x^2]^2/(2*x^2) + 3*PolyLog[2, -((2*x)/(1 + Sqrt[5]))] - (1/2)*(3 + Sqrt[5])*PolyLog[2, -((1 - Sqrt[5] + 2*x)/(2*Sqrt[5]))] - (1/2)*(3 - Sqrt[5])*PolyLog[2, (1 + Sqrt[5] + 2*x)/(2*Sqrt[5])] - 3*PolyLog[2, 1 + (2*x)/(1 - Sqrt[5])]",
+  "antiderivative": "-(3 - sqrt(5))*PolyLog(2, sqrt(5)*(2*x + 1 + sqrt(5))/10)/2 - (sqrt(5) + 3)*PolyLog(2, -sqrt(5)*(2*x - sqrt(5) + 1)/10)/2 + 3*PolyLog(2, -2*x/(1 + sqrt(5))) - 3*PolyLog(2, 2*x/(1 - sqrt(5)) + 1) + 3*log(x)*log(2*x/(1 + sqrt(5)) + 1) - 3*log(x)*log(x**2 + x - 1) + log(x) - (sqrt(5) + 3)*log(sqrt(5)*(2*x + 1 + sqrt(5))/10)*log(2*x - sqrt(5) + 1)/2 - (3 - sqrt(5))*log(-sqrt(5)*(2*x - sqrt(5) + 1)/10)*log(2*x + 1 + sqrt(5))/2 - (3 - sqrt(5))*log(2*x + 1 + sqrt(5))**2/4 + (3 - sqrt(5))*log(2*x + 1 + sqrt(5))*log(x**2 + x - 1)/2 - (1 - sqrt(5))*log(2*x + 1 + sqrt(5))/2 - (sqrt(5) + 3)*log(2*x - sqrt(5) + 1)**2/4 + (sqrt(5) + 3)*log(2*x - sqrt(5) + 1)*log(x**2 + x - 1)/2 - (1 + sqrt(5))*log(2*x - sqrt(5) + 1)/2 + 3*log(-1/2 + sqrt(5)/2)*log(2*x - sqrt(5) + 1) + log(x**2 + x - 1)/x - log(x**2 + x - 1)**2/(2*x**2)",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "log",
+    [
+     "+",
+     "-1",
+     "x",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "2"
+   ],
+   [
+    "^",
+    "x",
+    "-3"
+   ]
+  ],
+  "tower_desc": "t1 = log(x**2 + x - 1)",
+  "f_exact": "log(x**2 + x - 1)**2/x**3",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-269",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 269",
+  "f_sympy": "1/(x*(log(x) + 3))",
+  "rubi_integrand": "1/(x*(3 + Log[x]))",
+  "rubi_antiderivative": "Log[3 + Log[x]]",
+  "antiderivative": "log(log(x) + 3)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    [
+     "*",
+     "3",
+     "x"
+    ],
+    [
+     "*",
+     "t1",
+     "x"
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "1/(x*(log(x) + 3))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-271",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 271",
+  "f_sympy": "(log(x) + 1)**5/x",
+  "rubi_integrand": "(1 + Log[x])^5/x",
+  "rubi_antiderivative": "(1 + Log[x])^6/6",
+  "antiderivative": "(log(x) + 1)**6/6",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "x",
+    "-1"
+   ],
+   [
+    "+",
+    "1",
+    [
+     "^",
+     "t1",
+     "5"
+    ],
+    [
+     "*",
+     "5",
+     "t1"
+    ],
+    [
+     "*",
+     "5",
+     [
+      "^",
+      "t1",
+      "4"
+     ]
+    ],
+    [
+     "*",
+     "10",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "10",
+     [
+      "^",
+      "t1",
+      "3"
+     ]
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "(log(x) + 1)**5/x",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-274",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 274",
+  "f_sympy": "1/(x*(log(x)**2 + 1))",
+  "rubi_integrand": "1/(x*(1 + Log[x]^2))",
+  "rubi_antiderivative": "ArcTan[Log[x]]",
+  "antiderivative": "atan(log(x))",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    "x",
+    [
+     "*",
+     "x",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "1/(x*(log(x)**2 + 1))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-278",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 278",
+  "f_sympy": "1/(x*(3*log(6*x)**3 + 2))",
+  "rubi_integrand": "1/(x*(2 + 3*Log[6*x]^3))",
+  "rubi_antiderivative": "-(ArcTan[1/Sqrt[3] - (2^(2/3)*Log[6*x])/3^(1/6)]/(2^(2/3)*3^(5/6))) + Log[2^(1/3) + 3^(1/3)*Log[6*x]]/(3*2^(2/3)*3^(1/3)) - Log[2^(2/3) - 6^(1/3)*Log[6*x] + 3^(2/3)*Log[6*x]^2]/(6*2^(2/3)*3^(1/3))",
+  "antiderivative": "2**(1/3)*3**(2/3)*log(3**(1/3)*log(6*x) + 2**(1/3))/18 - 2**(1/3)*3**(2/3)*log(3**(2/3)*log(6*x)**2 - 6**(1/3)*log(6*x) + 2**(2/3))/36 + 2**(1/3)*3**(1/6)*atan(2**(2/3)*3**(5/6)*log(6*x)/3 - sqrt(3)/3)/6",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     "6",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    [
+     "*",
+     "2",
+     "x"
+    ],
+    [
+     "*",
+     "3",
+     "x",
+     [
+      "^",
+      "t1",
+      "3"
+     ]
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = log(6*x)",
+  "f_exact": "1/(x*(3*log(6*x)**3 + 2))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-280",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 280",
+  "f_sympy": "log(log(6*x))/(x*log(6*x))",
+  "rubi_integrand": "Log[Log[6*x]]/(x*Log[6*x])",
+  "rubi_antiderivative": "Log[Log[6*x]]^2/2",
+  "antiderivative": "log(log(6*x))**2/2",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     "6",
+     "x"
+    ]
+   ],
+   [
+    "log",
+    "t1"
+   ]
+  ],
+  "f": [
+   "*",
+   "t2",
+   [
+    "^",
+    "t1",
+    "-1"
+   ],
+   [
+    "^",
+    "x",
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log(6*x); t2 = log(t0)",
+  "f_exact": "log(log(6*x))/(x*log(6*x))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-283",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 283",
+  "f_sympy": "(7 - log(x))/(x*(log(x) + 3))",
+  "rubi_integrand": "(7 - Log[x])/(x*(3 + Log[x]))",
+  "rubi_antiderivative": "-Log[x] + 10*Log[3 + Log[x]]",
+  "antiderivative": "-log(x) + 10*log(log(x) + 3)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     [
+      "*",
+      "3",
+      "x"
+     ],
+     [
+      "*",
+      "t1",
+      "x"
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "7",
+    [
+     "*",
+     "-1",
+     "t1"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "(7 - log(x))/(x*(log(x) + 3))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-284",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 284",
+  "f_sympy": "(2 - log(x))*(log(x) + 3)**2/x",
+  "rubi_integrand": "((2 - Log[x])*(3 + Log[x])^2)/x",
+  "rubi_antiderivative": "(5/3)*(3 + Log[x])^3 - (1/4)*(3 + Log[x])^4",
+  "antiderivative": "-(log(x) + 3)**4/4 + 5*(log(x) + 3)**3/3",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "x",
+    "-1"
+   ],
+   [
+    "+",
+    "18",
+    [
+     "*",
+     "-1",
+     [
+      "^",
+      "t1",
+      "3"
+     ]
+    ],
+    [
+     "*",
+     "-4",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ],
+    [
+     "*",
+     "3",
+     "t1"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "(2 - log(x))*(log(x) + 3)**2/x",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-286",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 286",
+  "f_sympy": "(log(x) + 1)/(x*(2*log(x) + 3)**2)",
+  "rubi_integrand": "(1 + Log[x])/(x*(3 + 2*Log[x])^2)",
+  "rubi_antiderivative": "1/(4*(3 + 2*Log[x])) + (1/4)*Log[3 + 2*Log[x]]",
+  "antiderivative": "log(2*log(x) + 3)/4 + 1/(8*log(x) + 12)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     [
+      "*",
+      "9",
+      "x"
+     ],
+     [
+      "*",
+      "4",
+      "x",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "12",
+      "t1",
+      "x"
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "1",
+    "t1"
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "(log(x) + 1)/(x*(2*log(x) + 3)**2)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-290",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 290",
+  "f_sympy": "(log(x)**2 - 4*log(x) + 1)/(x*(log(x) - 1)**4)",
+  "rubi_integrand": "(1 - 4*Log[x] + Log[x]^2)/(x*(-1 + Log[x])^4)",
+  "rubi_antiderivative": "-(2/(3*(1 - Log[x])^3)) + 1/(1 - Log[x]) + 1/(-1 + Log[x])^2",
+  "antiderivative": "(log(x) - 1)**(-2) + 1/(1 - log(x)) - 2/(3*(1 - log(x))**3)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "x",
+     [
+      "*",
+      "x",
+      [
+       "^",
+       "t1",
+       "4"
+      ]
+     ],
+     [
+      "*",
+      "-4",
+      "t1",
+      "x"
+     ],
+     [
+      "*",
+      "-4",
+      "x",
+      [
+       "^",
+       "t1",
+       "3"
+      ]
+     ],
+     [
+      "*",
+      "6",
+      "x",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "1",
+    [
+     "^",
+     "t1",
+     "2"
+    ],
+    [
+     "*",
+     "-4",
+     "t1"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "(log(x)**2 - 4*log(x) + 1)/(x*(log(x) - 1)**4)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-299",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 299",
+  "f_sympy": "1/(x*log(exp(x)))",
+  "rubi_integrand": "1/(x*Log[E^x])",
+  "rubi_antiderivative": "-(Log[x]/(x - Log[E^x])) + Log[Log[E^x]]/(x - Log[E^x])",
+  "antiderivative": "-log(x)/(x - log(exp(x))) + log(log(exp(x)))/(x - log(exp(x)))",
+  "note": "",
+  "tower": [
+   [
+    "exp",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   "x",
+   "-2"
+  ],
+  "tower_desc": "t1 = exp(x)",
+  "f_exact": "1/(x*log(exp(x)))",
+  "expected": "integral",
+  "strength": "unverified"
+ },
+ {
+  "id": "R-log-435",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 435",
+  "f_sympy": "x*log(2 - 3*x**2)",
+  "rubi_integrand": "x*Log[2 - 3*x^2]",
+  "rubi_antiderivative": "-(x^2/2) - (1/6)*(2 - 3*x^2)*Log[2 - 3*x^2]",
+  "antiderivative": "-x**2/2 - (2 - 3*x**2)*log(2 - 3*x**2)/6",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "+",
+     "2",
+     [
+      "*",
+      "-3",
+      [
+       "^",
+       "x",
+       "2"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "x"
+  ],
+  "tower_desc": "t1 = log(2 - 3*x**2)",
+  "f_exact": "x*log(2 - 3*x**2)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-449",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 449",
+  "f_sympy": "16*x**3*log(x)**2",
+  "rubi_integrand": "16*x^3*Log[x]^2",
+  "rubi_antiderivative": "x^4/2 - 2*x^4*Log[x] + 4*x^4*Log[x]^2",
+  "antiderivative": "4*x**4*log(x)**2 - 2*x**4*log(x) + x**4/2",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "16",
+   [
+    "^",
+    "t1",
+    "2"
+   ],
+   [
+    "^",
+    "x",
+    "3"
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "16*x**3*log(x)**2",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-451",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 451",
+  "f_sympy": "x*log(sqrt(x + 2))",
+  "rubi_integrand": "x*Log[Sqrt[2 + x]]",
+  "rubi_antiderivative": "x/2 - x^2/8 + (1/2)*x^2*Log[Sqrt[2 + x]] - Log[2 + x]",
+  "antiderivative": "x**2*log(sqrt(x + 2))/2 - x**2/8 + x/2 - log(x + 2)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "+",
+     "2",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "1/2",
+   "t1",
+   "x"
+  ],
+  "tower_desc": "t1 = log(x + 2)",
+  "f_exact": "x*log(sqrt(x + 2))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-452",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 452",
+  "f_sympy": "x*log((3*x + 1)**(1/3))",
+  "rubi_integrand": "x*Log[(1 + 3*x)^(1/3)]",
+  "rubi_antiderivative": "x/18 - x^2/12 + (1/2)*x^2*Log[(1 + 3*x)^(1/3)] - (1/54)*Log[1 + 3*x]",
+  "antiderivative": "x**2*log((3*x + 1)**(1/3))/2 - x**2/12 + x/18 - log(3*x + 1)/54",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "+",
+     "1",
+     [
+      "*",
+      "3",
+      "x"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "1/3",
+   "t1",
+   "x"
+  ],
+  "tower_desc": "t1 = log(3*x + 1)",
+  "f_exact": "x*log((3*x + 1)**(1/3))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-453",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 453",
+  "f_sympy": "x*log(x**3 + x)",
+  "rubi_integrand": "x*Log[x + x^3]",
+  "rubi_antiderivative": "-((3*x^2)/4) + (1/2)*Log[1 + x^2] + (1/2)*x^2*Log[x + x^3]",
+  "antiderivative": "x**2*log(x**3 + x)/2 - 3*x**2/4 + log(x**2 + 1)/2",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "+",
+     "x",
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "x"
+  ],
+  "tower_desc": "t1 = log(x**3 + x)",
+  "f_exact": "x*log(x**3 + x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-476",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 476",
+  "f_sympy": "(1 - log(x))/x**2",
+  "rubi_integrand": "(1 - Log[x])/x^2",
+  "rubi_antiderivative": "Log[x]/x",
+  "antiderivative": "log(x)/x",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "x",
+    "-2"
+   ],
+   [
+    "+",
+    "1",
+    [
+     "*",
+     "-1",
+     "t1"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "(1 - log(x))/x**2",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-484",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 484",
+  "f_sympy": "log(x**3 + x)",
+  "rubi_integrand": "Log[x + x^3]",
+  "rubi_antiderivative": "-3*x + 2*ArcTan[x] + x*Log[x + x^3]",
+  "antiderivative": "x*log(x**3 + x) - 3*x + 2*atan(x)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "+",
+     "x",
+     [
+      "^",
+      "x",
+      "3"
+     ]
+    ]
+   ]
+  ],
+  "f": "t1",
+  "tower_desc": "t1 = log(x**3 + x)",
+  "f_exact": "log(x**3 + x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-486",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 486",
+  "f_sympy": "log((5*x - 11)/(76*x + 5))",
+  "rubi_integrand": "Log[(-11 + 5*x)/(5 + 76*x)]",
+  "rubi_antiderivative": "(-(1/5))*(11 - 5*x)*Log[-((11 - 5*x)/(5 + 76*x))] - (861/380)*Log[5 + 76*x]",
+  "antiderivative": "-(11 - 5*x)*log(-(11 - 5*x)/(76*x + 5))/5 - 861*log(76*x + 5)/380",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     [
+      "^",
+      [
+       "+",
+       "5",
+       [
+        "*",
+        "76",
+        "x"
+       ]
+      ],
+      "-1"
+     ],
+     [
+      "+",
+      "-11",
+      [
+       "*",
+       "5",
+       "x"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "f": "t1",
+  "tower_desc": "t1 = log((5*x - 11)/(76*x + 5))",
+  "f_exact": "log((5*x - 11)/(76*x + 5))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-487",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 487",
+  "f_sympy": "log(1/(x + 13))",
+  "rubi_integrand": "Log[1/(13 + x)]",
+  "rubi_antiderivative": "x + (13 + x)*Log[(13 + x)^(-1)]",
+  "antiderivative": "x + (x + 13)*log(1/(x + 13))",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "^",
+     [
+      "+",
+      "13",
+      "x"
+     ],
+     "-1"
+    ]
+   ]
+  ],
+  "f": "t1",
+  "tower_desc": "t1 = log(1/(x + 13))",
+  "f_exact": "log(1/(x + 13))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-488",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 488",
+  "f_sympy": "x*log((x + 1)/x**2)",
+  "rubi_integrand": "x*Log[(1 + x)/x^2]",
+  "rubi_antiderivative": "x/2 + x^2/4 - (1/2)*Log[1 + x] + (1/2)*x^2*Log[(1 + x)/x^2]",
+  "antiderivative": "x**2*log((x + 1)/x**2)/2 + x**2/4 + x/2 - log(x + 1)/2",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     [
+      "^",
+      "x",
+      "-2"
+     ],
+     [
+      "+",
+      "1",
+      "x"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   "x"
+  ],
+  "tower_desc": "t1 = log((x + 1)/x**2)",
+  "f_exact": "x*log((x + 1)/x**2)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-489",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 489",
+  "f_sympy": "x**3*log((5*x + 7)/x**2)",
+  "rubi_integrand": "x^3*Log[(7 + 5*x)/x^2]",
+  "rubi_antiderivative": "(343*x)/500 - (49*x^2)/200 + (7*x^3)/60 + x^4/16 - (2401*Log[7 + 5*x])/2500 + (1/4)*x^4*Log[(7 + 5*x)/x^2]",
+  "antiderivative": "x**4*log((5*x + 7)/x**2)/4 + x**4/16 + 7*x**3/60 - 49*x**2/200 + 343*x/500 - 2401*log(5*x + 7)/2500",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     [
+      "^",
+      "x",
+      "-2"
+     ],
+     [
+      "+",
+      "7",
+      [
+       "*",
+       "5",
+       "x"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "3"
+   ]
+  ],
+  "tower_desc": "t1 = log((5*x + 7)/x**2)",
+  "f_exact": "x**3*log((5*x + 7)/x**2)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-511",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 511",
+  "f_sympy": "1/(x*log(7*x)**2 + x*log(7*x) + x)",
+  "rubi_integrand": "1/(x + x*Log[7*x] + x*Log[7*x]^2)",
+  "rubi_antiderivative": "(2*ArcTan[(1 + 2*Log[7*x])/Sqrt[3]])/Sqrt[3]",
+  "antiderivative": "2*sqrt(3)*atan(sqrt(3)*(2*log(7*x) + 1)/3)/3",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     "7",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    "x",
+    [
+     "*",
+     "t1",
+     "x"
+    ],
+    [
+     "*",
+     "x",
+     [
+      "^",
+      "t1",
+      "2"
+     ]
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = log(7*x)",
+  "f_exact": "1/(x*log(7*x)**2 + x*log(7*x) + x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-513",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 513",
+  "f_sympy": "(log(3*x) - 1)/(x*(log(3*x)**2 - log(3*x) + 1))",
+  "rubi_integrand": "(-1 + Log[3*x])/(x*(1 - Log[3*x] + Log[3*x]^2))",
+  "rubi_antiderivative": "ArcTan[(1 - 2*Log[3*x])/Sqrt[3]]/Sqrt[3] + (1/2)*Log[1 - Log[3*x] + Log[3*x]^2]",
+  "antiderivative": "log(log(3*x)**2 - log(3*x) + 1)/2 + sqrt(3)*atan(sqrt(3)*(1 - 2*log(3*x))/3)/3",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     "3",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "x",
+     [
+      "*",
+      "x",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "-1",
+      "t1",
+      "x"
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "-1",
+    "t1"
+   ]
+  ],
+  "tower_desc": "t1 = log(3*x)",
+  "f_exact": "(log(3*x) - 1)/(x*(log(3*x)**2 - log(3*x) + 1))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-514",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 514",
+  "f_sympy": "(log(3*x)**2 - 1)/(x*log(3*x)**3 + x)",
+  "rubi_integrand": "(-1 + Log[3*x]^2)/(x + x*Log[3*x]^3)",
+  "rubi_antiderivative": "ArcTan[(1 - 2*Log[3*x])/Sqrt[3]]/Sqrt[3] + (1/2)*Log[1 - Log[3*x] + Log[3*x]^2]",
+  "antiderivative": "log(log(3*x)**2 - log(3*x) + 1)/2 + sqrt(3)*atan(sqrt(3)*(1 - 2*log(3*x))/3)/3",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     "3",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "x",
+     [
+      "*",
+      "x",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ],
+     [
+      "*",
+      "-1",
+      "t1",
+      "x"
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "-1",
+    "t1"
+   ]
+  ],
+  "tower_desc": "t1 = log(3*x)",
+  "f_exact": "(log(3*x)**2 - 1)/(x*log(3*x)**3 + x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-515",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 515",
+  "f_sympy": "(log(3*x)**2 - 1)/(x*log(3*x)**2 + x*log(3*x) + x)",
+  "rubi_integrand": "(-1 + Log[3*x]^2)/(x + x*Log[3*x] + x*Log[3*x]^2)",
+  "rubi_antiderivative": "-(Sqrt[3]*ArcTan[(1 + 2*Log[3*x])/Sqrt[3]]) + Log[x] - Log[1 + Log[3*x] + Log[3*x]^2]/2",
+  "antiderivative": "log(x) - log(log(3*x)**2 + log(3*x) + 1)/2 - sqrt(3)*atan(sqrt(3)*(2*log(3*x) + 1)/3)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     "3",
+     "x"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     "x",
+     [
+      "*",
+      "t1",
+      "x"
+     ],
+     [
+      "*",
+      "x",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "-1",
+    [
+     "^",
+     "t1",
+     "2"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(3*x)",
+  "f_exact": "(log(3*x)**2 - 1)/(x*log(3*x)**2 + x*log(3*x) + x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-518",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 518",
+  "f_sympy": "log(1/x)**2/x**5",
+  "rubi_integrand": "Log[1/x]^2/x^5",
+  "rubi_antiderivative": "-(1/(32*x^4)) + Log[1/x]/(8*x^4) - Log[1/x]^2/(4*x^4)",
+  "antiderivative": "-log(1/x)**2/(4*x**4) + log(1/x)/(8*x**4) - 1/(32*x**4)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "^",
+     "x",
+     "-1"
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "t1",
+    "2"
+   ],
+   [
+    "^",
+    "x",
+    "-5"
+   ]
+  ],
+  "tower_desc": "t1 = log(1/x)",
+  "f_exact": "log(1/x)**2/x**5",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-527",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 527",
+  "f_sympy": "log(x)/(x - 1)",
+  "rubi_integrand": "Log[x]/(-1 + x)",
+  "rubi_antiderivative": "-PolyLog[2, 1 - x]",
+  "antiderivative": "-PolyLog(2, 1 - x)",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "-1",
+     "x"
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "log(x)/(x - 1)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-532",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 532",
+  "f_sympy": "log((1 - (x - 1)**2)/((x - 1)**2 + 1))/x**2",
+  "rubi_integrand": "Log[(1 - (-1 + x)^2)/(1 + (-1 + x)^2)]/x^2",
+  "rubi_antiderivative": "-(1/x) + ArcTan[1 - x] - Log[(1 - (1 - x)^2)/(1 + (-1 + x)^2)]/x + (1/2)*Log[2 - x] + Log[x]/2 - (1/2)*Log[2 - 2*x + x^2]",
+  "antiderivative": "log(x)/2 + log(2 - x)/2 - log(x**2 - 2*x + 2)/2 - atan(x - 1) - log((1 - (1 - x)**2)/((x - 1)**2 + 1))/x - 1/x",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     [
+      "^",
+      [
+       "+",
+       "2",
+       [
+        "^",
+        "x",
+        "2"
+       ],
+       [
+        "*",
+        "-2",
+        "x"
+       ]
+      ],
+      "-1"
+     ],
+     [
+      "+",
+      [
+       "*",
+       "-1",
+       [
+        "^",
+        "x",
+        "2"
+       ]
+      ],
+      [
+       "*",
+       "2",
+       "x"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    "x",
+    "-2"
+   ]
+  ],
+  "tower_desc": "t1 = log((1 - (x - 1)**2)/((x - 1)**2 + 1))",
+  "f_exact": "log((1 - (x - 1)**2)/((x - 1)**2 + 1))/x**2",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-534",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 534",
+  "f_sympy": "log(-x/(x + 1))",
+  "rubi_integrand": "Log[-(x/(1 + x))]",
+  "rubi_antiderivative": "x*Log[-(x/(1 + x))] - Log[1 + x]",
+  "antiderivative": "x*log(-x/(x + 1)) - log(x + 1)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     "-1",
+     "x",
+     [
+      "^",
+      [
+       "+",
+       "1",
+       "x"
+      ],
+      "-1"
+     ]
+    ]
+   ]
+  ],
+  "f": "t1",
+  "tower_desc": "t1 = log(-x/(x + 1))",
+  "f_exact": "log(-x/(x + 1))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-535",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 535",
+  "f_sympy": "log((x - 1)/(x + 1))",
+  "rubi_integrand": "Log[(-1 + x)/(1 + x)]",
+  "rubi_antiderivative": "-((1 - x)*Log[-((1 - x)/(1 + x))]) - 2*Log[1 + x]",
+  "antiderivative": "-(1 - x)*log(-(1 - x)/(x + 1)) - 2*log(x + 1)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     [
+      "^",
+      [
+       "+",
+       "1",
+       "x"
+      ],
+      "-1"
+     ],
+     [
+      "+",
+      "-1",
+      "x"
+     ]
+    ]
+   ]
+  ],
+  "f": "t1",
+  "tower_desc": "t1 = log((x - 1)/(x + 1))",
+  "f_exact": "log((x - 1)/(x + 1))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-537",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 537",
+  "f_sympy": "log((1 - x**2)/(x**2 + 1))/(x + 1)**2",
+  "rubi_integrand": "Log[(1 - x^2)/(1 + x^2)]/(1 + x)^2",
+  "rubi_antiderivative": "-(1/(1 + x)) - ArcTan[x] + (1/2)*Log[1 - x^2] - Log[(1 - x^2)/(1 + x^2)]/(1 + x) - (1/2)*Log[1 + x^2]",
+  "antiderivative": "log(1 - x**2)/2 - log(x**2 + 1)/2 - atan(x) - log((1 - x**2)/(x**2 + 1))/(x + 1) - 1/(x + 1)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     [
+      "^",
+      [
+       "+",
+       "1",
+       [
+        "^",
+        "x",
+        "2"
+       ]
+      ],
+      "-1"
+     ],
+     [
+      "+",
+      "1",
+      [
+       "*",
+       "-1",
+       [
+        "^",
+        "x",
+        "2"
+       ]
+      ]
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "x",
+      "2"
+     ],
+     [
+      "*",
+      "2",
+      "x"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log((1 - x**2)/(x**2 + 1))",
+  "f_exact": "log((1 - x**2)/(x**2 + 1))/(x + 1)**2",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-541",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 541",
+  "f_sympy": "log(x**2/(x**2 + 1))/(x**2 + 1)",
+  "rubi_integrand": "Log[x^2/(1 + x^2)]/(1 + x^2)",
+  "rubi_antiderivative": "I*ArcTan[x]^2 - 2*ArcTan[x]*Log[2 - 2/(1 - I*x)] + ArcTan[x]*Log[x^2/(1 + x^2)] + I*PolyLog[2, -1 + 2/(1 - I*x)]",
+  "antiderivative": "I*PolyLog(2, -1 + 2/(-I*x + 1)) + log(x**2/(x**2 + 1))*atan(x) - 2*log(2 - 2/(-I*x + 1))*atan(x) + I*atan(x)**2",
+  "note": "Rubi's answer uses PolyLog",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     [
+      "^",
+      "x",
+      "2"
+     ],
+     [
+      "^",
+      [
+       "+",
+       "1",
+       [
+        "^",
+        "x",
+        "2"
+       ]
+      ],
+      "-1"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "1",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log(x**2/(x**2 + 1))",
+  "f_exact": "log(x**2/(x**2 + 1))/(x**2 + 1)",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-560",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 560",
+  "f_sympy": "x**2/(x + log(x))",
+  "rubi_integrand": "x^2/(x + Log[x])",
+  "rubi_antiderivative": "CannotIntegrate[x^2/(x + Log[x]), x]",
+  "antiderivative": "CannotIntegrate(x**2/(x + log(x)), x)",
+  "note": "Rubi's answer uses CannotIntegrate",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    "x",
+    "2"
+   ],
+   [
+    "^",
+    [
+     "+",
+     "t1",
+     "x"
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "x**2/(x + log(x))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-561",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 561",
+  "f_sympy": "x/(x + log(x))",
+  "rubi_integrand": "x^1/(x + Log[x])",
+  "rubi_antiderivative": "CannotIntegrate[x/(x + Log[x]), x]",
+  "antiderivative": "CannotIntegrate(x/(x + log(x)), x)",
+  "note": "Rubi's answer uses CannotIntegrate",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "x",
+   [
+    "^",
+    [
+     "+",
+     "t1",
+     "x"
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "x/(x + log(x))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-562",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 562",
+  "f_sympy": "1/(x + log(x))",
+  "rubi_integrand": "x^0/(x + Log[x])",
+  "rubi_antiderivative": "CannotIntegrate[1/(x + Log[x]), x]",
+  "antiderivative": "CannotIntegrate(1/(x + log(x)), x)",
+  "note": "Rubi's answer uses CannotIntegrate",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    "t1",
+    "x"
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "1/(x + log(x))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-563",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 563",
+  "f_sympy": "1/(x*(x + log(x)))",
+  "rubi_integrand": "1/(x^1*(x + Log[x]))",
+  "rubi_antiderivative": "CannotIntegrate[1/(x*(x + Log[x])), x]",
+  "antiderivative": "CannotIntegrate(1/(x*(x + log(x))), x)",
+  "note": "Rubi's answer uses CannotIntegrate",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    [
+     "^",
+     "x",
+     "2"
+    ],
+    [
+     "*",
+     "t1",
+     "x"
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "1/(x*(x + log(x)))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-564",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 564",
+  "f_sympy": "1/(x**2*(x + log(x)))",
+  "rubi_integrand": "1/(x^2*(x + Log[x]))",
+  "rubi_antiderivative": "CannotIntegrate[1/(x^2*(x + Log[x])), x]",
+  "antiderivative": "CannotIntegrate(1/(x**2*(x + log(x))), x)",
+  "note": "Rubi's answer uses CannotIntegrate",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "^",
+   [
+    "+",
+    [
+     "^",
+     "x",
+     "3"
+    ],
+    [
+     "*",
+     "t1",
+     [
+      "^",
+      "x",
+      "2"
+     ]
+    ]
+   ],
+   "-1"
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "1/(x**2*(x + log(x)))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-567",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 567",
+  "f_sympy": "log(x)/(4*x*log(x)**2 + x)",
+  "rubi_integrand": "Log[x]/(x + 4*x*Log[x]^2)",
+  "rubi_antiderivative": "Log[1 + 4*Log[x]^2]/8",
+  "antiderivative": "log(4*log(x)**2 + 1)/8",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   "t1",
+   [
+    "^",
+    [
+     "+",
+     "x",
+     [
+      "*",
+      "4",
+      "x",
+      [
+       "^",
+       "t1",
+       "2"
+      ]
+     ]
+    ],
+    "-1"
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "log(x)/(4*x*log(x)**2 + x)",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-570",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 570",
+  "f_sympy": "(1 - log(x))/(x*(x + log(x)))",
+  "rubi_integrand": "(1 - Log[x])/(x*(x + Log[x]))",
+  "rubi_antiderivative": "Log[1 + Log[x]/x]",
+  "antiderivative": "log(1 + log(x)/x)",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     [
+      "^",
+      "x",
+      "2"
+     ],
+     [
+      "*",
+      "t1",
+      "x"
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "1",
+    [
+     "*",
+     "-1",
+     "t1"
+    ]
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "(1 - log(x))/(x*(x + log(x)))",
+  "expected": "integral",
+  "strength": "verified"
+ },
+ {
+  "id": "R-log-571",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 571",
+  "f_sympy": "(x + 1)/((x + log(x))*log(x))",
+  "rubi_integrand": "(1 + x)/(Log[x]*(x + Log[x]))",
+  "rubi_antiderivative": "Log[Log[x]] - Log[x + Log[x]] + LogIntegral[x]",
+  "antiderivative": "-log(x + log(x)) + log(log(x)) + li(x)",
+  "note": "Rubi's answer uses li",
+  "tower": [
+   [
+    "log",
+    "x"
+   ]
+  ],
+  "f": [
+   "*",
+   [
+    "^",
+    [
+     "+",
+     [
+      "^",
+      "t1",
+      "2"
+     ],
+     [
+      "*",
+      "t1",
+      "x"
+     ]
+    ],
+    "-1"
+   ],
+   [
+    "+",
+    "1",
+    "x"
+   ]
+  ],
+  "tower_desc": "t1 = log(x)",
+  "f_exact": "(x + 1)/((x + log(x))*log(x))",
+  "expected": "notElementary",
+  "strength": "presumed"
+ },
+ {
+  "id": "R-log-576",
+  "source": "Rubi test suite, 3.5 Logarithm functions.m, line 576",
+  "f_sympy": "log(sqrt((x + 1)/x))",
+  "rubi_integrand": "Log[Sqrt[(x + 1)/x] + 0]",
+  "rubi_antiderivative": "x*Log[Sqrt[1 + 1/x]] + (1/2)*Log[1 + x]",
+  "antiderivative": "x*log(sqrt(1 + 1/x)) + log(x + 1)/2",
+  "note": "",
+  "tower": [
+   [
+    "log",
+    [
+     "*",
+     [
+      "^",
+      "x",
+      "-1"
+     ],
+     [
+      "+",
+      "1",
+      "x"
+     ]
+    ]
+   ]
+  ],
+  "f": [
+   "*",
+   "1/2",
+   "t1"
+  ],
+  "tower_desc": "t1 = log((x + 1)/x)",
+  "f_exact": "log(sqrt((x + 1)/x))",
+  "expected": "integral",
+  "strength": "verified"
+ }
+]

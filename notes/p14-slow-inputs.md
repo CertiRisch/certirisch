@@ -15,6 +15,8 @@ ADR 0005 task table), not as correctness issues: totality is proved, and every a
 | M4 | P11b status 2 | same tower: `f = ψ` (`Ei(eˣ)`) | `notElementary` | correct; 1064 s interpreted |
 | M5 | P11b status 2 (`slowtests` `mixed-ex2-int`) | `ℚ(x)(eˣ)(log x)(ψ = e^{x²})`: `f = 2x·ψ` | `integral` (`ψ`) | correct; no answer in 1200 s interpreted; **311 s native** |
 | M6 | P11b status 2 (`slowtests` `mixed-ex2-erf`) | same tower: `f = ψ` (erf) | `notElementary` | correct; no answer in 1200 s interpreted; **281 s native** |
+| S-hexp-logx2 | exp/log corpus (`corpus/explog.json`, Phase 3 exit; SymPy test_risch.py line 297) | `ℚ(x)(log x)(e^{x²})`: SymPy's degree-4 integrand in `e^{x²}` | `notElementary` | correct; 209 s **native** (`lake exe expcorpus`; over the first limit of 120 s) |
+| S-issue23948 | exp/log corpus (`corpus/explog.json`, Phase 3 exit; SymPy test_risch.py `test_issue_23948`, log 5 replaced by 2) | `ℚ(x)(log x)(eˣ)(log u)`, `u = −log²x − 2x·log x + eˣ + 2 − x² − x`: SymPy's degree-12 integrand | `integral` (`(x − 3)⁴e^{−2x}·log²u`, checked numerically) | no answer in 600 s **native** (`lake exe expcorpus`; first limit 120 s) |
 
 **Probable cause (C03, C28):** coefficient swell in the combined denominator `θ·(θ − c)` with
 coefficients one level down (the class of v0.5 review M-1; "P10c status 16" defers it to P14). Not
