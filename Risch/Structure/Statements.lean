@@ -240,23 +240,106 @@ theorem spanQ_spec {k m : ℕ} (g : Fin m → Lvl k) (f : Lvl k) :
       apply hyb
       rw [← (key r).mp hr, Matrix.dotProduct_mulVec, hyA, zero_dotProduct]
 
-/-- **S6a.** One step, over a regular tower: `regular` iff the extended tower is regular, and never
-`failed`. (Over an irregular tower the answer says nothing; `checkTower` never asks then.) -/
-theorem stepCheck_spec {k : ℕ} (T : Tower k) (hT : IsRegularTower T) (s : Step k) :
-    (stepCheck T s = .regular ↔ IsRegularTower (T.snoc s)) ∧ stepCheck T s ≠ .failed := sorry
+/-- A new constant refutes regularity. -/
+theorem TowerRelation.not_isRegularTower {n : ℕ} {T : Tower n} (w : TowerRelation T) :
+    ¬ IsRegularTower T := fun hT => by
+  obtain ⟨q, hq⟩ := hT w.a w.deriv_eq
+  exact w.not_rat q hq
 
-/-- **S6.** The check answers `regular` exactly on regular towers. -/
-theorem checkTower_regular_iff {n : ℕ} (T : Tower n) :
-    checkTower T = .regular ↔ IsRegularTower T := sorry
-
-/-- **S7.** The check never fails. -/
-theorem checkTower_ne_failed {n : ℕ} (T : Tower n) : checkTower T ≠ .failed := sorry
+/-- The exp step's radical: `z = ∏ ρⱼ^{N·rⱼ}` is nonzero and `z′/z = N·Σ rⱼwⱼ`. -/
+theorem radProd_denL_spec {n : ℕ} (T : Tower n) (r : Fin n → ℚ) :
+    radProd (fun j => ((denL r : ℚ) * r j).num) T.rad ≠ 0 ∧
+      T.D (radProd (fun j => ((denL r : ℚ) * r j).num) T.rad) /
+        radProd (fun j => ((denL r : ℚ) * r j).num) T.rad = (denL r : Lvl n) * combQ r T.w := by
+  have hρ : ∀ i, T.rad i ≠ 0 := fun i => (Tower.rad_spec T i).1
+  obtain ⟨hz, hlog⟩ := logDeriv_radProd T (fun j => ((denL r : ℚ) * r j).num) T.rad hρ
+  refine ⟨hz, ?_⟩
+  rw [hlog]
+  unfold combQ
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have hw : T.D (T.rad j) / T.rad j = T.w j := by
+    rw [(Tower.rad_spec T j).2, mul_div_cancel_right₀ _ (hρ j)]
+  rw [hw, show ((((denL r : ℚ) * r j).num : ℤ) : Lvl n) = (((denL r : ℚ) * r j : ℚ) : Lvl n) from by
+    rw [← Rat.cast_intCast, denL_mul_num]]
+  push_cast
+  ring
 
 /-- **S6c (v3).** The step logic accepts exactly correct span witnesses, on **any** tower: it
 answers `relation` on `some r` iff `Σ rᵢwᵢ` is the step's target. So a forged `r` gives `failed`
 (rule 9b), never `relation`. -/
 theorem stepFrom_relation_iff {k : ℕ} (T : Tower k) (s : Step k) (r : Fin k → ℚ) :
-    (∃ w, stepFrom T s (some r) = .relation w) ↔ combQ r T.w = stepTarget T s := sorry
+    (∃ w, stepFrom T s (some r) = .relation w) ↔ combQ r T.w = stepTarget T s := by
+  have hDθ : T.D (combQ r T.theta) = combQ r T.w := by
+    rw [D_combQ]
+    exact congrArg (combQ r) (funext fun i => Tower.D_theta T i)
+  cases s with
+  | log u hu =>
+    simp only [stepFrom, stepTarget]
+    split_ifs with h
+    · exact ⟨fun _ => hDθ ▸ h, fun _ => ⟨_, rfl⟩⟩
+    · exact ⟨fun ⟨w, hw⟩ => (nomatch hw), fun h2 => absurd (hDθ.trans h2) h⟩
+  | exp b =>
+    obtain ⟨hz, hlog⟩ := radProd_denL_spec T r
+    have hN : (denL r : Lvl k) ≠ 0 := Nat.cast_ne_zero.mpr (denL_pos r).ne'
+    simp only [stepFrom, stepTarget]
+    split_ifs with h
+    · refine ⟨fun _ => ?_, fun _ => ⟨_, rfl⟩⟩
+      rw [hlog, Int.cast_natCast] at h
+      exact (mul_left_cancel₀ hN h).symm
+    · refine ⟨fun ⟨_, hw⟩ => hw.elim, fun h2 => absurd ?_ h⟩
+      rw [hlog, Int.cast_natCast, h2]
+
+/-- **S6a.** One step, over a regular tower: `regular` iff the extended tower is regular, and never
+`failed`. (Over an irregular tower the answer says nothing; `checkTower` never asks then.) -/
+theorem stepCheck_spec {k : ℕ} (T : Tower k) (hT : IsRegularTower T) (s : Step k) :
+    (stepCheck T s = .regular ↔ IsRegularTower (T.snoc s)) ∧ stepCheck T s ≠ .failed := by
+  have hspan := spanQ_spec T.w (stepTarget T s)
+  unfold stepCheck
+  cases hq : spanQ T.w (stepTarget T s) with
+  | none =>
+    have hno := hspan.2 hq
+    refine ⟨⟨fun _ => ?_, fun _ => rfl⟩, by simp [stepFrom]⟩
+    cases s with
+    | log u hu =>
+      refine (IsRegularTower.snoc_log_iff hT hu).mpr fun v hv => ?_
+      obtain ⟨r, hr⟩ := (logDeriv_isDeriv_iff T hT u).mp ⟨v, hv⟩
+      exact hno r hr.symm
+    | exp b =>
+      refine (IsRegularTower.snoc_exp_iff hT).mpr fun hrad => ?_
+      obtain ⟨r, hr⟩ := (deriv_isLogDerivRadical_iff T hT b).mp hrad
+      exact hno r hr.symm
+  | some r =>
+    obtain ⟨w, hw⟩ := (stepFrom_relation_iff T s r).mpr (hspan.1 r hq)
+    rw [hw]
+    exact ⟨⟨fun h => (nomatch h), fun h => absurd h w.not_isRegularTower⟩, fun h => nomatch h⟩
+
+/-- **S6.** The check answers `regular` exactly on regular towers. -/
+theorem checkTower_regular_iff {n : ℕ} (T : Tower n) :
+    checkTower T = .regular ↔ IsRegularTower T := by
+  induction T with
+  | base => exact ⟨fun _ => IsRegularTower.base, fun _ => rfl⟩
+  | snoc T s ih =>
+    simp only [checkTower]
+    cases hc : checkTower T with
+    | regular => exact (stepCheck_spec T (ih.mp hc) s).1
+    | relation w =>
+      exact ⟨fun h => (nomatch h), fun h => absurd (IsRegularTower.of_snoc h)
+        (fun hT => by rw [ih.mpr hT] at hc; exact nomatch hc)⟩
+    | failed =>
+      exact ⟨fun h => (nomatch h), fun h => absurd (IsRegularTower.of_snoc h)
+        (fun hT => by rw [ih.mpr hT] at hc; exact nomatch hc)⟩
+
+/-- **S7.** The check never fails. -/
+theorem checkTower_ne_failed {n : ℕ} (T : Tower n) : checkTower T ≠ .failed := by
+  induction T with
+  | base => exact fun h => nomatch h
+  | snoc T s ih =>
+    simp only [checkTower]
+    cases hc : checkTower T with
+    | regular => exact (stepCheck_spec T ((checkTower_regular_iff T).mp hc) s).2
+    | relation w => exact fun h => nomatch h
+    | failed => exact absurd hc ih
 
 /-- ADR 0005's `Option`-valued view of the check (S13's signed-off signature). -/
 def TowerCheck.toOption {n : ℕ} {T : Tower n} : TowerCheck T → Option (TowerRelation T)

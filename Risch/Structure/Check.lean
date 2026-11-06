@@ -94,7 +94,13 @@ def radProd {k m : ℕ} (e : Fin m → ℤ) (ρ : Fin m → Lvl k) : Lvl k := �
 
 /-- A polynomial over denominator `1` is reduced (obligation; `sorry` in the draft). -/
 theorem RatFn.ofPoly_isReduced {K : Type} [Field K] [DecidableEq K] (p : Poly K) :
-    (RatFn.ofPoly p).IsReduced := sorry
+    (RatFn.ofPoly p).IsReduced := by
+  refine ⟨?_, ?_⟩
+  · show (1 : Poly K).monic = true
+    rw [CompPoly.CPolynomial.monic_toPoly_iff, CompPoly.CPolynomial.toPoly_one]
+    exact Polynomial.monic_one
+  · show CompPoly.CPolynomial.gcdMonic p 1 = 1
+    exact Poly.gcdMonic_eq_one_of_bezout (u := 0) (v := 1) (by simp)
 
 /-- **The exp witness `tᴺ/z`, built as the polynomial `z⁻¹·Xᴺ`** (review L-2: `Frac` powers
 normalize at every product; building `t¹⁵` at level 3 that way took 229 s, this takes about 6 s). -/
@@ -105,19 +111,52 @@ def expWitness {k : ℕ} (N : ℕ) (z : Lvl k) : Lvl (k + 1) :=
 /-- **S0d.** The witness is `tᴺ/z`. (v3: no `z ≠ 0`. At `z = 0` both sides are `0`: `0⁻¹ = 0`,
 `monomial N 0 = 0`, and `tᴺ/0 = 0`; `#guard`ed below.) -/
 theorem expWitness_eq {k : ℕ} (N : ℕ) (z : Lvl k) :
-    expWitness N z = Lvl.t k ^ N / Lvl.up z := sorry
+    expWitness N z = Lvl.t k ^ N / Lvl.up z := by
+  apply Frac.toRF_injective
+  show (RatFn.ofPoly (CompPoly.CPolynomial.monomial N z⁻¹)).toRatFunc =
+    Frac.toRF ((Frac.X : Frac (Lvl k)) ^ N / Frac.C z)
+  rw [Frac.toRF_div, Frac.toRF_npow, Frac.toRF_X, Frac.toRF_C, RatFn.toRatFunc_def]
+  show algebraMap _ (RatFunc (Lvl k)) (CompPoly.CPolynomial.monomial N z⁻¹).toPoly /
+      algebraMap _ (RatFunc (Lvl k)) (1 : Poly (Lvl k)).toPoly = _
+  rw [CompPoly.CPolynomial.monomial_toPoly, CompPoly.CPolynomial.toPoly_one, map_one, div_one,
+    ← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, RatFunc.algebraMap_C,
+    RatFunc.algebraMap_X, map_inv₀, div_eq_mul_inv, mul_comm]
 
 /-- **S0c.** If `N·b′ = z′/z` one level down, then `tᴺ/z` is a constant of `T.snoc (exp b)`.
 (Used inside `stepFrom`; review L-2. v3: no `z ≠ 0`; at `z = 0` the witness is `0` by S0d.) -/
 theorem D_expWitness_eq_zero {k : ℕ} (T : Tower k) (b : Lvl k) (N : ℕ) (z : Lvl k)
     (h : ((N : ℤ) : Lvl k) * T.D b = T.D z / z) :
-    (T.snoc (.exp b)).D (expWitness N z) = 0 := sorry
+    (T.snoc (.exp b)).D (expWitness N z) = 0 := by
+  rw [expWitness_eq]
+  by_cases hz : z = 0
+  · rw [hz, map_zero, div_zero, map_zero]
+  · have hz' : Lvl.up z ≠ 0 := (map_ne_zero _).mpr hz
+    have hpow : (T.snoc (.exp b)).D (Lvl.t k ^ N) =
+        Lvl.up ((N : Lvl k) * T.D b) * Lvl.t k ^ N := by
+      rw [Derivation.leibniz_pow, Tower.D_exp_t, map_mul, map_natCast, nsmul_eq_mul, smul_eq_mul]
+      rcases N with _ | N
+      · simp
+      · rw [Nat.add_sub_cancel, pow_succ]
+        ring
+    have h' : (N : Lvl k) * T.D b * z = T.D z := by
+      rw [Int.cast_natCast] at h
+      rw [h, div_mul_cancel₀ _ hz]
+    rw [Derivation.leibniz_div, hpow, Tower.D_up, smul_eq_mul, smul_eq_mul, ← h', map_mul,
+      map_mul]
+    field_simp
+    simp only [map_mul]
+    ring
 
 /-- **S0e.** The exp witness is not rational: `tᴺ = up(q·z)` is impossible for `N ≠ 0`
 (transcendence of `t`; `t_zpow_ne_up`, now `private` in `Risch/Tower/RegularIff.lean`, made
 public), and `tᴺ/z ≠ 0` for `z ≠ 0`. This is `stepFrom`'s exp-branch `not_rat` obligation (v3). -/
 theorem expWitness_not_rat {k : ℕ} (N : ℕ) (hN : N ≠ 0) (z : Lvl k) (hz : z ≠ 0) (q : ℚ) :
-    expWitness N z ≠ (q : Lvl (k + 1)) := sorry
+    expWitness N z ≠ (q : Lvl (k + 1)) := by
+  rw [expWitness_eq]
+  intro h
+  have hz' : Lvl.up z ≠ 0 := (map_ne_zero _).mpr hz
+  apply t_zpow_ne_up (m := (N : ℤ)) (by exact_mod_cast hN) ((q : Lvl k) * z)
+  rw [zpow_natCast, map_mul, map_ratCast, ← h, div_mul_cancel₀ _ hz']
 
 /-- **D3.** What a step asks the span: `u′/u` for `log u`, `b′` for `exp b`. -/
 def stepTarget {k : ℕ} (T : Tower k) : Step k → Lvl k
