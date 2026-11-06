@@ -1,15 +1,36 @@
 # ADR 0006: the structure theorems (Bronstein Ch. 9): the tower check, then the `unknown` gap
 
 **Date:** 2026-11-05
-**Status:** **draft v3, for review and sign-off.** v1 was reviewed; v2 has that review's
-resolutions ("Review"); v3 has the lead's 2026-11-06 changes ("Changes in v3"), and has not been
-reviewed. Nothing is signed off. The Lean draft is `~/scratch/adr6/Draft.lean`; it compiles, and
-its 75 `#guard` controls pass. The statements end in `sorry`. Inputs:
+**Status:** **v4. Part A's definitions and statements are signed off (lead, 2026-11-06; "Sign-off"),
+and the Part B spike is approved. Proposed, not signed off: the 9.3.1 timebox** ("Proposed: the
+9.3.1 timebox"). History: v1 and v3 were reviewed ("Review"); v2 and v4 have those reviews'
+resolutions. The Lean draft is `~/scratch/adr6/Draft.lean` (v4); it compiles, and its 83 `#guard`
+controls pass ("Checklist outputs"). The statements end in `sorry`. Inputs:
 - the scoping note `notes/research/structure-theorems-scope.md`, and the raw research-agent report
   it was edited from (`notes/research/structure-theorems-scope-raw.md`, unreviewed);
 - the reviewed descent sketch (`notes/reviews/2026-11-05-structure-descent.md`).
 
-Fresh-context review of v1: see "Review". A review of v3 is to be launched by the lead.
+Reviews: of v1 (sub-agent) and of v3 (top-level session); see "Review".
+
+## Changes in v4 (lead, 2026-11-06, after the v3 review)
+
+Review: `notes/reviews/2026-11-06-adr0006-v3.md` (verbatim, with resolutions).
+- **M-1:** C1/C2's hypothesis is discharged by **`decide +kernel`**, measured to work on 1- and
+  2-level towers (2–21 s, up to 7.1 GB) and to fail at 3 levels; plain `decide` never works. Two
+  follow-ups, **neither part of Part A**: (1) a kernel-cheap certificate for `regular`, e.g. the
+  infeasibility (inconsistency vector) of the span system; (2) whitelisting `native_decide`, which
+  needs its own decision under rule 3.
+- **L-1:** the reason for keeping `hreg` in `risch_correct`/`_logTower` is corrected (A3, Q2): over
+  `ℚ̄` an irregular tower has no realization; over `ℂ` it can. On irregular towers H1 adds nothing
+  beyond H2.
+- **L-2:** the risk section is rewritten ("Estimates", "Risks"). The one-step transfer is
+  prototyped (the reviewer's `proto/Transfer.lean`, kept with attribution: Appendix B). The open
+  risks are the tracked T7/T8, the θ bookkeeping across levels, and the exp step.
+- **L-3:** the p.285 description (Part B) is fixed. The descent review's Ch. 5 offset (+9) has an
+  erratum in that review note. `Valuation.lean`'s citation (Cor. 4.4.2, p.122) is fixed on `main`
+  in its own commit (`5fb3ac3`).
+- **Info:** `hu` dropped from S1 and S2 (I-1). The guard count is 83 throughout (I-2). The D2 row is
+  fixed (I-3).
 
 ## Changes in v3 (lead, 2026-11-06)
 
@@ -86,12 +107,19 @@ The route refactors T7/T8 (`exists_liouville_form_log`, `_exp`) into tracked lem
 has this proof** (descent review I-4). It is the agent's sketch, reviewed, and not yet run in
 Lean.
 
-**Unverified: the transfer is already exercised.** The scoping note (§3) says the cost is mainly
-the model-to-`Lvl` transfer, "which the oracle proofs already exercise". The raw research-agent
-report it comes from read `Risch/Tower/Model*.lean` and `Risch/Exp/Spec/Oracle*.lean` **by
-declaration name only** (raw report §2(a)). No one has checked that those proofs do the transfer
-S1 needs. The lowered estimate for S1 ("Estimates", component 3) rests on this claim. For the
-reviewer.
+**The transfer claim, checked by the v3 review (item 7, L-2).** The scoping note (§3) said the cost
+is mainly the model-to-`Lvl` transfer, "which the oracle proofs already exercise"; v3 marked this
+unverified, because the research agent read those files by declaration name only. The v3 review
+found it **partly true**:
+- **exercised:** the one-step map `Lvl (k+1)` → `RatFunc (Lvl k)` and back (`Frac.toRF`,
+  `toRF_derivation`, `toRF_injective`), `hnc_of_regular`, the `u`-side polynomial lemmas, and S1's
+  induction shape (`expLogDerivCore_no`);
+- **not exercised:** the `v`-side lemmas on `Lvl` (`valuation_le_one_of_eq` with
+  `not_dvd_implicitDeriv_of_*`, `eq_C_mul_X_add_C_of_implicitDeriv_eq_C`,
+  `mem_range_of_deriv_mem_range_of_hyperexp`, used only on models), tracked T7/T8 (they do not
+  exist: T7/T8 forget `v`), and the θ bookkeeping across levels.
+- The reviewer **prototyped the log step's one-step transfer** into T7's hypothesis shape, in about
+  40 lines with the standard axioms only (Appendix B). The exp step was not prototyped.
 
 **A2. The check is exact linear algebra over ℚ, with witnesses (rule 9c).** At step `k + 1`,
 over a level `k` already found regular:
@@ -146,13 +174,17 @@ witnessed `relation`, `failed`; S7 says `failed` never happens).
   | `risch_ne_unknown_of_logTower` | **restated without `hreg`** (H4) |
   | `risch_unknown_sound` | **restated without `hreg`** (H5) |
   | `Exp.risch_unknown_iff` | **restated without `hreg`** (H6). `Test/ExitStatements.lean`'s copy changes with it |
-  | `risch_correct` | **kept** with `hreg`: realizations are built only for regular towers. Re-proved from H1 and `exists_realization` |
-  | `risch_correct_logTower` | **kept** with `hreg`, for the same reason. Re-proved from H1, H4 and `exists_realization` |
+  | `risch_correct` | **kept** with `hreg` (signed off, Q2): its first conjunct asserts realizations over **every** algebraically closed `C`, and over `ℚ̄` an irregular tower has none (a new constant would map into `ℚ̄`, hence be algebraic over `ℚ` in the purely transcendental `Lvl n`, hence rational). Over `ℂ` an irregular tower can have one (v3 review L-1: `log x, log x²` with `t₂ ↦ 2T + π`). Re-proved from H1 and `exists_realization` |
+  | `risch_correct_logTower` | **kept** with `hreg`, for the same reason (signed off, Q2). Re-proved from H1, H4 and `exists_realization` |
   | `Exp.risch_cited_undecided` | **kept** unchanged (it has no `hreg`). Re-proved: `invalidTower ≠ unknown`, then the old proof |
   | `Exp.risch_unknown_local_imp`, `_local_iff` | **kept** unchanged (they already take `hT` and `hreg`). Re-proved through `risch_eq_rischP11a`, which gains `hreg` |
   | `risch_eq_rischP11a` (a lemma) | **gains `hreg`**. Without it, it is false after the switch: on `log x, log x²` (`IsLogBelowExp`), `rischP11a` answers `notElementary` and `risch` answers `invalidTower` |
   | `risch_eq_risch'` (a lemma, `rfl`) | **becomes** H7 (`= risch'` on regular towers); no longer `rfl` |
   | the new H2 (`invalidTower` iff not regular) | new |
+
+  **On irregular towers H1 adds nothing beyond H2** (v3 review L-1): `Holds` of `invalidTower` is
+  `¬ IsRegularTower T`, independent of the realization, so there H1's content is H2's. Over a
+  countable `C` (for example `ℚ̄`), where no such realization exists, H1 is vacuous on them.
 
   Tests that evaluate `risch` now also run `checkTower`. On the kernel examples' 1-level towers,
   `decide +kernel` of `checkTower` took 0.28 s and 0.37 s (review M-1, measured). The exit
@@ -235,8 +267,8 @@ with D3's.
 | id | definition | meaning | sanity tests (draft, `#guard`) |
 |---|---|---|---|
 | D1 | `Tower.theta`, `Tower.rad`, `Tower.w` | per step `i`, lifted to the top: `θᵢ` (`tᵢ` for `log u`, `b` for `exp b`), `ρᵢ` (`u` / `tᵢ`), `wᵢ` (`u′/u` / `b′`); Bronstein (9.6)–(9.7), p.282 | `TL.w 0 = 1/x`, `TE.w 0 = 1`, `θ` values; `D θ₀ = w₀`, `D ρ₀ = w₀ ρ₀` |
-| D2 | `flatQ`, `spanQ`, `combQ` | exact ℚ-span membership in `Lvl k` | `2/x ∈ span{1/x}` (`r = 2`); `1/(x+1)`, `1`, `2x` not in it; `0` in it (`r = 0`); the empty family |
-| D3 | `TowerCheck`, `TowerRelation.up`, `denL`, `radProd`, `expWitness`, `stepTarget`, `stepFrom`, `stepCheck`, `checkTower`, `TowerCheck.toOption`, the instance `TowerCheck.decEqRegular` | the bottom-up check with witnesses. v2: the exp case decides `N·b′ = z′/z` one level down, and builds `t^N/z` as a polynomial (L-2). v3: the step logic `stepFrom` takes the span answer as an argument; `toOption` is ADR 0005's view (A5); the `Decidable (c = .regular)` instance lets C1/C2's hypothesis be discharged by `decide` (not a `Differential` instance) | §"Checklist" item 2; the rule 9b forgeries |
+| D2 | `flatQ`, `spanQ`, `combQ` | exact ℚ-span membership in `Lvl k` | `2/x ∈ span{1/x}` (`r = 2`); `1/(x+1)` and `1` not in it; `2x ∉ span{1}` (`TE.w`); `0 ∈ span{1/x}` (`r = 0`); the empty family (v4: the `2x` entry fixed, v3 review I-3) |
+| D3 | `TowerCheck`, `TowerRelation.up`, `denL`, `radProd`, `expWitness`, `stepTarget`, `stepFrom`, `stepCheck`, `checkTower`, `TowerCheck.toOption`, the instance `TowerCheck.decEqRegular` | the bottom-up check with witnesses. v2: the exp case decides `N·b′ = z′/z` one level down, and builds `t^N/z` as a polynomial (L-2). v3: the step logic `stepFrom` takes the span answer as an argument; `toOption` is ADR 0005's view (A5); the `Decidable (c = .regular)` instance lets C1/C2's hypothesis be discharged by `decide +kernel` on towers of up to 2 levels (v4, review M-1; not a `Differential` instance) | §"Checklist" item 2; the rule 9b forgeries |
 | D4 | `rischV` | `invalidTower` from the check, else `risch` | the path test |
 
 ## Statements for sign-off (Appendix A)
@@ -247,8 +279,8 @@ with D3's.
 | S0c `D_expWitness_eq_zero` | `N·b′ = z′/z` ⇒ `D(expWitness N z) = 0` in `T.snoc (exp b)` (v2; v3: no `z ≠ 0`) | — |
 | S0d `expWitness_eq` | `expWitness N z = t^N/up z` (v2; v3: no `z ≠ 0`) | — |
 | S0e `expWitness_not_rat` | `N ≠ 0`, `z ≠ 0` ⇒ `expWitness N z ≠ q` for every `q ∈ ℚ` (v3; was the unnamed `not_rat` obligation in `stepCheck`) | transcendence of `t` |
-| **S1** `structure_radical` | regular `T`, `N ≠ 0`, `u ≠ 0`, `N·Dv = Du/u` ⇒ `∃ r q, v + Σ rᵢθᵢ = q` | Thm 9.3.1, p.283, with `C = ℚ` |
-| S2 `logDeriv_isDeriv_iff` | regular `T`: `(∃ v, Dv = u′/u) ↔ ∃ r, u′/u = Σ rᵢwᵢ` | Cor. 9.3.1 (i), p.284 |
+| **S1** `structure_radical` | regular `T`, `N ≠ 0`, `N·Dv = Du/u` ⇒ `∃ r q, v + Σ rᵢθᵢ = q` (v4: no `u ≠ 0`; at `u = 0`, `Du/u = 0`) | Thm 9.3.1, p.283, with `C = ℚ` |
+| S2 `logDeriv_isDeriv_iff` | regular `T`: `(∃ v, Dv = u′/u) ↔ ∃ r, u′/u = Σ rᵢwᵢ` (v4: no `u ≠ 0`; at `u = 0` both sides hold) | Cor. 9.3.1 (i), p.284 |
 | S3 `deriv_isLogDerivRadical_iff` | regular `T`: `IsLogDerivRadical (D b) ↔ ∃ r, D b = Σ rᵢwᵢ` | Cor. 9.3.1 (ii), p.284 |
 | S4 `flatQ_spec` | `Σ rⱼvⱼ = 0 ↔` every row is orthogonal to `r` | — |
 | S5 `spanQ_spec` | `some r ⇒ Σ rⱼgⱼ = f`; `none ⇒ ∀ r, Σ rⱼgⱼ ≠ f` | — |
@@ -268,8 +300,16 @@ with D3's.
 
 C1 and C2 are stated on `risch`. At the switch `risch` becomes `rischV`, which equals it under
 their hypothesis (H7), so they carry over unchanged. Their hypothesis is decidable
-(`TowerCheck.decEqRegular`), so a user can discharge it by computation instead of proving
-regularity.
+(`TowerCheck.decEqRegular`). **v4 (review M-1): it is discharged by `decide +kernel`, measured to
+work on 1- and 2-level towers (2–21 s, up to 7.1 GB peak) and to fail on 3-level towers (both tried:
+about 155 s and 31 GB, then "failed to reduce", also under a 60 GB limit, so not a memory cap).
+Plain `decide` never works.** So on deeper towers a user must still prove regularity, or use
+`native_decide` outside `Risch/`. Two follow-ups, **neither part of Part A**:
+1. **A kernel-cheap certificate for `regular`**, e.g. the inconsistency vector of each step's span
+   system (rule 9c table, `spanQ = none` row; v3 review I-5), so the kernel only multiplies and
+   compares (CLAUDE.md, "Kernel-side checks … must not compute gcds").
+2. **Whitelisting `native_decide`** for this hypothesis. It adds the
+   `<decl>._native.native_decide.ax_…` axiom, so it needs its own decision under rule 3.
 
 **Proof obligations inside definitions** (`sorry` in the draft):
 - `stepFrom`'s exp case proves `not_rat` by **S0e** (v3: named, for sign-off). Its proof is
@@ -277,7 +317,7 @@ regularity.
 - `expWitness` needs `RatFn.ofPoly_isReduced` (a polynomial over `1` is reduced; `#guard`ed on
   the polynomials `expWitness` builds, including the zero one).
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1, re-run on draft v3
+## Pre-sign-off checklist (CLAUDE.md), run on draft v1, re-run on drafts v3 and v4
 
 **1. Rule 9c table.** No problem data is supplied anywhere. The witnesses are computed by the run
 and checked. v3 adds `stepFrom`'s span argument and `stepTarget`.
@@ -384,7 +424,11 @@ holds for questions arising from integration, as Bronstein asserts on p.255 with
   - Thm 9.3.1 in a constant-coefficient form then gives one ℚ-system in `m` and the `rᵢ`;
   - then root extraction for the element form.
   - Open points:
-    - the constant-coefficient theorem with root sums (p.285's footnote);
+    - the constant-coefficient theorem with root sums: Thm 9.3.1 is over `C`, and the root sums
+      bring constants beyond `ℚ`; deciding the resulting system needs the projection onto a
+      ℚ-basis of `C` (p.285), whose footnote warns that this "may cause undecidability problems in
+      general" and needs an explicitly computable constant field (v4: description fixed, v3
+      review L-3);
     - whether form (3) suffices at the degree-bound site;
     - the cost: one integration per question, nested per exp level.
 - **B2. Provenance plus Ch. 9.** Prove that every cited `α` is `Dg + Dq/q` with `g`, `q`
@@ -473,7 +517,7 @@ rating (raw §4) where it has one (v3).
 | # | component | lines | weeks | uncertainty (raw report) |
 |---|---|---|---|---|
 | 1 | this sign-off draft (done; v3 pending review) | ~520 | — | low |
-| 3 | S1 by descent: tracked T7/T8, the single-`u` lemma, the `Lvl`↔model transfer | **two estimates**, below | | **medium; "the transfer is the unknown"** |
+| 3 | S1 by descent: tracked T7/T8, the single-`u` lemma, the θ bookkeeping, the exp step, the one-step transfer | **two estimates**, below | | **medium** (raw: "the transfer is the unknown"; v4: the unknowns are the tracked T7/T8, θ bookkeeping and the exp step, see "Risks") |
 | 4 | S2, S3 | 200–500 | 1–2 | low |
 | 5 | S4–S7 (specs of the existing check), the switch, H1–H7, C1/C2, the flips | 400–1,200 | 2–4 | **medium** ("cost of the constant system at depth"; the raw report's 800–1,800 lines included writing the check, now done) |
 | | **Part A: the regularity milestone** | **1,000–2,900** (lowered) / **1,400–3,700** (raw) | **5–11** / **6–13** | |
@@ -487,8 +531,10 @@ rating (raw §4) where it has one (v3).
 - **Lowered: 400–1,200 lines, 2–5 weeks. This number is the main session's** (ADR 0006 drafts
   v1–v2, and the scoping note's §4 after the descent review). The review's I-1 says only that the
   raw figure is "likely high", because T7/T8 already do every model step; it gives no figure. The
-  lowered figure also rests on the claim that the oracle proofs already exercise the transfer,
-  which is **unverified** (A1).
+  lowered figure also rested on the claim that the oracle proofs already exercise the transfer.
+  **v4:** the v3 review found that claim only partly true (A1). It judged the lowered figure
+  "plausible for the transfer plus the induction, but the tracked refactor is unmeasured". The
+  timebox below measures it before either figure is relied on.
 - The Part A subtotals above use each in turn (rows 3–5; row 1 is done).
 
 **Calibration.**
@@ -501,29 +547,106 @@ rating (raw §4) where it has one (v3).
 - Phase 3, estimated at 9–18 months, took about a week of AI-assisted calendar time. So the
   ratio is unstable, as ADR 0005 already noted.
 - A calendar guess for Part A: 1–3 weeks. This is a guess, not a commitment.
-- **The main risk** is the `Lvl`↔model transfer in S1, which no review has prototyped (descent
-  review §6), and whose "already exercised" status is unverified (A1).
 
-## Questions for the lead
+**Risks** (rewritten in v4, after the v3 review's L-2):
+- **Not the main risk any more: the one-step transfer.** The log step's transfer from `Lvl (n+1)` to
+  `RatFunc (Lvl n)`, into exactly T7's hypothesis shape, is prototyped: the v3 reviewer's
+  `proto/Transfer.lean`, about 40 lines, standard axioms only (Appendix B, with attribution). It is
+  the starting point for component 3.
+- **Open risk 1: the tracked T7/T8.** T7/T8 (`exists_liouville_form_log`, `_exp`) return only a
+  Liouville form and forget `v`. S1 needs versions that also say what `v` is (`v = c·t + v₀` at a
+  log step, `v ∈ k` at an exp step). Their proofs compute these values, but on the `MO C m` models
+  over an algebraically closed `C` (`Down.lean`), not on `Lvl`; the `v`-side lemmas have never been
+  applied on `Lvl` through `toRF` (review item 7).
+- **Open risk 2: the θ bookkeeping across levels.** `Tower.theta` under `up`, the reindexed
+  `combQ`, and pulling `v = c·t + v₀` back up a level, so that the induction hypothesis's
+  `Σ rᵢθᵢ` at level `n` becomes part of the sum at level `n+1`.
+- **Open risk 3: the exp step**, not prototyped. Its descent is the corrected one (descent review
+  M-1): `v ∈ k`, `u = w·tᵉ`, and the descended equation `N·D(v − (e/N)·b) = Dw/w`, with the
+  rational `e/N` folded into an element of `k`. It needs the single-`u` lemma (no normal factors of
+  `u`), which is new work.
+- The proposed timebox (next section) is built around these three, exp step first.
 
-1. Sign off D1–D4 and S0–S7 (v3: with S0e, S6b, S6c and the `stepFrom` split of D3). Sign off
-   H1–H7, restating the v1 headlines without `hreg`, at the switch, and C1/C2.
-2. **(v3) A5:** replace ADR 0005's signed-off `checkTower` signature and `checkTower_eq_none_iff`
-   with D3's `checkTower`, S6, S7 and S6b.
-3. Keep `risch_correct` with `hreg`, as A3 proposes (realizations exist only for regular towers)?
-   Or split it into `rischV_sound` plus an existence statement under `hreg`?
-4. Part B: approve the spike as described, to run after this sign-off? (v3: it should also say
-   whether Part B needs Lemma 9.3.1; "What the raw report adds".)
+## Sign-off (lead, 2026-11-06, on v4)
+
+The questions put to the lead in v3, and the answers:
+- **Q1. Signed off: the definitions and statements as in v4.** D1–D4 (including v3's `stepFrom`
+  split of D3, `TowerCheck.toOption` and the `decEqRegular` instance), S0a–S0e, S1–S7, S6b, S6c,
+  and H1–H7 restating the v1 headlines without `hreg` at the switch, with A3's fates. **Including
+  A5:** S6 supersedes ADR 0005's signed-off `checkTower_eq_none_iff` and `checkTower` signature,
+  with S6b kept (the old statement verbatim up to `toOption`, proved from S6 and S7).
+- **Q2. `risch_correct` and `risch_correct_logTower` keep the regularity hypothesis** (reason as
+  corrected in v4: over `ℚ̄` an irregular tower has no realization). **C1 and C2 are signed off**,
+  with v4's text on discharging their hypothesis (`decide +kernel`, up to 2 levels).
+- **Q3. The Part B spike is approved**, to run **after the 9.3.1 descent** (component 3), with the
+  ch9 Part B items ("What the raw report adds") as inputs.
+
+The signed-off text is Appendix A (draft v4). Per CLAUDE.md, any change to these definitions or
+statements needs a new sign-off. Not yet updated (when Part A lands): ADR 0005's references to the
+old stub (A5's list) and lemma-map row RISCH-24.
+
+## Proposed: the 9.3.1 timebox (for sign-off; not signed off)
+
+**What it covers:** component 3, S1 (`structure_radical`) by tower descent, in scratch first. It is
+built around the three open risks ("Risks"), the least known first, with a stop-and-report point
+after each stage. S2–S7 and the switch come after it (A4).
+
+**Budget.** The two estimates for component 3 are 2–5 focused weeks (lowered) and 3–7 (raw), and
+the project's calendar pace has run far ahead of its focused-week estimates (Calibration). Proposed:
+**10 working days of calendar time in total**, split by stage below. At each stage's limit, stop and
+report whatever state it is in.
+
+| stage | what | days | exit criterion (all in `~/scratch/adr6/descent/`, `lake env lean`, exit 0) |
+|---|---|---|---|
+| T0 | **Exp-step prototype** (open risk 3): from S1's hypothesis at an exp step `T.snoc (exp b)` over a regular tower, transfer to `RatFunc (Lvl n)` (as in Appendix B); no normal poles of `v`; no normal factors of `u` (the single-`u` lemma); `v ∈ k` by `mem_range_of_deriv_mem_range_of_hyperexp`; `u = w·tᵉ`; pull back to `Lvl n` | 3 | a lemma `exp_step_descent`: from `N·Dv = Du/u` at level `n+1` (`N ≠ 0`, `T.snoc (exp b)` regular) conclude `∃ v₀ w e, v = up v₀ ∧ N·T.D(v₀ − (e/N)·b) = T.D w / w`, **no `sorry`**, `#print axioms` the standard three |
+| T1 | **Tracked log step** (open risk 1): extend Appendix B through `eq_C_mul_X_add_C_of_implicitDeriv_eq_C`, with `c ∈ ℚ` from regularity below | 2 | `log_step_descent`: `∃ c : ℚ, ∃ v₀ u₀ M, v = Lvl.t n·c + up v₀ ∧ M ≠ 0 ∧ M·T.D v₀ = T.D u₀/u₀`, no `sorry`, standard axioms |
+| T2 | **θ bookkeeping** (open risk 2): `Tower.theta`/`Tower.w` under `snoc` and `up`; `combQ` with `Fin.snoc`; S0a, S0b | 2 | S0a and S0b proved; a lemma `combQ_snoc_theta` splitting the top sum into `up (Σ_{i<n} rᵢθᵢ) + r_n·θ_n`; no `sorry` |
+| T3 | **Base case and the induction**: the base `ℚ(x)` (descent review L-2), then S1 from T0–T2 | 3 | **S1 proved in scratch**, no `sorry`, standard axioms; S1 instances checked as tests (`TL` with `v = t`, `u = x`; an exp-step instance; `N = 2`), and `hT` shown to be needed: on the irregular `T_logx2`, `v = κ²` (`κ = t₂ − 2t₁`), `u = 1`, `N = 1` satisfies the hypothesis, but `κ² ∉ span_ℚ{t₁, t₂, 1}` (`spanQ` answers `none`) |
+
+**Exit criteria for the whole timebox:**
+- **Success:** S1 is proved in scratch from T0–T3 with no `sorry` and only `propext`,
+  `Classical.choice` and `Quot.sound`. Report the line count against both estimates, then move to
+  `Risch/` (small commits, rule 4) and continue with A4's order.
+- **Stop and report early** if: T0 is not done in 3 days (the exp step is then the obstruction; the
+  report names the failing step and whether the route via `Model.lean` or the general Rosenlicht
+  route, scoping note §3, would avoid it); any stage needs a **new definition or a changed
+  signed-off statement** (sign-off first); or the line count passes 1,200 (the lowered estimate's
+  top) before T3.
+- **What the report gives either way:** per stage, done or the obstruction; lines; days used;
+  and a revised estimate for the rest of Part A.
+
+**After it:** the Part B spike (approved, Q3), with the ch9 Part B items as inputs.
 
 ## Review
 
-A fresh-context review of draft v1 (`notes/reviews/2026-11-05-adr0006.md`, verbatim with
+**v3 (2026-11-06):** a fresh-context **top-level** review session
+(`notes/reviews/2026-11-06-adr0006-v3.md`, verbatim with resolutions and a provenance check) found
+no High finding and no counterexample to any S/H/C statement. One Medium (M-1, the `decide` claim
+for C1/C2), three Low (L-1 the realization reason, L-2 the risk placement with a transfer
+prototype, L-3 page descriptions), five Info. Its verdict: D1–D4, S0a–S7, S6b/S6c, H1–H7 and A5
+are right to sign off once M-1's claim is corrected. All resolved in v4.
+
+**v1 (2026-11-05):** a fresh-context review of draft v1 (`notes/reviews/2026-11-05-adr0006.md`, verbatim with
 resolutions) found no High finding. It found **one Medium**: M-1, the switch's full list of
 headlines, now in A3. It also found four Low (L-1 to L-4, all fixed; L-2 by a definition change in
 v2) and five Info. Its verdict: D1–D4 and S0–S7 are right to sign off. It found no counterexample,
 and 33 of its 35 adversarial `#guard`s ran and passed; 2 were not run for cost.
 
 ## Checklist outputs
+
+**Run 2026-11-06 on draft v4** (built against `main` at `5fb3ac3`):
+- `lake env lean ~/scratch/adr6/Draft.lean`: exit 0, 0 errors, 8 min 46 s. All 83 `#guard`s pass;
+  22 `sorry` declarations, as in v3. v4 changes no definition or control: only S1's and S2's `hu`
+  and docstrings.
+- The reviewer's prototype, kept as `~/scratch/adr6/proto/Transfer.lean` (Appendix B):
+  `lake env lean`: exit 0; `log_step_transfer` and `log_step_T7` depend on `propext`,
+  `Classical.choice` and `Quot.sound` only.
+- `~/scratch/adr6/descent/HTNeeded.lean` (for the timebox's T3 criterion): exit 0, 41 s. On the
+  irregular `log x, log x²`, `D(κ²) = 0` and `κ² ∉ span_ℚ{t₁, t₂, 1}`; the control `κ` is in the
+  span with `r = (−2, 1, 0)`. So S1's `hT` is needed.
+- `python3 scripts/check_failure_sites.py notes/decisions/0006-structure-theorems.md --section
+  "Pre-sign-off checklist" --draft ~/scratch/adr6/Draft.lean`: `failure-site check passed (9 rows,
+  draft /home/claude/scratch/adr6/Draft.lean)`.
 
 **Run 2026-11-06 on draft v3** (built against `main` at `8291991`, in `~/scratch/wt-provenance`):
 - `lake env lean ~/scratch/adr6/Draft.lean`: exit 0, 0 errors, 8 min 46 s. **All 83 `#guard`s
@@ -552,18 +675,17 @@ and 33 of its 35 adversarial `#guard`s ran and passed; 2 were not run for cost.
   computation is unchanged by the `stepFrom` split.
 - failure-site check: passed (7 rows).
 
-## Appendix A: the Lean draft v3 (`~/scratch/adr6/Draft.lean`, verbatim)
+## Appendix A: the Lean draft v4 (`~/scratch/adr6/Draft.lean`, verbatim; signed off 2026-11-06)
 
-v1, which the review read, is `~/scratch/adr6/Draft_v1.lean`; v2 is `~/scratch/adr6/Draft_v2.lean`.
-v3 differs from v2 in: D3's split into `stepTarget`/`stepFrom`/`stepCheck`; S0c and S0d without
-`hz`; the new S0e, S6b, S6c, C1, C2, `TowerCheck.toOption` and the `decEqRegular` instance; and the
-controls.
+Earlier versions: `~/scratch/adr6/Draft_v1.lean` (reviewed 2026-11-05), `Draft_v2.lean`,
+`Draft_v3.lean` (reviewed 2026-11-06). v4 differs from v3 only in S1's and S2's `hu` (dropped) and
+in the docstrings of S1, S2, C1 and `TowerCheck.decEqRegular`.
 
 ```lean
 import Risch
 
 /-!
-# ADR 0006 draft v3: the tower-regularity check (Bronstein Ch. 9 by tower descent)
+# ADR 0006 draft v4: the tower-regularity check (Bronstein Ch. 9 by tower descent)
 
 Scratch draft for sign-off. Definitions are executable and tested below. Statements end in
 `sorry`. Nothing here is on `main`.
@@ -757,15 +879,16 @@ theorem Tower.rad_spec {n : ℕ} (T : Tower n) (i : Fin n) :
     T.rad i ≠ 0 ∧ T.D (T.rad i) = T.w i * T.rad i := sorry
 
 /-- **S1 (Thm 9.3.1, p.283, radical form, constants ℚ; by tower descent).** On a regular tower,
-if `N·Dv = Du/u` with `N ≠ 0`, then `v + Σ rᵢθᵢ ∈ ℚ` for some `r ∈ ℚⁿ`. -/
+if `N·Dv = Du/u` with `N ≠ 0`, then `v + Σ rᵢθᵢ ∈ ℚ` for some `r ∈ ℚⁿ`. (v4: no `u ≠ 0`; at
+`u = 0`, `Du/u = 0`, so `v ∈ ℚ` by regularity and `r = 0` works; v3 review I-1.) -/
 theorem structure_radical {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (N : ℤ) (hN : N ≠ 0)
-    (v u : Lvl n) (hu : u ≠ 0) (h : (N : Lvl n) * T.D v = T.D u / u) :
+    (v u : Lvl n) (h : (N : Lvl n) * T.D v = T.D u / u) :
     ∃ (r : Fin n → ℚ) (q : ℚ), v + combQ r T.theta = (q : Lvl n) := sorry
 
 /-- **S2 (Cor. 9.3.1 (i), p.284, on towers).** On a regular tower, `u′/u` is a derivative iff it is
-a ℚ-combination of the `wᵢ`. -/
-theorem logDeriv_isDeriv_iff {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (u : Lvl n)
-    (hu : u ≠ 0) :
+a ℚ-combination of the `wᵢ`. (v4: no `u ≠ 0`; at `u = 0` both sides hold, with `v = 0` and
+`r = 0`; v3 review I-1.) -/
+theorem logDeriv_isDeriv_iff {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (u : Lvl n) :
     (∃ v : Lvl n, T.D v = T.D u / u) ↔ ∃ r : Fin n → ℚ, T.D u / u = combQ r T.w := sorry
 
 /-- **S3 (Cor. 9.3.1 (ii), p.284, on towers).** On a regular tower, `b′` is the logarithmic
@@ -817,7 +940,9 @@ theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
   | relation w => simp [TowerCheck.toOption]
   | failed => exact absurd h hf
 
-/-- `checkTower T = .regular` is decidable, so C1/C2's hypothesis can be discharged by `decide`. -/
+/-- `checkTower T = .regular` is decidable. C1/C2's hypothesis can be discharged by
+`decide +kernel` on towers of up to 2 levels (measured: 2–21 s, up to 7.1 GB); it fails on 3-level
+towers, and plain `decide` never works (v3 review M-1). -/
 instance TowerCheck.decEqRegular {n : ℕ} {T : Tower n} (c : TowerCheck T) :
     Decidable (c = .regular) :=
   match c with
@@ -860,9 +985,10 @@ theorem rischV_eq_risch {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (f : Lvl
 
 end Headlines
 
-/-- **C1 (v3).** `risch_correct` with the computable hypothesis `checkTower T = .regular` in place of
+/-- **C1 (v3).** `risch_correct` with the hypothesis `checkTower T = .regular` in place of
 `IsRegularTower T` (by S6). Stated on `risch`; at the switch `risch` becomes `rischV`, which equals
-it here (H7). -/
+it here (H7). The hypothesis is decided by `decide +kernel` on towers of up to 2 levels only (v4,
+review M-1). -/
 theorem risch_correct_of_check {n : ℕ} (T : Tower n) (hc : checkTower T = .regular) (f : Lvl n)
     (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
     (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
@@ -1087,4 +1213,88 @@ def κ : Lvl 2 := Lvl.t 1 - 2 * Lvl.up t1
 #guard kind (rischV TE (Lvl.t 0 / X)) == "notElementary"                 -- ∫ eˣ/x
 
 end Risch.Adr6Test
+```
+
+## Appendix B: the one-step transfer prototype (by the v3 reviewer)
+
+Written by the fresh-context reviewer of draft v3 (`notes/reviews/2026-11-06-adr0006-v3.md`,
+item 7), as `~/scratch/review-adr6v3/proto/Transfer.lean`. Kept unchanged, with an attribution
+header added, as `~/scratch/adr6/proto/Transfer.lean`: the starting point for component 3 (stages
+T0 and T1 of the timebox). Not signed off and not part of Part A's statements.
+
+```lean
+/- Starting point for the ADR 0006 component-3 work (S1 by descent).
+Written by the fresh-context reviewer of ADR 0006 draft v3 (top-level review session, 2026-11-06;
+report: notes/reviews/2026-11-06-adr0006-v3.md, item 7). Copied unchanged from
+~/scratch/review-adr6v3/proto/Transfer.lean; only this header comment was added. -/
+import Risch
+/-! Review prototype (ADR 0006 v3 review, item 7): the single-step Lvl → RatFunc transfer
+that S1's log step needs, ending in exactly T7's hypothesis shape. -/
+open Risch Risch.Exp Risch.Exp.OracleSpec Polynomial
+open scoped Differential
+
+namespace ReviewProto
+
+local notation "φ" => algebraMap (Lvl _)[X] (RatFunc (Lvl _))
+
+/-- S1's log-step hypothesis `N·Dv = Du/u` at level `n+1`, carried to the model
+`RatFunc (Lvl n)` with Phase 2's monomial derivation, in T7's shape (`A = 0`, one log term). -/
+theorem log_step_transfer {n : ℕ} (T' : Tower n) (u0 : Lvl n) (hu0 : u0 ≠ 0)
+    (N : ℤ) (hN : N ≠ 0) (v u : Lvl (n + 1)) (hu : u ≠ 0)
+    (h : (N : Lvl (n + 1)) * (T'.snoc (.log u0 hu0)).D v = (T'.snoc (.log u0 hu0)).D u / u) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    algebraMap (Lvl n) (RatFunc (Lvl n)) 0 =
+      ∑ _x : Unit, algebraMap (Lvl n) (RatFunc (Lvl n)) ((N : Lvl n)⁻¹) *
+        (monomialDerivation (φ (C (T'.D u0 / u0))) (Frac.toRF (ofL u)) / Frac.toRF (ofL u)) +
+      monomialDerivation (φ (C (T'.D u0 / u0))) (Frac.toRF (ofL (-v))) := by
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  have hD : ∀ f : Lvl (n + 1), Frac.toRF ((T'.snoc (.log u0 hu0)).D f) =
+      monomialDerivation (φ (C (T'.D u0 / u0))) (Frac.toRF (ofL f)) := by
+    intro f
+    show Frac.toRF (Frac.derivation (CompPoly.CPolynomial.C (T'.D u0 / u0)) (ofL f)) = _
+    rw [Frac.toRF_derivation, monomialDerivation_apply, Frac.tpRF_C]
+    rfl
+  have h2 : (N : RatFunc (Lvl n)) * monomialDerivation (φ (C (T'.D u0 / u0)))
+      (Frac.toRF (ofL v)) = monomialDerivation (φ (C (T'.D u0 / u0))) (Frac.toRF (ofL u)) /
+      Frac.toRF (ofL u) := by
+    have h1 : Frac.toRFHom ((N : Frac (Lvl n)) * ofL ((T'.snoc (.log u0 hu0)).D v)) =
+        Frac.toRFHom (ofL ((T'.snoc (.log u0 hu0)).D u) / ofL u) :=
+      congrArg (Frac.toRFHom (K := Lvl n)) h
+    rw [map_mul, map_div₀, map_intCast] at h1
+    rw [← hD, ← hD]
+    exact h1
+  have hu' : Frac.toRF (ofL u) ≠ 0 := toRF_ne_zero' hu
+  have hN' : (N : RatFunc (Lvl n)) ≠ 0 := by exact_mod_cast hN
+  have hneg : Frac.toRF (ofL (-v)) = -Frac.toRF (ofL v) := by
+    show Frac.toRFHom (-v) = -Frac.toRFHom v; exact map_neg _ _
+  rw [Fintype.sum_unique, map_zero, hneg, map_neg, ← h2]
+  simp only [map_intCast, map_inv₀]
+  field_simp
+  ring
+
+/-- The transfer feeds T7 on `Lvl` directly, with `hnc` from regularity. T7's conclusion is
+untracked: it forgets `v` (what S1 needs is the tracked version). -/
+theorem log_step_T7 {n : ℕ} (T' : Tower n) (u0 : Lvl n) (hu0 : u0 ≠ 0)
+    (hreg : IsRegularTower (T'.snoc (.log u0 hu0)))
+    (N : ℤ) (hN : N ≠ 0) (v u : Lvl (n + 1)) (hu : u ≠ 0)
+    (h : (N : Lvl (n + 1)) * (T'.snoc (.log u0 hu0)).D v = (T'.snoc (.log u0 hu0)).D u / u) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    ∃ (ι₀ : Type) (_ : Fintype ι₀) (c₀ : ι₀ → Lvl n) (_ : ∀ x, (c₀ x)′ = 0)
+      (u₀ : ι₀ → Lvl n) (v₀ : Lvl n), (0 : Lvl n) = ∑ x, c₀ x * Differential.logDeriv (u₀ x) + v₀′ := by
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  have hnc := hnc_of_regular T' (.log u0 hu0) hreg (CompPoly.CPolynomial.C (T'.D u0 / u0))
+    (fun f => rfl)
+  rw [CompPoly.CPolynomial.C_toPoly] at hnc
+  have hc : ∀ _x : Unit, ((N : Lvl n)⁻¹)′ = 0 := fun _ => by
+    have hN0 : ((N : Lvl n))′ = 0 := by
+      show T'.D (N : Lvl n) = 0
+      have := T'.D.map_algebraMap N; simp
+    rw [Derivation.leibniz_inv, hN0]; simp
+  exact exists_liouville_form_log (a := T'.D u0 / u0) (b := u0) rfl hnc 0
+    (fun _ => (N : Lvl n)⁻¹) hc (fun _ => Frac.toRF (ofL u)) (Frac.toRF (ofL (-v)))
+    (log_step_transfer T' u0 hu0 N hN v u hu h)
+end ReviewProto
+
+#print axioms ReviewProto.log_step_transfer
+#print axioms ReviewProto.log_step_T7
 ```
