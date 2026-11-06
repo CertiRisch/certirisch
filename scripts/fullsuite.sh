@@ -60,6 +60,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "fullsuite selftest" 1 ./scripts/test_fullsuite.sh
     step "failure-site check selftest" 1 python3 scripts/test_check_failure_sites.py
     step "report extraction selftest" 1 python3 scripts/test_extract_subagent_report.py
+    step "adr6 statements negative control" 1 python3 scripts/test_adr6_statements.py
     step proclimit 1 python3 scripts/test_proclimit.py
     # correctness files in parallel (per-job memory cap), then the timing-sensitive
     # files sequentially; prints FAIL/ERR lines and "tests fail=0|1"
