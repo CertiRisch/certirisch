@@ -828,6 +828,13 @@ headlines, with one helper, `risch_ne_invalidTower` (no branch of `risch'` produ
 
 ### The switch needs two signed-off texts changed (stop trigger; for sign-off)
 
+**Signed off by the lead, 2026-11-06 — text changes at the switch:**
+- **D4:** `rischV`'s regular branch calls **`risch' T f`** (was `risch T f`; text change, value
+  unchanged, since `risch` was `risch'` by `rfl`).
+- **H7:** **`rischV_eq_risch (T) (hT : IsRegularTower T) (f) : rischV T f = risch' T f`** (was
+  `= risch T f`). `Test/Adr6Statements.lean` matches (and the negative control's H7 perturbation
+  follows it).
+
 A3 says that at the switch `risch` becomes `rischV`. Two signed-off texts cannot survive that
 literally:
 1. **D4, `rischV`'s regular branch is `risch T f`.** With `risch := rischV` this is circular. It
@@ -870,6 +877,54 @@ still `risch'`; machine load about 0.9):
 - **Kernel examples** (`Test/Kernel/ExitExamples.lean`, `lake env lean` under `proclimit`, 20 GB):
   exit 0, **84 s, 12.6 GB peak** (the suite's figure is about 85 s and 13 GB). Its towers have one
   level, where the v3 review measured `decide +kernel` of `checkTower` at about 2 s.
+
+### The switch (2026-11-06, `structure-descent` at `da9beb8`, `d31088b`)
+
+**Inventory before the switch** (lead's check 2): every signed-off statement naming `risch` and its
+fate. All are covered by A3: the five A3 headlines (restated without `hreg`); `risch_correct`,
+`risch_correct_logTower` (kept, Q2) and C1/C2; `Exp.risch_cited_undecided` and the local corollary
+(kept, re-proved); `Test/ExitStatements.lean`'s copies of `risch_correct` (kept),
+`risch_unknown_iff` and `risch_unknown_sound` (follow their originals; A3 names only the first);
+`Test/Adr6Statements.lean`'s C1/C2 and H7; the kernel examples (texts unchanged, still true on their
+regular towers). ADR 0005's Appendix L.4 and `Risch/Examples/` name only `risch'` or not `risch`.
+
+**Done:** `risch := rischV` in the new `Risch/Structure/Switch.lean`; D4 and H7 with the signed-off
+text changes; the headlines with A3's fates (every one depends on `propext`, `Classical.choice`,
+`Quot.sound` only); `Risch/P11b/Switch.lean` keeps `risch'_eq_rischP11a` and
+`risch'_ne_unknown_of_logTower`; the two recorded flips; callers lose `hreg` (proofs only:
+`Test/Kernel/ExitExamples.lean`, `Test/LocalIffPositive.lean`, `Test/UnknownIffExample.lean`);
+`Test/StructureCheck.lean`'s guard documenting v1's wrong answer now names the unchecked run
+`risch'` (its answer unchanged), with a new guard that `risch` answers `invalidTower` there.
+`check_lemma_map.py` passes; the statement negative control passes.
+
+**Checks after the switch:**
+- **Kernel examples: pass, 85 s, 12.6 GB** (before: 84 s, 12.6 GB). No slowdown.
+- **Corpus: no answer changed** (all 172 entries, full JSON answers compared); total runtime
+  612.5 s → 618.6 s (**+1.0%**); **no entry slower by more than 10%**.
+- **Full test suite** (`run_tests.py`, before the last fixes): three files failed. Two were fixed
+  (the kernel examples' `hreg` arity, the `StructureCheck` guard); **`Test/P10cProducer.lean` is
+  left failing (below)**.
+
+**Stopped: four unrecorded changed test expectations (rule 14; lead's stop trigger).**
+`Test/P10cProducer.lean`, "The run-level face (v0.5 review L-4): `hreg` is needed for
+`risch_ne_unknown_of_logTower`", runs `risch` on the **irregular** log tower `Tc = ℚ(x)(log 1)`:
+
+| line | input | before | after |
+|---|---|---|---|
+| 221 | `1/t` | `internalError` | `invalidTower` |
+| 222 | `1/(t² − 2)` | `internalError` | `invalidTower` |
+| 224 | `t` (control) | `integral` | `invalidTower` |
+| 225 | `1/x` (control) | `integral` | `invalidTower` |
+
+`invalidTower` is what H2 requires on an irregular tower, and none of the four is an `integral` ↔
+`notElementary` flip. But they are not among the two recorded flips, and two of them replace a
+correct `integral` (the run refuses an invalid descriptor, design note I-4). The file's purpose (to
+show that `hreg` was needed for `risch_ne_unknown_of_logTower`) is also obsolete after the switch,
+since H4 drops `hreg`. **For the lead:** record these four as changed expectations and flip them
+(proposed: keep the file's run-level demonstration by running `risch'` on `Tc`, which still answers
+`internalError`/`integral`, and add guards that `risch` answers `invalidTower`), or decide otherwise.
+
+**Not done (after the decision):** the landing checklist, then the gating review.
 
 ## Review
 
