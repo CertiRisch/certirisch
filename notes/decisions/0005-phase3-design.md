@@ -642,10 +642,10 @@ needed):
   `¬ ∫ 1/log x` (with `log x` the only step; via `li`);
 - no `sorry`; three axioms only.
 
-**Phase 3 exit (proposed).**
-- `v0.4`;
+**Phase 3 exit (proposed).** *Status per item: "Phase 3 exit status" (2026-11-05).*
+- `v0.4`; *done (tags `v0.4-sound`, `v0.5-total`; `risch_correct_logTower`, 2026-11-03)*;
 - `risch_correct` on all regular exp/log towers, including
-  `exists_realization` (P3) (lead, 2026-10-30);
+  `exists_realization` (P3) (lead, 2026-10-30); *done 2026-11-05 (`Risch.risch_correct`)*;
 - the exponential pipeline P11, sound, with `risch_unknown_sound`: every
   `unknown` cites an instance (reached by the run, proved about the run) on
   which the p.253 heuristic fails. *Amended 2026-11-02 (P7.5 §8.4, §9):* the
@@ -654,10 +654,15 @@ needed):
   solution of degree `≤ max(n₀, m)`", with the corollary
   **an unsolvable instance ⇒ `∫ f` not elementary**. The old "iff the instance
   is solvable" is refuted by a permanent control (P7.5 §9, item 4);
+  *Done: P11a and P11b (`risch_unknown_sound`, and `risch_unknown_iff` on every regular tower
+  since 2026-11-05).*
 - per-example theorems through the algorithm: the Gaussian (agreeing with
   H6c), `exp(x)/x`, and `exp(x)(1 + x)` positive. `sin x / x` is optional
   and not in the exit (Q4): it needs `i` in the base;
+  *Done 2026-11-05 by kernel evaluation (`Test/Kernel/ExitExamples.lean`; lead: a recorded
+  exception to ADR 0003 §6, not in CI).*
 - the full corpus has no `internalError`, and every `unknown` is logged.
+  *Done 2026-11-05: `corpus/EXPLOG_TRIAGE.md` (no wrong definite answer either).*
 - **The practical tool (lead, 2026-10-30, option 1).** The headline
   theorems above are about the *reference* algorithm `risch` on `Lvl n`.
   The practical tool is the fast producer (P14) plus the verified checker
@@ -665,6 +670,8 @@ needed):
   `integral` answer it returns passed the checker (*amended 2026-11-02, P7.5 §9:* its negative
   answers are unchecked until the post-exit certificate milestone). Its **completeness is measured on the
   corpus, not proved**. The README keeps the two distinct.
+  *Open, for the lead (2026-11-05): P14 does not exist, and P10c status 16 and CLAUDE.md place it
+  after the exit; the exp/log corpus ran through the reference algorithm, compiled.*
 
 R1 (closing G1) is not an exit requirement.
 
@@ -4356,6 +4363,120 @@ The headlines keep their signed-off statements:
 | `Test/P10cTotality.lean` | same | same | same | as above |
 
 P11a's run `runU` is unchanged (`Test/RunU.lean` still expects `notYetImplemented` there).
+
+## Phase 3 exit status (2026-11-05): the exit items, for the exit review
+
+Lead's message (2026-11-05): four exit items. (1) the exp/log corpus; (2) the per-example theorems
+by kernel evaluation; (3) `risch_correct` and `risch_unknown_iff` without `hT`, both signed off;
+(4) bookkeeping. Branch `phase3-exit`.
+
+**(3) Headlines** (`Risch/P11b/Switch.lean`; signed off 2026-11-05).
+- `risch_correct`: `exists_realization` ∧ `risch_sound` on every regular tower, for any
+  algebraically closed `C` of characteristic 0.
+- `Risch.Exp.risch_unknown_iff` is now `risch'_unknown_iff`: there is no `hT`, and the right side
+  is about `runUW trueOracle` (P11a's `runUWith trueOracle` before). Its one caller
+  (`Test/UnknownIffExample.lean`, a P11a tower) rewrites with `runUW_of_logBelowExp`.
+- Lemma map: row RISCH-80. `scripts/check_lemma_map.py` now requires a `proved` row naming
+  `risch_correct`; its self-test has a new negative control for that.
+
+**(2) Per-example theorems through the algorithm** (`Test/Kernel/ExitExamples.lean`).
+- `risch`'s answers are computed by the kernel (`decide +kernel` on a Boolean test of the answer):
+  - the Gaussian, `notElementary` (`gaussian_risch`);
+  - `eˣ/x`, `notElementary` (`expx_over_x_risch`);
+  - `eˣ(1 + x)`, `integral` with `v = x·eˣ` (`expx_one_plus_x_risch`).
+- From these, `risch_sound` and `integral_holds` give the statements about every realization:
+  `gaussian_not_elementary_by_risch`, `expx_over_x_not_elementary`, `expx_one_plus_x_elementary`.
+  The tower `ℚ(x)(e^{−x²})` is proved regular (`isRegular_Tg`).
+- Plain `rfl` fails at elaboration.
+- Measured (local suite): 17 s and 7.0 GB, 22 s and 7.9 GB, 49 s and 12.5 GB. The whole file
+  takes 83.7 s with a 13.0 GB peak. Axioms: the standard three.
+- **Exception to ADR 0003 §6 (lead, 2026-11-05).** These kernel evaluations run gcds inside the
+  kernel. That is allowed for this file only; checkers and certificates still never compute
+  gcds in the kernel.
+- **Not in CI** (my decision; for review): CI's private runners cannot hold 13 GB. So the file
+  lives in `Test/Kernel/`, outside CI's `Test/*.lean` loop. `scripts/run_tests.py` collects
+  `Test/Kernel/*.lean` too, and runs this file sequentially with a 600 s limit and a 20 GB
+  memory cap (`RSS_MB`). It passed in the full suite.
+
+**(1) The exp/log corpus** (`corpus/explog.json`, `corpus/EXPLOG_TRIAGE.md`).
+- **Generator.** `scripts/make_expcorpus.py` (SymPy 1.14.0) builds each entry's tower with
+  SymPy's `DifferentialExtension`, or uses a tower given by hand. The 168 entries:
+
+  | source | entries |
+  |---|---|
+  | SymPy's `test_risch.py` | 22 |
+  | Rubi's `2.3 Exponential functions.m` and `3.5 Logarithm functions.m` (MIT licence, copied to `corpus/LICENSE-rubi-testsuite.txt`): every parameter-free entry in our class | 129 |
+  | Bronstein, Examples 5.6.2 and 6.1.1 (tutorial Example 11) | 2 |
+  | the three exit examples | 3 |
+  | hand-written edge cases (PLAN.md §6), one of them a known `unknown` input (`Test/UnknownIffExample.lean`) | 12 |
+
+  - 128 inputs are excluded, each with its reason in `corpus/explog_excluded.json`: algebraic
+    or trigonometric extensions, and constants such as `log 2`.
+- **Expected answers.**
+  - SymPy, Bronstein and the exit examples: the answer their source asserts.
+  - Rubi:
+    - `integral` when its antiderivative is elementary (checked numerically);
+    - otherwise `notElementary`, marked **presumed**: a special-function answer is not a proof.
+- **Runner.** The compiled runner `lake exe expcorpus` (`Scripts/ExpCorpus.lean`, a new
+  `lean_exe` target in `lakefile.toml`; no pin changed) runs each entry under
+  `scripts/proclimit.py`: 120 s and 4 GB, then a 600 s pass for the entries that timed out. A
+  timeout is recorded as the entry's outcome.
+- **Cross-check.** SymPy's `risch_integrate`, with a 60 s limit, and an independent numeric check
+  of each `integral` answer that has no root sum.
+- **Result.**
+  - **Outcomes:** 120 `integral`, 46 `notElementary`, 1 `unknown`, 1 timeout.
+  - **No wrong definite answer, no `internalError`.** The one `unknown` (`H-unknown-T4`) cites one
+    question: `j = 1`, `degreeBound`, `α = −1/2`, bound 0. This is the test's `qT4`, proved
+    unsolvable there.
+  - **The timeout:** SymPy's issue-23948 integrand (log over exp over log), with no answer in 600 s.
+    One more entry is slow: `S-hexp-logx2` answered in 207 s, over the first limit. Both are
+    recorded for P14 in `notes/p14-slow-inputs.md`.
+  - **SymPy disagrees on two entries, and is wrong on both** (R-exp-1197, R-exp-1198): it claims
+    `NonElementaryIntegral` for `e^{x+eˣ}` and `e^{x+eˣ+e^{eˣ}}`. Our checked answers `e^{eˣ}` and
+    `e^{e^{eˣ}}` differentiate to the integrands. Every other decided SymPy answer agrees.
+  - **The independent check:** 98 `integral` answers re-checked numerically. The other 22 carry root
+    sums and are checked only by the Lean certificate, which every `integral` answer carries.
+- **Checks found by the corpus**, now permanent controls (rule 9b):
+  - The first run flagged R-exp-1198 as wrong, because the absolute tolerance failed at values
+    near `10^(10^6)`. It also accepted Rubi's `0/0` antiderivative for R-log-299, because
+    `abs(nan) > tol` is false.
+  - Both checks now use a relative tolerance at 60 digits and reject NaN and infinity.
+  - The generator's self-test has 9 cases (7 forgeries, 2 honest). The runner's has 15 controls:
+    forged `v`, a degenerate `v = 0`, a doubled log coefficient, a dropped log term, the wrong
+    tower, and misclassified answers.
+- **Reproducibility.** The generator fixes `PYTHONHASHSEED`. Even so, one entry (R-exp-1162)
+  still varies between `eˣ` and `e^{−x}` as its generator, so the committed `explog.json` is the
+  reference input of the results.
+
+**(4) Bookkeeping.** The checks behind every tick are listed in PLAN.md:
+- the full suite on `phase3-exit` passed: build; no `sorry`; axiom audit, 5589 declarations;
+  `tests fail=0`;
+- `#check` passes for every name cited;
+- the lemma map passes: 136 `proved` rows, 22 headlines.
+
+| PLAN.md Phase 3 box | ticked by |
+|---|---|
+| polynomial part | `Risch.Rde.ipp_next`, `Risch.Rde.ipp_no`, `Risch.P11b.ippLoop3_spec`, `Risch.Exp.intExp_spec` |
+| residue criterion, log part | `Risch.residue_criterion`, `Risch.rothsteinTrager_monomial`, `Risch.reduced_integral_form` |
+| RDE, exponential case | `Risch.Exp.rdeExp_spec`, `Risch.Exp.specialDenomExp_sound`, `Risch.Exp.cancelExpStage_spec`, `Risch.P11b.rdeFromParam_sol` |
+| limited integration, degree bounds | `Risch.Run.limitedIntegrateX_no`, `Risch.Rde.limIntBound_sound`, `Risch.Rde.boundBase_sound` |
+| top level, termination | `Risch.risch` (a Lean definition), `Risch.risch_ne_internal` |
+| three-way result | `Risch.risch_sound`, `Risch.risch_correct` |
+| `unknown` impossible for the advertised class | `Risch.risch_ne_unknown_of_logTower`; with exponentials, `unknown` is allowed only as the heuristic's failure (`risch_unknown_sound`, `risch_unknown_iff`) |
+| exp/log corpus | item (1) |
+
+**Open, for the exit review:**
+- **The "practical tool" item** of the proposed exit list (P14 with the verified checker; P13
+  runs the corpus through it). P14 does not exist, and P10c status 16 and CLAUDE.md place it
+  after the exit. Either the item moves after the exit, or the exit waits for P14.
+- **Stale lemma-map rows,** listed here and not changed:
+  - RISCH-2, `todo (P11)`: the hyperexponential polynomial part, now `Risch.Exp.intExp_spec`;
+  - RISCH-5, `partial`: the exponential RDE;
+  - RISCH-8: still says that exp steps answer `notYetImplemented`;
+  - RISCH-11: planned `risch_total`;
+  - there are no rows for P11b's lemmas.
+- **The paper draft** (a Phase 2 exit criterion) does not exist (`notes/paper-notes.md` holds
+  notes only).
 
 ## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
 
