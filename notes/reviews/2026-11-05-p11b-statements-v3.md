@@ -331,3 +331,21 @@ Other items from §3:
 - The unverified citations (p.219, p.223, p.231, p.234, p.241, and the theorems listed) were
   checked by the main session when the bodies were written (ADR 0005 "P11b status 1–3"). The
   review did not re-check them.
+
+## Provenance check (2026-11-06)
+
+The reviewer's file write was refused, so the copy above was taken from its final message (rule
+10). Checked against the agent's transcript with the extraction script:
+
+```text
+$ python3 scripts/extract_subagent_report.py ~/.claude/projects/-home-claude-risch/dd3185ad-…/subagents/agent-acc3e7bca7344d5a0.jsonl --compare <this note>
+<this note> lines 60-307 (248 lines): identical to the agent's final message
+```
+
+- **Full report, not a summary.** The transcript has exactly one `SubagentHandback`, delivered,
+  right after the refused `Write` of `REPORT.md`; the copy is that message, line for line.
+- `~/scratch/review-p11b-stmts/REPORT.md` is the same text (checked with `cmp`).
+- **One later message, not part of the report.** After the handback the agent answered three
+  late background-task notifications with a 532-character text: E6 had no result (it killed its
+  own run by PID after 45 minutes), none of its findings change, and the main session should save
+  the report. It is not in the copy above, correctly; the script reports it as a warning.

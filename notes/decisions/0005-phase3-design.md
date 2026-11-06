@@ -4511,6 +4511,41 @@ The lead's decisions on "Phase 3 exit status". Branch `exit-review-fixes`.
     says the report is probably not worth filing as a bug. At most it proposes a regression test
     for the nested case, which master's tests do not cover.
 
+## Phase 3 exit review (2026-11-05): resolutions
+
+Review: `notes/reviews/2026-11-05-phase3-exit.md` (no High finding). The lead's decisions:
+fix M-1, L-1, L-3, L-4, I-1 and I-3; L-2 is optional. Branch `phase3-review`.
+- **M-1, the README.** It now has:
+  - the Phase 3 status (the headlines and their hypotheses), and v1 done in the scope table;
+  - the three answers, with `unknown` on exp towers (the §7.3 heuristic's failure, cited
+    questions, the iff);
+  - the base field `ℚ(x)` (I-2);
+  - running times on exp and mixed towers, with a link to `notes/p14-slow-inputs.md`;
+  - regularity assumed until the tower check, negative certificates and P14 after the exit;
+  - the corpus and the SymPy findings.
+- **L-1.** The generator now writes hyperbolic functions with `exp`. Exactly the four inputs
+  enter, and they answer as the review found:
+  - R-log-403 and R-log-408: `notElementary`;
+  - R-log-423 and R-exp-1128: `integral`.
+
+  SymPy 1.14.0 is wrong on R-log-423 too: `parametric_log_deriv_heu(−1, −1)` returns "no", the
+  same cause as R-exp-1197/1198. The corpus now has 172 entries; still no wrong definite answer
+  and no `internalError`.
+- **I-3.** `tower_desc` is computed from our own tower tree, so `t_k` is level `k`.
+  `--keep-existing` keeps the committed entries.
+- **L-3.** `Test/ExitStatements.lean` holds the verbatim signed-off texts of `risch_correct`, the
+  promoted `risch_unknown_iff` and the new `risch_unknown_sound`, each proved by its repository
+  lemma. Check 3b covers this file (`Test/*Statements.lean`). `risch_unknown_sound` had no
+  `proved` row; it is now named in RISCH-80.
+- **I-1, a statement change, signed off.** `risch_unknown_sound` drops P11a's unused
+  `hT : T.IsLogBelowExp`. The proof is unchanged (`risch'_unknown_sound`). The one caller,
+  `Test/UnknownIffExample.lean`'s `int_not_elementary`, no longer passes `trivial`. No test
+  expectation changes.
+- **L-4.** M-C-int (868 s native) is in `notes/p14-slow-inputs.md`.
+- **L-2 (optional): attempted, not done.** A `decide +kernel` evaluation of the `unknown` answer
+  on `T4` got stuck at the `match` on `risch T4 ψ` (397 s, 31 GB peak). The `unknown` example
+  stays a `#guard` evaluation.
+
 ## P11a review (2026-11-05): resolutions; retroactive checklist on `PLDQ.Good` (L-2)
 
 Review: `notes/reviews/2026-11-05-p11a.md`. Lead's decisions: M-1 cheap candidates; M-2 recorded

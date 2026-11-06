@@ -115,6 +115,9 @@ assumption explicit. Citations use the printed page numbers of the edition liste
 
   The exp/log corpus found both (`corpus/EXPLOG_TRIAGE.md`, R-exp-1197 and R-exp-1198, from Rubi's
   test suite). Our answers are checked certificates.
+  - **A third instance** came with the hyperbolic inputs added after the exit review (L-1):
+    `∫ log(cosh²x)·sinh x = cosh x·log(cosh²x) − 2 cosh x` (R-log-423, written with `eˣ`). The
+    cause is the same, at `α = η = −1` (`m = 1`).
   - **The cause is one defect.** `parametric_log_deriv_heu` returns `None` ("proven no solution")
     when Bronstein's heuristic *fails*, i.e. when the residue equations are vacuous because
     `z ∈ k` (p.253). On `α = −1`, `η = 1` over `ℚ(x)` this loses Bronstein's Example 6.2.1

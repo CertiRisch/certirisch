@@ -19,6 +19,7 @@ lake env lean path/to/File.lean     # check a single file
 scripts/check_axioms.sh             # axiom audit
 python3 scripts/check_imports.py    # every Risch/*.lean imported from Risch.lean
 python3 scripts/check_lemma_map.py  # every `proved` lemma-map row names audited declarations
+python3 scripts/extract_subagent_report.py <agent-…jsonl> --compare <note>  # sub-agent report copy (rule 10)
 scripts/fullsuite.sh                # full local suite (JOBS=N for the parallel test phase)
 python3 scripts/run_tests.py        # just the Test/*.lean files: parallel, then timing-sensitive ones
 ```
@@ -91,6 +92,16 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     REPORT.md there, as well as printing it. The main session then
     copies the report verbatim into notes/reviews/, adding how each
     finding was resolved.
+    - **Reviews that gate a sign-off or a release run as top-level
+      sessions**, briefed by the lead, and write their own REPORT.md.
+      (The harness refuses report files from sub-agents: 2026-11-04/05,
+      six of six refused.)
+    - **Sub-agent reviewers are for lighter checks only.** Their report
+      is their final message (the `SubagentHandback` message). The main
+      session saves it with `scripts/extract_subagent_report.py
+      <transcript> -o ~/scratch/review-<topic>/REPORT.md`, copies it
+      into the note unchanged (preamble lines included), and records in
+      the note the output of `--compare <note>` (identical, or the diff).
 11. Never use pkill or killall with a pattern. Kill processes only by
     PID, and only processes this session started: this is a personal
     machine that also runs the owner's workloads (Ollama, Lean jobs), and
@@ -261,9 +272,10 @@ Pointers only; the ADRs and `PLAN.md` hold the decisions and the history.
   on every regular tower (`risch_ne_internal`: never `notYetImplemented` or `internalError`).
 - **Phase 3 exit items done** (2026-11-05, ADR 0005 "Phase 3 exit status"): `risch_correct`,
   the per-example kernel theorems (`Test/Kernel/`, not in CI), the exp/log corpus
-  (`corpus/EXPLOG_TRIAGE.md`). The exit review is pending; the "practical tool" item moved
-  after the exit with P14 (lead, 2026-11-05).
-- **Next:** the Phase 3 exit review. Then the Ch. 9 structure-theorem milestone
+  (`corpus/EXPLOG_TRIAGE.md`). Exit review done (`notes/reviews/2026-11-05-phase3-exit.md`);
+  tag `v1.0` once CI is green on the merge. The "practical tool" item moved after the exit with
+  P14 (lead, 2026-11-05).
+- **Next:** the Ch. 9 structure-theorem milestone
   (`notes/research/structure-theorems-scope.md`), and P14, the fast producer for slow inputs
   (`notes/p14-slow-inputs.md`). The algebraic case is at the scoping stage
   (`notes/research/algebraic-case-bronstein-1990.md`).

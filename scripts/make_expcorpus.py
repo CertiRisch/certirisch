@@ -49,8 +49,8 @@ import resource
 import sys
 from pathlib import Path
 
-from sympy import (Add, Float, Integer, Mul, Pow, Rational, Symbol, cancel, diff, exp, log,
-                   nsimplify, sympify)
+from sympy import (Add, Float, Integer, Mul, Pow, Rational, Symbol, cancel, coth, cosh, csch,
+                   diff, exp, log, nsimplify, sech, sinh, sympify, tanh)
 from sympy.integrals.risch import DifferentialExtension
 from sympy.parsing.mathematica import parse_mathematica
 
@@ -134,6 +134,16 @@ def tree_expr(j, gens):
     if op == "^":
         return tree_expr(args[0], gens) ** int(args[1])
     raise Reject(f"bad tree {j}")
+
+
+def tower_desc(tower):
+    """`t1 = exp(x); t2 = log(...)`, in our names (t_k is the generator of level k)."""
+    gens = [Symbol(f"t{k + 1}") for k in range(len(tower))]
+    return "; ".join(f"t{k + 1} = {kind}({tree_expr(e, gens)})"
+                     for k, (kind, e) in enumerate(tower))
+
+
+HYPERBOLIC = (sinh, cosh, tanh, coth, sech, csch)
 
 
 def close(a, b, pts=(Rational(37, 100), Rational(13, 10), Rational(271, 100))):
@@ -330,7 +340,8 @@ def hand_entries():
 
 
 ELEMENTARY = {"exp", "log", "atan", "atanh", "asin", "acos", "asinh", "acosh", "acot", "acoth",
-              "sin", "cos", "tan", "sinh", "cosh", "tanh", "Abs"}
+              "sin", "cos", "tan", "sinh", "cosh", "tanh", "coth", "sech", "csch", "asec", "acsc",
+              "asech", "acsch", "sec", "csc", "cot", "Abs"}
 
 
 def split_top(s):
@@ -397,6 +408,12 @@ def finish(entry):
     """Child-process work for one entry: convert, and check the expected answer."""
     f = sympify(entry["f_sympy"], locals={"x": x})
     f, had_float = rational_floats(f)
+    if f.has(*HYPERBOLIC):
+        # in the exp/log class once written with e^x (review L-1); SymPy's tower builder
+        # does not do this rewrite itself
+        f = f.rewrite(exp)
+        entry["note"] = (entry["note"] + "; " if entry["note"] else "") + \
+            "hyperbolic functions written with exp"
     if had_float:
         entry["note"] = (entry["note"] + "; " if entry["note"] else "") + "floats written as fractions"
     if "tower" in entry:
@@ -405,11 +422,10 @@ def finish(entry):
             a = tree_expr(e, gens)
             gens.append(exp(a) if kind == "exp" else log(a))
         f = tree_expr(entry["f"], gens)
-        entry.update(tower_desc="; ".join(f"t{k + 1} = {g}" for k, g in enumerate(gens)),
-                     f_exact=str(f))
+        entry.update(tower_desc=tower_desc(entry["tower"]), f_exact=str(f))
     else:
-        tower, ftree, desc, _ = convert(f)
-        entry.update(tower=tower, f=ftree, tower_desc=desc, f_exact=str(f))
+        tower, ftree, _, _ = convert(f)
+        entry.update(tower=tower, f=ftree, tower_desc=tower_desc(tower), f_exact=str(f))
     if "rubi_antiderivative" in entry:
         F = sympify(entry["antiderivative"], locals={"x": x})
         exp_, strength, special = rubi_expected(F)
@@ -450,14 +466,27 @@ def selftest():
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit("usage: make_expcorpus.py RUBI_DIR")
+    keep = "--keep-existing" in sys.argv
+    args = [a for a in sys.argv[1:] if a != "--keep-existing"]
+    if len(args) != 1:
+        sys.exit("usage: make_expcorpus.py [--keep-existing] RUBI_DIR")
+    sys.argv = [sys.argv[0]] + args
+    old = {}
+    if keep:
+        # entries already in corpus/explog.json are kept as committed (one entry's generator
+        # varies between runs, see below); only `tower_desc` is recomputed, from the tower
+        old = {e["id"]: e for e in json.loads((ROOT / "corpus" / "explog.json").read_text())}
     if not selftest():
         sys.exit("selftest failed")
     print("selftest: antiderivative check controls ok", file=sys.stderr)
     cands = exit_entries() + hand_entries() + bronstein_entries() + sympy_entries() + rubi_entries(sys.argv[1])
     corpus, excluded = [], []
     for e in cands:
+        if e["id"] in old:
+            o = old[e["id"]]
+            o["tower_desc"] = tower_desc(o["tower"])
+            corpus.append(o)
+            continue
         st, res = limited(finish, e)
         if st == "ok":
             corpus.append(res)
