@@ -8,6 +8,9 @@ Page numbers are Bronstein's printed pages. The PDF page is the printed page + 9
 and + 8 in Ch. 9 (checked: PDF 184 = p.175, PDF 264 = p.255, PDF 291 = p.283). Anything not
 checked against a source is marked *unverified*.
 
+The agent's raw report, unreviewed and unedited, is
+[`structure-theorems-scope-raw.md`](structure-theorems-scope-raw.md).
+
 The milestone serves two routes (PLAN: pre-exit decision (b), P7's route R):
 - deciding regularity of a tower, i.e. new constants or algebraic dependence when a log or exp is
   adjoined. This closes the irregular-tower caveat, `Test/IrregularTower.lean`;
