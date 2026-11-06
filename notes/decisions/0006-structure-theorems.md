@@ -598,7 +598,12 @@ statements needs a new sign-off.
 - A4 steps 6–7: the switch (A3's fates), the two rule 14 flips, and the corpus `checkTower` run.
 - **README update** (lead, 2026-11-06): regularity is no longer assumed; `risch` answers
   `invalidTower` (with the new constant) on an irregular tower; performance as measured at the
-  switch (corpus runtimes before and after, kernel examples).
+  switch (corpus runtimes before and after, kernel examples). **What `invalidTower` means for
+  users:** the whole input is refused on an irregular tower, even when the integrand does not use
+  the faulty step (e.g. `∫ 1/x` over `ℚ(x)(log 1)`). **How to fix it:** the witness (a new constant
+  `a`, with `a′ = 0` and `a ∉ ℚ`) identifies the faulty step, the first one at which the check
+  found a relation; remove that step or rewrite it (e.g. `log x²` as `2·log x`, `exp(x/2)` as a
+  new generator `e^{x/2}` with `eˣ` expressed through it).
 - **Refactor T8** (`exists_liouville_form_exp`, `Risch/Monomial/Liouville.lean`) onto
   `mem_range_of_liouville_eq_exp` (`Risch/Structure/ExpModel.lean`, T0), removing the duplicated
   ~60 lines of its proof (lead, 2026-11-06, after T0).
@@ -924,7 +929,24 @@ since H4 drops `hreg`. **For the lead:** record these four as changed expectatio
 (proposed: keep the file's run-level demonstration by running `risch'` on `Tc`, which still answers
 `internalError`/`integral`, and add guards that `risch` answers `invalidTower`), or decide otherwise.
 
-**Not done (after the decision):** the landing checklist, then the gating review.
+**Decided by the lead (2026-11-06), done in `a1243ae`:** the file's demonstration moves to the
+unchecked run `risch'` (its old answers kept), and new guards check that `risch` answers
+`invalidTower` on `Tc` for all four inputs.
+
+**Changed test expectations at the switch (rule 14), complete list.** None is an `integral` ↔
+`notElementary` flip.
+
+| test | input | old answer (`risch`) | new answer (`risch`) | note |
+|---|---|---|---|---|
+| `Test/IrregularTower.lean`, last `#guard` | `κ/(x+1)` on `log x, log x²` | `notElementary` (wrong) | `invalidTower` | recorded before the switch (A4) |
+| `Scripts/SlowTests.lean`, `irregular` | the same | `notElementary` (wrong) | `invalidTower` | recorded before the switch (A4) |
+| `Test/P10cProducer.lean` | `1/t` on `ℚ(x)(log 1)` | `internalError` | `invalidTower` | **H3's improvement:** `risch_ne_internal` now holds on every tower |
+| `Test/P10cProducer.lean` | `1/(t² − 2)` on `ℚ(x)(log 1)` | `internalError` | `invalidTower` | **H3's improvement**, likewise |
+| `Test/P10cProducer.lean` | `t` on `ℚ(x)(log 1)` (control) | `integral` | `invalidTower` | a correct answer replaced: the whole input is refused on an irregular tower (I-4) |
+| `Test/P10cProducer.lean` | `1/x` on `ℚ(x)(log 1)` (control) | `integral` | `invalidTower` | likewise, although `1/x` does not use the faulty step |
+
+The unchecked run `risch'` keeps all six old answers (the guards on it remain). `StructureCheck`'s
+guard documenting v1's wrong answer moved to `risch'` the same way (no answer changed).
 
 ## Review
 
