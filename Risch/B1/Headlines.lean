@@ -243,4 +243,16 @@ theorem rischW_unknown_iff {n : ℕ} (T : Tower n) (f : Lvl n)
       ∃ v logs roots, runUW trueOracle T f = .int v logs roots :=
   runUW_trueOracle_int_iff T (isRegularTower_of_rischW_unknown _h) f ρ
 
+/-- **H-B11** (`Exp.risch_unknown_local_imp`, text unchanged: as amended by ADR 0006's I-1, without
+`hreg`). **Proved here from S6** (`combFam_correct`): `runUW_of_logBelowExp` is generic in the
+oracle, so on P11a towers `runUW combFam` is `runUWith combFam`, and `runUWith_local_imp` takes
+any `OracleCorrect` family. -/
+theorem rischW_unknown_local_imp {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : rischW T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) → ∃ q ∈ qs, q.Good := by
+  obtain ⟨hreg, hr⟩ := rischW_unknown_runUW h
+  exact runUWith_local_imp combFam combFam_correct.toOracleCorrect T hT hreg f qs
+    (by rw [← runUW_of_logBelowExp combFam T hT f]; exact hr) ρ
+
 end Risch.B1
