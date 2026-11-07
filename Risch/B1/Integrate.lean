@@ -19,4 +19,13 @@ inductive IntOut {n : ℕ} (T : Tower n) (f : Lvl n) where
   | no
   | other
 
+/-- **D2.** Integrate with a given oracle family (`runUW`), the certificate checked as in
+`risch'`. -/
+def integrateWith (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n) : IntOut T f :=
+  match runUW orc T f with
+  | .int v logs roots =>
+    if checkTowerIntegral T f (certOf v logs roots) = true then .int (certOf v logs roots) else .other
+  | .no => .no
+  | _ => .other
+
 end Risch.B1
