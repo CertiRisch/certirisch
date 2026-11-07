@@ -6,6 +6,7 @@ import Risch.B1.Recursion
 import Risch.B1.Comb
 import Risch.B1.NoRoot
 import Risch.B1.Run
+import Risch.B1.Headlines
 import Risch.Certificate.Checker
 import Risch.Certificate.Kronecker
 import Risch.DifferentialAlgebra.Basic
