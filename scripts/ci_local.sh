@@ -26,8 +26,12 @@
 #                  fresh GitHub runner. Default 0: both are kept in $CI_LOCAL_DIR/cache and
 #                  mounted read-write. The build itself is always fresh (.lake is in the clone).
 #   CI_LOCAL_KEEP  1: keep the clone (with its .lake, several GB) after the run. Default 0.
-#   CI_LOCAL_NO_RECORD  1: don't write notes/ci-runs (used by scripts/test_ci_local.sh).
+#   CI_LOCAL_RECORD_DIR  where records go (default notes/ci-runs of this checkout; the self-test
+#                  scripts/test_ci_local.sh points it at a scratch directory).
 set -u
+# The body is one function, read whole before it runs: editing or checking out this file while
+# a run is in progress (hours) cannot change what the run executes (bash reads scripts lazily).
+main() {
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 MEM=${CI_LOCAL_MEM:-90g}
@@ -109,13 +113,16 @@ kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
 
 # the container exits 0 or 1 (run_steps.py); anything else is a setup failure (image, podman, OOM)
 # (137: killed, e.g. by the memory cap; the step that was running then has no row)
-if [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ]; then result="passed"
+notpassed=$(awk -F'\t' 'NR > 1 && $3 != "passed"' "$OUT/steps.tsv" 2>/dev/null | wc -l)
+if [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ]; then result="passed"
 elif [ "$rc" -eq 1 ] && [ -s "$OUT/steps.tsv" ]; then result="FAILED"
 else
   echo "ci_local: container exit $rc; see $LOG" >&2
   result="ERROR (container exit $rc$([ "$rc" -eq 137 ] && echo ': killed, e.g. by the memory cap'))"
   rc=2
-  [ -s "$OUT/steps.tsv" ] || printf 'n\tname\tstatus\trc\tsecs\n' >"$OUT/steps.tsv"
+  # rows of the steps that finished (run_steps.py writes steps.tsv only at its end)
+  cp "$OUT/steps.partial.tsv" "$OUT/steps.tsv" 2>/dev/null \
+    || printf 'n\tname\tstatus\trc\tsecs\n' >"$OUT/steps.tsv"
 fi
 secs=$((t1 - t0))
 hms=$(printf '%dh%02dm%02ds' $((secs / 3600)) $((secs % 3600 / 60)) $((secs % 60)))
@@ -126,8 +133,8 @@ busy=$(awk -F'\t' -v nproc="$(nproc)" 'NR > 1 { s++; if ($4 > 0) b++; if ($4 > m
         printf "%s: other sessions had lean/lake processes in %d of %d samples (max %d procs, max %d GB RSS); max 1-min load %s on %d cores; min MemAvailable %s GB",
           (b ? "yes" : "no"), b, s, mp, mr, ml, nproc, mm }' "$OUT/host.tsv")
 
-if [ "${CI_LOCAL_NO_RECORD:-0}" != 1 ]; then
-  rec="$REPO/notes/ci-runs/$SHA.md"
+rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
+{
   mkdir -p "$(dirname "$rec")"
   [ -f "$rec" ] || printf '# Local CI runs of %s\n\nWritten by `scripts/ci_local.sh`.\n' "$SHA" >"$rec"
   {
@@ -145,7 +152,7 @@ if [ "${CI_LOCAL_NO_RECORD:-0}" != 1 ]; then
     awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5 }' "$OUT/steps.tsv"
   } >>"$rec"
   echo "ci_local: record appended to $rec"
-fi
+}
 
 if [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then
   # files in the clone belong to this user (rootless: container root maps to this uid)
@@ -153,3 +160,5 @@ if [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then
 fi
 echo "ci_local: $result in $hms; $busy"
 exit "$rc"
+}
+main "$@"; exit $?  # one line: bash parses it whole before running main

@@ -14,8 +14,11 @@ steps are read from the clone's own ci.yml, so the run checks what that commit's
 Then one extra step, "Kernel examples": `Test/Kernel/ExitExamples.lean` through
 scripts/run_tests.py, which applies its time limit (600 s) and memory cap (20 GB).
 
-As on GitHub, the first failing step skips the rest (status `skipped`). Writes `steps.tsv`
-(name, status, exit code, seconds) and one log per step to OUT_DIR. Exits 1 if a step failed.
+As on GitHub, the first failing step skips the rest (status `skipped`). Writes one log per
+step, and `steps.tsv` (n, name, status, exit code, seconds) to OUT_DIR. Rows are kept in memory and
+`steps.tsv` is written only after the last step, so no step can overwrite it (a step sees OUT_DIR
+as $CI_LOCAL_OUT); `steps.partial.tsv` gets each row as it finishes, for runs that are killed.
+Exits 1 if a step failed; the exit code, not the table, decides the result.
 
 Usage: python3 run_steps.py OUT_DIR
 """
@@ -77,8 +80,10 @@ def main():
     workflow = yaml.safe_load(Path(".github/workflows/ci.yml").read_text())
     steps = plan(workflow)
     failed = False
-    with open(out / "steps.tsv", "w") as tsv:
-        tsv.write("n\tname\tstatus\trc\tsecs\n")
+    header = "n\tname\tstatus\trc\tsecs\n"
+    rows = []
+    with open(out / "steps.partial.tsv", "w") as partial:
+        partial.write(header)
         for i, (name, script) in enumerate(steps, 1):
             log = out / "steps" / f"{i:02d}.log"
             if failed:
@@ -103,8 +108,10 @@ def main():
                 status = "passed" if rc == 0 else "FAILED"
                 failed = rc != 0
                 print(f"== [{i}] {status} (exit {rc}, {secs:.0f} s)", flush=True)
-            tsv.write(f"{i}\t{name}\t{status}\t{rc}\t{secs:.1f}\n")
-            tsv.flush()
+            rows.append(f"{i}\t{name}\t{status}\t{rc}\t{secs:.1f}\n")
+            partial.write(rows[-1])
+            partial.flush()
+    (out / "steps.tsv").write_text(header + "".join(rows))
     sys.exit(1 if failed else 0)
 
 
