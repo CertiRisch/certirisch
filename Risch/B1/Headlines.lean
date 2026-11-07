@@ -102,4 +102,13 @@ stated here for `rischW`, and `Test/Adr7Statements.lean` checks each against its
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
+/-- **H-B1** (`risch_sound`, text unchanged). -/
+theorem rischW_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :
+    (rischW T f).Holds ρ := by
+  unfold rischW
+  split
+  · next hc => exact rischB_sound T ((checkTower_regular_iff T).mp hc) f ρ
+  · next w _ => exact w.not_isRegularTower
+  · next hc => exact absurd hc (checkTower_ne_failed T)
+
 end Risch.B1
