@@ -209,8 +209,7 @@ before creating or changing** any of these:
   `scripts/ci_local/`, `scripts/fullsuite.sh`, `scripts/run_tests.py`). Propose
   any change to their logic for sign-off before merging, as for a definition
   (lead, 2026-11-07). Why: they decide what counts as checked, so a weakened
-  checker passes everything silently. Adding a signed-off text to a statement
-  check is not a logic change.
+  checker passes everything silently.
 
 When proposing a definition, also give **sanity tests** that would fail if it
 were vacuous or trivial: for example, `X′ = 1` in `K(X)`, `c′ = 0` for
