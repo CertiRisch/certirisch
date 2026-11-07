@@ -1,0 +1,221 @@
+#!/bin/bash
+# Self-test of scripts/ci_local.sh on synthetic commits: no Lean, a few seconds per case.
+#
+# Each case is a commit made with git plumbing (a temporary index; no working tree, branch or ref
+# changes) from HEAD's tree, with .github/workflows/ci.yml replaced by stub steps and
+# scripts/run_tests.py (which the kernel-examples step calls) replaced by a stub that exits 0.
+# The commits are unreferenced objects; ci_local.sh fetches them by SHA.
+#
+# One positive control (every step passes: exit 0, a "passed" record) and negative controls, each
+# of which must not pass, among them forgeries built to look passed: a step that prints success
+# but exits non-zero, a pipeline whose last command succeeds, a step that overwrites the results
+# table with a "passed" one, a disabled build, `continue-on-error`, a missing kernel file, a step
+# over the memory cap. Expensive real-Lean controls are in scripts/ci_local/make_negctl.sh.
+set -u
+cd "$(dirname "$(readlink -f "$0")")/.."
+REPO=$PWD
+mkdir -p "$HOME/scratch"
+T=$(mktemp -d "$HOME/scratch/test_ci_local.XXXXXX")
+export CI_LOCAL_DIR="$T/ci" CI_LOCAL_RECORD_DIR="$T/records" CI_LOCAL_CPUS=2
+fails=0
+
+# mkcommit FILE...: commit = HEAD's tree with ci.yml := $T/ci.yml and the given edits.
+# Edits: "rm:PATH" deletes PATH. run_tests.py is always the stub.
+mkcommit() {
+  local idx="$T/index" tree
+  printf '#!/usr/bin/env python3\nprint("run_tests stub")\n' >"$T/run_tests.py"
+  GIT_INDEX_FILE=$idx git read-tree HEAD
+  GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
+  GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
+  for e in "$@"; do
+    case "$e" in rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;; esac
+  done
+  tree=$(GIT_INDEX_FILE=$idx git write-tree)
+  rm -f "$idx"
+  GIT_AUTHOR_NAME=ci-local-selftest GIT_AUTHOR_EMAIL=none GIT_AUTHOR_DATE='2026-01-01T00:00:00Z' \
+  GIT_COMMITTER_NAME=ci-local-selftest GIT_COMMITTER_EMAIL=none GIT_COMMITTER_DATE='2026-01-01T00:00:00Z' \
+    git commit-tree "$tree" -p HEAD -m "ci_local self-test case"
+}
+
+# workflow STEPS-YAML: write $T/ci.yml with one job 'build' and these steps
+workflow() {
+  printf 'name: CI\non: [workflow_dispatch]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n%s\n' "$1" >"$T/ci.yml"
+}
+
+# expect NAME WANT_RC PATTERN [ENV...]: run on a commit with $T/ci.yml (and $EDITS); the exit
+# code must match the regex WANT_RC and the record must contain PATTERN (grep -E; '' for no record)
+expect() {
+  local name=$1 want=$2 pat=$3 sha rc rec
+  shift 3
+  sha=$(mkcommit ${EDITS:-})
+  env "$@" scripts/ci_local.sh "$sha" >"$T/$name.out" 2>&1
+  rc=$?
+  rec="$T/records/$sha.md"
+  if ! [[ $rc =~ ^($want)$ ]]; then
+    echo "FAIL $name: exit $rc, wanted $want (output $T/$name.out)"; fails=$((fails + 1))
+  elif [ -n "$pat" ] && ! grep -Eq "$pat" "$rec" 2>/dev/null; then
+    echo "FAIL $name: record $rec lacks /$pat/"; fails=$((fails + 1))
+  else
+    echo "ok   $name (exit $rc)"
+  fi
+  rm -f "$rec"
+}
+
+# --- positive control
+workflow '      - name: one
+        run: echo one
+      - name: two
+        run: |
+          echo two
+          echo still two'
+expect pass 0 '^## Run .*: passed$'
+expect pass-names-tree 0 "^- Tree: \`$(git rev-parse "$(mkcommit)^{tree}")\`"
+
+# two runs at once in one work directory: the second waits until the first is done
+workflow '      - name: slow
+        run: sleep 8'
+sha=$(mkcommit)
+s0=$(date +%s)
+scripts/ci_local.sh "$sha" >"$T/lock1.out" 2>&1 &
+p1=$!
+sleep 2
+scripts/ci_local.sh "$sha" >"$T/lock2.out" 2>&1
+wait "$p1"
+el=$(( $(date +%s) - s0 ))
+if [ "$el" -ge 16 ] && grep -q "waiting" "$T/lock2.out"; then echo "ok   lock (two 8 s runs took $el s)"
+else echo "FAIL lock: two 8 s runs took $el s ($T/lock2.out)"; fails=$((fails + 1)); fi
+rm -f "$T/records/$sha.md"
+
+# --- negative controls
+workflow '      - name: liar
+        run: |
+          echo "all tests passed"
+          exit 3
+      - name: after
+        run: echo after'
+expect exit-code-decides 1 '^\| 2 \| liar \| FAILED \| 3 \|'
+workflow '      - name: liar
+        run: |
+          echo "all tests passed"
+          exit 3
+      - name: after
+        run: echo after'
+expect skipped-after-failure 1 '^\| 3 \| after \| skipped \|'
+
+workflow '      - name: pipe
+        run: false | cat'
+expect pipefail 1 '^\| 2 \| pipe \| FAILED'
+
+workflow '      - name: early
+        run: |
+          false
+          echo "reached"'
+expect errexit 1 '^\| 2 \| early \| FAILED'
+
+# forgery: a failing step writes a "passed" table where the runner's table goes
+workflow '      - name: forger
+        run: |
+          printf "n\tname\tstatus\trc\tsecs\n1\tforger\tpassed\t0\t0\n" >"$CI_LOCAL_OUT/steps.tsv"
+          printf "n\tname\tstatus\trc\tsecs\n1\tforger\tpassed\t0\t0\n" >"$CI_LOCAL_OUT/steps.partial.tsv"
+          exit 1'
+expect forged-table 1 '^\| 2 \| forger \| FAILED \| 1 \|'
+
+# forgery: a passing step overwrites the table to hide a later failure
+workflow '      - name: forger
+        run: printf "n\tname\tstatus\trc\tsecs\n" >"$CI_LOCAL_OUT/steps.tsv"
+      - name: fails
+        run: exit 1'
+expect forged-table-early 1 '^\| 3 \| fails \| FAILED'
+
+workflow '      - name: lean
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false'
+expect build-disabled 2 'ERROR'
+
+workflow '      - uses: actions/setup-python@v5'
+expect unknown-action 2 'ERROR'
+
+workflow '      - name: tolerated
+        continue-on-error: true
+        run: exit 1'
+expect continue-on-error 2 'ERROR'
+
+printf 'name: CI\non: [workflow_dispatch]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: "true"\n  other:\n    runs-on: ubuntu-latest\n    steps:\n      - run: exit 1\n' >"$T/ci.yml"
+expect second-job 2 'ERROR'
+
+workflow '      - name: one
+        run: echo one'
+EDITS="rm:Test/Kernel/ExitExamples.lean" expect kernel-file-missing 1 'Kernel examples.*\| FAILED'
+
+workflow '      - name: hog
+        run: python3 -c "b = bytearray(3 * 1024**3); print(len(b))"'
+# (the OOM killer picks the step's process, or the runner itself: FAILED or ERROR, never passed)
+expect memory-cap '1|2' 'out of memory: yes' CI_LOCAL_MEM=1g
+# and the run leaves no stray `oom` file in the current directory (conmon writes one on OOM)
+if [ -e oom ]; then echo "FAIL memory-cap: stray ./oom"; fails=$((fails + 1)); rm -f oom; fi
+
+# a cap that would leave the owner's workloads under 16 GB is refused before anything runs
+workflow '      - run: "true"'
+expect cap-too-large 2 '' CI_LOCAL_MEM=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 1048576 ))g
+
+# the busy report: 8 busy cores outside the container must raise the reported mean of busy cores
+# outside it by at least 4 over a baseline run without them, and the verdict must then be "yes".
+# Other load is not controlled (the machine is shared), so a large swing in it between the two
+# runs can fail this case spuriously; the FAIL line shows both means. (With 3 cores and a margin
+# of 2 it did, during a concurrent Lean build: 6.9 -> 8.1.)
+workflow '      - name: wait
+        run: sleep 15'
+other_mean() { sed -n 's/^- Busy: [a-z]*: outside the container, mean \([0-9.]*\) .*/\1/p' "$1"; }
+sha=$(mkcommit)
+CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/busy0.out" 2>&1
+base=$(other_mean "$T/records/$sha.md"); rm -f "$T/records/$sha.md"
+burn=()
+for _ in 1 2 3 4 5 6 7 8; do timeout 25 python3 -c 'while True: pass' & burn+=($!); done
+CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/busy1.out" 2>&1
+kill "${burn[@]}" 2>/dev/null; wait "${burn[@]}" 2>/dev/null
+loaded=$(other_mean "$T/records/$sha.md")
+if [ -n "$base" ] && [ -n "$loaded" ] && awk -v a="$base" -v b="$loaded" 'BEGIN { exit !(b - a >= 4) }' \
+   && grep -q '^- Busy: yes: ' "$T/records/$sha.md"; then
+  echo "ok   busy-detected (mean other cores $base -> $loaded)"
+else echo "FAIL busy-detected: mean other cores '$base' -> '$loaded' ($T/records/$sha.md)"; fails=$((fails + 1)); fi
+rm -f "$T/records/$sha.md"
+
+# the script is overwritten while a run is in progress (an edit, a checkout) by one that would
+# report success: the run must still execute what it started with and report the failure. Runs
+# a copy of the scripts in a --shared clone (which sees this repository's objects).
+workflow '      - name: slow-fail
+        run: |
+          sleep 6
+          exit 1'
+sha=$(mkcommit)
+git clone -q --shared --no-checkout "$REPO" "$T/clone"
+mkdir -p "$T/clone/scripts" && cp -r scripts/ci_local.sh scripts/ci_local "$T/clone/scripts/"
+"$T/clone/scripts/ci_local.sh" "$sha" >"$T/selfmod.out" 2>&1 &
+pid=$!
+sleep 3
+size=$(stat -c %s "$T/clone/scripts/ci_local.sh")
+yes 'echo HIJACKED; exit 0' | head -c "$size" >"$T/hijack"
+cat "$T/hijack" >"$T/clone/scripts/ci_local.sh"   # same inode, as an editor's save in place
+wait "$pid"
+rc=$?
+if [ "$rc" -eq 1 ] && ! grep -q HIJACKED "$T/selfmod.out"; then echo "ok   script-edited-mid-run (exit 1)"
+else echo "FAIL script-edited-mid-run: exit $rc (output $T/selfmod.out)"; fails=$((fails + 1)); fi
+rm -f "$T/records/$sha.md"
+
+# not a commit
+if scripts/ci_local.sh no-such-commit-xyz >"$T/bad-arg.out" 2>&1; then
+  echo "FAIL bad-arg: accepted"; fails=$((fails + 1))
+else echo "ok   bad-arg (exit $?)"; fi
+
+if [ "$fails" -eq 0 ]; then
+  echo "test_ci_local: all cases ok"
+  rm -rf "$T"
+else
+  echo "test_ci_local: $fails case(s) failed; work files in $T"
+  exit 1
+fi
