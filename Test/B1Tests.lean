@@ -5,6 +5,9 @@ import Risch
 
 Appendix B of ADR 0007 (the draft's tests), run against the library (`Risch/B1/`, stage P1).
 
+Then (stage P4) the sanity guards of P4's stage statements, Appendix G of the ADR, verbatim
+(namespace `Risch.B1.P4Sanity`); R1a–R1g and R1 are proved in `Risch/B1/RootComplete.lean`.
+
 Expected answers come from machine-checked facts where cited (`Test/UnknownIffControl.lean`,
 `Test/UnknownIffExample.lean`). Under the lead's condition, "no root found" is `undecided`.
 -/
@@ -100,3 +103,54 @@ checklist item 8): recursive `no`, non-recursive `undecided`. -/
 #guard ans (combFam T1 (2 * X) (2 * X)) == "yes 1"
 
 end Risch.Test.B1Tests
+
+/-! ## P4: sanity instances of R1's stage statements (ADR 0007 Appendix G, verbatim; each with a
+negative control) -/
+
+namespace Risch.B1.P4Sanity
+
+open Risch Risch.Exp Risch.Run Risch.B1 CompPoly.CPolynomial
+
+def x : Lvl 0 := Lvl.x 0
+def z : Lvl 0 := (x + 1) / (x + 2)
+
+-- R1b: monic roots found (N = 2, 3, a repeated factor); a non-power refused
+#guard monicRoot 2 ((X + C 1) ^ 2 : Poly ℚ) == some (X + C 1)
+#guard monicRoot 3 ((X ^ 2 + X + C 1) ^ 3 : Poly ℚ) == some (X ^ 2 + X + C 1)
+#guard monicRoot 2 (((X + C 1) ^ 2 * (X - C 3)) ^ 2 : Poly ℚ) == some ((X + C 1) ^ 2 * (X - C 3))
+#guard monicRoot 2 (X ^ 2 + C 1 : Poly ℚ) == none
+-- R1b's hypotheses are needed: N = 0, and a non-monic power
+#guard monicRoot 0 (C 1 : Poly ℚ) == none
+#guard monicRoot 2 ((C 2 * X) ^ 2 : Poly ℚ) == none
+-- R1c: (z³) = (x+1)³/(x+2)³ in reduced form; negative control: not (x+2)²
+#guard (ofL0 (z ^ 3)).1.num == (X + C 1) ^ 3 && (ofL0 (z ^ 3)).1.den == (X + C 2) ^ 3
+#guard !((ofL0 (z ^ 3)).1.den == (X + C 2) ^ 2)
+-- R1d: 3·z = 3(x+1)/(x+2); negative control: the numerator is not x+1
+#guard (Frac.cst (3 : ℚ) * ofL0 z).1.num == C 3 * (X + C 1) &&
+  (Frac.cst (3 : ℚ) * ofL0 z).1.den == X + C 2
+#guard !((Frac.cst (3 : ℚ) * ofL0 z).1.num == X + C 1)
+-- R1e at level 0: 4·z² has a root (up to a constant); z itself (not a square) has none
+#guard (rootFrac 2 (fun _ => some 1) (ofL0 (4 * z ^ 2))).isSome
+#guard (rootFrac 2 (fun _ => some 1) (ofL0 z)).isNone
+-- R1e's u ≠ 0 is needed: rootFrac refuses 0
+#guard (rootFrac 2 (fun _ => some 1) (ofL0 0)).isNone
+-- R1e's hbase is needed: with a base that finds nothing, rootFrac finds nothing on 4·z²
+#guard (rootFrac 2 (fun _ => none) (ofL0 (4 * z ^ 2))).isNone
+-- R1b's CharZero is needed: over 𝔽₂, (X+1)² = X²+1 and the top-down step divides by N = 2 = 0
+#guard monicRoot 2 ((X + C 1) ^ 2 : Poly (ZMod 2)) == none
+-- R1 at level 1, through the recursion (B1Tests has more): a square up to a rational constant
+#guard (nthRootC 1 2 (((3 : ℚ) : Lvl 1) * (Lvl.t 0) ^ 2 * (Lvl.up x + 1) ^ 2)).isSome
+#guard (nthRootC 1 2 (((2 : ℚ) : Lvl 1) * (Lvl.t 0) ^ 2)).isSome
+-- negative control: x·t² is not a rational multiple of a square in ℚ(x)(eˣ) (x is not a square)
+#guard (nthRootC 1 2 (Lvl.up x * (Lvl.t 0) ^ 2)).isNone
+-- R1g: constants at level 0. Every nonzero rational is `c·1²` for some `c ∈ ℚ*`, so the answer is
+-- `some 1`: for a non-square (2), a negative rational with even N (−1), and a perfect power (4)
+-- alike; no root in ℚ is extracted. Negative control: 2x is not a rational multiple of a square
+#guard nthRootC 0 2 (2 : Lvl 0) == some 1
+#guard nthRootC 0 2 (-1 : Lvl 0) == some 1
+#guard nthRootC 0 2 (4 : Lvl 0) == some 1
+#guard nthRootC 0 3 (4 : Lvl 0) == some 1
+#guard (nthRootC 0 2 (-(x + 1) ^ 2)).isSome
+#guard (nthRootC 0 2 (2 * x)).isNone
+
+end Risch.B1.P4Sanity

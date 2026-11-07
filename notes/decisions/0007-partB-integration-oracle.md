@@ -980,6 +980,41 @@ that `N`-th roots in `ℚ` are complete, because R1 never needs them:
   the algorithm's stages. They were run on draft v3 and are unaffected: P4 adds proofs about
   existing definitions and no new stage.
 
+**P4 status (2026-11-07; branch `p4-proof`).** Done on day 1 of the 3-day timebox, before
+merging to `main`; the merge's local CI record is in `notes/ci-runs/`.
+- **No stop trigger fired:** root extraction is complete as defined. `monicRoot`, `rootFrac`,
+  `nthRootC`, `NthRootComplete` and every stage statement are unchanged; no new axiom.
+- **The proofs** are in `Risch/B1/RootComplete.lean` (one theorem per commit, rule 4):
+  - R1a `monicRoot_spec`; R1b `monicRoot_complete` (the checkpoint stage, proved first);
+  - R1c `Frac.pow_num_den`, R1d `Frac.cst_mul_num_den`; R1e `rootFrac_complete`;
+  - R1f and R1g moved over as they were; R1 `nthRootC_complete : NthRootComplete`.
+  - Helpers, not signed-off statements: `pow_sub_pow_coeff` (the coefficient of `X^(m+(N−1)d)` in
+    `r^N − t^N` is `N·(r − t)_m`, via `geom_sum₂_mul`), `mrStep` (the fold's step, named so that
+    `monicRoot_eq` restates the body by `rfl`), `monicRoot_fold_inv`, `monicRoot_fold`,
+    `Frac.eq_of_toRF`. `mrStep` is a definition that no statement depends on.
+- **Checks run:**
+  - `lake build`: green, 3,012 jobs.
+  - `scripts/check_axioms.sh`: passed, 5,849 declarations, the standard three only.
+  - `check_imports.py`: passed, 224 files.
+  - `check_lemma_map.py`: passed. 162 proved rows; 95 signed-off statements (82 + P4's 13).
+    RISCH-105 is `proved`.
+  - `Test/Adr7Statements.lean`: P4's 13 texts from Appendix G, each by `rfl` and `#same_binders`,
+    plus `NthRootComplete` unfolding to its signed-off text.
+  - Its negative control `scripts/test_adr7_statements.py`: passed, 3 positive and 13 negative (6
+    new for P4: R1b without monicity, R1b without `CharZero`, R1d's unscaled numerator, R1e without
+    `A c`, R1 weakened to level 0, R1c's `z` made implicit). Each was checked to fail at the
+    intended line; the binder-kind case only at `#same_binders`.
+  - `Test/B1Tests.lean`: Appendix G's 24 guards added (64 in all), all pass; flipping the `𝔽₂`
+    guard makes the file fail.
+- **Checker additions, signed off (lead, 2026-11-07):** the checker scripts joined the sign-off
+  list during P4 (`4698a99`). P4 touches two: it adds P4's 13 texts to `Test/Adr7Statements.lean`
+  (required by the exit criteria) and 6 `PERTURB` entries to `scripts/test_adr7_statements.py`. No
+  logic changes. The lead signed off both, on the condition that any conflict with P2 in these files
+  is resolved, the negative-control script re-run, and every control (P2's and P4's) confirmed to
+  fail at its intended line before the push.
+- **What P4 did not do:** R2's upgrade (D3's last branch to `no`) stays a separate sign-off. With
+  R1 proved, R2's hypothesis `hR` can now be discharged by `nthRootC_complete`.
+
 ## Appendix A: the Lean draft (`~/scratch/adr7/Draft.lean`, verbatim; v3)
 
 ````lean
