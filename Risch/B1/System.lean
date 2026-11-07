@@ -69,4 +69,37 @@ theorem sumLogs_scale {n : ℕ} (T : Tower n) (c : ℚ) (a : List (ℚ × Lvl n)
     simp only [sumLogs, List.map_cons, List.sum_cons] at ih ⊢
     rw [ih]; push_cast; ring
 
+/-- **A solution gives a solution of the ℚ-system** (S1). -/
+theorem b1_system {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (η α vη vα : Lvl n)
+    (Lη Lα : List (ℚ × Lvl n)) (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hLα : ∀ p ∈ Lα, p.2 ≠ 0)
+    (hη : η = T.D vη + sumLogs T Lη) (hα : α = T.D vα + sumLogs T Lα)
+    (m : ℤ) (z : Lvl n) (hz : z ≠ 0) (hsol : α = (m : Lvl n) * η + T.D z / z) :
+    ∃ (r : Fin n → ℚ) (q : ℚ), vα - (m : Lvl n) * vη + combQ r T.theta = (q : Lvl n) := by
+  let ls : List (ℚ × Lvl n) :=
+    [((1 : ℚ), z)] ++ Lα.map (fun p => ((-1 : ℚ) * p.1, p.2)) ++ Lη.map (fun p => ((m : ℚ) * p.1, p.2))
+  have hls : ∀ p ∈ ls, p.2 ≠ 0 := by
+    intro p hp
+    simp only [ls, List.mem_append, List.mem_singleton, List.mem_map] at hp
+    rcases hp with (rfl | ⟨q, hq, rfl⟩) | ⟨q, hq, rfl⟩
+    · exact hz
+    · exact hLα q hq
+    · exact hLη q hq
+  obtain ⟨N, u, hN, hu, hNu⟩ := radical_of_sumLogs T ls hls
+  refine structure_radical T hT N hN _ u ?_
+  rw [← hNu]
+  congr 1
+  have hD : T.D (vα - (m : Lvl n) * vη) = T.D vα - (m : Lvl n) * T.D vη := by
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    rw [map_sub, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
+      show T.D ((m : ℤ) : Lvl n) = 0 by rw [← Rat.cast_intCast]; exact Run.deriv_ratCast (L := Lvl n) _,
+      MulZeroClass.mul_zero, add_zero]
+  rw [hD, sumLogs_append, sumLogs_append, sumLogs_scale, sumLogs_scale]
+  simp only [sumLogs, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+  have : T.D vα = α - sumLogs T Lα := by rw [hα]; ring
+  have h2 : T.D vη = η - sumLogs T Lη := by rw [hη]; ring
+  rw [this, h2, hsol]
+  simp only [sumLogs]
+  push_cast
+  ring
+
 end Risch.B1
