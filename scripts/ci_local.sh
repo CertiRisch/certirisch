@@ -74,6 +74,7 @@ echo "ci_local: commit $SHA; run directory $RUN" | tee "$LOG"
 # image (rebuilt only when the Containerfile changes: podman reuses cached layers)
 podman build -q -t "$IMAGE" -f "$HERE/ci_local/Containerfile" "$HERE/ci_local" >>"$LOG" 2>&1 \
   || die "image build failed (see $LOG)"
+IMAGE_ID=$(podman image inspect --format '{{.Id}}' "$IMAGE") || die "no image $IMAGE"
 
 # fresh clone of exactly this commit; upload-pack must allow a want by SHA (the commit may be
 # reachable from no branch tip)
@@ -141,6 +142,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "## Run $start_iso: $result"
     echo
     echo "- Commit: \`$SHA\` ($(git -C "$REPO" log -1 --format='%s' "$SHA" | cut -c1-100))"
+    echo "- Image: \`${IMAGE_ID:0:12}\` (scripts/ci_local/Containerfile; base and elan pinned there)"
     echo "- Tree: \`$TREE\` (a commit with this tree has the same sources)"
     echo "- Started $start_iso, wall time $hms ($secs s, container only)"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$WARM" = 1 ] && echo "kept ($BASE/cache)" || echo "none (cold)"); out of memory: $oom"
