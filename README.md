@@ -12,14 +12,50 @@ algebraic case is a separate research track. We do **not** claim to decide
 integrability for every elementary expression in the unrestricted sense; that
 is ruled out by Richardson's theorem (see `notes/feasibility.md` §2.1).
 
+## What is proved, and its scope
+
+To our knowledge, no part of the Risch algorithm had been formally verified before, in any proof
+assistant. This is not only a claim about a complete verification. The basis is a literature check
+(`notes/research/literature-check-2026-11.md`): a search, unreviewed, not a proof of absence.
+Earlier "verified integration" checks a supplied antiderivative by differentiation, or proves
+entries of an integral table; none decides elementarity or proves an integral non-elementary.
+Prior formal work this project builds on: Mathlib's differential algebra and its Liouville core
+for algebraic extensions, CompPoly, and the verified polynomial components (subresultants,
+factorization) in Coq and Isabelle.
+
+What is proved here, about `Risch.risch T f` for a tower `T` of log and exp steps over `ℚ(x)`
+(**constants `ℚ`, base field `ℚ(x)`**), in every realization over an algebraically closed `C` of
+characteristic 0. Each claim is named by its theorem:
+- **A decision procedure on log towers** (`risch_correct_logTower`): realizations exist, every
+  answer holds in every realization, and the answer is never `unknown`.
+- **Sound on exp/log towers, with `unknown` characterized.** Every `integral` and
+  `notElementary` answer is correct (`risch_sound`). An `unknown` cites the questions it left
+  undecided:
+  - if none of them has a solution, `f` is not elementary (`risch_unknown_sound`);
+  - `f` is elementary iff the same run, with those questions answered truthfully, answers
+    `integral` (`risch_unknown_iff`).
+
+  On towers with exponentials this is **not** a decision procedure: `unknown` can occur (once in
+  the 172-entry corpus).
+- **Tower regularity is checked**, not assumed: `risch` answers `invalidTower` exactly on
+  irregular towers (H2, `rischV_invalidTower_iff`; `risch` is `rischV`).
+- **Trust.** Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
+  - The per-example kernel theorems (`Test/Kernel/ExitExamples.lean`) are computed by Lean's
+    kernel.
+  - The corpus runs use compiled native code, so they trust Lean's compiler as well.
+- **Not covered:** algebraic steps, constants beyond `ℚ`, running time, and negative certificates
+  (details under "Status").
+
 ## Why this is interesting
 
-- Risch's algorithm is one of the great results of computer algebra, but no
-  complete formal verification of it exists in Lean, Coq, or Isabelle.
-- Mathlib has differential fields, logarithmic derivatives, and the algebraic
-  case of Liouville's theorem, but no transcendental towers, no
-  Hermite/Rothstein–Trager reduction, no Risch differential equation solver,
-  and no algebraic function field machinery.
+- Risch's algorithm is one of the great results of computer algebra, and before this project no
+  part of it had been formally verified, to our knowledge (above).
+- Mathlib has differential fields, logarithmic derivatives, and the core of Liouville's theorem
+  for **algebraic** extensions: the descent property `IsLiouville` and
+  `isLiouville_of_finiteDimensional` (finite-dimensional extensions). It does not state the
+  classical theorem about elementary towers (this project proves it, `Risch.liouville`). It also
+  has no transcendental towers, no Hermite/Rothstein–Trager reduction, no Risch differential
+  equation solver, and no algebraic function field machinery.
 - A verified implementation would be a reference artifact: a transparent,
   auditable baseline that SymPy, FriCAS, Maple, and Mathematica can be tested
   against.
