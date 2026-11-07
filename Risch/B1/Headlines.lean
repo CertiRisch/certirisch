@@ -76,4 +76,30 @@ theorem rischB_ne_internal {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f 
   | internalError => exact absurd hr h1
   | notYetImplemented => exact absurd hr h2
 
+/-- **`rischB` is complete on regular log towers**: the run never consults the oracle there
+(`runUW_of_logBelowExp`, `runUWith_logTower`, both generic in the oracle). -/
+theorem rischB_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (hreg : IsRegularTower T) (f : Lvl n) (r : UnknownReason T) :
+    rischB T f ≠ .unknown r := by
+  obtain ⟨h1, h2⟩ := runUW_total combFam combFam_correct T hreg f
+  have hU : ∀ qs, runUW combFam T f ≠ .undecided qs := fun qs => by
+    rw [runUW_of_logBelowExp combFam T (Tower.isLogBelowExp_of_isLogTower T hT) f]
+    exact runUWith_logTower combFam T hT f qs
+  unfold rischB
+  cases hr : runUW combFam T f with
+  | int v logs roots =>
+    simp only [runUW_int_check combFam T f v logs roots hr, ↓reduceDIte]
+    exact fun h => (nomatch h)
+  | no => exact fun h => (nomatch h)
+  | undecided qs => exact absurd hr (hU qs)
+  | internalError => exact absurd hr h1
+  | notYetImplemented => exact absurd hr h2
+
+/-! ### The headlines for `rischW` (ADR 0007 H-B1–H-B13, signed off 2026-11-07). The signed-off
+texts name `rischN`, the switch (D7, `rischN T f := rischW T f`); until the switch (P3) they are
+stated here for `rischW`, and `Test/Adr7Statements.lean` checks each against its signed-off text. -/
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
 end Risch.B1
