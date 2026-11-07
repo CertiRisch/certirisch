@@ -720,6 +720,10 @@ stage proofs (S1–S5) took about 210 lines, against row 1's 600–1,000.
   - `PLAN.md:424, :483, :498`;
   - `notes/paper-notes.md:132`.
 - **The D3-branch change (R2's upgrade),** gated on a proof of R1: its own sign-off.
+- **The corpus in the local-CI gate** (lead, 2026-11-07; after the switch lands): run
+  `scripts/run_expcorpus.py` as part of `scripts/ci_local.sh`, so answer changes are caught at the
+  gate and not by a manual run. It is a checker change (CLAUDE.md sign-off list), so it is proposed
+  to the lead first.
 - **Pin the corpus towers** (lead, 2026-11-07): after this ADR's sign-off, with no answer changes.
   The drift varies by run.
 

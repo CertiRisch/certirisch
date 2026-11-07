@@ -61,6 +61,10 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    soon as it has commits (backup), not only after merging.
    Creating the task's branch (in its own worktree, rule 13) is the first
    action of every task, before any edit.
+   Commit with explicit paths (`git commit -- <paths>`); never
+   `git commit -a`. Why: twice in one task (2026-11-07) a commit swept in
+   unrelated changes, once through `-a` and once through files already staged
+   by `git checkout <rev> -- <paths>`.
 8. Scratch files go in ~/scratch, not /tmp (/tmp is a tmpfs on the main
    machine too, so it counts against memory). This is a personal machine
    that also runs the owner's workloads (Ollama, Lean jobs): memory limits
