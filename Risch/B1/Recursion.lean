@@ -64,4 +64,52 @@ theorem b1Fam_correct : OracleCorrectAll b1Fam := by
     rw [h0, T.D.map_one_eq_zero]; simp
   · exact b1Core_correct (b1Below j) hbelow T hreg η α hηr
 
+/-- **S5. Where B1 still leaves a question undecided** (one direction: `undecided` implies one of
+these; v1 said "exactly", review L-2): `η` not integrated one level down, a certificate with root
+sums, the integration of `α` one level down not decided, or no `N`-th root found / the final check
+failing. **Proof adopted from the ADR 0007 review** (forked agent of the review session). -/
+theorem b1At_undecided {j : ℕ} (T : Tower j) (η α : Lvl j) (h : b1At j T η α = .undecided) :
+    α ≠ 0 ∧
+    ((∀ c, integrateWith (b1Below j) T η ≠ .int c) ∨
+     (∃ c, integrateWith (b1Below j) T η = .int c ∧ c.roots ≠ []) ∨
+     integrateWith (b1Below j) T α = .other ∨
+     (∃ c, integrateWith (b1Below j) T α = .int c ∧ c.roots ≠ []) ∨
+     (∃ cη cα m N u, integrateWith (b1Below j) T η = .int cη ∧
+        integrateWith (b1Below j) T α = .int cα ∧ b1Target T cη cα = some (m, N, u) ∧
+        ∀ z, nthRootC j N u = some z →
+          ¬ (z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z))) := by
+  rw [b1At_eq] at h
+  split_ifs at h with h0
+  refine ⟨h0, ?_⟩
+  generalize hiη : integrateWith (b1Below j) T η = iη at h ⊢
+  generalize hiα : integrateWith (b1Below j) T α = iα at h ⊢
+  unfold b1Core at h
+  rw [if_neg h0] at h
+  cases iη with
+  | no => exact Or.inl fun c hc => by cases hc
+  | other => exact Or.inl fun c hc => by cases hc
+  | int cη =>
+    by_cases hrη : cη.roots = []
+    swap
+    · exact Or.inr (Or.inl ⟨cη, rfl, hrη⟩)
+    simp only [hrη, ne_eq, not_true_eq_false, if_false] at h
+    cases iα with
+    | no => cases h
+    | other => exact Or.inr (Or.inr (Or.inl rfl))
+    | int cα =>
+      by_cases hrα : cα.roots = []
+      swap
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cα, rfl, hrα⟩)))
+      simp only [hrα, ne_eq, not_true_eq_false, if_false] at h
+      cases ht : b1Target T cη cα with
+      | none => rw [ht] at h; cases h
+      | some t =>
+        obtain ⟨m, N, u⟩ := t
+        refine Or.inr (Or.inr (Or.inr (Or.inr ⟨cη, cα, m, N, u, rfl, rfl, ht, ?_⟩)))
+        intro z hz hchk
+        rw [ht] at h
+        simp only [hz] at h
+        rw [if_pos hchk] at h
+        cases h
+
 end Risch.B1
