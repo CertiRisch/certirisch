@@ -390,11 +390,11 @@
   "f_exact": "exp(x/2 - exp(x)*exp(-x**2)/(1 - 2*x))"
  },
  {
-  "id": "H-unknown-V1",
+  "id": "H-unknown-T4b",
   "f_sympy": "exp(-x**2/2 - exp(x)/((1 - 2*x)*exp(x**2)))",
   "expected": "notElementary",
   "strength": "presumed",
-  "source": "constructed (ADR 0007, gain example V1): H-unknown-T4's tower with x/2 in b0 replaced by -x**2/2",
+  "source": "constructed (ADR 0007, gain example T4b; v1 called it V1): H-unknown-T4's tower with x/2 in b0 replaced by -x**2/2",
   "note": "today's risch answers unknown, citing one question at the degree-bound site; B1 (ADR 0007) answers that question no by its m-not-integer exit (b1_no_of_m_not_int), so with the local corollary the integral is not elementary; presumed: not machine-checked end to end. The switch to B1 flips this entry from unknown to notElementary (recorded in ADR 0007)",
   "tower": [
    [

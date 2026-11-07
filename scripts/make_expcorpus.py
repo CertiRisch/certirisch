@@ -31,7 +31,7 @@ Sources and their expected answers:
 * Hand-written edge cases (PLAN.md §6): zero, a constant, exp(x + log x) on a hand-built tower,
   nested exp and log, repeated poles, li, a log step over an exp step, and one input on which
   `risch` answers `unknown` (Test/UnknownIffExample.lean), so that the log of cited questions
-  is exercised; and its variant V1 (ADR 0007), an `unknown` that B1 decides.
+  is exercised; and its variant T4b (ADR 0007), an `unknown` that B1 decides.
 
 Each integrand is converted to a tower by SymPy's DifferentialExtension (its
 extensions, in order; SymPy's t_i is our generator t_{i+1}) and the integrand to an
@@ -330,9 +330,9 @@ def hand_entries():
                     ["exp", ["-", ["/", "x", "2"],
                              ["/", "t1", ["*", ["-", "1", ["*", "2", "x"]], "t2"]]]]],
              f="t3"),
-        dict(id="H-unknown-V1", f_sympy="exp(-x**2/2 - exp(x)/((1 - 2*x)*exp(x**2)))",
+        dict(id="H-unknown-T4b", f_sympy="exp(-x**2/2 - exp(x)/((1 - 2*x)*exp(x**2)))",
              expected="notElementary", strength="presumed",
-             source="constructed (ADR 0007, gain example V1): H-unknown-T4's tower with x/2 in b0 "
+             source="constructed (ADR 0007, gain example T4b; v1 called it V1): H-unknown-T4's tower with x/2 in b0 "
                     "replaced by -x**2/2",
              note="today's risch answers unknown, citing one question at the degree-bound site; "
                   "B1 (ADR 0007) answers that question no by its m-not-integer exit "
