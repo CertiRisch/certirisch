@@ -110,4 +110,48 @@ theorem D_combQ_theta_eq_sumLogs {n : ℕ} (T : Tower n) (r : Fin n → ℚ) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [Tower.D_theta, (Tower.rad_spec T i).2, mul_div_assoc, div_self (Tower.rad_spec T i).1, mul_one]
 
+/-- **The system's `m` is unique** when `η` is not the log-derivative of a radical. -/
+theorem b1_m_unique {n : ℕ} (T : Tower n) (η vη : Lvl n) (Lη : List (ℚ × Lvl n))
+    (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hη : η = T.D vη + sumLogs T Lη)
+    (hηr : letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (vα : Lvl n) (m₁ m₂ : ℚ) (r₁ r₂ : Fin n → ℚ) (q₁ q₂ : ℚ)
+    (h₁ : vα - (m₁ : Lvl n) * vη + combQ r₁ T.theta = (q₁ : Lvl n))
+    (h₂ : vα - (m₂ : Lvl n) * vη + combQ r₂ T.theta = (q₂ : Lvl n)) : m₁ = m₂ := by
+  by_contra hne
+  apply hηr
+  have hd : m₂ - m₁ ≠ 0 := sub_ne_zero.mpr (Ne.symm hne)
+  -- `(m₂ − m₁)·vη = combQ (r₂ − r₁) θ + (q₁ − q₂)`, so `vη = combQ s θ + const`
+  let s : Fin n → ℚ := fun i => (r₂ i - r₁ i) / (m₂ - m₁)
+  have hv : (m₂ - m₁ : ℚ) • vη = combQ (fun i => r₂ i - r₁ i) T.theta + ((q₁ - q₂ : ℚ) : Lvl n) := by
+    have : ((m₂ - m₁ : ℚ) : Lvl n) * vη =
+        (combQ r₂ T.theta - combQ r₁ T.theta) + ((q₁ - q₂ : ℚ) : Lvl n) := by
+      push_cast; linear_combination h₁ - h₂
+    rw [Rat.smul_def, this]
+    congr 1
+    simp only [combQ]; rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    push_cast; ring
+  have hDv : T.D vη = combQ s (fun i => T.D (T.theta i)) := by
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    have hc : ((m₂ - m₁ : ℚ) : Lvl n) ≠ 0 := by exact_mod_cast hd
+    have := congrArg T.D hv
+    rw [Rat.smul_def, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
+      show T.D (((m₂ - m₁ : ℚ)) : Lvl n) = 0 from Run.deriv_ratCast (L := Lvl n) _, MulZeroClass.mul_zero,
+      add_zero, map_add, show T.D (((q₁ - q₂ : ℚ)) : Lvl n) = 0 from Run.deriv_ratCast (L := Lvl n) _,
+      add_zero, D_combQ] at this
+    rw [show T.D vη = ((m₂ - m₁ : ℚ) : Lvl n)⁻¹ * (((m₂ - m₁ : ℚ) : Lvl n) * T.D vη) by
+      field_simp, this]
+    simp only [combQ, s, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    push_cast; field_simp
+  have hη' : η = sumLogs T (List.ofFn fun i => (s i, T.rad i) ) + sumLogs T Lη := by
+    rw [hη, hDv, ← D_combQ, D_combQ_theta_eq_sumLogs]
+  obtain ⟨N, u, hN, hu, hNu⟩ := radical_of_sumLogs T ((List.ofFn fun i => (s i, T.rad i)) ++ Lη)
+    (by
+      intro p hp
+      rcases List.mem_append.mp hp with hp | hp
+      · obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hp; exact (Tower.rad_spec T i).1
+      · exact hLη p hp)
+  exact ⟨N, u, hN, hu, by rw [hη', ← sumLogs_append]; exact hNu⟩
+
 end Risch.B1
