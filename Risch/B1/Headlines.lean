@@ -170,4 +170,15 @@ theorem rischW_correct_of_check {n : ℕ} (T : Tower n) (hc : checkTower T = .re
       (rischW T f).Holds ρ :=
   rischW_correct T ((checkTower_regular_iff T).mp hc) f C
 
+/-- **H-B8** (C2 `risch_correct_logTower_of_check`, text unchanged). -/
+theorem rischW_correct_logTower_of_check {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (hc : checkTower T = .regular) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    (∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischW T f).Holds ρ) ∧
+    ∀ r, rischW T f ≠ .unknown r :=
+  rischW_correct_logTower T hT ((checkTower_regular_iff T).mp hc) f C
+
 end Risch.B1
