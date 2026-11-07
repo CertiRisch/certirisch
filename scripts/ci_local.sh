@@ -24,9 +24,10 @@
 #   CI_LOCAL_MEM   container memory cap (default 90g)
 #   CI_LOCAL_CPUS  container CPU quota in cores (default 16)
 #   CI_LOCAL_DIR   work directory (default ~/scratch/ci-local; never /tmp, CLAUDE.md rule 8)
-#   CI_LOCAL_COLD  1: no persistent download caches (elan toolchain, Mathlib cache), like a
-#                  fresh GitHub runner. Default 0: both are kept in $CI_LOCAL_DIR/cache and
-#                  mounted read-write. The build itself is always fresh (.lake is in the clone).
+#   CI_LOCAL_WARM  1: keep the download caches (elan toolchain, Mathlib cache) in
+#                  $CI_LOCAL_DIR/cache across runs. Default 0: none, like a fresh GitHub runner
+#                  (measured on 5fb3ac3: the build step took 600 s cold, 584-594 s warm). The
+#                  build itself is always fresh (.lake is in the clone).
 #   CI_LOCAL_KEEP  1: keep the clone (with its .lake, several GB) after the run. Default 0.
 #   CI_LOCAL_SAMPLE_SECS  host sampling interval (default 30)
 #   CI_LOCAL_RECORD_DIR  where records go (default notes/ci-runs of this checkout; the self-test
@@ -40,7 +41,7 @@ REPO="$(cd "$HERE/.." && pwd)"
 MEM=${CI_LOCAL_MEM:-90g}
 CPUS=${CI_LOCAL_CPUS:-16}
 BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
-COLD=${CI_LOCAL_COLD:-0}
+WARM=${CI_LOCAL_WARM:-0}
 IMAGE=localhost/risch-ci-local:latest
 
 die() { echo "ci_local: $*" >&2; exit 2; }
@@ -85,7 +86,7 @@ git init -q "$RUN/src" && git -C "$RUN/src" fetch -q --depth 1 --no-tags \
 cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this checkout, not the commit's
 
 mounts=(-v "$RUN/src:/work:Z" -v "$OUT:/out:Z" -v "$RUN/run_steps.py:/run_steps.py:ro,Z")
-if [ "$COLD" != 1 ]; then
+if [ "$WARM" = 1 ]; then
   mounts+=(-v "$BASE/cache/elan-toolchains:/root/.elan/toolchains:Z"
            -v "$BASE/cache/mathlib:/root/.cache/mathlib:Z")
 fi
@@ -142,7 +143,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Commit: \`$SHA\` ($(git -C "$REPO" log -1 --format='%s' "$SHA" | cut -c1-100))"
     echo "- Tree: \`$TREE\` (a commit with this tree has the same sources)"
     echo "- Started $start_iso, wall time $hms ($secs s, container only)"
-    echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$COLD" = 1 ] && echo "none (cold)" || echo "kept ($BASE/cache)"); out of memory: $oom"
+    echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$WARM" = 1 ] && echo "kept ($BASE/cache)" || echo "none (cold)"); out of memory: $oom"
     echo "- Busy: $busy"
     echo "- Full log: \`$LOG\`; step logs \`$OUT/steps/\`; host samples \`$OUT/host.tsv\`"
     echo
