@@ -16,4 +16,7 @@ open scoped Differential
 /-- `Π ℓᵢ^{eᵢ}`. -/
 def logProd {n : ℕ} (ls : List (ℤ × Lvl n)) : Lvl n := (ls.map fun p => p.2 ^ p.1).prod
 
+/-- The common denominator of a list of rationals. -/
+def denList (qs : List ℚ) : ℕ := qs.foldr (fun q acc => Nat.lcm q.den acc) 1
+
 end Risch.B1
