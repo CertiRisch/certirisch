@@ -9,10 +9,17 @@
 
 A file fails ("FAIL f") when lean exits non-zero or proclimit kills it (the
 status is printed), and errs ("ERR f") when its output contains "error",
-as in the sequential loop this replaces. Prints `tests fail=0|1` and exits 1
-on any failure. Per-file times and peak RSS go to `--log` (TSV).
+as in the sequential loop this replaces. A failing file's output tail is printed (so a CI log
+shows the error). Prints the slowest files, then `tests fail=0|1`, and exits 1 on any failure.
+Per-file times and peak RSS go to `--log` (TSV).
 
-Run: python3 scripts/run_tests.py [--jobs N] [--rss-mb M] [--only FILE...] [--timed FILE=SECS...]
+`--jobs auto` takes the smaller of the CPUs available and the memory limit divided by `--rss-mb`
+(after a 4 GB reserve), both read from the cgroup when there is one (a container sees the host's
+/proc/meminfo and CPU count, not its own caps). `--no-kernel` skips Test/Kernel/ (CI's `Test files`
+step: the GitHub runner has too little memory for it; local CI runs it as its own step).
+
+Run: python3 scripts/run_tests.py [--jobs N|auto] [--rss-mb M] [--no-kernel] [--only FILE...]
+     [--timed FILE=SECS...]
 """
 
 import argparse
@@ -55,6 +62,33 @@ RSS_MB = {
 NO_LIMIT = 10 ** 9
 
 
+def _fields(path):
+    try:
+        return Path(path).read_text().split()
+    except OSError:
+        return None
+
+
+def auto_jobs(rss_mb, reserve_mb=4096, cgroup="/sys/fs/cgroup", meminfo="/proc/meminfo", cpus=None):
+    """min(CPUs, (memory limit - reserve) / rss_mb), from the cgroup (v2) when it limits them."""
+    cpus = cpus or len(os.sched_getaffinity(0))
+    cm = _fields(f"{cgroup}/cpu.max")
+    if cm and cm[0] != "max":
+        cpus = min(cpus, max(1, int(cm[0]) // int(cm[1])))
+    with open(meminfo) as fh:
+        mem_mb = int(next(l for l in fh if l.startswith("MemTotal:")).split()[1]) // 1024
+    mm = _fields(f"{cgroup}/memory.max")
+    if mm and mm[0] != "max":
+        mem_mb = min(mem_mb, int(mm[0]) // 2 ** 20)
+    return max(1, min(cpus, (mem_mb - reserve_mb) // rss_mb)), cpus, mem_mb
+
+
+def select_files(root, no_kernel):
+    return sorted(str(p.relative_to(root)) for p in
+                  [*(root / "Test").glob("*.lean"),
+                   *([] if no_kernel else (root / "Test" / "Kernel").glob("*.lean"))])
+
+
 def run_one(f, secs, rss_mb, sys_mb):
     st, wall, peak, rc, out, err = proclimit.run_limited(
         ["lake", "env", "lean", f], secs or NO_LIMIT, rss_mb, cwd=str(ROOT), sys_mb=sys_mb)
@@ -63,26 +97,34 @@ def run_one(f, secs, rss_mb, sys_mb):
         msgs.append(f"FAIL {f}" + (f" ({st})" if st != "ok" else ""))
     if "error" in out + err:
         msgs.append(f"ERR {f}")
+    if msgs:
+        tail = (out + err).strip().splitlines()[-40:]
+        msgs.append("\n".join(f"    | {l}" for l in tail) if tail else "    | (no output)")
     return f, st, wall, peak, rc, msgs
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--jobs", type=int, default=10)
+    ap.add_argument("--jobs", default="10", help="a number, or `auto` (see above)")
     ap.add_argument("--rss-mb", type=int, default=6144)
     ap.add_argument("--sys-reserve-mb", type=int, default=proclimit.SYS_RESERVE_MB)
     ap.add_argument("--log", default=os.path.expanduser("~/scratch/run_tests.tsv"))
     ap.add_argument("--only", nargs="+", help="run only these files (for controls)")
+    ap.add_argument("--no-kernel", action="store_true", help="skip Test/Kernel/*.lean")
     ap.add_argument("--timed", nargs="+", default=[], metavar="FILE=SECS",
                     help="treat FILE as timing-sensitive with this limit (for controls)")
     a = ap.parse_args()
+    if a.jobs == "auto":
+        a.jobs, cpus, mem_mb = auto_jobs(a.rss_mb)
+        print(f"--jobs auto: {a.jobs} (CPUs {cpus}, memory limit {mem_mb} MB, {a.rss_mb} MB per job)")
+    else:
+        a.jobs = int(a.jobs)
     for spec in a.timed:
         f, secs = spec.rsplit("=", 1)
         TIMED[f] = float(secs)
 
     os.chdir(ROOT)
-    files = a.only or sorted(str(p.relative_to(ROOT)) for p in
-                             [*(ROOT / "Test").glob("*.lean"), *(ROOT / "Test" / "Kernel").glob("*.lean")])
+    files = a.only or select_files(ROOT, a.no_kernel)
     if not files:
         print("error: no Test/*.lean files found", file=sys.stderr)
         sys.exit(1)
@@ -114,6 +156,9 @@ def main():
         fh.write("file\tphase\tstatus\trc\tsecs\tpeak_rss_mb\n")
         for f, st, wall, peak, rc, _ in sorted(results, key=lambda r: -r[2]):
             fh.write(f"{f}\t{'timed' if f in TIMED else 'parallel'}\t{st}\t{rc}\t{wall:.1f}\t{peak}\n")
+    print("slowest files:")
+    for f, st, wall, peak, rc, _ in sorted(results, key=lambda r: -r[2])[:15]:
+        print(f"  {wall:7.1f} s  {peak:6d} MB  {'timed' if f in TIMED else 'parallel':8s}  {f}")
     peak_max = max((r[3] for r in results), default=0)
     print(f"parallel: {len(par)} files, {a.jobs} jobs, {t_par:.0f} s; "
           f"timed: {len(seq)} files sequential, {t_seq:.0f} s (1-min load at start {load:.1f}); "
