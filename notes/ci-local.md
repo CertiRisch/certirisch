@@ -129,6 +129,11 @@ busy cores outside the container.
 
 ### Later runs
 
+- **Broken-commit checks again**, after the pins and the `ci.yml` changes (base `cc94d9d`, image
+  `9be3692f65e4`). Both FAILED as required:
+  - `type-error` `14b43cc` failed at the build (`Positive.lean:93:25`);
+  - `sorry` `45975de` failed at "Reject sorry and admit", after a passing build.
+
 - `5ee1e63` (structure-descent tip, 2026-11-07): **passed** in 1h04m34s.
   - Build 612 s, test files 3067 s, kernel examples 86 s; container peak 17.5 GB.
   - Busy: yes, mean 2.9 / max 12.4 cores outside the container, partly this session's own
@@ -175,8 +180,8 @@ busy cores outside the container.
      together with the merge.
    - If `main` moved and the merge is redone, the old record still counts when the new merge
      commit's tree is identical. The record states the tree; otherwise re-run.
-   - A documentation-only merge needs no record. It must touch only `notes/**` (except
-     `notes/lemma-map.md`, which CI reads), `bibliography/**`, or root-level `*.md`.
+   - A documentation-only merge needs no record: `scripts/ci_local/docs_only.sh origin/main HEAD`
+     must print `docs-only` (§6). The record commit itself is documentation-only.
 2. **A failure blocks.** A failed or ERROR record blocks the merge: stop and report. One
    exception: if the record says `Busy: yes` and the only failing step is timing-sensitive
    (array timing, the 300 s certificate budgets), re-run once on a quiet machine before treating
@@ -189,7 +194,9 @@ busy cores outside the container.
    It is the only check on a clean machine, and with 2 CPUs and 8 GB it catches host dependence
    and memory growth that the 90 GB cap hides. It costs about 2.5 h of minutes per run.
 4. **Validating the runner.** After any change to `scripts/ci_local*` or `ci.yml`:
-   - run `scripts/test_ci_local.sh`;
+   - run `scripts/test_ci_local.sh` and `scripts/test_docs_only.sh`;
+   - when a check starts reading a new file, re-run `scripts/ci_local/trace_reads.py` on a built
+     checkout, and update `READ_BY_CHECKS` (the tripwire in `test_docs_only.sh` flags it);
    - after a change to the image, the build, or the step emulation, also re-run both
      `make_negctl.sh` controls.
 5. **CLAUDE.md rule 12** is rewritten to match (draft for the lead's approval, not in this
@@ -201,3 +208,46 @@ busy cores outside the container.
 
    Still a separate, open decision: running `ci.yml`'s test loop in parallel through
    `scripts/run_tests.py`.
+
+## 6. Documentation-only changes (`scripts/ci_local/docs_only.sh`)
+
+`docs_only.sh BASE HEAD` compares the two trees. A path counts as documentation when:
+- it is under `notes/` or `bibliography/`, or it is a root-level `*.md`;
+- and no check reads it.
+
+Any other path prints `needs CI: <path>` (exit 1). Rename detection is off, so a rename out of
+`Risch/` lists its old path too. Names are read NUL-separated, and a failing `git diff` is an
+error.
+
+**What the checks read** (2026-11-07):
+- `scripts/ci_local/trace_reads.py` ran every non-Lean step of `ci.yml` under
+  `strace -f -y` on a built checkout. The steps were the sorry scan, imports, both axiom steps,
+  the lemma map, all eight self-tests, array timing and both mutation checks. All exited 0.
+- The only documentation file opened was `notes/lemma-map.md` (by `check_lemma_map.py`). It is
+  `READ_BY_CHECKS`; no ADR under `notes/decisions/` is read.
+- The Lean-only steps (test files, kernel examples) were not traced. `lean` opens the files it
+  is given, `.olean`s, and what the Lean code reads. A grep of `Risch/`, `Test/` and `Scripts/`
+  for `IO.FS`, `readFile` and `include_str` finds only `Scripts/ExpCorpus.lean`, the corpus
+  runner, which CI does not run.
+
+**Self-test** (`scripts/test_docs_only.sh`, under 1 s; all ok):
+- 27 classification cases:
+  - 9 positive, including an empty diff and a name containing a newline;
+  - 15 negative: the lemma map changed or deleted, Markdown below the root, `notesX/`,
+    `Notes/`, `scripts/notes/`, `notes.lean`, `README.md.lean`, a rename from `Risch/` into
+    `notes/`, a name `Risch/a<newline>notes/b.md`, and mixed changes;
+  - 3 usage errors.
+- A tripwire over the code of the 19 scripts CI runs. It reads Python string constants
+  (docstrings excluded) and shell lines outside comments. Every mention of a documentation path
+  needs an entry with a reason (11 today: the lemma map, and test fixtures in `~/scratch`).
+  Stale entries also fail.
+- The tracer's control: a child process that opens `../notes/ci-local.md` from `scripts/` must
+  be reported. The tracer's first version missed it, because it read the relative argument path;
+  it now reads the path of the returned descriptor.
+
+**Mutation checks** (applied by hand, then reverted). Each makes the self-test fail:
+- emptying `READ_BY_CHECKS` (2 cases);
+- counting any `*.md` as documentation (5 cases);
+- line-based parsing (2 cases; it fails safe, but is caught);
+- turning rename detection on (1 case);
+- a new `notes/` string in `check_lemma_map.py` (tripwire).
