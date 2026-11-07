@@ -185,12 +185,65 @@ Native runs (`~/scratch/adr7/b1run`), linked by hand against the objects of
 Each run used `scripts/proclimit.py`, with 600 s per corpus entry and 1,800 s per P14 input, and
 12 GB.
 
-**Machine load during the first pass:** MEAS_LOAD. The key timings are repeated on a quiet machine
-before sign-off (lead, 2026-11-07): MEAS_QUIET.
+Two passes, with the same settings: 6 runs in parallel (4 for the slow entries) on the 32-core
+machine. Load is the 1-minute load average, sampled every 60 s (`~/scratch/adr7/meas/load.log`).
 
-MEAS_CORPUS
+- **First pass (busy)**, 2026-11-06, 23:31–23:59. Mean load 8.0, minimum 0.95, maximum 13.9.
+  - Most of it was this session's own work: the corpus pass and the P14 pass ran at the same time
+    (12 runs).
+  - Another session ran `Test/Kernel/ExitExamples.lean` at the start (`meas/load_start.txt`).
+  - C03, C28 and the slow pass were stopped for local CI and not finished.
+- **Second pass (quiet)**, as the lead asked, 2026-11-07, 02:22–03:48, after the I-1 local CI run.
+  - Start load 0.5, with no other Lean or CI jobs (`meas/load_start_quiet.txt`).
+  - Mean load 3.7, median 2.6, maximum 6.8: the pass's own runs (at most 6).
+  - The P14, slow and corpus parts ran one after another.
 
-MEAS_P14
+**The corpus** (115 exp entries, 600 s each). The answers are identical in both modes and in both
+passes (82 `integral`, 31 `notElementary`, 1 `unknown`, 1 timeout).
+
+| pass | ship, total | b1, total | b1 / ship | entries with b1 > 10% slower (ship > 1 s) |
+|---|---|---|---|---|
+| busy | 613.8 s | 618.3 s | +0.7% | 2: `H-log-over-exp` 2.73 → 3.03 s, `R-log-423` 3.61 → 3.98 s |
+| quiet | 594.3 s | 592.4 s | −0.3% | none |
+
+- Totals leave out the timeout `S-issue23948` (600 s in both modes).
+- The two busy-pass entries are noise. `R-log-423` is a log tower, where the oracle is never
+  consulted (H-B4), and neither entry is slower in the quiet pass.
+- Slowest in the quiet pass, ship vs b1:
+  - `S-hexp-logx2`: 216.6 vs 213.9 s;
+  - `R-exp-1161`: 92.0 vs 92.8 s;
+  - `H-nested-exp`: 79.7 vs 79.2 s;
+  - `R-exp-1198`: 75.1 vs 74.7 s.
+- **The slow entries at 1,800 s (quiet pass):**
+  - `S-hexp-logx2`: 211.9 s ship, 212.0 s b1, `notElementary` in both;
+  - `S-issue23948`: times out in both modes (peak 93 MB, so it is time, not memory).
+
+**The P14 slow inputs** (`notes/p14-slow-inputs.md`; `~/scratch/adr7/p14.json`; 1,800 s each). The
+answers are identical in both modes and both passes: M1, M3, M5 and M-C-int `integral`; M2, M4 and M6
+`notElementary`.
+
+| input | busy: ship | busy: b1 | quiet: ship | quiet: b1 | quiet b1 / ship |
+|---|---|---|---|---|---|
+| M1 | 94.8 s | 95.5 s | 93.2 s | 93.7 s | +0.5% |
+| M2 | 52.4 s | 51.3 s | 51.2 s | 51.5 s | +0.6% |
+| M3 | 219.5 s | 217.3 s | 213.8 s | 213.9 s | +0.0% |
+| M4 | 182.1 s | 179.2 s | 176.5 s | 174.7 s | −1.0% |
+| M5 | 334.6 s | 338.7 s | 329.0 s | 328.1 s | −0.3% |
+| M6 | 294.3 s | 291.3 s | 286.3 s | 287.4 s | +0.4% |
+| M-C-int | 869.4 s | 858.8 s | 853.7 s | 841.2 s | −1.5% |
+| C03 | stopped | stopped | > 1,800 s | > 1,800 s | — |
+| C28 | stopped | stopped | > 1,800 s | > 1,800 s | — |
+
+**Reading.**
+- On every input that finishes, B1 costs nothing measurable: −1.5% to +0.7%, inside the run-to-run
+  spread, and the quiet pass is 1–3% faster than the busy one in both modes.
+- The reason: on these inputs the oracle is consulted rarely or never. The questions are cheap
+  next to the run, and the recursion (A3) only nests where an exp level asks a question.
+- C03 and C28 time out in both modes, so they say nothing about B1. They stay P14's problem.
+- The cost of the recursion itself shows up only where questions nest: the path test's recursion
+  question, about 28 min interpreted for its 4 `#guard`s together. No native corpus or P14 input
+  exercises it. A native measurement of nested questions would need new inputs, which is
+  follow-up work if the review asks for it.
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v1
 
