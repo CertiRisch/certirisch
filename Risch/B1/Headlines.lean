@@ -111,4 +111,13 @@ theorem rischW_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L
   · next w _ => exact w.not_isRegularTower
   · next hc => exact absurd hc (checkTower_ne_failed T)
 
+/-- **H-B2** (`risch_ne_internal`, text unchanged). -/
+theorem rischW_ne_internal {n : ℕ} (T : Tower n) (f : Lvl n) :
+    rischW T f ≠ .unknown .notYetImplemented ∧ rischW T f ≠ .unknown .internalError := by
+  unfold rischW
+  split
+  · next hc => exact rischB_ne_internal T ((checkTower_regular_iff T).mp hc) f
+  · exact ⟨fun h => (nomatch h), fun h => nomatch h⟩
+  · next hc => exact absurd hc (checkTower_ne_failed T)
+
 end Risch.B1
