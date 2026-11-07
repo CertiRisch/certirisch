@@ -1,0 +1,155 @@
+#!/bin/bash
+# Local CI: run .github/workflows/ci.yml's steps, plus the kernel examples, on one commit, in a
+# rootless Podman container, and record the result in notes/ci-runs/<commit>.md.
+#
+#   scripts/ci_local.sh <commit-ish>
+#
+# 1. Fetches exactly that commit (depth 1, like actions/checkout@v4) from this repository into a
+#    fresh directory $CI_LOCAL_DIR/runs/<sha12>-<UTC time>/src. No .lake from any checkout is
+#    reused: lake clones Mathlib and CompPoly at the pinned revisions and `lake exe cache get`
+#    fetches Mathlib's build cache, as leanprover/lean-action does in ci.yml.
+# 2. Runs scripts/ci_local/run_steps.py (from the *checked-out commit's* ci.yml steps; see that
+#    file) in a container from scripts/ci_local/Containerfile, capped at $CI_LOCAL_MEM of memory
+#    (no swap) and $CI_LOCAL_CPUS cores. The first failing step skips the rest, as on GitHub.
+# 3. Samples the host every 30 s while the container runs: 1-min load, MemAvailable, and the
+#    `lean`/`lake` processes *outside* the container (other sessions' work).
+# 4. Appends a "## Run" section to notes/ci-runs/<sha>.md in the checkout this script lives in:
+#    commit, date, per-step status and time, log paths, and whether other sessions were busy.
+#
+# Exits 0 when every step passed, 1 when a step failed, 2 on a setup error.
+#
+# Environment:
+#   CI_LOCAL_MEM   container memory cap (default 90g)
+#   CI_LOCAL_CPUS  container CPU quota in cores (default 16)
+#   CI_LOCAL_DIR   work directory (default ~/scratch/ci-local; never /tmp, CLAUDE.md rule 8)
+#   CI_LOCAL_COLD  1: no persistent download caches (elan toolchain, Mathlib cache), like a
+#                  fresh GitHub runner. Default 0: both are kept in $CI_LOCAL_DIR/cache and
+#                  mounted read-write. The build itself is always fresh (.lake is in the clone).
+#   CI_LOCAL_KEEP  1: keep the clone (with its .lake, several GB) after the run. Default 0.
+#   CI_LOCAL_NO_RECORD  1: don't write notes/ci-runs (used by scripts/test_ci_local.sh).
+set -u
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+REPO="$(cd "$HERE/.." && pwd)"
+MEM=${CI_LOCAL_MEM:-90g}
+CPUS=${CI_LOCAL_CPUS:-16}
+BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
+COLD=${CI_LOCAL_COLD:-0}
+IMAGE=localhost/risch-ci-local:latest
+
+die() { echo "ci_local: $*" >&2; exit 2; }
+[ $# -eq 1 ] || die "usage: scripts/ci_local.sh <commit>"
+SHA=$(git -C "$REPO" rev-parse --verify --quiet "$1^{commit}") || die "not a commit: $1"
+command -v podman >/dev/null || die "podman not found"
+
+# memory cap must leave room for the owner's workloads: refuse a cap above MemTotal minus 16 GB
+mem_bytes() { numfmt --from=iec "$(echo "$1" | tr 'a-z' 'A-Z' | sed 's/B$//')"; }
+total=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) * 1024 ))
+cap=$(mem_bytes "$MEM") || die "bad CI_LOCAL_MEM=$MEM"
+[ "$cap" -le $(( total - 16 * 1024 ** 3 )) ] || die "CI_LOCAL_MEM=$MEM leaves under 16 GB of MemTotal"
+
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+RUN="$BASE/runs/${SHA:0:12}-$STAMP"
+OUT="$RUN/out"
+mkdir -p "$OUT" "$BASE/cache/elan-toolchains" "$BASE/cache/mathlib" || die "cannot create $RUN"
+LOG="$OUT/full.log"
+echo "ci_local: commit $SHA; run directory $RUN" | tee "$LOG"
+
+# image (rebuilt only when the Containerfile changes: podman reuses cached layers)
+podman build -q -t "$IMAGE" -f "$HERE/ci_local/Containerfile" "$HERE/ci_local" >>"$LOG" 2>&1 \
+  || die "image build failed (see $LOG)"
+
+# fresh clone of exactly this commit; upload-pack must allow a want by SHA (the commit may be
+# reachable from no branch tip)
+git init -q "$RUN/src" && git -C "$RUN/src" fetch -q --depth 1 --no-tags \
+  --upload-pack="git -c uploadpack.allowAnySHA1InWant=true upload-pack" \
+  "$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)" "$SHA" \
+  && git -C "$RUN/src" -c advice.detachedHead=false checkout -q FETCH_HEAD \
+  || die "cannot fetch $SHA into $RUN/src"
+[ "$(git -C "$RUN/src" rev-parse HEAD)" = "$SHA" ] || die "clone is not at $SHA"
+cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this checkout, not the commit's
+
+mounts=(-v "$RUN/src:/work:Z" -v "$OUT:/out:Z" -v "$RUN/run_steps.py:/run_steps.py:ro,Z")
+if [ "$COLD" != 1 ]; then
+  mounts+=(-v "$BASE/cache/elan-toolchains:/root/.elan/toolchains:Z"
+           -v "$BASE/cache/mathlib:/root/.cache/mathlib:Z")
+fi
+NAME="risch-ci-local-${SHA:0:12}-$STAMP"
+
+# host monitor: other sessions' lean/lake processes are those not in this container's cgroup
+monitor() {
+  local cid
+  while :; do
+    cid=$(podman inspect --format '{{.Id}}' "$NAME" 2>/dev/null) && break
+    sleep 2
+  done
+  while podman container exists "$NAME" 2>/dev/null; do
+    local load mem n=0 rss=0 pid comm r cg
+    load=$(cut -d' ' -f1 /proc/loadavg)
+    mem=$(awk '/^MemAvailable:/ {print int($2/1048576)}' /proc/meminfo)
+    while read -r pid comm r; do
+      cg=$(cat "/proc/$pid/cgroup" 2>/dev/null) || continue
+      case "$cg" in *"$cid"*) continue ;; esac
+      n=$((n + 1)); rss=$((rss + r))
+    done < <(ps -eo pid=,comm=,rss= | awk '$2 == "lean" || $2 == "lake"')
+    printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%H:%M:%S)" "$load" "$mem" "$n" "$((rss / 1048576))"
+    sleep 30
+  done
+}
+printf 'time_utc\tload1\tmem_avail_gb\tother_lean_procs\tother_lean_rss_gb\n' >"$OUT/host.tsv"
+monitor >>"$OUT/host.tsv" &
+MON=$!
+
+t0=$(date +%s)
+start_iso=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+podman run --rm --name "$NAME" --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
+  "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out >>"$LOG" 2>&1
+rc=$?
+t1=$(date +%s)
+kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
+
+# the container exits 0 or 1 (run_steps.py); anything else is a setup failure (image, podman, OOM)
+# (137: killed, e.g. by the memory cap; the step that was running then has no row)
+if [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ]; then result="passed"
+elif [ "$rc" -eq 1 ] && [ -s "$OUT/steps.tsv" ]; then result="FAILED"
+else
+  echo "ci_local: container exit $rc; see $LOG" >&2
+  result="ERROR (container exit $rc$([ "$rc" -eq 137 ] && echo ': killed, e.g. by the memory cap'))"
+  rc=2
+  [ -s "$OUT/steps.tsv" ] || printf 'n\tname\tstatus\trc\tsecs\n' >"$OUT/steps.tsv"
+fi
+secs=$((t1 - t0))
+hms=$(printf '%dh%02dm%02ds' $((secs / 3600)) $((secs % 3600 / 60)) $((secs % 60)))
+
+busy=$(awk -F'\t' -v nproc="$(nproc)" 'NR > 1 { s++; if ($4 > 0) b++; if ($4 > mp) mp = $4;
+  if ($5 > mr) mr = $5; if ($2 > ml) ml = $2; if (mm == "" || $3 < mm) mm = $3 }
+  END { if (!s) { print "no samples"; exit }
+        printf "%s: other sessions had lean/lake processes in %d of %d samples (max %d procs, max %d GB RSS); max 1-min load %s on %d cores; min MemAvailable %s GB",
+          (b ? "yes" : "no"), b, s, mp, mr, ml, nproc, mm }' "$OUT/host.tsv")
+
+if [ "${CI_LOCAL_NO_RECORD:-0}" != 1 ]; then
+  rec="$REPO/notes/ci-runs/$SHA.md"
+  mkdir -p "$(dirname "$rec")"
+  [ -f "$rec" ] || printf '# Local CI runs of %s\n\nWritten by `scripts/ci_local.sh`.\n' "$SHA" >"$rec"
+  {
+    echo
+    echo "## Run $start_iso: $result"
+    echo
+    echo "- Commit: \`$SHA\` ($(git -C "$REPO" log -1 --format='%s' "$SHA" | cut -c1-100))"
+    echo "- Started $start_iso, wall time $hms ($secs s, container only)"
+    echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$COLD" = 1 ] && echo "none (cold)" || echo "kept ($BASE/cache)")"
+    echo "- Busy: $busy"
+    echo "- Full log: \`$LOG\`; step logs \`$OUT/steps/\`; host samples \`$OUT/host.tsv\`"
+    echo
+    echo "| # | Step | Status | Exit | Time (s) |"
+    echo "|---|------|--------|------|----------|"
+    awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5 }' "$OUT/steps.tsv"
+  } >>"$rec"
+  echo "ci_local: record appended to $rec"
+fi
+
+if [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then
+  # files in the clone belong to this user (rootless: container root maps to this uid)
+  podman unshare rm -rf "$RUN/src"
+fi
+echo "ci_local: $result in $hms; $busy"
+exit "$rc"
