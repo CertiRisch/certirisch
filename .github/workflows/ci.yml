@@ -53,11 +53,25 @@ jobs:
           python3 scripts/test_check_lemma_map.py
           python3 scripts/check_lemma_map.py
 
+      - name: Failure-site check self-test (scripts/check_failure_sites.py)
+        run: python3 scripts/test_check_failure_sites.py
+
+      - name: Report extraction self-test (scripts/extract_subagent_report.py)
+        run: python3 scripts/test_extract_subagent_report.py
+
       - name: Array-based elimination timing (P10a.1; closure-based control must time out)
         run: python3 scripts/array_timing.py
 
       - name: Harness self-test (process-group cleanup)
         run: python3 scripts/test_proclimit.py
+
+      - name: Array timing self-test (a memory kill of the closure control must fail)
+        run: python3 scripts/test_array_timing.py
+
+      - name: Full-suite runner self-test (scripts/fullsuite.sh pass/fail logic)
+        run: |
+          chmod +x scripts/fullsuite.sh scripts/test_fullsuite.sh
+          ./scripts/test_fullsuite.sh
 
       - name: Test files
         run: |
