@@ -8,7 +8,7 @@ Every `theorem` of ADR 0006 Appendix A (draft v4, signed off 2026-11-06, which a
 2026-11-06: `rischV T f = risch' T f`) and Appendix C (the T0–T2 stage statements, draft
 v5 `b095036`, signed off 2026-11-06), its statement copied verbatim, each proved by the
 repository lemma of the same name. The docstrings are the ADR's (`denL_pos` has none there), except
-`RatFn.ofPoly_isReduced`'s, which is reworded for the sorry scan. Docstrings are not compared with
+`RatFn.ofPoly_isReduced`'s, which is reworded for the placeholder-proof scan. Docstrings are not compared with
 the repository's; the differences are listed in ADR 0006, "Docstrings that differ from the
 signed-off text". Each proof is the bare lemma, so the copy's type must match the
 repository's **exactly**, binder order included, not merely imply it. If a repository statement
