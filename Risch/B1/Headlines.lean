@@ -131,4 +131,14 @@ theorem rischW_unknown_sound {n : ℕ} (T : Tower n)
   · exact nomatch h
   · next hc => exact absurd hc (checkTower_ne_failed T)
 
+/-- **H-B4** (`risch_ne_unknown_of_logTower`, text unchanged). -/
+theorem rischW_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (f : Lvl n) (r : UnknownReason T) :
+    rischW T f ≠ .unknown r := by
+  unfold rischW
+  split
+  · next hc => exact rischB_ne_unknown_of_logTower T hT ((checkTower_regular_iff T).mp hc) f r
+  · exact fun h => nomatch h
+  · next hc => exact absurd hc (checkTower_ne_failed T)
+
 end Risch.B1
