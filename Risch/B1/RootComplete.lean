@@ -244,4 +244,12 @@ theorem rootFrac_complete [CharZero K] (N : ℕ) (hN : 0 < N) (base : K → Opti
     linear_combination (RatFunc.C c' * algebraMap (Polynomial K) (RatFunc K) u.1.num.toPoly /
       algebraMap (Polynomial K) (RatFunc K) u.1.den.toPoly) * hLC
 
+/-- **R1f. The level step** (proved: `ofL`, `ofL0` are the identity). -/
+theorem ofL_mul' {k : ℕ} (a b : Lvl (k + 1)) : ofL (a * b) = ofL a * ofL b := rfl
+theorem ofL_pow' {k : ℕ} (a : Lvl (k + 1)) (N : ℕ) : ofL (a ^ N) = ofL a ^ N := rfl
+theorem ofL_ratCast' {k : ℕ} (q : ℚ) : ofL ((q : Lvl (k + 1))) = Frac.cst (q : Lvl k) := rfl
+theorem ofL0_mul' (a b : Lvl 0) : ofL0 (a * b) = ofL0 a * ofL0 b := rfl
+theorem ofL0_pow' (a : Lvl 0) (N : ℕ) : ofL0 (a ^ N) = ofL0 a ^ N := rfl
+theorem ofL0_ratCast' (q : ℚ) : ofL0 ((q : Lvl 0)) = Frac.cst q := rfl
+
 end Risch.B1
