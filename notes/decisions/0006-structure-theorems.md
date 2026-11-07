@@ -419,6 +419,12 @@ Checker output: see "Checklist outputs".
 
 ## Part B: the `unknown` gap (a separate decision)
 
+**Decided (lead, 2026-11-07): B1**, on one condition: until root extraction is proved complete,
+"no root found" answers `undecided`, not `no`. The spike report is `notes/research/partB-spike.md`
+(branch `partB-spike`). The definitions, statements and headline fates are in **ADR 0007**
+(`notes/decisions/0007-partB-integration-oracle.md`), for sign-off. The text below is the decision's
+background, unchanged.
+
 **Why it is separate.** Part A is a theorem plus a check on the tower alone. Part B changes how the
 cited parametric-logarithmic-derivative questions `α = m·η + Dz/z` (element form) are answered.
 Ch. 9 decides such a question only when `α` is known to be `Dg` plus log-derivative terms. That
