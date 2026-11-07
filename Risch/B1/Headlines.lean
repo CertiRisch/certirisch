@@ -33,6 +33,21 @@ section Model
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
+/-- **Soundness of `rischB`** on regular towers. -/
+theorem rischB_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (ρ : Realization T C L) : (rischB T f).Holds ρ := by
+  unfold rischB
+  cases hr : runUW combFam T f with
+  | int v logs roots =>
+    simp only
+    split_ifs with hc
+    · exact integral_holds _ hc ρ
+    · trivial
+  | no => exact transfer_negative hreg ρ f (runUW_no C combFam combFam_correct T hreg f hr)
+  | undecided qs => simp only; split_ifs <;> trivial
+  | internalError => trivial
+  | notYetImplemented => trivial
+
 end Model
 
 end Risch.B1
