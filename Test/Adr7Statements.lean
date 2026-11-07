@@ -1,7 +1,7 @@
 import Risch
 
 /-!
-# ADR 0007's signed-off statements, machine-checked against the repository (stage P1)
+# ADR 0007's signed-off statements, machine-checked against the repository (stages P1, P2)
 
 The statements of ADR 0007 (signed off 2026-11-07, draft v3) that stage P1 ports into `Risch/B1/`:
 S1–S5, whose texts are unchanged since draft v1 and are copied from v1, and S6, S7,
@@ -10,7 +10,7 @@ lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and `#same_b
 (binder count, kinds and names, instance binders' generated names excepted: `rfl` ignores binder
 kinds, ADR 0007 re-review L-2). If a repository statement drifts from its signed-off text, this file
 stops compiling. Negative control: `scripts/test_adr7_statements.py`. Docstrings are not compared.
-The headline statements (H-B1–H-B13 and the helpers on `rischN`) join in stage P2.
+Stage P2 adds the headline statements (H-B1–H-B13) and the helpers on `rischN`, below.
 -/
 
 universe u
@@ -139,5 +139,177 @@ theorem noRoot_no (hR : NthRootComplete) {j : ℕ} (T : Tower j) (hreg : IsRegul
 
 example : type_of% @noRoot_no = type_of% @_root_.Risch.B1.noRoot_no := rfl
 #same_binders noRoot_no _root_.Risch.B1.noRoot_no
+
+
+/-! ## Stage P2: the headlines (H-B1–H-B13) and the helpers on `rischN`
+
+The signed-off texts name `rischN`, the switch (D7, copied verbatim below). Until the switch
+(stage P3) the library proves them for `rischW` under the names `rischW_*`; each copy here keeps
+its signed-off text and is proved by the `rischW_*` lemma, and the comparisons go through D7's
+definition (`rfl`). H-B1–H-B8 and H-B10–H-B13 are copied from draft v1 (unchanged in v2, v3); H-B9
+and the two helpers from v3. -/
+
+/-- **D7. The switch** (in the library: `def risch … := rischW T f`, replacing `rischV`).
+`rischV`, `risch'` and their ADR 0006 / ADR 0005 statements stay, unchanged. -/
+def rischN {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f := rischW T f
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+-- rischN_sound (library: `rischW_sound`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :
+    (rischN T f).Holds ρ :=
+  (_root_.Risch.B1.rischW_sound T f ρ)
+
+example : type_of% @rischN_sound.{u} = type_of% @_root_.Risch.B1.rischW_sound.{u} := rfl
+#same_binders rischN_sound _root_.Risch.B1.rischW_sound
+
+-- rischN_ne_internal (library: `rischW_ne_internal`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_ne_internal {n : ℕ} (T : Tower n) (f : Lvl n) :
+    rischN T f ≠ .unknown .notYetImplemented ∧ rischN T f ≠ .unknown .internalError :=
+  (_root_.Risch.B1.rischW_ne_internal T f)
+
+example : type_of% @rischN_ne_internal = type_of% @_root_.Risch.B1.rischW_ne_internal := rfl
+#same_binders rischN_ne_internal _root_.Risch.B1.rischW_ne_internal
+
+-- rischN_unknown_sound (library: `rischW_unknown_sound`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_unknown_sound {n : ℕ} (T : Tower n)
+    (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) :=
+  (_root_.Risch.B1.rischW_unknown_sound T f qs hne h hno ρ)
+
+example : type_of% @rischN_unknown_sound.{u} = type_of% @_root_.Risch.B1.rischW_unknown_sound.{u} := rfl
+#same_binders rischN_unknown_sound _root_.Risch.B1.rischW_unknown_sound
+
+-- rischN_ne_unknown_of_logTower (library: `rischW_ne_unknown_of_logTower`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (f : Lvl n) (r : UnknownReason T) :
+    rischN T f ≠ .unknown r :=
+  (_root_.Risch.B1.rischW_ne_unknown_of_logTower T hT f r)
+
+example : type_of% @rischN_ne_unknown_of_logTower = type_of% @_root_.Risch.B1.rischW_ne_unknown_of_logTower := rfl
+#same_binders rischN_ne_unknown_of_logTower _root_.Risch.B1.rischW_ne_unknown_of_logTower
+
+-- rischN_correct_logTower (library: `rischW_correct_logTower`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    (∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ) ∧
+    ∀ r, rischN T f ≠ .unknown r :=
+  (_root_.Risch.B1.rischW_correct_logTower T hT hreg f C)
+
+example : type_of% @rischN_correct_logTower.{u} = type_of% @_root_.Risch.B1.rischW_correct_logTower.{u} := rfl
+#same_binders rischN_correct_logTower _root_.Risch.B1.rischW_correct_logTower
+
+-- rischN_correct (library: `rischW_correct`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_correct {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ :=
+  (_root_.Risch.B1.rischW_correct T hreg f C)
+
+example : type_of% @rischN_correct.{u} = type_of% @_root_.Risch.B1.rischW_correct.{u} := rfl
+#same_binders rischN_correct _root_.Risch.B1.rischW_correct
+
+-- rischN_correct_of_check (library: `rischW_correct_of_check`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_correct_of_check {n : ℕ} (T : Tower n) (hc : checkTower T = .regular) (f : Lvl n)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ :=
+  (_root_.Risch.B1.rischW_correct_of_check T hc f C)
+
+example : type_of% @rischN_correct_of_check.{u} = type_of% @_root_.Risch.B1.rischW_correct_of_check.{u} := rfl
+#same_binders rischN_correct_of_check _root_.Risch.B1.rischW_correct_of_check
+
+-- rischN_correct_logTower_of_check (library: `rischW_correct_logTower_of_check`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_correct_logTower_of_check {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (hc : checkTower T = .regular) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    (∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ) ∧
+    ∀ r, rischN T f ≠ .unknown r :=
+  (_root_.Risch.B1.rischW_correct_logTower_of_check T hT hc f C)
+
+example : type_of% @rischN_correct_logTower_of_check.{u} = type_of% @_root_.Risch.B1.rischW_correct_logTower_of_check.{u} := rfl
+#same_binders rischN_correct_logTower_of_check _root_.Risch.B1.rischW_correct_logTower_of_check
+
+-- rischN_unknown_iff (library: `rischW_unknown_iff`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_unknown_iff {n : ℕ} (T : Tower n) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ []) (_h : rischN T f = .unknown (.parametricLogDeriv qs hne))
+    (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots :=
+  (_root_.Risch.B1.rischW_unknown_iff T f qs hne _h ρ)
+
+example : type_of% @rischN_unknown_iff.{u} = type_of% @_root_.Risch.B1.rischW_unknown_iff.{u} := rfl
+#same_binders rischN_unknown_iff _root_.Risch.B1.rischW_unknown_iff
+
+-- rischN_unknown_local_imp (library: `rischW_unknown_local_imp`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_unknown_local_imp {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) → ∃ q ∈ qs, q.Good :=
+  (_root_.Risch.B1.rischW_unknown_local_imp T hT f qs hne h ρ)
+
+example : type_of% @rischN_unknown_local_imp.{u} = type_of% @_root_.Risch.B1.rischW_unknown_local_imp.{u} := rfl
+#same_binders rischN_unknown_local_imp _root_.Risch.B1.rischW_unknown_local_imp
+
+-- rischN_unknown_local_iff (library: `rischW_unknown_local_iff`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_unknown_local_iff {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
+    (h : rischN T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
+    (htop : q.j + 2 = n) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good :=
+  (_root_.Risch.B1.rischW_unknown_local_iff T hT f q hne h hs htop ρ)
+
+example : type_of% @rischN_unknown_local_iff.{u} = type_of% @_root_.Risch.B1.rischW_unknown_local_iff.{u} := rfl
+#same_binders rischN_unknown_local_iff _root_.Risch.B1.rischW_unknown_local_iff
+
+-- rischN_eq_rischB (library: `rischW_eq_rischB`): text of draft v1 (unchanged in v2, v3)
+theorem rischN_eq_rischB {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    rischN T f = rischB T f :=
+  (_root_.Risch.B1.rischW_eq_rischB T hreg f)
+
+example : type_of% @rischN_eq_rischB = type_of% @_root_.Risch.B1.rischW_eq_rischB := rfl
+#same_binders rischN_eq_rischB _root_.Risch.B1.rischW_eq_rischB
+
+-- rischN_unknown_runUW (library: `rischW_unknown_runUW`): text of draft v3
+theorem rischN_unknown_runUW {n : ℕ} {T : Tower n} {f : Lvl n} {qs : List (PLDQ T)} {hne : qs ≠ []}
+    (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) :
+    IsRegularTower T ∧ runUW combFam T f = .undecided qs :=
+  (_root_.Risch.B1.rischW_unknown_runUW h)
+
+example : type_of% @rischN_unknown_runUW = type_of% @_root_.Risch.B1.rischW_unknown_runUW := rfl
+#same_binders rischN_unknown_runUW _root_.Risch.B1.rischW_unknown_runUW
+
+-- isRegularTower_of_rischN_unknown (library: `isRegularTower_of_rischW_unknown`): text of draft v3
+theorem isRegularTower_of_rischN_unknown {n : ℕ} {T : Tower n} {f : Lvl n} {r : UnknownReason T}
+    (h : rischN T f = .unknown r) : IsRegularTower T :=
+  (_root_.Risch.B1.isRegularTower_of_rischW_unknown h)
+
+example : type_of% @isRegularTower_of_rischN_unknown = type_of% @_root_.Risch.B1.isRegularTower_of_rischW_unknown := rfl
+#same_binders isRegularTower_of_rischN_unknown _root_.Risch.B1.isRegularTower_of_rischW_unknown
+
+-- rischN_cited_undecided (library: `rischW_cited_undecided`): text of draft v3
+theorem rischN_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) :
+    ∀ q ∈ qs,
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided ∧
+      b1At q.j (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided :=
+  (_root_.Risch.B1.rischW_cited_undecided T f qs hne h)
+
+example : type_of% @rischN_cited_undecided = type_of% @_root_.Risch.B1.rischW_cited_undecided := rfl
+#same_binders rischN_cited_undecided _root_.Risch.B1.rischW_cited_undecided
 
 end Risch.Test.Adr7Statements
