@@ -303,7 +303,8 @@ with D3's.
 | C2 `risch_correct_logTower_of_check` | the same for `risch_correct_logTower` (v3) | `risch_correct_logTower` |
 
 C1 and C2 are stated on `risch`. At the switch `risch` becomes `rischV`, which equals it under
-their hypothesis (H7), so they carry over unchanged. Their hypothesis is decidable
+their hypothesis (H7), so they carry over unchanged (their statements; C1's docstring was updated at
+the switch, see "Docstrings that differ from the signed-off text"). Their hypothesis is decidable
 (`TowerCheck.decEqRegular`). **v4 (review M-1): it is discharged by `decide +kernel`, measured to
 work on 1- and 2-level towers (2–21 s, up to 7.1 GB peak) and to fail on 3-level towers (both tried:
 about 155 s and 31 GB, then "failed to reduce", also under a 60 GB limit, so not a memory cap).
@@ -827,6 +828,16 @@ switch, as instructed).**
    types ignores binder info, and the applied proof still elaborates;
 2. **docstring changes**: only statement texts are copied and compared (the stage statements'
    docstrings already differ, by the lead's optional `hN`/`hreg` remarks).
+
+**Docstrings that differ from the signed-off text** (complete list, compared by hand in the gating
+review, L-5; binder kinds were compared too and match everywhere). No statement text changed:
+- `exp_step_descent`, `log_step_descent`: the lead's optional `hN`/`hreg` remarks;
+- `RatFn.ofPoly_isReduced`, `checkTower_eq_none_iff` (S6b): the word "sorry" removed for the sorry
+  scan (`6685b85`);
+- `rischV_eq_risch` (H7): follows the text change signed off at the switch;
+- `risch_correct_of_check` (C1), changed at the switch and **not recorded until the gating
+  review**: "Stated on `risch`; at the switch `risch` becomes `rischV`, which equals it here (H7)"
+  became "Stated on `risch`, which since the switch is `rischV`". C1's statement is unchanged.
 
 **H1–H7 proved before the switch** (2026-11-06, `a1c1ca0`): all seven, from S6, S7 and the v1
 headlines, with one helper, `risch_ne_invalidTower` (no branch of `risch'` produces
