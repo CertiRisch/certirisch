@@ -57,15 +57,13 @@ Recorded on draft v3 (`partB-adr` at `94078c4`; Lean text: Appendix A).
        "Statements").
      - S6, S7, H-B11 and H-B12 are proved.
      - **Unproved:** H-B1–H-B8, H-B10 and R1.
-   - **To confirm (lead):** the count of 23 does not match the list. The statement check
-     (Appendix E) has 24 entries: the 22 less R1 (a definition, not checked there), plus three
-     proved helper lemmas:
+   - **Plus the three proved helpers** (lead, 2026-11-07, confirming the count):
      - the bridge `rischN_unknown_runUW`;
      - `combFam_undecided`;
      - `isRegularTower_of_rischN_unknown`.
 
-     Recorded here as **signed off: the 22 named; the three helpers pending the lead's word**.
-     They are proved, so their texts matter only as documentation.
+     So **25 statements are signed off**: the 22 named, plus these three. The statement check
+     (Appendix E) covers 24 of them, all but R1, which is a definition.
 3. **The oracle switch to `combFam`**, with its completed fate table ("Statements": headline
    fates, the tests and kernel theorems, the lemma-map rows).
 4. **The condition holds.** "No root found" and a failed final check answer `undecided` until
@@ -734,7 +732,17 @@ stage proofs (S1–S5) took about 210 lines, against row 1's 600–1,000.
   - **No High or Medium findings.** Four Low (L-1–L-4) and three informational (I-1–I-3).
   - Resolved in v3, or recorded as follow-ups (above).
 
-## Proposal: the B1 proof plan (for the lead's decision; not started)
+## The B1 proof plan (approved by the lead, 2026-11-07)
+
+**Approved, with P4 in parallel with P2–P3 in a second session, after P1.** The lead's additions:
+- **Before P4 starts:** its stage statements (the intermediate lemmas of R1's proof) are written as
+  Lean statements for the lead's sign-off, as for the 9.3.1 timebox.
+- **P4's stop trigger:** if the proof shows root extraction is incomplete as defined, stop and
+  report. Don't change the definition.
+- **P3 carries the L-3 prose fixes** (README, PLAN, `Switch.lean`'s docstring, paper-notes) and the
+  rest of the switch's to-do list.
+
+The plan as proposed:
 
 A timebox in four stages, each on its own branch in its own worktree, with each merge to `main` through
 the local-CI gate (rule 12). **At each stage's limit, stop and report** whatever state it is in.
