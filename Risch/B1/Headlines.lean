@@ -234,4 +234,13 @@ theorem rischW_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (P
   intro q hq
   exact combFam_undecided (runUW_cited combFam T f qs (rischW_unknown_runUW h).2 q hq)
 
+/-- **H-B10** (`Exp.risch_unknown_iff`, text unchanged: its right side is the true-oracle run,
+independent of the run's oracle). -/
+theorem rischW_unknown_iff {n : ℕ} (T : Tower n) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ []) (_h : rischW T f = .unknown (.parametricLogDeriv qs hne))
+    (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots :=
+  runUW_trueOracle_int_iff T (isRegularTower_of_rischW_unknown _h) f ρ
+
 end Risch.B1
