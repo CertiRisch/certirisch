@@ -123,6 +123,19 @@ theorem rischB_ne_invalidTower {n : ℕ} (T : Tower n) (f : Lvl n) (w : TowerRel
   · exact fun h => nomatch h
   · exact fun h => nomatch h
 
+/-- **ADR 0006's H2 for `rischW`** (text of `rischV_invalidTower_iff` with `rischV` read as
+`rischW`; **statement pending sign-off**, a gap in ADR 0007's fate table found at the switch):
+`invalidTower` exactly on irregular towers. -/
+theorem rischW_invalidTower_iff {n : ℕ} (T : Tower n) (f : Lvl n) :
+    (∃ w, rischW T f = .invalidTower w) ↔ ¬ IsRegularTower T := by
+  unfold rischW
+  split
+  · next hc =>
+    have hT := (checkTower_regular_iff T).mp hc
+    exact ⟨fun ⟨w, hw⟩ => absurd hw (rischB_ne_invalidTower T f w), fun h => absurd hT h⟩
+  · next w _ => exact ⟨fun _ => w.not_isRegularTower, fun _ => ⟨w, rfl⟩⟩
+  · next hc => exact absurd hc (checkTower_ne_failed T)
+
 /-! ### The headlines for `rischW` (ADR 0007 H-B1–H-B13, signed off 2026-11-07). The signed-off
 texts name `rischN`, the switch (D7, `rischN T f := rischW T f`); until the switch (P3) they are
 stated here for `rischW`, and `Test/Adr7Statements.lean` checks each against its signed-off text. -/
