@@ -181,4 +181,31 @@ theorem rischW_correct_logTower_of_check {n : ℕ} (T : Tower n) (hT : T.IsLogTo
     ∀ r, rischW T f ≠ .unknown r :=
   rischW_correct_logTower T hT ((checkTower_regular_iff T).mp hc) f C
 
+/-- **The bridge for H-B11, H-B12** (resolves draft v1's "to check"): an `unknown` answer of the
+switched algorithm comes from `rischW`'s regular branch, so the tower is regular
+(`checkTower_regular_iff`, ADR 0006's S6) and the run with the combined family left exactly the
+cited questions undecided. It must be stated **before** H-B9, which uses it (moved in v2). -/
+theorem rischW_unknown_runUW {n : ℕ} {T : Tower n} {f : Lvl n} {qs : List (PLDQ T)} {hne : qs ≠ []}
+    (h : rischW T f = .unknown (.parametricLogDeriv qs hne)) :
+    IsRegularTower T ∧ runUW combFam T f = .undecided qs := by
+  unfold rischW at h
+  cases hc : checkTower T with
+  | regular =>
+    rw [hc] at h
+    refine ⟨(checkTower_regular_iff T).mp hc, ?_⟩
+    unfold rischB at h
+    cases hr : runUW combFam T f with
+    | int v logs roots => rw [hr] at h; simp only at h; split_ifs at h <;> cases h
+    | no => rw [hr] at h; cases h
+    | undecided qs' =>
+      rw [hr] at h
+      simp only at h
+      split_ifs at h with h'
+      · cases h; rfl
+      · cases h
+    | internalError => rw [hr] at h; cases h
+    | notYetImplemented => rw [hr] at h; cases h
+  | relation w => rw [hc] at h; cases h
+  | failed => rw [hc] at h; cases h
+
 end Risch.B1
