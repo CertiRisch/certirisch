@@ -163,4 +163,24 @@ theorem combQ_cons_snoc {n : ℕ} (c : Fin (n + 2) → ℚ) (a : Lvl n) (g : Fin
   simp only [Fin.cons_zero, Fin.cons_succ, Fin.snoc_castSucc, Fin.snoc_last, mul_one]
   ring
 
+/-- **No, by an inconsistent system.** -/
+theorem b1_no_of_spanQ_none {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (η α vη vα : Lvl n)
+    (Lη Lα : List (ℚ × Lvl n)) (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hLα : ∀ p ∈ Lα, p.2 ≠ 0)
+    (hη : η = T.D vη + sumLogs T Lη) (hα : α = T.D vα + sumLogs T Lα)
+    (h : spanQ (Fin.cons vη (Fin.snoc T.theta 1) : Fin (n + 2) → Lvl n) vα = none) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α := by
+  rintro ⟨m, z, hz, hsol⟩
+  obtain ⟨r, q, hrq⟩ := b1_system T hT η α vη vα Lη Lα hLη hLα hη hα m z hz hsol
+  apply (spanQ_spec _ vα).2 h (Fin.cons (m : ℚ) (Fin.snoc (-r) q))
+  rw [combQ_cons_snoc]
+  have hl : (Fin.cons (m : ℚ) (Fin.snoc (-r) q) : Fin (n + 2) → ℚ) (Fin.last (n + 1)) = q := by
+    rw [← Fin.succ_last, Fin.cons_succ, Fin.snoc_last]
+  have hr : combQ (fun i => (Fin.cons (m : ℚ) (Fin.snoc (-r) q) : Fin (n + 2) → ℚ) i.castSucc.succ)
+      T.theta = -combQ r T.theta := by
+    simp only [Fin.cons_succ, Fin.snoc_castSucc]; exact combQ_neg r T.theta
+  rw [hl, hr, Fin.cons_zero]
+  push_cast
+  linear_combination -hrq
+
 end Risch.B1
