@@ -152,4 +152,13 @@ theorem rischW_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
   ⟨exists_realization T hreg C, fun _ _ _ _ ρ => rischW_sound T f ρ,
     fun r => rischW_ne_unknown_of_logTower T hT f r⟩
 
+/-- **H-B6** (`risch_correct`, text unchanged; keeps `hreg`). -/
+theorem rischW_correct {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischW T f).Holds ρ :=
+  ⟨exists_realization T hreg C, fun _ _ _ _ ρ => rischW_sound T f ρ⟩
+
 end Risch.B1
