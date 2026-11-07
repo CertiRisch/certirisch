@@ -183,4 +183,25 @@ theorem b1_no_of_spanQ_none {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (η 
   push_cast
   linear_combination -hrq
 
+/-- **No, by a non-integer `m`.** Any solution of the system has the unique `m`, which a solution of
+the question makes an integer. -/
+theorem b1_no_of_m_not_int {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (η α vη vα : Lvl n)
+    (Lη Lα : List (ℚ × Lvl n)) (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hLα : ∀ p ∈ Lα, p.2 ≠ 0)
+    (hη : η = T.D vη + sumLogs T Lη) (hα : α = T.D vα + sumLogs T Lα)
+    (hηr : letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (c : Fin (n + 2) → ℚ)
+    (hc : combQ c (Fin.cons vη (Fin.snoc T.theta 1) : Fin (n + 2) → Lvl n) = vα)
+    (hm : (c 0).den ≠ 1) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α := by
+  rintro ⟨m, z, hz, hsol⟩
+  obtain ⟨r, q, hrq⟩ := b1_system T hT η α vη vα Lη Lα hLη hLα hη hα m z hz hsol
+  have h2 : vα - ((c 0 : ℚ) : Lvl n) * vη + combQ (fun i => -c i.castSucc.succ) T.theta =
+      ((c (Fin.last _) : ℚ) : Lvl n) := by
+    rw [← hc, combQ_cons_snoc, show (fun i => -c i.castSucc.succ) = -(fun i : Fin n => c i.castSucc.succ)
+      from rfl, combQ_neg]
+    ring
+  have := b1_m_unique T η vη Lη hLη hη hηr vα (m : ℚ) (c 0) r _ q _ (by push_cast; exact hrq) h2
+  exact hm (by rw [← this]; rfl)
+
 end Risch.B1
