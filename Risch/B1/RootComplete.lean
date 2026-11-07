@@ -176,4 +176,72 @@ theorem Frac.cst_mul_num_den {c : K} (hc : c ≠ 0) (u : Frac K) :
       mul_div_assoc]
     rfl
 
+/-- **R1e. `rootFrac` is complete relative to its `base`**, for allowed constants `A`. -/
+theorem rootFrac_complete [CharZero K] (N : ℕ) (hN : 0 < N) (base : K → Option K) (A : K → Prop)
+    (hbase : ∀ a : K, a ≠ 0 → (∃ y c, A c ∧ c ≠ 0 ∧ y ^ N = c * a) →
+      ∃ y, base a = some y ∧ ∃ c, A c ∧ c ≠ 0 ∧ y ^ N = c * a)
+    (u : Frac K) (hu : u ≠ 0)
+    (h : ∃ (z : Frac K) (c : K), A c ∧ c ≠ 0 ∧ z ^ N = Frac.cst c * u) :
+    ∃ z, rootFrac N base u = some z ∧ ∃ c, A c ∧ c ≠ 0 ∧ z ^ N = Frac.cst c * u := by
+  obtain ⟨z, c, hAc, hc, hz⟩ := h
+  have hnum := (Frac.pow_num_den z N).1
+  have hden := (Frac.pow_num_den z N).2
+  rw [hz, (Frac.cst_mul_num_den hc u).1] at hnum
+  rw [hz, (Frac.cst_mul_num_den hc u).2] at hden
+  -- `num u ≠ 0`, and the leading coefficients
+  have hval : Frac.toRF u = algebraMap (Polynomial K) (RatFunc K) u.1.num.toPoly /
+      algebraMap (Polynomial K) (RatFunc K) u.1.den.toPoly := rfl
+  have hu0 : u.1.num ≠ 0 := by
+    intro h0
+    apply hu
+    apply Frac.toRF_injective
+    rw [hval, h0, toPoly_zero, map_zero, zero_div, Frac.toRF_zero]
+  have hU0 : u.1.num.toPoly ≠ 0 := fun h0 => hu0 ((toPoly_eq_zero_iff _).mp h0)
+  set lc := u.1.num.leadingCoeff with hlc_def
+  have hlc : lc ≠ 0 := by
+    rw [hlc_def, leadingCoeff_toPoly]; exact Polynomial.leadingCoeff_ne_zero.mpr hU0
+  have hA : z.1.num.toPoly ^ N = Polynomial.C c * u.1.num.toPoly := by
+    rw [← toPoly_pow, ← hnum, toPoly_mul, C_toPoly]
+  set la := z.1.num.leadingCoeff with hla_def
+  have hlalc : la ^ N = c * lc := by
+    have := congrArg Polynomial.leadingCoeff hA
+    rwa [Polynomial.leadingCoeff_pow, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C,
+      ← leadingCoeff_toPoly, ← leadingCoeff_toPoly] at this
+  have hla : la ≠ 0 := fun h0 => by
+    rw [h0, zero_pow hN.ne', eq_comm] at hlalc
+    exact mul_ne_zero hc hlc hlalc
+  -- the monic root of the numerator
+  set a' : Poly K := C la⁻¹ * z.1.num with ha'
+  have ha'm : a'.monic = true := by
+    rw [monic_toPoly_iff, ha', toPoly_mul, C_toPoly]
+    exact Polynomial.monic_C_mul_of_mul_leadingCoeff_eq_one
+      (by rw [← leadingCoeff_toPoly]; exact inv_mul_cancel₀ hla)
+  have ha'N : a' ^ N = C lc⁻¹ * u.1.num := by
+    apply toPoly_injective
+    rw [toPoly_pow, ha', toPoly_mul, toPoly_mul, C_toPoly, C_toPoly, mul_pow, hA, ← mul_assoc,
+      ← map_pow, ← map_mul, inv_pow, hlalc, mul_inv_rev, mul_assoc, inv_mul_cancel₀ hc, mul_one]
+  have hmn : monicRoot N (C lc⁻¹ * u.1.num) = some a' := by
+    rw [← ha'N]; exact monicRoot_complete N hN a' ha'm
+  have hmd : monicRoot N u.1.den = some z.1.den := by
+    rw [hden]; exact monicRoot_complete N hN _ z.2.1
+  obtain ⟨s, hs, c', hAc', hc', hsN⟩ := hbase lc hlc ⟨la, c, hAc, hc, hlalc⟩
+  refine ⟨Frac.cst s * Run.ofP a' / Run.ofP z.1.den, ?_, c', hAc', hc', ?_⟩
+  · simp only [rootFrac, hu0, ↓reduceIte, ← hlc_def, hmd, hmn, hs]
+  · apply Frac.toRF_injective
+    have hLC : RatFunc.C lc * RatFunc.C lc⁻¹ = (1 : RatFunc K) := by
+      rw [← map_mul, mul_inv_cancel₀ hlc, map_one]
+    have hP1 : algebraMap (Polynomial K) (RatFunc K) a'.toPoly ^ N =
+        algebraMap (Polynomial K) (RatFunc K) (C lc⁻¹ * u.1.num).toPoly := by
+      rw [← map_pow, ← toPoly_pow, ha'N]
+    have hP2 : algebraMap (Polynomial K) (RatFunc K) z.1.den.toPoly ^ N =
+        algebraMap (Polynomial K) (RatFunc K) u.1.den.toPoly := by
+      rw [← map_pow, ← toPoly_pow, ← hden]
+    have hS : RatFunc.C s ^ N = RatFunc.C c' * RatFunc.C lc := by
+      rw [← map_pow, hsN, map_mul]
+    rw [← Frac.toRFHom_apply, map_pow, Frac.toRFHom_apply, Frac.toRF_div, Frac.toRF_mul,
+      Frac.toRF_cst, Run.toRF_ofP, Run.toRF_ofP, div_pow, mul_pow, hP1, hP2, hS, Frac.toRF_mul,
+      Frac.toRF_cst, hval, toPoly_mul, C_toPoly, map_mul, RatFunc.algebraMap_C]
+    linear_combination (RatFunc.C c' * algebraMap (Polynomial K) (RatFunc K) u.1.num.toPoly /
+      algebraMap (Polynomial K) (RatFunc K) u.1.den.toPoly) * hLC
+
 end Risch.B1
