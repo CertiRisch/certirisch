@@ -19,4 +19,8 @@ def logProd {n : ℕ} (ls : List (ℤ × Lvl n)) : Lvl n := (ls.map fun p => p.2
 /-- The common denominator of a list of rationals. -/
 def denList (qs : List ℚ) : ℕ := qs.foldr (fun q acc => Nat.lcm q.den acc) 1
 
+/-- `Σ qᵢ·Dℓᵢ/ℓᵢ` over a list of rational logs. -/
+def sumLogs {n : ℕ} (T : Tower n) (ls : List (ℚ × Lvl n)) : Lvl n :=
+  (ls.map fun p => (p.1 : Lvl n) * (T.D p.2 / p.2)).sum
+
 end Risch.B1
