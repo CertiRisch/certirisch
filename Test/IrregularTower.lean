@@ -9,9 +9,10 @@ regular (`IsRegularTower` fails) and `risch_sound` says nothing about it. In the
 confident wrong answer outside `risch_sound`'s hypothesis (P10.5 Q4: "on an irregular tower,
 P10's `risch` may answer anything").
 
-**P7 acceptance test.** P7's tower check must answer `invalidTower` on this input. When it does,
-flip the last `#guard` below from `"notElementary"` to `"invalidTower"` (and the `irregular` check
-of the opt-in tool `Scripts/SlowTests.lean`).
+**P7 acceptance test: passed** (ADR 0006's switch, 2026-11-06). `risch` now runs the tower check
+first and answers `invalidTower` here, with the new constant `t₂ − 2t₁` as its witness; the last
+`#guard` below was flipped from `"notElementary"` (and the `irregular` check of
+`Scripts/SlowTests.lean` with it), as ADR 0006 records under rule 14.
 -/
 
 namespace Risch.Test.IrregularTower
@@ -43,7 +44,9 @@ def kind {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
 -- `κ` is a constant, and it is not zero
 #guard decide (T2.D κ = 0)
 #guard decide (κ ≠ 0)
--- **current (P10b) answer, wrong**: P7 must make this `"invalidTower"`
-#guard kind (risch T2 (κ / (U X + 1))) == "notElementary"
+-- the tower check (ADR 0006, switched 2026-11-06): `invalidTower`. Before the switch `risch`
+-- answered `"notElementary"` here, a wrong answer on an irregular tower (rule 14: recorded in
+-- ADR 0006, "Changed test expectations")
+#guard kind (risch T2 (κ / (U X + 1))) == "invalidTower"
 
 end Risch.Test.IrregularTower

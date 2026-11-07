@@ -197,12 +197,18 @@ def xx : Lvl 1 := Lvl.up (Lvl.x 0)
 -- control: the regular step `log x`
 #guard entered (Lvl.x 0) (1 / (xx * tt)) == some true
 
-/-! ## The run-level face (v0.5 review L-4): `hreg` is needed for `risch_ne_unknown_of_logTower`
+/-! ## The run-level face (v0.5 review L-4): the unchecked run needs `hreg`
 
 On the log tower `ℚ(x)(log 1)` (a log tower, irregular: `Dt = 0` and `t` is not read as a
-rational, so by `lvlToRat_ratCast` it is not one) `risch` answers `unknown .internalError` on `1/t`
-and `1/(t² − 2)`. **Controls:** on the same tower `t` and `1/x` answer `integral`; on the regular
-`ℚ(x)(log x)`, `1/t` answers `notElementary`. -/
+rational, so by `lvlToRat_ratCast` it is not one) the **unchecked run** `risch'` answers
+`unknown .internalError` on `1/t` and `1/(t² − 2)`, so `risch'_ne_unknown_of_logTower` needs
+`hreg`. **Controls:** on the same tower `t` and `1/x` answer `integral`; on the regular
+`ℚ(x)(log x)`, `1/t` answers `notElementary`.
+
+**Since ADR 0006's switch (2026-11-06)** `risch` runs the tower check first and answers
+`invalidTower` on all four inputs on `Tc` (H2), so `risch_ne_internal` and
+`risch_ne_unknown_of_logTower` hold on every tower (H3, H4). Until the switch these guards were on
+`risch`; the four changed expectations are recorded in ADR 0006 (rule 14). -/
 
 def kind {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
   | .integral _ _ => "integral"
@@ -218,11 +224,16 @@ def Tl : Tower 1 := Tower.base.snoc (.log (Lvl.x 0) (Lvl.x_ne_zero 0))
 example : Tc.IsLogTower := trivial
 #guard Tc.D tt == 0
 #guard lvlToRat 1 tt == none
-#guard kind (risch Tc (1 / tt)) == "internalError"
-#guard kind (risch Tc (1 / (tt ^ 2 - 2))) == "internalError"
+#guard kind (Risch.P11b.risch' Tc (1 / tt)) == "internalError"
+#guard kind (Risch.P11b.risch' Tc (1 / (tt ^ 2 - 2))) == "internalError"
 -- controls
-#guard kind (risch Tc tt) == "integral"
-#guard kind (risch Tc (Lvl.up (1 / Lvl.x 0))) == "integral"
+#guard kind (Risch.P11b.risch' Tc tt) == "integral"
+#guard kind (Risch.P11b.risch' Tc (Lvl.up (1 / Lvl.x 0))) == "integral"
 #guard kind (risch Tl (1 / tt)) == "notElementary"
+-- since the switch: `risch` refuses the irregular `Tc` (`invalidTower`), on every input
+#guard kind (risch Tc (1 / tt)) == "invalidTower"
+#guard kind (risch Tc (1 / (tt ^ 2 - 2))) == "invalidTower"
+#guard kind (risch Tc tt) == "invalidTower"
+#guard kind (risch Tc (Lvl.up (1 / Lvl.x 0))) == "invalidTower"
 
 end Risch.Test.P10cProducer

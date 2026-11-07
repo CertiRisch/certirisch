@@ -14,7 +14,8 @@ On a regular tower `T`:
   p.130). The forward direction (the converse of H2b): if `n·b′ = v′/v` then `tⁿ/v` is a new
   constant.
 
-These reduce the tower check (`checkTower`, S13) to in-field questions at the level below.
+These reduce the tower check to in-field questions at the level below; the check itself is
+`checkTower` (`Risch/Structure/Check.lean`, ADR 0006), proved correct with Cor. 9.3.1 (S6, S7).
 -/
 
 namespace Risch
@@ -37,7 +38,7 @@ theorem IsRegularTower.snoc_log_iff {n : ℕ} {T : Tower n} (hT : IsRegularTower
   ⟨fun hreg _ hv => not_isRegularTower_snoc_log hu hv hreg, hT.snoc_log hu⟩
 
 /-- The level below, as an algebra under the next level. -/
-private theorem t_zpow_ne_up {n : ℕ} {m : ℤ} (hm : m ≠ 0) (c : Lvl n) :
+theorem t_zpow_ne_up {n : ℕ} {m : ℤ} (hm : m ≠ 0) (c : Lvl n) :
     Lvl.t n ^ m ≠ Lvl.up c := by
   let _ : Algebra (Lvl n) (Lvl (n + 1)) := (Lvl.up (n := n)).toAlgebra
   have ht := Lvl.transcendental_t n

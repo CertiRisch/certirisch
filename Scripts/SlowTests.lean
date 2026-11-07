@@ -22,8 +22,9 @@ answer and compares it with the expected one:
 - `mixed-weak-unknown` (P11b path test 6): `∫ e^{x²}` with a weak oracle answers `undecided`; every
   cited question is the one left open, at the sites `.logDeriv` and `.pSpecialDenom`;
 - `irregular`: on the irregular tower `ℚ(x)(log x)(log x²)`, `∫ κ/(x+1)` answers
-  `notElementary` (the **current, wrong** answer, as in `Test/IrregularTower.lean`; P7 must
-  make it `invalidTower`, and then this expectation flips).
+  `invalidTower` (the tower check, ADR 0006; as in `Test/IrregularTower.lean`). Before the
+  check, `risch` answered `notElementary` here, which was wrong; the flip is recorded in ADR 0006
+  ("Changed test expectations at the switch").
 
 Usage:
 - `slowtests`: run every check; exit 0 iff all match.
@@ -137,7 +138,8 @@ def checks : List Check :=
   [ ⟨"accept", fun _ => kind (risch T2 s), "notElementary", "integral"⟩,
     ⟨"accept-control", fun _ => kind (risch T2 (T2.D s)), "integral", "notElementary"⟩,
     ⟨"li-level1", fun u => liCheck u, "sol, checked", "fail"⟩,
-    ⟨"irregular", fun _ => kind (risch T2i (κ / (U X + 1))), "notElementary", "invalidTower"⟩,
+    -- ADR 0006 switch (2026-11-06): was "notElementary" (wrong on an irregular tower; rule 14)
+    ⟨"irregular", fun _ => kind (risch T2i (κ / (U X + 1))), "invalidTower", "notElementary"⟩,
     ⟨"mixed-ex2-int", fun _ => mixed (2 * Lvl.up Xe * ψq), "int (cert ok? true)", "no"⟩,
     ⟨"mixed-ex2-erf", fun _ => mixed ψq, "no", "int (cert ok? true)"⟩,
     ⟨"mixed-eex-int", fun _ => mixedEE (Lvl.up (Lvl.up (Lvl.t 0)) * Lvl.t 2), "int (cert ok? true)",

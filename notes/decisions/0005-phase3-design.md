@@ -307,6 +307,8 @@ producer and reference is needed for soundness. P1's measurements are in
 
 ### D4. The tower check is part of the algorithm (Cor. 9.3.1)
 
+*Landed in ADR 0006 (2026-11-06; A5): `checkTower : (T : Tower n) → TowerCheck T` with S6 `checkTower_regular_iff`, S7 `checkTower_ne_failed`, and this statement kept as S6b through `TowerCheck.toOption`; Thm 9.3.1 by tower descent (S1), not Kähler differentials.* A passing check returns `.regular`, not a proof object `IsRegular`; the proof is S6.
+
 `checkTower T` runs Bronstein's p.285 procedure, level by level:
 - for a new `log u`, decide (9.8): is `u′/u` a ℚ-combination of the earlier
   logs' derivatives and the earlier exponents' derivatives, up to a
@@ -486,6 +488,8 @@ instances. Local `letI` instances inside proofs are approved (D2).
 | S21 | **Signed off 2026-10-31.** `FExpr n` (readable integrand), `denote`, `numDen`, `wellDefined`, invariant `denote_numDen` | **kernel-decided:** `1/(x − 2)` well defined (review M-1), **`1/(x − x)` not** |
 | S22 | **`ident`, `nonzero` signed off 2026-10-31; `checkDerivK`, `checkRootK` and their statements signed off on the lead's conditions, met 2026-10-31; the rest not signed off.** Each checker is defined as `(…Parts …).all id`, and every conjunct has a forgery that only it stops (`Test/KroneckerCheckers.lean`; `scripts/mutation_checkers.py`). `ident` (own bounds); `nonzero` at `ident`'s base (review M-1, exact); `checkDerivK` (no separate `nonzero fd`, L-4); `powerSums`, `RootSumK`, `checkRootK` **with body** and the four side conditions (H-1); `RootSumK.traceLvl` defined from `R` and `S` only (trace from `Lvl n[z]/(R)` of `z·DS·S⁻¹`, `Ring.inverse`) (M-2); `RootSumK.eval`; end-to-end theorems `checkDerivK_sound(_real)` (any `C`, L-1), `checkRootK_sound(_real)`. *Not for sign-off yet* (no bodies, M-4): `Packed`, `decodeIntegral`, `checkTowerIntegralK` and its theorem. Internal lemmas: `ident_sound` (at `toMv`), `nonzero_iff`, `IExpr.denote_ne_zero`, `denote_numDen` | **kernel-decided positive controls** (M-4): `∫ 1/x = t`, `= t + 1`; Gaussian `∫ 2xθ = θ`, `∫ (2x²+1)θ = xθ`; `∫ −1/(x−2)² = 1/(x−2)`; root sum `∫ 1/(x(t²−2))`. **Kernel-decided negative controls:** `∫ 1/x = 2t`, `1/(x − x)`, `∫ θ = θ` on Gaussian; root sum: wrong integrand, perturbed `B`, perturbed `g`, **forgeries F1–F4**; `x = 2` rejected (bounds matter); `nonzero` rejects `[0,0,0]` and `x·x − x²` |
 
+*Note (ADR 0006, 2026-11-06):* S13's `checkTower` (P7) landed as ADR 0006 D3 (A5).
+
 *After review 2:* the computable part of S18–S22 is library code,
 `Risch/Certificate/Kronecker.lean`, tested by `Test/KroneckerCheckers.lean` (all
 `decide +kernel`) and by `scripts/mutation_checkers.py` (in CI). The meanings in
@@ -577,6 +581,9 @@ theorem risch_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
 theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
     checkTower T = none ↔ IsRegularTower T
 ```
+
+*Note (ADR 0006 A5, 2026-11-06):* `checkTower_eq_none_iff` above is superseded by S6, S7; its
+text is kept as S6b via `TowerCheck.toOption`.
 
 How to read them:
 - **Degenerate integer towers (P1b review 2, L-1).** `ITower.valid` checks
@@ -677,7 +684,7 @@ R1 (closing G1) is not an exit requirement.
 
 **Milestone after the exit: tower check.** P7: `checkTower`,
 `checkTower_eq_none_iff`, and `risch` returning `invalidTower`, which drops
-the `IsRegularTower` hypothesis from the totality theorems.
+the `IsRegularTower` hypothesis from the totality theorems. *Landed in ADR 0006 (2026-11-06; A5): `checkTower : (T : Tower n) → TowerCheck T` with S6 `checkTower_regular_iff`, S7 `checkTower_ne_failed`, and this statement kept as S6b through `TowerCheck.toOption`; Thm 9.3.1 by tower descent (S1), not Kähler differentials.*
 
 ## Ordered tasks
 
@@ -709,6 +716,8 @@ ends with:
 | P13 | Corpus: exp/log smoke set (SymPy's `risch` tests, Bronstein's examples), with licences recorded; run through the practical tool (P14 + checker), completeness measured and logged | P12, P14 | runs; results logged | ~400 | 1–2 |
 | P14 | **Fast producer (unverified):** integration on integer flat data (`IPoly n`) with fraction-free gcds (pseudo-remainders, content and primitive part) instead of nested-field arithmetic; emits certificates for the P12 checkers; in the corpus executable. Not part of any proof obligation | P12 | corpus runs; every answer checked | ~2,500 | 4–8 |
 | R1 | *Research, not an exit item:* close G1. Step 1 (lead, 2026-10-30): a literature search on the parametric logarithmic derivative problem since Bronstein, starting from `sources/` (Raab–Singer, Du–Gao–Li–Li), reporting what is there before proposing anything. Options from Bronstein alone: (a) prove Ex. 7.1's generalized Lemma 7.3.1 and the recursive completion (p.253); (b) prove Bronstein's p.255 claim and use Cor. 9.3.1 | P11 | either totality on class B, or a documented obstruction | ? | 6–20+ |
+
+*Note (2026-11-06):* P7 is done in ADR 0006 Part A (A5).
 
 ## Estimates
 
@@ -7731,7 +7740,7 @@ degenerate witnesses, proved against the implemented definitions.
 - Tests (`Test/RegularIff.lean`): `log x` regular; **`exp(log x)` irregular**; **`log(exp x)`
   irregular** (S13's sanity list, with `log x, log x²` in `Test/Realization.lean`).
 
-**Not done: `checkTower` and `checkTower_eq_none_iff`.** By Thms 5.1.1–5.1.2, deciding one step
+**Not done: `checkTower` and `checkTower_eq_none_iff`.** *Landed in ADR 0006 (2026-11-06; A5): `checkTower : (T : Tower n) → TowerCheck T` with S6 `checkTower_regular_iff`, S7 `checkTower_ne_failed`, and this statement kept as S6b through `TowerCheck.toOption`; Thm 9.3.1 by tower descent (S1), not Kähler differentials.* By Thms 5.1.1–5.1.2, deciding one step
 is an in-field question at the level below:
 - `log u`: is `u′/u` a derivative in `Lvl n`?
 - `exp b`: is `b′` the logarithmic derivative of an `Lvl n`-radical?
@@ -8810,6 +8819,10 @@ end Tests
 
 end Risch.P0
 ```
+
+*Note (ADR 0006 A5, 2026-11-06):* in the file above, `checkTower` is superseded by
+`checkTower : (T : Tower n) → TowerCheck T`, and `checkTower_eq_none_iff` by S6, S7 (its text
+kept as S6b via `TowerCheck.toOption`).
 
 ## Appendix B: S18–S22 meanings and statements (`~/scratch/p2k3/FlatK3.lean`, the part after the P0 file)
 

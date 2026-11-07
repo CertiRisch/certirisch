@@ -183,8 +183,12 @@ before creating or changing** any of these:
   `risch_sound`, `integrateRational_sound`, `risch_correct_logTower`,
   `risch_ne_unknown_of_logTower`, `risch_unknown_sound`, `risch_unknown_iff`,
   the local corollary (`risch_unknown_local_iff`, `risch_unknown_local_imp`),
-  P11b's totality headline (`risch` never answers `notYetImplemented` or
-  `internalError` on a regular tower), and the `Examples/` theorems;
+  P11b's totality headline (`risch_ne_internal`: `risch` never answers
+  `notYetImplemented` or `internalError`; since ADR 0006's switch on every tower,
+  not only regular ones), ADR 0006's signed-off statements (Appendices A and C
+  as amended at the switch (D4, H7; 2026-11-06); checked by
+  `Test/Adr6Statements.lean`, except binder kinds and docstrings), and the
+  `Examples/` theorems;
 - definitions in `notes/formal-spec.md` §2–§5.
 - any new definition that a headline statement (or a statement signed off in
   an ADR) depends on, **in any directory** (e.g. `IsNormalPoly`,
@@ -197,6 +201,8 @@ before creating or changing** any of these:
   level, whose questions come back as lifts, is fixed only by these bodies
   (rule 9c; review M-2, option (b)). A change to them can make `unknown`
   cite a chosen question while every statement still holds.
+- **ADR 0006's definitions D1–D4** in `Risch/Structure/Check.lean` (D4 as
+  amended at the switch, 2026-11-06).
 
 When proposing a definition, also give **sanity tests** that would fail if it
 were vacuous or trivial: for example, `X′ = 1` in `K(X)`, `c′ = 0` for
@@ -293,24 +299,23 @@ against the PDF "unverified." Citations use the printed page numbers of the
 edition listed in SOURCES.md, never PDF page indices.
 
 
-## Current state (2026-11-05)
+## Current state (2026-11-06)
 
 Pointers only; the ADRs and `PLAN.md` hold the decisions and the history.
 
-- **Done:** Phases 1–2 (ADRs 0002–0004). Phase 3 (ADR 0005) through P11a, P11-iff and P11b. Tags:
-  `v0.1`–`v0.3`, `v0.4-sound`, `v0.5-total`, `v0.6-exp` (exp towers with logs below; sound
-  `unknown` with the iff).
-- **P11b done** (2026-11-05, ADR 0005 "P11b status 4"): statements v4 proved; `risch` is the run
-  on every regular tower (`risch_ne_internal`: never `notYetImplemented` or `internalError`).
-- **Phase 3 exit items done** (2026-11-05, ADR 0005 "Phase 3 exit status"): `risch_correct`,
-  the per-example kernel theorems (`Test/Kernel/`, not in CI), the exp/log corpus
-  (`corpus/EXPLOG_TRIAGE.md`). Exit review done (`notes/reviews/2026-11-05-phase3-exit.md`);
-  tag `v1.0` once CI is green on the merge. The "practical tool" item moved after the exit with
-  P14 (lead, 2026-11-05).
-- **Next:** the Ch. 9 structure-theorem milestone
-  (`notes/research/structure-theorems-scope.md`), and P14, the fast producer for slow inputs
-  (`notes/p14-slow-inputs.md`). The algebraic case is at the scoping stage
-  (`notes/research/algebraic-case-bronstein-1990.md`).
+- **Done:** Phases 1–2 (ADRs 0002–0004). Phase 3 (ADR 0005), tag `v1.0` (2026-11-06): `risch`
+  sound on regular exp/log towers, total on log towers, `unknown` only as Bronstein's §7.3
+  heuristic's failure (with the iff).
+- **ADR 0006 Part A (the structure theorems, the tower check): done on branch
+  `structure-descent`, awaiting the gating review; not merged.** Thm 9.3.1 by tower descent
+  (constants ℚ), Cor. 9.3.1, `checkTower` proved correct, and the switch: `risch` now checks the
+  tower and answers `invalidTower` on an irregular one, so the headlines hold on every tower
+  except `risch_correct`/`risch_correct_logTower`, which keep `IsRegularTower`.
+- **Next:** the gating review of Part A, then landing it. After it: Part B (the `unknown` gap;
+  its spike, ADR 0006), P14 (the fast producer, `notes/p14-slow-inputs.md`), and the suite/CI
+  profiling and CI proposal (ADR 0006, "After Part A lands"). The algebraic case is at the scoping
+  stage (`notes/research/algebraic-case-bronstein-1990.md`,
+  `notes/research/v2-structure-theorems.md`).
 
 Need human decisions:
 

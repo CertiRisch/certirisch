@@ -595,7 +595,7 @@ theorem local_iff_both_true {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] 
   obtain ⟨hj, hs, hh⟩ := isQM_spec q hq
   obtain ⟨c, hc, he⟩ := hi
   have hel : HasElementaryIntegralAnyConstants L (ρ.ρ fM) := by
-    have := risch_sound TM isRegular_TM fM ρ
+    have := risch_sound TM fM ρ
     rw [he] at this
     exact this.anyConstants
   exact ⟨hel, (runUWith_local_iff coreFam coreFam_correct TM trivial isRegular_TM fM q hr hs
@@ -647,7 +647,7 @@ theorem holds_not_good {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Fiel
     q.Holds ∧ ¬ q.Good := by
   obtain ⟨hj, hs, hh⟩ := isQS_spec q hq
   have hnel : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ fS) := by
-    have := risch_sound TS isRegular_TS fS ρ
+    have := risch_sound TS fS ρ
     rw [hno] at this
     exact this
   exact ⟨hh, fun hg => hnel ((runUWith_local_iff undecFam undecFam_correct TS trivial

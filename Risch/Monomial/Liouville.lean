@@ -117,15 +117,18 @@ lemma valuation_le_one_of_eq [CharZero K] {η p : K[X]} (hp : Irreducible p)
   rw [← exp_zero]
   exact exp_le_exp.mpr (by norm_num)
 
-/-- **T7, core**: on the logarithmic model, `A = Σ cᵢ·uᵢ′/uᵢ + v′` with
-`A ∈ K` has a Liouville form over `K`. -/
-theorem exists_liouville_form_log [CharZero K] {a b : K} (hab : a = Differential.logDeriv b)
+/-- **T7, tracked** (shared core of T7 and the tower descent, ADR 0006): on the logarithmic
+(primitive) model, if `A = Σ cᵢ·uᵢ′/uᵢ + v′` with `A ∈ K`, then `v = c₁·t + c₀` with `c₁′ = 0`, and
+`A = Σ cᵢ·lcᵢ′/lcᵢ + c₁·a + c₀′`, where `lcᵢ` is the leading coefficient of `uᵢ`'s numerator.
+Rosenlicht 1972 pp.969–970; it does not need `a` to be a logarithmic derivative. -/
+theorem exists_liouville_form_log_tracked [CharZero K] {a : K}
     (hnc : ModelNoNewConstants (C a)) (A : K) {ι : Type} [Fintype ι] (c : ι → K)
-    (hc : ∀ x, (c x)′ = 0) (u : ι → RatFunc K) (v : RatFunc K)
+    (u : ι → RatFunc K) (v : RatFunc K)
     (h : algebraMap K (RatFunc K) A = ∑ x, algebraMap K (RatFunc K) (c x) *
       (monomialDerivation (φ (C a)) (u x) / u x) + monomialDerivation (φ (C a)) v) :
-    ∃ (ι₀ : Type) (_ : Fintype ι₀) (c₀ : ι₀ → K) (_ : ∀ x, (c₀ x)′ = 0)
-      (u₀ : ι₀ → K) (v₀ : K), A = ∑ x, c₀ x * Differential.logDeriv (u₀ x) + v₀′ := by
+    ∃ c₁ c₀ : K, c₁′ = 0 ∧
+      v = algebraMap K (RatFunc K) c₁ * RatFunc.X + algebraMap K (RatFunc K) c₀ ∧
+      A = ∑ x, c x * Differential.logDeriv (u x).num.leadingCoeff + c₁ * a + c₀′ := by
   classical
   -- 1. `v` is a polynomial
   have hv := eq_algebraMap_num_of_valuation_le_one fun p hp =>
@@ -165,8 +168,35 @@ theorem exists_liouville_form_log [CharZero K] {a b : K} (hab : a = Differential
     simp only [map_zero, smul_eq_mul, mul_zero, add_zero] at h2
     rw [← C_mul, ← C_add] at h2
     exact (C_injective h2).symm.trans (by ring)
-  refine ⟨Option ι, inferInstance, fun o => o.elim (q.coeff 1) c, fun o => ?_,
-    fun o => o.elim b fun x => (u x).num.leadingCoeff, q.coeff 0, ?_⟩
+  refine ⟨q.coeff 1, q.coeff 0, hc1, ?_, by linear_combination hA⟩
+  rw [hv]
+  conv_lhs => rw [hq]
+  rw [map_add, map_mul, RatFunc.algebraMap_C, RatFunc.algebraMap_C, RatFunc.algebraMap_X,
+    RatFunc.algebraMap_eq_C]
+
+/-- **The log step keeps track of `v`** (ADR 0006, T1): `v = c₁·t + c₀` with `c₁′ = 0`. -/
+theorem exists_eq_mul_X_add_of_liouville_eq_log [CharZero K] {a : K}
+    (hnc : ModelNoNewConstants (C a)) (A : K) {ι : Type} [Fintype ι] (c : ι → K)
+    (u : ι → RatFunc K) (v : RatFunc K)
+    (h : algebraMap K (RatFunc K) A = ∑ x, algebraMap K (RatFunc K) (c x) *
+      (monomialDerivation (φ (C a)) (u x) / u x) + monomialDerivation (φ (C a)) v) :
+    ∃ c₁ c₀ : K, c₁′ = 0 ∧
+      v = algebraMap K (RatFunc K) c₁ * RatFunc.X + algebraMap K (RatFunc K) c₀ := by
+  obtain ⟨c₁, c₀, hc1, hv, -⟩ := exists_liouville_form_log_tracked hnc A c u v h
+  exact ⟨c₁, c₀, hc1, hv⟩
+
+/-- **T7, core**: on the logarithmic model, `A = Σ cᵢ·uᵢ′/uᵢ + v′` with
+`A ∈ K` has a Liouville form over `K`. -/
+theorem exists_liouville_form_log [CharZero K] {a b : K} (hab : a = Differential.logDeriv b)
+    (hnc : ModelNoNewConstants (C a)) (A : K) {ι : Type} [Fintype ι] (c : ι → K)
+    (hc : ∀ x, (c x)′ = 0) (u : ι → RatFunc K) (v : RatFunc K)
+    (h : algebraMap K (RatFunc K) A = ∑ x, algebraMap K (RatFunc K) (c x) *
+      (monomialDerivation (φ (C a)) (u x) / u x) + monomialDerivation (φ (C a)) v) :
+    ∃ (ι₀ : Type) (_ : Fintype ι₀) (c₀ : ι₀ → K) (_ : ∀ x, (c₀ x)′ = 0)
+      (u₀ : ι₀ → K) (v₀ : K), A = ∑ x, c₀ x * Differential.logDeriv (u₀ x) + v₀′ := by
+  obtain ⟨c₁, c₀, hc1, -, hA⟩ := exists_liouville_form_log_tracked hnc A c u v h
+  refine ⟨Option ι, inferInstance, fun o => o.elim c₁ c, fun o => ?_,
+    fun o => o.elim b fun x => (u x).num.leadingCoeff, c₀, ?_⟩
   · cases o
     · exact hc1
     · exact hc _
@@ -182,15 +212,17 @@ theorem isLiouville_model_log [CharZero K] {b : K}
     IsLiouville K (MonomialExt K (C (Differential.logDeriv b))) where
   isLiouville A _ _ c hc u v h := exists_liouville_form_log rfl hnc A c hc u v h
 
-/-- **T8, core**: on the exponential model, `A = Σ cᵢ·uᵢ′/uᵢ + v′` with
-`A ∈ K` has a Liouville form over `K`. -/
-theorem exists_liouville_form_exp [CharZero K] {β b : K} (hβb : β = b′)
+/-- **T8, tracked** (shared core of T8 and the tower descent, ADR 0006): on the exponential model,
+if `A = Σ cᵢ·uᵢ′/uᵢ + v′` with `A ∈ K`, then `v = v₀ ∈ K`, and
+`A = Σ cᵢ·lcᵢ′/lcᵢ + d·β + v₀′` for some `d` that is a constant when the `cᵢ` are (Rosenlicht 1972
+p.970). -/
+theorem exists_liouville_form_exp_tracked [CharZero K] {β : K}
     (hnc : ModelNoNewConstants (C β * X)) (A : K) {ι : Type} [Fintype ι] (c : ι → K)
-    (hc : ∀ x, (c x)′ = 0) (u : ι → RatFunc K) (v : RatFunc K)
+    (u : ι → RatFunc K) (v : RatFunc K)
     (h' : algebraMap K (RatFunc K) A = ∑ x, algebraMap K (RatFunc K) (c x) *
       (monomialDerivation (φ (C β * X)) (u x) / u x) + monomialDerivation (φ (C β * X)) v) :
-    ∃ (ι₀ : Type) (_ : Fintype ι₀) (c₀ : ι₀ → K) (_ : ∀ x, (c₀ x)′ = 0)
-      (u₀ : ι₀ → K) (v₀ : K), A = ∑ x, c₀ x * Differential.logDeriv (u₀ x) + v₀′ := by
+    ∃ v₀ d : K, v = algebraMap K (RatFunc K) v₀ ∧ ((∀ x, (c x)′ = 0) → d′ = 0) ∧
+      A = ∑ x, c x * Differential.logDeriv (u x).num.leadingCoeff + d * β + v₀′ := by
     classical
     have hnorm : ∀ p (hp : Irreducible p), ¬ p ∣ X →
         ¬ p ∣ Differential.implicitDeriv (C β * X) p := fun p hp hpX =>
@@ -244,13 +276,35 @@ theorem exists_liouville_form_exp [CharZero K] {β b : K} (hβb : β = b′)
     have hA : A - L - dX * β = v₀′ := by
       apply FaithfulSMul.algebraMap_injective K (RatFunc K)
       rw [← hΔv, ← hv₀, monomialDerivation_algebraMap]
-    have hdX : dX′ = 0 := by
+    have hdX : (∀ x, (c x)′ = 0) → dX′ = 0 := fun hc => by
       simp only [dX]
       split_ifs
       · exact hdc hc X
       · exact Derivation.map_zero _
+    exact ⟨v₀, dX, hv₀.symm, hdX, by linear_combination hA⟩
+
+/-- **The exp step keeps track of `v`** (ADR 0006, T0): `v ∈ K`. -/
+theorem mem_range_of_liouville_eq_exp [CharZero K] {β : K}
+    (hnc : ModelNoNewConstants (C β * X)) (A : K) {ι : Type} [Fintype ι] (c : ι → K)
+    (u : ι → RatFunc K) (v : RatFunc K)
+    (h' : algebraMap K (RatFunc K) A = ∑ x, algebraMap K (RatFunc K) (c x) *
+      (monomialDerivation (φ (C β * X)) (u x) / u x) + monomialDerivation (φ (C β * X)) v) :
+    v ∈ (algebraMap K (RatFunc K)).range := by
+  obtain ⟨v₀, -, hv, -, -⟩ := exists_liouville_form_exp_tracked hnc A c u v h'
+  exact ⟨v₀, hv.symm⟩
+
+/-- **T8, core**: on the exponential model, `A = Σ cᵢ·uᵢ′/uᵢ + v′` with
+`A ∈ K` has a Liouville form over `K`. -/
+theorem exists_liouville_form_exp [CharZero K] {β b : K} (hβb : β = b′)
+    (hnc : ModelNoNewConstants (C β * X)) (A : K) {ι : Type} [Fintype ι] (c : ι → K)
+    (hc : ∀ x, (c x)′ = 0) (u : ι → RatFunc K) (v : RatFunc K)
+    (h' : algebraMap K (RatFunc K) A = ∑ x, algebraMap K (RatFunc K) (c x) *
+      (monomialDerivation (φ (C β * X)) (u x) / u x) + monomialDerivation (φ (C β * X)) v) :
+    ∃ (ι₀ : Type) (_ : Fintype ι₀) (c₀ : ι₀ → K) (_ : ∀ x, (c₀ x)′ = 0)
+      (u₀ : ι₀ → K) (v₀ : K), A = ∑ x, c₀ x * Differential.logDeriv (u₀ x) + v₀′ := by
+    obtain ⟨v₀, dX, -, hdX, hA⟩ := exists_liouville_form_exp_tracked hnc A c u v h'
     refine ⟨ι, inferInstance, c, hc, fun x => (u x).num.leadingCoeff, v₀ + dX * b, ?_⟩
-    rw [Derivation.map_add, Derivation.leibniz, hdX, smul_zero, add_zero, smul_eq_mul, ← hβb]
+    rw [Derivation.map_add, Derivation.leibniz, hdX hc, smul_zero, add_zero, smul_eq_mul, ← hβb]
     linear_combination hA
 
 /-- **T8: the exponential model is Liouville** (Rosenlicht 1972 p.970;

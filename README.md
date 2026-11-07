@@ -12,14 +12,50 @@ algebraic case is a separate research track. We do **not** claim to decide
 integrability for every elementary expression in the unrestricted sense; that
 is ruled out by Richardson's theorem (see `notes/feasibility.md` §2.1).
 
+## What is proved, and its scope
+
+To our knowledge, no part of the Risch algorithm had been formally verified before, in any proof
+assistant. This is not only a claim about a complete verification. The basis is a literature check
+(`notes/research/literature-check-2026-11.md`): a search, unreviewed, not a proof of absence.
+Earlier "verified integration" checks a supplied antiderivative by differentiation, or proves
+entries of an integral table; none decides elementarity or proves an integral non-elementary.
+Prior formal work this project builds on: Mathlib's differential algebra and its Liouville core
+for algebraic extensions, CompPoly, and the verified polynomial components (subresultants,
+factorization) in Coq and Isabelle.
+
+What is proved here, about `Risch.risch T f` for a tower `T` of log and exp steps over `ℚ(x)`
+(**constants `ℚ`, base field `ℚ(x)`**), in every realization over an algebraically closed `C` of
+characteristic 0. Each claim is named by its theorem:
+- **A decision procedure on log towers** (`risch_correct_logTower`): realizations exist, every
+  answer holds in every realization, and the answer is never `unknown`.
+- **Sound on exp/log towers, with `unknown` characterized.** Every `integral` and
+  `notElementary` answer is correct (`risch_sound`). An `unknown` cites the questions it left
+  undecided:
+  - if none of them has a solution, `f` is not elementary (`risch_unknown_sound`);
+  - `f` is elementary iff the same run, with those questions answered truthfully, answers
+    `integral` (`risch_unknown_iff`).
+
+  On towers with exponentials this is **not** a decision procedure: `unknown` can occur (once in
+  the 172-entry corpus).
+- **Tower regularity is checked**, not assumed: `risch` answers `invalidTower` exactly on
+  irregular towers (H2, `rischV_invalidTower_iff`; `risch` is `rischV`).
+- **Trust.** Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
+  - The per-example kernel theorems (`Test/Kernel/ExitExamples.lean`) are computed by Lean's
+    kernel.
+  - The corpus runs use compiled native code, so they trust Lean's compiler as well.
+- **Not covered:** algebraic steps, constants beyond `ℚ`, running time, and negative certificates
+  (details under "Status").
+
 ## Why this is interesting
 
-- Risch's algorithm is one of the great results of computer algebra, but no
-  complete formal verification of it exists in Lean, Coq, or Isabelle.
-- Mathlib has differential fields, logarithmic derivatives, and the algebraic
-  case of Liouville's theorem, but no transcendental towers, no
-  Hermite/Rothstein–Trager reduction, no Risch differential equation solver,
-  and no algebraic function field machinery.
+- Risch's algorithm is one of the great results of computer algebra, and before this project no
+  part of it had been formally verified, to our knowledge (above).
+- Mathlib has differential fields, logarithmic derivatives, and the core of Liouville's theorem
+  for **algebraic** extensions: the descent property `IsLiouville` and
+  `isLiouville_of_finiteDimensional` (finite-dimensional extensions). It does not state the
+  classical theorem about elementary towers (this project proves it, `Risch.liouville`). It also
+  has no transcendental towers, no Hermite/Rothstein–Trager reduction, no Risch differential
+  equation solver, and no algebraic function field machinery.
 - A verified implementation would be a reference artifact: a transparent,
   auditable baseline that SymPy, FriCAS, Maple, and Mathematica can be tested
   against.
@@ -49,8 +85,9 @@ Two obstructions shape the design:
      §7.3 heuristic failed; it never occurs on log towers. It comes with the
      questions it could not decide.
 
-   A fourth answer, `invalidTower` (an irregular tower), is not yet produced: regularity
-   is assumed until the tower check.
+   A fourth answer, *invalid tower*, refuses an irregular tower descriptor (one whose steps
+   introduce a new constant). Regularity is **checked, not assumed** (ADR 0006, the structure
+   theorems): see "Status".
 2. **The algebraic case.** Risch's 1970 procedure depends on bounds for
    Jacobian torsion and divisor class groups. No CAS implements the full mixed
    transcendental–algebraic case, and Bronstein's second volume was never
@@ -146,6 +183,12 @@ a Euclidean gcd over `ℚ(x)`, and those gcds swell.
   The list, with what is known of the cause, is `notes/p14-slow-inputs.md`.
 - Totality and correctness are proved (`risch_correct_logTower`, `risch_correct`); only the
   running time is affected.
+- **The tower check costs little** (measured at the switch, ADR 0006, 2026-11-06): the corpus's
+  172 entries took 612.5 s before and 618.6 s after (+1.0%, no entry more than 10% slower, no
+  answer changed). These are mostly 1-level towers; on 3-level exp towers the check adds about
+  2 s compiled. The kernel examples took 84 s before and 85 s after (12.6 GB both). Proving a
+  tower regular by `decide +kernel` (for `risch_correct_of_check`) works up to two levels
+  (2–21 s); deeper towers need a proof of `IsRegularTower`.
 - **Large inputs are the job of the fast producer** (ADR 0005 task **P14**, after the Phase 3
   exit). It is unverified, works on integer flat data with fraction-free gcds instead of nested
   fields, and its answers are checked by the verified certificate checkers.
@@ -158,14 +201,25 @@ Until then, callers should apply a time limit, as above.
 `Risch.risch T f` takes a tower `T` over `ℚ(x)`, any sequence of steps `t′ = u′/u` (log) or
 `t′ = b′·t` (exp), and an element `f` of it. The answers are proved as follows:
 
-- **Sound on every regular tower** (`risch_correct`, `risch_sound`). Realizations exist, and in
-  every realization (a differential field `L` generated by the tower over an algebraically
-  closed `C` of characteristic 0, with constants `C`):
+- **The tower is checked first** (ADR 0006, 2026-11-06: Bronstein's Ch. 9 structure theorem,
+  Thm 9.3.1, proved by tower descent for constants `ℚ`; `checkTower`, decided by exact linear
+  algebra over `ℚ`). On an irregular tower `risch` answers `invalidTower` with a witness: a new
+  constant `a` (`a′ = 0`, `a ∉ ℚ`). This answer is exact (`rischV_invalidTower_iff`).
+  - **What it means for users:** the whole input is refused, even when the integrand does not
+    use the faulty step (for example `∫ 1/x` over `ℚ(x)(log 1)`).
+  - **How to fix it:** the highest generator occurring in the witness is the first irregular
+    step (the witness is `tₖ − v` or `tₖᴺ/z`, with `v`, `z` below level `k`); remove that step or
+    rewrite it. The corpus runner does not print the witness yet (a later improvement).
+    Examples: `log 1` or `exp 3` (constant steps) are removed; `log x²` after `log x` is
+    `2·log x`; `exp(x/2)` after `exp x` becomes the generator, with `eˣ` its square.
+- **Sound on every tower** (`risch_sound`; `risch_correct` adds that realizations exist when the
+  tower is regular). In every realization (a differential field `L` generated by the tower over an
+  algebraically closed `C` of characteristic 0, with constants `C`):
   - `integral` carries a certificate, checked inside `risch`, of an elementary integral of `f`;
   - `notElementary` means that `f` has no elementary integral in any elementary extension of
     `L`, even with new constants.
 - **Total:**
-  - `risch` never answers `notYetImplemented` or `internalError` on a regular tower
+  - `risch` never answers `notYetImplemented` or `internalError`, on any tower
     (`risch_ne_internal`);
   - on log towers it never answers `unknown` (`risch_ne_unknown_of_logTower`,
     `risch_correct_logTower`).
@@ -176,11 +230,10 @@ Until then, callers should apply a time limit, as above.
   - `f` is elementary **iff** the same run, with every such question answered truthfully,
     answers `integral` (`risch_unknown_iff`).
 
-  Bronstein's Ch. 9 structure theorems would close this gap. They are the next milestone.
-- **Hypotheses:** `IsRegularTower T` (no new constants, each step transcendental), and `C`
-  algebraically closed of characteristic 0. Regularity is **assumed, not checked**: the tower
-  check (ADR 0005 P7) comes after the exit (see below for an irregular tower that gives a wrong
-  answer).
+  Closing this gap is ADR 0006's Part B, a separate decision after a spike.
+- **Hypotheses:** `C` algebraically closed of characteristic 0. **Regularity is checked, not
+  assumed** (above); only `risch_correct` and `risch_correct_logTower`, which also assert that
+  realizations exist, keep `IsRegularTower T` (over `ℚ̄` an irregular tower has none).
 - **Per-example theorems through the algorithm:** `risch` answers `notElementary` on
   `e^{−x²}` and `eˣ/x`, and `integral` with `v = x·eˣ` on `eˣ(1 + x)`. These answers are
   computed by Lean's kernel (`Test/Kernel/ExitExamples.lean`, about 85 s and 13 GB, run in the
@@ -352,22 +405,21 @@ The transcendental Risch algorithm (Phase 3; design in
   (ADR 0005 P7.5 §9); the reference algorithm's negative answers are proved
   correct by theorem. Completeness is measured on a test corpus, not proved.
 
-Both are meaningful only for regular towers until the tower check
-(ADR 0005, task P7) is done: the correctness theorem takes regularity (no
-new constants) as a hypothesis, and on an irregular tower an answer may be
-wrong. In particular, an irregular tower can produce a **wrong
-`notElementary`**: on `ℚ(x)(log x)(log x²)`, where `κ = log x² − 2 log x` is
-a new constant, `risch` answers `notElementary` for `κ/(x + 1)`, whose
-integral `κ·log(x + 1)` is elementary (`Test/IrregularTower.lean`; P7's tower
-check must answer `invalidTower` there).
+Irregular towers are refused (ADR 0006): before the tower check, an irregular tower could
+produce a **wrong `notElementary`**. On `ℚ(x)(log x)(log x²)`, where `κ = log x² − 2 log x` is a
+new constant, `risch` answered `notElementary` for `κ/(x + 1)`, whose integral `κ·log(x + 1)` is
+elementary. It now answers `invalidTower` with `κ` as the witness (`Test/IrregularTower.lean`).
 
 The certificate checkers (`Risch/Certificate/Kronecker.lean`, ADR 0005
 S18–S22) read an integer tower descriptor. Their validity check is about
 nonzero data, not regularity: degenerate towers such as `exp 0` or
 `log x, log x²` pass it. The checkers' statements are true in the reference
 field for every valid descriptor. Statements about actual functions (every
-realization) need the tower to be regular, which is a hypothesis of the
-headline theorems.
+realization) need the tower to be regular. `risch` checks this itself: it answers
+`invalidTower` exactly on irregular towers (H2, `rischV_invalidTower_iff`; ADR 0006). Only
+`risch_correct` and `risch_correct_logTower`, which also assert that realizations exist, keep
+`IsRegularTower T` as a hypothesis. The certificate checkers themselves still do not check
+regularity.
 
 ## Contributing
 

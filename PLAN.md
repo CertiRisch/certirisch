@@ -507,6 +507,15 @@ milestone after the exit.
 - not part of this exit: the paper draft (Phase 2's item), the tower check (P7), the Ch. 9
   structure theorems, P14.
 
+*After the exit (2026-11-06): ADR 0006, the structure theorems.* **Part A, the tower check (ADR 0005
+P7), is done on branch `structure-descent` and awaits its gating review (not merged).** Thm 9.3.1
+by tower descent for constants `ℚ`, Cor. 9.3.1, and `checkTower` (exact ℚ-linear algebra) are
+proved; `risch` now checks the tower first and answers `invalidTower` on an irregular one, so
+regularity is no longer a hypothesis of `risch_sound`, `risch_ne_internal`,
+`risch_ne_unknown_of_logTower`, `risch_unknown_sound` and `risch_unknown_iff`
+(`risch_correct` and `risch_correct_logTower` keep it). Part B (deciding the `unknown` questions)
+is a separate decision after a spike. Details: ADR 0006.
+
 ### Phase 4 — Certificates, examples, release (2–4 months)
 
 Tasks:
