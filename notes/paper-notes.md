@@ -129,7 +129,8 @@ assumption explicit. Citations use the printed page numbers of the edition liste
     the first integral). By reading the source, the nested one is fixed too; master was not run.
   - **For the paper:** this is the failure the project's `unknown` exists to avoid. A heuristic's
     failure is reported as `unknown` with its cited question (`risch_unknown_sound`,
-    `risch_cited_undecided`), never as "not elementary".
+    `risch_cited_undecided`), never as "not elementary". Since ADR 0007's switch, `unknown` needs
+    both the heuristic and B1 (integration one level down) to leave the question undecided.
   - Reproduction and a draft (not posted): `~/scratch/sympy-nc2/ISSUE2.md`, `repro2.py`.
 
 ## Proof-route departures

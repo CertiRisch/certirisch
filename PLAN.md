@@ -421,7 +421,8 @@ Tasks:
 - [x] Prove `unknown` is impossible for the advertised class. *(Log towers:
   `Risch.risch_ne_unknown_of_logTower`. With exponentials the exit allows `unknown` only as the
   §7.3 heuristic's failure: `Risch.risch_unknown_sound`, `Risch.Exp.risch_unknown_iff`,
-  `Risch.Exp.risch_cited_undecided`.)*
+  `Risch.Exp.risch_cited_undecided`. Since ADR 0007's switch, only where both the heuristic and B1
+  leave a question undecided: H-B9.)*
 - [x] exp/log smoke corpus (SymPy, Rubi, Bronstein); moved from Phase 0. *(`corpus/explog.json`,
   168 entries; `scripts/run_expcorpus.py` ran it natively with a SymPy cross-check: no wrong
   definite answer, no `internalError`, the one `unknown` logged with its cited question, one
@@ -481,7 +482,9 @@ been re-totaled.
   - **P11-iff (a), (b) (lead, 2026-11-05):** (a) the local corollary, with the cited RDE as data on
     the question (`PLDQ.inst`, A1): an iff for a single question at the top exp step's coefficient
     RDE, an implication elsewhere, tested on `∫ e^{b₀}`; (b) is `risch_cited_undecided` plus
-    `trueOracle_agree_of_decided` (proved; the trace form B2 is not pursued).
+    `trueOracle_agree_of_decided` (proved; the trace form B2 is not pursued). Since ADR 0007's
+    switch, `risch_cited_undecided` says both the heuristic and B1 left each cited question
+    undecided (H-B9).
 
 Exit criteria (lead's decision 2026-10-30, ADR 0005 D7, Q1, Q3): `risch` is
 sound on the full exp/log tower class, and total (never `unknown`) on log
@@ -495,7 +498,8 @@ milestone after the exit.
 - met: soundness on every regular exp/log tower (`risch_correct`, `risch_sound`); totality on log
   towers (`risch_ne_unknown_of_logTower`) and no `notYetImplemented`/`internalError` on any
   regular tower (`risch_ne_internal`); `unknown` only as the heuristic's failure
-  (`risch_unknown_sound`, `risch_unknown_iff`, `risch_cited_undecided`); the explicit hypotheses
+  (`risch_unknown_sound`, `risch_unknown_iff`, `risch_cited_undecided`; since ADR 0007's switch,
+  only where both the heuristic and B1 leave a question undecided); the explicit hypotheses
   (`IsAlgClosed C`, `CharZero C`, `IsRegularTower T`); the per-example theorems
   (`Test/Kernel/ExitExamples.lean`, by kernel evaluation; not in CI); the exp/log corpus
   (`corpus/EXPLOG_TRIAGE.md`).

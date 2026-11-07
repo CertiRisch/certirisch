@@ -1,9 +1,10 @@
 """Negative control for Test/Adr7Statements.lean (run: python3 scripts/test_adr7_statements.py).
 
 `Test/Adr7Statements.lean` copies ADR 0007's signed-off statements (stage P1: S1–S7's ported part
-and R2; stage P2: H-B1–H-B13 and the helpers on `rischN`; stage P4: R1a–R1g and R1, Appendix G)
-verbatim and proves each by the repository lemma of the same name, plus a
-`type_of% … = type_of% … := rfl` comparison and `#same_binders` (binder count, kinds and names).
+and R2; stages P2, P3: H-B1–H-B13 and the helpers, on the library's `risch` since the switch;
+stage P4: R1a–R1g and R1, Appendix G) verbatim and proves each by the repository lemma of the
+same name, plus a `type_of% … = type_of% … := rfl` comparison and `#same_binders` (binder count,
+kinds and names).
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
 **fail** to compile, and the honest copies must pass. Among the honest copies is the binder-kind
 change with every `#same_binders` line removed: it passes, which shows `rfl` alone is blind to
@@ -32,11 +33,11 @@ PERTURB = [
     ("S3 extra hypothesis",
      "    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) :\n    letI : Differential (Lvl j) := ⟨T.D⟩\n    match b1Core",
      "    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) (hX : (1 : ℕ) = 1) :\n    letI : Differential (Lvl j) := ⟨T.D⟩\n    match b1Core",
-     "weaker statement; only rfl catches it"),
+     "weaker statement; the proof still compiles; rfl catches it, and #same_binders too (the binder telescope changes)"),
     ("S4 weakened to OracleCorrect",
      "theorem b1Fam_correct : OracleCorrectAll b1Fam :=\n  (_root_.Risch.B1.b1Fam_correct )",
      "theorem b1Fam_correct : OracleCorrect b1Fam :=\n  (_root_.Risch.B1.b1Fam_correct.toOracleCorrect)",
-     "weaker statement; only rfl catches it"),
+     "weaker statement; the proof still compiles; only rfl catches it (#same_binders passes)"),
     ("S1 η and α swapped",
      "(hreg : IsRegularTower T) (η α : Lvl j) (cη : TowerIntegralCert T η)\n    (hη : integrateWith",
      "(hreg : IsRegularTower T) (α η : Lvl j) (cη : TowerIntegralCert T η)\n    (hη : integrateWith",
@@ -48,29 +49,29 @@ PERTURB = [
     ("S7 second conjunct dropped",
      "    (expFam T η α ≠ .undecided → combFam T η α = expFam T η α) ∧\n    (expFam T η α ≠ .undecided ∨ b1Fam T η α ≠ .undecided → combFam T η α ≠ .undecided) :=\n  (_root_.Risch.B1.combFam_decides T η α)",
      "    (expFam T η α ≠ .undecided → combFam T η α = expFam T η α) :=\n  (_root_.Risch.B1.combFam_decides T η α).1",
-     "weaker statement; only rfl catches it"),
+     "weaker statement; the proof still compiles; rfl catches it, and #same_binders too (the binder telescope changes)"),
     ("S6 for b1Fam in place of combFam",
      "theorem combFam_correct : OracleCorrectAll combFam :=",
      "theorem combFam_correct : OracleCorrectAll b1Fam :=",
      "a different statement"),
     ("binder kind: b1Target_none's T implicit", KIND_A, KIND_B,
      "only #same_binders catches it (rfl ignores binder kinds)"),
-    # stage P2 (the headlines on `rischN`)
-    ("forgery: D7 pointed at the shipped algorithm rischV",
-     "def rischN {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f := rischW T f",
-     "def rischN {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f := rischV T f",
-     "every headline copy then names a different algorithm"),
+    # stages P2, P3 (the headlines; since the switch the copies name the library's `risch`)
+    ("forgery: H-B1 restated for the pre-switch algorithm rischV, proved by rischV_sound",
+     "theorem risch_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :\n    (risch T f).Holds ρ :=\n  (_root_.Risch.risch_sound T f ρ)",
+     "theorem risch_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :\n    (rischV T f).Holds ρ :=\n  (_root_.Risch.rischV_sound T f ρ)",
+     "a true theorem about another algorithm; the proof still compiles; only rfl catches it (#same_binders passes)"),
     ("H-B1 extra hypothesis",
-     "theorem rischN_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :\n    (rischN T f).Holds ρ :=",
-     "theorem rischN_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) (hX : (1 : ℕ) = 1) :\n    (rischN T f).Holds ρ :=",
-     "weaker statement; only rfl catches it"),
+     "theorem risch_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :\n    (risch T f).Holds ρ :=",
+     "theorem risch_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) (hX : (1 : ℕ) = 1) :\n    (risch T f).Holds ρ :=",
+     "weaker statement; the proof still compiles; rfl catches it, and #same_binders too (the binder telescope changes)"),
     ("H-B9 as v1 (the b1At conjunct only)",
-     "        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided ∧\n      b1At q.j (T.prefix q.j (by have := q.hj; omega))\n        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided :=\n  (_root_.Risch.B1.rischW_cited_undecided T f qs hne h)",
-     "        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided :=\n  fun q hq => (_root_.Risch.B1.rischW_cited_undecided T f qs hne h q hq).1",
-     "weaker statement; only rfl catches it"),
+     "        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided ∧\n      b1At q.j (T.prefix q.j (by have := q.hj; omega))\n        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided :=\n  (_root_.Risch.Exp.risch_cited_undecided T f qs hne h)",
+     "        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided :=\n  fun q hq => (_root_.Risch.Exp.risch_cited_undecided T f qs hne h q hq).1",
+     "weaker statement; the proof still compiles; only rfl catches it (#same_binders passes)"),
     ("binder kind: the bridge's T explicit",
-     "theorem rischN_unknown_runUW {n : ℕ} {T : Tower n} {f",
-     "theorem rischN_unknown_runUW {n : ℕ} (T : Tower n) {f",
+     "theorem risch_unknown_runUW {n : ℕ} {T : Tower n} {f",
+     "theorem risch_unknown_runUW {n : ℕ} (T : Tower n) {f",
      "only #same_binders catches it"),
     # stage P4 (R1a-R1g, R1; ADR 0007 Appendix G)
     ("R1b without monicity",
@@ -88,11 +89,11 @@ PERTURB = [
     ("R1e conclusion without A c",
      "    ∃ z, rootFrac N base u = some z ∧ ∃ c, A c ∧ c ≠ 0 ∧ z ^ N = Frac.cst c * u :=\n  (_root_.Risch.B1.rootFrac_complete",
      "    ∃ z, rootFrac N base u = some z ∧ ∃ c, c ≠ 0 ∧ z ^ N = Frac.cst c * u :=\n  (by obtain ⟨z, hz, c, -, hc, h⟩ := _root_.Risch.B1.rootFrac_complete N hN base A hbase u hu h; exact ⟨z, hz, c, hc, h⟩)\n  -- (_root_.Risch.B1.rootFrac_complete",
-     "weaker statement; only rfl catches it"),
+     "weaker statement; the proof still compiles; only rfl catches it (#same_binders passes)"),
     ("R1 replaced by a weaker level-0 statement",
      "theorem nthRootC_complete : NthRootComplete :=\n  (_root_.Risch.B1.nthRootC_complete )",
      "theorem nthRootC_complete : ∀ (N : ℕ) (u : Lvl 0), 0 < N → u ≠ 0 →\n    (∃ (z : Lvl 0) (c : ℚ), c ≠ 0 ∧ z ^ N = (c : Lvl 0) * u) →\n    ∃ z, nthRootC 0 N u = some z ∧ ∃ c : ℚ, c ≠ 0 ∧ z ^ N = (c : Lvl 0) * u :=\n  (_root_.Risch.B1.nthRootC_complete 0)",
-     "weaker statement; only rfl catches it"),
+     "weaker statement; the proof still compiles; rfl catches it, and #same_binders too (the binder telescope changes)"),
     ("binder kind: R1c's z implicit",
      "theorem Frac.pow_num_den (z : Frac K) (N : ℕ) :\n    (z ^ N).1.num = z.1.num ^ N ∧ (z ^ N).1.den = z.1.den ^ N :=\n  (_root_.Risch.B1.Frac.pow_num_den z N)",
      "theorem Frac.pow_num_den {z : Frac K} (N : ℕ) :\n    (z ^ N).1.num = z.1.num ^ N ∧ (z ^ N).1.den = z.1.den ^ N :=\n  (_root_.Risch.B1.Frac.pow_num_den z N)",

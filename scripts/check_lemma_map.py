@@ -30,9 +30,7 @@ Further checks (added for the v0.5 review):
    (`Test/*Statements.lean`, e.g. `Test/P11bStatements.lean`) cites, in its proof, exactly one
    repository lemma of the same name as `_root_.Risch.…`, and some `proved` row names that lemma.
    Statements with no repository lemma (a helper, a body equation proved by `rfl`) are listed with
-   their reason in `STATEMENT_EXEMPT`; a stale exemption is an error. Statements whose lemma has a
-   systematically different name (ADR 0007 P2: `rischN_*` texts proved by `rischW_*`) are listed
-   in `STATEMENT_RENAMED`; the renamed lemma is checked as above, and a stale rename is an error.
+   their reason in `STATEMENT_EXEMPT`; a stale exemption is an error.
 4. **Superseded rows.** A row whose status starts with `` `superseded` `` must name what replaced
    it: an ID of a `proved` row of the map (written `→ ID`), or a `Risch.` declaration in the
    audit. Otherwise it is an error.
@@ -142,22 +140,12 @@ STATEMENT_EXEMPT = {
         "paramExpX_eq": "a body equation, proved by rfl in the file itself",
     },
 }
-# Statements whose repository lemma has a systematically different name, with the reason: in each
-# listed file, a statement whose name contains OLD must cite the lemma whose final name is the
-# statement's with OLD replaced by NEW (and that lemma needs a `proved` row, as for any statement).
-# A rename that matches no statement is an error (stale).
-STATEMENT_RENAMED = {
-    "Adr7Statements.lean": ("rischN", "rischW",
-                            "ADR 0007 P2: the headline texts name `rischN`, the switch (D7); until "
-                            "the switch (P3) the library proves them for `rischW`"),
-}
 DECL_START = re.compile(r"^(?:theorem|lemma|def|abbrev|instance|structure|inductive|end|namespace|"
                         r"section|open|universe|variable|/-|--|@\[)")
 
 
-def signed_off_statements(path, rename=None):
-    """(statement, cited lemmas of the same final name) for each `theorem` of a statements file.
-    With `rename = (OLD, NEW)`, a statement whose name contains OLD looks for NEW in its place."""
+def signed_off_statements(path):
+    """(statement, cited lemmas of the same final name) for each `theorem` of a statements file."""
     lines = Path(path).read_text(encoding="utf-8").splitlines()
     out = []
     for i, line in enumerate(lines):
@@ -170,8 +158,6 @@ def signed_off_statements(path, rename=None):
         chunk = "\n".join(lines[i:j])
         name = m.group(1)
         final = name.rsplit(".", 1)[-1]
-        if rename and rename[0] in final:
-            final = final.replace(rename[0], rename[1])
         refs = sorted({r for r in re.findall(r"_root_\.(Risch\.[\w.']+)", chunk)
                        if r.rsplit(".", 1)[-1] == final})
         out.append((name, refs))
@@ -306,11 +292,7 @@ def main():
     nstmt, nexempt = 0, 0
     for f in stmt_files:
         exempt = dict(STATEMENT_EXEMPT.get(Path(f).name, {}))
-        rename = STATEMENT_RENAMED.get(Path(f).name)
-        stmts = signed_off_statements(f, rename[:2] if rename else None)
-        if rename and not any(rename[0] in n.rsplit(".", 1)[-1] for n, _ in stmts):
-            errors.append(f"{f}: rename `{rename[0]}` → `{rename[1]}` matches no statement (stale)")
-        for name, refs in stmts:
+        for name, refs in signed_off_statements(f):
             nstmt += 1
             if name in exempt:
                 exempt.pop(name)

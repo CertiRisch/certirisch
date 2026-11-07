@@ -260,9 +260,16 @@ Recorded on draft v3 (`partB-adr` at `94078c4`; Lean text: Appendix A).
 | `Exp.isRegularTower_of_risch_unknown` (I-1's helper, RISCH-79) | **kept**, proved for `rischN` | unchanged | `isRegularTower_of_rischN_unknown` (v3): case analysis on `checkTower`, with `checkTower_ne_failed` for the `failed` branch. **Not** the bridge (v2 said so, wrongly: re-review L-1): the lemma covers every `UnknownReason`, the bridge only cited questions |
 | lemma `risch_eq_risch'` | **replaced** | `rischN_eq_rischB` (H-B13) | `rischW`'s regular branch (the review's proof) |
 | lemma `risch_eq_rischP11a` | **retired** | — | false after the switch (B1 decides questions P11a's heuristic leaves); used only by the local corollary's old proofs (`Switch.lean:159, :170`) |
+| ADR 0006's H2 for `risch` (`invalidTower` exactly on irregular towers) | **missed by this table**; found at the switch (P3), stated as `rischW_invalidTower_iff` and signed off (lead, 2026-11-07) | `rischV_invalidTower_iff`'s text with `rischV` read as `rischW` | `checkTower_regular_iff`, `rischB_ne_invalidTower`, `checkTower_ne_failed` |
 
 The P11b totality headline (`risch_ne_internal`) and the ADR 0006 statements on `rischV` are
 untouched.
+
+**The H2 gap (found at P3).** The table was built from `Switch.lean`'s signed-off statements, but
+the README also claimed ADR 0006's H2 for `risch`, citing `rischV_invalidTower_iff`, a lemma about
+`rischV`. After the switch that citation no longer covered `risch`, and no row said so. The lead
+(2026-11-07): record the miss, and **check future fate tables against the README's claims as well as
+against the signed-off statements**.
 
 **Tests and kernel theorems whose expectation comes from `risch`** (M-2, rule 14).
 - **The method:** each file was run with every `#guard` on `risch` followed by the same guard on
@@ -855,6 +862,90 @@ sign-off before merging. For P2:
   - replacing the test-local `rischN` with the library's once P3 defines it. The local copy must
     go.
 - **Any other checker change in P3** goes to the lead first.
+
+**Sign-offs on P3 (lead, 2026-11-07).**
+1. **`rischW_invalidTower_iff`** (`Risch/B1/Headlines.lean`), ADR 0006's H2 for `rischW`: the
+   statement the fate table missed (see "The H2 gap" under the headline fates). The README's H2
+   now cites it for `risch`.
+2. **The retargeted perturbations in `scripts/test_adr7_statements.py`**, with the new forgery:
+   H-B1 restated for the pre-switch `rischV` and proved by `rischV_sound`. It is a true theorem
+   about another algorithm, and only the `rfl` comparison catches it. It replaces P2's forgery
+   (D7 pointed at `rischV`), which needs the test-local `rischN` that P3 removed.
+3. **The full revert of `scripts/check_lemma_map.py` and `scripts/test_check_lemma_map.py` to
+   `c479120`**, which removes the `STATEMENT_RENAMED` mechanism along with its entry and its 4
+   negative controls and 1 positive control. The lead asked for a check first: P3's files are
+   byte-identical to `c479120`'s; the only commit touching them since is P2's `a736c75`; and
+   `git diff c479120 origin/main` equals `git diff HEAD origin/main` on both files, so the revert's
+   diff is exactly the reverse of P2's.
+4. **The rebase onto P4** (the resolution in the P3 status below): approved by the lead.
+5. **Wording of `test_adr7_statements.py`'s descriptions** (wording only): "only rfl catches it"
+   now says the proof still compiles, and where `#same_binders` also fires, that it does.
+
+**P3 status (2026-11-07; branch `b1-switch`).** Done, before merging to `main`; the merge's local
+CI record is in `notes/ci-runs/`.
+- **The switch (D7):** `def risch … := rischW T f` in `Risch/Structure/Switch.lean`. Every
+  `risch_*` theorem there is re-proved from its `rischW_*` lemma (P2). H-B9 has its changed text (the
+  `b1At` conjunct). `risch_eq_risch'` is replaced by `risch_eq_rischB` (H-B13), and
+  `risch_eq_rischP11a` is retired, as the fate table says. The bridge `Exp.risch_unknown_runUW` is
+  new.
+- **New statement:** `rischW_invalidTower_iff` (signed off above), and `rischB_ne_invalidTower`, the
+  lemma it uses.
+- **The statement check:** `Test/Adr7Statements.lean`'s copies now read the library's `risch` and
+  cite `Risch.risch_*`, `Risch.Exp.risch_*` and `Risch.Exp.isRegularTower_of_risch_unknown`. The
+  test-local `rischN` is gone (pre-approved). `test_adr7_statements.py`'s perturbations are
+  retargeted (signed off above): 3 positive and 11 negative controls pass.
+- **`check_lemma_map.py` and its self-test:** reverted to `c479120` (signed off above).
+- **Lemma map:** RISCH-78, -79 (now `isRegularTower_of_risch_unknown` and `risch_unknown_runUW`),
+  -89, -98, -106, -107.
+- **Prose (L-3):** the README's `unknown` text needs both the heuristic and B1; its H2 cites
+  `rischW_invalidTower_iff`. PLAN (3 sites) and the paper notes updated.
+- **Changed test expectation** (rule 14: recorded, not a flip). `Test/B1PathTest.lean`:
+  `risch T4b ψ` was `unknown 1` and is `notElementary`, because B1 answers T4b's cited question
+  **no**. The `unknown 1` guard now names `rischV`, the pre-switch algorithm. The file runs in 17m33s
+  (limit 1,800 s). Negative control: the old guard `risch T4b ψ == "unknown 1"` alone fails
+  (`did not evaluate to true`, line 37, exit 1).
+- **Corpus** (`run_expcorpus.py` at 120 s, then `--retry-timeouts 600`; `expcorpus` rebuilt on the
+  switch). 173 entries: 122 `integral`, 49 `notElementary`, 1 `unknown`, 1 `timeout`. Exit criterion
+  met.
+  - `H-unknown-T4b`: `notElementary`, in 42.2 s. This row is new to the results file: the entry was
+    added with the draft and the results not regenerated. Before the switch it was `unknown`, with
+    one question (this ADR, "What changes for users").
+  - No other outcome changed. `H-unknown-T4` is still `unknown` (one question; the D3-branch change
+    would decide it). `S-issue23948` still times out at 600 s. `S-hexp-logx2` is again answered only
+    in the slow-case pass (214.9 s; before, 207.0 s).
+  - **No `integral`/`notElementary` flip.**
+- **Checks run** (on `b1-switch` before the rebase onto P4):
+  - `lake build`: green, 3,013 jobs.
+  - `scripts/check_axioms.sh`: passed, 5,867 declarations.
+  - `check_imports.py`: passed, 225 files.
+  - `check_lemma_map.py`: passed, 163 proved rows, 97 signed-off statements. Its self-test: 2 positive
+    and 20 negative controls.
+  - `test_adr7_statements.py`: passed.
+  - The `risch`-dependent tests, each with `lake env lean`, all passing: `ExitStatements`,
+    `Adr7Statements`, `Adr6Statements`, `P10cProducer`, `P10cAccept`, `P10cTotality`, `P10bPath`,
+    `IrregularTower`, `B1RunTests`, `B1Tests`, `LogPartFast`, `UnknownIffExample`, `StructureCheck`,
+    `LocalIffPositive`. `Test/Kernel/ExitExamples.lean` runs in the gate, under its memory cap.
+- **Rebased onto P4** (`main` at `0f9d965`). Conflicts in three files, resolved as follows:
+  - `Test/Adr7Statements.lean`: P4's section stays before the headlines', since the headlines'
+    file-wide `variable {C L …}` would otherwise capture R1d's `C c` (`CompPoly.CPolynomial.C`).
+    The headlines keep P3's text (`risch`, no local `rischN`). The module docstring combines both.
+  - `scripts/test_adr7_statements.py`: only the docstring conflicted. The perturbation list is P1's
+    7, then P3's retargeted 4, then P4's 6.
+  - `notes/lemma-map.md`: RISCH-105 is `main`'s (P4, proved); RISCH-106 and -107 are P3's.
+  - **Checks after the rebase:** `lake build` green, 3,014 jobs. `check_axioms.sh` passed, 5,890
+    declarations. `check_imports.py` passed, 226 files. `check_lemma_map.py` passed, 164 proved rows
+    and 110 signed-off statements; its self-test passed. `B1Tests` and `B1RunTests` pass.
+    `test_adr7_statements.py`: 3 positive and 17 negative controls pass.
+  - **Where each control fails** (`~/scratch/p3/where.py`, which compiles each perturbed copy and
+    lists its error lines). Each fails at its intended line:
+    - only the `rfl` line: S4 weakened, H-B1 restated for `rischV` (the forgery), H-B9 as v1, R1e
+      without `A c`;
+    - only the `#same_binders` line: the binder-kind cases for `b1Target_none`, the bridge, and R1c;
+    - the `rfl` line, and `#same_binders` too, because the binder telescope changes (the proof still
+      compiles): S3 and H-B1 with an extra hypothesis, S1 with its binders swapped, R2's v1 text, S7
+      with a conjunct dropped, R1 weakened to level 0, R1b without monicity (proved with `sorry`);
+    - the proof as well as `rfl`, because the statement is false or different: S6 for `b1Fam`, R1b
+      without `CharZero`, R1d unscaled.
 
 **Not in the timebox:**
 - **The D3-branch change** (R2's upgrade to `no`), a separate sign-off after P4.

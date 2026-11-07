@@ -10,7 +10,7 @@
    "id": "X-gaussian",
    "outcome": "notElementary",
    "secs": 0.04,
-   "rss_mb": 16
+   "rss_mb": 15
   },
   "sympy": {
    "class": "notElementary",
@@ -29,8 +29,8 @@
   "ours": {
    "id": "X-expx-x",
    "outcome": "notElementary",
-   "secs": 0.04,
-   "rss_mb": 24
+   "secs": 0.05,
+   "rss_mb": 26
   },
   "sympy": {
    "class": "notElementary",
@@ -52,8 +52,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((1)*x)*t1",
-   "secs": 0.06,
-   "rss_mb": 27,
+   "secs": 0.05,
+   "rss_mb": 25,
    "check": true
   },
   "sympy": {
@@ -78,7 +78,7 @@
    "roots": 0,
    "v": "0",
    "secs": 0.03,
-   "rss_mb": 26,
+   "rss_mb": 22,
    "check": true
   },
   "sympy": {
@@ -127,8 +127,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((((1)*x + (-1))/((1)*x)))*t2",
-   "secs": 1.94,
-   "rss_mb": 79,
+   "secs": 1.93,
+   "rss_mb": 78,
    "check": true
   },
   "sympy": {
@@ -172,7 +172,7 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((((1))))*t3",
-   "secs": 76.97,
+   "secs": 78.65,
    "rss_mb": 81,
    "check": true
   },
@@ -202,7 +202,7 @@
    "outcome": "integral",
    "roots": 0,
    "v": "0",
-   "secs": 1.02,
+   "secs": 1.01,
    "rss_mb": 81,
    "check": true
   },
@@ -233,7 +233,7 @@
    "roots": 0,
    "v": "(((1)*x)*t1 + ((1)*x + (1)))/(((1))*t1 + ((1)))",
    "secs": 0.08,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -307,8 +307,8 @@
      "site": "degreeBound"
     }
    ],
-   "secs": 40.65,
-   "rss_mb": 81
+   "secs": 42.12,
+   "rss_mb": 82
   },
   "sympy": {
    "class": "notElementary",
@@ -318,6 +318,26 @@
    "ours unknown"
   ],
   "triage": "Expected unknown on this P11a-class input (the corpus's only one): risch cites one question, j = 1, site degreeBound, alpha = -1/2, bound 0, which is the test's qT4 (askAt T1 (x^2) (-1/2) degreeBound 0). Test/UnknownIffExample.lean proves qT4 unsolvable and hence, by risch_unknown_sound, that the integral is not elementary (int_not_elementary), so `unknown` here is the logged heuristic failure that the exit criterion allows."
+ },
+ {
+  "id": "H-unknown-T4b",
+  "source": "constructed (ADR 0007, gain example T4b; v1 called it V1): H-unknown-T4's tower with x/2 in b0 replaced by -x**2/2",
+  "expected": "notElementary",
+  "strength": "presumed",
+  "tower": "t1 = exp(x); t2 = exp(x**2); t3 = exp(-t1/(t2*(1 - 2*x)) - x**2/2)",
+  "f": "exp(-x**2/2 - exp(x)*exp(-x**2)/(1 - 2*x))",
+  "ours": {
+   "id": "H-unknown-T4b",
+   "outcome": "notElementary",
+   "secs": 42.23,
+   "rss_mb": 79
+  },
+  "sympy": {
+   "class": "notElementary",
+   "answer": "Integral(exp(-x**2/2 - exp(x)*exp(-x**2)/(1 - 2*x)), x)"
+  },
+  "issues": [],
+  "triage": ""
  },
  {
   "id": "H-log-over-exp",
@@ -333,7 +353,7 @@
    "roots": 0,
    "v": "(((1/2)))*t2^2",
    "secs": 2.51,
-   "rss_mb": 82,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -355,7 +375,7 @@
    "id": "H-log-over-exp-ne",
    "outcome": "notElementary",
    "secs": 1.65,
-   "rss_mb": 79
+   "rss_mb": 80
   },
   "sympy": {
    "class": "notElementary",
@@ -375,7 +395,7 @@
    "id": "B-5.6.2",
    "outcome": "notElementary",
    "secs": 0.11,
-   "rss_mb": 80
+   "rss_mb": 78
   },
   "sympy": {
    "class": "notElementary",
@@ -394,7 +414,7 @@
   "ours": {
    "id": "B-6.1.1",
    "outcome": "notElementary",
-   "secs": 0.05,
+   "secs": 0.04,
    "rss_mb": 27
   },
   "sympy": {
@@ -415,7 +435,7 @@
    "id": "S-hexp-x2",
    "outcome": "notElementary",
    "secs": 0.04,
-   "rss_mb": 27
+   "rss_mb": 24
   },
   "sympy": {
    "class": "notElementary",
@@ -438,7 +458,7 @@
    "roots": 0,
    "v": "((1))*t1",
    "secs": 0.05,
-   "rss_mb": 27,
+   "rss_mb": 19,
    "check": true
   },
   "sympy": {
@@ -468,7 +488,7 @@
    "roots": 0,
    "v": "(((-1)*x)*t1^2 + ((2/5))*t1 + ((-1/5)*x + (-11/25)))/(((1))*t1^2 + ((1/5)))",
    "secs": 0.22,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -492,8 +512,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "(((1)))*t2",
-   "secs": 2.06,
-   "rss_mb": 81,
+   "secs": 2.1,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -517,8 +537,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((((27))/((1)*x + (-6))))*t2",
-   "secs": 3.11,
-   "rss_mb": 82,
+   "secs": 3.07,
+   "rss_mb": 79,
    "check": true
   },
   "sympy": {
@@ -543,7 +563,7 @@
    "roots": 0,
    "v": "((1/2)*x^2 + (-1)*x + (1))*t1",
    "secs": 0.06,
-   "rss_mb": 26,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -568,7 +588,7 @@
    "roots": 0,
    "v": "((-1))*t1 + ((1)*x)",
    "secs": 0.05,
-   "rss_mb": 21,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -590,7 +610,7 @@
    "id": "S-hexp-x1pex",
    "outcome": "notElementary",
    "secs": 0.05,
-   "rss_mb": 26
+   "rss_mb": 27
   },
   "sympy": {
    "class": "notElementary",
@@ -609,16 +629,16 @@
   "ours": {
    "id": "S-hexp-logx2",
    "outcome": "notElementary",
-   "secs": 206.97,
-   "rss_mb": 80,
-   "first_limit": "timeout at 120.11 s"
+   "secs": 214.9,
+   "rss_mb": 82,
+   "first_limit": "timeout at 120.07 s"
   },
   "sympy": {
    "class": "notElementary",
    "answer": "(-x*log(x) + log(x))/(2*x**3 - x + (2*x**2 - 1)*exp(x**2)) + Integral(exp(x**2)/(exp(x**2) + 1), x)"
   },
   "issues": [
-   "slow: timeout at 120.11 s, answered in the slow-case pass"
+   "slow: timeout at 120.07 s, answered in the slow-case pass"
   ],
   "triage": "Slow, not wrong: no answer within the first limit (120 s); notElementary in 209 s in the slow-case pass (native), agreeing with the source (SymPy's test asserts a NonElementaryIntegral part) and with SymPy. Tower log x, e^{x^2}; a degree-4 integrand in e^{x^2} with degree-10 coefficients. Recorded for P14 in notes/p14-slow-inputs.md."
  },
@@ -636,7 +656,7 @@
    "roots": 0,
    "v": "((1)*x)*t1 + ((-1)*x)",
    "secs": 0.05,
-   "rss_mb": 26,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -678,7 +698,7 @@
    "id": "S-prim-loglog1",
    "outcome": "notElementary",
    "secs": 0.36,
-   "rss_mb": 79
+   "rss_mb": 81
   },
   "sympy": {
    "class": "notElementary",
@@ -698,7 +718,7 @@
    "id": "S-prim-logloglog",
    "outcome": "notElementary",
    "secs": 0.73,
-   "rss_mb": 79
+   "rss_mb": 80
   },
   "sympy": {
    "class": "notElementary",
@@ -717,7 +737,7 @@
   "ours": {
    "id": "S-prim-rat",
    "outcome": "notElementary",
-   "secs": 0.08,
+   "secs": 0.07,
    "rss_mb": 81
   },
   "sympy": {
@@ -757,7 +777,7 @@
   "ours": {
    "id": "S-ri-logxex",
    "outcome": "notElementary",
-   "secs": 1.78,
+   "secs": 1.79,
    "rss_mb": 81
   },
   "sympy": {
@@ -781,7 +801,7 @@
    "roots": 0,
    "v": "((1/2)*x^2)*t1 + ((-1/4)*x^2)",
    "secs": 0.05,
-   "rss_mb": 26,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -806,7 +826,7 @@
    "roots": 0,
    "v": "((1/2)*x)*t1 + ((-1/2)*x)",
    "secs": 0.05,
-   "rss_mb": 26,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -830,7 +850,7 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((-12/5))*t1^8 + ((-12))*t1^5",
-   "secs": 0.12,
+   "secs": 0.11,
    "rss_mb": 81,
    "check": true
   },
@@ -852,8 +872,8 @@
   "ours": {
    "id": "S-ne-xxlog",
    "outcome": "notElementary",
-   "secs": 1.16,
-   "rss_mb": 81
+   "secs": 1.13,
+   "rss_mb": 82
   },
   "sympy": {
    "class": "notElementary",
@@ -892,8 +912,8 @@
   "ours": {
    "outcome": "timeout",
    "secs": 600.06,
-   "rss_mb": 79,
-   "first_limit": "timeout at 120.08 s"
+   "rss_mb": 81,
+   "first_limit": "timeout at 120.09 s"
   },
   "sympy": {
    "class": "integral",
@@ -923,8 +943,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "0",
-   "secs": 0.07,
-   "rss_mb": 80,
+   "secs": 0.08,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -948,7 +968,7 @@
    "outcome": "integral",
    "roots": 1,
    "v": "0",
-   "secs": 0.35,
+   "secs": 0.41,
    "rss_mb": 82
   },
   "sympy": {
@@ -981,8 +1001,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "0",
-   "secs": 0.09,
-   "rss_mb": 82,
+   "secs": 0.1,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -1003,8 +1023,8 @@
   "ours": {
    "id": "R-exp-83",
    "outcome": "notElementary",
-   "secs": 0.06,
-   "rss_mb": 27
+   "secs": 0.07,
+   "rss_mb": 26
   },
   "sympy": {
    "class": "notElementary",
@@ -1023,8 +1043,8 @@
   "ours": {
    "id": "R-exp-84",
    "outcome": "notElementary",
-   "secs": 0.06,
-   "rss_mb": 26
+   "secs": 0.07,
+   "rss_mb": 24
   },
   "sympy": {
    "class": "notElementary",
@@ -1043,8 +1063,8 @@
   "ours": {
    "id": "R-exp-85",
    "outcome": "notElementary",
-   "secs": 0.06,
-   "rss_mb": 24
+   "secs": 0.08,
+   "rss_mb": 81
   },
   "sympy": {
    "class": "notElementary",
@@ -1066,8 +1086,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((1/12))*t1",
-   "secs": 0.05,
-   "rss_mb": 24,
+   "secs": 0.07,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -1092,7 +1112,7 @@
    "roots": 0,
    "v": "((-10)*x + (-100))*t1",
    "secs": 0.05,
-   "rss_mb": 20,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -1122,7 +1142,7 @@
    "roots": 0,
    "v": "(((1)*x)*t1 + ((1)*x + (1)))/(((1))*t1 + ((1)))",
    "secs": 0.08,
-   "rss_mb": 81,
+   "rss_mb": 80,
    "check": true
   },
   "sympy": {
@@ -1156,7 +1176,7 @@
    "roots": 0,
    "v": "((1/2)*x)",
    "secs": 0.09,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -1181,7 +1201,7 @@
    "roots": 1,
    "v": "((-1)*x)",
    "secs": 0.39,
-   "rss_mb": 82
+   "rss_mb": 83
   },
   "sympy": {
    "class": "integral",
@@ -1204,8 +1224,8 @@
    "outcome": "integral",
    "roots": 1,
    "v": "((1/3)*x)",
-   "secs": 0.39,
-   "rss_mb": 81
+   "secs": 0.4,
+   "rss_mb": 83
   },
   "sympy": {
    "class": "integral",
@@ -1226,7 +1246,7 @@
    "id": "R-exp-806",
    "outcome": "notElementary",
    "secs": 0.06,
-   "rss_mb": 26
+   "rss_mb": 27
   },
   "sympy": {
    "class": "notElementary",
@@ -1286,7 +1306,7 @@
    "id": "R-exp-809",
    "outcome": "notElementary",
    "secs": 0.06,
-   "rss_mb": 27
+   "rss_mb": 24
   },
   "sympy": {
    "class": "notElementary",
@@ -1306,7 +1326,7 @@
    "id": "R-exp-812",
    "outcome": "notElementary",
    "secs": 0.06,
-   "rss_mb": 27
+   "rss_mb": 24
   },
   "sympy": {
    "class": "notElementary",
@@ -1325,8 +1345,8 @@
   "ours": {
    "id": "R-exp-813",
    "outcome": "notElementary",
-   "secs": 0.07,
-   "rss_mb": 81
+   "secs": 0.06,
+   "rss_mb": 27
   },
   "sympy": {
    "class": "notElementary",
@@ -1365,8 +1385,8 @@
   "ours": {
    "id": "R-exp-815",
    "outcome": "notElementary",
-   "secs": 0.07,
-   "rss_mb": 26
+   "secs": 0.06,
+   "rss_mb": 27
   },
   "sympy": {
    "class": "notElementary",
@@ -1389,12 +1409,12 @@
    "roots": 0,
    "v": "(((1)))/(((1))*t1 + ((1)))",
    "secs": 0.07,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
    "class": "integral",
-   "answer": "1/(1 + exp(-x))",
+   "answer": "-1/(exp(x) + 1)",
    "checked": true
   },
   "issues": [],
@@ -1419,12 +1439,12 @@
    "roots": 0,
    "v": "(((-1)*x)*t1)/(((1))*t1 + ((1)))",
    "secs": 0.09,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
    "class": "integral",
-   "answer": "-x + x/(1 + exp(-x)) - log(1 + exp(-x))",
+   "answer": "x - x/(exp(x) + 1) - log(exp(x) + 1)",
    "checked": true
   },
   "issues": [],
@@ -1441,11 +1461,11 @@
    "id": "R-exp-836",
    "outcome": "notElementary",
    "secs": 0.06,
-   "rss_mb": 27
+   "rss_mb": 26
   },
   "sympy": {
    "class": "notElementary",
-   "answer": "x**2/(1 + exp(-x)) + Integral(-2*x*exp(x)/(exp(x) + 1), x)"
+   "answer": "-x**2/(exp(x) + 1) + Integral(2*x/(exp(x) + 1), x)"
   },
   "issues": [],
   "triage": ""
@@ -1473,7 +1493,7 @@
    "roots": 0,
    "v": "0",
    "secs": 0.1,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -1498,7 +1518,7 @@
    "roots": 1,
    "v": "0",
    "secs": 0.35,
-   "rss_mb": 82
+   "rss_mb": 83
   },
   "sympy": {
    "class": "integral",
@@ -1555,8 +1575,8 @@
    "outcome": "integral",
    "roots": 1,
    "v": "0",
-   "secs": 0.36,
-   "rss_mb": 81
+   "secs": 0.37,
+   "rss_mb": 83
   },
   "sympy": {
    "class": "integral",
@@ -1639,7 +1659,7 @@
    "roots": 0,
    "v": "((-1/2))*t1",
    "secs": 0.05,
-   "rss_mb": 26,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -1668,8 +1688,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((-1/3)*x)",
-   "secs": 0.07,
-   "rss_mb": 82,
+   "secs": 0.09,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -1694,7 +1714,7 @@
    "roots": 1,
    "v": "0",
    "secs": 0.36,
-   "rss_mb": 83
+   "rss_mb": 82
   },
   "sympy": {
    "class": "integral",
@@ -1723,7 +1743,7 @@
    "roots": 0,
    "v": "(((-1/9)*x)*t1 + ((1/3)))/(((1))*t1)",
    "secs": 0.08,
-   "rss_mb": 82,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -1752,8 +1772,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((1))*t1",
-   "secs": 0.08,
-   "rss_mb": 81,
+   "secs": 0.09,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -1811,7 +1831,7 @@
    "outcome": "integral",
    "roots": 1,
    "v": "0",
-   "secs": 0.36,
+   "secs": 0.37,
    "rss_mb": 82
   },
   "sympy": {
@@ -1840,8 +1860,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((-1)*x)",
-   "secs": 0.09,
-   "rss_mb": 82,
+   "secs": 0.1,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -1865,8 +1885,8 @@
    "outcome": "integral",
    "roots": 1,
    "v": "0",
-   "secs": 0.36,
-   "rss_mb": 80
+   "secs": 0.37,
+   "rss_mb": 82
   },
   "sympy": {
    "class": "integral",
@@ -1923,8 +1943,8 @@
    "outcome": "integral",
    "roots": 1,
    "v": "0",
-   "secs": 0.35,
-   "rss_mb": 80
+   "secs": 0.37,
+   "rss_mb": 82
   },
   "sympy": {
    "class": "integral",
@@ -1973,7 +1993,7 @@
    "roots": 0,
    "v": "((1/3))*t1",
    "secs": 0.05,
-   "rss_mb": 26,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -1998,7 +2018,7 @@
    "roots": 0,
    "v": "((1/3)*x^5 + (-5/9)*x^4 + (38/27)*x^3 + (-38/27)*x^2 + (76/81)*x + (-724/243))*t1",
    "secs": 0.07,
-   "rss_mb": 83,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -2023,7 +2043,7 @@
    "roots": 0,
    "v": "((1/2))*t1^2 + ((2)*x + (-2))*t1 + ((1/3)*x^3)",
    "secs": 0.07,
-   "rss_mb": 26,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -2073,7 +2093,7 @@
    "roots": 0,
    "v": "(((-1)))/(((1))*t1 + ((1)))",
    "secs": 0.07,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -2137,7 +2157,7 @@
    "roots": 0,
    "v": "((1))*t1",
    "secs": 0.08,
-   "rss_mb": 80,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -2161,8 +2181,8 @@
    "outcome": "integral",
    "roots": 1,
    "v": "0",
-   "secs": 45.43,
-   "rss_mb": 86
+   "secs": 44.91,
+   "rss_mb": 81
   },
   "sympy": {
    "class": "integral",
@@ -2191,12 +2211,12 @@
    "roots": 0,
    "v": "((-1))*t1",
    "secs": 0.08,
-   "rss_mb": 82,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
    "class": "integral",
-   "answer": "2*log(2 + exp(-x)) - exp(-x)",
+   "answer": "-2*x + 2*log(exp(x) + 1/2) - exp(-x)",
    "checked": true
   },
   "issues": [],
@@ -2216,7 +2236,7 @@
    "roots": 0,
    "v": "(((-1)*x + (-1))*t1^2 + ((1)*x + (-1)))/(((1))*t1)",
    "secs": 0.07,
-   "rss_mb": 81,
+   "rss_mb": 80,
    "check": true
   },
   "sympy": {
@@ -2250,7 +2270,7 @@
    "roots": 0,
    "v": "0",
    "secs": 0.1,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -2274,8 +2294,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((1)*x^2 + (-7)*x + (7))*t1",
-   "secs": 0.06,
-   "rss_mb": 20,
+   "secs": 0.07,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -2299,8 +2319,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((1/3)*x^2 + (-5/9)*x + (5/27))*t1",
-   "secs": 0.06,
-   "rss_mb": 20,
+   "secs": 0.07,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -2324,8 +2344,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((((1)))*t2 + (((-1))))*t3",
-   "secs": 89.52,
-   "rss_mb": 80,
+   "secs": 92.56,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -2350,7 +2370,7 @@
    "roots": 0,
    "v": "((1/6))*t1^6",
    "secs": 0.07,
-   "rss_mb": 82,
+   "rss_mb": 80,
    "check": true
   },
   "sympy": {
@@ -2375,7 +2395,7 @@
    "roots": 0,
    "v": "(((-1)*x^2))*t2",
    "secs": 2.25,
-   "rss_mb": 82,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -2399,8 +2419,8 @@
    "outcome": "integral",
    "roots": 1,
    "v": "((1))*t1",
-   "secs": 0.38,
-   "rss_mb": 82
+   "secs": 0.37,
+   "rss_mb": 83
   },
   "sympy": {
    "class": "integral",
@@ -2432,8 +2452,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((1))*t1",
-   "secs": 0.09,
-   "rss_mb": 81,
+   "secs": 0.1,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -2458,7 +2478,7 @@
    "roots": 1,
    "v": "0",
    "secs": 0.38,
-   "rss_mb": 82
+   "rss_mb": 83
   },
   "sympy": {
    "class": "integral",
@@ -2481,8 +2501,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((1/7)*x^3 + (-3/49)*x^2 + (6/343)*x + (-6/2401))*t1",
-   "secs": 0.06,
-   "rss_mb": 24,
+   "secs": 0.05,
+   "rss_mb": 21,
    "check": true
   },
   "sympy": {
@@ -2507,7 +2527,7 @@
    "roots": 0,
    "v": "((-1/2)*x^3 + (-3/4)*x^2 + (-3/4)*x + (-3/8))*t1",
    "secs": 0.05,
-   "rss_mb": 24,
+   "rss_mb": 20,
    "check": true
   },
   "sympy": {
@@ -2532,7 +2552,7 @@
    "roots": 0,
    "v": "((-16807/20))*t1^5 + ((12005/8))*t1^4 + ((-3430/3))*t1^3 + ((490))*t1^2 + ((-140))*t1 + ((8)*x^4)",
    "secs": 0.17,
-   "rss_mb": 81,
+   "rss_mb": 83,
    "check": true
   },
   "sympy": {
@@ -2557,7 +2577,7 @@
    "roots": 0,
    "v": "((1/27))*t1^9 + ((-2/15))*t1^5 + ((1/3))*t1",
    "secs": 0.15,
-   "rss_mb": 80,
+   "rss_mb": 83,
    "check": true
   },
   "sympy": {
@@ -2581,8 +2601,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((((1)))/(((1))*t1))*t2",
-   "secs": 1.93,
-   "rss_mb": 81,
+   "secs": 1.95,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -2607,8 +2627,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((((((1)))/(((1))*t1)))/((((1)))*t2))*t3",
-   "secs": 71.76,
-   "rss_mb": 80,
+   "secs": 75.4,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -2634,7 +2654,7 @@
    "roots": 0,
    "v": "(((-1/2))*t1^4 + ((2)*x)*t1^2 + ((1/2)))/(((1))*t1^2)",
    "secs": 0.09,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -2658,12 +2678,12 @@
    "outcome": "integral",
    "roots": 1,
    "v": "0",
-   "secs": 0.35,
+   "secs": 0.36,
    "rss_mb": 82
   },
   "sympy": {
    "class": "integral",
-   "answer": "RootSum(4*_z**2 + 1, Lambda(_i, _i*log(-2*_i + exp(-x))))",
+   "answer": "RootSum(4*_z**2 + 1, Lambda(_i, _i*log(2*_i + exp(x))))",
    "checked": true
   },
   "issues": [],
@@ -2683,12 +2703,12 @@
    "roots": 0,
    "v": "(((1/2)))/(((1))*t1^2 + ((1)))",
    "secs": 0.08,
-   "rss_mb": 81,
+   "rss_mb": 80,
    "check": true
   },
   "sympy": {
    "class": "integral",
-   "answer": "1/(2 + 2*exp(-2*x))",
+   "answer": "-1/(2*exp(2*x) + 2)",
    "checked": true
   },
   "issues": [],
@@ -2717,7 +2737,7 @@
    "roots": 0,
    "v": "0",
    "secs": 0.09,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -2742,7 +2762,7 @@
    "roots": 0,
    "v": "(((1/2)))/(((1))*t1^2 + ((-1)))",
    "secs": 0.08,
-   "rss_mb": 82,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -2767,7 +2787,7 @@
    "roots": 0,
    "v": "(((-1))*t1^4 + ((-2))*t1^2 + ((1/3)))/(((1))*t1^3)",
    "secs": 0.1,
-   "rss_mb": 80,
+   "rss_mb": 83,
    "check": true
   },
   "sympy": {
@@ -2791,8 +2811,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "(((1/2))*t1^6 + ((3)*x)*t1^4 + ((-3/2))*t1^2 + ((1/4)))/(((1))*t1^4)",
-   "secs": 0.13,
-   "rss_mb": 81,
+   "secs": 0.14,
+   "rss_mb": 83,
    "check": true
   },
   "sympy": {
@@ -2814,7 +2834,7 @@
    "id": "R-exp-1218",
    "outcome": "notElementary",
    "secs": 0.07,
-   "rss_mb": 81
+   "rss_mb": 80
   },
   "sympy": {
    "class": "notElementary",
@@ -2845,7 +2865,7 @@
    "outcome": "integral",
    "roots": 0,
    "v": "(((1)))/(((1))*t1)",
-   "secs": 0.09,
+   "secs": 0.1,
    "rss_mb": 81,
    "check": true
   },
@@ -2871,7 +2891,7 @@
    "roots": 0,
    "v": "(((1)*x + (2))/((1)*x + (-1)))*t1",
    "secs": 0.08,
-   "rss_mb": 79,
+   "rss_mb": 80,
    "check": true
   },
   "sympy": {
@@ -2896,7 +2916,7 @@
    "roots": 0,
    "v": "(((1/2))/((1)*x^2 + (1)))*t1",
    "secs": 0.07,
-   "rss_mb": 80,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -2947,8 +2967,8 @@
   "ours": {
    "id": "R-exp-1228",
    "outcome": "notElementary",
-   "secs": 0.04,
-   "rss_mb": 26
+   "secs": 0.05,
+   "rss_mb": 19
   },
   "sympy": {
    "class": "notElementary",
@@ -2971,7 +2991,7 @@
    "roots": 0,
    "v": "(((2)*x^2 + (-1))/((1)*x))*t1",
    "secs": 0.07,
-   "rss_mb": 82,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -2995,8 +3015,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((-1/4)*x^2 + (5/8)*x + (-11/32))*t1",
-   "secs": 0.07,
-   "rss_mb": 82,
+   "secs": 0.06,
+   "rss_mb": 26,
    "check": true
   },
   "sympy": {
@@ -3043,7 +3063,7 @@
    "id": "R-exp-1265",
    "outcome": "notElementary",
    "secs": 0.05,
-   "rss_mb": 26
+   "rss_mb": 22
   },
   "sympy": {
    "class": "notElementary",
@@ -3063,7 +3083,7 @@
    "id": "R-exp-1267",
    "outcome": "notElementary",
    "secs": 0.05,
-   "rss_mb": 27
+   "rss_mb": 23
   },
   "sympy": {
    "class": "notElementary",
@@ -3083,7 +3103,7 @@
    "id": "R-exp-1268",
    "outcome": "notElementary",
    "secs": 0.05,
-   "rss_mb": 27
+   "rss_mb": 23
   },
   "sympy": {
    "class": "notElementary",
@@ -3105,8 +3125,8 @@
    "outcome": "integral",
    "roots": 1,
    "v": "((1)*x)*t1 + ((-2)*x)",
-   "secs": 0.22,
-   "rss_mb": 81
+   "secs": 0.21,
+   "rss_mb": 82
   },
   "sympy": {
    "class": "integral",
@@ -3126,8 +3146,8 @@
   "ours": {
    "id": "R-log-209",
    "outcome": "notElementary",
-   "secs": 0.06,
-   "rss_mb": 24
+   "secs": 0.07,
+   "rss_mb": 27
   },
   "sympy": {
    "class": "notElementary",
@@ -3147,7 +3167,7 @@
    "id": "R-log-212",
    "outcome": "notElementary",
    "secs": 0.05,
-   "rss_mb": 26
+   "rss_mb": 27
   },
   "sympy": {
    "class": "notElementary",
@@ -3225,7 +3245,7 @@
    "roots": 0,
    "v": "((1/6))*t1^6 + ((1))*t1^5 + ((5/2))*t1^4 + ((10/3))*t1^3 + ((5/2))*t1^2",
    "secs": 0.16,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -3249,7 +3269,7 @@
    "outcome": "integral",
    "roots": 1,
    "v": "0",
-   "secs": 0.34,
+   "secs": 0.35,
    "rss_mb": 81
   },
   "sympy": {
@@ -3274,7 +3294,7 @@
    "roots": 1,
    "v": "0",
    "secs": 0.49,
-   "rss_mb": 79
+   "rss_mb": 81
   },
   "sympy": {
    "class": "integral",
@@ -3297,8 +3317,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "(((1/2)))*t2^2",
-   "secs": 1.14,
-   "rss_mb": 81,
+   "secs": 1.15,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -3332,7 +3352,7 @@
    "roots": 0,
    "v": "0",
    "secs": 0.09,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -3362,7 +3382,7 @@
    "roots": 0,
    "v": "((-1/4))*t1^4 + ((-4/3))*t1^3 + ((3/2))*t1^2",
    "secs": 0.11,
-   "rss_mb": 82,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -3392,7 +3412,7 @@
    "roots": 0,
    "v": "(((1/8)))/(((1))*t1 + ((3/2)))",
    "secs": 0.1,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -3442,7 +3462,7 @@
    "roots": 0,
    "v": "(((-1))/((1)*x))",
    "secs": 0.05,
-   "rss_mb": 27,
+   "rss_mb": 20,
    "check": true
   },
   "sympy": {
@@ -3464,7 +3484,7 @@
    "id": "R-log-403",
    "outcome": "notElementary",
    "secs": 1.85,
-   "rss_mb": 85
+   "rss_mb": 82
   },
   "sympy": {
    "class": "notElementary",
@@ -3483,8 +3503,8 @@
   "ours": {
    "id": "R-log-408",
    "outcome": "notElementary",
-   "secs": 1.85,
-   "rss_mb": 85
+   "secs": 1.86,
+   "rss_mb": 81
   },
   "sympy": {
    "class": "notElementary",
@@ -3506,8 +3526,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((((1/2))*t1^2 + ((1/2)))/(((1))*t1))*t2 + ((((-1))*t1^2 + ((-1)))/(((1))*t1))",
-   "secs": 3.38,
-   "rss_mb": 85,
+   "secs": 3.39,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -3538,7 +3558,7 @@
    "roots": 0,
    "v": "((1/2)*x^2)*t1 + ((-1/2)*x^2)",
    "secs": 0.07,
-   "rss_mb": 80,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -3563,7 +3583,7 @@
    "roots": 0,
    "v": "((4)*x^4)*t1^2 + ((-2)*x^4)*t1 + ((1/2)*x^4)",
    "secs": 0.08,
-   "rss_mb": 82,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -3593,7 +3613,7 @@
    "roots": 0,
    "v": "((1/4)*x^2)*t1 + ((-1/8)*x^2 + (1/2)*x)",
    "secs": 0.07,
-   "rss_mb": 82,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -3678,7 +3698,7 @@
    "roots": 0,
    "v": "(((1))/((1)*x))*t1",
    "secs": 0.07,
-   "rss_mb": 81,
+   "rss_mb": 82,
    "check": true
   },
   "sympy": {
@@ -3735,8 +3755,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((1)*x)*t1",
-   "secs": 0.06,
-   "rss_mb": 26,
+   "secs": 0.07,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -3796,7 +3816,7 @@
    "roots": 0,
    "v": "((1/2)*x^2)*t1 + ((1/4)*x^2 + (1/2)*x)",
    "secs": 0.07,
-   "rss_mb": 26,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -3825,8 +3845,8 @@
    "outcome": "integral",
    "roots": 0,
    "v": "((1/4)*x^4)*t1 + ((1/16)*x^4 + (7/60)*x^3 + (-49/200)*x^2 + (343/500)*x)",
-   "secs": 0.08,
-   "rss_mb": 82,
+   "secs": 0.07,
+   "rss_mb": 81,
    "check": true
   },
   "sympy": {
@@ -3850,7 +3870,7 @@
    "outcome": "integral",
    "roots": 1,
    "v": "0",
-   "secs": 0.38,
+   "secs": 0.37,
    "rss_mb": 81
   },
   "sympy": {
@@ -3874,7 +3894,7 @@
    "outcome": "integral",
    "roots": 1,
    "v": "0",
-   "secs": 0.41,
+   "secs": 0.4,
    "rss_mb": 81
   },
   "sympy": {
@@ -3899,7 +3919,7 @@
    "roots": 1,
    "v": "0",
    "secs": 0.4,
-   "rss_mb": 80
+   "rss_mb": 81
   },
   "sympy": {
    "class": "integral",
@@ -3927,8 +3947,8 @@
    "outcome": "integral",
    "roots": 1,
    "v": "0",
-   "secs": 0.39,
-   "rss_mb": 81
+   "secs": 0.4,
+   "rss_mb": 82
   },
   "sympy": {
    "class": "integral",
@@ -3951,7 +3971,7 @@
    "outcome": "integral",
    "roots": 0,
    "v": "(((-1/4))/((1)*x^4))*t1^2 + (((1/8))/((1)*x^4))*t1 + (((-1/32))/((1)*x^4))",
-   "secs": 1.78,
+   "secs": 1.69,
    "rss_mb": 81,
    "check": true
   },
@@ -3974,7 +3994,7 @@
    "id": "R-log-527",
    "outcome": "notElementary",
    "secs": 0.05,
-   "rss_mb": 27
+   "rss_mb": 24
   },
   "sympy": {
    "class": "notElementary",
@@ -4002,7 +4022,7 @@
    "roots": 1,
    "v": "(((-1))/((1)*x))*t1 + (((-1))/((1)*x))",
    "secs": 0.23,
-   "rss_mb": 81
+   "rss_mb": 82
   },
   "sympy": {
    "class": "integral",
@@ -4031,7 +4051,7 @@
    "roots": 0,
    "v": "((1)*x)*t1",
    "secs": 0.06,
-   "rss_mb": 26,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
@@ -4090,7 +4110,7 @@
    "outcome": "integral",
    "roots": 1,
    "v": "(((-1))/((1)*x + (1)))*t1 + (((-1))/((1)*x + (1)))",
-   "secs": 0.25,
+   "secs": 0.24,
    "rss_mb": 82
   },
   "sympy": {
@@ -4112,7 +4132,7 @@
    "id": "R-log-541",
    "outcome": "notElementary",
    "secs": 0.05,
-   "rss_mb": 21
+   "rss_mb": 27
   },
   "sympy": {
    "class": "notElementary",
@@ -4152,7 +4172,7 @@
    "id": "R-log-561",
    "outcome": "notElementary",
    "secs": 0.05,
-   "rss_mb": 27
+   "rss_mb": 24
   },
   "sympy": {
    "class": "notElementary",
@@ -4172,7 +4192,7 @@
    "id": "R-log-562",
    "outcome": "notElementary",
    "secs": 0.04,
-   "rss_mb": 27
+   "rss_mb": 26
   },
   "sympy": {
    "class": "notElementary",
@@ -4192,7 +4212,7 @@
    "id": "R-log-563",
    "outcome": "notElementary",
    "secs": 0.05,
-   "rss_mb": 19
+   "rss_mb": 20
   },
   "sympy": {
    "class": "notElementary",
@@ -4212,7 +4232,7 @@
    "id": "R-log-564",
    "outcome": "notElementary",
    "secs": 0.05,
-   "rss_mb": 17
+   "rss_mb": 24
   },
   "sympy": {
    "class": "notElementary",
@@ -4296,7 +4316,7 @@
    "id": "R-log-571",
    "outcome": "notElementary",
    "secs": 0.06,
-   "rss_mb": 21
+   "rss_mb": 27
   },
   "sympy": {
    "class": "notElementary",
@@ -4324,7 +4344,7 @@
    "roots": 0,
    "v": "((1/2)*x)*t1",
    "secs": 0.06,
-   "rss_mb": 26,
+   "rss_mb": 27,
    "check": true
   },
   "sympy": {
