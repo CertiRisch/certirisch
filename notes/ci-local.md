@@ -126,6 +126,14 @@ speed. The busy line of this first record counted processes, which included the 
 language servers. The monitor now counts CPU. For the CPU view, the `sorry` control saw mean 0.1
 busy cores outside the container.
 
+### Later runs
+
+- `5ee1e63` (structure-descent tip, 2026-11-07): **passed** in 1h04m34s.
+  - Build 612 s, test files 3067 s, kernel examples 86 s; container peak 17.5 GB.
+  - Busy: yes, mean 2.9 / max 12.4 cores outside the container, partly this session's own
+    self-test runs.
+  - Download caches were kept: the run started before the default changed.
+
 ## 4. Known differences from GitHub's runner
 
 - **More memory and cores than GitHub's runner** (90 GB and 16 cores, against 16 GB and 4). A
