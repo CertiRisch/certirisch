@@ -26,4 +26,8 @@ termination_by j => j
 /-- **D4b.** The oracle family at every level. -/
 def b1Fam : ElemOracleFam := fun {j} T => b1At j T
 
+/-- The family B1 consults one level down from level `j`. -/
+def b1Below (j : ℕ) : ElemOracleFam := fun {i} T' η' α' =>
+  if i < j then b1At i T' η' α' else .undecided
+
 end Risch.B1
