@@ -1,12 +1,15 @@
 # ADR 0006: the structure theorems (Bronstein Ch. 9): the tower check, then the `unknown` gap
 
 **Date:** 2026-11-05
-**Status:** **v5. Part A's definitions and statements are signed off (lead, 2026-11-06; "Sign-off"),
-the Part B spike is approved, and the 9.3.1 timebox is signed off with amendments ("The 9.3.1
-timebox"). For sign-off before T0 starts: the three stage statements** (Appendix C). History: v1
-and v3 were reviewed ("Review"); v2 and v4 have those reviews' resolutions. The Lean draft is
-`~/scratch/adr6/Draft.lean` (v5 = the signed-off v4, `Draft_v4.lean`, plus Appendix C); see
-"Checklist outputs" for its build. The statements end in `sorry`. Inputs:
+**Status:** **Part A done (2026-11-06, branch `structure-descent`): every signed-off definition
+and statement is proved, the switch is made (`risch` is `rischV`, with D4 and H7 as amended at the
+switch), and the gating review found nothing High or Medium ("Review").** Not merged to `main` yet
+(CI-minutes freeze, lead, 2026-11-06). Part A's definitions and statements were signed off on v4,
+the stage statements (Appendix C) on v5, and the 9.3.1 timebox with amendments (lead, 2026-11-06;
+"Sign-off", "The 9.3.1 timebox"). The Part B spike is approved, not started. History: v1 and v3
+were reviewed ("Review"); v2 and v4 have those reviews' resolutions. The Lean drafts
+(`~/scratch/adr6/Draft.lean`, `Draft_v4.lean`; their statements end in `sorry`) are reproduced in
+Appendices A and C; the proved versions are in `Risch/Structure/`. Inputs:
 - the scoping note `notes/research/structure-theorems-scope.md`, and the raw research-agent report
   it was edited from (`notes/research/structure-theorems-scope-raw.md`, unreviewed);
 - the reviewed descent sketch (`notes/reviews/2026-11-05-structure-descent.md`).
