@@ -57,4 +57,8 @@ theorem radical_of_sumLogs {n : ℕ} (T : Tower n) :
     push_cast
     field_simp
 
+theorem sumLogs_append {n : ℕ} (T : Tower n) (a b : List (ℚ × Lvl n)) :
+    sumLogs T (a ++ b) = sumLogs T a + sumLogs T b := by
+  simp [sumLogs, List.map_append, List.sum_append]
+
 end Risch.B1
