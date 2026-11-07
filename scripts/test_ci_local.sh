@@ -139,11 +139,33 @@ EDITS="rm:Test/Kernel/ExitExamples.lean" expect kernel-file-missing 1 'Kernel ex
 workflow '      - name: hog
         run: python3 -c "b = bytearray(3 * 1024**3); print(len(b))"'
 # (the OOM killer picks the step's process, or the runner itself: FAILED or ERROR, never passed)
-expect memory-cap '1|2' '\| hog \| FAILED|ERROR' CI_LOCAL_MEM=1g
+expect memory-cap '1|2' 'out of memory: yes' CI_LOCAL_MEM=1g
+# and the run leaves no stray `oom` file in the current directory (conmon writes one on OOM)
+if [ -e oom ]; then echo "FAIL memory-cap: stray ./oom"; fails=$((fails + 1)); rm -f oom; fi
 
 # a cap that would leave the owner's workloads under 16 GB is refused before anything runs
 workflow '      - run: "true"'
 expect cap-too-large 2 '' CI_LOCAL_MEM=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 1048576 ))g
+
+# the busy report: 3 busy cores outside the container must raise the reported mean of busy cores
+# outside it by at least 2 over a baseline run without them (the machine may be busy already, so
+# the verdict alone is not tested), and the verdict must then be "yes"
+workflow '      - name: wait
+        run: sleep 15'
+other_mean() { sed -n 's/^- Busy: [a-z]*: outside the container, mean \([0-9.]*\) .*/\1/p' "$1"; }
+sha=$(mkcommit)
+CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/busy0.out" 2>&1
+base=$(other_mean "$T/records/$sha.md"); rm -f "$T/records/$sha.md"
+burn=()
+for _ in 1 2 3; do timeout 25 python3 -c 'while True: pass' & burn+=($!); done
+CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/busy1.out" 2>&1
+kill "${burn[@]}" 2>/dev/null; wait "${burn[@]}" 2>/dev/null
+loaded=$(other_mean "$T/records/$sha.md")
+if [ -n "$base" ] && [ -n "$loaded" ] && awk -v a="$base" -v b="$loaded" 'BEGIN { exit !(b - a >= 2) }' \
+   && grep -q '^- Busy: yes: ' "$T/records/$sha.md"; then
+  echo "ok   busy-detected (mean other cores $base -> $loaded)"
+else echo "FAIL busy-detected: mean other cores '$base' -> '$loaded' ($T/records/$sha.md)"; fails=$((fails + 1)); fi
+rm -f "$T/records/$sha.md"
 
 # the script is overwritten while a run is in progress (an edit, a checkout) by one that would
 # report success: the run must still execute what it started with and report the failure. Runs

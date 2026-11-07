@@ -26,6 +26,7 @@
 #                  fresh GitHub runner. Default 0: both are kept in $CI_LOCAL_DIR/cache and
 #                  mounted read-write. The build itself is always fresh (.lake is in the clone).
 #   CI_LOCAL_KEEP  1: keep the clone (with its .lake, several GB) after the run. Default 0.
+#   CI_LOCAL_SAMPLE_SECS  host sampling interval (default 30)
 #   CI_LOCAL_RECORD_DIR  where records go (default notes/ci-runs of this checkout; the self-test
 #                  scripts/test_ci_local.sh points it at a scratch directory).
 set -u
@@ -79,36 +80,21 @@ if [ "$COLD" != 1 ]; then
 fi
 NAME="risch-ci-local-${SHA:0:12}-$STAMP"
 
-# host monitor: other sessions' lean/lake processes are those not in this container's cgroup
-monitor() {
-  local cid
-  while :; do
-    cid=$(podman inspect --format '{{.Id}}' "$NAME" 2>/dev/null) && break
-    sleep 2
-  done
-  while podman container exists "$NAME" 2>/dev/null; do
-    local load mem n=0 rss=0 pid comm r cg
-    load=$(cut -d' ' -f1 /proc/loadavg)
-    mem=$(awk '/^MemAvailable:/ {print int($2/1048576)}' /proc/meminfo)
-    while read -r pid comm r; do
-      cg=$(cat "/proc/$pid/cgroup" 2>/dev/null) || continue
-      case "$cg" in *"$cid"*) continue ;; esac
-      n=$((n + 1)); rss=$((rss + r))
-    done < <(ps -eo pid=,comm=,rss= | awk '$2 == "lean" || $2 == "lake"')
-    printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%H:%M:%S)" "$load" "$mem" "$n" "$((rss / 1048576))"
-    sleep 30
-  done
-}
-printf 'time_utc\tload1\tmem_avail_gb\tother_lean_procs\tother_lean_rss_gb\n' >"$OUT/host.tsv"
-monitor >>"$OUT/host.tsv" &
+# host monitor (CPU and memory of the host, the container, and everything else)
+python3 "$HERE/ci_local/host_monitor.py" "$NAME" --every "${CI_LOCAL_SAMPLE_SECS:-30}" >"$OUT/host.tsv" 2>>"$LOG" &
 MON=$!
 
 t0=$(date +%s)
 start_iso=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-podman run --rm --name "$NAME" --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
-  "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out >>"$LOG" 2>&1
+# from $RUN: when the memory cap kills a process, conmon (podman 5.4) writes an empty file `oom`
+# into its current directory; here that is $RUN/oom, which the record reports
+(cd "$RUN" && podman run --rm --name "$NAME" --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
+  "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
+oom=$([ -e "$RUN/oom" ] && echo "yes: the memory cap killed a process" || echo no)
 t1=$(date +%s)
+# the monitor exits within ~2 s of the container (its cgroup gone); kill it if it has not
+for _ in $(seq 20); do kill -0 "$MON" 2>/dev/null || break; sleep 1; done
 kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
 
 # the container exits 0 or 1 (run_steps.py); anything else is a setup failure (image, podman, OOM)
@@ -127,11 +113,12 @@ fi
 secs=$((t1 - t0))
 hms=$(printf '%dh%02dm%02ds' $((secs / 3600)) $((secs % 3600 / 60)) $((secs % 60)))
 
-busy=$(awk -F'\t' -v nproc="$(nproc)" 'NR > 1 { s++; if ($4 > 0) b++; if ($4 > mp) mp = $4;
-  if ($5 > mr) mr = $5; if ($2 > ml) ml = $2; if (mm == "" || $3 < mm) mm = $3 }
-  END { if (!s) { print "no samples"; exit }
-        printf "%s: other sessions had lean/lake processes in %d of %d samples (max %d procs, max %d GB RSS); max 1-min load %s on %d cores; min MemAvailable %s GB",
-          (b ? "yes" : "no"), b, s, mp, mr, ml, nproc, mm }' "$OUT/host.tsv")
+# busy: at least 10% of samples with 2 or more cores in use outside the container
+busy=$(awk -F'\t' -v nproc="$(nproc)" 'NR > 1 && $2 == "" { pk = $8 } NR > 1 && $2 != "" { s++; o += $4; if ($4 >= 2) b++; if ($4 > mo) mo = $4;
+    if ($5 > ml) ml = $5; if (ma == "" || $6 < ma) ma = $6; if ($7 > mu) mu = $7; pk = $8 }
+  END { if (!s) { print "unknown (no samples)"; exit }
+        printf "%s: outside the container, mean %.1f / max %.1f busy cores of %d (>= 2 cores in %d of %d samples), up to %d active lean/lake processes, up to %d GB used; min MemAvailable %d GB. Container peak memory %.1f GB",
+          (b * 10 >= s ? "yes" : "no"), o / s, mo, nproc, b, s, ml, mu, ma, pk }' "$OUT/host.tsv")
 
 rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
 {
@@ -143,7 +130,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo
     echo "- Commit: \`$SHA\` ($(git -C "$REPO" log -1 --format='%s' "$SHA" | cut -c1-100))"
     echo "- Started $start_iso, wall time $hms ($secs s, container only)"
-    echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$COLD" = 1 ] && echo "none (cold)" || echo "kept ($BASE/cache)")"
+    echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$COLD" = 1 ] && echo "none (cold)" || echo "kept ($BASE/cache)"); out of memory: $oom"
     echo "- Busy: $busy"
     echo "- Full log: \`$LOG\`; step logs \`$OUT/steps/\`; host samples \`$OUT/host.tsv\`"
     echo
