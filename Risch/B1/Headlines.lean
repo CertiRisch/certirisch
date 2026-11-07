@@ -220,4 +220,18 @@ theorem isRegularTower_of_rischW_unknown {n : ℕ} {T : Tower n} {f : Lvl n} {r 
   | relation w => rw [hc] at h; cases h
   | failed => exact absurd hc (checkTower_ne_failed T)
 
+/-- **H-B9** (`Exp.risch_cited_undecided`, **text changed**: the run's oracle is now the combined
+family, so every cited question is one **both** the shipped oracle and B1 left undecided; v1 named
+`b1At` only). **Proof adopted from the ADR 0007 review** (`runUW_cited` plus the bridge), extended
+to the combined family. -/
+theorem rischW_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : rischW T f = .unknown (.parametricLogDeriv qs hne)) :
+    ∀ q ∈ qs,
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided ∧
+      b1At q.j (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided := by
+  intro q hq
+  exact combFam_undecided (runUW_cited combFam T f qs (rischW_unknown_runUW h).2 q hq)
+
 end Risch.B1
