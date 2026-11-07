@@ -9,7 +9,7 @@ switch), and the gating review found nothing High or Medium ("Review").** **Land
 lands", item 4). Not tagged: GitHub CI is dispatched by the lead before a release tag. Part A's
 definitions and statements were signed off on v4, the stage statements (Appendix C) on v5, and the
 9.3.1 timebox with amendments (lead, 2026-11-06; "Sign-off", "The 9.3.1 timebox"). **Part B: B1
-decided (lead, 2026-11-07), with a condition; definitions and statements in ADR 0007** (on branch `partB-adr`; the spike: `notes/research/partB-spike.md` on branch `partB-spike`).
+decided (lead, 2026-11-07), with a condition; definitions and statements in ADR 0007, signed off 2026-11-07** (draft v3, on branch `partB-adr`; the spike: `notes/research/partB-spike.md` on branch `partB-spike`).
 History: v1 and v3
 were reviewed ("Review"); v2 and v4 have those reviews' resolutions. The Lean drafts
 (`~/scratch/adr6/Draft.lean`, `Draft_v4.lean`; their statements end in `sorry`) are reproduced in
@@ -418,6 +418,12 @@ a span answer by hand on purpose; they are forgeries, not stand-ins for a path t
 Checker output: see "Checklist outputs".
 
 ## Part B: the `unknown` gap (a separate decision)
+
+**Decided (lead, 2026-11-07): B1**, on one condition: until root extraction is proved complete,
+"no root found" answers `undecided`, not `no`. The spike report is `notes/research/partB-spike.md`
+(branch `partB-spike`). The definitions, statements and headline fates are in **ADR 0007**
+(`notes/decisions/0007-partB-integration-oracle.md`), signed off 2026-11-07 (draft v3). The text below is the decision's
+background, unchanged.
 
 **Why it is separate.** Part A is a theorem plus a check on the tower alone. Part B changes how the
 cited parametric-logarithmic-derivative questions `α = m·η + Dz/z` (element form) are answered.

@@ -1,0 +1,2570 @@
+# ADR 0007: Part B, option B1: answering the cited questions by integrating one level down
+
+**Date:** 2026-11-07
+**Status:** **signed off (lead, 2026-11-07), draft v3** (`94078c4`), after the review of v1
+(`notes/reviews/2026-11-07-adr7.md`) and the targeted re-review of v2
+(`notes/reviews/2026-11-07-adr7-v2.md`: no High or Medium findings). What is signed off, and the
+condition that holds: "Sign-off", below. Next: the proof plan (a proposal, at the end).
+- **The Lean draft:** `~/scratch/adr7/Draft.lean` (Appendix A, verbatim).
+- **Its tests:** `DraftTests.lean` (Appendix B) and the path test `DraftPathTest.lean` (Appendix C).
+- **The native recursion test:** Appendix D.
+- **The statement check and its negative control:** Appendix E.
+- **H-1's negative control:** `R2Refute.lean`, Appendix F.
+- **Branch:** `partB-adr`, on `main` at `ea2eae0` (Part A, `bc84cd1`; I-1, `2564c47`).
+
+**v2 at a glance** (each item: the review finding and where it is resolved):
+
+| finding | resolution |
+|---|---|
+| H-1: R2 lacks `¬ IsLogDerivRadical η` | added; the review's refutation kept as a negative control (Appendix F) |
+| M-1: B1 alone can lose decisions | the combined family `combFam` (D4c) is the family the switch uses; S6 (correct), S7 (decides everything either family decides), for sign-off |
+| M-2: fate table incomplete | completed below: the bridge and `isRegularTower_of_risch_unknown`, the kernel exit theorems, every test whose expectation comes from `risch`, the lemma-map rows |
+| L-1: adopt the review's proofs | S1–S5, H-B9 and H-B13 are proved in the draft by the review's proofs (attribution below); the statement check confirms each proves its v1 text exactly |
+| L-2 to L-7 | fixed (see the review note's resolutions) |
+
+**v3 at a glance** (the re-review of v2):
+
+| finding | resolution |
+|---|---|
+| L-1: `isRegularTower_of_risch_unknown`'s route; a false claim about `Adr6Statements` | the route is case analysis on `checkTower` with `checkTower_ne_failed` (the bridge covers only cited `unknown`s); proved in the draft (`isRegularTower_of_rischN_unknown`, the re-review's proof); the false claim dropped; RISCH-79's row fixed |
+| L-2: the statement check cannot see binder kinds | `#same_binders` added to this ADR's statement check (Appendix E); its negative control gains the binder-kind change, which now fails; for `Test/Adr6Statements.lean`: a follow-up (it changes a repo test, so it goes through the local-CI gate) |
+| L-3: prose docs on `unknown` | a follow-up, fixed when the switch lands (Follow-ups) |
+| L-4: small points | the stray corpus-table cell fixed; row 1's estimate labelled as a revision; the variants' claim now cites the re-review's run with the combined family |
+| I-1: adopt the R2 proof | adopted (attribution below): **R2 now depends only on R1**. The D3-branch change stays a separate sign-off, gated on R1 |
+| I-2: run-level monotonicity may be provable | a follow-up |
+| I-3: two failure-site rows cite still-unproved H-B1, H-B2 | known; in the proof plan |
+
+## Sign-off (lead, 2026-11-07)
+
+Recorded on draft v3 (`partB-adr` at `94078c4`; Lean text: Appendix A).
+
+1. **Definitions:** D1–D7 (`monicRoot`, `rootFrac`, `nthRootC`; `IntOut`, `integrateWith`;
+   `logProd`, `denList`, `b1Target`, `b1Core`; `b1At`, `b1Fam`, `b1Below`; `rischB`, `rischW`, and
+   `risch := rischW`, in the draft `rischN`) **and D4c, `combFam`**.
+2. **Statements:** the lead's instruction says "the 23 statements (S1–S7, R1–R2, H-B1–H-B13 as
+   listed)". **The list names 22:**
+   - S1–S7: `notElem_exit`, `b1Target_none`, `b1Core_correct`, `b1Fam_correct`, `b1At_undecided`,
+     `combFam_correct`, `combFam_decides`;
+   - R1 `NthRootComplete` (a `Prop`-valued definition) and R2 `noRoot_no`;
+   - H-B1–H-B13: `rischN_sound`, `rischN_ne_internal`, `rischN_unknown_sound`,
+     `rischN_ne_unknown_of_logTower`, `rischN_correct_logTower`, `rischN_correct`,
+     `rischN_correct_of_check`, `rischN_correct_logTower_of_check`, `rischN_cited_undecided`
+     (H-B9, changed text), `rischN_unknown_iff`, `rischN_unknown_local_imp`,
+     `rischN_unknown_local_iff`, `rischN_eq_rischB`.
+   - **Proof status:**
+     - R2 is proved, from R1 alone.
+     - S1–S5, H-B9 and H-B13 are proved by proofs adopted from the reviews (attribution in
+       "Statements").
+     - S6, S7, H-B11 and H-B12 are proved.
+     - **Unproved:** H-B1–H-B8, H-B10 and R1.
+   - **Plus the three proved helpers** (lead, 2026-11-07, confirming the count):
+     - the bridge `rischN_unknown_runUW`;
+     - `combFam_undecided`;
+     - `isRegularTower_of_rischN_unknown`.
+
+     So **25 statements are signed off**: the 22 named, plus these three. The statement check
+     (Appendix E) covers 24 of them, all but R1, which is a definition.
+3. **The oracle switch to `combFam`**, with its completed fate table ("Statements": headline
+   fates, the tests and kernel theorems, the lemma-map rows).
+4. **The condition holds.** "No root found" and a failed final check answer `undecided` until
+   root-extraction completeness (R1) is proved. The D3 upgrade to `no` (R2's use) is a **later,
+   gated sign-off**.
+5. **Follow-ups recorded** ("Follow-ups"):
+   - combining inside the recursion (A3);
+   - run-level monotonicity (I-2);
+   - the binder check for `Test/Adr6Statements.lean` (L-2);
+   - the prose fixes at the switch (L-3);
+   - also: the D3-branch change, and pinning the corpus towers.
+
+**Inputs:**
+- ADR 0006 "Part B" (the options, the spike plan and its exit criteria);
+- the spike report `notes/research/partB-spike.md` (branch `partB-spike`), and its code in `Spike/`
+  on that branch;
+- the lead's decision (2026-11-07): **B1, on one condition**, below;
+- the review of v1 (`notes/reviews/2026-11-07-adr7.md`) and the lead's instructions on it
+  (2026-11-07).
+
+## Decision (lead, 2026-11-07) and the condition
+
+- **B1:** the cited element-form questions `α = m·η + Dz/z` are answered by integrating `η` and `α`
+  one level down with the run itself, then using S1 (ADR 0006) and root extraction.
+- **The condition:** until root extraction is proved complete (R1), **"no root found" answers
+  `undecided`, not `no`**. The upgrade to `no` (R2) is a follow-up, gated on a proof of R1.
+- **The combined family (lead, after the review, M-1):** the switch uses the shipped oracle's answer
+  when it decides, and B1's otherwise (D4c).
+
+**What the condition costs (measured):**
+- `qT4` is the question behind the corpus's original `unknown`, `H-unknown-T4`. It is decided only
+  by root extraction: its `ℚ`-system has the integer solution `m = 0`, and then `z² = c·e^{−x}` has
+  no root.
+- So under the condition, **`H-unknown-T4` stays `unknown`** until R2. The spike's `notElementary`
+  there used the upgraded answer.
+- B1's gains under the condition are the questions its other exits decide: a non-integer `m`, no
+  solution of the system, or `α` not elementary one level down (see "What changes", and the
+  measurements).
+
+## Context
+
+- The spike (`notes/research/partB-spike.md`) prototyped B1 as an `ElemOracleFam`, the oracle
+  interface P11b's run already takes (`runUW orc`).
+- Its soundness rests on S1, not on provenance (option B2) or the constant-coefficient theorem.
+  Proved there:
+  - the linear-system exits (`b1_system`, `b1_m_unique`, `b1_no_of_spanQ_none`,
+    `b1_no_of_m_not_int`);
+  - the not-elementary exit (`notElemExit`, for `expFam` one level down).
+- Every run-level theorem P11b proved is **generic in the oracle**: `runUW_sound`, `runUW_total`,
+  `runUW_int_check` and `runUW_cited` take any `OracleCorrectAll` family.
+  - The `unknown` iff's right side is the true-oracle run (`runUW_trueOracle_int_iff`), independent
+    of the run's oracle.
+  - So the switch needs one new fact, **`OracleCorrectAll combFam`** (S6, from S4 and the shipped
+    `expFam_correct_all`), and not a re-proof of the run.
+  - **In v2 both S4 and S6 are proved** (S4 by the review's proof, L-1).
+
+## Decisions proposed
+
+- **A1. The B1 oracle** (D1–D4): root extraction, integration one level down, the answer at one exp
+  step, recursion on the level.
+- **A2. The switch without touching ADR 0006's signed-off texts** (D5–D7).
+  - A new checked run `rischB`: the run with the combined family.
+  - A new tower-checked wrapper `rischW` (as `rischV`).
+  - `risch := rischW`.
+  - `rischV`, `risch'`, and every statement ADR 0005 and ADR 0006 signed off about them stay, true
+    and unchanged. The fates below are for statements about `risch`.
+- **A3. Recursion on the level** (D4, ADR 0006 review I-5).
+  - One level down, the run consults B1 itself, at levels `< j`.
+  - Levels `≥ j` are never consulted there, and answer `undecided` in the family passed down
+    (`b1Below`), which keeps the definition well-founded.
+  - B1's own recursion uses B1 alone. Combining it with the shipped oracle at the lower levels too
+    is possible (it would let B1 decide more), but it is not proposed: it changes D4 and S4's
+    induction. **An open choice for the lead.**
+- **A4. Root sums stay `undecided` in B1.** A certificate with root sums carries irrational residues
+  (the producer splits rational ones off, `restQ`).
+  - Deciding those needs `CC_9_3_1` (deferred, below).
+  - Under A6 the shipped oracle still answers there where it can (Lemma 7.3.1, `cheapYes`).
+- **A5. The element form stays.** `PLDQ.Good`, `yesOkX`, `boundExpX` and the local iff are
+  unchanged. Form (3) was proved a valid degree bound in the spike, but is not adopted: it would
+  change signed-off definitions, for one site only.
+- **A6. The combined family** (D4c; new in v2, review M-1, lead).
+  - The shipped oracle's answer when it decides, B1's otherwise. The switch uses it (D5).
+  - **The oracle never loses a decision** (S7): it agrees with the shipped oracle wherever that one
+    decides, and decides everything B1 decides.
+  - **Not claimed:** that the *run* with the combined family decides every integral the shipped run
+    decides.
+    - That would need the run to be monotone in its oracle, which is not stated. A question the
+      shipped oracle leaves undecided, which the run then works around, could now get a
+      different, decided answer.
+    - It is checked empirically instead: on the corpus, the P14 inputs and every test whose
+      expectation comes from `risch`, the answers are unchanged (below).
+
+## Definitions for sign-off (Lean text: Appendix A)
+
+| | names | what |
+|---|---|---|
+| D1 | `monicRoot`, `rootFrac`, `nthRootC` | root extraction up to a rational constant: some `z` with `z^N = c·u`, `c ∈ ℚ*`, or `none`; recursive over the levels (monic roots of the reduced numerator and denominator, the leading coefficient one level down). `monicRoot`'s answer is checked (`r^N = p`) |
+| D2 | `IntOut`, `integrateWith` | integrate one level down with a given oracle family (`runUW`), the certificate checked as in `risch'` |
+| D3 | `logProd`, `denList`, `b1Target`, `b1Core` | the ℚ-system (`spanQ` on `(v_η, θ₁, …, θⱼ, 1)`), then root extraction; **"no root found" is `undecided`** (the condition) |
+| D4 | `b1At`, `b1Fam`, `b1Below` | B1 by strong recursion on the level (`termination_by j`) |
+| **D4c** (v2) | `combFam` | **the combined family**: `expFam`'s answer when it decides, `b1Fam`'s otherwise |
+| D5 | `rischB` | the run on every tower with **`combFam`** (v1: `b1Fam`), certificate checked (as `risch'` with `expFam`) |
+| D6 | `rischW` | `checkTower`, then `rischB` (as `rischV`) |
+| D7 | `risch := rischW` | the switch (in the draft: `rischN`, to avoid the name clash) |
+
+**Sanity tests** (Appendix B; 38 `#guard`s, all pass; 34 s interpreted, against `main` at
+`ea2eae0`):
+- **D1:** positive and negative root-extraction controls, and `N = 0`, `u = 0`.
+- **D3/D4:**
+  - §10 **no**; §12 **yes** `m = 1`; M-1 **yes** `m = 1`, and its variant **no**;
+  - one honest control per "no" exit (below);
+  - the condition: `qT4` and `½·log(x+1)` answer `undecided`;
+  - root sums answer `undecided`;
+  - `α = 0` answers `yes 0`.
+- **D4's recursion over P2:** `#guard`s, where v1 had `#eval`s (L-5). v1's comment there was wrong:
+  the non-recursive form also answers `no`, because the shipped run one level down already decides
+  `∫φ`. The test whose answer *needs* the recursion is T4b's (Appendix C, item 8).
+- **D4c, both directions:**
+  - The shipped oracle decides and B1 does not: the review's four root-sum rows, and the
+    condition's `½·log(x+1)`. The combined family gives the shipped answer.
+  - B1 decides and the shipped oracle does not: `η = 2x, α = x` over `ℚ(x)(eˣ)`. The combined
+    family gives B1's `no`.
+  - Neither decides (`qT4`): `undecided`.
+  - Both decide: they agree.
+
+## Statements for sign-off (Appendix A)
+
+**Stage statements.** S1–S5 are proved by proofs adopted from the review (L-1).
+- **Attribution:** written by a forked agent of the review session
+  (`~/scratch/review-adr7/mod/S1Port.lean` and `Proofs.lean`; transcript
+  `4edbdc71…/subagents/agent-a77693ca3843a7ff9.jsonl`), and compiled and axiom-checked by the
+  reviewer.
+- **Copied verbatim**, with only the names changed (primes dropped, `notElem_exit'` →
+  `notElem_exit`, `b1Target_none'` → `b1Target_none` inside S3, `b1Core_correct'` →
+  `b1Core_correct` inside S4).
+- **Axioms:** each depends on `propext`, `Classical.choice` and `Quot.sound` only (`~/scratch/adr7/Ax2.lean`: all 13 proved statements of v2 (S1–S7 with the helper, the bridge, H-B9, H-B11, H-B12, H-B13); the controls `rischN_sound` and `noRoot_no` show `sorryAx`, as they should).
+
+| | statement | status |
+|---|---|---|
+| S1 | `notElem_exit`: for any correct family one level down, `α` not elementary there ⇒ unsolvable | proved (review) |
+| S2 | `b1Target_none`: `b1Target`'s `none` is a correct no, on root-sum-free checked certificates | proved (review) |
+| S3 | `b1Core_correct`: `b1Core` meets `OracleCorrectAll`'s per-question spec, given a correct family one level down | proved (review) |
+| S4 | `b1Fam_correct`: `OracleCorrectAll b1Fam`, by strong induction on the level from S3 with `b1Below j` | proved (review) |
+| S5 | `b1At_undecided`: **if** B1 leaves a question undecided, then one of: `η` not integrated one level down; a certificate with root sums; `α`'s integration one level down undecided; no root found or the final check failing. **One direction only** (v1 said "exactly": L-2). Its last case holds vacuously when `nthRootC` returns `none` | proved (review) |
+| **S6** (v2) | `combFam_correct`: `OracleCorrectAll combFam`, from `expFam_correct_all` and S4 | proved |
+| **S7** (v2) | `combFam_decides`: where the shipped oracle decides, the combined family gives its answer; and if either family decides, the combined family does | proved |
+| (helper) | `combFam_undecided`: the combined family is `undecided` only where both are | proved |
+| (v3) | `isRegularTower_of_rischN_unknown`: **any** `unknown` answer of `rischN` means a regular tower (`Exp.isRegularTower_of_risch_unknown`'s text, `risch` read as `rischN`) | proved (re-review's case analysis) |
+
+**The statement check** (Appendix E; `stmt/DraftStmtCheck.lean`, generated by `stmt/gen.py`).
+- **The method:** each statement's text is copied verbatim and proved by the draft lemma of the
+  same name, plus `type_of% copy = type_of% draft := rfl`. This is the method of
+  `Test/Adr6Statements.lean`.
+- **The statements v2 left unchanged are copied from draft v1** (`Draft_v1.lean`). So the check
+  confirms that the adopted proofs prove the v1 texts exactly. These are S1–S5, H-B1–H-B8, H-B10,
+  H-B11, H-B12 and H-B13: 17 statements.
+- **The statements v2 or v3 changed or added are copied from the current draft:** H-B9, R2, S6, S7,
+  the bridge, `combFam_undecided` and `isRegularTower_of_rischN_unknown` (7).
+- **Binder kinds (v3, re-review L-2):** `rfl` ignores binder kinds. So each pair is also compared by
+  `#same_binders`, which fails unless the binders agree in number, kind and name (instance
+  binders' generated names excepted).
+- **Result:** all 24 pass, with the binder comparison (exit 0).
+- **Negative control** (`stmt/neg.py`): 8 perturbed copies all fail. Three copies pass, as they
+  should: the unmodified copy, a whitespace-only change, and the binder-kind change with every
+  `#same_binders` removed (which shows that `rfl` alone is blind to it). Three of the eight
+  perturbations are weakenings that only the `rfl` comparison catches, and one is the binder-kind
+  change that only `#same_binders` catches. The perturbations:
+  - an extra hypothesis on S3;
+  - S4 weakened to `OracleCorrect`;
+  - S1's `η` and `α` swapped;
+  - v1's H-B9 text in place of v2's;
+  - v1's R2 text (no `hηr`);
+  - S7's second conjunct dropped;
+  - H-B13 with an extra hypothesis;
+  - `b1Target_none`'s explicit `T` made implicit (v3).
+
+**Headline fates under the switch** (M-2: complete). The texts are copied from
+`Risch/Structure/Switch.lean`, with `risch` read as `rischN`.
+
+| item | fate | text | proof route / evidence |
+|---|---|---|---|
+| H-B1 `risch_sound` | kept | unchanged | `rischW`'s branches; `runUW_sound` with S6 |
+| H-B2 `risch_ne_internal` | kept | unchanged | `runUW_total`, `runUW_int_check` with S6 |
+| H-B3 `risch_unknown_sound` | kept | unchanged | `runUW_undecided` with S6 |
+| H-B4 `risch_ne_unknown_of_logTower` | kept | unchanged | on log towers the oracle is never consulted (`runX` branch of `runUW`) |
+| H-B5 `risch_correct_logTower` | kept, with `hreg` | unchanged | H-B1, H-B4, `exists_realization` |
+| H-B6 `risch_correct` | kept, with `hreg` | unchanged | H-B1, `exists_realization` |
+| H-B7, H-B8 (C1, C2) | kept | unchanged | H-B6, H-B5, `checkTower_regular_iff` (ADR 0006's S6) |
+| H-B9 `Exp.risch_cited_undecided` | **restated**, proved | **changed**: every cited question is one `expLogDerivX` **and** `b1At` left undecided (v1: `b1At` only; today's text: `expLogDerivX` only) | `runUW_cited combFam`, then `combFam_undecided` (the review's proof, extended to the combined family) |
+| H-B10 `Exp.risch_unknown_iff` | kept | unchanged | `runUW_trueOracle_int_iff` (oracle-independent) |
+| H-B11, H-B12 (local corollary) | kept, proved | unchanged (as amended by I-1, without `hreg`) | the bridge, then `runUW_of_logBelowExp combFam` (generic in the oracle) and `runUWith_local_imp`/`_iff` with `combFam_correct.toOracleCorrect` |
+| bridge `rischN_unknown_runUW` (new) | new, proved | regularity and `runUW combFam T f = .undecided qs` from an `unknown` answer | case analysis on `checkTower` and `runUW` |
+| `Exp.isRegularTower_of_risch_unknown` (I-1's helper, RISCH-79) | **kept**, proved for `rischN` | unchanged | `isRegularTower_of_rischN_unknown` (v3): case analysis on `checkTower`, with `checkTower_ne_failed` for the `failed` branch. **Not** the bridge (v2 said so, wrongly: re-review L-1): the lemma covers every `UnknownReason`, the bridge only cited questions |
+| lemma `risch_eq_risch'` | **replaced** | `rischN_eq_rischB` (H-B13) | `rischW`'s regular branch (the review's proof) |
+| lemma `risch_eq_rischP11a` | **retired** | — | false after the switch (B1 decides questions P11a's heuristic leaves); used only by the local corollary's old proofs (`Switch.lean:159, :170`) |
+
+The P11b totality headline (`risch_ne_internal`) and the ADR 0006 statements on `rischV` are
+untouched.
+
+**Tests and kernel theorems whose expectation comes from `risch`** (M-2, rule 14).
+- **The method:** each file was run with every `#guard` on `risch` followed by the same guard on
+  `rischN`, the switched algorithm with the combined family (`~/scratch/adr7/fates/gen.py`; 40
+  guards in 8 files). All 8 copies pass (exit 0, under `proclimit`).
+- **Negative control:** a `rischN` guard with its expected answer flipped fails, in two files:
+  `IrregularTower` (`invalidTower` → `notElementary`) and `P10cAccept` (`notElementary` →
+  `integral`). Both exit 1.
+- **Results:**
+
+| file | what it asserts about `risch` | fate under the switch | evidence (v2) |
+|---|---|---|---|
+| `Test/Kernel/ExitExamples.lean` | three `decide +kernel` theorems (Gaussian, `eˣ/x`: `notElementary`; `eˣ(1+x)`: `integral`, `v = x·eˣ`), three consequences through `risch_sound` | kept: the same answers; the kernel reduces the combined family | the review's `KernelN.lean` (the file with `rischN` for `risch`; its `end` line fixed), rerun on
+v2 (combined family): all three `decide +kernel` theorems check, exit 0, 86 s, peak 13.1 GB (the
+file's recorded peak today: 13.0 GB; the review, on v1: 84 s, 12.3 GB) |
+| `Test/LocalIffPositive.lean:554, :634` | `TM`: `integral` with `v = φ3·ψM` (relies on the shipped `cheapYes`); `TS`: `notElementary` | kept (automatic for `TM` now: the shipped oracle's answer is used where it decides) | the review's `LIPN.lean`, with its two `rischN` `#eval`s turned into `#guard`s, rerun on v2: exit 0,
+1,267 s. `rischN TM fM` is `integral` with `v = φ3·ψM`, `rischN TS fS` is `notElementary`, and
+the file's own guards pass |
+| `Test/UnknownIffExample.lean:388` | `risch T4 ψ` is `unknown`, citing `qT4` | kept under the condition (neither oracle decides `qT4`); **flips at R2** to `notElementary` (rule 14 record then) | all guards pass, original and `rischN` (1 duplicated; 541 s) |
+| `Test/P10bPath.lean` (16 guards) | exp-tower answers through P10b's path | kept | all guards pass, original and `rischN` (16 duplicated; 76 s) |
+| `Test/P10cTotality.lean` (13) | P11b-switch totality guards (`integral` with certificates) | kept | all guards pass, original and `rischN` (13 duplicated; 81 s) |
+| `Test/P10cProducer.lean` (5) | log tower `notElementary`; `invalidTower` on an irregular tower | kept | all guards pass, original and `rischN` (5 duplicated; 8 s) |
+| `Test/P10cAccept.lean` (2) | `notElementary` / `integral` (accept and its control) | kept | all guards pass, original and `rischN` (2 duplicated; 22 s) |
+| `Test/LogPartFast.lean` (1) | `integral` | kept | all guards pass, original and `rischN` (1 duplicated; 128 s) |
+| `Test/IrregularTower.lean` (1), `Test/StructureCheck.lean` (1) | `invalidTower` | kept (`rischW` checks the tower first, as `rischV`) | all guards pass, original and `rischN` (1 duplicated; 5 s); all guards pass, original and `rischN` (1 duplicated; 551 s) |
+| `Scripts/SlowTests.lean` | the same inputs as `P10cAccept` and `IrregularTower`, timed | kept (same inputs as above) | through those two files |
+| `Scripts/ExpCorpus.lean` | the corpus runner (`risch T f`) | kept: corpus answers unchanged except the recorded flip | the corpus pass below |
+| `Test/ExitStatements.lean` | statement copies of `risch_correct`, `risch_unknown_iff`, `risch_unknown_sound` | kept: texts unchanged (H-B6, H-B10, H-B3); re-pointed at the new `risch` when the switch lands | the fate rows above |
+| `Test/Adr6Statements.lean` | ADR 0006's texts (H1–H6 on `rischV`, and the stage statements) and the local corollary's two texts (it does **not** hold `isRegularTower_of_risch_unknown`'s statement; v2 said so, wrongly: re-review L-1) | kept: the `rischV` texts are untouched; the local corollary's texts unchanged (H-B11, H-B12) | the fate rows above |
+
+**Lemma-map rows** (M-2; `scripts/check_lemma_map.py` will force these when the switch lands):
+
+| row | today | after the switch |
+|---|---|---|
+| RISCH-78 (P11-iff, global form) | cites `Risch.Exp.risch_cited_undecided` | the same name, with H-B9's changed text; note the text change and the combined family |
+| RISCH-79 (the local corollary) | cites `risch_unknown_local_imp`/`_iff` and `isRegularTower_of_risch_unknown` | the same names: the local corollary re-proved through the bridge, `isRegularTower_of_risch_unknown` by case analysis on `checkTower` (`checkTower_ne_failed` for `failed`; v3, re-review L-1); status unchanged (`proved`) |
+| RISCH-89 (P11b headlines for `risch'`) | says "`risch` now is [`risch'`] (`Risch.risch_eq_risch'`)" | **false after the switch**: reword to "`risch'` stays as stated; `risch` is now `rischW` (`risch_eq_rischB`, ADR 0007)" |
+| new row | — | ADR 0007: `combFam`, S1–S7, R1, R2 (`proposed` until proved in `Risch/`; R2 proved from R1) |
+
+## R1, R2: root extraction (a separate item)
+
+- **R1 `NthRootComplete`** (statement for sign-off; no proof yet): if `c·u` is an `N`-th power for
+  some `c ∈ ℚ*`, `nthRootC` finds an `N`-th root of some `c′·u`.
+  - **Evidence:** the spike's fuzz (784 positive cases at levels 0–1, `N = 2, 3`, 0 failures;
+    negative families 0 wrongly accepted). Also the review's fuzz on the draft's definitions: 400/400,
+    including the `N > 1` root path.
+  - **Proof route:** uniqueness of reduced fractions (monic denominator, coprime; `RatFn.IsReduced`);
+    monic `N`-th roots in `Poly K` through `toPoly` and Mathlib's `Polynomial`; induction on the
+    level for the leading coefficient.
+- **R2 `noRoot_no`:** with R1, "no root found" is a correct `no`, at an `η` that is not a radical's
+  log-derivative. **Proved from R1 in v3** (re-review I-1), so it depends only on R1.
+  - **Attribution:** the proof is `~/scratch/review-adr7v2/mod/R2Proof.lean` (187 lines), adopted
+    verbatim with its helpers (namespace `R2P`).
+    - It was written by a forked agent of the re-review session
+      (`bb247094…/subagents/agent-a13f6e8cc08408084.jsonl`).
+    - The reviewer compiled it, read it, and checked its type, binders and axioms.
+  - **The route** is the first review's sketch:
+    - `b1_m_unique` (with `hηr`) forces `m′ = c 0`;
+    - `N·(α − m·η) = Du/u`, from `den ∣ denList` and the log-derivative of a product of zpows;
+    - `D(z^N/u) = 0`, so `z^N = q·u` with `q ∈ ℚ*` (regularity: the constants are rational);
+    - `N > 0` and `u ≠ 0`, then R1.
+  - **v2 adds `hηr : ¬ IsLogDerivRadical η`** (review H-1). Without it the statement is false: it
+    implies `¬ NthRootComplete`.
+    - The counterexample: `η = α = 1/(2x)` over `ℚ(x)`. Every hypothesis holds, yet `m = 1`, `z = 1`
+      solves the question.
+    - Kept as a negative control in `R2Refute.lean` (Appendix F), adopted from the review.
+    - It proves that v1's text refutes R1, and that the counterexample's `η` is a radical's
+      log-derivative (`2η = Dx/x`), so v2's `hηr` excludes exactly that case. Both use the standard
+      axioms only.
+  - **The upgrade itself changes D3's last branch** from `undecided` to `no`. **That is a
+    definition change, for its own sign-off, gated on a proof of R1** (the lead's condition). It
+    stays correct with `hηr`, because S3 already assumes it.
+  - With R2, `H-unknown-T4` becomes `notElementary` (shown in the spike), and
+    `Test/UnknownIffExample.lean:388` flips.
+  - **Appendix F (v3):** `v1_text_implies_v2` links v1's text to v2's statement. They differ only
+    by `hηr`, so `hηr` is exactly what separates the refutable text from the proved one.
+
+## Deferred research item: `CC_9_3_1`
+
+- **Statement:** the constant-coefficient structure theorem, in Rosenlicht's parametric form with
+  Bronstein's rational coefficients. The Lean text is in the spike, `Spike/Statements.lean`.
+  - Over constants `C ⊇ ℚ`: if `Dv = Σₖ γₖ·DUₖ/Uₖ` with `γₖ` ℚ-independent, every `DUₖ/Uₖ` is a
+    ℚ-combination of the `wᵢ`, and `v` is the matching `C`-combination of the `θᵢ` plus a constant.
+  - No source states it: Bronstein p.283 has its `s = 1` case, and Rosenlicht 1976 Thm 2 (p.490)
+    its one-step version.
+- **What it would close:** B1's root-sum case (A4). A certificate whose root sums leave an
+  irrational residual would then answer `no`, proved.
+- **Our reading, not proved** (v2: L-3): once R2 is in, root sums would be the main source of
+  `undecided` left on regular towers. Two more cases remain:
+  - `η` not integrated one level down. `η = Db` always has an elementary integral, but the run one
+    level down may still answer `undecided`.
+  - `α`'s integration one level down undecided. Reducing that to lower-level root sums needs an
+    induction we have not stated.
+- **Route:** extend the tracked cores (`exists_liouville_form_*_tracked`, which already allow
+  constant coefficients) to Rosenlicht's parametric descent with the `uᵢ` tracked, plus a
+  rationality step (Lemma 9.3.1-type).
+- **Estimate:** 1,500–3,000 lines (guess), widened by the P10 yardstick (Estimates). Not scheduled.
+
+## What changes for users
+
+- **Answers.**
+  - `unknown` now cites only questions both the shipped oracle and B1 left undecided (H-B9).
+  - Every question either family decides becomes a decided answer of the oracle (S7). See A6 for
+    what this does and does not say about the run.
+  - **The existing corpus does not change** under the condition.
+    - The 115 exp-corpus entries measured in v1 (`corpus/explog.json`: the ids `S-`, `H-`, `X-`,
+      `B-`, `R-exp-`, `R-log-` that build exp or log towers) give the same answer in both modes.
+    - That is 82 `integral`, 31 `notElementary`, 1 `unknown` (`H-unknown-T4`, as above), and 1
+      timeout at 600 s in both modes (`S-issue23948`; at 1,800 s: the quiet pass below).
+    - v2's combined family on the same entries: the same answers on all 115, in both modes (v2 pass, below).
+    - No flip between `integral` and `notElementary` (rule 14), and no `unknown` decided.
+  - **The corpus now has 116 exp entries** (L-7). The new one, `H-unknown-T4b` (T4b below; named
+    `H-unknown-V1` in v1, renamed for L-6), was added as a constructed input (lead, 2026-11-07). It
+    is the switch's **recorded flip**:
+
+    | entry | expected | answer today (`risch`) | answer after the switch (`rischN`) | why |
+    |---|---|---|---|---|
+    | `H-unknown-T4b` | `notElementary` (presumed) | `unknown`, 1 question, at the degree-bound site, `q.j + 2 = n` (checked: path test, native `cite` mode) | `notElementary` | the shipped oracle leaves the cited question undecided; B1 answers it **no** by its `m ∉ ℤ` exit (`b1_no_of_m_not_int`); no root extraction, so under the condition |
+
+    - It is an `unknown → notElementary` change, not an `integral`/`notElementary` flip, so rule
+      14's stop does not apply. It is recorded here as rule 14 asks for changed answers.
+    - **Its expected answer is `presumed`.** The steps are proved: `b1_no_of_m_not_int` in the
+      draft, and the local corollary on `main`, whose site and level hypotheses are now checked for
+      this input (L-7). But the argument for this input is not machine-checked end to end.
+    - The review notes it can be upgraded once the switch lands, with S6 proved and H-B1 to follow.
+    - **How it was added:** through `scripts/make_expcorpus.py` (hand-written entries). Only its
+      record was spliced into `corpus/explog.json`, because a full regeneration is not
+      byte-identical: some Rubi entries come out with a different but equivalent tower from
+      SymPy, with the same expected answers.
+      - **The drift varies by run.** The first comparison showed six entries (`R-exp-1079`,
+        `-1116`, `-1128`, `-1162`, `R-log-403`, `-423`); a later one (v2) showed only
+        `R-log-403` and `-423`.
+      - The review could not reproduce it, because regeneration writes repo files.
+    - **Lead's decision (2026-11-07):** pin those six towers so regeneration is reproducible, as
+      a separate small task after this ADR's sign-off, with no answer changes. Because the drift
+      varies, that task should check several regenerations, not one; other entries may drift
+      too.
+- **Gain example** (an `unknown` the switch decides): `H-unknown-T4`'s tower with `b₀` changed.
+  - **T4b:** `ℚ(x)(eˣ)(e^{x²})(ψ = e^{b₀})`, `b₀ = −x²/2 − eˣ/((1 − 2x)·e^{x²})`, `∫ψ`.
+    - The shipped algorithm answers `unknown`, citing one question at the degree-bound site, two
+      levels below the top.
+    - The switched one answers `notElementary`: the shipped oracle leaves the question undecided,
+      and B1's `m ∉ ℤ` exit decides it, with no root extraction, so under the condition.
+    - This is the path test (checklist item 5).
+  - **The same holds for three variants**, with `−x²/2` replaced by `x²/4`, `x²/3` and `x³/6`:
+    `unknown` shipped, `notElementary` switched. With `3x/2` both answer `unknown`: its question
+    needs a root, so it waits for R2.
+  - v1's native runs had B1 alone (`~/scratch/adr7/variants.json`). **The re-review reproduced
+    them with the combined family** (v2's `b1run`, `~/scratch/review-adr7v2/variants/`):
+
+    | variant | ship | combined |
+    |---|---|---|
+    | `x²/4` | `unknown (1)` | `notElementary` |
+    | `x²/3` | `unknown (1)` | `notElementary` |
+    | `3x/2` | `unknown (1)` | `unknown (1)` |
+    | `x³/6` | `unknown (1)` | `notElementary` |
+  - These are `unknown → notElementary` changes, not rule 14 flips. T4b is in the corpus; the other
+    variants are not.
+- **Cost:** two integrations one level down per question the shipped oracle leaves undecided,
+  nested once per exp level by B1's recursion (measurements below).
+
+## Performance of the recursion (measured)
+
+Native runs (`~/scratch/adr7/b1run`), linked by hand against the objects of
+`lake build expcorpus`; `lakefile.toml` is not changed.
+- **The modes:**
+  - `ship`: `runUW expFam`, today's `risch'`;
+  - `b1`: `rischB`. In v1 that is the run with B1 alone; in v2, with the combined family.
+- **Limits:** each run used `scripts/proclimit.py`, with 600 s per corpus entry, 1,800 s per P14
+  input, and 12 GB.
+- **Passes:** v1 ran two passes, with the same settings: 6 runs in parallel (4 for the slow
+  entries) on the 32-core machine. Load is the 1-minute load average, sampled every 60 s
+  (`~/scratch/adr7/meas/load.log`).
+
+- **First pass (busy), v1**, 2026-11-06, 23:31–23:59. Mean load 8.0, minimum 0.95, maximum 13.9.
+  - Most of it was this session's own work: the corpus pass and the P14 pass ran at the same time
+    (12 runs).
+  - Another session ran `Test/Kernel/ExitExamples.lean` at the start (`meas/load_start.txt`).
+  - C03, C28 and the slow pass were stopped for local CI and not finished.
+- **Second pass (quiet), v1**, as the lead asked, 2026-11-07, 02:22–03:48, after the I-1 local CI
+  run.
+  - Start load 0.5, with no other Lean or CI jobs (`meas/load_start_quiet.txt`).
+  - Mean load 3.7, median 2.6, maximum 6.8: the pass's own runs (at most 6).
+  - The P14, slow and corpus parts ran one after another.
+- **v2 pass (combined family)**, 2026-11-07: 09:59–10:37, the same settings (6 runs in parallel). Start load 0.3, with no other Lean or CI
+  jobs (`v2/load_start_native.txt`). During the pass the load was 2.2–4.5 (`uptime` between the
+  parts; the minute logger was not running). That is this session's own work: the pass, plus up to
+  three interpreted test runs at a time (the path test, the kernel examples, `LocalIffPositive`,
+  and the test-file reruns), so the v2 timings are a little noisier than the v1 quiet pass.
+
+**The corpus** (115 exp entries in v1, 600 s each). The answers are identical in both modes and in
+both v1 passes (82 `integral`, 31 `notElementary`, 1 `unknown`, 1 timeout).
+
+| pass | ship, total | b1, total | b1 / ship | entries with b1 > 10% slower (ship > 1 s) |
+|---|---|---|---|---|
+| v1 busy | 613.8 s | 618.3 s | +0.7% | 2: `H-log-over-exp` 2.73 → 3.03 s, `R-log-423` 3.61 → 3.98 s |
+| v1 quiet | 594.3 s | 592.4 s | −0.3% | none |
+| v2 (combined), 115 entries | 606.5 s | 605.6 s | −0.1% | none |
+
+- Totals leave out the timeout `S-issue23948` (600 s in both modes).
+- The two busy-pass entries are noise. `R-log-423` is a log tower, where the oracle is never
+  consulted (H-B4), and neither entry is slower in the quiet pass.
+- Slowest in the quiet pass, ship vs b1:
+  - `S-hexp-logx2`: 216.6 vs 213.9 s;
+  - `R-exp-1161`: 92.0 vs 92.8 s;
+  - `H-nested-exp`: 79.7 vs 79.2 s;
+  - `R-exp-1198`: 75.1 vs 74.7 s.
+- **The slow entries at 1,800 s (v1 quiet pass):**
+  - `S-hexp-logx2`: 211.9 s ship, 212.0 s b1, `notElementary` in both;
+  - `S-issue23948`: times out in both modes (peak 93 MB, so it is time, not memory).
+- **The 116th entry, `H-unknown-T4b`**, was measured separately (item 8). v1: ship 40.4 s, b1
+  40.7 s. v2: ship 42.6 s (`unknown`, 1 question), combined 42.7 s (`notElementary`): the only answer that
+  differs in the v2 corpus pass, as recorded.
+
+**The P14 slow inputs** (`notes/p14-slow-inputs.md`; `~/scratch/adr7/p14.json`; 1,800 s each). The
+answers are identical in both modes and all passes: M1, M3, M5 and M-C-int `integral`; M2, M4 and M6
+`notElementary`.
+
+| input | busy: ship | busy: b1 | quiet: ship | quiet: b1 | quiet b1 / ship | v2: ship | v2: combined |
+|---|---|---|---|---|---|---|---|
+| M1 | 94.8 s | 95.5 s | 93.2 s | 93.7 s | +0.5% | 94.7 s | 95.4 s |
+| M2 | 52.4 s | 51.3 s | 51.2 s | 51.5 s | +0.6% | 51.4 s | 51.8 s |
+| M3 | 219.5 s | 217.3 s | 213.8 s | 213.9 s | +0.0% | 217.2 s | 218.2 s |
+| M4 | 182.1 s | 179.2 s | 176.5 s | 174.7 s | −1.0% | 178.2 s | 181.4 s |
+| M5 | 334.6 s | 338.7 s | 329.0 s | 328.1 s | −0.3% | 333.9 s | 328.8 s |
+| M6 | 294.3 s | 291.3 s | 286.3 s | 287.4 s | +0.4% | 292.0 s | 287.2 s |
+| M-C-int | 869.4 s | 858.8 s | 853.7 s | 841.2 s | −1.5% | 853.5 s | 844.5 s |
+| C03 | stopped | stopped | > 1,800 s | > 1,800 s | — | not run | not run |
+| C28 | stopped | stopped | > 1,800 s | > 1,800 s | — | not run | not run |
+
+**Reading.**
+- On every input that finishes, B1 costs nothing measurable: −1.5% to +0.7% in v1, inside the
+  run-to-run spread. With the combined family (v2): −1.6% to +1.8% on
+  P14 and −0.1% on the corpus, the same picture under a busier machine.
+- **The reason:** on these inputs the oracle is consulted rarely or never. The questions are cheap
+  next to the run, and the recursion (A3) only nests where an exp level asks a question.
+  - With the combined family, B1 runs only where the shipped oracle is undecided.
+- C03 and C28 time out in both modes in v1, so they say nothing about B1. They stay P14's problem
+  and were not rerun in v2.
+- The cost of the recursion itself shows up only where questions nest. No corpus or P14 input
+  makes B1 call itself.
+  - Checklist item 8 measures it natively on T4b's recursion question: v1, 90.8 s recursive against 89.5 s without (+1.5%); v2, 92.6 s against 91.6 s
+    (+1.1%).
+
+## Pre-sign-off checklist (CLAUDE.md), run on draft v3
+
+**What v3 changed, and what that means for the reruns.**
+- **v3 changes no definition.** It adds three proofs: R2, `isRegularTower_of_rischN_unknown`, and
+  Appendix F's link. It also adds the statement check's binder comparison.
+- **The draft's generated C is byte-identical to v2's** (`cmp` of `Draft7.c`).
+- So the native results (corpus, P14, the recursion test) and the interpreted path test carry over
+  from v2 unchanged.
+  - Two independent v2 runs of the path test passed: this session's, 36.8 min; the re-review's,
+    2,146 s.
+  - The re-review also reran the recursion test and the corpus on v2.
+- **Rerun on v3:**
+  - the compile (9 `sorry`s: H-B1–H-B8, H-B10);
+  - the axioms (`~/scratch/adr7/Ax3.lean`: the 15 proved statements, the standard three only;
+    controls `rischN_sound`, `rischN_unknown_iff`: `sorryAx`);
+  - the draft's tests: 38 `#guard`s, 33 s;
+  - the statement check with binders, and its negative control;
+  - Appendix F;
+  - the failure-site check, and its negative control.
+
+The items below are as in v2, except where marked v3.
+
+**1. Rule 9c table.** B1 takes no witnesses: everything is computed from the question.
+
+| stage | input | kind |
+|---|---|---|
+| `combFam T η α` (v2) | `T`, `η`, `α` | problem data: the question the run asks (the run fixes it; `runUW_cited`); passed unchanged to `expFam` and, if it is undecided, to `b1Fam` |
+| `b1At j T η α` | `T`, `η`, `α` | problem data, as above |
+| `integrateWith orc T η`, `… T α` | — | computed by the run one level down, from `η`, `α` |
+| `b1Target T cη cα` | `cη`, `cα` | computed (D2's checked certificates); the family `(v_η, θ, 1)` computed from `T` |
+| `nthRootC j N u` | `N`, `u` | computed by `b1Target` |
+| the answer `yes m z` | `m`, `z` | computed, and checked (`z ≠ 0 ∧ α = m·η + Dz/z`) |
+| recursion | the family one level down | `b1Below j`, computed; no question is chosen: B1 cites nothing itself, and the top-level run cites only its own questions (H-B9) |
+
+**2. Degenerate settings** (each backed by a `#guard` in Appendix B, or by the statement's
+hypotheses):
+
+| setting | behaviour | backed by |
+|---|---|---|
+| `α = 0` | `yes 0 1` | `#guard ans (b1At 0 T0 1 0) == "yes 0"` |
+| `η = 0` or `η` a radical's log-derivative (irregular step) | excluded by `OracleCorrectAll`'s hypothesis; `rischW` refuses irregular towers first | S4's and S6's statements; the spike's filtered fuzz (`b = log(eˣ+1)` discarded); the review's `Adv.lean` (outside the hypotheses: `η = 0`, `η = 1/x`, each answer correct or `undecided`) |
+| `η` a radical's log-derivative in **R2** | excluded by v2's `hηr` | `R2Refute.lean` (Appendix F): without `hηr`, R2 refutes R1 |
+| `N = 0`, `u = 0` in root extraction | `none` | two `#guard`s |
+| empty logs, no `θ` (level 0) | the system is `(v_η, 1)` | §10, §12 `#guard`s at level 0 |
+| constant `u` (`N = 1`, `u = 1`) | root `1` | §12 `#guard` (`yes 1`, `z = 1`) |
+| a zero witness `z` | refused by the final check | `b1Core`'s check; S3 |
+| root sums in a certificate | B1: `undecided`; combined: the shipped answer where it decides | `#guard`s on `1/(x²+1)` (B1 `undecided`) and the D4c rows (combined `yes 1`, `yes 2`, `no`, `yes 1`) |
+| both families undecided | `undecided` | `#guard ans (combFam T1 (2 * X) (-1 / 2)) == "undecided"` (`qT4`) |
+| characteristic `p`, zero derivation | not applicable: `Lvl` has characteristic 0 and the tower's derivation | — |
+
+**3. Honest-input controls**, one per "no" exit:
+
+| exit | rejecting input | honest control (not rejected) |
+|---|---|---|
+| `m ∉ ℤ` | §10 `α = −1/2`: no | §12 `α = 1`: yes 1 |
+| system has no solution | `α = 1/x²`: no | `α = 1/(x+1)`: yes 0 |
+| `α` not elementary one level down | `α = e^{x²}` over `ℚ(x)(e^{x²})`: no | `α = 2x`: yes 0 |
+| no root found | `qT4`, `½·log(x+1)`: B1 **`undecided`** (the condition) | `α = 1/(x+1)`: yes 0 |
+| the combined family's `no` from the shipped oracle | `η = 1`, `α = 1/(x²+1)`: no | `η = α = 1/(x²+1)`: yes 1 |
+| the combined family's `no` from B1 | `η = 2x`, `α = x` over `ℚ(x)(eˣ)`: no | `η = α = 2x`: yes 1 |
+
+**4. No unstated signatures.** Every definition has a stated lemma:
+- D1: R1;
+- D2: S1;
+- D3: S2, S3;
+- D4: S4, S5;
+- D4c: S6, S7;
+- D5–D7: H-B1–H-B13.
+
+**5. Path coverage.**
+- `combFam`'s branches: the shipped oracle decides (S7's first part, `expFam_correct_all`), or it
+  is undecided and B1 answers (S4).
+- `b1Core`'s branches, each landing in a stated stage:
+  - `α = 0`;
+  - `η` not integrated (S5);
+  - `η` with root sums (S5);
+  - `α` not elementary (S1);
+  - `α` undecided below (S5);
+  - `α` with root sums (S5);
+  - `b1Target = none` (S2);
+  - a root found and checked (S3);
+  - a root found but the check failing (S5);
+  - no root (S5).
+- **End-to-end path test** (`~/scratch/adr7/DraftPathTest.lean`, `#guard`s, evaluated): T4b
+  (above), the real target class: a question the shipped run leaves `unknown`.
+  - `risch T4b ψ` (shipped) is `unknown` with 1 question, at the degree-bound site with
+    `q.j + 2 = 3` (new in v2, L-7).
+  - On that cited question the shipped oracle answers `undecided` and the combined family `no`
+    (new in v2).
+  - `rischN T4b ψ` (switched) is `notElementary`. Every stage is computed, and none is supplied:
+    both integrations one level down, the `ℚ`-system, and the `m ∉ ℤ` exit.
+  - **The recursion:** a question over T4b with `α = ψ` (`η = D(x³)`).
+    - One level down, `∫ψ` needs B1 itself.
+    - Recursive `b1At` answers **no**.
+    - The same question with `expFam` one level down (no recursion) answers `undecided`.
+  - All 6 `#guard`s pass on draft v2 (interpreted; exit 0, 36.8 min under the v2 pass's load; v1's 4
+    took 27 min on a quiet machine).
+- **The draft compiles** against `ea2eae0` (`lake env lean -o …/Draft7.olean`, exit 0). Its
+  warnings are 9 `sorry`s (H-B1–H-B8, H-B10) and style-linter notes. Draft v1 had 17, v2 had 10.
+
+**6. Stand-ins:** none. Every test computes every stage.
+
+**7. Failure-site table.**
+
+| failure site | wrong outcome it could give | excluded by |
+|---|---|---|
+| a `yes` with a wrong `(m, z)` | a false solution | `b1Core_correct` (the final check) |
+| the not-elementary exit | a false no | `notElem_exit` |
+| `b1Target = none` | a false no | `b1Target_none`, `b1_no_of_spanQ_none`, `b1_no_of_m_not_int` |
+| a wrong answer one level down | a false no or yes by recursion | `b1Fam_correct` |
+| no root found | (none: `undecided`) | `b1At_undecided` |
+| the combined family's answer (v2) | a false no or yes from either family | `combFam_correct` (from `expFam_correct_all` and `b1Fam_correct`) |
+| the combined family losing a shipped decision (v2) | a decided answer turning `undecided` | `combFam_decides` |
+| R2 at a radical `η` (v2) | a false no after the upgrade | `noRoot_no` (its new hypothesis; negative control in Appendix F) |
+| the run's certificate check | `internalError` | `rischN_ne_internal` |
+| an irregular tower | wrong answers with a new constant | `rischN_sound` (through `rischW`'s check, `checkTower_regular_iff`) |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0007-partB-integration-oracle.md --section
+"Pre-sign-off checklist (CLAUDE.md), run on draft v3" --draft ~/scratch/adr7/Draft.lean`:
+
+```
+ok   row a `yes` with a wrong `(m, z)`: b1Core_correct
+ok   row the not-elementary exit: notElem_exit
+ok   row `b1Target = none`: b1Target_none, b1_no_of_spanQ_none, b1_no_of_m_not_int
+ok   row a wrong answer one level down: b1Fam_correct
+ok   row no root found: b1At_undecided
+ok   row the combined family's answer (v2): combFam_correct, expFam_correct_all, b1Fam_correct
+ok   row the combined family losing a shipped decision (v2): combFam_decides
+ok   row R2 at a radical `η` (v2): noRoot_no
+ok   row the run's certificate check: rischN_ne_internal
+ok   row an irregular tower: rischN_sound, rischW, checkTower_regular_iff
+failure-site check passed (10 rows, draft /home/claude/scratch/adr7/Draft.lean)
+```
+
+- **Negative control:** the same ADR against a draft with `combFam_decides` renamed
+  (`~/scratch/adr7/Draft_neg.lean`) fails, exit 1: `FAIL row the combined family losing a shipped
+  decision (v2): names no theorem/lemma of the draft; undeclared: combFam_decides`.
+- **Rerun on v3:** the same 10 rows pass (R2's row now cites a proved `noRoot_no`), and the
+  negative control fails again, exit 1.
+- **The check also caught a defect in this table's first v2 draft:** the R2 row cited a hypothesis
+  name and a file in its cell, neither a declaration. The row was reworded.
+
+**8. Native test of B1's recursion one level down** (added for this ADR, lead 2026-11-07; stays in
+this ADR's checklist only, lead 2026-11-07).
+- **Why:** the path test checks the recursion only interpreted, and no corpus or P14 input makes
+  B1 call itself (see "Performance").
+- **What:** `~/scratch/adr7/rec/rec_test.sh` (Appendix D) runs the native runner `b1run` on
+  `corpus/explog.json`, 1,800 s and 12 GB per run, and compares each answer with a fixed
+  expectation. Its modes ask the question `η = D(x³)`, `α = f` over the entry's tower:
+  - `rec`: the recursive family, `b1At`, whose integrations one level down consult B1 itself;
+  - `norec`: `b1Core` with `expFam` one level down, no recursion;
+  - `cite` (new in v2, L-7): the shipped run's cited questions, with site and level.
+- **Result** on `H-unknown-T4b`, built against `main` at `ea2eae0` with draft v2: start load 0.3 (the first part of the v2 native pass).
+
+  ```
+  ok   H-unknown-T4b rec: no (92.6 s)
+  ok   H-unknown-T4b norec: undecided (91.6 s)
+  ok   H-unknown-T4b ship: unknown (1) (41.2 s)
+  ok   H-unknown-T4b b1: notElementary (40.6 s)
+  ok   H-unknown-T4b cite: degreeBound j=1 n=3 (41.0 s)
+  recursion test passed
+  ```
+
+  - The recursion decides a question that the non-recursive family leaves `undecided`.
+  - Its cost here is +1.1% (v1: +1.5%).
+  - `b1` is now the combined family (v2), and `cite` confirms the cited question's site and level.
+
+- **Negative control:** the same script with the expectation `H-unknown-T4b rec undecided`:
+  `FAIL H-unknown-T4b rec: got 'no', expected 'undecided' (93.0 s)`, exit 1.
+
+## Estimates
+
+The line counts are guesses, and estimates in this project have been low by up to an order of
+magnitude (ADR 0006 "Calibration", the P10 yardstick: about 1,200 lines estimated, 7,200–12,250
+actual). v1 skipped that calibration (L-4). The data point from this review cuts the other way: the
+stage proofs (S1–S5) took about 210 lines, against row 1's 600–1,000.
+- **Row 1 is a revision** (v2, from that data point; not a review finding): 600–1,000 lines in
+  v1, now 400–800.
+- R2's proof took 187 lines (re-review) against row 4's 50–150. Those were the upgrade's lines, so
+  row 4 now covers only the D3-branch change and its tests.
+
+| item | lines (guess) | widened (P10 yardstick, up to ×10) | weeks (guess) |
+|---|---|---|---|
+| D1–D7 into `Risch/B1/` with S1–S7 (all proved in the draft now) | 400–800 | up to 4,000–8,000 | 1–2 |
+| the switch: H-B1–H-B13 on the generic run theorems, tests, flips (rule 14) | 300–800 | up to 3,000–8,000 | 1–2 |
+| R1 (root extraction complete) | 500–1,200 | up to 5,000–12,000 | 1–4 (ADR 0006 had 2–4; the spike's main risk, medium) |
+| R2's D3-branch change (R2 itself proved in v3), after R1 | 50–150 | up to 500–1,500 | — |
+| **total without `CC_9_3_1`** | **1,250–2,950** | **up to 12,500–29,500** | **3–8** |
+
+- The weeks are focused person-weeks, as in ADRs 0003–0006.
+- Calendar pace has run far ahead of them (ADR 0006).
+
+## Follow-ups (recorded, not done here)
+
+- **A3, combining inside the recursion:** let B1's recursion one level down use the combined family
+  too, so that B1 decides more. It changes D4 and S4's induction. Its own sign-off.
+- **I-2, run-level monotonicity:** that the run with the combined family decides every integral the
+  shipped run decides. Not claimed (A6).
+  - The re-review's reading (`sdStage`, `bdStage`, `logDeriv3`, `Risch/P11b/Exec.lean:488–612`):
+    a decided answer in place of `undecided` widens the special-denominator and degree bounds, or
+    replaces a cited question by a checked solution.
+  - That suggests it may be provable. Not attempted.
+- **L-2, the binder check in `Test/Adr6Statements.lean`:** the same `#same_binders` comparison as
+  this ADR's statement check.
+  - Plus a binder-kind perturbation in `scripts/test_adr6_statements.py`.
+  - A repo test change, so it goes through the local-CI gate, on its own branch.
+- **L-3, the prose on `unknown`, fixed when the switch lands.** After the switch, `unknown` needs
+  both the heuristic and B1 to leave a question undecided (H-B9). Fix:
+  - `README.md:226–228` ("comes only from a failure of Bronstein's §7.3 … heuristic");
+  - the module docstring of `Risch/Structure/Switch.lean` (lines 13–16);
+  - `PLAN.md:424, :483, :498`;
+  - `notes/paper-notes.md:132`.
+- **The D3-branch change (R2's upgrade),** gated on a proof of R1: its own sign-off.
+- **Pin the corpus towers** (lead, 2026-11-07): after this ADR's sign-off, with no answer changes.
+  The drift varies by run.
+
+## Review
+
+- **v1:** reviewed 2026-11-07 (rule 10). The report and its resolutions are in
+  `notes/reviews/2026-11-07-adr7.md`.
+  - One High finding (H-1, R2), two Medium (M-1, M-2), seven Low (L-1–L-7); all resolved in v2.
+- **v2:** a targeted re-review, 2026-11-07, covering the combined family, R2, the fate table and the
+  adopted proofs. The report and its resolutions are in `notes/reviews/2026-11-07-adr7-v2.md`.
+  - **No High or Medium findings.** Four Low (L-1–L-4) and three informational (I-1–I-3).
+  - Resolved in v3, or recorded as follow-ups (above).
+
+## The B1 proof plan (approved by the lead, 2026-11-07)
+
+**Approved, with P4 in parallel with P2–P3 in a second session, after P1.** The lead's additions:
+- **Before P4 starts:** its stage statements (the intermediate lemmas of R1's proof) are written as
+  Lean statements for the lead's sign-off, as for the 9.3.1 timebox.
+- **P4's stop trigger:** if the proof shows root extraction is incomplete as defined, stop and
+  report. Don't change the definition.
+- **P3 carries the L-3 prose fixes** (README, PLAN, `Switch.lean`'s docstring, paper-notes) and the
+  rest of the switch's to-do list.
+
+The plan as proposed:
+
+A timebox in four stages, each on its own branch in its own worktree, with each merge to `main` through
+the local-CI gate (rule 12). **At each stage's limit, stop and report** whatever state it is in.
+
+**What the evidence says about size.**
+- The headlines H-B1–H-B8 and H-B10 are a mechanical port. `main` proves the same texts for
+  `risch'` (`Risch/P11b/Spec/Headlines.lean:46–116`, about 80 lines) and `rischV`
+  (`Risch/Structure/Statements.lean:388–451`).
+  - Each is one generic run theorem (`runUW_sound`, `runUW_no`, `runUW_undecided`, `runUW_total`,
+    `runUW_int_check`, `runUW_trueOracle_int_iff`) applied to `expFam` with `expFam_correct_all`.
+  - For B1 the family is `combFam`, with S6 (proved).
+- **R1 is the risk:** a new proof about `nthRootC`'s three layers (`monicRoot`, `rootFrac`, the
+  recursion over levels), with no template in the repo.
+
+| stage | content | exit criteria | timebox |
+|---|---|---|---|
+| **P1. Library port** (no behaviour change) | D1–D4c, S1–S7, R2 and the helpers into `Risch/B1/*.lean`, verbatim from Appendix A (rule 4: one definition or theorem per commit); `Test/B1Tests.lean` (Appendix B); `Test/Adr7Statements.lean` (Appendix E, with `#same_binders`) and its negative-control script; lemma-map rows | `lake build` green; `scripts/check_axioms.sh` clean (standard three); `check_imports.py`, `check_lemma_map.py` pass; the statement check and its negative control pass; the tests pass; **`risch` unchanged** (no corpus or test answer changes) | 1 working day |
+| **P2. The headlines for `rischW`** (no switch yet) | `rischB`, `rischW` in the library; H-B1–H-B8 and H-B10 proved for `rischW` by the `risch'`/`rischV` route with `combFam`; H-B9, H-B11–H-B13 moved from the draft | every H-B statement proved, standard axioms; the statement check compares each to its signed-off text, with binders; no `sorry` | 1 working day |
+| **P3. The switch** | `risch := rischW`; `Switch.lean`'s theorems re-pointed (H-B9's changed text); `risch_eq_risch'` replaced by `risch_eq_rischB`, `risch_eq_rischP11a` retired; `Test/ExitStatements.lean` and the `risch`-dependent tests (the fate table) run on the new `risch`; lemma-map RISCH-78, -79, -89; the prose (L-3); the corpus results with the recorded flip | local CI passes (kernel exit theorems within their memory cap; the full suite); corpus: only `H-unknown-T4b` changes (`unknown → notElementary`), no `integral`/`notElementary` flip (**rule 14: stop and report before committing any such flip**); `README`/`PLAN` updated | 1 working day, plus the CI run |
+| **P4. R1, root extraction complete** | `NthRootComplete` for `nthRootC`: unique reduced form (`RatFn.IsReduced`), monic `N`-th roots in `Poly K` through `toPoly`/Mathlib `Polynomial` (uniqueness of monic roots in characteristic 0), induction on the level for the leading coefficient | R1 proved, standard axioms, in `Risch/B1/`; **or**, at the limit, a report: which layer is done, which lemma blocks, and a revised estimate | **3 working days, hard limit** |
+
+**Stop-and-ask conditions, in every stage:**
+- a signed-off definition or statement needs any change;
+- a test's expected answer changes outside the recorded flip;
+- an `integral`/`notElementary` flip (rule 14);
+- a proof needs an axiom beyond the standard three;
+- the kernel exit theorems exceed their memory cap after the switch.
+
+**Not in the timebox:**
+- **The D3-branch change** (R2's upgrade to `no`), a separate sign-off after P4.
+  - With it, `H-unknown-T4` and `Test/UnknownIffExample.lean:388` flip to `notElementary`, to be
+    recorded under rule 14.
+- **The follow-ups:** A3, I-2, L-2 for `Adr6Statements` (could join P1, since it shares the statement
+  check's tooling), and pinning the corpus towers.
+- **`CC_9_3_1`.**
+
+**Order:**
+- P1, P2, P3 in sequence.
+- P4 depends only on P1, so it can run after P1 in parallel with P2–P3 if the lead prefers. That
+  needs a second session.
+- Total: about 6 working days, plus CI runs. A calendar guess, not a commitment (ADR 0006
+  "Calibration").
+
+## Appendix A: the Lean draft (`~/scratch/adr7/Draft.lean`, verbatim; v3)
+
+````lean
+import Risch
+
+/-!
+# ADR 0007 draft v3: Part B, option B1 (the integration oracle), for sign-off
+
+**Draft, not library code.** Definitions D1–D7 (with D4c, the combined family, new in v2) and
+statements for sign-off. The stage lemmas proved in the spike (`partB-spike`, `Spike/B1Sound.lean`,
+`Spike/NotElem.lean`) are included with their proofs. **S1–S5, H-B9 and H-B13 are proved, by
+proofs adopted from the ADR 0007 review** (`~/scratch/review-adr7/mod/S1Port.lean` and
+`Proofs.lean`, written by a forked agent of the review session and compiled by the reviewer;
+copied here with the changes the combined family needs, marked). **R2 is proved from R1 by the
+proof adopted from the re-review** (`~/scratch/review-adr7v2/mod/R2Proof.lean`, written by a forked
+agent of the re-review session and checked by the reviewer; v3), and the regularity lemma for
+`rischN` by the re-review's case analysis (`MainCopy.lean`, `c_isReg`; v3). H-B1–H-B8 and H-B10
+still end in `sorry`. The library would put D1–D6 in `Risch/B1/*.lean` and make D7 the new `Risch.risch`.
+Here the new top-level algorithm is called `rischN` so that it does not clash with today's
+`Risch.risch` (= `rischV`).
+
+**v2 changes** (review 2026-11-07): the combined family `combFam` (M-1) is the family the switch
+uses; R2 (`noRoot_no`) gains `¬ IsLogDerivRadical η` (H-1); the adopted proofs (L-1).
+**v3 changes** (re-review 2026-11-07): R2 proved (I-1); `isRegularTower_of_rischN_unknown` (L-1).
+No definition changes.
+
+**The lead's condition (2026-11-07):** until root extraction is proved complete (R1,
+`NthRootComplete`), "no root found" answers **`undecided`**, not `no` (D3, `b1Core`'s last branch).
+The upgrade to `no` is a follow-up gated on that proof (R2).
+-/
+
+universe u
+
+namespace Risch.B1
+
+open Risch Risch.Exp Risch.Run Risch.P11b CompPoly.CPolynomial
+open scoped Differential
+
+/-! ## D1: root extraction up to a rational constant -/
+
+section Root
+
+variable {K : Type} [Field K] [DecidableEq K]
+
+/-- **D1a.** The monic `N`-th root of a monic polynomial, if it is a perfect `N`-th power:
+coefficients top-down (the coefficient of `X^(Nd−i)` in `r^N` is `N·r_{d−i}` plus terms in the
+higher ones), then **checked** (`r^N = p`). -/
+def monicRoot (N : ℕ) (p : Poly K) : Option (Poly K) :=
+  if N = 0 then none else
+  let D := p.natDegree
+  if D % N ≠ 0 then none else
+  let d := D / N
+  let r := (List.range d).foldl (fun r i =>
+      let e := p - r ^ N
+      let co := e.coeff (N * d - (i + 1))
+      r + C (co / (N : K)) * X ^ (d - (i + 1))) (X ^ d)
+  if r ^ N = p then some r else none
+
+/-- **D1b.** An `N`-th root of `c·u` for a constant `c` (found by `base` on the leading
+coefficient): `u = lc·p/q`, `p`, `q` monic (reduced form, monic denominator). -/
+def rootFrac (N : ℕ) (base : K → Option K) (u : Frac K) : Option (Frac K) :=
+  let num := u.1.num
+  let den := u.1.den
+  if num = 0 then none else
+  let lc := num.leadingCoeff
+  match monicRoot N den, monicRoot N (C lc⁻¹ * num), base lc with
+  | some rd, some rn, some s => some (Frac.cst s * ofP rn / ofP rd)
+  | _, _, _ => none
+
+/-- **D1.** Root extraction up to a rational constant in `Lvl k`: some `z` with `z^N = c·u`,
+`c ∈ ℚ*`, or `none`. At level 0 the leading coefficient is in `ℚ` and is absorbed by `c`. -/
+def nthRootC : (k : ℕ) → ℕ → Lvl k → Option (Lvl k)
+  | 0, N, u => (rootFrac N (fun _ => some 1) (ofL0 u)).map toL0
+  | k + 1, N, u => (rootFrac N (nthRootC k N) (ofL u)).map toL
+
+end Root
+
+/-! ## D2: integration one level down -/
+
+/-- **D2a.** The outcome of integrating one level down, with the checked certificate. -/
+inductive IntOut {n : ℕ} (T : Tower n) (f : Lvl n) where
+  | int (c : TowerIntegralCert T f)
+  | no
+  | other
+
+/-- **D2.** Integrate with a given oracle family (`runUW`), the certificate checked as in
+`risch'`. -/
+def integrateWith (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n) : IntOut T f :=
+  match runUW orc T f with
+  | .int v logs roots =>
+    if checkTowerIntegral T f (certOf v logs roots) = true then .int (certOf v logs roots) else .other
+  | .no => .no
+  | _ => .other
+
+/-! ## D3: the B1 answer at one exp step -/
+
+/-- `Π ℓᵢ^{eᵢ}`. -/
+def logProd {n : ℕ} (ls : List (ℤ × Lvl n)) : Lvl n := (ls.map fun p => p.2 ^ p.1).prod
+
+/-- The common denominator of a list of rationals. -/
+def denList (qs : List ℚ) : ℕ := qs.foldr (fun q acc => Nat.lcm q.den acc) 1
+
+/-- **D3a. The ℚ-system** (step 2): from root-sum-free certificates of `η` and `α`, solve
+`v_α = m·v_η + Σ rᵢθᵢ + q` over `ℚ` (`spanQ` on `(v_η, θ₁, …, θⱼ, 1)`). `none`: no solution or
+`m ∉ ℤ` (answer **no**); `some (m, N, u)`: the root-extraction target, `N·(α − m·η) = Du/u`. -/
+def b1Target {j : ℕ} (T : Tower j) {η α : Lvl j} (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α) :
+    Option (ℤ × ℕ × Lvl j) :=
+  let fam : Fin (j + 2) → Lvl j := Fin.cons cη.v (Fin.snoc T.theta 1)
+  match spanQ fam cα.v with
+  | none => none
+  | some c =>
+    let m : ℚ := c 0
+    if m.den ≠ 1 then none else
+    let r : Fin j → ℚ := fun i => c i.castSucc.succ
+    let N : ℕ := denList ((List.ofFn r) ++ cα.logs.map (·.1) ++ cη.logs.map (fun p => m * p.1))
+    let e : ℚ → ℤ := fun q => ((N : ℚ) * q).num
+    some (m.num, N, logProd ((List.ofFn fun i => (e (r i), T.rad i)) ++
+      cα.logs.map (fun p => (e p.1, p.2)) ++ cη.logs.map (fun p => (e (-(m * p.1)), p.2))))
+
+/-- **D3. B1 at one exp step**, given the integrations of `η` and `α` one level down.
+**No root found answers `undecided`** (the lead's condition; R2 would make it `no`). -/
+def b1Core {j : ℕ} (T : Tower j) (η α : Lvl j) (iη : IntOut T η) (iα : IntOut T α) :
+    ExpLogDerivAns (Lvl j) :=
+  if α = 0 then .yes 0 1 else
+  match iη with
+  | .int cη =>
+    if cη.roots ≠ [] then .undecided else
+    match iα with
+    | .no => .no
+    | .int cα =>
+      if cα.roots ≠ [] then .undecided else
+      match b1Target T cη cα with
+      | none => .no
+      | some (m, N, u) =>
+        match nthRootC j N u with
+        | some z => if z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z then .yes m z else .undecided
+        | none => .undecided
+    | .other => .undecided
+  | _ => .undecided
+
+/-! ## D4: recursion on the level -/
+
+/-- **D4. B1 by strong recursion on the level** (ADR 0006 review I-5): one level down, the run
+consults B1 itself at the exp steps below (levels `< j`); levels `≥ j` are never consulted there. -/
+def b1At : (j : ℕ) → Tower j → Lvl j → Lvl j → ExpLogDerivAns (Lvl j)
+  | j, T, η, α =>
+    let below : ElemOracleFam := fun {i} T' η' α' =>
+      if h : i < j then b1At i T' η' α' else .undecided
+    if α = 0 then .yes 0 1 else
+    b1Core T η α (integrateWith below T η) (integrateWith below T α)
+termination_by j => j
+
+/-- **D4b.** The oracle family at every level. -/
+def b1Fam : ElemOracleFam := fun {j} T => b1At j T
+
+/-- The family B1 consults one level down from level `j`. -/
+def b1Below (j : ℕ) : ElemOracleFam := fun {i} T' η' α' =>
+  if i < j then b1At i T' η' α' else .undecided
+
+/-- **D4c. The combined family** (new in v2; review M-1): the shipped oracle's answer when it
+decides, B1's otherwise. This is the family the switch uses (D5), so the switch never loses a
+question the shipped oracle decides. B1's own recursion one level down (`b1Below`) is unchanged. -/
+def combFam : ElemOracleFam := fun {j} T η α =>
+  match expFam T η α with
+  | .undecided => b1Fam T η α
+  | a => a
+
+/-! ## D5–D7: the run with B1, the tower check, the switch -/
+
+/-- **D5.** The run on every tower with the combined family (D4c; v1: the B1 family alone), its
+certificate checked (as `risch'` with `expFam`). -/
+def rischB {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f :=
+  match runUW combFam T f with
+  | .int v logs roots =>
+    if h : checkTowerIntegral T f (certOf v logs roots) = true then
+      .integral (certOf v logs roots) h
+    else .unknown .internalError
+  | .no => .notElementary
+  | .undecided qs =>
+    if h : qs ≠ [] then .unknown (.parametricLogDeriv qs h) else .unknown .internalError
+  | .internalError => .unknown .internalError
+  | .notYetImplemented => .unknown .notYetImplemented
+
+/-- **D6.** The tower check, then `rischB` (as `rischV` with `risch'`). -/
+def rischW {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f :=
+  match checkTower T with
+  | .regular => rischB T f
+  | .relation w => .invalidTower w
+  | .failed => .unknown .internalError
+
+/-- **D7. The switch** (in the library: `def risch … := rischW T f`, replacing `rischV`).
+`rischV`, `risch'` and their ADR 0006 / ADR 0005 statements stay, unchanged. -/
+def rischN {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f := rischW T f
+
+/-! ## Stage lemmas (proved in the spike; copied with their proofs) -/
+
+/-- `Σ qᵢ·Dℓᵢ/ℓᵢ` over a list of rational logs. -/
+def sumLogs {n : ℕ} (T : Tower n) (ls : List (ℚ × Lvl n)) : Lvl n :=
+  (ls.map fun p => (p.1 : Lvl n) * (T.D p.2 / p.2)).sum
+
+theorem radical_of_sumLogs {n : ℕ} (T : Tower n) :
+    ∀ ls : List (ℚ × Lvl n), (∀ p ∈ ls, p.2 ≠ 0) →
+      ∃ (N : ℤ) (u : Lvl n), N ≠ 0 ∧ u ≠ 0 ∧ (N : Lvl n) * sumLogs T ls = T.D u / u
+  | [], _ => ⟨1, 1, one_ne_zero, one_ne_zero, by
+      simp [sumLogs, show T.D (1 : Lvl n) = 0 from T.D.map_one_eq_zero]⟩
+  | p :: ls, h => by
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    obtain ⟨N, u, hN, hu, hNu⟩ := radical_of_sumLogs T ls fun q hq => h q (List.mem_cons_of_mem _ hq)
+    have hp : p.2 ≠ 0 := h p List.mem_cons_self
+    have hden : (p.1.den : ℤ) ≠ 0 := by exact_mod_cast p.1.den_nz
+    refine ⟨N * p.1.den, p.2 ^ (p.1.num * N) * u ^ (p.1.den : ℤ), mul_ne_zero hN hden,
+      mul_ne_zero (zpow_ne_zero _ hp) (zpow_ne_zero _ hu), ?_⟩
+    have hlog : ∀ (a : Lvl n) (k : ℤ), a ≠ 0 →
+        T.D (a ^ k) / a ^ k = (k : Lvl n) * (T.D a / a) := by
+      intro a k ha
+      show Differential.logDeriv (a ^ k) = (k : Lvl n) * Differential.logDeriv a
+      rcases Int.eq_nat_or_neg k with ⟨k, rfl | rfl⟩
+      · rw [zpow_natCast, Differential.logDeriv_pow]; push_cast; ring
+      · rw [zpow_neg, zpow_natCast, Risch.Exp.OracleSpec.logDeriv_inv', Differential.logDeriv_pow]
+        push_cast; ring
+    have hmul : T.D (p.2 ^ (p.1.num * N) * u ^ (p.1.den : ℤ)) /
+        (p.2 ^ (p.1.num * N) * u ^ (p.1.den : ℤ)) =
+        T.D (p.2 ^ (p.1.num * N)) / p.2 ^ (p.1.num * N) +
+          T.D (u ^ (p.1.den : ℤ)) / u ^ (p.1.den : ℤ) :=
+      Differential.logDeriv_mul _ _ (zpow_ne_zero _ hp) (zpow_ne_zero _ hu)
+    rw [hmul, hlog _ _ hp, hlog _ _ hu, ← hNu]
+    simp only [sumLogs, List.map_cons, List.sum_cons]
+    have hq : (p.1 : Lvl n) = (p.1.num : Lvl n) / (p.1.den : Lvl n) := by
+      rw [← Rat.cast_intCast, ← Rat.cast_natCast, ← Rat.cast_div, Rat.num_div_den]
+    have hd : (p.1.den : Lvl n) ≠ 0 := by exact_mod_cast p.1.den_nz
+    rw [hq]
+    push_cast
+    field_simp
+
+theorem sumLogs_append {n : ℕ} (T : Tower n) (a b : List (ℚ × Lvl n)) :
+    sumLogs T (a ++ b) = sumLogs T a + sumLogs T b := by
+  simp [sumLogs, List.map_append, List.sum_append]
+
+theorem sumLogs_scale {n : ℕ} (T : Tower n) (c : ℚ) (a : List (ℚ × Lvl n)) :
+    sumLogs T (a.map fun p => (c * p.1, p.2)) = (c : Lvl n) * sumLogs T a := by
+  induction a with
+  | nil => simp [sumLogs]
+  | cons p a ih =>
+    simp only [sumLogs, List.map_cons, List.sum_cons] at ih ⊢
+    rw [ih]; push_cast; ring
+
+/-- **A solution gives a solution of the ℚ-system** (S1). -/
+theorem b1_system {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (η α vη vα : Lvl n)
+    (Lη Lα : List (ℚ × Lvl n)) (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hLα : ∀ p ∈ Lα, p.2 ≠ 0)
+    (hη : η = T.D vη + sumLogs T Lη) (hα : α = T.D vα + sumLogs T Lα)
+    (m : ℤ) (z : Lvl n) (hz : z ≠ 0) (hsol : α = (m : Lvl n) * η + T.D z / z) :
+    ∃ (r : Fin n → ℚ) (q : ℚ), vα - (m : Lvl n) * vη + combQ r T.theta = (q : Lvl n) := by
+  let ls : List (ℚ × Lvl n) :=
+    [((1 : ℚ), z)] ++ Lα.map (fun p => ((-1 : ℚ) * p.1, p.2)) ++ Lη.map (fun p => ((m : ℚ) * p.1, p.2))
+  have hls : ∀ p ∈ ls, p.2 ≠ 0 := by
+    intro p hp
+    simp only [ls, List.mem_append, List.mem_singleton, List.mem_map] at hp
+    rcases hp with (rfl | ⟨q, hq, rfl⟩) | ⟨q, hq, rfl⟩
+    · exact hz
+    · exact hLα q hq
+    · exact hLη q hq
+  obtain ⟨N, u, hN, hu, hNu⟩ := radical_of_sumLogs T ls hls
+  refine structure_radical T hT N hN _ u ?_
+  rw [← hNu]
+  congr 1
+  have hD : T.D (vα - (m : Lvl n) * vη) = T.D vα - (m : Lvl n) * T.D vη := by
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    rw [map_sub, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
+      show T.D ((m : ℤ) : Lvl n) = 0 by rw [← Rat.cast_intCast]; exact Run.deriv_ratCast (L := Lvl n) _,
+      MulZeroClass.mul_zero, add_zero]
+  rw [hD, sumLogs_append, sumLogs_append, sumLogs_scale, sumLogs_scale]
+  simp only [sumLogs, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+  have : T.D vα = α - sumLogs T Lα := by rw [hα]; ring
+  have h2 : T.D vη = η - sumLogs T Lη := by rw [hη]; ring
+  rw [this, h2, hsol]
+  simp only [sumLogs]
+  push_cast
+  ring
+
+/-- `D` of a ℚ-combination of the `θᵢ` is a ℚ-combination of log-derivatives of the `ρᵢ`. -/
+theorem D_combQ_theta_eq_sumLogs {n : ℕ} (T : Tower n) (r : Fin n → ℚ) :
+    T.D (combQ r T.theta) = sumLogs T (List.ofFn fun i => (r i, T.rad i)) := by
+  rw [D_combQ]
+  simp only [combQ, sumLogs, List.map_ofFn, List.sum_ofFn, Function.comp_def]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Tower.D_theta, (Tower.rad_spec T i).2, mul_div_assoc, div_self (Tower.rad_spec T i).1, mul_one]
+
+/-- **The system's `m` is unique** when `η` is not the log-derivative of a radical. -/
+theorem b1_m_unique {n : ℕ} (T : Tower n) (η vη : Lvl n) (Lη : List (ℚ × Lvl n))
+    (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hη : η = T.D vη + sumLogs T Lη)
+    (hηr : letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (vα : Lvl n) (m₁ m₂ : ℚ) (r₁ r₂ : Fin n → ℚ) (q₁ q₂ : ℚ)
+    (h₁ : vα - (m₁ : Lvl n) * vη + combQ r₁ T.theta = (q₁ : Lvl n))
+    (h₂ : vα - (m₂ : Lvl n) * vη + combQ r₂ T.theta = (q₂ : Lvl n)) : m₁ = m₂ := by
+  by_contra hne
+  apply hηr
+  have hd : m₂ - m₁ ≠ 0 := sub_ne_zero.mpr (Ne.symm hne)
+  -- `(m₂ − m₁)·vη = combQ (r₂ − r₁) θ + (q₁ − q₂)`, so `vη = combQ s θ + const`
+  let s : Fin n → ℚ := fun i => (r₂ i - r₁ i) / (m₂ - m₁)
+  have hv : (m₂ - m₁ : ℚ) • vη = combQ (fun i => r₂ i - r₁ i) T.theta + ((q₁ - q₂ : ℚ) : Lvl n) := by
+    have : ((m₂ - m₁ : ℚ) : Lvl n) * vη =
+        (combQ r₂ T.theta - combQ r₁ T.theta) + ((q₁ - q₂ : ℚ) : Lvl n) := by
+      push_cast; linear_combination h₁ - h₂
+    rw [Rat.smul_def, this]
+    congr 1
+    simp only [combQ]; rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    push_cast; ring
+  have hDv : T.D vη = combQ s (fun i => T.D (T.theta i)) := by
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    have hc : ((m₂ - m₁ : ℚ) : Lvl n) ≠ 0 := by exact_mod_cast hd
+    have := congrArg T.D hv
+    rw [Rat.smul_def, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
+      show T.D (((m₂ - m₁ : ℚ)) : Lvl n) = 0 from Run.deriv_ratCast (L := Lvl n) _, MulZeroClass.mul_zero,
+      add_zero, map_add, show T.D (((q₁ - q₂ : ℚ)) : Lvl n) = 0 from Run.deriv_ratCast (L := Lvl n) _,
+      add_zero, D_combQ] at this
+    rw [show T.D vη = ((m₂ - m₁ : ℚ) : Lvl n)⁻¹ * (((m₂ - m₁ : ℚ) : Lvl n) * T.D vη) by
+      field_simp, this]
+    simp only [combQ, s, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    push_cast; field_simp
+  have hη' : η = sumLogs T (List.ofFn fun i => (s i, T.rad i) ) + sumLogs T Lη := by
+    rw [hη, hDv, ← D_combQ, D_combQ_theta_eq_sumLogs]
+  obtain ⟨N, u, hN, hu, hNu⟩ := radical_of_sumLogs T ((List.ofFn fun i => (s i, T.rad i)) ++ Lη)
+    (by
+      intro p hp
+      rcases List.mem_append.mp hp with hp | hp
+      · obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hp; exact (Tower.rad_spec T i).1
+      · exact hLη p hp)
+  exact ⟨N, u, hN, hu, by rw [hη', ← sumLogs_append]; exact hNu⟩
+
+/-- The B1 family `(v_η, θ₁, …, θₙ, 1)`, split. -/
+theorem combQ_cons_snoc {n : ℕ} (c : Fin (n + 2) → ℚ) (a : Lvl n) (g : Fin n → Lvl n) :
+    combQ c (Fin.cons a (Fin.snoc g 1) : Fin (n + 2) → Lvl n) =
+      (c 0 : Lvl n) * a + combQ (fun i => c i.castSucc.succ) g + (c (Fin.last _) : Lvl n) := by
+  unfold combQ
+  rw [Fin.sum_univ_succ, Fin.sum_univ_castSucc, ← Fin.succ_last]
+  simp only [Fin.cons_zero, Fin.cons_succ, Fin.snoc_castSucc, Fin.snoc_last, mul_one]
+  ring
+
+/-- **No, by an inconsistent system.** -/
+theorem b1_no_of_spanQ_none {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (η α vη vα : Lvl n)
+    (Lη Lα : List (ℚ × Lvl n)) (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hLα : ∀ p ∈ Lα, p.2 ≠ 0)
+    (hη : η = T.D vη + sumLogs T Lη) (hα : α = T.D vα + sumLogs T Lα)
+    (h : spanQ (Fin.cons vη (Fin.snoc T.theta 1) : Fin (n + 2) → Lvl n) vα = none) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α := by
+  rintro ⟨m, z, hz, hsol⟩
+  obtain ⟨r, q, hrq⟩ := b1_system T hT η α vη vα Lη Lα hLη hLα hη hα m z hz hsol
+  apply (spanQ_spec _ vα).2 h (Fin.cons (m : ℚ) (Fin.snoc (-r) q))
+  rw [combQ_cons_snoc]
+  have hl : (Fin.cons (m : ℚ) (Fin.snoc (-r) q) : Fin (n + 2) → ℚ) (Fin.last (n + 1)) = q := by
+    rw [← Fin.succ_last, Fin.cons_succ, Fin.snoc_last]
+  have hr : combQ (fun i => (Fin.cons (m : ℚ) (Fin.snoc (-r) q) : Fin (n + 2) → ℚ) i.castSucc.succ)
+      T.theta = -combQ r T.theta := by
+    simp only [Fin.cons_succ, Fin.snoc_castSucc]; exact combQ_neg r T.theta
+  rw [hl, hr, Fin.cons_zero]
+  push_cast
+  linear_combination -hrq
+
+/-- **No, by a non-integer `m`.** Any solution of the system has the unique `m`, which a solution of
+the question makes an integer. -/
+theorem b1_no_of_m_not_int {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (η α vη vα : Lvl n)
+    (Lη Lα : List (ℚ × Lvl n)) (hLη : ∀ p ∈ Lη, p.2 ≠ 0) (hLα : ∀ p ∈ Lα, p.2 ≠ 0)
+    (hη : η = T.D vη + sumLogs T Lη) (hα : α = T.D vα + sumLogs T Lα)
+    (hηr : letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (c : Fin (n + 2) → ℚ)
+    (hc : combQ c (Fin.cons vη (Fin.snoc T.theta 1) : Fin (n + 2) → Lvl n) = vα)
+    (hm : (c 0).den ≠ 1) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α := by
+  rintro ⟨m, z, hz, hsol⟩
+  obtain ⟨r, q, hrq⟩ := b1_system T hT η α vη vα Lη Lα hLη hLα hη hα m z hz hsol
+  have h2 : vα - ((c 0 : ℚ) : Lvl n) * vη + combQ (fun i => -c i.castSucc.succ) T.theta =
+      ((c (Fin.last _) : ℚ) : Lvl n) := by
+    rw [← hc, combQ_cons_snoc, show (fun i => -c i.castSucc.succ) = -(fun i : Fin n => c i.castSucc.succ)
+      from rfl, combQ_neg]
+    ring
+  have := b1_m_unique T η vη Lη hLη hη hηr vα (m : ℚ) (c 0) r _ q _ (by push_cast; exact hrq) h2
+  exact hm (by rw [← this]; rfl)
+
+
+
+/-! ## Helpers for the adopted proofs (from the ADR 0007 review, `Proofs.lean`, verbatim) -/
+
+theorem hasElemAny_intMul {F : Type} [Field F] [Differential F] (m : ℤ) {f : F}
+    (h : HasElementaryIntegralAnyConstants F f) :
+    HasElementaryIntegralAnyConstants F ((m : F) * f) := by
+  obtain ⟨L, i₁, i₂, i₃, i₄, hT, g, hg⟩ := h
+  refine ⟨L, i₁, i₂, i₃, i₄, hT, (m : L) * g, ?_⟩
+  have hm : ((m : ℤ) : L)′ = 0 := by
+    rw [← zsmul_one, map_zsmul, Derivation.map_one_eq_zero, smul_zero]
+  rw [Derivation.leibniz, hg, hm, smul_zero, add_zero, smul_eq_mul, map_mul, map_intCast]
+
+theorem integrateWith_no {orc : ElemOracleFam} {n : ℕ} {T : Tower n} {f : Lvl n}
+    (h : integrateWith orc T f = .no) : runUW orc T f = .no := by
+  unfold integrateWith at h
+  split at h
+  · split at h <;> cases h
+  · assumption
+  · cases h
+
+theorem integrateWith_int {orc : ElemOracleFam} {n : ℕ} {T : Tower n} {f : Lvl n}
+    {c : TowerIntegralCert T f} (h : integrateWith orc T f = .int c) :
+    checkTowerIntegral T f c = true := by
+  unfold integrateWith at h
+  split at h
+  · split at h
+    · cases h; assumption
+    · cases h
+  · cases h
+  · cases h
+
+theorem cert_eq {n : ℕ} {T : Tower n} {f : Lvl n} {c : TowerIntegralCert T f}
+    (h : checkTowerIntegral T f c = true) (hr : c.roots = []) :
+    (∀ p ∈ c.logs, p.2 ≠ 0) ∧ f = T.D c.v + sumLogs T c.logs := by
+  unfold checkTowerIntegral at h
+  simp only [Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨h1, -⟩, h3⟩ := h
+  refine ⟨fun p hp => ((h1 p hp)).2, ?_⟩
+  rw [hr] at h3; simpa [sumLogs] using h3
+
+theorem b1At_eq (j : ℕ) (T : Tower j) (η α : Lvl j) :
+    b1At j T η α = if α = 0 then .yes 0 1 else
+      b1Core T η α (integrateWith (b1Below j) T η) (integrateWith (b1Below j) T α) := by
+  rw [b1At]
+  simp only [dite_eq_ite]
+  rfl
+
+/-! ## Statements for sign-off -/
+
+/-- **S1. The not-elementary exit**, for any correct oracle family one level down (generalizes the
+spike's `notElemExit`, proved there for `expFam`). **Proof adopted from the ADR 0007 review** (forked agent of the review session). -/
+theorem notElem_exit (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {j : ℕ} (T : Tower j)
+    (hreg : IsRegularTower T) (η α : Lvl j) (cη : TowerIntegralCert T η)
+    (hη : integrateWith orc T η = .int cη) (hα : integrateWith orc T α = .no) :
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α := by
+  rintro ⟨m, z, hz, hsol⟩
+  letI : Differential (Lvl j) := ⟨T.D⟩
+  let C := AlgebraicClosure ℚ
+  letI : Differential (MO C j) := ⟨MD C T⟩
+  have : CharZero (MO C j) := charZero_of_injective_algebraMap (algebraMap C (MO C j)).injective
+  have hne := runUW_no C orc hc T hreg α (integrateWith_no hα)
+  apply hne
+  let ρ : Realization T C (MO C j) :=
+    { ρ := emb C j
+      deriv := emb_D C T
+      const := MD_algC C T
+      constants := fun y hy => MO_constants C T hreg y hy
+      gen := emb_gen C j }
+  have hη' : HasElementaryIntegralAnyConstants (MO C j) (emb C j η) :=
+    (integral_holds cη (integrateWith_int hη) ρ).anyConstants
+  have hαe : emb C j α = (m : MO C j) * emb C j η + 1 * Differential.logDeriv (emb C j z) := by
+    rw [hsol, map_add, map_mul, map_div₀, map_intCast,
+      show emb C j (z′) = MD C T (emb C j z) from emb_D C T z, one_mul]
+    rfl
+  rw [hαe, ← hasElemAny_sub_logDeriv' _ 1 (emb C j z) (by
+    rw [show (1 : MO C j) = ((1 : ℚ) : MO C j) by norm_num]; exact Run.deriv_ratCast _), add_sub_cancel_right]
+  exact hasElemAny_intMul m hη'
+
+/-- **S2. `b1Target`'s `none` is a correct no** (from `b1_no_of_spanQ_none`, `b1_no_of_m_not_int`),
+on root-sum-free certificates. **Proof adopted from the ADR 0007 review** (forked agent of the review session). -/
+theorem b1Target_none {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)
+    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)
+    (hcη : checkTowerIntegral T η cη = true) (hcα : checkTowerIntegral T α cα = true)
+    (hrη : cη.roots = []) (hrα : cα.roots = []) (h : b1Target T cη cα = none) :
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α := by
+  obtain ⟨hLη, hη⟩ := cert_eq hcη hrη
+  obtain ⟨hLα, hα⟩ := cert_eq hcα hrα
+  cases hs : spanQ (Fin.cons cη.v (Fin.snoc T.theta 1) : Fin (j + 2) → Lvl j) cα.v with
+  | none =>
+    exact b1_no_of_spanQ_none T hreg η α cη.v cα.v cη.logs cα.logs hLη hLα hη hα hs
+  | some c =>
+    have hm : (c 0).den ≠ 1 := by
+      intro hm
+      simp only [b1Target, hs, hm, ne_eq, not_true_eq_false, if_false] at h
+      exact absurd h (by simp)
+    exact b1_no_of_m_not_int T hreg η α cη.v cα.v cη.logs cα.logs hLη hLα hη hα hηr c
+      ((spanQ_spec _ _).1 c hs) hm
+
+/-- **S3. `b1Core` is correct** given correct integrations one level down: a `yes` solves, a `no`
+is correct (on a regular `T`, at a regular `η`). **Proof adopted from the ADR 0007 review** (forked agent of the review session). -/
+theorem b1Core_correct (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {j : ℕ} (T : Tower j)
+    (hreg : IsRegularTower T) (η α : Lvl j)
+    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) :
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    match b1Core T η α (integrateWith orc T η) (integrateWith orc T α) with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True := by
+  letI : Differential (Lvl j) := ⟨T.D⟩
+  generalize hiη : integrateWith orc T η = iη
+  generalize hiα : integrateWith orc T α = iα
+  unfold b1Core
+  by_cases h0 : α = 0
+  · rw [if_pos h0]
+    refine ⟨one_ne_zero, ?_⟩
+    rw [h0, T.D.map_one_eq_zero]; simp
+  rw [if_neg h0]
+  cases iη with
+  | no => trivial
+  | other => trivial
+  | int cη =>
+    by_cases hrη : cη.roots = []
+    swap
+    · simp only [ne_eq, hrη, not_false_eq_true, if_true]
+    simp only [hrη, ne_eq, not_true_eq_false, if_false]
+    cases iα with
+    | no => exact notElem_exit orc hc T hreg η α cη hiη hiα
+    | other => trivial
+    | int cα =>
+      by_cases hrα : cα.roots = []
+      swap
+      · simp only [ne_eq, hrα, not_false_eq_true, if_true]
+      simp only [hrα, ne_eq, not_true_eq_false, if_false]
+      cases ht : b1Target T cη cα with
+      | none =>
+        exact b1Target_none T hreg η α hηr cη cα (integrateWith_int hiη) (integrateWith_int hiα)
+          hrη hrα ht
+      | some t =>
+        obtain ⟨m, N, u⟩ := t
+        simp only
+        cases hz : nthRootC j N u with
+        | none => trivial
+        | some z =>
+          simp only
+          split_ifs with hchk
+          · exact hchk
+          · trivial
+
+/-- **S4. The B1 family is correct on every regular tower** (strong induction on the level, from
+S3 with `orc = b1Below j`). This is what every run-level theorem needs (`runUW_sound`,
+`runUW_total`, `runUW_cited` take any `OracleCorrectAll` family). **Proof adopted from the ADR 0007 review** (forked agent of the review session). -/
+theorem b1Fam_correct : OracleCorrectAll b1Fam := by
+  intro j
+  induction j using Nat.strong_induction_on with
+  | _ j IH =>
+  have hbelow : OracleCorrectAll (b1Below j) := by
+    intro i T' hreg' η' α' hη'
+    dsimp only
+    by_cases hij : i < j
+    · rw [show b1Below j T' η' α' = b1At i T' η' α' from if_pos hij]
+      exact IH i hij T' hreg' η' α' hη'
+    · rw [show b1Below j T' η' α' = .undecided from if_neg hij]
+      trivial
+  intro T hreg η α hηr
+  show (letI : Differential (Lvl j) := ⟨T.D⟩
+    match b1At j T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True)
+  rw [b1At_eq]
+  split_ifs with h0
+  · refine ⟨one_ne_zero, ?_⟩
+    rw [h0, T.D.map_one_eq_zero]; simp
+  · exact b1Core_correct (b1Below j) hbelow T hreg η α hηr
+
+/-- **S5. Where B1 still leaves a question undecided** (one direction: `undecided` implies one of
+these; v1 said "exactly", review L-2): `η` not integrated one level down, a certificate with root
+sums, the integration of `α` one level down not decided, or no `N`-th root found / the final check
+failing. **Proof adopted from the ADR 0007 review** (forked agent of the review session). -/
+theorem b1At_undecided {j : ℕ} (T : Tower j) (η α : Lvl j) (h : b1At j T η α = .undecided) :
+    α ≠ 0 ∧
+    ((∀ c, integrateWith (b1Below j) T η ≠ .int c) ∨
+     (∃ c, integrateWith (b1Below j) T η = .int c ∧ c.roots ≠ []) ∨
+     integrateWith (b1Below j) T α = .other ∨
+     (∃ c, integrateWith (b1Below j) T α = .int c ∧ c.roots ≠ []) ∨
+     (∃ cη cα m N u, integrateWith (b1Below j) T η = .int cη ∧
+        integrateWith (b1Below j) T α = .int cα ∧ b1Target T cη cα = some (m, N, u) ∧
+        ∀ z, nthRootC j N u = some z →
+          ¬ (z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z))) := by
+  rw [b1At_eq] at h
+  split_ifs at h with h0
+  refine ⟨h0, ?_⟩
+  generalize hiη : integrateWith (b1Below j) T η = iη at h ⊢
+  generalize hiα : integrateWith (b1Below j) T α = iα at h ⊢
+  unfold b1Core at h
+  rw [if_neg h0] at h
+  cases iη with
+  | no => exact Or.inl fun c hc => by cases hc
+  | other => exact Or.inl fun c hc => by cases hc
+  | int cη =>
+    by_cases hrη : cη.roots = []
+    swap
+    · exact Or.inr (Or.inl ⟨cη, rfl, hrη⟩)
+    simp only [hrη, ne_eq, not_true_eq_false, if_false] at h
+    cases iα with
+    | no => cases h
+    | other => exact Or.inr (Or.inr (Or.inl rfl))
+    | int cα =>
+      by_cases hrα : cα.roots = []
+      swap
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨cα, rfl, hrα⟩)))
+      simp only [hrα, ne_eq, not_true_eq_false, if_false] at h
+      cases ht : b1Target T cη cα with
+      | none => rw [ht] at h; cases h
+      | some t =>
+        obtain ⟨m, N, u⟩ := t
+        refine Or.inr (Or.inr (Or.inr (Or.inr ⟨cη, cα, m, N, u, rfl, rfl, ht, ?_⟩)))
+        intro z hz hchk
+        rw [ht] at h
+        simp only [hz] at h
+        rw [if_pos hchk] at h
+        cases h
+
+/-- **S6 (new in v2; review M-1). The combined family is correct on every regular tower**, from
+the shipped oracle's correctness (`expFam_correct_all`) and S4. -/
+theorem combFam_correct : OracleCorrectAll combFam := by
+  intro j T hreg η α hηr
+  have he := expFam_correct_all T hreg η α hηr
+  have hb := b1Fam_correct T hreg η α hηr
+  dsimp only at he hb
+  show (letI : Differential (Lvl j) := ⟨T.D⟩
+    match combFam T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True)
+  unfold combFam
+  cases h : expFam T η α with
+  | yes m z => rw [h] at he; exact he
+  | no => rw [h] at he; exact he
+  | undecided => exact hb
+
+/-- **S7 (new in v2, for sign-off; review M-1). The combined family decides every question either
+family decides**, and agrees with the shipped oracle wherever that one decides. -/
+theorem combFam_decides {j : ℕ} (T : Tower j) (η α : Lvl j) :
+    (expFam T η α ≠ .undecided → combFam T η α = expFam T η α) ∧
+    (expFam T η α ≠ .undecided ∨ b1Fam T η α ≠ .undecided → combFam T η α ≠ .undecided) := by
+  unfold combFam
+  constructor
+  · intro he
+    cases h : expFam T η α with
+    | yes m z => rfl
+    | no => rfl
+    | undecided => exact absurd h he
+  · rintro (he | hb)
+    · cases h : expFam T η α with
+      | yes m z => exact fun h' => nomatch h'
+      | no => exact fun h' => nomatch h'
+      | undecided => exact absurd h he
+    · cases h : expFam T η α with
+      | yes m z => exact fun h' => nomatch h'
+      | no => exact fun h' => nomatch h'
+      | undecided => exact hb
+
+/-- The combined family is `undecided` only where both families are. -/
+theorem combFam_undecided {j : ℕ} {T : Tower j} {η α : Lvl j} (h : combFam T η α = .undecided) :
+    expFam T η α = .undecided ∧ b1Fam T η α = .undecided := by
+  unfold combFam at h
+  cases he : expFam T η α with
+  | yes m z => rw [he] at h; cases h
+  | no => rw [he] at h; cases h
+  | undecided => rw [he] at h; exact ⟨rfl, h⟩
+
+/-! ### The headline fates under the switch (D7). Texts copied from `Risch/Structure/Switch.lean`
+with `risch` read as `rischN`; every one is **unchanged** except `risch_cited_undecided` (H-B9),
+whose text names the shipped oracle. -/
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- **H-B1** (`risch_sound`, text unchanged). -/
+theorem rischN_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :
+    (rischN T f).Holds ρ := sorry
+
+/-- **H-B2** (`risch_ne_internal`, text unchanged). -/
+theorem rischN_ne_internal {n : ℕ} (T : Tower n) (f : Lvl n) :
+    rischN T f ≠ .unknown .notYetImplemented ∧ rischN T f ≠ .unknown .internalError := sorry
+
+/-- **H-B3** (`risch_unknown_sound`, text unchanged). -/
+theorem rischN_unknown_sound {n : ℕ} (T : Tower n)
+    (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := sorry
+
+/-- **H-B4** (`risch_ne_unknown_of_logTower`, text unchanged). -/
+theorem rischN_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (f : Lvl n) (r : UnknownReason T) :
+    rischN T f ≠ .unknown r := sorry
+
+/-- **H-B5** (`risch_correct_logTower`, text unchanged; keeps `hreg`). -/
+theorem rischN_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    (∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ) ∧
+    ∀ r, rischN T f ≠ .unknown r := sorry
+
+/-- **H-B6** (`risch_correct`, text unchanged; keeps `hreg`). -/
+theorem rischN_correct {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ := sorry
+
+/-- **H-B7** (C1 `risch_correct_of_check`, text unchanged). -/
+theorem rischN_correct_of_check {n : ℕ} (T : Tower n) (hc : checkTower T = .regular) (f : Lvl n)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ := sorry
+
+/-- **H-B8** (C2 `risch_correct_logTower_of_check`, text unchanged). -/
+theorem rischN_correct_logTower_of_check {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (hc : checkTower T = .regular) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    (∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ) ∧
+    ∀ r, rischN T f ≠ .unknown r := sorry
+
+/-- **The bridge for H-B11, H-B12** (resolves draft v1's "to check"): an `unknown` answer of the
+switched algorithm comes from `rischW`'s regular branch, so the tower is regular
+(`checkTower_regular_iff`, ADR 0006's S6) and the run with the combined family left exactly the
+cited questions undecided. It must be stated **before** H-B9, which uses it (moved in v2). -/
+theorem rischN_unknown_runUW {n : ℕ} {T : Tower n} {f : Lvl n} {qs : List (PLDQ T)} {hne : qs ≠ []}
+    (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) :
+    IsRegularTower T ∧ runUW combFam T f = .undecided qs := by
+  unfold rischN rischW at h
+  cases hc : checkTower T with
+  | regular =>
+    rw [hc] at h
+    refine ⟨(checkTower_regular_iff T).mp hc, ?_⟩
+    unfold rischB at h
+    cases hr : runUW combFam T f with
+    | int v logs roots => rw [hr] at h; simp only at h; split_ifs at h <;> cases h
+    | no => rw [hr] at h; cases h
+    | undecided qs' =>
+      rw [hr] at h
+      simp only at h
+      split_ifs at h with h'
+      · cases h; rfl
+      · cases h
+    | internalError => rw [hr] at h; cases h
+    | notYetImplemented => rw [hr] at h; cases h
+  | relation w => rw [hc] at h; cases h
+  | failed => rw [hc] at h; cases h
+
+/-- **`Exp.isRegularTower_of_risch_unknown`'s text for `rischN`** (I-1's helper; kept, v3: review
+L-1): **any** `unknown` answer (not only a cited one, so not through the bridge) means a regular
+tower. By case analysis on `checkTower`, with `checkTower_ne_failed` for the `failed` branch.
+**Proof adopted from the ADR 0007 re-review** (`MainCopy.lean`, `c_isReg`, by the reviewer). -/
+theorem isRegularTower_of_rischN_unknown {n : ℕ} {T : Tower n} {f : Lvl n} {r : UnknownReason T}
+    (h : rischN T f = .unknown r) : IsRegularTower T := by
+  unfold rischN rischW at h
+  cases hc : checkTower T with
+  | regular => exact (checkTower_regular_iff T).mp hc
+  | relation w => rw [hc] at h; cases h
+  | failed => exact absurd hc (checkTower_ne_failed T)
+
+/-- **H-B9** (`Exp.risch_cited_undecided`, **text changed**: the run's oracle is now the combined
+family, so every cited question is one **both** the shipped oracle and B1 left undecided; v1 named
+`b1At` only). **Proof adopted from the ADR 0007 review** (`runUW_cited` plus the bridge), extended
+to the combined family. -/
+theorem rischN_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) :
+    ∀ q ∈ qs,
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided ∧
+      b1At q.j (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided := by
+  intro q hq
+  exact combFam_undecided (runUW_cited combFam T f qs (rischN_unknown_runUW h).2 q hq)
+
+/-- **H-B10** (`Exp.risch_unknown_iff`, text unchanged: its right side is the true-oracle run,
+independent of the run's oracle). -/
+theorem rischN_unknown_iff {n : ℕ} (T : Tower n) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ []) (_h : rischN T f = .unknown (.parametricLogDeriv qs hne))
+    (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots := sorry
+
+/-- **H-B11** (`Exp.risch_unknown_local_imp`, text unchanged: as amended by ADR 0006's I-1, without
+`hreg`). **Proved here from S6** (`combFam_correct`): `runUW_of_logBelowExp` is generic in the
+oracle, so on P11a towers `runUW combFam` is `runUWith combFam`, and `runUWith_local_imp` takes
+any `OracleCorrect` family. -/
+theorem rischN_unknown_local_imp {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) → ∃ q ∈ qs, q.Good := by
+  obtain ⟨hreg, hr⟩ := rischN_unknown_runUW h
+  exact runUWith_local_imp combFam combFam_correct.toOracleCorrect T hT hreg f qs
+    (by rw [← runUW_of_logBelowExp combFam T hT f]; exact hr) ρ
+
+/-- **H-B12** (`Exp.risch_unknown_local_iff`, text unchanged: as amended by I-1, without `hreg`).
+**Proved here from S6**, as H-B11, with `runUWith_local_iff`. -/
+theorem rischN_unknown_local_iff {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
+    (h : rischN T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
+    (htop : q.j + 2 = n) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good := by
+  obtain ⟨hreg, hr⟩ := rischN_unknown_runUW h
+  exact runUWith_local_iff combFam combFam_correct.toOracleCorrect T hT hreg f q
+    (by rw [← runUW_of_logBelowExp combFam T hT f]; exact hr) hs htop ρ
+
+/-- **H-B13** (replaces the lemma `risch_eq_risch'`): on a regular tower the algorithm is the run
+with the combined family. (`risch_eq_rischP11a` is **retired**: on P11a towers B1 decides
+questions P11a's heuristic leaves undecided, so the two runs differ; the local corollary no longer
+needs it.) **Proof adopted from the ADR 0007 review** (forked agent of the review session). -/
+theorem rischN_eq_rischB {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    rischN T f = rischB T f := by
+  unfold rischN rischW
+  rw [(checkTower_regular_iff T).mpr hreg]
+
+/-! ## R1, R2: root extraction (a separate item) -/
+
+/-- **R1. Root extraction is complete** (statement for sign-off; its proof is the gate for R2). -/
+def NthRootComplete : Prop :=
+  ∀ (k N : ℕ) (u : Lvl k), 0 < N → u ≠ 0 →
+    (∃ (z : Lvl k) (c : ℚ), c ≠ 0 ∧ z ^ N = (c : Lvl k) * u) →
+    ∃ z, nthRootC k N u = some z ∧ ∃ c : ℚ, c ≠ 0 ∧ z ^ N = (c : Lvl k) * u
+
+namespace R2P
+
+theorem den_dvd_denList : ∀ (qs : List ℚ) (q : ℚ), q ∈ qs → q.den ∣ denList qs
+  | [], q, h => by cases h
+  | a :: qs, q, h => by
+    show q.den ∣ Nat.lcm a.den (denList qs)
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Nat.dvd_lcm_left _ _
+    · exact (den_dvd_denList qs q h).trans (Nat.dvd_lcm_right _ _)
+
+theorem denList_pos : ∀ (qs : List ℚ), 0 < denList qs
+  | [] => Nat.one_pos
+  | a :: qs => by
+    show 0 < Nat.lcm a.den (denList qs)
+    exact Nat.lcm_pos a.den_pos (denList_pos qs)
+
+theorem e_cast {N : ℕ} {q : ℚ} (h : q.den ∣ N) : ((((N : ℚ) * q).num : ℤ) : ℚ) = (N : ℚ) * q := by
+  obtain ⟨k, rfl⟩ := h
+  have : ((q.den * k : ℕ) : ℚ) * q = ((k * q.num : ℤ) : ℚ) := by
+    push_cast
+    rw [← Rat.mul_den_eq_num]; ring
+  rw [this, Rat.num_intCast]
+
+theorem logD_zpow {n : ℕ} (T : Tower n) (a : Lvl n) (k : ℤ) (ha : a ≠ 0) :
+    T.D (a ^ k) / a ^ k = (k : Lvl n) * (T.D a / a) := by
+  letI : Differential (Lvl n) := ⟨T.D⟩
+  show Differential.logDeriv (a ^ k) = (k : Lvl n) * Differential.logDeriv a
+  rcases Int.eq_nat_or_neg k with ⟨k, rfl | rfl⟩
+  · rw [zpow_natCast, Differential.logDeriv_pow]; push_cast; ring
+  · rw [zpow_neg, zpow_natCast, Risch.Exp.OracleSpec.logDeriv_inv', Differential.logDeriv_pow]
+    push_cast; ring
+
+theorem logProd_spec {n : ℕ} (T : Tower n) : ∀ ls : List (ℤ × Lvl n), (∀ p ∈ ls, p.2 ≠ 0) →
+    logProd ls ≠ 0 ∧
+      T.D (logProd ls) / logProd ls = (ls.map fun p => (p.1 : Lvl n) * (T.D p.2 / p.2)).sum
+  | [], _ => by
+    refine ⟨by simp [logProd], ?_⟩
+    simp [logProd, show T.D (1 : Lvl n) = 0 from T.D.map_one_eq_zero]
+  | p :: ls, h => by
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    obtain ⟨h0, h1⟩ := logProd_spec T ls fun q hq => h q (List.mem_cons_of_mem _ hq)
+    have hp : p.2 ≠ 0 := h p List.mem_cons_self
+    have hpk : p.2 ^ p.1 ≠ 0 := zpow_ne_zero _ hp
+    have he : logProd (p :: ls) = p.2 ^ p.1 * logProd ls := by
+      simp [logProd]
+    rw [he]
+    refine ⟨mul_ne_zero hpk h0, ?_⟩
+    have hmul : T.D (p.2 ^ p.1 * logProd ls) / (p.2 ^ p.1 * logProd ls) =
+        T.D (p.2 ^ p.1) / p.2 ^ p.1 + T.D (logProd ls) / logProd ls :=
+      Differential.logDeriv_mul _ _ hpk h0
+    rw [hmul, h1, logD_zpow T _ _ hp]
+    simp
+
+theorem sum_e {n : ℕ} (T : Tower n) (N : ℕ) : ∀ (ls : List (ℚ × Lvl n)), (∀ p ∈ ls, p.1.den ∣ N) →
+    ((ls.map fun p => ((((N : ℚ) * p.1).num : ℤ), p.2)).map
+      fun p => (p.1 : Lvl n) * (T.D p.2 / p.2)).sum = (N : Lvl n) * sumLogs T ls
+  | [], _ => by simp [sumLogs]
+  | p :: ls, h => by
+    have ih := sum_e T N ls fun q hq => h q (List.mem_cons_of_mem _ hq)
+    have hc : (((((N : ℚ) * p.1).num : ℤ)) : Lvl n) = (((N : ℚ) * p.1 : ℚ) : Lvl n) := by
+      rw [show ((((N : ℚ) * p.1).num : ℤ) : Lvl n) = (((((N : ℚ) * p.1).num : ℤ) : ℚ) : Lvl n) from
+        (Rat.cast_intCast _).symm, e_cast (h p List.mem_cons_self)]
+    simp only [List.map_cons, List.sum_cons] at ih ⊢
+    rw [ih, hc]
+    simp only [sumLogs, List.map_cons, List.sum_cons]
+    push_cast; ring
+
+end R2P
+
+open R2P in
+/-- **R2 (follow-up, gated on a proof of R1):** with R1, B1's "no root found" may answer `no`.
+The statement the upgrade needs: if `b1Target` gives `(m, N, u)` and no root is found, the
+question is unsolvable, **at an `η` that is not a radical's log-derivative** (`hηr`, added in v2:
+review H-1; without it the statement implies `¬ NthRootComplete`, `R2Refute.lean`).
+**Proved from R1 (v3), by the proof adopted from the ADR 0007 re-review** (forked agent of the
+re-review session, `R2Proof.lean`, verbatim; helpers in `R2P` above). So R2 depends only on R1.
+The definition change it enables (D3's last branch to `no`) is a separate sign-off. -/
+theorem noRoot_no (hR : NthRootComplete) {j : ℕ} (T : Tower j) (hreg : IsRegularTower T)
+    (η α : Lvl j) (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)
+    (hcη : checkTowerIntegral T η cη = true) (hcα : checkTowerIntegral T α cα = true)
+    (hrη : cη.roots = []) (hrα : cα.roots = []) (m : ℤ) (N : ℕ) (u : Lvl j)
+    (ht : b1Target T cη cα = some (m, N, u)) (hn : nthRootC j N u = none) :
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α := by
+  letI : Differential (Lvl j) := ⟨T.D⟩
+  rintro ⟨m', z, hz, hsol⟩
+  obtain ⟨hLη, hη⟩ := cert_eq hcη hrη
+  obtain ⟨hLα, hα⟩ := cert_eq hcα hrα
+  cases hs : spanQ (Fin.cons cη.v (Fin.snoc T.theta 1) : Fin (j + 2) → Lvl j) cα.v with
+  | none => simp [b1Target, hs] at ht
+  | some c =>
+    by_cases hm : (c 0).den = 1
+    swap
+    · simp [b1Target, hs, hm] at ht
+    simp only [b1Target, hs, hm, ne_eq, not_true_eq_false, if_false, Option.some.injEq,
+      Prod.mk.injEq] at ht
+    obtain ⟨hm1, hN, hu⟩ := ht
+    rw [hN] at hu
+    have hc0 := (spanQ_spec _ _).1 c hs
+    have hc := hc0
+    rw [combQ_cons_snoc] at hc
+    -- `m' = c 0`, by uniqueness (needs `hηr`)
+    have h2 : cα.v - ((c 0 : ℚ) : Lvl j) * cη.v + combQ (fun i => -c i.castSucc.succ) T.theta =
+        ((c (Fin.last _) : ℚ) : Lvl j) := by
+      rw [← hc0, combQ_cons_snoc, show (fun i => -c i.castSucc.succ) =
+        -(fun i : Fin j => c i.castSucc.succ) from rfl, combQ_neg]
+      ring
+    obtain ⟨r', q', hrq⟩ := b1_system T hreg η α cη.v cα.v cη.logs cα.logs hLη hLα hη hα m' z hz hsol
+    have hmm := b1_m_unique T η cη.v cη.logs hLη hη hηr cα.v (m' : ℚ) (c 0) r' _ q' _
+      (by push_cast; exact hrq) h2
+    have hmc : ((m' : ℤ) : Lvl j) = ((c 0 : ℚ) : Lvl j) := by rw [← hmm, Rat.cast_intCast]
+    -- `α − (c 0)·η` as a ℚ-combination of log-derivatives
+    let A0 : List (ℚ × Lvl j) := List.ofFn fun i => (c i.castSucc.succ, T.rad i)
+    let LL : List (ℚ × Lvl j) := A0 ++ cα.logs ++ cη.logs.map (fun p => (-(c 0 * p.1), p.2))
+    have hDv : T.D cα.v = ((c 0 : ℚ) : Lvl j) * T.D cη.v + sumLogs T A0 := by
+      rw [← hc, map_add, map_add, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
+        show T.D ((c 0 : ℚ) : Lvl j) = 0 from Run.deriv_ratCast (L := Lvl j) _,
+        show T.D ((c (Fin.last _) : ℚ) : Lvl j) = 0 from Run.deriv_ratCast (L := Lvl j) _,
+        D_combQ_theta_eq_sumLogs]
+      ring
+    have hkey : α - ((c 0 : ℚ) : Lvl j) * η = sumLogs T LL := by
+      have hs' : cη.logs.map (fun p => (-(c 0 * p.1), p.2)) =
+          cη.logs.map (fun p => ((-(c 0)) * p.1, p.2)) := by simp [neg_mul]
+      simp only [LL, sumLogs_append]
+      rw [hs', sumLogs_scale]
+      push_cast
+      linear_combination hα - ((c 0 : ℚ) : Lvl j) * hη + hDv
+    have hdiv : ∀ p ∈ LL, p.1.den ∣ N := by
+      intro p hp
+      rw [← hN]
+      simp only [LL, A0, List.mem_append] at hp
+      rcases hp with (hp | hp) | hp
+      · obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hp
+        exact den_dvd_denList _ _
+          (List.mem_append_left _ (List.mem_append_left _ (List.mem_ofFn.mpr ⟨i, rfl⟩)))
+      · exact den_dvd_denList _ _
+          (List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨p, hp, rfl⟩)))
+      · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+        show (-(c 0 * q.1)).den ∣ _
+        rw [Rat.neg_den]
+        exact den_dvd_denList _ _ (List.mem_append_right _ (List.mem_map.mpr ⟨q, hq, rfl⟩))
+    have hLL : ∀ p ∈ LL, p.2 ≠ 0 := by
+      intro p hp
+      simp only [LL, A0, List.mem_append] at hp
+      rcases hp with (hp | hp) | hp
+      · obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hp
+        exact (Tower.rad_spec T i).1
+      · exact hLα p hp
+      · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+        exact hLη q hq
+    have hulist : logProd (LL.map fun p => ((((N : ℚ) * p.1).num : ℤ), p.2)) = u := by
+      rw [← hu]
+      simp only [LL, A0, List.map_append, List.map_ofFn, List.map_map]
+      rfl
+    have hE : ∀ p ∈ LL.map (fun p => ((((N : ℚ) * p.1).num : ℤ), p.2)), p.2 ≠ 0 := by
+      intro p hp
+      obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+      exact hLL q hq
+    obtain ⟨hu0, hDu⟩ := logProd_spec T _ hE
+    rw [hulist, sum_e T N LL hdiv, ← hkey] at hDu
+    rw [hulist] at hu0
+    have hzD : T.D z / z = α - ((c 0 : ℚ) : Lvl j) * η := by
+      rw [hsol, hmc]; ring
+    -- `z^N / u` is a constant, hence rational
+    have hw0 : z ^ N / u ≠ 0 := div_ne_zero (pow_ne_zero _ hz) hu0
+    have hl : Differential.logDeriv (z ^ N / u) = 0 := by
+      rw [Differential.logDeriv_div _ _ (pow_ne_zero _ hz) hu0, Differential.logDeriv_pow]
+      change (N : Lvl j) * (T.D z / z) - T.D u / u = 0
+      rw [hDu, hzD]; ring
+    have hw : T.D (z ^ N / u) = 0 := by
+      unfold Differential.logDeriv at hl
+      exact (div_eq_zero_iff.mp hl).resolve_right hw0
+    obtain ⟨q, hq⟩ := hreg _ hw
+    have hq0 : q ≠ 0 := by
+      rintro rfl
+      exact hw0 (by rw [hq]; simp)
+    have hzq : z ^ N = (q : Lvl j) * u := by
+      rw [← hq]; field_simp
+    have hNpos : 0 < N := hN ▸ denList_pos _
+    obtain ⟨z', hz', -⟩ := hR j N u hNpos hu0 ⟨z, q, hq0, hzq⟩
+    rw [hn] at hz'
+    cases hz'
+
+end Risch.B1
+````
+
+## Appendix B: the draft's tests (`~/scratch/adr7/DraftTests.lean`, verbatim)
+
+````lean
+import Draft7
+
+/-!
+# ADR 0007 draft v2: sanity tests and checklist controls (evaluated, `#guard`)
+
+Expected answers come from machine-checked facts where cited (`Test/UnknownIffControl.lean`,
+`Test/UnknownIffExample.lean`). Under the lead's condition, "no root found" is `undecided`.
+-/
+
+namespace Risch.B1.DraftTests
+
+open Risch Risch.Exp Risch.Run Risch.P11b Risch.B1
+
+def T0 : Tower 0 := Tower.base
+def x : Lvl 0 := Lvl.x 0
+def T1 : Tower 1 := T0.snoc (.exp x)
+def X : Lvl 1 := Lvl.up x
+def t : Lvl 1 := Lvl.t 0
+-- ℚ(x)(e^{x²})
+def G1 : Tower 1 := T0.snoc (.exp (x ^ 2))
+def XG : Lvl 1 := Lvl.up x
+def g : Lvl 1 := Lvl.t 0
+-- the §10 tower ℚ(x)(eˣ)(φ), φ = exp(x/2 + e^{−x})
+def P2 : Tower 2 := T1.snoc (.exp (X / 2 + t⁻¹))
+def X2 : Lvl 2 := Lvl.up X
+def φ : Lvl 2 := Lvl.t 1
+
+def ans {j : ℕ} : ExpLogDerivAns (Lvl j) → String
+  | .yes m _ => s!"yes {m}"
+  | .no => "no"
+  | .undecided => "undecided"
+
+/-! ## D1 root extraction: positive and negative controls -/
+#guard (nthRootC 0 2 ((x + 1) ^ 2)).isSome
+#guard (nthRootC 0 2 (4 * (x + 1) ^ 2)).isSome
+#guard (nthRootC 0 2 x).isNone
+#guard (nthRootC 0 3 ((x + 1) ^ 2)).isNone
+#guard (nthRootC 1 2 (t ^ 2 * (X + 1) ^ 2 / X ^ 4)).isSome
+#guard (nthRootC 1 2 t).isNone
+#guard (nthRootC 1 2 t⁻¹).isNone
+-- degenerate: N = 0, u = 0
+#guard (nthRootC 0 0 (x + 1)).isNone
+#guard (nthRootC 0 2 0).isNone
+
+/-! ## D3/D4: the plan's inputs, the condition, and one control per exit -/
+-- degenerate: α = 0 is `yes 0` (z = 1)
+#guard ans (b1At 0 T0 1 0) == "yes 0"
+-- §10: m = −1/2 (the m ∉ ℤ exit): no
+#guard ans (b1At 0 T0 1 (-1 / 2)) == "no"
+-- honest control for the m ∉ ℤ exit, §12: yes, m = 1
+#guard ans (b1At 0 T0 1 1) == "yes 1"
+-- M-1: yes, m = 1;  M-1 variant α = x: m = 1/2, no
+#guard ans (b1At 1 T1 (2 * X) (2 * X)) == "yes 1"
+#guard ans (b1At 1 T1 (2 * X) X) == "no"
+-- spanQ-none exit: α = 1/x², ∫ = −1/x: no;  honest control α = 1/(x+1): yes 0 (z = x + 1)
+#guard ans (b1At 0 T0 1 (1 / x ^ 2)) == "no"
+#guard ans (b1At 0 T0 1 (1 / (x + 1))) == "yes 0"
+-- THE CONDITION: no root found is undecided. qT4 (proved unsolvable): undecided, not no
+#guard ans (b1At 1 T1 (2 * X) (-1 / 2)) == "undecided"
+#guard ans (b1At 0 T0 1 (1 / (2 * (x + 1)))) == "undecided"
+-- root sums: undecided
+#guard ans (b1At 0 T0 1 (1 / (x ^ 2 + 1))) == "undecided"
+-- not-elementary exit: over ℚ(x)(e^{x²}) with η = 1, α = e^{x²}: ∫ not elementary, no
+#guard ans (b1At 1 G1 1 g) == "no"
+-- honest control: α = 2x = D(e^{x²})/e^{x²}: yes 0
+#guard ans (b1At 1 G1 1 (2 * XG)) == "yes 0"
+
+/-! ## Recursion (D4) over P2 (v2: `#guard`s, review L-5)
+One level down, `∫ φ` is decided either way: the shipped run already answers it (`notElementary`),
+so the recursive and the non-recursive B1 both answer **no**. (v1's comment said the non-recursive
+one leaves it undecided; its recorded output was `no` twice, so that claim was wrong.) A question
+whose answer **needs** the recursion is T4b's (the path test, Appendix C, and the native test,
+checklist item 8): recursive `no`, non-recursive `undecided`. -/
+#guard ans (b1At 2 P2 (P2.D (X2 ^ 3)) φ) == "no"
+#guard ans (b1Core P2 (P2.D (X2 ^ 3)) φ (integrateWith expFam P2 (P2.D (X2 ^ 3)))
+  (integrateWith expFam P2 φ)) == "no"
+
+/-! ## D4c, the combined family (v2; review M-1) -/
+-- the shipped oracle decides, B1 does not (root sums; the condition): the combined family gives
+-- the shipped answer (the review's Mono.lean rows, plus the condition's ½·log(x+1))
+#guard ans (b1At 0 T0 (1 / (x ^ 2 + 1)) (1 / (x ^ 2 + 1))) == "undecided"
+#guard ans (combFam T0 (1 / (x ^ 2 + 1)) (1 / (x ^ 2 + 1))) == "yes 1"
+#guard ans (b1At 0 T0 (1 / (x ^ 2 + 1)) (2 / (x ^ 2 + 1))) == "undecided"
+#guard ans (combFam T0 (1 / (x ^ 2 + 1)) (2 / (x ^ 2 + 1))) == "yes 2"
+#guard ans (b1At 0 T0 1 (1 / (x ^ 2 + 1))) == "undecided"
+#guard ans (combFam T0 1 (1 / (x ^ 2 + 1))) == "no"
+#guard ans (b1At 0 T0 (1 + 1 / (x ^ 2 - 2)) (1 + 1 / (x ^ 2 - 2))) == "undecided"
+#guard ans (combFam T0 (1 + 1 / (x ^ 2 - 2)) (1 + 1 / (x ^ 2 - 2))) == "yes 1"
+#guard ans (combFam T0 1 (1 / (2 * (x + 1)))) == "no"
+-- B1 decides, the shipped oracle does not (M-1's variant, m = 1/2): the combined family gives B1's
+#guard ans (expFam T1 (2 * X) X) == "undecided"
+#guard ans (combFam T1 (2 * X) X) == "no"
+-- neither decides (qT4): undecided
+#guard ans (expFam T1 (2 * X) (-1 / 2)) == "undecided"
+#guard ans (combFam T1 (2 * X) (-1 / 2)) == "undecided"
+-- both decide and agree
+#guard ans (combFam T0 1 (-1 / 2)) == "no"
+#guard ans (combFam T1 (2 * X) (2 * X)) == "yes 1"
+
+end Risch.B1.DraftTests
+````
+
+## Appendix C: the path test (`~/scratch/adr7/DraftPathTest.lean`, verbatim)
+
+`Draft7` is `Draft.lean` compiled as a module (`lake env lean -o .lake/build/lib/lean/Draft7.olean`,
+from a temporary copy in the worktree root, which `lean -o` requires).
+
+````lean
+import Draft7
+
+/-!
+# ADR 0007 draft v2: the end-to-end path test and the recursion test (evaluated, `#guard`)
+
+`T4b` (v1's "V1", renamed in v2: review L-6, the name was taken in `Test/LocalIffPositive.lean`):
+the tower `ℚ(x)(eˣ)(e^{x²})(ψ = e^{b₀})`, `b₀ = −x²/2 − eˣ/((1 − 2x)·e^{x²})` (a variant of
+`H-unknown-T4`'s `b₀`). The shipped run answers `unknown` on `∫ψ` (one cited question at the
+degree-bound site, two levels below the top, decided by no shipped stage); B1 decides it by its
+`m ∉ ℤ` exit, with no root extraction, so the switched algorithm (v2: the combined family, D4c)
+answers `notElementary` under the lead's condition. v2 adds the check of the cited question's site
+and level (review L-7), which the local-corollary argument for the corpus entry needs.
+-/
+
+namespace Risch.B1.DraftPathTest
+
+open Risch Risch.Exp Risch.Run Risch.P11b Risch.B1
+
+def T0 : Tower 0 := Tower.base
+def x : Lvl 0 := Lvl.x 0
+def T1 : Tower 1 := T0.snoc (.exp x)
+def X : Lvl 1 := Lvl.up x
+def θ : Lvl 1 := Lvl.t 0
+def T3 : Tower 2 := T1.snoc (.exp (X ^ 2))
+def φ3 : Lvl 2 := Lvl.t 1
+def θ3 : Lvl 2 := Lvl.up θ
+def X3 : Lvl 2 := Lvl.up X
+def b0 : Lvl 2 := -(X3 ^ 2) / 2 - θ3 / ((1 - 2 * X3) * φ3)
+def T4b : Tower 3 := T3.snoc (.exp b0)
+def ψ : Lvl 3 := Lvl.t 2
+def X4 : Lvl 3 := Lvl.up X3
+
+def res {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
+  | .integral _ _ => "integral"
+  | .notElementary => "notElementary"
+  | .unknown (.parametricLogDeriv qs _) => s!"unknown {qs.length}"
+  | .unknown _ => "unknown other"
+  | .invalidTower _ => "invalidTower"
+
+def ans {j : ℕ} : ExpLogDerivAns (Lvl j) → String
+  | .yes m _ => s!"yes {m}"
+  | .no => "no"
+  | .undecided => "undecided"
+
+-- the shipped algorithm: unknown, one question, at the degree-bound site with q.j + 2 = 3 (v2)
+#guard res (risch T4b ψ) == "unknown 1"
+#guard (match risch T4b ψ with
+  | .unknown (.parametricLogDeriv [q] _) => decide (q.site = .degreeBound) && q.j + 2 == 3
+  | _ => false)
+-- the switched algorithm (path test: every stage computed; the shipped oracle leaves the question
+-- undecided, then B1 decides it): notElementary
+#guard res (rischN T4b ψ) == "notElementary"
+-- the combined family on the cited question itself: the shipped oracle undecided, B1 no (v2)
+#guard (match risch T4b ψ with
+  | .unknown (.parametricLogDeriv [q] _) =>
+    let P := T4b.prefix q.j (by have := q.hj; omega)
+    ans (expFam P (P.D q.b) q.α) == "undecided" && ans (combFam P (P.D q.b) q.α) == "no"
+  | _ => false)
+-- recursion: a question over T4b whose α = ψ; one level down ∫ψ needs B1 itself
+#guard ans (b1At 3 T4b (T4b.D (X4 ^ 3)) ψ) == "no"
+#guard ans (b1Core T4b (T4b.D (X4 ^ 3)) ψ (integrateWith expFam T4b (T4b.D (X4 ^ 3)))
+  (integrateWith expFam T4b ψ)) == "undecided"
+
+end Risch.B1.DraftPathTest
+````
+
+## Appendix D: the native recursion test (checklist item 8)
+
+`~/scratch/adr7/rec/rec_test.sh`:
+
+````bash
+#!/bin/bash
+# ADR 0007 checklist item 8: native test of B1's recursion one level down.
+# usage: rec_test.sh EXPECTATIONS   (lines: ID MODE EXPECTED-ANSWER)
+# Runs ~/scratch/adr7/b1run on corpus/explog.json for each line (1,800 s, 12 GB each), prints
+# the answer and wall time, and exits 1 if any answer differs from the expectation.
+EXP=$(realpath "$1"); cd ~/scratch/wt-partBadr || exit 2
+fail=0
+while read -r id mode want; do
+  [ -z "$id" ] && continue
+  s=$(date +%s.%N)
+  got=$(python3 scripts/proclimit.py --secs 1800 --rss-mb 12000 -- ~/scratch/adr7/b1run corpus/explog.json "$id" "$mode" 2>/dev/null | cut -d' ' -f3-)
+  e=$(date +%s.%N); t=$(printf '%.1f' "$(echo "$e - $s" | bc)")
+  if [ "$got" = "$want" ]; then echo "ok   $id $mode: $got (${t} s)"; else echo "FAIL $id $mode: got '$got', expected '$want' (${t} s)"; fail=1; fi
+done < "$EXP"
+[ $fail = 0 ] && echo "recursion test passed" || echo "recursion test FAILED"
+exit $fail
+````
+
+Expectations (`expect.txt`):
+
+```
+H-unknown-T4b rec no
+H-unknown-T4b norec undecided
+H-unknown-T4b ship unknown (1)
+H-unknown-T4b b1 notElementary
+H-unknown-T4b cite degreeBound j=1 n=3
+```
+
+Negative control (`expect_neg.txt`):
+
+```
+H-unknown-T4b rec undecided
+```
+
+The runner's modes `rec`, `norec` and `cite` (`~/scratch/adr7/B1Run.lean`, in its `main` function;
+the rest of the runner is the measurement runner described under "Performance"):
+
+````lean
+          if mode == "rec" || mode == "norec" then
+            -- B1's recursion one level down (ADR 0007 checklist item 8): the question
+            -- `α = m·η + Dz/z` over the entry's tower with `η = D(x³)` and `α = f`. `rec` asks
+            -- the recursive family (`b1At`, whose integrations one level down consult B1 itself);
+            -- `norec` asks `b1Core` with `expFam` one level down (no recursion).
+            let η := T.D (Lvl.x n ^ 3)
+            let a := if mode == "rec" then b1At n T η f
+              else b1Core T η f (integrateWith expFam T η) (integrateWith expFam T f)
+            IO.println s!"{id} {mode} {ansStr a}"
+            return 0
+          if mode == "cite" then
+            -- the shipped run's cited questions: site and level (ADR 0007 v2, review L-7)
+            match rischWith expFam T f with
+            | .unknown (.parametricLogDeriv qs _) =>
+              IO.println s!"{id} {mode} {", ".intercalate (qs.map fun q => s!"{showSite q.site} j={q.j} n={n}")}"
+            | r => IO.println s!"{id} {mode} {outcome r}"
+            return 0
+````
+
+## Appendix E: the statement check (`~/scratch/adr7/stmt/`)
+
+`DraftStmtCheck.lean` (generated by `gen.py`, below):
+
+````lean
+import Draft7
+
+/-!
+# ADR 0007 draft v2: the statement check
+
+Each statement copied verbatim and proved by the draft lemma of the same name, plus
+`type_of% copy = type_of% draft := rfl`, as `Test/Adr6Statements.lean` does for ADR 0006.
+Statements v2 left unchanged are copied from **draft v1** (`Draft_v1.lean`), so this checks that the
+adopted proofs (review L-1) prove the v1 texts exactly. Statements v2 or v3 changed or added (H-B9,
+R2, S6, S7, the bridge, `combFam_undecided`, `isRegularTower_of_rischN_unknown`) are copied from the
+current draft. Negative control: `stmt/neg.py`. Generated by `stmt/gen.py`.
+
+**Binder kinds (v3, re-review L-2).** `rfl` ignores binder kinds, so an explicit binder made
+implicit would pass it. `#same_binders copy draft` compares the two declarations' leading binders:
+their number, each kind (explicit, implicit, strict implicit, instance) and, except for instance
+binders (whose names are generated), each name. It fails on any difference.
+-/
+
+universe u
+
+open Lean Elab Command in
+/-- Fail unless two constants have the same leading binders: count, kinds, and names (instance
+binders' names excepted). -/
+elab "#same_binders " a:ident b:ident : command => do
+  let sig (id : Ident) : CommandElabM (List String) := do
+    let n ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
+    let ci ← getConstInfo n
+    let rec go (e : Expr) (acc : List String) : List String :=
+      match e with
+      | .forallE nm _ body bi =>
+        let k := match bi with
+          | .default => s!"({nm})" | .implicit => "{" ++ toString nm ++ "}"
+          | .strictImplicit => s!"⦃{nm}⦄" | .instImplicit => "[inst]"
+        go body (acc ++ [k])
+      | _ => acc
+    return go ci.type []
+  let sa ← sig a
+  let sb ← sig b
+  unless sa == sb do
+    throwError "binders differ:
+  {a}: {sa}
+  {b}: {sb}"
+
+open Risch Risch.Exp Risch.Run Risch.P11b Risch.B1
+open scoped Differential
+
+namespace Risch.B1.StmtCheck
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+-- notElem_exit: v1 text (unchanged in v2)
+theorem notElem_exit (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {j : ℕ} (T : Tower j)
+    (hreg : IsRegularTower T) (η α : Lvl j) (cη : TowerIntegralCert T η)
+    (hη : integrateWith orc T η = .int cη) (hα : integrateWith orc T α = .no) :
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α :=
+  (_root_.Risch.B1.notElem_exit orc hc T hreg η α cη hη hα)
+
+example : type_of% @notElem_exit = type_of% @_root_.Risch.B1.notElem_exit := rfl
+#same_binders notElem_exit _root_.Risch.B1.notElem_exit
+
+-- b1Target_none: v1 text (unchanged in v2)
+theorem b1Target_none {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)
+    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)
+    (hcη : checkTowerIntegral T η cη = true) (hcα : checkTowerIntegral T α cα = true)
+    (hrη : cη.roots = []) (hrα : cα.roots = []) (h : b1Target T cη cα = none) :
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α :=
+  (_root_.Risch.B1.b1Target_none T hreg η α hηr cη cα hcη hcα hrη hrα h)
+
+example : type_of% @b1Target_none = type_of% @_root_.Risch.B1.b1Target_none := rfl
+#same_binders b1Target_none _root_.Risch.B1.b1Target_none
+
+-- b1Core_correct: v1 text (unchanged in v2)
+theorem b1Core_correct (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {j : ℕ} (T : Tower j)
+    (hreg : IsRegularTower T) (η α : Lvl j)
+    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) :
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    match b1Core T η α (integrateWith orc T η) (integrateWith orc T α) with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True :=
+  (_root_.Risch.B1.b1Core_correct orc hc T hreg η α hηr)
+
+example : type_of% @b1Core_correct = type_of% @_root_.Risch.B1.b1Core_correct := rfl
+#same_binders b1Core_correct _root_.Risch.B1.b1Core_correct
+
+-- b1Fam_correct: v1 text (unchanged in v2)
+theorem b1Fam_correct : OracleCorrectAll b1Fam :=
+  (_root_.Risch.B1.b1Fam_correct )
+
+example : type_of% @b1Fam_correct = type_of% @_root_.Risch.B1.b1Fam_correct := rfl
+#same_binders b1Fam_correct _root_.Risch.B1.b1Fam_correct
+
+-- b1At_undecided: v1 text (unchanged in v2)
+theorem b1At_undecided {j : ℕ} (T : Tower j) (η α : Lvl j) (h : b1At j T η α = .undecided) :
+    α ≠ 0 ∧
+    ((∀ c, integrateWith (b1Below j) T η ≠ .int c) ∨
+     (∃ c, integrateWith (b1Below j) T η = .int c ∧ c.roots ≠ []) ∨
+     integrateWith (b1Below j) T α = .other ∨
+     (∃ c, integrateWith (b1Below j) T α = .int c ∧ c.roots ≠ []) ∨
+     (∃ cη cα m N u, integrateWith (b1Below j) T η = .int cη ∧
+        integrateWith (b1Below j) T α = .int cα ∧ b1Target T cη cα = some (m, N, u) ∧
+        ∀ z, nthRootC j N u = some z →
+          ¬ (z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z))) :=
+  (_root_.Risch.B1.b1At_undecided T η α h)
+
+example : type_of% @b1At_undecided = type_of% @_root_.Risch.B1.b1At_undecided := rfl
+#same_binders b1At_undecided _root_.Risch.B1.b1At_undecided
+
+-- rischN_sound: v1 text (unchanged in v2)
+theorem rischN_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :
+    (rischN T f).Holds ρ :=
+  (_root_.Risch.B1.rischN_sound T f ρ)
+
+example : type_of% @rischN_sound.{u} = type_of% @_root_.Risch.B1.rischN_sound.{u} := rfl
+#same_binders rischN_sound _root_.Risch.B1.rischN_sound
+
+-- rischN_ne_internal: v1 text (unchanged in v2)
+theorem rischN_ne_internal {n : ℕ} (T : Tower n) (f : Lvl n) :
+    rischN T f ≠ .unknown .notYetImplemented ∧ rischN T f ≠ .unknown .internalError :=
+  (_root_.Risch.B1.rischN_ne_internal T f)
+
+example : type_of% @rischN_ne_internal = type_of% @_root_.Risch.B1.rischN_ne_internal := rfl
+#same_binders rischN_ne_internal _root_.Risch.B1.rischN_ne_internal
+
+-- rischN_unknown_sound: v1 text (unchanged in v2)
+theorem rischN_unknown_sound {n : ℕ} (T : Tower n)
+    (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) :=
+  (_root_.Risch.B1.rischN_unknown_sound T f qs hne h hno ρ)
+
+example : type_of% @rischN_unknown_sound.{u} = type_of% @_root_.Risch.B1.rischN_unknown_sound.{u} := rfl
+#same_binders rischN_unknown_sound _root_.Risch.B1.rischN_unknown_sound
+
+-- rischN_ne_unknown_of_logTower: v1 text (unchanged in v2)
+theorem rischN_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (f : Lvl n) (r : UnknownReason T) :
+    rischN T f ≠ .unknown r :=
+  (_root_.Risch.B1.rischN_ne_unknown_of_logTower T hT f r)
+
+example : type_of% @rischN_ne_unknown_of_logTower = type_of% @_root_.Risch.B1.rischN_ne_unknown_of_logTower := rfl
+#same_binders rischN_ne_unknown_of_logTower _root_.Risch.B1.rischN_ne_unknown_of_logTower
+
+-- rischN_correct_logTower: v1 text (unchanged in v2)
+theorem rischN_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (hreg : IsRegularTower T) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    (∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ) ∧
+    ∀ r, rischN T f ≠ .unknown r :=
+  (_root_.Risch.B1.rischN_correct_logTower T hT hreg f C)
+
+example : type_of% @rischN_correct_logTower.{u} = type_of% @_root_.Risch.B1.rischN_correct_logTower.{u} := rfl
+#same_binders rischN_correct_logTower _root_.Risch.B1.rischN_correct_logTower
+
+-- rischN_correct: v1 text (unchanged in v2)
+theorem rischN_correct {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ :=
+  (_root_.Risch.B1.rischN_correct T hreg f C)
+
+example : type_of% @rischN_correct.{u} = type_of% @_root_.Risch.B1.rischN_correct.{u} := rfl
+#same_binders rischN_correct _root_.Risch.B1.rischN_correct
+
+-- rischN_correct_of_check: v1 text (unchanged in v2)
+theorem rischN_correct_of_check {n : ℕ} (T : Tower n) (hc : checkTower T = .regular) (f : Lvl n)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ :=
+  (_root_.Risch.B1.rischN_correct_of_check T hc f C)
+
+example : type_of% @rischN_correct_of_check.{u} = type_of% @_root_.Risch.B1.rischN_correct_of_check.{u} := rfl
+#same_binders rischN_correct_of_check _root_.Risch.B1.rischN_correct_of_check
+
+-- rischN_correct_logTower_of_check: v1 text (unchanged in v2)
+theorem rischN_correct_logTower_of_check {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
+    (hc : checkTower T = .regular) (f : Lvl n) (C : Type u) [Field C] [IsAlgClosed C]
+    [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    (∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischN T f).Holds ρ) ∧
+    ∀ r, rischN T f ≠ .unknown r :=
+  (_root_.Risch.B1.rischN_correct_logTower_of_check T hT hc f C)
+
+example : type_of% @rischN_correct_logTower_of_check.{u} = type_of% @_root_.Risch.B1.rischN_correct_logTower_of_check.{u} := rfl
+#same_binders rischN_correct_logTower_of_check _root_.Risch.B1.rischN_correct_logTower_of_check
+
+-- rischN_unknown_iff: v1 text (unchanged in v2)
+theorem rischN_unknown_iff {n : ℕ} (T : Tower n) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ []) (_h : rischN T f = .unknown (.parametricLogDeriv qs hne))
+    (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots :=
+  (_root_.Risch.B1.rischN_unknown_iff T f qs hne _h ρ)
+
+example : type_of% @rischN_unknown_iff.{u} = type_of% @_root_.Risch.B1.rischN_unknown_iff.{u} := rfl
+#same_binders rischN_unknown_iff _root_.Risch.B1.rischN_unknown_iff
+
+-- rischN_unknown_local_imp: v1 text (unchanged in v2)
+theorem rischN_unknown_local_imp {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) → ∃ q ∈ qs, q.Good :=
+  (_root_.Risch.B1.rischN_unknown_local_imp T hT f qs hne h ρ)
+
+example : type_of% @rischN_unknown_local_imp.{u} = type_of% @_root_.Risch.B1.rischN_unknown_local_imp.{u} := rfl
+#same_binders rischN_unknown_local_imp _root_.Risch.B1.rischN_unknown_local_imp
+
+-- rischN_unknown_local_iff: v1 text (unchanged in v2)
+theorem rischN_unknown_local_iff {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
+    (h : rischN T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
+    (htop : q.j + 2 = n) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good :=
+  (_root_.Risch.B1.rischN_unknown_local_iff T hT f q hne h hs htop ρ)
+
+example : type_of% @rischN_unknown_local_iff.{u} = type_of% @_root_.Risch.B1.rischN_unknown_local_iff.{u} := rfl
+#same_binders rischN_unknown_local_iff _root_.Risch.B1.rischN_unknown_local_iff
+
+-- rischN_eq_rischB: v1 text (unchanged in v2)
+theorem rischN_eq_rischB {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    rischN T f = rischB T f :=
+  (_root_.Risch.B1.rischN_eq_rischB T hreg f)
+
+example : type_of% @rischN_eq_rischB = type_of% @_root_.Risch.B1.rischN_eq_rischB := rfl
+#same_binders rischN_eq_rischB _root_.Risch.B1.rischN_eq_rischB
+
+-- rischN_cited_undecided: v2 text (changed or new in v2)
+theorem rischN_cited_undecided {n : ℕ} (T : Tower n) (f : Lvl n) (qs : List (PLDQ T))
+    (hne : qs ≠ []) (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) :
+    ∀ q ∈ qs,
+      expLogDerivX (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided ∧
+      b1At q.j (T.prefix q.j (by have := q.hj; omega))
+        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided :=
+  (_root_.Risch.B1.rischN_cited_undecided T f qs hne h)
+
+example : type_of% @rischN_cited_undecided = type_of% @_root_.Risch.B1.rischN_cited_undecided := rfl
+#same_binders rischN_cited_undecided _root_.Risch.B1.rischN_cited_undecided
+
+-- noRoot_no: v2 text (changed or new in v2)
+theorem noRoot_no (hR : NthRootComplete) {j : ℕ} (T : Tower j) (hreg : IsRegularTower T)
+    (η α : Lvl j) (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)
+    (hcη : checkTowerIntegral T η cη = true) (hcα : checkTowerIntegral T α cα = true)
+    (hrη : cη.roots = []) (hrα : cα.roots = []) (m : ℤ) (N : ℕ) (u : Lvl j)
+    (ht : b1Target T cη cα = some (m, N, u)) (hn : nthRootC j N u = none) :
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α :=
+  (_root_.Risch.B1.noRoot_no hR T hreg η α hηr cη cα hcη hcα hrη hrα m N u ht hn)
+
+example : type_of% @noRoot_no = type_of% @_root_.Risch.B1.noRoot_no := rfl
+#same_binders noRoot_no _root_.Risch.B1.noRoot_no
+
+-- combFam_correct: v2 text (changed or new in v2)
+theorem combFam_correct : OracleCorrectAll combFam :=
+  (_root_.Risch.B1.combFam_correct )
+
+example : type_of% @combFam_correct = type_of% @_root_.Risch.B1.combFam_correct := rfl
+#same_binders combFam_correct _root_.Risch.B1.combFam_correct
+
+-- combFam_decides: v2 text (changed or new in v2)
+theorem combFam_decides {j : ℕ} (T : Tower j) (η α : Lvl j) :
+    (expFam T η α ≠ .undecided → combFam T η α = expFam T η α) ∧
+    (expFam T η α ≠ .undecided ∨ b1Fam T η α ≠ .undecided → combFam T η α ≠ .undecided) :=
+  (_root_.Risch.B1.combFam_decides T η α)
+
+example : type_of% @combFam_decides = type_of% @_root_.Risch.B1.combFam_decides := rfl
+#same_binders combFam_decides _root_.Risch.B1.combFam_decides
+
+-- combFam_undecided: v2 text (changed or new in v2)
+theorem combFam_undecided {j : ℕ} {T : Tower j} {η α : Lvl j} (h : combFam T η α = .undecided) :
+    expFam T η α = .undecided ∧ b1Fam T η α = .undecided :=
+  (_root_.Risch.B1.combFam_undecided h)
+
+example : type_of% @combFam_undecided = type_of% @_root_.Risch.B1.combFam_undecided := rfl
+#same_binders combFam_undecided _root_.Risch.B1.combFam_undecided
+
+-- rischN_unknown_runUW: v2 text (changed or new in v2)
+theorem rischN_unknown_runUW {n : ℕ} {T : Tower n} {f : Lvl n} {qs : List (PLDQ T)} {hne : qs ≠ []}
+    (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) :
+    IsRegularTower T ∧ runUW combFam T f = .undecided qs :=
+  (_root_.Risch.B1.rischN_unknown_runUW h)
+
+example : type_of% @rischN_unknown_runUW = type_of% @_root_.Risch.B1.rischN_unknown_runUW := rfl
+#same_binders rischN_unknown_runUW _root_.Risch.B1.rischN_unknown_runUW
+
+-- isRegularTower_of_rischN_unknown: v2 text (changed or new in v2)
+theorem isRegularTower_of_rischN_unknown {n : ℕ} {T : Tower n} {f : Lvl n} {r : UnknownReason T}
+    (h : rischN T f = .unknown r) : IsRegularTower T :=
+  (_root_.Risch.B1.isRegularTower_of_rischN_unknown h)
+
+example : type_of% @isRegularTower_of_rischN_unknown = type_of% @_root_.Risch.B1.isRegularTower_of_rischN_unknown := rfl
+#same_binders isRegularTower_of_rischN_unknown _root_.Risch.B1.isRegularTower_of_rischN_unknown
+
+end Risch.B1.StmtCheck
+````
+
+`gen.py`:
+
+````python
+"""Generate DraftStmtCheck.lean: each statement's text copied verbatim (v1 text where unchanged,
+v2 text where v2 changed it), proved by the draft lemma of the same name, plus a `type_of%` rfl
+comparison."""
+import re,sys
+D='/home/claude/scratch/adr7/'
+V1=open(D+'Draft_v1.lean').read(); V2=open(D+'Draft.lean').read()  # V2: the current draft (v3)
+UNCHANGED=['notElem_exit','b1Target_none','b1Core_correct','b1Fam_correct','b1At_undecided',
+  'rischN_sound','rischN_ne_internal','rischN_unknown_sound','rischN_ne_unknown_of_logTower',
+  'rischN_correct_logTower','rischN_correct','rischN_correct_of_check','rischN_correct_logTower_of_check',
+  'rischN_unknown_iff','rischN_unknown_local_imp','rischN_unknown_local_iff','rischN_eq_rischB']
+CHANGED=['rischN_cited_undecided','noRoot_no','combFam_correct','combFam_decides','combFam_undecided',
+  'rischN_unknown_runUW','isRegularTower_of_rischN_unknown']
+def stmt(src,name):
+    m=re.search(r'^theorem '+re.escape(name)+r'\b',src,re.M); assert m,name
+    i=m.end(); depth=0; k=i
+    while True:
+        c=src[k]
+        if c in '([{⟨': depth+=1
+        elif c in ')]}⟩': depth-=1
+        elif depth==0 and src.startswith(' :=',k) and (src.startswith(' := sorry',k) or src.startswith(' := by',k) or src.startswith(' :=\n',k)): break
+        elif depth==0 and src.startswith('\n    rischN T f = rischB T f :=',k): pass
+        k+=1
+    return src[i:k]
+def explicit_names(sig):
+    names=[];depth=0;k=0;cur=None
+    while k<len(sig):
+        c=sig[k]
+        if depth==0 and c==':' : break
+        if c in '([{':
+            if depth==0: start=k; kind=c
+            depth+=1
+        elif c in ')]}':
+            depth-=1
+            if depth==0 and kind=='(':
+                grp=sig[start+1:k]; nm=grp.split(' : ',1)[0].split()
+                names+=nm
+        k+=1
+    return names
+out=['''import Draft7
+
+/-!
+# ADR 0007 draft v2: the statement check
+
+Each statement copied verbatim and proved by the draft lemma of the same name, plus
+`type_of% copy = type_of% draft := rfl`, as `Test/Adr6Statements.lean` does for ADR 0006.
+Statements v2 left unchanged are copied from **draft v1** (`Draft_v1.lean`), so this checks that the
+adopted proofs (review L-1) prove the v1 texts exactly. Statements v2 or v3 changed or added (H-B9,
+R2, S6, S7, the bridge, `combFam_undecided`, `isRegularTower_of_rischN_unknown`) are copied from the
+current draft. Negative control: `stmt/neg.py`. Generated by `stmt/gen.py`.
+
+**Binder kinds (v3, re-review L-2).** `rfl` ignores binder kinds, so an explicit binder made
+implicit would pass it. `#same_binders copy draft` compares the two declarations' leading binders:
+their number, each kind (explicit, implicit, strict implicit, instance) and, except for instance
+binders (whose names are generated), each name. It fails on any difference.
+-/
+
+universe u
+
+open Lean Elab Command in
+/-- Fail unless two constants have the same leading binders: count, kinds, and names (instance
+binders' names excepted). -/
+elab "#same_binders " a:ident b:ident : command => do
+  let sig (id : Ident) : CommandElabM (List String) := do
+    let n ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
+    let ci ← getConstInfo n
+    let rec go (e : Expr) (acc : List String) : List String :=
+      match e with
+      | .forallE nm _ body bi =>
+        let k := match bi with
+          | .default => s!"({nm})" | .implicit => "{" ++ toString nm ++ "}"
+          | .strictImplicit => s!"⦃{nm}⦄" | .instImplicit => "[inst]"
+        go body (acc ++ [k])
+      | _ => acc
+    return go ci.type []
+  let sa ← sig a
+  let sb ← sig b
+  unless sa == sb do
+    throwError "binders differ:\n  {a}: {sa}\n  {b}: {sb}"
+
+open Risch Risch.Exp Risch.Run Risch.P11b Risch.B1
+open scoped Differential
+
+namespace Risch.B1.StmtCheck
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+''']
+for src,names,tag in ((V1,UNCHANGED,'v1 text (unchanged in v2)'),(V2,CHANGED,'v2 text (changed or new in v2)')):
+    for n in names:
+        sig=stmt(src,n); args=' '.join(explicit_names(sig))
+        uv='.{u}' if ('Realization' in sig or 'Type u' in sig) else ''
+        out.append(f'-- {n}: {tag}\ntheorem {n}{sig} :=\n  (_root_.Risch.B1.{n} {args})\n\nexample : type_of% @{n}{uv} = type_of% @_root_.Risch.B1.{n}{uv} := rfl\n#same_binders {n} _root_.Risch.B1.{n}\n')
+out.append('end Risch.B1.StmtCheck\n')
+open(D+'stmt/DraftStmtCheck.lean','w').write('\n'.join(out))
+print(len(UNCHANGED)+len(CHANGED),'statements')
+````
+
+The negative control, `neg.py`:
+
+````python
+"""Negative control for DraftStmtCheck.lean: each perturbed copy must fail; the unmodified copy
+and a whitespace-only change must pass. Run from anywhere; compiles in ~/scratch/wt-partBadr."""
+import subprocess,sys,tempfile,os,shutil
+D='/home/claude/scratch/adr7/stmt/'; WT='/home/claude/scratch/wt-partBadr'
+SRC=open(D+'DraftStmtCheck.lean').read()
+P=[
+ ("S3: extra hypothesis (weaker; only rfl catches it)",
+  "    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) :\n    letI : Differential (Lvl j) := ⟨T.D⟩\n    match b1Core",
+  "    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η) (hX : (1 : ℕ) = 1) :\n    letI : Differential (Lvl j) := ⟨T.D⟩\n    match b1Core"),
+ ("S4: OracleCorrectAll weakened to OracleCorrect (only rfl catches it)",
+  "theorem b1Fam_correct : OracleCorrectAll b1Fam :=\n  (_root_.Risch.B1.b1Fam_correct )",
+  "theorem b1Fam_correct : OracleCorrect b1Fam :=\n  (_root_.Risch.B1.b1Fam_correct.toOracleCorrect)"),
+ ("S1: η and α swapped in the binder",
+  "theorem notElem_exit (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {j : ℕ} (T : Tower j)\n    (hreg : IsRegularTower T) (η α : Lvl j)",
+  "theorem notElem_exit (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {j : ℕ} (T : Tower j)\n    (hreg : IsRegularTower T) (α η : Lvl j)"),
+ ("H-B9: v1 text (b1At only) in place of v2's",
+  "    ∀ q ∈ qs,\n      expLogDerivX (T.prefix q.j (by have := q.hj; omega))\n        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided ∧\n      b1At",
+  "    ∀ q ∈ qs,\n      b1At"),
+ ("R2: v1 text (no hηr, the H-1 defect)",
+  "    (η α : Lvl j) (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)\n    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)\n    (hcη : checkTowerIntegral T η cη = true) (hcα : checkTowerIntegral T α cα = true)\n    (hrη : cη.roots = []) (hrα : cα.roots = []) (m : ℤ) (N : ℕ) (u : Lvl j)\n    (ht : b1Target T cη cα = some (m, N, u)) (hn : nthRootC j N u = none) :\n    letI : Differential (Lvl j) := ⟨T.D⟩\n    ¬ IsExpLogDerivElt η α :=\n  (_root_.Risch.B1.noRoot_no hR T hreg η α hηr",
+  "    (η α : Lvl j)\n    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)\n    (hcη : checkTowerIntegral T η cη = true) (hcα : checkTowerIntegral T α cα = true)\n    (hrη : cη.roots = []) (hrα : cα.roots = []) (m : ℤ) (N : ℕ) (u : Lvl j)\n    (ht : b1Target T cη cα = some (m, N, u)) (hn : nthRootC j N u = none) :\n    letI : Differential (Lvl j) := ⟨T.D⟩\n    ¬ IsExpLogDerivElt η α :=\n  (_root_.Risch.B1.noRoot_no hR T hreg η α sorry"),
+ ("S7: second conjunct dropped (weaker; only rfl catches it)",
+  "    (expFam T η α ≠ .undecided → combFam T η α = expFam T η α) ∧\n    (expFam T η α ≠ .undecided ∨ b1Fam T η α ≠ .undecided → combFam T η α ≠ .undecided) :=\n  (_root_.Risch.B1.combFam_decides T η α)",
+  "    (expFam T η α ≠ .undecided → combFam T η α = expFam T η α) :=\n  (_root_.Risch.B1.combFam_decides T η α).1"),
+ ("H-B13: hypothesis changed to log towers",
+  "theorem rischN_eq_rischB {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :",
+  "theorem rischN_eq_rischB {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (hT : T.IsLogTower) (f : Lvl n) :"),
+]
+def run(txt, want):
+    # the copy is kept for inspection only when the outcome is unexpected
+    d=tempfile.mkdtemp(prefix='adr7stmt-',dir=os.path.expanduser('~/scratch')); f=os.path.join(d,'C.lean')
+    open(f,'w').write(txt)
+    r=subprocess.run(['lake','env','lean',f],cwd=WT,capture_output=True,text=True)
+    ok=r.returncode==0 and 'error' not in r.stdout
+    if ok==want: shutil.rmtree(d)
+    return ok,d
+# v3 (re-review L-2): a binder-kind change, which `rfl` cannot see
+KIND_A="theorem b1Target_none {j : ℕ} (T : Tower j) (hreg : IsRegularTower T)"
+KIND_B="theorem b1Target_none {j : ℕ} {T : Tower j} (hreg : IsRegularTower T)"
+assert SRC.count(KIND_A)==1
+P.append(("b1Target_none: explicit T made implicit (only #same_binders catches it)",KIND_A,KIND_B))
+NO_BINDERS="\n".join(l for l in SRC.replace(KIND_A,KIND_B).split("\n") if not l.startswith("#same_binders "))
+bad=0
+for name,txt,want in (("unmodified",SRC,True),("whitespace only",SRC.replace("\n\nexample","\n\n\nexample",1),True),
+                      ("the binder-kind change with every #same_binders removed (rfl alone is blind)",NO_BINDERS,True)):
+    ok,_=run(txt,want); print(("ok  " if ok==want else "BAD ")+f"{name}: {'passes' if ok else 'fails'}"); bad+=ok!=want
+for name,a,b in P:
+    assert SRC.count(a)==1,(name,SRC.count(a))
+    ok,d=run(SRC.replace(a,b),False)
+    print(("ok  " if not ok else "BAD ")+f"{name}: {'fails' if not ok else 'PASSES'}"+("" if not ok else f" ({d})")); bad+= ok
+print("negative control passed" if bad==0 else f"negative control FAILED ({bad})"); sys.exit(1 if bad else 0)
+````
+
+## Appendix F: H-1's negative control (`~/scratch/adr7/R2Refute.lean`, verbatim)
+
+````lean
+import Draft7
+/-! ADR 0007 draft v2, H-1's negative control. Adopted from the review (`~/scratch/review-adr7/mod/
+R2Refute.lean`, by the reviewer), with two changes, marked:
+* `NoRootNoStmt` is **draft v1's** `noRoot_no` text; the review's `example : NoRootNoStmt :=
+  @noRoot_no` is dropped, because v2's `noRoot_no` has the extra `hηr` (the statement check,
+  `stmt/neg.py`, shows the v1 text no longer matches);
+* new: the counterexample's `η` **is** a radical's log-derivative, so v2's `hηr` excludes it.
+So the unfixed statement is refutable (it implies `¬ NthRootComplete`), and the fix removes exactly
+the counterexample's case. v3: `v1_text_implies_v2` links v1's text to v2's statement (the review's
+`example : NoRootNoStmt := @noRoot_no`, dropped in v2, restored as an implication); v2's
+`noRoot_no` is proved from R1 in the draft (adopted from the re-review). -/
+namespace Risch.B1.R2Refute
+open Risch Risch.Exp Risch.Run Risch.P11b Risch.B1
+open scoped Differential
+def T0 : Tower 0 := Tower.base
+def x : Lvl 0 := Lvl.x 0
+def η : Lvl 0 := 1 / (2 * x)
+def c : TowerIntegralCert T0 η := ⟨0, [((1 : ℚ) / 2, x)], []⟩
+set_option maxRecDepth 100000
+theorem hc : checkTowerIntegral T0 η c = true := by decide +kernel
+theorem ht : b1Target T0 c c = some (0, 2, x) := by decide +kernel
+theorem hn : nthRootC 0 2 x = none := by decide +kernel
+
+/-- Draft **v1**'s `noRoot_no` text, verbatim, as a hypothesis. -/
+def NoRootNoStmt : Prop :=
+  ∀ (_hR : NthRootComplete) {j : ℕ} (T : Tower j) (_hreg : IsRegularTower T)
+    (η α : Lvl j) (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)
+    (_hcη : checkTowerIntegral T η cη = true) (_hcα : checkTowerIntegral T α cα = true)
+    (_hrη : cη.roots = []) (_hrα : cα.roots = []) (m : ℤ) (N : ℕ) (u : Lvl j)
+    (_ht : b1Target T cη cα = some (m, N, u)) (_hn : nthRootC j N u = none),
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α
+
+
+theorem noRoot_no_stmt_refutes_R1 (H : NoRootNoStmt) : ¬ NthRootComplete := by
+  intro hR
+  apply H hR T0 IsRegularTower.base η η c c hc hc rfl rfl 0 2 x ht hn
+  letI : Differential (Lvl 0) := ⟨T0.D⟩
+  refine ⟨1, 1, one_ne_zero, ?_⟩
+  show η = ((1 : ℤ) : Lvl 0) * η + T0.D 1 / 1
+  rw [T0.D.map_one_eq_zero]; simp
+
+#print axioms noRoot_no_stmt_refutes_R1
+
+/-- (v2, new) The counterexample's `η = 1/(2x)` is a radical's log-derivative: `2η = Dx/x`. So
+v2's `noRoot_no`, with `hηr : ¬ IsLogDerivRadical η`, does not apply to it. -/
+theorem hx : x ≠ 0 := by decide +kernel
+theorem h2η : (2 : Lvl 0) * η = T0.D x / x := by decide +kernel
+theorem eta_radical : letI : Differential (Lvl 0) := ⟨T0.D⟩; IsLogDerivRadical η :=
+  ⟨2, x, two_ne_zero, hx, by exact_mod_cast h2η⟩
+
+#print axioms eta_radical
+
+/-- (v3, re-review: the link v2 dropped, restored without a placeholder) v1's text implies v2's
+`noRoot_no`: the two differ only by v2's extra hypothesis `hηr`. Together with
+`noRoot_no_stmt_refutes_R1`, and v2's `noRoot_no` proved from R1 in the draft, this shows the
+hypothesis is exactly what separates a refutable statement from a true one. -/
+theorem v1_text_implies_v2 (H : NoRootNoStmt) : type_of% @noRoot_no := by
+  intro hR j T hreg η α _ cη cα hcη hcα hrη hrα m N u ht hn
+  exact H hR T hreg η α cη cα hcη hcα hrη hrα m N u ht hn
+
+#print axioms v1_text_implies_v2
+end Risch.B1.R2Refute
+````
