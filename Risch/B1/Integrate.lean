@@ -45,4 +45,15 @@ theorem integrateWith_no {orc : ElemOracleFam} {n : ℕ} {T : Tower n} {f : Lvl 
   · assumption
   · cases h
 
+theorem integrateWith_int {orc : ElemOracleFam} {n : ℕ} {T : Tower n} {f : Lvl n}
+    {c : TowerIntegralCert T f} (h : integrateWith orc T f = .int c) :
+    checkTowerIntegral T f c = true := by
+  unfold integrateWith at h
+  split at h
+  · split at h
+    · cases h; assumption
+    · cases h
+  · cases h
+  · cases h
+
 end Risch.B1
