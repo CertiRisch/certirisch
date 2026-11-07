@@ -10,7 +10,7 @@ condition that holds: "Sign-off", below. Next: the proof plan (a proposal, at th
 - **The native recursion test:** Appendix D.
 - **The statement check and its negative control:** Appendix E.
 - **H-1's negative control:** `R2Refute.lean`, Appendix F.
-- **P4's stage statements (for sign-off):** Appendix G; the section "P4: the stage statements of R1's proof".
+- **P4's stage statements (signed off 2026-11-07, `9640d44`):** Appendix G; the section "P4: the stage statements of R1's proof".
 - **Branch:** `partB-adr`, on `main` at `ea2eae0` (Part A, `bc84cd1`; I-1, `2564c47`).
 
 **v2 at a glance** (each item: the review finding and where it is resolved):
@@ -810,7 +810,14 @@ record is in `notes/ci-runs/`.
 - Total: about 6 working days, plus CI runs. A calendar guess, not a commitment (ADR 0006
   "Calibration").
 
-## P4: the stage statements of R1's proof (for sign-off before P4 starts)
+## P4: the stage statements of R1's proof (signed off, lead, 2026-11-07)
+
+**Signed off (lead, 2026-11-07):** P4's stage statements as on `p4-stages` at `9640d44`: R1a–R1g
+and R1, with R1g as the level-0 base. Before signing, the lead asked where completeness of `N`-th
+roots in `ℚ` is covered. The answer: it is not needed, since `NthRootComplete` is up to a rational
+constant ("Level 0, and roots in `ℚ`", below). R1g was added and the lead's suggested guards were
+dropped as inapplicable. The lead accepted this. **P4 may start** (second session); its stop trigger
+and exit criteria are below.
 
 The lead's addition to the plan: before P4 starts, its stage statements (the intermediate lemmas of
 R1's proof) go to the lead for sign-off as Lean statements, as was done for the 9.3.1 timebox.
