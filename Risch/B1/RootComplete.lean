@@ -165,4 +165,15 @@ theorem Frac.pow_num_den (z : Frac K) (N : ℕ) :
       map_pow, ← div_pow]
     rfl
 
+/-- **R1d. The reduced form of a nonzero constant multiple** scales the numerator only. -/
+theorem Frac.cst_mul_num_den {c : K} (hc : c ≠ 0) (u : Frac K) :
+    (Frac.cst c * u).1.num = C c * u.1.num ∧ (Frac.cst c * u).1.den = u.1.den := by
+  refine Frac.eq_of_toRF u.1.den_ne_zero u.2.1 ?_ ?_
+  · rw [toPoly_mul, C_toPoly, isCoprime_mul_unit_left_left
+      (Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc))]
+    exact Poly.isCoprime_of_gcdMonic_eq_one u.2.2
+  · rw [Frac.toRF_mul, Frac.toRF_cst, toPoly_mul, C_toPoly, map_mul, RatFunc.algebraMap_C,
+      mul_div_assoc]
+    rfl
+
 end Risch.B1
