@@ -16,6 +16,8 @@ drifts from its signed-off text, this file stops compiling. `scripts/test_adr6_s
 checks that perturbed copies fail (the negative control), and `scripts/check_lemma_map.py` (check
 3b) requires a `proved` lemma-map row for each lemma.
 
+Also here: the local corollary as amended by I-1 (signed off 2026-11-07: no `hreg`).
+
 Not covered here: the signed-off *definitions* (D1–D4), which `Test/StructureCheck.lean` exercises;
 the stage statements' docstrings, which gained the lead's optional `hN`/`hreg` remarks.
 -/
@@ -285,5 +287,33 @@ theorem risch_correct_logTower_of_check {n : ℕ} (T : Tower n) (hT : T.IsLogTow
   (_root_.Risch.risch_correct_logTower_of_check T hT hc f C)
 
 example : type_of% @risch_correct_logTower_of_check.{u} = type_of% @_root_.Risch.risch_correct_logTower_of_check.{u} := rfl
+
+/-! ### I-1 (signed off 2026-11-07, after the switch): the local corollary without `hreg`
+
+ADR 0005's signed-off texts (P11-iff status 2, A1) with `(hreg : IsRegularTower T)` removed; an
+`unknown` answer implies regularity (H2). -/
+
+/-- **The local corollary, implication form** (P11a towers; I-1: no `hreg`). -/
+theorem risch_unknown_local_imp {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : risch T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) → ∃ q ∈ qs, q.Good :=
+  (_root_.Risch.Exp.risch_unknown_local_imp T hT f qs hne h ρ)
+
+example : type_of% @risch_unknown_local_imp.{u} =
+    type_of% @_root_.Risch.Exp.risch_unknown_local_imp.{u} := rfl
+
+/-- **The local corollary** (P11a towers; I-1: no `hreg`). -/
+theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
+    [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
+    (h : risch T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
+    (htop : q.j + 2 = n) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good :=
+  (_root_.Risch.Exp.risch_unknown_local_iff T hT f q hne h hs htop ρ)
+
+example : type_of% @risch_unknown_local_iff.{u} =
+    type_of% @_root_.Risch.Exp.risch_unknown_local_iff.{u} := rfl
 
 end Risch.Test.Adr6Statements

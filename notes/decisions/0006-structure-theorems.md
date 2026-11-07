@@ -3,10 +3,14 @@
 **Date:** 2026-11-05
 **Status:** **Part A done (2026-11-06, branch `structure-descent`): every signed-off definition
 and statement is proved, the switch is made (`risch` is `rischV`, with D4 and H7 as amended at the
-switch), and the gating review found nothing High or Medium ("Review").** Not merged to `main` yet
-(CI-minutes freeze, lead, 2026-11-06). Part A's definitions and statements were signed off on v4,
-the stage statements (Appendix C) on v5, and the 9.3.1 timebox with amendments (lead, 2026-11-06;
-"Sign-off", "The 9.3.1 timebox"). The Part B spike is approved, not started. History: v1 and v3
+switch), and the gating review found nothing High or Medium ("Review").** **Landed on `main`**
+(merge `bc84cd1`, 2026-11-07, through the local-CI gate, CLAUDE.md rule 12; record
+`notes/ci-runs/bc84cd1c831170d6bc08b0d10b64dc3ffc517d84.md`), followed by I-1 ("After Part A
+lands", item 4). Not tagged: GitHub CI is dispatched by the lead before a release tag. Part A's
+definitions and statements were signed off on v4, the stage statements (Appendix C) on v5, and the
+9.3.1 timebox with amendments (lead, 2026-11-06; "Sign-off", "The 9.3.1 timebox"). **Part B: B1
+decided (lead, 2026-11-07), with a condition; definitions and statements in ADR 0007** (on branch `partB-adr`; the spike: `notes/research/partB-spike.md` on branch `partB-spike`).
+History: v1 and v3
 were reviewed ("Review"); v2 and v4 have those reviews' resolutions. The Lean drafts
 (`~/scratch/adr6/Draft.lean`, `Draft_v4.lean`; their statements end in `sorry`) are reproduced in
 Appendices A and C; the proved versions are in `Risch/Structure/`. Inputs:
@@ -1001,6 +1005,13 @@ one branch. Nothing has merged to `main`. **Next: the gating top-level review (r
    never answers `unknown` on an irregular tower (H2), so their hypothesis `h` cannot hold there;
    dropping `hreg` would match the other five headlines. Their statements are signed off, so no
    change before sign-off.
+   **Signed off (lead, 2026-11-07) and done** (branch `i1-local-hreg`, merged after Part A): both
+   texts lose `(hreg : IsRegularTower T)`, and nothing else changes. The new helper
+   `Exp.isRegularTower_of_risch_unknown` (an `unknown` answer implies regularity, from H2) supplies
+   it in the proofs. `Test/Adr6Statements.lean` checks both new texts, and
+   `scripts/test_adr6_statements.py` adds the negative control "`hreg` put back" (it must fail).
+   `Test/UnknownIffExample.lean` drops the argument. ADR 0005's signed-off text has a note beside
+   it.
 
 ## Review
 

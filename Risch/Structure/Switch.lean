@@ -10,8 +10,9 @@ the fates ADR 0006 A3 signed off:
   `risch_ne_unknown_of_logTower` (H4), `risch_unknown_sound` (H5), `Exp.risch_unknown_iff` (H6);
 * **kept, with `hreg`:** `risch_correct`, `risch_correct_logTower` (realizations need not exist for
   irregular towers: none over `ℚ̄`), and C1/C2 with `checkTower T = .regular`;
-* **kept unchanged, re-proved:** `Exp.risch_cited_undecided`, `Exp.risch_unknown_local_imp`,
-  `Exp.risch_unknown_local_iff`;
+* **kept unchanged, re-proved:** `Exp.risch_cited_undecided`; `Exp.risch_unknown_local_imp`,
+  `Exp.risch_unknown_local_iff` (later without `hreg`: an `unknown` answer implies regularity,
+  ADR 0006 gating review I-1, lead 2026-11-07);
 * **lemmas:** `risch_eq_risch'` (now H7, on regular towers), `risch_eq_rischP11a` (gains `hreg`).
 -/
 
@@ -138,21 +139,34 @@ theorem risch_unknown_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] 
       ∃ v logs roots, runUW trueOracle T f = .int v logs roots :=
   rischV_unknown_iff T f qs hne _h ρ
 
-/-- **The local corollary, implication form** (signed off, P11a towers). -/
+/-- On an irregular tower `risch` never answers `unknown` (H2): it answers `invalidTower`. -/
+theorem isRegularTower_of_risch_unknown {n : ℕ} {T : Tower n} {f : Lvl n} {r : UnknownReason T}
+    (h : risch T f = .unknown r) : IsRegularTower T := by
+  by_contra hreg
+  obtain ⟨w, hw⟩ := (rischV_invalidTower_iff T f).mpr hreg
+  change rischV T f = _ at h
+  rw [hw] at h
+  exact nomatch h
+
+/-- **The local corollary, implication form** (signed off, P11a towers; `hreg` dropped after ADR
+0006's switch, lead 2026-11-07, gating review I-1: an `unknown` answer implies regularity). -/
 theorem risch_unknown_local_imp {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
     [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
-    (hreg : IsRegularTower T) (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
     (h : risch T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
     HasElementaryIntegralAnyConstants L (ρ.ρ f) → ∃ q ∈ qs, q.Good :=
+  have hreg := isRegularTower_of_risch_unknown h
   rischP11a_unknown_local_imp T hT hreg f qs hne (by rwa [← risch_eq_rischP11a T hT hreg f]) ρ
 
-/-- **The local corollary** (signed off as A1, P11a towers). -/
+/-- **The local corollary** (signed off as A1, P11a towers; `hreg` dropped after ADR 0006's
+switch, lead 2026-11-07, gating review I-1). -/
 theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
     [Differential L] [Algebra C L] {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
-    (hreg : IsRegularTower T) (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
+    (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
     (h : risch T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
     (htop : q.j + 2 = n) (ρ : Realization T C L) :
     HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good :=
+  have hreg := isRegularTower_of_risch_unknown h
   rischP11a_unknown_local_iff T hT hreg f q hne (by rwa [← risch_eq_rischP11a T hT hreg f]) hs htop ρ
 
 end Risch.Exp

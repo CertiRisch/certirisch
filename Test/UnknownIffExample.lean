@@ -417,7 +417,7 @@ theorem local_iff_consistent {C L : Type} [Field C] [IsAlgClosed C] [CharZero C]
     (ρ : Realization T4 C L) :
     (HasElementaryIntegralAnyConstants L (ρ.ρ ψ) ↔ q.Good) ∧ ¬ q.Good := by
   obtain ⟨hj, hs, hh⟩ := isQT4_spec q hq
-  exact ⟨risch_unknown_local_iff T4 trivial isRegular_T4 ψ q hne h hs (by omega) ρ,
+  exact ⟨risch_unknown_local_iff T4 trivial ψ q hne h hs (by omega) ρ,
     fun hg => qT4_not_holds (hh.mp (PLDQ.holds_of_good hg))⟩
 
 end CitedTest
