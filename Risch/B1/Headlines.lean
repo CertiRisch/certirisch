@@ -48,6 +48,15 @@ theorem rischB_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl 
   | internalError => trivial
   | notYetImplemented => trivial
 
+/-- **`rischB`'s `unknown` corollary** on regular towers. -/
+theorem rischB_unknown_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : rischB T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) :=
+  transfer_negative hreg ρ f
+    ((runUW_undecided C combFam combFam_correct T hreg f qs
+      (runUW_of_rischB_unknown T f qs hne h)).2 hno)
+
 end Model
 
 end Risch.B1
