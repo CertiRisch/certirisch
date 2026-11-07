@@ -221,4 +221,13 @@ def b1Target {j : ℕ} (T : Tower j) {η α : Lvl j} (cη : TowerIntegralCert T 
     some (m.num, N, logProd ((List.ofFn fun i => (e (r i), T.rad i)) ++
       cα.logs.map (fun p => (e p.1, p.2)) ++ cη.logs.map (fun p => (e (-(m * p.1)), p.2))))
 
+theorem cert_eq {n : ℕ} {T : Tower n} {f : Lvl n} {c : TowerIntegralCert T f}
+    (h : checkTowerIntegral T f c = true) (hr : c.roots = []) :
+    (∀ p ∈ c.logs, p.2 ≠ 0) ∧ f = T.D c.v + sumLogs T c.logs := by
+  unfold checkTowerIntegral at h
+  simp only [Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨h1, -⟩, h3⟩ := h
+  refine ⟨fun p hp => ((h1 p hp)).2, ?_⟩
+  rw [hr] at h3; simpa [sumLogs] using h3
+
 end Risch.B1
