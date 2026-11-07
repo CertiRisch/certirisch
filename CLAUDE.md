@@ -158,8 +158,10 @@ before creating or changing** any of these:
   the local corollary (`risch_unknown_local_iff`, `risch_unknown_local_imp`),
   P11b's totality headline (`risch_ne_internal`: `risch` never answers
   `notYetImplemented` or `internalError`; since ADR 0006's switch on every tower,
-  not only regular ones), ADR 0006's signed-off statements (Appendices A and C,
-  checked by `Test/Adr6Statements.lean`), and the `Examples/` theorems;
+  not only regular ones), ADR 0006's signed-off statements (Appendices A and C
+  as amended at the switch (D4, H7; 2026-11-06); checked by
+  `Test/Adr6Statements.lean`, except binder kinds and docstrings), and the
+  `Examples/` theorems;
 - definitions in `notes/formal-spec.md` §2–§5.
 - any new definition that a headline statement (or a statement signed off in
   an ADR) depends on, **in any directory** (e.g. `IsNormalPoly`,
@@ -172,6 +174,8 @@ before creating or changing** any of these:
   level, whose questions come back as lifts, is fixed only by these bodies
   (rule 9c; review M-2, option (b)). A change to them can make `unknown`
   cite a chosen question while every statement still holds.
+- **ADR 0006's definitions D1–D4** in `Risch/Structure/Check.lean` (D4 as
+  amended at the switch, 2026-11-06).
 
 When proposing a definition, also give **sanity tests** that would fail if it
 were vacuous or trivial: for example, `X′ = 1` in `K(X)`, `c′ = 0` for
