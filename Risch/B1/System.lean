@@ -61,4 +61,12 @@ theorem sumLogs_append {n : ℕ} (T : Tower n) (a b : List (ℚ × Lvl n)) :
     sumLogs T (a ++ b) = sumLogs T a + sumLogs T b := by
   simp [sumLogs, List.map_append, List.sum_append]
 
+theorem sumLogs_scale {n : ℕ} (T : Tower n) (c : ℚ) (a : List (ℚ × Lvl n)) :
+    sumLogs T (a.map fun p => (c * p.1, p.2)) = (c : Lvl n) * sumLogs T a := by
+  induction a with
+  | nil => simp [sumLogs]
+  | cons p a ih =>
+    simp only [sumLogs, List.map_cons, List.sum_cons] at ih ⊢
+    rw [ih]; push_cast; ring
+
 end Risch.B1
