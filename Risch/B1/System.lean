@@ -204,4 +204,21 @@ theorem b1_no_of_m_not_int {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (η �
   have := b1_m_unique T η vη Lη hLη hη hηr vα (m : ℚ) (c 0) r _ q _ (by push_cast; exact hrq) h2
   exact hm (by rw [← this]; rfl)
 
+/-- **D3a. The ℚ-system** (step 2): from root-sum-free certificates of `η` and `α`, solve
+`v_α = m·v_η + Σ rᵢθᵢ + q` over `ℚ` (`spanQ` on `(v_η, θ₁, …, θⱼ, 1)`). `none`: no solution or
+`m ∉ ℤ` (answer **no**); `some (m, N, u)`: the root-extraction target, `N·(α − m·η) = Du/u`. -/
+def b1Target {j : ℕ} (T : Tower j) {η α : Lvl j} (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α) :
+    Option (ℤ × ℕ × Lvl j) :=
+  let fam : Fin (j + 2) → Lvl j := Fin.cons cη.v (Fin.snoc T.theta 1)
+  match spanQ fam cα.v with
+  | none => none
+  | some c =>
+    let m : ℚ := c 0
+    if m.den ≠ 1 then none else
+    let r : Fin j → ℚ := fun i => c i.castSucc.succ
+    let N : ℕ := denList ((List.ofFn r) ++ cα.logs.map (·.1) ++ cη.logs.map (fun p => m * p.1))
+    let e : ℚ → ℤ := fun q => ((N : ℚ) * q).num
+    some (m.num, N, logProd ((List.ofFn fun i => (e (r i), T.rad i)) ++
+      cα.logs.map (fun p => (e p.1, p.2)) ++ cη.logs.map (fun p => (e (-(m * p.1)), p.2))))
+
 end Risch.B1
