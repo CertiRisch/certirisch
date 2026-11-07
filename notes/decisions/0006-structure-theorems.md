@@ -993,8 +993,24 @@ one branch. Nothing has merged to `main`. **Next: the gating top-level review (r
    caching plus parallel jobs on GitHub's machines with (b) a self-hosted runner here (fresh checkout
    per run, ideally in a container, resource limits, possibly the kernel examples), with expected
    run times and monthly minutes. Background: `~/scratch/ci-explainer/REPORT.md`.
+3. **The corpus runner prints the `invalidTower` witness and its step index** (gating review L-3;
+   a later improvement). `Scripts/ExpCorpus.lean` prints only `{"outcome": "invalidTower"}`; the
+   step is the highest generator occurring in the witness (README).
+4. **For the lead's sign-off (gating review I-1): drop the redundant `hreg`** from
+   `Exp.risch_unknown_local_imp` and `Exp.risch_unknown_local_iff`. Since the switch, `risch`
+   never answers `unknown` on an irregular tower (H2), so their hypothesis `h` cannot hold there;
+   dropping `hreg` would match the other five headlines. Their statements are signed off, so no
+   change before sign-off.
 
 ## Review
+
+**Gating review of Part A (2026-11-06, `structure-descent` at `d5ac179`):** a fresh-context
+**top-level** review session (`notes/reviews/2026-11-06-partA.md`, verbatim with resolutions) found
+**no High and no Medium finding**: every signed-off statement matches its declaration, binder kinds
+included; the switch has exactly A3's fates; the corpus answers are unchanged; `checkTower` agreed
+with an independent numerical new-constant test on 106 towers. Six Low (L-1 to L-6: stale or
+overstated documentation, a test-harness race), four Info. All Low fixed, and I-3; L-3's runner
+improvement and I-1 are post-landing items ("After Part A lands", 3 and 4).
 
 **v3 (2026-11-06):** a fresh-context **top-level** review session
 (`notes/reviews/2026-11-06-adr0006-v3.md`, verbatim with resolutions and a provenance check) found
