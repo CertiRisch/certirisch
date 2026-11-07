@@ -38,7 +38,7 @@ characteristic 0. Each claim is named by its theorem:
   On towers with exponentials this is **not** a decision procedure: `unknown` can occur (once in
   the 172-entry corpus).
 - **Tower regularity is checked**, not assumed: `risch` answers `invalidTower` exactly on
-  irregular towers (H2, `rischV_invalidTower_iff`; `risch` is `rischV`).
+  irregular towers (ADR 0006's H2, for the switched `risch` = `rischW`: `rischW_invalidTower_iff`).
 - **Trust.** Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
   - The per-example kernel theorems (`Test/Kernel/ExitExamples.lean`) are computed by Lean's
     kernel.
@@ -204,7 +204,7 @@ Until then, callers should apply a time limit, as above.
 - **The tower is checked first** (ADR 0006, 2026-11-06: Bronstein's Ch. 9 structure theorem,
   Thm 9.3.1, proved by tower descent for constants `ℚ`; `checkTower`, decided by exact linear
   algebra over `ℚ`). On an irregular tower `risch` answers `invalidTower` with a witness: a new
-  constant `a` (`a′ = 0`, `a ∉ ℚ`). This answer is exact (`rischV_invalidTower_iff`).
+  constant `a` (`a′ = 0`, `a ∉ ℚ`). This answer is exact (`rischW_invalidTower_iff`).
   - **What it means for users:** the whole input is refused, even when the integrand does not
     use the faulty step (for example `∫ 1/x` over `ℚ(x)(log 1)`).
   - **How to fix it:** the highest generator occurring in the witness is the first irregular
@@ -223,8 +223,10 @@ Until then, callers should apply a time limit, as above.
     (`risch_ne_internal`);
   - on log towers it never answers `unknown` (`risch_ne_unknown_of_logTower`,
     `risch_correct_logTower`).
-- **`unknown`, on towers with exponentials,** comes only from a failure of Bronstein's §7.3
-  parametric-logarithmic-derivative heuristic. It cites the questions left undecided
+- **`unknown`, on towers with exponentials,** comes only from questions of the form
+  `α = m·Db + Dz/z` that **both** of `risch`'s oracles leave undecided: Bronstein's §7.3
+  parametric-logarithmic-derivative heuristic, and B1, which decides a question by integrating one
+  level down (ADR 0007). It cites those questions, each left undecided by both
   (`risch_cited_undecided`). Two guarantees go with it:
   - if every cited question has no solution, `f` is not elementary (`risch_unknown_sound`);
   - `f` is elementary **iff** the same run, with every such question answered truthfully,
@@ -416,7 +418,8 @@ nonzero data, not regularity: degenerate towers such as `exp 0` or
 `log x, log x²` pass it. The checkers' statements are true in the reference
 field for every valid descriptor. Statements about actual functions (every
 realization) need the tower to be regular. `risch` checks this itself: it answers
-`invalidTower` exactly on irregular towers (H2, `rischV_invalidTower_iff`; ADR 0006). Only
+`invalidTower` exactly on irregular towers (H2, ADR 0006; for `risch` = `rischW` since ADR 0007,
+`rischW_invalidTower_iff`). Only
 `risch_correct` and `risch_correct_logTower`, which also assert that realizations exist, keep
 `IsRegularTower T` as a hypothesis. The certificate checkers themselves still do not check
 regularity.
