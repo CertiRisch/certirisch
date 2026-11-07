@@ -30,4 +30,11 @@ def b1Fam : ElemOracleFam := fun {j} T => b1At j T
 def b1Below (j : ℕ) : ElemOracleFam := fun {i} T' η' α' =>
   if i < j then b1At i T' η' α' else .undecided
 
+theorem b1At_eq (j : ℕ) (T : Tower j) (η α : Lvl j) :
+    b1At j T η α = if α = 0 then .yes 0 1 else
+      b1Core T η α (integrateWith (b1Below j) T η) (integrateWith (b1Below j) T α) := by
+  rw [b1At]
+  simp only [dite_eq_ite]
+  rfl
+
 end Risch.B1
