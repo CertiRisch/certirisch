@@ -1,4 +1,5 @@
-import Risch.B1.System
+import Risch.B1.NoRoot
+import Risch.B1.RootComplete
 
 /-!
 # B1 (ADR 0007, signed off 2026-11-07): D3, B1 at one exp step, and S3
@@ -14,7 +15,8 @@ open Risch Risch.Exp Risch.Run Risch.P11b CompPoly.CPolynomial
 open scoped Differential
 
 /-- **D3. B1 at one exp step**, given the integrations of `η` and `α` one level down.
-**No root found answers `undecided`** (the lead's condition; R2 would make it `no`). -/
+**No root found answers `no`** (ADR 0007, the D3-branch change: R2 `noRoot_no`, with R1
+`nthRootC_complete` proved in P4; until then the lead's condition made it `undecided`). -/
 def b1Core {j : ℕ} (T : Tower j) (η α : Lvl j) (iη : IntOut T η) (iα : IntOut T α) :
     ExpLogDerivAns (Lvl j) :=
   if α = 0 then .yes 0 1 else
@@ -30,7 +32,7 @@ def b1Core {j : ℕ} (T : Tower j) (η α : Lvl j) (iη : IntOut T η) (iα : In
       | some (m, N, u) =>
         match nthRootC j N u with
         | some z => if z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z then .yes m z else .undecided
-        | none => .undecided
+        | none => .no
     | .other => .undecided
   | _ => .undecided
 
@@ -77,7 +79,9 @@ theorem b1Core_correct (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {j : �
         obtain ⟨m, N, u⟩ := t
         simp only
         cases hz : nthRootC j N u with
-        | none => trivial
+        | none =>
+          exact noRoot_no nthRootC_complete T hreg η α hηr cη cα (integrateWith_int hiη)
+            (integrateWith_int hiα) hrη hrα m N u ht hz
         | some z =>
           simp only
           split_ifs with hchk
