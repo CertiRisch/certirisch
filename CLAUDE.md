@@ -256,6 +256,9 @@ review, and include the results in the ADR:
    path test on a real example of the exit's target class: the example
    must actually flow through every stage, not just have each branch
    land in a stated stage.
+   A fate table is checked against the README's claims as well as
+   against the signed-off statements (ADR 0007: the switch's fate table,
+   built from the signed-off statements, missed the README's H2 claim).
 6. **Stand-ins are temporary.** A path test may hand-supply a stage's
    output (instead of computing it) only temporarily. Record each
    stand-in in the ADR, and re-run the test with the computed output
