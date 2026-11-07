@@ -208,4 +208,16 @@ theorem rischW_unknown_runUW {n : ℕ} {T : Tower n} {f : Lvl n} {qs : List (PLD
   | relation w => rw [hc] at h; cases h
   | failed => rw [hc] at h; cases h
 
+/-- **`Exp.isRegularTower_of_risch_unknown`'s text for `rischW`** (I-1's helper; kept, v3: review
+L-1): **any** `unknown` answer (not only a cited one, so not through the bridge) means a regular
+tower. By case analysis on `checkTower`, with `checkTower_ne_failed` for the `failed` branch.
+**Proof adopted from the ADR 0007 re-review** (`MainCopy.lean`, `c_isReg`, by the reviewer). -/
+theorem isRegularTower_of_rischW_unknown {n : ℕ} {T : Tower n} {f : Lvl n} {r : UnknownReason T}
+    (h : rischW T f = .unknown r) : IsRegularTower T := by
+  unfold rischW at h
+  cases hc : checkTower T with
+  | regular => exact (checkTower_regular_iff T).mp hc
+  | relation w => rw [hc] at h; cases h
+  | failed => exact absurd hc (checkTower_ne_failed T)
+
 end Risch.B1
