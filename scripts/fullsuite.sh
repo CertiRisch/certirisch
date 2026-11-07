@@ -63,6 +63,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr6 statements negative control" 1 python3 scripts/test_adr6_statements.py
     step "adr7 statements negative control" 1 python3 scripts/test_adr7_statements.py
     step proclimit 1 python3 scripts/test_proclimit.py
+    step "test runner selftest" 1 python3 scripts/test_run_tests.py
     # correctness files in parallel (per-job memory cap), then the timing-sensitive
     # files sequentially; prints FAIL/ERR lines and "tests fail=0|1"
     step tests 40 python3 scripts/run_tests.py --jobs "${JOBS:-10}"

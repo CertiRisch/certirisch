@@ -1,0 +1,129 @@
+"""Self-test of scripts/run_tests.py (run: python3 scripts/test_run_tests.py), CLAUDE.md rules 9, 9b.
+
+CI's `Test files` step is `run_tests.py --jobs auto --no-kernel`, so this checks that the step fails
+when it should. Each control runs run_tests.py on small Lean files (no imports, ~1 s each) in a
+scratch directory:
+  positive: two passing files in the parallel phase, and a timed file within its limit, exit 0;
+  negative: a false `#guard` (exit 1, FAIL and its error text printed); output containing "error"
+    with lean exiting 0 (ERR); a failure among passing files in the parallel phase (not lost); a
+    timed file over its limit (timeout); a false `#guard` in the timed phase.
+Pure functions: `select_files` with and without `--no-kernel`; `auto_jobs` on fake cgroup files
+(a 4-CPU, 16 GiB runner gives 2 jobs at 6 GB each; a 2-CPU cgroup with ample memory gives 2; unlimited cgroups fall back to CPUs and
+MemTotal; a limit below the reserve still gives 1 job); and ci.yml's `Test files` step calls
+run_tests.py with `--jobs auto --no-kernel`.
+"""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+import run_tests  # noqa: E402
+
+GOOD = "#guard (1 : Nat) + 1 == 2\n"
+BAD = "#guard (1 : Nat) + 1 == 3  -- run_tests negative control\n"
+SAYS_ERROR = '#eval IO.println "an error in the output"\n'
+SLOW = "#eval IO.sleep 8000\n"
+
+
+def run(files, *extra):
+    r = subprocess.run([sys.executable, str(HERE / "run_tests.py"), "--jobs", "2", "--log",
+                        str(WORK / "log.tsv"), "--only", *files, *extra],
+                       cwd=ROOT, capture_output=True, text=True, timeout=600)
+    return r.returncode, r.stdout + r.stderr
+
+
+def write(name, text):
+    f = WORK / name
+    f.write_text(text)
+    return str(f)
+
+
+def main():
+    fails = []
+
+    def expect(name, files, rc_want, pats=(), extra=()):
+        rc, out = run(files, *extra)
+        if rc != rc_want:
+            fails.append(f"{name}: exit {rc}, expected {rc_want}\n{out[-1500:]}")
+        for p in pats:
+            if not re.search(p, out):
+                fails.append(f"{name}: output lacks /{p}/\n{out[-1500:]}")
+
+    g1, g2 = write("Good1.lean", GOOD), write("Good2.lean", GOOD)
+    bad, says, slow = write("Bad.lean", BAD), write("SaysError.lean", SAYS_ERROR), write("Slow.lean", SLOW)
+    expect("positive: two passing files", [g1, g2], 0, [r"tests fail=0", r"slowest files:"])
+    expect("positive: timed file within its limit", [g1, slow], 0, [r"tests fail=0"],
+           ["--timed", f"{slow}=60"])
+    expect("negative: false #guard", [bad], 1, [r"FAIL .*Bad\.lean", r"\| .*Bad\.lean:1:0: error",
+                                                r"tests fail=1"])
+    expect("negative: 'error' in output, lean exit 0", [says], 1, [r"ERR .*SaysError\.lean"])
+    expect("negative: one failure among passing files (parallel)", [g1, bad, g2], 1,
+           [r"FAIL .*Bad\.lean"])
+    expect("negative: timed file over its limit", [slow], 1, [r"FAIL .*Slow\.lean \(timeout"],
+           ["--timed", f"{slow}=2"])
+    expect("negative: false #guard in the timed phase", [g1, bad], 1, [r"FAIL .*Bad\.lean"],
+           ["--timed", f"{bad}=60"])
+
+    # select_files
+    t = WORK / "tree"
+    (t / "Test" / "Kernel").mkdir(parents=True)
+    (t / "Test" / "A.lean").write_text("")
+    (t / "Test" / "Kernel" / "K.lean").write_text("")
+    if run_tests.select_files(t, False) != ["Test/A.lean", "Test/Kernel/K.lean"]:
+        fails.append(f"select_files without --no-kernel: {run_tests.select_files(t, False)}")
+    if run_tests.select_files(t, True) != ["Test/A.lean"]:
+        fails.append(f"select_files with --no-kernel: {run_tests.select_files(t, True)}")
+
+    # auto_jobs on fake cgroups
+    def cg(name, cpu, mem, total_kb):
+        d = WORK / name
+        d.mkdir()
+        if cpu is not None:
+            (d / "cpu.max").write_text(cpu + "\n")
+        if mem is not None:
+            (d / "memory.max").write_text(mem + "\n")
+        (d / "meminfo").write_text(f"MemTotal:       {total_kb} kB\nMemFree: 1 kB\n")
+        return dict(cgroup=str(d), meminfo=str(d / "meminfo"), cpus=32)
+    cases = [
+        ("GitHub-like runner (4 CPUs, 16 GiB)", cg("gh", "400000 100000", str(16 * 2**30), 128 * 2**20), 2),
+        ("local CI container (16 CPUs, 90 GiB)", cg("ci", "1600000 100000", str(90 * 2**30), 128 * 2**20), 14),
+        ("CPU-bound cgroup (2 CPUs, 64 GiB)", cg("cpu2", "200000 100000", str(64 * 2**30), 128 * 2**20), 2),
+        ("no cgroup limits: CPUs and MemTotal", cg("none", "max 100000", "max", 64 * 2**20), 10),
+        ("no cgroup files", cg("nofiles", None, None, 256 * 2**20), 32),
+        ("memory below the reserve: still 1 job", cg("tiny", "max 100000", str(2 * 2**30), 2**20), 1),
+    ]
+    for name, kw, want in cases:
+        got = run_tests.auto_jobs(6144, **kw)[0]
+        if got != want:
+            fails.append(f"auto_jobs, {name}: {got}, expected {want}")
+
+    # ci.yml's step uses run_tests.py with --jobs auto --no-kernel
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    step = ci.split("- name: Test files", 1)[1].split("- name:", 1)[0]
+    if not re.search(r"run: python3 scripts/run_tests\.py --jobs auto --no-kernel ", step):
+        fails.append("ci.yml's `Test files` step does not run run_tests.py --jobs auto --no-kernel")
+
+    if fails:
+        print("run_tests.py self-test FAILED:")
+        print("\n".join("  " + f for f in fails))
+        return 1
+    print(f"run_tests.py self-test passed (2 positive and 5 negative run controls, select_files, "
+          f"{len(cases)} auto_jobs cases, the ci.yml step)")
+    return 0
+
+
+if __name__ == "__main__":
+    (Path.home() / "scratch").mkdir(exist_ok=True)
+    WORK = Path(tempfile.mkdtemp(prefix="test_run_tests-", dir=Path.home() / "scratch"))
+    try:
+        rc = main()
+    finally:
+        shutil.rmtree(WORK, ignore_errors=True)
+    sys.exit(rc)
