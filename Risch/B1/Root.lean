@@ -33,4 +33,15 @@ def monicRoot (N : ℕ) (p : Poly K) : Option (Poly K) :=
       r + C (co / (N : K)) * X ^ (d - (i + 1))) (X ^ d)
   if r ^ N = p then some r else none
 
+/-- **D1b.** An `N`-th root of `c·u` for a constant `c` (found by `base` on the leading
+coefficient): `u = lc·p/q`, `p`, `q` monic (reduced form, monic denominator). -/
+def rootFrac (N : ℕ) (base : K → Option K) (u : Frac K) : Option (Frac K) :=
+  let num := u.1.num
+  let den := u.1.den
+  if num = 0 then none else
+  let lc := num.leadingCoeff
+  match monicRoot N den, monicRoot N (C lc⁻¹ * num), base lc with
+  | some rd, some rn, some s => some (Frac.cst s * ofP rn / ofP rd)
+  | _, _, _ => none
+
 end Risch.B1
