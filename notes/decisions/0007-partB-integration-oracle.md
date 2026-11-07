@@ -837,6 +837,21 @@ local CI record is in `notes/ci-runs/`.
   - `test_adr7_statements.py`: passed.
   - `Test/B1Tests.lean`: passed.
 
+**Sign-offs on P2's checker changes (lead, 2026-11-07).** The lead added checker scripts to
+CLAUDE.md's sign-off list (`4698a99`): changes to their logic are trust-base changes and need
+sign-off before merging. For P2:
+- **Accepted:** `STATEMENT_RENAMED` in `scripts/check_lemma_map.py` (check 3b), with its self-test
+  controls.
+- **Signed off:**
+  1. the `Test/B1PathTest.lean` timed entry in `scripts/run_tests.py` (1,800 s);
+  2. the four new negative controls in `scripts/test_adr7_statements.py`;
+  3. the 15 texts in `Test/Adr7Statements.lean`, checked through the test-local copy of D7.
+- **Pre-approved for P3:**
+  - removing the `STATEMENT_RENAMED` entry;
+  - replacing the test-local `rischN` with the library's once P3 defines it. The local copy must
+    go.
+- **Any other checker change in P3** goes to the lead first.
+
 **Not in the timebox:**
 - **The D3-branch change** (R2's upgrade to `no`), a separate sign-off after P4.
   - With it, `H-unknown-T4` and `Test/UnknownIffExample.lean:388` flip to `notElementary`, to be
