@@ -4,7 +4,7 @@
 **Status:** **draft v1, for sign-off** (definitions D1–D7; statements S1–S5, H-B1–H-B13; R1 as a
 separate item). Not reviewed yet: a top-level review (rule 10) is next. The Lean draft is
 `~/scratch/adr7/Draft.lean` (Appendix A, verbatim), with its tests `~/scratch/adr7/DraftTests.lean`
-(Appendix B), and the path test `~/scratch/adr7/DraftPathTest.lean` (Appendix C). Branch `partB-adr`, rebased on
+(Appendix B), and the path test `~/scratch/adr7/DraftPathTest.lean` (Appendix C), and the native recursion test (Appendix D). Branch `partB-adr`, rebased on
 `main` after Part A landed (`bc84cd1`) and I-1 (`2564c47`, record `ea2eae0`).
 
 **Inputs:**
@@ -114,7 +114,7 @@ the system, or `α` not elementary one level down (see "What changes", and the m
 | H-B7, H-B8 (C1, C2) | kept | unchanged | H-B6, H-B5, S6 |
 | H-B9 `Exp.risch_cited_undecided` | **restated** | **changed**: names `b1At` instead of `expLogDerivX` | `runUW_cited` for `b1Fam` |
 | H-B10 `Exp.risch_unknown_iff` | kept | unchanged | `runUW_trueOracle_int_iff` (oracle-independent) |
-| H-B11, H-B12 (local corollary) | kept | unchanged | `runUWith_local_*` (generic in an `OracleCorrect` oracle) for `b1Fam` on P11a towers; **to check**: that `runUW b1Fam` is `runUcoreWith b1Fam` there (`runUW_exp_of_logBelowExp` is generic) |
+| H-B11, H-B12 (local corollary) | kept | unchanged (as amended by I-1, without `hreg`) | **proved in the draft from S4**: the bridge `rischN_unknown_runUW` (regularity from `rischW`'s branch by `checkTower_regular_iff`, and `runUW b1Fam T f = .undecided qs`), then `runUW_of_logBelowExp b1Fam` (generic in the oracle: `runUW orc = runUWith orc` on P11a towers) and `runUWith_local_imp`/`_iff` with `b1Fam_correct.toOracleCorrect` |
 | lemma `risch_eq_risch'` | **replaced** | `rischN_eq_rischB` (H-B13) | `rischW`'s regular branch |
 | lemma `risch_eq_rischP11a` | **retired** | — | false after the switch (B1 decides questions P11a's heuristic leaves); used only by the local corollary's old proofs |
 
@@ -156,12 +156,29 @@ untouched.
 - **Answers.**
   - `unknown` now cites only questions B1 left undecided (H-B9).
   - Every question B1 decides becomes a decided answer of the run.
-  - **The corpus does not change** under the condition. All 115 exp-corpus entries
-    (`corpus/explog.json`, the ids `S-`, `H-`, `X-`, `B-`, `R-exp-`, `R-log-` that build exp or log
-    towers) give the same answer in both modes:
+  - **The existing corpus does not change** under the condition. All 115 exp-corpus entries
+    measured below (`corpus/explog.json`, the ids `S-`, `H-`, `X-`, `B-`, `R-exp-`, `R-log-` that
+    build exp or log towers) give the same answer in both modes:
     - 82 `integral`, 31 `notElementary`, 1 `unknown` (`H-unknown-T4`, as above);
     - 1 timeout at 600 s in both modes (`S-issue23948`; at 1,800 s: the quiet pass below).
     - No flip between `integral` and `notElementary` (rule 14), and no `unknown` decided.
+  - **One new entry, `H-unknown-V1`** (V1 below, added as a constructed input, lead 2026-11-07),
+    is the switch's **recorded flip**:
+
+    | entry | expected | answer today (`risch`) | answer after the switch (`rischN`) | why |
+    |---|---|---|---|---|
+    | `H-unknown-V1` | `notElementary` (presumed) | `unknown`, 1 question (degree-bound site) | `notElementary` | B1 answers the cited question **no** by its `m ∉ ℤ` exit (`b1_no_of_m_not_int`); no root extraction, so under the condition |
+
+    - It is an `unknown → notElementary` change, not an `integral`/`notElementary` flip, so rule
+      14's stop does not apply. It is recorded here as rule 14 asks for changed answers.
+    - Its expected answer is `presumed`: the steps are proved (`b1_no_of_m_not_int` in the draft,
+      the local corollary on `main`), but the argument for this input is not machine-checked end
+      to end.
+    - The entry was added through `scripts/make_expcorpus.py` (hand-written entries). Only its
+      record was spliced into `corpus/explog.json`, because a full regeneration is not
+      byte-identical: six Rubi entries (`R-exp-1079`, `-1116`, `-1128`, `-1162`, `R-log-403`,
+      `-423`) come out with a different but equivalent tower from SymPy, with the same expected
+      answers. That is listed for the lead, not changed here.
 - **Gain example** (an `unknown` the switch decides): `H-unknown-T4`'s tower with `b₀` changed.
   - **V1:** `ℚ(x)(eˣ)(e^{x²})(ψ = e^{b₀})`, `b₀ = −x²/2 − eˣ/((1 − 2x)·e^{x²})`, `∫ψ`.
     - The shipped algorithm answers `unknown`, citing one question at the degree-bound site.
@@ -171,8 +188,8 @@ untouched.
   - The same holds for the variants with `−x²/2` replaced by `x²/4`, `x²/3` and `x³/6`: `unknown`
     shipped, `notElementary` switched (native runs, `~/scratch/adr7/variants.json`).
   - With `3x/2` both answer `unknown`. Its question needs a root, so it waits for R2.
-  - These are `unknown → notElementary` changes, not rule 14 flips, and none is a corpus entry.
-    Whether to add V1 to the corpus is a question for the lead.
+  - These are `unknown → notElementary` changes, not rule 14 flips. V1 is now in the corpus
+    (`H-unknown-V1`, above); the other variants are not.
 - **Cost:** two integrations one level down per question, nested once per exp level by the
   recursion (measurements below).
 
@@ -241,10 +258,10 @@ answers are identical in both modes and both passes: M1, M3, M5 and M-C-int `int
 - The reason: on these inputs the oracle is consulted rarely or never. The questions are cheap
   next to the run, and the recursion (A3) only nests where an exp level asks a question.
 - C03 and C28 time out in both modes, so they say nothing about B1. They stay P14's problem.
-- The cost of the recursion itself shows up only where questions nest: the path test's recursion
-  question, 27–28 min interpreted for its 4 `#guard`s together. No native corpus or P14 input
-  exercises it. A native measurement of nested questions would need new inputs, which is
-  follow-up work if the review asks for it.
+- The cost of the recursion itself shows up only where questions nest. No corpus or P14 input
+  makes B1 call itself.
+  - Checklist item 8 measures it natively on V1's recursion question: 90.8 s recursive against
+    89.5 s without (+1.5%).
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v1
 
@@ -306,12 +323,42 @@ D4 (S4, S5), D5–D7 (H-B1–H-B13).
     - One level down, `∫ψ` needs B1 itself.
     - Recursive `b1At` answers **no**.
     - The same question with `expFam` one level down (no recursion) answers `undecided`.
-  - All 4 `#guard`s pass: interpreted, 27 min, rerun on the final draft against `main` at
-    `ea2eae0`.
+  - All 4 `#guard`s pass: interpreted, 27 min, against `main` at `ea2eae0`.
+    - Run on the draft before H-B11 and H-B12 were proved. That change adds proofs only (no
+      definition or computation changes), so the path test was not rerun after it.
+    - The draft's tests (Appendix B, 32 s) and the native recursion test (item 8) were rerun on
+      the final draft, and pass.
 - **The draft compiles** against `ea2eae0` (`lake env lean -o …/Draft7.olean`, exit 0). Its warnings
-  are the 19 `sorry`s (the statements for sign-off) and 4 style-linter notes.
+  are the 17 `sorry`s (the statements for sign-off) and 4 style-linter notes. (Draft v1 had 19;
+  H-B11 and H-B12 are now proved from S4.)
 
 **6. Stand-ins:** none. Every test computes every stage.
+
+**8. Native test of B1's recursion one level down** (added for this ADR, lead 2026-11-07).
+- **Why:** the path test checks the recursion only interpreted, and no corpus or P14 input makes
+  B1 call itself (see "Performance").
+- **What:** `~/scratch/adr7/rec/rec_test.sh` (Appendix D) runs the native runner `b1run` on
+  `corpus/explog.json`, 1,800 s and 12 GB per run, and compares each answer with a fixed
+  expectation. Its two new modes ask the question `η = D(x³)`, `α = f` over the entry's tower:
+  - `rec`: the recursive family, `b1At`, whose integrations one level down consult B1 itself;
+  - `norec`: `b1Core` with `expFam` one level down, no recursion.
+- **Result** on `H-unknown-V1`: quiet machine, load 0.4 at the start; built against `main` at
+  `ea2eae0` with the final draft.
+
+  ```
+  ok   H-unknown-V1 rec: no (90.8 s)
+  ok   H-unknown-V1 norec: undecided (89.5 s)
+  ok   H-unknown-V1 ship: unknown (1) (40.4 s)
+  ok   H-unknown-V1 b1: notElementary (40.7 s)
+  recursion test passed
+  ```
+
+  - The recursion decides a question that the non-recursive family leaves `undecided`.
+  - Its cost here is +1.5% (90.8 s against 89.5 s).
+  - The question costs about twice a whole run of `∫ψ`, because it integrates `ψ` one level down
+    and `D(x³)` as well.
+- **Negative control:** the same script with the expectation `H-unknown-V1 rec undecided` reports
+  `FAIL H-unknown-V1 rec: got 'no', expected 'undecided' (90.6 s)` and exits 1.
 
 **7. Failure-site table.**
 
@@ -850,20 +897,54 @@ theorem rischN_unknown_iff {n : ℕ} (T : Tower n) (f : Lvl n)
     HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
       ∃ v logs roots, runUW trueOracle T f = .int v logs roots := sorry
 
+/-- **The bridge for H-B11, H-B12** (resolves draft v1's "to check"): an `unknown` answer of the
+switched algorithm comes from `rischW`'s regular branch, so the tower is regular (S6,
+`checkTower_regular_iff`) and the run with B1 left exactly the cited questions undecided. -/
+theorem rischN_unknown_runUW {n : ℕ} {T : Tower n} {f : Lvl n} {qs : List (PLDQ T)} {hne : qs ≠ []}
+    (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) :
+    IsRegularTower T ∧ runUW b1Fam T f = .undecided qs := by
+  unfold rischN rischW at h
+  cases hc : checkTower T with
+  | regular =>
+    rw [hc] at h
+    refine ⟨(checkTower_regular_iff T).mp hc, ?_⟩
+    unfold rischB at h
+    cases hr : runUW b1Fam T f with
+    | int v logs roots => rw [hr] at h; simp only at h; split_ifs at h <;> cases h
+    | no => rw [hr] at h; cases h
+    | undecided qs' =>
+      rw [hr] at h
+      simp only at h
+      split_ifs at h with h'
+      · cases h; rfl
+      · cases h
+    | internalError => rw [hr] at h; cases h
+    | notYetImplemented => rw [hr] at h; cases h
+  | relation w => rw [hc] at h; cases h
+  | failed => rw [hc] at h; cases h
+
 /-- **H-B11** (`Exp.risch_unknown_local_imp`, text unchanged: as amended by ADR 0006's I-1, without
-`hreg`; re-proved through the generic `runUWith_local_*` for the B1 family on P11a towers, with
-regularity from `rischW`'s `checkTower` branch as in `isRegularTower_of_risch_unknown`). -/
+`hreg`). **Proved here from S4** (`b1Fam_correct`): `runUW_of_logBelowExp` is generic in the
+oracle, so on P11a towers `runUW b1Fam` is `runUWith b1Fam`, and `runUWith_local_imp` takes any
+`OracleCorrect` family. -/
 theorem rischN_unknown_local_imp {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
     (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
     (h : rischN T f = .unknown (.parametricLogDeriv qs hne)) (ρ : Realization T C L) :
-    HasElementaryIntegralAnyConstants L (ρ.ρ f) → ∃ q ∈ qs, q.Good := sorry
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) → ∃ q ∈ qs, q.Good := by
+  obtain ⟨hreg, hr⟩ := rischN_unknown_runUW h
+  exact runUWith_local_imp b1Fam b1Fam_correct.toOracleCorrect T hT hreg f qs
+    (by rw [← runUW_of_logBelowExp b1Fam T hT f]; exact hr) ρ
 
-/-- **H-B12** (`Exp.risch_unknown_local_iff`, text unchanged: as amended by I-1, without `hreg`). -/
+/-- **H-B12** (`Exp.risch_unknown_local_iff`, text unchanged: as amended by I-1, without `hreg`).
+**Proved here from S4**, as H-B11, with `runUWith_local_iff`. -/
 theorem rischN_unknown_local_iff {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
     (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
     (h : rischN T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
     (htop : q.j + 2 = n) (ρ : Realization T C L) :
-    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good := sorry
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good := by
+  obtain ⟨hreg, hr⟩ := rischN_unknown_runUW h
+  exact runUWith_local_iff b1Fam b1Fam_correct.toOracleCorrect T hT hreg f q
+    (by rw [← runUW_of_logBelowExp b1Fam T hT f]; exact hr) hs htop ρ
 
 /-- **H-B13** (replaces the lemma `risch_eq_risch'`): on a regular tower the algorithm is the run
 with B1. (`risch_eq_rischP11a` is **retired**: on P11a towers B1 decides questions P11a's
@@ -1030,4 +1111,58 @@ def ans {j : ℕ} : ExpLogDerivAns (Lvl j) → String
   (integrateWith expFam V1 ψ)) == "undecided"
 
 end Risch.B1.DraftPathTest
+````
+
+## Appendix D: the native recursion test (checklist item 8)
+
+`~/scratch/adr7/rec/rec_test.sh`:
+
+````bash
+#!/bin/bash
+# ADR 0007 checklist item 8: native test of B1's recursion one level down.
+# usage: rec_test.sh EXPECTATIONS   (lines: ID MODE EXPECTED-ANSWER)
+# Runs ~/scratch/adr7/b1run on corpus/explog.json for each line (1,800 s, 12 GB each), prints
+# the answer and wall time, and exits 1 if any answer differs from the expectation.
+EXP=$(realpath "$1"); cd ~/scratch/wt-partBadr || exit 2
+fail=0
+while read -r id mode want; do
+  [ -z "$id" ] && continue
+  s=$(date +%s.%N)
+  got=$(python3 scripts/proclimit.py --secs 1800 --rss-mb 12000 -- ~/scratch/adr7/b1run corpus/explog.json "$id" "$mode" 2>/dev/null | cut -d' ' -f3-)
+  e=$(date +%s.%N); t=$(printf '%.1f' "$(echo "$e - $s" | bc)")
+  if [ "$got" = "$want" ]; then echo "ok   $id $mode: $got (${t} s)"; else echo "FAIL $id $mode: got '$got', expected '$want' (${t} s)"; fail=1; fi
+done < "$EXP"
+[ $fail = 0 ] && echo "recursion test passed" || echo "recursion test FAILED"
+exit $fail
+````
+
+Expectations (`expect.txt`):
+
+```
+H-unknown-V1 rec no
+H-unknown-V1 norec undecided
+H-unknown-V1 ship unknown (1)
+H-unknown-V1 b1 notElementary
+```
+
+Negative control (`expect_neg.txt`):
+
+```
+H-unknown-V1 rec undecided
+```
+
+The runner's new modes (`~/scratch/adr7/B1Run.lean`, in its `main` function; the rest of the runner is the
+measurement runner described under "Performance"):
+
+````lean
+          if mode == "rec" || mode == "norec" then
+            -- B1's recursion one level down (ADR 0007 checklist item 8): the question
+            -- `α = m·η + Dz/z` over the entry's tower with `η = D(x³)` and `α = f`. `rec` asks
+            -- the recursive family (`b1At`, whose integrations one level down consult B1 itself);
+            -- `norec` asks `b1Core` with `expFam` one level down (no recursion).
+            let η := T.D (Lvl.x n ^ 3)
+            let a := if mode == "rec" then b1At n T η f
+              else b1Core T η f (integrateWith expFam T η) (integrateWith expFam T f)
+            IO.println s!"{id} {mode} {ansStr a}"
+            return 0
 ````

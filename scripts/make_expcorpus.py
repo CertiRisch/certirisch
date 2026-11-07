@@ -31,7 +31,7 @@ Sources and their expected answers:
 * Hand-written edge cases (PLAN.md §6): zero, a constant, exp(x + log x) on a hand-built tower,
   nested exp and log, repeated poles, li, a log step over an exp step, and one input on which
   `risch` answers `unknown` (Test/UnknownIffExample.lean), so that the log of cited questions
-  is exercised.
+  is exercised; and its variant V1 (ADR 0007), an `unknown` that B1 decides.
 
 Each integrand is converted to a tower by SymPy's DifferentialExtension (its
 extensions, in order; SymPy's t_i is our generator t_{i+1}) and the integrand to an
@@ -328,6 +328,19 @@ def hand_entries():
                   "hand; included so that the corpus has an `unknown` answer to log",
              tower=[["exp", "x"], ["exp", ["^", "x", "2"]],
                     ["exp", ["-", ["/", "x", "2"],
+                             ["/", "t1", ["*", ["-", "1", ["*", "2", "x"]], "t2"]]]]],
+             f="t3"),
+        dict(id="H-unknown-V1", f_sympy="exp(-x**2/2 - exp(x)/((1 - 2*x)*exp(x**2)))",
+             expected="notElementary", strength="presumed",
+             source="constructed (ADR 0007, gain example V1): H-unknown-T4's tower with x/2 in b0 "
+                    "replaced by -x**2/2",
+             note="today's risch answers unknown, citing one question at the degree-bound site; "
+                  "B1 (ADR 0007) answers that question no by its m-not-integer exit "
+                  "(b1_no_of_m_not_int), so with the local corollary the integral is not "
+                  "elementary; presumed: not machine-checked end to end. The switch to B1 flips "
+                  "this entry from unknown to notElementary (recorded in ADR 0007)",
+             tower=[["exp", "x"], ["exp", ["^", "x", "2"]],
+                    ["exp", ["-", ["/", ["*", "-1", ["^", "x", "2"]], "2"],
                              ["/", "t1", ["*", ["-", "1", ["*", "2", "x"]], "t2"]]]]],
              f="t3"),
         dict(id="H-log-over-exp", f_sympy="log(exp(x) + 1)*exp(x)/(exp(x) + 1)",
