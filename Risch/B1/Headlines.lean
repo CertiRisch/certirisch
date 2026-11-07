@@ -120,4 +120,15 @@ theorem rischW_ne_internal {n : ℕ} (T : Tower n) (f : Lvl n) :
   · exact ⟨fun h => (nomatch h), fun h => nomatch h⟩
   · next hc => exact absurd hc (checkTower_ne_failed T)
 
+/-- **H-B3** (`risch_unknown_sound`, text unchanged). -/
+theorem rischW_unknown_sound {n : ℕ} (T : Tower n)
+    (f : Lvl n) (qs : List (PLDQ T)) (hne : qs ≠ [])
+    (h : rischW T f = .unknown (.parametricLogDeriv qs hne)) (hno : ∀ q ∈ qs, ¬ q.Holds)
+    (ρ : Realization T C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ f) := by
+  unfold rischW at h
+  split at h
+  · next hc => exact rischB_unknown_sound T ((checkTower_regular_iff T).mp hc) f qs hne h hno ρ
+  · exact nomatch h
+  · next hc => exact absurd hc (checkTower_ne_failed T)
+
 end Risch.B1
