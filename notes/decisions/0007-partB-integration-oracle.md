@@ -877,6 +877,9 @@ sign-off before merging. For P2:
    byte-identical to `c479120`'s; the only commit touching them since is P2's `a736c75`; and
    `git diff c479120 origin/main` equals `git diff HEAD origin/main` on both files, so the revert's
    diff is exactly the reverse of P2's.
+4. **The rebase onto P4** (the resolution in the P3 status below): approved by the lead.
+5. **Wording of `test_adr7_statements.py`'s descriptions** (wording only): "only rfl catches it"
+   now says the proof still compiles, and where `#same_binders` also fires, that it does.
 
 **P3 status (2026-11-07; branch `b1-switch`).** Done, before merging to `main`; the merge's local
 CI record is in `notes/ci-runs/`.
