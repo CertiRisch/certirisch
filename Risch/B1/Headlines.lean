@@ -107,6 +107,22 @@ theorem rischB_ne_unknown_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower
   | internalError => exact absurd hr h1
   | notYetImplemented => exact absurd hr h2
 
+/-- `rischB` never answers `invalidTower`: no branch of it produces that answer (as
+`risch'_ne_invalidTower`). -/
+theorem rischB_ne_invalidTower {n : ℕ} (T : Tower n) (f : Lvl n) (w : TowerRelation T) :
+    rischB T f ≠ .invalidTower w := by
+  unfold rischB
+  split
+  · split
+    · exact fun h => nomatch h
+    · exact fun h => nomatch h
+  · exact fun h => nomatch h
+  · split
+    · exact fun h => nomatch h
+    · exact fun h => nomatch h
+  · exact fun h => nomatch h
+  · exact fun h => nomatch h
+
 /-! ### The headlines for `rischW` (ADR 0007 H-B1–H-B13, signed off 2026-11-07). The signed-off
 texts name `rischN`, the switch (D7, `rischN T f := rischW T f`); until the switch (P3) they are
 stated here for `rischW`, and `Test/Adr7Statements.lean` checks each against its signed-off text. -/
