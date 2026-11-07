@@ -230,4 +230,26 @@ theorem cert_eq {n : ℕ} {T : Tower n} {f : Lvl n} {c : TowerIntegralCert T f}
   refine ⟨fun p hp => ((h1 p hp)).2, ?_⟩
   rw [hr] at h3; simpa [sumLogs] using h3
 
+/-- **S2. `b1Target`'s `none` is a correct no** (from `b1_no_of_spanQ_none`, `b1_no_of_m_not_int`),
+on root-sum-free certificates. **Proof adopted from the ADR 0007 review** (forked agent of the review session). -/
+theorem b1Target_none {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)
+    (hηr : letI : Differential (Lvl j) := ⟨T.D⟩; ¬ IsLogDerivRadical η)
+    (cη : TowerIntegralCert T η) (cα : TowerIntegralCert T α)
+    (hcη : checkTowerIntegral T η cη = true) (hcα : checkTowerIntegral T α cα = true)
+    (hrη : cη.roots = []) (hrα : cα.roots = []) (h : b1Target T cη cα = none) :
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α := by
+  obtain ⟨hLη, hη⟩ := cert_eq hcη hrη
+  obtain ⟨hLα, hα⟩ := cert_eq hcα hrα
+  cases hs : spanQ (Fin.cons cη.v (Fin.snoc T.theta 1) : Fin (j + 2) → Lvl j) cα.v with
+  | none =>
+    exact b1_no_of_spanQ_none T hreg η α cη.v cα.v cη.logs cα.logs hLη hLα hη hα hs
+  | some c =>
+    have hm : (c 0).den ≠ 1 := by
+      intro hm
+      simp only [b1Target, hs, hm, ne_eq, not_true_eq_false, if_false] at h
+      exact absurd h (by simp)
+    exact b1_no_of_m_not_int T hreg η α cη.v cα.v cη.logs cα.logs hLη hLα hη hα hηr c
+      ((spanQ_spec _ _).1 c hs) hm
+
 end Risch.B1
