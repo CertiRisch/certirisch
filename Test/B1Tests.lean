@@ -1,0 +1,102 @@
+import Risch
+
+/-!
+# B1 (ADR 0007, signed off 2026-11-07): sanity tests and checklist controls (evaluated, `#guard`)
+
+Appendix B of ADR 0007 (the draft's tests), run against the library (`Risch/B1/`, stage P1).
+
+Expected answers come from machine-checked facts where cited (`Test/UnknownIffControl.lean`,
+`Test/UnknownIffExample.lean`). Under the lead's condition, "no root found" is `undecided`.
+-/
+
+namespace Risch.Test.B1Tests
+
+open Risch Risch.Exp Risch.Run Risch.P11b Risch.B1
+
+def T0 : Tower 0 := Tower.base
+def x : Lvl 0 := Lvl.x 0
+def T1 : Tower 1 := T0.snoc (.exp x)
+def X : Lvl 1 := Lvl.up x
+def t : Lvl 1 := Lvl.t 0
+-- ℚ(x)(e^{x²})
+def G1 : Tower 1 := T0.snoc (.exp (x ^ 2))
+def XG : Lvl 1 := Lvl.up x
+def g : Lvl 1 := Lvl.t 0
+-- the §10 tower ℚ(x)(eˣ)(φ), φ = exp(x/2 + e^{−x})
+def P2 : Tower 2 := T1.snoc (.exp (X / 2 + t⁻¹))
+def X2 : Lvl 2 := Lvl.up X
+def φ : Lvl 2 := Lvl.t 1
+
+def ans {j : ℕ} : ExpLogDerivAns (Lvl j) → String
+  | .yes m _ => s!"yes {m}"
+  | .no => "no"
+  | .undecided => "undecided"
+
+/-! ## D1 root extraction: positive and negative controls -/
+#guard (nthRootC 0 2 ((x + 1) ^ 2)).isSome
+#guard (nthRootC 0 2 (4 * (x + 1) ^ 2)).isSome
+#guard (nthRootC 0 2 x).isNone
+#guard (nthRootC 0 3 ((x + 1) ^ 2)).isNone
+#guard (nthRootC 1 2 (t ^ 2 * (X + 1) ^ 2 / X ^ 4)).isSome
+#guard (nthRootC 1 2 t).isNone
+#guard (nthRootC 1 2 t⁻¹).isNone
+-- degenerate: N = 0, u = 0
+#guard (nthRootC 0 0 (x + 1)).isNone
+#guard (nthRootC 0 2 0).isNone
+
+/-! ## D3/D4: the plan's inputs, the condition, and one control per exit -/
+-- degenerate: α = 0 is `yes 0` (z = 1)
+#guard ans (b1At 0 T0 1 0) == "yes 0"
+-- §10: m = −1/2 (the m ∉ ℤ exit): no
+#guard ans (b1At 0 T0 1 (-1 / 2)) == "no"
+-- honest control for the m ∉ ℤ exit, §12: yes, m = 1
+#guard ans (b1At 0 T0 1 1) == "yes 1"
+-- M-1: yes, m = 1;  M-1 variant α = x: m = 1/2, no
+#guard ans (b1At 1 T1 (2 * X) (2 * X)) == "yes 1"
+#guard ans (b1At 1 T1 (2 * X) X) == "no"
+-- spanQ-none exit: α = 1/x², ∫ = −1/x: no;  honest control α = 1/(x+1): yes 0 (z = x + 1)
+#guard ans (b1At 0 T0 1 (1 / x ^ 2)) == "no"
+#guard ans (b1At 0 T0 1 (1 / (x + 1))) == "yes 0"
+-- THE CONDITION: no root found is undecided. qT4 (proved unsolvable): undecided, not no
+#guard ans (b1At 1 T1 (2 * X) (-1 / 2)) == "undecided"
+#guard ans (b1At 0 T0 1 (1 / (2 * (x + 1)))) == "undecided"
+-- root sums: undecided
+#guard ans (b1At 0 T0 1 (1 / (x ^ 2 + 1))) == "undecided"
+-- not-elementary exit: over ℚ(x)(e^{x²}) with η = 1, α = e^{x²}: ∫ not elementary, no
+#guard ans (b1At 1 G1 1 g) == "no"
+-- honest control: α = 2x = D(e^{x²})/e^{x²}: yes 0
+#guard ans (b1At 1 G1 1 (2 * XG)) == "yes 0"
+
+/-! ## Recursion (D4) over P2 (v2: `#guard`s, review L-5)
+One level down, `∫ φ` is decided either way: the shipped run already answers it (`notElementary`),
+so the recursive and the non-recursive B1 both answer **no**. (v1's comment said the non-recursive
+one leaves it undecided; its recorded output was `no` twice, so that claim was wrong.) A question
+whose answer **needs** the recursion is T4b's (the path test, Appendix C, and the native test,
+checklist item 8): recursive `no`, non-recursive `undecided`. -/
+#guard ans (b1At 2 P2 (P2.D (X2 ^ 3)) φ) == "no"
+#guard ans (b1Core P2 (P2.D (X2 ^ 3)) φ (integrateWith expFam P2 (P2.D (X2 ^ 3)))
+  (integrateWith expFam P2 φ)) == "no"
+
+/-! ## D4c, the combined family (v2; review M-1) -/
+-- the shipped oracle decides, B1 does not (root sums; the condition): the combined family gives
+-- the shipped answer (the review's Mono.lean rows, plus the condition's ½·log(x+1))
+#guard ans (b1At 0 T0 (1 / (x ^ 2 + 1)) (1 / (x ^ 2 + 1))) == "undecided"
+#guard ans (combFam T0 (1 / (x ^ 2 + 1)) (1 / (x ^ 2 + 1))) == "yes 1"
+#guard ans (b1At 0 T0 (1 / (x ^ 2 + 1)) (2 / (x ^ 2 + 1))) == "undecided"
+#guard ans (combFam T0 (1 / (x ^ 2 + 1)) (2 / (x ^ 2 + 1))) == "yes 2"
+#guard ans (b1At 0 T0 1 (1 / (x ^ 2 + 1))) == "undecided"
+#guard ans (combFam T0 1 (1 / (x ^ 2 + 1))) == "no"
+#guard ans (b1At 0 T0 (1 + 1 / (x ^ 2 - 2)) (1 + 1 / (x ^ 2 - 2))) == "undecided"
+#guard ans (combFam T0 (1 + 1 / (x ^ 2 - 2)) (1 + 1 / (x ^ 2 - 2))) == "yes 1"
+#guard ans (combFam T0 1 (1 / (2 * (x + 1)))) == "no"
+-- B1 decides, the shipped oracle does not (M-1's variant, m = 1/2): the combined family gives B1's
+#guard ans (expFam T1 (2 * X) X) == "undecided"
+#guard ans (combFam T1 (2 * X) X) == "no"
+-- neither decides (qT4): undecided
+#guard ans (expFam T1 (2 * X) (-1 / 2)) == "undecided"
+#guard ans (combFam T1 (2 * X) (-1 / 2)) == "undecided"
+-- both decide and agree
+#guard ans (combFam T0 1 (-1 / 2)) == "no"
+#guard ans (combFam T1 (2 * X) (2 * X)) == "yes 1"
+
+end Risch.Test.B1Tests
