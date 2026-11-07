@@ -10,18 +10,22 @@ The perturbations are adversarial: several keep the copy's proof term well-typed
 weaker, not wrong; swapped binders give the same proposition up to binder order).
 
 Not caught, by design: changing a binder's kind (`{n}` to `(n)`), which `rfl` ignores; and
-docstrings. Copies are compiled in ~/scratch/test_adr6_statements/ (rule 8), from the repo root.
+docstrings. Copies are compiled from the repo root in a fresh per-run directory
+~/scratch/test_adr6_statements-XXXXXXXX/ (rule 8; per run, so that concurrent runs in other
+sessions cannot delete each other's copies, gating review L-6). It is removed when the run passes
+and kept for inspection when it fails.
 """
 
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr6Statements.lean"
-WORK = Path(os.path.expanduser("~/scratch/test_adr6_statements"))
+SCRATCH = Path(os.path.expanduser("~/scratch"))
 
 # (name, old, new, why it must fail)
 PERTURB = [
@@ -61,8 +65,8 @@ HONEST = [
 ]
 
 
-def compile_copy(name, text):
-    d = WORK / name.replace(" ", "_").replace("/", "_").replace("·", "")
+def compile_copy(work, name, text):
+    d = work / name.replace(" ", "_").replace("/", "_").replace("·", "")
     d.mkdir(parents=True, exist_ok=True)
     f = d / "Adr6Statements.lean"
     f.write_text(text, encoding="utf-8")
@@ -72,8 +76,8 @@ def compile_copy(name, text):
 
 
 def main():
-    shutil.rmtree(WORK, ignore_errors=True)
-    WORK.mkdir(parents=True)
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="test_adr6_statements-", dir=SCRATCH))
     src = SRC.read_text(encoding="utf-8")
     fails = []
     for name, old, new in HONEST:
@@ -81,20 +85,22 @@ def main():
         if old is not None and src.count(old) != 1:
             fails.append(f"{name}: pattern occurs {src.count(old)} times")
             continue
-        rc, out = compile_copy(name, text)
+        rc, out = compile_copy(work, name, text)
         if rc != 0 or "error" in out:
             fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
     for name, old, new, why in PERTURB:
         if src.count(old) != 1:
             fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")
             continue
-        rc, out = compile_copy(name, src.replace(old, new))
+        rc, out = compile_copy(work, name, src.replace(old, new))
         if rc == 0 and "error" not in out:
             fails.append(f"{name}: perturbed copy compiled ({why})")
     if fails:
         print("Adr6Statements negative control FAILED:")
         print("\n".join("  " + f for f in fails))
+        print(f"copies kept in {work}")
         return 1
+    shutil.rmtree(work, ignore_errors=True)
     print(f"Adr6Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
           f"negative controls)")
     return 0
