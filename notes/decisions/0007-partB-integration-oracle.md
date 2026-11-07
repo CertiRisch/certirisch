@@ -771,6 +771,29 @@ the local-CI gate (rule 12). **At each stage's limit, stop and report** whatever
 - a proof needs an axiom beyond the standard three;
 - the kernel exit theorems exceed their memory cap after the switch.
 
+**P1 status (2026-11-07; branch `b1-port`).** Done, before merging to `main`; the merge's local CI
+record is in `notes/ci-runs/`.
+- **The port:** D1–D4c, S1–S7, R2 and the helpers are in `Risch/B1/` (`Root`, `Integrate`,
+  `System`, `Core`, `Recursion`, `Comb`, `NoRoot`), verbatim from Appendix A.
+  - 39 declarations, one per commit (rule 4). Each commit builds its module, and each file's first
+    commit adds its import to `Risch.lean`.
+- **Tests and tooling:**
+  - `Test/B1Tests.lean` (Appendix B against the library): 38 `#guard`s pass.
+  - `Test/Adr7Statements.lean`: the 9 signed-off texts P1 covers (S1–S5 from v1; S6, S7,
+    `combFam_undecided` and R2 from v3), each checked by type and `#same_binders`.
+  - Its negative control `scripts/test_adr7_statements.py`, in the full suite: 7 perturbations
+    fail and 3 honest copies pass, among them the binder-kind case that only `#same_binders`
+    catches.
+  - Lemma-map rows RISCH-99 to RISCH-105 (R1: `todo`, P4).
+- **Checks run:**
+  - `lake build`: green, 3,011 jobs.
+  - `scripts/check_axioms.sh`: passed, 5,826 declarations, the standard three only.
+  - `check_imports.py`: passed, 223 files.
+  - `check_lemma_map.py`: passed. 161 proved rows; 82 signed-off statements, which includes check
+    3b on `Test/Adr7Statements.lean`.
+  - The `fullsuite.sh` self-test: passed.
+- **`risch` is unchanged:** `Risch/B1/` is new code that nothing outside it uses yet.
+
 **Not in the timebox:**
 - **The D3-branch change** (R2's upgrade to `no`), a separate sign-off after P4.
   - With it, `H-unknown-T4` and `Test/UnknownIffExample.lean:388` flip to `notElementary`, to be
