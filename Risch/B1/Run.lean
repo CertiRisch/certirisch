@@ -19,4 +19,11 @@ def rischB {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f :=
   | .internalError => .unknown .internalError
   | .notYetImplemented => .unknown .notYetImplemented
 
+/-- **D6.** The tower check, then `rischB` (as `rischV` with `risch'`). -/
+def rischW {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f :=
+  match checkTower T with
+  | .regular => rischB T f
+  | .relation w => .invalidTower w
+  | .failed => .unknown .internalError
+
 end Risch.B1
