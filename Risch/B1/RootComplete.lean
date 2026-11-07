@@ -141,4 +141,28 @@ theorem monicRoot_complete [CharZero K] (N : ℕ) (hN : 0 < N) (r : Poly K) (hr 
   rw [monicRoot_eq, hdeg, hdiv, ite_eq_right (by omega), ite_eq_right (by simp), monicRoot_fold hN r hr,
     ite_eq_left rfl]
 
+/-- A reduced fraction from a reduced pair, identified by its value (`Frac.toRF_injective`). -/
+theorem Frac.eq_of_toRF {f : Frac K} {n d : Poly K} (hd : d ≠ 0) (hm : d.monic = true)
+    (hcop : IsCoprime n.toPoly d.toPoly)
+    (h : Frac.toRF f = algebraMap (Polynomial K) (RatFunc K) n.toPoly /
+      algebraMap (Polynomial K) (RatFunc K) d.toPoly) :
+    f.1.num = n ∧ f.1.den = d := by
+  have : f = ⟨⟨n, d, hd⟩, hm, Poly.gcdMonic_eq_one_of_isCoprime hcop⟩ :=
+    Frac.toRF_injective (h.trans rfl)
+  subst this
+  exact ⟨rfl, rfl⟩
+
+/-- **R1c. The reduced form of a power** is the power of the reduced form. -/
+theorem Frac.pow_num_den (z : Frac K) (N : ℕ) :
+    (z ^ N).1.num = z.1.num ^ N ∧ (z ^ N).1.den = z.1.den ^ N := by
+  have hM : (z.1.den ^ N).toPoly.Monic := by
+    rw [toPoly_pow]; exact ((monic_toPoly_iff _).mp z.2.1).pow N
+  refine Frac.eq_of_toRF (fun h0 => hM.ne_zero (by rw [h0, toPoly_zero]))
+    ((monic_toPoly_iff _).mpr hM) ?_ ?_
+  · rw [toPoly_pow, toPoly_pow]
+    exact (Poly.isCoprime_of_gcdMonic_eq_one z.2.2).pow
+  · rw [← Frac.toRFHom_apply, map_pow, Frac.toRFHom_apply, toPoly_pow, toPoly_pow, map_pow,
+      map_pow, ← div_pow]
+    rfl
+
 end Risch.B1
