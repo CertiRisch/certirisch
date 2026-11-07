@@ -260,9 +260,16 @@ Recorded on draft v3 (`partB-adr` at `94078c4`; Lean text: Appendix A).
 | `Exp.isRegularTower_of_risch_unknown` (I-1's helper, RISCH-79) | **kept**, proved for `rischN` | unchanged | `isRegularTower_of_rischN_unknown` (v3): case analysis on `checkTower`, with `checkTower_ne_failed` for the `failed` branch. **Not** the bridge (v2 said so, wrongly: re-review L-1): the lemma covers every `UnknownReason`, the bridge only cited questions |
 | lemma `risch_eq_risch'` | **replaced** | `rischN_eq_rischB` (H-B13) | `rischW`'s regular branch (the review's proof) |
 | lemma `risch_eq_rischP11a` | **retired** | — | false after the switch (B1 decides questions P11a's heuristic leaves); used only by the local corollary's old proofs (`Switch.lean:159, :170`) |
+| ADR 0006's H2 for `risch` (`invalidTower` exactly on irregular towers) | **missed by this table**; found at the switch (P3), stated as `rischW_invalidTower_iff` and signed off (lead, 2026-11-07) | `rischV_invalidTower_iff`'s text with `rischV` read as `rischW` | `checkTower_regular_iff`, `rischB_ne_invalidTower`, `checkTower_ne_failed` |
 
 The P11b totality headline (`risch_ne_internal`) and the ADR 0006 statements on `rischV` are
 untouched.
+
+**The H2 gap (found at P3).** The table was built from `Switch.lean`'s signed-off statements, but
+the README also claimed ADR 0006's H2 for `risch`, citing `rischV_invalidTower_iff`, a lemma about
+`rischV`. After the switch that citation no longer covered `risch`, and no row said so. The lead
+(2026-11-07): record the miss, and **check future fate tables against the README's claims as well as
+against the signed-off statements**.
 
 **Tests and kernel theorems whose expectation comes from `risch`** (M-2, rule 14).
 - **The method:** each file was run with every `#guard` on `risch` followed by the same guard on
@@ -855,6 +862,21 @@ sign-off before merging. For P2:
   - replacing the test-local `rischN` with the library's once P3 defines it. The local copy must
     go.
 - **Any other checker change in P3** goes to the lead first.
+
+**Sign-offs on P3 (lead, 2026-11-07).**
+1. **`rischW_invalidTower_iff`** (`Risch/B1/Headlines.lean`), ADR 0006's H2 for `rischW`: the
+   statement the fate table missed (see "The H2 gap" under the headline fates). The README's H2
+   now cites it for `risch`.
+2. **The retargeted perturbations in `scripts/test_adr7_statements.py`**, with the new forgery:
+   H-B1 restated for the pre-switch `rischV` and proved by `rischV_sound`. It is a true theorem
+   about another algorithm, and only the `rfl` comparison catches it. It replaces P2's forgery
+   (D7 pointed at `rischV`), which needs the test-local `rischN` that P3 removed.
+3. **The full revert of `scripts/check_lemma_map.py` and `scripts/test_check_lemma_map.py` to
+   `c479120`**, which removes the `STATEMENT_RENAMED` mechanism along with its entry and its 4
+   negative controls and 1 positive control. The lead asked for a check first: P3's files are
+   byte-identical to `c479120`'s; the only commit touching them since is P2's `a736c75`; and
+   `git diff c479120 origin/main` equals `git diff HEAD origin/main` on both files, so the revert's
+   diff is exactly the reverse of P2's.
 
 **Not in the timebox:**
 - **The D3-branch change** (R2's upgrade to `no`), a separate sign-off after P4.
