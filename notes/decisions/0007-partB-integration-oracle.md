@@ -819,7 +819,7 @@ R1's proof) go to the lead for sign-off as Lean statements, as was done for the 
   with `git diff`).
   - 0 errors.
   - Exactly 6 `sorry`s: R1a–R1e and R1.
-  - All 18 `#guard`s pass.
+  - All 24 `#guard`s pass.
 - **R1 itself:** `NthRootComplete` (`Risch/B1/Root.lean:54`) is already signed off and does not
   change. P4 proves it as `Risch.B1.nthRootC_complete`, the name planned in RISCH-105.
 
@@ -833,6 +833,7 @@ R1's proof) go to the lead for sign-off as Lean statements, as was done for the 
 | R1d | `Frac.cst_mul_num_den` | For `c ≠ 0`, the reduced form of `c·u` is `(c·num)/den`, by the same uniqueness. | 0.25 day (with R1c) |
 | R1e | `rootFrac_complete` | `rootFrac` is complete **relative to its `base`**, for allowed constants given by a predicate `A`. Write `z = a/b` reduced. Then R1c and R1d give `c·num(u) = a^N` and `den(u) = b^N`. So `base` handles `lc(num u)`, and R1b handles `C lc⁻¹ · num u = (a/lc a)^N` and `den u = b^N`. | 0.5 day |
 | R1f | `ofL_*'`, `ofL0_*'` | The level step: `ofL` and `ofL0` are the identity. **Already proved by `rfl`**, so these are not placeholders. | done |
+| R1g | `base0_hbase` | Level 0's `base` (`fun _ => some 1`) discharges R1e's `hbase`, with `y = 1` and `c = a⁻¹`. **Proved** (standard axioms). | done |
 | R1 | `nthRootC_complete : NthRootComplete` | Induction on the level, using R1e and R1f. Level 0 takes `base = fun _ => some 1` and `A = True`, with `c := a⁻¹`. Level `k+1` takes `base = nthRootC k N` and `A c := ∃ q : ℚ, q ≠ 0 ∧ (q : Lvl k) = c`; the induction hypothesis is exactly `hbase`. | 0.5 day |
 
 Total: 3.0 days, which is the hard limit with no slack. **If R1b is not done by the end of day 2,
@@ -848,9 +849,25 @@ exit at the limit, brought forward.
   `ofL_ratCast'` turns `Frac.cst (q : Lvl k)` into `(q : Lvl (k+1))`, which is exactly
   `NthRootComplete`'s form.
 
+**Level 0, and roots in `ℚ` (the lead's question before signing, 2026-11-07).** No stage proves
+that `N`-th roots in `ℚ` are complete, because R1 never needs them:
+- **What R1 asks:** `NthRootComplete` asks for a root of `c·u` for **some** `c ∈ ℚ*`.
+- **Level 0:** the field is `ℚ`. The leading coefficient `a ∈ ℚ*` of `u`'s numerator is absorbed
+  by the constant: `y = 1` and `c = a⁻¹` satisfy `y^N = c·a`. So level 0's `base` is
+  `fun _ => some 1`, and R1g (proved, added in answer to the question) is exactly R1e's `hbase` for
+  it, with `A = True`.
+- **Level `k+1`:** `base` is `nthRootC k N`. Its `hbase` is the induction hypothesis (R1 at level
+  `k`), where the allowed constants are again arbitrary nonzero rationals.
+- **So no `q` with `q^N = c` is computed, at any level.** The guards show it: `nthRootC 0 2` gives
+  `some 1` for `2` (not a square in `ℚ`), for `−1` (negative, even `N`) and for `4` (a perfect
+  square) alike. The negative control `2x` gives `none`.
+- **The guards the lead suggested don't fit this definition.** "2 with `N = 2` not found" and
+  "negative `c` with even `N` not found" would fail by design. They would test root extraction in
+  `ℚ` itself, which the signed-off definition deliberately avoids.
+
 **Exit criteria for P4** (unchanged from the plan, made specific):
 - **The proofs:** R1a–R1e and R1 are proved in `Risch/B1/` with these texts.
-  - R1f moves over as it is.
+  - R1f and R1g move over as they are.
   - One theorem per commit (rule 4).
 - **Axioms:** `scripts/check_axioms.sh` reports the standard three only.
 - **The statement check:** each signed-off text is added to `Test/Adr7Statements.lean`, checked by
@@ -2680,7 +2697,7 @@ end Risch.B1.R2Refute
 
 ## Appendix G: P4's stage statements (`~/scratch/p4/P4Stages.lean`, verbatim)
 
-Compiled against `main`'s library with `lake env lean`: no errors, 6 `sorry` warnings (R1a–R1e, R1), every `#guard` passes.
+Compiled against `main`'s library with `lake env lean`: no errors, 6 `sorry` warnings (R1a–R1e, R1); R1f and R1g proved; every `#guard` passes.
 
 ````lean
 import Risch
@@ -2754,6 +2771,17 @@ theorem ofL0_mul' (a b : Lvl 0) : ofL0 (a * b) = ofL0 a * ofL0 b := rfl
 theorem ofL0_pow' (a : Lvl 0) (N : ℕ) : ofL0 (a ^ N) = ofL0 a ^ N := rfl
 theorem ofL0_ratCast' (q : ℚ) : ofL0 ((q : Lvl 0)) = Frac.cst q := rfl
 
+/-- **R1g. Level 0's `base` discharges R1e's `hbase`** (proved). `NthRootComplete` asks for a root
+of `c·u` for **some** `c ∈ ℚ*`, so at level 0 (`K = ℚ`) the leading coefficient `a` is absorbed by
+the constant: `y = 1`, `c = a⁻¹`. No `N`-th root in `ℚ` is ever extracted, at any level: at level
+`k+1` the constants are again arbitrary nonzero rationals, handled by the level-`k` call. -/
+theorem base0_hbase (N : ℕ) : ∀ a : ℚ, a ≠ 0 →
+    (∃ (y c : ℚ), (fun _ => True) c ∧ c ≠ 0 ∧ y ^ N = c * a) →
+    ∃ y, (fun _ => some 1 : ℚ → Option ℚ) a = some y ∧
+      ∃ c : ℚ, (fun _ => True) c ∧ c ≠ 0 ∧ y ^ N = c * a := by
+  intro a ha _
+  exact ⟨1, rfl, a⁻¹, trivial, inv_ne_zero ha, by simp [inv_mul_cancel₀ ha]⟩
+
 /-- **R1. Root extraction is complete** (the signed-off statement), from R1e by induction on the
 level, with R1f for the transfer. -/
 theorem nthRootC_complete : NthRootComplete := sorry
@@ -2798,6 +2826,15 @@ def z : Lvl 0 := (x + 1) / (x + 2)
 #guard (nthRootC 1 2 (((2 : ℚ) : Lvl 1) * (Lvl.t 0) ^ 2)).isSome
 -- negative control: x·t² is not a rational multiple of a square in ℚ(x)(eˣ) (x is not a square)
 #guard (nthRootC 1 2 (Lvl.up x * (Lvl.t 0) ^ 2)).isNone
+-- R1g: constants at level 0. Every nonzero rational is `c·1²` for some `c ∈ ℚ*`, so the answer is
+-- `some 1`: for a non-square (2), a negative rational with even N (−1), and a perfect power (4)
+-- alike; no root in ℚ is extracted. Negative control: 2x is not a rational multiple of a square
+#guard nthRootC 0 2 (2 : Lvl 0) == some 1
+#guard nthRootC 0 2 (-1 : Lvl 0) == some 1
+#guard nthRootC 0 2 (4 : Lvl 0) == some 1
+#guard nthRootC 0 3 (4 : Lvl 0) == some 1
+#guard (nthRootC 0 2 (-(x + 1) ^ 2)).isSome
+#guard (nthRootC 0 2 (2 * x)).isNone
 
 end Risch.B1.P4Sanity
 ````
