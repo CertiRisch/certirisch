@@ -266,4 +266,13 @@ theorem rischW_unknown_local_iff {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
   exact runUWith_local_iff combFam combFam_correct.toOracleCorrect T hT hreg f q
     (by rw [← runUW_of_logBelowExp combFam T hT f]; exact hr) hs htop ρ
 
+/-- **H-B13** (replaces the lemma `risch_eq_risch'`): on a regular tower the algorithm is the run
+with the combined family. (`risch_eq_rischP11a` is **retired**: on P11a towers B1 decides
+questions P11a's heuristic leaves undecided, so the two runs differ; the local corollary no longer
+needs it.) **Proof adopted from the ADR 0007 review** (forked agent of the review session). -/
+theorem rischW_eq_rischB {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    rischW T f = rischB T f := by
+  unfold rischW
+  rw [(checkTower_regular_iff T).mpr hreg]
+
 end Risch.B1
