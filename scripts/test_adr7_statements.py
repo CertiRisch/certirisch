@@ -1,7 +1,7 @@
 """Negative control for Test/Adr7Statements.lean (run: python3 scripts/test_adr7_statements.py).
 
 `Test/Adr7Statements.lean` copies ADR 0007's signed-off statements (stage P1: S1–S7's ported part
-and R2) verbatim and proves each by the repository lemma of the same name, plus a
+and R2; stage P4: R1a–R1g and R1, Appendix G) verbatim and proves each by the repository lemma of the same name, plus a
 `type_of% … = type_of% … := rfl` comparison and `#same_binders` (binder count, kinds and names).
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
 **fail** to compile, and the honest copies must pass. Among the honest copies is the binder-kind
@@ -53,6 +53,31 @@ PERTURB = [
      "theorem combFam_correct : OracleCorrectAll b1Fam :=",
      "a different statement"),
     ("binder kind: b1Target_none's T implicit", KIND_A, KIND_B,
+     "only #same_binders catches it (rfl ignores binder kinds)"),
+    # stage P4 (R1a-R1g, R1; ADR 0007 Appendix G)
+    ("R1b without monicity",
+     "theorem monicRoot_complete [CharZero K] (N : ℕ) (hN : 0 < N) (r : Poly K) (hr : r.monic = true) :\n    monicRoot N (r ^ N) = some r :=\n  (_root_.Risch.B1.monicRoot_complete N hN r hr)",
+     "theorem monicRoot_complete [CharZero K] (N : ℕ) (hN : 0 < N) (r : Poly K) :\n    monicRoot N (r ^ N) = some r :=\n  (_root_.Risch.B1.monicRoot_complete N hN r sorry)",
+     "a stronger (false) statement: non-monic powers are refused"),
+    ("R1b without CharZero",
+     "theorem monicRoot_complete [CharZero K] (N : ℕ)",
+     "theorem monicRoot_complete (N : ℕ)",
+     "a stronger (false) statement: fails over F_2"),
+    ("R1d numerator unscaled",
+     "    (Frac.cst c * u).1.num = C c * u.1.num ∧ (Frac.cst c * u).1.den = u.1.den :=",
+     "    (Frac.cst c * u).1.num = u.1.num ∧ (Frac.cst c * u).1.den = u.1.den :=",
+     "a different (false) statement"),
+    ("R1e conclusion without A c",
+     "    ∃ z, rootFrac N base u = some z ∧ ∃ c, A c ∧ c ≠ 0 ∧ z ^ N = Frac.cst c * u :=\n  (_root_.Risch.B1.rootFrac_complete",
+     "    ∃ z, rootFrac N base u = some z ∧ ∃ c, c ≠ 0 ∧ z ^ N = Frac.cst c * u :=\n  (by obtain ⟨z, hz, c, -, hc, h⟩ := _root_.Risch.B1.rootFrac_complete N hN base A hbase u hu h; exact ⟨z, hz, c, hc, h⟩)\n  -- (_root_.Risch.B1.rootFrac_complete",
+     "weaker statement; only rfl catches it"),
+    ("R1 replaced by a weaker level-0 statement",
+     "theorem nthRootC_complete : NthRootComplete :=\n  (_root_.Risch.B1.nthRootC_complete )",
+     "theorem nthRootC_complete : ∀ (N : ℕ) (u : Lvl 0), 0 < N → u ≠ 0 →\n    (∃ (z : Lvl 0) (c : ℚ), c ≠ 0 ∧ z ^ N = (c : Lvl 0) * u) →\n    ∃ z, nthRootC 0 N u = some z ∧ ∃ c : ℚ, c ≠ 0 ∧ z ^ N = (c : Lvl 0) * u :=\n  (_root_.Risch.B1.nthRootC_complete 0)",
+     "weaker statement; only rfl catches it"),
+    ("binder kind: R1c's z implicit",
+     "theorem Frac.pow_num_den (z : Frac K) (N : ℕ) :\n    (z ^ N).1.num = z.1.num ^ N ∧ (z ^ N).1.den = z.1.den ^ N :=\n  (_root_.Risch.B1.Frac.pow_num_den z N)",
+     "theorem Frac.pow_num_den {z : Frac K} (N : ℕ) :\n    (z ^ N).1.num = z.1.num ^ N ∧ (z ^ N).1.den = z.1.den ^ N :=\n  (_root_.Risch.B1.Frac.pow_num_den z N)",
      "only #same_binders catches it (rfl ignores binder kinds)"),
 ]
 # must still pass
