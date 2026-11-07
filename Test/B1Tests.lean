@@ -9,7 +9,10 @@ Then (stage P4) the sanity guards of P4's stage statements, Appendix G of the AD
 (namespace `Risch.B1.P4Sanity`); R1a–R1g and R1 are proved in `Risch/B1/RootComplete.lean`.
 
 Expected answers come from machine-checked facts where cited (`Test/UnknownIffControl.lean`,
-`Test/UnknownIffExample.lean`). Under the lead's condition, "no root found" is `undecided`.
+`Test/UnknownIffExample.lean`). Since the D3-branch change (ADR 0007, "D3: no root found
+answers no"), "no root found" is `no` (R2 with R1 proved); under the lead's earlier condition it
+was `undecided`. The condition's `b1Core` is kept below as the test-local `b1CoreCond`, so the
+changed answers are checked both ways.
 -/
 
 namespace Risch.Test.B1Tests
@@ -60,9 +63,23 @@ def ans {j : ℕ} : ExpLogDerivAns (Lvl j) → String
 -- spanQ-none exit: α = 1/x², ∫ = −1/x: no;  honest control α = 1/(x+1): yes 0 (z = x + 1)
 #guard ans (b1At 0 T0 1 (1 / x ^ 2)) == "no"
 #guard ans (b1At 0 T0 1 (1 / (x + 1))) == "yes 0"
--- THE CONDITION: no root found is undecided. qT4 (proved unsolvable): undecided, not no
-#guard ans (b1At 1 T1 (2 * X) (-1 / 2)) == "undecided"
-#guard ans (b1At 0 T0 1 (1 / (2 * (x + 1)))) == "undecided"
+-- THE D3-BRANCH CHANGE: no root found is `no` (R2, R1 proved). qT4 (proved unsolvable,
+-- `Test/UnknownIffExample.lean`): no; ½·log(x+1) (z = √(x+1) ∉ ℚ(x)): no.
+-- (Under the lead's condition both were `undecided`: `b1CoreCond` below.)
+#guard ans (b1At 1 T1 (2 * X) (-1 / 2)) == "no"
+#guard ans (b1At 0 T0 1 (1 / (2 * (x + 1)))) == "no"
+-- the same with η = 1 + 1/(2(x+1)): α − η = 1/(2(x+1)), N = 2, u = x + 1, no root: no
+#guard ans (b1At 0 T0 (1 + 1 / (2 * (x + 1))) (1 + 1 / (x + 1))) == "no"
+-- honest control for the no-root exit, N = 2 with a root: α = η + 1/(x+1),
+-- u = (x+1)³·(x+1)⁻¹ = (x+1)², z = x + 1: yes 1 (not no)
+#guard ans (b1At 0 T0 (1 + 1 / (2 * (x + 1))) (1 + 3 / (2 * (x + 1)))) == "yes 1"
+-- degenerate input outside the spec (checklist item 2): at a radical's log-derivative
+-- η = 1/(2x) (2η = Dx/x) the question α = η is solved by m = 1, z = 1, yet B1 alone now answers
+-- `no`. The spec (`OracleCorrectAt`, S3, R2) excludes such η by `¬ IsLogDerivRadical η`
+-- (review H-1, `R2Refute.lean`); the run asks only at regular η. The combined family answers
+-- `yes 1` here because the shipped oracle decides first.
+#guard ans (b1At 0 T0 (1 / (2 * x)) (1 / (2 * x))) == "no"
+#guard ans (combFam T0 (1 / (2 * x)) (1 / (2 * x))) == "yes 1"
 -- root sums: undecided
 #guard ans (b1At 0 T0 1 (1 / (x ^ 2 + 1))) == "undecided"
 -- not-elementary exit: over ℚ(x)(e^{x²}) with η = 1, α = e^{x²}: ∫ not elementary, no
@@ -95,12 +112,56 @@ checklist item 8): recursive `no`, non-recursive `undecided`. -/
 -- B1 decides, the shipped oracle does not (M-1's variant, m = 1/2): the combined family gives B1's
 #guard ans (expFam T1 (2 * X) X) == "undecided"
 #guard ans (combFam T1 (2 * X) X) == "no"
--- neither decides (qT4): undecided
+-- qT4: the shipped oracle does not decide; B1 decides it since the D3-branch change (no root):
+-- the combined family answers no (under the condition: undecided, neither decided)
 #guard ans (expFam T1 (2 * X) (-1 / 2)) == "undecided"
-#guard ans (combFam T1 (2 * X) (-1 / 2)) == "undecided"
+#guard ans (combFam T1 (2 * X) (-1 / 2)) == "no"
 -- both decide and agree
 #guard ans (combFam T0 1 (-1 / 2)) == "no"
 #guard ans (combFam T1 (2 * X) (2 * X)) == "yes 1"
+
+/-! ## The lead's condition, kept for comparison (test-local)
+`b1CoreCond` is `b1Core` as signed off in ADR 0007 v3 and shipped until the D3-branch change:
+the same text except that "no root found" answers `undecided`. The guards show the changed
+answers above are exactly that branch: the condition's version answers `undecided` where the
+library's answers `no`, and agrees on the honest `yes` control. -/
+def b1CoreCond {j : ℕ} (T : Tower j) (η α : Lvl j) (iη : IntOut T η) (iα : IntOut T α) :
+    ExpLogDerivAns (Lvl j) :=
+  if α = 0 then .yes 0 1 else
+  match iη with
+  | .int cη =>
+    if cη.roots ≠ [] then .undecided else
+    match iα with
+    | .no => .no
+    | .int cα =>
+      if cα.roots ≠ [] then .undecided else
+      match b1Target T cη cα with
+      | none => .no
+      | some (m, N, u) =>
+        match nthRootC j N u with
+        | some z => if z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z then .yes m z else .undecided
+        | none => .undecided
+    | .other => .undecided
+  | _ => .undecided
+
+/-- Both versions on the same integrations (level 0: `b1At 0` is `b1Core` with `b1Below 0`). -/
+def both (η α : Lvl 0) : String × String :=
+  (ans (b1Core T0 η α (integrateWith (b1Below 0) T0 η) (integrateWith (b1Below 0) T0 α)),
+   ans (b1CoreCond T0 η α (integrateWith (b1Below 0) T0 η) (integrateWith (b1Below 0) T0 α)))
+
+#guard both 1 (1 / (2 * (x + 1))) == ("no", "undecided")
+#guard both (1 + 1 / (2 * (x + 1))) (1 + 1 / (x + 1)) == ("no", "undecided")
+#guard both (1 + 1 / (2 * (x + 1))) (1 + 3 / (2 * (x + 1))) == ("yes 1", "yes 1")
+#guard both (1 / (2 * x)) (1 / (2 * x)) == ("no", "undecided")
+-- the other exits are unchanged: m ∉ ℤ, spanQ none, root sums
+#guard both 1 (-1 / 2) == ("no", "no")
+#guard both 1 (1 / x ^ 2) == ("no", "no")
+#guard both 1 (1 / (x ^ 2 + 1)) == ("undecided", "undecided")
+-- qT4 at level 1, with the same one-level-down integrations as `b1At 1`
+#guard ans (b1Core T1 (2 * X) (-1 / 2) (integrateWith (b1Below 1) T1 (2 * X))
+  (integrateWith (b1Below 1) T1 (-1 / 2))) == "no"
+#guard ans (b1CoreCond T1 (2 * X) (-1 / 2) (integrateWith (b1Below 1) T1 (2 * X))
+  (integrateWith (b1Below 1) T1 (-1 / 2))) == "undecided"
 
 end Risch.Test.B1Tests
 
