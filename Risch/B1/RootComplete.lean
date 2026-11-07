@@ -263,4 +263,43 @@ theorem base0_hbase (N : ℕ) : ∀ a : ℚ, a ≠ 0 →
   intro a ha _
   exact ⟨1, rfl, a⁻¹, trivial, inv_ne_zero ha, by simp [inv_mul_cancel₀ ha]⟩
 
+/-- **R1. Root extraction is complete** (the signed-off statement), from R1e by induction on the
+level, with R1f for the transfer. -/
+theorem nthRootC_complete : NthRootComplete := by
+  intro k
+  induction k with
+  | zero =>
+    intro N u hN hu ⟨z, c, hc, hz⟩
+    have hz' : ofL0 z ^ N = Frac.cst (c : ℚ) * ofL0 u := by
+      rw [← ofL0_pow', ← ofL0_ratCast', ← ofL0_mul', hz]
+    obtain ⟨w, hw, c', -, hc', hw'⟩ := rootFrac_complete N hN (fun _ => some 1) (fun _ => True)
+      (base0_hbase N) (ofL0 u) hu ⟨ofL0 z, c, trivial, hc, hz'⟩
+    refine ⟨toL0 w, ?_, c', hc', ?_⟩
+    · change (rootFrac N (fun _ => some 1) (ofL0 u)).map toL0 = _
+      rw [hw, Option.map_some]
+    · change ofL0 (toL0 w ^ N) = ofL0 ((c' : Lvl 0) * u)
+      rw [ofL0_mul', ofL0_ratCast']
+      exact hw'
+  | succ k ih =>
+    intro N u hN hu ⟨z, c, hc, hz⟩
+    have hz' : ofL z ^ N = Frac.cst ((c : ℚ) : Lvl k) * ofL u := by
+      rw [← ofL_pow', ← ofL_ratCast', ← ofL_mul', hz]
+    have hbase : ∀ a : Lvl k, a ≠ 0 →
+        (∃ y c, (fun c : Lvl k => ∃ q : ℚ, q ≠ 0 ∧ (q : Lvl k) = c) c ∧ c ≠ 0 ∧
+          y ^ N = c * a) →
+        ∃ y, nthRootC k N a = some y ∧ ∃ c, (fun c : Lvl k => ∃ q : ℚ, q ≠ 0 ∧ (q : Lvl k) = c) c ∧
+          c ≠ 0 ∧ y ^ N = c * a := by
+      rintro a ha ⟨y, _, ⟨q, hq, rfl⟩, -, hy⟩
+      obtain ⟨y', hy', q', hq', hy''⟩ := ih N a hN ha ⟨y, q, hq, hy⟩
+      exact ⟨y', hy', q', ⟨q', hq', rfl⟩, Rat.cast_ne_zero.mpr hq', hy''⟩
+    obtain ⟨w, hw, _, ⟨q, hq, rfl⟩, -, hw'⟩ := rootFrac_complete N hN (nthRootC k N)
+      (fun c : Lvl k => ∃ q : ℚ, q ≠ 0 ∧ (q : Lvl k) = c) hbase (ofL u) hu
+      ⟨ofL z, (c : Lvl k), ⟨c, hc, rfl⟩, Rat.cast_ne_zero.mpr hc, hz'⟩
+    refine ⟨toL w, ?_, q, hq, ?_⟩
+    · change (rootFrac N (nthRootC k N) (ofL u)).map toL = _
+      rw [hw, Option.map_some]
+    · change ofL (toL w ^ N) = ofL ((q : Lvl (k + 1)) * u)
+      rw [ofL_mul', ofL_ratCast']
+      exact hw'
+
 end Risch.B1
