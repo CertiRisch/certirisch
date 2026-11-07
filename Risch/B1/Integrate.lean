@@ -56,4 +56,34 @@ theorem integrateWith_int {orc : ElemOracleFam} {n : ℕ} {T : Tower n} {f : Lvl
   · cases h
   · cases h
 
+/-- **S1. The not-elementary exit**, for any correct oracle family one level down (generalizes the
+spike's `notElemExit`, proved there for `expFam`). **Proof adopted from the ADR 0007 review** (forked agent of the review session). -/
+theorem notElem_exit (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {j : ℕ} (T : Tower j)
+    (hreg : IsRegularTower T) (η α : Lvl j) (cη : TowerIntegralCert T η)
+    (hη : integrateWith orc T η = .int cη) (hα : integrateWith orc T α = .no) :
+    letI : Differential (Lvl j) := ⟨T.D⟩
+    ¬ IsExpLogDerivElt η α := by
+  rintro ⟨m, z, hz, hsol⟩
+  letI : Differential (Lvl j) := ⟨T.D⟩
+  let C := AlgebraicClosure ℚ
+  letI : Differential (MO C j) := ⟨MD C T⟩
+  have : CharZero (MO C j) := charZero_of_injective_algebraMap (algebraMap C (MO C j)).injective
+  have hne := runUW_no C orc hc T hreg α (integrateWith_no hα)
+  apply hne
+  let ρ : Realization T C (MO C j) :=
+    { ρ := emb C j
+      deriv := emb_D C T
+      const := MD_algC C T
+      constants := fun y hy => MO_constants C T hreg y hy
+      gen := emb_gen C j }
+  have hη' : HasElementaryIntegralAnyConstants (MO C j) (emb C j η) :=
+    (integral_holds cη (integrateWith_int hη) ρ).anyConstants
+  have hαe : emb C j α = (m : MO C j) * emb C j η + 1 * Differential.logDeriv (emb C j z) := by
+    rw [hsol, map_add, map_mul, map_div₀, map_intCast,
+      show emb C j (z′) = MD C T (emb C j z) from emb_D C T z, one_mul]
+    rfl
+  rw [hαe, ← hasElemAny_sub_logDeriv' _ 1 (emb C j z) (by
+    rw [show (1 : MO C j) = ((1 : ℚ) : MO C j) by norm_num]; exact Run.deriv_ratCast _), add_sub_cancel_right]
+  exact hasElemAny_intMul m hη'
+
 end Risch.B1
