@@ -795,6 +795,48 @@ record is in `notes/ci-runs/`.
   - The `fullsuite.sh` self-test: passed.
 - **`risch` is unchanged:** `Risch/B1/` is new code that nothing outside it uses yet.
 
+**P2 status (2026-11-07; branch `b1-headlines`).** Done, before merging to `main`; the merge's
+local CI record is in `notes/ci-runs/`.
+- **Definitions:** D5 `rischB` and D6 `rischW` are in `Risch/B1/Run.lean`, verbatim from
+  Appendix A. `risch` is unchanged: the switch (D7) is P3.
+- **Headlines:** in `Risch/B1/Headlines.lean`, all proved, no `sorry`, the standard three axioms:
+  - H-B1–H-B13, the bridge and `isRegularTower_of_rischN_unknown`, stated for `rischW` under the
+    names `rischW_*` (the signed-off texts name `rischN`, which is `rischW` by D7's definition);
+  - the route is the plan's. `rischB`'s lemmas on regular towers are `risch'`'s with `combFam` and
+    S6. H-B4 (never `unknown` on log towers) goes through `runUW_of_logBelowExp` and
+    `runUWith_logTower`, which are generic in the oracle. `rischW`'s are `rischV`'s;
+  - H-B10 is proved by `runUW_trueOracle_int_iff` with `isRegularTower_of_rischW_unknown`;
+  - 22 declarations, one per commit (rule 4).
+- **The statement check:** `Test/Adr7Statements.lean` now covers 24 signed-off texts.
+  - The 15 new copies keep the signed-off text with `rischN`; D7 is copied verbatim into the test.
+  - Each is checked against its `rischW_*` lemma by type and `#same_binders`.
+  - Its negative control gains 4 perturbations: 3 positive and 11 negative controls pass. The
+    perturbations:
+    - D7 pointed at `rischV`, a forgery that breaks every proof;
+    - H-B1 with an extra hypothesis, caught only by `rfl`;
+    - H-B9 as v1, caught only by `rfl`;
+    - the bridge's `T` made explicit, caught only by `#same_binders`.
+  - Each was checked to fail at the intended line.
+- **`check_lemma_map.py` check 3b** gains `STATEMENT_RENAMED`: in `Adr7Statements.lean`, a
+  `rischN_*` statement must cite `rischW_*`, and that lemma needs a `proved` row.
+  - It has 4 new negative controls (one a forgery) and a positive control.
+  - A stale rename is an error, so the entry must go when P3 renames the lemmas to `risch_*`.
+- **Lemma map:** RISCH-106 (D5, D6, `rischB`'s lemmas) and RISCH-107 (the headlines), both `proved`.
+- **Tests:**
+  - `Test/B1RunTests.lean`: `rischW`'s branches, 8 `#guard`s, 2 s. They cover `invalidTower` on an
+    irregular tower and the run's answers on regular ones. Two flipped guards fail.
+  - `Test/B1PathTest.lean`: Appendix C's path test on the library. `risch T4b ψ` is `unknown 1`;
+    `rischB` and `rischW` give `notElementary`. It takes 12m52s interpreted, so it is timed in
+    `scripts/run_tests.py` with a 1,800 s limit.
+- **Checks run:**
+  - `lake build`: green, 3,013 jobs.
+  - `scripts/check_axioms.sh`: passed, 5,862 declarations.
+  - `check_imports.py`: passed, 225 files.
+  - `check_lemma_map.py`: passed, 163 proved rows, 97 signed-off statements.
+  - Its self-test: 3 positive and 24 negative controls.
+  - `test_adr7_statements.py`: passed.
+  - `Test/B1Tests.lean`: passed.
+
 **Not in the timebox:**
 - **The D3-branch change** (R2's upgrade to `no`), a separate sign-off after P4.
   - With it, `H-unknown-T4` and `Test/UnknownIffExample.lean:388` flip to `notElementary`, to be
