@@ -945,6 +945,12 @@ merging to `main`; the merge's local CI record is in `notes/ci-runs/`.
     intended line; the binder-kind case only at `#same_binders`.
   - `Test/B1Tests.lean`: Appendix G's 24 guards added (64 in all), all pass; flipping the `𝔽₂`
     guard makes the file fail.
+- **Checker additions, signed off (lead, 2026-11-07):** the checker scripts joined the sign-off
+  list during P4 (`4698a99`). P4 touches two: it adds P4's 13 texts to `Test/Adr7Statements.lean`
+  (required by the exit criteria) and 6 `PERTURB` entries to `scripts/test_adr7_statements.py`. No
+  logic changes. The lead signed off both, on the condition that any conflict with P2 in these files
+  is resolved, the negative-control script re-run, and every control (P2's and P4's) confirmed to
+  fail at its intended line before the push.
 - **What P4 did not do:** R2's upgrade (D3's last branch to `no`) stays a separate sign-off. With
   R1 proved, R2's hypothesis `hR` can now be discharged by `nthRootC_complete`.
 
