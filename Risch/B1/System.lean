@@ -154,4 +154,13 @@ theorem b1_m_unique {n : ℕ} (T : Tower n) (η vη : Lvl n) (Lη : List (ℚ ×
       · exact hLη p hp)
   exact ⟨N, u, hN, hu, by rw [hη', ← sumLogs_append]; exact hNu⟩
 
+/-- The B1 family `(v_η, θ₁, …, θₙ, 1)`, split. -/
+theorem combQ_cons_snoc {n : ℕ} (c : Fin (n + 2) → ℚ) (a : Lvl n) (g : Fin n → Lvl n) :
+    combQ c (Fin.cons a (Fin.snoc g 1) : Fin (n + 2) → Lvl n) =
+      (c 0 : Lvl n) * a + combQ (fun i => c i.castSucc.succ) g + (c (Fin.last _) : Lvl n) := by
+  unfold combQ
+  rw [Fin.sum_univ_succ, Fin.sum_univ_castSucc, ← Fin.succ_last]
+  simp only [Fin.cons_zero, Fin.cons_succ, Fin.snoc_castSucc, Fin.snoc_last, mul_one]
+  ring
+
 end Risch.B1
