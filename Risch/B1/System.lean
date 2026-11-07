@@ -23,4 +23,38 @@ def denList (qs : List ℚ) : ℕ := qs.foldr (fun q acc => Nat.lcm q.den acc) 1
 def sumLogs {n : ℕ} (T : Tower n) (ls : List (ℚ × Lvl n)) : Lvl n :=
   (ls.map fun p => (p.1 : Lvl n) * (T.D p.2 / p.2)).sum
 
+theorem radical_of_sumLogs {n : ℕ} (T : Tower n) :
+    ∀ ls : List (ℚ × Lvl n), (∀ p ∈ ls, p.2 ≠ 0) →
+      ∃ (N : ℤ) (u : Lvl n), N ≠ 0 ∧ u ≠ 0 ∧ (N : Lvl n) * sumLogs T ls = T.D u / u
+  | [], _ => ⟨1, 1, one_ne_zero, one_ne_zero, by
+      simp [sumLogs, show T.D (1 : Lvl n) = 0 from T.D.map_one_eq_zero]⟩
+  | p :: ls, h => by
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    obtain ⟨N, u, hN, hu, hNu⟩ := radical_of_sumLogs T ls fun q hq => h q (List.mem_cons_of_mem _ hq)
+    have hp : p.2 ≠ 0 := h p List.mem_cons_self
+    have hden : (p.1.den : ℤ) ≠ 0 := by exact_mod_cast p.1.den_nz
+    refine ⟨N * p.1.den, p.2 ^ (p.1.num * N) * u ^ (p.1.den : ℤ), mul_ne_zero hN hden,
+      mul_ne_zero (zpow_ne_zero _ hp) (zpow_ne_zero _ hu), ?_⟩
+    have hlog : ∀ (a : Lvl n) (k : ℤ), a ≠ 0 →
+        T.D (a ^ k) / a ^ k = (k : Lvl n) * (T.D a / a) := by
+      intro a k ha
+      show Differential.logDeriv (a ^ k) = (k : Lvl n) * Differential.logDeriv a
+      rcases Int.eq_nat_or_neg k with ⟨k, rfl | rfl⟩
+      · rw [zpow_natCast, Differential.logDeriv_pow]; push_cast; ring
+      · rw [zpow_neg, zpow_natCast, Risch.Exp.OracleSpec.logDeriv_inv', Differential.logDeriv_pow]
+        push_cast; ring
+    have hmul : T.D (p.2 ^ (p.1.num * N) * u ^ (p.1.den : ℤ)) /
+        (p.2 ^ (p.1.num * N) * u ^ (p.1.den : ℤ)) =
+        T.D (p.2 ^ (p.1.num * N)) / p.2 ^ (p.1.num * N) +
+          T.D (u ^ (p.1.den : ℤ)) / u ^ (p.1.den : ℤ) :=
+      Differential.logDeriv_mul _ _ (zpow_ne_zero _ hp) (zpow_ne_zero _ hu)
+    rw [hmul, hlog _ _ hp, hlog _ _ hu, ← hNu]
+    simp only [sumLogs, List.map_cons, List.sum_cons]
+    have hq : (p.1 : Lvl n) = (p.1.num : Lvl n) / (p.1.den : Lvl n) := by
+      rw [← Rat.cast_intCast, ← Rat.cast_natCast, ← Rat.cast_div, Rat.num_div_den]
+    have hd : (p.1.den : Lvl n) ≠ 0 := by exact_mod_cast p.1.den_nz
+    rw [hq]
+    push_cast
+    field_simp
+
 end Risch.B1
