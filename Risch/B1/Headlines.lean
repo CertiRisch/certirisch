@@ -59,4 +59,21 @@ theorem rischB_unknown_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (
 
 end Model
 
+/-- **`rischB`'s totality** on regular towers. -/
+theorem rischB_ne_internal {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) :
+    rischB T f ≠ .unknown .notYetImplemented ∧ rischB T f ≠ .unknown .internalError := by
+  obtain ⟨h1, h2⟩ := runUW_total combFam combFam_correct T hreg f
+  unfold rischB
+  cases hr : runUW combFam T f with
+  | int v logs roots =>
+    simp only [runUW_int_check combFam T f v logs roots hr, ↓reduceDIte]
+    exact ⟨fun h => (nomatch h), fun h => (nomatch h)⟩
+  | no => exact ⟨fun h => (nomatch h), fun h => (nomatch h)⟩
+  | undecided qs =>
+    have hne := (runUW_undecided (AlgebraicClosure ℚ) combFam combFam_correct T hreg f qs hr).1
+    simp only [ne_eq, hne, not_false_eq_true, ↓reduceDIte]
+    exact ⟨fun h => (nomatch h), fun h => (nomatch h)⟩
+  | internalError => exact absurd hr h1
+  | notYetImplemented => exact absurd hr h2
+
 end Risch.B1
