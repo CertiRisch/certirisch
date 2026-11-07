@@ -16,6 +16,8 @@
 # 4. Appends a "## Run" section to notes/ci-runs/<sha>.md in the checkout this script lives in:
 #    commit, date, per-step status and time, log paths, and whether other sessions were busy.
 #
+# One run at a time per $CI_LOCAL_DIR (flock on its `lock`); a second run waits.
+#
 # Exits 0 when every step passed, 1 when a step failed, 2 on a setup error.
 #
 # Environment:
@@ -52,6 +54,15 @@ total=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) * 1024 ))
 cap=$(mem_bytes "$MEM") || die "bad CI_LOCAL_MEM=$MEM"
 [ "$cap" -le $(( total - 16 * 1024 ** 3 )) ] || die "CI_LOCAL_MEM=$MEM leaves under 16 GB of MemTotal"
 
+# one run at a time per work directory (the default one is shared by every session on this
+# machine): a second run waits for the first
+mkdir -p "$BASE" || die "cannot create $BASE"
+exec 9>"$BASE/lock"
+if ! flock -n 9; then
+  echo "ci_local: another run holds $BASE/lock; waiting" >&2
+  flock 9
+fi
+TREE=$(git -C "$REPO" rev-parse "$SHA^{tree}")
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 RUN="$BASE/runs/${SHA:0:12}-$STAMP"
 OUT="$RUN/out"
@@ -129,6 +140,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "## Run $start_iso: $result"
     echo
     echo "- Commit: \`$SHA\` ($(git -C "$REPO" log -1 --format='%s' "$SHA" | cut -c1-100))"
+    echo "- Tree: \`$TREE\` (a commit with this tree has the same sources)"
     echo "- Started $start_iso, wall time $hms ($secs s, container only)"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$COLD" = 1 ] && echo "none (cold)" || echo "kept ($BASE/cache)"); out of memory: $oom"
     echo "- Busy: $busy"

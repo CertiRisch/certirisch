@@ -69,6 +69,22 @@ workflow '      - name: one
           echo two
           echo still two'
 expect pass 0 '^## Run .*: passed$'
+expect pass-names-tree 0 "^- Tree: \`$(git rev-parse "$(mkcommit)^{tree}")\`"
+
+# two runs at once in one work directory: the second waits until the first is done
+workflow '      - name: slow
+        run: sleep 8'
+sha=$(mkcommit)
+s0=$(date +%s)
+scripts/ci_local.sh "$sha" >"$T/lock1.out" 2>&1 &
+p1=$!
+sleep 2
+scripts/ci_local.sh "$sha" >"$T/lock2.out" 2>&1
+wait "$p1"
+el=$(( $(date +%s) - s0 ))
+if [ "$el" -ge 16 ] && grep -q "waiting" "$T/lock2.out"; then echo "ok   lock (two 8 s runs took $el s)"
+else echo "FAIL lock: two 8 s runs took $el s ($T/lock2.out)"; fails=$((fails + 1)); fi
+rm -f "$T/records/$sha.md"
 
 # --- negative controls
 workflow '      - name: liar
