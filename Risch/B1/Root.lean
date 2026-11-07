@@ -50,4 +50,10 @@ def nthRootC : (k : ℕ) → ℕ → Lvl k → Option (Lvl k)
   | 0, N, u => (rootFrac N (fun _ => some 1) (ofL0 u)).map toL0
   | k + 1, N, u => (rootFrac N (nthRootC k N) (ofL u)).map toL
 
+/-- **R1. Root extraction is complete** (statement for sign-off; its proof is the gate for R2). -/
+def NthRootComplete : Prop :=
+  ∀ (k N : ℕ) (u : Lvl k), 0 < N → u ≠ 0 →
+    (∃ (z : Lvl k) (c : ℚ), c ≠ 0 ∧ z ^ N = (c : Lvl k) * u) →
+    ∃ z, nthRootC k N u = some z ∧ ∃ c : ℚ, c ≠ 0 ∧ z ^ N = (c : Lvl k) * u
+
 end Risch.B1
