@@ -22,6 +22,8 @@ python3 scripts/check_lemma_map.py  # every `proved` lemma-map row names audited
 python3 scripts/extract_subagent_report.py <agent-…jsonl> --compare <note>  # sub-agent report copy (rule 10)
 scripts/fullsuite.sh                # full local suite (JOBS=N for the parallel test phase)
 python3 scripts/run_tests.py        # just the Test/*.lean files: parallel, then timing-sensitive ones
+scripts/ci_local.sh <commit>        # local CI, the merge gate: ci.yml's steps + kernel examples in Podman; record in notes/ci-runs/
+scripts/ci_local/docs_only.sh A B   # is A..B documentation-only (no local-CI record needed)?
 ```
 
 Every `.lean` file under `Risch/` must be imported (directly or transitively)
@@ -111,15 +113,40 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     PID, and only processes this session started: this is a personal
     machine that also runs the owner's workloads (Ollama, Lean jobs), and
     a loose pattern has already matched this session's own shell twice.
-12. **CI is checked, not waited for.** After pushing to `main`, note the
-    CI run ID (`gh run list --branch main --limit 3`) and continue with
-    the next task immediately. Check pending runs with `gh` at the next
-    natural stop point (a sign-off, or the end of a task). If a run
-    failed, stop and report it before anything else; otherwise list the
-    results in the report. Documentation-only pushes start no run
-    (`.github/workflows/ci.yml`, `paths`). The read-only token cannot use
-    `gh run watch` (HTTP 403 on annotations); use
-    `gh run view <id> --json status,conclusion`.
+12. **Local CI gates `main`; GitHub CI runs only by hand.** (Policy:
+    `notes/ci-local.md` §5, signed off 2026-11-07.)
+    - Before pushing to `main`, run `scripts/ci_local.sh HEAD` in the
+      detached merge worktree, on the exact merge result. Push only if it
+      passes, together with a follow-up commit that adds its record
+      `notes/ci-runs/<sha>.md` and nothing else. That record commit is
+      documentation-only and needs no record of its own. A record also
+      covers a later commit with an identical tree (the record names the
+      tree).
+    - Documentation-only changes need no record:
+      `scripts/ci_local/docs_only.sh origin/main HEAD` must print
+      `docs-only`. Documentation is `notes/**`, `bibliography/**` and
+      root-level `*.md`, except files a check reads; today that is only
+      `notes/lemma-map.md` (`READ_BY_CHECKS` in that script; ADRs in
+      `notes/decisions/` are not read).
+    - A run takes about an hour, and only one runs at a time on this
+      machine (the script waits on a lock). Start it in the background,
+      continue with other work, and read the record at the next natural
+      stop point.
+    - A FAILED or ERROR record blocks the push: stop and report it before
+      anything else. One exception: if the record says `Busy: yes` and
+      only a timing-sensitive step failed (array timing, the 300 s
+      certificate budgets), re-run once on a quiet machine, and keep both
+      records.
+    - GitHub CI (`ci.yml`, `workflow_dispatch` only) runs before every
+      release tag, and weekly once the Education minutes are active. The
+      lead dispatches it: sessions' tokens are read-only. Check a run with
+      `gh run view <id> --json status,conclusion`, not `gh run watch`
+      (HTTP 403). If GitHub CI fails where the local record passed, the
+      tag waits until the cause is understood and reported.
+    - After any change to `scripts/ci_local*` or `ci.yml`, run
+      `scripts/test_ci_local.sh` and `scripts/test_docs_only.sh`. After a
+      change to the image, the build or the step emulation, also re-run
+      both `scripts/ci_local/make_negctl.sh` controls; each must FAIL.
 13. **One session per checkout.** Several sessions work on this machine at
     once, and a branch switch in a shared checkout silently redirects
     another session's commits (2026-11-05). So:
