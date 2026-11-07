@@ -102,4 +102,12 @@ theorem b1_system {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (η α vη vα
   push_cast
   ring
 
+/-- `D` of a ℚ-combination of the `θᵢ` is a ℚ-combination of log-derivatives of the `ρᵢ`. -/
+theorem D_combQ_theta_eq_sumLogs {n : ℕ} (T : Tower n) (r : Fin n → ℚ) :
+    T.D (combQ r T.theta) = sumLogs T (List.ofFn fun i => (r i, T.rad i)) := by
+  rw [D_combQ]
+  simp only [combQ, sumLogs, List.map_ofFn, List.sum_ofFn, Function.comp_def]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Tower.D_theta, (Tower.rad_spec T i).2, mul_div_assoc, div_self (Tower.rad_spec T i).1, mul_one]
+
 end Risch.B1
