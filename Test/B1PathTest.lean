@@ -4,9 +4,10 @@ import Risch
 # ADR 0007 P2: the end-to-end path test on the library (`#guard`, timed)
 
 The end-to-end path test of ADR 0007 (Appendix C, `T4b`) on the library's `rischW`, now computed
-rather than drafted: the shipped `risch` answers `unknown` with one cited question; `rischW` (the
-run with the combined family, D4c) answers `notElementary`. The branch controls of `rischW` are
-`Test/B1RunTests.lean`.
+rather than drafted: the pre-switch algorithm `rischV` answers `unknown` with one cited question;
+`rischB` (the run with the combined family, D4c), `rischW` and, since the switch (P3), `risch`
+answer `notElementary`. This is ADR 0007's recorded `unknown → notElementary` change (not a rule 14
+flip). The branch controls of `rischW` are `Test/B1RunTests.lean`.
 -/
 
 namespace Risch.B1.PathTest
@@ -34,10 +35,12 @@ def res {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
   | .invalidTower _ => "invalidTower"
 
 /-! ## The path test (ADR 0007 Appendix C) on the library -/
--- the shipped algorithm: unknown, one cited question
-#guard res (risch T4b ψ) == "unknown 1"
+-- the pre-switch algorithm: unknown, one cited question
+#guard res (rischV T4b ψ) == "unknown 1"
 -- the run with the combined family, and the switched algorithm: notElementary
 #guard res (rischB T4b ψ) == "notElementary"
 #guard res (rischW T4b ψ) == "notElementary"
+-- the library's `risch` since the switch (P3; it was `unknown 1` before)
+#guard res (risch T4b ψ) == "notElementary"
 
 end Risch.B1.PathTest
