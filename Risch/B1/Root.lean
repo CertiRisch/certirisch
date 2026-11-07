@@ -44,4 +44,10 @@ def rootFrac (N : ℕ) (base : K → Option K) (u : Frac K) : Option (Frac K) :=
   | some rd, some rn, some s => some (Frac.cst s * ofP rn / ofP rd)
   | _, _, _ => none
 
+/-- **D1.** Root extraction up to a rational constant in `Lvl k`: some `z` with `z^N = c·u`,
+`c ∈ ℚ*`, or `none`. At level 0 the leading coefficient is in `ℚ` and is absorbed by `c`. -/
+def nthRootC : (k : ℕ) → ℕ → Lvl k → Option (Lvl k)
+  | 0, N, u => (rootFrac N (fun _ => some 1) (ofL0 u)).map toL0
+  | k + 1, N, u => (rootFrac N (nthRootC k N) (ofL u)).map toL
+
 end Risch.B1
