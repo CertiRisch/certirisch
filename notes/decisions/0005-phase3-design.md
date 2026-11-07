@@ -477,7 +477,7 @@ instances. Local `letI` instances inside proofs are approved (D2).
 | S10 | `Step n` (`log u` with a proof `u ≠ 0`, or `exp b`; `u, b : Lvl n`); `Tower : ℕ → Type` (`base`, `snoc T s`); `Tower.IsLogTower` | `log x`; `exp(x²)`; `log log x`; **`log 0` rejected by construction**; `logX.IsLogTower` by `trivial`, **`¬ gauss.IsLogTower`** |
 | S11 | `Frac K` (reduced `RatFn K`, a subtype), `Lvl n`, `Lvl.up`, `Lvl.x`, `Lvl.t`, `Lvl.gens`; `Model n` (iterated `RatFunc`), `toModel : Lvl n ≃+* Model n`; `Tower.D` | `x′ = 1`; `(log x)′ = 1/x`; `(exp(x²))′ = 2x·exp(x²)`; `(log log x)′ = 1/(x log x)`; **`(log x)′ ≠ 0`**; **`1/2 ≠ 2/4` cannot occur (reduced)**; `toModel` commutes with `D` on random tests; `Lvl (n+1) = Frac (Lvl n)` and its `Field` instance hold by `rfl` (**`Lvl (n+1) = Lvl n` by `rfl` is rejected**). P2 must also provide `CharZero (Lvl n)` (instance search does not find it) and a `ratCast` passed to `Function.Injective.field` that agrees with `toModel` (review L-3) |
 | S12 | `Realization T C L` (D2, with the P0 fields; no independence field) | exists for regular towers (`exists_realization`); generators independent over `C` on regular towers (`Realization.algebraicIndependent`); two realizations of `log x` are isomorphic; **over `C` algebraic over `ℚ`, a realization forces regularity** (`isRegularTower_of_realization`; so `log x, log(x²)` has none over `AlgebraicClosure ℚ`; exercises the `constants` field); **over `C = AlgebraicClosure (RatFunc ℚ)`, the irregular `log x, log(x²)` has a realization (`t₂ − 2t₁ ↦ X`), so regularity must be a hypothesis** (review H-1, L-4; replaces the false `√2` test and the weak "`t` not sent to a constant" test) |
-| S13 | `IsRegularTower T` (every `a : Lvl n` with `T.D a = 0` is rational); `TowerRelation T` (a new constant, with proofs); `checkTower` (P7; landed as ADR 0006 D3, A5) | `log x`, `log log x` regular; **`log x`, `log(x²)`: `t₂ − 2t₁` is a new constant**; **`exp(log x)`: `t₂/x` is a new constant**; **`log(exp x)` irregular** |
+| S13 | `IsRegularTower T` (every `a : Lvl n` with `T.D a = 0` is rational); `TowerRelation T` (a new constant, with proofs); `checkTower` (P7) | `log x`, `log log x` regular; **`log x`, `log(x²)`: `t₂ − 2t₁` is a new constant**; **`exp(log x)`: `t₂/x` is a new constant**; **`log(exp x)` irregular** |
 | S14 | `TowerIntegralCert T f` (`v`, rational logs `(cᵢ, uᵢ)`, root sums), `checkTowerIntegral` | `∫ 1/(x log x)`; `∫ exp(x)·(1 + x)`; **wrong `v` rejected**; **the "`c = 0` hack" rejected**: a log term `(0, u)` or `(c, 0)` (both contribute 0, since `logDeriv 0 = 0`) is refused, so every displayed term means what it shows (review L-5). Checker soundness needs no regularity (D5) |
 | S15 | `RootSum n` (`R : Poly ℚ`, `S : Poly (Lvl n)` in `z`, evidence) and `RootSum.eval` (sum over the roots of `R` in `C`, with multiplicity) | *Revised by S22 after the P1b review (M-3).* Soundness tests: `∫ 1/(x(t² − 2))` accepted; **wrong integrand, perturbed `B`, perturbed `g` rejected**; forgeries **F1** (junk in `z`-degree ≥ `deg R`), **F2** (`B = 0`), **F3** (`e = 0`), **F4** (`R` with a trailing zero) rejected; `S` not invertible mod `R` is covered by `B ≠ 0`. *Moved to completeness tests* (P5/P13, not checker soundness): an `R` with a root that is not a residue; non-squarefree `R` (the checker accepts it; soundness counts multiplicity). Superseded: "`R = 0` rejected" is now `lc R ≠ 0` |
 | S16 | **Not signed off** (review M-2). P0 placeholder: `NonElemCert n T f` (`residue`, `rde`, `down` to the prefix tower), `checkNonElem`, soundness with `IsRegularTower T`. Redesign in task P7.5, with its own sign-off | `exp(x²)` (Gaussian, agrees with H6c); `1/log x`; `exp(x)/x`; **`¬∫ log(log x)`**, where (5.13) fails in `ℚ(x)(log x)` (needs a node above level 0); **the certificate tree for an integrable `f` cannot check** (mutation tests) |
@@ -487,6 +487,8 @@ instances. Local `letI` instances inside proofs are approved (D2).
 | S20 | **Signed off 2026-10-31** (`ITower`, `valid`, `scaled`; `toTower` now has a body, review 2 M-2). The integer tower descriptor `ITower n` (steps `log(un/ud)`, `exp(bn/bd)` over `IPoly n`), `valid` (`un, ud, bd` nonzero by `nonzero`), the noncomputable meaning `ITower.toTower : ITower n → Tower n` (total; junk `log 1` on invalid steps); `ITower.scaled` (`σ` and `δ` on `IExpr`, computed from integer data only, review H-2) with `scaled_spec` (`σ ≠ 0`, `δ = σ·D`) | **kernel-decided:** `log x`: `σ = x`, `δ t = 1`, **`δ t ≠ 0`**; Gaussian `δ θ = 2xθ`; `log log x`: `δ s = 1`; **kernel timing of `checkDerivK` measured** (P1b review revisions) |
 | S21 | **Signed off 2026-10-31.** `FExpr n` (readable integrand), `denote`, `numDen`, `wellDefined`, invariant `denote_numDen` | **kernel-decided:** `1/(x − 2)` well defined (review M-1), **`1/(x − x)` not** |
 | S22 | **`ident`, `nonzero` signed off 2026-10-31; `checkDerivK`, `checkRootK` and their statements signed off on the lead's conditions, met 2026-10-31; the rest not signed off.** Each checker is defined as `(…Parts …).all id`, and every conjunct has a forgery that only it stops (`Test/KroneckerCheckers.lean`; `scripts/mutation_checkers.py`). `ident` (own bounds); `nonzero` at `ident`'s base (review M-1, exact); `checkDerivK` (no separate `nonzero fd`, L-4); `powerSums`, `RootSumK`, `checkRootK` **with body** and the four side conditions (H-1); `RootSumK.traceLvl` defined from `R` and `S` only (trace from `Lvl n[z]/(R)` of `z·DS·S⁻¹`, `Ring.inverse`) (M-2); `RootSumK.eval`; end-to-end theorems `checkDerivK_sound(_real)` (any `C`, L-1), `checkRootK_sound(_real)`. *Not for sign-off yet* (no bodies, M-4): `Packed`, `decodeIntegral`, `checkTowerIntegralK` and its theorem. Internal lemmas: `ident_sound` (at `toMv`), `nonzero_iff`, `IExpr.denote_ne_zero`, `denote_numDen` | **kernel-decided positive controls** (M-4): `∫ 1/x = t`, `= t + 1`; Gaussian `∫ 2xθ = θ`, `∫ (2x²+1)θ = xθ`; `∫ −1/(x−2)² = 1/(x−2)`; root sum `∫ 1/(x(t²−2))`. **Kernel-decided negative controls:** `∫ 1/x = 2t`, `1/(x − x)`, `∫ θ = θ` on Gaussian; root sum: wrong integrand, perturbed `B`, perturbed `g`, **forgeries F1–F4**; `x = 2` rejected (bounds matter); `nonzero` rejects `[0,0,0]` and `x·x − x²` |
+
+*Note (ADR 0006, 2026-11-06):* S13's `checkTower` (P7) landed as ADR 0006 D3 (A5).
 
 *After review 2:* the computable part of S18–S22 is library code,
 `Risch/Certificate/Kronecker.lean`, tested by `Test/KroneckerCheckers.lean` (all
@@ -576,10 +578,12 @@ theorem risch_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
     ∀ r, risch T f ≠ .unknown r
 
 -- P7, separate milestone (Q3)
--- Superseded (ADR 0006 A5, 2026-11-06): S6, S7; this text kept as S6b via `TowerCheck.toOption`
 theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
     checkTower T = none ↔ IsRegularTower T
 ```
+
+*Note (ADR 0006 A5, 2026-11-06):* `checkTower_eq_none_iff` above is superseded by S6, S7; its
+text is kept as S6b via `TowerCheck.toOption`.
 
 How to read them:
 - **Degenerate integer towers (P1b review 2, L-1).** `ITower.valid` checks
@@ -702,7 +706,7 @@ ends with:
 | P4 | Hermite reduction in `k(t)` (Thm 5.3.1): spec, executable, agreement | P2 | proved; tests on `ℚ(x)(log x)` | ~900 | 3–5 |
 | P5 | Rothstein–Trager in `k(t)`, Thm 2.4.1 (task 12), root-sum evidence (D5, S15); residue criterion Thm 5.6.1, Lemmas 5.6.1–5.6.2, Thm 5.7.1 | P4 | proved; S15 tests | ~1,800 | 6–9 |
 | P6 | Linear algebra over `ℚ` with certificates (rank/inconsistency vectors); ConstantSystem (Lemma 7.1.2) | P2 | proved; tests | ~700 | 2–4 |
-| P7 | *Done in ADR 0006 Part A (2026-11-06).* *After the exit (Q3).* Structure-theorem check: Thm 9.3.1 (via 9.2.1 / Kähler, or direct), Cor. 9.3.1, `checkTower` (D4, S13); converses of H2a/H2b (Thms 5.1.1–5.1.2) | P3, P6 | proved; S13 tests | ~2,000 | 8–14 |
+| P7 | *After the exit (Q3).* Structure-theorem check: Thm 9.3.1 (via 9.2.1 / Kähler, or direct), Cor. 9.3.1, `checkTower` (D4, S13); converses of H2a/H2b (Thms 5.1.1–5.1.2) | P3, P6 | proved; S13 tests | ~2,000 | 8–14 |
 | P7.5 | **Redesign the negative certificate tree (S16), before P8** (review M-2). Node kinds for: (a) RDE and parametric-RDE non-existence in `k`, including PolyRischDECancelPrim's recursive `RischDE(b, lc(c))` (p.212) and NoCancel2's hand-back; (b) limited-integration non-existence, e.g. IntegratePrimitive's (5.13) failure (p.158); (c) negative answers of recognition oracles inside degree bounds (RdeBoundDegreePrim, ParamRdeBoundDegreePrim, pp.198, 228); coefficients in `k`, with ConstantSystem (pp.224–225) only as the last step; every node tied to `f` by its evidence (normal denominator, bound, SPDE data with Bézout evidence, ADR 0003 §6). Sanity test above level 0: `¬∫ log(log x)`. **Also (M-1 decision):** the `unknown` evidence, a checked reduction chain from `f` to the cited parametric-log-derivative instance, reusing the reduction nodes, with `risch_unknown_sound` elaborated. The task must produce an implementation estimate for this chain; if disproportionate, report (fallback: the per-example caveat). **Also (review P2–P3 I-4):** state and prove that `HasElementaryIntegralAnyConstants` is invariant under a differential `C`-isomorphism, the lemma that carries negative claims through `Realization.equivModel` | P0 | design written; statements elaborated; estimate; **its own sign-off** | — | 2–3 (design only) |
 | P8 | RDE, shared stages: weak normalization, normal denominator, SPDE, NoCancel1/2, base-case bound (Thms 6.1.1–6.1.2, 6.4.1, Lemma 6.5.1, Cor. 6.3.1). Before the first negative claim is transferred: the invariance of `HasElementaryIntegralAnyConstants` under a differential `C`-isomorphism (review P2–P3 I-4; designed in P7.5) | P4, P6 | proved; tests over `ℚ(x)` | ~1,800 | 6–9 |
 | P9 | Parametric RDE, limited integration (Thm/Cor. 7.2.1, LinearConstraints, ParSPDE), primitive cancellation, primitive bounds (Lemmas 6.3.2–6.3.3); CancelPrim (G3) | P8 | proved; tests | ~2,200 | 8–12 |
@@ -712,6 +716,8 @@ ends with:
 | P13 | Corpus: exp/log smoke set (SymPy's `risch` tests, Bronstein's examples), with licences recorded; run through the practical tool (P14 + checker), completeness measured and logged | P12, P14 | runs; results logged | ~400 | 1–2 |
 | P14 | **Fast producer (unverified):** integration on integer flat data (`IPoly n`) with fraction-free gcds (pseudo-remainders, content and primitive part) instead of nested-field arithmetic; emits certificates for the P12 checkers; in the corpus executable. Not part of any proof obligation | P12 | corpus runs; every answer checked | ~2,500 | 4–8 |
 | R1 | *Research, not an exit item:* close G1. Step 1 (lead, 2026-10-30): a literature search on the parametric logarithmic derivative problem since Bronstein, starting from `sources/` (Raab–Singer, Du–Gao–Li–Li), reporting what is there before proposing anything. Options from Bronstein alone: (a) prove Ex. 7.1's generalized Lemma 7.3.1 and the recursive completion (p.253); (b) prove Bronstein's p.255 claim and use Cor. 9.3.1 | P11 | either totality on class B, or a documented obstruction | ? | 6–20+ |
+
+*Note (2026-11-06):* P7 is done in ADR 0006 Part A (A5).
 
 ## Estimates
 
@@ -8553,7 +8559,6 @@ structure TowerRelation {n : ℕ} (T : Tower n) where
   not_rat : ∀ q : ℚ, a ≠ (q : Lvl n)
 
 /-- P7 (separate milestone, Q3): the Cor. 9.3.1 check. -/
--- Superseded (ADR 0006 A5, 2026-11-06): `checkTower : (T : Tower n) → TowerCheck T`
 def checkTower {n : ℕ} (T : Tower n) : Option (TowerRelation T) := sorry
 
 /-- The generators `x, t₁, …, tₙ` of the top level. -/
@@ -8757,7 +8762,6 @@ theorem risch_correct_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower)
     risch_ne_unknown_of_logTower T hT hreg f⟩
 
 /-- P7: the tower check is sound and complete (Cor. 9.3.1). -/
--- Superseded (ADR 0006 A5, 2026-11-06): S6, S7; this text kept as S6b via `TowerCheck.toOption`
 theorem checkTower_eq_none_iff {n : ℕ} (T : Tower n) :
     checkTower T = none ↔ IsRegularTower T := sorry
 
@@ -8815,6 +8819,10 @@ end Tests
 
 end Risch.P0
 ```
+
+*Note (ADR 0006 A5, 2026-11-06):* in the file above, `checkTower` is superseded by
+`checkTower : (T : Tower n) → TowerCheck T`, and `checkTower_eq_none_iff` by S6, S7 (its text
+kept as S6b via `TowerCheck.toOption`).
 
 ## Appendix B: S18–S22 meanings and statements (`~/scratch/p2k3/FlatK3.lean`, the part after the P0 file)
 
