@@ -22,6 +22,31 @@ open Risch Risch.Exp CompPoly CPolynomial
 
 variable {K : Type} [Field K] [DecidableEq K]
 
+omit [DecidableEq K] in
+/-- The coefficient of `X^(m + (N−1)d)` in `r^N − t^N`, for monic `r`, `t` of degree `d` that
+agree above degree `m`, is `N` times the coefficient of `X^m` in `r − t`. -/
+theorem pow_sub_pow_coeff (r t : Polynomial K) (hr : r.Monic) (ht : t.Monic) {d m N : ℕ}
+    (hrd : r.natDegree = d) (htd : t.natDegree = d) (hm : (r - t).natDegree ≤ m) :
+    (r ^ N - t ^ N).coeff (m + (N - 1) * d) = (r - t).coeff m * N := by
+  have hterm : ∀ j ∈ Finset.range N, (r ^ j * t ^ (N - 1 - j)).Monic ∧
+      (r ^ j * t ^ (N - 1 - j)).natDegree = (N - 1) * d := by
+    intro j hj
+    have hj' := Finset.mem_range.mp hj
+    refine ⟨(hr.pow j).mul (ht.pow _), ?_⟩
+    rw [(hr.pow j).natDegree_mul (ht.pow _), hr.natDegree_pow, ht.natDegree_pow, hrd, htd,
+      ← add_mul]
+    congr 1
+    omega
+  rw [← geom_sum₂_mul r t N, mul_comm,
+    Polynomial.coeff_mul_add_eq_of_natDegree_le hm
+      (Polynomial.natDegree_sum_le_of_forall_le _ _ fun j hj => (hterm j hj).2.le)]
+  congr 1
+  rw [Polynomial.finsetSum_coeff, Finset.sum_congr rfl (g := fun _ => (1 : K)), Finset.sum_const,
+    Finset.card_range, nsmul_eq_mul, mul_one]
+  intro j hj
+  rw [← (hterm j hj).2]
+  exact (hterm j hj).1.coeff_natDegree
+
 /-- `monicRoot`'s fold step. -/
 def mrStep (N d : ℕ) (p r : Poly K) (i : ℕ) : Poly K :=
   r + C ((p - r ^ N).coeff (N * d - (i + 1)) / (N : K)) * X ^ (d - (i + 1))
@@ -34,11 +59,86 @@ theorem monicRoot_eq (N : ℕ) (p : Poly K) : monicRoot N p =
         (X ^ (p.natDegree / N)))
     else none := rfl
 
+/-- The fold invariant: after `i` steps the coefficients of degree `≥ d − i` are `r`'s and the
+others vanish. -/
+theorem monicRoot_fold_inv [CharZero K] {N : ℕ} (hN : 0 < N) (r : Poly K) (hr : r.monic = true)
+    (i : ℕ) (hi : i ≤ r.natDegree) (k : ℕ) :
+    ((List.range i).foldl (mrStep N r.natDegree (r ^ N)) (X ^ r.natDegree)).toPoly.coeff k =
+      if r.natDegree - i ≤ k then r.toPoly.coeff k else 0 := by
+  have hR : r.toPoly.Monic := (monic_toPoly_iff r).mp hr
+  set d := r.natDegree with hd
+  have hdR : r.toPoly.natDegree = d := (natDegree_toPoly r).symm
+  induction i generalizing k with
+  | zero =>
+    rw [List.range_zero, List.foldl_nil, toPoly_pow, X_toPoly, Polynomial.coeff_X_pow]
+    simp only [Nat.sub_zero]
+    by_cases hk : k = d
+    · subst hk; rw [ite_eq_left rfl, ite_eq_left le_rfl, ← hdR, hR.coeff_natDegree]
+    · rw [ite_eq_right hk]
+      split_ifs with h
+      · exact (Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)).symm
+      · rfl
+  | succ i ih =>
+    have ih' := fun k => ih k (by omega)
+    set T := (List.range i).foldl (mrStep N d (r ^ N)) (X ^ d) with hT
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, ← hT]
+    -- `T` is monic of degree `d`, and agrees with `r` above `m = d − (i+1)`
+    set m := d - (i + 1) with hm
+    have hTd : T.toPoly.natDegree = d := by
+      apply Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
+      · rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+        intro k hk
+        rw [ih', ite_eq_left (by omega)]
+        exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+      · rw [ih', ite_eq_left (by omega), ← hdR, hR.coeff_natDegree]; exact one_ne_zero
+    have hTm : T.toPoly.Monic := by
+      rw [Polynomial.Monic, Polynomial.leadingCoeff, hTd, ih', ite_eq_left (by omega), ← hdR,
+        hR.coeff_natDegree]
+    have hRT : (r.toPoly - T.toPoly).natDegree ≤ m := by
+      rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+      intro k hk
+      rw [Polynomial.coeff_sub, ih', ite_eq_left (by omega), sub_self]
+    have hc := pow_sub_pow_coeff (N := N) _ _ hR hTm hdR hTd hRT
+    have hcm : (r.toPoly - T.toPoly).coeff m = r.toPoly.coeff m := by
+      rw [Polynomial.coeff_sub, ih' m, ite_eq_right (by omega), sub_zero]
+    rw [hcm] at hc
+    have hidx : N * d - (i + 1) = m + (N - 1) * d := by
+      obtain ⟨N', rfl⟩ : ∃ N', N = N' + 1 := ⟨N - 1, by omega⟩
+      rw [add_mul, one_mul, Nat.add_sub_cancel]
+      omega
+    have hNK : (N : K) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    rw [mrStep, toPoly_add, toPoly_mul, C_toPoly, toPoly_pow, X_toPoly, Polynomial.coeff_add,
+      Polynomial.coeff_C_mul_X_pow, coeff_toPoly, toPoly_sub, toPoly_pow, toPoly_pow, hidx, hc,
+      mul_div_cancel_right₀ _ hNK, ih']
+    by_cases hk : k = m
+    · subst hk; rw [ite_eq_right (by omega), ite_eq_left rfl, ite_eq_left le_rfl, zero_add]
+    · rw [ite_eq_right hk, add_zero]
+      split_ifs <;> first | rfl | omega
+
+/-- After `d` steps the fold is `r`. -/
+theorem monicRoot_fold [CharZero K] {N : ℕ} (hN : 0 < N) (r : Poly K) (hr : r.monic = true) :
+    (List.range r.natDegree).foldl (mrStep N r.natDegree (r ^ N)) (X ^ r.natDegree) = r := by
+  apply toPoly_injective
+  ext k
+  rw [monicRoot_fold_inv hN r hr _ le_rfl, ite_eq_left (by omega)]
+
 /-- **R1a. `monicRoot` is sound**: its answer is an `N`-th root (it is checked, `r^N = p`). -/
 theorem monicRoot_spec {N : ℕ} {p r : Poly K} (h : monicRoot N p = some r) : r ^ N = p := by
   rw [monicRoot_eq] at h
   split_ifs at h with h1 h2 h3
   cases h
   exact h3
+
+/-- **R1b. `monicRoot` is complete** in characteristic 0: the `N`-th power of a monic polynomial
+gives back that polynomial. (`0 < N` and monicity are needed: `monicRoot 0 _ = none`, and a
+non-monic power is refused; both are `#guard`ed below.) -/
+theorem monicRoot_complete [CharZero K] (N : ℕ) (hN : 0 < N) (r : Poly K) (hr : r.monic = true) :
+    monicRoot N (r ^ N) = some r := by
+  have hdeg : (r ^ N).natDegree = N * r.natDegree := by
+    rw [natDegree_toPoly, natDegree_toPoly, toPoly_pow,
+      ((monic_toPoly_iff r).mp hr).natDegree_pow]
+  have hdiv : N * r.natDegree / N = r.natDegree := Nat.mul_div_cancel_left _ hN
+  rw [monicRoot_eq, hdeg, hdiv, ite_eq_right (by omega), ite_eq_right (by simp), monicRoot_fold hN r hr,
+    ite_eq_left rfl]
 
 end Risch.B1
