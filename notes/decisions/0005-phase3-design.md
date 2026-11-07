@@ -4612,6 +4612,11 @@ theorem risch_unknown_local_iff {C L : Type u} [Field C] [IsAlgClosed C] [CharZe
     HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good
 ```
 
+*Amended (ADR 0006, gating review I-1, signed off by the lead 2026-11-07):* both statements above
+drop `(hreg : IsRegularTower T)`. Since ADR 0006's switch an `unknown` answer implies regularity
+(H2), so the hypothesis is redundant. The text above is kept as signed off; the current texts are
+in `Risch/Structure/Switch.lean`, checked by `Test/Adr6Statements.lean`.
+
 The same statements also hold for any correct oracle, as `runUWith_local_imp` and
 `runUWith_local_iff`; the tests use them with oracles that leave the question undecided.
 

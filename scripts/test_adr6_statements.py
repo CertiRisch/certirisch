@@ -55,6 +55,10 @@ PERTURB = [
      "theorem rischV_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :",
      "theorem rischV_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) (hX : True) :",
      "weaker statement; only rfl catches it"),
+    ("I-1: hreg put back into the local iff",
+     "(T : Tower n) (hT : T.IsLogBelowExp)\n    (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])",
+     "(T : Tower n) (hT : T.IsLogBelowExp)\n    (hreg : IsRegularTower T) (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])",
+     "the pre-I-1 text, weaker; only rfl catches it (the proof term is also ill-typed)"),
     ("C1 hypothesis .failed", "(hc : checkTower T = .regular) (f : Lvl n)\n    (C : Type u)",
      "(hc : checkTower T = .failed) (f : Lvl n)\n    (C : Type u)", "a different hypothesis"),
 ]
