@@ -1,6 +1,7 @@
 import Risch.B1.Root
 import Risch.B1.Integrate
 import Risch.B1.System
+import Risch.B1.Core
 import Risch.Certificate.Checker
 import Risch.Certificate.Kronecker
 import Risch.DifferentialAlgebra.Basic
