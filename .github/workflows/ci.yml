@@ -73,23 +73,15 @@ jobs:
           chmod +x scripts/fullsuite.sh scripts/test_fullsuite.sh
           ./scripts/test_fullsuite.sh
 
+      - name: Test runner self-test (scripts/run_tests.py, which runs the next step)
+        run: python3 scripts/test_run_tests.py
+
       - name: Test files
-        run: |
-          shopt -s nullglob
-          files=(Test/*.lean)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "error: no Test/*.lean files found" >&2
-            exit 1
-          fi
-          for f in "${files[@]}"; do
-            echo "== $f"
-            if [ "$f" = Test/CorpusCertificates.lean ] || [ "$f" = Test/ManyLogsCertificates.lean ]; then
-              # task-11 budget: 5 min total per generated certificate file
-              timeout 300 lake env lean "$f"
-            else
-              lake env lean "$f"
-            fi
-          done
+        # scripts/run_tests.py: the correctness files in parallel (`--jobs auto`: CPUs and memory
+        # from the cgroup), then the timing-sensitive files (its TIMED table, with their limits,
+        # including the task-11 budget of 300 s per generated certificate file) one at a time.
+        # Test/Kernel/ is skipped: this runner has too little memory (local CI runs it separately).
+        run: python3 scripts/run_tests.py --jobs auto --no-kernel --log "${CI_LOCAL_OUT:-.lake}/run_tests.tsv"
 
       - name: Set.Iic mutation check (ElementaryTower indexing)
         run: python3 scripts/mutation_iic.py
