@@ -161,4 +161,13 @@ theorem rischW_correct {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lv
       (rischW T f).Holds ρ :=
   ⟨exists_realization T hreg C, fun _ _ _ _ ρ => rischW_sound T f ρ⟩
 
+/-- **H-B7** (C1 `risch_correct_of_check`, text unchanged). -/
+theorem rischW_correct_of_check {n : ℕ} (T : Tower n) (hc : checkTower T = .regular) (f : Lvl n)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (Realization T C L)) ∧
+    ∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (ρ : Realization T C L),
+      (rischW T f).Holds ρ :=
+  rischW_correct T ((checkTower_regular_iff T).mp hc) f C
+
 end Risch.B1
