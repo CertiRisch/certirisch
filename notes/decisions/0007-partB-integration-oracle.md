@@ -1,12 +1,10 @@
 # ADR 0007: Part B, option B1: answering the cited questions by integrating one level down
 
 **Date:** 2026-11-07
-**Status:** **draft v3, for sign-off**, after the review of v1
+**Status:** **signed off (lead, 2026-11-07), draft v3** (`94078c4`), after the review of v1
 (`notes/reviews/2026-11-07-adr7.md`) and the targeted re-review of v2
-(`notes/reviews/2026-11-07-adr7-v2.md`: no High or Medium findings). For sign-off:
-- the definitions D1–D7, with D4c, the combined family, new in v2;
-- the statements S1–S7 and H-B1–H-B13;
-- R1 and R2, as a separate item. R2 is proved from R1 in v3.
+(`notes/reviews/2026-11-07-adr7-v2.md`: no High or Medium findings). What is signed off, and the
+condition that holds: "Sign-off", below. Next: the proof plan (a proposal, at the end).
 - **The Lean draft:** `~/scratch/adr7/Draft.lean` (Appendix A, verbatim).
 - **Its tests:** `DraftTests.lean` (Appendix B) and the path test `DraftPathTest.lean` (Appendix C).
 - **The native recursion test:** Appendix D.
@@ -35,6 +33,50 @@
 | I-1: adopt the R2 proof | adopted (attribution below): **R2 now depends only on R1**. The D3-branch change stays a separate sign-off, gated on R1 |
 | I-2: run-level monotonicity may be provable | a follow-up |
 | I-3: two failure-site rows cite still-unproved H-B1, H-B2 | known; in the proof plan |
+
+## Sign-off (lead, 2026-11-07)
+
+Recorded on draft v3 (`partB-adr` at `94078c4`; Lean text: Appendix A).
+
+1. **Definitions:** D1–D7 (`monicRoot`, `rootFrac`, `nthRootC`; `IntOut`, `integrateWith`;
+   `logProd`, `denList`, `b1Target`, `b1Core`; `b1At`, `b1Fam`, `b1Below`; `rischB`, `rischW`, and
+   `risch := rischW`, in the draft `rischN`) **and D4c, `combFam`**.
+2. **Statements:** the lead's instruction says "the 23 statements (S1–S7, R1–R2, H-B1–H-B13 as
+   listed)". **The list names 22:**
+   - S1–S7: `notElem_exit`, `b1Target_none`, `b1Core_correct`, `b1Fam_correct`, `b1At_undecided`,
+     `combFam_correct`, `combFam_decides`;
+   - R1 `NthRootComplete` (a `Prop`-valued definition) and R2 `noRoot_no`;
+   - H-B1–H-B13: `rischN_sound`, `rischN_ne_internal`, `rischN_unknown_sound`,
+     `rischN_ne_unknown_of_logTower`, `rischN_correct_logTower`, `rischN_correct`,
+     `rischN_correct_of_check`, `rischN_correct_logTower_of_check`, `rischN_cited_undecided`
+     (H-B9, changed text), `rischN_unknown_iff`, `rischN_unknown_local_imp`,
+     `rischN_unknown_local_iff`, `rischN_eq_rischB`.
+   - **Proof status:**
+     - R2 is proved, from R1 alone.
+     - S1–S5, H-B9 and H-B13 are proved by proofs adopted from the reviews (attribution in
+       "Statements").
+     - S6, S7, H-B11 and H-B12 are proved.
+     - **Unproved:** H-B1–H-B8, H-B10 and R1.
+   - **To confirm (lead):** the count of 23 does not match the list. The statement check
+     (Appendix E) has 24 entries: the 22 less R1 (a definition, not checked there), plus three
+     proved helper lemmas:
+     - the bridge `rischN_unknown_runUW`;
+     - `combFam_undecided`;
+     - `isRegularTower_of_rischN_unknown`.
+
+     Recorded here as **signed off: the 22 named; the three helpers pending the lead's word**.
+     They are proved, so their texts matter only as documentation.
+3. **The oracle switch to `combFam`**, with its completed fate table ("Statements": headline
+   fates, the tests and kernel theorems, the lemma-map rows).
+4. **The condition holds.** "No root found" and a failed final check answer `undecided` until
+   root-extraction completeness (R1) is proved. The D3 upgrade to `no` (R2's use) is a **later,
+   gated sign-off**.
+5. **Follow-ups recorded** ("Follow-ups"):
+   - combining inside the recursion (A3);
+   - run-level monotonicity (I-2);
+   - the binder check for `Test/Adr6Statements.lean` (L-2);
+   - the prose fixes at the switch (L-3);
+   - also: the D3-branch change, and pinning the corpus towers.
 
 **Inputs:**
 - ADR 0006 "Part B" (the options, the spike plan and its exit criteria);
@@ -691,6 +733,50 @@ stage proofs (S1–S5) took about 210 lines, against row 1's 600–1,000.
   adopted proofs. The report and its resolutions are in `notes/reviews/2026-11-07-adr7-v2.md`.
   - **No High or Medium findings.** Four Low (L-1–L-4) and three informational (I-1–I-3).
   - Resolved in v3, or recorded as follow-ups (above).
+
+## Proposal: the B1 proof plan (for the lead's decision; not started)
+
+A timebox in four stages, each on its own branch in its own worktree, with each merge to `main` through
+the local-CI gate (rule 12). **At each stage's limit, stop and report** whatever state it is in.
+
+**What the evidence says about size.**
+- The headlines H-B1–H-B8 and H-B10 are a mechanical port. `main` proves the same texts for
+  `risch'` (`Risch/P11b/Spec/Headlines.lean:46–116`, about 80 lines) and `rischV`
+  (`Risch/Structure/Statements.lean:388–451`).
+  - Each is one generic run theorem (`runUW_sound`, `runUW_no`, `runUW_undecided`, `runUW_total`,
+    `runUW_int_check`, `runUW_trueOracle_int_iff`) applied to `expFam` with `expFam_correct_all`.
+  - For B1 the family is `combFam`, with S6 (proved).
+- **R1 is the risk:** a new proof about `nthRootC`'s three layers (`monicRoot`, `rootFrac`, the
+  recursion over levels), with no template in the repo.
+
+| stage | content | exit criteria | timebox |
+|---|---|---|---|
+| **P1. Library port** (no behaviour change) | D1–D4c, S1–S7, R2 and the helpers into `Risch/B1/*.lean`, verbatim from Appendix A (rule 4: one definition or theorem per commit); `Test/B1Tests.lean` (Appendix B); `Test/Adr7Statements.lean` (Appendix E, with `#same_binders`) and its negative-control script; lemma-map rows | `lake build` green; `scripts/check_axioms.sh` clean (standard three); `check_imports.py`, `check_lemma_map.py` pass; the statement check and its negative control pass; the tests pass; **`risch` unchanged** (no corpus or test answer changes) | 1 working day |
+| **P2. The headlines for `rischW`** (no switch yet) | `rischB`, `rischW` in the library; H-B1–H-B8 and H-B10 proved for `rischW` by the `risch'`/`rischV` route with `combFam`; H-B9, H-B11–H-B13 moved from the draft | every H-B statement proved, standard axioms; the statement check compares each to its signed-off text, with binders; no `sorry` | 1 working day |
+| **P3. The switch** | `risch := rischW`; `Switch.lean`'s theorems re-pointed (H-B9's changed text); `risch_eq_risch'` replaced by `risch_eq_rischB`, `risch_eq_rischP11a` retired; `Test/ExitStatements.lean` and the `risch`-dependent tests (the fate table) run on the new `risch`; lemma-map RISCH-78, -79, -89; the prose (L-3); the corpus results with the recorded flip | local CI passes (kernel exit theorems within their memory cap; the full suite); corpus: only `H-unknown-T4b` changes (`unknown → notElementary`), no `integral`/`notElementary` flip (**rule 14: stop and report before committing any such flip**); `README`/`PLAN` updated | 1 working day, plus the CI run |
+| **P4. R1, root extraction complete** | `NthRootComplete` for `nthRootC`: unique reduced form (`RatFn.IsReduced`), monic `N`-th roots in `Poly K` through `toPoly`/Mathlib `Polynomial` (uniqueness of monic roots in characteristic 0), induction on the level for the leading coefficient | R1 proved, standard axioms, in `Risch/B1/`; **or**, at the limit, a report: which layer is done, which lemma blocks, and a revised estimate | **3 working days, hard limit** |
+
+**Stop-and-ask conditions, in every stage:**
+- a signed-off definition or statement needs any change;
+- a test's expected answer changes outside the recorded flip;
+- an `integral`/`notElementary` flip (rule 14);
+- a proof needs an axiom beyond the standard three;
+- the kernel exit theorems exceed their memory cap after the switch.
+
+**Not in the timebox:**
+- **The D3-branch change** (R2's upgrade to `no`), a separate sign-off after P4.
+  - With it, `H-unknown-T4` and `Test/UnknownIffExample.lean:388` flip to `notElementary`, to be
+    recorded under rule 14.
+- **The follow-ups:** A3, I-2, L-2 for `Adr6Statements` (could join P1, since it shares the statement
+  check's tooling), and pinning the corpus towers.
+- **`CC_9_3_1`.**
+
+**Order:**
+- P1, P2, P3 in sequence.
+- P4 depends only on P1, so it can run after P1 in parallel with P2–P3 if the lead prefers. That
+  needs a second session.
+- Total: about 6 working days, plus CI runs. A calendar guess, not a commitment (ADR 0006
+  "Calibration").
 
 ## Appendix A: the Lean draft (`~/scratch/adr7/Draft.lean`, verbatim; v3)
 
