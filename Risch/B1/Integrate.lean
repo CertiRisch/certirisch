@@ -28,4 +28,13 @@ def integrateWith (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (f : Lvl n) : In
   | .no => .no
   | _ => .other
 
+theorem hasElemAny_intMul {F : Type} [Field F] [Differential F] (m : ℤ) {f : F}
+    (h : HasElementaryIntegralAnyConstants F f) :
+    HasElementaryIntegralAnyConstants F ((m : F) * f) := by
+  obtain ⟨L, i₁, i₂, i₃, i₄, hT, g, hg⟩ := h
+  refine ⟨L, i₁, i₂, i₃, i₄, hT, (m : L) * g, ?_⟩
+  have hm : ((m : ℤ) : L)′ = 0 := by
+    rw [← zsmul_one, map_zsmul, Derivation.map_one_eq_zero, smul_zero]
+  rw [Derivation.leibniz, hg, hm, smul_zero, add_zero, smul_eq_mul, map_mul, map_intCast]
+
 end Risch.B1
