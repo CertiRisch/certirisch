@@ -252,4 +252,15 @@ theorem ofL0_mul' (a b : Lvl 0) : ofL0 (a * b) = ofL0 a * ofL0 b := rfl
 theorem ofL0_pow' (a : Lvl 0) (N : ℕ) : ofL0 (a ^ N) = ofL0 a ^ N := rfl
 theorem ofL0_ratCast' (q : ℚ) : ofL0 ((q : Lvl 0)) = Frac.cst q := rfl
 
+/-- **R1g. Level 0's `base` discharges R1e's `hbase`** (proved). `NthRootComplete` asks for a root
+of `c·u` for **some** `c ∈ ℚ*`, so at level 0 (`K = ℚ`) the leading coefficient `a` is absorbed by
+the constant: `y = 1`, `c = a⁻¹`. No `N`-th root in `ℚ` is ever extracted, at any level: at level
+`k+1` the constants are again arbitrary nonzero rationals, handled by the level-`k` call. -/
+theorem base0_hbase (N : ℕ) : ∀ a : ℚ, a ≠ 0 →
+    (∃ (y c : ℚ), (fun _ => True) c ∧ c ≠ 0 ∧ y ^ N = c * a) →
+    ∃ y, (fun _ => some 1 : ℚ → Option ℚ) a = some y ∧
+      ∃ c : ℚ, (fun _ => True) c ∧ c ≠ 0 ∧ y ^ N = c * a := by
+  intro a ha _
+  exact ⟨1, rfl, a⁻¹, trivial, inv_ne_zero ha, by simp [inv_mul_cancel₀ ha]⟩
+
 end Risch.B1
