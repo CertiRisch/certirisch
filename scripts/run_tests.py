@@ -42,6 +42,7 @@ TIMED = {
     "Test/LocalIffPositive.lean": 1800,      # P11a review M-1/L-2: two runs on ∫ e^{bM} (~16 min)
     "Test/P11bCheckpoint.lean": 600,         # P11b checkpoint: log over exp end to end (~145 s, 4.5 GB)
     "Test/P11bMixed.lean": 900,              # P11b: the run on mixed towers, incl. ∫ xˣ (~375 s; P14 M2)
+    "Test/B1PathTest.lean": 1800,            # ADR 0007 P2: the path test, risch/rischB/rischW on T4b (~13 min)
     "Test/Kernel/ExitExamples.lean": 600,    # Phase 3 exit: risch in the kernel (~85 s, 13 GB peak)
 }
 

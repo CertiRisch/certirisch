@@ -1,7 +1,7 @@
 """Negative control for Test/Adr7Statements.lean (run: python3 scripts/test_adr7_statements.py).
 
 `Test/Adr7Statements.lean` copies ADR 0007's signed-off statements (stage P1: S1–S7's ported part
-and R2) verbatim and proves each by the repository lemma of the same name, plus a
+and R2; stage P2: H-B1–H-B13 and the helpers on `rischN`) verbatim and proves each by the repository lemma of the same name, plus a
 `type_of% … = type_of% … := rfl` comparison and `#same_binders` (binder count, kinds and names).
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
 **fail** to compile, and the honest copies must pass. Among the honest copies is the binder-kind
@@ -54,6 +54,23 @@ PERTURB = [
      "a different statement"),
     ("binder kind: b1Target_none's T implicit", KIND_A, KIND_B,
      "only #same_binders catches it (rfl ignores binder kinds)"),
+    # stage P2 (the headlines on `rischN`)
+    ("forgery: D7 pointed at the shipped algorithm rischV",
+     "def rischN {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f := rischW T f",
+     "def rischN {n : ℕ} (T : Tower n) (f : Lvl n) : RischResult T f := rischV T f",
+     "every headline copy then names a different algorithm"),
+    ("H-B1 extra hypothesis",
+     "theorem rischN_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) :\n    (rischN T f).Holds ρ :=",
+     "theorem rischN_sound {n : ℕ} (T : Tower n) (f : Lvl n) (ρ : Realization T C L) (hX : (1 : ℕ) = 1) :\n    (rischN T f).Holds ρ :=",
+     "weaker statement; only rfl catches it"),
+    ("H-B9 as v1 (the b1At conjunct only)",
+     "        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided ∧\n      b1At q.j (T.prefix q.j (by have := q.hj; omega))\n        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided :=\n  (_root_.Risch.B1.rischW_cited_undecided T f qs hne h)",
+     "        ((T.prefix q.j (by have := q.hj; omega)).D q.b) q.α = .undecided :=\n  fun q hq => (_root_.Risch.B1.rischW_cited_undecided T f qs hne h q hq).1",
+     "weaker statement; only rfl catches it"),
+    ("binder kind: the bridge's T explicit",
+     "theorem rischN_unknown_runUW {n : ℕ} {T : Tower n} {f",
+     "theorem rischN_unknown_runUW {n : ℕ} (T : Tower n) {f",
+     "only #same_binders catches it"),
 ]
 # must still pass
 HONEST = [

@@ -24,7 +24,9 @@ the control removes one, so no headline error masks its own):
 14–19. signed-off statements (check 3b): a statement's lemma with no row, or only a `todo` row;
     a statement citing no lemma; a forgery citing a covered lemma of another name; a statement
     citing two same-named lemmas; a stale exemption. A second positive control shows P11b's two
-    exemptions are honoured.
+    exemptions are honoured. The rename (ADR 0007 P2): a `rischN_*` statement citing the old name,
+    or a covered lemma of an unrelated name (forgery), or a renamed lemma with no `proved` row, and
+    a stale rename are rejected; a third positive control shows an honest rename passes.
 
 Warning controls (exit 0, warning printed): a `todo` row whose planned name exists; a `todo` row
 whose planned name's final component exists in another namespace. And no warning for a `todo`
@@ -58,7 +60,8 @@ AUDIT = """'Risch.good' depends on axioms: [propext, Classical.choice, Quot.soun
 'Risch.Sub.sub_ex' depends on axioms: [propext]
 'Risch.Ns.twin' depends on axioms: [propext]
 'Risch.Alt.twin' depends on axioms: [propext]
-audited 15 declarations
+'Risch.rischW_good' depends on axioms: [propext]
+audited 16 declarations
 """
 
 EXAMPLES = {
@@ -117,6 +120,9 @@ BAD = {
 # Signed-off statements files (check 3b). The default fixture's one statement cites
 # `Risch.risch_sound`, which HL names, so the controls above are not affected by it.
 STMT_OK = "namespace Risch.Test.X\n\ntheorem risch_sound : True := (_root_.Risch.risch_sound)\n\nend Risch.Test.X\n"
+# The rename (check 3b, STATEMENT_RENAMED): a `rischN_*` statement of Adr7Statements.lean cites `rischW_*`.
+RW_ROW = "| S-6 | x | y | `Risch.rischW_good` | `proved` |\n"
+STMT_RENAME_OK = "theorem rischN_good : True := (_root_.Risch.rischW_good)\n"
 # name -> (map body after HEAD, statements file name, its text, expected message)
 STMT_BAD = {
     "statement lemma without row": (
@@ -141,6 +147,21 @@ STMT_BAD = {
         "cites more than one repository lemma"),
     "stale exemption": (
         HL + HLX, "P11bStatements.lean", STMT_OK, "matches no statement (stale)"),
+    # the rename (ADR 0007 P2): `rischN_*` texts must cite `rischW_*`
+    "renamed statement cites the old name": (
+        HL + HLX + RW_ROW, "Adr7Statements.lean",
+        "theorem rischN_good : True := (_root_.Risch.rischN_good)\n",
+        "signed-off statement `rischN_good` cites no repository lemma"),
+    # forgery: a renamed statement proved by a covered lemma of an unrelated name
+    "renamed statement cites a covered lemma of another name": (
+        HL + HLX + RW_ROW, "Adr7Statements.lean",
+        "theorem rischN_good : True := (_root_.Risch.risch_sound)\n",
+        "signed-off statement `rischN_good` cites no repository lemma"),
+    "renamed lemma without a proved row": (
+        HL + HLX, "Adr7Statements.lean", STMT_RENAME_OK,
+        "its lemma `Risch.rischW_good` has no `proved` row"),
+    "stale rename": (
+        HL + HLX, "Adr7Statements.lean", STMT_OK, "matches no statement (stale)"),
 }
 # The exemptions are honoured: P11b's two exempt statements, with nothing else missing.
 STMT_EXEMPT_OK = (STMT_OK + "theorem paramExpX_eq : True := rfl\n"
@@ -216,6 +237,16 @@ def main():
         if code != 0 or "(2 exempt)" not in out:
             print("FAIL positive control: the exemptions are not honoured:\n" + out)
             fail = 1
+        sd = d / "S-rename"
+        sd.mkdir()
+        (sd / "Adr7Statements.lean").write_text(STMT_RENAME_OK, encoding="utf-8")
+        p = d / "rename.md"
+        p.write_text(GOOD + RW_ROW, encoding="utf-8")
+        code, out = run(["--map", str(p), "--audit", str(audit), "--examples-dir", str(ex),
+                         "--statements", str(sd / "Adr7Statements.lean")])
+        if code != 0 or "error" in out:
+            print("FAIL positive control: the rename is not honoured:\n" + out)
+            fail = 1
         for name, (row, msg) in WARN.items():
             p = d / "warn.md"
             p.write_text(GOOD + row, encoding="utf-8")
@@ -231,7 +262,7 @@ def main():
         shutil.rmtree(d)
     if fail:
         sys.exit(1)
-    print(f"check_lemma_map.py self-test passed (2 positive, {len(BAD) + len(STMT_BAD)} "
+    print(f"check_lemma_map.py self-test passed (3 positive, {len(BAD) + len(STMT_BAD)} "
           "negative controls, "
           f"{len(WARN)} warning controls, repository map passes)")
 
