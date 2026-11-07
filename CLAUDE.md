@@ -61,6 +61,10 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    soon as it has commits (backup), not only after merging.
    Creating the task's branch (in its own worktree, rule 13) is the first
    action of every task, before any edit.
+   Commit with explicit paths (`git commit -- <paths>`); never
+   `git commit -a`. Why: twice in one task (2026-11-07) a commit swept in
+   unrelated changes, once through `-a` and once through files already staged
+   by `git checkout <rev> -- <paths>`.
 8. Scratch files go in ~/scratch, not /tmp (/tmp is a tmpfs on the main
    machine too, so it counts against memory). This is a personal machine
    that also runs the owner's workloads (Ollama, Lean jobs): memory limits
@@ -203,6 +207,13 @@ before creating or changing** any of these:
   cite a chosen question while every statement still holds.
 - **ADR 0006's definitions D1–D4** in `Risch/Structure/Check.lean` (D4 as
   amended at the switch, 2026-11-06).
+- **Checker scripts (the trust base)**: `scripts/check_lemma_map.py`, the
+  statement checks (`Test/*Statements.lean` and their negative-control scripts),
+  `scripts/check_axioms.sh`, and the CI scripts (`scripts/ci_local.sh`,
+  `scripts/ci_local/`, `scripts/fullsuite.sh`, `scripts/run_tests.py`). Propose
+  any change to their logic for sign-off before merging, as for a definition
+  (lead, 2026-11-07). Why: they decide what counts as checked, so a weakened
+  checker passes everything silently.
 
 When proposing a definition, also give **sanity tests** that would fail if it
 were vacuous or trivial: for example, `X′ = 1` in `K(X)`, `c′ = 0` for
