@@ -10,6 +10,7 @@ condition that holds: "Sign-off", below. Next: the proof plan (a proposal, at th
 - **The native recursion test:** Appendix D.
 - **The statement check and its negative control:** Appendix E.
 - **H-1's negative control:** `R2Refute.lean`, Appendix F.
+- **P4's stage statements (for sign-off):** Appendix G; the section "P4: the stage statements of R1's proof".
 - **Branch:** `partB-adr`, on `main` at `ea2eae0` (Part A, `bc84cd1`; I-1, `2564c47`).
 
 **v2 at a glance** (each item: the review finding and where it is resolved):
@@ -808,6 +809,91 @@ record is in `notes/ci-runs/`.
   needs a second session.
 - Total: about 6 working days, plus CI runs. A calendar guess, not a commitment (ADR 0006
   "Calibration").
+
+## P4: the stage statements of R1's proof (for sign-off before P4 starts)
+
+The lead's addition to the plan: before P4 starts, its stage statements (the intermediate lemmas of
+R1's proof) go to the lead for sign-off as Lean statements, as was done for the 9.3.1 timebox.
+- **The Lean file:** `~/scratch/p4/P4Stages.lean`, Appendix G, verbatim.
+- **Its status:** compiles against `main` (the library is the same as at `e2e64e5`, as checked
+  with `git diff`).
+  - 0 errors.
+  - Exactly 6 `sorry`s: R1a–R1e and R1.
+  - All 18 `#guard`s pass.
+- **R1 itself:** `NthRootComplete` (`Risch/B1/Root.lean:54`) is already signed off and does not
+  change. P4 proves it as `Risch.B1.nthRootC_complete`, the name planned in RISCH-105.
+
+**The stages** follow the three layers of `nthRootC` (`Risch/B1/Root.lean:25–51`).
+
+| stage | statement (Appendix G) | what it says | timebox (inside P4's 3-day hard limit) |
+|---|---|---|---|
+| R1a | `monicRoot_spec` | `monicRoot`'s answer is an `N`-th root. It checks `r^N = p`, so the proof unfolds the final `if`. | 0.25 day |
+| R1b | `monicRoot_complete` | In characteristic 0, with `0 < N` and `r` monic, `monicRoot N (r^N) = some r`. The proof is by induction on the fold: after step `i`, the top `i+1` coefficients agree with `r`'s. This goes through `toPoly`, Mathlib's `Polynomial`, natDegree/coeff of powers, and the coefficient of `X^(Nd−i−1)` in `p − rᵢ^N` being `N·a_{d−i−1}`. | **1.25 days. The main risk.** |
+| R1c | `Frac.pow_num_den` | The reduced form of `z^N` is `num^N/den^N`: `gcd(a,b) = 1 ⇒ gcd(a^N,b^N) = 1`, a monic den stays monic, and reduced representatives are unique (`Frac.toRF_injective`). | 0.25 day |
+| R1d | `Frac.cst_mul_num_den` | For `c ≠ 0`, the reduced form of `c·u` is `(c·num)/den`, by the same uniqueness. | 0.25 day (with R1c) |
+| R1e | `rootFrac_complete` | `rootFrac` is complete **relative to its `base`**, for allowed constants given by a predicate `A`. Write `z = a/b` reduced. Then R1c and R1d give `c·num(u) = a^N` and `den(u) = b^N`. So `base` handles `lc(num u)`, and R1b handles `C lc⁻¹ · num u = (a/lc a)^N` and `den u = b^N`. | 0.5 day |
+| R1f | `ofL_*'`, `ofL0_*'` | The level step: `ofL` and `ofL0` are the identity. **Already proved by `rfl`**, so these are not placeholders. | done |
+| R1 | `nthRootC_complete : NthRootComplete` | Induction on the level, using R1e and R1f. Level 0 takes `base = fun _ => some 1` and `A = True`, with `c := a⁻¹`. Level `k+1` takes `base = nthRootC k N` and `A c := ∃ q : ℚ, q ≠ 0 ∧ (q : Lvl k) = c`; the induction hypothesis is exactly `hbase`. | 0.5 day |
+
+Total: 3.0 days, which is the hard limit with no slack. **If R1b is not done by the end of day 2,
+stop and report**: what is proved, which lemma blocks, and a revised estimate. This is the plan's
+exit at the limit, brought forward.
+
+**R1e's statement is true as written.** I checked it against `rootFrac`'s body:
+- **The answer:** it is `Frac.cst s · ofP rn / ofP rd`, so its `N`-th power is
+  `cst (s^N) · (C lc⁻¹·num)/den = cst (c′·lc) · (num/lc)/den = cst c′ · u`.
+- **The constant:** `c′` is `base`'s constant, so `A c′` comes straight from `hbase`. `A` needs no
+  closure property, and the statement asks for none.
+- **The level step:** at level `k+1`, an `A`-constant is the cast of a nonzero rational. R1f's
+  `ofL_ratCast'` turns `Frac.cst (q : Lvl k)` into `(q : Lvl (k+1))`, which is exactly
+  `NthRootComplete`'s form.
+
+**Exit criteria for P4** (unchanged from the plan, made specific):
+- **The proofs:** R1a–R1e and R1 are proved in `Risch/B1/` with these texts.
+  - R1f moves over as it is.
+  - One theorem per commit (rule 4).
+- **Axioms:** `scripts/check_axioms.sh` reports the standard three only.
+- **The statement check:** each signed-off text is added to `Test/Adr7Statements.lean`, checked by
+  type and `#same_binders`.
+- **The lemma map:** RISCH-105 goes to `proved`.
+- **The sanity guards:** Appendix G's guards move into `Test/B1Tests.lean`.
+- **The merge:** through the local-CI gate (rule 12).
+- **What P4 does not do:** R2's upgrade (D3's last branch to `no`) is not part of P4. It stays a
+  separate sign-off.
+
+**The stop trigger (lead):**
+- **When it fires:** the proof shows that root extraction is incomplete as defined, for example a
+  counterexample to R1b or R1e.
+- **What to do:** stop and report. Do not change `nthRootC`, `rootFrac`, `monicRoot` or
+  `NthRootComplete`.
+- **What else counts as a definition change:** changing a stage statement. That too needs the
+  lead's sign-off.
+
+**Checklist items that apply to the stage statements:**
+- **Degenerate settings (item 2), each backed by a `#guard`.** Each hypothesis is shown to be
+  needed:
+  - `N = 0` gives `none` (R1b's `0 < N`).
+  - A non-monic power gives `none` (R1b's `hr`).
+  - Over `𝔽₂`, `monicRoot 2 ((X+1)^2) = none`, because `(X+1)^2 = X^2+1` there and the top-down step
+    divides by `N = 0`. This shows R1b's `CharZero` is needed.
+  - `u = 0` gives `none` (R1e's `hu`).
+  - A `base` that finds nothing makes `rootFrac` give `none` on `4z²` (R1e's `hbase`).
+  - Repeated factors: `monicRoot 2 (((X+1)^2(X−3))^2)` finds the root.
+- **Honest-input controls (item 3).** Each of these is found:
+  - the monic squares and cubes;
+  - `4z²` at level 0;
+  - `3·t²·(x+1)²` and `2·t²` at level 1, through the recursion.
+- **Negative controls.** None of these is found:
+  - `X²+1`;
+  - `z` itself at level 0;
+  - `x·t²` at level 1, since `x` is not a rational multiple of a square.
+- **R1c and R1d** each have a positive guard and a negative one, which checks a wrong exponent or a
+  wrong numerator.
+- **The harness is checked too.** Flipping the `𝔽₂` guard to expect `some (X+1)` makes the file
+  fail ("did not evaluate to `true`").
+- **The other checklist items** (the rule 9c table, path coverage, the failure-site table) concern
+  the algorithm's stages. They were run on draft v3 and are unaffected: P4 adds proofs about
+  existing definitions and no new stage.
 
 ## Appendix A: the Lean draft (`~/scratch/adr7/Draft.lean`, verbatim; v3)
 
@@ -2590,4 +2676,128 @@ theorem v1_text_implies_v2 (H : NoRootNoStmt) : type_of% @noRoot_no := by
 
 #print axioms v1_text_implies_v2
 end Risch.B1.R2Refute
+````
+
+## Appendix G: P4's stage statements (`~/scratch/p4/P4Stages.lean`, verbatim)
+
+Compiled against `main`'s library with `lake env lean`: no errors, 6 `sorry` warnings (R1a–R1e, R1), every `#guard` passes.
+
+````lean
+import Risch
+
+/-!
+# ADR 0007, P4: the stage statements of R1's proof (for sign-off before P4 starts)
+
+R1 (`NthRootComplete`, signed off): if `c·u` is an `N`-th power in `Lvl k` for some `c ∈ ℚ*`,
+`nthRootC` finds an `N`-th root of some `c′·u`. The proof follows `nthRootC`'s three layers:
+
+* **monic roots in `Poly K`** (R1a, R1b): `monicRoot` computes the coefficients top-down
+  (the coefficient of `X^(Nd−i−1)` in `p − rᵢ^N` is `N·a_{d−i−1}` once the top `i+1` coefficients
+  are right), so it finds the monic root whenever one exists, in characteristic 0;
+* **reduced forms in `Frac K`** (R1c, R1d): the reduced form of `z^N` is `num^N/den^N`, and that of
+  `c·u` is `(c·num)/den`, since reduced representatives are unique (`Frac.toRF_injective`);
+* **`rootFrac`** (R1e): complete **relative to its `base`**. If `base` finds an `N`-th root of
+  `c′·lc` whenever some allowed `c·lc` is an `N`-th power, then `rootFrac` finds one of `c′·u`
+  whenever some allowed `c·u` is an `N`-th power. The allowed constants are a predicate `A`;
+  `rootFrac`'s answer uses `base`'s constant directly, so `A` needs no closure property;
+* **the level step** (R1f): `ofL`/`ofL0` are the identity, so products, powers and rational casts
+  transfer by `rfl` (proved below, not placeholders);
+* **R1** by induction on the level: level 0 with `base = fun _ => some 1` and `A = fun _ => True`;
+  level `k+1` with `base = nthRootC k N` and `A c := ∃ q : ℚ, q ≠ 0 ∧ (q : Lvl k) = c`, where the
+  induction hypothesis gives `hbase`.
+
+**P4's stop trigger (lead):** if the proof shows root extraction is incomplete as defined, stop and
+report; the definition does not change.
+-/
+
+namespace Risch.B1
+
+open Risch Risch.Exp Risch.Run Risch.P11b CompPoly.CPolynomial
+open scoped Differential
+
+section Stages
+
+variable {K : Type} [Field K] [DecidableEq K]
+
+/-- **R1a. `monicRoot` is sound**: its answer is an `N`-th root (it is checked, `r^N = p`). -/
+theorem monicRoot_spec {N : ℕ} {p r : Poly K} (h : monicRoot N p = some r) : r ^ N = p := sorry
+
+/-- **R1b. `monicRoot` is complete** in characteristic 0: the `N`-th power of a monic polynomial
+gives back that polynomial. (`0 < N` and monicity are needed: `monicRoot 0 _ = none`, and a
+non-monic power is refused; both are `#guard`ed below.) -/
+theorem monicRoot_complete [CharZero K] (N : ℕ) (hN : 0 < N) (r : Poly K) (hr : r.monic = true) :
+    monicRoot N (r ^ N) = some r := sorry
+
+/-- **R1c. The reduced form of a power** is the power of the reduced form. -/
+theorem Frac.pow_num_den (z : Frac K) (N : ℕ) :
+    (z ^ N).1.num = z.1.num ^ N ∧ (z ^ N).1.den = z.1.den ^ N := sorry
+
+/-- **R1d. The reduced form of a nonzero constant multiple** scales the numerator only. -/
+theorem Frac.cst_mul_num_den {c : K} (hc : c ≠ 0) (u : Frac K) :
+    (Frac.cst c * u).1.num = C c * u.1.num ∧ (Frac.cst c * u).1.den = u.1.den := sorry
+
+/-- **R1e. `rootFrac` is complete relative to its `base`**, for allowed constants `A`. -/
+theorem rootFrac_complete [CharZero K] (N : ℕ) (hN : 0 < N) (base : K → Option K) (A : K → Prop)
+    (hbase : ∀ a : K, a ≠ 0 → (∃ y c, A c ∧ c ≠ 0 ∧ y ^ N = c * a) →
+      ∃ y, base a = some y ∧ ∃ c, A c ∧ c ≠ 0 ∧ y ^ N = c * a)
+    (u : Frac K) (hu : u ≠ 0)
+    (h : ∃ (z : Frac K) (c : K), A c ∧ c ≠ 0 ∧ z ^ N = Frac.cst c * u) :
+    ∃ z, rootFrac N base u = some z ∧ ∃ c, A c ∧ c ≠ 0 ∧ z ^ N = Frac.cst c * u := sorry
+
+end Stages
+
+/-- **R1f. The level step** (proved: `ofL`, `ofL0` are the identity). -/
+theorem ofL_mul' {k : ℕ} (a b : Lvl (k + 1)) : ofL (a * b) = ofL a * ofL b := rfl
+theorem ofL_pow' {k : ℕ} (a : Lvl (k + 1)) (N : ℕ) : ofL (a ^ N) = ofL a ^ N := rfl
+theorem ofL_ratCast' {k : ℕ} (q : ℚ) : ofL ((q : Lvl (k + 1))) = Frac.cst (q : Lvl k) := rfl
+theorem ofL0_mul' (a b : Lvl 0) : ofL0 (a * b) = ofL0 a * ofL0 b := rfl
+theorem ofL0_pow' (a : Lvl 0) (N : ℕ) : ofL0 (a ^ N) = ofL0 a ^ N := rfl
+theorem ofL0_ratCast' (q : ℚ) : ofL0 ((q : Lvl 0)) = Frac.cst q := rfl
+
+/-- **R1. Root extraction is complete** (the signed-off statement), from R1e by induction on the
+level, with R1f for the transfer. -/
+theorem nthRootC_complete : NthRootComplete := sorry
+
+end Risch.B1
+
+/-! ## Sanity instances (each with a negative control) -/
+
+namespace Risch.B1.P4Sanity
+
+open Risch Risch.Exp Risch.Run Risch.B1 CompPoly.CPolynomial
+
+def x : Lvl 0 := Lvl.x 0
+def z : Lvl 0 := (x + 1) / (x + 2)
+
+-- R1b: monic roots found (N = 2, 3, a repeated factor); a non-power refused
+#guard monicRoot 2 ((X + C 1) ^ 2 : Poly ℚ) == some (X + C 1)
+#guard monicRoot 3 ((X ^ 2 + X + C 1) ^ 3 : Poly ℚ) == some (X ^ 2 + X + C 1)
+#guard monicRoot 2 (((X + C 1) ^ 2 * (X - C 3)) ^ 2 : Poly ℚ) == some ((X + C 1) ^ 2 * (X - C 3))
+#guard monicRoot 2 (X ^ 2 + C 1 : Poly ℚ) == none
+-- R1b's hypotheses are needed: N = 0, and a non-monic power
+#guard monicRoot 0 (C 1 : Poly ℚ) == none
+#guard monicRoot 2 ((C 2 * X) ^ 2 : Poly ℚ) == none
+-- R1c: (z³) = (x+1)³/(x+2)³ in reduced form; negative control: not (x+2)²
+#guard (ofL0 (z ^ 3)).1.num == (X + C 1) ^ 3 && (ofL0 (z ^ 3)).1.den == (X + C 2) ^ 3
+#guard !((ofL0 (z ^ 3)).1.den == (X + C 2) ^ 2)
+-- R1d: 3·z = 3(x+1)/(x+2); negative control: the numerator is not x+1
+#guard (Frac.cst (3 : ℚ) * ofL0 z).1.num == C 3 * (X + C 1) &&
+  (Frac.cst (3 : ℚ) * ofL0 z).1.den == X + C 2
+#guard !((Frac.cst (3 : ℚ) * ofL0 z).1.num == X + C 1)
+-- R1e at level 0: 4·z² has a root (up to a constant); z itself (not a square) has none
+#guard (rootFrac 2 (fun _ => some 1) (ofL0 (4 * z ^ 2))).isSome
+#guard (rootFrac 2 (fun _ => some 1) (ofL0 z)).isNone
+-- R1e's u ≠ 0 is needed: rootFrac refuses 0
+#guard (rootFrac 2 (fun _ => some 1) (ofL0 0)).isNone
+-- R1e's hbase is needed: with a base that finds nothing, rootFrac finds nothing on 4·z²
+#guard (rootFrac 2 (fun _ => none) (ofL0 (4 * z ^ 2))).isNone
+-- R1b's CharZero is needed: over 𝔽₂, (X+1)² = X²+1 and the top-down step divides by N = 2 = 0
+#guard monicRoot 2 ((X + C 1) ^ 2 : Poly (ZMod 2)) == none
+-- R1 at level 1, through the recursion (B1Tests has more): a square up to a rational constant
+#guard (nthRootC 1 2 (((3 : ℚ) : Lvl 1) * (Lvl.t 0) ^ 2 * (Lvl.up x + 1) ^ 2)).isSome
+#guard (nthRootC 1 2 (((2 : ℚ) : Lvl 1) * (Lvl.t 0) ^ 2)).isSome
+-- negative control: x·t² is not a rational multiple of a square in ℚ(x)(eˣ) (x is not a square)
+#guard (nthRootC 1 2 (Lvl.up x * (Lvl.t 0) ^ 2)).isNone
+
+end Risch.B1.P4Sanity
 ````
