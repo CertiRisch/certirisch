@@ -255,4 +255,15 @@ theorem rischW_unknown_local_imp {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
   exact runUWith_local_imp combFam combFam_correct.toOracleCorrect T hT hreg f qs
     (by rw [← runUW_of_logBelowExp combFam T hT f]; exact hr) ρ
 
+/-- **H-B12** (`Exp.risch_unknown_local_iff`, text unchanged: as amended by I-1, without `hreg`).
+**Proved here from S6**, as H-B11, with `runUWith_local_iff`. -/
+theorem rischW_unknown_local_iff {n : ℕ} (T : Tower n) (hT : T.IsLogBelowExp)
+    (f : Lvl n) (q : PLDQ T) (hne : [q] ≠ [])
+    (h : rischW T f = .unknown (.parametricLogDeriv [q] hne)) (hs : q.site = .degreeBound)
+    (htop : q.j + 2 = n) (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔ q.Good := by
+  obtain ⟨hreg, hr⟩ := rischW_unknown_runUW h
+  exact runUWith_local_iff combFam combFam_correct.toOracleCorrect T hT hreg f q
+    (by rw [← runUW_of_logBelowExp combFam T hT f]; exact hr) hs htop ρ
+
 end Risch.B1
