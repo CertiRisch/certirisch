@@ -1,3 +1,4 @@
+import Risch.B1.Root
 import Risch.Certificate.Checker
 import Risch.Certificate.Kronecker
 import Risch.DifferentialAlgebra.Basic
