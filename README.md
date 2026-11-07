@@ -415,8 +415,11 @@ S18–S22) read an integer tower descriptor. Their validity check is about
 nonzero data, not regularity: degenerate towers such as `exp 0` or
 `log x, log x²` pass it. The checkers' statements are true in the reference
 field for every valid descriptor. Statements about actual functions (every
-realization) need the tower to be regular, which is a hypothesis of the
-headline theorems.
+realization) need the tower to be regular. `risch` checks this itself: it answers
+`invalidTower` exactly on irregular towers (H2, `rischV_invalidTower_iff`; ADR 0006). Only
+`risch_correct` and `risch_correct_logTower`, which also assert that realizations exist, keep
+`IsRegularTower T` as a hypothesis. The certificate checkers themselves still do not check
+regularity.
 
 ## Contributing
 
