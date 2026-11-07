@@ -878,6 +878,51 @@ sign-off before merging. For P2:
    `git diff c479120 origin/main` equals `git diff HEAD origin/main` on both files, so the revert's
    diff is exactly the reverse of P2's.
 
+**P3 status (2026-11-07; branch `b1-switch`).** Done, before merging to `main`; the merge's local
+CI record is in `notes/ci-runs/`.
+- **The switch (D7):** `def risch … := rischW T f` in `Risch/Structure/Switch.lean`. Every
+  `risch_*` theorem there is re-proved from its `rischW_*` lemma (P2). H-B9 has its changed text (the
+  `b1At` conjunct). `risch_eq_risch'` is replaced by `risch_eq_rischB` (H-B13), and
+  `risch_eq_rischP11a` is retired, as the fate table says. The bridge `Exp.risch_unknown_runUW` is
+  new.
+- **New statement:** `rischW_invalidTower_iff` (signed off above), and `rischB_ne_invalidTower`, the
+  lemma it uses.
+- **The statement check:** `Test/Adr7Statements.lean`'s copies now read the library's `risch` and
+  cite `Risch.risch_*`, `Risch.Exp.risch_*` and `Risch.Exp.isRegularTower_of_risch_unknown`. The
+  test-local `rischN` is gone (pre-approved). `test_adr7_statements.py`'s perturbations are
+  retargeted (signed off above): 3 positive and 11 negative controls pass.
+- **`check_lemma_map.py` and its self-test:** reverted to `c479120` (signed off above).
+- **Lemma map:** RISCH-78, -79 (now `isRegularTower_of_risch_unknown` and `risch_unknown_runUW`),
+  -89, -98, -106, -107.
+- **Prose (L-3):** the README's `unknown` text needs both the heuristic and B1; its H2 cites
+  `rischW_invalidTower_iff`. PLAN (3 sites) and the paper notes updated.
+- **Changed test expectation** (rule 14: recorded, not a flip). `Test/B1PathTest.lean`:
+  `risch T4b ψ` was `unknown 1` and is `notElementary`, because B1 answers T4b's cited question
+  **no**. The `unknown 1` guard now names `rischV`, the pre-switch algorithm. The file runs in 17m33s
+  (limit 1,800 s). Negative control: the old guard `risch T4b ψ == "unknown 1"` alone fails
+  (`did not evaluate to true`, line 37, exit 1).
+- **Corpus** (`run_expcorpus.py` at 120 s, then `--retry-timeouts 600`; `expcorpus` rebuilt on the
+  switch). 173 entries: 122 `integral`, 49 `notElementary`, 1 `unknown`, 1 `timeout`. Exit criterion
+  met.
+  - `H-unknown-T4b`: `notElementary`, in 42.2 s. This row is new to the results file: the entry was
+    added with the draft and the results not regenerated. Before the switch it was `unknown`, with
+    one question (this ADR, "What changes for users").
+  - No other outcome changed. `H-unknown-T4` is still `unknown` (one question; the D3-branch change
+    would decide it). `S-issue23948` still times out at 600 s. `S-hexp-logx2` is again answered only
+    in the slow-case pass (214.9 s; before, 207.0 s).
+  - **No `integral`/`notElementary` flip.**
+- **Checks run** (on `b1-switch` before the rebase onto P4):
+  - `lake build`: green, 3,013 jobs.
+  - `scripts/check_axioms.sh`: passed, 5,867 declarations.
+  - `check_imports.py`: passed, 225 files.
+  - `check_lemma_map.py`: passed, 163 proved rows, 97 signed-off statements. Its self-test: 2 positive
+    and 20 negative controls.
+  - `test_adr7_statements.py`: passed.
+  - The `risch`-dependent tests, each with `lake env lean`, all passing: `ExitStatements`,
+    `Adr7Statements`, `Adr6Statements`, `P10cProducer`, `P10cAccept`, `P10cTotality`, `P10bPath`,
+    `IrregularTower`, `B1RunTests`, `B1Tests`, `LogPartFast`, `UnknownIffExample`, `StructureCheck`,
+    `LocalIffPositive`. `Test/Kernel/ExitExamples.lean` runs in the gate, under its memory cap.
+
 **Not in the timebox:**
 - **The D3-branch change** (R2's upgrade to `no`), a separate sign-off after P4.
   - With it, `H-unknown-T4` and `Test/UnknownIffExample.lean:388` flip to `notElementary`, to be
