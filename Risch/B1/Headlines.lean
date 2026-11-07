@@ -2,6 +2,18 @@ import Risch.B1.Run
 import Risch.P11b.Spec.Headlines
 import Risch.Run.UnknownLocal
 
+/-!
+# B1 (ADR 0007, signed off 2026-11-07): the headlines H-B1–H-B13 for `rischW` (stage P2)
+
+First `rischB` on regular towers, as `risch'`'s (`Risch/P11b/Spec/Headlines.lean`) with `combFam`
+and S6 (`combFam_correct`) in place of `expFam` and `expFam_correct_all`; then `rischW` on every
+tower, as `rischV`'s (`Risch/Structure/Statements.lean`). The signed-off texts name `rischN`, the
+switch (D7); here they are stated for `rischW` (`rischN T f := rischW T f`), and
+`Test/Adr7Statements.lean` checks each against its signed-off text, with binders. The proofs of the
+bridge, `isRegularTower_of_rischW_unknown`, H-B9 and H-B13 are the reviews' (attribution in each
+docstring); H-B11 and H-B12 are the draft's; the rest are new here.
+-/
+
 universe u
 
 namespace Risch.B1

@@ -1,6 +1,15 @@
 import Risch.B1.Comb
 import Risch.Structure.Statements
 
+/-!
+# B1 (ADR 0007, signed off 2026-11-07): D5 and D6, the run with the combined family and the tower check
+
+`rischB` is the run on every tower with the combined family (`runUW combFam`, D4c), its
+certificate checked; `rischW` checks the tower first. Ported verbatim from the signed-off draft v3
+(ADR 0007 Appendix A), stage P2 of the approved proof plan. The switch (D7, `risch := rischW`) is
+stage P3; until then `risch` is unchanged.
+-/
+
 namespace Risch.B1
 
 open Risch Risch.Exp Risch.Run Risch.P11b
