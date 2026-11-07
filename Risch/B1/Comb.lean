@@ -61,4 +61,13 @@ theorem combFam_decides {j : ℕ} (T : Tower j) (η α : Lvl j) :
       | no => exact fun h' => nomatch h'
       | undecided => exact hb
 
+/-- The combined family is `undecided` only where both families are. -/
+theorem combFam_undecided {j : ℕ} {T : Tower j} {η α : Lvl j} (h : combFam T η α = .undecided) :
+    expFam T η α = .undecided ∧ b1Fam T η α = .undecided := by
+  unfold combFam at h
+  cases he : expFam T η α with
+  | yes m z => rw [he] at h; cases h
+  | no => rw [he] at h; cases h
+  | undecided => rw [he] at h; exact ⟨rfl, h⟩
+
 end Risch.B1
