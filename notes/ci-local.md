@@ -1,6 +1,7 @@
 # Local CI (`scripts/ci_local.sh`)
 
-Status: **tool done and tested; the policy in §5 is a proposal awaiting the lead's sign-off.**
+Status: **tool done and tested; the policy in §5 was signed off by the lead on 2026-11-07, with
+amendments (a)–(c), and is in effect from the merge of `ci-local`.**
 Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
 
 ## 1. What it does
@@ -120,7 +121,7 @@ Same commit, `5fb3ac3` (GitHub run 42250302203; local run with no download cache
 | Kernel examples | not run | 1m24s (13.1 GB peak) |
 | **Total** | **2h33m22s** (job; queue +20 s) | **53m01s** with the kernel examples, about 51m37s without |
 
-So local CI is about 2.9× faster. The build gains most (5.9×, from 16 cores against 4). The test
+So local CI is about 2.9× faster. The build gains most (5.9×, from 16 cores against 2). The test
 step gains 2.3×: `ci.yml` runs the test files one at a time, so it is bound by single-core
 speed. The busy line of this first record counted processes, which included the owner's idle
 language servers. The monitor now counts CPU. For the CPU view, the `sorry` control saw mean 0.1
@@ -136,14 +137,25 @@ busy cores outside the container.
 
 ## 4. Known differences from GitHub's runner
 
-- **More memory and cores than GitHub's runner** (90 GB and 16 cores, against 16 GB and 4). A
-  change that needs more than 16 GB passes locally and would fail on GitHub. This is how the
-  kernel examples fit.
+- **More memory and cores than GitHub's runner.** Local CI has 90 GB and 16 cores. GitHub's
+  standard `ubuntu-latest` runner for a **private** repository, which this is, has **2 CPUs and
+  8 GB** (public repositories get 4 CPUs and 16 GB). Source: the "Standard GitHub-hosted runners
+  for private repositories" table at
+  docs.github.com/en/actions/reference/runners/github-hosted-runners, read 2026-11-07. An
+  earlier draft of this report said 4 cores and 16 GB, which is wrong (lead's amendment (c)). A
+  change that needs more than 8 GB passes locally and would fail on GitHub. This is how the
+  kernel examples (13 GB peak) fit locally but not there. The runner image of GitHub's last run
+  was `ubuntu-24.04` (its log: "Image: ubuntu-24.04").
 - **Lake may run 32 jobs.** `nproc` inside the container reports 32, because cpuset is not
   delegated to rootless Podman. Lake therefore starts up to 32 jobs under a 16-core quota.
-- **Tools not pinned exactly.** The image is `ubuntu:24.04`, which matches `ubuntu-latest`
-  today, but by tag, not digest. elan comes from its master install script. lean-action is
-  emulated, not executed. If its `v1` tag adds a step, `run_steps.py` will not know, though a
+- **Pinning.** These are pinned (lead's amendment (a)):
+  - the base image, by digest;
+  - elan v4.2.4, by release and SHA-256.
+
+  Negative controls: a wrong elan hash fails the image build, and so does a wrong base digest.
+  Not pinned: the apt packages, which come from Ubuntu's archive when the image is built. lean-action
+  is emulated, not executed. GitHub's log of run 42250302203 shows it doing elan, then
+  `lake exe cache get`, then `lake build` with no arguments, which is what `run_steps.py` does. If its `v1` tag adds a step, `run_steps.py` will not know, though a
   new *input* in `ci.yml` makes the run an ERROR.
 - **Same machine as the work.** A test that depends on the host would pass here and not on a
   clean runner. Examples: something in `~` (the container's `~` is fresh), or the network.
@@ -154,36 +166,38 @@ busy cores outside the container.
   - `test_extract_subagent_report.py`;
   - `test_array_timing.py`.
 
-## 5. Policy proposal (for sign-off; nothing below is in effect)
+## 5. Policy (signed off 2026-11-07 with amendments (a)–(c))
 
 1. **Merge gate.** `main` moves only to a commit whose tree has a passing `ci_local.sh` record.
    The record must cover the exact merge result, run from the detached merge worktree before
    `git push origin HEAD:main`.
-   - The record goes to `main` in a follow-up docs-only commit (`notes/**` starts no GitHub
-     run).
+   - The record goes to `main` in a follow-up commit that touches only `notes/ci-runs/`, pushed
+     together with the merge.
    - If `main` moved and the merge is redone, the old record still counts when the new merge
      commit's tree is identical. The record states the tree; otherwise re-run.
-   - Documentation-only merges, which start no GitHub run today, need no record.
-2. **A failure blocks.** A failed or ERROR record blocks the merge, as a red GitHub run does
-   now (rule 12: stop and report). One exception: if the record says `Busy: yes` and the only
-   failing step is timing-sensitive (array timing, the 300 s certificate budgets), re-run once on
-   a quiet machine before treating it as real. Both records stay.
-3. **GitHub CI becomes manual-only, not off.** Change `on:` to `workflow_dispatch` only (the
-   lead's edit; I have not touched `ci.yml`). Run it:
+   - A documentation-only merge needs no record. It must touch only `notes/**` (except
+     `notes/lemma-map.md`, which CI reads), `bibliography/**`, or root-level `*.md`.
+2. **A failure blocks.** A failed or ERROR record blocks the merge: stop and report. One
+   exception: if the record says `Busy: yes` and the only failing step is timing-sensitive
+   (array timing, the 300 s certificate budgets), re-run once on a quiet machine before treating
+   it as real. Both records stay.
+3. **GitHub CI is manual-only, not off.** `ci.yml`'s only trigger is `workflow_dispatch`. Run it
+   by hand:
    - before every release tag (`v0.x`);
    - weekly once the Education minutes are active.
 
-   It is the only check on a clean machine with 16 GB. It would catch host dependence, and a
-   memory regression that the 90 GB cap hides. It costs 2.5 h of minutes per run. Turning it off
-   entirely would also orphan `ci.yml`, which defines what local CI runs.
+   It is the only check on a clean machine, and with 2 CPUs and 8 GB it catches host dependence
+   and memory growth that the 90 GB cap hides. It costs about 2.5 h of minutes per run.
 4. **Validating the runner.** After any change to `scripts/ci_local*` or `ci.yml`:
    - run `scripts/test_ci_local.sh`;
-   - after a change to the build or step emulation, also re-run both `make_negctl.sh` controls.
-5. **CLAUDE.md rule 12 would be rewritten** to say: "Run `scripts/ci_local.sh` on the merge
-   result; push to `main` only with a passing record; record it in `notes/ci-runs/`." The CI
-   freeze memory note would then be retired. Left for the lead, since rules live in CLAUDE.md
-   (rule 15).
-6. **Optional, separate decisions:**
-   - add the four missing self-tests to `ci.yml`;
-   - let `ci.yml`'s test loop run in parallel through `scripts/run_tests.py`. This would cut the
-     40-minute step, but it changes `ci.yml` and the timing-sensitive files' conditions.
+   - after a change to the image, the build, or the step emulation, also re-run both
+     `make_negctl.sh` controls.
+5. **CLAUDE.md rule 12** is rewritten to match (draft for the lead's approval, not in this
+   branch). The CI-freeze memory note stays until the lead retires it.
+6. **Amendments done on `ci-local`:**
+   - (a) pins: §4;
+   - (b) the four self-tests from `scripts/fullsuite.sh` are now in `ci.yml`;
+   - (c) the runner-size correction: §4.
+
+   Still a separate, open decision: running `ci.yml`'s test loop in parallel through
+   `scripts/run_tests.py`.
