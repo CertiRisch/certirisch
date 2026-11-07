@@ -1012,6 +1012,21 @@ merging to `main`; the merge's local CI record is in `notes/ci-runs/`.
   logic changes. The lead signed off both, on the condition that any conflict with P2 in these files
   is resolved, the negative-control script re-run, and every control (P2's and P4's) confirmed to
   fail at its intended line before the push.
+- **The merge with P2 (`eac9480`).** Conflicts in `Risch.lean`, the lemma map,
+  `Test/Adr7Statements.lean` and `scripts/test_adr7_statements.py`, resolved by keeping both sides
+  (details in the merge commit). In the statement file, P4's section comes **before** P2's: P2's
+  file-level `variable {C L …}` shadows `CompPoly.CPolynomial.C` in R1d's text, which broke the
+  first resolution (P2's section first).
+  - **The reorder was made by this session, in a turn the lead rewound.** A prompt meant for the
+    main session was sent here and then rewound. The rewound turn's tool call (transcript line 597,
+    20:35:14Z) reordered the sections and added the docstring's reason, and the session then lost
+    sight of it. At first it reported the edit as not its own. The lead asked for a transcript
+    check, which found the call.
+  - **The content was verified** before the merge was committed: both sections are verbatim from
+    their branches, and only the order and the docstring changed.
+  - **Checks after resolving:** the negative-control script passed (3 positive, 17 negative). Each
+    of the 17 controls (P1's 7, P2's 4, P4's 6) fails at its intended line, and the binder-kind
+    cases only at `#same_binders`.
 - **What P4 did not do:** R2's upgrade (D3's last branch to `no`) stays a separate sign-off. With
   R1 proved, R2's hypothesis `hR` can now be discharged by `nthRootC_complete`.
 
