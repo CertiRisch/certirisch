@@ -23,4 +23,7 @@ def b1At : (j : ℕ) → Tower j → Lvl j → Lvl j → ExpLogDerivAns (Lvl j)
     b1Core T η α (integrateWith below T η) (integrateWith below T α)
 termination_by j => j
 
+/-- **D4b.** The oracle family at every level. -/
+def b1Fam : ElemOracleFam := fun {j} T => b1At j T
+
 end Risch.B1
