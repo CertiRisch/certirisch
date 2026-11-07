@@ -922,6 +922,27 @@ CI record is in `notes/ci-runs/`.
     `Adr7Statements`, `Adr6Statements`, `P10cProducer`, `P10cAccept`, `P10cTotality`, `P10bPath`,
     `IrregularTower`, `B1RunTests`, `B1Tests`, `LogPartFast`, `UnknownIffExample`, `StructureCheck`,
     `LocalIffPositive`. `Test/Kernel/ExitExamples.lean` runs in the gate, under its memory cap.
+- **Rebased onto P4** (`main` at `0f9d965`). Conflicts in three files, resolved as follows:
+  - `Test/Adr7Statements.lean`: P4's section stays before the headlines', since the headlines'
+    file-wide `variable {C L …}` would otherwise capture R1d's `C c` (`CompPoly.CPolynomial.C`).
+    The headlines keep P3's text (`risch`, no local `rischN`). The module docstring combines both.
+  - `scripts/test_adr7_statements.py`: only the docstring conflicted. The perturbation list is P1's
+    7, then P3's retargeted 4, then P4's 6.
+  - `notes/lemma-map.md`: RISCH-105 is `main`'s (P4, proved); RISCH-106 and -107 are P3's.
+  - **Checks after the rebase:** `lake build` green, 3,014 jobs. `check_axioms.sh` passed, 5,890
+    declarations. `check_imports.py` passed, 226 files. `check_lemma_map.py` passed, 164 proved rows
+    and 110 signed-off statements; its self-test passed. `B1Tests` and `B1RunTests` pass.
+    `test_adr7_statements.py`: 3 positive and 17 negative controls pass.
+  - **Where each control fails** (`~/scratch/p3/where.py`, which compiles each perturbed copy and
+    lists its error lines). Each fails at its intended line:
+    - only the `rfl` line: S4 weakened, H-B1 restated for `rischV` (the forgery), H-B9 as v1, R1e
+      without `A c`;
+    - only the `#same_binders` line: the binder-kind cases for `b1Target_none`, the bridge, and R1c;
+    - the `rfl` line, and `#same_binders` too, because the binder telescope changes (the proof still
+      compiles): S3 and H-B1 with an extra hypothesis, S1 with its binders swapped, R2's v1 text, S7
+      with a conjunct dropped, R1 weakened to level 0, R1b without monicity (proved with `sorry`);
+    - the proof as well as `rfl`, because the statement is false or different: S6 for `b1Fam`, R1b
+      without `CharZero`, R1d unscaled.
 
 **Not in the timebox:**
 - **The D3-branch change** (R2's upgrade to `no`), a separate sign-off after P4.
