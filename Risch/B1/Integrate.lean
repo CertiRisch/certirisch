@@ -37,4 +37,12 @@ theorem hasElemAny_intMul {F : Type} [Field F] [Differential F] (m : ℤ) {f : F
     rw [← zsmul_one, map_zsmul, Derivation.map_one_eq_zero, smul_zero]
   rw [Derivation.leibniz, hg, hm, smul_zero, add_zero, smul_eq_mul, map_mul, map_intCast]
 
+theorem integrateWith_no {orc : ElemOracleFam} {n : ℕ} {T : Tower n} {f : Lvl n}
+    (h : integrateWith orc T f = .no) : runUW orc T f = .no := by
+  unfold integrateWith at h
+  split at h
+  · split at h <;> cases h
+  · assumption
+  · cases h
+
 end Risch.B1
