@@ -37,4 +37,31 @@ theorem b1At_eq (j : ℕ) (T : Tower j) (η α : Lvl j) :
   simp only [dite_eq_ite]
   rfl
 
+/-- **S4. The B1 family is correct on every regular tower** (strong induction on the level, from
+S3 with `orc = b1Below j`). This is what every run-level theorem needs (`runUW_sound`,
+`runUW_total`, `runUW_cited` take any `OracleCorrectAll` family). **Proof adopted from the ADR 0007 review** (forked agent of the review session). -/
+theorem b1Fam_correct : OracleCorrectAll b1Fam := by
+  intro j
+  induction j using Nat.strong_induction_on with
+  | _ j IH =>
+  have hbelow : OracleCorrectAll (b1Below j) := by
+    intro i T' hreg' η' α' hη'
+    dsimp only
+    by_cases hij : i < j
+    · rw [show b1Below j T' η' α' = b1At i T' η' α' from if_pos hij]
+      exact IH i hij T' hreg' η' α' hη'
+    · rw [show b1Below j T' η' α' = .undecided from if_neg hij]
+      trivial
+  intro T hreg η α hηr
+  show (letI : Differential (Lvl j) := ⟨T.D⟩
+    match b1At j T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True)
+  rw [b1At_eq]
+  split_ifs with h0
+  · refine ⟨one_ne_zero, ?_⟩
+    rw [h0, T.D.map_one_eq_zero]; simp
+  · exact b1Core_correct (b1Below j) hbelow T hreg η α hηr
+
 end Risch.B1
