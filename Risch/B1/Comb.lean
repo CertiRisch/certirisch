@@ -39,4 +39,26 @@ theorem combFam_correct : OracleCorrectAll combFam := by
   | no => rw [h] at he; exact he
   | undecided => exact hb
 
+/-- **S7 (new in v2, for sign-off; review M-1). The combined family decides every question either
+family decides**, and agrees with the shipped oracle wherever that one decides. -/
+theorem combFam_decides {j : ℕ} (T : Tower j) (η α : Lvl j) :
+    (expFam T η α ≠ .undecided → combFam T η α = expFam T η α) ∧
+    (expFam T η α ≠ .undecided ∨ b1Fam T η α ≠ .undecided → combFam T η α ≠ .undecided) := by
+  unfold combFam
+  constructor
+  · intro he
+    cases h : expFam T η α with
+    | yes m z => rfl
+    | no => rfl
+    | undecided => exact absurd h he
+  · rintro (he | hb)
+    · cases h : expFam T η α with
+      | yes m z => exact fun h' => nomatch h'
+      | no => exact fun h' => nomatch h'
+      | undecided => exact absurd h he
+    · cases h : expFam T η α with
+      | yes m z => exact fun h' => nomatch h'
+      | no => exact fun h' => nomatch h'
+      | undecided => exact hb
+
 end Risch.B1
