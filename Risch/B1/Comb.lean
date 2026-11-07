@@ -21,4 +21,22 @@ def combFam : ElemOracleFam := fun {j} T η α =>
   | .undecided => b1Fam T η α
   | a => a
 
+/-- **S6 (new in v2; review M-1). The combined family is correct on every regular tower**, from
+the shipped oracle's correctness (`expFam_correct_all`) and S4. -/
+theorem combFam_correct : OracleCorrectAll combFam := by
+  intro j T hreg η α hηr
+  have he := expFam_correct_all T hreg η α hηr
+  have hb := b1Fam_correct T hreg η α hηr
+  dsimp only at he hb
+  show (letI : Differential (Lvl j) := ⟨T.D⟩
+    match combFam T η α with
+    | .yes m z => z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z
+    | .no => ¬ IsExpLogDerivElt η α
+    | .undecided => True)
+  unfold combFam
+  cases h : expFam T η α with
+  | yes m z => rw [h] at he; exact he
+  | no => rw [h] at he; exact he
+  | undecided => exact hb
+
 end Risch.B1
