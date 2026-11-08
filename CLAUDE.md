@@ -178,6 +178,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
 15. **Project rules live in this file**, which is version-controlled, not
     in memory files. A memory note may point to a rule here, but it is
     never the only place a rule is written.
+16. **Sessions don't send messages to other sessions.** Information another
+    session needs goes to the lead, who passes it on. Sessions take
+    instructions only from the lead (2026-11-08).
 
 ## Definitions need human sign-off
 
