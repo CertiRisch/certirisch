@@ -6,7 +6,19 @@ stage P4: R1a–R1g and R1, Appendix G) verbatim and proves each by the reposito
 same name, plus a `type_of% … = type_of% … := rfl` comparison and `#same_binders` (binder count,
 kinds and names).
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
-**fail** to compile, and the honest copies must pass. Among the honest copies is the binder-kind
+**fail** to compile, **at its intended lines** (EXPECT), and the honest copies must pass.
+
+Where a copy fails: each error line of the compiled copy is classified as
+  - `rfl`: the `example : type_of% @X = … := rfl` line of declaration X;
+  - `binders`: the `#same_binders X …` line of X;
+  - `decl`: inside declaration X itself (its statement or its proof);
+and the set of (kind, X) must equal EXPECT[name] paired with the perturbed declaration (the last
+`theorem`/`def` at or before the perturbation's end). An error anywhere else (another
+declaration, a cascade) or a missing one fails the control. Each description's claims are checked
+against EXPECT: "only rfl catches it" means exactly {rfl}; "rfl catches it, and #same_binders too"
+exactly {rfl, binders}; "only #same_binders catches it" exactly {binders}; "the proof still
+compiles" excludes `decl`. The location check has its own controls on synthetic output
+(`location_selftest`). Among the honest copies is the binder-kind
 change with every `#same_binders` line removed: it passes, which shows `rfl` alone is blind to
 binder kinds (ADR 0007 re-review L-2), and the same change with the lines kept fails.
 
@@ -16,6 +28,7 @@ inspection when it fails.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -99,12 +112,112 @@ PERTURB = [
      "theorem Frac.pow_num_den {z : Frac K} (N : ℕ) :\n    (z ^ N).1.num = z.1.num ^ N ∧ (z ^ N).1.den = z.1.den ^ N :=\n  (_root_.Risch.B1.Frac.pow_num_den z N)",
      "only #same_binders catches it (rfl ignores binder kinds)"),
 ]
+# where each control must fail (see the docstring): rfl, binders, decl (the declaration itself)
+EXPECT = {
+    "S3 extra hypothesis": {"rfl", "binders"},
+    "S4 weakened to OracleCorrect": {"rfl"},
+    "S1 η and α swapped": {"rfl", "binders"},
+    "R2 without hηr (draft v1's text, review H-1)": {"rfl", "binders"},
+    "S7 second conjunct dropped": {"rfl", "binders"},
+    "S6 for b1Fam in place of combFam": {"decl", "rfl"},
+    "binder kind: b1Target_none's T implicit": {"binders"},
+    "forgery: H-B1 restated for the pre-switch algorithm rischV, proved by rischV_sound": {"rfl"},
+    "H-B1 extra hypothesis": {"rfl", "binders"},
+    "H-B9 as v1 (the b1At conjunct only)": {"rfl"},
+    "binder kind: the bridge's T explicit": {"binders"},
+    "R1b without monicity": {"rfl", "binders"},
+    "R1b without CharZero": {"decl", "rfl", "binders"},
+    "R1d numerator unscaled": {"decl", "rfl"},
+    "R1e conclusion without A c": {"rfl"},
+    "R1 replaced by a weaker level-0 statement": {"rfl", "binders"},
+    "binder kind: R1c's z implicit": {"binders"},
+}
+
 # must still pass
 HONEST = [
     ("unchanged", None, None),
     ("whitespace only", "theorem notElem_exit (orc", "theorem  notElem_exit  (orc"),
     ("binder kind change with every #same_binders removed (rfl alone is blind)", "BINDER_BLIND", None),
 ]
+
+
+DECL = re.compile(r"(?:theorem|def|lemma) (\S+)")
+
+
+def perturbed_decl(text, new):
+    """The declaration a perturbation lands in: the last theorem/def at or before its end."""
+    end = text[:text.index(new)].count("\n") + new.count("\n")
+    lines = text.split("\n")
+    for k in range(end, -1, -1):
+        m = DECL.match(lines[k])
+        if m:
+            return m.group(1)
+    return None
+
+
+def error_sites(text, path, out):
+    """The set of (kind, declaration) of the copy's error lines (see the docstring)."""
+    lines = text.split("\n")
+    sites = set()
+    for m in re.finditer(rf"{re.escape(str(path))}:(\d+):\d+: error", out):
+        n = int(m.group(1))
+        line = lines[n - 1] if 0 < n <= len(lines) else ""
+        if line.startswith("example : type_of% @"):
+            # the name, without universe arguments (`@risch_sound.{u}`)
+            sites.add(("rfl", re.sub(r"\.\{[^}]*\}$", "", line.split("@", 1)[1].split()[0])))
+        elif line.startswith("#same_binders "):
+            sites.add(("binders", line.split()[1]))
+        else:
+            decl = next((DECL.match(lines[k]).group(1) for k in range(n - 1, -1, -1)
+                         if DECL.match(lines[k])), f"line {n}")
+            sites.add(("decl", decl))
+    return sites
+
+
+def wording_problems(why, kinds):
+    """The description's claims (see the docstring) that EXPECT contradicts."""
+    probs = []
+    claims = [("only rfl catches it", {"rfl"}), ("rfl catches it, and #same_binders too",
+              {"rfl", "binders"}), ("only #same_binders catches it", {"binders"})]
+    for phrase, want in claims:
+        if phrase in why and kinds != want:
+            probs.append(f"says '{phrase}' but EXPECT is {sorted(kinds)}")
+    if "the proof still compiles" in why and "decl" in kinds:
+        probs.append("says 'the proof still compiles' but EXPECT has decl")
+    return probs
+
+
+def location_selftest():
+    """Controls for the location check itself, on synthetic copies and compiler output."""
+    text = ("theorem foo (x : Nat) : x = x :=\n  rfl\n"
+            "example : type_of% @foo = type_of% @_root_.foo := rfl\n#same_binders foo _root_.foo\n"
+            "theorem bar : True :=\n  trivial\n"
+            "example : type_of% @bar = type_of% @_root_.bar := rfl\n#same_binders bar _root_.bar\n")
+    f = "/w/c.lean"
+    err = lambda n: f"{f}:{n}:0: error: x\n"  # noqa: E731
+    probs = []
+    if error_sites(text, f, err(3) + err(4)) != {("rfl", "foo"), ("binders", "foo")}:
+        probs.append("rfl and #same_binders lines not classified")
+    uni = "theorem baz : True :=\n  trivial\nexample : type_of% @baz.{u} = type_of% @_root_.baz.{u} := rfl\n"
+    if error_sites(uni, f, err(3)) != {("rfl", "baz")}:
+        probs.append("an rfl line with universe arguments not attributed to its declaration")
+    if error_sites(text, f, err(2)) != {("decl", "foo")}:
+        probs.append("an error in a proof not attributed to its declaration")
+    if error_sites(text, f, err(3) + err(7)) != {("rfl", "foo"), ("rfl", "bar")}:
+        probs.append("a cascade into another declaration not seen as such")
+    if error_sites(text, f, f"{f}:3:0: warning: x\n"):
+        probs.append("a warning counted as an error")
+    if error_sites(text, "/w/other.lean", err(3)):
+        probs.append("errors of another file counted")
+    if perturbed_decl(text, "  trivial") != "bar" or perturbed_decl(text, "(x : Nat)") != "foo":
+        probs.append("perturbed_decl wrong")
+    if not wording_problems("…; only rfl catches it (#same_binders passes)", {"rfl", "binders"}):
+        probs.append("'only rfl' accepted with binders expected")
+    if not wording_problems("the proof still compiles; …", {"decl", "rfl"}):
+        probs.append("'the proof still compiles' accepted with decl expected")
+    if wording_problems("…; rfl catches it, and #same_binders too (…)", {"rfl", "binders"}):
+        probs.append("a correct description rejected")
+    return probs
 
 
 def compile_copy(work, name, text):
@@ -114,14 +227,20 @@ def compile_copy(work, name, text):
     f.write_text(text, encoding="utf-8")
     r = subprocess.run(["lake", "env", "lean", str(f)], cwd=ROOT, capture_output=True, text=True,
                        timeout=900)
-    return r.returncode, r.stdout + r.stderr
+    return r.returncode, r.stdout + r.stderr, f
 
 
 def main():
     SCRATCH.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="test_adr7_statements-", dir=SCRATCH))
     src = SRC.read_text(encoding="utf-8")
-    fails = []
+    fails = [f"location check self-test: {p}" for p in location_selftest()]
+    names = [n for n, _, _, _ in PERTURB]
+    if sorted(names) != sorted(EXPECT) or len(set(names)) != len(names):
+        fails.append(f"EXPECT and PERTURB name different controls: "
+                     f"{sorted(set(names) ^ set(EXPECT))}")
+    for name, _, _, why in PERTURB:
+        fails += [f"{name}: description {p}" for p in wording_problems(why, EXPECT.get(name, set()))]
     for name, old, new in HONEST:
         if old == "BINDER_BLIND":
             text = "\n".join(l for l in src.replace(KIND_A, KIND_B).split("\n")
@@ -132,16 +251,23 @@ def main():
         if old is not None and src.count(old) != 1:
             fails.append(f"{name}: pattern occurs {src.count(old)} times")
             continue
-        rc, out = compile_copy(work, name, text)
+        rc, out, _ = compile_copy(work, name, text)
         if rc != 0 or "error" in out:
             fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
     for name, old, new, why in PERTURB:
         if src.count(old) != 1:
             fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")
             continue
-        rc, out = compile_copy(work, name, src.replace(old, new))
+        text = src.replace(old, new)
+        rc, out, path = compile_copy(work, name, text)
         if rc == 0 and "error" not in out:
             fails.append(f"{name}: perturbed copy compiled ({why})")
+            continue
+        decl = perturbed_decl(text, new)
+        want = {(k, decl) for k in EXPECT.get(name, set())}
+        got = error_sites(text, path, out)
+        if got != want:
+            fails.append(f"{name}: fails at {sorted(got)}, intended {sorted(want)}")
     if fails:
         print("Adr7Statements negative control FAILED:")
         print("\n".join("  " + f for f in fails))
@@ -149,7 +275,7 @@ def main():
         return 1
     shutil.rmtree(work, ignore_errors=True)
     print(f"Adr7Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
-          f"negative controls)")
+          f"negative controls, each failing at its intended lines; location check self-test)")
     return 0
 
 
