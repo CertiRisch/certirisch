@@ -3,8 +3,9 @@ import Risch
 /-!
 # P11-iff on a real `unknown`: `∫ e^{b₀}` over `ℚ(x)(eˣ)(e^{x²})(e^{b₀})`
 
-`b₀ = x/2 − eˣ/((1 − 2x)·e^{x²})`, `ψ = e^{b₀}`. **The actual run answers `unknown`** citing one
-question (checked by evaluation, `#guard`; ~4 min interpreted): at `j = 1` (`ℚ(x)(eˣ)`, the step
+`b₀ = x/2 − eˣ/((1 − 2x)·e^{x²})`, `ψ = e^{b₀}`. **The shipped heuristic's run (`rischV`, `risch`
+until ADR 0007's switch) answers `unknown`** citing one question (checked by evaluation, `#guard`;
+~4 min interpreted): at `j = 1` (`ℚ(x)(eˣ)`, the step
 `e^{x²}`), the degree bound's `α = −1/2`, bound `0`: is `−1/2 = m·D(x²) + Dz/z` for some `m ∈ ℤ`,
 `z ∈ ℚ(x)(eˣ)*`? It is p.253's "failed" exit (`η = 2x`, `α` below the exp top).
 
@@ -16,6 +17,12 @@ has). Hence **`∫ e^{b₀}` is not elementary** in any realization, new constan
 run with the true oracle does not answer `int` (`trueOracle_run_not_int`). The cited question
 carries its RDE and is in the local corollary's scope: `∫ e^{b₀}` is elementary iff the question
 is `Good`, and both are false (`local_iff_consistent`).
+
+**Since ADR 0007's D3-branch change, `risch` answers `notElementary` here** (`#guard` below): B1
+decides `qT4` by root extraction (no `z` with `z² = c·e^{−x}`; R2 `noRoot_no`, R1 proved). That is
+a recorded `unknown → notElementary` change (rule 14), consistent with `int_not_elementary`. The
+P11-iff consistency theorems therefore read `rischV`, the run that still answers `unknown`; on
+`risch` their hypothesis would now be false and they would hold vacuously.
 -/
 
 open Risch Risch.Exp Risch.Run
@@ -384,40 +391,48 @@ theorem isQT4_spec (q : PLDQ T4) (h : isQT4 q = true) :
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨rfl, rfl, Iff.rfl⟩
 
--- **The actual run**: `unknown`, citing exactly `qT4`, with its RDE.
-#guard match risch T4 ψ with
+-- **The shipped heuristic's run** (`rischV`): `unknown`, citing exactly `qT4`, with its RDE.
+#guard match rischV T4 ψ with
   | .unknown (.parametricLogDeriv [q] _) => isQT4 q
+  | _ => false
+
+-- **The library's `risch`** since ADR 0007's D3-branch change: `notElementary` (B1 answers `qT4`
+-- no: no root). Before that change it was `unknown`, citing `qT4`, as `rischV` above.
+#guard match risch T4 ψ with
+  | .notElementary => true
   | _ => false
 
 /-- **`∫ e^{b₀}` is not elementary** (new constants allowed, any realization), given the run's
 answer above: every cited question is `qT4`, which is unsolvable (`risch_unknown_sound`). -/
 theorem int_not_elementary {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
     [Differential L] [Algebra C L] (qs : List (PLDQ T4)) (hne : qs ≠ [])
-    (h : risch T4 ψ = .unknown (.parametricLogDeriv qs hne)) (hq : ∀ q ∈ qs, isQT4 q = true)
+    (h : rischV T4 ψ = .unknown (.parametricLogDeriv qs hne)) (hq : ∀ q ∈ qs, isQT4 q = true)
     (ρ : Realization T4 C L) : ¬ HasElementaryIntegralAnyConstants L (ρ.ρ ψ) :=
-  risch_unknown_sound T4 ψ qs hne h
+  rischV_unknown_sound T4 ψ qs hne h
     (fun q hm hh => qT4_not_holds ((isQT4_spec q (hq q hm)).2.2.mp hh)) ρ
 
 /-- **Consistent with P11-iff**: the run with every consultation answered truthfully does not
 answer `int`. -/
 theorem trueOracle_run_not_int (qs : List (PLDQ T4)) (hne : qs ≠ [])
-    (h : risch T4 ψ = .unknown (.parametricLogDeriv qs hne)) (hq : ∀ q ∈ qs, isQT4 q = true) :
+    (h : rischV T4 ψ = .unknown (.parametricLogDeriv qs hne)) (hq : ∀ q ∈ qs, isQT4 q = true) :
     ¬ ∃ v logs roots, runUWith trueOracle T4 ψ = .int v logs roots := by
   obtain ⟨L, _, _, _, ⟨ρ⟩⟩ := exists_realization T4 isRegular_T4 (AlgebraicClosure ℚ)
   exact fun hi => int_not_elementary qs hne h hq ρ
-    ((risch_unknown_iff T4 ψ qs hne h ρ).mpr
+    ((rischV_unknown_iff T4 ψ qs hne h ρ).mpr
       (by rwa [Risch.P11b.runUW_of_logBelowExp trueOracle T4 trivial ψ]))
 
 /-- **Consistent with the local corollary** (P11-iff (a)): the single cited question is at the
 degree-bound site of the top step's coefficient RDE (`q.j + 2 = 3`), so `∫ e^{b₀}` is elementary
-iff `q` is `Good` (`risch_unknown_local_iff`); `q` does not hold, so both sides are false. -/
+iff `q` is `Good` (`rischP11a_unknown_local_iff`, through `rischV_eq_risch` and
+`risch'_eq_rischP11a`); `q` does not hold, so both sides are false. -/
 theorem local_iff_consistent {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L]
     [Differential L] [Algebra C L] (q : PLDQ T4) (hne : [q] ≠ [])
-    (h : risch T4 ψ = .unknown (.parametricLogDeriv [q] hne)) (hq : isQT4 q = true)
+    (h : rischV T4 ψ = .unknown (.parametricLogDeriv [q] hne)) (hq : isQT4 q = true)
     (ρ : Realization T4 C L) :
     (HasElementaryIntegralAnyConstants L (ρ.ρ ψ) ↔ q.Good) ∧ ¬ q.Good := by
   obtain ⟨hj, hs, hh⟩ := isQT4_spec q hq
-  exact ⟨risch_unknown_local_iff T4 trivial ψ q hne h hs (by omega) ρ,
+  rw [rischV_eq_risch T4 isRegular_T4, risch'_eq_rischP11a T4 trivial] at h
+  exact ⟨rischP11a_unknown_local_iff T4 trivial isRegular_T4 ψ q hne h hs (by omega) ρ,
     fun hg => qT4_not_holds (hh.mp (PLDQ.holds_of_good hg))⟩
 
 end CitedTest
