@@ -116,6 +116,16 @@ checklist item 8): recursive `no`, non-recursive `undecided`. -/
 -- the combined family answers no (under the condition: undecided, neither decided)
 #guard ans (expFam T1 (2 * X) (-1 / 2)) == "undecided"
 #guard ans (combFam T1 (2 * X) (-1 / 2)) == "no"
+-- neither decides: B1's root-sum case (S5, A4), tested directly (lead, D3 sign-off). Over ℚ(x)
+-- with η = 1 the shipped oracle decides α = 1/(x²−2) (no), so the combined family's undecided
+-- needs the same α one level up, over ℚ(x)(eˣ) with η = Dx = 1. The true answer is no (∫α has the
+-- irrational residues ±1/(2√2)). The run never asks this question on the corpus or the probe
+-- (`scripts/probe_unknown.py`; ADR 0007, "D3: open conjecture").
+#guard ans (b1At 0 T0 1 (1 / (x ^ 2 - 2))) == "undecided"
+#guard ans (combFam T0 1 (1 / (x ^ 2 - 2))) == "no"
+#guard ans (b1At 1 T1 1 (1 / (X ^ 2 - 2))) == "undecided"
+#guard ans (expFam T1 1 (1 / (X ^ 2 - 2))) == "undecided"
+#guard ans (combFam T1 1 (1 / (X ^ 2 - 2))) == "undecided"
 -- both decide and agree
 #guard ans (combFam T0 1 (-1 / 2)) == "no"
 #guard ans (combFam T1 (2 * X) (2 * X)) == "yes 1"
