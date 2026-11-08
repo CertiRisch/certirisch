@@ -313,10 +313,12 @@ review, and include the results in the ADR:
 ## Mathematical sources
 
 Papers are in `sources/` (manifest: `sources/SOURCES.md`), with reading order
-in `bibliography/README.md`. When formalizing a paper lemma, read the actual
+in `bibliography/README.md`. **Local-only sources** (SOURCES.md, "Local
+copies") are in `~/sources-local/`, outside any checkout: read them from
+there, and never copy them into a worktree or commit them. When formalizing a paper lemma, read the actual
 PDF, cite page and proposition numbers, and add a row to `notes/lemma-map.md`
 (paper reference → Lean name → status). Bronstein's *Symbolic Integration I*
-(2nd ed.) is in `sources/` as `bronstein-symbolic-integration-i.pdf`; its text
+(2nd ed.) is `~/sources-local/bronstein-symbolic-integration-i.pdf`; its text
 layer is OCR, so check garbled formulas against the page image. Don't cite
 any source from memory as if verified; mark a citation you have not checked
 against the PDF "unverified." Citations use the printed page numbers of the

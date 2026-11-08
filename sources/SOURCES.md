@@ -32,9 +32,11 @@ Generated 2026-10-29.
 
 ## Local copies (not committed)
 
-These files are present in `sources/` on the maintainer's machine for
-verifying citations, but are listed in `.gitignore` and are **not**
-redistributed with the repository. Identification is from each file's title
+These files are on the maintainer's machine in `~/sources-local/`, outside
+any checkout, so sessions working in worktrees can read them; they are **not**
+redistributed with the repository. They moved there from `sources/` on
+2026-11-08 (each SHA-256 below re-checked after the move); their old
+`sources/` paths stay in `.gitignore` as a guard against committing a copy. Identification is from each file's title
 or copyright page, not its filename. "OCR" means a searchable text layer over
 page images; "typeset" means born-digital text. Files marked ⚑ are
 also available publicly; see the links below the table.
