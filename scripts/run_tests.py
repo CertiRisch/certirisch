@@ -57,23 +57,25 @@ TIMED = {
                                              # sequential for its memory, not its time)
 }
 
-# Budget-only files: file -> time limit in seconds, enforced in the parallel phase. PROVISIONAL
-# limits, to be set at about 2x each file's time measured under parallel load.
+# Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
+# pieces' limits are about 2x their time measured under parallel load (run_tests.py --jobs 14
+# --no-kernel, 2026-11-08: parallel phase 526 s; rounded up to 30 s, at least 60 s); the files not
+# split keep their earlier limits, each already at least 2x its measured time (ADR 0007).
 BUDGET = {
-    "Test/RunU.lean": 240,                    # P11a: the run end to end on exp towers
-    "Test/RunULog.lean": 240,                 # P11a (1): the log-below-exp runs
-    "Test/UnknownIffExample.lean": 600,      # P11-iff: the run on ∫ e^{b₀}
-    "Test/LocalIffPositiveM.lean": 900,      # P11a review M-1: risch on ∫ e^{bM}
-    "Test/LocalIffPositiveMCore.lean": 900,  # L-2: runUWith coreFam on ∫ e^{bM}
-    "Test/LocalIffPositiveS.lean": 900,      # L-2: risch on TS
-    "Test/LocalIffPositiveSUndec.lean": 900, # L-2: runUWith undecFam on TS
-    "Test/P11bCheckpoint.lean": 600,         # P11b checkpoint: log over exp end to end (4.5 GB)
-    "Test/P11bMixed.lean": 900,              # P11b: the run on mixed towers, incl. ∫ xˣ (P14 M2)
-    "Test/B1PathTest.lean": 900,             # ADR 0007 P2: the path test, rischW (risch = rischW by rfl)
-    "Test/B1PathTestV.lean": 900,            # the path test, rischV
-    "Test/B1PathTestB.lean": 900,            # the path test, rischB
-    "Test/StructureCheckLift.lean": 900,     # ADR 0006 control: relNotRat on T_lift's witness
-    "Test/StructureCheckAbove.lean": 900,    # ADR 0006 control (item 2): relNotRat above T_logx2
+    "Test/RunU.lean": 240,                    # P11a: the run end to end on exp towers (85 s)
+    "Test/RunULog.lean": 240,                 # P11a (1): the log-below-exp runs (63 s)
+    "Test/UnknownIffExample.lean": 600,      # P11-iff: the run on ∫ e^{b₀} (300 s)
+    "Test/LocalIffPositiveM.lean": 1080,     # P11a review M-1: risch on ∫ e^{bM} (526 s)
+    "Test/LocalIffPositiveMCore.lean": 600,  # L-2: runUWith coreFam on ∫ e^{bM} (296 s)
+    "Test/LocalIffPositiveS.lean": 60,       # L-2: risch on TS (10 s)
+    "Test/LocalIffPositiveSUndec.lean": 60,  # L-2: runUWith undecFam on TS (10 s)
+    "Test/P11bCheckpoint.lean": 600,         # P11b checkpoint: log over exp end to end (177 s, 5.2 GB)
+    "Test/P11bMixed.lean": 900,              # P11b: the run on mixed towers, incl. ∫ xˣ (419 s; P14 M2)
+    "Test/B1PathTest.lean": 600,             # ADR 0007 P2: the path test, rischW (risch = rischW by rfl) (299 s)
+    "Test/B1PathTestV.lean": 630,            # the path test, rischV (302 s)
+    "Test/B1PathTestB.lean": 570,            # the path test, rischB (283 s)
+    "Test/StructureCheckLift.lean": 510,     # ADR 0006 control: relNotRat on T_lift's witness (246 s)
+    "Test/StructureCheckAbove.lean": 480,    # ADR 0006 control (item 2): relNotRat above T_logx2 (236 s)
 }
 assert not set(TIMED) & set(BUDGET)
 
