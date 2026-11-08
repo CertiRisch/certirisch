@@ -425,7 +425,8 @@ Tasks:
   leave a question undecided: H-B9.)*
 - [x] exp/log smoke corpus (SymPy, Rubi, Bronstein); moved from Phase 0. *(`corpus/explog.json`,
   168 entries; `scripts/run_expcorpus.py` ran it natively with a SymPy cross-check: no wrong
-  definite answer, no `internalError`, the one `unknown` logged with its cited question, one
+  definite answer, no `internalError`, the one `unknown` logged with its cited question (since
+  ADR 0007's D3-branch change none: `H-unknown-T4` is `notElementary`), one
   timeout at 600 s; every issue triaged in `corpus/EXPLOG_TRIAGE.md`.)*
 
 *Checks behind the ticks (2026-11-05, branch `phase3-exit`, ADR 0005 "Phase 3 exit status"):*

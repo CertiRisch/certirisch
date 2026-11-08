@@ -131,6 +131,10 @@ assumption explicit. Citations use the printed page numbers of the edition liste
     failure is reported as `unknown` with its cited question (`risch_unknown_sound`,
     `risch_cited_undecided`), never as "not elementary". Since ADR 0007's switch, `unknown` needs
     both the heuristic and B1 (integration one level down) to leave the question undecided.
+    Since its D3-branch change, B1 also answers `no` when root extraction finds no root (root
+    extraction proved complete, `nthRootC_complete`; R2 `noRoot_no`), which decides the corpus's
+    last `unknown`, `H-unknown-T4` (`notElementary`; machine-checked independently in
+    `Test/UnknownIffExample.lean`, `cited_unsolvable`).
   - Reproduction and a draft (not posted): `~/scratch/sympy-nc2/ISSUE2.md`, `repro2.py`.
 
 ## Proof-route departures
