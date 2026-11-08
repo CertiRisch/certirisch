@@ -1448,6 +1448,8 @@ stage plan with a timebox follows the merge.
   - So every `α` is `Dc + Σ qᵢ·Dhᵢ/hᵢ` with `qᵢ ∈ ℚ`, since the tower's constants are ℚ.
     - `∫α` then has only rational residues, which the producer splits off (`restQ`), so it has no
       root sum.
+      **Corrected by K1 (2026-11-08):** only when `fastRationalRoots` finds them; it may not ("Conjecture
+      K1", the gap).
   - The integrations one level down are runs of the same kind, so the same argument applies by
     induction on the level. Their base, rational integration over `ℚ(x)`, is total.
   - **Gaps:**
@@ -1470,6 +1472,111 @@ stage plan with a timebox follows the merge.
     run. Root sums would then matter only for the oracle used on its own (the guard in D3, item 9).
 - **The README** claims none of this. It says only that no corpus or probe input answers
   `unknown`.
+
+## Conjecture K1: the statements (proposed for sign-off, 2026-11-08)
+
+**Status:** **proposed; not signed off.** K1 of the conjecture plan (`~/scratch/d3/conjecture_plan.md`,
+approved by the lead 2026-11-08): the statements, with `sorry`, scratch only, no library change.
+Lean text: Appendix H (`~/scratch/k1/Draft.lean`, verbatim). **K1 found that the route fails at
+the B1 step on the current library** (below, "The gap"); the headline may still hold, but not by
+this proof.
+
+**Checks run** (in `~/scratch/wt-d3`, the library at D3's merge):
+- `lake env lean ~/scratch/k1/Draft.lean`: no errors; every `#guard` passes. The `sorry`s are
+  exactly the statements marked "to prove" below.
+- Negative control (rule 9): `~/scratch/k1/NegCtl.lean`, the draft with the two `α_P` guards
+  flipped (`some 0` roots, `yes 0`): both fail (`error` at its lines 281 and 282).
+
+### The statements
+
+| id | Lean name | says | status |
+|---|---|---|---|
+| D1 | `IsQLogForm` | `α = Dc + Σ qᵢ·Dhᵢ/hᵢ`, `qᵢ ∈ ℚ`, `hᵢ ≠ 0` | **new definition**, for sign-off |
+| D2 | `PLDQ.QLog` | a question's `α` has ℚ-log form in its step's level | **new definition**, for sign-off |
+| — | `qlog_deriv`, `qlog_logDeriv`, `qlog_zero_derivation` | sanity: `Dc` and `q·Dh/h` qualify; with the zero derivation only `0` does (not vacuous) | proved |
+| — | `qlog_inv_x`, `not_qlog_irrational` | sanity: `1/x` qualifies in `ℚ(x)`; `1/(x² − 2)` does not | to prove |
+| L1–L3 | `rdeExp_qlog_specialDenom`, `_degreeBound`, `_cancel` | P11a driver: its own questions (`q.j = n`) at the site have ℚ-log form when `f` does | to prove |
+| L4 | `alphaSD_qlog` | P11b `sdStage`: `ExpND.alphaSD` | to prove |
+| L5 | `alphaDB_qlog` | P11b `bdStage`: `ExpBD.alphaDB` (with `sdStage`'s integer `nS`) | to prove |
+| L6 | `ldAlpha0_qlog` | P11b `logDeriv3` at an exp level: `ldAlpha0` | to prove |
+| L7 | `ppR1_qlog` | `paramPrimX0`'s `r₁` (`ppR1`), the argument `logDeriv3` receives from a log level | to prove |
+| S1–S6 | `runUW_qlog_<site>` | for **any** oracle family on a regular tower, every cited question at the site has ℚ-log form, for every `f` | to prove |
+| S | `runUW_qlog` | all sites | proved from S1–S6 |
+| B1 | `b1Core_ne_undecided` | `b1Core` decides on root-sum-free certificates (the "found root fails the final check" exit is unreachable) | to prove |
+| B2 | `integrateWith_qlog` | integration one level down of a ℚ-log-form element is decided and root-sum-free (given B3 below `j`) | **false** (below) |
+| B3 | `b1At_qlog` | B1 decides every question with `η = Db`, `α` of ℚ-log form | **false** (below) |
+| — | `isRegularTower_prefix` | helper: a prefix of a regular tower is regular | to prove |
+| H | `risch_ne_unknown` | `risch T f ≠ .unknown r`, on every tower | **proved from S, B3 and the helper** |
+
+The run-level statements S1–S6 quantify over every oracle family, so the same lemma serves the
+headline (`orc = combFam`) and B3's induction (`orc = b1Below j`). Their questions are the run's
+own (rule 9c): `runUW_cited` and `Exp.risch_cited_undecided` already fix where each comes from.
+
+### How H3 excludes the internal-error and failed-certificate paths
+
+`rischW`/`rischB` answer `.unknown .internalError` or `.unknown .notYetImplemented` on exactly
+these paths, and `risch_ne_internal` (H3; ADR 0007 H-B2, **proved**) excludes all of them on every
+tower:
+- `checkTower T = .failed` (`checkTower_ne_failed`);
+- a failed certificate: `runUW` answers `int` but `checkTowerIntegral` fails (`runUW_int_check`,
+  no hypotheses);
+- `undecided []` (`runUW_undecided`: the list is nonempty);
+- `runUW` answers `internalError` or `notYetImplemented` (`runUW_total`).
+
+So the headline's proof takes those two reasons from H3 directly, and only
+`.parametricLogDeriv qs` needs the conjecture's argument. One level down, a failed certificate
+makes `integrateWith` answer `other` (the open gap in the structural argument); it is excluded the
+same way, by `runUW_int_check`, inside B2's proof.
+
+### The gap: B2 and B3 are false on the current library
+
+The structural argument said `∫α` "has only rational residues, which the producer splits off
+(`restQ`)". That is wrong as stated. The log part (`logPartT`, and `logPartX`/`B`/`F`) finds the
+rational residues with `Poly.fastRationalRoots` alone, an unverified search that tries only primes
+below 2000. When none is suitable (each divides the leading coefficient or the discriminant), it
+returns no roots and the whole factor becomes a root sum. Unlike `integrateRational` at the base,
+the log part has no fallback to the complete search `Poly.rationalRoots`.
+
+Machine-checked (`GapCheck`, Appendix H): in `ℚ(x)(t = eˣ)`, with `P` the product of the primes
+below 2000 (842 digits),
+`α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` has ℚ-log form, and `α_P = 0·1 + Dz/z`
+(`z = (t − 1)(t − 2)^(1+P)`), so the true answer to the question `(η = 1 = Dx, α_P)` is `yes 0`.
+But `fastRationalRoots` finds neither residue, `∫α_P`'s certificate has a root sum, and
+`b1At 1 T1 1 α_P`, `expFam` and `combFam` all answer `undecided`. Control: with `1 + P` replaced
+by `7`, the certificate is root-free and B1 answers `yes 0`.
+
+What this does and does not show:
+- **B3 is refuted** (`η = 1 = D x`), and B2 with it (its hypothesis at `i = 0` is B1 at the base,
+  where the integrator has the complete search as fallback).
+- **The headline is not refuted.** That needs a run whose site computes such an `α` with `η` the
+  step's `Db`, and K0/K0b/K0c never saw a site `α` with residues beyond small integers. Whether a
+  tower can force a site's `α` to carry residues like `1` and `1 + P` is open. Its coefficients
+  come from the tower (exponents and log arguments), so a tower with logs of large-coefficient
+  arguments is the place to look.
+
+Options (for the lead's decision; none is in K1's scope):
+1. **Library change** (a definition change, for sign-off): give the log part the same fallback as
+   `integrateRational` (the complete `rationalRoots` on what `fastRationalRoots` leaves). Then B2
+   and B3 become plausible as stated. Cost: the complete search factors the constant terms, which
+   is infeasible on residues like `1 + P`. The run would still terminate (totality is proved), but
+   take impractically long instead of answering `unknown`.
+2. **Library change, cheaper at run time:** make `fastRationalRoots` complete. Search primes past
+   2000 until one is suitable (one exists below a bound computable from the discriminant). Then
+   prove the Hensel and reconstruction steps correct, which the file's docstring says are not
+   formalized (an estimated 3–5 days).
+3. **Restate the conjecture's B-step** for the residues the sites can produce, if K2–K4 show
+   they are bounded by tower data. That would be weaker and harder to state cleanly.
+4. **Record the gap and stop** the proof attempt (the README claim is unaffected).
+
+### Reach of each site (K0b; K0c still running), and unreachability
+
+| site | K0b | unreachability cheaper than L/S? |
+|---|---|---|
+| specialDenom, degreeBound, cancel | reached (7, 11 and 8 unique questions) | n/a |
+| pSpecialDenom | reached (5 unique questions) | n/a |
+| pDegreeBound | **not reached**. All 98 `bdStage` entries had `alphaDB = none`, because `B = 0` (`bnum = 0` and `nS = 0`). | **No.** It is likely reachable: `stepExpR`'s `rdeFromParam` calls the parametric solver with `f = k·Db ≠ 0` when the level below the top is an exp level. Where `bnum = 0`, `α = −nS·Db₀` is an integer multiple of `η`, so L5 is easy there. |
+| logDeriv (`logDeriv3`, exp branch) | **not reached** as a question. The branch ran 32 times, but `stripL` never left a degree-0 remainder. | **No.** L6 is a short local lemma (the degree-0 remainder of a ℚ-log form is one level down), cheaper than proving that no `r₁` reaches it. |
+| (`cancelZero`, the `b = 0` branch) | not reached | not an oracle site: it asks nothing at level `n` (its questions are lifts, `q.j < n`), so L3/S3 cover it with nothing to prove |
 
 ## The test-file splits (approved by the lead, 2026-11-08)
 
@@ -3431,3 +3538,293 @@ def z : Lvl 0 := (x + 1) / (x + 2)
 
 end Risch.B1.P4Sanity
 ````
+
+## Appendix H: the K1 statements (`~/scratch/k1/Draft.lean`, verbatim)
+
+```lean
+import Risch
+
+/-!
+# K1 (ADR 0007 open conjecture): the statements, for sign-off (draft; `sorry` = to be proved)
+
+The conjecture: `risch` never answers `unknown`. Route (structural argument, ADR 0007 D3 section;
+Bronstein p.255):
+1. every question the run leaves undecided has `α` of **ℚ-log form** `Dc + Σ qᵢ·Dhᵢ/hᵢ`
+   (`IsQLogForm`), site by site (K1-S*), stage by stage (K1-L*);
+2. B1 decides every question with `η = Db` and `α` of ℚ-log form (K1-B3), from
+   (K1-B1) `b1Core` decides on root-sum-free certificates, and
+   (K1-B2) integration one level down of a ℚ-log-form element gives a root-sum-free certificate;
+3. the headline (K1-H) follows: `internalError`/`notYetImplemented` by H3 (`risch_ne_internal`,
+   proved), a cited `unknown` by 1–2. Its proof from the components is given (no `sorry` there).
+
+**K1-B2 and K1-B3 are false on the current library** (machine-checked below, `GapCheck`): the
+log part's rational-root finder (`Poly.fastRationalRoots`, unverified search) finds no root when
+no prime below 2000 is suitable, so a ℚ-log-form `α` with residues `1` and `1 + P`
+(`P` = the product of the primes below 2000) gets a certificate with a root sum, and B1 (and the
+shipped oracle, so `combFam`) leaves `α = m·1 + Dz/z` undecided in `ℚ(x)(eˣ)`.
+-/
+
+namespace Risch.Conj
+
+open Risch Risch.Run Risch.Exp Risch.P11b Risch.B1
+open CompPoly (CPolynomial)
+open scoped Differential
+
+/-! ## Definitions -/
+
+/-- **K1-D1. ℚ-log form**: `α = Dc + Σ qᵢ·Dhᵢ/hᵢ` with `qᵢ ∈ ℚ`, `hᵢ ≠ 0`. -/
+def IsQLogForm {k : Type*} [Field k] [Differential k] (α : k) : Prop :=
+  ∃ (c : k) (hs : List (ℚ × k)), (∀ p ∈ hs, p.2 ≠ 0) ∧
+    α = c′ + (hs.map fun p => (p.1 : k) * (p.2′ / p.2)).sum
+
+/-- **K1-D2.** A question's `α` is of ℚ-log form in the level of its step. -/
+def _root_.Risch.PLDQ.QLog {n : ℕ} {T : Tower n} (q : PLDQ T) : Prop :=
+  letI : Differential (Lvl q.j) := ⟨(T.prefix q.j (by have := q.hj; omega)).D⟩
+  IsQLogForm q.α
+
+/-! ### Sanity tests for K1-D1 (proved) -/
+
+theorem qlog_deriv {k : Type*} [Field k] [Differential k] (c : k) : IsQLogForm c′ :=
+  ⟨c, [], by simp, by simp⟩
+
+theorem qlog_logDeriv {k : Type*} [Field k] [Differential k] (q : ℚ) (h : k) (hh : h ≠ 0) :
+    IsQLogForm ((q : k) * (h′ / h)) :=
+  ⟨0, [(q, h)], by simpa using hh, by simp⟩
+
+/-- Not vacuous: with the zero derivation only `0` has ℚ-log form. -/
+theorem qlog_zero_derivation (a : ℚ) (ha : a ≠ 0) :
+    letI : Differential ℚ := ⟨0⟩
+    ¬ IsQLogForm a := by
+  letI : Differential ℚ := ⟨0⟩
+  rintro ⟨c, hs, -, h⟩
+  have hz : ∀ y : ℚ, (0 : Derivation ℤ ℚ ℚ) y = 0 := fun _ => rfl
+  simp only [hz, zero_div, mul_zero, zero_add, List.map_const', List.sum_replicate,
+    smul_zero] at h
+  exact ha h
+
+/-- `1/x` in `ℚ(x)` has ℚ-log form (`h = x`). -/
+theorem qlog_inv_x :
+    letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+    IsQLogForm (1 / Lvl.x 0) := by
+  letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+  refine ⟨0, [(1, Lvl.x 0)], by simpa using Lvl.x_ne_zero 0, ?_⟩
+  sorry -- sanity (to prove): `D x = 1` in `ℚ(x)` (`Tower.base`)
+
+/-- Not trivially true at a real level: `1/(x² − 2)` (residues `±1/(2√2)`) has no ℚ-log form. -/
+theorem not_qlog_irrational :
+    letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+    ¬ IsQLogForm (1 / (Lvl.x 0 ^ 2 - 2)) := by
+  sorry -- sanity (to prove): residues of a ℚ-log form are rational
+
+/-! ## K1-L: the stage-local statements (one per site; the step each proof needs)
+
+Each says: if the stage's coefficient has ℚ-log form, the `α` it asks about has ℚ-log form one
+level down. `T'.snoc (.exp b0)` is the exp step, `n` the level of `α`. -/
+
+section Local
+
+variable {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+
+/-- **K1-L1. specialDenom** (P11a driver `rdeExp`, p.190): its own questions (`q.j = n`) at the
+special-denominator site. -/
+theorem rdeExp_qlog_specialDenom (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (orc : ElemOracleFam) (rdeBelow : Lvl n → Lvl n → RdeOutX T')
+    (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T')) (f g : Lvl (n + 1))
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : rdeExp T' b0 (orc T') rdeBelow derivBelow f g = .undecided qs) :
+    ∀ q ∈ qs, q.j = n → q.site = .specialDenom → q.QLog := by
+  sorry
+
+/-- **K1-L2. degreeBound** (`rdeExp`, p.200). -/
+theorem rdeExp_qlog_degreeBound (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (orc : ElemOracleFam) (rdeBelow : Lvl n → Lvl n → RdeOutX T')
+    (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T')) (f g : Lvl (n + 1))
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : rdeExp T' b0 (orc T') rdeBelow derivBelow f g = .undecided qs) :
+    ∀ q ∈ qs, q.j = n → q.site = .degreeBound → q.QLog := by
+  sorry
+
+/-- **K1-L3. cancel** (`rdeExp`, p.213; covers the `b = 0` branch `cancelExpZeroX`, which asks
+no question at level `n` itself: its questions are lifts, `q.j < n`). -/
+theorem rdeExp_qlog_cancel (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (orc : ElemOracleFam) (rdeBelow : Lvl n → Lvl n → RdeOutX T')
+    (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T')) (f g : Lvl (n + 1))
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : rdeExp T' b0 (orc T') rdeBelow derivBelow f g = .undecided qs) :
+    ∀ q ∈ qs, q.j = n → q.site = .cancel → q.QLog := by
+  sorry
+
+/-- **K1-L4. pSpecialDenom** (P11b `sdStage`, p.221): `ExpND.alphaSD` from `f` through `expND`. -/
+theorem alphaSD_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ} (f : Lvl (n + 1))
+    (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (α : Lvl n) (hα : F.alphaSD = some α) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    IsQLogForm α := by
+  sorry
+
+/-- **K1-L5. pDegreeBound** (P11b `bdStage`, p.229): `ExpBD.alphaDB` from `f` and the special
+denominator's bound `nS` (an integer: `n0` or a checked `yes`). -/
+theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) (orc : ElemOracleFam) {m : ℕ}
+    (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (nS : ℤ) (qs₁ : List (PLDQ (T'.snoc (.exp b0)))) (hsd : sdStage orc T' b0 F = some (nS, qs₁))
+    (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    IsQLogForm α := by
+  sorry
+
+/-- **K1-L6. logDeriv** (P11b `logDeriv3` at an exp level, S8c): `ldAlpha0`. -/
+theorem ldAlpha0_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) (α : Lvl (n + 1))
+    (hα : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm α)
+    (α₀ : Lvl n) (h : ldAlpha0 T' b0 α = some α₀) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    IsQLogForm α₀ := by
+  sorry
+
+end Local
+
+/-- **K1-L7. `paramPrimX0`'s `r₁`** (the argument `logDeriv3` receives from a log level, p.227):
+`ppR1` has ℚ-log form when `f` does, over `K(t)` with `Dt = η₀` primitive (`η₀` of ℚ-log form)
+and no new constants. -/
+theorem ppR1_qlog {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] (η₀ : K)
+    (hη : IsQLogForm η₀) {m : ℕ} (f : Frac K) (g : Fin m → Frac K)
+    (hreg : letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+      ∀ a : Frac K, a′ = 0 → ∃ q : ℚ, a = (q : Frac K))
+    (hf : letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩; IsQLogForm f)
+    (hb : ppB η₀ f g ≠ 0 ∧ (ppB η₀ f g).natDegree = (ppA f g).natDegree) :
+    IsQLogForm (ppR1 η₀ f g) := by
+  sorry
+
+/-! ## K1-S: the run-level per-site statements (for any oracle family, on regular towers)
+
+Each cited question at the site has ℚ-log form, whatever `f` is (the `α`s come from the tower's
+RDE coefficients, never from `f`). Proof: induction on the tower with the K1-L lemmas and the
+invariant "every (parametric) RDE the run solves has a coefficient of ℚ-log form". -/
+
+section Run
+
+variable (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+  (qs : List (PLDQ T)) (h : runUW orc T f = .undecided qs)
+
+include hreg h
+
+/-- **K1-S1.** -/
+theorem runUW_qlog_specialDenom : ∀ q ∈ qs, q.site = .specialDenom → q.QLog := by sorry
+/-- **K1-S2.** -/
+theorem runUW_qlog_degreeBound : ∀ q ∈ qs, q.site = .degreeBound → q.QLog := by sorry
+/-- **K1-S3.** -/
+theorem runUW_qlog_cancel : ∀ q ∈ qs, q.site = .cancel → q.QLog := by sorry
+/-- **K1-S4.** -/
+theorem runUW_qlog_pSpecialDenom : ∀ q ∈ qs, q.site = .pSpecialDenom → q.QLog := by sorry
+/-- **K1-S5.** -/
+theorem runUW_qlog_pDegreeBound : ∀ q ∈ qs, q.site = .pDegreeBound → q.QLog := by sorry
+/-- **K1-S6.** -/
+theorem runUW_qlog_logDeriv : ∀ q ∈ qs, q.site = .logDeriv → q.QLog := by sorry
+
+/-- **K1-S.** All sites (proved from K1-S1..S6: `Site` has exactly these six constructors). -/
+theorem runUW_qlog : ∀ q ∈ qs, q.QLog := by
+  intro q hq
+  cases hs : q.site
+  · exact runUW_qlog_specialDenom orc T hreg f qs h q hq hs
+  · exact runUW_qlog_degreeBound orc T hreg f qs h q hq hs
+  · exact runUW_qlog_cancel orc T hreg f qs h q hq hs
+  · exact runUW_qlog_pSpecialDenom orc T hreg f qs h q hq hs
+  · exact runUW_qlog_pDegreeBound orc T hreg f qs h q hq hs
+  · exact runUW_qlog_logDeriv orc T hreg f qs h q hq hs
+
+end Run
+
+/-! ## K1-B: B1 decides ℚ-log-form questions -/
+
+/-- **K1-B1. `b1Core` decides on root-sum-free certificates** (both "undecided" exits for
+root-free data are excluded: `no` when no root is found (D3), and the final check of a found
+root always passes, since `z^N = u` and `N·(α − m·η) = Du/u`). -/
+theorem b1Core_ne_undecided {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)
+    (cη : TowerIntegralCert T η) (hcη : checkTowerIntegral T η cη = true) (hrη : cη.roots = [])
+    (iα : IntOut T α)
+    (hα : iα = .no ∨ ∃ cα, iα = .int cα ∧ checkTowerIntegral T α cα = true ∧ cα.roots = []) :
+    b1Core T η α (.int cη) iα ≠ .undecided := by
+  sorry
+
+/-- **K1-B2. Integration one level down of a ℚ-log-form element is decided and root-sum-free**,
+given that B1 decides ℚ-log-form questions below level `j`.
+**False on the current library** (`GapCheck.b2_fails`: `j = 1`, `α_P`; the base level's B1 has
+the complete root search as fallback, so the hypothesis at `i = 0` is not what fails). -/
+theorem integrateWith_qlog {j : ℕ} (T : Tower j) (hreg : IsRegularTower T)
+    (hIH : ∀ i < j, ∀ (T' : Tower i), IsRegularTower T' → ∀ (b α' : Lvl i),
+      (letI : Differential (Lvl i) := ⟨T'.D⟩; IsQLogForm α') → b1At i T' (T'.D b) α' ≠ .undecided)
+    (α : Lvl j) (hα : letI : Differential (Lvl j) := ⟨T.D⟩; IsQLogForm α) :
+    ∃ c, integrateWith (b1Below j) T α = .int c ∧ c.roots = [] := by
+  sorry
+
+/-- **K1-B3. B1 decides every question with `η = Db` and `α` of ℚ-log form** (strong induction
+on `j` from K1-B1, K1-B2 and K1-S with `orc = b1Below j`).
+**False on the current library** (`GapCheck.b3_fails`: `b1At 1 T1 (D x) α_P = undecided`). -/
+theorem b1At_qlog {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (b α : Lvl j)
+    (hα : letI : Differential (Lvl j) := ⟨T.D⟩; IsQLogForm α) :
+    b1At j T (T.D b) α ≠ .undecided := by
+  sorry
+
+/-- Helper: a prefix of a regular tower is regular (by `IsRegularTower.of_snoc`). -/
+theorem isRegularTower_prefix {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (j : ℕ)
+    (hj : j ≤ n) : IsRegularTower (T.prefix j hj) := by
+  sorry
+
+/-! ## K1-H: the headline -/
+
+/-- **K1-H. `risch` never answers `unknown`**, on every tower. `internalError` and
+`notYetImplemented` (every failed-certificate, empty-citation, failed-tower-check and run-failure
+path of `rischW`/`rischB`) are excluded by H3 (`risch_ne_internal`, proved); a cited `unknown`
+by the bridge, H-B9 and K1-S/K1-B3. -/
+theorem risch_ne_unknown {n : ℕ} (T : Tower n) (f : Lvl n) (r : UnknownReason T) :
+    risch T f ≠ .unknown r := by
+  intro h
+  cases r with
+  | internalError => exact (risch_ne_internal T f).2 h
+  | notYetImplemented => exact (risch_ne_internal T f).1 h
+  | parametricLogDeriv qs hne =>
+    obtain ⟨hreg, hrun⟩ := Exp.risch_unknown_runUW h
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil qs hne
+    have hb := (Exp.risch_cited_undecided T f qs hne h q hq).2
+    exact b1At_qlog _ (isRegularTower_prefix T hreg q.j (by have := q.hj; omega)) q.b q.α
+      (runUW_qlog combFam T hreg f qs hrun q hq) hb
+
+end Risch.Conj
+
+/-! ## The counterexample to K1-B2/K1-B3 on the current library (machine-checked) -/
+
+namespace Risch.Conj.GapCheck
+
+open Risch Risch.Exp Risch.Run Risch.P11b Risch.B1 CompPoly.CPolynomial
+
+/-- The product of the primes below 2000 (842 digits). -/
+def P : ℤ := ((List.range 2000).filter Nat.Prime).foldl (fun a p => a * (p : ℤ)) 1
+def T1 : Tower 1 := Tower.base.snoc (.exp (Lvl.x 0))
+def t : Lvl 1 := Lvl.t 0
+/-- `α_g = D(t − 1)/(t − 1) + (1 + g)·D(t − 2)/(t − 2)` (`Dt = t`): ℚ-log form, and
+`α_g = 0·1 + Dz/z` with `z = (t − 1)(t − 2)^(1 + g)`, so the true answer is `yes 0`. -/
+def α (g : ℤ) : Lvl 1 := t / (t - 1) + ((1 + g : ℤ) : Lvl 1) * t / (t - 2)
+
+def ans {j : ℕ} : ExpLogDerivAns (Lvl j) → String
+  | .yes m _ => s!"yes {m}" | .no => "no" | .undecided => "undecided"
+def roots {j : ℕ} {T : Tower j} {f : Lvl j} : IntOut T f → Option ℕ
+  | .int c => some c.roots.length | _ => none
+
+-- the finder: both roots for a gap of 6 (control), none for the gap `P`
+#guard Poly.fastRationalRoots ((X - C 1) * (X - C 7)) == [1, 7]
+#guard Poly.fastRationalRoots ((X - C 1) * (X - C ((1 + P : ℤ) : ℚ))) == []
+-- control: residues 1 and 7: root-free certificate, B1 decides (`yes 0`)
+#guard roots (integrateWith (b1Below 1) T1 (α 6)) == some 0
+#guard ans (b1At 1 T1 1 (α 6)) == "yes 0"
+-- K1-B2 fails: a root sum; K1-B3 fails: B1 undecided (`1 = D x`); the shipped oracle too, so
+-- the combined family leaves this ℚ-log-form question undecided
+#guard roots (integrateWith (b1Below 1) T1 (α P)) == some 1
+#guard ans (b1At 1 T1 1 (α P)) == "undecided"
+#guard ans (combFam T1 1 (α P)) == "undecided"
+
+end Risch.Conj.GapCheck
+```
