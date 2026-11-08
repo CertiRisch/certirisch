@@ -1,6 +1,8 @@
 # Tower construction from exp/log expressions: scoping (draft for ADR 0008)
 
-Status: **draft for the lead's review; no decision.** Research and design only: no library change.
+Status: **scoped proposal, parked** (lead, 2026-11-08). The lead's decisions on §6's questions are
+recorded at the end of §6; where they differ from the text above (rescaling, §3.3–3.6), §6 wins.
+Research and design only: no library change.
 Branch `towers-scope` (worktree `~/scratch/wt-towers`, from `origin/main` `dfea884`), 2026-11-08.
 
 The goal (lead's brief): from an exp/log expression over `ℚ(x)`, build a **regular** tower and an
@@ -680,6 +682,47 @@ Weeks are focused person-weeks, as in ADRs 0003–0007. **Calibration:**
 5. **S7 (the real model).** A separate ADR after S6, or part of this one? It is the only meaningful
    non-vacuity witness, and it closes Q5 for exp/log expressions.
 6. **Beyond ℚ.** Do you agree to defer it to v2 (§4.2) and only report constants now?
+
+### Decisions (lead, 2026-11-08)
+
+**Tower construction is parked as a scoped proposal.** This note is merged as documentation. An
+ADR 0008 would start from it, with these decisions:
+
+1. **Meaning.** The exp/log structure (§3.2) is the intended meaning of "represents". It is to be
+   checked by review when the ADR is drafted.
+2. **Builder.** Untrusted builder, verified checker (§3.3–3.4).
+3. **Positivity conditions.** Yes, they appear in the output (§2.5).
+4. **Rescaling is deferred.** The builder reports `exp(b)`/`exp(b/m)` pairs instead (checker item
+   5 with `mᵢ = 1`), unless the prototype showed many corpus entries need it. The count, measured
+   for this decision (prototype instrumented to record each rescale; both corpus files):
+   - 31 entries hit a rescale. 5 are excluded entries that end `algebraic` anyway.
+   - **24 of the 26 accepted ones are artifacts of traversal order.** The base generator is
+     itself an exp subterm: `eˣ` met after `e^{2x}` in R-exp-800–815, 1067, 1116, 1125, 1126,
+     1162, 1220, S-hexp-ratexp, S-ri-float; `e^{x²}` in S-hexp-logx2, S-ri-gsoc; `e^{x³}` in
+     R-exp-1196; `e^{x·log x}` in R-exp-1161.
+   - An untrusted ordering pass in the builder removes these: among exp subterms whose arguments
+     are ℚ-multiples of each other, take the base first, as SymPy's `integer_powers` does. The
+     checker does not care about step order, so this needs no proof.
+   - **2 genuinely need rescaling:** R-exp-1183 and R-exp-1184, `e^{3x}/(e^{2x} ± 1)`. The base
+     `eˣ` is not a subterm. Both answer `integral` today on SymPy's tower `eˣ`. Under the decision
+     they become checked `exp(2x)`/`exp(3x)` pair reports. That is a coverage loss of 2/173, not a
+     flip between `integral` and `notElementary`; record it under rule 14 when the ADR is drafted.
+   - So rescaling is not needed by many entries, and the deferral stands. Its consequence: the
+     `div_mem`/divisibility clause in `Defined` (risk 4) goes away, and the formal `ExpLog` model
+     of §3.6 becomes a full non-vacuity witness.
+5. **S7** (the real-analytic model, formal-spec Q5) is a **separate ADR**.
+6. **Transcendental constants** (`log 2`, `e`, §4.1–4.2) are deferred. **Number-field constants
+   (`ℚ(i)` etc.) are a separate, independent question.**
+   - Zero-testing is decidable there, so answers would be unconditional: no Schanuel, no
+     transcendence facts.
+   - They would bring in the **33 trigonometric exclusions** (§2.4).
+   - What it would take, as an outline only (our reading; not scoped):
+     - a base field other than `ℚ(x)`: `Lvl 0 = Frac ℚ` is hardwired today;
+     - the structure theorem and the check over a number field, where Bronstein's projection on a
+       ℚ-basis containing 1 (p.285) is computable;
+     - a semantics for `sin`/`cos`. Either complex `exp` with `i`, which has no `ExpLog` model
+       (§2.5), so it needs a branch-aware meaning; or Bronstein's real tangent/arctangent towers
+       (pp.285–291, Lemma 9.3.3, Thm 9.3.2), where the integrator has no tangent steps.
 
 ---
 
