@@ -376,7 +376,9 @@ formula above, ℚ-points by a bounded search; usage in its docstring):
     | without the substitution | 25 (23 `n = 2`, 2 `n = 3`) | — | — | **25** |
     | with it | 25 | 15 (13 `n = 2`, 1 `n = 3`, 1 `n = 4`) | 10 (`n = 2`) | **50** |
 
-    The substitution doubles the count (25 → 50). Composita (6) and the genus-3 entry (1) are
+    The substitution doubles the count (25 → 50). **Correction (ADR 0009, 2026-11-08):** R-log-369, `log(sin(√x))`,
+    is counted in the bottom-level 25 but contains `sin`, which is not an exp/log step (the triage
+    checks only for `exp`/`log` nodes). The counts in reach are **24 → 49**. Composita (6) and the genus-3 entry (1) are
     outside both rows.
 
   The Rubi suite is biased towards integrable inputs, so this says nothing about how often
