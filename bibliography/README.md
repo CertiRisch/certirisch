@@ -30,8 +30,8 @@ indexed in `../sources/SOURCES.md`.
 
 ## Then, from the local copies
 
-These are in `../sources/` on the maintainer's machine only (see
-`../sources/SOURCES.md`, "Local copies"). Page numbers are the printed ones.
+These are in `~/sources-local/` on the maintainer's machine only, outside
+any checkout (see `../sources/SOURCES.md`, "Local copies"). Page numbers are the printed ones.
 
 6. **Bronstein, *Symbolic Integration I*, 2nd ed. (2005)**, Ch. 5–6 — the
    proofs behind the algorithm; most `notes/lemma-map.md` citations point
