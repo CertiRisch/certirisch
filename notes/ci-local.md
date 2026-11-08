@@ -9,7 +9,11 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
 `scripts/ci_local.sh <commit>`:
 
 1. **Takes a lock** (`$CI_LOCAL_DIR/lock`, default `~/scratch/ci-local/lock`, shared by every
-   session). A second run waits.
+   session). A second run waits. Load-sensitive scripts (`run_tests.py`, `fullsuite.sh`,
+   `array_timing.py`, `run_corpus.py`, `run_expcorpus.py`, `many_logs.py`) take the same lock
+   (`proclimit.gate_lock`), so they wait for a running gate, and a gate waits for them; they skip
+   it inside CI (`CI_LOCAL_OUT`, `GITHUB_ACTIONS`) and under a parent that holds it
+   (`RISCH_GATE_LOCK_HELD`). Self-test: `scripts/test_gate_lock.py` (2026-11-08).
 2. **Fetches exactly that commit** (depth 1, like `actions/checkout@v4`) into a fresh
    `~/scratch/ci-local/runs/<sha12>-<UTC>/src`. Nothing is symlinked: lake clones Mathlib and
    CompPoly at the pinned revisions, and `lake exe cache get` fetches Mathlib's build cache, as

@@ -136,6 +136,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       machine (the script waits on a lock). Start it in the background,
       continue with other work, and read the record at the next natural
       stop point.
+    - Load-sensitive scripts take the same lock, so they wait for a running
+      gate instead of competing with it, and a gate waits for them:
+      `run_tests.py`, `fullsuite.sh`, `array_timing.py`, `run_corpus.py`,
+      `run_expcorpus.py`, `many_logs.py` (`proclimit.gate_lock`; lead,
+      2026-11-08). Run any other timing or profiling measurement under
+      `flock ~/scratch/ci-local/lock <command>`.
     - A FAILED or ERROR record blocks the push: stop and report it before
       anything else. One exception: if the record says `Busy: yes` and
       only a timing-sensitive step failed (array timing, the 300 s
