@@ -54,3 +54,43 @@ def E : Lvl 2 := Lvl.up (Lvl.t 0)
 def th : Lvl 2 := Lvl.t 1
 def f : Lvl 2 := T.D ((1 * (X ^ 2 - 1)) * th + ((X ^ 2 - 1) / (E + -2)) / th) + (3 : Lvl _) * T.D (th + ((X - 2) / (X ^ 2 - 2))) / (th + ((X - 2) / (X ^ 2 - 2))) + (3 : Lvl _) * th ^ 2
 ```
+
+## K0b timeouts (ADR 0007 open conjecture, 2026-11-08)
+
+The K0b coverage run for ADR 0007's open conjecture (scratch only, `~/scratch/k0b/`) gave no
+answer in **600 s native** on 20 of its 165 P11b inputs, in both modes (library `risch` and the
+traced copy). They are recorded here for P14, not as correctness issues; the expected answers are
+not established except where the integrand is `D(·)` by construction. Notation: `[exp x; log x;
+log t2]` is `ℚ(x)(t1 = eˣ)(t2 = log x)(t3 = log t2)`.
+
+Two shapes, both three steps over an exp step:
+
+- **log over log over exp** (12 inputs): `[exp x; log x; log t2]` (`B-ell-0`..`7`) and
+  `[exp x; log(t1 + 1); log x]` (`B-ell2-0`..`3`);
+- **exp over log over exp, exponent `t1 + t2`** (8 inputs): `[exp x; log x; exp(t1 + t2)]`,
+  `[exp x²; log x; exp(t1 + t2)]`, `[exp x; log(x² − 2); exp(t1 + t2)]` and
+  `[exp x; log x; exp(t1/(x² − 2) + t2)]`, each with `f = t3·t2` and `f = D(t3·t2)`.
+
+| id | tower | `f` | expected |
+|---|---|---|---|
+| B-ell-0 | `[exp x; log x; log t2]` | `t3` | — |
+| B-ell-1 | same | `t3·t1` | — |
+| B-ell-2 | same | `t3/x` | — |
+| B-ell-3 | same | `t1·t3/(x·t2)` | — |
+| B-ell-4 | same | `t3²/x` | — |
+| B-ell-5 | same | `t3/(x² − 2)` | — |
+| B-ell-6 | same | `D(t3·t1)` | `integral` |
+| B-ell-7 | same | `t1·t2·t3` | — |
+| B-ell2-0 | `[exp x; log(t1 + 1); log x]` | `t2·t3` | — |
+| B-ell2-1 | same | `t3/(t1 + 1)` | — |
+| B-ell2-2 | same | `D(t3·t2)` | `integral` |
+| B-ell2-3 | same | `t3·t1` | — |
+| B-ele-sum-3 / -5 | `[exp x; log x; exp(t1 + t2)]` | `t3·t2` / `D(t3·t2)` | — / `integral` |
+| B-e2l-sum-3 / -5 | `[exp x²; log x; exp(t1 + t2)]` | `t3·t2` / `D(t3·t2)` | — / `integral` |
+| B-elq-sum-3 / -5 | `[exp x; log(x² − 2); exp(t1 + t2)]` | `t3·t2` / `D(t3·t2)` | — / `integral` |
+| B-ele-tq-3 / -5 | `[exp x; log x; exp(t1/(x² − 2) + t2)]` | `t3·t2` / `D(t3·t2)` | — / `integral` |
+
+Not profiled. Every K0b input on the two log-over-log-over-exp towers timed out; on the four
+`exp(t1 + t2)`-type towers, the other integrands (`-0`..`-2`, `-4`, `-6`..`-9`) answered within
+the limit. Inputs: `~/scratch/k0b/inputs_b.json`
+(generator `make_inputs_b.py`).
