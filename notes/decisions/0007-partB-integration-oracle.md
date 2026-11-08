@@ -1653,15 +1653,24 @@ integral↔notElementary flip); the axiom audit; local CI. Negative controls:
 **Risk:** the timing of the new method on the corpus. It adds a gcd with cofactors per call. That
 should be cheap next to the resultant, but it gets measured before merging.
 
-### Reach of each site (K0b; K0c still running), and unreachability
+### Reach of each site (K0b, K0c), and unreachability
 
 | site | K0b | unreachability cheaper than L/S? |
 |---|---|---|
 | specialDenom, degreeBound, cancel | reached (7, 11 and 8 unique questions) | n/a |
 | pSpecialDenom | reached (5 unique questions) | n/a |
 | pDegreeBound | **not reached**. All 98 `bdStage` entries had `alphaDB = none`, because `B = 0` (`bnum = 0` and `nS = 0`). | **No.** It is likely reachable: `stepExpR`'s `rdeFromParam` calls the parametric solver with `f = k·Db ≠ 0` when the level below the top is an exp level. Where `bnum = 0`, `α = −nS·Db₀` is an integer multiple of `η`, so L5 is easy there. |
-| logDeriv (`logDeriv3`, exp branch) | **not reached** as a question. The branch ran 32 times, but `stripL` never left a degree-0 remainder. | **No.** L6 is a short local lemma (the degree-0 remainder of a ℚ-log form is one level down), cheaper than proving that no `r₁` reaches it. |
+| logDeriv (`logDeriv3`, exp branch) | **not reached** as a question by K0b; **reached by K0c** (22 inputs, 9 unique questions, all of ℚ-log form, none flagged; minimal input `t1 = exp x`, `t2 = log x`, `t3 = exp(t2/(t2 + 1) + x)`, integrand `t3`). The branch ran 32 times, but `stripL` never left a degree-0 remainder. | **No.** L6 is a short local lemma (the degree-0 remainder of a ℚ-log form is one level down), cheaper than proving that no `r₁` reaches it. |
 | (`cancelZero`, the `b = 0` branch) | not reached | not an oracle site: it asks nothing at level `n` (its questions are lifts, `q.j < n`), so L3/S3 cover it with nothing to prove |
+
+**K0c (2026-11-08; 4 h, 8 jobs, 120 s per input; scratch report `~/scratch/k0c/report.md`).**
+- **Volume and outcomes:** 531 seeds and 4,063 mutants. No run answered `unknown`.
+- **Differential check:** plain and rec never disagreed (runs that timed out were not compared).
+- **Questions:** 440 unique, none flagged.
+- **Newly reached:** the logDeriv site (row above).
+- **Still unreached:** pDegreeBound and cancelZero.
+- **Not reached by K0c:** `sdStage`, pSpecialDenom and `bdStage`. Their K0b seeds exceed 120 s, so
+  K0b remains the only evidence for those steps.
 
 ## The test-file splits (approved by the lead, 2026-11-08)
 
