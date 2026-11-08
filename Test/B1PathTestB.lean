@@ -1,0 +1,39 @@
+import Risch
+
+/-!
+# ADR 0007 P2: the path test, `rischB` (`#guard`, timed)
+
+One evaluation of the end-to-end path test of ADR 0007 (Appendix C, `T4b`), split from
+`Test/B1PathTest.lean` so the evaluations run in parallel: `rischB`, the run with the combined family (D4c), answers `notElementary`. The fixture definitions are
+copied verbatim from `Test/B1PathTest.lean`.
+-/
+
+namespace Risch.B1.PathTest
+
+open Risch Risch.Exp Risch.Run Risch.P11b Risch.B1
+
+def T0 : Tower 0 := Tower.base
+def x : Lvl 0 := Lvl.x 0
+def T1 : Tower 1 := T0.snoc (.exp x)
+def X : Lvl 1 := Lvl.up x
+def θ : Lvl 1 := Lvl.t 0
+def T3 : Tower 2 := T1.snoc (.exp (X ^ 2))
+def φ3 : Lvl 2 := Lvl.t 1
+def θ3 : Lvl 2 := Lvl.up θ
+def X3 : Lvl 2 := Lvl.up X
+def b0 : Lvl 2 := -(X3 ^ 2) / 2 - θ3 / ((1 - 2 * X3) * φ3)
+def T4b : Tower 3 := T3.snoc (.exp b0)
+def ψ : Lvl 3 := Lvl.t 2
+
+def res {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
+  | .integral _ _ => "integral"
+  | .notElementary => "notElementary"
+  | .unknown (.parametricLogDeriv qs _) => s!"unknown {qs.length}"
+  | .unknown _ => "unknown other"
+  | .invalidTower _ => "invalidTower"
+
+/-! ## The path test (ADR 0007 Appendix C) on the library -/
+-- the run with the combined family: notElementary
+#guard res (rischB T4b ψ) == "notElementary"
+
+end Risch.B1.PathTest

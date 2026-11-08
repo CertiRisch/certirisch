@@ -18,8 +18,11 @@ import Risch
   pole at the special generator below; agent, verified), as for `isRegular_T4` (copied from
   `Test/UnknownIffExample.lean`).
 
-The run facts are checked by evaluation (`#guard`; ~16 min interpreted, timed); the theorems take
-them as hypotheses.
+The run facts are checked by evaluation (`#guard`), one per file so they run in parallel:
+`Test/LocalIffPositiveM.lean` (`risch TM fM`), `Test/LocalIffPositiveMCore.lean` (`runUWith
+coreFam`), `Test/LocalIffPositiveS.lean` (`risch TS fS`), `Test/LocalIffPositiveSUndec.lean`
+(`runUWith undecFam`); together ~16 min interpreted. The theorems here take them as hypotheses.
+Those files copy the definitions they need verbatim from this one, in the same namespace.
 -/
 
 open Risch Risch.Exp Risch.Run
@@ -549,9 +552,7 @@ def fM : Lvl 3 := -2 * Lvl.up X3 * ψM
 -- `∫ fM = φ·ψ`
 #guard TM.D (Lvl.up φ3 * ψM) = fM
 
--- **P11a review M-1, fixed**: with the cheap candidates the run answers `integral` (`α = 2x =
--- 1·D(x²)`, `z = 1`), and the antiderivative is `e^{x²}·ψ`.
-#guard match risch TM fM with | .integral c _ => decide (c.v = Lvl.up φ3 * ψM) | _ => false
+-- (run fact: `Test/LocalIffPositiveM.lean`)
 
 /-- The pre-M-1 oracle (Lemma 7.3.1 alone); correct, so the local corollary applies to it. -/
 def coreFam : ElemOracleFam := fun T => expLogDerivCore T
@@ -578,10 +579,7 @@ theorem isQM_spec (q : PLDQ TM) (h : isQM q = true) :
     push_cast
     ring
 
--- **the run with the pre-M-1 oracle**: `unknown`, one in-scope question
-#guard match runUWith coreFam TM fM with
-  | .undecided [q] => isQM q
-  | _ => false
+-- (run fact: `Test/LocalIffPositiveMCore.lean`)
 
 /-- **Both sides of the local iff true** (P11a review Q3, L-2's non-vacuity test): the
 pre-M-1 oracle leaves the single in-scope question undecided, `∫ fM` is elementary (the run's
@@ -630,12 +628,8 @@ theorem isQS_spec (q : PLDQ TS) (h : isQS q = true) :
     push_cast
     ring
 
--- `risch` decides `∫ x·ψ` (at `ℚ(x)`): not elementary
-#guard match risch TS fS with | .notElementary => true | _ => false
--- with the empty-answer oracle: one in-scope question
-#guard match runUWith undecFam TS fS with
-  | .undecided [q] => isQS q
-  | _ => false
+-- (run fact: `Test/LocalIffPositiveS.lean`)
+-- (run fact: `Test/LocalIffPositiveSUndec.lean`)
 
 /-- **`Holds` true but `Good` false, in scope** (L-2's degenerate row; §12, P7.5 §8.4): the
 element-form question is solvable (`m = 1`), the integral is not elementary (`risch_sound`), so

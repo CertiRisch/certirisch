@@ -1471,6 +1471,40 @@ stage plan with a timebox follows the merge.
 - **The README** claims none of this. It says only that no corpus or probe input answers
   `unknown`.
 
+## The test-file splits (approved by the lead, 2026-11-08)
+
+The CI test step ran the slow files one at a time after the parallel phase, which set its floor
+(~2,940 s of the 3,475 s step on `d334102`). The lead approved three things. Slow files with a
+time limit now run in the parallel phase, longest first (`BUDGET` in `scripts/run_tests.py`); the
+7 timing-sensitive files still run alone at the end (`TIMED`). Three files are split. And the
+limits are about 2× each piece's time measured under parallel load.
+
+- **Splits (no test expectation changed; fixtures copied verbatim):**
+  - `Test/B1PathTest.lean` (P2's path test, timed at 1,800 s): `rischW T4b ψ` is `notElementary`,
+    and `risch T4b ψ = rischW T4b ψ` by `rfl` (1.75 s; `risch := rischW`) instead of a second
+    evaluation. `Test/B1PathTestV.lean` checks `rischV T4b ψ` is `unknown 1`, and
+    `Test/B1PathTestB.lean` checks `rischB` gives `notElementary`.
+  - `Test/LocalIffPositive.lean` keeps the theorems; its four run guards each have their own file
+    (`…M`, `…MCore`, `…S`, `…SUndec`), and the theorems' comments point to them.
+  - `Test/StructureCheck.lean`: its two slow guards (`relNotRat` on level-3 witnesses, ~220 s each)
+    moved to `Test/StructureCheckLift.lean` and `Test/StructureCheckAbove.lean`.
+- **Measurement** (`run_tests.py --jobs 14 --no-kernel` on `9306efb`, under the ci_local lock):
+  106 parallel files in 526 s, 7 timed files in 155 s, no failures, max peak RSS 5,286 MB. The
+  longest piece, `LocalIffPositiveM` (526 s), is now the floor.
+- **Limits** (2× the measured time rounded up to 30 s, at least 60 s): `LocalIffPositiveM` 1,080
+  (526 s), `…MCore` 600 (296 s), `…S` and `…SUndec` 60 (10 s), `B1PathTest` 600 (299 s),
+  `B1PathTestV` 630 (302 s), `B1PathTestB` 570 (283 s), `StructureCheckLift` 510 (246 s),
+  `StructureCheckAbove` 480 (236 s). The unsplit budget files keep their limits, each already at
+  least 2×: `RunU` 240 (85 s), `RunULog` 240 (63 s),
+  `P11bCheckpoint` 600 (177 s), `P11bMixed` 900 (419 s).
+- **`UnknownIffExample` after D3** (PROPOSAL, pending the lead's sign-off): D3's retargeting to
+  `rischV` made it slower, 300 s → 573 s under parallel load (re-measured on the combined merge
+  `b7875ec`, on D3's main `0a9a8d3`: 107 parallel files in 572 s, 7 timed in 165 s, no
+  failures), against its 600 s limit. Proposed: 1,170 s (2×, rounded up to 30 s).
+- **Checks in `run_tests.py`:** a `TIMED` or `BUDGET` entry naming no file is an error, and a file
+  cannot be in both. Its self-test has 3 positive and 6 negative run controls; 12 of 12 mutants
+  were caught.
+
 ## Appendix A: the Lean draft (`~/scratch/adr7/Draft.lean`, verbatim; v3)
 
 ````lean

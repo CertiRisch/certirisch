@@ -1,6 +1,8 @@
 """Run every Test/*.lean and Test/Kernel/*.lean with `lake env lean`, in two phases.
 
-1. Correctness files, in parallel (`--jobs`, default 10). Each job runs under
+1. Correctness files, in parallel (`--jobs`, default 10). The files of BUDGET below run here too,
+   each with its time limit (a budget, not a timing measurement), and start first, longest limit
+   first, so the longest jobs do not start last. Each job runs under
    scripts/proclimit.py with a per-job resident-memory cap (`--rss-mb`) and a
    system guard: a job is killed when the system's used memory comes within
    `--sys-reserve-mb` of MemTotal (the machine is shared). The default reserve is
@@ -8,7 +10,10 @@
    0.5 GB on GitHub's 8 GB runner, where a fixed 4 GB reserve would kill every file (each
    peaks at 4-5.3 GB).
 2. Timing-sensitive files (TIMED below), afterwards, one at a time, so their
-   times are not distorted by the parallel phase.
+   times are not distorted by the parallel phase; also the kernel examples, for their memory.
+
+Every file named in TIMED or BUDGET must exist when the whole suite runs (no `--only`): a renamed
+or split file would otherwise silently lose its limit.
 
 A file fails ("FAIL f") when lean exits non-zero or proclimit kills it (the
 status is printed), and errs ("ERR f") when its output contains "error",
@@ -23,7 +28,7 @@ repository (2 CPUs, 8 GB; notes/ci-local.md §4) gets 1 job, local CI's containe
 step: the GitHub runner has too little memory for it; local CI runs it as its own step).
 
 Run: python3 scripts/run_tests.py [--jobs N|auto] [--rss-mb M] [--no-kernel] [--only FILE...]
-     [--timed FILE=SECS...]
+     [--timed FILE=SECS...] [--budget FILE=SECS...]
 """
 
 import argparse
@@ -38,7 +43,8 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import proclimit  # noqa: E402
 
-# file -> time limit in seconds (None: no limit). Run sequentially after the rest.
+# Timing-sensitive files: file -> time limit in seconds (None: no limit). Run one at a time after
+# the parallel phase, so their times are not distorted by it.
 TIMED = {
     "Test/ArrayTiming.lean": None,             # bound enforced by scripts/array_timing.py
     "Test/CorpusCertificates.lean": 300,       # task-11 budget: 5 min per certificate file
@@ -47,15 +53,32 @@ TIMED = {
     "Test/HermiteGcdU.lean": 120,              # v0.5 review M-1: ~5 s with gcdU, > 300 s scaled
     "Test/FastResultant.lean": 120,            # P10c status 13: ~30 s; Euclidean ~40 min on case 21
     "Test/LogPartFast.lean": 400,             # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
-    "Test/RunU.lean": 240,                    # P11a: the run end to end on exp towers (~50 s)
-    "Test/RunULog.lean": 240,                 # P11a (1): ~51 s, the log-below-exp runs
-    "Test/UnknownIffExample.lean": 600,      # P11-iff: the run on ∫ e^{b₀} (~250 s interpreted)
-    "Test/LocalIffPositive.lean": 1800,      # P11a review M-1/L-2: two runs on ∫ e^{bM} (~16 min)
-    "Test/P11bCheckpoint.lean": 600,         # P11b checkpoint: log over exp end to end (~145 s, 4.5 GB)
-    "Test/P11bMixed.lean": 900,              # P11b: the run on mixed towers, incl. ∫ xˣ (~375 s; P14 M2)
-    "Test/B1PathTest.lean": 1800,            # ADR 0007 P2: the path test, risch/rischB/rischW on T4b (~13 min)
-    "Test/Kernel/ExitExamples.lean": 600,    # Phase 3 exit: risch in the kernel (~85 s, 13 GB peak)
+    "Test/Kernel/ExitExamples.lean": 600,    # Phase 3 exit: risch in the kernel (~85 s, 13 GB peak;
+                                             # sequential for its memory, not its time)
 }
+
+# Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
+# pieces' limits are about 2x their time measured under parallel load (run_tests.py --jobs 14
+# --no-kernel, 2026-11-08: parallel phase 526 s; rounded up to 30 s, at least 60 s); the files not
+# split keep their earlier limits, each already at least 2x its measured time, except
+# UnknownIffExample, 2x its time after D3's retargeting (ADR 0007).
+BUDGET = {
+    "Test/RunU.lean": 240,                    # P11a: the run end to end on exp towers (85 s)
+    "Test/RunULog.lean": 240,                 # P11a (1): the log-below-exp runs (63 s)
+    "Test/UnknownIffExample.lean": 1170,     # P11-iff: the run on ∫ e^{b₀} (573 s since D3)
+    "Test/LocalIffPositiveM.lean": 1080,     # P11a review M-1: risch on ∫ e^{bM} (526 s)
+    "Test/LocalIffPositiveMCore.lean": 600,  # L-2: runUWith coreFam on ∫ e^{bM} (296 s)
+    "Test/LocalIffPositiveS.lean": 60,       # L-2: risch on TS (10 s)
+    "Test/LocalIffPositiveSUndec.lean": 60,  # L-2: runUWith undecFam on TS (10 s)
+    "Test/P11bCheckpoint.lean": 600,         # P11b checkpoint: log over exp end to end (177 s, 5.2 GB)
+    "Test/P11bMixed.lean": 900,              # P11b: the run on mixed towers, incl. ∫ xˣ (419 s; P14 M2)
+    "Test/B1PathTest.lean": 600,             # ADR 0007 P2: the path test, rischW (risch = rischW by rfl) (299 s)
+    "Test/B1PathTestV.lean": 630,            # the path test, rischV (302 s)
+    "Test/B1PathTestB.lean": 570,            # the path test, rischB (283 s)
+    "Test/StructureCheckLift.lean": 510,     # ADR 0006 control: relNotRat on T_lift's witness (246 s)
+    "Test/StructureCheckAbove.lean": 480,    # ADR 0006 control (item 2): relNotRat above T_logx2 (236 s)
+}
+assert not set(TIMED) & set(BUDGET)
 
 # Per-file resident-memory caps (MB) overriding --rss-mb, for timed files only.
 # Test/Kernel/ is not in CI's `Test/*.lean` loop: the private runner has too little memory for
@@ -92,6 +115,22 @@ def sys_reserve_mb(total_mb):
     return min(proclimit.SYS_RESERVE_MB, total_mb // 16)
 
 
+def order_parallel(files, budget):
+    """The parallel phase's order: budget files first, longest limit first, then the rest."""
+    return sorted(files, key=lambda f: (-(budget.get(f) or 0), f))
+
+
+def missing_entries(files, no_kernel, tables):
+    """Entries of the limit tables that name no selected file (Test/Kernel/ exempt under
+    --no-kernel)."""
+    return sorted(f for t in tables for f in t
+                  if f not in files and not (no_kernel and f.startswith("Test/Kernel/")))
+
+
+def phase(f):
+    return "timed" if f in TIMED else "budget" if f in BUDGET else "parallel"
+
+
 def select_files(root, no_kernel):
     return sorted(str(p.relative_to(root)) for p in
                   [*(root / "Test").glob("*.lean"),
@@ -122,6 +161,8 @@ def main():
     ap.add_argument("--no-kernel", action="store_true", help="skip Test/Kernel/*.lean")
     ap.add_argument("--timed", nargs="+", default=[], metavar="FILE=SECS",
                     help="treat FILE as timing-sensitive with this limit (for controls)")
+    ap.add_argument("--budget", nargs="+", default=[], metavar="FILE=SECS",
+                    help="give FILE this limit in the parallel phase (for controls)")
     a = ap.parse_args()
     proclimit.gate_lock("run_tests")  # wait for a running gate (CLAUDE.md rule 12)
     if a.jobs == "auto":
@@ -131,21 +172,31 @@ def main():
         a.jobs = int(a.jobs)
     for spec in a.timed:
         f, secs = spec.rsplit("=", 1)
+        BUDGET.pop(f, None)
         TIMED[f] = float(secs)
+    for spec in a.budget:
+        f, secs = spec.rsplit("=", 1)
+        TIMED.pop(f, None)
+        BUDGET[f] = float(secs)
 
     os.chdir(ROOT)
     files = a.only or select_files(ROOT, a.no_kernel)
     if not files:
         print("error: no Test/*.lean files found", file=sys.stderr)
         sys.exit(1)
+    if not a.only:
+        missing = missing_entries(files, a.no_kernel, [TIMED, BUDGET])
+        if missing:
+            print(f"error: limit entries name missing files: {missing}", file=sys.stderr)
+            sys.exit(1)
     sys_mb = proclimit.default_sys_mb(a.sys_reserve_mb)
-    par = [f for f in files if f not in TIMED]
+    par = order_parallel([f for f in files if f not in TIMED], BUDGET)
     seq = [f for f in files if f in TIMED]
     results = []
 
     t0 = time.monotonic()
     with cf.ThreadPoolExecutor(max_workers=a.jobs) as ex:
-        futs = [ex.submit(run_one, f, None, a.rss_mb, sys_mb) for f in par]
+        futs = [ex.submit(run_one, f, BUDGET.get(f), a.rss_mb, sys_mb) for f in par]
         for fu in cf.as_completed(futs):
             results.append(fu.result())
     t_par = time.monotonic() - t0
@@ -165,12 +216,13 @@ def main():
     with open(a.log, "w") as fh:
         fh.write("file\tphase\tstatus\trc\tsecs\tpeak_rss_mb\n")
         for f, st, wall, peak, rc, _ in sorted(results, key=lambda r: -r[2]):
-            fh.write(f"{f}\t{'timed' if f in TIMED else 'parallel'}\t{st}\t{rc}\t{wall:.1f}\t{peak}\n")
+            fh.write(f"{f}\t{phase(f)}\t{st}\t{rc}\t{wall:.1f}\t{peak}\n")
     print("slowest files:")
     for f, st, wall, peak, rc, _ in sorted(results, key=lambda r: -r[2])[:15]:
-        print(f"  {wall:7.1f} s  {peak:6d} MB  {'timed' if f in TIMED else 'parallel':8s}  {f}")
+        print(f"  {wall:7.1f} s  {peak:6d} MB  {phase(f):8s}  {f}")
     peak_max = max((r[3] for r in results), default=0)
-    print(f"parallel: {len(par)} files, {a.jobs} jobs, {t_par:.0f} s; "
+    print(f"parallel: {len(par)} files ({sum(f in BUDGET for f in par)} with budgets), "
+          f"{a.jobs} jobs, {t_par:.0f} s; "
           f"timed: {len(seq)} files sequential, {t_seq:.0f} s (1-min load at start {load:.1f}); "
           f"max peak RSS {peak_max} MB; details {a.log}")
     print(f"tests fail={fail}")
