@@ -216,7 +216,9 @@ busy cores outside the container.
 ## 6. Documentation-only changes (`scripts/ci_local/docs_only.sh`)
 
 `docs_only.sh BASE HEAD` compares the two trees. A path counts as documentation when:
-- it is under `notes/` or `bibliography/`, or it is a root-level `*.md`;
+- it is under `notes/` or `bibliography/`, or it is a root-level `*.md`, or it is
+  `sources/SOURCES.md` (that file only; added 2026-11-08, signed off by the lead, after a grep
+  of `scripts/`, `.github/`, `Test/`, `Risch/` and `lakefile.toml` found no reader);
 - and no check reads it.
 
 Any other path prints `needs CI: <path>` (exit 1). Rename detection is off, so a rename out of
