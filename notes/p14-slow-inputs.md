@@ -94,3 +94,33 @@ Not profiled. Every K0b input on the two log-over-log-over-exp towers timed out;
 `exp(t1 + t2)`-type towers, the other integrands (`-0`..`-2`, `-4`, `-6`..`-9`) answered within
 the limit. Inputs: `~/scratch/k0b/inputs_b.json`
 (generator `make_inputs_b.py`).
+
+## K0d stack overflows (ADR 0007 open conjecture, 2026-11-08)
+
+Separate from the timeouts above: these runs **crash** (stack overflow, exit −6, no answer). Both
+modes (library `risch` and the traced copy) crash the same way. Scratch only (`~/scratch/k0d/`,
+inputs `inputs.json`, generator `make.py`). `P` is the product of the primes below 2000 (843
+digits). The tower `[log(x − 2); exp(x + (1 + P)·t1)]` is the lead's K0d tower, so
+`t2 = eˣ·(x − 2)^(1+P)`.
+
+| id | tower | `f` | time to crash (rec / plain) |
+|---|---|---|---|
+| A0-0 | `[log(x − 2); exp(x + (1 + P)·t1)]` | `t2` | 8.6 s / 8.7 s |
+| A0-1 | same | `t2/(x² + 1)` | 12.8 s / 8.9 s |
+| A0-2 | same | `t2·t1` | 10.7 s / 8.6 s |
+| A0-3 | same | `x·t2` | 9.6 s / 8.7 s |
+| A0-4 | same | `t2²` | 11.7 s / 8.6 s |
+| A4-0 | A0's tower + `exp(x − t1/t2)` | `t3` | 90.8 s / 79.3 s |
+| A4-1 | same | `t3/(x² + 1)` | 111.9 s / 86.5 s |
+| A4-2 | same | `x·t3` | 104.2 s / 86.4 s |
+
+**Where (A0-0, backtrace under gdb, `~/scratch/k0d/gdb_A0-0.txt`):** the stack is
+`npowRec`, specialized at `Risch.Exp.stripG` and called from `Risch.Exp.strip0`, recursing on
+itself; the innermost frames are a GMP big-integer allocation (`lean_nat_big_sub`). `stripG`
+(`Risch/Exp/OracleCore.lean`, the logarithmic-derivative test) forms
+`z₁ = ∏ gcd(d, a − m·Dd)^m` over the integer residues `m`; here one residue is about `1 + P`, and
+`^ m.num` is computed by `npowRec`, one stack frame per unit of the exponent.
+
+The likely fix is to compute the power by repeated squaring, or to avoid forming the power
+altogether (the test needs only `z₁′/z₁ = Σ m·g′/g`). **Not fixed:** that is a separate P14
+decision. Only A0-0 was backtraced. That the other seven crash in the same place is not checked.
