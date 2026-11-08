@@ -60,11 +60,12 @@ TIMED = {
 # Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
 # pieces' limits are about 2x their time measured under parallel load (run_tests.py --jobs 14
 # --no-kernel, 2026-11-08: parallel phase 526 s; rounded up to 30 s, at least 60 s); the files not
-# split keep their earlier limits, each already at least 2x its measured time (ADR 0007).
+# split keep their earlier limits, each already at least 2x its measured time, except
+# UnknownIffExample, 2x its time after D3's retargeting (ADR 0007).
 BUDGET = {
     "Test/RunU.lean": 240,                    # P11a: the run end to end on exp towers (85 s)
     "Test/RunULog.lean": 240,                 # P11a (1): the log-below-exp runs (63 s)
-    "Test/UnknownIffExample.lean": 600,      # P11-iff: the run on ∫ e^{b₀} (300 s)
+    "Test/UnknownIffExample.lean": 1170,     # P11-iff: the run on ∫ e^{b₀} (573 s since D3)
     "Test/LocalIffPositiveM.lean": 1080,     # P11a review M-1: risch on ∫ e^{bM} (526 s)
     "Test/LocalIffPositiveMCore.lean": 600,  # L-2: runUWith coreFam on ∫ e^{bM} (296 s)
     "Test/LocalIffPositiveS.lean": 60,       # L-2: risch on TS (10 s)

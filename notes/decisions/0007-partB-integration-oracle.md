@@ -1495,8 +1495,12 @@ limits are about 2× each piece's time measured under parallel load.
   (526 s), `…MCore` 600 (296 s), `…S` and `…SUndec` 60 (10 s), `B1PathTest` 600 (299 s),
   `B1PathTestV` 630 (302 s), `B1PathTestB` 570 (283 s), `StructureCheckLift` 510 (246 s),
   `StructureCheckAbove` 480 (236 s). The unsplit budget files keep their limits, each already at
-  least 2×: `RunU` 240 (85 s), `RunULog` 240 (63 s), `UnknownIffExample` 600 (300 s),
+  least 2×: `RunU` 240 (85 s), `RunULog` 240 (63 s),
   `P11bCheckpoint` 600 (177 s), `P11bMixed` 900 (419 s).
+- **`UnknownIffExample` after D3** (PROPOSAL, pending the lead's sign-off): D3's retargeting to
+  `rischV` made it slower, 300 s → 573 s under parallel load (re-measured on the combined merge
+  `b7875ec`, on D3's main `0a9a8d3`: 107 parallel files in 572 s, 7 timed in 165 s, no
+  failures), against its 600 s limit. Proposed: 1,170 s (2×, rounded up to 30 s).
 - **Checks in `run_tests.py`:** a `TIMED` or `BUDGET` entry naming no file is an error, and a file
   cannot be in both. Its self-test has 3 positive and 6 negative run controls; 12 of 12 mutants
   were caught.
