@@ -60,6 +60,7 @@ expect notes-ci-run-record 0 add:notes/ci-runs/000000000000000000000000000000000
 expect bibliography 0 add:bibliography/README.md
 expect root-md 0 add:README.md
 expect root-md-claude 0 add:CLAUDE.md
+expect sources-manifest 0 add:sources/SOURCES.md
 expect notes-deleted 0 rm:notes/ci-local.md
 expect notes-newline-name 0 $'add:notes/we\nird.md'
 expect empty-diff 0
@@ -78,6 +79,14 @@ expect lookalike-case 1 add:Notes/a.md
 expect lookalike-prefix 1 add:scripts/notes/a.md
 expect root-non-md 1 add:notes.lean
 expect md-suffix-only 1 add:README.md.lean
+# sources/: only the manifest itself is documentation
+expect sources-pdf 1 add:sources/risch1969.pdf
+expect sources-other-md 1 add:sources/NOTES.md
+expect sources-manifest-case 1 add:sources/sources.md
+expect sources-manifest-suffix 1 add:sources/SOURCES.md.lean
+expect sources-manifest-below 1 add:sources/x/SOURCES.md
+expect sources-manifest-elsewhere 1 add:Risch/sources/SOURCES.md
+expect sources-manifest-and-code 1 add:sources/SOURCES.md add:sources/sympy-1.14.0-test_rationaltools.py
 # a newline in a name: line-based parsing would see "Risch/a" and "notes/b.md" (or only the latter)
 expect newline-forgery 1 $'add:Risch/a\nnotes/b.md'
 # looks like it escapes, but is a file in notes/: a directory literally named "a<newline>.."

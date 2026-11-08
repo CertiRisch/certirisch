@@ -20,10 +20,13 @@ cd "$(dirname "$(readlink -f "$0")")/../.."
 base=$(git rev-parse --verify --quiet "$1^{commit}") || { echo "not a commit: $1" >&2; exit 2; }
 head=$(git rev-parse --verify --quiet "$2^{commit}") || { echo "not a commit: $2" >&2; exit 2; }
 
-# documentation: anything under notes/ or bibliography/, and Markdown files at the root
+# documentation: anything under notes/ or bibliography/, Markdown files at the root, and the
+# source manifest sources/SOURCES.md (that one file: no check reads it, by a grep of scripts/,
+# .github/, Test/, Risch/ and lakefile.toml; lead, 2026-11-08)
 is_doc_pattern() {
   case "$1" in
     notes/*|bibliography/*) return 0 ;;
+    sources/SOURCES.md) return 0 ;;
     */*) return 1 ;;
     *.md) return 0 ;;
   esac

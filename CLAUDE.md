@@ -128,8 +128,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       tree).
     - Documentation-only changes need no record:
       `scripts/ci_local/docs_only.sh origin/main HEAD` must print
-      `docs-only`. Documentation is `notes/**`, `bibliography/**` and
-      root-level `*.md`, except files a check reads; today that is only
+      `docs-only`. Documentation is `notes/**`, `bibliography/**`,
+      root-level `*.md` and `sources/SOURCES.md`, except files a check reads; today that is only
       `notes/lemma-map.md` (`READ_BY_CHECKS` in that script; ADRs in
       `notes/decisions/` are not read).
     - A run takes about an hour, and only one runs at a time on this
