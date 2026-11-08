@@ -8,6 +8,11 @@ rather than drafted: the pre-switch algorithm `rischV` answers `unknown` with on
 `rischB` (the run with the combined family, D4c), `rischW` and, since the switch (P3), `risch`
 answer `notElementary`. This is ADR 0007's recorded `unknown → notElementary` change (not a rule 14
 flip). The branch controls of `rischW` are `Test/B1RunTests.lean`.
+
+Split into one file per evaluation (each ~4.4 min interpreted) so they run in parallel: `rischV` in
+`Test/B1PathTestV.lean`, `rischB` in `Test/B1PathTestB.lean`, `rischW` here. `risch` is `rischW` by
+definition (`Risch/Structure/Switch.lean`), so its evaluation is replaced by `rfl`. The fixture
+definitions are copied verbatim in each file.
 -/
 
 namespace Risch.B1.PathTest
@@ -35,12 +40,10 @@ def res {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → String
   | .invalidTower _ => "invalidTower"
 
 /-! ## The path test (ADR 0007 Appendix C) on the library -/
--- the pre-switch algorithm: unknown, one cited question
-#guard res (rischV T4b ψ) == "unknown 1"
--- the run with the combined family, and the switched algorithm: notElementary
-#guard res (rischB T4b ψ) == "notElementary"
+-- the switched algorithm: notElementary
 #guard res (rischW T4b ψ) == "notElementary"
--- the library's `risch` since the switch (P3; it was `unknown 1` before)
-#guard res (risch T4b ψ) == "notElementary"
+-- the library's `risch` since the switch (P3; it was `unknown 1` before) is `rischW`, by definition,
+-- so it answers `notElementary` too (this replaced its own ~4.4-minute evaluation)
+example : risch T4b ψ = rischW T4b ψ := rfl
 
 end Risch.B1.PathTest
