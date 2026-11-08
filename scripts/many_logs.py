@@ -28,6 +28,7 @@ from pathlib import Path
 
 from run_corpus import EXE, HEADER, PRODUCER_RSS_MB, PRODUCER_SECS, ROOT, WORK, cert_decls, \
     run_limited
+import proclimit  # noqa: E402  (on the path through run_corpus)
 
 NS = [5, 10, 15, 20]
 CI_MAX_N = 15
@@ -85,6 +86,7 @@ def write_ci(rows):
 
 
 def main():
+    proclimit.gate_lock("many_logs")  # wait for a running gate (CLAUDE.md rule 12)
     WORK.mkdir(parents=True, exist_ok=True)
     base = WORK / "baseline.lean"
     base.write_text(HEADER + "\n#check checkIntegral\n")

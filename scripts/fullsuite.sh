@@ -13,6 +13,18 @@
 # appends <command> as an extra step to the real suite (end-to-end control).
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
+# Wait for a running gate: take scripts/ci_local.sh's lock, as proclimit.gate_lock does (skipped
+# inside CI and under a holder; the scripts below see RISCH_GATE_LOCK_HELD and do not wait again).
+if [ -z "${CI_LOCAL_OUT:-}${GITHUB_ACTIONS:-}${RISCH_GATE_LOCK_HELD:-}" ]; then
+  lockdir=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
+  mkdir -p "$lockdir"
+  exec 8>>"$lockdir/lock"
+  if ! flock -n 8; then
+    echo "fullsuite: a local CI run or another measurement holds $lockdir/lock; waiting" >&2
+    flock 8
+  fi
+  export RISCH_GATE_LOCK_HELD=1
+fi
 LOGDIR=${FULLSUITE_LOGDIR:-$HOME/scratch/fullsuite}
 mkdir -p "$LOGDIR"
 failed=()
@@ -64,6 +76,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr7 statements negative control" 1 python3 scripts/test_adr7_statements.py
     step proclimit 1 python3 scripts/test_proclimit.py
     step "test runner selftest" 1 python3 scripts/test_run_tests.py
+    step "gate lock selftest" 1 python3 scripts/test_gate_lock.py
     # correctness files in parallel (per-job memory cap), then the timing-sensitive
     # files sequentially; prints FAIL/ERR lines and "tests fail=0|1"
     step tests 40 python3 scripts/run_tests.py --jobs "${JOBS:-10}"

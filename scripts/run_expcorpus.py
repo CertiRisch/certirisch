@@ -256,6 +256,7 @@ def main():
                          "out, and merge (the slow-case pass; the first limit is kept in "
                          "`first_limit`)")
     a = ap.parse_args()
+    proclimit.gate_lock("run_expcorpus")  # wait for a running gate (CLAUDE.md rule 12)
     corpus = json.loads(CORPUS.read_text())
     if not selftest(corpus):
         return 2

@@ -38,7 +38,10 @@ SLOW = "#eval IO.sleep 8000\n"
 def run(files, *extra):
     r = subprocess.run([sys.executable, str(HERE / "run_tests.py"), "--jobs", "2", "--log",
                         str(WORK / "log.tsv"), "--only", *files, *extra],
-                       cwd=ROOT, capture_output=True, text=True, timeout=600)
+                       cwd=ROOT, capture_output=True, text=True, timeout=600,
+                       # a private lock (proclimit.gate_lock): these tiny runs must not wait for a
+                       # gate; scripts/test_gate_lock.py tests the lock itself
+                       env={**os.environ, "CI_LOCAL_DIR": str(WORK / "lockdir")})
     return r.returncode, r.stdout + r.stderr
 
 

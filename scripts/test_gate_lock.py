@@ -1,0 +1,111 @@
+"""Self-test of the gate lock (run: python3 scripts/test_gate_lock.py), CLAUDE.md rules 9, 12.
+
+Load-sensitive scripts take scripts/ci_local.sh's lock (`proclimit.gate_lock`; fullsuite.sh in
+bash), so they wait for a running gate instead of competing with it. Each control uses a private
+`CI_LOCAL_DIR` in a fresh scratch directory, with the lock held by a holder that takes it exactly
+as ci_local.sh does (`exec 9>"$BASE/lock"; flock 9`) for HOLD seconds:
+  waits (negative controls: a run must not start while the gate holds the lock):
+    run_tests.py on a tiny passing file; fullsuite.sh (stub steps); each prints "waiting" and
+    finishes only after the holder releases;
+  does not wait (positive controls): with CI_LOCAL_OUT set (inside the gate), with GITHUB_ACTIONS
+    set (GitHub's runner), under a parent holding the lock (RISCH_GATE_LOCK_HELD; no deadlock:
+    a gate_lock holder that runs run_tests.py finishes), and with the lock free;
+  close-on-exec: a gate_lock holder that exits leaving a child running (started with
+    close_fds=False, as os.system would) does not leave the lock held by that child.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+HOLD = 4.0
+CLEAN = {k: v for k, v in os.environ.items()
+         if k not in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", "RISCH_GATE_LOCK_HELD")}
+
+
+def holder(base):
+    """Hold $base/lock as ci_local.sh does, for HOLD seconds; return once it is held."""
+    p = subprocess.Popen(["bash", "-c", f'exec 9>"{base}/lock"; flock 9; echo held; sleep {HOLD}'],
+                         stdout=subprocess.PIPE, text=True)
+    assert p.stdout.readline().strip() == "held"
+    return p
+
+
+def timed(cmd, env, timeout=120):
+    t0 = time.monotonic()
+    try:
+        r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return f"timeout after {timeout} s (a deadlock?)", "", time.monotonic() - t0
+    return r.returncode, r.stdout + r.stderr, time.monotonic() - t0
+
+
+def main():
+    work = Path(tempfile.mkdtemp(prefix="test_gate_lock-", dir=Path.home() / "scratch"))
+    good = work / "Good.lean"
+    good.write_text("#guard (1 : Nat) + 1 == 2\n")
+    run_tests = [sys.executable, str(HERE / "run_tests.py"), "--jobs", "1", "--log",
+                 str(work / "log.tsv"), "--only", str(good)]
+    fails = []
+
+    def case(name, cmd, extra_env, want_wait, held=True):
+        base = work / name.replace(" ", "_")
+        base.mkdir()
+        env = {**CLEAN, "CI_LOCAL_DIR": str(base), **extra_env}
+        h = holder(base) if held else None
+        rc, out, secs = timed(cmd, env)
+        if h:
+            h.wait()
+        waited = "waiting" in out
+        if rc != 0:
+            fails.append(f"{name}: exit {rc}\n{out[-800:]}")
+        if want_wait and not (waited and secs >= HOLD - 1):
+            fails.append(f"{name}: did not wait for the lock ({secs:.1f} s, 'waiting' "
+                         f"{'printed' if waited else 'not printed'})")
+        if not want_wait and (waited or (held and secs >= HOLD)):
+            fails.append(f"{name}: waited for the lock ({secs:.1f} s)")
+
+    case("run_tests waits", run_tests, {}, True)
+    case("fullsuite waits", [str(HERE / "fullsuite.sh")],
+         {"FULLSUITE_STEPS": "selftest-pass", "FULLSUITE_LOGDIR": str(work / "fs")}, True)
+    case("inside the gate", run_tests, {"CI_LOCAL_OUT": str(work)}, False)
+    case("on GitHub", run_tests, {"GITHUB_ACTIONS": "true"}, False)
+    case("lock free", run_tests, {}, False, held=False)
+    nested = [sys.executable, "-c",
+              f"import subprocess, sys; sys.path.insert(0, {str(HERE)!r}); import proclimit; "
+              f"proclimit.gate_lock('outer'); "
+              f"sys.exit(subprocess.run({run_tests!r}).returncode)"]
+    case("nested under a holder (no deadlock)", nested, {}, False, held=False)
+
+    # close-on-exec: the holder exits, its child keeps running; the lock must be free
+    base = work / "cloexec"
+    base.mkdir()
+    env = {**CLEAN, "CI_LOCAL_DIR": str(base)}
+    parent = [sys.executable, "-c",
+              f"import subprocess, sys; sys.path.insert(0, {str(HERE)!r}); import proclimit; "
+              f"proclimit.gate_lock('parent'); "
+              f"subprocess.Popen(['sleep', '{HOLD}'], start_new_session=True, close_fds=False)"]
+    subprocess.run(parent, env=env, check=True, timeout=30)
+    r = subprocess.run(["bash", "-c", f'exec 9>"{base}/lock"; flock -n 9'], timeout=10)
+    if r.returncode != 0:
+        fails.append("close-on-exec: the lock is still held after its holder exited (by its child)")
+
+    if fails:
+        print("gate lock self-test FAILED:")
+        print("\n".join("  " + f for f in fails))
+        print(f"kept {work}")
+        return 1
+    shutil.rmtree(work, ignore_errors=True)
+    print("gate lock self-test passed (2 waits: run_tests.py, fullsuite.sh; 4 no-waits: inside the "
+          "gate, on GitHub, lock free, nested under a holder; close-on-exec)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
