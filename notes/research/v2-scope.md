@@ -1,7 +1,9 @@
 # v2 scoping: the algebraic case (draft, for the lead's review)
 
 Status: research and design note, 2026-11-08, branch `v2-scope`. **No library change, nothing
-proved, no definition proposed for sign-off yet.** Everything marked *our reading* is this
+proved, no definition proposed for sign-off yet.** The lead's decisions on §7 are recorded at the
+end of §7; the first target goes on as ADR 0009 (`notes/decisions/0009-g0q-genus0-radicals.md`),
+which supersedes §6's sketches. Everything marked *our reading* is this
 session's interpretation, not a statement of a source. Estimates are guesses (§6.5).
 
 Builds on: `algebraic-case-bronstein-1990.md` (cited below as **B90-note**),
@@ -339,9 +341,9 @@ The proof uses Liouville's theorem and its converse (`Risch.liouville`,
 
 ### 2.4 Corpus triage (untrusted)
 
-Script `~/scratch/v2scope/proto/classify_radicals.py` and `mixed_subst.py` (SymPy 1.14, run on
+Script `notes/research/v2-scope-triage.py`, next to this note (SymPy 1.14, run on
 `corpus/explog_excluded.json`, 124 entries; **untrusted research prototype**, genus by the
-formula above, ℚ-points by a bounded search):
+formula above, ℚ-points by a bounded search; usage in its docstring):
 
 | category | entries |
 |---|---|
@@ -365,6 +367,17 @@ formula above, ℚ-points by a bounded search):
   - with the substitution: 50 (adding the 25 genus-0 `n ≤ 4` entries with a ℚ-point) up to 57
     (adding the composita and the genus-3 entry whose integrand lies in a genus-0 subfield). The
     2 entries with no ℚ-point need number-field constants.
+
+  - **With and without the substitution, for the lead's decision 4** (single radicals only,
+    ℚ-point found, the two new-constant entries excluded):
+
+    | | bottom level | `x`-free after `θ = e^{qx}` | `x`-free after `θ = log x` | total |
+    |---|---|---|---|---|
+    | without the substitution | 25 (23 `n = 2`, 2 `n = 3`) | — | — | **25** |
+    | with it | 25 | 15 (13 `n = 2`, 1 `n = 3`, 1 `n = 4`) | 10 (`n = 2`) | **50** |
+
+    The substitution doubles the count (25 → 50). Composita (6) and the genus-3 entry (1) are
+    outside both rows.
 
   The Rubi suite is biased towards integrable inputs, so this says nothing about how often
   `notElementary` arises.
@@ -662,6 +675,28 @@ ADR).
 
 ---
 
+### Decisions (lead, 2026-11-08)
+
+1. **First target: G0-Q.** Stage 2 gets its own scoping later.
+2. **Representation:** store the transformed tower, with a checked parametrization certificate.
+   Prove that the original integrand has an elementary integral iff the transformed one does.
+   Algebraic tower steps are a stage-2 question.
+3. **Refusals** are acceptable if clearly distinct from `unknown` and documented, like
+   `invalidTower`.
+4. **The substitution lemma** is out of the first ADR unless it adds substantially. The counts
+   with and without it are in §2.4 (25 → 50); ADR 0009 records them and leaves the lemma as a
+   separable option.
+5. **Number-field constants stay separate from residue arithmetic.**
+6. **Stage 2's candidate first item: the good-reduction theorem**, the one step of the purely
+   algebraic algorithm that every source cites without proof (§1.1 item 5, §1.4, §5): reduction
+   modulo a prime of good reduction is injective on torsion of order prime to `p` (Trager p.67;
+   Davenport p.108; Bronstein 1990 Props 1.16–1.17, from Serre–Tate 1968), together with
+   Trager's claim that his test (p.68) detects good reduction. For elliptic curves the textbook
+   route is via formal groups (Silverman, *unverified* chapter numbers, §0.2). Mathlib has
+   `WeierstrassCurve.HasGoodReduction` but no reduction of points (§4).
+7. The triage scripts are committed with this note (`v2-scope-triage.py`), as the
+   tower-construction prototype was.
+
 ## Appendix: commands run (2026-11-08)
 
 - `git fetch origin`; the worktree was already at `origin/main` (`ba1996f`), nothing committed.
@@ -680,7 +715,7 @@ ADR).
 - `grep -rli` over `Mathlib/` for Puiseux, NewtonPolygon, Riemann–Roch, genus, Nagell,
   Hasse–Weil: no hits. "good reduction" only in `EllipticCurve/Reduction.lean` and
   `LFunction.lean`.
-- `~/venvs/risch/bin/python -I ~/scratch/v2scope/proto/classify_radicals.py
-  corpus/explog_excluded.json` and `mixed_subst.py` (§2.4 numbers).
+- `~/venvs/risch/bin/python -I notes/research/v2-scope-triage.py corpus/explog_excluded.json`
+  (§2.4 numbers; the two scratch scripts it merges gave the same counts).
 - `find Risch -name '*.lean' | xargs wc -l`: 58,471 lines; `git log --format=%ad --date=short`
   for the date range.
