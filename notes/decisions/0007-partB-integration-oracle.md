@@ -11,6 +11,7 @@ condition that holds: "Sign-off", below. Next: the proof plan (a proposal, at th
 - **The statement check and its negative control:** Appendix E.
 - **H-1's negative control:** `R2Refute.lean`, Appendix F.
 - **P4's stage statements (signed off 2026-11-07, `9640d44`):** Appendix G; the section "P4: the stage statements of R1's proof".
+- **The D3-branch change (no root found answers `no`; proposed, branch `d3-noroot`, for sign-off):** the section "D3: no root found answers no".
 - **Branch:** `partB-adr`, on `main` at `ea2eae0` (Part A, `bc84cd1`; I-1, `2564c47`).
 
 **v2 at a glance** (each item: the review finding and where it is resolved):
@@ -1120,6 +1121,251 @@ merging to `main`; the merge's local CI record is in `notes/ci-runs/`.
     cases only at `#same_binders`.
 - **What P4 did not do:** R2's upgrade (D3's last branch to `no`) stays a separate sign-off. With
   R1 proved, R2's hypothesis `hR` can now be discharged by `nthRootC_complete`.
+
+## D3: no root found answers no (the D3-branch change; proposed, for sign-off)
+
+**Status (2026-11-07):** proposed on branch `d3-noroot` (from `main` at `cc9fd06`). **Not merged:
+it needs the lead's sign-off** (a change to a signed-off definition, D3; the condition in "Sign-off"
+item 4 made this a separate, gated sign-off). The gate, a proof of R1, is met: `nthRootC_complete`
+(P4, RISCH-105). The Lean starting point was the main session's draft `~/scratch/d3/Draft.lean`
+(`b1CoreR`, `b1CoreR_correct`); the library text below is that draft's, renamed to `b1Core`.
+
+**1. The definition change.** One branch of `b1Core` (`Risch/B1/Core.lean`), and its docstring:
+
+```diff
+ /-- **D3. B1 at one exp step**, given the integrations of `η` and `α` one level down.
+-**No root found answers `undecided`** (the lead's condition; R2 would make it `no`). -/
++**No root found answers `no`** (ADR 0007, the D3-branch change: R2 `noRoot_no`, with R1
++`nthRootC_complete` proved in P4; until then the lead's condition made it `undecided`). -/
+ ...
+         match nthRootC j N u with
+         | some z => if z ≠ 0 ∧ α = (m : Lvl j) * η + T.D z / z then .yes m z else .undecided
+-        | none => .undecided
++        | none => .no
+```
+
+- **Nothing else in any definition changes.** In particular a root that is found but fails the
+  final check still answers `undecided`.
+  - **Our reading, not machine-checked:** that branch is unreachable. `noRoot_no`'s proof derives
+    `N·(α − m·η) = Du/u` (`hkey`, `hDu`) without using the assumed solution. So any `z` with
+    `z^N = c·u`, `c ∈ ℚ*`, passes the check.
+  - Proving that and dropping the branch would be a further definition change. It is not proposed
+    here (a possible follow-up).
+
+**2. The module restructuring.** S3's proof (`b1Core_correct`, in `Core.lean`) now uses R2
+(`noRoot_no`, `NoRoot.lean`) and R1 (`nthRootC_complete`, `RootComplete.lean`). So `Core.lean`'s
+import changes:
+
+```diff
+-import Risch.B1.System
++import Risch.B1.NoRoot
++import Risch.B1.RootComplete
+```
+
+- **No cycle, and nothing moves.** `NoRoot.lean` imports `System`, and `RootComplete.lean`
+  imports `Root`; neither imports `Core` or anything above it. "RootComplete comes after Core" held
+  only in `Risch.lean`'s listing order, not in the import graph.
+- **No other file changes,** and `Risch.lean` is unchanged (it already imports all ten B1 modules).
+- `lake build`: green, 3,014 jobs, the same count as before the change.
+
+**3. The proof change and the statements it relies on.** In S3's proof, the `none` case was
+`trivial` (the `.undecided => True` arm). It is now:
+
+```lean
+        | none =>
+          exact noRoot_no nthRootC_complete T hreg η α hηr cη cα (integrateWith_int hiη)
+            (integrateWith_int hiα) hrη hrα m N u ht hz
+```
+
+- **Relies on (all signed off, texts unchanged):**
+  - R2 `noRoot_no` (RISCH-104), including its `hηr`;
+  - R1 `NthRootComplete`, proved as `nthRootC_complete` (RISCH-105);
+  - S3's own hypotheses `hreg` and `hηr`, which it already had.
+- **The spec already excludes the one input where the new `no` would be wrong:**
+  - at a radical's log-derivative `η`, the new branch can give a false `no` (review H-1,
+    Appendix F; now also a `#guard` in `Test/B1Tests.lean`, below);
+  - but `OracleCorrectAt`/`OracleCorrectAll` and S3 constrain answers only at
+    `¬ IsLogDerivRadical η`, so no statement changes.
+- **Statements with unchanged text and unchanged proofs,** re-checked by the build:
+  - S4 `b1Fam_correct` and S6 `combFam_correct` (through S3);
+  - S5 `b1At_undecided`: its proof unfolds `b1Core` and still compiles. Its last disjunct (`∀ z,
+    nthRootC … = some z → ¬ check`) now holds only through a found root failing the check.
+    Strengthening it to `∃ z` would be a statement change, not proposed.
+  - S7 `combFam_decides`, `combFam_undecided`, and H-B1–H-B13.
+- **The statement check** `Test/Adr7Statements.lean` passes: S3's text is checked by `rfl` and
+  `#same_binders`, and its text names `b1Core`, not its body.
+- **Axioms:** `#print axioms Risch.B1.b1Core_correct` and `Risch.risch_sound` give `propext`,
+  `Classical.choice`, `Quot.sound`.
+
+**4. Answer changes** (rule 14; **no `integral` ↔ `notElementary` flip**, so the rule's stop did
+not fire). Every change is `unknown`/`undecided` → decided.
+
+*The exp/log corpus* (`run_expcorpus.py --secs 120`, then `--retry-timeouts 600`; `expcorpus`
+rebuilt on `d3-noroot`). 173 entries: **122 `integral`, 50 `notElementary`, 0 `unknown`, 1
+`timeout`** (before: 122, 49, 1, 1). Criterion met (no wrong definite answer, no `internalError`).
+
+| entry | expected | before (`main`, P3) | after (`d3-noroot`) | why |
+|---|---|---|---|---|
+| `H-unknown-T4` | `notElementary` (`source`) | `unknown`, 1 question (`qT4`), 42.1 s | `notElementary`, 44.5 s | the shipped oracle leaves `qT4` undecided; B1's ℚ-system gives `m = 0`, `N = 2`, `u = c·e^{−x}`, and `nthRootC` finds no root, now a `no` |
+
+- **No other outcome changed:**
+  - `H-unknown-T4b` is `notElementary` (44.2 s; it was decided at the switch, by the `m ∉ ℤ` exit);
+  - `S-issue23948` still times out at 600 s;
+  - `S-hexp-logx2` is again answered only in the slow-case pass (213.3 s; before 214.9 s).
+- **Load:** the 120 s pass ran while this session's Lean tests (and another session's CI work)
+  were running; the times are not quiet-machine times.
+- **The `expected` answer agrees**, and is machine-checked independently: `cited_unsolvable` and
+  `int_not_elementary` in `Test/UnknownIffExample.lean`.
+- **The rational corpus** (`corpus/rational.json`) is not affected and was not re-run: it runs
+  `integrateRational`, which does not import `Risch.B1`.
+
+*T4b's variants* (not in the corpus; `~/scratch/adr7/variants.json`, run natively with the new
+`expcorpus`, 600 s limit):
+
+| variant | combined family at the switch (re-review) | after |
+|---|---|---|
+| `x²/4` (V3) | `notElementary` | `notElementary` (44.1 s) |
+| `x²/3` (V4) | `notElementary` | `notElementary` (46.1 s) |
+| `3x/2` (V5) | `unknown (1)`: its question needed a root | **`notElementary`** (48.8 s) |
+| `x³/6` (V6) | `notElementary` | `notElementary` (44.9 s) |
+
+V1 (T4b itself) is `notElementary` (44.6 s).
+
+*The tests* (each run with `lake env lean`):
+- **`Test/B1Tests.lean`** (`e3a3a81`). Three expectations change:
+
+  | guard | before | after |
+  |---|---|---|
+  | `b1At 1 T1 (2X) (−1/2)` (`qT4`) | `undecided` | `no` |
+  | `b1At 0 T0 1 (1/(2(x+1)))` (`½·log(x+1)`) | `undecided` | `no` |
+  | `combFam T1 (2X) (−1/2)` (`qT4`) | `undecided` | `no` |
+
+  - The unchanged file fails on exactly those three lines (64, 65, 100).
+  - **New guards:**
+    - a second no-root case (`η = 1 + 1/(2(x+1))`, `α = 1 + 1/(x+1)`, `N = 2`, `u = x + 1`): `no`;
+    - **its honest control** (checklist item 3), `α = 1 + 3/(2(x+1))`: `u = (x+1)²`, root
+      `x + 1`, `yes 1`, not `no`;
+    - **the degenerate input outside the spec** (item 2), `η = α = 1/(2x)`: B1 alone answers `no`,
+      a false `no` (`m = 1`, `z = 1` solves it), excluded by `hηr` (above); the combined family
+      answers `yes 1`, because the shipped oracle decides first.
+  - **The condition's `b1Core`, kept test-locally as `b1CoreCond`.** It is the same text with
+    `none => .undecided`. Guards compare the two on the same integrations one level down: they
+    differ exactly on the no-root inputs (`no` vs `undecided`, including `qT4` at level 1), and
+    agree on the honest `yes 1` and on the other exits (`m ∉ ℤ`, `spanQ` none, root sums).
+  - **Run:** exit 0, 35.8 s.
+  - **Negative control:** a copy with two new guards flipped fails at exactly those lines (81, 152),
+    exit 1.
+- **`Test/UnknownIffExample.lean`** (`a9c08d0`). Its `#guard` expected `risch T4 ψ` to be
+  `unknown` citing `qT4`; **`risch T4 ψ` is now `notElementary`** (new guard).
+  - The P11-iff consistency theorems (`int_not_elementary`, `trueOracle_run_not_int`,
+    `local_iff_consistent`) assumed `risch T4 ψ = unknown …`, which is now false: left as they
+    were, they would hold vacuously.
+  - They now read `rischV`, the pre-switch run, which still answers `unknown` citing `qT4` (guard
+    kept on `rischV`). That is P3's treatment of `Test/B1PathTest.lean`.
+  - The proofs use `rischV_unknown_sound`, `rischV_unknown_iff`, and `rischP11a_unknown_local_iff`
+    through `rischV_eq_risch` and `risch'_eq_rischP11a`.
+  - **Run:** exit 0, 538 s. The unchanged file fails only at its `risch` guard (line 388), exit 1.
+- **Unchanged and passing on the new `b1Core`:**
+  - `Test/B1RunTests.lean`, `Test/Adr7Statements.lean`, `Test/ExitStatements.lean`;
+  - `Test/B1PathTest.lean` (exit 0, 1,062 s; T4b is decided by the `m ∉ ℤ` exit, not this branch);
+  - the full suite: see 7.
+- **No other test asserts this branch.** `grep` for `undecided`/`unknown` guards over `Test/` and
+  `Scripts/` finds only the shipped oracle's (`Test/ElemOracle.lean`, `UnknownIff.lean`,
+  `OracleNecessary.lean`, `ExpCancel.lean`) and `rischV`'s.
+
+**5. Prose updated** (in this branch):
+- **`README.md`:**
+  - "unknown can occur (once in the 172-entry corpus)" now reads: not proved a decision procedure,
+    `unknown` not excluded, and no entry of the 173-entry corpus answers it since this change;
+  - the three-answers list: `unknown` means neither the heuristic nor B1 decided a question;
+  - the `unknown` paragraph says B1 answers `no` when no root is found, and lists the cases where
+    B1 stays undecided (`b1At_undecided`'s disjuncts);
+  - the corpus summary: no `unknown`, and 173 integrands (it said 172).
+- **`notes/paper-notes.md`:** the `unknown` paragraph says B1 now decides `H-unknown-T4`.
+- **`PLAN.md`:** the exp/log corpus checkbox notes that the one `unknown` is now `notElementary`.
+- **`notes/lemma-map.md`:** RISCH-104 and -105 say `b1Core_correct` now uses `noRoot_no` with
+  `hR := nthRootC_complete`. `check_lemma_map.py` passes.
+- **`corpus/explog_triage_notes.json`:** `H-unknown-T4`'s note is rewritten (it no longer has an
+  issue row).
+
+**6. Pre-sign-off checklist (CLAUDE.md), on this change:**
+1. **Rule 9c:** no new input. `b1Core`'s inputs are unchanged: `η`, `α` and the two integrations
+   one level down, all computed by the run.
+2. **Degenerate settings:**
+   - **Radical `η`:** the false `no` is real, and is excluded by `hηr` in the spec, S3 and R2;
+     machine-checked by the guard above.
+   - **`N = 0`, `u = 0`:** cannot reach the branch: `N > 0` (`R2P.denList_pos`) and `u ≠ 0`
+     (`R2P.logProd_spec`), both used in R2's proof. `nthRootC` with `N = 0` or `u = 0` gives
+     `none` (Appendix B's guards), which would be a false `no`, but `b1Target` never produces those
+     inputs.
+   - **`α = 0`:** `yes 0`, before the branch.
+   - **Characteristic `p`, the zero derivation:** not settings of `b1Core`, which runs only on
+     towers over `ℚ(x)`. R1b's `CharZero` is needed and is guarded (the `𝔽₂` guard, P4).
+3. **Honest-input controls:** the `N = 2` root found (`yes 1`); Appendix B's `yes` controls
+   unchanged.
+4. **No unstated signatures:** no new stage or statement.
+5. **Path coverage (end to end):**
+   - `risch T4 ψ` reaches the new branch at level 1 (the cited `qT4`) and answers `notElementary`:
+     the `#guard` in `UnknownIffExample`, and the corpus entry `H-unknown-T4`;
+   - every stage is computed: both integrations one level down, the ℚ-system, `nthRootC`.
+6. **Stand-ins:** none.
+7. **Failure-site table:**
+
+| failure site | wrong outcome it could give | excluded by |
+|---|---|---|
+| no root found (since this change) | a false no | `b1Core_correct` (its no-root case: `noRoot_no` with `nthRootC_complete`) |
+| no root found at a radical `η` | a false no | `b1Core_correct` (its hypothesis ¬ IsLogDerivRadical η, as in `noRoot_no` and `OracleCorrectAt`) |
+| a root found that fails the final check | (none: `undecided`) | `b1Core_correct` (its undecided arm), `b1At_undecided` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0007-partB-integration-oracle.md --section
+"D3: no root found answers no" --draft Risch/B1/Core.lean` (exit 0):
+
+```
+ok   row no root found (since this change): b1Core_correct, noRoot_no, nthRootC_complete
+ok   row no root found at a radical `η`: b1Core_correct, noRoot_no, OracleCorrectAt
+ok   row a root found that fails the final check: b1Core_correct, b1At_undecided
+failure-site check passed (3 rows, draft Risch/B1/Core.lean)
+```
+
+- **Negative control:** the same check against a copy of `Core.lean` with `b1Core_correct` renamed
+  (`~/scratch/d3/neg/CoreNeg.lean`) fails all three rows ("names no theorem/lemma of the draft"), exit 1.
+- **The check caught defects in this table's first draft:** backticked `none`, `hηr` and `undecided`,
+  which are not declarations, and a row citing no theorem of `Core.lean`. The cells were reworded.
+
+**7. Checks run** (on `d3-noroot`):
+- `lake build`: green, 3,014 jobs (before the change: the same count, 9m34s from a fresh
+  worktree). `Core.lean`'s warnings are unchanged (9 before, 9 after; deprecations and style
+  linters).
+- `scripts/check_axioms.sh`: `axiom audit passed (5890 declarations, 25 CompPoly bridge
+  declarations)`.
+- `python3 scripts/check_imports.py`: `Import check passed (226 files under Risch/, all imported)`.
+- `python3 scripts/check_lemma_map.py` (after the RISCH-104/-105 edits): `lemma-map check passed
+  (164 proved rows, 24 superseded rows, 22 headlines checked, 110 signed-off statements checked
+  (2 exempt), 0 warnings, 1 external names checked)`.
+- `python3 scripts/test_adr7_statements.py`: `Adr7Statements negative control passed (3 positive,
+  17 negative controls)`.
+- `python3 scripts/run_tests.py` (all `Test/*.lean` and `Test/Kernel/*.lean`): `tests fail=0`,
+  106 of 106 files ok, 63m43s.
+  - Timed phase: `B1PathTest` 1,034 s, `LocalIffPositive` 798 s, `UnknownIffExample` 521 s,
+    `Kernel/ExitExamples` 86 s and 13.1 GB peak.
+  - The machine was shared with another session's CI work, so the times are not quiet-machine
+    times.
+- The corpus and variant runs, the single-file test runs and their negative controls: 4, above.
+- **Not run: `scripts/ci_local.sh`.** Rule 12 runs it on the merge result, after sign-off.
+
+**8. Not done here:**
+- **The merge:** after sign-off, from a detached worktree, with `scripts/ci_local.sh` on the merge
+  result and its record (rule 12).
+- **Noticed, not changed:**
+  - `corpus/explog.json`'s `source` field for `H-unknown-T4` (generated from
+    `scripts/make_expcorpus.py:325`) still says "risch answers unknown citing one question". The
+    expected answer `notElementary` is right.
+  - Changing the text means regenerating or splicing the corpus. Regeneration is not
+    byte-identical yet (the pinned-towers follow-up), so it is left for that task, or a splice like
+    T4b's if the lead prefers.
+  - The `3x/2` variant could join the corpus as a second root-extraction entry.
+  - S5's last disjunct could be strengthened, and the failed-check branch proved unreachable (§1,
+    §3).
 
 ## Appendix A: the Lean draft (`~/scratch/adr7/Draft.lean`, verbatim; v3)
 
