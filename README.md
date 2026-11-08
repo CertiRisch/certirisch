@@ -35,8 +35,9 @@ characteristic 0. Each claim is named by its theorem:
   - `f` is elementary iff the same run, with those questions answered truthfully, answers
     `integral` (`risch_unknown_iff`).
 
-  On towers with exponentials this is **not** a decision procedure: `unknown` can occur (once in
-  the 172-entry corpus).
+  On towers with exponentials this is **not** proved to be a decision procedure: `unknown` is not
+  excluded. No entry of the 173-entry corpus answers it since ADR 0007's D3-branch change (before,
+  one did: `H-unknown-T4`, now `notElementary`).
 - **Tower regularity is checked**, not assumed: `risch` answers `invalidTower` exactly on
   irregular towers (ADR 0006's H2, for the switched `risch` = `rischW`: `rischW_invalidTower_iff`).
 - **Trust.** Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
@@ -81,8 +82,9 @@ Two obstructions shape the design:
    characteristic 0. The algorithm has three answers:
    - *integral*;
    - *not elementary*;
-   - *unknown*. On towers with exponentials, `unknown` means that Bronstein's
-     §7.3 heuristic failed; it never occurs on log towers. It comes with the
+   - *unknown*. On towers with exponentials, `unknown` means that neither
+     Bronstein's §7.3 heuristic nor B1 (integration one level down, ADR 0007)
+     decided a question; it never occurs on log towers. It comes with the
      questions it could not decide.
 
    A fourth answer, *invalid tower*, refuses an irregular tower descriptor (one whose steps
@@ -226,7 +228,11 @@ Until then, callers should apply a time limit, as above.
 - **`unknown`, on towers with exponentials,** comes only from questions of the form
   `α = m·Db + Dz/z` that **both** of `risch`'s oracles leave undecided: Bronstein's §7.3
   parametric-logarithmic-derivative heuristic, and B1, which decides a question by integrating one
-  level down (ADR 0007). It cites those questions, each left undecided by both
+  level down (ADR 0007). B1 answers `no` when root extraction finds no root, since root
+  extraction is proved complete (`nthRootC_complete`, `noRoot_no`). It leaves a question undecided
+  only in the cases `b1At_undecided` lists: `∫η` one level down yields no certificate, `∫α` there
+  is undecided, either certificate has a root sum, or a root it finds fails the final check (a case
+  not excluded by a proof). It cites those questions, each left undecided by both
   (`risch_cited_undecided`). Two guarantees go with it:
   - if every cited question has no solution, `f` is not elementary (`risch_unknown_sound`);
   - `f` is elementary **iff** the same run, with every such question answered truthfully,
@@ -240,11 +246,12 @@ Until then, callers should apply a time limit, as above.
   `e^{−x²}` and `eˣ/x`, and `integral` with `v = x·eˣ` on `eˣ(1 + x)`. These answers are
   computed by Lean's kernel (`Test/Kernel/ExitExamples.lean`, about 85 s and 13 GB, run in the
   local suite, not in CI).
-- **The exp/log corpus.** 172 integrands from SymPy's Risch tests, Rubi's test suite,
+- **The exp/log corpus.** 173 integrands from SymPy's Risch tests, Rubi's test suite,
   Bronstein's examples and hand-written edge cases, run natively and cross-checked with SymPy
   (`corpus/explog.json`, `corpus/EXPLOG_TRIAGE.md`):
   - no wrong definite answer and no `internalError`;
-  - one `unknown`, logged with its cited question;
+  - no `unknown` since ADR 0007's D3-branch change (before it, one: `H-unknown-T4`, now
+    `notElementary`; ADR 0007's switch had already decided `H-unknown-T4b`);
   - one timeout.
 
   SymPy 1.14.0 is wrong on three of them, all from one cause:
