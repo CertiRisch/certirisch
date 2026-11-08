@@ -76,6 +76,9 @@ jobs:
       - name: Test runner self-test (scripts/run_tests.py, which runs the next step)
         run: python3 scripts/test_run_tests.py
 
+      - name: Gate lock self-test (load-sensitive scripts wait for a running local gate)
+        run: python3 scripts/test_gate_lock.py
+
       - name: Test files
         # scripts/run_tests.py: the correctness files in parallel (`--jobs auto`: CPUs and memory
         # from the cgroup), then the timing-sensitive files (its TIMED table, with their limits,
