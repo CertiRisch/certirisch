@@ -40,6 +40,7 @@ def main():
                     help="RSS cap for the closure control only (for the self-test: a memory "
                          "kill must be reported as a failure, not as the expected timeout)")
     a = ap.parse_args()
+    proclimit.gate_lock("array_timing")  # wait for a running gate (CLAUDE.md rule 12)
     sys_mb = proclimit.default_sys_mb(a.sys_reserve_mb)
     fail = 0
     status, secs, peak, rc, out, err = run(ROOT / "Test" / "ArrayTiming.lean", a.secs, sys_mb)

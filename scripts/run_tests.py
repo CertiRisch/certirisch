@@ -123,6 +123,7 @@ def main():
     ap.add_argument("--timed", nargs="+", default=[], metavar="FILE=SECS",
                     help="treat FILE as timing-sensitive with this limit (for controls)")
     a = ap.parse_args()
+    proclimit.gate_lock("run_tests")  # wait for a running gate (CLAUDE.md rule 12)
     if a.jobs == "auto":
         a.jobs, cpus, mem_mb = auto_jobs(a.rss_mb)
         print(f"--jobs auto: {a.jobs} (CPUs {cpus}, memory limit {mem_mb} MB, {a.rss_mb} MB per job)")

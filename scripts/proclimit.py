@@ -14,10 +14,18 @@ of the session must be gone: a survivor (for example a `lean` child of `lake`
 that outlived its parent) is killed and reported as an error. Sessions are
 found through /proc (Linux), so children reparented to init are still found.
 Uses only the Python standard library.
+
+`gate_lock(what)`: load-sensitive scripts (run_tests.py, array_timing.py, run_corpus.py,
+run_expcorpus.py, many_logs.py; fullsuite.sh in bash) take the lock of scripts/ci_local.sh
+(`$CI_LOCAL_DIR/lock`, default ~/scratch/ci-local/lock), so they wait for a running gate instead of
+competing with it, and a gate waits for them (lead, 2026-11-08). Skipped inside CI (CI_LOCAL_OUT
+or GITHUB_ACTIONS set: the gate itself, or GitHub's runner) and under a parent that holds it
+(RISCH_GATE_LOCK_HELD, set by the holder, so nested scripts do not deadlock).
 """
 
 import argparse
 import atexit
+import fcntl
 import os
 import signal
 import subprocess
@@ -25,6 +33,32 @@ import sys
 import time
 
 _live_sessions = set()
+GATE_LOCK_HELD = "RISCH_GATE_LOCK_HELD"
+_gate_lock_fh = None
+
+
+def gate_lock(what):
+    """Wait for, then hold until exit, scripts/ci_local.sh's lock (see the module docstring).
+    Returns the lock path, or None when skipped."""
+    global _gate_lock_fh
+    if any(os.environ.get(v) for v in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", GATE_LOCK_HELD)):
+        return None
+    base = os.environ.get("CI_LOCAL_DIR") or os.path.expanduser("~/scratch/ci-local")
+    os.makedirs(base, exist_ok=True)
+    path = os.path.join(base, "lock")
+    fh = open(path, "a")  # close-on-exec: child processes do not hold the lock
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print(f"{what}: a local CI run or another measurement holds {path}; waiting",
+              file=sys.stderr, flush=True)
+        t0 = time.monotonic()
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        print(f"{what}: got {path} after {time.monotonic() - t0:.0f} s", file=sys.stderr,
+              flush=True)
+    _gate_lock_fh = fh
+    os.environ[GATE_LOCK_HELD] = "1"
+    return path
 
 
 def session_pids(sid):

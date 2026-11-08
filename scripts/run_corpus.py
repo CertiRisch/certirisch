@@ -83,6 +83,7 @@ def tag_of(ident):
 
 
 def main():
+    proclimit.gate_lock("run_corpus")  # wait for a running gate (CLAUDE.md rule 12)
     corpus = json.loads(CORPUS.read_text())
     WORK.mkdir(parents=True, exist_ok=True)
     assert EXE.exists(), "run `lake build corpus` first"

@@ -8,6 +8,9 @@
 set -u
 here="$(dirname "$(readlink -f "$0")")"
 logs="$HOME/scratch/test_fullsuite"
+# a private lock (fullsuite.sh takes ci_local.sh's): the stub runs must not wait for a gate;
+# scripts/test_gate_lock.py tests the lock itself
+export CI_LOCAL_DIR="$logs/lockdir"
 fail=0
 
 out=$(FULLSUITE_STEPS=selftest-pass FULLSUITE_LOGDIR="$logs" "$here/fullsuite.sh" 2>&1)
