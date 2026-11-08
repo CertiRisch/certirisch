@@ -3,14 +3,18 @@
 CI's `Test files` step is `run_tests.py --jobs auto --no-kernel`, so this checks that the step fails
 when it should. Each control runs run_tests.py on small Lean files (no imports, ~1 s each) in a
 scratch directory:
-  positive: two passing files in the parallel phase, and a timed file within its limit, exit 0;
+  positive: two passing files in the parallel phase, a timed file within its limit, and a budget
+    file within its limit in the parallel phase, exit 0;
   negative: a false `#guard` (exit 1, FAIL and its error text printed); output containing "error"
     with lean exiting 0 (ERR); a failure among passing files in the parallel phase (not lost); a
-    timed file over its limit (timeout); a false `#guard` in the timed phase.
+    timed file over its limit (timeout); a false `#guard` in the timed phase; a budget file over
+    its limit in the parallel phase (timeout).
 Pure functions: `select_files` with and without `--no-kernel`; `auto_jobs` on fake cgroup files
 (GitHub's runner for a private repository, 2 CPUs and 8 GB with no cgroup limits, gives 1 job;
 local CI's container 14; a 2-CPU cgroup with ample memory gives 2; unlimited cgroups fall back to
-CPUs and MemTotal; a limit below the reserve, or zero, still gives 1 job); `sys_reserve_mb` (4 GB on
+CPUs and MemTotal; a limit below the reserve, or zero, still gives 1 job); `order_parallel` (budget files
+first, longest limit first); `missing_entries` (a stale entry is found; Test/Kernel/ is exempt only
+under `--no-kernel`), and the repository's own TIMED and BUDGET tables name only existing files; `sys_reserve_mb` (4 GB on
 a large machine; on the 8 GB runner small enough that the largest file, 5.3 GB, plus 1.5 GB for
 the system is not killed, and not zero); and ci.yml's `Test files` step calls run_tests.py with
 `--jobs auto --no-kernel`.
@@ -73,6 +77,28 @@ def main():
            ["--timed", f"{slow}=2"])
     expect("negative: false #guard in the timed phase", [g1, bad], 1, [r"FAIL .*Bad\.lean"],
            ["--timed", f"{bad}=60"])
+    expect("positive: budget file within its limit (parallel phase)", [g1, slow], 0,
+           [r"tests fail=0", r"budget +\S*Slow\.lean"], ["--budget", f"{slow}=60"])
+    expect("negative: budget file over its limit (parallel phase)", [g1, slow, g2], 1,
+           [r"FAIL .*Slow\.lean \(timeout", r"budget +\S*Slow\.lean"], ["--budget", f"{slow}=2"])
+
+    # order_parallel and missing_entries
+    order = run_tests.order_parallel(["Test/A.lean", "Test/B.lean", "Test/C.lean", "Test/D.lean"],
+                                     {"Test/C.lean": 100, "Test/D.lean": 900})
+    if order != ["Test/D.lean", "Test/C.lean", "Test/A.lean", "Test/B.lean"]:
+        fails.append(f"order_parallel: {order}")
+    tabs = [{"Test/A.lean": 1, "Test/Kernel/K.lean": 2}, {"Test/Gone.lean": 3}]
+    if run_tests.missing_entries(["Test/A.lean"], True, tabs) != ["Test/Gone.lean"]:
+        fails.append("missing_entries does not find a stale entry")
+    if run_tests.missing_entries(["Test/A.lean"], False, tabs) != ["Test/Gone.lean",
+                                                                   "Test/Kernel/K.lean"]:
+        fails.append("missing_entries exempts Test/Kernel/ without --no-kernel")
+    if run_tests.missing_entries(["Test/A.lean", "Test/Kernel/K.lean"], False, tabs[:1]):
+        fails.append("missing_entries reports present files")
+    stale = run_tests.missing_entries(run_tests.select_files(ROOT, False), False,
+                                      [run_tests.TIMED, run_tests.BUDGET])
+    if stale:
+        fails.append(f"run_tests.py's TIMED/BUDGET name missing files: {stale}")
 
     # select_files
     t = WORK / "tree"
@@ -128,8 +154,9 @@ def main():
         print("run_tests.py self-test FAILED:")
         print("\n".join("  " + f for f in fails))
         return 1
-    print(f"run_tests.py self-test passed (2 positive and 5 negative run controls, select_files, "
-          f"{len(cases)} auto_jobs cases, sys_reserve_mb, the ci.yml step)")
+    print(f"run_tests.py self-test passed (3 positive and 6 negative run controls, select_files, "
+          f"{len(cases)} auto_jobs cases, sys_reserve_mb, order_parallel, missing_entries, the ci.yml "
+          f"step)")
     return 0
 
 
