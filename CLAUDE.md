@@ -219,7 +219,11 @@ before creating or changing** any of these:
   `scripts/ci_local/`, `scripts/fullsuite.sh`, `scripts/run_tests.py`). Propose
   any change to their logic for sign-off before merging, as for a definition
   (lead, 2026-11-07). Why: they decide what counts as checked, so a weakened
-  checker passes everything silently.
+  checker passes everything silently. This includes a fix found while doing an
+  approved change, however small: it comes to the lead before merging (lead,
+  2026-11-08; the `min(4 GB, MemTotal/16)` memory reserve, found while
+  reconciling the GitHub runner size, was merged first and accepted after the
+  fact).
 
 When proposing a definition, also give **sanity tests** that would fail if it
 were vacuous or trivial: for example, `X′ = 1` in `K(X)`, `c′ = 0` for
