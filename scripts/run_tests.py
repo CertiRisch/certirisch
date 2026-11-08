@@ -72,6 +72,8 @@ BUDGET = {
     "Test/B1PathTest.lean": 900,             # ADR 0007 P2: the path test, rischW (risch = rischW by rfl)
     "Test/B1PathTestV.lean": 900,            # the path test, rischV
     "Test/B1PathTestB.lean": 900,            # the path test, rischB
+    "Test/StructureCheckLift.lean": 900,     # ADR 0006 control: relNotRat on T_lift's witness
+    "Test/StructureCheckAbove.lean": 900,    # ADR 0006 control (item 2): relNotRat above T_logx2
 }
 assert not set(TIMED) & set(BUDGET)
 

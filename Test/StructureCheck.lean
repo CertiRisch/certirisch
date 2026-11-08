@@ -1,6 +1,11 @@
 import Risch
 
-/-! ADR 0006's controls (Appendix A and C), moved unchanged from the draft. -/
+/-! ADR 0006's controls (Appendix A and C), moved unchanged from the draft.
+
+Two guards, each ~210 s interpreted (`relNotRat`, a `ℚ`-span check, on a level-3 witness), are in
+their own files so they run in parallel: `Test/StructureCheckLift.lean` (`T_lift`) and
+`Test/StructureCheckAbove.lean` (an `exp` step above the irregular `T_logx2`). They copy the
+definitions they need verbatim from this file, in the same namespace. -/
 
 open Risch Risch.Run Risch.Exp Risch.P11b
 open scoped Differential
@@ -124,7 +129,7 @@ def T_logexp : Tower 2 := TE.snoc (.log t1 (Lvl.t_ne_zero 0))
 -- an irregular step below a regular one: the witness is lifted
 def T_lift : Tower 3 := T_logx2.snoc (.exp (Lvl.up (Lvl.up x)))
 #guard relA (checkTower T_lift) == some (Lvl.up (Lvl.t 1 - Lvl.up (2 * t1)))
-#guard relConst (checkTower T_lift) && relNotRat (checkTower T_lift)
+-- (`relConst`/`relNotRat` of this witness: `Test/StructureCheckLift.lean`, ~210 s)
 
 /-! ### Rule 9b: forged span results fed to the step logic give `failed`, never `relation` (v3)
 
@@ -195,7 +200,7 @@ def T_xx : Tower 2 := TL.snoc (.exp (X * t1))
 #guard kindC (stepCheck T_logx2 (.exp (Lvl.up X))) == "regular"
 #guard relA (checkTower (T_logx2.snoc (.exp (Lvl.up X)))) == some (Lvl.up (Lvl.t 1 - Lvl.up (2 * t1)))
 #guard relConst (checkTower (T_logx2.snoc (.exp (Lvl.up X))))
-#guard relNotRat (checkTower (T_logx2.snoc (.exp (Lvl.up X))))
+-- (`relNotRat` of this witness: `Test/StructureCheckAbove.lean`, ~210 s)
 
 /-! ### Path test (checklist item 5): `rischV` on the irregular tower of `Test/IrregularTower.lean`
 answers `invalidTower`; on a regular tower it is `risch`. -/
