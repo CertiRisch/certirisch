@@ -1475,7 +1475,14 @@ stage plan with a timebox follows the merge.
 
 ## Conjecture K1: the statements (proposed for sign-off, 2026-11-08)
 
-**Status:** **proposed; not signed off.** K1 of the conjecture plan (`~/scratch/d3/conjecture_plan.md`,
+**Status:** **provenance part signed off (lead, 2026-11-08):** `IsQLogForm`, `PLDQ.QLog`, L1–L7,
+S1–S6 and the all-sites corollary `runUW_qlog`. **B1–B3 and the headline wait**: they are to be
+restated on top of a complete, proved rational-root finder (the lead's leaning: option 2 below;
+proposal to follow). K2 (the specialDenom spike) starts on the signed-off part; K0d (half a day,
+scratch) tests whether the headline fails on the current library through towers with large
+residues in `η` or `α`.
+
+Originally proposed as K1 of the conjecture plan (`~/scratch/d3/conjecture_plan.md`,
 approved by the lead 2026-11-08): the statements, with `sorry`, scratch only, no library change.
 Lean text: Appendix H (`~/scratch/k1/Draft.lean`, verbatim). **K1 found that the route fails at
 the B1 step on the current library** (below, "The gap"); the headline may still hold, but not by
