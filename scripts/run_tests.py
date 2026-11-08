@@ -3,7 +3,10 @@
 1. Correctness files, in parallel (`--jobs`, default 10). Each job runs under
    scripts/proclimit.py with a per-job resident-memory cap (`--rss-mb`) and a
    system guard: a job is killed when the system's used memory comes within
-   `--sys-reserve-mb` of MemTotal (the machine is shared).
+   `--sys-reserve-mb` of MemTotal (the machine is shared). The default reserve is
+   min(4 GB, MemTotal / 16), `sys_reserve_mb`: 4 GB on this machine and in local CI, about
+   0.5 GB on GitHub's 8 GB runner, where a fixed 4 GB reserve would kill every file (each
+   peaks at 4-5.3 GB).
 2. Timing-sensitive files (TIMED below), afterwards, one at a time, so their
    times are not distorted by the parallel phase.
 
@@ -15,7 +18,8 @@ Per-file times and peak RSS go to `--log` (TSV).
 
 `--jobs auto` takes the smaller of the CPUs available and the memory limit divided by `--rss-mb`
 (after a 4 GB reserve), both read from the cgroup when there is one (a container sees the host's
-/proc/meminfo and CPU count, not its own caps). `--no-kernel` skips Test/Kernel/ (CI's `Test files`
+/proc/meminfo and CPU count, not its own caps), and is at least 1: GitHub's runner for a private
+repository (2 CPUs, 8 GB; notes/ci-local.md §4) gets 1 job, local CI's container 14. `--no-kernel` skips Test/Kernel/ (CI's `Test files`
 step: the GitHub runner has too little memory for it; local CI runs it as its own step).
 
 Run: python3 scripts/run_tests.py [--jobs N|auto] [--rss-mb M] [--no-kernel] [--only FILE...]
@@ -83,6 +87,11 @@ def auto_jobs(rss_mb, reserve_mb=4096, cgroup="/sys/fs/cgroup", meminfo="/proc/m
     return max(1, min(cpus, (mem_mb - reserve_mb) // rss_mb)), cpus, mem_mb
 
 
+def sys_reserve_mb(total_mb):
+    """Default system-guard reserve: min(4 GB, MemTotal / 16), relative to MemTotal (CLAUDE.md 8)."""
+    return min(proclimit.SYS_RESERVE_MB, total_mb // 16)
+
+
 def select_files(root, no_kernel):
     return sorted(str(p.relative_to(root)) for p in
                   [*(root / "Test").glob("*.lean"),
@@ -107,7 +116,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--jobs", default="10", help="a number, or `auto` (see above)")
     ap.add_argument("--rss-mb", type=int, default=6144)
-    ap.add_argument("--sys-reserve-mb", type=int, default=proclimit.SYS_RESERVE_MB)
+    ap.add_argument("--sys-reserve-mb", type=int, default=sys_reserve_mb(proclimit.total_mb()))
     ap.add_argument("--log", default=os.path.expanduser("~/scratch/run_tests.tsv"))
     ap.add_argument("--only", nargs="+", help="run only these files (for controls)")
     ap.add_argument("--no-kernel", action="store_true", help="skip Test/Kernel/*.lean")

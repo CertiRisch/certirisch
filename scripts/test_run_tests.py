@@ -8,9 +8,12 @@ scratch directory:
     with lean exiting 0 (ERR); a failure among passing files in the parallel phase (not lost); a
     timed file over its limit (timeout); a false `#guard` in the timed phase.
 Pure functions: `select_files` with and without `--no-kernel`; `auto_jobs` on fake cgroup files
-(a 4-CPU, 16 GiB runner gives 2 jobs at 6 GB each; a 2-CPU cgroup with ample memory gives 2; unlimited cgroups fall back to CPUs and
-MemTotal; a limit below the reserve still gives 1 job); and ci.yml's `Test files` step calls
-run_tests.py with `--jobs auto --no-kernel`.
+(GitHub's runner for a private repository, 2 CPUs and 8 GB with no cgroup limits, gives 1 job;
+local CI's container 14; a 2-CPU cgroup with ample memory gives 2; unlimited cgroups fall back to
+CPUs and MemTotal; a limit below the reserve, or zero, still gives 1 job); `sys_reserve_mb` (4 GB on
+a large machine; on the 8 GB runner small enough that the largest file, 5.3 GB, plus 1.5 GB for
+the system is not killed, and not zero); and ci.yml's `Test files` step calls run_tests.py with
+`--jobs auto --no-kernel`.
 """
 
 import os
@@ -92,17 +95,28 @@ def main():
         (d / "meminfo").write_text(f"MemTotal:       {total_kb} kB\nMemFree: 1 kB\n")
         return dict(cgroup=str(d), meminfo=str(d / "meminfo"), cpus=32)
     cases = [
-        ("GitHub-like runner (4 CPUs, 16 GiB)", cg("gh", "400000 100000", str(16 * 2**30), 128 * 2**20), 2),
+        ("GitHub private runner (2 CPUs, 8 GB, no cgroup files)",
+         dict(cg("gh", None, None, 8 * 10**9 // 1024), cpus=2), 1),
+        ("public-repo runner (4 CPUs, 16 GiB)", cg("gh16", "400000 100000", str(16 * 2**30), 128 * 2**20), 2),
         ("local CI container (16 CPUs, 90 GiB)", cg("ci", "1600000 100000", str(90 * 2**30), 128 * 2**20), 14),
         ("CPU-bound cgroup (2 CPUs, 64 GiB)", cg("cpu2", "200000 100000", str(64 * 2**30), 128 * 2**20), 2),
         ("no cgroup limits: CPUs and MemTotal", cg("none", "max 100000", "max", 64 * 2**20), 10),
         ("no cgroup files", cg("nofiles", None, None, 256 * 2**20), 32),
         ("memory below the reserve: still 1 job", cg("tiny", "max 100000", str(2 * 2**30), 2**20), 1),
+        ("zero memory limit: still 1 job", cg("zero", "max 100000", "0", 2**20), 1),
     ]
     for name, kw, want in cases:
         got = run_tests.auto_jobs(6144, **kw)[0]
         if got != want:
             fails.append(f"auto_jobs, {name}: {got}, expected {want}")
+
+    # the system guard's default reserve
+    gh_total = 8 * 10**9 // 2**20 - 300  # MemTotal on an 8 GB runner (a little under 8 GB)
+    r = run_tests.sys_reserve_mb(gh_total)
+    if not 0 < r <= gh_total - 5300 - 1500:
+        fails.append(f"sys_reserve_mb on an 8 GB runner: {r} MB (the 5.3 GB files would be killed)")
+    if run_tests.sys_reserve_mb(128 * 1024) != 4096:
+        fails.append(f"sys_reserve_mb on 128 GB: {run_tests.sys_reserve_mb(128 * 1024)}, expected 4096")
 
     # ci.yml's step uses run_tests.py with --jobs auto --no-kernel
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
@@ -115,7 +129,7 @@ def main():
         print("\n".join("  " + f for f in fails))
         return 1
     print(f"run_tests.py self-test passed (2 positive and 5 negative run controls, select_files, "
-          f"{len(cases)} auto_jobs cases, the ci.yml step)")
+          f"{len(cases)} auto_jobs cases, sys_reserve_mb, the ci.yml step)")
     return 0
 
 
