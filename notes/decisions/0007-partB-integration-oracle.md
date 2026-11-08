@@ -1575,6 +1575,84 @@ Options (for the lead's decision; none is in K1's scope):
    they are bounded by tower data. That would be weaker and harder to state cleanly.
 4. **Record the gap and stop** the proof attempt (the README claim is unaffected).
 
+### Option 2 in detail: complete rational roots by lifting (proposed for sign-off, 2026-11-08)
+
+The lead's leaning (2026-11-08) is option 2, whatever K0d shows, with B1–B3 and the headline then
+restated on top of it. This is the proposal.
+
+**What changes (a definition change).** `Poly.fastRationalRoots` (`Risch/Rational/FastRoots.lean`)
+keeps its name and type, and its two proved facts keep holding: every listed number is a root
+(`mem_fastRationalRoots`), and the list has no duplicates (`nodup_fastRationalRoots`). Its body
+becomes a **complete** method, proved complete. So every user gets completeness without a change
+of its own text:
+- the log parts: `logPartX`, `logPartB`, `logPartF`, `logPartT` and `restQ` in `Risch/Run/Run.lean`;
+- `Risch/Exp/ExpStep.lean`;
+- `Risch/Exp/PolyStages.lean`, which keeps its `rationalRoots` fallback;
+- `Risch/Exp/ElemForm0.lean`;
+- `integrateRational`.
+
+The fallbacks to the slow complete search `rationalRoots` become dead code but stay, untouched.
+Their removal would be a separate cleanup.
+
+**The method.** It avoids rational reconstruction, the unformalized step today:
+1. Strip the factor `z` (root `0`). Let `F ∈ ℤ[z]` be the primitive integer form of the
+   squarefree part (as now, `primIntCoeffs`), with `d = deg F` and `ℓ = lc F`.
+2. **Monic transform:** `G(y) = ℓ^(d−1)·F(y/ℓ) ∈ ℤ[y]` is monic. A rational root `a/b` of `F`
+   (lowest terms) has `b ∣ ℓ`, so `y = ℓ·a/b` is an **integer** root of `G`, with `y ∣ G(0) ≠ 0`.
+   So `|y| ≤ |G(0)|`.
+3. **A good prime, with a witness:** from the extended gcd of `F` and `F′` over `ℚ` (existing
+   `xgcd`), clear denominators to `u·F + v·F′ = D` with `u, v ∈ ℤ[z]` and `0 ≠ D ∈ ℤ`. This is
+   checked by multiplication. Any prime `p ∤ D·ℓ` makes every root of `G` mod `p` simple. Search
+   the primes in order: at most `log₂|D·ℓ| + 1` of them can divide `D·ℓ`, so the search is
+   bounded by a computable count, and the fuel is that count.
+4. Find the roots of `G` mod `p` by trying every residue (`p` is small: about the bit length of
+   `D·ℓ`).
+5. **Newton lifting** of each simple root to a modulus `m = p^(2^k) > 2·|G(0)|`.
+6. **Symmetric residue:** the unique `y ≡ r (mod m)` with `|y| ≤ m/2`. The candidate is `y/ℓ`.
+7. Keep the candidates `c` with `R(c) = 0` (exact evaluation, as now), without duplicates.
+
+**Statements for sign-off** (new file `Risch/Rational/HenselRoots.lean`; these are the stage
+statements, as P4 had):
+
+| id | statement |
+|---|---|
+| O2-D | the new body of `fastRationalRoots`, with its helpers: `monicT`, `bezoutZ` (the witness `u·F + v·F′ = D`, checked), `goodPrime`, `liftRoot`, `symRes` |
+| O2-1 (prime) | `p` prime, `p ∤ D`, `u·F + v·F′ = D` ⇒ no `x` with `F(x) ≡ F′(x) ≡ 0 (mod p)`; and `goodPrime` returns some `p` (the bound) |
+| O2-2 (Newton step) | `F(r) ≡ 0 (mod m)`, `w·F′(r) ≡ 1 (mod m²)` ⇒ `F(r − w·F(r)) ≡ 0 (mod m²)` and `r − w·F(r) ≡ r (mod m)` |
+| O2-3 (uniqueness of lifts) | `p ∤ F′(r₀)`, `r₁ ≡ r₂ ≡ r₀ (mod p)`, `F(r₁) ≡ F(r₂) ≡ 0 (mod pᵏ)` ⇒ `r₁ ≡ r₂ (mod pᵏ)` |
+| O2-4 (monic transform) | `F(a/b) = 0` in lowest terms ⇒ `b ∣ ℓ`, `G(ℓa/b) = 0`, and `|ℓa/b| ≤ |G(0)|` when `G(0) ≠ 0` |
+| O2-5 (symmetric residue) | `m > 2B`, `|y| ≤ B`, `y ≡ r (mod m)` ⇒ `y = symRes r m` |
+| **O2-C (completeness)** | `R ≠ 0`, `R(c) = 0` ⇒ `c ∈ fastRationalRoots R` |
+| O2-S (kept) | `mem_fastRationalRoots`, `nodup_fastRationalRoots`, `fastRationalRoots_one` (unchanged texts) |
+
+Completeness from the stages: the root `c = a/b` gives the integer root `y` of `G` (O2-4). Its
+residue mod `p` is one of the roots tried (step 4), and simple (O2-1). The lift of that residue
+and `y` agree mod `m` (O2-2 and O2-3), so `y` is the symmetric residue (O2-5), and `c = y/ℓ`
+passes the exact check.
+
+**Then (restated later, on top of O2-C):** B2 needs one more statement, "a log part whose residues
+are all rational has no root sum": `restQ` is constant when every root of `Rq` is rational, by
+O2-C. B1–B3 and the headline are then restated with no other change.
+
+**Checks:** all of `Test/` (the producers' outputs could change only by finding more roots); the
+corpus (`lake exe expcorpus`), with the expected answers unchanged; `GapCheck` flipped to
+root-free and `yes 0` (a changed test expectation, recorded under rule 14, but not an
+integral↔notElementary flip); the axiom audit; local CI. Negative controls:
+- `fastRationalRoots` on polynomials with no rational root returns `[]`;
+- the old body is shown to miss `(z − 1)(z − 1 − P)` (kept as a test of the new one);
+- forged witnesses (`D = 0`, a wrong `u`) are rejected.
+
+**Estimate: 5 days**, with a stop trigger at 7:
+- O2-1 with the integer witness: 1 day;
+- O2-2 and O2-3: 1.5 days;
+- O2-4 and O2-5: 0.5 day;
+- O2-C and the replacement: 1 day;
+- the suite, corpus, CI and timing: 0.5 day;
+- buffer: 0.5 day.
+
+**Risk:** the timing of the new method on the corpus. It adds a gcd with cofactors per call. That
+should be cheap next to the resultant, but it gets measured before merging.
+
 ### Reach of each site (K0b; K0c still running), and unreachability
 
 | site | K0b | unreachability cheaper than L/S? |
