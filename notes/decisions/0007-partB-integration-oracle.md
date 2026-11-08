@@ -11,7 +11,7 @@ condition that holds: "Sign-off", below. Next: the proof plan (a proposal, at th
 - **The statement check and its negative control:** Appendix E.
 - **H-1's negative control:** `R2Refute.lean`, Appendix F.
 - **P4's stage statements (signed off 2026-11-07, `9640d44`):** Appendix G; the section "P4: the stage statements of R1's proof".
-- **The D3-branch change (no root found answers `no`; proposed, branch `d3-noroot`, for sign-off):** the section "D3: no root found answers no".
+- **The D3-branch change (no root found answers `no`; signed off 2026-11-07, branch `d3-noroot`):** the section "D3: no root found answers no"; its open conjecture: the section "D3: open conjecture".
 - **Branch:** `partB-adr`, on `main` at `ea2eae0` (Part A, `bc84cd1`; I-1, `2564c47`).
 
 **v2 at a glance** (each item: the review finding and where it is resolved):
@@ -1122,11 +1122,12 @@ merging to `main`; the merge's local CI record is in `notes/ci-runs/`.
 - **What P4 did not do:** R2's upgrade (D3's last branch to `no`) stays a separate sign-off. With
   R1 proved, R2's hypothesis `hR` can now be discharged by `nthRootC_complete`.
 
-## D3: no root found answers no (the D3-branch change; proposed, for sign-off)
+## D3: no root found answers no (the D3-branch change; signed off 2026-11-07)
 
-**Status (2026-11-07):** proposed on branch `d3-noroot` (from `main` at `cc9fd06`). **Not merged:
-it needs the lead's sign-off** (a change to a signed-off definition, D3; the condition in "Sign-off"
-item 4 made this a separate, gated sign-off). The gate, a proof of R1, is met: `nthRootC_complete`
+**Status (2026-11-07):** **signed off by the lead** (item 9 below) on branch `d3-noroot` (from
+`main` at `cc9fd06`), with three additions before the merge (item 9). Proposed as a change to a
+signed-off definition, D3; the condition in "Sign-off" item 4 made this a separate, gated
+sign-off. The gate, a proof of R1, is met: `nthRootC_complete`
 (P4, RISCH-105). The Lean starting point was the main session's draft `~/scratch/d3/Draft.lean`
 (`b1CoreR`, `b1CoreR_correct`); the library text below is that draft's, renamed to `b1Core`.
 
@@ -1366,6 +1367,109 @@ failure-site check passed (3 rows, draft Risch/B1/Core.lean)
   - The `3x/2` variant could join the corpus as a second root-extraction entry.
   - S5's last disjunct could be strengthened, and the failed-check branch proved unreachable (§1,
     §3).
+
+**9. Sign-off (lead, 2026-11-07) and the additions before the merge.**
+- **The lead first asked** for a constructed input on which `risch` still answers `unknown` (for
+  example a root-sum case of `b1At_undecided`), so that H5/H6 (`risch_unknown_sound`,
+  `risch_unknown_iff`) would have a tested instance on `risch`, not only on `rischV`.
+  - **None was found.** 18 inputs built to make B1 meet a root sum were all decided by `risch`
+    (17 `notElementary`, 1 `integral`), and `rischV` agreed on each. They are the probe below.
+  - Why, as far as we can tell: the section "D3: open conjecture".
+- **What is signed off:** the `b1Core` no-root branch change (1), the three changed expectations
+  of `Test/B1Tests.lean`, and the retargeting of `Test/UnknownIffExample.lean` to `rischV` (4).
+  H5/H6's tested instance stays `rischV T4 ψ`.
+- **Addition 1: an oracle-level guard for B1's root-sum case** (`Test/B1Tests.lean`, "D4c").
+  - **The lead's input does not give `undecided`.** Over `ℚ(x)` with `η = 1, α = 1/(x²−2)`, B1
+    answers `undecided`, but the shipped oracle decides it (`no`), so `combFam` answers `no`.
+  - The same `α` one level up, over `ℚ(x)(eˣ)` with `η = Dx = 1`, is left undecided by B1, by the
+    shipped oracle and by `combFam`.
+  - Both rows are guarded: five `#guard`s. The true answer is `no`: `∫α` has the irrational
+    residues `±1/(2√2)`.
+  - **Negative control:** a copy with the two `combFam` rows' expectations swapped fails at
+    exactly those two lines (125, 128).
+- **Addition 2: regression guards** (`Test/UnknownProbe.lean`, new): the fastest probe input of
+  each tower shape, each guarded `risch = notElementary`.
+  - exp over `ℚ(x)`: `∫ e^{1/(x²−2)}` (probe `a0`);
+  - log over exp: `∫ 1/(log(x²−2)·(x²−2))` over `ℚ(x)(eˣ)(log(x²−2))` (`b8`);
+  - exp over exp: `∫ e^{eˣ/(x²−2)}` (`c0`).
+  - **Not guarded:** the fourth shape, an exp step over a log over an exp (`d0`, about 320 s), runs
+    only in the probe script.
+  - The file runs in 14 s. **Negative control:** a copy expecting `unknown` fails at all three
+    `#guard`s (lines 25, 34, 38).
+- **Addition 3: the full probe, outside CI** (`scripts/probe_unknown.py`, opt-in, like
+  `scripts/fuzz_exp.py`).
+  - It runs the 18 inputs through `risch` and `rischV`, compares both answers with the recorded
+    labels, and fails on any `unknown` from `risch`.
+  - Run: `python3 scripts/probe_unknown.py [--jobs N] [--only ID,...]`.
+  - **Controls:**
+    - live: `rischV T4 ψ` must answer `unknown`, which shows the harness sees an `unknown`;
+    - parser: four forged outputs (a `risch` `unknown`, no result line, two mislabeled answers)
+      must each be rejected.
+  - Per-input times for `risch` alone, one file each: 2 s (each `a*`), 7–74 s (`b*`),
+    8–9 s (`c*`, `f*`), 320 s (`d0`).
+  - **The run on this branch** (`python3 scripts/probe_unknown.py --jobs 3`, 12m22s): `parser
+    controls: all 4 forged outputs rejected`; every input `ok` (`d0` 637 s, the control 525 s, both
+    answers per input); `OK: 18 inputs, no risch unknown; live control answered unknown`; exit 0.
+- **Follow-ups** (recorded at the lead's request, not done here):
+  - **"Found root fails the final check → `undecided`".** Prove the branch unreachable, then
+    decide whether to drop it (a definition change), and strengthen S5's last disjunct (1, 3).
+  - **The corpus `source` text of `H-unknown-T4`** (8): fix it with the pinned-towers task.
+
+## D3: open conjecture: `risch` never answers `unknown` on regular towers
+
+**Status:** **open, unproved.** Recorded at the lead's request (2026-11-07), after no constructed
+input reached `unknown` (D3, item 9). Whether and how to attempt a proof is a separate decision: a
+stage plan with a timebox follows the merge.
+
+- **The conjecture.** On every regular exp/log tower, `risch T f` answers `integral`,
+  `notElementary` or `invalidTower`, never `unknown`.
+- **Its source.** It is the run-level form of Bronstein's unproved claim on p.255 (§7.3, the
+  paragraph before the exercises; checked against the PDF, page 264). Bronstein supposes `f` has
+  an elementary integral, "which turns out always to be the case in the parametric logarithmic
+  problems that arise from the integration of elementary functions".
+  - This is ADR 0005's **G1**, and component 7 ("provenance of `α`") of the scope note
+    `notes/research/structure-theorems-scope.md`, which rates it high-risk: "unproved in the
+    literature; may fail at some site".
+- **The structural argument (our reading, not machine-checked).**
+  - B1 is undecided only in the cases `b1At_undecided` lists. A root sum needs `∫η` or `∫α` one
+    level down to have irrational residues.
+  - `η = Db₀` always integrates to `b₀`.
+  - Every `α` a question carries is built from the RDE's `f`, never from the integrand, which
+    enters only through `g`. This holds at every question site traced:
+    - the special denominator (`alphaSDX`, `ExpND.alphaSD`);
+    - the degree bound (`−lc b/lc a`, `ExpBD.alphaDB`);
+    - the cancellation coefficient (`cancelExpStageX`'s `β`);
+    - `paramPrimX0`'s `r₁`, and `logDeriv3`'s degree-0 remainder (`ldAlpha0`).
+  - At the top, `f = k·Db`. Weak normalization, the normal and special denominators, `SPDE` and the
+    rescalings change `b/a` only by log-derivatives `Dh/h` with integer coefficients and by
+    integer multiples of `η`.
+    - At an exp step, `(t)` and `(1/t)` are differential ideals, so the value at `t = 0` and the
+      value at `t = ∞` commute with `D`.
+  - So every `α` is `Dc + Σ qᵢ·Dhᵢ/hᵢ` with `qᵢ ∈ ℚ`, since the tower's constants are ℚ.
+    - `∫α` then has only rational residues, which the producer splits off (`restQ`), so it has no
+      root sum.
+  - The integrations one level down are runs of the same kind, so the same argument applies by
+    induction on the level. Their base, rational integration over `ℚ(x)`, is total.
+  - **Gaps:**
+    - the argument has not been checked site by site against `Risch/Exp/*`, `Risch/P11b/*` and
+      their specs;
+    - the "found root fails the final check" branch is believed unreachable, but not proved (D3,
+      1);
+    - a failed certificate check one level down (`IntOut.other`) is not excluded.
+- **Evidence:**
+  - no `unknown` from `risch` on the 173-entry corpus;
+  - none on the 18 probe inputs built to reach B1's root-sum case (D3, item 9);
+  - the corpus's one earlier `unknown` (`H-unknown-T4`) was the no-root case, which R2 now
+    decides.
+- **What a proof would give:**
+  - **`risch` complete on exp/log towers:** a decision procedure on every regular tower, with no
+    third answer.
+  - **H5/H6 vacuous on `risch`:** `risch_unknown_sound` and `risch_unknown_iff` would hold
+    trivially there. Their tested instance stays `rischV T4 ψ`.
+  - **`CC_9_3_1` unnecessary for `risch`:** B1's root-sum case (A4) would never be reached by the
+    run. Root sums would then matter only for the oracle used on its own (the guard in D3, item 9).
+- **The README** claims none of this. It says only that no corpus or probe input answers
+  `unknown`.
 
 ## Appendix A: the Lean draft (`~/scratch/adr7/Draft.lean`, verbatim; v3)
 

@@ -37,7 +37,8 @@ characteristic 0. Each claim is named by its theorem:
 
   On towers with exponentials this is **not** proved to be a decision procedure: `unknown` is not
   excluded. No entry of the 173-entry corpus answers it since ADR 0007's D3-branch change (before,
-  one did: `H-unknown-T4`, now `notElementary`).
+  one did: `H-unknown-T4`, now `notElementary`), and neither does any of the 18 inputs of
+  `scripts/probe_unknown.py`, which are built to reach B1's root-sum case.
 - **Tower regularity is checked**, not assumed: `risch` answers `invalidTower` exactly on
   irregular towers (ADR 0006's H2, for the switched `risch` = `rischW`: `rischW_invalidTower_iff`).
 - **Trust.** Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
