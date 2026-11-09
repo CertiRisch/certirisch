@@ -1903,7 +1903,11 @@ Each statement is Appendix H's text, unchanged, checked against the library in
 - **L5 `alphaDB_qlog`** (pDegreeBound). `B/A = b/a + n_s·η₀ = f − Dh/h + n_s·Db₀` (`pm_mulXz`
   for the shift `t^{N−k}`), of ℚ-log form for **any** integer `n_s`; with `deg B = deg A`,
   `−α = lc B/lc A` is its value at `∞` (K3's `lc_ratio_qlog`). `sdStage`'s `hsd` is therefore
-  unused (it stays in the signed-off statement).
+  unused. **Amended 2026-11-09 (lead sign-off):** `hsd` dropped from the statement, together with
+  `orc` and `qs₁`, which only `hsd` used; a strengthening (the conclusion now holds for every
+  integer `nS`). Appendix H, `Test/Adr7Statements.lean` and the K1-L5 controls updated with
+  milestone `qlog-s4`; new control: "K1-L5 with the unused hsd restored" (fails at rfl and
+  #same_binders).
 - **L6 `ldAlpha0_qlog`** (logDeriv at an exp level). `stripL` gives `α − Dz₁/z₁ = r` with `r = r₀`
   constant (`OracleSpec.stripG_some`), so `r₀` has ℚ-log form in `K(t)`; it is its own value at
   `t = 0` (`ev0_const`), of ℚ-log form in `K` by `ev0_qlog`.
@@ -4049,12 +4053,13 @@ theorem alphaSD_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ} (f : 
   sorry
 
 /-- **K1-L5. pDegreeBound** (P11b `bdStage`, p.229): `ExpBD.alphaDB` from `f` and the special
-denominator's bound `nS` (an integer: `n0` or a checked `yes`). -/
-theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) (orc : ElemOracleFam) {m : ℕ}
+denominator's bound `nS` (any integer; P11b passes `n0` or a checked `yes`). Amended
+2026-11-09 (lead): `hsd : sdStage orc T' b0 F = some (nS, qs₁)` dropped, with `orc` and `qs₁`,
+which only it used. -/
+theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ}
     (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
     (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
-    (nS : ℤ) (qs₁ : List (PLDQ (T'.snoc (.exp b0)))) (hsd : sdStage orc T' b0 F = some (nS, qs₁))
-    (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
+    (nS : ℤ) (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
     letI : Differential (Lvl n) := ⟨T'.D⟩
     IsQLogForm α := by
   sorry
