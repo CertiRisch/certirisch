@@ -3,7 +3,7 @@
 `Test/Adr7Statements.lean` copies ADR 0007's signed-off statements (stage P1: S1–S7's ported part
 and R2; stages P2, P3: H-B1–H-B13 and the helpers, on the library's `risch` since the switch;
 stage P4: R1a–R1g and R1, Appendix G; option 2: O2-S1, O2-S2, O2-K, O2-C, O2-1–O2-5; Conjecture K1: K1-D1, K1-D2, the sanity tests,
-K1-L1–L3, K1-S1–S3) verbatim and proves each by the repository lemma of the
+K1-L1–L7, K1-S1–S3) verbatim and proves each by the repository lemma of the
 same name, plus a `type_of% … = type_of% … := rfl` comparison and `#same_binders` (binder count,
 kinds and names).
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
@@ -133,8 +133,8 @@ PERTURB = [
      "theorem symRes_eq {y r m B : ℤ} (hm : 2 * B < m)",
      "theorem symRes_eq {y r m : ℤ} (B : ℤ) (hm : 2 * B < m)",
      "only #same_binders catches it (rfl ignores binder kinds)"),
-    # Conjecture K1 (section K1): D1, D2, the sanity tests, L1-L3, S1-S3
-    ("K1-L1 without hf (false: Test/QLogControls.lean, l1_needs_hf)",
+    # Conjecture K1 (section K1): D1, D2, the sanity tests, L1-L7, S1-S3
+    ("K1-L1 without hf (false: Test/Kernel/QLogSemantic.lean, l1_needs_hf)",
      "    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)\n    (qs : List (PLDQ (T'.snoc (.exp b0))))\n    (h : rdeExp T' b0 (orc T') rdeBelow derivBelow f g = .undecided qs) :\n    ∀ q ∈ qs, q.j = n → q.site = .specialDenom → q.QLog :=\n  (_root_.Risch.QLog.rdeExp_qlog_specialDenom T' b0 hreg orc rdeBelow derivBelow f g hf qs h)",
      "    (qs : List (PLDQ (T'.snoc (.exp b0))))\n    (h : rdeExp T' b0 (orc T') rdeBelow derivBelow f g = .undecided qs) :\n    ∀ q ∈ qs, q.j = n → q.site = .specialDenom → q.QLog :=\n  (_root_.Risch.QLog.rdeExp_qlog_specialDenom T' b0 hreg orc rdeBelow derivBelow f g sorry qs h)",
      "weaker statement; the proof still compiles; rfl catches it, and #same_binders too (the binder telescope changes)"),
@@ -154,6 +154,22 @@ PERTURB = [
      "theorem qlog_logDeriv {k : Type*} [Field k] [Differential k] (q : ℚ) (h : k) (hh : h ≠ 0) :",
      "theorem qlog_logDeriv {k : Type*} [Field k] [Differential k] (q : ℚ) {h : k} (hh : h ≠ 0) :",
      "only #same_binders catches it (rfl ignores binder kinds)"),
+    ("K1-L4 without hf",
+     "    (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)\n    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)\n    (α : Lvl n) (hα : F.alphaSD = some α) :\n    letI : Differential (Lvl n) := ⟨T'.D⟩\n    IsQLogForm α :=\n  (_root_.Risch.QLog.alphaSD_qlog T' b0 hreg f g F hF hf α hα)",
+     "    (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)\n    (α : Lvl n) (hα : F.alphaSD = some α) :\n    letI : Differential (Lvl n) := ⟨T'.D⟩\n    IsQLogForm α :=\n  (_root_.Risch.QLog.alphaSD_qlog T' b0 hreg f g F hF sorry α hα)",
+     "weaker statement; the proof still compiles; rfl catches it, and #same_binders too"),
+    ("binder kind: K1-L5's nS implicit",
+     "    (nS : ℤ) (qs₁ : List (PLDQ (T'.snoc (.exp b0)))) (hsd : sdStage orc T' b0 F = some (nS, qs₁))",
+     "    {nS : ℤ} (qs₁ : List (PLDQ (T'.snoc (.exp b0)))) (hsd : sdStage orc T' b0 F = some (nS, qs₁))",
+     "only #same_binders catches it (rfl ignores binder kinds)"),
+    ("K1-L7 without hreg (the constants of K(t) not ℚ)",
+     "    (hreg : letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩\n      ∀ a : Frac K, a′ = 0 → ∃ q : ℚ, a = (q : Frac K))\n    (hf : letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩; IsQLogForm f)\n    (hb : ppB η₀ f g ≠ 0 ∧ (ppB η₀ f g).natDegree = (ppA f g).natDegree) :\n    IsQLogForm (ppR1 η₀ f g) :=\n  (_root_.Risch.QLog.ppR1_qlog η₀ hη f g hreg hf hb)",
+     "    (hf : letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩; IsQLogForm f)\n    (hb : ppB η₀ f g ≠ 0 ∧ (ppB η₀ f g).natDegree = (ppA f g).natDegree) :\n    IsQLogForm (ppR1 η₀ f g) :=\n  (_root_.Risch.QLog.ppR1_qlog η₀ hη f g sorry hf hb)",
+     "weaker statement; the proof still compiles; rfl catches it, and #same_binders too"),
+    ("forgery: K1-L7 about −r₁, proved by ppR1_qlog's negation",
+     "    IsQLogForm (ppR1 η₀ f g) :=\n  (_root_.Risch.QLog.ppR1_qlog η₀ hη f g hreg hf hb)",
+     "    IsQLogForm (-ppR1 η₀ f g) :=\n  (_root_.Risch.QLog.ppR1_qlog η₀ hη f g hreg hf hb).neg",
+     "a true theorem about another value; the proof still compiles (no sorry); only rfl catches it (#same_binders passes)"),
 ]
 # where each control must fail (see the docstring): rfl, binders, decl (the declaration itself)
 EXPECT = {
@@ -179,11 +195,15 @@ EXPECT = {
     "forgery: O2-C concluding about rationalRoots (the old complete search) instead": {"rfl"},
     "O2-1 with the draft's unused hp restored": {"rfl", "binders"},
     "binder kind: O2-5's B explicit": {"binders"},
-    "K1-L1 without hf (false: Test/QLogControls.lean, l1_needs_hf)": {"rfl", "binders"},
+    "K1-L1 without hf (false: Test/Kernel/QLogSemantic.lean, l1_needs_hf)": {"rfl", "binders"},
     "forgery: K1-S1 concluding about degreeBound, proved by runUW_qlog_degreeBound": {"rfl"},
     "K1-L3 for questions at every level (q.j = n dropped)": {"rfl", "binders"},
     "K1-D1 with integer coefficients": {"decl"},
     "binder kind: K1 qlog_logDeriv's h implicit": {"binders"},
+    "K1-L4 without hf": {"rfl", "binders"},
+    "binder kind: K1-L5's nS implicit": {"binders"},
+    "K1-L7 without hreg (the constants of K(t) not ℚ)": {"rfl", "binders"},
+    "forgery: K1-L7 about −r₁, proved by ppR1_qlog's negation": {"rfl"},
 }
 
 # must still pass

@@ -24,7 +24,7 @@ whose statement is the signed-off `NthRootComplete`), copied from ADR 0007 Appen
 `Risch/Exp/Spec/BaseLevelSpec.lean`, with the same comparisons.
 
 **Conjecture K1** (section `K1`): K1-D1, K1-D2 (by `Iff.rfl` against their signed-off bodies), K1's
-sanity tests, K1-L1–L3 and K1-S1–S3 (Appendix H, provenance part signed off 2026-11-08), each
+sanity tests, K1-L1–L7 and K1-S1–S3 (Appendix H, provenance part signed off 2026-11-08), each
 proved by the repository lemma of the same name in `Risch/QLog/`, with the same comparisons.
 -/
 
@@ -375,6 +375,7 @@ repository lemma of the same name in `Risch/QLog/`, with the same comparisons. -
 section K1
 
 open Risch.QLog
+open CompPoly (CPolynomial)
 
 -- K1-D1 `IsQLogForm`: unfolds to the signed-off body
 example {k : Type*} [Field k] [Differential k] (α : k) : IsQLogForm α ↔
@@ -471,7 +472,56 @@ theorem rdeExp_qlog_cancel (hreg : IsRegularTower (T'.snoc (.exp b0)))
 example : type_of% @rdeExp_qlog_cancel = type_of% @_root_.Risch.QLog.rdeExp_qlog_cancel := rfl
 #same_binders rdeExp_qlog_cancel _root_.Risch.QLog.rdeExp_qlog_cancel
 
+-- K1-L4 alphaSD_qlog: text of Appendix H
+theorem alphaSD_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ} (f : Lvl (n + 1))
+    (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (α : Lvl n) (hα : F.alphaSD = some α) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    IsQLogForm α :=
+  (_root_.Risch.QLog.alphaSD_qlog T' b0 hreg f g F hF hf α hα)
+
+example : type_of% @alphaSD_qlog = type_of% @_root_.Risch.QLog.alphaSD_qlog := rfl
+#same_binders alphaSD_qlog _root_.Risch.QLog.alphaSD_qlog
+
+-- K1-L5 alphaDB_qlog: text of Appendix H
+theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) (orc : ElemOracleFam) {m : ℕ}
+    (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (nS : ℤ) (qs₁ : List (PLDQ (T'.snoc (.exp b0)))) (hsd : sdStage orc T' b0 F = some (nS, qs₁))
+    (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    IsQLogForm α :=
+  (_root_.Risch.QLog.alphaDB_qlog T' b0 hreg orc f g F hF hf nS qs₁ hsd α hα)
+
+example : type_of% @alphaDB_qlog = type_of% @_root_.Risch.QLog.alphaDB_qlog := rfl
+#same_binders alphaDB_qlog _root_.Risch.QLog.alphaDB_qlog
+
+-- K1-L6 ldAlpha0_qlog: text of Appendix H
+theorem ldAlpha0_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) (α : Lvl (n + 1))
+    (hα : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm α)
+    (α₀ : Lvl n) (h : ldAlpha0 T' b0 α = some α₀) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    IsQLogForm α₀ :=
+  (_root_.Risch.QLog.ldAlpha0_qlog T' b0 hreg α hα α₀ h)
+
+example : type_of% @ldAlpha0_qlog = type_of% @_root_.Risch.QLog.ldAlpha0_qlog := rfl
+#same_binders ldAlpha0_qlog _root_.Risch.QLog.ldAlpha0_qlog
+
 end Local
+
+-- K1-L7 ppR1_qlog: text of Appendix H
+theorem ppR1_qlog {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] (η₀ : K)
+    (hη : IsQLogForm η₀) {m : ℕ} (f : Frac K) (g : Fin m → Frac K)
+    (hreg : letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩
+      ∀ a : Frac K, a′ = 0 → ∃ q : ℚ, a = (q : Frac K))
+    (hf : letI : Differential (Frac K) := ⟨Frac.derivation (CPolynomial.C η₀)⟩; IsQLogForm f)
+    (hb : ppB η₀ f g ≠ 0 ∧ (ppB η₀ f g).natDegree = (ppA f g).natDegree) :
+    IsQLogForm (ppR1 η₀ f g) :=
+  (_root_.Risch.QLog.ppR1_qlog η₀ hη f g hreg hf hb)
+
+example : type_of% @ppR1_qlog = type_of% @_root_.Risch.QLog.ppR1_qlog := rfl
+#same_binders ppR1_qlog _root_.Risch.QLog.ppR1_qlog
 
 section Run
 
