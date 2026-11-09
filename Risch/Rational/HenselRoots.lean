@@ -5,8 +5,9 @@ import Risch.Rational.FastRoots
 
 The correctness proof of the complete method `O2.roots` (`Risch/Rational/FastRoots.lean`), which
 is the body of `Poly.fastRationalRoots`. The stages, as signed off (2026-11-08):
-- `bezoutZ_spec` (O2-1): at a prime `p ∤ D`, where `u·G + v·G′ = D` is the checked witness, no
-  integer is a common root of `G` and `G′` mod `p`;
+- `bezoutZ_spec` (O2-1): at any `p ∤ D`, where `u·G + v·G′ = D` is the checked witness, no
+  integer is a common root of `G` and `G′` mod `p` (the draft's primality hypothesis was unused
+  and dropped at sign-off, 2026-11-08);
 - `goodPrime_spec` (O2-1'): `goodPrime` returns a prime not dividing `D`;
 - `newton_step` (O2-2): one Newton step from `r ≡ y (mod pᵏ)` gives `r′ ≡ y (mod p²ᵏ)`, for an
   integer root `y` (with `m` a power of `p`: the signed-off fix of the draft, whose `p ∣ m` was
@@ -273,7 +274,7 @@ theorem monicT_root {F₁ : List ℤ} (h0 : F₁.head? ≠ some 0) (hd : 2 ≤ F
 
 open CompPoly CPolynomial in
 theorem bezoutZ_spec {G u v : List ℤ} {D : ℕ} (h : bezoutZ G = some (u, v, D)) {p : ℕ}
-    (hp : p.Prime) (hpD : ¬ p ∣ D) (y : ℤ) :
+    (hpD : ¬ p ∣ D) (y : ℤ) :
     ¬ ((p : ℤ) ∣ evalZ G y ∧ (p : ℤ) ∣ evalZ (derivZ G) y) := by
   unfold bezoutZ at h
   simp only at h
@@ -428,7 +429,7 @@ lemma mem_liftCands {F₁ : List ℤ} {cands : List ℚ} (hL : liftCands F₁ = 
     obtain ⟨hp, hpD⟩ := goodPrime_spec D (Nat.one_le_iff_ne_zero.mpr (bezoutZ_D_ne_zero hB)) 10000 2
       le_rfl
     have hsimple : ¬ (p : ℤ) ∣ evalZ (derivZ G) y := fun h =>
-      bezoutZ_spec hB hp hpD y ⟨by rw [hy]; exact dvd_zero _, h⟩
+      bezoutZ_spec hB hpD y ⟨by rw [hy]; exact dvd_zero _, h⟩
     have hp0 : (0 : ℤ) < p := by exact_mod_cast hp.pos
     set x := (y % p).toNat
     have hxy : (x : ℤ) = y % p := Int.toNat_of_nonneg (Int.emod_nonneg _ hp0.ne')
