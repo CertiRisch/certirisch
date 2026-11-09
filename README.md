@@ -268,6 +268,36 @@ Until then, callers should apply a time limit, as above.
   - the fast producer (P14), also after the exit;
   - the algebraic case.
 
+**After v1: one genus-0 radical (G0-Q; ADRs 0009 and 0010).** Two entry points next to
+`risch`, which is unchanged. Each takes the user's integrand as a source in `x`, `y` and the
+tower's generators, with one radical `yⁿ = a`, plus a checked rational parametrization
+`(X(t), Y(t))` of the curve. It rewrites the problem over `ℚ(t)` and calls `risch` on it:
+- **`rischG0With` (ADR 0009):** `a ∈ ℚ(x)`. 24 corpus entries are answered as expected
+  (`corpus/G0Q_RESULTS.md`).
+- **`rischSubWith` (ADR 0010):** `a` is a rational function of one first step, `θ₀ = e^{qx}` or
+  `θ₀ = log x` (e.g. `√(e^{2x} + 1)·eˣ`, `√(log x + 1)/x`). There, `x` itself becomes the first
+  stored step (`q·x = log X(t)`, or `x = exp X(t)`), and `x` may also occur in the integrand.
+  25 more corpus entries are answered as expected, all `integral` (`corpus/G0QSUB_RESULTS.md`).
+
+What is proved for each, in every realization stated in the user's variables (`x`, `y`, and `θ₀`):
+- every answer is about the source integrand (`rischG0_sound`, `rischSub_sound`);
+- realizations exist on regular towers (`exists_origRealization`, `exists_subRealization`);
+- the answer is never `unknown` on log towers (`rischG0_correct_logTower`,
+  `rischSub_correct_logTower`).
+
+The limits:
+- **Refusals claim nothing.** They are `noCertificate`, `certificateRejected` and
+  `sourceMismatch`, each characterized exactly (`rischG0_refused_iff`, `rischSub_refused_iff`).
+- **The log case of ADR 0010 runs on an exp tower** (`x = exp X(t)`), so "never `unknown`" does
+  not carry over to it. This includes an input with no exponential at all, such as
+  `∫ √(log x) dx`, which runs through `rischSubWith` on an exp tower. An `unknown` there is still
+  sound (`rischSub_unknown_sound`).
+- **The front ends are untrusted.** They are `scripts/g0q_frontend.py` and
+  `scripts/g0q_sub_frontend.py`, and Lean checks their certificate and the stored problem.
+  The translation from SymPy to the source is not checked in Lean. It follows syntactic rules,
+  and a numerical cross-check at 12 points in three regions guards it (ADR 0009's rule 3). The
+  one rewrite they make, `e^{kqx} ↦ θ₀^k` (ADR 0010's rule 2′), is guarded the same way.
+
 **Phase 2 headline: `∫ exp(−x²) dx` is not elementary**
 (`gaussian_not_elementary_algebraicClosure`, H6c,
 `Risch/Examples/Gaussian.lean`). Let `C = AlgebraicClosure ℚ` with the zero

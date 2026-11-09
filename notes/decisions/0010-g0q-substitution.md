@@ -25,6 +25,115 @@ no definition or statement changed from v1: Appendix A is byte-identical to v1's
   conservative reason for rejecting constants in step 0 (R4); S4 refuses inputs the prototype
   crashed on (R5); S5's README sentence (R6).
 
+## Build log
+
+All five stages were built on 2026-11-09, on branch `g0sub` (worktree `~/scratch/wt-g0sub`, from
+`main` at `f5d0a52`), in the order S1–S5 without stopping. No stop trigger fired. Each stage came
+in well inside its timebox (2, 3, 2, 2 and 2 days) and its line estimate.
+
+- **S1: done.** `Risch/G0/Sub/Defs.lean` (208 lines) holds E1–E6 verbatim from Appendix A.
+  `Risch/G0/Sub/Source.lean` (239 lines) proves J1, J2, J3 and J8. The tests:
+  `Test/G0SubChecks.lean` is Appendix B verbatim (52 `#guard`s, 1 `example`, R2's three killing
+  tests included), and `Test/G0SubSource.lean` checks the statements. Estimate 300–800.
+  - **J1** is G1's argument with `θ₀` for `x`: `IsParam.realize` on `toG0`'s certificate, then
+    `chain_rule0`.
+  - **J2's core, `toTS_eval`,** holds for any ring hom, given `x`, `y` and `θ₀` as the images of
+    `xImg`, `Y(t)` and `X(t)`. J5 reuses it.
+  - **J3** reads `stepOK` at index 0 (`checkSrcS_step0`) and at `i + 1` (`checkSrcS_stepSucc`).
+  - **J8** is `checkParam_unique` on `toG0`.
+- **S2: done.** `Risch/G0/Sub/Answer.lean` (254 lines) proves J4a, J4a′, J4, J3s, J3b, J6, J7 and
+  J9. `Test/G0SubAnswer.lean` holds the statement checks, generated from Appendix A's text.
+  Estimate 400–1,000.
+  - **J4a's step 0** (`SubRealization.step0`) gives `w·t′ = 1` and the stored step 0, in both
+    cases, as sketched:
+    - exp case: `ρ z = q·x`, so `(ρ z)′ = q` and `θ₀′ = q·θ₀`;
+    - log case: `ρ z = x ≠ 0` (because `x′ = 1`), and `θ₀′ = 1/x`, as the review's item 1
+      noted.
+  - The later generators follow J3, as in G4a. `toRealization` is the signed-off
+    `noncomputable def`.
+  - The rest mirror G4, G3, G3b, G6, G7 and G9.
+- **S3: done.** `Risch/G0/Sub/Exists.lean` (168 lines) proves J5 and J10, and their statement
+  checks are in `Test/G0SubAnswer.lean`. Estimate 200–600.
+  - `W = ρ′(w) ≠ 0` (`wS_ne_zero`): `X′ ≠ 0` (`D_X_ne_zero`, regular tower), and `q·X ≠ 0` or
+    `z ≠ 0`.
+  - `(ρ′ xImg)′ = W` follows from the stored step 0 (`steps_of_deriv`), so `x′ = 1` in
+    `Scaled L′ W⁻¹`.
+  - `θ₀`'s source equation comes from the stored step 0 again, and the later steps from
+    `toTS_eval`, as in G5.
+- **Statements and axioms.**
+  - **Verbatim:** each of the 15 J declarations is the signed-off text after collapsing
+    whitespace (checked by script against Appendix A), and E1–E6 are a verbatim copy of
+    Appendix A's lines 20–205.
+  - **Statement checks:** `Test/G0SubSource.lean` and `Test/G0SubAnswer.lean` close each
+    statement with `@Risch.G0.Sub.<name>` (qualified, since `Risch.G0` has a `toRealization_ρ`
+    too).
+  - **Axioms:** `scripts/check_axioms.sh`: "axiom audit passed (6816 declarations, 25 CompPoly
+    bridge declarations)", 172 of them in `Risch.G0.Sub`, all on `propext`, `Classical.choice`
+    and `Quot.sound`.
+- **S4: done.** The front end is `scripts/g0q_sub_frontend.py` (285 lines, untrusted) and its
+  tests are `scripts/test_g0q_sub_frontend.py`. Estimate 200–500 Python lines.
+  - **Rule 3 is ADR 0009's own `crosscheck`,** extended by one optional argument `theta0`
+    (`scripts/g0q_frontend.py`, +17 lines). With it, the radicand is read in `θ₀` and step 0 is
+    evaluated as the principal `exp(q·x)` or `log x`, its argument not compared. The points, the
+    tolerance and every other comparison are unchanged.
+  - **The tests: 63 checks, 0 failures.**
+    - **Honest inputs:** the 25 entries, `x` in the integrand, `q = 1/2`, `q = 1/3`,
+      `∫ √(log x)`, a log step above, R1 (b)'s honest input, `√(eˣ)`, and a step `exp(x + 1)`.
+    - **No other corpus entry translates, and none crashes** (all 124 tried).
+    - **Refusals (R5):** a constant inside an exp of the radicand, `r/q ∉ ℤ`, `log(2x)`, `x`
+      mixed with `eˣ`, exp with log, no exp/log, `e^{x²}`, genus 1, and `√(eˣ)` next to
+      `e^{x/2}`.
+    - **Forged sources refused by rule 3:** R1 (b)'s wrong translation ("step 1's argument
+      differs"), a wrong `θ₀` power in the integrand, a wrong `q`, a wrong power in the
+      radicand, and `x` and `θ₀` swapped (log case).
+  - **Mutation controls (by hand, in scratch):** skipping every step comparison instead of only
+    step 0's crashes the test file, and evaluating the radicand at `x` instead of `θ₀` fails 25
+    honest entries. Both are caught.
+  - **ADR 0009's front-end tests** (`scripts/test_g0q_frontend.py`, run by hand before this
+    merge as recorded in ADR 0009): **56 checks, 0 failures**.
+- **S5: done.** The runner is `scripts/run_g0qsubcorpus.py`; it writes `corpus/g0qsub_results.json`,
+  `corpus/G0QSUB_RESULTS.md` and `Test/G0SubCorpus.lean`.
+  - **T4 holds:** `--rubi ~/scratch/exit/rubi` recomputes the 25 expectations, which are equal
+    to the table. The front end translates exactly the 25, and all 25 answer `integral` with
+    `checkSrcS` true (24 s of Lean). There is no flip (rule 14).
+  - **Stand-ins resolved** (checklist item 6): the corpus run now uses S4's front end, not the
+    prototype.
+  - **`Test/G0SubCorpus.lean`** (28 s, 3.5 GB peak) holds 25 `#guard`s and S4's Lean-level
+    controls:
+    - a corrupted certificate gives `certificateRejected`;
+    - the stored step 0 as `log(2·X(t))` gives `sourceMismatch`, and the unmodified entry is
+      answered;
+    - a step `exp(x + 1)` next to `θ₀ = eˣ` passes `checkSrcS` and gives `invalidTower`.
+  - **Review R1 (b) has no Lean demonstration (lead, 2026-11-09).** Both were dropped for
+    memory:
+    - **The first gate failed on them.** It ran on the merge `31fdf37` and FAILED: step "Test
+      files" killed this file at 6157 MB against the 6144 MB per-job cap. All other steps
+      before it passed. The record is `notes/ci-runs/31fdf37b2b6965b0365f7df3751028cc4c3dcf6d.md`
+      in the gate's worktree, copied to `~/scratch/ci-local/records/`; nothing was pushed.
+    - **Measured locally** (`/usr/bin/time`):
+      - the file with both blocks: 129 s, 10.0 GB;
+      - with the wrong translation dropped: 69 s, 7.8 GB;
+      - the honest twin's definition alone: 7.8 GB;
+      - with both dropped: 27 s, 3.5 GB.
+    - **The cost** is `decide +kernel` on the stored level-1 log step's side condition `u ≠ 0`:
+      `t⁴ − 2t² + 2` (honest) or `t⁶ − 3t⁴ + 3t²` (wrong; that one also needed
+      `maxHeartbeats 4000000`).
+    - **The Python suite covers both halves:** `scripts/test_g0q_sub_frontend.py`, run by hand
+      before front-end merges. The honest translation passes rule 3, and the wrong one
+      (`e^{2x}` written `θ₀³` in step 1's argument only) is refused with "step 1's argument
+      differs". The generator `scripts/run_g0qsubcorpus.py` also checks that refusal each time
+      it writes the test.
+    - **Steps above `θ₀` are covered in Lean** by `Test/G0SubChecks.lean`'s synthetic tests:
+      `Pstep` (a log step above, a log tower), review R2's (f) and (g) (a later stored step
+      of the wrong kind, or with another argument, rejected), and the log-constant relation
+      `Plogexp` (`invalidTower`).
+    - **From now on, each new test's peak memory is measured as well as its time before
+      gating** (lead, 2026-11-09). The other new test files peak at: `Test/G0SubChecks.lean`
+      43 s, 4.2 GB (5.1 GB in the gate's container); `Test/G0SubSource.lean` and
+      `Test/G0SubAnswer.lean` 2 s, 3.3 GB.
+  - **The README section** covers both entry points and includes R6's sentence. **ADR 0009's S5
+    had promised a README section that was never written**, so this one covers ADR 0009 too.
+
 ## Context
 
 ADR 0009 (G0-Q) answers integrands in a genus-0 radical `yⁿ = a(x)`, `a ∈ ℚ(x)`, with an exp/log
