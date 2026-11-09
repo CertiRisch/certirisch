@@ -286,30 +286,10 @@ def E_R_exp_1084_c : SubInput := { E_R_exp_1084 with T := (Tower.base.snoc (.log
 -- honest control for the two above: the unmodified entry is answered
 #guard tag (rischSubWith (fun _ => some ⟨((qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (2) * (tl 0))), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (2) * (tl 0)))⟩) E_R_exp_1084) == "integral"
 
--- review R1 (b), the documented limit: `e^{2x}` written θ₀³ in step 1's argument only.
--- Lean cannot see it (the stored problem is the wrong source, written in t): both checks
--- pass and the answer flips to `notElementary`. Rule 3 refuses it (scripts/test_g0q_sub_frontend.py).
--- sqrt(exp(x) + 1)*exp(x) + log(exp(2*x) + 1)*2*exp(2*x)/(exp(2*x) + 1)
-def R1b : SubInput :=
-  { n := 2, a := (qq 0 (1) * (tl 0)) + (qq 0 (1)),
-    coord := [(qq 0 (0)), (qq 0 (1))], kind := (.exp (1 : ℚ)),
-    src := ⟨[⟨.exp, .x⟩, ⟨.log, (.add (.rat (1 : ℚ)) (.pow (.gen 0) 2))⟩], (.add (.mul .y (.gen 0)) (.mul (.mul (.mul (.gen 1) (.rat (2 : ℚ))) (.pow (.gen 0) 2)) (.inv (.add (.rat (1 : ℚ)) (.pow (.gen 0) 2)))))⟩,
-    m := 2, T := ((Tower.base.snoc (.log ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1))) (by decide +kernel))).snoc (.log ((qq 1 (1) * (tl 1) ^ 4) + (qq 1 (-2) * (tl 1) ^ 2) + (qq 1 (2))) (by decide +kernel))),
-    f := ((qq 2 (1) * (tl 2) ^ 7) + (qq 2 (-3) * (tl 2) ^ 5) + (qq 2 (2) * (tl 2) ^ 4 * (th 2 1)) + (qq 2 (4) * (tl 2) ^ 3) + (qq 2 (-4) * (tl 2) ^ 2 * (th 2 1)) + (qq 2 (-2) * (tl 2)) + (qq 2 (2) * (th 2 1))) / ((qq 2 (1) * (tl 2) ^ 4) + (qq 2 (-2) * (tl 2) ^ 2) + (qq 2 (2))) }
-
-#guard tag (rischSubWith (fun _ => some ⟨(qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1)), (qq 0 (1) * (tl 0))⟩) R1b) == "integral"
--- (its stored log step's side condition, `decide +kernel` on t⁶ − 3t⁴ + 3t², needs more
--- than the default heartbeats)
-set_option maxHeartbeats 4000000 in
-def R1b_bad : SubInput :=
-  { n := 2, a := (qq 0 (1) * (tl 0)) + (qq 0 (1)),
-    coord := [(qq 0 (0)), (qq 0 (1))], kind := (.exp (1 : ℚ)),
-    src := ⟨[⟨.exp, .x⟩, ⟨.log, (.add (.rat (1 : ℚ)) (.pow (.gen 0) 3))⟩], (.add (.mul .y (.gen 0)) (.mul (.mul (.mul (.gen 1) (.rat (2 : ℚ))) (.pow (.gen 0) 2)) (.inv (.add (.rat (1 : ℚ)) (.pow (.gen 0) 2)))))⟩,
-    m := 2, T := ((Tower.base.snoc (.log ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1))) (by decide +kernel))).snoc (.log ((qq 1 (1) * (tl 1) ^ 6) + (qq 1 (-3) * (tl 1) ^ 4) + (qq 1 (3) * (tl 1) ^ 2)) (by decide +kernel))),
-    f := ((qq 2 (1) * (tl 2) ^ 7) + (qq 2 (-3) * (tl 2) ^ 5) + (qq 2 (2) * (tl 2) ^ 4 * (th 2 1)) + (qq 2 (4) * (tl 2) ^ 3) + (qq 2 (-4) * (tl 2) ^ 2 * (th 2 1)) + (qq 2 (-2) * (tl 2)) + (qq 2 (2) * (th 2 1))) / ((qq 2 (1) * (tl 2) ^ 4) + (qq 2 (-2) * (tl 2) ^ 2) + (qq 2 (2))) }
-
-#guard checkSrcS R1b_bad ⟨(qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1)), (qq 0 (1) * (tl 0))⟩
-#guard tag (rischSubWith (fun _ => some ⟨(qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1)), (qq 0 (1) * (tl 0))⟩) R1b_bad) == "notElementary"
+-- review R1 (b) (rule 2′ in a step argument): no Lean demonstration here. Both were
+-- dropped for memory (the wrong translation 10 GB, the honest input alone 7.8 GB, from
+-- `decide +kernel` on the level-1 log side condition; lead, 2026-11-09). Both halves are
+-- tested in scripts/test_g0q_sub_frontend.py; steps above θ₀: Test/G0SubChecks.lean.
 
 -- a step exp(x + 1) next to θ₀ = eˣ (review probe (c)): both checks pass, and v1 answers
 -- `invalidTower` (exp(x + 1) = e·θ₀: a relation between steps)

@@ -19,9 +19,13 @@ Usage:
 4. Results: corpus/g0qsub_results.json and corpus/G0QSUB_RESULTS.md. With `--write-test`, also
    Test/G0SubCorpus.lean: one `#guard` per entry on its expected answer, and the Lean-level
    negative controls of S4 (a corrupted certificate is `certificateRejected`; the stored step 0
-   with a constant, log(2·X(t)), is `sourceMismatch`; review R1 (b)'s wrong translation passes
-   `checkSrcS` and answers `notElementary`, the documented limit rule 3 refuses; a step
-   exp(x + 1) next to θ₀ = eˣ answers `invalidTower`).
+   with a constant, log(2·X(t)), is `sourceMismatch`; a step exp(x + 1) next to θ₀ = eˣ answers
+   `invalidTower`). Review R1 (b) (rule 2′ in a step argument) has no Lean demonstration here:
+   both were dropped for memory (lead, 2026-11-09; the wrong translation 10 GB, the honest twin
+   alone 7.8 GB, from `decide +kernel` on the level-1 log side condition). Both halves are in
+   scripts/test_g0q_sub_frontend.py (run by hand before front-end merges), and the generator
+   checks again that rule 3 refuses the wrong translation; steps above θ₀ are covered in Lean by
+   Test/G0SubChecks.lean's synthetic tests.
 """
 
 import argparse
@@ -148,20 +152,10 @@ def write_test(done):
         raise SystemExit("review R1 (b)'s wrong translation passed rule 3")
     except G.Refuse:
         pass
-    lines.append("-- review R1 (b), the documented limit: `e^{2x}` written θ₀³ in step 1's argument "
-                 "only.\n-- Lean cannot see it (the stored problem is the wrong source, written in "
-                 "t): both checks\n-- pass and the answer flips to `notElementary`. Rule 3 refuses "
-                 "it (scripts/test_g0q_sub_frontend.py).")
-    lines.append("-- " + str(Ph.f))
-    lines.append(Ph.lean_input("R1b"))
-    lines.append(f'#guard tag (rischSubWith (fun _ => some {Ph.lean_cert()}) R1b) == "integral"')
-    lines.append("-- (its stored log step's side condition, `decide +kernel` on t⁶ − 3t⁴ + 3t², needs more\n"
-                 "-- than the default heartbeats)")
-    lines.append("set_option maxHeartbeats 4000000 in")
-    lines.append(Pb.lean_input("R1b_bad"))
-    lines.append(f'#guard checkSrcS R1b_bad {Pb.lean_cert()}')
-    lines.append(f'#guard tag (rischSubWith (fun _ => some {Pb.lean_cert()}) R1b_bad) == '
-                 f'"notElementary"\n')
+    lines.append("-- review R1 (b) (rule 2′ in a step argument): no Lean demonstration here. Both were\n"
+                 "-- dropped for memory (the wrong translation 10 GB, the honest input alone 7.8 GB, from\n"
+                 "-- `decide +kernel` on the level-1 log side condition; lead, 2026-11-09). Both halves are\n"
+                 "-- tested in scripts/test_g0q_sub_frontend.py; steps above θ₀: Test/G0SubChecks.lean.\n")
     Pc = S.translate_sub("exp(x + 1)*sqrt(1 + exp(x))")
     lines.append("-- a step exp(x + 1) next to θ₀ = eˣ (review probe (c)): both checks pass, and v1 "
                  "answers\n-- `invalidTower` (exp(x + 1) = e·θ₀: a relation between steps)")

@@ -98,13 +98,39 @@ in well inside its timebox (2, 3, 2, 2 and 2 days) and its line estimate.
     `checkSrcS` true (24 s of Lean). There is no flip (rule 14).
   - **Stand-ins resolved** (checklist item 6): the corpus run now uses S4's front end, not the
     prototype.
-  - **`Test/G0SubCorpus.lean`** holds 25 `#guard`s and S4's Lean-level controls (132 s):
+  - **`Test/G0SubCorpus.lean`** (28 s, 3.5 GB peak) holds 25 `#guard`s and S4's Lean-level
+    controls:
     - a corrupted certificate gives `certificateRejected`;
-    - the stored step 0 as `log(2·X(t))` gives `sourceMismatch`;
-    - review R1 (b)'s wrong translation passes `checkSrcS` and answers `notElementary`, while
-      the honest input answers `integral`. This is the documented limit that rule 3 refuses. Its
-      stored log step's side condition needs `maxHeartbeats 4000000`, as in the review;
-    - a step `exp(x + 1)` next to `θ₀ = eˣ` gives `invalidTower`.
+    - the stored step 0 as `log(2·X(t))` gives `sourceMismatch`, and the unmodified entry is
+      answered;
+    - a step `exp(x + 1)` next to `θ₀ = eˣ` passes `checkSrcS` and gives `invalidTower`.
+  - **Review R1 (b) has no Lean demonstration (lead, 2026-11-09).** Both were dropped for
+    memory:
+    - **The first gate failed on them.** It ran on the merge `31fdf37` and FAILED: step "Test
+      files" killed this file at 6157 MB against the 6144 MB per-job cap. All other steps
+      before it passed. The record is `notes/ci-runs/31fdf37b2b6965b0365f7df3751028cc4c3dcf6d.md`
+      in the gate's worktree, copied to `~/scratch/ci-local/records/`; nothing was pushed.
+    - **Measured locally** (`/usr/bin/time`):
+      - the file with both blocks: 129 s, 10.0 GB;
+      - with the wrong translation dropped: 69 s, 7.8 GB;
+      - the honest twin's definition alone: 7.8 GB;
+      - with both dropped: 27 s, 3.5 GB.
+    - **The cost** is `decide +kernel` on the stored level-1 log step's side condition `u ≠ 0`:
+      `t⁴ − 2t² + 2` (honest) or `t⁶ − 3t⁴ + 3t²` (wrong; that one also needed
+      `maxHeartbeats 4000000`).
+    - **The Python suite covers both halves:** `scripts/test_g0q_sub_frontend.py`, run by hand
+      before front-end merges. The honest translation passes rule 3, and the wrong one
+      (`e^{2x}` written `θ₀³` in step 1's argument only) is refused with "step 1's argument
+      differs". The generator `scripts/run_g0qsubcorpus.py` also checks that refusal each time
+      it writes the test.
+    - **Steps above `θ₀` are covered in Lean** by `Test/G0SubChecks.lean`'s synthetic tests:
+      `Pstep` (a log step above, a log tower), review R2's (f) and (g) (a later stored step
+      of the wrong kind, or with another argument, rejected), and the log-constant relation
+      `Plogexp` (`invalidTower`).
+    - **From now on, each new test's peak memory is measured as well as its time before
+      gating** (lead, 2026-11-09). The other new test files peak at: `Test/G0SubChecks.lean`
+      43 s, 4.2 GB (5.1 GB in the gate's container); `Test/G0SubSource.lean` and
+      `Test/G0SubAnswer.lean` 2 s, 3.3 GB.
   - **The README section** covers both entry points and includes R6's sentence. **ADR 0009's S5
     had promised a README section that was never written**, so this one covers ADR 0009 too.
 
