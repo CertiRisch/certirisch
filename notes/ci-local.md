@@ -48,6 +48,52 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
 
 Exit code: 0 passed, 1 a step failed, 2 setup error, container killed, or unsupported workflow.
 
+Under `RISCH_GATE_LOCK_HELD` (set by the wrapper below, which holds the lock for the whole merge)
+`ci_local.sh` does not take the lock itself.
+
+### Merging: `scripts/ci_local/gate_merge.sh BRANCH [MESSAGE]` (2026-11-08)
+
+Proposal A of ADR 0007's follow-ups, as scoped by the lead on 2026-11-08 (no documentation-only
+re-merge). Holding the lock from the first step to the last, so no gate or load-sensitive
+measurement runs meanwhile, it:
+
+1. fetches `origin` and merges `origin/BRANCH` into `origin/main` (`--no-ff`) in a fresh detached
+   worktree, `$CI_LOCAL_DIR/merge`;
+2. runs pre-flight tier 0 (below); a failure stops it before the gate;
+3. runs `ci_local.sh` on the merge commit, with the record in that worktree (a copy in
+   `$CI_LOCAL_DIR/records/`); a failure or error stops it, and nothing is pushed;
+4. commits the record and fetches again: if `origin/main` is unchanged, it pushes the merge and the
+   record in one push. If `main` moved, nothing is pushed: a move with code is reported as "main
+   moved with code during the gate" (someone merged code without the wrapper), a
+   documentation-only move as such; either way, merge again.
+
+The lock's descriptor is closed in every child, so a detached process (conmon) cannot keep it, and
+it is released on every exit path. On SIGTERM, SIGINT or SIGHUP the running child's process group
+is terminated and the gate's container (named after the gated commit) stopped: its PID 1 ignores
+the forwarded signal. The wrapper stops code moves only if every session that merges code uses it.
+Documentation-only merges do not use it.
+
+Self-test: `scripts/test_gate_merge.sh` (Podman, no Lean, about 4 minutes): a scratch bare
+repository as `origin`, a private `CI_LOCAL_DIR`, stub `ci.yml` steps. Controls: a second run waits
+and fetches only after the first finished; a move with code, a move of only `notes/lemma-map.md`
+(read by a check, so code) and a documentation-only move during the gate are not pushed over; a
+failing gate pushes nothing and keeps its record; SIGTERM releases the lock and leaves no container;
+a pre-flight failure starts no gate; no move: merge and record in one push; `ci_local.sh` under
+`RISCH_GATE_LOCK_HELD` does not wait, a plain one does; a detached child of the gate does not keep
+the lock.
+
+### Pre-flight tier 0: `scripts/ci_local/preflight.sh` (2026-11-08)
+
+Proposal B, tier 0 only (the lead's scope, 2026-11-08). No build, seconds, on the working tree
+(uncommitted files count): `ci.yml`'s sorry/admit step (its command read from `ci.yml`),
+`check_imports.py`, and `check_lemma_map.py --text-only` (headlines, signed-off statements'
+lemmas, superseded rows; no existence or axiom checks, which the gate's full check does). The
+wrapper runs it before the gate; run it yourself before calling the wrapper. Self-test:
+`scripts/test_preflight.sh` (an uncommitted sorry; a file not imported; `bf12fef`'s missing row,
+replayed from its own files, with the fixed map as the positive counterpart; a headline's rows
+removed; a superseded row with an unknown ID; the honest copy passes; `--text-only` accepts a
+nonexistent name).
+
 ## 2. Validation
 
 ### Self-test: `scripts/test_ci_local.sh` (19 cases, about 100 s, no Lean)
@@ -179,7 +225,8 @@ busy cores outside the container.
 
 1. **Merge gate.** `main` moves only to a commit whose tree has a passing `ci_local.sh` record.
    The record must cover the exact merge result, run from the detached merge worktree before
-   `git push origin HEAD:main`.
+   `git push origin HEAD:main`. Code merges go through `scripts/ci_local/gate_merge.sh` (§1;
+   lead, 2026-11-08), which does all of this under the lock.
    - The record goes to `main` in a follow-up commit that touches only `notes/ci-runs/`, pushed
      together with the merge.
    - If `main` moved and the merge is redone, the old record still counts when the new merge
@@ -198,7 +245,8 @@ busy cores outside the container.
    It is the only check on a clean machine, and with 2 CPUs and 8 GB it catches host dependence
    and memory growth that the 90 GB cap hides. It costs about 2.5 h of minutes per run.
 4. **Validating the runner.** After any change to `scripts/ci_local*` or `ci.yml`:
-   - run `scripts/test_ci_local.sh` and `scripts/test_docs_only.sh`;
+   - run `scripts/test_ci_local.sh`, `scripts/test_docs_only.sh`, `scripts/test_gate_merge.sh`
+     and `scripts/test_preflight.sh`;
    - when a check starts reading a new file, re-run `scripts/ci_local/trace_reads.py` on a built
      checkout, and update `READ_BY_CHECKS` (the tripwire in `test_docs_only.sh` flags it);
    - after a change to the image, the build, or the step emulation, also re-run both
