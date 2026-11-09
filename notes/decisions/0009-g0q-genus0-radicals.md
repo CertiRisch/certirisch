@@ -36,7 +36,39 @@ change in this ADR; the build starts with S1.
       `of (w * f)`; a flipped sanity guard;
     - `scripts/check_axioms.sh`: passed (5,923 declarations, 33 in `Risch.G0`);
     - `scripts/check_imports.py`, `scripts/check_lemma_map.py`: passed.
-- **S2:** next.
+- **S2 (2026-11-09): done**, branch `g0q-s2` (stacked on `g0q-s1`). Estimate 600–1,800 lines,
+  timebox 4 days, of which the transfer 2 days or 800 lines (T2). Both are well inside: T2 did not
+  fire, and no statement turned out false (T3).
+  - **D1–D6:** `Risch/G0/Defs.lean`, verbatim from Appendix A (checked by script).
+  - **The signed-off tests:** `Test/G0Checks.lean`, 66 guards (Appendix B without D7's, which are
+    in `Test/G0Scaled.lean`). Brought forward from S4 so the checkers are covered from the start.
+  - **The transfer:** `Risch/G0/Subst.lean`, 115 lines.
+    - `substRF u` is `x ↦ u` on `k(x)` (`RatFunc.liftAlgHom` of `aeval u`).
+    - `toR0_subst`: the executable `subst X g` equals `substRF (toR0 X) (toR0 g)` when
+      `degX X ≥ 1`.
+    - `degX_eq`: `degX` is Mathlib's degree.
+  - **G1, G1b, G8:** `Risch/G0/Param.lean`, 424 lines, all proved on standard axioms, no `sorry`.
+    - **The core, over any field `k`:** `IsParam`, a checked certificate in Mathlib's terms.
+    - `IsParam.irreducible`: `[k(t) : k(u)] = n` by `RatFunc.finrank_eq_max_natDegree`; the
+      coordinate gives `k(u)(v) = k(t)`; so `Yⁿ − σA` is `v`'s minimal polynomial.
+    - `IsParam.equiv`: `k(x)[y]/(yⁿ − A) ≃+* k(t)`. Its surjectivity uses
+      `subfield_eq_top_of_C_X`.
+    - `IsParam.unique` (G8's core): `ψ₂ ∘ ψ₁⁻¹` fixes the constants and `t`.
+    - `IsParam.realize` (G1's core): in any field `L`, `ev` and `ρ` agree after the isomorphism.
+    - `IsParam.map`: base change of the constants, for G1b over `C`.
+    - G1's `X′(t)·t′ = 1` comes from a chain rule on level 0 (`deriv_eq_of_adjoin`,
+      `Lvl.adjoin_gens`).
+  - **A side observation:** G1b's proof does not use `IsAlgClosed C`. The statement keeps its
+    signed-off hypotheses.
+  - **Checks:**
+    - `Test/G0Param.lean` checks G1, G1b and G8 against their signed-off texts. Its negative
+      controls (four perturbed statements) all fail: G1 with `c.Y` for `c.X`; G1 without the
+      factor `w`; G1b without `IsAlgClosed C`; G8 with one hypothesis.
+    - `check_axioms.sh`: passed (6,214 declarations, 324 in `Risch.G0`).
+    - `check_imports.py`, `check_lemma_map.py`: passed.
+    - `Test/G0Scaled.lean`, `Test/G0Checks.lean`, `Test/G0Param.lean`: pass.
+- **Next (not started; the lead's order was S1, then S2):** S2b (the source: G11, G12), S4, S3,
+  S5.
 
 The text below is draft v3 as signed off.
 
