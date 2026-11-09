@@ -49,6 +49,7 @@ import Risch.Exp.Spec.RunU
 import Risch.Exp.Spec.SpecialDenomSpec
 import Risch.Exp.Spec.WeakNormTotal
 import Risch.Exp.Stages
+import Risch.G0.Defs
 import Risch.G0.Scaled
 import Risch.Linear.Arr
 import Risch.Linear.ArrQ
