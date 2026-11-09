@@ -1575,7 +1575,7 @@ Options (for the lead's decision; none is in K1's scope):
    they are bounded by tower data. That would be weaker and harder to state cleanly.
 4. **Record the gap and stop** the proof attempt (the README claim is unaffected).
 
-### Option 2 in detail: complete rational roots by lifting (proposed for sign-off, 2026-11-08)
+### Option 2 in detail: complete rational roots by lifting (proposed 2026-11-08; signed off with amendments, see below)
 
 The lead's leaning (2026-11-08) is option 2, whatever K0d shows, with B1–B3 and the headline then
 restated on top of it. This is the proposal.
@@ -1652,6 +1652,77 @@ integral↔notElementary flip); the axiom audit; local CI. Negative controls:
 
 **Risk:** the timing of the new method on the corpus. It adds a gcd with cofactors per call. That
 should be cheap next to the resultant, but it gets measured before merging.
+
+### Option 2: signed off and implemented (2026-11-08)
+
+**Sign-off.** The lead approved the approach and then the statements (the full Lean text of the
+draft `~/scratch/o2/Draft.lean`), with three amendments:
+1. `newton_step` (O2-2): the draft's hypothesis `p ∣ m` was too weak. The inverse of `G′(r)` mod
+   `m²` need not exist. Counterexample (the lead's, checked in Lean, `~/scratch/o2/NewtonCex.lean`):
+   `G = 2z`, `y = 0`, `p = 3`, `m = r = 6`. Every hypothesis holds, and the step gives
+   `30 ≢ 0 (mod 36)`. Now `m` is a positive power of `p` (`hm : ∃ k, 0 < k ∧ m = p^k`), which is
+   how `henselLift` calls it.
+2. `monicT_root` (O2-4): the redundant `h0'` was dropped.
+3. `bezoutZ_spec` (O2-1): the unused `hp : p.Prime` was dropped (a stronger statement).
+
+**What landed** (branch `o2-hensel`):
+- the body of `fastRationalRoots` is `O2.roots` (`Risch/Rational/FastRoots.lean`);
+  `mem_fastRationalRoots` and `nodup_fastRationalRoots` keep their texts;
+- `Risch/Rational/HenselRoots.lean` proves the stages and completeness,
+  `mem_fastRationalRoots_of_eval_eq_zero` (`R ≠ 0`). The axioms are `propext`, `Classical.choice`
+  and `Quot.sound`.
+- One departure from the proposal's proof plan: O2-2 and O2-3 (uniqueness of lifts) were replaced
+  by one statement, "Newton tracks the integer root" (a Taylor expansion,
+  `Polynomial.binomExpansion`). O2-3 is not needed. The monic transform is Mathlib's
+  `integralNormalization` (`toZPoly_monicT`).
+- If the Bézout check ever fails, the body falls back to the complete `rationalRoots`, so
+  completeness never depends on `bezout`. The old helpers (`candidatesModP`, `ratRecon`,
+  `smallPrimes`) are kept, unused by the body.
+- **Statement check:** `Test/Adr7Statements.lean`, section `O2`, checks every signed-off
+  statement against the repository (`rfl` and `#same_binders`).
+  `scripts/test_adr7_statements.py` has five new negative controls:
+  - the draft's false `newton_step`;
+  - O2-C without `R ≠ 0`;
+  - a forgery concluding about `rationalRoots`;
+  - `hp` restored;
+  - a binder-kind change.
+
+  Output: "Adr7Statements negative control passed (3 positive, 22 negative controls, each failing
+  at its intended lines; location check self-test)".
+
+**Changed test expectations (rule 14).** Neither is an `integral`↔`notElementary` flip. Both
+guards recorded the old body's gap, which option 2 closes:
+
+| test | old | new | why |
+|---|---|---|---|
+| `Test/ElemForm0Cex.lean` | `fastRationalRoots rq = []` (residues `1`, `1 + P`) | `(fastRationalRoots rq).length = 2` | the finder is complete |
+| `Test/SpdeFuel.lean` | `fastRationalRoots ((z − 1)(P·z − 1)) = []` | `… .length = 2` | the finder is complete |
+
+**Corpus answers and timing** (`~/scratch/o2/timing/`): both arms back to back, sequential, 120 s
+limit, minimum of 3 runs under 10 s.
+
+| corpus | entries | before | after | ratio |
+|---|---|---|---|---|
+| `rational.json` | 50 | 1.78 s | 1.52 s | 0.85 |
+| `explog.json` | 171 (2 time out in both) | 424.8 s | 420.8 s | 0.99 |
+
+- 215 of 223 outputs are byte-identical.
+- The other 8 list the same log terms in another order: B-2.5.2, H-mixed-mult, H-signs, H-big1,
+  H-big2, R-exp-801, R-exp-844 and R-log-486. A multiset comparison finds no difference, and its
+  control (a forged coefficient) is caught.
+- No `Test/` guard pinned the order: the full suite fails only on the two rows above.
+
+**The gap example is decided.** K1's `GapCheck` re-run on the new build
+(`~/scratch/o2/GapCheckAfter.lean`): `∫α_P`'s certificate is root-free, and `b1At` and `combFam`
+answer `yes 0` (both were `undecided`).
+
+**Not changed, recorded for P14.** On `ElemForm0Cex`'s input, the full `elemForm0` run used to
+hang (the complete fallback factoring the 843-digit `P`). It now reaches the root exit and
+overflows the stack forming `z = x·(x−1)^(1+P)` by unary powering (`ElemForm0.lean:82`, the
+same pattern as `stripG`; `notes/p14-slow-inputs.md`). Neither run gives an answer, and neither
+is a test.
+
+**Next:** B1–B3 and the headline, restated on top of O2-C (for sign-off), then K3.
 
 ### Reach of each site (K0b, K0c), and unreachability
 
