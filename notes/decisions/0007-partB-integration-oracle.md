@@ -734,6 +734,53 @@ stage proofs (S1–S5) took about 210 lines, against row 1's 600–1,000.
   to the lead first.
 - **Pin the corpus towers** (lead, 2026-11-07): after this ADR's sign-off, with no answer changes.
   The drift varies by run.
+- **Merging under the gate lock and a pre-flight** (proposed 2026-11-08 after option 2's merge
+  hit two problems; **both signed off by the lead, 2026-11-08**, then **reduced in scope** by the
+  lead). **Being implemented now, by the main session:** merging after taking the lock
+  (`gate_merge.sh`, without the docs-only re-merge) and pre-flight tier 0. **Deferred:** the
+  docs-only re-merge, the §5.1 amendment, and pre-flight tier 1. Until the re-merge exists, any
+  move of `main` during the gate means a re-run, as now. The signed-off design, in full:
+  - **Why:**
+    - local CI on `bf12fef` failed after 11 minutes at the lemma-map step. New signed-off
+      statements had no `proved` row, because `check_lemma_map.py` had run before they were added.
+    - while the gate ran on `1a7e4e4` and then `826371d`, `main` moved twice (ADR 0009 docs, then
+      G0-Q S1 code). The merge had to be redone and gated a third time.
+  - **`scripts/ci_local/gate_merge.sh BRANCH`:**
+    - take `$CI_LOCAL_DIR/lock` (`RISCH_GATE_LOCK_HELD`, honoured by `ci_local.sh`);
+    - fetch, merge in a fresh detached worktree, run pre-flight tier 0, run `ci_local.sh`;
+    - on a pass, fetch again: push if `main` is unchanged; if it moved docs-only, re-merge and push
+      (*deferred*); if it moved with code, refuse and report;
+    - release the lock on every exit.
+  - **§5.1 amendment** (*deferred*; `notes/ci-local.md`): a record also covers a merge whose tree differs from
+    the recorded tree only in documentation (`docs_only.sh` prints `docs-only`).
+  - **CLAUDE.md rule 12:** code merges go through `gate_merge.sh`; docs-only merges are unchanged.
+  - **The wrapper's self-test** (`scripts/test_gate_merge.sh`), with a scratch bare `origin` and a
+    stub gate. Negative controls:
+    1. a second wrapper waits for the lock;
+    2. a code move during the gate means no push, and the lock is released;
+    3. a move touching only `notes/lemma-map.md` counts as code;
+    4. a failing step means no push, and the record is kept;
+    5. after SIGTERM the lock is free;
+    6. a pre-flight failure means no container starts.
+
+    Positive controls:
+    7. a docs-only move is re-merged and pushed (*deferred*, with the re-merge);
+    8. no move: one push;
+    9. no deadlock inside the wrapper, while a plain `ci_local.sh` still waits;
+    10. close-on-exec of the lock fd.
+  - **`scripts/ci_local/preflight.sh`, two tiers:**
+    - **tier 0, no build:** the `sorry`/`admit` check, `check_imports.py`, and the new
+      `check_lemma_map.py --text-only` (signed-off statements have `proved` rows; headlines; IDs of
+      superseded rows).
+    - **tier 1** (*deferred*)**, an incremental build from the author's branch build:** the axiom audit, the full
+      lemma-map check, and the `Test/*Statements.lean` files. Their control scripts stay in the gate.
+  - **The pre-flight's controls:**
+    - a `sorry`, a missing import, a statement without a `proved` row (bf12fef's error replayed), a
+      removed headline row and a bad superseded ID each fail;
+    - the honest repository passes;
+    - `--text-only` skips the existence checks, shown by an unknown name passing.
+  - **Estimate:** about 1.5 days. Afterwards `test_ci_local.sh`, `test_docs_only.sh` and both
+    `make_negctl.sh` controls.
 
 ## Review
 

@@ -130,3 +130,22 @@ forms `z = ∏ fac(n)^n.num` the same way. On `Test/ElemForm0Cex.lean`'s input
 (`α = 1 + 1/x + (1+P)/(x−1)`), the full run used to hang in the complete root search (factoring
 `P`). With the complete fast finder it now reaches this product and overflows the stack after
 about 6 s (`lake env lean`; not backtraced). Not fixed: part of the same P14 decision.
+
+**Decision (lead, 2026-11-08): a resource limit, not fixed.** At both sites the power is part of
+the **returned value**, not only an intermediate. `stripG` returns `some (some (z₁, r))` with
+`z₁ = ∏ gcd(d, a − n·Dd)ⁿ`, and `elemForm0` returns `.yes m z` with `z = ∏ fac(n)ⁿ`. On these
+inputs `z` is `(x − 2)^(1+P)` (or `(x − 1)^(1+P)`), a polynomial of degree about 10^842. So:
+- **Repeated squaring can't help.** It removes the deep recursion, but the result has about
+  10^842 coefficients, so memory runs out instead of the stack.
+- **Skipping the power can't help.** The checks could use `z′/z = Σ n·g′/g`, but `z` is still
+  built to be returned.
+
+The code is left unchanged: these inputs exceed the available memory, and every statement is about
+values.
+- **Possible future design item (option 1, not scheduled): a factored witness.** `stripG`'s result
+  and `ExpLogDerivAns.yes` would carry `z` as a list of (factor, exponent) pairs, the checks
+  would use `Σ n·g′/g`, and `z` itself would exist only at the spec level. Every value becomes
+  representable. But the oracle answer type and the meaning of signed-off oracle statements
+  change, so it needs its own ADR and sign-off.
+- **Rejected: an exponent cap** (answer `undecided`, or fail, above some `|n|`). It adds exactly
+  the kind of `undecided` path that ADR 0007's headline `risch_ne_unknown` must exclude.
