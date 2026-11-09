@@ -1,8 +1,9 @@
 # ADR 0008: tower construction, from an exp/log expression to a regular tower
 
-**Date:** 2026-11-08
-**Status:** **draft v2, for a targeted re-review. Not signed off.** Nothing here changes the
-library; per T0, no Lean code lands before sign-off.
+**Date:** 2026-11-08 (v1, v2); 2026-11-09 (v3, sign-off)
+**Status:** **signed off by the lead, 2026-11-09, with one item awaiting confirmation** (the
+`κ = −1` rule; "Sign-off record" below). v3 answers the re-review
+(`notes/reviews/2026-11-09-adr8-v2.md`; "Changes in v3"). The build starts with the S3 timebox.
 - **v2 answers the review of v1** (`notes/reviews/2026-11-08-adr8.md`: H-1, M-1 to M-4, L-1 to
   L-6, the S3 proofs). What changed, finding by finding: "Changes in v2" below. v1 was `5bc7bd4`.
 - **The Lean draft:** `~/scratch/adr8/Draft.lean` (Appendix A, verbatim). It compiles against
@@ -56,11 +57,55 @@ library; per T0, no Lean code lands before sign-off.
 - **Stages.** After sign-off, **the S3 embedding-lemma timebox runs first** (3 days, T1; its core
   is already machine-checked), then S1, S2, S4, S5, S6. Estimate: **central guess about 3,500
   lines and 4–6 calendar weeks**; range 1,500–8,600 lines (both directions: "Estimates").
-- **Checklist:** items 1–7, run on v2 (below). The draft compiles with 19 `sorry`s, all on staged
-  statements (v1's 10 and the 9 new ones); **109 + 7 `#guard`s pass** (238 s and 43 s
-  interpreted; the 16 totality probes take most of the difference from v1's 87 s), with
-  negative controls; the failure-site check passes (15 rows) and its negative control fails.
-  No stand-ins.
+- **Checklist:** items 1–7, run on v3 (below). The draft compiles with 19 `sorry`s, all on staged
+  statements; **112 + 7 `#guard`s pass** (239 s and 45 s interpreted), with four negative
+  controls; the failure-site check passes (17 rows) and its negative control fails. No
+  stand-ins.
+
+## Sign-off record (lead, 2026-11-09)
+
+The lead's brief of 2026-11-09, after the re-review: fix M-1, M-2, L-1 to L-4, N-1 to N-3, then
+record sign-off of the following. **Signed off:**
+- **Definitions D1–D8** (Appendix A, v3), **with M-1's `checkReport` rule** (see the one
+  exception below).
+- **The provenance bodies** `visitOrder`, `decide`, `build` (re-review M-2; as P11b's `coreG` and
+  the others were, 2026-11-05). Their correctness is **not** needed for soundness: every
+  certificate the checker accepts gives a true answer (`repOf_sound`, `report_sound`,
+  `report_undefined`, `ran_sound`). They fix only *which* true answer `integrateExpr` gives, and so
+  where every cited sub-problem comes from (rule 9c). A change to them needs sign-off. The rest
+  of D7 (`ratOf`, `freeVal`, `elPos`, `logSig`, `genAt`, `liftK`, `dedupKeep`, `powRatio`,
+  `groupBases`) stays untrusted helpers. (When the builder lands in `Risch/` in S5, CLAUDE.md's
+  sign-off list gains these three names, as it lists P11b's.)
+- **All statements** (the table "Statements for sign-off"), including the body equations
+  (`integrateExpr_ran`, `integrateExpr_ran_build`, `integrateExpr_report_build`,
+  `build_rep_order`, `build_report_order`), totality (`integrateExpr_ne_failed`), `ran_sound`,
+  `e2eModel`, `ran_no_flip`, and `report_undefined` as extended in v3.
+- **The stages, with their timeboxes and stop triggers** ("Stages, stop triggers": T0–T7, with
+  T2b new in v3).
+
+**Awaiting the lead's confirmation (not signed off): the `κ` in M-1's rule.** The brief asked for
+"`undefined` whenever `κ < 0` and `N = 1`" (the re-review's recommendation). **That rule is
+false for `κ ≠ −1`.** `logNegTwo_defined` (proved, standard axioms) gives an exp/log structure on
+`ℚ(x)` with `X′ = 1` in which `log(−2)` is defined (`A = ℤ`, as constants, and `E n = (−2)ⁿ`).
+So `report_undefined` extended to `κ = −2` would be a false statement. v3 implements what the
+re-review's proof supports: **`κ = −1`, any `N`** (`uᴺ` and `∏ρᵏ` are in `P`, so `−1` would
+be too, against `neg_one_not_mem_P`). Other `κ < 0` stay `logConst`. Until the lead confirms, the
+`checkReport` line `if κ = -1 then .undefined else .logConst` is the one unsigned piece of D5; no
+stage before S2 depends on it.
+
+## Changes in v3 (the re-review)
+
+| finding | change |
+|---|---|
+| **M-1** `κ = −1` `logConst` reports are vacuous | `checkReport` gives kind `undefined` to a `logConst` claim with `κ = −1` (any `N`); `report_undefined` (kind `undefined` ⇒ `¬Defined`) covers it, docstring extended. **The reviewer's `Neg1.lean` is adopted** with attribution: `ExpLog.E_neg_mul`, `div_mem_P`, `neg_one_not_mem_P`, `log_add_log_neg_undefined`, `log_neg_one_undefined` (proved, standard axioms). **New:** `negTwo` and `logNegTwo_defined` (proved), which show the rule cannot cover every `κ < 0` (sign-off record). `#guard`s: `log(−1)` and `log x + log(−x)` are `undefined`; `log(−2)` and `log x + log(−2x)` stay `logConst`. A failure-site row. The scoping note's line 743 (and its `κ < 0` row) now agree, and the constants record says no `ExpLog` has `−1 ∈ P` |
+| **M-2** the builder is named by signed-off statements | `visitOrder`, `decide`, `build` are **provenance bodies** in the sign-off list; docstrings say so |
+| **L-1** the reason for "a missed group costs a pair" | fixed: four causes, and a missed group can cost a `logConst`; follow-ups for S5 (sort the signature; signed `a` in `powRatio`) |
+| **L-2** `nonzero a` | "not identically zero on `I` (`a ≠ 0` in `L`)" |
+| **L-3** `IsRegularTower.of_snoc` exists | struck from "What remains for `extend_step`" |
+| **L-4** the builder's cost at `Lvl 3` | an S5 risk, with the stop trigger T2b |
+| **N-1** `Draft_neg.lean` | a one-line rename now |
+| **N-2** one `all` guard | the guard compares the list of failing probes, with their outputs, with `[]` |
+| **N-3** test time | S2's plan: three test files, BUDGET entries, `Lvl 3` inputs out of the parallel phase |
 
 ## Changes in v2 (the review of v1)
 
@@ -109,8 +154,10 @@ M-4), and `build_report_order` fixes `integrateExpr`'s citation to the next posi
 - **A2. The meaning is an exp/log structure** (D2; lead's decision 1). `Expr.eval` is total,
   `Expr.Defined` collects the side conditions. **The conditions** (`Expr.conditions`, v2) are one
   per `inv`, negative `zpow`, `exp` and `log` subterm, and are part of the output (decision 3): in
-  the real model on an interval `I`, divisors have no zero on `I`, `exp` arguments are analytic on
-  `I`, `log` arguments are analytic and positive on `I` (review M-1).
+  the real model on an interval `I`, divisors are not identically zero on `I` (`a ≠ 0` in `L`;
+  `1/x` on `I ∋ 0` is defined, and a caller who wants a pointwise meaning restricts `I`), `exp`
+  arguments are analytic on `I`, `log` arguments are analytic and positive on `I` (review M-1;
+  re-review L-2).
 - **A3. The certificate carries witnesses only** (D3; rule 9c). It is a visiting order of
   `e.subterms` with, at each `exp`/`log` position, `gen` or `rw 1 k`. **The checker computes the
   tower**: a `gen` at `exp a` adds the step `exp (value of a)`, at `log u` the step
@@ -203,10 +250,16 @@ for the first input, one (`log x`) for the second. **v2's log groups had the sam
 reading every `log` argument over all `exp`/`log` subterms inside `log` arguments took 363 s for
 `visitOrder` alone on `log(eˣ) + exp(log x) + log(log x)` (`Lvl 2`, about 4 s per `ratOf`), and
 66 s on `exp(log(x+1) − log x)`. Grouping only within a signature, each read in `Lvl` of the
-signature's size, takes 65 ms and 1.2 s on them (a missed group costs a pair report, never a
-wrong answer: two arguments in a power relation depend on the same generators, so a syntactic
-signature can differ only through a cancellation). This is untrusted code, so the change needs no
-proof; it is a T2-type finding for S5, where the builder's cost is measured on the corpus.
+signature's size, takes 65 ms and 1.2 s on them. **A missed group costs a report, never a wrong
+answer**, because the order is a witness and every checked certificate gives a true answer
+(`ran_sound`, `ran_no_flip`). Groups are missed (re-review L-1) when: a cancellation hides a
+generator; the signature lists the same subterms in another order (`log((log x·eˣ)²) +
+log(eˣ·log x)`); an `exp` rewrite inside changes it (`log(x²e^{2x}) + log(x eˣ)`); or `powRatio`'s
+bounded search (`b ≤ 4`, positive exponents) misses the relation (`log(x⁵) + log x`,
+`log(x⁻²) + log x`). The cost can be a `logConst` as well as a pair (`log(2x²) + log(x + 0·eˣ)`).
+**Follow-ups for S5, both cheap:** sort the signature; let `powRatio` take a signed `a` with
+`|b| ≤ 4`. This is untrusted code, so the change needs no proof; it is a T2-type finding for S5,
+where the builder's cost is measured on the corpus.
 
 **Why the checker needs no change.** It accepts any order in which children come before
 parents. The order is a witness; correctness never depends on it.
@@ -268,7 +321,8 @@ parents. The order is a witness; correctness never depends on it.
 | test | v1 | v2 | why |
 |---|---|---|---|
 | `shape (log(x²) + log x)` | `report logPair at 3` | `ok n=1` | log groups (L-5); the v1 order is kept as the `baseFirst := false` control |
-| `shape (log((x+1)²) + log(x+1) + log(−(x+1)))` | `report logPair at 5` | `report logConst at 8` (`κ = −1`) | log groups visit `log(x+1)` first; still a report (defined nowhere); the v1 order is the control |
+| `shape (log((x+1)²) + log(x+1) + log(−(x+1)))` | `report logPair at 5` | v2: `report logConst at 8` (`κ = −1`); **v3: `report undefined at 8`** | log groups visit `log(x+1)` first; v3: `κ = −1` is `undefined` (re-review M-1; defined nowhere); the v1 order is the control |
+| `shape (log x + log(−x))` (v3) | `report logConst at 3` (v1, v2) | `report undefined at 3` | re-review M-1: `−1 ∉ P` |
 | every `chkR` | `⟨visits, claim⟩` | `⟨visits, pos, claim⟩`, same answers | the cited position is a witness (M-4) |
 | `chkR e₁` with `2x` unvisited | `rejected: … does not fit the cited node` (cited `2x`) | `rejected: the cited position is visited, out of range, or has a child not visited` (cites `log 2x`) | the same certificate, cited explicitly |
 | `chkR e₅` with `x − x` unvisited | `rejected: … does not fit` | the same, at `pos = 2` | |
@@ -291,8 +345,8 @@ parents. The order is a witness; correctness never depends on it.
   `N·Lg u = Σkθ`): honest, and deferred like the exp pair.
 - **Cost: none on the corpus** (instrumented prototype: 0 of 297 entries meet an `N ≥ 2` log
   rewrite; Appendix D). The prototype's own example with the sign conflict builds `ok` with
-  rescaling, which is the defect; the draft reports it (`logConst`, `κ = −1`, with v2's log
-  groups; `logPair` in v1's order), and a forged `rw 2` certificate is rejected (Appendix B).
+  rescaling, which is the defect; the draft reports it (`undefined`, `κ = −1`, with v3; `logPair`
+  in v1's order), and a forged `rw 2` certificate is rejected (Appendix B).
 
 ## Definitions for sign-off (Lean text: Appendix A)
 
@@ -328,9 +382,11 @@ parents. The order is a witness; correctness never depends on it.
 | S3a | `exists_base` | `X′ = 1`, char 0: `x ↦ X` is a differential embedding of `ℚ(x)` | `sorry` (S3) |
 | **S3** | `extend_step` | **the embedding lemma**: over `T.snoc s` regular, a value `y` with the step's law (`y′ = φ(u′)/φ(u)`, or `y ≠ 0`, `y′ = φ(b′)·y`) extends `φ` by one level; no hypothesis on `L`'s constants | `sorry` (**S3, the timebox**) |
 | **Rep** | `repOf_sound` | **the headline**: a checked certificate gives a regular tower, a value for every subterm, and in every `ExpLog` structure (char 0) where `e` is defined at `X` with `X′ = 1`, a differential embedding sending every value to its subterm's value and the top value to `e`'s | `sorry` (S4) |
-| R-u | `report_undefined` | a checked `undefined` report: `e` is defined in no structure | `sorry` (S5) |
+| R-u | `report_undefined` | a checked report of kind `undefined` (a zero argument, or, **v3**, a `logConst` claim with `κ = −1`): `e` is defined in no structure | `sorry` (S5) |
 | R | `report_sound` | every other checked report's relation holds wherever `e` is defined (`logConst`: a constant `c ∈ A`, `E c = κ ≠ 1`; `expConst`: `E q`, `q ≠ 0`; `expRoot`, `logRoot`: `N`-th power relations, `N ≥ 2`); the tower is regular | `sorry` (S5) |
 | — | `logConst_ne_zero` | `E c = κ ≠ 1` gives `c ≠ 0` | **proved** |
+| M-1 (v3) | `ExpLog.E_neg_mul`, `ExpLog.div_mem_P`, `ExpLog.neg_one_not_mem_P`, `log_add_log_neg_undefined`, `log_neg_one_undefined` | `P` is closed under quotients; `−1 ∉ P` (char 0); `log u + log(−u)` and `log(−1)` are defined nowhere (the re-review's `Neg1.lean`, adopted) | **proved** |
+| M-1 (v3) | `negTwo`, `logNegTwo_defined` | an exp/log structure on `ℚ(x)`, `X′ = 1`, with `log(−2)` defined: why only `κ = −1` is `undefined` | **proved** |
 | 9c | `integrateExpr_ran` | body equation: `ran`'s answer is `risch` on the computed tower and value | `sorry` (S6; expected `rfl`-level) |
 | **H-1** | `integrateExpr_ran_build`, `integrateExpr_report_build` | body equations (v2): `ran`'s certificate is `build e`'s (`build e = .rep c`); a report's is `build e`'s (`build e = .report w`) | `sorry` (S6; `rfl`-level) |
 | **H-1** | `build_rep_order`, `build_report_order` | body equations of the order (v2): a built representation visits exactly `visitOrder e`; a built report visits a prefix of `visitOrder e` and cites its next position | `sorry` (S5; induction on `build.go`) |
@@ -408,8 +464,9 @@ lines) and `s3_exp_core` (`y ≠ 0` integral with `y′ = β·y` gives `d ≥ 1`
 `extend_step`** (the review's list): make `L` a `Lvl k`-algebra through `φ` (not the subfield
 `φ(Lvl k)`, which would need a `Differential` on a subfield); pull the new constant `t − v` or
 `tᵈ/a` into `Lvl (k+1)` (ADR 0006's `D_expWitness_eq_zero`, `expWitness_not_rat`; a log analogue
-may need writing); the transcendental extension through `ratFuncLift` / `Frac.toRF`; and "regular
-`T.snoc s` ⇒ regular `T`", which is not in the library.
+may need writing); and the transcendental extension through `ratFuncLift` / `Frac.toRF`.
+("Regular `T.snoc s` ⇒ regular `T`" is `IsRegularTower.of_snoc`, `Risch/Tower/Regular.lean`: the
+first review's item, struck in v3 per the re-review's L-3.)
 
 **The timebox (T1), first after sign-off.**
 - **3 calendar days** (v1: one week; the review: "one calendar week is generous", ADR 0006's
@@ -430,9 +487,9 @@ The scoping note's stages, reordered so that **S3 comes first**:
 | 0 | **S0** | this ADR: definitions, statements, checklist; **sign-off** |
 | 1 | **S3** | **the embedding lemma**, timeboxed (T1, 3 days): `extend_step`, `exists_base`, from the adopted cores (Appendix E) |
 | 2 | S1 | `Expr`, `ExpLog` into `Risch/Build/`; `defined_iff`, `defined_iff_conditions`; `towerModel` (the formal model, non-vacuity; with the ℚ-independence of the `wⱼ`); `logTwo_not_forced`; `e2eModel`'s model half |
-| 3 | S2 | the checker into the library (`repOf`, `checkReport`); the tests of Appendix B as `Test/Build*.lean`; the corpus cost run (T2) |
+| 3 | S2 | the checker into the library (`repOf`, `checkReport`); the tests of Appendix B as `Test/Build*.lean`, **split in three** (forgeries; shapes and changed expectations; totality probes), each with a `scripts/run_tests.py` BUDGET entry of about 2× its measured time, `Lvl 3` inputs out of the parallel phase (re-review N-3); the corpus cost run (T2) |
 | 4 | S4 | `repOf_sound` (Rep): the induction over the visits, with the level bookkeeping (values move up with `Lvl.up`, as in `St.push`) |
-| 5 | S5 | the builder into the library; `report_undefined`, `report_sound`; `build_rep_order`, `build_report_order`, `integrateExpr_ne_failed` (totality) |
+| 5 | S5 | the builder into the library; `report_undefined`, `report_sound`; `build_rep_order`, `build_report_order`, `integrateExpr_ne_failed` (totality; the re-review's proof route, item 1); the L-1 follow-ups; CLAUDE.md lists the provenance bodies. **Risk:** the builder's cost at `Lvl 3` (re-review L-4: 7,389 s for three `#eval`s that build level-3 towers; a sweep chunk of sums of two small terms did not finish in an hour). Stop trigger T2b |
 | 6 | S6 | `integrateExpr`, `integrateExpr_ran`, `integrateExpr_ran_build`, `integrateExpr_report_build`, `ran_sound`, `integrateExpr_sound`, `e2eModel`, `ran_no_flip`; the parser (JSON with `exp`/`log` nodes, sugar with obligations); `make_expcorpus.py` emits expressions; compare with the SymPy towers on all 297 entries (T3) |
 | — | S7 | the real-analytic model: **a separate ADR** (decision 5) |
 | — | S8 | report completeness (Kummer theory; `e^q`, `log κ ∉ ℚ` in the model): optional research |
@@ -442,6 +499,11 @@ The scoping note's stages, reordered so that **S3 comes first**:
 - **T1, the embedding timebox** (above).
 - **T2, cost.** Stop and rethink the power checks if `repOf` takes more than 10× `checkTower` on
   any corpus entry, or any accepted entry passes 300 s.
+- **T2b, builder cost (v3; re-review L-4).** Stop S5 and report if the builder (`build`, natively
+  compiled) takes more than 60 s on any corpus entry, or more than 10× the checker on the same
+  certificate; and keep any interpreted test input over 120 s out of `Test/` (a `#guard` there
+  that builds a `Lvl 3` tower needs its own budgeted file). The fix is the builder's (untrusted),
+  never the checker's.
 - **T3, answer flips (rule 14).** Stop and report before committing if an entry's answer changes
   between `integral` and `notElementary` when built from the expression, or if the builder's tower
   is regular but `risch` disagrees with the recorded answer. **R-exp-1183/1184 are recorded above
@@ -486,23 +548,15 @@ lines, in under an hour of the review). The draft already contains the checker a
 
 ## Questions for the lead
 
-v1's questions 2, 4 and 5 are answered by the lead's v2 brief and the review: logs are grouped
-(L-5), totality is stated (H-1), certificate independence is a statement (`ran_no_flip`, M-3).
-Open:
-1. **Log rewrites with `N = 1` only** (the sign of a root; v1's question 1, confirmed sufficient
-   and necessary by the review). Agree, with `logRoot` as a checked report?
-2. **The cited position as a witness** (v2, D5). The alternative that keeps it computed inside the
-   checker is to compute it from `visitOrder e`, which would put the untrusted ordering code into
-   the trust base. Proposed: the witness, with `integrateExpr`'s citation fixed by
-   `build_report_order`. Agree?
-3. **E2E's hypotheses** (`hgen`, constants an algebraically closed `C`), now with `e2eModel` as
-   the existence half. The real model enters through S7; M-2's complex model is a second route
-   for S7 to weigh. Agree?
-4. **Totality's proof burden** (S5): it needs `decide`'s `gen` (exactly when `spanQ = none`) to
-   agree with `checkTower` on every prefix. If S5 finds that costly, the fallback is a weaker
-   statement (`failed` only when `checkTower` and `spanQ` disagree), which would come back here.
+v2's questions are settled by the sign-off of 2026-11-09: log rewrites with `N = 1` only; the
+cited position as a witness (the re-review agrees, item 2); E2E's hypotheses with `e2eModel`;
+totality as stated (the re-review gives a proof route from existing lemmas, item 1, so the
+fallback is not needed).
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v2
+**Open: one question.** Confirm the `κ = −1` rule (any `N`) in place of the brief's "`κ < 0` and
+`N = 1`", which is false for `κ ≠ −1` (`logNegTwo_defined`; "Sign-off record").
+
+## Pre-sign-off checklist (CLAUDE.md), run on draft v3
 
 **1. Rule 9c table.** Every input of every stage and checker:
 
@@ -545,8 +599,9 @@ body equations, and `ran_no_flip` bounds what the tower's shape can change.
 | repeated factors: `log(x²)` over `log x`; `e^{2x}` over `eˣ` | rewrites (`rw 1 [2]`) | `#guard`s |
 | repeated factors the other way: `log x` with `log(x²)`, `log x³ + log x² + log x`, `log((log x)²) + log(log x)` | v2: log groups visit the base first, `ok`; v1's order (`baseFirst := false`): `logPair` | `#guard`s, both orders |
 | a log group whose base does not divide: `log(x²) + log(x³)` | `logPair` (`log x` is not a subterm) | `#guard` |
-| **the sign of a log root**: `log((x+1)²) + log(x+1) + log(−(x+1))` | v2: `logConst` (`κ = −1`); v1's order: `logPair`; with `N ≥ 2` log rewrites it was `ok`, defined nowhere; a forged `rw 2` is rejected | `#guard`s; prototype control; `towerModel` (S1) |
-| `κ < 0` (`log(−x)` over `log x`) | `logConst`, `κ = −1` | `#guard` |
+| **the sign of a log root**: `log((x+1)²) + log(x+1) + log(−(x+1))` | v3: `undefined` (`κ = −1`; v2: `logConst`); v1's order: `logPair`; with `N ≥ 2` log rewrites it was `ok`, defined nowhere; a forged `rw 2` is rejected | `#guard`s; prototype control; `towerModel` (S1) |
+| **`κ = −1`** (`log(−x)` over `log x`; `log(−1)`) | v3: `undefined` (no structure has `−1 ∈ P`) | `#guard`s; `neg_one_not_mem_P`, `log_add_log_neg_undefined`, `log_neg_one_undefined` (proved) |
+| **other `κ < 0`** (`log(−2x)` over `log x`; `log(−2)`) | `logConst` (`κ = −2`): can be defined | `#guard`s; `logNegTwo_defined` (proved) |
 | degenerate witnesses: empty visit list; `N = 0`; `N = 2` rewrite; `k` too long, too short, wrong; `κ = 0`, `κ = 1`; `q = 0`; root report with `N = 1` or `gcd ≠ 1` | rejected | `#guard`s (Appendix B, forgeries) |
 | **degenerate citations** (v2): a visited position, one out of range, one with an unvisited child, a node that does not fit | rejected | `#guard`s |
 | inputs outside the builder's shape: any order, any witness (forged certificates) | the checker re-checks everything, on any tower (`checkTower` is exact on every tower, ADR 0006 S6) | the forgery `#guard`s |
@@ -621,6 +676,8 @@ body equations, and `ran_no_flip` bounds what the tower's shape can change.
 | an output condition missing (`exp(1/x)`) | a user told the answer holds where `e` is undefined | `defined_iff_conditions` |
 | a forged report | a false new-constant, root or pair claim | `report_sound`, `logConst_ne_zero` |
 | a forged `undefined` report | a defined expression called undefined | `report_undefined` |
+| a vacuous report kind (`logConst` with `κ = −1`) | a "new constant" claim about a subterm defined in no structure | `report_undefined`, `neg_one_not_mem_P`, `div_mem_P` |
+| `undefined` for a `κ < 0` that can be defined | a defined expression called undefined | `logNegTwo_defined`, `report_undefined` |
 | a chosen tower or integrand passed to `risch` | `unknown` citing chosen questions | `integrateExpr_ran` |
 | a driver that answers `failed`, or uses a certificate other than the builder's | every statement satisfied by a trivial `integrateExpr` (review H-1) | `integrateExpr_ne_failed`, `integrateExpr_ran_build`, `integrateExpr_report_build` |
 | a cited subterm or visiting order chosen by the driver | a report citing a chosen subterm | `build_report_order`, `build_rep_order`, `integrateExpr_report_build` |
@@ -628,37 +685,32 @@ body equations, and `ran_no_flip` bounds what the tower's shape can change.
 | `notElementary` in a field with extra functions | a false "not elementary" (e.g. `erf ∈ L`) | `integrateExpr_sound`, `ran_sound` |
 | characteristic `p` | an impossible embedding claimed | `repOf_sound`, `no_hom_charP` |
 
-**Commands run and outputs** (2026-11-08, against `main` at `ba1996f`; `LEAN_PATH` is
-`lake env printenv LEAN_PATH` plus `~/scratch/adr8`):
+**Commands run and outputs** (v3: 2026-11-09, against `main` at `ba1996f`, the merge base; v2's
+are in git history at `259d5dc`; `LEAN_PATH` is `lake env printenv LEAN_PATH` plus
+`~/scratch/adr8`):
 - **The draft compiles:** `lean -o ~/scratch/adr8/Draft.olean ~/scratch/adr8/Draft.lean`, exit
-  0. Its warnings are 19 `sorry`s: `defined_iff`, `defined_iff_conditions`, `exists_base`,
-  `extend_step`, `repOf_sound`, `report_undefined`, `report_sound`, `integrateExpr_ran`,
-  `integrateExpr_ran_build`, `integrateExpr_report_build`, `build_rep_order`,
-  `build_report_order`, `integrateExpr_ne_failed`, `ran_sound`, `integrateExpr_sound`,
-  `e2eModel`, `ran_no_flip`, `towerModel`, `logTwo_not_forced`. No `native_decide`,
-  `implemented_by` or `axiom` (`grep`).
-- **Axioms** (`~/scratch/adr8/Ax.lean`, `#print axioms`): `E_zero`, `deriv_Lg`,
-  `expLog_nonempty`, `logConst_ne_zero`, `no_hom_charP`: `propext`, `Classical.choice`,
-  `Quot.sound`; `Lg_mul`: `propext`, `Quot.sound`. Controls: `repOf_sound` and
-  `integrateExpr_ne_failed` show `sorryAx`.
-- **The S3 core** (Appendix E): `S3Log.lean`, `S3Exp.lean` compile, exit 0; `s3_log_core`,
-  `s3_exp_core`: `propext`, `Classical.choice`, `Quot.sound` (`S3Ax.lean`).
-- **The tests:** `lean ~/scratch/adr8/DraftTests.lean`: **109 `#guard`s, exit 0, 238 s**, 3.3 GB.
-- **The path test:** `lean ~/scratch/adr8/DraftPathTest.lean`: **7 `#guard`s, exit 0, 43 s**.
+  0. Its warnings are 19 `sorry`s (unchanged from v2): `defined_iff`, `defined_iff_conditions`,
+  `exists_base`, `extend_step`, `repOf_sound`, `report_undefined`, `report_sound`,
+  `integrateExpr_ran`, `integrateExpr_ran_build`, `integrateExpr_report_build`,
+  `build_rep_order`, `build_report_order`, `integrateExpr_ne_failed`, `ran_sound`,
+  `integrateExpr_sound`, `e2eModel`, `ran_no_flip`, `towerModel`, `logTwo_not_forced`; plus
+  deprecation warnings (`dif_pos`) in `negTwo`. No `native_decide`, `implemented_by` or `axiom`.
+- **Axioms** (`~/scratch/adr8/Ax.lean`): `E_zero`, `deriv_Lg`, `expLog_nonempty`,
+  `logConst_ne_zero`, `no_hom_charP`, and (v3) `ExpLog.div_mem_P`, `ExpLog.neg_one_not_mem_P`,
+  `log_add_log_neg_undefined`, `log_neg_one_undefined`, `logNegTwo_defined`: `propext`,
+  `Classical.choice`, `Quot.sound`; `Lg_mul`: `propext`, `Quot.sound`. Controls:
+  `repOf_sound` and `integrateExpr_ne_failed` show `sorryAx`.
+- **The S3 core** (Appendix E): unchanged since v2 (exit 0, standard axioms).
+- **The tests:** `lean ~/scratch/adr8/DraftTests.lean`: **112 `#guard`s, exit 0, 239 s**, 3.3 GB.
+- **The path test:** `lean ~/scratch/adr8/DraftPathTest.lean`: **7 `#guard`s, exit 0, 45 s**.
 - **Negative controls, each one line different (`diff`), all fail at that line, exit 1:**
-  `DraftTests_neg.lean` (`log x + log(2x)` expected `ok n=1`; line 86, 235 s),
-  `DraftTests_neg2.lean` (`log 2 + e¹ + e²` expected v1's `failed: the report does not fit the
-  cited node`; line 257, 236 s), `DraftPathTest_neg.lean` (the path example expected
-  `notElementary`; line 44, 45 s).
-- **The v1 totality bug, reproduced on v1's draft** (`~/scratch/adr8/v2probe/Tot.lean`, before
-  the v2 edits): `integrateExpr (log 2 + e¹ + e²)` = `failed: the report does not fit the cited
-  node`, with `visitOrder` = `[2, 3, 0, 1, 4, 5, 6]`.
-- **Per-input times** (`~/scratch/adr8/v2probe/TimesV2.lean`, `Probes.lean`): every `shape`
-  input under 21 s, except the review's probe `log(eˣ) + exp(log x) + log(log x)` (`ok n=3`,
-  80 s, the build at `Lvl 3`; the same without base-first).
+  `DraftTests_neg.lean` (`log x + log(2x)` expected `ok n=1`; line 86, 239 s);
+  `DraftTests_neg2.lean` (`log 2 + e¹ + e²` expected v1's `failed`; line 261, 236 s);
+  `DraftTests_neg3.lean` (v3: `log(−1)` expected v2's `report logConst at 2`; line 89, 236 s);
+  `DraftPathTest_neg.lean` (the path example expected `notElementary`; line 44, 44 s).
 - **Failure-site check:** `python3 scripts/check_failure_sites.py
   notes/decisions/0008-tower-construction.md --section "Pre-sign-off checklist (CLAUDE.md), run on
-  draft v2" --draft ~/scratch/adr8/Draft.lean`:
+  draft v3" --draft ~/scratch/adr8/Draft.lean`:
 
   ```
   ok   row a forged rewrite (`log(2x) = t₁`, `e^{x+1} = t₁`): repOf_sound
@@ -670,20 +722,23 @@ body equations, and `ran_no_flip` bounds what the tower's shape can change.
   ok   row an output condition missing (`exp(1/x)`): defined_iff_conditions
   ok   row a forged report: report_sound, logConst_ne_zero
   ok   row a forged `undefined` report: report_undefined
+  ok   row a vacuous report kind (`logConst` with `κ = −1`): report_undefined, neg_one_not_mem_P, div_mem_P
+  ok   row `undefined` for a `κ < 0` that can be defined: logNegTwo_defined, report_undefined
   ok   row a chosen tower or integrand passed to `risch`: integrateExpr_ran
   ok   row a driver that answers `failed`, or uses a certificate other than the builder's: integrateExpr_ne_failed, integrateExpr_ran_build, integrateExpr_report_build
   ok   row a cited subterm or visiting order chosen by the driver: build_report_order, build_rep_order, integrateExpr_report_build
   ok   row two certificates for the same `e`: ran_no_flip, ran_sound
   ok   row `notElementary` in a field with extra functions: integrateExpr_sound, ran_sound
   ok   row characteristic `p`: repOf_sound, no_hom_charP
-  failure-site check passed (15 rows, draft /home/claude/scratch/adr8/Draft.lean)
+  failure-site check passed (17 rows, draft /home/claude/scratch/adr8/Draft.lean)
   ```
 
-  Negative control: the same against `Draft_neg.lean` (`integrateExpr_ne_failed` renamed to a
-  `def`) fails, exit 1: `FAIL row a driver that answers `failed`, or uses a certificate other
-  than the builder's: undeclared: integrateExpr_ne_failed`.
-- **The prototype** (Appendix D): examples and both corpus files re-run with log groups; the
-  `--adr8` corpus outputs are byte-identical to v1's.
+  Negative control: the same against `Draft_neg.lean` (v3: a one-line rename of
+  `integrateExpr_ne_failed` to a `def`, re-review N-1) fails, exit 1: `FAIL row a driver that answers `failed`, or uses a certificate other than the builder's: undeclared: integrateExpr_ne_failed`.
+
+**What the v3 checklist run changed:** the `κ = −2` counterexample (`logNegTwo_defined`), found
+while stating the extended `report_undefined` for the brief's "`κ < 0`" rule (item 2, degenerate
+witnesses); the rule became `κ = −1`.
 
 **What the v2 checklist run changed** (so the re-review can see what it caught):
 - **The totality bug** (item 2, writing the totality `#guard` for H-1): `log 2 + e¹ + e²` answered
@@ -698,20 +753,23 @@ body equations, and `ran_no_flip` bounds what the tower's shape can change.
 are all new); a native build of the builder on the corpus (S2/S5, T2); the Lean builder on the
 corpus at all (no parser until S6; the corpus numbers are the prototype's).
 
-## Appendix A: the Lean draft (`~/scratch/adr8/Draft.lean`, verbatim; v2)
+## Appendix A: the Lean draft (`~/scratch/adr8/Draft.lean`, verbatim; v3)
 
 ````lean
 import Risch
 
 /-!
-# ADR 0008 draft v2: tower construction (from an exp/log expression to a regular tower)
+# ADR 0008 draft v3: tower construction (from an exp/log expression to a regular tower)
 
 **Draft, not library code.** v2 answers the review of v1 (`notes/reviews/2026-11-08-adr8.md`):
 the body equations and totality of `integrateExpr` (H-1), the definedness conditions of every
 `exp` and `log` argument (M-1), `ran_sound` for any checked certificate, `e2eModel` and
 `ran_no_flip` (M-3), the cited position as a checked witness (M-4; v1's computed citation made
 `log 2 + e¹ + e²` answer `failed`), `rootOverLog` for v1's `algebraic` (L-1), and logs grouped
-in the base-first order (L-5). Definitions D1–D8 and statements for sign-off
+in the base-first order (L-5). v3 answers the re-review (`notes/reviews/2026-11-09-adr8-v2.md`):
+a `logConst` report with `κ = −1` is reported as `undefined` (M-1; the reviewer's `Neg1.lean`
+lemmas, adopted: `−1 ∉ P`), and `logNegTwo_defined` shows the rule cannot extend to every
+`κ < 0`. Definitions D1–D8 and statements for sign-off
 (`notes/decisions/0008-tower-construction.md`). The executable parts (D3–D7) are evaluated by
 `DraftTests.lean` and `DraftPathTest.lean`. Statements whose proofs are the staged work end in
 `sorry`: the embedding lemma (S3, the timeboxed first stage), the representation theorem (Rep),
@@ -866,6 +924,48 @@ structure (`trivial`). -/
 theorem expLog_nonempty (L : Type u) [Field L] [Differential L] : Nonempty (ExpLog L) :=
   ⟨trivial L⟩
 
+/-! The next three lemmas are the ADR 0008 re-review's (`~/scratch/review-adr8v2/d/Neg1.lean`,
+`notes/reviews/2026-11-09-adr8-v2.md`, M-1), adopted unchanged apart from the namespace (theirs
+was `Rev`) and these docstrings. -/
+
+/-- `E(−a)·E a = 1` (re-review, `Neg1.lean`). -/
+theorem E_neg_mul {a : L} (ha : a ∈ S.A) : S.E (-a) * S.E a = 1 := by
+  rw [← S.E_add _ (S.A.neg_mem ha) _ ha, neg_add_cancel, S.E_zero]
+
+/-- `P` is closed under quotients (re-review, `Neg1.lean`). -/
+theorem div_mem_P {p q : L} (hp : p ∈ S.P) (hq : q ∈ S.P) : p / q ∈ S.P := by
+  have hpA := S.Lg_mem p hp
+  have hqA := S.Lg_mem q hq
+  have hm := S.E_mem _ (S.A.add_mem hpA (S.A.neg_mem hqA))
+  rw [S.E_add _ hpA _ (S.A.neg_mem hqA), S.E_Lg p hp] at hm
+  have hq0 := S.P_ne_zero q hq
+  have h1 := E_neg_mul S hqA
+  rw [S.E_Lg q hq] at h1
+  have : S.E (-S.Lg q) = q⁻¹ := eq_inv_of_mul_eq_one_left h1
+  rwa [this, ← div_eq_mul_inv] at hm
+
+/-- `−1 ∉ P` in characteristic 0 (re-review, `Neg1.lean`): `c = Lg(−1)` has `E(2c) = 1`, so
+`2c = 0`, `c = 0` and `−1 = E 0 = 1`. **No `A` changes this**: `log(−1) = iπ` is outside every
+exp/log structure. -/
+theorem neg_one_not_mem_P [CharZero L] : (-1 : L) ∉ S.P := by
+  intro h
+  set c := S.Lg (-1) with hc
+  have hcA : c ∈ S.A := S.Lg_mem _ h
+  have hE : S.E c = -1 := S.E_Lg _ h
+  have h2 : S.E (c + c) = 1 := by rw [S.E_add _ hcA _ hcA, hE]; ring
+  have h3 : S.Lg (S.E (c + c)) = c + c := S.Lg_E _ (S.A.add_mem hcA hcA)
+  have h4 : S.Lg (S.E 0) = 0 := S.Lg_E _ S.A.zero_mem
+  rw [h2] at h3
+  rw [S.E_zero, h3] at h4
+  have hc0 : c = 0 := by
+    have : (2 : L) * c = 0 := by rw [two_mul]; exact h4
+    rcases mul_eq_zero.mp this with h | h
+    · exact absurd h two_ne_zero
+    · exact h
+  rw [hc0, S.E_zero] at hE
+  have : (2 : L) = 0 := by linear_combination hE
+  exact two_ne_zero this
+
 end ExpLog
 
 namespace Expr
@@ -897,9 +997,12 @@ def Defined (S : ExpLog L) (X : L) : Expr → Prop
   | .log a => a.Defined S X ∧ a.eval S X ∈ S.P
 
 /-- **D2.** One condition for `e` to be defined (review M-1). In the real model on an interval
-`I`: `nonzero a`, `a` has no zero on `I`; `expArg a`, `a` is analytic on `I` (`a ∈ A`); `logArg a`,
-`a` is analytic and positive on `I` (`a ∈ P`). v1 listed only the `log` arguments and said that
+`I`: `nonzero a`, `a` is not identically zero on `I` (`a ≠ 0` in `L`); `expArg a`, `a` is analytic
+on `I` (`a ∈ A`); `logArg a`, `a` is analytic and positive on `I` (`a ∈ P`). v1 listed only the `log` arguments and said that
 "`A` is everything"; it is not, and `exp(1/x)` has a condition (`expArg (1/x)`) and no `log`. -/
+-- (v3, re-review L-2: in the model these are statements about elements of `L`: `nonzero a` is
+-- "not identically zero on `I`", so `1/x` on `I ∋ 0` is defined; a caller who wants a pointwise
+-- meaning restricts `I`. `expArg`, `logArg` likewise as elements of `A` and `P`.)
 inductive Cond where
   | nonzero (a : Expr)
   | expArg (a : Expr)
@@ -1074,7 +1177,8 @@ def repOf (e : Expr) (c : RepCert) : Except String RepOut := do
 
 /-- **D5.** A report's claim at the cited position (unvisited, its children visited):
 * `undefined`: the argument of an `inv`, of a negative `zpow` or of a `log` is `0`;
-* `logConst N k κ`: `uᴺ = κ·∏ρⱼ^{kⱼ}`, `κ ∈ ℚ`, `κ ≠ 1` (a new constant `log κ`);
+* `logConst N k κ`: `uᴺ = κ·∏ρⱼ^{kⱼ}`, `κ ∈ ℚ`, `κ ≠ 1` (a new constant `log κ`); kind
+  **`undefined`** when `κ = −1` (v3): then `−1 ∈ P` would follow, and no structure has that;
 * `expConst N k q`: `N·a = q + Σ kⱼθⱼ`, `q ∈ ℚ`, `q ≠ 0` (a new constant `e^q`);
 * `expRoot N k`: `N·a = Σ kⱼθⱼ`, `N ≥ 2`, `gcd(N, k) = 1`: `exp(a)ᴺ = ∏ρⱼ^{kⱼ}`; kind
   **`rootOverLog`** if some log step has `N ∤ kⱼ` (an `N`-th root of a product with a log step's
@@ -1155,7 +1259,9 @@ def checkReport (e : Expr) (w : ReportCert) : Except String ReportOut := do
       let v ← ch b
       if N = 0 ∨ k.length ≠ s.n ∨ κ = 1 ∨ κ = 0 ∨ gcdL N k ≠ 1 then throw "logConst: shape"
       if v ^ N ≠ (κ : Lvl s.n) * radProd (vecOf k s.n) s.T.rad then throw "logConst: identity fails"
-      pure (out .logConst)
+      -- v3 (re-review M-1): `κ = −1` would put `−1 = uᴺ/∏ρᵏ` in `P`, which no structure allows
+      -- (`ExpLog.neg_one_not_mem_P`): the cited subterm is defined nowhere
+      pure (out (if κ = -1 then .undefined else .logConst))
   | .expConst N k q, .exp b => do
       let v ← ch b
       if N = 0 ∨ k.length ≠ s.n ∨ q = 0 ∨ gcdL N k ≠ 1 then throw "expConst: shape"
@@ -1282,7 +1388,9 @@ def groupBases {m : ℕ} (rel : Lvl m → Lvl m → Option ℚ) (items : List (�
       | some b => if cp.1 < b.1 then some cp else some b) none).map (·.2)
 
 /-- The **signature** of a `log` argument: the positions of the `exp`/`log` subterms inside it.
-Log groups form only within one signature, read in `Lvl` of that signature's size (v2: reading
+Log groups form only within one signature, read in `Lvl` of that signature's size. A group can
+be missed (the list is ordered, an `exp` rewrite inside changes it, `powRatio`'s search is
+bounded); that costs a report, never a wrong answer (v3, re-review L-1) (v2: reading
 all `log` arguments over every inner `exp`/`log` subterm took 363 s on `log(eˣ) + exp(log x) +
 log(log x)`, `ratOf` at `Lvl 2` about 4 s per call). -/
 def logSig (sub : List Expr) (a : Expr) : List ℕ :=
@@ -1290,7 +1398,9 @@ def logSig (sub : List Expr) (a : Expr) : List ℕ :=
     | .exp _ | .log _ => true
     | _ => false).map (posOf sub))
 
-/-- **D7, the base-generator-first order.** **Exp groups:** read every `exp` argument freely
+/-- **D7, the base-generator-first order. A provenance body (v3, re-review M-2; signed off with
+`decide` and `build`):** its correctness is not needed for soundness (every certificate the
+checker accepts gives a true answer), only for *which* true answer `integrateExpr` gives. **Exp groups:** read every `exp` argument freely
 (`freeVal`, over `elPos`); the `exp` subterms whose free arguments differ by a nonzero rational
 factor. **Log groups** (v2, review L-5): the `log` subterms with the same signature (`logSig`)
 whose free arguments, read over that signature, are related by `vᵇ = κ·uᵃ` (`κ ∈ ℚ`,
@@ -1331,7 +1441,7 @@ inductive BuildOut where
   | failed (msg : String)
   deriving Repr
 
-/-- **D7.** The witness at one position, or a report (structure-theorem witnesses, ADR 0006:
+/-- **D7, a provenance body (v3, re-review M-2).** The witness at one position, or a report (structure-theorem witnesses, ADR 0006:
 `spanQ` on the step targets; `N = denL r`, `kⱼ = N·rⱼ`; `q`, `κ` read off with `ratOf`). -/
 def decide (sub : List Expr) (s : St) (p : ℕ) : Except (Option Report) Ann := do
   let some node := sub[p]? | throw none
@@ -1371,7 +1481,7 @@ def decide (sub : List Expr) (s : St) (p : ℕ) : Except (Option Report) Ann := 
           else if N = 1 then pure (.rw 1 k) else throw (some (.logRoot N k))
   | _ => pure .plain
 
-/-- **D7.** The builder: visit in `visitOrder`, decide each witness, advance with the checker's
+/-- **D7, a provenance body (v3, re-review M-2).** The builder: visit in `visitOrder`, decide each witness, advance with the checker's
 own step (`visitOne`), and stop at the first report. -/
 def build (e : Expr) (baseFirst : Bool := true) : BuildOut :=
   let sub := e.subterms
@@ -1459,8 +1569,11 @@ theorem repOf_sound [CharZero L] (e : Expr) (c : RepCert) (o : RepOut) (h : repO
       ∃ φ : Lvl o.n →+* L, IsRep e.subterms o.T o.vals S X φ ∧ φ o.top = e.eval S X := by
   sorry
 
-/-- **R-undefined.** A checked `undefined` report: `e` is defined in **no** exp/log structure
-(of characteristic 0, with `X′ = 1`). -/
+/-- **R-undefined.** A checked report of kind `undefined`: `e` is defined in **no** exp/log
+structure (of characteristic 0, with `X′ = 1`). **Extended in v3**: the kind is `undefined` for an
+`undefined` claim (a zero argument) **and** for a `logConst` claim with `κ = −1` (re-review M-1;
+proof route: `IsRep` on the visited prefix puts `uᴺ` and `∏ρᵏ` in `P`, so `div_mem_P` would put
+`−1` in `P`, against `neg_one_not_mem_P`). -/
 theorem report_undefined [CharZero L] (e : Expr) (w : ReportCert) (o : ReportOut)
     (h : checkReport e w = .ok o) (hk : o.kind = .undefined) (S : ExpLog L) (X : L)
     (hX : X′ = 1) : ¬ e.Defined S X := by
@@ -1474,6 +1587,22 @@ theorem report_sound [CharZero L] (e : Expr) (w : ReportCert) (o : ReportOut)
     (h : checkReport e w = .ok o) : IsRegularTower o.T ∧
     ∀ (S : ExpLog L) (X : L), X′ = 1 → e.Defined S X → o.Holds e w.rep S X := by
   sorry
+
+/-- `log u + log(−u)` is defined in no structure (characteristic 0; re-review, `Neg1.lean`). -/
+theorem log_add_log_neg_undefined [CharZero L] (S : ExpLog L) (u : Expr) (X : L) :
+    ¬ (Expr.add (.log u) (.log (.neg u))).Defined S X := by
+  rintro ⟨⟨_, hu⟩, ⟨_, hnu⟩⟩
+  simp only [Expr.eval] at hu hnu
+  have := S.div_mem_P hnu hu
+  rw [neg_div, div_self (S.P_ne_zero _ hu)] at this
+  exact S.neg_one_not_mem_P this
+
+/-- `log(−1)` is defined in no structure (characteristic 0; re-review, `Neg1.lean`). -/
+theorem log_neg_one_undefined [CharZero L] (S : ExpLog L) (X : L) :
+    ¬ (Expr.log (.rat (-1))).Defined S X := by
+  rintro ⟨_, h⟩
+  simp only [Expr.eval, Rat.cast_neg, Rat.cast_one] at h
+  exact S.neg_one_not_mem_P h
 
 /-- The new constant is not `0`, and differs from every constant whose `E` is `1`: `κ ≠ 1`, so
 `c ≠ 0` (`E 0 = 1`). (Corollary of R; for the record.) -/
@@ -1601,6 +1730,87 @@ theorem logTwo_not_forced :
 
 end Statements
 
+section NegTwo
+
+variable {L : Type} [Field L] [Differential L] [CharZero L]
+
+omit [Differential L] in
+theorem intCast_inj_L {n m : ℤ} (h : (n : L) = (m : L)) : n = m := Int.cast_injective h
+
+omit [Differential L] in
+theorem negTwo_zpow_inj {n m : ℤ} (h : ((-2 : L)) ^ n = (-2 : L) ^ m) : n = m := by
+  have h' : (((-2 : ℚ) ^ n : ℚ) : L) = (((-2 : ℚ) ^ m : ℚ) : L) := by push_cast; exact h
+  have hq := Rat.cast_injective h'
+  have hsq : ((4 : ℚ)) ^ n = (4 : ℚ) ^ m := by
+    have h4 : (4 : ℚ) = (-2) ^ (2 : ℤ) := by norm_num
+    rw [h4, ← zpow_mul, ← zpow_mul, mul_comm, zpow_mul, hq, ← zpow_mul, mul_comm]
+  exact zpow_right_injective₀ (by norm_num : (0 : ℚ) < 4) (by norm_num) hsq
+
+open Classical in
+/-- An exp/log structure with `−2 ∈ P`: `A = ℤ` (as constants), `E n = (−2)ⁿ` (v3). -/
+noncomputable def negTwo : ExpLog L where
+  A := AddSubgroup.zmultiples 1
+  P := Set.range fun n : ℤ => (-2 : L) ^ n
+  E := fun a => if h : ∃ n : ℤ, a = n then (-2 : L) ^ h.choose else 1
+  Lg := fun p => if h : ∃ n : ℤ, p = (-2 : L) ^ n then (h.choose : L) else 0
+  P_ne_zero := by
+    rintro p ⟨n, rfl⟩; exact zpow_ne_zero _ (by norm_num)
+  E_mem := by
+    rintro a ⟨n, rfl⟩
+    have h : ∃ k : ℤ, n • (1 : L) = k := ⟨n, by simp⟩
+    simp only [dif_pos h]; exact ⟨_, rfl⟩
+  Lg_mem := by
+    rintro p ⟨n, rfl⟩
+    have h : ∃ k : ℤ, (-2 : L) ^ n = (-2 : L) ^ k := ⟨n, rfl⟩
+    simp only [dif_pos h]; exact ⟨h.choose, by simp⟩
+  E_add := by
+    rintro a ⟨n, rfl⟩ b ⟨m, rfl⟩
+    have ha : ∃ k : ℤ, n • (1 : L) = k := ⟨n, by simp⟩
+    have hb : ∃ k : ℤ, m • (1 : L) = k := ⟨m, by simp⟩
+    have hab : ∃ k : ℤ, n • (1 : L) + m • (1 : L) = k := ⟨n + m, by simp⟩
+    simp only [dif_pos ha, dif_pos hb, dif_pos hab]
+    have e1 : ha.choose = n := intCast_inj_L (by rw [← ha.choose_spec]; simp)
+    have e2 : hb.choose = m := intCast_inj_L (by rw [← hb.choose_spec]; simp)
+    have e3 : hab.choose = n + m := intCast_inj_L (by rw [← hab.choose_spec]; simp)
+    rw [e1, e2, e3, zpow_add₀ (by norm_num)]
+  E_Lg := by
+    rintro p ⟨n, rfl⟩
+    have h : ∃ k : ℤ, (-2 : L) ^ n = (-2 : L) ^ k := ⟨n, rfl⟩
+    have e : h.choose = n := (negTwo_zpow_inj h.choose_spec).symm
+    have h2 : ∃ k : ℤ, ((h.choose : ℤ) : L) = k := ⟨h.choose, rfl⟩
+    simp only [dif_pos h, dif_pos h2]
+    rw [← intCast_inj_L h2.choose_spec, e]
+  Lg_E := by
+    rintro a ⟨n, rfl⟩
+    have ha : ∃ k : ℤ, n • (1 : L) = k := ⟨n, by simp⟩
+    have e1 : ha.choose = n := intCast_inj_L (by rw [← ha.choose_spec]; simp)
+    simp only [dif_pos ha]
+    have h : ∃ k : ℤ, (-2 : L) ^ ha.choose = (-2 : L) ^ k := ⟨_, rfl⟩
+    simp only [dif_pos h]
+    rw [← negTwo_zpow_inj h.choose_spec, e1]; simp
+  deriv_E := by
+    rintro a ⟨n, rfl⟩
+    have ha : ∃ k : ℤ, n • (1 : L) = k := ⟨n, by simp⟩
+    simp only [dif_pos ha]
+    have hc : ((-2 : L) ^ ha.choose) = (((-2 : ℚ) ^ ha.choose : ℚ) : L) := by push_cast; rfl
+    have h1 : ((((-2 : ℚ) ^ ha.choose : ℚ) : L))′ = 0 := Risch.derivation_ratCast _ _
+    have h2 : (n • (1 : L))′ = 0 := by
+      have hn : n • (1 : L) = ((n : ℚ) : L) := by simp
+      rw [hn]; exact Risch.derivation_ratCast _ _
+    rw [h2, zero_mul, hc, h1]
+
+end NegTwo
+
+/-- **The `undefined` rule cannot cover every `κ < 0`** (v3; the brief's wording was "`κ < 0` and
+`N = 1`"): `log(−2)` is defined in an exp/log structure on `ℚ(x)` with `X′ = 1` (`negTwo`:
+`A = ℤ`, `E n = (−2)ⁿ`; `E` need not be continuous). So a `logConst` report with `κ = −2` claims a
+relation that can hold, and only `κ = −1` is `undefined` (`neg_one_not_mem_P`). -/
+theorem logNegTwo_defined :
+    letI : Differential (Lvl 0) := ⟨(Tower.base : Tower 0).D⟩
+    ∃ S : ExpLog (Lvl 0), (Lvl.x 0)′ = 1 ∧ (Expr.log (.rat (-2))).Defined S (Lvl.x 0) := by
+  let _ : Differential (Lvl 0) := ⟨(Tower.base : Tower 0).D⟩
+  exact ⟨negTwo, Tower.D_base_x, trivial, ⟨1, by simp [Expr.eval]⟩⟩
+
 end Risch.Build
 ````
 
@@ -1610,7 +1820,7 @@ end Risch.Build
 import Draft
 
 /-!
-# ADR 0008 draft v2: sanity tests and checklist controls (evaluated, `#guard`)
+# ADR 0008 draft v3: sanity tests and checklist controls (evaluated, `#guard`)
 
 `shape e` runs the builder and then the checker on its output (no `risch`): `ok n=…` (a checked
 representation over a regular tower of `n` steps), `report …` (a checked report and its computed
@@ -1694,7 +1904,10 @@ def shape (e : Expr) (baseFirst : Bool := true) : String :=
 
 #guard shape (Lg X + Lg (2 * X)) == "report logConst at 4"   -- log 2
 #guard shape (Lg 2) == "report logConst at 1"
-#guard shape (Lg X + Lg (-X)) == "report logConst at 3"      -- κ = −1
+#guard shape (Lg X + Lg (-X)) == "report undefined at 3"     -- κ = −1: −1 ∉ P (v3; v2: logConst)
+#guard shape (Lg (-1)) == "report undefined at 2"             -- log(−1) (v3)
+#guard shape (Lg X + Lg (-(2 * X))) == "report logConst at 5"  -- κ = −2: can be defined (`logNegTwo_defined`)
+#guard shape (Lg (-2)) == "report logConst at 2"
 #guard shape (E X + E (X + 1)) == "report expConst at 4"     -- e
 #guard shape (E 1) == "report expConst at 1"
 #guard shape (E X + E (q (1/2) * X + 1)) == "report expConst at 6"
@@ -1709,8 +1922,9 @@ def shape (e : Expr) (baseFirst : Bool := true) : String :=
 #guard shape (E (Lg (sub X X))) == "report undefined at 3"
 -- the sign conflict: log(−(x+1)) and log(x+1) over log((x+1)²); with N = 2 log rewrites this
 -- would check while being defined nowhere. v2's log groups visit log(x+1) first, so log(−(x+1))
--- gives κ = −1 (a new constant); v1's order (the control) gives the log pair.
-#guard shape (Lg ((X + 1) * (X + 1)) + Lg (X + 1) + Lg (-(X + 1))) == "report logConst at 8"
+-- gives κ = −1, which v3 reports as `undefined` (v2: `logConst`); v1's order (the control) gives
+-- the log pair.
+#guard shape (Lg ((X + 1) * (X + 1)) + Lg (X + 1) + Lg (-(X + 1))) == "report undefined at 8"
 #guard shape (Lg ((X + 1) * (X + 1)) + Lg (X + 1) + Lg (-(X + 1))) (baseFirst := false)
   == "report logPair at 5"
 
@@ -1871,7 +2085,9 @@ def probes : List Expr :=
    Lg (pw X 3) + Lg (pw X 2) + Lg X, Lg (pw X 2) + Lg (pw X 3), E (X * X) * E (-(X * X)),
    Lg (E X * X) + Lg X, E 1 + 0, Lg (-1), Lg (pw (Lg X) 2) + Lg (Lg X),
    E (sub (Lg (X + 1)) (Lg X)), E (Lg X) * E (-(Lg X)), Lg 2 + E 1 + E 2]
-#guard probes.all fun e => let r := shape e; !(r.startsWith "failed" || r.startsWith "rejected")
+-- one guard; on failure it shows which probes failed (v3, re-review N-2)
+#guard (probes.filterMap fun e => let r := shape e
+  if r.startsWith "failed" || r.startsWith "rejected" then some (reprStr e, r) else none) == []
 
 /-! ## Conditions (M-1): every `exp` argument is listed, not only `log` arguments -/
 
@@ -1905,7 +2121,7 @@ end T
 import Draft
 
 /-!
-# ADR 0008 draft v2: the end-to-end path test (evaluated, `#guard`)
+# ADR 0008 draft v3: the end-to-end path test (evaluated, `#guard`)
 
 Every stage is computed, none supplied: the free reading and the base-first order, the builder's
 structure-theorem witnesses (`spanQ`, `denL`, `ratOf`), the checker (`repOf`: values, identities,

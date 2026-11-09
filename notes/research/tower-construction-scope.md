@@ -199,7 +199,7 @@ exp(b)ᴺ = e^q · ∏ ρⱼ^{kⱼ}
 | `log u`, span `none` | — | **new generator** | `log(x+1)` over `log x` |
 | `log u` | `κ = 1` (any `N`) | **rewrite in ℚ**: `log u = Σ rⱼθⱼ` (rational `rⱼ` are fine) | `log(x²)` over `log x` is `2t₁`; `log(x+1)` over `log((x+1)²)` is `t₁/2`; `log(eˣ)` is `x`; `log 1` is `0` |
 | `log u` | `κ ∈ ℚ₊, κ ≠ 1` | **new constant `log κ`** | `log(2x)` over `log x`; `log 2`; `2ˣ = exp(x·log 2)`; `log(2eˣ)` over `eˣ` |
-| `log u` | `κ < 0` | **new constant `log κ`**; no real interval makes all log arguments positive; over ℂ it is `iπ + log abs(κ)` | `log(−x)` over `log x` |
+| `log u` | `κ < 0` | **new constant `log κ`**; no real interval makes all log arguments positive; over ℂ it is `iπ + log abs(κ)` (a statement about ℂ's branch, not about an `ExpLog` model: no structure has `−1 ∈ P`, so ADR 0008 v3 reports `κ = −1` as `undefined`; §6, the 2026-11-09 correction) | `log(−x)` over `log x` |
 | `exp b`, span `none` | — | **new generator** | `e^{x+1}` (alone); `e^{x·log x}` (`xˣ`) |
 | `exp b` | `q = 0`, `N = 1` | **rewrite in ℚ**: `exp b = ∏ρⱼ^{kⱼ}` | `e^{2x}` over `eˣ` is `t₁²`; `e^{x+x²}` over `eˣ, e^{x²}`; `exp(log x)` is `x`; `exp(2 log x)` is `x²`; `exp 0` is `1` |
 | `exp b` | `q = 0`, `N > 1`, `N` divides every log-step `kⱼ` | **rescale, rewrite in ℚ**: replace each exp generator `exp(bⱼ)` with `N ∤ kⱼ` by `exp(bⱼ/m)` (`m = N/gcd(N,kⱼ)`); `exp(bⱼ) = exp(bⱼ/m)ᵐ` | `e^{x/2}` over `eˣ`: tower `e^{x/2}`, `eˣ = t₁²`; `e^{(x+x²)/2}` over `eˣ, e^{x²}` |
@@ -739,9 +739,18 @@ ADR 0008 would start from it, with these decisions:
      (the lead's decision 6 itself is unchanged):
      - **number-field and trigonometric constants may need no meaning beyond `ExpLog`**: with
        `i` among the constants, `sin`/`cos` are `(E(ix) − E(−ix))/2i` etc. in the complex model
-       (`ix ∈ A` when `z₀ = 0`). In that model `−1 ∉ P` (elements of `P` are positive at
-       `z₀`), so `log(−1)` stays undefined and `κ < 0` stays a report; a meaning with
-       `log(−1) = iπ` would need a different `A`;
+       (`ix ∈ A` when `z₀ = 0`). In that model `−1 ∉ P`, so `log(−1)` stays undefined;
+     - **`log(−1) = iπ` is outside every exp/log structure, whatever `A` is** (corrected
+       2026-11-09 by the ADR 0008 re-review, M-1; this bullet first said "a meaning with
+       `log(−1) = iπ` would need a different `A`"). In characteristic 0 no `ExpLog` has
+       `−1 ∈ P`: with `c = Lg(−1)`, `E(2c) = 1` gives `2c = Lg 1 = 0`, so `c = 0` and
+       `−1 = E 0 = 1` (ADR 0008 v3, `ExpLog.neg_one_not_mem_P`, machine-checked). Getting `iπ`
+       needs a different treatment: dropping `Lg (E a) = a` (over ℂ, `exp` is not injective),
+       i.e. a meaning beyond `ExpLog`. **This matters for the constants scoping:** `log` of a
+       negative number, and `i` obtained as `exp(iπ/2)`, cannot come from the logarithm of an
+       `ExpLog`. (Other negative constants are not excluded: a structure with `E 1 = −2` puts
+       `−2` in `P`, `logNegTwo_defined`; `E` need not be continuous.) In ADR 0008, `κ = −1`
+       reports are `undefined`; other `κ < 0` stay `logConst`;
      - **the end-to-end theorem's `IsAlgClosed C` applies directly** in the complex model (its
        constants are `ℂ`), after restricting to the subfield the expression generates (the
        restriction of an `ExpLog` to a subfield is generic: `A' = {a ∈ A ∩ L' : E a ∈ L'}`,
