@@ -4,8 +4,9 @@ import Risch.G0.Param
 # G0-Q: the source (ADR 0009, stage S2b: G11, G12)
 
 * **G11** `toT_sound` (the meaning lemma): a source expression written in `t` (`toT`) is, in every
-  realization, the source expression evaluated in `x`, `y` and the generators. Induction on the
-  expression: `x` and `y` by G1, `gen i` by `genVal`, the field operations since `ρ` is a ring hom;
+  realization, the source expression evaluated in `x`, `y` and the generators. Its core,
+  `toT_eval`, holds for any ring hom: induction on the expression, `x` and `y` by hypothesis
+  (G1 in a realization), `gen i` by `genVal`, the field operations since `ρ` is a ring hom;
   `toT` refuses to invert `0`, so the inverses agree.
 * **G12** `checkSrc_sound`: with both checks, the stored integrand and each stored step argument
   are their source counterparts, evaluated in `x` and `y`.
@@ -28,19 +29,17 @@ lemma genAt_eq_some {m i : ℕ} {v : Lvl m} (h : genAt m i = some v) {L : Type u
   split_ifs at h ⊢ with hi
   cases h; rfl
 
-set_option linter.unusedSectionVars false in
-/-- **G11** (ADR 0009, signed off; the meaning lemma). With a checked certificate, a source
-expression written in `t` is, in every realization, the source expression evaluated in `x` and
-`y`. -/
-theorem toT_sound {inp : G0Input} {c : ParamCert} (hc : checkParam inp c = true)
-    (R : OrigRealization inp C L) {e : XYExpr} {v : Lvl inp.m} (he : toT c inp.m e = some v) :
-    R.ρ v = R.srcVal e := by
-  obtain ⟨hX, hY, -⟩ := checkParam_sound hc R
+/-- **The core of G11**, for any ring hom: if `x` and `y` are `ρ(X(t))` and `ρ(Y(t))`, a source
+expression written in `t` maps to the source expression evaluated in `x`, `y` and the
+generators. -/
+theorem toT_eval {c : ParamCert} {m : ℕ} {L : Type u} [Field L] (ρ : Lvl m →+* L) {x y : L}
+    (hX : x = ρ (from0 m c.X)) (hY : y = ρ (from0 m c.Y)) {e : XYExpr} {v : Lvl m}
+    (he : toT c m e = some v) : ρ v = e.eval x y (genVal ρ) := by
   induction e generalizing v with
   | x => cases he; exact hX.symm
   | y => cases he; exact hY.symm
-  | gen i => exact genAt_eq_some he R.ρ
-  | rat q => cases he; simp [OrigRealization.srcVal, XYExpr.eval]
+  | gen i => exact genAt_eq_some he ρ
+  | rat q => cases he; simp [XYExpr.eval]
   | add a b iha ihb =>
     simp only [toT, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
       Option.some.injEq] at he
@@ -67,6 +66,16 @@ theorem toT_sound {inp : G0Input} {c : ParamCert} (hc : checkParam inp c = true)
       Option.some.injEq] at he
     obtain ⟨va, ha, rfl⟩ := he
     rw [map_pow, iha ha]; rfl
+
+set_option linter.unusedSectionVars false in
+/-- **G11** (ADR 0009, signed off; the meaning lemma). With a checked certificate, a source
+expression written in `t` is, in every realization, the source expression evaluated in `x` and
+`y`. -/
+theorem toT_sound {inp : G0Input} {c : ParamCert} (hc : checkParam inp c = true)
+    (R : OrigRealization inp C L) {e : XYExpr} {v : Lvl inp.m} (he : toT c inp.m e = some v) :
+    R.ρ v = R.srcVal e := by
+  obtain ⟨hX, hY, -⟩ := checkParam_sound hc R
+  exact toT_eval R.ρ hX hY he
 
 /-- A check over `(l.zip l').zipIdx` that reads only the pair applies to the entries of `l` and
 `l'` at the same index. -/
