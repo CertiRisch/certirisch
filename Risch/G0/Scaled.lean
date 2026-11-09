@@ -66,4 +66,96 @@ noncomputable instance instAlgebra {C : Type u} [Field C] [Field L] [Algebra C L
 
 end Scaled
 
+/-! ## Transport of elementary towers along a ring isomorphism with a scaled derivation -/
+
+section Transport
+
+variable {F F' M M' : Type*} [Field F] [Field F'] [Field M] [Field M'] [Algebra F M]
+  [Algebra F' M'] (eF : F ≃+* F') (eM : M ≃+* M')
+  (hcomm : ∀ a : F, eM (algebraMap F M a) = algebraMap F' M' (eF a))
+
+include hcomm in
+/-- `adjoin` commutes with the isomorphism. -/
+lemma adjoin_image (S : Set M) :
+    ((IntermediateField.adjoin F' (eM '' S) : IntermediateField F' M') : Set M') =
+      eM '' (IntermediateField.adjoin F S : Set M) := by
+  have h1 : (IntermediateField.adjoin F S).toSubfield.map eM.toRingHom =
+      (IntermediateField.adjoin F' (eM '' S)).toSubfield := by
+    rw [IntermediateField.adjoin_toSubfield, IntermediateField.adjoin_toSubfield,
+      RingHom.map_field_closure, Set.image_union]
+    congr 2
+    ext z
+    simp only [Set.mem_image, Set.mem_range, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+    constructor
+    · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
+      exact ⟨eF a, (hcomm a).symm⟩
+    · rintro ⟨b, rfl⟩
+      exact ⟨_, ⟨eF.symm b, rfl⟩, by rw [hcomm, RingEquiv.apply_symm_apply]⟩
+  have h2 := congrArg (fun K : Subfield M' => (K : Set M')) h1
+  simp only [Subfield.coe_map] at h2
+  exact h2.symm
+
+variable [Differential M] [Differential M'] (w : M) (hw : w ≠ 0)
+  (hD : ∀ z : M, eM (w * z′) = (eM z)′)
+
+include hcomm hD in
+/-- One `IsElementaryOver` step, transported. -/
+lemma IsElementaryOver.transport (S : Set M) {t : M}
+    (ht : IsElementaryOver (IntermediateField.adjoin F S) t) :
+    IsElementaryOver (IntermediateField.adjoin F' (eM '' S)) (eM t) := by
+  have hset := adjoin_image eF eM hcomm S
+  -- the restriction of `eM`
+  have hmem : ∀ k : IntermediateField.adjoin F S,
+      eM k ∈ (IntermediateField.adjoin F' (eM '' S) : Set M') := by
+    intro k; rw [hset]; exact ⟨k, k.2, rfl⟩
+  let φ : IntermediateField.adjoin F S →+* IntermediateField.adjoin F' (eM '' S) :=
+    { toFun := fun k => ⟨eM k, hmem k⟩
+      map_one' := by ext; simp
+      map_mul' := fun a b => by ext; simp
+      map_zero' := by ext; simp
+      map_add' := fun a b => by ext; simp }
+  have hφ : ∀ k, ((φ k : IntermediateField.adjoin F' (eM '' S)) : M') = eM k := fun _ => rfl
+  have hlog : ∀ z : M, eM (w * Differential.logDeriv z) = Differential.logDeriv (eM z) := by
+    intro z
+    simp only [Differential.logDeriv, ← hD, map_mul, map_div₀]
+    ring
+  rcases ht with halg | ⟨u, hu, htu⟩ | ⟨ht0, u, htu⟩
+  · left
+    obtain ⟨p, hp, hpt⟩ := halg
+    refine ⟨p.map φ, (Polynomial.map_ne_zero_iff φ.injective).mpr hp, ?_⟩
+    rw [Polynomial.aeval_def, Polynomial.eval₂_map] at *
+    have : (algebraMap (IntermediateField.adjoin F' (eM '' S)) M').comp φ =
+        eM.toRingHom.comp (algebraMap (IntermediateField.adjoin F S) M) := by
+      ext k; rfl
+    rw [this, show eM t = eM.toRingHom t from rfl, ← Polynomial.hom_eval₂, hpt, map_zero]
+  · right; left
+    refine ⟨φ u, fun h => hu ?_, ?_⟩
+    · have := congrArg (fun k : IntermediateField.adjoin F' (eM '' S) => (k : M')) h
+      simp only [hφ, ZeroMemClass.coe_zero, map_eq_zero_iff _ eM.injective] at this
+      exact Subtype.ext this
+    · rw [hφ, ← hlog, ← hD, htu]
+  · right; right
+    refine ⟨(map_ne_zero_iff _ eM.injective).mpr ht0, φ u, ?_⟩
+    rw [hφ, ← hlog, htu, hD]
+
+include hcomm hD in
+/-- An elementary tower, transported. -/
+def ElementaryTower.transport (E : ElementaryTower F M) : ElementaryTower F' M' where
+  n := E.n
+  gen := fun i => eM (E.gen i)
+  elementary := fun i => by
+    have := IsElementaryOver.transport eF eM hcomm w hD (E.gen '' Set.Iio i) (E.elementary i)
+    rwa [← Set.image_comp] at this
+  top := by
+    have h := adjoin_image eF eM hcomm (Set.range E.gen)
+    rw [E.top] at h
+    change IntermediateField.adjoin F' (Set.range (eM ∘ E.gen)) = ⊤
+    rw [Set.range_comp]
+    apply SetLike.coe_injective
+    rw [h]
+    simp [eM.surjective.range_eq]
+
+end Transport
+
+
 end Risch.G0
