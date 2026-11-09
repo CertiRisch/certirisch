@@ -8,6 +8,8 @@ import Risch.B1.NoRoot
 import Risch.B1.Run
 import Risch.B1.Headlines
 import Risch.B1.RootComplete
+import Risch.Build.EmbedCore
+import Risch.Build.Embed
 import Risch.Certificate.Checker
 import Risch.Certificate.Kronecker
 import Risch.DifferentialAlgebra.Basic
