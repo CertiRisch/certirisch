@@ -66,6 +66,28 @@ also available publicly; see the links below the table.
 | `MILLER-DISSERTATION.pdf` | Miller, *On the Integration of Elementary Functions: Computing the Logarithmic Part*, PhD dissertation, Texas Tech University, May 2012 (advisor Lourdes Juan; ©2012 Brian L. Miller) | 49 | 412K (419062 bytes) | `8422495b126838724dd568d5cf61014486b5099d52f92dea90c79544ce06e8a0` | typeset | complete: title page, pp. ii–v and 1–43 (PDF page = printed page + 6), through the bibliography |
 | `masser-zannier-torsion-points-pells-equation-integration-in-finite-terms.pdf` | Masser & Zannier, "Torsion points, Pell's equation, and integration in elementary terms", *Acta Math.* 225 (2020) 227–312, doi:10.4310/ACTA.2020.v225.n2.a2 (©2020 Institut Mittag-Leffler; received March 4, 2018, revised June 26, 2020) | 87 | 948K (966709 bytes) | `6a83c5afeb85fc1e15ac9433621bfd61dedc393687f8431c10ec6d28c6af081c` | typeset | complete: pp. 227–313 (PDF page = printed page − 226); the first page's citation line says 227–312, but the article's references, addresses and dates run onto p. 313. Every page carries the same 44-character download identifier (twice) |
 
+Origins of the nine files added on 2026-11-09: per the lead, they were downloaded mostly
+from the publishers' sites, by the lead, on 2026-11-09; which file came from where was not
+recorded. Below, a file is attributed only where the file itself shows its source; the rest are
+marked "origin not recorded".
+
+- `Serre-GoodReductionAbelian-1968.pdf`: JSTOR (stable URL https://www.jstor.org/stable/1970722;
+  cover page and per-page stamps "Accessed: 09-11-2026", i.e. 2026-11-09).
+- `bronstein-risch-differential-equation-on-algebraic-curve.pdf`: the publisher's file (PDF
+  metadata: creator "ACM", producer "Sony Electronic Publishing Services"); consistent with the
+  ACM Digital Library, but the download itself was not recorded.
+- `hess-computing-riemann-roch-spaces-in-algebraic-function-fields.pdf`: the publisher's file
+  (first page: "Available online at http://www.idealibrary.com", Academic Press/Elsevier's
+  service; doi:10.1006/jsco.2001.0513); consistent with the publisher's site, download not recorded.
+- `davenport1986.pdf`: SIAM's file, with per-page stamps "Downloaded 12/30/12 … Redistribution
+  subject to SIAM license or copyright": first downloaded from SIAM on 2012-12-30, not on
+  2026-11-09; how the lead obtained it: origin not recorded.
+- `silverman-arithmetic-of-elliptic-curves.pdf`, `stichtenoth-algebraic-function-fields-and-codes.pdf`,
+  `van-hoeij-algorithm-computing-integral-basis-in-algebraic-function-field.pdf`,
+  `MILLER-DISSERTATION.pdf`, `masser-zannier-torsion-points-pells-equation-integration-in-finite-terms.pdf`:
+  **origin not recorded** (nothing in the files names the site they came from; Masser–Zannier's
+  pages carry a download identifier that does not name it).
+
 Flags (⚑): kept local; public copies:
 
 - **van der Put & Singer**: an authors' manuscript; the published edition is
