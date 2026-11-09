@@ -133,13 +133,23 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       record names the tree). Run `preflight.sh` yourself before calling
       the wrapper. The wrapper stops code moves only if every session that
       merges code uses it.
-    - Documentation-only changes need no record, take no lock and do not
-      use the wrapper:
+    - Documentation-only changes need no record and do not use the
+      wrapper:
       `scripts/ci_local/docs_only.sh origin/main HEAD` must print
       `docs-only`. Documentation is `notes/**`, `bibliography/**`,
       root-level `*.md` and `sources/SOURCES.md`, except files a check reads; today that is only
       `notes/lemma-map.md` (`READ_BY_CHECKS` in that script; ADRs in
       `notes/decisions/` are not read).
+    - Documentation-only merges to `main` take the gate lock too, with a
+      time limit as for everything under it: fetch, merge, run
+      `docs_only.sh` and push inside one
+      `flock ~/scratch/ci-local/lock timeout 900 <script>`. So they wait
+      for a running gate instead of moving `main` under it. Why: the
+      wrapper pushes nothing when `main` moves during the gate, even by
+      documentation only (the documentation-only re-merge was deferred),
+      so such a move forces the gate to start over (2026-11-09: ADR
+      0010's gate `3c64a91` passed, and was re-run because of a
+      documentation-only commit; lead).
     - A run takes about an hour, and only one runs at a time on this
       machine (the wrapper and the script wait on a lock). Start it in the background,
       continue with other work, and read the record at the next natural
