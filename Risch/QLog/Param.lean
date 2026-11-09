@@ -211,5 +211,41 @@ theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) (orc : ElemOrac
   rw [leadingCoeff_pm, leadingCoeff_pm] at this
   simpa [φ, neg_div] using this
 
+set_option maxHeartbeats 2000000 in
+/-- **K1-L6. logDeriv** (P11b `logDeriv3` at an exp level, S8c): `ldAlpha0`. `stripL` gives
+`α − Dz₁/z₁ = r` with `r = r₀` constant, so `r₀` has ℚ-log form in `K(t)`; it is its own value at
+`t = 0`, which has ℚ-log form in `K` (`ev0_qlog`). -/
+theorem ldAlpha0_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) (α : Lvl (n + 1))
+    (hα : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm α)
+    (α₀ : Lvl n) (h : ldAlpha0 T' b0 α = some α₀) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    IsQLogForm α₀ := by
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  have hη := OracleSpec.not_radical_of_regular_exp T' b0 hreg
+  set η₀ := T'.D b0
+  set tp : Poly (Lvl n) := CPolynomial.C η₀ * CPolynomial.X
+  unfold ldAlpha0 at h
+  split at h
+  · rename_i z₁ r hs
+    split_ifs at h with hr
+    cases h
+    obtain ⟨hz, hrz⟩ := OracleSpec.stripG_some tp (α := ofL α) hs
+    have hα' : @IsQLogForm (Frac (Lvl n)) _ ⟨Frac.derivation tp⟩ (ofL α) := hα
+    have hq : @IsQLogForm (Frac (Lvl n)) _ ⟨Frac.derivation tp⟩ (ofP r) := by
+      rw [← hrz]; exact @IsQLogForm.sub_logDeriv (Frac (Lvl n)) _ ⟨Frac.derivation tp⟩ _ _ _ hα' hz
+    letI dR : Differential (RatFunc (Lvl n)) := ⟨monomialDerivation (φk (C η₀ * X))⟩
+    have hm : IsQLogForm (Frac.toRF (ofP r)) :=
+      @IsQLogForm.map (Frac (Lvl n)) _ ⟨Frac.derivation tp⟩ _ _ _ Frac.toRFHom
+        (fun y => toRF_derivX η₀ y) _ hq
+    have hrC : CPolynomial.toPoly r = C (r.coeff 0) := by
+      have hd : (CPolynomial.toPoly r).natDegree = 0 := by
+        rw [← CPolynomial.natDegree_toPoly]; exact not_not.mp hr
+      rw [Polynomial.eq_C_of_natDegree_eq_zero hd, CPolynomial.coeff_toPoly]
+    rw [toRF_ofP, hrC] at hm
+    obtain ⟨h0, hv⟩ := ev0_const (r.coeff 0)
+    have := ev0_qlog η₀ hη (IsQLogForm.deriv b0) _ hm h0
+    rwa [hv] at this
+  · cases h
+
 end L4
 end Risch.QLog
