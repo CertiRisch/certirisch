@@ -12,6 +12,9 @@ import Risch.Build.EmbedCore
 import Risch.Build.Embed
 import Risch.Build.Expr
 import Risch.Build.Model
+import Risch.Build.Check
+import Risch.Build.Builder
+import Risch.Build.Integrate
 import Risch.Certificate.Checker
 import Risch.Certificate.Kronecker
 import Risch.DifferentialAlgebra.Basic

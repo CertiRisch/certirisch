@@ -527,6 +527,28 @@ is the model's value of its subterm, lands with the checker. 942 library lines a
 central guess of 600 (high 1,500). `e2eModel` is S6's, outside this build's scope (S1, S2, S4,
 S5).
 
+**S2 status (2026-11-09): proofs and tests done; stopped at T2, not merged.**
+`Risch/Build/Check.lean` (827 lines: D3–D6 moved unchanged, checked by substring against
+Appendix A; the walk induction; **`towerModel`, proved**, the item moved from S1),
+`Risch/Build/Builder.lean` (204 lines, D7 unchanged) and `Risch/Build/Integrate.lean` (63 lines,
+D8): 1,094 library lines against S2's central guess of 400 (high 1,000), most of it the draft's
+executable text and `towerModel`'s proof. Standard axioms only. Tests: Appendix B split in three
+(`Test/BuildShapes.lean`, `Test/BuildForgeries.lean`, `Test/BuildTotality.lean`) and Appendix C as
+`Test/BuildPath.lean`, guards unchanged; measured alone under the lock (`lake env lean`, 3.3 GB
+peak each): 81 s, 5 s, 154 s, 44 s; BUDGET entries 180, 60, 330, 90 s. No single totality probe
+passes 120 s (the slowest visible one 16 s; the file's whole run is 154 s).
+**The cost run (T2)**: `lake exe expcorpus adr8` (native) on the 169 + 87 expressions
+`notes/research/adr8-exprs.py` emits from `corpus/explog.json` and the excluded entries (4 + 37
+skipped: functions other than exp/log), 300 s per entry: 166 `ok`, 89 checked reports, 1 timeout
+(`S-issue23948`, a large rational function; the phase that ran out is not known). **T2 fires**:
+`repOf` takes more than 10× `checkTower` on 123 of the 255 checked entries (`checkTower` floored
+at 1 ms); 53 of them take at least 100 ms, and one more than 1 s: `S-hexp-logx2`, `repOf` 10,319 ms
+against `checkTower` 4 ms (level 2, a large polynomial times logs). On the level-3 entries the
+ratio is about 4× (`H-unknown-T4b`: 9,272 against 2,486 ms). The draft builder also passes T2b's
+60 s on five excluded entries (`R-log-457` 200 s, `R-exp-1142` 83 s, `R-exp-1054` 81 s,
+`R-exp-1239` 56 s, `R-exp-1234` 55 s; all `rootOverLog` reports); T2b is S5's trigger, for S5's
+builder. Raw output: `~/scratch/adr8/cost/*_t2.jsonl`. Waiting on the lead.
+
 **Stop triggers** (the note's, with T1 sharpened and T7 new):
 - **T0.** No Lean code in the library before the S0 sign-off.
 - **T1, the embedding timebox** (above).

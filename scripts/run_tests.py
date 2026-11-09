@@ -82,6 +82,11 @@ BUDGET = {
     "Test/B1PathTestB.lean": 570,            # the path test, rischB (283 s)
     "Test/StructureCheckLift.lean": 510,     # ADR 0006 control: relNotRat on T_lift's witness (246 s)
     "Test/StructureCheckAbove.lean": 480,    # ADR 0006 control (item 2): relNotRat above T_logx2 (236 s)
+    # ADR 0008 S2 (re-review N-3): 2x the time measured alone under the lock, 2026-11-09
+    "Test/BuildShapes.lean": 180,            # the builder's shapes, changed expectations (81 s)
+    "Test/BuildForgeries.lean": 60,          # forged certificates against the checker (5 s)
+    "Test/BuildTotality.lean": 330,          # totality probes, incl. Lvl 3 towers (154 s)
+    "Test/BuildPath.lean": 90,               # Appendix C: the path test, build then risch (44 s)
 }
 assert not set(TIMED) & set(BUDGET)
 

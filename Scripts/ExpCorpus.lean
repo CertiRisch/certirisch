@@ -15,6 +15,13 @@ Expressions are JSON trees: a string is a rational (`"3"`, `"-1/2"`), `"x"`, or 
 `["*", a, b, …]`, `["-", a, b]`, `["neg", a]`, `["/", a, b]` or `["^", a, k]` with an integer `k`.
 A tower is a list of steps `["exp", e]` or `["log", e]`, each `e` at the level below.
 
+`lake exe expcorpus adr8 FILE ID` (ADR 0008's cost runs, T2 and T2b) reads an entry with an
+expression `"expr"` (`notes/research/adr8-exprs.py` emits them): a string is a rational or `"x"`;
+an array is `["+", a, b, …]`, `["*", a, b, …]`, `["neg", a]`, `["inv", a]`, `["^", a, k]`,
+`["exp", a]` or `["log", a]`. It runs ADR 0008's builder (`build`), then the checker on its
+output (`repOf` or `checkReport`), then `checkTower` on the checked tower, and prints one JSON line
+with the outcome and the three times in milliseconds.
+
 This executable is **not** verified code and has no time limit of its own; the driver
 `scripts/run_expcorpus.py` applies limits. An `integral` answer carries the proof that its
 certificate passes `checkTowerIntegral` (the `integral` constructor), so it is checked.
@@ -133,6 +140,78 @@ def resultJson {n : ℕ} {T : Tower n} {f : Lvl n} (id : String) : RischResult T
         ("site", showSite q.site), ("bound", toString q.bound),
         ("alpha", showLvl q.j q.α)]).toArray)]
 
+/-! ## ADR 0008's cost runs -/
+
+/-- An expression from its JSON tree. -/
+partial def parseExpr (j : Json) : Except String Risch.Build.Expr := do
+  match j with
+  | .str "x" => pure .x
+  | .str s => match parseRat s with
+    | some q => pure (.rat q)
+    | none => throw s!"bad atom {s}"
+  | .arr a =>
+    let some (Json.str op) := a[0]? | throw "bad node"
+    let args := a.toList.drop 1
+    match op, args with
+    | "+", x :: xs => do
+        let x ← parseExpr x
+        xs.foldlM (fun acc y => do pure (.add acc (← parseExpr y))) x
+    | "*", x :: xs => do
+        let x ← parseExpr x
+        xs.foldlM (fun acc y => do pure (.mul acc (← parseExpr y))) x
+    | "neg", [x] => do pure (.neg (← parseExpr x))
+    | "inv", [x] => do pure (.inv (← parseExpr x))
+    | "^", [x, .num k] => do
+        let some k := k.toString.toInt? | throw "bad exponent"
+        pure (.zpow (← parseExpr x) k)
+    | "exp", [x] => do pure (.exp (← parseExpr x))
+    | "log", [x] => do pure (.log (← parseExpr x))
+    | _, _ => throw s!"bad node {op}"
+  | _ => throw "bad expression"
+
+/-- Run `f ()` and time it (nanoseconds). -/
+def timeIt {α : Type} (f : Unit → α) : IO (α × Nat) := do
+  let t0 ← IO.monoNanosNow
+  let r ← IO.lazyPure f
+  let t1 ← IO.monoNanosNow
+  return (r, t1 - t0)
+
+def kindStr : Risch.Build.ReportKind → String
+  | .undefined => "undefined" | .logConst => "logConst" | .expConst => "expConst"
+  | .rootOverLog => "rootOverLog" | .expPair => "expPair" | .logPair => "logPair"
+
+def towerMs {n : ℕ} (T : Tower n) : IO Nat := do
+  let (c, t) ← timeIt fun _ => checkTower T
+  let _ := match c with | .regular => 0 | _ => 1
+  return t / 1000000
+
+/-- Build, check and time one expression. -/
+def runAdr8 (id : String) (e : Risch.Build.Expr) : IO Json := do
+  let (b, tb) ← timeIt fun _ => Risch.Build.build e
+  let ms (t : Nat) : Json := (t / 1000000 : Nat)
+  match b with
+  | .failed m => return Json.mkObj [("id", id), ("outcome", "failed"), ("msg", m),
+      ("build_ms", ms tb)]
+  | .rep c =>
+    let (r, tc) ← timeIt fun _ => Risch.Build.repOf e c
+    match r with
+    | .ok o =>
+      let tt ← towerMs o.T
+      return Json.mkObj [("id", id), ("outcome", "ok"), ("n", (o.n : Nat)), ("build_ms", ms tb),
+        ("check_ms", ms tc), ("tower_ms", (tt : Nat))]
+    | .error m => return Json.mkObj [("id", id), ("outcome", "rejected"), ("msg", m),
+        ("build_ms", ms tb), ("check_ms", ms tc)]
+  | .report w =>
+    let (r, tc) ← timeIt fun _ => Risch.Build.checkReport e w
+    match r with
+    | .ok o =>
+      let tt ← towerMs o.T
+      return Json.mkObj [("id", id), ("outcome", "report"), ("kind", kindStr o.kind),
+        ("pos", (o.pos : Nat)), ("n", (o.n : Nat)), ("build_ms", ms tb), ("check_ms", ms tc),
+        ("tower_ms", (tt : Nat))]
+    | .error m => return Json.mkObj [("id", id), ("outcome", "rejected"), ("msg", m),
+        ("build_ms", ms tb), ("check_ms", ms tc)]
+
 end ExpCorpus
 
 open ExpCorpus in
@@ -159,4 +238,21 @@ def main (args : List String) : IO UInt32 := do
         | .ok f =>
           IO.println (resultJson id (risch T f)).compress
           return 0
-  | _ => IO.eprintln "usage: expcorpus FILE ID"; return 2
+  | ["adr8", file, id] =>
+    let txt ← IO.FS.readFile file
+    match Json.parse txt with
+    | .error e => IO.eprintln s!"cannot parse {file}: {e}"; return 2
+    | .ok js =>
+      let entries ← match js.getArr? with
+        | .ok a => pure a
+        | .error e => IO.eprintln e; return 2
+      let some en := entries.find? fun e => (e.getObjValAs? String "id").toOption == some id
+        | IO.eprintln s!"no entry {id}"; return 2
+      let some ej := (en.getObjVal? "expr").toOption
+        | IO.eprintln "no expression"; return 2
+      match parseExpr ej with
+      | .error m => IO.eprintln s!"expression: {m}"; return 2
+      | .ok e =>
+        IO.println (← runAdr8 id e).compress
+        return 0
+  | _ => IO.eprintln "usage: expcorpus FILE ID | expcorpus adr8 FILE ID"; return 2
