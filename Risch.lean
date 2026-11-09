@@ -125,6 +125,7 @@ import Risch.P11b.Spec.NormalDenomParam
 import Risch.P11b.Spec.Questions
 import Risch.P11b.Spec.Rounds
 import Risch.P11b.Spec.Weak
+import Risch.QLog.Basic
 import Risch.Structure.Statements
 import Risch.Structure.Switch
 import Risch.Rational.Complete
