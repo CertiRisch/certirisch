@@ -1,7 +1,7 @@
 import Risch
 
 /-!
-# ADR 0010, stage S2: J4a, J4a′, J4, J3s, J3b, J6, J7, J9 against their signed-off texts
+# ADR 0010, stages S2 and S3: J4a, J4a′, J4, J3s, J3b, J6, J7, J9, J5, J10 against their signed-off texts
 
 Each `example` is the statement as signed off (ADR 0010, Appendix A as at `ffc0bb4`), with the
 draft's section variables made explicit, closed by the proved theorem (or, for J4a, the
@@ -90,5 +90,25 @@ example : ∀ (prod : SubInput → Option ParamCert) (inp : SubInput),
     (rischSubWith prod inp = .refused .sourceMismatch ↔
       ∃ c, prod inp = some c ∧ checkParamS inp c = true ∧ checkSrcS inp c = false) :=
   @Risch.G0.Sub.rischSub_refused_iff
+
+/-- J5 (non-vacuity). `exists_subRealization`. -/
+example : ∀ {inp : SubInput} {c : ParamCert} (hc : checkParamS inp c = true)
+    (hs : checkSrcS inp c = true) (hreg : IsRegularTower inp.T)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (SubRealization inp C L) :=
+  @Risch.G0.Sub.exists_subRealization
+
+/-- J10. `rischSub_correct_logTower`. -/
+example : ∀ (prod : SubInput → Option ParamCert) (inp : SubInput)
+    (c : ParamCert) (hc : checkParamS inp c = true) (hs : checkSrcS inp c = true)
+    (hp : prod inp = some c) (hT : inp.T.IsLogTower) (hreg : IsRegularTower inp.T)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+    (∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (SubRealization inp C L)) ∧
+    (∀ (L : Type u) [Field L] [Differential L] [Algebra C L] (R : SubRealization inp C L),
+      (rischSubWith prod inp).Holds R) ∧
+    ∀ r, rischSubWith prod inp ≠ .answer c hc hs (.unknown r) :=
+  @Risch.G0.Sub.rischSub_correct_logTower
 
 end Risch.G0.Sub.TestAnswer
