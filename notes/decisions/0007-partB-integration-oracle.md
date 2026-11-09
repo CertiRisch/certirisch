@@ -1790,19 +1790,40 @@ and `#same_binders`. `scripts/test_adr7_statements.py` has five new negative con
 `q.j = n`; D1 with integer coefficients; `qlog_logDeriv`'s `h` implicit). Lemma map: RISCH-108
 (D1, D2, the sanity tests), RISCH-109 (L1–L3), RISCH-110 (S1–S3).
 
-The controls are tests in `Test/QLogControls.lean`:
-- `semantic_ctl` and its helpers, as in the draft;
-- `l1_needs_hf`: L1 **without** `hf` is false (at `T1`'s exp step `rdeXWith` is `rdeExp` with the
+The controls are tests:
+- `Test/Kernel/QLogSemantic.lean`: `semantic_ctl` and its helpers, as in the draft, and
+  `l1_needs_hf`: L1 **without** `hf` is false (at `T1`'s exp step `rdeXWith` is `rdeExp` with the
   run's own drivers below, so `semantic_ctl` refutes it). This replaces the syntactic `hf` control
-  (`K3negctl.lean`), which only showed that the proof used `hf`;
-- S1–S3 need `hreg`: the S-proofs with `hreg` found by `assumption` fail without it
-  (`fail_if_success`), and compile with it (a positive twin for each).
+  (`K3negctl.lean`), which only showed that the proof used `hf`. **The semantic control runs in the
+  local gate only** (the kernel-examples step, and `scripts/fullsuite.sh`), as the other kernel
+  examples do; GitHub's runner skips `Test/Kernel/`. Measured 2026-11-09: 58 s, 14.0 GB peak;
+  `run_tests.py` gives it TIMED 300 s and RSS_MB 20000 (signed off by the lead).
+- `Test/QLogControls.lean` (2 s, 3.3 GB): S1–S3 need `hreg`: the S-proofs with `hreg` found by
+  `assumption` fail without it (`fail_if_success`), and compile with it (a positive twin for each).
+
+**First gate attempt failed (2026-11-09, record `728a2169`, `Busy: no`).** The two controls were
+first one file, `Test/QLogControls.lean`, in the parallel phase; the `decide +kernel` evaluation
+(14.0 GB) went over its 6144 MB per-file cap: `FAIL Test/QLogControls.lean (memory)`, nothing
+pushed. Only its time had been measured before the merge; a new test's peak memory is now measured
+too (the lead, 2026-11-09). Fix (option 1, signed off): the semantic part moved to `Test/Kernel/`
+as above, and the gate's kernel step (`scripts/ci_local/run_steps.py`) now runs **every**
+`Test/Kernel/*.lean`, one at a time, each with its own `run_tests.py` limits (before: only
+`ExitExamples.lean`, so a new kernel file would not have been gated). New control in
+`scripts/test_ci_local.sh`: `kernel-file-failing` (a second kernel file with a false guard fails the
+step) with its positive twin `kernel-file-passing`.
 
 **Checks run for the move** (in `~/scratch/wt-k3lib`, on `main` 1b9b7db plus the branch):
 - `lake build Risch`: green.
 - `lake env lean Test/QLogControls.lean`: no errors (about a minute). A copy with `hreg` added to the
   three negative examples (`~/scratch/k3lib/QLogControlsNeg.lean`) fails at exactly those three
   `fail_if_success` lines; `#print axioms` of `semantic_ctl` and `l1_needs_hf`: the standard three.
+- After the split: `/usr/bin/time -v lake env lean`: `Test/QLogControls.lean` 1.8 s, 3.3 GB;
+  `Test/Kernel/QLogSemantic.lean` 57.9 s, 14.0 GB. `run_tests.py --only` both: `tests fail=0`;
+  without the new RSS_MB entry: `FAIL Test/Kernel/QLogSemantic.lean (memory)`.
+- Kernel step: `scripts/test_ci_local.sh`: all cases ok; with the old `run_steps.py`,
+  `kernel-file-failing` FAILS (exit 0, wanted 1). The step's real command with a temporary
+  `Test/Kernel/ZFalseGuard.lean`: `tests fail=1` (ExitExamples 85.9 s, 12.9 GB and QLogSemantic
+  56.3 s, 14.5 GB passed). `scripts/test_docs_only.sh`, `scripts/test_run_tests.py`: passed.
 - `lake env lean Test/Adr7Statements.lean`: no errors. `python3 scripts/test_adr7_statements.py`:
   "passed (3 positive, 27 negative controls, each failing at its intended lines; location check
   self-test)".
