@@ -485,14 +485,13 @@ example : type_of% @alphaSD_qlog = type_of% @_root_.Risch.QLog.alphaSD_qlog := r
 #same_binders alphaSD_qlog _root_.Risch.QLog.alphaSD_qlog
 
 -- K1-L5 alphaDB_qlog: text of Appendix H
-theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) (orc : ElemOracleFam) {m : ℕ}
+theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ}
     (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
     (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
-    (nS : ℤ) (qs₁ : List (PLDQ (T'.snoc (.exp b0)))) (hsd : sdStage orc T' b0 F = some (nS, qs₁))
-    (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
+    (nS : ℤ) (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
     letI : Differential (Lvl n) := ⟨T'.D⟩
     IsQLogForm α :=
-  (_root_.Risch.QLog.alphaDB_qlog T' b0 hreg orc f g F hF hf nS qs₁ hsd α hα)
+  (_root_.Risch.QLog.alphaDB_qlog T' b0 hreg f g F hF hf nS α hα)
 
 example : type_of% @alphaDB_qlog = type_of% @_root_.Risch.QLog.alphaDB_qlog := rfl
 #same_binders alphaDB_qlog _root_.Risch.QLog.alphaDB_qlog

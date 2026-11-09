@@ -138,17 +138,15 @@ theorem alphaSD_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ} (f : 
     ← coeff_zero_eq_eval_zero, hcoef, ← coeff_zero_eq_eval_zero, coeff_pm]
   simp only [φ, RingHom.id_apply, neg_div]
 
-set_option linter.unusedVariables false in
 set_option maxHeartbeats 2000000 in
 /-- **K1-L5. pDegreeBound** (P11b `bdStage`, p.229): `ExpBD.alphaDB` from `f` and the special
-denominator's bound `nS` (an integer: `n0` or a checked `yes`). In the model
+denominator's bound `nS` (any integer; P11b passes `n0` or a checked `yes`). In the model
 `B/A = b/a + nS·η₀ = f − Dh/h + nS·Db₀`, of ℚ-log form, and `α = −lc B/lc A` is its value at `∞`
 (`lc_ratio_qlog`); any integer `nS` would do. -/
-theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) (orc : ElemOracleFam) {m : ℕ}
+theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ}
     (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
     (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
-    (nS : ℤ) (qs₁ : List (PLDQ (T'.snoc (.exp b0)))) (hsd : sdStage orc T' b0 F = some (nS, qs₁))
-    (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
+    (nS : ℤ) (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
     letI : Differential (Lvl n) := ⟨T'.D⟩
     IsQLogForm α := by
   letI : Differential (Lvl n) := ⟨T'.D⟩
