@@ -145,6 +145,11 @@ def shape (e : Expr) (baseFirst : Bool := true) : String :=
 #guard shape (Lg (pw (Lg X) 2) + Lg (Lg X)) == "ok n=2"            -- base log(log x)
 #guard shape (Lg (pw (Lg X) 2) + Lg (Lg X)) (baseFirst := false) == "report logPair at 4"
 #guard shape (Lg (pw X 2) + Lg (pw X 3)) == "report logPair at 4"  -- base log x² : log x³ = (3/2)t₁
+-- S5's L-1 follow-up: `powRatio` takes a signed `a`, so log(x⁻²) groups with log x (new guard;
+-- v3's builder missed this group, ADR "The visiting order"); the search stays bounded (|a| ≤ 4):
+-- log(x⁻⁵) + log x is still a pair (negative control)
+#guard shape (Lg (pw X (-2)) + Lg X) == "ok n=1"
+#guard shape (Lg (pw X (-5)) + Lg X) == "report logPair at 3"
 
 /-! ## The free reading and the order -/
 

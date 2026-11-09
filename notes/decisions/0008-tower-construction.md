@@ -559,6 +559,57 @@ have no `risch` time, and none passes 1 s (largest 504 ms). **`S-issue23948`** i
 `risch` timeout (`timeout at 120.11 s` in the same results), not investigated. **Follow-up for
 P14** (`notes/p14-slow-inputs.md`): faster power checks in `repOf`.
 
+**S4 status (2026-11-09): done, no stop trigger hit.** `Risch/Build/Rep.lean` (338 lines):
+**`repOf_sound`, proved**, statement whitespace-normalized equal to Appendix A's. The induction over
+the visits (`walk_rep`) carries `RepInv` (every visited value is the image of its subterm's value,
+moved up with `Lvl.up` as in `St.push`) and `PosInv` (the positions cover the subterms); `ExpLog`'s
+laws extend to ℤ-combinations and products (`E_zcomb`, `zprod_mem_P`). Standard axioms only.
+Test: `Test/BuildRep.lean` (44 lines): **Rep is never vacuous** (`rep_nonvacuous`: for every
+checked certificate the tower model satisfies Rep's hypotheses, with `x′ = 1` proved on every
+tower, so `repOf_sound` gives an embedding there), and the negative control of
+`report_undefined`'s `κ = −1` rule (`log x + log(−x)` is defined nowhere). 338 lines against S4's
+central guess of 900 (low 400): the level bookkeeping reused S2's walk induction.
+
+**S5 status (2026-11-09): done; T2b fired and is accepted for this milestone (lead).**
+`Risch/Build/Reports.lean` (306 lines): **`report_undefined` and `report_sound`, proved**, through
+`checkReport_ok` (the checker's characterization: a checked walk, a regular tower, a citable
+position, and the computed kind). `Risch/Build/Order.lean` (261 lines): the visiting order lists
+every position once, children first (`visitOrder_mem`, `visitOrder_nodup`,
+`visitOrder_childrenFirst`). `Risch/Build/Totality.lean` (556 lines): **`build_rep_order`,
+`build_report_order`, `integrateExpr_ne_failed`, proved** by the re-review's route (item 1):
+`decide_good` (each decision's witness passes the checker's step, via `gcdL_denL` and
+`stepFrom_relation_iff`), then `go_spec`/`build_spec` over the order. All statements
+whitespace-normalized equal to Appendix A's; standard axioms only; no `sorry`. 1,123 lines against
+S5's central guess of 600 (high 1,600). CLAUDE.md's sign-off list gains the provenance bodies
+`visitOrder`, `decide`, `build`.
+**The L-1 follow-ups** (untrusted helpers, no proof changed): `logSig` is sorted, and `powRatio`
+takes a signed `a` (`1 ≤ |a| ≤ 4`, `1 ≤ b ≤ 4`). New guards in `Test/BuildShapes.lean`:
+`log(x⁻²) + log x` is `ok n=1` (v3's builder missed this group), and the negative control
+`log(x⁻⁵) + log x` is still `report logPair at 3` (the search stays bounded). **The level-3 case**
+`log((log x·eˣ)²) + log(eˣ·log x)` is `ok n=3`, but it takes 213 s natively (and over an hour in
+the interpreter, stopped), so it is a compiled check outside `Test/`:
+`notes/research/adr8-compiled-checks.json`, run with
+`lake build expcorpus && timeout 600 .lake/build/bin/expcorpus adr8
+notes/research/adr8-compiled-checks.json L1-logsig-level3` (expected `"outcome":"ok","n":3`).
+**No recorded expectation changed** (rule 14): the guards are new, and on the corpus the revised
+builder gives the same outcome, kind and level as v3's on every one of the 256 entries.
+Tests on the revised builder, each alone under the lock (`timeout 900 lake env lean`; time, peak
+RSS of `lake env lean`): `BuildModel` 2 s, `BuildShapes` 82 s, `BuildForgeries` 5 s,
+`BuildTotality` 154 s, `BuildPath` 44 s, `BuildRep` 2 s, each 3.3 GB (the import's baseline:
+`BuildModel` and `BuildRep` peak at the same), under the parallel phase's 6,144 MB cap and within
+the S2 budgets.
+**T2b** (the revised builder, natively, 300 s per entry, `~/scratch/adr8/cost/*_t2b.jsonl`):
+**fires.** Over 60 s: the level-3 L-1 case (213 s, checker 21 s), `R-log-457` (198 s, checker
+6 ms), `R-exp-1054` and `R-exp-1142` (81 s each, checker 0.4–0.5 s), `R-exp-1239` and
+`R-exp-1234` (55 s, checker 6 ms); and over 10× the checker with at least 1 s of building, 31
+excluded entries, all `rootOverLog` reports (most at level 2, 4–5 s against about 0.4 s).
+`S-issue23948` still times out (an existing `risch` timeout, S2). **Accepted for this milestone,
+recorded as a known performance issue** (lead, 2026-11-09): the builder's correctness and answers
+are unaffected (every certificate it gives is checked), and the slow cases are `rootOverLog`
+reports. **Next item:** profile where the builder's time goes on `R-log-457` and the level-2
+`rootOverLog` entries (half a day); a fix inside the untrusted helpers is proposed with
+measurements; one that touches `decide` or `build` (provenance bodies) comes for sign-off first.
+
 **Stop triggers** (the note's, with T1 sharpened and T7 new):
 - **T0.** No Lean code in the library before the S0 sign-off.
 - **T1, the embedding timebox** (above).
