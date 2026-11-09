@@ -1554,8 +1554,8 @@ this proof.
 | L5 | `alphaDB_qlog` | P11b `bdStage`: `ExpBD.alphaDB` (with `sdStage`'s integer `nS`) | proved (K4, below; `Risch/QLog/Param.lean`) |
 | L6 | `ldAlpha0_qlog` | P11b `logDeriv3` at an exp level: `ldAlpha0` | proved (K4, below; `Risch/QLog/Param.lean`) |
 | L7 | `ppR1_qlog` | `paramPrimX0`'s `r₁` (`ppR1`), the argument `logDeriv3` receives from a log level | proved (K4, below; `Risch/QLog/Param.lean`) |
-| S1–S6 | `runUW_qlog_<site>` | for **any** oracle family on a regular tower, every cited question at the site has ℚ-log form, for every `f` | S1–S3 proved (K3, below; `Risch/QLog/Run.lean`); S4–S6 to prove |
-| S | `runUW_qlog` | all sites | proved from S1–S6 |
+| S1–S6 | `runUW_qlog_<site>` | for **any** oracle family on a regular tower, every cited question at the site has ℚ-log form, for every `f` | S1–S3 proved (K3, below; `Risch/QLog/Run.lean`); S4–S6 proved (below; `Risch/QLog/Drv.lean`) |
+| S | `runUW_qlog` | all sites | proved from S1–S6 (`Risch/QLog/Drv.lean`, the signed-off proof) |
 | B1 | `b1Core_ne_undecided` | `b1Core` decides on root-sum-free certificates (the "found root fails the final check" exit is unreachable) | to prove |
 | B2 | `integrateWith_qlog` | integration one level down of a ℚ-log-form element is decided and root-sum-free (given B3 below `j`) | **false** (below) |
 | B3 | `b1At_qlog` | B1 decides every question with `η = Db`, `α` of ℚ-log form | **false** (below) |
@@ -1887,6 +1887,11 @@ and `logDeriv3` one level down.
 - Not traced in detail. The earlier estimate of 2–3 days is unchecked.
 - **Update (K4, below):** the value-at-∞ analogue is proved as L7's core (`vinf_qlog`), so the
   `logDeriv3` argument is covered; `intLimFrom`'s use of `r₁` is still to be traced in S4–S6.
+- **Resolved (S4–S6, below):** `intLimFrom li r₁ η₀` calls LimitedIntegrate with `r₁` as the
+  **integrand**, not as an RDE coefficient. LimitedIntegrate's questions come from the parametric
+  driver with coefficient `0` (`liFromParam (param 0 2 ![f, −w])`; `paramExpLI` is `coreG` with
+  `f = 0`), so they have ℚ-log form whatever its arguments; `r₁` needs ℚ-log form only for P9b
+  (`ld r₁`), which is L7.
 
 **Next:** K4 (L4–L7, local lemmas), then S4–S6 starting with `qlog_log_descent`.
 
@@ -1903,7 +1908,11 @@ Each statement is Appendix H's text, unchanged, checked against the library in
 - **L5 `alphaDB_qlog`** (pDegreeBound). `B/A = b/a + n_s·η₀ = f − Dh/h + n_s·Db₀` (`pm_mulXz`
   for the shift `t^{N−k}`), of ℚ-log form for **any** integer `n_s`; with `deg B = deg A`,
   `−α = lc B/lc A` is its value at `∞` (K3's `lc_ratio_qlog`). `sdStage`'s `hsd` is therefore
-  unused (it stays in the signed-off statement).
+  unused. **Amended 2026-11-09 (lead sign-off):** `hsd` dropped from the statement, together with
+  `orc` and `qs₁`, which only `hsd` used; a strengthening (the conclusion now holds for every
+  integer `nS`). Appendix H, `Test/Adr7Statements.lean` and the K1-L5 controls updated with
+  milestone `qlog-s4`; new control: "K1-L5 with the unused hsd restored" (fails at rfl and
+  #same_binders).
 - **L6 `ldAlpha0_qlog`** (logDeriv at an exp level). `stripL` gives `α − Dz₁/z₁ = r` with `r = r₀`
   constant (`OracleSpec.stripG_some`), so `r₀` has ℚ-log form in `K(t)`; it is its own value at
   `t = 0` (`ev0_const`), of ℚ-log form in `K` by `ev0_qlog`.
@@ -1940,6 +1949,97 @@ attempted.
   31 negative controls, each failing at its intended lines; location check self-test)".
 - `python3 scripts/check_lemma_map.py`: passed (168 proved rows). `scripts/check_axioms.sh`: passed
   (6498 declarations). `python3 scripts/check_imports.py`: passed (241 files).
+
+### S4–S6: proved (2026-11-09; branch `qlog-s4`)
+
+**In the library:** `Risch/QLog/Drv.lean` (namespace `Risch.QLog`, imported from `Risch.lean`).
+K1-S4–S6 and K1-S (`runUW_qlog`) are proved with their Appendix H texts. K1-S's proof is the
+signed-off one, from S1–S6. `qlog_log_descent` is proved with its signed-off text
+(`drafts/k3/K3descent.lean`, branch `k3-exp-sites`, b750c9f).
+
+All new declarations use only `propext`, `Classical.choice` and `Quot.sound`.
+
+**Also in this milestone:**
+- **The K1-L5 amendment** (signed off by the lead, 2026-11-09). `hsd` is dropped, with `orc`
+  and `qs₁`, which only `hsd` used. This strengthens the statement.
+- **A refactor of L5's proof** (statement unchanged). Its ratio part is now the lemma
+  `expBD_ratio_qlog`, which S4–S6 reuse.
+
+**The route.** S4–S6 are the site cases of one theorem. `runUW_qlog_all`: every question `runUW`
+cites on a regular tower has ℚ-log form, for every `f` and every oracle family. It is proved by
+the same tower induction as K3's `runUW_ga`, plus an invariant on P11b's drivers, `drvs_qlog`
+(`DrvQ`):
+- `param` cites only ℚ-log questions **when its coefficient has ℚ-log form**.
+- LimitedIntegrate (`li`) cites only ℚ-log questions **whatever its arguments**: its parametric
+  call has coefficient `0`.
+- `logDeriv3` cites only ℚ-log questions **when `α` has ℚ-log form**.
+
+`drvs_qlog` is proved by induction on the tower. The pieces:
+- **The run's calls.** `stepLogW`'s questions are LimitedIntegrate's (`ippLoop3_qs`) or the level
+  below's. `stepExpR` calls `param` with coefficient `i·Db₀ = D(i·b₀)`. The `isLogBelowExpB`
+  branch is P11a's (`runUcoreWith_qlog`, K3).
+- **`viaWeak`** passes `f − Dq/q` down (`viaWeak_qsQ`).
+- **Exp level, `paramExpX0`** (`paramExpX0_qlog`): `sdStage` is L4; `bdStage` is L5. The core
+  enters with `B/A` of ℚ-log form (`expBD_ratio_qlog`, carried back from the model by
+  `qlog_of_toRF_X`).
+- **Exp level, LimitedIntegrate:** `paramExpLI` is `coreG` with `b/a = −Dh_n/h_n − k·Db₀`
+  (`liReduceExp_ratio`).
+- **Exp level, P9b:** L6 (`logDeriv3_exp_questions`).
+- **Log level, `paramPrimX0`** (`paramPrimX0_qsQ`):
+  - LimitedIntegrate as above.
+  - P9b's `r₁` by L7. Its hypothesis that the constants of `K(t)` are `ℚ` is the tower's
+    regularity.
+  - The core enters with `B/A = f − Dh/h` (`pp_ratio`).
+- **Log level, P9b:** `stripL` leaves a constant `r₀` with `α − Dz₁/z₁ = r₀`, which has ℚ-log
+  form in `K(t)`. `r₀` descends by `qlog_log_descent`, and the level below's P9b applies.
+- **The core** (`coreG_qsQ`):
+  - The rounds call the level below with `b₀ + j·η₀` (exp) or `b₀` (primitive). `b₀` is the
+    constant left by the SPDE loop, which keeps `b/a` of ℚ-log form (`stepsEnd_ratio`):
+    - a gcd step leaves the ratio unchanged;
+    - an SPDE step adds `Da/a`.
+  - When the rounds run, the loop ends with `a = 1` and `deg b = 0`, so `Frac.C b₀` has ℚ-log
+    form in `K(t)` (`coreG_b0`).
+  - At an exp level `b₀` descends by its value at `t = 0` (`ev0_qlog`; `qlog_const_exp`), and
+    `j·Db₀ = D(j·b₀)`.
+  - At a log level `b₀` descends by `qlog_log_descent`.
+- **`qlog_log_descent`:** ADR 0006's tracked core `exists_liouville_form_log_tracked` with
+  `A = β`, then `c₁ ∈ ℚ` by regularity. The proof follows the signed-off route.
+
+**Statement check.** `Test/Adr7Statements.lean` now covers:
+- K1-L5 as amended;
+- K1-S4–S6 and K1-S;
+- `qlog_log_descent`.
+
+Each copy is compared to the library by `rfl` and `#same_binders`. The file takes 2.2 s, with a
+3.3 GB peak.
+
+**New negative controls** (`scripts/test_adr7_statements.py`). Each fails at its intended lines:
+- K1-L5 with the unused `hsd` restored (the statement before the amendment): rfl and binders.
+- K3-LD without `hreg`: rfl and binders.
+- A forgery: K3-LD about `−β`, proved by negating `qlog_log_descent`. It compiles without
+  `sorry`, so only rfl catches it.
+- K1-S4 without `hreg`: rfl and binders.
+- A forgery: K1-S5 claiming the logDeriv site, proved by `runUW_qlog_logDeriv`. Only rfl catches
+  it.
+
+The existing control "binder kind: K1-L5's `nS` implicit" was updated to L5's new binder line.
+
+**No new semantic control**, as for K4. The run-level statements have no hypothesis besides
+regularity, and S1–S3's semantic control (`Test/Kernel/QLogSemantic.lean`) already shows the
+coefficient hypothesis is needed one level down.
+
+**Checks run** (in `~/scratch/wt-qlog-s`, branch `qlog-s4` from `main` aa5a012):
+- `lake build Risch`: green.
+- `lake env lean Risch/QLog/Drv.lean`: no errors; `/usr/bin/time -v`: 1m10s, 3.4 GB peak.
+- `#print axioms` of `qlog_log_descent`, `expBD_ratio_qlog`, `alphaDB_qlog`, `paramPrimX0_qsQ`,
+  `paramExpX0_qlog`, `drvs_qlog`, `runUW_qlog_all`, K1-S4–S6 and `runUW_qlog`: the standard three.
+- `python3 scripts/test_adr7_statements.py`: "Adr7Statements negative control passed (3 positive,
+  36 negative controls, each failing at its intended lines; location check self-test)".
+- `python3 scripts/check_lemma_map.py`: passed (169 proved rows; new row RISCH-112).
+- `scripts/check_axioms.sh`: passed (7460 declarations).
+- `python3 scripts/check_imports.py`: passed (255 files).
+
+**Next:** B1–B3 and the headline, which wait on the complete rational-root finder (status above).
 
 ### Reach of each site (K0b, K0c), and unreachability
 
@@ -4049,12 +4149,13 @@ theorem alphaSD_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ} (f : 
   sorry
 
 /-- **K1-L5. pDegreeBound** (P11b `bdStage`, p.229): `ExpBD.alphaDB` from `f` and the special
-denominator's bound `nS` (an integer: `n0` or a checked `yes`). -/
-theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) (orc : ElemOracleFam) {m : ℕ}
+denominator's bound `nS` (any integer; P11b passes `n0` or a checked `yes`). Amended
+2026-11-09 (lead): `hsd : sdStage orc T' b0 F = some (nS, qs₁)` dropped, with `orc` and `qs₁`,
+which only it used. -/
+theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ}
     (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
     (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
-    (nS : ℤ) (qs₁ : List (PLDQ (T'.snoc (.exp b0)))) (hsd : sdStage orc T' b0 F = some (nS, qs₁))
-    (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
+    (nS : ℤ) (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
     letI : Differential (Lvl n) := ⟨T'.D⟩
     IsQLogForm α := by
   sorry

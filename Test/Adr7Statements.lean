@@ -24,8 +24,10 @@ whose statement is the signed-off `NthRootComplete`), copied from ADR 0007 Appen
 `Risch/Exp/Spec/BaseLevelSpec.lean`, with the same comparisons.
 
 **Conjecture K1** (section `K1`): K1-D1, K1-D2 (by `Iff.rfl` against their signed-off bodies), K1's
-sanity tests, K1-L1–L7 and K1-S1–S3 (Appendix H, provenance part signed off 2026-11-08), each
-proved by the repository lemma of the same name in `Risch/QLog/`, with the same comparisons.
+sanity tests, K1-L1–L7, K1-S1–S6 and K1-S (Appendix H, provenance part signed off 2026-11-08; K1-L5
+as amended 2026-11-09), and `qlog_log_descent` (signed off 2026-11-09, text of
+`drafts/k3/K3descent.lean`), each proved by the repository lemma of the same name in `Risch/QLog/`,
+with the same comparisons.
 -/
 
 universe u
@@ -485,14 +487,13 @@ example : type_of% @alphaSD_qlog = type_of% @_root_.Risch.QLog.alphaSD_qlog := r
 #same_binders alphaSD_qlog _root_.Risch.QLog.alphaSD_qlog
 
 -- K1-L5 alphaDB_qlog: text of Appendix H
-theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) (orc : ElemOracleFam) {m : ℕ}
+theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ}
     (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
     (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
-    (nS : ℤ) (qs₁ : List (PLDQ (T'.snoc (.exp b0)))) (hsd : sdStage orc T' b0 F = some (nS, qs₁))
-    (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
+    (nS : ℤ) (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
     letI : Differential (Lvl n) := ⟨T'.D⟩
     IsQLogForm α :=
-  (_root_.Risch.QLog.alphaDB_qlog T' b0 hreg orc f g F hF hf nS qs₁ hsd α hα)
+  (_root_.Risch.QLog.alphaDB_qlog T' b0 hreg f g F hF hf nS α hα)
 
 example : type_of% @alphaDB_qlog = type_of% @_root_.Risch.QLog.alphaDB_qlog := rfl
 #same_binders alphaDB_qlog _root_.Risch.QLog.alphaDB_qlog
@@ -523,6 +524,19 @@ theorem ppR1_qlog {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differentia
 example : type_of% @ppR1_qlog = type_of% @_root_.Risch.QLog.ppR1_qlog := rfl
 #same_binders ppR1_qlog _root_.Risch.QLog.ppR1_qlog
 
+-- K3-LD qlog_log_descent: text of drafts/k3/K3descent.lean (branch k3-exp-sites, b750c9f; signed off
+-- 2026-11-09, ADR 0007 K3)
+theorem qlog_log_descent {n : ℕ} (T : Tower n) (u0 : Lvl n) (hu0 : u0 ≠ 0)
+    (hreg : IsRegularTower (T.snoc (.log u0 hu0))) (β : Lvl n)
+    (h : letI : Differential (Lvl (n + 1)) := ⟨(T.snoc (.log u0 hu0)).D⟩
+      IsQLogForm (Lvl.up β)) :
+    letI : Differential (Lvl n) := ⟨T.D⟩
+    IsQLogForm β :=
+  (_root_.Risch.QLog.qlog_log_descent T u0 hu0 hreg β h)
+
+example : type_of% @qlog_log_descent = type_of% @_root_.Risch.QLog.qlog_log_descent := rfl
+#same_binders qlog_log_descent _root_.Risch.QLog.qlog_log_descent
+
 section Run
 
 variable (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
@@ -550,6 +564,34 @@ theorem runUW_qlog_cancel : ∀ q ∈ qs, q.site = .cancel → q.QLog :=
 
 example : type_of% @runUW_qlog_cancel = type_of% @_root_.Risch.QLog.runUW_qlog_cancel := rfl
 #same_binders runUW_qlog_cancel _root_.Risch.QLog.runUW_qlog_cancel
+
+-- K1-S4 runUW_qlog_pSpecialDenom: text of Appendix H
+theorem runUW_qlog_pSpecialDenom : ∀ q ∈ qs, q.site = .pSpecialDenom → q.QLog :=
+  (_root_.Risch.QLog.runUW_qlog_pSpecialDenom orc T hreg f qs h)
+
+example : type_of% @runUW_qlog_pSpecialDenom = type_of% @_root_.Risch.QLog.runUW_qlog_pSpecialDenom := rfl
+#same_binders runUW_qlog_pSpecialDenom _root_.Risch.QLog.runUW_qlog_pSpecialDenom
+
+-- K1-S5 runUW_qlog_pDegreeBound: text of Appendix H
+theorem runUW_qlog_pDegreeBound : ∀ q ∈ qs, q.site = .pDegreeBound → q.QLog :=
+  (_root_.Risch.QLog.runUW_qlog_pDegreeBound orc T hreg f qs h)
+
+example : type_of% @runUW_qlog_pDegreeBound = type_of% @_root_.Risch.QLog.runUW_qlog_pDegreeBound := rfl
+#same_binders runUW_qlog_pDegreeBound _root_.Risch.QLog.runUW_qlog_pDegreeBound
+
+-- K1-S6 runUW_qlog_logDeriv: text of Appendix H
+theorem runUW_qlog_logDeriv : ∀ q ∈ qs, q.site = .logDeriv → q.QLog :=
+  (_root_.Risch.QLog.runUW_qlog_logDeriv orc T hreg f qs h)
+
+example : type_of% @runUW_qlog_logDeriv = type_of% @_root_.Risch.QLog.runUW_qlog_logDeriv := rfl
+#same_binders runUW_qlog_logDeriv _root_.Risch.QLog.runUW_qlog_logDeriv
+
+-- K1-S runUW_qlog: text of Appendix H
+theorem runUW_qlog : ∀ q ∈ qs, q.QLog :=
+  (_root_.Risch.QLog.runUW_qlog orc T hreg f qs h)
+
+example : type_of% @runUW_qlog = type_of% @_root_.Risch.QLog.runUW_qlog := rfl
+#same_binders runUW_qlog _root_.Risch.QLog.runUW_qlog
 
 end Run
 
