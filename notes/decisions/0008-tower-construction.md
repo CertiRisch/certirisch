@@ -494,6 +494,18 @@ The scoping note's stages, reordered so that **S3 comes first**:
 | — | S7 | the real-analytic model: **a separate ADR** (decision 5) |
 | — | S8 | report completeness (Kummer theory; `e^q`, `log κ ∉ ℚ` in the model): optional research |
 
+**S3 status (2026-11-09): done, inside the timebox (day 1 of 3), no stop trigger hit.**
+`Risch/Build/EmbedCore.lean` (119 lines: the review's cores, moved unchanged) and
+`Risch/Build/Embed.lean` (165 lines): `StepLaw`, `extend_step` and `exists_base`, whose statements
+are the signed-off text (checked whitespace-normalized against Appendix A), plus
+`not_log_antiderivative`, `not_exp_power`, `stepLaw_transcendental` and the generic lift
+`exists_fracLift`. Standard axioms only. Sanity tests in `Test/BuildEmbed.lean` (73 lines):
+non-vacuity on `ℚ(x)` and `ℚ(x)(log x)`, `StepLaw` rejects `y = 0` for exp, and a negative
+control: on the irregular `ℚ(x)(e⁰)` the law holds for `y = 1`, but no extension exists. Against the
+estimate: 284 library lines against the central guess of 400 (low 200). One surprise: the base
+case needed the lift stated over a generic `K`, because `RatFunc ℚ` has two `ℚ`-algebra
+structures that are not definitionally equal. No hypothesis on `L`'s constants was needed.
+
 **Stop triggers** (the note's, with T1 sharpened and T7 new):
 - **T0.** No Lean code in the library before the S0 sign-off.
 - **T1, the embedding timebox** (above).
