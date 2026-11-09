@@ -1548,13 +1548,13 @@ this proof.
 | D1 | `IsQLogForm` | `α = Dc + Σ qᵢ·Dhᵢ/hᵢ`, `qᵢ ∈ ℚ`, `hᵢ ≠ 0` | **new definition**, for sign-off |
 | D2 | `PLDQ.QLog` | a question's `α` has ℚ-log form in its step's level | **new definition**, for sign-off |
 | — | `qlog_deriv`, `qlog_logDeriv`, `qlog_zero_derivation` | sanity: `Dc` and `q·Dh/h` qualify; with the zero derivation only `0` does (not vacuous) | proved |
-| — | `qlog_inv_x`, `not_qlog_irrational` | sanity: `1/x` qualifies in `ℚ(x)`; `1/(x² − 2)` does not | to prove |
-| L1–L3 | `rdeExp_qlog_specialDenom`, `_degreeBound`, `_cancel` | P11a driver: its own questions (`q.j = n`) at the site have ℚ-log form when `f` does | to prove |
+| — | `qlog_inv_x`, `not_qlog_irrational` | sanity: `1/x` qualifies in `ℚ(x)`; `1/(x² − 2)` does not | proved (K3, below; `Risch/QLog/Basic.lean`) |
+| L1–L3 | `rdeExp_qlog_specialDenom`, `_degreeBound`, `_cancel` | P11a driver: its own questions (`q.j = n`) at the site have ℚ-log form when `f` does | proved, at once (`rdeExp_qlog_all`; K3, below; `Risch/QLog/Exp.lean`) |
 | L4 | `alphaSD_qlog` | P11b `sdStage`: `ExpND.alphaSD` | to prove |
 | L5 | `alphaDB_qlog` | P11b `bdStage`: `ExpBD.alphaDB` (with `sdStage`'s integer `nS`) | to prove |
 | L6 | `ldAlpha0_qlog` | P11b `logDeriv3` at an exp level: `ldAlpha0` | to prove |
 | L7 | `ppR1_qlog` | `paramPrimX0`'s `r₁` (`ppR1`), the argument `logDeriv3` receives from a log level | to prove |
-| S1–S6 | `runUW_qlog_<site>` | for **any** oracle family on a regular tower, every cited question at the site has ℚ-log form, for every `f` | to prove |
+| S1–S6 | `runUW_qlog_<site>` | for **any** oracle family on a regular tower, every cited question at the site has ℚ-log form, for every `f` | S1–S3 proved (K3, below; `Risch/QLog/Run.lean`); S4–S6 to prove |
 | S | `runUW_qlog` | all sites | proved from S1–S6 |
 | B1 | `b1Core_ne_undecided` | `b1Core` decides on root-sum-free certificates (the "found root fails the final check" exit is unreachable) | to prove |
 | B2 | `integrateWith_qlog` | integration one level down of a ℚ-log-form element is decided and root-sum-free (given B3 below `j`) | **false** (below) |
@@ -1770,6 +1770,102 @@ same pattern as `stripG`; `notes/p14-slow-inputs.md`). Neither run gives an answ
 is a test.
 
 **Next:** B1–B3 and the headline, restated on top of O2-C (for sign-off), then K3.
+
+### K3: L1–L3 and S1–S3 proved (2026-11-09; in the library since the K3 merge)
+
+**In the library** (branch `k3-lib`, the K3 merge; the lead's instruction after approving K3,
+2026-11-09). The draft's proofs moved to `Risch/QLog/`, namespace `Risch.QLog`, imported from
+`Risch.lean`:
+- `Basic.lean`: K1-D1 `IsQLogForm`, K1-D2 `PLDQ.QLog` (signed-off bodies, unchanged), their algebra, and
+  the sanity tests `qlog_deriv`, `qlog_logDeriv`, `qlog_zero_derivation`, `qlog_inv_x`,
+  `not_qlog_irrational` (the draft's Parts 1 and 11);
+- `Exp.lean`: L1–L3 (Parts 2–10). `rdeExp_qlog_specialDenom`, `_degreeBound` and `_cancel` are now
+  corollaries of `rdeExp_qlog_all`; the draft's separate L1 proof (Part 4's `PSD`) was dropped;
+- `Run.lean`: S1–S3 (Part 12).
+
+The signed-off texts (D1, D2 by `Iff.rfl` against their bodies; the five sanity tests; L1–L3;
+S1–S3) are in `Test/Adr7Statements.lean`, section `K1`, each checked against the library by `rfl`
+and `#same_binders`. `scripts/test_adr7_statements.py` has five new negative controls for them
+(L1 without `hf`; a forgery of S1 concluding about degreeBound, proved by S2; L3 without
+`q.j = n`; D1 with integer coefficients; `qlog_logDeriv`'s `h` implicit). Lemma map: RISCH-108
+(D1, D2, the sanity tests), RISCH-109 (L1–L3), RISCH-110 (S1–S3).
+
+The controls are tests in `Test/QLogControls.lean`:
+- `semantic_ctl` and its helpers, as in the draft;
+- `l1_needs_hf`: L1 **without** `hf` is false (at `T1`'s exp step `rdeXWith` is `rdeExp` with the
+  run's own drivers below, so `semantic_ctl` refutes it). This replaces the syntactic `hf` control
+  (`K3negctl.lean`), which only showed that the proof used `hf`;
+- S1–S3 need `hreg`: the S-proofs with `hreg` found by `assumption` fail without it
+  (`fail_if_success`), and compile with it (a positive twin for each).
+
+**Checks run for the move** (in `~/scratch/wt-k3lib`, on `main` 1b9b7db plus the branch):
+- `lake build Risch`: green.
+- `lake env lean Test/QLogControls.lean`: no errors (about a minute). A copy with `hreg` added to the
+  three negative examples (`~/scratch/k3lib/QLogControlsNeg.lean`) fails at exactly those three
+  `fail_if_success` lines; `#print axioms` of `semantic_ctl` and `l1_needs_hf`: the standard three.
+- `lake env lean Test/Adr7Statements.lean`: no errors. `python3 scripts/test_adr7_statements.py`:
+  "passed (3 positive, 27 negative controls, each failing at its intended lines; location check
+  self-test)".
+- `scripts/check_axioms.sh`: passed (6477 declarations, 104 in `Risch.QLog`, all within the standard
+  three). `python3 scripts/check_lemma_map.py`: passed (167 proved rows). `python3
+  scripts/check_imports.py`: passed.
+
+**The scratch draft** (branch `k3-exp-sites`, `drafts/k3/`, not imported, not on `main`; kept as
+the record of the proof as first checked):
+- `K3.lean`: K2's file plus Parts 5–12;
+- `K3ax.lean`: the same file with `#print axioms`;
+- `K3negctl.lean`, `K3Snegctl.lean`: the controls;
+- `K3descent.lean`: the signed-off descent statement, with `sorry`.
+
+`K3.lean` has no `sorry`. Commits 5145853, b750c9f, ed09555.
+
+**Proved** (each depends on `propext`, `Classical.choice` and `Quot.sound` only):
+- **L1–L3 at once:** `rdeExp_qlog_all`.
+  - degreeBound: transported to `t = 0` by `σ : t ↦ 1/t` (`sig_deriv`: `σ∘D_{η·t} = D_{−η·t}∘σ`); then `lc_ratio_qlog` and `qlog_alphaDB`.
+  - cancel: SPDE carries "`b/a` has ℚ-log form" to its terminal call (`spdeLoop_inv`, `ratQ_step`, `polQ_term`); then `qlog_beta`.
+- **K1's sanity tests:**
+  - `not_qlog_irrational`, from the residue lemma `exists_const_residue` (`Risch/Monomial/ResidueCriterion.lean`). Over `ℚ` its constant `c₀` is rational, and `x² − 2 ∤ 1 − 2c₀x` by degree.
+  - `qlog_inv_x`.
+- **S1–S3:** `runUW_qlog_specialDenom`, `runUW_qlog_degreeBound`, `runUW_qlog_cancel`. Their texts (variables, `include`, statements) are identical to Appendix H's; a whitespace-normalized comparison was run. The proof chain:
+  - `rdeExp_qlog_full`: every question of `rdeExp`, its own and the lifted ones, has ℚ-log form, given the same for the level below on coefficients of ℚ-log form. Its calls below are `i·η₀`, `β + k·η₀` and `(i + m)·η₀`, using restricted versions of the four generic cancel-stage lemmas.
+  - `rdeDWith_qlog`: the induction over the driver.
+  - `runUcoreWith_qlog`: P11a's run, whose coefficients are `i·Db0`.
+  - `drvs_ps`: P11b's drivers ask only at `pSpecialDenom`, `pDegreeBound` and `logDeriv`.
+  - `runUW_ga`: the induction over `runUW`.
+
+**Correction to the K3 checkpoint report (2026-11-09).** S1–S3 do **not** need a log-level
+descent:
+- `rdeLog` never answers `undecided` (`rdeLog_NU`, `derivLog_NU`, `Risch/Run/UnknownIff.lean`, on `main`), so no question passes up through a log level of `rdeDWith`.
+- The 4-day extension granted on the checkpoint's claim was withdrawn by the lead. S1–S3 were done within K3's original box.
+
+**Negative controls (rule 9):**
+- **Semantic:** `semantic_ctl`.
+  - Setup: the regular tower `ℚ(x)(eˣ)` (`isRegularTower_T1`), `f = 1/(x² − 2)`, `g = 1`, and an oracle family answering `undecided` everywhere.
+  - Result: `rdeXWith` cites a specialDenom question with `α = −1/(x² − 2)`, which has no ℚ-log form (`not_qlog_irrational`). The degreeBound question has the same `α` (`#eval`).
+  - So `rdeExp_qlog_full`'s hypothesis on `f` cannot be dropped.
+  - The evaluation is `decide +kernel` (`ctl_eval`, about a minute; no extra axiom). It runs the driver's gcds in the kernel. That is acceptable for a test, but it is not a certificate check (ADR 0003 §6).
+- **Syntactic:**
+  - `K3negctl.lean` (L1–L3 without `hf`): 6 errors.
+  - `K3Snegctl.lean` (S1–S3 without `hreg`): 3 errors, at its three uses.
+
+**Checks run** (in `~/scratch/wt-k3` at `main` 259539f, `lake build Risch` green):
+- `lake env lean drafts/k3/K3ax.lean`: no errors. The axioms of the 14 printed theorems are the standard three; 2m17s.
+- `lake env lean drafts/k3/K3Snegctl.lean`: 3 errors (`hreg`).
+
+**Signed off (lead, 2026-11-09): `qlog_log_descent`** (`drafts/k3/K3descent.lean`, as drafted,
+with `hreg`).
+- Statement: over a regular `T.snoc (log u0)`, an element `β` of the level below with ℚ-log form in `Lvl n(t)` has it in `Lvl n`.
+- Proof route: ADR 0006's tracked core `exists_liouville_form_log_tracked` with `A = β`. It gives `β = Σ qᵢ·lcᵢ′/lcᵢ + c₁·Du0/u0 + c₀′` with `c₁′ = 0`, so `c₁ ∈ ℚ` by regularity.
+- To be proved at the start of S4–S6, not in K3.
+- Where it is used: P11b's `coreG .prim` passes the terminal `β = fin.2.1.coeff 0` to `below` (`primRounds`), and the log level's `param` lifts those questions.
+
+**Open item for S4–S6 (re-check there).** `paramPrimX0` sends `r₁ = −lc b/lc a` to `intLimFrom`
+and `logDeriv3` one level down.
+- Its ℚ-log form needs a value-at-∞ analogue for primitive monomials. This is K2/K3's `σ` argument, which is for exp levels.
+- `qlog_log_descent` does not cover it.
+- Not traced in detail. The earlier estimate of 2–3 days is unchecked.
+
+**Next:** K4 (L4–L7, local lemmas), then S4–S6 starting with `qlog_log_descent`.
 
 ### Reach of each site (K0b, K0c), and unreachability
 
