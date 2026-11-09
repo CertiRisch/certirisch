@@ -61,6 +61,8 @@ import Risch.G0.Realize
 import Risch.G0.Scaled
 import Risch.G0.Source
 import Risch.G0.Subst
+import Risch.G0.Sub.Defs
+import Risch.G0.Sub.Source
 import Risch.Linear.Arr
 import Risch.Linear.ArrQ
 import Risch.Linear.ConstantSystem
