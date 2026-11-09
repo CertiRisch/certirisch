@@ -3,7 +3,7 @@
 `Test/Adr7Statements.lean` copies ADR 0007's signed-off statements (stage P1: S1–S7's ported part
 and R2; stages P2, P3: H-B1–H-B13 and the helpers, on the library's `risch` since the switch;
 stage P4: R1a–R1g and R1, Appendix G; option 2: O2-S1, O2-S2, O2-K, O2-C, O2-1–O2-5; Conjecture K1: K1-D1, K1-D2, the sanity tests,
-K1-L1–L7, K1-S1–S3) verbatim and proves each by the repository lemma of the
+K1-L1–L7, K1-S1–S6, K1-S, K3-LD) verbatim and proves each by the repository lemma of the
 same name, plus a `type_of% … = type_of% … := rfl` comparison and `#same_binders` (binder count,
 kinds and names).
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
@@ -133,7 +133,7 @@ PERTURB = [
      "theorem symRes_eq {y r m B : ℤ} (hm : 2 * B < m)",
      "theorem symRes_eq {y r m : ℤ} (B : ℤ) (hm : 2 * B < m)",
      "only #same_binders catches it (rfl ignores binder kinds)"),
-    # Conjecture K1 (section K1): D1, D2, the sanity tests, L1-L7, S1-S3
+    # Conjecture K1 (section K1): D1, D2, the sanity tests, L1-L7, S1-S6, S; K3-LD
     ("K1-L1 without hf (false: Test/Kernel/QLogSemantic.lean, l1_needs_hf)",
      "    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)\n    (qs : List (PLDQ (T'.snoc (.exp b0))))\n    (h : rdeExp T' b0 (orc T') rdeBelow derivBelow f g = .undecided qs) :\n    ∀ q ∈ qs, q.j = n → q.site = .specialDenom → q.QLog :=\n  (_root_.Risch.QLog.rdeExp_qlog_specialDenom T' b0 hreg orc rdeBelow derivBelow f g hf qs h)",
      "    (qs : List (PLDQ (T'.snoc (.exp b0))))\n    (h : rdeExp T' b0 (orc T') rdeBelow derivBelow f g = .undecided qs) :\n    ∀ q ∈ qs, q.j = n → q.site = .specialDenom → q.QLog :=\n  (_root_.Risch.QLog.rdeExp_qlog_specialDenom T' b0 hreg orc rdeBelow derivBelow f g sorry qs h)",
@@ -141,6 +141,22 @@ PERTURB = [
     ("forgery: K1-S1 concluding about degreeBound, proved by runUW_qlog_degreeBound",
      "theorem runUW_qlog_specialDenom : ∀ q ∈ qs, q.site = .specialDenom → q.QLog :=\n  (_root_.Risch.QLog.runUW_qlog_specialDenom orc T hreg f qs h)",
      "theorem runUW_qlog_specialDenom : ∀ q ∈ qs, q.site = .degreeBound → q.QLog :=\n  (_root_.Risch.QLog.runUW_qlog_degreeBound orc T hreg f qs h)",
+     "a true theorem about another site; the proof still compiles; only rfl catches it (#same_binders passes)"),
+    ("K3-LD without hreg",
+     "    (hreg : IsRegularTower (T.snoc (.log u0 hu0))) (β : Lvl n)\n    (h : letI : Differential (Lvl (n + 1)) := ⟨(T.snoc (.log u0 hu0)).D⟩\n      IsQLogForm (Lvl.up β)) :\n    letI : Differential (Lvl n) := ⟨T.D⟩\n    IsQLogForm β :=\n  (_root_.Risch.QLog.qlog_log_descent T u0 hu0 hreg β h)",
+     "    (β : Lvl n)\n    (h : letI : Differential (Lvl (n + 1)) := ⟨(T.snoc (.log u0 hu0)).D⟩\n      IsQLogForm (Lvl.up β)) :\n    letI : Differential (Lvl n) := ⟨T.D⟩\n    IsQLogForm β :=\n  (_root_.Risch.QLog.qlog_log_descent T u0 hu0 sorry β h)",
+     "weaker statement; the proof still compiles; rfl catches it, and #same_binders too"),
+    ("forgery: K3-LD about −β, proved by qlog_log_descent's negation",
+     "    IsQLogForm β :=\n  (_root_.Risch.QLog.qlog_log_descent T u0 hu0 hreg β h)",
+     "    IsQLogForm (-β) := by\n  letI : Differential (Lvl n) := ⟨T.D⟩\n  exact (_root_.Risch.QLog.qlog_log_descent T u0 hu0 hreg β h).neg",
+     "a true theorem about another value; the proof still compiles (no sorry); only rfl catches it (#same_binders passes)"),
+    ("K1-S4 without hreg",
+     "theorem runUW_qlog_pSpecialDenom : ∀ q ∈ qs, q.site = .pSpecialDenom → q.QLog :=\n  (_root_.Risch.QLog.runUW_qlog_pSpecialDenom orc T hreg f qs h)",
+     "omit hreg in\ntheorem runUW_qlog_pSpecialDenom : ∀ q ∈ qs, q.site = .pSpecialDenom → q.QLog :=\n  (_root_.Risch.QLog.runUW_qlog_pSpecialDenom orc T sorry f qs h)",
+     "weaker statement; the proof still compiles; rfl catches it, and #same_binders too"),
+    ("forgery: K1-S5 concluding about logDeriv, proved by runUW_qlog_logDeriv",
+     "theorem runUW_qlog_pDegreeBound : ∀ q ∈ qs, q.site = .pDegreeBound → q.QLog :=\n  (_root_.Risch.QLog.runUW_qlog_pDegreeBound orc T hreg f qs h)",
+     "theorem runUW_qlog_pDegreeBound : ∀ q ∈ qs, q.site = .logDeriv → q.QLog :=\n  (_root_.Risch.QLog.runUW_qlog_logDeriv orc T hreg f qs h)",
      "a true theorem about another site; the proof still compiles; only rfl catches it (#same_binders passes)"),
     ("K1-L3 for questions at every level (q.j = n dropped)",
      "    ∀ q ∈ qs, q.j = n → q.site = .cancel → q.QLog :=\n  (_root_.Risch.QLog.rdeExp_qlog_cancel T' b0 hreg orc rdeBelow derivBelow f g hf qs h)",
@@ -201,6 +217,10 @@ EXPECT = {
     "binder kind: O2-5's B explicit": {"binders"},
     "K1-L1 without hf (false: Test/Kernel/QLogSemantic.lean, l1_needs_hf)": {"rfl", "binders"},
     "forgery: K1-S1 concluding about degreeBound, proved by runUW_qlog_degreeBound": {"rfl"},
+    "K3-LD without hreg": {"rfl", "binders"},
+    "forgery: K3-LD about −β, proved by qlog_log_descent's negation": {"rfl"},
+    "K1-S4 without hreg": {"rfl", "binders"},
+    "forgery: K1-S5 concluding about logDeriv, proved by runUW_qlog_logDeriv": {"rfl"},
     "K1-L3 for questions at every level (q.j = n dropped)": {"rfl", "binders"},
     "K1-D1 with integer coefficients": {"decl"},
     "binder kind: K1 qlog_logDeriv's h implicit": {"binders"},
