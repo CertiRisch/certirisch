@@ -150,6 +150,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `run_expcorpus.py`, `many_logs.py` (`proclimit.gate_lock`; lead,
       2026-11-08). Run any other timing or profiling measurement under
       `flock ~/scratch/ci-local/lock <command>`.
+    - Anything run under the gate lock has a time limit **inside** the
+      flock (`flock ~/scratch/ci-local/lock timeout 900 <command>`), so a
+      slow or runaway run cannot hold the lock indefinitely. Why: on
+      2026-11-09 an interpreted `#eval` that built a `Lvl 3` tower held the
+      lock for over an hour and blocked two other sessions' gates (lead).
     - A FAILED or ERROR record blocks the push: stop and report it before
       anything else. One exception: if the record says `Busy: yes` and
       only a timing-sensitive step failed (array timing, the 300 s
