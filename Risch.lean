@@ -52,6 +52,7 @@ import Risch.Exp.Stages
 import Risch.G0.Defs
 import Risch.G0.Param
 import Risch.G0.Scaled
+import Risch.G0.Source
 import Risch.G0.Subst
 import Risch.Linear.Arr
 import Risch.Linear.ArrQ
