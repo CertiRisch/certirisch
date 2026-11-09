@@ -527,7 +527,7 @@ is the model's value of its subterm, lands with the checker. 942 library lines a
 central guess of 600 (high 1,500). `e2eModel` is S6's, outside this build's scope (S1, S2, S4,
 S5).
 
-**S2 status (2026-11-09): proofs and tests done; stopped at T2, not merged.**
+**S2 status (2026-11-09): done; T2 fired as first written, and does not fire as revised.**
 `Risch/Build/Check.lean` (827 lines: D3–D6 moved unchanged, checked by substring against
 Appendix A; the walk induction; **`towerModel`, proved**, the item moved from S1),
 `Risch/Build/Builder.lean` (204 lines, D7 unchanged) and `Risch/Build/Integrate.lean` (63 lines,
@@ -547,13 +547,24 @@ against `checkTower` 4 ms (level 2, a large polynomial times logs). On the level
 ratio is about 4× (`H-unknown-T4b`: 9,272 against 2,486 ms). The draft builder also passes T2b's
 60 s on five excluded entries (`R-log-457` 200 s, `R-exp-1142` 83 s, `R-exp-1054` 81 s,
 `R-exp-1239` 56 s, `R-exp-1234` 55 s; all `rootOverLog` reports); T2b is S5's trigger, for S5's
-builder. Raw output: `~/scratch/adr8/cost/*_t2.jsonl`. Waiting on the lead.
+builder. Raw output: `~/scratch/adr8/cost/*_t2.jsonl`.
+**T2 revised (lead, 2026-11-09, signed off)**: T2 fires only if `repOf` takes over 1 s **and**
+over 25% of `risch`'s time on the same input. Why: the ratio against `checkTower` overstated the
+user-visible cost; `S-hexp-logx2`'s check is 10 s against `risch`'s 213 s. Under the revised rule
+T2 does not fire: six entries pass 1 s, against `risch`'s recorded times (`ours.secs` in
+`corpus/explog_results.json`, run of 2026-11-07): `S-hexp-logx2` 10.3 s of 213 s (4.8%),
+`H-unknown-T4b` 9.3 of 44 s (21%), `H-unknown-T4` 8.9 of 44 s (20%), `R-exp-1161` 7.8 of 95 s
+(8.1%), `H-nested-exp` 5.3 of 82 s (6.5%), `R-exp-1198` 4.2 of 79 s (5.3%). The excluded entries
+have no `risch` time, and none passes 1 s (largest 504 ms). **`S-issue23948`** is an existing
+`risch` timeout (`timeout at 120.11 s` in the same results), not investigated. **Follow-up for
+P14** (`notes/p14-slow-inputs.md`): faster power checks in `repOf`.
 
 **Stop triggers** (the note's, with T1 sharpened and T7 new):
 - **T0.** No Lean code in the library before the S0 sign-off.
 - **T1, the embedding timebox** (above).
-- **T2, cost.** Stop and rethink the power checks if `repOf` takes more than 10× `checkTower` on
-  any corpus entry, or any accepted entry passes 300 s.
+- **T2, cost** (revised at S2, lead, 2026-11-09; see "S2 status"). Stop and rethink the power
+  checks if `repOf` takes over 1 s and over 25% of `risch`'s time on the same corpus entry, or any
+  accepted entry passes 300 s. (As first written: more than 10× `checkTower`.)
 - **T2b, builder cost (v3; re-review L-4).** Stop S5 and report if the builder (`build`, natively
   compiled) takes more than 60 s on any corpus entry, or more than 10× the checker on the same
   certificate; and keep any interpreted test input over 120 s out of `Test/` (a `#guard` there

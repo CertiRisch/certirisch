@@ -149,3 +149,12 @@ values.
   change, so it needs its own ADR and sign-off.
 - **Rejected: an exponent cap** (answer `undecided`, or fail, above some `|n|`). It adds exactly
   the kind of `undecided` path that ADR 0007's headline `risch_ne_unknown` must exclude.
+
+## ADR 0008's checker: faster power checks (follow-up, 2026-11-09)
+
+ADR 0008's T2 cost run (S2 status) found `repOf`, the tower checker for expressions, slow on
+large rational functions: `S-hexp-logx2` 10.3 s (against `risch`'s 213 s), and five level-3
+entries 4–9 s (up to 21% of `risch`'s time on `H-unknown-T4b`). Under T2 as revised (lead,
+2026-11-09: over 1 s and over 25% of `risch`'s time) this is not a stop, but faster power checks
+in `repOf` are a P14 item. `repOf` is ADR 0008's D4: a change needs sign-off. Raw times:
+`~/scratch/adr8/cost/*_t2.jsonl` (not in the repo).
