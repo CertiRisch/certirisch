@@ -11,8 +11,11 @@ steps are read from the clone's own ci.yml, so the run checks what that commit's
   silently.
 - `run:` steps: run with GitHub's default Linux shell, `bash --noprofile --norc -eo pipefail`.
 
-Then one extra step, "Kernel examples": `Test/Kernel/ExitExamples.lean` through
-scripts/run_tests.py, which applies its time limit (600 s) and memory cap (20 GB).
+Then one extra step, "Kernel examples": every `Test/Kernel/*.lean` through scripts/run_tests.py
+(`--jobs 1`: one file at a time), which applies each file's own TIMED and RSS_MB limits (e.g.
+`ExitExamples.lean` 600 s, 20 GB; `QLogSemantic.lean` 300 s, 20 GB). `Test/Kernel/ExitExamples.lean`
+must exist (a missing one fails the step). (Until 2026-11-09 the step ran only `ExitExamples.lean`;
+widened when ADR 0007 K3's semantic control moved to `Test/Kernel/`, signed off by the lead.)
 
 As on GitHub, the first failing step skips the rest (status `skipped`). Writes one log per
 step, and `steps.tsv` (n, name, status, exit code, seconds) to OUT_DIR. Rows are kept in memory and
@@ -67,9 +70,10 @@ def plan(workflow):
         else:
             raise SystemExit(f"run_steps: step without uses/run: {s}")
     kernel = (f"test -f {KERNEL_FILE} || {{ echo 'error: {KERNEL_FILE} missing' >&2; exit 1; }}\n"
-              f"python3 scripts/run_tests.py --only {KERNEL_FILE} --jobs 1 "
+              f"python3 scripts/run_tests.py --only Test/Kernel/*.lean --jobs 1 "
               f"--log \"$CI_LOCAL_OUT/kernel_examples.tsv\"")
-    steps.append(("Kernel examples (local only; 600 s, 20 GB cap)", kernel))
+    steps.append(("Kernel examples (local only; every Test/Kernel/*.lean, one at a time, "
+                  "with run_tests.py's limits)", kernel))
     return steps
 
 

@@ -9,8 +9,8 @@
 # One positive control (every step passes: exit 0, a "passed" record) and negative controls, each
 # of which must not pass, among them forgeries built to look passed: a step that prints success
 # but exits non-zero, a pipeline whose last command succeeds, a step that overwrites the results
-# table with a "passed" one, a disabled build, `continue-on-error`, a missing kernel file, a step
-# over the memory cap. Expensive real-Lean controls are in scripts/ci_local/make_negctl.sh.
+# table with a "passed" one, a disabled build, `continue-on-error`, a missing kernel file, a failing
+# second kernel file, a step over the memory cap. Expensive real-Lean controls are in scripts/ci_local/make_negctl.sh.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 REPO=$PWD
@@ -20,15 +20,21 @@ export CI_LOCAL_DIR="$T/ci" CI_LOCAL_RECORD_DIR="$T/records" CI_LOCAL_CPUS=2
 fails=0
 
 # mkcommit FILE...: commit = HEAD's tree with ci.yml := $T/ci.yml and the given edits.
-# Edits: "rm:PATH" deletes PATH. run_tests.py is always the stub.
+# Edits: "rm:PATH" deletes PATH; "add:PATH" adds PATH with the content of $T/added.lean.
+# run_tests.py is always a stub: $RUN_TESTS_STUB (Python source) if set, else one that exits 0.
 mkcommit() {
   local idx="$T/index" tree
-  printf '#!/usr/bin/env python3\nprint("run_tests stub")\n' >"$T/run_tests.py"
+  if [ -n "${RUN_TESTS_STUB:-}" ]; then printf '%s\n' "$RUN_TESTS_STUB" >"$T/run_tests.py"
+  else printf '#!/usr/bin/env python3\nprint("run_tests stub")\n' >"$T/run_tests.py"; fi
   GIT_INDEX_FILE=$idx git read-tree HEAD
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
   for e in "$@"; do
-    case "$e" in rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;; esac
+    case "$e" in
+      rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;;
+      add:*) GIT_INDEX_FILE=$idx git update-index --add --cacheinfo \
+        "100644,$(git hash-object -w "$T/added.lean"),${e#add:}" ;;
+    esac
   done
   tree=$(GIT_INDEX_FILE=$idx git write-tree)
   rm -f "$idx"
@@ -151,6 +157,20 @@ expect second-job 2 'ERROR'
 workflow '      - name: one
         run: echo one'
 EDITS="rm:Test/Kernel/ExitExamples.lean" expect kernel-file-missing 1 'Kernel examples.*\| FAILED'
+
+# every Test/Kernel file reaches the runner, and a failing one fails the step: a second kernel file
+# with a false guard, and a stub runner that (like run_tests.py) exits 1 when it is given a file
+# containing `#guard false`. The positive twin: the same file with a true guard passes.
+STUB='import sys
+bad = [f for f in sys.argv[1:] if f.endswith(".lean") and "#guard false" in open(f).read()]
+print("run_tests stub", sys.argv[1:], "failing:", bad)
+sys.exit(1 if bad else 0)'
+printf '#guard false\n' >"$T/added.lean"
+RUN_TESTS_STUB=$STUB EDITS="add:Test/Kernel/ZFalseGuard.lean" \
+  expect kernel-file-failing 1 'Kernel examples.*\| FAILED'
+printf '#guard true\n' >"$T/added.lean"
+RUN_TESTS_STUB=$STUB EDITS="add:Test/Kernel/ZTrueGuard.lean" \
+  expect kernel-file-passing 0 'Kernel examples.*\| passed'
 
 workflow '      - name: hog
         run: python3 -c "b = bytearray(3 * 1024**3); print(len(b))"'
