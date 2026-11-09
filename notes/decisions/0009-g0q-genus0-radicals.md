@@ -1,15 +1,23 @@
 # ADR 0009: G0-Q, genus-0 radicals by a checked rational parametrization
 
 **Date:** 2026-11-08
-**Status:** **draft v2, for the lead's sign-off. Nothing here is signed off.** No library change.
-- **What changed from v1:** every finding of the author's self-review is resolved (table "Changes
-  from draft v1"). That review is `notes/reviews/2026-11-08-adr9-self-review.md`, **marked not
-  independent**: it ran in the authoring session. An independent review follows.
-- **The Lean draft:** `~/scratch/adr9/v2/Draft.lean` (Appendix A, verbatim). Every headline proof
-  is `sorry`, so it stays in scratch (CLAUDE.md rule 2). D7's instance is proved.
-- **Its tests:** `~/scratch/adr9/v2/Tests.lean` (Appendix B, verbatim), compiled with the draft as
-  `DraftTests.lean`: 64 `#guard`s and one `#guard_msgs`, all pass (13 s).
-- **Branch:** `adr9-g0q`; v1 was `8af87db`.
+**Status:** **draft v3, for the lead's sign-off. Nothing here is signed off.** No library change.
+- **Reviews:**
+  - the author's self-review of v1, `notes/reviews/2026-11-08-adr9-self-review.md` (**not
+    independent**), resolved in v2;
+  - the **independent review** of v2, `notes/reviews/2026-11-08-adr9-v2.md`: no statement
+    counterexample; R1–R8 resolved in v3 (table "Changes from draft v2").
+- **No statement changed from v2.** The 16 statement texts (G1–G12 and G4a's signature) are
+  byte-identical (Appendix C). Three definitions changed, as the review asked:
+  - D3a: `checkSrc` loses its redundant `genBound` clause (R3);
+  - D1a: `XYExpr.genBound` is removed with it;
+  - D7: the `Algebra` instance states its hypotheses (R8).
+- **The lead's answers to v2's questions** are recorded under "Lead's answers (2026-11-08)".
+- **The Lean draft:** `~/scratch/adr9/v3/Draft.lean` (Appendix A, verbatim). Every headline proof
+  is `sorry`, so it stays in scratch (CLAUDE.md rule 2). D7's instances are proved.
+- **Its tests:** `~/scratch/adr9/v3/Tests.lean` (Appendix B, verbatim), compiled with the draft as
+  `DraftTests.lean`: 72 `#guard`s and one `#guard_msgs`, all pass.
+- **Branch:** `adr9-g0q`; v1 was `8af87db`, v2 `8bedd49`.
 - **Scoping:** `notes/research/v2-scope.md` (§2, §6, and the lead's decisions in §7).
 
 ## Context
@@ -80,8 +88,8 @@ tests, `unknown` tested by a constructed result, T6 widened, and F6–F9 fixed.
      `x ↦ X(t)`, `y ↦ Y(t)`, `gen i ↦ tᵢ`) and requires, step by step:
      - the same number of steps;
      - the same kind;
-     - each step's source argument uses only earlier generators;
-     - written in `t`, it **equals the stored argument**;
+     - each step's source argument, written in `t`, **equals the stored argument** (only values
+       are compared; which generators an expression names is not checked, review R3);
      - the integrand, written in `t`, equals the stored `f`;
      - no source inverse is of zero.
    - **No rewriting of step arguments.** `log x` with `x = t³` is stored as `log(t³)`, never as
@@ -91,12 +99,21 @@ tests, `unknown` tested by a constructed result, T6 widened, and F6–F9 fixed.
    - **Why both the source and the stored problem:**
      - the source is what the statements speak about;
      - the stored problem is decision (2)'s form;
-     - the check ties them together, so a front-end bug cannot change the answer. Draft v1's
-       dropped-factor example (`∫ eˣ/√x` stored without `/√x`, which answered `integral`) now gets
-       `sourceMismatch`.
+     - the check ties them together: **the stored problem is the source.** A bug that makes the
+       front end's two outputs disagree is refused. Draft v1's dropped-factor example (`∫ eˣ/√x`
+       stored without `/√x`, which answered `integral`) now gets `sourceMismatch`.
+     - **It does not check the source itself** (review R1 b). The same dropped factor, or a log
+       rewrite, made while *writing the source* is consistent and passes. The source, `n` and `a`
+       are the untrusted front end's output. Front-end rule 1, S3's numerical cross-check and the
+       residual-risk list ("What changes for users") cover that step.
    - **`coord` stays problem data** (rule 9c). If the coordinate came from the witness, the stored
      problem and `unknown`'s cited questions would depend on the witness. With `coord` fixed, the
      witness is unique (G8).
+   - **`coord` is a front-end choice, and the cited questions depend on it** (review R2). `t = y`
+     and `t = 2y` give different stored towers, so different `PLDQ`s. **Accepted reading of rule 9c
+     (lead, 2026-11-08):** the sub-problems are computed by the run from the input `(…, coord, src)`.
+     G3b holds for every `coord`: if no cited question holds, the integrand is not elementary. A
+     canonical `coord` computed by the run would need a Lean producer, which is out of scope.
 2. **The certificate is the inverse map** `x = X(t)`, `y = Y(t)` (D2). `checkParam` (D3) has four
    checks: `1 ≤ n`, `Yⁿ = a(X)`, `coord(X, Y) = t`, `deg X = n`, where
    `deg X = max(deg num, deg den)` of the reduced fraction. Together they give
@@ -146,14 +163,14 @@ tests, `unknown` tested by a constructed result, T6 widened, and F6–F9 fixed.
 | # | name | what | why it needs sign-off |
 |---|---|---|---|
 | D1 | `G0Input` | `n`, `a : Lvl 0`, `coord`, `src : Source`, `m`, `T : Tower m`, `f : Lvl m` | the problem a headline speaks about |
-| D1a | `XYExpr`, `StepKind`, `SrcStep`, `Source`, `XYExpr.eval`, `XYExpr.genBound` | the source in `x`, `y` and its value in a field | the headlines' integrand is `XYExpr.eval` of it |
+| D1a | `XYExpr`, `StepKind`, `SrcStep`, `Source`, `XYExpr.eval` | the source in `x`, `y` and its value in a field | the headlines' integrand is `XYExpr.eval` of it |
 | D2 | `ParamCert` | `X Y : Lvl 0` | witness format (rule 9c) |
 | D3 | `checkParam`, with helpers `subst`, `degX`, `evalCoord`, `from0` | the four checks | certificate language (a checker) |
 | D3a | `checkSrc`, `toT`, `genAt`, `argsTop` | the stored problem is the source in `t`, with no rewriting | a checker; it carries F1's guarantee |
 | D4 | `OrigRealization`, `genVal`, `OrigRealization.srcVal`, `OrigRealization.w` | `ρ`, `ev`, `y`; `x_deriv`, `rad`, `coord`, `steps` (source equations), `const`, `constants`, `gen` | the meaning of the problem; headlines depend on it |
 | D5 | `RefuseReason`, `G0Result`, `rischG0Core`, `rischG0With`, `gOf` | the answer type and the run | the answer type of a headline |
 | D6 | `G0Result.Holds` | integral / notElementary about the source integrand; invalidTower; unknown / refused claim nothing | the meaning of answers |
-| D7 | `Scaled` (a structure), its `Field` and **`Differential` instances**, `Scaled.ringEquiv`, the `Algebra C (Scaled L w)` instance | `L` with `w·D` | **a `Differential` instance** (on its own structure; it never applies to `L`) |
+| D7 | `Scaled` (a structure), its `Field` and **`Differential` instances**, `Scaled.ringEquiv`, `Scaled.instAlgebra` (`Algebra C (Scaled L w)` for `[Field C] [Field L] [Algebra C L]`, nothing else; no `CharZero (Scaled L w)` instance exists, so no `Algebra ℚ` diamond: checked by `#synth`) | `L` with `w·D` | **a `Differential` instance** (on its own structure; it never applies to `L`) |
 
 **Sanity tests** (CLAUDE.md "When proposing a definition"; Appendix B):
 - **D3:** eight honest certificates:
@@ -216,8 +233,9 @@ tests, `unknown` tested by a constructed result, T6 widened, and F6–F9 fixed.
   - on `t`, by G1;
   - on each `θᵢ`, by the field `steps` and G12, with the chain rule.
 
-  They are derivations of the same field, so they are equal. Constants are unchanged since
-  `w ≠ 0`.
+  They are derivations of the same field, so they are equal. The repo has this step:
+  `Risch.deriv_eq_of_adjoin`, `Lvl.adjoin_gens` and `Tower.D_unique`
+  (`Risch/Tower/Uniqueness.lean`; all `#check`ed). Constants are unchanged since `w ≠ 0`.
 - **G4** is G12, G1 and G2 on `ρ f`.
 - **G3, G3b, G6, G10** are `risch_sound`, `risch_unknown_sound`, `risch_ne_internal` and
   `risch_ne_unknown_of_logTower` on `(T, gOf inp c)` in `toRealization`, transported by G4.
@@ -240,17 +258,20 @@ entries, 79 with radicals), after the R-log-369 correction.
 
 **The 24 entries and their expected answers.** These come from `rubi_expected`
 (`scripts/make_expcorpus.py`, the corpus's own rule) on Rubi's antiderivatives. Output of
-`~/scratch/adr9/v2/expect24.py` (Appendix C):
+`~/scratch/adr9/v3/expect24.py` (Appendix C):
 
 | expected | entries |
 |---|---|
 | **`integral`** (22) | R-exp-345, 1081, 1086, 1106, 1107; R-log-221, 222, 223, 224, 226, 227, 434, 454, 455, 456, 468, 483, 533, 574, 575, 577, 578 |
 | **`notElementary`, presumed** (2) | **R-log-225** (`log(4x + 4√(x(x−1)) − 1)/x`; Rubi: `CannotIntegrate`); **R-log-524** (`log(1 + √x − x)/x`; Rubi: `PolyLog`) |
 
+- **The independent review ran all 24 end to end** through `rischG0With` with hand certificates:
+  every answer equals the expected one (its `Corpus.lean`, 43 s for the 20 not in these tests).
 - Draft v1 said that Rubi supplies an antiderivative for all 24. **It does not:** R-log-225 and
   R-log-524 are dilogarithms in `t`. Both run end to end in the tests and answer `notElementary`.
-- **Branches.** Each of the 24 uses a single radicand. Its translations (`x^{3/2} = x·y`,
-  `log x` as a step `log(X(t))`) are valid for principal branches.
+- **Branches.** Each of the 24 satisfies front-end rule 1 as written: one base expression, one
+  `n`, integer powers (`x^{3/2}`, `x^{2/3}`, `√(x(x−1))`, `√((x+1)/x)`, …). Its translations
+  (`x^{3/2} = x·y`, `log x` as a step `log(X(t))`) are valid for principal branches.
 
 **Effect on answers.**
 - These entries move from "excluded" to an answer. None of that is a flip between `integral` and
@@ -291,16 +312,46 @@ entries, 79 with radicals), after the R-log-369 correction.
   - **A refusal is not `unknown`:** it claims nothing about the integrand. It is documented like
     `invalidTower`: what it means, why it happens, how to fix the input.
 - **The front end's rules** (S3, untrusted, with negative controls):
-  1. **Merge only powers of one radicand.** A radical subterm is translated to a power of `y` only
-     if it is a power of the same radicand, as in `√a`, `(√a)³ = a·√a` and `a^{3/2}`. Two
-     different radicands (`√(x(x+1))` and `√((x+1)/x)`) are a compositum: refuse.
-  2. **Never rewrite a step's argument:** `log x` is stored as `log(X(t))`.
-- **What the theorems do not cover:** the translation of the user's SymPy expression into the
-  source `XYExpr`, in particular which power of `y` each radical subterm becomes.
-  - This is where branches live.
-  - Appendix B's "documented limit" test shows two sign choices for a two-radicand merge. Both pass
-    `checkSrc`, and they answer `integral` and `notElementary`. Rule 1 refuses that input.
-  - Everything from the source `XYExpr` on is checked.
+  1. **One radical, stated syntactically** (review R1). Every radical subterm of the SymPy
+     expression must be `Pow(a, k/n)` with:
+     - **the same base expression `a`**, by structural equality of the SymPy trees before any
+       simplification;
+     - **the same `n`**;
+     - `k ∈ ℤ`.
+
+     Such a subterm becomes `y^k` (or a fixed `y^j` times a rational function of `x`, from
+     `k = qn + j`). Normalizing `a` (its squarefree part, `a = bⁿ·a₀`, `y = b·y₀`) is applied
+     **once, to `y` itself, never to a subterm**. Anything else is refused. Under this rule,
+     `√(x³)` together with `√x` is refused, since `x³` and `x` are different base expressions;
+     so is `√(x(x+1))` with `√((x+1)/x)`.
+  2. **Never rewrite a step's argument:** `log x` is stored as `log(X(t))`, and is written so in
+     the source as well.
+  3. **Numerical cross-check** (review R1). Evaluate at random points:
+     - the SymPy integrand;
+     - the source `XYExpr`, with `y :=` the principal `a^{1/n}` and each step its principal
+       `exp`/`log`.
+
+     Use points on `x > 0`, on `x < 0`, and complex points away from branch cuts; refuse on
+     mismatch. The same check compares each step argument with its SymPy original. Its permanent
+     negative controls are the documented-limit inputs of Appendix B:
+     - the `√(x³)` sign choice;
+     - the source-side dropped factor and the source-side `log x = 3 log y` rewrite;
+     - the two-radicand merge.
+- **What the theorems do not cover:** the translation of the user's SymPy expression into
+  `(n, a, src)`, and the choice of `coord`. Everything from `(n, a, coord, src)` on is checked.
+  Appendix B's "documented limits" are inputs that pass every check with two different answers,
+  because the translation was wrong.
+
+**Residual risks of SymPy → (`n`, `a`, `src`)** (not excluded by any lemma; mitigated by rules 1–3):
+
+| risk | example (Appendix B) | mitigation |
+|---|---|---|
+| a merge of radical subterms related by an identity valid on part of the domain | `√(x³) ↦ ±x·y` with `y² = x`; `√(x(x+1)) ↦ ±x·y` with `y² = (x+1)/x` | rule 1 refuses (different base expressions); the cross-check sees the sign on `x < 0` |
+| a dropped or altered factor in the source | `∫ eˣ/√x` written as `∫ eˣ` | the cross-check (the values differ everywhere) |
+| a rewrite of a step argument in the source | `log x` written as `3·log y` | rule 2; the cross-check compares step arguments with their SymPy originals |
+| a wrong radicand `a` or index `n` (this fixes what `y` means) | — | the cross-check (`y` is evaluated as the principal `a^{1/n}`) |
+| a numerically invisible error (agreement at the sample points only) | — | random points in three regions; not a proof. Accepted as residual risk (lead, 2026-11-08) |
+| `coord` changes `unknown`'s cited questions | `t = y` versus `t = 2y` | accepted reading of rule 9c (Decision 1; G3b holds for every `coord`) |
 
 ## Stages, timeboxes, stop triggers
 
@@ -308,12 +359,12 @@ Weeks are focused person-weeks, as in ADRs 0003–0007.
 
 | stage | content | Lean lines | weeks | timebox (calendar) | uncertainty |
 |---|---|---|---|---|---|
-| **S0** | this draft; checklist; independent review; **sign-off** | ~670 (done: draft + tests) | 1 | — | low |
+| **S0** | this draft; checklist; independent review (done); **sign-off** | ~690 (done: draft + tests) | 1 | — | low |
 | **S1** | D7 (done in the draft: the structure and its instances) and G2 | 200–600 | 1–2 | **2 days** | medium (`ElementaryTower` transport) |
-| **S2** | `subst`/`degX`/`evalCoord` specifications against Mathlib (`Frac.toRFEquiv`, `RatFunc.liftRingHom`, `algEquivOfTranscendental`), G1, G1b, G8 | 600–1,800 | 2–4 | **4 days**; of which the transfer: **2 days or 800 lines** (T2) | **medium–high** (the substitution transfer) |
+| **S2** | `subst`/`degX`/`evalCoord` specifications against Mathlib (`Frac.toRFEquiv`, `RatFunc.liftRingHom`, `Polynomial.algEquivOfTranscendental`), G1, G1b, G8 | 600–1,800 | 2–4 | **4 days**; of which the transfer: **2 days or 800 lines** (T2) | **medium–high** (the substitution transfer) |
 | **S2b** | the source: `toT`/`checkSrc` specifications, G11, G12; D4's `steps` field in use | 400–1,200 | 1–3 | **3 days** | medium (the induction through `Option` and `Lvl.gens`) |
-| **S3** | the front end (Python, untrusted): parametrize (`n = 2`, squarefree part of degree ≤ 2, a ℚ-point at `∞` or by search; `n ≥ 3` with two rational branch points), choose `coord`, translate to `XYExpr` (rule 1: one radicand), write the stored problem literally (rule 2), emit the certificate; negative controls (corrupted certificates, a rewritten step and a two-radicand input must be refused) | 0 (Python 300–800) | 1–2 | 3 days | low–medium |
-| **S4** | G4a, G4, G3, G3b, G5, G6, G7, G9, G10; the tests become a test file (replacing the two `native_decide` side proofs in P524/P225) | 500–1,500 | 2–4 | 4 days | medium |
+| **S3** | the front end (Python, untrusted): parametrize (`n = 2`, squarefree part of degree ≤ 2, a ℚ-point at `∞` or by search; `n ≥ 3` with two rational branch points), choose `coord`, translate to `XYExpr` (rule 1, syntactic), write the stored problem literally (rule 2), emit the certificate; **the numerical cross-check (rule 3)**; negative controls: corrupted certificates, a rewritten step, and Appendix B's four documented-limit inputs must be refused | 0 (Python 400–1,000, of which the cross-check 100–200) | 1–2 | 3 days | low–medium |
+| **S4** | G4a (via `Risch.deriv_eq_of_adjoin`, `Lvl.adjoin_gens`, `Tower.D_unique`), G4, G3, G3b, G5, G6, G7, G9, G10; the tests become a test file, keeping the four guards marked "KEEP in Test/" (sole catchers of draft mutants, Appendix C) | 500–1,500 | 2–4 | 4 days | low–medium (G4a's core step exists) |
 | **S5** | corpus: runner, the 24 entries against their `rubi_expected` answers, records, rule-14 notes | 100–400 (+ Python 200–500) | 1 | 2 days | low |
 
 - **Total Lean: 1,800–5,500 lines (S1–S5), 8–16 focused weeks.** The stage rows sum to 1,800–5,500
@@ -332,7 +383,8 @@ Weeks are focused person-weeks, as in ADRs 0003–0007.
   - **Assets for S2,** all `#check`ed:
     - `Frac.toRFEquiv : Frac K ≃+* RatFunc K` and `Frac.toRFHom`;
     - `RatFunc.finrank_eq_max_natDegree`, `RatFunc.liftRingHom`, `RatFunc.liftAlgHom`,
-      `algEquivOfTranscendental`;
+      `Polynomial.algEquivOfTranscendental` (v2 gave the bare name, which does not resolve;
+      review R6);
     - `RatFunc.Luroth.algEquiv`, which needs `import Mathlib.FieldTheory.RatFunc.Luroth` (`Risch`
       does not import it).
 - **Stop triggers:**
@@ -354,15 +406,20 @@ Weeks are focused person-weeks, as in ADRs 0003–0007.
     K-plan or any other work changes:
     - the text of `risch_sound`, `risch_ne_internal`, `risch_unknown_sound`,
       `risch_ne_unknown_of_logTower` or `exists_realization`;
-    - or any definition they or this draft's statements use: `risch`'s signature, `RischResult`,
-      `UnknownReason`, `PLDQ`, `PLDQ.Holds`, `RischResult.Holds`, `Realization`,
-      `IsRegularTower`, `Tower`, `Tower.D`, `Tower.IsLogTower`, `Lvl`, `Lvl.gens`,
-      `HasElementaryIntegral`, `HasElementaryIntegralAnyConstants`, `emb`.
+    - or any definition they or this draft's statements and checkers use: `risch`'s signature,
+      `RischResult`, `UnknownReason`, `PLDQ`, `PLDQ.Holds`, `IsExpLogDerivElt`,
+      `RischResult.Holds`, `Realization`, `IsRegularTower`, `Tower`, `Tower.D`,
+      `Tower.IsLogTower`, `Tower.stepAt`, `Tower.prefix`, `Lvl`, `Lvl.up`, `Lvl.x`, `Lvl.t`,
+      `Lvl.gens`, **`Frac` and its reduced-fraction invariant** (which `degX` and the semantic
+      `=` in `checkParam` rest on: with non-reduced representatives the `y² = x²` forgery would
+      pass; review R7), `HasElementaryIntegral`, `HasElementaryIntegralAnyConstants`, `emb`;
+    - or the lemmas S4 plans to use: `Risch.deriv_eq_of_adjoin`, `Lvl.adjoin_gens`,
+      `Tower.D_unique`.
 
     Changes to `risch`'s behaviour or speed (P14) do not affect the proofs. They can change the
     path tests and S5: re-run them.
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v2
+## Pre-sign-off checklist (CLAUDE.md), run on draft v3
 
 ### 1. Rule 9c table
 
@@ -382,6 +439,9 @@ Weeks are focused person-weeks, as in ADRs 0003–0007.
 - **No problem data is supplied by a witness.**
 - `coord`, `src`, `T` and `f` are problem data written by an untrusted front end. `checkSrc` ties
   `T` and `f` to `src`, and the statements speak about `src`.
+- **`coord` is a front-end choice that the cited questions depend on.** This is accepted as a
+  reading of rule 9c (lead, 2026-11-08; review R2): sub-problems are computed by the run from the
+  input, `coord` included, and G3b holds for every `coord`.
 - The remaining untrusted step is SymPy → `src`. It is stated under "What changes for users", with
   its front-end rules.
 
@@ -398,7 +458,9 @@ Weeks are focused person-weeks, as in ADRs 0003–0007.
 | `X` constant (a pole substituted) | rejected by the degree check; `subst 1 (1/(x−1)) = 0` shows the hazard | `#guard` |
 | empty, wrong, non-generating, `y`-power ≥ `n` coordinates | rejected; a trailing zero is accepted (honest) | `#guard`s |
 | a reparametrized certificate (`t ↦ 1/t`) | rejected (G8's content) | `#guard` |
-| **source:** zero steps vs one stored; two vs one; wrong kind; a step using its own generator; a generator beyond the tower; an inverse of zero | each `checkSrc = false` | `#guard`s |
+| **source:** zero steps vs one stored; two vs one; wrong kind; a step argument `θ₀ = exp(θ₀)` (rejected by its value); a generator beyond the tower; an inverse of zero | each `checkSrc = false` | `#guard`s |
+| **source:** a step argument naming its own generator and cancelling it (`exp(y + θ₀ − θ₀)`) | accepted, with the stored value and the same meaning (only values are checked; v2's `genBound` clause, which rejected it, was redundant: review R3) | `#guard` |
+| **source-side bugs** (the dropped factor or the `log x = 3 log y` rewrite made in the source; the `√(x³)` sign choice) | **pass every check**: outside the checked part. Documented limits; front-end rules 1–3 | `#guard`s (they pass, with the answers shown) |
 | **source:** a dropped factor (stored `f` ≠ source) | `sourceMismatch` (v1: `integral`) | `#guard` |
 | **source:** a rewritten step argument (`log x` stored as `log t`, `f = 3tθ`: draft v1's P468) | `sourceMismatch` | `#guard` |
 | **source:** a merged log constant (`log x − 3 log y` stored as `0` with one step, or with step 0 rewritten) | `sourceMismatch`; the literal steps pass and give `invalidTower` | `#guard`s |
@@ -455,8 +517,8 @@ states all that is claimed about the producer.
   S5 re-runs them with the front end's output.
 - **The `unknown` test's solver is constructed:** it is a stand-in for an input that does not
   exist.
-- P524 and P225 prove their log arguments nonzero with `native_decide` (scratch only; S4 replaces
-  it).
+- (v2's `native_decide` side proofs in P524 and P225 are now `decide +kernel`, review R5; no
+  stand-in remains there.)
 
 All are temporary and recorded here.
 
@@ -467,8 +529,8 @@ All are temporary and recorded here.
 | a certificate is accepted whose `X, Y` do not invert `coord` in a realization | the transformed problem is about a different function | `checkParam_sound` |
 | the radical is reducible (`y² = x²`), so `ℚ(x, y) ≠ ℚ(t)` | the answer is about a smaller field | `checkParam_irreducible`, `checkParam_sound` |
 | `n = 0` or constant `X`: the scale factor is `0`, or `x` is constant | vacuous or false answers | `checkParam_sound`, `exists_origRealization` |
-| **the stored integrand or tower is not the user's (a front-end bug, a dropped factor)** | an answer about another integrand | `checkSrc_sound`, `toT_sound`, `rischG0_sound` |
-| **a front-end rewrite of a step argument fixes a log constant or an exp factor** | an answer that depends on a constant no step fixes | `checkSrc_sound`, `rischG0_refused_iff` |
+| **the stored integrand or tower is not the source** (the front end's two outputs disagree, e.g. a dropped factor in the stored form) | an answer about another integrand | `checkSrc_sound`, `toT_sound`, `rischG0_sound` |
+| **the stored form rewrites a step argument** (fixing a log constant or an exp factor) | an answer that depends on a constant no step fixes | `checkSrc_sound`, `rischG0_refused_iff` |
 | a source expression's value is misread (inverse of zero, a generator out of range or used before its step) | the meaning lemma fails silently | `toT_sound`, `checkSrc_sound` |
 | the transferred realization changes constants or the derivation | v1's answer applies to the wrong field | `toRealization_ρ`, `rischG0_answer_iff` |
 | the answer about `f·X′` is transferred wrongly to the source integrand | wrong `integral` or `notElementary` | `rischG0_answer_iff`, `hasElementaryIntegral_scale_iff`, `rischG0_sound` |
@@ -480,14 +542,33 @@ All are temporary and recorded here.
 | internal errors pass through | `internalError` answers | `rischG0_ne_internal` |
 | log towers answer `unknown` | lost completeness | `rischG0_ne_internal`, `rischG0_correct_logTower` |
 
+**Not excluded by a lemma** (residual risk; the list under "What changes for users"):
+- SymPy → (`n`, `a`, `src`): a wrong merge of radical subterms, a source-side dropped factor or
+  step rewrite, a wrong radicand. Mitigated by front-end rules 1–3 (syntactic rule; no rewriting;
+  numerical cross-check), with Appendix B's documented limits as negative controls.
+- the choice of `coord`, which the cited questions depend on: accepted reading of rule 9c.
+
 `check_failure_sites.py` output: Appendix C.
+
+## Changes from draft v2 (the independent review's findings)
+
+| finding | resolution |
+|---|---|
+| **R1** (medium–high) SymPy → source wider than stated; rule 1 ambiguous; Decision 1 overclaimed | **Fixed (text and S3; no statement change).** Rule 1 stated syntactically (same base expression structurally, same `n`, integer powers; normalization once, to `y`). Rule 3, the numerical cross-check, added to S3 (`x > 0`, `x < 0`, complex points off branch cuts; refuse on mismatch). The review's examples (`√(x³)` sign choice, source-side dropped factor, source-side log rewrite) are now tests ("documented limits") and S3's negative controls. Decision 1 and the two failure-site rows narrowed to "the stored problem is the source". A residual-risk list for SymPy → (`n`, `a`, `src`), and a "not excluded by a lemma" list under the failure-site table |
+| **R2** (medium–low) `coord` and cited questions | **Recorded** as an accepted reading of rule 9c (Decision 1, checklist item 1, residual list); G3b holds for every `coord` |
+| **R3** (low) redundant `genBound` clause | **Dropped** (`checkSrc` and `XYExpr.genBound`; a definition change, no statement change). The cancelling input is an honest test; the self-referential step stays rejected by its value |
+| **R4** (low) no checker mutants | **Added.** 17 draft mutants (the review's 14 non-surviving kinds, its `w·w·D` variant, and four new ones: `coordShift`, `kindSwap`, `yIsX`, `genOff`), all killed (Appendix C). The four guards that alone kill a mutant (`noRad`, `noN`, `noKind`, `invNoZero`) are marked "KEEP in Test/" |
+| **R5** (low) `native_decide` | **Replaced** by `decide +kernel` |
+| **R6** (low) a wrong name | **Fixed:** `Polynomial.algEquivOfTranscendental` (`#check`ed) |
+| **R7** (low) T6 incomplete | **Extended:** `Frac` and its invariant, `Lvl.up`, `Lvl.x`, `Lvl.t`, `Tower.stepAt`, `Tower.prefix`, `IsExpLogDerivElt`, and the S4 lemmas |
+| **R8** (low) the D7 `Algebra` instance; S4 assets | **Fixed.** `Scaled.instAlgebra` with explicit hypotheses `[Field C] [Field L] [Algebra C L]`; `#synth` shows no `CharZero (Scaled …)`, so no `Algebra ℚ` diamond. S4 cites `Risch.deriv_eq_of_adjoin`, `Lvl.adjoin_gens`, `Tower.D_unique` |
 
 ## Changes from draft v1 (the self-review's findings)
 
 | finding | resolution |
 |---|---|
 | **F1** (high) the guarantee stopped at the stored problem; front-end choices flipped answers | **Fixed as instructed.** Source expressions in `x`, `y` (D1a); `checkSrc` (D3a) with no rewriting of step arguments; realizations stated in `x`, `y` (D4's `steps`; the `t`-based `deriv` field removed); answers about the source integrand (D6); a third refusal, `sourceMismatch`; new statements G11, G12; G9 extended. The review's demonstrations are tests: the dropped factor and v1's R-log-468 are refused, and the merged log constant is refused while the literal steps give `invalidTower`. R-log-468 is now stored literally (`log(t³)`); still `integral`, not a flip. The front-end rule "merge only powers of one radicand" is stated; its limit is a test. Estimate: S2b, +400–1,200 lines, +1–3 weeks |
-| **F2** (high) two entries are not integrable; T4 wrong | **Fixed.** Per-entry expectations from `rubi_expected` (22 `integral`, 2 `notElementary`); T4 compares against them. the group R-log-221–227 is no longer described as uniform; R-log-524 and R-log-225 are path tests (`notElementary`) |
+| **F2** (high) two entries are not integrable; T4 wrong | **Fixed.** Per-entry expectations from `rubi_expected` (22 `integral`, 2 `notElementary`); T4 compares against them. R-log-224 and R-log-225 are separated in the text; R-log-524 and R-log-225 are path tests (`notElementary`) |
 | **F3** (medium) the type synonym did not enforce the derivation; no sanity tests | **Fixed.** `Scaled` is a one-field structure with proved `Field`/`Differential` instances; `toScaled` is gone (`Scaled.of`). Six sanity `#guard`s and a `#guard_msgs` pinning the misuse as a type error, with a negative control (Mut6) |
 | **F4** (medium) no input for the `unknown` test | **Fixed as instructed.** The run takes the solver as a parameter (`rischG0Core`); a constructed solver tests the pass-through; G7 states it. The ADR says that no end-to-end input exists |
 | **F5** (low–medium) T6 scope; the independence claim | **Fixed.** T6 lists the definitions; the claim is limited to proofs (Context) |
@@ -496,28 +577,27 @@ All are temporary and recorded here.
 | **F8** (low) the mutation control came from an older test file | **Fixed.** Six mutants, each made from the final `DraftTests.lean` by an asserted single replacement (Appendix C) |
 | **F9** (low) no failure-site rows for F1 | **Fixed.** Rows for the stored problem, step rewrites, expression values, the derivation mix-up and the pass-through |
 
-## Questions for the lead
+## Lead's answers (2026-11-08) to v2's questions
 
-1. **Decision 2's reading.** v2 *stores* the transformed problem and *checks* it against the
-   source. Computing `T` and `f` from the source and the certificate would remove `checkSrc` and
-   `sourceMismatch`, but it changes decision 2's "store". Keep as is?
-2. **`XYExpr`, our own minimal type, or ADR 0008's `Expr` plus a `y` leaf?** v2 uses its own type,
-   since ADR 0008 is not signed off. The two could be unified when ADR 0008 lands.
-3. **The untrusted SymPy → source step,** with the front-end rules "one radicand" and "no
-   rewriting": acceptable as documented?
-4. **`sourceMismatch` as a third refusal reason:** acceptable?
-5. **D7** (the `Scaled` structure and its `Differential` instance): sign-off needed.
-6. **The substitution lemma** (24 → 49): a separate small ADR after S5, or never?
+1. **Decision 2's reading:** the transformed problem is **stored and checked** against the source
+   (as in v2).
+2. **The expression type:** our own `XYExpr` now. **Follow-up:** align it with ADR 0008's `Expr`
+   once both ADRs are signed off.
+3. **The untrusted SymPy → source step:** acceptable with rule 1 (syntactic) and the numerical
+   cross-check, recorded as residual risk.
+4. **`sourceMismatch`** as a third refusal reason: yes.
+5. **D7:** yes, with R8 (explicit `Algebra` hypotheses).
+6. **The substitution lemma:** its own ADR, after S5.
 
 ---
 
-## Appendix A: the Lean draft (`~/scratch/adr9/v2/Draft.lean`, verbatim)
+## Appendix A: the Lean draft (`~/scratch/adr9/v3/Draft.lean`, verbatim)
 
 ```lean
 import Risch
 
 /-!
-# ADR 0009 draft v2: G0-Q, genus-0 radicals by a checked rational parametrization
+# ADR 0009 draft v3: G0-Q, genus-0 radicals by a checked rational parametrization
 
 **Scratch draft for sign-off. Statements only: every headline proof is `sorry` (D7's instance is
 proved). Never on `main`.**
@@ -610,16 +690,6 @@ structure Source where
   steps : List SrcStep
   f : XYExpr
 
-/-- One more than the largest generator index used (`0` if none). -/
-def XYExpr.genBound : XYExpr → ℕ
-  | .gen i => i + 1
-  | .add a b => max a.genBound b.genBound
-  | .mul a b => max a.genBound b.genBound
-  | .neg a => a.genBound
-  | .inv a => a.genBound
-  | .pow a _ => a.genBound
-  | _ => 0
-
 /-- **The value of a source expression** in a field, given `x`, `y` and the generators. The
 inverse is the field inverse; `checkSrc` excludes inverting zero. -/
 def XYExpr.eval {L : Type u} [Field L] (x y : L) (θ : ℕ → L) : XYExpr → L
@@ -684,16 +754,17 @@ def argsTop : {m : ℕ} → Tower m → List (StepKind × Lvl m)
 
 /-- **D3a. The source check:** the stored tower and integrand are the source written in `t`.
 - the same number of steps;
-- step `i`: the same kind; its source argument uses only generators `< i`; written in `t`, it
-  **equals the stored argument** (no rewriting: `log x` must be stored as `log(X(t))`);
+- step `i`: the same kind; its source argument, written in `t`, **equals the stored argument**
+  (no rewriting: `log x` must be stored as `log(X(t))`). Which generators the source expression
+  names is not checked: only its value is used (an argument naming its own generator and
+  cancelling it has the stored value; review R3);
 - the integrand, written in `t`, equals the stored `f`.
 Comparisons are at the top level; `Lvl.up` is injective, so this is equality at the step's own
 level. -/
 def checkSrc (inp : G0Input) (c : ParamCert) : Bool :=
   decide (inp.src.steps.length = inp.m) &&
   ((inp.src.steps.zip (argsTop inp.T)).zipIdx.all fun q =>
-    decide (q.1.1.kind = q.1.2.1) && decide (q.1.1.arg.genBound ≤ q.2) &&
-      decide (toT c inp.m q.1.1.arg = some q.1.2.2)) &&
+    decide (q.1.1.kind = q.1.2.1) && decide (toT c inp.m q.1.1.arg = some q.1.2.2)) &&
   decide (toT c inp.m inp.src.f = some inp.f)
 
 /-- The transformed integrand `g = f · X′(t)`, computed from the problem and the witness. -/
@@ -776,6 +847,14 @@ instance [Field L] [Differential L] : Differential (Scaled L w) where
     leibniz' := fun a b => val_injective w (by simp; ring) }
 
 @[simp] lemma val_deriv [Field L] [Differential L] (a : Scaled L w) : (a′).val = w * a.val′ := rfl
+/-- **D7.** The algebra structure of `Scaled L w` over any `C` that `L` is an algebra over
+(through `ringEquiv`; review R8: hypotheses explicit, nothing else assumed). There is no
+`CharZero (Scaled L w)` instance, so Mathlib's `Algebra ℚ` on division rings of characteristic 0
+does not also apply: no diamond at `C = ℚ`. -/
+noncomputable instance instAlgebra {C : Type u} [Field C] [Field L] [Algebra C L] :
+    Algebra C (Scaled L w) :=
+  ((ringEquiv w).symm.toRingHom.comp (algebraMap C L)).toAlgebra
+
 end Scaled
 
 /-! ## D4, D6: meaning -/
@@ -866,10 +945,6 @@ theorem hasElementaryIntegral_scale_iff {F : Type u} [Field F] [Differential F]
     (HasElementaryIntegralAnyConstants F f ↔
       HasElementaryIntegralAnyConstants (Scaled F w) (Scaled.of (w * f))) := sorry
 
-/-- The algebra structure of `Scaled L w` over the constants (through `Scaled.ringEquiv`). -/
-noncomputable instance {w : L} : Algebra C (Scaled L w) :=
-  ((Scaled.ringEquiv w).symm.toRingHom.comp (algebraMap C L)).toAlgebra
-
 /-- **G4a.** With both checks, a realization is a v1 realization of the stored tower in
 `Scaled L w`. -/
 def OrigRealization.toRealization {inp : G0Input} (R : OrigRealization inp C L) {c : ParamCert}
@@ -959,13 +1034,13 @@ theorem rischG0_correct_logTower (prod : G0Input → Option ParamCert) (inp : G0
 end Risch.G0
 ```
 
-## Appendix B: the tests (`~/scratch/adr9/v2/Tests.lean`, verbatim)
+## Appendix B: the tests (`~/scratch/adr9/v3/Tests.lean`, verbatim)
 
 Compiled with the draft as `DraftTests.lean` (`{ cat Draft.lean; tail -n +2 Tests.lean; }`).
 
 ```lean
 import Draft
-/-! ADR 0009 draft v2 checklist tests (scratch; compiled with the draft as `DraftTests.lean`). -/
+/-! ADR 0009 draft v3 checklist tests (scratch; compiled with the draft as `DraftTests.lean`). -/
 namespace Risch.G0.Test
 open Risch Risch.Run Risch.G0
 open scoped Differential
@@ -1017,6 +1092,7 @@ def inp (n : ℕ) (a : Lvl 0) (coord : List (Lvl 0)) : G0Input :=
 -- a coordinate with a y-power ≥ n
 #guard !checkParam (inp 2 x [0, 0, 1]) ⟨t, t⟩
 -- a constant radicand (y³ = 2)
+-- KEEP in Test/ (S4): the only guard that kills draft mutant `noRad` (review R4)
 #guard !checkParam (inp 3 2 [0, 1]) ⟨t ^ 3, t⟩
 
 /-! ## D3: load-bearing clauses (forgeries that pass every check but one) -/
@@ -1024,6 +1100,7 @@ def inp (n : ℕ) (a : Lvl 0) (coord : List (Lvl 0)) : G0Input :=
 #guard !checkParam (inp 2 (x ^ 2) [0, 1]) ⟨t, t⟩
 #guard decide (t ^ 2 = subst t (x ^ 2)) && decide (evalCoord [0, 1] t t = x) && decide (degX t ≠ 2)
 -- 1 ≤ n: n = 0, a = 1, constant X: Y⁰ = 1 = a(X), coord(X, Y) = t, deg X = 0 = n.
+-- KEEP in Test/ (S4): the only guard that kills draft mutant `noN` (review R4)
 #guard !checkParam (inp 0 1 [0, 1]) ⟨5, t⟩
 #guard decide (t ^ 0 = subst 5 (1 : Lvl 0)) && decide (evalCoord [0, 1] 5 t = x) && decide (degX 5 = 0)
 -- the hazard the degree clause blocks: substituting a constant into a pole gives 0
@@ -1084,18 +1161,20 @@ def PInv : G0Input := ⟨2, x, [0, 1], ⟨[⟨.log, 1⟩], G 0⟩,
 #guard tag (rischG0With (fun _ => some ⟨t ^ 2, t⟩) ⟨2, x, [0, 1], ⟨[], 0⟩, 0, .base, 0⟩) == "integral"
 -- R-log-524 and R-log-225 (rubi_expected: notElementary; review F2)
 def P524 : G0Input := ⟨2, x, [0, 1], ⟨[⟨.log, 1 + Y' - X'⟩], G 0 * inv' X'⟩,
-  1, Tower.base.snoc (.log (1 + t - t ^ 2) (by native_decide)), Lvl.t 0 / Lvl.up (t ^ 2)⟩
+  1, Tower.base.snoc (.log (1 + t - t ^ 2) (by decide +kernel)), Lvl.t 0 / Lvl.up (t ^ 2)⟩
 #guard tag (rischG0With (fun _ => some ⟨t ^ 2, t⟩) P524) == "notElementary"
 def X225 : Lvl 0 := t ^ 2 / (2 * t - 1)
 def P225 : G0Input := ⟨2, x ^ 2 - x, [x, 1], ⟨[⟨.log, 4 * X' + 4 * Y' - 1⟩], G 0 * inv' X'⟩,
-  1, Tower.base.snoc (.log (4 * t - 1) (by native_decide)), Lvl.t 0 / Lvl.up X225⟩
+  1, Tower.base.snoc (.log (4 * t - 1) (by decide +kernel)), Lvl.t 0 / Lvl.up X225⟩
 #guard tag (rischG0With (fun _ => some ⟨X225, (t ^ 2 - t) / (2 * t - 1)⟩) P225) == "notElementary"
 
 /-! ## D3a: the source check (review F1) -/
 -- honest controls: every path input passes
 #guard checkSrc PGauss ⟨t ^ 2, t⟩ && checkSrc PSqrt ⟨(t ^ 2 - 1) / (2 * t), (t ^ 2 + 1) / (2 * t)⟩
 #guard checkSrc P468 ⟨t ^ 3, t⟩ && checkSrc P524 ⟨t ^ 2, t⟩
--- a dropped factor: PGauss's source with stored f = e^{t²} (v1 answered `integral`)
+-- a dropped factor in the STORED form: PGauss's source with stored f = e^{t²} (v1 answered
+-- `integral`). The check catches disagreement between source and stored form only; the same bug
+-- made in the source passes (documented limits, below).
 def PGaussBug : G0Input := { PGauss with f := Lvl.t 0 }
 #guard tag (rischG0With (fun _ => some ⟨t ^ 2, t⟩) PGaussBug) == "refused:sourceMismatch"
 -- a rewritten step argument: R-log-468 with log x stored as 3·log t (draft v1's P468)
@@ -1124,14 +1203,19 @@ def PLogLiteral : G0Input := ⟨3, x, [0, 1], LogSrc, 2,
 #guard checkSrc PLogLiteral ⟨t ^ 3, t⟩
 #guard tag (rischG0With (fun _ => some ⟨t ^ 3, t⟩) PLogLiteral) == "invalidTower"
 -- forgeries against checkSrc
--- a step argument that uses its own generator (θ₀ = exp(θ₀))
+-- a step argument that uses its own generator (θ₀ = exp(θ₀)): rejected by its value
 #guard !checkSrc { P345 with src := ⟨[⟨.exp, G 0⟩], G 0⟩ } ⟨(t ^ 2 - 5) / 3, t⟩
+-- honest: an argument that names its own generator and cancels it (exp(y + θ₀ − θ₀)) has the
+-- stored value and is accepted, with the same meaning (review R3: only values are checked)
+#guard checkSrc { P345 with src := ⟨[⟨.exp, Y' + G 0 - G 0⟩], G 0⟩ } ⟨(t ^ 2 - 5) / 3, t⟩
 -- the wrong kind (log for exp)
+-- KEEP in Test/ (S4): the only guard that kills draft mutant `noKind` (review R4)
 #guard !checkSrc { P345 with src := ⟨[⟨.log, Y'⟩], G 0⟩ } ⟨(t ^ 2 - 5) / 3, t⟩
 -- too few source steps, and too many
 #guard !checkSrc { P345 with src := ⟨[], G 0⟩ } ⟨(t ^ 2 - 5) / 3, t⟩
 #guard !checkSrc { P345 with src := ⟨[⟨.exp, Y'⟩, ⟨.exp, Y'⟩], G 0⟩ } ⟨(t ^ 2 - 5) / 3, t⟩
 -- an inverse of zero in the source, stored f = 0
+-- KEEP in Test/ (S4): the only guard that kills draft mutant `invNoZero` (review R4)
 #guard !checkSrc ⟨2, x, [0, 1], ⟨[], inv' (X' - X')⟩, 0, .base, 0⟩ ⟨t ^ 2, t⟩
 -- a generator index beyond the tower
 #guard !checkSrc ⟨2, x, [0, 1], ⟨[], G 0⟩, 0, .base, 0⟩ ⟨t ^ 2, t⟩
@@ -1149,6 +1233,27 @@ def fMinus : Lvl 1 := Lvl.t 0 / Lvl.up Xs - Lvl.t 0 / (Lvl.up Xs - 2 * Lvl.up Xs
 #guard checkSrc (PSign 1 0) ⟨Xs, t⟩ && checkSrc (PSign (-1) fMinus) ⟨Xs, t⟩
 #guard tag (rischG0With (fun _ => some ⟨Xs, t⟩) (PSign 1 0)) == "integral"
 #guard tag (rischG0With (fun _ => some ⟨Xs, t⟩) (PSign (-1) fMinus)) == "notElementary"
+
+/-! ## Documented limits of the SymPy → source step (review R1). Each passes every check with
+two different answers; front-end rule 1 (syntactic) and S3's numerical cross-check must refuse
+them, and S3 keeps these inputs as the cross-check's negative controls. -/
+-- (a) one radicand up to square factors: ∫ eˣ·(√(x³) − x·√x)/x² dx, y² = x. √(x³) = x·√x on
+-- x > 0 and −x·√x on x < 0. Rule 1 refuses: `x³` and `x` are different base expressions.
+def BrSrc (s : XYExpr) : Source := ⟨[⟨.exp, X'⟩], G 0 * (s * X' * Y' - X' * Y') * inv' (X' * X')⟩
+def PBr (s : XYExpr) (f : Lvl 1) : G0Input := ⟨2, x, [0, 1], BrSrc s, 1, Tower.base.snoc (.exp (t ^ 2)), f⟩
+#guard checkSrc (PBr 1 0) ⟨t ^ 2, t⟩ && checkSrc (PBr (-1) (-2 * Lvl.t 0 / Lvl.up t)) ⟨t ^ 2, t⟩
+#guard tag (rischG0With (fun _ => some ⟨t ^ 2, t⟩) (PBr 1 0)) == "integral"
+#guard tag (rischG0With (fun _ => some ⟨t ^ 2, t⟩) (PBr (-1) (-2 * Lvl.t 0 / Lvl.up t))) == "notElementary"
+-- (b) a dropped factor made in the SOURCE (∫ eˣ/√x written as ∫ eˣ): consistent, passes
+def PGaussSrcBug : G0Input := ⟨2, x, [0, 1], ⟨[⟨.exp, X'⟩], G 0⟩,
+  1, Tower.base.snoc (.exp (t ^ 2)), Lvl.t 0⟩
+#guard checkSrc PGaussSrcBug ⟨t ^ 2, t⟩
+#guard tag (rischG0With (fun _ => some ⟨t ^ 2, t⟩) PGaussSrcBug) == "integral"
+-- (b′) a step rewrite made in the SOURCE (log x written as 3·log y): passes
+def P468SrcRw : G0Input := ⟨3, x, [0, 1], ⟨[⟨.log, Y'⟩], 3 * Y' * G 0⟩,
+  1, Tower.base.snoc (.log t (by decide +kernel)), 3 * Lvl.up t * Lvl.t 0⟩
+#guard checkSrc P468SrcRw ⟨t ^ 3, t⟩
+#guard tag (rischG0With (fun _ => some ⟨t ^ 3, t⟩) P468SrcRw) == "integral"
 
 /-! ## `unknown`: pass-through with a constructed solver (review F4; no end-to-end input exists:
 after ADR 0007, no recorded input makes `risch` answer `unknown`). -/
@@ -1202,37 +1307,82 @@ All in `~/scratch/wt-adr9` (branch `adr9-g0q`). `.lake/packages` is symlinked fr
 checkout; `.lake/build` is the v1 build (no `Risch/` change since).
 
 - `lake build Risch`: "Build completed successfully (3014 jobs)".
-- `lake env lean ~/scratch/adr9/v2/Draft.lean`: exit 0, no errors, 16 `declaration uses 'sorry'`
-  warnings (15 statements and G4a's definition), 4.0 s.
-- `lake env lean ~/scratch/adr9/v2/DraftTests.lean`: exit 0, no errors, the same 16 warnings; 64
-  `#guard`s and one `#guard_msgs` pass, 13.0 s.
-  - A first version took 7.5 minutes. The profiler (`set_option profiler true`, with markers) put
-    211 s and 245 s on two guards of a depth-3 log-constant test with nested division (level-3
-    `Frac` arithmetic). The test was reduced to its core, `log x − 3 log y` at depth 2 (Appendix
-    B's comment).
-- **Negative controls on the tests** (rule 9). Each mutant is `DraftTests.lean` with one asserted
-  single-occurrence replacement (two for Mut1). Every one fails, exit 1:
-  - `Mut1`: one honest guard flipped (`y² = x`) and one forgery guard flipped (`y² = x²`): two
-    "error: Expression";
-  - `Mut2`: PGauss expected `integral`: one "error: Expression";
-  - `Mut3`: PGaussBug's `sourceMismatch` expected `integral`: one;
-  - `Mut4`: D7's `t′ = 2` expected `1`: one;
-  - `Mut5`: the self-referential step's `!checkSrc` flipped: one;
-  - `Mut6`: the misuse `example` replaced by a well-typed one, so the pinned error is no longer
-    produced: "❌️ Docstring on `#guard_msgs` does not match generated message".
-- `~/venvs/risch/bin/python -I ~/scratch/adr9/v2/expect24.py ~/scratch/wt-adr9 ~/scratch/exit/rubi`
-  (`rubi_entries` and `rubi_expected` from `scripts/make_expcorpus.py` on the 24 entries): 22
-  `integral`; `R-log-225: notElementary (presumed; CannotIntegrate)`, `R-log-524: notElementary
-  (presumed; PolyLog)`; `{'integral': 22, 'notElementary': 2}`.
+- **No statement changed from v2.** A script extracted every `theorem … := sorry` block and
+  `OrigRealization.toRealization`'s signature from `~/scratch/adr9/v2/Draft.lean` and
+  `~/scratch/adr9/v3/Draft.lean`: 16 and 16, the same names, **changed: none**. `diff` of the two
+  files' sections from "D4, D6: meaning" on shows only the removal of the `Algebra` instance, which
+  moved to D7.
+- `lake env lean ~/scratch/adr9/v3/Names.lean` (with `import Mathlib.FieldTheory.RatFunc.Luroth`):
+  every name resolves: `Polynomial.algEquivOfTranscendental`, `Risch.deriv_eq_of_adjoin`,
+  `Tower.D_unique`, `Lvl.adjoin_gens`, `RatFunc.Luroth.algEquiv`, `RatFunc.finrank_eq_max_natDegree`,
+  `RatFunc.liftRingHom`, `RatFunc.liftAlgHom`, `Frac.toRFEquiv`, `Frac.toRFHom`.
+- `lake env lean ~/scratch/adr9/v3/Synth.lean` (R8): `#synth CharZero (Scaled (Lvl 0) 1)`: "failed
+  to synthesize"; `#synth Algebra ℚ (Scaled (Lvl 0) 1)`: `Scaled.instAlgebra 1`.
+- `lake env lean ~/scratch/adr9/v3/Draft.lean`: exit 0, no errors, 16 `declaration uses 'sorry'`
+  warnings (15 statements and G4a's definition).
+- `lake env lean ~/scratch/adr9/v3/DraftTests.lean`: exit 0, no errors, the same 16 warnings, 13.9 s. 72 `#guard`s and one `#guard_msgs`
+  pass.
+- **Expectation mutants** (`emut/`): each is `DraftTests.lean` with one asserted single-occurrence
+  replacement (two for Mut1) of an expected value. Every one fails, exit 1:
+
+```
+Mut1 exit=1 failing=2 other=0
+Mut2 exit=1 failing=1 other=0
+Mut3 exit=1 failing=1 other=0
+Mut4 exit=1 failing=1 other=0
+Mut5 exit=1 failing=1 other=0
+Mut6 exit=1 failing=1 other=1
+```
+
+  (`Mut6`'s "other" line is the `#guard_msgs` diff quoting the expected error text.)
+- **Draft mutants** (`dmut/`, review R4; `~/scratch/adr9/v3/mkdmut.py`): each is `DraftTests.lean`
+  with an asserted single-occurrence replacement **in the draft part** (`scaledSq` changes the
+  derivation and the two proof lines that restate it, so the instance still compiles). A mutant is
+  killed when the tests fail; "other" counts errors that are not failing guards (0 everywhere, so
+  each mutant compiles and only tests fail):
+
+```
+coordShift exit=1 failing=32 other=0
+degNum exit=1 failing=2 other=0
+genOff exit=1 failing=22 other=0
+gNoScale exit=1 failing=2 other=0
+invNoZero exit=1 failing=1 other=0
+kindSwap exit=1 failing=9 other=0
+noCoord exit=1 failing=5 other=0
+noDeg exit=1 failing=2 other=0
+noIntegrand exit=1 failing=4 other=0
+noKind exit=1 failing=1 other=0
+noLen exit=1 failing=2 other=0
+noN exit=1 failing=1 other=0
+noRad exit=1 failing=1 other=0
+noStepArg exit=1 failing=2 other=0
+scaledSq exit=1 failing=3 other=0
+skipSrc exit=1 failing=4 other=0
+yIsX exit=1 failing=21 other=0
+```
+
+  The mutants: `noN`, `noRad`, `noCoord`, `noDeg` (a `checkParam` clause removed); `degNum`
+  (`degX` from the numerator only); `coordShift` (`evalCoord` with `Y^(i+1)`); `noLen`, `noKind`,
+  `noStepArg`, `noIntegrand` (a `checkSrc` clause removed); `kindSwap` (`argsTop` labels log steps
+  as exp); `invNoZero` (`toT` inverts zero); `yIsX` (`toT` maps `y` to `X`); `genOff` (`genAt`
+  off by one); `gNoScale` (`gOf` without `X′`); `skipSrc` (`sourceMismatch` relabelled
+  `certificateRejected`); `scaledSq` (`Scaled`'s derivation `w·w·D`).
+
+  **Sole catchers** (a mutant killed by exactly one guard; marked "KEEP in Test/ (S4)" in Appendix
+  B): `noRad` (`y³ = 2`), `noN` (the `n = 0` forgery), `noKind` (log for exp), `invNoZero` (an
+  inverse of zero).
+- `~/venvs/risch/bin/python -I ~/scratch/adr9/v3/expect24.py ~/scratch/wt-adr9 ~/scratch/exit/rubi`
+  (unchanged from v2): 22 `integral`; `R-log-225: notElementary (presumed; CannotIntegrate)`,
+  `R-log-524: notElementary (presumed; PolyLog)`.
 - `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site table" --draft
-  ~/scratch/adr9/v2/Draft.lean`:
+  ~/scratch/adr9/v3/Draft.lean`:
 
 ```
 ok   row a certificate is accepted whose `X, Y` do not invert `coord` in a realization: checkParam_sound
 ok   row the radical is reducible (`y² = x²`), so `ℚ(x, y) ≠ ℚ(t)`: checkParam_irreducible, checkParam_sound
 ok   row `n = 0` or constant `X`: the scale factor is `0`, or `x` is constant: checkParam_sound, exists_origRealization
-ok   row **the stored integrand or tower is not the user's (a front-end bug, a dropped factor)**: checkSrc_sound, toT_sound, rischG0_sound
-ok   row **a front-end rewrite of a step argument fixes a log constant or an exp factor**: checkSrc_sound, rischG0_refused_iff
+ok   row **the stored integrand or tower is not the source** (the front end's two outputs disagree, e.g. a dropped factor in the stored form): checkSrc_sound, toT_sound, rischG0_sound
+ok   row **the stored form rewrites a step argument** (fixing a log constant or an exp factor): checkSrc_sound, rischG0_refused_iff
 ok   row a source expression's value is misread (inverse of zero, a generator out of range or used before its step): toT_sound, checkSrc_sound
 ok   row the transferred realization changes constants or the derivation: toRealization_ρ, rischG0_answer_iff
 ok   row the answer about `f·X′` is transferred wrongly to the source integrand: rischG0_answer_iff, hasElementaryIntegral_scale_iff, rischG0_sound
@@ -1243,13 +1393,13 @@ ok   row a refusal read as a claim, or confused with `unknown`: rischG0_refused_
 ok   row no realization exists: exists_origRealization
 ok   row internal errors pass through: rischG0_ne_internal
 ok   row log towers answer `unknown`: rischG0_ne_internal, rischG0_correct_logTower
-failure-site check passed (15 rows, draft /home/claude/scratch/adr9/v2/Draft.lean)
+failure-site check passed (15 rows, draft /home/claude/scratch/adr9/v3/Draft.lean)
 exit 0
 ```
 
-  Negative control: `~/scratch/adr9/v2/AdrMut.md` replaces the cell of the row "the solver's
-  answer is altered on the way out" with `risch_sound` (declared in `Risch/`, not in the draft).
-  The check then fails on that row ("names no theorem/lemma of the draft"), exit 1.
-- `scripts/ci_local/docs_only.sh origin/main HEAD`: see the commit report (docs-only expected:
-  the commit touches `notes/` only).
+  Negative control: `~/scratch/adr9/v3/AdrMut.md` replaces the cell of the row "the solver's
+  answer is altered on the way out" with `risch_sound` (declared in `Risch/`, not in the draft):
+  `FAIL row the solver's answer is altered on the way out: names no theorem/lemma of the draft; exit 1`.
+- `scripts/ci_local/docs_only.sh $(git merge-base origin/main HEAD) HEAD`: see the commit report
+  (the branch touches `notes/` only).
 
