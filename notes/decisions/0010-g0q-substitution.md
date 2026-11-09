@@ -1,16 +1,24 @@
 # ADR 0010: G0-Q through the substitution `θ = e^{qx}` or `θ = log x`
 
 **Date:** 2026-11-09
-**Status:** **Draft v1, for the lead's review brief. Not signed off; no library code (T0).**
+**Status:** **Draft v2, after the independent review (`notes/reviews/2026-11-09-adr10.md`) and
+the lead's answers (2026-11-09; "Lead's answers"). Not signed off; no library code (T0). No
+definition or statement changed from v1** (Appendix A is byte-identical to v1's).
 - This is the follow-up recorded in ADR 0009 (lead's answer 6, 2026-11-08): "the substitution
   lemma: its own ADR, after S5". ADR 0009's S5 is merged (`a515d90`).
 - **It proposes a different route from the one ADR 0009 sketched** ("Decision 4": a descent
   lemma for log extensions via `Risch.liouville`). The route proposed here (B) needs no new
   mathematical lemma, reaches the same 25 corpus entries, and also allows `x` in the integrand.
   The sketched route (A) is recorded as the alternative under "Decisions proposed". **The lead
-  decides** (question 1).
-- Draft: `~/scratch/adr10/v1/Draft.lean` (Appendix A), tests `~/scratch/adr10/v1/Tests.lean`
-  (Appendix B); commands: Appendix C. Branch `adr10-subst`.
+  chose route B** (2026-11-09, answer 1).
+- Draft: `~/scratch/adr10/v2/Draft.lean` (Appendix A; identical to v1's), tests
+  `~/scratch/adr10/v2/Tests.lean` (Appendix B; v1's plus the review's three killing tests);
+  commands: Appendix C. Branch `adr10-subst`.
+- **v1 → v2** (review R1–R6, "Review of draft v1"): rule 2′ stated as the one exception to ADR
+  0009's rule 2, with the step-0 evaluation rule, and S4 bound to ADR 0009's rule 3 as signed
+  off (Decision 4); three tests added (R2); the route table's log-case cell corrected (R3); the
+  conservative reason for rejecting constants in step 0 (R4); S4 refuses inputs the prototype
+  crashed on (R5); S5's README sentence (R6).
 
 ## Context
 
@@ -63,10 +71,10 @@ that `f` has an elementary integral over `ℚ(x, θ₀, y)` iff it has one over 
   - a radical over two first steps (`√(x + eˣ)`: 13 corpus entries) or over `e^{x²}` (2): `x` is
     then not a step over `ℚ(θ₀, y)`;
   - several radicals, genus > 0, conics with no ℚ-point (as in ADR 0009);
-  - `θ₀ = e^{qx + c}` or `log(c·x)` with a constant `c`: refused by the check (a test), since
-    `e^c`, `log c` are new constants;
+  - `θ₀ = e^{qx + c}` or `log(c·x)` with a constant `c`: refused by the check (a test); the
+    refusal is conservative (Decision 1);
   - checked rewrites of step arguments (ADR 0008's territory), including `e^{2x} ↦ θ₀²` in Lean:
-    here a front-end rule (2′), cross-checked;
+    here a front-end rule (2′), cross-checked by ADR 0009's rule 3 as signed off (Decision 4);
   - route A's descent lemma (unless the lead chooses it);
   - any change to `risch` or to ADR 0009's signed-off definitions and statements.
 
@@ -84,8 +92,17 @@ that `f` has an elementary integral over `ℚ(x, θ₀, y)` iff it has one over 
    - the stored step 0 has the **inverted** kind and argument **exactly `X(t)`**.
 
    Steps `i ≥ 1` and the integrand are checked as in ADR 0009 (no rewriting). A constant in
-   either step 0 (`log(2·X(t))`, `e^{x+1}`, `log(2x)`) fails the check: each would fix a
-   constant of integration that no step determines (tests).
+   either step 0 (`log(2·X(t))`, `e^{x+1}`, `log(2x)`) fails the check (tests). **The rejection
+   is conservative, not needed for soundness** (review R4):
+   - `log(2·X(t))` stored has the same `T.D` as `log X(t)`, and `e^{x+1}` gives `θ₀′ = θ₀`, as
+     `eˣ` does. Realizations see only derivatives, and `x_img` pins `ρ z = q·x` exactly, so
+     accepting these inputs would leave J4a, J4 and J3s true.
+   - Rejecting them keeps J3's exact form (`ρ z = srcVal arg`) and the stored problem literally
+     the source.
+   - In general: an additive constant in a step argument cannot change an answer; a relation
+     between steps is caught by v1's regularity check on `T.D` (`invalidTower`); a non-rational
+     constant in the user's input (`e^{x+1}` next to `eˣ`) is refused by the front end or ends as
+     `invalidTower` (the review's probes (c)–(e)).
 2. **The certificate is ADR 0009's, unchanged** (`ParamCert`, `checkParam`, G1b, G8), applied to
    `yⁿ = a(u)`. `checkParamS` is `checkParam` on the input's projection `toG0`.
 3. **The meaning (E5, E6) is stated in `x`, `θ₀`, `y`:** a realization has `x′ = 1`, `yⁿ = a(θ₀)`,
@@ -93,13 +110,26 @@ that `f` has an elementary integral over `ℚ(x, θ₀, y)` iff it has one over 
    `ρ` of the stored levels with `t ↦ coord(θ₀, y)` and **`ρ(xImg) = x`** (`x_img`). `x_img` is a
    link like ADR 0009's `coord`, not a derivative statement; it fixes the constant of integration
    of `z` to the one the user's `x` has.
-4. **Front-end rule 2′ (new; untrusted, cross-checked):** in the source, `exp(r·x)` with `r/q ∈ ℤ`
-   is written `θ₀^{r/q}`, and `log x` (log case) is written `θ₀`. This is the identity
-   `exp(k·A) = exp(A)^k` on all of ℂ (no branch), and `θ₀ = log x` by definition. The radicand
-   `a(θ₀)` is read the same way. Rule 3's cross-check evaluates the source with `θ₀ := exp(q·x)`
-   or `log x` against the SymPy input as written. **The alternative,** storing `e^{2x}` as its own
-   step, gives an irregular tower (`e^{2x} = θ₀²`), so v1 answers `invalidTower`. Checked rewrites
-   in Lean are ADR 0008's territory.
+4. **Front-end rule 2′ (new; untrusted): the one exception to ADR 0009's rule 2.** ADR 0009's
+   rule 2 writes every step argument and the integrand literally ("never rewrite a step's
+   argument"). Rule 2′ is the only rewrite allowed, and nothing else is rewritten: in the
+   source's integrand, in **every step argument**, and in the radicand `a(θ₀)`, `exp(r·x)` with
+   `r/q ∈ ℤ` is written `θ₀^{r/q}`, and `log x` (log case) is written `θ₀`. This is the identity
+   `exp(k·A) = exp(A)^k` on all of ℂ (no branch), and `θ₀ = log x` by definition.
+   - **Rule 3 is ADR 0009's, as signed off** (`g0q_frontend.crosscheck`: 12 seeded points, 4 on
+     `x > 0`, 4 on `x < 0`, 4 complex; at least 8 usable), **extended with `θ₀`**. It compares
+     the integrand and each step argument `i ≥ 1`, as rewritten by rule 2′, with their SymPy
+     originals, and evaluates the source's steps from the source's own arguments.
+   - **The step-0 evaluation rule.** Step 0 (`θ₀`) can have no SymPy original (`q = 1/k` makes
+     `e^{x/k}` up). Rule 3 evaluates it as the principal `exp(q·x)` or `log x` and does not
+     compare its argument; Lean checks that argument instead (`checkSrcS`: it is `z` in value).
+   - A correct rule-2′ rewrite never trips rule 3, since the identity holds everywhere; a wrong
+     power changes values everywhere. The residual risk is the numerically invisible error that
+     rule 3 already accepts for ADR 0009 (lead, 2026-11-09, answer 2).
+
+   **The alternative,** storing `e^{2x}` as its own step, gives an irregular tower
+   (`e^{2x} = θ₀²`), so v1 answers `invalidTower`. Checked rewrites in Lean are ADR 0008's
+   territory.
 5. **A separate entry point `rischSubWith`**, next to `rischG0With`. ADR 0009's definitions and
    proofs are not changed. Which entry point to call is the front end's choice (it already is:
    refusals and answers are per entry point).
@@ -111,12 +141,16 @@ Appendix C):
 |---|---|---|
 | new mathematics | a descent lemma: `F = E(z)` elementary over `E`, `g ∈ E`: `HasElementaryIntegral F g ↔ HasElementaryIntegral E g` (with `ContainConstants`), and `HasElementaryIntegralAnyConstants F g → … E g`; via `Risch.liouville`, `hasElementaryIntegral_of_liouville`, and composing `ElementaryTower`s | none: G2, G1's algebra (`IsParam.realize`), `deriv_of_steps` / `steps_of_deriv`, `Risch.deriv_eq_of_adjoin` (all proved, ADR 0009) |
 | new infrastructure | `E = ℚ(θ₀, y, …)` as a differential **subfield** of the realization with a scaled, restricted derivation (an `IntermediateField` with its own `Differential` instance: a sign-off item), and a G0-Q realization inside it | one more generator in ADR 0009's realization transfer |
-| integrands | `x`-free only (`f ∈ ℚ(θ₀, y, …)`, or `x·f` for `log x`); a check that `x` does not occur | `x` anywhere: `x` is a tower element |
-| `log x` case | `x·f` over `(ℚ(θ₀, y), d/dθ₀)`: v1 on a log/exp tower without `x` | the stored tower has an exp step (`x = exp X(t)`): v1's "never `unknown`" (J6, J10) does not cover it; all 10 corpus entries answer (prototype run) |
-| estimate | 600–1,800 Lean lines (lemma 150–400, subfield and glue 400–1,400) | 900–2,400 (mostly mirrors of ADR 0009's S2b, S4) |
+| integrands | exp case: `x`-free only (`f ∈ ℚ(θ₀, y, …)`); a check that `x` does not occur | `x` anywhere: `x` is a tower element |
+| `log x` case | **route B's log case**, with `x`-freeness checked: `dx = x·dθ₀` and `x = e^{θ₀}`, so `x·f` contains `x`, and the tower needs the exp step `e^{θ₀}`, i.e. route B's exp tower. No descent lemma is involved (`x·f ∉ ℚ(θ₀, y)`) | the stored tower has an exp step (`x = exp X(t)`): v1's "never `unknown`" (J6, J10) does not cover it; all 10 corpus entries answer (prototype run) |
+| estimate | 600–1,800 Lean lines for the exp case (lemma 150–400, subfield and glue 400–1,400), plus route B's log case | 900–2,400 (mostly mirrors of ADR 0009's S2b, S4) |
 | corpus | 25 | 25 (same entries); also e.g. `∫ (y + x·eˣ/(2y))` with `y² = 1 + eˣ` (a test) |
 
-**Recommendation: route B.** It reuses proved, signed-off machinery, needs no `Differential`
+So "never `unknown`" does not separate the routes in the log case: route A's lemma, and its
+restriction to `x`-free integrands, matter only in the exp case (review R3; ADR 0009's sketch spoke
+only of the exp case).
+
+**Recommendation: route B** (chosen by the lead, 2026-11-09). It reuses proved, signed-off machinery, needs no `Differential`
 instance on a subfield, and covers more integrands. Route A's lemma is mathematically natural
 and would be reusable for other descents; it is not needed for these entries.
 
@@ -215,7 +249,16 @@ rule, on Rubi's antiderivatives; `~/scratch/adr10/v1/expect25.py`, Appendix C): 
 
 **End to end already (the draft, with an untrusted prototype front end).**
 `~/scratch/adr10/v1/proto_sub.py` (ADR 0009's front end plus rule 2′; Appendix C) translated
-all 25, passed its numerical cross-check on each, and wrote `SubInput`s and certificates. Through
+all 25, passed its own numerical cross-check on each, and wrote `SubInput`s and certificates.
+- **The prototype's check is weaker than ADR 0009's rule 3** (review R1): 4 points, all on
+  `x > 0`; no comparison of step arguments; steps `i ≥ 1` evaluated from SymPy's own subterms
+  rather than the source's arguments, so a wrong source step argument changes no value it
+  computes.
+- **The 25 also pass rule 3 as signed off, extended with `θ₀`** (Decision 4): the reviewer's
+  `corpus_check.py`, re-run for v2, prints `proto=pass rule3=pass` for all 25 (Appendix C).
+- S4 uses rule 3 as signed off, not the prototype's check.
+
+ Through
 the draft's `rischSubWith`, **all 25 pass both checks and answer `integral`** (one `lake env lean`
 run, 22 s including the draft). The 10 log entries run on exp towers (`x = exp X(t)`) and answer
 too. The prototype is a stand-in for S4 (checklist item 6).
@@ -232,13 +275,14 @@ too. The prototype is a stand-in for S4 (checklist item 6).
   refusal (ADR 0009's three reasons, same meaning).
 - **The front end** (S4, untrusted): chooses `θ₀` (`q = 1/k`, `k` the least common denominator of
   the `r` in `exp(r·x)`; or `log x`), writes the radicand as `a(θ₀)` and the source by rule 2′,
-  parametrizes with ADR 0009's code, writes the stored problem, cross-checks (rule 3, `θ₀`
-  evaluated as the principal `exp(q·x)` or `log x`). ADR 0009's rules 1–3 and residual-risk table
+  parametrizes with ADR 0009's code, writes the stored problem, cross-checks (ADR 0009's rule 3
+  as signed off, extended with `θ₀`; step 0 evaluated as the principal `exp(q·x)` or `log x`;
+  Decision 4). ADR 0009's rules 1–3 and residual-risk table
   apply, with one more row:
 
 | risk | example | mitigation |
 |---|---|---|
-| a wrong `θ₀`-rewrite (rule 2′) in the source or the radicand | `e^{2x}` written `θ₀³`; `e^{x/2}` written with `q = 1` | the cross-check (the values differ); a non-integer power is refused |
+| a wrong `θ₀`-rewrite (rule 2′) in the source, a step argument or the radicand | `e^{2x}` written `θ₀³`; `e^{x/2}` written with `q = 1`; `e^{2x}` written `θ₀³` inside step 1's argument only (review R1 (b): passes the prototype's check and `checkSrcS`, and flips `integral` to `notElementary`) | rule 3 as signed off: the integrand and each step argument, rewritten by rule 2′, are compared with their SymPy originals at 12 points in three regions; a non-integer power is refused |
 
 - **The front end's tests run by hand before any front-end merge**, as recorded in ADR 0009
   (lead, 2026-11-09).
@@ -250,11 +294,11 @@ Weeks are focused person-weeks, as in ADRs 0003–0009.
 | stage | content | Lean lines | weeks | timebox (calendar) | uncertainty |
 |---|---|---|---|---|---|
 | **S0** | this draft; checklist; independent review; **sign-off** | ~540 (done: draft + tests) | 1 | — | low |
-| **S1** | E1–E6 verbatim from Appendix A; J1 (`IsParam.realize` and the chain rule), J2 (as `toT_eval`), J3, J8; the tests become `Test/G0SubChecks.lean` | 300–800 | 1–2 | **2 days** | low–medium (J1's chain rule) |
+| **S1** | E1–E6 verbatim from Appendix A; J1 (`IsParam.realize` and the chain rule), J2 (as `toT_eval`), J3, J8; the tests (Appendix B, including the review's killing tests R2 (a), (f), (g)) become `Test/G0SubChecks.lean` | 300–800 | 1–2 | **2 days** | low–medium (J1's chain rule) |
 | **S2** | J4a (the two step-0 generators, then as G4a), J4, J3s, J3b, J6, J7, J9, J10; statement checks in `Test/G0SubAnswer.lean` | 400–1,000 | 1–3 | **3 days** | medium (J4a on `t` and `z`) |
 | **S3** | J5 (as G5, with `x := ρ′(xImg)` and the scaled derivation) | 200–600 | 1–2 | **2 days** | medium |
-| **S4** | the front end (Python, untrusted): rule 2′, `θ₀`'s choice, the radicand in `θ₀`, the stored step 0, the cross-check with `θ₀`; tests with negative controls (a wrong `θ₀` power, a wrong `q`, a constant in step 0, Appendix B's forgeries reused); run by hand before merging | 0 (Python 200–500) | 1 | **2 days** | low (the prototype exists) |
-| **S5** | corpus: the runner for the 25 entries against their expected answers, records, rule-14 notes, `Test/G0SubCorpus.lean` | 100–300 (generated) | 1 | **2 days** | low |
+| **S4** | the front end (Python, untrusted): rule 2′ (the one exception to rule 2), `θ₀`'s choice, the radicand in `θ₀`, the stored step 0; **the cross-check is ADR 0009's rule 3 as signed off (`g0q_frontend.crosscheck`, extended with `θ₀`; Decision 4), not the prototype's**; inputs outside rule 2′ are refused, not crashed on (a constant inside an exp argument, as in `√(1 + e^{x+1})·eˣ`; `r/q ∉ ℤ`; review R5), and kept as negative controls; tests with negative controls (a wrong `θ₀` power, a wrong `q`, a constant in step 0, **review R1 (b)'s wrong translation: `e^{2x}` written `θ₀³` in step 1's argument**, Appendix B's forgeries reused); run by hand before merging | 0 (Python 200–500) | 1 | **2 days** | low (the prototype exists) |
+| **S5** | corpus: the runner for the 25 entries against their expected answers, records, rule-14 notes, `Test/G0SubCorpus.lean`; the README section, with the sentence: an input with no exponential at all, such as `∫ √(log x) dx`, runs on an exp tower through `rischSubWith`, so "never `unknown` on log towers" does not carry over to it (review R6) | 100–300 (generated) | 1 | **2 days** | low |
 
 - **Total Lean: 1,000–2,700 lines (S1–S5), 5–9 focused weeks; timeboxes sum to 11 working days.**
   **Calendar guess: 1–2 weeks.**
@@ -283,7 +327,7 @@ Weeks are focused person-weeks, as in ADRs 0003–0009.
     follow-up (align `XYExpr` with ADR 0008's `Expr`) is such a change:** whichever lands second
     re-checks the other.
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## Pre-sign-off checklist (CLAUDE.md), run on draft v2
 
 ### 1. Rule 9c table
 
@@ -315,8 +359,10 @@ Weeks are focused person-weeks, as in ADRs 0003–0009.
 | `q = 0` | rejected (`SubKind.ok`); **also rejected without that clause** (`x ↦ 0`, and step 0's argument cannot be `z`). The clause is redundant for the outcome and kept so that J4a's `w ≠ 0` is direct; the mutant removing it survives (Appendix C) | `#guard`s (both) |
 | no steps (`m = 0`); a stored step with no source step | rejected | `#guard`s |
 | the wrong substitution kind; source step 0 of the wrong kind; stored step 0 not inverted | rejected | `#guard`s |
-| **a constant in the stored step 0** (`log(2·X(t))`: the same derivative, `z = x + log 2`) | rejected | `#guard` (and an expectation mutant) |
-| **a constant in the source step 0** (`e^{x+1}`; `log(2x)`) | rejected | `#guard`s |
+| **a constant in the stored step 0** (`log(2·X(t))`: the same derivative) | rejected, conservatively (Decision 1; accepting it would leave J4a, J4, J3s true) | `#guard` (and an expectation mutant) |
+| **a constant in the source step 0** (`e^{x+1}`; `log(2x)`) | rejected, conservatively (Decision 1) | `#guard`s |
+| **a later stored step of the wrong kind, or with an argument other than the source's** (`exp(t)`, or `log(2t)`, for the source's `log y`) | rejected | `#guard`s (review R2 (f), (g); the only tests of the two `i ≥ 1` clauses) |
+| **the scale factor's `1/q`** (`q = 1/2`) | `gOfS` has the factor `2` | `#guard` (review R2 (a); the only `gOfS` guard with `q ≠ 1`) |
 | `q` disagreeing with step 0's argument (`exp(2x)` with `q = 1`); the honest `q = 2`, `q = 1/2` | rejected; accepted | `#guard`s |
 | step 0's argument naming `θ₀` (`θ₀ = exp θ₀`) | rejected | `#guard` |
 | `x` and `θ₀` confused in the source (`1/θ₀` for `1/x`, log case) | rejected | `#guard` |
@@ -369,7 +415,7 @@ The README gains a section at S5; no README claim about `risch` or G0-Q changes.
 | failure site | wrong outcome it could give | excluded by |
 |---|---|---|
 | a certificate is accepted whose `X, Y` do not invert `coord` in a realization | the transformed problem is about another function | `checkParamS_sound`, `checkParamS_unique` |
-| **the stored step 0 fixes a constant** (`log(2·X(t))`, or `θ₀ = e^{x+1}` in the source) | an answer about `x + c` instead of `x` | `checkSrcS_sound`, `rischSub_refused_iff` |
+| **the stored step 0 fixes a constant** (`log(2·X(t))`, or `θ₀ = e^{x+1}` in the source) | a stored problem that is not literally the source (harmless in the semantics, review R4; rejected conservatively) | `checkSrcS_sound`, `rischSub_refused_iff` |
 | **`x`'s image in `t` is not the realization's `x`** (`z` vs `z/q`) | integrand values read at the wrong `x` | `toTS_sound`, `checkSrcS_sound` |
 | the stored integrand or a later step is not the source | an answer about another integrand | `checkSrcS_sound`, `toTS_sound`, `rischSub_sound` |
 | a source expression's value is misread (inverse of zero, a generator out of range, `gen 0` vs `z`) | the meaning lemma fails silently | `toTS_sound`, `checkSrcS_sound` |
@@ -384,26 +430,42 @@ The README gains a section at S5; no README claim about `risch` or G0-Q changes.
 | internal errors pass through; log towers answer `unknown` | lost totality or completeness | `rischSub_ne_internal`, `rischSub_correct_logTower` |
 
 **Not excluded by a lemma** (residual risk): SymPy → (`kind`, `n`, `a`, `src`), including
-rule 2′; mitigated by rules 1–3 and the cross-check. **The log case's exp tower is not covered by
+rule 2′; mitigated by rules 1–3, with rule 3 as signed off: the integrand and each step argument,
+rewritten by rule 2′, are compared with their SymPy originals at 12 points in three regions
+(Decision 4). **The log case's exp tower is not covered by
 J6/J10's "never `unknown`"**: an `unknown` there is sound (J3b) but incomplete; the 10 corpus
 entries all answer.
 
 `check_failure_sites.py` output: Appendix C.
 
-## Questions for the lead
+## Review of draft v1 (2026-11-09)
 
-1. **Route B (proposed) or route A** (ADR 0009's sketch: the descent lemma)?
-2. **Rule 2′** (the front end writes `e^{kqx}` as `θ₀^k`; cross-checked, not checked in Lean):
-   acceptable as residual risk, like ADR 0009's rules 1–3?
-3. **The redundant `q ≠ 0` clause** in `checkSrcS`: keep (J4a's `w ≠ 0` is then direct; its
-   mutant survives by design) or drop?
-4. **The log case runs on exp towers,** so v1's "never `unknown`" does not apply to it (all 10
-   corpus entries answer). Acceptable as stated in J6/J10?
-5. **Files:** `Risch/G0/Sub/` (Defs, Source, Answer, Exists) and `Test/G0Sub*.lean`?
+Independent top-level review of v1 (`d94b551`): `notes/reviews/2026-11-09-adr10.md` (REPORT.md
+verbatim, resolutions, provenance). Verdict: "Ready for sign-off once R1 is fixed in the text. R1
+needs no change to any definition or statement." The lead's instructions (2026-11-09) were to
+resolve R1–R6 as below. **No definition or statement changed** (Appendix A identical to v1's).
+
+| finding | resolution |
+|---|---|
+| **R1** (medium) the prototype's cross-check is weaker than ADR 0009's rule 3; rule 2′ conflicts with rule 2 | **Fixed in the text and S4.** Decision 4 states rule 2′ as the one exception to ADR 0009's rule 2, with the step-0 evaluation rule; S4 must use rule 3 as signed off (`g0q_frontend.crosscheck`, extended with `θ₀`), not the prototype's check. "Corpus impact" says the prototype's check was weaker and the 25 also pass the full one (re-run for v2). R1 (b)'s wrong translation is one of S4's permanent negative controls. The residual-risk row's mitigation is reworded as proposed, and so is the "not excluded by a lemma" list |
+| **R2** (low) three clauses with no killing test | **Added** the review's tests (a), (f), (g) to Appendix B (and so to S1's `Test/G0SubChecks.lean`). The review's 11 draft mutants are now in Appendix C: all 11 killed |
+| **R3** (low) route A's log-case cell | **Corrected:** route A's log case is route B's log case with `x`-freeness checked; the estimate row says route A's figure is for the exp case |
+| **R4** (low) the reason for rejecting constants in step 0 | **Replaced** by the conservative reason (Decision 1, checklist item 2, the failure-site row) |
+| **R5** (low) the prototype crashes on some inputs | **S4** refuses them (a constant inside an exp argument; `r/q ∉ ℤ`) and keeps them as negative controls |
+| **R6** (information) J6/J10 on the log case | **S5's README section** gets the review's sentence |
+
+## Lead's answers (2026-11-09)
+
+1. **Route B.**
+2. **Rule 2′ is acceptable as residual risk**, given rule 3 as signed off (R1; Decision 4).
+3. **Keep the `q ≠ 0` clause**, as documented (its mutant survives by design).
+4. **The log case as stated in J6/J10 is acceptable.**
+5. **The file layout is fine:** `Risch/G0/Sub/` (Defs, Source, Answer, Exists) and
+   `Test/G0Sub*.lean`.
 
 ---
 
-## Appendix A: the Lean draft (`~/scratch/adr10/v1/Draft.lean`, verbatim)
+## Appendix A: the Lean draft (`~/scratch/adr10/v2/Draft.lean`, verbatim; identical to v1's)
 
 ```lean
 import Risch
@@ -721,7 +783,7 @@ theorem rischSub_correct_logTower (prod : SubInput → Option ParamCert) (inp : 
 end Risch.G0.Sub
 ```
 
-## Appendix B: the tests (`~/scratch/adr10/v1/Tests.lean`, verbatim)
+## Appendix B: the tests (`~/scratch/adr10/v2/Tests.lean`, verbatim; v1's plus review R2's (a), (f), (g))
 
 Appended to Appendix A as `DraftTests.lean`.
 
@@ -838,6 +900,9 @@ def Phalf : SubInput :=
   where qq0 (e : XYExpr) : XYExpr := .mul (.rat (1/2)) e
 #guard checkSrcS Phalf cs
 #guard run cs Phalf == "integral"
+-- the scale factor's `1/q` (review R2 (a); the only guard on `gOfS` with `q ≠ 1`; kills `wNoQ`):
+-- `g = f·X′/(q·X)` with `f = X·t`, `q = 1/2`
+#guard decide ((show Lvl 1 from gOfS Phalf cs) = from0 1 (Xs * t * Tower.base.D Xs * (qq 0 2) * Xs⁻¹))
 
 /-- `∫ √(log x) dx` is not elementary (`√π·erfi`): `θ₀ = log x = t²`, `g = 2t²·e^{t²}`. -/
 def Psqrtlog : SubInput :=
@@ -895,6 +960,12 @@ def cxl : ParamCert := ⟨t, t⟩
 #guard !checkSrcS { P1084 with kind := .exp 0, src := ⟨[⟨.exp, 0 * X'⟩], G 0 * Y'⟩ } c1084
 -- `x` and `θ₀` confused in the source (`1/θ₀` for `1/x`)
 #guard !checkSrcS { P270 with src := ⟨[⟨.log, X'⟩], Y' * inv' (G 0)⟩ } c270
+-- a stored step 1 of the wrong kind (`exp(t)` for the source's `log y`; review R2 (f); the only
+-- test of the step-kind clause for `i ≥ 1`; kills `noKind1`)
+#guard !checkSrcS { Pstep with T := (Tower.base.snoc (.log Xs (by decide +kernel))).snoc (.exp (tl 1)) } cs
+-- a stored step 1 whose argument differs from the source's (`log(2t)` for `log y`; review R2 (g);
+-- the only test of the step-argument clause for `i ≥ 1`; kills `noArg1`)
+#guard !checkSrcS { Pstep with T := (Tower.base.snoc (.log Xs (by decide +kernel))).snoc (.log (qq 1 2 * tl 1) (by decide +kernel)) } cs
 -- a corrupted certificate: `certificateRejected`; no certificate: `noCertificate`
 #guard run ⟨X1084, -Y1084⟩ P1084 == "refused:certificateRejected"
 #guard tag (rischSubWith (fun _ => none) P1084) == "refused:noCertificate"
@@ -926,7 +997,7 @@ def fakeSolve : ∀ {k : ℕ} (T : Tower k) (g : Lvl k), RischResult T g
 end Risch.G0.Sub.Tests
 ```
 
-## Appendix C: commands run (2026-11-09)
+## Appendix C: commands run (2026-11-09; v1's runs, then v2's)
 
 All in `~/scratch/wt-adr10` (branch `adr10-subst`, from `origin/main` at `a2916d0`), with
 `.lake/packages` symlinked from the shared checkout and `.lake/build` seeded from `wt-adr9`.
@@ -951,6 +1022,9 @@ All in `~/scratch/wt-adr10` (branch `adr10-subst`, from `origin/main` at `a2916d
   warnings (14 statements and J4a's definition).
 - `lake env lean ~/scratch/adr10/v1/DraftTests.lean` (Draft + Tests): exit 0, no errors, the same
   15 warnings; 49 `#guard`s and one `example` pass (36 s).
+- **v2:** `lake env lean ~/scratch/adr10/v2/DraftTests.lean` (v2's Draft, byte-identical to v1's,
+  + Tests): exit 0, no errors, output exactly 15 lines, each ``declaration uses `sorry` ``; 52
+  `#guard`s and one `example` pass (45 s).
 - **The 25 corpus entries end to end:** `~/venvs/risch/bin/python -I
   ~/scratch/adr10/v1/proto_sub.py ~/scratch/wt-adr10 Draft.lean Corpus25.lean` (committed as
   `notes/research/adr10-proto-sub.py`): all 25 translated and cross-checked; then
@@ -992,6 +1066,61 @@ emut/Esqrtlog exit=1 errors=1
   relabelled). **`noKindOk` survives by design** (checklist item 2). In the first run
   `invNoZero` survived too; the forgery that kills it (an inverse of zero with stored `f = 0`)
   is now a test.
+- **v2 mutants:** the 21 above regenerated on v2's `DraftTests.lean` (`mkmut.py`), plus the
+  review's 11 draft mutants (`rmut/`, the reviewer's `mkmut2.py`): `noKind1`, `noArg1` (the
+  `i ≥ 1` kind or argument clause removed), `wNoQ` (`X′/X` for `exp q`), `xImgQ` (`x ↦ q·z`),
+  `step0Ximg` (step 0's argument compared with `xImg`), `gen0IsY`, `genOff`, `storedLogNotInv`,
+  `zTopIsTop`, `storedArgY`, `wExpNoInvX`. Run by `~/scratch/adr10/v2/runall.sh`:
+
+```
+dmut/gen0IsZ exit=1 errors=15
+dmut/invNoZero exit=1 errors=1
+dmut/noIntegrand exit=1 errors=7
+dmut/noKindOk exit=0 errors=0
+dmut/noLen exit=1 errors=1
+dmut/noMge1 exit=1 errors=1
+dmut/noSrcKind0 exit=1 errors=1
+dmut/noStep0Arg exit=1 errors=4
+dmut/noStoredArg0 exit=1 errors=1
+dmut/noStoredKind0 exit=1 errors=1
+dmut/skipSrc exit=1 errors=2
+dmut/storedNotInverted exit=1 errors=16
+dmut/wLogNoZ exit=1 errors=3
+dmut/wNoXprime exit=1 errors=6
+dmut/xImgNoQ exit=1 errors=3
+rmut/gen0IsY exit=1 errors=14
+rmut/genOff exit=1 errors=4
+rmut/noArg1 exit=1 errors=1
+rmut/noKind1 exit=1 errors=1
+rmut/step0Ximg exit=1 errors=3
+rmut/storedArgY exit=1 errors=20
+rmut/storedLogNotInv exit=1 errors=7
+rmut/wExpNoInvX exit=1 errors=3
+rmut/wNoQ exit=1 errors=1
+rmut/xImgQ exit=1 errors=3
+rmut/zTopIsTop exit=1 errors=2
+emut/E1084 exit=1 errors=1
+emut/Egw270 exit=1 errors=1
+emut/Elog2X exit=1 errors=1
+emut/Elogexp exit=1 errors=1
+emut/Eq2 exit=1 errors=1
+emut/Esqrtlog exit=1 errors=1
+```
+
+  **31 of 32 killed; `noKindOk` survives by design.** `noKind1`, `noArg1` and `wNoQ`, which
+  survived the review's run on v1, are each killed by exactly one error, at the line of the new
+  test (R2 (f), (g), (a)).
+- **Rule 3 as signed off on the 25 (v2; review R1):** `~/venvs/risch/bin/python -I
+  ~/scratch/review-adr10/fe/corpus_check.py ~/scratch/wt-adr10 ~/scratch/adr10/v2/proto_sub.py
+  ~/scratch/adr10/v2/Draft.lean ~/scratch/adr10/v2/Corpus25cc.lean`: 25 rows, each
+  `proto=pass rule3=pass`; the rows and the generated Lean equal the reviewer's
+  (`corpus_check.txt`, `Corpus25r.lean`, `cmp`).
+- **R1 (b) re-run (v2):** `~/venvs/risch/bin/python -I ~/scratch/review-adr10/fe/drive.py
+  ~/scratch/wt-adr10 ~/scratch/adr10/v2/proto_sub.py ~/scratch/adr10/v2/Draft.lean <out> <case>`:
+  `stepArg`: "prototype cross-check: pass", "ADR 0009 rule 3: pass"; `stepArg:bad` (`e^{2x}`
+  written `θ₀³` in step 1's argument): "prototype cross-check: pass", "ADR 0009 rule 3: REFUSE
+  step 1 argument differs at x=0.897952". (The reviewer's Lean runs of the two: `integral` and
+  `notElementary`, both with `checkSrcS` true.)
 - **Failure-site check:** `python3 scripts/check_failure_sites.py <this ADR> --section
   "Pre-sign-off checklist" --draft ~/scratch/adr10/v1/Draft.lean`:
 
@@ -1016,3 +1145,27 @@ exit 0
 
   Negative control: the first row's cell replaced by `checkParamS_bogus`: "FAIL row … names no
   theorem/lemma of the draft; undeclared: checkParamS_bogus", exit 1.
+- **Failure-site check, v2** (`--draft ~/scratch/adr10/v2/Draft.lean`, on this ADR as committed):
+
+```
+ok   row a certificate is accepted whose `X, Y` do not invert `coord` in a realization: checkParamS_sound, checkParamS_unique
+ok   row **the stored step 0 fixes a constant** (`log(2·X(t))`, or `θ₀ = e^{x+1}` in the source): checkSrcS_sound, rischSub_refused_iff
+ok   row **`x`'s image in `t` is not the realization's `x`** (`z` vs `z/q`): toTS_sound, checkSrcS_sound
+ok   row the stored integrand or a later step is not the source: checkSrcS_sound, toTS_sound, rischSub_sound
+ok   row a source expression's value is misread (inverse of zero, a generator out of range, `gen 0` vs `z`): toTS_sound, checkSrcS_sound
+ok   row **the scale factor is wrong** (`X′` without `1/(qX)`, or without `z`): rischSub_answer_iff, toRealization_ρ
+ok   row `w = 0` (`q = 0`, constant `X`): w_ne_zero, exists_subRealization
+ok   row the transferred realization changes constants or the derivation: toRealization_ρ, rischSub_answer_iff
+ok   row a statement uses `L`'s derivation where the scaled one is meant: rischSub_answer_iff, hasElementaryIntegral_scale_iff, Scaled
+ok   row the sub-problem depends on the chosen witness (rule 9c): checkParamS_unique, rischSub_unknown_sound
+ok   row the solver's answer is altered on the way out: rischSubCore_answer
+ok   row a refusal read as a claim, or confused with `unknown`: rischSub_refused_iff
+ok   row no realization exists: exists_subRealization
+ok   row internal errors pass through; log towers answer `unknown`: rischSub_ne_internal, rischSub_correct_logTower
+failure-site check passed (14 rows, draft /home/claude/scratch/adr10/v2/Draft.lean)
+exit 0
+```
+
+  Negative control (v2): the same first-row replacement: "FAIL row a certificate is accepted
+  whose `X, Y` do not invert `coord` in a realization: names no theorem/lemma of the draft;
+  undeclared: checkParamS_bogus", exit 1.
