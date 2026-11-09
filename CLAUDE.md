@@ -233,6 +233,10 @@ before creating or changing** any of these:
   cite a chosen question while every statement still holds.
 - **ADR 0006's definitions D1–D4** in `Risch/Structure/Check.lean` (D4 as
   amended at the switch, 2026-11-06).
+- **ADR 0008's definitions D1–D8** in `Risch/Build/` (signed off 2026-11-09,
+  with the `κ = −1` rule): today D1–D2 in `Expr.lean`; the checker and the
+  builder follow in S2 and S5, when the provenance bodies `visitOrder`,
+  `decide`, `build` join this list.
 - **Checker scripts (the trust base)**: `scripts/check_lemma_map.py`, the
   statement checks (`Test/*Statements.lean` and their negative-control scripts),
   `scripts/check_axioms.sh`, and the CI scripts (`scripts/ci_local.sh`,

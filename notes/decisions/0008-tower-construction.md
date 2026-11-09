@@ -508,6 +508,25 @@ estimate: 284 library lines against the central guess of 400 (low 200). One surp
 case needed the lift stated over a generic `K`, because `RatFunc ℚ` has two `ℚ`-algebra
 structures that are not definitionally equal. No hypothesis on `L`'s constants was needed.
 
+**S1 status (2026-11-09): done, no stop trigger hit.** `Risch/Build/Expr.lean` (519 lines): D1–D2
+moved unchanged (the signed-off text appears verbatim, checked by substring against Appendix A),
+with `Expr.defined_iff` and `Expr.defined_iff_conditions` proved (through `allSub`, the subterm
+list without deduplication), and the draft's proved lemmas (`ExpLog`'s derived laws, `trivial`,
+`expLog_nonempty`, the re-review's `Neg1.lean` lemmas, `negTwo`, `logNegTwo_defined`,
+`logConst_ne_zero`, `no_hom_charP`). `Risch/Build/Model.lean` (423 lines): `ofFamilies`, the
+exp/log structure of two families `θ, ρ` (`A = ℤ-span θ`, `P = {∏ ρᵏ}`, `E(Σ kθ) = ∏ ρᵏ`), with
+the seven laws proved; `w_indep` (the `wⱼ` are ℚ-independent on a regular tower, from ADR 0006's
+`stepCheck_spec`); **the tower model `towerExpLog`** (T4 does not fire: `ExpLog` has the model);
+and **`logTwo_not_forced`, proved** (`ofFamilies` on `ℚ(x)(log x)(e⁰)` with `θ = (t₁, t₂)`,
+`ρ = (x, 2)`). Standard axioms only. Tests: `Test/BuildModel.lean` (122 lines): `subterms` and
+`conditions` evaluated; `log x` and `exp(log x)` defined in the tower model with values `t` and
+`x`; negative controls: `log 2` undefined over `ℚ(x)(log x)`, `log x` and `exp x` undefined over
+`ℚ(x)`, `exp 1` undefined in the trivial structure. **One item moves to S2:** `towerModel`'s
+statement names `repOf` (D4), so its last step, that every value a checked certificate computes
+is the model's value of its subterm, lands with the checker. 942 library lines against S1's
+central guess of 600 (high 1,500). `e2eModel` is S6's, outside this build's scope (S1, S2, S4,
+S5).
+
 **Stop triggers** (the note's, with T1 sharpened and T7 new):
 - **T0.** No Lean code in the library before the S0 sign-off.
 - **T1, the embedding timebox** (above).
