@@ -199,7 +199,10 @@ def base_first(f):
     """ADR 0008's visiting order (untrusted), base generator first. Each exp argument is read
     with its exp and log subterms as free variables (`free`); exp subterms whose free arguments
     differ by a rational factor form a group, and the one with the smallest absolute factor is
-    visited first. Returns the subterms to visit before f, in post-order of the groups."""
+    visited first. ADR 0008 v2 (review L-5): log subterms whose free arguments satisfy
+    v^b = kappa * u^a (kappa rational, 1 <= a, b <= 4) form a group too, with factor a/b, as in the
+    Lean draft's `powRatio`, and only within one signature (the same free variables), as its
+    `logSig`. Returns the subterms to visit before f: the bases, in post-order."""
     subs = exp_log_subterms(f, [])
     free = {s: Symbol(f"z{i}") for i, s in enumerate(subs)}
     exps = [s for s in subs if s.func in (exp, Ex)]
@@ -213,7 +216,35 @@ def base_first(f):
                 break
         else:
             groups.append((a, [(Integer(1), s)]))
-    return [min(g, key=lambda cs: cs[0])[1] for _, g in groups if len(g) > 1]
+    bases = [min(g, key=lambda cs: cs[0])[1] for _, g in groups if len(g) > 1]
+    if not LOG_GROUPS:
+        return bases
+    lgroups = []
+    for s in [s for s in subs if s.func == log]:
+        u = cancel(s.args[0].xreplace(free))
+        for head, g in lgroups:
+            r = pow_ratio(head, u) if head.free_symbols - {x} == u.free_symbols - {x} else None
+            if r is not None:
+                g.append((r, s))
+                break
+        else:
+            lgroups.append((u, [(Integer(1), s)]))
+    bases += [min(g, key=lambda cs: cs[0])[1] for _, g in lgroups if len(g) > 1]
+    return sorted(bases, key=subs.index)
+
+
+def pow_ratio(h, v):
+    """a/b with v^b = kappa * h^a, kappa rational, 1 <= a, b <= 4 (b outer, a inner), or None."""
+    if h == 0 or v == 0:
+        return None
+    for b in range(1, 5):
+        for a in range(1, 5):
+            if cancel(v ** b / h ** a).is_Rational:
+                return Rational(a, b)
+    return None
+
+
+LOG_GROUPS = "--no-log-groups" not in sys.argv  # v1's order for logs (control)
 
 
 BASE_FIRST = "--no-base-first" not in sys.argv  # negative control: --adr8 --no-base-first
@@ -289,11 +320,13 @@ EXAMPLES = [
 # ADR 0008 (--adr8) expectations where they differ: no rescaling (a pair report), except where
 # the base-first order makes the rescale unnecessary (e^(x/2) is visited before e^x).
 ADR8_WANT = {
-    "rewrite (rational r): log(x+1) over log(x^2+2x+1)": "report",
     "sign: log((x+1)^2), log(x+1), log(-(x+1))": "report",
     "rescale: e^((x+x^2)/2) over e^x, e^(x^2)": "report",
     "pair: e^(3x)/(e^(2x)+1), base e^x not a subterm": "report",
 }
+
+# --adr8 --no-log-groups (ADR 0008 v1's order for logs): the log rewrite with r = 1/2 is a pair.
+ADR8_V1_LOGS = {"rewrite (rational r): log(x+1) over log(x^2+2x+1)": "report"}
 
 
 def main():
@@ -321,6 +354,8 @@ def main():
         res = build(f, adr8=adr8)
         if adr8 and label in ADR8_WANT:
             want = ADR8_WANT[label]
+        if adr8 and not LOG_GROUPS and label in ADR8_V1_LOGS:
+            want = ADR8_V1_LOGS[label]
         ok = res[0] == want
         bad += not ok
         print(("ok  " if ok else "FAIL"), label, "->", res)

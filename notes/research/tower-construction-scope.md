@@ -279,10 +279,17 @@ The prototype was run on both corpus files (commands in Appendix B; about 1 s ea
   `Real.log_mul : x ≠ 0 → y ≠ 0 → log (x*y) = log x + log y`, but only because Mathlib's
   `Real.log` is `log abs(x)`. The real model therefore takes "positive" as the domain of `Lg`.
   Every log argument must then be positive on the chosen interval.
-- **Complex `exp` is not injective, so the laws below have no complex model.** `Lg∘E = id` and a
-  single-valued `E` with `E(2πi) = 1` contradict each other. The intended model is real functions
-  on an interval where the log arguments are positive. That is enough for integration over the
-  reals, and it matches how SymPy's rewrites are usually justified.
+- **Complex functions are a model too, with a base-point branch** (corrected 2026-11-08 by the
+  ADR 0008 review, finding M-2; this bullet first said "complex `exp` is not injective, so the laws
+  below have no complex model", arguing that `Lg∘E = id` and `E(2πi) = 1` contradict each other).
+  That argument holds only if `2πi ∈ A`, and `A` is the structure's choice. A model: `L` the
+  meromorphic functions on a simply connected domain `D ∋ z₀`; `A` the holomorphic `f` on `D` with
+  `f(z₀) ∈ ℝ` (a subgroup on which `exp` is injective: `exp f = exp g` gives `f − g ∈ 2πiℤ`, real
+  at `z₀`, so `0`); `P` the zero-free holomorphic `g` with `g(z₀) > 0`; `E = exp ∘ ·` and `Lg` the
+  unique logarithm in `A` (it exists because `D` is simply connected). All seven laws of ADR 0008's
+  `ExpLog` hold. Its constants are `ℂ`. The intended model for integration over the reals is still
+  real functions on an interval where the log arguments are positive (and the `exp` arguments have
+  no pole, ADR 0008 review M-1); it matches how SymPy's rewrites are usually justified.
 - **Sugar rules add obligations.** `log(aᶜ) = c·log a` for rational `c` needs `a > 0`, even when
   `a` is not itself a log argument. The builder must record `a` as a **positivity obligation**.
   The output is then "this element represents `e` on every interval where `o₁, …, o_m > 0`".
@@ -365,7 +372,9 @@ structure ExpLog (L : Type u) [Field L] [Differential L] where
   - *Real functions directly in the statements*: this is formal-spec Q5. It needs a differential
     field of real functions, which Mathlib lacks. Keeping the abstract structure makes Q5 a
     separate model-construction stage instead of a prerequisite.
-  - *Complex functions*: no model (§2.5).
+  - *Complex functions*: **a model, with the branch normalized at a base point** (§2.5, corrected
+    2026-11-08; this line first said "no model"). Not an alternative to the abstract structure but
+    another instance of it.
 
 ### 3.3 The certificate and the checker
 
@@ -720,9 +729,24 @@ ADR 0008 would start from it, with these decisions:
      - a base field other than `ℚ(x)`: `Lvl 0 = Frac ℚ` is hardwired today;
      - the structure theorem and the check over a number field, where Bronstein's projection on a
        ℚ-basis containing 1 (p.285) is computable;
-     - a semantics for `sin`/`cos`. Either complex `exp` with `i`, which has no `ExpLog` model
-       (§2.5), so it needs a branch-aware meaning; or Bronstein's real tangent/arctangent towers
-       (pp.285–291, Lemma 9.3.3, Thm 9.3.2), where the integrator has no tangent steps.
+     - a semantics for `sin`/`cos`. Either complex `exp` with `i`; or Bronstein's real
+       tangent/arctangent towers (pp.285–291, Lemma 9.3.3, Thm 9.3.2), where the integrator has
+       no tangent steps.
+   - **Correction for the constants scoping (2026-11-08, ADR 0008 review M-2).** The outline above
+     first said complex `exp` "has no `ExpLog` model (§2.5), so it needs a branch-aware meaning".
+     That was wrong: complex functions on a simply connected domain, with the logarithm's branch
+     normalized at a base point, are an `ExpLog` model (§2.5). Consequences for this question
+     (the lead's decision 6 itself is unchanged):
+     - **number-field and trigonometric constants may need no meaning beyond `ExpLog`**: with
+       `i` among the constants, `sin`/`cos` are `(E(ix) − E(−ix))/2i` etc. in the complex model
+       (`ix ∈ A` when `z₀ = 0`). In that model `−1 ∉ P` (elements of `P` are positive at
+       `z₀`), so `log(−1)` stays undefined and `κ < 0` stays a report; a meaning with
+       `log(−1) = iπ` would need a different `A`;
+     - **the end-to-end theorem's `IsAlgClosed C` applies directly** in the complex model (its
+       constants are `ℂ`), after restricting to the subfield the expression generates (the
+       restriction of an `ExpLog` to a subfield is generic: `A' = {a ∈ A ∩ L' : E a ∈ L'}`,
+       `P' = E(A')`), with no complexification step. ADR 0008's S7 ADR should weigh this route
+       against complexifying the real model.
 
 ---
 
