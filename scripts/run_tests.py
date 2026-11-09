@@ -60,6 +60,8 @@ TIMED = {
     "Test/LogPartFast.lean": 400,             # P11.13 item 4: ~105 s; dynGcd alone > 30 min on case 21
     "Test/Kernel/ExitExamples.lean": 600,    # Phase 3 exit: risch in the kernel (~85 s, 13 GB peak;
                                              # sequential for its memory, not its time)
+    "Test/Kernel/QLogSemantic.lean": 300,    # ADR 0007 K3: semantic_ctl, the RDE driver in the kernel
+                                             # (58 s, 14.0 GB peak, 2026-11-09; sequential for its memory)
 }
 
 # Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
@@ -90,6 +92,7 @@ assert not set(TIMED) & set(BUDGET)
 # whole-algorithm kernel evaluation (ADR 0005 "Phase 3 exit"); the local suite runs it.
 RSS_MB = {
     "Test/Kernel/ExitExamples.lean": 20000,
+    "Test/Kernel/QLogSemantic.lean": 20000,  # 14.0 GB measured (2026-11-09), with headroom
 }
 NO_LIMIT = 10 ** 9
 GITHUB_FACTOR = 4
