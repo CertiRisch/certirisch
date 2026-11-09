@@ -154,6 +154,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       machine (the wrapper and the script wait on a lock). Start it in the background,
       continue with other work, and read the record at the next natural
       stop point.
+    - **Merge at milestones**: a group of related stages, or the end of a
+      timebox, not after every stage, unless another session is waiting on
+      your work. Keep each stage's commits separate on the branch, so a gate
+      failure that covers several stages is easy to diagnose. Why: with
+      several build tracks, a gate per stage queues the others behind the
+      lock (lead, 2026-11-09).
     - Load-sensitive scripts take the same lock, so they wait for a running
       gate instead of competing with it, and a gate waits for them:
       `run_tests.py`, `fullsuite.sh`, `array_timing.py`, `run_corpus.py`,
