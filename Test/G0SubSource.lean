@@ -21,14 +21,14 @@ example : ∀ {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [D
     R.ev (Lvl.x 0) = R.ρ (from0 inp.m c.X) ∧ R.y = R.ρ (from0 inp.m c.Y) ∧
       R.ρ (from0 inp.m (Tower.base.D c.X)) * (R.ρ (from0 inp.m (Lvl.x 0)))′ =
         (R.ev (Lvl.x 0))′ :=
-  @checkParamS_sound
+  @Risch.G0.Sub.checkParamS_sound
 
 /-- J2 `toTS_sound`. -/
 example : ∀ {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
     [Algebra C L] {inp : SubInput} {c : ParamCert} (_hc : checkParamS inp c = true)
     (R : SubRealization inp C L) {e : XYExpr} {v : Lvl inp.m}
     (_he : toTS inp.kind c inp.m e = some v), R.ρ v = R.srcVal e :=
-  @toTS_sound
+  @Risch.G0.Sub.toTS_sound
 
 /-- J3 `checkSrcS_sound`. -/
 example : ∀ {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
@@ -40,11 +40,11 @@ example : ∀ {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [D
       (argsTop inp.T)[0]? = some (inp.kind.storedKind, from0 inp.m c.X)) ∧
     ∀ (i : ℕ) (s : SrcStep) (p : StepKind × Lvl inp.m), inp.src.steps[i + 1]? = some s →
       (argsTop inp.T)[i + 1]? = some p → p.1 = s.kind ∧ R.ρ p.2 = R.srcVal s.arg :=
-  @checkSrcS_sound
+  @Risch.G0.Sub.checkSrcS_sound
 
 /-- J8 `checkParamS_unique`. -/
 example : ∀ {inp : SubInput} {c₁ c₂ : ParamCert}
     (_h₁ : checkParamS inp c₁ = true) (_h₂ : checkParamS inp c₂ = true), c₁ = c₂ :=
-  @checkParamS_unique
+  @Risch.G0.Sub.checkParamS_unique
 
 end Risch.G0.Sub.TestSource
