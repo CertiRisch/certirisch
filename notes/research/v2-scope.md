@@ -32,12 +32,13 @@ Builds on: `algebraic-case-bronstein-1990.md` (cited below as **B90-note**),
 3. **Recommended first target: G0-Q.** Bottom-level genus-0 radicals with a certified
    ℚ-parametrization, plus an optional "`x`-free over `exp`/`log`" substitution lemma. An
    untrusted triage of `corpus/explog_excluded.json` (§2.4) finds 79 entries with radicals:
-   - 33 bottom-level: 27 single genus-0 radicals (25 with `n = 2` and a ℚ-point, 2 with
-     `n = 3`) and 6 composita;
+   - 33 bottom-level: 27 single genus-0 radicals (23 with `n = 2` and a ℚ-point, 2 with
+     `n = 3`, 2 conics with no ℚ-point) and 6 composita;
    - 46 with the radical above an exp/log step, 28 of which become purely algebraic in `θ` after
      the substitution, 25 of those genus 0.
 
-   So G0-Q plausibly covers **50–57 of the 79**, with no function-field theory. It is not the
+   So G0-Q plausibly covers **49–56 of the 79** (after the R-log-369 correction in §2.4; first
+   recorded as 50–57), with no function-field theory. It is not the
    real algebraic algorithm (no integral bases, no divisors). The first "genuinely Trager" target
    would be stage 2: hyperelliptic curves over ℚ, residue-free integrands (no torsion) and
    genus 1 with ℚ-rational residues (torsion by Nagell–Lutz).
@@ -360,11 +361,12 @@ formula above, ℚ-points by a bounded search; usage in its docstring):
 - Radical entries: 79 here, against the tower-construction prototype's 78 `algebraic` reports.
   The off-by-one is not investigated.
 - **Coverage:**
-  - G0-bottom without the substitution: 25–31 of 79 (the 23 `n = 2` and 2 `n = 3` entries,
+  - G0-bottom without the substitution: 24–30 of 79 (the 23 `n = 2` and 2 `n = 3` entries less
+    R-log-369, which contains `sin` (correction below),
     plus the 6 compositum entries if composita are handled; Trager App. A §1 splits composita of
     radicals). The two `2^{√x}`, `10^{√x}` entries need the constants `log 2`, `log 10` and are
     not counted;
-  - with the substitution: 50 (adding the 25 genus-0 `n ≤ 4` entries with a ℚ-point) up to 57
+  - with the substitution: 49 (adding the 25 genus-0 `n ≤ 4` entries with a ℚ-point) up to 56
     (adding the composita and the genus-3 entry whose integrand lies in a genus-0 subfield). The
     2 entries with no ℚ-point need number-field constants.
 
@@ -373,10 +375,13 @@ formula above, ℚ-points by a bounded search; usage in its docstring):
 
     | | bottom level | `x`-free after `θ = e^{qx}` | `x`-free after `θ = log x` | total |
     |---|---|---|---|---|
-    | without the substitution | 25 (23 `n = 2`, 2 `n = 3`) | — | — | **25** |
-    | with it | 25 | 15 (13 `n = 2`, 1 `n = 3`, 1 `n = 4`) | 10 (`n = 2`) | **50** |
+    | without the substitution | 24 (22 `n = 2`, 2 `n = 3`) | — | — | **24** |
+    | with it | 24 | 15 (13 `n = 2`, 1 `n = 3`, 1 `n = 4`) | 10 (`n = 2`) | **49** |
 
-    The substitution doubles the count (25 → 50). Composita (6) and the genus-3 entry (1) are
+    The substitution doubles the count (24 → 49). **Correction (ADR 0009, 2026-11-08):** R-log-369,
+    `log(sin(√x))`, was counted in the bottom-level row (first recorded as 25 → 50) but contains
+    `sin`, which is not an exp/log step (the triage checks only for `exp`/`log` nodes). Every count
+    in this note is now after the correction. Composita (6) and the genus-3 entry (1) are
     outside both rows.
 
   The Rubi suite is biased towards integrable inputs, so this says nothing about how often
@@ -388,7 +393,7 @@ formula above, ℚ-points by a bounded search; usage in its docstring):
 
 | candidate | new mathematics | torsion | reuses v1 | corpus value | verdict |
 |---|---|---|---|---|---|
-| **G0-Q** (G0-bottom with a ℚ-point, plus the `x`-free substitution) | none beyond a transfer lemma | none | fully | ≈ 50–57 of 79 | **recommended first** |
+| **G0-Q** (G0-bottom with a ℚ-point, plus the `x`-free substitution) | none beyond a transfer lemma | none | fully | ≈ 49–56 of 79 | **recommended first** |
 | G0-bottom over number fields (no ℚ-point) | number-field constants | none | needs `Lvl 0 = K(x)` | 2–4 entries | after number-field constants |
 | **Residue-free algebraic integrands**, any genus, `y² = P(x)` over ℚ | places, valuations of derivatives, Trager's Hermite theorem | none (the remainder is holomorphic; integrable iff it is 0) | rational part only | first `notElementary` answers on curves (`∫ x/√(1−x³)`, Bronstein tutorial ex. 5, p.20) | **stage 2a** |
 | Genus 1 over ℚ with ℚ-rational residues | the above, plus divisors on elliptic curves and Nagell–Lutz | yes, via Nagell–Lutz | — | `∫ dx/(x√(1−x³))` (order 3, tutorial ex. 6, p.20) | **stage 2b** |
@@ -612,7 +617,7 @@ ADR).
 | **S2** | `RadStep`, realizations, `ParamCert`, `checkParam`, G1 (irreducibility through `finrank_eq_max_natDegree`); forgeries | 500–1,500 | 2–4 | medium |
 | **S3** | producer: `n = 2` (linear; conic with a point found by search or at `∞`), `n ≥ 3` with rational branch points; Lean-executable | 300–800 | 1–3 | low–medium |
 | **S4** | transport of the tower and integrand (level-0 substitution as a ring map on `Lvl k`, intertwining derivations up to `X′`); G3–G4; examples | 600–2,000 | 2–5 | **medium–high** (representation of arguments with `y`) |
-| *S5 (optional)* | the `x`-free substitution lemma and its producer; corpus: `make_expcorpus.py` emits radical steps; run the ≈ 50 entries | 300–900 | 1–3 | medium |
+| *S5 (optional)* | the `x`-free substitution lemma and its producer; corpus: `make_expcorpus.py` emits radical steps; run the ≈ 49 entries | 300–900 | 1–3 | medium |
 
 - **Subtotal S0–S4: 2,000–5,900 lines, 7–17 focused weeks; with S5, 2,300–6,800 lines.**
 - **Calibration:**
@@ -684,7 +689,8 @@ ADR).
 3. **Refusals** are acceptable if clearly distinct from `unknown` and documented, like
    `invalidTower`.
 4. **The substitution lemma** is out of the first ADR unless it adds substantially. The counts
-   with and without it are in §2.4 (25 → 50); ADR 0009 records them and leaves the lemma as a
+   with and without it are in §2.4 (24 → 49 after the R-log-369 correction; recorded at the
+   decision as 25 → 50); ADR 0009 records them and leaves the lemma as a
    separable option.
 5. **Number-field constants stay separate from residue arithmetic.**
 6. **Stage 2's candidate first item: the good-reduction theorem**, the one step of the purely
