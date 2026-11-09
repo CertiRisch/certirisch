@@ -12,6 +12,11 @@
 2. Timing-sensitive files (TIMED below), afterwards, one at a time, so their
    times are not distorted by the parallel phase; also the kernel examples, for their memory.
 
+On GitHub's runner (GITHUB_ACTIONS set) every TIMED and BUDGET limit is multiplied by
+GITHUB_FACTOR (4): with `--jobs auto` = 1 on its 2 CPUs the budget files timed out (run
+42536370129, signed off by the lead 2026-11-09). Local limits are unchanged, and limits given with
+`--timed`/`--budget` (the self-test's controls) are never scaled.
+
 Every file named in TIMED or BUDGET must exist when the whole suite runs (no `--only`): a renamed
 or split file would otherwise silently lose its limit.
 
@@ -87,6 +92,17 @@ RSS_MB = {
     "Test/Kernel/ExitExamples.lean": 20000,
 }
 NO_LIMIT = 10 ** 9
+GITHUB_FACTOR = 4
+
+
+def limit_factor(env):
+    """GITHUB_FACTOR on GitHub's runner (GITHUB_ACTIONS set and non-empty), else 1."""
+    return GITHUB_FACTOR if env.get("GITHUB_ACTIONS") else 1
+
+
+def scale_limits(table, factor):
+    """Each limit times factor; None (no limit) stays None."""
+    return {f: None if s is None else s * factor for f, s in table.items()}
 
 
 def _fields(path):
@@ -170,6 +186,13 @@ def main():
         print(f"--jobs auto: {a.jobs} (CPUs {cpus}, memory limit {mem_mb} MB, {a.rss_mb} MB per job)")
     else:
         a.jobs = int(a.jobs)
+    factor = limit_factor(os.environ)
+    if factor != 1:  # before the command-line limits, which are never scaled
+        TIMED.update(scale_limits(TIMED, factor))
+        BUDGET.update(scale_limits(BUDGET, factor))
+        print(f"GITHUB_ACTIONS set: TIMED and BUDGET limits x{factor} "
+              f"(longest budget {max(BUDGET.values()):g} s, "
+              f"longest timed limit {max(v for v in TIMED.values() if v):g} s)")
     for spec in a.timed:
         f, secs = spec.rsplit("=", 1)
         BUDGET.pop(f, None)
