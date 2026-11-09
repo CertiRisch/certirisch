@@ -1,0 +1,129 @@
+import Risch.QLog.Run
+import Risch.P11b.Spec.ExpFrontExec
+
+/-!
+# K4: the ℚ-log form of P11b's parametric questions (ADR 0007, K1-L4–L7)
+
+The `α`s P11b's parametric front end asks about (`ExpND.alphaSD`, `ExpBD.alphaDB`, `ldAlpha0`,
+`ppR1`) have ℚ-log form when `f` does. Each is reduced to K3's model cores (`ev0_qlog`,
+`lc_ratio_qlog`) in `Risch.QLog.Exp`.
+-/
+
+namespace Risch.QLog
+open Polynomial Risch.Exp Risch.Run Risch.P11b
+open CompPoly (CPolynomial)
+open scoped Differential
+
+set_option linter.unusedSectionVars false
+
+section Model
+variable {k : Type*} [Field k] [CharZero k] [Differential k]
+local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
+local notation "φk" => algebraMap k[X] (RatFunc k)
+
+/-- **The special-denominator core, in the model.** `−b(0)/a(0)` has ℚ-log form when `b` is regular
+at `t = 0`, `a(0) ≠ 0` and `b/a = F − Dh/h` with `F` of ℚ-log form. -/
+theorem alphaSD_qlog_model (η₀ : k) (hη : ¬ IsLogDerivRadical η₀) (hη₀ : IsQLogForm η₀)
+    (a h : k[X]) (ha : a.eval 0 ≠ 0) (hh : h ≠ 0) (b F : RatFunc k)
+    (hF : letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩; IsQLogForm F)
+    (hb0 : 0 ≤ ordT b) (hba : b / φk a = F - (Δ (C η₀ * X)) (φk h) / φk h) :
+    IsQLogForm (alphaSD a b) := by
+  letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩
+  obtain ⟨hi1, hi2⟩ := ev0_div (1 : k[X]) a ha
+  have hir : 0 ≤ ordT (φk 1 / φk a) := (reg_iff _).2 hi1
+  obtain ⟨hm1, hm2⟩ := ev0_mul _ _ hb0 hir
+  have hq : IsQLogForm (ev0 (b * (φk 1 / φk a))) := by
+    apply ev0_qlog η₀ hη hη₀ _ _ hm1
+    rw [map_one, mul_one_div, hba]
+    exact hF.sub_logDeriv (RatFunc.algebraMap_ne_zero hh)
+  rw [hm2, hi2] at hq
+  have := hq.neg
+  convert this using 1
+  unfold alphaSD ev0
+  simp only [Polynomial.eval_one]
+  ring
+
+end Model
+
+section L4
+variable {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+local notation "φk" => algebraMap (Lvl n)[X] (RatFunc (Lvl n))
+
+theorem pm_id_eq (p : Poly (Lvl n)) : pm (RingHom.id (Lvl n)) p = CPolynomial.toPoly p := by
+  simp [pm]
+
+set_option maxHeartbeats 2000000 in
+/-- **K1-L4. pSpecialDenom** (P11b `sdStage`, p.221): `ExpND.alphaSD` from `f` through `expND`. -/
+theorem alphaSD_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ} (f : Lvl (n + 1))
+    (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (α : Lvl n) (hα : F.alphaSD = some α) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    IsQLogForm α := by
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  obtain ⟨-, -, -, -, haF, hbF, -⟩ := expND_eq_some T' b0 f g F hF
+  have hη := OracleSpec.not_radical_of_regular_exp T' b0 hreg
+  set η₀ := T'.D b0
+  set φ := RingHom.id (Lvl n)
+  have hD : ∀ x : Lvl n, φ x′ = (φ x)′ := fun _ => rfl
+  letI dR : Differential (RatFunc (Lvl n)) := ⟨monomialDerivation (φk (C η₀ * X))⟩
+  -- the question's `α`
+  unfold ExpND.alphaSD at hα
+  split_ifs at hα with hnb
+  cases hα
+  obtain ⟨-, hXD, hh0, hXh, hden⟩ := expND_facts T' b0 φ f g F hF
+  have hbnum : F.bnum ≠ 0 := by
+    intro h0; unfold ExpND.nb ordNum at hnb; simp [h0] at hnb
+  have hkf : ordX F.bnum = F.kf := by
+    unfold ExpND.nb ordNum at hnb; simp only [hbnum, ↓reduceIte, Option.some.injEq] at hnb
+    omega
+  obtain ⟨hsplit, hXQ⟩ := pm_split_X φ F.bnum hbnum
+  rw [hkf] at hsplit hXQ
+  set Q := pm φ (CPolynomial.divR F.bnum (CPolynomial.X ^ F.kf))
+  have hXk : φk (X ^ F.kf) ≠ 0 := RatFunc.algebraMap_ne_zero (pow_ne_zero _ X_ne_zero)
+  set b : RatFunc (Lvl n) := φk (pm φ F.bnum) / φk (X ^ F.kf)
+  have hbQ : b = φk Q := by
+    simp only [b]; rw [hsplit, map_mul, mul_div_cancel_left₀ _ hXk]
+  have hcoef : Q.coeff 0 = F.bnum.coeff F.kf := by
+    rw [show F.bnum.coeff F.kf = φ (F.bnum.coeff F.kf) from rfl, ← coeff_pm φ, hsplit,
+      coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self]
+  have ha0 : (pm φ F.a).eval 0 ≠ 0 := by
+    rw [haF, pm_mul, eval_mul]
+    exact mul_ne_zero (fun h => hXD (X_dvd_iff.mpr (by rwa [coeff_zero_eq_eval_zero])))
+      (fun h => hXh (X_dvd_iff.mpr (by rwa [coeff_zero_eq_eval_zero])))
+  have hb0 : 0 ≤ ordT b := by
+    rw [hbQ, ordT, RatFunc.num_algebraMap, RatFunc.denom_algebraMap,
+      rootMultiplicity_eq_zero (by simp : ¬ IsRoot (1 : (Lvl n)[X]) 0)]
+    omega
+  -- `f` in the model
+  set fr := (ofL f).1
+  have hf' : @IsQLogForm (Frac (Lvl n)) _ ⟨Frac.derivation (CPolynomial.C η₀ * CPolynomial.X)⟩
+      (ofL f) := hf
+  have hFm : IsQLogForm (Frac.toRF (ofL f)) :=
+    @IsQLogForm.map (Frac (Lvl n)) _ ⟨Frac.derivation _⟩ _ _ _ Frac.toRFHom
+      (fun y => toRF_derivX η₀ y) _ hf'
+  have hfr : Frac.toRF (ofL f) = φk (pm φ fr.num) / φk (pm φ fr.den) := by
+    rw [Frac.toRF, RatFn.toRatFunc_def, pm_id_eq, pm_id_eq]
+  -- `b/a = f − Dh/h`
+  have hDh : (monomialDerivation (φk (C η₀ * X))) (φk (pm φ F.h)) =
+      φk (pm φ (Poly.polyDM (CPolynomial.C η₀ * CPolynomial.X) F.h)) := by
+    rw [pm_polyDM φ hD, monomialDerivation_algebraMap_eq_implicitDeriv]
+    simp [φ]
+  have hdn0 : φk (pm φ F.dn) ≠ 0 := RatFunc.algebraMap_ne_zero (fun h0 => hXD (h0 ▸ dvd_zero X))
+  have hh0' : φk (pm φ F.h) ≠ 0 := RatFunc.algebraMap_ne_zero hh0
+  have hba : b / φk (pm φ F.a) = Frac.toRF (ofL f) -
+      (monomialDerivation (φk (C η₀ * X))) (φk (pm φ F.h)) / φk (pm φ F.h) := by
+    rw [hfr, hden, hDh]
+    have hX : φk X ≠ 0 := RatFunc.algebraMap_ne_zero X_ne_zero
+    simp only [b, hbF, haF, pm_sub, pm_mul, pm_pow, pm_X, map_sub, map_mul, map_pow]
+    field_simp
+  have key := alphaSD_qlog_model η₀ hη (IsQLogForm.deriv b0) (pm φ F.a) (pm φ F.h) ha0 hh0 b _
+    hFm hb0 hba
+  convert key using 1
+  unfold alphaSD
+  rw [hbQ, RatFunc.num_algebraMap, RatFunc.denom_algebraMap, eval_one, div_one,
+    ← coeff_zero_eq_eval_zero, hcoef, ← coeff_zero_eq_eval_zero, coeff_pm]
+  simp only [φ, RingHom.id_apply, neg_div]
+
+end L4
+end Risch.QLog

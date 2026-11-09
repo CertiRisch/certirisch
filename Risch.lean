@@ -128,6 +128,7 @@ import Risch.P11b.Spec.Weak
 import Risch.QLog.Basic
 import Risch.QLog.Exp
 import Risch.QLog.Run
+import Risch.QLog.Param
 import Risch.Structure.Statements
 import Risch.Structure.Switch
 import Risch.Rational.Complete
