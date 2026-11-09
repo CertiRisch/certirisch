@@ -200,6 +200,12 @@ change in this ADR; the build starts with S1.
     compile: R-log-225 expected `integral`, and the rewritten-step control expected `integral`.
 - **ADR 0009's stages are complete.** The recorded follow-ups stand: align `XYExpr` with ADR
   0008's `Expr`, and the substitution lemma's own ADR.
+- **The front end's tests run by hand, not in CI (lead, 2026-11-09).** They need the SymPy
+  environment, and CI is under the infrastructure freeze; CI already guards all 24 answers
+  (`Test/G0Corpus.lean`). **Before merging any change to the front end**
+  (`scripts/g0q_frontend.py`, or `scripts/run_g0qcorpus.py` and the files it generates), run
+  `~/venvs/risch/bin/python -I scripts/test_g0q_frontend.py` on the branch, and **say in the
+  merge's report** that it ran and what it printed (the failure count).
 
 The text below is draft v3 as signed off.
 
