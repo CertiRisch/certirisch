@@ -1,0 +1,239 @@
+#!/bin/bash
+# Self-test of scripts/ci_local/gate_merge.sh (run: scripts/test_gate_merge.sh; no Lean; Podman, a
+# few minutes). Proposal A's controls as scoped by the lead (2026-11-08: no documentation-only
+# re-merge, so its positive control 7 is replaced by a negative one).
+#
+# Setup: a scratch bare repository is `origin` (its objects borrowed from this repository), with a
+# `main` made from HEAD's tree plus the working tree's scripts/ (so uncommitted edits are tested),
+# a stub ci.yml (ci.yml's real sorry/admit step, which pre-flight reads, then `sh ci-stub.sh`) and
+# a stub scripts/run_tests.py, as in test_ci_local.sh. Each case's branch changes ci-stub.sh (how
+# the gate behaves). The wrapper runs from a clone of origin, with a private CI_LOCAL_DIR. A
+# "helper" moves origin's main during a gate without the lock (update-ref), as a merge made
+# without the wrapper would.
+#
+#   1 (negative) a second gate_merge started while the first holds the lock prints "waiting" and
+#     fetches only after the first has finished (timestamps);
+#   2 (negative) main moves with code during the gate: no push, "main moved with code", exit 1,
+#     lock released, record kept;
+#   3 (negative) a move touching only notes/lemma-map.md (a file a check reads) counts as code;
+#   3b (negative; replaces positive control 7) a documentation-only move: no push either;
+#   4 (negative) a failing gate step: no push, the record (FAILED) kept, lock released;
+#   5 (negative) SIGTERM during the gate: lock released (flock -n succeeds), nothing pushed, no
+#     container left running;
+#   6 (negative) a pre-flight failure (a sorry on the branch) stops it before the gate: no run
+#     directory, so no container started;
+#   8 (positive) main does not move: the merge and its record reach origin in one push (origin's
+#     reflog gains exactly one entry); the record commit adds only the record;
+#   9 (positive) ci_local.sh under RISCH_GATE_LOCK_HELD does not wait for a held lock, while a
+#     plain ci_local.sh still waits for it;
+#   10 (close-on-exec) a long-lived process started by the gate (a podman shim leaves a detached
+#     `sleep`, as conmon detaches) does not keep the lock after the wrapper exits.
+set -u
+cd "$(dirname "$(readlink -f "$0")")/.."
+REPO=$PWD
+mkdir -p "$HOME/scratch"
+T=$(mktemp -d "$HOME/scratch/test_gate_merge.XXXXXX")
+export CI_LOCAL_DIR="$T/ci" CI_LOCAL_CPUS=2
+unset RISCH_GATE_LOCK_HELD CI_LOCAL_RECORD_DIR
+mkdir -p "$CI_LOCAL_DIR"
+fails=0
+bad() { echo "FAIL $*"; fails=$((fails + 1)); }
+
+GITC=(env GIT_AUTHOR_NAME=gate-merge-selftest GIT_AUTHOR_EMAIL=none GIT_AUTHOR_DATE='2026-01-01T00:00:00Z'
+      GIT_COMMITTER_NAME=gate-merge-selftest GIT_COMMITTER_EMAIL=none GIT_COMMITTER_DATE='2026-01-01T00:00:00Z')
+# commit PARENT MSG PATH=CONTENT...: PARENT's tree with files set (content "" with PATH=- deletes)
+commit() {
+  local parent=$1 msg=$2 idx="$T/index" e tree
+  shift 2
+  GIT_INDEX_FILE=$idx git read-tree "$parent"
+  for e in "$@"; do
+    GIT_INDEX_FILE=$idx git update-index --add --cacheinfo \
+      "100644,$(printf '%s\n' "${e#*=}" | git hash-object -w --stdin),${e%%=*}"
+  done
+  tree=$(GIT_INDEX_FILE=$idx git write-tree); rm -f "$idx"
+  "${GITC[@]}" git commit-tree "$tree" -p "$parent" -m "$msg"
+}
+
+# main: HEAD + working-tree scripts/ + stubs
+idx="$T/index"
+GIT_INDEX_FILE=$idx git read-tree HEAD
+GIT_INDEX_FILE=$idx git add scripts
+sorry_step=$(python3 -c "
+import yaml; wf = yaml.safe_load(open('.github/workflows/ci.yml'))
+s = [s for j in wf['jobs'].values() for s in j['steps'] if s.get('name') == 'Reject sorry and admit'][0]
+print(s['run'])")
+{
+  printf 'name: CI\non: [workflow_dispatch]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n'
+  printf '      - uses: actions/checkout@v4\n      - name: Reject sorry and admit\n        run: |\n'
+  printf '%s\n' "$sorry_step" | sed 's/^/          /'
+  printf '      - name: stub\n        run: sh ci-stub.sh\n'
+} >"$T/ci.yml"
+printf '#!/usr/bin/env python3\nprint("run_tests stub")\n' >"$T/run_tests.py"
+printf 'true\n' >"$T/ci-stub.sh"
+for f in .github/workflows/ci.yml:ci.yml scripts/run_tests.py:run_tests.py ci-stub.sh:ci-stub.sh; do
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/${f#*:}"),${f%%:*}"
+done
+MAIN=$("${GITC[@]}" git commit-tree "$(GIT_INDEX_FILE=$idx git write-tree)" -p HEAD -m "gate_merge self-test main")
+rm -f "$idx"
+
+ORIGIN="$T/origin.git"
+git init -q --bare "$ORIGIN"
+echo "$(git rev-parse --path-format=absolute --git-common-dir)/objects" >"$ORIGIN/objects/info/alternates"
+git -C "$ORIGIN" config core.logAllRefUpdates always
+git -C "$ORIGIN" update-ref refs/heads/main "$MAIN"
+git -C "$ORIGIN" symbolic-ref HEAD refs/heads/main
+git clone -q --shared "$ORIGIN" "$T/work"
+git -C "$T/work" config user.name gate-merge-selftest
+git -C "$T/work" config user.email none
+GM="$T/work/scripts/ci_local/gate_merge.sh"
+
+reset_main() { git -C "$ORIGIN" update-ref refs/heads/main "$MAIN"; }
+branch() {  # branch NAME STUB [PATH=CONTENT...]: origin/NAME := MAIN + ci-stub.sh := STUB (+ edits)
+  local name=$1 stub=$2; shift 2
+  git -C "$ORIGIN" update-ref "refs/heads/$name" "$(commit "$MAIN" "branch $name" "ci-stub.sh=$stub" "$@")"
+}
+origin_main() { git -C "$ORIGIN" rev-parse refs/heads/main; }
+lock_free() { flock -n "$CI_LOCAL_DIR/lock" true; }
+nruns() { ls "$CI_LOCAL_DIR/runs" 2>/dev/null | wc -l; }
+# helper_move WHAT PATH=CONTENT: once a new gate run directory appears, move origin's main
+helper_move() {
+  local n0; n0=$(nruns)
+  ( for _ in $(seq 120); do [ "$(nruns)" -gt "$n0" ] && break; sleep 0.5; done
+    sleep 1
+    git -C "$ORIGIN" update-ref refs/heads/main "$(commit "$MAIN" "moved without the lock: $1" "$2")" ) &
+  HELPER=$!
+}
+gm() { timeout 300 "$GM" "$@" >"$T/$CASE.out" 2>&1; }  # 124: a deadlock
+out_has() { grep -q -- "$1" "$T/$CASE.out"; }
+ok() { echo "ok   $CASE"; }
+
+# --- 8 (positive): no move: merge + record in one push
+CASE=no-move; reset_main; branch b8 'true'
+n0=$(git -C "$ORIGIN" reflog show refs/heads/main | wc -l)
+gm b8; rc=$?
+top=$(origin_main)
+if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif [ "$(git -C "$ORIGIN" reflog show refs/heads/main | wc -l)" -ne $((n0 + 1)) ]; then bad "$CASE: not one push"
+elif [ "$(git -C "$ORIGIN" rev-parse "$top^^1")" != "$MAIN" ] || [ "$(git -C "$ORIGIN" rev-parse "$top^^2")" != "$(git -C "$ORIGIN" rev-parse b8)" ]; then
+  bad "$CASE: origin/main is not record-on-merge(main, b8)"
+elif [ "$(git -C "$ORIGIN" diff --name-only "$top^" "$top")" != "notes/ci-runs/$(git -C "$ORIGIN" rev-parse "$top^").md" ]; then
+  bad "$CASE: the record commit changes more than its record"
+elif ! git -C "$ORIGIN" show "$top:notes/ci-runs/$(git -C "$ORIGIN" rev-parse "$top^").md" | grep -q '^## Run .*: passed$'; then
+  bad "$CASE: the pushed record is not a passed run"
+else ok; fi
+lock_free || bad "$CASE: lock still held"
+
+# --- 1 (negative): a second run waits; fetches only after the first finished
+CASE=waits; reset_main; branch b1a 'sleep 8'; branch b1b 'true'
+timeout 300 "$GM" b1a >"$T/waits-1.out" 2>&1 &
+p1=$!
+for _ in $(seq 60); do grep -q 'holding' "$T/waits-1.out" && break; sleep 0.5; done
+timeout 300 "$GM" b1b >"$T/waits-2.out" 2>&1; rc2=$?
+wait "$p1"; rc1=$?
+t1_end=$(sed -n 's/^gate_merge: \[\([0-9.]*\)\] pushed$/\1/p' "$T/waits-1.out")
+t2_fetch=$(sed -n 's/^gate_merge: \[\([0-9.]*\)\] fetching origin$/\1/p' "$T/waits-2.out")
+if [ "$rc1" -ne 0 ] || [ "$rc2" -ne 0 ]; then bad "$CASE: exits $rc1, $rc2 ($T/waits-*.out)"
+elif ! grep -q 'waiting' "$T/waits-2.out"; then bad "$CASE: the second run did not print 'waiting'"
+elif [ -z "$t1_end" ] || [ -z "$t2_fetch" ] || ! awk -v a="$t1_end" -v b="$t2_fetch" 'BEGIN { exit !(b >= a) }'; then
+  bad "$CASE: the second run fetched at '$t2_fetch', before the first finished at '$t1_end'"
+else ok; fi
+
+# --- 2, 3, 3b (negative): main moves during the gate
+move_case() {  # CASE WHAT PATH=CONTENT WANT-MESSAGE
+  CASE=$1; reset_main; branch "b-$1" 'sleep 6'
+  helper_move "$2" "$3"
+  gm "b-$1"; local rc=$?
+  wait "$HELPER"
+  local moved; moved=$(git -C "$ORIGIN" rev-parse refs/heads/main)
+  local gated; gated=$(sed -n 's/^gate_merge: \[[0-9.]*\] gate: scripts\/ci_local.sh \([0-9a-f]*\)$/\1/p' "$T/$CASE.out")
+  if [ "$rc" -ne 1 ]; then bad "$CASE: exit $rc, wanted 1 ($T/$CASE.out)"
+  elif ! out_has "$4"; then bad "$CASE: no '$4' ($T/$CASE.out)"
+  elif [ "$(git -C "$ORIGIN" log -1 --format=%s "$moved")" != "moved without the lock: $2" ]; then
+    bad "$CASE: origin/main was pushed over"
+  elif ! lock_free; then bad "$CASE: lock still held"
+  elif [ -z "$gated" ] || ! [ -f "$CI_LOCAL_DIR/records/$gated.md" ]; then bad "$CASE: record not kept"
+  else ok; fi
+}
+move_case moved-code 'code' 'ci-other.txt=code' 'main moved with code during the gate'
+move_case moved-lemma-map 'lemma map' 'notes/lemma-map.md=edited' 'main moved with code during the gate'
+move_case moved-docs 'docs' 'notes/gate-merge-selftest.md=docs' 'main moved (documentation only) during the gate'
+
+# --- 4 (negative): a failing gate step
+CASE=gate-fails; reset_main; branch b4 'exit 1'
+gm b4; rc=$?
+gated=$(sed -n 's/^gate_merge: \[[0-9.]*\] gate: scripts\/ci_local.sh \([0-9a-f]*\)$/\1/p' "$T/$CASE.out")
+if [ "$rc" -ne 1 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif [ "$(origin_main)" != "$MAIN" ]; then bad "$CASE: pushed"
+elif ! grep -q '^## Run .*: FAILED$' "$CI_LOCAL_DIR/records/$gated.md" 2>/dev/null; then bad "$CASE: FAILED record not kept"
+elif ! lock_free; then bad "$CASE: lock still held"
+else ok; fi
+
+# --- 5 (negative): SIGTERM during the gate
+CASE=sigterm; reset_main; branch b5 'sleep 60'
+n0=$(nruns)
+"$GM" b5 >"$T/$CASE.out" 2>&1 &
+p=$!
+for _ in $(seq 120); do [ "$(nruns)" -gt "$n0" ] && podman ps --format '{{.Names}}' | grep -q '^risch-ci-local-' && break; sleep 0.5; done
+sleep 2
+kill -TERM "$p"; wait "$p"; rc=$?
+sleep 3
+left=$(podman ps --format '{{.Names}}' | grep -c "^risch-ci-local-$(sed -n 's/^gate_merge: \[[0-9.]*\] gate: scripts\/ci_local.sh \([0-9a-f]\{12\}\).*/\1/p' "$T/$CASE.out")")
+if [ "$rc" -eq 0 ]; then bad "$CASE: exit 0"
+elif ! lock_free; then bad "$CASE: lock still held after SIGTERM"
+elif [ "$(origin_main)" != "$MAIN" ]; then bad "$CASE: pushed"
+elif [ "$left" -ne 0 ]; then bad "$CASE: a container is still running"
+else ok; fi
+
+# --- 6 (negative): pre-flight failure stops before the gate
+CASE=preflight-fails; reset_main
+branch b6 'true' "Risch/Examples/Positive.lean=$(git show HEAD:Risch/Examples/Positive.lean)
+theorem gateMergeSelftest : (1 : Nat) = 2 := by sorry"
+n0=$(nruns)
+gm b6; rc=$?
+if [ "$rc" -ne 1 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif ! out_has 'pre-flight failed'; then bad "$CASE: no 'pre-flight failed'"
+elif [ "$(nruns)" -ne "$n0" ]; then bad "$CASE: a gate run started"
+elif [ "$(origin_main)" != "$MAIN" ]; then bad "$CASE: pushed"
+elif ! lock_free; then bad "$CASE: lock still held"
+else ok; fi
+
+# --- 9 (positive): ci_local.sh under RISCH_GATE_LOCK_HELD does not wait; plain ci_local.sh does
+CASE=held-no-deadlock
+( exec 8>"$CI_LOCAL_DIR/lock"; flock 8; sleep 10 ) &
+holder=$!
+sleep 1
+s0=$(date +%s)
+RISCH_GATE_LOCK_HELD=1 CI_LOCAL_RECORD_DIR="$T/rec9" timeout 120 "$T/work/scripts/ci_local.sh" "$MAIN" >"$T/held.out" 2>&1; rch=$?
+s1=$(date +%s)
+CI_LOCAL_RECORD_DIR="$T/rec9" "$T/work/scripts/ci_local.sh" "$MAIN" >"$T/plain.out" 2>&1; rcp=$?
+s2=$(date +%s)
+wait "$holder"
+if [ "$rch" -ne 0 ] || [ "$rcp" -ne 0 ]; then bad "$CASE: exits $rch, $rcp ($T/held.out, $T/plain.out)"
+elif grep -q 'waiting' "$T/held.out"; then bad "$CASE: ci_local.sh waited under RISCH_GATE_LOCK_HELD"
+elif ! grep -q 'waiting' "$T/plain.out"; then bad "$CASE: plain ci_local.sh did not wait"
+elif [ $((s2 - s0)) -lt 9 ]; then bad "$CASE: plain ci_local.sh did not wait for the holder ($((s2 - s0)) s)"
+else ok; fi
+
+# --- 10 (close-on-exec): a detached long-lived child of the gate does not keep the lock
+CASE=close-on-exec; reset_main; branch b10 'true'
+mkdir -p "$T/bin"
+REAL_PODMAN=$(command -v podman)
+printf '#!/bin/bash\nsetsid sleep 30 >/dev/null 2>&1 </dev/null &\necho $! >>"%s"\nexec %s "$@"\n' \
+  "$T/shim.pids" "$REAL_PODMAN" >"$T/bin/podman"
+chmod +x "$T/bin/podman"
+PATH="$T/bin:$PATH" gm b10; rc=$?
+holders=$(for p in $(cat "$T/shim.pids" 2>/dev/null); do ls -l "/proc/$p/fd" 2>/dev/null; done | grep -c "$CI_LOCAL_DIR/lock")
+if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif ! [ -s "$T/shim.pids" ]; then bad "$CASE: the podman shim never ran"
+elif [ "$holders" -ne 0 ] || ! lock_free; then bad "$CASE: a detached child of the gate holds the lock"
+else ok; fi
+for p in $(cat "$T/shim.pids" 2>/dev/null); do kill "$p" 2>/dev/null; done   # by PID (CLAUDE.md rule 11)
+
+git worktree prune  # the wrapper's worktrees belong to $T/work, not to this repository
+if [ "$fails" -eq 0 ]; then
+  echo "test_gate_merge: all cases ok"
+  rm -rf "$T"
+else
+  echo "test_gate_merge: $fails case(s) failed; work files in $T"
+  exit 1
+fi

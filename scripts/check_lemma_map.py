@@ -1,6 +1,7 @@
 """Check that every lemma-map row marked `proved` names real, audited declarations.
 
 Run: python3 scripts/check_lemma_map.py [--map PATH] [--audit FILE] [--no-external]
+     python3 scripts/check_lemma_map.py --text-only [--map PATH]
 
 A row of `notes/lemma-map.md` whose status cell starts with `` `proved` `` passes when:
 
@@ -37,6 +38,15 @@ Further checks (added for the v0.5 review):
 5. **Stale `todo` rows.** A `todo` row whose backticked `Risch.` name now exists in the audit, or
    whose final name component is the final component of an audited declaration, gets a
    **warning** (not an error): the row may be done or superseded.
+
+**`--text-only`** (pre-flight tier 0, `scripts/ci_local/preflight.sh`; needs no build): only the
+checks that need no audit, read from the text of the map, the statements files and `Examples/`:
+check 3 (headlines named by a `proved` row), check 3b (every signed-off statement's lemma named by
+a `proved` row) and check 4 (a superseded row names a `proved` row's ID, or some `Risch.` name).
+Every backticked `Risch.` name counts as existing, and a relative name covers every name it could
+resolve to against the row's preceding `Risch.` names: checks 1, 2 and 5 (existence, axioms, external
+names, relative names, stale `todo` rows) are skipped, so a map passing `--text-only` can still
+fail the full check, which the gate runs.
 
 `--audit FILE` reads saved output of `lake env lean Test/Axioms.lean` (the format
 `scripts/check_axioms.sh` parses); without it the script runs that file. `--examples-dir DIR`
@@ -201,8 +211,14 @@ def main():
     ap.add_argument("--statements", action="append", default=None,
                     help="a signed-off statements file (repeatable; replaces the default "
                          f"{STATEMENTS_GLOB})")
+    ap.add_argument("--text-only", action="store_true",
+                    help="checks 3, 3b and 4 only, from the text (no audit, no existence or axiom "
+                         "checks; pre-flight tier 0)")
     a = ap.parse_args()
-    decls = load_audit(a.audit)
+    text_only = a.text_only
+    if text_only and a.audit is not None:
+        ap.error("--text-only reads no audit")
+    decls = {} if text_only else load_audit(a.audit)
     errors = []
     warnings = []
     external = {}  # name -> list of (line, id)
@@ -219,6 +235,17 @@ def main():
         for tok in re.findall(r"`([^`]+)`", cell):
             tok = tok.strip()
             if not is_name(tok):
+                continue
+            if tok.startswith("Risch.") and text_only:
+                context.append(tok)
+                covered.add(tok)
+                named = True
+                continue
+            if text_only:
+                # with no audit, a relative name covers every name it could resolve to (the full
+                # check resolves it exactly); external names need #check: skipped
+                covered.update(ns + ("" if tok.startswith(".") else ".") + tok
+                               for q in context for ns in namespaces(q))
                 continue
             if tok.startswith("Risch."):
                 if tok not in decls:
@@ -262,14 +289,15 @@ def main():
             refs = re.findall(r"→\s*([A-Z]+-[0-9A-Za-z]+)", text)
             names = [t for t in re.findall(r"`([^`]+)`", text) if t.startswith("Risch.")]
             ok_ref = any(r in proved_ids for r in refs)
-            ok_name = any(n in decls and not (decls[n] - ALLOWED) for n in names)
+            ok_name = bool(names) if text_only else \
+                any(n in decls and not (decls[n] - ALLOWED) for n in names)
             for r in refs:
                 if r not in all_ids:
                     errors.append(f"line {ln} ({rid}): superseded by `{r}`, which is not a row")
             if not (ok_ref or ok_name):
                 errors.append(f"line {ln} ({rid}): a `superseded` row names no `proved` row "
                               "(→ ID) and no audited Risch. declaration")
-        elif status.startswith("`todo`"):
+        elif status.startswith("`todo`") and not text_only:
             for tok in re.findall(r"`([^`]+)`", cell):
                 if not tok.startswith("Risch.") or not is_name(tok):
                     continue
@@ -307,7 +335,7 @@ def main():
                               "`proved` row naming it")
         for name in exempt:
             errors.append(f"{f}: exemption for `{name}` matches no statement (stale)")
-    if not a.no_external:
+    if not a.no_external and not text_only:
         for tok in sorted(external_check(set(external))):
             for ln, rid in external[tok]:
                 errors.append(f"line {ln} ({rid}): `{tok}` does not exist (#check failed)")
@@ -317,6 +345,11 @@ def main():
         print("error: " + e, file=sys.stderr)
     if errors:
         sys.exit(1)
+    if text_only:
+        print(f"lemma-map text-only check passed ({nrows} proved rows, {nsup} superseded rows, "
+              f"{len(headlines)} headlines, {nstmt} signed-off statements ({nexempt} exempt); "
+              "existence, axioms and external names NOT checked)")
+        return
     print(f"lemma-map check passed ({nrows} proved rows, {nsup} superseded rows, "
           f"{len(headlines)} headlines checked, {nstmt} signed-off statements checked "
           f"({nexempt} exempt), {len(warnings)} warnings, {len(external)} "

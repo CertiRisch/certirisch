@@ -16,7 +16,9 @@
 # 4. Appends a "## Run" section to notes/ci-runs/<sha>.md in the checkout this script lives in:
 #    commit, date, per-step status and time, log paths, and whether other sessions were busy.
 #
-# One run at a time per $CI_LOCAL_DIR (flock on its `lock`); a second run waits.
+# One run at a time per $CI_LOCAL_DIR (flock on its `lock`); a second run waits. Under
+# RISCH_GATE_LOCK_HELD (set by scripts/ci_local/gate_merge.sh, which holds the lock for the whole
+# merge) it does not take the lock itself.
 #
 # Exits 0 when every step passed, 1 when a step failed, 2 on a setup error.
 #
@@ -58,10 +60,15 @@ cap=$(mem_bytes "$MEM") || die "bad CI_LOCAL_MEM=$MEM"
 # one run at a time per work directory (the default one is shared by every session on this
 # machine): a second run waits for the first
 mkdir -p "$BASE" || die "cannot create $BASE"
-exec 9>"$BASE/lock"
-if ! flock -n 9; then
-  echo "ci_local: another run holds $BASE/lock; waiting" >&2
-  flock 9
+if [ -n "${RISCH_GATE_LOCK_HELD:-}" ]; then
+  # the caller holds the lock (scripts/ci_local/gate_merge.sh), as run_tests.py also accepts
+  echo "ci_local: the caller holds $BASE/lock (RISCH_GATE_LOCK_HELD)" >&2
+else
+  exec 9>"$BASE/lock"
+  if ! flock -n 9; then
+    echo "ci_local: another run holds $BASE/lock; waiting" >&2
+    flock 9
+  fi
 fi
 TREE=$(git -C "$REPO" rev-parse "$SHA^{tree}")
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)

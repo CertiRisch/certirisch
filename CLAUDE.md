@@ -119,21 +119,29 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     a loose pattern has already matched this session's own shell twice.
 12. **Local CI gates `main`; GitHub CI runs only by hand.** (Policy:
     `notes/ci-local.md` §5, signed off 2026-11-07.)
-    - Before pushing to `main`, run `scripts/ci_local.sh HEAD` in the
-      detached merge worktree, on the exact merge result. Push only if it
-      passes, together with a follow-up commit that adds its record
-      `notes/ci-runs/<sha>.md` and nothing else. That record commit is
-      documentation-only and needs no record of its own. A record also
-      covers a later commit with an identical tree (the record names the
-      tree).
-    - Documentation-only changes need no record:
+    - Merges to `main` go through `scripts/ci_local/gate_merge.sh BRANCH
+      [MESSAGE]` (lead, 2026-11-08). Holding the gate lock throughout, it
+      fetches, merges `origin/BRANCH` into `origin/main` in a fresh detached
+      worktree, runs pre-flight tier 0 (`scripts/ci_local/preflight.sh`: the
+      sorry check, imports, `check_lemma_map.py --text-only`), runs
+      `scripts/ci_local.sh` on the exact merge result, and pushes the merge
+      together with a follow-up commit that adds its record
+      `notes/ci-runs/<sha>.md` and nothing else, only if the gate passed and
+      `main` has not moved. If `main` moved, nothing is pushed: merge again.
+      That record commit is documentation-only and needs no record of its
+      own. A record also covers a later commit with an identical tree (the
+      record names the tree). Run `preflight.sh` yourself before calling
+      the wrapper. The wrapper stops code moves only if every session that
+      merges code uses it.
+    - Documentation-only changes need no record, take no lock and do not
+      use the wrapper:
       `scripts/ci_local/docs_only.sh origin/main HEAD` must print
       `docs-only`. Documentation is `notes/**`, `bibliography/**`,
       root-level `*.md` and `sources/SOURCES.md`, except files a check reads; today that is only
       `notes/lemma-map.md` (`READ_BY_CHECKS` in that script; ADRs in
       `notes/decisions/` are not read).
     - A run takes about an hour, and only one runs at a time on this
-      machine (the script waits on a lock). Start it in the background,
+      machine (the wrapper and the script wait on a lock). Start it in the background,
       continue with other work, and read the record at the next natural
       stop point.
     - Load-sensitive scripts take the same lock, so they wait for a running
@@ -154,7 +162,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       (HTTP 403). If GitHub CI fails where the local record passed, the
       tag waits until the cause is understood and reported.
     - After any change to `scripts/ci_local*` or `ci.yml`, run
-      `scripts/test_ci_local.sh` and `scripts/test_docs_only.sh`. After a
+      `scripts/test_ci_local.sh`, `scripts/test_docs_only.sh`,
+      `scripts/test_gate_merge.sh` and `scripts/test_preflight.sh`. After a
       change to the image, the build or the step emulation, also re-run
       both `scripts/ci_local/make_negctl.sh` controls; each must FAIL.
 13. **One session per checkout.** Several sessions work on this machine at
@@ -166,9 +175,10 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Mathlib rebuild;
     - the shared checkout `/home/claude/risch` stays on `main`: never
       `git switch` there. Move refs with `git branch -f`;
-    - merge to `main` from a detached worktree
-      (`git worktree add --detach ~/scratch/wt-merge origin/main`, merge,
-      `git push origin HEAD:main`);
+    - merge to `main` from a detached worktree: code through
+      `scripts/ci_local/gate_merge.sh BRANCH` (rule 12), which makes one;
+      documentation by hand (`git worktree add --detach ~/scratch/wt-merge
+      origin/main`, merge, `git push origin HEAD:main`);
     - run `git worktree list` (and `git rev-parse --abbrev-ref HEAD`)
       before switching or committing.
 14. **Changed test expectations are recorded.** When a test's expected
