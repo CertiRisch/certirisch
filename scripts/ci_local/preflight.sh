@@ -1,0 +1,50 @@
+#!/bin/bash
+# Pre-flight, tier 0: the gate's cheapest checks, run before it (ADR 0007 follow-ups, proposal B,
+# tier 0 only; signed off by the lead, 2026-11-08). They need no build and take seconds, and
+# catch what would otherwise fail an hour-long scripts/ci_local.sh run. They do not replace it:
+# the gate runs them again, and more. scripts/ci_local/gate_merge.sh runs this before the gate;
+# authors can run it themselves.
+#
+#   scripts/ci_local/preflight.sh
+#
+# Runs on the checkout this script lives in, working tree included (uncommitted files count):
+#   - the sorry/admit check: the `run:` command of ci.yml's step "Reject sorry and admit", read
+#     from ci.yml so the two cannot drift apart;
+#   - scripts/check_imports.py;
+#   - scripts/check_lemma_map.py --text-only (headlines, signed-off statements' lemmas, superseded
+#     rows; no existence or axiom checks: the gate's full check does those).
+#
+# Runs every check even after a failure; exits 1 if any failed, 0 if all passed, 2 on a usage or
+# setup error. Self-test: scripts/test_preflight.sh.
+set -u
+cd "$(dirname "$(readlink -f "$0")")/../.."
+[ $# -eq 0 ] || { echo "usage: $0" >&2; exit 2; }
+
+fails=()
+check() {  # check NAME CMD...: run, report, remember a failure
+  local name=$1; shift
+  if "$@"; then echo "preflight: ok   $name"
+  else echo "preflight: FAIL $name"; fails+=("$name"); fi
+}
+
+# ci.yml's sorry/admit step, verbatim (a missing or renamed step is a setup error, not a pass)
+sorry_cmd=$(python3 - <<'EOF'
+import sys, yaml
+from pathlib import Path
+wf = yaml.safe_load(Path(".github/workflows/ci.yml").read_text())
+steps = [s for job in wf["jobs"].values() for s in job.get("steps", [])
+         if s.get("name") == "Reject sorry and admit"]
+if len(steps) != 1 or "run" not in steps[0]:
+    sys.exit("preflight: ci.yml has no single step 'Reject sorry and admit' with a run: command")
+print(steps[0]["run"])
+EOF
+) || exit 2
+
+echo "preflight: tier 0 in $PWD"
+check "sorry/admit (ci.yml's step)" bash --noprofile --norc -eo pipefail -c "$sorry_cmd"
+check "check_imports.py" python3 scripts/check_imports.py
+check "check_lemma_map.py --text-only" python3 scripts/check_lemma_map.py --text-only
+
+if [ ${#fails[@]} -eq 0 ]; then echo "preflight: passed"; exit 0; fi
+echo "preflight: FAILED: ${fails[*]}"
+exit 1
