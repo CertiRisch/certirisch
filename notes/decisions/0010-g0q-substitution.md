@@ -1,9 +1,14 @@
 # ADR 0010: G0-Q through the substitution `θ = e^{qx}` or `θ = log x`
 
 **Date:** 2026-11-09
-**Status:** **Draft v2, after the independent review (`notes/reviews/2026-11-09-adr10.md`) and
-the lead's answers (2026-11-09; "Lead's answers"). Not signed off; no library code (T0). No
-definition or statement changed from v1** (Appendix A is byte-identical to v1's).
+**Status:** **Signed off as at `ffc0bb4` (lead, 2026-11-09).** In the lead's words: "definitions
+E1–E6, statements J1–J10, Route B, rule 2′ as the stated exception with rule 3 as signed off, the
+q ≠ 0 clause (kept, documented), the log-case statement of J6/J10, the residual-risk table and the
+stages with their timeboxes and stop triggers." Next: S1–S5 straight through, code via
+`gate_merge.sh` after `preflight.sh`; the front end's tests run by hand before any front-end
+merge, with the result stated; report at the end, or at any stop trigger or timebox. (Draft v2
+followed the independent review, `notes/reviews/2026-11-09-adr10.md`, and the lead's answers;
+no definition or statement changed from v1: Appendix A is byte-identical to v1's.)
 - This is the follow-up recorded in ADR 0009 (lead's answer 6, 2026-11-08): "the substitution
   lemma: its own ADR, after S5". ADR 0009's S5 is merged (`a515d90`).
 - **It proposes a different route from the one ADR 0009 sketched** ("Decision 4": a descent
