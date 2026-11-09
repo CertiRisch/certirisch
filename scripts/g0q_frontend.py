@@ -25,6 +25,9 @@ its reach (ADR 0009, residual risks).
      a^(1/n), each step its principal exp/log), and each step argument against its SymPy
      original, at seeded random points on x > 0, on x < 0 and in the complex plane. Refuse on
      mismatch.
+     ADR 0010 extends it with θ₀ (`crosscheck(..., theta0=...)`, used by
+     scripts/g0q_sub_frontend.py): step 0 is θ₀, evaluated as its principal value, and the
+     radicand is read in θ₀; nothing else changes.
 
 Parametrization (S3's scope):
   * n = 2: the radicand's squarefree part (of p*q, a = p/q) has degree 1 or 2; for degree 2 a
@@ -562,17 +565,27 @@ def _sym_num(e, xv):
     raise ValueError(f"cannot evaluate {e}")
 
 
-def crosscheck(P: Problem, pts=None, min_ok=8):
+def crosscheck(P: Problem, pts=None, min_ok=8, theta0=None):
     """Rule 3. Refuse unless the source agrees with SymPy at the sample points: the integrand,
-    and each step argument with its SymPy original."""
+    and each step argument with its SymPy original.
+
+    `theta0` (ADR 0010, Decision 4: rule 3 extended with θ₀): a function x ↦ the principal value
+    of θ₀ (`exp(q·x)` or `log x`). Then the radicand `P.a` is a rational function of θ₀ (written
+    in the variable x), evaluated at θ₀'s value; step 0 is θ₀, evaluated as that principal value,
+    and its argument is not compared (it may have no SymPy original; Lean's `checkSrcS` checks it).
+    Everything else is as above: the same points, every later step argument and the integrand
+    compared with their SymPy originals, the steps evaluated from the source's own arguments."""
     mpmath.mp.dps = 40
     pts = pts or sample_points()
     ok = 0
     for xv in pts:
         try:
-            yv = mpmath.power(_eval_ratfun(P.a, xv), mpmath.mpf(1) / P.n)   # principal
-            th = []
+            th = [] if theta0 is None else [theta0(xv)]
+            at = xv if theta0 is None else th[0]
+            yv = mpmath.power(_eval_ratfun(P.a, at), mpmath.mpf(1) / P.n)   # principal
             for i, (kind, e) in enumerate(P.steps):
+                if theta0 is not None and i == 0:
+                    continue
                 u = xy_eval(e, xv, yv, th)
                 u0 = _sym_num(P.step_sym[i].args[0], xv)
                 if not _close(u, u0):

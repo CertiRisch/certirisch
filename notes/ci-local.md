@@ -30,9 +30,11 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
    - anything the runner does not emulate makes the run an ERROR rather than a silent pass: an
      unknown action, other `lean-action` inputs (e.g. `build: false`), `continue-on-error`/`if:`,
      or a second job.
-4. **Adds one step**, the kernel examples (`Test/Kernel/ExitExamples.lean` through
-   `scripts/run_tests.py`: 600 s, 20 GB cap, as in the local suite; ADR 0005 keeps them out of
-   GitHub CI).
+4. **Adds one step**, the kernel examples (every `Test/Kernel/*.lean` through
+   `scripts/run_tests.py`, one at a time, each with its own TIMED/RSS_MB limits, as in the local
+   suite: `ExitExamples.lean` 600 s, 20 GB; `QLogSemantic.lean` 300 s, 20 GB; ADR 0005 keeps them
+   out of GitHub CI). Until 2026-11-09 the step ran only `ExitExamples.lean` (widened for ADR 0007
+   K3's semantic control, signed off by the lead).
 5. **Samples the host** every 30 s (`scripts/ci_local/host_monitor.py`), recording:
    - CPU cores busy on the host, and the container's own share (from its cgroup), hence the
      cores busy *outside* it;
