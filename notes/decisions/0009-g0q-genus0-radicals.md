@@ -92,7 +92,51 @@ change in this ADR; the build starts with S1.
     - `check_axioms.sh`: passed (6,240 declarations, 350 lines naming `Risch.G0`).
     - `check_imports.py`, `check_lemma_map.py`: passed.
     - `Test/G0Checks.lean`, `Test/G0Scaled.lean`, `Test/G0Param.lean`, `Test/G0Source.lean`: pass.
-- **Next:** S4, S3, S5.
+- **S4 (2026-11-09): done**, branch `g0q-s2b` (S2b held: see "Merges"). Estimate 500–1,500 lines,
+  timebox 4 days: 541 lines of Lean in under a day. No statement turned out false (T3); T6 did not
+  fire (`main` unchanged since S2's merge).
+  - `Risch/G0/Realize.lean` (169 lines). Two facts about any v1 tower `T` and ring hom
+    `ρ : Lvl k →+* L`, by induction on the tower with `Risch.deriv_eq_of_adjoin` and
+    `Lvl.adjoin_gens` at each level:
+    - `deriv_of_steps`: if `(ρ x)′ = 1` and each generator satisfies its step's equation
+      (`StepHolds`, with the stored argument), then `ρ ∘ T.D = D ∘ ρ`;
+    - `steps_of_deriv`: the converse.
+  - `Risch/G0/Answer.lean` (234 lines).
+    - **G4a** `OrigRealization.toRealization`: `ρ` followed by `Scaled.of`. Its derivation by
+      `deriv_of_steps` in `Scaled L w`: `x` by G1, each generator by the source step equation and
+      G12, scaled (`StepHolds.scale`). `const`, `constants`, `gen` carried through `Scaled`
+      (`w ≠ 0` by G1). `CharZero (Scaled L w)` is a local `have` inside the proof, not an
+      instance (D7's no-diamond note stands). **G4a′** `toRealization_ρ` is `rfl`.
+    - **G4** `rischG0_answer_iff`: `ρ(gOf) = w · srcVal f` (G12), then G2.
+    - **G3** `rischG0_sound`, **G3b** `rischG0_unknown_sound`, **G6** `rischG0_ne_internal`:
+      v1's `risch_sound`, `risch_unknown_sound`, `risch_ne_internal`,
+      `risch_ne_unknown_of_logTower` in `toRealization`, through G4 and G7.
+    - **G7** `rischG0Core_answer`, **G9** `rischG0_refused_iff`: from the definition.
+  - `Risch/G0/Exists.lean` (138 lines).
+    - **G5** `exists_origRealization`: v1's realization `ρ′` in `L′` (`exists_realization`), and
+      `L := Scaled L′ W⁻¹` with `W = ρ′(X′(t))`. `W ≠ 0`: if `X′ = 0`, regularity makes `X`
+      rational, against `degX X = n ≥ 1` (`D_X_ne_zero`). `ev` is `ρ′ ∘ (x ↦ X)`
+      (`substHom`, `subst X` as a ring hom via `toR0_subst`). `steps` from `steps_of_deriv`,
+      `checkSrc` and `toT_eval` (G11's induction for any ring hom, factored out of `toT_sound`).
+    - **G10** `rischG0_correct_logTower`: G5, G3, G6. `hp` is in the signed-off statement and
+      unused by the proof (its unused-variable lint is silenced, the binder name kept).
+  - New helper definitions (`StepHolds`, `Scaled.toS`, `substHom`) appear in no signed-off
+    statement.
+  - **The tests:** the signed-off tests, with the four "KEEP in Test/" guards, have been in
+    `Test/G0Checks.lean` since S2.
+  - **Checks:**
+    - `Test/G0Answer.lean` checks all ten S4 statements (G4a's type, G4a′, G4, G3, G3b, G5, G6,
+      G7, G9, G10) against their signed-off texts. Its eight negative controls (perturbed
+      statements) all fail: G4a unscaled; G4 with `inp.f` for `gOf`; G5 and G10 without `hreg`;
+      G6 without the log-tower hypothesis; G7 with `prod inp = none`; G9 with a swapped check;
+      G3b with `HasElementaryIntegral` for the any-constants version.
+    - `check_axioms.sh`: passed (6,296 declarations; every S4 statement on `propext`,
+      `Classical.choice`, `Quot.sound`).
+    - `check_imports.py`, `check_lemma_map.py`: passed.
+    - `Test/G0Checks.lean`, `G0Scaled`, `G0Param`, `G0Source`, `G0Answer`: pass.
+- **Merges (lead, 2026-11-09):** each merge waits until conj's option 2 (`origin/o2-hensel`) has
+  landed on `main`. At S2b's end it had not, so S2b and S4 continue on one branch.
+- **Next:** S3, S5.
 
 The text below is draft v3 as signed off.
 
