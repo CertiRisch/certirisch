@@ -67,11 +67,14 @@ def freeVal (sub : List Expr) (m : ℕ) (els : List ℕ) : Expr → Option (Lvl 
 def dedupKeep (l : List ℕ) : List ℕ :=
   l.foldl (fun acc p => if p ∈ acc then acc else acc ++ [p]) []
 
-/-- The relative exponent `a/b` of `v` against `h` (`vᵇ = κ·hᵃ`, `κ ∈ ℚ`, `1 ≤ a, b ≤ 4`), if any:
-the log groups' test (untrusted; a bounded search, enough for the forms in the review, L-5). -/
+/-- The relative exponent `a/b` of `v` against `h` (`vᵇ = κ·hᵃ`, `κ ∈ ℚ`, `1 ≤ |a| ≤ 4`,
+`1 ≤ b ≤ 4`), if any: the log groups' test (untrusted; a bounded search, enough for the forms in
+the review, L-5). S5 (re-review L-1 follow-up): `a` is signed, so `log(x⁻²)` groups with
+`log x`; v3 searched `1 ≤ a ≤ 4` only. -/
 def powRatio {m : ℕ} (h v : Lvl m) : Option ℚ :=
   if h = 0 ∨ v = 0 then none else
-  let cands := (List.range 4).flatMap fun b => (List.range 4).map fun a => ((a + 1 : ℕ), (b + 1 : ℕ))
+  let as : List ℤ := [1, 2, 3, 4, -1, -2, -3, -4]
+  let cands := (List.range 4).flatMap fun b => as.map fun a => (a, (b + 1 : ℕ))
   (cands.find? fun ab => (ratOf (v ^ ab.2 / h ^ ab.1)).isSome).map fun ab => (ab.1 : ℚ) / ab.2
 
 /-- Group `(position, free value)` pairs: a member joins the first group whose head it relates
@@ -93,14 +96,15 @@ def groupBases {m : ℕ} (rel : Lvl m → Lvl m → Option ℚ) (items : List (�
 
 /-- The **signature** of a `log` argument: the positions of the `exp`/`log` subterms inside it.
 Log groups form only within one signature, read in `Lvl` of that signature's size. A group can
-be missed (the list is ordered, an `exp` rewrite inside changes it, `powRatio`'s search is
-bounded); that costs a report, never a wrong answer (v3, re-review L-1) (v2: reading
+be missed (an `exp` rewrite inside changes it, `powRatio`'s search is bounded); that costs a
+report, never a wrong answer (v3, re-review L-1). S5 (the L-1 follow-up): the signature is sorted,
+so `log((log x·eˣ)²)` and `log(eˣ·log x)` share one (v2: reading
 all `log` arguments over every inner `exp`/`log` subterm took 363 s on `log(eˣ) + exp(log x) +
 log(log x)`, `ratOf` at `Lvl 2` about 4 s per call). -/
 def logSig (sub : List Expr) (a : Expr) : List ℕ :=
-  dedupKeep ((a.subterms.filter fun s => match s with
+  (dedupKeep ((a.subterms.filter fun s => match s with
     | .exp _ | .log _ => true
-    | _ => false).map (posOf sub))
+    | _ => false).map (posOf sub))).mergeSort (· ≤ ·)
 
 /-- **D7, the base-generator-first order. A provenance body (v3, re-review M-2; signed off with
 `decide` and `build`):** its correctness is not needed for soundness (every certificate the
