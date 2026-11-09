@@ -527,11 +527,95 @@ is the model's value of its subterm, lands with the checker. 942 library lines a
 central guess of 600 (high 1,500). `e2eModel` is S6's, outside this build's scope (S1, S2, S4,
 S5).
 
+**S2 status (2026-11-09): done; T2 fired as first written, and does not fire as revised.**
+`Risch/Build/Check.lean` (827 lines: D3–D6 moved unchanged, checked by substring against
+Appendix A; the walk induction; **`towerModel`, proved**, the item moved from S1),
+`Risch/Build/Builder.lean` (204 lines, D7 unchanged) and `Risch/Build/Integrate.lean` (63 lines,
+D8): 1,094 library lines against S2's central guess of 400 (high 1,000), most of it the draft's
+executable text and `towerModel`'s proof. Standard axioms only. Tests: Appendix B split in three
+(`Test/BuildShapes.lean`, `Test/BuildForgeries.lean`, `Test/BuildTotality.lean`) and Appendix C as
+`Test/BuildPath.lean`, guards unchanged; measured alone under the lock (`lake env lean`, 3.3 GB
+peak each): 81 s, 5 s, 154 s, 44 s; BUDGET entries 180, 60, 330, 90 s. No single totality probe
+passes 120 s (the slowest visible one 16 s; the file's whole run is 154 s).
+**The cost run (T2)**: `lake exe expcorpus adr8` (native) on the 169 + 87 expressions
+`notes/research/adr8-exprs.py` emits from `corpus/explog.json` and the excluded entries (4 + 37
+skipped: functions other than exp/log), 300 s per entry: 166 `ok`, 89 checked reports, 1 timeout
+(`S-issue23948`, a large rational function; the phase that ran out is not known). **T2 fires**:
+`repOf` takes more than 10× `checkTower` on 123 of the 255 checked entries (`checkTower` floored
+at 1 ms); 53 of them take at least 100 ms, and one more than 1 s: `S-hexp-logx2`, `repOf` 10,319 ms
+against `checkTower` 4 ms (level 2, a large polynomial times logs). On the level-3 entries the
+ratio is about 4× (`H-unknown-T4b`: 9,272 against 2,486 ms). The draft builder also passes T2b's
+60 s on five excluded entries (`R-log-457` 200 s, `R-exp-1142` 83 s, `R-exp-1054` 81 s,
+`R-exp-1239` 56 s, `R-exp-1234` 55 s; all `rootOverLog` reports); T2b is S5's trigger, for S5's
+builder. Raw output: `~/scratch/adr8/cost/*_t2.jsonl`.
+**T2 revised (lead, 2026-11-09, signed off)**: T2 fires only if `repOf` takes over 1 s **and**
+over 25% of `risch`'s time on the same input. Why: the ratio against `checkTower` overstated the
+user-visible cost; `S-hexp-logx2`'s check is 10 s against `risch`'s 213 s. Under the revised rule
+T2 does not fire: six entries pass 1 s, against `risch`'s recorded times (`ours.secs` in
+`corpus/explog_results.json`, run of 2026-11-07): `S-hexp-logx2` 10.3 s of 213 s (4.8%),
+`H-unknown-T4b` 9.3 of 44 s (21%), `H-unknown-T4` 8.9 of 44 s (20%), `R-exp-1161` 7.8 of 95 s
+(8.1%), `H-nested-exp` 5.3 of 82 s (6.5%), `R-exp-1198` 4.2 of 79 s (5.3%). The excluded entries
+have no `risch` time, and none passes 1 s (largest 504 ms). **`S-issue23948`** is an existing
+`risch` timeout (`timeout at 120.11 s` in the same results), not investigated. **Follow-up for
+P14** (`notes/p14-slow-inputs.md`): faster power checks in `repOf`.
+
+**S4 status (2026-11-09): done, no stop trigger hit.** `Risch/Build/Rep.lean` (338 lines):
+**`repOf_sound`, proved**, statement whitespace-normalized equal to Appendix A's. The induction over
+the visits (`walk_rep`) carries `RepInv` (every visited value is the image of its subterm's value,
+moved up with `Lvl.up` as in `St.push`) and `PosInv` (the positions cover the subterms); `ExpLog`'s
+laws extend to ℤ-combinations and products (`E_zcomb`, `zprod_mem_P`). Standard axioms only.
+Test: `Test/BuildRep.lean` (44 lines): **Rep is never vacuous** (`rep_nonvacuous`: for every
+checked certificate the tower model satisfies Rep's hypotheses, with `x′ = 1` proved on every
+tower, so `repOf_sound` gives an embedding there), and the negative control of
+`report_undefined`'s `κ = −1` rule (`log x + log(−x)` is defined nowhere). 338 lines against S4's
+central guess of 900 (low 400): the level bookkeeping reused S2's walk induction.
+
+**S5 status (2026-11-09): done; T2b fired and is accepted for this milestone (lead).**
+`Risch/Build/Reports.lean` (306 lines): **`report_undefined` and `report_sound`, proved**, through
+`checkReport_ok` (the checker's characterization: a checked walk, a regular tower, a citable
+position, and the computed kind). `Risch/Build/Order.lean` (261 lines): the visiting order lists
+every position once, children first (`visitOrder_mem`, `visitOrder_nodup`,
+`visitOrder_childrenFirst`). `Risch/Build/Totality.lean` (556 lines): **`build_rep_order`,
+`build_report_order`, `integrateExpr_ne_failed`, proved** by the re-review's route (item 1):
+`decide_good` (each decision's witness passes the checker's step, via `gcdL_denL` and
+`stepFrom_relation_iff`), then `go_spec`/`build_spec` over the order. All statements
+whitespace-normalized equal to Appendix A's; standard axioms only; no `sorry`. 1,123 lines against
+S5's central guess of 600 (high 1,600). CLAUDE.md's sign-off list gains the provenance bodies
+`visitOrder`, `decide`, `build`.
+**The L-1 follow-ups** (untrusted helpers, no proof changed): `logSig` is sorted, and `powRatio`
+takes a signed `a` (`1 ≤ |a| ≤ 4`, `1 ≤ b ≤ 4`). New guards in `Test/BuildShapes.lean`:
+`log(x⁻²) + log x` is `ok n=1` (v3's builder missed this group), and the negative control
+`log(x⁻⁵) + log x` is still `report logPair at 3` (the search stays bounded). **The level-3 case**
+`log((log x·eˣ)²) + log(eˣ·log x)` is `ok n=3`, but it takes 213 s natively (and over an hour in
+the interpreter, stopped), so it is a compiled check outside `Test/`:
+`notes/research/adr8-compiled-checks.json`, run with
+`lake build expcorpus && timeout 600 .lake/build/bin/expcorpus adr8
+notes/research/adr8-compiled-checks.json L1-logsig-level3` (expected `"outcome":"ok","n":3`).
+**No recorded expectation changed** (rule 14): the guards are new, and on the corpus the revised
+builder gives the same outcome, kind and level as v3's on every one of the 256 entries.
+Tests on the revised builder, each alone under the lock (`timeout 900 lake env lean`; time, peak
+RSS of `lake env lean`): `BuildModel` 2 s, `BuildShapes` 82 s, `BuildForgeries` 5 s,
+`BuildTotality` 154 s, `BuildPath` 44 s, `BuildRep` 2 s, each 3.3 GB (the import's baseline:
+`BuildModel` and `BuildRep` peak at the same), under the parallel phase's 6,144 MB cap and within
+the S2 budgets.
+**T2b** (the revised builder, natively, 300 s per entry, `~/scratch/adr8/cost/*_t2b.jsonl`):
+**fires.** Over 60 s: the level-3 L-1 case (213 s, checker 21 s), `R-log-457` (198 s, checker
+6 ms), `R-exp-1054` and `R-exp-1142` (81 s each, checker 0.4–0.5 s), `R-exp-1239` and
+`R-exp-1234` (55 s, checker 6 ms); and over 10× the checker with at least 1 s of building, 31
+excluded entries, all `rootOverLog` reports (most at level 2, 4–5 s against about 0.4 s).
+`S-issue23948` still times out (an existing `risch` timeout, S2). **Accepted for this milestone,
+recorded as a known performance issue** (lead, 2026-11-09): the builder's correctness and answers
+are unaffected (every certificate it gives is checked), and the slow cases are `rootOverLog`
+reports. **Next item:** profile where the builder's time goes on `R-log-457` and the level-2
+`rootOverLog` entries (half a day); a fix inside the untrusted helpers is proposed with
+measurements; one that touches `decide` or `build` (provenance bodies) comes for sign-off first.
+
 **Stop triggers** (the note's, with T1 sharpened and T7 new):
 - **T0.** No Lean code in the library before the S0 sign-off.
 - **T1, the embedding timebox** (above).
-- **T2, cost.** Stop and rethink the power checks if `repOf` takes more than 10× `checkTower` on
-  any corpus entry, or any accepted entry passes 300 s.
+- **T2, cost** (revised at S2, lead, 2026-11-09; see "S2 status"). Stop and rethink the power
+  checks if `repOf` takes over 1 s and over 25% of `risch`'s time on the same corpus entry, or any
+  accepted entry passes 300 s. (As first written: more than 10× `checkTower`.)
 - **T2b, builder cost (v3; re-review L-4).** Stop S5 and report if the builder (`build`, natively
   compiled) takes more than 60 s on any corpus entry, or more than 10× the checker on the same
   certificate; and keep any interpreted test input over 120 s out of `Test/` (a `#guard` there

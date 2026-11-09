@@ -1,0 +1,6 @@
+[
+ {"id": "L1-logsig-level3",
+  "note": "ADR 0008 S5, the L-1 follow-up (sorted logSig): log((log x * e^x)^2) + log(e^x * log x) shares one signature; a level-3 tower, 213 s natively, so it is checked compiled, not as a Test/ #guard",
+  "expr": ["+", ["log", ["^", ["*", ["log", "x"], ["exp", "x"]], 2]], ["log", ["*", ["exp", "x"], ["log", "x"]]]],
+  "expected": {"outcome": "ok", "n": 3}}
+]

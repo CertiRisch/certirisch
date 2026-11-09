@@ -249,9 +249,15 @@ before creating or changing** any of these:
 - **ADR 0006's definitions D1–D4** in `Risch/Structure/Check.lean` (D4 as
   amended at the switch, 2026-11-06).
 - **ADR 0008's definitions D1–D8** in `Risch/Build/` (signed off 2026-11-09,
-  with the `κ = −1` rule): today D1–D2 in `Expr.lean`; the checker and the
-  builder follow in S2 and S5, when the provenance bodies `visitOrder`,
-  `decide`, `build` join this list.
+  with the `κ = −1` rule): D1–D2 in `Expr.lean`, D3–D6 (the checker) in
+  `Check.lean`, D7 (the builder) in `Builder.lean`, D8 in `Integrate.lean`.
+- **ADR 0008's provenance bodies** in `Risch/Build/Builder.lean`:
+  `visitOrder`, `decide`, `build` (signed off 2026-11-09, re-review M-2).
+  Why: as for P11b's, soundness does not need them (every certificate the
+  checker accepts gives a true answer), but they fix which true answer
+  `integrateExpr` gives, and so where every cited sub-problem comes from
+  (rule 9c). The rest of D7 (`ratOf`, `freeVal`, `elPos`, `logSig`, `genAt`,
+  `liftK`, `dedupKeep`, `powRatio`, `groupBases`) are untrusted helpers.
 - **Checker scripts (the trust base)**: `scripts/check_lemma_map.py`, the
   statement checks (`Test/*Statements.lean` and their negative-control scripts),
   `scripts/check_axioms.sh`, and the CI scripts (`scripts/ci_local.sh`,
