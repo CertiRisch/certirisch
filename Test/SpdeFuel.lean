@@ -44,21 +44,23 @@ def t : Lvl 1 := Lvl.t 0
 /-! ### Weak normalization's positive integer roots (found while proving `rdeLog_spec`)
 
 The weak-normalization producer took the roots of `r₀` from the fast finder only. With residues
-`1` and `1/P` (`P` the primorial of the finder's primes) it found none, kept the first-pass
+`1` and `1/P` (`P` the primorial of the finder's earlier primes) it found none, kept the first-pass
 witness, whose check then failed: `err` at `ℚ(x)` and at a log level. It now adds the complete
-`rationalRoots` on the deflated rest (fast inputs unchanged: the controls above). -/
+`rationalRoots` on the deflated rest (fast inputs unchanged: the controls above). Since ADR 0007's
+option 2 the fast finder is complete, so that fallback is not reached here. -/
 
 def P : ℕ := ((List.range 2000).filter Nat.Prime).prod
 def Pq : Lvl 1 := ((P : ℚ) : Lvl 1)
 def X : Lvl 1 := Lvl.up x
 def F : Lvl 1 := 1 / (X * t) + 1 / (Pq * X * (t - 1))
--- the fast finder misses both roots of `(z − 1)(P·z − 1)` (it finds them for `2` instead of `P`)
-#guard Poly.fastRationalRoots ((CompPoly.CPolynomial.X - 1) *
-  (CompPoly.CPolynomial.C (P : ℚ) * CompPoly.CPolynomial.X - 1)) = []
+-- the earlier fast finder missed both roots of `(z − 1)(P·z − 1)` (it found them for `2`); since
+-- ADR 0007's option 2 it is complete and finds both (was `= []`; rule 14, ADR 0007 option 2 record)
+#guard (Poly.fastRationalRoots ((CompPoly.CPolynomial.X - 1) *
+  (CompPoly.CPolynomial.C (P : ℚ) * CompPoly.CPolynomial.X - 1))).length = 2
 #guard (Poly.fastRationalRoots ((CompPoly.CPolynomial.X - 1) *
   (CompPoly.CPolynomial.C (2 : ℚ) * CompPoly.CPolynomial.X - 1))).length = 2
--- The full driver run on `F` is not a test here: the complete finder must factor the 843-digit
--- `P` (the reference algorithm's limit, as in `Test/ElemForm0Cex.lean`). Its correctness is the
--- totality proof of the drivers (`rdeX_ne_err`), not this file.
+-- The full driver run on `F` is not a test here (it was infeasible before option 2: the complete
+-- finder had to factor the 843-digit `P`). Its correctness is the totality proof of the drivers
+-- (`rdeX_ne_err`), not this file.
 
 end Risch.Test.SpdeFuel

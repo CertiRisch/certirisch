@@ -4,16 +4,18 @@ import Risch
 # Regression test: `elemForm0` on residues congruent mod every small prime
 
 Found while proving `elemForm0_no` (ADR P11a status 2): with the fast root finder the procedure
-answered `.no` here although the input is in element form. Now the fast finder's result is accepted
-only when it accounts for every root, else the complete `rationalRoots` runs. On this input that
-fallback must factor an 843-digit number, so the test checks the dispatch (the fast finder fails
-the check), not the full run; the fallback's completeness is `mem_rationalRoots_of_eval_eq_zero`.
+answered `.no` here although the input is in element form. The fix: the fast finder's result is
+accepted only when it accounts for every root, else the complete `rationalRoots` runs (which on
+this input must factor an 843-digit number). Since ADR 0007's option 2 (2026-11-08) the fast
+finder is itself complete (`mem_fastRationalRoots_of_eval_eq_zero`) and finds both roots here, so
+the fallback is not reached. The full `elemForm0` run is still not a test: forming
+`z = x·(x−1)^(1+P)` by unary powering overflows the stack (`notes/p14-slow-inputs.md`).
 
 `P = ∏_{p < 2000} p` (the primes `fastRationalRoots` tries). `α = 1 + 1/x + (1+P)/(x−1)`,
 `η = 1 = Dx`. Then `α = 1·η + Dz/z` with `z = x·(x−1)^(1+P)`, so `IsExpLogDerivElt η α`.
 But the residues `1` and `1 + P` are congruent mod every prime `p < 2000`, so the squarefree
 `Rq = c·(t − 1)(t − 1 − P)` has a double root mod every such prime, `candidatesModP` rejects
-every prime, `fastRationalRoots Rq = []`, and `elemForm0` answers `.no` (the roots exit).
+every prime, and the earlier fast finder returned `[]` (then `elemForm0` answered `.no`).
 -/
 
 open Risch Risch.Exp
@@ -28,10 +30,8 @@ def α : Lvl 0 := 1 + 1 / x + ((1 + P : ℕ) : Lvl 0) / (x - 1)
 def isNo (a : ExpLogDerivAns (Lvl 0)) : Bool := match a with | .no => true | _ => false
 def isYes (a : ExpLogDerivAns (Lvl 0)) : Bool := match a with | .yes _ _ => true | _ => false
 
--- The fast finder fails the strong check here (`[] ≠ 2 roots`), so the complete finder is used.
-
-/-- The exit taken: `β = α − 1` has zero polynomial and non-simple parts, `d` is quadratic,
-`Rq` has degree 2, and `fastRationalRoots Rq = []`. -/
+/-- The exit's inputs: `β = α − 1` has zero polynomial and non-simple parts, `d` is quadratic,
+and `Rq` has degree 2; the (complete) fast finder lists both roots. -/
 def rq : Poly ℚ :=
   let pβ := parts0 (α - 1)
   let a := pβ.2.2.1
@@ -42,7 +42,8 @@ def rq : Poly ℚ :=
 #guard (parts0 (α - 1)).2.2.2.natDegree = 2
 #guard forcedM 1 α = some 1
 #guard rq.natDegree = 2
-#guard Poly.fastRationalRoots rq = []
+-- was `fastRationalRoots rq = []` before option 2 (rule 14; ADR 0007, option 2 record)
+#guard (Poly.fastRationalRoots rq).length = 2
 -- the honest roots are there: `Rq(1) = 0` and `Rq(1 + P) = 0`
 #guard rq.eval 1 = 0 ∧ rq.eval ((1 + P : ℕ) : ℚ) = 0
 

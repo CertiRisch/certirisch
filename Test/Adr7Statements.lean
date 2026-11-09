@@ -17,6 +17,11 @@ Stages P2 and P3 add the headline statements (H-B1–H-B13) and the helpers, bel
 whose statement is the signed-off `NthRootComplete`), copied from ADR 0007 Appendix G (signed off
 2026-11-07, `9640d44`), each proved by the repository lemma of the same name in
 `Risch/B1/RootComplete.lean`, with the same `rfl` and `#same_binders` comparisons.
+
+**Option 2** (section `O2`): the complete rational-root finder's statements (signed off
+2026-11-08, with its three amendments), each proved by the repository lemma of the same name in
+`Risch/Rational/FastRoots.lean`, `Risch/Rational/HenselRoots.lean` or (`fastRationalRoots_one`)
+`Risch/Exp/Spec/BaseLevelSpec.lean`, with the same comparisons.
 -/
 
 universe u
@@ -249,6 +254,113 @@ example : NthRootComplete ↔
     ∀ (k N : ℕ) (u : Lvl k), 0 < N → u ≠ 0 →
       (∃ (z : Lvl k) (c : ℚ), c ≠ 0 ∧ z ^ N = (c : Lvl k) * u) →
       ∃ z, nthRootC k N u = some z ∧ ∃ c : ℚ, c ≠ 0 ∧ z ^ N = (c : Lvl k) * u := Iff.rfl
+
+/-! ## Option 2: the complete rational-root finder (ADR 0007, signed off 2026-11-08)
+
+Texts as signed off, with the three sign-off amendments: `newton_step` takes `m` a positive power
+of `p` (the draft's `p ∣ m` was false), `monicT_root` drops `h0'`, and `bezoutZ_spec` drops the
+unused `hp`. O2-S1, O2-S2 and O2-K are the existing texts of `mem_fastRationalRoots`,
+`nodup_fastRationalRoots` and `fastRationalRoots_one`, unchanged by the new body. -/
+
+section O2
+
+open CompPoly CPolynomial Risch.Poly Risch.Poly.O2
+
+-- O2-S1 mem_fastRationalRoots: text unchanged
+theorem mem_fastRationalRoots {R : Poly ℚ} {r : ℚ} (h : r ∈ fastRationalRoots R) :
+    (toPoly R).eval r = 0 :=
+  (_root_.Risch.Poly.mem_fastRationalRoots h)
+
+example : type_of% @mem_fastRationalRoots = type_of% @_root_.Risch.Poly.mem_fastRationalRoots := rfl
+#same_binders mem_fastRationalRoots _root_.Risch.Poly.mem_fastRationalRoots
+
+-- O2-S2 nodup_fastRationalRoots: text unchanged
+theorem nodup_fastRationalRoots (R : Poly ℚ) : (fastRationalRoots R).Nodup :=
+  (_root_.Risch.Poly.nodup_fastRationalRoots R)
+
+example : type_of% @nodup_fastRationalRoots = type_of% @_root_.Risch.Poly.nodup_fastRationalRoots := rfl
+#same_binders nodup_fastRationalRoots _root_.Risch.Poly.nodup_fastRationalRoots
+
+-- O2-K fastRationalRoots_one: text unchanged
+theorem fastRationalRoots_one : Poly.fastRationalRoots (1 : Poly ℚ) = [] :=
+  (_root_.Risch.Exp.fastRationalRoots_one)
+
+example : type_of% @fastRationalRoots_one = type_of% @_root_.Risch.Exp.fastRationalRoots_one := rfl
+
+-- O2-C mem_roots_of_eval_eq_zero: signed-off text
+theorem mem_roots_of_eval_eq_zero {R : Poly ℚ} (hR : toPoly R ≠ 0) {r : ℚ}
+    (hr : (toPoly R).eval r = 0) : r ∈ roots R :=
+  (_root_.Risch.Poly.O2.mem_roots_of_eval_eq_zero hR hr)
+
+example : type_of% @mem_roots_of_eval_eq_zero = type_of% @_root_.Risch.Poly.O2.mem_roots_of_eval_eq_zero := rfl
+#same_binders mem_roots_of_eval_eq_zero _root_.Risch.Poly.O2.mem_roots_of_eval_eq_zero
+
+-- O2-C for `fastRationalRoots` (its body is `O2.roots`)
+theorem mem_fastRationalRoots_of_eval_eq_zero {R : Poly ℚ} (hR : toPoly R ≠ 0) {r : ℚ}
+    (hr : (toPoly R).eval r = 0) : r ∈ fastRationalRoots R :=
+  (_root_.Risch.Poly.mem_fastRationalRoots_of_eval_eq_zero hR hr)
+
+example : type_of% @mem_fastRationalRoots_of_eval_eq_zero = type_of% @_root_.Risch.Poly.mem_fastRationalRoots_of_eval_eq_zero := rfl
+#same_binders mem_fastRationalRoots_of_eval_eq_zero _root_.Risch.Poly.mem_fastRationalRoots_of_eval_eq_zero
+
+-- O2-1 bezoutZ_spec: signed-off text, `hp` dropped
+theorem bezoutZ_spec {G u v : List ℤ} {D : ℕ} (h : bezoutZ G = some (u, v, D)) {p : ℕ}
+    (hpD : ¬ p ∣ D) (y : ℤ) :
+    ¬ ((p : ℤ) ∣ evalZ G y ∧ (p : ℤ) ∣ evalZ (derivZ G) y) :=
+  (_root_.Risch.Poly.O2.bezoutZ_spec h hpD y)
+
+example : type_of% @bezoutZ_spec = type_of% @_root_.Risch.Poly.O2.bezoutZ_spec := rfl
+#same_binders bezoutZ_spec _root_.Risch.Poly.O2.bezoutZ_spec
+
+-- O2-1' goodPrime_spec: signed-off text
+theorem goodPrime_spec (D : ℕ) (hD : 1 ≤ D) (fuel k : ℕ) (hk : 2 ≤ k) :
+    (goodPrime D fuel k).Prime ∧ ¬ goodPrime D fuel k ∣ D :=
+  (_root_.Risch.Poly.O2.goodPrime_spec D hD fuel k hk)
+
+example : type_of% @goodPrime_spec = type_of% @_root_.Risch.Poly.O2.goodPrime_spec := rfl
+#same_binders goodPrime_spec _root_.Risch.Poly.O2.goodPrime_spec
+
+-- O2-2 newton_step: signed-off text, with `m` a positive power of `p`
+theorem newton_step {G : List ℤ} {y r m : ℤ} {p : ℕ} (hp : p.Prime)
+    (hm : ∃ k, 0 < k ∧ m = (p : ℤ) ^ k)
+    (hy : evalZ G y = 0) (hry : r ≡ y [ZMOD m]) (hG' : ¬ (p : ℤ) ∣ evalZ (derivZ G) r) :
+    (r - evalModZ G r (m * m) * invModZ (evalModZ (derivZ G) r (m * m)) (m * m)) % (m * m)
+      ≡ y [ZMOD m * m] :=
+  (_root_.Risch.Poly.O2.newton_step hp hm hy hry hG')
+
+example : type_of% @newton_step = type_of% @_root_.Risch.Poly.O2.newton_step := rfl
+#same_binders newton_step _root_.Risch.Poly.O2.newton_step
+
+-- O2-2' henselLift_spec: signed-off text
+theorem henselLift_spec {G : List ℤ} {y : ℤ} {p : ℕ} (hp : p.Prime)
+    (hy : evalZ G y = 0) (hsimple : ¬ (p : ℤ) ∣ evalZ (derivZ G) y) (x : ℕ) (hx : (x : ℤ) ≡ y [ZMOD p])
+    (bound : ℤ) :
+    let rm := henselLift G (derivZ G) bound (Nat.log 2 bound.toNat + 2) x p
+    bound < rm.2 ∧ rm.1 ≡ y [ZMOD rm.2] :=
+  (_root_.Risch.Poly.O2.henselLift_spec hp hy hsimple x hx bound)
+
+example : type_of% @henselLift_spec = type_of% @_root_.Risch.Poly.O2.henselLift_spec := rfl
+#same_binders henselLift_spec _root_.Risch.Poly.O2.henselLift_spec
+
+-- O2-4 monicT_root: signed-off text, `h0'` dropped
+theorem monicT_root {F₁ : List ℤ} (h0 : F₁.head? ≠ some 0) (hd : 2 ≤ F₁.length)
+    (hl : F₁.getLastD 0 ≠ 0) {c : ℚ} (hc : (toPoly (ofIntList F₁)).eval c = 0) :
+    ∃ y : ℤ, (y : ℚ) = F₁.getLastD 0 * c ∧ evalZ (monicT F₁) y = 0 ∧
+      y.natAbs ≤ (evalZ (monicT F₁) 0).natAbs ∧ evalZ (monicT F₁) 0 ≠ 0 :=
+  (_root_.Risch.Poly.O2.monicT_root h0 hd hl hc)
+
+example : type_of% @monicT_root = type_of% @_root_.Risch.Poly.O2.monicT_root := rfl
+#same_binders monicT_root _root_.Risch.Poly.O2.monicT_root
+
+-- O2-5 symRes_eq: signed-off text
+theorem symRes_eq {y r m B : ℤ} (hm : 2 * B < m) (hy : y.natAbs ≤ B.natAbs) (hB : 0 ≤ B)
+    (hr : r ≡ y [ZMOD m]) : symRes r m = y :=
+  (_root_.Risch.Poly.O2.symRes_eq hm hy hB hr)
+
+example : type_of% @symRes_eq = type_of% @_root_.Risch.Poly.O2.symRes_eq := rfl
+#same_binders symRes_eq _root_.Risch.Poly.O2.symRes_eq
+
+end O2
 
 /-! ## The headlines (H-B1–H-B13) and the helpers, on `risch` (stages P2, P3)
 

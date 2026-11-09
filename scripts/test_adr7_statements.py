@@ -2,7 +2,7 @@
 
 `Test/Adr7Statements.lean` copies ADR 0007's signed-off statements (stage P1: S1–S7's ported part
 and R2; stages P2, P3: H-B1–H-B13 and the helpers, on the library's `risch` since the switch;
-stage P4: R1a–R1g and R1, Appendix G) verbatim and proves each by the repository lemma of the
+stage P4: R1a–R1g and R1, Appendix G; option 2: O2-S1, O2-S2, O2-K, O2-C, O2-1–O2-5) verbatim and proves each by the repository lemma of the
 same name, plus a `type_of% … = type_of% … := rfl` comparison and `#same_binders` (binder count,
 kinds and names).
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
@@ -111,6 +111,27 @@ PERTURB = [
      "theorem Frac.pow_num_den (z : Frac K) (N : ℕ) :\n    (z ^ N).1.num = z.1.num ^ N ∧ (z ^ N).1.den = z.1.den ^ N :=\n  (_root_.Risch.B1.Frac.pow_num_den z N)",
      "theorem Frac.pow_num_den {z : Frac K} (N : ℕ) :\n    (z ^ N).1.num = z.1.num ^ N ∧ (z ^ N).1.den = z.1.den ^ N :=\n  (_root_.Risch.B1.Frac.pow_num_den z N)",
      "only #same_binders catches it (rfl ignores binder kinds)"),
+    # option 2 (the complete rational-root finder, signed off 2026-11-08)
+    ("O2-2 with the draft's p ∣ m (false: G = 2z, y = 0, p = 3, m = 6)",
+     "    (hm : ∃ k, 0 < k ∧ m = (p : ℤ) ^ k)\n    (hy : evalZ G y = 0) (hry : r ≡ y [ZMOD m]) (hG' : ¬ (p : ℤ) ∣ evalZ (derivZ G) r) :\n    (r - evalModZ G r (m * m) * invModZ (evalModZ (derivZ G) r (m * m)) (m * m)) % (m * m)\n      ≡ y [ZMOD m * m] :=\n  (_root_.Risch.Poly.O2.newton_step hp hm hy hry hG')",
+     "    (hpm : (p : ℤ) ∣ m)\n    (hy : evalZ G y = 0) (hry : r ≡ y [ZMOD m]) (hG' : ¬ (p : ℤ) ∣ evalZ (derivZ G) r) :\n    (r - evalModZ G r (m * m) * invModZ (evalModZ (derivZ G) r (m * m)) (m * m)) % (m * m)\n      ≡ y [ZMOD m * m] :=\n  (_root_.Risch.Poly.O2.newton_step hp sorry hy hry hG')",
+     "a stronger (false) statement; rfl catches it, and #same_binders too"),
+    ("O2-C without R ≠ 0",
+     "theorem mem_fastRationalRoots_of_eval_eq_zero {R : Poly ℚ} (hR : toPoly R ≠ 0) {r : ℚ}\n    (hr : (toPoly R).eval r = 0) : r ∈ fastRationalRoots R :=\n  (_root_.Risch.Poly.mem_fastRationalRoots_of_eval_eq_zero hR hr)",
+     "theorem mem_fastRationalRoots_of_eval_eq_zero {R : Poly ℚ} {r : ℚ}\n    (hr : (toPoly R).eval r = 0) : r ∈ fastRationalRoots R :=\n  (_root_.Risch.Poly.mem_fastRationalRoots_of_eval_eq_zero sorry hr)",
+     "a stronger (false) statement (R = 0); rfl catches it, and #same_binders too"),
+    ("forgery: O2-C concluding about rationalRoots (the old complete search) instead",
+     "    (hr : (toPoly R).eval r = 0) : r ∈ fastRationalRoots R :=\n  (_root_.Risch.Poly.mem_fastRationalRoots_of_eval_eq_zero hR hr)",
+     "    (hr : (toPoly R).eval r = 0) : r ∈ rationalRoots R :=\n  sorry",
+     "a different statement; only rfl catches it"),
+    ("O2-1 with the draft's unused hp restored",
+     "theorem bezoutZ_spec {G u v : List ℤ} {D : ℕ} (h : bezoutZ G = some (u, v, D)) {p : ℕ}\n    (hpD : ¬ p ∣ D) (y : ℤ) :",
+     "theorem bezoutZ_spec {G u v : List ℤ} {D : ℕ} (h : bezoutZ G = some (u, v, D)) {p : ℕ}\n    (hp : p.Prime) (hpD : ¬ p ∣ D) (y : ℤ) :",
+     "weaker statement; the proof still compiles; rfl catches it, and #same_binders too"),
+    ("binder kind: O2-5's B explicit",
+     "theorem symRes_eq {y r m B : ℤ} (hm : 2 * B < m)",
+     "theorem symRes_eq {y r m : ℤ} (B : ℤ) (hm : 2 * B < m)",
+     "only #same_binders catches it (rfl ignores binder kinds)"),
 ]
 # where each control must fail (see the docstring): rfl, binders, decl (the declaration itself)
 EXPECT = {
@@ -131,6 +152,11 @@ EXPECT = {
     "R1e conclusion without A c": {"rfl"},
     "R1 replaced by a weaker level-0 statement": {"rfl", "binders"},
     "binder kind: R1c's z implicit": {"binders"},
+    "O2-2 with the draft's p ∣ m (false: G = 2z, y = 0, p = 3, m = 6)": {"rfl", "binders"},
+    "O2-C without R ≠ 0": {"rfl", "binders"},
+    "forgery: O2-C concluding about rationalRoots (the old complete search) instead": {"rfl"},
+    "O2-1 with the draft's unused hp restored": {"rfl", "binders"},
+    "binder kind: O2-5's B explicit": {"binders"},
 }
 
 # must still pass
