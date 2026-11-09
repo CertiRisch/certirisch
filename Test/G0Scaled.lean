@@ -3,6 +3,8 @@ import Risch
 /-!
 # ADR 0009, stage S1: D7 (`Scaled`) and G2
 
+* **Statement check:** G2 as proved is exactly its signed-off text (ADR 0009, Appendix A as at
+  `7038316`).
 * **D7 sanity tests** (CLAUDE.md "When proposing a definition"): the scaled derivation on
   `ℚ(t)` with `d/dt`, against the unscaled one; constants; `w = 0` is the zero derivation (why G2
   needs `w ≠ 0`).
@@ -15,6 +17,13 @@ open Risch Risch.G0
 open scoped Differential
 
 universe u
+
+/-- G2's signed-off text. -/
+example : ∀ {F : Type u} [Field F] [Differential F] {w : F} (_hw : w ≠ 0) (f : F),
+    (HasElementaryIntegral F f ↔ HasElementaryIntegral (Scaled F w) (Scaled.of (w * f))) ∧
+    (HasElementaryIntegralAnyConstants F f ↔
+      HasElementaryIntegralAnyConstants (Scaled F w) (Scaled.of (w * f))) :=
+  @hasElementaryIntegral_scale_iff
 
 abbrev t : Lvl 0 := Lvl.x 0
 

@@ -158,4 +158,96 @@ def ElementaryTower.transport (E : ElementaryTower F M) : ElementaryTower F' M' 
 end Transport
 
 
+/-! ## Elementary integrals, transported; G2 -/
+
+section HasElementaryIntegral
+
+variable {F F' : Type u} [Field F] [Field F'] [Differential F] [Differential F']
+  (eF : F ≃+* F') {w : F} (hw : w ≠ 0) (hD : ∀ a : F, eF (w * a′) = (eF a)′)
+
+include hw hD in
+/-- **Transport.** If the derivation of `F'` is `e ∘ (w·D) ∘ e⁻¹` (`w ≠ 0`), an elementary
+integral of `f` over `F` gives one of `e (w·f)` over `F'`; with and without new constants. The
+extension `M` becomes `Scaled M w`. -/
+theorem hasElementaryIntegral_transport (f : F) :
+    (HasElementaryIntegral F f → HasElementaryIntegral F' (eF (w * f))) ∧
+    (HasElementaryIntegralAnyConstants F f →
+      HasElementaryIntegralAnyConstants F' (eF (w * f))) := by
+  -- the transported extension, shared by both parts
+  have key : ∀ (M : Type u) [Field M] [Differential M] [Algebra F M] [DifferentialAlgebra F M],
+      ElementaryTower F M → ∀ g : M, g′ = algebraMap F M f →
+      ∃ (_ : Algebra F' (Scaled M (algebraMap F M w)))
+        (_ : DifferentialAlgebra F' (Scaled M (algebraMap F M w))),
+        Nonempty (ElementaryTower F' (Scaled M (algebraMap F M w))) ∧
+        (∃ g' : Scaled M (algebraMap F M w), g'′ = algebraMap F' _ (eF (w * f))) ∧
+        (Differential.ContainConstants F M →
+          Differential.ContainConstants F' (Scaled M (algebraMap F M w))) := by
+    intro M _ _ _ _ E g hg
+    set w' := algebraMap F M w with hw'
+    have hw'0 : w' ≠ 0 := (map_ne_zero_iff _ (algebraMap F M).injective).mpr hw
+    let iA : Algebra F' (Scaled M w') :=
+      ((Scaled.ringEquiv w').symm.toRingHom.comp
+        ((algebraMap F M).comp eF.symm.toRingHom)).toAlgebra
+    have hcomm : ∀ a : F, (Scaled.ringEquiv w').symm (algebraMap F M a) =
+        algebraMap F' (Scaled M w') (eF a) := by
+      intro a
+      simp [iA, RingHom.algebraMap_toAlgebra]
+    have hDM : ∀ z : M, (Scaled.ringEquiv w').symm (w' * z′) =
+        ((Scaled.ringEquiv w').symm z)′ := fun _ => rfl
+    have hDA : DifferentialAlgebra F' (Scaled M w') := by
+      constructor
+      intro b
+      obtain ⟨a, rfl⟩ := eF.surjective b
+      rw [← hcomm, ← hD, ← hcomm, ← hDM, DifferentialAlgebra.deriv_algebraMap, hw', ← map_mul]
+    refine ⟨iA, hDA, ⟨ElementaryTower.transport eF _ hcomm w' hDM E⟩,
+      ⟨Scaled.of g, ?_⟩, ?_⟩
+    · rw [← hcomm, map_mul, ← hg]
+      rfl
+    · intro hC
+      constructor
+      intro z hz
+      have hz' : z.val′ = 0 := by
+        have := congrArg Scaled.val hz
+        rw [Scaled.val_deriv, Scaled.val_zero] at this
+        exact (mul_eq_zero.mp this).resolve_left hw'0
+      obtain ⟨a, ha⟩ := Differential.ContainConstants.mem_range_of_deriv_eq_zero (A := F) hz'
+      exact ⟨eF a, by rw [← hcomm, ha]; rfl⟩
+  constructor
+  · rintro ⟨M, _, _, _, _, hC, ⟨E⟩, g, hg⟩
+    obtain ⟨iA, hDA, hE, hg', hC'⟩ := key M E g hg
+    exact ⟨_, inferInstance, inferInstance, iA, hDA, hC' hC, hE, hg'⟩
+  · rintro ⟨M, _, _, _, _, ⟨E⟩, g, hg⟩
+    obtain ⟨iA, hDA, hE, hg', -⟩ := key M E g hg
+    exact ⟨_, inferInstance, inferInstance, iA, hDA, hE, hg'⟩
+
+end HasElementaryIntegral
+
+/-- **G2** (ADR 0009, signed off 2026-11-08): scaling the derivation by a unit. For `w ≠ 0`, `f`
+has an elementary integral in `F` iff `w·f` has one in `Scaled F w`; with and without new
+constants. -/
+theorem hasElementaryIntegral_scale_iff {F : Type u} [Field F] [Differential F]
+    {w : F} (hw : w ≠ 0) (f : F) :
+    (HasElementaryIntegral F f ↔ HasElementaryIntegral (Scaled F w) (Scaled.of (w * f))) ∧
+    (HasElementaryIntegralAnyConstants F f ↔
+      HasElementaryIntegralAnyConstants (Scaled F w) (Scaled.of (w * f))) := by
+  -- forward: `e = of`, the derivation of `Scaled F w` is `of ∘ (w·D) ∘ val`
+  have fwd := hasElementaryIntegral_transport (Scaled.ringEquiv w).symm hw
+    (fun _ => rfl) f
+  -- backward: `e = val`, scale factor `of w⁻¹`
+  have hw' : (Scaled.of w⁻¹ : Scaled F w) ≠ 0 := by
+    intro h
+    exact (inv_ne_zero hw) (congrArg Scaled.val h)
+  have bwd := hasElementaryIntegral_transport (Scaled.ringEquiv w) hw'
+    (fun a => by
+      simp only [Scaled.ringEquiv_apply, Scaled.val_mul, Scaled.val_deriv]
+      rw [← mul_assoc]
+      change w⁻¹ * w * a.val′ = a.val′
+      rw [inv_mul_cancel₀ hw, one_mul])
+    (Scaled.of (w * f))
+  have hf : (Scaled.ringEquiv w) (Scaled.of w⁻¹ * Scaled.of (w * f)) = f := by
+    change w⁻¹ * (w * f) = f
+    rw [← mul_assoc, inv_mul_cancel₀ hw, one_mul]
+  rw [hf] at bwd
+  exact ⟨⟨fwd.1, bwd.1⟩, ⟨fwd.2, bwd.2⟩⟩
+
 end Risch.G0
