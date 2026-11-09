@@ -77,6 +77,22 @@ change in this ADR; the build starts with S1.
 - **G1b amended (2026-11-09):** `[IsAlgClosed C]` dropped (lead's sign-off). The proof is
   unchanged. `Test/G0Param.lean` checks the amended text; its negative control is now the old
   text (with `[IsAlgClosed C]`), which fails to match.
+- **S2b (2026-11-09): done**, branch `g0q-s2b`. Estimate 400–1,200 lines, timebox 3 days (T2b):
+  well inside both, in under a day. No statement turned out false (T3).
+  - `Risch/G0/Source.lean`, 98 lines.
+    - **G11** `toT_sound`: induction on the expression. `x` and `y` by G1; `gen i` by
+      `genAt_eq_some` (`genAt` names the generator `genVal` evaluates); the field operations
+      since `ρ` is a ring hom. `toT` refuses to invert `0`, so `map_inv₀` applies.
+    - **G12** `checkSrc_sound`: from `checkSrc`'s three clauses, with `all_zip_zipIdx` (a check
+      over `(l.zip l').zipIdx` reading only the pair applies at each common index).
+  - **Checks:**
+    - `Test/G0Source.lean` checks G11 and G12 against their signed-off texts. Its negative
+      controls (four perturbed statements) all fail: G11 with `srcVal .x` for `srcVal e`; G11
+      without `hc`; G12 without `hs`; G12 with `p.1 ≠ s.kind`.
+    - `check_axioms.sh`: passed (6,240 declarations, 350 lines naming `Risch.G0`).
+    - `check_imports.py`, `check_lemma_map.py`: passed.
+    - `Test/G0Checks.lean`, `Test/G0Scaled.lean`, `Test/G0Param.lean`, `Test/G0Source.lean`: pass.
+- **Next:** S4, S3, S5.
 
 The text below is draft v3 as signed off.
 
