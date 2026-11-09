@@ -15,6 +15,13 @@ change in this ADR; the build starts with S1.
     substitution lemma gets its own ADR after S5.
 - **Build order (lead, 2026-11-08):** S1, then S2 (the main risk; report at its timebox or stop
   trigger, whichever comes first). Each stage merges through the local-CI gate.
+- **Amendment (lead, 2026-11-09): G1b drops `[IsAlgClosed C]`.** The proof does not use it (S2's
+  side observation), and dropping it only strengthens the statement: `Yⁿ − a` is irreducible over
+  `C(x)` for every field `C` of characteristic 0. Appendix A keeps the text as signed off at
+  `7038316`; the amended text is in `Risch/G0/Param.lean` and checked by `Test/G0Param.lean`.
+- **Build order (lead, 2026-11-09):** S1 and S2 approved. Continue through S2b, S4, S3 and S5 in
+  that order without stopping between stages, each merged through the gate; report at the end, at
+  any stop trigger, or at any timebox.
 
 ## Build log
 
@@ -67,8 +74,132 @@ change in this ADR; the build starts with S1.
     - `check_axioms.sh`: passed (6,214 declarations, 324 in `Risch.G0`).
     - `check_imports.py`, `check_lemma_map.py`: passed.
     - `Test/G0Scaled.lean`, `Test/G0Checks.lean`, `Test/G0Param.lean`: pass.
-- **Next (not started; the lead's order was S1, then S2):** S2b (the source: G11, G12), S4, S3,
-  S5.
+- **G1b amended (2026-11-09):** `[IsAlgClosed C]` dropped (lead's sign-off). The proof is
+  unchanged. `Test/G0Param.lean` checks the amended text; its negative control is now the old
+  text (with `[IsAlgClosed C]`), which fails to match.
+- **S2b (2026-11-09): done**, branch `g0q-s2b`. Estimate 400–1,200 lines, timebox 3 days (T2b):
+  well inside both, in under a day. No statement turned out false (T3).
+  - `Risch/G0/Source.lean`, 98 lines.
+    - **G11** `toT_sound`: induction on the expression. `x` and `y` by G1; `gen i` by
+      `genAt_eq_some` (`genAt` names the generator `genVal` evaluates); the field operations
+      since `ρ` is a ring hom. `toT` refuses to invert `0`, so `map_inv₀` applies.
+    - **G12** `checkSrc_sound`: from `checkSrc`'s three clauses, with `all_zip_zipIdx` (a check
+      over `(l.zip l').zipIdx` reading only the pair applies at each common index).
+  - **Checks:**
+    - `Test/G0Source.lean` checks G11 and G12 against their signed-off texts. Its negative
+      controls (four perturbed statements) all fail: G11 with `srcVal .x` for `srcVal e`; G11
+      without `hc`; G12 without `hs`; G12 with `p.1 ≠ s.kind`.
+    - `check_axioms.sh`: passed (6,240 declarations, 350 lines naming `Risch.G0`).
+    - `check_imports.py`, `check_lemma_map.py`: passed.
+    - `Test/G0Checks.lean`, `Test/G0Scaled.lean`, `Test/G0Param.lean`, `Test/G0Source.lean`: pass.
+- **S4 (2026-11-09): done**, branch `g0q-s2b` (S2b held: see "Merges"). Estimate 500–1,500 lines,
+  timebox 4 days: 541 lines of Lean in under a day. No statement turned out false (T3); T6 did not
+  fire (`main` unchanged since S2's merge).
+  - `Risch/G0/Realize.lean` (169 lines). Two facts about any v1 tower `T` and ring hom
+    `ρ : Lvl k →+* L`, by induction on the tower with `Risch.deriv_eq_of_adjoin` and
+    `Lvl.adjoin_gens` at each level:
+    - `deriv_of_steps`: if `(ρ x)′ = 1` and each generator satisfies its step's equation
+      (`StepHolds`, with the stored argument), then `ρ ∘ T.D = D ∘ ρ`;
+    - `steps_of_deriv`: the converse.
+  - `Risch/G0/Answer.lean` (234 lines).
+    - **G4a** `OrigRealization.toRealization`: `ρ` followed by `Scaled.of`. Its derivation by
+      `deriv_of_steps` in `Scaled L w`: `x` by G1, each generator by the source step equation and
+      G12, scaled (`StepHolds.scale`). `const`, `constants`, `gen` carried through `Scaled`
+      (`w ≠ 0` by G1). `CharZero (Scaled L w)` is a local `have` inside the proof, not an
+      instance (D7's no-diamond note stands). **G4a′** `toRealization_ρ` is `rfl`.
+    - **G4** `rischG0_answer_iff`: `ρ(gOf) = w · srcVal f` (G12), then G2.
+    - **G3** `rischG0_sound`, **G3b** `rischG0_unknown_sound`, **G6** `rischG0_ne_internal`:
+      v1's `risch_sound`, `risch_unknown_sound`, `risch_ne_internal`,
+      `risch_ne_unknown_of_logTower` in `toRealization`, through G4 and G7.
+    - **G7** `rischG0Core_answer`, **G9** `rischG0_refused_iff`: from the definition.
+  - `Risch/G0/Exists.lean` (138 lines).
+    - **G5** `exists_origRealization`: v1's realization `ρ′` in `L′` (`exists_realization`), and
+      `L := Scaled L′ W⁻¹` with `W = ρ′(X′(t))`. `W ≠ 0`: if `X′ = 0`, regularity makes `X`
+      rational, against `degX X = n ≥ 1` (`D_X_ne_zero`). `ev` is `ρ′ ∘ (x ↦ X)`
+      (`substHom`, `subst X` as a ring hom via `toR0_subst`). `steps` from `steps_of_deriv`,
+      `checkSrc` and `toT_eval` (G11's induction for any ring hom, factored out of `toT_sound`).
+    - **G10** `rischG0_correct_logTower`: G5, G3, G6. `hp` is in the signed-off statement and
+      unused by the proof (its unused-variable lint is silenced, the binder name kept).
+  - New helper definitions (`StepHolds`, `Scaled.toS`, `substHom`) appear in no signed-off
+    statement.
+  - **The tests:** the signed-off tests, with the four "KEEP in Test/" guards, have been in
+    `Test/G0Checks.lean` since S2.
+  - **Checks:**
+    - `Test/G0Answer.lean` checks all ten S4 statements (G4a's type, G4a′, G4, G3, G3b, G5, G6,
+      G7, G9, G10) against their signed-off texts. Its eight negative controls (perturbed
+      statements) all fail: G4a unscaled; G4 with `inp.f` for `gOf`; G5 and G10 without `hreg`;
+      G6 without the log-tower hypothesis; G7 with `prod inp = none`; G9 with a swapped check;
+      G3b with `HasElementaryIntegral` for the any-constants version.
+    - `check_axioms.sh`: passed (6,296 declarations; every S4 statement on `propext`,
+      `Classical.choice`, `Quot.sound`).
+    - `check_imports.py`, `check_lemma_map.py`: passed.
+    - `Test/G0Checks.lean`, `G0Scaled`, `G0Param`, `G0Source`, `G0Answer`: pass.
+- **Merges (lead, 2026-11-09):** each merge waits until conj's option 2 (`origin/o2-hensel`) has
+  landed on `main`. At S2b's end it had not, so S2b and S4 continue on one branch.
+- **S3 (2026-11-09): done**, same branch. Estimate Python 400–1,000 lines, timebox 3 days: 651
+  lines (`scripts/g0q_frontend.py`) and 186 of tests, in under a day.
+  - **Unevaluated input (lead, 2026-11-09).** The front end parses the user's text with
+    `evaluate=False`. Rule 1 applies to that tree, and it is the cross-check's reference,
+    evaluated node by node with mpmath (principal branches, 40 digits). Before this, SymPy's
+    construction-time rewriting decided two test inputs: `(2x)^(1/3)` (split into
+    `2^(1/3)·x^(1/3)`, so refused as two radicands) and `√x·x^(1/3)` (merged into `x^(5/6)`, so
+    accepted). Now `(2x)^(1/3)` is one radical as written and translates (`y³ = 2x`), and
+    `√x·x^(1/3)` is refused for two indices. Both stay as tests. SymPy's rewriting is recorded
+    in the residual-risk table.
+  - **Rule 1**, on the unevaluated tree: every radical subterm is a power with a constant,
+    non-integer rational exponent. Bases must be structurally equal, with one index, and the
+    radicand a rational function of `x`. Anything else (exp/log in a radicand, `2^x`, `sin`) is
+    refused with a reason.
+  - **Rule 2:** each exp/log subterm is a step. Its stored argument is its source argument
+    written in `t` (SymPy's `cancel` only), and the stored integrand is likewise the source
+    integrand in `t`.
+  - **Parametrization:**
+    - `n = 2`: the squarefree part of `p·q` (`a = p/q`) has degree 1, or degree 2 with a
+      rational point (at ∞ if the leading coefficient is a square, else by a search over small
+      rationals);
+    - `n ≥ 3`: `a = c·sⁿ·u^r` with `u` linear or a ratio of linears, and `gcd(r, n) = 1`.
+
+    Each result passes a Python mirror of `checkParam` before emission; Lean checks again.
+  - **Rule 3:** seeded random points, 4 on `x > 0`, 4 on `x < 0`, 4 complex. At least 8 must be
+    usable. The integrand and each step argument are compared with the input.
+  - **`scripts/test_g0q_frontend.py`: 56 checks, 0 failures.**
+    - **Honest controls:** the 24 entries and six synthetic inputs.
+    - **Refusals:** seven by rule 1, six by the parametrization.
+    - **Appendix B's documented limits, all refused by the cross-check:** the `√(x³)` merge and
+      the two-radicand merge (both signs each), the source-side dropped factor, and the
+      source-side `log x = 3 log y` rewrite. Honest counterparts pass.
+    - **A rewrite of the input** (`√(x³) ↦ x·√x`, SymPy's rewrite under `x > 0`) is refused
+      against the input as written.
+  - **Lean-level controls** are in `Test/G0Corpus.lean` (S5): a corrupted certificate (`Y`
+    negated, `X` shifted) gives `certificateRejected`; R-log-468 with the stored step rewritten
+    from `log(t³)` to `log t` gives `sourceMismatch`.
+  - **Not in CI:** the Python tests need the SymPy venv. Adding them to CI would be a CI change,
+    which needs sign-off. They are run by hand, like `make_expcorpus.py`'s self-test.
+- **S5 (2026-11-09): done**, same branch. Timebox 2 days: under a day.
+  - **The run.** `scripts/run_g0qcorpus.py --rubi ~/scratch/exit/rubi --write-test` runs the front
+    end on all 124 entries of `corpus/explog_excluded.json`:
+    - **24 translated**, exactly the signed-off 24;
+    - **100 refused**, with reasons: 45 have no radical, 46 a radicand with exp or log, 6 two
+      radicands, and 3 `2^x`, `10^x` or `sin`.
+
+    The 24 ran through `rischG0With` in one Lean file in 39 s, with the front end's certificates
+    as the producer.
+  - **T4 did not fire.** Every answer equals its signed-off expected answer: 22 `integral`, and
+    `notElementary` for R-log-225 and R-log-524. With `--rubi`, the expectations recomputed from
+    Rubi's antiderivatives (`rubi_expected`) equal the table. The runner stops before writing on
+    any difference, `unknown`, refusal of an expected entry, or translated entry outside the
+    table.
+  - **Rule 14 notes.** The 24 entries move from "excluded" (no v1 answer) to an answer. None is a
+    flip between `integral` and `notElementary`, and v1's records (`corpus/explog*.json`) are
+    unchanged. The new records are `corpus/g0q_results.json` and `corpus/G0Q_RESULTS.md`.
+  - **Stand-ins (checklist item 6).** The four path tests with hand-supplied certificates
+    (R-exp-345, R-log-468, R-log-524, R-log-225) now also run with the front end's computed
+    certificate and stored problem, in `Test/G0Corpus.lean`, with the same answers.
+  - **`Test/G0Corpus.lean`** (generated; 283 lines): one `#guard` per entry on its expected
+    answer, plus S3's Lean-level controls. It compiles in about 40 s. Two mutants fail to
+    compile: R-log-225 expected `integral`, and the rewritten-step control expected `integral`.
+- **ADR 0009's stages are complete.** The recorded follow-ups stand: align `XYExpr` with ADR
+  0008's `Expr`, and the substitution lemma's own ADR.
 
 The text below is draft v3 as signed off.
 
@@ -267,7 +398,7 @@ tests, `unknown` tested by a constructed result, T6 widened, and F6–F9 fixed.
 | # | name | statement (informal) |
 |---|---|---|
 | G1 | `checkParam_sound` | a checked certificate gives, in every realization, `x = X(t)`, `y = Y(t)`, `X′(t)·t′ = 1` |
-| G1b | `checkParam_irreducible` | a checked certificate makes `Yⁿ − a` irreducible over `C(x)`, for every algebraically closed `C` of characteristic 0 |
+| G1b | `checkParam_irreducible` | a checked certificate makes `Yⁿ − a` irreducible over `C(x)`, for every algebraically closed `C` of characteristic 0 (**amended 2026-11-09:** every `C` of characteristic 0) |
 | G11 | `toT_sound` | **the meaning lemma**: with a checked certificate, `ρ(toT e) = ⟦e⟧(x, y, θ)` in every realization |
 | G12 | `checkSrc_sound` | with both checks, `ρ f` is the source integrand evaluated in `x`, `y`, and each stored step argument is its source argument |
 | G2 | `hasElementaryIntegral_scale_iff` | generic: for `w ≠ 0`, `f` has an elementary integral in `F` iff `w·f` has one in `Scaled F w`; also with new constants |
@@ -422,6 +553,7 @@ entries, 79 with radicals), after the R-log-369 correction.
 | a wrong radicand `a` or index `n` (this fixes what `y` means) | — | the cross-check (`y` is evaluated as the principal `a^{1/n}`) |
 | a numerically invisible error (agreement at the sample points only) | — | random points in three regions; not a proof. Accepted as residual risk (lead, 2026-11-08) |
 | `coord` changes `unknown`'s cited questions | `t = y` versus `t = 2y` | accepted reading of rule 9c (Decision 1; G3b holds for every `coord`) |
+| **SymPy's automatic rewriting at construction** (added 2026-11-09, lead) | `(2x)^(1/3)` ↦ `2^(1/3)·x^(1/3)`; `√x·x^(1/3)` ↦ `x^(5/6)`; `√(x³)` ↦ `x·√x` when `x` is declared positive | the front end parses the input unevaluated (`evaluate=False`): rules 1 and 3 see it as written, and the cross-check's reference is the unevaluated tree. **Not covered:** rewriting done before the text reaches the front end. The corpus's `f_sympy` strings are such text: `make_expcorpus.py` printed them from SymPy objects evaluated while parsing Rubi's Mathematica, so for the corpus "as written" means SymPy's evaluated form |
 
 ## Stages, timeboxes, stop triggers
 
