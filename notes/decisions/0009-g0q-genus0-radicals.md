@@ -16,6 +16,28 @@ change in this ADR; the build starts with S1.
 - **Build order (lead, 2026-11-08):** S1, then S2 (the main risk; report at its timebox or stop
   trigger, whichever comes first). Each stage merges through the local-CI gate.
 
+## Build log
+
+- **S1 (2026-11-08): done**, branch `g0q-s1`. `Risch/G0/Scaled.lean` (253 lines: D7 as signed
+  off, about 60 of them; the tower transport; G2) and `Test/G0Scaled.lean` (58 lines). Estimate
+  200–600 lines, timebox 2 days: well inside both. T1 did not fire: nothing under
+  `Risch/DifferentialAlgebra/` changed.
+  - **D7** is the signed-off text, verbatim from Appendix A.
+  - **G2** (`hasElementaryIntegral_scale_iff`) is proved, on standard axioms, from a general
+    transport (`hasElementaryIntegral_transport`). A ring isomorphism `e : F ≃+* F'` under which
+    `F'`'s derivation is `e ∘ (w·D) ∘ e⁻¹` carries elementary integrals of `f` to those of
+    `e (w·f)`. The extension `M` becomes `Scaled M w`, and each `IsElementaryOver` disjunct is
+    carried across (`adjoin_image`, `IsElementaryOver.transport`, `ElementaryTower.transport`).
+    The converse is the same lemma with `e = val` and the scale factor `of w⁻¹`.
+  - **Checks:**
+    - `Test/G0Scaled.lean` checks G2 against its signed-off text, with D7's six sanity guards and
+      the pinned misuse type error;
+    - its negative controls fail: G2's statement without `w ≠ 0`, or with `of f` for
+      `of (w * f)`; a flipped sanity guard;
+    - `scripts/check_axioms.sh`: passed (5,923 declarations, 33 in `Risch.G0`);
+    - `scripts/check_imports.py`, `scripts/check_lemma_map.py`: passed.
+- **S2:** next.
+
 The text below is draft v3 as signed off.
 
 - **Reviews:**
