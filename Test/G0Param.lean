@@ -22,9 +22,10 @@ example : ∀ {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [D
       R.w c * (R.ρ (from0 inp.m (Lvl.x 0)))′ = 1 :=
   @checkParam_sound
 
-/-- G1b `checkParam_irreducible`. -/
+/-- G1b `checkParam_irreducible`, as amended (lead, 2026-11-09): the signed-off text without
+`[IsAlgClosed C]`, which the proof does not use (this only strengthens the statement). -/
 example : ∀ {inp : G0Input} {c : ParamCert} (_hc : checkParam inp c = true)
-    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+    (C : Type u) [Field C] [CharZero C],
     Irreducible (Polynomial.X ^ inp.n - Polynomial.C (emb C 0 inp.a)) :=
   @checkParam_irreducible
 

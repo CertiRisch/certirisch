@@ -345,10 +345,11 @@ theorem IsParam.map {n : ℕ} {A : RatFunc k} {cs : List (RatFunc k)} {u v : Rat
 end BaseChange
 
 
-/-- **G1b** (ADR 0009, signed off): a checked certificate makes `Yⁿ − a` irreducible over `C(x)`
-for every algebraically closed `C` of characteristic 0. -/
+/-- **G1b** (ADR 0009, signed off; amended 2026-11-09 to drop the unused `[IsAlgClosed C]`): a
+checked certificate makes `Yⁿ − a` irreducible over `C(x)` for every field `C` of
+characteristic 0, so in particular for every algebraically closed one. -/
 theorem checkParam_irreducible {inp : G0Input} {c : ParamCert} (hc : checkParam inp c = true)
-    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    (C : Type u) [Field C] [CharZero C] :
     Irreducible (Polynomial.X ^ inp.n - Polynomial.C (emb C 0 inp.a)) := by
   obtain ⟨_, h⟩ := checkParam_isParam hc
   obtain ⟨_, h'⟩ := h.map (algebraMap ℚ C)

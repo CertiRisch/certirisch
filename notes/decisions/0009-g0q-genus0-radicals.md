@@ -15,6 +15,13 @@ change in this ADR; the build starts with S1.
     substitution lemma gets its own ADR after S5.
 - **Build order (lead, 2026-11-08):** S1, then S2 (the main risk; report at its timebox or stop
   trigger, whichever comes first). Each stage merges through the local-CI gate.
+- **Amendment (lead, 2026-11-09): G1b drops `[IsAlgClosed C]`.** The proof does not use it (S2's
+  side observation), and dropping it only strengthens the statement: `Yⁿ − a` is irreducible over
+  `C(x)` for every field `C` of characteristic 0. Appendix A keeps the text as signed off at
+  `7038316`; the amended text is in `Risch/G0/Param.lean` and checked by `Test/G0Param.lean`.
+- **Build order (lead, 2026-11-09):** S1 and S2 approved. Continue through S2b, S4, S3 and S5 in
+  that order without stopping between stages, each merged through the gate; report at the end, at
+  any stop trigger, or at any timebox.
 
 ## Build log
 
@@ -67,8 +74,9 @@ change in this ADR; the build starts with S1.
     - `check_axioms.sh`: passed (6,214 declarations, 324 in `Risch.G0`).
     - `check_imports.py`, `check_lemma_map.py`: passed.
     - `Test/G0Scaled.lean`, `Test/G0Checks.lean`, `Test/G0Param.lean`: pass.
-- **Next (not started; the lead's order was S1, then S2):** S2b (the source: G11, G12), S4, S3,
-  S5.
+- **G1b amended (2026-11-09):** `[IsAlgClosed C]` dropped (lead's sign-off). The proof is
+  unchanged. `Test/G0Param.lean` checks the amended text; its negative control is now the old
+  text (with `[IsAlgClosed C]`), which fails to match.
 
 The text below is draft v3 as signed off.
 
@@ -267,7 +275,7 @@ tests, `unknown` tested by a constructed result, T6 widened, and F6–F9 fixed.
 | # | name | statement (informal) |
 |---|---|---|
 | G1 | `checkParam_sound` | a checked certificate gives, in every realization, `x = X(t)`, `y = Y(t)`, `X′(t)·t′ = 1` |
-| G1b | `checkParam_irreducible` | a checked certificate makes `Yⁿ − a` irreducible over `C(x)`, for every algebraically closed `C` of characteristic 0 |
+| G1b | `checkParam_irreducible` | a checked certificate makes `Yⁿ − a` irreducible over `C(x)`, for every algebraically closed `C` of characteristic 0 (**amended 2026-11-09:** every `C` of characteristic 0) |
 | G11 | `toT_sound` | **the meaning lemma**: with a checked certificate, `ρ(toT e) = ⟦e⟧(x, y, θ)` in every realization |
 | G12 | `checkSrc_sound` | with both checks, `ρ f` is the source integrand evaluated in `x`, `y`, and each stored step argument is its source argument |
 | G2 | `hasElementaryIntegral_scale_iff` | generic: for `w ≠ 0`, `f` has an elementary integral in `F` iff `w·f` has one in `Scaled F w`; also with new constants |
