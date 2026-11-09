@@ -1550,10 +1550,10 @@ this proof.
 | — | `qlog_deriv`, `qlog_logDeriv`, `qlog_zero_derivation` | sanity: `Dc` and `q·Dh/h` qualify; with the zero derivation only `0` does (not vacuous) | proved |
 | — | `qlog_inv_x`, `not_qlog_irrational` | sanity: `1/x` qualifies in `ℚ(x)`; `1/(x² − 2)` does not | proved (K3, below; `Risch/QLog/Basic.lean`) |
 | L1–L3 | `rdeExp_qlog_specialDenom`, `_degreeBound`, `_cancel` | P11a driver: its own questions (`q.j = n`) at the site have ℚ-log form when `f` does | proved, at once (`rdeExp_qlog_all`; K3, below; `Risch/QLog/Exp.lean`) |
-| L4 | `alphaSD_qlog` | P11b `sdStage`: `ExpND.alphaSD` | to prove |
-| L5 | `alphaDB_qlog` | P11b `bdStage`: `ExpBD.alphaDB` (with `sdStage`'s integer `nS`) | to prove |
-| L6 | `ldAlpha0_qlog` | P11b `logDeriv3` at an exp level: `ldAlpha0` | to prove |
-| L7 | `ppR1_qlog` | `paramPrimX0`'s `r₁` (`ppR1`), the argument `logDeriv3` receives from a log level | to prove |
+| L4 | `alphaSD_qlog` | P11b `sdStage`: `ExpND.alphaSD` | proved (K4, below; `Risch/QLog/Param.lean`) |
+| L5 | `alphaDB_qlog` | P11b `bdStage`: `ExpBD.alphaDB` (with `sdStage`'s integer `nS`) | proved (K4, below; `Risch/QLog/Param.lean`) |
+| L6 | `ldAlpha0_qlog` | P11b `logDeriv3` at an exp level: `ldAlpha0` | proved (K4, below; `Risch/QLog/Param.lean`) |
+| L7 | `ppR1_qlog` | `paramPrimX0`'s `r₁` (`ppR1`), the argument `logDeriv3` receives from a log level | proved (K4, below; `Risch/QLog/Param.lean`) |
 | S1–S6 | `runUW_qlog_<site>` | for **any** oracle family on a regular tower, every cited question at the site has ℚ-log form, for every `f` | S1–S3 proved (K3, below; `Risch/QLog/Run.lean`); S4–S6 to prove |
 | S | `runUW_qlog` | all sites | proved from S1–S6 |
 | B1 | `b1Core_ne_undecided` | `b1Core` decides on root-sum-free certificates (the "found root fails the final check" exit is unreachable) | to prove |
@@ -1885,8 +1885,61 @@ and `logDeriv3` one level down.
 - Its ℚ-log form needs a value-at-∞ analogue for primitive monomials. This is K2/K3's `σ` argument, which is for exp levels.
 - `qlog_log_descent` does not cover it.
 - Not traced in detail. The earlier estimate of 2–3 days is unchecked.
+- **Update (K4, below):** the value-at-∞ analogue is proved as L7's core (`vinf_qlog`), so the
+  `logDeriv3` argument is covered; `intLimFrom`'s use of `r₁` is still to be traced in S4–S6.
 
 **Next:** K4 (L4–L7, local lemmas), then S4–S6 starting with `qlog_log_descent`.
+
+### K4: L4–L7 proved (2026-11-09; branch `qlog-k4`, gated with K3)
+
+**In the library:** `Risch/QLog/Param.lean` (namespace `Risch.QLog`, imported from `Risch.lean`).
+Each statement is Appendix H's text, unchanged, checked against the library in
+`Test/Adr7Statements.lean` (section `K1`, by `rfl` and `#same_binders`). Each depends on `propext`,
+`Classical.choice` and `Quot.sound` only (`#print axioms`).
+- **L4 `alphaSD_qlog`** (pSpecialDenom). `expND_ratio`: in the model `Lvl n(t)` (`φ = id`),
+  `a(0) ≠ 0`, `h ≠ 0` and `b/a = f − Dh/h` for `b = bnum/tᵏ` (from `expND_facts`:
+  `den f = tᵏ·dₙ`). With `ord_t b = 0`, `α = −b(0)/a(0)` (`alphaSD_qlog_model`), the value at
+  `t = 0` of `−b/a`, of ℚ-log form by K2's `ev0_qlog`.
+- **L5 `alphaDB_qlog`** (pDegreeBound). `B/A = b/a + n_s·η₀ = f − Dh/h + n_s·Db₀` (`pm_mulXz`
+  for the shift `t^{N−k}`), of ℚ-log form for **any** integer `n_s`; with `deg B = deg A`,
+  `−α = lc B/lc A` is its value at `∞` (K3's `lc_ratio_qlog`). `sdStage`'s `hsd` is therefore
+  unused (it stays in the signed-off statement).
+- **L6 `ldAlpha0_qlog`** (logDeriv at an exp level). `stripL` gives `α − Dz₁/z₁ = r` with `r = r₀`
+  constant (`OracleSpec.stripG_some`), so `r₀` has ℚ-log form in `K(t)`; it is its own value at
+  `t = 0` (`ev0_const`), of ℚ-log form in `K` by `ev0_qlog`.
+- **L7 `ppR1_qlog`** (paramPrimX0's `r₁`; primitive `Dt = η₀`, the constants of `K(t)` are `ℚ`).
+  In the model `B/A = f − Dh/h` (of ℚ-log form, regular at `∞` since `deg B = deg A`) and
+  `−r₁ = lc B/lc A` is its value at `∞` (`vinf_div`). The core, `vinf_qlog`: a ℚ-log form regular
+  at `∞` has a ℚ-log-form value there. Value at `∞` is read through `σ : t ↦ 1/t` (K3's `sig`;
+  `sig_reflect`: `σ(p) = reflect_N p · t^{−N}`), but no conjugated derivation is needed:
+  - (A) `vinf_logDeriv`: `V(Dh/h) = D(lc num)/lc num − D(lc den)/lc den` (the implicit derivative
+    of a primitive monomial does not raise the degree and has top coefficient `D(lc)`).
+  - (B) `vinf_deriv`: if `Dc` is regular at `∞`, write `c = P + R/Q` (`deg R < deg Q`). `D(R/Q)`
+    vanishes at `∞`, so `DP` is a constant (`natDegree_eq_zero_of_vinf`). If `deg P = d ≥ 2`:
+    `D(lc P) = 0`, so `lc P = q ∈ ℚ`, and the `t^{d−1}` coefficient gives
+    `D(c_{d−1} + d·q·t) = 0`, so `t ∈ K`, impossible. So `P = c₁t + c₀` with `Dc₁ = 0`, `c₁ ∈ ℚ`,
+    and `V(Dc) = Dc₀ + c₁·η₀`, of ℚ-log form as `η₀` is.
+  - The constants hypothesis is used only for "constants of `K` are `ℚ`" and "`t ∉ K`" in (B).
+
+**Statement check:** `Test/Adr7Statements.lean` gains L4–L7 (texts compared with Appendix H by
+`diff`: identical up to `:= by`). `scripts/test_adr7_statements.py` gains four negative controls:
+L4 without `hf` (rfl, binders); L5's `nS` implicit (binders only); L7 without `hreg` (rfl,
+binders); and a forgery, L7 about `−r₁` proved by `(ppR1_qlog …).neg` with no `sorry` (rfl only).
+The K1-L1 control's description now names `Test/Kernel/QLogSemantic.lean` (it moved in the K3
+merge), as does lemma-map row RISCH-109. Lemma map: RISCH-111 (L4–L7).
+
+**No new semantic control.** The lead's option 2 (a cheaper semantic control) was to be taken only
+if K4's bridge lemmas made it cheap. K4's lemmas are local (stated on `expND`'s, `ldAlpha0`'s and
+`ppB`'s outputs, not on a run), so they give no cheaper route to the run-level control; not
+attempted.
+
+**Checks run** (in `~/scratch/wt-qlog`, branch `qlog-k4` = `k3-lib` plus K4):
+- `lake build Risch`: green. `#print axioms` of the four: the standard three.
+- `lake env lean Test/Adr7Statements.lean`: no errors; `/usr/bin/time -v`: 2.2 s, 3.2 GB peak.
+- `python3 scripts/test_adr7_statements.py`: "Adr7Statements negative control passed (3 positive,
+  31 negative controls, each failing at its intended lines; location check self-test)".
+- `python3 scripts/check_lemma_map.py`: passed (168 proved rows). `scripts/check_axioms.sh`: passed
+  (6498 declarations). `python3 scripts/check_imports.py`: passed (241 files).
 
 ### Reach of each site (K0b, K0c), and unreachability
 
