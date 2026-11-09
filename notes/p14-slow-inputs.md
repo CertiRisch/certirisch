@@ -124,3 +124,9 @@ itself; the innermost frames are a GMP big-integer allocation (`lean_nat_big_sub
 The likely fix is to compute the power by repeated squaring, or to avoid forming the power
 altogether (the test needs only `z₁′/z₁ = Σ m·g′/g`). **Not fixed:** that is a separate P14
 decision. Only A0-0 was backtraced. That the other seven crash in the same place is not checked.
+
+**A second site (2026-11-08, after ADR 0007's option 2).** `elemForm0` (`Risch/Exp/ElemForm0.lean:82`)
+forms `z = ∏ fac(n)^n.num` the same way. On `Test/ElemForm0Cex.lean`'s input
+(`α = 1 + 1/x + (1+P)/(x−1)`), the full run used to hang in the complete root search (factoring
+`P`). With the complete fast finder it now reaches this product and overflows the stack after
+about 6 s (`lake env lean`; not backtraced). Not fixed: part of the same P14 decision.
