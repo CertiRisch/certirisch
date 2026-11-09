@@ -22,6 +22,10 @@ whose statement is the signed-off `NthRootComplete`), copied from ADR 0007 Appen
 2026-11-08, with its three amendments), each proved by the repository lemma of the same name in
 `Risch/Rational/FastRoots.lean`, `Risch/Rational/HenselRoots.lean` or (`fastRationalRoots_one`)
 `Risch/Exp/Spec/BaseLevelSpec.lean`, with the same comparisons.
+
+**Conjecture K1** (section `K1`): K1-D1, K1-D2 (by `Iff.rfl` against their signed-off bodies), K1's
+sanity tests, K1-L1–L3 and K1-S1–S3 (Appendix H, provenance part signed off 2026-11-08), each
+proved by the repository lemma of the same name in `Risch/QLog/`, with the same comparisons.
 -/
 
 universe u
@@ -361,6 +365,145 @@ example : type_of% @symRes_eq = type_of% @_root_.Risch.Poly.O2.symRes_eq := rfl
 #same_binders symRes_eq _root_.Risch.Poly.O2.symRes_eq
 
 end O2
+
+/-! ## Conjecture K1: ℚ-log form (ADR 0007 Appendix H, provenance part signed off 2026-11-08)
+
+K1-D1 and K1-D2 (unfolded to their signed-off bodies by `Iff.rfl`), K1's sanity tests, K1-L1–L3
+and K1-S1–S3, copied from Appendix H (the K3 subsection records their proofs), each proved by the
+repository lemma of the same name in `Risch/QLog/`, with the same comparisons. -/
+
+section K1
+
+open Risch.QLog
+
+-- K1-D1 `IsQLogForm`: unfolds to the signed-off body
+example {k : Type*} [Field k] [Differential k] (α : k) : IsQLogForm α ↔
+    ∃ (c : k) (hs : List (ℚ × k)), (∀ p ∈ hs, p.2 ≠ 0) ∧
+      α = c′ + (hs.map fun p => (p.1 : k) * (p.2′ / p.2)).sum := Iff.rfl
+
+-- K1-D2 `PLDQ.QLog`: unfolds to the signed-off body
+example {n : ℕ} {T : Tower n} (q : PLDQ T) : q.QLog ↔
+    (letI : Differential (Lvl q.j) := ⟨(T.prefix q.j (by have := q.hj; omega)).D⟩
+     IsQLogForm q.α) := Iff.rfl
+
+-- sanity: qlog_deriv, text of Appendix H
+theorem qlog_deriv {k : Type*} [Field k] [Differential k] (c : k) : IsQLogForm c′ :=
+  (_root_.Risch.QLog.qlog_deriv c)
+
+example : type_of% @qlog_deriv.{u} = type_of% @_root_.Risch.QLog.qlog_deriv.{u} := rfl
+#same_binders qlog_deriv _root_.Risch.QLog.qlog_deriv
+
+-- sanity: qlog_logDeriv, text of Appendix H
+theorem qlog_logDeriv {k : Type*} [Field k] [Differential k] (q : ℚ) (h : k) (hh : h ≠ 0) :
+    IsQLogForm ((q : k) * (h′ / h)) :=
+  (_root_.Risch.QLog.qlog_logDeriv q h hh)
+
+example : type_of% @qlog_logDeriv.{u} = type_of% @_root_.Risch.QLog.qlog_logDeriv.{u} := rfl
+#same_binders qlog_logDeriv _root_.Risch.QLog.qlog_logDeriv
+
+-- sanity: qlog_zero_derivation, text of Appendix H
+theorem qlog_zero_derivation (a : ℚ) (ha : a ≠ 0) :
+    letI : Differential ℚ := ⟨0⟩
+    ¬ IsQLogForm a :=
+  (_root_.Risch.QLog.qlog_zero_derivation a ha)
+
+example : type_of% @qlog_zero_derivation = type_of% @_root_.Risch.QLog.qlog_zero_derivation := rfl
+#same_binders qlog_zero_derivation _root_.Risch.QLog.qlog_zero_derivation
+
+-- sanity: qlog_inv_x, text of Appendix H
+theorem qlog_inv_x :
+    letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+    IsQLogForm (1 / Lvl.x 0) :=
+  (_root_.Risch.QLog.qlog_inv_x)
+
+example : type_of% @qlog_inv_x = type_of% @_root_.Risch.QLog.qlog_inv_x := rfl
+#same_binders qlog_inv_x _root_.Risch.QLog.qlog_inv_x
+
+-- sanity: not_qlog_irrational, text of Appendix H
+theorem not_qlog_irrational :
+    letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+    ¬ IsQLogForm (1 / (Lvl.x 0 ^ 2 - 2)) :=
+  (_root_.Risch.QLog.not_qlog_irrational)
+
+example : type_of% @not_qlog_irrational = type_of% @_root_.Risch.QLog.not_qlog_irrational := rfl
+#same_binders not_qlog_irrational _root_.Risch.QLog.not_qlog_irrational
+
+section Local
+
+variable {n : ℕ} (T' : Tower n) (b0 : Lvl n)
+
+-- K1-L1 rdeExp_qlog_specialDenom: text of Appendix H
+theorem rdeExp_qlog_specialDenom (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (orc : ElemOracleFam) (rdeBelow : Lvl n → Lvl n → RdeOutX T')
+    (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T')) (f g : Lvl (n + 1))
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : rdeExp T' b0 (orc T') rdeBelow derivBelow f g = .undecided qs) :
+    ∀ q ∈ qs, q.j = n → q.site = .specialDenom → q.QLog :=
+  (_root_.Risch.QLog.rdeExp_qlog_specialDenom T' b0 hreg orc rdeBelow derivBelow f g hf qs h)
+
+example : type_of% @rdeExp_qlog_specialDenom = type_of% @_root_.Risch.QLog.rdeExp_qlog_specialDenom := rfl
+#same_binders rdeExp_qlog_specialDenom _root_.Risch.QLog.rdeExp_qlog_specialDenom
+
+-- K1-L2 rdeExp_qlog_degreeBound: text of Appendix H
+theorem rdeExp_qlog_degreeBound (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (orc : ElemOracleFam) (rdeBelow : Lvl n → Lvl n → RdeOutX T')
+    (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T')) (f g : Lvl (n + 1))
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : rdeExp T' b0 (orc T') rdeBelow derivBelow f g = .undecided qs) :
+    ∀ q ∈ qs, q.j = n → q.site = .degreeBound → q.QLog :=
+  (_root_.Risch.QLog.rdeExp_qlog_degreeBound T' b0 hreg orc rdeBelow derivBelow f g hf qs h)
+
+example : type_of% @rdeExp_qlog_degreeBound = type_of% @_root_.Risch.QLog.rdeExp_qlog_degreeBound := rfl
+#same_binders rdeExp_qlog_degreeBound _root_.Risch.QLog.rdeExp_qlog_degreeBound
+
+-- K1-L3 rdeExp_qlog_cancel: text of Appendix H
+theorem rdeExp_qlog_cancel (hreg : IsRegularTower (T'.snoc (.exp b0)))
+    (orc : ElemOracleFam) (rdeBelow : Lvl n → Lvl n → RdeOutX T')
+    (derivBelow : Lvl n → Ans3 (Lvl n) (PLDQ T')) (f g : Lvl (n + 1))
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (qs : List (PLDQ (T'.snoc (.exp b0))))
+    (h : rdeExp T' b0 (orc T') rdeBelow derivBelow f g = .undecided qs) :
+    ∀ q ∈ qs, q.j = n → q.site = .cancel → q.QLog :=
+  (_root_.Risch.QLog.rdeExp_qlog_cancel T' b0 hreg orc rdeBelow derivBelow f g hf qs h)
+
+example : type_of% @rdeExp_qlog_cancel = type_of% @_root_.Risch.QLog.rdeExp_qlog_cancel := rfl
+#same_binders rdeExp_qlog_cancel _root_.Risch.QLog.rdeExp_qlog_cancel
+
+end Local
+
+section Run
+
+variable (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+  (qs : List (PLDQ T)) (h : runUW orc T f = .undecided qs)
+
+include hreg h
+
+-- K1-S1 runUW_qlog_specialDenom: text of Appendix H
+theorem runUW_qlog_specialDenom : ∀ q ∈ qs, q.site = .specialDenom → q.QLog :=
+  (_root_.Risch.QLog.runUW_qlog_specialDenom orc T hreg f qs h)
+
+example : type_of% @runUW_qlog_specialDenom = type_of% @_root_.Risch.QLog.runUW_qlog_specialDenom := rfl
+#same_binders runUW_qlog_specialDenom _root_.Risch.QLog.runUW_qlog_specialDenom
+
+-- K1-S2 runUW_qlog_degreeBound: text of Appendix H
+theorem runUW_qlog_degreeBound : ∀ q ∈ qs, q.site = .degreeBound → q.QLog :=
+  (_root_.Risch.QLog.runUW_qlog_degreeBound orc T hreg f qs h)
+
+example : type_of% @runUW_qlog_degreeBound = type_of% @_root_.Risch.QLog.runUW_qlog_degreeBound := rfl
+#same_binders runUW_qlog_degreeBound _root_.Risch.QLog.runUW_qlog_degreeBound
+
+-- K1-S3 runUW_qlog_cancel: text of Appendix H
+theorem runUW_qlog_cancel : ∀ q ∈ qs, q.site = .cancel → q.QLog :=
+  (_root_.Risch.QLog.runUW_qlog_cancel orc T hreg f qs h)
+
+example : type_of% @runUW_qlog_cancel = type_of% @_root_.Risch.QLog.runUW_qlog_cancel := rfl
+#same_binders runUW_qlog_cancel _root_.Risch.QLog.runUW_qlog_cancel
+
+end Run
+
+end K1
 
 /-! ## The headlines (H-B1–H-B13) and the helpers, on `risch` (stages P2, P3)
 
