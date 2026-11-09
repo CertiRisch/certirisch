@@ -7,6 +7,11 @@ classify examples for notes/research/tower-construction-scope.md.
 
 Usage: ~/venvs/risch/bin/python -I notes/research/tower-construction-proto.py          (examples)
        ~/venvs/risch/bin/python -I notes/research/tower-construction-proto.py --corpus FILE
+Options (ADR 0008, 2026-11-08): --adr8 builds as ADR 0008 proposes: no rescaling (a needed
+rescale is reported as an exp(b)/exp(b/m) pair) and the base-generator-first visiting order
+(exp subterms whose arguments differ by a rational factor, reading inner exp and log subterms
+as free variables, are visited smallest factor first).
+--adr8 --no-base-first: the same without the base-first order (its negative control).
 """
 import json
 import sys
@@ -14,7 +19,8 @@ from math import gcd
 from pathlib import Path
 
 from sympy import (Add, Integer, Mul, Pow, Rational, Symbol, cancel, exp, fraction, log,
-                   lcm, linsolve, Function, nsimplify, Poly, symbols, sympify, together, E)
+                   lcm, linsolve, Function, nsimplify, Poly, symbols, sympify, together, E,
+                   preorder_traversal)
 
 x = Symbol("x")
 
@@ -29,6 +35,8 @@ class Report(Exception):
 
 
 class Builder:
+    rescale = True    # ADR 0008 (--adr8): False, a needed rescale is reported as a pair
+
     def __init__(self):
         self.gens = []    # (symbol, kind, arg) ; arg is in x and earlier gens
         self.memo = {}    # syntactic subterm -> value (expression in x and gens)
@@ -111,6 +119,10 @@ class Builder:
         if not kappa.is_Rational:
             raise Report(f"internal: kappa {kappa} not rational at {e}")
         rhs = Add(*[r[j] * self.theta(j) for j in range(len(r))])
+        if kappa == 1 and N > 1 and not self.rescale:
+            # ADR 0008: log rewrites need N = 1 (with N >= 2 the sign of the root is lost)
+            raise Report(f"logPair: log({e.args[0]})^{N} = "
+                         f"{Mul(*[self.rad(j) ** k[j] for j in range(len(k))])}")
         if kappa == 1:
             return rhs
         raise Report(f"newConstant: log {e.args[0]} = {rhs} + log({kappa})/{N}"
@@ -136,7 +148,19 @@ class Builder:
                          f"{Mul(*[self.rad(j) ** k[j] for j in range(len(k))])}")
         resc = {j: N // gcd(N, k[j]) for j in range(len(k))
                 if self.gens[j][1] == "exp" and k[j] % N}
+        if not self.rescale:
+            j = min(resc)
+            raise Pair(e, f"pair: exp({e.args[0]})^{N} = "
+                       f"{Mul(*[self.rad(jj) ** k[jj] for jj in range(len(k))])}"
+                       f" (needs exp({self.gens[j][2]}) rescaled by {resc[j]})")
         raise Rescale(resc, self)
+
+
+class Pair(Exception):
+    """ADR 0008: a rescale would be needed; the builder reorders or reports the pair."""
+    def __init__(self, sub, msg):
+        super().__init__(msg)
+        self.sub = sub
 
 
 class Rescale(Exception):
@@ -162,15 +186,84 @@ def desugar(e):
     return e.func(*args, evaluate=False)
 
 
-def build(f, fuel=6):
-    """Restart with exp(b_j) written as exp(b_j/m)^m (law E(a) = E(a/m)^m) on a rescale."""
+def exp_log_subterms(e, acc):
+    """The exp and log subterms of e, in post-order (children first), without repeats."""
+    for a in e.args:
+        exp_log_subterms(a, acc)
+    if e.func in (exp, Ex, log) and e not in acc:
+        acc.append(e)
+    return acc
+
+
+def base_first(f):
+    """ADR 0008's visiting order (untrusted), base generator first. Each exp argument is read
+    with its exp and log subterms as free variables (`free`); exp subterms whose free arguments
+    differ by a rational factor form a group, and the one with the smallest absolute factor is
+    visited first. ADR 0008 v2 (review L-5): log subterms whose free arguments satisfy
+    v^b = kappa * u^a (kappa rational, 1 <= a, b <= 4) form a group too, with factor a/b, as in the
+    Lean draft's `powRatio`, and only within one signature (the same free variables), as its
+    `logSig`. Returns the subterms to visit before f: the bases, in post-order."""
+    subs = exp_log_subterms(f, [])
+    free = {s: Symbol(f"z{i}") for i, s in enumerate(subs)}
+    exps = [s for s in subs if s.func in (exp, Ex)]
+    groups = []    # [(head's free argument, [(factor, subterm)])]
+    for s in exps:
+        a = cancel(s.args[0].xreplace(free))
+        for head, g in groups:
+            c = cancel(a / head) if head != 0 else None
+            if c is not None and c.is_Rational and c != 0:
+                g.append((abs(c), s))
+                break
+        else:
+            groups.append((a, [(Integer(1), s)]))
+    bases = [min(g, key=lambda cs: cs[0])[1] for _, g in groups if len(g) > 1]
+    if not LOG_GROUPS:
+        return bases
+    lgroups = []
+    for s in [s for s in subs if s.func == log]:
+        u = cancel(s.args[0].xreplace(free))
+        for head, g in lgroups:
+            r = pow_ratio(head, u) if head.free_symbols - {x} == u.free_symbols - {x} else None
+            if r is not None:
+                g.append((r, s))
+                break
+        else:
+            lgroups.append((u, [(Integer(1), s)]))
+    bases += [min(g, key=lambda cs: cs[0])[1] for _, g in lgroups if len(g) > 1]
+    return sorted(bases, key=subs.index)
+
+
+def pow_ratio(h, v):
+    """a/b with v^b = kappa * h^a, kappa rational, 1 <= a, b <= 4 (b outer, a inner), or None."""
+    if h == 0 or v == 0:
+        return None
+    for b in range(1, 5):
+        for a in range(1, 5):
+            if cancel(v ** b / h ** a).is_Rational:
+                return Rational(a, b)
+    return None
+
+
+LOG_GROUPS = "--no-log-groups" not in sys.argv  # v1's order for logs (control)
+
+
+BASE_FIRST = "--no-base-first" not in sys.argv  # negative control: --adr8 --no-base-first
+
+
+def build(f, fuel=6, adr8=False):
+    """Restart with exp(b_j) written as exp(b_j/m)^m (law E(a) = E(a/m)^m) on a rescale.
+    adr8: no rescale (a pair report instead), and the base-first order."""
     f = desugar(sympify(f, locals={"x": x}, evaluate=False))
     for _ in range(fuel):
         B = Builder()
+        B.rescale = not adr8
         try:
+            if adr8 and BASE_FIRST:
+                for s in base_first(f):
+                    B.value(s)
             v = B.value(f)
             return ("ok", [(str(t), k, str(a)) for t, k, a in B.gens], str(v))
-        except Report as rep:
+        except (Report, Pair) as rep:
             return ("report", str(rep))
         except Rescale as rs:
             # find the syntactic exp subterms whose value is the rescaled generator
@@ -214,10 +307,30 @@ EXAMPLES = [
     ("algebraic: x^(1/3) e^x", "exp(log(x)/3)*exp(x)", "report"),
     ("x under the obligation x > 0 (else |x|): exp(log(x^2)/2)", "exp(log(x**2)/2)", "ok"),
     ("undefined: log(x - x)", "log(x-x+0*x)", "report"),
+    # ADR 0008 (--adr8): base-first order; e^x after e^(2x) needs no rescale
+    ("order: e^(2x) before e^x (rescale unless base-first)", "exp(2*x)+exp(x)", "ok"),
+    ("order: e^(2x+2) before e^(x+1)", "exp(2*x+2)+exp(x+1)", "ok"),
+    ("pair: e^(3x)/(e^(2x)+1), base e^x not a subterm", "exp(3*x)/(exp(2*x)+1)", "ok"),
+    # ADR 0008: the sign of a log root. Defined in no exp/log structure (Lg(-(x+1)) = Lg(x+1)
+    # would force -(x+1) = x+1), yet the N >= 2 log rewrite builds it; --adr8 reports logPair
+    ("sign: log((x+1)^2), log(x+1), log(-(x+1))", "log(x**2+2*x+1)+log(x+1)+log(-x-1)", "ok"),
 ]
 
 
+# ADR 0008 (--adr8) expectations where they differ: no rescaling (a pair report), except where
+# the base-first order makes the rescale unnecessary (e^(x/2) is visited before e^x).
+ADR8_WANT = {
+    "sign: log((x+1)^2), log(x+1), log(-(x+1))": "report",
+    "rescale: e^((x+x^2)/2) over e^x, e^(x^2)": "report",
+    "pair: e^(3x)/(e^(2x)+1), base e^x not a subterm": "report",
+}
+
+# --adr8 --no-log-groups (ADR 0008 v1's order for logs): the log rewrite with r = 1/2 is a pair.
+ADR8_V1_LOGS = {"rewrite (rational r): log(x+1) over log(x^2+2x+1)": "report"}
+
+
 def main():
+    adr8 = "--adr8" in sys.argv
     if "--corpus" in sys.argv:
         ex = json.loads(Path(sys.argv[-1]).read_text())
         import signal
@@ -228,7 +341,7 @@ def main():
         for e in ex:
             signal.alarm(20)
             try:
-                res = build(e["f_sympy"])
+                res = build(e["f_sympy"], adr8=adr8)
             except TimeoutError:
                 res = ("timeout",)
             except Exception as err:  # noqa: BLE001
@@ -238,7 +351,11 @@ def main():
         return
     bad = 0
     for label, f, want in EXAMPLES:
-        res = build(f)
+        res = build(f, adr8=adr8)
+        if adr8 and label in ADR8_WANT:
+            want = ADR8_WANT[label]
+        if adr8 and not LOG_GROUPS and label in ADR8_V1_LOGS:
+            want = ADR8_V1_LOGS[label]
         ok = res[0] == want
         bad += not ok
         print(("ok  " if ok else "FAIL"), label, "->", res)
