@@ -19,7 +19,7 @@ change in this ADR; the build starts with S1.
 ## Build log
 
 - **S1 (2026-11-08): done**, branch `g0q-s1`. `Risch/G0/Scaled.lean` (253 lines: D7 as signed
-  off, about 60 of them; the tower transport; G2) and `Test/G0Scaled.lean` (59 lines). Estimate
+  off, about 60 of them; the tower transport; G2) and `Test/G0Scaled.lean` (58 lines). Estimate
   200–600 lines, timebox 2 days: well inside both. T1 did not fire: nothing under
   `Risch/DifferentialAlgebra/` changed.
   - **D7** is the signed-off text, verbatim from Appendix A.
