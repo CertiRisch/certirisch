@@ -1,9 +1,11 @@
 # ADR 0008: tower construction, from an exp/log expression to a regular tower
 
 **Date:** 2026-11-08 (v1, v2); 2026-11-09 (v3, sign-off)
-**Status:** **signed off by the lead, 2026-11-09, with one item awaiting confirmation** (the
-`κ = −1` rule; "Sign-off record" below). v3 answers the re-review
-(`notes/reviews/2026-11-09-adr8-v2.md`; "Changes in v3"). The build starts with the S3 timebox.
+**Status:** **signed off by the lead, 2026-11-09**, in full: the `κ = −1` rule was confirmed
+the same day ("Sign-off record" below). v3 answers the re-review
+(`notes/reviews/2026-11-09-adr8-v2.md`; "Changes in v3"). S3 is done and approved (merge
+`6e2ec91`); the build continues with S1, S2, S4, S5 in this order, each merged through
+`scripts/ci_local/gate_merge.sh` (lead, 2026-11-09).
 - **v2 answers the review of v1** (`notes/reviews/2026-11-08-adr8.md`: H-1, M-1 to M-4, L-1 to
   L-6, the S3 proofs). What changed, finding by finding: "Changes in v2" below. v1 was `5bc7bd4`.
 - **The Lean draft:** `~/scratch/adr8/Draft.lean` (Appendix A, verbatim). It compiles against
@@ -66,8 +68,8 @@
 
 The lead's brief of 2026-11-09, after the re-review: fix M-1, M-2, L-1 to L-4, N-1 to N-3, then
 record sign-off of the following. **Signed off:**
-- **Definitions D1–D8** (Appendix A, v3), **with M-1's `checkReport` rule** (see the one
-  exception below).
+- **Definitions D1–D8** (Appendix A, v3), **with M-1's `checkReport` rule** (the `κ`
+  rule below, confirmed).
 - **The provenance bodies** `visitOrder`, `decide`, `build` (re-review M-2; as P11b's `coreG` and
   the others were, 2026-11-05). Their correctness is **not** needed for soundness: every
   certificate the checker accepts gives a true answer (`repOf_sound`, `report_sound`,
@@ -83,15 +85,15 @@ record sign-off of the following. **Signed off:**
 - **The stages, with their timeboxes and stop triggers** ("Stages, stop triggers": T0–T7, with
   T2b new in v3).
 
-**Awaiting the lead's confirmation (not signed off): the `κ` in M-1's rule.** The brief asked for
-"`undefined` whenever `κ < 0` and `N = 1`" (the re-review's recommendation). **That rule is
-false for `κ ≠ −1`.** `logNegTwo_defined` (proved, standard axioms) gives an exp/log structure on
-`ℚ(x)` with `X′ = 1` in which `log(−2)` is defined (`A = ℤ`, as constants, and `E n = (−2)ⁿ`).
-So `report_undefined` extended to `κ = −2` would be a false statement. v3 implements what the
-re-review's proof supports: **`κ = −1`, any `N`** (`uᴺ` and `∏ρᵏ` are in `P`, so `−1` would
-be too, against `neg_one_not_mem_P`). Other `κ < 0` stay `logConst`. Until the lead confirms, the
-`checkReport` line `if κ = -1 then .undefined else .logConst` is the one unsigned piece of D5; no
-stage before S2 depends on it.
+**The `κ` in M-1's rule: confirmed and signed off (lead, 2026-11-09, after the sign-off
+above).** The rule is **`κ = −1`, any `N`**: `checkReport` gives a `logConst` claim with `κ = −1`
+the kind `undefined` (`if κ = -1 then .undefined else .logConst`), and `report_undefined` covers
+it. It replaces the brief's "`κ < 0` and `N = 1`" (the re-review's recommendation), **which was
+false for `κ ≠ −1`**: `logNegTwo_defined` (proved, standard axioms) gives an exp/log structure
+on `ℚ(x)` with `X′ = 1` in which `log(−2)` is defined (`negTwo`: `A = ℤ`, as constants, and
+`E n = (−2)ⁿ`), so `report_undefined` extended to `κ = −2` would be a false statement. The
+re-review's proof supports exactly `κ = −1` (`uᴺ` and `∏ρᵏ` are in `P`, so `−1` would be too,
+against `neg_one_not_mem_P`). Other `κ < 0` stay `logConst`. With this, all of D5 is signed off.
 
 ## Changes in v3 (the re-review)
 
@@ -565,8 +567,8 @@ cited position as a witness (the re-review agrees, item 2); E2E's hypotheses wit
 totality as stated (the re-review gives a proof route from existing lemmas, item 1, so the
 fallback is not needed).
 
-**Open: one question.** Confirm the `κ = −1` rule (any `N`) in place of the brief's "`κ < 0` and
-`N = 1`", which is false for `κ ≠ −1` (`logNegTwo_defined`; "Sign-off record").
+**The `κ = −1` question** is settled too (lead, 2026-11-09; "Sign-off record"). No open
+questions.
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v3
 
