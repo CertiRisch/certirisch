@@ -136,7 +136,70 @@ change in this ADR; the build starts with S1.
     - `Test/G0Checks.lean`, `G0Scaled`, `G0Param`, `G0Source`, `G0Answer`: pass.
 - **Merges (lead, 2026-11-09):** each merge waits until conj's option 2 (`origin/o2-hensel`) has
   landed on `main`. At S2b's end it had not, so S2b and S4 continue on one branch.
-- **Next:** S3, S5.
+- **S3 (2026-11-09): done**, same branch. Estimate Python 400–1,000 lines, timebox 3 days: 651
+  lines (`scripts/g0q_frontend.py`) and 186 of tests, in under a day.
+  - **Unevaluated input (lead, 2026-11-09).** The front end parses the user's text with
+    `evaluate=False`. Rule 1 applies to that tree, and it is the cross-check's reference,
+    evaluated node by node with mpmath (principal branches, 40 digits). Before this, SymPy's
+    construction-time rewriting decided two test inputs: `(2x)^(1/3)` (split into
+    `2^(1/3)·x^(1/3)`, so refused as two radicands) and `√x·x^(1/3)` (merged into `x^(5/6)`, so
+    accepted). Now `(2x)^(1/3)` is one radical as written and translates (`y³ = 2x`), and
+    `√x·x^(1/3)` is refused for two indices. Both stay as tests. SymPy's rewriting is recorded
+    in the residual-risk table.
+  - **Rule 1**, on the unevaluated tree: every radical subterm is a power with a constant,
+    non-integer rational exponent. Bases must be structurally equal, with one index, and the
+    radicand a rational function of `x`. Anything else (exp/log in a radicand, `2^x`, `sin`) is
+    refused with a reason.
+  - **Rule 2:** each exp/log subterm is a step. Its stored argument is its source argument
+    written in `t` (SymPy's `cancel` only), and the stored integrand is likewise the source
+    integrand in `t`.
+  - **Parametrization:**
+    - `n = 2`: the squarefree part of `p·q` (`a = p/q`) has degree 1, or degree 2 with a
+      rational point (at ∞ if the leading coefficient is a square, else by a search over small
+      rationals);
+    - `n ≥ 3`: `a = c·sⁿ·u^r` with `u` linear or a ratio of linears, and `gcd(r, n) = 1`.
+
+    Each result passes a Python mirror of `checkParam` before emission; Lean checks again.
+  - **Rule 3:** seeded random points, 4 on `x > 0`, 4 on `x < 0`, 4 complex. At least 8 must be
+    usable. The integrand and each step argument are compared with the input.
+  - **`scripts/test_g0q_frontend.py`: 56 checks, 0 failures.**
+    - **Honest controls:** the 24 entries and six synthetic inputs.
+    - **Refusals:** seven by rule 1, six by the parametrization.
+    - **Appendix B's documented limits, all refused by the cross-check:** the `√(x³)` merge and
+      the two-radicand merge (both signs each), the source-side dropped factor, and the
+      source-side `log x = 3 log y` rewrite. Honest counterparts pass.
+    - **A rewrite of the input** (`√(x³) ↦ x·√x`, SymPy's rewrite under `x > 0`) is refused
+      against the input as written.
+  - **Lean-level controls** are in `Test/G0Corpus.lean` (S5): a corrupted certificate (`Y`
+    negated, `X` shifted) gives `certificateRejected`; R-log-468 with the stored step rewritten
+    from `log(t³)` to `log t` gives `sourceMismatch`.
+  - **Not in CI:** the Python tests need the SymPy venv. Adding them to CI would be a CI change,
+    which needs sign-off. They are run by hand, like `make_expcorpus.py`'s self-test.
+- **S5 (2026-11-09): done**, same branch. Timebox 2 days: under a day.
+  - **The run.** `scripts/run_g0qcorpus.py --rubi ~/scratch/exit/rubi --write-test` runs the front
+    end on all 124 entries of `corpus/explog_excluded.json`:
+    - **24 translated**, exactly the signed-off 24;
+    - **100 refused**, with reasons: 45 have no radical, 46 a radicand with exp or log, 6 two
+      radicands, and 3 `2^x`, `10^x` or `sin`.
+
+    The 24 ran through `rischG0With` in one Lean file in 39 s, with the front end's certificates
+    as the producer.
+  - **T4 did not fire.** Every answer equals its signed-off expected answer: 22 `integral`, and
+    `notElementary` for R-log-225 and R-log-524. With `--rubi`, the expectations recomputed from
+    Rubi's antiderivatives (`rubi_expected`) equal the table. The runner stops before writing on
+    any difference, `unknown`, refusal of an expected entry, or translated entry outside the
+    table.
+  - **Rule 14 notes.** The 24 entries move from "excluded" (no v1 answer) to an answer. None is a
+    flip between `integral` and `notElementary`, and v1's records (`corpus/explog*.json`) are
+    unchanged. The new records are `corpus/g0q_results.json` and `corpus/G0Q_RESULTS.md`.
+  - **Stand-ins (checklist item 6).** The four path tests with hand-supplied certificates
+    (R-exp-345, R-log-468, R-log-524, R-log-225) now also run with the front end's computed
+    certificate and stored problem, in `Test/G0Corpus.lean`, with the same answers.
+  - **`Test/G0Corpus.lean`** (generated; 283 lines): one `#guard` per entry on its expected
+    answer, plus S3's Lean-level controls. It compiles in about 40 s. Two mutants fail to
+    compile: R-log-225 expected `integral`, and the rewritten-step control expected `integral`.
+- **ADR 0009's stages are complete.** The recorded follow-ups stand: align `XYExpr` with ADR
+  0008's `Expr`, and the substitution lemma's own ADR.
 
 The text below is draft v3 as signed off.
 
@@ -490,6 +553,7 @@ entries, 79 with radicals), after the R-log-369 correction.
 | a wrong radicand `a` or index `n` (this fixes what `y` means) | — | the cross-check (`y` is evaluated as the principal `a^{1/n}`) |
 | a numerically invisible error (agreement at the sample points only) | — | random points in three regions; not a proof. Accepted as residual risk (lead, 2026-11-08) |
 | `coord` changes `unknown`'s cited questions | `t = y` versus `t = 2y` | accepted reading of rule 9c (Decision 1; G3b holds for every `coord`) |
+| **SymPy's automatic rewriting at construction** (added 2026-11-09, lead) | `(2x)^(1/3)` ↦ `2^(1/3)·x^(1/3)`; `√x·x^(1/3)` ↦ `x^(5/6)`; `√(x³)` ↦ `x·√x` when `x` is declared positive | the front end parses the input unevaluated (`evaluate=False`): rules 1 and 3 see it as written, and the cross-check's reference is the unevaluated tree. **Not covered:** rewriting done before the text reaches the front end. The corpus's `f_sympy` strings are such text: `make_expcorpus.py` printed them from SymPy objects evaluated while parsing Rubi's Mathematica, so for the corpus "as written" means SymPy's evaluated form |
 
 ## Stages, timeboxes, stop triggers
 
