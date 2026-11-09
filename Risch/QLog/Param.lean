@@ -139,28 +139,23 @@ theorem alphaSD_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ} (f : 
   simp only [φ, RingHom.id_apply, neg_div]
 
 set_option maxHeartbeats 2000000 in
-/-- **K1-L5. pDegreeBound** (P11b `bdStage`, p.229): `ExpBD.alphaDB` from `f` and the special
-denominator's bound `nS` (any integer; P11b passes `n0` or a checked `yes`). In the model
-`B/A = b/a + nS·η₀ = f − Dh/h + nS·Db₀`, of ℚ-log form, and `α = −lc B/lc A` is its value at `∞`
-(`lc_ratio_qlog`); any integer `nS` would do. -/
-theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ}
-    (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
-    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
-    (nS : ℤ) (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
+/-- **`expBD`'s entry ratio in the model** (`φ = id`): `B/A = b/a + nS·η₀ = f − Dh/h + nS·Db₀`, of
+ℚ-log form for every integer `nS`, and `A ≠ 0`. Used by K1-L5 and by the core's rounds (S4–S6). -/
+theorem expBD_ratio_qlog {m : ℕ} (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m)
+    (hF : expND T' b0 f g = some F)
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f) (nS : ℤ) :
     letI : Differential (Lvl n) := ⟨T'.D⟩
-    IsQLogForm α := by
+    letI : Differential (RatFunc (Lvl n)) := ⟨monomialDerivation (φk (C (T'.D b0) * X))⟩
+    pm (RingHom.id _) (expBD T' b0 F nS).A ≠ 0 ∧
+      IsQLogForm (φk (pm (RingHom.id _) (expBD T' b0 F nS).B) /
+        φk (pm (RingHom.id _) (expBD T' b0 F nS).A)) := by
   letI : Differential (Lvl n) := ⟨T'.D⟩
   obtain ⟨ha0, hh0, hFm, hba⟩ := expND_ratio T' b0 f g F hF hf
-  have hη := OracleSpec.not_radical_of_regular_exp T' b0 hreg
   set η₀ := T'.D b0
   set φ := RingHom.id (Lvl n)
   letI dR : Differential (RatFunc (Lvl n)) := ⟨monomialDerivation (φk (C η₀ * X))⟩
   obtain ⟨hA, hB, -, -, -⟩ := expBD_fields T' b0 F nS
   set E := expBD T' b0 F nS
-  unfold ExpBD.alphaDB at hα
-  split_ifs at hα with hask
-  cases hα
-  obtain ⟨hB0, hdeg⟩ := hask
   set N : ℕ := (max 0 (-(F.nb.getD 0))).toNat
   have hX : φk X ≠ 0 := RatFunc.algebraMap_ne_zero X_ne_zero
   have ha : pm φ F.a ≠ 0 := fun h0 => ha0 (by rw [h0, eval_zero])
@@ -202,6 +197,31 @@ theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ}
     have := (IsQLogForm.deriv (algebraMap (Lvl n) (RatFunc (Lvl n)) b0)).qsmul (nS : ℚ)
     rw [hc] at this
     exact this
+  exact ⟨hA0, hQ⟩
+
+set_option maxHeartbeats 2000000 in
+/-- **K1-L5. pDegreeBound** (P11b `bdStage`, p.229): `ExpBD.alphaDB` from `f` and the special
+denominator's bound `nS` (any integer; P11b passes `n0` or a checked `yes`). In the model
+`B/A = b/a + nS·η₀ = f − Dh/h + nS·Db₀`, of ℚ-log form, and `α = −lc B/lc A` is its value at `∞`
+(`lc_ratio_qlog`); any integer `nS` would do. -/
+theorem alphaDB_qlog (hreg : IsRegularTower (T'.snoc (.exp b0))) {m : ℕ}
+    (f : Lvl (n + 1)) (g : Fin m → Lvl (n + 1)) (F : ExpND n m) (hF : expND T' b0 f g = some F)
+    (hf : letI : Differential (Lvl (n + 1)) := ⟨(T'.snoc (.exp b0)).D⟩; IsQLogForm f)
+    (nS : ℤ) (α : Lvl n) (hα : (expBD T' b0 F nS).alphaDB = some α) :
+    letI : Differential (Lvl n) := ⟨T'.D⟩
+    IsQLogForm α := by
+  letI : Differential (Lvl n) := ⟨T'.D⟩
+  obtain ⟨ha0, hh0, hFm, hba⟩ := expND_ratio T' b0 f g F hF hf
+  have hη := OracleSpec.not_radical_of_regular_exp T' b0 hreg
+  set η₀ := T'.D b0
+  set φ := RingHom.id (Lvl n)
+  letI dR : Differential (RatFunc (Lvl n)) := ⟨monomialDerivation (φk (C η₀ * X))⟩
+  obtain ⟨hA0, hQ⟩ := expBD_ratio_qlog T' b0 f g F hF hf nS
+  set E := expBD T' b0 F nS
+  unfold ExpBD.alphaDB at hα
+  split_ifs at hα with hask
+  cases hα
+  obtain ⟨hB0, hdeg⟩ := hask
   have hd : (pm φ E.B).natDegree = (pm φ E.A).natDegree := by
     rw [natDegree_pm, natDegree_pm]
     unfold degZ at hdeg; rw [if_neg hB0] at hdeg; omega
