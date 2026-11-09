@@ -1,7 +1,23 @@
 # ADR 0009: G0-Q, genus-0 radicals by a checked rational parametrization
 
 **Date:** 2026-11-08
-**Status:** **draft v3, for the lead's sign-off. Nothing here is signed off.** No library change.
+**Status:** **Accepted: signed off by the lead, 2026-11-08, as at `7038316` (draft v3).** No library
+change in this ADR; the build starts with S1.
+- **Signed off:**
+  - definitions D1–D7, with v3's `checkSrc`, `XYExpr` without `genBound`, and the `Scaled`
+    instances with their explicit hypotheses;
+  - statements G1–G12 and G4a;
+  - the three refusal reasons;
+  - front-end rules 1–3 with the residual-risk table;
+  - the per-entry corpus expectations (T4);
+  - stages S1–S5 and S2b, with their timeboxes and stop triggers;
+  - the recorded follow-ups: align `XYExpr` with ADR 0008's `Expr` after both are signed off; the
+    substitution lemma gets its own ADR after S5.
+- **Build order (lead, 2026-11-08):** S1, then S2 (the main risk; report at its timebox or stop
+  trigger, whichever comes first). Each stage merges through the local-CI gate.
+
+The text below is draft v3 as signed off.
+
 - **Reviews:**
   - the author's self-review of v1, `notes/reviews/2026-11-08-adr9-self-review.md` (**not
     independent**), resolved in v2;
