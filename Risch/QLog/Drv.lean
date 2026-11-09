@@ -637,4 +637,122 @@ theorem drvs_qlog : ∀ {n : ℕ} (T : Tower n), IsRegularTower T → DrvQ orc T
 
 end Drivers
 
+/-! ## The run -/
+
+section RunAll
+
+set_option maxHeartbeats 4000000 in
+/-- **Every question `runUW` cites on a regular tower has ℚ-log form**, for every `f` and every
+oracle family (the P11a sites by K3's `runUW_ga`'s route, the P11b sites by `drvs_qlog`). -/
+theorem runUW_qlog_all (orc : ElemOracleFam) : ∀ {n : ℕ} (T : Tower n), IsRegularTower T →
+    ∀ (f : Lvl n) (qs : List (PLDQ T)), runUW orc T f = .undecided qs → ∀ q ∈ qs, q.QLog
+  | 0, .base, _, f, qs, h => absurd h (ofRunResG_NU _ _)
+  | _, .snoc T' (.log u hu), hreg, f, qs, h => by
+    have h' : (if T'.isLogB then ofRunResG (runX (T'.snoc (.log u hu)) f)
+        else stepLogW T' u hu (drvs orc T').li (runUW orc T') f) = .undecided qs := h
+    split_ifs at h' with hL
+    · exact absurd h' (ofRunResG_NU _ _)
+    let _ : Differential (Lvl _) := ⟨T'.D⟩
+    obtain ⟨v₀, logs, roots, p, -, qs₀, rfl, hip⟩ :=
+      stepLogW_undec_cases T' u hu (drvs orc T').li (runUW orc T') f qs h'
+    intro q hq
+    obtain ⟨q₀, hq₀, rfl⟩ := List.mem_map.mp hq
+    refine (qlog_lift _ q₀).mpr ?_
+    rcases hip with hip | ⟨a₀, acc, -, hd⟩
+    · obtain ⟨lc, hlc⟩ := ippLoop3_qs _ _ _ _ _ qs₀ hip
+      exact (drvs_qlog orc T' hreg.of_snoc).2.1 _ _ _ _ hlc q₀ hq₀
+    · exact runUW_qlog_all orc T' hreg.of_snoc a₀ qs₀ hd q₀ hq₀
+  | _, .snoc T' (.exp b0), hreg, f, qs, h => by
+    have h' : (if (T'.snoc (.exp b0)).isLogBelowExpB then runUcoreWith orc (T'.snoc (.exp b0)) f
+        else stepExpR T' b0 (rdeFromParam (drvs orc T').param) (runUW orc T') f) =
+          .undecided qs := h
+    split_ifs at h' with hL
+    · exact fun q hq => runUcoreWith_qlog orc _ hreg f qs h' q hq
+    letI : Differential (Lvl _) := ⟨T'.D⟩
+    have hrc : ∀ (g g' : Lvl _) qsi, IsQLogForm g →
+        rdeFromParam (drvs orc T').param g g' = .undecided qsi → ∀ q ∈ qsi, q.QLog := by
+      intro g g' qsi hg hqsi
+      obtain ⟨-, a, ha⟩ := rdeFromParam_qs _ g g' qsi hqsi
+      exact (drvs_qlog orc T' hreg.of_snoc).1 _ _ _ _ _ hg ha
+    unfold stepExpR at h'
+    simp only at h'
+    split at h'
+    · cases h'
+    · cases h'
+    rename_i v₀ logs roots s a _
+    have hflat : ∀ q ∈ ((s.sort (· ≤ ·)).map (fun (i : ℤ) =>
+        (i, rdeFromParam (drvs orc T').param (((i : ℤ) : Lvl _) * T'.D b0) (a i)))).flatMap
+          (fun r => match r.2 with | .undecided qs => qs.map (PLDQ.lift (.exp b0)) | _ => []),
+        q.QLog := by
+      intro q hq
+      obtain ⟨r, hr, hqr⟩ := List.mem_flatMap.mp hq
+      obtain ⟨i, -, rfl⟩ := List.mem_map.mp hr
+      revert hqr
+      generalize hro : rdeFromParam (drvs orc T').param (((i : ℤ) : Lvl _) * T'.D b0) (a i) = o
+      cases o with
+      | undecided qsi =>
+        intro hqr
+        obtain ⟨q₀, hq₀, rfl⟩ := List.mem_map.mp hqr
+        refine (qlog_lift _ q₀).mpr (hrc _ _ qsi ?_ hro q₀ hq₀)
+        have hi := (IsQLogForm.deriv b0).qsmul (i : ℚ)
+        rw [Rat.cast_intCast] at hi
+        exact hi
+      | _ => intro hqr; cases hqr
+    split at h'
+    · cases h'
+    cases hd : runUW orc T' (a 0) with
+    | internalError => rw [hd] at h'; cases h'
+    | notYetImplemented => rw [hd] at h'; cases h'
+    | no => rw [hd] at h'; cases h'
+    | undecided qd =>
+      rw [hd] at h'
+      simp only at h'
+      split_ifs at h'
+      cases h'
+      intro q hq
+      rcases List.mem_append.mp hq with hq | hq
+      · exact hflat q hq
+      · obtain ⟨q₀, hq₀, rfl⟩ := List.mem_map.mp hq
+        exact (qlog_lift _ q₀).mpr (runUW_qlog_all orc T' hreg.of_snoc (a 0) qd hd q₀ hq₀)
+    | int v' logs' roots' =>
+      rw [hd] at h'
+      simp only at h'
+      split_ifs at h'
+      cases h'
+      exact hflat
+
+end RunAll
+
+/-! ## K1-S4–S6 and K1-S, the signed-off texts -/
+
+section Run
+
+variable (orc : ElemOracleFam) {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+  (qs : List (PLDQ T)) (h : runUW orc T f = .undecided qs)
+
+include hreg h
+
+/-- **K1-S4.** -/
+theorem runUW_qlog_pSpecialDenom : ∀ q ∈ qs, q.site = .pSpecialDenom → q.QLog :=
+  fun q hq _ => runUW_qlog_all orc T hreg f qs h q hq
+/-- **K1-S5.** -/
+theorem runUW_qlog_pDegreeBound : ∀ q ∈ qs, q.site = .pDegreeBound → q.QLog :=
+  fun q hq _ => runUW_qlog_all orc T hreg f qs h q hq
+/-- **K1-S6.** -/
+theorem runUW_qlog_logDeriv : ∀ q ∈ qs, q.site = .logDeriv → q.QLog :=
+  fun q hq _ => runUW_qlog_all orc T hreg f qs h q hq
+
+/-- **K1-S.** All sites (proved from K1-S1..S6: `Site` has exactly these six constructors). -/
+theorem runUW_qlog : ∀ q ∈ qs, q.QLog := by
+  intro q hq
+  cases hs : q.site
+  · exact runUW_qlog_specialDenom orc T hreg f qs h q hq hs
+  · exact runUW_qlog_degreeBound orc T hreg f qs h q hq hs
+  · exact runUW_qlog_cancel orc T hreg f qs h q hq hs
+  · exact runUW_qlog_pSpecialDenom orc T hreg f qs h q hq hs
+  · exact runUW_qlog_pDegreeBound orc T hreg f qs h q hq hs
+  · exact runUW_qlog_logDeriv orc T hreg f qs h q hq hs
+
+end Run
+
 end Risch.QLog
