@@ -16,7 +16,11 @@ CPUs and MemTotal; a limit below the reserve, or zero, still gives 1 job); `orde
 first, longest limit first); `missing_entries` (a stale entry is found; Test/Kernel/ is exempt only
 under `--no-kernel`), and the repository's own TIMED and BUDGET tables name only existing files; `sys_reserve_mb` (4 GB on
 a large machine; on the 8 GB runner small enough that the largest file, 5.3 GB, plus 1.5 GB for
-the system is not killed, and not zero); and ci.yml's `Test files` step calls run_tests.py with
+the system is not killed, and not zero); the GitHub multiplier (`limit_factor`: 4 with
+GITHUB_ACTIONS=true, 1 unset or empty; `scale_limits` keeps None; a run with GITHUB_ACTIONS=true
+reports the repository's longest budget and longest timed limit times 4, a run without it reports nothing, and a
+`--budget` limit given on the command line still times out under GITHUB_ACTIONS: it is not
+scaled); and ci.yml's `Test files` step calls run_tests.py with
 `--jobs auto --no-kernel`.
 """
 
@@ -39,13 +43,14 @@ SAYS_ERROR = '#eval IO.println "an error in the output"\n'
 SLOW = "#eval IO.sleep 8000\n"
 
 
-def run(files, *extra):
+def run(files, *extra, env=None):
     r = subprocess.run([sys.executable, str(HERE / "run_tests.py"), "--jobs", "2", "--log",
                         str(WORK / "log.tsv"), "--only", *files, *extra],
                        cwd=ROOT, capture_output=True, text=True, timeout=600,
                        # a private lock (proclimit.gate_lock): these tiny runs must not wait for a
                        # gate; scripts/test_gate_lock.py tests the lock itself
-                       env={**os.environ, "CI_LOCAL_DIR": str(WORK / "lockdir")})
+                       env={**(os.environ if env is None else env),
+                            "CI_LOCAL_DIR": str(WORK / "lockdir")})
     return r.returncode, r.stdout + r.stderr
 
 
@@ -84,6 +89,28 @@ def main():
            [r"tests fail=0", r"budget +\S*Slow\.lean"], ["--budget", f"{slow}=60"])
     expect("negative: budget file over its limit (parallel phase)", [g1, slow, g2], 1,
            [r"FAIL .*Slow\.lean \(timeout", r"budget +\S*Slow\.lean"], ["--budget", f"{slow}=2"])
+
+    # the GitHub multiplier (lead, 2026-11-09)
+    for env, want in [({}, 1), ({"GITHUB_ACTIONS": ""}, 1), ({"GITHUB_ACTIONS": "true"}, 4)]:
+        if run_tests.limit_factor(env) != want:
+            fails.append(f"limit_factor({env}): {run_tests.limit_factor(env)}, expected {want}")
+    if run_tests.scale_limits({"a": 300, "b": None}, 4) != {"a": 1200, "b": None}:
+        fails.append(f"scale_limits: {run_tests.scale_limits({'a': 300, 'b': None}, 4)}")
+    local = {k: v for k, v in os.environ.items() if k != "GITHUB_ACTIONS"}
+    longest = 4 * max(run_tests.BUDGET.values())
+    longest_t = 4 * max(v for v in run_tests.TIMED.values() if v)
+    rc, out = run([g1], env={**local, "GITHUB_ACTIONS": "true"})
+    if rc != 0 or not re.search(rf"limits x4 \(longest budget {longest:g} s, "
+                                rf"longest timed limit {longest_t:g} s\)", out):
+        fails.append(f"GITHUB_ACTIONS=true: no x4 report (longest budget {longest:g} s, "
+                     f"longest timed limit {longest_t:g} s)\n{out[-1500:]}")
+    rc, out = run([g1], env=local)
+    if rc != 0 or "limits x" in out:
+        fails.append(f"without GITHUB_ACTIONS: limits scaled or run failed\n{out[-1500:]}")
+    # 3 s: Slow.lean (~9 s) times out at 3 s but not at 12 s, so a scaled limit is seen
+    rc, out = run([g1, slow], "--budget", f"{slow}=3", env={**local, "GITHUB_ACTIONS": "true"})
+    if rc != 1 or not re.search(r"FAIL .*Slow\.lean \(timeout", out):
+        fails.append(f"GITHUB_ACTIONS=true: a --budget limit was scaled (no timeout)\n{out[-1500:]}")
 
     # order_parallel and missing_entries
     order = run_tests.order_parallel(["Test/A.lean", "Test/B.lean", "Test/C.lean", "Test/D.lean"],
@@ -158,8 +185,8 @@ def main():
         print("\n".join("  " + f for f in fails))
         return 1
     print(f"run_tests.py self-test passed (3 positive and 6 negative run controls, select_files, "
-          f"{len(cases)} auto_jobs cases, sys_reserve_mb, order_parallel, missing_entries, the ci.yml "
-          f"step)")
+          f"{len(cases)} auto_jobs cases, sys_reserve_mb, the GitHub multiplier (3 runs), "
+          f"order_parallel, missing_entries, the ci.yml step)")
     return 0
 
 
