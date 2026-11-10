@@ -1,6 +1,7 @@
 # ADR 0015: stage 2b-2, log-part certificates over a quadratic field on `y² = P`
 
-Status: **Draft v1, for the lead's review brief** (2026-11-10). No library code; nothing merged.
+Status: **Draft v1, under independent review** (2026-11-10); the lead's answers to questions 1–3
+recorded ("Questions for the lead", follow-up F3). No library code; nothing merged.
 Follows the lead's decision of 2026-11-10 ("(a) now, then an M2 scoping spike"): stage 2b-2 on
 the Rubi-elementary hyperelliptic entries with quadratic residues, with ADR 0011's `Hyp` input and
 ADR 0013's log certificates over `K = ℚ(√d)`. The curve and integrand stay rational (`ofQ`), a
@@ -330,6 +331,12 @@ Order 1 means the divisor itself is principal (`u` with `m = 1`).
    or folded into 2b-3.
 3. **Producer tests** run by hand before front-end merges, as ADRs 0011 and 0013? Proposed: yes.
 
+**The lead's answers (2026-11-10):**
+1. No single entry point taking `d` as data in this ADR.
+2. The 15 torsion special entries are recorded as a follow-up (F3: a `K` version of ADR 0013's
+   remainder check), to be scheduled with the M2 spike or 2b-3.
+3. Yes: the producer's tests run by hand before front-end merges, as for ADRs 0011 and 0013.
+
 ## Follow-ups
 
 - **F1.** The degree > 2 entry (`x/((4 − x³)√(1 − x³))`): `K` of degree 4. The draft is generic
@@ -337,6 +344,11 @@ Order 1 means the divisor itself is principal (`u` with `m = 1`).
   missing.
 - **F2.** The prototype's limits on the 14 left entries (see "Corpus impact") belong to S3,
   under T6.
+- **F3 (lead, 2026-11-10; question 2).** The 15 Rubi-special entries with a torsion residue
+  divisor (listed in "Corpus impact"): a `notElementaryLogK`, i.e. ADR 0013's remainder check
+  (F6 `remInput`, G7) with `K` log terms, plus a check that the remainder is rational (its
+  `√d`-part zero) before stage 2a's checks. To be scheduled with the M2 spike or 2b-3; not part of
+  this ADR (T7).
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v1
 
