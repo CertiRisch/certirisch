@@ -265,6 +265,9 @@ import Risch.Tower.Realization
 import Risch.Tower.Regular
 import Risch.Tower.RegularIff
 import Risch.Tower.Uniqueness
+import Risch.Route.XY
+import Risch.Route.XYLemmas
+import Risch.Route.XYSound
 
 /-!
 # Risch: a verified integration procedure
