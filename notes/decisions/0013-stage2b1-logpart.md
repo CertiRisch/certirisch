@@ -29,8 +29,8 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   branch. The conditions are `a + b·v ≡ 0 mod Dᵐ` at the finite poles (`v` the branch of `y`
   there, a polynomial over `ℚ` when the residues are rational) and `a − b·√P` small at one place
   over `∞` (the Pell cases). Then `c = 1/(m·M)`, and stage 2a's producer finds `w`.
-- **Corpus impact:** see below.
-- **Plan.** S1–S3, 900–2,500 Lean lines, timebox caps summing to 7 working days; stop triggers T0–T5.
+- **Corpus impact:** 72 of stage 2a's refusals become `integral` (26 with residues at finite places, 46 Pell cases), all equal to Rubi's; 145 `integral` answers on `y² = P` with stage 2a's 73.
+- **Plan.** S1–S3, 750–2,000 Lean lines, timebox caps summing to 7 working days; stop triggers T0–T5.
 
 ## Context
 
