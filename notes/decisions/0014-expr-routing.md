@@ -1,8 +1,9 @@
 # ADR 0014: One expression language: ADR 0008's `Expr`, with reports routed to the radicals entry points
 
 **Date:** 2026-11-10
-**Status:** **Draft v1 (R0), for the lead's review brief. Not signed off.** Nothing here is
-merged; the Lean draft's statements are `sorry` and stay on branch `adr14-expr-route`.
+**Status:** **Draft v1 (R0); the lead's answers to questions 1–5 recorded (2026-11-10, "Lead's
+answers" below); under independent review. Not signed off.** Nothing here is merged; the Lean
+draft's statements are `sorry` and stay on branch `adr14-expr-route`.
 - **Numbering.** The lead asked for ADR 0013. That number is taken too: branch
   `origin/adr13-stage2b1` holds `notes/decisions/0013-stage2b1-logpart.md` (ADR 0013 draft v1,
   stage 2b-1 log-part certificates, commit `a0d012f`). So this draft is 0014. Renumbering it is
@@ -285,8 +286,10 @@ merged; the Lean draft's statements are `sorry` and stay on branch `adr14-expr-r
     argument).
   - `Defined` holds: every `exp` argument lies in `A`, every `log` argument in `P`.
 - **K8** is K5 in K7's model, as `ran_no_flip`.
-- **Not proposed:** non-vacuity for routes `sub` and Hyp (K7-sub and K7-hyp, about 300 and
-  500 lines). K7-hyp needs a log extension of Hyp's model. Recorded as options (question 3).
+- **Not proposed in draft v1:** non-vacuity for routes `sub` and Hyp (K7-sub and K7-hyp, about
+  300 and 500 lines). K7-hyp needs a log extension of Hyp's model. Recorded as options
+  (question 3). **Lead's answer:** K7-sub is in scope, K7-hyp later, K8 included ("Lead's
+  answers").
 
 ## Rule 9c table
 
@@ -375,10 +378,10 @@ entry points answered before.
   - F1–F3 need any change.
 
 **R2 — the bridges and the routed statements.**
-- **Contents:** `Risch/Route/Bridge.lean`, `Run.lean`, `Model.lean` with F4–F6, K2–K7 (K8 if
-  chosen), and the routing tests.
-- **Size:** 900–1,800 lines.
-- **Cap:** 6 days; K3 alone 2 days.
+- **Contents:** `Risch/Route/Bridge.lean`, `Run.lean`, `Model.lean` with F4–F6, K2–K7, K7-sub
+  and K8 (lead's answer 3), and the routing tests.
+- **Size:** 1,260–2,160 lines (draft v1's 900–1,800, plus about 300 for K7-sub and 60 for K8).
+- **Cap:** 7 days (draft v1's 6, plus 1 for K7-sub); K3 alone 2 days.
 - **Stop and report:**
   - a bridge needs a hypothesis that is not E2E's;
   - G0.Sub's inverted step does not embed as sketched (K3);
@@ -391,7 +394,8 @@ entry points answered before.
   - the three producers reading `toXY`'s JSON (from `g0q_frontend.py`, `g0q_sub_frontend.py`,
     `hyp_frontend.py`; untrusted, Python);
   - a corpus runner over S6's corpus (all 297 entries, under the gate lock);
-  - optionally Hyp's corpus through the sugar;
+  - Hyp's Rubi algebraic corpus through the sugar and the router, if cheap (lead's answer 4:
+    within half a day of R3's cap); otherwise a recorded follow-up;
   - README and lemma map.
 - **Size:** 300–700 lines plus about 400 Python.
 - **Cap:** 2 days.
@@ -406,7 +410,8 @@ entry points answered before.
 and each new test's peak memory is measured. Rule 14 records go in this ADR. CLAUDE.md rule
 12's list gains R3's runner (docs-only).
 
-**Estimate:** 1,700–3,400 Lean lines plus about 400 Python; 11 days of caps.
+**Estimate:** 2,060–3,760 Lean lines plus about 400 Python; 12 days of caps (draft v1:
+1,700–3,400 and 11, before K7-sub and K8 were included).
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v1
 
@@ -527,6 +532,32 @@ stored parts are checked against it by the signed-off source checks.
    router (measures Hyp's route; about half a day)?
 5. **Decision 5** (`expPair` through `toXY`'s linear-exponential clause): include, as
    recommended?
+
+## Lead's answers (2026-11-10)
+
+In the lead's words: "Answers: (1) keep 0014; (2) decision 3 accepted, subject to review;
+(3) non-vacuity for G0 and G0.Sub, Hyp's later; include no-flip; (4) Hyp's Rubi corpus through
+the router in R3 if cheap, otherwise a recorded follow-up; (5) include expPair. Record these;
+the review is starting."
+
+What this changes:
+
+1. **Numbering:** this ADR stays 0014.
+2. **Decision 3** is accepted, subject to the review.
+3. **Non-vacuity:**
+   - K7 (route `g0`) and **K7-sub** (route `sub`) are in scope for R2.
+   - K7-hyp is deferred: a recorded follow-up, after a log extension of Hyp's model.
+   - **K8 (no-flip) is included**; it is no longer optional.
+   - K7-sub has no Lean text in draft v1 (Appendix A). The draft is not changed while the
+     review runs, so the reviewer sees a fixed text. K7-sub's statement comes as an amendment
+     with the review's resolutions, for sign-off before R2 starts. Its intended shape is K7's
+     for route `sub`: a checked G0.Sub certificate on the routed input and a regular stored
+     tower make E2E's hypotheses satisfiable, with `e` defined.
+   - Stage R2's size and cap are updated above (1,260–2,160 lines, 7 days).
+4. **R3:** Hyp's Rubi algebraic corpus goes through the sugar and the router if it fits in
+   about half a day of R3's 2-day cap. Otherwise it becomes a recorded follow-up in this ADR,
+   with the reason.
+5. **Decision 5** (`expPair`) is included.
 
 ## Appendix A: the Lean draft (`~/scratch/adr14/Draft.lean`, verbatim)
 
