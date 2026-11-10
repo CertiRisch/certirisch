@@ -25,8 +25,9 @@ whose statement is the signed-off `NthRootComplete`), copied from ADR 0007 Appen
 
 **Conjecture K1** (section `K1`): K1-D1, K1-D2 (by `Iff.rfl` against their signed-off bodies), K1's
 sanity tests, K1-L1–L7, K1-S1–S6 and K1-S (Appendix H, provenance part signed off 2026-11-08; K1-L5
-as amended 2026-11-09), and `qlog_log_descent` (signed off 2026-11-09, text of
-`drafts/k3/K3descent.lean`), each proved by the repository lemma of the same name in `Risch/QLog/`,
+as amended 2026-11-09), `qlog_log_descent` (signed off 2026-11-09, text of
+`drafts/k3/K3descent.lean`) and the helper `isRegularTower_prefix` (Appendix I, signed off
+2026-11-10), each proved by the repository lemma of the same name in `Risch/QLog/`,
 with the same comparisons.
 -/
 
@@ -594,6 +595,14 @@ example : type_of% @runUW_qlog = type_of% @_root_.Risch.QLog.runUW_qlog := rfl
 #same_binders runUW_qlog _root_.Risch.QLog.runUW_qlog
 
 end Run
+
+-- K1 helper isRegularTower_prefix: text of Appendix I (= Appendix H; signed off 2026-11-10)
+theorem isRegularTower_prefix {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (j : ℕ)
+    (hj : j ≤ n) : IsRegularTower (T.prefix j hj) :=
+  (_root_.Risch.QLog.isRegularTower_prefix T hreg j hj)
+
+example : type_of% @isRegularTower_prefix = type_of% @_root_.Risch.QLog.isRegularTower_prefix := rfl
+#same_binders isRegularTower_prefix _root_.Risch.QLog.isRegularTower_prefix
 
 end K1
 
