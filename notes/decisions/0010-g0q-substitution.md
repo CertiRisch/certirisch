@@ -326,7 +326,7 @@ concatenated (below).
   (181 proved rows, 159 signed-off statements); `Test/G0Answer.lean` 1.89 s, 3.41 GB;
   `Test/G0SubAnswer.lean` 1.89 s, 3.42 GB; `Test/HypSignedOff.lean` 2.00 s, 3.42 GB (under the
   gate lock); `Test/HypChecks.lean`, `Test/HypLogChecks.lean`, `Test/G0KSignedOff.lean` pass.
-  Changed in the library: about 230 lines in 6 files (estimate 200–400).
+  Changed in the library: 239 insertions and 14 deletions in 6 files (estimate 200–400).
 
 ### F3 failure-site table
 

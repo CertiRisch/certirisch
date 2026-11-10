@@ -326,6 +326,12 @@ residue-free, 8 in `ℚ(i)`, 31 + 18 larger.
 - **No entry has rational residues.** Over `ℚ`, the superelliptic analogue of stage 2a (residue-free
   integrands) is the only cheap stage: 82 entries, 65 of them Rubi special (presumed
   `notElementary`, most of them `N = 4`), 17 elementary.
+- **The 82 residue-free superelliptic entries are the `yⁿ = T` analogue of stage 2a** (the lead,
+  2026-11-10): ADR 0011's residue-free Liouville (H5) and degree bound (H6) on `y² = P`, with the
+  `n` eigen-components `a_k·y^k` (`k = 1 … n − 1`) of the automorphism `y ↦ ζ·y` in place of the odd
+  part, and places of `yⁿ = T` in place of `y² = P`'s. *Our reading*: the eigen-splitting needs
+  `ζ_n` in the constants, which every realization has (`C` algebraically closed), but a
+  certificate over `ℚ` must state each component without `ζ_n` (it does: `a_k ∈ ℚ(x)`).
 - **Log parts need number fields from the start:** 12 entries need only `ℚ(ζ_N)` (quadratic, M1's
   fields); the other 121 need degree ≥ 4 or 6 fields (2b-2's later levels).
 - **The 57 genus-0 entries of index `≥ 3`** are G0-Q's class and should be run through ADR 0009's
