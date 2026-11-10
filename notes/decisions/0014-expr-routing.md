@@ -44,8 +44,9 @@ draft's statements are `sorry` and stay on branch `adr14-expr-route`.
   - K5, the routed end-to-end statement, under `integrateExpr_sound`'s hypotheses
     **unchanged**;
   - K6, the body equations;
-  - K7, non-vacuity on route `g0`;
-  - K8, no-flip (optional).
+  - K7, non-vacuity on route `g0`, and K7-sub on route `sub` (lead's answer 3; statement text
+    to come with the review's resolutions);
+  - K8, no-flip (included, lead's answer 3).
 - **`expPair` routes to G0.Sub with no extra statement.** It is one clause of `toXY` (linear
   exponentials read as powers of `θ₀ = exp(q₀x)`). K1 and K3 cover it as stated. Decision 5
   recommends including it, which meets the lead's condition.
@@ -56,14 +57,16 @@ draft's statements are `sorry` and stay on branch `adr14-expr-route`.
     among the 56;
   - R-exp-1183/1184 (`expPair`, expected `integral`) reach G0.Sub with `n = 1`, and the path
     test answers `integral`;
-  - Hyp: no exp/log corpus entry qualifies; its corpus is Rubi's algebraic one (R3, optional).
+  - Hyp: no exp/log corpus entry qualifies; its corpus is Rubi's algebraic one (R3 if cheap,
+    otherwise a follow-up; lead's answer 4).
 - **Stages:**
   - R1: `toXY` and K1;
-  - R2: the bridges, K5–K7, K8 optional;
+  - R2: the bridges, K5–K7, K7-sub and K8;
   - R3: runner, producers and the corpus.
-  - Estimate: 1,700–3,400 Lean lines plus about 400 Python, with caps of 3 + 6 + 2 days. That
-    is more than the scoping's 1,000–2,500, because of K1's generation clauses, K4's
-    transport and K7.
+  - Estimate: 2,060–3,760 Lean lines plus about 400 Python, with caps of 3 + 7 + 2 days
+    (draft v1: 1,700–3,400 and 3 + 6 + 2, before K7-sub and K8 were included). That is more
+    than the scoping's 1,000–2,500, because of K1's generation clauses, K4's transport and
+    K7/K7-sub.
 - **Checklist:**
   - 75 guards, all passing;
   - 17 of 18 draft mutants killed; the survivor is an equivalent mutant, documented;
