@@ -15,6 +15,10 @@ Expressions are JSON trees: a string is a rational (`"3"`, `"-1/2"`), `"x"`, or 
 `["*", a, b, …]`, `["-", a, b]`, `["neg", a]`, `["/", a, b]` or `["^", a, k]` with an integer `k`.
 A tower is a list of steps `["exp", e]` or `["log", e]`, each `e` at the level below.
 
+`lake exe expcorpus xy FILE ID` (ADR 0014, R3) prints `integrateExpr`'s outcome, whether it routes,
+`toXY`'s problem (route, `n`, `a`, the source steps and integrand as JSON trees) and the expression
+as Lean source, for `scripts/run_route_corpus.py`'s producers.
+
 `lake exe expcorpus adr8 FILE ID` (ADR 0008's cost runs, T2 and T2b) reads an entry with an
 expression `"expr"` (`notes/research/adr8-exprs.py` emits them): a string is a rational or `"x"`;
 an array is `["+", a, b, …]`, `["*", a, b, …]`, `["neg", a]`, `["inv", a]`, `["^", a, k]`,
@@ -268,6 +272,57 @@ def runExpr (id : String) (p : Risch.Build.Parsed) : IO Json := do
       ("claim", Json.str (toString (repr w.rep)))] ++ common)
   | .failed m => return Json.mkObj ([("outcome", Json.str "failed"), ("msg", Json.str m)] ++ common)
 
+
+/-! ## ADR 0014, R3: the routed problem, for the producers -/
+
+/-- An `XYExpr` as a JSON tree (the producers' tuples). -/
+def xyJson : Risch.G0.XYExpr → Json
+  | .x => Json.arr #["x"]
+  | .y => Json.arr #["y"]
+  | .gen i => Json.arr #["gen", (i : Nat)]
+  | .rat q => Json.arr #["rat", toString q]
+  | .add a b => Json.arr #["add", xyJson a, xyJson b]
+  | .neg a => Json.arr #["neg", xyJson a]
+  | .mul a b => Json.arr #["mul", xyJson a, xyJson b]
+  | .inv a => Json.arr #["inv", xyJson a]
+  | .pow a k => Json.arr #["pow", xyJson a, (k : Nat)]
+
+/-- An `Expr` as Lean source (for the generated routing files). -/
+def exprLean : Risch.Build.Expr → String
+  | .x => "Risch.Build.Expr.x"
+  | .rat q => s!"(Risch.Build.Expr.rat (({q.num} : ℚ) / {q.den}))"
+  | .add a b => s!"(Risch.Build.Expr.add {exprLean a} {exprLean b})"
+  | .mul a b => s!"(Risch.Build.Expr.mul {exprLean a} {exprLean b})"
+  | .neg a => s!"(Risch.Build.Expr.neg {exprLean a})"
+  | .inv a => s!"(Risch.Build.Expr.inv {exprLean a})"
+  | .zpow a k => s!"(Risch.Build.Expr.zpow {exprLean a} ({k} : ℤ))"
+  | .exp a => s!"(Risch.Build.Expr.exp {exprLean a})"
+  | .log a => s!"(Risch.Build.Expr.log {exprLean a})"
+
+def routeKindJson : Risch.Route.RouteKind → Json
+  | .g0 => Json.arr #["g0"]
+  | .sub (.exp q) => Json.arr #["sub-exp", toString q]
+  | .sub .log => Json.arr #["sub-log"]
+
+/-- **R3.** `integrateExpr`'s outcome (as `expr`), whether it routes, and `toXY`'s problem. -/
+def runXY (id : String) (p : Risch.Build.Parsed) : IO Json := do
+  let e := p.expr
+  let r := Risch.Build.integrateExpr e
+  let outcome : Json := match r with
+    | .ran _ _ _ res => (resultJson id res).getObjValD "outcome"
+    | .report _ o _ => Json.str s!"report {kindStr o.kind}"
+    | .failed _ => Json.str "failed"
+  let xy : Json := match Risch.Route.toXY e with
+    | none => Json.null
+    | some q => Json.mkObj [("kind", routeKindJson q.kind), ("n", (q.n : Nat)),
+        ("a", Json.str (showLvl 0 q.a)),
+        ("steps", Json.arr (q.src.steps.map fun st => Json.arr #[
+          Json.str (match st.kind with | .log => "log" | .exp => "exp"), xyJson st.arg]).toArray),
+        ("f", xyJson q.src.f)]
+  return Json.mkObj [("id", id), ("outcome", outcome),
+    ("routable", Json.bool (Risch.Route.routable r)), ("xy", xy),
+    ("expr_lean", Json.str (exprLean e))]
+
 end ExpCorpus
 
 open ExpCorpus in
@@ -329,4 +384,22 @@ def main (args : List String) : IO UInt32 := do
       | .ok p =>
         IO.println (← runExpr id p).compress
         return 0
-  | _ => IO.eprintln "usage: expcorpus FILE ID | expcorpus adr8 FILE ID | expcorpus expr FILE ID"; return 2
+  | ["xy", file, id] =>
+    let txt ← IO.FS.readFile file
+    match Json.parse txt with
+    | .error e => IO.eprintln s!"cannot parse {file}: {e}"; return 2
+    | .ok js =>
+      let entries ← match js.getArr? with
+        | .ok a => pure a
+        | .error e => IO.eprintln e; return 2
+      let some en := entries.find? fun e => (e.getObjValAs? String "id").toOption == some id
+        | IO.eprintln s!"no entry {id}"; return 2
+      let some ej := (en.getObjVal? "expr").toOption
+        | IO.eprintln "no expression"; return 2
+      match parseExpr ej with
+      | .error m => IO.println (Json.mkObj [("id", id), ("outcome", "parseError"),
+          ("msg", m)]).compress; return 0
+      | .ok p =>
+        IO.println (← runXY id p).compress
+        return 0
+  | _ => IO.eprintln "usage: expcorpus FILE ID | expcorpus adr8 FILE ID | expcorpus expr FILE ID | expcorpus xy FILE ID"; return 2
