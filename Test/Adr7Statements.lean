@@ -25,8 +25,10 @@ whose statement is the signed-off `NthRootComplete`), copied from ADR 0007 Appen
 
 **Conjecture K1** (section `K1`): K1-D1, K1-D2 (by `Iff.rfl` against their signed-off bodies), K1's
 sanity tests, K1-L1–L7, K1-S1–S6 and K1-S (Appendix H, provenance part signed off 2026-11-08; K1-L5
-as amended 2026-11-09), and `qlog_log_descent` (signed off 2026-11-09, text of
-`drafts/k3/K3descent.lean`), each proved by the repository lemma of the same name in `Risch/QLog/`,
+as amended 2026-11-09), `qlog_log_descent` (signed off 2026-11-09, text of
+`drafts/k3/K3descent.lean`) the helper `isRegularTower_prefix`, K1-B0, K1-B1, K1-B2, K1-B3 and K1-H (`risch_ne_unknown`)
+restated on option 2 (Appendix I, signed off 2026-11-10), and K1-B2's stage statements B2-R1–R3,
+B2-C and B2-D (Appendix J, signed off 2026-11-10), each proved by the repository lemma of the same name in `Risch/QLog/`,
 with the same comparisons.
 -/
 
@@ -594,6 +596,191 @@ example : type_of% @runUW_qlog = type_of% @_root_.Risch.QLog.runUW_qlog := rfl
 #same_binders runUW_qlog _root_.Risch.QLog.runUW_qlog
 
 end Run
+
+-- K1 helper isRegularTower_prefix: text of Appendix I (= Appendix H; signed off 2026-11-10)
+theorem isRegularTower_prefix {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (j : ℕ)
+    (hj : j ≤ n) : IsRegularTower (T.prefix j hj) :=
+  (_root_.Risch.QLog.isRegularTower_prefix T hreg j hj)
+
+example : type_of% @isRegularTower_prefix = type_of% @_root_.Risch.QLog.isRegularTower_prefix := rfl
+#same_binders isRegularTower_prefix _root_.Risch.QLog.isRegularTower_prefix
+
+-- K1-B, K1-H (restated on option 2; texts of Appendix I, signed off 2026-11-10) and K1-B2's stage
+-- statements (Appendix J, signed off 2026-11-10)
+section K1B
+
+open Polynomial
+open IsDedekindDomain WithZero
+
+-- K1 restQ_sqfreeQ_of_rational_roots: text of Appendix I
+theorem restQ_sqfreeQ_of_rational_roots (R : Poly ℚ) (hR : CPolynomial.toPoly R ≠ 0)
+    (hrat : ∀ c ∈ ((CPolynomial.toPoly R).map (algebraMap ℚ (AlgebraicClosure ℚ))).roots,
+      ∃ q : ℚ, algebraMap ℚ (AlgebraicClosure ℚ) q = c) :
+    (restQ (sqfreeQ R)).natDegree = 0 :=
+  (_root_.Risch.QLog.restQ_sqfreeQ_of_rational_roots R hR hrat)
+
+example : type_of% @restQ_sqfreeQ_of_rational_roots = type_of% @_root_.Risch.QLog.restQ_sqfreeQ_of_rational_roots := rfl
+#same_binders restQ_sqfreeQ_of_rational_roots _root_.Risch.QLog.restQ_sqfreeQ_of_rational_roots
+
+-- K1 b1Core_ne_undecided: text of Appendix I
+theorem b1Core_ne_undecided {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)
+    (cη : TowerIntegralCert T η) (hcη : checkTowerIntegral T η cη = true) (hrη : cη.roots = [])
+    (iα : IntOut T α)
+    (hα : iα = .no ∨ ∃ cα, iα = .int cα ∧ checkTowerIntegral T α cα = true ∧ cα.roots = []) :
+    b1Core T η α (.int cη) iα ≠ .undecided :=
+  (_root_.Risch.QLog.b1Core_ne_undecided T hreg η α cη hcη hrη iα hα)
+
+example : type_of% @b1Core_ne_undecided = type_of% @_root_.Risch.QLog.b1Core_ne_undecided := rfl
+#same_binders b1Core_ne_undecided _root_.Risch.QLog.b1Core_ne_undecided
+
+-- K1 integrateWith_qlog: text of Appendix I
+theorem integrateWith_qlog (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {j : ℕ}
+    (T : Tower j) (hreg : IsRegularTower T)
+    (hdec : ∀ i < j, ∀ (T' : Tower i), IsRegularTower T' → ∀ (b α' : Lvl i),
+      (letI : Differential (Lvl i) := ⟨T'.D⟩; IsQLogForm α') → orc T' (T'.D b) α' ≠ .undecided)
+    (α : Lvl j) (hα : letI : Differential (Lvl j) := ⟨T.D⟩; IsQLogForm α) :
+    ∃ c, integrateWith orc T α = .int c ∧ c.roots = [] :=
+  (_root_.Risch.QLog.integrateWith_qlog orc hc T hreg hdec α hα)
+
+example : type_of% @integrateWith_qlog = type_of% @_root_.Risch.QLog.integrateWith_qlog := rfl
+#same_binders integrateWith_qlog _root_.Risch.QLog.integrateWith_qlog
+
+-- K1 b1At_qlog: text of Appendix I
+theorem b1At_qlog {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (b α : Lvl j)
+    (hα : letI : Differential (Lvl j) := ⟨T.D⟩; IsQLogForm α) :
+    b1At j T (T.D b) α ≠ .undecided :=
+  (_root_.Risch.QLog.b1At_qlog T hreg b α hα)
+
+example : type_of% @b1At_qlog = type_of% @_root_.Risch.QLog.b1At_qlog := rfl
+#same_binders b1At_qlog _root_.Risch.QLog.b1At_qlog
+
+-- K1 risch_ne_unknown: text of Appendix I
+theorem risch_ne_unknown {n : ℕ} (T : Tower n) (f : Lvl n) (r : UnknownReason T) :
+    risch T f ≠ .unknown r :=
+  (_root_.Risch.QLog.risch_ne_unknown T f r)
+
+example : type_of% @risch_ne_unknown = type_of% @_root_.Risch.QLog.risch_ne_unknown := rfl
+#same_binders risch_ne_unknown _root_.Risch.QLog.risch_ne_unknown
+
+section Residue
+variable {k : Type*} [Field k] [Differential k]
+
+local notation "𝒟" η => Differential.implicitDeriv η
+local notation "ι" => algebraMap k[X] (RatFunc k)
+local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
+
+-- B2 exists_rat_residue: text of Appendix J
+theorem exists_rat_residue [CharZero k] {p : k[X]} (hp : Irreducible p) (η a d p₀ : k[X])
+    (h : RatFunc k)
+    (hf : letI : Differential (RatFunc k) := ⟨Δ η⟩; IsQLogForm (ι p₀ + ι a / ι d + h))
+    (hn : ¬ p ∣ (𝒟 η) p) (hpd : p ∣ d) (hsq : Squarefree d) (hh : valuationAt hp h ≤ 1) :
+    ∃ q : ℚ, p ∣ a - C (q : k) * (𝒟 η) d :=
+  (_root_.Risch.QLog.exists_rat_residue hp η a d p₀ h hf hn hpd hsq hh)
+
+example : type_of% @exists_rat_residue.{u} = type_of% @_root_.Risch.QLog.exists_rat_residue.{u} := rfl
+#same_binders exists_rat_residue _root_.Risch.QLog.exists_rat_residue
+
+-- B2 monoRTResultant_monic_rat: text of Appendix J
+theorem monoRTResultant_monic_rat [CharZero k] {K' : Type*} [Field K'] [Algebra k K']
+    {η a d : k[X]} (hd : IsNormalPoly η d) (hs : (d.map (algebraMap k K')).Splits)
+    (hc : ∀ β ∈ (d.map (algebraMap k K')).roots, ∃ q : ℚ,
+      aeval β a = (q : K') * aeval β ((𝒟 η) d)) :
+    ∃ rs : List ℚ, C (monoRTResultant η a d).leadingCoeff⁻¹ * monoRTResultant η a d =
+      (rs.map fun q : ℚ => (X - C ((q : ℚ) : k) : k[X])).prod :=
+  (_root_.Risch.QLog.monoRTResultant_monic_rat hd hs hc)
+
+example : type_of% @monoRTResultant_monic_rat.{u, v} = type_of% @_root_.Risch.QLog.monoRTResultant_monic_rat.{u, v} := rfl
+#same_binders monoRTResultant_monic_rat _root_.Risch.QLog.monoRTResultant_monic_rat
+
+end Residue
+
+section Stages
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K]
+  [FastResultant K]
+
+-- B2 logStage_ok_roots_nil: text of Appendix J
+theorem logStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K)
+    (hnc : ModelNoNewConstants (CompPoly.CPolynomial.toPoly (CompPoly.CPolynomial.C η₀)))
+    (f : Frac K)
+    (hf : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+      IsQLogForm f)
+    {v₀ : Frac K} {logs : List (ℚ × Frac K)} {roots : List (RootSumG (Frac K))} {p : Poly K}
+    (h : logStage η₀ f = .ok v₀ logs roots p) : roots = [] :=
+  (_root_.Risch.QLog.logStage_ok_roots_nil hL η₀ hnc f hf h)
+
+example : type_of% @logStage_ok_roots_nil = type_of% @_root_.Risch.QLog.logStage_ok_roots_nil := rfl
+#same_binders logStage_ok_roots_nil _root_.Risch.QLog.logStage_ok_roots_nil
+
+-- B2 expLogStage_ok_roots_nil: text of Appendix J
+theorem expLogStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K)
+    (hnc : ModelNoNewConstants (CompPoly.CPolynomial.toPoly
+      (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)))
+    (f : Frac K)
+    (hf : letI : Differential (Frac K) :=
+      ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+      IsQLogForm f)
+    {v₀ : Frac K} {logs : List (ℚ × Frac K)} {roots : List (RootSumG (Frac K))} {s : Finset ℤ}
+    {a : ℤ → K} (h : expLogStage η₀ (fun R => [R]) f = .ok v₀ logs roots s a) : roots = [] :=
+  (_root_.Risch.QLog.expLogStage_ok_roots_nil hL η₀ hnc f hf h)
+
+example : type_of% @expLogStage_ok_roots_nil = type_of% @_root_.Risch.QLog.expLogStage_ok_roots_nil := rfl
+#same_binders expLogStage_ok_roots_nil _root_.Risch.QLog.expLogStage_ok_roots_nil
+
+-- B2 logStage_ok_qlog: text of Appendix J
+theorem logStage_ok_qlog (η₀ : K) (f : Frac K)
+    (hf : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+      IsQLogForm f)
+    {v₀ : Frac K} {logs : List (ℚ × Frac K)} {p : Poly K}
+    (h : logStage η₀ f = .ok v₀ logs [] p) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    IsQLogForm (Frac.mk (RatFn.ofPoly p)) :=
+  (_root_.Risch.QLog.logStage_ok_qlog η₀ f hf h)
+
+example : type_of% @logStage_ok_qlog = type_of% @_root_.Risch.QLog.logStage_ok_qlog := rfl
+#same_binders logStage_ok_qlog _root_.Risch.QLog.logStage_ok_qlog
+
+-- B2 expLogStage_ok_qlog: text of Appendix J
+theorem expLogStage_ok_qlog (η₀ : K) (f : Frac K)
+    (hf : letI : Differential (Frac K) :=
+      ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+      IsQLogForm f)
+    {v₀ : Frac K} {logs : List (ℚ × Frac K)} {s : Finset ℤ} {a : ℤ → K}
+    (h : expLogStage η₀ (fun R => [R]) f = .ok v₀ logs [] s a) :
+    letI : Differential (Frac K) :=
+      ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+    IsQLogForm (∑ i ∈ insert 0 s, Frac.C (a i) * Frac.X ^ i) :=
+  (_root_.Risch.QLog.expLogStage_ok_qlog η₀ f hf h)
+
+example : type_of% @expLogStage_ok_qlog = type_of% @_root_.Risch.QLog.expLogStage_ok_qlog := rfl
+#same_binders expLogStage_ok_qlog _root_.Risch.QLog.expLogStage_ok_qlog
+
+-- B2 qlog_ippNextX: text of Appendix J
+theorem qlog_ippNextX (η₀ : K) (p : Poly K) (b c : K)
+    (hp : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+      IsQLogForm (Frac.mk (RatFn.ofPoly p))) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    IsQLogForm (Frac.mk (RatFn.ofPoly (ippNextX η₀ p b c))) :=
+  (_root_.Risch.QLog.qlog_ippNextX η₀ p b c hp)
+
+example : type_of% @qlog_ippNextX = type_of% @_root_.Risch.QLog.qlog_ippNextX := rfl
+#same_binders qlog_ippNextX _root_.Risch.QLog.qlog_ippNextX
+
+end Stages
+
+-- B2-D qlog_laurent_coeff0: text of Appendix J
+theorem qlog_laurent_coeff0 {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+    (η₀ : K) (hη : IsQLogForm η₀) (s : Finset ℤ) (a : ℤ → K) (hs : (0 : ℤ) ∉ s)
+    (h : letI : Differential (Frac K) :=
+      ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+      IsQLogForm (∑ i ∈ insert 0 s, Frac.C (a i) * Frac.X ^ i)) :
+    IsQLogForm (a 0) :=
+  (_root_.Risch.QLog.qlog_laurent_coeff0 η₀ hη s a hs h)
+
+example : type_of% @qlog_laurent_coeff0 = type_of% @_root_.Risch.QLog.qlog_laurent_coeff0 := rfl
+#same_binders qlog_laurent_coeff0 _root_.Risch.QLog.qlog_laurent_coeff0
+
+end K1B
+
 
 end K1
 
