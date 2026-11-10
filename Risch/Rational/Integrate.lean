@@ -29,14 +29,14 @@ The executable integrator for `f ∈ ℚ(x)` (ADR 0003 §3):
 
 **Known limit.** The complete search (`Poly.rationalRoots`) enumerates
 divisors of the coefficients of the primitive squarefree part of its input:
-exponential in their bit size. Since task 8b (cheap version, 2026-10-29) it
-runs only on the factor left after the fast finder, and only when no prime
-among the first 20 certifies that this factor has no rational root (for
-example when it has a root modulo every prime, as `(z²−2)(z²−3)(z²−6)`
-does); it can still be slow then if the factor has large coefficients.
-Callers (corpus script, CLI) must apply a time limit outside the verified
-code. Proving the fast finder complete (Hensel lifting with rational
-reconstruction) is the original task 8b, still conditional.
+exponential in their bit size. It runs only on the factor left after the fast
+finder, and only when no prime among the first 20 certifies that this factor
+has no rational root (for example when it has a root modulo every prime, as
+`(z²−2)(z²−3)(z²−6)` does); it can still be slow then if the factor has large
+coefficients. Callers (corpus script, CLI) must apply a time limit outside the
+verified code. The fast finder is proved complete
+(`mem_fastRationalRoots_of_eval_eq_zero`; ADR 0007, option 2), so every
+rational root of `R` is already in its list; the search is kept, untouched.
 
 The `integral` answer is validated by the certificate checker before it is
 returned (`checkIntegral`); a failed check returns `internalError`, which
