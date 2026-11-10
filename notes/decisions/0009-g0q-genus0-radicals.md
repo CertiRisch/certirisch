@@ -25,6 +25,8 @@ change in this ADR; the build starts with S1.
 - **Follow-up (lead, 2026-11-10): `integral`'s meaning at `m = 0` is vacuous** (every element of
   `C(s)` has an elementary integral). Proposed: the certificate's identity, read through the
   realization. Recorded as ADR 0010's F3 (which covers this ADR) and ADR 0012's F1; not changed.
+  **Amendment F3 drafted** (2026-11-10, for the lead's review): ADR 0010, "Amendment F3"; it
+  amends this ADR's D6 and G3 (and adds G3′) together with ADR 0010's E6 and J3s.
 
 ## Build log
 
