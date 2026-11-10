@@ -275,6 +275,16 @@ import Risch.Tower.Uniqueness
 import Risch.Route.XY
 import Risch.Route.XYLemmas
 import Risch.Route.XYSound
+import Risch.Route.Run
+import Risch.Route.Equations
+import Risch.Route.Order
+import Risch.Route.Bridge
+import Risch.Route.BridgeSub
+import Risch.Route.BridgeHyp
+import Risch.Route.Sound
+import Risch.Route.Model
+import Risch.Route.ModelSub
+import Risch.Route.NoFlip
 
 /-!
 # Risch: a verified integration procedure
