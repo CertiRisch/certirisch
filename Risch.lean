@@ -72,6 +72,8 @@ import Risch.G0.Sub.Defs
 import Risch.G0.Sub.Source
 import Risch.G0.Sub.Answer
 import Risch.G0.Sub.Exists
+import Risch.Hyp.Defs
+import Risch.Hyp.Checks
 import Risch.Linear.Arr
 import Risch.Linear.ArrQ
 import Risch.Linear.ConstantSystem
