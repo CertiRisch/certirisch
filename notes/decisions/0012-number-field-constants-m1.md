@@ -1,8 +1,14 @@
 # ADR 0012: number-field constants, M1 (the parametric tower type; level 0 over quadratic fields)
 
-Status: **draft v2.1 (2026-11-10): v2 plus the targeted re-review's fixes
-(`notes/reviews/2026-11-10-adr12v2.md`: one medium, four low; no statement changed). Not signed
-off; no library code.**
+Status: **Signed off as at `5a759ea` (lead, 2026-11-10).** In the lead's words: "Part R (the
+parametric tower type with Lvl := LvlK ℚ, the bridge as listed, the structural argument as the
+stated assumption for the rest, the revised T1 gate), Part G (level 0 over quadratic fields, with
+integral meaning the certificate's identity), statements K0, K1, K1′, K2 and K3, the corpus
+expectations (about 122/30), the stages with timeboxes and stop triggers, and the recorded
+follow-ups." Next: S1 (the refactor) first, against the T1 gate, stopping at T1 if it fires; code
+via `gate_merge.sh`, merged at milestones, with each new test's time and peak memory checked.
+The text below is draft v2.1 (2026-11-10): v2 plus the targeted re-review's fixes
+(`notes/reviews/2026-11-10-adr12v2.md`: one medium, four low; no statement changed).
 Draft v1 (`b8f1dd3`) was reviewed by an independent session (`notes/reviews/2026-11-10-adr12.md`):
 two high findings, three medium, three low. v2 answers them as the lead directed (2026-11-10);
 "Changes from draft v1" lists each. The conj session's B1–B3 and headline are merged
