@@ -707,6 +707,43 @@ ADR).
 7. The triage scripts are committed with this note (`v2-scope-triage.py`), as the
    tower-construction prototype was.
 
+## 8. Future items (recorded, not scheduled)
+
+### 8.1 Special functions in answers (lead, 2026-11-10)
+
+Recorded as the lead wrote it:
+
+> Special functions in answers, reading 1: abelian (elliptic/hyperelliptic) integrals on the
+> integrand's own curve, using stages 2a/2b's decomposition, certified by differentiation, with
+> Legendre-form presentation untrusted. Reading 2 (abelian integrals as tower steps) depends on
+> the mixed case and a structure theory for abelian integrals (Abel, Ax): v3 research. Also
+> erf/Ei/li (Cherry; Singer–Saunders–Caviness 1985; Raab 2013).
+
+Where each reading stands today, for whoever scopes it:
+
+- **Reading 1 (answers on the integrand's own curve).** Today stage 2a's `notElementary` answers
+  (ADR 0011; 410 of Rubi's entries, `corpus/HYP_RESULTS.md`) say only that no elementary integral
+  exists. Reading 1 would return the integral as an elementary part plus a combination of abelian
+  integrals on the same curve `y² = P`.
+  - **What exists:** the decomposition stages 2a and 2b compute. Stage 2a gives the Hermite part
+    `h` and the residue-free remainder (ADR 0011). Stage 2b-1 gives the log part (ADR 0013).
+  - **Certification:** by differentiation. That would be the same kind of identity check as
+    stage 2a's `integral` answers, with a new answer type for the abelian terms.
+  - **Untrusted:** the presentation in Legendre form (`EllipticF`, `EllipticE`, `EllipticPi`)
+    or another normal form, so Lean checks only the identity, not the reduction to a normal form.
+- **Reading 2 (abelian integrals as tower steps).** An abelian integral would be a new kind of
+  tower step, next to `log` and `exp`. It depends on two things: the mixed algebraic–
+  transcendental case (Bronstein 1990, §1.2 above; beyond ADR 0010's one first step, not
+  started), and a structure theory for
+  abelian integrals, analogous to ADR 0006's structure theorems for exp/log (Abel; Ax). This is
+  v3 research (§2.5's table).
+- **erf, Ei, li.** These are special functions outside the algebraic track.
+  - **Sources:** Cherry; Singer–Saunders–Caviness 1985; Raab 2013 (`raab2013.pdf`, in
+    `sources/`; not re-read for this note).
+  - **Not in the repo:** Cherry, Singer–Saunders–Caviness, Abel and Ax are in none of
+    `sources/`, `~/sources-local/` or `bibliography/`. Their citations here are **unverified**,
+    and each needs a source before an ADR cites it.
+
 ## Appendix: commands run (2026-11-08)
 
 - `git fetch origin`; the worktree was already at `origin/main` (`ba1996f`), nothing committed.
