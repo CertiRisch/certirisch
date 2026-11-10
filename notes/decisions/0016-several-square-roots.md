@@ -1,6 +1,7 @@
 # ADR 0016: several square roots by symmetry splitting
 
-Status: **draft v1 (2026-11-10), for the lead's review brief. Not signed off; no library code.**
+Status: **draft v1 (2026-11-10), with the lead's answers to its three questions recorded (below);
+for the independent review. Not signed off; no library code.**
 Follows `notes/research/v2-sqrt-split-scope.md` (cited **split-note**; approved as scoping by the
 lead, 2026-11-10). Numbered 0016: 0014 is the expression routing, and 0015 is the constants
 session's stage 2b-2 (quadratic residues on `y² = P`, branch `adr15-2b2-quadratic`).
@@ -138,9 +139,13 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   of `compHyp inp n` (H10 gives one); H8's chain on the inconsistency vector contradicts it.
 - **Q5.** H4's proof for `(ℤ/2)ᵏ`: the automorphisms `σ_J` (`yᵢ ↦ ±yᵢ`) exist since the `y_S` are a
   basis (Q1) and commute with `′`; averaging Liouville forms over the characters.
-- **Q6.** The intermediate field `C(x, y_S) ⊆ L` is a differential field isomorphic to any
-  realization of `compHyp inp n` (both are `C(x)(√R_S)` with the unique extension of `d/dx`);
-  trace and norm from `L` down to it carry a Liouville form; transport along the isomorphism.
+- **Q6.** The intermediate field `B = C⟮x, y_S⟯ ⊆ L` with **`restrictDifferential B hB`** (ADR 0004
+  S6, `Risch/DifferentialAlgebra/Restrict.lean`, used through `letI`; `B` is not finite-dimensional
+  over `C`, so Mathlib's instance does not apply) and `hB` from **`adjoin_deriv_mem`** (`x′ = 1`,
+  `y_S′ = (R_S′/(2R_S))·y_S`) is a differential field isomorphic to any realization of `compHyp inp n`
+  (both are `C(x)(√R_S)` with the unique extension of `d/dx`); trace and norm from `L` down to it
+  carry a Liouville form; transport along the isomorphism. **No new definition** (the lead's answer
+  (c)).
 - **Q7.** Iterated `AdjoinRoot` over `RatFunc C`, extending the derivation at each step (H10's
   construction, `k` times; independence keeps each step a field).
 - **Q8.** By the definition. **Q9.** Q7, Q4 for both answers.
@@ -199,8 +204,8 @@ From the split-note's triage (untrusted; `notes/research/v2-sqrt-split/split_tri
 - **Stop triggers:**
   - **T0.** No library code before sign-off.
   - **T1 (sign-off areas).** Anything under `Risch/DifferentialAlgebra/`, a new `Differential`
-    instance (S3's subfield needs one: stop and bring it for sign-off), or a change to a signed-off
-    definition or statement of ADRs 0009–0013 or F3: stop and report.
+    instance (S3's subfield uses the existing `restrictDifferential`; if that does not serve, stop),
+    or a change to a signed-off definition or statement of ADRs 0009–0013 or F3: stop and report.
   - **T2 (a false statement).** If any of Q1–Q9 is false as stated, stop and report the
     counterexample.
   - **T3 (rule 14).** Any `integral` against Rubi special, `notElementary` against Rubi elementary,
@@ -223,6 +228,22 @@ From the split-note's triage (untrusted; `notes/research/v2-sqrt-split/split_tri
    calling `rischG0With` (whose input needs a tower and a stored integrand). Accept the direct check?
 3. **Q6's subfield** needs a `Differential` instance on an intermediate field (T1). Acceptable in
    S3, or prefer stating Q4's `notElementary` only for realizations built by Q7 (no subfield)?
+
+**The lead's answers (2026-11-10):**
+1. **(a)** Yes: S1–S2 merge before S3 (a milestone through `gate_merge.sh` after S2).
+2. **(b)** The direct `g0` check is acceptable, provided the new soundness statement gives F3's
+   certificate identity and mutants show those checks are load-bearing. *As drafted:* Q4's
+   `integral` meaning is F3's form (the source equals the sum of the components' certified
+   derivatives, `compVal`; the `g0` case is `certValAt`, v1's identity read at `t = coord(x, y_S)`),
+   and Q3 states each component's identity. **Load-bearing checks** (mutation table): dropping
+   `checkParam` (A8) or the `X′` factor (A9) is caught by guards; the `deg ≤ 2` check (A7) is
+   implied by `checkParam`. *Statement level (our reading; for the review):* without `checkParam`,
+   Q3's `g0` case is false (the guard's wrong parametrization `X = t`, `Y = 1` gives
+   `compVal = certValAt` of `∫ dt/(1 − t²)` at `t = coord(x, y_S)`, not `1/(1 − x²)·y_S`); without
+   `X′`, it is false by the factor `X′(t)`.
+3. **(c)** `Risch/DifferentialAlgebra/Restrict.lean` already provides it: `restrictDifferential`
+   (a reducible `def`, used through `letI`) with `adjoin_deriv_mem` for `D`-stability. Q6 reuses it;
+   **no new definition** (Q6's sketch and T1 updated).
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v1
 
