@@ -441,6 +441,20 @@ On Rubi's algebraic-function files, stage 2a's refusals give 74 more `integral` 
 0012's number-field constants), and `notElementary` for a residue divisor of infinite order needs
 a torsion theorem (stage 2b-3). The producer (`scripts/hyp_log_producer.py`) is untrusted.
 
+**Several square roots, stage 1 (ADR 0016, S1–S2).** Another entry point, `rischSq`, for
+integrands in `x` and square roots `√P₁, …, √P_k` of independent polynomials (squarefree,
+non-constant, pairwise coprime, checked by Bézout pairs). The run writes the integrand as
+`Σ_S c_S·y_S` (`y_S = ∏_{i∈S} √Pᵢ`; products of roots stay products, so no branch is chosen) and
+checks it against the source; each component is a single-radical problem on `y_S² = ∏_{i∈S} Pᵢ`.
+- **`integral`** when every component carries a checked certificate (v1's rational one, ADR 0013's
+  log form, or ADR 0009's parametrization for genus 0): the source is the sum of the components'
+  certified derivatives (`rischSq_integral_holds`), so it has an elementary integral
+  (`rischSq_hasElementaryIntegral`). On Rubi's algebraic files, **552** entries with several square
+  roots are answered `integral`, with 0 differences from Rubi (`corpus/SQ_RESULTS.md`).
+- **Not yet:** `notElementary` from a refuted component (the splitting and descent lemmas, stage
+  S3; the run's `notElementary` branch has no soundness statement until then), and radicands
+  sharing a factor (refused). The front end (`scripts/sq_frontend.py`) is untrusted.
+
 **Tower construction from expressions (ADR 0008; S1–S5 in `v1.1`, S6 done 2026-11-10).**
 `Risch.Build.integrateExpr` takes an exp/log expression in `x` and builds the tower that `risch`
 needs. An untrusted builder proposes a certificate. A verified checker then recomputes from the
