@@ -336,8 +336,8 @@ entry points answered before.
 - **Expected answers after R3:** at most 49 + 2.
 - **Rule 14, recorded in advance:**
   - **R-exp-1183/1184:** ADR 0008's `report expPair` stays. The routed answer is `integral`
-    (path test for 1183: `sub integral`), which is the expectation again (S5 recorded
-    `integral → report expPair`).
+    (path test for 1183: `sub integral`), which is the v1 expectation again (ADR 0008,
+    "Rule 14": `integral → report expPair`).
   - **The 49 excluded entries:** `report → integral/notElementary`, routed.
   - No `integral ↔ notElementary` flip is possible against ADR 0008's own answers: routing
     happens only on reports.
