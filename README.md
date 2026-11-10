@@ -53,7 +53,9 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
 
 - **From expressions** (ADR 0008): `Risch.Build.integrateExpr` takes an exp/log expression in `x`,
   builds and checks the tower itself, and runs `risch` on it. Its answer holds in every exp/log
-  structure where the expression is defined (`integrateExpr_sound`). "Defined" means its listed
+  structure where the expression is defined (`integrateExpr_sound`), when the constants are an
+  algebraically closed `C` and the field is generated over `C` by `x` and the values of the
+  expression's subterms; such a model exists for every checked certificate (`e2eModel`). "Defined" means its listed
   conditions hold: `exp` arguments analytic, and `log` arguments analytic and **positive**,
   including the positivity obligations the parser's sugar adds for powers.
 
@@ -64,8 +66,9 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   (`integrateExpr_ne_failed`).
 - **Practical limit, not a gap in the theorem:** the proof covers inputs whose run is too large to
   evaluate. For example, ADR 0007's `α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` (`P` the
-  product of the primes below 2000, 842 digits) has the proved answer `yes 0` for B1. Evaluating it builds a power
-  with an 842-digit exponent and overflows the stack (`notes/p14-slow-inputs.md`).
+  product of the primes below 2000, 843 digits) has the proved answer `yes 0` for B1. Evaluating it
+  builds a power with the 843-digit exponent `1 + P` and overflows the stack
+  (`notes/p14-slow-inputs.md`).
 - **Trust.** Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
   - The per-example kernel theorems (`Test/Kernel/ExitExamples.lean`) are computed by Lean's
     kernel.
@@ -205,12 +208,22 @@ a Euclidean gcd over `ℚ(x)`, and those gcds swell.
   are cases 10, 11 and 26 (for example `t/(t − x)² + 1/(t² + 1)² + …`, or sums of terms such as
   `1/(t² − 2)`). They give no answer within 15 minutes; case 17 takes about 13 minutes.
 - Smaller level-1 log inputs take seconds.
-- **Exponential and mixed towers are slower.** Small inputs there can take minutes:
+- **Exponential and mixed towers are slower.** Small inputs there can take minutes. These times
+  were measured before the tower-levels fix (below) and have not been re-measured since:
   - `∫ xˣ` over `ℚ(x)(eˣ)(log x)(e^{x·log x})`: 49 s natively, 303 s interpreted;
-  - several two- and three-step mixed towers: 3 to 15 minutes natively;
-  - one corpus integrand (SymPy's issue 23948): no answer in 600 s.
+  - several two- and three-step mixed towers: 3 to 15 minutes natively.
 
+  One corpus integrand (SymPy's issue 23948) gives no answer in 600 s, before and after the fix.
   The list, with what is known of the cause, is `notes/p14-slow-inputs.md`.
+- **The tower-levels fix** (in `v2.0`; ADR 0005 D3 amendment, signed off 2026-11-09): every
+  operation on a tower level used to rebuild the level's field instances from level 0, with gcds.
+  `Frac`'s `0`, `1`, constants and `X` are now built without normalizing, with every value
+  unchanged (`Frac.ofP_eq_mk`). Measured natively: `H-unknown-T4` 43.9 s → 5.2 s, `R-exp-1198`
+  73.9 s → 9.2 s, ADR 0008's builder on `R-log-457` 198 s → 20.6 s; the 12 log-over-log-over-exp
+  inputs of ADR 0007's K0b run, which gave no answer in 600 s, now answer in 59–476 s (re-run on
+  `main`, 2026-11-10). Level-2
+  arithmetic barely moves (`S-hexp-logx2` 207 s → 196 s): the nested arithmetic itself still costs
+  about 35× per level (a P14 item).
 - Totality and correctness are proved (`risch_correct_logTower`, `risch_correct`); only the
   running time is affected.
 - **The tower check costs little** (measured at the switch, ADR 0006, 2026-11-06): the corpus's
@@ -303,14 +316,20 @@ Until then, callers should apply a time limit, as above.
   - negative certificates: a `notElementary` from the reference algorithm is proved by theorem,
     but there is no checkable certificate for it yet (a milestone after the exit);
   - the fast producer (P14), also after the exit;
-  - the algebraic case.
+  - algebraic steps in `risch` itself. The separate algebraic entry points below cover restricted
+    cases (one radical of genus 0, residue-free and rational-log-part integrands on `y² = P`,
+    quadratic constant fields at level 0).
 
 **After v1: one genus-0 radical (G0-Q; ADRs 0009 and 0010).** Two entry points next to
 `risch`, which is unchanged. Each takes the user's integrand as a source in `x`, `y` and the
 tower's generators, with one radical `yⁿ = a`, plus a checked rational parametrization
 `(X(t), Y(t))` of the curve. It rewrites the problem over `ℚ(t)` and calls `risch` on it:
 - **`rischG0With` (ADR 0009):** `a ∈ ℚ(x)`. 24 corpus entries are answered as expected
-  (`corpus/G0Q_RESULTS.md`).
+  (`corpus/G0Q_RESULTS.md`). On Rubi's algebraic-function test files (ADR 0010 follow-up F2),
+  1,114 of the 1,272 parameter-free genus-0 entries are answered `integral`, each Rubi's answer
+  (0 differences; `Test/G0RubiAlg1–10.lean`). The other 158 are refused: 152 conics with no
+  rational point (ADR 0012 below answers 122 of them over a quadratic field) and 6 with two
+  radicands (`corpus/G0Q_RUBIALG_RESULTS.md`).
 - **`rischSubWith` (ADR 0010):** `a` is a rational function of one first step, `θ₀ = e^{qx}` or
   `θ₀ = log x` (e.g. `√(e^{2x} + 1)·eˣ`, `√(log x + 1)/x`). There, `x` itself becomes the first
   stored step (`q·x = log X(t)`, or `x = exp X(t)`), and `x` may also occur in the integrand.
@@ -324,15 +343,18 @@ What is proved for each, in every realization stated in the user's variables (`x
 - realizations exist on regular towers, when the input passes both checks (parametrization and
   source) (`exists_origRealization`, `exists_subRealization`);
 - under the same conditions, the answer is never `unknown` on log towers
-  (`rischG0_correct_logTower`, `rischSub_correct_logTower`).
+  (`rischG0_correct_logTower`, `rischSub_correct_logTower`);
+- on **every** tower, the answer is never `unknown`: both entry points return `risch`'s own answer
+  on the stored problem, and `risch` never answers `unknown` (`risch_ne_unknown`). This is an
+  immediate consequence; it is not yet stated as a separate library theorem.
 
 The limits:
 - **Refusals claim nothing.** They are `noCertificate`, `certificateRejected` and
   `sourceMismatch`, each characterized exactly (`rischG0_refused_iff`, `rischSub_refused_iff`).
-- **The log case of ADR 0010 runs on an exp tower** (`x = exp X(t)`), so "never `unknown`" does
-  not carry over to it. This includes an input with no exponential at all, such as
-  `∫ √(log x) dx`, which runs through `rischSubWith` on an exp tower. An `unknown` there is still
-  sound (`rischSub_unknown_sound`).
+- **The log case of ADR 0010 runs on an exp tower** (`x = exp X(t)`), so the log-tower theorem
+  `rischSub_correct_logTower` does not apply to it. This includes an input with no exponential at
+  all, such as `∫ √(log x) dx`, which runs through `rischSubWith` on an exp tower. Since `v2.0`
+  this no longer allows an `unknown` (above).
 - **The front ends are untrusted.** They are `scripts/g0q_frontend.py` and
   `scripts/g0q_sub_frontend.py`, and Lean checks their certificate and the stored problem.
   The translation from SymPy to the source is not checked in Lean. It follows syntactic rules,
@@ -349,8 +371,8 @@ compares. The answers:
   elementary integral, so the whole integrand does (`rischHyp_hasElementaryIntegral`).
 - **`notElementary`**: proved, with new constants allowed. This covers elliptic and
   hyperelliptic integrals such as `∫ dx/√(x³ + 1)`. On Rubi's algebraic-function test files, 410
-  entries get a proved `notElementary` where Rubi's answer uses `EllipticF`, `EllipticE`,
-  `EllipticPi` or `Hypergeometric2F1`. 73 more get `integral`, with 0 differences from Rubi
+  entries get a proved `notElementary` where Rubi's answer uses `EllipticF` (400 entries),
+  `EllipticE` (198) or `Hypergeometric2F1` (4). 73 more get `integral`, with 0 differences from Rubi
   (`corpus/HYP_RESULTS.md`).
 
 What is proved, in every realization (constants algebraically closed of characteristic 0):
@@ -457,9 +479,10 @@ no tower is built. On a tower, it runs `risch`.
   ones it added.
 - **Reports** (`undefined`, `logConst`, `expConst`, `expPair`, `logPair`, `rootOverLog`) are sound
   but decide nothing. A constant beyond `ℚ`, such as `log 2`, is reported, never answered wrongly.
-- **The corpus from expressions** (`corpus/EXPLOG_EXPR.md`): 171 of the 173 accepted entries give
-  their recorded answers. The other two, R-exp-1183 and R-exp-1184, become checked `expPair`
-  reports. No flip, and no `unknown`.
+- **The corpus from expressions** (`corpus/EXPLOG_EXPR.md`): 171 of the 173 accepted entries match
+  their record: 170 give their recorded answers (120 `integral`, 50 `notElementary`), and
+  `S-issue23948` times out, as on SymPy's tower. The other two, R-exp-1183 and R-exp-1184, become
+  checked `expPair` reports. No flip, and no `unknown`.
 - **Speed:** the builder's slowest corpus entry is `R-log-457`, at 21.6 s (it was 198 s).
 - **Not covered:** the real-analytic model (S7, a separate ADR).
 
