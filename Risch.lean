@@ -81,6 +81,7 @@ import Risch.Hyp.Laurent
 import Risch.Hyp.Liouville
 import Risch.Hyp.Places
 import Risch.Hyp.ResInf
+import Risch.Hyp.Sound
 import Risch.Hyp.Split
 import Risch.Hyp.Units
 import Risch.Linear.Arr

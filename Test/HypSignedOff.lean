@@ -1,7 +1,7 @@
 import Risch
 
 /-!
-# ADR 0011: the signed-off statements, checked verbatim (H1–H7, H9 so far)
+# ADR 0011: the signed-off statements, checked verbatim (H1–H9 so far)
 
 Each `example` is the statement text of ADR 0011's Appendix A (draft v2, signed off 2026-11-09),
 copied verbatim (only `theorem NAME` replaced by `example` and the proof by the library
@@ -102,5 +102,11 @@ example {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
     (HasElementaryIntegralAnyConstants L (R.ev inp.A + R.ev inp.B * R.y) ↔
       HasElementaryIntegralAnyConstants L (R.ev inp.B * R.y)) :=
   hasElementaryIntegral_odd_iff hc R
+
+-- rischHyp_sound (H8)
+set_option linter.unusedSectionVars false in
+example (prod : HypInput → Option HypCert) (inp : HypInput)
+    (R : HypRealization inp C L) : (rischHyp prod inp).Holds R :=
+  rischHyp_sound prod inp R
 
 end Risch.Hyp.SignedOff
