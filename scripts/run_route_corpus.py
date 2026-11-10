@@ -23,6 +23,13 @@ Stop triggers (ADR 0014, R3), each a `STOP` issue (exit 1):
 * a routed run (the Lean evaluation of `routeExpr` and the raw answer) over 60 s;
 * a non-routed answer that differs from S6's (corpus/explog_expr_results.json).
 
+`--hyp` (ADR 0014, lead's answer 4): Hyp's corpus instead (corpus/hyp_results.json, its 483
+definite stage-2a answers), each integrand written with ADR 0008's sugar
+(make_expcorpus.sugar_tree: `√P` is `exp(½·log P)`) and run the same way, `--jobs` at a time.
+A routed definite answer that differs from Hyp's is a `STOP flip` (rule 14); any other routed
+answer is a `loss` (recorded, not a stop trigger). Results: corpus/route_hyp_results.json and
+corpus/ROUTE_HYP_RESULTS.md.
+
 Results: corpus/route_results.json and corpus/ROUTE_RESULTS.md. Exit 0 when no STOP row, 1
 otherwise, 2 on a failed selftest. `--selftest` runs the negative controls (forged producers and
 forged rows, each must be flagged) and the honest controls only.
@@ -64,6 +71,12 @@ def th (k j : ℕ) : Lvl k := (G0.genAt k j).getD 0
 /-- A rational constant at level `k`. -/
 abbrev qq (k : ℕ) (a : ℚ) : Lvl k := (a : Lvl k)
 local notation "X" => Lvl.x 0
+
+/-- A log step whose side condition `u ≠ 0` is decided when the file runs, as ADR 0008's checker
+does (`Risch/Build/Check.lean`), instead of by `decide +kernel` at elaboration (for the routed
+towers' extra top step this exceeded 200000 heartbeats and 8 GB). A zero argument gives `log 1`:
+stored parts are untrusted, and the source check rejects one that is not `toXY`'s. -/
+def logS {n : ℕ} (u : Lvl n) : Step n := if h : u = 0 then .log 1 one_ne_zero else .log u h
 
 def tagR {e : Expr} : Routed e → String
   | .direct (.ran ..) => "direct ran"
@@ -108,11 +121,16 @@ def tagH {i : HypInput} : HypResult i → String
 """
 
 
+def run_time_logs(stored):
+    """The producers' `(.log U (by decide +kernel))` steps as `(logS U)` (see `logS`)."""
+    return stored.replace("(.log ", "(logS ").replace(" (by decide +kernel)", "")
+
+
 def lean_file(expr_lean, kind, g0=None, sub=None, hyp=None):
     """The generated file: `e`, the producers (constant: computed from `toXY e` beforehand), the
     routed answer and the routed entry point's own answer, timed."""
     def opt(v):
-        return f"some ({v[0]}, {v[1]})" if v else "none"
+        return f"some ({run_time_logs(v[0])}, {v[1]})" if v else "none"
     raw = "none"
     if kind[0] == "g0":
         g = f'(match pr.g0 p with | some (s, c) => tagG (rischG0With (fun _ => some c) (p.toG0 s)) | none => "none")'
@@ -212,7 +230,11 @@ def classify(row, earlier, s6):
     eid = row["id"]
     o = row["outcome"]
     if eid in s6 and s6[eid] != o:
-        iss.append(f"STOP non-routed answer changed: S6 {s6[eid]}, now {o}")
+        if s6[eid] == "timeout" and o in DEFINITE and o == row.get("expected", o):
+            # lead, 2026-11-10 (S-issue23948): a timeout that now answers as expected is borderline
+            iss.append(f"borderline: S6 timeout, now {o} ({row.get('xy_secs')} s)")
+        else:
+            iss.append(f"STOP non-routed answer changed: S6 {s6[eid]}, now {o}")
     rt = row.get("routed")
     if rt is None:
         if eid in earlier:
@@ -232,8 +254,11 @@ def classify(row, earlier, s6):
         iss.append(f"STOP routed entry point answered invalidTower ({raw})")
     if eid == NEW_CERT and rt["routed"] != "sub integral":
         iss.append(f"STOP {NEW_CERT} not routed integral ({rt['routed']})")
+    # lead, 2026-11-10: only routed runs (a producer gave a stored part, so an entry point ran)
+    ran = any((row.get("producers") or {}).values())
     if rt.get("routed_secs", 0) > ROUTED_SECS:
-        iss.append(f"STOP routed run {rt['routed_secs']} s > {ROUTED_SECS} s")
+        iss.append(f"STOP routed run {rt['routed_secs']} s > {ROUTED_SECS} s" if ran else
+                   f"not routed (no producer): {rt['routed_secs']} s, ADR 0008's interpreted cost")
     return iss
 
 
@@ -260,7 +285,17 @@ def selftest():
     expect("invalidTower flagged", any("invalidTower" in i for i in classify(
         r("B", "direct report", raw="sub invalidTower"), earlier, s6)))
     expect("1192 flagged", any(NEW_CERT in i for i in classify(r(NEW_CERT, "g0 integral"), earlier, s6)))
-    expect("slow flagged", any("> 60" in i for i in classify(r("A", "g0 integral", secs=61), earlier, s6)))
+    expect("slow flagged", any(i.startswith("STOP") and "> 60" in i for i in classify(
+        {**r("A", "g0 integral", secs=61), "producers": {"g0": True}}, earlier, s6)))
+    expect("slow unrouted run recorded, not a stop", [i for i in classify(
+        {**r("D", "direct report", secs=61), "producers": {"g0": False}}, earlier, s6)
+        if i.startswith("STOP")] == [])
+    expect("timeout -> expected answer borderline, not a stop", classify(
+        {**base, "id": "T", "outcome": "integral", "expected": "integral"}, earlier,
+        {"T": "timeout"})[0].startswith("borderline"))
+    expect("timeout -> unexpected answer still a stop", classify(
+        {**base, "id": "T", "outcome": "notElementary", "expected": "integral"}, earlier,
+        {"T": "timeout"})[0].startswith("STOP"))
     expect("non-routed change flagged", any("changed" in i for i in classify(
         {**base, "id": "C", "outcome": "notElementary"}, earlier, s6)))
     expect("unrouted 49 flagged", any("not routed" in i for i in classify(
@@ -272,6 +307,15 @@ def selftest():
     expect("honest g0 row clean", classify(r("A", "g0 integral", raw="g0 integral hyp none"),
                                            earlier, s6) == [])
     expect("honest 1192 row clean", classify(r(NEW_CERT, "sub integral"), earlier, s6) == [])
+    expect("Hyp flip flagged", hyp_classify(
+        {"hyp": "integral", "outcome": "report rootOverLog",
+         "routed": {"routed": "hyp notElementary"}})[0].startswith("STOP flip"))
+    expect("Hyp loss flagged", hyp_classify(
+        {"hyp": "integral", "outcome": "report rootOverLog",
+         "routed": {"routed": "direct report"}})[0].startswith("loss"))
+    expect("Hyp honest row clean", hyp_classify(
+        {"hyp": "integral", "outcome": "report rootOverLog",
+         "routed": {"routed": "hyp integral"}}) == [])
     # end to end in Lean: an honest producer, and forged certificates (zero; another entry's)
     xy = run_xy(EXCLUDED, "R-exp-345", 300)
     g0 = RP.produce_g0(xy["xy"])
@@ -288,6 +332,12 @@ def selftest():
     fs = run_routed("selftest-src", lean_file(xy["expr_lean"], xy["xy"]["kind"], g0=forged), 600)
     expect(f"a stored integrand for 2·f falls back ({fs.get('routed')}, raw {fs.get('raw')})",
            fs.get("routed") == "direct report" and "sourceMismatch" in fs.get("raw", ""))
+    # logS on a zero argument: the stored tower's step becomes `log 1`; checkSrc refuses it
+    zl = (g0[0].replace("(.log ((qq 1 (1) * (tl 1) ^ 2))", "(.log ((qq 1 (0) * (tl 1) ^ 2))"), g0[1])
+    expect("the zero-log forgery differs from the honest stored part", zl[0] != g0[0])
+    fl = run_routed("selftest-zerolog", lean_file(xy["expr_lean"], xy["xy"]["kind"], g0=zl), 600)
+    expect(f"a zero log argument falls back ({fl.get('routed')}, raw {fl.get('raw')})",
+           fl.get("routed") == "direct report")
     xy2 = run_xy(ACCEPTED, "R-exp-1183", 300)
     sub = RP.produce_sub(xy2["xy"])
     # 1183's stored part on 345's problem: the source check must refuse it
@@ -299,17 +349,104 @@ def selftest():
     return ok
 
 
+def route_one(file, eid, secs, row):
+    """Steps 1 and 2 for one entry; fills `row`."""
+    res = run_xy(file, eid, secs)
+    row["outcome"], row["xy_secs"] = res["outcome"], res["secs"]
+    if res.get("routable") and res.get("xy"):
+        xy = res["xy"]
+        row["route"] = xy["kind"]
+        prod, why = produce(xy)
+        row["producers"] = {k: v is not None for k, v in prod.items()}
+        row["refusals"] = why
+        row["routed"] = run_routed(eid, lean_file(res["expr_lean"], xy["kind"], **prod), secs)
+    elif res.get("routable"):
+        row["route"] = None
+    return row
+
+
+def hyp_classify(row):
+    rt = (row.get("routed") or {}).get("routed", "")
+    ans, ref = (rt.split() or [""])[-1], row["hyp"]
+    if ans in DEFINITE and ans != ref:
+        return [f"STOP flip: routed {rt}, Hyp {ref}"]
+    if ans != ref:
+        return [f"loss: routed {rt or row['outcome']}, Hyp {ref}"]
+    return []
+
+
+def run_hyp(secs, jobs):
+    import make_expcorpus as mk
+    from concurrent.futures import ThreadPoolExecutor
+    from sympy import sympify
+    src = [r for r in json.loads((ROOT / "corpus" / "hyp_results.json").read_text())
+           if r.get("outcome") in DEFINITE]
+    entries, rows = [], []
+    for r in src:
+        eid = f"hyp:{r['file']}:{r['line']}"
+        row = {"id": eid, "sympy": r["sympy"], "hyp": r["outcome"], "issues": []}
+        try:
+            entries.append({"id": eid, "expr": mk.sugar_tree(
+                sympify(r["sympy"], locals={"x": mk.x}, evaluate=False))})
+        except mk.Reject as ex:
+            row["outcome"] = f"no expression: {ex}"
+        rows.append(row)
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    file = SCRATCH / "hyp_input.json"
+    file.write_text(json.dumps(entries))
+    todo = [r for r in rows if "outcome" not in r]
+
+    def go(row):
+        route_one(file, row["id"], secs, row)
+        row["issues"] = hyp_classify(row)
+        print(row["id"], row["outcome"], (row.get("routed") or {}).get("routed", ""),
+              (row.get("routed") or {}).get("routed_secs", ""), "; ".join(row["issues"]),
+              file=sys.stderr, flush=True)
+    with ThreadPoolExecutor(jobs) as ex:
+        list(ex.map(go, todo))
+    for r in rows:
+        if not r["issues"] and "routed" not in r:
+            r["issues"] = hyp_classify(r)
+    (ROOT / "corpus" / "route_hyp_results.json").write_text(json.dumps(rows, indent=1) + "\n")
+    counts = {}
+    for r in rows:
+        k = (r["hyp"], (r.get("routed") or {}).get("routed") or r["outcome"])
+        counts[k] = counts.get(k, 0) + 1
+    stop = [r for r in rows if any(i.startswith("STOP") for i in r["issues"])]
+    secs_all = sorted((r["routed"].get("routed_secs", 0) for r in rows if r.get("routed")), reverse=True)
+    L = ["# Hyp's corpus through the router (ADR 0014, R3; lead's answer 4)", "",
+         "Generated by `scripts/run_route_corpus.py --hyp`: Hyp's 483 definite stage-2a answers",
+         "(`corpus/hyp_results.json`), each integrand written with ADR 0008's sugar and run through",
+         f"`integrateExpr`, `toXY`, the producers and `routeExpr` ({jobs} at a time). Full record:",
+         "`corpus/route_hyp_results.json`.", "",
+         "| Hyp's answer | routed answer (or ADR 0008's outcome) | entries |", "|---|---|---|"]
+    L += [f"| {h} | {o} | {n} |" for (h, o), n in sorted(counts.items())]
+    L += ["", "## Flips (rule 14: stop and report)", ""]
+    L += [f"- {r['id']} (`{r['sympy']}`): {'; '.join(r['issues'])}" for r in stop] or ["None."]
+    L += ["", f"Slowest routed runs (s): {secs_all[:5]}"]
+    (ROOT / "corpus" / "ROUTE_HYP_RESULTS.md").write_text("\n".join(L) + "\n")
+    print(f"hyp: {counts}")
+    print(f"STOP rows: {[(r['id'], r['issues']) for r in stop]}")
+    return 1 if stop else 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--secs", type=float, default=300)
     ap.add_argument("--only", default="")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--hyp", action="store_true")
+    ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--rss-mb", type=int, default=RSS_MB)
     a = ap.parse_args()
+    globals()["RSS_MB"] = a.rss_mb
     proclimit.gate_lock("run_route_corpus")   # wait for a running gate (CLAUDE.md rule 12)
     if not selftest():
         return 2
     if a.selftest:
         return 0
+    if a.hyp:
+        return run_hyp(a.secs, a.jobs)
     earlier = earlier_answers()
     s6 = {r["id"]: s6_outcome(r["res"]) for r in
           json.loads((ROOT / "corpus" / "explog_expr_results.json").read_text()) if "res" in r}
@@ -322,21 +459,10 @@ def main():
             if "expr" not in e:
                 rows.append({"id": e["id"], "group": group, "outcome": "skipped", "issues": []})
                 continue
-            res = run_xy(file, e["id"], a.secs)
-            row = {"id": e["id"], "group": group, "outcome": res["outcome"],
-                   "xy_secs": res["secs"]}
+            row = {"id": e["id"], "group": group}
             if group == "accepted":
                 row["expected"] = e["expected"]
-            if res.get("routable") and res.get("xy"):
-                xy = res["xy"]
-                row["route"] = xy["kind"]
-                prod, why = produce(xy)
-                row["producers"] = {k: v is not None for k, v in prod.items()}
-                row["refusals"] = why
-                row["routed"] = run_routed(e["id"], lean_file(res["expr_lean"], xy["kind"], **prod),
-                                           a.secs)
-            elif res.get("routable"):
-                row["route"] = None
+            route_one(file, e["id"], a.secs, row)
             row["issues"] = classify(row, earlier, s6)
             rows.append(row)
             print(e["id"], row["outcome"], (row.get("routed") or {}).get("routed", ""),
@@ -349,7 +475,8 @@ def main():
 def report(rows, earlier, only):
     if not only:
         (ROOT / "corpus" / "route_results.json").write_text(json.dumps(rows, indent=1) + "\n")
-    stop = [r for r in rows if r["issues"]]
+    stop = [r for r in rows if any(i.startswith("STOP") for i in r["issues"])]
+    notes = [r for r in rows if r["issues"] and r not in stop]
     routed = [r for r in rows if r.get("routed")]
     counts = {}
     for r in routed:
@@ -381,6 +508,8 @@ def report(rows, earlier, only):
                  f"{rt['wall_secs']} | {rt['rss_mb']} |")
     L += ["", "## Stop triggers (ADR 0014, R3)", ""]
     L += [f"- {r['id']}: {'; '.join(r['issues'])}" for r in stop] or ["None fired."]
+    L += ["", "## Recorded, not stop triggers (lead, 2026-11-10)", ""]
+    L += [f"- {r['id']}: {'; '.join(r['issues'])}" for r in notes] or ["None."]
     L += ["", "## Slowest routed runs", ""]
     L += [f"- {r['id']}: {r['routed'].get('routed_secs')} s routed, {r['routed']['wall_secs']} s wall"
           for r in slowest]

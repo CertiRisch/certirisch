@@ -502,7 +502,9 @@ entry points answered before.
   - any of the 49 answered as `invalidTower` by the routed entry point (review; with v2 the run
     gives the report, so this shows up as a loss as well);
   - R-exp-1192 not answered `integral` with its new certificate (`q₀ = 2`; review L-2);
-  - a routed run over 60 s;
+  - a routed run over 60 s: one where a producer gave a stored part, so a radicals entry
+    point ran (lead, 2026-11-10: narrowed from every run of `routeExpr`; R-exp-1142, whose
+    producers all refuse, takes 67 s in ADR 0008's own `integrateExpr` under `#eval`);
   - any non-routed answer changing.
 
 **Merges.** One milestone per stage. Code goes through `gate_merge.sh` after `preflight.sh`,
