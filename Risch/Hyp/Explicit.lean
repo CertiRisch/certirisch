@@ -71,6 +71,16 @@ lemma exists_sqrt_ps (G : PowerSeries C) (hG : PowerSeries.constantCoeff G ≠ 0
   refine ⟨H, hH2, fun h0 => hG ?_⟩
   rw [← hH2, map_pow, h0]; ring
 
+/-- A chosen square root. -/
+noncomputable def sqrtPS (G : PowerSeries C) (hG : PowerSeries.constantCoeff G ≠ 0) :
+    PowerSeries C := (exists_sqrt_ps G hG).choose
+
+lemma sqrtPS_sq (G : PowerSeries C) (hG : PowerSeries.constantCoeff G ≠ 0) :
+    sqrtPS G hG ^ 2 = G := (exists_sqrt_ps G hG).choose_spec.1
+
+lemma sqrtPS_constantCoeff (G : PowerSeries C) (hG : PowerSeries.constantCoeff G ≠ 0) :
+    PowerSeries.constantCoeff (sqrtPS G hG) ≠ 0 := (exists_sqrt_ps G hG).choose_spec.2
+
 /-! ## `κ`, the expansions at `α + t` and at `t⁻¹`, and `t ↦ t²` -/
 
 /-- The parameter `t`. -/
@@ -198,5 +208,100 @@ lemma ld_sq2_inv : ld (sq2 (T⁻¹ : LaurentSeries C)) = -2 * (T⁻¹) ^ 3 := by
   rw [map_inv₀, sq2_T, ld_inv (pow_ne_zero 2 hT), ld_pow, ld_T, inv_pow]
   field_simp
   ring
+
+/-! ## The explicit places -/
+
+/-- `P` over `C`. -/
+noncomputable def Pk (inp : HypInput) : C[X] := (numQ inp.P).map (algebraMap ℚ C)
+
+/-- The sign change of a place (the other root `−yp`). -/
+def Place.neg {inp : HypInput} (p : Place inp C) : Place inp C :=
+  ⟨p.s, p.hs, -p.yp, by rw [neg_sq, p.hy]⟩
+
+lemma ofPS_coe_constantCoeff (q : C[X]) :
+    PowerSeries.constantCoeff (q : PowerSeries C) = q.coeff 0 := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe]
+
+section Places
+
+variable {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+include hc
+
+lemma Pc_eq' : Pc (C := C) inp = algebraMap C[X] (RatFunc C) (Pk inp) := Pc_eq hc
+
+lemma Pk_separable : (Pk (C := C) inp).Separable := (checkCurve_separable hc C).1
+
+lemma Pk_natDegree : 3 ≤ (Pk (C := C) inp).natDegree := (checkCurve_separable hc C).2
+
+lemma Pk_ne_zero : Pk (C := C) inp ≠ 0 := by
+  intro h; have := Pk_natDegree (C := C) hc; rw [h, natDegree_zero] at this; omega
+
+/-- **Places over `x = α`, `P(α) ≠ 0`**: `x = α + t`, `y = √P(α + t)`. -/
+noncomputable def place1 (α : C) (hα : (Pk (C := C) inp).eval α ≠ 0) : Place inp C :=
+  have hG : PowerSeries.constantCoeff ((taylor α (Pk inp) : C[X]) : PowerSeries C) ≠ 0 := by
+    rw [ofPS_coe_constantCoeff, taylor_coeff_zero]; exact hα
+  ⟨algebraMap C _ α + T, isTransc_shift α, HahnSeries.ofPowerSeries ℤ C (sqrtPS _ hG), by
+    rw [Pc_eq' hc, expand_algebraMap, aeval_shift, kap_eq, ← map_pow, sqrtPS_sq]⟩
+
+/-- The cofactor at a root: `P = (X − α)·Q`. -/
+noncomputable def cofac (inp : HypInput) (α : C) : C[X] := Pk inp /ₘ (X - Polynomial.C α)
+
+lemma cofac_mul {α : C} (hα : (Pk (C := C) inp).eval α = 0) :
+    (X - Polynomial.C α) * cofac inp α = Pk inp :=
+  (mul_divByMonic_eq_iff_isRoot).mpr hα
+
+lemma cofac_eval_ne {α : C} (hα : (Pk (C := C) inp).eval α = 0) : (cofac inp α).eval α ≠ 0 := by
+  intro h0
+  have hdvd : (X - Polynomial.C α) * (X - Polynomial.C α) ∣ Pk (C := C) inp := by
+    rw [← cofac_mul hc hα]
+    exact mul_dvd_mul_left _ (dvd_iff_isRoot.mpr h0)
+  exact not_isUnit_X_sub_C α ((Pk_separable hc).squarefree _ hdvd)
+
+lemma kap_taylor_Pk_root {α : C} (hα : (Pk (C := C) inp).eval α = 0) :
+    kap (taylor α (Pk (C := C) inp)) = T * kap (taylor α (cofac inp α)) := by
+  rw [← cofac_mul hc hα, taylor_mul, map_mul, map_sub, taylor_X, taylor_C, add_sub_cancel_right,
+    kap, aeval_X]
+
+/-- **Places over a root `α` of `P`**: `x = α + t²`, `y = t·√Q(α + t²)`. -/
+noncomputable def place2 (α : C) (hα : (Pk (C := C) inp).eval α = 0) : Place inp C :=
+  have hG : PowerSeries.constantCoeff ((taylor α (cofac inp α) : C[X]) : PowerSeries C) ≠ 0 := by
+    rw [ofPS_coe_constantCoeff, taylor_coeff_zero]; exact cofac_eval_ne hc hα
+  ⟨sq2 (algebraMap C _ α + T), isTransc_sq2 (isTransc_shift α),
+    T * sq2 (HahnSeries.ofPowerSeries ℤ C (sqrtPS _ hG)), by
+    rw [Pc_eq' hc, expand_sq2 (isTransc_shift α), expand_algebraMap, aeval_shift,
+      kap_taylor_Pk_root hc hα, kap_eq,
+      mul_pow, ← map_pow, ← map_pow, sqrtPS_sq, map_mul, sq2_T]⟩
+
+lemma revG_constantCoeff :
+    PowerSeries.constantCoeff ((reverse (Pk (C := C) inp) : C[X]) : PowerSeries C) ≠ 0 := by
+  rw [ofPS_coe_constantCoeff, coeff_zero_reverse, ne_eq, Polynomial.leadingCoeff_eq_zero]
+  exact Pk_ne_zero hc
+
+lemma expand_inv_Pc :
+    expand T⁻¹ isTransc_inv (Pc (C := C) inp) =
+      HahnSeries.ofPowerSeries ℤ C ((reverse (Pk (C := C) inp) : C[X]) : PowerSeries C) *
+        (T⁻¹) ^ (Pk (C := C) inp).natDegree := by
+  rw [Pc_eq' hc, expand_algebraMap, aeval_inv, kap_eq]
+
+/-- **The place over `∞`, `deg P` odd**: `x = t⁻²`, `y = t^{−d}·√(rev P)(t²)`. -/
+noncomputable def place3 : Place inp C :=
+  ⟨sq2 T⁻¹, isTransc_sq2 isTransc_inv,
+    (T⁻¹) ^ (Pk (C := C) inp).natDegree *
+      sq2 (HahnSeries.ofPowerSeries ℤ C (sqrtPS _ (revG_constantCoeff hc))), by
+    rw [expand_sq2 isTransc_inv, expand_inv_Pc hc, mul_pow, ← map_pow, ← map_pow, sqrtPS_sq, map_mul, map_pow,
+      map_inv₀, sq2_T, inv_pow, inv_pow, inv_pow, ← pow_mul, ← pow_mul]
+    ring⟩
+
+/-- **The places over `∞`, `deg P` even**: `x = t⁻¹`, `y = t^{−d/2}·√(rev P)(t)`. -/
+noncomputable def place4 (he : Even (Pk (C := C) inp).natDegree) : Place inp C :=
+  ⟨T⁻¹, isTransc_inv,
+    (T⁻¹) ^ ((Pk (C := C) inp).natDegree / 2) *
+      HahnSeries.ofPowerSeries ℤ C (sqrtPS _ (revG_constantCoeff hc)), by
+    rw [expand_inv_Pc hc, mul_pow, ← map_pow, sqrtPS_sq]
+    obtain ⟨k, hk⟩ := he
+    rw [hk, show (k + k) / 2 = k by omega]
+    ring⟩
+
+end Places
 
 end Risch.Hyp
