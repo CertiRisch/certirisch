@@ -1594,7 +1594,8 @@ returns no roots and the whole factor becomes a root sum. Unlike `integrateRatio
 the log part has no fallback to the complete search `Poly.rationalRoots`.
 
 Machine-checked (`GapCheck`, Appendix H): in `ℚ(x)(t = eˣ)`, with `P` the product of the primes
-below 2000 (842 digits),
+below 2000 (843 digits; corrected 2026-11-10 from "842", which Appendix I's verbatim draft
+still says),
 `α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` has ℚ-log form, and `α_P = 0·1 + Dz/z`
 (`z = (t − 1)(t − 2)^(1+P)`), so the true answer to the question `(η = 1 = Dx, α_P)` is `yes 0`.
 But `fastRationalRoots` finds neither residue, `∫α_P`'s certificate has a root sum, and
@@ -2123,7 +2124,7 @@ every rational constant of `Lvl n`. That has not been checked yet.
 **A finding (not a gap in the statements).** B3 says `b1At 1 T1 1 α_P = yes 0`, but evaluating
 it overflows the stack (exit 134, 7.6 s, 12.9 GB peak, `~/scratch/k1b/G5.lean`;
 `combFam` likewise, `G6.lean`). `b1Target` builds `u = (t − 1)·(t − 2)^(1 + P)` by
-`logProd`, a power with an 842-digit exponent. Before option 2 the same input answered
+`logProd`, a power with an 843-digit exponent. Before option 2 the same input answered
 `undecided` at once. So on residues like `1 + P`, B1 cannot evaluate in practice where it used
 to answer `undecided` at once. The headline concerns `risch`'s value, and is unaffected. A
 remedy, such as keeping `u` as a product of powers and taking `N`-th roots factor by factor,
@@ -2386,9 +2387,9 @@ tower `risch` answers `integral`, `notElementary` or `invalidTower`, never `unkn
 - `risch_unknown_sound` and `risch_unknown_iff` hold vacuously on `risch`. Their tested instance
   stays `rischV T4 ψ`.
 - `CC_9_3_1` is unnecessary for `risch`, since B1's root-sum case is never reached by the run.
-- The README still claims only that no corpus or probe input answers `unknown`. Updating it is
-  left to the lead.
-- **Practical limit, not a gap:** on residues like `1 + P`, B1 builds a power with an 842-digit
+- The README states the decision procedure with its exact scope (`98c40c5`, merged in `ebca42b`,
+  tag `v2.0`).
+- **Practical limit, not a gap:** on residues like `1 + P`, B1 builds a power with an 843-digit
   exponent, and evaluation overflows the stack (`notes/p14-slow-inputs.md`, the factored-witness
   follow-up). The theorem concerns `risch`'s value.
 
