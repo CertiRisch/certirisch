@@ -1,14 +1,17 @@
 # ADR 0012: number-field constants, M1 (the parametric tower type; level 0 over quadratic fields)
 
-Status: **draft v1, for the lead's review (2026-11-10). Not signed off; no library code.** The
-build waits until the conjecture's B1–B3 and headline are merged (the conj session), because
-stage S1 touches `Lvl` (lead, 2026-11-10).
+Status: **draft v2, for a targeted re-review (2026-11-10). Not signed off; no library code.**
+Draft v1 (`b8f1dd3`) was reviewed by an independent session (`notes/reviews/2026-11-10-adr12.md`):
+two high findings, three medium, three low. v2 answers them as the lead directed (2026-11-10);
+"Changes from draft v1" lists each. The conj session's B1–B3 and headline are merged
+(`4034c74`), so S1 may start after sign-off.
 
 Inputs:
 - the scoping note `notes/research/number-field-constants-scope.md` (branch `const-scope`;
   unreviewed), its §1.2 (the parametric type), §2 (arithmetic) and §6 (M1);
 - ADR 0009 (G0-Q, whose run, checkers and meaning this ADR transports to a constant field `K`);
-- ADR 0010's follow-up F2 (`corpus/g0q_rubialg_results.json`: the 152 refused conics).
+- ADR 0010's follow-up F2 (`corpus/g0q_rubialg_results.json`: the 152 refused conics);
+- the review of v1 and the H-2 trial refactor (branch `adr12-trial-refactor`, not for merge).
 
 ## Summary
 
@@ -16,39 +19,51 @@ Inputs:
 - **Part R, the parametric tower type.** The executable levels, steps, towers and derivation of
   ADR 0005 (S10, S11) become generic in the constant field `K`: `LvlK K n`, `StepK K n`,
   `TowerK K n`, `TowerK.D`. Today's names are abbreviations at `K = ℚ` (`Lvl := LvlK ℚ`,
-  `Tower := TowerK ℚ`, …).
-  - **No signed-off statement changes its text.** Each one elaborates to the generic definitions
-    at `ℚ`, whose bodies are today's bodies.
-  - The bridge `levelDataK_rat : levelDataK ℚ n = levelData n` (instances included, every `n`)
-    is **proved** in the draft against the current library.
+  `Tower := TowerK ℚ`, …), with `@[match_pattern]` abbreviations for the constructors
+  (`Tower.base`, `Tower.snoc`, `Step.log`, `Step.exp`).
+  - **Measured by a trial refactor** on current `main` (`4b48ce3`; branch `adr12-trial-refactor`,
+    not for merge): `lake build Risch` and the full test suite are green after **20 changed lines, all in proofs**
+    (13 theorems in 10 files, one test `example`).
+    **No definition body outside `Level.lean` was edited**, signed off or not: ADR 0006's D1
+    bodies, P11b's and ADR 0008's provenance bodies compile unchanged.
+  - **The meaning bridge covers towers, not only levels** (review M-3). A test file keeps verbatim
+    `Risch.Old` copies of `levelData`, `Step`, `Tower`, `Tower.D`, ADR 0006's `theta`/`rad`/`w`,
+    `IsLogTower`, `IsLogBelowExp` and `prefix`. It proves that each agrees with the generic
+    definition through a transport `Old.Tower n → Tower n` (a bijection), **for every tower**.
+    Proved on the trial branch; each of eight mutants of the `Old` copies breaks it.
   - `IsRegularTower`, `TowerRelation`, `Realization` and everything above them stay `ℚ`-only in
     M1 (M2 generalizes them).
-  - Part R is M2's first risk, taken early, with its own stop trigger (T1).
 - **Part G, level 0 over a quadratic field.** G0-Q (ADR 0009) at tower height 0, over a computable
   constant field `K = ℚ(√d)` (Mathlib's `QuadraticAlgebra ℚ d 0`).
   - The untrusted front end chooses `K`, a point on the conic over `K`, the parametrization, and
     an integral certificate for the transformed integrand over `K`.
   - Lean checks the parametrization (ADR 0009's `checkParam`, over `K`), the source, and the
-    certificate (Phase 1's generic `checkIntegral`).
-  - **No root finder over `K` is needed in Lean:** the producer's certificate is checked by
-    multiplication and comparison. This is a simplification of the scoping note's M1, which had
-    a `K` root finder (N2) and `integrateRational` over `K`.
+    certificate (Phase 1's generic `checkIntegral`). No root finder over `K` is needed in Lean.
+  - **The radicand is rational** (v2, review M-2): `a ∈ ℚ(x)`, read in `K(x)` by `ofQ`. Every
+    embedding of `K` then realizes the same user problem.
+  - **`integral` means the certificate's identity in `L`** (v2, review H-1): the source integrand,
+    in `x` and `y`, equals `(ρv)′ + Σ ρ(cᵢ)·(ρGᵢ)′/ρGᵢ`. v1's `HasElementaryIntegral` is now a
+    corollary (K1′). v1's meaning held for every element at height 0, so it could not see the
+    certificate. Under v2's meaning, the mutants v1's K1 could not see make K1 false
+    ("Statement-level controls").
 - **Corpus impact (prototype, untrusted):**
-  - **97 of the 152** conics have every residue in one quadratic field and are expected to become
-    `integral`.
-  - **55 stay refused:** their residues need a field of degree > 2 (a rational pole and the point
-    at infinity bring two different square roots).
+  - **122 of the 152** conics have every residue in one quadratic field and are expected to
+    become `integral` (v1: 97). The prototype now also tries the integrand's rational poles as
+    points (review M-1).
+  - **30 stay refused:** their residues need a field of degree > 2.
   - Refused-to-`integral` changes are not rule-14 flips. They will be recorded.
 - **Statements for sign-off:**
-  - R1 (the bridge), K0 (`K` lands in the constants), K1 (soundness for every producer), K2
-    (realizations exist) and K3 (refusals, exactly);
-  - definitions E1–E9.
+  - R1 (the level bridge), K0 (`K` lands in the constants), K1 (soundness: the identity, for every
+    producer), K1′ (the elementary-integral corollary), K2 (realizations exist for **every**
+    embedding `σ : K →+* C`), K3 (refusals, exactly);
+  - definitions E1–E9;
+  - S1's bridge test (Appendix C, proved on the trial branch).
 
-  Lean text: Appendix A (compiles; `sorry` = to prove). Tests: Appendix B (40 guards and 1
-  example, all pass; 12 mutants of the draft, each caught).
+  Lean text: Appendix A (compiles; `sorry` = to prove). Tests: Appendix B (53 guards and
+  1 example, all pass). Of 16 mutants of the draft, 14 are caught by guards; X1 is inert,
+  and X2 is caught at the statement level only.
 - **Plan:** S1 (Part R, T1) → S2 (quadratic fields, K0) → S3 (Part G's proofs) → S4 (front end,
-  producer, corpus). About 800–2,300 hand-written Lean lines, 1–2 weeks of calendar after the
-  conj merge.
+  producer, corpus). About 800–2,300 hand-written Lean lines, 1–2 weeks of calendar.
 
 ## Context
 
@@ -65,8 +80,9 @@ Inputs:
 **What this ADR does not do:**
 - towers over `K` (no exp/log steps over `K`: M2);
 - the structure theorem over `K` (M2, `CC_9_3_1`-type);
-- `K`-valued constants in the user's source (the source keeps ADR 0009's rational constants);
-- degrees above 2 (the 55);
+- `K`-valued constants in the user's problem (the source and the radicand keep ADR 0009's rational
+  constants);
+- degrees above 2 (the 30);
 - trigonometric functions (M2; their open risk is recorded in the scoping note's §6.2).
 
 ## Scope
@@ -92,75 +108,158 @@ Inputs:
    Phase 1's checker is generic over `K` and proved sound and complete (`checkIntegral_sound`,
    `checkIntegral_complete`). The run never answers `notElementary`: at level 0 every rational
    function has an elementary integral over an algebraically closed `C`.
+   - **For the same reason, `integral` means the certificate's identity, not "has an elementary
+     integral"** (v2, review H-1). The latter is true of every element at height 0, so a meaning
+     stated with it would hold whatever the run checked. The identity, read through the
+     realization, is what the run's checks guarantee and what a user reads in the printed
+     antiderivative. `HasElementaryIntegral` follows from it (K1′).
 4. **No embedding `σ : K →+* C` in the realization** (the scoping note's question 5, revised).
    - `K` is algebraic over `ℚ`, so every element of `K` is a constant in any differential field
      of characteristic 0 (K0). A realization's `ρ` therefore sends `K` into the constants, i.e.
      into `C`, and determines the embedding.
    - Quantifying over realizations quantifies over embeddings, so the answers hold for both signs
-     of `√3`.
+     of `√3`. **Every embedding occurs** (K2, v2: one realization per `σ`, review L-1), and with a
+     rational radicand (decision 6) each one realizes the same user problem (review M-2).
    - What is needed is `agree`: the problem's `K` is embedded the same way on the `t` side (`ρ`)
      and the `x` side (`ev`). Without it the coordinate `t = y − √3·x` could be read with
-     `√3 ↦ −√3` on one side only.
+     `√3 ↦ −√3` on one side only. Under v2's meaning that reading makes K1 false (the review's
+     example: `ρ(X) = −x`, so `ρ(t)′` changes sign), so `agree` is load-bearing.
 5. **Refusals claim nothing**, as in ADRs 0009–0011. Two are new: `noIntegral` (the producer has
-   no certificate over `K`: the 55) and `integralRejected` (a producer bug).
-6. **The source keeps rational constants** (ADR 0009's `XYExpr`). `K` enters only through the
-   witnesses and the stored problem.
+   no certificate over `K`) and `integralRejected` (a producer bug). A refusal does not say the
+   input is unanswerable: v1's prototype refused 25 entries that are answerable (review M-1).
+6. **The user's problem keeps rational constants:** the source (ADR 0009's `XYExpr`) and, in v2,
+   the radicand `a : Lvl 0 = ℚ(x)` (review M-2; v1 allowed `a ∈ K(x)`, so `y² = x² + √3` passed).
+   `K` enters only through the coordinate, the stored integrand and the witnesses.
 
-## Part R: how the ℚ statements stay definitionally unchanged
+## Part R: how the ℚ statements keep their meaning
 
-**The change** (stage S1), in `Risch/Tower/Level.lean` only:
+**The change** (stage S1), in `Risch/Tower/Level.lean`:
 
 | today | after S1 |
 |---|---|
 | `def levelData : ℕ → LevelData`, `0 ↦ Frac ℚ` | `def levelDataK (K) … : ℕ → LevelData`, `0 ↦ Frac K` (E1); `abbrev levelData := levelDataK ℚ` |
 | `abbrev Lvl n := (levelData n).carrier`, instances | `abbrev LvlK K n := (levelDataK K n).carrier`, generic instances; `abbrev Lvl n := LvlK ℚ n` |
 | `Lvl.up`, `Lvl.x`, `Lvl.t`, `Lvl.gens` | generic `LvlK.*`; the `Lvl.*` names are abbreviations at `ℚ` |
-| `inductive Step n`, `inductive Tower : ℕ → Type` | `StepK K n`, `TowerK K` (E2); `abbrev Step := StepK ℚ`, `abbrev Tower := TowerK ℚ`, `@[match_pattern] abbrev Tower.base := TowerK.base` (1,428 uses, 1 in a pattern), `Step.exp` (2 uses) likewise |
+| `inductive Step n`, `inductive Tower : ℕ → Type` | `StepK K n`, `TowerK K` (E2); `abbrev Step := StepK ℚ`, `abbrev Tower := TowerK ℚ`, and **`@[match_pattern] abbrev` for every constructor**: `Tower.base`, `Tower.snoc`, `Step.log`, `Step.exp` (v2) |
 | `def Tower.D` (`Differential ℚ := ⟨0⟩` at the base) | `TowerK.D` (E3: `Differential K := ⟨0⟩`, a `letI` inside the definition as today, not an instance); `Tower.D` an abbreviation |
-| `Tower.IsLogTower`, the `@[simp]` lemmas | generic, plus `ℚ`-named copies (one line each) so `rw`/`simp` call sites keep their names |
+| `Tower.IsLogTower`, the `@[simp]` lemmas | `TowerK.IsLogTower` generic, `Tower.IsLogTower` an abbreviation; the `@[simp]` lemmas keep their `ℚ` statements and names |
 | `IsRegularTower`, `TowerRelation` | **unchanged** (`ℚ`-only; M2) |
 
-**Why the meaning is the same.**
-- The abbreviations are reducible: elaborating a `ℚ` statement unfolds `Lvl n` to `LvlK ℚ n`,
-  etc.
-- The generic bodies at `K = ℚ` are today's bodies, with one exception: the `Differential ℚ`
-  inside `Tower.D` becomes `Differential K`, which at `ℚ` is the same `⟨0⟩`.
-- **R1 checks this for the levels**, as an equality of `LevelData` (type and instances) at every
-  `n`, against the current library (Appendix A, proved).
-- The guards check `TowerK.D` against `Tower.D` on log and exp steps (Appendix B, Part R).
-- **After S1, R1 stays as a test** (`Test/LvlKBridge.lean`). It keeps a verbatim copy of today's
-  `levelData` under `Risch.Old` and proves `levelDataK ℚ n = Old.levelData n`.
+### The field-notation effect (review H-2), and what the trial measured
 
-**What S1 must show (the gate for T1):**
+**The effect** (Lean 4.35): a tower bound by `induction T` or `cases T` has the type
+`TowerK ℚ n`, not `Tower n`. Generalized field notation `T.foo` then looks only for
+`TowerK.foo`, so a `Tower.foo` defined outside `Level.lean` and used as `T.foo` on such a variable
+stops elaborating.
+
+**Pattern-bound towers are not affected once `Tower.snoc` is a `@[match_pattern]`
+abbreviation.** In a pattern `.snoc T s` against `Tower (n+1)`, `.snoc` resolves to `Tower.snoc`,
+whose binder has type `Tower n`, so `T : Tower n`. The review's mock (`probe/Abbrev.lean`) had no
+`Tower.snoc`; with one added (`~/scratch/adr12/v2/probe/AbbrevSnoc.lean`) both of its pattern
+errors disappear, and only a tower bound by `induction` still fails, as expected.
+
+**The trial refactor** (branch `adr12-trial-refactor` from `main` `4b48ce3`, after the conj merge;
+not for merge; 2026-11-10, within the one-day timebox):
+- `Level.lean` rewritten as in the table above (+90/−49 lines, including docstrings). It compiled
+  first time.
+- `lake build Risch`, iterated to green in 9 rounds (each round stops at the first failing module
+  and what depends on it). **All fix-ups are inside proofs: 19 changed lines in 13 theorem proofs
+  in 10 files of `Risch/`, and 1 line in one `example` of `Test/G0SubChecks.lean` (20 in all).**
+  By cause:
+
+| cause | lines | where |
+|---|---|---|
+| `simp [Lvl.gens]` / `simp [Tower.IsLogTower]` now unfolds the abbreviation but not the generic definition's equations: add `LvlK.gens` / `TowerK.IsLogTower` to the simp set | 12 | `Tower/Realization` (2), `Tower/Uniqueness` (3), `Run/Run` (2), `Run/RunTotal` (1), `G0/Param` (1), `G0/Realize` (1), `Hyp/Field` (1), `Test/G0SubChecks` (1) |
+| field notation on a tower bound by `cases`/`induction` (H-2): `T.isLogB` → `Tower.isLogB T`, likewise `IsLogBelowExp`, `isLogBelowExpB`, `w` | 8 | `Run/Headline` (2), `Run/UnknownLocal` (3), `Build/Model` (3) |
+
+- **No definition body outside `Level.lean` was edited.** That includes ADR 0006's D1 bodies
+  (`Tower.theta`, `rad`, `w`), `Tower.prefix` and `Tower.IsLogBelowExp`
+  (`Risch/Run/Question.lean`), P11b's provenance bodies, and ADR 0008's builder. Each compiles
+  unchanged. The 13 edited proofs keep their statements' text.
+- The executables (`corpus`, `slowtests`, `expcorpus`) build.
+- **The test suite** (`scripts/run_tests.py --jobs 10`, every `Test/*.lean` and `Test/Kernel/`,
+  155 files including the new `Test/LvlKBridge.lean`; under the gate lock): **one failure,
+  `Test/G0SubChecks.lean:114`** (`simp [Pstep, Tower.IsLogTower]` in an `example`, the first cause
+  above), fixed by one line; that file and the bridge re-run: pass. **No statement-check file
+  failed or needed an edit.** For information only (machine not quiet, 1-min load 10.5 at the
+  start, and no `main` baseline in the same conditions): `Test/Kernel/ExitExamples.lean` 69.3 s,
+  11.2 GB peak; `Test/Kernel/QLogSemantic.lean` 51.7 s, 13.6 GB.
+- **Not measured against `main`:** the kernel examples' time and memory on a quiet machine, the
+  full build's time, and the exp corpus. They stay in S1's gate (item 5).
+
+**The review's question: would "elaborated term unchanged, proved by `rfl` against `Risch.Old`
+copies" hold for each edited body?**
+- **For the 14 edited bodies (13 theorems, 1 test `example`): the question does not arise.** All
+  are proofs whose statement text is unchanged, so only the statement's meaning matters, and that is the bridge's
+  job (next item).
+- **For the signed-off definition bodies, literal `rfl` against an `Old` copy is not available**
+  for a variable tower: `Old.Tower` is a different inductive type, so `Old.Tower.theta = Tower.theta`
+  does not typecheck. Their elaborated terms do change (they now match on `TowerK ℚ`), although
+  their text does not.
+- **What does hold, for every tower:** the transport equation, e.g.
+  `(Old.Tower.toNew T).theta = Old.Tower.theta T`, proved by recursion on `T`. Each case is
+  definitional after rewriting with the induction hypothesis: `Tower.D` needs a two-line congruence
+  for its `letI` instance, and the others need `simp only [defs, ih]`. At each fixed numeral the
+  levels themselves agree by `rfl` (`example : levelDataK ℚ 3 = Old.levelData 3 := rfl`).
+- **So the gate is stated as "text unchanged, and the transport equation proved"**, not as
+  "`rfl` against `Old`".
+
+### The meaning bridge (review M-3): `Test/LvlKBridge.lean`
+
+Proved on the trial branch (Appendix C, verbatim; 6.6 s, 4.1 GB):
+- **levels:** `Old.levelData` (today's body, verbatim) and `levelDataK ℚ n = Old.levelData n` for
+  every `n`, instances included;
+- **towers:** verbatim `Old.Step`, `Old.Tower`, `Old.Tower.D` over `Lvl`, a transport
+  `Old.Tower.toNew` with an inverse (`toNew_surjective`, `toNew_injective`: every new tower is a
+  transported old one), and `(toNew T).D = Old.Tower.D T` **for every tower**;
+- **every definition body S1 touches the meaning of:** ADR 0006's D1 (`theta`, `rad`, `w`),
+  `IsLogTower`, `IsLogBelowExp` and `prefix`, each equal through the transport for every tower;
+- **a negative control** inside the file: the log tower's and the exp tower's `D` differ on `t`
+  (`decide +kernel`), so the bridge is not about a constant derivation;
+- **mutation controls** (`~/scratch/adr12/v2/trial/bridge_mut.py`): eight mutants of the `Old`
+  copies, each breaking the file (B1 `D`'s log step without `/u`, B2 `x′ = 2`, B3–B5 `theta`,
+  `rad`, `w`, B6 `IsLogBelowExp`, B7 `prefix`, B8 level 0 `= Frac (Frac ℚ)`). B1 and B2 break it
+  by a heartbeat timeout in the `D` cases, not a clean type error.
+
+**Why the levels and the transport suffice for the statements.** The statement checks
+(`Test/*Statements.lean`) restate signed-off text and close it with the library lemma, so both
+sides elaborate against the new definitions: they detect text changes, not meaning changes (review
+M-3). A signed-off statement mentions `Lvl`, `Tower`, `Tower.D` and the D1/run definitions. The
+bridge shows each is today's object, transported, for every `n` and every tower. The review found
+no statement whose meaning would shift; the `Algebra ℚ (QF 3)` instances agree by `rfl`.
+
+### What S1 must show (the gate for T1), revised from the trial
+
 1. `lake build` green. No file under `Test/` that restates signed-off statements is edited:
    `Test/ExitStatements.lean`, `Test/P11bStatements.lean`, `Test/Adr6Statements.lean`,
    `Test/Adr7Statements.lean`, `Test/HypSignedOff.lean`, and the G0 statement checks. Each still
-   passes (`rfl`, `#same_binders`), and their negative-control scripts still fail where
-   intended.
-2. `git diff` touches no signed-off statement and no signed-off definition body other than E1–E3
-   (in particular, not P11b's provenance bodies or ADR 0008's builder).
-3. Proof fix-ups outside `Level.lean` (call sites that unfold `Lvl.up`, `Lvl.t`, `Lvl.gens`, about
-   50 by grep) stay under 150 changed lines.
-4. **Cost:**
+   passes, and their negative-control scripts still fail where intended.
+2. **No signed-off definition body outside `Level.lean` changes its text.** (Trial: none did.) If
+   one must, that body gets an `Old` copy in `Test/LvlKBridge.lean` and a transport equation
+   proved for every tower, and the lead is told before merging.
+3. `Test/LvlKBridge.lean` (Appendix C) passes, with its eight mutants each failing.
+4. Proof fix-ups outside `Level.lean` stay under **60 changed lines** (trial: 20; v1 guessed
+   "about 50" and set 150).
+5. **Cost:**
    - the kernel examples (`Test/Kernel/ExitExamples.lean`, 85 s and 13 GB at the switch) stay
      within +25% time and do not newly exceed the memory cap;
    - `lake build` time stays within +15%;
    - the exp corpus run stays within +10% (on a quiet machine, under the gate lock).
-5. `scripts/check_axioms.sh` and `scripts/check_lemma_map.py` pass.
+6. `scripts/check_axioms.sh` and `scripts/check_lemma_map.py` pass.
 
 ## Definitions for sign-off (Lean text: Appendix A)
 
 | id | name | file (after the build) | what |
 |---|---|---|---|
 | E1 | `levelDataK`, `LvlK` (+ instances) | `Risch/Tower/Level.lean` | levels over `K`; `Lvl := LvlK ℚ` |
-| E2 | `StepK`, `TowerK` | `Risch/Tower/Level.lean` | tower descriptors over `K`; `Step`, `Tower` at `ℚ` |
+| E2 | `StepK`, `TowerK` | `Risch/Tower/Level.lean` | tower descriptors over `K`; `Step`, `Tower` at `ℚ`, with `@[match_pattern]` constructor abbreviations |
 | E3 | `TowerK.D` | `Risch/Tower/Level.lean` | `x′ = 1`, `c′ = 0` on `K`, the steps as in S11 |
 | E4 | `QF d`, `QF.ω` | `Risch/Const/Quadratic.lean` | `ℚ(√d)` as `QuadraticAlgebra ℚ d 0`, a field under `Fact (¬ IsSquare d)` |
-| E5 | `G0KInput` | `Risch/G0K/Defs.lean` | the problem: `n`, `a ∈ K(x)`, `coord`, the source (no steps), the stored `f ∈ K(t)` |
+| E5 | `G0KInput`, `ofQ` | `Risch/G0K/Defs.lean` | the problem: `n`, **`a ∈ ℚ(x)`** (v2; read in `K(x)` by `ofQ`), `coord`, the source (no steps), the stored `f ∈ K(t)` |
 | E6 | `G0KWitness` | same | witnesses: `X`, `Y`, an optional `IntegralCert K` |
 | E7 | `checkParamK`, `checkSrcK`, `toTK` (with `substK`, `degXK`, `evalCoordK`) | same | ADR 0009's checkers over `K`; the source must have no steps |
 | E8 | `gOfK`, `RefuseK`, `G0KResult`, `rischG0K` | same | the run; `g = f·X′(t)` computed by the run |
-| E9 | `OrigRealizationK`, `srcVal`, `G0KResult.Holds` | same | ADR 0009's `OrigRealization` at `m = 0`, plus `agree`; the meaning |
+| E9 | `OrigRealizationK`, `srcVal`, `XYExpr.hasGen`, `ofRatFnK`, `ofPolyK`, `G0KResult.Holds` | same | ADR 0009's `OrigRealization` at `m = 0`, plus `agree`; **the meaning (v2): the source has no steps and no generator, and equals the certificate's `(ρv)′ + Σ ρ(cᵢ)·logDeriv(ρGᵢ)`** |
 
 **Sanity tests for the new definitions** (CLAUDE.md, "When proposing a definition"; Appendix B):
 - `x′ = 1` over `ℚ(i)`, and `x′ ≠ 0`;
@@ -168,65 +267,95 @@ Inputs:
 - `θ′ = i·θ` for `θ = e^{ix}` (an exp step over `ℚ(i)`);
 - `i² = −1`;
 - `TowerK.D = Tower.D` at `ℚ` on a log step and an exp step;
-- `d = 4` (a square) has no `Field` instance, since `IsSquare 4` holds.
+- `d = 4` (a square) has no `Field` instance, since `IsSquare 4` holds (this tests the premise:
+  the `Fact` cannot be built; review L-3);
+- `ofQ` is not the zero map and does not send `x` to a constant: `ofQ(3x² + 2) = 3t² + 2` and
+  `ofQ(x⁻¹) = t⁻¹` over `ℚ(√3)` (v2);
+- `hasGen` is true on `gen 0` and false on `1/y` and on entry 2064's source (v2).
 
 ## Statements for sign-off (Appendix A)
 
 | id | name | says | status |
 |---|---|---|---|
 | R1 | `levelDataK_rat` | `levelDataK ℚ n = levelData n` for every `n` (instances included); `LvlK ℚ n = Lvl n` by `rfl` for `n ≤ 3` | **proved** in the draft |
-| K0 | `deriv_eq_zero_of_isAlgebraic` | in a characteristic-0 differential field, an element algebraic over `ℚ` is a constant | to prove (S2; minimal polynomial and `Derivation.map_aeval`; separability) |
-| K1 | `rischG0K_sound` | for **every** producer and every realization, the answer holds: `integral` ⇒ `HasElementaryIntegral L (srcVal f)` (refusals claim nothing) | to prove (S3) |
-| K2 | `exists_origRealizationK` | with both checks passed, realizations exist over every algebraically closed `C` of characteristic 0 (`K` algebraic over `ℚ`) | to prove (S3) |
-| K3 | `rischG0K_refused_iff` | each of the five refusals, exactly | to prove (S3) |
+| K0 | `deriv_eq_zero_of_isAlgebraic` | in a characteristic-0 differential field, an element algebraic over `ℚ` is a constant | to prove (S2; plan revised, review L-2) |
+| K1 | `rischG0K_sound` | for **every** producer and every realization, the answer holds. **v2:** `integral` ⇒ the source has no steps and no generator, and `srcVal f = (ρv)′ + Σ ρ(cᵢ)·logDeriv(ρGᵢ)` with the certificate's `v`, `cᵢ`, `Gᵢ`; refusals claim nothing | to prove (S3) |
+| K1′ | `rischG0K_hasElementaryIntegral` | **v2:** `integral` ⇒ `HasElementaryIntegral L (srcVal f)` (v1's K1, now a corollary) | to prove (S3; K1, K0, `hasElementaryIntegral_of_liouville`) |
+| K2 | `exists_origRealizationK` | **v2:** with `checkParamK` passed, for **every** embedding `σ : K →+* C` into an algebraically closed `C` of characteristic 0 there is a realization with `ρ(c) = σ(c)` on `K` (`K` algebraic over `ℚ`). v1 asserted one realization and also took `checkSrcK`, which the construction does not need | to prove (S3) |
+| K3 | `rischG0K_refused_iff` | each of the five refusals, exactly (which check refused; not that the input is unanswerable) | to prove (S3) |
 
 - **K1 and K2 take `[Algebra.IsAlgebraic ℚ K]`.** For `QF d` instance search finds it, through
   `Module.Finite ℚ (QF d)` (`QuadraticAlgebra.instFinite`) and the instance
   `Algebra.IsAlgebraic.of_finite`, both `#check`ed (with `Mathlib.RingTheory.Algebraic.Integral`
   imported). It also holds for `ℚ`.
-- **K1's proof plan** (ADR 0009's G4/G3, transported):
-  - `checkParamK` gives `ρ(X) = x`, `ρ(Y) = y` and `x′ = 1` in `Scaled L w` with `w = ρ(X′)`
-    (ADR 0009's `checkParam_sound`, over `K`, using `agree`);
-  - `checkIntegral_sound` gives `g = v′ + Σ cᵢ·Gᵢ′/Gᵢ` in `K(t)`. `ρ` carries it into
-    `Scaled L w`, since `ρ` commutes with the derivations: `t ↦` an element of derivative 1, and
-    `K ↦` constants by K0;
-  - `hasElementaryIntegral_of_liouville` (`Risch/Monomial/Converse.lean`) gives an elementary
-    integral in `Scaled L w`;
-  - `hasElementaryIntegral_scale_iff` (ADR 0009 G2) moves it to `L`.
-- **K2's proof plan** (ADR 0009's G5): embed `K` into `C` (`K` algebraic, `C` algebraically
-  closed), take `C(t)` with `d/dt`, scale by `W⁻¹`, `W = X′(t)`, and put `ev := ρ ∘ (x ↦ X)`.
-  `agree` holds because substitution fixes constants.
+- **K1's proof plan** (ADR 0009's G4/G3, transported; v2 stops before the last two steps of v1's
+  plan, which now prove K1′):
+  - `checkParamK` gives `ρ(X) = ev x`, `ρ(Y) = y` (ADR 0009's `checkParam_sound`, over `K`). The
+    review's argument (answer 2): `ψ : K(t) = K(X, Y) → L` with `X ↦ ev x`, `Y ↦ y` and `K` via
+    `ev` is well defined because `degXK X = n` makes `Tⁿ − a(X)` irreducible over `K(X)`; then
+    `ψ(t) = ρ(t)` by `coord`, and `ψ = ρ` on `K` by `agree`, so `ψ = ρ`;
+  - so `srcVal f = ρ(f)` (`checkSrcK`), and `x′ = 1` gives `ρ(t)′ = 1/ρ(X′)`;
+  - **the chain rule** `(ρh)′ = ρ(dh/dt)·ρ(t)′` on `K(t)`, with `ρ(c)′ = 0` for `c ∈ K` (K0);
+  - `checkIntegral_sound` gives `g = v_t + Σ cᵢ·Gᵢ_t/Gᵢ` in `K(t)`. Apply `ρ` and multiply by
+    `ρ(t)′`: `ρ(g)·ρ(t)′ = ρ(f)`, which is the identity.
+- **K1′'s plan:** K1, then `hasElementaryIntegral_of_liouville` (`Risch/Monomial/Converse.lean`)
+  with `c = ρ(cᵢ)`, constants by K0. No `Scaled` step is needed any more.
+- **K2's proof plan** (ADR 0009's G5): for the given `σ`, take `C(s)` with `s′ = 1/(σX)′(s)` (`X`
+  is nonconstant, from `degXK X = n ≥ 1`), `ρ` = `σ` on coefficients with `t ↦ s`, `ev` = `σ` on
+  coefficients with `x ↦ (σX)(s)`, `y = (σY)(s)`. `agree` and `ρ(c) = σ(c)` hold by
+  construction; `rad` uses that `a` is rational (`σ` fixes it).
+- **K0's proof plan (v2, review L-2).** v1 named `Derivation.map_aeval`, which is for an
+  `R`-derivation and `P : R[X]`; `L`'s derivation is a `Derivation ℤ`. Clear denominators so the
+  minimal polynomial is `p ∈ ℤ[X]`; differentiate `p(a) = 0` (expand `aeval` as a finite sum and
+  use `Derivation.leibniz_pow`, or `Differential.deriv_aeval_eq`, `#check`ed by the review, which
+  needs a `DifferentialAlgebra`), giving `p′(a)·a′ = 0`, and `p′(a) ≠ 0` by separability in
+  characteristic 0.
 
 ## Corpus impact
 
 **Measured by the prototype** `notes/research/adr12-conic-proto.py` (untrusted; exact arithmetic
 in `ℚ[w]/(w² − d)`).
-- **Method:** for each refused conic, try `K = ℚ(√α)` (the point at infinity) and
-  `K = ℚ(√r(x₀))` for small rational `x₀`. Transport the integrand to `K(t)`, reduce it by Hermite
+- **Method:** for each refused conic, try `K = ℚ(√α)` (the point at infinity), `K = ℚ(√r(x₀))` for
+  small rational `x₀`, and (v2, review M-1) `K = ℚ(√r(x₀))` for **the integrand's rational poles
+  `x₀`**, tried after the others. Transport the integrand to `K(t)`, reduce it by Hermite
   reduction, and test whether every residue of the log part lies in `K`.
+- **Why the poles:** a rational pole `x₀` gives a point `(x₀, √r(x₀))` over `ℚ(√r(x₀))`, and the
+  integrand's residues at the places over `x₀` lie there. When the integrand decays fast enough at
+  infinity, these are all its residues. v1 tried only `x₀ ∈ {0, ±1, ±2, ±½, ±3}` and so missed
+  `x₀ = −3/2` (`r(−3/2) = 35/4`).
 
 | outcome | entries | `K` |
 |---|---|---|
-| all residues in one quadratic `K`: expected `integral` | **97** | `ℚ(√3)` 44, `ℚ(i)` 24, `ℚ(√5)` 12, `ℚ(√11)` 7, `ℚ(√−3)` 6, `ℚ(√−2)` 2, `ℚ(√7)` 1, `ℚ(√2)` 1 |
-| no candidate quadratic `K`: stays refused (`noIntegral`) | **55** | — |
+| all residues in one quadratic `K`: expected `integral` | **122** (v1: 97) | `ℚ(√3)` 44, **`ℚ(√35)` 25 (new: a rational pole as the point)**, `ℚ(i)` 24, `ℚ(√5)` 12, `ℚ(√11)` 7, `ℚ(√−3)` 6, `ℚ(√−2)` 2, `ℚ(√7)` 1, `ℚ(√2)` 1 |
+| no candidate quadratic `K`: stays refused (`noIntegral`) | **30** (v1: 55) | — |
 
-**The 55 are two families.** Each has a pole whose residues need a second square root besides the
-point's field:
-- **43 entries:** `(5 − x)·(3x² + 2)^{k/2}/(2x + 3)^j`, with the rational pole `x = −3/2` (where
-  `y = ±√35/2`) and `√3` at infinity;
-- **12 entries:** `(x² + 5x + 2)·(5x² + 2x + 3)^{±1/2}/(−7x² + 4x + 1)^j`, with poles at
-  quadratic irrationalities.
+- **The 97 of v1 are unchanged** (same per-field counts; the new candidates come after the old
+  ones). **The 25 new ones are exactly the review's list** (Rubi lines 2015–2018, 2031–2033,
+  2048–2051, 2064–2068, 2076–2080, 2090–2093), all in the family
+  `(5 − x)·(3x² + 2)^{k/2}/(2x + 3)^j`; entry 2064 is checked by the draft's run (Appendix B, S35).
+- **The 30 that stay refused** each have residues in two different quadratic fields:
+  - **16** of the family `(5 − x)·(3x² + 2)^{k/2}/(2x + 3)^j`, presumably those with nonzero residues at
+    infinity (`√3`) as well as at `x = −3/2` (`√35`): the review's explanation; the prototype reports
+    only that no candidate field contains every residue;
+  - **2** entries `(4x² + 3x + 1)/((2x + 1)^j·√(3x² + 2))` (Rubi lines 209–210): `√3` at infinity
+    and `√11` at `x = −1/2`;
+  - **12** entries `(x² + 5x + 2)·(5x² + 2x + 3)^{±1/2}/(−7x² + 4x + 1)^j`, with poles at
+    quadratic irrationalities.
 
-Covering them needs `K` of degree 4 or more (unverified which degree) or root sums over `K`:
-question 2 below.
+  **Correction to v1:** v1 described its 55 as "43 + 12". The `(5 − x)` family is 41 of them,
+  and the other 2 are the `(2x + 1)` entries above.
+- Covering the 30 needs `K` of degree 4 (`ℚ(√3, √35)`, `ℚ(√3, √11)`; for the 12, not measured)
+  or root sums over `K`: question 2.
 
 - **The choice of `K` is per integrand.** `∫ dx/(x·√(3x² + 2))` has residues `±1/√2`: its field is
-  `ℚ(√2)`, with the point `(0, √2)`, not `ℚ(√3)` (Appendix B, sections S2 and S2b).
-- **Expected answers.** 97 `integral` (each to be compared with Rubi numerically, as for F2) and
-  55 refused with reason.
+  `ℚ(√2)`, with the point `(0, √2)`, not `ℚ(√3)` (Appendix B, sections S2 and S2b). Entry 2064
+  needs `ℚ(√35)` (section S35).
+- **Expected answers.** 122 `integral` (each to be compared with Rubi numerically, as for F2)
+  and 30 refused with reason.
   - **Not a rule-14 flip:** today all 152 are refusals.
   - **The numbers are the prototype's.** S4 confirms them with the Lean checks (T3 if fewer than
-    97 are answered or any answer differs from Rubi).
+    122 are answered or any answer differs from Rubi). One of the new ones (2064) is already
+    checked by the draft's run.
 - **No other corpus entry changes.** The existing runs do not call the new entry point.
   - Part R must leave every existing answer unchanged. S1 re-runs the exp corpus and compares,
     within T1's timing budget.
@@ -236,8 +365,11 @@ question 2 below.
 - **A new entry point,** `rischG0K`, next to `rischG0With`, for one quadratic radical with no
   rational point.
   - Its answers state the antiderivative over `ℚ(√d)`: a log coefficient prints as `a + b√d`.
+    **That printed antiderivative is what K1 states (v2)**: the identity holds in every
+    realization, so for both signs of `√d` (K2 gives a realization for each embedding).
   - The front end pins the user's `√d > 0` (or `i`) by its numerical cross-check (ADR 0009 rule
     3, with complex evaluation). The theorems hold for every embedding (decision 4).
+  - The radicand must be rational, as in ADR 0009 (the user's problem has rational constants).
 - **Refusals:** today's three, plus `noIntegral` (no certificate over the chosen `K`) and
   `integralRejected`.
 - **README:**
@@ -248,8 +380,9 @@ question 2 below.
 ## Stages, timeboxes, stop triggers
 
 **Calibration:**
-- reuse-heavy work underran: ADR 0009 was 1,495 lines in about two days, ADR 0010 869 lines in a
-  day, ADR 0011 3,441 lines against 5,600–15,900 estimated;
+- reuse-heavy work underran: ADR 0009 was about 1,500 lines at its merge in about two days
+  (`Risch/G0/` without `Sub/` is 1,695 lines today, review L-3), ADR 0010 869 lines in a day,
+  ADR 0011 3,441 lines against 5,600–15,900 estimated;
 - foundational work overran: P10 was about 1,200 estimated and 7,200–12,250 built.
 
 S1 is a refactor and S3 is a transport of ADR 0009's proofs (reuse-heavy). Nothing here is
@@ -258,28 +391,30 @@ foundational.
 | stage | content | Lean lines | timebox | uncertainty |
 |---|---|---|---|---|
 | **S0** | this ADR: review, sign-off | — | — | — |
-| **S1** | Part R: `Level.lean` generic (E1–E3), the abbreviations, fix-ups, `Test/LvlKBridge.lean` (R1 with `Risch.Old`, the `D` guards); the gate list above | 200–600 (incl. ≤ 150 of fix-ups) | 2 days | **medium (T1)** |
+| **S1** | Part R: `Level.lean` generic (E1–E3), the abbreviations, fix-ups, `Test/LvlKBridge.lean` (Appendix C: levels and towers, `Old` copies, transport equations); the gate list above | 400–600 (the trial: `Level.lean` +90/−49, 20 lines of fix-ups, the bridge 228) | 2 days | **low–medium (T1; measured by the trial)** |
 | **S2** | E4 (`Risch/Const/Quadratic.lean`): `QF`, `Fact` lemmas for the `d` the corpus needs, `Algebra.IsAlgebraic ℚ (QF d)`; K0 proved; Appendix B's Part R/Q guards in `Test/` | 150–400 | 1 day | low |
-| **S3** | E5–E9 (`Risch/G0K/`); K1–K3 proved (transport of ADR 0009's G3, G4, G5, `checkParam_sound`, `checkSrc_sound`); Appendix B in `Test/G0KChecks.lean`; a statement check `Test/G0KSignedOff.lean` (restated verbatim, `rfl`) with a negative control | 500–1,500 | 4 days | low–medium (T2) |
-| **S4** | front end and producer (untrusted Python): choose `K` and the point, `X`, `Y`, `coord`, the certificate over `K` (Hermite plus log part with residues in `K`); rule 3 with complex evaluation; self-test with negative controls; corpus runner and `Test/G0K*.lean`; Rubi comparison; README, lemma-map rows | Python 400–900; generated tests | 3 days | medium (T3, T4) |
+| **S3** | E5–E9 (`Risch/G0K/`); K1, K1′, K2, K3 proved (transport of ADR 0009's G3, G4, G5, `checkParam_sound`, `checkSrc_sound`; the chain rule on `K(t)` for K1's identity); Appendix B in `Test/G0KChecks.lean`; a statement check `Test/G0KSignedOff.lean` (restated verbatim, `rfl`) with a negative control | 500–1,500 | 4 days | low–medium (T2) |
+| **S4** | front end and producer (untrusted Python): choose `K` **from the residues, trying the point at infinity, small rational `x₀` and the integrand's rational poles** (v2, review M-1), the point, `X`, `Y`, `coord`, the certificate over `K` (Hermite plus log part with residues in `K`); rule 3 with complex evaluation; self-test with negative controls; corpus runner and `Test/G0K*.lean`; Rubi comparison; README, lemma-map rows | Python 400–900; generated tests | 3 days | medium (T3, T4) |
 
-- **Total hand-written Lean: 850–2,500 lines.** The timebox caps sum to 10 working days. Calendar
-  guess: 1–2 weeks after the conj merge.
+- **Total hand-written Lean: 1,050–2,500 lines.** The timebox caps sum to 10 working days.
+  Calendar guess: 1–2 weeks after sign-off (the conj merge has happened).
 
 **Stop triggers:**
-- **T0.** No library code before sign-off and before the conj merge (B1–B3 and the headline on
-  `main`).
+- **T0.** No library code before sign-off. (The conj merge, B1–B3 and the headline on `main`, is
+  done: `4034c74`.)
 - **T1 (Part R, the first risk).** Stop and report with options if any item of the S1 gate fails:
   - a statement-check file needs an edit or fails;
-  - a signed-off body other than E1–E3 changes;
-  - more than 150 lines of fix-ups;
+  - a signed-off definition body outside `Level.lean` changes its text without an `Old` copy and a
+    proved transport equation (gate item 2), or `Test/LvlKBridge.lean` fails;
+  - more than 60 lines of fix-ups (the trial: 20);
   - kernel examples above +25% time or newly above the memory cap;
   - build above +15%;
   - exp corpus above +10% or any answer changed.
 
   **Options then:**
   - (a) **`LvlK` as a separate type for `K`**, with `Lvl` untouched (it duplicates about 150 lines
-    of `Level.lean`; the bridge becomes an equivalence);
+    of `Level.lean`; nothing outside it changes; M2 then needs the generalization anyway, or an
+    equivalence between the two);
   - (b) **level 0 only:** Part G uses `Frac K` and `TowerK.base.D` only, so **M1's corpus result
     does not depend on Part R**, and S2–S4 can proceed while Part R is redesigned.
 - **T2 (S3).** Stop if any of these happens:
@@ -288,7 +423,8 @@ foundational.
   - S3 passes 2,000 lines.
 - **T3 (S4, answers).** Stop before committing if any of these happens:
   - an answer differs from Rubi;
-  - fewer than 97 entries are answered;
+  - fewer than 122 entries are answered (v1: 97; the prototype's count with the pole
+    candidates);
   - any existing entry's answer changes (rule 14).
 - **T4 (S4, cost).** Stop if a generated test file exceeds 6,144 MB or 300 s. Split it first (as
   `Test/G0RubiAlg1–10`).
@@ -297,16 +433,25 @@ foundational.
 
 ## Questions for the lead
 
-The six questions of the scoping note's §7, with this draft's recommendation:
+The six questions of the scoping note's §7, with this draft's recommendation (v2 updates 1, 2
+and 5):
 
-1. **Parametric `LvlK` with `Lvl := LvlK ℚ`, or a separate type?**
-   - **Recommend: parametric** (your choice in the scoping review), with T1 and fallback (a).
-   - The draft proves the bridge R1 at every `n`.
-   - About 50 call sites by grep unfold `Lvl.up`/`Lvl.t`/`Lvl.gens`, and only one pattern uses
-     `Tower.base` qualified, so the fix-up cost looks small.
+1. **Parametric `LvlK` with `Lvl := LvlK ℚ`, or a separate type?** (v2: measured, review H-2)
+   - **Recommend: the abbreviation design, with v2's gate** (S1 gate items 2–4: signed-off
+     definition bodies textually unchanged or bridged; `Test/LvlKBridge.lean`; at most 60 lines of
+     fix-ups). Option (a) stays T1's fallback.
+   - **Why:** the trial on current `main` needed 20 lines, all in proofs, and no definition
+     body outside `Level.lean`; no statement check needed an edit. The H-2 effect is real but
+     confined to proofs (8 lines), because
+     `@[match_pattern] abbrev Tower.snoc` keeps pattern-bound towers at type `Tower n`. The meaning
+     bridge is proved for every tower, not only sampled. Option (a) would avoid the 20 lines, but
+     it would duplicate `Level.lean` now and still leave the generalization for M2, where the
+     same fix-ups (and more) would come back.
+   - **Still to measure in S1:** the kernel examples, the build time and the exp corpus (gate
+     item 5), on a quiet machine against a `main` baseline.
 2. **Quadratic fields first?**
-   - **Recommend: yes.** 97 of the 152 need nothing more.
-   - For the 55, choose later between three options:
+   - **Recommend: yes.** 122 of the 152 need nothing more (v1: 97; review M-1).
+   - For the 30, choose later between three options:
      - a tower of two `QuadraticAlgebra`s (computable now, but its `Field` instance needs a
        norm-based irreducibility proof per pair);
      - a general `ℚ[z]/(m)` (CompPoly's `Ext` with Bézout inversion and an irreducibility
@@ -324,19 +469,22 @@ The six questions of the scoping note's §7, with this draft's recommendation:
    - **Recommend: no** (revised from the scoping note). K0 makes the embedding a consequence of
      the realization, and the statements quantify over all of them.
    - Only `agree` is needed (decision 4). The same will hold in M2's `Realization`.
+   - **v2, after the review:** the argument is now exact. K2 gives a realization for every
+     embedding (L-1), the radicand is rational so every embedding realizes the same problem
+     (M-2), and K1's identity makes `agree` load-bearing: without it K1 is false (H-1).
 6. **`CC_9_3_1` scheduled independently?**
    - **Recommend: yes, as its own spike after the conj merge.**
    - It serves both B1's root-sum case over `ℚ` and the structure theorem over `K` (M2).
    - The conj session owns B1 until then.
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## Pre-sign-off checklist (CLAUDE.md), run on draft v2
 
 ### 1. Rule 9c table
 
 | input | of | kind | computed by the run from it |
 |---|---|---|---|
 | `K` (the type) | the call | problem data (the front end's choice of constant field) | — (any `K` with the instances; the theorems hold for every `K`) |
-| `n`, `a` | `G0KInput` | problem data (the radical: part of the problem's statement, as in ADR 0009) | `checkParamK`: `Yⁿ = a(X)` |
+| `n`, `a` | `G0KInput` | problem data (the radical: part of the problem's statement, as in ADR 0009). **v2: `a ∈ ℚ(x)`**, read in `K(x)` by `ofQ` | `checkParamK`: `Yⁿ = ofQ(a)(X)` |
 | `coord` | `G0KInput` | problem data (the coordinate `t`) | `checkParamK`: `Σ coord[i](X)·Yⁱ = t` |
 | `src` | `G0KInput` | problem data (the user's integrand) | `toTK`, compared with `f` |
 | `f` | `G0KInput` | problem data (the stored integrand; tied to `src` by `checkSrcK`) | `gOfK` |
@@ -346,7 +494,7 @@ The six questions of the scoping note's §7, with this draft's recommendation:
 - **No problem data comes from a witness, and no sub-problem is supplied:** `g` is `gOfK`,
   computed by the run.
 - **Nothing cites a sub-problem.** Refusals claim nothing; `integral` cites only its own checked
-  certificate.
+  certificate, and (v2) its meaning is that certificate's identity.
 - **The verdict cannot depend on the witnesses,** because every answer is `integral` or a refusal.
 
 ### 2. Degenerate settings (machine-checked: Appendix B)
@@ -354,7 +502,7 @@ The six questions of the scoping note's §7, with this draft's recommendation:
 | setting | outcome | test |
 |---|---|---|
 | `K = ℚ` (the generic run at `ℚ`) | `integral` on `∫ dx/√(x² + 1)` | guard (SQ) |
-| `d` a square (`QF 4`) | no `Field` instance (`IsSquare 4` holds, so its `Fact` cannot be given) | example |
+| `d` a square (`QF 4`) | no `Field` instance: `IsSquare 4` holds, so its `Fact` cannot be given (the example tests this premise, review L-3) | example |
 | characteristic `p` | out: `CharZero K` (E1), `CharZero C` (K1, K2) | — |
 | the zero derivation | out: `x′ = 1` is a field of the realization; `TowerK.D x = 1` and `≠ 0` | guards |
 | producer gives nothing | `noCertificate` | guard |
@@ -365,13 +513,15 @@ The six questions of the scoping note's §7, with this draft's recommendation:
 | the coordinate holds, `Y² ≠ a(X)` (the parametrization of another conic) | `certificateRejected` | guard; mutant Q1 |
 | the conjugate embedding in the coordinate (`t = y + √3·x`) | `certificateRejected` | guard |
 | a radicand that is a square over `K` (`3x² = (√3·x)²`) | `certificateRejected` (degree) | guard; mutant Q3 |
-| a source with a step; a source naming a generator (twice, one with stored `0`) | `sourceMismatch` | three guards; mutants Q4, Q7 |
-| an inverse of zero in the source (`1/(y − y)`) | `sourceMismatch` | guard |
+| **an irrational radicand** (v2, review M-2; v1's probe P1, `y² = x² + √3`) | unrepresentable: `a : Lvl 0`. A witness for `x² + √3` against the nearest rational radicand `x² + 3` is `certificateRejected` | guard; `ofQ` guards; mutants Q10, Q11 |
+| a source with a step; a source naming a generator (twice, one with stored `0`) | `sourceMismatch`; and (v2) `Holds` requires no steps and no generator, so a run accepting them makes K1 false | three guards; mutants Q4, Q7; the `hasGen` guard |
+| an inverse of zero in the source (`1/(y − y)`) | `sourceMismatch` | guard (mutant X1, dropping `toTK`'s zero test, survives and is inert: `srcVal` and `toTK` both read `0⁻¹ = 0` and `checkSrcK` compares with the stored value) |
 | a stored integrand that is not the source | `sourceMismatch` | guard |
 | zero integrand | `integral` with the empty certificate | guard |
 | a certificate with `G = 0` | `integralRejected` | guard |
 | the empty certificate for a nonzero integrand | `integralRejected` | guard |
-| the conjugate log coefficient (`+√3/3`) | `integralRejected` | guard |
+| the conjugate log coefficient (`+√3/3`; over `ℚ(√35)`, `−41√35/1225`) | `integralRejected` | two guards |
+| a certificate without its rational part (entry 2064) | `integralRejected` | guard (S35) |
 | residues outside `K`: no certificate | `noIntegral` | guard (S2b) |
 | residues outside `K`: a forged certificate (the `ℚ(√2)` answer's shape over `ℚ(√3)`) | `integralRejected` | guard (S2b) |
 | **outside the call-site shape** | K1 is stated for every producer; `checkIntegral_sound` for every `f` and certificate (generic, proved). Generality holds | — |
@@ -380,8 +530,8 @@ The six questions of the scoping note's §7, with this draft's recommendation:
 
 | exit | honest input that is not rejected |
 |---|---|
-| `certificateRejected` | the four path tests' witnesses pass `checkParamK` |
-| `sourceMismatch` | the four path tests' sources pass `checkSrcK` |
+| `certificateRejected` | the five path tests' witnesses pass `checkParamK` |
+| `sourceMismatch` | the five path tests' sources pass `checkSrcK` |
 | `noIntegral`, `integralRejected` | the path tests' certificates pass `checkIntegral` |
 | `noCertificate` | every test with a producer |
 
@@ -391,75 +541,234 @@ Every function of the run has a statement:
 - `checkParamK`, `checkSrcK` and `gOfK` through K1 (with `checkParam_sound`/`checkSrc_sound`
   transported in S3);
 - `checkIntegral` through Phase 1's `checkIntegral_sound`;
-- `rischG0K` through K1 and K3;
+- `rischG0K` through K1, K1′ and K3;
 - `OrigRealizationK` through K2;
-- E1–E3 through R1 and the `D` guards.
+- `ofQ` through K1 and K2 (its value is pinned by two guards);
+- E1–E3 through R1 and, for towers, the bridge of Appendix C.
 
 ### 5. Path coverage
 
 - **`rischG0K` has six exits** (`integral` and five refusals), each reached by a guard.
-- **End-to-end path tests:**
-  - `∫ dx/√(3x² + 2)` over `ℚ(√3)` runs through `checkParamK` (all four clauses), `checkSrcK`,
-    `gOfK` (`g = −(√3/3)/t`, checked), `checkIntegral`, to `integral`;
-  - `∫ dx/(x√(3x² + 2))` over `ℚ(√2)` (point `(0, √2)`) and `∫ dx/√(−4x² − 9)` over `ℚ(i)` (no
-    real points) take the same path.
-- **README claims:** none about constants beyond `ℚ` today. S4 writes M1's, checked against K1–K3.
+- **End-to-end path tests** (each runs `checkParamK`'s four clauses, `checkSrcK`, `gOfK`,
+  `checkIntegral`, to `integral`):
+  - `∫ dx/√(3x² + 2)` over `ℚ(√3)` (`g = −(√3/3)/t`, checked);
+  - `∫ dx/(x√(3x² + 2))` over `ℚ(√2)` (point `(0, √2)`);
+  - `∫ dx/√(−4x² − 9)` over `ℚ(i)` (no real points);
+  - `∫ dx/√(x² + 1)` over `ℚ`;
+  - **v2: Rubi line 2064**, `∫ (5 − x)/((2x + 3)²·√(3x² + 2)) dx` over `ℚ(√35)`, the point over
+    the pole `x = −3/2` (review M-1): a corpus entry v1's prototype refused, with a rational part
+    and a log part.
+- **README claims:** none about constants beyond `ℚ` today. S4 writes M1's, checked against
+  K1–K3.
 
 ### 6. Stand-ins
 
 - **The witnesses in Appendix B are written by hand** (from the prototype's parametrization
-  formulas): stand-ins for the producer.
-- S4 re-runs the four path tests with the producer's computed witnesses before claiming the corpus
+  formulas): stand-ins for the producer. Entry 2064's witness and certificate come from the
+  reviewer's untrusted generator (`~/scratch/review-adr12/scripts/cert2064.py`) and are checked by
+  the draft's own run.
+- S4 re-runs the five path tests with the producer's computed witnesses before claiming the corpus
   numbers.
 
 ### 7. Failure-site table
 
 | failure site | wrong outcome it could give | excluded by |
 |---|---|---|
-| Part R changes the meaning of a `ℚ` statement | a signed-off theorem about other objects | `levelDataK_rat` (with the S1 gate: statement checks unchanged) |
-| the stored integrand is not the source in `t` | an answer about another integrand | `rischG0K_sound` |
+| Part R changes the meaning of a `ℚ` statement | a signed-off theorem about other objects | `levelDataK_rat` for the levels; for towers, the transport equations of Appendix C (S1's gate items 2–3) |
+| the stored integrand is not the source in `t` | an answer about another integrand | `rischG0K_sound` (v2: the identity is about the source) |
 | the parametrization is wrong (`y` not a square root of `a`, `t` not the coordinate) | an answer about another curve | `rischG0K_sound` |
-| `K` embedded differently in `t` and in `x` (a conjugate on one side) | the identity transported with the wrong `√d` | `rischG0K_sound` (through the realization field *agree*), `exists_origRealizationK` (*agree* is satisfiable) |
-| a log coefficient in `K` that is not a constant of `L` | the converse Liouville step fails silently | `deriv_eq_zero_of_isAlgebraic` |
-| a wrong integral certificate (e.g. the conjugate coefficient) | a false `integral` | `rischG0K_sound`, `checkIntegral_sound` |
+| `K` embedded differently in `t` and in `x` (a conjugate on one side) | the identity transported with the wrong `√d` | `rischG0K_sound` (through the realization field *agree*; without it v2's K1 is false), `exists_origRealizationK` (*agree* is satisfiable) |
+| a log coefficient in `K` that is not a constant of `L` | the chain rule and the converse Liouville step fail silently | `deriv_eq_zero_of_isAlgebraic` |
+| a wrong integral certificate (e.g. the conjugate coefficient) | a false `integral` | `rischG0K_sound` (v2: the certificate's identity), `checkIntegral_sound` |
 | the transformed integrand chosen instead of computed (rule 9c) | a certificate for another `g` | `rischG0K_sound` |
 | the `n = 0` forgery | `integral` for an arbitrary `y` | `rischG0K_sound` |
-| the answer depends on the embedding (the user's sign of `√d`) | true for `√3`, false for `−√3` | `rischG0K_sound` (every realization), `deriv_eq_zero_of_isAlgebraic` |
+| the answer depends on the embedding (the user's sign of `√d`) | true for `√3`, false for `−√3` | `rischG0K_sound` (every realization), `exists_origRealizationK` (every embedding has one), `deriv_eq_zero_of_isAlgebraic` |
+| an irrational radicand (a problem that is not the user's, different under each embedding) | an answer about `y² = x² ± √3` | the type of the radicand (*Lvl 0*, i.e. `ℚ(x)`) in `G0KInput`; `exists_origRealizationK` (each embedding realizes the same rational problem) |
+| a source with generators or steps, read as `0` | an answer about another integrand | `rischG0K_sound` (v2: `Holds` requires none) |
+| `integral` read as "has an elementary integral" only | a meaning no run can violate (v1) | `rischG0K_sound` states the identity; `rischG0K_hasElementaryIntegral` is the corollary |
 | realizations do not exist (vacuous answers) | every statement vacuously true | `exists_origRealizationK` |
-| a refusal hides an answerable input without saying why | silent loss of coverage | `rischG0K_refused_iff` |
+| a refusal read as "not answerable" | a coverage claim nobody proved | `rischG0K_refused_iff` (a refusal says which check refused, nothing more; review L-3) |
 
-`check_failure_sites.py` passes on these 11 rows, and its negative control fails (output under
+`check_failure_sites.py` passes on these 14 rows, and its negative control fails (output under
 "Commands run").
+
+### Statement-level controls (v2, review H-1)
+
+With v1's meaning, the mutants below were caught only by `#guard`s on the run's tag: every one of
+them still satisfied v1's K1. Under v2's meaning each makes K1 **false**, so no proof of K1 can
+survive it. The `K(t)` side is machine-checked (Appendix B, `StmtControls`). Carrying it into `L`
+is K1's proof: `ρ` is injective and commutes with the derivations up to the factor `ρ(t)′`, so a
+false identity in `K(t)` stays false in every realization.
+
+| mutant | the run then answers | why v2's K1 is false | `K(t)` guard |
+|---|---|---|---|
+| Q5 skip `checkIntegral` | `integral` with the conjugate coefficient `+√3/3` on `∫ dx/√(3x² + 2)` | the identity `1/y = (√3/3)·logDeriv(ρt)` is false | `checkIntegral g (+√3/3) = false` |
+| Q6 `g := f` (no `X′`) | `integral` with a certificate of `f` | the identity needs `g = f·X′` | `checkIntegral f cert1 = false` |
+| Q9 skip `checkSrcK` | `integral` for stored `f = y` with the source `1/y` | the identity is about the source `1/y` | `toTK (1/y) ≠ some Y` |
+| X2 delete `agree` | (realizations change) with `√3 ↦ −√3` on `ev` only, `ρ(X) = −x` | `ρ(t)′` changes sign, so the identity reads `ρ(g)·ρ(t)′ = −ρ(f)` | `checkIntegral (−g) cert1 = false` |
+| Q4 no `steps = []`; Q7 `gen ↦ 0` | `integral` for a source with a step, or `gen 0` | `Holds` requires no steps and no generator | `hasGen` guard |
+
+Mutants not in this table either falsify a guard of the run's checks directly (Q1–Q3, Q8, Q10,
+Q11) or are inert (X1, above).
 
 ### Mutation controls (Appendix B's guards against mutants of Appendix A)
 
-`python3 -I ~/scratch/adr12/mutate.py ~/scratch/wt-adr12`: each mutant of `Draft.lean`, compiled
-with `Tests.lean`, must fail.
+`flock ~/scratch/ci-local/lock timeout 1800 python3 ~/scratch/adr12/v2/mutate.py
+~/scratch/wt-adr12`: each mutant of `Draft.lean`, compiled with `Tests.lean`, must fail (except
+X1 and X2, which no guard can see: above).
 
-| mutant | guards failing |
+| mutant | guards failing (v2) |
 |---|---|
-| Q1 `checkParamK` without the radical equation | 1 (the "coordinate holds, `Y² ≠ a(X)`" guard, added for it) |
+| Q1 `checkParamK` without the radical equation | 2 |
 | Q2 `checkParamK` without the coordinate | 2 |
 | Q3 `checkParamK` without the degree | 1 |
-| Q4 `checkSrcK` without `steps = []` | 1 |
-| Q5 the run skips `checkIntegral` | 4 |
-| Q6 `gOfK` without the factor `X′` | 5 |
-| Q7 `toTK` reads a generator as `0` | 1 (guard added for it) |
-| Q8 `checkParamK` without `1 ≤ n` | 1 (**the forgery**, added for it: first believed inert) |
-| Q9 the run skips `checkSrcK` | 5 |
-| R1 `levelDataK` with level 0 = `Frac (Frac K)` | does not compile: 98 errors (the bridge and everything after) |
-| R2 `TowerK.D` with `x′ = 2` | 12 |
+| Q4 `checkSrcK` without `steps = []` | 1 (and v2's K1 false: statement-level controls) |
+| Q5 the run skips `checkIntegral` | 6 (and v2's K1 false) |
+| Q6 `gOfK` without the factor `X′` | 6 (and v2's K1 false) |
+| Q7 `toTK` reads a generator as `0` | 1 (and v2's K1 false) |
+| Q8 `checkParamK` without `1 ≤ n` | 1 (the forgery) |
+| Q9 the run skips `checkSrcK` | 5 (and v2's K1 false) |
+| Q10 `ofQ` evaluates at `x = 0` (v2) | 23 |
+| Q11 `ofQ` drops the denominator (v2) | 1 (the `ofQ(x⁻¹)` guard) |
+| R1 `levelDataK` with level 0 = `Frac (Frac K)` | does not compile: 131 errors |
+| R2 `TowerK.D` with `x′ = 2` | 13 |
 | R3 `TowerK.D`'s log step without the division by `u` | 4 |
+| X1 `toTK` without the zero-inverse check | 0: **inert** (`srcVal` and `toTK` both read `0⁻¹ = 0`; `checkSrcK` compares with the stored value) |
+| X2 `OrigRealizationK` without `agree` | 0: **no guard can see a realization field**; v2's K1 is false without it (statement-level controls) |
 
-- **All 12 are caught.**
-- **The first run missed three:**
-  - Q1 and Q7: guards missing;
-  - Q8: **not inert, as first assumed.** With `n = 0`, the clauses `Yⁿ = a(X)`, the coordinate
-    and `degX X = n` can all hold for a constant `X` and `Y = t`.
-- **Each is now a permanent guard (rule 9b)** and will go to `Test/G0KChecks.lean` in S3.
-  ADR 0009's `checkParam` has the same clause.
+- **14 of 16 caught by guards**; X1 is inert and X2 is caught at the statement level only.
+- v1's 12 mutants keep their names; Q10, Q11 (v2) and X1, X2 (the review's) are new.
 
-## Commands run (2026-11-10, draft v1)
+## Notes for the radicals track (stage 2b; review answer 5)
+
+Recorded at the lead's request (2026-11-10) for the stage-2b session; **not part of M1** and not
+checked here beyond the review's reading. The review read `Risch/Hyp/` on `main` and found that
+`LvlK K 0` with `TowerK.base.D` is what stage 2b's 50 quadratic-residue entries need over `K`, but
+that `Risch/Hyp/` is `ℚ`-bound today:
+- `D0 := Tower.base.D`; `pcoeff : ℚ`; `toR0`/`RatFunc ℚ` (21 and 12 uses in `Checks.lean`); 25
+  `algebraMap ℚ` uses in `Checks.lean`;
+- its E1–E7 (`HElt`, `toH`, `HypInput`, the realization) are signed-off ADR 0011 definitions.
+
+What a `K` version would need (the review's list):
+- **(a)** `K`-generic copies, or generalizations, of E1–E7 and the checks, with `P` and the source
+  kept rational (as this ADR's decision 6 does for the radicand);
+- **(b)** a 2b-1 certificate whose `cⱼ ∈ K` (K0 gives constancy);
+- **(c)** for the meaning, either a realization with one map `ev : K(x) →+* L` (no `agree`, since
+  there is only one map), or, better, a lemma that every `ℚ`-realization of the rational problem
+  extends to a `K`-realization (true for `C` algebraically closed, since `ev x` is transcendental
+  over `C`);
+- **(d)** `Frac`/`RatFunc` transport, which is already generic (`Risch/Tower/Frac.lean`,
+  `Risch/Rational/Transport.lean`).
+
+Unlike this ADR's `integral`, stage 2b's is not vacuous (genus ≥ 1), so its statement can stay
+`HasElementaryIntegral`. None of this needs Part G's `agree`. M1's Part R (the generic `LvlK`) is
+the shared prerequisite.
+
+## Follow-ups
+
+- **F1 (ADR 0009/0010; recorded 2026-11-10, lead).** `integral` at height 0 has v1's vacuity.
+  ADR 0009's `G0Result.Holds` and ADR 0010's `SubResult.Holds` both define
+  `.integral ⇒ HasElementaryIntegral L (R.srcVal inp.src.f)`. When the realization field is
+  `C(s)` with `s′ ∈ C(s)` (ADR 0009 at `m = 0`: `gen` gives `L = C(ρ t)`), every element has an
+  elementary integral, so the statement holds whatever the run checked. **Proposed:** strengthen
+  the meaning to the certificate's identity read through the realization, as v2 does here (E9),
+  with `HasElementaryIntegral` as a corollary and statement-level controls. Not checked here:
+  which ADR 0010 inputs reach a realization field of that form. Its stored tower always has the
+  substitution step (`m ≥ 1`), but an exp-kind substitution can still give a field where every
+  element is integrable. Changing a signed-off meaning needs the lead's sign-off; this ADR does not
+  change it.
+
+## Changes from draft v1 (the review's findings; `notes/reviews/2026-11-10-adr12.md`)
+
+| finding | change in v2 |
+|---|---|
+| **H-1** `integral`'s meaning vacuous | E9's `Holds (.integral …)` is the certificate's identity in `L`, read through the realization, plus "no steps, no generator". K1 states it; K1′ (new) is v1's `HasElementaryIntegral` as a corollary. Statement-level controls for Q4–Q7, Q9, X2 are recorded (checklist), with `K(t)`-side guards in Appendix B. Failure-site rows that overclaimed now cite a statement that gives them. |
+| **H-2** T1 trips on field notation | Trial refactor on current `main` (Part R): 20 lines of fix-ups, all in proofs, 0 definition bodies, build and test suite green; `@[match_pattern] abbrev Tower.snoc`/`Step.log` added to the design; gate item 2 is "text unchanged, or an `Old` copy and a transport equation", fix-up cap 60. Recommendation: the abbreviation design (question 1). |
+| **M-1** 25 of the 55 answerable over `ℚ(√35)` | The prototype also tries the integrand's rational poles: 122 / 30 (Corpus impact). Entry 2064 is a path test over `ℚ(√35)`. S4's producer tries the poles; T3's threshold and the README text use the new count. |
+| **M-2** radicand may be irrational | `G0KInput.a : Lvl 0` (`ℚ(x)`), read by `ofQ`; degenerate row and guards; mutants Q10, Q11. |
+| **M-3** bridge covers levels only | `Test/LvlKBridge.lean` (Appendix C): `Old` copies of `levelData`, `Step`, `Tower`, `Tower.D`, D1's `theta`/`rad`/`w`, `IsLogTower`, `IsLogBelowExp`, `prefix`; transport equations for every tower; proved on the trial branch; 8 mutants each break it. Part R's heading no longer says "definitionally". |
+| **L-1** K2 for every embedding | K2: `∀ σ : K →+* C, ∃ … R, ∀ c, R.ρ (const c) = algebraMap C L (σ c)`; `checkSrcK` dropped from its hypotheses (not needed). |
+| **L-2** K0's plan | Revised: clear denominators to `ℤ[X]`, `Derivation.leibniz_pow` or `Differential.deriv_aeval_eq` (both `#check`ed). |
+| **L-3** small points | The `d = 4` row says it tests the premise; the refusal row reworded ("a refusal read as 'not answerable'"); the calibration line gives today's 1,695 lines. |
+| answer 5 (stage 2b) | "Notes for the radicals track". |
+| the lead's follow-up | "Follow-ups" F1 (ADR 0009/0010). |
+
+**What did not change:** E1–E4, E6, E8 (the run and its refusals), E7 except `ofQ` in
+`checkParamK`'s radical equation, R1, K3, decisions 1–2, the stage split, T2, T4, T5.
+
+## Commands run (2026-11-10)
+
+### Draft v2
+
+Scratch: `~/scratch/adr12/v2/`.
+
+**The trial refactor (H-2, M-3)**, worktree `~/scratch/wt-adr12r`, branch `adr12-trial-refactor`
+from `origin/main` `4b48ce3` (`.lake/packages` symlinked, `.lake/build` copied from
+`~/scratch/wt-k1b`):
+- `lake build Risch.Tower.Level` after the rewrite: "Build completed successfully" (no edit
+  needed).
+- `systemd-run --user --scope -p MemoryMax=48G nice timeout 5400 lake build Risch`, nine rounds
+  (`~/scratch/adr12/v2/trial/round.sh`, outputs `build1.out`–`build9.out`). Failing modules per
+  round: `Tower/Realization`; `Tower/Uniqueness`; `Run/Run`; `Run/RunTotal`; `Run/Headline`;
+  `Run/UnknownLocal`; `Build/Model` and `G0/Param`; `Build/Model`, `G0/Realize`, `Hyp/Field`;
+  round 9: "Build completed successfully (3097 jobs)". `Structure/Check` (ADR 0006 D1) built
+  unedited in round 7.
+- `timeout 1800 lake build corpus slowtests expcorpus`: "Build completed successfully (6185
+  jobs)".
+- `timeout 5400 python3 scripts/run_tests.py --jobs 10` (`trial/tests1.out`; waited 801 s for the
+  gate lock): `tests fail=1` (`Test/G0SubChecks.lean:114`, unsolved goal
+  `TowerK.IsLogTower …`); after the one-line fix, `run_tests.py --only Test/G0SubChecks.lean
+  Test/LvlKBridge.lean`: `tests fail=0` (13.8 s / 4.3 GB; 6.0 s / 4.7 GB).
+- `git diff --stat` (trial branch, excluding the new test): 12 files, `Level.lean` +90/−49, the
+  rest 20 lines changed.
+- `lake env lean Test/LvlKBridge.lean`: no errors; 6.6 s, 4.1 GB (`/usr/bin/time`).
+- `python3 ~/scratch/adr12/v2/trial/bridge_mut.py`: B1–B8 each exit 1 (B1, B2: heartbeat
+  timeout in the `D` cases; B3–B5, B7: unsolved goals; B6, B8: type mismatch).
+- `lake env lean ~/scratch/adr12/v2/probe/AbbrevSnoc.lean` (the review's mock plus
+  `@[match_pattern] abbrev Tower.snoc` and an `induction` example): the only field-notation
+  error is in the `induction` example (line 33). The review's original mock, re-run: its two
+  pattern errors and "Unknown constant `Tower.snoc`".
+
+**The draft** (worktree `~/scratch/wt-adr12`, build as for v1):
+- `lake env lean ~/scratch/adr12/v2/All.lean` (Appendix A then B): no errors; 5 warnings
+  `declaration uses 'sorry'` (K0, K1, K1′, K2, K3); all 53 `#guard`s pass; 15.5 s, 3.36 GB.
+- `lake env lean ~/scratch/adr12/v2/Names.lean`: `Differential.deriv_aeval_eq`,
+  `Derivation.leibniz_pow`, `Risch.Frac.mk`, `Risch.Frac.ofP`,
+  `Risch.hasElementaryIntegral_of_liouville`, `Risch.checkIntegral_sound`,
+  `Risch.checkIntegral_complete` all resolve.
+- `flock ~/scratch/ci-local/lock timeout 1800 python3 ~/scratch/adr12/v2/mutate.py
+  ~/scratch/wt-adr12`: the mutation table (`mut.txt`).
+- `python3 scripts/check_failure_sites.py notes/decisions/0012-number-field-constants-m1.md
+  --section "Pre-sign-off checklist" --draft ~/scratch/adr12/v2/Draft.lean`: 14 `ok` rows,
+  "failure-site check passed (14 rows, …)", exit 0 (`fs.txt`). Negative control
+  (`AdrMut.md`, `rischG0K_hasElementaryIntegral` renamed `…_bogus`): "FAIL row `integral` read as
+  "has an elementary integral" only: undeclared: rischG0K_hasElementaryIntegral_bogus", exit 1
+  (`fs-control.txt`).
+
+**The corpus** (M-1):
+- `flock ~/scratch/ci-local/lock timeout 900 ~/venvs/risch/bin/python -I
+  notes/research/adr12-conic-proto.py corpus/g0q_rubialg_results.json` (`proto_v2.txt`; 0 lines
+  containing "error"):
+
+  ```
+    44  split over Q(sqrt(3)) via inf
+    30  no candidate K splits
+    25  split over Q(sqrt(35)) via pt
+    24  split over Q(sqrt(-1)) via inf
+    12  split over Q(sqrt(5)) via inf
+     7  split over Q(sqrt(11)) via pt
+     6  split over Q(sqrt(-3)) via inf
+     2  split over Q(sqrt(-2)) via pt
+     1  split over Q(sqrt(7)) via inf
+     1  split over Q(sqrt(2)) via pt
+  ```
+- The 25 entries refused by v1 and split by v2 (`comm` of the two runs' `NO SPLIT` lines): Rubi
+  lines 2015–2018, 2031–2033, 2048–2051, 2064–2068, 2076–2080, 2090–2093, the review's list.
+
+**Provenance** of the review report: `python3 ~/scratch/adr12/v2/prov.py <transcript>
+~/scratch/review-adr12/REPORT.md` (`notes/reviews/2026-11-10-adr12.md`).
+
+### Draft v1
 
 All in the worktree `~/scratch/wt-adr12` (branch `adr12-nf-level0` from `origin/main` `5b0226a`;
 `.lake/packages` symlinked and `.lake/build` copied from the shared checkout, rule 13). Scratch:
@@ -528,7 +837,7 @@ All in the worktree `~/scratch/wt-adr12` (branch `adr12-nf-level0` from `origin/
   exit=1
   ```
 
-## Appendix A: the Lean draft (`~/scratch/adr12/Draft.lean`, verbatim)
+## Appendix A: the Lean draft (`~/scratch/adr12/v2/Draft.lean`, verbatim)
 
 ```lean
 import Risch.G0.Exists
@@ -653,9 +962,12 @@ def QF.ω (d : ℚ) : QF d := ⟨0, 1⟩
 
 /-- **K0 (constants).** In a differential field of characteristic `0`, an element algebraic over
 `ℚ` is a constant. So every realization sends `K` into its constants: no embedding `σ` needs to be
-stated (ADR 0012, question 5). *To prove (S2): differentiate the minimal polynomial
-(`Derivation.map_aeval`); its derivative does not vanish at the element (separability in
-characteristic 0).* -/
+stated (ADR 0012, question 5). *To prove (S2): clear denominators so the minimal polynomial is
+`p ∈ ℤ[X]`, irreducible over `ℚ`; differentiating `p(a) = 0` with the `ℤ`-derivation gives
+`p′(a)·a′ = 0` (`Differential.deriv_aeval_eq` needs a `DifferentialAlgebra`, so either supply the
+trivial one over `ℤ` or expand `aeval` as a finite sum and use `Derivation.leibniz_pow`), and
+`p′(a) ≠ 0` (separability in characteristic 0). Review L-2: `Derivation.map_aeval` is for an
+`R`-derivation and `P : R[X]`, so it does not apply directly.* -/
 theorem deriv_eq_zero_of_isAlgebraic {L : Type u} [Field L] [CharZero L] [Differential L]
     {a : L} (ha : IsAlgebraic ℚ a) : a′ = 0 := by
   sorry
@@ -675,12 +987,19 @@ def degXK (X : LvlK K 0) : ℕ :=
 def evalCoordK (coord : List (LvlK K 0)) (X Y : LvlK K 0) : LvlK K 0 :=
   (coord.zipIdx.map fun p => substK X p.1 * Y ^ p.2).sum
 
-/-- **E5.** The problem at level 0 over `K`: the radical `yⁿ = a`, the source (ADR 0009's
-`Source`, rational constants; it must have no steps), the coordinate `t = Σ coord[i]·yⁱ`, and the
-stored integrand `f ∈ K(t)`. Problem data, written by the untrusted front end. -/
+/-- `ℚ(x) → K(x)`: a rational function of `x` with its coefficients read in `K`. -/
+def ofQ (g : Lvl 0) : LvlK K 0 :=
+  (show Frac ℚ from g).1.num.eval₂ ((Frac.C : K →+* Frac K).comp (algebraMap ℚ K)) (LvlK.x 0) /
+    (show Frac ℚ from g).1.den.eval₂ ((Frac.C : K →+* Frac K).comp (algebraMap ℚ K)) (LvlK.x 0)
+
+/-- **E5.** The problem at level 0 over `K`: the radical `yⁿ = a` with a **rational** radicand
+`a ∈ ℚ(x)` (review M-2: the user's problem, the same under every embedding of `K`), the source
+(ADR 0009's `Source`, rational constants; it must have no steps), the coordinate
+`t = Σ coord[i]·yⁱ` over `K`, and the stored integrand `f ∈ K(t)`. Problem data, written by the
+untrusted front end. -/
 structure G0KInput (K : Type) [Field K] [DecidableEq K] [CharZero K] where
   n : ℕ
-  a : LvlK K 0
+  a : Lvl 0
   coord : List (LvlK K 0)
   src : Source
   f : LvlK K 0
@@ -696,7 +1015,7 @@ structure G0KWitness (K : Type) [Field K] [DecidableEq K] [CharZero K] where
 /-- **E7.** The parametrization checker (ADR 0009's `checkParam`, over `K`). -/
 def checkParamK (inp : G0KInput K) (w : G0KWitness K) : Bool :=
   decide (1 ≤ inp.n) &&
-  decide (w.Y ^ inp.n = substK w.X inp.a) &&
+  decide (w.Y ^ inp.n = substK w.X (ofQ inp.a)) &&
   decide (evalCoordK inp.coord w.X w.Y = LvlK.x 0) &&
   decide (degXK w.X = inp.n)
 
@@ -767,7 +1086,7 @@ structure OrigRealizationK (inp : G0KInput K) (C L : Type u) [Field C] [Field L]
   ev : LvlK K 0 →+* L
   y : L
   x_deriv : (ev (LvlK.x 0))′ = 1
-  rad : y ^ inp.n = ev inp.a
+  rad : y ^ inp.n = ev (ofQ inp.a)
   coord : ρ (LvlK.x 0) = (inp.coord.zipIdx.map fun p => ev p.1 * y ^ p.2).sum
   agree : ∀ c : K, ρ (LvlK.const c) = ev (LvlK.const c)
   const : ∀ c : C, (algebraMap C L c)′ = 0
@@ -779,27 +1098,67 @@ def OrigRealizationK.srcVal {inp : G0KInput K} {C L : Type u} [Field C] [Field L
     [Differential L] [Algebra C L] (R : OrigRealizationK inp C L) (e : XYExpr) : L :=
   e.eval (R.ev (LvlK.x 0)) R.y (fun _ => 0)
 
-/-- **E9.** What an answer means: about the source integrand, in `x` and `y`. -/
+/-- Does a source expression name a generator? (At height 0 there are none.) -/
+def _root_.Risch.G0.XYExpr.hasGen : XYExpr → Bool
+  | .gen _ => true
+  | .x | .y | .rat _ => false
+  | .add a b | .mul a b => a.hasGen || b.hasGen
+  | .neg a | .inv a | .pow a _ => a.hasGen
+
+/-- A certificate's rational function of `t`, as an element of `K(t)`. -/
+def ofRatFnK (v : RatFn K) : LvlK K 0 := Frac.mk v
+
+/-- A certificate's polynomial of `t`, as an element of `K(t)`. -/
+def ofPolyK (p : Poly K) : LvlK K 0 := Frac.ofP p
+
+/-- **E9 (v2, review H-1).** What an answer means: **the certificate's identity**, read through the
+realization: the source integrand, in `x` and `y`, equals `(ρ v)′ + Σ ρ(cᵢ)·(ρ Gᵢ)′/(ρ Gᵢ)`,
+where `v`, `cᵢ`, `Gᵢ` are the certificate's (functions of `t`, mapped by `ρ`) and `′` is `L`'s
+derivation (so `d/dx`). Not merely "has an elementary integral", which at height 0 holds for
+every element (v1's vacuity). The first two conjuncts say the source is a height-0 problem (no
+steps, no generator), so that a run accepting a source with generators (read as `0` by `srcVal`)
+makes K1 false rather than vacuously true. -/
 def G0KResult.Holds {inp : G0KInput K} {C L : Type u} [Field C] [Field L] [Differential L]
     [Algebra C L] (R : OrigRealizationK inp C L) : G0KResult inp → Prop
-  | .integral .. => HasElementaryIntegral L (R.srcVal inp.src.f)
+  | .integral _ _ _ ic _ =>
+      inp.src.steps = [] ∧ inp.src.f.hasGen = false ∧
+      R.srcVal inp.src.f = (R.ρ (ofRatFnK ic.v))′ +
+        (ic.logs.map fun cG =>
+          R.ρ (LvlK.const cG.1) * Differential.logDeriv (R.ρ (ofPolyK cG.2))).sum
   | .refused _ => True
 
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
-/-- **K1 (soundness), for every producer.** -/
+/-- **K1 (soundness), for every producer** (v2: the certificate's identity in `L`). *Plan (S3):
+`checkParamK` and the realization give `ρ(X) = ev x`, `ρ(Y) = y` (the transport `ψ` of review
+answer 2, using `agree`), hence `srcVal f = ρ(f)` (`checkSrcK`) and `ρ(t)′ = 1/ρ(X′)`; the chain
+rule `(ρ h)′ = ρ(dh/dt)·ρ(t)′` on `K(t)` (K0 for the constants); `checkIntegral_sound` gives
+`g = v_t + Σ cᵢ Gᵢ_t/Gᵢ` in `K(t)`; apply `ρ` and multiply by `ρ(t)′`.* -/
 theorem rischG0K_sound [Algebra.IsAlgebraic ℚ K] (prod : G0KInput K → Option (G0KWitness K))
     (inp : G0KInput K) (R : OrigRealizationK inp C L) : (rischG0K prod inp).Holds R := by
   sorry
 
-/-- **K2 (non-vacuity).** With both checks passed, realizations exist over every algebraically
-closed `C` of characteristic `0`. -/
+/-- **K1′ (corollary).** An `integral` answer gives an elementary integral of the source
+integrand (K1, K0 for `ρ(cᵢ)′ = 0`, and `hasElementaryIntegral_of_liouville`). -/
+theorem rischG0K_hasElementaryIntegral [Algebra.IsAlgebraic ℚ K] [CharZero L]
+    (prod : G0KInput K → Option (G0KWitness K)) (inp : G0KInput K) (R : OrigRealizationK inp C L)
+    {w : G0KWitness K} {hc : checkParamK inp w = true} {hs : checkSrcK inp w = true}
+    {ic : IntegralCert K} {hi : checkIntegral (show Frac K from gOfK inp w).1 ic = true}
+    (h : rischG0K prod inp = .integral w hc hs ic hi) :
+    HasElementaryIntegral L (R.srcVal inp.src.f) := by
+  sorry
+
+/-- **K2 (non-vacuity), for every embedding** (v2, review L-1). With the parametrization
+checked, every embedding `σ : K →+* C` into an algebraically closed `C` of characteristic `0` is
+the embedding of some realization: so K1 holds for both signs of `√d`, each a realization of the
+same (rational) problem. *Plan (S3): `L = C(s)` with `s′ = 1/σ(X)′(s)`, `ρ` = `σ` on
+coefficients with `t ↦ s`, `ev` = `σ` with `x ↦ σX(s)`, `y = σY(s)`.* -/
 theorem exists_origRealizationK [Algebra.IsAlgebraic ℚ K] {inp : G0KInput K} {w : G0KWitness K}
-    (hc : checkParamK inp w = true) (hs : checkSrcK inp w = true)
-    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
-    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
-      Nonempty (OrigRealizationK inp C L) := by
+    (hc : checkParamK inp w = true)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] (σ : K →+* C) :
+    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L)
+      (R : OrigRealizationK inp C L), ∀ c : K, R.ρ (LvlK.const c) = algebraMap C L (σ c) := by
   sorry
 
 /-- **K3 (refusals, exactly).** -/
@@ -820,7 +1179,7 @@ theorem rischG0K_refused_iff (prod : G0KInput K → Option (G0KWitness K)) (inp 
 end Risch.Draft12
 ```
 
-## Appendix B: the tests (`~/scratch/adr12/Tests.lean`, verbatim; compiled appended to Appendix A)
+## Appendix B: the tests (`~/scratch/adr12/v2/Tests.lean`, verbatim; compiled appended to Appendix A)
 
 ```lean
 /-! ## Appendix B: tests (appended to the draft for compilation; `Tests.lean`) -/
@@ -831,6 +1190,10 @@ open Risch Risch.G0 Risch.Draft12 CompPoly
 instance : Fact (¬ IsSquare (3 : ℚ)) := ⟨by rw [Rat.isSquare_iff]; decide +kernel⟩
 instance : Fact (¬ IsSquare (2 : ℚ)) := ⟨by rw [Rat.isSquare_iff]; decide +kernel⟩
 instance : Fact (¬ IsSquare (-1 : ℚ)) := ⟨by rw [Rat.isSquare_iff]; decide +kernel⟩
+instance : Fact (¬ IsSquare (35 : ℚ)) := ⟨by rw [Rat.isSquare_iff]; decide +kernel⟩
+
+/-- `x` in `ℚ(x)`: radicands are rational (v2, review M-2). -/
+def xq : Lvl 0 := Lvl.x 0
 
 /-- `d = 4` is a square: no `Field (QF 4)` instance can be built (its `Fact` is false). -/
 example : IsSquare (4 : ℚ) := ⟨2, by norm_num⟩
@@ -884,7 +1247,7 @@ def c3 (q : K3) : LvlK K3 0 := LvlK.const q
 def X1 : LvlK K3 0 := (2 - t ^ 2) / (2 * c3 r3 * t)
 def Y1 : LvlK K3 0 := (t ^ 2 + 2) / (2 * t)
 def inp1 : G0KInput K3 :=
-  { n := 2, a := 3 * t ^ 2 + 2, coord := [-(c3 r3) * t, 1],
+  { n := 2, a := 3 * xq ^ 2 + 2, coord := [-(c3 r3) * t, 1],
     src := { steps := [], f := .inv .y }, f := Y1⁻¹ }
 def cert1 : IntegralCert K3 := { v := 0, logs := [(⟨0, -1/3⟩, CPolynomial.X)] }
 def w1 : G0KWitness K3 := { X := X1, Y := Y1, integral := some cert1 }
@@ -904,7 +1267,7 @@ def c2 (q : K2) : LvlK K2 0 := LvlK.const q
 def X2 : LvlK K2 0 := -(2 * c2 r2 * t2) / (t2 ^ 2 - 3)
 def Y2 : LvlK K2 0 := -(c2 r2 * (t2 ^ 2 + 3)) / (t2 ^ 2 - 3)
 def inp2 : G0KInput K2 :=
-  { n := 2, a := 3 * t2 ^ 2 + 2, coord := [-(c2 r2) / t2, 1 / t2],
+  { n := 2, a := 3 * xq ^ 2 + 2, coord := [-(c2 r2) / t2, 1 / t2],
     src := { steps := [], f := .inv (.mul .x .y) }, f := (X2 * Y2)⁻¹ }
 def cert2 : IntegralCert K2 := { v := 0, logs := [(⟨0, 1/2⟩, CPolynomial.X)] }
 def w2 : G0KWitness K2 := { X := X2, Y := Y2, integral := some cert2 }
@@ -930,7 +1293,7 @@ def ci (q : Ki) : LvlK Ki 0 := LvlK.const q
 def X3 : LvlK Ki 0 := (-9 - ti ^ 2) / (4 * ci ii * ti)
 def Y3 : LvlK Ki 0 := (ti ^ 2 - 9) / (2 * ti)
 def inp3 : G0KInput Ki :=
-  { n := 2, a := -4 * ti ^ 2 - 9, coord := [-(2 * ci ii) * ti, 1],
+  { n := 2, a := -4 * xq ^ 2 - 9, coord := [-(2 * ci ii) * ti, 1],
     src := { steps := [], f := .inv .y }, f := Y3⁻¹ }
 def w3 : G0KWitness Ki :=
   { X := X3, Y := Y3, integral := some { v := 0, logs := [(⟨0, 1/2⟩, CPolynomial.X)] } }
@@ -942,13 +1305,50 @@ end Si
 section SQ
 def tq : LvlK ℚ 0 := LvlK.x 0
 def inp4 : G0KInput ℚ :=
-  { n := 2, a := tq ^ 2 + 1, coord := [-tq, 1], src := { steps := [], f := .inv .y },
+  { n := 2, a := xq ^ 2 + 1, coord := [-tq, 1], src := { steps := [], f := .inv .y },
     f := ((tq ^ 2 + 1) / (2 * tq))⁻¹ }
 def w4 : G0KWitness ℚ :=
   { X := (1 - tq ^ 2) / (2 * tq), Y := (tq ^ 2 + 1) / (2 * tq),
     integral := some { v := 0, logs := [(-1, CPolynomial.X)] } }
 #guard tag (rischG0K (P w4) inp4) == "integral"
 end SQ
+
+-- (5) A rational pole as the point (v2, review M-1): Rubi line 2064,
+-- `∫ (5 − x)/((2x + 3)²·√(3x² + 2)) dx` over `ℚ(√35)`, the point `(−3/2, √35/2)` over the pole
+-- (`r(−3/2) = 35/4`), `t = (y − √35/2)/(x + 3/2)`. v1's prototype refused it ("no candidate K").
+-- Witness data from the reviewer's untrusted generator (`~/scratch/review-adr12/scripts/
+-- cert2064.py`); checked here by the draft's own run.
+section S35
+abbrev K35 := QF 35
+def r35 : K35 := QF.ω 35
+def t35 : LvlK K35 0 := LvlK.x 0
+def c35 (q : K35) : LvlK K35 0 := LvlK.const q
+def X35 : LvlK K35 0 := (-3 * t35 ^ 2 - 2 * c35 r35 * t35 - 9) / (2 * t35 ^ 2 - 6)
+def Y35 : LvlK K35 0 := (-(c35 r35) * t35 ^ 2 - 18 * t35 - 3 * c35 r35) / (2 * t35 ^ 2 - 6)
+def src35 : XYExpr := .mul (.add (.rat 5) (.neg .x)) (.inv (.mul (.pow (.add (.mul (.rat 2) .x) (.rat 3)) 2) .y))
+def inp35 : G0KInput K35 :=
+  { n := 2, a := 3 * xq ^ 2 + 2,
+    coord := [-(c35 ⟨0, 1/2⟩) / (t35 + 3/2), 1 / (t35 + 3/2)],
+    src := { steps := [], f := src35 }, f := (5 - X35) / ((2 * X35 + 3) ^ 2 * Y35) }
+/-- `v = (−455t² − 117√35·t − 312)/(4900t + 1260√35)`, `41√35/1225 · log(35√35·t + 315)`. -/
+def v35 : LvlK K35 0 :=
+  (-455 * t35 ^ 2 - 117 * c35 r35 * t35 - 312) / (4900 * t35 + 1260 * c35 r35)
+def cert35 : IntegralCert K35 :=
+  { v := (show Frac K35 from v35).1,
+    logs := [(⟨0, 41/1225⟩, CPolynomial.C (⟨315, 0⟩ : K35) +
+                             CPolynomial.C (⟨0, 35⟩ : K35) * CPolynomial.X)] }
+def w35 : G0KWitness K35 := { X := X35, Y := Y35, integral := some cert35 }
+#guard checkParamK inp35 w35
+#guard checkSrcK inp35 w35
+#guard tag (rischG0K (P w35) inp35) == "integral"
+-- the conjugate log coefficient, and the certificate without its rational part: rejected
+#guard tag (rischG0K (P { w35 with integral := some { cert35 with
+  logs := [(⟨0, -41/1225⟩, CPolynomial.C (⟨315, 0⟩ : K35) +
+                           CPolynomial.C (⟨0, 35⟩ : K35) * CPolynomial.X)] } }) inp35) ==
+  "refused integralRejected"
+#guard tag (rischG0K (P { w35 with integral := some { cert35 with v := 0 } }) inp35) ==
+  "refused integralRejected"
+end S35
 
 /-! ### Degenerate rows (checklist item 2) -/
 section Deg
@@ -1004,8 +1404,276 @@ section Deg
 -- a radicand that is a square over `K` (`3x² = (√3·x)²`): the attempted witness `X = t` has
 -- degree 1, and a degree-2 one cannot satisfy the coordinate
 #guard tag (rischG0K (P { w1 with X := t, Y := c3 r3 * t })
-  { inp1 with a := 3 * t ^ 2, coord := [0, c3 ⟨0, 1/3⟩] }) == "refused certificateRejected"
+  { inp1 with a := 3 * xq ^ 2, coord := [0, c3 ⟨0, 1/3⟩] }) == "refused certificateRejected"
+-- **an irrational radicand (v2, review M-2):** unrepresentable, since `a : Lvl 0 = ℚ(x)`. Its v1
+-- forgery (P1: `y² = x² + √3` with the source `1/y`) now needs `Y² = X² + 3` or a different `a`;
+-- a witness for `x² + √3` is rejected against the nearest rational radicand `x² + 3`:
+def wP1 : G0KWitness K3 :=
+  { X := (c3 r3 - t ^ 2) / (2 * t), Y := (t ^ 2 + c3 r3) / (2 * t),
+    integral := some { v := 0, logs := [(-1, CPolynomial.X)] } }
+def inpP1 : G0KInput K3 :=
+  { n := 2, a := xq ^ 2 + 3, coord := [-t, 1], src := { steps := [], f := .inv .y },
+    f := ((t ^ 2 + c3 r3) / (2 * t))⁻¹ }
+#guard tag (rischG0K (P wP1) inpP1) == "refused certificateRejected"
+-- `ofQ` reads the coefficients in `K` (not the zero map, not `x ↦ 0`)
+#guard (ofQ (3 * xq ^ 2 + 2) : LvlK K3 0) == 3 * t ^ 2 + 2
+#guard (ofQ (xq⁻¹) : LvlK K3 0) == t⁻¹
 end Deg
 
+/-! ### Statement-level controls (v2, review H-1)
+
+Each mutant of the run that v1's K1 could not see makes v2's K1 false: the run would answer
+`integral` with a certificate whose identity fails in `K(t)`, hence (by `checkIntegral_complete`
+and the injective, derivation-compatible `ρ`) in every realization. The guards check the `K(t)`
+side; `ρ`'s part is K1's proof (S3). -/
+section StmtControls
+-- Q5 (skip `checkIntegral`): the conjugate coefficient's identity is false in `K(t)`.
+#guard !checkIntegral (show Frac K3 from gOfK inp1 w1).1
+  { v := 0, logs := [(⟨0, 1/3⟩, CPolynomial.X)] }
+-- Q6 (no `X′` factor, `g := f`): the certificate of `g` is not one of `f`.
+#guard !checkIntegral (show Frac K3 from inp1.f).1 cert1
+-- Q9 (skip `checkSrcK`): stored `f = y` (not the source `1/y`); its certificate certifies `y·X′`,
+-- and K1's identity would equate `1/y` with `∫ y`; the source in `t` is not the stored `f`:
+#guard toTK w1 (.inv .y) != some Y1
+-- X2 (`agree` deleted): with `√3 ↦ −√3` on the `ev` side only, `ρ(X) = −x`, so `ρ(t)′` changes
+-- sign and the transported identity reads `g = −(v′ + Σ…)`: false in `K(t)` for `g ≠ 0`.
+#guard !checkIntegral (show Frac K3 from -gOfK inp1 w1).1 cert1
+-- Q4 / Q7 (no `steps = []`, `gen ↦ 0`): v2's `Holds` requires `steps = []` and no generator.
+#guard (XYExpr.gen 0).hasGen && !(XYExpr.inv .y).hasGen && !src35.hasGen
+end StmtControls
+
 end Risch.Draft12.Tests
+```
+
+## Appendix C: S1's bridge test (`Test/LvlKBridge.lean` on branch `adr12-trial-refactor`, verbatim; compiles against the trial refactor's `Level.lean`, not against `main`)
+
+```lean
+import Risch.Structure.Check
+import Risch.Run.Question
+
+/-!
+# ADR 0012 Part R: the meaning bridge (trial, M-3)
+
+Verbatim copies of the pre-S1 definitions under `Risch.Old`, and proofs that the generic
+definitions at `K = ℚ` agree with them:
+
+* levels: `Old.levelData` (today's body) and `levelDataK ℚ n = Old.levelData n` for every `n`;
+* towers: `Old.Step`, `Old.Tower`, `Old.Tower.D` (today's bodies, over `Lvl`), a transport
+  `Old.Tower.toNew : Old.Tower n → Tower n`, and for **every** tower
+  `(toNew T).D = Old.Tower.D T`;
+* ADR 0006's D1 bodies (`theta`, `rad`, `w`), `IsLogTower`, `IsLogBelowExp` and `prefix`: the
+  same, through the transport.
+-/
+
+namespace Risch.Old
+
+open Risch
+open scoped Differential
+
+/-- Today's `levelData`, verbatim. -/
+def levelData : ℕ → LevelData
+  | 0 => ⟨Frac ℚ⟩
+  | n + 1 =>
+    letI := (levelData n).field
+    letI := (levelData n).deq
+    letI := (levelData n).charZero
+    ⟨Frac (levelData n).carrier⟩
+
+theorem levelDataK_eq : ∀ n, levelDataK ℚ n = Old.levelData n
+  | 0 => rfl
+  | n + 1 => by
+    have h := levelDataK_eq n
+    show (letI := (levelDataK ℚ n).field; letI := (levelDataK ℚ n).deq
+          letI := (levelDataK ℚ n).charZero; (⟨Frac (levelDataK ℚ n).carrier⟩ : LevelData)) = _
+    rw [h]; rfl
+
+example : levelDataK ℚ 3 = Old.levelData 3 := rfl
+
+/-- Today's `Step`, verbatim (over today's `Lvl`, which R1 relates to `Old.levelData`). -/
+inductive Step (n : ℕ) where
+  | log (u : Lvl n) (hu : u ≠ 0)
+  | exp (b : Lvl n)
+
+/-- Today's `Tower`, verbatim. -/
+inductive Tower : ℕ → Type where
+  | base : Tower 0
+  | snoc {n : ℕ} (T : Tower n) (s : Step n) : Tower (n + 1)
+
+/-- Today's `Tower.D`, verbatim. -/
+def Tower.D : {n : ℕ} → Tower n → Derivation ℤ (Lvl n) (Lvl n)
+  | 0, .base =>
+    letI : Differential ℚ := ⟨0⟩
+    Frac.derivation (CompPoly.CPolynomial.C 1)
+  | _, .snoc T (.log u _) =>
+    letI : Differential (Lvl _) := ⟨T.D⟩
+    Frac.derivation (CompPoly.CPolynomial.C (T.D u / u))
+  | _, .snoc T (.exp b) =>
+    letI : Differential (Lvl _) := ⟨T.D⟩
+    Frac.derivation (CompPoly.CPolynomial.C (T.D b) * CompPoly.CPolynomial.X)
+
+/-- Today's `Tower.IsLogTower`, verbatim. -/
+def Tower.IsLogTower : {n : ℕ} → Tower n → Prop
+  | 0, .base => True
+  | _, .snoc T (.log _ _) => T.IsLogTower
+  | _, .snoc _ (.exp _) => False
+
+/-- ADR 0006 D1, verbatim. -/
+def Tower.theta : {n : ℕ} → Tower n → Fin n → Lvl n
+  | 0, .base => Fin.elim0
+  | _, .snoc T (.log _ _) => Fin.lastCases (Lvl.t _) fun i => Lvl.up (T.theta i)
+  | _, .snoc T (.exp b) => Fin.lastCases (Lvl.up b) fun i => Lvl.up (T.theta i)
+
+/-- ADR 0006 D1, verbatim. -/
+def Tower.rad : {n : ℕ} → Tower n → Fin n → Lvl n
+  | 0, .base => Fin.elim0
+  | _, .snoc T (.log u _) => Fin.lastCases (Lvl.up u) fun i => Lvl.up (T.rad i)
+  | _, .snoc T (.exp _) => Fin.lastCases (Lvl.t _) fun i => Lvl.up (T.rad i)
+
+/-- ADR 0006 D1, verbatim. -/
+def Tower.w : {n : ℕ} → Tower n → Fin n → Lvl n
+  | 0, .base => Fin.elim0
+  | _, .snoc T (.log u _) => Fin.lastCases (Lvl.up (T.D u / u)) fun i => Lvl.up (T.w i)
+  | _, .snoc T (.exp b) => Fin.lastCases (Lvl.up (T.D b)) fun i => Lvl.up (T.w i)
+
+/-- `Run/Question.lean`'s `IsLogBelowExp`, verbatim. -/
+def Tower.IsLogBelowExp : {n : ℕ} → Tower n → Prop
+  | 0, .base => True
+  | _, .snoc T (.log _ _) => T.IsLogTower
+  | _, .snoc T (.exp _) => T.IsLogBelowExp
+
+/-- `Run/Question.lean`'s `prefix`, verbatim. -/
+def Tower.prefix : {n : ℕ} → Tower n → (j : ℕ) → j ≤ n → Tower j
+  | 0, .base, j, h => (Nat.le_zero.mp h) ▸ .base
+  | n + 1, .snoc T s, j, h => if hj : j = n + 1 then hj ▸ .snoc T s else T.prefix j (by omega)
+
+/-! ## The transport -/
+
+def Step.toNew {n : ℕ} : Step n → Risch.Step n
+  | .log u hu => .log u hu
+  | .exp b => .exp b
+
+def Tower.toNew : {n : ℕ} → Tower n → Risch.Tower n
+  | 0, .base => .base
+  | _, .snoc T s => .snoc T.toNew s.toNew
+
+theorem Tower.toNew_injective {n : ℕ} : Function.Injective (Tower.toNew (n := n)) := by
+  intro T₁ T₂ h
+  induction T₁ with
+  | base => cases T₂; rfl
+  | snoc T₁ s₁ ih =>
+    cases T₂ with
+    | snoc T₂ s₂ =>
+      simp only [Tower.toNew, Risch.Tower.snoc] at h
+      injection h with _ hT hs
+      have := ih hT; subst this
+      cases s₁ <;> cases s₂ <;> simp_all [Step.toNew, Risch.Step.log, Risch.Step.exp]
+
+def Tower.ofNew : {n : ℕ} → Risch.Tower n → Tower n
+  | 0, .base => .base
+  | _, .snoc T (.log u hu) => .snoc (Tower.ofNew T) (.log u hu)
+  | _, .snoc T (.exp b) => .snoc (Tower.ofNew T) (.exp b)
+
+theorem Tower.toNew_ofNew : ∀ {n : ℕ} (T : Risch.Tower n), (Tower.ofNew T).toNew = T
+  | 0, .base => rfl
+  | _, .snoc T (.log u hu) => by
+    simp only [Tower.ofNew, Tower.toNew, Step.toNew, Tower.toNew_ofNew T]
+  | _, .snoc T (.exp b) => by
+    simp only [Tower.ofNew, Tower.toNew, Step.toNew, Tower.toNew_ofNew T]
+
+/-- **Every new tower is a transported old one** (so the statements below cover every tower). -/
+theorem Tower.toNew_surjective {n : ℕ} : Function.Surjective (Tower.toNew (n := n)) :=
+  fun T => ⟨Tower.ofNew T, Tower.toNew_ofNew T⟩
+
+/-! ## The bridge, for every tower -/
+
+theorem Tower.D_toNew : ∀ {n : ℕ} (T : Tower n), T.toNew.D = T.D
+  | 0, .base => rfl
+  | n + 1, .snoc T (.log u hu) => by
+    have ih : T.toNew.D = T.D := Tower.D_toNew T
+    have key : ∀ D₁ D₂ : Derivation ℤ (Lvl n) (Lvl n), D₁ = D₂ →
+        (letI : Differential (Lvl n) := ⟨D₁⟩
+         Frac.derivation (CompPoly.CPolynomial.C (D₁ u / u))) =
+        (letI : Differential (Lvl n) := ⟨D₂⟩
+         Frac.derivation (CompPoly.CPolynomial.C (D₂ u / u))) := by
+      rintro _ _ rfl; rfl
+    exact key _ _ ih
+  | n + 1, .snoc T (.exp b) => by
+    have ih : T.toNew.D = T.D := Tower.D_toNew T
+    have key : ∀ D₁ D₂ : Derivation ℤ (Lvl n) (Lvl n), D₁ = D₂ →
+        (letI : Differential (Lvl n) := ⟨D₁⟩
+         Frac.derivation (CompPoly.CPolynomial.C (D₁ b) * CompPoly.CPolynomial.X)) =
+        (letI : Differential (Lvl n) := ⟨D₂⟩
+         Frac.derivation (CompPoly.CPolynomial.C (D₂ b) * CompPoly.CPolynomial.X)) := by
+      rintro _ _ rfl; rfl
+    exact key _ _ ih
+
+theorem Tower.theta_toNew : ∀ {n : ℕ} (T : Tower n), T.toNew.theta = T.theta
+  | 0, .base => rfl
+  | _, .snoc T (.log u hu) => by
+    have ih := Tower.theta_toNew T
+    show Risch.Tower.theta (Risch.Tower.snoc T.toNew (.log u hu)) = _
+    simp only [Risch.Tower.theta, Tower.theta, ih]
+  | _, .snoc T (.exp b) => by
+    have ih := Tower.theta_toNew T
+    show Risch.Tower.theta (Risch.Tower.snoc T.toNew (.exp b)) = _
+    simp only [Risch.Tower.theta, Tower.theta, ih]
+
+theorem Tower.rad_toNew : ∀ {n : ℕ} (T : Tower n), T.toNew.rad = T.rad
+  | 0, .base => rfl
+  | _, .snoc T (.log u hu) => by
+    have ih := Tower.rad_toNew T
+    show Risch.Tower.rad (Risch.Tower.snoc T.toNew (.log u hu)) = _
+    simp only [Risch.Tower.rad, Tower.rad, ih]
+  | _, .snoc T (.exp b) => by
+    have ih := Tower.rad_toNew T
+    show Risch.Tower.rad (Risch.Tower.snoc T.toNew (.exp b)) = _
+    simp only [Risch.Tower.rad, Tower.rad, ih]
+
+theorem Tower.w_toNew : ∀ {n : ℕ} (T : Tower n), T.toNew.w = T.w
+  | 0, .base => rfl
+  | _, .snoc T (.log u hu) => by
+    have ih := Tower.w_toNew T
+    have hD := Tower.D_toNew T
+    show Risch.Tower.w (Risch.Tower.snoc T.toNew (.log u hu)) = _
+    simp only [Risch.Tower.w, Tower.w, ih, hD]
+  | _, .snoc T (.exp b) => by
+    have ih := Tower.w_toNew T
+    have hD := Tower.D_toNew T
+    show Risch.Tower.w (Risch.Tower.snoc T.toNew (.exp b)) = _
+    simp only [Risch.Tower.w, Tower.w, ih, hD]
+
+theorem Tower.isLogTower_toNew : ∀ {n : ℕ} (T : Tower n), T.toNew.IsLogTower ↔ T.IsLogTower
+  | 0, .base => Iff.rfl
+  | _, .snoc T (.log u hu) => Tower.isLogTower_toNew T
+  | _, .snoc T (.exp b) => Iff.rfl
+
+theorem Tower.isLogBelowExp_toNew : ∀ {n : ℕ} (T : Tower n),
+    T.toNew.IsLogBelowExp ↔ T.IsLogBelowExp
+  | 0, .base => Iff.rfl
+  | _, .snoc T (.log u hu) => Tower.isLogTower_toNew T
+  | _, .snoc T (.exp b) => Tower.isLogBelowExp_toNew T
+
+theorem Tower.prefix_toNew : ∀ {n : ℕ} (T : Tower n) (j : ℕ) (h : j ≤ n),
+    T.toNew.prefix j h = (T.prefix j h).toNew
+  | 0, .base, j, h => by
+    obtain rfl := Nat.le_zero.mp h; rfl
+  | n + 1, .snoc T s, j, h => by
+    by_cases hj : j = n + 1
+    · subst hj; simp [Risch.Tower.prefix, Tower.prefix, Tower.toNew]
+    · simp only [Tower.toNew, Risch.Tower.prefix, Tower.prefix, hj, dite_false]
+      exact Tower.prefix_toNew T j _
+
+/-! ## Negative controls: the bridge distinguishes towers -/
+
+private def u1 : Lvl 0 := Lvl.x 0
+private theorem u1_ne : u1 ≠ 0 := Lvl.x_ne_zero 0
+
+/-- The log tower's `D` is not the exp tower's on `t` (so `D_toNew` is not about a constant). -/
+example : (Tower.snoc .base (.log u1 u1_ne)).toNew.D (Lvl.t 0) ≠
+    (Tower.snoc .base (.exp u1)).toNew.D (Lvl.t 0) := by
+  rw [Tower.D_toNew, Tower.D_toNew]
+  simp only [Tower.D]
+  decide +kernel
+
+end Risch.Old
 ```

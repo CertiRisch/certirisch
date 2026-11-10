@@ -42,12 +42,15 @@ def radicand(f):
     return bases.pop()
 
 
-def candidates(r):
+def candidates(r, poles=()):
+    """The point at infinity, small rational x0, then the integrand's rational poles (review
+    M-1: a rational pole x0 gives a point over Q(sqrt(r(x0))), where its residues live)."""
     R = sp.Poly(r, x)
     al, be, ga = [sp.Rational(c) for c in R.all_coeffs()]
     out = [("inf", sqfree_int(al), None)]
     seen = {sqfree_int(al)}
-    for x0 in [0, 1, -1, 2, -2, sp.Rational(1, 2), sp.Rational(-1, 2), 3, -3]:
+    small = [0, 1, -1, 2, -2, sp.Rational(1, 2), sp.Rational(-1, 2), 3, -3]
+    for x0 in small + sorted(set(poles) - set(small)):
         v = R.eval(x0)
         if v == 0:
             continue
@@ -169,7 +172,11 @@ def main(path):
         if sp.Poly(r, x).degree() != 2:
             tally["not degree 2"] += 1
             continue
-        al, be, ga, cands = candidates(r)
+        fr = f.replace(lambda u: u.is_Pow and u.base == a and u.exp.is_Rational and u.exp.q == 2,
+                       lambda u: sp.Integer(1))
+        fden = sp.fraction(sp.together(fr))[1]
+        poles = sp.roots(sp.Poly(fden, x), filter="Q").keys() if fden.has(x) else []
+        al, be, ga, cands = candidates(r, [sp.Rational(p) for p in poles])
         found = None
         tried = []
         for kind, dd, x0 in cands:
