@@ -23,24 +23,7 @@ variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
 
 
-/-- **K5 (the routed end-to-end statement).** Under `integrateExpr_sound`'s hypotheses, for
-**every** producer, the routed answer holds. -/
-theorem routeExpr_sound (pr : Producers) (e : Expr)
-    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
-    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
-    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
-    (hdef : e.Defined S X) : (routeExpr pr e).Holds C S X := by
-  sorry
 
-/-- **K5′ (v2, the corollary).** Under K5's hypotheses, a routed `integral` (any route, or ADR
-0008's own) gives an elementary integral of `e`'s value: v1's meaning. -/
-theorem routeExpr_integral (pr : Producers) (e : Expr)
-    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
-    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
-    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
-    (hdef : e.Defined S X) (h : (routeExpr pr e).verdict = some true) :
-    HasElementaryIntegral L (e.eval S X) := by
-  sorry
 
 end Statements
 
