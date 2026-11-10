@@ -56,6 +56,16 @@ example : ∀ {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [D
     (rischSubWith prod inp).Holds R :=
   @Risch.G0.Sub.rischSub_sound
 
+/-- J3s′ `rischSub_hasElementaryIntegral` (F3, signed off 2026-11-10). -/
+example : ∀ {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+    [Algebra C L] (prod : SubInput → Option ParamCert) (inp : SubInput)
+    (R : SubRealization inp C L) {c : ParamCert} {hc : checkParamS inp c = true}
+    {hs : checkSrcS inp c = true} {ic : TowerIntegralCert inp.T (gOfS inp c)}
+    {h : checkTowerIntegral inp.T (gOfS inp c) ic = true}
+    (_he : rischSubWith prod inp = .answer c hc hs (.integral ic h)),
+    HasElementaryIntegral L (R.srcVal inp.src.f) :=
+  @Risch.G0.Sub.rischSub_hasElementaryIntegral
+
 /-- J3b. `rischSub_unknown_sound`. -/
 example : ∀ {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
     [Algebra C L] (prod : SubInput → Option ParamCert) (inp : SubInput)

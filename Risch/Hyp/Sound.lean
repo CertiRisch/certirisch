@@ -96,6 +96,45 @@ lemma hasElementaryIntegralAnyConstants_sub_deriv {inp : HypInput} (R : HypReali
   rw [sub_eq_add_neg]
   exact (hasElementaryIntegral_of_hasLF (HasLF.add hf hv)).anyConstants
 
+/-- A source accepted by `checkSrcH` names no generator (`toH` refuses `gen`). -/
+lemma toH_hasGen {P : Lvl 0} {e : Risch.G0.XYExpr} {u : HElt} (he : toH P e = some u) :
+    e.hasGen = false := by
+  induction e generalizing u with
+  | x => rfl
+  | y => rfl
+  | gen i => cases he
+  | rat q => rfl
+  | add a b iha ihb =>
+    simp only [toH, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at he
+    obtain ⟨va, ha, vb, hb, -⟩ := he
+    simp [Risch.G0.XYExpr.hasGen, iha ha, ihb hb]
+  | neg a iha =>
+    simp only [toH, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at he
+    obtain ⟨va, ha, -⟩ := he
+    simp [Risch.G0.XYExpr.hasGen, iha ha]
+  | mul a b iha ihb =>
+    simp only [toH, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at he
+    obtain ⟨va, ha, vb, hb, -⟩ := he
+    simp [Risch.G0.XYExpr.hasGen, iha ha, ihb hb]
+  | inv a iha =>
+    simp only [toH, Option.bind_eq_bind, Option.bind_eq_some_iff] at he
+    obtain ⟨va, ha, -⟩ := he
+    simp [Risch.G0.XYExpr.hasGen, iha ha]
+  | pow a k iha =>
+    simp only [toH, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at he
+    obtain ⟨va, ha, -⟩ := he
+    simp [Risch.G0.XYExpr.hasGen, iha ha]
+
+lemma checkSrcH_hasGen {inp : HypInput} (h : checkSrcH inp = true) : inp.src.hasGen = false := by
+  unfold checkSrcH at h
+  split at h
+  · next u hu => exact toH_hasGen hu
+  · cases h
+
 /-- **H8 (soundness)** (ADR 0011, signed off). Every answer holds in every realization, for every
 producer. -/
 theorem rischHyp_sound (prod : HypInput → Option HypCert) (inp : HypInput)
@@ -106,15 +145,14 @@ theorem rischHyp_sound (prod : HypInput → Option HypCert) (inp : HypInput)
     simp only [Bool.and_eq_true] at h
     obtain ⟨⟨⟨⟨hcur, hsrc⟩, -⟩, -⟩, hlin⟩ := h
     simp only [checkLin, hb, Bool.and_eq_true, decide_eq_true_eq] at hlin
-    have hBy : R.ev inp.B * R.y = ((R.ev c.h + R.ev b) * R.y)′ := by
-      rw [add_mul, Derivation.map_add, R.deriv_b_y hcur hlin.2, ← R.sub_deriv_eq_cr hcur]
-      ring
-    show HasElementaryIntegral L R.srcVal
-    rw [R.srcVal_eq hcur hsrc]
-    exact (hasElementaryIntegral_odd_iff hcur R).1.mpr (hasElementaryIntegral_of_eq_deriv hBy.symm)
+    refine ⟨checkSrcH_hasGen hsrc, ?_⟩
+    rw [hb, LinWit.solVal, R.srcVal_eq hcur hsrc, add_mul, Derivation.map_add,
+      R.deriv_b_y hcur hlin.2, ← R.sub_deriv_eq_cr hcur]
+    ring
   · -- notElementary
     simp only [Bool.and_eq_true] at h
     obtain ⟨⟨⟨⟨hcur, hsrc⟩, hfin⟩, hinf⟩, hlin⟩ := h
+    refine ⟨checkSrcH_hasGen hsrc, ?_⟩
     show ¬ HasElementaryIntegralAnyConstants L R.srcVal
     rw [R.srcVal_eq hcur hsrc]
     intro hany
@@ -128,5 +166,22 @@ theorem rischHyp_sound (prod : HypInput → Option HypCert) (inp : HypInput)
     exact checkLin_incons_sound hcur hl hlin bC hdeg heq
   · -- refused
     trivial
+
+/-- **H8′** (F3, signed off 2026-11-10; the corollary). An `integral` answer gives an elementary integral of the source
+(H4 for the even part). -/
+theorem rischHyp_hasElementaryIntegral (prod : HypInput → Option HypCert) (inp : HypInput)
+    (R : HypRealization inp C L) {c : HypCert}
+    {h : checkCurve inp c && checkSrcH inp && isPoly (crOf inp c) && checkInf inp c &&
+      checkLin inp c = true} {hb : ∃ b, c.lin = .sol b}
+    (he : rischHyp prod inp = .integral c h hb) : HasElementaryIntegral L R.srcVal := by
+  have hid := rischHyp_sound prod inp R
+  rw [he] at hid
+  replace hid := hid.2
+  simp only [Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨hcur, hsrc⟩, -⟩, -⟩, -⟩ := h
+  have hBy : R.ev inp.B * R.y = ((R.ev c.h + R.ev c.lin.solVal) * R.y)′ := by
+    have := hid; rw [R.srcVal_eq hcur hsrc] at this; exact add_left_cancel this
+  rw [R.srcVal_eq hcur hsrc]
+  exact (hasElementaryIntegral_odd_iff hcur R).1.mpr (hasElementaryIntegral_of_eq_deriv hBy.symm)
 
 end Risch.Hyp

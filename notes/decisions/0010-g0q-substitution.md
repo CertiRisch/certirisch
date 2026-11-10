@@ -168,6 +168,207 @@ in well inside its timebox (2, 3, 2, 2 and 2 days) and its line estimate.
   corollary, as ADR 0012 draft v2 does (its E9, "Follow-ups" F1). Not yet checked: which of this
   ADR's inputs reach such a field. Changing a signed-off meaning needs the lead's sign-off.
 
+## Amendment F3: `integral` states the certificate's identity (signed off 2026-11-10, built)
+
+Status: **Signed off (lead, 2026-11-10) as draft v3: v2 (`730a031`) with the review's L-1, L-2,
+L-3, N-1, N-2** (`notes/reviews/2026-11-10-f3.md`). The only statement change after the review is
+L-3 (E7's `integral` and `notElementary` clauses gain `inp.src.hasGen = false`, as E9). **Built**
+(build log at the end of this section). The quantifier question is settled: the per-realization
+form stays, and ADR 0014 quantifies over F3's predicate. It answers this
+ADR's follow-up F3 (recorded at `8fa8e7e`, on `main` since `88eb056`), which covers ADR 0009 as
+well (ADR 0009 points here), and, by the lead's answer (c), ADR 0011's follow-up F1 (ADR 0011
+points here). Lean text: Appendix F3-A below (`~/scratch/f3/Draft.lean`, verbatim).
+Everything marked *our reading* is this session's interpretation.
+
+**The lead's answers to v1's questions (2026-11-10):** (a) one amendment for ADRs 0009 and 0010;
+(b) D6/E6 changed in place, with `HasElementaryIntegral` kept as the corollaries G3′/J3s′; (c)
+ADR 0011's F1 folded in: E7's `integral` states its antiderivative, H8's meaning strengthened,
+`HasElementaryIntegral` as a corollary (H8′). Draft v2 does all three.
+
+**The quantifier question (settled, the lead, 2026-11-10).** ADR 0014's re-review considered
+whether these meanings should use two quantifiers (a realization exists, and the identity holds in
+every one). Settled: F3 keeps its **per-realization form**, as drafted; ADR 0014 will quantify
+over F3's predicate (a reviewer has machine-checked that link). Existence stays a separate
+signed-off statement in each ADR (ADR 0009's G5 `exists_origRealization`, ADR 0010's J5
+`exists_subRealization`, ADR 0011's H10 `exists_hypRealization`).
+
+### Why
+
+- ADR 0009's D6 (`G0Result.Holds`) and this ADR's E6 (`SubResult.Holds`) give `integral` the
+  meaning `HasElementaryIntegral L (R.srcVal inp.src.f)`.
+- Where the realization field is `C(s)` with `s′ ∈ C(s)`, every element has an elementary integral
+  (partial fractions over an algebraically closed `C`). ADR 0009 at `m = 0` is such a case
+  (`gen` gives `L = C(ρ t)`), so there the meaning holds **whatever the run checked**: a run that
+  skipped `checkSrc`, or solved the wrong transformed integrand, still satisfies G3 (ADR 0012 review
+  H-1, the same vacuity at height 0).
+- Which of this ADR's inputs reach such a field was not checked (F3). The amendment makes the
+  question moot: the new meaning is not vacuous on any input.
+- ADR 0011's E7 is not vacuous (stage 2a has `notElementary` answers on the same curves), but it
+  does not read its certificate; ADR 0013's F5 now does (its G9), and F1 asks for the same here.
+
+### The change
+
+| # | name | change |
+|---|---|---|
+| A1 (new) | `certVal C ψ ic` | v1's certificate read along an embedding `ψ : Lvl n →+* L`, with `L`'s derivation: `(ψ v)′ + Σ cᵢ·logDeriv(ψ uᵢ) + Σ_{rs} Σ_{R(α)=0} α·logDeriv(S_ψ(α))` (roots in `C`, distinct, decided classically) |
+| D6 (ADR 0009, amended) | `G0Result.Holds` | `.answer _ _ _ (.integral ic _)` ⇒ `R.srcVal inp.src.f = certVal C R.ρ ic`; the other clauses unchanged |
+| E6 (ADR 0010, amended) | `SubResult.Holds` | the same, with `SubRealization` |
+| G3, J3s | `rischG0_sound`, `rischSub_sound` | **text unchanged**; they now state the identity |
+| G3′, J3s′ (new) | `rischG0_hasElementaryIntegral`, `rischSub_hasElementaryIntegral` | the corollary: an `integral` answer gives `HasElementaryIntegral L (R.srcVal f)` (v1's meaning) |
+| A2 (new; ADR 0011) | `LinWit.solVal` | a linear-system witness's solution `b` (`0` for an inconsistency vector) |
+| E7 (ADR 0011, amended) | `HypResult.Holds` | `.integral c ..` ⇒ `inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + ((R.ev c.h + R.ev c.lin.solVal)·R.y)′`; `.notElementary ..` ⇒ `inp.src.hasGen = false ∧` E7's meaning (v3, review L-3: `srcVal` reads generators as `0`, as E9's; `checkSrcH` already excludes them, `checkSrcH_hasGen`); refusals unchanged |
+| H8 | `rischHyp_sound` | **text unchanged**; it now states the identity |
+| H8′ (new) | `rischHyp_hasElementaryIntegral` | the corollary (through H4 for the even part) |
+
+- **Only the `integral` clause changes.** `notElementary`, `invalidTower`, `unknown` and refusals
+  keep their meanings; no definition the runs compute (D1–D5, D7; E1–E4) changes.
+- **The form follows the v1 checker.** `checkTowerIntegral` checks
+  `g = D v + Σ cᵢ·D uᵢ/uᵢ + Σ contrib(rs)` at the stored level, `g = f·X′(t)`, `D = d/dt`.
+  Read through `ρ` with `L`'s derivation (`d/dx = (1/X′)·d/dt`), this is
+  `srcVal f = (ρ v)′ + Σ cᵢ·logDeriv(ρ uᵢ) + Σ α·logDeriv(S(α))`: the antiderivative the user
+  sees, in `x` and `y`.
+- **ADR 0011.** H8's proof already derives `ev B·y = ((ev h + ev b)·y)′`; the amended E7 states
+  it on the source (with `srcVal_eq`). `A` is left as it is: its elementary integral comes from H4,
+  not from the certificate, so H8′ uses H4.
+- **ADR 0013** reads stage 2a's meaning through `HypBResult.Holds (.stage2a r) = r.Holds R`, so its
+  G3 inherits the stronger meaning with no text change; its proofs use `rischHyp_sound` by name and
+  its own `stage2a_integral_sound`, so *our reading* is that they need only re-elaboration.
+- **In the draft** the amended meanings are `HoldsF3` beside the library's `Holds`, so it compiles;
+  the amendment replaces the bodies.
+
+### Proofs (in the draft; Appendix F3-A)
+
+- **G3, `integral` case.** `toRealization` (G4a) is a v1 realization in `Scaled L w`, `w = ρ(X′)`.
+  `checkTowerIntegral_sound_gen` with `ψ = (R.toRealization hc hs).ρ` gives v1's identity in
+  `Scaled L w`; its left side is `of (w·srcVal f)` (`toRealization_gOf`). Take `.val`:
+  `Scaled.deriv_of`, `Scaled.logDeriv_of` and `algebraMap C (Scaled L w) = of ∘ algebraMap C L`
+  turn every term into `w` times its `L` counterpart; cancel `w ≠ 0` (`w_ne_zero`). The other
+  cases are G3's proof unchanged. J3s: the same with `toRealization_gOfS`. About 50 lines each
+  (`integral_identity`, `integral_identityS`).
+- **G3′, J3s′.** G3 (resp. J3s) for the answer; `certVal` is a Liouville form (`ρ` of rationals
+  and `C`'s roots are constants: `R.const`, `derivation_ratCast`);
+  `hasElementaryIntegral_of_liouville` (through ADR 0011's `HasLF`). About 40 lines shared
+  (`hasLF_certVal`).
+- **H8, H8′.** H8's `integral` case: `srcVal_eq`, `deriv_b_y`, `sub_deriv_eq_cr` (its own proof's
+  steps); the other cases are H8's. H8′ from H8: `ev B·y = ((ev h + ev b)·y)′`, then H4 and
+  `hasElementaryIntegral_of_eq_deriv`. About 30 lines.
+- **Callers.** `Risch/G0/Exists.lean:134` and `Risch/G0/Sub/Exists.lean:164` use G3/J3s only
+  through `Holds`; *our reading* is that they need no change beyond re-elaboration. `Test/G0Answer.lean`
+  and `Test/G0SubAnswer.lean` restate G3/J3s by name (`@rischG0_sound`), so they keep compiling;
+  the corollaries get new rows there.
+
+### Statement-level controls (machine-checked by the review: `~/scratch/review-f3/w/W0–W3.lean`)
+
+With the amended meaning, each of these mutants of the signed-off code makes G3 (resp. J3s) false,
+while v1's meaning stays true on the same inputs:
+- `checkSrc`'s integrand clause dropped (`toT c m f = some f`): the stored `f` need not be the
+  source, and `srcVal f ≠ certVal` for a wrong `f`;
+- `gOf` without the factor `X′(t)`: the run certifies `f dt` instead of `f dx`;
+- `checkParam`'s coordinate clause dropped (`evalCoord coord X Y = t`): `ρ(t)` is not `t(x, y)`;
+- (d) a control on **the integrator and the checker together** (v3, review L-1): a wrong certificate
+  from the integrator (log coefficients doubled) with a checker that accepts it (halved) makes G3
+  false. A checker-only mutant is equivalent at the statement level, since the run's own
+  certificate always passes (`runUW_int_check`); a stricter checker only turns answers into
+  `unknown`, which the corpus guards catch.
+- (ADR 0011) `checkLin`'s `sol` identity weakened (e.g. `Lop P b = c_r` for `2·c_r`), or the Hermite
+  part's derivative `h′ + h·P′/(2P)` mis-computed: H8 (amended) is false for the accepted `h`, `b`,
+  where v1's meaning need not be (an elementary integrand certified by a wrong antiderivative).
+
+The review confirmed each with a concrete witness in a realization over `AlgebraicClosure ℚ`
+(standard axioms), for G0, G0.Sub and Hyp (its table, item 1). (v3, L-3) The `gen` mutant of
+`toH` (`gen ↦ some 0`) now makes H8 false too: E7's new conjunct `src.hasGen = false` fails.
+
+### Checklist (CLAUDE.md), run on draft v3
+
+1. **Rule 9c.** No new input. `certVal` reads only the answer's v1 certificate (a witness, checked
+   by `checkTowerIntegral`) and the realization's `ρ`; `solVal` only the answer's stage-2a
+   witness.
+2. **Degenerate settings.** `m = 0` (the vacuous case): the new meaning is an identity, true only
+   for the certified antiderivative. Empty `logs` and `roots`; `v = 0` with `f = 0`
+   (`srcVal 0 = 0 = certVal`). A log argument `uᵢ = 0` is excluded by `checkTowerIntegral`
+   (`cu.2 ≠ 0`); a root sum with no roots in `C` contributes `0` on both sides. Characteristic `p`
+   and the zero derivation are out, as in ADRs 0009/0010. No `#guard` can test a `Prop`; the
+   existing corpus guards (`Test/G0Corpus.lean`, `Test/G0SubCorpus.lean`, `Test/G0RubiAlg*.lean`)
+   are unaffected, since no computed definition changes.
+3. **Honest-input controls.** No new reject exit.
+4. **No unstated signatures.** `certVal` (A1) is used by D6 and E6 only, `solVal` (A2) by E7 only;
+   G3, J3s, H8 and their corollaries state them. `toH_hasGen`/`checkSrcH_hasGen` (v3) serve H8.
+5. **Path coverage.** The runs are unchanged; every `integral` answer now carries the identity.
+6. **Stand-ins.** None.
+7. **Failure-site table** (`check_failure_sites.py` output below).
+
+**Commands run (2026-11-10).** Draft v2: `lake env lean ~/scratch/f3/Draft.lean` (worktree at
+`91f468d`): 0 errors, 0 warnings, 2.0 s, 3.40 GB; the six theorems' `#print axioms` as above;
+unchanged on `05241a3` and (the review) `89f8271`. Draft v3 (L-3): compiles on `main` at
+`4e4a8cd`, 0 errors, 0 warnings. The failure-site check now runs against the built
+library (L-2): the table names the library theorems, and `--draft` is the three amended files
+concatenated (below).
+
+**Build (v3, as built; review L-2).**
+- **`certVal` (A1) is in `Risch/G0/Defs.lean`**, beside D6 (after `OrigRealization.w`); E6 reads it
+  from there. `integral_identity(S)`, `hasLF_certVal` and G3′/J3s′ are in `Risch/G0/Answer.lean`
+  and `Risch/G0/Sub/Answer.lean`.
+- **New import edges:** `Risch/G0/Answer.lean` imports `Risch.Hyp.Split` (for `HasLF`; no cycle:
+  `Risch.Hyp.Split` reaches only `G0.Defs`, `G0.Param`, `G0.Scaled`, `G0.Subst`); (L-3)
+  `Risch/Hyp/Defs.lean` imports `Risch.G0K.Defs` (for `XYExpr.hasGen`; no cycle, `G0K` imports no
+  `Hyp` file).
+- **ADR 0011:** `solVal` (A2) and E7's clauses in `Risch/Hyp/Defs.lean`; H8's cases,
+  `toH_hasGen`, `checkSrcH_hasGen` and H8′ in `Risch/Hyp/Sound.lean`.
+- **Tests:** G3′ in `Test/G0Answer.lean`, J3s′ in `Test/G0SubAnswer.lean`, H8′ in
+  `Test/HypSignedOff.lean`.
+- **Lemma map:** H8′ added to RISCH-116; new row RISCH-124 (F3: G3, G3′, J3s, J3s′, H8, H8′).
+- **README:** the G0/G0.Sub and stage-2a paragraphs say that an `integral` answer means the printed
+  antiderivative.
+- The reviewer's `trial.patch` was applied first, then L-3 on top. No other file needed a change
+  (ADR 0013's `LogSound.lean` and ADR 0012's `G0K` re-elaborate).
+- **Checks** (2026-11-10, on `main` at `cbba3b6` merged in): `lake build Risch` (3119 jobs) ok;
+  axiom audit passed (8649 declarations); import check passed (285 files); lemma-map check passed
+  (181 proved rows, 159 signed-off statements); `Test/G0Answer.lean` 1.89 s, 3.41 GB;
+  `Test/G0SubAnswer.lean` 1.89 s, 3.42 GB; `Test/HypSignedOff.lean` 2.00 s, 3.42 GB (under the
+  gate lock); `Test/HypChecks.lean`, `Test/HypLogChecks.lean`, `Test/G0KSignedOff.lean` pass.
+  Changed in the library: about 230 lines in 6 files (estimate 200–400).
+
+### F3 failure-site table
+
+| failure site | wrong outcome it could give | excluded by |
+|---|---|---|
+| the stored integrand is not the source, the run still answering | an `integral` about another integrand that G3 accepts at `m = 0` | `rischG0_sound`, `rischSub_sound` |
+| the transformed integrand computed wrongly (`X′` factor) | an antiderivative of `f dt` reported for `f dx` | `rischG0_sound`, `rischSub_sound` |
+| the coordinate `t(x, y)` not checked | a certificate for another field | `rischG0_sound`, `rischSub_sound` |
+| v1's identity read with the wrong derivation (`d/dt` for `d/dx`) | an identity in the wrong field | `rischG0_sound`, `rischSub_sound` |
+| `HasElementaryIntegral` lost by the change | a weaker headline than v1's | `rischG0_hasElementaryIntegral`, `rischSub_hasElementaryIntegral` |
+| (ADR 0011) stage 2a's `integral` not tied to its witnesses `h`, `b` | an `integral` certified by a wrong antiderivative | `rischHyp_sound` |
+| (ADR 0011) `HasElementaryIntegral` lost (the even part) | a weaker headline than E7's | `rischHyp_hasElementaryIntegral` |
+| (ADR 0011, v3: L-3) a source with generators accepted, read as `0` | an `integral` about `0` | `rischHyp_sound`, `checkSrcH_hasGen` |
+
+```
+ok   row the stored integrand is not the source, the run still answering: rischG0_sound, rischSub_sound
+ok   row the transformed integrand computed wrongly (`X′` factor): rischG0_sound, rischSub_sound
+ok   row the coordinate `t(x, y)` not checked: rischG0_sound, rischSub_sound
+ok   row v1's identity read with the wrong derivation (`d/dt` for `d/dx`): rischG0_sound, rischSub_sound
+ok   row `HasElementaryIntegral` lost by the change: rischG0_hasElementaryIntegral, rischSub_hasElementaryIntegral
+ok   row (ADR 0011) stage 2a's `integral` not tied to its witnesses `h`, `b`: rischHyp_sound
+ok   row (ADR 0011) `HasElementaryIntegral` lost (the even part): rischHyp_hasElementaryIntegral
+ok   row (ADR 0011, v3: L-3) a source with generators accepted, read as `0`: rischHyp_sound, checkSrcH_hasGen
+failure-site check passed (8 rows, draft /home/claude/scratch/f3/lib-concat.lean)
+exit=0
+```
+
+(`--draft ~/scratch/f3/lib-concat.lean`: `Risch/G0/Answer.lean`, `Risch/G0/Sub/Answer.lean` and
+`Risch/Hyp/Sound.lean` concatenated, as built. The check verifies names only; the review's
+witnesses verify that the statements exclude rows 1–3, 6 and 8.)
+
+### Questions for the lead (v1's; answered)
+
+1. **One amendment for both ADRs** (proposed), or two separate ones? The change is the same
+   clause in both, and ADR 0012's E9 already has this form.
+2. **Separate statements or in place?** The draft proposes changing D6/E6 in place (G3/J3s keep
+   their text and get stronger). The alternative keeps D6/E6 and adds new theorems with the
+   identity, leaving the vacuous meaning in place.
+3. ~~ADR 0011's F1~~: answered (c), folded in.
+
+Answered: 1 (a), 2 (b), 3 (c), above; the quantifier question settled (per-realization form).
+
 ## Context
 
 ADR 0009 (G0-Q) answers integrands in a genus-0 radical `yⁿ = a(x)`, `a ∈ ℚ(x)`, with an exp/log
@@ -1317,3 +1518,366 @@ exit 0
   Negative control (v2): the same first-row replacement: "FAIL row a certificate is accepted
   whose `X, Y` do not invert `coord` in a realization: names no theorem/lemma of the draft;
   undeclared: checkParamS_bogus", exit 1.
+
+## Appendix F3-A: the amendment's Lean draft (`~/scratch/f3/Draft.lean`, verbatim; draft v3)
+
+```lean
+import Risch
+
+/-!
+# ADRs 0009/0010/0011 amendment F3 (draft v3, signed off 2026-11-10): `integral` states the certificate's
+identity
+
+ADR 0010's follow-up F3 (recorded at `8fa8e7e`, on `main` since `88eb056`; covers ADR 0009):
+`G0Result.Holds` (ADR 0009's D6) and `SubResult.Holds` (ADR 0010's E6) give `integral` the meaning
+`HasElementaryIntegral L (R.srcVal inp.src.f)`. Where the realization field is `C(s)` with
+`s′ ∈ C(s)` (ADR 0009 at `m = 0`), every element has an elementary integral, so that meaning holds
+whatever the run checked (ADR 0012 review H-1). The amendment: `integral` means **v1's certificate
+identity read through the realization**,
+`srcVal f = (ρ v)′ + Σ cᵢ·(ρ uᵢ)′/(ρ uᵢ) + Σ_{rs} Σ_{R(α)=0} α·(S(α))′/S(α)`, with `′` the
+derivation of `L` (`d/dx`), and `HasElementaryIntegral` as a corollary (G3′, J3s′), as ADR 0012's
+E9 and ADR 0013's F5.
+
+The amended definitions are given here under new names (`HoldsF3`) so that the draft compiles next
+to the library; the amendment replaces the bodies of `G0Result.Holds` and `SubResult.Holds`, and
+G3/J3s keep their text. Only the `integral` clause changes.
+-/
+
+universe u
+
+set_option linter.unusedSectionVars false
+
+namespace Risch.G0
+
+open Risch Risch.Run
+open scoped Differential
+
+/-- **A1 (new).** The value in `L` of v1's integral certificate along an embedding `ψ`: the
+right side of `checkTowerIntegral`'s identity, with `L`'s derivation. Root sums run over the
+distinct roots in `C` (decided classically). -/
+noncomputable def certVal {n : ℕ} {T : Tower n} {g : Lvl n} (C : Type u) {L : Type u} [Field C] [CharZero C]
+    [Field L] [Differential L] [Algebra C L] (ψ : Lvl n →+* L) (ic : TowerIntegralCert T g) : L :=
+  letI := Classical.decEq C
+  (ψ ic.v)′ +
+    (ic.logs.map fun cu => ((cu.1 : ℚ) : L) * Differential.logDeriv (ψ cu.2)).sum +
+    (ic.roots.map fun rs =>
+      ∑ α ∈ ((CompPoly.CPolynomial.toPoly rs.R).map (algebraMap ℚ C)).roots.toFinset,
+        algebraMap C L α * Differential.logDeriv
+          (((CompPoly.CPolynomial.toPoly rs.S).map ψ).eval (algebraMap C L α))).sum
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- **D6 (amended, F3).** What an answer means. `integral`: the source integrand, in `x` and `y`,
+is the certificate's value (`certVal` along `ρ`). The other clauses are D6's, unchanged. -/
+def G0Result.HoldsF3 {inp : G0Input} (R : OrigRealization inp C L) : G0Result inp → Prop
+  | .answer _ _ _ (.integral ic _) => R.srcVal inp.src.f = certVal C R.ρ ic
+  | .answer _ _ _ .notElementary => ¬ HasElementaryIntegralAnyConstants L (R.srcVal inp.src.f)
+  | .answer _ _ _ (.invalidTower _) => ¬ IsRegularTower inp.T
+  | .answer _ _ _ (.unknown _) => True
+  | .refused _ => True
+
+/-- The integral certificate's identity in a realization (G3's `integral` case, amended). -/
+lemma integral_identity {inp : G0Input} {c : ParamCert} (hc : checkParam inp c = true)
+    (hs : checkSrc inp c = true) (R : OrigRealization inp C L)
+    (ic : TowerIntegralCert inp.T (gOf inp c)) (h : checkTowerIntegral inp.T (gOf inp c) ic = true) :
+    R.srcVal inp.src.f = certVal C R.ρ ic := by
+  classical
+  have : CharZero L := charZero_of_injective_algebraMap (R := C) (algebraMap C L).injective
+  have : CharZero (Scaled L (R.w c)) := (Scaled.ringEquiv (R.w c)).toRingHom.charZero
+  have key := checkTowerIntegral_sound_gen inp.T ic h (R.toRealization hc hs).ρ
+    (R.toRealization hc hs).deriv (R.toRealization hc hs).const (C := C)
+  rw [toRealization_gOf] at key
+  have hw := R.w_ne_zero hc
+  have hpoly : ∀ (p : Polynomial (Lvl inp.m)) (a : L),
+      (p.map (R.toRealization hc hs).ρ).eval (Scaled.of a : Scaled L (R.w c)) =
+        Scaled.of ((p.map R.ρ).eval a) := by
+    intro p a
+    show (p.map ((Scaled.toS (R.w c)).comp R.ρ)).eval (Scaled.toS (R.w c) a) = _
+    rw [← Polynomial.map_map, Polynomial.eval_map, Polynomial.eval₂_at_apply]
+    rfl
+  have hls : ∀ l : List (Scaled L (R.w c)), l.sum.val = (l.map Scaled.val).sum := fun l =>
+    map_list_sum (Scaled.ringEquiv (R.w c)) l
+  have hfs : ∀ (s : Finset C) (f : C → Scaled L (R.w c)), (∑ a ∈ s, f a).val = ∑ a ∈ s, (f a).val :=
+    fun s f => map_sum (Scaled.ringEquiv (R.w c)) f s
+  have hm : ∀ a b : Scaled L (R.w c), (a * b).val = a.val * b.val := fun _ _ => rfl
+  have hq : ∀ q : ℚ, ((q : Scaled L (R.w c))).val = (q : L) := fun q =>
+    map_ratCast (Scaled.ringEquiv (R.w c)) q
+  have h3 : ∀ a : L, (Differential.logDeriv (Scaled.of a : Scaled L (R.w c))).val =
+      R.w c * Differential.logDeriv a := fun a => by rw [Scaled.logDeriv_of]
+  have h4 : ∀ α : C, (algebraMap C (Scaled L (R.w c)) α) = Scaled.of (algebraMap C L α) :=
+    fun _ => rfl
+  have e := congrArg Scaled.val key
+  simp only [toRealization_ρ, Scaled.val_add, Scaled.val_deriv, hls, hfs, List.map_map,
+    Function.comp_def, hm, hq, h3, h4, hpoly] at e
+  apply mul_left_cancel₀ hw
+  rw [e, certVal]
+  simp only [mul_add, ← List.sum_map_mul_left, Finset.mul_sum]
+  congr 2
+  · congr 1; exact List.map_congr_left fun cu _ => by ring
+  · congr 1; funext rs; exact Finset.sum_congr rfl fun α _ => by ring
+
+/-- **G3 (amended meaning).** Every answer holds in every realization, for every producer (G3's
+text, with D6 amended). -/
+theorem rischG0_soundF3 (prod : G0Input → Option ParamCert) (inp : G0Input)
+    (R : OrigRealization inp C L) : (rischG0With prod inp).HoldsF3 R := by
+  unfold rischG0With rischG0Core
+  split
+  · trivial
+  · rename_i c _
+    split_ifs with hc hs
+    · have hsound := risch_sound inp.T (gOf inp c) (R.toRealization hc hs)
+      have hiff := rischG0_answer_iff hc hs R
+      show G0Result.HoldsF3 R (.answer c hc hs (risch inp.T (gOf inp c)))
+      revert hsound
+      cases risch inp.T (gOf inp c) with
+      | integral ic h => exact fun _ => integral_identity hc hs R ic h
+      | notElementary => exact fun h h' => h (hiff.2.1 h')
+      | invalidTower _ => exact fun h => h
+      | unknown _ => exact fun _ => trivial
+    · trivial
+    · trivial
+
+/-- A list sum of Liouville forms is one. -/
+lemma hasLF_list_sum' {L : Type u} [Field L] [Differential L] {α : Type*} (l : List α) (f : α → L)
+    (h : ∀ a ∈ l, Risch.Hyp.HasLF L (f a)) : Risch.Hyp.HasLF L (l.map f).sum := by
+  induction l with
+  | nil => exact ⟨Empty, inferInstance, Empty.elim, fun i => i.elim, Empty.elim, 0, by simp⟩
+  | cons a l ih =>
+    simp only [List.map_cons, List.sum_cons]
+    exact Risch.Hyp.HasLF.add (h a (by simp)) (ih fun b hb => h b (by simp [hb]))
+
+/-- A single log term `k·logDeriv u` with `k′ = 0` is a Liouville form. -/
+lemma hasLF_log {L : Type u} [Field L] [Differential L] {k : L} (hk : k′ = 0) (u : L) :
+    Risch.Hyp.HasLF L (k * Differential.logDeriv u) :=
+  ⟨Unit, inferInstance, fun _ => k, fun _ => hk, fun _ => u, 0, by simp⟩
+
+/-- The certificate's value is a Liouville form (rationals and `C` are constants). -/
+lemma hasLF_certVal {n : ℕ} {T : Tower n} {g : Lvl n} [CharZero L]
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (ψ : Lvl n →+* L) (ic : TowerIntegralCert T g) :
+    Risch.Hyp.HasLF L (certVal C ψ ic) := by
+  classical
+  unfold certVal
+  have hv : Risch.Hyp.HasLF L (ψ ic.v)′ :=
+    ⟨Empty, inferInstance, Empty.elim, fun i => i.elim, Empty.elim, ψ ic.v, by simp⟩
+  refine Risch.Hyp.HasLF.add (Risch.Hyp.HasLF.add hv (hasLF_list_sum' _ _ fun cu _ =>
+      hasLF_log (Risch.G0.derivation_ratCast _ _) _)) (hasLF_list_sum' _ _ fun rs _ => ?_)
+  induction ((CompPoly.CPolynomial.toPoly rs.R).map (algebraMap ℚ C)).roots.toFinset
+    using Finset.induction_on with
+  | empty => exact ⟨Empty, inferInstance, Empty.elim, fun i => i.elim, Empty.elim, 0, by simp⟩
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    exact Risch.Hyp.HasLF.add (hasLF_log (hconst a) _) ih
+
+/-- **G3′ (new; the corollary).** An `integral` answer gives an elementary integral of the source
+(G3, `hasElementaryIntegral_of_liouville`: `ρ`'s rationals and `C`'s roots are constants). -/
+theorem rischG0_hasElementaryIntegral (prod : G0Input → Option ParamCert) (inp : G0Input)
+    (R : OrigRealization inp C L) {c : ParamCert} {hc : checkParam inp c = true}
+    {hs : checkSrc inp c = true} {ic : TowerIntegralCert inp.T (gOf inp c)}
+    {h : checkTowerIntegral inp.T (gOf inp c) ic = true}
+    (he : rischG0With prod inp = .answer c hc hs (.integral ic h)) :
+    HasElementaryIntegral L (R.srcVal inp.src.f) := by
+  have : CharZero L := charZero_of_injective_algebraMap (R := C) (algebraMap C L).injective
+  have hs := rischG0_soundF3 prod inp R
+  rw [he] at hs
+  change R.srcVal inp.src.f = certVal C R.ρ ic at hs
+  rw [hs]
+  exact Risch.Hyp.hasElementaryIntegral_of_hasLF (hasLF_certVal R.const R.ρ ic)
+
+end Risch.G0
+
+namespace Risch.G0.Sub
+
+open Risch Risch.Run Risch.G0
+open scoped Differential
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- **E6 (amended, F3).** What an answer means. `integral`: the source integrand, in `x`, `θ₀`
+and `y`, is the certificate's value along `ρ`. The other clauses are E6's, unchanged. -/
+def SubResult.HoldsF3 {inp : SubInput} (R : SubRealization inp C L) : SubResult inp → Prop
+  | .answer _ _ _ (.integral ic _) => R.srcVal inp.src.f = certVal C R.ρ ic
+  | .answer _ _ _ .notElementary => ¬ HasElementaryIntegralAnyConstants L (R.srcVal inp.src.f)
+  | .answer _ _ _ (.invalidTower _) => ¬ IsRegularTower inp.T
+  | .answer _ _ _ (.unknown _) => True
+  | .refused _ => True
+
+lemma integral_identityS {inp : SubInput} {c : ParamCert} (hc : checkParamS inp c = true)
+    (hs : checkSrcS inp c = true) (R : SubRealization inp C L)
+    (ic : TowerIntegralCert inp.T (gOfS inp c)) (h : checkTowerIntegral inp.T (gOfS inp c) ic = true) :
+    R.srcVal inp.src.f = certVal C R.ρ ic := by
+  classical
+  have : CharZero L := charZero_of_injective_algebraMap (R := C) (algebraMap C L).injective
+  have : CharZero (Scaled L (R.w c)) := (Scaled.ringEquiv (R.w c)).toRingHom.charZero
+  have key := checkTowerIntegral_sound_gen inp.T ic h (R.toRealization hc hs).ρ
+    (R.toRealization hc hs).deriv (R.toRealization hc hs).const (C := C)
+  rw [toRealization_gOfS] at key
+  have hw := R.w_ne_zero hc hs
+  have hpoly : ∀ (p : Polynomial (Lvl inp.m)) (a : L),
+      (p.map (R.toRealization hc hs).ρ).eval (Scaled.of a : Scaled L (R.w c)) =
+        Scaled.of ((p.map R.ρ).eval a) := by
+    intro p a
+    show (p.map ((Scaled.toS (R.w c)).comp R.ρ)).eval (Scaled.toS (R.w c) a) = _
+    rw [← Polynomial.map_map, Polynomial.eval_map, Polynomial.eval₂_at_apply]
+    rfl
+  have hls : ∀ l : List (Scaled L (R.w c)), l.sum.val = (l.map Scaled.val).sum := fun l =>
+    map_list_sum (Scaled.ringEquiv (R.w c)) l
+  have hfs : ∀ (s : Finset C) (f : C → Scaled L (R.w c)), (∑ a ∈ s, f a).val = ∑ a ∈ s, (f a).val :=
+    fun s f => map_sum (Scaled.ringEquiv (R.w c)) f s
+  have hm : ∀ a b : Scaled L (R.w c), (a * b).val = a.val * b.val := fun _ _ => rfl
+  have hq : ∀ q : ℚ, ((q : Scaled L (R.w c))).val = (q : L) := fun q =>
+    map_ratCast (Scaled.ringEquiv (R.w c)) q
+  have h3 : ∀ a : L, (Differential.logDeriv (Scaled.of a : Scaled L (R.w c))).val =
+      R.w c * Differential.logDeriv a := fun a => by rw [Scaled.logDeriv_of]
+  have h4 : ∀ α : C, (algebraMap C (Scaled L (R.w c)) α) = Scaled.of (algebraMap C L α) :=
+    fun _ => rfl
+  have e := congrArg Scaled.val key
+  simp only [Risch.G0.Sub.toRealization_ρ, Scaled.val_add, Scaled.val_deriv, hls, hfs, List.map_map,
+    Function.comp_def, hm, hq, h3, h4, hpoly] at e
+  apply mul_left_cancel₀ hw
+  rw [e, certVal]
+  simp only [mul_add, ← List.sum_map_mul_left, Finset.mul_sum]
+  congr 2
+  · congr 1; exact List.map_congr_left fun cu _ => by ring
+  · congr 1; funext rs; exact Finset.sum_congr rfl fun α _ => by ring
+
+/-- **J3s (amended meaning).** Every answer holds in every realization, for every producer (J3s's
+text, with E6 amended). -/
+theorem rischSub_soundF3 (prod : SubInput → Option ParamCert) (inp : SubInput)
+    (R : SubRealization inp C L) : (rischSubWith prod inp).HoldsF3 R := by
+  unfold rischSubWith rischSubCore
+  split
+  · trivial
+  · rename_i c _
+    split_ifs with hc hs
+    · have hsound := risch_sound inp.T (gOfS inp c) (R.toRealization hc hs)
+      have hiff := rischSub_answer_iff hc hs R
+      show SubResult.HoldsF3 R (.answer c hc hs (risch inp.T (gOfS inp c)))
+      revert hsound
+      cases risch inp.T (gOfS inp c) with
+      | integral ic h => exact fun _ => integral_identityS hc hs R ic h
+      | notElementary => exact fun h h' => h (hiff.2.1 h')
+      | invalidTower _ => exact fun h => h
+      | unknown _ => exact fun _ => trivial
+    · trivial
+    · trivial
+
+/-- **J3s′ (new; the corollary).** An `integral` answer gives an elementary integral of the
+source. -/
+theorem rischSub_hasElementaryIntegral (prod : SubInput → Option ParamCert) (inp : SubInput)
+    (R : SubRealization inp C L) {c : ParamCert} {hc : checkParamS inp c = true}
+    {hs : checkSrcS inp c = true} {ic : TowerIntegralCert inp.T (gOfS inp c)}
+    {h : checkTowerIntegral inp.T (gOfS inp c) ic = true}
+    (he : rischSubWith prod inp = .answer c hc hs (.integral ic h)) :
+    HasElementaryIntegral L (R.srcVal inp.src.f) := by
+  have : CharZero L := charZero_of_injective_algebraMap (R := C) (algebraMap C L).injective
+  have hs := rischSub_soundF3 prod inp R
+  rw [he] at hs
+  change R.srcVal inp.src.f = certVal C R.ρ ic at hs
+  rw [hs]
+  exact Risch.Hyp.hasElementaryIntegral_of_hasLF (hasLF_certVal R.const R.ρ ic)
+
+end Risch.G0.Sub
+
+namespace Risch.Hyp
+
+open Risch Risch.Run Risch.G0
+open scoped Differential
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- **A2 (new; ADR 0011's F1).** The solution of a linear-system witness (`0` for an
+inconsistency vector, which no `integral` answer carries). -/
+def LinWit.solVal : LinWit → Lvl 0
+  | .sol b => b
+  | .incons _ => 0
+
+/-- A source accepted by `checkSrcH` names no generator (`toH` refuses `gen`). -/
+lemma toH_hasGen {P : Lvl 0} {e : XYExpr} {u : HElt} (he : toH P e = some u) :
+    e.hasGen = false := by
+  induction e generalizing u with
+  | x => rfl
+  | y => rfl
+  | gen i => cases he
+  | rat q => rfl
+  | add a b iha ihb =>
+    simp only [toH, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at he
+    obtain ⟨va, ha, vb, hb, -⟩ := he
+    simp [XYExpr.hasGen, iha ha, ihb hb]
+  | neg a iha =>
+    simp only [toH, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at he
+    obtain ⟨va, ha, -⟩ := he
+    simp [XYExpr.hasGen, iha ha]
+  | mul a b iha ihb =>
+    simp only [toH, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at he
+    obtain ⟨va, ha, vb, hb, -⟩ := he
+    simp [XYExpr.hasGen, iha ha, ihb hb]
+  | inv a iha =>
+    simp only [toH, Option.bind_eq_bind, Option.bind_eq_some_iff] at he
+    obtain ⟨va, ha, -⟩ := he
+    simp [XYExpr.hasGen, iha ha]
+  | pow a k iha =>
+    simp only [toH, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at he
+    obtain ⟨va, ha, -⟩ := he
+    simp [XYExpr.hasGen, iha ha]
+
+lemma checkSrcH_hasGen {inp : HypInput} (h : checkSrcH inp = true) : inp.src.hasGen = false := by
+  unfold checkSrcH at h
+  split at h
+  · next u hu => exact toH_hasGen hu
+  · cases h
+
+/-- **E7 (amended, F3; ADR 0011's F1; v3: review L-3).** What an answer means. `integral`: the
+source names no generator (`srcVal` reads generators as `0`, as E9's), and it is the even part plus
+the certificate's antiderivative of the odd part, `(h + b)·y`, differentiated in the realization.
+`notElementary`: no generator, and E7's meaning. Refusals unchanged. -/
+def HypResult.HoldsF3 {inp : HypInput} (R : HypRealization inp C L) : HypResult inp → Prop
+  | .integral c .. =>
+      inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + ((R.ev c.h + R.ev c.lin.solVal) * R.y)′
+  | .notElementary .. =>
+      inp.src.hasGen = false ∧ ¬ HasElementaryIntegralAnyConstants L R.srcVal
+  | .refused _ => True
+
+/-- **H8 (amended meaning).** Every answer holds in every realization, for every producer (H8's
+text, with E7 amended). -/
+theorem rischHyp_soundF3 (prod : HypInput → Option HypCert) (inp : HypInput)
+    (R : HypRealization inp C L) : (rischHyp prod inp).HoldsF3 R := by
+  have hold := rischHyp_sound prod inp R
+  generalize rischHyp prod inp = r at hold ⊢
+  rcases r with ⟨c, h, ⟨b, hb⟩⟩ | ⟨c, h, hl⟩ | why
+  · simp only [Bool.and_eq_true] at h
+    obtain ⟨⟨⟨⟨hcur, hsrc⟩, -⟩, -⟩, hlin⟩ := h
+    simp only [checkLin, hb, Bool.and_eq_true, decide_eq_true_eq] at hlin
+    refine ⟨checkSrcH_hasGen hsrc, ?_⟩
+    rw [hb, LinWit.solVal, R.srcVal_eq hcur hsrc, add_mul, Derivation.map_add,
+      R.deriv_b_y hcur hlin.2, ← R.sub_deriv_eq_cr hcur]
+    ring
+  · simp only [Bool.and_eq_true] at h
+    exact ⟨checkSrcH_hasGen h.1.1.1.2, hold⟩
+  · trivial
+
+/-- **H8′ (new; the corollary).** An `integral` answer gives an elementary integral of the source
+(H4 for the even part). -/
+theorem rischHyp_hasElementaryIntegral (prod : HypInput → Option HypCert) (inp : HypInput)
+    (R : HypRealization inp C L) {c : HypCert}
+    {h : checkCurve inp c && checkSrcH inp && isPoly (crOf inp c) && checkInf inp c &&
+      checkLin inp c = true} {hb : ∃ b, c.lin = .sol b}
+    (he : rischHyp prod inp = .integral c h hb) : HasElementaryIntegral L R.srcVal := by
+  have hid := rischHyp_soundF3 prod inp R
+  rw [he] at hid
+  replace hid := hid.2
+  simp only [Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨hcur, hsrc⟩, -⟩, -⟩, -⟩ := h
+  have hBy : R.ev inp.B * R.y = ((R.ev c.h + R.ev c.lin.solVal) * R.y)′ := by
+    have := hid; rw [R.srcVal_eq hcur hsrc] at this; exact add_left_cancel this
+  rw [R.srcVal_eq hcur hsrc]
+  exact (hasElementaryIntegral_odd_iff hcur R).1.mpr (hasElementaryIntegral_of_eq_deriv hBy.symm)
+
+end Risch.Hyp
+```
