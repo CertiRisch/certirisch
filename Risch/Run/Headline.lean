@@ -35,8 +35,8 @@ theorem runU_eq_runX_of_logTower {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (f 
   | snoc T' s =>
     cases s with
     | log u hu =>
-      have hT' : T'.isLogB = true := (Tower.isLogB_iff T').mpr hT
-      show (if T'.isLogB then ofRunResG (runX (T'.snoc (.log u hu)) f) else .notYetImplemented) = _
+      have hT' : Tower.isLogB T' = true := (Tower.isLogB_iff T').mpr hT
+      show (if Tower.isLogB T' then ofRunResG (runX (T'.snoc (.log u hu)) f) else .notYetImplemented) = _
       rw [if_pos hT']
     | exp b => exact hT.elim
 

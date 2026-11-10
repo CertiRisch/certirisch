@@ -163,7 +163,7 @@ theorem rdeXWith_top_good (orc : ElemOracleFam) (hc : OracleCorrect orc) {m : �
     cases st with
     | log u hu => exact absurd h (rdeLog_NU T'' u hu _ F G qs)
     | exp b1 =>
-      have hT'' : T''.IsLogBelowExp := hT'
+      have hT'' : Tower.IsLogBelowExp T'' := hT'
       have hwn : wnCheck T'' b1 F = true := WN.weakNorm_total_exp T'' b1 hT'' hreg F
       have hrec := rdeExp_recP T'' b1 hT'' hreg (orc T'') (hc.at hT''
         hreg.of_snoc) (rdeXWith orc T'') (derivXWith orc T'') F G hwn qs h q₀ hq₀ (by omega) hs
@@ -198,11 +198,11 @@ theorem runUWith_local_iff (orc : ElemOracleFam) (hc : OracleCorrect orc) {C L :
   cases st with
   | log u hu => exact absurd hr (runUWith_logTower orc (T'.snoc (.log u hu)) hT f [q])
   | exp b0 =>
-  have hT' : T'.IsLogBelowExp := hT
+  have hT' : Tower.IsLogBelowExp T' := hT
   have hreg' : IsRegularTower T' := hreg.of_snoc
   let _ : Differential (Lvl m) := ⟨T'.D⟩
   let _ : Differential (MO C m) := ⟨MD C T'⟩
-  have hB : (T'.snoc (.exp b0)).isLogBelowExpB = true := (isLogBelowExpB_iff _).mpr hT
+  have hB : Tower.isLogBelowExpB (T'.snoc (.exp b0)) = true := (isLogBelowExpB_iff _).mpr hT
   have hr' : stepExpUWith orc T' b0 (runUcoreWith orc T') f = .undecided [q] := by
     have := hr
     unfold runUWith at this

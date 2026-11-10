@@ -55,7 +55,7 @@ theorem runX_total_aux : {n : ℕ} → (T : Tower n) → T.IsLogTower → IsRegu
     exact stepRunG_total (T.D u / u) (fun lc => limitedIntegrateX T lc (T.D u / u)) (runX T) f
       (logStage_ne_err T hT' hregT u hu hreg f (fun R => [R]))
       (fun p => ippLoop_ne_err T hT' hregT u p 0) (runX_total_aux T hT' hregT)
-  | _, .snoc _ (.exp _), hT, _, _ => absurd hT (by simp [Tower.IsLogTower])
+  | _, .snoc _ (.exp _), hT, _, _ => absurd hT (by simp [Tower.IsLogTower, TowerK.IsLogTower])
 
 /-- **The run never answers unknown on regular log towers** (after the switch to `logStageB`). -/
 theorem runX_total {n : ℕ} (T : Tower n) (hT : T.IsLogTower) (hreg : IsRegularTower T)
