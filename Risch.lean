@@ -16,6 +16,7 @@ import Risch.Build.Check
 import Risch.Const.Quadratic
 import Risch.G0K.Defs
 import Risch.G0K.Param
+import Risch.G0K.Answer
 import Risch.Build.Builder
 import Risch.Build.Integrate
 import Risch.Build.Rep
