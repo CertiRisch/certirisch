@@ -75,8 +75,20 @@ Branch `m1-s2` (stacked on `m1-s1`): `a7cd925`, `fca53b1`.
   hypothesis, K1 without `Algebra.IsAlgebraic`, K1′ about the stored `f`, K2 without `σ`, K3 with a
   flipped clause, `Holds` without `steps = []`, `checkSrcK` without `isEmpty`).
 - `Test/G0KChecks.lean`: Appendix B's Part G guards on the library names (46 guards, 10.6 s,
-  3.98 GB). The draft's 16 mutants were run against the draft at sign-off; they were not re-run
-  against the library (the guards are the same text).
+  3.98 GB).
+- **The 16 mutants, re-run against the library** (lead, 2026-11-10;
+  `~/scratch/m1f/mutate_lib.py` in a scratch worktree of `main` `1ecc76c`: each mutant applied to
+  `Risch/G0K/Defs.lean` or `Risch/Tower/Level.lean`; Appendix B's guards compiled against
+  `Risch.G0K.Defs` alone; then `lake build Risch.G0K.Exists`; the file restored, and the build
+  green afterwards). Guards failing, as at v2.1: Q1 2, Q2 2, Q3 1, Q4 1, Q5 7, Q6 10, Q7 1, Q8 1,
+  Q9 5, Q10 25, Q11 1; X1 0 (inert), X2 0. **R1–R3** (`Level.lean`): the library does not build
+  (`Level.lean`'s own lemmas fail: 3, 1, 1 errors), so no guard runs. **Every mutant that builds
+  also breaks a K1–K3 proof** (in `Param.lean` or `Answer.lean`), X1 and X2 included: on the
+  library, X2 (no `agree`) is caught by `checkParamK_sound`'s proof, not only at the statement
+  level.
+- `scripts/test_g0k_statements.py` (signed off by the lead, 2026-11-10, as for ADRs 0006/0007;
+  run by `scripts/fullsuite.sh`): the committed form of the negative control above, 2 positive
+  and 11 negative controls.
 
 ### S4 (front end, producer, corpus): done; T3 and T4 did not fire
 
@@ -826,6 +838,14 @@ the shared prerequisite.
   substitution step (`m ≥ 1`), but an exp-kind substitution can still give a field where every
   element is integrable. Changing a signed-off meaning needs the lead's sign-off; this ADR does not
   change it.
+- **F2 (lemma-map rows; recorded 2026-11-10, lead).** Add `notes/lemma-map.md` rows for every
+  signed-off statement of ADRs 0009, 0010, 0011, 0012 and 0013, for consistency with ADRs
+  0006/0007, whose statements have rows (`check_lemma_map.py` check 3b covers
+  `Test/*Statements.lean`). Today these ADRs' statement checks are `Test/G0Param.lean`,
+  `Test/G0Source.lean`, `Test/G0Answer.lean`, `Test/G0Scaled.lean`, `Test/G0SubSource.lean`,
+  `Test/G0SubAnswer.lean`, `Test/HypSignedOff.lean` (ADR 0011) and ADR 0013's statement
+  checks, and `Test/G0KSignedOff.lean`,
+  and none of their lemmas has a row. Not done here.
 
 ## Changes from draft v1 (the review's findings; `notes/reviews/2026-11-10-adr12.md`)
 

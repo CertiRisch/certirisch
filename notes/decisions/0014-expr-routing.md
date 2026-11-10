@@ -4,8 +4,8 @@
 **Status:** **Signed off (lead, 2026-11-10)**, after the review of draft v1
 (`notes/reviews/2026-11-10-adr14.md`) and the targeted re-review of draft v2
 (`notes/reviews/2026-11-10-adr14-v2.md`, "ready for sign-off"; its findings fixed as the lead
-directed, "Sign-off record" below). **Build order:** R1 (`toXY`, K1) starts now, through
-`gate_merge.sh`; **R2 waits for F3's sign-off**; R3 follows R2. The Lean draft's statements are
+directed, "Sign-off record" below). **Build order:** R1 (`toXY`, K1) through `gate_merge.sh` (done on branch
+`r1-toxy`, "Build log"); **R2 waits for F3's sign-off**; R3 follows R2. The Lean draft's statements are
 `sorry` and stay in scratch (`~/scratch/adr14/v2/`); R1–R2 prove them in `Risch/Route/`.
 - **What v2 changes** (the review's findings; the lead's instructions, 2026-11-10):
   - **H-1:** a routed `integral` means the **certificate's identity read through the
@@ -758,6 +758,51 @@ start R1 (toXY and K1) through gate_merge.sh. R2 waits for F3's sign-off."
   - R1 (`toXY`, K1) now, through `gate_merge.sh` after `preflight.sh`;
   - R2 after F3's sign-off;
   - R3 after R2.
+
+## Build log
+
+### R1 (`toXY`, K1), 2026-11-10, branch `r1-toxy`
+
+- **Done:** F1–F3 (`toXY`) and K1 (`toXY_sound`), proved, no `sorry`.
+  - `#print axioms Risch.Route.toXY_sound`: `[propext, Classical.choice, Quot.sound]`.
+- **Verbatim:** F1–F3 and K1's statement are the signed-off text (Appendix A), compared by
+  script.
+- **Files** (one deviation from the stage's plan of a single `Risch/Route/XY.lean`, so that K1's
+  lemmas can import F1–F3):
+  - `Risch/Route/XY.lean` (203 lines): F1–F3 and `RouteKind.uVal`, verbatim.
+  - `Risch/Route/XYLemmas.lean` (748 lines):
+    - `tr_eval` (the translation preserves values);
+    - `E_zsmul`, `ratSub`, `expSub`;
+    - the Bézout facts `inv_den_mem`, `inv_lcm_mem`;
+    - the `radicand` fold `radicand_spec`;
+    - the `ratGcd` fold (`eq_num_mul_ratGcd`, `ratGcd_mem`, `ratGcd_pos`);
+    - `toLvl0_eval`;
+    - subterm transitivity and visibility (`visible_or_inside`).
+  - `Risch/Route/XYSound.lean` (739 lines):
+    - `assemble_spec` (the step laws and the integrand from a successful `assemble`);
+    - the atoms per route (`radAtoms_eval`, `expAtoms_eval`);
+    - the two generation clauses (`subterm_mem_closure`, `k1_of_assemble`);
+    - K1.
+  - `Test/RouteXY.lean`: Appendix B's `toXY` part and the `toXY` guards of its routing tests,
+    41 guards. 2.1 s, peak 3.3 GB.
+- **Size: 1,690 lines, over the 500–900 estimate.** About half is per-constructor case analysis
+  (eight `Expr` constructors in each of `tr_eval`, `toLvl0_eval`, subterm transitivity,
+  `visible_sub` and `visible_or_inside`). The two folds' Bézout invariants are about 300. None
+  of the stop triggers fired: K1 holds as stated, under `Defined` alone, with F1–F3 unchanged.
+  Done well inside the 3-day cap.
+- **How the proof goes**, as sketched:
+  - `y := E(Lg(a)/n)`, where `Lg(a)/n ∈ A` comes from `radicand_spec` with the subgroup
+    `{r | r·Lg a ∈ A}`;
+  - `θ₀ := E(q₀X)` or `Lg X`;
+  - the step nodes' values, then `0`.
+  - Generation, one way: every `exp`/`log` subterm is an atom or a step node (visibility, and
+    the per-route atom insides).
+  - Generation, the other way: `y` and `θ₀` lie in the subgroup `{r | E(r·b) ∈ F}`, so no
+    explicit Bézout combination is needed.
+- **Checks:**
+  - `lake build` green (3,119 jobs, after merging `main` at `e41fe36`);
+  - `scripts/ci_local/preflight.sh` passed;
+  - the gate: `scripts/ci_local/gate_merge.sh r1-toxy` (record in `notes/ci-runs/`).
 
 ## Appendix A: the Lean draft v2 (`~/scratch/adr14/v2/Draft.lean`, verbatim, as signed off)
 
