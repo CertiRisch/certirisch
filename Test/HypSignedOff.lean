@@ -1,12 +1,12 @@
 import Risch
 
 /-!
-# ADR 0011: the signed-off statements, checked verbatim (S1: H1, H2, H3, H7, H9)
+# ADR 0011: the signed-off statements, checked verbatim (H1–H12, all)
 
 Each `example` is the statement text of ADR 0011's Appendix A (draft v2, signed off 2026-11-09),
 copied verbatim (only `theorem NAME` replaced by `example` and the proof by the library
 theorem). It fails to compile if a library theorem's statement drifts from the signed-off text.
-Later stages add H4–H6, H8, H10–H12.
+
 -/
 
 universe u
@@ -70,5 +70,68 @@ example (prod : HypInput → Option HypCert) (inp : HypInput) :
         checkCurve inp c = true ∧ checkSrcH inp = true ∧ isPoly (crOf inp c) = true ∧
         checkInf inp c = true ∧ checkLin inp c = false)) :=
   rischHyp_refused_iff prod inp
+
+-- residueFree_algebraic (H5)
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (R : HypRealization inp C L) {cp : Lvl 0} (hp : isPoly cp = true)
+    (hinf : pdeg inp.P % 2 = 1 ∨ resInfQ inp.P cp = 0)
+    (he : HasElementaryIntegralAnyConstants L (R.ev cp / R.y)) :
+    ∃ v : L, v′ = R.ev cp / R.y :=
+  residueFree_algebraic hc R hp hinf he
+
+-- antideriv_poly_bound (H6)
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (R : HypRealization inp C L) {cp : Lvl 0} (hp : isPoly cp = true) {v : L}
+    (hv : v′ = R.ev cp / R.y) :
+    ∃ (a : C) (b : Polynomial C),
+      v = algebraMap C L a + (b.eval₂ (algebraMap C L) (R.ev (Lvl.x 0))) * R.y ∧
+      (b = 0 ∨ (b.natDegree : ℤ) ≤ (pdeg cp : ℤ) + 1 - pdeg inp.P) ∧
+      2 * (Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv inp.P).num) * Polynomial.derivative b
+        + Polynomial.derivative (Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv inp.P).num) * b
+        = 2 * Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv cp).num :=
+  antideriv_poly_bound hc R hp hv
+
+-- hasElementaryIntegral_odd_iff (H4)
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (R : HypRealization inp C L) :
+    (HasElementaryIntegral L (R.ev inp.A + R.ev inp.B * R.y) ↔
+      HasElementaryIntegral L (R.ev inp.B * R.y)) ∧
+    (HasElementaryIntegralAnyConstants L (R.ev inp.A + R.ev inp.B * R.y) ↔
+      HasElementaryIntegralAnyConstants L (R.ev inp.B * R.y)) :=
+  hasElementaryIntegral_odd_iff hc R
+
+-- rischHyp_sound (H8)
+set_option linter.unusedSectionVars false in
+example (prod : HypInput → Option HypCert) (inp : HypInput)
+    (R : HypRealization inp C L) : (rischHyp prod inp).Holds R :=
+  rischHyp_sound prod inp R
+
+-- exists_hypRealization
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (C : Type) [Field C] [IsAlgClosed C] [CharZero C] :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (HypRealization inp C L) :=
+  exists_hypRealization hc C
+
+-- checkInf_indep
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c₁ c₂ : HypCert} (h₁ : checkCurve inp c₁ = true)
+    (hp₁ : isPoly (crOf inp c₁) = true) (hp₂ : isPoly (crOf inp c₂) = true) :
+    checkInf inp c₁ = checkInf inp c₂ :=
+  checkInf_indep h₁ hp₁ hp₂
+
+-- checkLin_consistent
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c₁ c₂ : HypCert}
+    (h₁ : checkCurve inp c₁ && checkSrcH inp && isPoly (crOf inp c₁) && checkInf inp c₁ &&
+      checkLin inp c₁ = true)
+    (h₂ : checkCurve inp c₂ && checkSrcH inp && isPoly (crOf inp c₂) && checkInf inp c₂ &&
+      checkLin inp c₂ = true)
+    {b : Lvl 0} (hb : c₁.lin = .sol b) : ∀ lam, c₂.lin ≠ .incons lam :=
+  checkLin_consistent h₁ h₂ hb
 
 end Risch.Hyp.SignedOff

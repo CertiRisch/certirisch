@@ -31,7 +31,7 @@ def HypRealization.x (R : HypRealization inp C L) : L := R.ev (Lvl.x 0)
 
 /-- `x` is transcendental over `C`: an algebraic `x` would lie in `C` (algebraically closed),
 so `x′ = 0 ≠ 1`. -/
-lemma HypRealization.transcendental (R : HypRealization inp C L) : Transcendental C R.x := by
+lemma HypRealization.x_transcendental (R : HypRealization inp C L) : Transcendental C R.x := by
   intro halg
   have hint : IsIntegral C R.x := halg.isIntegral
   have hdeg := IsAlgClosed.degree_eq_one_of_irreducible C (minpoly.irreducible hint)
@@ -45,7 +45,7 @@ noncomputable def HypRealization.psi (R : HypRealization inp C L) : RatFunc C �
   RatFunc.liftRingHom (Polynomial.aeval R.x).toRingHom fun p hp => by
     simp only [Submonoid.mem_comap, mem_nonZeroDivisors_iff_ne_zero, AlgHom.toRingHom_eq_coe,
       RingHom.coe_coe] at hp ⊢
-    exact fun h => R.transcendental ⟨_, hp, h⟩
+    exact fun h => R.x_transcendental ⟨_, hp, h⟩
 
 lemma HypRealization.psi_algebraMap (R : HypRealization inp C L) (p : C[X]) :
     R.psi (algebraMap C[X] (RatFunc C) p) = Polynomial.aeval R.x p := by
