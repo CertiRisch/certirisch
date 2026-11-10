@@ -1,7 +1,7 @@
 import Risch
 
 /-!
-# ADR 0011: the signed-off statements, checked verbatim (H1, H2, H3, H5, H7, H9 so far)
+# ADR 0011: the signed-off statements, checked verbatim (H1, H2, H3, H5, H6, H7, H9 so far)
 
 Each `example` is the statement text of ADR 0011's Appendix A (draft v2, signed off 2026-11-09),
 copied verbatim (only `theorem NAME` replaced by `example` and the proof by the library
@@ -79,5 +79,18 @@ example {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
     (he : HasElementaryIntegralAnyConstants L (R.ev cp / R.y)) :
     ∃ v : L, v′ = R.ev cp / R.y :=
   residueFree_algebraic hc R hp hinf he
+
+-- antideriv_poly_bound (H6)
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (R : HypRealization inp C L) {cp : Lvl 0} (hp : isPoly cp = true) {v : L}
+    (hv : v′ = R.ev cp / R.y) :
+    ∃ (a : C) (b : Polynomial C),
+      v = algebraMap C L a + (b.eval₂ (algebraMap C L) (R.ev (Lvl.x 0))) * R.y ∧
+      (b = 0 ∨ (b.natDegree : ℤ) ≤ (pdeg cp : ℤ) + 1 - pdeg inp.P) ∧
+      2 * (Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv inp.P).num) * Polynomial.derivative b
+        + Polynomial.derivative (Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv inp.P).num) * b
+        = 2 * Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv cp).num :=
+  antideriv_poly_bound hc R hp hv
 
 end Risch.Hyp.SignedOff

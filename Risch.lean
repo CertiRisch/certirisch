@@ -73,6 +73,7 @@ import Risch.G0.Sub.Source
 import Risch.G0.Sub.Answer
 import Risch.G0.Sub.Exists
 import Risch.Hyp.Defs
+import Risch.Hyp.Bound
 import Risch.Hyp.Checks
 import Risch.Hyp.Explicit
 import Risch.Hyp.Field
