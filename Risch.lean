@@ -75,8 +75,10 @@ import Risch.G0.Sub.Exists
 import Risch.Hyp.Defs
 import Risch.Hyp.Bound
 import Risch.Hyp.Checks
+import Risch.Hyp.Exists
 import Risch.Hyp.Explicit
 import Risch.Hyp.Field
+import Risch.Hyp.Indep
 import Risch.Hyp.Laurent
 import Risch.Hyp.Liouville
 import Risch.Hyp.Places

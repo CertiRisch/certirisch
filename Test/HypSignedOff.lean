@@ -1,12 +1,12 @@
 import Risch
 
 /-!
-# ADR 0011: the signed-off statements, checked verbatim (H1–H9 so far)
+# ADR 0011: the signed-off statements, checked verbatim (H1–H12, all)
 
 Each `example` is the statement text of ADR 0011's Appendix A (draft v2, signed off 2026-11-09),
 copied verbatim (only `theorem NAME` replaced by `example` and the proof by the library
 theorem). It fails to compile if a library theorem's statement drifts from the signed-off text.
-Later stages add the rest.
+
 -/
 
 universe u
@@ -108,5 +108,30 @@ set_option linter.unusedSectionVars false in
 example (prod : HypInput → Option HypCert) (inp : HypInput)
     (R : HypRealization inp C L) : (rischHyp prod inp).Holds R :=
   rischHyp_sound prod inp R
+
+-- exists_hypRealization
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (C : Type) [Field C] [IsAlgClosed C] [CharZero C] :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (HypRealization inp C L) :=
+  exists_hypRealization hc C
+
+-- checkInf_indep
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c₁ c₂ : HypCert} (h₁ : checkCurve inp c₁ = true)
+    (hp₁ : isPoly (crOf inp c₁) = true) (hp₂ : isPoly (crOf inp c₂) = true) :
+    checkInf inp c₁ = checkInf inp c₂ :=
+  checkInf_indep h₁ hp₁ hp₂
+
+-- checkLin_consistent
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c₁ c₂ : HypCert}
+    (h₁ : checkCurve inp c₁ && checkSrcH inp && isPoly (crOf inp c₁) && checkInf inp c₁ &&
+      checkLin inp c₁ = true)
+    (h₂ : checkCurve inp c₂ && checkSrcH inp && isPoly (crOf inp c₂) && checkInf inp c₂ &&
+      checkLin inp c₂ = true)
+    {b : Lvl 0} (hb : c₁.lin = .sol b) : ∀ lam, c₂.lin ≠ .incons lam :=
+  checkLin_consistent h₁ h₂ hb
 
 end Risch.Hyp.SignedOff
