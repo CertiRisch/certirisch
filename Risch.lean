@@ -158,6 +158,7 @@ import Risch.QLog.Run
 import Risch.QLog.Param
 import Risch.QLog.Drv
 import Risch.QLog.Residue
+import Risch.QLog.B1
 import Risch.QLog.Headline
 import Risch.Structure.Statements
 import Risch.Structure.Switch
