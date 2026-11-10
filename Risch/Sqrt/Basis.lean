@@ -246,12 +246,16 @@ lemma SqRealization.sum_split {m : ℕ} (hm : m < inp.P.length) (f : ℕ → L) 
   rw [R.yS_two_pow_add hm (Finset.mem_range.mp hn)]
   ring
 
-lemma SqRealization.F_ne_zero_ev {n : ℕ} {ci : IndepCert} (hi : checkIndep inp.P ci = true)
-    (hn0 : n ≠ 0) (hn : n < 2 ^ inp.P.length) : R.ev (radProd inp.P n) ≠ 0 :=
-  (map_ne_zero R.ev).mpr (radProd_ne_zero hi hn0 hn)
+/-- Q1's conclusion over `C` (with `a = 1`): no non-empty subset product is a square in `C(x)`. -/
+def NoSq (C : Type u) [Field C] [CharZero C] (P : List (Lvl 0)) : Prop :=
+  ∀ n, n ≠ 0 → n < 2 ^ P.length → ∀ f : RatFunc C, f ^ 2 ≠ iota (radProd P n)
+
+lemma noSq_of_checkIndep {P : List (Lvl 0)} {ci : IndepCert} (hi : checkIndep P ci = true) :
+    NoSq C P := fun n hn0 hn f h =>
+  checkIndep_sound_univ hi hn0 hn C (a := 1) one_ne_zero f (by rw [h, map_one, one_mul])
 
 /-- **The degree lemma and the square lemma**, by induction on `m ≤ k`. -/
-theorem SqRealization.indep_and_square {ci : IndepCert} (hi : checkIndep inp.P ci = true) :
+theorem SqRealization.indep_and_square (hq : NoSq C inp.P) :
     ∀ m ≤ inp.P.length,
       (∀ f : ℕ → L, (∀ n, f n ∈ R.F) → ∑ n ∈ Finset.range (2 ^ m), f n * R.yS n = 0 →
         ∀ n < 2 ^ m, f n = 0) ∧
@@ -285,9 +289,9 @@ theorem SqRealization.indep_and_square {ci : IndepCert} (hi : checkIndep inp.P c
           _ ≤ 2 ^ inp.P.length := Nat.pow_le_pow_right (by norm_num) hmk
       have key : R.ev (radProd inp.P (2 ^ m + T)) = (R.psi g * R.ev (radProd inp.P T)) ^ 2 := by
         rw [← R.yS_sq, R.yS_two_pow_add hmk hT, hcT, ← R.yS_sq T]; ring
-      apply checkIndep_sound_univ hi (by omega) hnT C (a := 1) one_ne_zero (g * iota (radProd inp.P T))
+      apply hq _ (by omega) hnT (g * iota (radProd inp.P T))
       apply R.psi.injective
-      simp only [map_pow, map_mul, map_one, one_mul, ← R.ev_eq]
+      simp only [map_pow, map_mul, ← R.ev_eq]
       exact key.symm
     -- independence at m + 1
     have hI : ∀ f : ℕ → L, (∀ n, f n ∈ R.F) →
