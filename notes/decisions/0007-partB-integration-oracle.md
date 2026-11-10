@@ -1464,7 +1464,8 @@ failure-site check passed (3 rows, draft Risch/B1/Core.lean)
 
 ## D3: open conjecture: `risch` never answers `unknown` on regular towers
 
-**Status:** **open, unproved.** Recorded at the lead's request (2026-11-07), after no constructed
+**Status:** **proved (2026-11-10)**: `risch_ne_unknown` ("K1-B and K1-H proved", below). Originally
+**open, unproved.** Recorded at the lead's request (2026-11-07), after no constructed
 input reached `unknown` (D3, item 9). Whether and how to attempt a proof is a separate decision: a
 stage plan with a timebox follows the merge.
 
@@ -1557,11 +1558,11 @@ this proof.
 | L7 | `ppR1_qlog` | `paramPrimX0`'s `r₁` (`ppR1`), the argument `logDeriv3` receives from a log level | proved (K4, below; `Risch/QLog/Param.lean`) |
 | S1–S6 | `runUW_qlog_<site>` | for **any** oracle family on a regular tower, every cited question at the site has ℚ-log form, for every `f` | S1–S3 proved (K3, below; `Risch/QLog/Run.lean`); S4–S6 proved (below; `Risch/QLog/Drv.lean`) |
 | S | `runUW_qlog` | all sites | proved from S1–S6 (`Risch/QLog/Drv.lean`, the signed-off proof) |
-| B1 | `b1Core_ne_undecided` | `b1Core` decides on root-sum-free certificates (the "found root fails the final check" exit is unreachable) | to prove; **text signed off 2026-11-10** (restated on option 2, below) |
-| B2 | `integrateWith_qlog` | integration one level down of a ℚ-log-form element is decided and root-sum-free (given B3 below `j`) | **false** on the library before option 2 (below); **generalized and signed off 2026-11-10** (below); to prove |
-| B3 | `b1At_qlog` | B1 decides every question with `η = Db`, `α` of ℚ-log form | **false** before option 2 (below); text signed off 2026-11-10; proved from B1, B2 (Appendix I) |
+| B1 | `b1Core_ne_undecided` | `b1Core` decides on root-sum-free certificates (the "found root fails the final check" exit is unreachable) | to prove; **text signed off 2026-11-10** (restated on option 2, below) **proved 2026-11-10** |
+| B2 | `integrateWith_qlog` | integration one level down of a ℚ-log-form element is decided and root-sum-free (given B3 below `j`) | **false** on the library before option 2 (below); **generalized and signed off 2026-11-10** (below); to prove **proved 2026-11-10** |
+| B3 | `b1At_qlog` | B1 decides every question with `η = Db`, `α` of ℚ-log form | **false** before option 2 (below); text signed off 2026-11-10; proved from B1, B2 (Appendix I) **proved 2026-11-10** |
 | — | `isRegularTower_prefix` | helper: a prefix of a regular tower is regular | **proved** (2026-11-10; `Risch/QLog/Headline.lean`) |
-| H | `risch_ne_unknown` | `risch T f ≠ .unknown r`, on every tower | **proved from S, B3 and the helper** |
+| H | `risch_ne_unknown` | `risch T f ≠ .unknown r`, on every tower | **proved from S, B3 and the helper**; **proved outright 2026-11-10** (`Risch/QLog/Headline.lean`) |
 
 The run-level statements S1–S6 quantify over every oracle family, so the same lemma serves the
 headline (`orc = combFam`) and B3's induction (`orc = b1Below j`). Their questions are the run's
@@ -2281,6 +2282,114 @@ change, a new axiom, or a statement found false.
 **Next (superseded by the sign-off above):** stop for the lead's sign-off of B2-R1–R3, B2-C and B2-D. B0 and B1 can be proved
 meanwhile, since they depend on none of these statements. They are not started; the lead's
 order was the risk check, the stage statements, then the helper.
+
+### K1-B and K1-H proved: `risch` never answers `unknown` (2026-11-10; branch `k1b-restate`)
+
+**Status: proved.** Every statement signed off on 2026-11-10 is proved with its signed-off text:
+- Appendix I: K1-B0, K1-B1, K1-B2, K1-B3, the helper and K1-H;
+- Appendix J: B2-R1, B2-R2, B2-R3, B2-C and B2-D.
+
+So the headline **`risch_ne_unknown`** (`Risch/QLog/Headline.lean`) holds: `risch T f ≠ .unknown r`
+for every tower `T`, every `f` and every reason `r`. Every new declaration depends only on
+`propext`, `Classical.choice` and `Quot.sound` (`#print axioms`, below). No definition and no
+signed-off statement changed.
+
+| id | Lean name (all in `Risch.QLog`) | file | proof, in one line |
+|---|---|---|---|
+| K1-B0 | `restQ_sqfreeQ_of_rational_roots` | `Residue.lean` | O2-C finds every rational root, without duplicates; a rational root left in `rest` would make `(z − q)²` divide the squarefree part |
+| B2-R1 | `exists_rat_residue` | `Residue.lean` | `exists_const_residue`'s proof, tracking the coefficients: the residue `Σ qᵢ·ν_p(hᵢ)` is rational |
+| B2-R2 | `monoRTResultant_monic_rat` | `Residue.lean` | `monicConstCoeffs_of_roots`'s proof with rational residues; `r/lc r = ∏(z − q_β)` by injectivity of the map to the splitting field |
+| — | `residue_criterion_rat` | `Residue.lean` | R2 over `SplittingField d`, R1 at each root's minimal polynomial (`residue_criterion`'s route, without its `hnc` and `hC`) |
+| B2-R3 | `logStage_ok_roots_nil`, `expLogStage_ok_roots_nil` | `Residue.lean` | `hermiteReduceM_map` and `residueInputsX_spec` with `φ = id`; `residue_criterion_rat`; `readMonic_spec`; K1-B0; each log part (`logPartB`/`F`/`T`) returns `[]` roots when `restQ` is constant |
+| K1-B1 | `b1Core_ne_undecided` | `B1.lean` | new `nthRootC_sound` (`z^N = c·u`, `c ∈ ℚ*`) and `b1Target_some_spec` (`Du/u = N·(α − m·η)`, from `noRoot_no`'s computation) |
+| B2-C | `logStage_ok_qlog`, `expLogStage_ok_qlog`, `qlog_ippNextX` | `Stages.lean` | `logStage_ok_eq`/`expLogStage_ok_eq` and the closure lemmas; an IPP step subtracts a derivative (`ofP_polyDM''`) |
+| B2-D | `qlog_laurent_coeff0` | `Stages.lean` | see the note below |
+| K1-B2 | `integrateWith_qlog` | `Headline.lean` | below |
+| K1-B3 | `b1At_qlog` | `Headline.lean` | Appendix I's proof, unchanged |
+| H | `risch_ne_unknown` | `Headline.lean` | Appendix I's proof, unchanged |
+| — | `isRegularTower_prefix`, `b1Below_correct` | `Headline.lean` | proved (the helper earlier) |
+
+**K1-B2's proof.**
+- **Decided.** The run's answer `runUW orc T α` is
+  - not `no`: a ℚ-log form has an elementary integral (`qlog_hasElemAny`), which contradicts
+    `runUW_no` in the model over `ℚ̄`;
+  - not `undecided qs`: `runUW_undecided` gives `qs ≠ []`; K1-S (`runUW_qlog`) gives each cited
+    question ℚ-log form, so `hdec` decides it, contradicting `runUW_cited`;
+  - not an internal error: `runUW_total`.
+  So it is `int`, and `runUW_int_check` passes the certificate.
+- **No root sums** (`runUW_roots_nil`, for **any** oracle family). The induction follows
+  `runUW`'s three recursions (`runX`, P11a's `runUcoreWith`, and `stepLogW`/`stepExpR`), using
+  each step's existing decomposition lemma:
+  - B2-R3 removes the stage's own root sums.
+  - B2-C carries ℚ-log form to what IPP receives (log) or to the Laurent part (exp).
+  - IPP keeps it (`ippLoop_qlog`, `ippLoop3_qlog`, from `qlog_ippNextX`).
+  - `qlog_log_descent` (log) or B2-D (exp) takes it one level down, where the induction applies.
+  - The base level is `baseRun` with B2-R3 at `K = ℚ`.
+
+**Note on B2-D.** K3's `ev0_qlog` needs `η₀` not to be a radical's log-derivative. B2-D's signed-off
+text does not have that hypothesis, and its proof does not need it:
+- `pole_split` writes the antiderivative `c = c₀ + G/tᵇ`, with `c₀` regular at `0` and
+  `deg G < b`.
+- The derivative of `G/tᵇ` is `H/tᵇ` with no `tᵇ` term in `H` (`deriv_polar`, `coeff_polar`).
+- Clearing denominators by `t^M`, the `t^M` coefficient is read off as `ev0` of the regular part
+  (`coeff_of_mul_eq`).
+
+So B2-D holds as signed off; no hypothesis was added.
+
+**Hypotheses that turn out unused** (kept, because the texts are signed off; dropping any of them
+only strengthens the statement and would need sign-off):
+- K1-B1's `hreg` (as predicted in the restatement);
+- B2-R3's `hnc`, in both lemmas: the residue argument needs no hypothesis on the constants;
+- B2-D's `hs` (`0 ∉ s`);
+- `qlog_ippNextX`'s section instances `[ToRat K] [FastResultant K]`.
+
+Each shows as an unused-variable warning, not an error.
+
+**Checks run** (in `~/scratch/wt-k1b`, branch `k1b-restate` at the merge of `origin/main`
+`5b0226a`):
+- `lake build`: "Build completed successfully (3095 jobs)".
+- `#print axioms` on all 14 signed-off declarations, `risch_ne_unknown` included:
+  `[propext, Classical.choice, Quot.sound]`.
+- **Statement check.** `Test/Adr7Statements.lean` gains the 13 new signed-off statements (`rfl`
+  and `#same_binders`), and the helper was already there. It passes in 2.7 s with a 3.4 GB peak.
+  A whitespace-normalized comparison of the library's signature texts with Appendices I and J
+  finds all 15 identical.
+- `python3 scripts/test_adr7_statements.py`: "Adr7Statements negative control passed (3 positive,
+  43 negative controls, each failing at its intended lines; location check self-test)". The 5 new
+  controls (cases only, no logic change) are:
+  - K1-H restricted to regular towers: `rfl` and binders catch it;
+  - K1-B2 without `hdec`: `rfl` and binders;
+  - B2-D without `hη`, a false statement: declaration, `rfl` and binders;
+  - a forgery: B2-C's IPP step about `p` itself: only `rfl` catches it;
+  - binder kind: K1-B3's `b` implicit: only binders catch it.
+- **New test** `Test/QLogHeadline.lean` (4.1 s, 3.4 GB peak, below the 6144 MB parallel cap):
+  - Appendix H's gap check, flipped by option 2: both residues are found, `restQ` is constant,
+    and `α_P`'s certificate is root-free;
+  - with residues `1` and `7`, B1 and `combFam` answer `yes 0`;
+  - the hypothesis controls of Appendices I and J;
+  - `laurent_coeff0_needs_hη` (proved);
+  - the base stage's honest and degenerate inputs.
+
+  Negative control: `~/scratch/k1b/QLogHeadlineNeg.lean` flips all 13 guards and replaces the
+  counterexample's `η₀` by `1/x`; all 14 fail.
+- `python3 scripts/check_lemma_map.py`: passed (178 proved rows, 155 signed-off statements
+  checked). The lemma map gains rows RISCH-118 to RISCH-121.
+- `python3 scripts/check_imports.py`: passed (273 files).
+- `scripts/check_axioms.sh`: "axiom audit passed (8065 declarations, 25 CompPoly bridge
+  declarations)".
+- **Merge:** one milestone, through `scripts/ci_local/gate_merge.sh` after
+  `scripts/ci_local/preflight.sh`. The record is `notes/ci-runs/<sha>.md`.
+
+**What this settles.** The open conjecture (section "D3: open conjecture") is proved: on every
+tower `risch` answers `integral`, `notElementary` or `invalidTower`, never `unknown`.
+- `risch_unknown_sound` and `risch_unknown_iff` hold vacuously on `risch`. Their tested instance
+  stays `rischV T4 ψ`.
+- `CC_9_3_1` is unnecessary for `risch`, since B1's root-sum case is never reached by the run.
+- The README still claims only that no corpus or probe input answers `unknown`. Updating it is
+  left to the lead.
+- **Practical limit, not a gap:** on residues like `1 + P`, B1 builds a power with an 842-digit
+  exponent, and evaluation overflows the stack (`notes/p14-slow-inputs.md`, the factored-witness
+  follow-up). The theorem concerns `risch`'s value.
 
 ### Reach of each site (K0b, K0c), and unreachability
 
