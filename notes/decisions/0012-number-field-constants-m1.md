@@ -1,6 +1,8 @@
 # ADR 0012: number-field constants, M1 (the parametric tower type; level 0 over quadratic fields)
 
-Status: **draft v2, for a targeted re-review (2026-11-10). Not signed off; no library code.**
+Status: **draft v2.1 (2026-11-10): v2 plus the targeted re-review's fixes
+(`notes/reviews/2026-11-10-adr12v2.md`: one medium, four low; no statement changed). Not signed
+off; no library code.**
 Draft v1 (`b8f1dd3`) was reviewed by an independent session (`notes/reviews/2026-11-10-adr12.md`):
 two high findings, three medium, three low. v2 answers them as the lead directed (2026-11-10);
 "Changes from draft v1" lists each. The conj session's B1–B3 and headline are merged
@@ -27,10 +29,14 @@ Inputs:
     **No definition body outside `Level.lean` was edited**, signed off or not: ADR 0006's D1
     bodies, P11b's and ADR 0008's provenance bodies compile unchanged.
   - **The meaning bridge covers towers, not only levels** (review M-3). A test file keeps verbatim
-    `Risch.Old` copies of `levelData`, `Step`, `Tower`, `Tower.D`, ADR 0006's `theta`/`rad`/`w`,
-    `IsLogTower`, `IsLogBelowExp` and `prefix`. It proves that each agrees with the generic
-    definition through a transport `Old.Tower n → Tower n` (a bijection), **for every tower**.
-    Proved on the trial branch; each of eight mutants of the `Old` copies breaks it.
+    `Risch.Old` copies of `levelData`, `Lvl.up`/`x`/`t`/`gens`, `Step`, `Tower`, `Tower.D`, ADR
+    0006's `theta`/`rad`/`w`, `IsLogTower`, `IsLogBelowExp`, `prefix` and P11b's model derivation
+    `MD` (v2.1). It proves that each agrees with the generic definition, through a transport
+    `Old.Tower n → Tower n` (a bijection), **for every tower**. Proved on the trial branch; each of
+    15 mutants of the `Old` copies breaks it.
+  - **Every other `Tower`-recursive definition** (the run: `runUW`, `drvs`, `logDeriv3`,
+    `checkTower`, …) is covered by a stated **structural argument**, not by a theorem (v2.1,
+    re-review M-1; Part R).
   - `IsRegularTower`, `TowerRelation`, `Realization` and everything above them stay `ℚ`-only in
     M1 (M2 generalizes them).
 - **Part G, level 0 over a quadratic field.** G0-Q (ADR 0009) at tower height 0, over a computable
@@ -59,7 +65,7 @@ Inputs:
   - definitions E1–E9;
   - S1's bridge test (Appendix C, proved on the trial branch).
 
-  Lean text: Appendix A (compiles; `sorry` = to prove). Tests: Appendix B (53 guards and
+  Lean text: Appendix A (compiles; `sorry` = to prove). Tests: Appendix B (56 guards and
   1 example, all pass). Of 16 mutants of the draft, 14 are caught by guards; X1 is inert,
   and X2 is caught at the statement level only.
 - **Plan:** S1 (Part R, T1) → S2 (quadratic fields, K0) → S3 (Part G's proofs) → S4 (front end,
@@ -206,38 +212,89 @@ copies" hold for each edited body?**
 
 ### The meaning bridge (review M-3): `Test/LvlKBridge.lean`
 
-Proved on the trial branch (Appendix C, verbatim; 6.6 s, 4.1 GB):
+Proved on the trial branch (Appendix C, verbatim; v2.1: 6.2 s, 4.1 GB). **Exactly what is
+bridged** (re-review M-1):
 - **levels:** `Old.levelData` (today's body, verbatim) and `levelDataK ℚ n = Old.levelData n` for
   every `n`, instances included;
 - **towers:** verbatim `Old.Step`, `Old.Tower`, `Old.Tower.D` over `Lvl`, a transport
   `Old.Tower.toNew` with an inverse (`toNew_surjective`, `toNew_injective`: every new tower is a
   transported old one), and `(toNew T).D = Old.Tower.D T` **for every tower**;
-- **every definition body S1 touches the meaning of:** ADR 0006's D1 (`theta`, `rad`, `w`),
-  `IsLogTower`, `IsLogBelowExp` and `prefix`, each equal through the transport for every tower;
+- **`Lvl`'s helpers** (v2.1): `Lvl.up`, `Lvl.x`, `Lvl.t` and `Lvl.gens` (verbatim copies), equal
+  to today's names for every `n`;
+- **through the transport, for every tower:** ADR 0006's D1 (`theta`, `rad`, `w`), `IsLogTower`,
+  `IsLogBelowExp` and `prefix`; and (v2.1) P11b's model derivation `MD`
+  (`Risch/Tower/ModelOver.lean`), the meaning side of `Test/P11bStatements.lean`'s
+  `letI : Differential (MO C n) := ⟨MD C T⟩`. `MD`'s bridge is the re-review's
+  `probe/BridgeMD.lean`, adopted unchanged with attribution; its copy is verbatim up to the name
+  (`Old.Tower.MD` for `MD`, three places) and fixes the constants' universe at `Type`;
+- **nothing else.** In particular not the run (`runUW`, `drvs`, `logDeriv3` in
+  `Risch/P11b/Exec.lean`), nor `checkTower` (`Risch/Structure/Check.lean`), nor the other
+  `Tower`-recursive definitions (the re-review's scan found 27 with `.snoc`/`.base` arms in
+  `Risch/`; approximate). They are covered by the structural argument below.
 - **a negative control** inside the file: the log tower's and the exp tower's `D` differ on `t`
   (`decide +kernel`), so the bridge is not about a constant derivation;
-- **mutation controls** (`~/scratch/adr12/v2/trial/bridge_mut.py`): eight mutants of the `Old`
-  copies, each breaking the file (B1 `D`'s log step without `/u`, B2 `x′ = 2`, B3–B5 `theta`,
-  `rad`, `w`, B6 `IsLogBelowExp`, B7 `prefix`, B8 level 0 `= Frac (Frac ℚ)`). B1 and B2 break it
-  by a heartbeat timeout in the `D` cases, not a clean type error.
+- **mutation controls** (`~/scratch/adr12/v3/bridge_mut.py`): 15 mutants of the `Old` copies,
+  each breaking the file: B1 `D`'s log step without `/u`, B2 `x′ = 2`, B3–B5 `theta`, `rad`, `w`,
+  B6 `IsLogBelowExp`, B7 `prefix`, B8 level 0 `= Frac (Frac ℚ)`; the re-review's B9
+  (`IsLogTower` on exp `True`) and B10 (`theta` on log); and (v2.1) B11–B13 `MD` (log step without
+  `/u`, exp step without the factor `t`, `x′ = 2`), B14 `Lvl.gens`'s newest generator `x`, B15
+  `Lvl.x 0 = 1`. B1, B2 and B11 break it by a heartbeat timeout, not a clean type error; B14 by
+  the `show` in `gens_eq` failing.
+- **the copies are over the new `Lvl`**, not over `Old.levelData`'s carrier (re-review M-1): `Old.Step`,
+  `Old.Tower`, `Old.Tower.D`, `Old.Tower.MD` and the rest are today's text elaborated against
+  today's name `Lvl n`, which after S1 is `LvlK ℚ n`. So "today's object" is the composition of
+  two results: `levelDataK_eq` (the levels, proved) and the transport (the towers, proved). That
+  the composition is today's object is **argued, not proved**: the `Old` text is the same text, and
+  `Lvl n` unfolds to a carrier equal to `Old.levelData n`'s by `levelDataK_eq`.
 
 **Why the levels and the transport suffice for the statements.** The statement checks
 (`Test/*Statements.lean`) restate signed-off text and close it with the library lemma, so both
 sides elaborate against the new definitions: they detect text changes, not meaning changes (review
 M-3). A signed-off statement mentions `Lvl`, `Tower`, `Tower.D` and the D1/run definitions. The
-bridge shows each is today's object, transported, for every `n` and every tower. The review found
-no statement whose meaning would shift; the `Algebra ℚ (QF 3)` instances agree by `rfl`.
+bridge shows the listed ones are today's objects, transported, for every `n` and every tower. The
+review found no statement whose meaning would shift; the `Algebra ℚ (QF 3)` instances agree by
+`rfl`.
+
+**The structural argument (an assumption of the gate, not a theorem; re-review M-1).** After S1,
+*every* definition by recursion on `Tower` elaborates to a match on `TowerK ℚ`, so its elaborated
+term changes although its text does not. For the definitions not listed above (the run: `runUW`,
+`drvs`, `logDeriv3`; `checkTower`; the rest of the 27), the ADR relies on this argument:
+- **the text is unchanged** (gate item 2 checks it);
+- **it is elaborated against constructors the bridge shows to be a bijection**: `Tower.base`,
+  `Tower.snoc`, `Step.log`, `Step.exp` are `@[match_pattern]` abbreviations of `TowerK`'s and
+  `StepK`'s, and `Old.Tower.toNew` is a bijection (`toNew_injective`, `toNew_surjective`) that
+  sends each `Old` constructor to the corresponding new one;
+- **`D` and the levels are equal** (`D_toNew`, `levelDataK_eq`), as are `Lvl`'s helpers;
+- so a definition whose arms are the same text, read through these, computes the same function
+  of the transported tower. Proving it would need an `Old` copy of each definition and of
+  everything it calls; for the run that means copying the run, which the re-review agreed is not
+  worth it. The 5 statement-check files compiling unchanged on the trial is consistent with the
+  argument, not a proof of it (they detect text changes only).
 
 ### What S1 must show (the gate for T1), revised from the trial
 
-1. `lake build` green. No file under `Test/` that restates signed-off statements is edited:
-   `Test/ExitStatements.lean`, `Test/P11bStatements.lean`, `Test/Adr6Statements.lean`,
-   `Test/Adr7Statements.lean`, `Test/HypSignedOff.lean`, and the G0 statement checks. Each still
-   passes, and their negative-control scripts still fail where intended.
+1. `lake build` green. No file under `Test/` that restates signed-off statements is edited
+   (v2.1 names them, re-review L-4; found by `grep -l "as signed off\|signed-off text\|against
+   their signed-off" Test/*.lean`, then read):
+   - `Test/ExitStatements.lean`, `Test/P11bStatements.lean`, `Test/Adr6Statements.lean`,
+     `Test/Adr7Statements.lean`, `Test/HypSignedOff.lean`;
+   - the G0 statement checks: `Test/G0Param.lean`, `Test/G0Source.lean`, `Test/G0Answer.lean`
+     and `Test/G0Scaled.lean`'s G2 check (ADR 0009); `Test/G0SubSource.lean` and
+     `Test/G0SubAnswer.lean` (ADR 0010);
+   - `Test/FastRoots.lean`'s O2-C example.
+
+   Each still passes, and the negative-control scripts (`scripts/test_adr6_statements.py`,
+   `scripts/test_adr7_statements.py`) still fail where intended. (The grep's other hits,
+   `Test/B1Tests.lean`, `Test/BaseDecidedCex.lean` and `Test/BoundPrimCex.lean`, cite superseded
+   or refuted versions, not current statements.) `Test/G0SubChecks.lean` is ADR 0010's signed-off
+   *tests*, not statements; the trial's one-line proof fix there is counted in item 4.
 2. **No signed-off definition body outside `Level.lean` changes its text.** (Trial: none did.) If
    one must, that body gets an `Old` copy in `Test/LvlKBridge.lean` and a transport equation
-   proved for every tower, and the lead is told before merging.
-3. `Test/LvlKBridge.lean` (Appendix C) passes, with its eight mutants each failing.
+   proved for every tower, and the lead is told before merging. **For every `Tower`-recursive
+   definition not bridged, this item rests on the structural argument above** (text unchanged,
+   elaborated against constructors the bridge shows to be a bijection, `D` and the levels equal):
+   an assumption, stated, not a theorem.
+3. `Test/LvlKBridge.lean` (Appendix C) passes, with its 15 mutants each failing.
 4. Proof fix-ups outside `Level.lean` stay under **60 changed lines** (trial: 20; v1 guessed
    "about 50" and set 150).
 5. **Cost:**
@@ -298,6 +355,11 @@ no statement whose meaning would shift; the `Algebra ℚ (QF 3)` instances agree
   - **the chain rule** `(ρh)′ = ρ(dh/dt)·ρ(t)′` on `K(t)`, with `ρ(c)′ = 0` for `c ∈ K` (K0);
   - `checkIntegral_sound` gives `g = v_t + Σ cᵢ·Gᵢ_t/Gᵢ` in `K(t)`. Apply `ρ` and multiply by
     `ρ(t)′`: `ρ(g)·ρ(t)′ = ρ(f)`, which is the identity.
+- **K1 has no `[CharZero L]`, and keeps its signature** (re-review L-3). Its proof uses K0,
+  which takes `[CharZero L]`; the instance follows inside the proof from
+  `charZero_of_injective_algebraMap` (`#check`ed: `Function.Injective (algebraMap R A) →
+  [CharZero R] → CharZero A`), since `C` has characteristic 0 and `algebraMap C L` is injective
+  (`C` a field). K1′ states `[CharZero L]` explicitly; it is redundant there and harmless.
 - **K1′'s plan:** K1, then `hasElementaryIntegral_of_liouville` (`Risch/Monomial/Converse.lean`)
   with `c = ρ(cᵢ)`, constants by K0. No `Scaled` step is needed any more.
 - **K2's proof plan** (ADR 0009's G5): for the given `σ`, take `C(s)` with `s′ = 1/(σX)′(s)` (`X`
@@ -477,7 +539,7 @@ and 5):
    - It serves both B1's root-sum case over `ℚ` and the structure theorem over `K` (M2).
    - The conj session owns B1 until then.
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v2
+## Pre-sign-off checklist (CLAUDE.md), run on draft v2 (items 2–3 and the mutants re-run on v2.1)
 
 ### 1. Rule 9c table
 
@@ -603,10 +665,11 @@ false identity in `K(t)` stays false in every realization.
 | mutant | the run then answers | why v2's K1 is false | `K(t)` guard |
 |---|---|---|---|
 | Q5 skip `checkIntegral` | `integral` with the conjugate coefficient `+√3/3` on `∫ dx/√(3x² + 2)` | the identity `1/y = (√3/3)·logDeriv(ρt)` is false | `checkIntegral g (+√3/3) = false` |
-| Q6 `g := f` (no `X′`) | `integral` with a certificate of `f` | the identity needs `g = f·X′` | `checkIntegral f cert1 = false` |
+| Q6 `g := f` (no `X′`) | `integral` with a certificate of `f`: source `y`, stored `f = t/2 + 1/t`, `v = t²/4`, `log t` (v2.1: the re-review's case, L-2) | the identity needs `g = f·X′`; `holds_L.py` (re-review, SymPy) finds `Holds` false under both embeddings | `checkIntegral f certQ6 ∧ ¬checkIntegral g certQ6`; honest control: `g`'s certificate gives `integral`, `certQ6` gives `integralRejected` |
 | Q9 skip `checkSrcK` | `integral` for stored `f = y` with the source `1/y` | the identity is about the source `1/y` | `toTK (1/y) ≠ some Y` |
 | X2 delete `agree` | (realizations change) with `√3 ↦ −√3` on `ev` only, `ρ(X) = −x` | `ρ(t)′` changes sign, so the identity reads `ρ(g)·ρ(t)′ = −ρ(f)` | `checkIntegral (−g) cert1 = false` |
-| Q4 no `steps = []`; Q7 `gen ↦ 0` | `integral` for a source with a step, or `gen 0` | `Holds` requires no steps and no generator | `hasGen` guard |
+| Q7 `gen ↦ 0` | `integral` for `∫ log x` with source `gen 0`, answering `0 = 0` | **a real catch** (re-review L-1): `srcVal` reads generators as `0`, so without the `hasGen = false` conjunct K1 would hold | `hasGen` guard |
+| Q4 no `steps = []` | `integral` for a source with a step but no generator | **a scope clause, by construction** (re-review L-1): the identity in `L` is still the correct antiderivative, since the integrand never mentions the generator; `steps = []` restates `checkSrcK`'s check, so Q4 makes K1 false only because the meaning says "M1 answers height-0 problems". Not a wrong answer caught | (the `steps` conjunct) |
 
 Mutants not in this table either falsify a guard of the run's checks directly (Q1–Q3, Q8, Q10,
 Q11) or are inert (X1, above).
@@ -614,24 +677,24 @@ Q11) or are inert (X1, above).
 ### Mutation controls (Appendix B's guards against mutants of Appendix A)
 
 `flock ~/scratch/ci-local/lock timeout 1800 python3 ~/scratch/adr12/v2/mutate.py
-~/scratch/wt-adr12`: each mutant of `Draft.lean`, compiled with `Tests.lean`, must fail (except
+~/scratch/wt-adr12` (v2.1: `timeout 1200 python3 -I ~/scratch/adr12/v3/mutate.py ~/scratch/wt-adr12`): each mutant of `Draft.lean`, compiled with `Tests.lean`, must fail (except
 X1 and X2, which no guard can see: above).
 
-| mutant | guards failing (v2) |
+| mutant | guards failing (v2.1; v2 in brackets where different) |
 |---|---|
 | Q1 `checkParamK` without the radical equation | 2 |
 | Q2 `checkParamK` without the coordinate | 2 |
 | Q3 `checkParamK` without the degree | 1 |
 | Q4 `checkSrcK` without `steps = []` | 1 (and v2's K1 false: statement-level controls) |
-| Q5 the run skips `checkIntegral` | 6 (and v2's K1 false) |
-| Q6 `gOfK` without the factor `X′` | 6 (and v2's K1 false) |
+| Q5 the run skips `checkIntegral` | 7 [6] (and v2's K1 false) |
+| Q6 `gOfK` without the factor `X′` | 10 [6] (and v2's K1 false) |
 | Q7 `toTK` reads a generator as `0` | 1 (and v2's K1 false) |
 | Q8 `checkParamK` without `1 ≤ n` | 1 (the forgery) |
 | Q9 the run skips `checkSrcK` | 5 (and v2's K1 false) |
-| Q10 `ofQ` evaluates at `x = 0` (v2) | 23 |
+| Q10 `ofQ` evaluates at `x = 0` (v2) | 25 [23] |
 | Q11 `ofQ` drops the denominator (v2) | 1 (the `ofQ(x⁻¹)` guard) |
-| R1 `levelDataK` with level 0 = `Frac (Frac K)` | does not compile: 131 errors |
-| R2 `TowerK.D` with `x′ = 2` | 13 |
+| R1 `levelDataK` with level 0 = `Frac (Frac K)` | does not compile: 141 errors [131] |
+| R2 `TowerK.D` with `x′ = 2` | 15 [13] |
 | R3 `TowerK.D`'s log step without the division by `u` | 4 |
 | X1 `toTK` without the zero-inverse check | 0: **inert** (`srcVal` and `toTK` both read `0⁻¹ = 0`; `checkSrcK` compares with the stored value) |
 | X2 `OrigRealizationK` without `agree` | 0: **no guard can see a realization field**; v2's K1 is false without it (statement-level controls) |
@@ -696,7 +759,38 @@ the shared prerequisite.
 **What did not change:** E1–E4, E6, E8 (the run and its refusals), E7 except `ofQ` in
 `checkParamK`'s radical equation, R1, K3, decisions 1–2, the stage split, T2, T4, T5.
 
+## Changes in draft v2.1 (the targeted re-review; `notes/reviews/2026-11-10-adr12v2.md`)
+
+No statement and no definition of Appendix A changed (Appendix A is byte-identical to v2's).
+
+| finding | change in v2.1 |
+|---|---|
+| **M-1** the bridge covers fewer definitions than Part R said | Part R lists exactly what is bridged and states the **structural argument** (text unchanged, elaborated against constructors the bridge shows to be a bijection, `D` and the levels equal) as the assumption covering the other `Tower`-recursive definitions; gate item 2 says it rests on it. The bridge gains `MD` (the re-review's `probe/BridgeMD.lean`, adopted with attribution) and `Lvl.up`/`x`/`t`/`gens`; seven new bridge mutants (B9, B10 the re-review's; B11–B15). The run (`runUW`, `drvs`, `logDeriv3`) stays under the structural argument. Part R says the `Old` copies are over the new `Lvl`, and that their composition with `levelDataK_eq` is argued. |
+| **L-1** Q4's control is by construction | The statement-level controls table marks Q4 as a scope clause and Q7 as a real catch. |
+| **L-2** Q6's guard is a proxy | Appendix B: the re-review's concrete case (source `y`, stored `f = t/2 + 1/t`, `v = t²/4`, `log t`) replaces the proxy guard: `checkIntegral f certQ6 ∧ ¬checkIntegral g certQ6`, plus the run's answers on it (`g`'s certificate: `integral`; `certQ6`: `integralRejected`) and `g`'s certificate checked directly. 53 → 56 guards. |
+| **L-3** K1 omits `[CharZero L]` | K1's signature kept; its plan notes that `CharZero L` follows from `charZero_of_injective_algebraMap` (`#check`ed). |
+| **L-4** gate item 1 does not name the G0 files | Gate item 1 names every statement-check file. |
+
 ## Commands run (2026-11-10)
+
+### Draft v2.1
+
+Scratch: `~/scratch/adr12/v3/` (copied from `v2/`; Appendix A unchanged).
+- `git commit` on the trial branch: `e4e2893` (`Test/LvlKBridge.lean` +95/−1).
+- `lake env lean Test/LvlKBridge.lean` (trial worktree): no errors; 6.22 s, 4,128,996 KB
+  (`/usr/bin/time`). The `#print axioms` of `MD_toNew`, `Lvl.gens_eq`, `Lvl.x_eq`, `D_toNew`
+  (appended in a scratch copy): `propext`, `Classical.choice`, `Quot.sound`.
+- The new `Old` copies against `git show 4b48ce3:…` (script): `Lvl.up`, `Lvl.x`, `Lvl.t`,
+  `Lvl.gens` identical; `MD` differs only in the name (`Tower.MD`, three lines).
+- `python3 -I ~/scratch/adr12/v3/bridge_mut.py` (from the trial worktree; mutants written to
+  `~/scratch/adr12/v3/bmut/`): B1–B15 each exit 1 (`v3/bridge_mut.txt`), 1 min 52 s.
+- `lake env lean ~/scratch/adr12/v3/All.lean` (worktree `~/scratch/wt-adr12`): no errors; 5
+  warnings `declaration uses 'sorry'` (K0, K1, K1′, K2, K3); 11.64 s, 3,364,664 KB.
+- `timeout 1200 python3 -I ~/scratch/adr12/v3/mutate.py ~/scratch/wt-adr12` → `v3/mut.txt`
+  (the table above), 3 min 0 s.
+- `#check @charZero_of_injective_algebraMap` (`v3/Names.lean`): exists, as quoted in L-3.
+- `grep -l "as signed off\|signed-off text\|against their signed-off" Test/*.lean`: the 15 files
+  read for gate item 1.
 
 ### Draft v2
 
@@ -837,7 +931,7 @@ All in the worktree `~/scratch/wt-adr12` (branch `adr12-nf-level0` from `origin/
   exit=1
   ```
 
-## Appendix A: the Lean draft (`~/scratch/adr12/v2/Draft.lean`, verbatim)
+## Appendix A: the Lean draft (`~/scratch/adr12/v3/Draft.lean`, verbatim)
 
 ```lean
 import Risch.G0.Exists
@@ -1179,7 +1273,7 @@ theorem rischG0K_refused_iff (prod : G0KInput K → Option (G0KWitness K)) (inp 
 end Risch.Draft12
 ```
 
-## Appendix B: the tests (`~/scratch/adr12/v2/Tests.lean`, verbatim; compiled appended to Appendix A)
+## Appendix B: the tests (`~/scratch/adr12/v3/Tests.lean`, verbatim; compiled appended to Appendix A)
 
 ```lean
 /-! ## Appendix B: tests (appended to the draft for compilation; `Tests.lean`) -/
@@ -1430,8 +1524,23 @@ section StmtControls
 -- Q5 (skip `checkIntegral`): the conjugate coefficient's identity is false in `K(t)`.
 #guard !checkIntegral (show Frac K3 from gOfK inp1 w1).1
   { v := 0, logs := [(⟨0, 1/3⟩, CPolynomial.X)] }
--- Q6 (no `X′` factor, `g := f`): the certificate of `g` is not one of `f`.
-#guard !checkIntegral (show Frac K3 from inp1.f).1 cert1
+-- Q6 (no `X′` factor, `g := f`), the run Q6 accepts (re-review L-2): source `y`, stored
+-- `f = Y1 = t/2 + 1/t`. `v = t²/4`, `log t` certifies `f`, so Q6 answers `integral` with it, but it
+-- does not certify `g = Y1·X1′`, so v2's `Holds` is false.
+def inpQ6 : G0KInput K3 := { inp1 with src := { steps := [], f := .y }, f := Y1 }
+def vQ6 : LvlK K3 0 := t ^ 2 / 4
+def certQ6 : IntegralCert K3 := { v := (show Frac K3 from vQ6).1, logs := [(1, CPolynomial.X)] }
+#guard checkIntegral (show Frac K3 from inpQ6.f).1 certQ6 &&
+  !checkIntegral (show Frac K3 from gOfK inpQ6 w1).1 certQ6
+-- Its honest control: the certificate of `g = −(t² + 2)²/(4√3·t³)`,
+-- `v = −√3(t⁴ − 4)/(24t²)`, `−(1/√3)·log t`, is accepted by the run; `certQ6` is rejected by it.
+def vQ6g : LvlK K3 0 := c3 ⟨0, -1/24⟩ * (t ^ 4 - 4) / t ^ 2
+def certQ6g : IntegralCert K3 :=
+  { v := (show Frac K3 from vQ6g).1,
+    logs := [(⟨0, -1/3⟩, CPolynomial.X)] }
+#guard checkIntegral (show Frac K3 from gOfK inpQ6 w1).1 certQ6g
+#guard tag (rischG0K (P { w1 with integral := some certQ6g }) inpQ6) == "integral"
+#guard tag (rischG0K (P { w1 with integral := some certQ6 }) inpQ6) == "refused integralRejected"
 -- Q9 (skip `checkSrcK`): stored `f = y` (not the source `1/y`); its certificate certifies `y·X′`,
 -- and K1's identity would equate `1/y` with `∫ y`; the source in `t` is not the stored `f`:
 #guard toTK w1 (.inv .y) != some Y1
@@ -1450,6 +1559,7 @@ end Risch.Draft12.Tests
 ```lean
 import Risch.Structure.Check
 import Risch.Run.Question
+import Risch.Tower.ModelOver
 
 /-!
 # ADR 0012 Part R: the meaning bridge (trial, M-3)
@@ -1462,7 +1572,15 @@ definitions at `K = ℚ` agree with them:
   `Old.Tower.toNew : Old.Tower n → Tower n`, and for **every** tower
   `(toNew T).D = Old.Tower.D T`;
 * ADR 0006's D1 bodies (`theta`, `rad`, `w`), `IsLogTower`, `IsLogBelowExp` and `prefix`: the
-  same, through the transport.
+  same, through the transport;
+* P11b's model derivation `MD` (adopted from the re-review), through the transport;
+* `Lvl.up`, `Lvl.x`, `Lvl.t`, `Lvl.gens`: equal for every `n`.
+
+The copies are over today's `Lvl` (the new one, `LvlK ℚ`), not over `Old.levelData`'s carrier:
+"today's object" is the composition of `levelDataK_eq` (the levels) with the transport (the
+towers), which is argued in ADR 0012 Part R, not proved. Every other `Tower`-recursive definition
+(the run: `runUW`, `drvs`, `logDeriv3`, `checkTower`, …) is covered by Part R's structural
+argument, not by this file.
 -/
 
 namespace Risch.Old
@@ -1674,6 +1792,91 @@ example : (Tower.snoc .base (.log u1 u1_ne)).toNew.D (Lvl.t 0) ≠
   rw [Tower.D_toNew, Tower.D_toNew]
   simp only [Tower.D]
   decide +kernel
+
+/-! ## `MD`, P11b's model derivation (re-review M-1)
+
+Adopted from the re-review's `probe/BridgeMD.lean` (independent reviewer, 2026-11-10), unchanged
+except for this heading. -/
+
+section MDbridge
+variable (F : Type) [Field F] [CharZero F]
+
+/-- `ModelOver.lean`'s `MD`, verbatim (over today's `MO`, `emb`). -/
+noncomputable def Tower.MD : {n : ℕ} → Tower n → Derivation ℤ (MO F n) (MO F n)
+  | 0, .base =>
+    letI : Differential F := ⟨0⟩
+    monomialDerivation (1 : RatFunc F)
+  | n + 1, .snoc T (.log u _) =>
+    letI : Differential (MO F n) := ⟨Tower.MD T⟩
+    monomialDerivation (RatFunc.C (emb F n (T.D u / u)))
+  | n + 1, .snoc T (.exp b) =>
+    letI : Differential (MO F n) := ⟨Tower.MD T⟩
+    monomialDerivation (RatFunc.C (emb F n (T.D b)) * RatFunc.X)
+
+theorem Tower.MD_toNew : ∀ {n : ℕ} (T : Tower n), Risch.MD F T.toNew = Tower.MD F T
+  | 0, .base => rfl
+  | n + 1, .snoc T (.log u hu) => by
+    have ih := Tower.MD_toNew T
+    have hD := Tower.D_toNew T
+    have key : ∀ (D₁ D₂ : Derivation ℤ (MO F n) (MO F n)) (E₁ E₂ : Derivation ℤ (Lvl n) (Lvl n)),
+        D₁ = D₂ → E₁ = E₂ →
+        (letI : Differential (MO F n) := ⟨D₁⟩
+         monomialDerivation (RatFunc.C (emb F n (E₁ u / u)))) =
+        (letI : Differential (MO F n) := ⟨D₂⟩
+         monomialDerivation (RatFunc.C (emb F n (E₂ u / u)))) := by
+      rintro _ _ _ _ rfl rfl; rfl
+    exact key _ _ _ _ ih hD
+  | n + 1, .snoc T (.exp b) => by
+    have ih := Tower.MD_toNew T
+    have hD := Tower.D_toNew T
+    have key : ∀ (D₁ D₂ : Derivation ℤ (MO F n) (MO F n)) (E₁ E₂ : Derivation ℤ (Lvl n) (Lvl n)),
+        D₁ = D₂ → E₁ = E₂ →
+        (letI : Differential (MO F n) := ⟨D₁⟩
+         monomialDerivation (RatFunc.C (emb F n (E₁ b)) * RatFunc.X)) =
+        (letI : Differential (MO F n) := ⟨D₂⟩
+         monomialDerivation (RatFunc.C (emb F n (E₂ b)) * RatFunc.X)) := by
+      rintro _ _ _ _ rfl rfl; rfl
+    exact key _ _ _ _ ih hD
+end MDbridge
+
+/-! ## `Lvl`'s helpers (re-review M-1)
+
+Today's bodies, verbatim, after the negative controls above so that the earlier copies keep
+referring to `Risch.Lvl.*` exactly as before. -/
+
+/-- Today's `Lvl.up`, verbatim. -/
+def Lvl.up {n : ℕ} : Lvl n →+* Lvl (n + 1) := Frac.C
+
+/-- Today's `Lvl.x`, verbatim. -/
+def Lvl.x : (n : ℕ) → Lvl n
+  | 0 => Frac.X
+  | n + 1 => Lvl.up (Lvl.x n)
+
+/-- Today's `Lvl.t`, verbatim. -/
+def Lvl.t (n : ℕ) : Lvl (n + 1) := Frac.X
+
+/-- Today's `Lvl.gens`, verbatim. -/
+def Lvl.gens : (n : ℕ) → Fin (n + 1) → Lvl n
+  | 0 => fun _ => Lvl.x 0
+  | n + 1 => Fin.lastCases (Lvl.t n) (fun i => Lvl.up (Lvl.gens n i))
+
+theorem Lvl.up_eq {n : ℕ} : (Risch.Lvl.up : Risch.Lvl n →+* Risch.Lvl (n + 1)) = Lvl.up := rfl
+
+theorem Lvl.t_eq (n : ℕ) : Risch.Lvl.t n = Lvl.t n := rfl
+
+theorem Lvl.x_eq : ∀ n, Risch.Lvl.x n = Lvl.x n
+  | 0 => rfl
+  | n + 1 => by
+    show Risch.Lvl.up (Risch.Lvl.x n) = Lvl.up (Lvl.x n)
+    rw [Lvl.x_eq n]; rfl
+
+theorem Lvl.gens_eq : ∀ n, Risch.Lvl.gens n = Lvl.gens n
+  | 0 => funext fun _ => Lvl.x_eq 0
+  | n + 1 => by
+    show Fin.lastCases (motive := fun _ => Risch.Lvl (n + 1)) (Risch.Lvl.t n)
+        (fun i => Risch.Lvl.up (Risch.Lvl.gens n i)) =
+      Fin.lastCases (motive := fun _ => Risch.Lvl (n + 1)) (Lvl.t n) (fun i => Lvl.up (Lvl.gens n i))
+    rw [Lvl.gens_eq n]; rfl
 
 end Risch.Old
 ```
