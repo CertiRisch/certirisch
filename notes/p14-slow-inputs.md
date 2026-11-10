@@ -95,6 +95,35 @@ Not profiled. Every K0b input on the two log-over-log-over-exp towers timed out;
 the limit. Inputs: `~/scratch/k0b/inputs_b.json`
 (generator `make_inputs_b.py`).
 
+**The 12 log-over-log-over-exp inputs: resolved by the tower-levels fix (re-run 2026-11-10).**
+They were re-run on `main` at `17dded8`, which includes the levels fix `4f7001e`. Settings: both
+modes (library `risch` and the traced copy), 600 s each, 6 jobs, on a quiet machine. Scratch
+files: `~/scratch/k0r/` (`run.py`, `out/`, `report.md`). Every input answers, identically in
+both modes. No input answers `unknown`.
+
+| id | answer | time (plain / rec) | peak RSS |
+|---|---|---|---|
+| B-ell-0 | `notElementary` | 58.6 s / 59.3 s | 73–75 MB |
+| B-ell-1 | `notElementary` | 66.7 s / 67.0 s | 73–74 MB |
+| B-ell-2 | `integral`, `v = t2·t3`, no root sum | 63.7 s / 63.9 s | 75–76 MB |
+| B-ell-3 | `notElementary` | 62.1 s / 61.9 s | 76–77 MB |
+| B-ell-4 | `integral`, `v = t2·t3² − 2·t2·t3`, no root sum | 123.3 s / 125.1 s | 76–77 MB |
+| B-ell-5 | `notElementary` | 65.8 s / 65.8 s | 76 MB |
+| B-ell-6 | `integral`, `v = t1·t3` (expected: `D(t3·t1)`) | 73.6 s / 72.6 s | 75–76 MB |
+| B-ell-7 | `notElementary` | 461.2 s / 470.3 s | 86 MB |
+| B-ell2-0 | `notElementary` | 469.3 s / 475.5 s | 86–87 MB |
+| B-ell2-1 | `notElementary` | 68.3 s / 68.6 s | 75–76 MB |
+| B-ell2-2 | `integral`, `v = t2·t3` (expected: `D(t3·t2)`) | 73.3 s / 73.0 s | 76–77 MB |
+| B-ell2-3 | `notElementary` | 72.6 s / 72.3 s | 76–77 MB |
+
+- **Known answers:** the two inputs built as derivatives (B-ell-6, B-ell2-2) answer `integral`
+  with the expected antiderivatives.
+- **Agreement:** the answers match the levels record below (4 `integral`, 8 `notElementary`).
+  These inputs were run from `inputs_b.json` directly (`D(·)` included), not expanded by hand.
+- **Margin:** B-ell-7 and B-ell2-0 take 461–476 s, within 600 s but with little margin.
+- **Still open:** the 8 `exp(t1 + t2)`-type timeouts above were not re-run. The levels fix's
+  record does not cover them.
+
 ## K0d stack overflows (ADR 0007 open conjecture, 2026-11-08)
 
 Separate from the timeouts above: these runs **crash** (stack overflow, exit −6, no answer). Both
@@ -147,6 +176,18 @@ values.
   would use `Σ n·g′/g`, and `z` itself would exist only at the spec level. Every value becomes
   representable. But the oracle answer type and the meaning of signed-off oracle statements
   change, so it needs its own ADR and sign-off.
+  - **Another case: B1's `b1Target` (2026-11-10; ADR 0007, K1-B restated on option 2).**
+    `b1Target` builds `u = logProd …` with the residues as exponents, and `nthRootC` takes its
+    `N`-th root.
+    - On `α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` in `ℚ(x)(eˣ)` (Appendix H's
+      `GapCheck`), that is `u = (t − 1)·(t − 2)^(1 + P)`.
+    - Evaluating `b1At 1 T1 1 α_P` (and `combFam`) overflows the stack: exit 134 after 7.6 s,
+      12.9 GB peak (`~/scratch/k1b/G5.lean`, `G6.lean`).
+    - K1-B3 says the answer is `yes 0`. Before option 2 it was `undecided` at once, because
+      the root sum stopped B1 before `b1Target`.
+    - A factored witness would carry `u` as (factor, exponent) pairs and take roots factor by
+      factor.
+    - Recorded only. The lead decided "no definition change now" (2026-11-10).
 - **Rejected: an exponent cap** (answer `undecided`, or fail, above some `|n|`). It adds exactly
   the kind of `undecided` path that ADR 0007's headline `risch_ne_unknown` must exclude.
 
@@ -158,3 +199,78 @@ entries 4–9 s (up to 21% of `risch`'s time on `H-unknown-T4b`). Under T2 as re
 2026-11-09: over 1 s and over 25% of `risch`'s time) this is not a stop, but faster power checks
 in `repOf` are a P14 item. `repOf` is ADR 0008's D4: a change needs sign-off. Raw times:
 `~/scratch/adr8/cost/*_t2.jsonl` (not in the repo).
+
+## Tower levels: instances rebuilt on every use (signed off 2026-11-09; ADR 0005 D3 amendment)
+
+**Diagnosis (confirmed in the compiled code).** `Lvl n` is `(levelData n).carrier`, and the
+instances `instFieldLvl n` and `instDecidableEqLvl n` call `levelData n`. In the generated C, each
+call recomputes `levelData` from level 0 (a linear recursion, with no memoization), and building
+`Frac.instField` computes `0 := mk 0` and `1 := mk 1`, normalizing both with a gcd one level
+down. So every use of an operation on `Lvl n` first rebuilds the instances, with gcds, at
+every level below.
+
+Micro-benchmark (`expcorpus` scratch mode, native, under the gate lock):
+
+| `Lvl m` | `0 = 0` via the instances | 10 additions, cached instance | the same, via the instances |
+|---|---|---|---|
+| 2 | 14 ms | 140 ms | 310 ms |
+| 3 | 0.5 s | 4.95 s | 11.1 s |
+| 4 | 17.6 s | 172 s | 383 s |
+
+The rebuild is about half the cost of an operation, and nearly all of a comparison or constant.
+What remains, a factor of about 35 per level with the instance cached, is the arithmetic itself
+(nested gcd-normalized fractions); this proposal does not change it.
+
+**Fix (signed off by the lead, 2026-11-09, as an amendment to D3's computation, not its meaning;
+landed from branch `p14-frac`; prototype `p14-levels` `870ba66`).** The lead asked for
+each level's instances to be built once and shared. In pure code without `implemented_by` that
+means passing the instances through every signature that uses `Lvl n` (a large refactor of the
+signed-off provenance bodies). The prototype makes the rebuild cheap instead. `0`, `1`, `cst`
+(so `C` and `up`) and `X` in `Risch/Tower/Frac.lean` are built as `ofP p = ⟨p/1, _⟩` without
+normalizing. `p/1` is already reduced (`ofPoly_isReduced`), and `ofP_eq_mk : ofP p = mk (p/1)`
+holds by `toRF_injective`, so every value is the same as before. Only the computation changes.
+No statement or definition elsewhere changes.
+
+Proofs adjusted:
+- `Frac.lean`: `toRF_zero`, `toRF_one`, `toRF_cst`, `toRF_X` (one `rw`/`simp` lemma each).
+- `Risch/Exp/Spec/LogLevelDriverSpec.lean`: `hX` was `rfl`, now `(Frac.ofP_eq_mk _).symm`.
+- `Risch/Structure/Descent.lean`: three `show`s need `rw [Exp.OracleSpec.ofP_C']` first.
+- Rejected: also redefining `Risch.Run.ofP` (`FastResultant.lean`) as `Frac.ofP`. It caused
+  `whnf` heartbeat timeouts in `P11b/Body.lean` and `BaseLevelSpec.lean`. That function is unchanged.
+
+With the micro-benchmark on the prototype, "via the instances" equals "cached" at every level
+(`Lvl 4`: 173.8 s against 172.7 s), and `0 = 0` takes 0 ms. `scripts/fullsuite.sh` passes on the
+prototype (build, axiom audit, lemma map, every `Test/*.lean` with 0 failures, mutation tests).
+
+**Measured gain** (native `expcorpus`, `/usr/bin/time` inside the gate lock; same answers before
+and after on every input that answered both times):
+
+| input | before | after |
+|---|---|---|
+| H-unknown-T4 / -T4b (`risch`) | 43.9 s / 42.6 s | 5.2 s / 5.3 s |
+| R-exp-1198 (`risch`) | 73.9 s | 9.2 s |
+| H-nested-exp (`risch`) | 79.0 s | 10.2 s |
+| R-exp-1161 (`risch`) | 90.7 s | 15.1 s |
+| S-hexp-logx2 (`risch`, level 2) | 207 s | 196 s |
+| R-log-457 (ADR 0008 builder) | 198 s | 20.6 s |
+| R-exp-1239 (builder) | 55.1 s | 7.0 s |
+| R-exp-1054 / -1142 (builder) | 82.1 s / 82.6 s | 10.3 s / 10.8 s |
+| B-ell-0 / -1 (K0b) | no answer in 600 s | 54.9 s / 61.8 s |
+| B-ell-2..5, -7, B-ell2-0, -1, -3 | no answer in 600 s (K0b run) | 57–421 s |
+| B-ell-6 (`D(t3·t1)`, expanded by hand) | no answer in 600 s (K0b run) | 68.5 s, `integral`, `v = t1·t3` |
+| B-ell2-2 (`D(t3·t2)`, expanded by hand) | no answer in 600 s (K0b run) | 69.3 s, `integral`, `v = t2·t3` |
+| S-issue23948 | no answer in 600 s | no answer in 600 s |
+
+Peak memory is unchanged (82–95 MB). With the prototype, all 12 log-over-log-over-exp inputs
+answer within 600 s (55–421 s): B-ell-2, -4, -6 and B-ell2-2 `integral`, the other eight
+`notElementary`; B-ell-6 and B-ell2-2 give the expected antiderivatives. (Those two are `D(·)`,
+which `expcorpus` does not parse, so they were run with the derivative expanded by hand. Only
+B-ell-0 and -1 were re-run on the old binary; the other "before" entries are the K0b run's.)
+S-hexp-logx2 barely moves: at level 2 the arithmetic dominates. S-issue23948 stays a timeout.
+Raw data: `~/scratch/p14lvl/measure.jsonl` (not in the repo).
+
+**Follow-up (P14, not now; lead, 2026-11-09): the per-level arithmetic cost.** With the rebuild
+gone, an operation on `Lvl m` still costs about 35× as much as one on `Lvl (m − 1)` (10 additions
+of a generator: 140 ms at `Lvl 2`, 4.85 s at `Lvl 3`, 173 s at `Lvl 4`). This is the nested
+gcd-normalized arithmetic itself (D3's known cost; ADR 0005 risk 1). It is why S-hexp-logx2
+barely moved and S-issue23948 still times out.

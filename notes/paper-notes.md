@@ -237,3 +237,17 @@ asking the Lean, Isabelle and Rocq communities.
    - The tower check, proved correct (`checkTower_regular_iff`, `checkTower_ne_failed`).
    - Scope to state with them: constants `ℚ`, towers of transcendental log and exp steps over
      `ℚ(x)`, no algebraic steps. Bronstein's Thm 9.3.1 is over any constant field `C`.
+4. **Non-elementarity of algebraic integrals** (ADR 0011, stage 2a; on main from `f0382c8`).
+   - **Machine-checked proofs that 410 algebraic integrals are not elementary**, new constants
+     allowed. They include `∫ dx/√(x³ + 1)` (Rubi `1.1.3.2 …`, line 709), `∫ dx/√(1 − x³)` and
+     `∫ dx/√(x⁴ + 1)`. They are the 410 entries of Rubi's algebraic-function test files whose
+     Rubi answer uses a special function (`EllipticF`, `EllipticE`, `EllipticPi`,
+     `Hypergeometric2F1`). List: `corpus/HYP_RESULTS.md`; Lean checks: `Test/HypCorpus1–5.lean`.
+   - **The theorem behind them:** `rischHyp_sound` (every answer holds in every realization with
+     algebraically closed constants of characteristic 0). Its core is residue-free Liouville on
+     `y² = P` (`residueFree_algebraic`; Trager 1984, pp.54–55), proved with explicit places and
+     Laurent series.
+   - **Scope to state with them:** one quadratic radical `y² = P`, `P ∈ ℚ[x]` squarefree of
+     degree `≥ 3`; residue-free odd parts only. The answer is per entry, with a checked
+     certificate, not a decision procedure for all algebraic integrands. The front end is
+     untrusted, guarded by a numerical cross-check.

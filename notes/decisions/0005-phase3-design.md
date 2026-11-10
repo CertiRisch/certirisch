@@ -296,6 +296,21 @@ Uniqueness of reduced forms makes `=` semantic at every level. This avoids
 `RatFn`'s representational equality (CLAUDE.md), so no `Equiv` is needed
 above level 0.
 
+**Amendment to D3's computation, not its meaning (lead, 2026-11-09; P14).** `0`, `1`,
+constants (`Frac.cst`, so `C` and `up`) and the variable `X` are built as `p/1` without
+normalizing: `Frac.ofP p = ⟨RatFn.ofPoly p, Frac.ofPoly_isReduced p⟩` in
+`Risch/Tower/Frac.lean`, instead of `Frac.mk (RatFn.ofPoly p)`. Every value is unchanged:
+`Frac.ofP_eq_mk : ofP p = mk (RatFn.ofPoly p)`, proved by `toRF_injective` (uniqueness of
+reduced forms). Why: the instances of `Lvl n` call `levelData n`, which the compiled code
+rebuilds from level 0 on every use, and building `Frac`'s field computed `0` and `1` with a gcd
+one level down. With the amendment, a rebuild computes no gcd. The measured gain is roughly 6–10× on
+level-3 inputs, and the twelve K0b log-over-log-over-exp timeouts now answer
+(`notes/p14-slow-inputs.md`, "Tower levels"). Proofs adjusted: `Frac.toRF_zero`, `toRF_one`,
+`toRF_cst`, `toRF_X`; `hX` in `Risch/Exp/Spec/LogLevelDriverSpec.lean`; three `show`s in
+`Risch/Structure/Descent.lean` (each now after `rw [Exp.OracleSpec.ofP_C']`). `Risch.Run.ofP`
+(`FastResultant.lean`) is unchanged: redefining it as `Frac.ofP` caused `whnf` heartbeat
+timeouts in `P11b/Body.lean` and `BaseLevelSpec.lean`.
+
 **Role after P1 (lead, 2026-10-30).** `Lvl n` is the representation of the
 *verified reference algorithm* and of all specifications. It must run only
 on small examples. Real use goes through a separate fast, unverified

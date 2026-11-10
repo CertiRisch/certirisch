@@ -152,6 +152,13 @@ in well inside its timebox (2, 3, 2, 2 and 2 days) and its line estimate.
   of squarefree degree ≤ 2), all with an elementary antiderivative in Rubi. They are G0-Q's
   (ADR 0009) bottom-level class, not in `corpus/`. Not yet translated or run: a corpus follow-up
   (front end, rule-3 cross-check, rule-14 record), not part of ADR 0011.
+  **Done (2026-11-10, the lead's decision on the F2 triage):** `scripts/run_g0qrubialg.py`
+  runs them all through ADR 0009's front end. **1,114 answered `integral`**, as Rubi; 0
+  differences. **158 refused**: 152 conics with no rational point (27 with no real point; all
+  checked by SymPy's `diop_ternary_quadratic`; they need number-field constants) and 6 with two
+  radicands (rule 1). Lean: `Test/G0RubiAlg1–10.lean` (about 120 guards each; 4.8–48.3 s,
+  at most 3.52 GB per file). Results: `corpus/G0Q_RUBIALG_RESULTS.md`,
+  `corpus/g0q_rubialg_results.json`.
 
 ## Context
 

@@ -68,7 +68,7 @@ characteristic 0. Each claim is named by its theorem:
 |---|---|---|
 | v0 | Differential algebra foundations + Liouville's theorem + first non-elementarity proof | done (Phase 2, 2026-10-30) |
 | v1 | Rational integration + transcendental Risch (exp/log towers) + certificates | done (Phase 3, 2026-11-05, tag `v1.0`); negative certificates after the exit |
-| v2 | Restricted algebraic extensions (simple radicals, genus 0/1) | research |
+| v2 | Restricted algebraic extensions (simple radicals, genus 0/1) | genus 0 (ADRs 0009–0010) and residue-free `y² = P` (ADR 0011) done; the rest research |
 | v3 | General algebraic case (divisors, Jacobians, torsion bounds) | open research |
 
 Out of scope for v1: definite integrals, special functions (`erf`, `li`,
@@ -297,6 +297,37 @@ The limits:
   The translation from SymPy to the source is not checked in Lean. It follows syntactic rules,
   and a numerical cross-check at 12 points in three regions guards it (ADR 0009's rule 3). The
   one rewrite they make, `e^{kqx} ↦ θ₀^k` (ADR 0010's rule 2′), is guarded the same way.
+
+**Stage 2a: residue-free integrands on `y² = P` (ADR 0011).** A third entry point, `rischHyp`,
+for integrands `A(x) + B(x)·y` on a hyperelliptic curve `y² = P(x)` (`P ∈ ℚ[x]` squarefree of
+degree `≥ 3`, so genus `≥ 1`). An untrusted producer supplies witnesses: a Bézout pair (`P`
+squarefree), a Hermite part `h`, and a solution `b` or an inconsistency vector. Lean multiplies and
+compares. The answers:
+- **`integral`**: the odd part is `((h + b)·y)′`. The even part `A` always has an elementary
+  integral, so the whole integrand does.
+- **`notElementary`**: proved, with new constants allowed. This covers elliptic and
+  hyperelliptic integrals such as `∫ dx/√(x³ + 1)`. On Rubi's algebraic-function test files, 410
+  entries get a proved `notElementary` where Rubi's answer uses `EllipticF`, `EllipticE`,
+  `EllipticPi` or `Hypergeometric2F1`. 73 more get `integral`, with 0 differences from Rubi
+  (`corpus/HYP_RESULTS.md`).
+
+What is proved, in every realization (constants algebraically closed of characteristic 0):
+- every answer is about the source integrand (`rischHyp_sound`);
+- realizations exist (`exists_hypRealization`);
+- the verdict does not depend on the witnesses (`checkInf_indep`, `checkLin_consistent`).
+
+The core is residue-free Liouville on `y² = P` (`residueFree_algebraic`; Trager 1984,
+pp.54–55). It is proved with local expansions into Laurent series at explicit places of the
+curve, with no general place theory.
+
+The limits:
+- **Integrands whose odd part has residues are refused**, at a finite place (the producer finds
+  no Hermite part) or at infinity (`residueAtInfinity`). Their log parts are stage 2b. Refusals
+  claim nothing (`rischHyp_refused_iff`).
+- **The front end and producer are untrusted** (`scripts/hyp_frontend.py`). They use ADR 0009's
+  rules for one quadratic radical, with the radicand `s²·P`, `s` a positive rational, and the
+  numerical cross-check at 12 points. Radicands with a denominator or a non-constant square
+  factor are refused, because their branch is ambiguous.
 
 **Phase 2 headline: `∫ exp(−x²) dx` is not elementary**
 (`gaussian_not_elementary_algebraicClosure`, H6c,
