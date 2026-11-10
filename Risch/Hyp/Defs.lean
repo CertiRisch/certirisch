@@ -1,4 +1,5 @@
 import Risch.G0.Defs
+import Risch.G0K.Defs
 
 /-!
 # ADR 0011 (signed off 2026-11-09): stage 2a definitions E1–E7
@@ -229,11 +230,23 @@ variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differ
 def HypRealization.srcVal {inp : HypInput} (R : HypRealization inp C L) : L :=
   inp.src.eval (R.ev (Lvl.x 0)) R.y (fun _ => 0)
 
-/-- **E7.** What an answer means, about the **source** integrand evaluated in `x` and `y`.
-Refusals claim nothing. -/
+/-- **A2** (F3, signed off 2026-11-10; ADR 0011's F1). The solution of a linear-system witness (`0` for an
+inconsistency vector, which no `integral` answer carries). -/
+def LinWit.solVal : LinWit → Lvl 0
+  | .sol b => b
+  | .incons _ => 0
+
+/-- **E7** (ADR 0011; amended by F3, signed off 2026-11-10). What an answer means, about the
+**source** integrand evaluated in `x` and `y`. `integral`: the source names no generator (`srcVal`
+reads generators as `0`, as ADR 0012's E9; review L-3), and it is the even part plus the
+certificate's antiderivative of the odd part, `(h + b)·y`, differentiated in the realization
+(`HasElementaryIntegral` is the corollary H8′). `notElementary`: no generator, and no elementary
+integral with any constants. Refusals claim nothing. -/
 def HypResult.Holds {inp : HypInput} (R : HypRealization inp C L) : HypResult inp → Prop
-  | .integral .. => HasElementaryIntegral L R.srcVal
-  | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L R.srcVal
+  | .integral c .. =>
+      inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + ((R.ev c.h + R.ev c.lin.solVal) * R.y)′
+  | .notElementary .. =>
+      inp.src.hasGen = false ∧ ¬ HasElementaryIntegralAnyConstants L R.srcVal
   | .refused _ => True
 
 

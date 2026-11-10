@@ -317,7 +317,10 @@ tower's generators, with one radical `yⁿ = a`, plus a checked rational paramet
   25 more corpus entries are answered as expected, all `integral` (`corpus/G0QSUB_RESULTS.md`).
 
 What is proved for each, in every realization stated in the user's variables (`x`, `y`, and `θ₀`):
-- every answer is about the source integrand (`rischG0_sound`, `rischSub_sound`);
+- every answer is about the source integrand (`rischG0_sound`, `rischSub_sound`). **An `integral`
+  answer means the printed antiderivative:** the source integrand, in `x` and `y`, equals
+  `(ρv)′ + Σ cᵢ·(ρuᵢ)′/(ρuᵢ)` plus the certificate's root sums, `′` being `d/dx`; hence it has an
+  elementary integral (`rischG0_hasElementaryIntegral`, `rischSub_hasElementaryIntegral`; F3);
 - realizations exist on regular towers, when the input passes both checks (parametrization and
   source) (`exists_origRealization`, `exists_subRealization`);
 - under the same conditions, the answer is never `unknown` on log towers
@@ -341,8 +344,9 @@ for integrands `A(x) + B(x)·y` on a hyperelliptic curve `y² = P(x)` (`P ∈ �
 degree `≥ 3`, so genus `≥ 1`). An untrusted producer supplies witnesses: a Bézout pair (`P`
 squarefree), a Hermite part `h`, and a solution `b` or an inconsistency vector. Lean multiplies and
 compares. The answers:
-- **`integral`**: the odd part is `((h + b)·y)′`. The even part `A` always has an elementary
-  integral, so the whole integrand does.
+- **`integral`**: the source is `A + ((h + b)·y)′` in every realization (`rischHyp_sound`; F3), so
+  the printed antiderivative of the odd part is `(h + b)·y`. The even part `A` always has an
+  elementary integral, so the whole integrand does (`rischHyp_hasElementaryIntegral`).
 - **`notElementary`**: proved, with new constants allowed. This covers elliptic and
   hyperelliptic integrals such as `∫ dx/√(x³ + 1)`. On Rubi's algebraic-function test files, 410
   entries get a proved `notElementary` where Rubi's answer uses `EllipticF`, `EllipticE`,

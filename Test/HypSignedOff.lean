@@ -134,6 +134,15 @@ example {inp : HypInput} {c₁ c₂ : HypCert}
     {b : Lvl 0} (hb : c₁.lin = .sol b) : ∀ lam, c₂.lin ≠ .incons lam :=
   checkLin_consistent h₁ h₂ hb
 
+-- rischHyp_hasElementaryIntegral (H8′; F3, signed off 2026-11-10)
+set_option linter.unusedSectionVars false in
+example (prod : HypInput → Option HypCert) (inp : HypInput)
+    (R : HypRealization inp C L) {c : HypCert}
+    {h : checkCurve inp c && checkSrcH inp && isPoly (crOf inp c) && checkInf inp c &&
+      checkLin inp c = true} {hb : ∃ b, c.lin = .sol b}
+    (he : rischHyp prod inp = .integral c h hb) : HasElementaryIntegral L R.srcVal :=
+  rischHyp_hasElementaryIntegral prod inp R he
+
 /-! ## ADR 0013 (signed off 2026-11-10): G1–G10, checked verbatim
 
 Each `example` is the statement text of ADR 0013's Appendix A (draft v2 at `c2bbf73`), copied

@@ -204,6 +204,45 @@ theorem rischSub_refused_iff (prod : SubInput → Option ParamCert) (inp : SubIn
   · rename_i c hp
     split_ifs with hc hs <;> simp_all
 
+lemma integral_identityS {inp : SubInput} {c : ParamCert} (hc : checkParamS inp c = true)
+    (hs : checkSrcS inp c = true) (R : SubRealization inp C L)
+    (ic : TowerIntegralCert inp.T (gOfS inp c)) (h : checkTowerIntegral inp.T (gOfS inp c) ic = true) :
+    R.srcVal inp.src.f = certVal C R.ρ ic := by
+  classical
+  have : CharZero L := charZero_of_injective_algebraMap (R := C) (algebraMap C L).injective
+  have : CharZero (Scaled L (R.w c)) := (Scaled.ringEquiv (R.w c)).toRingHom.charZero
+  have key := checkTowerIntegral_sound_gen inp.T ic h (R.toRealization hc hs).ρ
+    (R.toRealization hc hs).deriv (R.toRealization hc hs).const (C := C)
+  rw [toRealization_gOfS] at key
+  have hw := R.w_ne_zero hc hs
+  have hpoly : ∀ (p : Polynomial (Lvl inp.m)) (a : L),
+      (p.map (R.toRealization hc hs).ρ).eval (Scaled.of a : Scaled L (R.w c)) =
+        Scaled.of ((p.map R.ρ).eval a) := by
+    intro p a
+    show (p.map ((Scaled.toS (R.w c)).comp R.ρ)).eval (Scaled.toS (R.w c) a) = _
+    rw [← Polynomial.map_map, Polynomial.eval_map, Polynomial.eval₂_at_apply]
+    rfl
+  have hls : ∀ l : List (Scaled L (R.w c)), l.sum.val = (l.map Scaled.val).sum := fun l =>
+    map_list_sum (Scaled.ringEquiv (R.w c)) l
+  have hfs : ∀ (s : Finset C) (f : C → Scaled L (R.w c)), (∑ a ∈ s, f a).val = ∑ a ∈ s, (f a).val :=
+    fun s f => map_sum (Scaled.ringEquiv (R.w c)) f s
+  have hm : ∀ a b : Scaled L (R.w c), (a * b).val = a.val * b.val := fun _ _ => rfl
+  have hq : ∀ q : ℚ, ((q : Scaled L (R.w c))).val = (q : L) := fun q =>
+    map_ratCast (Scaled.ringEquiv (R.w c)) q
+  have h3 : ∀ a : L, (Differential.logDeriv (Scaled.of a : Scaled L (R.w c))).val =
+      R.w c * Differential.logDeriv a := fun a => by rw [Scaled.logDeriv_of]
+  have h4 : ∀ α : C, (algebraMap C (Scaled L (R.w c)) α) = Scaled.of (algebraMap C L α) :=
+    fun _ => rfl
+  have e := congrArg Scaled.val key
+  simp only [Risch.G0.Sub.toRealization_ρ, Scaled.val_add, Scaled.val_deriv, hls, hfs, List.map_map,
+    Function.comp_def, hm, hq, h3, h4, hpoly] at e
+  apply mul_left_cancel₀ hw
+  rw [e, certVal]
+  simp only [mul_add, ← List.sum_map_mul_left, Finset.mul_sum]
+  congr 2
+  · congr 1; exact List.map_congr_left fun cu _ => by ring
+  · congr 1; funext rs; exact Finset.sum_congr rfl fun α _ => by ring
+
 set_option linter.unusedSectionVars false in
 /-- **J3s** (ADR 0010, signed off; soundness). Every answer holds in every realization, for every
 producer. -/
@@ -219,7 +258,7 @@ theorem rischSub_sound (prod : SubInput → Option ParamCert) (inp : SubInput)
       show SubResult.Holds R (.answer c hc hs (risch inp.T (gOfS inp c)))
       revert hsound
       cases risch inp.T (gOfS inp c) with
-      | integral _ _ => exact fun h => hiff.1.2 h
+      | integral ic h => exact fun _ => integral_identityS hc hs R ic h
       | notElementary => exact fun h h' => h (hiff.2.1 h')
       | invalidTower _ => exact fun h => h
       | unknown _ => exact fun _ => trivial
@@ -250,5 +289,21 @@ theorem rischSub_ne_internal (prod : SubInput → Option ParamCert) (inp : SubIn
   subst hr
   exact ⟨(risch_ne_internal _ _).1, (risch_ne_internal _ _).2,
     fun hT q => risch_ne_unknown_of_logTower _ hT _ q⟩
+
+/-- **J3s′ (new; the corollary).** An `integral` answer gives an elementary integral of the
+source. -/
+theorem rischSub_hasElementaryIntegral (prod : SubInput → Option ParamCert) (inp : SubInput)
+    (R : SubRealization inp C L) {c : ParamCert} {hc : checkParamS inp c = true}
+    {hs : checkSrcS inp c = true} {ic : TowerIntegralCert inp.T (gOfS inp c)}
+    {h : checkTowerIntegral inp.T (gOfS inp c) ic = true}
+    (he : rischSubWith prod inp = .answer c hc hs (.integral ic h)) :
+    HasElementaryIntegral L (R.srcVal inp.src.f) := by
+  have : CharZero L := charZero_of_injective_algebraMap (R := C) (algebraMap C L).injective
+  have hs := rischSub_sound prod inp R
+  rw [he] at hs
+  change R.srcVal inp.src.f = certVal C R.ρ ic at hs
+  rw [hs]
+  exact Risch.Hyp.hasElementaryIntegral_of_hasLF (hasLF_certVal R.const R.ρ ic)
+
 
 end Risch.G0.Sub

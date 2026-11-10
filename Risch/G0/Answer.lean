@@ -1,4 +1,5 @@
 import Risch.G0.Realize
+import Risch.Hyp.Split
 
 /-!
 # G0-Q: the answer (ADR 0009, stage S4)
@@ -187,6 +188,47 @@ theorem rischG0_refused_iff (prod : G0Input → Option ParamCert) (inp : G0Input
   · rename_i c hp
     split_ifs with hc hs <;> simp_all
 
+set_option linter.unusedSectionVars false
+/-- The integral certificate's identity in a realization (G3's `integral` case, amended). -/
+lemma integral_identity {inp : G0Input} {c : ParamCert} (hc : checkParam inp c = true)
+    (hs : checkSrc inp c = true) (R : OrigRealization inp C L)
+    (ic : TowerIntegralCert inp.T (gOf inp c)) (h : checkTowerIntegral inp.T (gOf inp c) ic = true) :
+    R.srcVal inp.src.f = certVal C R.ρ ic := by
+  classical
+  have : CharZero L := charZero_of_injective_algebraMap (R := C) (algebraMap C L).injective
+  have : CharZero (Scaled L (R.w c)) := (Scaled.ringEquiv (R.w c)).toRingHom.charZero
+  have key := checkTowerIntegral_sound_gen inp.T ic h (R.toRealization hc hs).ρ
+    (R.toRealization hc hs).deriv (R.toRealization hc hs).const (C := C)
+  rw [toRealization_gOf] at key
+  have hw := R.w_ne_zero hc
+  have hpoly : ∀ (p : Polynomial (Lvl inp.m)) (a : L),
+      (p.map (R.toRealization hc hs).ρ).eval (Scaled.of a : Scaled L (R.w c)) =
+        Scaled.of ((p.map R.ρ).eval a) := by
+    intro p a
+    show (p.map ((Scaled.toS (R.w c)).comp R.ρ)).eval (Scaled.toS (R.w c) a) = _
+    rw [← Polynomial.map_map, Polynomial.eval_map, Polynomial.eval₂_at_apply]
+    rfl
+  have hls : ∀ l : List (Scaled L (R.w c)), l.sum.val = (l.map Scaled.val).sum := fun l =>
+    map_list_sum (Scaled.ringEquiv (R.w c)) l
+  have hfs : ∀ (s : Finset C) (f : C → Scaled L (R.w c)), (∑ a ∈ s, f a).val = ∑ a ∈ s, (f a).val :=
+    fun s f => map_sum (Scaled.ringEquiv (R.w c)) f s
+  have hm : ∀ a b : Scaled L (R.w c), (a * b).val = a.val * b.val := fun _ _ => rfl
+  have hq : ∀ q : ℚ, ((q : Scaled L (R.w c))).val = (q : L) := fun q =>
+    map_ratCast (Scaled.ringEquiv (R.w c)) q
+  have h3 : ∀ a : L, (Differential.logDeriv (Scaled.of a : Scaled L (R.w c))).val =
+      R.w c * Differential.logDeriv a := fun a => by rw [Scaled.logDeriv_of]
+  have h4 : ∀ α : C, (algebraMap C (Scaled L (R.w c)) α) = Scaled.of (algebraMap C L α) :=
+    fun _ => rfl
+  have e := congrArg Scaled.val key
+  simp only [toRealization_ρ, Scaled.val_add, Scaled.val_deriv, hls, hfs, List.map_map,
+    Function.comp_def, hm, hq, h3, h4, hpoly] at e
+  apply mul_left_cancel₀ hw
+  rw [e, certVal]
+  simp only [mul_add, ← List.sum_map_mul_left, Finset.mul_sum]
+  congr 2
+  · congr 1; exact List.map_congr_left fun cu _ => by ring
+  · congr 1; funext rs; exact Finset.sum_congr rfl fun α _ => by ring
+
 set_option linter.unusedSectionVars false in
 /-- **G3** (ADR 0009, signed off; soundness), for every producer. -/
 theorem rischG0_sound (prod : G0Input → Option ParamCert) (inp : G0Input)
@@ -201,7 +243,7 @@ theorem rischG0_sound (prod : G0Input → Option ParamCert) (inp : G0Input)
       show G0Result.Holds R (.answer c hc hs (risch inp.T (gOf inp c)))
       revert hsound
       cases risch inp.T (gOf inp c) with
-      | integral _ _ => exact fun h => hiff.1.2 h
+      | integral ic h => exact fun _ => integral_identity hc hs R ic h
       | notElementary => exact fun h h' => h (hiff.2.1 h')
       | invalidTower _ => exact fun h => h
       | unknown _ => exact fun _ => trivial
@@ -230,5 +272,52 @@ theorem rischG0_ne_internal (prod : G0Input → Option ParamCert) (inp : G0Input
   subst hr
   exact ⟨(risch_ne_internal _ _).1, (risch_ne_internal _ _).2,
     fun hT q => risch_ne_unknown_of_logTower _ hT _ q⟩
+
+/-- A list sum of Liouville forms is one. -/
+lemma hasLF_list_sum' {L : Type u} [Field L] [Differential L] {α : Type*} (l : List α) (f : α → L)
+    (h : ∀ a ∈ l, Risch.Hyp.HasLF L (f a)) : Risch.Hyp.HasLF L (l.map f).sum := by
+  induction l with
+  | nil => exact ⟨Empty, inferInstance, Empty.elim, fun i => i.elim, Empty.elim, 0, by simp⟩
+  | cons a l ih =>
+    simp only [List.map_cons, List.sum_cons]
+    exact Risch.Hyp.HasLF.add (h a (by simp)) (ih fun b hb => h b (by simp [hb]))
+
+/-- A single log term `k·logDeriv u` with `k′ = 0` is a Liouville form. -/
+lemma hasLF_log {L : Type u} [Field L] [Differential L] {k : L} (hk : k′ = 0) (u : L) :
+    Risch.Hyp.HasLF L (k * Differential.logDeriv u) :=
+  ⟨Unit, inferInstance, fun _ => k, fun _ => hk, fun _ => u, 0, by simp⟩
+
+/-- The certificate's value is a Liouville form (rationals and `C` are constants). -/
+lemma hasLF_certVal {n : ℕ} {T : Tower n} {g : Lvl n} [CharZero L]
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (ψ : Lvl n →+* L) (ic : TowerIntegralCert T g) :
+    Risch.Hyp.HasLF L (certVal C ψ ic) := by
+  classical
+  unfold certVal
+  have hv : Risch.Hyp.HasLF L (ψ ic.v)′ :=
+    ⟨Empty, inferInstance, Empty.elim, fun i => i.elim, Empty.elim, ψ ic.v, by simp⟩
+  refine Risch.Hyp.HasLF.add (Risch.Hyp.HasLF.add hv (hasLF_list_sum' _ _ fun cu _ =>
+      hasLF_log (Risch.G0.derivation_ratCast _ _) _)) (hasLF_list_sum' _ _ fun rs _ => ?_)
+  induction ((CompPoly.CPolynomial.toPoly rs.R).map (algebraMap ℚ C)).roots.toFinset
+    using Finset.induction_on with
+  | empty => exact ⟨Empty, inferInstance, Empty.elim, fun i => i.elim, Empty.elim, 0, by simp⟩
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    exact Risch.Hyp.HasLF.add (hasLF_log (hconst a) _) ih
+
+/-- **G3′ (new; the corollary).** An `integral` answer gives an elementary integral of the source
+(G3, `hasElementaryIntegral_of_liouville`: `ρ`'s rationals and `C`'s roots are constants). -/
+theorem rischG0_hasElementaryIntegral (prod : G0Input → Option ParamCert) (inp : G0Input)
+    (R : OrigRealization inp C L) {c : ParamCert} {hc : checkParam inp c = true}
+    {hs : checkSrc inp c = true} {ic : TowerIntegralCert inp.T (gOf inp c)}
+    {h : checkTowerIntegral inp.T (gOf inp c) ic = true}
+    (he : rischG0With prod inp = .answer c hc hs (.integral ic h)) :
+    HasElementaryIntegral L (R.srcVal inp.src.f) := by
+  have : CharZero L := charZero_of_injective_algebraMap (R := C) (algebraMap C L).injective
+  have hs := rischG0_sound prod inp R
+  rw [he] at hs
+  change R.srcVal inp.src.f = certVal C R.ρ ic at hs
+  rw [hs]
+  exact Risch.Hyp.hasElementaryIntegral_of_hasLF (hasLF_certVal R.const R.ρ ic)
+
 
 end Risch.G0

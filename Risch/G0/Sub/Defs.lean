@@ -198,7 +198,7 @@ def SubRealization.w {inp : SubInput} (R : SubRealization inp C L) (c : ParamCer
 
 /-- **E6.** What an answer means: about the **source** integrand, in `x`, `θ₀` and `y`. -/
 def SubResult.Holds {inp : SubInput} (R : SubRealization inp C L) : SubResult inp → Prop
-  | .answer _ _ _ (.integral _ _) => HasElementaryIntegral L (R.srcVal inp.src.f)
+  | .answer _ _ _ (.integral ic _) => R.srcVal inp.src.f = certVal C R.ρ ic
   | .answer _ _ _ .notElementary => ¬ HasElementaryIntegralAnyConstants L (R.srcVal inp.src.f)
   | .answer _ _ _ (.invalidTower _) => ¬ IsRegularTower inp.T
   | .answer _ _ _ (.unknown _) => True
