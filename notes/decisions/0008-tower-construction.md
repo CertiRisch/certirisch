@@ -666,6 +666,15 @@ and `R-exp-1142` 10.4 s (checker 83–86 ms), `R-exp-1234` and `R-exp-1239` 7.0 
 S5 had 31 such entries. The accepted entries' total time is 7.0 min (21.0 min recorded on SymPy's
 towers before the D3 amendment). Peak memory at most 81 MB per entry.
 
+**The general-power sugar: a deliberate extension beyond the scoping note (lead, 2026-11-10).**
+The scoping note (§3.1) lists rational powers `aᶜ ↦ exp(c·log a)` only. S6's parser, like the
+prototype whose expressions the cost runs used, also rewrites a power with a **non-numeric
+exponent**, `aᵇ ↦ exp(b·log a)` (`Sugar.powE`; e.g. `2ˣ ↦ exp(x·log 2)`, `x^{log x}`), with the
+same **positivity obligation `a > 0`** (listed in the parser's output; in the exp/log meaning,
+`logArg a`, which `Expr.conditions` lists as well). The sugar is untrusted: every statement is
+about the desugared expression. For a constant base the builder then reports the constant (e.g.
+`log 2`, a `logConst` report), never a wrong answer.
+
 **Stop triggers** (the note's, with T1 sharpened and T7 new):
 - **T0.** No Lean code in the library before the S0 sign-off.
 - **T1, the embedding timebox** (above).

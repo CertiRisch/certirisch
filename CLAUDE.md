@@ -163,8 +163,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     - Load-sensitive scripts take the same lock, so they wait for a running
       gate instead of competing with it, and a gate waits for them:
       `run_tests.py`, `fullsuite.sh`, `array_timing.py`, `run_corpus.py`,
-      `run_expcorpus.py`, `many_logs.py` (`proclimit.gate_lock`; lead,
-      2026-11-08). Run any other timing or profiling measurement under
+      `run_expcorpus.py`, `run_expr_corpus.py`, `many_logs.py`
+      (`proclimit.gate_lock`; lead, 2026-11-08; `run_expr_corpus.py`
+      added 2026-11-10). Run any other timing or profiling measurement under
       `flock ~/scratch/ci-local/lock <command>`.
     - Anything run under the gate lock has a time limit **inside** the
       flock (`flock ~/scratch/ci-local/lock timeout 900 <command>`), so a
