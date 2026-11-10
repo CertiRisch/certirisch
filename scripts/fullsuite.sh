@@ -74,6 +74,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "report extraction selftest" 1 python3 scripts/test_extract_subagent_report.py
     step "adr6 statements negative control" 1 python3 scripts/test_adr6_statements.py
     step "adr7 statements negative control" 1 python3 scripts/test_adr7_statements.py
+    step "g0k statements negative control" 1 python3 scripts/test_g0k_statements.py
     step proclimit 1 python3 scripts/test_proclimit.py
     step "test runner selftest" 1 python3 scripts/test_run_tests.py
     step "gate lock selftest" 1 python3 scripts/test_gate_lock.py
