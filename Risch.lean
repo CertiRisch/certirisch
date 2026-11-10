@@ -163,6 +163,7 @@ import Risch.QLog.Residue
 import Risch.QLog.B1
 import Risch.QLog.Stages
 import Risch.QLog.Headline
+import Risch.Structure.CC.Bridge
 import Risch.Structure.CC.Step
 import Risch.Structure.Statements
 import Risch.Structure.Switch
