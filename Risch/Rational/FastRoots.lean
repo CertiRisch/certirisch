@@ -1,32 +1,28 @@
 import Risch.Rational.RationalRoots
 
 /-!
-# A fast rational-root finder (task 8b, cheap version)
+# Fast rational roots: the complete method (ADR 0007, option 2)
 
-`Poly.fastRationalRoots R` lists rational roots of `R ∈ ℚ[z]` by a `p`-adic
-method:
-1. `F` = the primitive integer polynomial of the squarefree part of `R`
-   (`sqfPart`, `contentScale`);
-2. a small prime `p` not dividing `lc(F)` at which every root of `F` mod `p`
-   is simple, and those roots by brute force;
-3. Newton (Hensel) lifting of each root to a modulus `m > 2·N·Dₙ`
-   (`N` = the largest coefficient of `F`, `Dₙ = |lc F|`), and rational
-   reconstruction `a/b` with `|a| ≤ N`, `0 < b ≤ Dₙ`;
-4. only candidates with `R(a/b) = 0` (exact evaluation) are kept,
-   without duplicates.
+`Poly.fastRationalRoots R` is `O2.roots R` (signed off 2026-11-08; `v1.1`). It lists the rational
+roots of `R ∈ ℚ[z]`:
+1. `F` = the primitive integer polynomial of the squarefree part of `R` (`primIntCoeffs`); the
+   root `0` is split off (`stripZ`), leaving `F₁` with `F₁(0) ≠ 0`;
+2. the monic transform `G(y) = ℓ^(d−1)·F₁(y/ℓ)`, `ℓ = lc F₁` (`monicT`), whose rational roots
+   are integers;
+3. an integer Bézout witness `u·G + v·G′ = D`, checked by multiplication (`bezoutZ`), and a prime
+   `p ∤ D` (`goodPrime`), so every root of `G` mod `p` is simple;
+4. Newton (Hensel) lifting of each root mod `p` past `2·|G(0)|` (`henselLift`), and the
+   symmetric residue (`symRes`), divided by `ℓ`;
+5. only candidates with `R(r) = 0` (exact evaluation) are kept, without duplicates.
 
-The method is **unverified**: nothing is proved about which roots it finds.
-Only two facts are proved and used: every listed number is a root
-(`mem_fastRationalRoots`), and there are no duplicates
-(`nodup_fastRationalRoots`). The integrator uses the result only to deflate
-`R`; when a nonconstant factor remains, it falls back to the proved-complete
-search `rationalRoots` on that factor (`integrateRational`), and every
-`integral` answer is still checked by `checkIntegral`.
+If the Bézout check fails, the body falls back to the complete divisor search `rationalRoots`.
 
-Every rational root `a/b` (lowest terms) of the primitive `F` has `a ∣ F₀`,
-`b ∣ lc(F)`, so the reconstruction bounds hold, and a simple root mod `p`
-lifts uniquely; this is why the method finds all rational roots when a
-suitable prime exists, but that argument is not formalized.
+**Proved:** every listed number is a root (`mem_fastRationalRoots`), there are no duplicates
+(`nodup_fastRationalRoots`), and the list is **complete**: every rational root of a nonzero `R`
+is listed (`mem_fastRationalRoots_of_eval_eq_zero`, `Risch/Rational/HenselRoots.lean`).
+
+The earlier `p`-adic finder's helpers (`candidatesModP`, `ratRecon`; task 8b, cheap version)
+are kept, with their tests in `Test/FastRoots.lean`, but `fastRationalRoots` no longer uses them.
 -/
 
 namespace Risch.Poly
