@@ -14,7 +14,8 @@
 
 **Title:** `risch_integrate` wrongly returns `NonElementaryIntegral` for `sinh(x)*log(cosh(x))` (written with `exp`): `prde_cancel_liouvillian` computes `Dt/t` one level too low
 
-**SymPy version:** master at `be1150c9cdee9282ba0e0e1bc58d850127504e75` (2026-11-09). 1.14.0 gives
+**SymPy version:** master at `6f70679a48996f0bfe872b504e2d1345e3e3e73b` (2026-11-10); first
+checked on master at `be1150c9cdee9282ba0e0e1bc58d850127504e75` (2026-11-09). 1.14.0 gives
 the same wrong answer, but there it fails earlier, in `parametric_log_deriv_heu` (the defect fixed
 by 5418d73).
 
