@@ -22,6 +22,9 @@ change in this ADR; the build starts with S1.
 - **Build order (lead, 2026-11-09):** S1 and S2 approved. Continue through S2b, S4, S3 and S5 in
   that order without stopping between stages, each merged through the gate; report at the end, at
   any stop trigger, or at any timebox.
+- **Follow-up (lead, 2026-11-10): `integral`'s meaning at `m = 0` is vacuous** (every element of
+  `C(s)` has an elementary integral). Proposed: the certificate's identity, read through the
+  realization. Recorded as ADR 0010's F3 (which covers this ADR) and ADR 0012's F1; not changed.
 
 ## Build log
 

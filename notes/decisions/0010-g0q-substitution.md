@@ -159,6 +159,14 @@ in well inside its timebox (2, 3, 2, 2 and 2 days) and its line estimate.
   radicands (rule 1). Lean: `Test/G0RubiAlg1–10.lean` (about 120 guards each; 4.8–48.3 s,
   at most 3.52 GB per file). Results: `corpus/G0Q_RUBIALG_RESULTS.md`,
   `corpus/g0q_rubialg_results.json`.
+- **F3, `integral`'s meaning at height 0 (recorded 2026-11-10, the lead, from the review of ADR
+  0012 draft v1, finding H-1; covers ADR 0009 as well).** `SubResult.Holds` (and ADR 0009's
+  `G0Result.Holds`) define `.integral ⇒ HasElementaryIntegral L (R.srcVal inp.src.f)`. Where the
+  realization field is `C(s)` with `s′ ∈ C(s)` (ADR 0009 at `m = 0`), every element has an
+  elementary integral, so that meaning holds whatever the run checked. Proposed: strengthen it to
+  the certificate's identity read through the realization, with `HasElementaryIntegral` as a
+  corollary, as ADR 0012 draft v2 does (its E9, "Follow-ups" F1). Not yet checked: which of this
+  ADR's inputs reach such a field. Changing a signed-off meaning needs the lead's sign-off.
 
 ## Context
 
