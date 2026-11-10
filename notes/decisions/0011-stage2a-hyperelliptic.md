@@ -547,6 +547,10 @@ identity.
   producer's computed certificates instead of the hand-written ones. All 9 give the expected
   answers (2.1 s, 3.38 GB).
 
+- **The front end's tests run by hand before any front-end merge**
+  (`scripts/test_hyp_frontend.py`), as recorded in ADR 0009 (lead, 2026-11-10). They are not
+  part of the gate.
+
 **Lemma map:** rows RISCH-113 to RISCH-116 (Stichtenoth Prop 4.2.7 and Def 4.2.8, pp.166–167;
 Trager pp.54–55 with p.49).
 
