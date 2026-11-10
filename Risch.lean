@@ -288,6 +288,7 @@ import Risch.Route.NoFlip
 import Risch.Sqrt.Defs
 import Risch.Sqrt.Indep
 import Risch.Sqrt.Source
+import Risch.Sqrt.Comp
 
 /-!
 # Risch: a verified integration procedure
