@@ -3,7 +3,7 @@
 `Test/Adr7Statements.lean` copies ADR 0007's signed-off statements (stage P1: S1–S7's ported part
 and R2; stages P2, P3: H-B1–H-B13 and the helpers, on the library's `risch` since the switch;
 stage P4: R1a–R1g and R1, Appendix G; option 2: O2-S1, O2-S2, O2-K, O2-C, O2-1–O2-5; Conjecture K1: K1-D1, K1-D2, the sanity tests,
-K1-L1–L7, K1-S1–S6, K1-S, K3-LD) verbatim and proves each by the repository lemma of the
+K1-L1–L7, K1-S1–S6, K1-S, K3-LD; K1-B, K1-H and K1-B2's stages; CC_9_3_1: CC-1, CC-B, CC) verbatim and proves each by the repository lemma of the
 same name, plus a `type_of% … = type_of% … := rfl` comparison and `#same_binders` (binder count,
 kinds and names).
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
@@ -210,6 +210,26 @@ PERTURB = [
      "    ∃ (c : k) (hs : List (ℚ × k)), (∀ p ∈ hs, p.2 ≠ 0) ∧\n      α = c′ + (hs.map fun p => (p.1 : k) * (p.2′ / p.2)).sum := Iff.rfl",
      "    ∃ (c : k) (hs : List (ℤ × k)), (∀ p ∈ hs, p.2 ≠ 0) ∧\n      α = c′ + (hs.map fun p => (p.1 : k) * (p.2′ / p.2)).sum := Iff.rfl",
      "a different definition; Iff.rfl fails (an `example`, so the error is attributed to the theorem before it)"),
+    ('CC-1 (log) with the dropped hγc restored',
+     'theorem cc_step_log {a : K} (hnc : ModelNoNewConstants (C a)) {s : ℕ} (γ : Fin s → K)\n    (hγ : LinearIndependent ℚ γ)',
+     'theorem cc_step_log {a : K} (hnc : ModelNoNewConstants (C a)) {s : ℕ} (γ : Fin s → K)\n    (hγc : ∀ k, (γ k)′ = 0) (hγ : LinearIndependent ℚ γ)',
+     'weaker statement; the proof still compiles; rfl catches it, and #same_binders too'),
+    ('CC without htr',
+     '    (htr : ∀ i, Transcendental (below (C := C) x θ i) (θ i))\n    (hgen : IntermediateField.adjoin C (insert x (Set.range θ)) = ⊤)\n    {s : ℕ} (γ : Fin s → C) (hγ : LinearIndependent ℚ γ) (U : Fin s → L) (hU : ∀ k, U k ≠ 0)\n    (v : L) (hv : v′ = ∑ k, algebraMap C L (γ k) * Differential.logDeriv (U k)) :\n    ∃ (r : Fin s → Fin n → ℚ) (c : C),\n      (∀ k, Differential.logDeriv (U k) =\n        ∑ i, ((r k i : ℚ) : L) * (if exp i then (a i)′ else Differential.logDeriv (a i))) ∧\n      v = ∑ k, algebraMap C L (γ k) *\n          ∑ i, ((r k i : ℚ) : L) * (if exp i then a i else θ i) + algebraMap C L c :=\n  (_root_.Risch.CC.cc_tower hconst hC x hx hxtr θ a exp ha hstep htr hgen γ hγ U hU v hv)',
+     '    (hgen : IntermediateField.adjoin C (insert x (Set.range θ)) = ⊤)\n    {s : ℕ} (γ : Fin s → C) (hγ : LinearIndependent ℚ γ) (U : Fin s → L) (hU : ∀ k, U k ≠ 0)\n    (v : L) (hv : v′ = ∑ k, algebraMap C L (γ k) * Differential.logDeriv (U k)) :\n    ∃ (r : Fin s → Fin n → ℚ) (c : C),\n      (∀ k, Differential.logDeriv (U k) =\n        ∑ i, ((r k i : ℚ) : L) * (if exp i then (a i)′ else Differential.logDeriv (a i))) ∧\n      v = ∑ k, algebraMap C L (γ k) *\n          ∑ i, ((r k i : ℚ) : L) * (if exp i then a i else θ i) + algebraMap C L c :=\n  (_root_.Risch.CC.cc_tower hconst hC x hx hxtr θ a exp ha hstep sorry hgen γ hγ U hU v hv)',
+     'weaker statement; the proof still compiles; rfl catches it, and #same_binders too'),
+    ('forgery: CC concluding only about v, proved from cc_tower',
+     '    (htr : ∀ i, Transcendental (below (C := C) x θ i) (θ i))\n    (hgen : IntermediateField.adjoin C (insert x (Set.range θ)) = ⊤)\n    {s : ℕ} (γ : Fin s → C) (hγ : LinearIndependent ℚ γ) (U : Fin s → L) (hU : ∀ k, U k ≠ 0)\n    (v : L) (hv : v′ = ∑ k, algebraMap C L (γ k) * Differential.logDeriv (U k)) :\n    ∃ (r : Fin s → Fin n → ℚ) (c : C),\n      (∀ k, Differential.logDeriv (U k) =\n        ∑ i, ((r k i : ℚ) : L) * (if exp i then (a i)′ else Differential.logDeriv (a i))) ∧\n      v = ∑ k, algebraMap C L (γ k) *\n          ∑ i, ((r k i : ℚ) : L) * (if exp i then a i else θ i) + algebraMap C L c :=\n  (_root_.Risch.CC.cc_tower hconst hC x hx hxtr θ a exp ha hstep htr hgen γ hγ U hU v hv)',
+     '    (htr : ∀ i, Transcendental (below (C := C) x θ i) (θ i))\n    (hgen : IntermediateField.adjoin C (insert x (Set.range θ)) = ⊤)\n    {s : ℕ} (γ : Fin s → C) (hγ : LinearIndependent ℚ γ) (U : Fin s → L) (hU : ∀ k, U k ≠ 0)\n    (v : L) (hv : v′ = ∑ k, algebraMap C L (γ k) * Differential.logDeriv (U k)) :\n    ∃ (r : Fin s → Fin n → ℚ) (c : C),\n      v = ∑ k, algebraMap C L (γ k) *\n          ∑ i, ((r k i : ℚ) : L) * (if exp i then a i else θ i) + algebraMap C L c :=\n  let ⟨r, c, _, h⟩ := _root_.Risch.CC.cc_tower hconst hC x hx hxtr θ a exp ha hstep htr hgen γ hγ U hU v hv\n  ⟨r, c, h⟩',
+     'a weaker true theorem; the proof compiles (no sorry); only rfl catches it (#same_binders passes)'),
+    ("binder kind: CC-B's γ implicit",
+     'theorem cc_base {F : Type*} [Field F] [CharZero F] {s : ℕ} (γ : Fin s → F)',
+     'theorem cc_base {F : Type*} [Field F] [CharZero F] {s : ℕ} {γ : Fin s → F}',
+     'only #same_binders catches it (rfl ignores binder kinds)'),
+    ("CC's below with ≤",
+     "θ '' {j | j < i})) :=\n  rfl",
+     "θ '' {j | j ≤ i})) :=\n  rfl",
+     'a different definition; rfl fails (an `example`, so the error is attributed to the theorem before it)'),
     ("binder kind: K1 qlog_logDeriv's h implicit",
      "theorem qlog_logDeriv {k : Type*} [Field k] [Differential k] (q : ℚ) (h : k) (hh : h ≠ 0) :",
      "theorem qlog_logDeriv {k : Type*} [Field k] [Differential k] (q : ℚ) {h : k} (hh : h ≠ 0) :",
@@ -278,6 +298,11 @@ EXPECT = {
     "forgery: K1-S5 concluding about logDeriv, proved by runUW_qlog_logDeriv": {"rfl"},
     "K1-L3 for questions at every level (q.j = n dropped)": {"rfl", "binders"},
     "K1-D1 with integer coefficients": {"decl"},
+    "CC-1 (log) with the dropped hγc restored": {"rfl", "binders"},
+    "CC without htr": {"rfl", "binders"},
+    "forgery: CC concluding only about v, proved from cc_tower": {"rfl"},
+    "binder kind: CC-B's γ implicit": {"binders"},
+    "CC's below with ≤": {"decl"},
     "binder kind: K1 qlog_logDeriv's h implicit": {"binders"},
     "K1-L4 without hf": {"rfl", "binders"},
     "binder kind: K1-L5's nS implicit": {"binders"},
