@@ -1,8 +1,10 @@
 # ADR 0013: stage 2b-1, log-part certificates over `ℚ` on `y² = P`
 
 Status: **draft v2 (2026-11-10), after the independent review
-(`notes/reviews/2026-11-10-adr13.md`), for a short targeted re-review of the new answer
-(`notElementaryLog`) before sign-off. Not signed off; no library code.**
+(`notes/reviews/2026-11-10-adr13.md`), amended for the lead's answer to question 4 (both answers'
+meanings read their certificates), for a short targeted re-review of the new answer
+(`notElementaryLog`) and the changed meaning of `integralLog` before sign-off. Not signed off; no
+library code.**
 Follows `notes/research/v2-stage2b-scope.md` (cited **2b-note**) and the lead's decisions on it
 (2026-11-10):
 1. 2b-1 first, the Pell cases included if they fit;
@@ -21,6 +23,10 @@ Follows `notes/research/v2-stage2b-scope.md` (cited **2b-note**) and the lead's 
 - **R3:** the review's 17 probes in Appendix B (and S1's tests); the review's mutants R1, R2, R4
   and R8 in the mutation table; 7 mutants of the new code (N1–N7).
 - **R4:** decision 6 reworded; T4 lists its checks.
+- **Question 4 (lead, after v2):** `integralLog`'s meaning is now G1's identity on the source,
+  the certificate's antiderivative read through the realization (F5, **G9**), with
+  `HasElementaryIntegral` as the corollary (G2, **G10**), as ADR 0012's E9. A follow-up records
+  the same change for ADR 0011's `integral` ("Follow-ups").
 - **R5, R6:** the Pell wording (one step is a property of these entries); the failure-site row
   "a refusal reported for the wrong reason"; the Summary says which refusals the log certificate is
   tried on. The multi-step Pell probe (q6) is kept, and the prototype's self-test has it too.
@@ -134,12 +140,16 @@ Everything marked *our reading* is this session's interpretation, not a statemen
    it (T4). `c : K` (log coefficients in a number field) is a later ADR's definition change, with
    its own sign-off: it needs `HypInput` over `LvlK K 0`, realizations with an embedding of `K`,
    and a lemma that `c ∈ K` is a constant in `L` (`derivation_ratCast` no longer suffices).
-7. **`notElementaryLog`** (v2, R1). The answer carries both certificates, `c` (the log part) and
-   `c₂` (stage 2a's, on the remainder), and its meaning (F5) reads both through the realization:
-   the decomposition of the source, the remainder's Hermite split, the remainder's
-   non-elementarity, and the source's. This follows ADR 0012 review H-1: each conjunct is tied to
-   stored data, so a run that skips a check makes the statement false, not only a guard.
-   `integralLog` is tried first; by G8 the two never both pass.
+7. **Meanings read the certificates** (v2: R1 and question 4; ADR 0012 review H-1 and its E9).
+   - `integralLog c`: the source is `ev A + (ev w·y)′ + logVal`, the certificate's antiderivative
+     of the odd part differentiated in the realization (G9). `HasElementaryIntegral L srcVal` is a
+     corollary (G2; G10 for the run), through H4 for the even part.
+   - `notElementaryLog c c₂` carries both certificates, `c` (the log part) and `c₂` (stage 2a's,
+     on the remainder): the decomposition of the source, the remainder's Hermite split, the
+     remainder's non-elementarity, and the source's (G7).
+
+   Each conjunct is tied to stored data, so a run that skips a check makes the statement false,
+   not only a guard. `integralLog` is tried first; by G8 the two never both pass.
 
 ## Definitions for sign-off (Lean text: Appendix A)
 
@@ -149,7 +159,7 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 | F2 | `logOdd`, `checkLog` | the odd part of a paired log, divided by `y`; the identity `B = w′ + w·P′/(2P) + Σ c·logOdd` | the checker |
 | F3 | `HypLogRefuse`, `HypBResult` | the answer: stage 2a's, `integralLog`, `notElementaryLog` (v2), or `refused` with both reasons | the answer type of a headline |
 | F4 | `rischHypB` | stage 2a, then the log certificate on its refusals: the identity, else stage 2a's producer on the remainder | the headlines are about it |
-| F5 | `HypLogCert.logVal`, `HypBResult.Holds` | the log part's value in a realization; stage 2a's meaning; `integralLog` ⇒ `HasElementaryIntegral L srcVal`; `notElementaryLog` ⇒ the four conjuncts (decision 7); refusals claim nothing | the meaning of answers |
+| F5 | `HypLogCert.logVal`, `HypBResult.Holds` | the log part's value in a realization; stage 2a's meaning; `integralLog` ⇒ `srcVal = ev A + (ev w·y)′ + logVal` (question 4); `notElementaryLog` ⇒ the four conjuncts (decision 7); refusals claim nothing | the meaning of answers |
 | F6 | `remInput`, `checkRem` (v2) | the remainder as a stage-2a problem (same `P`, `src`, `A`; `B` minus the certified parts); stage 2a's checks on it, without the source check | the checker; a computed sub-problem (rule 9c) |
 
 **Sanity tests** (Appendix B, 63 `#guard`s, all pass):
@@ -171,6 +181,8 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 | G6 | `checkLog_consistent` | a checked log certificate and a fully checked stage-2a inconsistency vector never coexist |
 | G7 | `checkRem_sound` (v2) | a checked curve, source and remainder refutation give `notElementaryLog`'s four conjuncts |
 | G8 | `checkRem_consistent` (v2) | a checked `notElementaryLog` pair never coexists with a checked log certificate or a fully checked stage-2a solution |
+| G9 | `checkLog_srcVal` (v2, question 4) | a checked curve, source and identity give `srcVal = ev A + (ev w·y)′ + logVal` in every realization: `integralLog`'s meaning |
+| G10 | `rischHypB_integralLog_elementary` (v2, question 4) | an `integralLog` answer gives `HasElementaryIntegral L srcVal` (the corollary, for the run) |
 
 Non-vacuity is ADR 0011's H10 (the same realizations).
 
@@ -186,8 +198,11 @@ Non-vacuity is ADR 0011's H10 (the same realizations).
   `derivation_ratCast`), logs `u` and `σu` (coefficients `c` and `−c`), and `v = ev w·y`.
   `hasElementaryIntegral_of_liouville` gives `HasElementaryIntegral L (ev B·y)`. H4 (with the
   curve check) adds `ev A`, and `srcVal_eq` (ADR 0011 S4, from `checkSrcH`) rewrites the source.
-- **G3** (S2). Cases on the answer: `stage2a r` is H8; `integralLog` is G2; `notElementaryLog` is
+- **G3** (S2). Cases on the answer: `stage2a r` is H8; `integralLog` is G9; `notElementaryLog` is
   G7; refusals are `True`.
+- **G9** (S1). `srcVal_eq` (`checkCurve`, `checkSrcH`) gives `srcVal = ev A + ev B·y`; G1 rewrites
+  `ev B·y`.
+- **G10** (S2). The answer's proof field `h`, then G2.
 - **G4, G5** (S2): by the definition.
 - **G6** (S2). Take a realization over `AlgebraicClosure ℚ` (H10, with `checkCurve` from either
   certificate: `checkCurve` reads only `P`, `s`, `t`). G2 gives `HasElementaryIntegral` of the
@@ -264,7 +279,7 @@ Untrusted; self-test: 7 honest cases (one a multi-step Pell unit), the 2 special
   - **T0.** No library code before sign-off.
   - **T1 (sign-off areas).** Anything under `Risch/DifferentialAlgebra/`, a `Differential`
     instance, or a change to ADR 0011's E1–E7 or H1–H12: stop and report.
-  - **T2 (a false statement).** If any of G1–G8 turns out false as stated, stop and report the
+  - **T2 (a false statement).** If any of G1–G10 turns out false as stated, stop and report the
     counterexample before changing it.
   - **T3 (rule 14).** Stop on any `integralLog` for an entry whose Rubi answer is a special
     function, any `notElementaryLog` for a Rubi-elementary entry, or any other difference from
@@ -305,6 +320,21 @@ Untrusted; self-test: 7 honest cases (one a multi-step Pell unit), the 2 special
    does not read the certificate, while `notElementaryLog`'s does (decision 7). Should it also state
    G1's identity, `srcVal = ev A + (w·y)′ + logVal` (proposed: no, G1 and G2 already state it; the
    change is one conjunct if you want the two answers alike)?
+
+**The lead's answer to question 4 (2026-11-10):** yes. `integralLog`'s meaning states G1's identity
+(the certificate's antiderivative read through the realization), with `HasElementaryIntegral` as a
+corollary, symmetric with `notElementaryLog` and consistent with ADR 0012's E9 and F3. Done in v2
+(F5, G9, G10, decision 7), before the targeted re-review.
+
+## Follow-ups
+
+- **F1 (ADR 0011; recorded 2026-11-10, lead).** Stage 2a's `integral` should state its
+  antiderivative too: E7's `Holds (.integral c ..)` is `HasElementaryIntegral L srcVal`; the
+  certificate gives the odd part's antiderivative `(h + b)·y` (H8's proof: `ev B·y = ((ev h +
+  ev b)·y)′`), so the meaning would be `srcVal = ev A + ((ev c.h + ev b)·y)′`, with
+  `HasElementaryIntegral` as a corollary. To be done alongside F3 (the lead's words, 2026-11-10), as
+  its own change to a signed-off definition (E7) and statement (H8), with the lead's sign-off; not
+  changed here. Recorded in ADR 0011's "Follow-ups" too.
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v2
 
@@ -358,7 +388,7 @@ only.
 ### 4. No unstated signatures
 
 Every function has a statement: `logOdd`/`checkLog` (G1, G2), `remInput`/`checkRem` (G7),
-`rischHypB` (G3–G5), `HypBResult.Holds` and `logVal` (G3, G1, G7), and the pairings with stage 2a
+`rischHypB` (G3–G5, G10), `HypBResult.Holds` and `logVal` (G3, G1, G7, G9), and the pairings with stage 2a
 (G6, G8). `toCert` is used only through `checkCurve` (G2, G6, G7).
 
 ### 5. Path coverage
@@ -395,7 +425,8 @@ as in ADR 0011's Appendix B; the review's probes are its own. S3 re-runs both pa
 | `y′` wrong in a realization | the identity checks another derivation | `HypRealization.deriv`, `checkLog_liouville` |
 | a log term with `u = 0` or `σu = 0` | a division by zero hiding a non-identity | `checkLog_liouville` (both sides are `0` when `a = b = 0`; `N(u) ≠ 0` otherwise, H1) |
 | the even part ignored | `integral` for `A + B·y` when only `B·y` was certified | `checkLog_sound` (through `hasElementaryIntegral_odd_iff`) |
-| the stored `B` is not the source | an answer about another integrand | `checkLog_sound` (through `toH_sound`), `checkRem_sound` (conjunct 1), `rischHypB_refused_iff` |
+| the stored `B` is not the source | an answer about another integrand | `checkLog_srcVal`, `checkLog_sound` (through `toH_sound`), `checkRem_sound` (conjunct 1), `rischHypB_refused_iff` |
+| `integralLog`'s meaning not tied to its certificate (a run that skips a check still satisfies the soundness statement) | a vacuous `integral` claim (ADR 0012 review H-1) | `checkLog_srcVal`, `rischHypB_sound` |
 | a non-polynomial or square `P` | `σ` or H4 not available | `checkLog_sound` (its curve hypothesis; `checkCurve_irreducible`) |
 | stage 2a's answers changed | a regression | `rischHypB_stage2a`, `rischHypB_sound` |
 | `integralLog` next to a stage-2a `notElementary` for one input | two answers | `checkLog_consistent` |
@@ -418,7 +449,8 @@ ok   row the algebraic part's derivative wrong (`w′ + w·P′/(2P)`): checkLog
 ok   row `y′` wrong in a realization: HypRealization.deriv, checkLog_liouville
 ok   row a log term with `u = 0` or `σu = 0`: checkLog_liouville
 ok   row the even part ignored: checkLog_sound, hasElementaryIntegral_odd_iff
-ok   row the stored `B` is not the source: checkLog_sound, toH_sound, checkRem_sound, rischHypB_refused_iff
+ok   row the stored `B` is not the source: checkLog_srcVal, checkLog_sound, toH_sound, checkRem_sound, rischHypB_refused_iff
+ok   row `integralLog`'s meaning not tied to its certificate (a run that skips a check still satisfies the soundness statement): checkLog_srcVal, rischHypB_sound
 ok   row a non-polynomial or square `P`: checkLog_sound, checkCurve_irreducible
 ok   row stage 2a's answers changed: rischHypB_stage2a, rischHypB_sound
 ok   row `integralLog` next to a stage-2a `notElementary` for one input: checkLog_consistent
@@ -427,7 +459,7 @@ ok   row the remainder's stage-2a checks skipped or weakened (`isPoly`, `checkIn
 ok   row the remainder's refutation not transferred to the source (the log terms not a Liouville form): checkRem_sound, liouville_anyConstants
 ok   row `notElementaryLog` next to `integralLog` or a stage-2a `integral` for one input: checkRem_consistent
 ok   row a refusal reported for the wrong reason (R6): rischHypB_refused_iff
-failure-site check passed (14 rows, draft /home/claude/scratch/adr13/v2/Draft.lean)
+failure-site check passed (15 rows, draft /home/claude/scratch/adr13/v2/Draft.lean)
 exit=0
 ```
 
@@ -480,8 +512,10 @@ The review's R1, R2, R4 and R8 are killed by its probes (q1, q3, q4) and by the 
 certificates (`b = x + 1`, non-constant). A mutant that tries the remainder before the identity is
 not listed: by G8 the two never both pass, so no input can tell it apart (an equivalent mutant).
 
-**Statement-level controls** (decision 7; *our reading*, from the definitions). Each of these
-mutants makes G7 false, not only a guard: M7 (`checkSrcH` skipped: conjunct 1 fails when the stored
+**Statement-level controls** (decision 7; *our reading*, from the definitions). The mutants that
+weaken the identity (M1–M6, R1, R2, R4, R8) and M7 make G9 false, not only a guard: the run's
+`integralLog` would claim `srcVal = ev A + (w·y)′ + logVal` where it fails. Each of these mutants
+makes G7 false: M7 (`checkSrcH` skipped: conjunct 1 fails when the stored
 `B` is not the source), N4, N5, N7 (conjunct 1: the remainder is not the source minus the certified
 parts), N1, N2, N3, N6 (conjunct 3, hence 4: an elementary remainder can pass).
 
@@ -489,10 +523,10 @@ parts), N1, N2, N3, N6 (conjunct 3, hence 4: an elementary remainder can pass).
 
 - `cat Draft.lean Tests.lean > Check.lean; lake env lean Check.lean` (in a worktree at
   `origin/main` `91f468d`, the Mathlib pin; under `flock ~/scratch/ci-local/lock timeout 900`):
-  0 errors, 8 `sorry` warnings (G1–G8), all 63 guards pass; 3.23 s, 3.38 GB peak (`/usr/bin/time`).
+  0 errors, 10 `sorry` warnings (G1–G10), all 63 guards pass; 3.26 s, 3.38 GB peak (`/usr/bin/time`).
 - `python3 ~/scratch/adr13/v2/mutate.py` (under the lock): 20 of 20 mutants caught (table above).
 - `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site table" --draft
-  ~/scratch/adr13/v2/Draft.lean`: passed, 14 rows; the negative control fails as it should.
+  ~/scratch/adr13/v2/Draft.lean`: passed, 15 rows; the negative control fails as it should.
 - `~/venvs/risch/bin/python -I notes/research/adr13-producer-proto.py --selftest`: 0 failures
   (7 honest, 2 `notElementary`, 1 negative).
 - `… adr13-producer-proto.py --all ~/scratch/adr13/v2/proto_all.json` (8 workers, 240 s per entry):
@@ -508,7 +542,7 @@ import Risch
 /-!
 # ADR 0013 draft v2: stage 2b-1, log-part certificates over `ℚ` on `y² = P`
 
-Definitions F1–F6 for sign-off, and statements G1–G8 as sketches (`sorry`: proofs are stages
+Definitions F1–F6 for sign-off, and statements G1–G10 as sketches (`sorry`: proofs are stages
 S1–S2). Stage 2a (`rischHyp`, ADR 0011) answers integrands whose odd part has no residues and
 refuses the rest. This stage adds answers for odd parts **with residues**, when the residues are
 rational: `integralLog`, and (v2, review R1) `notElementaryLog` when the residue divisor is
@@ -640,9 +674,11 @@ def HypLogCert.logVal {inp : HypInput} (R : HypRealization inp C L) (c : HypLogC
     (Differential.logDeriv (R.ev l.a + R.ev l.b * R.y) -
       Differential.logDeriv (R.ev l.a - R.ev l.b * R.y))).sum
 
-/-- **F5.** What an answer means: stage 2a's meaning for its answers (`HypResult.Holds`); an
-elementary integral of the source for `integralLog`; for `notElementaryLog`, both certificates
-read through the realization (cf. ADR 0012 review H-1):
+/-- **F5.** What an answer means: stage 2a's meaning for its answers (`HypResult.Holds`); for
+`integralLog`, the certificate's antiderivative read through the realization: the source is the
+even part plus `(w·y)′` and the log part (`HasElementaryIntegral` is the corollary G2, G10); for
+`notElementaryLog`, both certificates read through the realization (cf. ADR 0012 review H-1 and
+its E9):
 1. the source is the even part, the remainder, the algebraic part and the log part (`c`);
 2. the remainder is `c₂`'s Hermite part plus `c_r/y` (`c₂`);
 3. `c_r/y` has no elementary integral, with any constants (`c₂`);
@@ -650,7 +686,7 @@ read through the realization (cf. ADR 0012 review H-1):
 Refusals claim nothing. -/
 def HypBResult.Holds {inp : HypInput} (R : HypRealization inp C L) : HypBResult inp → Prop
   | .stage2a r => r.Holds R
-  | .integralLog .. => HasElementaryIntegral L R.srcVal
+  | .integralLog c .. => R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R
   | .notElementaryLog c c₂ .. =>
       R.srcVal = R.ev inp.A + R.ev (remInput inp c).B * R.y + (R.ev c.w * R.y)′ + c.logVal R ∧
       R.ev (remInput inp c).B * R.y =
@@ -676,11 +712,26 @@ theorem checkLog_sound {inp : HypInput} {c : HypLogCert}
     (R : HypRealization inp C L) : HasElementaryIntegral L R.srcVal := by
   sorry
 
+/-- **G9 (`integralLog`'s meaning).** A checked curve, source and identity give the source as the
+even part plus the certificate's antiderivative, differentiated, in every realization. -/
+theorem checkLog_srcVal {inp : HypInput} {c : HypLogCert}
+    (h : checkCurve inp c.toCert && checkSrcH inp && checkLog inp c = true)
+    (R : HypRealization inp C L) :
+    R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R := by
+  sorry
+
 /-- **G3 (soundness).** Every answer of `rischHypB` holds in every realization, for every pair of
 producers. -/
 theorem rischHypB_sound (prodA : HypInput → Option HypCert)
     (prodL : HypInput → Option HypLogCert) (inp : HypInput) (R : HypRealization inp C L) :
     (rischHypB prodA prodL inp).Holds R := by
+  sorry
+
+/-- **G10 (the corollary).** An `integralLog` answer gives an elementary integral of the source. -/
+theorem rischHypB_integralLog_elementary (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (inp : HypInput) (R : HypRealization inp C L)
+    {c : HypLogCert} {h : checkCurve inp c.toCert && checkSrcH inp && checkLog inp c = true}
+    (he : rischHypB prodA prodL inp = .integralLog c h) : HasElementaryIntegral L R.srcVal := by
   sorry
 
 /-- **G4 (stage 2a unchanged).** When stage 2a answers, `rischHypB` returns that answer. -/

@@ -313,6 +313,16 @@ prototype, self-test 8 cases, 0 failures), run 2026-11-09.
    (covering ADR 0009's class).
 4. **Merging:** keep all 40 Rubi files; the branch merges through `gate_merge.sh`.
 
+## Follow-ups
+
+- **F1 (recorded 2026-11-10, lead; from ADR 0013's question 4).** Stage 2a's `integral` should
+  state its antiderivative, as ADR 0013's `integralLog` now does (its F5 and G9) and ADR 0012's E9:
+  E7's `Holds (.integral c ..)` is `HasElementaryIntegral L srcVal`, while the certificate gives
+  the odd part's antiderivative `(h + b)·y` (H8's proof: `ev B·y = ((ev h + ev b)·y)′`). The
+  meaning would be `srcVal = ev A + ((ev c.h + ev b)·y)′`, with `HasElementaryIntegral` as a
+  corollary. To be done alongside F3 (the lead's words), as a change to a signed-off definition
+  (E7) and statement (H8) with its own sign-off. Not done yet.
+
 ## Changes in v2 (the review's R1–R6; `notes/reviews/2026-11-09-adr11.md`)
 
 - **R1:** H7 has the hypothesis `hc : checkCurve inp c = true` (the existing `checkLin`
