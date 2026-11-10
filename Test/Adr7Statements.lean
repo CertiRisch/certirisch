@@ -1045,7 +1045,7 @@ theorem cc_tower {C L : Type*} [Field C] [CharZero C] [Field L] [Differential L]
           ∑ i, ((r k i : ℚ) : L) * (if exp i then a i else θ i) + algebraMap C L c :=
   (_root_.Risch.CC.cc_tower hconst hC x hx hxtr θ a exp ha hstep htr hgen γ hγ U hU v hv)
 
-example : type_of% @cc_tower.{u,v} = type_of% @_root_.Risch.CC.cc_tower.{u,v} := rfl
+example : type_of% @cc_tower.{u, v} = type_of% @_root_.Risch.CC.cc_tower.{u, v} := rfl
 #same_binders cc_tower _root_.Risch.CC.cc_tower
 
 end CC931

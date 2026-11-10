@@ -400,8 +400,8 @@ theorem Lvl.algebraicIndependent_gens : (n : ℕ) → AlgebraicIndependent ℚ (
         Lvl.gens (n + 1) := by
       funext i
       induction i using Fin.lastCases with
-      | last => simp [f, Lvl.gens, Fin.lastCases_last]
-      | cast i => simp [f, Lvl.gens, Fin.lastCases_castSucc]; rfl
+      | last => simp [f, Lvl.gens, LvlK.gens, Fin.lastCases_last]
+      | cast i => simp [f, Lvl.gens, LvlK.gens, Fin.lastCases_castSucc]; rfl
     rw [← heq]
     exact hsum.comp f hf
 

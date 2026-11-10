@@ -13,6 +13,11 @@ import Risch.Build.Embed
 import Risch.Build.Expr
 import Risch.Build.Model
 import Risch.Build.Check
+import Risch.Const.Quadratic
+import Risch.G0K.Defs
+import Risch.G0K.Param
+import Risch.G0K.Answer
+import Risch.G0K.Exists
 import Risch.Build.Builder
 import Risch.Build.Integrate
 import Risch.Build.Rep
@@ -83,6 +88,8 @@ import Risch.Hyp.Field
 import Risch.Hyp.Indep
 import Risch.Hyp.Laurent
 import Risch.Hyp.Liouville
+import Risch.Hyp.LogCert
+import Risch.Hyp.LogSound
 import Risch.Hyp.Places
 import Risch.Hyp.ResInf
 import Risch.Hyp.Sound

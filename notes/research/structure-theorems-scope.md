@@ -294,10 +294,12 @@ lowered figure is the main session's, and it rests on the unverified transfer cl
 - Ax 1971 (motivation only);
 - Risch 1979 (local: `sources/Risch-AlgebraicPropertiesElementary-1979.pdf`; its proof uses
   differential forms on affine models);
-- Rothstein–Caviness 1979 (not local).
+- Rothstein–Caviness 1979 (local since 2026-11-10: `~/sources-local/rothstein-caviness-1979.pdf`,
+  *SIAM J. Comput.* 8(3), pp.357–367; `sources/SOURCES.md`; not read yet).
 
 The agent read neither Rosenlicht 1976 nor Rothstein–Caviness 1979 (*[restored]*; Rosenlicht 1976
-has since been read, 2026-11-06, `rosenlicht-1976-read.md`), and it took
+has since been read, 2026-11-06, `rosenlicht-1976-read.md`; Rothstein–Caviness 1979 is local since
+2026-11-10, not read yet), and it took
 ConstantSystem's page (p.225) from ADR 0005 without rechecking it (*unverified*, *[restored]*).
 
 The Rosenlicht facsimile in Raab–Singer is the 1972 *Monthly* paper (`rosenlicht1972.pdf`), not
@@ -534,7 +536,8 @@ The report, verbatim, with resolutions: `notes/reviews/2026-11-05-structure-desc
   p.122 (`main`, `5fb3ac3`). The review's "Ch. 4–5: + 10" offset is right for Ch. 4 only; Ch. 5 is
   + 9 (erratum in the review note).
 - **Not checked by the reviewer:**
-  - Epstein–Caviness and Rothstein–Caviness are not local; Rosenlicht 1976 was not local then and
+  - Epstein–Caviness is not local; Rothstein–Caviness was not local then and is now (2026-11-10,
+    not read yet); Rosenlicht 1976 was not local then and
     is now (2026-11-06, `rosenlicht-1976-read.md`: its Thm 2, p.490, is the stage statements'
     source with `n = 1`, but it has no descent proof of Thm 9.3.1);
   - no `#check` was run;

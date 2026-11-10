@@ -342,7 +342,7 @@ def error_sites(text, path, out):
         line = lines[n - 1] if 0 < n <= len(lines) else ""
         if line.startswith("example : type_of% @"):
             # the name, without universe arguments (`@risch_sound.{u}`)
-            sites.add(("rfl", re.sub(r"\.\{[^}]*\}$", "", line.split("@", 1)[1].split()[0])))
+            sites.add(("rfl", re.sub(r"\.\{[^}]*\}", "", line.split("@", 1)[1], count=1).split()[0]))
         elif line.startswith("#same_binders "):
             sites.add(("binders", line.split()[1]))
         else:
@@ -379,6 +379,10 @@ def location_selftest():
     uni = "theorem baz : True :=\n  trivial\nexample : type_of% @baz.{u} = type_of% @_root_.baz.{u} := rfl\n"
     if error_sites(uni, f, err(3)) != {("rfl", "baz")}:
         probs.append("an rfl line with universe arguments not attributed to its declaration")
+    uni2 = ("theorem qux : True :=\n  trivial\n"
+            "example : type_of% @qux.{u, v} = type_of% @_root_.qux.{u, v} := rfl\n")
+    if error_sites(uni2, f, err(3)) != {("rfl", "qux")}:
+        probs.append("an rfl line with spaced universe arguments not attributed to its declaration")
     if error_sites(text, f, err(2)) != {("decl", "foo")}:
         probs.append("an error in a proof not attributed to its declaration")
     if error_sites(text, f, err(3) + err(7)) != {("rfl", "foo"), ("rfl", "bar")}:
