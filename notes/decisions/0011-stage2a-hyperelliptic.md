@@ -323,8 +323,8 @@ prototype, self-test 8 cases, 0 failures), run 2026-11-09.
   corollary. To be done alongside ADR 0010's follow-up F3 (covering ADR 0009: strengthening G0/G0.Sub's
   `integral` to the certificate's identity; recorded at `8fa8e7e`, on `main`
   since `88eb056`), as a change to a signed-off definition
-  (E7) and statement (H8) with its own sign-off. Not done yet. **Folded into Amendment F3**
-  (the lead, 2026-11-10; ADR 0010, "Amendment F3", draft v2, for review): E7's `integral` clause,
+  (E7) and statement (H8) with its own sign-off. **Done: folded into Amendment F3**
+  (the lead, 2026-11-10; ADR 0010, "Amendment F3", signed off and built 2026-11-10; v3 adds `inp.src.hasGen = false` to E7's `integral` and `notElementary` clauses): E7's `integral` clause,
   H8's meaning strengthened, `HasElementaryIntegral` as the corollary H8′.
 
 ## Changes in v2 (the review's R1–R6; `notes/reviews/2026-11-09-adr11.md`)

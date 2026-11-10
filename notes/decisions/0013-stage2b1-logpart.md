@@ -242,7 +242,7 @@ Non-vacuity is ADR 0011's H10 (the same realizations).
   `c′ = 0`) gives one of the remainder; then conjunct 2 and `sub_deriv` give one of `c_r/y`,
   contradicting conjunct 3.
 - **G8** (S2). A realization over `AlgebraicClosure ℚ` (H10); G7's conjunct 4 against G2 (for a
-  log certificate) or H8 (for a stage-2a solution).
+  log certificate) or H8′ `rischHyp_hasElementaryIntegral`, or (as built) `stage2a_integral_sound` (for a stage-2a solution; after F3, H8 states the identity, F3 review N-1).
 
 ## Corpus impact
 
