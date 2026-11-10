@@ -23,30 +23,55 @@ Prior formal work this project builds on: Mathlib's differential algebra and its
 for algebraic extensions, CompPoly, and the verified polynomial components (subresultants,
 factorization) in Coq and Isabelle.
 
-What is proved here, about `Risch.risch T f` for a tower `T` of log and exp steps over `ℚ(x)`
-(**constants `ℚ`, base field `ℚ(x)`**), in every realization over an algebraically closed `C` of
-characteristic 0. Each claim is named by its theorem:
-- **A decision procedure on log towers** (`risch_correct_logTower`): realizations exist, every
-  answer holds in every realization, and the answer is never `unknown`.
-- **Sound on exp/log towers, with `unknown` characterized.** Every `integral` and
-  `notElementary` answer is correct (`risch_sound`). An `unknown` cites the questions it left
-  undecided:
-  - if none of them has a solution, `f` is not elementary (`risch_unknown_sound`);
-  - `f` is elementary iff the same run, with those questions answered truthfully, answers
-    `integral` (`risch_unknown_iff`).
+**A verified decision procedure for elementary integration on exp/log towers** (ADR 0007, K1-H,
+2026-11-10). The scope is exact:
+- **constants `ℚ`, base field `ℚ(x)`**;
+- `T` is a tower of log steps (`t′ = u′/u`) and exp steps (`t′ = b′·t`) over `ℚ(x)`, and `f` is an
+  element of it;
+- the answers hold in every realization of `T` over an algebraically closed `C` of
+  characteristic 0;
+- **no algebraic steps.**
 
-  On towers with exponentials this is **not** proved to be a decision procedure: `unknown` is not
-  excluded. No entry of the 173-entry corpus answers it since ADR 0007's D3-branch change (before,
-  one did: `H-unknown-T4`, now `notElementary`), and neither does any of the 18 inputs of
-  `scripts/probe_unknown.py`, which are built to reach B1's root-sum case.
-- **Tower regularity is checked**, not assumed: `risch` answers `invalidTower` exactly on
-  irregular towers (ADR 0006's H2, for the switched `risch` = `rischW`: `rischW_invalidTower_iff`).
+`Risch.risch T f` answers one of three things, and each is proved:
+- **`invalidTower`**, with a witness (a new constant), exactly when `T` is irregular. Regularity
+  is checked, not assumed: `rischW_invalidTower_iff` (ADR 0006's H2; `risch` = `rischW` since the
+  switch).
+- **`integral`**, with a certificate checked inside `risch`, of an elementary integral of `f`
+  (`risch_sound`).
+- **`notElementary`**: `f` has no elementary integral in any elementary extension, even with new
+  constants (`risch_sound`).
+
+It never answers anything else:
+- **never `unknown`**, on any tower (`risch_ne_unknown`);
+- **never `notYetImplemented` or `internalError`** (`risch_ne_internal`).
+
+On a regular tower realizations exist (`risch_correct`; on log towers also
+`risch_correct_logTower`).
+
+`unknown` remains in the answer type. `risch_unknown_sound` and `risch_unknown_iff`, which say
+what a cited `unknown` would mean, now hold vacuously for `risch`.
+
+- **From expressions** (ADR 0008): `Risch.Build.integrateExpr` takes an exp/log expression in `x`,
+  builds and checks the tower itself, and runs `risch` on it. Its answer holds in every exp/log
+  structure where the expression is defined (`integrateExpr_sound`). "Defined" means its listed
+  conditions hold: `exp` arguments analytic, and `log` arguments analytic and **positive**,
+  including the positivity obligations the parser's sugar adds for powers.
+
+  Instead of an answer it may give a **checked report** that no tower is built: the expression is
+  undefined, or a `log`/`exp` of a constant beyond `ℚ` (`logConst`, `expConst`), or a relation the
+  builder does not handle (`expPair`, `logPair`, `rootOverLog`). A report is sound
+  (`report_sound`, `report_undefined`) but decides nothing. `integrateExpr` never fails
+  (`integrateExpr_ne_failed`).
+- **Practical limit, not a gap in the theorem:** the proof covers inputs whose run is too large to
+  evaluate. For example, ADR 0007's `α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` (`P` the
+  product of the primes below 2000, 842 digits) has the proved answer `yes 0` for B1. Evaluating it builds a power
+  with an 842-digit exponent and overflows the stack (`notes/p14-slow-inputs.md`).
 - **Trust.** Every theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
   - The per-example kernel theorems (`Test/Kernel/ExitExamples.lean`) are computed by Lean's
     kernel.
   - The corpus runs use compiled native code, so they trust Lean's compiler as well.
-- **Not covered:** algebraic steps, constants beyond `ℚ`, running time, and negative certificates
-  (details under "Status").
+- **Not covered:** algebraic steps (except the separate entry points below), constants beyond `ℚ`,
+  running time, and negative certificates (details under "Status").
 
 ## Why this is interesting
 
@@ -83,10 +108,9 @@ Two obstructions shape the design:
    characteristic 0. The algorithm has three answers:
    - *integral*;
    - *not elementary*;
-   - *unknown*. On towers with exponentials, `unknown` means that neither
-     Bronstein's §7.3 heuristic nor B1 (integration one level down, ADR 0007)
-     decided a question; it never occurs on log towers. It comes with the
-     questions it could not decide.
+   - *unknown*: still in the answer type (it would cite the questions that
+     neither Bronstein's §7.3 heuristic nor B1, integration one level down,
+     decided), but proved never to occur (`risch_ne_unknown`, ADR 0007).
 
    A fourth answer, *invalid tower*, refuses an irregular tower descriptor (one whose steps
    introduce a new constant). Regularity is **checked, not assumed** (ADR 0006, the structure
@@ -226,24 +250,32 @@ Until then, callers should apply a time limit, as above.
 - **Total:**
   - `risch` never answers `notYetImplemented` or `internalError`, on any tower
     (`risch_ne_internal`);
-  - on log towers it never answers `unknown` (`risch_ne_unknown_of_logTower`,
-    `risch_correct_logTower`).
-- **`unknown`, on towers with exponentials,** comes only from questions of the form
+  - it never answers `unknown`, on any tower (`risch_ne_unknown`, ADR 0007 K1-H, 2026-11-10; on
+    log towers this was proved first: `risch_ne_unknown_of_logTower`, `risch_correct_logTower`).
+    So `risch` is a decision procedure on every regular tower.
+- **What `unknown` would have meant** (before the proof above, it was possible on towers with
+  exponentials): it comes only from questions of the form
   `α = m·Db + Dz/z` that **both** of `risch`'s oracles leave undecided: Bronstein's §7.3
   parametric-logarithmic-derivative heuristic, and B1, which decides a question by integrating one
   level down (ADR 0007). B1 answers `no` when root extraction finds no root, since root
   extraction is proved complete (`nthRootC_complete`, `noRoot_no`). It leaves a question undecided
   only in the cases `b1At_undecided` lists: `∫η` one level down yields no certificate, `∫α` there
-  is undecided, either certificate has a root sum, or a root it finds fails the final check (a case
-  not excluded by a proof). It cites those questions, each left undecided by both
+  is undecided, either certificate has a root sum, or a root it finds fails the final check (on
+  root-sum-free certificates this last case is now excluded: `b1Core_ne_undecided`). It cites those questions, each left undecided by both
   (`risch_cited_undecided`). Two guarantees go with it:
   - if every cited question has no solution, `f` is not elementary (`risch_unknown_sound`);
   - `f` is elementary **iff** the same run, with every such question answered truthfully,
     answers `integral` (`risch_unknown_iff`).
 
-  ADR 0006's Part B became ADR 0007 (B1, above, in `v1.1`). It narrowed the gap but did not
-  close it: that `risch` never answers `unknown` on regular towers is an **open conjecture**
-  (ADR 0007, "Status: open, unproved"). The steps proved toward it are in `Risch/QLog/`.
+  ADR 0006's Part B became ADR 0007 (B1, above, in `v1.1`). ADR 0007 then closed the gap:
+  - every question the run leaves undecided has `α` of **ℚ-log form** `Dc + Σ qᵢ·Dhᵢ/hᵢ` with
+    `qᵢ ∈ ℚ` (`runUW_qlog`), so `∫α` is elementary. That is Bronstein's unproved claim on p.255
+    (§7.3), proved here in this stronger form;
+  - B1 decides every such question (`b1At_qlog`);
+  - so no cited question is left undecided (`risch_ne_unknown`; the proof is in
+    `Risch/QLog/`).
+
+  `risch_unknown_sound` and `risch_unknown_iff` now hold vacuously for `risch`.
 - **Hypotheses:** `C` algebraically closed of characteristic 0. **Regularity is checked, not
   assumed** (above); only `risch_correct` and `risch_correct_logTower`, which also assert that
   realizations exist, keep `IsRegularTower T` (over `ℚ̄` an irregular tower has none).
@@ -334,7 +366,7 @@ The limits:
   numerical cross-check at 12 points. Radicands with a denominator or a non-constant square
   factor are refused, because their branch is ambiguous.
 
-**Tower construction from expressions, stages S1–S5 (ADR 0008; in `v1.1`).**
+**Tower construction from expressions (ADR 0008; S1–S5 in `v1.1`, S6 done 2026-11-10).**
 `Risch.Build.integrateExpr` takes an exp/log expression in `x` and builds the tower that `risch`
 needs. An untrusted builder proposes a certificate. A verified checker then recomputes from the
 expression either a regular tower with a value for every subterm, or a checked report saying why
@@ -346,14 +378,23 @@ no tower is built. On a tower, it runs `risch`.
   - a checked certificate gives a regular tower and, in every exp/log structure where the
     expression is defined, an embedding sending each value to its subterm (`repOf_sound`);
   - checked reports are sound (`report_undefined`, `report_sound`);
-  - `integrateExpr` never answers `failed` (`integrateExpr_ne_failed`).
-- **Not yet proved:**
-  - **S6:** an end-to-end theorem that `integrateExpr`'s `ran` answers are about the input
-    expression;
-  - a parser;
-  - a corpus built from expressions.
-- **Speed:** the builder is slow on some inputs (for example 198 s on `R-log-457`). This is
-  recorded as a known issue.
+  - `integrateExpr` never answers `failed` (`integrateExpr_ne_failed`);
+  - **end to end (S6):** if the constants are an algebraically closed `C` and the field is
+    generated by `x` and the subterms' values, then in every exp/log structure where the
+    expression is defined, `integrateExpr`'s answer holds (`integrateExpr_sound`). Such a model
+    exists for every checked certificate (`e2eModel`), and two checked certificates never give
+    `integral` and `notElementary` (`ran_no_flip`).
+- **Positivity conditions:** "defined" means `Expr.conditions` hold: `exp` arguments analytic,
+  `log` arguments analytic and positive. The parser (`Risch/Build/Parse.lean`, untrusted) adds a
+  positivity obligation for each rational or general power and each `log(aᶜ)`, and lists which
+  ones it added.
+- **Reports** (`undefined`, `logConst`, `expConst`, `expPair`, `logPair`, `rootOverLog`) are sound
+  but decide nothing. A constant beyond `ℚ`, such as `log 2`, is reported, never answered wrongly.
+- **The corpus from expressions** (`corpus/EXPLOG_EXPR.md`): 171 of the 173 accepted entries give
+  their recorded answers. The other two, R-exp-1183 and R-exp-1184, become checked `expPair`
+  reports. No flip, and no `unknown`.
+- **Speed:** the builder's slowest corpus entry is `R-log-457`, at 21.6 s (it was 198 s).
+- **Not covered:** the real-analytic model (S7, a separate ADR).
 
 **Phase 2 headline: `∫ exp(−x²) dx` is not elementary**
 (`gaussian_not_elementary_algebraicClosure`, H6c,
