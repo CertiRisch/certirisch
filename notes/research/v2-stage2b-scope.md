@@ -22,7 +22,10 @@ not a statement of a source.
   - **`integral` needs no new theorem.** The answer carries the log part, `v` and the `uⱼ`, and
     Lean checks `f = v′ + Σ cⱼ uⱼ′/uⱼ` by differentiation, together with ADR 0011's H4.
     Positive answers cost a checker and an untrusted producer.
-  - **`notElementary` needs the torsion theorem.** That means injectivity of torsion under good
+  - **`notElementary` needs the torsion theorem only for divisors of infinite order** (corrected
+    by the ADR 0013 review, R1; see "Corrections" at the end). When the residue divisor is torsion,
+    a log part plus stage 2a's inconsistency vector on the remainder decides it. For infinite
+    order it means injectivity of torsion under good
     reduction (Silverman VII.3.1) or Nagell–Lutz (Silverman VIII.7.2), for genus 1. For genus 2
     and up it means the Jacobian (Serre–Tate Lemma 2), which is research-scale.
 - **The constants decide the reach** (untrusted triage, §1; residue fields computed exactly):
@@ -34,7 +37,8 @@ not a statement of a source.
   | a larger field `ℚ(α, √P(α))`, `deg α ≥ 2` | 6 | 53 |
   | not classified (the exact triage's series failed) | 6 | 5 |
 
-  **Over ℚ, stage 2b reaches 72 `integral` answers but only 2 `notElementary` ones.** 61 of the
+  **Over ℚ, stage 2b reaches 72 `integral` answers but only 2 `notElementary` ones** (corrected:
+  74 and 2, and the 2 need no torsion theorem; "Corrections"). 61 of the
   68 presumed-non-elementary entries need number-field constants, at least `ℚ(√d)`, and 53 need
   more than that. **So do the 152 conics F2 refused:** genus 0 with no rational point (27 with
   no real point), parametrizable only over a quadratic extension. The project's base field is
@@ -58,7 +62,8 @@ not a statement of a source.
   1. **2b-1,** the log-part `integral` checker over ℚ: no new theorem, 72 entries.
   2. **2b-2,** number-field constants: `ℚ(√d)` first. It unlocks F2's 152 conics through
      ADR 0009's G0-Q, and 50 more `integral` answers.
-  3. **2b-3,** the genus-1 torsion theorem by VII.3.1 over number fields: 2 + 8 + 53 entries.
+  3. **2b-3,** the genus-1 torsion theorem by VII.3.1 over number fields: 2 + 8 + 53 entries
+     (corrected: at most 8 + 53, those whose residue divisor has infinite order; "Corrections").
   4. **Genus `≥ 2` non-torsion stays research.**
 
   A ℚ-only Nagell–Lutz stage would buy 2 entries. I'd fold it into 2b-3 or skip it.
@@ -208,7 +213,7 @@ genus-`≥ 2` entries with residues (6 + 6 + 14 + 1 + 1, all Rubi-elementary) ne
 | Hermite reduction, residues, the ℚ-basis | yes (resultants over ℚ) | — |
 | the divisors and their principality (Mumford/Cantor) | when the residues are rational, even if the places are not | the residue field, when residues are irrational |
 | `integral` with a log part | **72 entries** | 50 (quadratic) + 6 (larger) |
-| `notElementary`, genus 1 | **2 entries** | 8 (quadratic) + 53 (larger) |
+| `notElementary`, genus 1 | **2 entries** (torsion divisors: no torsion theorem; "Corrections") | 8 (quadratic) + 53 (larger), the torsion theorem only for divisors of infinite order |
 | F2's genus-0 conics without a rational point | — | **152** (a quadratic extension where the conic has a point) |
 
 **Infrastructure for number-field constants** (*our reading* of the code). `Lvl 0` is `Frac ℚ`
@@ -233,7 +238,7 @@ reading*: the second is possible, since `Risch/Hyp/` and `Risch/G0/` only use `L
 |---|---|---|---|---|
 | **2b-1** | `integral` with a log part over ℚ: certificate and check; Pell producer (continued fractions) and Cantor/Trager producer (Python) | 72 | 500–1,500 (+ Python 800–1,500) | low (no theorem) |
 | **2b-2** | number-field constants `K = ℚ(√d)`, then `ℚ(α)`: base field, `Frac K`, the curve stages over `K`; G0-Q over `K` | F2's 152 conics; 50 (+6) `integral` | 3,000–9,000 | **high** (foundational; may touch the tower) |
-| **2b-3** | the genus-1 torsion theorem: Weierstrass model and `D ~ (P) − (O)`; the formal group of `E` on Mathlib's law; reduction (VII.2–3); the non-torsion certificate (two good primes) | 2 over ℚ; 61 with 2b-2 | 4,000–10,000 | **high** |
+| **2b-3** | the genus-1 torsion theorem: Weierstrass model and `D ~ (P) − (O)`; the formal group of `E` on Mathlib's law; reduction (VII.2–3); the non-torsion certificate (two good primes) | 0 over ℚ (the 2 are 2b-1's, "Corrections"); of the 61 with 2b-2, those with a divisor of infinite order | 4,000–10,000 | **high** |
 | (2b-3′) | Nagell–Lutz over ℚ by Silverman–Tate's elementary proof | 2 | 1,500–4,000 | medium |
 | — | genus `≥ 2` non-torsion (Jacobians, Serre–Tate) | 0 in this corpus | research | — |
 
@@ -281,3 +286,25 @@ lift. 2b-3's formal group has no such shortcut in sight.
    than reopen `Lvl 0` itself.
 3. **2b-3 after 2b-2:** torsion by reduction, with the formal group of `E` on Mathlib's law.
 4. **Nagell–Lutz is not pursued** (2b-3′ dropped).
+
+### Corrections (ADR 0013 review, 2026-11-10)
+
+Recorded at the lead's resolution of the review (`notes/reviews/2026-11-10-adr13.md`, R1 and R2);
+the text above is kept, with pointers here.
+
+- **R1: the torsion theorem is needed only for residue divisors of infinite order.** The 2
+  Rubi-special entries with rational residues (`x/((2 − x)√(x³+1))`, `x/((x + 2)√(1 − x³))`) have
+  a torsion residue divisor (order 3): a `u` with norm `(x ∓ 2)⁶/36` exists, and the integrand is
+  a ℚ-log part plus `∓(1/3)·dx/y`, which stage 2a proves not elementary. If the source were
+  elementary, so would be the remainder (add the log terms to its Liouville form: H4,
+  `liouville_anyConstants`), and H8 refutes it. ADR 0013 v2 answers them `notElementaryLog` in
+  2b-1. "No `u` up to `m = 12`" in the prototype was its catch-all message, not a fact.
+  Consequences: 2b-3's reach is at most the 8 + 53 number-field special entries, and only those
+  whose residue divisor has infinite order (not yet tested: it needs 2b-2's constants); any with
+  a torsion divisor needs only 2b-2 and ADR 0013's answer. The lead's decision 4 (Nagell–Lutz
+  dropped) is unaffected.
+- **R2: the ℚ row is 74 Rubi-elementary entries, not 72.** Two entries (`1.3.2 Algebraic
+  functions.m` lines 424 and 425) have poles over `x² + 2` with residues `±1`; this note's triage
+  labelled them by the place's field (its labels are upper bounds, as §1 says). ADR 0013's producer
+  now runs on all 202 stage-2a refusals: 74 `integral`, 2 `notElementary`, and nothing with
+  irrational residues.

@@ -1,6 +1,8 @@
 # ADR 0013: stage 2b-1, log-part certificates over `ℚ` on `y² = P`
 
-Status: **draft v1; the lead's answers to its questions recorded (2026-11-10); independent review under way. Not signed off; no library code.**
+Status: **draft v2 (2026-11-10), after the independent review
+(`notes/reviews/2026-11-10-adr13.md`), for a short targeted re-review of the new answer
+(`notElementaryLog`) before sign-off. Not signed off; no library code.**
 Follows `notes/research/v2-stage2b-scope.md` (cited **2b-note**) and the lead's decisions on it
 (2026-11-10):
 1. 2b-1 first, the Pell cases included if they fit;
@@ -9,28 +11,54 @@ Follows `notes/research/v2-stage2b-scope.md` (cited **2b-note**) and the lead's 
 3. 2b-3 (torsion by reduction) after 2b-2;
 4. Nagell–Lutz not pursued.
 
+**v2 changes** (the lead's resolutions of the review, 2026-11-10):
+- **R1:** a second answer, `notElementaryLog` (F3–F6, G7, G8): a log certificate plus a stage-2a
+  inconsistency vector on the remainder proves the source not elementary. Its meaning reads both
+  certificates through the realization. The torsion theorem (2b-3) is needed only for residue
+  divisors of **infinite order**: Summary, Context, Scope, corpus section and the 2b-note fixed.
+- **R2:** the reach is 74 `integral` answers (147 with stage 2a's 73), plus 2 `notElementaryLog`.
+  The producer was run on all 202 stage-2a refusals; S3's runner does the same; new stop trigger T6.
+- **R3:** the review's 17 probes in Appendix B (and S1's tests); the review's mutants R1, R2, R4
+  and R8 in the mutation table; 7 mutants of the new code (N1–N7).
+- **R4:** decision 6 reworded; T4 lists its checks.
+- **R5, R6:** the Pell wording (one step is a property of these entries); the failure-site row
+  "a refusal reported for the wrong reason"; the Summary says which refusals the log certificate is
+  tried on. The multi-step Pell probe (q6) is kept, and the prototype's self-test has it too.
+
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
 
 ## Summary
 
-- **What it adds.** `integral` answers for integrands `A + B·y` on `y² = P` (ADR 0011's class:
-  `P ∈ ℚ[x]` squarefree, `deg ≥ 3`) whose odd part has residues, when the log part has
-  coefficients in `ℚ`. Stage 2a refuses these today, at a finite place or at infinity. Stage 2a's
-  answers are unchanged (G4); this stage only turns some of its refusals into `integral`.
+- **What it adds.** Answers for integrands `A + B·y` on `y² = P` (ADR 0011's class: `P ∈ ℚ[x]`
+  squarefree, `deg ≥ 3`) whose odd part has residues, when the log part has coefficients in `ℚ`:
+  - `integralLog`, from a Liouville form of the odd part;
+  - `notElementaryLog` (v2), from a log part whose remainder is residue-free and refuted by stage
+    2a's inconsistency vector (the residue divisor is torsion, but the remainder is not elementary).
+
+  Stage 2a refuses these today, at a finite place or at infinity. The log certificate is tried on
+  **every** stage-2a refusal (`noCertificate`, `linRejected` and the others too: sound, since the
+  checks are the same). Stage 2a's answers are unchanged (G4).
 - **The certificate:** a Liouville form of the odd part over `ℚ`,
   `B·y = (w·y)′ + Σⱼ cⱼ·((log uⱼ)′ − (log σuⱼ)′)`, with `uⱼ = aⱼ + bⱼ·y`, `σ : y ↦ −y` and
   `cⱼ ∈ ℚ`. The run checks it as one identity in `ℚ(x)` (`checkLog`):
   `B = w′ + w·P′/(2P) + Σⱼ cⱼ·2·(aⱼ(bⱼ′ + bⱼP′/(2P)) − aⱼ′bⱼ)/(aⱼ² − bⱼ²P)`.
-- **No new theorem.** Soundness (G2) is H3's derivation, Liouville's converse
-  (`hasElementaryIntegral_of_liouville`, with constants `cⱼ ∈ ℚ`) and H4 for the even part. The
-  run never answers `notElementary` from a log certificate, so no torsion theory is needed.
+- **The second answer.** When the identity fails, the run computes the remainder
+  `B − w′ − w·P′/(2P) − Σ c·logOdd` (`remInput`, F6) and asks stage 2a's producer for a certificate
+  on it. A fully checked inconsistency vector (H8's checks, `checkRem`) gives `notElementaryLog`.
+- **No new theorem.** Soundness of `integralLog` (G2) is H3's derivation, Liouville's converse
+  (`hasElementaryIntegral_of_liouville`, constants `cⱼ ∈ ℚ`) and H4. Soundness of
+  `notElementaryLog` (G7) is H4, `liouville_anyConstants` (adding the log terms to a Liouville
+  form of the source gives one of the remainder) and H8's argument on the remainder.
 - **The producer** (untrusted Python, `notes/research/adr13-producer-proto.py`) finds `uⱼ` by
   linear algebra. Write `div(u) = m·E` with `E` the effective divisor of the residues on one
   branch. The conditions are `a + b·v ≡ 0 mod Dᵐ` at the finite poles (`v` the branch of `y`
   there, a polynomial over `ℚ` when the residues are rational) and `a − b·√P` small at one place
-  over `∞` (the Pell cases). Then `c = 1/(m·M)`, and stage 2a's producer finds `w`.
-- **Corpus impact:** 72 of stage 2a's refusals become `integral` (26 with residues at finite places, 46 Pell cases), all equal to Rubi's; 145 `integral` answers on `y² = P` with stage 2a's 73.
-- **Plan.** S1–S3, 750–2,000 Lean lines, timebox caps summing to 7 working days; stop triggers T0–T5.
+  over `∞` (the Pell cases). Then `c = 1/(m·M)`, and stage 2a's producer finds `w` (or the
+  inconsistency vector for the remainder).
+- **Corpus impact:** 74 of stage 2a's refusals become `integral` (28 with residues at finite
+  places, 46 Pell cases), and 2 become `notElementaryLog`, all agreeing with Rubi. With stage
+  2a's 73 that is **147 `integral` answers** on `y² = P`, and 412 `notElementary`.
+- **Plan.** S1–S3, 900–2,400 Lean lines, timebox caps summing to 8 working days; stop triggers T0–T6.
 
 ## Context
 
@@ -38,60 +66,80 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   no residues. It refuses the rest with `hermiteRejected` (a finite residue) or
   `residueAtInfinity`. On Rubi's algebraic files those refusals are 202 entries; Rubi integrates
   134 of them elementarily (2b-note §1).
-- **The 2b-note's triage** splits the 202 by residue field (untrusted, exact where it could
-  classify).
+- **The residue triage** (untrusted). The 2b-note's labels by residue field, corrected by the
+  review (R2: two entries with poles over `x² + 2` have residues `±1`) and by the producer's run on
+  all 202:
 
   | residues | Rubi elementary | Rubi special |
   |---|---|---|
-  | ℚ | **72** | 2 |
-  | quadratic | 50 | 8 |
-  | larger | 6 | 53 |
-  | not classified | 6 | 5 |
+  | ℚ | **74** | **2** |
+  | irrational (quadratic, larger, unclassified; the producer's classification) | 60 | 66 |
 
-  This stage targets the 72. The quadratic and larger rows wait for ADR 0012's constants (`LvlK K`);
-  the 2 + 61 special entries wait for 2b-3's torsion theorem.
+  This stage targets the first row. The irrational row waits for ADR 0012's constants
+  (`LvlK K`). The 2 special entries with rational residues have a **torsion** residue divisor
+  (a `u` with norm `(x − 2)⁶/36`; the producer reports `m = 3` and the review `m = 6`, counting
+  the divisor differently, and the two `u` differ by `σ` and a sign), and the remainder is `∓(1/3)·dx/y`, which stage 2a refutes: they are `notElementaryLog`
+  here. **The torsion theorem (2b-3) is needed only for residue divisors of infinite order**; how
+  many of the 66 irrational special entries have one is not known yet (it needs 2b-2's constants
+  to test).
 - **Why there is no theorem.** An elementary integral given as a Liouville form is its own proof:
   `hasElementaryIntegral_of_liouville` (`Risch/Monomial/Converse.lean`) turns a Liouville form in
   `L` with constant coefficients into `HasElementaryIntegral L`. The certificate is that form for
-  the odd part, and ADR 0011's H4 adds the even part. The divisor theory of Trager Ch. 5–6
-  (which `uⱼ`, and why they exist) is only in the producer.
+  the odd part, and ADR 0011's H4 adds the even part. For `notElementaryLog`, a Liouville form of
+  the source minus the certified log terms is one of the remainder, which H8 excludes. The divisor
+  theory of Trager Ch. 5–6 (which `uⱼ`, and why they exist) is only in the producer.
 - **Reuse:**
-  - ADR 0011: `HypInput`, `checkCurve`, `checkSrcH`, `toH`, realizations, H3 (the derivation, `y′ = (P′/(2P))·y`),
-    H4 (`hasElementaryIntegral_odd_iff`), H8 (`rischHyp_sound`), H10 (`exists_hypRealization`),
-    the producer and front end (`scripts/hyp_frontend.py`).
-  - v1: `hasElementaryIntegral_of_liouville`, `Differential.logDeriv`.
+  - ADR 0011: `HypInput`, `checkCurve`, `checkSrcH`, `crOf`, `checkInf`, `checkLin`, `toH`,
+    realizations, H3 (the derivation, `y′ = (P′/(2P))·y`), H4 (`hasElementaryIntegral_odd_iff`),
+    H8 (`rischHyp_sound` and its lemmas `sub_deriv_eq_cr`, `residueFree_algebraic`,
+    `antideriv_poly_bound`, `checkLin_incons_sound`), H10 (`exists_hypRealization`), the producer
+    and front end (`scripts/hyp_frontend.py`).
+  - v1: `hasElementaryIntegral_of_liouville`, `liouville_anyConstants`, `Differential.logDeriv`.
 
 ## Scope
 
 - **In:** ADR 0011's class (`y² = P`, `P ∈ ℚ[x]` squarefree, `deg P ≥ 3`, the source in `x`,
   `y`), stage 2a's refusals, and odd parts with a log part with coefficients in `ℚ` and arguments
-  in `ℚ(x)(y)`.
+  in `ℚ(x)(y)`: `integral` when the log part is the whole odd part up to a derivative,
+  `notElementary` when the rest is residue-free and not elementary.
 - **Out:**
   - irrational residues (ADR 0012's constants first, decision 2);
-  - `notElementary` for odd parts with residues (2b-3);
+  - `notElementary` when a residue divisor has infinite order (2b-3's torsion theorem);
   - genus 0 (ADRs 0009/0010).
 - **Out (not attempted):** a Lean-executable producer, as in ADR 0011.
 
 ## Decisions proposed
 
 1. **Keep stage 2a; add a second run around it** (`rischHypB`, F4). Stage 2a runs first, and its
-   answers are returned unchanged (G4). The log certificate is tried only on its refusals.
-   Signed-off definitions (E1–E7) are not touched.
+   answers are returned unchanged (G4). The log certificate is tried on all its refusals, whatever
+   the reason (R6): on a refusal for `noCertificate`, `linRejected` or `notCurve` it is still sound,
+   since every check it needs is its own. Signed-off definitions (E1–E7) are not touched.
 2. **Certify the odd part only, with paired logs.** Each log term is `c·(log u − log σu)`: its
    even part cancels, so the odd part's identity is the whole check (in `ℚ(x)`, one `decide`).
    The even part comes from H4. Writing `log(u/σu)` as two logs keeps `u` in `ℚ(x)(y)` without an
    inverse.
 3. **No norm check.** If `a² − b²P = 0` then `a = b = 0` (`P` is not a square, H1). Then
    `logOdd = 0` (division by zero in a field) and `log 0 − log 0 = 0` in `L` (`logDeriv 0 = 0`).
-   The term is inert on both sides; a test keeps this.
-4. **Witnesses only (rule 9c).** The certificate is `s, t, w` and the log terms; the identity is
-   computed by the run from the stored `B` and `P`. No sub-problem is cited: `integralLog` claims
-   the elementary integral of the source, nothing else.
+   The term is inert on both sides (in the remainder too); tests keep this.
+4. **Witnesses only (rule 9c).** The certificate is `s, t, w` and the log terms; the identity and
+   the remainder are computed by the run from the stored `B` and `P`. The remainder's certificate
+   `c₂` is a witness for a sub-problem the run computed (`remInput inp c`), asked of stage 2a's
+   producer, never supplied with its problem.
 5. **Refusals claim nothing** (as ADR 0011's): `refused why whyLog` carries stage 2a's reason and
    the log check's (`noCertificate`, `notCurve`, `sourceMismatch`, `identityFails`).
-6. **Moving to `LvlK K`.** The definitions use `Lvl 0` exactly as ADR 0011's. With ADR 0012's
-   refactor (`Lvl := LvlK ℚ`) they move with stage 2a's. `LogTerm.c : ℚ` becomes `c : K`.
-   *Our reading*: nothing here depends on `ℚ` beyond `Lvl 0`'s constants.
+   `identityFails` now means: the identity fails and no checked inconsistency vector for the
+   remainder was produced.
+6. **Moving to `LvlK K`** (R4). The definitions use `Lvl 0` exactly as ADR 0011's. With ADR 0012's
+   refactor F1–F6 are unchanged (`Lvl 0 = LvlK ℚ 0` by `rfl`, its R1), and this ADR rebases onto
+   it (T4). `c : K` (log coefficients in a number field) is a later ADR's definition change, with
+   its own sign-off: it needs `HypInput` over `LvlK K 0`, realizations with an embedding of `K`,
+   and a lemma that `c ∈ K` is a constant in `L` (`derivation_ratCast` no longer suffices).
+7. **`notElementaryLog`** (v2, R1). The answer carries both certificates, `c` (the log part) and
+   `c₂` (stage 2a's, on the remainder), and its meaning (F5) reads both through the realization:
+   the decomposition of the source, the remainder's Hermite split, the remainder's
+   non-elementarity, and the source's. This follows ADR 0012 review H-1: each conjunct is tied to
+   stored data, so a run that skips a check makes the statement false, not only a guard.
+   `integralLog` is tried first; by G8 the two never both pass.
 
 ## Definitions for sign-off (Lean text: Appendix A)
 
@@ -99,25 +147,30 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 |---|---|---|---|
 | F1 | `LogTerm`, `HypLogCert`, `HypLogCert.toCert` | a log term `c·(log u − log σu)`; the certificate `s, t, w, logs`; its curve part as a stage-2a certificate | the certificate language (rule 9c) |
 | F2 | `logOdd`, `checkLog` | the odd part of a paired log, divided by `y`; the identity `B = w′ + w·P′/(2P) + Σ c·logOdd` | the checker |
-| F3 | `HypLogRefuse`, `HypBResult` | the answer: stage 2a's, `integralLog`, or `refused` with both reasons | the answer type of a headline |
-| F4 | `rischHypB` | stage 2a, then the log certificate on its refusals | the headlines are about it |
-| F5 | `HypBResult.Holds` | stage 2a's meaning; `integralLog` ⇒ `HasElementaryIntegral L srcVal`; refusals claim nothing | the meaning of answers |
+| F3 | `HypLogRefuse`, `HypBResult` | the answer: stage 2a's, `integralLog`, `notElementaryLog` (v2), or `refused` with both reasons | the answer type of a headline |
+| F4 | `rischHypB` | stage 2a, then the log certificate on its refusals: the identity, else stage 2a's producer on the remainder | the headlines are about it |
+| F5 | `HypLogCert.logVal`, `HypBResult.Holds` | the log part's value in a realization; stage 2a's meaning; `integralLog` ⇒ `HasElementaryIntegral L srcVal`; `notElementaryLog` ⇒ the four conjuncts (decision 7); refusals claim nothing | the meaning of answers |
+| F6 | `remInput`, `checkRem` (v2) | the remainder as a stage-2a problem (same `P`, `src`, `A`; `B` minus the certified parts); stage 2a's checks on it, without the source check | the checker; a computed sub-problem (rule 9c) |
 
-**Sanity tests** (Appendix B, 26 `#guard`s, all pass):
+**Sanity tests** (Appendix B, 63 `#guard`s, all pass):
 - `logOdd` on `(log(y − 1) − log(−y − 1))` over `y² = x³ + 1` is `3/(xP)`.
 - On the Pell unit `x² + y` over `y² = x⁴ + 1` it is `4x/P`.
 - On `a = b = 0` it is `0`.
+- The remainder of `x/((2 − x)√(x³+1))` after the producer's log term is `−1/(3P)`; for the mirror
+  entry `1/(3P)`.
 
 ## Statements for sign-off (Appendix A)
 
 | # | name | statement (informal) |
 |---|---|---|
-| G1 | `checkLog_liouville` | with a checked curve and identity, in every realization `B·y = (w·y)′ + Σ c·((log u)′ − (log σu)′)` |
+| G1 | `checkLog_liouville` | with a checked curve and identity, in every realization `B·y = (w·y)′ + logVal` |
 | G2 | `checkLog_sound` | a checked curve, source and identity give `HasElementaryIntegral L srcVal` |
 | G3 | `rischHypB_sound` | every answer of `rischHypB` holds in every realization, for every pair of producers |
 | G4 | `rischHypB_stage2a` | when stage 2a answers, `rischHypB` returns that answer |
-| G5 | `rischHypB_refused_iff` | each refusal reason occurs exactly when the checks fail in order |
+| G5 | `rischHypB_refused_iff` | each refusal reason occurs exactly when the checks fail in order (`identityFails`: also no checked remainder refutation) |
 | G6 | `checkLog_consistent` | a checked log certificate and a fully checked stage-2a inconsistency vector never coexist |
+| G7 | `checkRem_sound` (v2) | a checked curve, source and remainder refutation give `notElementaryLog`'s four conjuncts |
+| G8 | `checkRem_consistent` (v2) | a checked `notElementaryLog` pair never coexists with a checked log certificate or a fully checked stage-2a solution |
 
 Non-vacuity is ADR 0011's H10 (the same realizations).
 
@@ -133,68 +186,100 @@ Non-vacuity is ADR 0011's H10 (the same realizations).
   `derivation_ratCast`), logs `u` and `σu` (coefficients `c` and `−c`), and `v = ev w·y`.
   `hasElementaryIntegral_of_liouville` gives `HasElementaryIntegral L (ev B·y)`. H4 (with the
   curve check) adds `ev A`, and `srcVal_eq` (ADR 0011 S4, from `checkSrcH`) rewrites the source.
-- **G3** (S2). Cases on the answer: `stage2a r` is H8; `integralLog` is G2; refusals are `True`.
+- **G3** (S2). Cases on the answer: `stage2a r` is H8; `integralLog` is G2; `notElementaryLog` is
+  G7; refusals are `True`.
 - **G4, G5** (S2): by the definition.
 - **G6** (S2). Take a realization over `AlgebraicClosure ℚ` (H10, with `checkCurve` from either
   certificate: `checkCurve` reads only `P`, `s`, `t`). G2 gives `HasElementaryIntegral` of the
   source, hence the any-constants version. H8 on the incons certificate gives its negation, a
   contradiction. (ADR 0011's `checkLin_consistent` pattern.)
+- **G7** (S2; 150–400 lines). Conjunct 1: `srcVal_eq`, `remInput`'s definition, G1's per-term
+  identity (`logOdd` ↦ the log difference) and `deriv_mul_y`, for any log certificate.
+  Conjunct 2: `sub_deriv_eq_cr` for the remainder (its curve check is `checkRem`'s; `P` is the
+  same, so `R` serves as is). Conjunct 3: H8's notElementary branch on `crOf (remInput inp c) c₂`
+  (`residueFree_algebraic`, `antideriv_poly_bound`, `checkLin_incons_sound`), with
+  `hasElementaryIntegralAnyConstants_sub_deriv` for `c₂.h`. Conjunct 4: if the source had an
+  elementary integral (any constants), H4 gives one of `B·y`; `liouville_anyConstants` gives a
+  Liouville form; subtracting `(w·y)′` and the log terms (`HasLF.add`, `HasLF.const_mul` with
+  `c′ = 0`) gives one of the remainder; then conjunct 2 and `sub_deriv` give one of `c_r/y`,
+  contradicting conjunct 3.
+- **G8** (S2). A realization over `AlgebraicClosure ℚ` (H10); G7's conjunct 4 against G2 (for a
+  log certificate) or H8 (for a stage-2a solution).
 
 ## Corpus impact
 
-Source: Rubi's 40 algebraic files (`sources/rubi-algebraic/`). The triage is the 2b-note's
-(`notes/research/v2-stage2b/`), and the producer is the prototype
-`notes/research/adr13-producer-proto.py`. Both are untrusted; self-test: 6 honest cases and 1
-negative control, 0 failures.
+Source: Rubi's 40 algebraic files (`sources/rubi-algebraic/`). The producer is the prototype
+`notes/research/adr13-producer-proto.py`, run with `--all` on **every** stage-2a refusal in
+`corpus/hyp_results.json` (202 entries; 8 workers, 240 s per entry; R2), with no triage selection.
+Untrusted; self-test: 7 honest cases (one a multi-step Pell unit), the 2 special entries as
+`notElementary`, and 1 negative control (irrational residues), 0 failures.
 
-| class (stage 2a refusals with rational residues: 74) | entries | prototype certifies |
+| class (stage 2a's 202 refusals) | entries | prototype answers |
 |---|---|---|
-| residues at finite places only, Rubi elementary | 26 | **26** (the general path: Hermite, then `a + b·v ≡ 0 mod Dᵐ`) |
-| residues at infinity only (Pell), Rubi elementary | 46 | **46** (the Pell path: the unit from the continued fraction of `√P`) |
-| residues at finite places, Rubi special (`x/((2 − x)√(x³ + 1))`, `x/((x + 2)√(1 − x³))`) | 2 | **0** (no `u` up to `m = 12`: the expected negative control) |
+| rational residues at finite places, Rubi elementary | 28 | **28 `integral`** (the general path: Hermite, then `a + b·v ≡ 0 mod Dᵐ`; includes 1.3.2 lines 424–425, missed by v1's selection) |
+| rational residues at infinity only (Pell), Rubi elementary | 46 | **46 `integral`** (the Pell path: the unit from the continued fraction of `√P`) |
+| rational residues at finite places, Rubi special (`x/((2 − x)√(x³ + 1))`, `x/((x + 2)√(1 − x³))`) | 2 | **2 `notElementary`**: `u` exists (`m = 3`; `div u` torsion); the remainder is `∓(1/3)·dx/y`, which stage 2a refutes (`incons [1]`) |
+| irrational residues, Rubi elementary (52 finite, 8 Pell with non-square `lc`) | 60 | 0 (refused: irrational residue) |
+| irrational residues, Rubi special | 66 | 0 (refused: irrational residue) |
 
-- **72 new `integral` answers**, every one equal to Rubi's (rule 14: 0 differences expected). They
-  are now refusals in `corpus/HYP_RESULTS.md` (148 at finite places and 54 at infinity, of which
-  these 72 are the rational-residue Rubi-elementary ones). With stage 2a's 73, that makes
-  **145 `integral` answers** on `y² = P`.
-- **Not reached:** the 50 + 6 Rubi-elementary entries with irrational residues (ADR 0012's
-  constants), the 6 unclassified, and the 8 + 53 + 5 + 2 special entries (2b-3's torsion
-  theorem).
+- **74 new `integral` answers and 2 new `notElementary` answers**, every one agreeing with Rubi
+  (rule 14: 0 differences; T3). No Rubi-special entry gets `integral`, and no Rubi-elementary entry
+  gets `notElementary`. The 76 are refusals in `corpus/HYP_RESULTS.md` today (148 at finite places
+  and 54 at infinity). With stage 2a's answers that makes **147 `integral`** and **412
+  `notElementary`** answers on `y² = P`. Flips: refusal → answer only; no `integral` ↔
+  `notElementary` flip.
+- **Not reached:** the 60 Rubi-elementary and 66 special entries with irrational residues (ADR
+  0012's constants; then, for the special ones whose residue divisor has infinite order, 2b-3's
+  torsion theorem).
 - **The 54 Pell cases** (the lead's decision 1) are the 46 rational ones here plus 8 with a
-  non-square leading coefficient. Those 8 have residue `±resInfQ/√lc`, which is irrational, so
-  they need `ℚ(√lc)`.
+  non-square leading coefficient. Those 8 have residue `±resInfQ/√lc`, which is irrational, so no
+  ℚ-certificate exists (residues of a ℚ-certificate are `Σ c·ord`, rational); they need `ℚ(√lc)`.
+- **Pell units** (R5). All 46 corpus units come from one continued-fraction step (`P = Q² + k`,
+  `u = Q + y`, `b = 1`): a property of these entries, not of the method. The producer's `pell()`
+  runs up to 300 steps; the review found 19 multi-step units among small quartics (e.g.
+  `y² = x⁴ + x`, `u = 2x³ + 1 + 2x·y`), and `checkLog` is one identity for any `u`. Probe (q6) and
+  the self-test keep a multi-step case.
 
 ## What changes for users
 
-- A new entry point, `rischHypB`, wraps `rischHyp`: same answers where stage 2a answers, and
-  `integralLog` on 72 more Rubi entries. Its antiderivative is `w·y + Σ c·log(u/σu)` for the odd
-  part.
+- A new entry point, `rischHypB`, wraps `rischHyp`: same answers where stage 2a answers,
+  `integralLog` on 74 more Rubi entries and `notElementaryLog` on 2. The antiderivative is
+  `w·y + Σ c·log(u/σu)` for the odd part. A `notElementaryLog` answer shows the decomposition:
+  the source is an elementary part plus a remainder `c_r/y` (up to a derivative) that has no
+  elementary integral.
 - `rischHyp` and its signed-off statements are unchanged.
 
 ## Stages, timeboxes, stop triggers
 
 | stage | content | Lean lines | timebox | uncertainty |
 |---|---|---|---|---|
-| **S0** | this draft; checklist; review; **sign-off** | ~300 (draft + tests, done) | — | low |
-| **S1** | F1–F5 verbatim in `Risch/Hyp/LogCert.lean`; G1, G2; Appendix B as `Test/HypLogChecks.lean`; the statements in `Test/HypSignedOff.lean` | 400–1,000 | **3 days** | low |
-| **S2** | G3–G6 | 150–400 | **1 day** | low |
-| **S3** | the producer (`scripts/hyp_log_producer.py`, from the prototype); the corpus runner (`run_hypcorpus.py` extended: stage 2a, then the log certificate); `Test/HypCorpusLog*.lean` (72 guards; time and peak memory measured); README; build log | 200–600 (+ Python 400–800) | **3 days** | low–medium |
+| **S0** | this draft; checklist; review; targeted re-review of `notElementaryLog`; **sign-off** | ~450 (draft + tests, done) | — | low |
+| **S1** | F1–F6 verbatim in `Risch/Hyp/LogCert.lean`; G1, G2; Appendix B (with the review's probes) as `Test/HypLogChecks.lean`; the statements in `Test/HypSignedOff.lean` | 400–1,000 | **3 days** | low |
+| **S2** | G3–G8 (G7: H8's argument on the remainder, 150–400 lines) | 300–800 | **2 days** | low |
+| **S3** | the producer (`scripts/hyp_log_producer.py`, from the prototype); the corpus runner (`run_hypcorpus.py` extended: stage 2a, then the log certificate **on every stage-2a refusal**); `Test/HypCorpusLog*.lean` (76 guards; time and peak memory measured); README; build log | 200–600 (+ Python 400–800) | **3 days** | low–medium |
 
-- **Total Lean: 750–2,000 lines; caps sum to 7 working days.** On the calibration of ADRs 0009–0011,
+- **Total Lean: 900–2,400 lines; caps sum to 8 working days.** On the calibration of ADRs 0009–0011,
   reuse-heavy work with no new theorem comes in under its estimate.
 - **Stop triggers:**
   - **T0.** No library code before sign-off.
   - **T1 (sign-off areas).** Anything under `Risch/DifferentialAlgebra/`, a `Differential`
     instance, or a change to ADR 0011's E1–E7 or H1–H12: stop and report.
-  - **T2 (a false statement).** If any of G1–G6 turns out false as stated, stop and report the
+  - **T2 (a false statement).** If any of G1–G8 turns out false as stated, stop and report the
     counterexample before changing it.
   - **T3 (rule 14).** Stop on any `integralLog` for an entry whose Rubi answer is a special
-    function, or any difference from Rubi.
-  - **T4 (scope).** Irrational residues, number-field constants, `notElementary` from residues:
-    refuse, never extend this ADR. If ADR 0012's `LvlK K` lands during S1–S3, rebase onto it. If it
-    changes `Lvl 0`'s meaning under this code, stop and report.
+    function, any `notElementaryLog` for a Rubi-elementary entry, or any other difference from
+    Rubi.
+  - **T4 (scope; ADR 0012).** Irrational residues, number-field constants, `notElementary` from
+    a divisor of infinite order: refuse, never extend this ADR. If ADR 0012's `LvlK K` lands
+    during S1–S3, rebase onto it and check (R4):
+    - ADR 0012's R1 (`LvlK ℚ 0 = Lvl 0` by `rfl`) still holds;
+    - this ADR's test files stay within ADR 0012's +25% time gate and the 6,144 MB cap;
+    - no signed-off statement text in `Test/HypSignedOff.lean` changes (both ADRs touch it);
+      stop if one does, or if the refactor changes `Lvl 0`'s meaning under this code.
   - **T5 (memory, time).** Each new test file's time and peak memory before gating, against the
     6,144 MB per-job cap; anything under the gate lock gets `timeout 900`.
+  - **T6 (reach; R2).** Stop and report if S3's producer, on all stage-2a refusals, gives fewer
+    than the prototype's 74 `integral` and 2 `notElementaryLog` answers.
 
 ## Questions for the lead
 
@@ -213,7 +298,15 @@ negative control, 0 failures.
    check would only add code to trust.
 3. Yes: the producer's tests run by hand before front-end merges, as for ADR 0011.
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+**New in v2:**
+
+4. **`integralLog`'s meaning.** It is `HasElementaryIntegral L srcVal`, as v1. It is not vacuous
+   here (stage 2a and `notElementaryLog` give non-elementary integrands on the same curves), but it
+   does not read the certificate, while `notElementaryLog`'s does (decision 7). Should it also state
+   G1's identity, `srcVal = ev A + (w·y)′ + logVal` (proposed: no, G1 and G2 already state it; the
+   change is one conjunct if you want the two answers alike)?
+
+## Pre-sign-off checklist (CLAUDE.md), run on draft v2
 
 ### 1. Rule 9c table
 
@@ -221,159 +314,217 @@ negative control, 0 failures.
 |---|---|---|---|
 | `P`, `src`, `A`, `B` | `HypInput` | problem data (ADR 0011's; the front end's) | `P′`, `P′/(2P)`; `toH P src` compared with `(A, B)` |
 | `s`, `t` | `HypLogCert` (as `toCert`) | witness (Bézout) | checked: `s·P + t·P′ = 1`, both polynomials (`checkCurve`) |
-| `w` | `HypLogCert` | witness (the algebraic part `w·y`) | `w′ + w·P′/(2P)` |
-| `logs` (`c`, `a`, `b`) | `HypLogCert` | witness (the log part) | `logOdd P l` for each, the sum, and the identity with the stored `B` |
-| stage 2a's certificate | `prodA` | ADR 0011's | stage 2a's run, unchanged |
+| `w` | `HypLogCert` | witness (the algebraic part `w·y`) | `w′ + w·P′/(2P)`; subtracted in the remainder |
+| `logs` (`c`, `a`, `b`) | `HypLogCert` | witness (the log part) | `logOdd P l` for each, the sum, the identity with the stored `B`, and the remainder |
+| the remainder `remInput inp c` | the run | **a sub-problem computed by the run** from `inp` and `c` (F6), never supplied | passed to stage 2a's producer |
+| `c₂` (`s`, `t`, `h`, `lin`) | `prodA (remInput inp c)` | witness for the computed remainder | stage 2a's checks on it (`checkRem`): curve, `isPoly (crOf …)`, `checkInf`, `checkLin` |
+| stage 2a's certificate | `prodA inp` | ADR 0011's | stage 2a's run, unchanged |
 
-No problem data is supplied by a witness, and no answer cites a sub-problem: `integralLog`
-claims the source's elementary integral, and refusals claim nothing.
+No problem data is supplied by a witness. `notElementaryLog` cites the remainder, and its
+statement (G7, F5) fixes where it comes from: `remInput inp c`, the stored `B` minus the
+certificate's parts. A producer cannot choose another sub-problem: `c₂` is checked against that one
+only.
 
 ### 2. Degenerate settings (machine-checked: Appendix B)
 
 | setting | outcome | test |
 |---|---|---|
-| no log term (`logs = []`) on an input with residues | `identityFails` | guard |
-| a zero log term (`a = b = 0`) next to an honest one | still `integralLog` (inert, decision 3) | guard |
+| no log term (`logs = []`) on an input with residues | `identityFails` (the remainder keeps the residue) | two guards (v1; v2's remainder) |
+| a zero log term (`a = b = 0`) next to an honest one | still `integralLog`, and still `notElementaryLog` (inert, decision 3) | two guards; probe q4 |
 | the zero integrand, `logs = []`, `w = 0` | `integralLog` | guard |
 | no log certificate | `refused (stage 2a's reason) noCertificate` | guard |
 | a wrong Bézout pair; a non-polynomial `P` with a polynomial Bézout pair (ADR 0011's probe p1); `deg P = 2` | `notCurve` | three guards |
-| a stored integrand that is not the source | `sourceMismatch` | guard |
+| a stored integrand that is not the source | `sourceMismatch`, before the remainder is computed | two guards |
 | an even part (`A = x`) | handled by H4: `integralLog` | guard |
 | a valid log certificate where stage 2a answers | stage 2a's answer (G4) | two guards (`integral`, `notElementary`); **KEEP** the `integral` one (kills M9) |
+| the remainder's witness a solution `sol 0` for a non-elementary remainder | `identityFails` (`checkLin` rejects) | guard |
+| a zero inconsistency vector (`λ = [0]`) | `identityFails` | guard |
+| a forged `incons` for an **elementary** remainder (`x²/P`; and `x/√(x⁴+1)`, where `checkLin` has no columns and `λ = [0, 1]` passes it) | `identityFails` (`checkLin`, resp. `checkInf`) | three guards; **KEEP** the `x/√(x⁴+1)` one (kills N3) |
+| a non-zero `w` (constant; with a pole) moved into the remainder and absorbed by `c₂.h = −w` | `notElementaryLog` | two guards; **KEEP** the pole one (kills N5) |
+| an honest identity and a remainder refutation offered together | `integralLog` first; G8 says both cannot pass | guard |
 | characteristic `p`; the zero derivation | out, as ADR 0011 (`CharZero C`; `x′ = 1`) | — |
-| **outside the call-site shape** (G1, G2 for any `w`, any `logs`, not only the producer's) | the generality holds (*our reading*; G1 is an identity for any `a, b`, including `a = b = 0`) | the forgeries and the zero term |
+| **outside the call-site shape** (G1, G2, G7 for any `w`, any `logs`, any `c₂`, not only the producer's) | the generality holds (*our reading*): G1 is an identity for any `a, b`; G7's conjunct 1 holds for any `c` by `remInput`'s definition, and conjuncts 2–4 need only `checkRem` | the forgeries above; probes q1–q5 |
 
 ### 3. Honest-input controls (every reject exit)
 
 | exit | honest input that is not rejected |
 |---|---|
-| `notCurve` | `x³+1`, `x⁴+1`, `x⁴−2`, `x⁶+1` with their Bézout pairs pass |
-| `sourceMismatch` | every honest source passes `checkSrcH` |
-| `identityFails` | five producer certificates (`1/(x√(x³+1))`, `x/√(x⁴+1)`, `x√(x⁴−2)`, `1/(x√(x⁴+1))`, `1/(x√(x⁶+1))`) pass |
+| `notCurve` | `x³+1`, `x⁴+1`, `x⁴−2`, `x⁶+1`, `1 − x³`, `x⁴ + x` with their Bézout pairs pass |
+| `sourceMismatch` | every honest source passes `checkSrcH` (including the two special entries) |
+| `identityFails` (identity) | five producer certificates and probes q1–q3, q6 pass |
+| `identityFails` (remainder) | the two special entries' remainders pass `checkRem` with `incons [1]` (`notElementaryLog`) |
 | `noCertificate` | every test with a producer passes it |
 
 ### 4. No unstated signatures
 
-Every function has a statement: `logOdd`/`checkLog` (G1, G2), `rischHypB` (G3–G5),
-`HypBResult.Holds` (G3), and the pairing of a log certificate with stage 2a (G6). `toCert` is
-used only through `checkCurve` (G2, G6).
+Every function has a statement: `logOdd`/`checkLog` (G1, G2), `remInput`/`checkRem` (G7),
+`rischHypB` (G3–G5), `HypBResult.Holds` and `logVal` (G3, G1, G7), and the pairings with stage 2a
+(G6, G8). `toCert` is used only through `checkCurve` (G2, G6, G7).
 
 ### 5. Path coverage
 
 `rischHypB` on its target class (stage 2a's refusals with a rational log part) has the exits
-`stage2a _`, `integralLog`, and `refused _ {noCertificate, notCurve, sourceMismatch,
-identityFails}`. Each is reached by a test (Appendix B).
+`stage2a _`, `integralLog`, `notElementaryLog`, and `refused _ {noCertificate, notCurve,
+sourceMismatch, identityFails}`. Each is reached by a test (Appendix B).
 
-**End-to-end path test:** `∫ dx/(x√(x³+1))`.
-- Stage 2a refuses it (`hermiteRejected`, a residue at `x = 0`; a guard checks this).
-- The log certificate `w = 0`, `logs = [⟨1/3, −1, 1⟩]` passes `checkCurve`, `checkSrcH` and
-  `checkLog`.
-- The answer is `integralLog`, with the antiderivative `(1/3)·log((y − 1)/(−y − 1))`.
+**End-to-end path tests:**
+- `∫ dx/(x√(x³+1))`. Stage 2a refuses it (`hermiteRejected`, a residue at `x = 0`; a guard checks
+  this). The log certificate `w = 0`, `logs = [⟨1/3, −1, 1⟩]` passes `checkCurve`, `checkSrcH` and
+  `checkLog`; the answer is `integralLog`, with the antiderivative `(1/3)·log((y − 1)/(−y − 1))`.
+- `∫ x dx/((2 − x)√(x³+1))` (v2). Stage 2a refuses it (`hermiteRejected`, a residue at `x = 2`;
+  guard). The log certificate `logs = [⟨1/9, x³/6 + 2x² − x + 5/3, x + 1⟩]` fails `checkLog`; the
+  run computes the remainder `−1/(3P)` (guard); stage 2a's certificate `⟨1, −x/3, 0, incons [1]⟩`
+  passes `checkRem`; the answer is `notElementaryLog`. The mirror entry is a second guard.
 
-The README has no claim about it yet (S3 writes one).
+The README has no claim about either yet (S3 writes them).
 
 ### 6. Stand-ins
 
-The five honest log certificates in Appendix B come from the producer prototype
-(`notes/research/adr13-producer-proto.py`), not by hand. The stage-2a certificates in the
-pass-through tests are hand-written, as in ADR 0011's Appendix B. S3 re-runs the path test with
+The honest log certificates in Appendix B and both special entries' certificates (log part and
+remainder) come from the producer prototype (`notes/research/adr13-producer-proto.py`, `--all`),
+not by hand. The stage-2a certificates in the pass-through tests and the forgeries are hand-written,
+as in ADR 0011's Appendix B; the review's probes are its own. S3 re-runs both path tests with
 `scripts/hyp_log_producer.py`'s output before signing off completeness.
 
 ### 7. Failure-site table
 
 | failure site | wrong outcome it could give | excluded by |
 |---|---|---|
-| the paired log's odd part computed wrongly (`logOdd`: the factor 2, `P′/(2P)`, the sign of `a′b`, the norm) | an `integral` whose identity is not a Liouville form of `B·y` | `checkLog_liouville`, `checkLog_sound` |
+| the paired log's odd part computed wrongly (`logOdd`: the factor 2, `P′/(2P)`, the sign of `a′b`, the norm, `b′`) | an `integral` whose identity is not a Liouville form of `B·y` | `checkLog_liouville`, `checkLog_sound` |
 | the algebraic part's derivative wrong (`w′ + w·P′/(2P)`) | the same | `checkLog_liouville` |
 | `y′` wrong in a realization | the identity checks another derivation | `HypRealization.deriv`, `checkLog_liouville` |
 | a log term with `u = 0` or `σu = 0` | a division by zero hiding a non-identity | `checkLog_liouville` (both sides are `0` when `a = b = 0`; `N(u) ≠ 0` otherwise, H1) |
 | the even part ignored | `integral` for `A + B·y` when only `B·y` was certified | `checkLog_sound` (through `hasElementaryIntegral_odd_iff`) |
-| the stored `B` is not the source | an answer about another integrand | `checkLog_sound` (through `toH_sound`), `rischHypB_refused_iff` |
+| the stored `B` is not the source | an answer about another integrand | `checkLog_sound` (through `toH_sound`), `checkRem_sound` (conjunct 1), `rischHypB_refused_iff` |
 | a non-polynomial or square `P` | `σ` or H4 not available | `checkLog_sound` (its curve hypothesis; `checkCurve_irreducible`) |
 | stage 2a's answers changed | a regression | `rischHypB_stage2a`, `rischHypB_sound` |
 | `integralLog` next to a stage-2a `notElementary` for one input | two answers | `checkLog_consistent` |
-| a refusal hides an answer | silent loss | `rischHypB_refused_iff` |
+| the remainder computed wrongly (without the log terms, without `w`'s part, a sign) | `notElementary` about another integrand | `checkRem_sound` (conjunct 1 reads `remInput` against the source) |
+| the remainder's stage-2a checks skipped or weakened (`isPoly`, `checkInf`, `checkLin`) | `notElementary` for an elementary source | `checkRem_sound` (conjuncts 3, 4; through `checkLin_incons_sound`) |
+| the remainder's refutation not transferred to the source (the log terms not a Liouville form) | `notElementary` from a non-elementary remainder of an elementary source | `checkRem_sound` (conjunct 4; through `liouville_anyConstants`) |
+| `notElementaryLog` next to `integralLog` or a stage-2a `integral` for one input | two answers | `checkRem_consistent` |
+| a refusal reported for the wrong reason (R6) | a misleading reason | `rischHypB_refused_iff` |
 
 Non-vacuity is not a failure site of this draft. The realizations are ADR 0011's, unchanged,
-and their existence is its H10 (`exists_hypRealization`), signed off and proved.
+and their existence is its H10 (`exists_hypRealization`), signed off and proved. Silent loss (a
+refusal where an answer exists) is not excluded by any statement: it is producer incompleteness,
+measured by S3's run on all stage-2a refusals (R2, T6).
 
 `check_failure_sites.py` output: see below.
 
 ```
-ok   row the paired log's odd part computed wrongly (`logOdd`: the factor 2, `P′/(2P)`, the sign of `a′b`, the norm): checkLog_liouville, checkLog_sound
+ok   row the paired log's odd part computed wrongly (`logOdd`: the factor 2, `P′/(2P)`, the sign of `a′b`, the norm, `b′`): checkLog_liouville, checkLog_sound
 ok   row the algebraic part's derivative wrong (`w′ + w·P′/(2P)`): checkLog_liouville
 ok   row `y′` wrong in a realization: HypRealization.deriv, checkLog_liouville
 ok   row a log term with `u = 0` or `σu = 0`: checkLog_liouville
 ok   row the even part ignored: checkLog_sound, hasElementaryIntegral_odd_iff
-ok   row the stored `B` is not the source: checkLog_sound, toH_sound, rischHypB_refused_iff
+ok   row the stored `B` is not the source: checkLog_sound, toH_sound, checkRem_sound, rischHypB_refused_iff
 ok   row a non-polynomial or square `P`: checkLog_sound, checkCurve_irreducible
 ok   row stage 2a's answers changed: rischHypB_stage2a, rischHypB_sound
 ok   row `integralLog` next to a stage-2a `notElementary` for one input: checkLog_consistent
-ok   row a refusal hides an answer: rischHypB_refused_iff
-failure-site check passed (10 rows, draft /home/claude/scratch/adr13/Draft.lean)
+ok   row the remainder computed wrongly (without the log terms, without `w`'s part, a sign): checkRem_sound, remInput
+ok   row the remainder's stage-2a checks skipped or weakened (`isPoly`, `checkInf`, `checkLin`): checkRem_sound, checkLin_incons_sound
+ok   row the remainder's refutation not transferred to the source (the log terms not a Liouville form): checkRem_sound, liouville_anyConstants
+ok   row `notElementaryLog` next to `integralLog` or a stage-2a `integral` for one input: checkRem_consistent
+ok   row a refusal reported for the wrong reason (R6): rischHypB_refused_iff
+failure-site check passed (14 rows, draft /home/claude/scratch/adr13/v2/Draft.lean)
 exit=0
 ```
 
-Negative control (`checkLog_consistent` replaced by `checkLog_bogus` in the ADR copy
-`~/scratch/adr13/AdrMut.md`):
+Negative control (`checkRem_consistent` replaced by `checkRem_bogus` in the ADR copy
+`~/scratch/adr13/v2/AdrMut.md`):
 
 ```
-FAIL row `integralLog` next to a stage-2a `notElementary` for one input: names no theorem/lemma of the draft; undeclared: checkLog_bogus
+FAIL row `notElementaryLog` next to `integralLog` or a stage-2a `integral` for one input: names no theorem/lemma of the draft; undeclared: checkRem_bogus
 exit=1
 ```
 
 ### Mutation controls (Appendix B's guards against checker mutants)
 
-`python3 ~/scratch/adr13/mutate.py` (under the gate lock): each mutant of `Draft.lean`, compiled
-with Appendix B, must make at least one guard fail.
+`python3 ~/scratch/adr13/v2/mutate.py` (under `flock ~/scratch/ci-local/lock timeout 900`): each
+mutant of `Draft.lean`, compiled with Appendix B, must make at least one guard fail. M1–M9 are v1's
+(re-run on v2), R1, R2, R4 and R8 the review's four survivors of v1's Appendix B (R3), and N1–N7
+mutate v2's new code.
 
-| mutant | guards failing |
-|---|---|
-| M1 `checkLog` without the log terms | 8 |
-| M2 `logOdd` without the factor 2 | 10 |
-| M3 `logOdd` with `P′/P` for `P′/(2P)` | 10 |
-| M4 `checkLog` without `w·P′/(2P)` | 3 |
-| M5 `logOdd` with the sign of `a′·b` flipped | 3 |
-| M6 `logOdd` without the norm | 10 |
-| M7 the run skips `checkSrcH` | 1 (**KEEP**: the `sourceMismatch` guard) |
-| M8 the run skips `checkCurve` | 3 |
-| M9 the log certificate before stage 2a | 1 (**KEEP**: the guard added for it; caught after the test was added, see below) |
+| mutant | what | from | guards failing |
+|---|---|---|---|
+| M1 | checkLog without the log terms | v1 | 15 |
+| M2 | logOdd without the factor 2 | v1 | 27 |
+| M3 | logOdd with P'/P for P'/(2P) | v1 | 25 |
+| M4 | checkLog without w·P'/(2P) | v1 | 3 |
+| M5 | logOdd with the sign of a'·b flipped | v1 | 14 |
+| M6 | logOdd without the norm | v1 | 24 |
+| M7 | the run skips checkSrcH | v1 | 2 (**KEEP**: the `sourceMismatch` guards) |
+| M8 | the run skips checkCurve | v1 | 3 |
+| M9 | the log certificate before stage 2a | v1 | 1 (**KEEP**: v1's guard for it) |
+| R1 | logOdd without D0 b | review | 10 |
+| R2 | logOdd norm with b for b^2 | review | 14 |
+| R4 | checkLog sums only the last term | review | 3 |
+| R8 | logOdd with b' times b | review | 10 |
+| N1 | checkRem without checkLin | v2 | 3 |
+| N2 | checkRem without isPoly | v2 | 1 (**KEEP**: the `2/9` coefficient forgery) |
+| N3 | checkRem without checkInf | v2 | 1 (**KEEP**: the `x/√(x⁴+1)` forgery, added for it) |
+| N4 | remInput without the log terms | v2 | 7 |
+| N5 | remInput without the algebraic part | v2 | 1 (**KEEP**: the `w = 1/(x − 2)` guard, added for it) |
+| N6 | the run skips checkRem | v2 | 6 |
+| N7 | remInput adds the log terms | v2 | 7 |
 
-All 9 caught. M9 survived the first test set; the guard "a valid log certificate exists too
-(`w = 2/3`, no log terms); stage 2a's answer comes first" was added and kills it (rule 9b).
+All 20 caught. Two survived the first v2 test set, and a guard was added for each (rule 9b):
+- **N3** (`checkRem` without `checkInf`): every remainder test was on odd-degree `P`, where
+  `checkInf` is always true. The forgery on `x/√(x⁴+1)` (elementary; `λ = [0, 1]` passes
+  `checkLin` with no columns) kills it.
+- **N5** (the remainder without `w`'s part): with `w = 1` the difference was absorbed into a
+  polynomial `c_r`. With `w = 1/(x − 2)` it is not.
+
+The review's R1, R2, R4 and R8 are killed by its probes (q1, q3, q4) and by the special entries'
+certificates (`b = x + 1`, non-constant). A mutant that tries the remainder before the identity is
+not listed: by G8 the two never both pass, so no input can tell it apart (an equivalent mutant).
+
+**Statement-level controls** (decision 7; *our reading*, from the definitions). Each of these
+mutants makes G7 false, not only a guard: M7 (`checkSrcH` skipped: conjunct 1 fails when the stored
+`B` is not the source), N4, N5, N7 (conjunct 1: the remainder is not the source minus the certified
+parts), N1, N2, N3, N6 (conjunct 3, hence 4: an elementary remainder can pass).
 
 ## Commands run (2026-11-10)
 
 - `cat Draft.lean Tests.lean > Check.lean; lake env lean Check.lean` (in a worktree at
-  `origin/main` `91f468d`, the Mathlib pin): 0 errors, 6 `sorry` warnings (G1–G6), all 26 guards
-  pass; 2.5 s, 3.37 GB peak (`/usr/bin/time`).
-- `python3 ~/scratch/adr13/mutate.py` (under `flock ~/scratch/ci-local/lock timeout 900`): 9 of 9
-  mutants caught (table above).
+  `origin/main` `91f468d`, the Mathlib pin; under `flock ~/scratch/ci-local/lock timeout 900`):
+  0 errors, 8 `sorry` warnings (G1–G8), all 63 guards pass; 3.23 s, 3.38 GB peak (`/usr/bin/time`).
+- `python3 ~/scratch/adr13/v2/mutate.py` (under the lock): 20 of 20 mutants caught (table above).
 - `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site table" --draft
-  ~/scratch/adr13/Draft.lean`: passed, 10 rows; the negative control fails as it should.
-- `~/venvs/risch/bin/python -I notes/research/adr13-producer-proto.py --selftest`: 0 failures (6
-  honest, 1 negative). On the 74 rational-residue entries (8 workers, 240 s per entry): 72
-  certified (26 general path, 46 Pell path), the 2 special entries not certified.
-- The triage behind the 74: `notes/research/v2-stage2b/res2b.py` and `res2b_exact.py` (2b-note).
+  ~/scratch/adr13/v2/Draft.lean`: passed, 14 rows; the negative control fails as it should.
+- `~/venvs/risch/bin/python -I notes/research/adr13-producer-proto.py --selftest`: 0 failures
+  (7 honest, 2 `notElementary`, 1 negative).
+- `… adr13-producer-proto.py --all ~/scratch/adr13/v2/proto_all.json` (8 workers, 240 s per entry):
+  202 stage-2a refusals; 74 `integral` (28 general, 46 Pell), 2 `notElementary` (both Rubi
+  special), 126 refused for irrational residues (60 Rubi elementary, 66 special); no timeouts.
+- The review's provenance check: `~/scratch/adr13/v2/prov.py` (see the review note).
 
-## Appendix A: the Lean draft (`~/scratch/adr13/Draft.lean`, verbatim)
+## Appendix A: the Lean draft (`~/scratch/adr13/v2/Draft.lean`, verbatim)
 
 ```lean
 import Risch
 
 /-!
-# ADR 0013 draft: stage 2b-1, log-part certificates over `ℚ` on `y² = P`
+# ADR 0013 draft v2: stage 2b-1, log-part certificates over `ℚ` on `y² = P`
 
-Definitions F1–F5 for sign-off, and statements G1–G6 as sketches (`sorry`: proofs are stages
+Definitions F1–F6 for sign-off, and statements G1–G8 as sketches (`sorry`: proofs are stages
 S1–S2). Stage 2a (`rischHyp`, ADR 0011) answers integrands whose odd part has no residues and
-refuses the rest. This stage adds `integral` answers for odd parts **with residues**, when the
-residues are rational. The certificate is a Liouville form of the odd part over `ℚ`:
+refuses the rest. This stage adds answers for odd parts **with residues**, when the residues are
+rational: `integralLog`, and (v2, review R1) `notElementaryLog` when the residue divisor is
+torsion and the remainder is not elementary. The certificate is a Liouville form of the odd part over `ℚ`:
 `B·y = (w·y)′ + Σⱼ cⱼ·((log uⱼ)′ − (log σuⱼ)′)`, with `uⱼ = aⱼ + bⱼ·y`, `σ : y ↦ −y`, `cⱼ ∈ ℚ`.
 It is checked as one identity in `ℚ(x)`:
 `B = w′ + w·P′/(2P) + Σⱼ cⱼ·2·(aⱼ·(bⱼ′ + bⱼ·P′/(2P)) − aⱼ′·bⱼ)/(aⱼ² − bⱼ²·P)`.
 The even part `A` is ADR 0011's H4. There is no new theorem: soundness is differentiation,
-Liouville's converse (`hasElementaryIntegral_of_liouville`) and H4. `notElementary` answers are
-unchanged (stage 2a's); stage 2b-3 adds the torsion theorem. The curve code takes `ℚ` as ADR 0011
+Liouville's converse (`hasElementaryIntegral_of_liouville`) and H4.
+
+`notElementaryLog` (v2): when the identity fails, the run computes the remainder
+`B − w′ − w·P′/(2P) − Σ c·logOdd` (`remInput`) and asks stage 2a's producer for a certificate on
+it. If that certificate is a checked inconsistency vector (H8's checks), the source is not
+elementary: an elementary integral of the source would give one of the remainder
+(H4, `liouville_anyConstants`, adding the log terms), which H8 refutes. Divisors of infinite
+order still need 2b-3's torsion theorem. The curve code takes `ℚ` as ADR 0011
 does; it moves to `LvlK K` with ADR 0012's refactor (the lead's decision 2).
 -/
 
@@ -415,9 +566,25 @@ def checkLog (inp : HypInput) (c : HypLogCert) : Bool :=
   decide (inp.B = D0 c.w + c.w * D0 inp.P / (2 * inp.P) +
     (c.logs.map fun l => (l.c : Lvl 0) * logOdd inp.P l).sum)
 
+/-! ## F6: the remainder (v2) -/
+
+/-- **F6.** The remainder of the stored odd part after the certificate's algebraic and log parts,
+as a stage-2a problem: `B − (w′ + w·P′/(2P)) − Σ c·logOdd`, same curve and source. Computed by the
+run from the input and the witness (rule 9c); stage 2a's checks on it read only `P` and `B`. -/
+def remInput (inp : HypInput) (c : HypLogCert) : HypInput :=
+  { inp with B := inp.B - (D0 c.w + c.w * D0 inp.P / (2 * inp.P)) -
+      (c.logs.map fun l => (l.c : Lvl 0) * logOdd inp.P l).sum }
+
+/-- **F6.** Stage 2a's checks (H8's, except the source check) on the remainder, with a stage-2a
+certificate for it. -/
+def checkRem (inp : HypInput) (c : HypLogCert) (c₂ : HypCert) : Bool :=
+  let r := remInput inp c
+  checkCurve r c₂ && isPoly (crOf r c₂) && checkInf r c₂ && checkLin r c₂
+
 /-! ## F3–F4: the answer and the run -/
 
-/-- **F3.** Why the log check refused (it claims nothing). -/
+/-- **F3.** Why the log check refused (it claims nothing). `identityFails`: the identity fails, and
+no checked stage-2a inconsistency vector for the remainder was produced. -/
 inductive HypLogRefuse where
   | noCertificate
   | notCurve
@@ -426,15 +593,19 @@ inductive HypLogRefuse where
   deriving DecidableEq, Repr
 
 /-- **F3.** The answer of stage 2b-1: stage 2a's answer when it gives one, else an `integral`
-from a checked log certificate, else a refusal with both reasons. -/
+from a checked log certificate, else a `notElementary` from a log certificate and a checked
+stage-2a inconsistency vector on its remainder, else a refusal with both reasons. -/
 inductive HypBResult (inp : HypInput) where
   | stage2a (r : HypResult inp)
   | integralLog (c : HypLogCert)
       (h : checkCurve inp c.toCert && checkSrcH inp && checkLog inp c = true)
+  | notElementaryLog (c : HypLogCert) (c₂ : HypCert)
+      (h : checkCurve inp c.toCert && checkSrcH inp && checkRem inp c c₂ = true)
+      (hl : ∃ lam, c₂.lin = .incons lam)
   | refused (why : HypRefuse) (whyLog : HypLogRefuse)
 
-/-- **F4.** The run: stage 2a first (unchanged), then the log certificate on stage 2a's refusals.
--/
+/-- **F4.** The run: stage 2a first (unchanged), then the log certificate on stage 2a's refusals:
+the identity, else stage 2a's producer on the remainder (an inconsistency vector). -/
 def rischHypB (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert)
     (inp : HypInput) : HypBResult inp :=
   match rischHyp prodA inp with
@@ -445,7 +616,15 @@ def rischHypB (prodA : HypInput → Option HypCert) (prodL : HypInput → Option
       if hcur : checkCurve inp c.toCert = true then
         if hsrc : checkSrcH inp = true then
           if hl : checkLog inp c = true then .integralLog c (by simp [hcur, hsrc, hl])
-          else .refused why .identityFails
+          else
+            match prodA (remInput inp c) with
+            | some c₂ =>
+              if hr : checkRem inp c c₂ = true then
+                match hc : c₂.lin with
+                | .incons lam => .notElementaryLog c c₂ (by simp [hcur, hsrc, hr]) ⟨lam, hc⟩
+                | .sol _ => .refused why .identityFails
+              else .refused why .identityFails
+            | none => .refused why .identityFails
         else .refused why .sourceMismatch
       else .refused why .notCurve
   | r => .stage2a r
@@ -455,11 +634,29 @@ def rischHypB (prodA : HypInput → Option HypCert) (prodL : HypInput → Option
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
+/-- **F5.** The log part's value in a realization: `Σ c·((log u)′ − (log σu)′)`. -/
+def HypLogCert.logVal {inp : HypInput} (R : HypRealization inp C L) (c : HypLogCert) : L :=
+  (c.logs.map fun l => ((l.c : ℚ) : L) *
+    (Differential.logDeriv (R.ev l.a + R.ev l.b * R.y) -
+      Differential.logDeriv (R.ev l.a - R.ev l.b * R.y))).sum
+
 /-- **F5.** What an answer means: stage 2a's meaning for its answers (`HypResult.Holds`); an
-elementary integral of the source for `integralLog`; refusals claim nothing. -/
+elementary integral of the source for `integralLog`; for `notElementaryLog`, both certificates
+read through the realization (cf. ADR 0012 review H-1):
+1. the source is the even part, the remainder, the algebraic part and the log part (`c`);
+2. the remainder is `c₂`'s Hermite part plus `c_r/y` (`c₂`);
+3. `c_r/y` has no elementary integral, with any constants (`c₂`);
+4. the source has none.
+Refusals claim nothing. -/
 def HypBResult.Holds {inp : HypInput} (R : HypRealization inp C L) : HypBResult inp → Prop
   | .stage2a r => r.Holds R
   | .integralLog .. => HasElementaryIntegral L R.srcVal
+  | .notElementaryLog c c₂ .. =>
+      R.srcVal = R.ev inp.A + R.ev (remInput inp c).B * R.y + (R.ev c.w * R.y)′ + c.logVal R ∧
+      R.ev (remInput inp c).B * R.y =
+        (R.ev c₂.h * R.y)′ + R.ev (crOf (remInput inp c) c₂) / R.y ∧
+      ¬ HasElementaryIntegralAnyConstants L (R.ev (crOf (remInput inp c) c₂) / R.y) ∧
+      ¬ HasElementaryIntegralAnyConstants L R.srcVal
   | .refused .. => True
 
 /-! ## Statements (sketches; `sorry` until S1–S2) -/
@@ -469,10 +666,7 @@ realization the odd part is `(w·y)′ + Σ c·((log u)′ − (log σu)′)`. -
 theorem checkLog_liouville {inp : HypInput} {c : HypLogCert}
     (hc : checkCurve inp c.toCert = true) (hl : checkLog inp c = true)
     (R : HypRealization inp C L) :
-    R.ev inp.B * R.y = (R.ev c.w * R.y)′ +
-      (c.logs.map fun l => ((l.c : ℚ) : L) *
-        (Differential.logDeriv (R.ev l.a + R.ev l.b * R.y) -
-          Differential.logDeriv (R.ev l.a - R.ev l.b * R.y))).sum := by
+    R.ev inp.B * R.y = (R.ev c.w * R.y)′ + c.logVal R := by
   sorry
 
 /-- **G2 (soundness of the log certificate).** A checked curve, source and identity give an
@@ -497,7 +691,8 @@ theorem rischHypB_stage2a (prodA : HypInput → Option HypCert)
   sorry
 
 /-- **G5 (refusals).** `rischHypB` refuses exactly when stage 2a refuses and the log certificate
-fails, with the first failing check as the reason. -/
+fails, with the first failing check as the reason (`identityFails`: the identity fails and no
+checked inconsistency vector for the remainder was produced). -/
 theorem rischHypB_refused_iff (prodA : HypInput → Option HypCert)
     (prodL : HypInput → Option HypLogCert) (inp : HypInput) (why : HypRefuse) :
     (rischHypB prodA prodL inp = .refused why .noCertificate ↔
@@ -510,7 +705,9 @@ theorem rischHypB_refused_iff (prodA : HypInput → Option HypCert)
           checkSrcH inp = false) ∧
       (rischHypB prodA prodL inp = .refused why .identityFails ↔
         rischHyp prodA inp = .refused why ∧ checkCurve inp c.toCert = true ∧
-          checkSrcH inp = true ∧ checkLog inp c = false)) := by
+          checkSrcH inp = true ∧ checkLog inp c = false ∧
+          ¬ ∃ c₂ lam, prodA (remInput inp c) = some c₂ ∧ checkRem inp c c₂ = true ∧
+            c₂.lin = .incons lam)) := by
   sorry
 
 /-- **G6 (no contradictory certificates).** A checked log certificate and a fully checked
@@ -521,17 +718,42 @@ theorem checkLog_consistent {inp : HypInput} {c₁ : HypLogCert} {c₂ : HypCert
       checkLin inp c₂ = true) : ∀ lam, c₂.lin ≠ .incons lam := by
   sorry
 
+/-- **G7 (soundness of `notElementaryLog`).** A checked curve and source, and stage 2a's checks
+with an inconsistency vector on the remainder, give `notElementaryLog`'s meaning in every
+realization: the decomposition, and no elementary integral of the remainder or the source. -/
+theorem checkRem_sound {inp : HypInput} {c : HypLogCert} {c₂ : HypCert} {lam : List ℚ}
+    (h : checkCurve inp c.toCert && checkSrcH inp && checkRem inp c c₂ = true)
+    (hl : c₂.lin = .incons lam) (R : HypRealization inp C L) :
+    R.srcVal = R.ev inp.A + R.ev (remInput inp c).B * R.y + (R.ev c.w * R.y)′ + c.logVal R ∧
+      R.ev (remInput inp c).B * R.y =
+        (R.ev c₂.h * R.y)′ + R.ev (crOf (remInput inp c) c₂) / R.y ∧
+      ¬ HasElementaryIntegralAnyConstants L (R.ev (crOf (remInput inp c) c₂) / R.y) ∧
+      ¬ HasElementaryIntegralAnyConstants L R.srcVal := by
+  sorry
+
+/-- **G8 (no contradictory certificates, `notElementaryLog`).** A checked `notElementaryLog` pair
+never coexists with a checked log certificate, nor with a fully checked stage-2a solution. -/
+theorem checkRem_consistent {inp : HypInput} {c : HypLogCert} {c₂ : HypCert} {lam : List ℚ}
+    (h : checkCurve inp c.toCert && checkSrcH inp && checkRem inp c c₂ = true)
+    (hl : c₂.lin = .incons lam) :
+    (∀ c₁ : HypLogCert, (checkCurve inp c₁.toCert && checkSrcH inp && checkLog inp c₁) = false) ∧
+    (∀ c₃ : HypCert, checkCurve inp c₃ && checkSrcH inp && isPoly (crOf inp c₃) &&
+      checkInf inp c₃ && checkLin inp c₃ = true → ∀ b, c₃.lin ≠ .sol b) := by
+  sorry
+
 end Risch.Hyp
 ```
 
-## Appendix B: the tests (`~/scratch/adr13/Tests.lean`, verbatim; compiled appended to Appendix A)
+## Appendix B: the tests (`~/scratch/adr13/v2/Tests.lean`, verbatim; compiled appended to Appendix A)
 
 ```lean
-/-! # ADR 0013 draft tests (Appendix B): compiled appended to `Draft.lean`
+/-! # ADR 0013 draft v2 tests (Appendix B): compiled appended to `Draft.lean`
 
 Every exit of `rischHypB` with an honest input, the forgeries (rule 9b), the degenerate rows, and
-the path test (`∫ dx/(x√(x³+1))` with a residue at `x = 0`: stage 2a refuses, the log
-certificate answers). Stage-2b certificates come from the producer prototype
+the path tests (`∫ dx/(x√(x³+1))` with a residue at `x = 0`: stage 2a refuses, the log
+certificate answers; v2: `∫ x dx/((2 − x)√(x³+1))`, the log part and stage 2a's
+inconsistency vector on the remainder answer `notElementaryLog`). The review's 17 probes follow
+(`ProbeB`, verbatim). Stage-2b certificates come from the producer prototype
 (`notes/research/adr13-producer-proto.py`); stage-2a certificates are written by hand as in
 ADR 0011's Appendix B. -/
 
@@ -551,6 +773,7 @@ def kindB {inp : HypInput} : HypBResult inp → String
   | .stage2a (.notElementary ..) => "notElementary"
   | .stage2a (.refused r) => s!"stage2a refused {repr r}"
   | .integralLog .. => "integralLog"
+  | .notElementaryLog .. => "notElementaryLog"
   | .refused r rl => s!"refused {repr r}/{repr rl}"
 
 def runB (inp : HypInput) (cA : Option HypCert) (cL : Option HypLogCert) : String :=
@@ -640,5 +863,126 @@ def Pq : Lvl 0 := (X ^ 3 + 1) / X ^ 2
 -- a = b = 0: 0 (division by zero)
 #guard logOdd P3 ⟨1, 0, 0⟩ == 0
 
+/-! ## `notElementaryLog` (v2, review R1): the two Rubi-special rational-residue entries
+
+Certificates from the producer prototype (`--all`): `u = (x³/6 + 2x² − x + 5/3) + (x + 1)·y`,
+`c = 1/9`; the remainder is `−1/(3y)`, stage 2a's certificate `⟨1, −x/3, 0, incons [1]⟩`. -/
+
+def aS : Lvl 0 := X ^ 3 / 6 + 2 * X ^ 2 - X + 5 / 3
+def inpS : HypInput := ⟨P3, .mul .x (.inv (.mul (.add (.rat 2) (.neg .x)) .y)), 0, X / ((2 - X) * P3)⟩
+def cS : HypLogCert := ⟨1, -X / 3, 0, [⟨1/9, aS, X + 1⟩]⟩
+def remS : HypCert := ⟨1, -X / 3, 0, .incons [1]⟩
+-- the source check passes; stage 2a refuses (a finite residue at x = 2)
+#guard checkSrcH inpS
+#guard kind (rischHyp (fun _ => some remS) inpS) == "refused Risch.Hyp.HypRefuse.hermiteRejected"
+-- the norm (x − 2)⁶/36: div u = 6·(2, 3) − 6·∞ (a torsion divisor)
+#guard aS ^ 2 - (X + 1) ^ 2 * P3 == (X - 2) ^ 6 / 36
+-- the remainder computed by the run is −1/(3P)
+#guard (remInput inpS cS).B == -1 / (3 * P3)
+-- the path test: notElementaryLog
+#guard runB inpS (some remS) (some cS) == "notElementaryLog"
+-- the mirror entry x/((x + 2)√(1 − x³))
+def Pt : Lvl 0 := 1 - X ^ 3
+def inpT : HypInput := ⟨Pt, .mul .x (.inv (.mul .y (.add .x (.rat 2)))), 0, X / ((X + 2) * Pt)⟩
+def cT : HypLogCert := ⟨1, -X / 3, 0, [⟨1/9, X ^ 3 / 6 - 2 * X ^ 2 - X - 5 / 3, X - 1⟩]⟩
+#guard checkSrcH inpT
+#guard (remInput inpT cT).B == 1 / (3 * Pt)
+#guard runB inpT (some remS) (some cT) == "notElementaryLog"
+-- forgeries: a solution witness for the remainder (2P·b′ + P′·b = 2c_r fails)
+#guard runB inpS (some ⟨1, -X / 3, 0, .sol 0⟩) (some cS) ==
+  "refused Risch.Hyp.HypRefuse.hermiteRejected/Risch.Hyp.HypLogRefuse.identityFails"
+-- ... a wrong inconsistency vector (λ = [0])
+#guard runB inpS (some ⟨1, -X / 3, 0, .incons [0]⟩) (some cS) ==
+  "refused Risch.Hyp.HypRefuse.hermiteRejected/Risch.Hyp.HypLogRefuse.identityFails"
+-- ... no log term (the remainder keeps the residue at x = 2: not a polynomial c_r)
+#guard runB inpS (some remS) (some ⟨1, -X / 3, 0, []⟩) ==
+  "refused Risch.Hyp.HypRefuse.hermiteRejected/Risch.Hyp.HypLogRefuse.identityFails"
+-- ... the wrong coefficient (2/9: a residue is left): KEEP (the only guard killing N2, `isPoly` skipped)
+#guard runB inpS (some remS) (some ⟨1, -X / 3, 0, [⟨2/9, aS, X + 1⟩]⟩) ==
+  "refused Risch.Hyp.HypRefuse.hermiteRejected/Risch.Hyp.HypLogRefuse.identityFails"
+-- ... the stored integrand not the source (2x/((2 − x)P) stored): sourceMismatch, before the remainder
+#guard runB ⟨P3, inpS.src, 0, 2 * X / ((2 - X) * P3)⟩ (some remS) (some cS) ==
+  "refused Risch.Hyp.HypRefuse.sourceMismatch/Risch.Hyp.HypLogRefuse.sourceMismatch"
+-- ... an inconsistency vector forged for an elementary remainder (x²/P, whose integral is (2/3)·y):
+--     stage 2a and the remainder check both reject it (G8's setting)
+#guard runB inpI (some remS) (some ⟨1, -X / 3, 0, []⟩) ==
+  "refused Risch.Hyp.HypRefuse.linRejected/Risch.Hyp.HypLogRefuse.identityFails"
+#guard runB inpI (some ⟨1, -X / 3, 0, .incons [0, 0, 1]⟩) (some ⟨1, -X / 3, 0, []⟩) ==
+  "refused Risch.Hyp.HypRefuse.linRejected/Risch.Hyp.HypLogRefuse.identityFails"
+-- ... a forged inconsistency vector on a remainder with a residue at infinity: x/√(x⁴ + 1) is
+--     elementary, and λ = [0, 1] passes `checkLin` (no columns: N < 0); `checkInf` rejects it
+--     (KEEP: kills N3)
+#guard runB ⟨X ^ 4 + 1, .mul .x (.inv .y), 0, X / (X ^ 4 + 1)⟩ (some ⟨1, -X / 4, 0, .incons [0, 1]⟩)
+    (some ⟨1, -X / 4, 0, []⟩) ==
+  "refused Risch.Hyp.HypRefuse.residueAtInfinity/Risch.Hyp.HypLogRefuse.identityFails"
+-- a checked identity comes first: integralLog, whatever stage 2a's producer says on the remainder
+#guard runB inpR (some remS) (some cR) == "integralLog"
+-- a zero log term next to the honest one: inert, still notElementaryLog
+#guard runB inpS (some remS) (some ⟨1, -X / 3, 0, [⟨5, 0, 0⟩, ⟨1/9, aS, X + 1⟩]⟩) == "notElementaryLog"
+-- a non-zero algebraic part w moves into the remainder: stage 2a's Hermite part h = w absorbs it
+#guard runB inpS (some ⟨1, -X / 3, -1, .incons [1]⟩) (some ⟨1, -X / 3, 1, [⟨1/9, aS, X + 1⟩]⟩) ==
+  "notElementaryLog"
+-- ... and with a pole (w = 1/(x − 2), h = −w): KEEP (kills N5, the remainder without w's part)
+#guard runB inpS (some ⟨1, -X / 3, -1 / (X - 2), .incons [1]⟩)
+    (some ⟨1, -X / 3, 1 / (X - 2), [⟨1/9, aS, X + 1⟩]⟩) == "notElementaryLog"
+
 end Risch.Hyp.TestsB
+
+/-! ## The review's probes (ADR 0013 review R3, `~/scratch/review-adr13/Probe.lean`, verbatim) -/
+namespace Risch.Hyp.ProbeB
+open Risch Risch.G0 Risch.Hyp Risch.Hyp.TestsB
+local notation "X" => Lvl.x 0
+
+def P4 : Lvl 0 := X ^ 4 + 1
+def bz4 : Lvl 0 × Lvl 0 := (1, -X / 4)
+
+-- (q1) a non-constant b: u = 1 + x·y on y² = x³ + 1 (not a unit: N = 1 − x² − x⁵).
+--      logOdd = (5x³ + 2)/(P·(1 − x² − x⁵)); the integrand B·y with that B is integralLog.
+def N1 : Lvl 0 := 1 - X ^ 2 - X ^ 5
+#guard logOdd P3 ⟨1, 1, X⟩ == (5 * X ^ 3 + 2) / (P3 * N1)
+def src1 : XYExpr := .mul (.add (.mul (.rat 5) (.pow .x 3)) (.rat 2))
+  (.mul .y (.inv (.mul (.add (.pow .x 3) (.rat 1))
+    (.add (.add (.rat 1) (.neg (.pow .x 2))) (.neg (.pow .x 5))))))
+def inp1 : HypInput := ⟨P3, src1, 0, (5 * X ^ 3 + 2) / (P3 * N1)⟩
+#guard checkSrcH inp1
+#guard runB inp1 none (some ⟨1, -X / 3, 0, [⟨1, 1, X⟩]⟩) == "integralLog"
+-- ... and with the wrong coefficient it is refused
+#guard runB inp1 none (some ⟨1, -X / 3, 0, [⟨2, 1, X⟩]⟩) ==
+  "refused Risch.Hyp.HypRefuse.noCertificate/Risch.Hyp.HypLogRefuse.identityFails"
+
+-- (q2) b = −1 (the same log written from the other side): ⟨−1/4, x², −1⟩ for x/√(x⁴+1)
+def inpX : HypInput := ⟨P4, .mul .x (.inv .y), 0, X / P4⟩
+#guard runB inpX none (some ⟨1, -X / 4, 0, [⟨-1/4, X ^ 2, -1⟩]⟩) == "integralLog"
+
+-- (q3) two non-trivial log terms: (x² + 1)/(x·√(x⁴+1)), the finite and the Pell unit together
+def inp3 : HypInput := ⟨P4, .add (.mul .x (.inv .y)) (.inv (.mul .x .y)), 0, (X ^ 2 + 1) / (X * P4)⟩
+#guard checkSrcH inp3
+#guard runB inp3 none (some ⟨1, -X / 4, 0, [⟨1/4, X ^ 2, 1⟩, ⟨1/4, -1, 1⟩]⟩) == "integralLog"
+#guard runB inp3 none (some ⟨1, -X / 4, 0, [⟨1/4, -1, 1⟩, ⟨1/4, X ^ 2, 1⟩]⟩) == "integralLog"
+-- one of the two missing: refused
+#guard runB inp3 none (some ⟨1, -X / 4, 0, [⟨1/4, X ^ 2, 1⟩]⟩) ==
+  "refused Risch.Hyp.HypRefuse.noCertificate/Risch.Hyp.HypLogRefuse.identityFails"
+
+-- (q4) terms that cancel: ⟨5, x, 1⟩ and ⟨5, x, −1⟩ (log(x+y) − log(x−y) and its negative)
+#guard runB inpR none (some ⟨1, -X / 3, 0, [⟨1/3, -1, 1⟩, ⟨5, X, 1⟩, ⟨5, X, -1⟩]⟩) == "integralLog"
+-- ... but ⟨5, x, 1⟩ and ⟨5, −x, −1⟩ do not cancel (u ↦ −u leaves logOdd unchanged)
+#guard runB inpR none (some ⟨1, -X / 3, 0, [⟨1/3, -1, 1⟩, ⟨5, X, 1⟩, ⟨5, -X, -1⟩]⟩) ==
+  "refused Risch.Hyp.HypRefuse.noCertificate/Risch.Hyp.HypLogRefuse.identityFails"
+#guard logOdd P3 ⟨1, -X, -1⟩ == logOdd P3 ⟨1, X, 1⟩
+#guard logOdd P3 ⟨1, X, -1⟩ == -logOdd P3 ⟨1, X, 1⟩
+
+-- (q5) the Pell forgery: the wrong sign of c on x·√(x⁴ − 2)
+#guard runB ⟨X ^ 4 - 2, .mul .x .y, 0, X⟩ none
+    (some ⟨-1/2, X / 8, X ^ 2 / 4, [⟨1/4, X ^ 2, 1⟩]⟩) ==
+  "refused Risch.Hyp.HypRefuse.noCertificate/Risch.Hyp.HypLogRefuse.identityFails"
+
+-- (q6) a multi-step Pell unit (not in the corpus): u = 2x³ + 1 + 2x·y on y² = x⁴ + x, N(u) = 1;
+--      ∫ 2y/(x³ + 1) dx = (1/3)·log(u/σu)
+def P6 : Lvl 0 := X ^ 4 + X
+#guard (2 * X ^ 3 + 1) ^ 2 - (2 * X) ^ 2 * P6 == 1
+def inp6 : HypInput := ⟨P6, .mul (.rat 2) (.mul .y (.inv (.add (.pow .x 3) (.rat 1)))), 0, 2 / (X ^ 3 + 1)⟩
+#guard checkSrcH inp6
+#guard runB inp6 none (some ⟨-16 * X ^ 2 / 3, 4 * X ^ 3 / 3 + 1, 0, [⟨1/3, 2 * X ^ 3 + 1, 2 * X⟩]⟩) == "integralLog"
+
+end Risch.Hyp.ProbeB
 ```
