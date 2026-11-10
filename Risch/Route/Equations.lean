@@ -81,8 +81,8 @@ theorem routeExpr_direct (pr : Producers) (e : Expr) (r : ExprResult e)
 
 section F3
 
-variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
-  [Algebra C L]
+variable {L : Type u} [Field L] [Differential L]
+variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
 /-- **K4a (Hyp's integral answer names its antiderivative).** For an `integral` answer with
 `c.lin = .sol b`, in **every** realization the source integrand is `A + ((h + b)·y)′`. With F3
