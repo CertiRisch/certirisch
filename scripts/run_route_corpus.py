@@ -337,7 +337,7 @@ def selftest():
     expect("the zero-log forgery differs from the honest stored part", zl[0] != g0[0])
     fl = run_routed("selftest-zerolog", lean_file(xy["expr_lean"], xy["xy"]["kind"], g0=zl), 600)
     expect(f"a zero log argument falls back ({fl.get('routed')}, raw {fl.get('raw')})",
-           fl.get("routed") == "direct report")
+           fl.get("routed") == "direct report" and "refused:sourceMismatch" in fl.get("raw", ""))
     xy2 = run_xy(ACCEPTED, "R-exp-1183", 300)
     sub = RP.produce_sub(xy2["xy"])
     # 1183's stored part on 345's problem: the source check must refuse it
