@@ -1,7 +1,7 @@
 import Risch
 
 /-!
-# ADR 0011: the signed-off statements, checked verbatim (H1, H2, H3, H5, H6, H7, H9 so far)
+# ADR 0011: the signed-off statements, checked verbatim (H1–H7, H9 so far)
 
 Each `example` is the statement text of ADR 0011's Appendix A (draft v2, signed off 2026-11-09),
 copied verbatim (only `theorem NAME` replaced by `example` and the proof by the library
@@ -92,5 +92,15 @@ example {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
         + Polynomial.derivative (Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv inp.P).num) * b
         = 2 * Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv cp).num :=
   antideriv_poly_bound hc R hp hv
+
+-- hasElementaryIntegral_odd_iff (H4)
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (R : HypRealization inp C L) :
+    (HasElementaryIntegral L (R.ev inp.A + R.ev inp.B * R.y) ↔
+      HasElementaryIntegral L (R.ev inp.B * R.y)) ∧
+    (HasElementaryIntegralAnyConstants L (R.ev inp.A + R.ev inp.B * R.y) ↔
+      HasElementaryIntegralAnyConstants L (R.ev inp.B * R.y)) :=
+  hasElementaryIntegral_odd_iff hc R
 
 end Risch.Hyp.SignedOff
