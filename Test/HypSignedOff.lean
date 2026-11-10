@@ -141,59 +141,52 @@ verbatim (only `theorem NAME` replaced by `example` and the proof by the library
 
 -- checkLog_liouville
 set_option linter.unusedSectionVars false in
-set_option linter.unusedVariables false in
 example {inp : HypInput} {c : HypLogCert}
     (hc : checkCurve inp c.toCert = true) (hl : checkLog inp c = true)
     (R : HypRealization inp C L) :
-    R.ev inp.B * R.y = (R.ev c.w * R.y)′ + c.logVal R := by
-  apply checkLog_liouville <;> assumption
+    R.ev inp.B * R.y = (R.ev c.w * R.y)′ + c.logVal R :=
+  checkLog_liouville hc hl R
 
 -- checkLog_sound
 set_option linter.unusedSectionVars false in
-set_option linter.unusedVariables false in
 example {inp : HypInput} {c : HypLogCert}
     (h : checkCurve inp c.toCert && checkSrcH inp && checkLog inp c = true)
-    (R : HypRealization inp C L) : HasElementaryIntegral L R.srcVal := by
-  apply checkLog_sound <;> assumption
+    (R : HypRealization inp C L) : HasElementaryIntegral L R.srcVal :=
+  checkLog_sound h R
 
 -- checkLog_srcVal
 set_option linter.unusedSectionVars false in
-set_option linter.unusedVariables false in
 example {inp : HypInput} {c : HypLogCert}
     (h : checkCurve inp c.toCert && checkSrcH inp && checkLog inp c = true)
     (R : HypRealization inp C L) :
-    R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R := by
-  apply checkLog_srcVal <;> assumption
+    R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R :=
+  checkLog_srcVal h R
 
 -- rischHypB_sound
 set_option linter.unusedSectionVars false in
-set_option linter.unusedVariables false in
 example (prodA : HypInput → Option HypCert)
     (prodL : HypInput → Option HypLogCert) (inp : HypInput) (R : HypRealization inp C L) :
-    (rischHypB prodA prodL inp).Holds R := by
-  apply rischHypB_sound <;> assumption
+    (rischHypB prodA prodL inp).Holds R :=
+  rischHypB_sound prodA prodL inp R
 
 -- rischHypB_integralLog_elementary
 set_option linter.unusedSectionVars false in
-set_option linter.unusedVariables false in
 example (prodA : HypInput → Option HypCert)
     (prodL : HypInput → Option HypLogCert) (inp : HypInput) (R : HypRealization inp C L)
     {c : HypLogCert} {h : checkCurve inp c.toCert && checkSrcH inp && checkLog inp c = true}
-    (he : rischHypB prodA prodL inp = .integralLog c h) : HasElementaryIntegral L R.srcVal := by
-  apply rischHypB_integralLog_elementary <;> assumption
+    (he : rischHypB prodA prodL inp = .integralLog c h) : HasElementaryIntegral L R.srcVal :=
+  rischHypB_integralLog_elementary prodA prodL inp R he
 
 -- rischHypB_stage2a
 set_option linter.unusedSectionVars false in
-set_option linter.unusedVariables false in
 example (prodA : HypInput → Option HypCert)
     (prodL : HypInput → Option HypLogCert) (inp : HypInput)
     (h : ∀ why, rischHyp prodA inp ≠ .refused why) :
-    rischHypB prodA prodL inp = .stage2a (rischHyp prodA inp) := by
-  apply rischHypB_stage2a <;> assumption
+    rischHypB prodA prodL inp = .stage2a (rischHyp prodA inp) :=
+  rischHypB_stage2a prodA prodL inp h
 
 -- rischHypB_refused_iff
 set_option linter.unusedSectionVars false in
-set_option linter.unusedVariables false in
 example (prodA : HypInput → Option HypCert)
     (prodL : HypInput → Option HypLogCert) (inp : HypInput) (why : HypRefuse) :
     (rischHypB prodA prodL inp = .refused why .noCertificate ↔
@@ -208,21 +201,19 @@ example (prodA : HypInput → Option HypCert)
         rischHyp prodA inp = .refused why ∧ checkCurve inp c.toCert = true ∧
           checkSrcH inp = true ∧ checkLog inp c = false ∧
           ¬ ∃ c₂ lam, prodA (remInput inp c) = some c₂ ∧ checkRem inp c c₂ = true ∧
-            c₂.lin = .incons lam)) := by
-  apply rischHypB_refused_iff <;> assumption
+            c₂.lin = .incons lam)) :=
+  rischHypB_refused_iff prodA prodL inp why
 
 -- checkLog_consistent
 set_option linter.unusedSectionVars false in
-set_option linter.unusedVariables false in
 example {inp : HypInput} {c₁ : HypLogCert} {c₂ : HypCert}
     (h₁ : checkCurve inp c₁.toCert && checkSrcH inp && checkLog inp c₁ = true)
     (h₂ : checkCurve inp c₂ && checkSrcH inp && isPoly (crOf inp c₂) && checkInf inp c₂ &&
-      checkLin inp c₂ = true) : ∀ lam, c₂.lin ≠ .incons lam := by
-  apply checkLog_consistent <;> assumption
+      checkLin inp c₂ = true) : ∀ lam, c₂.lin ≠ .incons lam :=
+  checkLog_consistent h₁ h₂
 
 -- checkRem_sound
 set_option linter.unusedSectionVars false in
-set_option linter.unusedVariables false in
 example {inp : HypInput} {c : HypLogCert} {c₂ : HypCert} {lam : List ℚ}
     (h : checkCurve inp c.toCert && checkSrcH inp && checkRem inp c c₂ = true)
     (hl : c₂.lin = .incons lam) (R : HypRealization inp C L) :
@@ -230,18 +221,17 @@ example {inp : HypInput} {c : HypLogCert} {c₂ : HypCert} {lam : List ℚ}
       R.ev (remInput inp c).B * R.y =
         (R.ev c₂.h * R.y)′ + R.ev (crOf (remInput inp c) c₂) / R.y ∧
       ¬ HasElementaryIntegralAnyConstants L (R.ev (crOf (remInput inp c) c₂) / R.y) ∧
-      ¬ HasElementaryIntegralAnyConstants L R.srcVal := by
-  apply checkRem_sound <;> assumption
+      ¬ HasElementaryIntegralAnyConstants L R.srcVal :=
+  checkRem_sound h hl R
 
 -- checkRem_consistent
 set_option linter.unusedSectionVars false in
-set_option linter.unusedVariables false in
 example {inp : HypInput} {c : HypLogCert} {c₂ : HypCert} {lam : List ℚ}
     (h : checkCurve inp c.toCert && checkSrcH inp && checkRem inp c c₂ = true)
     (hl : c₂.lin = .incons lam) :
     (∀ c₁ : HypLogCert, (checkCurve inp c₁.toCert && checkSrcH inp && checkLog inp c₁) = false) ∧
     (∀ c₃ : HypCert, checkCurve inp c₃ && checkSrcH inp && isPoly (crOf inp c₃) &&
-      checkInf inp c₃ && checkLin inp c₃ = true → ∀ b, c₃.lin ≠ .sol b) := by
-  apply checkRem_consistent <;> assumption
+      checkInf inp c₃ && checkLin inp c₃ = true → ∀ b, c₃.lin ≠ .sol b) :=
+  checkRem_consistent h hl
 
 end Risch.Hyp.SignedOff
