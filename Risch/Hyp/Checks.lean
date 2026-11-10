@@ -78,7 +78,7 @@ lemma toR0_D0_of_isPoly {g : Lvl 0} (h : isPoly g = true) :
   rw [toR0_D0, toRF_of_isPoly h, ratDeriv_algebraMap]
 
 /-- A squarefree polynomial of positive degree is not a square in `K(x)`. -/
-lemma not_sq_of_squarefree {K : Type} [Field K] {p : K[X]} (hp : Squarefree p)
+lemma not_sq_of_squarefree {K : Type*} [Field K] {p : K[X]} (hp : Squarefree p)
     (hd : 1 ≤ p.natDegree) (f : RatFunc K) : f ^ 2 ≠ algebraMap K[X] (RatFunc K) p := by
   intro hf
   have hden : f.denom ≠ 0 := RatFunc.denom_ne_zero f
@@ -102,6 +102,23 @@ lemma not_sq_of_squarefree {K : Type} [Field K] {p : K[X]} (hp : Squarefree p)
     rw [← heq, natDegree_pow, natDegree_eq_zero_of_isUnit hn, mul_zero]
   omega
 
+/-- A checked curve's `P` is separable of degree `≥ 3` over every field of characteristic 0. -/
+lemma checkCurve_separable {inp : HypInput} {c : HypCert} (h : checkCurve inp c = true)
+    (K : Type*) [Field K] [CharZero K] :
+    ((numQ inp.P).map (algebraMap ℚ K)).Separable ∧
+      3 ≤ ((numQ inp.P).map (algebraMap ℚ K)).natDegree := by
+  simp only [checkCurve, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨hP, hdeg⟩, hs⟩, ht⟩, hb⟩ := h
+  have hb' := congrArg toR0 hb
+  rw [map_add, map_mul, map_mul, map_one, toR0_D0_of_isPoly hP,
+    toRF_of_isPoly hP, toRF_of_isPoly hs, toRF_of_isPoly ht, ← map_mul, ← map_mul,
+    ← map_add, ← map_one (algebraMap ℚ[X] (RatFunc ℚ))] at hb'
+  have hbq := RatFunc.algebraMap_injective ℚ hb'
+  refine ⟨⟨(numQ c.s).map (algebraMap ℚ K), (numQ c.t).map (algebraMap ℚ K), ?_⟩, ?_⟩
+  · rw [derivative_map, ← Polynomial.map_mul, ← Polynomial.map_mul, ← Polynomial.map_add,
+      hbq, Polynomial.map_one]
+  · rw [natDegree_map_eq_of_injective (algebraMap ℚ K).injective, ← pdeg_eq]; exact hdeg
+
 /-- **H1** (ADR 0011, signed off). A checked curve: `P` squarefree of degree `≥ 3`, so `Y² − P` is
 irreducible over `C(x)` for every field `C` of characteristic 0. -/
 theorem checkCurve_irreducible {inp : HypInput} {c : HypCert} (h : checkCurve inp c = true)
@@ -110,22 +127,10 @@ theorem checkCurve_irreducible {inp : HypInput} {c : HypCert} (h : checkCurve in
     Squarefree Pk ∧ 3 ≤ Pk.natDegree ∧
       Irreducible (Polynomial.X ^ 2 - Polynomial.C (algebraMap (Polynomial K) (RatFunc K) Pk)) := by
   intro Pk
-  simp only [checkCurve, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨hP, hdeg⟩, hs⟩, ht⟩, hb⟩ := h
-  have hb' := congrArg toR0 hb
-  rw [map_add, map_mul, map_mul, map_one, toR0_D0_of_isPoly hP,
-    toRF_of_isPoly hP, toRF_of_isPoly hs, toRF_of_isPoly ht, ← map_mul, ← map_mul,
-    ← map_add, ← map_one (algebraMap ℚ[X] (RatFunc ℚ))] at hb'
-  have hbq := RatFunc.algebraMap_injective ℚ hb'
   have hPk : Pk = (numQ inp.P).map (algebraMap ℚ K) := by
     simp only [Pk, toRFEquiv_eq, toRF_num]
-  have hsep : Pk.Separable := by
-    refine ⟨(numQ c.s).map (algebraMap ℚ K), (numQ c.t).map (algebraMap ℚ K), ?_⟩
-    rw [hPk, derivative_map, ← Polynomial.map_mul, ← Polynomial.map_mul, ← Polynomial.map_add,
-      hbq, Polynomial.map_one]
-  have hnd : Pk.natDegree = (numQ inp.P).natDegree := by
-    rw [hPk, natDegree_map_eq_of_injective (algebraMap ℚ K).injective]
-  have h3 : 3 ≤ Pk.natDegree := by rw [hnd, ← pdeg_eq]; exact hdeg
+  obtain ⟨hsep, h3⟩ := checkCurve_separable h K
+  rw [← hPk] at hsep h3
   refine ⟨hsep.squarefree, h3, ?_⟩
   exact X_pow_sub_C_irreducible_of_prime Nat.prime_two
     (not_sq_of_squarefree hsep.squarefree (by omega))
