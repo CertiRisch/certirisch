@@ -263,3 +263,42 @@ asking the Lean, Isabelle and Rocq communities.
      degree `≥ 3`; residue-free odd parts only. The answer is per entry, with a checked
      certificate, not a decision procedure for all algebraic integrands. The front end is
      untrusted, guarded by a numerical cross-check.
+5. **A complete, verified decision procedure for elementary integration on exp/log towers**
+   (ADR 0007 K1-H, 2026-11-10; on main from `4034c74`).
+   - **The claim:** `Risch.risch T f` answers `integral`, `notElementary` or `invalidTower`, and
+     each answer is proved. It never answers `unknown` (`risch_ne_unknown`), `notYetImplemented`
+     or `internalError` (`risch_ne_internal`). `integral` and `notElementary` hold in every
+     realization (`risch_sound`; `notElementary` even with new constants). `invalidTower` holds
+     exactly on irregular towers (`rischW_invalidTower_iff`), and regular towers have realizations
+     (`risch_correct`).
+   - **With expressions** (ADR 0008): `integrateExpr_sound`, under its definedness (positivity)
+     conditions, with sound reports for constants beyond `ℚ` and the relations the builder does
+     not handle.
+   - **Scope to state with it:** constants `ℚ`, base field `ℚ(x)`, towers of transcendental log
+     and exp steps; no algebraic steps; realizations over an algebraically closed `C` of
+     characteristic 0. No running-time bound: some inputs covered by the theorem cannot be
+     evaluated in practice (`α_P`, ADR 0007; `notes/p14-slow-inputs.md`).
+   - **To confirm:** the literature check found no verified Risch component at all (item 3's
+     search). Implementations (SymPy, FriCAS, Maple, Mathematica) implement the transcendental
+     case but carry no proof. SymPy 1.14.0 answers three corpus entries wrongly ("Other systems",
+     above).
+6. **A proof of Bronstein's claim on p.255 (§7.3): the provenance of the oracle questions.**
+   - **The claim** (§7.3, the paragraph before the exercises, checked against the PDF for ADR
+     0007): the parametric logarithmic-derivative problem can assume that `f` has an elementary
+     integral, "which turns out always to be the case in the parametric logarithmic problems that
+     arise from the integration of elementary functions". The book gives no proof. The scope note
+     `notes/research/structure-theorems-scope.md` (component 7) rates it "unproved in the
+     literature; may fail at some site" (our search, unreviewed).
+   - **What is proved:** every question `risch`'s run leaves to its oracles has `α` of ℚ-log form
+     `Dc + Σ qᵢ·Dhᵢ/hᵢ` with `qᵢ ∈ ℚ`, so `∫α` is elementary with rational log coefficients. This
+     holds site by site and stage by stage (K1-S1–S6, K1-L1–L7; `runUW_qlog`, `Risch/QLog/`). It
+     is stronger than the claim (rational, not merely constant, coefficients), and it is what
+     lets B1 decide every such question (`b1At_qlog`).
+   - **The ingredients to describe:**
+     - descent through log levels (`qlog_log_descent`) and exp levels (`qlog_laurent_coeff0`);
+     - a ℚ-refinement of the residue lemma, so the Rothstein–Trager resultant splits over `ℚ`
+       (`exists_rat_residue`, `monoRTResultant_monic_rat`);
+     - the complete rational-root finder (`mem_fastRationalRoots_of_eval_eq_zero`).
+   - **Scope to state with it:** the run of this implementation (Bronstein's algorithm as
+     implemented, with its sites), towers over `ℚ(x)` with constants `ℚ`. The book states the
+     claim for any constant field.
