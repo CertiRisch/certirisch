@@ -1,10 +1,12 @@
 # ADR 0013: stage 2b-1, log-part certificates over `ℚ` on `y² = P`
 
-Status: **draft v2 (2026-11-10), after the independent review
-(`notes/reviews/2026-11-10-adr13.md`), amended for the lead's answer to question 4 (both answers'
-meanings read their certificates), for a short targeted re-review of the new answer
-(`notElementaryLog`) and the changed meaning of `integralLog` before sign-off. Not signed off; no
-library code.**
+Status: **Signed off (lead, 2026-11-10) as draft v2 at `c2bbf73`, with the targeted
+re-review's V1, V2, V3 and V5** (`notes/reviews/2026-11-10-adr13v2.md`): the statement-level
+controls reworded, two guards added (Appendix B), and ADR 0010's F3 cited. No definition or
+statement changed after `c2bbf73` (Appendix A identical). Next: S1–S3 through `gate_merge.sh`,
+batching at milestones; the producer's tests run by hand before front-end merges.
+(Draft v2 followed the independent review, `notes/reviews/2026-11-10-adr13.md`, and the lead's
+answer to question 4; v1 was `a0d012f`.)
 Follows `notes/research/v2-stage2b-scope.md` (cited **2b-note**) and the lead's decisions on it
 (2026-11-10):
 1. 2b-1 first, the Pell cases included if they fit;
@@ -162,7 +164,7 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 | F5 | `HypLogCert.logVal`, `HypBResult.Holds` | the log part's value in a realization; stage 2a's meaning; `integralLog` ⇒ `srcVal = ev A + (ev w·y)′ + logVal` (question 4); `notElementaryLog` ⇒ the four conjuncts (decision 7); refusals claim nothing | the meaning of answers |
 | F6 | `remInput`, `checkRem` (v2) | the remainder as a stage-2a problem (same `P`, `src`, `A`; `B` minus the certified parts); stage 2a's checks on it, without the source check | the checker; a computed sub-problem (rule 9c) |
 
-**Sanity tests** (Appendix B, 63 `#guard`s, all pass):
+**Sanity tests** (Appendix B, 65 `#guard`s, all pass):
 - `logOdd` on `(log(y − 1) − log(−y − 1))` over `y² = x³ + 1` is `3/(xP)`.
 - On the Pell unit `x² + y` over `y² = x⁴ + 1` it is `4x/P`.
 - On `a = b = 0` it is `0`.
@@ -323,7 +325,7 @@ Untrusted; self-test: 7 honest cases (one a multi-step Pell unit), the 2 special
 
 **The lead's answer to question 4 (2026-11-10):** yes. `integralLog`'s meaning states G1's identity
 (the certificate's antiderivative read through the realization), with `HasElementaryIntegral` as a
-corollary, symmetric with `notElementaryLog` and consistent with ADR 0012's E9 and ADR 0010's follow-up F3 (branch `adr12-nf-level0`, `8fa8e7e`). Done in v2
+corollary, symmetric with `notElementaryLog` and consistent with ADR 0012's E9 and ADR 0010's follow-up F3 (`8fa8e7e`, on `main` since `88eb056`). Done in v2
 (F5, G9, G10, decision 7), before the targeted re-review.
 
 ## Follow-ups
@@ -333,8 +335,8 @@ corollary, symmetric with `notElementaryLog` and consistent with ADR 0012's E9 a
   certificate gives the odd part's antiderivative `(h + b)·y` (H8's proof: `ev B·y = ((ev h +
   ev b)·y)′`), so the meaning would be `srcVal = ev A + ((ev c.h + ev b)·y)′`, with
   `HasElementaryIntegral` as a corollary. To be done alongside ADR 0010's follow-up F3 (covering ADR
-  0009: strengthening G0/G0.Sub's `integral` to the certificate's identity; recorded on branch
-  `adr12-nf-level0` at `8fa8e7e`, not yet on `main`), as its own change to a signed-off definition (E7) and statement (H8), with the lead's sign-off; not
+  0009: strengthening G0/G0.Sub's `integral` to the certificate's identity; recorded at `8fa8e7e`, on `main`
+  since `88eb056`), as its own change to a signed-off definition (E7) and statement (H8), with the lead's sign-off; not
   changed here. Recorded in ADR 0011's "Follow-ups" too.
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v2
@@ -371,6 +373,7 @@ only.
 | the remainder's witness a solution `sol 0` for a non-elementary remainder | `identityFails` (`checkLin` rejects) | guard |
 | a zero inconsistency vector (`λ = [0]`) | `identityFails` | guard |
 | a forged `incons` for an **elementary** remainder (`x²/P`; and `x/√(x⁴+1)`, where `checkLin` has no columns and `λ = [0, 1]` passes it) | `identityFails` (`checkLin`, resp. `checkInf`) | three guards; **KEEP** the `x/√(x⁴+1)` one (kills N3) |
+| a forged `incons` on the remainder of an **elementary** source that still has a finite residue (`1/(x√(x³+1))`, no log terms, `λ = [1]`) | `identityFails` (`isPoly`) | guard; **KEEP** (re-review V2: N2 answers a false `notElementaryLog` here) |
 | a non-zero `w` (constant; with a pole) moved into the remainder and absorbed by `c₂.h = −w` | `notElementaryLog` | two guards; **KEEP** the pole one (kills N5) |
 | an honest identity and a remainder refutation offered together | `integralLog` first; G8 says both cannot pass | guard |
 | characteristic `p`; the zero derivation | out, as ADR 0011 (`CharZero C`; `x′ = 1`) | — |
@@ -406,6 +409,9 @@ sourceMismatch, identityFails}`. Each is reached by a test (Appendix B).
   guard). The log certificate `logs = [⟨1/9, x³/6 + 2x² − x + 5/3, x + 1⟩]` fails `checkLog`; the
   run computes the remainder `−1/(3P)` (guard); stage 2a's certificate `⟨1, −x/3, 0, incons [1]⟩`
   passes `checkRem`; the answer is `notElementaryLog`. The mirror entry is a second guard.
+
+A third guard runs the `notElementaryLog` path with a producer that answers only the remainder
+(re-review V3), so the run is shown to ask about the computed remainder, not the source.
 
 The README has no claim about either yet (S3 writes them).
 
@@ -476,33 +482,34 @@ exit=1
 
 `python3 ~/scratch/adr13/v2/mutate.py` (under `flock ~/scratch/ci-local/lock timeout 900`): each
 mutant of `Draft.lean`, compiled with Appendix B, must make at least one guard fail. M1–M9 are v1's
-(re-run on v2), R1, R2, R4 and R8 the review's four survivors of v1's Appendix B (R3), and N1–N7
-mutate v2's new code.
+(re-run on v2), R1, R2, R4 and R8 the review's four survivors of v1's Appendix B (R3), N1–N7
+mutate v2's new code, and K3 is the re-review's (V3).
 
 | mutant | what | from | guards failing |
 |---|---|---|---|
 | M1 | checkLog without the log terms | v1 | 15 |
-| M2 | logOdd without the factor 2 | v1 | 27 |
-| M3 | logOdd with P'/P for P'/(2P) | v1 | 25 |
+| M2 | logOdd without the factor 2 | v1 | 28 |
+| M3 | logOdd with P'/P for P'/(2P) | v1 | 26 |
 | M4 | checkLog without w·P'/(2P) | v1 | 3 |
-| M5 | logOdd with the sign of a'·b flipped | v1 | 14 |
-| M6 | logOdd without the norm | v1 | 24 |
+| M5 | logOdd with the sign of a'·b flipped | v1 | 15 |
+| M6 | logOdd without the norm | v1 | 25 |
 | M7 | the run skips checkSrcH | v1 | 2 (**KEEP**: the `sourceMismatch` guards) |
 | M8 | the run skips checkCurve | v1 | 3 |
 | M9 | the log certificate before stage 2a | v1 | 1 (**KEEP**: v1's guard for it) |
-| R1 | logOdd without D0 b | review | 10 |
-| R2 | logOdd norm with b for b^2 | review | 14 |
+| R1 | logOdd without D0 b | review | 11 |
+| R2 | logOdd norm with b for b^2 | review | 15 |
 | R4 | checkLog sums only the last term | review | 3 |
-| R8 | logOdd with b' times b | review | 10 |
+| R8 | logOdd with b' times b | review | 11 |
 | N1 | checkRem without checkLin | v2 | 3 |
-| N2 | checkRem without isPoly | v2 | 1 (**KEEP**: the `2/9` coefficient forgery) |
+| N2 | checkRem without isPoly | v2 | 2 (**KEEP**: the `2/9` coefficient forgery, and the re-review's V2 guard, where N2 answers a false `notElementaryLog`) |
 | N3 | checkRem without checkInf | v2 | 1 (**KEEP**: the `x/√(x⁴+1)` forgery, added for it) |
-| N4 | remInput without the log terms | v2 | 7 |
+| N4 | remInput without the log terms | v2 | 8 |
 | N5 | remInput without the algebraic part | v2 | 1 (**KEEP**: the `w = 1/(x − 2)` guard, added for it) |
-| N6 | the run skips checkRem | v2 | 6 |
-| N7 | remInput adds the log terms | v2 | 7 |
+| N6 | the run skips checkRem | v2 | 7 |
+| N7 | remInput adds the log terms | v2 | 8 |
+| K3 | the producer asked about the source, not the remainder | re-review | 1 (**KEEP**: the re-review's V3 guard, a producer that answers only the remainder) |
 
-All 20 caught. Two survived the first v2 test set, and a guard was added for each (rule 9b):
+All 21 caught. Two survived the first v2 test set, and a guard was added for each (rule 9b):
 - **N3** (`checkRem` without `checkInf`): every remainder test was on odd-degree `P`, where
   `checkInf` is always true. The forgery on `x/√(x⁴+1)` (elementary; `λ = [0, 1]` passes
   `checkLin` with no columns) kills it.
@@ -513,19 +520,19 @@ The review's R1, R2, R4 and R8 are killed by its probes (q1, q3, q4) and by the 
 certificates (`b = x + 1`, non-constant). A mutant that tries the remainder before the identity is
 not listed: by G8 the two never both pass, so no input can tell it apart (an equivalent mutant).
 
-**Statement-level controls** (decision 7; *our reading*, from the definitions). The mutants that
-weaken the identity (M1–M6, R1, R2, R4, R8) and M7 make G9 false, not only a guard: the run's
-`integralLog` would claim `srcVal = ev A + (w·y)′ + logVal` where it fails. Each of these mutants
-makes G7 false: M7 (`checkSrcH` skipped: conjunct 1 fails when the stored
-`B` is not the source), N4, N5, N7 (conjunct 1: the remainder is not the source minus the certified
-parts), N1, N2, N3, N6 (conjunct 3, hence 4: an elementary remainder can pass).
+**Statement-level controls** (decision 7; checked by the re-review with a concrete Lean witness
+for each, `~/scratch/review-adr13v2/wmut.txt`, V1). M1–M6, R1, R2, R4 and R8 make G9 false;
+N1–N5 and N7 make G7 false; M7 and N6 make G3 false (they change only the run, and they need
+`sorry` in the answer's proof field, so the axiom check catches them first). K3 is sound (G3, G7
+hold for every producer) and costs only completeness; its guard is a completeness control (T6
+would also catch it at S3).
 
 ## Commands run (2026-11-10)
 
 - `cat Draft.lean Tests.lean > Check.lean; lake env lean Check.lean` (in a worktree at
   `origin/main` `91f468d`, the Mathlib pin; under `flock ~/scratch/ci-local/lock timeout 900`):
-  0 errors, 10 `sorry` warnings (G1–G10), all 63 guards pass; 3.26 s, 3.38 GB peak (`/usr/bin/time`).
-- `python3 ~/scratch/adr13/v2/mutate.py` (under the lock): 20 of 20 mutants caught (table above).
+  0 errors, 10 `sorry` warnings (G1–G10), all 65 guards pass; 3.26 s, 3.38 GB peak (`/usr/bin/time`).
+- `python3 ~/scratch/adr13/v2/mutate.py` (under the lock): 21 of 21 mutants caught (table above).
 - `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site table" --draft
   ~/scratch/adr13/v2/Draft.lean`: passed, 15 rows; the negative control fails as it should.
 - `~/venvs/risch/bin/python -I notes/research/adr13-producer-proto.py --selftest`: 0 failures
@@ -967,6 +974,15 @@ def cT : HypLogCert := ⟨1, -X / 3, 0, [⟨1/9, X ^ 3 / 6 - 2 * X ^ 2 - X - 5 /
 #guard runB ⟨X ^ 4 + 1, .mul .x (.inv .y), 0, X / (X ^ 4 + 1)⟩ (some ⟨1, -X / 4, 0, .incons [0, 1]⟩)
     (some ⟨1, -X / 4, 0, []⟩) ==
   "refused Risch.Hyp.HypRefuse.residueAtInfinity/Risch.Hyp.HypLogRefuse.identityFails"
+-- ... an inconsistency vector on an elementary source's remainder that still has a finite residue
+--     (1/(x√(x³+1)), no log terms, λ = [1]): KEEP (re-review V2: N2, `isPoly` skipped, answers a
+--     false notElementaryLog here)
+#guard runB inpR (some ⟨1, -X / 3, 0, .incons [1]⟩) (some ⟨1, -X / 3, 0, []⟩) ==
+  "refused Risch.Hyp.HypRefuse.hermiteRejected/Risch.Hyp.HypLogRefuse.identityFails"
+-- a producer that answers only the remainder (not the source): KEEP (re-review V3: kills K3, the
+--     run asking the producer about the source instead of the remainder)
+#guard kindB (rischHypB (fun i => if i.B = -1 / (3 * P3) then some remS else none) (fun _ => some cS) inpS)
+  == "notElementaryLog"
 -- a checked identity comes first: integralLog, whatever stage 2a's producer says on the remainder
 #guard runB inpR (some remS) (some cR) == "integralLog"
 -- a zero log term next to the honest one: inert, still notElementaryLog
