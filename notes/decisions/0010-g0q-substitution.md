@@ -170,8 +170,8 @@ in well inside its timebox (2, 3, 2, 2 and 2 days) and its line estimate.
 
 ## Amendment F3: `integral` states the certificate's identity (draft v2, 2026-11-10, for the lead's review)
 
-Status: **draft v2, for the lead's review (the review starts once ADR 0014's quantifier
-question is settled). Not signed off; no library change.** The draft's
+Status: **draft v2, for the lead's review (the quantifier question is settled: the
+per-realization form stays). Not signed off; no library change.** The draft's
 statements are **proved** there (no `sorry`; `#print axioms`: `propext`, `Classical.choice`,
 `Quot.sound` only), against the library as it is, so the amendment's build is mostly moving them in. It answers this
 ADR's follow-up F3 (recorded at `8fa8e7e`, on `main` since `88eb056`), which covers ADR 0009 as
@@ -184,12 +184,12 @@ Everything marked *our reading* is this session's interpretation.
 ADR 0011's F1 folded in: E7's `integral` states its antiderivative, H8's meaning strengthened,
 `HasElementaryIntegral` as a corollary (H8′). Draft v2 does all three.
 
-**Pending: the quantifier question.** ADR 0014's re-review is considering whether these meanings
-should use two quantifiers (a realization exists, and the identity holds in every one); the lead
-will pass on the recommendation. *Our reading*: existence is already a separate signed-off
-statement in each ADR (ADR 0009's G5 `exists_origRealization`, ADR 0010's J5
-`exists_subRealization`, ADR 0011's H10 `exists_hypRealization`), so either shape is a small
-change to this draft; it is not made until the recommendation comes.
+**The quantifier question (settled, the lead, 2026-11-10).** ADR 0014's re-review considered
+whether these meanings should use two quantifiers (a realization exists, and the identity holds in
+every one). Settled: F3 keeps its **per-realization form**, as drafted; ADR 0014 will quantify
+over F3's predicate (a reviewer has machine-checked that link). Existence stays a separate
+signed-off statement in each ADR (ADR 0009's G5 `exists_origRealization`, ADR 0010's J5
+`exists_subRealization`, ADR 0011's H10 `exists_hypRealization`).
 
 ### Why
 
@@ -290,9 +290,10 @@ The review is asked to confirm each with a concrete witness, as ADR 0013's re-re
 6. **Stand-ins.** None.
 7. **Failure-site table** (`check_failure_sites.py` output below).
 
-**Commands run (2026-11-10).** `lake env lean ~/scratch/f3/Draft.lean` (worktree at `91f468d`;
-`Risch/G0` and `Risch/Hyp` are unchanged on `main` since, apart from ADR 0013's new files): 0
-errors, 0 warnings, 2.0 s, 3.40 GB; the six theorems' `#print axioms` as above. `python3 scripts/check_failure_sites.py notes/decisions/0010-g0q-substitution.md
+**Commands run (2026-11-10).** `lake env lean ~/scratch/f3/Draft.lean` (worktree at `91f468d`): 0
+errors, 0 warnings, 2.0 s, 3.40 GB; the six theorems' `#print axioms` as above. Re-run after ADR
+0012's S1 (`LvlK`) merged, on `main` at `05241a3` merged into `adr13-build`: compiles unchanged,
+same axioms. `python3 scripts/check_failure_sites.py notes/decisions/0010-g0q-substitution.md
 --section "F3 failure-site table" --draft ~/scratch/f3/Draft.lean`: passed, 7 rows; the negative
 control (`rischHyp_hasElementaryIntegral` → `rischHyp_bogus` in a copy) fails.
 
@@ -338,7 +339,7 @@ exit=0
    identity, leaving the vacuous meaning in place.
 3. ~~ADR 0011's F1~~: answered (c), folded in.
 
-Answered: 1 (a), 2 (b), 3 (c), above. Open: the quantifier question (ADR 0014's re-review).
+Answered: 1 (a), 2 (b), 3 (c), above; the quantifier question settled (per-realization form).
 
 ## Context
 
