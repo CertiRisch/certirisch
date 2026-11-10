@@ -1,7 +1,10 @@
 # ADR 0016: several square roots by symmetry splitting
 
-Status: **draft v1 (2026-11-10), with the lead's answers to its three questions recorded (below);
-for the independent review. Not signed off; no library code.**
+Status: **Signed off (lead, 2026-11-10) as draft v2**, after the independent review
+(`notes/reviews/2026-11-10-adr16.md`; H-1, M-1, M-2, L-1–L-3, N-1–N-4 resolved, "Changes in v2"
+below). The only statement change from v1 is Q1's added hypothesis `ha : a ≠ 0` (H-1). **Next:** S1–S2
+through `gate_merge.sh` first, then S3 with its stop triggers; a report at the end of each milestone
+or at any stop trigger.
 Follows `notes/research/v2-sqrt-split-scope.md` (cited **split-note**; approved as scoping by the
 lead, 2026-11-10). Numbered 0016: 0014 is the expression routing, and 0015 is the constants
 session's stage 2b-2 (quadratic residues on `y² = P`, branch `adr15-2b2-quadratic`).
@@ -25,10 +28,12 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   averaging over the automorphisms `yᵢ ↦ −yᵢ`, as in H4) and **Lemma B** (descent: an elementary
   component in the big field is elementary in every realization of its own problem; trace and
   norm).
-- **Corpus impact** (split-note's triage, untrusted): stage 1 answers **567** entries `integral`;
-  stage 2 answers **587** `notElementary`, plus **8** where Rubi gives no result; 33 + 9 refused
-  (irrational residues); 0 differences from Rubi.
-- **Plan.** S1–S4, 2,500–6,000 Lean lines, timebox caps summing to 12 working days; stop triggers
+- **Corpus impact** (split-note's triage, untrusted, with this ADR's front-end rules applied; v2,
+  review M-1): stage 1 answers **552** entries `integral` (15 more of the triage's 567 are refused
+  by D4 or rule 2: shared factors or branch-sensitive square factors); stage 2 answers **587**
+  `notElementary`, plus **8** where Rubi gives no result; 33 + 9 refused (irrational residues);
+  0 differences from Rubi.
+- **Plan.** S1–S4, 3,300–8,000 Lean lines, timebox caps summing to 15 working days; stop triggers
   T0–T7. **No change to `Risch/Hyp/`** (new files `Risch/Sqrt/`; ADR 0015's stage 2b-2 works in
   `Risch/HypK/` and plans no `Risch/Hyp/` edits either).
 
@@ -39,7 +44,9 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   - 1,198 have **one** non-rational component: one radical `√(P₁⋯P_r)` written as a product of
     roots (e.g. `1/(√(1 − x)·√(1 + x))`);
   - 6 have two or three (all genus 0, e.g. `1/(√x + √(x + 1))`);
-  - 0 have dependent radicands; 2 have branch-sensitive square factors (refused).
+  - 0 have dependent radicands; 2 have branch-sensitive square factors (refused by rule 2); 14
+    have reduced radicands that share a factor while being independent (refused by D4, which needs
+    pairwise coprime radicands; review M-1), one of them also branch-sensitive.
 - **Why not rewrite `√P₁·√P₂ ↦ √(P₁P₂)`.** That would route the 1,198 to the existing entry points
   with no new code, but it is branch-sensitive on the reals (`√(1 − x)·√(1 + x) = √(1 − x²)` only
   for `−1 < x < 1`), and it changes the user's problem. Keeping the product, `y_S = ∏ yᵢ` is exact
@@ -87,7 +94,7 @@ Everything marked *our reading* is this session's interpretation, not a statemen
    integrand `c_S`) is computed by the run from the input. Certificates are witnesses.
 6. **Meanings read the certificates** (F3's form): `integral` ⇒ the source is the sum of the
    components' certified derivatives (`compVal`); `HasElementaryIntegral` is the corollary Q4′.
-7. **Stage order:** S1–S2 give `integral` (567 entries) with no new theory; S3 adds Lemmas A and B
+7. **Stage order:** S1–S2 give `integral` (552 entries) with no new theory; S3 adds Lemmas A and B
    for `notElementary` (587 + 8).
 
 ## Definitions for sign-off (Lean text: Appendix A)
@@ -136,9 +143,19 @@ Everything marked *our reading* is this session's interpretation, not a statemen
     `checkTowerIntegral_sound_gen` along it, times `t′`.
 - **Q4.** `integral`: Q2, then Q3 per component, summed. `notElementary`: suppose the source is
   elementary; Q2 and Q5 make the refuted component elementary in `L`; Q6 moves it to a realization
-  of `compHyp inp n` (H10 gives one); H8's chain on the inconsistency vector contradicts it.
+  of `compHyp inp n`: **the subfield `B = C⟮x, y_S⟯ ⊆ L` itself, as a
+  `HypRealization (compHyp inp n) C B` via `restrictDifferential`** (v2, review L-1: H10 is stated
+  for `C : Type` only, and Q4 is universe-polymorphic; generalizing H10 would edit `Risch/Hyp/`,
+  T4). H8's chain (`not_anyConstants_B`, public, `Risch/Hyp/LogSound.lean`, taking exactly
+  `checkRefute`'s checks) on the inconsistency vector contradicts it; `constantsAlgClosed` is
+  copied for `SqRealization` into `Risch/Sqrt/`.
 - **Q5.** H4's proof for `(ℤ/2)ᵏ`: the automorphisms `σ_J` (`yᵢ ↦ ±yᵢ`) exist since the `y_S` are a
-  basis (Q1) and commute with `′`; averaging Liouville forms over the characters.
+  basis and commute with `′`; averaging Liouville forms over the characters. **The basis is the
+  multiquadratic degree lemma** (`[L : C(x)] = 2ᵏ` from Q1's "no subset product is `a·f²`": the
+  Kummer argument, induction on `k`, squares in a multiquadratic field), **S3's main cost** (v2,
+  review L-2): it serves Q5 (the `σ_J`), Q6 (`Gal(L/B)`, trace and norm) and Q7 (each step a
+  field; or one quotient `C(x)[Y₀…Y_{k−1}]/(Yᵢ² − Pᵢ)` shown to be a field by the same lemma). The
+  library has no trace or norm machinery yet.
 - **Q6.** The intermediate field `B = C⟮x, y_S⟯ ⊆ L` with **`restrictDifferential B hB`** (ADR 0004
   S6, `Risch/DifferentialAlgebra/Restrict.lean`, used through `letI`; `B` is not finite-dimensional
   over `C`, so Mathlib's instance does not apply) and `hB` from **`adjoin_deriv_mem`** (`x′ = 1`,
@@ -159,14 +176,19 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 2. **ADR 0009's rule 1 on each radicand:** `√(s²·P) = s·√P` only for a positive rational `s`; a
    radicand with a denominator or a non-constant square factor is refused (branch-sensitive);
    2 corpus entries.
-3. **A coprime basis:** radicands sharing a factor (`√x`, `√(x² + x)`) are dependent after
-   factoring and are refused (0 corpus entries); a constant radicand is refused (ADR 0012's
+3. **Pairwise coprime radicands:** radicands sharing a factor (`√(x − 1)`, `√(1 − x²)`) are refused
+   **because D4 requires pairwise coprime radicands**, not because they are dependent (they may be
+   independent; v2, review M-1): 14 corpus entries. Rewriting to a coprime basis
+   (`√(1 − x²) = √(1 − x)·√(1 + x)`) would be the branch-sensitive rewrite this ADR rejects. Genuinely
+   dependent radicands (0 corpus entries) are refused too; a constant radicand is refused (ADR 0012's
    constants).
 4. **The stored components** are computed by the front end (SymPy) and must equal the run's
    `toMQ` of the source (`checkSrcQ`); the numerical cross-check at 12 points (ADR 0009's rule 3)
    guards the translation from SymPy to `XYkExpr`, with each `√` on its principal branch.
 5. **Component certificates** come from the existing producers: v1 (rational), ADR 0013's log
-   producer and stage 2a's producer (on `compHyp`), ADR 0009's parametrization (on `compG0`).
+   producer and stage 2a's producer (on `compHyp`), ADR 0009's parametrization (on `compG0`). A
+   stage-2a `integral` component (Hermite part `h`, solution `b`) is emitted as **`.log (h + b) []`**:
+   `checkLog` accepts it, since `c_S = w′ + w·R_S′/(2R_S)` with `w = h + b` (v2, review N-1).
 
 ## Corpus impact
 
@@ -175,15 +197,21 @@ From the split-note's triage (untrusted; `notes/research/v2-sqrt-split/split_tri
 
 | predicted (stage) | Rubi elementary | Rubi special | Rubi: no result (`0`) |
 |---|---|---|---|
-| `integral` (S2) | **567** | 0 | 0 |
+| `integral` (S2) | **552** | 0 | 0 |
+| refused by D4 or rule 2 (shared factors, branch-sensitive square factors; review M-1) | 15 | 0 | 0 |
 | `notElementary` (S3) | 0 | **587** | **8** |
 | refused (irrational residues: stage 2b-2 first) | 2 | 31 | 9 |
 
 - **0 differences from Rubi** (rule 14; T3). The 8 `notElementary` with no Rubi result are single
   genus-1 radicals `√(Q₁Q₂)` (1.2.1.5 lines 273, 302–304, 309–312); they would be proved where Rubi
   returns nothing.
-- **Components:** 559 genus 0 (`g0` certificates), 15 on `y² = P` integral (7 stage 2a, 8 log form),
-  595 refuted by stage 2a, 23 rational.
+- **Components** (the triage's, before M-1's 15): 559 genus 0 (`g0` certificates), 15 on `y² = P`
+  integral (7 stage 2a, emitted as `.log (h + b) []`; 8 log form), 595 refuted by stage 2a, 23
+  rational.
+- **The 15 refused** (review M-1, `~/scratch/review-adr16/corpus/rules_vs_triage.py`): 2 by rule 2
+  (1.2.1.5:43 `√(1 + 2x + x²)/√(1 + x²)`, 1.3.2:1285 `√(1 + 1/x)/√(1 − x²)`) and 14 with shared
+  factors (one overlapping), e.g. 1.2.1.2:1426 `1/(√(x − 1)·√(1 − x²))`, 1.3.2:1527–1559. All are
+  Rubi elementary and already in ADRs 0009/0010's class when written as one radical.
 - **Rubi's `0`** is "no result" in every runner since `rubi-zero-noresult` (gated with this draft).
 
 ## What changes for users
@@ -198,29 +226,33 @@ From the split-note's triage (untrusted; `notes/research/v2-sqrt-split/split_tri
 |---|---|---|---|---|
 | **S0** | this draft; checklist; review; **sign-off** | ~450 (draft + tests, done) | — | low |
 | **S1** | D1–D9 verbatim in `Risch/Sqrt/`; Q1, Q2; the log-form identity for any non-constant squarefree `R_S` (re-proved in `Risch/Sqrt/`); Appendix B as `Test/SqChecks.lean` | 700–1,500 | **3 days** | low |
-| **S2** | Q3 (all four kinds; `g0` re-proves `checkParam_sound` for `SqRealization`), Q4's `integral` case, Q4′, Q8; the front end, producer glue, runner, `Test/SqCorpus*.lean` for the 567 | 600–1,500 (+ Python 500–900) | **3 days** | low–medium |
-| **S3** | Q5 (the `σ_J`), Q6 (the differential subfield, trace and norm, transport), Q7 (iterated `AdjoinRoot`), Q4's `notElementary` case, Q9; the 587 + 8 | 1,200–3,000 | **5 days** | **medium** |
+| **S2** | Q3 (all four kinds; `g0` reuses `Risch/G0/Param.lean`'s realization-free `IsParam` lemmas), Q4's `integral` case, Q4′, Q8 (the review's proof, `~/scratch/review-adr16/w/Q8.lean`, with attribution); the front end, producer glue, runner, `Test/SqCorpus*.lean` for the 552 | 600–1,500 (+ Python 500–900) | **3 days** | low–medium |
+| **S3** | **the multiquadratic degree lemma** (S3's main cost, L-2); Q5 (the `σ_J`), Q6 (the subfield `B` via `restrictDifferential`, trace and norm, transport), Q7, Q4's `notElementary` case (with `B` as the component's realization, L-1), Q9; the 587 + 8 | 2,000–5,000 | **8 days** | **medium–high** |
 | **S4** | README, build log, corpus results | — | 1 day | low |
 
-- **Total Lean: 2,500–6,000 lines; caps sum to 12 working days.**
+- **Total Lean: 3,300–8,000 lines; caps sum to 15 working days.**
 - **Stop triggers:**
   - **T0.** No library code before sign-off.
   - **T1 (sign-off areas).** Anything under `Risch/DifferentialAlgebra/`, a new `Differential`
     instance (S3's subfield uses the existing `restrictDifferential`; if that does not serve, stop),
     or a change to a signed-off definition or statement of ADRs 0009–0013 or F3: stop and report.
+    **Not a new instance** (v2, review N-2): Q6's local `letI : Differential C := ⟨0⟩` (with
+    `DifferentialAlgebra C L` from `R.const`), used only inside the proof to apply
+    `adjoin_deriv_mem`.
   - **T2 (a false statement).** If any of Q1–Q9 is false as stated, stop and report the
     counterexample.
   - **T3 (rule 14).** Any `integral` against Rubi special, `notElementary` against Rubi elementary,
     or other difference: stop.
   - **T4 (`Risch/Hyp/`).** If a proof needs a change in `Risch/Hyp/` (ADR 0015 works next to it),
     stop and report; copy the lemma into `Risch/Sqrt/` instead where possible.
-  - **T5 (S3 cost).** If Q6's subfield machinery passes 3,000 lines or the S3 cap, stop with
-    options (state Q4's `notElementary` for `k`-fold realizations built by Q7 only; or a direct
-    H5/H8 proof on `L`).
+  - **T5 (S3 cost; v2: all of S3, review L-2).** If S3 as a whole (the degree lemma, Q5–Q7, Q4's
+    `notElementary`, Q9) passes 5,000 lines or its 8-day cap, stop with options (state Q4's
+    `notElementary` for realizations built by Q7 only; restrict to `k = 2`; or a direct H5/H8 proof
+    on `L`).
   - **T6 (memory, time).** Each new test file's time and peak memory before gating, against the
     6,144 MB cap.
-  - **T7 (reach).** Stop if S2 answers fewer than 567 `integral` or S3 fewer than 587
-    `notElementary`.
+  - **T7 (reach; v2: 552, review M-1).** Stop if S2 answers fewer than 552 `integral` or S3 fewer than
+    587 `notElementary`.
 
 ## Questions for the lead
 
@@ -247,7 +279,37 @@ From the split-note's triage (untrusted; `notes/research/v2-sqrt-split/split_tri
    (a reducible `def`, used through `letI`) with `adjoin_deriv_mem` for `D`-stability. Q6 reuses it;
    **no new definition** (Q6's sketch and T1 updated).
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## Follow-ups
+
+- **F1 (factor-basis independence; review M-1 option (b), recorded 2026-11-10, the lead).**
+  Generalize D4 to a factor-basis certificate: `Pᵢ = cᵢ·∏ⱼ Bⱼ^{eᵢⱼ}` with the `Bⱼ` squarefree and
+  pairwise coprime (Bézout pairs), checked by exact multiplication, and the exponent rows
+  independent over `𝔽₂`; the run then passes `compHyp`/`compG0` the squarefree part `R′_S` with
+  `c_S·s_S`. It would answer the 14 shared-factor entries; it changes D4, D5 and Q1 and needs its
+  own review. Not done here.
+
+## Changes in v2 (the review's findings; `notes/reviews/2026-11-10-adr16.md`)
+
+- **H-1:** Q1 has `ha : a ≠ 0` (it was false with `a = f = 0`; the review's `w/W2.lean`).
+- **M-1 (option (a)):** the corpus is 552 `integral` plus 15 refused (D4, rule 2); T7 at 552; rule 3
+  reworded (shared factors are refused because D4 needs pairwise coprime radicands, not because they
+  are dependent); option (b) recorded as follow-up F1.
+- **M-2:** the review's two KEEP guards (M18: `checkAllComps` without its length check); M18, and the
+  review's equivalent M19 and M20, in the mutation table.
+- **L-1:** Q4's `notElementary` uses the subfield `B = C⟮x, y_S⟯` as the component's
+  `HypRealization` via `restrictDifferential` (no H10, within T4).
+- **L-2:** the multiquadratic degree lemma named as S3's main cost; T5 covers all of S3; S3's estimate
+  revised (2,000–5,000 lines, 8 days).
+- **L-3:** the mutation table says which statement each check protects; A7 is "equivalent at both
+  levels".
+- **N-1:** rule 5: stage-2a `integral` components are emitted as `.log (h + b) []`.
+- **N-2:** T1: Q6's local `Differential C := ⟨0⟩` is not a new instance.
+- **N-3:** the failure-site check's name-only limit is recorded (checklist item 7).
+- **N-4:** five KEEP guards (A1, A8, A11, A14, M18).
+- **Build note:** S2 adopts the review's proof of Q8 (`~/scratch/review-adr16/w/Q8.lean`), with
+  attribution.
+
+## Pre-sign-off checklist (CLAUDE.md), run on draft v2
 
 ### 1. Rule 9c table
 
@@ -269,6 +331,7 @@ and the stored `comps` (tied to the source), and `compG0`'s other fields are not
 
 | setting | outcome | test |
 |---|---|---|
+| no component certificates (`comps = []`) | `componentRejected` (or the refutation); `checkAllComps`'s length check | two guards; **KEEP** (kills M18, review M-2) |
 | no radicand (`P = []`) | `checkIndep` false (`notIndependent`) | guard |
 | a square radicand (`x²`), a constant radicand (`2`), a shared factor (`x`, `x² + x`, honest Bézout pairs), a non-polynomial (`1/x`) | `checkIndep` false | four guards; **KEEP** the shared-factor one (kills A1) |
 | a zero component | `.zero` accepted only when `c_S = 0` | two guards (kills A15) |
@@ -334,6 +397,10 @@ before signing off completeness.
 | `integral` and `notElementary` for one input | two answers | `sq_consistent` |
 | a refusal reported for the wrong reason | a misleading reason | `rischSq_refused_iff` |
 
+**Known limit** (review N-3): `check_failure_sites.py` checks names only. In v1 its "dependent
+radicands" row passed while citing the then-false Q1 (H-1); that a statement excludes its row's
+failure is the review's to check (its witnesses `w/W1–W3.lean` did, for the rows on Q3, Q4).
+
 `check_failure_sites.py` output:
 
 ```
@@ -362,50 +429,54 @@ exit=1
 
 ### Mutation controls
 
-`python3 ~/scratch/adr16/mutate.py`: each mutant of `Draft.lean`, compiled with Appendix B.
+`python3 ~/scratch/adr16/mutate.py`: each mutant of `Draft.lean`, compiled with Appendix B. "Protects"
+names the statement that the check keeps true (v2, review L-3; the review machine-checked each with a
+falsifying model, `~/scratch/review-adr16/w/W1–W3.lean`).
 
-| mutant | what | guards failing |
-|---|---|---|
-| A1 | checkIndep without pairwise coprimality | 1 (**KEEP**: shared factor, honest Bézout pairs) |
-| A2 | checkIndep without the squarefree identity | 1 |
-| A3 | checkIndep without non-constant | 1 |
-| A4 | mqMul without the R_{S∩T} factor | 9 |
-| A5 | checkSrcQ without the length check | equivalent: `toMQ` always returns `2ᵏ` entries, so a short list fails the equality |
-| A6 | checkComp log without n != 0 | 1 |
-| A7 | checkComp g0 without deg <= 2 | equivalent: a genus `≥ 1` curve has no rational parametrization, so `checkParam` (degree 2) rejects; the check is defensive |
-| A8 | checkComp g0 without checkParam | 1 (**KEEP**: wrong parametrization) |
-| A9 | g0 integrand without X' | 2 |
-| A10 | checkRefute without deg >= 3 | equivalent: `checkCurve` (inside `checkRefute`) already requires `deg ≥ 3` |
-| A11 | checkRefute without incons | 1 (**KEEP**: solution witness on an elementary component) |
-| A12 | checkRefute without n != 0 | equivalent: `R_∅ = 1` has degree 0, rejected by `checkCurve` |
-| A13 | mqInv? unchecked | equivalent at the run level: the norm inverse is always right; the check is what Q2's proof uses |
-| A14 | checkComp rat without n == 0 | 1 (**KEEP**: rational certificate at index 3) |
-| A15 | checkComp zero accepts anything | 2 |
-| A16 | the run skips checkSrcQ | 1 |
-| A17 | the run skips checkIndep | 1 |
+| mutant | what | protects | guards failing |
+|---|---|---|---|
+| A1 | checkIndep without pairwise coprimality | Q3, Q4 (a vanishing-norm log certificate on dependent radicands) | 1 (**KEEP**) |
+| A2 | checkIndep without the squarefree identity | Q3, Q4 | 1 |
+| A3 | checkIndep without non-constant | Q1 only (Q3/Q4 survive a constant radicand; refused by rule 3) | 1 |
+| A4 | mqMul without the R_{S∩T} factor | Q2, Q4 | 11 |
+| A5 | checkSrcQ without the length check | — | equivalent: every `toMQ` output has `2ᵏ` entries, so the equality forces the length |
+| A6 | checkComp log without n != 0 | Q3, Q4 | 1 |
+| A7 | checkComp g0 without deg <= 2 | — | **equivalent at both levels** (review L-3): `checkParam` with checked independence forces genus 0, and Q3's `g0` proof needs only `checkParam` |
+| A8 | checkComp g0 without checkParam | Q3, Q4 (the g0 identity) | 1 (**KEEP**) |
+| A9 | g0 integrand without X' | Q3, Q4 (the g0 identity) | 2 |
+| A10 | checkRefute without deg >= 3 | — | equivalent: `checkCurve` (inside `checkRefute`) requires `deg ≥ 3` |
+| A11 | checkRefute without incons | Q4 (`notElementary`) | 1 (**KEEP**) |
+| A12 | checkRefute without n != 0 | — | equivalent: `R_∅ = 1` has degree 0 |
+| A13 | mqInv? unchecked | — | equivalent: the norm is in index 0 for any radicands, so the checked inverse never fails (the review's `w/A13.lean`, 280 inputs); the check is what Q2's proof uses |
+| A14 | checkComp rat without n == 0 | Q3, Q4 | 1 (**KEEP**) |
+| A15 | checkComp zero accepts anything | Q3, Q4 | 2 |
+| A16 | the run skips checkSrcQ | Q4 | 1 |
+| A17 | the run skips checkIndep | Q3, Q4 | 1 |
+| M18 | checkAllComps without the length check | Q4 (`integral` with no certificates) | 2 (**KEEP**, the review's) |
+| M19 | checkRefute without n < 2^k | — | equivalent (review): out of range, `c = 0`, which `not_anyConstants_B` cannot refute on a checked curve |
+| M20 | checkComp g0 without n != 0 | — | equivalent (review): `R_∅ = 1` forces `Y = ±1`, so `coord(X, Y) ≠ t` when `degX X = 2` |
 
-12 of 17 caught; the other 5 are equivalent mutants (each check is implied by another, or by
-mathematics), kept as defensive checks. Four survived the first test set, and a KEEP guard was
-added for each (A1, A8, A11, A14; rule 9b).
+13 of 20 caught; the other 7 are equivalent (each check implied by another, or by mathematics), kept
+as defensive checks. Five were killed only by guards added for them (KEEP: A1, A8, A11, A14, M18;
+review N-4).
 
-## Commands run (2026-11-10)
+## Commands run (2026-11-10, draft v2)
 
 - `cat Draft.lean Tests.lean > Check.lean; lake env lean Check.lean` (worktree at `origin/main`
-  `4a70698` merged with `rubi-zero-noresult`): 0 errors, 10 `sorry` warnings (Q1–Q9 with Q4′), all
-  49 guards pass; 3.31 s, 3.48 GB peak (`/usr/bin/time`, under the gate lock).
-- `python3 ~/scratch/adr16/mutate.py`: 12 of 17 caught, 5 equivalent (table above).
+  `2ac80e1`+): 0 errors, 10 `sorry` warnings (Q1–Q9 with Q4′), all 51 guards pass; 3.35 s, 3.47 GB peak
+  (`/usr/bin/time`, under the gate lock).
+- `python3 ~/scratch/adr16/mutate.py`: 13 of 20 caught, 7 equivalent (table above).
 - `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site table" --draft
   ~/scratch/adr16/Draft.lean`: passed, 12 rows; the negative control fails.
-- The corpus counts: the split-note's triage (`notes/research/v2-sqrt-split/split_triage.py`;
-  rerun not needed, the draft changes nothing it reads).
+- The review's corpus check (`rules_vs_triage.py`): 15 entries refused by D4 or rule 2 (M-1).
 
-## Appendix A: the Lean draft (`~/scratch/adr16/Draft.lean`, verbatim)
+## Appendix A: the Lean draft (`~/scratch/adr16/Draft.lean`, verbatim; draft v2)
 
 ```lean
 import Risch
 
 /-!
-# ADR 0016 draft v1: several square roots by symmetry splitting
+# ADR 0016 draft v2: several square roots by symmetry splitting
 
 Definitions D1–D9 for sign-off and statements Q1–Q9 as sketches (`sorry`: proofs are stages
 S1–S4). An integrand in `x` and `k` square roots `yᵢ = √Pᵢ` (`Pᵢ ∈ ℚ[x]`, squarefree, pairwise
@@ -707,11 +778,11 @@ def SqResult.Holds {inp : SqInput} (R : SqRealization inp C L) : SqResult inp �
 /-! ## Statements (sketches; `sorry` until S1–S4) -/
 
 /-- **Q1 (independence).** Checked radicands: every non-empty subset product is a squarefree,
-non-constant polynomial, hence not a constant times a square in `K(x)`, for any field `K` of
-characteristic 0. -/
+non-constant polynomial, hence not a non-zero constant times a square in `K(x)`, for any field `K`
+of characteristic 0 (v2, review H-1: `a ≠ 0`). -/
 theorem checkIndep_sound {P : List (Lvl 0)} {c : IndepCert} (h : checkIndep P c = true)
     {n : ℕ} (hn0 : n ≠ 0) (hn : n < 2 ^ P.length) (K : Type) [Field K] [CharZero K]
-    (a : K) (f : RatFunc K) :
+    {a : K} (ha : a ≠ 0) (f : RatFunc K) :
     f ^ 2 ≠ RatFunc.C a * iota (C := K) (radProd P n) := by
   sorry
 
@@ -939,6 +1010,11 @@ def P4 : List (Lvl 0) := [X, X + 1]
 #guard !checkRefute inp2 (3, ⟨-9 * X / 2, 1 + 3 * X ^ 2 / 2, 0, .sol 1⟩)
 -- KEEP (A14): a rational certificate (of c_∅ = 0) placed at index 3; only `n == 0` rejects it
 #guard ((v1cert 0).map fun c => checkComp inp2 3 c) == some false
+
+-- KEEP (M18; review M-2): no component certificates; only `checkAllComps`'s length check rejects
+-- them (with it dropped, `zipIdx.all` is true on `[]` and the run answers `integral`)
+#guard runQ inp3 (some ⟨ind2, [], some ref3⟩) == "notElementary"
+#guard runQ inp1 (some ⟨ind1, [], none⟩) == "refused Risch.Sqrt.SqRefuse.componentRejected"
 
 end Risch.Sqrt.TestsQ
 ```
