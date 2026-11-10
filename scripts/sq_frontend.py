@@ -338,6 +338,13 @@ def lean_comp(P: SqProblem, n, cc, name) -> str:
     return f"(.log {H.lean_lvl(w)} [{ls}])"
 
 
+def lean_guard(name: str, inp: str, ind: str, certs: list) -> str:
+    """The corpus guard for an entry. The refutation field is always `none`: this producer never
+    supplies a refutation, so `rischSq`'s `notElementary` branch is unreachable from it (ADR 0016:
+    `notElementary` has no soundness theorem until S3)."""
+    return f'#guard runQ {name} ⟨{ind}, [{", ".join(certs)}], none⟩ == "integral"'
+
+
 def lean_input(P: SqProblem) -> str:
     Ps = ", ".join(H.lean_lvl(Q) for Q in P.Qs)
     cs = ", ".join(H.lean_lvl(c) for c in P.comps)
@@ -414,6 +421,13 @@ def selftest():
         comp_cert(P, 3); check("negative dx/sqrt(x^3+x): no integral certificate", False)
     except Refuse as r:
         check(f"negative dx/sqrt(x^3+x): no integral certificate ({r})", "not elementary" in str(r))
+    # no refutation is ever supplied (the `notElementary` branch has no soundness theorem until S3):
+    # a component stage 2a refutes raises Refuse (above), the guard text always has `none`, and the
+    # module has no refutation producer
+    g = lean_guard("E", "inp", "ind", [".zero"])
+    check("guards carry no refutation (`none`)", g.endswith(', none⟩ == "integral"') and "some" not in g)
+    check("no refutation producer in the module",
+          not any("refut" in n.lower() for n in dir(sys.modules[__name__])))
     # the cross-check rejects a wrong split
     P = translate(sp.sympify("1/(sqrt(1-x)*sqrt(1+x))"), check=False)
     P.comps[3] = 2 * P.comps[3]

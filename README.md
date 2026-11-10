@@ -451,9 +451,11 @@ checks it against the source; each component is a single-radical problem on `y_S
   certified derivatives (`rischSq_integral_holds`), so it has an elementary integral
   (`rischSq_hasElementaryIntegral`). On Rubi's algebraic files, **552** entries with several square
   roots are answered `integral`, with 0 differences from Rubi (`corpus/SQ_RESULTS.md`).
-- **Not yet:** `notElementary` from a refuted component (the splitting and descent lemmas, stage
-  S3; the run's `notElementary` branch has no soundness statement until then), and radicands
-  sharing a factor (refused). The front end (`scripts/sq_frontend.py`) is untrusted.
+- **`notElementary` has no soundness theorem yet.** The run has a `notElementary` branch (a
+  component refuted by stage 2a), but nothing proves its meaning until stage S3 (the splitting and
+  descent lemmas). The shipped front end (`scripts/sq_frontend.py`) never supplies a refutation, so
+  that branch is not reached from it; its self-test checks this.
+- **Not yet:** radicands sharing a factor (refused). The front end is untrusted.
 
 **Tower construction from expressions (ADR 0008; S1–S5 in `v1.1`, S6 done 2026-11-10).**
 `Risch.Build.integrateExpr` takes an exp/log expression in `x` and builds the tower that `risch`
