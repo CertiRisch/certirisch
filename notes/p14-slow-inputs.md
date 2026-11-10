@@ -159,7 +159,7 @@ entries 4–9 s (up to 21% of `risch`'s time on `H-unknown-T4b`). Under T2 as re
 in `repOf` are a P14 item. `repOf` is ADR 0008's D4: a change needs sign-off. Raw times:
 `~/scratch/adr8/cost/*_t2.jsonl` (not in the repo).
 
-## Tower levels: instances rebuilt on every use (proposal, 2026-11-09; not signed off)
+## Tower levels: instances rebuilt on every use (signed off 2026-11-09; ADR 0005 D3 amendment)
 
 **Diagnosis (confirmed in the compiled code).** `Lvl n` is `(levelData n).carrier`, and the
 instances `instFieldLvl n` and `instDecidableEqLvl n` call `levelData n`. In the generated C, each
@@ -180,14 +180,15 @@ The rebuild is about half the cost of an operation, and nearly all of a comparis
 What remains, a factor of about 35 per level with the instance cached, is the arithmetic itself
 (nested gcd-normalized fractions); this proposal does not change it.
 
-**Proposed fix (prototype: branch `p14-levels`, `870ba66`, not for merge).** The lead asked for
+**Fix (signed off by the lead, 2026-11-09, as an amendment to D3's computation, not its meaning;
+landed from branch `p14-frac`; prototype `p14-levels` `870ba66`).** The lead asked for
 each level's instances to be built once and shared. In pure code without `implemented_by` that
 means passing the instances through every signature that uses `Lvl n` (a large refactor of the
 signed-off provenance bodies). The prototype makes the rebuild cheap instead. `0`, `1`, `cst`
 (so `C` and `up`) and `X` in `Risch/Tower/Frac.lean` are built as `ofP p = ⟨p/1, _⟩` without
 normalizing. `p/1` is already reduced (`ofPoly_isReduced`), and `ofP_eq_mk : ofP p = mk (p/1)`
 holds by `toRF_injective`, so every value is the same as before. Only the computation changes.
-No statement or definition elsewhere changes. `Frac` is ADR 0005 D3, so this needs sign-off.
+No statement or definition elsewhere changes.
 
 Proofs adjusted:
 - `Frac.lean`: `toRF_zero`, `toRF_one`, `toRF_cst`, `toRF_X` (one `rw`/`simp` lemma each).
@@ -226,3 +227,9 @@ which `expcorpus` does not parse, so they were run with the derivative expanded 
 B-ell-0 and -1 were re-run on the old binary; the other "before" entries are the K0b run's.)
 S-hexp-logx2 barely moves: at level 2 the arithmetic dominates. S-issue23948 stays a timeout.
 Raw data: `~/scratch/p14lvl/measure.jsonl` (not in the repo).
+
+**Follow-up (P14, not now; lead, 2026-11-09): the per-level arithmetic cost.** With the rebuild
+gone, an operation on `Lvl m` still costs about 35× as much as one on `Lvl (m − 1)` (10 additions
+of a generator: 140 ms at `Lvl 2`, 4.85 s at `Lvl 3`, 173 s at `Lvl 4`). This is the nested
+gcd-normalized arithmetic itself (D3's known cost; ADR 0005 risk 1). It is why S-hexp-logx2
+barely moved and S-issue23948 still times out.
