@@ -197,6 +197,12 @@ research-scale, and **no corpus entry needs it**: all 68 special entries are gen
 genus-`≥ 2` entries with residues (6 + 6 + 14 + 1 + 1, all Rubi-elementary) need only §3's
 `integral` checker.
 
+**Reference for any future genus-2 torsion work** (added 2026-11-10, the lead): Cassels & Flynn,
+*Prolegomena to a Middlebrow Arithmetic of Curves of Genus 2* (LMS Lecture Note Series 230, CUP,
+1996; local, `sources/SOURCES.md`): the jacobian and its formal group (Ch. 2 §4, Ch. 7), torsion in
+the kernel of reduction (Ch. 7 §4, p. 70) and computing the torsion of a given jacobian (Ch. 8,
+pp. 75–87). *Not read yet*; page references are from its contents (pp. v–viii).
+
 ### 4.3 The Weierstrass model
 
 - **Genus 1 with `deg P = 3`:** after a translation and scaling, the curve is the Weierstrass
@@ -256,6 +262,7 @@ lift. 2b-3's formal group has no such shortcut in sight.
 | a reference for the Jacobian of a genus-1 quartic (e.g. Cremona's papers on 2-descent, or Silverman X.3) | §4.3 when `deg P = 4` without a ℚ-point | **to identify** (AEC is local; X.3 not yet read) |
 | Abel 1826 / a modern account of the polynomial Pell equation (e.g. Platonov's survey) | the 54 infinity-only entries' producer | optional (Masser–Zannier is local) |
 | Silverman AEC, Serre–Tate, Trager, Hess, Davenport 1981 | as in S2-note | local |
+| **Cassels & Flynn 1996**, *Prolegomena to a Middlebrow Arithmetic of Curves of Genus 2* (LMS LNS 230), Ch. 7–8 | genus-2 torsion (formal group, reduction, torsion of a given jacobian), any future genus-2 work (§4.2) | **local** (added by the lead, 2026-11-10; not read yet) |
 
 ## 8. Questions for the lead
 
