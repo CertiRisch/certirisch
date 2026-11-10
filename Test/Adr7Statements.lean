@@ -28,7 +28,8 @@ sanity tests, K1-L1–L7, K1-S1–S6 and K1-S (Appendix H, provenance part signe
 as amended 2026-11-09), `qlog_log_descent` (signed off 2026-11-09, text of
 `drafts/k3/K3descent.lean`) the helper `isRegularTower_prefix`, K1-B0, K1-B1, K1-B2, K1-B3 and K1-H (`risch_ne_unknown`)
 restated on option 2 (Appendix I, signed off 2026-11-10), and K1-B2's stage statements B2-R1–R3,
-B2-C and B2-D (Appendix J, signed off 2026-11-10), each proved by the repository lemma of the same name in `Risch/QLog/`,
+B2-C and B2-D (Appendix J, signed off 2026-11-10; four unused hypotheses dropped, signed off
+2026-11-10: K1-B1's `hreg`, B2-R3's `hnc`, B2-D's `hs`, `qlog_ippNextX`'s `[ToRat K] [FastResultant K]`), each proved by the repository lemma of the same name in `Risch/QLog/`,
 with the same comparisons.
 -/
 
@@ -623,12 +624,12 @@ example : type_of% @restQ_sqfreeQ_of_rational_roots = type_of% @_root_.Risch.QLo
 #same_binders restQ_sqfreeQ_of_rational_roots _root_.Risch.QLog.restQ_sqfreeQ_of_rational_roots
 
 -- K1 b1Core_ne_undecided: text of Appendix I
-theorem b1Core_ne_undecided {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)
+theorem b1Core_ne_undecided {j : ℕ} (T : Tower j) (η α : Lvl j)
     (cη : TowerIntegralCert T η) (hcη : checkTowerIntegral T η cη = true) (hrη : cη.roots = [])
     (iα : IntOut T α)
     (hα : iα = .no ∨ ∃ cα, iα = .int cα ∧ checkTowerIntegral T α cα = true ∧ cα.roots = []) :
     b1Core T η α (.int cη) iα ≠ .undecided :=
-  (_root_.Risch.QLog.b1Core_ne_undecided T hreg η α cη hcη hrη iα hα)
+  (_root_.Risch.QLog.b1Core_ne_undecided T η α cη hcη hrη iα hα)
 
 example : type_of% @b1Core_ne_undecided = type_of% @_root_.Risch.QLog.b1Core_ne_undecided := rfl
 #same_binders b1Core_ne_undecided _root_.Risch.QLog.b1Core_ne_undecided
@@ -699,29 +700,24 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToR
   [FastResultant K]
 
 -- B2 logStage_ok_roots_nil: text of Appendix J
-theorem logStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K)
-    (hnc : ModelNoNewConstants (CompPoly.CPolynomial.toPoly (CompPoly.CPolynomial.C η₀)))
-    (f : Frac K)
+theorem logStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K) (f : Frac K)
     (hf : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
       IsQLogForm f)
     {v₀ : Frac K} {logs : List (ℚ × Frac K)} {roots : List (RootSumG (Frac K))} {p : Poly K}
     (h : logStage η₀ f = .ok v₀ logs roots p) : roots = [] :=
-  (_root_.Risch.QLog.logStage_ok_roots_nil hL η₀ hnc f hf h)
+  (_root_.Risch.QLog.logStage_ok_roots_nil hL η₀ f hf h)
 
 example : type_of% @logStage_ok_roots_nil = type_of% @_root_.Risch.QLog.logStage_ok_roots_nil := rfl
 #same_binders logStage_ok_roots_nil _root_.Risch.QLog.logStage_ok_roots_nil
 
 -- B2 expLogStage_ok_roots_nil: text of Appendix J
-theorem expLogStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K)
-    (hnc : ModelNoNewConstants (CompPoly.CPolynomial.toPoly
-      (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)))
-    (f : Frac K)
+theorem expLogStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K) (f : Frac K)
     (hf : letI : Differential (Frac K) :=
       ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
       IsQLogForm f)
     {v₀ : Frac K} {logs : List (ℚ × Frac K)} {roots : List (RootSumG (Frac K))} {s : Finset ℤ}
     {a : ℤ → K} (h : expLogStage η₀ (fun R => [R]) f = .ok v₀ logs roots s a) : roots = [] :=
-  (_root_.Risch.QLog.expLogStage_ok_roots_nil hL η₀ hnc f hf h)
+  (_root_.Risch.QLog.expLogStage_ok_roots_nil hL η₀ f hf h)
 
 example : type_of% @expLogStage_ok_roots_nil = type_of% @_root_.Risch.QLog.expLogStage_ok_roots_nil := rfl
 #same_binders expLogStage_ok_roots_nil _root_.Risch.QLog.expLogStage_ok_roots_nil
@@ -755,6 +751,7 @@ example : type_of% @expLogStage_ok_qlog = type_of% @_root_.Risch.QLog.expLogStag
 #same_binders expLogStage_ok_qlog _root_.Risch.QLog.expLogStage_ok_qlog
 
 -- B2 qlog_ippNextX: text of Appendix J
+omit [ToRat K] [FastResultant K] in
 theorem qlog_ippNextX (η₀ : K) (p : Poly K) (b c : K)
     (hp : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
       IsQLogForm (Frac.mk (RatFn.ofPoly p))) :
@@ -769,12 +766,12 @@ end Stages
 
 -- B2-D qlog_laurent_coeff0: text of Appendix J
 theorem qlog_laurent_coeff0 {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
-    (η₀ : K) (hη : IsQLogForm η₀) (s : Finset ℤ) (a : ℤ → K) (hs : (0 : ℤ) ∉ s)
+    (η₀ : K) (hη : IsQLogForm η₀) (s : Finset ℤ) (a : ℤ → K)
     (h : letI : Differential (Frac K) :=
       ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
       IsQLogForm (∑ i ∈ insert 0 s, Frac.C (a i) * Frac.X ^ i)) :
     IsQLogForm (a 0) :=
-  (_root_.Risch.QLog.qlog_laurent_coeff0 η₀ hη s a hs h)
+  (_root_.Risch.QLog.qlog_laurent_coeff0 η₀ hη s a h)
 
 example : type_of% @qlog_laurent_coeff0 = type_of% @_root_.Risch.QLog.qlog_laurent_coeff0 := rfl
 #same_binders qlog_laurent_coeff0 _root_.Risch.QLog.qlog_laurent_coeff0
