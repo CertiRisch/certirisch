@@ -326,4 +326,21 @@ theorem exists_sqRealization {inp : SqInput} {ci : IndepCert} (hi : checkIndep i
     cases inp; simp [inpTake]
   exact ⟨S.K, S.fld, S.dif, S.alg, ⟨cast (by rw [he]) S.R⟩⟩
 
+/-- **Q9 (no contradictory certificates)** (ADR 0016, signed off). Certified components and a
+checked refutation never coexist for one input: in a realization (Q7, over the algebraic closure
+of `ℚ`) the first gives the source an elementary integral (Q4's `integral` case) and the second
+says it has none (Q4's `notElementary` case). -/
+theorem sq_consistent {inp : SqInput} {c₁ c₂ : SqCert} {r : ℕ × HypCert}
+    (h₁ : checkIndep inp.P c₁.indep && checkSrcQ inp && checkAllComps inp c₁ = true)
+    (h₂ : checkIndep inp.P c₂.indep && checkSrcQ inp && checkRefute inp r = true) : False := by
+  have hi : checkIndep inp.P c₁.indep = true := by
+    simp only [Bool.and_eq_true] at h₁; exact h₁.1.1
+  obtain ⟨L, _, _, _, ⟨R⟩⟩ := exists_sqRealization hi (AlgebraicClosure ℚ)
+  have : CharZero L :=
+    charZero_of_injective_algebraMap (algebraMap (AlgebraicClosure ℚ) L).injective
+  have hE : HasElementaryIntegral L R.srcVal := by
+    rw [rischSq_integral_holds h₁ R]
+    exact hasElementaryIntegral_of_hasLF (hasLF_list_sum' _ _ fun p _ => R.hasLF_compVal p.2 p.1)
+  exact rischSq_notElementary_holds h₂ R hE.anyConstants
+
 end Risch.Sqrt
