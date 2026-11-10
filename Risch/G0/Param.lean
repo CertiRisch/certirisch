@@ -383,7 +383,7 @@ lemma chain_rule0 {M : Type*} [Field M] [CharZero M] [Differential M] (ρ : Lvl 
     (fun q => by rw [eq_ratCast, derivation_ratCast, map_zero, zero_mul])
     (by
       rintro s ⟨i, rfl⟩
-      simp [Lvl.gens])
+      simp [Lvl.gens, LvlK.gens])
   exact congrFun h g
 
 set_option linter.unusedSectionVars false in

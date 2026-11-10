@@ -96,7 +96,7 @@ theorem deriv_of_steps [CharZero L] : {k : ℕ} → (T : Tower k) → (ρ : Lvl 
       (fun a b => by simp) (fun a b => by simp [Derivation.leibniz])
       (fun q => by rw [eq_ratCast, derivation_ratCast, map_zero])
       (fun q => by rw [eq_ratCast, map_ratCast, derivation_ratCast])
-      (by rintro _ ⟨i, rfl⟩; simpa [Lvl.gens] using hx.symm)
+      (by rintro _ ⟨i, rfl⟩; simpa [Lvl.gens, LvlK.gens] using hx.symm)
     exact congrFun this
   | k + 1, .snoc T s, ρ, hx, hs => by
     have ih := deriv_of_steps T (ρ.comp Lvl.up) hx (fun i p hp => by

@@ -104,11 +104,11 @@ theorem Frac.subfield_eq_top {K : Type} [Field K] [DecidableEq K] (S : Subfield 
   rwa [Frac.toRFEquiv.injective hba] at hb
 
 theorem Lvl.gens_last (n : ℕ) : Lvl.gens (n + 1) (Fin.last (n + 1)) = Lvl.t n := by
-  simp [Lvl.gens, Fin.lastCases_last]
+  simp [Lvl.gens, LvlK.gens, Fin.lastCases_last]
 
 theorem Lvl.gens_castSucc (n : ℕ) (i : Fin (n + 1)) :
     Lvl.gens (n + 1) i.castSucc = Lvl.up (Lvl.gens n i) := by
-  simp [Lvl.gens, Fin.lastCases_castSucc]
+  simp [Lvl.gens, LvlK.gens, Fin.lastCases_castSucc]
 
 /-- **`Lvl n` is generated over `ℚ` by `x, t₁, …, tₙ`.** -/
 theorem Lvl.adjoin_gens : (n : ℕ) → IntermediateField.adjoin ℚ (Set.range (Lvl.gens n)) = ⊤
@@ -125,7 +125,7 @@ theorem Lvl.adjoin_gens : (n : ℕ) → IntermediateField.adjoin ℚ (Set.range 
     let ψ : Lvl n →ₐ[ℚ] Lvl (n + 1) := (Lvl.up (n := n)).toRatAlgHom
     have hsub : ψ '' Set.range (Lvl.gens n) ⊆ Set.range (Lvl.gens (n + 1)) := by
       rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-      exact ⟨i.castSucc, by simp [Lvl.gens, ψ, Fin.lastCases_castSucc]⟩
+      exact ⟨i.castSucc, by simp [Lvl.gens, LvlK.gens, ψ, Fin.lastCases_castSucc]⟩
     have hC : ∀ k : Lvl n, Frac.C k ∈ A.toSubfield := fun k => by
       have hk : k ∈ IntermediateField.adjoin ℚ (Set.range (Lvl.gens n)) := by
         rw [Lvl.adjoin_gens n]; trivial

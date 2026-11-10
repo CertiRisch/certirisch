@@ -601,10 +601,10 @@ def _root_.Risch.Tower.isLogB : {n : ℕ} → Tower n → Bool
   | _, .snoc _ (.exp _) => false
 
 theorem _root_.Risch.Tower.isLogB_iff : {n : ℕ} → (T : Tower n) → (T.isLogB = true ↔ T.IsLogTower)
-  | 0, .base => by simp [Tower.isLogB, Tower.IsLogTower]
+  | 0, .base => by simp [Tower.isLogB, Tower.IsLogTower, TowerK.IsLogTower]
   | _, .snoc T (.log _ _) => by
     simp only [Tower.isLogB, Tower.IsLogTower]; exact Tower.isLogB_iff T
-  | _, .snoc _ (.exp _) => by simp [Tower.isLogB, Tower.IsLogTower]
+  | _, .snoc _ (.exp _) => by simp [Tower.isLogB, Tower.IsLogTower, TowerK.IsLogTower]
 
 /-- **The run on a tower** (log steps; an exp step is not yet implemented). -/
 def runX : {n : ℕ} → (T : Tower n) → Lvl n → RunResG (Lvl n)

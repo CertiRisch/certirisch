@@ -86,7 +86,7 @@ lemma HypRealization.ev_eq (R : HypRealization inp C L) (g : Lvl 0) :
     apply ringHom_eq_of_adjoin (F := ℚ) (Lvl.adjoin_gens 0)
     · intro q; simp
     · rintro s ⟨i, rfl⟩
-      simp [Lvl.gens, iota_x, R.psi_X, HypRealization.x]
+      simp [Lvl.gens, LvlK.gens, iota_x, R.psi_X, HypRealization.x]
   rw [h, RingHom.comp_apply]
 
 /-! ## Derivations out of `C(X)` -/

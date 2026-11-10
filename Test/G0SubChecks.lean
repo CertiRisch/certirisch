@@ -111,7 +111,7 @@ def Pstep : SubInput :=
     m := 2, T := (Tower.base.snoc (.log Xs (by decide +kernel))).snoc (.log (tl 1) (by decide +kernel)),
     f := th 2 1 + th 2 0 * from0 2 Xs * (qq 2 2 * (1 + from0 2 Xs))⁻¹ }
 #guard checkSrcS Pstep cs
-example : Pstep.T.IsLogTower := by simp [Pstep, Tower.IsLogTower]
+example : Pstep.T.IsLogTower := by simp [Pstep, Tower.IsLogTower, TowerK.IsLogTower]
 #guard run cs Pstep == "integral"
 
 /-- `q = 1/2`: `θ₀ = e^{x/2}`, `∫ θ₀·√(1 + θ₀) = (4/3)(1 + θ₀)^{3/2}`; `x ↦ 2z`. -/
