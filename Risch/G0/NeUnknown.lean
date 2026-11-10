@@ -27,3 +27,18 @@ theorem rischG0_ne_unknown (prod : G0Input → Option ParamCert) (inp : G0Input)
   exact Risch.QLog.risch_ne_unknown _ _ r (rischG0Core_answer _ prod inp c hc hs _ h).2.symm
 
 end Risch.G0
+
+namespace Risch.G0.Sub
+
+open Risch Risch.Run Risch.G0
+
+/-- **G0-Q after one first step never answers `unknown`** (ADR 0010; corollary of ADR 0007
+K1-H), on every tower, including the log case's exp tower. -/
+theorem rischSub_ne_unknown (prod : SubInput → Option ParamCert) (inp : SubInput)
+    (c : ParamCert) (hc : checkParamS inp c = true) (hs : checkSrcS inp c = true)
+    (r : UnknownReason inp.T) :
+    rischSubWith prod inp ≠ .answer c hc hs (.unknown r) := by
+  intro h
+  exact Risch.QLog.risch_ne_unknown _ _ r (rischSubCore_answer _ prod inp c hc hs _ h).2.symm
+
+end Risch.G0.Sub
