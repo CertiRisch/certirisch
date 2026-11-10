@@ -20,23 +20,6 @@ variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
 
 
-/-- **K4 (the Hyp bridge).** With Hyp's curve check on the routed input (`n = 2`), E2E's
-hypotheses give a `D`-stable `K = C(x, y) ⊆ L`, a realization of the routed problem in `K`
-whose source integrand is `e`'s value, and the transport of non-elementarity from `K` to `L`
-(`L = K(log a)`, one log step over `K`). -/
-theorem hyp_bridge {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
-    (hn : p.n = 2) (s : HypStored) {c : HypCert} (hc : checkCurve (p.toHyp s) c = true)
-    (hsrc : checkSrcH (p.toHyp s) = true)
-    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
-    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
-    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
-    (hdef : e.Defined S X) :
-    ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
-      letI : Differential K := restrictDifferential K hK
-      ∃ R : HypRealization (p.toHyp s) C K, ((R.srcVal : K) : L) = e.eval S X ∧
-        (HasElementaryIntegralAnyConstants L (e.eval S X) →
-          HasElementaryIntegralAnyConstants K R.srcVal) := by
-  sorry
 
 
 
