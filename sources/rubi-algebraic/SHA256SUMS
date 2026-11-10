@@ -1,0 +1,41 @@
+6b076b3f2fc290e80ecc3ce2d374fc3268017825fe1e4b0ed8cdbfdcbd8cce47  1.1.1.2 (a+b x)^m (c+d x)^n.m
+b4c067fd81d0e6c90817c273a3e4bd71f814f1701709a4e34e52ff265796d1b1  1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m
+c0cecabe7490401f45953045b9ab9b84bbb1abb2c5446b2edeed2eb31cb310b1  1.1.1.4 (a+b x)^m (c+d x)^n (e+f x)^p (g+h x)^q.m
+90672c6676aae688d6cb78fef27a5dd383f07cf95cdaecca644b0272b830b27d  1.1.1.5 P(x) (a+b x)^m (c+d x)^n.m
+1e3dee0c643186d64d0f831327bf332499b0e3398845b488ec6f8324cf96aa0c  1.1.1.6 P(x) (a+b x)^m (c+d x)^n (e+f x)^p.m
+38785f5f7cad15434baba6215c4925e9c2f404d989ed76767ecfafb0ffeb8a28  1.1.1.7 P(x) (a+b x)^m (c+d x)^n (e+f x)^p (g+h x)^q.m
+c2e293d1ba8c8fd597d8fd528ccbb33ddb467bc4baf509e5cb913f2d61e6dca5  1.1.2.2 (c x)^m (a+b x^2)^p.m
+f8c7425149eeb09eef5c7515456caffc27aa5fa01222edd1d38368845afbca94  1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m
+e57432864c8839efe87ef483324181331d71a5a71b931b5da9b98b5198ae0590  1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m
+7adadd9b9847d596989f8fbb1de9d8a39e432d5e3108f5d69406a4125cc391e6  1.1.2.5 (a+b x^2)^p (c+d x^2)^q (e+f x^2)^r.m
+0bfb308ed67817d68c50150de1ffcade5edba8ac46a45760bb384777d20a516c  1.1.2.6 (g x)^m (a+b x^2)^p (c+d x^2)^q (e+f x^2)^r.m
+b7b12b5e152016886f538956edf53b53f2090a3f6e5f6bb3a4a1725ac5b73a3b  1.1.2.8 P(x) (c x)^m (a+b x^2)^p.m
+758194e69afaeec8084da1b1ee3fd9677f9f17a3e91c398c1ef851925d7f72f2  1.1.3.2 (c x)^m (a+b x^n)^p.m
+8d20ed318c158a12ea787638faf7e041571b19575b7849966c09222d40526eab  1.1.3.3 (a+b x^n)^p (c+d x^n)^q.m
+bf291b9c160493d9d160a69c51e36f26e73b5f426bcde5bbb265706c0ff452ad  1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m
+cd85b2f24ea0e5c3987f2cc73c93d2990df99ac45d048a9558e27b52923ef107  1.1.3.6 (g x)^m (a+b x^n)^p (c+d x^n)^q (e+f x^n)^r.m
+fa00686c12ec394cd664176134dd17ebc45fff3b14b12042320cb3561c9fb804  1.1.3.8 P(x) (c x)^m (a+b x^n)^p.m
+1e3ce02ff40dacf7b123e4a0e3a8a53c8e65f5be23e101f0298aebea419d1181  1.1.4.2 (c x)^m (a x^j+b x^n)^p.m
+8a193646f64c3a6dc27eef0c531e1041afc12b614e3d280b9750c1064c43b4e8  1.1.4.3 (e x)^m (a x^j+b x^k)^p (c+d x^n)^q.m
+804f67aa8507187e6de1b00f2e8cad5e50c1d2dded684b7e1551a9573d4b7ad3  1.2.1.1 (a+b x+c x^2)^p.m
+8ec398f01e92df3a361627ab8ae6dfa7f21e276c156e8c2379d637591d33e511  1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m
+30bb57409fdde9cbc00ca43a2e3f147c60c189c1e1f2191ae6fa700fe923320f  1.2.1.3 (d+e x)^m (f+g x) (a+b x+c x^2)^p.m
+1ee7384abd91ff8f608290726eb8541701d7f370fa8e8f31917622de4fb836a9  1.2.1.4 (d+e x)^m (f+g x)^n (a+b x+c x^2)^p.m
+36a1c48fea282beed803906bdae1e9fa5428a02472080afc2bbbfc5a61e272c9  1.2.1.5 (a+b x+c x^2)^p (d+e x+f x^2)^q.m
+34c8d30d7536890e7bab02461eab7f944c23c79a0186057a0a35ba5c5aba91a4  1.2.1.6 (g+h x)^m (a+b x+c x^2)^p (d+e x+f x^2)^q.m
+53fb2c0d6b9868d6e827990a53a0154545d504eb495fb9cd94640ac6f287a18d  1.2.1.9 P(x) (d+e x)^m (a+b x+c x^2)^p.m
+e5722e1fd6607eb8a1eddd81cc0561c272905ad2418235d8deac7b891d26e69d  1.2.2.2 (d x)^m (a+b x^2+c x^4)^p.m
+93dbb8923ab4d1de503cd43c43e26a69494a7591609c863488ff0417113dc5c5  1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m
+47aa3a83ce9be8502f6db6fd6032533770895b96481d7ae53d0290e477cb9b01  1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m
+baf5ff4e76e5c2f659f3367fe04b76447ce2d8fa890e07fe93e12cb00277417b  1.2.2.5 P(x) (a+b x^2+c x^4)^p.m
+b101c28025688ebbd7dae61f79acb8d2819909b7f7a02c53848b99a5260b7221  1.2.2.6 P(x) (d x)^m (a+b x^2+c x^4)^p.m
+906c53d8216cd1b3d65ff2fb871da2df0b3bf6867f3407cabc46a47170120cf0  1.2.2.7 P(x) (d+e x^2)^q (a+b x^2+c x^4)^p.m
+80bba88eda5b64e60dff4a1b924456aeb35ca40bb7c6195667f7b4ed1dfeed6c  1.2.2.8 P(x) (d+e x)^q (a+b x^2+c x^4)^p.m
+44a3b8480385f1c4c4c4414b6adb6532295b48272e7aeb7a82dd6aa8a6b4b796  1.2.3.2 (d x)^m (a+b x^n+c x^(2 n))^p.m
+86fc095d912f68f4fb3997fd17d83205b6b08b8e63c9d11a41bbc1acd65f8921  1.2.3.3 (d+e x^n)^q (a+b x^n+c x^(2 n))^p.m
+5aaddbdb7e8c097d027e9221dae4ada1ad163736bf7b20c4e0af4f14d962d4c9  1.2.3.4 (f x)^m (d+e x^n)^q (a+b x^n+c x^(2 n))^p.m
+b1440cfd46e64d6d3a731029a67bac4fcf074fb9e84518d77955faab4621fbc0  1.2.3.5 P(x) (d x)^m (a+b x^n+c x^(2 n))^p.m
+3c3c48c80f8df792f595ab4215f3fd39d40f9d688efc9b7e18c39c577fe7b048  1.2.4.2 (d x)^m (a x^q+b x^n+c x^(2 n-q))^p.m
+1cb29b64ebee5ce2ce0c275bf07976c64c4af02441b2749d8b798f604697cb28  1.3.1 Rational functions.m
+6a34a02498842a76744c61254f15b96d5799f60b5e0492c7561f0b857b4562f1  1.3.2 Algebraic functions.m
+b55fb655a3d6a8263eecf0fb4b307134d5ce7bb75ff80ab43fae9b2449e8b450  LICENSE
