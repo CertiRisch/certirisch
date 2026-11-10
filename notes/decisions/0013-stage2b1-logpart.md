@@ -323,7 +323,7 @@ Untrusted; self-test: 7 honest cases (one a multi-step Pell unit), the 2 special
 
 **The lead's answer to question 4 (2026-11-10):** yes. `integralLog`'s meaning states G1's identity
 (the certificate's antiderivative read through the realization), with `HasElementaryIntegral` as a
-corollary, symmetric with `notElementaryLog` and consistent with ADR 0012's E9 and F3. Done in v2
+corollary, symmetric with `notElementaryLog` and consistent with ADR 0012's E9 and ADR 0010's follow-up F3 (branch `adr12-nf-level0`, `8fa8e7e`). Done in v2
 (F5, G9, G10, decision 7), before the targeted re-review.
 
 ## Follow-ups
@@ -332,8 +332,9 @@ corollary, symmetric with `notElementaryLog` and consistent with ADR 0012's E9 a
   antiderivative too: E7's `Holds (.integral c ..)` is `HasElementaryIntegral L srcVal`; the
   certificate gives the odd part's antiderivative `(h + b)·y` (H8's proof: `ev B·y = ((ev h +
   ev b)·y)′`), so the meaning would be `srcVal = ev A + ((ev c.h + ev b)·y)′`, with
-  `HasElementaryIntegral` as a corollary. To be done alongside F3 (the lead's words, 2026-11-10), as
-  its own change to a signed-off definition (E7) and statement (H8), with the lead's sign-off; not
+  `HasElementaryIntegral` as a corollary. To be done alongside ADR 0010's follow-up F3 (covering ADR
+  0009: strengthening G0/G0.Sub's `integral` to the certificate's identity; recorded on branch
+  `adr12-nf-level0` at `8fa8e7e`, not yet on `main`), as its own change to a signed-off definition (E7) and statement (H8), with the lead's sign-off; not
   changed here. Recorded in ADR 0011's "Follow-ups" too.
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v2

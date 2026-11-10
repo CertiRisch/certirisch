@@ -320,7 +320,9 @@ prototype, self-test 8 cases, 0 failures), run 2026-11-09.
   E7's `Holds (.integral c ..)` is `HasElementaryIntegral L srcVal`, while the certificate gives
   the odd part's antiderivative `(h + b)·y` (H8's proof: `ev B·y = ((ev h + ev b)·y)′`). The
   meaning would be `srcVal = ev A + ((ev c.h + ev b)·y)′`, with `HasElementaryIntegral` as a
-  corollary. To be done alongside F3 (the lead's words), as a change to a signed-off definition
+  corollary. To be done alongside ADR 0010's follow-up F3 (covering ADR 0009: strengthening G0/G0.Sub's
+  `integral` to the certificate's identity; recorded on branch `adr12-nf-level0` at `8fa8e7e`, not
+  yet on `main`), as a change to a signed-off definition
   (E7) and statement (H8) with its own sign-off. Not done yet.
 
 ## Changes in v2 (the review's R1–R6; `notes/reviews/2026-11-09-adr11.md`)
