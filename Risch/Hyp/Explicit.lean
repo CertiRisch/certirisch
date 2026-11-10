@@ -295,16 +295,6 @@ noncomputable def place3 : Place inp C :=
       map_inv₀, sq2_T, inv_pow, inv_pow, inv_pow, ← pow_mul, ← pow_mul]
     ring⟩
 
-/-- **The places over `∞`, `deg P` even**: `x = t⁻¹`, `y = t^{−d/2}·√(rev P)(t)`. -/
-noncomputable def place4 (he : Even (Pk (C := C) inp).natDegree) : Place inp C :=
-  ⟨T⁻¹, isTransc_inv,
-    (T⁻¹) ^ ((Pk (C := C) inp).natDegree / 2) *
-      HahnSeries.ofPowerSeries ℤ C (sqrtPS _ (revG_constantCoeff hc)), by
-    rw [expand_inv_Pc hc, mul_pow, ← map_pow, sqrtPS_sq]
-    obtain ⟨k, hk⟩ := he
-    rw [hk, show (k + k) / 2 = k by omega]
-    ring⟩
-
 end Places
 
 /-! ## `c dx/y` has no residue at the places over finite points and at a ramified `∞` -/
