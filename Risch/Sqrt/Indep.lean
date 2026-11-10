@@ -93,9 +93,10 @@ lemma checkIndep_facts {P : List (Lvl 0)} {c : IndepCert} (h : checkIndep P c = 
     obtain ⟨⟨h1, h2⟩, h3⟩ := this
     exact ⟨_, _, h1, h2, h3⟩
 
-/-- **Q1 (independence)** (ADR 0016, signed off). Checked radicands: every non-empty subset product is a squarefree,
-non-constant polynomial, hence not a non-zero constant times a square in `K(x)`, for any field `K`
-of characteristic 0 (v2, review H-1: `a ≠ 0`). -/
+/-- **Q1 for a field in any universe** (ADR 0016 S3; signed off retroactively by the lead,
+2026-11-10, with the signed-off `checkIndep_sound` as its `K : Type` case). Checked radicands: every
+non-empty subset product is a squarefree, non-constant polynomial, hence not a non-zero constant
+times a square in `K(x)`, for any field `K` of characteristic 0. -/
 theorem checkIndep_sound_univ {P : List (Lvl 0)} {c : IndepCert} (h : checkIndep P c = true)
     {n : ℕ} (hn0 : n ≠ 0) (hn : n < 2 ^ P.length) (K : Type*) [Field K] [CharZero K]
     {a : K} (ha : a ≠ 0) (f : RatFunc K) :

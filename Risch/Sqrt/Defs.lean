@@ -211,9 +211,8 @@ inductive SqRefuse where
 inductive SqResult (inp : SqInput) where
   | integral (c : SqCert)
       (h : checkIndep inp.P c.indep && checkSrcQ inp && checkAllComps inp c = true)
-  /-- **No soundness theorem yet:** Q4's `notElementary` case needs ADR 0016's stage S3 (the
-  splitting and descent lemmas); until then nothing proves this answer's meaning, and the shipped
-  producer (`scripts/sq_frontend.py`) never supplies a refutation, so it is never reached from it. -/
+  /-- A component refuted by stage 2a's checks. Its meaning (no elementary integral, with any
+  constants) is proved by Q4 (`rischSq_sound`, ADR 0016 S3: the splitting and descent lemmas). -/
   | notElementary (c : SqCert) (r : ℕ × HypCert)
       (h : checkIndep inp.P c.indep && checkSrcQ inp && checkRefute inp r = true)
   | refused (why : SqRefuse)
