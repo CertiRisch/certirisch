@@ -1,4 +1,6 @@
-import Mathlib
+import Mathlib.RingTheory.LaurentSeries
+import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.RingTheory.PowerSeries.Derivative
 
 /-!
 # ADR 0011 S2: Laurent-series calculus over a field
