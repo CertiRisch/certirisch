@@ -416,7 +416,18 @@ def rubi_entries(rubi_dir):
     return out
 
 
-def rubi_expected(F):
+def rubi_no_result(F, f=None):
+    """Rubi's test files write `0` as the antiderivative when Rubi returns no result (e.g.
+    `{Sqrt[3 - x + 2*x^2]/(2 + 3*x + 5*x^2)^(3/2), x, 0, 0}`). That is "no result", not an
+    elementary answer. An integrand that is itself `0` (if `f` is given) legitimately has `0`."""
+    return F == 0 and (f is None or f != 0)
+
+
+def rubi_expected(F, f=None):
+    """Rubi's expectation: `integral` (an elementary antiderivative), `notElementary` (presumed,
+    from a special function), or `noResult` (Rubi's `0`: no expectation; `rubi_no_result`)."""
+    if rubi_no_result(F, f):
+        return ("noResult", None, [])
     funcs = {fn.func.__name__ for fn in F.find(lambda e: e.is_Function)}
     special = funcs - ELEMENTARY
     return ("notElementary", "presumed", sorted(special)) if special else ("integral", None, [])
@@ -448,7 +459,9 @@ def finish(entry):
         entry.update(tower=tower, f=ftree, tower_desc=tower_desc(tower), f_exact=str(f))
     if "rubi_antiderivative" in entry:
         F = sympify(entry["antiderivative"], locals={"x": x})
-        exp_, strength, special = rubi_expected(F)
+        exp_, strength, special = rubi_expected(F, f)
+        if exp_ == "noResult":
+            raise ValueError(f"{entry['id']}: Rubi has no result (antiderivative 0); no expectation")
         entry["expected"] = exp_
         if exp_ == "integral":
             F, _ = rational_floats(F)

@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import hyp_frontend as H  # noqa: E402
 import hyp_log_producer as HL  # noqa: E402
-from make_expcorpus import ELEMENTARY, split_top  # noqa: E402
+from make_expcorpus import ELEMENTARY, rubi_no_result, split_top  # noqa: E402
 from sympy.parsing.mathematica import parse_mathematica  # noqa: E402
 
 RUBI = ROOT / "sources" / "rubi-algebraic"
@@ -73,7 +73,8 @@ def log_stage(rows):
             continue
         want = "integralLog" if kind == "integral" else "notElementaryLog"
         row["log_outcome"] = want
-        if (want == "integralLog") != (row["rubi"] == "elementary"):
+        if row["rubi"] in ("elementary", "special") and \
+                (want == "integralLog") != (row["rubi"] == "elementary"):
             diffs.append(row)
         ca = f"(some {HL.lean_remcert(pr.P, cert)})" if kind == "notElementary" else \
             (f"(some {H.lean_cert(cA)})" if cA is not None else "none")
@@ -82,9 +83,12 @@ def log_stage(rows):
     return guards, diffs
 
 
-def rubi_kind(F):
+def rubi_kind(F, f=None):
     """As the triage (notes/research/adr11-rubi-alg-triage.py): special iff a function outside
-    make_expcorpus.ELEMENTARY occurs in Rubi's antiderivative."""
+    make_expcorpus.ELEMENTARY occurs in Rubi's antiderivative; "no result" when Rubi's
+    antiderivative is `0` (make_expcorpus.rubi_no_result)."""
+    if rubi_no_result(F, f):
+        return "no result"
     funcs = {fn.func.__name__ for fn in F.find(lambda e: e.is_Function)}
     return "special" if funcs - ELEMENTARY else "elementary"
 
@@ -181,7 +185,7 @@ def main(argv):
     cnt = Counter()
     diffs = []
     for fname, lineno, text, f, F in entries():
-        rk = rubi_kind(F)
+        rk = rubi_kind(F, f)
         row = dict(file=fname, line=lineno, mathematica=text, sympy=str(f), rubi=rk)
         try:
             pr = H.translate(H.g0.parse(str(f)))
