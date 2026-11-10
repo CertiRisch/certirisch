@@ -262,10 +262,13 @@ lemma kap_taylor_Pk_root {α : C} (hα : (Pk (C := C) inp).eval α = 0) :
   rw [← cofac_mul hc hα, taylor_mul, map_mul, map_sub, taylor_X, taylor_C, add_sub_cancel_right,
     kap, aeval_X]
 
+lemma cofac_hG {α : C} (hα : (Pk (C := C) inp).eval α = 0) :
+    PowerSeries.constantCoeff ((taylor α (cofac inp α) : C[X]) : PowerSeries C) ≠ 0 := by
+  rw [ofPS_coe_constantCoeff, taylor_coeff_zero]; exact cofac_eval_ne hc hα
+
 /-- **Places over a root `α` of `P`**: `x = α + t²`, `y = t·√Q(α + t²)`. -/
 noncomputable def place2 (α : C) (hα : (Pk (C := C) inp).eval α = 0) : Place inp C :=
-  have hG : PowerSeries.constantCoeff ((taylor α (cofac inp α) : C[X]) : PowerSeries C) ≠ 0 := by
-    rw [ofPS_coe_constantCoeff, taylor_coeff_zero]; exact cofac_eval_ne hc hα
+  have hG := cofac_hG hc hα
   ⟨sq2 (algebraMap C _ α + T), isTransc_sq2 (isTransc_shift α),
     T * sq2 (HahnSeries.ofPowerSeries ℤ C (sqrtPS _ hG)), by
     rw [Pc_eq' hc, expand_sq2 (isTransc_shift α), expand_algebraMap, aeval_shift,
@@ -303,5 +306,86 @@ noncomputable def place4 (he : Even (Pk (C := C) inp).natDegree) : Place inp C :
     ring⟩
 
 end Places
+
+/-! ## `c dx/y` has no residue at the places over finite points and at a ramified `∞` -/
+
+lemma res_sq2 (f : LaurentSeries C) : Laurent.res (sq2 f) = 0 :=
+  sq2_coeff_odd f ⟨-1, by norm_num⟩
+
+lemma ofPS_div {A H : PowerSeries C} (hH : PowerSeries.constantCoeff H ≠ 0) :
+    HahnSeries.ofPowerSeries ℤ C A / HahnSeries.ofPowerSeries ℤ C H =
+      HahnSeries.ofPowerSeries ℤ C (A * H⁻¹) := by
+  have h1 : HahnSeries.ofPowerSeries ℤ C H * HahnSeries.ofPowerSeries ℤ C H⁻¹ = 1 := by
+    rw [← map_mul, PowerSeries.mul_inv_cancel H hH, map_one]
+  rw [map_mul, div_eq_mul_inv, inv_eq_of_mul_eq_one_right h1]
+
+lemma iota_poly {cp : Lvl 0} (hp : isPoly cp = true) :
+    iota (C := C) cp = algebraMap C[X] (RatFunc C) ((numQ cp).map (algebraMap ℚ C)) :=
+  iota_algebraMap _ (toRF_of_isPoly hp)
+
+
+section Residues
+
+variable {L : Type u} [Field L] [Differential L] [Algebra C L]
+variable {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true) (R : HypRealization inp C L)
+include hc
+
+/-- The source `c/y` at a place, for a polynomial `c`. -/
+lemma Place.phi_cy (p : Place inp C) (cp : Lvl 0) :
+    p.phi hc R (R.ev cp / R.y) = expand p.s p.hs (iota cp) / p.yp := by
+  rw [map_div₀, R.ev_eq, Place.phi_psi, Place.phi_y]
+
+/-- At `x = α + t` (`P(α) ≠ 0`), `c dx/y` has no residue. -/
+lemma res_place1 (α : C) (hα : (Pk (C := C) inp).eval α ≠ 0) {cp : Lvl 0} (hp : isPoly cp = true) :
+    (place1 hc α hα).res hc R (R.ev cp / R.y) = 0 := by
+  rw [Place.res, Place.phi_cy]
+  simp only [place1]
+  rw [iota_poly hp, expand_algebraMap, aeval_shift, kap_eq, ld_shift, mul_one,
+    ofPS_div (sqrtPS_constantCoeff _ _)]
+  exact Laurent.res_coe _
+
+/-- At `x = α + t²` (`P(α) = 0`), `c dx/y` has no residue (it is even in `t`). -/
+lemma res_place2 (α : C) (hα : (Pk (C := C) inp).eval α = 0) (cp : Lvl 0) :
+    (place2 hc α hα).res hc R (R.ev cp / R.y) = 0 := by
+  rw [Place.res, Place.phi_cy]
+  simp only [place2]
+  rw [expand_sq2 (isTransc_shift α), ld_sq2_shift]
+  have hT := T_ne_zero (C := C)
+  have e : sq2 (expand (algebraMap C (LaurentSeries C) α + T) (isTransc_shift α) (iota cp)) /
+      (T * sq2 (HahnSeries.ofPowerSeries ℤ C (sqrtPS _ (cofac_hG hc hα)))) * (2 * T) =
+      sq2 (2 * (expand (algebraMap C (LaurentSeries C) α + T) (isTransc_shift α) (iota cp) /
+        HahnSeries.ofPowerSeries ℤ C (sqrtPS _ (cofac_hG hc hα)))) := by
+    rw [map_mul, map_div₀, map_ofNat]
+    field_simp
+  rw [e, res_sq2]
+
+/-- At the ramified `∞` (`deg P` odd), `c dx/y` has no residue (it is even in `t`). -/
+lemma res_place3 (hodd : Odd (Pk (C := C) inp).natDegree) (cp : Lvl 0) :
+    (place3 hc).res hc R (R.ev cp / R.y) = 0 := by
+  rw [Place.res, Place.phi_cy]
+  simp only [place3]
+  rw [expand_sq2 isTransc_inv, ld_sq2_inv]
+  have hT := T_ne_zero (C := C)
+  obtain ⟨k, hk⟩ : ∃ k, (Pk (C := C) inp).natDegree = 2 * k + 3 := by
+    obtain ⟨j, hj⟩ := hodd
+    have := Pk_natDegree (C := C) hc
+    exact ⟨j - 1, by omega⟩
+  set E := expand (C := C) T⁻¹ isTransc_inv (iota cp)
+  set H := HahnSeries.ofPowerSeries ℤ C (sqrtPS _ (revG_constantCoeff (C := C) (inp := inp) hc))
+  have hH : H ≠ 0 := by
+    intro h0
+    apply sqrtPS_constantCoeff _ (revG_constantCoeff (C := C) (inp := inp) hc)
+    rw [show sqrtPS _ _ = 0 from HahnSeries.ofPowerSeries_injective (h0.trans (map_zero _).symm)]
+    simp
+  have e : sq2 E / ((T⁻¹) ^ (Pk (C := C) inp).natDegree * sq2 H) * (-2 * (T⁻¹) ^ 3) =
+      sq2 (-2 * T ^ k * (E / H)) := by
+    rw [hk, map_mul, map_mul, map_div₀, map_pow, sq2_T, map_neg, map_ofNat]
+    have : sq2 H ≠ 0 := (_root_.map_ne_zero _).mpr hH
+    simp only [inv_pow]
+    field_simp
+    ring
+  rw [e, res_sq2]
+
+end Residues
 
 end Risch.Hyp
