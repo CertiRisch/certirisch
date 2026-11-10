@@ -3,8 +3,8 @@
 Status: **Signed off (lead, 2026-11-10) as draft v2 at `c2bbf73`, with the targeted
 re-review's V1, V2, V3 and V5** (`notes/reviews/2026-11-10-adr13v2.md`): the statement-level
 controls reworded, two guards added (Appendix B), and ADR 0010's F3 cited. No definition or
-statement changed after `c2bbf73` (Appendix A identical). Next: S1–S3 through `gate_merge.sh`,
-batching at milestones; the producer's tests run by hand before front-end merges.
+statement changed after `c2bbf73` (Appendix A identical). **Built: S1–S3 done, G1–G10 proved**
+(build log below); the producer's tests run by hand before front-end merges.
 (Draft v2 followed the independent review, `notes/reviews/2026-11-10-adr13.md`, and the lead's
 answer to question 4; v1 was `a0d012f`.)
 Follows `notes/research/v2-stage2b-scope.md` (cited **2b-note**) and the lead's decisions on it
@@ -67,6 +67,27 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   places, 46 Pell cases), and 2 become `notElementaryLog`, all agreeing with Rubi. With stage
   2a's 73 that is **147 `integral` answers** on `y² = P`, and 412 `notElementary`.
 - **Plan.** S1–S3, 900–2,400 Lean lines, timebox caps summing to 8 working days; stop triggers T0–T6.
+
+## Build log (S1–S3, 2026-11-10)
+
+- **S1** (`986fdfd`): F1–F6 verbatim in `Risch/Hyp/LogCert.lean`; G1, G2, G9 proved (with the
+  per-term identity `HypRealization.logDeriv_pair` and the norm lemma `norm_ev_ne_zero`).
+  Appendix B as `Test/HypLogChecks.lean` (65 guards; 3.16 s, 3.37 GB); G1–G10 restated verbatim
+  in `Test/HypSignedOff.lean` (2.05 s, 3.37 GB). About 280 lines.
+- **S2** (`e242550`): G3–G8, G10 in `Risch/Hyp/LogSound.lean`; G7 by H8's chain on the remainder
+  (`not_anyConstants_cr`; a realization of the input is one of the remainder, `toRem`). About
+  230 lines. No statement changed; T2 did not fire.
+- **S3**: `scripts/hyp_log_producer.py` (the prototype; `--selftest`: 8 honest cases with two
+  forgeries each rejected, both special entries `notElementary`, 2 negative controls; run by hand
+  before front-end merges). `scripts/run_hypcorpus.py` tries it on **every** stage-2a refusal
+  (202): **74 `integralLog`, 2 `notElementaryLog`, 0 differences from Rubi**; T6 met. The 126
+  others are refused for irrational residues (60 Rubi elementary, 66 special). Stage 2a's
+  generated tests are byte-identical. `Test/HypCorpusLog1.lean`: 76 guards, 8.76 s, 3.40 GB.
+  README section added. Runner: 326 s.
+- **Total:** about 510 Lean lines (estimate 900–2,400), about one day (cap 8). ADR 0012's S1
+  (`LvlK`) merged during S3; the rebase needed no change (T4: R1 holds, the test files are
+  within the caps, no signed-off statement text in `Test/HypSignedOff.lean` changed).
+- Axiom audit: passed; import and lemma-map checks passed.
 
 ## Context
 

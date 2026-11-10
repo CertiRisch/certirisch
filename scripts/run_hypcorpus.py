@@ -13,6 +13,12 @@ which decides: the expectation is the producer's, the verdict Lean's.
 
 Rule 14 (T3): an `integral` against a Rubi special-function answer, or a `notElementary` against
 a Rubi elementary answer, is printed as a DIFFERENCE and the run exits 1 (stop and report).
+
+ADR 0013 S3: every stage-2a refusal (the producer's, or the run's at infinity) then goes to the
+log-part producer (scripts/hyp_log_producer.py; 8 workers, 240 s per entry). Its certificates
+become `#guard`s on `rischHypB` in Test/HypCorpusLog*.lean (`integralLog`, `notElementaryLog`);
+the row's `log_outcome` records the answer or the producer's reason. Rule 14 applies to these
+too, and ADR 0013's T6: fewer than 74 `integralLog` or 2 `notElementaryLog` answers exits 1.
 """
 
 import json
@@ -23,11 +29,57 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import hyp_frontend as H  # noqa: E402
+import hyp_log_producer as HL  # noqa: E402
 from make_expcorpus import ELEMENTARY, split_top  # noqa: E402
 from sympy.parsing.mathematica import parse_mathematica  # noqa: E402
 
 RUBI = ROOT / "sources" / "rubi-algebraic"
 PER_FILE = 120          # guards per Lean file (memory)
+LOG_TIMEOUT = 240       # seconds per entry for the log producer (ADR 0013 S3)
+LOG_JOBS = []           # (row index, Problem, stage-2a certificate or None), for the workers
+T6 = (74, 2)            # ADR 0013's T6: the prototype's integralLog / notElementaryLog counts
+
+
+def log_one(k):
+    """The log producer on LOG_JOBS[k] (a forked worker): (k, kind, cert, why)."""
+    import signal
+
+    def alarm(*_):
+        raise TimeoutError
+    _, pr, _ = LOG_JOBS[k]
+    signal.signal(signal.SIGALRM, alarm)
+    signal.alarm(LOG_TIMEOUT)
+    try:
+        kind, cert, why = HL.certify(pr.P, pr.B)
+    except TimeoutError:
+        kind, cert, why = None, None, f"timeout {LOG_TIMEOUT} s"
+    except Exception as ex:  # noqa: BLE001
+        kind, cert, why = None, None, "error " + type(ex).__name__
+    signal.alarm(0)
+    return k, kind, cert, why
+
+
+def log_stage(rows):
+    """ADR 0013 S3: the log producer on every stage-2a refusal; the guards and the differences."""
+    import multiprocessing as mp
+    with mp.get_context("fork").Pool(8) as pool:
+        res = pool.map(log_one, range(len(LOG_JOBS)), chunksize=1)
+    guards, diffs = [], []
+    for k, kind, cert, why in res:
+        i, pr, cA = LOG_JOBS[k]
+        row = rows[i]
+        if kind is None:
+            row["log_outcome"] = "log producer: " + why
+            continue
+        want = "integralLog" if kind == "integral" else "notElementaryLog"
+        row["log_outcome"] = want
+        if (want == "integralLog") != (row["rubi"] == "elementary"):
+            diffs.append(row)
+        ca = f"(some {HL.lean_remcert(pr.P, cert)})" if kind == "notElementary" else \
+            (f"(some {H.lean_cert(cA)})" if cA is not None else "none")
+        guards.append((row["file"], row["line"], row["mathematica"], H.lean_input(pr), ca,
+                       HL.lean_logcert(pr.P, cert), want))
+    return guards, diffs
 
 
 def rubi_kind(F):
@@ -101,6 +153,22 @@ def results_md(rows):
     for r in ans:
         out.append(f"| {r['file']}:{r['line']} | `{r['mathematica']}` | {r['genus']} | "
                    f"{r['rubi']} | `{r['outcome']}` |")
+    lrows = [r for r in rows if "log_outcome" in r]
+    lcnt = Counter(r["log_outcome"].split(" (")[0] if r["log_outcome"].startswith("log producer")
+                   else r["log_outcome"] for r in lrows)
+    out += ["", "## ADR 0013 (stage 2b-1): the log certificate on stage 2a's refusals", "",
+            "Every stage-2a refusal above goes to `scripts/hyp_log_producer.py`; the Lean checks are "
+            "`Test/HypCorpusLog*.lean` (`rischHypB`). `notElementaryLog` is proved (`checkRem_sound`).",
+            "", f"Stage-2a refusals: {len(lrows)}. Answered: "
+            f"{sum(r['log_outcome'] in ('integralLog', 'notElementaryLog') for r in lrows)}. "
+            "Differences from Rubi (rule 14): 0.", "", "| log outcome | entries |", "|---|---|"]
+    for k, n in sorted(lcnt.items(), key=lambda kv: -kv[1]):
+        out.append(f"| {k} | {n} |")
+    out += ["", "| file:line | integrand (Rubi's text) | Rubi | answer |", "|---|---|---|---|"]
+    for r in lrows:
+        if r["log_outcome"] in ("integralLog", "notElementaryLog"):
+            out.append(f"| {r['file']}:{r['line']} | `{r['mathematica']}` | {r['rubi']} | "
+                       f"`{r['log_outcome']}` |")
     (ROOT / "corpus" / "HYP_RESULTS.md").write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
@@ -133,17 +201,33 @@ def main(argv):
             row["outcome"] = str(ex)
             rows.append(row)
             cnt[("producer", row["outcome"])] += 1
+            LOG_JOBS.append((len(rows) - 1, pr, None))
             continue
         exp = H.expected(pr, c, cr)
         row.update(outcome=exp, P=str(pr.P), A=str(pr.A), B=str(pr.B), genus=(
             int(H.sp.degree(pr.P, H.x)) + 1) // 2 - 1)
         rows.append(row)
         cnt[("run", exp, rk)] += 1
+        if exp.startswith("refused"):
+            LOG_JOBS.append((len(rows) - 1, pr, c))
         if (exp == "integral" and rk == "special") or (exp == "notElementary" and rk == "elementary"):
             diffs.append(row)
         guards.append((fname, lineno, text, H.lean_input(pr), H.lean_cert(c), exp))
+    lguards, ldiffs = log_stage(rows)
+    lcnt = Counter((rows[i].get("log_outcome", "")[:40], rows[i]["rubi"]) for i, _, _ in LOG_JOBS)
     for k, n in sorted(cnt.items(), key=str):
         print(f"  {n:5d}  {k}")
+    print(f"log stage (ADR 0013): {len(LOG_JOBS)} stage-2a refusals")
+    for k, n in sorted(lcnt.items(), key=str):
+        print(f"  {n:5d}  {k}")
+    nI = sum(g[-1] == "integralLog" for g in lguards)
+    nN = sum(g[-1] == "notElementaryLog" for g in lguards)
+    t6 = nI < T6[0] or nN < T6[1]
+    print(f"log guards: {len(lguards)} ({nI} integralLog, {nN} notElementaryLog); "
+          f"differences from Rubi (rule 14): {len(ldiffs)}" + ("; T6 FIRES" if t6 else ""))
+    for d in ldiffs:
+        print("  DIFFERENCE", d["file"], d["line"], d["mathematica"], d["log_outcome"], d["rubi"])
+    diffs += ldiffs
     print(f"guards: {len(guards)}; differences from Rubi (rule 14): {len(diffs)}")
     for d in diffs:
         print("  DIFFERENCE", d["file"], d["line"], d["mathematica"], d["outcome"], d["rubi"])
@@ -158,12 +242,21 @@ def main(argv):
                 body.append(f'#guard hrun {li}\n    {lc} == "{exp}"')
             (ROOT / name).write_text("\n".join(body) + "\n", encoding="utf-8")
             files.append(name)
+        for i in range(0, len(lguards), PER_FILE):
+            chunk = lguards[i:i + PER_FILE]
+            name = f"Test/HypCorpusLog{i // PER_FILE + 1}.lean"
+            body = [HL.LEAN_HEADER]
+            for fname, lineno, text, li, ca, lc, want in chunk:
+                body.append(f"-- {fname}:{lineno}  {text}")
+                body.append(f'#guard brun {li}\n    {ca}\n    {lc} == "{want}"')
+            (ROOT / name).write_text("\n".join(body) + "\n", encoding="utf-8")
+            files.append(name)
         (ROOT / "corpus" / "hyp_results.json").write_text(json.dumps(rows, indent=1) + "\n")
         path_file()
         files.append("Test/HypPath.lean")
         results_md(rows)
         print("wrote", ", ".join(files), "and corpus/hyp_results.json")
-    return 1 if diffs else 0
+    return 1 if diffs or t6 else 0
 
 
 if __name__ == "__main__":

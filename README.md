@@ -94,7 +94,7 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
 |---|---|---|
 | v0 | Differential algebra foundations + Liouville's theorem + first non-elementarity proof | done (Phase 2, 2026-10-30) |
 | v1 | Rational integration + transcendental Risch (exp/log towers) + certificates | done (Phase 3, 2026-11-05, tag `v1.0`); negative certificates after the exit |
-| v2 | Restricted algebraic extensions (simple radicals, genus 0/1) | genus 0 (ADRs 0009–0010) and residue-free `y² = P` (ADR 0011) done; the rest research |
+| v2 | Restricted algebraic extensions (simple radicals, genus 0/1) | genus 0 (ADRs 0009–0010), residue-free `y² = P` (ADR 0011) and its rational log parts (ADR 0013) done; the rest research |
 | v3 | General algebraic case (divisors, Jacobians, torsion bounds) | open research |
 
 Out of scope for v1: definite integrals, special functions (`erf`, `li`,
@@ -396,6 +396,24 @@ certificate over `K`. Lean checks the parametrization, the source and the certif
   writing it.
 - **Not covered:** fields of degree > 2, root sums over `K`, constants beyond `ℚ` in the source,
   and steps over `K` (M2).
+
+**Stage 2b-1: log parts over `ℚ` on `y² = P` (ADR 0013).** A fifth entry point, `rischHypB`,
+runs stage 2a first and keeps its answers (`rischHypB_stage2a`). On stage 2a's refusals it tries a
+log-part certificate from an untrusted producer: `w` and terms `c·(log u − log σu)`, `u = a + b·y`,
+`σ : y ↦ −y`, `c ∈ ℚ`. Lean checks one identity in `ℚ(x)`. The answers:
+- **`integralLog`**: the source is `A + (w·y)′ + Σ c·((log u)′ − (log σu)′)`
+  (`checkLog_srcVal`); hence an elementary integral (`rischHypB_integralLog_elementary`).
+- **`notElementaryLog`**: the log part leaves a residue-free remainder, computed by the run, that
+  stage 2a's inconsistency vector refutes; then the source has no elementary integral, with new
+  constants allowed (`checkRem_sound`). This decides integrands whose residue divisor is torsion,
+  with no torsion theorem.
+
+On Rubi's algebraic-function files, stage 2a's refusals give 74 more `integral` answers
+(46 of them Pell units at infinity) and 2 `notElementary` ones, with 0 differences from Rubi
+(`corpus/HYP_RESULTS.md`). Opposite answers never coexist (`checkLog_consistent`,
+`checkRem_consistent`). The limits: residues must be rational (irrational residues wait for ADR
+0012's number-field constants), and `notElementary` for a residue divisor of infinite order needs
+a torsion theorem (stage 2b-3). The producer (`scripts/hyp_log_producer.py`) is untrusted.
 
 **Tower construction from expressions (ADR 0008; S1–S5 in `v1.1`, S6 done 2026-11-10).**
 `Risch.Build.integrateExpr` takes an exp/log expression in `x` and builds the tower that `risch`

@@ -88,6 +88,8 @@ import Risch.Hyp.Field
 import Risch.Hyp.Indep
 import Risch.Hyp.Laurent
 import Risch.Hyp.Liouville
+import Risch.Hyp.LogCert
+import Risch.Hyp.LogSound
 import Risch.Hyp.Places
 import Risch.Hyp.ResInf
 import Risch.Hyp.Sound
