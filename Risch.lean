@@ -165,6 +165,7 @@ import Risch.QLog.Stages
 import Risch.QLog.Headline
 import Risch.Structure.CC.Bridge
 import Risch.Structure.CC.Step
+import Risch.Structure.CC.Tower
 import Risch.Structure.Statements
 import Risch.Structure.Switch
 import Risch.Rational.Complete
