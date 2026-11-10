@@ -2272,7 +2272,13 @@ How B2 assembles from the statements:
 Negative control (rule 9) for `B2Controls.lean`: `B2ControlsNeg.lean`, with the 5 guards
 flipped and the counterexample's `η₀` replaced by `1/x` (which has ℚ-log form). All 6 fail.
 
-**Next:** stop for the lead's sign-off of B2-R1–R3, B2-C and B2-D. B0 and B1 can be proved
+**Sign-off (lead, 2026-11-10):** B2-R1, B2-R2, B2-R3, B2-C and B2-D are signed off with their
+Appendix J texts, B2-D with its `η₀` hypothesis (`hη`). The lead's next instruction: prove B0, B1,
+the B2 stages and B2, then B3 and the headline, and merge `k1b-restate` as one milestone through
+`gate_merge.sh` after `preflight.sh`. Stop triggers: any definition or signed-off statement
+change, a new axiom, or a statement found false.
+
+**Next (superseded by the sign-off above):** stop for the lead's sign-off of B2-R1–R3, B2-C and B2-D. B0 and B1 can be proved
 meanwhile, since they depend on none of these statements. They are not started; the lead's
 order was the risk check, the stage statements, then the helper.
 
