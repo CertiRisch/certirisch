@@ -344,17 +344,17 @@ What is proved for each, in every realization stated in the user's variables (`x
   source) (`exists_origRealization`, `exists_subRealization`);
 - under the same conditions, the answer is never `unknown` on log towers
   (`rischG0_correct_logTower`, `rischSub_correct_logTower`);
-- on **every** tower, the answer is never `unknown`: both entry points return `risch`'s own answer
-  on the stored problem, and `risch` never answers `unknown` (`risch_ne_unknown`). This is an
-  immediate consequence; it is not yet stated as a separate library theorem.
+- on **every** tower, the answer is never `unknown` (`rischG0_ne_unknown`, `rischSub_ne_unknown`):
+  both entry points return `risch`'s own answer on the stored problem, and `risch` never answers
+  `unknown` (`risch_ne_unknown`).
 
 The limits:
 - **Refusals claim nothing.** They are `noCertificate`, `certificateRejected` and
   `sourceMismatch`, each characterized exactly (`rischG0_refused_iff`, `rischSub_refused_iff`).
 - **The log case of ADR 0010 runs on an exp tower** (`x = exp X(t)`), so the log-tower theorem
   `rischSub_correct_logTower` does not apply to it. This includes an input with no exponential at
-  all, such as `∫ √(log x) dx`, which runs through `rischSubWith` on an exp tower. Since `v2.0`
-  this no longer allows an `unknown` (above).
+  all, such as `∫ √(log x) dx`, which runs through `rischSubWith` on an exp tower. It still never
+  answers `unknown` (`rischSub_ne_unknown`, above).
 - **The front ends are untrusted.** They are `scripts/g0q_frontend.py` and
   `scripts/g0q_sub_frontend.py`, and Lean checks their certificate and the stored problem.
   The translation from SymPy to the source is not checked in Lean. It follows syntactic rules,
