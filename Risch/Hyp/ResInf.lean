@@ -162,4 +162,145 @@ lemma Sq_sq : Sq (C := C) e ^ 2 =
 
 end Series
 
+/-! ## The places over `∞` for even `deg P`, from `Sq` -/
+
+section Even
+
+variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C]
+variable {L : Type u} [Field L] [Differential L] [Algebra C L]
+variable {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true) (R : HypRealization inp C L)
+
+/-- The `e` of `resInfQ` for `P`. -/
+def eP (P : Lvl 0) : ℕ → ℚ :=
+  fun k => if k ≤ pdeg P then pcoeff P (pdeg P - k) / pcoeff P (pdeg P) else 0
+
+lemma Pk_natDegree_eq : (Pk (C := C) inp).natDegree = pdeg inp.P := by
+  rw [Pk, natDegree_map_eq_of_injective (algebraMap ℚ C).injective, pdeg_eq]
+
+lemma Pk_coeff (k : ℕ) : (Pk (C := C) inp).coeff k = ((pcoeff inp.P k : ℚ) : C) := by
+  rw [Pk, coeff_map, pcoeff_eq]; rfl
+
+include hc in
+lemma lc_ne_zero : pcoeff inp.P (pdeg inp.P) ≠ 0 := by
+  have h3 : 3 ≤ pdeg inp.P := by
+    simp only [checkCurve, Bool.and_eq_true, decide_eq_true_eq] at hc; exact hc.1.1.1.2
+  rw [pcoeff_eq, pdeg_eq] at *
+  rw [← leadingCoeff, ne_eq, Polynomial.leadingCoeff_eq_zero]
+  intro h0; rw [h0, natDegree_zero] at h3; omega
+
+include hc in
+/-- `rev P = lc · (1 + e)` as power series. -/
+lemma rev_Pk_eq :
+    ((reverse (Pk (C := C) inp) : C[X]) : PowerSeries C) =
+      PowerSeries.C ((pcoeff inp.P (pdeg inp.P) : ℚ) : C) * Sq (eP inp.P) ^ 2 := by
+  ext n
+  rw [Polynomial.coeff_coe, coeff_reverse, Sq_sq, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
+    Pk_natDegree_eq]
+  have hlc := lc_ne_zero hc
+  by_cases hn : n ≤ pdeg inp.P
+  · rw [revAt_le hn, Pk_coeff]
+    by_cases h0 : n = 0
+    · subst h0; simp
+    · rw [if_neg h0, eP, if_pos hn]; push_cast; field_simp
+  · rw [revAt_eq_self_of_lt (by omega), Pk_coeff, eP, if_neg (by omega), if_neg hn]
+    rw [pcoeff_eq, coeff_eq_zero_of_natDegree_lt (by rw [← pdeg_eq]; omega)]
+    simp
+
+lemma ofPS_C_mul (a : C) (F : PowerSeries C) :
+    HahnSeries.ofPowerSeries ℤ C (PowerSeries.C a * F) =
+      algebraMap C (LaurentSeries C) a * HahnSeries.ofPowerSeries ℤ C F := by
+  rw [map_mul, HahnSeries.ofPowerSeries_C, algebraMap_laurent]
+
+/-- **The places over `∞`, `deg P` even**, from `Sq`: `x = t⁻¹`, `y = t^{−d/2}·h₀·S(t)` with
+`h₀² = lc`. -/
+noncomputable def place4' (he : Even (pdeg inp.P)) (h0 : C)
+    (hh0 : h0 ^ 2 = ((pcoeff inp.P (pdeg inp.P) : ℚ) : C)) : Place inp C :=
+  ⟨T⁻¹, isTransc_inv,
+    (T⁻¹) ^ (pdeg inp.P / 2) *
+      (algebraMap C (LaurentSeries C) h0 * HahnSeries.ofPowerSeries ℤ C (Sq (eP inp.P))), by
+    rw [expand_inv_Pc hc, rev_Pk_eq hc, ofPS_C_mul, map_pow, Pk_natDegree_eq, ← hh0, map_pow]
+    obtain ⟨k, hk⟩ := he
+    rw [hk, show (k + k) / 2 = k by omega]
+    ring⟩
+
+lemma T_inv_pow_eq (k : ℕ) : (T⁻¹ : LaurentSeries C) ^ k = HahnSeries.single (-(k : ℤ)) 1 := by
+  have hTi : (T⁻¹ : LaurentSeries C) = HahnSeries.single (-1) 1 := by
+    apply inv_eq_of_mul_eq_one_right
+    rw [T, HahnSeries.single_mul_single, add_neg_cancel, one_mul]; rfl
+  rw [hTi, HahnSeries.single_pow, one_pow]
+  congr 1
+  simp
+
+lemma T_pow_eq (k : ℕ) : (T : LaurentSeries C) ^ k = HahnSeries.single (k : ℤ) 1 := by
+  rw [T, HahnSeries.single_pow, one_pow]
+  congr 1
+  simp
+
+lemma res_single_mul (j : ℤ) (F : PowerSeries C) :
+    Laurent.res (HahnSeries.single j (1 : C) * HahnSeries.ofPowerSeries ℤ C F) =
+      if -1 - j < 0 then 0 else PowerSeries.coeff (-1 - j).natAbs F := by
+  rw [Laurent.res, HahnSeries.coeff_single_mul, one_mul, PowerSeries.coeff_coe]
+
+lemma res_finset_sum {ι : Type*} (s : Finset ι) (f : ι → LaurentSeries C) :
+    Laurent.res (∑ i ∈ s, f i) = ∑ i ∈ s, Laurent.res (f i) := by
+  rw [Laurent.res, HahnSeries.coeff_sum]; rfl
+
+include hc in
+/-- **The residue at the places over `∞`, `deg P` even**: `res = −resInfQ/h₀` (`h₀² = lc`). -/
+lemma res_place4' (he : Even (pdeg inp.P)) (h0 : C)
+    (hh0 : h0 ^ 2 = ((pcoeff inp.P (pdeg inp.P) : ℚ) : C)) {cp : Lvl 0} (hp : isPoly cp = true) :
+    (place4' hc he h0 hh0).res hc R (R.ev cp / R.y) = -(h0⁻¹ * ((resInfQ inp.P cp : ℚ) : C)) := by
+  have hT := T_ne_zero (C := C)
+  have hh0' : h0 ≠ 0 := by
+    intro h; rw [h, zero_pow two_ne_zero, eq_comm, Rat.cast_eq_zero] at hh0
+    exact lc_ne_zero hc hh0
+  have hST : HahnSeries.ofPowerSeries ℤ C (Sq (C := C) (eP inp.P)) *
+      HahnSeries.ofPowerSeries ℤ C (Tau (C := C) (eP inp.P)) = 1 := by
+    rw [← map_mul, Sq_mul_Tau, map_one]
+  have hS := left_ne_zero_of_mul_eq_one hST
+  have hTa := eq_inv_of_mul_eq_one_right hST
+  set N := pdeg cp
+  set m := pdeg inp.P / 2
+  set cpk := (numQ cp).map (algebraMap ℚ C)
+  have hlt : cpk.natDegree < N + 1 := by
+    show cpk.natDegree < pdeg cp + 1
+    rw [pdeg_eq]; exact Nat.lt_succ_of_le natDegree_map_le
+  rw [Place.res, Place.phi_cy]
+  simp only [place4']
+  rw [ld_T_inv, iota_poly hp, expand_algebraMap, aeval_eq_sum_range' hlt]
+  rw [Finset.sum_div, Finset.sum_mul, Finset.sum_congr rfl
+    (g := fun i => HahnSeries.C (-(h0⁻¹ * cpk.coeff i)) *
+      (T ^ m * (T⁻¹) ^ (i + 2) * HahnSeries.ofPowerSeries ℤ C (Tau (eP inp.P)))) (fun i _ => by
+    rw [Algebra.smul_def, hTa, algebraMap_laurent, algebraMap_laurent, map_neg, map_mul, map_inv₀]
+    have : HahnSeries.C (Γ := ℤ) h0 ≠ 0 := by
+      rw [HahnSeries.C_apply]; exact HahnSeries.single_ne_zero hh0'
+    simp only [inv_pow]
+    field_simp
+    ring), res_finset_sum]
+  simp only [Laurent.res_smul]
+  have hR : resInfQ inp.P cp = ∑ i ∈ Finset.range (N + 1),
+      (if m ≤ i + 1 then pcoeff cp i * tauC (eP inp.P) (i + 1 - m) else 0) := by
+    rw [resInfQ, list_sum_range]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [Finset.mem_range] at hi
+    split_ifs with h
+    · congr 1
+      exact invSeries_sqrt_getD (eP inp.P) (by omega)
+    · rfl
+  rw [hR, Rat.cast_sum, Finset.mul_sum, ← Finset.sum_neg_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [T_pow_eq, T_inv_pow_eq, HahnSeries.single_mul_single, one_mul, res_single_mul]
+  have hc : cpk.coeff i = ((pcoeff cp i : ℚ) : C) := by
+    rw [coeff_map, pcoeff_eq]; rfl
+  rw [hc]
+  by_cases h : m ≤ i + 1
+  · rw [if_neg (by omega), if_pos h, Tau, PowerSeries.coeff_mk,
+      show (-1 - ((m : ℤ) + -((i + 2 : ℕ) : ℤ))).natAbs = i + 1 - m by omega]
+    push_cast; ring
+  · rw [if_pos (by omega), if_neg h]; simp
+
+end Even
+
 end Risch.Hyp
