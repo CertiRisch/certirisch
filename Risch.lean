@@ -143,6 +143,7 @@ import Risch.QLog.Exp
 import Risch.QLog.Run
 import Risch.QLog.Param
 import Risch.QLog.Drv
+import Risch.QLog.Headline
 import Risch.Structure.Statements
 import Risch.Structure.Switch
 import Risch.Rational.Complete
