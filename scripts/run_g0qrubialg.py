@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import g0q_frontend as G  # noqa: E402
 import sympy as sp  # noqa: E402
-from make_expcorpus import ELEMENTARY, split_top  # noqa: E402
+from make_expcorpus import ELEMENTARY, rubi_no_result, split_top  # noqa: E402
 from sympy.parsing.mathematica import parse_mathematica  # noqa: E402
 
 RUBI = ROOT / "sources" / "rubi-algebraic"
@@ -86,7 +86,10 @@ def entries():
             yield path.name, lineno, p[0], f, F
 
 
-def rubi_expected(F):
+def rubi_expected(F, f=None):
+    """`integral`, `notElementary` (a special function), or `noResult` (Rubi's `0`)."""
+    if rubi_no_result(F, f):
+        return "noResult"
     funcs = {fn.func.__name__ for fn in F.find(lambda e: e.is_Function)}
     return "notElementary" if funcs - ELEMENTARY else "integral"
 
@@ -98,7 +101,7 @@ def main(argv):
     for fname, lineno, text, f, F in entries():
         if not genus0(f):
             continue
-        exp = rubi_expected(F)
+        exp = rubi_expected(F, f)
         row = dict(file=fname, line=lineno, mathematica=text, sympy=str(f), rubi=exp)
         try:
             P = G.translate(str(f))
@@ -109,6 +112,9 @@ def main(argv):
             continue
         except Exception as ex:  # noqa: BLE001
             stop.append(f"{fname}:{lineno}: front-end error {type(ex).__name__}: {ex}")
+            continue
+        if exp == "noResult":
+            stop.append(f"{fname}:{lineno}: Rubi has no result (antiderivative 0); no expectation")
             continue
         name = f"E{len(guards)}"
         row.update(outcome=exp, n=P.n, a=str(P.a), X=str(P.X), Y=str(P.Y), lean_name=name)
