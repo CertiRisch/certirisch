@@ -1,26 +1,33 @@
 # ADR 0014: One expression language: ADR 0008's `Expr`, with reports routed to the radicals entry points
 
 **Date:** 2026-11-10
-**Status:** **Draft v2, answering the review of draft v1 (`notes/reviews/2026-11-10-adr14.md`),
-for a targeted re-review. Not signed off.** The lead's answers to v1's questions 1–5 are recorded
-("Lead's answers"). Nothing here is merged; the Lean draft's statements are `sorry` and stay on
-branch `adr14-expr-route`.
+**Status:** **Signed off (lead, 2026-11-10)**, after the review of draft v1
+(`notes/reviews/2026-11-10-adr14.md`) and the targeted re-review of draft v2
+(`notes/reviews/2026-11-10-adr14-v2.md`, "ready for sign-off"; its findings fixed as the lead
+directed, "Sign-off record" below). **Build order:** R1 (`toXY`, K1) starts now, through
+`gate_merge.sh`; **R2 waits for F3's sign-off**; R3 follows R2. The Lean draft's statements are
+`sorry` and stay in scratch (`~/scratch/adr14/v2/`); R1–R2 prove them in `Risch/Route/`.
 - **What v2 changes** (the review's findings; the lead's instructions, 2026-11-10):
   - **H-1:** a routed `integral` means the **certificate's identity read through the
     realization** (F6: `certRHS`, `hypReads`); `HasElementaryIntegral` is the corollary K5′.
     K4a names Hyp's antiderivative. The statement-level controls S1–S4 are recorded (checklist,
     "Statement-level controls").
   - **M-1:** K7-sub (route `sub`) has Lean text; K8 covers the routes K7 and K7-sub cover.
-  - **L-1:** a routed `invalidTower` falls back to ADR 0008's report, like a refusal (F5, K6).
+  - **L-1:** a routed `invalidTower` gives ADR 0008's report back (F5, K6; on route `g0` without
+    trying Hyp).
   - **L-2:** "48 of 49" earlier towers are the lower levels; R-exp-1192 is named in R3's checks.
   - **N-1, N-2:** the `hypAnyN` row says the type checker rejects it; F3 and the ADR 0012 review
     are cited by branch and commit.
   - The reviewer's stop triggers for R2 and R3 are added.
-- **Dependency on ADR 0010's F3** (`integral`'s meaning at height 0; branch `adr12-nf-level0`,
-  `8fa8e7e`, not merged; it covers ADR 0009 as well). F3 proposes the same strengthening for
-  `G0Result.Holds`/`SubResult.Holds`, and it is being done by the radicals session. It is a
-  dependency for R2: if F3 is signed off by then, F6 reuses its meaning (decision 7); if not, the
-  identity is stated here, as v2 does. R1 does not depend on it.
+- **Dependency on F3** (`integral`'s meaning at height 0, covering ADRs 0009 and 0010).
+  - The follow-up is recorded as ADR 0010's F3 on `main` (merge `88eb056`, from
+    `adr12-nf-level0`'s `8fa8e7e`).
+  - The amendment draft is on branch `f3-amend`. Its draft v1 is `8f25a82`, the one the
+    re-review read: `certVal`, with G3′ and J3s′ proved. Its draft v2 is `8958595`: D6 and E6
+    are changed in place, and ADR 0011's E7 is folded in. The amendment is being done by the
+    radicals session.
+  - **R2 waits for F3's sign-off** (lead, 2026-11-10). It then quantifies over F3's predicate
+    (decision 7, "R2's form"). R1 does not depend on F3.
 - **Numbering.** The lead asked for ADR 0013. That number is taken too: branch
   `origin/adr13-stage2b1` holds `notes/decisions/0013-stage2b1-logpart.md` (ADR 0013 draft v1,
   stage 2b-1 log-part certificates, commit `a0d012f`). So this draft is 0014. Renumbering it is
@@ -35,7 +42,7 @@ branch `adr14-expr-route`.
   the bridge covers it without extra statements."
 - **Files** (v2; v1's are kept in `~/scratch/adr14/` as reviewed):
   - Lean draft: `~/scratch/adr14/v2/Draft.lean` (Appendix A).
-  - Tests: `~/scratch/adr14/v2/Tests.lean` (Appendix B; 89 `#guard`s).
+  - Tests: `~/scratch/adr14/v2/Tests.lean` (Appendix B; 90 `#guard`s).
   - Mutation run: `~/scratch/adr14/v2/mutants.py`.
   - Corpus prototype of `toXY`: `~/scratch/adr14/toxy_proto.py`.
   - Commands and outputs: Appendix C.
@@ -85,8 +92,8 @@ branch `adr14-expr-route`.
     (draft v1: 1,700–3,400 and 3 + 6 + 2, before K7-sub, K8 and H-1's identity). That is more
     than the scoping's 1,000–2,500, because of K1's generation clauses, K4's transport and
     K7/K7-sub.
-- **Checklist** (v2):
-  - 89 guards, all passing;
+- **Checklist** (v2, as signed off):
+  - 90 guards, all passing;
   - 19 of 20 draft mutants killed (v1's 18 and two for L-1); the survivor is v1's equivalent mutant, documented;
   - the statement-level controls S1–S4 (H-1), with guards on the `K(t)` side;
   - the failure-site check passes (15 rows).
@@ -213,12 +220,26 @@ branch `adr14-expr-route`.
      integrand's reading part of the claim (S2). "Every" makes the claim independent of the
      realization chosen.
    - **The corollary** K5′ gives v1's `HasElementaryIntegral` for every routed `integral`.
-   - **Reusing F3.** ADR 0010's F3 (branch `adr12-nf-level0`, `8fa8e7e`) proposes the same
-     identity for `G0Result.Holds`/`SubResult.Holds`, in ADR 0012 draft v2's E9 form. If it is
-     signed off before R2, F6's `g0`/`sub` integral cases become "∃ `R` with
-     `R.srcVal f = e.eval S X`, and `G0Result.Holds R r` (resp. `SubResult.Holds R r`) for every
-     such `R`", and `certRHS` moves to ADR 0009/0010's files. R2 checks that the two readings
-     agree. If F3 is not signed off by then, v2's text is what R2 implements.
+   - **R2's form: quantify over F3's predicate** (the re-review's answer 2; lead, 2026-11-10).
+     F3 (ADR 0010's F3 on `main`, `88eb056`; amendment draft on `f3-amend`, `8f25a82` and its
+     v2 `8958595`) keeps the per-realization form: `G0Result.Holds R (.integral ic)` is
+     `R.srcVal f = certVal C R.ρ ic`, and G3′ quantifies over every `R`. ADR 0014 keeps both
+     quantifiers, because here the bridge ties the realization to `e`. With F3 signed off, F6's
+     `g0`/`sub` integral clauses become
+
+     (∃ `R`, `R.srcVal f = e.eval S X`) ∧ ∀ `R`, `R.srcVal f = e.eval S X → G0Result.Holds R r`
+
+     (resp. `SubResult`), and Hyp's `hypReads` quantifies over `HypResult.Holds` in the same
+     way, if F3's folded-in E7 states `(h + b)·y`'s derivative as its draft v2 says.
+     `certRHS` is dropped for `certVal`; they are identical (`certRHS_eq_certVal`).
+   - **The link, already checked** (the re-review, `~/scratch/review-adr14v2/d/Link.lean`;
+     Appendix D, adopted with attribution). `certRHS_eq_certVal`, `g0_forall_of_F3` and
+     `sub_forall_of_F3` compile against F3's draft v1 with the standard axioms only. With K6
+     they give K5's "every realization" conjunct on routes `g0` and `sub`. R2 adopts them,
+     renamed to F3's final names. The "a realization exists" conjunct stays K2/K3.
+   - **This is the same meaning as v2's,** and it is no new statement: v2's `certRHS`
+     identity, read through F3's predicate. R2's stop trigger "F3 signed off in a form whose
+     identity differs from `certRHS`" still applies.
 
 ## Signed-off statements touched
 
@@ -450,8 +471,8 @@ entry points answered before.
 **R2 — the bridges and the routed statements.**
 - **Contents:** `Risch/Route/Bridge.lean`, `Run.lean`, `Model.lean` with F4–F6, K2–K7, K7-sub
   and K8 (lead's answer 3), and the routing tests.
-- **Dependency:** ADR 0010's F3 (decision 7). At R2's start: if F3 is signed off, F6 reuses its
-  meaning; if not, v2's identity is implemented here.
+- **Dependency:** F3's sign-off (decision 7; lead, 2026-11-10: R2 waits for it). F6's `integral`
+  clauses then quantify over F3's predicate, with Appendix D's lemmas.
 - **Size:** 1,300–2,250 lines (draft v1's 900–1,800, plus about 300 for K7-sub, 60 for K8, and
   about 40–90 for H-1's identity: `certRHS`, the scaled S14′ step, K5′).
 - **Cap:** 7 days (draft v1's 6, plus 1 for K7-sub); K3 alone 2 days.
@@ -537,13 +558,40 @@ in every model. The `K(t)` side is machine-checked (Appendix B, "statement-level
 | **S1** `risch`'s `integral` without `checkTowerIntegral` (here `v ↦ 2v`) | √(eˣ + 1); R-exp-1183; √x | the forgery fails the equation; `D v ≠ 0` | false: `certRHS` changes by `(ρ v)′ ≠ 0` |
 | **S2** `checkSrcS` skipped | √(eˣ + 1) with the stored part honest for (eˣ + 1)^{3/2} (stored `t³`) | `checkParamS` passes, `checkSrcS` fails; `risch` answers `integral` on it; the same stored part answers `sub integral` on (eˣ + 1)^{3/2} | false: `certRHS = ρ(t³) = y³ ≠ y` |
 | **S3** a wrong log coefficient (`+ 1`) | √(eˣ + 1) (two logs) | the forgery fails the equation; `D G ≠ 0` | false: `certRHS` changes by `logDeriv(ρ G) ≠ 0` |
-| **S4** `checkParam` without `degX X = n` | **√(x·x)** with `X = t, Y = t` (not 1183 or √(eˣ + 1): see below) | every other clause passes, `degX` fails | false when the model's `y` is `−x` (then `ρ(X) = −x`, and the reading is off by the sign); true when `y = x` |
+| **S4** `checkParam` without `degX X = n` | **√(x·x)** with `X = t, Y = t` (not 1183 or √(eˣ + 1): see below) | every other clause passes, `degX` fails; the source check passes and `risch` answers `integral` on it, so the run without `degX` answers `g0 integral` (`v = t²/2` up to a constant; the re-review's probe, now a guard) | false in the model below (`y = −x`); true when `y = x` |
 
-- **S4 differs from the review's text.** The review asked for each control to make v2's K5 false
-  on R-exp-1183 or √(eˣ + 1). For S4 that is impossible: `coord(X, Y) = t` and `Yⁿ = a(X)` give
-  `ℚ(t) = ℚ(X, Y)`, so `degX X = [ℚ(x, y) : ℚ(x)] = n` whenever `yⁿ − a` is irreducible, as
-  on both of those. The clause matters only on reducible radicands (G1b), and the control uses
-  the existing degenerate input √(x·x). Recorded for the re-review.
+- **Each control's falsity uses a model of K5's hypotheses:** K7 (route `g0`), K7-sub (route
+  `sub`), or the explicit model for S4 below. Without one, K5 would be vacuously true under every
+  mutant (the re-review, L-2). So K7-sub carries the controls on route `sub`.
+- **S4 cannot fire on R-exp-1183 or √(eˣ + 1)** (the review of v1 asked for those; the
+  re-review confirms the argument, L-1).
+  - Suppose `yⁿ − a` is irreducible over `ℚ(x)`, `Yⁿ = a(X)` and `coord(X, Y) = t`.
+  - Then `X` is not constant: otherwise `Y` is constant (`Yⁿ ∈ ℚ`), and `evalCoord` gives a
+    constant, not `t`.
+  - So `x ↦ X`, `y ↦ Y` is a field embedding `ℚ(x, y) → ℚ(t)`: the denominators of `a` and of
+    `coord` are nonzero at a transcendental `X`. And `t` is in its image.
+  - Hence `ℚ(t) = ℚ(X, Y)` and `[ℚ(t) : ℚ(X)] = n`.
+  - `degX` is the larger of the numerator and denominator degrees of the **reduced** fraction
+    (`Frac` is `{f : RatFn // f.IsReduced}`, `Risch/Tower/Frac.lean`), which is
+    `[ℚ(t) : ℚ(X)]`.
+  - So the clause can fail only on a reducible radicand (G1b). The degenerate `X = const` case
+    fails the coordinate clause first.
+  - The control uses the existing degenerate input √(x·x). No lemma is needed for sign-off; R2
+    may state one if it is cheap.
+- **S4's model** (the re-review, L-1(b)). It is not a K7 model, because K7 assumes
+  `checkParam = true`, which S4's input fails.
+  - The field: `L = C(x, ℓ)`, with `ℓ` transcendental, `x′ = 1` and `ℓ′ = 2/x`. Its constants
+    are `C`.
+  - The exp/log structure: `A = ℤ·(ℓ/2)`, `E(kℓ/2) = (−x)^k`, `P = {(−x)^k}`,
+    `Lg((−x)^k) = kℓ/2`.
+  - The ExpLog laws hold (`Risch/Build/Expr.lean`). For `deriv_E`: `((−x)^k)′ = (k/x)·(−x)^k`.
+  - `hdef` holds: `x·x ∈ P` and `½·Lg(x·x) = ℓ/2 ∈ A`, so `e = −x`.
+  - `hgen` holds: the subterm values give `x` and `ℓ`.
+  - A realization with source value `e` has `y = −x`. `coord = [0, 1]` gives `ρ(t) = y = −x`,
+    and such a realization exists.
+  - For every such `R`, `certRHS = (ρ v)′ = ((−x)²/2)′ = x ≠ −x = e`. So the S4 mutant makes K5
+    false.
+  - In a model with `Lg x` and `Lg(x²) = 2·Lg x`, `y = x`, and the claim is true.
 - **v1's K5 on the same inputs** is true for every one of the four (the review's H-1). So none
   of the four is excluded by v1's statements, and S1–S3 are by v2's.
 
@@ -639,14 +687,18 @@ in every model. The `K(t)` side is machine-checked (Appendix B, "statement-level
 5. **Decision 5** (`expPair` through `toXY`'s linear-exponential clause): include, as
    recommended?
 
-## Questions for the re-review (v2)
+## Questions for the re-review (v2), with the re-review's answers
 
 1. **S4's control** is on √(x·x), not on R-exp-1183 or √(eˣ + 1) (checklist 2b: it cannot fire
    on an irreducible radicand), and v2's K5 is false there only in models whose `y` is `−x`. Is
    that enough, or should `degX` be backed differently (for example a stated lemma that
    `coord` and `rad` imply `degX` on irreducible radicands, leaving the clause for G1b)?
+   **Answer:** the argument and the control are right; no lemma is needed for sign-off. The
+   mutated run's `integral` answer and the model are now recorded (checklist 2b).
 2. **The two quantifiers** in F6 (`∃ R` with `e`'s value, and the identity for every such `R`):
    is this the reading F3 should take too, so that R2's reuse is literal?
+   **Answer:** no. F3 keeps the per-realization form; ADR 0014 keeps both quantifiers and
+   quantifies over F3's predicate (decision 7, "R2's form").
 
 ## Lead's answers (2026-11-10)
 
@@ -668,13 +720,46 @@ What this changes:
      with the review's resolutions, for sign-off before R2 starts. Its intended shape is K7's
      for route `sub`: a checked G0.Sub certificate on the routed input and a regular stored
      tower make E2E's hypotheses satisfiable, with `e` defined.
-   - Stage R2's size and cap are updated above (1,260–2,160 lines, 7 days).
+   - Stage R2's size and cap were updated to 1,260–2,160 lines and 7 days at the time of these
+     answers. Draft v2 made them 1,300–2,250 lines (H-1's identity), with the cap unchanged
+     (the stages section).
 4. **R3:** Hyp's Rubi algebraic corpus goes through the sugar and the router if it fits in
    about half a day of R3's 2-day cap. Otherwise it becomes a recorded follow-up in this ADR,
    with the reason.
 5. **Decision 5** (`expPair`) is included.
 
-## Appendix A: the Lean draft v2 (`~/scratch/adr14/v2/Draft.lean`, verbatim)
+## Sign-off record (lead, 2026-11-10)
+
+In the lead's words: "ADR 0014 re-review: copy ~/scratch/review-adr14v2/REPORT.md verbatim into
+notes/reviews/ with resolutions and the provenance check. Then: L-1 (add the guard showing the S4
+mutant's run answers integral; record the reviewer's explicit model and the degX argument in
+checklist 2b), L-2 (one sentence: each control's falsity uses a model of K5's hypotheses: K7,
+K7-sub, or the S4 model), N-1 (cite F3 on main, 88eb056, and the amendment draft by branch and
+commit), N-2 (fix the R2 figure), N-3 (fix the comment). For R2: quantify over F3's predicate as
+the reviewer proposes, and adopt d/Link.lean's three lemmas with attribution. If no statement
+changed beyond that, record ADR 0014 as signed off, merge it (docs-only, under the lock), and
+start R1 (toXY and K1) through gate_merge.sh. R2 waits for F3's sign-off."
+
+- **What changed after the re-review**, all as directed:
+  - one guard (S4's run answers `integral`);
+  - checklist 2b's text (the `degX` argument, S4's model, the sentence on models);
+  - citations (N-1);
+  - the R2 figure in "Lead's answers" (N-2);
+  - a code comment and a docstring line in the draft (N-3);
+  - decision 7's R2 form;
+  - Appendix D.
+- **No definition or statement changed.** Appendix A differs from the re-reviewed text only in
+  the comment at `routeExpr`'s `g0` branch and the matching line in the file's docstring (`diff`
+  in Appendix C).
+- **Signed off:** definitions F1–F6 and statements K1–K8 (with K4a, K5′, K7-sub), as in
+  Appendix A. F6's `integral` clauses are to be read in R2 through F3's predicate (decision 7),
+  once F3 is signed off.
+- **Build order:**
+  - R1 (`toXY`, K1) now, through `gate_merge.sh` after `preflight.sh`;
+  - R2 after F3's sign-off;
+  - R3 after R2.
+
+## Appendix A: the Lean draft v2 (`~/scratch/adr14/v2/Draft.lean`, verbatim, as signed off)
 
 ```lean
 import Risch.Build.EndToEnd
@@ -719,7 +804,8 @@ Recognition is syntactic and deliberately narrow:
 * H-1: a routed `integral` means the **certificate's identity read through the realization**
   (`certRHS`; Hyp: the antiderivative `(h + b)·y` of K4a), for every realization whose source
   integrand is `e`'s value, and that one exists. `HasElementaryIntegral` is the corollary K5′.
-* L-1: a routed `invalidTower` falls back to ADR 0008's report, like a refusal (K6 says so).
+* L-1: a routed `invalidTower` gives ADR 0008's report back (on route `g0` without trying Hyp;
+  K6 says so).
 * M-1: K7-sub (route `sub`); K8 covers both routes K7 and K7-sub cover.
 -/
 
@@ -977,7 +1063,7 @@ def routeExpr (pr : Producers) (e : Expr) : Routed e :=
         | some (s, c) =>
           match rischG0With (fun _ => some c) (p.toG0 s) with
           | .refused _ => viaHyp
-          | .answer _ _ _ (.invalidTower _) => .direct r   -- v2, L-1: as a refusal, the report
+          | .answer _ _ _ (.invalidTower _) => .direct r   -- v2, L-1: the report, without trying Hyp
           | a => .g0 p hp hk s a
         | none => viaHyp
       | .sub k =>
@@ -1261,7 +1347,7 @@ theorem routed_no_flip {e : Expr}
 end Risch.Route
 ```
 
-## Appendix B: the tests v2 (`~/scratch/adr14/v2/Tests.lean`, verbatim)
+## Appendix B: the tests v2 (`~/scratch/adr14/v2/Tests.lean`, verbatim, as signed off)
 
 ```lean
 
@@ -1591,6 +1677,12 @@ def chkP (e : Expr) (s : G0Stored) (c : ParamCert) : Option (Bool × Bool × Boo
     (decide (1 ≤ inp.n), decide (c.Y ^ inp.n = subst c.X inp.a),
      decide (evalCoord inp.coord c.X c.Y = Lvl.x 0), decide (degX c.X = inp.n))
 #guard chkP (rt (1/2) (xE * xE)) sq ⟨u, u⟩ == some (true, true, true, false)
+-- … and the run without `degX` answers `integral` there: the source check passes and `risch`
+-- answers `integral` on `gOf` (`v = t²/2` up to a constant; the re-review's probe, L-1(a))
+def s4run (e : Expr) (s : G0Stored) (c : ParamCert) : Option (Bool × Bool) :=
+  (toXY e).map fun p => let inp := p.toG0 s
+    (checkSrc inp c, match risch inp.T (gOf inp c) with | .integral .. => true | _ => false)
+#guard s4run (rt (1/2) (xE * xE)) sq ⟨u, u⟩ == some (true, true)
 #guard chkP (rt (1/2) xE) sq sqC == some (true, true, true, true)
 
 end Risch.Route.Tests
@@ -1611,12 +1703,12 @@ $ lake env lean ~/scratch/adr14/v2/Draft.lean 2>&1 | grep -c "declaration uses .
 14
 $ cat Draft.lean Tests.lean > DraftTests.lean
 $ /usr/bin/time -f "TIME %e RSS %M" lake env lean ~/scratch/adr14/v2/DraftTests.lean | grep -v "declaration uses .sorry."
-TIME 139.58 RSS 3523056
+TIME 150.90 RSS 3525196
 ```
 
-- No errors. 89 `#guard`s (v1's 75, 14 new). The 14 `sorry` warnings are v1's 12 statements,
+- No errors. 90 `#guard`s (v1's 75, 15 new; the 90th is S4's run, added after the re-review). The 14 `sorry` warnings are v1's 12 statements,
   K5′ and K7-sub.
-- **Time:** 139.6 s (v1: 22 s). Before the route-`sub` irregular-tower test it was 38.5 s, so
+- **Time:** 150.9 s with the S4 guard (v2 as re-reviewed: 139.6 s; v1: 22 s). Before the route-`sub` irregular-tower test it was 38.5 s, so
   that test (one `integrateExpr` and one `rischSubWith` on a 3-step tower) costs about 100 s;
   the S2 controls cost about 16 s. Peak memory is unchanged (3.5 GB). R2's test file splits
   them out, and its timing is measured there.
@@ -1625,30 +1717,30 @@ TIME 139.58 RSS 3523056
   answers `direct report`. The S1/S3 probes print `orig=true` for the unchanged certificate and
   `false` for the forgeries.
 
-**Mutation run** (`python3 ~/scratch/adr14/v2/mutants.py`: one exact replacement in `Draft.lean`
+**Mutation run** (rerun after the re-review's fixes; `python3 ~/scratch/adr14/v2/mutants.py`: one exact replacement in `Draft.lean`
 per mutant; `Tests.lean` must fail):
 
 ```
-oneRadicand: killed (665:0)
-lcmN: killed (630:0)
-radPowC: killed (630:0)
-gcdDen: killed (647:0)
-expPowQ: killed (647:0)
-noExtraLog: killed (618:0)
-extraFirst: killed (626:0)
-invZero: killed (681:0)
-xInSubRadicand: killed (669:0)
-pairOne: killed (676:0)
-noExpPairRoute: killed (700:0)
-keepG0Refusal: killed (767:0)
-hypAnyN: killed (294:34)
-lin0: killed (685:0)
+oneRadicand: killed (666:0)
+lcmN: killed (631:0)
+radPowC: killed (631:0)
+gcdDen: killed (648:0)
+expPowQ: killed (648:0)
+noExtraLog: killed (619:0)
+extraFirst: killed (627:0)
+invZero: killed (682:0)
+xInSubRadicand: killed (670:0)
+pairOne: killed (677:0)
+noExpPairRoute: killed (701:0)
+keepG0Refusal: killed (768:0)
+hypAnyN: killed (295:34)
+lin0: killed (686:0)
 anyLogTheta: SURVIVED ()
-routeAll: killed (754:0)
-offZero: killed (653:0)
-noInvalidG0: killed (838:0)
-noInvalidSub: killed (855:0)
-visibleAll: killed (626:0)
+routeAll: killed (755:0)
+offZero: killed (654:0)
+noInvalidG0: killed (839:0)
+noInvalidSub: killed (856:0)
+visibleAll: killed (627:0)
 19 of 20 mutants killed
 ```
 
@@ -1690,3 +1782,57 @@ failure-site check passed (15 rows, draft /home/claude/scratch/adr14/v2/Draft.le
 
 **Review provenance** (`notes/reviews/2026-11-10-adr14.md`): `python3 ~/scratch/adr14/prov14.py
 <reviewer transcript>` gives `replayed == file: True`.
+
+**After the re-review** (the sign-off text): the draft differs from the re-reviewed one only in
+comments:
+
+```
+$ diff ~/scratch/adr14/v2/Draft.v2.lean ~/scratch/adr14/v2/Draft.lean
+43c43,44
+< * L-1: a routed `invalidTower` falls back to ADR 0008's report, like a refusal (K6 says so).
+---
+> * L-1: a routed `invalidTower` gives ADR 0008's report back (on route `g0` without trying Hyp;
+>   K6 says so).
+301c302
+<           | .answer _ _ _ (.invalidTower _) => .direct r   -- v2, L-1: as a refusal, the report
+---
+>           | .answer _ _ _ (.invalidTower _) => .direct r   -- v2, L-1: the report, without trying Hyp
+```
+
+and the tests by one guard (`s4run`).
+
+## Appendix D: the link to F3 (the re-review's `d/Link.lean`, adopted for R2)
+
+These three lemmas are **the re-reviewer's**, from the re-review of draft v2
+(`~/scratch/review-adr14v2/d/Link.lean`, 2026-11-10; `notes/reviews/2026-11-10-adr14-v2.md`,
+answer 1). They are copied verbatim. They compile against draft v2 and F3's amendment draft v1
+(`f3-amend`, `8f25a82`; `rischG0_soundF3`/`rischSub_soundF3` are G3′/J3s′ there), with
+`#print axioms` giving `[propext, Classical.choice, Quot.sound]` for each. R2 adopts them with
+this attribution, renamed to F3's final names when F3 is signed off.
+
+```lean
+theorem certRHS_eq_certVal {n : ℕ} {T : Tower n} {g : Lvl n} (ψ : Lvl n →+* L)
+    (ic : TowerIntegralCert T g) : certRHS C ψ ic = certVal C ψ ic := by
+  unfold certRHS certVal; congr
+
+/-- Route `g0`: the "for every realization" conjunct of v2's `integral` follows from F3's G3′. -/
+theorem g0_forall_of_F3 (prod : G0Input → Option ParamCert) (inp : G0Input) {c : ParamCert}
+    {hc} {hs} {ic : TowerIntegralCert inp.T (gOf inp c)} {hic}
+    (h : rischG0With prod inp = .answer c hc hs (.integral ic hic)) (v : L) :
+    ∀ R : OrigRealization inp C L, R.srcVal inp.src.f = v → v = certRHS C R.ρ ic := by
+  intro R hR
+  have := rischG0_soundF3 prod inp R
+  rw [h] at this
+  rw [certRHS_eq_certVal, ← hR]; exact this
+
+/-- Route `sub`: likewise from F3's J3s′. -/
+theorem sub_forall_of_F3 (prod : SubInput → Option ParamCert) (inp : SubInput) {c : ParamCert}
+    {hc} {hs} {ic : TowerIntegralCert inp.T (gOfS inp c)} {hic}
+    (h : rischSubWith prod inp = .answer c hc hs (.integral ic hic)) (v : L) :
+    ∀ R : SubRealization inp C L, R.srcVal inp.src.f = v → v = certRHS C R.ρ ic := by
+  intro R hR
+  have := rischSub_soundF3 prod inp R
+  rw [h] at this
+  rw [certRHS_eq_certVal, ← hR]; exact this
+```
+
