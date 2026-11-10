@@ -285,6 +285,7 @@ import Risch.Route.Sound
 import Risch.Route.Model
 import Risch.Route.ModelSub
 import Risch.Route.NoFlip
+import Risch.Sqrt.Defs
 
 /-!
 # Risch: a verified integration procedure
