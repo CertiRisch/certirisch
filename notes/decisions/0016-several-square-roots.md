@@ -145,7 +145,9 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   `y_S′ = (R_S′/(2R_S))·y_S`) is a differential field isomorphic to any realization of `compHyp inp n`
   (both are `C(x)(√R_S)` with the unique extension of `d/dx`); trace and norm from `L` down to it
   carry a Liouville form; transport along the isomorphism. **No new definition** (the lead's answer
-  (c)).
+  (c)). *Detail:* `adjoin_deriv_mem` assumes `[Differential C] [DifferentialAlgebra C L]`; in a
+  realization these are `C` with the zero derivation and `R.const`, built locally (`letI`), or
+  `D`-stability of `C⟮x, y_S⟯` is proved directly from the two derivatives above.
 - **Q7.** Iterated `AdjoinRoot` over `RatFunc C`, extending the derivation at each step (H10's
   construction, `k` times; independence keeps each step a field).
 - **Q8.** By the definition. **Q9.** Q7, Q4 for both answers.
