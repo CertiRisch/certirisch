@@ -142,32 +142,64 @@ def resultJson {n : ℕ} {T : Tower n} {f : Lvl n} (id : String) : RischResult T
 
 /-! ## ADR 0008's cost runs -/
 
-/-- An expression from its JSON tree. -/
-partial def parseExpr (j : Json) : Except String Risch.Build.Expr := do
+/-- A source expression (with sugar) from its JSON tree: a string is `"x"` or a number (an
+integer, `p/q`, or a short decimal); an array is `["+", a, b, …]`, `["*", a, b, …]`,
+`["-", a, b]`, `["/", a, b]`, `["neg", a]`, `["inv", a]`, `["^", a, c]` (`c` a number, a
+string `p/q`, or an expression), `["sqrt", a]`, `["exp", a]`, `["log", a]`, or `[f, a]` for a hyperbolic function
+`f`. The sugar itself is the library's (`Risch.Build.desugar`, untrusted). -/
+partial def parseSugar (j : Json) : Except String Risch.Build.Sugar := do
   match j with
   | .str "x" => pure .x
-  | .str s => match parseRat s with
-    | some q => pure (.rat q)
-    | none => throw s!"bad atom {s}"
+  | .str s => pure (.num s)
+  | .num n => pure (.num n.toString)
   | .arr a =>
     let some (Json.str op) := a[0]? | throw "bad node"
     let args := a.toList.drop 1
     match op, args with
     | "+", x :: xs => do
-        let x ← parseExpr x
-        xs.foldlM (fun acc y => do pure (.add acc (← parseExpr y))) x
+        let x ← parseSugar x
+        xs.foldlM (fun acc y => do pure (.add acc (← parseSugar y))) x
     | "*", x :: xs => do
-        let x ← parseExpr x
-        xs.foldlM (fun acc y => do pure (.mul acc (← parseExpr y))) x
-    | "neg", [x] => do pure (.neg (← parseExpr x))
-    | "inv", [x] => do pure (.inv (← parseExpr x))
-    | "^", [x, .num k] => do
-        let some k := k.toString.toInt? | throw "bad exponent"
-        pure (.zpow (← parseExpr x) k)
-    | "exp", [x] => do pure (.exp (← parseExpr x))
-    | "log", [x] => do pure (.log (← parseExpr x))
+        let x ← parseSugar x
+        xs.foldlM (fun acc y => do pure (.mul acc (← parseSugar y))) x
+    | "-", [x, y] => do pure (.sub (← parseSugar x) (← parseSugar y))
+    | "/", [x, y] => do pure (.div (← parseSugar x) (← parseSugar y))
+    | "neg", [x] => do pure (.neg (← parseSugar x))
+    | "inv", [x] => do pure (.inv (← parseSugar x))
+    | "^", [x, c] => do
+        let cs := match c with | .str s => s | .num n => n.toString | _ => ""
+        match Risch.Build.parseNum cs with
+        | some q => pure (.pow (← parseSugar x) q)
+        | none => pure (.powE (← parseSugar x) (← parseSugar c))
+    | "sqrt", [x] => do pure (.sqrt (← parseSugar x))
+    | "exp", [x] => do pure (.exp (← parseSugar x))
+    | "log", [x] => do pure (.log (← parseSugar x))
+    | f, [x] => do pure (.fn f (← parseSugar x))
     | _, _ => throw s!"bad node {op}"
   | _ => throw "bad expression"
+
+/-- An expression from its JSON tree, through the parser's sugar. -/
+def parseExpr (j : Json) : Except String Risch.Build.Parsed := do
+  Risch.Build.desugar (← parseSugar j)
+
+/-- An `Expr` as text (SymPy syntax, for the record). -/
+def showExpr : Risch.Build.Expr → String
+  | .x => "x"
+  | .rat q => s!"({q})"
+  | .add a b => s!"({showExpr a} + {showExpr b})"
+  | .mul a b => s!"({showExpr a})*({showExpr b})"
+  | .neg a => s!"(-{showExpr a})"
+  | .inv a => s!"1/({showExpr a})"
+  | .zpow a k => s!"({showExpr a})**({k})"
+  | .exp a => s!"exp({showExpr a})"
+  | .log a => s!"log({showExpr a})"
+
+/-- A tower's steps, each argument printed at the level below. -/
+def towerJson : {n : ℕ} → Tower n → List Json
+  | 0, .base => []
+  | n + 1, .snoc T s => towerJson T ++ [match s with
+      | .exp b => Json.arr #["exp", showLvl n b]
+      | .log u _ => Json.arr #["log", showLvl n u]]
 
 /-- Run `f ()` and time it (nanoseconds). -/
 def timeIt {α : Type} (f : Unit → α) : IO (α × Nat) := do
@@ -212,6 +244,30 @@ def runAdr8 (id : String) (e : Risch.Build.Expr) : IO Json := do
     | .error m => return Json.mkObj [("id", id), ("outcome", "rejected"), ("msg", m),
         ("build_ms", ms tb), ("check_ms", ms tc)]
 
+/-- **S6: `integrateExpr` on a parsed expression.** The answer is `integrateExpr e`'s; the
+builder's and the checker's times are measured in a second pass (T2b). -/
+def runExpr (id : String) (p : Risch.Build.Parsed) : IO Json := do
+  let e := p.expr
+  let (r, tt) ← timeIt fun _ => Risch.Build.integrateExpr e
+  let ms (t : Nat) : Json := (t / 1000000 : Nat)
+  let (b, tb) ← timeIt fun _ => Risch.Build.build e
+  let tc ← match b with
+    | .rep c => do let (_, t) ← timeIt fun _ => Risch.Build.repOf e c; pure t
+    | .report w => do let (_, t) ← timeIt fun _ => Risch.Build.checkReport e w; pure t
+    | .failed _ => pure 0
+  let common : List (String × Json) := [("id", Json.str id), ("total_ms", ms tt),
+    ("build_ms", ms tb), ("check_ms", ms tc), ("expr", Json.str (showExpr e)),
+    ("obligations", Json.arr (p.obligations.map fun o => Json.str (showExpr o)).toArray)]
+  match r with
+  | .ran _ o _ res =>
+    return (resultJson id res).mergeObj (Json.mkObj (common ++
+      [("n", Json.num (o.n : Nat)), ("tower", Json.arr (towerJson o.T).toArray)]))
+  | .report w o _ =>
+    return Json.mkObj ([("outcome", Json.str "report"), ("kind", Json.str (kindStr o.kind)),
+      ("pos", Json.num (o.pos : Nat)), ("n", Json.num (o.n : Nat)),
+      ("claim", Json.str (toString (repr w.rep)))] ++ common)
+  | .failed m => return Json.mkObj ([("outcome", Json.str "failed"), ("msg", Json.str m)] ++ common)
+
 end ExpCorpus
 
 open ExpCorpus in
@@ -252,7 +308,25 @@ def main (args : List String) : IO UInt32 := do
         | IO.eprintln "no expression"; return 2
       match parseExpr ej with
       | .error m => IO.eprintln s!"expression: {m}"; return 2
-      | .ok e =>
-        IO.println (← runAdr8 id e).compress
+      | .ok p =>
+        IO.println (← runAdr8 id p.expr).compress
         return 0
-  | _ => IO.eprintln "usage: expcorpus FILE ID | expcorpus adr8 FILE ID"; return 2
+  | ["expr", file, id] =>
+    let txt ← IO.FS.readFile file
+    match Json.parse txt with
+    | .error e => IO.eprintln s!"cannot parse {file}: {e}"; return 2
+    | .ok js =>
+      let entries ← match js.getArr? with
+        | .ok a => pure a
+        | .error e => IO.eprintln e; return 2
+      let some en := entries.find? fun e => (e.getObjValAs? String "id").toOption == some id
+        | IO.eprintln s!"no entry {id}"; return 2
+      let some ej := (en.getObjVal? "expr").toOption
+        | IO.eprintln "no expression"; return 2
+      match parseExpr ej with
+      | .error m => IO.println (Json.mkObj [("id", id), ("outcome", "parseError"),
+          ("msg", m)]).compress; return 0
+      | .ok p =>
+        IO.println (← runExpr id p).compress
+        return 0
+  | _ => IO.eprintln "usage: expcorpus FILE ID | expcorpus adr8 FILE ID | expcorpus expr FILE ID"; return 2
