@@ -289,6 +289,7 @@ import Risch.Sqrt.Defs
 import Risch.Sqrt.Indep
 import Risch.Sqrt.Source
 import Risch.Sqrt.Comp
+import Risch.Sqrt.Sound
 
 /-!
 # Risch: a verified integration procedure
