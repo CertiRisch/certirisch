@@ -40,6 +40,67 @@ bridge test). Each T1 gate item, as signed off:
 S1 also adds two signed-off items the trial lacked: `LvlK.const` (E1) and R1 `levelDataK_rat`
 (now `rfl`, since `levelData` is `levelDataK ℚ`). The definition bodies of E1–E3 are Appendix A's.
 
+**Merged** through `gate_merge.sh`: `4e269a7`, record `05241a3` (local CI passed in 15 min 23 s;
+the record says the machine was busy).
+
+### S2 (quadratic fields, K0): done
+
+Branch `m1-s2` (stacked on `m1-s1`): `a7cd925`, `fca53b1`.
+- `Risch/Const/Quadratic.lean`: E4 (`QF`, `QF.ω`) and `QF.fact_not_isSquare` (the `Fact` for a
+  given `d`, decided by the kernel). `Algebra.IsAlgebraic ℚ (QF d)` comes from instance search.
+- **K0 `deriv_eq_zero_of_isAlgebraic` proved**, by a shorter route than the plan: the
+  `ℤ`-derivation is `ℚ`-linear (`map_rat_smul`), so `Derivation.map_aeval` applies to the minimal
+  polynomial, which is separable in characteristic 0. Standard axioms only.
+- `Test/QuadraticConst.lean`: Appendix B's Part R/Q guards on the library names, and K0's sanity
+  tests (it applies to `√3` in `ℚ(√3)(x)`; its hypothesis is load-bearing: `x` is not algebraic).
+  4.2 s, 3.79 GB.
+
+### S3 (Part G's proofs): done; T2 did not fire
+
+`234e78d`, `d5f01bf`, `ec55dc9`, `cc8f5c3`, `afdaec5`.
+- `Risch/G0K/Defs.lean`: E5–E9, Appendix A's text verbatim (checked by script).
+- `Risch/G0K/Param.lean`: `checkParamK_sound` (ADR 0009's G1 over `K`: `IsParam.realize` with
+  `agree`, the chain rule over `K` with K0 for the constants).
+- `Risch/G0K/Answer.lean`: **K1, K1′, K3 proved.** `Risch/G0K/Exists.lean`: **K2 proved** (the
+  model `C(s)` with `d/ds`, rescaled by `1/σ(X)′(s)` as ADR 0009's D7; its constants by
+  `MO_constants` for the base tower).
+- Every proof uses only `propext`, `Classical.choice`, `Quot.sound` (`#print axioms`).
+- **T2:** no generalization of v1's `Realization` or `Scaled` was needed (only ADR 0009's `IsParam`,
+  generic already, and `MO_constants`); no signed-off G0 statement changed; S3 is 788 library
+  lines (T2: 2,000).
+- `Test/G0KSignedOff.lean`: R1, K0, K1, K1′, K2, K3 against the signed-off text, and the E7/E9
+  bodies by `rfl` (2.1 s). Its negative control (a scratch script,
+  `~/scratch/m1/s3/negctl.py`, not committed: a committed one would be a checker script needing
+  sign-off): the honest copy passes, and 8 perturbations each fail (R1, K0 without the algebraic
+  hypothesis, K1 without `Algebra.IsAlgebraic`, K1′ about the stored `f`, K2 without `σ`, K3 with a
+  flipped clause, `Holds` without `steps = []`, `checkSrcK` without `isEmpty`).
+- `Test/G0KChecks.lean`: Appendix B's Part G guards on the library names (46 guards, 10.6 s,
+  3.98 GB). The draft's 16 mutants were run against the draft at sign-off; they were not re-run
+  against the library (the guards are the same text).
+
+### S4 (front end, producer, corpus): done; T3 and T4 did not fire
+
+- `scripts/g0k_frontend.py` (untrusted): ADR 0009's rules 1–3 for the source; `K` from the
+  residues (point at infinity, small `x₀`, rational poles); the parametrization, Hermite
+  reduction and the log part over `K` exactly (SymPy's `QQ<sqrt(d)>`); self-checks mirroring
+  `checkParamK` and `checkIntegral`, and `F′ = f` numerically at complex points.
+- `scripts/test_g0k_frontend.py`: 22 checks pass: the four G0K path integrands get the ADR's
+  fields and coefficients; six refusals; seven forgeries rejected with honest counterparts.
+- `scripts/run_g0krubialg.py --write` on the 152 conics F2 refused: **122 `integral`, 30
+  refused** ("no candidate field"). By field: `ℚ(√3)` 44, `ℚ(√35)` 25, `ℚ(i)` 24, `ℚ(√5)` 12,
+  `ℚ(√11)` 7, `ℚ(√−3)` 6, `ℚ(√−2)` 2, `ℚ(√7)` 1, `ℚ(√2)` 1: the prototype's split exactly. 2 min
+  13 s.
+- Lean (`run_tests.py --only`, under the gate lock): `Test/G0KRubiAlg1–9.lean` (122 guards, each
+  `integral`, Rubi's answer) and `Test/G0KPathTests.lean` (the four path tests re-run with the
+  producer's witnesses: checklist item 6's stand-ins replaced) all pass; slowest 32.5 s, peak
+  4.24 GB. A forged coefficient in a copy fails.
+- **No rule-14 flip:** the 122 were refusals (`noCertificate` of G0-Q) and are now answered by a
+  different entry point; `corpus/g0q_rubialg_results.json` is unchanged.
+- README: the M1 section, and "Not covered" now reads "constants beyond quadratic fields, and
+  quadratic fields only at level 0".
+- Not done: lemma-map rows (ADR 0009/0010's G0 statements have none either; their statement
+  checks are `Test/G0*.lean`, as here).
+
 ## Summary
 
 **Two independent parts.**

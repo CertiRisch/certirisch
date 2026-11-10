@@ -1,0 +1,168 @@
+"""ADR 0012, stage S4: G0 over a quadratic field on the conics G0-Q refused (ADR 0010 F2).
+
+Usage:
+    ~/venvs/risch/bin/python -I scripts/run_g0krubialg.py [--write]
+
+1. Entries: every row of corpus/g0q_rubialg_results.json (ADR 0010 F2's run) refused with
+   "conic: no rational point found" (152), and the four path-test integrands of ADR 0012's
+   Appendix B that are G0K's case (S4 re-runs them with the producer's witnesses; checklist
+   item 6).
+2. The front end and producer (scripts/g0k_frontend.py, untrusted) answer each with a field
+   `ℚ(√d)`, a parametrization and an integral certificate over it, or refuse with a reason.
+3. The expected answer is Rubi's (as F2): every one of the 152 is elementary in Rubi, so each
+   answered entry must be `integral`. A Rubi expectation other than `integral`, a front-end error,
+   or fewer than 122 answered stops the run (ADR 0012 T3), and nothing is written.
+4. With --write: Test/G0KRubiAlg1.lean ... (PER_FILE entries each: the input, the witness, and a
+   `#guard` that `rischG0K` answers `integral`; Lean decides), Test/G0KPathTests.lean,
+   corpus/g0k_rubialg_results.json and corpus/G0K_RUBIALG_RESULTS.md.
+Lean is run separately (`lake env lean Test/G0KRubiAlgN.lean`): a guard that fails is a
+difference from Rubi, to stop on and report.
+"""
+
+import json
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import g0k_frontend as GK  # noqa: E402
+
+F2_JSON = ROOT / "corpus" / "g0q_rubialg_results.json"
+RESULTS_JSON = ROOT / "corpus" / "g0k_rubialg_results.json"
+RESULTS_MD = ROOT / "corpus" / "G0K_RUBIALG_RESULTS.md"
+PER_FILE = 15
+EXPECTED_MIN = 122
+PATH_TESTS = [
+    ("S3", "1/sqrt(3*x**2+2)"),
+    ("S2", "1/(x*sqrt(3*x**2+2))"),
+    ("Si", "1/sqrt(-4*x**2-9)"),
+    ("S35", "(5-x)/((2*x+3)**2*sqrt(3*x**2+2))"),
+]
+
+
+def lean_block(P, name, comment):
+    return "\n".join([
+        f"-- {comment}",
+        f"-- K = Q(sqrt({P.d})) via {P.kind}" + (f" x0 = {P.x0}" if P.x0 is not None else "")
+        + f"; answer: {GK.printed_antiderivative(P)}",
+        GK.lean_input(P, f"inp{name}"),
+        GK.lean_witness(P, f"w{name}"),
+        f'#guard tagK (rischG0K (fun _ => some w{name}) inp{name}) == "integral"\n'])
+
+
+def lean_file(title, ns, blocks, ds):
+    head = GK.LEAN_HEADER.replace("import Risch\n", "import Risch\n\n" + title + "\n", 1)
+    facts = "".join(GK.lean_fact(d) for d in sorted(ds))
+    return "\n".join([head, f"namespace {ns}\n", facts] + blocks + [f"end {ns}\n"])
+
+
+def main(argv):
+    write = "--write" in argv
+    rows = json.loads(F2_JSON.read_text(encoding="utf-8"))
+    todo = [r for r in rows if "no rational point" in str(r.get("reason", ""))]
+    out, answered, stop = [], [], []
+    cnt = Counter()
+    t0 = time.monotonic()
+    for r in todo:
+        row = dict(file=r["file"], line=r["line"], mathematica=r["mathematica"], sympy=r["sympy"],
+                   rubi=r["rubi"])
+        if r["rubi"] != "integral":
+            stop.append(f"{r['file']}:{r['line']}: Rubi's answer is {r['rubi']} (T3)")
+            continue
+        try:
+            P = GK.translate_k(r["sympy"])
+        except GK.Refuse as e:
+            row.update(outcome="refused", reason=str(e))
+            cnt["refused: " + str(e).split(" [")[0][:70]] += 1
+            out.append(row)
+            continue
+        except Exception as ex:  # noqa: BLE001
+            stop.append(f"{r['file']}:{r['line']}: front-end error {type(ex).__name__}: {ex}")
+            continue
+        row.update(outcome="integral", d=P.d, via=P.kind,
+                   x0=None if P.x0 is None else str(P.x0),
+                   answer=GK.printed_antiderivative(P), lean_name=f"E{len(answered)}")
+        cnt[f"integral over Q(sqrt({P.d}))"] += 1
+        out.append(row)
+        answered.append((r, P))
+    paths = []
+    for name, text in PATH_TESTS:
+        try:
+            paths.append((name, text, GK.translate_k(text)))
+        except Exception as ex:  # noqa: BLE001
+            stop.append(f"path test {name}: {type(ex).__name__}: {ex}")
+    print(f"entries: {len(todo)}; {time.monotonic() - t0:.0f} s")
+    for k, n in cnt.most_common():
+        print(f"  {n:5d}  {k}")
+    if len(answered) < EXPECTED_MIN:
+        stop.append(f"T3: {len(answered)} answered, fewer than {EXPECTED_MIN}")
+    if stop:
+        print("STOP: nothing written")
+        for s in stop:
+            print("  " + s)
+        return 1
+    if write:
+        files = []
+        for i in range(0, len(answered), PER_FILE):
+            chunk = answered[i:i + PER_FILE]
+            blocks = [lean_block(P, f"E{i + j}", f"{r['file']}:{r['line']}  {r['mathematica']}")
+                      for j, (r, P) in enumerate(chunk)]
+            k = i // PER_FILE + 1
+            title = ("/-! ADR 0012 S4: the conics G0-Q refused (no rational point), over a quadratic "
+                     "field, generated by\n`scripts/run_g0krubialg.py --write` (do not edit by hand). "
+                     "Each `#guard` is Rubi's answer\n(`integral`); the input, the witness and the "
+                     "certificate come from the untrusted producer\n(`scripts/g0k_frontend.py`) and "
+                     "`rischG0K` checks them. -/")
+            name = f"Test/G0KRubiAlg{k}.lean"
+            (ROOT / name).write_text(lean_file(title, f"Risch.G0K.RubiAlg{k}", blocks,
+                                               {P.d for _, P in chunk}), encoding="utf-8")
+            files.append(name)
+        blocks = [lean_block(P, n, f"Appendix B path test {n}: {text}") for n, text, P in paths]
+        title = ("/-! ADR 0012 S4: Appendix B's path tests with the producer's computed witnesses "
+                 "(checklist item 6:\nthe stand-ins re-run), generated by "
+                 "`scripts/run_g0krubialg.py --write` (do not edit by hand).\nThe fifth, "
+                 "`∫ dx/√(x² + 1)` over `ℚ`, has a rational point: G0-Q's case, which the producer "
+                 "refuses. -/")
+        (ROOT / "Test/G0KPathTests.lean").write_text(
+            lean_file(title, "Risch.G0K.PathTests", blocks, {P.d for _, _, P in paths}),
+            encoding="utf-8")
+        files.append("Test/G0KPathTests.lean")
+        RESULTS_JSON.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n",
+                                encoding="utf-8")
+        write_md(out, cnt)
+        print("wrote", ", ".join(files), RESULTS_JSON.relative_to(ROOT),
+              RESULTS_MD.relative_to(ROOT))
+    return 0
+
+
+def write_md(rows, cnt):
+    ans = [r for r in rows if r["outcome"] == "integral"]
+    ref = [r for r in rows if r["outcome"] != "integral"]
+    out = ["# G0 over a quadratic field on the conics G0-Q refused (ADR 0012 S4)", "",
+           "Generated by `scripts/run_g0krubialg.py --write`; do not edit by hand. Entries: the "
+           "rows of `corpus/g0q_rubialg_results.json` refused with \"conic: no rational point "
+           "found\" (ADR 0010 F2). Source: `sources/rubi-algebraic/` (MIT, "
+           "`sources/SOURCES.md`). Lean checks: `Test/G0KRubiAlg*.lean`, one `#guard` per "
+           "answered entry on Rubi's answer (`integral`).", "",
+           f"- **{len(rows)} entries**: **{len(ans)} answered** `integral` (each Rubi's answer), "
+           f"**{len(ref)} refused** by the producer.", "",
+           "| outcome | entries |", "|---|---|"]
+    for k, n in cnt.most_common():
+        out.append(f"| {k} | {n} |")
+    out += ["", "## Refused, with the producer's reason", "",
+            "| file:line | integrand (Rubi's text) | reason |", "|---|---|---|"]
+    for r in ref:
+        out.append(f"| {r['file']}:{r['line']} | `{r['mathematica']}` | {r['reason']} |")
+    out += ["", "## Answered", "",
+            "| file:line | integrand (Rubi's text) | field | antiderivative (`t` as given) |",
+            "|---|---|---|---|"]
+    for r in ans:
+        out.append(f"| {r['file']}:{r['line']} | `{r['mathematica']}` | `Q(sqrt({r['d']}))` | "
+                   f"`{r['answer']}` |")
+    RESULTS_MD.write_text("\n".join(out) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
