@@ -70,8 +70,9 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   - The per-example kernel theorems (`Test/Kernel/ExitExamples.lean`) are computed by Lean's
     kernel.
   - The corpus runs use compiled native code, so they trust Lean's compiler as well.
-- **Not covered:** algebraic steps (except the separate entry points below), constants beyond `ℚ`,
-  running time, and negative certificates (details under "Status").
+- **Not covered:** algebraic steps (except the separate entry points below), constants beyond
+  quadratic fields, and quadratic fields only at level 0 (ADR 0012, below), running time, and
+  negative certificates (details under "Status").
 
 ## Why this is interesting
 
@@ -366,7 +367,37 @@ The limits:
   numerical cross-check at 12 points. Radicands with a denominator or a non-constant square
   factor are refused, because their branch is ambiguous.
 
-**Stage 2b-1: log parts over `ℚ` on `y² = P` (ADR 0013).** A fourth entry point, `rischHypB`,
+**M1: quadratic constant fields at level 0 (ADR 0012).** A fourth entry point, `rischG0K`, for
+one square root `y = √a` (`a ∈ ℚ(x)`, the user's problem) whose conic `y² = a` has **no rational
+point**, so G0-Q refuses it. It works over a constant field `K = ℚ(√d)` (Mathlib's computable
+`QuadraticAlgebra ℚ d 0`), at level 0 only (no exp/log steps). An untrusted producer chooses `K`
+from the residues (the point at infinity, a few small rational `x₀`, the integrand's rational
+poles), a point on the conic over `K`, the parametrization `(X(t), Y(t))` and an integral
+certificate over `K`. Lean checks the parametrization, the source and the certificate
+(`checkIntegral`, Phase 1's checker over `K`); no root finder over `K` runs in Lean.
+- **An `integral` answer means the printed antiderivative:** in every realization, the source
+  integrand in `x`, `y` equals `(ρv)′ + Σ ρ(cᵢ)·(ρGᵢ)′/ρGᵢ` for the certificate's `v`, `cᵢ`, `Gᵢ`
+  (`rischG0K_sound`), so it has an elementary integral (`rischG0K_hasElementaryIntegral`).
+  A log coefficient prints as `a + b√d`; the identity holds for **both** signs of `√d`, because
+  every embedding of `K` into `C` comes from a realization (`exists_origRealizationK`) and an
+  algebraic constant is a constant (`deriv_eq_zero_of_isAlgebraic`).
+- **On Rubi's algebraic files:** of the 152 conics G0-Q refused for lack of a rational point,
+  **122 are answered `integral`** (each Rubi's answer, checked in Lean), over `ℚ(√3)`, `ℚ(√35)`,
+  `ℚ(i)`, `ℚ(√5)`, `ℚ(√11)`, `ℚ(√−3)`, `ℚ(√−2)`, `ℚ(√7)` and `ℚ(√2)`; **30 are refused**:
+  their residues lie in no candidate field (`corpus/G0K_RUBIALG_RESULTS.md`). For example,
+  `∫ (5 − x)/((2x + 3)²·√(3x² + 2)) dx` (Rubi line 2064) needs `ℚ(√35)`.
+- **Refusals claim nothing** (`rischG0K_refused_iff`): `noCertificate`, `certificateRejected`,
+  `sourceMismatch`, `noIntegral` and `integralRejected`.
+- **The tower types are now generic in the constants** (`TowerK K`, with `Tower := TowerK ℚ`).
+  Every `ℚ` statement keeps its text and meaning (`Test/LvlKBridge.lean`); timings and the exp
+  corpus answers are unchanged.
+- **The front end and producer are untrusted** (`scripts/g0k_frontend.py`). They use ADR 0009's
+  rules 1–3 for the source, and check every answer exactly and numerically (`F′ = f`) before
+  writing it.
+- **Not covered:** fields of degree > 2, root sums over `K`, constants beyond `ℚ` in the source,
+  and steps over `K` (M2).
+
+**Stage 2b-1: log parts over `ℚ` on `y² = P` (ADR 0013).** A fifth entry point, `rischHypB`,
 runs stage 2a first and keeps its answers (`rischHypB_stage2a`). On stage 2a's refusals it tries a
 log-part certificate from an untrusted producer: `w` and terms `c·(log u − log σu)`, `u = a + b·y`,
 `σ : y ↦ −y`, `c ∈ ℚ`. Lean checks one identity in `ℚ(x)`. The answers:

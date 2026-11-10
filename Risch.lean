@@ -13,6 +13,11 @@ import Risch.Build.Embed
 import Risch.Build.Expr
 import Risch.Build.Model
 import Risch.Build.Check
+import Risch.Const.Quadratic
+import Risch.G0K.Defs
+import Risch.G0K.Param
+import Risch.G0K.Answer
+import Risch.G0K.Exists
 import Risch.Build.Builder
 import Risch.Build.Integrate
 import Risch.Build.Rep
