@@ -37,7 +37,7 @@ These files are on the maintainer's machine in `~/sources-local/`, outside
 any checkout, so sessions working in worktrees can read them; they are **not**
 redistributed with the repository. They moved there from `sources/` on
 2026-11-08 (each SHA-256 below re-checked after the move); their old
-`sources/` paths stay in `.gitignore` as a guard against committing a copy. The nine rows from `silverman-…` to `masser-zannier-…` were added on 2026-11-09 (for the algebraic case's stage 2 scoping); `prolegomena-…` (Cassels & Flynn) on 2026-11-10. Identification is from each file's title
+`sources/` paths stay in `.gitignore` as a guard against committing a copy. The nine rows from `silverman-…` to `masser-zannier-…` were added on 2026-11-09 (for the algebraic case's stage 2 scoping); `prolegomena-…` (Cassels & Flynn) and `rothstein-caviness-1979.pdf` on 2026-11-10. Identification is from each file's title
 or copyright page, not its filename. "OCR" means a searchable text layer over
 page images; "typeset" means born-digital text. Files marked ⚑ are
 also available publicly; see the links below the table.
@@ -67,6 +67,7 @@ also available publicly; see the links below the table.
 | `MILLER-DISSERTATION.pdf` | Miller, *On the Integration of Elementary Functions: Computing the Logarithmic Part*, PhD dissertation, Texas Tech University, May 2012 (advisor Lourdes Juan; ©2012 Brian L. Miller) | 49 | 412K (419062 bytes) | `8422495b126838724dd568d5cf61014486b5099d52f92dea90c79544ce06e8a0` | typeset | complete: title page, pp. ii–v and 1–43 (PDF page = printed page + 6), through the bibliography |
 | `masser-zannier-torsion-points-pells-equation-integration-in-finite-terms.pdf` | Masser & Zannier, "Torsion points, Pell's equation, and integration in elementary terms", *Acta Math.* 225 (2020) 227–312, doi:10.4310/ACTA.2020.v225.n2.a2 (©2020 Institut Mittag-Leffler; received March 4, 2018, revised June 26, 2020) | 87 | 948K (966709 bytes) | `6a83c5afeb85fc1e15ac9433621bfd61dedc393687f8431c10ec6d28c6af081c` | typeset | complete: pp. 227–313 (PDF page = printed page − 226); the first page's citation line says 227–312, but the article's references, addresses and dates run onto p. 313. Every page carries the same 44-character download identifier (twice) |
 | `prolegomena-to-a-middlebrow-arithmetic-of-curves-of-genus-2.pdf` | Cassels & Flynn, *Prolegomena to a Middlebrow Arithmetic of Curves of Genus 2*, London Mathematical Society Lecture Note Series 230 (Cambridge University Press, 1996; ©1996; first published 1996, transferred to digital printing 2005), ISBN 978-0-521-48370-4 (paperback; ISBN-10 0-521-48370-0); edition and printing from the copyright page (PDF p. 5) | 234 | 4.4M (4589097 bytes) | `2372cddd4328c01c18e2c52d78f26c3d66834f55b3aff6688dfebda808ed733c` | OCR (text layer over 300 dpi page images; e.g. `k` read as `fc`, so check formulas against the page images) | complete: front matter (PDF pp. 1–15: p. 1 blank, the series list, title, copyright, contents pp. v–viii, foreword p. ix, background pp. xi–xiv) and pp. 1–219 (PDF page = printed page + 15), through Appendices I–II (MAPLE programs pp. 190–203, ftp files p. 204), the bibliography (pp. 207–218) and the one-page index (p. 219); no page without text from PDF p. 16 on. Torsion: Ch. 7 §4 ("Torsion in the kernel of reduction", p. 70) and Ch. 8 ("Torsion", pp. 75–87) |
+| `rothstein-caviness-1979.pdf` | Rothstein & Caviness, "A structure theorem for exponential and primitive functions", *SIAM J. Comput.* 8(3) (August 1979) 357–367 (©1979 SIAM; received May 23, 1978); identified from its first page | 11 | 1.2M (1161172 bytes) | `662dc16b457ed9a6d458d271f2724f3970e37964cd94d88d33a90e5d38ad8dc1` | OCR (SIAM scan, 600 dpi page images) | complete: pp. 357–367 (PDF page = printed page − 356), references included ([1]–[13]). Every page carries a SIAM download stamp with an IP address and date ("Downloaded 12/25/12") |
 
 Origins of the nine files added on 2026-11-09: per the lead, they were downloaded mostly
 from the publishers' sites, by the lead, on 2026-11-09; which file came from where was not
@@ -91,6 +92,8 @@ marked "origin not recorded".
   pages carry a download identifier that does not name it).
 - `prolegomena-to-a-middlebrow-arithmetic-of-curves-of-genus-2.pdf`: added by the lead, 2026-11-10
   (for genus-2 torsion, stage 2b); where it was obtained was not recorded.
+- `rothstein-caviness-1979.pdf`: added by the lead, 2026-11-10. SIAM's file, first downloaded from SIAM
+  on 2012-12-25 (its stamps), not on 2026-11-10; how the lead obtained it: origin not recorded.
 
 Flags (⚑): kept local; public copies:
 
