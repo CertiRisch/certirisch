@@ -1,12 +1,12 @@
 import Risch
 
 /-!
-# ADR 0011: the signed-off statements, checked verbatim (S1: H1, H2, H3, H7, H9)
+# ADR 0011: the signed-off statements, checked verbatim (H1, H2, H3, H5, H7, H9 so far)
 
 Each `example` is the statement text of ADR 0011's Appendix A (draft v2, signed off 2026-11-09),
 copied verbatim (only `theorem NAME` replaced by `example` and the proof by the library
 theorem). It fails to compile if a library theorem's statement drifts from the signed-off text.
-Later stages add H4–H6, H8, H10–H12.
+Later stages add the rest.
 -/
 
 universe u
@@ -70,5 +70,14 @@ example (prod : HypInput → Option HypCert) (inp : HypInput) :
         checkCurve inp c = true ∧ checkSrcH inp = true ∧ isPoly (crOf inp c) = true ∧
         checkInf inp c = true ∧ checkLin inp c = false)) :=
   rischHyp_refused_iff prod inp
+
+-- residueFree_algebraic (H5)
+set_option linter.unusedSectionVars false in
+example {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (R : HypRealization inp C L) {cp : Lvl 0} (hp : isPoly cp = true)
+    (hinf : pdeg inp.P % 2 = 1 ∨ resInfQ inp.P cp = 0)
+    (he : HasElementaryIntegralAnyConstants L (R.ev cp / R.y)) :
+    ∃ v : L, v′ = R.ev cp / R.y :=
+  residueFree_algebraic hc R hp hinf he
 
 end Risch.Hyp.SignedOff
