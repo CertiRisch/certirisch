@@ -134,6 +134,25 @@ in well inside its timebox (2, 3, 2, 2 and 2 days) and its line estimate.
   - **The README section** covers both entry points and includes R6's sentence. **ADR 0009's S5
     had promised a README section that was never written**, so this one covers ADR 0009 too.
 
+## Follow-ups
+
+- **F1, R-exp-1096 (recorded 2026-11-09, lead's decision 5 on the stage 2 scoping; not
+  changed).** `exp(4x)/√(exp(8x)+16)` is genus 0 with `θ₀ = e^{4x}`
+  (`∫ dθ/(4√(θ² + 16))`), but the front end refuses it: `choose_theta0`
+  (`scripts/g0q_sub_frontend.py`) takes `q = 1/lcm` of the denominators of the `r` in every
+  `exp(r·x)`, here `q = 1` (`θ₀ = eˣ`), so the radicand is `θ₀⁸ + 16` and the entry is refused with
+  "squarefree part of degree 8 (genus > 0)" (run 2026-11-09). Taking `q` as the gcd of the `r`
+  (here 4) would translate it. The change is untrusted front-end code (rule 3 still checks the
+  translation), but it changes which corpus entries are answered: one more entry, with the
+  rule-14 record. Found by `v2-stage2-scope.md` §2.3.
+- **F2, Rubi's algebraic genus-0 entries (recorded 2026-11-09, the lead's answer 3 on ADR 0011
+  draft v1; covers ADR 0009's class as well).** The triage of Rubi's 40 algebraic files
+  (`sources/rubi-algebraic/`, `notes/research/adr11-rubi-alg-triage.py`; ADR 0011 "Corpus
+  impact") finds **1,272** parameter-free entries with one quadratic radical of genus 0 (radicand
+  of squarefree degree ≤ 2), all with an elementary antiderivative in Rubi. They are G0-Q's
+  (ADR 0009) bottom-level class, not in `corpus/`. Not yet translated or run: a corpus follow-up
+  (front end, rule-3 cross-check, rule-14 record), not part of ADR 0011.
+
 ## Context
 
 ADR 0009 (G0-Q) answers integrands in a genus-0 radical `yⁿ = a(x)`, `a ∈ ℚ(x)`, with an exp/log

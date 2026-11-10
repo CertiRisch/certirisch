@@ -93,9 +93,10 @@ Builds on: `algebraic-case-bronstein-1990.md` (cited below as **B90-note**),
 | Silverman, *The Arithmetic of Elliptic Curves* (Nagell–Lutz VIII.7; reduction injective on torsion VII.3.1, via formal groups IV) | stage 2 (genus 1) | **needed** before stage 2's ADR (*chapter numbers from memory, unverified*) |
 | Serre & Tate, "Good reduction of abelian varieties", Ann. Math. 88 (1968) | the torsion step in genus ≥ 2 (Bronstein Prop 1.16; Davenport Ch. 8 Thm 1) | **needed** before any general torsion work |
 | Stichtenoth, *Algebraic Function Fields and Codes*, or Chevalley 1951 (Trager's and Bronstein's reference for places and differentials) | formalizing places, residues, the residue theorem, Riemann–Hurwitz | **needed** for stage 2 (one of the two) |
-| Bronstein, "The Risch differential equation on an algebraic curve", ISSAC 1991; Davenport, "The Risch differential equation problem", SIAM J. Comput. 15 (1986) | the RDE on curves (mixed case) | needed for stage 3 (mixed), not before |
+| Bronstein, "The Risch differential equation on an algebraic curve", ISSAC 1991 | the RDE on curves (mixed case) | needed for stage 3 (mixed), not before |
+| Davenport, "The Risch differential equation problem", SIAM J. Comput. 15 (1986) | the RDE over **transcendental** exp/log towers, not on curves (*correction, 2026-11-09, from `v2-stage2-scope.md` §0.3*): p.904 points to Davenport 1984 for algebraic functions | a v1-side source; not needed for stages 2–3 |
 | Masser & Zannier, "Torsion points, Pell's equation, and integration in elementary terms", Acta Math. 225 (2020) | torsion with **transcendental parameters**; the corrections to Davenport 1981 Ch. 6 | needed only if constants beyond number fields are ever in scope. Not for G0-Q or stage 2 |
-| Miller, PhD thesis, Texas Tech 2012 | an untrusted solver for mixed-case log parts | nice to have (stage 3) |
+| Miller, PhD thesis, Texas Tech 2012 | an untrusted solver for log parts of **purely algebraic** integrands on nonsingular curves (Ch. 3–4, Gröbner bases, after Kauers 2008); its Ch. 6 is transcendental (*correction, 2026-11-09, from `v2-stage2-scope.md` §0.3*) | nice to have (stage 2b) |
 | van Hoeij, "An algorithm for computing an integral basis in an algebraic function field", JSC 18 (1994) | untrusted integral bases for non-radical curves | nice to have. Radicals have Trager's formula (p.30) |
 | Hess, "Computing Riemann–Roch spaces…", JSC 33 (2002) | `L(D)` bases, principality | nice to have. Trager's ideal method (Ch. 6) suffices |
 | Bertrand 1995 / Cantor 1987 (hyperelliptic Jacobian arithmetic; Bronstein's tutorial ref. [1]) | fast divisor arithmetic on `y² = P` | useful for stage 2 |
@@ -457,11 +458,11 @@ were each confirmed with `#check` (unknown identifier) and a grep of `Mathlib/`.
 | function fields | `FunctionField`, `FunctionField.ringOfIntegers`, `RatFunc.inftyValuation`, `FunctionField.classNumber` (finite fields; finite places only) | `FunctionField.genus`, `FunctionField.Place`; places over a **non-constant**, differential base |
 | rational function fields | **`RatFunc.finrank_eq_max_natDegree`** (`[K(X) : K(f)] = max deg`), **`RatFunc.Luroth.algEquiv`** (Lüroth), `RatFunc.transcendental_of_ne_C` | — |
 | Dedekind, valuations | `IsDedekindDomain.HeightOneSpectrum`, `.valuation`, `ClassGroup`, `ClassGroup.fintypeOfAdmissibleOfFinite`, `FractionalIdeal`, `FractionalIdeal.count`, `IsIntegralClosure`, `IsIntegralClosure.isDedekindDomain`, `integralClosure`, `Ideal.ramificationIdx`, `Ideal.inertiaDeg`, `ValuationSubring`, `ValuationRing`, `IsDiscreteValuationRing`, `Valuation` | divisors including infinite places; residues of differentials; the residue theorem |
-| series | `LaurentSeries`, `HahnSeries`, `PowerSeries` | `PuiseuxSeries`, Newton polygons (grep: no hits for "Puiseux", "NewtonPolygon") |
+| series | `LaurentSeries`, `LaurentSeries.derivative` (*correction, 2026-11-09, from `v2-stage2-scope.md` §0.3*), `HahnSeries`, `PowerSeries` | `PuiseuxSeries`, Newton polygons (grep: no hits for "Puiseux", "NewtonPolygon") |
 | discriminants, resultants | `Algebra.discr`, `Algebra.trace`, `Algebra.norm`, `Polynomial.resultant`, `Polynomial.discr` | integral-basis algorithms (computable) |
 | radicals | `X_pow_sub_C_irreducible_of_prime`, `X_pow_sub_C_irreducible_iff_of_odd`, `AdjoinRoot`, `IsAdjoinRoot`, `Field.exists_primitive_element`, `AlgebraicClosure`, `IsAlgClosed` | Capelli for even `n` in general (only the odd and prime-power-not-2 cases found: `KummerExtension.lean` ll.117–156) |
 | number fields | `NumberField`, `NumberField.RingOfIntegers`, `NumberField.classNumber`, `NumberField.InfinitePlace` | computable number-field arithmetic |
-| elliptic curves | `WeierstrassCurve`, `.IsElliptic`, `WeierstrassCurve.Affine.Point` with `AddCommGroup` (needs `DecidableEq`), **`WeierstrassCurve.Affine.Point.toClass`** (injective, `toClass_injective`, into `ClassGroup W.CoordinateRing`), `WeierstrassCurve.HasGoodReduction`, `WeierstrassCurve.reduction` (of the curve), division polynomials `WeierstrassCurve.ψ`, `.Φ` | reduction of **points**; injectivity on torsion; formal groups; Nagell–Lutz (`WeierstrassCurve.nagell_lutz` unknown; grep "Nagell": no hits); Hasse–Weil |
+| elliptic curves | `WeierstrassCurve`, `.IsElliptic`, `WeierstrassCurve.Affine.Point` with `AddCommGroup` (needs `DecidableEq`), **`WeierstrassCurve.Affine.Point.toClass`** (injective, `toClass_injective`, into `ClassGroup W.CoordinateRing`), `WeierstrassCurve.HasGoodReduction`, `WeierstrassCurve.reduction` (of the curve), division polynomials `WeierstrassCurve.ψ`, `.Φ` | reduction of **points**; injectivity on torsion; the formal group of `E` (Mathlib has a basic `FormalGroup`, `Mathlib/RingTheory/FormalGroup/Basic.lean`, 345 lines: the structure, `𝔾ₐ`, `𝔾ₘ`, `map`, `Point` as a monoid; no inverse series, no torsion results (*correction, 2026-11-09, from `v2-stage2-scope.md` §0.3*)); Nagell–Lutz (`WeierstrassCurve.nagell_lutz` unknown; grep "Nagell": no hits); Hasse–Weil |
 | curves in general | — | genus, Riemann–Roch (`riemannRoch` unknown; grep: no hits), Jacobians (`AlgebraicGeometry.Jacobian` unknown; "Jacobian" occurs only in measure theory and étale algebra) |
 | torsion, finite fields | `addOrderOf`, `IsOfFinAddOrder`, `AddMonoid.IsTorsion`, `GaloisField`, `GaloisField.card` | — |
 | differential algebra | `Differential`, `Differential.logDeriv`, `IsLiouville`, `isLiouville_of_finiteDimensional`, `Differential.uniqueDifferentialAlgebraFiniteDimensional`, `KaehlerDifferential` | derivation scaling and differential isomorphisms as API (project-side; S1 below) |
@@ -507,8 +508,11 @@ but cannot replace the theorem.
 | mixed case: `R(Z)` has non-constant coefficients | `R(Z)` | Bronstein Prop 2.9 | large: places over a differential base |
 
 **Riemann–Roch bounds.**
-- Coates/Hess-style principality computes `L(D)` and would need Riemann–Roch (not in Mathlib)
-  to certify `dim L(D) = 0`. Trager's ideal method (Ch. 6) avoids it: the "not principal"
+- ~~Coates/Hess-style principality computes `L(D)` and would need Riemann–Roch (not in Mathlib)
+  to certify `dim L(D) = 0`.~~ (*correction, 2026-11-09, from `v2-stage2-scope.md` §0.3*): Hess 2002's Theorem 5.1 (p.431) gives a basis of `L(D)` from
+  a reduced basis of two ideals, with a constructive proof by lattice reduction and no
+  Riemann–Roch (which Hess derives from it, §9); so a reduced basis with every `dᵢ < 0` certifies
+  `L(D) = 0`, like Trager's test. Trager's ideal method (Ch. 6) also avoids Riemann–Roch: the "not principal"
   witness is a normal basis, checked by matrices over `K[x]` and a determinant at `∞`.
 - The Weil bound `(√q + 1)^{2g}` (Bronstein p.129) is not needed in a certificate. A multiple of
   the order of a reduction is witnessed by a principal generator over `𝔽_q`, and only
