@@ -124,7 +124,7 @@ theorem rischB_ne_invalidTower {n : ℕ} (T : Tower n) (f : Lvl n) (w : TowerRel
   · exact fun h => nomatch h
 
 /-- **ADR 0006's H2 for `rischW`** (text of `rischV_invalidTower_iff` with `rischV` read as
-`rischW`; **statement pending sign-off**, a gap in ADR 0007's fate table found at the switch):
+`rischW`; signed off by the lead 2026-11-07, a gap in ADR 0007's fate table found at the switch):
 `invalidTower` exactly on irregular towers. -/
 theorem rischW_invalidTower_iff {n : ℕ} (T : Tower n) (f : Lvl n) :
     (∃ w, rischW T f = .invalidTower w) ↔ ¬ IsRegularTower T := by

@@ -901,7 +901,7 @@ start R1 (toXY and K1) through gate_merge.sh. R2 waits for F3's sign-off."
   closed by the library theorem with `type_of%` and `#same_binders`; negative controls
   `scripts/test_adr14_statements.py`, `scripts/test_adr8_statements.py` (6 perturbations each,
   all rejected; 2 honest controls each, accepted), run by `scripts/fullsuite.sh` (signed off);
-  lemma-map rows RISCH-125, RISCH-126. **Drift found: one.** `rischHyp_integral_deriv` (K4a) had
+  lemma-map rows RISCH-127, RISCH-128 (renumbered at the merge with main, where RISCH-125 and 126 had been taken). **Drift found: one.** `rischHyp_integral_deriv` (K4a) had
   its binders in the order `C, L` in the library, where the signed-off text has `L, C`; fixed in
   the library (`Risch/Route/Equations.lean`, 5e88c4e). Every other copy matched; the remaining
   fixes were in the extraction only (universe pins, proof style, a `:=` inside `letI`).
@@ -971,7 +971,7 @@ answers on the same inputs, and the routed path adds `toXY` and the sugar, which
 route" still holds for S6's corpus.
 
 **Lemma map:** R3 adds no declarations to `Risch/`; the new rows are the statement checks'
-(RISCH-125, RISCH-126).
+(RISCH-127, RISCH-128).
 
 **Follow-ups (not in R3):**
 - **`run_tests.py` has no default per-file time limit** (lead, 2026-11-10). A file without a
