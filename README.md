@@ -156,12 +156,14 @@ revision in `lake-manifest.json`. CI additionally greps for `sorry`/`admit`.
 ### Known limits: running time
 
 `Risch.integrateRational` is proved correct, not fast. Its rational roots come
-from a fast `p`-adic finder (unverified search, every root checked exactly)
-and, for a leftover factor, a certificate by reduction modulo one of the first
-20 primes. Only when no such prime exists (a factor with a root modulo every
-prime, such as `(z²−2)(z²−3)(z²−6)`) does it fall back to the complete
-divisor search, whose time is exponential in the bit size of the
-coefficients. The Hermite reduction can also be slow on inputs with high
+from `fastRationalRoots`, Hensel lifting from a good prime with every root
+checked exactly. It is proved complete (`mem_fastRationalRoots_of_eval_eq_zero`;
+ADR 0007, option 2, in `v1.1`). For a leftover factor, a certificate by
+reduction modulo one of the first 20 primes shows there is no root. Only when no
+such prime exists (a factor with a root modulo every prime, such as
+`(z²−2)(z²−3)(z²−6)`) does it still run the complete divisor search, whose time
+is exponential in the bit size of the coefficients. `fastRationalRoots` also
+falls back to that search if its Bézout check fails. The Hermite reduction can also be slow on inputs with high
 multiplicities and large coefficients (35 s on the hardest member of a
 75-input test family). **Any runner or executable that calls
 `integrateRational` (corpus script, CLI) must apply a time limit outside the
@@ -187,7 +189,7 @@ a Euclidean gcd over `ℚ(x)`, and those gcds swell.
 - Totality and correctness are proved (`risch_correct_logTower`, `risch_correct`); only the
   running time is affected.
 - **The tower check costs little** (measured at the switch, ADR 0006, 2026-11-06): the corpus's
-  172 entries took 612.5 s before and 618.6 s after (+1.0%, no entry more than 10% slower, no
+  172 entries at the time took 612.5 s before and 618.6 s after (+1.0%, no entry more than 10% slower, no
   answer changed). These are mostly 1-level towers; on 3-level exp towers the check adds about
   2 s compiled. The kernel examples took 84 s before and 85 s after (12.6 GB both). Proving a
   tower regular by `decide +kernel` (for `risch_correct_of_check`) works up to two levels
@@ -239,14 +241,16 @@ Until then, callers should apply a time limit, as above.
   - `f` is elementary **iff** the same run, with every such question answered truthfully,
     answers `integral` (`risch_unknown_iff`).
 
-  Closing this gap is ADR 0006's Part B, a separate decision after a spike.
+  ADR 0006's Part B became ADR 0007 (B1, above, in `v1.1`). It narrowed the gap but did not
+  close it: that `risch` never answers `unknown` on regular towers is an **open conjecture**
+  (ADR 0007, "Status: open, unproved"). The steps proved toward it are in `Risch/QLog/`.
 - **Hypotheses:** `C` algebraically closed of characteristic 0. **Regularity is checked, not
   assumed** (above); only `risch_correct` and `risch_correct_logTower`, which also assert that
   realizations exist, keep `IsRegularTower T` (over `ℚ̄` an irregular tower has none).
 - **Per-example theorems through the algorithm:** `risch` answers `notElementary` on
   `e^{−x²}` and `eˣ/x`, and `integral` with `v = x·eˣ` on `eˣ(1 + x)`. These answers are
-  computed by Lean's kernel (`Test/Kernel/ExitExamples.lean`, about 85 s and 13 GB, run in the
-  local suite, not in CI).
+  computed by Lean's kernel (`Test/Kernel/ExitExamples.lean`, about 85 s and 13 GB). Local CI,
+  the merge gate, runs them. GitHub CI does not: its runner has too little memory.
 - **The exp/log corpus.** 173 integrands from SymPy's Risch tests, Rubi's test suite,
   Bronstein's examples and hand-written edge cases, run natively and cross-checked with SymPy
   (`corpus/explog.json`, `corpus/EXPLOG_TRIAGE.md`):
@@ -255,12 +259,12 @@ Until then, callers should apply a time limit, as above.
     `notElementary`; ADR 0007's switch had already decided `H-unknown-T4b`);
   - one timeout.
 
-  SymPy 1.14.0 is wrong on three of them, all from one cause:
-  - it calls `∫ e^{x+eˣ}` and `∫ e^{x+eˣ+e^{eˣ}}` non-elementary, but they are `e^{eˣ}` and
-    `e^{e^{eˣ}}`;
-  - likewise `∫ log(cosh²x)·sinh x = cosh x·log(cosh²x) − 2 cosh x`.
+  SymPy 1.14.0's `risch_integrate` wrongly calls three of them non-elementary:
+  - `∫ e^{x+eˣ} = e^{eˣ}` (R-exp-1197) and `∫ e^{x+eˣ+e^{eˣ}} = e^{e^{eˣ}}` (R-exp-1198);
+  - `∫ log(cosh²x)·sinh x = cosh x·log(cosh²x) − 2 cosh x` (R-log-423).
 
-  SymPy's master branch has fixed the cause (`notes/paper-notes.md`).
+  On SymPy master at `be1150c` (checked 2026-11-10; it contains the fix `5418d73`), the first two
+  are answered correctly, but R-log-423 is still called non-elementary (`notes/paper-notes.md`).
 - **Not claimed:**
   - speed (see the known limits above);
   - negative certificates: a `notElementary` from the reference algorithm is proved by theorem,
@@ -281,9 +285,10 @@ tower's generators, with one radical `yⁿ = a`, plus a checked rational paramet
 
 What is proved for each, in every realization stated in the user's variables (`x`, `y`, and `θ₀`):
 - every answer is about the source integrand (`rischG0_sound`, `rischSub_sound`);
-- realizations exist on regular towers (`exists_origRealization`, `exists_subRealization`);
-- the answer is never `unknown` on log towers (`rischG0_correct_logTower`,
-  `rischSub_correct_logTower`).
+- realizations exist on regular towers, when the input passes both checks (parametrization and
+  source) (`exists_origRealization`, `exists_subRealization`);
+- under the same conditions, the answer is never `unknown` on log towers
+  (`rischG0_correct_logTower`, `rischSub_correct_logTower`).
 
 The limits:
 - **Refusals claim nothing.** They are `noCertificate`, `certificateRejected` and
@@ -328,6 +333,27 @@ The limits:
   rules for one quadratic radical, with the radicand `s²·P`, `s` a positive rational, and the
   numerical cross-check at 12 points. Radicands with a denominator or a non-constant square
   factor are refused, because their branch is ambiguous.
+
+**Tower construction from expressions, stages S1–S5 (ADR 0008; in `v1.1`).**
+`Risch.Build.integrateExpr` takes an exp/log expression in `x` and builds the tower that `risch`
+needs. An untrusted builder proposes a certificate. A verified checker then recomputes from the
+expression either a regular tower with a value for every subterm, or a checked report saying why
+no tower is built. On a tower, it runs `risch`.
+- **The model:** meaning comes from exp/log structures, not from the derivative alone, so a
+  rewrite such as `log(2x) ↦ log x` is rejected (`logTwo_not_forced`: the axioms do not force
+  `log(2x) = log x`).
+- **What is proved:**
+  - a checked certificate gives a regular tower and, in every exp/log structure where the
+    expression is defined, an embedding sending each value to its subterm (`repOf_sound`);
+  - checked reports are sound (`report_undefined`, `report_sound`);
+  - `integrateExpr` never answers `failed` (`integrateExpr_ne_failed`).
+- **Not yet proved:**
+  - **S6:** an end-to-end theorem that `integrateExpr`'s `ran` answers are about the input
+    expression;
+  - a parser;
+  - a corpus built from expressions.
+- **Speed:** the builder is slow on some inputs (for example 198 s on `R-log-457`). This is
+  recorded as a known issue.
 
 **Phase 2 headline: `∫ exp(−x²) dx` is not elementary**
 (`gaussian_not_elementary_algebraicClosure`, H6c,
@@ -438,7 +464,7 @@ Not claimed:
   Thm 2.4.1(i)): needs residues at algebraic points; with task 12 (T16).
   So "splits over `ℚ`" is proved equivalent to the integrator's answer, not
   yet to "all residues are rational".
-- No running-time bounds: see the known limits below.
+- No running-time bounds: see "Known limits: running time" above.
 
 ### What the statements depend on (trust)
 
