@@ -30,7 +30,9 @@ as amended 2026-11-09), `qlog_log_descent` (signed off 2026-11-09, text of
 restated on option 2 (Appendix I, signed off 2026-11-10), and K1-B2's stage statements B2-R1–R3,
 B2-C and B2-D (Appendix J, signed off 2026-11-10; four unused hypotheses dropped, signed off
 2026-11-10: K1-B1's `hreg`, B2-R3's `hnc`, B2-D's `hs`, `qlog_ippNextX`'s `[ToRat K] [FastResultant K]`), each proved by the repository lemma of the same name in `Risch/QLog/`,
-with the same comparisons.
+with the same comparisons. `CC_9_3_1` (CC-1 (log, exp) without `hγc`, CC-B, CC, and `below`'s body;
+signed off 2026-11-10) is at the end, in its own namespace (the file's `variable {C L …}` would
+shadow `Polynomial.C`), proved by `Risch/Structure/CC/`.
 -/
 
 universe u
@@ -950,3 +952,102 @@ example : type_of% @risch_cited_undecided = type_of% @_root_.Risch.Exp.risch_cit
 #same_binders risch_cited_undecided _root_.Risch.Exp.risch_cited_undecided
 
 end Risch.Test.Adr7Statements
+
+/-! ## CC_9_3_1 (signed off 2026-11-10; CC-1's `hγc` dropped, signed off 2026-11-10)
+
+Texts of `~/scratch/cc931/Statements.lean` as signed off (branch `cc931-spike`), each proved by the
+library lemma of the same name in `Risch/Structure/CC/`. `below` (a signed-off abbreviation) is
+checked by `rfl` against its signed-off body. -/
+
+namespace Risch.Test.Adr7StatementsCC
+
+section CC931
+
+open Polynomial
+open Risch.CC (below)
+
+universe v
+
+section Step
+
+variable {K : Type*} [Field K] [Differential K] [CharZero K]
+
+-- CC-1 (log): text of the signed-off draft, `hγc` dropped
+theorem cc_step_log {a : K} (hnc : ModelNoNewConstants (C a)) {s : ℕ} (γ : Fin s → K)
+    (hγ : LinearIndependent ℚ γ) (U : Fin s → RatFunc K)
+    (hU : ∀ k, U k ≠ 0) (v : RatFunc K)
+    (h : monomialDerivation (algebraMap K[X] (RatFunc K) (C a)) v =
+      ∑ k, algebraMap K (RatFunc K) (γ k) *
+        (monomialDerivation (algebraMap K[X] (RatFunc K) (C a)) (U k) / U k)) :
+    ∃ (lam : Fin s → K) (c₁ v₀ : K),
+      (∀ k, lam k ≠ 0 ∧ U k = algebraMap K (RatFunc K) (lam k)) ∧ c₁′ = 0 ∧
+      v = algebraMap K (RatFunc K) c₁ * RatFunc.X + algebraMap K (RatFunc K) v₀ ∧
+      v₀′ + c₁ * a = ∑ k, γ k * Differential.logDeriv (lam k) :=
+  (_root_.Risch.CC.cc_step_log hnc γ hγ U hU v h)
+
+example : type_of% @cc_step_log.{u} = type_of% @_root_.Risch.CC.cc_step_log.{u} := rfl
+#same_binders cc_step_log _root_.Risch.CC.cc_step_log
+
+-- CC-1 (exp): text of the signed-off draft, `hγc` dropped
+theorem cc_step_exp {β : K} (hnc : ModelNoNewConstants (C β * X)) {s : ℕ} (γ : Fin s → K)
+    (hγ : LinearIndependent ℚ γ) (U : Fin s → RatFunc K)
+    (hU : ∀ k, U k ≠ 0) (v : RatFunc K)
+    (h : monomialDerivation (algebraMap K[X] (RatFunc K) (C β * X)) v =
+      ∑ k, algebraMap K (RatFunc K) (γ k) *
+        (monomialDerivation (algebraMap K[X] (RatFunc K) (C β * X)) (U k) / U k)) :
+    ∃ (lam : Fin s → K) (m : Fin s → ℤ) (v₀ : K),
+      (∀ k, lam k ≠ 0 ∧ U k = algebraMap K (RatFunc K) (lam k) * RatFunc.X ^ m k) ∧
+      v = algebraMap K (RatFunc K) v₀ ∧
+      v₀′ = ∑ k, γ k * Differential.logDeriv (lam k) + (∑ k, γ k * (m k : K)) * β :=
+  (_root_.Risch.CC.cc_step_exp hnc γ hγ U hU v h)
+
+example : type_of% @cc_step_exp.{u} = type_of% @_root_.Risch.CC.cc_step_exp.{u} := rfl
+#same_binders cc_step_exp _root_.Risch.CC.cc_step_exp
+
+end Step
+
+-- CC-B: text of the signed-off draft
+theorem cc_base {F : Type*} [Field F] [CharZero F] {s : ℕ} (γ : Fin s → F)
+    (hγ : LinearIndependent ℚ γ) (U : Fin s → RatFunc F) (hU : ∀ k, U k ≠ 0) (v : RatFunc F)
+    (h : letI : Differential F := ⟨0⟩
+      monomialDerivation (algebraMap F[X] (RatFunc F) (Polynomial.C 1)) v =
+        ∑ k, algebraMap F (RatFunc F) (γ k) *
+          (monomialDerivation (algebraMap F[X] (RatFunc F) (Polynomial.C 1)) (U k) / U k)) :
+    (∀ k, ∃ c : F, c ≠ 0 ∧ U k = algebraMap F (RatFunc F) c) ∧
+      ∃ c : F, v = algebraMap F (RatFunc F) c :=
+  (_root_.Risch.CC.cc_base γ hγ U hU v h)
+
+example : type_of% @cc_base.{u} = type_of% @_root_.Risch.CC.cc_base.{u} := rfl
+#same_binders cc_base _root_.Risch.CC.cc_base
+
+-- CC's `below` (library: `Risch.CC.below`): its signed-off body
+example {C L : Type*} [Field C] [Field L] [Algebra C L] {n : ℕ} (x : L) (θ : Fin n → L)
+    (i : Fin n) : below (C := C) x θ i = IntermediateField.adjoin C (insert x (θ '' {j | j < i})) :=
+  rfl
+
+-- CC: text of the signed-off draft
+theorem cc_tower {C L : Type*} [Field C] [CharZero C] [Field L] [Differential L] [Algebra C L]
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range)
+    {n : ℕ} (x : L) (hx : x′ = 1) (hxtr : Transcendental C x)
+    (θ a : Fin n → L) (exp : Fin n → Bool)
+    (ha : ∀ i, a i ∈ below (C := C) x θ i)
+    (hstep : ∀ i, if exp i then θ i ≠ 0 ∧ (θ i)′ = (a i)′ * θ i
+      else a i ≠ 0 ∧ (θ i)′ = Differential.logDeriv (a i))
+    (htr : ∀ i, Transcendental (below (C := C) x θ i) (θ i))
+    (hgen : IntermediateField.adjoin C (insert x (Set.range θ)) = ⊤)
+    {s : ℕ} (γ : Fin s → C) (hγ : LinearIndependent ℚ γ) (U : Fin s → L) (hU : ∀ k, U k ≠ 0)
+    (v : L) (hv : v′ = ∑ k, algebraMap C L (γ k) * Differential.logDeriv (U k)) :
+    ∃ (r : Fin s → Fin n → ℚ) (c : C),
+      (∀ k, Differential.logDeriv (U k) =
+        ∑ i, ((r k i : ℚ) : L) * (if exp i then (a i)′ else Differential.logDeriv (a i))) ∧
+      v = ∑ k, algebraMap C L (γ k) *
+          ∑ i, ((r k i : ℚ) : L) * (if exp i then a i else θ i) + algebraMap C L c :=
+  (_root_.Risch.CC.cc_tower hconst hC x hx hxtr θ a exp ha hstep htr hgen γ hγ U hU v hv)
+
+example : type_of% @cc_tower.{u,v} = type_of% @_root_.Risch.CC.cc_tower.{u,v} := rfl
+#same_binders cc_tower _root_.Risch.CC.cc_tower
+
+end CC931
+
+end Risch.Test.Adr7StatementsCC
