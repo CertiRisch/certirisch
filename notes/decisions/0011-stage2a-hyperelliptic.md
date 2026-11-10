@@ -1,6 +1,6 @@
 # ADR 0011: stage 2a, residue-free integrands on hyperelliptic curves `y² = P(x)`
 
-Status: **Signed off as at `1d1c23e` (lead, 2026-11-09).** In the lead's words: "definitions as
+Status: **Signed off as at `1d1c23e` (lead, 2026-11-09). Built: S1–S4 done, H1–H12 proved (build log below).** In the lead's words: "definitions as
 in v1, statements H1–H12 with H7's added hypothesis hc, the checks and refusal reasons, the corpus
 expectations, the stages S1–S4 with their timeboxes and stop triggers, and the recorded
 follow-ups." Next: S1–S4 through `gate_merge.sh`, batching at milestones, each new test's peak
@@ -490,6 +490,71 @@ survive, as expected) and Q8–Q15 (killed by v1's Appendix B, review R2).
   (11 cases); on `sources/rubi-algebraic`: the counts in "Corpus impact" (5 m 50 s).
   `~/venvs/risch/bin/python -I notes/research/adr11-producer-proto.py --selftest`: 0 failures
   (8 cases); on the triage's json: the answers in "Corpus impact", 0 differences from Rubi (20 s).
+
+## Build log (S1–S4, 2026-11-09/10)
+
+**All twelve signed-off statements H1–H12 are proved** (`Risch/Hyp/`), with the axioms `propext`,
+`Classical.choice` and `Quot.sound` only (`#print axioms` on each; `scripts/check_axioms.sh`
+passed, 8,015 declarations). The statement check `Test/HypSignedOff.lean` restates all twelve
+verbatim from Appendix A (12 `example`s; 2.0 s, 3.4 GB). Its negative control: an extra hypothesis
+on H7's library theorem makes it fail. Definitions E1–E7 are Appendix A verbatim
+(`Risch/Hyp/Defs.lean`; `diff` against the draft: only a trailing blank line). Appendix B is
+`Test/HypChecks.lean` (48 guards; 2.4 s, 3.3 GB).
+
+| stage | content | Lean lines (estimate) | trigger |
+|---|---|---|---|
+| S1 | `Defs.lean` (E1–E7), `Checks.lean` (H1, H2, H3, H7, H9), `Test/HypChecks.lean`, `Test/HypSignedOff.lean` | 803 (600–1,500) | — |
+| S2 | `Laurent.lean` (Leibniz, `res f′ = 0`, `res f′/f = ord f`), `Field.lean` (`L = C(x) ⊕ C(x)y`, `liftH`), `Places.lean` (places, residues), `Explicit.lean` (the explicit places; Hensel square roots), `ResInf.lean` (`resInfQ` is the residue at `∞`), `Units.lean` (no zeros or poles ⇒ constant) | 1,549 (2,500–7,000) | **T2 did not fire** (3,500) |
+| S3 | `Liouville.lean` (H5), `Bound.lean` (H6), `Split.lean` (H4) | 811 (1,700–4,900) | — |
+| S4 | `Sound.lean` (H8), `Exists.lean` (H10), `Indep.lean` (H11, H12); front end, producer, corpus | 457 + tests (800–2,500); Python 588 (800–1,500) | **T3: 0 differences** |
+
+Total `Risch/Hyp/`: 3,441 lines, below the estimate's lower end (5,600). The explicit local
+theory (S2) was the risk. It stayed small for three reasons: every place is built by one lift
+(`liftH`); the residue facts are proved once for all places (`Place.res_deriv`,
+`Place.res_logDeriv`); and the per-place work is three parity or order arguments and one series
+identity.
+
+**Deviations from the plan (no statement changed):**
+- **H11 moved from S3 to S4.** Its proof needs a realization (H10). H11 and H12 are proved in a
+  realization over `AlgebraicClosure ℚ`.
+- **The places over `∞` for even `deg P` use the recursion's own series.** `Sq = (1 + e)^{1/2}`
+  is built from `sqrtSeries`'s coefficients (`ResInf.lean`), not chosen by Hensel. That makes the
+  residue `−resInfQ/h₀` (`res_place4'`) a computation, with no uniqueness argument.
+- **The even part (H4) uses `exists_hermite_aux` and `rt_identity`**, as the review asked (R3).
+- **H6's pole and degree arguments both use one identity in `C((t))`** (`combo_order`: the Euler
+  operator `t·d/dt`), applied at `x = α + t` and at `x = t⁻¹`.
+
+**S4: front end, producer, corpus.**
+- **The front end and producer** are `scripts/hyp_frontend.py`. Their self-test is
+  `scripts/test_hyp_frontend.py`: 9 honest inputs, 8 refusals, and two negative controls (a
+  wrong translation rejected by rule 3, a forged `b` rejected by the witness check); 0 failures.
+- **The corpus runner** is `scripts/run_hypcorpus.py --write`. It writes `Test/HypCorpus1–5.lean`,
+  `Test/HypPath.lean`, `corpus/hyp_results.json` and `corpus/HYP_RESULTS.md`.
+- **The corpus** (Rubi's 40 algebraic files, 5,309 parameter-free entries):
+  - **483 answered:** 73 `integral` and 410 `notElementary`, with genus split 418/43/22;
+  - 54 refused at infinity;
+  - 148 producer refusals (a finite residue: 89 with no Hermite part, 59 with a remainder that
+    is not a polynomial);
+  - the rest refused by the front end.
+
+  These are exactly "Corpus impact"'s numbers. **0 differences from Rubi (rule 14, T3).**
+- **Presumed → proved.** The 410 `notElementary` answers are proved where Rubi's special-function
+  answers only presumed them. Each is listed in `corpus/HYP_RESULTS.md` ("Answered entries").
+- **The Lean corpus checks** are 537 guards (the 483 answers and the 54 refusals at infinity),
+  6.8–11.2 s and at most 3.43 GB per file (`/usr/bin/time -v`, under the gate lock). Their
+  negative control: one flipped expectation fails exactly one guard.
+- **Stand-ins (checklist item 6).** `Test/HypPath.lean` re-runs Appendix B's path inputs with the
+  producer's computed certificates instead of the hand-written ones. All 9 give the expected
+  answers (2.1 s, 3.38 GB).
+
+**Lemma map:** rows RISCH-113 to RISCH-116 (Stichtenoth Prop 4.2.7 and Def 4.2.8, pp.166–167;
+Trager pp.54–55 with p.49).
+
+**README:** the section "Stage 2a: residue-free integrands on `y² = P` (ADR 0011)".
+
+**Merges:**
+- **S1–S2:** through `gate_merge.sh` at `bdcc148` (record `e15d52c`; passed in 13 m 43 s).
+- **S3–S4:** this branch's next gate.
 
 ## Appendix A: the Lean draft (`~/scratch/adr11/v2/Draft.lean`, verbatim)
 
