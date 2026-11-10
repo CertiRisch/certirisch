@@ -1524,8 +1524,9 @@ stage plan with a timebox follows the merge.
 
 **Status:** **provenance part signed off (lead, 2026-11-08):** `IsQLogForm`, `PLDQ.QLog`, L1–L7,
 S1–S6 and the all-sites corollary `runUW_qlog`. **B1–B3 and the headline wait**: they are to be
-restated on top of a complete, proved rational-root finder (the lead's leaning: option 2 below;
-proposal to follow). K2 (the specialDenom spike) starts on the signed-off part; K0d (half a day,
+restated on top of a complete, proved rational-root finder (option 2, merged as `2326a1a`);
+**restated and proposed for sign-off 2026-11-09** ("B1–B3 and the headline restated on option 2",
+below; Appendix I). K2 (the specialDenom spike) starts on the signed-off part; K0d (half a day,
 scratch) tests whether the headline fails on the current library through towers with large
 residues in `η` or `α`.
 
@@ -2040,6 +2041,109 @@ coefficient hypothesis is needed one level down.
 - `python3 scripts/check_imports.py`: passed (255 files).
 
 **Next:** B1–B3 and the headline, which wait on the complete rational-root finder (status above).
+
+### B1–B3 and the headline restated on option 2 (proposed for sign-off, 2026-11-09)
+
+**Status:** **proposed, for sign-off.** Restated at the lead's request, on `main` at `8eacc14`.
+On that commit `fastRationalRoots` is complete (option 2, merged as `2326a1a`:
+`mem_fastRationalRoots_of_eval_eq_zero`, O2-C), and K1's provenance part is proved. The Lean
+text is in Appendix I (`~/scratch/k1b/Draft.lean`, verbatim). It is scratch only, with no
+library change.
+
+The ids are Appendix H's. In the lead's wording:
+- K1-B1 is "the found-root-fails-check branch is unreachable";
+- K1-B2 is "certificates one level down have no root sums";
+- K1-B3 is "B1 decides every question of ℚ-log form".
+
+| id | Lean name | change from Appendix H | uses |
+|---|---|---|---|
+| B0 | `restQ_sqfreeQ_of_rational_roots` | **new**: if every root of `R` over `ℚ̄` is rational, `restQ (sqfreeQ R)` is constant | **O2-C**, `mem_`/`nodup_fastRationalRoots` |
+| B1 | `b1Core_ne_undecided` | text unchanged | neither (see below) |
+| B2 | `integrateWith_qlog` | **generalized**: any correct family `orc` that decides the ℚ-log-form questions (`η = Db`) below level `j`, instead of `b1Below j` plus a hypothesis on `b1At` | **O2-C via B0**; S (`runUW_qlog`), `ev0_qlog`, `qlog_log_descent` |
+| B3 | `b1At_qlog` | text unchanged; **proof given** from B1, B2 (with `orc = b1Below j`) and `qlog_deriv` | through B1, B2 |
+| — | `b1Below_correct` | new helper, **proved** (as in `b1Fam_correct`'s proof) | — |
+| — | `isRegularTower_prefix` | text unchanged | — |
+| H | `risch_ne_unknown` | text and proof unchanged | S, B3, H3 (`risch_ne_internal`) |
+
+What is left to prove is B0, B1, B2 and the prefix helper. B3 and H are proved from them, and
+the file checks with exactly those four `sorry`s.
+
+**How each uses option 2's completeness and the K-stage results.**
+- **B0** is the one place O2-C enters. `sqfreeQ R` is squarefree and nonzero, and by
+  hypothesis all its roots are rational. O2-C puts every one of them in
+  `fastRationalRoots (sqfreeQ R)`, and the list has no duplicates. So `linQ` of the list has
+  the same degree as `sqfreeQ R` and divides it, and `restQ` is the constant quotient. Every
+  log part emits a root sum exactly when this `restQ` (or `logPartX`'s identical
+  `divR Rq lin`) is non-constant. That covers `logPartX`, `logPartB`, `logPartF` and
+  `logPartT`, on all three run paths: `runX` on log towers, P11a's `runUcoreWith`, and P11b's
+  `stepLogW`/`stepExpR`. With the old body, B0 was false: `(z − 1)(z − 1 − P)`, Appendix H's
+  `GapCheck`.
+- **B1** uses neither. When `b1Target` returns `(m, N, u)`, the two root-free certificates give
+  `N·(α − m·η) = Du/u` with `u ≠ 0`. When `nthRootC` returns `z`, then `z^N = u`. So
+  `z ≠ 0` and `α = m·η + Dz/z`, and the final check passes. B1 is independent of option 2
+  because it assumes root-free certificates. `hreg` may turn out unused; if so, the proof will
+  drop it, which only strengthens the statement.
+- **B2** uses both. The planned proof has two parts:
+  - *Decided.* `α = Dc + Σ qᵢ·Dhᵢ/hᵢ` has an elementary integral, so `runUW orc T α ≠ .no`
+    (`runUW_no`). It is not `.undecided qs`: every cited question has ℚ-log form
+    (**`runUW_qlog`, K1-S**), so `hdec` decides it, contradicting `runUW_cited`. It is not an
+    internal error (`runUW_total`). So it answers `.int`, and `runUW_int_check` passes the
+    certificate.
+  - *Root-free,* by induction along `runUW`'s recursion.
+    - At each level, the residues of the Hermite simple part of a ℚ-log-form element are
+      rational: each is `Σ qᵢ·ord(hᵢ)` at the place, and `Dc` contributes no residue at a
+      normal place. That needs a new lemma built on `Risch/Monomial/ResidueCriterion.lean`
+      (`eval_monoRTResultant`, `exists_const_residue`). So `Rq`'s roots are rational, and
+      **B0** removes the root sum.
+    - What the level passes `down` is again of ℚ-log form, one level down. At a log level it is
+      `a₀` after the IPP loop: the IPP subtracts `D(·)` and `c·Du/u` with `c ∈ ℚ`, and
+      **`qlog_log_descent`** descends the result. At an exp level it is the coefficient of `t⁰`
+      (**`ev0_qlog`** and the value at `t = ∞`, as in K3).
+    - Closure of ℚ-log form under subtracting `Dv₀` and rational log terms is a short local
+      lemma.
+
+  These stage statements (the residue lemma, the descent of `down`'s argument per path, the
+  closure lemma) will be proposed for sign-off before B2's proof starts, as P4's were.
+- **B3** is proved in the draft, by strong induction on `j`. `b1Below j` is correct
+  (`b1Below_correct`) and decides ℚ-log-form questions below `j` (the induction hypothesis).
+  So B2 gives root-free certificates for `η = Db` (ℚ-log form by `qlog_deriv`) and for `α`, and
+  B1 finishes.
+- **H** is Appendix H's proof, unchanged. `internalError` and `notYetImplemented` are excluded
+  by H3. A cited `unknown` gives a question `q` that `combFam` and `b1At` leave undecided
+  (`risch_cited_undecided`). `q.α` has ℚ-log form (**`runUW_qlog`** with `orc = combFam`), and
+  B3 contradicts that.
+
+**Risk in B2:** `readMonic`/`logPartX` read the monic resultant's coefficients with
+`ToRat.toRat?`. They are rational, since the roots are, but B2 needs `toRat?` to succeed on
+every rational constant of `Lvl n`. That has not been checked yet.
+
+**A finding (not a gap in the statements).** B3 says `b1At 1 T1 1 α_P = yes 0`, but evaluating
+it overflows the stack (exit 134, 7.6 s, 12.9 GB peak, `~/scratch/k1b/G5.lean`;
+`combFam` likewise, `G6.lean`). `b1Target` builds `u = (t − 1)·(t − 2)^(1 + P)` by
+`logProd`, a power with an 842-digit exponent. Before option 2 the same input answered
+`undecided` at once. So on residues like `1 + P`, B1 cannot evaluate in practice where it used
+to answer `undecided` at once. The headline concerns `risch`'s value, and is unaffected. A
+remedy, such as keeping `u` as a product of powers and taking `N`-th roots factor by factor,
+would change B1's definition and is not proposed here.
+
+**Checks run** (in `~/scratch/wt-k1b`, `origin/main` `8eacc14`, library built):
+- `lake env lean ~/scratch/k1b/Draft.lean`: no errors; `sorry` warnings exactly on B0, B1, B2
+  and `isRegularTower_prefix`. 4.7 s, 3.3 GB peak.
+- `GapCheck`, flipped by option 2:
+  - `fastRationalRoots` finds both residues `1` and `1 + P`, and `restQ` is constant;
+  - `integrateWith (b1Below 1) T1 α_P` is root-free (it had one root sum);
+  - with residues `1` and `7`, `b1At` and `combFam` answer `yes 0`.
+- Controls for the hypotheses:
+  - B0 needs rational roots: `z² − 2` leaves `restQ` of degree 2.
+  - B2 needs ℚ-log form: `1/(x² − 2)` gets a root sum.
+  - B3 needs ℚ-log form: `b1At 0 base 1 (1/(x² + 1))` is `undecided`.
+- Negative control (rule 9): `~/scratch/k1b/NegCtl.lean`, the draft with all 7 guards flipped.
+  All 7 fail, at its lines 143, 146, 151, 152, 153, 155 and 157.
+- Text comparison (whitespace-normalized) with Appendix H: B1, B3, the helper and H (with its
+  proof) are identical; B2 differs, as intended.
+
+**Next:** stop for the lead's sign-off. After it, the B2 stage statements, then the proofs (B0,
+B1 and the helper first, since they are independent of B2).
 
 ### Reach of each site (K0b, K0c), and unreachability
 
@@ -4308,6 +4412,170 @@ def roots {j : ℕ} {T : Tower j} {f : Lvl j} : IntOut T f → Option ℕ
 #guard roots (integrateWith (b1Below 1) T1 (α P)) == some 1
 #guard ans (b1At 1 T1 1 (α P)) == "undecided"
 #guard ans (combFam T1 1 (α P)) == "undecided"
+
+end Risch.Conj.GapCheck
+```
+
+## Appendix I: K1-B and K1-H restated on option 2 (`~/scratch/k1b/Draft.lean`, verbatim)
+
+```lean
+import Risch
+
+/-!
+# K1-B and K1-H restated on option 2 (ADR 0007 open conjecture; for sign-off; `sorry` = to prove)
+
+Restated on the library at `origin/main` 8eacc14, where `fastRationalRoots` is complete
+(option 2, merged as 2326a1a: `mem_fastRationalRoots_of_eval_eq_zero`, O2-C) and K1's
+provenance part is proved (`Risch/QLog/*`: L1–L7, S1–S6, `runUW_qlog`, the descent lemmas).
+
+Changes from Appendix H (`~/scratch/k1/Draft.lean`):
+* **K1-B0 (new):** the bridge from O2-C to "no root sum": a squarefree part whose roots are all
+  rational leaves a constant `restQ`. Every log part (`logPartX/B/F/T`) emits a root sum exactly
+  when `restQ` of its `Rq` is non-constant.
+* **K1-B2 (generalized):** over any correct oracle family that decides the ℚ-log-form questions
+  below level `j`, instead of `b1Below j` with a hypothesis about `b1At`. Reason: the run's own
+  recursion (`down`) calls `runUW orc` on prefixes with the *same* `orc`, so B2's induction needs
+  this form anyway; `b1Below j` is the instance B3 uses.
+* **K1-B1, K1-B3, the helper and K1-H:** Appendix H's texts, unchanged. K1-B3's proof from
+  B1, B2 and K1-D1's sanity lemma is now given (no `sorry` there), as K1-H's already was.
+-/
+
+namespace Risch.Conj
+
+open Risch Risch.Run Risch.Exp Risch.P11b Risch.B1 Risch.QLog
+open CompPoly (CPolynomial)
+open scoped Differential
+
+/-! ## K1-B0: the bridge from option 2's completeness -/
+
+/-- **K1-B0. A squarefree part with only rational roots leaves no rest.** If every root of `R`
+over `ℚ̄` is rational, then `restQ (sqfreeQ R)` is constant, so the log parts emit no root sum.
+Uses O2-C (`mem_fastRationalRoots_of_eval_eq_zero`: every rational root is found) with
+`nodup_fastRationalRoots` and `mem_fastRationalRoots`. False for the old body
+(`GapCheck`: `R = (z − 1)(z − 1 − P)`). -/
+theorem restQ_sqfreeQ_of_rational_roots (R : Poly ℚ) (hR : CPolynomial.toPoly R ≠ 0)
+    (hrat : ∀ c ∈ ((CPolynomial.toPoly R).map (algebraMap ℚ (AlgebraicClosure ℚ))).roots,
+      ∃ q : ℚ, algebraMap ℚ (AlgebraicClosure ℚ) q = c) :
+    (restQ (sqfreeQ R)).natDegree = 0 := by
+  sorry
+
+/-! ## K1-B: B1 decides ℚ-log-form questions -/
+
+/-- **K1-B1. `b1Core` decides on root-sum-free certificates** (both "undecided" exits for
+root-free data are excluded: `no` when no root is found (D3), and the final check of a found
+root always passes, since `z^N = u` and `N·(α − m·η) = Du/u`). -/
+theorem b1Core_ne_undecided {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)
+    (cη : TowerIntegralCert T η) (hcη : checkTowerIntegral T η cη = true) (hrη : cη.roots = [])
+    (iα : IntOut T α)
+    (hα : iα = .no ∨ ∃ cα, iα = .int cα ∧ checkTowerIntegral T α cα = true ∧ cα.roots = []) :
+    b1Core T η α (.int cη) iα ≠ .undecided := by
+  sorry
+
+/-- **K1-B2. Integration of a ℚ-log-form element is decided and root-sum-free**, for any correct
+oracle family that decides every ℚ-log-form question (`η = Db`) below level `j`.
+Uses O2-C through K1-B0 (each log part's residues are rational, so it emits no root sum), and
+K1's provenance part: `runUW_qlog` (the run's own questions have ℚ-log form, so `hdec` decides
+them and `runUW_cited` excludes `undecided`), and the descent lemmas (`ev0_qlog`,
+`qlog_log_descent`: what the run passes `down` is again of ℚ-log form, one level down). -/
+theorem integrateWith_qlog (orc : ElemOracleFam) (hc : OracleCorrectAll orc) {j : ℕ}
+    (T : Tower j) (hreg : IsRegularTower T)
+    (hdec : ∀ i < j, ∀ (T' : Tower i), IsRegularTower T' → ∀ (b α' : Lvl i),
+      (letI : Differential (Lvl i) := ⟨T'.D⟩; IsQLogForm α') → orc T' (T'.D b) α' ≠ .undecided)
+    (α : Lvl j) (hα : letI : Differential (Lvl j) := ⟨T.D⟩; IsQLogForm α) :
+    ∃ c, integrateWith orc T α = .int c ∧ c.roots = [] := by
+  sorry
+
+/-- `b1Below j` is correct (as in `b1Fam_correct`'s proof). -/
+theorem b1Below_correct (j : ℕ) : OracleCorrectAll (b1Below j) := by
+  intro i T' hreg' η' α' hη'
+  dsimp only
+  by_cases hij : i < j
+  · rw [show b1Below j T' η' α' = b1At i T' η' α' from if_pos hij]
+    exact b1Fam_correct T' hreg' η' α' hη'
+  · rw [show b1Below j T' η' α' = .undecided from if_neg hij]
+    trivial
+
+/-- **K1-B3. B1 decides every question with `η = Db` and `α` of ℚ-log form** (strong induction
+on `j`, from K1-B1 and K1-B2 with `orc = b1Below j`). -/
+theorem b1At_qlog {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (b α : Lvl j)
+    (hα : letI : Differential (Lvl j) := ⟨T.D⟩; IsQLogForm α) :
+    b1At j T (T.D b) α ≠ .undecided := by
+  induction j using Nat.strong_induction_on with
+  | _ j IH =>
+  have hdec : ∀ i < j, ∀ (T' : Tower i), IsRegularTower T' → ∀ (b' α' : Lvl i),
+      (letI : Differential (Lvl i) := ⟨T'.D⟩; IsQLogForm α') →
+        b1Below j T' (T'.D b') α' ≠ .undecided := by
+    intro i hi T' hreg' b' α' hα'
+    rw [show b1Below j T' (T'.D b') α' = b1At i T' (T'.D b') α' from if_pos hi]
+    exact IH i hi T' hreg' b' α' hα'
+  rw [b1At_eq]
+  split_ifs with h0
+  · exact fun h => by cases h
+  obtain ⟨cη, hiη, hrη⟩ := integrateWith_qlog (b1Below j) (b1Below_correct j) T hreg hdec
+    (T.D b) (by letI : Differential (Lvl j) := ⟨T.D⟩; exact qlog_deriv b)
+  obtain ⟨cα, hiα, hrα⟩ := integrateWith_qlog (b1Below j) (b1Below_correct j) T hreg hdec α hα
+  rw [hiη, hiα]
+  exact b1Core_ne_undecided T hreg (T.D b) α cη (integrateWith_int hiη) hrη (.int cα)
+    (Or.inr ⟨cα, rfl, integrateWith_int hiα, hrα⟩)
+
+/-- Helper: a prefix of a regular tower is regular (by `IsRegularTower.of_snoc`). -/
+theorem isRegularTower_prefix {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (j : ℕ)
+    (hj : j ≤ n) : IsRegularTower (T.prefix j hj) := by
+  sorry
+
+/-! ## K1-H: the headline -/
+
+/-- **K1-H. `risch` never answers `unknown`**, on every tower. `internalError` and
+`notYetImplemented` (every failed-certificate, empty-citation, failed-tower-check and run-failure
+path of `rischW`/`rischB`) are excluded by H3 (`risch_ne_internal`, proved); a cited `unknown`
+by the bridge, H-B9 and K1-S/K1-B3. -/
+theorem risch_ne_unknown {n : ℕ} (T : Tower n) (f : Lvl n) (r : UnknownReason T) :
+    risch T f ≠ .unknown r := by
+  intro h
+  cases r with
+  | internalError => exact (risch_ne_internal T f).2 h
+  | notYetImplemented => exact (risch_ne_internal T f).1 h
+  | parametricLogDeriv qs hne =>
+    obtain ⟨hreg, hrun⟩ := Exp.risch_unknown_runUW h
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil qs hne
+    have hb := (Exp.risch_cited_undecided T f qs hne h q hq).2
+    exact b1At_qlog _ (isRegularTower_prefix T hreg q.j (by have := q.hj; omega)) q.b q.α
+      (runUW_qlog combFam T hreg f qs hrun q hq) hb
+
+end Risch.Conj
+
+/-! ## Checks: the gap closed by option 2 (machine-checked; Appendix H's `GapCheck`, flipped) -/
+
+namespace Risch.Conj.GapCheck
+
+open Risch Risch.Exp Risch.Run Risch.P11b Risch.B1 CompPoly.CPolynomial
+
+def P : ℤ := ((List.range 2000).filter Nat.Prime).foldl (fun a p => a * (p : ℤ)) 1
+def T1 : Tower 1 := Tower.base.snoc (.exp (Lvl.x 0))
+def t : Lvl 1 := Lvl.t 0
+def α (g : ℤ) : Lvl 1 := t / (t - 1) + ((1 + g : ℤ) : Lvl 1) * t / (t - 2)
+
+def ans {j : ℕ} : ExpLogDerivAns (Lvl j) → String
+  | .yes m _ => s!"yes {m}" | .no => "no" | .undecided => "undecided"
+def roots {j : ℕ} {T : Tower j} {f : Lvl j} : IntOut T f → Option ℕ
+  | .int c => some c.roots.length | _ => none
+
+-- K1-B0's instance: both residues found, `restQ` constant
+#guard Poly.fastRationalRoots ((X - C 1) * (X - C ((1 + P : ℤ) : ℚ))) == [1, ((1 + P : ℤ) : ℚ)]
+#guard (Run.restQ (Run.sqfreeQ ((X - C 1) * (X - C ((1 + P : ℤ) : ℚ))))).natDegree == 0
+-- K1-B0 needs its hypothesis: an irrational residue pair leaves a non-constant rest
+#guard (Run.restQ (Run.sqfreeQ (X ^ 2 - C 2 : Poly ℚ))).natDegree == 2
+-- K1-B2's instance (`j = 1`, `α_P`): the certificate is root-free now (it had a root sum before
+-- option 2). K1-B3's instance `b1At 1 T1 1 (α P)` is `yes 0` by K1-B3, but not evaluable: B1
+-- builds `u = (t − 1)·(t − 2)^(1 + P)` (`logProd`), and the evaluation overflows the stack
+-- (`~/scratch/k1b/G5.lean`, `G6.lean`). The same question with residues 1 and 7 instead:
+#guard roots (integrateWith (b1Below 1) T1 (α P)) == some 0
+#guard ans (b1At 1 T1 1 (α 6)) == "yes 0"
+#guard ans (combFam T1 1 (α 6)) == "yes 0"
+-- control: K1-B3 needs ℚ-log form: `1/(x² + 1)` (residues ±i/2) stays undecided
+#guard ans (b1At 0 Tower.base 1 (1 / (Lvl.x 0 ^ 2 + 1))) == "undecided"
+-- control: K1-B2 needs ℚ-log form: `1/(x² − 2)` (residues ±1/(2√2)) still gets a root sum
+#guard roots (integrateWith (b1Below 0) Tower.base (1 / (Lvl.x 0 ^ 2 - 2))) == some 1
 
 end Risch.Conj.GapCheck
 ```
