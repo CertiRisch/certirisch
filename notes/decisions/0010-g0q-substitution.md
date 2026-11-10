@@ -168,14 +168,28 @@ in well inside its timebox (2, 3, 2, 2 and 2 days) and its line estimate.
   corollary, as ADR 0012 draft v2 does (its E9, "Follow-ups" F1). Not yet checked: which of this
   ADR's inputs reach such a field. Changing a signed-off meaning needs the lead's sign-off.
 
-## Amendment F3: `integral` states the certificate's identity (draft v1, 2026-11-10, for the lead's review)
+## Amendment F3: `integral` states the certificate's identity (draft v2, 2026-11-10, for the lead's review)
 
-Status: **draft v1, for the lead's review. Not signed off; no library change.** The draft's
+Status: **draft v2, for the lead's review (the review starts once ADR 0014's quantifier
+question is settled). Not signed off; no library change.** The draft's
 statements are **proved** there (no `sorry`; `#print axioms`: `propext`, `Classical.choice`,
 `Quot.sound` only), against the library as it is, so the amendment's build is mostly moving them in. It answers this
 ADR's follow-up F3 (recorded at `8fa8e7e`, on `main` since `88eb056`), which covers ADR 0009 as
-well (ADR 0009 points here). Lean text: Appendix F3-A below (`~/scratch/f3/Draft.lean`, verbatim).
+well (ADR 0009 points here), and, by the lead's answer (c), ADR 0011's follow-up F1 (ADR 0011
+points here). Lean text: Appendix F3-A below (`~/scratch/f3/Draft.lean`, verbatim).
 Everything marked *our reading* is this session's interpretation.
+
+**The lead's answers to v1's questions (2026-11-10):** (a) one amendment for ADRs 0009 and 0010;
+(b) D6/E6 changed in place, with `HasElementaryIntegral` kept as the corollaries G3′/J3s′; (c)
+ADR 0011's F1 folded in: E7's `integral` states its antiderivative, H8's meaning strengthened,
+`HasElementaryIntegral` as a corollary (H8′). Draft v2 does all three.
+
+**Pending: the quantifier question.** ADR 0014's re-review is considering whether these meanings
+should use two quantifiers (a realization exists, and the identity holds in every one); the lead
+will pass on the recommendation. *Our reading*: existence is already a separate signed-off
+statement in each ADR (ADR 0009's G5 `exists_origRealization`, ADR 0010's J5
+`exists_subRealization`, ADR 0011's H10 `exists_hypRealization`), so either shape is a small
+change to this draft; it is not made until the recommendation comes.
 
 ### Why
 
@@ -188,6 +202,8 @@ Everything marked *our reading* is this session's interpretation.
   H-1, the same vacuity at height 0).
 - Which of this ADR's inputs reach such a field was not checked (F3). The amendment makes the
   question moot: the new meaning is not vacuous on any input.
+- ADR 0011's E7 is not vacuous (stage 2a has `notElementary` answers on the same curves), but it
+  does not read its certificate; ADR 0013's F5 now does (its G9), and F1 asks for the same here.
 
 ### The change
 
@@ -198,6 +214,10 @@ Everything marked *our reading* is this session's interpretation.
 | E6 (ADR 0010, amended) | `SubResult.Holds` | the same, with `SubRealization` |
 | G3, J3s | `rischG0_sound`, `rischSub_sound` | **text unchanged**; they now state the identity |
 | G3′, J3s′ (new) | `rischG0_hasElementaryIntegral`, `rischSub_hasElementaryIntegral` | the corollary: an `integral` answer gives `HasElementaryIntegral L (R.srcVal f)` (v1's meaning) |
+| A2 (new; ADR 0011) | `LinWit.solVal` | a linear-system witness's solution `b` (`0` for an inconsistency vector) |
+| E7 (ADR 0011, amended) | `HypResult.Holds` | `.integral c ..` ⇒ `R.srcVal = R.ev inp.A + ((R.ev c.h + R.ev c.lin.solVal)·R.y)′`; the other clauses unchanged |
+| H8 | `rischHyp_sound` | **text unchanged**; it now states the identity |
+| H8′ (new) | `rischHyp_hasElementaryIntegral` | the corollary (through H4 for the even part) |
 
 - **Only the `integral` clause changes.** `notElementary`, `invalidTower`, `unknown` and refusals
   keep their meanings; no definition the runs compute (D1–D5, D7; E1–E4) changes.
@@ -206,6 +226,12 @@ Everything marked *our reading* is this session's interpretation.
   Read through `ρ` with `L`'s derivation (`d/dx = (1/X′)·d/dt`), this is
   `srcVal f = (ρ v)′ + Σ cᵢ·logDeriv(ρ uᵢ) + Σ α·logDeriv(S(α))`: the antiderivative the user
   sees, in `x` and `y`.
+- **ADR 0011.** H8's proof already derives `ev B·y = ((ev h + ev b)·y)′`; the amended E7 states
+  it on the source (with `srcVal_eq`). `A` is left as it is: its elementary integral comes from H4,
+  not from the certificate, so H8′ uses H4.
+- **ADR 0013** reads stage 2a's meaning through `HypBResult.Holds (.stage2a r) = r.Holds R`, so its
+  G3 inherits the stronger meaning with no text change; its proofs use `rischHyp_sound` by name and
+  its own `stage2a_integral_sound`, so *our reading* is that they need only re-elaboration.
 - **In the draft** the amended meanings are `HoldsF3` beside the library's `Holds`, so it compiles;
   the amendment replaces the bodies.
 
@@ -222,6 +248,9 @@ Everything marked *our reading* is this session's interpretation.
   and `C`'s roots are constants: `R.const`, `derivation_ratCast`);
   `hasElementaryIntegral_of_liouville` (through ADR 0011's `HasLF`). About 40 lines shared
   (`hasLF_certVal`).
+- **H8, H8′.** H8's `integral` case: `srcVal_eq`, `deriv_b_y`, `sub_deriv_eq_cr` (its own proof's
+  steps); the other cases are H8's. H8′ from H8: `ev B·y = ((ev h + ev b)·y)′`, then H4 and
+  `hasElementaryIntegral_of_eq_deriv`. About 30 lines.
 - **Callers.** `Risch/G0/Exists.lean:134` and `Risch/G0/Sub/Exists.lean:164` use G3/J3s only
   through `Holds`; *our reading* is that they need no change beyond re-elaboration. `Test/G0Answer.lean`
   and `Test/G0SubAnswer.lean` restate G3/J3s by name (`@rischG0_sound`), so they keep compiling;
@@ -236,13 +265,17 @@ while v1's meaning stays true at `m = 0` for every input:
 - `gOf` without the factor `X′(t)`: the run certifies `f dt` instead of `f dx`;
 - `checkParam`'s coordinate clause dropped (`evalCoord coord X Y = t`): `ρ(t)` is not `t(x, y)`;
 - v1's checker accepting a wrong coefficient (`cᵢ/2`, as ADR 0013's M2): the identity fails.
+- (ADR 0011) `checkLin`'s `sol` identity weakened (e.g. `Lop P b = c_r` for `2·c_r`), or the Hermite
+  part's derivative `h′ + h·P′/(2P)` mis-computed: H8 (amended) is false for the accepted `h`, `b`,
+  where v1's meaning need not be (an elementary integrand certified by a wrong antiderivative).
 
 The review is asked to confirm each with a concrete witness, as ADR 0013's re-review did (V1).
 
 ### Checklist (CLAUDE.md), run on draft v1
 
 1. **Rule 9c.** No new input. `certVal` reads only the answer's v1 certificate (a witness, checked
-   by `checkTowerIntegral`) and the realization's `ρ`.
+   by `checkTowerIntegral`) and the realization's `ρ`; `solVal` only the answer's stage-2a
+   witness.
 2. **Degenerate settings.** `m = 0` (the vacuous case): the new meaning is an identity, true only
    for the certified antiderivative. Empty `logs` and `roots`; `v = 0` with `f = 0`
    (`srcVal 0 = 0 = certVal`). A log argument `uᵢ = 0` is excluded by `checkTowerIntegral`
@@ -251,22 +284,24 @@ The review is asked to confirm each with a concrete witness, as ADR 0013's re-re
    existing corpus guards (`Test/G0Corpus.lean`, `Test/G0SubCorpus.lean`, `Test/G0RubiAlg*.lean`)
    are unaffected, since no computed definition changes.
 3. **Honest-input controls.** No new reject exit.
-4. **No unstated signatures.** `certVal` (A1) is used by D6 and E6 only; G3, J3s, G3′, J3s′ state
-   it.
+4. **No unstated signatures.** `certVal` (A1) is used by D6 and E6 only, `solVal` (A2) by E7 only;
+   G3, J3s, H8 and their corollaries state them.
 5. **Path coverage.** The runs are unchanged; every `integral` answer now carries the identity.
 6. **Stand-ins.** None.
 7. **Failure-site table** (`check_failure_sites.py` output below).
 
 **Commands run (2026-11-10).** `lake env lean ~/scratch/f3/Draft.lean` (worktree at `91f468d`;
-`Risch/G0` is unchanged on `main` since): 0 errors, 0 warnings, 2.1 s, 3.39 GB; the four theorems'
-`#print axioms` as above. `python3 scripts/check_failure_sites.py notes/decisions/0010-g0q-substitution.md
---section "F3 failure-site table" --draft ~/scratch/f3/Draft.lean`: passed, 5 rows; the negative
-control (`rischG0_hasElementaryIntegral` → `rischG0_bogus` in a copy) fails.
+`Risch/G0` and `Risch/Hyp` are unchanged on `main` since, apart from ADR 0013's new files): 0
+errors, 0 warnings, 2.0 s, 3.40 GB; the six theorems' `#print axioms` as above. `python3 scripts/check_failure_sites.py notes/decisions/0010-g0q-substitution.md
+--section "F3 failure-site table" --draft ~/scratch/f3/Draft.lean`: passed, 7 rows; the negative
+control (`rischHyp_hasElementaryIntegral` → `rischHyp_bogus` in a copy) fails.
 
 **Build plan (after sign-off).** One stage: replace D6's and E6's `integral` clause, move
 `certVal`, `integral_identity(S)`, `hasLF_certVal` and the corollaries into `Risch/G0/Answer.lean`
 and `Risch/G0/Sub/Answer.lean`, add the corollaries to `Test/G0Answer.lean` and
-`Test/G0SubAnswer.lean`; 150–300 lines; timebox 1 day. Stop triggers: any change needed outside
+`Test/G0SubAnswer.lean`; ADR 0011's: `solVal` and E7's clause in `Risch/Hyp/Defs.lean`, H8's
+`integral` case and H8′ in `Risch/Hyp/Sound.lean`, H8′ in `Test/HypSignedOff.lean`; 200–400
+lines; timebox 1.5 days. Stop triggers: any change needed outside
 the `integral` clause of D6/E6 (stop and report); a statement check failing; a caller needing more
 than re-elaboration.
 
@@ -279,6 +314,8 @@ than re-elaboration.
 | the coordinate `t(x, y)` not checked | a certificate for another field | `rischG0_soundF3`, `rischSub_soundF3` |
 | v1's identity read with the wrong derivation (`d/dt` for `d/dx`) | an identity in the wrong field | `rischG0_soundF3`, `rischSub_soundF3` |
 | `HasElementaryIntegral` lost by the change | a weaker headline than v1's | `rischG0_hasElementaryIntegral`, `rischSub_hasElementaryIntegral` |
+| (ADR 0011) stage 2a's `integral` not tied to its witnesses `h`, `b` | an `integral` certified by a wrong antiderivative | `rischHyp_soundF3` |
+| (ADR 0011) `HasElementaryIntegral` lost (the even part) | a weaker headline than E7's | `rischHyp_hasElementaryIntegral` |
 
 ```
 ok   row the stored integrand is not the source, the run still answering: rischG0_soundF3, rischSub_soundF3
@@ -286,19 +323,22 @@ ok   row the transformed integrand computed wrongly (`X′` factor): rischG0_sou
 ok   row the coordinate `t(x, y)` not checked: rischG0_soundF3, rischSub_soundF3
 ok   row v1's identity read with the wrong derivation (`d/dt` for `d/dx`): rischG0_soundF3, rischSub_soundF3
 ok   row `HasElementaryIntegral` lost by the change: rischG0_hasElementaryIntegral, rischSub_hasElementaryIntegral
-failure-site check passed (5 rows, draft /home/claude/scratch/f3/Draft.lean)
+ok   row (ADR 0011) stage 2a's `integral` not tied to its witnesses `h`, `b`: rischHyp_soundF3
+ok   row (ADR 0011) `HasElementaryIntegral` lost (the even part): rischHyp_hasElementaryIntegral
+failure-site check passed (7 rows, draft /home/claude/scratch/f3/Draft.lean)
 exit=0
 ```
 
-### Questions for the lead
+### Questions for the lead (v1's)
 
 1. **One amendment for both ADRs** (proposed), or two separate ones? The change is the same
    clause in both, and ADR 0012's E9 already has this form.
 2. **Separate statements or in place?** The draft proposes changing D6/E6 in place (G3/J3s keep
    their text and get stronger). The alternative keeps D6/E6 and adds new theorems with the
    identity, leaving the vacuous meaning in place.
-3. **ADR 0011's F1** (stage 2a's `integral`, `srcVal = ev A + ((ev h + ev b)·y)′`) is the same
-   change for ADR 0011. Do it in this amendment's build, or separately?
+3. ~~ADR 0011's F1~~: answered (c), folded in.
+
+Answered: 1 (a), 2 (b), 3 (c), above. Open: the quantifier question (ADR 0014's re-review).
 
 ## Context
 
@@ -1450,13 +1490,13 @@ exit 0
   whose `X, Y` do not invert `coord` in a realization: names no theorem/lemma of the draft;
   undeclared: checkParamS_bogus", exit 1.
 
-## Appendix F3-A: the amendment's Lean draft (`~/scratch/f3/Draft.lean`, verbatim)
+## Appendix F3-A: the amendment's Lean draft (`~/scratch/f3/Draft.lean`, verbatim; draft v2)
 
 ```lean
 import Risch
 
 /-!
-# ADR 0009/0010 amendment F3 (draft v1, for the lead's review): `integral` states the certificate's
+# ADRs 0009/0010/0011 amendment F3 (draft v2, for the lead's review): `integral` states the certificate's
 identity
 
 ADR 0010's follow-up F3 (recorded at `8fa8e7e`, on `main` since `88eb056`; covers ADR 0009):
@@ -1710,4 +1750,62 @@ theorem rischSub_hasElementaryIntegral (prod : SubInput → Option ParamCert) (i
   exact Risch.Hyp.hasElementaryIntegral_of_hasLF (hasLF_certVal R.const R.ρ ic)
 
 end Risch.G0.Sub
+
+namespace Risch.Hyp
+
+open Risch Risch.Run Risch.G0
+open scoped Differential
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- **A2 (new; ADR 0011's F1).** The solution of a linear-system witness (`0` for an
+inconsistency vector, which no `integral` answer carries). -/
+def LinWit.solVal : LinWit → Lvl 0
+  | .sol b => b
+  | .incons _ => 0
+
+/-- **E7 (amended, F3; ADR 0011's F1).** What an answer means. `integral`: the source is the even
+part plus the certificate's antiderivative of the odd part, `(h + b)·y`, differentiated in the
+realization. The other clauses are E7's, unchanged. -/
+def HypResult.HoldsF3 {inp : HypInput} (R : HypRealization inp C L) : HypResult inp → Prop
+  | .integral c .. => R.srcVal = R.ev inp.A + ((R.ev c.h + R.ev c.lin.solVal) * R.y)′
+  | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L R.srcVal
+  | .refused _ => True
+
+/-- **H8 (amended meaning).** Every answer holds in every realization, for every producer (H8's
+text, with E7 amended). -/
+theorem rischHyp_soundF3 (prod : HypInput → Option HypCert) (inp : HypInput)
+    (R : HypRealization inp C L) : (rischHyp prod inp).HoldsF3 R := by
+  have hold := rischHyp_sound prod inp R
+  generalize rischHyp prod inp = r at hold ⊢
+  rcases r with ⟨c, h, ⟨b, hb⟩⟩ | ⟨c, h, hl⟩ | why
+  · simp only [Bool.and_eq_true] at h
+    obtain ⟨⟨⟨⟨hcur, hsrc⟩, -⟩, -⟩, hlin⟩ := h
+    simp only [checkLin, hb, Bool.and_eq_true, decide_eq_true_eq] at hlin
+    show R.srcVal = R.ev inp.A + ((R.ev c.h + R.ev c.lin.solVal) * R.y)′
+    rw [hb, LinWit.solVal, R.srcVal_eq hcur hsrc, add_mul, Derivation.map_add,
+      R.deriv_b_y hcur hlin.2, ← R.sub_deriv_eq_cr hcur]
+    ring
+  · exact hold
+  · trivial
+
+/-- **H8′ (new; the corollary).** An `integral` answer gives an elementary integral of the source
+(H4 for the even part). -/
+theorem rischHyp_hasElementaryIntegral (prod : HypInput → Option HypCert) (inp : HypInput)
+    (R : HypRealization inp C L) {c : HypCert}
+    {h : checkCurve inp c && checkSrcH inp && isPoly (crOf inp c) && checkInf inp c &&
+      checkLin inp c = true} {hb : ∃ b, c.lin = .sol b}
+    (he : rischHyp prod inp = .integral c h hb) : HasElementaryIntegral L R.srcVal := by
+  have hid := rischHyp_soundF3 prod inp R
+  rw [he] at hid
+  change R.srcVal = _ at hid
+  simp only [Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨hcur, hsrc⟩, -⟩, -⟩, -⟩ := h
+  have hBy : R.ev inp.B * R.y = ((R.ev c.h + R.ev c.lin.solVal) * R.y)′ := by
+    have := hid; rw [R.srcVal_eq hcur hsrc] at this; exact add_left_cancel this
+  rw [R.srcVal_eq hcur hsrc]
+  exact (hasElementaryIntegral_odd_iff hcur R).1.mpr (hasElementaryIntegral_of_eq_deriv hBy.symm)
+
+end Risch.Hyp
 ```
