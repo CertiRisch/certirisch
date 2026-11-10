@@ -28,7 +28,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.04,
+  "xy_secs": 0.03,
   "issues": []
  },
  {
@@ -36,7 +36,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.04,
+  "xy_secs": 0.03,
   "issues": []
  },
  {
@@ -52,7 +52,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.26,
+  "xy_secs": 0.27,
   "issues": []
  },
  {
@@ -60,7 +60,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 11.77,
+  "xy_secs": 11.81,
   "issues": []
  },
  {
@@ -100,7 +100,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 6.69,
+  "xy_secs": 6.71,
   "issues": []
  },
  {
@@ -108,7 +108,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 6.73,
+  "xy_secs": 6.8,
   "issues": []
  },
  {
@@ -124,7 +124,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.36,
+  "xy_secs": 0.37,
   "issues": []
  },
  {
@@ -212,7 +212,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 16.03,
+  "xy_secs": 15.98,
   "issues": []
  },
  {
@@ -220,7 +220,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.04,
+  "xy_secs": 0.05,
   "issues": []
  },
  {
@@ -236,7 +236,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.25,
+  "xy_secs": 0.26,
   "issues": []
  },
  {
@@ -252,7 +252,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.11,
+  "xy_secs": 0.1,
   "issues": []
  },
  {
@@ -268,7 +268,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.42,
+  "xy_secs": 0.43,
   "issues": []
  },
  {
@@ -292,7 +292,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.11,
+  "xy_secs": 0.12,
   "issues": []
  },
  {
@@ -316,9 +316,9 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 291.2,
+  "xy_secs": 293.99,
   "issues": [
-   "borderline: S6 timeout, now integral (291.2 s)"
+   "borderline: S6 timeout, now integral (293.99 s)"
   ]
  },
  {
@@ -326,7 +326,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.06,
+  "xy_secs": 0.05,
   "issues": []
  },
  {
@@ -334,7 +334,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.22,
+  "xy_secs": 0.23,
   "issues": []
  },
  {
@@ -382,7 +382,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.05,
+  "xy_secs": 0.04,
   "issues": []
  },
  {
@@ -398,7 +398,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.09,
+  "xy_secs": 0.08,
   "issues": []
  },
  {
@@ -414,7 +414,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.26,
+  "xy_secs": 0.27,
   "issues": []
  },
  {
@@ -422,7 +422,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.06,
+  "xy_secs": 0.07,
   "issues": []
  },
  {
@@ -438,7 +438,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.06,
+  "xy_secs": 0.08,
   "issues": []
  },
  {
@@ -470,7 +470,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.07,
+  "xy_secs": 0.08,
   "issues": []
  },
  {
@@ -502,7 +502,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.07,
+  "xy_secs": 0.06,
   "issues": []
  },
  {
@@ -510,7 +510,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.08,
+  "xy_secs": 0.09,
   "issues": []
  },
  {
@@ -518,7 +518,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.22,
+  "xy_secs": 0.23,
   "issues": []
  },
  {
@@ -574,7 +574,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.22,
+  "xy_secs": 0.23,
   "issues": []
  },
  {
@@ -582,7 +582,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.08,
+  "xy_secs": 0.07,
   "issues": []
  },
  {
@@ -646,7 +646,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.05,
+  "xy_secs": 0.04,
   "issues": []
  },
  {
@@ -654,7 +654,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.04,
+  "xy_secs": 0.05,
   "issues": []
  },
  {
@@ -710,7 +710,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 5.98,
+  "xy_secs": 5.97,
   "issues": []
  },
  {
@@ -726,7 +726,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.06,
+  "xy_secs": 0.07,
   "issues": []
  },
  {
@@ -758,7 +758,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 12.72,
+  "xy_secs": 12.73,
   "issues": []
  },
  {
@@ -774,7 +774,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.39,
+  "xy_secs": 0.41,
   "issues": []
  },
  {
@@ -795,13 +795,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 2.61,
+   "wall_secs": 2.71,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_exp_1183.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "632",
-   "routed_secs": 0.632
+   "entry_ms": "327",
+   "routed": "sub integral",
+   "ms": "342",
+   "routed_secs": 0.342,
+   "entry_secs": 0.327
   },
   "issues": []
  },
@@ -823,13 +825,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 2.22,
+   "wall_secs": 2.25,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_exp_1184.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "250",
-   "routed_secs": 0.25
+   "entry_ms": "112",
+   "routed": "sub integral",
+   "ms": "145",
+   "routed_secs": 0.145,
+   "entry_secs": 0.112
   },
   "issues": []
  },
@@ -886,7 +890,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 10.25,
+  "xy_secs": 10.28,
   "issues": []
  },
  {
@@ -902,7 +906,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.22,
+  "xy_secs": 0.23,
   "issues": []
  },
  {
@@ -942,7 +946,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.1,
+  "xy_secs": 0.11,
   "issues": []
  },
  {
@@ -958,7 +962,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.08,
+  "xy_secs": 0.09,
   "issues": []
  },
  {
@@ -974,7 +978,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.05,
+  "xy_secs": 0.06,
   "issues": []
  },
  {
@@ -982,7 +986,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.06,
+  "xy_secs": 0.07,
   "issues": []
  },
  {
@@ -1006,7 +1010,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.04,
+  "xy_secs": 0.05,
   "issues": []
  },
  {
@@ -1110,7 +1114,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.59,
+  "xy_secs": 0.6,
   "issues": []
  },
  {
@@ -1142,7 +1146,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.11,
+  "xy_secs": 0.12,
   "issues": []
  },
  {
@@ -1158,7 +1162,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.62,
+  "xy_secs": 0.63,
   "issues": []
  },
  {
@@ -1174,7 +1178,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 1.03,
+  "xy_secs": 1.06,
   "issues": []
  },
  {
@@ -1262,7 +1266,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.06,
+  "xy_secs": 0.05,
   "issues": []
  },
  {
@@ -1270,7 +1274,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.21,
+  "xy_secs": 0.24,
   "issues": []
  },
  {
@@ -1278,7 +1282,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 0.24,
+  "xy_secs": 0.23,
   "issues": []
  },
  {
@@ -1302,7 +1306,7 @@
   "group": "accepted",
   "expected": "integral",
   "outcome": "integral",
-  "xy_secs": 1.67,
+  "xy_secs": 1.69,
   "issues": []
  },
  {
@@ -1310,7 +1314,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.04,
+  "xy_secs": 0.05,
   "issues": []
  },
  {
@@ -1366,7 +1370,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.04,
+  "xy_secs": 0.05,
   "issues": []
  },
  {
@@ -1382,7 +1386,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.04,
+  "xy_secs": 0.05,
   "issues": []
  },
  {
@@ -1414,7 +1418,7 @@
   "group": "accepted",
   "expected": "notElementary",
   "outcome": "notElementary",
-  "xy_secs": 0.05,
+  "xy_secs": 0.06,
   "issues": []
  },
  {
@@ -1429,7 +1433,7 @@
   "id": "R-exp-345",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.17,
+  "xy_secs": 0.18,
   "route": [
    "g0"
   ],
@@ -1443,13 +1447,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 5.82,
+   "wall_secs": 5.8,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_exp_345.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "3843",
-   "routed_secs": 3.843
+   "entry_ms": "1522",
+   "routed": "g0 integral",
+   "ms": "2367",
+   "routed_secs": 2.367,
+   "entry_secs": 1.522
   },
   "issues": []
  },
@@ -1477,13 +1483,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 25.1,
-   "rss_mb": 4111,
+   "wall_secs": 25.11,
+   "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_exp_1047.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "23063",
-   "routed_secs": 23.063
+   "entry_ms": "9224",
+   "routed": "sub integral",
+   "ms": "13869",
+   "routed_secs": 13.869,
+   "entry_secs": 9.224
   },
   "issues": []
  },
@@ -1491,7 +1499,7 @@
   "id": "R-exp-1051",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.7,
+  "xy_secs": 0.71,
   "route": [
    "sub-exp",
    "1"
@@ -1506,13 +1514,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 6.27,
+   "wall_secs": 6.33,
    "rss_mb": 4110,
    "file": "/home/claude/scratch/route-corpus/R_exp_1051.lean",
-   "routed": "direct report",
    "raw": "sub none",
-   "ms": "4308",
-   "routed_secs": 4.308
+   "entry_ms": "2",
+   "routed": "direct report",
+   "ms": "4359",
+   "routed_secs": 4.359,
+   "entry_secs": 0.002
   },
   "issues": []
  },
@@ -1533,13 +1543,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 27.08,
-   "rss_mb": 4115,
+   "wall_secs": 27.2,
+   "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_exp_1053.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "25023",
-   "routed_secs": 25.023
+   "entry_ms": "10173",
+   "routed": "sub integral",
+   "ms": "14976",
+   "routed_secs": 14.976,
+   "entry_secs": 10.173
   },
   "issues": []
  },
@@ -1547,7 +1559,7 @@
   "id": "R-exp-1054",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 10.46,
+  "xy_secs": 10.48,
   "route": [
    "sub-exp",
    "1"
@@ -1560,16 +1572,18 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 75.2,
+   "wall_secs": 75.35,
    "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_exp_1054.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "73159",
-   "routed_secs": 73.159
+   "entry_ms": "3098",
+   "routed": "sub integral",
+   "ms": "70211",
+   "routed_secs": 70.211,
+   "entry_secs": 3.098
   },
   "issues": [
-   "STOP routed run 73.159 s > 60.0 s"
+   "slow routeExpr: 70.211 s (entry point 3.098 s; the rest is ADR 0008's integrateExpr under #eval, accepted under T2b)"
   ]
  },
  {
@@ -1583,7 +1597,7 @@
   "id": "R-exp-1065",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.71,
+  "xy_secs": 0.7,
   "route": [
    "sub-exp",
    "1"
@@ -1596,13 +1610,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 24.85,
-   "rss_mb": 4115,
+   "wall_secs": 24.74,
+   "rss_mb": 4114,
    "file": "/home/claude/scratch/route-corpus/R_exp_1065.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "22823",
-   "routed_secs": 22.823
+   "entry_ms": "9124",
+   "routed": "sub integral",
+   "ms": "13600",
+   "routed_secs": 13.6,
+   "entry_secs": 9.124
   },
   "issues": []
  },
@@ -1623,13 +1639,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 11.91,
-   "rss_mb": 4113,
+   "wall_secs": 11.79,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_exp_1080.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "9892",
-   "routed_secs": 9.892
+   "entry_ms": "2699",
+   "routed": "sub integral",
+   "ms": "7090",
+   "routed_secs": 7.09,
+   "entry_secs": 2.699
   },
   "issues": []
  },
@@ -1651,13 +1669,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 6.45,
-   "rss_mb": 4111,
+   "wall_secs": 6.44,
+   "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_exp_1081.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "4439",
-   "routed_secs": 4.439
+   "entry_ms": "1804",
+   "routed": "g0 integral",
+   "ms": "2667",
+   "routed_secs": 2.667,
+   "entry_secs": 1.804
   },
   "issues": []
  },
@@ -1673,7 +1693,7 @@
   "id": "R-exp-1083",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.71,
+  "xy_secs": 0.7,
   "route": [
    "sub-exp",
    "1"
@@ -1686,13 +1706,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 12.23,
-   "rss_mb": 4111,
+   "wall_secs": 12.38,
+   "rss_mb": 4110,
    "file": "/home/claude/scratch/route-corpus/R_exp_1083.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "10274",
-   "routed_secs": 10.274
+   "entry_ms": "2980",
+   "routed": "sub integral",
+   "ms": "7394",
+   "routed_secs": 7.394,
+   "entry_secs": 2.98
   },
   "issues": []
  },
@@ -1713,13 +1735,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 12.29,
-   "rss_mb": 4111,
+   "wall_secs": 12.42,
+   "rss_mb": 4112,
    "file": "/home/claude/scratch/route-corpus/R_exp_1084.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "10273",
-   "routed_secs": 10.273
+   "entry_ms": "2984",
+   "routed": "sub integral",
+   "ms": "7425",
+   "routed_secs": 7.425,
+   "entry_secs": 2.984
   },
   "issues": []
  },
@@ -1741,13 +1765,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 7.04,
-   "rss_mb": 4113,
+   "wall_secs": 7.05,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_exp_1086.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "5033",
-   "routed_secs": 5.033
+   "entry_ms": "2120",
+   "routed": "g0 integral",
+   "ms": "2958",
+   "routed_secs": 2.958,
+   "entry_secs": 2.12
   },
   "issues": []
  },
@@ -1755,7 +1781,7 @@
   "id": "R-exp-1093",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.7,
+  "xy_secs": 0.71,
   "route": [
    "sub-exp",
    "1"
@@ -1768,13 +1794,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 11.97,
-   "rss_mb": 4113,
+   "wall_secs": 11.96,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_exp_1093.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "9936",
-   "routed_secs": 9.936
+   "entry_ms": "2751",
+   "routed": "sub integral",
+   "ms": "7161",
+   "routed_secs": 7.161,
+   "entry_secs": 2.751
   },
   "issues": []
  },
@@ -1795,13 +1823,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 11.82,
-   "rss_mb": 4113,
+   "wall_secs": 11.9,
+   "rss_mb": 4110,
    "file": "/home/claude/scratch/route-corpus/R_exp_1096.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "9801",
-   "routed_secs": 9.801
+   "entry_ms": "2690",
+   "routed": "sub integral",
+   "ms": "7187",
+   "routed_secs": 7.187,
+   "entry_secs": 2.69
   },
   "issues": []
  },
@@ -1829,13 +1859,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 6.29,
-   "rss_mb": 4114,
+   "wall_secs": 6.32,
+   "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_exp_1106.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "4319",
-   "routed_secs": 4.319
+   "entry_ms": "1740",
+   "routed": "g0 integral",
+   "ms": "2590",
+   "routed_secs": 2.59,
+   "entry_secs": 1.74
   },
   "issues": []
  },
@@ -1843,7 +1875,7 @@
   "id": "R-exp-1107",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.33,
+  "xy_secs": 0.32,
   "route": [
    "g0"
   ],
@@ -1857,13 +1889,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 7.69,
+   "wall_secs": 7.75,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_exp_1107.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "5708",
-   "routed_secs": 5.708
+   "entry_ms": "1940",
+   "routed": "g0 integral",
+   "ms": "3832",
+   "routed_secs": 3.832,
+   "entry_secs": 1.94
   },
   "issues": []
  },
@@ -1895,7 +1929,7 @@
   "id": "R-exp-1140",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.63,
+  "xy_secs": 0.62,
   "route": [
    "sub-exp",
    "1"
@@ -1908,13 +1942,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 11.83,
-   "rss_mb": 4110,
+   "wall_secs": 11.92,
+   "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_exp_1140.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "9870",
-   "routed_secs": 9.87
+   "entry_ms": "3033",
+   "routed": "sub integral",
+   "ms": "6892",
+   "routed_secs": 6.892,
+   "entry_secs": 3.033
   },
   "issues": []
  },
@@ -1922,7 +1958,7 @@
   "id": "R-exp-1141",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.63,
+  "xy_secs": 0.62,
   "route": [
    "sub-exp",
    "1"
@@ -1935,13 +1971,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 12.48,
-   "rss_mb": 4113,
+   "wall_secs": 12.54,
+   "rss_mb": 4110,
    "file": "/home/claude/scratch/route-corpus/R_exp_1141.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "10497",
-   "routed_secs": 10.497
+   "entry_ms": "3323",
+   "routed": "sub integral",
+   "ms": "7225",
+   "routed_secs": 7.225,
+   "entry_secs": 3.323
   },
   "issues": []
  },
@@ -1949,7 +1987,7 @@
   "id": "R-exp-1142",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 10.43,
+  "xy_secs": 10.44,
   "route": [
    "sub-exp",
    "1"
@@ -1964,16 +2002,18 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 68.58,
-   "rss_mb": 4109,
+   "wall_secs": 68.73,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_exp_1142.lean",
-   "routed": "direct report",
    "raw": "sub none",
-   "ms": "66632",
-   "routed_secs": 66.632
+   "entry_ms": "2",
+   "routed": "direct report",
+   "ms": "66776",
+   "routed_secs": 66.776,
+   "entry_secs": 0.002
   },
   "issues": [
-   "not routed (no producer): 66.632 s, ADR 0008's interpreted cost"
+   "not routed (no producer): 66.776 s, ADR 0008's interpreted cost"
   ]
  },
  {
@@ -1999,13 +2039,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 12.21,
-   "rss_mb": 4111,
+   "wall_secs": 12.26,
+   "rss_mb": 4110,
    "file": "/home/claude/scratch/route-corpus/R_exp_1185.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "10175",
-   "routed_secs": 10.175
+   "entry_ms": "2862",
+   "routed": "sub integral",
+   "ms": "7365",
+   "routed_secs": 7.365,
+   "entry_secs": 2.862
   },
   "issues": []
  },
@@ -2013,7 +2055,7 @@
   "id": "R-exp-1191",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.71,
+  "xy_secs": 0.7,
   "route": [
    "sub-exp",
    "1"
@@ -2026,13 +2068,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 26.73,
-   "rss_mb": 4113,
+   "wall_secs": 26.68,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_exp_1191.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "24667",
-   "routed_secs": 24.667
+   "entry_ms": "10066",
+   "routed": "sub integral",
+   "ms": "14584",
+   "routed_secs": 14.584,
+   "entry_secs": 10.066
   },
   "issues": []
  },
@@ -2053,13 +2097,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 13.26,
-   "rss_mb": 4113,
+   "wall_secs": 13.07,
+   "rss_mb": 4112,
    "file": "/home/claude/scratch/route-corpus/R_exp_1192.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "11253",
-   "routed_secs": 11.253
+   "entry_ms": "3602",
+   "routed": "sub integral",
+   "ms": "7485",
+   "routed_secs": 7.485,
+   "entry_secs": 3.602
   },
   "issues": []
  },
@@ -2080,13 +2126,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 21.39,
+   "wall_secs": 21.14,
    "rss_mb": 4110,
    "file": "/home/claude/scratch/route-corpus/R_exp_1193.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "19355",
-   "routed_secs": 19.355
+   "entry_ms": "7572",
+   "routed": "sub integral",
+   "ms": "11557",
+   "routed_secs": 11.557,
+   "entry_secs": 7.572
   },
   "issues": []
  },
@@ -2094,7 +2142,7 @@
   "id": "R-exp-1195",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.82,
+  "xy_secs": 0.8,
   "route": null,
   "issues": []
  },
@@ -2116,7 +2164,7 @@
   "id": "R-exp-1223",
   "group": "excluded",
   "outcome": "report expPair",
-  "xy_secs": 0.29,
+  "xy_secs": 0.28,
   "route": [
    "sub-exp",
    "1"
@@ -2129,13 +2177,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 12.09,
-   "rss_mb": 4113,
+   "wall_secs": 12.01,
+   "rss_mb": 4112,
    "file": "/home/claude/scratch/route-corpus/R_exp_1223.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "10030",
-   "routed_secs": 10.03
+   "entry_ms": "4160",
+   "routed": "sub integral",
+   "ms": "5842",
+   "routed_secs": 5.842,
+   "entry_secs": 4.16
   },
   "issues": []
  },
@@ -2151,14 +2201,14 @@
   "id": "R-exp-1233",
   "group": "excluded",
   "outcome": "report logConst",
-  "xy_secs": 0.03,
+  "xy_secs": 0.04,
   "issues": []
  },
  {
   "id": "R-exp-1234",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 7.07,
+  "xy_secs": 7.1,
   "route": [
    "g0"
   ],
@@ -2172,16 +2222,18 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 92.54,
-   "rss_mb": 4110,
+   "wall_secs": 91.9,
+   "rss_mb": 4114,
    "file": "/home/claude/scratch/route-corpus/R_exp_1234.lean",
-   "routed": "direct report",
    "raw": "g0 invalidTower hyp none",
-   "ms": "90544",
-   "routed_secs": 90.544
+   "entry_ms": "22246",
+   "routed": "direct report",
+   "ms": "67686",
+   "routed_secs": 67.686,
+   "entry_secs": 22.246
   },
   "issues": [
-   "STOP routed run 90.544 s > 60.0 s"
+   "slow routeExpr: 67.686 s (entry point 22.246 s; the rest is ADR 0008's integrateExpr under #eval, accepted under T2b)"
   ]
  },
  {
@@ -2202,7 +2254,7 @@
   "id": "R-exp-1239",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 7.1,
+  "xy_secs": 6.98,
   "route": [
    "g0"
   ],
@@ -2216,16 +2268,18 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 92.21,
-   "rss_mb": 4112,
+   "wall_secs": 93.2,
+   "rss_mb": 4114,
    "file": "/home/claude/scratch/route-corpus/R_exp_1239.lean",
-   "routed": "direct report",
    "raw": "g0 invalidTower hyp none",
-   "ms": "90219",
-   "routed_secs": 90.219
+   "entry_ms": "22520",
+   "routed": "direct report",
+   "ms": "68693",
+   "routed_secs": 68.693,
+   "entry_secs": 22.52
   },
   "issues": [
-   "STOP routed run 90.219 s > 60.0 s"
+   "slow routeExpr: 68.693 s (entry point 22.52 s; the rest is ADR 0008's integrateExpr under #eval, accepted under T2b)"
   ]
  },
  {
@@ -2240,7 +2294,7 @@
   "id": "R-exp-1244",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.53,
+  "xy_secs": 0.52,
   "route": null,
   "issues": []
  },
@@ -2256,7 +2310,7 @@
   "id": "R-exp-1246",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.53,
+  "xy_secs": 0.52,
   "route": null,
   "issues": []
  },
@@ -2280,7 +2334,7 @@
   "id": "R-exp-1250",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.59,
+  "xy_secs": 0.58,
   "route": null,
   "issues": []
  },
@@ -2288,7 +2342,7 @@
   "id": "R-exp-1251",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.58,
+  "xy_secs": 0.59,
   "route": null,
   "issues": []
  },
@@ -2296,7 +2350,7 @@
   "id": "R-exp-1253",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.53,
+  "xy_secs": 0.52,
   "route": null,
   "issues": []
  },
@@ -2304,7 +2358,7 @@
   "id": "R-exp-1254",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.81,
+  "xy_secs": 0.8,
   "route": null,
   "issues": []
  },
@@ -2320,7 +2374,7 @@
   "id": "R-exp-1257",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.53,
+  "xy_secs": 0.51,
   "route": null,
   "issues": []
  },
@@ -2328,7 +2382,7 @@
   "id": "R-exp-1258",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.81,
+  "xy_secs": 0.82,
   "route": null,
   "issues": []
  },
@@ -2390,13 +2444,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 48.96,
+   "wall_secs": 49.52,
    "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_log_221.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "46949",
-   "routed_secs": 46.949
+   "entry_ms": "23520",
+   "routed": "g0 integral",
+   "ms": "23970",
+   "routed_secs": 23.97,
+   "entry_secs": 23.52
   },
   "issues": []
  },
@@ -2418,13 +2474,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 16.68,
-   "rss_mb": 4113,
+   "wall_secs": 16.89,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_222.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "14691",
-   "routed_secs": 14.691
+   "entry_ms": "7181",
+   "routed": "g0 integral",
+   "ms": "7681",
+   "routed_secs": 7.681,
+   "entry_secs": 7.181
   },
   "issues": []
  },
@@ -2446,13 +2504,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 10.03,
+   "wall_secs": 10.17,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_223.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "8006",
-   "routed_secs": 8.006
+   "entry_ms": "3822",
+   "routed": "g0 integral",
+   "ms": "4337",
+   "routed_secs": 4.337,
+   "entry_secs": 3.822
   },
   "issues": []
  },
@@ -2474,13 +2534,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 7.9,
-   "rss_mb": 4115,
+   "wall_secs": 7.89,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_224.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "5888",
-   "routed_secs": 5.888
+   "entry_ms": "2721",
+   "routed": "g0 integral",
+   "ms": "3185",
+   "routed_secs": 3.185,
+   "entry_secs": 2.721
   },
   "issues": []
  },
@@ -2502,13 +2564,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 7.2,
-   "rss_mb": 4113,
+   "wall_secs": 7.17,
+   "rss_mb": 4114,
    "file": "/home/claude/scratch/route-corpus/R_log_225.lean",
-   "routed": "g0 notElementary",
    "raw": "g0 notElementary hyp none",
-   "ms": "5178",
-   "routed_secs": 5.178
+   "entry_ms": "2343",
+   "routed": "g0 notElementary",
+   "ms": "2836",
+   "routed_secs": 2.836,
+   "entry_secs": 2.343
   },
   "issues": []
  },
@@ -2530,13 +2594,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 10.73,
-   "rss_mb": 4113,
+   "wall_secs": 10.95,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_226.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "8724",
-   "routed_secs": 8.724
+   "entry_ms": "4179",
+   "routed": "g0 integral",
+   "ms": "4694",
+   "routed_secs": 4.694,
+   "entry_secs": 4.179
   },
   "issues": []
  },
@@ -2558,13 +2624,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 23.34,
+   "wall_secs": 23.32,
    "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_log_227.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "21300",
-   "routed_secs": 21.3
+   "entry_ms": "10498",
+   "routed": "g0 integral",
+   "ms": "10816",
+   "routed_secs": 10.816,
+   "entry_secs": 10.498
   },
   "issues": []
  },
@@ -2580,7 +2648,7 @@
   "id": "R-log-231",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.25,
+  "xy_secs": 0.26,
   "route": null,
   "issues": []
  },
@@ -2604,7 +2672,7 @@
   "id": "R-log-234",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.26,
+  "xy_secs": 0.25,
   "route": null,
   "issues": []
  },
@@ -2624,13 +2692,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 7.78,
-   "rss_mb": 4113,
+   "wall_secs": 7.77,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_270.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "5796",
-   "routed_secs": 5.796
+   "entry_ms": "1757",
+   "routed": "sub integral",
+   "ms": "4028",
+   "routed_secs": 4.028,
+   "entry_secs": 1.757
   },
   "issues": []
  },
@@ -2638,7 +2708,7 @@
   "id": "R-log-272",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.38,
+  "xy_secs": 0.39,
   "route": [
    "sub-log"
   ],
@@ -2650,13 +2720,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 7.67,
+   "wall_secs": 7.76,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_272.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "5689",
-   "routed_secs": 5.689
+   "entry_ms": "1759",
+   "routed": "sub integral",
+   "ms": "4039",
+   "routed_secs": 4.039,
+   "entry_secs": 1.759
   },
   "issues": []
  },
@@ -2676,13 +2748,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 10.05,
-   "rss_mb": 4111,
+   "wall_secs": 10.18,
+   "rss_mb": 4115,
    "file": "/home/claude/scratch/route-corpus/R_log_275.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "8031",
-   "routed_secs": 8.031
+   "entry_ms": "2638",
+   "routed": "sub integral",
+   "ms": "5478",
+   "routed_secs": 5.478,
+   "entry_secs": 2.638
   },
   "issues": []
  },
@@ -2702,13 +2776,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 23.44,
-   "rss_mb": 4113,
+   "wall_secs": 23.84,
+   "rss_mb": 4107,
    "file": "/home/claude/scratch/route-corpus/R_log_276.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "21405",
-   "routed_secs": 21.405
+   "entry_ms": "9444",
+   "routed": "sub integral",
+   "ms": "12340",
+   "routed_secs": 12.34,
+   "entry_secs": 9.444
   },
   "issues": []
  },
@@ -2728,13 +2804,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 9.96,
-   "rss_mb": 4111,
+   "wall_secs": 10.02,
+   "rss_mb": 4115,
    "file": "/home/claude/scratch/route-corpus/R_log_277.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "7958",
-   "routed_secs": 7.958
+   "entry_ms": "2595",
+   "routed": "sub integral",
+   "ms": "5413",
+   "routed_secs": 5.413,
+   "entry_secs": 2.595
   },
   "issues": []
  },
@@ -2748,7 +2826,7 @@
   "id": "R-log-285",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.48,
+  "xy_secs": 0.47,
   "route": [
    "sub-log"
   ],
@@ -2760,13 +2838,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 13.17,
-   "rss_mb": 4111,
+   "wall_secs": 13.19,
+   "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_log_285.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "11111",
-   "routed_secs": 11.111
+   "entry_ms": "4167",
+   "routed": "sub integral",
+   "ms": "7020",
+   "routed_secs": 7.02,
+   "entry_secs": 4.167
   },
   "issues": []
  },
@@ -2786,13 +2866,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 8.52,
-   "rss_mb": 4111,
+   "wall_secs": 8.53,
+   "rss_mb": 4110,
    "file": "/home/claude/scratch/route-corpus/R_log_287.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "6528",
-   "routed_secs": 6.528
+   "entry_ms": "2124",
+   "routed": "sub integral",
+   "ms": "4398",
+   "routed_secs": 4.398,
+   "entry_secs": 2.124
   },
   "issues": []
  },
@@ -2812,13 +2894,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 8.77,
+   "wall_secs": 8.73,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_288.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "6818",
-   "routed_secs": 6.818
+   "entry_ms": "2237",
+   "routed": "sub integral",
+   "ms": "4520",
+   "routed_secs": 4.52,
+   "entry_secs": 2.237
   },
   "issues": []
  },
@@ -2838,13 +2922,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 9.82,
-   "rss_mb": 4111,
+   "wall_secs": 9.86,
+   "rss_mb": 4110,
    "file": "/home/claude/scratch/route-corpus/R_log_289.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "7828",
-   "routed_secs": 7.828
+   "entry_ms": "2787",
+   "routed": "sub integral",
+   "ms": "5079",
+   "routed_secs": 5.079,
+   "entry_secs": 2.787
   },
   "issues": []
  },
@@ -2956,13 +3042,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 2.2,
+   "wall_secs": 2.19,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_434.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "219",
-   "routed_secs": 0.219
+   "entry_ms": "92",
+   "routed": "g0 integral",
+   "ms": "131",
+   "routed_secs": 0.131,
+   "entry_secs": 0.092
   },
   "issues": []
  },
@@ -2970,7 +3058,7 @@
   "id": "R-log-442",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.48,
+  "xy_secs": 0.47,
   "route": [
    "sub-log"
   ],
@@ -2982,13 +3070,15 @@
   "refusals": [],
   "routed": {
    "status": "ok",
-   "wall_secs": 23.36,
-   "rss_mb": 4117,
+   "wall_secs": 23.5,
+   "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_log_442.lean",
-   "routed": "sub integral",
    "raw": "sub integral",
-   "ms": "21333",
-   "routed_secs": 21.333
+   "entry_ms": "9317",
+   "routed": "sub integral",
+   "ms": "12147",
+   "routed_secs": 12.147,
+   "entry_secs": 9.317
   },
   "issues": []
  },
@@ -3010,13 +3100,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 5.73,
+   "wall_secs": 5.8,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_454.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "3755",
-   "routed_secs": 3.755
+   "entry_ms": "1824",
+   "routed": "g0 integral",
+   "ms": "1993",
+   "routed_secs": 1.993,
+   "entry_secs": 1.824
   },
   "issues": []
  },
@@ -3038,13 +3130,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 5.9,
+   "wall_secs": 5.92,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_455.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "3907",
-   "routed_secs": 3.907
+   "entry_ms": "1890",
+   "routed": "g0 integral",
+   "ms": "2070",
+   "routed_secs": 2.07,
+   "entry_secs": 1.89
   },
   "issues": []
  },
@@ -3052,7 +3146,7 @@
   "id": "R-log-456",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 0.08,
+  "xy_secs": 0.07,
   "route": [
    "g0"
   ],
@@ -3066,13 +3160,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 6.12,
+   "wall_secs": 6.15,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_456.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "4126",
-   "routed_secs": 4.126
+   "entry_ms": "1945",
+   "routed": "g0 integral",
+   "ms": "2232",
+   "routed_secs": 2.232,
+   "entry_secs": 1.945
   },
   "issues": []
  },
@@ -3080,7 +3176,7 @@
   "id": "R-log-457",
   "group": "excluded",
   "outcome": "report rootOverLog",
-  "xy_secs": 20.8,
+  "xy_secs": 20.63,
   "route": null,
   "issues": []
  },
@@ -3102,13 +3198,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 2.24,
-   "rss_mb": 4111,
+   "wall_secs": 2.25,
+   "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_log_468.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "283",
-   "routed_secs": 0.283
+   "entry_ms": "121",
+   "routed": "g0 integral",
+   "ms": "161",
+   "routed_secs": 0.161,
+   "entry_secs": 0.121
   },
   "issues": []
  },
@@ -3137,13 +3235,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 6.01,
-   "rss_mb": 4113,
+   "wall_secs": 5.96,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_483.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "4007",
-   "routed_secs": 4.007
+   "entry_ms": "1864",
+   "routed": "g0 integral",
+   "ms": "2135",
+   "routed_secs": 2.135,
+   "entry_secs": 1.864
   },
   "issues": []
  },
@@ -3172,13 +3272,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 5.61,
-   "rss_mb": 4111,
+   "wall_secs": 5.64,
+   "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_log_524.lean",
-   "routed": "g0 notElementary",
    "raw": "g0 notElementary hyp none",
-   "ms": "3622",
-   "routed_secs": 3.622
+   "entry_ms": "1659",
+   "routed": "g0 notElementary",
+   "ms": "1990",
+   "routed_secs": 1.99,
+   "entry_secs": 1.659
   },
   "issues": []
  },
@@ -3206,13 +3308,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 5.6,
+   "wall_secs": 5.66,
    "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_533.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "3618",
-   "routed_secs": 3.618
+   "entry_ms": "1755",
+   "routed": "g0 integral",
+   "ms": "1915",
+   "routed_secs": 1.915,
+   "entry_secs": 1.755
   },
   "issues": []
  },
@@ -3234,13 +3338,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 7.73,
-   "rss_mb": 4113,
+   "wall_secs": 7.68,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_574.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "5729",
-   "routed_secs": 5.729
+   "entry_ms": "2777",
+   "routed": "g0 integral",
+   "ms": "2928",
+   "routed_secs": 2.928,
+   "entry_secs": 2.777
   },
   "issues": []
  },
@@ -3262,13 +3368,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 7.08,
-   "rss_mb": 4111,
+   "wall_secs": 7.09,
+   "rss_mb": 4110,
    "file": "/home/claude/scratch/route-corpus/R_log_575.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "5104",
-   "routed_secs": 5.104
+   "entry_ms": "2464",
+   "routed": "g0 integral",
+   "ms": "2637",
+   "routed_secs": 2.637,
+   "entry_secs": 2.464
   },
   "issues": []
  },
@@ -3290,13 +3398,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 6.7,
-   "rss_mb": 4113,
+   "wall_secs": 6.69,
+   "rss_mb": 4111,
    "file": "/home/claude/scratch/route-corpus/R_log_577.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "4731",
-   "routed_secs": 4.731
+   "entry_ms": "2228",
+   "routed": "g0 integral",
+   "ms": "2450",
+   "routed_secs": 2.45,
+   "entry_secs": 2.228
   },
   "issues": []
  },
@@ -3318,13 +3428,15 @@
   ],
   "routed": {
    "status": "ok",
-   "wall_secs": 7.89,
-   "rss_mb": 4111,
+   "wall_secs": 7.86,
+   "rss_mb": 4113,
    "file": "/home/claude/scratch/route-corpus/R_log_578.lean",
-   "routed": "g0 integral",
    "raw": "g0 integral hyp none",
-   "ms": "5927",
-   "routed_secs": 5.927
+   "entry_ms": "2815",
+   "routed": "g0 integral",
+   "ms": "3048",
+   "routed_secs": 3.048,
+   "entry_secs": 2.815
   },
   "issues": []
  },

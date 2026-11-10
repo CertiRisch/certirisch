@@ -20,80 +20,81 @@ through `integrateExpr`; each routable report through `toXY`, the producers
 
 ## Routed entries
 
-| id | route | routed | entry point's own answer | earlier | routed s | wall s | peak MB |
-|---|---|---|---|---|---|---|---|
-| R-exp-1183 | sub-exp 1 | sub integral | sub integral |  | 0.632 | 2.61 | 4111 |
-| R-exp-1184 | sub-exp 1 | sub integral | sub integral |  | 0.25 | 2.22 | 4111 |
-| R-exp-345 | g0 | g0 integral | g0 integral hyp none | g0 integral | 3.843 | 5.82 | 4111 |
-| R-exp-1047 | sub-exp 1 | sub integral | sub integral | sub integral | 23.063 | 25.1 | 4111 |
-| R-exp-1051 | sub-exp 1 | direct report | sub none |  | 4.308 | 6.27 | 4110 |
-| R-exp-1053 | sub-exp 1 | sub integral | sub integral | sub integral | 25.023 | 27.08 | 4115 |
-| R-exp-1054 | sub-exp 1 | sub integral | sub integral | sub integral | 73.159 | 75.2 | 4113 |
-| R-exp-1065 | sub-exp 1 | sub integral | sub integral | sub integral | 22.823 | 24.85 | 4115 |
-| R-exp-1080 | sub-exp 1 | sub integral | sub integral | sub integral | 9.892 | 11.91 | 4113 |
-| R-exp-1081 | g0 | g0 integral | g0 integral hyp none | g0 integral | 4.439 | 6.45 | 4111 |
-| R-exp-1083 | sub-exp 1 | sub integral | sub integral | sub integral | 10.274 | 12.23 | 4111 |
-| R-exp-1084 | sub-exp 1 | sub integral | sub integral | sub integral | 10.273 | 12.29 | 4111 |
-| R-exp-1086 | g0 | g0 integral | g0 integral hyp none | g0 integral | 5.033 | 7.04 | 4113 |
-| R-exp-1093 | sub-exp 1 | sub integral | sub integral | sub integral | 9.936 | 11.97 | 4113 |
-| R-exp-1096 | sub-exp 4 | sub integral | sub integral |  | 9.801 | 11.82 | 4113 |
-| R-exp-1106 | g0 | g0 integral | g0 integral hyp none | g0 integral | 4.319 | 6.29 | 4114 |
-| R-exp-1107 | g0 | g0 integral | g0 integral hyp none | g0 integral | 5.708 | 7.69 | 4111 |
-| R-exp-1140 | sub-exp 1 | sub integral | sub integral | sub integral | 9.87 | 11.83 | 4110 |
-| R-exp-1141 | sub-exp 1 | sub integral | sub integral | sub integral | 10.497 | 12.48 | 4113 |
-| R-exp-1142 | sub-exp 1 | direct report | sub none |  | 66.632 | 68.58 | 4109 |
-| R-exp-1185 | sub-exp 1 | sub integral | sub integral | sub integral | 10.175 | 12.21 | 4111 |
-| R-exp-1191 | sub-exp 1 | sub integral | sub integral | sub integral | 24.667 | 26.73 | 4113 |
-| R-exp-1192 | sub-exp 2 | sub integral | sub integral | sub integral | 11.253 | 13.26 | 4113 |
-| R-exp-1193 | sub-exp 1 | sub integral | sub integral | sub integral | 19.355 | 21.39 | 4110 |
-| R-exp-1223 | sub-exp 1 | sub integral | sub integral | sub integral | 10.03 | 12.09 | 4113 |
-| R-exp-1234 | g0 | direct report | g0 invalidTower hyp none |  | 90.544 | 92.54 | 4110 |
-| R-exp-1239 | g0 | direct report | g0 invalidTower hyp none |  | 90.219 | 92.21 | 4112 |
-| R-log-221 | g0 | g0 integral | g0 integral hyp none | g0 integral | 46.949 | 48.96 | 4113 |
-| R-log-222 | g0 | g0 integral | g0 integral hyp none | g0 integral | 14.691 | 16.68 | 4113 |
-| R-log-223 | g0 | g0 integral | g0 integral hyp none | g0 integral | 8.006 | 10.03 | 4111 |
-| R-log-224 | g0 | g0 integral | g0 integral hyp none | g0 integral | 5.888 | 7.9 | 4115 |
-| R-log-225 | g0 | g0 notElementary | g0 notElementary hyp none | g0 notElementary | 5.178 | 7.2 | 4113 |
-| R-log-226 | g0 | g0 integral | g0 integral hyp none | g0 integral | 8.724 | 10.73 | 4113 |
-| R-log-227 | g0 | g0 integral | g0 integral hyp none | g0 integral | 21.3 | 23.34 | 4113 |
-| R-log-270 | sub-log | sub integral | sub integral | sub integral | 5.796 | 7.78 | 4113 |
-| R-log-272 | sub-log | sub integral | sub integral | sub integral | 5.689 | 7.67 | 4111 |
-| R-log-275 | sub-log | sub integral | sub integral | sub integral | 8.031 | 10.05 | 4111 |
-| R-log-276 | sub-log | sub integral | sub integral | sub integral | 21.405 | 23.44 | 4113 |
-| R-log-277 | sub-log | sub integral | sub integral | sub integral | 7.958 | 9.96 | 4111 |
-| R-log-285 | sub-log | sub integral | sub integral | sub integral | 11.111 | 13.17 | 4111 |
-| R-log-287 | sub-log | sub integral | sub integral | sub integral | 6.528 | 8.52 | 4111 |
-| R-log-288 | sub-log | sub integral | sub integral | sub integral | 6.818 | 8.77 | 4111 |
-| R-log-289 | sub-log | sub integral | sub integral | sub integral | 7.828 | 9.82 | 4111 |
-| R-log-434 | g0 | g0 integral | g0 integral hyp none | g0 integral | 0.219 | 2.2 | 4111 |
-| R-log-442 | sub-log | sub integral | sub integral | sub integral | 21.333 | 23.36 | 4117 |
-| R-log-454 | g0 | g0 integral | g0 integral hyp none | g0 integral | 3.755 | 5.73 | 4111 |
-| R-log-455 | g0 | g0 integral | g0 integral hyp none | g0 integral | 3.907 | 5.9 | 4111 |
-| R-log-456 | g0 | g0 integral | g0 integral hyp none | g0 integral | 4.126 | 6.12 | 4111 |
-| R-log-468 | g0 | g0 integral | g0 integral hyp none | g0 integral | 0.283 | 2.24 | 4111 |
-| R-log-483 | g0 | g0 integral | g0 integral hyp none | g0 integral | 4.007 | 6.01 | 4113 |
-| R-log-524 | g0 | g0 notElementary | g0 notElementary hyp none | g0 notElementary | 3.622 | 5.61 | 4111 |
-| R-log-533 | g0 | g0 integral | g0 integral hyp none | g0 integral | 3.618 | 5.6 | 4111 |
-| R-log-574 | g0 | g0 integral | g0 integral hyp none | g0 integral | 5.729 | 7.73 | 4113 |
-| R-log-575 | g0 | g0 integral | g0 integral hyp none | g0 integral | 5.104 | 7.08 | 4111 |
-| R-log-577 | g0 | g0 integral | g0 integral hyp none | g0 integral | 4.731 | 6.7 | 4113 |
-| R-log-578 | g0 | g0 integral | g0 integral hyp none | g0 integral | 5.927 | 7.89 | 4111 |
+| id | route | routed | entry point's own answer | earlier | entry point s | routeExpr s | wall s | peak MB |
+|---|---|---|---|---|---|---|---|---|
+| R-exp-1183 | sub-exp 1 | sub integral | sub integral |  | 0.327 | 0.342 | 2.71 | 4111 |
+| R-exp-1184 | sub-exp 1 | sub integral | sub integral |  | 0.112 | 0.145 | 2.25 | 4111 |
+| R-exp-345 | g0 | g0 integral | g0 integral hyp none | g0 integral | 1.522 | 2.367 | 5.8 | 4111 |
+| R-exp-1047 | sub-exp 1 | sub integral | sub integral | sub integral | 9.224 | 13.869 | 25.11 | 4113 |
+| R-exp-1051 | sub-exp 1 | direct report | sub none |  | 0.002 | 4.359 | 6.33 | 4110 |
+| R-exp-1053 | sub-exp 1 | sub integral | sub integral | sub integral | 10.173 | 14.976 | 27.2 | 4113 |
+| R-exp-1054 | sub-exp 1 | sub integral | sub integral | sub integral | 3.098 | 70.211 | 75.35 | 4113 |
+| R-exp-1065 | sub-exp 1 | sub integral | sub integral | sub integral | 9.124 | 13.6 | 24.74 | 4114 |
+| R-exp-1080 | sub-exp 1 | sub integral | sub integral | sub integral | 2.699 | 7.09 | 11.79 | 4111 |
+| R-exp-1081 | g0 | g0 integral | g0 integral hyp none | g0 integral | 1.804 | 2.667 | 6.44 | 4113 |
+| R-exp-1083 | sub-exp 1 | sub integral | sub integral | sub integral | 2.98 | 7.394 | 12.38 | 4110 |
+| R-exp-1084 | sub-exp 1 | sub integral | sub integral | sub integral | 2.984 | 7.425 | 12.42 | 4112 |
+| R-exp-1086 | g0 | g0 integral | g0 integral hyp none | g0 integral | 2.12 | 2.958 | 7.05 | 4111 |
+| R-exp-1093 | sub-exp 1 | sub integral | sub integral | sub integral | 2.751 | 7.161 | 11.96 | 4111 |
+| R-exp-1096 | sub-exp 4 | sub integral | sub integral |  | 2.69 | 7.187 | 11.9 | 4110 |
+| R-exp-1106 | g0 | g0 integral | g0 integral hyp none | g0 integral | 1.74 | 2.59 | 6.32 | 4113 |
+| R-exp-1107 | g0 | g0 integral | g0 integral hyp none | g0 integral | 1.94 | 3.832 | 7.75 | 4111 |
+| R-exp-1140 | sub-exp 1 | sub integral | sub integral | sub integral | 3.033 | 6.892 | 11.92 | 4113 |
+| R-exp-1141 | sub-exp 1 | sub integral | sub integral | sub integral | 3.323 | 7.225 | 12.54 | 4110 |
+| R-exp-1142 | sub-exp 1 | direct report | sub none |  | 0.002 | 66.776 | 68.73 | 4111 |
+| R-exp-1185 | sub-exp 1 | sub integral | sub integral | sub integral | 2.862 | 7.365 | 12.26 | 4110 |
+| R-exp-1191 | sub-exp 1 | sub integral | sub integral | sub integral | 10.066 | 14.584 | 26.68 | 4111 |
+| R-exp-1192 | sub-exp 2 | sub integral | sub integral | sub integral | 3.602 | 7.485 | 13.07 | 4112 |
+| R-exp-1193 | sub-exp 1 | sub integral | sub integral | sub integral | 7.572 | 11.557 | 21.14 | 4110 |
+| R-exp-1223 | sub-exp 1 | sub integral | sub integral | sub integral | 4.16 | 5.842 | 12.01 | 4112 |
+| R-exp-1234 | g0 | direct report | g0 invalidTower hyp none |  | 22.246 | 67.686 | 91.9 | 4114 |
+| R-exp-1239 | g0 | direct report | g0 invalidTower hyp none |  | 22.52 | 68.693 | 93.2 | 4114 |
+| R-log-221 | g0 | g0 integral | g0 integral hyp none | g0 integral | 23.52 | 23.97 | 49.52 | 4113 |
+| R-log-222 | g0 | g0 integral | g0 integral hyp none | g0 integral | 7.181 | 7.681 | 16.89 | 4111 |
+| R-log-223 | g0 | g0 integral | g0 integral hyp none | g0 integral | 3.822 | 4.337 | 10.17 | 4111 |
+| R-log-224 | g0 | g0 integral | g0 integral hyp none | g0 integral | 2.721 | 3.185 | 7.89 | 4111 |
+| R-log-225 | g0 | g0 notElementary | g0 notElementary hyp none | g0 notElementary | 2.343 | 2.836 | 7.17 | 4114 |
+| R-log-226 | g0 | g0 integral | g0 integral hyp none | g0 integral | 4.179 | 4.694 | 10.95 | 4111 |
+| R-log-227 | g0 | g0 integral | g0 integral hyp none | g0 integral | 10.498 | 10.816 | 23.32 | 4113 |
+| R-log-270 | sub-log | sub integral | sub integral | sub integral | 1.757 | 4.028 | 7.77 | 4111 |
+| R-log-272 | sub-log | sub integral | sub integral | sub integral | 1.759 | 4.039 | 7.76 | 4111 |
+| R-log-275 | sub-log | sub integral | sub integral | sub integral | 2.638 | 5.478 | 10.18 | 4115 |
+| R-log-276 | sub-log | sub integral | sub integral | sub integral | 9.444 | 12.34 | 23.84 | 4107 |
+| R-log-277 | sub-log | sub integral | sub integral | sub integral | 2.595 | 5.413 | 10.02 | 4115 |
+| R-log-285 | sub-log | sub integral | sub integral | sub integral | 4.167 | 7.02 | 13.19 | 4113 |
+| R-log-287 | sub-log | sub integral | sub integral | sub integral | 2.124 | 4.398 | 8.53 | 4110 |
+| R-log-288 | sub-log | sub integral | sub integral | sub integral | 2.237 | 4.52 | 8.73 | 4111 |
+| R-log-289 | sub-log | sub integral | sub integral | sub integral | 2.787 | 5.079 | 9.86 | 4110 |
+| R-log-434 | g0 | g0 integral | g0 integral hyp none | g0 integral | 0.092 | 0.131 | 2.19 | 4111 |
+| R-log-442 | sub-log | sub integral | sub integral | sub integral | 9.317 | 12.147 | 23.5 | 4113 |
+| R-log-454 | g0 | g0 integral | g0 integral hyp none | g0 integral | 1.824 | 1.993 | 5.8 | 4111 |
+| R-log-455 | g0 | g0 integral | g0 integral hyp none | g0 integral | 1.89 | 2.07 | 5.92 | 4111 |
+| R-log-456 | g0 | g0 integral | g0 integral hyp none | g0 integral | 1.945 | 2.232 | 6.15 | 4111 |
+| R-log-468 | g0 | g0 integral | g0 integral hyp none | g0 integral | 0.121 | 0.161 | 2.25 | 4113 |
+| R-log-483 | g0 | g0 integral | g0 integral hyp none | g0 integral | 1.864 | 2.135 | 5.96 | 4111 |
+| R-log-524 | g0 | g0 notElementary | g0 notElementary hyp none | g0 notElementary | 1.659 | 1.99 | 5.64 | 4113 |
+| R-log-533 | g0 | g0 integral | g0 integral hyp none | g0 integral | 1.755 | 1.915 | 5.66 | 4111 |
+| R-log-574 | g0 | g0 integral | g0 integral hyp none | g0 integral | 2.777 | 2.928 | 7.68 | 4111 |
+| R-log-575 | g0 | g0 integral | g0 integral hyp none | g0 integral | 2.464 | 2.637 | 7.09 | 4110 |
+| R-log-577 | g0 | g0 integral | g0 integral hyp none | g0 integral | 2.228 | 2.45 | 6.69 | 4111 |
+| R-log-578 | g0 | g0 integral | g0 integral hyp none | g0 integral | 2.815 | 3.048 | 7.86 | 4113 |
 
 ## Stop triggers (ADR 0014, R3)
 
-- R-exp-1054: STOP routed run 73.159 s > 60.0 s
-- R-exp-1234: STOP routed run 90.544 s > 60.0 s
-- R-exp-1239: STOP routed run 90.219 s > 60.0 s
+None fired.
 
 ## Recorded, not stop triggers (lead, 2026-11-10)
 
-- S-issue23948: borderline: S6 timeout, now integral (291.2 s)
-- R-exp-1142: not routed (no producer): 66.632 s, ADR 0008's interpreted cost
+- S-issue23948: borderline: S6 timeout, now integral (293.99 s)
+- R-exp-1054: slow routeExpr: 70.211 s (entry point 3.098 s; the rest is ADR 0008's integrateExpr under #eval, accepted under T2b)
+- R-exp-1142: not routed (no producer): 66.776 s, ADR 0008's interpreted cost
+- R-exp-1234: slow routeExpr: 67.686 s (entry point 22.246 s; the rest is ADR 0008's integrateExpr under #eval, accepted under T2b)
+- R-exp-1239: slow routeExpr: 68.693 s (entry point 22.52 s; the rest is ADR 0008's integrateExpr under #eval, accepted under T2b)
 
 ## Slowest routed runs
 
-- R-exp-1234: 90.544 s routed, 92.54 s wall
-- R-exp-1239: 90.219 s routed, 92.21 s wall
-- R-exp-1054: 73.159 s routed, 75.2 s wall
-- R-exp-1142: 66.632 s routed, 68.58 s wall
-- R-log-221: 46.949 s routed, 48.96 s wall
+- R-exp-1054: 70.211 s routed, 75.35 s wall
+- R-exp-1239: 68.693 s routed, 93.2 s wall
+- R-exp-1234: 67.686 s routed, 91.9 s wall
+- R-exp-1142: 66.776 s routed, 68.73 s wall
+- R-log-221: 23.97 s routed, 49.52 s wall
