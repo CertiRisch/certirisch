@@ -295,6 +295,7 @@ import Risch.Sqrt.Lift
 import Risch.Sqrt.Split
 import Risch.Sqrt.Descend
 import Risch.Sqrt.Refute
+import Risch.Sqrt.Exists
 
 /-!
 # Risch: a verified integration procedure
