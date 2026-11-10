@@ -1,6 +1,6 @@
 # ADR 0013: stage 2b-1, log-part certificates over `ℚ` on `y² = P`
 
-Status: **draft v1, for the lead's review brief (2026-11-10). Not signed off; no library code.**
+Status: **draft v1; the lead's answers to its questions recorded (2026-11-10); independent review under way. Not signed off; no library code.**
 Follows `notes/research/v2-stage2b-scope.md` (cited **2b-note**) and the lead's decisions on it
 (2026-11-10):
 1. 2b-1 first, the Pell cases included if they fit;
@@ -206,6 +206,12 @@ negative control, 0 failures.
    (`a² − b²P` constant)? The identity already covers it.
 3. **Producer tests.** The producer joins `scripts/`. Its tests run by hand before front-end merges,
    as ADR 0011's (your rule of 2026-11-10)?
+
+**The lead's answers (2026-11-10):**
+1. A separate `rischHypB`, as proposed: no signed-off definition changes.
+2. One identity check (`checkLog`) for every certificate, Pell units included: a cheaper second
+   check would only add code to trust.
+3. Yes: the producer's tests run by hand before front-end merges, as for ADR 0011.
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v1
 
