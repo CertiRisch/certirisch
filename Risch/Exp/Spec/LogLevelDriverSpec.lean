@@ -234,7 +234,7 @@ theorem ipp_value_eq (η₀ : Lvl n) (c accP : Poly (Lvl n)) (a₀ v e : Lvl n) 
   letI : Differential (Lvl n) := ⟨T'.D⟩
   apply ofP_injective''
   rw [ofP_polyDM'', ofP_add'', ofP_add'', ofP_mul'', OracleSpec.ofP_C', OracleSpec.ofP_C', ← hacc]
-  have hX : ofP (CompPoly.CPolynomial.X : Poly (Lvl n)) = Frac.X := rfl
+  have hX : ofP (CompPoly.CPolynomial.X : Poly (Lvl n)) = Frac.X := (Frac.ofP_eq_mk _).symm
   rw [hX, Derivation.map_add, Derivation.map_add, Derivation.leibniz, Frac.derivation_C,
     Frac.derivation_C, Frac.derivation_X_of_C, hli.1, smul_eq_mul, smul_eq_mul, map_zero, mul_zero,
     add_zero]

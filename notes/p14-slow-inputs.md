@@ -158,3 +158,78 @@ entries 4–9 s (up to 21% of `risch`'s time on `H-unknown-T4b`). Under T2 as re
 2026-11-09: over 1 s and over 25% of `risch`'s time) this is not a stop, but faster power checks
 in `repOf` are a P14 item. `repOf` is ADR 0008's D4: a change needs sign-off. Raw times:
 `~/scratch/adr8/cost/*_t2.jsonl` (not in the repo).
+
+## Tower levels: instances rebuilt on every use (signed off 2026-11-09; ADR 0005 D3 amendment)
+
+**Diagnosis (confirmed in the compiled code).** `Lvl n` is `(levelData n).carrier`, and the
+instances `instFieldLvl n` and `instDecidableEqLvl n` call `levelData n`. In the generated C, each
+call recomputes `levelData` from level 0 (a linear recursion, with no memoization), and building
+`Frac.instField` computes `0 := mk 0` and `1 := mk 1`, normalizing both with a gcd one level
+down. So every use of an operation on `Lvl n` first rebuilds the instances, with gcds, at
+every level below.
+
+Micro-benchmark (`expcorpus` scratch mode, native, under the gate lock):
+
+| `Lvl m` | `0 = 0` via the instances | 10 additions, cached instance | the same, via the instances |
+|---|---|---|---|
+| 2 | 14 ms | 140 ms | 310 ms |
+| 3 | 0.5 s | 4.95 s | 11.1 s |
+| 4 | 17.6 s | 172 s | 383 s |
+
+The rebuild is about half the cost of an operation, and nearly all of a comparison or constant.
+What remains, a factor of about 35 per level with the instance cached, is the arithmetic itself
+(nested gcd-normalized fractions); this proposal does not change it.
+
+**Fix (signed off by the lead, 2026-11-09, as an amendment to D3's computation, not its meaning;
+landed from branch `p14-frac`; prototype `p14-levels` `870ba66`).** The lead asked for
+each level's instances to be built once and shared. In pure code without `implemented_by` that
+means passing the instances through every signature that uses `Lvl n` (a large refactor of the
+signed-off provenance bodies). The prototype makes the rebuild cheap instead. `0`, `1`, `cst`
+(so `C` and `up`) and `X` in `Risch/Tower/Frac.lean` are built as `ofP p = ⟨p/1, _⟩` without
+normalizing. `p/1` is already reduced (`ofPoly_isReduced`), and `ofP_eq_mk : ofP p = mk (p/1)`
+holds by `toRF_injective`, so every value is the same as before. Only the computation changes.
+No statement or definition elsewhere changes.
+
+Proofs adjusted:
+- `Frac.lean`: `toRF_zero`, `toRF_one`, `toRF_cst`, `toRF_X` (one `rw`/`simp` lemma each).
+- `Risch/Exp/Spec/LogLevelDriverSpec.lean`: `hX` was `rfl`, now `(Frac.ofP_eq_mk _).symm`.
+- `Risch/Structure/Descent.lean`: three `show`s need `rw [Exp.OracleSpec.ofP_C']` first.
+- Rejected: also redefining `Risch.Run.ofP` (`FastResultant.lean`) as `Frac.ofP`. It caused
+  `whnf` heartbeat timeouts in `P11b/Body.lean` and `BaseLevelSpec.lean`. That function is unchanged.
+
+With the micro-benchmark on the prototype, "via the instances" equals "cached" at every level
+(`Lvl 4`: 173.8 s against 172.7 s), and `0 = 0` takes 0 ms. `scripts/fullsuite.sh` passes on the
+prototype (build, axiom audit, lemma map, every `Test/*.lean` with 0 failures, mutation tests).
+
+**Measured gain** (native `expcorpus`, `/usr/bin/time` inside the gate lock; same answers before
+and after on every input that answered both times):
+
+| input | before | after |
+|---|---|---|
+| H-unknown-T4 / -T4b (`risch`) | 43.9 s / 42.6 s | 5.2 s / 5.3 s |
+| R-exp-1198 (`risch`) | 73.9 s | 9.2 s |
+| H-nested-exp (`risch`) | 79.0 s | 10.2 s |
+| R-exp-1161 (`risch`) | 90.7 s | 15.1 s |
+| S-hexp-logx2 (`risch`, level 2) | 207 s | 196 s |
+| R-log-457 (ADR 0008 builder) | 198 s | 20.6 s |
+| R-exp-1239 (builder) | 55.1 s | 7.0 s |
+| R-exp-1054 / -1142 (builder) | 82.1 s / 82.6 s | 10.3 s / 10.8 s |
+| B-ell-0 / -1 (K0b) | no answer in 600 s | 54.9 s / 61.8 s |
+| B-ell-2..5, -7, B-ell2-0, -1, -3 | no answer in 600 s (K0b run) | 57–421 s |
+| B-ell-6 (`D(t3·t1)`, expanded by hand) | no answer in 600 s (K0b run) | 68.5 s, `integral`, `v = t1·t3` |
+| B-ell2-2 (`D(t3·t2)`, expanded by hand) | no answer in 600 s (K0b run) | 69.3 s, `integral`, `v = t2·t3` |
+| S-issue23948 | no answer in 600 s | no answer in 600 s |
+
+Peak memory is unchanged (82–95 MB). With the prototype, all 12 log-over-log-over-exp inputs
+answer within 600 s (55–421 s): B-ell-2, -4, -6 and B-ell2-2 `integral`, the other eight
+`notElementary`; B-ell-6 and B-ell2-2 give the expected antiderivatives. (Those two are `D(·)`,
+which `expcorpus` does not parse, so they were run with the derivative expanded by hand. Only
+B-ell-0 and -1 were re-run on the old binary; the other "before" entries are the K0b run's.)
+S-hexp-logx2 barely moves: at level 2 the arithmetic dominates. S-issue23948 stays a timeout.
+Raw data: `~/scratch/p14lvl/measure.jsonl` (not in the repo).
+
+**Follow-up (P14, not now; lead, 2026-11-09): the per-level arithmetic cost.** With the rebuild
+gone, an operation on `Lvl m` still costs about 35× as much as one on `Lvl (m − 1)` (10 additions
+of a generator: 140 ms at `Lvl 2`, 4.85 s at `Lvl 3`, 173 s at `Lvl 4`). This is the nested
+gcd-normalized arithmetic itself (D3's known cost; ADR 0005 risk 1). It is why S-hexp-logx2
+barely moved and S-issue23948 still times out.

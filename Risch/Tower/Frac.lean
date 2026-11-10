@@ -71,15 +71,35 @@ theorem toRF_injective : Function.Injective (toRF (K := K)) := by
   subst hn
   rfl
 
+/-- A polynomial over denominator `1` is reduced. (The same statement as
+`RatFn.ofPoly_isReduced` in `Risch/Structure/Check.lean`, which this file cannot import.) -/
+theorem ofPoly_isReduced (p : Poly K) : (RatFn.ofPoly p).IsReduced := by
+  refine ⟨?_, ?_⟩
+  · show (1 : Poly K).monic = true
+    rw [CompPoly.CPolynomial.monic_toPoly_iff, CompPoly.CPolynomial.toPoly_one]
+    exact Polynomial.monic_one
+  · show CompPoly.CPolynomial.gcdMonic p 1 = 1
+    exact Poly.gcdMonic_eq_one_of_bezout (u := 0) (v := 1) (by simp)
+
+/-- A polynomial, as a reduced fraction **without normalizing**: `p/1` is already reduced, so
+`mk` would return the same value (`ofP_eq_mk`). `0`, `1`, `cst` and `X` use it, so building a
+level's instances computes no gcd (ADR 0005 D3, amendment of 2026-11-09). -/
+def ofP (p : Poly K) : Frac K := ⟨RatFn.ofPoly p, ofPoly_isReduced p⟩
+
+@[simp] lemma toRF_ofP (p : Poly K) : toRF (ofP p) = (RatFn.ofPoly p).toRatFunc := rfl
+
+lemma ofP_eq_mk (p : Poly K) : ofP p = mk (RatFn.ofPoly p) :=
+  toRF_injective (by rw [toRF_ofP, toRF_mk])
+
 /-- A constant. -/
-def cst (c : K) : Frac K := mk (RatFn.ofPoly (C c))
+def cst (c : K) : Frac K := ofP (C c)
 
 @[simp] lemma toRF_cst (c : K) : toRF (cst c) = RatFunc.C c := by
-  simp only [cst, toRF_mk, RatFn.toRatFunc_ofPoly, C_toPoly]
+  simp only [cst, ofP_eq_mk, toRF_mk, RatFn.toRatFunc_ofPoly, C_toPoly]
   rfl
 
-instance : Zero (Frac K) := ⟨mk 0⟩
-instance : One (Frac K) := ⟨mk 1⟩
+instance : Zero (Frac K) := ⟨ofP 0⟩
+instance : One (Frac K) := ⟨ofP 1⟩
 instance : Add (Frac K) := ⟨fun f g => mk (f.1 + g.1)⟩
 instance : Neg (Frac K) := ⟨fun f => mk (-f.1)⟩
 instance : Sub (Frac K) := ⟨fun f g => mk (f.1 - g.1)⟩
@@ -98,9 +118,9 @@ instance : Pow (Frac K) ℕ := ⟨fun f n => npowRec n f⟩
 instance : Pow (Frac K) ℤ := ⟨fun f n => zpowRec npowRec n f⟩
 
 @[simp] lemma toRF_zero : toRF (0 : Frac K) = 0 := by
-  change toRF (mk 0) = 0; simp
+  change toRF (ofP 0) = 0; rw [ofP_eq_mk]; simp
 @[simp] lemma toRF_one : toRF (1 : Frac K) = 1 := by
-  change toRF (mk 1) = 1; simp
+  change toRF (ofP 1) = 1; rw [ofP_eq_mk]; simp
 @[simp] lemma toRF_add (f g : Frac K) : toRF (f + g) = toRF f + toRF g := by
   change toRF (mk _) = _; rw [toRF_mk]; simp [toRF]
 @[simp] lemma toRF_neg (f : Frac K) : toRF (-f) = -toRF f := by
@@ -232,10 +252,10 @@ def C : K →+* Frac K where
 @[simp] lemma toRF_C (c : K) : toRF (C c) = RatFunc.C c := toRF_cst c
 
 /-- The variable `t`. -/
-def X : Frac K := mk (RatFn.ofPoly CPolynomial.X)
+def X : Frac K := ofP CPolynomial.X
 
 @[simp] lemma toRF_X : toRF (X : Frac K) = RatFunc.X := by
-  simp only [X, toRF_mk, RatFn.toRatFunc_ofPoly, X_toPoly]
+  simp only [X, ofP_eq_mk, toRF_mk, RatFn.toRatFunc_ofPoly, X_toPoly]
   rfl
 
 @[simp] lemma toRFHom_apply (f : Frac K) : toRFHom f = toRF f := rfl

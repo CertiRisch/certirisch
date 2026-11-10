@@ -87,6 +87,7 @@ theorem exp_step_descent {n : ℕ} (T : Tower n) (b : Lvl n)
   · -- 2. `u′/u ∈ k` is `e·b′ + c′/c` (the polynomial part of a log-derivative)
     obtain ⟨c, e, hc, hr⟩ := Exp.OracleSpec.polyLogDeriv_exp (K := Lvl n) (T.D b)
       (w := (u : Frac (Lvl n))) hu (r := CompPoly.CPolynomial.C ((N : Lvl n) * T.D (-a))) (by
+        rw [Exp.OracleSpec.ofP_C']
         show Lvl.up ((N : Lvl n) * T.D (-a)) = (T.snoc (.exp b)).D u / u
         rw [map_mul, map_intCast]
         exact h)
@@ -212,6 +213,7 @@ theorem log_step_descent {n : ℕ} (T : Tower n) (u0 : Lvl n) (hu0 : u0 ≠ 0)
         (w := (u : Frac (Lvl n))) hu
         (r := CompPoly.CPolynomial.C ((N : Lvl n) * ((((-r : ℚ)) : Lvl n) * (T.D u0 / u0) +
           T.D (-c₀)))) (by
+          rw [Exp.OracleSpec.ofP_C']
           show Lvl.up ((N : Lvl n) * ((((-r : ℚ)) : Lvl n) * (T.D u0 / u0) + T.D (-c₀))) =
             (T.snoc (.log u0 hu0)).D u / u
           rw [map_mul, map_intCast]
@@ -343,6 +345,7 @@ theorem base_descent (N : ℤ) (hN : N ≠ 0) (v u : Lvl 0)
       exact_mod_cast h
     · obtain ⟨c, hc, hr⟩ := Exp.OracleSpec.polyLogDeriv_prim (K := ℚ) 1 (w := (u : Frac ℚ)) hu
         (r := CompPoly.CPolynomial.C ((N : ℚ) * -c₁)) (by
+          rw [Exp.OracleSpec.ofP_C']
           show Frac.C ((N : ℚ) * -c₁) = (Tower.base : Tower 0).D u / u
           rw [eq_ratCast Frac.C, ← h]
           push_cast
