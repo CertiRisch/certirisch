@@ -1,0 +1,7598 @@
+[
+ {
+  "id": "X-gaussian",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "exp(((-1))*((x)**(2)))",
+   "id": "X-gaussian",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 4,
+   "tower": [
+    [
+     "exp",
+     "(-1)*x^2"
+    ]
+   ],
+   "secs": 0.04,
+   "rss_mb": 24
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "X-expx-x",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 1,
+   "expr": "(exp(x))*((x)**(-1))",
+   "id": "X-expx-x",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 6,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.04,
+   "rss_mb": 25
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "X-expx-1x",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "((x + (1)))*(exp(x))",
+   "id": "X-expx-1x",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 8,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1)*x)*t1",
+   "secs": 0.04,
+   "rss_mb": 23,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-zero",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(0)",
+   "id": "H-zero",
+   "logs": [],
+   "n": 0,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 0,
+   "tower": [],
+   "v": "0",
+   "secs": 0.03,
+   "rss_mb": 27,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-const",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(3)",
+   "id": "H-const",
+   "logs": [],
+   "n": 0,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 0,
+   "tower": [],
+   "v": "(3)*x",
+   "secs": 0.03,
+   "rss_mb": 26,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-exp-x-plus-logx",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 2,
+   "expr": "exp((x + log(x)))",
+   "id": "H-exp-x-plus-logx",
+   "logs": [],
+   "n": 2,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 257,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1))*t1 + ((1)*x)"
+    ]
+   ],
+   "v": "((((1)*x + (-1))/((1)*x)))*t2",
+   "secs": 0.3,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-exp-x-plus-logx-ne",
+  "group": "accepted",
+  "res": {
+   "build_ms": 57,
+   "check_ms": 49,
+   "expr": "(exp((x + log(x))))*((x)**(-2))",
+   "id": "H-exp-x-plus-logx-ne",
+   "n": 2,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 260,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1))*t1 + ((1)*x)"
+    ]
+   ],
+   "secs": 0.4,
+   "rss_mb": 79
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-nested-exp",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1501,
+   "check_ms": 1217,
+   "expr": "((exp(exp(exp(x))))*(exp(exp(x))))*(exp(x))",
+   "id": "H-nested-exp",
+   "logs": [],
+   "n": 3,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 11964,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1))*t1"
+    ],
+    [
+     "exp",
+     "(((1)))*t2"
+    ]
+   ],
+   "v": "((((1))))*t3",
+   "secs": 14.72,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-nested-log",
+  "group": "accepted",
+  "res": {
+   "build_ms": 62,
+   "check_ms": 62,
+   "expr": "((1))*((((x)*(log(x)))*(log(log(x))))**(-1))",
+   "id": "H-nested-log",
+   "logs": [
+    [
+     "1",
+     "(((1)))*t2"
+    ]
+   ],
+   "n": 2,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 504,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ],
+    [
+     "log",
+     "((1))*t1"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.66,
+   "rss_mb": 81,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-repeated-pole",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 3,
+   "expr": "((1))*((((exp(x) + (1)))**(2))**(-1))",
+   "id": "H-repeated-pole",
+   "logs": [
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 31,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1)*x)*t1 + ((1)*x + (1)))/(((1))*t1 + ((1)))",
+   "secs": 0.08,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-repeated-pole-log",
+  "group": "accepted",
+  "res": {
+   "build_ms": 7,
+   "check_ms": 7,
+   "expr": "((1))*(((x)*(((log(x) + (1)))**(3)))**(-1))",
+   "id": "H-repeated-pole-log",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 38,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((-1/2)))/(((1))*t1^2 + ((2))*t1 + ((1)))",
+   "secs": 0.09,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-li",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 1,
+   "expr": "((1))*((log(x))**(-1))",
+   "id": "H-li",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 6,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.04,
+   "rss_mb": 27
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-unknown-T4",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1122,
+   "check_ms": 489,
+   "expr": "exp(((x)*(((2))**(-1)) + ((-1))*((exp(x))*(((((1) + ((-1))*(((2))*(x))))*(exp((x)**(2))))**(-1)))))",
+   "id": "H-unknown-T4",
+   "n": 3,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 6726,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1)*x^2)"
+    ],
+    [
+     "exp",
+     "((((1/2)*x))*t2 + ((((1/2))/((1)*x + (-1/2)))*t1))/((((1)))*t2)"
+    ]
+   ],
+   "secs": 8.38,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-unknown-T4b",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1153,
+   "check_ms": 483,
+   "expr": "exp(((((-1))*((x)**(2)))*(((2))**(-1)) + ((-1))*((exp(x))*(((((1) + ((-1))*(((2))*(x))))*(exp((x)**(2))))**(-1)))))",
+   "id": "H-unknown-T4b",
+   "n": 3,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 6762,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1)*x^2)"
+    ],
+    [
+     "exp",
+     "((((-1/2)*x^2))*t2 + ((((1/2))/((1)*x + (-1/2)))*t1))/((((1)))*t2)"
+    ]
+   ],
+   "secs": 8.44,
+   "rss_mb": 79
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-log-over-exp",
+  "group": "accepted",
+  "res": {
+   "build_ms": 58,
+   "check_ms": 58,
+   "expr": "((log((exp(x) + (1))))*(exp(x)))*(((exp(x) + (1)))**(-1))",
+   "id": "H-log-over-exp",
+   "logs": [],
+   "n": 2,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 559,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "log",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "v": "(((1/2)))*t2^2",
+   "secs": 0.71,
+   "rss_mb": 78,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "H-log-over-exp-ne",
+  "group": "accepted",
+  "res": {
+   "build_ms": 5,
+   "check_ms": 4,
+   "expr": "log((exp(x) + (1)))",
+   "id": "H-log-over-exp-ne",
+   "n": 2,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 308,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "log",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "secs": 0.35,
+   "rss_mb": 78
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "B-5.6.2",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 9,
+   "expr": "(((((-1))*((x)**(2)) + ((2))*((log(x))**(2))) + ((-1))*(log(x))))*((((((-1))*((x)**(2)))*(log(x)) + (log(x))**(3)))**(-1))",
+   "id": "B-5.6.2",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 58,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.11,
+   "rss_mb": 79
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "B-6.1.1",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 0,
+   "expr": "(exp(x))*((x)**(-1))",
+   "id": "B-6.1.1",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 6,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.04,
+   "rss_mb": 23
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-hexp-x2",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "exp((x)**(2))",
+   "id": "S-hexp-x2",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 4,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^2"
+    ]
+   ],
+   "secs": 0.04,
+   "rss_mb": 20
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-hexp-x",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "exp(x)",
+   "id": "S-hexp-x",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 7,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1))*t1",
+   "secs": 0.04,
+   "rss_mb": 20,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-hexp-ratexp",
+  "group": "accepted",
+  "res": {
+   "build_ms": 76,
+   "check_ms": 59,
+   "expr": "(((((((((25))*(exp(((6))*(x))) + ((-1))*(((10))*(exp(((5))*(x))))) + ((7))*(exp(((4))*(x)))) + ((-1))*(((8))*(exp(((3))*(x))))) + ((13))*(exp(((2))*(x)))) + ((2))*(exp(x))) + ((-1))*((1))))*(((((((25))*(exp(((6))*(x))) + ((35))*(exp(((4))*(x)))) + ((11))*(exp(((2))*(x)))) + (1)))**(-1))",
+   "id": "S-hexp-ratexp",
+   "logs": [
+    [
+     "1",
+     "((1))*t1^2 + ((1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 203,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((-1)*x)*t1^2 + ((2/5))*t1 + ((-1/5)*x + (-11/25)))/(((1))*t1^2 + ((1/5)))",
+   "secs": 0.38,
+   "rss_mb": 78,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-hexp-expexp",
+  "group": "accepted",
+  "res": {
+   "build_ms": 18,
+   "check_ms": 16,
+   "expr": "(((2))*(exp(x)))*(exp(((2))*(exp(x))))",
+   "id": "S-hexp-expexp",
+   "logs": [],
+   "n": 2,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 290,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((2))*t1"
+    ]
+   ],
+   "v": "(((1)))*t2",
+   "secs": 0.36,
+   "rss_mb": 81,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-hexp-e9",
+  "group": "accepted",
+  "res": {
+   "build_ms": 101,
+   "check_ms": 98,
+   "expr": "(((((((27))*(x))*(exp(x)) + ((-1))*(((162))*(exp(x)))) + ((-1))*((27))))*(exp(exp(x))))*((((x + ((-1))*((6))))**(2))**(-1))",
+   "id": "S-hexp-e9",
+   "logs": [],
+   "n": 2,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 498,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1))*t1"
+    ]
+   ],
+   "v": "((((27))/((1)*x + (-6))))*t2",
+   "secs": 0.73,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-hexp-x2ex",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 1,
+   "expr": "(((x)**(2))*(exp(x)))*(((2))**(-1))",
+   "id": "S-hexp-x2ex",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 11,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1/2)*x^2 + (-1)*x + (1))*t1",
+   "secs": 0.05,
+   "rss_mb": 24,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-hexp-1pt",
+  "group": "accepted",
+  "res": {
+   "build_ms": 6,
+   "check_ms": 3,
+   "expr": "((exp(x) + (1)))*(exp(((-1))*(x)))",
+   "id": "S-hexp-1pt",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 22,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1)*x)*t1 + ((-1)))/(((1))*t1)",
+   "secs": 0.06,
+   "rss_mb": 78,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-hexp-x1pex",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 1,
+   "expr": "(x)*(((exp(x) + (1)))**(-1))",
+   "id": "S-hexp-x1pex",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 9,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 15
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-hexp-logx2",
+  "group": "accepted",
+  "res": {
+   "build_ms": 7348,
+   "check_ms": 6736,
+   "expr": "((((((((((((((((((8))*((x)**(7)))*(log(x)) + ((-1))*(((4))*((x)**(7)))) + ((-1))*((((12))*((x)**(6)))*(log(x)))) + ((4))*((x)**(6))) + ((-1))*((((4))*((x)**(5)))*(log(x)))) + ((4))*((x)**(5))) + (((8))*((x)**(4)))*(log(x))) + ((-1))*(((4))*((x)**(4)))) + ((-1))*((x)**(3))) + ((-1))*(((x)**(2))*(log(x)))) + (x)**(2)) + ((((((8))*((x)**(7)) + ((-1))*(((12))*((x)**(5)))) + ((6))*((x)**(3))) + ((-1))*(x)))*(exp(((4))*((x)**(2))))) + ((((((((((((((((24))*((x)**(8)) + (((8))*((x)**(7)))*(log(x))) + ((-1))*((((8))*((x)**(6)))*(log(x)))) + ((-1))*(((36))*((x)**(6)))) + ((-1))*((((4))*((x)**(5)))*(log(x)))) + ((-1))*(((4))*((x)**(5)))) + ((22))*((x)**(4))) + (((2))*((x)**(3)))*(log(x))) + ((4))*((x)**(3))) + (((2))*((x)**(2)))*(log(x))) + ((-1))*(((7))*((x)**(2)))) + ((-1))*((x)*(log(x)))) + ((-1))*(x)) + (1)))*(exp(((3))*((x)**(2))))) + ((((((((((((((((((24))*((x)**(9)) + (((8))*((x)**(8)))*(log(x))) + ((-1))*(((36))*((x)**(7)))) + ((-1))*((((4))*((x)**(6)))*(log(x)))) + ((-1))*(((8))*((x)**(6)))) + ((-1))*((((16))*((x)**(5)))*(log(x)))) + ((22))*((x)**(5))) + ((-1))*((((2))*((x)**(4)))*(log(x)))) + ((12))*((x)**(4))) + (((12))*((x)**(3)))*(log(x))) + ((-1))*(((7))*((x)**(3)))) + ((x)**(2))*(log(x))) + ((-1))*(((6))*((x)**(2)))) + ((-1))*((((2))*(x))*(log(x)))) + x) + (1)))*(exp(((2))*((x)**(2))))) + ((((((((((((((((((8))*((x)**(10)) + (((8))*((x)**(8)))*(log(x))) + ((-1))*(((12))*((x)**(8)))) + ((-1))*(((4))*((x)**(7)))) + ((-1))*((((8))*((x)**(6)))*(log(x)))) + ((2))*((x)**(6))) + ((-1))*((((16))*((x)**(5)))*(log(x)))) + ((12))*((x)**(5))) + (((6))*((x)**(4)))*(log(x))) + ((3))*((x)**(4))) + (((10))*((x)**(3)))*(log(x))) + ((-1))*(((9))*((x)**(3)))) + ((-1))*((((2))*((x)**(2)))*(log(x)))) + ((-1))*((x)**(2))) + ((-1))*((x)*(log(x)))) + ((2))*(x)))*(exp((x)**(2)))))*(((((((((((8))*((x)**(10)) + ((-1))*(((12))*((x)**(8)))) + ((6))*((x)**(6))) + ((-1))*((x)**(4))) + ((((((8))*((x)**(7)) + ((-1))*(((12))*((x)**(5)))) + ((6))*((x)**(3))) + ((-1))*(x)))*(exp(((4))*((x)**(2))))) + ((((((((((24))*((x)**(8)) + ((8))*((x)**(7))) + ((-1))*(((36))*((x)**(6)))) + ((-1))*(((12))*((x)**(5)))) + ((18))*((x)**(4))) + ((6))*((x)**(3))) + ((-1))*(((3))*((x)**(2)))) + ((-1))*(x)))*(exp(((3))*((x)**(2))))) + ((((((((((24))*((x)**(9)) + ((24))*((x)**(8))) + ((-1))*(((36))*((x)**(7)))) + ((-1))*(((36))*((x)**(6)))) + ((18))*((x)**(5))) + ((18))*((x)**(4))) + ((-1))*(((3))*((x)**(3)))) + ((-1))*(((3))*((x)**(2)))))*(exp(((2))*((x)**(2))))) + ((((((((((8))*((x)**(10)) + ((24))*((x)**(9))) + ((-1))*(((12))*((x)**(8)))) + ((-1))*(((36))*((x)**(7)))) + ((6))*((x)**(6))) + ((18))*((x)**(5))) + ((-1))*((x)**(4))) + ((-1))*(((3))*((x)**(3)))))*(exp((x)**(2)))))**(-1))",
+   "id": "S-hexp-logx2",
+   "n": 2,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 16106,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^2"
+    ],
+    [
+     "log",
+     "((1)*x)"
+    ]
+   ],
+   "secs": 30.23,
+   "rss_mb": 77
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-prim-log",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "log(x)",
+   "id": "S-prim-log",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 11,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1)*x)*t1 + ((-1)*x)",
+   "secs": 0.05,
+   "rss_mb": 20,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-prim-xlog",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 1,
+   "expr": "(x)*((log(x))**(-1))",
+   "id": "S-prim-xlog",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 7,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.04,
+   "rss_mb": 27
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-prim-loglog1",
+  "group": "accepted",
+  "res": {
+   "build_ms": 47,
+   "check_ms": 41,
+   "expr": "(log(x))*((log((x + (1))))**(-1))",
+   "id": "S-prim-loglog1",
+   "n": 2,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 221,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ],
+    [
+     "log",
+     "((1)*x + (1))"
+    ]
+   ],
+   "secs": 0.35,
+   "rss_mb": 81
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-prim-logloglog",
+  "group": "accepted",
+  "res": {
+   "build_ms": 38,
+   "check_ms": 38,
+   "expr": "(log(log(x)))*((log(x))**(-1))",
+   "id": "S-prim-logloglog",
+   "n": 2,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 362,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ],
+    [
+     "log",
+     "((1))*t1"
+    ]
+   ],
+   "secs": 0.48,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-prim-rat",
+  "group": "accepted",
+  "res": {
+   "build_ms": 29,
+   "check_ms": 28,
+   "expr": "(((((((x)**(2))*((log(x))**(3)) + (x)**(2)) + x) + ((((3))*((x)**(2)) + x))*((log(x))**(2))) + ((((3))*((x)**(2)) + ((2))*(x)))*(log(x))))*((((((((x)**(2))*((log(x))**(4)) + (((4))*((x)**(2)))*((log(x))**(3))) + (((6))*((x)**(2)))*((log(x))**(2))) + (((4))*((x)**(2)))*(log(x))) + (x)**(2)))**(-1))",
+   "id": "S-prim-rat",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 69,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.16,
+   "rss_mb": 79
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-ri-gsoc",
+  "group": "accepted",
+  "res": {
+   "build_ms": 18,
+   "check_ms": 15,
+   "expr": "(((((x)**(4) + (((2))*((x)**(3)))*(exp(((2))*((x)**(2))))) + ((2))*((x)**(2))) + (1)))*((((((x)**(4))*(exp((x)**(2))) + (((2))*((x)**(2)))*(exp((x)**(2)))) + exp((x)**(2))))**(-1))",
+   "id": "S-ri-gsoc",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 43,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^2"
+    ]
+   ],
+   "secs": 0.12,
+   "rss_mb": 79
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-ri-logxex",
+  "group": "accepted",
+  "res": {
+   "build_ms": 7,
+   "check_ms": 6,
+   "expr": "log(((x)*(exp(((-1))*(x))) + (1)))",
+   "id": "S-ri-logxex",
+   "n": 2,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 357,
+   "tower": [
+    [
+     "exp",
+     "(-1)*x"
+    ],
+    [
+     "log",
+     "((1)*x)*t1 + ((1))"
+    ]
+   ],
+   "secs": 0.41,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-ri-logxx",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(x)*(log(x))",
+   "id": "S-ri-logxx",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 12,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1/2)*x^2)*t1 + ((-1/4)*x^2)",
+   "secs": 0.05,
+   "rss_mb": 18,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-ri-logsqrt",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(log(x))*(((2))**(-1))",
+   "id": "S-ri-logsqrt",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 11,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1/2)*x)*t1 + ((-1/2)*x)",
+   "secs": 0.05,
+   "rss_mb": 22,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-ri-float",
+  "group": "accepted",
+  "res": {
+   "build_ms": 13,
+   "check_ms": 10,
+   "expr": "(((((-96))*(exp(((4))*(x))))*(((5))**(-1)) + ((-1))*(((60))*(exp(x)))))*(exp(((4))*(x)))",
+   "id": "S-ri-float",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 70,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((-12/5))*t1^8 + ((-12))*t1^5",
+   "secs": 0.13,
+   "rss_mb": 81,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-ne-xxlog",
+  "group": "accepted",
+  "res": {
+   "build_ms": 17,
+   "check_ms": 16,
+   "expr": "(exp((x)*(log(x))))*(log(x))",
+   "id": "S-ne-xxlog",
+   "n": 2,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 172,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1)*x)*t1"
+    ]
+   ],
+   "secs": 0.24,
+   "rss_mb": 79
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-ne-xx",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 3,
+   "expr": "exp((x)*(log(x)))",
+   "id": "S-ne-xx",
+   "n": 2,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 137,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1)*x)*t1"
+    ]
+   ],
+   "secs": 0.18,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "S-issue23948",
+  "group": "accepted",
+  "res": {
+   "outcome": "timeout",
+   "secs": 300.08,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "timeout",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-15",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "(exp(x))*(((((6))*(exp(x)) + (4)))**(-1))",
+   "id": "R-exp-15",
+   "logs": [
+    [
+     "1/6",
+     "((1))*t1 + ((2/3))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 19,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.06,
+   "rss_mb": 24,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-81",
+  "group": "accepted",
+  "res": {
+   "build_ms": 7,
+   "check_ms": 4,
+   "expr": "(exp(x))*(((exp(((2))*(x)) + (1)))**(-1))",
+   "id": "R-exp-81",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 167,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.21,
+   "rss_mb": 80
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-82",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 5,
+   "expr": "(exp(x))*((((1) + ((-1))*(exp(((2))*(x)))))**(-1))",
+   "id": "R-exp-82",
+   "logs": [
+    [
+     "-1/2",
+     "((1))*t1 + ((-1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 41,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-83",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 5,
+   "expr": "((x)*(exp(x)))*((((1) + ((-1))*(exp(((2))*(x)))))**(-1))",
+   "id": "R-exp-83",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 27,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.08,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-84",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "(((x)**(2))*(exp(x)))*((((1) + ((-1))*(exp(((2))*(x)))))**(-1))",
+   "id": "R-exp-84",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 30,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.08,
+   "rss_mb": 79
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-85",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 7,
+   "expr": "(((x)**(3))*(exp(x)))*((((1) + ((-1))*(exp(((2))*(x)))))**(-1))",
+   "id": "R-exp-85",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 31,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.08,
+   "rss_mb": 79
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-195",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "((x)**(2))*(exp(((4))*((x)**(3))))",
+   "id": "R-exp-195",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 9,
+   "tower": [
+    [
+     "exp",
+     "(4)*x^3"
+    ]
+   ],
+   "v": "((1/12))*t1",
+   "secs": 0.04,
+   "rss_mb": 22,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-302",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(x)*(exp(((-1/10))*(x)))",
+   "id": "R-exp-302",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 8,
+   "tower": [
+    [
+     "exp",
+     "(-1/10)*x"
+    ]
+   ],
+   "v": "((-10)*x + (-100))*t1",
+   "secs": 0.05,
+   "rss_mb": 24,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-800",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "((1))*((((exp(((2))*(x)) + ((2))*(exp(x))) + (1)))**(-1))",
+   "id": "R-exp-800",
+   "logs": [
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 40,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1)*x)*t1 + ((1)*x + (1)))/(((1))*t1 + ((1)))",
+   "secs": 0.09,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-801",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "((1))*((((exp(((2))*(x)) + ((3))*(exp(x))) + (2)))**(-1))",
+   "id": "R-exp-801",
+   "logs": [
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((2))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 45,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1/2)*x)",
+   "secs": 0.1,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-802",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "((1))*((((exp(((2))*(x)) + exp(x)) + ((-1))*((1))))**(-1))",
+   "id": "R-exp-802",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 201,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((-1)*x)",
+   "secs": 0.25,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-803",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "((1))*((((exp(((2))*(x)) + ((3))*(exp(x))) + (3)))**(-1))",
+   "id": "R-exp-803",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 202,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1/3)*x)",
+   "secs": 0.25,
+   "rss_mb": 80
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-806",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "(x)*((((exp(((2))*(x)) + ((2))*(exp(x))) + (1)))**(-1))",
+   "id": "R-exp-806",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 25,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.08,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-807",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "(x)*((((exp(((2))*(x)) + ((3))*(exp(x))) + (2)))**(-1))",
+   "id": "R-exp-807",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 28,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.08,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-808",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "(x)*((((exp(((2))*(x)) + exp(x)) + ((-1))*((1))))**(-1))",
+   "id": "R-exp-808",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 29,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.08,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-809",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "(x)*((((exp(((2))*(x)) + ((3))*(exp(x))) + (3)))**(-1))",
+   "id": "R-exp-809",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 28,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.08,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-812",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "((x)**(2))*((((exp(((2))*(x)) + ((2))*(exp(x))) + (1)))**(-1))",
+   "id": "R-exp-812",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 28,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.08,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-813",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "((x)**(2))*((((exp(((2))*(x)) + ((3))*(exp(x))) + (2)))**(-1))",
+   "id": "R-exp-813",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 32,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.08,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-814",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "((x)**(2))*((((exp(((2))*(x)) + exp(x)) + ((-1))*((1))))**(-1))",
+   "id": "R-exp-814",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 32,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.08,
+   "rss_mb": 78
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-815",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "((x)**(2))*((((exp(((2))*(x)) + ((3))*(exp(x))) + (3)))**(-1))",
+   "id": "R-exp-815",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 33,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.09,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-834",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 5,
+   "expr": "((1))*((((exp(x) + (2)) + exp(((-1))*(x))))**(-1))",
+   "id": "R-exp-834",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 30,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((-1)))/(((1))*t1 + ((1)))",
+   "secs": 0.08,
+   "rss_mb": 81,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-835",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 5,
+   "expr": "(x)*((((exp(x) + (2)) + exp(((-1))*(x))))**(-1))",
+   "id": "R-exp-835",
+   "logs": [
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 40,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1)*x)*t1)/(((1))*t1 + ((1)))",
+   "secs": 0.09,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-836",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "((x)**(2))*((((exp(x) + (2)) + exp(((-1))*(x))))**(-1))",
+   "id": "R-exp-836",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 27,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.08,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-844",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "((1))*((((((2))*(exp(x)) + (1)) + ((-1))*(exp(((-1))*(x)))))**(-1))",
+   "id": "R-exp-844",
+   "logs": [
+    [
+     "-1/3",
+     "((1))*t1 + ((1))"
+    ],
+    [
+     "1/3",
+     "((1))*t1 + ((-1/2))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 46,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.1,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1048",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 4,
+   "expr": "(exp(x))*(((exp(((2))*(x)) + (4)))**(-1))",
+   "id": "R-exp-1048",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 165,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.21,
+   "rss_mb": 80
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1049",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 5,
+   "expr": "(exp(x))*((((1) + ((-1))*(exp(((2))*(x)))))**(-1))",
+   "id": "R-exp-1049",
+   "logs": [
+    [
+     "-1/2",
+     "((1))*t1 + ((-1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 41,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1050",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 5,
+   "expr": "(exp(x))*((((3) + ((-1))*(((4))*(exp(((2))*(x))))))**(-1))",
+   "id": "R-exp-1050",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 166,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.22,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1052",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "((x)**(3))*(exp((x)**(2)))",
+   "id": "R-exp-1052",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 10,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^2"
+    ]
+   ],
+   "v": "((1/2)*x^2 + (-1/2))*t1",
+   "secs": 0.04,
+   "rss_mb": 20,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1055",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 4,
+   "expr": "(exp(x))*(((exp(((2))*(x)) + ((-1))*((4))))**(-1))",
+   "id": "R-exp-1055",
+   "logs": [
+    [
+     "1/4",
+     "((1))*t1 + ((-2))"
+    ],
+    [
+     "-1/4",
+     "((1))*t1 + ((2))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 38,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 78,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1062",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(x)*(exp(((2) + ((-1))*((x)**(2)))))",
+   "id": "R-exp-1062",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 8,
+   "tower": [
+    [
+     "exp",
+     "(-1)*x^2 + (2)"
+    ]
+   ],
+   "v": "((-1/2))*t1",
+   "secs": 0.04,
+   "rss_mb": 24,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1064",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 3,
+   "expr": "((exp(((2))*(x)) + ((-1))*((1))))*(((exp(((2))*(x)) + (3)))**(-1))",
+   "id": "R-exp-1064",
+   "logs": [
+    [
+     "2/3",
+     "((1))*t1 + ((3))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 21,
+   "tower": [
+    [
+     "exp",
+     "(2)*x"
+    ]
+   ],
+   "v": "((-1/3)*x)",
+   "secs": 0.06,
+   "rss_mb": 26,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1066",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 4,
+   "expr": "(exp(((2))*(x)))*(((exp(((4))*(x)) + (1)))**(-1))",
+   "id": "R-exp-1066",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 165,
+   "tower": [
+    [
+     "exp",
+     "(2)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.21,
+   "rss_mb": 80
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1067",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 5,
+   "expr": "((1))*(((exp(((2))*(x)) + ((-1))*(((3))*(exp(x)))))**(-1))",
+   "id": "R-exp-1067",
+   "logs": [
+    [
+     "1/9",
+     "((1))*t1 + ((-3))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 36,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((-1/9)*x)*t1 + ((1/3)))/(((1))*t1)",
+   "secs": 0.09,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1068",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 3,
+   "expr": "(((exp(x) + ((-1))*((2))))*(exp(x)))*(((exp(x) + (1)))**(-1))",
+   "id": "R-exp-1068",
+   "logs": [
+    [
+     "-3",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 27,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1))*t1",
+   "secs": 0.07,
+   "rss_mb": 81,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1075",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 4,
+   "expr": "(exp(x))*(((exp(((2))*(x)) + ((-1))*((1))))**(-1))",
+   "id": "R-exp-1075",
+   "logs": [
+    [
+     "-1/2",
+     "((1))*t1 + ((1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((-1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 39,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1076",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 4,
+   "expr": "(exp(x))*(((exp(((2))*(x)) + (1)))**(-1))",
+   "id": "R-exp-1076",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 168,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.22,
+   "rss_mb": 80
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1079",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "((exp(((2))*(x)) + exp(((-2))*(x))))*(((exp(((2))*(x)) + ((-1))*(exp(((-2))*(x)))))**(-1))",
+   "id": "R-exp-1079",
+   "logs": [
+    [
+     "1/2",
+     "((1))*t1^2 + ((-1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 40,
+   "tower": [
+    [
+     "exp",
+     "(2)*x"
+    ]
+   ],
+   "v": "((-1)*x)",
+   "secs": 0.09,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1085",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 5,
+   "expr": "((x)*(exp((x)**(2))))*(((exp(((2))*((x)**(2))) + (1)))**(-1))",
+   "id": "R-exp-1085",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 173,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^2"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.23,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1094",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 5,
+   "expr": "(exp(x))*((((16) + ((-1))*(exp(((2))*(x)))))**(-1))",
+   "id": "R-exp-1094",
+   "logs": [
+    [
+     "-1/8",
+     "((1))*t1 + ((-4))"
+    ],
+    [
+     "1/8",
+     "((1))*t1 + ((4))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 41,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1095",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 4,
+   "expr": "(exp(((5))*(x)))*(((exp(((10))*(x)) + (1)))**(-1))",
+   "id": "R-exp-1095",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 166,
+   "tower": [
+    [
+     "exp",
+     "(5)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.21,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1104",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(x)*(exp(((x)**(2) + (1))))",
+   "id": "R-exp-1104",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 8,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^2 + (1)"
+    ]
+   ],
+   "v": "((1/2))*t1",
+   "secs": 0.04,
+   "rss_mb": 20,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1105",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "((x)**(2))*(exp(((x)**(3) + (1))))",
+   "id": "R-exp-1105",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 9,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^3 + (1)"
+    ]
+   ],
+   "v": "((1/3))*t1",
+   "secs": 0.04,
+   "rss_mb": 27,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1108",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "((((x)**(5) + ((2))*((x)**(3))) + ((-1))*((8))))*(exp(((3))*(x)))",
+   "id": "R-exp-1108",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 14,
+   "tower": [
+    [
+     "exp",
+     "(3)*x"
+    ]
+   ],
+   "v": "((1/3)*x^5 + (-5/9)*x^4 + (38/27)*x^3 + (-38/27)*x^2 + (76/81)*x + (-724/243))*t1",
+   "secs": 0.05,
+   "rss_mb": 24,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1109",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 1,
+   "expr": "((x + exp(x)))**(2)",
+   "id": "R-exp-1109",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 19,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1/2))*t1^2 + ((2)*x + (-2))*t1 + ((1/3)*x^3)",
+   "secs": 0.06,
+   "rss_mb": 24,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1116",
+  "group": "accepted",
+  "res": {
+   "build_ms": 23,
+   "check_ms": 13,
+   "expr": "(((exp(((3))*(x)) + exp(((2))*(x))) + exp(x)))*(exp(((-4))*(x)))",
+   "id": "R-exp-1116",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 69,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((-1))*t1^2 + ((-1/2))*t1 + ((-1/3)))/(((1))*t1^3)",
+   "secs": 0.14,
+   "rss_mb": 81,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1117",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "(exp(x))*((((exp(((2))*(x)) + ((2))*(exp(x))) + (1)))**(-1))",
+   "id": "R-exp-1117",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 30,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((-1)))/(((1))*t1 + ((1)))",
+   "secs": 0.08,
+   "rss_mb": 81,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1125",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "(exp(((2))*(x)))*((((exp(((2))*(x)) + ((3))*(exp(x))) + (2)))**(-1))",
+   "id": "R-exp-1125",
+   "logs": [
+    [
+     "2",
+     "((1))*t1 + ((2))"
+    ],
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 46,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.1,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1126",
+  "group": "accepted",
+  "res": {
+   "build_ms": 7,
+   "check_ms": 4,
+   "expr": "(exp(((2))*(x)))*(((exp(x) + (1)))**(-1))",
+   "id": "R-exp-1126",
+   "logs": [
+    [
+     "-1",
+     "((1))*t1 + ((1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 31,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1))*t1",
+   "secs": 0.08,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1128",
+  "group": "accepted",
+  "res": {
+   "build_ms": 428,
+   "check_ms": 200,
+   "expr": "(exp(x))*(((2))*(1/((exp(exp(x)) + exp((-exp(x)))))))",
+   "id": "R-exp-1128",
+   "logs": [],
+   "n": 2,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 5975,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1))*t1"
+    ]
+   ],
+   "v": "0",
+   "secs": 6.64,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1129",
+  "group": "accepted",
+  "res": {
+   "build_ms": 7,
+   "check_ms": 4,
+   "expr": "(exp(((-1))*(x)))*(((((2))*(exp(x)) + (1)))**(-1))",
+   "id": "R-exp-1129",
+   "logs": [
+    [
+     "2",
+     "((1))*t1 + ((2))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 32,
+   "tower": [
+    [
+     "exp",
+     "(-1)*x"
+    ]
+   ],
+   "v": "((-1))*t1",
+   "secs": 0.08,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1138",
+  "group": "accepted",
+  "res": {
+   "build_ms": 7,
+   "check_ms": 3,
+   "expr": "(x)*((exp(x) + exp(((-1))*(x))))",
+   "id": "R-exp-1138",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 28,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1)*x + (-1))*t1^2 + ((-1)*x + (-1)))/(((1))*t1)",
+   "secs": 0.07,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1139",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "(exp(x))*((((exp(((2))*(x)) + ((3))*(exp(x))) + (2)))**(-1))",
+   "id": "R-exp-1139",
+   "logs": [
+    [
+     "1",
+     "((1))*t1 + ((1))"
+    ],
+    [
+     "-1",
+     "((1))*t1 + ((2))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 45,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.1,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1153",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(((x)**(2) + ((-1))*(((5))*(x))))*(exp(x))",
+   "id": "R-exp-1153",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 10,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1)*x^2 + (-7)*x + (7))*t1",
+   "secs": 0.05,
+   "rss_mb": 27,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1154",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(((x)**(2) + ((-1))*(x)))*(exp(((3))*(x)))",
+   "id": "R-exp-1154",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 10,
+   "tower": [
+    [
+     "exp",
+     "(3)*x"
+    ]
+   ],
+   "v": "((1/3)*x^2 + (-5/9)*x + (5/27))*t1",
+   "secs": 0.04,
+   "rss_mb": 27,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1161",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1516,
+   "check_ms": 958,
+   "expr": "((exp((((2))*(x))*(log(x))))*((log(x) + (1))))*(exp(exp((x)*(log(x)))))",
+   "id": "R-exp-1161",
+   "logs": [],
+   "n": 3,
+   "obligations": [
+    "x",
+    "x"
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 12680,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1)*x)*t1"
+    ],
+    [
+     "exp",
+     "(((1)))*t2"
+    ]
+   ],
+   "v": "((((1)))*t2 + (((-1))))*t3",
+   "secs": 15.19,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1162",
+  "group": "accepted",
+  "res": {
+   "build_ms": 31,
+   "check_ms": 21,
+   "expr": "((exp(((7))*(x)) + exp(((5))*(x))))*(((exp(x) + exp(((-1))*(x))))**(-1))",
+   "id": "R-exp-1162",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 76,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1/6))*t1^6",
+   "secs": 0.16,
+   "rss_mb": 81,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1163",
+  "group": "accepted",
+  "res": {
+   "build_ms": 43,
+   "check_ms": 41,
+   "expr": "(exp((((-2) + ((-1))*(((1))*((x)**(-1)))))*(log(x))))*(((1) + ((-1))*(log(x))))",
+   "id": "R-exp-1163",
+   "logs": [],
+   "n": 2,
+   "obligations": [
+    "x"
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 357,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "(((-2)*x + (-1))/((1)*x))*t1"
+    ]
+   ],
+   "v": "(((-1)*x^2))*t2",
+   "secs": 0.48,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1183",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [3]",
+   "expr": "(exp(((3))*(x)))*(((exp(((2))*(x)) + (1)))**(-1))",
+   "id": "R-exp-1183",
+   "kind": "expPair",
+   "n": 1,
+   "obligations": [],
+   "outcome": "report",
+   "pos": 3,
+   "total_ms": 5,
+   "secs": 0.04,
+   "rss_mb": 24
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [
+   "recorded rule 14: integral -> report expPair"
+  ],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1184",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [3]",
+   "expr": "(exp(((3))*(x)))*(((exp(((2))*(x)) + ((-1))*((1))))**(-1))",
+   "id": "R-exp-1184",
+   "kind": "expPair",
+   "n": 1,
+   "obligations": [],
+   "outcome": "report",
+   "pos": 3,
+   "total_ms": 5,
+   "secs": 0.04,
+   "rss_mb": 16
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [
+   "recorded rule 14: integral -> report expPair"
+  ],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1188",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "(exp(x))*((((exp(((2))*(x)) + ((-1))*(((8))*(exp(x)))) + ((-1))*((1))))**(-1))",
+   "id": "R-exp-1188",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 189,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.24,
+   "rss_mb": 80
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1189",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "((x)**(3))*(exp(((7))*(x)))",
+   "id": "R-exp-1189",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 11,
+   "tower": [
+    [
+     "exp",
+     "(7)*x"
+    ]
+   ],
+   "v": "((1/7)*x^3 + (-3/49)*x^2 + (6/343)*x + (-6/2401))*t1",
+   "secs": 0.05,
+   "rss_mb": 20,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1190",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "((x)**(3))*(exp(((8) + ((-1))*(((2))*(x)))))",
+   "id": "R-exp-1190",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 11,
+   "tower": [
+    [
+     "exp",
+     "(-2)*x + (8)"
+    ]
+   ],
+   "v": "((-1/2)*x^3 + (-3/4)*x^2 + (-3/4)*x + (-3/8))*t1",
+   "secs": 0.05,
+   "rss_mb": 24,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1194",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 10,
+   "expr": "((x)**(3))*((((2) + ((-1))*(((7))*(exp((x)**(4))))))**(5))",
+   "id": "R-exp-1194",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 79,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^4"
+    ]
+   ],
+   "v": "((-16807/20))*t1^5 + ((12005/8))*t1^4 + ((-3430/3))*t1^3 + ((490))*t1^2 + ((-140))*t1 + ((8)*x^4)",
+   "secs": 0.14,
+   "rss_mb": 81,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1196",
+  "group": "accepted",
+  "res": {
+   "build_ms": 19,
+   "check_ms": 15,
+   "expr": "(((x)**(2))*((((1) + ((-1))*(exp(((4))*((x)**(3))))))**(2)))*(exp((x)**(3)))",
+   "id": "R-exp-1196",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 93,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^3"
+    ]
+   ],
+   "v": "((1/27))*t1^9 + ((-2/15))*t1^5 + ((1/3))*t1",
+   "secs": 0.16,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1197",
+  "group": "accepted",
+  "res": {
+   "build_ms": 5,
+   "check_ms": 2,
+   "expr": "exp((x + exp(x)))",
+   "id": "R-exp-1197",
+   "logs": [],
+   "n": 2,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 267,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1))*t1 + ((1)*x)"
+    ]
+   ],
+   "v": "((((1)))/(((1))*t1))*t2",
+   "secs": 0.31,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1198",
+  "group": "accepted",
+  "res": {
+   "build_ms": 665,
+   "check_ms": 276,
+   "expr": "exp(((x + exp(x)) + exp(exp(x))))",
+   "id": "R-exp-1198",
+   "logs": [],
+   "n": 3,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 10239,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "exp",
+     "((1))*t1"
+    ],
+    [
+     "exp",
+     "(((1)))*t2 + (((1))*t1 + ((1)*x))"
+    ]
+   ],
+   "v": "((((((1)))/(((1))*t1)))/((((1)))*t2))*t3",
+   "secs": 11.22,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1201",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 4,
+   "expr": "((exp(x) + exp(((-1))*(x))))**(2)",
+   "id": "R-exp-1201",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 38,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1/2))*t1^4 + ((2)*x)*t1^2 + ((-1/2)))/(((1))*t1^2)",
+   "secs": 0.09,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1202",
+  "group": "accepted",
+  "res": {
+   "build_ms": 8,
+   "check_ms": 4,
+   "expr": "((1))*(((exp(x) + exp(((-1))*(x))))**(-1))",
+   "id": "R-exp-1202",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 166,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.22,
+   "rss_mb": 80
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1203",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "((exp(x) + exp(((-1))*(x))))**(-2)",
+   "id": "R-exp-1203",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 40,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((-1/2)))/(((1))*t1^2 + ((1)))",
+   "secs": 0.09,
+   "rss_mb": 78,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1206",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 5,
+   "expr": "((1))*(((exp(x) + ((-1))*(exp(((-1))*(x)))))**(-1))",
+   "id": "R-exp-1206",
+   "logs": [
+    [
+     "-1/2",
+     "((1))*t1 + ((1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((-1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 42,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.09,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1207",
+  "group": "accepted",
+  "res": {
+   "build_ms": 10,
+   "check_ms": 6,
+   "expr": "((exp(x) + ((-1))*(exp(((-1))*(x)))))**(-2)",
+   "id": "R-exp-1207",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 39,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((-1/2)))/(((1))*t1^2 + ((-1)))",
+   "secs": 0.09,
+   "rss_mb": 81,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1210",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "(((exp(x) + ((-1))*(exp(((-1))*(x)))))**(2))*(exp(x))",
+   "id": "R-exp-1210",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 41,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1/3))*t1^4 + ((-2))*t1^2 + ((-1)))/(((1))*t1)",
+   "secs": 0.09,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1211",
+  "group": "accepted",
+  "res": {
+   "build_ms": 13,
+   "check_ms": 10,
+   "expr": "(((exp(x) + ((-1))*(exp(((-1))*(x)))))**(3))*(exp(x))",
+   "id": "R-exp-1211",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 63,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1/4))*t1^6 + ((-3/2))*t1^4 + ((3)*x)*t1^2 + ((1/2)))/(((1))*t1^2)",
+   "secs": 0.12,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1218",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 1,
+   "expr": "((((x)**(8) + (x)**(6)) + (x)**(4)))*(exp(((-1))*((x)**(2))))",
+   "id": "R-exp-1218",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 10,
+   "tower": [
+    [
+     "exp",
+     "(-1)*x^2"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 18
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1220",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 6,
+   "expr": "((1))*(((exp(((3))*(x)) + ((-1))*(exp(x))))**(-1))",
+   "id": "R-exp-1220",
+   "logs": [
+    [
+     "-1/2",
+     "((1))*t1 + ((1))"
+    ],
+    [
+     "1/2",
+     "((1))*t1 + ((-1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 47,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1)))/(((1))*t1)",
+   "secs": 0.1,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1221",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 3,
+   "expr": "(((((x)**(2) + x) + ((-1))*((5))))*(exp(x)))*((((x + ((-1))*((1))))**(2))**(-1))",
+   "id": "R-exp-1221",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 17,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1)*x + (2))/((1)*x + (-1)))*t1",
+   "secs": 0.06,
+   "rss_mb": 19,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1222",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 3,
+   "expr": "(((x)**(3))*(exp((x)**(2))))*(((((x)**(2) + (1)))**(2))**(-1))",
+   "id": "R-exp-1222",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 18,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^2"
+    ]
+   ],
+   "v": "(((1/2))/((1)*x^2 + (1)))*t1",
+   "secs": 0.06,
+   "rss_mb": 22,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1227",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "((exp(x) + (1)))*(((x + exp(x)))**(-1))",
+   "id": "R-exp-1227",
+   "logs": [
+    [
+     "1",
+     "((1))*t1 + ((1)*x)"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 23,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.06,
+   "rss_mb": 25,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1228",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 1,
+   "expr": "(exp((x)**(2)))*(((x)**(2))**(-1))",
+   "id": "R-exp-1228",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 6,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^2"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 22
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1229",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 1,
+   "expr": "(((((4))*((x)**(4)) + (1)))*(exp((x)**(2))))*(((x)**(2))**(-1))",
+   "id": "R-exp-1229",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 14,
+   "tower": [
+    [
+     "exp",
+     "(1)*x^2"
+    ]
+   ],
+   "v": "(((2)*x^2 + (-1))/((1)*x))*t1",
+   "secs": 0.05,
+   "rss_mb": 17,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1237",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "((((x)**(2) + ((-1))*(((3))*(x))) + (2)))*(exp(((-4))*(x)))",
+   "id": "R-exp-1237",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 9,
+   "tower": [
+    [
+     "exp",
+     "(-4)*x"
+    ]
+   ],
+   "v": "((-1/4)*x^2 + (5/8)*x + (-11/32))*t1",
+   "secs": 0.05,
+   "rss_mb": 26,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1261",
+  "group": "accepted",
+  "res": {
+   "build_ms": 14,
+   "check_ms": 10,
+   "expr": "(((exp(x) + ((-1))*(exp(((-1))*(x)))))*(((exp(x) + exp(((-1))*(x))))**(2)))*(exp(x))",
+   "id": "R-exp-1261",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 65,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1/4))*t1^6 + ((1/2))*t1^4 + ((-1)*x)*t1^2 + ((1/2)))/(((1))*t1^2)",
+   "secs": 0.12,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1265",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "(x)*(((x + exp(x)))**(-1))",
+   "id": "R-exp-1265",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 9,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 24
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1267",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "(exp(x))*(((x + exp(x)))**(-1))",
+   "id": "R-exp-1267",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 10,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 17
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1268",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 2,
+   "expr": "(exp(x))*((((x)**(2) + exp(x)))**(-1))",
+   "id": "R-exp-1268",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 13,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 23
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-166",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "log((((x)**(2) + x) + (1)))",
+   "id": "R-log-166",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 47,
+   "tower": [
+    [
+     "log",
+     "(1)*x^2 + (1)*x + (1)"
+    ]
+   ],
+   "v": "((1)*x)*t1 + ((-2)*x)",
+   "secs": 0.08,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-209",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 2,
+   "expr": "(((x)**(2))*(log((((x)**(2) + x) + (1)))))*(((((x)**(2) + ((3))*(x)) + (2)))**(-1))",
+   "id": "R-log-209",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 17,
+   "tower": [
+    [
+     "log",
+     "(1)*x^2 + (1)*x + (1)"
+    ]
+   ],
+   "secs": 0.06,
+   "rss_mb": 15
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-212",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 0,
+   "expr": "(log((((x)**(2) + x) + (1))))**(2)",
+   "id": "R-log-212",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 14,
+   "tower": [
+    [
+     "log",
+     "(1)*x^2 + (1)*x + (1)"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 18
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-214",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 3,
+   "expr": "((log((((x)**(2) + x) + ((-1))*((1)))))**(2))*(((x)**(3))**(-1))",
+   "id": "R-log-214",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 77,
+   "tower": [
+    [
+     "log",
+     "(1)*x^2 + (1)*x + (-1)"
+    ]
+   ],
+   "secs": 0.12,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-269",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "((1))*(((x)*((log(x) + (3))))**(-1))",
+   "id": "R-log-269",
+   "logs": [
+    [
+     "1",
+     "((1))*t1 + ((3))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 17,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.06,
+   "rss_mb": 19,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-271",
+  "group": "accepted",
+  "res": {
+   "build_ms": 9,
+   "check_ms": 9,
+   "expr": "(((log(x) + (1)))**(5))*((x)**(-1))",
+   "id": "R-log-271",
+   "logs": [
+    [
+     "1",
+     "((1)*x)"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 83,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "((1/6))*t1^6 + ((1))*t1^5 + ((5/2))*t1^4 + ((10/3))*t1^3 + ((5/2))*t1^2",
+   "secs": 0.14,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-274",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 3,
+   "expr": "((1))*(((x)*(((log(x))**(2) + (1))))**(-1))",
+   "id": "R-log-274",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 153,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.2,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-278",
+  "group": "accepted",
+  "res": {
+   "build_ms": 5,
+   "check_ms": 5,
+   "expr": "((1))*(((x)*((((3))*((log(((6))*(x)))**(3)) + (2))))**(-1))",
+   "id": "R-log-278",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 234,
+   "tower": [
+    [
+     "log",
+     "(6)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.28,
+   "rss_mb": 78
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-280",
+  "group": "accepted",
+  "res": {
+   "build_ms": 50,
+   "check_ms": 50,
+   "expr": "(log(log(((6))*(x))))*(((x)*(log(((6))*(x))))**(-1))",
+   "id": "R-log-280",
+   "logs": [],
+   "n": 2,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 535,
+   "tower": [
+    [
+     "log",
+     "(6)*x"
+    ],
+    [
+     "log",
+     "((1))*t1"
+    ]
+   ],
+   "v": "(((1/2)))*t2^2",
+   "secs": 0.67,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-283",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 3,
+   "expr": "(((7) + ((-1))*(log(x))))*(((x)*((log(x) + (3))))**(-1))",
+   "id": "R-log-283",
+   "logs": [
+    [
+     "10",
+     "((1))*t1 + ((3))"
+    ],
+    [
+     "-1",
+     "((1)*x)"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 23,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.06,
+   "rss_mb": 25,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-284",
+  "group": "accepted",
+  "res": {
+   "build_ms": 5,
+   "check_ms": 5,
+   "expr": "((((2) + ((-1))*(log(x))))*(((log(x) + (3)))**(2)))*((x)**(-1))",
+   "id": "R-log-284",
+   "logs": [
+    [
+     "18",
+     "((1)*x)"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 42,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "((-1/4))*t1^4 + ((-4/3))*t1^3 + ((3/2))*t1^2",
+   "secs": 0.09,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-286",
+  "group": "accepted",
+  "res": {
+   "build_ms": 5,
+   "check_ms": 5,
+   "expr": "((log(x) + (1)))*(((x)*(((((2))*(log(x)) + (3)))**(2)))**(-1))",
+   "id": "R-log-286",
+   "logs": [
+    [
+     "1/4",
+     "((1))*t1 + ((3/2))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 33,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1/8)))/(((1))*t1 + ((3/2)))",
+   "secs": 0.08,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-290",
+  "group": "accepted",
+  "res": {
+   "build_ms": 15,
+   "check_ms": 14,
+   "expr": "((((log(x))**(2) + ((-1))*(((4))*(log(x)))) + (1)))*(((x)*(((log(x) + ((-1))*((1))))**(4)))**(-1))",
+   "id": "R-log-290",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 76,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((-1))*t1^2 + ((3))*t1 + ((-4/3)))/(((1))*t1^3 + ((-3))*t1^2 + ((3))*t1 + ((-1)))",
+   "secs": 0.14,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-299",
+  "group": "accepted",
+  "res": {
+   "build_ms": 7,
+   "check_ms": 2,
+   "expr": "((1))*(((x)*(log(exp(x))))**(-1))",
+   "id": "R-log-299",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 15,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((-1))/((1)*x))",
+   "secs": 0.06,
+   "rss_mb": 20,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-403",
+  "group": "accepted",
+  "res": {
+   "build_ms": 117,
+   "check_ms": 24,
+   "expr": "log(((exp(x) + (-exp((-x)))))*(1/((exp(x) + exp((-x))))))",
+   "id": "R-log-403",
+   "n": 2,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 552,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "log",
+     "(((1))*t1^2 + ((-1)))/(((1))*t1^2 + ((1)))"
+    ]
+   ],
+   "secs": 0.73,
+   "rss_mb": 81
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-408",
+  "group": "accepted",
+  "res": {
+   "build_ms": 117,
+   "check_ms": 24,
+   "expr": "log(((exp(x) + exp((-x))))*(1/((exp(x) + (-exp((-x)))))))",
+   "id": "R-log-408",
+   "n": 2,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 557,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "log",
+     "(((1))*t1^2 + ((1)))/(((1))*t1^2 + ((-1)))"
+    ]
+   ],
+   "secs": 0.73,
+   "rss_mb": 80
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-423",
+  "group": "accepted",
+  "res": {
+   "build_ms": 120,
+   "check_ms": 82,
+   "expr": "(((2))*(log(((1/2))*((exp(x) + exp((-x)))))))*(((1/2))*((exp(x) + (-exp((-x))))))",
+   "id": "R-log-423",
+   "logs": [],
+   "n": 2,
+   "obligations": [
+    "((1/2))*((exp(x) + exp((-x))))"
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 948,
+   "tower": [
+    [
+     "exp",
+     "(1)*x"
+    ],
+    [
+     "log",
+     "(((1/2))*t1^2 + ((1/2)))/(((1))*t1)"
+    ]
+   ],
+   "v": "((((1))*t1^2 + ((1)))/(((1))*t1))*t2 + ((((-1))*t1^2 + ((-1)))/(((1))*t1))",
+   "secs": 1.19,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-435",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(x)*(log(((2) + ((-1))*(((3))*((x)**(2))))))",
+   "id": "R-log-435",
+   "logs": [
+    [
+     "-1/3",
+     "((1)*x^2 + (-2/3))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 15,
+   "tower": [
+    [
+     "log",
+     "(-3)*x^2 + (2)"
+    ]
+   ],
+   "v": "((1/2)*x^2)*t1 + ((-1/2)*x^2)",
+   "secs": 0.05,
+   "rss_mb": 26,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-449",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 1,
+   "expr": "(((16))*((x)**(3)))*((log(x))**(2))",
+   "id": "R-log-449",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 29,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "((4)*x^4)*t1^2 + ((-2)*x^4)*t1 + ((1/2)*x^4)",
+   "secs": 0.07,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-451",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(x)*(((1/2))*(log((x + (2)))))",
+   "id": "R-log-451",
+   "logs": [
+    [
+     "-1",
+     "((1)*x + (2))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [
+    "(x + (2))"
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 14,
+   "tower": [
+    [
+     "log",
+     "(1)*x + (2)"
+    ]
+   ],
+   "v": "((1/4)*x^2)*t1 + ((-1/8)*x^2 + (1/2)*x)",
+   "secs": 0.05,
+   "rss_mb": 20,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-452",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(x)*(((1/3))*(log((((3))*(x) + (1)))))",
+   "id": "R-log-452",
+   "logs": [
+    [
+     "-1/54",
+     "((1)*x + (1/3))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [
+    "(((3))*(x) + (1))"
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 14,
+   "tower": [
+    [
+     "log",
+     "(3)*x + (1)"
+    ]
+   ],
+   "v": "((1/6)*x^2)*t1 + ((-1/12)*x^2 + (1/18)*x)",
+   "secs": 0.05,
+   "rss_mb": 24,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-453",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(x)*(log(((x)**(3) + x)))",
+   "id": "R-log-453",
+   "logs": [
+    [
+     "1/2",
+     "((1)*x^2 + (1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 17,
+   "tower": [
+    [
+     "log",
+     "(1)*x^3 + (1)*x"
+    ]
+   ],
+   "v": "((1/2)*x^2)*t1 + ((-3/4)*x^2)",
+   "secs": 0.05,
+   "rss_mb": 24,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-476",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "(((1) + ((-1))*(log(x))))*(((x)**(2))**(-1))",
+   "id": "R-log-476",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 23,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "(((1))/((1)*x))*t1",
+   "secs": 0.06,
+   "rss_mb": 22,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-484",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "log(((x)**(3) + x))",
+   "id": "R-log-484",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 45,
+   "tower": [
+    [
+     "log",
+     "(1)*x^3 + (1)*x"
+    ]
+   ],
+   "v": "((1)*x)*t1 + ((-3)*x)",
+   "secs": 0.08,
+   "rss_mb": 80
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-486",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "log(((((5))*(x) + ((-1))*((11))))*(((((76))*(x) + (5)))**(-1)))",
+   "id": "R-log-486",
+   "logs": [
+    [
+     "-11/5",
+     "((1)*x + (-11/5))"
+    ],
+    [
+     "-5/76",
+     "((1)*x + (5/76))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 14,
+   "tower": [
+    [
+     "log",
+     "((5/76)*x + (-11/76))/((1)*x + (5/76))"
+    ]
+   ],
+   "v": "((1)*x)*t1",
+   "secs": 0.05,
+   "rss_mb": 15,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-487",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "log(((1))*(((x + (13)))**(-1)))",
+   "id": "R-log-487",
+   "logs": [
+    [
+     "-13",
+     "((1)*x + (13))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 11,
+   "tower": [
+    [
+     "log",
+     "((1))/((1)*x + (13))"
+    ]
+   ],
+   "v": "((1)*x)*t1 + ((1)*x)",
+   "secs": 0.05,
+   "rss_mb": 27,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-488",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(x)*(log(((x + (1)))*(((x)**(2))**(-1))))",
+   "id": "R-log-488",
+   "logs": [
+    [
+     "-1/2",
+     "((1)*x + (1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 15,
+   "tower": [
+    [
+     "log",
+     "((1)*x + (1))/((1)*x^2)"
+    ]
+   ],
+   "v": "((1/2)*x^2)*t1 + ((1/4)*x^2 + (1/2)*x)",
+   "secs": 0.05,
+   "rss_mb": 27,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-489",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "((x)**(3))*(log(((((5))*(x) + (7)))*(((x)**(2))**(-1))))",
+   "id": "R-log-489",
+   "logs": [
+    [
+     "-2401/2500",
+     "((1)*x + (7/5))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 22,
+   "tower": [
+    [
+     "log",
+     "((5)*x + (7))/((1)*x^2)"
+    ]
+   ],
+   "v": "((1/4)*x^4)*t1 + ((1/16)*x^4 + (7/60)*x^3 + (-49/200)*x^2 + (343/500)*x)",
+   "secs": 0.06,
+   "rss_mb": 26,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-511",
+  "group": "accepted",
+  "res": {
+   "build_ms": 5,
+   "check_ms": 5,
+   "expr": "((1))*(((((x)*((log(((7))*(x)))**(2)) + (x)*(log(((7))*(x)))) + x))**(-1))",
+   "id": "R-log-511",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 177,
+   "tower": [
+    [
+     "log",
+     "(7)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.22,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-513",
+  "group": "accepted",
+  "res": {
+   "build_ms": 6,
+   "check_ms": 6,
+   "expr": "((log(((3))*(x)) + ((-1))*((1))))*(((x)*((((log(((3))*(x)))**(2) + ((-1))*(log(((3))*(x)))) + (1))))**(-1))",
+   "id": "R-log-513",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 192,
+   "tower": [
+    [
+     "log",
+     "(3)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.24,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-514",
+  "group": "accepted",
+  "res": {
+   "build_ms": 7,
+   "check_ms": 7,
+   "expr": "(((log(((3))*(x)))**(2) + ((-1))*((1))))*((((x)*((log(((3))*(x)))**(3)) + x))**(-1))",
+   "id": "R-log-514",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 191,
+   "tower": [
+    [
+     "log",
+     "(3)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.24,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-515",
+  "group": "accepted",
+  "res": {
+   "build_ms": 7,
+   "check_ms": 6,
+   "expr": "(((log(((3))*(x)))**(2) + ((-1))*((1))))*(((((x)*((log(((3))*(x)))**(2)) + (x)*(log(((3))*(x)))) + x))**(-1))",
+   "id": "R-log-515",
+   "logs": [
+    [
+     "1",
+     "((1)*x)"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 191,
+   "tower": [
+    [
+     "log",
+     "(3)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.24,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-518",
+  "group": "accepted",
+  "res": {
+   "build_ms": 4,
+   "check_ms": 4,
+   "expr": "((log(((1))*((x)**(-1))))**(2))*(((x)**(5))**(-1))",
+   "id": "R-log-518",
+   "logs": [],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 1652,
+   "tower": [
+    [
+     "log",
+     "((1))/((1)*x)"
+    ]
+   ],
+   "v": "(((-1/4))/((1)*x^4))*t1^2 + (((1/8))/((1)*x^4))*t1 + (((-1/32))/((1)*x^4))",
+   "secs": 1.7,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-527",
+  "group": "accepted",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 2,
+   "expr": "(log(x))*(((x + ((-1))*((1))))**(-1))",
+   "id": "R-log-527",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 10,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 24
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-532",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "(log((((1) + ((-1))*(((x + ((-1))*((1))))**(2))))*(((((x + ((-1))*((1))))**(2) + (1)))**(-1))))*(((x)**(2))**(-1))",
+   "id": "R-log-532",
+   "logs": [
+    [
+     "1/2",
+     "((1)*x^2 + (-2)*x)"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 64,
+   "tower": [
+    [
+     "log",
+     "((-1)*x^2 + (2)*x)/((1)*x^2 + (-2)*x + (2))"
+    ]
+   ],
+   "v": "(((-1))/((1)*x))*t1 + (((-1))/((1)*x))",
+   "secs": 0.1,
+   "rss_mb": 80
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-534",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "log((((-1))*(x))*(((x + (1)))**(-1)))",
+   "id": "R-log-534",
+   "logs": [
+    [
+     "-1",
+     "((1)*x + (1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 12,
+   "tower": [
+    [
+     "log",
+     "((-1)*x)/((1)*x + (1))"
+    ]
+   ],
+   "v": "((1)*x)*t1",
+   "secs": 0.05,
+   "rss_mb": 16,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-535",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "log(((x + ((-1))*((1))))*(((x + (1)))**(-1)))",
+   "id": "R-log-535",
+   "logs": [
+    [
+     "-1",
+     "((1)*x^2 + (-1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 12,
+   "tower": [
+    [
+     "log",
+     "((1)*x + (-1))/((1)*x + (1))"
+    ]
+   ],
+   "v": "((1)*x)*t1",
+   "secs": 0.05,
+   "rss_mb": 26,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-537",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "(log((((1) + ((-1))*((x)**(2))))*((((x)**(2) + (1)))**(-1))))*((((x + (1)))**(2))**(-1))",
+   "id": "R-log-537",
+   "logs": [
+    [
+     "1/2",
+     "((1)*x^2 + (-1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 1,
+   "total_ms": 63,
+   "tower": [
+    [
+     "log",
+     "((-1)*x^2 + (1))/((1)*x^2 + (1))"
+    ]
+   ],
+   "v": "(((-1))/((1)*x + (1)))*t1 + (((-1))/((1)*x + (1)))",
+   "secs": 0.1,
+   "rss_mb": 79
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-541",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "(log(((x)**(2))*((((x)**(2) + (1)))**(-1))))*((((x)**(2) + (1)))**(-1))",
+   "id": "R-log-541",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 8,
+   "tower": [
+    [
+     "log",
+     "((1)*x^2)/((1)*x^2 + (1))"
+    ]
+   ],
+   "secs": 0.04,
+   "rss_mb": 15
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-560",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "((x)**(2))*(((x + log(x)))**(-1))",
+   "id": "R-log-560",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 10,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 18
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-561",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "(x)*(((x + log(x)))**(-1))",
+   "id": "R-log-561",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 9,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 21
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-562",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "((1))*(((x + log(x)))**(-1))",
+   "id": "R-log-562",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 10,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 16
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-563",
+  "group": "accepted",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 2,
+   "expr": "((1))*(((x)*((x + log(x))))**(-1))",
+   "id": "R-log-563",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 10,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 20
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-564",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 3,
+   "expr": "((1))*((((x)**(2))*((x + log(x))))**(-1))",
+   "id": "R-log-564",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 11,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.05,
+   "rss_mb": 24
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-567",
+  "group": "accepted",
+  "res": {
+   "build_ms": 4,
+   "check_ms": 4,
+   "expr": "(log(x))*((((((4))*(x))*((log(x))**(2)) + x))**(-1))",
+   "id": "R-log-567",
+   "logs": [
+    [
+     "1/8",
+     "((1))*t1^2 + ((1/4))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 29,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.07,
+   "rss_mb": 79,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-570",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 4,
+   "expr": "(((1) + ((-1))*(log(x))))*(((x)*((x + log(x))))**(-1))",
+   "id": "R-log-570",
+   "logs": [
+    [
+     "1",
+     "((1))*t1 + ((1)*x)"
+    ],
+    [
+     "-1",
+     "((1)*x)"
+    ]
+   ],
+   "n": 1,
+   "obligations": [],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 25,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "v": "0",
+   "secs": 0.07,
+   "rss_mb": 80,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-571",
+  "group": "accepted",
+  "res": {
+   "build_ms": 3,
+   "check_ms": 3,
+   "expr": "((x + (1)))*((((x + log(x)))*(log(x)))**(-1))",
+   "id": "R-log-571",
+   "n": 1,
+   "obligations": [],
+   "outcome": "notElementary",
+   "total_ms": 17,
+   "tower": [
+    [
+     "log",
+     "(1)*x"
+    ]
+   ],
+   "secs": 0.06,
+   "rss_mb": 16
+  },
+  "expected": "notElementary",
+  "recorded": "notElementary",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-576",
+  "group": "accepted",
+  "res": {
+   "build_ms": 0,
+   "check_ms": 0,
+   "expr": "((1/2))*(log(((x + (1)))*((x)**(-1))))",
+   "id": "R-log-576",
+   "logs": [
+    [
+     "1/2",
+     "((1)*x + (1))"
+    ]
+   ],
+   "n": 1,
+   "obligations": [
+    "((x + (1)))*((x)**(-1))"
+   ],
+   "outcome": "integral",
+   "roots": 0,
+   "total_ms": 12,
+   "tower": [
+    [
+     "log",
+     "((1)*x + (1))/((1)*x)"
+    ]
+   ],
+   "v": "((1/2)*x)*t1",
+   "secs": 0.05,
+   "rss_mb": 19,
+   "check": true
+  },
+  "expected": "integral",
+  "recorded": "integral",
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-345",
+  "group": "excluded",
+  "res": {
+   "build_ms": 128,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "exp(exp(((1/2))*(log((((3))*(x) + (5))))))",
+   "id": "R-exp-345",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(((3))*(x) + (5))"
+   ],
+   "outcome": "report",
+   "pos": 8,
+   "total_ms": 130,
+   "secs": 0.29,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-843",
+  "group": "excluded",
+  "res": {
+   "build_ms": 5,
+   "check_ms": 0,
+   "claim": "Risch.Build.Report.logConst 1 [] 3",
+   "expr": "((1))*((((exp((x)*(log((3)))) + (2)) + exp((((-1))*(x))*(log((3))))))**(-1))",
+   "id": "R-exp-843",
+   "kind": "logConst",
+   "n": 0,
+   "obligations": [
+    "(3)",
+    "(3)"
+   ],
+   "outcome": "report",
+   "pos": 3,
+   "total_ms": 5,
+   "secs": 0.05,
+   "rss_mb": 16
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1047",
+  "group": "excluded",
+  "res": {
+   "build_ms": 600,
+   "check_ms": 80,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(((-1))*(x)))*((exp(((1/2))*(log(((1) + ((-1))*(exp(((-2))*(x))))))))**(-1))",
+   "id": "R-exp-1047",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((1) + ((-1))*(exp(((-2))*(x))))"
+   ],
+   "outcome": "report",
+   "pos": 13,
+   "total_ms": 676,
+   "secs": 1.39,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1051",
+  "group": "excluded",
+  "res": {
+   "build_ms": 604,
+   "check_ms": 81,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(((1/2))*(log(((3) + ((-1))*(((4))*(exp(((2))*(x)))))))))*(exp(x))",
+   "id": "R-exp-1051",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((3) + ((-1))*(((4))*(exp(((2))*(x)))))"
+   ],
+   "outcome": "report",
+   "pos": 13,
+   "total_ms": 685,
+   "secs": 1.41,
+   "rss_mb": 75
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1053",
+  "group": "excluded",
+  "res": {
+   "build_ms": 589,
+   "check_ms": 80,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(((1/2))*(log(((1) + ((-1))*(exp(((2))*(x))))))))*(exp(x))",
+   "id": "R-exp-1053",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((1) + ((-1))*(exp(((2))*(x))))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 667,
+   "secs": 1.37,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1054",
+  "group": "excluded",
+  "res": {
+   "build_ms": 10406,
+   "check_ms": 83,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(x))*((exp(((1/2))*(log(((exp(((2))*(x)) + exp(x)) + (1))))))**(-1))",
+   "id": "R-exp-1054",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((exp(((2))*(x)) + exp(x)) + (1))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 10431,
+   "secs": 20.96,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": true
+ },
+ {
+  "id": "R-exp-1063",
+  "group": "excluded",
+  "res": {
+   "build_ms": 304,
+   "check_ms": 0,
+   "claim": "Risch.Build.Report.expConst 1 [] 1",
+   "expr": "(((-1))*(exp((exp((1)))*(log(x)))) + exp(x))",
+   "id": "R-exp-1063",
+   "kind": "expConst",
+   "n": 0,
+   "obligations": [
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 2,
+   "total_ms": 308,
+   "secs": 0.65,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1065",
+  "group": "excluded",
+  "res": {
+   "build_ms": 586,
+   "check_ms": 80,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(x))*((exp(((1/2))*(log(((1) + ((-1))*(exp(((2))*(x))))))))**(-1))",
+   "id": "R-exp-1065",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((1) + ((-1))*(exp(((2))*(x))))"
+   ],
+   "outcome": "report",
+   "pos": 12,
+   "total_ms": 667,
+   "secs": 1.37,
+   "rss_mb": 76
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1080",
+  "group": "excluded",
+  "res": {
+   "build_ms": 591,
+   "check_ms": 80,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(x))*((exp(((1/2))*(log((exp(((2))*(x)) + (1))))))**(-1))",
+   "id": "R-exp-1080",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(exp(((2))*(x)) + (1))"
+   ],
+   "outcome": "report",
+   "pos": 10,
+   "total_ms": 677,
+   "secs": 1.38,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1081",
+  "group": "excluded",
+  "res": {
+   "build_ms": 126,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(exp(exp(((1/2))*(log((x + (4)))))))*((exp(((1/2))*(log((x + (4))))))**(-1))",
+   "id": "R-exp-1081",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x + (4))",
+    "(x + (4))"
+   ],
+   "outcome": "report",
+   "pos": 6,
+   "total_ms": 130,
+   "secs": 0.3,
+   "rss_mb": 76
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1082",
+  "group": "excluded",
+  "res": {
+   "build_ms": 454,
+   "check_ms": 75,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(x)*((exp(((1/2))*(log((exp(((2))*((x)**(2))) + ((-1))*((1)))))))**(-1))",
+   "id": "R-exp-1082",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(exp(((2))*((x)**(2))) + ((-1))*((1)))"
+   ],
+   "outcome": "report",
+   "pos": 12,
+   "total_ms": 531,
+   "secs": 1.09,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1083",
+  "group": "excluded",
+  "res": {
+   "build_ms": 587,
+   "check_ms": 79,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(((1/2))*(log((exp(((2))*(x)) + (9))))))*(exp(x))",
+   "id": "R-exp-1083",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(exp(((2))*(x)) + (9))"
+   ],
+   "outcome": "report",
+   "pos": 9,
+   "total_ms": 667,
+   "secs": 1.37,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1084",
+  "group": "excluded",
+  "res": {
+   "build_ms": 589,
+   "check_ms": 80,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(((1/2))*(log((exp(((2))*(x)) + (1))))))*(exp(x))",
+   "id": "R-exp-1084",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(exp(((2))*(x)) + (1))"
+   ],
+   "outcome": "report",
+   "pos": 9,
+   "total_ms": 673,
+   "secs": 1.38,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1086",
+  "group": "excluded",
+  "res": {
+   "build_ms": 126,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [3]",
+   "expr": "((x)**(2))*(exp(exp(((3/2))*(log(x)))))",
+   "id": "R-exp-1086",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 5,
+   "total_ms": 128,
+   "secs": 0.29,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1093",
+  "group": "excluded",
+  "res": {
+   "build_ms": 586,
+   "check_ms": 80,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(x))*((exp(((1/2))*(log((exp(((2))*(x)) + ((-1))*((3)))))))**(-1))",
+   "id": "R-exp-1093",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(exp(((2))*(x)) + ((-1))*((3)))"
+   ],
+   "outcome": "report",
+   "pos": 12,
+   "total_ms": 672,
+   "secs": 1.37,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1096",
+  "group": "excluded",
+  "res": {
+   "build_ms": 595,
+   "check_ms": 80,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(((4))*(x)))*((exp(((1/2))*(log((exp(((8))*(x)) + (16))))))**(-1))",
+   "id": "R-exp-1096",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(exp(((8))*(x)) + (16))"
+   ],
+   "outcome": "report",
+   "pos": 12,
+   "total_ms": 676,
+   "secs": 1.39,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1097",
+  "group": "excluded",
+  "skipped": "function cos has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1106",
+  "group": "excluded",
+  "res": {
+   "build_ms": 127,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(exp(exp(((1/2))*(log(x)))))*((exp(((1/2))*(log(x))))**(-1))",
+   "id": "R-exp-1106",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x",
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 4,
+   "total_ms": 129,
+   "secs": 0.29,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1107",
+  "group": "excluded",
+  "res": {
+   "build_ms": 286,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 3 [1]",
+   "expr": "(exp(exp(((1/3))*(log(x)))))*((exp(((2/3))*(log(x))))**(-1))",
+   "id": "R-exp-1107",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x",
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 4,
+   "total_ms": 288,
+   "secs": 0.61,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1124",
+  "group": "excluded",
+  "skipped": "function cos has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1127",
+  "group": "excluded",
+  "skipped": "function cos has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1130",
+  "group": "excluded",
+  "skipped": "function cos has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1137",
+  "group": "excluded",
+  "skipped": "function sec has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1140",
+  "group": "excluded",
+  "res": {
+   "build_ms": 511,
+   "check_ms": 76,
+   "claim": "Risch.Build.Report.expRoot 3 [0, 1]",
+   "expr": "(exp(((2))*(x)))*((exp(((1/3))*(log((exp(x) + (1))))))**(-1))",
+   "id": "R-exp-1140",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(exp(x) + (1))"
+   ],
+   "outcome": "report",
+   "pos": 10,
+   "total_ms": 588,
+   "secs": 1.21,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1141",
+  "group": "excluded",
+  "res": {
+   "build_ms": 508,
+   "check_ms": 76,
+   "claim": "Risch.Build.Report.expRoot 4 [0, 1]",
+   "expr": "(exp(((2))*(x)))*((exp(((1/4))*(log((exp(x) + (1))))))**(-1))",
+   "id": "R-exp-1141",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(exp(x) + (1))"
+   ],
+   "outcome": "report",
+   "pos": 10,
+   "total_ms": 587,
+   "secs": 1.21,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1142",
+  "group": "excluded",
+  "res": {
+   "build_ms": 10467,
+   "check_ms": 86,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((((2))*(exp(((2))*(x))) + ((-1))*(exp(x))))*((exp(((1/2))*(log(((((3))*(exp(((2))*(x))) + ((-1))*(((6))*(exp(x)))) + ((-1))*((1)))))))**(-1))",
+   "id": "R-exp-1142",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((((3))*(exp(((2))*(x))) + ((-1))*(((6))*(exp(x)))) + ((-1))*((1)))"
+   ],
+   "outcome": "report",
+   "pos": 21,
+   "total_ms": 10497,
+   "secs": 21.09,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": true
+ },
+ {
+  "id": "R-exp-1182",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1185",
+  "group": "excluded",
+  "res": {
+   "build_ms": 604,
+   "check_ms": 81,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(((-1))*(x)))*((exp(((1/2))*(log((exp(((2))*(x)) + (1))))))**(-1))",
+   "id": "R-exp-1185",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(exp(((2))*(x)) + (1))"
+   ],
+   "outcome": "report",
+   "pos": 12,
+   "total_ms": 689,
+   "secs": 1.41,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1191",
+  "group": "excluded",
+  "res": {
+   "build_ms": 617,
+   "check_ms": 83,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(((1/2))*(log(((9) + ((-1))*(exp(((2))*(x))))))))*(exp(x))",
+   "id": "R-exp-1191",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((9) + ((-1))*(exp(((2))*(x))))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 685,
+   "secs": 1.42,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1192",
+  "group": "excluded",
+  "res": {
+   "build_ms": 519,
+   "check_ms": 74,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(((1/2))*(log(((9) + ((-1))*(exp(((2))*(x))))))))*(exp(((6))*(x)))",
+   "id": "R-exp-1192",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((9) + ((-1))*(exp(((2))*(x))))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 592,
+   "secs": 1.22,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1193",
+  "group": "excluded",
+  "res": {
+   "build_ms": 512,
+   "check_ms": 81,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 5]",
+   "expr": "(exp(((6))*(x)))*((exp(((5/2))*(log(((9) + ((-1))*(exp(x)))))))**(-1))",
+   "id": "R-exp-1193",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((9) + ((-1))*(exp(x)))"
+   ],
+   "outcome": "report",
+   "pos": 12,
+   "total_ms": 597,
+   "secs": 1.23,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1195",
+  "group": "excluded",
+  "res": {
+   "build_ms": 708,
+   "check_ms": 83,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((x)*(exp(((1/2))*(log(((1) + ((-1))*(exp(((2))*((x)**(2))))))))))*(exp((x)**(2)))",
+   "id": "R-exp-1195",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((1) + ((-1))*(exp(((2))*((x)**(2)))))"
+   ],
+   "outcome": "report",
+   "pos": 12,
+   "total_ms": 790,
+   "secs": 1.62,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1214",
+  "group": "excluded",
+  "res": {
+   "build_ms": 156,
+   "check_ms": 0,
+   "claim": "Risch.Build.Report.logConst 1 [] 4",
+   "expr": "((exp((x)*(log((4)))) + (1)))*(((exp((x)*(log((2)))) + (1)))**(-1))",
+   "id": "R-exp-1214",
+   "kind": "logConst",
+   "n": 0,
+   "obligations": [
+    "(4)",
+    "(2)"
+   ],
+   "outcome": "report",
+   "pos": 2,
+   "total_ms": 154,
+   "secs": 0.34,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1215",
+  "group": "excluded",
+  "res": {
+   "build_ms": 161,
+   "check_ms": 0,
+   "claim": "Risch.Build.Report.logConst 1 [] 4",
+   "expr": "((exp((x)*(log((4)))) + (1)))*((((1) + exp((((-1))*(x))*(log((2))))))**(-1))",
+   "id": "R-exp-1215",
+   "kind": "logConst",
+   "n": 0,
+   "obligations": [
+    "(4)",
+    "(2)"
+   ],
+   "outcome": "report",
+   "pos": 2,
+   "total_ms": 167,
+   "secs": 0.36,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1223",
+  "group": "excluded",
+  "res": {
+   "build_ms": 247,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [3]",
+   "expr": "(exp(((3))*(x)))*((exp(((1/2))*(log((((16))*(exp(((2))*(x))) + (25))))))**(-1))",
+   "id": "R-exp-1223",
+   "kind": "expPair",
+   "n": 1,
+   "obligations": [
+    "(((16))*(exp(((2))*(x))) + (25))"
+   ],
+   "outcome": "report",
+   "pos": 3,
+   "total_ms": 252,
+   "secs": 0.54,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1226",
+  "group": "excluded",
+  "res": {
+   "build_ms": 408,
+   "check_ms": 75,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((exp(x) + (1)))*((exp(((1/2))*(log((x + exp(x))))))**(-1))",
+   "id": "R-exp-1226",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 8,
+   "total_ms": 485,
+   "secs": 1.0,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1233",
+  "group": "excluded",
+  "res": {
+   "build_ms": 1,
+   "check_ms": 0,
+   "claim": "Risch.Build.Report.logConst 1 [] 3",
+   "expr": "(exp((((x)**(2) + (1)))*(log((3)))))*(x)",
+   "id": "R-exp-1233",
+   "kind": "logConst",
+   "n": 0,
+   "obligations": [
+    "(3)"
+   ],
+   "outcome": "report",
+   "pos": 5,
+   "total_ms": 1,
+   "secs": 0.04,
+   "rss_mb": 19
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1234",
+  "group": "excluded",
+  "res": {
+   "build_ms": 7043,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(exp((exp(((1/2))*(log(x))))*(log((2)))))*((exp(((1/2))*(log(x))))**(-1))",
+   "id": "R-exp-1234",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x",
+    "(2)",
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 4,
+   "total_ms": 7061,
+   "secs": 14.14,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": true
+ },
+ {
+  "id": "R-exp-1235",
+  "group": "excluded",
+  "res": {
+   "build_ms": 2,
+   "check_ms": 0,
+   "claim": "Risch.Build.Report.logConst 1 [] 2",
+   "expr": "(exp((((1))*((x)**(-1)))*(log((2)))))*(((x)**(2))**(-1))",
+   "id": "R-exp-1235",
+   "kind": "logConst",
+   "n": 0,
+   "obligations": [
+    "(2)"
+   ],
+   "outcome": "report",
+   "pos": 5,
+   "total_ms": 1,
+   "secs": 0.04,
+   "rss_mb": 16
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1236",
+  "group": "excluded",
+  "res": {
+   "build_ms": 5,
+   "check_ms": 0,
+   "claim": "Risch.Build.Report.logConst 1 [] 2",
+   "expr": "(exp((x)*(log((2)))) + exp((((-1))*(x))*(log((2)))))",
+   "id": "R-exp-1236",
+   "kind": "logConst",
+   "n": 0,
+   "obligations": [
+    "(2)",
+    "(2)"
+   ],
+   "outcome": "report",
+   "pos": 2,
+   "total_ms": 5,
+   "secs": 0.05,
+   "rss_mb": 19
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1239",
+  "group": "excluded",
+  "res": {
+   "build_ms": 7082,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(exp((exp(((1/2))*(log(x))))*(log((10)))))*((exp(((1/2))*(log(x))))**(-1))",
+   "id": "R-exp-1239",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x",
+    "(10)",
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 4,
+   "total_ms": 7021,
+   "secs": 14.14,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": true
+ },
+ {
+  "id": "R-exp-1243",
+  "group": "excluded",
+  "res": {
+   "build_ms": 409,
+   "check_ms": 75,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((exp(x))*((exp(((1/2))*(log((x + exp(x))))))**(-1)) + ((1))*((exp(((1/2))*(log((x + exp(x))))))**(-1)))",
+   "id": "R-exp-1243",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))",
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 6,
+   "total_ms": 489,
+   "secs": 1.01,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1244",
+  "group": "excluded",
+  "res": {
+   "build_ms": 409,
+   "check_ms": 76,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(((x)*((exp(x) + (1))))*((exp(((1/2))*(log((x + exp(x))))))**(-1)) + ((2))*(exp(((1/2))*(log((x + exp(x)))))))",
+   "id": "R-exp-1244",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))",
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 9,
+   "total_ms": 489,
+   "secs": 1.01,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1245",
+  "group": "excluded",
+  "res": {
+   "build_ms": 408,
+   "check_ms": 75,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((((x)*(exp(x)))*((exp(((1/2))*(log((x + exp(x))))))**(-1)) + (x)*((exp(((1/2))*(log((x + exp(x))))))**(-1))) + ((2))*(exp(((1/2))*(log((x + exp(x)))))))",
+   "id": "R-exp-1245",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))",
+    "(x + exp(x))",
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 7,
+   "total_ms": 486,
+   "secs": 1.0,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1246",
+  "group": "excluded",
+  "res": {
+   "build_ms": 410,
+   "check_ms": 76,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((x)*((exp(x) + (1))))*((exp(((1/2))*(log((x + exp(x))))))**(-1))",
+   "id": "R-exp-1246",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 9,
+   "total_ms": 492,
+   "secs": 1.01,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1247",
+  "group": "excluded",
+  "res": {
+   "build_ms": 408,
+   "check_ms": 75,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(((x)*(exp(x)))*((exp(((1/2))*(log((x + exp(x))))))**(-1)) + (x)*((exp(((1/2))*(log((x + exp(x))))))**(-1)))",
+   "id": "R-exp-1247",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))",
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 7,
+   "total_ms": 486,
+   "secs": 1.0,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1248",
+  "group": "excluded",
+  "res": {
+   "build_ms": 408,
+   "check_ms": 75,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((x)*(exp(x)))*((exp(((1/2))*(log((x + exp(x))))))**(-1))",
+   "id": "R-exp-1248",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 7,
+   "total_ms": 484,
+   "secs": 1.0,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1250",
+  "group": "excluded",
+  "res": {
+   "build_ms": 468,
+   "check_ms": 80,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((((x)**(2))*((((3))*((x)**(2)) + ((5))*(exp(x)))))*((((5))*(exp(((1/2))*(log(((x)**(3) + ((5))*(exp(x))))))))**(-1)) + ((((4))*(x))*(exp(((1/2))*(log(((x)**(3) + ((5))*(exp(x))))))))*(((5))**(-1)))",
+   "id": "R-exp-1250",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((x)**(3) + ((5))*(exp(x)))",
+    "((x)**(3) + ((5))*(exp(x)))"
+   ],
+   "outcome": "report",
+   "pos": 14,
+   "total_ms": 556,
+   "secs": 1.14,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1251",
+  "group": "excluded",
+  "res": {
+   "build_ms": 468,
+   "check_ms": 79,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(((x)**(2))*(exp(x)))*((exp(((1/2))*(log(((x)**(3) + ((5))*(exp(x)))))))**(-1))",
+   "id": "R-exp-1251",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((x)**(3) + ((5))*(exp(x)))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 554,
+   "secs": 1.14,
+   "rss_mb": 76
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1253",
+  "group": "excluded",
+  "res": {
+   "build_ms": 412,
+   "check_ms": 76,
+   "claim": "Risch.Build.Report.expRoot 3 [0, 1]",
+   "expr": "(((-1) + ((-1))*(exp(x))))*((exp(((1/3))*(log((x + exp(x))))))**(-1))",
+   "id": "R-exp-1253",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 9,
+   "total_ms": 492,
+   "secs": 1.02,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1254",
+  "group": "excluded",
+  "res": {
+   "build_ms": 705,
+   "check_ms": 75,
+   "claim": "Risch.Build.Report.expRoot 3 [0, 1]",
+   "expr": "(((x)*((exp(((1/3))*(log((x + exp(x))))))**(-1)) + ((-1))*(exp(((2/3))*(log((x + exp(x))))))) + ((-1))*(((1))*((exp(((1/3))*(log((x + exp(x))))))**(-1))))",
+   "id": "R-exp-1254",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))",
+    "(x + exp(x))",
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 6,
+   "total_ms": 785,
+   "secs": 1.6,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1255",
+  "group": "excluded",
+  "res": {
+   "build_ms": 416,
+   "check_ms": 75,
+   "claim": "Risch.Build.Report.expRoot 3 [0, 1]",
+   "expr": "(x)*((exp(((1/3))*(log((x + exp(x))))))**(-1))",
+   "id": "R-exp-1255",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 6,
+   "total_ms": 499,
+   "secs": 1.03,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1257",
+  "group": "excluded",
+  "res": {
+   "build_ms": 416,
+   "check_ms": 76,
+   "claim": "Risch.Build.Report.expRoot 3 [0, 1]",
+   "expr": "((((5))*(x) + ((((2))*(x) + (3)))*(exp(x))))*((exp(((1/3))*(log((x + exp(x))))))**(-1))",
+   "id": "R-exp-1257",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 14,
+   "total_ms": 494,
+   "secs": 1.02,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1258",
+  "group": "excluded",
+  "res": {
+   "build_ms": 708,
+   "check_ms": 76,
+   "claim": "Risch.Build.Report.expRoot 3 [0, 1]",
+   "expr": "((((((2))*(x))*(exp(x)))*((exp(((1/3))*(log((x + exp(x))))))**(-1)) + (((2))*(x))*((exp(((1/3))*(log((x + exp(x))))))**(-1))) + ((3))*(exp(((2/3))*(log((x + exp(x)))))))",
+   "id": "R-exp-1258",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))",
+    "(x + exp(x))",
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 9,
+   "total_ms": 786,
+   "secs": 1.61,
+   "rss_mb": 76
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1266",
+  "group": "excluded",
+  "res": {
+   "build_ms": 410,
+   "check_ms": 75,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((x)**(2))*((exp(((1/2))*(log((x + exp(x))))))**(-1))",
+   "id": "R-exp-1266",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 7,
+   "total_ms": 497,
+   "secs": 1.02,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-exp-1270",
+  "group": "excluded",
+  "skipped": "function F0 has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1271",
+  "group": "excluded",
+  "skipped": "function F0 has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1272",
+  "group": "excluded",
+  "skipped": "function F0 has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1273",
+  "group": "excluded",
+  "skipped": "function F0 has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1295",
+  "group": "excluded",
+  "res": {
+   "build_ms": 411,
+   "check_ms": 75,
+   "claim": "Risch.Build.Report.expRoot 3 [0, 1]",
+   "expr": "(((((5))*((x)**(2)) + ((3))*(exp(((1/3))*(log((x + exp(x))))))) + ((((2))*((x)**(2)) + ((3))*(x)))*(exp(x))))*(((x)*(exp(((1/3))*(log((x + exp(x)))))))**(-1))",
+   "id": "R-exp-1295",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(x + exp(x))",
+    "(x + exp(x))"
+   ],
+   "outcome": "report",
+   "pos": 10,
+   "total_ms": 485,
+   "secs": 1.01,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-221",
+  "group": "excluded",
+  "res": {
+   "build_ms": 70,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "((x)**(3))*(log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1)))))",
+   "id": "R-log-221",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x)*((x + ((-1))*((1))))"
+   ],
+   "outcome": "report",
+   "pos": 12,
+   "total_ms": 76,
+   "secs": 0.19,
+   "rss_mb": 76
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-222",
+  "group": "excluded",
+  "res": {
+   "build_ms": 71,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "((x)**(2))*(log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1)))))",
+   "id": "R-log-222",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x)*((x + ((-1))*((1))))"
+   ],
+   "outcome": "report",
+   "pos": 12,
+   "total_ms": 74,
+   "secs": 0.18,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-223",
+  "group": "excluded",
+  "res": {
+   "build_ms": 71,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(x)*(log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1)))))",
+   "id": "R-log-223",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x)*((x + ((-1))*((1))))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 74,
+   "secs": 0.18,
+   "rss_mb": 76
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-224",
+  "group": "excluded",
+  "res": {
+   "build_ms": 70,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1))))",
+   "id": "R-log-224",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x)*((x + ((-1))*((1))))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 75,
+   "secs": 0.18,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-225",
+  "group": "excluded",
+  "res": {
+   "build_ms": 70,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1)))))*((x)**(-1))",
+   "id": "R-log-225",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x)*((x + ((-1))*((1))))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 75,
+   "secs": 0.18,
+   "rss_mb": 76
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-226",
+  "group": "excluded",
+  "res": {
+   "build_ms": 71,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1)))))*(((x)**(2))**(-1))",
+   "id": "R-log-226",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x)*((x + ((-1))*((1))))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 74,
+   "secs": 0.18,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-227",
+  "group": "excluded",
+  "res": {
+   "build_ms": 71,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1)))))*(((x)**(3))**(-1))",
+   "id": "R-log-227",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x)*((x + ((-1))*((1))))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 75,
+   "secs": 0.18,
+   "rss_mb": 75
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-230",
+  "group": "excluded",
+  "res": {
+   "build_ms": 213,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [3]",
+   "expr": "(exp(((3/2))*(log(x))))*(log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1)))))",
+   "id": "R-log-230",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x",
+    "(x)*((x + ((-1))*((1))))"
+   ],
+   "outcome": "report",
+   "pos": 4,
+   "total_ms": 220,
+   "secs": 0.47,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-231",
+  "group": "excluded",
+  "res": {
+   "build_ms": 212,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(exp(((1/2))*(log(x))))*(log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1)))))",
+   "id": "R-log-231",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x",
+    "(x)*((x + ((-1))*((1))))"
+   ],
+   "outcome": "report",
+   "pos": 4,
+   "total_ms": 216,
+   "secs": 0.46,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-232",
+  "group": "excluded",
+  "res": {
+   "build_ms": 217,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1)))))*((exp(((1/2))*(log(x))))**(-1))",
+   "id": "R-log-232",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x)*((x + ((-1))*((1))))",
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 223,
+   "secs": 0.48,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-233",
+  "group": "excluded",
+  "res": {
+   "build_ms": 215,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1)))))*((exp(((3/2))*(log(x))))**(-1))",
+   "id": "R-log-233",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x)*((x + ((-1))*((1))))",
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 219,
+   "secs": 0.47,
+   "rss_mb": 76
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-234",
+  "group": "excluded",
+  "res": {
+   "build_ms": 220,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(log(((((4))*(x) + ((4))*(exp(((1/2))*(log((x)*((x + ((-1))*((1))))))))) + ((-1))*((1)))))*((exp(((5/2))*(log(x))))**(-1))",
+   "id": "R-log-234",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x)*((x + ((-1))*((1))))",
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 223,
+   "secs": 0.48,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-270",
+  "group": "excluded",
+  "res": {
+   "build_ms": 277,
+   "check_ms": 73,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(((1/2))*(log((log(x) + (1))))))*((x)**(-1))",
+   "id": "R-log-270",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(log(x) + (1))"
+   ],
+   "outcome": "report",
+   "pos": 7,
+   "total_ms": 354,
+   "secs": 0.74,
+   "rss_mb": 76
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-272",
+  "group": "excluded",
+  "res": {
+   "build_ms": 273,
+   "check_ms": 73,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((1))*(((x)*(exp(((1/2))*(log(log(x))))))**(-1))",
+   "id": "R-log-272",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "log(x)"
+   ],
+   "outcome": "report",
+   "pos": 6,
+   "total_ms": 349,
+   "secs": 0.73,
+   "rss_mb": 76
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-275",
+  "group": "excluded",
+  "res": {
+   "build_ms": 357,
+   "check_ms": 79,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((1))*(((x)*(exp(((1/2))*(log(((log(x))**(2) + ((-1))*((3))))))))**(-1))",
+   "id": "R-log-275",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((log(x))**(2) + ((-1))*((3)))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 441,
+   "secs": 0.91,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-276",
+  "group": "excluded",
+  "res": {
+   "build_ms": 357,
+   "check_ms": 79,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((1))*(((x)*(exp(((1/2))*(log(((4) + ((-1))*(((9))*((log(x))**(2)))))))))**(-1))",
+   "id": "R-log-276",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((4) + ((-1))*(((9))*((log(x))**(2))))"
+   ],
+   "outcome": "report",
+   "pos": 13,
+   "total_ms": 440,
+   "secs": 0.91,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-277",
+  "group": "excluded",
+  "res": {
+   "build_ms": 355,
+   "check_ms": 78,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((1))*(((x)*(exp(((1/2))*(log(((log(x))**(2) + (4)))))))**(-1))",
+   "id": "R-log-277",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((log(x))**(2) + (4))"
+   ],
+   "outcome": "report",
+   "pos": 9,
+   "total_ms": 434,
+   "secs": 0.9,
+   "rss_mb": 79
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-282",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-285",
+  "group": "excluded",
+  "res": {
+   "build_ms": 353,
+   "check_ms": 77,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((exp(((1/2))*(log(((log(x))**(2) + (1))))))*((log(x))**(2)))*((x)**(-1))",
+   "id": "R-log-285",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((log(x))**(2) + (1))"
+   ],
+   "outcome": "report",
+   "pos": 8,
+   "total_ms": 431,
+   "secs": 0.9,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-287",
+  "group": "excluded",
+  "res": {
+   "build_ms": 279,
+   "check_ms": 74,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(log(x))*(((x)*(exp(((1/2))*(log((log(x) + (1)))))))**(-1))",
+   "id": "R-log-287",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(log(x) + (1))"
+   ],
+   "outcome": "report",
+   "pos": 7,
+   "total_ms": 355,
+   "secs": 0.74,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-288",
+  "group": "excluded",
+  "res": {
+   "build_ms": 279,
+   "check_ms": 74,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(log(x))*(((x)*(exp(((1/2))*(log((((4))*(log(x)) + ((-1))*((1))))))))**(-1))",
+   "id": "R-log-288",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(((4))*(log(x)) + ((-1))*((1)))"
+   ],
+   "outcome": "report",
+   "pos": 11,
+   "total_ms": 361,
+   "secs": 0.75,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-289",
+  "group": "excluded",
+  "res": {
+   "build_ms": 278,
+   "check_ms": 74,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "(exp(((1/2))*(log((log(x) + (1))))))*(((x)*(log(x)))**(-1))",
+   "id": "R-log-289",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "(log(x) + (1))"
+   ],
+   "outcome": "report",
+   "pos": 7,
+   "total_ms": 353,
+   "secs": 0.74,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-320",
+  "group": "excluded",
+  "skipped": "function cos has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-352",
+  "group": "excluded",
+  "skipped": "function cos has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-354",
+  "group": "excluded",
+  "skipped": "function cot has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-355",
+  "group": "excluded",
+  "skipped": "function cos has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-356",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-357",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-359",
+  "group": "excluded",
+  "skipped": "function tan has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-362",
+  "group": "excluded",
+  "skipped": "function cos has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-363",
+  "group": "excluded",
+  "skipped": "function cos has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-364",
+  "group": "excluded",
+  "skipped": "function cos has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-366",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-367",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-368",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-369",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-370",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-434",
+  "group": "excluded",
+  "res": {
+   "build_ms": 4,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(log(x))*((exp(((1/2))*(log(x))))**(-1))",
+   "id": "R-log-434",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 4,
+   "total_ms": 6,
+   "secs": 0.05,
+   "rss_mb": 18
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-442",
+  "group": "excluded",
+  "res": {
+   "build_ms": 353,
+   "check_ms": 78,
+   "claim": "Risch.Build.Report.expRoot 2 [0, 1]",
+   "expr": "((1))*(((x)*(exp(((1/2))*(log(((1) + ((-1))*((log(x))**(2))))))))**(-1))",
+   "id": "R-log-442",
+   "kind": "rootOverLog",
+   "n": 2,
+   "obligations": [
+    "((1) + ((-1))*((log(x))**(2)))"
+   ],
+   "outcome": "report",
+   "pos": 10,
+   "total_ms": 438,
+   "secs": 0.9,
+   "rss_mb": 75
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-454",
+  "group": "excluded",
+  "res": {
+   "build_ms": 22,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "log((x + exp(((1/2))*(log(((x)**(2) + (1)))))))",
+   "id": "R-log-454",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "((x)**(2) + (1))"
+   ],
+   "outcome": "report",
+   "pos": 7,
+   "total_ms": 26,
+   "secs": 0.09,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-455",
+  "group": "excluded",
+  "res": {
+   "build_ms": 21,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "log((x + exp(((1/2))*(log(((x)**(2) + ((-1))*((1))))))))",
+   "id": "R-log-455",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "((x)**(2) + ((-1))*((1)))"
+   ],
+   "outcome": "report",
+   "pos": 9,
+   "total_ms": 24,
+   "secs": 0.08,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-456",
+  "group": "excluded",
+  "res": {
+   "build_ms": 35,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "log((x + ((-1))*(exp(((1/2))*(log(((x)**(2) + ((-1))*((1)))))))))",
+   "id": "R-log-456",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "((x)**(2) + ((-1))*((1)))"
+   ],
+   "outcome": "report",
+   "pos": 9,
+   "total_ms": 38,
+   "secs": 0.11,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-457",
+  "group": "excluded",
+  "res": {
+   "build_ms": 21563,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "log((exp(((1/2))*(log(x))) + exp(((1/2))*(log((x + (1)))))))",
+   "id": "R-log-457",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x",
+    "(x + (1))"
+   ],
+   "outcome": "report",
+   "pos": 4,
+   "total_ms": 21259,
+   "secs": 42.86,
+   "rss_mb": 78
+  },
+  "issues": [],
+  "t2b": true
+ },
+ {
+  "id": "R-log-468",
+  "group": "excluded",
+  "res": {
+   "build_ms": 4,
+   "check_ms": 2,
+   "claim": "Risch.Build.Report.expRoot 3 [1]",
+   "expr": "(exp(((1/3))*(log(x))))*(log(x))",
+   "id": "R-log-468",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 4,
+   "total_ms": 6,
+   "secs": 0.05,
+   "rss_mb": 19
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-475",
+  "group": "excluded",
+  "res": {
+   "build_ms": 20,
+   "check_ms": 0,
+   "claim": "Risch.Build.Report.logConst 1 [0] 2",
+   "expr": "exp((log(x))*(log((2))))",
+   "id": "R-log-475",
+   "kind": "logConst",
+   "n": 1,
+   "obligations": [
+    "(2)"
+   ],
+   "outcome": "report",
+   "pos": 3,
+   "total_ms": 22,
+   "secs": 0.08,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-483",
+  "group": "excluded",
+  "res": {
+   "build_ms": 42,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "log(((x + exp(((1/2))*(log((x + (1)))))) + (1)))",
+   "id": "R-log-483",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "(x + (1))"
+   ],
+   "outcome": "report",
+   "pos": 6,
+   "total_ms": 48,
+   "secs": 0.13,
+   "rss_mb": 79
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-485",
+  "group": "excluded",
+  "res": {
+   "build_ms": 25,
+   "check_ms": 0,
+   "claim": "Risch.Build.Report.logConst 1 [0] 2",
+   "expr": "exp((log((((7))*(x) + ((-1))*((8)))))*(log((2))))",
+   "id": "R-log-485",
+   "kind": "logConst",
+   "n": 1,
+   "obligations": [
+    "(2)"
+   ],
+   "outcome": "report",
+   "pos": 9,
+   "total_ms": 23,
+   "secs": 0.09,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-524",
+  "group": "excluded",
+  "res": {
+   "build_ms": 49,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "(log(((exp(((1/2))*(log(x))) + ((-1))*(x)) + (1))))*((x)**(-1))",
+   "id": "R-log-524",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 4,
+   "total_ms": 51,
+   "secs": 0.14,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-531",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-533",
+  "group": "excluded",
+  "res": {
+   "build_ms": 22,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "log((exp(((1/2))*(log(x))) + x))",
+   "id": "R-log-533",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "x"
+   ],
+   "outcome": "report",
+   "pos": 4,
+   "total_ms": 23,
+   "secs": 0.08,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-574",
+  "group": "excluded",
+  "res": {
+   "build_ms": 24,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "log((exp(((1/2))*(log(((x + (1)))*((x)**(-1))))) + (2)))",
+   "id": "R-log-574",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "((x + (1)))*((x)**(-1))"
+   ],
+   "outcome": "report",
+   "pos": 8,
+   "total_ms": 24,
+   "secs": 0.09,
+   "rss_mb": 79
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-575",
+  "group": "excluded",
+  "res": {
+   "build_ms": 21,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "log((exp(((1/2))*(log(((x + (1)))*((x)**(-1))))) + (1)))",
+   "id": "R-log-575",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "((x + (1)))*((x)**(-1))"
+   ],
+   "outcome": "report",
+   "pos": 8,
+   "total_ms": 23,
+   "secs": 0.08,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-577",
+  "group": "excluded",
+  "res": {
+   "build_ms": 30,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "log((exp(((1/2))*(log(((x + (1)))*((x)**(-1))))) + ((-1))*((1))))",
+   "id": "R-log-577",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "((x + (1)))*((x)**(-1))"
+   ],
+   "outcome": "report",
+   "pos": 8,
+   "total_ms": 34,
+   "secs": 0.1,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-578",
+  "group": "excluded",
+  "res": {
+   "build_ms": 31,
+   "check_ms": 1,
+   "claim": "Risch.Build.Report.expRoot 2 [1]",
+   "expr": "log((exp(((1/2))*(log(((x + (1)))*((x)**(-1))))) + ((-1))*((2))))",
+   "id": "R-log-578",
+   "kind": "rootOverLog",
+   "n": 1,
+   "obligations": [
+    "((x + (1)))*((x)**(-1))"
+   ],
+   "outcome": "report",
+   "pos": 8,
+   "total_ms": 34,
+   "secs": 0.1,
+   "rss_mb": 77
+  },
+  "issues": [],
+  "t2b": false
+ },
+ {
+  "id": "R-log-598",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-599",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-600",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-601",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-602",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-605",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-606",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-607",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-608",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ },
+ {
+  "id": "R-log-609",
+  "group": "excluded",
+  "skipped": "function sin has no exp/log sugar",
+  "issues": []
+ }
+]
