@@ -1557,10 +1557,10 @@ this proof.
 | L7 | `ppR1_qlog` | `paramPrimX0`'s `r₁` (`ppR1`), the argument `logDeriv3` receives from a log level | proved (K4, below; `Risch/QLog/Param.lean`) |
 | S1–S6 | `runUW_qlog_<site>` | for **any** oracle family on a regular tower, every cited question at the site has ℚ-log form, for every `f` | S1–S3 proved (K3, below; `Risch/QLog/Run.lean`); S4–S6 proved (below; `Risch/QLog/Drv.lean`) |
 | S | `runUW_qlog` | all sites | proved from S1–S6 (`Risch/QLog/Drv.lean`, the signed-off proof) |
-| B1 | `b1Core_ne_undecided` | `b1Core` decides on root-sum-free certificates (the "found root fails the final check" exit is unreachable) | to prove |
-| B2 | `integrateWith_qlog` | integration one level down of a ℚ-log-form element is decided and root-sum-free (given B3 below `j`) | **false** (below) |
-| B3 | `b1At_qlog` | B1 decides every question with `η = Db`, `α` of ℚ-log form | **false** (below) |
-| — | `isRegularTower_prefix` | helper: a prefix of a regular tower is regular | to prove |
+| B1 | `b1Core_ne_undecided` | `b1Core` decides on root-sum-free certificates (the "found root fails the final check" exit is unreachable) | to prove; **text signed off 2026-11-10** (restated on option 2, below) |
+| B2 | `integrateWith_qlog` | integration one level down of a ℚ-log-form element is decided and root-sum-free (given B3 below `j`) | **false** on the library before option 2 (below); **generalized and signed off 2026-11-10** (below); to prove |
+| B3 | `b1At_qlog` | B1 decides every question with `η = Db`, `α` of ℚ-log form | **false** before option 2 (below); text signed off 2026-11-10; proved from B1, B2 (Appendix I) |
+| — | `isRegularTower_prefix` | helper: a prefix of a regular tower is regular | **proved** (2026-11-10; `Risch/QLog/Headline.lean`) |
 | H | `risch_ne_unknown` | `risch T f ≠ .unknown r`, on every tower | **proved from S, B3 and the helper** |
 
 The run-level statements S1–S6 quantify over every oracle family, so the same lemma serves the
@@ -2044,7 +2044,9 @@ coefficient hypothesis is needed one level down.
 
 ### B1–B3 and the headline restated on option 2 (proposed for sign-off, 2026-11-09)
 
-**Status:** **proposed, for sign-off.** Restated at the lead's request, on `main` at `8eacc14`.
+**Status:** **signed off (lead, 2026-11-10)**: B0, the generalized B2, and B1, B3, the helper and
+the headline with their Appendix H texts (next subsection). Restated at the lead's request, on
+`main` at `8eacc14`.
 On that commit `fastRationalRoots` is complete (option 2, merged as `2326a1a`:
 `mem_fastRationalRoots_of_eval_eq_zero`, O2-C), and K1's provenance part is proved. The Lean
 text is in Appendix I (`~/scratch/k1b/Draft.lean`, verbatim). It is scratch only, with no
@@ -2142,8 +2144,137 @@ would change B1's definition and is not proposed here.
 - Text comparison (whitespace-normalized) with Appendix H: B1, B3, the helper and H (with its
   proof) are identical; B2 differs, as intended.
 
-**Next:** stop for the lead's sign-off. After it, the B2 stage statements, then the proofs (B0,
+**Next (done 2026-11-10, next subsection):** stop for the lead's sign-off. After it, the B2 stage statements, then the proofs (B0,
 B1 and the helper first, since they are independent of B2).
+
+### Signed off (2026-11-10); B2's open risk; the helper; B2's stage statements (proposed)
+
+**Sign-off (lead, 2026-11-10).** Signed off:
+- **B0** (`restQ_sqfreeQ_of_rational_roots`);
+- the **generalized B2** (`integrateWith_qlog`);
+- **B1, B3, the helper and the headline**, keeping their Appendix H texts.
+
+The texts are Appendix I's. The lead also asked for four follow-ups, done below:
+- check B2's open risk first;
+- propose B2's stage statements (the residue lemma and the closure lemma);
+- prove `isRegularTower_prefix`;
+- record the B1 stack overflow on `α_P` in `notes/p14-slow-inputs.md`, as another case for the
+  factored-witness follow-up. No definition change now.
+
+**B2's open risk: closed.** The question was whether `ToRat.toRat?` succeeds on every rational
+constant at every level the log parts use. It does:
+- The log parts are generic in `K` with `[ToRat K]`. The run instantiates them at `K = ℚ` (the
+  base, `baseRun`) and `K = Lvl n` (every other level).
+- At `K = ℚ`, `toRat? = some`.
+- At `K = Lvl n`, the instance is `lvlToRat n`, at every `n`. This is the same function the
+  `Frac (Lvl n)` instance gives at `n + 1` (checked by `rfl`), so there is no second instance
+  path. `lvlToRat_ratCast` (`Risch/Run/ToRatSpec.lean`, proved) gives
+  `lvlToRat n (q : Lvl n) = some q`. So any `x = (q : Lvl n)` is read as `q`.
+- `readMonic` (`logPartB`/`F`/`T`, `OracleCore`) succeeds whenever the monic coefficients are
+  rational. This is proved in the check file, by the argument of `readMonic_toK_isSome`.
+  `logPartX` reads the same coefficients inline.
+
+Checked by `~/scratch/k1b/ToRatCheck.lean` (Appendix J) on `main` at `17dded8`, which includes
+the P14 Frac change. It has no errors.
+
+Negative control (rule 9): `ToRatNeg.lean` flips 3 checks, and all 3 fail:
+- `x` read as a rational;
+- `3/7` read as `3/8`;
+- the cast lemma applied at `q + 1`.
+
+**The helper: proved.** `Risch.QLog.isRegularTower_prefix` (`Risch/QLog/Headline.lean`) is
+proved by induction on the tower, from `IsRegularTower.of_snoc`, `Tower.prefix_self` and
+`Tower.prefix_snoc_of_le`. Its text is Appendix I's. It is checked in `Test/Adr7Statements.lean`
+(`rfl` and `#same_binders`) with two new negative controls in
+`scripts/test_adr7_statements.py`. That script change adds cases only, with no logic change:
+- `hreg` dropped (`rfl` and binders catch it);
+- a forgery concluding `IsRegularTower T` by `hreg` (only `rfl` catches it).
+
+The lemma map gains row RISCH-113.
+
+**B2's stage statements (proposed for sign-off).** The Lean text is in Appendix J
+(`~/scratch/k1b/B2Stages.lean`, verbatim). It checks on `main` with `sorry` on exactly these 8
+statements, in 2.2 s with a 3.4 GB peak.
+
+B2's proof runs by induction along `runUW`'s recursion. Every level does one of two stages:
+- `logStage`, at log levels and at the base (`K = ℚ`), then IPP;
+- `expLogStage`, at exp levels, then the coefficient RDEs.
+
+Then it calls `down` on one element of the level below. The statements cover each step:
+
+| id | Lean name | says | refines / uses |
+|---|---|---|---|
+| B2-R1 | `exists_rat_residue` | `p₀ + a/d + h` of ℚ-log form, `p` normal irreducible, `p ∣ d` squarefree, `h` without pole at `p` ⇒ `p ∣ a − q·Dd` with **`q ∈ ℚ`** | the ℚ-refinement of `exists_const_residue` (Bronstein Lemmas 5.6.1–5.6.2, pp.147–148): `q = Σ qᵢ·ν_p(hᵢ)` |
+| B2-R2 | `monoRTResultant_monic_rat` | rational residues at every root of the normal `d` ⇒ `r/lc r = ∏ (z − qᵢ)`, `qᵢ ∈ ℚ` | the ℚ-analogue of `monicConstCoeffs_of_roots`, via `map_monoRTResultant` |
+| B2-R3 | `logStage_ok_roots_nil`, `expLogStage_ok_roots_nil` | the run's stage on a ℚ-log-form `f` emits **no root sum** (hypotheses: `ToRatLawful K`; no new constants in the model: `hnc_of_regular` at the run's steps) | R1, R2, **K1-B0 (O2-C)**, and the existing bridges `residueInputsX_spec`, `toPoly_rtResultantM`, `rtResultantF_eq`, `readMonic_spec`, `lvlToRat_lawful` |
+| B2-C | `logStage_ok_qlog`, `expLogStage_ok_qlog`, `qlog_ippNextX` | without root sums, what the stage leaves (`p`, resp. `Σ aᵢ·tⁱ`) has ℚ-log form, and every IPP step (`p − Dq₀`, any `b, c`) keeps it | `logStage_ok_eq`, `expLogStage_ok_eq`, the closure lemmas of `Risch/QLog/Basic.lean` |
+| B2-D | `qlog_laurent_coeff0` | at an exp level with `η₀` of ℚ-log form, the `t⁰` coefficient of a ℚ-log-form Laurent polynomial has ℚ-log form in `K` | new. This is what `stepExpR` and P11a's exp step pass `down`. |
+
+**A correction to the plan above.** It said the exp level's `down` argument descends by
+`ev0_qlog`. That is wrong: `ev0_qlog` is the value at `t = 0` of an element regular there,
+while `down` receives the `t⁰` coefficient of a Laurent polynomial. B2-D is that statement, so
+the list has three items, not the two (residue and closure) named in the request. The log
+level's descent is `qlog_log_descent` (proved), applied to IPP's `a₀`.
+
+How B2 assembles from the statements:
+1. **Decided.** As planned above: `runUW_no`, `runUW_qlog` with `hdec` and `runUW_cited`,
+   `runUW_total` and `runUW_int_check`.
+2. **No root sums, level by level.**
+   - B2-R3 removes the stage's own root sums.
+   - B2-C carries ℚ-log form to what IPP receives (log) or to the Laurent part (exp), and
+     through IPP.
+   - `qlog_log_descent` (log, on `a₀`) or B2-D (exp, on `a 0`) carries it one level down, where
+     the induction applies. The certificate's `roots` are the stage's `roots` plus `down`'s,
+     lifted (`stepLogW`, `stepExpR`, and the P10/P11a paths alike).
+   - The transport between `Lvl (n + 1)` and `Frac (Lvl n)` (`ofL`/`toL`, `IsQLogForm.map`) and
+     the IPP loops' induction are proof plumbing, not stages.
+
+**Pre-sign-off checklist** (CLAUDE.md), on `B2Stages.lean`:
+1. **Rule 9c.** No statement takes problem data. B2-R3 and B2-C take `f` and `η₀` (the run's
+   own: the integrand, and the step's `Du/u` or `Db₀`). Everything else is the stage's output
+   computed from `f` (the hypothesis `h : logStage η₀ f = .ok …`). `qlog_ippNextX` holds for
+   **any** `b, c` (the IPP's witnesses). R1 and R2 are Mathlib-level lemmas; in B2's proof their
+   `a, d, h` are Hermite's outputs, computed from `f` (`residueInputsX_spec`).
+2. **Degenerate settings.**
+   - *Characteristic `p`:* every statement assumes `CharZero`, as `exists_const_residue` and
+     the run's specs do.
+   - *Zero derivation:* the log stage with `η₀ = 0` makes `t` a new constant, so
+     `ModelNoNewConstants` fails and B2-R3 excludes it, as the run's regular towers do. B2-D at
+     `η₀ = 0` holds as stated (`Dt = 0`, and the `t⁰` coefficient of `Dc` is `Dc₀`). That last
+     point is argued, not machine-checked.
+   - *Zero, polynomial and repeated-factor inputs:* `B2Controls.lean` (Appendix J) checks them
+     on the base stage. For `0`, `−1/x²` (a repeated factor, a derivative) and `x³ + 1` (a
+     polynomial), `baseRun` answers with no root sum.
+   - *Inputs outside the call-site shape:* R1 and R2 are as general as the lemmas they refine.
+3. **Honest-input controls.** The no-root-sum conclusion meets an input with large residues:
+   - `1/(x − 1) + (1 + P)/(x − 2)` has no root sum (`P` = the product of the primes below 2000);
+   - `integrateWith (b1Below 1) T1 α_P` is root-free (Appendix I).
+4. **Hypotheses are needed** (machine-checked, `B2Controls.lean`):
+   - B2-R3 without ℚ-log form fails: `1/(x² − 2)` gets one root sum.
+   - B2-D without `hη` fails: `laurent_coeff0_needs_hη`, **proved**. With `η₀ = 1/(x² − 2)`,
+     `η₀ = Dt/t` has ℚ-log form in `ℚ(x)(t)`, but its `t⁰` coefficient has not
+     (`not_qlog_irrational`).
+5. **Path coverage.** Every path of `runUW` passes through these statements:
+   - `baseRun`: B2-R3 (log) and B2-C (log), with no `down`;
+   - `runX`/`stepRunG` (P10 log towers) and `stepLogW`: B2-R3 (log), B2-C (log), IPP by
+     `qlog_ippNextX`, then `qlog_log_descent`;
+   - `runUcoreWith` (P11a) and `stepExpR`: B2-R3 (exp) and B2-C (exp); the RDE questions for
+     `i ≠ 0` by K1-S; then B2-D.
+
+   End-to-end on real inputs, on `main` (both modes, `~/scratch/k0r/`): the 12 B-ell inputs on
+   two log-over-log-over-exp towers. Every answer that was `integral` had a root-free
+   certificate (`roots=0` in the result line), and none was `unknown`. Exp level:
+   `α_P` in `ℚ(x)(eˣ)`.
+6. **Stand-ins:** none.
+7. **Failure-site table:** not applicable. B2 is not an exit, and these statements add no
+   failure site.
+
+Negative control (rule 9) for `B2Controls.lean`: `B2ControlsNeg.lean`, with the 5 guards
+flipped and the counterexample's `η₀` replaced by `1/x` (which has ℚ-log form). All 6 fail.
+
+**Next:** stop for the lead's sign-off of B2-R1–R3, B2-C and B2-D. B0 and B1 can be proved
+meanwhile, since they depend on none of these statements. They are not started; the lead's
+order was the risk check, the stage statements, then the helper.
 
 ### Reach of each site (K0b, K0c), and unreachability
 
@@ -4578,4 +4709,242 @@ def roots {j : ℕ} {T : Tower j} {f : Lvl j} : IntOut T f → Option ℕ
 #guard roots (integrateWith (b1Below 0) Tower.base (1 / (Lvl.x 0 ^ 2 - 2))) == some 1
 
 end Risch.Conj.GapCheck
+```
+
+## Appendix J: K1-B2's stage statements, their controls, and the ToRat check (`~/scratch/k1b/`, verbatim)
+
+### The stage statements (`~/scratch/k1b/B2Stages.lean`)
+
+```lean
+import Risch
+
+/-!
+# K1-B2's stage statements (ADR 0007; for sign-off; `sorry` = to prove)
+
+K1-B2 (`integrateWith_qlog`, signed off 2026-11-10): for a correct oracle family deciding the
+ℚ-log-form questions below level `j`, integrating a ℚ-log-form `α` at level `j` answers `int`
+with a certificate without root sums. Its proof (plan, ADR 0007) is by induction along `runUW`'s
+recursion; at each level the run does `logStage` (log levels, and the base with `K = ℚ`) or
+`expLogStage` (exp levels), then IPP (log) or the coefficient RDEs (exp), then `down` on one
+element of the level below. These are the statements that proof cites.
+
+* **B2-R1, B2-R2 (the residue lemma)**, on Mathlib's `k[X]`/`RatFunc k`: a ℚ-log form has a
+  rational residue at every normal place (R1, the ℚ-refinement of `exists_const_residue`), so the
+  monic Rothstein–Trager resultant splits into rational linear factors (R2, the ℚ-analogue of
+  `monicConstCoeffs_of_roots`).
+* **B2-R3 (the residue lemma at the run's stages)**: with R1–R2, K1-B0 (O2-C) and the existing
+  bridges (`residueInputsX_spec`, `toPoly_rtResultantM`, `rtResultantF_eq`, `readMonic_spec`),
+  `logStage`/`expLogStage` on a ℚ-log-form `f` emit no root sum.
+* **B2-C (the closure lemma)**: what the stages leave (the polynomial `p`, the Laurent part) and
+  each IPP step keep ℚ-log form.
+* **B2-D (descent at an exp level)**: the `t⁰` coefficient of a ℚ-log-form Laurent polynomial is
+  of ℚ-log form one level down (what `stepExpR` passes `down`). The log level's descent is
+  `qlog_log_descent` (K3, proved).
+-/
+
+namespace Risch.Conj.B2
+
+open Risch Risch.Run Risch.Exp Risch.QLog Polynomial
+open scoped Differential
+open IsDedekindDomain WithZero
+
+/-! ## B2-R1, B2-R2: the residue lemma -/
+
+section Residue
+
+variable {k : Type*} [Field k] [Differential k]
+
+local notation "𝒟" η => Differential.implicitDeriv η
+local notation "ι" => algebraMap k[X] (RatFunc k)
+local notation "Δ" η => monomialDerivation (algebraMap k[X] (RatFunc k) η)
+
+/-- **B2-R1. A rational residue from a ℚ-log form** (the ℚ-refinement of `exists_const_residue`,
+Bronstein Lemmas 5.6.1–5.6.2, pp.147–148): if `p₀ + a/d + h` has ℚ-log form, `p` is normal
+irreducible dividing the squarefree `d`, and `h` has no pole at `p`, then `p ∣ a − q·Dd` for a
+**rational** `q` (`q = Σ qᵢ·ν_p(hᵢ)`). -/
+theorem exists_rat_residue [CharZero k] {p : k[X]} (hp : Irreducible p) (η a d p₀ : k[X])
+    (h : RatFunc k)
+    (hf : letI : Differential (RatFunc k) := ⟨Δ η⟩; IsQLogForm (ι p₀ + ι a / ι d + h))
+    (hn : ¬ p ∣ (𝒟 η) p) (hpd : p ∣ d) (hsq : Squarefree d) (hh : valuationAt hp h ≤ 1) :
+    ∃ q : ℚ, p ∣ a - C (q : k) * (𝒟 η) d := by
+  sorry
+
+/-- **B2-R2. Rational residues make the monic resultant split over `ℚ`** (the ℚ-analogue of
+`monicConstCoeffs_of_roots`): if every root `β` of the normal `d` (in a splitting field `K'`) has
+`a(β) = q·(Dd)(β)` with `q ∈ ℚ`, then `r/lc r = ∏ (z − qᵢ)` with `qᵢ ∈ ℚ`. -/
+theorem monoRTResultant_monic_rat [CharZero k] {K' : Type*} [Field K'] [Algebra k K']
+    {η a d : k[X]} (hd : IsNormalPoly η d) (hs : (d.map (algebraMap k K')).Splits)
+    (hc : ∀ β ∈ (d.map (algebraMap k K')).roots, ∃ q : ℚ,
+      aeval β a = (q : K') * aeval β ((𝒟 η) d)) :
+    ∃ rs : List ℚ, C (monoRTResultant η a d).leadingCoeff⁻¹ * monoRTResultant η a d =
+      (rs.map fun q : ℚ => (X - C ((q : ℚ) : k) : k[X])).prod := by
+  sorry
+
+end Residue
+
+/-! ## B2-R3, B2-C: the run's stages on a ℚ-log-form element -/
+
+section Stages
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K] [ToRat K]
+  [FastResultant K]
+
+/-- **B2-R3 (log).** `logStage` on a ℚ-log-form `f` emits no root sum (`Dt = η₀`, no new
+constants in the model: the run's log steps, by `hnc_of_regular`, and the base `ℚ(x)`). -/
+theorem logStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K)
+    (hnc : ModelNoNewConstants (CompPoly.CPolynomial.toPoly (CompPoly.CPolynomial.C η₀)))
+    (f : Frac K)
+    (hf : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+      IsQLogForm f)
+    {v₀ : Frac K} {logs : List (ℚ × Frac K)} {roots : List (RootSumG (Frac K))} {p : Poly K}
+    (h : logStage η₀ f = .ok v₀ logs roots p) : roots = [] := by
+  sorry
+
+/-- **B2-R3 (exp).** `expLogStage` on a ℚ-log-form `f` emits no root sum (`Dt = η₀·t`). -/
+theorem expLogStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K)
+    (hnc : ModelNoNewConstants (CompPoly.CPolynomial.toPoly
+      (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)))
+    (f : Frac K)
+    (hf : letI : Differential (Frac K) :=
+      ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+      IsQLogForm f)
+    {v₀ : Frac K} {logs : List (ℚ × Frac K)} {roots : List (RootSumG (Frac K))} {s : Finset ℤ}
+    {a : ℤ → K} (h : expLogStage η₀ (fun R => [R]) f = .ok v₀ logs roots s a) : roots = [] := by
+  sorry
+
+/-- **B2-C (log).** Without root sums, what `logStage` leaves of a ℚ-log-form `f` (the
+polynomial `p` that IPP receives) has ℚ-log form. -/
+theorem logStage_ok_qlog (η₀ : K) (f : Frac K)
+    (hf : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+      IsQLogForm f)
+    {v₀ : Frac K} {logs : List (ℚ × Frac K)} {p : Poly K}
+    (h : logStage η₀ f = .ok v₀ logs [] p) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    IsQLogForm (Frac.mk (RatFn.ofPoly p)) := by
+  sorry
+
+/-- **B2-C (exp).** Without root sums, the Laurent part `Σ aᵢ·tⁱ` that `expLogStage` leaves of a
+ℚ-log-form `f` has ℚ-log form. -/
+theorem expLogStage_ok_qlog (η₀ : K) (f : Frac K)
+    (hf : letI : Differential (Frac K) :=
+      ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+      IsQLogForm f)
+    {v₀ : Frac K} {logs : List (ℚ × Frac K)} {s : Finset ℤ} {a : ℤ → K}
+    (h : expLogStage η₀ (fun R => [R]) f = .ok v₀ logs [] s a) :
+    letI : Differential (Frac K) :=
+      ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+    IsQLogForm (∑ i ∈ insert 0 s, Frac.C (a i) * Frac.X ^ i) := by
+  sorry
+
+/-- **B2-C (IPP step).** An IPP step (`p − D q₀`, `ippNextX`) keeps ℚ-log form, for any `b, c`
+(the step subtracts a derivative; `ippLoop` and `ippLoop3` take only such steps). -/
+theorem qlog_ippNextX (η₀ : K) (p : Poly K) (b c : K)
+    (hp : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+      IsQLogForm (Frac.mk (RatFn.ofPoly p))) :
+    letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
+    IsQLogForm (Frac.mk (RatFn.ofPoly (ippNextX η₀ p b c))) := by
+  sorry
+
+end Stages
+
+/-! ## B2-D: descent at an exp level -/
+
+/-- **B2-D.** At an exp level (`Dt = η₀·t`, `η₀` of ℚ-log form: the run's `η₀ = D b₀`), the `t⁰`
+coefficient of a ℚ-log-form Laurent polynomial has ℚ-log form in `K` (what `stepExpR` and P11a's
+exp step pass `down`). The `t⁰` coefficient of `Dc` is `D c₀`; that of `Dh/h` is
+`m·η₀ + Dλ/λ + Σ eⱼ·deg pⱼ·η₀` for `h = λ·tᵐ·∏ pⱼ^eⱼ`. -/
+theorem qlog_laurent_coeff0 {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+    (η₀ : K) (hη : IsQLogForm η₀) (s : Finset ℤ) (a : ℤ → K) (hs : (0 : ℤ) ∉ s)
+    (h : letI : Differential (Frac K) :=
+      ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
+      IsQLogForm (∑ i ∈ insert 0 s, Frac.C (a i) * Frac.X ^ i)) :
+    IsQLogForm (a 0) := by
+  sorry
+
+end Risch.Conj.B2
+```
+
+### The controls (`~/scratch/k1b/B2Controls.lean`)
+
+```lean
+import Risch
+/-! Controls for K1-B2's stage statements (`~/scratch/k1b/B2Stages.lean`; checklist items 2–3). -/
+namespace Risch.Conj.B2Controls
+open Risch Risch.Run Risch.Exp Risch.QLog CompPoly.CPolynomial
+open scoped Differential
+
+/-- **B2-D needs `hη`** (machine-checked): over `ℚ(x)` with `η₀ = 1/(x² − 2)` (not of ℚ-log
+form), the Laurent polynomial `η₀ = Dt/t` has ℚ-log form in `ℚ(x)(t)`, but its `t⁰`
+coefficient `η₀` has not (`not_qlog_irrational`). -/
+theorem laurent_coeff0_needs_hη :
+    letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+    ¬ ∀ (η₀ : Lvl 0) (s : Finset ℤ) (a : ℤ → Lvl 0), (0 : ℤ) ∉ s →
+      (letI : Differential (Frac (Lvl 0)) := ⟨Frac.derivation (C η₀ * X)⟩;
+        IsQLogForm (∑ i ∈ insert 0 s, Frac.C (a i) * Frac.X ^ i)) → IsQLogForm (a 0) := by
+  letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+  intro H
+  set η₀ : Lvl 0 := 1 / (Lvl.x 0 ^ 2 - 2)
+  apply not_qlog_irrational
+  refine H η₀ ∅ (fun _ => η₀) (by simp) ?_
+  letI : Differential (Frac (Lvl 0)) := ⟨Frac.derivation (C η₀ * X)⟩
+  refine ⟨0, [(1, Frac.X)], by simpa using Frac.X_ne_zero, ?_⟩
+  show _ = Frac.derivation (C η₀ * X) 0 + _
+  simp only [insert_empty_eq, Finset.sum_singleton, zpow_zero, mul_one, map_zero, zero_add,
+    List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, Rat.cast_one, one_mul]
+  rw [Frac.derivation_X_of_C_mul_X, mul_div_assoc, div_self Frac.X_ne_zero, mul_one]
+
+/-! Honest-input and hypothesis controls on the run's base level (`baseRun`: `logStage` with
+`K = ℚ`, `Dx = 1`). -/
+def P : ℤ := ((List.range 2000).filter Nat.Prime).foldl (fun a p => a * (p : ℤ)) 1
+def nRoots (f : Frac ℚ) : Option ℕ :=
+  match baseRun f with
+  | .int _ _ roots => some roots.length
+  | _ => none
+def x : Frac ℚ := Frac.X
+-- B2-R3's instance: residues 1 and 1 + P (ℚ-log form): no root sum (option 2)
+#guard nRoots (1 / (x - 1) + ((1 + P : ℤ) : Frac ℚ) / (x - 2)) == some 0
+-- B2-R3 needs ℚ-log form: `1/(x² − 2)` (residues ±1/(2√2)): one root sum
+#guard nRoots (1 / (x ^ 2 - 2)) == some 1
+-- degenerate inputs: `0`, a derivative, a polynomial
+#guard nRoots 0 == some 0
+#guard nRoots (-1 / x ^ 2) == some 0
+#guard nRoots (x ^ 3 + 1) == some 0
+
+end Risch.Conj.B2Controls
+```
+
+### The ToRat check (B2's open risk) (`~/scratch/k1b/ToRatCheck.lean`)
+
+```lean
+import Risch
+/-! The B2 open risk: `ToRat.toRat?` reads every rational constant, at every level the log parts
+use (`K = ℚ` at the base, `K = Lvl n` above). -/
+open Risch Risch.Run
+
+-- K = Lvl n, every n: a constant equal to a rational is read as it
+example (n : ℕ) (x : Lvl n) (q : ℚ) (h : x = (q : Lvl n)) : ToRat.toRat? x = some q := by
+  subst h; exact lvlToRat_ratCast n q
+-- K = ℚ (the base's log part)
+example (x : ℚ) : ToRat.toRat? x = some x := rfl
+-- readMonic (logPartB/F/T, OracleCore) succeeds whenever the monic coefficients are rational
+example (n : ℕ) (R : Poly (Lvl n)) (hR : ∀ i, ∃ q : ℚ, R.coeff i / R.leadingCoeff = (q : Lvl n)) :
+    (readMonic R).isSome := by
+  unfold readMonic
+  simp only
+  rw [if_neg]
+  · rfl
+  · rw [Bool.not_eq_true, List.any_eq_false]
+    intro c hc
+    obtain ⟨i, -, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨q, hq⟩ := hR i
+    rw [hq]
+    show (lvlToRat n (q : Lvl n)).isNone ≠ true
+    rw [lvlToRat_ratCast]; simp
+-- the instances the log parts elaborate to are `lvlToRat` (no second instance path)
+example (n : ℕ) : (inferInstance : ToRat (Lvl n)).toRat? = lvlToRat n := rfl
+example (n : ℕ) : (inferInstance : ToRat (Lvl (n + 1))).toRat? =
+    (inferInstance : ToRat (Frac (Lvl n))).toRat? := rfl
+-- negative control (rule 9): an irrational-looking constant is NOT read — `x` at level 0
+#guard (ToRat.toRat? (Lvl.x 0 : Lvl 0)).isNone
+#guard ToRat.toRat? ((3/7 : ℚ) : Lvl 2) == some (3/7)
 ```
