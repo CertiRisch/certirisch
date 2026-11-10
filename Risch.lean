@@ -70,6 +70,7 @@ import Risch.Exp.Stages
 import Risch.G0.Answer
 import Risch.G0.Defs
 import Risch.G0.Exists
+import Risch.G0.NeUnknown
 import Risch.G0.Param
 import Risch.G0.Realize
 import Risch.G0.Scaled
