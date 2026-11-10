@@ -83,7 +83,9 @@ def main(argv):
                 name, inp, ind, certs = r["lean"]
                 body.append(f"-- {r['file']}:{r['line']}  {r['mathematica']}")
                 body.append(f"def {name} : SqInput := {inp}")
-                body.append(f'#guard runQ {name} ⟨{ind}, [{", ".join(certs)}], none⟩ == "integral"')
+                line = Q.lean_guard(name, inp, ind, certs)
+                assert ", none⟩" in line            # never a refutation (ADR 0016: S3)
+                body.append(line)
             p = f"Test/SqCorpus{i // PER_FILE + 1}.lean"
             (ROOT / p).write_text("\n".join(body) + "\n", encoding="utf-8")
             files.append(p)
