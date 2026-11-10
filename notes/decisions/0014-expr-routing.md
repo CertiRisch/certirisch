@@ -877,7 +877,101 @@ start R1 (toXY and K1) through gate_merge.sh. R2 waits for F3's sign-off."
 
 ### R3 (runner, producers, corpus), 2026-11-10, branch `r3-corpus`
 
-(In progress; the corpus results and the milestone are recorded below when done.)
+**Contents.**
+- `expcorpus xy` (`Scripts/ExpCorpus.lean`): `integrateExpr`'s outcome and, on a routable
+  report, `toXY`'s problem as JSON (route, `n`, radicand, source steps, integrand) and `e` as Lean
+  text.
+- `scripts/route_producers.py` (untrusted): the stored part and certificate for routes `g0`,
+  `sub` and Hyp, from that problem, reusing `g0q_frontend.py`, `g0q_sub_frontend.py` and
+  `hyp_frontend.py`. For `n = 1` (`expPair`) it uses the trivial parametrization of the ADR's path
+  test (`t = y`, `X = Y = t`).
+- `scripts/run_route_corpus.py` (under the gate lock; CLAUDE.md rule 12 lists it): per routable
+  entry, a generated Lean file evaluates `routeExpr pr e` and, timed apart, the radicals entry
+  point's own answer; every R3 stop trigger; `--selftest` (forged rows and inputs, honest
+  controls); `--hyp`; `--write-tests`, `--time-tests`.
+- **`logS`.** The first run lost 33 routed runs at the runner's 6 GB limit: elaborating the
+  stored towers' `by decide +kernel` proofs for the extra top log step (decision 3) ran over
+  200000 heartbeats and 8.9 GB (R-exp-1047). The generated files write a log step as
+  `logS u`, which decides `u = 0` when the file runs, as ADR 0008's checker does. Its zero
+  branch (`log 1`) changes the stored part; `Test/RouteLogS.lean` shows it is refused
+  (`sourceMismatch`) and the run gives the report, with an honest control and three negative
+  controls (lead, 2026-11-10). R-exp-1047 then peaks at 3.4 GB.
+- **Statement checks** (lead, 2026-11-10): `Test/Adr14Statements.lean` (K1–K8, K4 without
+  `hc`) and `Test/Adr8Statements.lean` (31 ADR 0008 statements; ADR 0008 had none), each copy
+  closed by the library theorem with `type_of%` and `#same_binders`; negative controls
+  `scripts/test_adr14_statements.py`, `scripts/test_adr8_statements.py` (6 perturbations each,
+  all rejected; 2 honest controls each, accepted), run by `scripts/fullsuite.sh` (signed off);
+  lemma-map rows RISCH-125, RISCH-126. **Drift found: one.** `rischHyp_integral_deriv` (K4a) had
+  its binders in the order `C, L` in the library, where the signed-off text has `L, C`; fixed in
+  the library (`Risch/Route/Equations.lean`, 5e88c4e). Every other copy matched; the remaining
+  fixes were in the extraction only (universe pins, proof style, a `:=` inside `letI`).
+- **K4 without `hc`** (signed off 2026-11-10): `hyp_bridge` drops the unused curve-check
+  hypothesis; its caller and the statement check updated.
+
+**The corpus through the router** (`corpus/ROUTE_RESULTS.md`; final run exit 0, selftest all
+`ok`). 297 entries; 56 routable with a `toXY` problem, 24 routable with `toXY = none`.
+
+| ADR 0008's answer | routed answer | entries |
+|---|---|---|
+| `report rootOverLog` | `g0 integral` | 22 |
+| `report rootOverLog` | `g0 notElementary` | 2 |
+| `report rootOverLog` | `sub integral` | 25 |
+| `report expPair` | `sub integral` | 3 |
+| `report rootOverLog` | `direct report` | 4 |
+
+- **Stop triggers: none fired.** All 49 keep their earlier answers; none is answered
+  `invalidTower` by its entry point; R-exp-1192 is `sub integral` with its new certificate
+  (`q₀ = 2`); no flip; no non-routed answer changed (below).
+- **Rule 14 (recorded):** the 49 excluded entries, `report → integral/notElementary` as recorded
+  in advance; R-exp-1183/1184, `report expPair → sub integral` (the v1 expectation again).
+  **R-exp-1096** (`e^{4x}/√(e^{8x} + 16)`) is a **new `integral`** (lead, 2026-11-10: a refusal
+  becoming an answer, not a flip). `toXY` takes `q₀ = gcd(4, 8) = 4`, so the radicand is
+  `u² + 16` (genus 0), where ADR 0010's front end took `q = 1` and a degree-8 radicand (genus
+  > 0, refused). The antiderivative is `¼·asinh(e^{4x}/4)`. It also resolves ADR 0010's F1 on
+  the routed path. The ADR's "at most 49 + 2" becomes 49 + 3.
+- **R-exp-1234 and R-exp-1239** (`2^√x/√x`, `10^√x/√x`): G0 answers `invalidTower` (`log 2`,
+  `log 10` in the tower), and the run gives the report (L-1). Neither is among the 49.
+- **Timing, the 60 s trigger** (narrowed by the lead to the entry point's own run): the slowest
+  entry point takes 23.5 s. `routeExpr` takes over 60 s on four entries; the rest is ADR 0008's
+  `integrateExpr` under `#eval`, accepted under T2b:
+
+| entry | `routeExpr` | entry point | `integrateExpr` compiled |
+|---|---|---|---|
+| R-exp-1054 (one of the 49) | 70.2 s | 3.1 s | 10.5 s |
+| R-exp-1234 | 67.7 s | 22.2 s (`invalidTower`) | 7.1 s |
+| R-exp-1239 | 68.7 s | 22.5 s (`invalidTower`) | 7.1 s |
+| R-exp-1142 (no producer: the conic has no rational point) | 66.8 s | — | 10.4 s |
+
+- **Recorded, not triggers:** S-issue23948 is borderline: it answers `integral` (its expected
+  answer) at 294.0 s against the 300 s limit, where S6 timed out (timeout → `integral`, not a
+  flip). R-exp-1142 is not routed (no producer); its time is ADR 0008's interpreted cost.
+- **Memory:** every routed run peaks at at most 4,115 MB (the import is about 3.4 GB).
+
+**Tests.** `Test/RouteCorpus01`–`10.lean`: the 56 routed entries, one `#guard` on
+`tagR (routeExpr pr e)` each, packed by measured time (lead: about 12 files, each well under
+120 s, no BUDGET entries; there is no default limit, see the follow-up). Each alone under the
+lock (`--time-tests`, `lake env lean`): 01 71.4 s, 02 68.5 s, 03 68.0 s, 04 68.3 s (one entry
+each: R-exp-1054, 1239, 1234, 1142), 05 54.9 s, 06 56.2 s, 07 56.3 s, 08 56.0 s, 09 55.9 s,
+10 33.1 s; peaks 4,106–4,123 MB, under the 6,144 MB cap. Negative controls on `RouteCorpus10`
+(R-exp-345's expectation flipped to `notElementary`; its certificate's `X` off by 1/3): both make
+the file fail at that guard. `Test/RouteLogS.lean`: 7 s, 3.4 GB.
+
+**Proposals decided (lead, 2026-11-10):** all 56 entries in `Test/`, no compiled routed check,
+no new gate step (the 49 are checked on every merge through `run_tests.py`).
+
+**Hyp's corpus through the router** (lead's answer 4; `corpus/ROUTE_HYP_RESULTS.md`, run with
+`--hyp --jobs 4`, exit 0). Hyp's 483 definite stage-2a answers (`corpus/hyp_results.json`), each
+integrand written with ADR 0008's sugar (`√P` is `exp(½·log P)`): `integrateExpr` reports
+`rootOverLog`, `toXY` takes route `g0` with `n = 2`, G0's producer refuses (genus > 0), and Hyp's
+answers. **All 483 are reproduced: 73 `hyp integral`, 410 `hyp notElementary`; no flip, no
+loss.** Each run takes at most 2.7 s wall (entry point at most 0.09 s), peak 4,116 MB. Not made
+into `Test/` files: Hyp's own corpus tests (`Test/HypCorpus1`–`5.lean`) already guard these
+answers on the same inputs, and the routed path adds `toXY` and the sugar, which
+`Test/RouteCorpus*` and `Test/RouteXY.lean` cover. The ADR's "no exp/log corpus entry is on Hyp's
+route" still holds for S6's corpus.
+
+**Lemma map:** R3 adds no declarations to `Risch/`; the new rows are the statement checks'
+(RISCH-125, RISCH-126).
 
 **Follow-ups (not in R3):**
 - **`run_tests.py` has no default per-file time limit** (lead, 2026-11-10). A file without a
