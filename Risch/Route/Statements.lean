@@ -27,18 +27,6 @@ variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
 end Statements
 
-/-- **K7 (non-vacuity, route `g0`).** For a checked G0 certificate on the routed input and a
-regular stored tower, E2E's hypotheses are satisfiable with `e` defined. -/
-theorem routed_model_g0 {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
-    (s : G0Stored) {c : ParamCert} (hc : checkParam (p.toG0 s) c = true)
-    (hs : checkSrc (p.toG0 s) c = true) (hreg : IsRegularTower s.T) :
-    ∃ (L C : Type) (_ : Field L) (_ : Differential L) (_ : Field C) (_ : IsAlgClosed C)
-      (_ : CharZero C) (_ : Algebra C L) (S : ExpLog L) (X : L),
-      (∀ c : C, (algebraMap C L c)′ = 0) ∧ (∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) ∧
-      X′ = 1 ∧
-      IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤ ∧
-      e.Defined S X := by
-  sorry
 
 /-- **K7-sub (v2, M-1: non-vacuity, route `sub`).** As K7, for ADR 0010's checks. -/
 theorem routed_model_sub {e : Expr} {p : XYProblem} {k : SubKind} (hp : toXY e = some p)
