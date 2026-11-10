@@ -423,11 +423,9 @@ theorem stage_resultant_rat (tp : Poly K) (f : Frac K)
   rw [rtResultantF_eq, toPoly_rtResultantM' (τ tp) _ _ _ (Poly.toPoly_polyDM _ _)]
   exact hrs
 
-/-- **B2-R3 (log).** `logStage` on a ℚ-log-form `f` emits no root sum (`Dt = η₀`, no new
-constants in the model: the run's log steps, by `hnc_of_regular`, and the base `ℚ(x)`). -/
-theorem logStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K)
-    (hnc : ModelNoNewConstants (CompPoly.CPolynomial.toPoly (CompPoly.CPolynomial.C η₀)))
-    (f : Frac K)
+/-- **B2-R3 (log).** `logStage` on a ℚ-log-form `f` emits no root sum (`Dt = η₀`, any `η₀`;
+the signed-off text's no-new-constants hypothesis `hnc` was dropped, signed off 2026-11-10). -/
+theorem logStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K) (f : Frac K)
     (hf : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
       IsQLogForm f)
     {v₀ : Frac K} {logs : List (ℚ × Frac K)} {roots : List (RootSumG (Frac K))} {p : Poly K}
@@ -453,11 +451,9 @@ theorem logStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K)
       · cases h
         exact logPartB_roots_nil hr hp
 
-/-- **B2-R3 (exp).** `expLogStage` on a ℚ-log-form `f` emits no root sum (`Dt = η₀·t`). -/
-theorem expLogStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K)
-    (hnc : ModelNoNewConstants (CompPoly.CPolynomial.toPoly
-      (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)))
-    (f : Frac K)
+/-- **B2-R3 (exp).** `expLogStage` on a ℚ-log-form `f` emits no root sum (`Dt = η₀·t`; `hnc`
+dropped as for the log case). -/
+theorem expLogStage_ok_roots_nil (hL : OracleSpec.ToRatLawful K) (η₀ : K) (f : Frac K)
     (hf : letI : Differential (Frac K) :=
       ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
       IsQLogForm f)

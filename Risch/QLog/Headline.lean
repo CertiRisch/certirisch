@@ -88,14 +88,6 @@ end IPP
 
 /-! ## No root sums on a ℚ-log-form input: P10's run on log towers -/
 
-/-- `ℚ(x)` has no new constants (`Dℚ = 0`, `Dx = 1`), in the form B2-R3 takes. -/
-theorem hnc_base_toPoly :
-    letI : Differential ℚ := ⟨0⟩
-    ModelNoNewConstants (CompPoly.CPolynomial.toPoly (CompPoly.CPolynomial.C (1 : ℚ))) := by
-  letI : Differential ℚ := ⟨0⟩
-  rw [CompPoly.CPolynomial.C_toPoly]
-  exact modelNoNewConstants_of_primitive (1 : ℚ) (fun _ h => one_ne_zero (h.symm.trans rfl))
-
 /-- The base level (`baseRun`) on a ℚ-log-form element emits no root sum. -/
 theorem baseRun_roots_nil (f : Lvl 0)
     (hf : letI : Differential (Lvl 0) := ⟨Tower.base.D⟩; IsQLogForm f)
@@ -103,7 +95,7 @@ theorem baseRun_roots_nil (f : Lvl 0)
     (h : runX .base f = .int v logs roots) : roots = [] := by
   let _ : Differential ℚ := ⟨0⟩
   obtain ⟨v₀, p, hs, -⟩ := baseRun_int f h
-  exact logStage_ok_roots_nil OracleSpec.ratLawful (1 : ℚ) hnc_base_toPoly f hf hs
+  exact logStage_ok_roots_nil OracleSpec.ratLawful (1 : ℚ) f hf hs
 
 /-- `runX` on a ℚ-log-form element of a regular log tower emits no root sum. -/
 theorem runX_roots_nil : ∀ {n : ℕ} (T : Tower n), IsRegularTower T → ∀ (f : Lvl n),
@@ -116,9 +108,7 @@ theorem runX_roots_nil : ∀ {n : ℕ} (T : Tower n), IsRegularTower T → ∀ (
     change stepRunG (T.D u / u) (fun lc => limitedIntegrateX T lc (T.D u / u)) (runX T) f = _ at h
     obtain ⟨v₀, logs₀, roots₀, p, a₀, acc, v', logs', roots', hs, hip, hd, -, -, rfl⟩ :=
       stepRunG_int _ _ _ f h
-    have hnc := OracleSpec.hnc_of_regular T (.log u hu) hreg
-      (CompPoly.CPolynomial.C (T.D u / u)) (fun _ => rfl)
-    have hr0 := logStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ hnc f hf hs
+    have hr0 := logStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ f hf hs
     subst hr0
     have hp := logStage_ok_qlog _ f hf hs
     have ha := ippLoop_qlog _ _ _ _ _ _ _ hip hp
@@ -150,13 +140,10 @@ theorem runUcoreWith_roots_nil (orc : ElemOracleFam) : ∀ {n : ℕ} (T : Tower 
     obtain ⟨v₀, logs₀, roots₀, s, a, v', logs', roots', y, hs, hd, -, -, -, rfl⟩ :=
       stepExpUWith_int_cases orc T b0 (runUcoreWith orc T) f
         (fun g g' qs h => rdeXWith_NE orc T g g' qs h) v logs roots h
-    have hnc := OracleSpec.hnc_of_regular T (.exp b0) hreg
-      (CompPoly.CPolynomial.C (T.D b0) * CompPoly.CPolynomial.X) (fun _ => rfl)
-    have hr0 := expLogStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ hnc (ofL f) hf hs
+    have hr0 := expLogStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ (ofL f) hf hs
     subst hr0
     have hL := expLogStage_ok_qlog _ (ofL f) hf hs
-    have ha := qlog_laurent_coeff0 (T.D b0) (IsQLogForm.deriv b0) s a
-      (expLogStage_ok_zero _ _ _ hs) hL
+    have ha := qlog_laurent_coeff0 (T.D b0) (IsQLogForm.deriv b0) s a hL
     rw [runUcoreWith_roots_nil orc T hT (a 0) ha v' logs' roots' hd]
     rfl
 
@@ -180,9 +167,7 @@ theorem runUW_roots_nil (orc : ElemOracleFam) : ∀ {n : ℕ} (T : Tower n),
       have hT := IsRegularTower.of_snoc hreg
       obtain ⟨v₀, logs₀, roots₀, p, a₀, acc, v', logs', roots', hs, hip, hd, -, -, rfl⟩ :=
         stepLogW_int_cases T u hu _ _ f h'
-      have hnc := OracleSpec.hnc_of_regular T (.log u hu) hreg
-        (CompPoly.CPolynomial.C (T.D u / u)) (fun _ => rfl)
-      have hr0 := logStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ hnc (ofL f) hf hs
+      have hr0 := logStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ (ofL f) hf hs
       subst hr0
       have hp := logStage_ok_qlog _ (ofL f) hf hs
       have ha := ippLoop3_qlog _ _ _ _ _ _ _ hip hp
@@ -200,13 +185,10 @@ theorem runUW_roots_nil (orc : ElemOracleFam) : ∀ {n : ℕ} (T : Tower n),
       obtain ⟨v₀, logs₀, roots₀, s, a, v', logs', roots', y, hs, hd, -, -, -, rfl⟩ :=
         stepExpR_int_cases T b0 _ (runUW orc T) f
           (fun g g' qs hq => (rdeFromParam_qs _ g g' qs hq).1) v logs roots h'
-      have hnc := OracleSpec.hnc_of_regular T (.exp b0) hreg
-        (CompPoly.CPolynomial.C (T.D b0) * CompPoly.CPolynomial.X) (fun _ => rfl)
-      have hr0 := expLogStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ hnc (ofL f) hf hs
+      have hr0 := expLogStage_ok_roots_nil (OracleSpec.lvlToRat_lawful _) _ (ofL f) hf hs
       subst hr0
       have hL := expLogStage_ok_qlog _ (ofL f) hf hs
-      have ha := qlog_laurent_coeff0 (T.D b0) (IsQLogForm.deriv b0) s a
-        (expLogStage_ok_zero _ _ _ hs) hL
+      have ha := qlog_laurent_coeff0 (T.D b0) (IsQLogForm.deriv b0) s a hL
       rw [runUW_roots_nil orc T hT (a 0) ha v' logs' roots' hd]
       rfl
 
@@ -296,7 +278,7 @@ theorem b1At_qlog {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (b α : Lvl 
     (T.D b) (by letI : Differential (Lvl j) := ⟨T.D⟩; exact qlog_deriv b)
   obtain ⟨cα, hiα, hrα⟩ := integrateWith_qlog (b1Below j) (b1Below_correct j) T hreg hdec α hα
   rw [hiη, hiα]
-  exact b1Core_ne_undecided T hreg (T.D b) α cη (integrateWith_int hiη) hrη (.int cα)
+  exact b1Core_ne_undecided T (T.D b) α cη (integrateWith_int hiη) hrη (.int cα)
     (Or.inr ⟨cα, rfl, integrateWith_int hiα, hrα⟩)
 
 /-- **K1-H. `risch` never answers `unknown`**, on every tower. `internalError` and

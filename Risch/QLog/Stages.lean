@@ -74,6 +74,7 @@ theorem expLogStage_ok_qlog (η₀ : K) (f : Frac K)
   rw [hp]
   exact (hf.sub (IsQLogForm.deriv v₀)).sub (qlog_logSum logs)
 
+omit [ToRat K] [FastResultant K] in
 /-- **B2-C (IPP step).** -/
 theorem qlog_ippNextX (η₀ : K) (p : Poly K) (b c : K)
     (hp : letI : Differential (Frac K) := ⟨Frac.derivation (CompPoly.CPolynomial.C η₀)⟩
@@ -202,7 +203,6 @@ theorem X_pow_mul_zpow (M : ℕ) (i : ℤ) (h : 0 ≤ i + M) :
 
 /-- **B2-D in the model.** -/
 theorem qlog_laurent_coeff0_model (η₀ : k) (hη : IsQLogForm η₀) (s : Finset ℤ) (a : ℤ → k)
-    (hs : (0 : ℤ) ∉ s)
     (h : letI : Differential (RatFunc k) := ⟨Δ (C η₀ * X)⟩
       IsQLogForm (∑ i ∈ insert 0 s, RatFunc.C (a i) * (RatFunc.X : RatFunc k) ^ i)) :
     IsQLogForm (a 0) := by
@@ -302,7 +302,7 @@ coefficient of a ℚ-log-form Laurent polynomial has ℚ-log form in `K` (what `
 exp step pass `down`). The `t⁰` coefficient of `Dc` is `D c₀`; that of `Dh/h` is
 `m·η₀ + Dλ/λ + Σ eⱼ·deg pⱼ·η₀` for `h = λ·tᵐ·∏ pⱼ^eⱼ`. -/
 theorem qlog_laurent_coeff0 {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
-    (η₀ : K) (hη : IsQLogForm η₀) (s : Finset ℤ) (a : ℤ → K) (hs : (0 : ℤ) ∉ s)
+    (η₀ : K) (hη : IsQLogForm η₀) (s : Finset ℤ) (a : ℤ → K)
     (h : letI : Differential (Frac K) :=
       ⟨Frac.derivation (CompPoly.CPolynomial.C η₀ * CompPoly.CPolynomial.X)⟩
       IsQLogForm (∑ i ∈ insert 0 s, Frac.C (a i) * Frac.X ^ i)) :
@@ -314,7 +314,7 @@ theorem qlog_laurent_coeff0 {K : Type} [Field K] [DecidableEq K] [CharZero K] [D
   have hD : ∀ y : Frac K, Frac.toRFHom (y′) = (Frac.toRFHom y)′ := fun y => toRF_derivX η₀ y
   have hm := IsQLogForm.map Frac.toRFHom hD h
   rw [map_sum] at hm
-  refine qlog_laurent_coeff0_model η₀ hη s a hs ?_
+  refine qlog_laurent_coeff0_model η₀ hη s a ?_
   convert hm using 2 with i _
   rw [Frac.toRFHom_apply, Frac.toRF_mul, Frac.toRF_C, Frac.toRF_zpow, Frac.toRF_X]
 

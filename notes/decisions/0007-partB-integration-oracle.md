@@ -2343,7 +2343,8 @@ only strengthens the statement and would need sign-off):
 - B2-D's `hs` (`0 ∉ s`);
 - `qlog_ippNextX`'s section instances `[ToRat K] [FastResultant K]`.
 
-Each shows as an unused-variable warning, not an error.
+Each shows as an unused-variable warning, not an error. (All four were dropped afterwards, signed
+off 2026-11-10: see "The unused hypotheses dropped" below.)
 
 **Checks run** (in `~/scratch/wt-k1b`, branch `k1b-restate` at the merge of `origin/main`
 `5b0226a`):
@@ -2390,6 +2391,49 @@ tower `risch` answers `integral`, `notElementary` or `invalidTower`, never `unkn
 - **Practical limit, not a gap:** on residues like `1 + P`, B1 builds a power with an 842-digit
   exponent, and evaluation overflows the stack (`notes/p14-slow-inputs.md`, the factored-witness
   follow-up). The theorem concerns `risch`'s value.
+
+### The unused hypotheses dropped (2026-11-10; branch `k1-drop-hyps`)
+
+The lead signed off dropping the four unused hypotheses listed above (2026-11-10). Each drop only
+strengthens the statement, and no proof needed more than deleting the argument. **These are now
+the signed-off texts.** They supersede the corresponding lines of Appendices I and J, which stay
+verbatim as signed. The other statements are unchanged.
+
+| id | Lean name | Appendix I/J text | now |
+|---|---|---|---|
+| K1-B1 | `b1Core_ne_undecided` | `(T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)` | `(T : Tower j) (η α : Lvl j)` |
+| B2-R3 (log) | `logStage_ok_roots_nil` | `(η₀ : K)` `(hnc : ModelNoNewConstants (toPoly (C η₀)))` `(f : Frac K)` | `(η₀ : K) (f : Frac K)` |
+| B2-R3 (exp) | `expLogStage_ok_roots_nil` | `(η₀ : K)` `(hnc : ModelNoNewConstants (toPoly (C η₀ * X)))` `(f : Frac K)` | `(η₀ : K) (f : Frac K)` |
+| B2-D | `qlog_laurent_coeff0` | `(s : Finset ℤ) (a : ℤ → K) (hs : (0 : ℤ) ∉ s)` | `(s : Finset ℤ) (a : ℤ → K)` |
+| B2-C (IPP) | `qlog_ippNextX` | in the section with `[ToRat K] [FastResultant K]` | `omit [ToRat K] [FastResultant K] in` |
+
+Each of these is a dropped binder only, with the rest of the text unchanged. In the full texts,
+`toPoly`, `C` and `X` are `CompPoly.CPolynomial.`-qualified.
+
+What else changed:
+- **Callers** (`Risch/QLog/Headline.lean`): the `hnc_of_regular` calls that supplied `hnc` and the
+  `expLogStage_ok_zero` call that supplied `hs` are gone. The base-level helper `hnc_base_toPoly`
+  (unsigned, used only there) is deleted. B2-D's model lemma `qlog_laurent_coeff0_model` (an
+  unsigned helper) loses `hs` too.
+- **Still true without `hs`:** with `0 ∈ s`, `insert 0 s = s`, and the sum still has exactly one
+  `t⁰` term.
+- **Statement check:** `Test/Adr7Statements.lean` carries the new texts. The negative-control
+  script gains 4 cases (cases only, with no change to the script's logic), each restoring a dropped
+  hypothesis. `rfl` and `#same_binders` both catch each of them:
+  - K1-B1 with `hreg`;
+  - B2-R3 (log) with `hnc`;
+  - B2-D with `hs`;
+  - `qlog_ippNextX` with the instances.
+  The control "B2-D without `hη`" is re-anchored on the new text.
+
+**Checks run** (in `~/scratch/wt-k1drop`, branch `k1-drop-hyps` from `origin/main` `4b48ce3`):
+- `lake build`: "Build completed successfully (3097 jobs)".
+- `lake env lean Test/Adr7Statements.lean`: no errors (2.8 s, 3.5 GB peak).
+- `Test/QLogHeadline.lean`: no errors (4.4 s, 3.4 GB peak).
+- `python3 scripts/test_adr7_statements.py`: "Adr7Statements negative control passed (3 positive,
+  47 negative controls, each failing at its intended lines; location check self-test)".
+- The remaining checks, and the merge through `gate_merge.sh` after `preflight.sh`, are recorded in
+  the merge commit's CI record.
 
 ### Reach of each site (K0b, K0c), and unreachability
 
@@ -4680,6 +4724,8 @@ end Risch.Conj.GapCheck
 
 ## Appendix I: K1-B and K1-H restated on option 2 (`~/scratch/k1b/Draft.lean`, verbatim)
 
+K1-B1's `hreg` was later dropped (signed off 2026-11-10; "The unused hypotheses dropped").
+
 ```lean
 import Risch
 
@@ -4843,6 +4889,9 @@ end Risch.Conj.GapCheck
 ```
 
 ## Appendix J: K1-B2's stage statements, their controls, and the ToRat check (`~/scratch/k1b/`, verbatim)
+
+B2-R3's `hnc`, B2-D's `hs` and `qlog_ippNextX`'s `[ToRat K] [FastResultant K]` were later dropped
+(signed off 2026-11-10; "The unused hypotheses dropped").
 
 ### The stage statements (`~/scratch/k1b/B2Stages.lean`)
 

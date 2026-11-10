@@ -180,7 +180,7 @@ theorem b1Target_some_spec {j : ℕ} (T : Tower j) (η α : Lvl j)
 /-- **K1-B1. `b1Core` decides on root-sum-free certificates** (both "undecided" exits for
 root-free data are excluded: `no` when no root is found (D3), and the final check of a found
 root always passes, since `z^N = u` and `N·(α − m·η) = Du/u`). -/
-theorem b1Core_ne_undecided {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (η α : Lvl j)
+theorem b1Core_ne_undecided {j : ℕ} (T : Tower j) (η α : Lvl j)
     (cη : TowerIntegralCert T η) (hcη : checkTowerIntegral T η cη = true) (hrη : cη.roots = [])
     (iα : IntOut T α)
     (hα : iα = .no ∨ ∃ cα, iα = .int cα ∧ checkTowerIntegral T α cα = true ∧ cα.roots = []) :
