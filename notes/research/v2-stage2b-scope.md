@@ -1,6 +1,6 @@
 # v2 stage 2b scoping: integrands with residues on `y² = P` (draft, for the lead's review)
 
-Status: **draft, read-only scoping (2026-11-10); no library code, no ADR.** Branch `stage2b-scope`.
+Status: **reviewed; the lead's decisions are at the end (2026-11-10).** Branch `stage2b-scope`.
 Follows `notes/research/v2-stage2-scope.md` (cited **S2-note**), ADR 0011 (stage 2a, built) and
 ADR 0010's F2 (genus 0, done). Everything marked *our reading* is this session's interpretation,
 not a statement of a source.
@@ -271,3 +271,13 @@ lift. 2b-3's formal group has no such shortcut in sight.
 - `~/venvs/risch/bin/python -I scripts/run_g0qrubialg.py --write` and the conic check with
   SymPy's `diop_ternary_quadratic` (F2; the 152 conics have no rational point).
 - Mathlib files read: listed in §0.1.
+
+### Decisions (lead, 2026-11-10)
+
+1. **2b-1 first:** log-part certificates over ℚ, including the 54 Pell cases if they fit.
+2. **2b-2 is not a separate design.** The constants session is drafting the number-field
+   refactor: a parametric tower type `LvlK K`, with `Lvl := LvlK ℚ` as an abbreviation, and M1 =
+   level 0 over quadratic fields. Stage 2b's curve code plans to take `K` the same way, rather
+   than reopen `Lvl 0` itself.
+3. **2b-3 after 2b-2:** torsion by reduction, with the formal group of `E` on Mathlib's law.
+4. **Nagell–Lutz is not pursued** (2b-3′ dropped).
