@@ -2,6 +2,13 @@
 
 Usage:
     ~/venvs/risch/bin/python -I scripts/make_expcorpus.py RUBI_DIR
+    ~/venvs/risch/bin/python -I scripts/make_expcorpus.py --exprs-only
+
+`--exprs-only` (ADR 0008 S6) adds each entry's source expression, `expr` (a JSON tree with sugar,
+read by `lake exe expcorpus expr`), to the committed corpus/explog.json and
+corpus/explog_excluded.json without regenerating anything else; an entry whose integrand has a
+function without exp/log sugar gets `expr_skip` with the reason instead. A full generation emits
+`expr` too.
 
 RUBI_DIR holds two files of Rubi's test suite (MIT licence, copied to
 corpus/LICENSE-rubi-testsuite.txt; SymPy's BSD licence is sources/sympy-1.14.0-LICENSE.txt),
@@ -49,7 +56,7 @@ import resource
 import sys
 from pathlib import Path
 
-from sympy import (Add, Float, Integer, Mul, Pow, Rational, Symbol, cancel, coth, cosh, csch,
+from sympy import (E, Add, Float, Integer, Mul, Pow, Rational, Symbol, cancel, coth, cosh, csch,
                    diff, exp, log, nsimplify, sech, sinh, sympify, tanh)
 from sympy.integrals.risch import DifferentialExtension
 from sympy.parsing.mathematica import parse_mathematica
@@ -458,6 +465,80 @@ def finish(entry):
     return entry
 
 
+# ---------------------------------------------------------------------------
+# Expressions (ADR 0008 S6): the source integrand as a JSON tree with sugar, for
+# `expcorpus expr` (Scripts/ExpCorpus.lean parseSugar; the sugar is Risch.Build.desugar)
+
+# Hand-built towers encode what the expression must say (ADR 0008, "Rule 14", L-4): x e^x and
+# e^x/x are written over exp(x + log x), so that the builder gives the hand tower.
+EXPR_HAND = {
+    "H-exp-x-plus-logx": ["exp", ["+", "x", ["log", "x"]]],
+    "H-exp-x-plus-logx-ne": ["*", ["exp", ["+", "x", ["log", "x"]]], ["^", "x", "-2"]],
+}
+SUGAR_FNS = {sinh: "sinh", cosh: "cosh", tanh: "tanh", coth: "coth", sech: "sech", csch: "csch"}
+
+
+def sugar_tree(e):
+    """SymPy expression (parsed without evaluation) -> JSON tree with sugar. Purely syntactic:
+    every rewrite is the Lean parser's (Risch.Build.desugar)."""
+    if e == x:
+        return "x"
+    if e is E:
+        return ["exp", "1"]
+    if isinstance(e, Float):
+        d = repr(float(e))
+        if "e" in d or "inf" in d or "nan" in d:
+            raise Reject(f"float {e} is not a short decimal")
+        return d
+    if e.is_Rational:
+        return str(Rational(e))
+    if isinstance(e, Add):
+        return ["+"] + [sugar_tree(a) for a in e.args]
+    if isinstance(e, Mul):
+        return ["*"] + [sugar_tree(a) for a in e.args]
+    if isinstance(e, Pow):
+        c = e.exp.doit()
+        if isinstance(c, Float):
+            c = nsimplify(c, rational=True)
+        if c.is_Rational:
+            return ["^", sugar_tree(e.base), str(Rational(c))]
+        return ["^", sugar_tree(e.base), sugar_tree(e.exp)]
+    if e.func == exp:
+        return ["exp", sugar_tree(e.args[0])]
+    if e.func == log and len(e.args) == 1:
+        return ["log", sugar_tree(e.args[0])]
+    if e.func in SUGAR_FNS:
+        return [SUGAR_FNS[e.func], sugar_tree(e.args[0])]
+    raise Reject(f"function {e.func.__name__} has no exp/log sugar")
+
+
+def add_expr(entry):
+    """Set entry["expr"], or entry["expr_skip"] with the reason."""
+    entry.pop("expr", None)
+    entry.pop("expr_skip", None)
+    if entry["id"] in EXPR_HAND:
+        entry["expr"] = EXPR_HAND[entry["id"]]
+        return entry
+    try:
+        entry["expr"] = sugar_tree(sympify(entry["f_sympy"], locals={"x": x}, evaluate=False))
+    except Reject as err:
+        entry["expr_skip"] = str(err)
+    return entry
+
+
+def exprs_only():
+    """Add `expr` to the committed corpus files, keeping every other field (no regeneration)."""
+    for name in ("explog.json", "explog_excluded.json"):
+        path = ROOT / "corpus" / name
+        entries = [add_expr(e) for e in json.loads(path.read_text())]
+        path.write_text(json.dumps(entries, indent=1) + "\n")
+        skipped = [e for e in entries if "expr_skip" in e]
+        print(f"{name}: {len(entries) - len(skipped)} expressions, {len(skipped)} skipped",
+              file=sys.stderr)
+        for e in skipped:
+            print(" ", e["id"], e["expr_skip"], file=sys.stderr)
+
+
 def selftest():
     """Negative controls for the antiderivative check (CLAUDE.md rules 9, 9b), and the honest
     controls it once failed (R-exp-1198, huge values)."""
@@ -479,10 +560,12 @@ def selftest():
 
 
 def main():
+    if sys.argv[1:] == ["--exprs-only"]:
+        return exprs_only()
     keep = "--keep-existing" in sys.argv
     args = [a for a in sys.argv[1:] if a != "--keep-existing"]
     if len(args) != 1:
-        sys.exit("usage: make_expcorpus.py [--keep-existing] RUBI_DIR")
+        sys.exit("usage: make_expcorpus.py [--keep-existing] RUBI_DIR | --exprs-only")
     sys.argv = [sys.argv[0]] + args
     old = {}
     if keep:
@@ -508,6 +591,8 @@ def main():
                                  reason=f"{st}: {res}" if res else st))
         print(e["id"], st, (res if st != "ok" else res["expected"] + "/" + res["strength"]),
               file=sys.stderr)
+    corpus = [add_expr(e) for e in corpus]
+    excluded = [add_expr(e) for e in excluded]
     (ROOT / "corpus" / "explog.json").write_text(json.dumps(corpus, indent=1) + "\n")
     (ROOT / "corpus" / "explog_excluded.json").write_text(json.dumps(excluded, indent=1) + "\n")
     print(f"{len(corpus)} entries, {len(excluded)} excluded", file=sys.stderr)
