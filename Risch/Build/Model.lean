@@ -224,7 +224,7 @@ theorem w_indep {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (r : Fin n → �
   induction T with
   | base => funext i; exact i.elim0
   | @snoc k T s ih =>
-    have hsplit : combQ r (T.snoc s).w = Lvl.up (combQ (fun i => r i.castSucc) T.w +
+    have hsplit : combQ r (Tower.w (T.snoc s)) = Lvl.up (combQ (fun i => r i.castSucc) (Tower.w T) +
         (r (Fin.last k) : Lvl k) * stepTarget T s) := by
       unfold combQ
       rw [Fin.sum_univ_castSucc]
@@ -235,8 +235,8 @@ theorem w_indep {n : ℕ} (T : Tower n) (hT : IsRegularTower T) (r : Fin n → �
       by_contra hne
       apply stepTarget_not_mem_span T s hT (fun i => -r i.castSucc / r (Fin.last _))
       have hc : ((r (Fin.last k) : ℚ) : Lvl k) ≠ 0 := by exact_mod_cast hne
-      have e1 : combQ (fun i => -r i.castSucc / r (Fin.last k)) T.w =
-          -(combQ (fun i => r i.castSucc) T.w) / (r (Fin.last k) : Lvl k) := by
+      have e1 : combQ (fun i => -r i.castSucc / r (Fin.last k)) (Tower.w T) =
+          -(combQ (fun i => r i.castSucc) (Tower.w T)) / (r (Fin.last k) : Lvl k) := by
         unfold combQ
         rw [neg_div, Finset.sum_div, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun i _ => ?_

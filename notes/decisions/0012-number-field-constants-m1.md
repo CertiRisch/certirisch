@@ -21,6 +21,25 @@ Inputs:
 - ADR 0010's follow-up F2 (`corpus/g0q_rubialg_results.json`: the 152 refused conics);
 - the review of v1 and the H-2 trial refactor (branch `adr12-trial-refactor`, not for merge).
 
+## Status of the build (2026-11-10)
+
+### S1 (Part R): done; the T1 gate passed
+
+Branch `m1-s1` from `main` `88eb056`: `7807725` (the refactor and fix-ups), `75d17f7` (the
+bridge test). Each T1 gate item, as signed off:
+
+| item | result |
+|---|---|
+| 1. build green; no statement-check file edited; each passes; negative controls fail where intended | `lake build`: 3097 jobs, green. `git diff origin/main --stat` on the 12 files of gate item 1: empty. `run_tests.py --jobs 10` (all 155 files, under the gate lock): `tests fail=0`. `test_adr6_statements.py`: 2 positive, 11 negative controls passed; `test_adr7_statements.py`: 3 positive, 47 negative controls passed |
+| 2. no signed-off definition body outside `Level.lean` changes its text | none does: the 20 changed lines outside `Level.lean` and the bridge are all in proofs, and are line-for-line the reviewed trial's (compared by script with `git diff 4b48ce3 0c01d88`). Other `Tower`-recursive definitions: the structural argument (Part R) |
+| 3. `Test/LvlKBridge.lean` passes; its 15 mutants fail | passes (7.2 s, 4.85 GB in the suite); B1–B15 each exit 1 |
+| 4. fix-ups ≤ 60 lines | 20 (11 files) |
+| 5. cost (main `88eb056` vs the branch, interleaved, one script under the gate lock, 1-min load 2.0–3.8) | clean `lake build Risch` (Mathlib prebuilt): 225.6 s → 229.5 s (+1.7%), 3.50 GB both. `Test/Kernel/ExitExamples.lean`: 69.9 s → 68.9 s (−1.4%), 10.69 GB both. `Test/Kernel/QLogSemantic.lean`: 52.5 s → 53.8 s (+2.3%), 13.13 GB both. Exp corpus, our runner only (no SymPy; `~/scratch/m1/oursonly.py`, 120 s limit): 313.1 s → 313.2 s (+0.0%), **no answer changed** (122 `integral`, 49 `notElementary`, 2 `timeout`, both runs) |
+| 6. `check_axioms.sh`, `check_lemma_map.py` | passed (8237 declarations); passed (0 warnings). Also `check_imports.py` and `preflight.sh`: passed |
+
+S1 also adds two signed-off items the trial lacked: `LvlK.const` (E1) and R1 `levelDataK_rat`
+(now `rfl`, since `levelData` is `levelDataK ℚ`). The definition bodies of E1–E3 are Appendix A's.
+
 ## Summary
 
 **Two independent parts.**
