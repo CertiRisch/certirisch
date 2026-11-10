@@ -2060,6 +2060,22 @@ coefficient hypothesis is needed one level down.
 - **Not reached by K0c:** `sdStage`, pSpecialDenom and `bdStage`. Their K0b seeds exceed 120 s, so
   K0b remains the only evidence for those steps.
 
+**K0b's 12 timeouts re-run on `main` (2026-11-10).** These are the log-over-log-over-exp inputs
+B-ell-0..7 and B-ell2-0..3, on two towers: `[exp x; log x; log t2]` and
+`[exp x; log(t1 + 1); log x]`. Before the P14 tower-levels fix (`4f7001e`) they gave no answer in
+600 s.
+- **Run:** `main` at `17dded8`; both modes, 600 s; scratch only (`~/scratch/k0r/`).
+- **Outcomes:** all 12 answer: 4 `integral` (every certificate without root sums) and 8
+  `notElementary`. **None answers `unknown`.** Plain and rec agree on every input.
+- **Known answers:** the two inputs built as `D(·)` (B-ell-6, B-ell2-2) answer `integral` with
+  the expected `v`.
+- **Reach:** every input reaches `sdStage` and `bdStage` (28 events each) and `paramPrimX0`
+  (13 events). None asks an oracle question: no SITE event, and the analyser's attribution
+  self-test passes. So these runs add evidence that the run decides without `unknown` on these
+  towers, but no new questions. pDegreeBound and cancelZero stay unreached.
+- **Details:** the per-input times are in `notes/p14-slow-inputs.md` ("K0b timeouts"). The 8
+  `exp(t1 + t2)`-type K0b timeouts were not re-run.
+
 ## The test-file splits (approved by the lead, 2026-11-08)
 
 The CI test step ran the slow files one at a time after the parallel phase, which set its floor

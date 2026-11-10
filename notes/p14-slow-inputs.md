@@ -95,6 +95,35 @@ Not profiled. Every K0b input on the two log-over-log-over-exp towers timed out;
 the limit. Inputs: `~/scratch/k0b/inputs_b.json`
 (generator `make_inputs_b.py`).
 
+**The 12 log-over-log-over-exp inputs: resolved by the tower-levels fix (re-run 2026-11-10).**
+They were re-run on `main` at `17dded8`, which includes the levels fix `4f7001e`. Settings: both
+modes (library `risch` and the traced copy), 600 s each, 6 jobs, on a quiet machine. Scratch
+files: `~/scratch/k0r/` (`run.py`, `out/`, `report.md`). Every input answers, identically in
+both modes. No input answers `unknown`.
+
+| id | answer | time (plain / rec) | peak RSS |
+|---|---|---|---|
+| B-ell-0 | `notElementary` | 58.6 s / 59.3 s | 73–75 MB |
+| B-ell-1 | `notElementary` | 66.7 s / 67.0 s | 73–74 MB |
+| B-ell-2 | `integral`, `v = t2·t3`, no root sum | 63.7 s / 63.9 s | 75–76 MB |
+| B-ell-3 | `notElementary` | 62.1 s / 61.9 s | 76–77 MB |
+| B-ell-4 | `integral`, `v = t2·t3² − 2·t2·t3`, no root sum | 123.3 s / 125.1 s | 76–77 MB |
+| B-ell-5 | `notElementary` | 65.8 s / 65.8 s | 76 MB |
+| B-ell-6 | `integral`, `v = t1·t3` (expected: `D(t3·t1)`) | 73.6 s / 72.6 s | 75–76 MB |
+| B-ell-7 | `notElementary` | 461.2 s / 470.3 s | 86 MB |
+| B-ell2-0 | `notElementary` | 469.3 s / 475.5 s | 86–87 MB |
+| B-ell2-1 | `notElementary` | 68.3 s / 68.6 s | 75–76 MB |
+| B-ell2-2 | `integral`, `v = t2·t3` (expected: `D(t3·t2)`) | 73.3 s / 73.0 s | 76–77 MB |
+| B-ell2-3 | `notElementary` | 72.6 s / 72.3 s | 76–77 MB |
+
+- **Known answers:** the two inputs built as derivatives (B-ell-6, B-ell2-2) answer `integral`
+  with the expected antiderivatives.
+- **Agreement:** the answers match the levels record below (4 `integral`, 8 `notElementary`).
+  These inputs were run from `inputs_b.json` directly (`D(·)` included), not expanded by hand.
+- **Margin:** B-ell-7 and B-ell2-0 take 461–476 s, within 600 s but with little margin.
+- **Still open:** the 8 `exp(t1 + t2)`-type timeouts above were not re-run. The levels fix's
+  record does not cover them.
+
 ## K0d stack overflows (ADR 0007 open conjecture, 2026-11-08)
 
 Separate from the timeouts above: these runs **crash** (stack overflow, exit −6, no answer). Both
@@ -147,6 +176,18 @@ values.
   would use `Σ n·g′/g`, and `z` itself would exist only at the spec level. Every value becomes
   representable. But the oracle answer type and the meaning of signed-off oracle statements
   change, so it needs its own ADR and sign-off.
+  - **Another case: B1's `b1Target` (2026-11-10; ADR 0007, K1-B restated on option 2).**
+    `b1Target` builds `u = logProd …` with the residues as exponents, and `nthRootC` takes its
+    `N`-th root.
+    - On `α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` in `ℚ(x)(eˣ)` (Appendix H's
+      `GapCheck`), that is `u = (t − 1)·(t − 2)^(1 + P)`.
+    - Evaluating `b1At 1 T1 1 α_P` (and `combFam`) overflows the stack: exit 134 after 7.6 s,
+      12.9 GB peak (`~/scratch/k1b/G5.lean`, `G6.lean`).
+    - K1-B3 says the answer is `yes 0`. Before option 2 it was `undecided` at once, because
+      the root sum stopped B1 before `b1Target`.
+    - A factored witness would carry `u` as (factor, exponent) pairs and take roots factor by
+      factor.
+    - Recorded only. The lead decided "no definition change now" (2026-11-10).
 - **Rejected: an exponent cap** (answer `undecided`, or fail, above some `|n|`). It adds exactly
   the kind of `undecided` path that ADR 0007's headline `risch_ne_unknown` must exclude.
 
