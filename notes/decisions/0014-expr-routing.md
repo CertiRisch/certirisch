@@ -502,9 +502,13 @@ entry points answered before.
   - any of the 49 answered as `invalidTower` by the routed entry point (review; with v2 the run
     gives the report, so this shows up as a loss as well);
   - R-exp-1192 not answered `integral` with its new certificate (`q₀ = 2`; review L-2);
-  - a routed run over 60 s: one where a producer gave a stored part, so a radicals entry
-    point ran (lead, 2026-11-10: narrowed from every run of `routeExpr`; R-exp-1142, whose
-    producers all refuse, takes 67 s in ADR 0008's own `integrateExpr` under `#eval`);
+  - a radicals entry point's own run over 60 s, on a routed run (one where a producer gave a
+    stored part). Lead, 2026-11-10, narrowed twice: first from every run of `routeExpr` to
+    routed runs (R-exp-1142, whose producers all refuse, takes 67 s in ADR 0008's own
+    `integrateExpr` under `#eval`), then to the entry point's own run, timed apart from
+    `routeExpr`. On the three routed runs over 60 s (R-exp-1054, 1234, 1239) the entry point
+    took at most 22 s; the rest is ADR 0008's `integrateExpr` under `#eval`, accepted under T2b
+    (R3 build log);
   - any non-routed answer changing.
 
 **Merges.** One milestone per stage. Code goes through `gate_merge.sh` after `preflight.sh`,
@@ -870,6 +874,17 @@ start R1 (toXY and K1) through gate_merge.sh. R2 waits for F3's sign-off."
   - `scripts/ci_local/preflight.sh` passed;
   - `scripts/test_run_tests.py` passed;
   - the gate: `scripts/ci_local/gate_merge.sh r2-route` (record in `notes/ci-runs/`).
+
+### R3 (runner, producers, corpus), 2026-11-10, branch `r3-corpus`
+
+(In progress; the corpus results and the milestone are recorded below when done.)
+
+**Follow-ups (not in R3):**
+- **`run_tests.py` has no default per-file time limit** (lead, 2026-11-10). A file without a
+  BUDGET or TIMED entry runs under `NO_LIMIT` (`run_one`: `secs or NO_LIMIT`), so only an outer
+  timeout stops a hung file. To propose for the lead's sign-off later (trust base): a default,
+  e.g. 300 s, for files without a BUDGET entry, after checking which outer timeout the gate relies
+  on today (`scripts/ci_local.sh` and its steps).
 
 ## Appendix A: the Lean draft v2 (`~/scratch/adr14/v2/Draft.lean`, verbatim, as signed off)
 
