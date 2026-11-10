@@ -197,6 +197,12 @@ research-scale, and **no corpus entry needs it**: all 68 special entries are gen
 genus-`≥ 2` entries with residues (6 + 6 + 14 + 1 + 1, all Rubi-elementary) need only §3's
 `integral` checker.
 
+**Reference for any future genus-2 torsion work** (added 2026-11-10, the lead): Cassels & Flynn,
+*Prolegomena to a Middlebrow Arithmetic of Curves of Genus 2* (LMS Lecture Note Series 230, CUP,
+1996; local, `sources/SOURCES.md`): the jacobian and its formal group (Ch. 2 §4, Ch. 7), torsion in
+the kernel of reduction (Ch. 7 §4, p. 70) and computing the torsion of a given jacobian (Ch. 8,
+pp. 75–87). *Not read yet*; page references are from its contents (pp. v–viii).
+
 ### 4.3 The Weierstrass model
 
 - **Genus 1 with `deg P = 3`:** after a translation and scaling, the curve is the Weierstrass
@@ -256,6 +262,7 @@ lift. 2b-3's formal group has no such shortcut in sight.
 | a reference for the Jacobian of a genus-1 quartic (e.g. Cremona's papers on 2-descent, or Silverman X.3) | §4.3 when `deg P = 4` without a ℚ-point | **to identify** (AEC is local; X.3 not yet read) |
 | Abel 1826 / a modern account of the polynomial Pell equation (e.g. Platonov's survey) | the 54 infinity-only entries' producer | optional (Masser–Zannier is local) |
 | Silverman AEC, Serre–Tate, Trager, Hess, Davenport 1981 | as in S2-note | local |
+| **Cassels & Flynn 1996**, *Prolegomena to a Middlebrow Arithmetic of Curves of Genus 2* (LMS LNS 230), Ch. 7–8 | genus-2 torsion (formal group, reduction, torsion of a given jacobian), any future genus-2 work (§4.2) | **local** (added by the lead, 2026-11-10; not read yet) |
 
 ## 8. Questions for the lead
 
@@ -266,6 +273,68 @@ lift. 2b-3's formal group has no such shortcut in sight.
 3. **Number fields:** may 2b-2 reopen `Lvl 0`, or must the curve stages take the base field as a
    parameter while v1 stays over ℚ?
 4. **Sources:** may I ask for Silverman–Tate, Cantor 1987 and Galbraith et al. 2008 (above)?
+
+## 9. Beyond genus 0 and `y² = P`: superelliptic and general curves (planning count, 2026-11-10)
+
+The lead's request (2026-11-10, no library change): the entries of Rubi's algebraic files refused by
+every current entry point because their curve is neither genus 0 nor `y² = P`, split into
+**superelliptic** (one radical `yⁿ = T`, `n ≥ 3`, genus `≥ 1`) and **general** (several radicals,
+nested radicals, constants needing a number field). Untrusted triage:
+`notes/research/v2-stage2b/sup_triage.py` (self-test: 16 cases, including an irrational-residue
+control that must come out "larger").
+
+**Method** (*our reading*; a triage, not a proof):
+- **One radical** when every fractional power's base is `c·Tᵐ` for one rational function `T`
+  (signs folded into `T`), with `c^(p/q)` rational. The field is `ℚ(x)(y)`, `y^N = T`, with `N`
+  reduced by the exponents used and by `gcd` with `T`'s multiplicities; the genus by
+  Riemann–Hurwitz, `g = 1 − N + ½·Σ_P (N − gcd(N, e_P))` over the zeros and poles of `T` and `∞`.
+- **Residues** of the non-rational part `Σ_{k≥1} a_k(x)·y^k dx` at every place over the poles of the
+  `a_k`, the zeros and poles of `T`, and `∞`, by numerical contour integration on the curve (`y`
+  continued along the loop, each place followed for its ramification index; 30 digits). A residue
+  `r ≠ 0` is *rational*, *in `ℚ(ζ_N)`* (`r/ζ^j` rational for some `j`), or *larger*.
+- **Control:** the quadratic entries come out as 1,266 genus 0 and 699 genus `≥ 1`, against ADR
+  0011's table (1,272 and 685): the differences are ADR 0011's 14 branch-sensitive `r²·P` entries
+  (counted there as "other") and F2's 6 entries with two radicands (genus 0 there, "several radical
+  fields" here).
+
+**Counts** (5,309 parameter-free entries):
+
+| class | entries | Rubi elementary | Rubi special |
+|---|---|---|---|
+| rational; quadratic (genus 0: ADRs 0009/0010; genus `≥ 1`: ADRs 0011/0013) | 1,633; 1,965 | 1,627; 1,487 | 6; 478 |
+| one radical, `N ≥ 3`, **genus 0** (G0-Q's class, ADR 0009, **not yet run through it**) | 57 (`N` = 3: 24, 6: 15, 4: 9, 12: 5, 5: 2, 30: 1, 33: 1) | 57 | 0 |
+| one radical collapsing to `N = 1` (e.g. `(x³)^(1/3)`: branch-sensitive, as ADR 0011's `r²·P`) | 31 | 31 | 0 |
+| **superelliptic** (`N ≥ 3`, genus `≥ 1`) | **215** | **108** | **107** |
+| **general**: several radical fields | 1,226 | 599 | 627 |
+| general: nested radicals | 74 | 72 | 2 |
+| general: constant radicands (`√2·…`) or constants needing a number field | 83 | 40 | 43 |
+| not algebraic | 25 | 16 | 9 |
+
+**The 215 superelliptic entries:** genus 1: 204, genus 2: 1, genus 3: 8, genus 4: 2; `N = 3`: 98,
+`N = 4`: 115, `N = 5`: 1, `N = 6`: 1. Their residues:
+
+| residues of the non-rational part | Rubi elementary | Rubi special |
+|---|---|---|
+| none (residue-free) | 17 | 65 |
+| in `ℚ(ζ_N)` (`ℚ(√−3)` for `N = 3`, `ℚ(i)` for `N = 4`): quadratic, ADR 0012's M1 fields | 12 | 0 |
+| larger than `ℚ(ζ_N)` (e.g. `∫ dx/((1 − x²)^(1/3)·(3 + x²))`: at `x = ±i√3`, `y³ = 4`, so `ℚ(√−3, 2^(1/3))`, degree 6) | 79 | 42 |
+
+By index: `N = 3`: 14 + 9 residue-free, 4 in `ℚ(√−3)`, 48 + 23 larger; `N = 4`: 2 + 56
+residue-free, 8 in `ℚ(i)`, 31 + 18 larger.
+
+**What this suggests for planning** (*our reading*):
+- **No entry has rational residues.** Over `ℚ`, the superelliptic analogue of stage 2a (residue-free
+  integrands) is the only cheap stage: 82 entries, 65 of them Rubi special (presumed
+  `notElementary`, most of them `N = 4`), 17 elementary.
+- **Log parts need number fields from the start:** 12 entries need only `ℚ(ζ_N)` (quadratic, M1's
+  fields); the other 121 need degree ≥ 4 or 6 fields (2b-2's later levels).
+- **The 57 genus-0 entries of index `≥ 3`** are G0-Q's class and should be run through ADR 0009's
+  front end first (as F2 did for the quadratic ones); the 31 collapsing ones need a branch rule.
+- **General curves (1,383 entries)** are outside every planned stage. Of the 1,226 with several
+  radical fields, 1,204 use only square roots: 795 with two distinct radicands (biquadratic
+  `ℚ(x)(√a, √b)`, a natural next class after M1) and 409 with three or more distinct base
+  expressions (some may generate a smaller field); 22 mix indices.
+
 
 ## Appendix: commands run (2026-11-10)
 

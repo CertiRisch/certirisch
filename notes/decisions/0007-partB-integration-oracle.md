@@ -2497,7 +2497,8 @@ axiom was needed.
   - CC-B's `γ` implicit: only binders;
   - `below` with `≤`: the definition check.
 
-  The script splits universe arguments on spaces, so the new `rfl` line writes `.{u,v}`.
+  The script split universe arguments on spaces, so the new `rfl` line first wrote `.{u,v}`. That
+  workaround is gone (see "Follow-up: universe arguments and the CCStructure control" below).
 - **New test** `Test/CCStructure.lean` (2.0 s, 3.4 GB peak, below the 6144 MB cap):
   - CC-B (so CC-1) needs `hγ`: `γ = (1, −1)`, `U = (x, x)`;
   - it needs `hU`;
@@ -2520,6 +2521,37 @@ axiom was needed.
 - **B1 over `ℚ`:** a certificate whose root sums leave an irrational residual could now answer
   `no`. Since `risch_ne_unknown`, the run never reaches that case; it matters for B1 used on its
   own.
+
+### Follow-up: universe arguments and the CCStructure control (2026-11-10; branch `univ-split-fix`)
+
+**The control script's universe splitting** (one-line logic fix, signed off by the lead
+2026-11-10).
+- **The bug:** `error_sites` took the name of an `rfl` line as `line.split("@", 1)[1].split()[0]` and
+  only then stripped a trailing `.{…}`. A universe list with a space, such as `.{u, v}`, was cut at
+  the space (`cc_tower.{u,`), so its errors were attributed to a misspelled name and the control
+  failed.
+- **The fix:** strip the first `.{…}` before splitting.
+- **New self-test case:** an `rfl` line with `.{u, v}` must be attributed to its declaration.
+  - Under the old code the self-test reports "an rfl line with spaced universe arguments not
+    attributed to its declaration".
+  - Under the new code it passes.
+- `Test/Adr7Statements.lean`'s CC line is back to `.{u, v}`. The check passes (2.9 s, 3.5 GB peak).
+- `python3 scripts/test_adr7_statements.py`: "Adr7Statements negative control passed (3 positive,
+  52 negative controls, each failing at its intended lines; location check self-test)".
+
+**`Test/CCStructure.lean`'s negative control, re-run on the final file**
+(`~/scratch/cc931/negctl_ccstructure.sh`). Four perturbed copies, each caught:
+- a dependent `γ = (1, 1)`;
+- a non-constant `v` in the honest input;
+- a nonzero `U` in the `hU` test;
+- the `cc_base` example claiming `U = (x)`.
+
+The honest file passes.
+
+The script's first version reported every copy "not caught". That was a bug in the script, not
+in the test: under `pipefail`, `grep -q` closed the pipe early, so the pipeline failed even when
+it matched. The script now captures the output first; a perturbed copy compiled by hand showed
+its error.
 
 ### Reach of each site (K0b, K0c), and unreachability
 
