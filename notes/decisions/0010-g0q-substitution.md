@@ -321,6 +321,12 @@ concatenated (below).
   antiderivative.
 - The reviewer's `trial.patch` was applied first, then L-3 on top. No other file needed a change
   (ADR 0013's `LogSound.lean` and ADR 0012's `G0K` re-elaborate).
+- **Checks** (2026-11-10, on `main` at `cbba3b6` merged in): `lake build Risch` (3119 jobs) ok;
+  axiom audit passed (8649 declarations); import check passed (285 files); lemma-map check passed
+  (181 proved rows, 159 signed-off statements); `Test/G0Answer.lean` 1.89 s, 3.41 GB;
+  `Test/G0SubAnswer.lean` 1.89 s, 3.42 GB; `Test/HypSignedOff.lean` 2.00 s, 3.42 GB (under the
+  gate lock); `Test/HypChecks.lean`, `Test/HypLogChecks.lean`, `Test/G0KSignedOff.lean` pass.
+  Changed in the library: about 230 lines in 6 files (estimate 200–400).
 
 ### F3 failure-site table
 
