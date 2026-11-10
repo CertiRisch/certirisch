@@ -18,17 +18,6 @@ variable {L : Type u} [Field L] [Differential L]
 variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
 
-/-- **K3 (the G0.Sub bridge).** As K2, for ADR 0010's checks and realizations. -/
-theorem sub_bridge {e : Expr} {p : XYProblem} {k : SubKind} (hp : toXY e = some p)
-    (hk : p.kind = .sub k) (s : G0Stored) {c : ParamCert}
-    (hc : checkParamS (p.toSub k s) c = true) (hs : checkSrcS (p.toSub k s) c = true)
-    (hreg : IsRegularTower s.T)
-    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
-    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
-    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
-    (hdef : e.Defined S X) :
-    ∃ R : SubRealization (p.toSub k s) C L, R.srcVal (p.toSub k s).src.f = e.eval S X := by
-  sorry
 
 
 /-- **K4 (the Hyp bridge).** With Hyp's curve check on the routed input (`n = 2`), E2E's
