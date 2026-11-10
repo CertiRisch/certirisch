@@ -293,6 +293,7 @@ import Risch.Sqrt.Sound
 import Risch.Sqrt.Basis
 import Risch.Sqrt.Lift
 import Risch.Sqrt.Split
+import Risch.Sqrt.Descend
 
 /-!
 # Risch: a verified integration procedure
