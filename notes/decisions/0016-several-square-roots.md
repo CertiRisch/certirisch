@@ -2,9 +2,8 @@
 
 Status: **Signed off (lead, 2026-11-10) as draft v2**, after the independent review
 (`notes/reviews/2026-11-10-adr16.md`; H-1, M-1, M-2, L-1–L-3, N-1–N-4 resolved, "Changes in v2"
-below). The only statement change from v1 is Q1's added hypothesis `ha : a ≠ 0` (H-1). **Next:** S1–S2
-through `gate_merge.sh` first, then S3 with its stop triggers; a report at the end of each milestone
-or at any stop trigger.
+below). The only statement change from v1 is Q1's added hypothesis `ha : a ≠ 0` (H-1). **Built:** S1–S2 (build log below). **Next:** S3
+with its stop triggers; a report at the end of each milestone or at any stop trigger.
 Follows `notes/research/v2-sqrt-split-scope.md` (cited **split-note**; approved as scoping by the
 lead, 2026-11-10). Numbered 0016: 0014 is the expression routing, and 0015 is the constants
 session's stage 2b-2 (quadratic residues on `y² = P`, branch `adr15-2b2-quadratic`).
@@ -36,6 +35,25 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 - **Plan.** S1–S4, 3,300–8,000 Lean lines, timebox caps summing to 15 working days; stop triggers
   T0–T7. **No change to `Risch/Hyp/`** (new files `Risch/Sqrt/`; ADR 0015's stage 2b-2 works in
   `Risch/HypK/` and plans no `Risch/Hyp/` edits either).
+
+## Build log
+
+- **S1–S2 (2026-11-10).** `Risch/Sqrt/Defs.lean` (D1–D9 verbatim), `Indep.lean` (Q1),
+  `Source.lean` (Q2), `Comp.lean` (Q3, all four kinds; `g0` builds the ring hom `ℚ(t) → L`,
+  `t ↦ coord(x, y_S)`, from ADR 0009's `IsParam` isomorphism and `AdjoinRoot.lift`, then v1's identity
+  in `Scaled L w`), `Sound.lean` (Q4's `integral` case `rischSq_integral_holds`, Q4′, Q8 with the
+  review's proof). About 1,050 Lean lines (estimate S1 700–1,500, S2 600–1,500). **Q4 itself is not
+  yet stated in the library**: its `notElementary` case needs S3 (no `sorry` on `main`); the
+  `integral` case is `rischSq_integral_holds`, and Q4′ follows from it. No change to `Risch/Hyp/`
+  (T4); no statement changed (T2 did not fire).
+- **Tests:** `Test/SqChecks.lean` (Appendix B, 51 guards; 2.99 s, 3.39 GB); `Test/SqSignedOff.lean`
+  (Q1, Q2, Q3, Q4′, Q8 verbatim; 1.81 s, 3.38 GB); `Test/SqCorpus1–5.lean` (552 guards, all
+  `integral`; 14.1–39.0 s, at most 3.53 GB).
+- **Front end and runner:** `scripts/sq_frontend.py` (self-test: 11 checks, 6 negative controls; run
+  by hand before front-end merges), `scripts/run_sqcorpus.py`: 1,318 candidates (square roots only,
+  at least two radicands), **552 `integral`** (T7 met), 0 differences from Rubi; refusals: 587 + 8
+  components refuted by stage 2a (S3's), 62 + 2 nested radicals, 39 constant radicands, 19 shared
+  factors, 42 irrational residues, 5 rule 2, 2 not algebraic.
 
 ## Context
 
