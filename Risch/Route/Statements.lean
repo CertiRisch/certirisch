@@ -28,18 +28,6 @@ variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 end Statements
 
 
-/-- **K7-sub (v2, M-1: non-vacuity, route `sub`).** As K7, for ADR 0010's checks. -/
-theorem routed_model_sub {e : Expr} {p : XYProblem} {k : SubKind} (hp : toXY e = some p)
-    (hk : p.kind = .sub k) (s : G0Stored) {c : ParamCert}
-    (hc : checkParamS (p.toSub k s) c = true) (hs : checkSrcS (p.toSub k s) c = true)
-    (hreg : IsRegularTower s.T) :
-    ∃ (L C : Type) (_ : Field L) (_ : Differential L) (_ : Field C) (_ : IsAlgClosed C)
-      (_ : CharZero C) (_ : Algebra C L) (S : ExpLog L) (X : L),
-      (∀ c : C, (algebraMap C L c)′ = 0) ∧ (∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) ∧
-      X′ = 1 ∧
-      IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤ ∧
-      e.Defined S X := by
-  sorry
 
 /-- **K8 (v2: no flip; included, on the routes K7 and K7-sub cover).** If a checked G0
 certificate (K7's condition) or a checked G0.Sub certificate (K7-sub's) exists for `e`'s routed
