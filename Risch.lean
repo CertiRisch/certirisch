@@ -19,6 +19,7 @@ import Risch.Build.Rep
 import Risch.Build.Reports
 import Risch.Build.Order
 import Risch.Build.Totality
+import Risch.Build.EndToEnd
 import Risch.Certificate.Checker
 import Risch.Certificate.Kronecker
 import Risch.DifferentialAlgebra.Basic

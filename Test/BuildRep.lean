@@ -17,10 +17,7 @@ namespace Risch.Test.BuildRep
 open Risch Risch.Build
 open scoped Differential
 
-/-- `x′ = 1` on every tower. -/
-theorem Tower.D_x : {n : ℕ} → (T : Tower n) → T.D (Lvl.x n) = 1
-  | 0, .base => Tower.D_base_x
-  | _, .snoc T s => by rw [Lvl.x_succ, Tower.D_up, Tower.D_x T, map_one]
+-- `Tower.D_x` (`x′ = 1` on every tower) is in `Risch/Build/EndToEnd.lean` since S6.
 
 /-- **Rep's hypotheses are satisfiable for every checked certificate**: in the tower model, with
 `X = x`, Rep's embedding exists. -/
