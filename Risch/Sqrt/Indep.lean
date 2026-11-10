@@ -43,7 +43,7 @@ lemma radK_coprime {K : Type*} [Field K] [CharZero K] {p q u v : Lvl 0}
   rw [radK, radK, ← Polynomial.map_mul, ← Polynomial.map_mul, ← Polynomial.map_add, hbq,
     Polynomial.map_one]
 
-lemma iota_radK {K : Type} [Field K] [CharZero K] {g : Lvl 0} (hg : isPoly g = true) :
+lemma iota_radK {K : Type*} [Field K] [CharZero K] {g : Lvl 0} (hg : isPoly g = true) :
     iota (C := K) g = algebraMap K[X] (RatFunc K) (radK K g) := by
   rw [iota, RingHom.comp_apply, toRF_of_isPoly hg, ← div_one (algebraMap ℚ[X] (RatFunc ℚ) _),
     ← map_one (algebraMap ℚ[X] (RatFunc ℚ)), RatFunc.liftRingHom_apply_div]
@@ -93,11 +93,12 @@ lemma checkIndep_facts {P : List (Lvl 0)} {c : IndepCert} (h : checkIndep P c = 
     obtain ⟨⟨h1, h2⟩, h3⟩ := this
     exact ⟨_, _, h1, h2, h3⟩
 
-/-- **Q1 (independence)** (ADR 0016, signed off). Checked radicands: every non-empty subset product is a squarefree,
-non-constant polynomial, hence not a non-zero constant times a square in `K(x)`, for any field `K`
-of characteristic 0 (v2, review H-1: `a ≠ 0`). -/
-theorem checkIndep_sound {P : List (Lvl 0)} {c : IndepCert} (h : checkIndep P c = true)
-    {n : ℕ} (hn0 : n ≠ 0) (hn : n < 2 ^ P.length) (K : Type) [Field K] [CharZero K]
+/-- **Q1 for a field in any universe** (ADR 0016 S3; signed off retroactively by the lead,
+2026-11-10, with the signed-off `checkIndep_sound` as its `K : Type` case). Checked radicands: every
+non-empty subset product is a squarefree, non-constant polynomial, hence not a non-zero constant
+times a square in `K(x)`, for any field `K` of characteristic 0. -/
+theorem checkIndep_sound_univ {P : List (Lvl 0)} {c : IndepCert} (h : checkIndep P c = true)
+    {n : ℕ} (hn0 : n ≠ 0) (hn : n < 2 ^ P.length) (K : Type*) [Field K] [CharZero K]
     {a : K} (ha : a ≠ 0) (f : RatFunc K) :
     f ^ 2 ≠ RatFunc.C a * iota (C := K) (radProd P n) := by
   obtain ⟨hrad, hcop⟩ := checkIndep_facts h
@@ -154,5 +155,13 @@ theorem checkIndep_sound {P : List (Lvl 0)} {c : IndepCert} (h : checkIndep P c 
     exact ⟨fun d hd _ => isUnit_of_dvd_unit hd (isUnit_C.mpr (IsUnit.mk0 a ha)),
       (isUnit_C.mpr (IsUnit.mk0 a ha)).squarefree, hQsq⟩
   · rw [natDegree_C_mul ha]; exact hdeg
+
+/-- **Q1 (independence)**, as signed off (`K : Type`); `checkIndep_sound_univ` is the same
+statement for a field in any universe (used by S3, whose constants live in `Type u`). -/
+theorem checkIndep_sound {P : List (Lvl 0)} {c : IndepCert} (h : checkIndep P c = true)
+    {n : ℕ} (hn0 : n ≠ 0) (hn : n < 2 ^ P.length) (K : Type) [Field K] [CharZero K]
+    {a : K} (ha : a ≠ 0) (f : RatFunc K) :
+    f ^ 2 ≠ RatFunc.C a * iota (C := K) (radProd P n) :=
+  checkIndep_sound_univ h hn0 hn K ha f
 
 end Risch.Sqrt
