@@ -1,7 +1,7 @@
 import Risch
 
 /-!
-# ADR 0009, stage S4: G4a, G4a′, G4, G3, G3b, G5, G6, G7, G9, G10 against their signed-off texts
+# ADR 0009, stage S4: G4a, G4a′, G4, G3, G3′ (F3), G3b, G5, G6, G7, G9, G10 against their signed-off texts
 
 Each `example` is the statement as signed off (ADR 0009, Appendix A as at `7038316`), with the
 draft's section variables made explicit, closed by the proved theorem (or, for G4a, the
@@ -45,6 +45,16 @@ example : ∀ {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [D
     [Algebra C L] (prod : G0Input → Option ParamCert) (inp : G0Input)
     (R : OrigRealization inp C L), (rischG0With prod inp).Holds R :=
   @rischG0_sound
+
+/-- G3′ `rischG0_hasElementaryIntegral` (F3, signed off 2026-11-10). -/
+example : ∀ {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+    [Algebra C L] (prod : G0Input → Option ParamCert) (inp : G0Input)
+    (R : OrigRealization inp C L) {c : ParamCert} {hc : checkParam inp c = true}
+    {hs : checkSrc inp c = true} {ic : TowerIntegralCert inp.T (gOf inp c)}
+    {h : checkTowerIntegral inp.T (gOf inp c) ic = true}
+    (_he : rischG0With prod inp = .answer c hc hs (.integral ic h)),
+    HasElementaryIntegral L (R.srcVal inp.src.f) :=
+  @rischG0_hasElementaryIntegral
 
 /-- G3b `rischG0_unknown_sound`. -/
 example : ∀ {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]

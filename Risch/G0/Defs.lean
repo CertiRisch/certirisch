@@ -242,10 +242,23 @@ def OrigRealization.srcVal {inp : G0Input} (R : OrigRealization inp C L) (e : XY
 def OrigRealization.w {inp : G0Input} (R : OrigRealization inp C L) (c : ParamCert) : L :=
   R.ρ (from0 inp.m (Tower.base.D c.X))
 
+/-- **A1 (new).** The value in `L` of v1's integral certificate along an embedding `ψ`: the
+right side of `checkTowerIntegral`'s identity, with `L`'s derivation. Root sums run over the
+distinct roots in `C` (decided classically). -/
+noncomputable def certVal {n : ℕ} {T : Tower n} {g : Lvl n} (C : Type u) {L : Type u} [Field C] [CharZero C]
+    [Field L] [Differential L] [Algebra C L] (ψ : Lvl n →+* L) (ic : TowerIntegralCert T g) : L :=
+  letI := Classical.decEq C
+  (ψ ic.v)′ +
+    (ic.logs.map fun cu => ((cu.1 : ℚ) : L) * Differential.logDeriv (ψ cu.2)).sum +
+    (ic.roots.map fun rs =>
+      ∑ α ∈ ((CompPoly.CPolynomial.toPoly rs.R).map (algebraMap ℚ C)).roots.toFinset,
+        algebraMap C L α * Differential.logDeriv
+          (((CompPoly.CPolynomial.toPoly rs.S).map ψ).eval (algebraMap C L α))).sum
+
 /-- **D6.** What an answer means: about the **source** integrand, evaluated in `x` and `y`.
 `unknown` and refusals claim nothing (their content is G3b and G9). -/
 def G0Result.Holds {inp : G0Input} (R : OrigRealization inp C L) : G0Result inp → Prop
-  | .answer _ _ _ (.integral _ _) => HasElementaryIntegral L (R.srcVal inp.src.f)
+  | .answer _ _ _ (.integral ic _) => R.srcVal inp.src.f = certVal C R.ρ ic
   | .answer _ _ _ .notElementary => ¬ HasElementaryIntegralAnyConstants L (R.srcVal inp.src.f)
   | .answer _ _ _ (.invalidTower _) => ¬ IsRegularTower inp.T
   | .answer _ _ _ (.unknown _) => True
