@@ -18717,7 +18717,8 @@
   "mathematica": "1/(x^1*Sqrt[1 + x^3])",
   "sympy": "1/(x*sqrt(x**3 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -18725,7 +18726,8 @@
   "mathematica": "1/(x^4*Sqrt[1 + x^3])",
   "sympy": "1/(x**4*sqrt(x**3 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -18733,7 +18735,8 @@
   "mathematica": "1/(x^7*Sqrt[1 + x^3])",
   "sympy": "1/(x**7*sqrt(x**3 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -18741,7 +18744,8 @@
   "mathematica": "1/(x^10*Sqrt[1 + x^3])",
   "sympy": "1/(x**10*sqrt(x**3 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -18917,7 +18921,8 @@
   "mathematica": "1/(x^1*Sqrt[1 - x^3])",
   "sympy": "1/(x*sqrt(1 - x**3))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -18925,7 +18930,8 @@
   "mathematica": "1/(x^4*Sqrt[1 - x^3])",
   "sympy": "1/(x**4*sqrt(1 - x**3))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -18933,7 +18939,8 @@
   "mathematica": "1/(x^7*Sqrt[1 - x^3])",
   "sympy": "1/(x**7*sqrt(1 - x**3))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -18941,7 +18948,8 @@
   "mathematica": "1/(x^10*Sqrt[1 - x^3])",
   "sympy": "1/(x**10*sqrt(1 - x**3))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19117,7 +19125,8 @@
   "mathematica": "1/(x^1*Sqrt[-1 + x^3])",
   "sympy": "1/(x*sqrt(x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19125,7 +19134,8 @@
   "mathematica": "1/(x^4*Sqrt[-1 + x^3])",
   "sympy": "1/(x**4*sqrt(x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19133,7 +19143,8 @@
   "mathematica": "1/(x^7*Sqrt[-1 + x^3])",
   "sympy": "1/(x**7*sqrt(x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19141,7 +19152,8 @@
   "mathematica": "1/(x^10*Sqrt[-1 + x^3])",
   "sympy": "1/(x**10*sqrt(x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19317,7 +19329,8 @@
   "mathematica": "1/(x^1*Sqrt[-1 - x^3])",
   "sympy": "1/(x*sqrt(-x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19325,7 +19338,8 @@
   "mathematica": "1/(x^4*Sqrt[-1 - x^3])",
   "sympy": "1/(x**4*sqrt(-x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19333,7 +19347,8 @@
   "mathematica": "1/(x^7*Sqrt[-1 - x^3])",
   "sympy": "1/(x**7*sqrt(-x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19341,7 +19356,8 @@
   "mathematica": "1/(x^10*Sqrt[-1 - x^3])",
   "sympy": "1/(x**10*sqrt(-x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19713,7 +19729,8 @@
   "P": "2*x**4 + 3",
   "A": "0",
   "B": "x",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "log producer: irrational residue at infinity"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19725,7 +19742,8 @@
   "P": "x**4 - 2",
   "A": "0",
   "B": "x",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19793,7 +19811,8 @@
   "mathematica": "1/(x^1*Sqrt[1 - x^4])",
   "sympy": "1/(x*sqrt(1 - x**4))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19801,7 +19820,8 @@
   "mathematica": "1/(x^5*Sqrt[1 - x^4])",
   "sympy": "1/(x**5*sqrt(1 - x**4))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19813,7 +19833,8 @@
   "P": "1 - x**4",
   "A": "0",
   "B": "-x**5/(x**4 - 1)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "log producer: irrational residue at infinity"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19825,7 +19846,8 @@
   "P": "1 - x**4",
   "A": "0",
   "B": "-x/(x**4 - 1)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "log producer: irrational residue at infinity"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20025,7 +20047,8 @@
   "mathematica": "1/(x^1*(1 - x^4)^(3/2))",
   "sympy": "1/(x*(1 - x**4)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20033,7 +20056,8 @@
   "mathematica": "1/(x^5*(1 - x^4)^(3/2))",
   "sympy": "1/(x**5*(1 - x**4)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20045,7 +20069,8 @@
   "P": "1 - x**4",
   "A": "0",
   "B": "x**9/(x**8 - 2*x**4 + 1)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "log producer: irrational residue at infinity"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20057,7 +20082,8 @@
   "P": "1 - x**4",
   "A": "0",
   "B": "x**5/(x**8 - 2*x**4 + 1)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "log producer: irrational residue at infinity"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20293,7 +20319,8 @@
   "mathematica": "1/(x^1*Sqrt[1 + x^4])",
   "sympy": "1/(x*sqrt(x**4 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20301,7 +20328,8 @@
   "mathematica": "1/(x^5*Sqrt[1 + x^4])",
   "sympy": "1/(x**5*sqrt(x**4 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20313,7 +20341,8 @@
   "P": "x**4 + 1",
   "A": "0",
   "B": "x**5/(x**4 + 1)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20325,7 +20354,8 @@
   "P": "x**4 + 1",
   "A": "0",
   "B": "x/(x**4 + 1)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20525,7 +20555,8 @@
   "mathematica": "1/(x^1*(1 + x^4)^(3/2))",
   "sympy": "1/(x*(x**4 + 1)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20533,7 +20564,8 @@
   "mathematica": "1/(x^5*(1 + x^4)^(3/2))",
   "sympy": "1/(x**5*(x**4 + 1)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20545,7 +20577,8 @@
   "P": "x**4 + 1",
   "A": "0",
   "B": "x**9/(x**8 + 2*x**4 + 1)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20557,7 +20590,8 @@
   "P": "x**4 + 1",
   "A": "0",
   "B": "x**5/(x**8 + 2*x**4 + 1)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20773,7 +20807,8 @@
   "P": "16 - x**4",
   "A": "0",
   "B": "-x**5/(x**4 - 16)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "log producer: irrational residue at infinity"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20797,7 +20832,8 @@
   "P": "16 - x**4",
   "A": "0",
   "B": "-x/(x**4 - 16)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "log producer: irrational residue at infinity"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20805,7 +20841,8 @@
   "mathematica": "1/(x^1*Sqrt[16 - x^4])",
   "sympy": "1/(x*sqrt(16 - x**4))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20825,7 +20862,8 @@
   "mathematica": "1/(x^5*Sqrt[16 - x^4])",
   "sympy": "1/(x**5*sqrt(16 - x**4))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20921,7 +20959,8 @@
   "P": "x**4 - 4",
   "A": "0",
   "B": "x/(x**4 - 4)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20933,7 +20972,8 @@
   "P": "x**4 + 4",
   "A": "0",
   "B": "x/(x**4 + 4)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20941,7 +20981,8 @@
   "mathematica": "1/(x*Sqrt[-1 + x^4])",
   "sympy": "1/(x*sqrt(x**4 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21453,7 +21494,8 @@
   "P": "4*x**6 - 1",
   "A": "0",
   "B": "x**8",
-  "genus": 2
+  "genus": 2,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21465,7 +21507,8 @@
   "P": "x**6 - 2",
   "A": "0",
   "B": "x**2",
-  "genus": 2
+  "genus": 2,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21521,7 +21564,8 @@
   "mathematica": "1/(x^1*Sqrt[2 + x^6])",
   "sympy": "1/(x*sqrt(x**6 + 2))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21529,7 +21573,8 @@
   "mathematica": "1/(x^7*Sqrt[2 + x^6])",
   "sympy": "1/(x**7*sqrt(x**6 + 2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21537,7 +21582,8 @@
   "mathematica": "1/(x^13*Sqrt[2 + x^6])",
   "sympy": "1/(x**13*sqrt(x**6 + 2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21549,7 +21595,8 @@
   "P": "x**6 + 2",
   "A": "0",
   "B": "x**14/(x**6 + 2)",
-  "genus": 2
+  "genus": 2,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21561,7 +21608,8 @@
   "P": "x**6 + 2",
   "A": "0",
   "B": "x**8/(x**6 + 2)",
-  "genus": 2
+  "genus": 2,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21573,7 +21621,8 @@
   "P": "x**6 + 2",
   "A": "0",
   "B": "x**2/(x**6 + 2)",
-  "genus": 2
+  "genus": 2,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21809,7 +21858,8 @@
   "mathematica": "1/(x^1*(2 + x^6)^(3/2))",
   "sympy": "1/(x*(x**6 + 2)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21817,7 +21867,8 @@
   "mathematica": "1/(x^7*(2 + x^6)^(3/2))",
   "sympy": "1/(x**7*(x**6 + 2)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21825,7 +21876,8 @@
   "mathematica": "1/(x^13*(2 + x^6)^(3/2))",
   "sympy": "1/(x**13*(x**6 + 2)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21837,7 +21889,8 @@
   "P": "x**6 + 2",
   "A": "0",
   "B": "x**14/(x**12 + 4*x**6 + 4)",
-  "genus": 2
+  "genus": 2,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21849,7 +21902,8 @@
   "P": "x**6 + 2",
   "A": "0",
   "B": "x**8/(x**12 + 4*x**6 + 4)",
-  "genus": 2
+  "genus": 2,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22397,7 +22451,8 @@
   "P": "x**8 + 1",
   "A": "0",
   "B": "x**3",
-  "genus": 3
+  "genus": 3,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22417,7 +22472,8 @@
   "mathematica": "Sqrt[1 + x^8]/x^1",
   "sympy": "sqrt(x**8 + 1)/x",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22441,7 +22497,8 @@
   "P": "x**8 - 2",
   "A": "0",
   "B": "x**3",
-  "genus": 3
+  "genus": 3,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22453,7 +22510,8 @@
   "P": "x**8 + 1",
   "A": "0",
   "B": "x**19/(x**8 + 1)",
-  "genus": 3
+  "genus": 3,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22477,7 +22535,8 @@
   "P": "x**8 + 1",
   "A": "0",
   "B": "x**11/(x**8 + 1)",
-  "genus": 3
+  "genus": 3,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22501,7 +22560,8 @@
   "P": "x**8 + 1",
   "A": "0",
   "B": "x**3/(x**8 + 1)",
-  "genus": 3
+  "genus": 3,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22509,7 +22569,8 @@
   "mathematica": "1/(x^1*Sqrt[1 + x^8])",
   "sympy": "1/(x*sqrt(x**8 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22529,7 +22590,8 @@
   "mathematica": "1/(x^9*Sqrt[1 + x^8])",
   "sympy": "1/(x**9*sqrt(x**8 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22549,7 +22611,8 @@
   "mathematica": "1/(x^17*Sqrt[1 + x^8])",
   "sympy": "1/(x**17*sqrt(x**8 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22753,7 +22816,8 @@
   "P": "1 - x**10",
   "A": "0",
   "B": "-x**4/(x**10 - 1)",
-  "genus": 4
+  "genus": 4,
+  "log_outcome": "log producer: irrational residue at infinity"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22765,7 +22829,8 @@
   "P": "x**10 - 2",
   "A": "0",
   "B": "x**4/(x**10 - 2)",
-  "genus": 4
+  "genus": 4,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22793,7 +22858,8 @@
   "P": "x**12 + 9",
   "A": "0",
   "B": "x**5",
-  "genus": 5
+  "genus": 5,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -23193,7 +23259,8 @@
   "mathematica": "x/(Sqrt[1 - x^3]*(4 - x^3))",
   "sympy": "x/(sqrt(1 - x**3)*(4 - x**3))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
@@ -23593,7 +23660,8 @@
   "mathematica": "(x^31*Sqrt[1 + x^16])/(1 - x^16)",
   "sympy": "x**31*sqrt(x**16 + 1)/(1 - x**16)",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.1.3.8 P(x) (c x)^m (a+b x^n)^p.m",
@@ -34725,7 +34793,8 @@
   "mathematica": "Sqrt[1 + x^2 + x^4]/(1 + x^2)^1",
   "sympy": "sqrt(x**4 + x**2 + 1)/(x**2 + 1)",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34745,7 +34814,8 @@
   "mathematica": "Sqrt[1 + x^2 + x^4]/(1 + x^2)^3",
   "sympy": "sqrt(x**4 + x**2 + 1)/(x**2 + 1)**3",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34753,7 +34823,8 @@
   "mathematica": "Sqrt[1 + x^2 + x^4]/(1 + x^2)^4",
   "sympy": "sqrt(x**4 + x**2 + 1)/(x**2 + 1)**4",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34797,7 +34868,8 @@
   "mathematica": "1/((1 + x^2)^1*Sqrt[1 + x^2 + x^4])",
   "sympy": "1/((x**2 + 1)*sqrt(x**4 + x**2 + 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34805,7 +34877,8 @@
   "mathematica": "1/((1 + x^2)^2*Sqrt[1 + x^2 + x^4])",
   "sympy": "1/((x**2 + 1)**2*sqrt(x**4 + x**2 + 1))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34813,7 +34886,8 @@
   "mathematica": "1/((1 + x^2)^3*Sqrt[1 + x^2 + x^4])",
   "sympy": "1/((x**2 + 1)**3*sqrt(x**4 + x**2 + 1))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34857,7 +34931,8 @@
   "mathematica": "1/((1 + x^2)^1*(1 + x^2 + x^4)^(3/2))",
   "sympy": "1/((x**2 + 1)*(x**4 + x**2 + 1)**(3/2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34865,7 +34940,8 @@
   "mathematica": "1/((1 + x^2)^2*(1 + x^2 + x^4)^(3/2))",
   "sympy": "1/((x**2 + 1)**2*(x**4 + x**2 + 1)**(3/2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34873,7 +34949,8 @@
   "mathematica": "1/((1 + x^2)^3*(1 + x^2 + x^4)^(3/2))",
   "sympy": "1/((x**2 + 1)**3*(x**4 + x**2 + 1)**(3/2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34929,7 +35006,8 @@
   "mathematica": "Sqrt[2 + 3*x^2 + x^4]/(7 + 5*x^2)^2",
   "sympy": "sqrt(x**4 + 3*x**2 + 2)/(5*x**2 + 7)**2",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34937,7 +35015,8 @@
   "mathematica": "Sqrt[2 + 3*x^2 + x^4]/(7 + 5*x^2)^3",
   "sympy": "sqrt(x**4 + 3*x**2 + 2)/(5*x**2 + 7)**3",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34993,7 +35072,8 @@
   "mathematica": "(2 + 3*x^2 + x^4)^(3/2)/(7 + 5*x^2)^1",
   "sympy": "(x**4 + 3*x**2 + 2)**(3/2)/(5*x**2 + 7)",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35049,7 +35129,8 @@
   "mathematica": "1/((7 + 5*x^2)^1*Sqrt[2 + 3*x^2 + x^4])",
   "sympy": "1/((5*x**2 + 7)*sqrt(x**4 + 3*x**2 + 2))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35057,7 +35138,8 @@
   "mathematica": "1/((7 + 5*x^2)^2*Sqrt[2 + 3*x^2 + x^4])",
   "sympy": "1/((5*x**2 + 7)**2*sqrt(x**4 + 3*x**2 + 2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35065,7 +35147,8 @@
   "mathematica": "1/((7 + 5*x^2)^3*Sqrt[2 + 3*x^2 + x^4])",
   "sympy": "1/((5*x**2 + 7)**3*sqrt(x**4 + 3*x**2 + 2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35145,7 +35228,8 @@
   "mathematica": "1/((7 + 5*x^2)^2*(2 + 3*x^2 + x^4)^(3/2))",
   "sympy": "1/((5*x**2 + 7)**2*(x**4 + 3*x**2 + 2)**(3/2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35153,7 +35237,8 @@
   "mathematica": "1/((7 + 5*x^2)^3*(2 + 3*x^2 + x^4)^(3/2))",
   "sympy": "1/((5*x**2 + 7)**3*(x**4 + 3*x**2 + 2)**(3/2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35221,7 +35306,8 @@
   "mathematica": "Sqrt[2 + x^2 - x^4]/(7 + 5*x^2)^1",
   "sympy": "sqrt(-x**4 + x**2 + 2)/(5*x**2 + 7)",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35229,7 +35315,8 @@
   "mathematica": "Sqrt[2 + x^2 - x^4]/(7 + 5*x^2)^2",
   "sympy": "sqrt(-x**4 + x**2 + 2)/(5*x**2 + 7)**2",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35237,7 +35324,8 @@
   "mathematica": "Sqrt[2 + x^2 - x^4]/(7 + 5*x^2)^3",
   "sympy": "sqrt(-x**4 + x**2 + 2)/(5*x**2 + 7)**3",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35305,7 +35393,8 @@
   "mathematica": "(2 + x^2 - x^4)^(3/2)/(7 + 5*x^2)^1",
   "sympy": "(-x**4 + x**2 + 2)**(3/2)/(5*x**2 + 7)",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35313,7 +35402,8 @@
   "mathematica": "(2 + x^2 - x^4)^(3/2)/(7 + 5*x^2)^2",
   "sympy": "(-x**4 + x**2 + 2)**(3/2)/(5*x**2 + 7)**2",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35321,7 +35411,8 @@
   "mathematica": "(2 + x^2 - x^4)^(3/2)/(7 + 5*x^2)^3",
   "sympy": "(-x**4 + x**2 + 2)**(3/2)/(5*x**2 + 7)**3",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35377,7 +35468,8 @@
   "mathematica": "1/((7 + 5*x^2)^1*Sqrt[2 + x^2 - x^4])",
   "sympy": "1/((5*x**2 + 7)*sqrt(-x**4 + x**2 + 2))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35385,7 +35477,8 @@
   "mathematica": "1/((7 + 5*x^2)^2*Sqrt[2 + x^2 - x^4])",
   "sympy": "1/((5*x**2 + 7)**2*sqrt(-x**4 + x**2 + 2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35393,7 +35486,8 @@
   "mathematica": "1/((7 + 5*x^2)^3*Sqrt[2 + x^2 - x^4])",
   "sympy": "1/((5*x**2 + 7)**3*sqrt(-x**4 + x**2 + 2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35473,7 +35567,8 @@
   "mathematica": "1/((7 + 5*x^2)^1*(2 + x^2 - x^4)^(3/2))",
   "sympy": "1/((5*x**2 + 7)*(-x**4 + x**2 + 2)**(3/2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35481,7 +35576,8 @@
   "mathematica": "1/((7 + 5*x^2)^2*(2 + x^2 - x^4)^(3/2))",
   "sympy": "1/((5*x**2 + 7)**2*(-x**4 + x**2 + 2)**(3/2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35489,7 +35585,8 @@
   "mathematica": "1/((7 + 5*x^2)^3*(2 + x^2 - x^4)^(3/2))",
   "sympy": "1/((5*x**2 + 7)**3*(-x**4 + x**2 + 2)**(3/2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35557,7 +35654,8 @@
   "mathematica": "Sqrt[4 + 3*x^2 + x^4]/(7 + 5*x^2)^1",
   "sympy": "sqrt(x**4 + 3*x**2 + 4)/(5*x**2 + 7)",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35565,7 +35663,8 @@
   "mathematica": "Sqrt[4 + 3*x^2 + x^4]/(7 + 5*x^2)^2",
   "sympy": "sqrt(x**4 + 3*x**2 + 4)/(5*x**2 + 7)**2",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35573,7 +35672,8 @@
   "mathematica": "Sqrt[4 + 3*x^2 + x^4]/(7 + 5*x^2)^3",
   "sympy": "sqrt(x**4 + 3*x**2 + 4)/(5*x**2 + 7)**3",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35641,7 +35741,8 @@
   "mathematica": "(4 + 3*x^2 + x^4)^(3/2)/(7 + 5*x^2)^1",
   "sympy": "(x**4 + 3*x**2 + 4)**(3/2)/(5*x**2 + 7)",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35649,7 +35750,8 @@
   "mathematica": "(4 + 3*x^2 + x^4)^(3/2)/(7 + 5*x^2)^3",
   "sympy": "(x**4 + 3*x**2 + 4)**(3/2)/(5*x**2 + 7)**3",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35705,7 +35807,8 @@
   "mathematica": "1/((7 + 5*x^2)^1*Sqrt[4 + 3*x^2 + x^4])",
   "sympy": "1/((5*x**2 + 7)*sqrt(x**4 + 3*x**2 + 4))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35713,7 +35816,8 @@
   "mathematica": "1/((7 + 5*x^2)^2*Sqrt[4 + 3*x^2 + x^4])",
   "sympy": "1/((5*x**2 + 7)**2*sqrt(x**4 + 3*x**2 + 4))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35721,7 +35825,8 @@
   "mathematica": "1/((7 + 5*x^2)^3*Sqrt[4 + 3*x^2 + x^4])",
   "sympy": "1/((5*x**2 + 7)**3*sqrt(x**4 + 3*x**2 + 4))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35801,7 +35906,8 @@
   "mathematica": "1/((7 + 5*x^2)^1*(4 + 3*x^2 + x^4)^(3/2))",
   "sympy": "1/((5*x**2 + 7)*(x**4 + 3*x**2 + 4)**(3/2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35809,7 +35915,8 @@
   "mathematica": "1/((7 + 5*x^2)^2*(4 + 3*x^2 + x^4)^(3/2))",
   "sympy": "1/((5*x**2 + 7)**2*(x**4 + 3*x**2 + 4)**(3/2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35817,7 +35924,8 @@
   "mathematica": "1/((7 + 5*x^2)^3*(4 + 3*x^2 + x^4)^(3/2))",
   "sympy": "1/((5*x**2 + 7)**3*(x**4 + 3*x**2 + 4)**(3/2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35861,7 +35969,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "3*x**7 + 2*x**5",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -35873,7 +35982,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "3*x**5 + 2*x**3",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -35885,7 +35995,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "3*x**3 + 2*x",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -35893,7 +36004,8 @@
   "mathematica": "(2 + 3*x^2)*Sqrt[5 + x^4]/x^1",
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5)/x",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -35901,7 +36013,8 @@
   "mathematica": "(2 + 3*x^2)*Sqrt[5 + x^4]/x^3",
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5)/x**3",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -35909,7 +36022,8 @@
   "mathematica": "(2 + 3*x^2)*Sqrt[5 + x^4]/x^5",
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5)/x**5",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -35917,7 +36031,8 @@
   "mathematica": "(2 + 3*x^2)*Sqrt[5 + x^4]/x^7",
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5)/x**7",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -35989,7 +36104,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "3*x**11 + 2*x**9 + 15*x**7 + 10*x**5",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36001,7 +36117,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "3*x**9 + 2*x**7 + 15*x**5 + 10*x**3",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36013,7 +36130,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "3*x**7 + 2*x**5 + 15*x**3 + 10*x",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36021,7 +36139,8 @@
   "mathematica": "(2 + 3*x^2)*(5 + x^4)^(3/2)/x^1",
   "sympy": "(3*x**2 + 2)*(x**4 + 5)**(3/2)/x",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36029,7 +36148,8 @@
   "mathematica": "(2 + 3*x^2)*(5 + x^4)^(3/2)/x^3",
   "sympy": "(3*x**2 + 2)*(x**4 + 5)**(3/2)/x**3",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36037,7 +36157,8 @@
   "mathematica": "(2 + 3*x^2)*(5 + x^4)^(3/2)/x^5",
   "sympy": "(3*x**2 + 2)*(x**4 + 5)**(3/2)/x**5",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36045,7 +36166,8 @@
   "mathematica": "(2 + 3*x^2)*(5 + x^4)^(3/2)/x^7",
   "sympy": "(3*x**2 + 2)*(x**4 + 5)**(3/2)/x**7",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36117,7 +36239,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "(3*x**9 + 2*x**7)/(x**4 + 5)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36129,7 +36252,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "(3*x**7 + 2*x**5)/(x**4 + 5)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36141,7 +36265,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "(3*x**5 + 2*x**3)/(x**4 + 5)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36153,7 +36278,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "(3*x**3 + 2*x)/(x**4 + 5)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36161,7 +36287,8 @@
   "mathematica": "(2 + 3*x^2)/(x^1*Sqrt[5 + x^4])",
   "sympy": "(3*x**2 + 2)/(x*sqrt(x**4 + 5))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36169,7 +36296,8 @@
   "mathematica": "(2 + 3*x^2)/(x^3*Sqrt[5 + x^4])",
   "sympy": "(3*x**2 + 2)/(x**3*sqrt(x**4 + 5))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36177,7 +36305,8 @@
   "mathematica": "(2 + 3*x^2)/(x^5*Sqrt[5 + x^4])",
   "sympy": "(3*x**2 + 2)/(x**5*sqrt(x**4 + 5))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36249,7 +36378,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "(3*x**9 + 2*x**7)/(x**8 + 10*x**4 + 25)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36261,7 +36391,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "(3*x**7 + 2*x**5)/(x**8 + 10*x**4 + 25)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36273,7 +36404,8 @@
   "P": "x**4 + 5",
   "A": "0",
   "B": "(3*x**5 + 2*x**3)/(x**8 + 10*x**4 + 25)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36293,7 +36425,8 @@
   "mathematica": "(2 + 3*x^2)/(x^1*(5 + x^4)^(3/2))",
   "sympy": "(3*x**2 + 2)/(x*(x**4 + 5)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36301,7 +36434,8 @@
   "mathematica": "(2 + 3*x^2)/(x^3*(5 + x^4)^(3/2))",
   "sympy": "(3*x**2 + 2)/(x**3*(x**4 + 5)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36485,7 +36619,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "3*x**7 + 2*x**5",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36497,7 +36632,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "3*x**5 + 2*x**3",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36509,7 +36645,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "3*x**3 + 2*x",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36517,7 +36654,8 @@
   "mathematica": "(2 + 3*x^2)*Sqrt[3 + 5*x^2 + x^4]/x^1",
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36525,7 +36663,8 @@
   "mathematica": "(2 + 3*x^2)*Sqrt[3 + 5*x^2 + x^4]/x^3",
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x**3",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36533,7 +36672,8 @@
   "mathematica": "(2 + 3*x^2)*Sqrt[3 + 5*x^2 + x^4]/x^5",
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x**5",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36541,7 +36681,8 @@
   "mathematica": "(2 + 3*x^2)*Sqrt[3 + 5*x^2 + x^4]/x^7",
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x**7",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36549,7 +36690,8 @@
   "mathematica": "(2 + 3*x^2)*Sqrt[3 + 5*x^2 + x^4]/x^9",
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x**9",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36557,7 +36699,8 @@
   "mathematica": "(2 + 3*x^2)*Sqrt[3 + 5*x^2 + x^4]/x^11",
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x**11",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36629,7 +36772,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "3*x**11 + 17*x**9 + 19*x**7 + 6*x**5",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36641,7 +36785,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "3*x**9 + 17*x**7 + 19*x**5 + 6*x**3",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36653,7 +36798,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "3*x**7 + 17*x**5 + 19*x**3 + 6*x",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36661,7 +36807,8 @@
   "mathematica": "(2 + 3*x^2)*(3 + 5*x^2 + x^4)^(3/2)/x^1",
   "sympy": "(3*x**2 + 2)*(x**4 + 5*x**2 + 3)**(3/2)/x",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36669,7 +36816,8 @@
   "mathematica": "(2 + 3*x^2)*(3 + 5*x^2 + x^4)^(3/2)/x^3",
   "sympy": "(3*x**2 + 2)*(x**4 + 5*x**2 + 3)**(3/2)/x**3",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36677,7 +36825,8 @@
   "mathematica": "(2 + 3*x^2)*(3 + 5*x^2 + x^4)^(3/2)/x^5",
   "sympy": "(3*x**2 + 2)*(x**4 + 5*x**2 + 3)**(3/2)/x**5",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36685,7 +36834,8 @@
   "mathematica": "(2 + 3*x^2)*(3 + 5*x^2 + x^4)^(3/2)/x^7",
   "sympy": "(3*x**2 + 2)*(x**4 + 5*x**2 + 3)**(3/2)/x**7",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36769,7 +36919,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "(3*x**9 + 2*x**7)/(x**4 + 5*x**2 + 3)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36781,7 +36932,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "(3*x**7 + 2*x**5)/(x**4 + 5*x**2 + 3)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36793,7 +36945,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "(3*x**5 + 2*x**3)/(x**4 + 5*x**2 + 3)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36805,7 +36958,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "(3*x**3 + 2*x)/(x**4 + 5*x**2 + 3)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36813,7 +36967,8 @@
   "mathematica": "(2 + 3*x^2)/(x^1*Sqrt[3 + 5*x^2 + x^4])",
   "sympy": "(3*x**2 + 2)/(x*sqrt(x**4 + 5*x**2 + 3))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36821,7 +36976,8 @@
   "mathematica": "(2 + 3*x^2)/(x^3*Sqrt[3 + 5*x^2 + x^4])",
   "sympy": "(3*x**2 + 2)/(x**3*sqrt(x**4 + 5*x**2 + 3))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36829,7 +36985,8 @@
   "mathematica": "(2 + 3*x^2)/(x^5*Sqrt[3 + 5*x^2 + x^4])",
   "sympy": "(3*x**2 + 2)/(x**5*sqrt(x**4 + 5*x**2 + 3))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36837,7 +36994,8 @@
   "mathematica": "(2 + 3*x^2)/(x^7*Sqrt[3 + 5*x^2 + x^4])",
   "sympy": "(3*x**2 + 2)/(x**7*sqrt(x**4 + 5*x**2 + 3))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36909,7 +37067,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "(3*x**7 + 2*x**5)/(x**8 + 10*x**6 + 31*x**4 + 30*x**2 + 9)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36921,7 +37080,8 @@
   "P": "x**4 + 5*x**2 + 3",
   "A": "0",
   "B": "(3*x**5 + 2*x**3)/(x**8 + 10*x**6 + 31*x**4 + 30*x**2 + 9)",
-  "genus": 1
+  "genus": 1,
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36941,7 +37101,8 @@
   "mathematica": "(2 + 3*x^2)/(x^1*(3 + 5*x^2 + x^4)^(3/2))",
   "sympy": "(3*x**2 + 2)/(x*(x**4 + 5*x**2 + 3)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36949,7 +37110,8 @@
   "mathematica": "(2 + 3*x^2)/(x^3*(3 + 5*x^2 + x^4)^(3/2))",
   "sympy": "(3*x**2 + 2)/(x**3*(x**4 + 5*x**2 + 3)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37017,7 +37179,8 @@
   "mathematica": "x^2/((1 + x^2)*Sqrt[1 + x^4])",
   "sympy": "x**2/((x**2 + 1)*sqrt(x**4 + 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37025,7 +37188,8 @@
   "mathematica": "x^2/((1 - x^2)*Sqrt[1 + x^4])",
   "sympy": "x**2/((1 - x**2)*sqrt(x**4 + 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37081,7 +37245,8 @@
   "mathematica": "x^2/((1 + x^2)*Sqrt[-1 - x^4])",
   "sympy": "x**2/((x**2 + 1)*sqrt(-x**4 - 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37089,7 +37254,8 @@
   "mathematica": "x^2/((1 - x^2)*Sqrt[-1 - x^4])",
   "sympy": "x**2/((1 - x**2)*sqrt(-x**4 - 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37097,7 +37263,8 @@
   "mathematica": "Sqrt[1 + 2*x^2 + 2*x^4]/(x^2*(3 + 2*x^2))",
   "sympy": "sqrt(2*x**4 + 2*x**2 + 1)/(x**2*(2*x**2 + 3))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37105,7 +37272,8 @@
   "mathematica": "Sqrt[1 + 2*x^2 + 2*x^4]/(x^4*(3 + 2*x^2))",
   "sympy": "sqrt(2*x**4 + 2*x**2 + 1)/(x**4*(2*x**2 + 3))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37113,7 +37281,8 @@
   "mathematica": "Sqrt[1 + 2*x^2 + 2*x^4]/(x^6*(3 + 2*x^2))",
   "sympy": "sqrt(2*x**4 + 2*x**2 + 1)/(x**6*(2*x**2 + 3))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37121,7 +37290,8 @@
   "mathematica": "(1 + 2*x^2 + 2*x^4)^(3/2)/(x^2*(3 - 2*x^2))",
   "sympy": "(2*x**4 + 2*x**2 + 1)**(3/2)/(x**2*(3 - 2*x**2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37129,7 +37299,8 @@
   "mathematica": "(1 + 2*x^2 + 2*x^4)^(3/2)/(x^4*(3 - 2*x^2))",
   "sympy": "(2*x**4 + 2*x**2 + 1)**(3/2)/(x**4*(3 - 2*x**2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37137,7 +37308,8 @@
   "mathematica": "(1 + 2*x^2 + 2*x^4)^(3/2)/(x^6*(3 - 2*x^2))",
   "sympy": "(2*x**4 + 2*x**2 + 1)**(3/2)/(x**6*(3 - 2*x**2))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37145,7 +37317,8 @@
   "mathematica": "x^4/((3 + 2*x^2)*Sqrt[1 + 2*x^2 + 2*x^4])",
   "sympy": "x**4/((2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37153,7 +37326,8 @@
   "mathematica": "x^2/((3 + 2*x^2)*Sqrt[1 + 2*x^2 + 2*x^4])",
   "sympy": "x**2/((2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37161,7 +37335,8 @@
   "mathematica": "x^0/((3 + 2*x^2)*Sqrt[1 + 2*x^2 + 2*x^4])",
   "sympy": "1/((2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37169,7 +37344,8 @@
   "mathematica": "1/(x^2*(3 + 2*x^2)*Sqrt[1 + 2*x^2 + 2*x^4])",
   "sympy": "1/(x**2*(2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37177,7 +37353,8 @@
   "mathematica": "1/(x^4*(3 + 2*x^2)*Sqrt[1 + 2*x^2 + 2*x^4])",
   "sympy": "1/(x**4*(2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))",
   "rubi": "special",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37661,7 +37838,8 @@
   "mathematica": "(946 + 315*x^2)/((7 + 5*x^2)*Sqrt[2 + 3*x^2 + x^4])",
   "sympy": "(315*x**2 + 946)/((5*x**2 + 7)*sqrt(x**4 + 3*x**2 + 2))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.2.7 P(x) (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -39373,7 +39551,8 @@
   "mathematica": "1/(x*Sqrt[3 - 3*x^2 + x^4])",
   "sympy": "1/(x*sqrt(x**4 - 3*x**2 + 3))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.2.4.2 (d x)^m (a x^q+b x^n+c x^(2 n-q))^p.m",
@@ -41605,7 +41784,8 @@
   "mathematica": "1/((3 + x)*Sqrt[1 + x^3])",
   "sympy": "1/((x + 3)*sqrt(x**3 + 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41613,7 +41793,8 @@
   "mathematica": "1/((3 + x)*Sqrt[1 - x^3])",
   "sympy": "1/(sqrt(1 - x**3)*(x + 3))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41621,7 +41802,8 @@
   "mathematica": "1/((3 + x)*Sqrt[-1 + x^3])",
   "sympy": "1/((x + 3)*sqrt(x**3 - 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41629,7 +41811,8 @@
   "mathematica": "1/((3 + x)*Sqrt[-1 - x^3])",
   "sympy": "1/((x + 3)*sqrt(-x**3 - 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41733,7 +41916,8 @@
   "mathematica": "(1 + x)/((2 - x)*Sqrt[1 + x^3])",
   "sympy": "(x + 1)/((2 - x)*sqrt(x**3 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41741,7 +41925,8 @@
   "mathematica": "(1 - x)/((2 + x)*Sqrt[1 - x^3])",
   "sympy": "(1 - x)/(sqrt(1 - x**3)*(x + 2))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41749,7 +41934,8 @@
   "mathematica": "(1 - x)/((2 + x)*Sqrt[-1 + x^3])",
   "sympy": "(1 - x)/((x + 2)*sqrt(x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41757,7 +41943,8 @@
   "mathematica": "(1 + x)/((2 - x)*Sqrt[-1 - x^3])",
   "sympy": "(x + 1)/((2 - x)*sqrt(-x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41765,7 +41952,8 @@
   "mathematica": "x/((2 - x)*Sqrt[1 + x^3])",
   "sympy": "x/((2 - x)*sqrt(x**3 + 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "notElementaryLog"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41773,7 +41961,8 @@
   "mathematica": "x/((2 + x)*Sqrt[1 - x^3])",
   "sympy": "x/(sqrt(1 - x**3)*(x + 2))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "notElementaryLog"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41781,7 +41970,8 @@
   "mathematica": "x/((2 + x)*Sqrt[-1 + x^3])",
   "sympy": "x/((x + 2)*sqrt(x**3 - 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41789,7 +41979,8 @@
   "mathematica": "x/((2 - x)*Sqrt[-1 - x^3])",
   "sympy": "x/((2 - x)*sqrt(-x**3 - 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41981,7 +42172,8 @@
   "mathematica": "x/((3 + x)*Sqrt[1 + x^3])",
   "sympy": "x/((x + 3)*sqrt(x**3 + 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41989,7 +42181,8 @@
   "mathematica": "x/((3 + x)*Sqrt[1 - x^3])",
   "sympy": "x/(sqrt(1 - x**3)*(x + 3))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41997,7 +42190,8 @@
   "mathematica": "x/((3 + x)*Sqrt[-1 + x^3])",
   "sympy": "x/((x + 3)*sqrt(x**3 - 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -42005,7 +42199,8 @@
   "mathematica": "x/((3 + x)*Sqrt[-1 - x^3])",
   "sympy": "x/((x + 3)*sqrt(-x**3 - 1))",
   "rubi": "special",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -42013,7 +42208,8 @@
   "mathematica": "(2 - 2*x - x^2)/((2 + x^2)*Sqrt[1 + x^3])",
   "sympy": "(-x**2 - 2*x + 2)/((x**2 + 2)*sqrt(x**3 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -42021,7 +42217,8 @@
   "mathematica": "(2 + 2*x - x^2)/((2 + x^2)*Sqrt[1 - x^3])",
   "sympy": "(-x**2 + 2*x + 2)/(sqrt(1 - x**3)*(x**2 + 2))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -42029,7 +42226,8 @@
   "mathematica": "(2 + 2*x - x^2)/((2 + x^2)*Sqrt[-1 + x^3])",
   "sympy": "(-x**2 + 2*x + 2)/((x**2 + 2)*sqrt(x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -42037,7 +42235,8 @@
   "mathematica": "(2 - 2*x - x^2)/((2 + x^2)*Sqrt[-1 - x^3])",
   "sympy": "(-x**2 - 2*x + 2)/((x**2 + 2)*sqrt(-x**3 - 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -43465,7 +43664,8 @@
   "mathematica": "(1 + 2*x^8)/(x*(1 + x^8)^(3/2))",
   "sympy": "(2*x**8 + 1)/(x*(x**8 + 1)**(3/2))",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -43473,7 +43673,8 @@
   "mathematica": "(Sqrt[1 + x^8]*(1 + 2*x^8))/(x + 2*x^9 + x^17)",
   "sympy": "sqrt(x**8 + 1)*(2*x**8 + 1)/(x**17 + 2*x**9 + x)",
   "rubi": "elementary",
-  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)"
+  "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
+  "log_outcome": "integralLog"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -44601,7 +44802,8 @@
   "mathematica": "x^2/(Sqrt[-1 + x^4]*(1 + x^4))",
   "sympy": "x**2/(sqrt(x**4 - 1)*(x**4 + 1))",
   "rubi": "elementary",
-  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)"
+  "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
+  "log_outcome": "log producer: irrational residue"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
