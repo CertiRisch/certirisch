@@ -125,8 +125,20 @@ assumption explicit. Citations use the printed page numbers of the edition liste
     becomes a definite non-elementarity claim.
   - **The nested integral** reaches the same call one level down: the exp case of
     `is_log_deriv_k_t_radical_in_field` recurses into it.
-  - **Upstream:** SymPy master fixed the root cause on 2026-08-04 (commit 5418d73; issue #28407 is
-    the first integral). By reading the source, the nested one is fixed too; master was not run.
+  - **Upstream:** SymPy fixed this defect on 2026-08-04 (commit 5418d73; issue #28407 is the
+    first integral). **Checked on SymPy master at `be1150c`** (2026-11-10, which contains
+    5418d73), with `risch_integrate` and a numerical check of the derivative:
+    - R-exp-1197 and R-exp-1198 are answered correctly.
+    - **R-log-423 is still called non-elementary**, in four equivalent spellings. The heuristic
+      now succeeds there, but a second, independent defect gives the wrong answer:
+      `prde_cancel_liouvillian` (`prde.py:480`) computes `Dt/t` inside `DecrementLevel`, so for
+      `t = eˣ` it uses `Dx/x = 1/x` instead of `1`, and `limited_integrate` misses
+      `v = cosh x`.
+    - Moving that computation out of the `DecrementLevel` block fixes R-log-423, keeps
+      `e^{−x²}`, `eˣ/x` and `e^{eˣ}` non-elementary, and passes SymPy's risch, prde and rde
+      tests (64 passed). This was tested on a scratch clone only; there is no upstream fix yet.
+    - A bug report is drafted for the lead to file. No existing issue or PR covers it (searched
+      2026-11-10).
   - **For the paper:** this is the failure the project's `unknown` exists to avoid. A heuristic's
     failure is reported as `unknown` with its cited question (`risch_unknown_sound`,
     `risch_cited_undecided`), never as "not elementary". Since ADR 0007's switch, `unknown` needs
