@@ -321,3 +321,23 @@ asking the Lean, Isabelle and Rocq communities.
      - an induction whose log case splits on whether the new coefficient lies in the `ℚ`-span of
        the `γₖ` (independent ⇒ contradiction with transcendence).
    - **Scope to state with it:** transcendental log/exp towers over `C(x)`, no algebraic steps.
+8. **Non-elementarity proofs that require torsion in the Jacobian** (ADR 0020 milestone 1,
+   stage 2b-3; on main from `efd1d8b`).
+   - **The claim:** machine-checked proofs that 8 algebraic integrals on genus-1 cubics are not
+     elementary, new constants allowed, where the residues are nonzero and lie in `ℚ(√d)`. Here
+     the obstruction is that the residue divisor's point `S` has infinite order on the Jacobian
+     (the elliptic curve). For example `∫ dx/((x + 3)·√(x³ + 1))` (Rubi `1.3.2 Algebraic
+     functions.m`, line 44). The entries are lines 44–47 and 311–314 of that file
+     (`Test/TorCorpus.lean`).
+   - **The theorem behind them:** `rischTor_sound` (U7). It rests on:
+     - Trager's step with nonzero residues (`trager_step`);
+     - one direction of Abel–Jacobi (`abel_jacobi`), proved by line functions and `L(O) = C`;
+     - infinite order from a single odd prime (`checkTor_infinite_order`). This goes through an
+       elementary proof that `E₁(ℚ_p)` is torsion-free for `p` odd (`kernel_torsion_free`,
+       Silverman AEC VII.3.4), with no formal groups.
+   - **Scope to state with it:** `y² = P`, `deg P = 3`, residues in one quadratic field and of
+     rank 1. The answer is per entry, with a checked certificate. The producer is untrusted.
+   - **To confirm:** the literature check (item 2) found no non-elementarity proof in any system.
+     This item adds the torsion case, which the residue-free proofs of item 4 do not need. It is
+     the classical obstruction of Risch 1970 and Davenport 1981 for algebraic functions (*those
+     sources not re-read for this note*).
