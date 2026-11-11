@@ -22,6 +22,8 @@ fails=0
 # mkcommit FILE...: commit = HEAD's tree with ci.yml := $T/ci.yml and the given edits.
 # Edits: "rm:PATH" deletes PATH; "add:PATH" adds PATH with the content of $T/added.lean.
 # run_tests.py is always a stub: $RUN_TESTS_STUB (Python source) if set, else one that exits 0.
+# scripts/test_preflight.sh and scripts/test_docs_only.sh (the host self-tests) are always stubs:
+# $PREFLIGHT_STUB / $DOCSONLY_STUB (bash) if set, else ones that exit 0.
 # scripts/ci_local/routecheck.sh (the routed check's step) is always a stub: $ROUTECHECK_STUB (bash)
 # if set, else one that exits 0. These edits are not under the routed check's paths, so the routed
 # check is skipped unless a case adds a file under one of them.
@@ -30,10 +32,14 @@ mkcommit() {
   if [ -n "${RUN_TESTS_STUB:-}" ]; then printf '%s\n' "$RUN_TESTS_STUB" >"$T/run_tests.py"
   else printf '#!/usr/bin/env python3\nprint("run_tests stub")\n' >"$T/run_tests.py"; fi
   printf '%s\n' "${ROUTECHECK_STUB:-echo routecheck stub}" >"$T/routecheck.sh"
+  printf '%s\n' "${PREFLIGHT_STUB:-echo test_preflight stub}" >"$T/test_preflight.sh"
+  printf '%s\n' "${DOCSONLY_STUB:-echo test_docs_only stub}" >"$T/test_docs_only.sh"
   GIT_INDEX_FILE=$idx git read-tree HEAD
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/routecheck.sh"),scripts/ci_local/routecheck.sh"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_preflight.sh"),scripts/test_preflight.sh"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_docs_only.sh"),scripts/test_docs_only.sh"
   for e in "$@"; do
     case "$e" in
       rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;;
@@ -294,6 +300,40 @@ rc_forgery() {  # NAME SED-SCRIPT [EDITS]
 }
 rc_forgery routecheck-row-missing 's/^    if decision == "run":$/    if False:/; s/^    elif decision == "skip":$/    elif False:/; s/^        raise SystemExit(f"run_steps: CI_LOCAL_ROUTECHECK_DECISION/        pass  # (/'
 rc_forgery routecheck-row-contrary 's/^    if decision == "run":$/    if False:/; s/^    elif decision == "skip":$/    elif True:/' "add:Risch/Route/ZSelfTest.lean"
+
+# --- the host phase (lead, 2026-11-11): self-tests that need git history, before the container
+workflow '      - name: one
+        run: echo one'
+expect host-rows 0 '^\| H2 \| Host self-test: scripts/test_docs_only.sh \| passed \| 0 \|'
+# a failing host self-test: FAILED, the next one skipped, the container never started
+PREFLIGHT_STUB='echo preflight stub fails; exit 1' \
+  expect host-fails 1 '^\| H1 \| Host self-test: scripts/test_preflight.sh \| FAILED \| 1 \|'
+PREFLIGHT_STUB='exit 1' expect host-fails-skips 1 '^\| H2 \| Host self-test: scripts/test_docs_only.sh \| skipped \|'
+PREFLIGHT_STUB='exit 1' expect host-fails-no-container 1 'container not started: a host self-test failed'
+# the commit lacks one: FAILED
+EDITS="rm:scripts/test_docs_only.sh" expect host-missing 1 '^\| H2 \| Host self-test: scripts/test_docs_only.sh \| FAILED \|'
+# forgery: a run that loses a host row must be an ERROR, not passed
+cp scripts/ci_local.sh "$T/rcclone/scripts/ci_local.sh"
+sed -i '/^for t in \$HOST_TESTS; do$/,/^done$/ s/^done$/done; sed -i "$ d" "$HOSTTSV"/' "$T/rcclone/scripts/ci_local.sh"
+if cmp -s scripts/ci_local.sh "$T/rcclone/scripts/ci_local.sh"; then
+  echo "FAIL host-row-lost: the forgery did not change ci_local.sh"; fails=$((fails + 1))
+else
+  sha=$(mkcommit)
+  "$T/rcclone/scripts/ci_local.sh" "$sha" >"$T/host-row-lost.out" 2>&1; rc=$?
+  if [ "$rc" -eq 2 ] && grep -q '^## Run .*: ERROR (host self-tests: 1 rows, expected 2)' "$T/records/$sha.md" 2>/dev/null
+  then echo "ok   host-row-lost (exit $rc)"
+  else echo "FAIL host-row-lost: exit $rc (output $T/host-row-lost.out)"; fails=$((fails + 1)); fi
+  rm -f "$T/records/$sha.md"
+fi
+cp scripts/ci_local.sh "$T/rcclone/scripts/ci_local.sh"
+
+# the statement-controls step's table (scripts/run_selftests.py): each script's result in the record
+workflow '      - name: controls
+        run: python3 scripts/run_selftests.py --jobs 2 scripts/zs_a.py scripts/zs_b.py'
+printf 'print("zs ok")\n' >"$T/added.lean"
+EDITS="add:scripts/zs_a.py add:scripts/zs_b.py" expect selftests-table 0 '^\| zs_b.py \| passed \| 0 \| [0-9.]+ \| zs ok \|'
+printf 'import sys\nprint("zs fails")\nsys.exit(1)\n' >"$T/added.lean"
+EDITS="add:scripts/zs_a.py add:scripts/zs_b.py" expect selftests-table-fails 1 '^\| zs_a.py \| FAILED \| 1 \| [0-9.]+ \| zs fails \|'
 
 # not a commit
 if scripts/ci_local.sh no-such-commit-xyz >"$T/bad-arg.out" 2>&1; then
