@@ -1,0 +1,78 @@
+f8cfaa4c3781ef50e3146d497dba07b3e2da530f02b67b9fe031bc56f178bf49  4.1.0 (a sin)^m (b trg)^n.m
+aeb816c094b9898ebc8c49f8f5ee408de55bd0b686f863479db91cde1f59f39a  4.1.1.1 (a+b sin)^n.m
+e50334651d6cbeb225cf37808dba17597807fc3add6378e3374cbc0aa11d28ad  4.1.1.2 (g cos)^p (a+b sin)^m.m
+f30534eb59a84e10c02469a2ef78ffe91117ea022257d58ae339e62ac9bd1657  4.1.1.3 (g tan)^p (a+b sin)^m.m
+7dd2f0b791aaf88484fd452c8ffe9297dcc73b6d5cc1b2cf1ba53703d515d5bf  4.1.10 (c+d x)^m (a+b sin)^n.m
+5f6abe72d3173e5b63d4d92b85f7f38fc02b510ffb9c8d3ee606b7c94fff1572  4.1.11 (e x)^m (a+b x^n)^p sin.m
+d874d8cee895c1bcebbcf99b91bd9f64a5eef5d40f98227e32d49f584b9e0016  4.1.12 (e x)^m (a+b sin(c+d x^n))^p.m
+ac6706af83d041dd28c701aae00c56e288d9430c8d00baf69bf9887fd816d2c7  4.1.13 (d+e x)^m sin(a+b x+c x^2)^n.m
+f2a6d317ab505bc6e91dd7e6bc0b463d29a7011991f60d24fc4c085475592db6  4.1.2.1 (a+b sin)^m (c+d sin)^n.m
+76905e4560db7462eaa5d1c414be7349ccfd2c2225281a67ba49035897d36d1c  4.1.2.2 (g cos)^p (a+b sin)^m (c+d sin)^n.m
+962ef8ba3f98d617f85b9fe20c5ee2af1d64c867da839e36eafb03097f35baa3  4.1.2.3 (g sin)^p (a+b sin)^m (c+d sin)^n.m
+e93c641f70be2d9bacc54375be5a5375944ce5e82aa834dc8f75ba0c7ad47a51  4.1.3.1 (a+b sin)^m (c+d sin)^n (A+B sin).m
+113b14febb387529616135ba7634e68946f849da4db3775c1fbe9a8be2ed05e4  4.1.4.1 (a+b sin)^m (A+B sin+C sin^2).m
+b9c62e5f09bd7cf569e3db9abbc7bbd103b7d870f0edb26b3c430a7201838746  4.1.4.2 (a+b sin)^m (c+d sin)^n (A+B sin+C sin^2).m
+468303aed050b3243d1c0cb1c88fcae5a667038deec3875008632815887c452f  4.1.7 (d trig)^m (a+b (c sin)^n)^p.m
+6daac77cfcdd5c3a7f3f71367fd7acb28db6c715aa5beee9f8f8852a7ddfe4e8  4.1.8 (a+b sin)^m (c+d trig)^n.m
+21e0685cecf1dd1df6baadb40d6758e4475f6ae122f95f9877676301c7866ed0  4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p.m
+7901a8129022dc04109d3a39bb9e325ad29c0e6deb6d20cb8e457fa6e86bf005  4.2.0 (a cos)^m (b trg)^n.m
+f2927cf5fa9226667a0e89e8e2eaf883d22864140620e7141ce4b5a74f9fa9e8  4.2.1.1 (a+b cos)^n.m
+ff3d560675307b88ad078cd734bbba757bc2b06e4a4a7e2222b8dc0319196baf  4.2.1.2 (g sin)^p (a+b cos)^m.m
+2aa15615912385c9cc519783ed9ca15efbf442cc48170352a0c87fd9a1c27b88  4.2.1.3 (g tan)^p (a+b cos)^m.m
+e468fdfff30da4c56aaf1debce8ccbe769080c21581217c54a7f1f0bc4f7502d  4.2.10 (c+d x)^m (a+b cos)^n.m
+7752658471765b26862f8f809449d3fb39189fed34d6f190c4f51770d64c9f5e  4.2.12 (e x)^m (a+b cos(c+d x^n))^p.m
+f46f78157c1fd751a49e56c10e445f6bfaf3c144b15e71dd4b444dd63b617bba  4.2.13 (d+e x)^m cos(a+b x+c x^2)^n.m
+dd821948ac73ee05203560c957b618b28178e01565a0a16ad5653e72fc43ef34  4.2.2.1 (a+b cos)^m (c+d cos)^n.m
+038db7f650ba7c793256ba1dfb0419b6bc638c199017a865623f9efb2ac5b945  4.2.2.2 (g sin)^p (a+b cos)^m (c+d cos)^n.m
+f9570e21adf5f5dd6f987828d52178bf1a5026692a7db04700269466203ab588  4.2.2.3 (g cos)^p (a+b cos)^m (c+d cos)^n.m
+d72e84b732d8327fee52bcd9feba61a6be8407931b871bb0462059ae525ee4c0  4.2.3.1 (a+b cos)^m (c+d cos)^n (A+B cos).m
+872732425da647af386ea655d3ff29b181dde178f3e79f7dbe3223640e4ef1d5  4.2.4.1 (a+b cos)^m (A+B cos+C cos^2).m
+c3646d762c1bf48a1273bcf7f0c681d762c726fe4f13bf2460733c7030ec1fca  4.2.4.2 (a+b cos)^m (c+d cos)^n (A+B cos+C cos^2).m
+41cb3ba8b40e6f03b35aa5c0b73fb88cdee8aab3792d6561660e6f227f64874c  4.2.7 (d trig)^m (a+b (c cos)^n)^p.m
+9c17e64156f8d169fcb859e41eff695f51630951147c5a045af54fad41e9cd75  4.2.8 (a+b cos)^m (c+d trig)^n.m
+6ae2f8dc7022dec2b74cb1b0a6aff001fc56377f29086c297b53108292f05279  4.2.9 trig^m (a+b cos^n+c cos^(2 n))^p.m
+1682d2c21fcbb4f13436c3d910e6e32cf0fa5a55b562b96e3fe4a6e714f1b31a  4.3.0 (a trg)^m (b tan)^n.m
+137886f0a3abe9f4a8f9674f61d81308c088320d98d25524440242c862699b14  4.3.1.2 (d sec)^m (a+b tan)^n.m
+ceeef6fde0a37ffe17bf8ab365b36a24c8d3b74c1470919187decc51b916c34d  4.3.1.3 (d sin)^m (a+b tan)^n.m
+a1d6d1bc156301765771faba1ddd3005ac7a089d871c521ed05c466513f8920f  4.3.10 (c+d x)^m (a+b tan)^n.m
+ff0c7280abea0ed70dbedc64f637e5a120470ddd3132c99f3ed1735f1496938e  4.3.11 (e x)^m (a+b tan(c+d x^n))^p.m
+d46b2debcad48ec3d39f2425881cc4f1f840c7d86661eda5ae9c88a1afe5b563  4.3.2.1 (a+b tan)^m (c+d tan)^n.m
+30b60c283ced90df23fb341282d67c077d7e06059dea00dca7300c430c953b3c  4.3.3.1 (a+b tan)^m (c+d tan)^n (A+B tan).m
+01b9d43da277a51e61d62e28219279a7e23d25eedcdb6f34b85407f325bc9981  4.3.4.2 (a+b tan)^m (c+d tan)^n (A+B tan+C tan^2).m
+051caa550718c61ad964f958b2a37aaf17affffbe29a7c823ac62e80fdfe56c8  4.3.7 (d trig)^m (a+b (c tan)^n)^p.m
+ef81793aea73cda133a93250660f0b4a4e9cfff1d5d97e9527177d6d729c4dc9  4.3.9 trig^m (a+b tan^n+c tan^(2 n))^p.m
+ec9df32ac1e5604217bc91c6e720a2494c2dd672b152edf31fe97cd3e5f9718b  4.4.0 (a trg)^m (b cot)^n.m
+6d94225916dd6acd17fe9e633397e8870373e9f5f916cd71ee17942b09bbbf86  4.4.1.2 (d csc)^m (a+b cot)^n.m
+8e32cd0957fd6513cc59638276c7f3b362250b0360011e2e47d37ef1cefb7c8b  4.4.1.3 (d cos)^m (a+b cot)^n.m
+4f29a44601f0565c1eb91a0ffc9a26ae381f31db28bce10f954c36025f8ae57c  4.4.10 (c+d x)^m (a+b cot)^n.m
+3d5e84ee243b5be0c0325dc8d5fbdfaf473af9311532dbbb596bcbab65ca86d1  4.4.2.1 (a+b cot)^m (c+d cot)^n.m
+55121811a3ac9bc40d587b884e592fd30614db1732a457e4ce3cd9a2814017d1  4.4.7 (d trig)^m (a+b (c cot)^n)^p.m
+a7c0674959f682256ca31f16690eb64c199da72b226a7cd32f1bc0a96d99f7e3  4.4.9 trig^m (a+b cot^n+c cot^(2 n))^p.m
+d289b924334ea472cf228b68ab7c97d98cf566985f4ea369a5a685e45e04a204  4.5.0 (a sec)^m (b trg)^n.m
+fe0c48972a76a8ab254b53b6b1a3f95f5c12f04444ceb885ef15786412ec2c76  4.5.1.2 (d sec)^n (a+b sec)^m.m
+b4a562d3794f6f03e80b3c4f2ef747c70b999cb158fd4496fb4e8e80832a9fe9  4.5.1.3 (d sin)^n (a+b sec)^m.m
+7a73e02a1392efc9d3452288445b77949de3b7261c33b89051385c61462103d8  4.5.1.4 (d tan)^n (a+b sec)^m.m
+c04286b4bc848af97e2f4da6f272936e178c343f87b4c2cdc8d421192c2048dd  4.5.10 (c+d x)^m (a+b sec)^n.m
+6d106bea6fcc631f3dfd55108c1dfea6b3d062c942b92ea0445636faf2771b18  4.5.11 (e x)^m (a+b sec(c+d x^n))^p.m
+a0bdd5831fa8003660ed8839c1cf55e29e80a906538d0aab1bfb4e368474383e  4.5.2.1 (a+b sec)^m (c+d sec)^n.m
+16e54f00d355fedd0363826657b65a452e048a76d3fd4d8895d4655766aa2e9f  4.5.2.3 (g sec)^p (a+b sec)^m (c+d sec)^n.m
+a1a4199df512a0f66da8ac9eca1bb19d4771559c9c100da31d0129f9749b9c23  4.5.3.1 (a+b sec)^m (d sec)^n (A+B sec).m
+ec0257e6860ce124fc50b8ea841d34bc8e3439e4b533b6d11e6a35a64ddb4184  4.5.4.1 (a+b sec)^m (A+B sec+C sec^2).m
+bc597d2e81cada3242995aa7ec1af46c0ca7c06d7cf09a5ab9aa531b13da09d8  4.5.4.2 (a+b sec)^m (d sec)^n (A+B sec+C sec^2).m
+6a2c0cb3b608ed686063f5eaa8c6f2dbcc0de7784a8ec2b3ef8cf9449708de17  4.5.7 (d trig)^m (a+b (c sec)^n)^p.m
+deee62af6e93d01f1bdf3bbe0c1caab4446b2b5a6662bda554e36050a7c25c36  4.6.0 (a csc)^m (b trg)^n.m
+d7fe29c751e5247bd95ee20d6d7e29c6dd096d52df3bace11359bb176f349bd9  4.6.1.2 (d csc)^n (a+b csc)^m.m
+0aca3a8a1ecd54048da0d5c3bd6d59914fde41ea6e43eac9a7b34ea2bb1362e2  4.6.1.3 (d cos)^n (a+b csc)^m.m
+219e8467010f6c37348991d26e1b7534e62117de3f1c4be077f616cfc33ef24b  4.6.1.4 (d cot)^n (a+b csc)^m.m
+19f6fb02eb3921213c17cb5a0eeb1848c89effe6e43c2e9dd33c700036875840  4.6.11 (e x)^m (a+b csc(c+d x^n))^p.m
+6c3b466a700083d8e2c5af03f40847110a7782fbb852e452bea5dfe9f0ab029a  4.6.3.1 (a+b csc)^m (d csc)^n (A+B csc).m
+fb9a8d395364b30a9e9cf1de60c0e1278f0af74b58aed161f3d23109a4975a79  4.6.4.2 (a+b csc)^m (d csc)^n (A+B csc+C csc^2).m
+1a4afaf61b863e80d85bd890c8634cfaa25438c4c0ccb0e5053e78404e70cb8f  4.6.7 (d trig)^m (a+b (c csc)^n)^p.m
+2f64641a55d76860fe50b81857dabf2392693d32d75d0f41f5745f79107364b3  4.7.1 (c trig)^m (d trig)^n.m
+44b091046798dc11ca09bd69a269ef5859c371a1a5fe237f303402e1272aade9  4.7.2 trig^m (a trig+b trig)^n.m
+28fb64fb14421591844e72f9e8b6e74bcd1093da24873d21d5bcf289b30d68ed  4.7.3 (c+d x)^m trig^n trig^p.m
+605161930a09f2181012bd2734412282224039c328df094e7b70661d045bbc04  4.7.4 x^m (a+b trig^n)^p.m
+3b903b78ed721df026dd8ada887f984ef6c7c47d2e22381d8698a93ac20f8387  4.7.5 x^m trig(a+b log(c x^n))^p.m
+d60d6be21bcc2da23228b6a602b475c19b34e17ef20e69b62f20863148d9341a  4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m
+3526c43c71e9ca92db77f6e25a20b42ab930817ae5490ec9aa3dabdeba2a13a1  4.7.7 Trig functions.m
+b55fb655a3d6a8263eecf0fb4b307134d5ce7bb75ff80ab43fae9b2449e8b450  LICENSE
