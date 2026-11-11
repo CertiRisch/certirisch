@@ -240,3 +240,18 @@ def eS2 : Expr := (Risch.Build.Expr.mul (Risch.Build.Expr.zpow Risch.Build.Expr.
 #guard tag2 (routeExpr2 ⟨fun _ => none, fun _ => none, fun _ => some (⟨((0 : Lvl 0)), (((1 : Lvl 0) * X ^ 11) / ((1 : Lvl 0) * X ^ 3 + (1 : Lvl 0)))⟩, ⟨((1 : Lvl 0)), (((-1 : Lvl 0) * X ^ 1) / ((3 : Lvl 0))), ((0 : Lvl 0)), .sol ((2/21 : Lvl 0) * X ^ 9 + (-4/35 : Lvl 0) * X ^ 6 + (16/105 : Lvl 0) * X ^ 3 + (-32/105 : Lvl 0))⟩)⟩ ⟨fun _ => none, fun _ => some (⟨((0 : Lvl 0)), (((1 : Lvl 0) * X ^ 11) / ((1 : Lvl 0) * X ^ 3 + (1 : Lvl 0)))⟩, some ⟨((1 : Lvl 0)), (((-1 : Lvl 0) * X ^ 1) / ((3 : Lvl 0))), ((0 : Lvl 0)), .sol ((2/21 : Lvl 0) * X ^ 9 + (-4/35 : Lvl 0) * X ^ 6 + (16/105 : Lvl 0) * X ^ 3 + (-32/105 : Lvl 0))⟩, ⟨0, 0, 0, []⟩), fun _ => none, fun _ => none⟩ eS2) == "base routed"
 
 end Risch.Route.Adr17T1
+
+/-! ### T2: a square `d` gives no offer (ADR 0017 checklist item 2; the review's `d/NegD.lean`)
+
+`QF.fact_not_isSquare` needs `¬ (IsSquare d.num ∧ IsSquare (d.den : ℤ))`, decided by the kernel
+when an offer is written. The premise is false for squares (so `by decide +kernel` cannot build the
+`Fact`, and no `G0KOffer`/`HypKOffer` over them exists) and true for the non-squares the corpora use. -/
+
+namespace Risch.Route.Adr17T2
+
+def nonSquare (d : ℚ) : Bool := decide (¬ (IsSquare d.num ∧ IsSquare (d.den : ℤ)))
+
+#guard !nonSquare 4 && !nonSquare 0 && !nonSquare (9 / 4)
+#guard nonSquare (-1) && nonSquare (2 / 9) && nonSquare (-4) && nonSquare 3 && nonSquare 35
+
+end Risch.Route.Adr17T2

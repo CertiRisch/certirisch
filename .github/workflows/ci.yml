@@ -14,6 +14,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # an outer bound (lead, 2026-11-10): GitHub's default is 360 min; a full run takes well under
+    # this even with the x4 limits (the local gate: 18-60 min)
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 

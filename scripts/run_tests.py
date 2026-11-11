@@ -17,6 +17,11 @@ GITHUB_FACTOR (4): with `--jobs auto` = 1 on its 2 CPUs the budget files timed o
 42536370129, signed off by the lead 2026-11-09). Local limits are unchanged, and limits given with
 `--timed`/`--budget` (the self-test's controls) are never scaled.
 
+A file in neither TIMED nor BUDGET has the default limit DEFAULT_SECS (300 s; lead, 2026-11-10),
+scaled by GITHUB_FACTOR on GitHub (1,200 s), and is reported like a budget overrun when it runs
+over (`FAIL f (timeout)`). `--default-secs` overrides it (for the self-test; not scaled). A TIMED
+entry of `None` still means no limit.
+
 Every file named in TIMED or BUDGET must exist when the whole suite runs (no `--only`): a renamed
 or split file would otherwise silently lose its limit.
 
@@ -103,6 +108,10 @@ RSS_MB = {
 }
 NO_LIMIT = 10 ** 9
 GITHUB_FACTOR = 4
+# The limit for a file in neither TIMED nor BUDGET (lead, 2026-11-10): 3.3x the slowest such file
+# in the gate (SqCorpusNE3, 91 s on 5608786), so a hung file cannot hold the gate lock forever.
+# Scaled by GITHUB_FACTOR on GitHub; a --default-secs given on the command line is not scaled.
+DEFAULT_SECS = 300
 
 
 def limit_factor(env):
@@ -189,6 +198,9 @@ def main():
                     help="treat FILE as timing-sensitive with this limit (for controls)")
     ap.add_argument("--budget", nargs="+", default=[], metavar="FILE=SECS",
                     help="give FILE this limit in the parallel phase (for controls)")
+    ap.add_argument("--default-secs", type=float, default=None, metavar="SECS",
+                    help=f"limit for files in neither TIMED nor BUDGET (default {DEFAULT_SECS} s, "
+                         f"x{GITHUB_FACTOR} on GitHub; a value given here is not scaled)")
     a = ap.parse_args()
     proclimit.gate_lock("run_tests")  # wait for a running gate (CLAUDE.md rule 12)
     if a.jobs == "auto":
@@ -203,6 +215,8 @@ def main():
         print(f"GITHUB_ACTIONS set: TIMED and BUDGET limits x{factor} "
               f"(longest budget {max(BUDGET.values()):g} s, "
               f"longest timed limit {max(v for v in TIMED.values() if v):g} s)")
+    default_secs = a.default_secs if a.default_secs is not None else DEFAULT_SECS * factor
+    print(f"default limit for files in neither TIMED nor BUDGET: {default_secs:g} s")
     for spec in a.timed:
         f, secs = spec.rsplit("=", 1)
         BUDGET.pop(f, None)
@@ -229,7 +243,7 @@ def main():
 
     t0 = time.monotonic()
     with cf.ThreadPoolExecutor(max_workers=a.jobs) as ex:
-        futs = [ex.submit(run_one, f, BUDGET.get(f), a.rss_mb, sys_mb) for f in par]
+        futs = [ex.submit(run_one, f, BUDGET.get(f, default_secs), a.rss_mb, sys_mb) for f in par]
         for fu in cf.as_completed(futs):
             results.append(fu.result())
     t_par = time.monotonic() - t0
