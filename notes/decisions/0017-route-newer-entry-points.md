@@ -1,0 +1,746 @@
+# ADR 0017: routing expressions to the newer radical entry points (G0K, HypB, Sq; HypK later)
+
+**Status: draft v1 (2026-11-10), for the lead's review brief. Not signed off.** Branch
+`adr17-route-more`. Lean draft: Appendix A (`~/scratch/adr17/v1/Draft.lean`, verbatim; compiles,
+statements `sorry`). Tests: Appendix B (all pass). Commands and outputs: Appendix C.
+
+## Summary
+
+ADR 0014's router (`routeExpr`) sends a `rootOverLog`/`expPair` report to G0, G0.Sub or Hyp on
+a problem `toXY` computes from `e`. This ADR adds the newer entry points:
+
+- **ADR 0013's `rischHypB`** (log parts on `y² = P`): the same route and input as Hyp; K4
+  (`hyp_bridge`) applies unchanged. No new bridge.
+- **ADR 0012's `rischG0K`** (conics without a rational point, over `ℚ(√d)`): route `g0`; the
+  input drops `toXY`'s steps (G0K's source has none), and a bridge **N2** transports through the
+  radicand's `log a`, as K4 does.
+- **ADR 0016's `rischSq`** (several square roots): a new trusted computation **`toXYk`** (E1;
+  `toXY` refuses two radicands), its meaning lemma **N1**, and a bridge **N3** with `k` log steps.
+- **ADR 0015's `rischHypK`**: not on main (branch `hypk-build`, S1–S2 done). Its route is HypB's
+  with a field `ℚ(√d)` like G0K's; it is a later stage (T4) with its own amendment.
+
+**Design: extension by fallback.** The new run `routeExpr2 pr pr2 e` runs `routeExpr pr e` and
+acts only where it gives ADR 0008's report back on a routable report. Nothing ADR 0014 signed
+off changes, and every answer it gives is kept (**N4**, conservativity).
+
+## Context
+
+**What the entry points take** (survey of main at `9e52101`, `hypk-build` at `3bbc6da`;
+file:line in Appendix C):
+
+| entry point | input | source | realization | meaning lemmas on main |
+|---|---|---|---|---|
+| `rischHypB` (0013) | `HypInput` (Hyp's) + `HypLogCert` | `XYExpr`, steps unused | `HypRealization` | `rischHypB_sound`, `rischHypB_integralLog_elementary`, `rischHypB_stage2a`, `rischHypB_refused_iff` |
+| `rischG0K` (0012) | `G0KInput (QF d)` + `G0KWitness` | `Source`, **no steps** (`checkSrcK`) | `OrigRealizationK` (`ρ`, `ev`, `agree`) | `rischG0K_sound`, `rischG0K_hasElementaryIntegral`, `rischG0K_refused_iff`, `exists_origRealizationK` (per `σ : K →+* C`) |
+| `rischSq` (0016) | `SqInput` (`P : List`, `src : XYkExpr`, `comps`) + `SqCert` | `XYkExpr` (`y i`, no generators) | `SqRealization` | `rischSq_sound` (both answers, S3 merged), `rischSq_hasElementaryIntegral`, `rischSq_refused_iff`, `exists_sqRealization`, `sq_consistent` |
+| `rischHypK` (0015) | `HypInput` + `HypLogCertK K` | Hyp's | `HypRealizationK` (`evK`, `agree`) | on `hypk-build` only |
+
+**Obstacles found, and how the draft meets them:**
+- `checkSrcK` requires `src.steps = []`, but `toXY` always adds the radicand's `log a` (ADR 0014
+  decision 3). `toG0K` passes `⟨[], p.src.f⟩`, computed from `toXY`'s problem (as `toHyp`
+  ignores the steps), and N2 transports through the one log step.
+- `K = ℚ(√d)` varies per entry: the producer's offer carries `d` and the kernel-checked
+  `Fact (¬ IsSquare d)` (`QF.fact_not_isSquare (by decide +kernel)`), so `LvlK (QF d) 0` is a
+  type. The proof cannot be forged; any `d` is sound (the meaning holds through every
+  realization, for any embedding of `ℚ(√d)` into `C`).
+- `toXY` refuses two radicands (`XY.lean:55`); ADR 0008 reports such expressions `rootOverLog`
+  (routable; checked: `√x·√(x+1)`, `√(x³+1)/√x`). `toXYk` handles them when every radical is a
+  square root and `e` has no other `exp`/`log` (`XYkExpr` has no generators).
+- Sq's radicand order: `toXYk` takes first occurrence; the Sq front end its own order. The
+  producer (T3) computes components in `toXYk`'s order. (The draft's path test writes
+  `√x/√(1 − x)` as `√(1 − x)·√x/(1 − x)` so that the merged corpus test's components apply.)
+
+## Decisions proposed
+
+1. **Extension by fallback** (`routeExpr2`, E6): ADR 0014 unchanged; N4. Alternative (amending
+   `routeExpr`) rejected: it would re-open K5–K8 and their statement checks.
+2. **Order on route `g0`:** G0K, then (for `n = 2`) HypB. Their domains are disjoint in practice
+   (G0K: genus-0 conics; HypB: `deg P ≥ 3`), so the order only decides which producer is asked
+   first. Route `sub` has no new entry point (no `ℚ(√d)` version of G0.Sub): R-exp-1051 and
+   R-exp-1142 (conics in `θ₀` without a rational point) stay reports. Recorded as a follow-up.
+3. **Sq only when `toXY e = none`**, on `toXYk e`.
+4. **HypB is tried with its own producer triple** `(HypStored, Option HypCert, HypLogCert)`;
+   stage 2a re-runs inside `rischHypB` (cheap), so ADR 0014's Hyp answer and HypB's stage 2a
+   agree when the producers agree, and any stage-2a answer is sound either way.
+5. **Meaning (E7–E8)** as ADR 0014's `hypReads`: realizations in `D`-stable subfields `K ⊆ L`
+   (the user's `L` also holds the radicands' logs); `integral`: one exists and every one gives
+   the certificate's identity; `notElementary`: none over `L` with any constants.
+6. **HypK (T4)** waits for `hypk-build` to merge; its constructor, bridge (K4 plus `evK`) and
+   statements come as an amendment then, on the same pattern as G0K's offer.
+
+## Definitions for sign-off (Lean text: Appendix A)
+
+- **E1** `XYkProblem`, `sqRadicands`, `zpowXYk`, `trk`, `toXYk` (trusted: computes the Sq
+  problem from `e`).
+- **E2** `SqStored`, `XYkProblem.toSq`.
+- **E3** `G0KStored`, `XYProblem.toG0K` (steps dropped), `G0KOffer`.
+- **E4** `Producers2` (untrusted).
+- **E5** `Routed2`. **E6** `routeExpr2`.
+- **E7** `g0kReads`, `hypBReads`, `sqReads`. **E8** `Routed2.Holds`. **E9** `Routed2.verdict`.
+
+## Statements for sign-off (Appendix A)
+
+| | statement | reuses |
+|---|---|---|
+| **N1** | `toXYk_sound`: `yᵢ² = Pᵢ(X)`, `yᵢ ≠ 0`, `ℓᵢ′ = logDeriv Pᵢ(X)`, the source's value is `e`'s, both generation inclusions | K1's proof pattern |
+| **N2** | `g0k_bridge`: a realization `OrigRealizationK` in `K = C(X, y)` whose source is `e`'s value | K4's pattern; `exists_origRealizationK`'s `σ` |
+| **N3** | `sq_bridge`: a `SqRealization` in `K = C(X, y₀ … y_{k−1})`, and transport of non-elementarity from `L = K(log P₀ … log P_{k−1})` | K4, iterated |
+| **N4** | `routeExpr2_base`: where `routeExpr` does not give the report back, `routeExpr2 = .base (routeExpr …)` | — |
+| **N5, N5′** | `routeExpr2_sound`, `routeExpr2_integral` under E2E's hypotheses | K5 on `base`; `rischHypB_sound`, `rischG0K_sound`, `rischSq_sound` |
+| **N6** | `routeExpr2_g0k`, `routeExpr2_hypB`, `routeExpr2_sq`: provenance (the problem is `toXY e`'s / `toXYk e`'s, the answer the entry point's run with the producer's offer, after `routeExpr` gave the report; never a refusal) | K6's pattern |
+| **N7** | `routed_model_g0k`, `routed_model_sq`: models of E2E's hypotheses (non-vacuity) | K7's pattern; `exists_origRealizationK`, `exists_sqRealization` |
+| **N8** | `routed2_no_flip` | K8, `sq_consistent`, `checkLog_consistent` |
+
+N7 for HypB is deferred like Hyp's (ADR 0014, lead's answer 3) unless the lead asks for it.
+
+## Rule 9c table (checklist item 1)
+
+| input | of | kind |
+|---|---|---|
+| `e` | `routeExpr2` | the problem |
+| `XYProblem` (`kind`, `n`, `a`, `src`) | G0K, HypB | computed from `e` (`toXY`) |
+| `XYkProblem` (`P`, `src`) | Sq | computed from `e` (`toXYk`) |
+| `⟨[], p.src.f⟩` (G0K's source) | G0K | computed (`toG0K`) |
+| `d`, `Fact (¬ IsSquare d)` | G0K | witness (any `d` sound; the proof kernel-checked) |
+| `G0KStored` (`coord`, `f`) | G0K | stored part, checked against the computed source (`checkSrcK`) |
+| `G0KWitness` | G0K | witness |
+| `HypStored` (`A`, `B`) | HypB | stored part, checked (`checkSrcH`) |
+| `HypCert`, `HypLogCert` | HypB | witnesses |
+| `SqStored` (`comps`) | Sq | stored part, checked (`checkSrcQ`) |
+| `SqCert` | Sq | witness |
+
+No sub-problem is chosen by a producer: each entry point's problem data (`n`, `a`, `P`, the
+source) is computed from `e`.
+
+## Corpus impact (Appendix C: the probes)
+
+- **S6's exp/log corpus: no new answers.** Of the 24 entries with `toXY = none`, `toXYk` (the
+  draft, evaluated in Lean) is `none` on all 24 (each has an `exp`/`log` outside its radicals:
+  `√(x + eˣ)`, `log(√x + √(x + 1))`, …). The two conics on route `sub` (R-exp-1051, R-exp-1142)
+  have no entry point (decision 2). No S6 entry is on HypB's or G0K's class.
+- **The algebraic corpora through ADR 0008's sugar** (`√P` is `exp(½·log P)`), measured with the
+  compiled `expcorpus xy` (`~/scratch/adr17/probe_reach.py`, `probe_sq.py`):
+  - **G0K:** all 122 of its `integral` answers reach route `g0`, `n = 2` (`report rootOverLog`).
+  - **HypB:** all 76 of its answers (74 `integralLog`, 2 `notElementaryLog`) reach route `g0`,
+    `n = 2`.
+  - **Sq:** of its 1,147 answers (552 `integral`, 595 `notElementary`), 1,139 reach
+    `report rootOverLog` with `toXY = none`, and the draft's `toXYk` (in Lean) computes a problem
+    on all 1,139: `k = 2` on 770 (552 `integral`, 218 `notElementary`), `k = 3` on 369 (all
+    `notElementary`). The other 8 hit the probe's 60 s limit in `integrateExpr` (ADR 0008's
+    builder, before routing).
+  - These are reach numbers (the problem the router would hand over); the routed answers need
+    the producers (T1–T3) and are measured there, with the stop triggers below.
+
+## Stages, timeboxes, stop triggers
+
+**T1 — the skeleton and HypB.** E4–E9 (HypB constructors), N4, N5/N5′ and N6 for `base` and
+`hypB`, N8 for HypB; the producer (`route_producers.py`: `hyp_log_producer.py` on `toXY`'s
+problem); the runner mode; HypB's 76 through the router; tests. Size 500–900 Lean lines. Cap 3
+days.
+
+**T2 — G0K.** E3, N2, N5/N6/N7 for `g0k`; the producer (`g0k_frontend.py` on `toXY`'s problem);
+G0K's 122 through the router. Size 600–1,100. Cap 4 days.
+
+**T3 — Sq.** E1–E2, N1, N3, N5/N6/N7 for `sq`; the producer (components in `toXYk`'s order); Sq's
+answers through the router. Size 900–1,600. Cap 6 days; N1 alone 2 days.
+
+**T4 — HypK**, after `hypk-build` merges: an amendment (constructor, bridge with `evK`,
+statements), then the same steps. Cap 2 days after the amendment's sign-off.
+
+**Each stage:** one milestone through `gate_merge.sh`; the routed corpus as `Test/` files under
+the 6,144 MB cap and well under 120 s each; README, lemma map, build log; the statement check
+(`Test/Adr17Statements.lean`, generated as ADR 0014's) with its negative-control script, added
+to `fullsuite.sh` (trust base: for sign-off with the stage).
+
+**Stop and report:**
+- any routed answer that differs from the entry point's own corpus answer (a flip; rule 14);
+- any of ADR 0014's routed answers changing (S6's 56 and Hyp's 483 re-run each stage: N4 made
+  measurable);
+- a bridge needing a hypothesis beyond E2E's, or N2's realization depending on the choice of
+  `σ` in a way the statements do not cover;
+- N1 false as stated, or `toXYk` needing a change;
+- N3's transport needing more than the `k` log steps;
+- a routed run's entry point over 60 s (ADR 0014's narrowed trigger);
+- a stage over its cap.
+Losses (an entry point's corpus answer not reached through the router) are recorded with reasons,
+not stop triggers, unless the lead sets a threshold.
+
+**Estimate:** 2,000–3,600 Lean lines plus about 300 Python; 13 days of caps for T1–T3, T4 after.
+
+## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+
+1. **Rule 9c table:** above. No problem data is supplied by a producer.
+2. **Degenerate settings** (machine-checked in Appendix B unless noted):
+   - `toXYk` on a cube root with a square root, one radicand, an extra `exp`, an extra `log`:
+     `none`; a repeated radicand counts once; `x^{3/2}` is `y₀³`; a rational radicand is
+     computed and left to `checkIndep` (the run).
+   - Degenerate witnesses: G0K's zero witness, HypB's zero log certificate and a wrong stored
+     part, Sq's zero components and an empty certificate: each gives the report back.
+   - Characteristic `p` and the zero derivation: excluded by E2E's hypotheses (`CharZero C`,
+     `X′ = 1`), as in ADR 0014; not re-tested.
+   - Not yet machine-checked: N2 with `d` a square (the offer's `Fact` cannot be built: the
+     kernel rejects `by decide +kernel`; to add as a negative compile test in T2).
+3. **Honest-input controls:** no producers give the report (HypB input); each route's honest
+   producer is answered (HypB `integralLog`, G0K `integral`, Sq `integral`); R-exp-345 stays on
+   ADR 0014's path with every new producer present (N4).
+4. **No unstated signatures:** E1–E9 and N1–N8 are in Appendix A.
+5. **Path coverage:** each new branch of E6 has a path test on a real corpus example
+   (Appendix B): HypB `1/(x·√(x³ + 1))`, G0K `x⁵·√(−4x² − 9)` over `ℚ(i)`, Sq `√x/√(1 − x)`.
+   HypB's `notElementaryLog` and Sq's `notElementary` branches have no path test yet (T1, T3).
+6. **Stand-ins:** the path tests' producers are hand-supplied, copied from the merged corpus
+   tests (`HypCorpusLog1`, `G0KRubiAlg1`, `SqCorpus1`). Re-run with the computed producers in
+   T1–T3 before completeness is claimed.
+7. **Failure-site table** (below), checked by `scripts/check_failure_sites.py` (Appendix C).
+
+### Failure-site table
+
+| failure site | what could go wrong | excluded by |
+|---|---|---|
+| `toXYk` picks radicands | a radicand the producer chose, or a misread exponent | `toXYk_sound`, `routeExpr2_sq` |
+| `toG0K` drops the steps | the dropped `log a` changes the meaning | `g0k_bridge` |
+| G0K's field | a producer-chosen `d` makes the answer depend on the embedding | `g0k_bridge`, `routeExpr2_sound` |
+| HypB on Hyp's route | ADR 0013's realization differs from K4's | `hyp_bridge`, `routeExpr2_sound` |
+| Sq's transport | `k` log steps lose non-elementarity | `sq_bridge` |
+| the fallback | a new route overrides an ADR 0014 answer | `routeExpr2_base` |
+| provenance | an answer about a chosen problem | `routeExpr2_g0k`, `routeExpr2_hypB`, `routeExpr2_sq` |
+| vacuity | the hypotheses have no model | `routed_model_g0k`, `routed_model_sq` |
+| two runs disagree | `integral` and `notElementary` on one `e` | `routed2_no_flip` |
+
+## Questions for the lead
+
+1. **Order and scope** (decision 2): G0K before HypB; route `sub` conics left as reports.
+2. **HypK** (decision 6): as an amendment after `hypk-build` merges, or wait and draft it into
+   this ADR before sign-off?
+3. **N7 for HypB:** defer like Hyp's, or include in T1?
+4. **Losses:** record only, or a threshold (e.g. stop if fewer than 90% of an entry point's
+   corpus answers are reached through the router)?
+5. **`run_tests.py`'s default limit** (separate; proposed in chat): for sign-off.
+
+## Appendix A: the Lean draft v1 (`~/scratch/adr17/v1/Draft.lean`, verbatim)
+
+```lean
+import Risch
+
+/-!
+# ADR 0017 draft v1: routing to the newer entry points (G0K, HypB, Sq; HypK later)
+
+Definitions E1–E9 and statements N1–N9 for sign-off. Statements are `sorry` (the draft compiles);
+nothing here is in `Risch/`. ADR 0014's definitions and statements are reused unchanged: the new
+run `routeExpr2` calls `routeExpr` first and only acts where it gives ADR 0008's report back
+(N4, conservativity).
+-/
+
+namespace Risch.Route
+
+open Risch Risch.Run Risch.Build Risch.G0 Risch.G0K Risch.Hyp Risch.Sqrt
+open scoped Differential
+
+universe u
+
+/-! ## E1: several square roots (`toXYk`) -/
+
+/-- **E1.** The several-square-roots problem computed from `e`: the radicands `Pᵢ` (`yᵢ² = Pᵢ`,
+in order of first occurrence) and the source in `x` and the `yᵢ`. No steps: `e` may contain no
+`exp`/`log` other than the radical nodes. -/
+structure XYkProblem where
+  P : List (Lvl 0)
+  src : XYkExpr
+
+/-- **E1.** The radicands of `e`'s radical nodes `exp(c·log a)` with `c ∉ ℤ`: every such `c` has
+denominator `2` (square roots only), else `none`. In order of first occurrence, without
+repetition (syntactic equality). -/
+def sqRadicands (e : Expr) : Option (List Expr) :=
+  e.subterms.foldl (fun acc s => do
+    let cur ← acc
+    match radNode? s with
+    | some (c, a) =>
+      if c.den = 1 then pure cur
+      else if c.den = 2 then pure (if cur.contains a then cur else cur ++ [a])
+      else none
+    | none => pure cur) (some [])
+
+/-- `v^k` for an integer `k` in `XYkExpr`. -/
+def zpowXYk (v : XYkExpr) (k : ℤ) : XYkExpr :=
+  if 0 ≤ k then .pow v k.toNat else .inv (.pow v (-k).toNat)
+
+/-- **E1.** The source: a radical node `exp(c·log aᵢ)` (with `2c ∈ ℤ`) is `yᵢ^{2c}`; `x`,
+rationals and the field operations are themselves; any other `exp`/`log` gives `none`. -/
+def trk (rads : List Expr) : Expr → Option XYkExpr
+  | .x => some .x
+  | .rat q => some (.rat q)
+  | .add a b => do pure (.add (← trk rads a) (← trk rads b))
+  | .mul a b => do pure (.mul (← trk rads a) (← trk rads b))
+  | .neg a => do pure (.neg (← trk rads a))
+  | .inv a => do pure (.inv (← trk rads a))
+  | .zpow a k => do pure (zpowXYk (← trk rads a) k)
+  | e@(.exp _) =>
+    match radNode? e with
+    | some (c, a) => do
+      let i ← rads.idxOf? a
+      if (2 * c).den = 1 then pure (zpowXYk (.y i) (2 * c).num) else none
+    | none => none
+  | .log _ => none
+
+/-- **E1.** `toXYk`: at least two square-root radicands, each a rational function of `x`, and a
+source with no other `exp`/`log`. -/
+def toXYk (e : Expr) : Option XYkProblem := do
+  let rads ← sqRadicands e
+  if rads.length < 2 then none else
+  let P ← rads.mapM (toLvl0 (some (Lvl.x 0)) (fun _ => none))
+  let src ← trk rads e
+  pure ⟨P, src⟩
+
+/-- **E2.** The stored part for `rischSq` (the components, written by the producer). -/
+structure SqStored where
+  comps : List (Lvl 0)
+
+/-- **E2.** The input: problem data from `toXYk`, the stored components from the producer. -/
+def XYkProblem.toSq (p : XYkProblem) (s : SqStored) : SqInput := ⟨p.P, p.src, s.comps⟩
+
+/-! ## E3: G0K's input (a conic over `ℚ(√d)`) -/
+
+/-- **E3.** G0K's stored part over `K = ℚ(√d)`: the coordinate and the stored integrand. -/
+structure G0KStored (d : ℚ) [Fact (¬ IsSquare d)] where
+  coord : List (LvlK (QF d) 0)
+  f : LvlK (QF d) 0
+
+/-- **E3.** G0K's input from the routed problem: `n`, `a` and the source integrand are `toXY`'s,
+the steps are dropped (G0K's source has none; the radicand's own `log a`, decision 3 of ADR
+0014, is transported by N2, as K4 does for Hyp). -/
+def XYProblem.toG0K (p : XYProblem) {d : ℚ} [Fact (¬ IsSquare d)] (s : G0KStored d) :
+    G0KInput (QF d) :=
+  ⟨p.n, p.a, s.coord, ⟨[], p.src.f⟩, s.f⟩
+
+/-- **E3.** A producer's G0K offer: the field `ℚ(√d)` (with its non-square proof, checked by the
+kernel when the producer is elaborated), the stored part and the witness. -/
+structure G0KOffer where
+  d : ℚ
+  [hd : Fact (¬ IsSquare d)]
+  s : G0KStored d
+  w : G0KWitness (QF d)
+
+attribute [instance] G0KOffer.hd
+
+/-! ## E4: the producers -/
+
+/-- **E4.** The new producers (untrusted). `hypB` gives Hyp's stored part, an optional stage-2a
+certificate and a log certificate (ADR 0013). -/
+structure Producers2 where
+  g0k : XYProblem → Option G0KOffer
+  hypB : XYProblem → Option (HypStored × Option HypCert × HypLogCert)
+  sq : XYkProblem → Option (SqStored × SqCert)
+
+/-! ## E5–E6: the routed answer and the run -/
+
+/-- **E5.** The answer of the extended run: ADR 0014's (`base`), or one of the newer entry
+points on a problem computed from `e` (`hp`). -/
+inductive Routed2 (e : Expr) where
+  | base (r : Routed e)
+  | g0k (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)
+      (r : G0KResult (p.toG0K o.s))
+  | hypB (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (hn : p.n = 2)
+      (s : HypStored) (r : HypBResult (p.toHyp s))
+  | sq (p : XYkProblem) (hp : toXYk e = some p) (s : SqStored) (r : SqResult (p.toSq s))
+
+/-- **E6. The run.** `routeExpr` first. Only where it gives ADR 0008's report back on a routable
+report: on route `g0`, G0K, then (for `n = 2`) HypB; with `toXY e = none`, Sq on `toXYk e`. A
+refusal of the newer entry point gives the report back. -/
+def routeExpr2 (pr : Producers) (pr2 : Producers2) (e : Expr) : Routed2 e :=
+  match routeExpr pr e with
+  | .direct r =>
+    if routable r then
+      match hp : toXY e with
+      | some p =>
+        match hk : p.kind with
+        | .g0 =>
+          let viaHypB : Routed2 e :=
+            if hn : p.n = 2 then
+              match pr2.hypB p with
+              | some (s, ca, cl) =>
+                match rischHypB (fun _ => ca) (fun _ => some cl) (p.toHyp s) with
+                | .refused _ _ => .base (.direct r)
+                | h => .hypB p hp hk hn s h
+              | none => .base (.direct r)
+            else .base (.direct r)
+          match pr2.g0k p with
+          | some o =>
+            match rischG0K (fun _ => some o.w) (p.toG0K o.s) with
+            | .refused _ => viaHypB
+            | a => .g0k p hp hk o a
+          | none => viaHypB
+        | .sub _ => .base (.direct r)
+      | none =>
+        match hq : toXYk e with
+        | some q =>
+          match pr2.sq q with
+          | some (s, c) =>
+            match rischSq (fun _ => some c) (q.toSq s) with
+            | .refused _ => .base (.direct r)
+            | a => .sq q hq s a
+          | none => .base (.direct r)
+        | none => .base (.direct r)
+    else .base (.direct r)
+  | r => .base r
+
+/-! ## E7–E8: what a routed answer means -/
+
+variable {L : Type u} [Field L] [Differential L]
+
+/-- **E7.** A G0K answer read in `L`: realizations live in `D`-stable subfields `K ⊆ L` (the
+user's `L` also holds the radicand's `log a`), as ADR 0014's `hypReads`. -/
+def g0kReads (C : Type u) [Field C] [Algebra C L] (o : G0KOffer) (inp : G0KInput (QF o.d))
+    (r : G0KResult inp) (v : L) : Prop :=
+  (∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : OrigRealizationK inp C K, ((R.srcVal inp.src.f : K) : L) = v) ∧
+  ∀ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+    letI : Differential K := restrictDifferential K hK
+    ∀ R : OrigRealizationK inp C K, ((R.srcVal inp.src.f : K) : L) = v → r.Holds R
+
+/-- **E7.** A HypB answer read in `L` (ADR 0014's `hypReads`, for `HypBResult`). -/
+def hypBReads (C : Type u) [Field C] [Algebra C L] (inp : HypInput) (r : HypBResult inp)
+    (v : L) : Prop :=
+  (∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : HypRealization inp C K, ((R.srcVal : K) : L) = v) ∧
+  ∀ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+    letI : Differential K := restrictDifferential K hK
+    ∀ R : HypRealization inp C K, ((R.srcVal : K) : L) = v → r.Holds R
+
+/-- **E7.** A Sq answer read in `L`. -/
+def sqReads (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L] (inp : SqInput)
+    (r : SqResult inp) (v : L) : Prop :=
+  (∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : SqRealization inp C K, ((R.srcVal : K) : L) = v) ∧
+  ∀ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+    letI : Differential K := restrictDifferential K hK
+    ∀ R : SqRealization inp C K, ((R.srcVal : K) : L) = v → r.Holds R
+
+/-- **E8.** What a routed answer means in `S` at `X`, about `e.eval S X`: ADR 0014's `Holds` on
+`base`; an `integral`-kind answer of a newer entry point holds through every realization (in a
+subfield) whose source is `e`'s value, and one exists; a `notElementary`-kind answer means `e`'s
+value has no elementary integral over `L`, with any constants. Refusals are never returned
+(N6); their case claims nothing. -/
+def Routed2.Holds {e : Expr} (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
+    (S : ExpLog L) (X : L) : Routed2 e → Prop
+  | .base r => r.Holds C S X
+  | .g0k p _ _ o r =>
+    match r with
+    | .integral .. => g0kReads C o (p.toG0K o.s) r (e.eval S X)
+    | .refused _ => True
+  | .hypB p _ _ _ s r =>
+    match r with
+    | .stage2a (.integral ..) | .integralLog .. => hypBReads C (p.toHyp s) r (e.eval S X)
+    | .stage2a (.notElementary ..) | .notElementaryLog .. =>
+        ¬ HasElementaryIntegralAnyConstants L (e.eval S X)
+    | _ => True
+  | .sq p _ s r =>
+    match r with
+    | .integral .. => sqReads C (p.toSq s) r (e.eval S X)
+    | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L (e.eval S X)
+    | .refused _ => True
+
+/-- **E9.** The verdict, for the no-flip statement. -/
+def Routed2.verdict {e : Expr} : Routed2 e → Option Bool
+  | .base r => r.verdict
+  | .g0k _ _ _ _ (.integral ..) => some true
+  | .hypB _ _ _ _ _ (.stage2a (.integral ..)) | .hypB _ _ _ _ _ (.integralLog ..) => some true
+  | .hypB _ _ _ _ _ (.stage2a (.notElementary ..)) | .hypB _ _ _ _ _ (.notElementaryLog ..) =>
+      some false
+  | .sq _ _ _ (.integral ..) => some true
+  | .sq _ _ _ (.notElementary ..) => some false
+  | _ => none
+
+/-! ## Statements N1–N9 (for sign-off) -/
+
+variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
+
+/-- **N1 (the meaning lemma of `toXYk`; K1's analogue).** In every exp/log structure in which `e`
+is defined there are square roots `yᵢ` and log values `ℓᵢ` with: `yᵢ² = Pᵢ(X)`, `yᵢ ≠ 0`,
+`ℓᵢ′ = logDeriv Pᵢ(X)`; the source's value is `e`'s; every subterm's value lies in the field
+generated by `X`, the `yᵢ` and the `ℓᵢ`; and the `yᵢ`, `ℓᵢ` lie in the field generated by `X`
+and the subterms' values. -/
+theorem toXYk_sound [CharZero L] (e : Expr) (p : XYkProblem) (hp : toXYk e = some p)
+    (S : ExpLog L) (X : L) (hdef : e.Defined S X) :
+    ∃ (y ℓ : ℕ → L),
+      (∀ i < p.P.length, ∀ ev : Lvl 0 →+* L, ev (Lvl.x 0) = X → y i ^ 2 = ev (p.P.getD i 1)) ∧
+      (∀ i < p.P.length, y i ≠ 0) ∧
+      (∀ i < p.P.length, ∀ ev : Lvl 0 →+* L, ev (Lvl.x 0) = X →
+        ev (p.P.getD i 1) ≠ 0 ∧ (ℓ i)′ = Differential.logDeriv (ev (p.P.getD i 1))) ∧
+      p.src.eval X y = e.eval S X ∧
+      (∀ s ∈ e.subterms, s.eval S X ∈
+        Subfield.closure (insert X (y '' Set.Iio p.P.length ∪ ℓ '' Set.Iio p.P.length))) ∧
+      (y '' Set.Iio p.P.length ∪ ℓ '' Set.Iio p.P.length ⊆
+        Subfield.closure (insert X {z | ∃ s ∈ e.subterms, z = s.eval S X})) := by
+  sorry
+
+/-- **N2 (the G0K bridge; K4's pattern).** With G0K's source check on the routed input, E2E's
+hypotheses give a `D`-stable `K = C(x, y) ⊆ L`, a realization of the G0K input in `K` (for an
+embedding of `ℚ(√d)` into `C`) whose source integrand is `e`'s value. -/
+theorem g0k_bridge {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
+    (o : G0KOffer) (hsrc : checkSrcK (p.toG0K o.s) o.w = true)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) :
+    ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : OrigRealizationK (p.toG0K o.s) C K,
+        ((R.srcVal (p.toG0K o.s).src.f : K) : L) = e.eval S X := by
+  sorry
+
+/-- **N3 (the Sq bridge).** With Sq's source check, E2E's hypotheses give a `D`-stable
+`K = C(x, y₀, …, y_{k−1}) ⊆ L`, a realization in `K` whose source is `e`'s value, and the
+transport of non-elementarity from `K` to `L` (`L = K(log P₀, …, log P_{k−1})`, `k` log steps
+over `K`). -/
+theorem sq_bridge {e : Expr} {p : XYkProblem} (hp : toXYk e = some p) (s : SqStored)
+    (hsrc : checkSrcQ (p.toSq s) = true)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) :
+    ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : SqRealization (p.toSq s) C K, ((R.srcVal : K) : L) = e.eval S X ∧
+        (HasElementaryIntegralAnyConstants L (e.eval S X) →
+          HasElementaryIntegralAnyConstants K R.srcVal) := by
+  sorry
+
+/-- **N4 (conservativity).** Wherever ADR 0014's run does not give ADR 0008's report back, the
+extended run is ADR 0014's, unchanged. -/
+theorem routeExpr2_base (pr : Producers) (pr2 : Producers2) (e : Expr)
+    (h : ∀ r : ExprResult e, routeExpr pr e ≠ .direct r) :
+    routeExpr2 pr pr2 e = .base (routeExpr pr e) := by
+  sorry
+
+/-- **N5 (soundness).** Under ADR 0008's E2E hypotheses, the extended run's answer holds. -/
+theorem routeExpr2_sound (pr : Producers) (pr2 : Producers2) (e : Expr)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) : (routeExpr2 pr pr2 e).Holds C S X := by
+  sorry
+
+/-- **N5′ (a routed integral has an elementary integral).** The corollary of N5 on every
+`integral`-kind answer, over `L` with constants `C`. -/
+theorem routeExpr2_integral (pr : Producers) (pr2 : Producers2) (e : Expr)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) (h : (routeExpr2 pr pr2 e).verdict = some true) :
+    HasElementaryIntegralAnyConstants L (e.eval S X) := by
+  sorry
+
+/-- **N6 (provenance, rule 9c).** A G0K answer is `rischG0K` on `toXY e`'s problem with the
+producer's offer for that problem, after ADR 0014's run gave the report back; it is not a
+refusal. -/
+theorem routeExpr2_g0k (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYProblem)
+    (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer) (r : G0KResult (p.toG0K o.s))
+    (h : routeExpr2 pr pr2 e = .g0k p hp hk o r) :
+    (∃ r₀, routeExpr pr e = .direct r₀ ∧ routable r₀ = true) ∧ pr2.g0k p = some o ∧
+      r = rischG0K (fun _ => some o.w) (p.toG0K o.s) ∧ ∀ why, r ≠ .refused why := by
+  sorry
+
+/-- **N6 (provenance, HypB).** -/
+theorem routeExpr2_hypB (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYProblem)
+    (hp : toXY e = some p) (hk : p.kind = .g0) (hn : p.n = 2) (s : HypStored)
+    (r : HypBResult (p.toHyp s)) (h : routeExpr2 pr pr2 e = .hypB p hp hk hn s r) :
+    (∃ r₀, routeExpr pr e = .direct r₀ ∧ routable r₀ = true) ∧
+      (∃ ca cl, pr2.hypB p = some (s, ca, cl) ∧
+        r = rischHypB (fun _ => ca) (fun _ => some cl) (p.toHyp s)) ∧
+      ∀ w wl, r ≠ .refused w wl := by
+  sorry
+
+/-- **N6 (provenance, Sq).** -/
+theorem routeExpr2_sq (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYkProblem)
+    (hp : toXYk e = some p) (s : SqStored) (r : SqResult (p.toSq s))
+    (h : routeExpr2 pr pr2 e = .sq p hp s r) :
+    (∃ r₀, routeExpr pr e = .direct r₀ ∧ routable r₀ = true) ∧ toXY e = none ∧
+      (∃ c, pr2.sq p = some (s, c) ∧ r = rischSq (fun _ => some c) (p.toSq s)) ∧
+      ∀ why, r ≠ .refused why := by
+  sorry
+
+/-- **N7 (models, G0K; non-vacuity).** For a checked G0K input built from a computed problem,
+there is a model of E2E's hypotheses in which `e` is defined (constants `AlgebraicClosure ℚ`). -/
+theorem routed_model_g0k {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
+    (o : G0KOffer) (hc : checkParamK (p.toG0K o.s) o.w = true)
+    (hs : checkSrcK (p.toG0K o.s) o.w = true) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L)
+      (S : ExpLog L) (X : L), X′ = 1 ∧
+      (∀ c : AlgebraicClosure ℚ, (algebraMap (AlgebraicClosure ℚ) L c)′ = 0) ∧
+      (∀ y : L, y′ = 0 → y ∈ (algebraMap (AlgebraicClosure ℚ) L).range) ∧
+      IntermediateField.adjoin (AlgebraicClosure ℚ)
+        (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤ ∧ e.Defined S X := by
+  sorry
+
+/-- **N7 (models, Sq).** -/
+theorem routed_model_sq {e : Expr} {p : XYkProblem} (hp : toXYk e = some p) (s : SqStored)
+    {c : SqCert} (hi : checkIndep p.P c.indep = true) (hs : checkSrcQ (p.toSq s) = true) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L)
+      (S : ExpLog L) (X : L), X′ = 1 ∧
+      (∀ c : AlgebraicClosure ℚ, (algebraMap (AlgebraicClosure ℚ) L c)′ = 0) ∧
+      (∀ y : L, y′ = 0 → y ∈ (algebraMap (AlgebraicClosure ℚ) L).range) ∧
+      IntermediateField.adjoin (AlgebraicClosure ℚ)
+        (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤ ∧ e.Defined S X := by
+  sorry
+
+/-- **N8 (no flip).** Two extended runs (any producers) on the same `e`, where `e` has a model
+of E2E's hypotheses, never answer `integral` and `notElementary`. -/
+theorem routed2_no_flip {e : Expr}
+    (hmod : ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L)
+      (S : ExpLog L) (X : L), X′ = 1 ∧
+      (∀ c : AlgebraicClosure ℚ, (algebraMap (AlgebraicClosure ℚ) L c)′ = 0) ∧
+      (∀ y : L, y′ = 0 → y ∈ (algebraMap (AlgebraicClosure ℚ) L).range) ∧
+      IntermediateField.adjoin (AlgebraicClosure ℚ)
+        (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤ ∧ e.Defined S X)
+    (pr pr' : Producers) (pr2 pr2' : Producers2) :
+    ¬ ((routeExpr2 pr pr2 e).verdict = some true ∧ (routeExpr2 pr' pr2' e).verdict = some false) := by
+  sorry
+
+end Risch.Route
+```
+
+## Appendix B: the tests v1 (`~/scratch/adr17/v1/Tests.lean`, verbatim; generated by `make_tests.py`)
+
+```lean
+
+
+namespace Risch.Route.Adr17GK
+open Risch Risch.G0 Risch.G0K CompPoly
+abbrev tt {K : Type} [Field K] [DecidableEq K] [CharZero K] : LvlK K 0 := LvlK.x 0
+abbrev cc {K : Type} [Field K] [DecidableEq K] [CharZero K] (q : K) : LvlK K 0 := LvlK.const q
+instance : Fact (¬ IsSquare (-1 : ℚ)) := QF.fact_not_isSquare (by decide +kernel)
+def sGK : Risch.Route.G0KStored (-1) := ⟨[(cc (⟨(0 : ℚ), (-2 : ℚ)⟩ : QF (-1)) * tt), (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (-1)))], ((cc (⟨(0 : ℚ), (1/2048 : ℚ)⟩ : QF (-1)) * tt ^ 12 + cc (⟨(0 : ℚ), (9/512 : ℚ)⟩ : QF (-1)) * tt ^ 10 + cc (⟨(0 : ℚ), (405/2048 : ℚ)⟩ : QF (-1)) * tt ^ 8 + cc (⟨(0 : ℚ), (-32805/2048 : ℚ)⟩ : QF (-1)) * tt ^ 4 + cc (⟨(0 : ℚ), (-59049/512 : ℚ)⟩ : QF (-1)) * tt ^ 2 + cc (⟨(0 : ℚ), (-531441/2048 : ℚ)⟩ : QF (-1))) / (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 6))⟩
+def wGK : G0KWitness (QF (-1)) :=
+  { X := ((cc (⟨(0 : ℚ), (1/4 : ℚ)⟩ : QF (-1)) * tt ^ 2 + cc (⟨(0 : ℚ), (9/4 : ℚ)⟩ : QF (-1))) / (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt)),
+    Y := ((cc (⟨(1/2 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 2 + cc (⟨(-9/2 : ℚ), (0 : ℚ)⟩ : QF (-1))) / (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt)),
+    integral := some { v := (show Frac (QF (-1)) from ((cc (⟨(-1/57344 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 14 + cc (⟨(-27/40960 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 12 + cc (⟨(-27/8192 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 10 + cc (⟨(3645/8192 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 8 + cc (⟨(-32805/8192 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 6 + cc (⟨(19683/8192 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 4 + cc (⟨(1594323/40960 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 2 + cc (⟨(4782969/57344 : ℚ), (0 : ℚ)⟩ : QF (-1))) / (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 7))).1,
+                       logs := [] } }
+end Risch.Route.Adr17GK
+/-! ## Appendix B: path tests (generated by make_tests.py; certificates from the merged corpus tests) -/
+
+namespace Risch.Route.Adr17Tests
+open Risch Risch.Run Risch.Build Risch.G0 Risch.G0K Risch.Hyp Risch.Sqrt Risch.Route CompPoly
+abbrev tt {K : Type} [Field K] [DecidableEq K] [CharZero K] : LvlK K 0 := LvlK.x 0
+abbrev cc {K : Type} [Field K] [DecidableEq K] [CharZero K] (q : K) : LvlK K 0 := LvlK.const q
+abbrev xq : Lvl 0 := Lvl.x 0
+instance : Fact (¬ IsSquare (-1 : ℚ)) := QF.fact_not_isSquare (by decide +kernel)
+
+def v1c (g : Lvl 0) : CompCert :=
+  match risch Tower.base g with
+  | .integral ic _ => .rat ic.v ic.logs ic.roots
+  | _ => .zero
+def g0c (inp : SqInput) (n : ℕ) (Xp Yp : Lvl 0) (coord : List (Lvl 0)) : CompCert :=
+  match v1c (subst Xp (mqGet inp.comps n) * Yp * D0 Xp) with
+  | .rat v logs roots => .g0 Xp Yp coord v logs roots
+  | _ => .zero
+
+def tag2 {e : Expr} : Routed2 e → String
+  | .base (.direct (.report ..)) => "base report"
+  | .base (.direct _) => "base direct"
+  | .base _ => "base routed"
+  | .g0k _ _ _ _ (.integral ..) => "g0k integral"
+  | .g0k _ _ _ _ (.refused _) => "g0k refused"
+  | .hypB _ _ _ _ _ (.stage2a (.integral ..)) => "hypB stage2a integral"
+  | .hypB _ _ _ _ _ (.stage2a (.notElementary ..)) => "hypB stage2a notElementary"
+  | .hypB _ _ _ _ _ (.integralLog ..) => "hypB integralLog"
+  | .hypB _ _ _ _ _ (.notElementaryLog ..) => "hypB notElementaryLog"
+  | .hypB _ _ _ _ _ _ => "hypB other"
+  | .sq _ _ _ (.integral ..) => "sq integral"
+  | .sq _ _ _ (.notElementary ..) => "sq notElementary"
+  | .sq _ _ _ (.refused _) => "sq refused"
+
+def none₃ : Producers := ⟨fun _ => none, fun _ => none, fun _ => none⟩
+def none₂ : Producers2 := ⟨fun _ => none, fun _ => none, fun _ => none⟩
+
+/-! G0K: `x⁵·√(−4x² − 9)` (no rational point; `ℚ(i)`). -/
+def eGK : Expr := (Risch.Build.Expr.mul (Risch.Build.Expr.zpow Risch.Build.Expr.x (5 : ℤ)) (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log (Risch.Build.Expr.add (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((-4 : ℚ) / 1)) (Risch.Build.Expr.zpow Risch.Build.Expr.x (2 : ℤ))) (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((-1 : ℚ) / 1)) (Risch.Build.Expr.rat ((9 : ℚ) / 1))))))))
+def oGK : G0KOffer := { d := -1, s := Adr17GK.sGK, w := Adr17GK.wGK }
+#guard (toXY eGK).map (fun p => p.a) == some ((((-4 : ℚ) : Lvl 0) * xq ^ 2 + ((-9 : ℚ) : Lvl 0)))
+#guard tag2 (routeExpr2 none₃ ⟨fun _ => some oGK, fun _ => none, fun _ => none⟩ eGK) == "g0k integral"
+
+local notation "X" => Lvl.x 0
+
+/-! HypB: `1/(x·√(x³ + 1))` (Hyp's stage 2a refuses: a nonzero finite residue; ADR 0013's log part). -/
+def eHB : Expr := (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 1)) (Risch.Build.Expr.zpow (Risch.Build.Expr.mul Risch.Build.Expr.x (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log (Risch.Build.Expr.add (Risch.Build.Expr.zpow Risch.Build.Expr.x (3 : ℤ)) (Risch.Build.Expr.rat ((1 : ℚ) / 1))))))) (-1 : ℤ)))
+def sHB : HypStored := ⟨((0 : Lvl 0)), (((1 : Lvl 0)) / ((1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 1))⟩
+def lHB : HypLogCert := ⟨((1 : Lvl 0)), (((-1 : Lvl 0) * X ^ 1) / ((3 : Lvl 0))), ((0 : Lvl 0)), [⟨(1/3 : ℚ), ((-1 : Lvl 0)), ((1 : Lvl 0))⟩]⟩
+#guard (toXY eHB).map (fun p => p.a) == some (((1 : Lvl 0) * X ^ 3 + (1 : Lvl 0)))
+#guard tag2 (routeExpr2 none₃ none₂ eHB) == "base report"
+#guard tag2 (routeExpr2 none₃ ⟨fun _ => none, fun _ => some (sHB, none, lHB), fun _ => none⟩ eHB) == "hypB integralLog"
+
+/-! Sq: `√x/√(1 − x)` (two radicands: `toXY = none`). -/
+-- `√x/√(1 − x)` written `√(1 − x)·√x/(1 − x)`, so that `toXYk`'s order (first occurrence) is the
+-- front end's (`[1 − x, x]`) and the merged corpus test's components apply unchanged
+def eSQ : Expr := (Risch.Build.Expr.mul (Risch.Build.Expr.mul (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log (Risch.Build.Expr.add (Risch.Build.Expr.rat ((1 : ℚ) / 1)) (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((-1 : ℚ) / 1)) Risch.Build.Expr.x))))) (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log Risch.Build.Expr.x)))) (Risch.Build.Expr.zpow (Risch.Build.Expr.add (Risch.Build.Expr.rat ((1 : ℚ) / 1)) (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((-1 : ℚ) / 1)) Risch.Build.Expr.x)) (-1 : ℤ)))
+def sqIn : SqInput := ⟨[((-1 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), ((1 : Lvl 0) * X ^ 1)], (.mul (.mul (.y 0) (.y 1)) (.inv (.add (.rat (1 : ℚ)) (.mul (.rat (-1 : ℚ)) .x)))), [((0 : Lvl 0)), ((0 : Lvl 0)), ((0 : Lvl 0)), (((-1 : Lvl 0)) / ((1 : Lvl 0) * X ^ 1 + (-1 : Lvl 0)))]⟩
+def cSQ : SqCert := ⟨⟨[(((0 : Lvl 0)), ((-1 : Lvl 0))), (((0 : Lvl 0)), ((1 : Lvl 0)))], [(((1 : Lvl 0)), ((1 : Lvl 0)))]⟩, [.zero, .zero, .zero, (g0c sqIn 3 (((1 : Lvl 0)) / ((1 : Lvl 0) * X ^ 2 + (1 : Lvl 0))) (((1 : Lvl 0) * X ^ 1) / ((1 : Lvl 0) * X ^ 2 + (1 : Lvl 0))) [((0 : Lvl 0)), (((1 : Lvl 0)) / ((1 : Lvl 0) * X ^ 1))])], none⟩
+#guard toXY eSQ |>.isNone
+#guard (toXYk eSQ).map (fun p => p.P) == some [1 - xq, xq]
+#guard (toXYk eSQ).map (fun p => p.P) == some [((-1 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), ((1 : Lvl 0) * X ^ 1)]
+#guard tag2 (routeExpr2 none₃ ⟨fun _ => none, fun _ => none, fun _ => some (⟨[((0 : Lvl 0)), ((0 : Lvl 0)), ((0 : Lvl 0)), (((-1 : Lvl 0)) / ((1 : Lvl 0) * X ^ 1 + (-1 : Lvl 0)))]⟩, cSQ)⟩ eSQ) == "sq integral"
+
+/-! ### Degenerate settings (checklist item 2): `toXYk` -/
+
+-- a cube root with a square root: not Sq's class
+#guard toXYk ((Risch.Build.Expr.mul (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 3)) (Risch.Build.Expr.log Risch.Build.Expr.x))) (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log (Risch.Build.Expr.add Risch.Build.Expr.x (Risch.Build.Expr.rat ((1 : ℚ) / 1)))))))) |>.isNone
+-- one radicand: `toXY`'s (G0/Hyp), not `toXYk`'s
+#guard toXYk ((Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log Risch.Build.Expr.x)))) |>.isNone
+-- another `exp` or `log`: XYkExpr has no generators
+#guard toXYk ((Risch.Build.Expr.mul (Risch.Build.Expr.mul (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log Risch.Build.Expr.x))) (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log (Risch.Build.Expr.add Risch.Build.Expr.x (Risch.Build.Expr.rat ((1 : ℚ) / 1))))))) (Risch.Build.Expr.exp Risch.Build.Expr.x))) |>.isNone
+#guard toXYk ((Risch.Build.Expr.mul (Risch.Build.Expr.mul (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log Risch.Build.Expr.x))) (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log (Risch.Build.Expr.add Risch.Build.Expr.x (Risch.Build.Expr.rat ((1 : ℚ) / 1))))))) (Risch.Build.Expr.log Risch.Build.Expr.x))) |>.isNone
+-- a repeated radicand counts once; `x^{3/2}` is `y₀³`
+#guard (toXYk ((Risch.Build.Expr.mul (Risch.Build.Expr.mul (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log Risch.Build.Expr.x))) (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log Risch.Build.Expr.x)))) (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log (Risch.Build.Expr.add Risch.Build.Expr.x (Risch.Build.Expr.rat ((1 : ℚ) / 1))))))))).map (fun p => p.P.length) == some 2
+#guard (toXYk ((Risch.Build.Expr.mul (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((3 : ℚ) / 2)) (Risch.Build.Expr.log Risch.Build.Expr.x))) (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log (Risch.Build.Expr.add Risch.Build.Expr.x (Risch.Build.Expr.rat ((1 : ℚ) / 1))))))))).map (fun p => p.P) == some [xq, xq + 1]
+-- a rational (non-polynomial) radicand is computed; `checkIndep` (the run) then refuses it
+#guard (toXYk ((Risch.Build.Expr.mul (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 1)) (Risch.Build.Expr.zpow Risch.Build.Expr.x (-1 : ℤ)))))) (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log (Risch.Build.Expr.add Risch.Build.Expr.x (Risch.Build.Expr.rat ((1 : ℚ) / 1))))))))).map (fun p => p.P) == some [xq⁻¹, xq + 1]
+
+/-! ### Forgeries and degenerate witnesses (checklist items 2–3): each gives the report back -/
+
+-- G0K: the right stored part offered over the wrong field (`ℚ(√3)`'s data is not available, so
+-- the zero witness): refused, then no HypB producer: the report
+def oGK0 : G0KOffer := { d := -1, s := Adr17GK.sGK, w := ⟨0, 0, none⟩ }
+#guard tag2 (routeExpr2 none₃ ⟨fun _ => some oGK0, fun _ => none, fun _ => none⟩ eGK) == "base report"
+-- HypB: a zero log certificate
+#guard tag2 (routeExpr2 none₃ ⟨fun _ => none, fun _ => some (sHB, none, ⟨0, 0, 0, []⟩), fun _ => none⟩ eHB) == "base report"
+-- HypB: another entry's stored part (Hyp's source check fails)
+#guard tag2 (routeExpr2 none₃ ⟨fun _ => none, fun _ => some (⟨0, 1⟩, none, lHB), fun _ => none⟩ eHB) == "base report"
+-- Sq: zero components (the source check fails), and an empty certificate
+#guard tag2 (routeExpr2 none₃ ⟨fun _ => none, fun _ => none, fun _ => some (⟨[0, 0, 0, 0]⟩, cSQ)⟩ eSQ) == "base report"
+#guard tag2 (routeExpr2 none₃ ⟨fun _ => none, fun _ => none, fun _ => some (⟨[((0 : Lvl 0)), ((0 : Lvl 0)), ((0 : Lvl 0)), (((-1 : Lvl 0)) / ((1 : Lvl 0) * X ^ 1 + (-1 : Lvl 0)))]⟩, ⟨⟨[], []⟩, [], none⟩)⟩ eSQ) == "base report"
+-- a producer for one route is not asked on another: the G0K and HypB producers on the Sq input
+#guard tag2 (routeExpr2 none₃ ⟨fun _ => some oGK, fun _ => some (sHB, none, lHB), fun _ => none⟩ eSQ) == "base report"
+
+/-! Conservativity (N4): R-exp-345 is answered by ADR 0014's run; the new producers are never asked. -/
+def e345 : Expr := (Risch.Build.Expr.exp (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((1 : ℚ) / 2)) (Risch.Build.Expr.log (Risch.Build.Expr.add (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((3 : ℚ) / 1)) Risch.Build.Expr.x) (Risch.Build.Expr.rat ((5 : ℚ) / 1)))))))
+#guard tag2 (routeExpr2 none₃ ⟨fun _ => some oGK, fun _ => some (sHB, none, lHB), fun _ => some (⟨[]⟩, cSQ)⟩ e345) == "base report"
+
+end Risch.Route.Adr17Tests
+```
+
+## Appendix C: commands and outputs (draft v1)
+
+All on main at `9e52101` (built in `~/scratch/wt-r3`, detached at that commit).
+
+- `lake env lean ~/scratch/adr17/v1/Draft.lean`: 12 `declaration uses 'sorry'` warnings (the
+  statements), no errors.
+- Draft + Tests (`All.lean`, `make_tests.py`): no errors; 8.8 s, 3.5 GB peak (`/usr/bin/time`).
+- Negative controls on the tests, each expectation flipped in a copy: `eHB … "hypB integralLog"`,
+  `eGK … "g0k integral"`, `eSQ … "sq integral"`, `e345 … "base report"`: all four copies fail
+  (`did not evaluate to true`).
+- `#synth DecidablePred (IsSquare : ℤ → Prop)`: `Int.instDecidablePredIsSquare`; `QF` is
+  `Risch.QF (d : ℚ)` (`Risch/Const/Quadratic.lean:30`), `QF.fact_not_isSquare` (:36).
+- ADR 0008 on two square roots (`expcorpus xy`): `x/(√x·√(x+1))`, `√(x³+1)/√x`,
+  `1/(√(x+1)·√(x+2))`: `report rootOverLog`, routable, `toXY = none`; `1/√(−x²−1)` and
+  `1/(x·√(x³+1))`: route `g0`, `n = 2`.
+- S6's 24 `toXY = none` entries: the draft's `toXYk` gives `none` on all 24 (`S6k.lean`).
+- `probe_reach.py`: G0K 122 of 122 and HypB 76 of 76 reach route `g0`, `n = 2`.
+- `probe_sq.py` + `SqK*.lean`: Sq 1,139 of 1,147 reach `toXY = none`; `toXYk` some on all 1,139
+  (`k = 2`: 770, `k = 3`: 369); 8 timed out at 60 s in `integrateExpr`.
+- Survey of the entry points (sub-agent, read-only; spot-checked: `checkSrcK`'s `steps.isEmpty`
+  at `Risch/G0K/Defs.lean:89`, `toXY`'s second-radicand `none` at `Risch/Route/XY.lean:55`,
+  `hypk-build` 6 commits ahead of main at `3bbc6da`).
+- `python3 scripts/check_failure_sites.py notes/decisions/0017-route-newer-entry-points.md
+  --section "Failure-site table" --draft ~/scratch/adr17/v1/Draft.lean`: `ok` on all 9 rows,
+  "failure-site check passed (9 rows …)", exit 0.
