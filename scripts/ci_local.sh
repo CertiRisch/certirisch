@@ -38,6 +38,8 @@
 #                  to main), or when this is `always` (before every release tag). Otherwise its row
 #                  says `skipped (no relevant change; ...)` with the paths checked. A record with no
 #                  routecheck row, or one that disagrees with the decision, is an ERROR.
+#   (Host phase, lead 2026-11-11: before the container, the self-tests that need git history,
+#    HOST_TESTS, run in a --shared clone of the commit; a failure skips the container.)
 #   CI_LOCAL_RECORD_DIR  where records go (default notes/ci-runs of this checkout; the self-test
 #                  scripts/test_ci_local.sh points it at a scratch directory).
 set -u
@@ -120,6 +122,40 @@ git init -q "$RUN/src" && git -C "$RUN/src" fetch -q --depth 1 --no-tags \
 [ "$(git -C "$RUN/src" rev-parse HEAD)" = "$SHA" ] || die "clone is not at $SHA"
 cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this checkout, not the commit's
 
+# host phase (lead, 2026-11-11): the self-tests that need git history, which the depth-1 clone in
+# the container lacks, run here in a --shared clone of the commit (full history, the commit's own
+# scripts; this repository is not touched), each under HOST_SECS. Rows H1, H2, ... in the record;
+# a failure skips the container and makes the record FAILED; a wrong number of rows is an ERROR.
+HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh"
+HOST_SECS=600
+HOSTTSV="$OUT/host_selftests.tsv"
+mkdir -p "$OUT/host_selftests"
+printf 'n\tname\tstatus\trc\tsecs\n' >"$HOSTTSV"
+host_ok=yes
+git clone -q --shared --no-checkout "$REPO" "$RUN/host" \
+  && git -C "$RUN/host" -c advice.detachedHead=false checkout -q --detach "$SHA" \
+  || die "cannot make the host clone of $SHA in $RUN/host"
+h=0
+for t in $HOST_TESTS; do
+  h=$((h + 1))
+  hlog="$OUT/host_selftests/$(basename "$t").log"
+  if [ "$host_ok" = no ]; then
+    printf 'H%d\tHost self-test: %s\tskipped\t\t0.0\n' "$h" "$t" >>"$HOSTTSV"; continue
+  fi
+  echo "ci_local: host self-test $t" | tee -a "$LOG"
+  hs=$(date +%s.%N)
+  if [ -f "$RUN/host/$t" ]; then
+    (cd "$RUN/host" && timeout --kill-after=30 "$HOST_SECS" bash "$t") >"$hlog" 2>&1; hrc=$?
+  else
+    echo "error: $t missing from $SHA" >"$hlog"; hrc=1
+  fi
+  hsecs=$(awk -v a="$hs" -v b="$(date +%s.%N)" 'BEGIN { printf "%.1f", b - a }')
+  hstat=$([ "$hrc" -eq 0 ] && echo passed || echo FAILED)
+  [ "$hrc" -eq 0 ] || host_ok=no
+  printf 'H%d\tHost self-test: %s\t%s\t%s\t%s\n' "$h" "$t" "$hstat" "$hrc" "$hsecs" >>"$HOSTTSV"
+  echo "ci_local: host self-test $t: $hstat (exit $hrc, $hsecs s; log $hlog)" | tee -a "$LOG"
+done
+
 mounts=(-v "$RUN/src:/work:Z" -v "$OUT:/out:Z" -v "$RUN/run_steps.py:/run_steps.py:ro,Z")
 if [ "$WARM" = 1 ]; then
   mounts+=(-v "$BASE/cache/elan-toolchains:/root/.elan/toolchains:Z"
@@ -127,33 +163,44 @@ if [ "$WARM" = 1 ]; then
 fi
 NAME="risch-ci-local-${SHA:0:12}-$STAMP"
 
+t0=$(date +%s)
+start_iso=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+GATE_SECS="${CI_LOCAL_TIMEOUT_SECS:-10800}"
+timedout=no
+if [ "$host_ok" = no ]; then
+  # a host self-test failed: the container is not started, as steps after a failing step are skipped
+  echo "ci_local: a host self-test failed; the container is not started" | tee -a "$LOG"
+  printf 'n\tname\tstatus\trc\tsecs\n' >"$OUT/steps.tsv"
+  : >"$OUT/host.tsv"
+  rc=1
+else
 # host monitor (CPU and memory of the host, the container, and everything else)
 python3 "$HERE/ci_local/host_monitor.py" "$NAME" --every "${CI_LOCAL_SAMPLE_SECS:-30}" >"$OUT/host.tsv" 2>>"$LOG" &
 MON=$!
 
-t0=$(date +%s)
-start_iso=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 # from $RUN: when the memory cap kills a process, conmon (podman 5.4) writes an empty file `oom`
 # into its current directory; here that is $RUN/oom, which the record reports
 # The outer bound (lead, 2026-11-10): no step had a time limit, so a hung step held the gate lock
 # forever. `timeout` sends TERM (podman run proxies it to the container), then KILL 120 s later;
 # the container is then removed by name, in case it outlived its client.
-GATE_SECS="${CI_LOCAL_TIMEOUT_SECS:-10800}"
 (cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" \
   --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
   "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
-timedout=no
 if [ "$rc" -eq 124 ] || [ $(( $(date +%s) - t0 )) -ge "$GATE_SECS" ]; then
   timedout=yes
   podman rm -f -t 10 "$NAME" >>"$LOG" 2>&1 || true
 fi
-oom=$([ -e "$RUN/oom" ] && echo "yes: the memory cap killed a process" || echo no)
-t1=$(date +%s)
 # the monitor exits within ~2 s of the container (its cgroup gone); kill it if it has not
 for _ in $(seq 20); do kill -0 "$MON" 2>/dev/null || break; sleep 1; done
 kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
+fi
+oom=$([ -e "$RUN/oom" ] && echo "yes: the memory cap killed a process" || echo no)
+t1=$(date +%s)
+# exactly one row per host self-test (a run that lost one must not pass)
+host_rows=$(awk -F'\t' 'NR > 1' "$HOSTTSV" | wc -l)
+host_bad=$(awk -F'\t' 'NR > 1 && $3 != "passed"' "$HOSTTSV" | wc -l)
 
 # the container exits 0 or 1 (run_steps.py); anything else is a setup failure (image, podman, OOM)
 # (137: killed, e.g. by the memory cap; the step that was running then has no row)
@@ -169,7 +216,14 @@ if [ "$(printf '%s' "$rc_rows" | grep -c '')" -eq 1 ]; then
     run:passed|"skip:skipped (no relevant change; "*) rc_ok=yes ;;
   esac
 fi
-if [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "$rc_ok" = no ]; then
+if [ "$host_rows" -ne "$(echo $HOST_TESTS | wc -w)" ]; then
+  echo "ci_local: $host_rows host self-test rows, expected $(echo $HOST_TESTS | wc -w)" >&2
+  result="ERROR (host self-tests: $host_rows rows, expected $(echo $HOST_TESTS | wc -w))"
+  rc=2
+elif [ "$host_bad" -ne 0 ]; then
+  result="FAILED"
+  rc=1
+elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "$rc_ok" = no ]; then
   echo "ci_local: no routecheck row agreeing with the decision ($rc_decision): '$rc_rows'" >&2
   result="ERROR (no routecheck row agreeing with the decision '$rc_decision')"
   rc=2
@@ -216,7 +270,21 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo
     echo "| # | Step | Status | Exit | Time (s) |"
     echo "|---|------|--------|------|----------|"
+    awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5 }' "$HOSTTSV"
+    [ "$host_ok" = yes ] || echo "| | (container not started: a host self-test failed) | | | |"
     awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5 }' "$OUT/steps.tsv"
+    echo
+    echo "Host self-test logs: \`$OUT/host_selftests/\`."
+    if [ -s "$OUT/selftests.tsv" ]; then
+      # scripts/run_selftests.py's table (the step "Statement-check controls"): each script's
+      # result, last line of output, and full log
+      echo
+      echo "### Statement-check controls (each script's output)"
+      echo
+      echo "| Script | Status | Exit | Time (s) | Last line of output | Log |"
+      echo "|---|---|---|---|---|---|"
+      awk -F'\t' 'NR > 1 { gsub(/\|/, "\\|", $5); printf "| %s | %s | %s | %s | %s | `%s` |\n", $1, $2, $3, $4, $5, $6 }' "$OUT/selftests.tsv"
+    fi
   } >>"$rec"
   echo "ci_local: record appended to $rec"
 }
@@ -224,6 +292,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
 if [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then
   # files in the clone belong to this user (rootless: container root maps to this uid)
   podman unshare rm -rf "$RUN/src"
+  rm -rf "$RUN/host"
 fi
 echo "ci_local: $result in $hms; $busy"
 exit "$rc"
