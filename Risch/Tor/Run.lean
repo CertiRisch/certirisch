@@ -107,4 +107,82 @@ theorem checkTor_not_elementary {inp : HypInput} {c : TorCert} (h : checkTor inp
     rw [map_nsmul, hT, map_zero]; exact hAJ
   exact checkTor_infinite_order h m hm (Affine.Point.map_injective (W' := M.toW) σA hz)
 
+section Statements
+
+open Classical
+
+/-- **U7 (soundness).** Every answer holds in every realization over `K`, for every producer. -/
+theorem rischTor_sound [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (prodT : HypInput → Option TorCert) (inp : HypInput) (R : HypRealizationK K inp C L) :
+    (rischTor prodA prodL prodK prodT inp).Holds R := by
+  unfold rischTor
+  split
+  · split
+    · trivial
+    · split
+      · next hT => exact ⟨checkSrcH_hasGen (by
+          simp only [checkTor, Bool.and_eq_true] at hT; exact hT.1.1.2),
+          checkTor_not_elementary hT R.toHypRealization⟩
+      · trivial
+  · exact rischHypK_sound prodA prodL prodK inp R
+
+/-- **U8 (the base answers are kept).** -/
+theorem rischTor_base (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert)
+    (prodK : HypInput → Option (HypLogCertK K)) (prodT : HypInput → Option TorCert)
+    (inp : HypInput) {r : HypKResult K inp} (hr : rischHypK prodA prodL prodK inp = r)
+    (hnr : ∀ a b c, r ≠ .refused a b c) :
+    rischTor prodA prodL prodK prodT inp = .base r := by
+  unfold rischTor
+  rw [hr]
+  cases r with
+  | refused a b c' => exact absurd rfl (hnr a b c')
+  | _ => rfl
+
+/-- **U9 (refusals).** The torsion step refuses exactly when there is no certificate, or its
+check fails. -/
+theorem rischTor_refused_iff (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (prodT : HypInput → Option TorCert) (inp : HypInput) {a b c} (hr :
+      rischHypK prodA prodL prodK inp = .refused a b c) :
+    (rischTor prodA prodL prodK prodT inp = .refused a b c .noCertificate ↔ prodT inp = none) ∧
+    (∀ t, prodT inp = some t →
+      (rischTor prodA prodL prodK prodT inp = .refused a b c .checkFails ↔
+        checkTor inp t = false)) := by
+  unfold rischTor
+  rw [hr]
+  dsimp only
+  constructor
+  · rcases prodT inp with _ | t
+    · simp
+    · dsimp only; split_ifs <;> simp
+  · intro t ht
+    rw [ht]; dsimp only
+    split_ifs with h1 <;> simp [h1]
+
+/-- **U10 (consistency).** A checked torsion certificate never coexists with a checked `integral`
+answer of stage 2a, ADR 0013 or ADR 0015 (`K = ℚ(√d')`), in a realization (ADR 0015's
+`exists_hypRealizationK`). -/
+theorem checkTor_consistent [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : TorCert}
+    (h : checkTor inp c = true) {cK : HypLogCertK K}
+    (hK : checkCurve inp cK.toCert && checkSrcH inp && checkLogK inp cK = true) : False := by
+  have hK' := hK
+  simp only [Bool.and_eq_true] at hK'
+  obtain ⟨⟨hcK, -⟩, -⟩ := hK'
+  let σ : K →+* AlgebraicClosure ℚ := (IsAlgClosed.lift : K →ₐ[ℚ] AlgebraicClosure ℚ).toRingHom
+  obtain ⟨L, _, _, _, R, -⟩ := exists_hypRealizationK hcK (AlgebraicClosure ℚ) σ
+  exact checkTor_not_elementary h R.toHypRealization (checkLogK_sound hK R).anyConstants
+
+/-- **U11 (non-vacuity).** Realizations over `K` exist for a checked curve: ADR 0015's
+`exists_hypRealizationK`, reused. (Stated here for the path test.) -/
+theorem exists_realization_tor [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : TorCert}
+    (h : checkTor inp c = true) (C : Type) [Field C] [IsAlgClosed C] [CharZero C]
+    (σ : K →+* C) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (HypRealizationK K inp C L) := by
+  obtain ⟨L, i1, i2, i3, R, -⟩ := exists_hypRealizationK (checkTor_curve h) C σ
+  exact ⟨L, i1, i2, i3, ⟨R⟩⟩
+
+end Statements
+
 end Risch.Tor
