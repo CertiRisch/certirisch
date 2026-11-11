@@ -758,7 +758,8 @@ def cons_classify(old, new):
 def run_conservativity(secs, jobs):
     """ADR 0017, each stage: every entry ADR 0014 routed (corpus/route_results.json's 56,
     corpus/route_hyp_results.json's 483) through `routeExpr2` with ADR 0014's producers and the
-    stages' producers (HypB, G0K, HypK; asked only where ADR 0014 gave the report back)."""
+    stages' producers (HypB, G0K, HypK, and Sq where `toXY` has no problem; asked only where ADR
+    0014 gave the report back)."""
     import make_expcorpus as mk
     from concurrent.futures import ThreadPoolExecutor
     from sympy import sympify
@@ -795,6 +796,13 @@ def run_conservativity(secs, jobs):
                     except RP.Refuse as ex:
                         why.append(str(ex))
             texts[row["id"]] = lean_file2(res["expr_lean"], xy["kind"], **prod, **kw)
+        elif res.get("routable") and res.get("xyk") and row["old"] == "direct report":
+            # T3: Sq's producer, where `toXY` has no problem and `toXYk` has one; only where
+            # ADR 0014 gave the report back (N4)
+            try:
+                texts[row["id"]] = lean_file2(res["expr_lean"], None, sq=RP.produce_sq(res["xyk"]))
+            except RP.Refuse as ex:
+                row["refusals"] = [str(ex)]
 
     def go(row):
         if row["id"] in texts:
