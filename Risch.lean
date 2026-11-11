@@ -344,6 +344,7 @@ import Risch.Tor.AJ.Div
 import Risch.Tor.AJ.Steps
 import Risch.Tor.AJ.Core
 import Risch.Tor.AbelJacobi
+import Risch.Tor.Trager
 import Risch.Tor.Defs
 
 /-!
