@@ -5,6 +5,9 @@ re-review's V1, V2, V3 and V5** (`notes/reviews/2026-11-10-adr13v2.md`): the sta
 controls reworded, two guards added (Appendix B), and ADR 0010's F3 cited. No definition or
 statement changed after `c2bbf73` (Appendix A identical). **Built: S1–S3 done, G1–G10 proved**
 (build log below); the producer's tests run by hand before front-end merges.
+**Amendment F5-gen (signed off by the lead and built, 2026-11-10):** F5's `integralLog` and
+`notElementaryLog` clauses begin with `inp.src.hasGen = false ∧`, as E7's; G3's statement unchanged
+(section "Amendment F5-gen" below).
 (Draft v2 followed the independent review, `notes/reviews/2026-11-10-adr13.md`, and the lead's
 answer to question 4; v1 was `a0d012f`.)
 Follows `notes/research/v2-stage2b-scope.md` (cited **2b-note**) and the lead's decisions on it
@@ -67,6 +70,274 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   places, 46 Pell cases), and 2 become `notElementaryLog`, all agreeing with Rubi. With stage
   2a's 73 that is **147 `integral` answers** on `y² = P`, and 412 `notElementary`.
 - **Plan.** S1–S3, 900–2,400 Lean lines, timebox caps summing to 8 working days; stop triggers T0–T6.
+
+## Amendment F5-gen (signed off 2026-11-10; built)
+
+**The gap** (found by the ADR 0015 review, relayed by the lead, 2026-11-10). F5 as built
+(`Risch/Hyp/LogCert.lean:145–158`) reads the source through `srcVal`, which evaluates generators
+as `0` (`inp.src.eval … (fun _ => 0)`). Its `integralLog` and `notElementaryLog` clauses have no
+"no generator" conjunct. ADR 0012's E9 has one (its review H-1), and F3's L-3 added one to E7
+(stage 2a's `integral` and `notElementary`, `Risch/Hyp/Defs.lean:247–249`). Without it, a run that
+accepted a source with generators would still satisfy G3 in every realization: the conjuncts
+about `srcVal` cannot see a generator read as `0`. The run itself is fine: `checkSrcH` refuses
+any source with a generator (`toH` maps `.gen _` to `none`), so the conjunct is always provable
+(`checkSrcH_hasGen`, `Risch/Hyp/Sound.lean:132`). The gap is in the statement, which is weaker
+than the run.
+
+**The change (definition F5 only).** Both clauses gain `inp.src.hasGen = false ∧`, exactly as
+E7's:
+
+```lean
+def HypBResult.Holds {inp : HypInput} (R : HypRealization inp C L) : HypBResult inp → Prop
+  | .stage2a r => r.Holds R
+  | .integralLog c .. =>
+      inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R
+  | .notElementaryLog c c₂ .. =>
+      inp.src.hasGen = false ∧
+      R.srcVal = R.ev inp.A + R.ev (remInput inp c).B * R.y + (R.ev c.w * R.y)′ + c.logVal R ∧
+      R.ev (remInput inp c).B * R.y =
+        (R.ev c₂.h * R.y)′ + R.ev (crOf (remInput inp c) c₂) / R.y ∧
+      ¬ HasElementaryIntegralAnyConstants L (R.ev (crOf (remInput inp c) c₂) / R.y) ∧
+      ¬ HasElementaryIntegralAnyConstants L R.srcVal
+  | .refused .. => True
+```
+
+- **No statement text changes.** G3 (`rischHypB_sound`) keeps its statement; its meaning gets
+  stronger through F5. Its proof gains `checkSrcH_hasGen` in the two branches (3 lines). G1, G2,
+  G7–G10 do not mention `HypBResult.Holds` and are untouched. The docstring of F5 says the
+  conjunct is there, citing E7 and E9.
+- **No new inputs or witnesses** (rule 9c table unchanged); no new definitions; the conjunct is a
+  property of the problem data `src`, decided by the run's own check.
+- **Trial** (`~/scratch/f5gen/trial.patch`, 2 files, +6/−3, applies cleanly to `d12d294`):
+  `lake build Risch` passed; `Test/HypSignedOff.lean`, `Test/HypLogChecks.lean`,
+  `Test/HypPath.lean`, `Test/HypChecks.lean`, `Test/HypCorpusLog1.lean` all pass unchanged.
+
+**Statement-level control** (`~/scratch/f5gen/Control.lean`, below; proposed as the permanent test
+`Test/HypLogGenControl.lean`). The mutant is `toH` reading `.gen _` as `some ⟨0, 0⟩` instead of
+`none`, recursively (`toHg`), so the mutated `checkSrcH` accepts sources with generators:
+- `integralLog`: the source `.gen 0` on `y² = x³ + 1` (`A = B = 0`, `w = 0`, no logs). The real
+  check refuses it; the mutated one accepts it, and every other check of the branch passes (guards).
+- `notElementaryLog`: ADR 0013's example `x/((2 − x)√(x³ + 1))` plus `.gen 0`. The real check
+  refuses; the mutated one accepts, and `checkCurve`, `checkRem` pass, `checkLog` fails (guards).
+- **Current F5:** both clauses **hold** in every realization for the mutated answers
+  (`old_integralLog_holds`; `old_notElementaryLog_holds` from `checkRem_sound` on the honest input,
+  its checks by `decide +kernel`). The mutant survives G3.
+- **Amended F5:** both clauses are **false** in every realization (`new_*_false`; the conjunct
+  fails). Two `Iff.rfl` examples check that these are literally the amended `HypBResult.Holds`.
+- **Runs.** On the trial library: compiles; the four theorems depend on `propext`,
+  `Classical.choice`, `Quot.sound` only (`Control-trial.log`). On the current library
+  (`a30e4c0`, unamended): exactly the two `Iff.rfl` examples fail (`Type mismatch`, lines 85 and 94;
+  `Control-main.log`), so the control distinguishes the two definitions.
+
+**Checklist items affected.** 1 (rule 9c): unchanged. 2 (degenerate settings): the control is the
+degenerate row "a source that is only a generator" (`.gen 0`, both answers). 7 (failure sites): a
+new row, "a source with generators accepted (generators read as `0`)", excluded by
+`checkSrcH_hasGen` and F5's conjunct (G3). Rule 14: no answer changes (the run is unchanged).
+
+**Sign-off and build (lead, 2026-11-10).** Signed off: the amended F5, G3's statement unchanged;
+yes to the control as a permanent test. Built as one commit: `trial.patch` (F5, G3's proof),
+F5's docstring, `Test/HypLogGenControl.lean` (the control below, header reworded, **without**
+`old_notElementaryLog_holds`: its `decide +kernel` peaked at 5.5 GB, over the ~5 GB line for the
+parallel test phase; it stays in the recorded run `~/scratch/f5gen/Control-trial.log`; moving it to
+`Test/Kernel/` would need a `run_tests.py` entry, a trust-base change; the permanent file: 2.06 s,
+3.47 GB, and on the unamended library its two `Iff.rfl` examples fail), the
+failure-site row (item 7), and lemma-map row RISCH-130 (ADR 0013 had no lemma-map row; this one
+names G3 and records the amendment). The ADR 0015 review is to be cited by its path in
+`notes/reviews/` once the constants session has committed it (follow-up).
+
+<details><summary>The control (`~/scratch/f5gen/Control.lean`, verbatim)</summary>
+
+```lean
+import Risch
+
+/-! # ADR 0013 amendment F5-gen: statement-level control (run on the trial library)
+
+The mutant: `toH` reads a generator `.gen _` as `0` (`some ⟨0, 0⟩`) instead of refusing it
+(`none`), recursively (`toHg`), so the mutated source check `checkSrcHg` accepts sources with
+generators. `srcVal` reads generators as `0` too, so F5's current clauses cannot see the mutant:
+on the mutated run's answers they **hold** in every realization (`old_*_holds`). The amended
+clauses (`inp.src.hasGen = false ∧ …`) are **false** in every realization (`new_*_false`).
+`clause_*` check that the amended clauses are literally F5's (`Iff.rfl` against the trial's
+`HypBResult.Holds`). -/
+
+namespace Risch.Hyp.F5Gen
+
+open Risch Risch.G0 Risch.Hyp
+open scoped Differential
+
+local notation "X" => Lvl.x 0
+
+/-! The curve and ADR 0013's `notElementaryLog` example (`Test/HypLogChecks.lean`, copied). -/
+def P3 : Lvl 0 := X ^ 3 + 1
+def aS : Lvl 0 := X ^ 3 / 6 + 2 * X ^ 2 - X + 5 / 3
+def inpS : HypInput := ⟨P3, .mul .x (.inv (.mul (.add (.rat 2) (.neg .x)) .y)), 0, X / ((2 - X) * P3)⟩
+def cS : HypLogCert := ⟨1, -X / 3, 0, [⟨1/9, aS, X + 1⟩]⟩
+def remS : HypCert := ⟨1, -X / 3, 0, .incons [1]⟩
+
+def kind {inp : HypInput} : HypResult inp → String
+  | .integral .. => "integral"
+  | .notElementary .. => "notElementary"
+  | .refused r => s!"refused {repr r}"
+
+def kindB {inp : HypInput} : HypBResult inp → String
+  | .stage2a r => kind r
+  | .integralLog .. => "integralLog"
+  | .notElementaryLog .. => "notElementaryLog"
+  | .refused r rl => s!"refused {repr r}/{repr rl}"
+
+-- the honest example still answers `notElementaryLog`
+#guard kindB (rischHypB (fun _ => some remS) (fun _ => some cS) inpS) == "notElementaryLog"
+
+/-- The mutant `toH`: a generator reads as `0`. -/
+def toHg (P : Lvl 0) : XYExpr → Option HElt
+  | .x => some ⟨Lvl.x 0, 0⟩
+  | .y => some ⟨0, 1⟩
+  | .gen _ => some ⟨0, 0⟩
+  | .rat q => some ⟨(q : Lvl 0), 0⟩
+  | .add a b => do pure (HElt.add (← toHg P a) (← toHg P b))
+  | .neg a => do pure (HElt.neg (← toHg P a))
+  | .mul a b => do pure (HElt.mul P (← toHg P a) (← toHg P b))
+  | .inv a => do HElt.inv? P (← toHg P a)
+  | .pow a k => do pure (HElt.pow P (← toHg P a) k)
+
+def checkSrcHg (inp : HypInput) : Bool :=
+  match toHg inp.P inp.src with
+  | some u => decide (u.a = inp.A ∧ u.b = inp.B)
+  | none => false
+
+/-! ## `integralLog`: the source `.gen 0` on `y² = x³ + 1`, `A = B = 0`, `w = 0`, no logs -/
+
+def Ig : HypInput := ⟨P3, .gen 0, 0, 0⟩
+def cg : HypLogCert := ⟨1, -X / 3, 0, []⟩
+
+-- the real run refuses the source; the mutated one accepts it, and every other check of the
+-- `integralLog` branch passes (stage 2a has no certificate, so it refuses first)
+#guard !checkSrcH Ig
+#guard checkSrcHg Ig && checkCurve Ig cg.toCert && checkLog Ig cg
+#guard kind (rischHyp (fun _ => none) Ig) == "refused Risch.Hyp.HypRefuse.noCertificate"
+
+/-! ## `notElementaryLog`: `inpS`'s source plus `.gen 0` (`x/((2 − x)√(x³ + 1)) + g`) -/
+
+def Ig2 : HypInput := ⟨P3, .add inpS.src (.gen 0), 0, inpS.B⟩
+
+#guard !checkSrcH Ig2
+#guard checkSrcHg Ig2 && checkCurve Ig2 cS.toCert && !checkLog Ig2 cS && checkRem Ig2 cS remS
+#guard kind (rischHyp (fun _ => some remS) Ig2) == "refused Risch.Hyp.HypRefuse.sourceMismatch"
+
+set_option linter.unusedSectionVars false
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- The amended clauses are F5's (the trial library). -/
+example {inp : HypInput} (R : HypRealization inp C L) (c : HypLogCert) (h) :
+    HypBResult.Holds R (.integralLog c h) ↔
+      (inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R) := Iff.rfl
+
+example {inp : HypInput} (R : HypRealization inp C L) (c : HypLogCert) (c₂ : HypCert) (h hl) :
+    HypBResult.Holds R (.notElementaryLog c c₂ h hl) ↔
+      (inp.src.hasGen = false ∧
+        (R.srcVal = R.ev inp.A + R.ev (remInput inp c).B * R.y + (R.ev c.w * R.y)′ + c.logVal R ∧
+        R.ev (remInput inp c).B * R.y =
+          (R.ev c₂.h * R.y)′ + R.ev (crOf (remInput inp c) c₂) / R.y ∧
+        ¬ HasElementaryIntegralAnyConstants L (R.ev (crOf (remInput inp c) c₂) / R.y) ∧
+        ¬ HasElementaryIntegralAnyConstants L R.srcVal)) := Iff.rfl
+
+/-- F5's current `integralLog` clause holds for the mutated run's answer, in every realization. -/
+theorem old_integralLog_holds (R : HypRealization Ig C L) :
+    R.srcVal = R.ev Ig.A + (R.ev cg.w * R.y)′ + cg.logVal R := by
+  change (0 : L) = R.ev 0 + (R.ev 0 * R.y)′ + ([] : List L).sum
+  simp
+
+/-- The amended clause is false, in every realization. -/
+theorem new_integralLog_false (R : HypRealization Ig C L) :
+    ¬ (Ig.src.hasGen = false ∧ R.srcVal = R.ev Ig.A + (R.ev cg.w * R.y)′ + cg.logVal R) :=
+  fun h => absurd h.1 (by decide)
+
+/-- `inpS`'s realization from one of `Ig2` (the same curve). -/
+def toS (R : HypRealization Ig2 C L) : HypRealization inpS C L :=
+  ⟨R.ev, R.y, R.x_deriv, (R.rad : R.y ^ 2 = R.ev P3), R.const, R.constants, R.gen⟩
+
+lemma srcVal_Ig2 (R : HypRealization Ig2 C L) : R.srcVal = (toS R).srcVal := by
+  change _ + 0 = _; rw [add_zero]; rfl
+
+/-- F5's current `notElementaryLog` clause holds for the mutated run's answer, in every
+realization: it is `checkRem_sound` on the honest `inpS` (the checks by `decide +kernel`), since
+the generator reads as `0`. -/
+theorem old_notElementaryLog_holds (R : HypRealization Ig2 C L) :
+    R.srcVal = R.ev Ig2.A + R.ev (remInput Ig2 cS).B * R.y + (R.ev cS.w * R.y)′ + cS.logVal R ∧
+      R.ev (remInput Ig2 cS).B * R.y =
+        (R.ev remS.h * R.y)′ + R.ev (crOf (remInput Ig2 cS) remS) / R.y ∧
+      ¬ HasElementaryIntegralAnyConstants L (R.ev (crOf (remInput Ig2 cS) remS) / R.y) ∧
+      ¬ HasElementaryIntegralAnyConstants L R.srcVal := by
+  have h : (checkCurve inpS cS.toCert && checkSrcH inpS && checkRem inpS cS remS) = true := by
+    decide +kernel
+  obtain ⟨h1, h2, h3, h4⟩ := checkRem_sound h (lam := [1]) rfl (toS R)
+  rw [srcVal_Ig2]
+  exact ⟨h1, h2, h3, h4⟩
+
+/-- The amended clause is false, in every realization. -/
+theorem new_notElementaryLog_false (R : HypRealization Ig2 C L) :
+    ¬ (Ig2.src.hasGen = false ∧
+      (R.srcVal = R.ev Ig2.A + R.ev (remInput Ig2 cS).B * R.y + (R.ev cS.w * R.y)′ + cS.logVal R ∧
+      R.ev (remInput Ig2 cS).B * R.y =
+        (R.ev remS.h * R.y)′ + R.ev (crOf (remInput Ig2 cS) remS) / R.y ∧
+      ¬ HasElementaryIntegralAnyConstants L (R.ev (crOf (remInput Ig2 cS) remS) / R.y) ∧
+      ¬ HasElementaryIntegralAnyConstants L R.srcVal)) :=
+  fun h => absurd h.1 (by decide)
+
+end Risch.Hyp.F5Gen
+
+#print axioms Risch.Hyp.F5Gen.old_integralLog_holds
+#print axioms Risch.Hyp.F5Gen.new_integralLog_false
+#print axioms Risch.Hyp.F5Gen.old_notElementaryLog_holds
+#print axioms Risch.Hyp.F5Gen.new_notElementaryLog_false
+```
+
+</details>
+
+<details><summary>The trial patch (`~/scratch/f5gen/trial.patch`, verbatim)</summary>
+
+```diff
+diff --git a/Risch/Hyp/LogCert.lean b/Risch/Hyp/LogCert.lean
+index 90d6162..bca0e32 100644
+--- a/Risch/Hyp/LogCert.lean
++++ b/Risch/Hyp/LogCert.lean
+@@ -144,8 +144,10 @@ its E9):
+ Refusals claim nothing. -/
+ def HypBResult.Holds {inp : HypInput} (R : HypRealization inp C L) : HypBResult inp → Prop
+   | .stage2a r => r.Holds R
+-  | .integralLog c .. => R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R
++  | .integralLog c .. =>
++      inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R
+   | .notElementaryLog c c₂ .. =>
++      inp.src.hasGen = false ∧
+       R.srcVal = R.ev inp.A + R.ev (remInput inp c).B * R.y + (R.ev c.w * R.y)′ + c.logVal R ∧
+       R.ev (remInput inp c).B * R.y =
+         (R.ev c₂.h * R.y)′ + R.ev (crOf (remInput inp c) c₂) / R.y ∧
+diff --git a/Risch/Hyp/LogSound.lean b/Risch/Hyp/LogSound.lean
+index 741aab3..5efc67b 100644
+--- a/Risch/Hyp/LogSound.lean
++++ b/Risch/Hyp/LogSound.lean
+@@ -121,12 +121,13 @@ theorem rischHypB_sound (prodA : HypInput → Option HypCert)
+       split
+       · split
+         · split
+-          · exact checkLog_srcVal (by simp_all) R
++          · exact ⟨checkSrcH_hasGen (by simp_all), checkLog_srcVal (by simp_all) R⟩
+           · split
+             · next c₂ _ =>
+               split
+               · split
+-                · next lam hc' => exact checkRem_sound (by simp_all) hc' R
++                · next lam hc' =>
++                  exact ⟨checkSrcH_hasGen (by simp_all), checkRem_sound (by simp_all) hc' R⟩
+                 · trivial
+               · trivial
+             · trivial
+```
+
+</details>
 
 ## Build log (S1–S3, 2026-11-10)
 
@@ -351,6 +622,9 @@ corollary, symmetric with `notElementaryLog` and consistent with ADR 0012's E9 a
 
 ## Follow-ups
 
+- **Cite the ADR 0015 review** (Amendment F5-gen's source) by its path in `notes/reviews/` once
+  the constants session has committed it (lead, 2026-11-10).
+
 - **F1 (ADR 0011; recorded 2026-11-10, lead).** Stage 2a's `integral` should state its
   antiderivative too: E7's `Holds (.integral c ..)` is `HasElementaryIntegral L srcVal`; the
   certificate gives the odd part's antiderivative `(h + b)·y` (H8's proof: `ev B·y = ((ev h +
@@ -463,6 +737,7 @@ as in ADR 0011's Appendix B; the review's probes are its own. S3 re-runs both pa
 | the remainder's refutation not transferred to the source (the log terms not a Liouville form) | `notElementary` from a non-elementary remainder of an elementary source | `checkRem_sound` (conjunct 4; through `liouville_anyConstants`) |
 | `notElementaryLog` next to `integralLog` or a stage-2a `integral` for one input | two answers | `checkRem_consistent` |
 | a refusal reported for the wrong reason (R6) | a misleading reason | `rischHypB_refused_iff` |
+| a source with generators accepted (generators read as `0` by `srcVal`; Amendment F5-gen) | an answer whose meaning cannot see part of the source (G3 holding vacuously; the `toH` gen mutant) | `checkSrcH_hasGen`, `rischHypB_sound` (F5's conjunct) |
 
 Non-vacuity is not a failure site of this draft. The realizations are ADR 0011's, unchanged,
 and their existence is its H10 (`exists_hypRealization`), signed off and proved. Silent loss (a

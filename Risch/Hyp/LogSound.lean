@@ -121,12 +121,13 @@ theorem rischHypB_sound (prodA : HypInput → Option HypCert)
       split
       · split
         · split
-          · exact checkLog_srcVal (by simp_all) R
+          · exact ⟨checkSrcH_hasGen (by simp_all), checkLog_srcVal (by simp_all) R⟩
           · split
             · next c₂ _ =>
               split
               · split
-                · next lam hc' => exact checkRem_sound (by simp_all) hc' R
+                · next lam hc' =>
+                  exact ⟨checkSrcH_hasGen (by simp_all), checkRem_sound (by simp_all) hc' R⟩
                 · trivial
               · trivial
             · trivial
