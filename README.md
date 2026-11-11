@@ -111,7 +111,7 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
 |---|---|---|
 | v0 | Differential algebra foundations + Liouville's theorem + first non-elementarity proof | done (Phase 2, 2026-10-30) |
 | v1 | Rational integration + transcendental Risch (exp/log towers) + certificates | done (Phase 3, 2026-11-05, tag `v1.0`); negative certificates after the exit |
-| v2 | Restricted algebraic extensions (simple radicals, genus 0/1) | genus 0 (ADRs 0009–0010), residue-free `y² = P` (ADR 0011), its log parts over `ℚ` (ADR 0013) and over `ℚ(√d)` (ADR 0015) done; the rest research |
+| v2 | Restricted algebraic extensions (simple radicals, genus 0/1) | genus 0 (ADRs 0009–0010), residue-free `y² = P` (ADR 0011), its log parts over `ℚ` (ADR 0013) and over `ℚ(√d)` (ADR 0015), residue-free `yⁿ = T` (ADR 0019) done; the rest research |
 | v3 | General algebraic case (divisors, Jacobians, torsion bounds) | open research |
 
 Out of scope for v1: definite integrals, special functions (`erf`, `li`,
@@ -495,6 +495,26 @@ checks it against the source; each component is a single-radical problem on `y_S
   **595** `notElementary` (587 where Rubi answers with special functions, 8 where it gives no
   result), 0 differences from Rubi (`corpus/SQ_RESULTS.md`).
 - **Not yet:** radicands sharing a factor (refused). The front end is untrusted.
+
+**Superelliptic curves `yⁿ = T` (ADR 0019, S1–S4).** Another entry point, `rischSup`, for residue-free
+integrands `Σ_{k<n} a_k(x)·y^k` on `yⁿ = T(x)` with `n ≥ 3` and `T ∈ ℚ[x]` squarefree of degree `≥ 2`
+(genus `≥ 1`). Each component `a_k·y^k` is decided separately, with a Hermite part and a linear
+system `n·T·b′ + k·T′·b = n·c_k` checked by the run.
+- **`integral`** when every component has a solution: the source is `a₀` plus the certificate's
+  antiderivative differentiated, in every realization (`rischSup_sound`), so it has an elementary
+  integral (`rischSup_hasElementaryIntegral`).
+- **`notElementary`** when an inconsistency vector refutes a component with `n ∤ k·deg T`: no
+  elementary integral, even with new constants. The proof splits the integrand into its components
+  (`hasElementaryIntegral_comp_iff`: `y ↦ ζ·y` is a differential automorphism) and applies
+  residue-free Liouville on `yⁿ = T` (`residueFree_algebraic`, on the expansions `x = α + tⁿ` and
+  `x = t^{−n}`) and the degree bound (`antideriv_poly_bound`). `Yⁿ − T` is irreducible for every `n`,
+  composite included (`irreducible_X_pow_sub_of_squarefree`: Eisenstein, then Gauss). Realizations
+  exist (`exists_supRealization`), and the two answers never both pass (`rischSup_consistent`).
+- On Rubi's algebraic files (215 superelliptic entries): **15** `integral` and **65**
+  `notElementary`, 0 differences from Rubi (`corpus/SUP_RESULTS.md`).
+- **Not yet:** components with `n | k·deg T` (refused: their residue at infinity is not computed),
+  nonzero residues (133 entries), non-squarefree `T`, radicands with a denominator (refused). The
+  front end and producer are untrusted (`scripts/sup_frontend.py`).
 
 **Tower construction from expressions (ADR 0008; S1–S5 in `v1.1`, S6 done 2026-11-10).**
 `Risch.Build.integrateExpr` takes an exp/log expression in `x` and builds the tower that `risch`
