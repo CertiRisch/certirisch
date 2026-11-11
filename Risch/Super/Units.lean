@@ -108,6 +108,39 @@ lemma ratFunc_const_of_places (r : RatFunc C)
     rw [expand_powN hn isTransc_inv] at h1
     exact h1.of_powN hn
 
+/-- `aⁿ·T^k` constant with `0 < k < n` forces `a = 0`: at a (simple) root of `T` its order is
+`≡ k (mod n)`. -/
+lemma eq_zero_of_pow_mul_Tc {a : RatFunc C} {k : ℕ} (hk1 : 1 ≤ k) (hk : k < inp.n) {γ : C}
+    (hγ : a ^ inp.n * Tc inp ^ k = RatFunc.C γ) : a = 0 := by
+  by_contra a0
+  have hTk : (Tk (C := C) inp).natDegree ≠ 0 := by have := Tk_natDegree (C := C) hc; omega
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_root (Tk (C := C) inp) (by
+    rw [Polynomial.degree_eq_natDegree (Tk_ne_zero hc)]; exact_mod_cast hTk)
+  have hα' : (Tk (C := C) inp).eval α = 0 := hα
+  set E := expand _ (isTransc_shift (C := C) α)
+  have hEa : E (a) ≠ 0 := (_root_.map_ne_zero _).mpr a0
+  have hγ0 : γ ≠ 0 := by
+    rintro rfl
+    rw [map_zero] at hγ
+    exact mul_ne_zero (pow_ne_zero _ a0) (pow_ne_zero _ (Tc_ne_zero hc)) hγ
+  have hET : E (Tc inp) = T * kap (taylor α (cofacT inp α)) := by
+    rw [Tc_eq hc, expand_shift_poly, kap_taylor_Tk_root hc hα']
+  have hcof : (kap (taylor α (cofacT (C := C) inp α))).order = 0 :=
+    order_kap_eq_zero (by rw [taylor_coeff_zero]; exact cofacT_eval_ne hc hα')
+  have hcof0 : kap (taylor α (cofacT (C := C) inp α)) ≠ 0 := kap_ne_zero fun h0 =>
+    cofacT_eval_ne hc hα' (by
+      rw [taylor_injective α (h0.trans (map_zero (taylor α)).symm)]; simp)
+  have h := congrArg (fun f => (E f).order) hγ
+  simp only [map_mul, map_pow, hET] at h
+  rw [show E (RatFunc.C γ) = algebraMap C _ γ from Hyp.expand_C _ _ γ] at h
+  rw [HahnSeries.order_mul (pow_ne_zero _ hEa) (pow_ne_zero _ (mul_ne_zero Hyp.T_ne_zero hcof0)),
+    order_pow_laurent hEa, order_pow_laurent (mul_ne_zero Hyp.T_ne_zero hcof0),
+    HahnSeries.order_mul Hyp.T_ne_zero hcof0, order_T, hcof, algebraMap_laurent,
+    HahnSeries.order_C] at h
+  have hdvd : (inp.n : ℤ) ∣ k := ⟨-(E (a)).order, by linarith⟩
+  have := Int.le_of_dvd (by omega) hdvd
+  omega
+
 /-- **No poles at the used places ⇒ constant.** -/
 theorem const_of_noPole {w : L} (hw : ∀ q, IsUsedS hc q → NoPole (q.phi hc R w)) :
     ∃ γ : C, w = algebraMap C L γ := by
@@ -142,37 +175,9 @@ theorem const_of_noPole {w : L} (hw : ∀ q, IsUsedS hc q → NoPole (q.phi hc R
       ← map_mul, SPlace.phi_psi] at h1
     exact h1
   -- 3. `a_k = 0` for `0 < k < n`
-  have hzero : ∀ k, 1 ≤ k → k < inp.n → R.co hc w k = 0 := by
-    intro k hk1 hk
-    by_contra a0
+  have hzero : ∀ k, 1 ≤ k → k < inp.n → R.co hc w k = 0 := fun k hk1 hk => by
     obtain ⟨γ, hγ⟩ := hr k hk
-    have hTk : (Tk (C := C) inp).natDegree ≠ 0 := by have := Tk_natDegree (C := C) hc; omega
-    obtain ⟨α, hα⟩ := IsAlgClosed.exists_root (Tk (C := C) inp) (by
-      rw [Polynomial.degree_eq_natDegree (Tk_ne_zero hc)]; exact_mod_cast hTk)
-    have hα' : (Tk (C := C) inp).eval α = 0 := hα
-    set E := expand _ (isTransc_shift (C := C) α)
-    have hEa : E (R.co hc w k) ≠ 0 := (_root_.map_ne_zero _).mpr a0
-    have hγ0 : γ ≠ 0 := by
-      rintro rfl
-      rw [map_zero] at hγ
-      exact mul_ne_zero (pow_ne_zero _ a0) (pow_ne_zero _ (Tc_ne_zero hc)) hγ
-    have hET : E (Tc inp) = T * kap (taylor α (cofacT inp α)) := by
-      rw [Tc_eq hc, expand_shift_poly, kap_taylor_Tk_root hc hα']
-    have hcof : (kap (taylor α (cofacT (C := C) inp α))).order = 0 :=
-      order_kap_eq_zero (by rw [taylor_coeff_zero]; exact cofacT_eval_ne hc hα')
-    have hcof0 : kap (taylor α (cofacT (C := C) inp α)) ≠ 0 := kap_ne_zero fun h0 =>
-      cofacT_eval_ne hc hα' (by
-        rw [taylor_injective α (h0.trans (map_zero (taylor α)).symm)]; simp)
-    have h := congrArg (fun f => (E f).order) hγ
-    simp only [map_mul, map_pow, hET] at h
-    rw [show E (RatFunc.C γ) = algebraMap C _ γ from Hyp.expand_C _ _ γ] at h
-    rw [HahnSeries.order_mul (pow_ne_zero _ hEa) (pow_ne_zero _ (mul_ne_zero Hyp.T_ne_zero hcof0)),
-      order_pow_laurent hEa, order_pow_laurent (mul_ne_zero Hyp.T_ne_zero hcof0),
-      HahnSeries.order_mul Hyp.T_ne_zero hcof0, order_T, hcof, algebraMap_laurent,
-      HahnSeries.order_C] at h
-    have hdvd : (inp.n : ℤ) ∣ k := ⟨-(E (R.co hc w k)).order, by linarith⟩
-    have := Int.le_of_dvd (by omega) hdvd
-    omega
+    exact eq_zero_of_pow_mul_Tc hc hk1 hk hγ
   -- 4. `w = psi(a₀)`, a constant
   have hw0 : w = R.psi (R.co hc w 0) := by
     conv_lhs => rw [R.decomp hc w]
