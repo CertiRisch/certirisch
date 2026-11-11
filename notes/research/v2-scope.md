@@ -782,6 +782,20 @@ classes, the answer is one of:
 Tiers 2 and 3 both keep tier 1's `notElementary` proof. They differ only in what is added to
 it: a certified special-function form, or a report that none was found.
 
+**Tier 1's alternative presentations** (lead, 2026-11-11). A tier-1 answer may also carry
+alternative presentations, each certified by differentiation like tier 2's forms:
+- **A special-function form**, when it is markedly more compact or is uniform in a parameter.
+  For example, ∫ x¹⁰⁰e⁻ˣ dx = −Γ(101, x) instead of the elementary answer's 101-term sum, and
+  ∫ xⁿeˣ dx in one form for all n.
+- **A real-arctangent form** for answers with complex logarithms (Rioboo's algorithm; Bronstein,
+  *Symbolic Integration I*, §2.8 "Rioboo's Algorithm for Real Rational Functions", pp. 59–70,
+  checked against the local PDF; Bronstein cites Rioboo's 1991 Paris 6 thesis, ref. [72], which
+  is not in `sources/` or `~/sources-local/`).
+
+The elementary antiderivative and its proof stay primary; an alternative presentation adds to
+them and never replaces them. "Nicer" needs a measure (size, uniformity in a parameter), to be
+decided when the work starts.
+
 ## Appendix: commands run (2026-11-08)
 
 - `git fetch origin`; the worktree was already at `origin/main` (`ba1996f`), nothing committed.
