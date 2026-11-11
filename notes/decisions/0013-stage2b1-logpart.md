@@ -73,7 +73,8 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 
 ## Amendment F5-gen (signed off 2026-11-10; built)
 
-**The gap** (found by the ADR 0015 review, relayed by the lead, 2026-11-10). F5 as built
+**The gap** (found by the ADR 0015 review, `notes/reviews/2026-11-10-adr15.md`, finding M-1's
+"A related pre-existing gap"; relayed by the lead, 2026-11-10). F5 as built
 (`Risch/Hyp/LogCert.lean:145–158`) reads the source through `srcVal`, which evaluates generators
 as `0` (`inp.src.eval … (fun _ => 0)`). Its `integralLog` and `notElementaryLog` clauses have no
 "no generator" conjunct. ADR 0012's E9 has one (its review H-1), and F3's L-3 added one to E7
@@ -142,8 +143,10 @@ parallel test phase; it stays in the recorded run `~/scratch/f5gen/Control-trial
 `Test/Kernel/` would need a `run_tests.py` entry, a trust-base change; the permanent file: 2.06 s,
 3.47 GB, and on the unamended library its two `Iff.rfl` examples fail), the
 failure-site row (item 7), and lemma-map row RISCH-130 (ADR 0013 had no lemma-map row; this one
-names G3 and records the amendment). The ADR 0015 review is to be cited by its path in
-`notes/reviews/` once the constants session has committed it (follow-up).
+names G3 and records the amendment). The ADR 0015 review is `notes/reviews/2026-11-10-adr15.md`.
+The lead's decisions (2026-11-10): the trimmed control stays as the permanent file (no
+`Test/Kernel/` move); ADR 0013's other lemma-map rows (G1, G2, G4–G10) belong to ADR 0012's
+recorded F2 sweep, not to this amendment.
 
 <details><summary>The control (`~/scratch/f5gen/Control.lean`, verbatim)</summary>
 
@@ -622,8 +625,8 @@ corollary, symmetric with `notElementaryLog` and consistent with ADR 0012's E9 a
 
 ## Follow-ups
 
-- **Cite the ADR 0015 review** (Amendment F5-gen's source) by its path in `notes/reviews/` once
-  the constants session has committed it (lead, 2026-11-10).
+- ~~**Cite the ADR 0015 review**~~ (Amendment F5-gen's source). Done: `notes/reviews/2026-11-10-adr15.md`
+  (lead, 2026-11-10).
 
 - **F1 (ADR 0011; recorded 2026-11-10, lead).** Stage 2a's `integral` should state its
   antiderivative too: E7's `Holds (.integral c ..)` is `HasElementaryIntegral L srcVal`; the
