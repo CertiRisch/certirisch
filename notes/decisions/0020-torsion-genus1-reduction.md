@@ -278,7 +278,7 @@ integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`):
 
 | milestone | problems | entries | Rubi | answer |
 |---|---|---|---|---|
-| 1 | F, G, H, I (cubics, `x + 3`) | 8 (Rubi 1.1.3.2 lines 44–47 and 311–314) | special (`EllipticPi`) | `notElementaryTor` |
+| 1 | F, G, H, I (cubics, `x + 3`) | 8 (Rubi 1.3.2 lines 44–47 and 311–314) | special (`EllipticPi`) | `notElementaryTor` |
 | 2 | A–E (quartics) | 43 | special | `notElementaryTor` |
 
 - **Every new answer is a presumed → proved entry.**
@@ -388,7 +388,7 @@ The producer is untrusted.
   - `rischHypK`'s non-refused answers go to `base`, stated by U8;
   - its refusals reach `prodT`. With no certificate the answer is `refused`; otherwise
     `checkTor` decides between `notElementaryTor` and `refused`, stated by U7 and U9.
-- **The path test:** `runT i0 (some c0)` gives `"notElementaryTor"` on Rubi 1.1.3.2:44,
+- **The path test:** `runT i0 (some c0)` gives `"notElementaryTor"` on Rubi 1.3.2:44,
   `1/((x + 3)√(x³ + 1))`. Every check in `checkTor` runs, and `S` and the multiples are computed.
 
 ### 6. Stand-ins
