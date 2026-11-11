@@ -99,6 +99,7 @@ import Risch.Hyp.Units
 import Risch.Super.Defs
 import Risch.Super.Checks
 import Risch.Super.Field
+import Risch.Super.Sigma
 import Risch.HypK.LogCert
 import Risch.HypK.Sound
 import Risch.HypK.Run
