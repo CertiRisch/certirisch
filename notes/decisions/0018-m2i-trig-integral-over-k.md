@@ -6,7 +6,7 @@ definition and statement changes are removing the report exit (`IntResultK.repor
 case, `integrateK`'s report branch) and its statements K12, K13 and K16. Other v2 changes are
 docstrings (K18, K20, CK0 and 4 generated ones), tests, the generator's counting and the ADR's
 text. **A1 stays a stated assumption.** P1–P3 are signed off with the ADR. Build: S1–S4 through
-`gate_merge.sh`.
+`gate_merge.sh`. **Built** (S1–S4, branch `m2i-build`, 2026-11-11): see "Build log".
 Follows the lead's decision on the M2 spike (2026-11-11): build **M2-I**; full M2 is "not yet",
 and what it would add is recorded (Follow-ups). The spike report is `~/scratch/m2spike/REPORT.md`
 (cited **spike**; trial branch `m2-trial`). Numbered 0018: 0017 is on `origin/adr17-route-more`;
@@ -471,6 +471,93 @@ the integrand's field appear polynomially in `G` and are not counted as new.
   - **T7 (scope).** `notElementary` over `K`, transcendental constants, algebraic steps,
     formalizing A1: refuse, never extend this ADR.
 
+## Build log (S1–S4, 2026-11-11; branch `m2i-build`)
+
+**Commits** (each stage separate): S1 `ee5b9ef` (Tc1–Tc3, `T.lean` verbatim, header only), `430212a`
+(the instance, review L-3), `c18b811` (`RegularK`, `RegularIffK`, K8), `b371a40` (S1 tests),
+`91fa05c` (imports), `fb3fe51` (K1–K7); S2 `4b4942d` (E1–E3, CK, P1–P3), `915b3a8` (K9–K11, K14,
+K15); S3 `3421511` (R1–R2, K17–K20), `3f602a6` (S3 tests); S4 `b636463` (front end, runner),
+`2d3d142` (corpus, guards).
+
+**Lines** (Lean library; plan in the Stages table):
+
+| stage | files | lines | plan |
+|---|---|---|---|
+| S1 | `TowerK/Check` 296, `TowerK/Algebraic` 29, `StructureK/CCBridgeK` 313, `Statements` 394, `RegularK` 82, `RegularIffK` 98 | 1,212 | 900–1,600 |
+| S2 | `BuildK/Expr` 121, `Check` 486 (generated), `Embed` 140, `Walk` 564, `Model` 285, `Rep` 279, `Order` 45 | 1,920 | 800–1,700: **over by 220** (`Walk`, support for K11 only, is ADR 0008's walk machinery ported whole) |
+| S3 | `M2I/Run` 69, `Sound` 112 | 181 | 200–500 |
+| S4 | no library code; tests below | 0 | 300–500 (the tests: 239) |
+| total | | **3,313** | 2,200–4,300 |
+
+Python (S4): `scripts/trig_frontend.py` 670 and `scripts/run_trig_corpus.py` 398, 1,068 (plan
+600–1,000: over by 68); `scripts/gen_buildk.py` 133 (S2: Appendix C's `gen_ck.py`, paths and header
+only changed).
+
+**Stop triggers.** None fired.
+- T1: no existing file under `Risch/` edited (only `Risch.lean`'s imports).
+- T2: `gen_buildk.py` printed the signed-off counts line for line; `Check.lean`'s bodies are
+  byte-identical to Appendix C.
+- T3: K1–K20 (K12, K13, K16 removed) proved as stated; the text between `theorem` and `:=` is
+  unchanged (`Test/M2ISignedOff.lean`, all 17, with a negative control that fails).
+- T4: K3 by `cc_tower` on the tower's own field (`CCBridgeK`, 313 lines, under 600).
+- T5: 21 of 21 `integral` with combined log parts; no Rubi-special entry produced or run.
+- Axioms: all 17 statements and the instance depend only on `propext`, `Classical.choice`,
+  `Quot.sound`. `lake build Risch` green; `check_imports.py` passes.
+
+**Proof deviations from the plan** (proofs only; no statement changed):
+- **K14** (`towerModelK`): `Lg`'s uniqueness by a direct argument, not via K3. The last nonzero
+  coefficient `kⱼ` of a constant `Σ kᵢθᵢ` (log step) puts `tⱼ` in the level below
+  (`LvlK.t_ne_up`); for an exp step, `∏ ρᵢ^{kᵢ} = c` puts `tⱼ^{kⱼ}` there (`t_zpow_ne_upK`).
+- **K15** (`buildK_rep_order`): by induction on `buildK.go` (the accumulator plus the positions
+  still to visit stay fixed). ADR 0008's `build_spec` is not ported: no totality over `K`.
+- **K9** (`exists_baseK`): K0 makes `σ(K)` constant, so `L` is a differential `K`-algebra with
+  the zero derivation on `K`; `X` is transcendental over `K` by `s3_log_core`, and the embedding
+  is `exists_fracLift`.
+- **K10** (`extend_stepK`): ported from `extend_step`; the new constants `t − v` and `tᵈ/a`
+  contradict regularity over `K`.
+- **K19** (`integrateK_build`): `unfold integrateK; dsimp only; split`. **K20**
+  (`integrateK_nonvacuous`) sits under `set_option linter.unusedVariables false in` (the
+  signed-off statement names a hypothesis its proof does not use).
+- Support lemmas over `K` carry a `K` suffix or the `Risch.M2I` namespace (no clash with
+  `Risch.TowerK`'s).
+
+**Tests (T6)**, each measured under `flock ~/scratch/ci-local/lock timeout 900` with
+`/usr/bin/time -f "%e s %M KB" lake env lean` (cap 6,144 MB; 300 s default):
+
+| file | guards | time | peak RSS |
+|---|---|---|---|
+| `Test/TowerKChecks.lean` | 10 | 3.38 s | 3.27 GB |
+| `Test/M2IChecks.lean` | 33 | 93.62 s | 3.29 GB |
+| `Test/M2ISplit364.lean` | 1 | 185.50 s | 3.29 GB |
+| `Test/M2ISplit368.lean` | 1 | 192.76 s | 3.28 GB |
+| `Test/M2ICorpus1.lean` | 6 | 46.16 s | 3.20 GB |
+| `Test/M2ICorpus2.lean` | 6 | 49.0 s | 3.20 GB |
+| `Test/M2ICorpus3.lean` | 1 | 57.94 s | 3.24 GB |
+| `Test/M2ICorpus4.lean` | 5 | 37.58 s | 3.24 GB |
+
+`Test/M2ISignedOff.lean` checks the statements (no guards).
+
+**Corpus (S4)**, one entry per run, under the lock, proclimit 300 s and 6,144 MB
+(`corpus/TRIG_RESULTS.md`): **21 of 21 `integral`**. 18 finished under the default (5.1–56.5 s).
+3 are over it and stay in the record only: R-exp-1137 344.5 s, R-log-364 358.8 s, R-log-368
+613.6 s (re-run once at 900 s). Peak RSS about 4.0 GB per run (4,006–4,011 MB) (the proclimit session, `lake`
+included). The producer's own tests were run by hand (ADR 0011):
+- `trig_frontend.py --selftest`: 98 cases (18 honest, 80 negative), PASS. The negatives include
+  a forgery `G + h` with `h′` vanishing at the numeric points (caught only by the exact check) and
+  `G + log(2 sin x) − log(sin x)` (caught by the log-relation flag). The review's split forms of
+  R-log-364/368 are flagged.
+- `run_trig_corpus.py --selftest`: 14 cases, PASS (it found and fixed a duplicated row counting
+  towards 21).
+
+**Deviations and corrections:**
+- Commit `b371a40`'s message says "11 guards"; `Test/TowerKChecks.lean` has **10**. The message
+  stays (pushed); this is the correction.
+- The three 900 s re-runs used `timeout 960` inside the flock (proclimit's 900 s plus 60 s), not
+  the literal `timeout 900`.
+- SymPy's parser normalizes some arguments (`sec(1 − eˣ)` printed as `sec(eˣ − 1)`); the same
+  function, and the producer compares `e` with Rubi's integrand numerically.
+- R-exp-1137's split log parts (Lean's answer on them) remain unverified, as point 2 says.
+
 ## Questions for the lead (v1), decided at sign-off (2026-11-11)
 
 The lead signed off the ADR as drafted, so each question takes its proposed answer. The lead
@@ -586,7 +673,8 @@ excludes on `ℚ` (its S5). Over `K` they are refusals that claim nothing.
   `log(sin x)` (gen, its constant inside). It checks regularity over `K` and decides `G′ = e`.
 - The answer is `integral`.
 
-The README has no claim about trig integrands yet (S4 writes it).
+The README has no claim about trig integrands yet (S4 writes it). *Build:* written in S4 ("What is
+proved", the M2-I bullet; checked against K17/K18 and `corpus/TRIG_RESULTS.md`).
 
 ### 6. Stand-ins
 
@@ -594,6 +682,11 @@ The three path tests' `G`s are hand-written in `ExprK` (Rubi's antiderivatives i
 prototype verifies the same `G`s). S4 re-runs them with `scripts/trig_frontend.py`'s output
 before signing off completeness. The trial's `RegularK`/`RegularIffK` are stand-ins for S1's
 library files.
+
+*Build:* both stand-ins are retired. S1 made `RegularK`/`RegularIffK` library files. S4 ran
+R-log-356, R-log-366 and R-exp-1124 with the producer's own `G`s (`scripts/trig_frontend.py`):
+all three answer `integral` (`Test/M2ICorpus1.lean`, `Test/M2ICorpus2.lean`, `Test/M2ICorpus4.lean`).
+`Test/M2IChecks.lean` keeps the hand-written `G`s as the signed-off Appendix B.
 
 ### 7. Failure-site table
 

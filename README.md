@@ -78,6 +78,18 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   no-flip (`routed2_no_flip`) statements. Through the router, HypB's answers (76), G0K's (122) and
   HypK's (45) come back unchanged, and Sq's come back for 1,139 of its 1,147. The other 8,
   four-root products, time out in ADR 0008's front end before routing.
+- **Trigonometric integrands by certificate, over `ℚ(i)`** (ADR 0018, M2-I): `Risch.M2I.integrateK e G`
+  takes an exp/log expression `e` over a field of constants `K` with decidable ℚ-coordinates
+  (e.g. `ℚ(i)`, so `sin x = (e^{ix} − e^{−ix})/(2i)`) and a candidate antiderivative `G`, a witness.
+  It builds and checks the regular tower of `e + G` over `K` itself and decides `G′ = e` there. Its
+  only answers are **`integral`** and **`refused`**: any report or failure on `e + G` is a
+  refusal, which claims nothing. `integral` means: in every exp/log structure of characteristic 0
+  with `X′ = 1`, constants read by any `σ : K →+* L`, where `e` and `G` are defined, `G′ = e`
+  (`integrateK_sound`; `integrateK_elementary`). The analytic model (assumption A1) is stated, not
+  formalized. On Rubi's 21 trigonometric entries with elementary antiderivatives, given the
+  untrusted front end's `G` (`scripts/trig_frontend.py`), **21 of 21** answer `integral`; 3 take
+  over 300 s (345–614 s) (`corpus/TRIG_RESULTS.md`). There is no `notElementary` over `K`: the 11
+  Rubi-special trig entries are not run (ADR 0018, F1).
 - **Practical limit, not a gap in the theorem:** the proof covers inputs whose run is too large to
   evaluate. For example, ADR 0007's `α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` (`P` the
   product of the primes below 2000, 843 digits) has the proved answer `yes 0` for B1. Evaluating it
@@ -88,8 +100,9 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
     kernel.
   - The corpus runs use compiled native code, so they trust Lean's compiler as well.
 - **Not covered:** algebraic steps (except the separate entry points below), constants beyond
-  quadratic fields, and quadratic fields only at level 0 (ADR 0012, below), running time, and
-  negative certificates (details under "Status").
+  quadratic fields, and quadratic fields only at level 0 (ADR 0012, below), except ADR 0018's
+  `integral` by certificate over `K`, running time, and negative certificates (details under
+  "Status").
 
 ## Why this is interesting
 
