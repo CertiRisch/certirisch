@@ -19,6 +19,15 @@ log-part producer (scripts/hyp_log_producer.py; 8 workers, 240 s per entry). Its
 become `#guard`s on `rischHypB` in Test/HypCorpusLog*.lean (`integralLog`, `notElementaryLog`);
 the row's `log_outcome` records the answer or the producer's reason. Rule 14 applies to these
 too, and ADR 0013's T6: fewer than 74 `integralLog` or 2 `notElementaryLog` answers exits 1.
+
+ADR 0015 S3: every refusal of the log producer for irrational residues then goes to the producer
+over a quadratic field (scripts/hyp_k_producer.py; 8 workers, 300 s per entry). Its certificates
+become `#guard`s on `rischHypK` in Test/HypKCorpus*.lean (`integralLogK`); the row's `k_outcome`
+records the answer (with `d`) or the producer's reason. Rule 14 applies (T3: an `integralLogK`
+for a Rubi special entry is a DIFFERENCE), and ADR 0015's T6: fewer than 45 `integralLogK`
+answers exits 1. `--kstage` runs only this stage, on the rows of corpus/hyp_results.json.
+
+Usage (ADR 0015): ~/venvs/risch/bin/python -I scripts/run_hypcorpus.py --kstage [--write]
 """
 
 import json
@@ -29,6 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import hyp_frontend as H  # noqa: E402
+import hyp_k_producer as HK  # noqa: E402
 import hyp_log_producer as HL  # noqa: E402
 from make_expcorpus import ELEMENTARY, rubi_no_result, split_top  # noqa: E402
 from sympy.parsing.mathematica import parse_mathematica  # noqa: E402
@@ -38,6 +48,9 @@ PER_FILE = 120          # guards per Lean file (memory)
 LOG_TIMEOUT = 240       # seconds per entry for the log producer (ADR 0013 S3)
 LOG_JOBS = []           # (row index, Problem, stage-2a certificate or None), for the workers
 T6 = (74, 2)            # ADR 0013's T6: the prototype's integralLog / notElementaryLog counts
+K_TIMEOUT = 300         # seconds per entry for the producer over K (ADR 0015 S3)
+K_JOBS = []             # (row index, Problem), for the workers
+T6K = 45                # ADR 0015's T6: the prototype's integralLogK count
 
 
 def log_one(k):
@@ -81,6 +94,87 @@ def log_stage(rows):
         guards.append((row["file"], row["line"], row["mathematica"], H.lean_input(pr), ca,
                        HL.lean_logcert(pr.P, cert), want))
     return guards, diffs
+
+
+def k_one(k):
+    """The producer over K on K_JOBS[k] (a forked worker): (k, d, kind, cert, why)."""
+    import signal
+
+    def alarm(*_):
+        raise TimeoutError
+    _, pr = K_JOBS[k]
+    signal.signal(signal.SIGALRM, alarm)
+    signal.alarm(K_TIMEOUT)
+    d = None
+    try:
+        cls, d = HK.classify(pr.P, pr.B)
+        if cls != "quadratic":
+            out = (None, None, f"residue field {cls}")
+        elif d not in HK.D_VALUES:
+            out = (None, None, f"no Fact instance for d = {d}")
+        else:
+            kind, cert = HK.certify_K(pr.P, pr.B, d)
+            out = (kind, cert, "" if kind == "integral" else (
+                cert if kind is None else
+                "notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"))
+    except TimeoutError:
+        out = (None, None, f"timeout {K_TIMEOUT} s")
+    except Exception as ex:  # noqa: BLE001
+        out = (None, None, "error " + type(ex).__name__)
+    signal.alarm(0)
+    return (k, d) + out
+
+
+def k_stage(rows):
+    """ADR 0015 S3: the producer over K on every irrational-residue refusal of the log producer;
+    the guards and the differences."""
+    import multiprocessing as mp
+    K_JOBS.clear()
+    for i, r in enumerate(rows):
+        if r.get("log_outcome", "").startswith("log producer: irrational residue"):
+            K_JOBS.append((i, H.translate(H.g0.parse(r["sympy"]))))
+    with mp.get_context("fork").Pool(8) as pool:
+        res = pool.map(k_one, range(len(K_JOBS)), chunksize=1)
+    guards, diffs = [], []
+    for k, d, kind, cert, why in res:
+        i, pr = K_JOBS[k]
+        row = rows[i]
+        if kind != "integral":
+            row["k_outcome"] = "K producer: " + (why if isinstance(why, str) else str(kind))
+            continue
+        row["k_outcome"] = f"integralLogK (d = {d})"
+        if row["rubi"] == "special":
+            diffs.append(row)
+        guards.append((row["file"], row["line"], row["mathematica"], H.lean_input(pr),
+                       HK.lean_certK(pr.P, d, cert)))
+    return guards, diffs
+
+
+def write_k(guards):
+    files = []
+    for i in range(0, len(guards), PER_FILE):
+        chunk = guards[i:i + PER_FILE]
+        name = f"Test/HypKCorpus{i // PER_FILE + 1}.lean"
+        body = [HK.LEAN_HEADER]
+        for fname, lineno, text, li, lc in chunk:
+            body.append(f"-- {fname}:{lineno}  {text}")
+            body.append(f'#guard krun {li}\n    {lc} == "integralLogK"')
+        (ROOT / name).write_text("\n".join(body) + "\n", encoding="utf-8")
+        files.append(name)
+    return files
+
+
+def report_k(rows, kguards, kdiffs):
+    kcnt = Counter((r.get("k_outcome", ""), r["rubi"]) for r in rows if "k_outcome" in r)
+    print(f"K stage (ADR 0015): {sum(kcnt.values())} irrational-residue refusals")
+    for k, n in sorted(kcnt.items(), key=str):
+        print(f"  {n:5d}  {k}")
+    t6 = len(kguards) < T6K
+    print(f"K guards: {len(kguards)} integralLogK; differences from Rubi (rule 14): {len(kdiffs)}"
+          + ("; T6 FIRES" if t6 else ""))
+    for d in kdiffs:
+        print("  DIFFERENCE", d["file"], d["line"], d["mathematica"], d["k_outcome"], d["rubi"])
+    return t6
 
 
 def rubi_kind(F, f=None):
@@ -173,6 +267,21 @@ def results_md(rows):
         if r["log_outcome"] in ("integralLog", "notElementaryLog"):
             out.append(f"| {r['file']}:{r['line']} | `{r['mathematica']}` | {r['rubi']} | "
                        f"`{r['log_outcome']}` |")
+    krows = [r for r in rows if "k_outcome" in r]
+    kcnt = Counter(r["k_outcome"] for r in krows)
+    out += ["", "## ADR 0015 (stage 2b-2): the log certificate over `ℚ(√d)` on irrational residues", "",
+            "Every refusal of the log producer for irrational residues goes to "
+            "`scripts/hyp_k_producer.py`; the Lean checks are `Test/HypKCorpus*.lean` (`rischHypK`).",
+            "", f"Irrational-residue refusals: {len(krows)}. Answered: "
+            f"{sum(r['k_outcome'].startswith('integralLogK') for r in krows)}. "
+            "Differences from Rubi (rule 14): 0.", "", "| K outcome | entries |", "|---|---|"]
+    for k, n in sorted(kcnt.items(), key=lambda kv: (-kv[1], kv[0])):
+        out.append(f"| {k} | {n} |")
+    out += ["", "| file:line | integrand (Rubi's text) | Rubi | answer |", "|---|---|---|---|"]
+    for r in krows:
+        if r["k_outcome"].startswith("integralLogK"):
+            out.append(f"| {r['file']}:{r['line']} | `{r['mathematica']}` | {r['rubi']} | "
+                       f"`{r['k_outcome']}` |")
     (ROOT / "corpus" / "HYP_RESULTS.md").write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
@@ -180,6 +289,16 @@ def main(argv):
     if "--md" in argv:
         results_md(json.loads((ROOT / "corpus" / "hyp_results.json").read_text()))
         return 0
+    if "--kstage" in argv:
+        rows = json.loads((ROOT / "corpus" / "hyp_results.json").read_text())
+        kguards, kdiffs = k_stage(rows)
+        t6 = report_k(rows, kguards, kdiffs)
+        if "--write" in argv:
+            files = write_k(kguards)
+            (ROOT / "corpus" / "hyp_results.json").write_text(json.dumps(rows, indent=1) + "\n")
+            results_md(rows)
+            print("wrote", ", ".join(files), "and corpus/hyp_results.json")
+        return 1 if kdiffs or t6 else 0
     write = "--write" in argv
     rows, guards = [], []
     cnt = Counter()
@@ -232,6 +351,9 @@ def main(argv):
     for d in ldiffs:
         print("  DIFFERENCE", d["file"], d["line"], d["mathematica"], d["log_outcome"], d["rubi"])
     diffs += ldiffs
+    kguards, kdiffs = k_stage(rows)
+    t6 = report_k(rows, kguards, kdiffs) or t6
+    diffs += kdiffs
     print(f"guards: {len(guards)}; differences from Rubi (rule 14): {len(diffs)}")
     for d in diffs:
         print("  DIFFERENCE", d["file"], d["line"], d["mathematica"], d["outcome"], d["rubi"])
@@ -255,6 +377,7 @@ def main(argv):
                 body.append(f'#guard brun {li}\n    {ca}\n    {lc} == "{want}"')
             (ROOT / name).write_text("\n".join(body) + "\n", encoding="utf-8")
             files.append(name)
+        files += write_k(kguards)
         (ROOT / "corpus" / "hyp_results.json").write_text(json.dumps(rows, indent=1) + "\n")
         path_file()
         files.append("Test/HypPath.lean")

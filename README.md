@@ -103,7 +103,7 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
 |---|---|---|
 | v0 | Differential algebra foundations + Liouville's theorem + first non-elementarity proof | done (Phase 2, 2026-10-30) |
 | v1 | Rational integration + transcendental Risch (exp/log towers) + certificates | done (Phase 3, 2026-11-05, tag `v1.0`); negative certificates after the exit |
-| v2 | Restricted algebraic extensions (simple radicals, genus 0/1) | genus 0 (ADRs 0009–0010), residue-free `y² = P` (ADR 0011) and its rational log parts (ADR 0013) done; the rest research |
+| v2 | Restricted algebraic extensions (simple radicals, genus 0/1) | genus 0 (ADRs 0009–0010), residue-free `y² = P` (ADR 0011), its log parts over `ℚ` (ADR 0013) and over `ℚ(√d)` (ADR 0015) done; the rest research |
 | v3 | General algebraic case (divisors, Jacobians, torsion bounds) | open research |
 
 Out of scope for v1: definite integrals, special functions (`erf`, `li`,
@@ -446,6 +446,27 @@ On Rubi's algebraic-function files, stage 2a's refusals give 74 more `integral` 
 `checkRem_consistent`). The limits: residues must be rational (irrational residues wait for ADR
 0012's number-field constants), and `notElementary` for a residue divisor of infinite order needs
 a torsion theorem (stage 2b-3). The producer (`scripts/hyp_log_producer.py`) is untrusted.
+
+**Stage 2b-2: log parts over `ℚ(√d)` on `y² = P` (ADR 0015).** A sixth entry point, `rischHypK`,
+runs `rischHypB` first and keeps its answers (`rischHypK_base`). On its refusals it tries a log-part
+certificate whose coefficients and arguments lie over a constant field `K` (in practice `ℚ(√d)`,
+ADR 0012's `QF d`): `w ∈ K(x)` and terms `c·(log u − log σu)`, `c ∈ K`, `u = a + b·y`,
+`a, b ∈ K(x)`. The curve and the integrand stay rational; Lean checks one identity in `K(x)`,
+reading them through `ofQ`. A realization over `K` adds to ADR 0011's an embedding `evK` of `K(x)`
+that agrees with the problem's on `ℚ(x)`.
+- **`integralLogK`**: the source names no generator and is `A + (w·y)′ + Σ c·((log u)′ − (log σu)′)`
+  in every realization over `K` (`checkLogK_srcVal`, `rischHypK_sound`); hence an elementary
+  integral (`checkLogK_sound`). Conversely, with a checked curve, that identity in one realization
+  implies the check (`checkLogK_of_liouville`). Realizations exist for every embedding of `K`
+  (`exists_hypRealizationK`), and `integralLogK` never coexists with a stage-2a or ADR 0013
+  `notElementary` certificate (`checkLogK_consistent`).
+- On Rubi's algebraic files, ADR 0013's 126 refusals for irrational residues give **45** more
+  `integral` answers (over `ℚ(i)`: 21, `ℚ(√2)`: 8, `ℚ(√3)`: 7, `ℚ(√5)`: 9), with 0 differences
+  from Rubi (`corpus/HYP_RESULTS.md`): 192 `integral` answers on `y² = P` in all. 14 elementary
+  entries are left to the untrusted producer's limits (`scripts/hyp_k_producer.py`: timeouts and
+  search bounds), and one has a residue field of degree 4.
+- **Not yet:** `notElementary` over `K` (13 special entries where the producer finds a log part
+  and a refuted remainder; ADR 0015's follow-up F3), and divisors of infinite order (stage 2b-3).
 
 **Several square roots (ADR 0016, S1–S3).** Another entry point, `rischSq`, for
 integrands in `x` and square roots `√P₁, …, √P_k` of independent polynomials (squarefree,
