@@ -42,4 +42,59 @@ example [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : HypLogCertK K}
     (R : HypRealizationK K inp C L) : HasElementaryIntegral L R.srcVal :=
   checkLogK_sound h R
 
+-- rischHypK_sound
+set_option linter.unusedSectionVars false in
+example [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (inp : HypInput) (R : HypRealizationK K inp C L) :
+    (rischHypK prodA prodL prodK inp).Holds R :=
+  rischHypK_sound prodA prodL prodK inp R
+
+-- rischHypK_base
+set_option linter.unusedSectionVars false in
+example (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert)
+    (prodK : HypInput → Option (HypLogCertK K)) (inp : HypInput)
+    (h : ∀ why whyLog, rischHypB prodA prodL inp ≠ .refused why whyLog) :
+    rischHypK prodA prodL prodK inp = .base (rischHypB prodA prodL inp) :=
+  rischHypK_base prodA prodL prodK inp h
+
+-- rischHypK_refused_iff
+set_option linter.unusedSectionVars false in
+example (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (inp : HypInput) (why : HypRefuse) (whyLog : HypLogRefuse) :
+    (rischHypK prodA prodL prodK inp = .refused why whyLog .noCertificate ↔
+      rischHypB prodA prodL inp = .refused why whyLog ∧ prodK inp = none) ∧
+    (rischHypK prodA prodL prodK inp = .refused why whyLog .notCurve ↔
+      rischHypB prodA prodL inp = .refused why whyLog ∧
+        ∃ c, prodK inp = some c ∧ checkCurve inp c.toCert = false) ∧
+    (rischHypK prodA prodL prodK inp = .refused why whyLog .sourceMismatch ↔
+      rischHypB prodA prodL inp = .refused why whyLog ∧
+        ∃ c, prodK inp = some c ∧ checkCurve inp c.toCert = true ∧ checkSrcH inp = false) ∧
+    (rischHypK prodA prodL prodK inp = .refused why whyLog .identityFails ↔
+      rischHypB prodA prodL inp = .refused why whyLog ∧
+        ∃ c, prodK inp = some c ∧ checkCurve inp c.toCert = true ∧ checkSrcH inp = true ∧
+          checkLogK inp c = false) :=
+  rischHypK_refused_iff prodA prodL prodK inp why whyLog
+
+-- exists_hypRealizationK
+set_option linter.unusedSectionVars false in
+example [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : HypCert}
+    (hc : checkCurve inp c = true) (C : Type) [Field C] [IsAlgClosed C] [CharZero C]
+    (σ : K →+* C) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L)
+      (R : HypRealizationK K inp C L), ∀ k : K, R.evK (LvlK.const k) = algebraMap C L (σ k) :=
+  exists_hypRealizationK hc C σ
+
+-- checkLogK_consistent
+set_option linter.unusedSectionVars false in
+example [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : HypLogCertK K}
+    (h : checkCurve inp c.toCert && checkSrcH inp && checkLogK inp c = true) :
+    (∀ c₂ : HypCert, ∀ lam, c₂.lin = .incons lam →
+      ¬ (checkCurve inp c₂ && checkSrcH inp && isPoly (crOf inp c₂) && checkInf inp c₂ &&
+        checkLin inp c₂ = true)) ∧
+    (∀ (cL : HypLogCert) (c₂ : HypCert), (∃ lam, c₂.lin = .incons lam) →
+      ¬ (checkCurve inp cL.toCert && checkSrcH inp && checkRem inp cL c₂ = true)) :=
+  checkLogK_consistent h
+
 end Risch.HypK.SignedOff
