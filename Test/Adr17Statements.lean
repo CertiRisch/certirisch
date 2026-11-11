@@ -3,7 +3,7 @@ import Risch
 /-!
 # ADR 0017's signed-off statements, machine-checked against the repository
 
-The statements of ADR 0017 (signed off 2026-11-10, draft v2, Appendix A) proved so far: N4 (`routeExpr2_base`), N6 (`routeExpr2_hypB`), N2 (`g0k_bridge`), N6 (`routeExpr2_g0k`), N7 (`routed_model_g0k`).
+The statements of ADR 0017 (signed off 2026-11-10, draft v2, Appendix A) proved so far: N4 (`routeExpr2_base`), N6 (`routeExpr2_hypB`), N2 (`g0k_bridge`), N6 (`routeExpr2_g0k`), N7 (`routed_model_g0k`), N2′ (`hypK_bridge`), N6 (`routeExpr2_hypK`).
 Each copy is the signed-off text, with the draft's section variables (`{L : Type u} [Field L]
 [Differential L]`, then `{C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]`),
 proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and
@@ -109,6 +109,33 @@ theorem routed_model_g0k {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk :
 
 example : type_of% @routed_model_g0k = type_of% @_root_.Risch.Route.routed_model_g0k := rfl
 #same_binders routed_model_g0k _root_.Risch.Route.routed_model_g0k
+
+-- hypK_bridge: text of ADR 0017 Appendix A (signed off 2026-11-10)
+theorem hypK_bridge {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
+    (hn : p.n = 2) (s : HypStored) (o : HypKOffer) (hsrc : checkSrcH (p.toHyp s) = true)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) :
+    ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : HypRealizationK (QF o.d) (p.toHyp s) C K, ((R.srcVal : K) : L) = e.eval S X := by
+  exact _root_.Risch.Route.hypK_bridge (e := e) (p := p) (hp := hp) (hk := hk) (hn := hn) (s := s) (o := o) (hsrc := hsrc) (hconst := hconst) (hC := hC) (S := S) (X := X) (hX := hX) (hgen := hgen) (hdef := hdef)
+
+example : type_of% @hypK_bridge.{u} = type_of% @_root_.Risch.Route.hypK_bridge.{u} := rfl
+#same_binders hypK_bridge _root_.Risch.Route.hypK_bridge
+
+-- routeExpr2_hypK: text of ADR 0017 Appendix A (signed off 2026-11-10)
+theorem routeExpr2_hypK (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYProblem)
+    (hp : toXY e = some p) (hk : p.kind = .g0) (hn : p.n = 2) (s : HypStored) (o : HypKOffer)
+    (r : HypKResult (QF o.d) (p.toHyp s)) (h : routeExpr2 pr pr2 e = .hypK p hp hk hn s o r) :
+    (∃ r₀, routeExpr pr e = .direct r₀ ∧ routable r₀ = true) ∧ pr2.hypK p = some (s, o) ∧
+      r = rischHypK (fun _ => none) (fun _ => none) (fun _ => some o.c) (p.toHyp s) ∧
+      ∀ w wl wk, r ≠ .refused w wl wk := by
+  exact _root_.Risch.Route.routeExpr2_hypK (pr := pr) (pr2 := pr2) (e := e) (p := p) (hp := hp) (hk := hk) (hn := hn) (s := s) (o := o) (r := r) (h := h)
+
+example : type_of% @routeExpr2_hypK = type_of% @_root_.Risch.Route.routeExpr2_hypK := rfl
+#same_binders routeExpr2_hypK _root_.Risch.Route.routeExpr2_hypK
 
 end Statements
 

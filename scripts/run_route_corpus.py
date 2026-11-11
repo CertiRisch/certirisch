@@ -80,6 +80,8 @@ def th (k j : ℕ) : Lvl k := (G0.genAt k j).getD 0
 /-- A rational constant at level `k`. -/
 abbrev qq (k : ℕ) (a : ℚ) : Lvl k := (a : Lvl k)
 local notation "X" => Lvl.x 0
+abbrev tt {K : Type} [Field K] [DecidableEq K] [CharZero K] : LvlK K 0 := LvlK.x 0
+abbrev cc {K : Type} [Field K] [DecidableEq K] [CharZero K] (q : K) : LvlK K 0 := LvlK.const q
 
 /-- A log step whose side condition `u ≠ 0` is decided when the file runs, as ADR 0008's checker
 does (`Risch/Build/Check.lean`), instead of by `decide +kernel` at elaboration (for the routed
@@ -133,6 +135,11 @@ def tagB {i : HypInput} : HypBResult i → String
   | .integralLog .. => "integralLog"
   | .notElementaryLog .. => "notElementaryLog"
   | .refused .. => "refused"
+
+def _root_.Risch.G0K.G0KResult.isIntegral {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {i : G0KInput K} : G0KResult i → Bool
+  | .integral .. => true
+  | .refused _ => false
 
 /-- ADR 0017's answer: `base` with ADR 0014's own tag, or the newer entry point's. -/
 def tag2 {e : Expr} : Routed2 e → String
@@ -189,29 +196,47 @@ def pr : Producers :=
 """
 
 
-def lean_file2(expr_lean, kind, g0=None, sub=None, hyp=None, hypB=None):
-    """ADR 0017: the generated file for `routeExpr2 pr pr2 e` (T1: the `hypB` producer). Prints
-    `routeExpr2`'s answer (its `base` case with ADR 0014's own tag) and, timed apart, HypB's own
-    answer on `toXY e`'s problem (the entry point's run)."""
+def lean_file2(expr_lean, kind, g0=None, sub=None, hyp=None, hypB=None, g0k=None, hypK=None):
+    """ADR 0017: the generated file for `routeExpr2 pr pr2 e`, with whichever of the newer
+    producers' offers are given (`g0k`: (d, stored, witness); `hypB`: (stored, stage-2a cert or
+    None, log cert); `hypK`: (stored, d, cert)). Prints the newer entry points' own answers on
+    `toXY e`'s problem (timed: the entry point's run) and `routeExpr2`'s answer (its `base` case
+    with ADR 0014's tag). Each `d` used gets its kernel-checked `Fact (¬ IsSquare d)` instance."""
     def opt(v):
         return f"some ({run_time_logs(v[0])}, {v[1]})" if v else "none"
-    hb = "none" if hypB is None else \
-        f"some ({hypB[0]}, {('some ' + hypB[1]) if hypB[1] else 'none'}, {hypB[2]})"
-    return LEAN_HEADER + f"""
+    ds = sorted({o[0] for o in [g0k] if o} | {o[1] for o in [hypK] if o})
+    facts = "".join(f"instance : Fact (¬ IsSquare (({d}) : ℚ)) := QF.fact_not_isSquare (by decide +kernel)\n"
+                    for d in ds)
+    defs, raws = "", []
+    gk = hb = hk = "none"
+    if g0k:
+        d, st, wt = g0k
+        defs += (f"def gkS : G0KStored ({d}) := {st}\n\n"
+                 f"def gkW : G0KWitness (QF ({d})) := {wt}\n\n")
+        gk = f"some {{ d := ({d}), s := gkS, w := gkW }}"
+        raws.append('(match pr2.g0k p with | some o => s!"g0k {if (rischG0K (fun _ => some o.w) (p.toG0K o.s)).isIntegral then "integral" else "refused"}" | none => "g0k none")')
+    if hypB:
+        hb = f"some ({hypB[0]}, {('some ' + hypB[1]) if hypB[1] else 'none'}, {hypB[2]})"
+        raws.append('(match pr2.hypB p with | some (s, ca, cl) => s!"hypB {tagB (rischHypB (fun _ => ca) (fun _ => some cl) (p.toHyp s))}" | none => "hypB none")')
+    if hypK:
+        st, d, ct = hypK
+        defs += f"def hkC : HypLogCertK (QF ({d})) := {ct}\n\n"
+        hk = f"some ({st}, {{ d := ({d}), c := hkC }})"
+        raws.append('(match pr2.hypK p with | some (s, o) => s!"hypK {match rischHypK (fun _ => none) (fun _ => none) (fun _ => some o.c) (p.toHyp s) with | .integralLogK .. => "integralLogK" | .base _ => "base" | .refused .. => "refused"}" | none => "hypK none")')
+    raw = ' ++ " " ++ '.join(raws) if raws else '"none"'
+    return LEAN_HEADER + facts + f"""
 def e : Expr := {expr_lean}
 
 def pr : Producers :=
   ⟨fun _ => {opt(g0)}, fun _ => {opt(sub)}, fun _ => {opt(hyp)}⟩
 
-def pr2 : Producers2 :=
-  ⟨fun _ => none, fun _ => {hb}, fun _ => none, fun _ => none⟩
+{defs}def pr2 : Producers2 :=
+  ⟨fun _ => {gk}, fun _ => {hb}, fun _ => {hk}, fun _ => none⟩
 
 #eval show IO Unit from do
   let t0 ← IO.monoMsNow
   let raw : String := match toXY e with
-    | some p => (match pr2.hypB p with
-      | some (s, ca, cl) => s!"hypB {{tagB (rischHypB (fun _ => ca) (fun _ => some cl) (p.toHyp s))}}"
-      | none => "hypB none")
+    | some p => {raw}
     | none => "toXY none"
   IO.println s!"RAW {{raw}}"
   let t1 ← IO.monoMsNow
@@ -528,43 +553,61 @@ def route_one(file, eid, secs, row):
     return row
 
 
-def hypB_classify(row):
-    """ADR 0017 T1 on HypB's corpus: a routed definite answer that differs from HypB's is a flip
-    (STOP, rule 14); a loss is recorded when its reason is (a producer's refusal, a timeout, ADR
-    0008's outcome), else STOP (lead, 2026-11-10, answer 4)."""
+def new_classify(row):
+    """ADR 0017's new routes on their entry point's corpus: a routed definite answer of the
+    opposite kind is a flip (STOP, rule 14); a loss is recorded when its reason is (a producer's
+    refusal, a timeout, ADR 0008's outcome), else STOP (lead, 2026-11-10, answer 4)."""
     rt = (row.get("routed") or {}).get("routed", "")
-    want = row["hypB"]
-    got = rt.split()[-1] if rt else ""
-    ne = {"integralLog": "notElementaryLog", "notElementaryLog": "integralLog"}
-    if rt.startswith("hypB") and got == ne[want]:
-        return [f"STOP flip: routed {rt}, HypB {want}"]
-    if rt == f"hypB {want}":
+    want = row["want"]
+    if rt == want:
         return []
+    route = want.split()[0]
+    flips = {"integral": "notElementary", "notElementary": "integral",
+             "integralLog": "notElementaryLog", "notElementaryLog": "integralLog",
+             "integralLogK": "notElementary"}
+    got = rt.split()[-1] if rt else ""
+    if rt.startswith(route) and got == flips.get(want.split()[-1]):
+        return [f"STOP flip: routed {rt}, expected {want}"]
     reason = "; ".join(row.get("refusals") or []) or (row["outcome"] if not rt else "")
     if reason:
-        return [f"loss (explained: {reason}): routed {rt or row['outcome']}, HypB {want}"]
-    return [f"STOP loss without an explanation: routed {rt}, HypB {want}"]
+        return [f"loss (explained: {reason}): routed {rt or row['outcome']}, expected {want}"]
+    return [f"STOP loss without an explanation: routed {rt}, expected {want}"]
 
 
-def run_hypB(secs, jobs):
-    """ADR 0017 T1: HypB's 76 answers (corpus/hyp_results.json's `log_outcome`) through
-    `routeExpr2` with ADR 0014's producers and the HypB producer."""
+def hypB_classify(row):
+    """T1's classifier (kept for its selftest cases): `new_classify` on HypB's expected answer."""
+    return new_classify({**row, "want": f"hypB {row['hypB']}"})
+
+
+NEW_ROUTES = {
+    # mode: (corpus file, row filter, expected routed tag, stage, results stem)
+    "hypB": ("hyp_results.json", lambda r: r.get("log_outcome") in ("integralLog", "notElementaryLog"),
+             lambda r: f"hypB {r['log_outcome']}", "T1", "hypB"),
+    "g0k": ("g0k_rubialg_results.json", lambda r: r.get("outcome") == "integral",
+            lambda r: "g0k integral", "T2", "g0k"),
+    "hypK": ("hyp_results.json", lambda r: str(r.get("k_outcome", "")).startswith("integralLogK"),
+             lambda r: "hypK integralLogK", "T3′", "hypK"),
+}
+
+
+def run_new(mode, secs, jobs):
+    """ADR 0017: an entry point's corpus answers through `routeExpr2`, with ADR 0014's producers
+    and that route's producer."""
     import make_expcorpus as mk
     from concurrent.futures import ThreadPoolExecutor
     from sympy import sympify
-    src = [r for r in json.loads((ROOT / "corpus" / "hyp_results.json").read_text())
-           if r.get("log_outcome") in ("integralLog", "notElementaryLog")]
+    fname, keep, want, stage, stem = NEW_ROUTES[mode]
+    src = [r for r in json.loads((ROOT / "corpus" / fname).read_text()) if keep(r)]
     entries, rows = [], []
     for r in src:
-        eid = f"hypB:{r['file']}:{r['line']}"
-        rows.append({"id": eid, "sympy": r["sympy"], "hypB": r["log_outcome"], "issues": []})
+        eid = f"{mode}:{r['file']}:{r['line']}"
+        rows.append({"id": eid, "sympy": r["sympy"], "want": want(r), "issues": []})
         entries.append({"id": eid, "expr": mk.sugar_tree(
             sympify(r["sympy"], locals={"x": mk.x}, evaluate=False))})
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    file = SCRATCH / "hypB_input.json"
+    file = SCRATCH / f"{mode}_input.json"
     file.write_text(json.dumps(entries))
-
-    # the producers in the main thread (the HypB producer's time limit is a SIGALRM), then the
+    # the producers in the main thread (the log producers' time limits are SIGALRMs), then the
     # Lean runs `jobs` at a time
     texts = {}
     for row in rows:
@@ -573,48 +616,58 @@ def run_hypB(secs, jobs):
         if res.get("routable") and res.get("xy"):
             xy = res["xy"]
             prod, why = produce(xy)
+            kw = {}
             try:
-                hb = RP.produce_hypB(xy)
+                if mode == "hypB":
+                    kw["hypB"] = RP.produce_hypB(xy)
+                elif mode == "g0k":
+                    kw["g0k"] = RP.produce_g0k(xy)
+                else:
+                    kw["hypK"] = RP.produce_hypK(xy)
             except RP.Refuse as ex:
-                hb = None
                 why.append(str(ex))
-            row["refusals"] = why if hb is None else []
-            texts[row["id"]] = lean_file2(res["expr_lean"], xy["kind"], hypB=hb, **prod)
+            row["refusals"] = [] if kw else why
+            texts[row["id"]] = lean_file2(res["expr_lean"], xy["kind"], **prod, **kw)
 
     def go(row):
         if row["id"] in texts:
             row["routed"] = run_routed(row["id"], texts[row["id"]], secs)
-        row["issues"] = hypB_classify(row)
+        row["issues"] = new_classify(row)
         print(row["id"], row["outcome"], (row.get("routed") or {}).get("routed", ""),
               "; ".join(row["issues"]), file=sys.stderr, flush=True)
     with ThreadPoolExecutor(jobs) as ex:
         list(ex.map(go, rows))
-    (ROOT / "corpus" / "route2_hypB_results.json").write_text(json.dumps(rows, indent=1) + "\n")
+    (ROOT / "corpus" / f"route2_{stem}_results.json").write_text(json.dumps(rows, indent=1) + "\n")
     counts = {}
     for r in rows:
-        k = (r["hypB"], (r.get("routed") or {}).get("routed") or r["outcome"])
+        k = (r["want"], (r.get("routed") or {}).get("routed") or r["outcome"])
         counts[k] = counts.get(k, 0) + 1
     stop = [r for r in rows if any(i.startswith("STOP") for i in r["issues"])]
     losses = [r for r in rows if any(i.startswith("loss") for i in r["issues"])]
-    secs_e = sorted(((r["routed"].get("entry_secs", 0), r["id"]) for r in rows if r.get("routed")),
-                    reverse=True)
-    L = ["# HypB's corpus through the extended router (ADR 0017, T1)", "",
-         "Generated by `scripts/run_route_corpus.py --hypB`: HypB's 76 answers",
-         "(`corpus/hyp_results.json`, `log_outcome`), each integrand written with ADR 0008's sugar and",
-         "run through `integrateExpr`, `toXY`, ADR 0014's producers, the HypB producer",
-         f"(`route_producers.produce_hypB`) and `routeExpr2` ({jobs} at a time). Full record:",
-         "`corpus/route2_hypB_results.json`.", "",
-         "| HypB's answer | routed answer (or ADR 0008's outcome) | entries |", "|---|---|---|"]
+    secs_e = sorted((r["routed"].get("entry_secs", 0) for r in rows if r.get("routed")), reverse=True)
+    peak = max((r["routed"]["rss_mb"] for r in rows if r.get("routed")), default=0)
+    L = [f"# {mode}'s corpus through the extended router (ADR 0017, {stage})", "",
+         f"Generated by `scripts/run_route_corpus.py --route2 {mode}`: the entry point's {len(rows)}",
+         f"corpus answers (`corpus/{fname}`), each integrand written with ADR 0008's sugar and run",
+         "through `integrateExpr`, `toXY`, ADR 0014's producers, this route's producer",
+         f"(`scripts/route_producers.py`) and `routeExpr2` ({jobs} at a time). Full record:",
+         f"`corpus/route2_{stem}_results.json`.", "",
+         "| expected | routed answer (or ADR 0008's outcome) | entries |", "|---|---|---|"]
     L += [f"| {h} | {o} | {n} |" for (h, o), n in sorted(counts.items())]
     L += ["", "## Stop triggers", ""]
     L += [f"- {r['id']} (`{r['sympy']}`): {'; '.join(r['issues'])}" for r in stop] or ["None fired."]
     L += ["", "## Losses with their reasons (recorded)", ""]
     L += [f"- {r['id']} (`{r['sympy']}`): {'; '.join(r['issues'])}" for r in losses] or ["None."]
-    L += ["", f"Slowest entry-point runs (s): {[t for t, _ in secs_e[:5]]}"]
-    (ROOT / "corpus" / "ROUTE2_HYPB_RESULTS.md").write_text("\n".join(L) + "\n")
-    print(f"hypB: {counts}")
+    L += ["", f"Slowest entry-point runs (s): {secs_e[:5]}; peak memory per file {peak} MB."]
+    (ROOT / "corpus" / f"ROUTE2_{stem.upper()}_RESULTS.md").write_text("\n".join(L) + "\n")
+    print(f"{mode}: {counts}")
     print(f"STOP rows: {[(r['id'], r['issues']) for r in stop]}")
     return 1 if stop else 0
+
+
+def run_hypB(secs, jobs):
+    """T1's `--hypB` (kept): `--route2 hypB`."""
+    return run_new("hypB", secs, jobs)
 
 
 def cons_classify(old, new):
@@ -762,6 +815,8 @@ def main():
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--hyp", action="store_true")
     ap.add_argument("--hypB", action="store_true", help="ADR 0017 T1: HypB's corpus via routeExpr2")
+    ap.add_argument("--route2", choices=sorted(NEW_ROUTES),
+                    help="ADR 0017: an entry point's corpus via routeExpr2 (hypB, g0k, hypK)")
     ap.add_argument("--conservativity", action="store_true",
                     help="ADR 0017: ADR 0014's routed entries via routeExpr2 (N4, measured)")
     ap.add_argument("--jobs", type=int, default=4)
@@ -783,6 +838,8 @@ def main():
         return run_hyp(a.secs, a.jobs)
     if a.hypB:
         return run_hypB(a.secs, a.jobs)
+    if a.route2:
+        return run_new(a.route2, a.secs, a.jobs)
     if a.conservativity:
         return run_conservativity(a.secs, a.jobs)
     earlier = earlier_answers()

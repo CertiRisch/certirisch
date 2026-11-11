@@ -174,3 +174,112 @@ def produce_hypB(xy, secs=240):
         raise Refuse(f"hypB: log producer: {why}")
     cA = HL.lean_remcert(pr.P, cert) if k != "integral" else None
     return f"⟨{H.lean_lvl(pr.A)}, {H.lean_lvl(pr.B)}⟩", cA, HL.lean_logcert(pr.P, cert)
+
+
+def xy_sym(t, yv):
+    """An XYExpr tuple as a SymPy expression in `x`, with `y` read as `yv` (no generators)."""
+    tag = t[0]
+    if tag == "x":
+        return x
+    if tag == "y":
+        return yv
+    if tag == "gen":
+        raise Refuse("a generator in the source")
+    if tag == "rat":
+        return sp.Rational(t[1].numerator, t[1].denominator)
+    if tag == "add":
+        return xy_sym(t[1], yv) + xy_sym(t[2], yv)
+    if tag == "mul":
+        return xy_sym(t[1], yv) * xy_sym(t[2], yv)
+    if tag == "neg":
+        return -xy_sym(t[1], yv)
+    if tag == "inv":
+        return 1 / xy_sym(t[1], yv)
+    if tag == "pow":
+        return xy_sym(t[1], yv) ** t[2]
+    raise ValueError(t)
+
+
+def produce_g0k(xy):
+    """ADR 0017 T2, route g0: ADR 0012's front end from the radicand on (scripts/g0k_frontend.py:
+    the candidate fields, the parametrization over `ℚ(√d)`, the integral there) on toXY's problem.
+    Returns (d, Lean text of the stored part, Lean text of the witness)."""
+    import g0k_frontend as GK
+    kind, n, a, steps, f = problem(xy)
+    if kind != ["g0"] or n != 2:
+        raise Refuse("g0k: not route g0 with n = 2")
+    fs = xy_sym(f, sp.Integer(1))
+    try:
+        G.parametrize(2, a)
+    except G.Refuse as ex:
+        if "no rational point" not in str(ex):
+            raise Refuse(f"g0k: {ex}")
+    else:
+        raise Refuse("g0k: the conic has a rational point (G0's case)")
+    try:
+        s, q, r = GK.split_radicand(a)
+        if sp.Poly(r, x).degree() != 2:
+            raise Refuse("g0k: not a conic")
+        den = sp.fraction(sp.together(sp.cancel(fs)))[1]
+        poles = [sp.Rational(p) for p in sp.roots(sp.Poly(den, x), filter="Q").keys()] \
+            if den.has(x) else []
+        for kd, d, x0 in GK.candidates(r, poles):
+            K = GK.field_of(d)
+            coord, X, Y = GK.param_over(K, d, r, s, q, kd, x0)
+            if not GK.check_param_k(K, a, coord, X, Y):
+                raise Refuse(f"g0k: the parametrization over Q(sqrt({d})) fails checkParamK")
+            fK = GK.xy_rf(f, K, X, Y)
+            g = fK * X.deriv()
+            C = GK.integrate_over(g)
+            if C is None:
+                continue
+            if not GK.check_cert(g, C):
+                raise Refuse(f"g0k: the certificate over Q(sqrt({d})) fails the self-check")
+            coordL = ", ".join(GK.lean_coordK(K, d, c) for c in coord)
+            logs = ", ".join(f"({GK.lean_K(K, d, c)}, {GK.lean_cpolyK(K, d, p)})" for c, p in C.logs)
+            stored = f"⟨[{coordL}], {GK.lean_rfK(fK, d)}⟩"
+            wit = (f"⟨{GK.lean_rfK(X, d)}, {GK.lean_rfK(Y, d)}, some {{ v := (show Frac (QF ({d})) "
+                   f"from {GK.lean_rfK(C.v, d)}).1, logs := [{logs}] }}⟩")
+            return d, stored, wit
+    except GK.Refuse as ex:
+        raise Refuse(f"g0k: {ex}")
+    raise Refuse("g0k: no candidate field: residues outside every Q(sqrt(d)) tried")
+
+
+def produce_hypK(xy, secs=300):
+    """ADR 0017 T3′, route g0 with n = 2: ADR 0015's producer over `ℚ(√d)`
+    (scripts/hyp_k_producer.py) on toXY's problem, for the fields ADR 0015's corpus uses
+    (`D_VALUES`). Returns (Lean text of the stored part, d, Lean text of the certificate).
+    Main thread only (its time limit is a SIGALRM)."""
+    import signal
+    import hyp_k_producer as HK
+    kind, n, a, steps, f = problem(xy)
+    if n != 2:
+        raise Refuse("hypK: n ≠ 2")
+    num, den = sp.fraction(a)
+    if den != 1 or sp.degree(num, x) < 3:
+        raise Refuse("hypK: the radicand is not a polynomial of degree ≥ 3")
+    try:
+        pr = H.Problem(None, None, sp.Integer(1), sp.expand(a), f)
+    except (H.Refuse, G.Refuse) as ex:
+        raise Refuse(f"hypK: {ex}")
+
+    def alarm(*_):
+        raise TimeoutError
+    old = signal.signal(signal.SIGALRM, alarm)
+    signal.alarm(secs)
+    try:
+        cls, d = HK.classify(pr.P, pr.B)
+        if cls != "quadratic":
+            raise Refuse(f"hypK: residue field {cls}")
+        if d not in HK.D_VALUES:
+            raise Refuse(f"hypK: d = {d} is outside ADR 0015's corpus fields")
+        k, cert = HK.certify_K(pr.P, pr.B, d)
+    except TimeoutError:
+        raise Refuse(f"hypK: producer timeout {secs} s")
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
+    if k != "integral":
+        raise Refuse(f"hypK: producer: {k if cert is None else 'no integralLogK certificate'}")
+    return f"⟨{H.lean_lvl(pr.A)}, {H.lean_lvl(pr.B)}⟩", d, HK.lean_certK(pr.P, d, cert)
