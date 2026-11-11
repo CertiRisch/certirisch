@@ -328,6 +328,16 @@ milestones.
   (above). The statement check `Test/Adr17Statements.lean` will restate them verbatim, with its
   negative-control script.
 
+### Amendment (lead, 2026-11-10, during T3)
+
+**N3 (`sq_bridge`) without `hsrc : checkSrcQ (p.toSq s) = true`.** T3's proof does not use it:
+the realization and the transport hold without Sq's source check. So dropping it strengthens the
+statement. N7 for Sq (`routed_model_sq`) keeps its `hs : checkSrcQ …`, which it needs: `trk` does
+not check inverse nodes, so an input such as `√x·√(x+1)/(√x − √x)` gets a problem from `toXYk` but
+has no model in which `e` is defined; `checkSrcQ` rules it out (`mqInv?` checks `u·v = 1`).
+The statement check restates N3 without `hsrc` (`~/scratch/adr17/gen_stmts.py`'s `AMEND`), and
+its negative control gains "N3 with `checkSrcQ` back", which fails as it should.
+
 ## Build log
 
 ### T1 (the skeleton and HypB), 2026-11-10, branch `adr17-t1`
@@ -424,6 +434,80 @@ milestones.
 - **Follow-up:** HypK's producer keeps ADR 0015's four corpus fields. Since routed files declare
   their own `Fact`, the ~50 entries ADR 0015 left for want of an instance (`d = 1190, −385, 210,
   …`) could be tried through the router later.
+
+### T3 (Sq) and N5, N5′, N8, 2026-11-10/11, branches `adr17-t3`, `adr17-t3b` (merged into `adr17-t3`)
+
+- **Proved** (axioms: `propext`, `Classical.choice` and `Quot.sound` on all; the signed-off
+  statements are byte-identical to Appendix A, except N3 as amended above). Proved by a sub-agent
+  on its own branch and re-checked here.
+  - `Risch/Route/XYkSound.lean`: **N1** `toXYk_sound`. `yᵢ = E(½·Lg aᵢ)` and `ℓᵢ = Lg aᵢ`; the
+    source's value is `e`'s; generation both ways.
+  - `Risch/Route/BridgeSq.lean`:
+    - **N3** `sq_bridge`: a D-stable `K = C(X, y₀ … y_{k−1})` in `L`, a `SqRealization` in `K`
+      whose source is `e`'s value, and the transport through the `k` log steps. Its `hsrc` was
+      unused and is dropped (the amendment).
+    - **N6** `routeExpr2_sq`, and the `sq` cases of N5 and N5′.
+  - `Risch/Route/ModelSq.lean`: **N7** `routed_model_sq`. ADR 0016's `C(x, y₀ … y_{k−1})`
+    (constants `AlgebraicClosure ℚ`), then the `k` logarithms as primitive monomials over it.
+    There are no new constants: `P_m′/P_m` minus any constant combination of the earlier
+    `P_j′/P_j` is not a derivative, by the `y`-coordinate projection and the residue at a root of
+    `P_m`. Rosenlicht's lemma carries this up the steps.
+  - `Risch/Route/Run2Final.lean`: **N5** `routeExpr2_sound`, **N5′** `routeExpr2_integral` (by
+    cases on the route, over the route lemmas) and **N8** `routed2_no_flip` (N5 in a model on
+    both runs; helper `verdict2_false_holds`).
+- **Producer:** `produce_sq` runs ADR 0016's front end (`check_independent`, `to_mq`, `sq_cert`)
+  on `toXYk`'s problem, with components in `toXYk`'s order. `expcorpus xy` also prints that
+  problem when `toXY` has none.
+- **Sq's corpus through `routeExpr2`** (`--route2 sq --jobs 6`; `corpus/ROUTE2_SQ_RESULTS.md`):
+  - Of 1,147 definite answers, **552 `sq integral` and 587 `sq notElementary` are reproduced**.
+    No flip, no stop, no unexplained loss. The slowest entry point takes 1.6 s.
+  - **8 losses, recorded with their reason.** All are four-root products from Rubi 1.1.1.4,
+    e.g. `1/(√(2−3x)·√(2x−5)·√(4x+1)·√(5x+7))`, expected `sq notElementary`. ADR 0008's
+    `integrateExpr` is over the 300 s limit before routing (the ADR's own example of an explained
+    loss). Checked under the lock: compiled `expcorpus expr` (`integrateExpr` alone) on
+    `…q.m:237` and `…q.m:190` was still running at 900 s.
+  - **Routed time is bimodal.** 770 entries take at most 1.3 s routed (`#eval`). The other 369,
+    all `notElementary`, take 102–112 s each. 350 of them are three-root products from Rubi
+    1.1.1.3, e.g. `1/(√x·√(1−x)·√(x+1))`, at about 16 s through the compiled front end. As with
+    ADR 0014's slow entries, the cost is ADR 0008's `integrateExpr` interpreted, not Sq: the
+    entry point takes at most 1.6 s.
+- **Conservativity, with every producer** (`--conservativity`; Sq's producer is asked where
+  `toXY` has no problem and `toXYk` has one, and ADR 0014 gave the report back. No entry ADR 0014
+  routed is of that kind, since all have a `toXY` problem; `corpus/ROUTE2_CONSERVATIVITY.md`): all
+  539 of ADR 0014's routed entries come back unchanged, with 0 new routes and 0 stops.
+- **Tests:** `Test/Route2Sq01–22.lean` hold the 770 fast entries (`--write-tests2 sq 35
+  --max-routed-secs 5`), one `#guard` per entry. Each alone under the lock (`--time-tests`):
+  40.4–48.7 s, peaks 4,188–4,224 MB. That is under 120 s and under the 6,144 MB cap, with no
+  BUDGET entries; about 16 min in all, serial. Negative control: `Route2Sq22` with its first
+  expectation flipped (`sq integral` to `sq notElementary`) fails at that guard. Of the 369 slow
+  entries, a sample of 4 is in `Test/` (below).
+  - `Test/Route2SqSlow01–04.lean`: one slow entry per Rubi section, the fastest of each, all
+    `sq notElementary` (`--write-tests2 sq 1 --out-name SqSlow --ids …`):
+    - 1.2.1.2's m:683, `√(1−x)/(√(−x)·√(x+1))`;
+    - 1.2.1.4's m:1252, `1/(√(x−1)·√(x+1)·√(2x²−1))`;
+    - 1.1.1.4's m:90, `√(2−3x)·√(2x−5)·√(4x+1)·(5x+7)³`;
+    - 1.1.1.3's m:4130, `(1−2x)^{5/2}/((3x+2)^{5/2}·(5x+3)^{3/2})`.
+
+    Each alone under the lock: 99.7–100.7 s, peaks 4,131–4,138 MB. They are under
+    `run_tests.py`'s 300 s default limit (on main since 48d2f17), so they need no BUDGET entries.
+    Negative control: `Route2SqSlow01` with its expectation flipped fails at its guard.
+- **Statement check:** `Test/Adr17Statements.lean` restates all 14 signed-off statements N1–N8.
+  `scripts/test_adr17_statements.py`, re-run on the merged branch, passed: 2 positive and 12
+  negative controls.
+- **Lemma map:** RISCH-134 (T3) and RISCH-135 (N5, N5′, N8).
+- **The 369 slow entries (lead's decision, 2026-11-11).** The stage plan puts the routed corpus
+  in `Test/` files well under 120 s each. The 369 slow entries cannot meet that, even one per
+  file (about 100 s), and together they would add about 11 h to the suite. Decided:
+  - the 770 fast entries in `Test/Route2Sq01–22`;
+  - the 369 covered by this run's record and by Sq's own corpus tests, as ADR 0014 did for Hyp's
+    483. `Test/SqCorpus1–5` and `SqCorpusNE1–5` guard all 1,147 answers, through `rischSq` on
+    Sq's stored input rather than through the router;
+  - a sample of 4, one per Rubi section, in `Test/Route2SqSlow01–04`, so that the three-root
+    routed path is checked on every merge. BUDGET entries were signed off for these in case the
+    300 s default limit was not on main; it is, so none are added.
+
+  Recorded as a P14 follow-up (`notes/p14-slow-inputs.md`): `integrateExpr`'s interpreted cost,
+  about 7× compiled, keeps these 369 routed entries out of `Test/`.
 
 ## Appendix A: the Lean draft v2 (`~/scratch/adr17/v2/Draft.lean`, verbatim)
 

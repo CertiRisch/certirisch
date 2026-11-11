@@ -136,6 +136,20 @@ def tagB {i : HypInput} : HypBResult i → String
   | .notElementaryLog .. => "notElementaryLog"
   | .refused .. => "refused"
 
+/-- ADR 0016's component helpers (as in its corpus files): v1's certificate for a level-0
+integrand, and the genus-0 component's certificate (untrusted producer data). -/
+def v1c (g : Lvl 0) : CompCert :=
+  match risch Tower.base g with
+  | .integral ic _ => .rat ic.v ic.logs ic.roots
+  | _ => .zero
+
+def ratc (inp : SqInput) : CompCert := v1c (mqGet inp.comps 0)
+
+def g0c (inp : SqInput) (n : ℕ) (Xp Yp : Lvl 0) (coord : List (Lvl 0)) : CompCert :=
+  match v1c (subst Xp (mqGet inp.comps n) * Yp * D0 Xp) with
+  | .rat v logs roots => .g0 Xp Yp coord v logs roots
+  | _ => .zero
+
 def _root_.Risch.G0K.G0KResult.isIntegral {K : Type} [Field K] [DecidableEq K] [CharZero K]
     {i : G0KInput K} : G0KResult i → Bool
   | .integral .. => true
@@ -196,7 +210,8 @@ def pr : Producers :=
 """
 
 
-def lean_file2(expr_lean, kind, g0=None, sub=None, hyp=None, hypB=None, g0k=None, hypK=None):
+def lean_file2(expr_lean, kind, g0=None, sub=None, hyp=None, hypB=None, g0k=None, hypK=None,
+               sq=None):
     """ADR 0017: the generated file for `routeExpr2 pr pr2 e`, with whichever of the newer
     producers' offers are given (`g0k`: (d, stored, witness); `hypB`: (stored, stage-2a cert or
     None, log cert); `hypK`: (stored, d, cert)). Prints the newer entry points' own answers on
@@ -208,7 +223,11 @@ def lean_file2(expr_lean, kind, g0=None, sub=None, hyp=None, hypB=None, g0k=None
     facts = "".join(f"instance : Fact (¬ IsSquare (({d}) : ℚ)) := QF.fact_not_isSquare (by decide +kernel)\n"
                     for d in ds)
     defs, raws = "", []
-    gk = hb = hk = "none"
+    gk = hb = hk = sqo = "none"
+    if sq:
+        inp, st, ct = sq
+        defs += f"def sqIn : SqInput := {inp}\n\ndef sqC : SqCert := {ct}\n\n"
+        sqo = f"some ({st}, sqC)"
     if g0k:
         d, st, wt = g0k
         defs += (f"def gkS : G0KStored ({d}) := {st}\n\n"
@@ -224,6 +243,10 @@ def lean_file2(expr_lean, kind, g0=None, sub=None, hyp=None, hypB=None, g0k=None
         hk = f"some ({st}, {{ d := ({d}), c := hkC }})"
         raws.append('(match pr2.hypK p with | some (s, o) => s!"hypK {match rischHypK (fun _ => none) (fun _ => none) (fun _ => some o.c) (p.toHyp s) with | .integralLogK .. => "integralLogK" | .base _ => "base" | .refused .. => "refused"}" | none => "hypK none")')
     raw = ' ++ " " ++ '.join(raws) if raws else '"none"'
+    rawk = ('(match toXYk e with | some q => (match pr2.sq q with | some (s, c) => '
+            's!"sq {match rischSq (fun _ => some c) (q.toSq s) with | .integral .. => "integral" '
+            '| .notElementary .. => "notElementary" | .refused _ => "refused"}" | none => "sq none") '
+            '| none => "toXYk none")') if sq else '"toXY none"'
     return LEAN_HEADER + facts + f"""
 def e : Expr := {expr_lean}
 
@@ -231,13 +254,13 @@ def pr : Producers :=
   ⟨fun _ => {opt(g0)}, fun _ => {opt(sub)}, fun _ => {opt(hyp)}⟩
 
 {defs}def pr2 : Producers2 :=
-  ⟨fun _ => {gk}, fun _ => {hb}, fun _ => {hk}, fun _ => none⟩
+  ⟨fun _ => {gk}, fun _ => {hb}, fun _ => {hk}, fun _ => {sqo}⟩
 
 #eval show IO Unit from do
   let t0 ← IO.monoMsNow
   let raw : String := match toXY e with
     | some p => {raw}
-    | none => "toXY none"
+    | none => {rawk}
   IO.println s!"RAW {{raw}}"
   let t1 ← IO.monoMsNow
   IO.println s!"ENTRY_MS {{t1 - t0}}"
@@ -359,17 +382,29 @@ def write_tests():
     return 0
 
 
-def write_tests2(stem, per_file):
+def write_tests2(stem, per_file, max_secs=None, ids=None, out_name=None):
     """ADR 0017: a route's corpus results (`corpus/route2_{stem}_results.json`) as
     Test/Route2{Stem}NN.lean, one `#guard` per entry on `tag2 (routeExpr2 pr pr2 e)`, `per_file`
-    entries per file; each entry in its own namespace, the `Fact` instances at the top."""
+    entries per file; each entry in its own namespace, the `Fact` instances at the top. With
+    `max_secs`, only the entries whose routed run (`routed_secs`) took at most that long. With
+    `ids`, only those entries (in that order); with `out_name`, the files are
+    Test/Route2{out_name}NN.lean instead."""
     rows = [r for r in json.loads((ROOT / "corpus" / f"route2_{stem}_results.json").read_text())
             if r.get("routed")]
+    if max_secs is not None:
+        rows = [r for r in rows if r["routed"].get("routed_secs", 0) <= max_secs]
+    if ids is not None:
+        by_id = {r["id"]: r for r in rows}
+        missing = [i for i in ids if i not in by_id]
+        if missing:
+            print(f"refusing to write tests: no routed entry {missing}")
+            return 1
+        rows = [by_id[i] for i in ids]
     bad = [r["id"] for r in rows if r["routed"]["routed"] in ("leanError", "memory", "timeout")]
     if bad:
         print(f"refusing to write tests: no routed answer for {bad}")
         return 1
-    cap = stem[0].upper() + stem[1:]
+    cap = out_name or stem[0].upper() + stem[1:]
     for old in (ROOT / "Test").glob(f"Route2{cap}[0-9]*.lean"):
         old.unlink()
     chunks = [rows[i:i + per_file] for i in range(0, len(rows), per_file)]
@@ -387,7 +422,9 @@ def write_tests2(stem, per_file):
                           f"#guard tag2 (routeExpr2 pr pr2 e) == \"{r['routed']['routed']}\"\n\n"
                           f"end {ns}\n")
         doc = (f"/-!\n# ADR 0017: {stem}'s corpus through the extended router (part {k} of "
-               f"{len(chunks)})\n\nGenerated by `scripts/run_route_corpus.py --write-tests2 {stem}` "
+               f"{len(chunks)})\n\nGenerated by `scripts/run_route_corpus.py --write-tests2 {stem}"
+               + (f" --max-routed-secs {max_secs:g}" if max_secs is not None else "")
+               + (f" --out-name {out_name} --ids …" if out_name else "") + "` "
                f"from\n`corpus/route2_{stem}_results.json`; do not edit by hand. Each entry: `e` (the "
                "integrand through ADR\n0008's sugar), ADR 0014's producers and this route's producer "
                "(untrusted, as constants),\nand one `#guard` on `routeExpr2`'s answer.\n-/\n\n")
@@ -627,6 +664,8 @@ NEW_ROUTES = {
             lambda r: "g0k integral", "T2", "g0k"),
     "hypK": ("hyp_results.json", lambda r: str(r.get("k_outcome", "")).startswith("integralLogK"),
              lambda r: "hypK integralLogK", "T3′", "hypK"),
+    "sq": ("sq_results.json", lambda r: r.get("outcome") in ("integral", "notElementary"),
+           lambda r: f"sq {r['outcome']}", "T3", "sq"),
 }
 
 
@@ -653,7 +692,16 @@ def run_new(mode, secs, jobs):
     for row in rows:
         res = run_xy(file, row["id"], secs)
         row["outcome"], row["xy_secs"] = res["outcome"], res["secs"]
-        if res.get("routable") and res.get("xy"):
+        if mode == "sq" and res.get("routable") and res.get("xyk"):
+            why = []
+            kw = {}
+            try:
+                kw["sq"] = RP.produce_sq(res["xyk"])
+            except RP.Refuse as ex:
+                why.append(str(ex))
+            row["refusals"] = [] if kw else why
+            texts[row["id"]] = lean_file2(res["expr_lean"], None, **kw)
+        elif res.get("routable") and res.get("xy"):
             xy = res["xy"]
             prod, why = produce(xy)
             kw = {}
@@ -724,7 +772,8 @@ def cons_classify(old, new):
 def run_conservativity(secs, jobs):
     """ADR 0017, each stage: every entry ADR 0014 routed (corpus/route_results.json's 56,
     corpus/route_hyp_results.json's 483) through `routeExpr2` with ADR 0014's producers and the
-    stages' producers (HypB, G0K, HypK; asked only where ADR 0014 gave the report back)."""
+    stages' producers (HypB, G0K, HypK, and Sq where `toXY` has no problem; asked only where ADR
+    0014 gave the report back)."""
     import make_expcorpus as mk
     from concurrent.futures import ThreadPoolExecutor
     from sympy import sympify
@@ -761,6 +810,13 @@ def run_conservativity(secs, jobs):
                     except RP.Refuse as ex:
                         why.append(str(ex))
             texts[row["id"]] = lean_file2(res["expr_lean"], xy["kind"], **prod, **kw)
+        elif res.get("routable") and res.get("xyk") and row["old"] == "direct report":
+            # T3: Sq's producer, where `toXY` has no problem and `toXYk` has one; only where
+            # ADR 0014 gave the report back (N4)
+            try:
+                texts[row["id"]] = lean_file2(res["expr_lean"], None, sq=RP.produce_sq(res["xyk"]))
+            except RP.Refuse as ex:
+                row["refusals"] = [str(ex)]
 
     def go(row):
         if row["id"] in texts:
@@ -862,7 +918,7 @@ def main():
     ap.add_argument("--hyp", action="store_true")
     ap.add_argument("--hypB", action="store_true", help="ADR 0017 T1: HypB's corpus via routeExpr2")
     ap.add_argument("--route2", choices=sorted(NEW_ROUTES),
-                    help="ADR 0017: an entry point's corpus via routeExpr2 (hypB, g0k, hypK)")
+                    help="ADR 0017: an entry point's corpus via routeExpr2 (hypB, g0k, hypK, sq)")
     ap.add_argument("--conservativity", action="store_true",
                     help="ADR 0017: ADR 0014's routed entries via routeExpr2 (N4, measured)")
     ap.add_argument("--jobs", type=int, default=4)
@@ -871,11 +927,18 @@ def main():
     ap.add_argument("--time-tests", nargs="?", const="RouteCorpus[0-9]*.lean", default=None,
                     metavar="GLOB")
     ap.add_argument("--write-tests2", nargs=2, metavar=("STEM", "PER_FILE"))
+    ap.add_argument("--max-routed-secs", type=float, default=None,
+                    help="--write-tests2: only entries whose routed run took at most this long")
+    ap.add_argument("--ids", default=None,
+                    help="--write-tests2: only these entries, separated by '|' (in that order)")
+    ap.add_argument("--out-name", default=None,
+                    help="--write-tests2: write Test/Route2<OUT_NAME>NN.lean")
     a = ap.parse_args()
     if a.write_tests:
         return write_tests()
     if a.write_tests2:
-        return write_tests2(a.write_tests2[0], int(a.write_tests2[1]))
+        return write_tests2(a.write_tests2[0], int(a.write_tests2[1]), a.max_routed_secs,
+                            a.ids.split("|") if a.ids else None, a.out_name)
     globals()["RSS_MB"] = a.rss_mb
     proclimit.gate_lock("run_route_corpus")   # wait for a running gate (CLAUDE.md rule 12)
     if a.time_tests:
