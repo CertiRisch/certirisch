@@ -1,12 +1,11 @@
 import Risch
 
 /-!
-# ADR 0019: the signed-off statements, checked verbatim (S1: H1′a, H1′, H2′, H3′, H7′, H9′; S3: H4′, H5′, H6′)
+# ADR 0019: the signed-off statements, checked verbatim (all thirteen: H1′a–H12′)
 
 Each `example` is the statement text of ADR 0019's Appendix A (draft v2, signed off 2026-11-11),
 copied verbatim (only `theorem NAME` replaced by `example` and the proof by the library theorem).
-It fails to compile if a library theorem's statement drifts from the signed-off text. S4 adds H8′,
-H8″, H10′ and H12′.
+It fails to compile if a library theorem's statement drifts from the signed-off text.
 -/
 
 universe u
@@ -121,5 +120,39 @@ example {inp : SupInput} {c : SupCert} (hc : checkCurve inp c = true)
           Polynomial.derivative (Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv inp.T).num) * b
         = (inp.n : Polynomial C) * Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv cp).num :=
   antideriv_poly_bound hc R hp hk hv
+
+-- rischSup_sound
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example (prod : SupInput → Option SupCert) (inp : SupInput)
+    (R : SupRealization inp C L) : (rischSup prod inp).Holds R :=
+  rischSup_sound prod inp R
+
+-- rischSup_hasElementaryIntegral
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example (prod : SupInput → Option SupCert) (inp : SupInput)
+    (R : SupRealization inp C L) {c : SupCert}
+    {h : checkCurve inp c && checkSrcS inp && (ks inp).all (fun k => compV inp c k == .integral)
+      = true}
+    (he : rischSup prod inp = .integral c h) : HasElementaryIntegral L R.srcVal :=
+  rischSup_hasElementaryIntegral prod inp R he
+
+-- exists_supRealization
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example {inp : SupInput} {c : SupCert} (hc : checkCurve inp c = true)
+    (C : Type) [Field C] [IsAlgClosed C] [CharZero C] :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (SupRealization inp C L) :=
+  exists_supRealization hc C
+
+-- rischSup_consistent
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example (prod₁ prod₂ : SupInput → Option SupCert) (inp : SupInput)
+    {c₁ : SupCert} {h₁ : _} (he₁ : rischSup prod₁ inp = .integral c₁ h₁)
+    {c₂ : SupCert} {k : ℕ} {h₂ : _} : rischSup prod₂ inp ≠ .notElementary c₂ k h₂ :=
+  rischSup_consistent prod₁ prod₂ inp he₁
 
 end Risch.Super.SignedOff
