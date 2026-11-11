@@ -110,4 +110,35 @@ example (e : ExprK K) (c : RepCertK) (hb : buildK e = .rep c) :
     c.visit.map Prod.fst = visitOrderK e :=
   buildK_rep_order e c hb
 
+-- integrateK_sound
+set_option linter.unusedSectionVars false in
+example [CharZero L] [Algebra.IsAlgebraic ℚ K] (e G : ExprK K) (σ : K →+* L)
+    (S : ExpLog L) (X : L) (hX : X′ = 1) (he : e.Defined σ S X) (hG : G.Defined σ S X) :
+    (integrateK e G).Holds σ S X :=
+  integrateK_sound e G σ S X hX he hG
+
+-- integrateK_elementary
+set_option linter.unusedSectionVars false in
+example [CharZero L] [Algebra.IsAlgebraic ℚ K] (e G : ExprK K)
+    (σ : K →+* L) (S : ExpLog L) (X : L) (hX : X′ = 1) (he : e.Defined σ S X)
+    (hG : G.Defined σ S X) {c : RepCertK} {o : RepOutK K} {hrep hid}
+    (hint : integrateK e G = .integral c o hrep hid) :
+    HasElementaryIntegral L (e.eval σ S X) :=
+  integrateK_elementary e G σ S X hX he hG hint
+
+-- integrateK_build
+set_option linter.unusedSectionVars false in
+example (e G : ExprK K) {c : RepCertK} {o : RepOutK K} {hrep hid}
+    (hint : integrateK e G = .integral c o hrep hid) : buildK (ExprK.add e G) = .rep c :=
+  integrateK_build e G hint
+
+-- integrateK_nonvacuous
+set_option linter.unusedSectionVars false in
+example (e G : ExprK K) {c : RepCertK} {o : RepOutK K} {hrep hid}
+    (hint : integrateK e G = .integral c o hrep hid) :
+    letI : Differential (LvlK K o.n) := ⟨o.T.D⟩
+    ∃ S : ExpLog (LvlK K o.n), e.Defined (LvlK.cst o.n) S (LvlK.x o.n) ∧
+      G.Defined (LvlK.cst o.n) S (LvlK.x o.n) :=
+  integrateK_nonvacuous e G hint
+
 end Risch.M2I.SignedOff

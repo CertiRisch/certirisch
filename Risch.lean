@@ -112,6 +112,8 @@ import Risch.BuildK.Walk
 import Risch.BuildK.Model
 import Risch.BuildK.Rep
 import Risch.BuildK.Order
+import Risch.M2I.Run
+import Risch.M2I.Sound
 import Risch.HypK.Exists
 import Risch.Linear.Arr
 import Risch.Linear.ArrQ
