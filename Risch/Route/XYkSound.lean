@@ -332,6 +332,41 @@ section N1
 
 variable {L : Type u} [Field L] [Differential L]
 
+/-- The radicands' facts: `log a` and `a` are subterms, `a ∈ P`, and `½·Lg a ∈ A` with
+`E(½·Lg a)` in the field of the subterms' values (`c·Lg a` and `Lg a` are, and `1/2` is a
+`ℤ`-combination of `c` and `1`). -/
+theorem sqRad_facts [CharZero L] (S : ExpLog L) (X : L) {e : Expr} {rads : List Expr}
+    (hrads : sqRadicands e = some rads) (hdef : e.Defined S X) :
+    ∀ a ∈ rads, Expr.log a ∈ e.subterms ∧ a ∈ e.subterms ∧ a.eval S X ∈ S.P ∧
+      halfLg S X a ∈ S.A ∧ S.E (halfLg S X a) ∈ subField S X e := by
+  set F := subField S X e with hF
+  intro a ha
+  obtain ⟨s, hs, c, hr, hden⟩ := mem_sqRadicands hrads ha
+  have hse := radNode?_eq hr
+  have hlog : Expr.log a ∈ e.subterms := by
+    refine ExprSub.mem_trans hs ?_
+    rw [hse, Expr.mem_subterms]; simp [Expr.allSub]
+  have haS : a ∈ e.subterms :=
+    ExprSub.mem_trans hlog (ExprSub.child_mem (by simp [Expr.children]))
+  have haP : a.eval S X ∈ S.P := localOK_of_mem hdef hlog
+  set ℓa := S.Lg (a.eval S X)
+  have hℓA : ℓa ∈ S.A := S.Lg_mem _ haP
+  have hcm : c ∈ expSub S ℓa F := by
+    have hok := localOK_of_mem hdef hs
+    rw [hse] at hok
+    refine (mem_expSub S).mpr ⟨by simpa [Expr.LocalOK, Expr.eval] using hok, ?_⟩
+    have := subterm_mem_subField S X hs
+    rw [hse] at this
+    simpa [Expr.eval] using this
+  have h1m : (1 : ℚ) ∈ expSub S ℓa F := by
+    refine (mem_expSub S).mpr ⟨by simpa using hℓA, ?_⟩
+    simp only [Rat.cast_one, one_mul]
+    rw [S.E_Lg _ haP]
+    exact subterm_mem_subField S X haS
+  have h2 := (mem_expSub S).mp (inv_den_mem _ hcm h1m)
+  rw [hden] at h2
+  exact ⟨hlog, haS, haP, by simpa [halfLg] using h2.1, by simpa [halfLg] using h2.2⟩
+
 /-- **N1, with the values named.** `yᵢ = E(½·Lg aᵢ)` and `ℓᵢ = Lg aᵢ` for the radicands `aᵢ`
 (`0` beyond them), with the facts N1 states, and `½·Lg aᵢ ∈ A`. -/
 theorem toXYk_sound_explicit [CharZero L] (e : Expr) (p : XYkProblem) (hp : toXYk e = some p)
@@ -357,35 +392,7 @@ theorem toXYk_sound_explicit [CharZero L] (e : Expr) (p : XYkProblem) (hp : toXY
   simp only
   rw [hlen]
   -- the radicands' facts
-  set F := subField S X e with hF
-  have hrad : ∀ a ∈ rads, Expr.log a ∈ e.subterms ∧ a ∈ e.subterms ∧ a.eval S X ∈ S.P ∧
-      halfLg S X a ∈ S.A ∧ S.E (halfLg S X a) ∈ F := by
-    intro a ha
-    obtain ⟨s, hs, c, hr, hden⟩ := mem_sqRadicands hrads ha
-    have hse := radNode?_eq hr
-    have hlog : Expr.log a ∈ e.subterms := by
-      refine ExprSub.mem_trans hs ?_
-      rw [hse, Expr.mem_subterms]; simp [Expr.allSub]
-    have haS : a ∈ e.subterms :=
-      ExprSub.mem_trans hlog (ExprSub.child_mem (by simp [Expr.children]))
-    have haP : a.eval S X ∈ S.P := localOK_of_mem hdef hlog
-    set ℓa := S.Lg (a.eval S X)
-    have hℓA : ℓa ∈ S.A := S.Lg_mem _ haP
-    have hcm : c ∈ expSub S ℓa F := by
-      have hok := localOK_of_mem hdef hs
-      rw [hse] at hok
-      refine (mem_expSub S).mpr ⟨by simpa [Expr.LocalOK, Expr.eval] using hok, ?_⟩
-      have := subterm_mem_subField S X hs
-      rw [hse] at this
-      simpa [Expr.eval] using this
-    have h1m : (1 : ℚ) ∈ expSub S ℓa F := by
-      refine (mem_expSub S).mpr ⟨by simpa using hℓA, ?_⟩
-      simp only [Rat.cast_one, one_mul]
-      rw [S.E_Lg _ haP]
-      exact subterm_mem_subField S X haS
-    have h2 := (mem_expSub S).mp (inv_den_mem _ hcm h1m)
-    rw [hden] at h2
-    exact ⟨hlog, haS, haP, by simpa [halfLg] using h2.1, by simpa [halfLg] using h2.2⟩
+  have hrad := sqRad_facts S X hrads hdef
   -- the values
   let y : ℕ → L := fun i => if i < rads.length then S.E (halfLg S X (rads.getD i .x)) else 0
   let ℓ : ℕ → L := fun i => if i < rads.length then S.Lg ((rads.getD i .x).eval S X) else 0

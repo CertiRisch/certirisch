@@ -295,6 +295,7 @@ import Risch.Route.Run2Sound
 import Risch.Route.BridgeG0K
 import Risch.Route.XYkSound
 import Risch.Route.BridgeSq
+import Risch.Route.ModelSq
 import Risch.Sqrt.Defs
 import Risch.Sqrt.Indep
 import Risch.Sqrt.Source
