@@ -141,11 +141,17 @@ its E9):
 2. the remainder is `c₂`'s Hermite part plus `c_r/y` (`c₂`);
 3. `c_r/y` has no elementary integral, with any constants (`c₂`);
 4. the source has none.
+Both clauses begin with "the source has no generator" (`inp.src.hasGen = false`; Amendment F5-gen,
+signed off 2026-11-10), as E7's (F3's L-3) and ADR 0012's E9: `srcVal` reads generators as `0`, so
+without it a run accepting a source with generators would still satisfy G3
+(`Test/HypLogGenControl.lean`). The run guarantees it (`checkSrcH_hasGen`).
 Refusals claim nothing. -/
 def HypBResult.Holds {inp : HypInput} (R : HypRealization inp C L) : HypBResult inp → Prop
   | .stage2a r => r.Holds R
-  | .integralLog c .. => R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R
+  | .integralLog c .. =>
+      inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + (R.ev c.w * R.y)′ + c.logVal R
   | .notElementaryLog c c₂ .. =>
+      inp.src.hasGen = false ∧
       R.srcVal = R.ev inp.A + R.ev (remInput inp c).B * R.y + (R.ev c.w * R.y)′ + c.logVal R ∧
       R.ev (remInput inp c).B * R.y =
         (R.ev c₂.h * R.y)′ + R.ev (crOf (remInput inp c) c₂) / R.y ∧
