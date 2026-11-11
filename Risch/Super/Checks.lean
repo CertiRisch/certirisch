@@ -106,6 +106,185 @@ lemma T_ne_zero {inp : SupInput} {c : SupCert} (h : checkCurve inp c = true) : i
   rw [h0] at h2
   exact absurd h2 (by decide)
 
+/-! ## H2′: the meaning of `toS` -/
+
+section H2
+
+open Finset in
+/-- The wrap-around product: `Σ_{i,j<n} a_i b_j Y^{i+j}`, with `Yⁿ = τ`, regrouped by the
+exponent mod `n` as `SElt.mul` does. -/
+theorem wrap_sum {R : Type*} [CommRing R] (n : ℕ) (a b : ℕ → R) (Y τ : R) (hY : Y ^ n = τ) :
+    ∑ m ∈ Finset.range n, ((∑ i ∈ range (m + 1), a i * b (m - i)) +
+      τ * ∑ i ∈ range n, (if m < i then a i * b (m + n - i) else 0)) * Y ^ m =
+    (∑ i ∈ range n, a i * Y ^ i) * (∑ j ∈ range n, b j * Y ^ j) := by
+  rw [sum_mul]
+  simp_rw [mul_sum]
+  have key : ∀ i ∈ range n, ∑ j ∈ range n, a i * Y ^ i * (b j * Y ^ j) =
+      ∑ m ∈ Ico i n, a i * b (m - i) * Y ^ m +
+        ∑ m ∈ range i, τ * (a i * b (m + n - i)) * Y ^ m := by
+    intro i hi
+    rw [mem_range] at hi
+    rw [← sum_range_add_sum_Ico _ (show n - i ≤ n by omega), sum_Ico_eq_sum_range,
+      sum_Ico_eq_sum_range]
+    congr 1
+    · apply sum_congr rfl; intro j hj
+      rw [show i + j - i = j by omega, pow_add]; ring
+    · rw [show n - (n - i) = i by omega]
+      apply sum_congr rfl; intro m hm
+      rw [mem_range] at hm
+      rw [show m + n - i = n - i + m by omega, ← hY,
+        show Y ^ n * (a i * b (n - i + m)) * Y ^ m = a i * b (n - i + m) * Y ^ (n + m) by
+          rw [pow_add]; ring,
+        show n + m = i + (n - i + m) by omega, pow_add]; ring
+  rw [sum_congr rfl key, sum_add_distrib]
+  simp_rw [add_mul, sum_add_distrib, sum_mul]
+  congr 1
+  · rw [sum_comm' (t' := range n) (s' := fun i => Ico i n)]
+    intro m i; simp only [mem_range, mem_Ico]; omega
+  · rw [sum_comm]
+    apply sum_congr rfl; intro i hi
+    rw [mem_range] at hi
+    simp_rw [mul_ite, ite_mul, mul_zero, zero_mul]
+    rw [← sum_filter, show (range n).filter (· < i) = range i by
+      ext m; simp only [mem_filter, mem_range]; omega]
+
+lemma list_sum_range {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :
+    ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih, Finset.sum_range_succ]; simp
+
+lemma get_map_range (n k : ℕ) (f : ℕ → Lvl 0) :
+    SElt.get ((List.range n).map f) k = if k < n then f k else 0 := by
+  unfold SElt.get
+  split_ifs with h <;> simp [List.getD_eq_getElem?_getD, h]
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+set_option linter.unusedSectionVars false
+
+/-- The value `Σ_{k<n} u_k·y^k` of an element in a realization. -/
+def SElt.val {inp : SupInput} (R : SupRealization inp C L) (u : SElt) : L :=
+  ∑ k ∈ Finset.range inp.n, R.ev (u.get k) * R.y ^ k
+
+
+lemma SElt.val_mono {inp : SupInput} (R : SupRealization inp C L) {k : ℕ} (hk : k < inp.n)
+    (a : Lvl 0) : SElt.val R (SElt.mono inp.n k a) = R.ev a * R.y ^ k := by
+  simp only [SElt.val, SElt.mono, get_map_range]
+  rw [Finset.sum_eq_single k]
+  · simp [hk]
+  · intro j hj hjk; simp [Finset.mem_range.mp hj, hjk]
+  · intro h; exact absurd (Finset.mem_range.mpr hk) h
+
+lemma SElt.val_add {inp : SupInput} (R : SupRealization inp C L) (u v : SElt) :
+    SElt.val R (SElt.add inp.n u v) = SElt.val R u + SElt.val R v := by
+  simp only [SElt.val, SElt.add, get_map_range, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl; intro k hk
+  simp [Finset.mem_range.mp hk, add_mul]
+
+lemma SElt.val_neg {inp : SupInput} (R : SupRealization inp C L) (u : SElt) :
+    SElt.val R (SElt.neg inp.n u) = -SElt.val R u := by
+  simp only [SElt.val, SElt.neg, get_map_range, ← Finset.sum_neg_distrib]
+  apply Finset.sum_congr rfl; intro k hk
+  simp [Finset.mem_range.mp hk]
+
+lemma SElt.val_mul {inp : SupInput} (R : SupRealization inp C L) (u v : SElt) :
+    SElt.val R (SElt.mul inp.n inp.T u v) = SElt.val R u * SElt.val R v := by
+  simp only [SElt.val, SElt.mul, get_map_range]
+  rw [← wrap_sum inp.n (fun i => R.ev (u.get i)) (fun j => R.ev (v.get j)) R.y (R.ev inp.T) R.rad]
+  apply Finset.sum_congr rfl; intro m hm
+  simp only [Finset.mem_range.mp hm, ite_true, list_sum_range, map_add, map_mul, map_sum]
+  congr 3
+  apply Finset.sum_congr rfl; intro i _
+  split_ifs <;> simp
+
+lemma SElt.val_pow {inp : SupInput} (R : SupRealization inp C L) (hn : 0 < inp.n) (u : SElt)
+    (k : ℕ) : SElt.val R (SElt.pow inp.n inp.T u k) = SElt.val R u ^ k := by
+  induction k with
+  | zero => simp [SElt.pow, SElt.val_mono R hn]
+  | succ k ih => rw [SElt.pow, SElt.val_mul, ih, pow_succ]
+
+lemma SElt.supp_eq_single {n : ℕ} {u : SElt} {k : ℕ} (h : SElt.supp n u = [k]) :
+    k < n ∧ u.get k ≠ 0 ∧ ∀ j < n, j ≠ k → u.get j = 0 := by
+  have hk : k ∈ SElt.supp n u := by rw [h]; simp
+  simp only [SElt.supp, List.mem_filter, List.mem_range, decide_eq_true_eq] at hk
+  refine ⟨hk.1, hk.2, fun j hj hjk => ?_⟩
+  by_contra h0
+  have : j ∈ SElt.supp n u := by
+    simp only [SElt.supp, List.mem_filter, List.mem_range, decide_eq_true_eq]; exact ⟨hj, h0⟩
+  rw [h, List.mem_singleton] at this
+  exact hjk this
+
+lemma SElt.val_inv {inp : SupInput} {c : SupCert} (hc : checkCurve inp c = true)
+    (R : SupRealization inp C L) {u v : SElt}
+    (h : SElt.inv? inp.n inp.T u = some v) : SElt.val R v = (SElt.val R u)⁻¹ := by
+  have hn : 3 ≤ inp.n := (checkCurve_separable hc ℚ).1
+  have hTe : R.ev inp.T ≠ 0 := (map_ne_zero R.ev).mpr (T_ne_zero hc)
+  unfold SElt.inv? at h
+  split at h
+  · rename_i k hs
+    obtain ⟨hk, hu, h0⟩ := SElt.supp_eq_single hs
+    have hval : SElt.val R u = R.ev (u.get k) * R.y ^ k := by
+      unfold SElt.val
+      rw [Finset.sum_eq_single k]
+      · intro j hj hjk; rw [h0 j (Finset.mem_range.mp hj) hjk, map_zero, zero_mul]
+      · intro h'; exact absurd (Finset.mem_range.mpr hk) h'
+    have hue : R.ev (u.get k) ≠ 0 := (map_ne_zero R.ev).mpr hu
+    split_ifs at h with hk0
+    · cases h; subst hk0
+      rw [SElt.val_mono R (by omega), hval]; simp
+    · cases h
+      rw [SElt.val_mono R (by omega), hval, map_div₀, map_inv₀]
+      have hy : R.y ^ k * R.y ^ (inp.n - k) = R.ev inp.T := by
+        rw [← pow_add, show k + (inp.n - k) = inp.n by omega, R.rad]
+      symm; apply inv_eq_of_mul_eq_one_right
+      field_simp
+      linear_combination hy
+
+  · cases h
+
+/-- **H2′** (ADR 0019, signed off). The meaning of `toS`: on a checked curve, a source expression's
+value is `Σ_{k<n} ev(u_k)·y^k`. -/
+theorem toS_sound {inp : SupInput} {c : SupCert} (hc : checkCurve inp c = true)
+    (R : SupRealization inp C L) {e : XYExpr} {u : SElt} (h : toS inp.n inp.T e = some u) :
+    e.eval (R.ev (Lvl.x 0)) R.y (fun _ => 0) =
+      ((List.range inp.n).map fun k => R.ev (u.get k) * R.y ^ k).sum := by
+  have hn : 3 ≤ inp.n := (checkCurve_separable hc ℚ).1
+  rw [list_sum_range]
+  change _ = SElt.val R u
+  induction e generalizing u with
+  | x => cases h; rw [SElt.val_mono R (by omega)]; simp [XYExpr.eval]
+  | y => cases h; rw [SElt.val_mono R (by omega)]; simp [XYExpr.eval]
+  | gen i => cases h
+  | rat q => cases h; rw [SElt.val_mono R (by omega)]; simp [XYExpr.eval]
+  | add a b iha ihb =>
+    simp only [toS, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at h
+    obtain ⟨va, ha, vb, hb, rfl⟩ := h
+    rw [XYExpr.eval, iha ha, ihb hb, SElt.val_add]
+  | neg a iha =>
+    simp only [toS, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at h
+    obtain ⟨va, ha, rfl⟩ := h
+    rw [XYExpr.eval, iha ha, SElt.val_neg]
+  | mul a b iha ihb =>
+    simp only [toS, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at h
+    obtain ⟨va, ha, vb, hb, rfl⟩ := h
+    rw [XYExpr.eval, iha ha, ihb hb, SElt.val_mul]
+  | inv a iha =>
+    simp only [toS, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
+    obtain ⟨va, ha, hv⟩ := h
+    rw [XYExpr.eval, iha ha, SElt.val_inv hc R hv]
+  | pow a k iha =>
+    simp only [toS, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
+      Option.some.injEq] at h
+    obtain ⟨va, ha, rfl⟩ := h
+    rw [XYExpr.eval, iha ha, SElt.val_pow R (by omega)]
+
+end H2
+
 /-! ## H3′: the derivation in a realization -/
 
 section Real
