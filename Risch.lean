@@ -106,6 +106,7 @@ import Risch.Super.Units
 import Risch.Super.Bound
 import Risch.Super.Liouville
 import Risch.Super.Split
+import Risch.Super.Sound
 import Risch.HypK.LogCert
 import Risch.HypK.Sound
 import Risch.HypK.Run
