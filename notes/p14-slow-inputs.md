@@ -289,8 +289,10 @@ interpreted (or compiled) front end would bring the 369 into `Test/` and might r
 
 ## ADR 0018: three slow trig entries, candidates for the compiled routed check (lead, 2026-11-11)
 
-**Candidates, once a compiled routed check exists (none does yet; ADR 0014 decided against one
-for now).** Three of ADR 0018's 21 trig entries take over the 300 s default through `integrateK`
+**Candidates for the compiled routed check.** *Update (lead, 2026-11-11): a compiled routed check
+is now signed off and being built (the towers session), so these three entries can join it.*
+When this was first recorded, none existed (ADR 0014 had decided against one).
+Three of ADR 0018's 21 trig entries take over the 300 s default through `integrateK`
 interpreted (`lake env lean`, one entry per file, under the lock, re-run once at 900 s), so they
 stay in the record only (`corpus/TRIG_RESULTS.md`), not in `Test/`:
 
