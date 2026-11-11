@@ -206,7 +206,10 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `scripts/test_ci_local.sh`, `scripts/test_docs_only.sh`,
       `scripts/test_gate_merge.sh` and `scripts/test_preflight.sh`. After a
       change to the image, the build or the step emulation, also re-run
-      both `scripts/ci_local/make_negctl.sh` controls; each must FAIL.
+      both real-Lean controls with `scripts/ci_local/run_negctl.sh <base>`:
+      each must FAIL at its intended step (the type error at the build,
+      `sorry` at "Reject sorry and admit"); one failing elsewhere is an
+      error, not a pass (lead, 2026-11-11).
 13. **One session per checkout.** Several sessions work on this machine at
     once, and a branch switch in a shared checkout silently redirects
     another session's commits (2026-11-05). So:

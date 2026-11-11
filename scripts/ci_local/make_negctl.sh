@@ -6,19 +6,32 @@
 # KIND always give the same SHA. ci_local.sh fetches it by SHA.
 #
 #   scripts/ci_local/make_negctl.sh BASE KIND
+#   scripts/ci_local/make_negctl.sh --expect KIND   # print the step KIND must fail at
 #
 # KIND:
 #   type-error  a false `example ... := rfl`: `lake build` must fail (step "Build with Mathlib cache")
-#   sorry       a false theorem proved by `sorry`: `lake build` succeeds (sorry is a warning), so
-#               the build alone would accept it; step "Reject sorry and admit" must fail
+#   sorry       a false `lemma` proved by `sorry`: `lake build` succeeds (sorry is a warning), so
+#               the build alone would accept it; step "Reject sorry and admit" must fail. A `lemma`,
+#               not a `theorem`: every `theorem` in Risch/Examples/ is a headline needing a lemma-map
+#               row, which local CI's host self-test (test_preflight.sh) would reject first, so the
+#               control would never reach the sorry step (lead, 2026-11-11).
+# scripts/ci_local/run_negctl.sh runs both and checks that each fails at its intended step.
 set -eu
 cd "$(dirname "$(readlink -f "$0")")/../.."
-[ $# -eq 2 ] || { echo "usage: $0 BASE type-error|sorry" >&2; exit 2; }
+if [ "${1:-}" = --expect ]; then
+  case "${2:-}" in
+    type-error) echo "Build with Mathlib cache" ;;
+    sorry) echo "Reject sorry and admit" ;;
+    *) echo "unknown KIND ${2:-}" >&2; exit 2 ;;
+  esac
+  exit 0
+fi
+[ $# -eq 2 ] || { echo "usage: $0 BASE type-error|sorry (or --expect KIND)" >&2; exit 2; }
 base=$(git rev-parse --verify "$1^{commit}")
 file=Risch/Examples/Positive.lean
 case "$2" in
   type-error) add='example : (1 : ℕ) = 2 := rfl  -- ci_local negative control: must not build' ;;
-  sorry) add='theorem ciLocalNegctl : (1 : ℕ) = 2 := by sorry  -- ci_local negative control' ;;
+  sorry) add='lemma ciLocalNegctl : (1 : ℕ) = 2 := by sorry  -- ci_local negative control' ;;
   *) echo "unknown KIND $2" >&2; exit 2 ;;
 esac
 mkdir -p "$HOME/scratch"
