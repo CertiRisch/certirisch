@@ -197,11 +197,15 @@ rm -f "$T/records/$sha.md"
 workflow '      - run: "true"'
 expect cap-too-large 2 '' CI_LOCAL_MEM=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 1048576 ))g
 
-# the busy report: 8 busy cores outside the container must raise the reported mean of busy cores
-# outside it by at least 4 over a baseline run without them, and the verdict must then be "yes".
-# Other load is not controlled (the machine is shared), so a large swing in it between the two
-# runs can fail this case spuriously; the FAIL line shows both means. (With 3 cores and a margin
-# of 2 it did, during a concurrent Lean build: 6.9 -> 8.1.)
+# the busy report: BURN busy cores outside the container must raise the reported mean of busy
+# cores outside it by at least BURN/2 over a baseline run without them, and the verdict must then be
+# "yes". Other load is not controlled (the machine is shared): the margin is half the injected load,
+# so only a drop of more than BURN/2 cores in other load between the two runs (about 15 s apart) can
+# fail the case spuriously; the FAIL line shows both means. The comparison allows 0.05 for rounding
+# of the reported means. (History: 3 cores and a margin of 2 failed during a concurrent Lean build,
+# 6.9 -> 8.1; 8 cores and a margin of 4 failed at 4.2 -> 8.2, an increase of exactly 4.0 that
+# rounded below 4, 2026-11-11. Margin widened for the lead's sign-off, 2026-11-11.)
+BURN=16
 workflow '      - name: wait
         run: sleep 15'
 other_mean() { sed -n 's/^- Busy: [a-z]*: outside the container, mean \([0-9.]*\) .*/\1/p' "$1"; }
@@ -209,11 +213,11 @@ sha=$(mkcommit)
 CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/busy0.out" 2>&1
 base=$(other_mean "$T/records/$sha.md"); rm -f "$T/records/$sha.md"
 burn=()
-for _ in 1 2 3 4 5 6 7 8; do timeout 25 python3 -c 'while True: pass' & burn+=($!); done
+for _ in $(seq "$BURN"); do timeout 25 python3 -c 'while True: pass' & burn+=($!); done
 CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/busy1.out" 2>&1
 kill "${burn[@]}" 2>/dev/null; wait "${burn[@]}" 2>/dev/null
 loaded=$(other_mean "$T/records/$sha.md")
-if [ -n "$base" ] && [ -n "$loaded" ] && awk -v a="$base" -v b="$loaded" 'BEGIN { exit !(b - a >= 4) }' \
+if [ -n "$base" ] && [ -n "$loaded" ] && awk -v a="$base" -v b="$loaded" -v m="$BURN" 'BEGIN { exit !(b - a >= m / 2 - 0.05) }' \
    && grep -q '^- Busy: yes: ' "$T/records/$sha.md"; then
   echo "ok   busy-detected (mean other cores $base -> $loaded)"
 else echo "FAIL busy-detected: mean other cores '$base' -> '$loaded' ($T/records/$sha.md)"; fails=$((fails + 1)); fi
