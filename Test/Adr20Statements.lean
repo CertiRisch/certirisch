@@ -5,7 +5,7 @@ import Risch
 
 The statements of ADR 0020 (signed off 2026-11-11, draft v2, Appendix A; U6 amended with `hnd`
 on 2026-11-11, found during the build) proved so far: U1 (`model_spec`), U2 (`toPoint_addPt`),
-U3 (`kernel_torsion_free`), U4 (`checkTor_infinite_order`).
+U3 (`kernel_torsion_free`), U4 (`checkTor_infinite_order`), U6 (`abel_jacobi`, as amended).
 Each copy is the signed-off text, proved by the repository lemma of the same name, plus
 `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0017's check). If a
 repository statement drifts from its signed-off text, this file stops compiling. The file grows
@@ -88,6 +88,30 @@ theorem checkTor_infinite_order {inp : HypInput} {c : TorCert} (h : checkTor inp
 
 example : type_of% @checkTor_infinite_order = type_of% @_root_.Risch.Tor.checkTor_infinite_order := rfl
 #same_binders checkTor_infinite_order _root_.Risch.Tor.checkTor_infinite_order
+
+section U6
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+-- abel_jacobi: text of ADR 0020 Appendix A (signed off 2026-11-11; amended with hnd the same day)
+theorem abel_jacobi {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (h3 : pdeg inp.P = 3) (R : HypRealization inp C L)
+    (pts : List (C × C × ℤ))
+    (hpts : ∀ q ∈ pts, q.2.1 ^ 2 = Polynomial.eval q.1 (Pk (C := C) inp) ∧ q.2.1 ≠ 0)
+    (hnd : (pts.map (·.1)).Nodup)
+    {m : ℕ} {w : L} (hw : w ≠ 0)
+    (hord : ∀ q ∈ pts, ordAt hc R q.1 q.2.1 w = m * q.2.2 ∧ ordAt hc R q.1 (-q.2.1) w = -(m * q.2.2))
+    (hrest : ∀ q : Place inp C, IsUsed hc q →
+      (∀ r ∈ pts, q.s ≠ algebraMap C (LaurentSeries C) r.1 + T) → (q.phi hc R w).order = 0) :
+    m • (pts.map fun q => (2 * q.2.2) • mkPt ((model inp.P).toW.baseChange C)
+        ((model inp.P).c₃ * q.1) ((model inp.P).c₃ * q.2.1)).sum = 0 := by
+  exact _root_.Risch.Tor.abel_jacobi (hc := hc) (h3 := h3) (R := R) (pts := pts) (hpts := hpts) (hnd := hnd) (m := m) (w := w) (hw := hw) (hord := hord) (hrest := hrest)
+
+example : type_of% @abel_jacobi.{u} = type_of% @_root_.Risch.Tor.abel_jacobi.{u} := rfl
+#same_binders abel_jacobi _root_.Risch.Tor.abel_jacobi
+
+end U6
 
 end Statements
 

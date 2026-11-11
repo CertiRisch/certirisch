@@ -52,6 +52,10 @@ PERTURB = [
      "    (N : ℕ) (hN : 1 ≤ N) :\n",
      "    (N : ℕ) :\n",
      "a stronger, false statement (N = 0)"),
+    ("U6 without hnd (the amendment)",
+     "    (hnd : (pts.map (·.1)).Nodup)\n",
+     "",
+     "the pre-amendment statement, false (ADR 0020, amendment during the build)"),
 ]
 # must still pass
 HONEST = [('unchanged', None, None), ('whitespace only', 'theorem model_spec {inp', 'theorem  model_spec {inp')]
