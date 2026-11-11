@@ -1,8 +1,10 @@
 # ADR 0019: residue-free integrands on superelliptic curves `yⁿ = T(x)`, `n ≥ 3`
 
-Status: **draft v1, for the lead's review** (2026-11-10). Branch `adr19-superelliptic`. Lean draft:
-Appendix A (`~/scratch/adr19/Draft.lean`, verbatim; compiles, statements `sorry`). Tests:
-Appendix B (57 guards and 2 statement-level controls, all pass). Follows the scoping note
+Status: **signed off as draft v2** (lead, 2026-11-11: the review's fixes, no definition or
+statement changed; see "Review and sign-off"). Draft v1 (2026-11-10, `1e461ef`) was reviewed in
+`notes/reviews/2026-11-11-adr19.md`. Branch `adr19-superelliptic`. Lean draft: Appendix A
+(`~/scratch/adr19/Draft.lean`, verbatim; compiles; H1′a proved, the other 12 statements `sorry`).
+Tests: Appendix B (62 guards and 3 statement-level controls, all pass). Follows the scoping note
 `notes/research/superelliptic-scope.md` (cited **scope note**; approved by the lead 2026-11-10 with
 decisions 1–4 as recommended) and ADR 0011 (stage 2a, built). Everything marked *our reading* is
 this session's interpretation, not a statement of a source.
@@ -38,7 +40,7 @@ this session's interpretation, not a statement of a source.
     radicand `1 + 1/x²`; the front end refuses them (decision 2).
   - The lead's brief says "17 integral, 63 notElementary". The data give 15 and 65: see "Corpus
     impact".
-- **Plan.** S1–S4, 2,200–5,300 Lean lines, caps summing to 9 working days after sign-off,
+- **Plan.** S1–S4, 2,200–5,500 Lean lines, caps summing to 9 working days after sign-off,
   calendar guess 4–7 days; stop triggers T0–T6.
 
 ## Context
@@ -176,8 +178,10 @@ this session's interpretation, not a statement of a source.
   (`IsPrimitive.irreducible_iff_irreducible_map_fraction_map`, `K[x]` a UFD with fraction field
   `K(x)`) moves irreducibility to `K(x)[Y]`. **No root of unity and no characteristic hypothesis
   are needed.** The scope note's valuation argument (§3.4) is replaced by this shorter one.
-  **The hypotheses are needed** (Appendix B, two proved controls): `T = x²` and `T = 4` give
-  `Y² − T = (Y − r)(Y + r)`.
+  **Proved in draft v2** (Appendix A): the reviewer's Lean proof (`~/scratch/review-adr19/w/H1a.lean`,
+  35 lines, standard axioms), adopted verbatim with attribution; the statement is unchanged.
+  **The hypotheses are needed** (Appendix B, three proved controls): `T = x²` and `T = 4` give
+  `Y² − T = (Y − r)(Y + r)`, and at `n = 4` (review N-2) `Y⁴ − x² = (Y² − x)(Y² + x)`.
 - **H1′** (S1). As ADR 0011's H1: the Bézout identity maps to every field of characteristic 0,
   giving squarefree and the degree; then H1′a.
 - **H2′** (S1). Induction on the expression.
@@ -221,8 +225,13 @@ this session's interpretation, not a statement of a source.
 - **H8″** from H8′ (`hasElementaryIntegral_of_eq_deriv`).
 - **H9′** is definitional.
 - **H10′** (S4). `AdjoinRoot (Yⁿ − T)` over `RatFunc C` (a field by H1′a), with Mathlib's
-  `Differential` instance. The constants stay `C`: ADR 0016's `sqPol_constants` with `Yⁿ`; its
-  step "`v²·a` constant ⇒ `v = 0`" becomes "`v_kⁿ·T^k` constant ⇒ `v_k = 0`".
+  `Differential` instance on `AdjoinRoot` over the repo's `RatFunc` instance, itself over a local
+  zero derivation on `C` (ADR 0016's construction, `Risch/Sqrt/Exists.lean`). The constants stay
+  `C`. This is **more than `sqPol_constants` with `Yⁿ`** (review L-1): it needs the
+  `n`-coordinate decomposition of `AdjoinRoot (Yⁿ − T)` and its uniqueness (a power basis of
+  degree `n`, from H1′a), each coordinate's derivative, and the step "`v_k·y^k` constant ⇒
+  `(v_k·y^k)ⁿ = v_kⁿ·T^k ∈ C(x)` constant ⇒ `v_k = 0`". S2's decomposition and `liftN` are stated
+  for an abstract realization, so H10′ reuses them once the `AdjoinRoot` model is shown to be one.
 - **H12′** (S4) from H8′ and H10′, as H12.
 
 ## Corpus impact
@@ -287,16 +296,20 @@ Source: `sources/rubi-algebraic/` (40 files, 5,309 parameter-free entries). Clas
 | **S1** | E1′–E7′ verbatim in `Risch/Super/Defs.lean`; H1′a, H1′, H2′, H3′, H7′, H9′; Appendix B as `Test/SupChecks.lean`; `Test/SupSignedOff.lean` (verbatim statements and the 2 controls) | 700–1,500 | **3 days** | low–medium (H1′a: Eisenstein and Gauss in Mathlib's forms) |
 | **S2** | `n`-th roots of power series (Hensel); the `n`-coordinate decomposition and `liftN`; `σ` of order `n`; the uniform family, `ld_phi`, `res_deriv`, `res_logDeriv`; the finite and infinite residue bounds; "no poles ⇒ constant" | 600–1,500 | **2 days**; **T2 at 2,000 lines** | medium |
 | **S3** | H4′, H5′, H6′ | 500–1,300 | 2 days | medium |
-| **S4** | H8′, H8″, H10′, H12′; the front end and producer (from the prototype; rule-3 cross-check); the corpus runner and Lean corpus tests (time and peak memory measured before gating); README | 400–1,000 (+ Python 500–900) | 2 days | low–medium |
+| **S4** | H8′, H8″, H10′, H12′; the front end and producer (from the prototype; rule-3 cross-check); the corpus runner and Lean corpus tests (time and peak memory measured before gating); README. H10′ reuses S2's `n`-coordinate decomposition (review L-1). The review's swapped-hyperelliptic model of `y³ = x² + 1` is kept as an independent non-vacuity check of H10′ (N-4), and its `(x·y²)′` certificates as path tests (N-3) | 400–1,200 (+ Python 500–900) | 2 days | medium (H10′'s constants proof, L-1) |
 
-- **Total Lean: 2,200–5,300 lines; caps sum to 9 working days; calendar guess 4–7 days.**
+- **Total Lean: 2,200–5,500 lines; caps sum to 9 working days; calendar guess 4–7 days.** (Draft
+  v2: S4's upper estimate raised by 200 for H10′, review L-1; H1′a is already proved.)
   Calibration: ADR 0011 built 3,441 lines in about two days against a 5,600–15,900 estimate.
   ADR 0013 built about 510 against 900–2,400. This stage is reuse-heavy throughout.
 - **Merges:** S1–S2 through `gate_merge.sh` at a milestone, then S3–S4, as ADR 0011.
 - **Stop triggers:**
   - **T0.** No library code before sign-off.
-  - **T1 (sign-off areas).** Anything under `Risch/DifferentialAlgebra/`, or a `Differential`
-    instance beyond Mathlib's `AdjoinRoot` one used in H10′: stop and report.
+  - **T1 (sign-off areas).** Anything under `Risch/DifferentialAlgebra/`, or a global
+    `Differential` instance: stop and report. **Exempt** (review L-2): H10′'s construction as ADR
+    0016's, i.e. Mathlib's `AdjoinRoot` instance over the repo's `instDifferentialRatFunc`, with
+    the zero derivation on `C` as a `let` or `local instance` inside the proof
+    (`Risch/Sqrt/Exists.lean:201`, `Risch/Hyp/Exists.lean:27`); no new global instance.
   - **T2 (S2).** At 2,000 lines, or if the uniform family fails to give a property H5′ needs.
     Stop with options:
     1. continue, with a revised estimate;
@@ -326,7 +339,33 @@ Source: `sources/rubi-algebraic/` (40 files, 5,309 parameter-free entries). Clas
   - Bronstein's tutorial §2.2 → H6′'s integral basis;
   - Eisenstein and Gauss (Mathlib) → H1′a.
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## Review and sign-off (2026-11-11)
+
+**Review:** `notes/reviews/2026-11-11-adr19.md` (independent top-level review of draft v1,
+`1e461ef`): three medium findings (all gaps in the test set), two low, four notes; no statement
+false (T6 did not fire); H1′a proved; corpus 80/80 under an independent check. **Draft v2** makes
+the lead's resolutions (2026-11-11):
+
+| finding | resolution in draft v2 |
+|---|---|
+| M-1 (`k/n` in `crK` unguarded; M10) | KEEP guards `sDxy2` (`integral`; forged `λ` → `linRejected`); M10 in the mutation table, caught (2 guards) |
+| M-2 (`isPoly c.t` unguarded; M9) | KEEP guard (`T = x²`, `s = 0`, `t = 1/(2x)` → `notCurve`); M9 caught (1 guard) |
+| M-3 (`isPoly inp.T` unguarded; M11) | KEEP guards (the identity, then `T = (x²+1)/x` → `notCurve`); M11 caught (1 guard) |
+| L-1 (H10′'s constants proof under-estimated) | H10′'s sketch says what it needs; S4 reuses S2's `n`-coordinate decomposition; S4's estimate 400–1,200, uncertainty medium; total 2,200–5,500 |
+| L-2 (T1 would fire on H10′'s construction) | T1 reworded: global `Differential` instances stop; ADR 0016's construction (local zero derivation on `C`, Mathlib's `AdjoinRoot` instance) is exempt |
+| N-1 (branch lacks the scope note) | `origin/main` merged into the branch |
+| N-2 (controls only at `n = 2`) | a third control, `Y⁴ − x² = (Y² − x)(Y² + x)` |
+| N-3 (`(x·y²)′` as a path test) | S4 keeps the KEEP certificates as path tests |
+| N-4 (the swapped-hyperelliptic model) | S4 keeps it as an independent non-vacuity check of H10′ |
+| H1′a (answer 2: proved) | the reviewer's proof adopted verbatim with attribution (Appendix A); statement unchanged |
+
+**No definition (E1′–E7′) or statement (H1′a–H12′) changed** between v1 and v2 (`diff` of the
+drafts: two imports and H1′a's proof body). The corpus figure is **15 `integral` + 65
+`notElementary` = 80** (decision 2 refuses the 2 `(1 + 1/x²)` entries, both `integral`; the review
+confirmed 80/80). **Signed off as draft v2, 2026-11-11** (the lead's condition: no definition or
+statement changed). S1–S4 follow, merged through `gate_merge.sh` at milestones.
+
+## Pre-sign-off checklist (CLAUDE.md), run on draft v1 and re-run on draft v2
 
 ### 1. Rule 9c table
 
@@ -362,8 +401,11 @@ to `src`. The answers' meanings speak about `src` (E7′).
 | `T` constant, `T = 0`, `deg T = 1` (genus 0) | `notCurve` | three guards |
 | `T` not squarefree, with a genuine `s·T + t·T′ = 1` whose `s` is not a polynomial | `notCurve` | two guards (identity checked, then the run) |
 | `T` not a polynomial (`1/x³`) | `notCurve` | one guard |
+| `T` not a polynomial with a numerator of degree `≥ 2` (`(x² + 1)/x`) and a genuine polynomial Bézout pair (review M-3, ADR 0011's R1) | `notCurve` | two KEEP guards (identity, then the run) |
+| `T = x²` not squarefree, with the genuine pair `s = 0`, `t = 1/(2x)` whose `t` is not a polynomial (review M-2) | `notCurve` | one KEEP guard |
 | `n ∈ {0, 1, 2}` | `notCurve` | three guards |
-| `T` of degree 0, or a square: `Yⁿ − T` reducible (H1′a's hypotheses) | H1′a needs them | **two proved controls** (`T = x²`, `T = 4`) |
+| `T` of degree 0, or a square: `Yⁿ − T` reducible (H1′a's hypotheses) | H1′a needs them | **three proved controls** (`T = x²` and `T = 4` at `n = 2`; `T = x²` at `n = 4`) |
+| a Hermite part at `k ≠ 1` (`(x·y²)′` on `y³ = x² + 1`, `h₂ = x`; review M-1) | `integral`; with a forged `λ`, `linRejected` | two KEEP guards |
 | repeated factors | excluded by the Bézout check | above |
 | `c_k = 0` with a negative bound | `b = 0` accepted | `run 4 T2 (.mul (.rat 0) sInvY) …` |
 | zero witnesses: empty `λ`, `λ = [0]`, `b = 0` when `c_k ≠ 0`, missing component witnesses | `linRejected` / default witness checked | four guards |
@@ -385,7 +427,7 @@ to `src`. The answers' meanings speak about `src` (E7′).
 |---|---|
 | `notCurve` | `3x² + 2`, `x³ + 1`, `x² + 1`, `x² + 6x` with their pairs (all answers) |
 | `sourceMismatch` | every honest run (stored = `toS src`) |
-| `hermiteRejected` | `(y/x)′` with `h = 1/x` → `integral` (the same input with `h = 0` is rejected) |
+| `hermiteRejected` | `(y/x)′` with `h = 1/x` → `integral` (the same input with `h = 0` is rejected); `(x·y²)′` on `y³ = x² + 1` with `h₂ = x` → `integral` (KEEP) |
 | `linRejected` | `x/(3x²+2)^{1/4}` with `b = 2/9` → `integral` |
 | `residueAtInfinity` | `x²·(x³+1)^{1/3}` (same curve, `3 \| 1·3`) → `integral`: the exit applies only to refutations |
 | `notElementary` | `x/(3x²+2)^{1/4}` and `(3+x)/(x²+6x)^{1/3}` → `integral` on curves where other inputs are refuted |
@@ -482,18 +524,41 @@ exit=1
 ### Mutation controls (Appendix B's guards against checker mutants)
 
 Each mutant of `Draft.lean`, compiled with Appendix B (`~/scratch/adr19/mut/`), must fail at least
-one guard:
+one guard. Draft v2 adds the review's M9–M11 (M-1 to M-3), which changed answers and survived draft
+v1's 57 guards; the KEEP guards catch them. Re-run on draft v2 (`~/scratch/adr19/mutate.py`, the
+reviewer's script restricted to M1–M11 and pointed at draft v2; `~/scratch/adr19/mut.txt`):
 
 ```
 M1 infFree always true: rc=1, 4 guards fail
 M2 no Hermite polynomial check: rc=1, 4 guards fail
 M3 checkCurve without n ≥ 3: rc=1, 2 guards fail
 M4 inverse of any element: rc=1, 2 guards fail
-M5 incons without the right-side test: rc=1, 3 guards fail
+M5 incons without the right-side test: rc=1, 4 guards fail   (v1: 3; the M10 KEEP forgery also)
 M6 no wrap-around in mul: rc=1, 3 guards fail
 M7 checkCurve without deg ≥ 2: rc=1, 1 guards fail
 M8 LopK with 2 for n: rc=1, 3 guards fail
+M9 checkCurve without isPoly c.t (review M-2): rc=1, 1 guards fail
+M10 crK with 1/n for k/n (review M-1): rc=1, 2 guards fail
+M11 checkCurve without isPoly inp.T (review M-3): rc=1, 1 guards fail
 ```
+
+The review's other 15 mutants (M12–M26) were caught by draft v1's guards or are equivalent or
+stricter (review §8: M13, M14, M15, M21); they are not re-run here.
+
+## Commands run (2026-11-11, draft v2)
+
+- `git merge origin/main` into the branch (review N-1; the scope note and prototype now resolve).
+- `cat Draft.lean Tests.lean > Compiled.lean` (with `#print axioms` of H1′a appended),
+  `/usr/bin/time -f '%e s %M KB' lake env lean`: no errors, 12 `declaration uses 'sorry'` warnings
+  (the statements other than H1′a); `irreducible_X_pow_sub_of_squarefree` depends on
+  `[propext, Classical.choice, Quot.sound]`; 3.6 s, 3.37 GB (not under the gate lock: another
+  session's local CI held it; memory is not load-sensitive). 62 `#guard`s, 3 controls.
+- `python3 ~/scratch/adr19/mutate.py`: above, 11 of 11 caught.
+- `python3 scripts/check_failure_sites.py notes/decisions/0019-superelliptic-residue-free.md
+  --section "7. Failure-site table" --draft ~/scratch/adr19/Draft.lean`: passed (18 rows), exit 0;
+  the negative control (`~/scratch/adr19/AdrMut.md`, a row citing `checkLinK_incons_bogus`): exit 1.
+- `diff` of draft v1 and v2: only the two Mathlib imports and H1′a's proof body (no definition or
+  statement changed).
 
 ## Commands run (2026-11-10, draft v1)
 
@@ -505,16 +570,18 @@ M8 LopK with 2 for n: rc=1, 3 guards fail
 - The mutation runs above, and `check_failure_sites.py` above.
 - The corpus numbers: scope note §6's commands.
 
-## Appendix A: the Lean draft (`~/scratch/adr19/Draft.lean`, verbatim)
+## Appendix A: the Lean draft (`~/scratch/adr19/Draft.lean`, verbatim; draft v2)
 
 ```lean
 import Risch.Hyp.Defs
+import Mathlib.RingTheory.Polynomial.Eisenstein.Criterion
+import Mathlib.RingTheory.Polynomial.GaussLemma
 
 /-!
 # ADR 0019 draft: residue-free integrands on superelliptic curves `yⁿ = T(x)`, `n ≥ 3`
 
 Definitions E1′–E7′ (for sign-off) and statements H1′–H12′ (for sign-off; proofs `sorry` in this
-draft). The analogue of ADR 0011 (stage 2a) with `(2, 1, P)` replaced by `(n, k, T)`:
+draft except H1′a, proved in draft v2 by the reviewer's proof). The analogue of ADR 0011 (stage 2a) with `(2, 1, P)` replaced by `(n, k, T)`:
 - the integrand `Σ_{k<n} a_k·y^k` (`a_k ∈ ℚ(x)`) is stored and tied to the user's source by
   `checkSrcS`;
 - each component `k = 1 … n−1` has a witness: a Hermite part `h_k` and a linear-system witness. The
@@ -766,7 +833,38 @@ irreducible factor of `T`, then Gauss's lemma. Mathlib's `X_pow_sub_C_irreducibl
 theorem irreducible_X_pow_sub_of_squarefree {K : Type*} [Field K] {n : ℕ} (hn : 1 ≤ n)
     {T : Polynomial K} (hT : Squarefree T) (hd : 1 ≤ T.natDegree) :
     Irreducible (Polynomial.X ^ n - Polynomial.C (algebraMap (Polynomial K) (RatFunc K) T)) := by
-  sorry
+  -- Proof by the ADR 0019 reviewer (`~/scratch/review-adr19/w/H1a.lean`, 2026-11-11), adopted
+  -- verbatim; Eisenstein at an irreducible factor `q` of `T`, then Gauss.
+  open Polynomial in (
+  have hT0 : T ≠ 0 := fun h => by simp [h] at hd
+  have hTu : ¬ IsUnit T := fun h => by
+    rw [Polynomial.natDegree_eq_zero_of_isUnit h] at hd; omega
+  obtain ⟨q, hq, hqT⟩ := WfDvdMonoid.exists_irreducible_factor hTu hT0
+  set f : (Polynomial K)[X] := X ^ n - C T with hf
+  have hmon : f.Monic := monic_X_pow_sub_C T (by omega)
+  have hdeg : f.degree = n := degree_X_pow_sub_C (by omega) T
+  have hP : (Ideal.span {q}).IsPrime := (Ideal.span_singleton_prime hq.ne_zero).2 hq.prime
+  have hirr : Irreducible f := by
+    apply irreducible_of_eisenstein_criterion hP
+    · rw [hmon.leadingCoeff, Ideal.mem_span_singleton]
+      exact fun h => hq.not_isUnit (isUnit_of_dvd_one h)
+    · intro m hm
+      rw [hdeg] at hm
+      have hm' : m < n := by exact_mod_cast hm
+      rw [hf, coeff_sub, coeff_X_pow, coeff_C, if_neg (by omega), zero_sub]
+      split_ifs
+      · exact (Ideal.neg_mem_iff _).2 (Ideal.mem_span_singleton.2 hqT)
+      · simp
+    · rw [hdeg]; exact_mod_cast (by omega : 0 < n)
+    · rw [hf, coeff_sub, coeff_X_pow, coeff_C, if_neg (by omega), if_pos rfl, zero_sub,
+        Ideal.neg_mem_iff, Ideal.span_singleton_pow, Ideal.mem_span_singleton]
+      intro h
+      exact hq.not_isUnit (hT q (by rwa [← pow_two]))
+    · exact hmon.isPrimitive
+  have := (hmon.isPrimitive.irreducible_iff_irreducible_map_fraction_map
+    (K := RatFunc K)).1 hirr
+  simpa [hf, Polynomial.map_sub, Polynomial.map_pow] using this
+  )
 
 /-- **H1′.** A checked curve: `T` squarefree over every field of characteristic 0, `deg T ≥ 2`,
 `n ≥ 3`, and `Yⁿ − T` irreducible over `K(x)`. -/
@@ -886,9 +984,10 @@ theorem rischSup_consistent (prod₁ prod₂ : SupInput → Option SupCert) (inp
 end Risch.Super
 ```
 
-## Appendix B: the tests (`~/scratch/adr19/Tests.lean`, verbatim; compiled appended to Appendix A)
+## Appendix B: the tests (`~/scratch/adr19/Tests.lean`, verbatim; draft v2; compiled appended to Appendix A)
 
 ```lean
+
 /-! # ADR 0019 draft tests (Appendix B): compiled appended to `Draft.lean`
 
 Every exit of `rischSup` with an honest input, the forgeries (rule 9b), the degenerate rows
@@ -1049,6 +1148,22 @@ def sMix2 : XYExpr := .add sXInvY (.inv (.mul .x (.pow .y 2)))
 #guard infFree ⟨3, T3, .x, []⟩ 1 == false     -- 3 | 3
 #guard infFree ⟨3, Q2, .x, []⟩ 2 == true      -- 3 ∤ 4
 
+/-! ## Reviewer's KEEP guards (review 2026-11-11, M-1 to M-3; mutants M9, M10, M11 change answers
+and survived draft v1's guards). Copied from `~/scratch/review-adr19/Tests-keep.lean`. -/
+
+-- KEEP (M9, `isPoly c.t`): T = x² (not squarefree) with the genuine identity 0·T + (1/(2x))·T′ = 1
+#guard run 4 (X ^ 2) (.mul .y (.inv (.pow .x 2))) (cert (0, 1 / (2 * X)) (at_ 1 ⟨0, .incons [1]⟩))
+  == R .notCurve
+-- KEEP (M11, `isPoly inp.T`): T = (x²+1)/x with polynomial s = x³/2, t = −x⁴/2 − x²
+#guard decide ((X ^ 3 / 2) * ((X ^ 2 + 1) / X) + (-X ^ 4 / 2 - X ^ 2) * D0 ((X ^ 2 + 1) / X) = 1)
+#guard run 3 ((X ^ 2 + 1) / X) (.rat 0) (cert (X ^ 3 / 2, -X ^ 4 / 2 - X ^ 2) []) == R .notCurve
+-- KEEP (M10, the k/n in c_k): (x·y²)′ on y³ = x² + 1, a Hermite part at k = 2 with k ≠ 1
+def sDxy2 : XYExpr :=
+  .mul (.add (.rat 1) (.mul (.rat (4/3)) (.mul (.pow .x 2) (.inv (.add (.pow .x 2) (.rat 1))))))
+    (.pow .y 2)
+#guard run 3 Q2 sDxy2 (cert bzq [⟨0, .sol 0⟩, ⟨X, .sol 0⟩]) == "integral"
+#guard run 3 Q2 sDxy2 (cert bzq [⟨0, .sol 0⟩, ⟨X, .incons [7, 0, -3]⟩]) == R .linRejected
+
 end Risch.Super.Tests
 
 namespace Risch.Super.Controls
@@ -1078,6 +1193,18 @@ example : ¬ Irreducible (X ^ 2 - C (algebraMap ℚ[X] (RatFunc ℚ) 4) : (RatFu
   rcases h.isUnit_or_isUnit rfl with h1 | h1 <;>
     · have := natDegree_eq_zero_of_isUnit h1
       simp at this
+
+open Polynomial in
+/-- `n = 4`, `T = x²` (not squarefree; review N-2): `Y⁴ − x² = (Y² − x)(Y² + x)` factors. -/
+example : ¬ Irreducible (X ^ 4 - C (algebraMap ℚ[X] (RatFunc ℚ) (X ^ 2)) : (RatFunc ℚ)[X]) := by
+  intro h
+  set r := algebraMap ℚ[X] (RatFunc ℚ) X
+  have e : (X ^ 4 - C (algebraMap ℚ[X] (RatFunc ℚ) (X ^ 2)) : (RatFunc ℚ)[X]) =
+      (X ^ 2 - C r) * (X ^ 2 + C r) := by rw [map_pow, C_pow]; ring
+  rw [e] at h
+  rcases h.isUnit_or_isUnit rfl with h1 | h1 <;>
+    · have := natDegree_eq_zero_of_isUnit h1
+      simp [natDegree_sub_C, natDegree_add_C] at this
 
 end Risch.Super.Controls
 ```
