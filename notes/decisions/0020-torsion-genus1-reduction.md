@@ -1,6 +1,7 @@
 # ADR 0020: stage 2b-3, infinite order on genus 1 by reduction (`notElementaryTor`)
 
-**Status:** **signed off as draft v2** (lead, 2026-11-11).
+**Status:** **signed off as draft v2** (lead, 2026-11-11); **U6 amended during the build**
+(`hnd`, signed off by the lead on 2026-11-11; see "Amendment during the build" below).
 - **The re-review** (`notes/reviews/2026-11-11-adr20v2.md`) found it ready once two KEEP guards
   were added and the mutation harness was corrected.
 - **Its fixes are tests and wording only;** no definition or statement changed since draft v2
@@ -207,7 +208,7 @@ VII.3.4 states.
 | **U3** | `kernel_torsion_free` | **(v2) `E₁(ℚ_p)` is torsion-free for `p` odd**: over `ℚ_p`, a `p`-integral model (`a₁ = a₃ = 0`, not necessarily minimal), a point with `‖x‖ > 1` has no finite order `n ≥ 1` (AEC VII.3.4) | S1 |
 | **U4** | `checkTor_infinite_order` | (v2) the checked certificate gives `N·S ≠ O` for all `N ≥ 1` in `E(ℚ(√d))`, with `QF d`'s field structure from the check (`checkTor_fact`) | S2 |
 | **U5** | `trager_step` | in a realization with `σ : ℚ(√d) → C`: an elementary integral (any constants) gives `m ≥ 1`, `w ≠ 0` with `ord(w) = ±m·nᵢ` at `(σαᵢ, ±σβᵢ)` and `0` at every other place of stage 2a's family | S4 |
-| **U6** | `abel_jacobi` | (T2) such a `w` gives `m·Σᵢ 2nᵢ·ψ(aᵢ, bᵢ) = O` on the model over `C` | S3 |
+| **U6** | `abel_jacobi` | (T2; amended: distinct `aᵢ`) such a `w` gives `m·Σᵢ 2nᵢ·ψ(aᵢ, bᵢ) = O` on the model over `C` | S3 |
 | U7 | `rischTor_sound` | every answer holds in every realization over `K`, for every producer | S4 |
 | U8 | `rischTor_base` | ADR 0015's non-refused answers are kept | S4 |
 | U9 | `rischTor_refused_iff` | the torsion step refuses exactly on no certificate, or a failed check | S4 |
@@ -396,6 +397,27 @@ above `p` is integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`).
   - AEC VII.3.4 (with IV.3.2(b)) → `kernel_torsion_free`;
   - AEC III.3.5 → `abel_jacobi`;
   - AEC VII.3.4, one prime → `checkTor_infinite_order`.
+
+## Amendment during the build: U6 needs distinct `aᵢ` (2026-11-11)
+
+Found at the start of S3, while planning U6's proof (stop trigger T6: a false statement). Neither
+the review nor the re-review caught it. **Signed off by the lead (2026-11-11):** add
+`(hnd : (pts.map (·.1)).Nodup)` to U6. No definition and no other statement changes.
+
+- **The defect.** U6 lets `pts` repeat an entry. `hord` then states the same order twice, but
+  the conclusion counts the entry twice in `Σᵢ 2nᵢ·ψ(aᵢ, bᵢ)`.
+- **The counterexample.**
+  - Take `pts = [(a₁, b₁, 1), (a₁, b₁, 1), (a₂, b₂, 1)]`, with `P₁ = ψ(a₁, b₁)` of infinite
+    order, and `P₂ = ψ(a₂, b₂) = −P₁ + R` with `R ≠ O` of order 2 (so `a₂ ≠ a₁`).
+  - The divisor `m([P₁] − [ιP₁] + [P₂] − [ιP₂])` sums to `2m(P₁ + P₂) = 2mR = O`. So, by
+    Abel–Jacobi's converse, some `w` has exactly this divisor, and it satisfies `hpts`, `hord`
+    (twice for the repeated entry) and `hrest`.
+  - U6's conclusion is `m·(2P₁ + 2P₁ + 2P₂) = 2mP₁ + 2mR = 2mP₁ ≠ O`.
+- **The call site already satisfies `hnd`.** U7 applies U6 to `c.places` mapped through `σ`.
+  `checkDivisor` checks that the `αᵢ` are distinct, and `σ` is injective.
+- **The statement check.** `Test/Adr20Statements.lean` restates the signed-off statements
+  proved so far (U1–U4 now; U6's amended text when it is proved), with its negative control
+  `scripts/test_adr20_statements.py`.
 
 ## Review and draft v2 (2026-11-11)
 
@@ -982,11 +1004,13 @@ theorem trager_step {inp : HypInput} {c : TorCert} (h : checkTor inp c = true)
 
 /-- **U6 (Abel–Jacobi, one direction; AEC III.3.5; guarded by T2).** In a realization over `C`:
 if `w ≠ 0` has order `m·nᵢ` at `(aᵢ, bᵢ)`, `−m·nᵢ` at `(aᵢ, −bᵢ)` and `0` at every other place,
-then `m·Σᵢ 2nᵢ·ψ(aᵢ, bᵢ) = O` on the model over `C`. -/
+then `m·Σᵢ 2nᵢ·ψ(aᵢ, bᵢ) = O` on the model over `C`. The `aᵢ` are distinct (`hnd`; amended
+during the build, 2026-11-11: without it the statement is false). -/
 theorem abel_jacobi {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
     (h3 : pdeg inp.P = 3) (R : HypRealization inp C L)
     (pts : List (C × C × ℤ))
     (hpts : ∀ q ∈ pts, q.2.1 ^ 2 = Polynomial.eval q.1 (Pk (C := C) inp) ∧ q.2.1 ≠ 0)
+    (hnd : (pts.map (·.1)).Nodup)
     {m : ℕ} {w : L} (hw : w ≠ 0)
     (hord : ∀ q ∈ pts, ordAt hc R q.1 q.2.1 w = m * q.2.2 ∧ ordAt hc R q.1 (-q.2.1) w = -(m * q.2.2))
     (hrest : ∀ q : Place inp C, IsUsed hc q →
