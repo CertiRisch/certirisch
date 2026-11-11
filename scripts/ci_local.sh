@@ -286,7 +286,8 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
       echo
       echo "| Script | Status | Exit | Time (s) | Last line of output | Log |"
       echo "|---|---|---|---|---|---|"
-      awk -F'\t' 'NR > 1 { gsub(/\|/, "\\|", $5); printf "| %s | %s | %s | %s | %s | `%s` |\n", $1, $2, $3, $4, $5, $6 }' "$OUT/selftests.tsv"
+      # (the log paths are written inside the container as /out/...; the record names them in $OUT)
+      awk -F'\t' -v out="$OUT" 'NR > 1 { gsub(/\|/, "\\|", $5); sub(/^\/out\//, out "/", $6); printf "| %s | %s | %s | %s | %s | `%s` |\n", $1, $2, $3, $4, $5, $6 }' "$OUT/selftests.tsv"
     fi
   } >>"$rec"
   echo "ci_local: record appended to $rec"
