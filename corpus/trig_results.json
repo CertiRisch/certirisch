@@ -1,0 +1,900 @@
+{
+ "about": "ADR 0018 S4: integrateK on the 21 Rubi-elementary trigonometric entries (scripts/run_trig_corpus.py; producer scripts/trig_frontend.py, untrusted)",
+ "limits": {
+  "default_secs": 300,
+  "rerun_secs": 900,
+  "rss_mb": 6144
+ },
+ "entries": [
+  {
+   "id": "R-exp-1097",
+   "rubi_integrand": "E^(4*x^3)*x^2*Cos[7*x^3]",
+   "rubi_antiderivative": "(4/195)*E^(4*x^3)*Cos[7*x^3] + (7/195)*E^(4*x^3)*Sin[7*x^3]",
+   "notes": [],
+   "size_e": 28,
+   "size_G": 58,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 3.937076154320816e-30,
+    "e_vs_rubi_f": 1.7493797318432397e-31,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp 7*I*x**3",
+     "exp 4*x**3"
+    ]
+   },
+   "e_lean": "(.mul (.mul (.zpow X (2)) (.mul (.add (.exp (.mul I (.mul (q (7)) (.zpow X (3))))) (.exp (.neg (.mul I (.mul (q (7)) (.zpow X (3))))))) (.inv (q (2))))) (.exp (.mul (q (4)) (.zpow X (3)))))",
+   "G_lean": "(.add (.mul (q (4/195)) (.mul (.mul (.add (.exp (.mul I (.mul (q (7)) (.zpow X (3))))) (.exp (.neg (.mul I (.mul (q (7)) (.zpow X (3))))))) (.inv (q (2)))) (.exp (.mul (q (4)) (.zpow X (3)))))) (.mul (q (7/195)) (.mul (.exp (.mul (q (4)) (.zpow X (3)))) (.mul (.add (.exp (.mul I (.mul (q (7)) (.zpow X (3))))) (.neg (.exp (.neg (.mul I (.mul (q (7)) (.zpow X (3)))))))) (.inv (.mul (q (2)) I))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 7.3,
+   "rss_mb": 4007,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 7.3,
+     "rss_mb": 4007,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-exp-1124",
+   "rubi_integrand": "Cos[3*x]/E^x",
+   "rubi_antiderivative": "((-(1/10))*Cos[3*x])/E^x + ((3/10)*Sin[3*x])/E^x",
+   "notes": [],
+   "size_e": 21,
+   "size_G": 50,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 1.0531297701160785e-31,
+    "e_vs_rubi_f": 0.0,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp 3*I*x",
+     "exp -x"
+    ]
+   },
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2)))) (.exp (.neg X)))",
+   "G_lean": "(.add (.mul (q (-1/10)) (.mul (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2)))) (.exp (.neg X)))) (.mul (q (3/10)) (.mul (.exp (.neg X)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 6.6,
+   "rss_mb": 4009,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 6.6,
+     "rss_mb": 4009,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-exp-1127",
+   "rubi_integrand": "E^(3*x)*Cos[5*x]",
+   "rubi_antiderivative": "(3/34)*E^(3*x)*Cos[5*x] + (5/34)*E^(3*x)*Sin[5*x]",
+   "notes": [],
+   "size_e": 22,
+   "size_G": 52,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 1.047286995832114e-30,
+    "e_vs_rubi_f": 8.608646076643474e-32,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp 5*I*x",
+     "exp 3*x"
+    ]
+   },
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.mul (q (5)) X))) (.exp (.neg (.mul I (.mul (q (5)) X))))) (.inv (q (2)))) (.exp (.mul (q (3)) X)))",
+   "G_lean": "(.add (.mul (q (3/34)) (.mul (.mul (.add (.exp (.mul I (.mul (q (5)) X))) (.exp (.neg (.mul I (.mul (q (5)) X))))) (.inv (q (2)))) (.exp (.mul (q (3)) X)))) (.mul (q (5/34)) (.mul (.exp (.mul (q (3)) X)) (.mul (.add (.exp (.mul I (.mul (q (5)) X))) (.neg (.exp (.neg (.mul I (.mul (q (5)) X)))))) (.inv (.mul (q (2)) I))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 6.6,
+   "rss_mb": 4007,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 6.6,
+     "rss_mb": 4007,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-exp-1130",
+   "rubi_integrand": "E^x*Cos[4 + 3*x]",
+   "rubi_antiderivative": "(1/10)*E^x*Cos[4 + 3*x] + (3/10)*E^x*Sin[4 + 3*x]",
+   "notes": [],
+   "size_e": 24,
+   "size_G": 56,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 3.578595352060463e-31,
+    "e_vs_rubi_f": 1.697150476774979e-31,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp 3*I*x + 4*I",
+     "exp x"
+    ]
+   },
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.add (q (4)) (.mul (q (3)) X)))) (.exp (.neg (.mul I (.add (q (4)) (.mul (q (3)) X)))))) (.inv (q (2)))) (.exp X))",
+   "G_lean": "(.add (.mul (q (1/10)) (.mul (.mul (.add (.exp (.mul I (.add (q (4)) (.mul (q (3)) X)))) (.exp (.neg (.mul I (.add (q (4)) (.mul (q (3)) X)))))) (.inv (q (2)))) (.exp X))) (.mul (q (3/10)) (.mul (.exp X) (.mul (.add (.exp (.mul I (.add (q (4)) (.mul (q (3)) X)))) (.neg (.exp (.neg (.mul I (.add (q (4)) (.mul (q (3)) X))))))) (.inv (.mul (q (2)) I))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 6.6,
+   "rss_mb": 4009,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 6.6,
+     "rss_mb": 4009,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-exp-1137",
+   "rubi_integrand": "E^x*Sec[1 - E^x]^3",
+   "rubi_antiderivative": "(-(1/2))*ArcTanh[Sin[1 - E^x]] - (1/2)*Sec[1 - E^x]*Tan[1 - E^x]",
+   "notes": [],
+   "size_e": 24,
+   "size_G": 123,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 2.093356344770231e-30,
+    "e_vs_rubi_f": 4.3625635966897215e-31,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp x",
+     "exp I*t0 - I",
+     "log (-t1**2 - 2*I*t1 + 1)/(t1**2 - 2*I*t1 - 1)"
+    ]
+   },
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I (.add (q (-1)) (.exp X)))) (.exp (.neg (.mul I (.add (q (-1)) (.exp X)))))) (.inv (q (2))))) (3)) (.exp X))",
+   "G_lean": "(.add (.mul (q (1/2)) (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I (.add (q (-1)) (.exp X)))) (.neg (.exp (.neg (.mul I (.add (q (-1)) (.exp X))))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I (.add (q (-1)) (.exp X)))) (.neg (.exp (.neg (.mul I (.add (q (-1)) (.exp X))))))) (.inv (.mul (q (2)) I)))))))))) (.mul (q (1/2)) (.mul (.inv (.mul (.add (.exp (.mul I (.add (q (-1)) (.exp X)))) (.exp (.neg (.mul I (.add (q (-1)) (.exp X)))))) (.inv (q (2))))) (.mul (.mul (.add (.exp (.mul I (.add (q (-1)) (.exp X)))) (.neg (.exp (.neg (.mul I (.add (q (-1)) (.exp X))))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I (.add (q (-1)) (.exp X)))) (.exp (.neg (.mul I (.add (q (-1)) (.exp X)))))) (.inv (q (2)))))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 344.5,
+   "rss_mb": 4009,
+   "limit_secs": 900,
+   "over_default": true,
+   "runs": [
+    {
+     "status": "timeout",
+     "rc": -9,
+     "secs": 300.1,
+     "rss_mb": 4009,
+     "answer": null,
+     "detail": "",
+     "limit_secs": 300
+    },
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 344.5,
+     "rss_mb": 4009,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 900
+    }
+   ]
+  },
+  {
+   "id": "R-exp-1182",
+   "rubi_integrand": "E^(6*x)*Sin[3*x]",
+   "rubi_antiderivative": "(-(1/15))*E^(6*x)*Cos[3*x] + (2/15)*E^(6*x)*Sin[3*x]",
+   "notes": [],
+   "size_e": 25,
+   "size_G": 52,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 2.977673381716223e-30,
+    "e_vs_rubi_f": 5.930542683147135e-31,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp 6*x",
+     "exp 3*I*x"
+    ]
+   },
+   "e_lean": "(.mul (.exp (.mul (q (6)) X)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (-1/15)) (.mul (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2)))) (.exp (.mul (q (6)) X)))) (.mul (q (2/15)) (.mul (.exp (.mul (q (6)) X)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 10.8,
+   "rss_mb": 4009,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 10.8,
+     "rss_mb": 4009,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-282",
+   "rubi_integrand": "Sin[Log[x]]^2/x",
+   "rubi_antiderivative": "Log[x]/2 - (1/2)*Cos[Log[x]]*Sin[Log[x]]",
+   "notes": [],
+   "size_e": 22,
+   "size_G": 41,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 3.1283173604948863e-32,
+    "e_vs_rubi_f": 5.512333152706879e-32,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "log x",
+     "exp I*t0"
+    ]
+   },
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I (.log X))) (.neg (.exp (.neg (.mul I (.log X)))))) (.inv (.mul (q (2)) I))) (2)) (.inv X))",
+   "G_lean": "(.add (.mul (q (1/2)) (.log X)) (.mul (q (-1/2)) (.mul (.mul (.add (.exp (.mul I (.log X))) (.exp (.neg (.mul I (.log X))))) (.inv (q (2)))) (.mul (.add (.exp (.mul I (.log X))) (.neg (.exp (.neg (.mul I (.log X)))))) (.inv (.mul (q (2)) I))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 18.3,
+   "rss_mb": 4007,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 18.3,
+     "rss_mb": 4007,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-320",
+   "rubi_integrand": "Cos[x]*Log[x] + Sin[x]/x",
+   "rubi_antiderivative": "Log[x]*Sin[x]",
+   "notes": [],
+   "size_e": 36,
+   "size_G": 19,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 1.232595164407831e-32,
+    "e_vs_rubi_f": 2.465190328815662e-32,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log x"
+    ]
+   },
+   "e_lean": "(.add (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv X)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.log X)))",
+   "G_lean": "(.mul (.log X) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 5.1,
+   "rss_mb": 4009,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 5.1,
+     "rss_mb": 4009,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-352",
+   "rubi_integrand": "Cos[x]*Log[(1 - Cos[2*x])/2]",
+   "rubi_antiderivative": "-2*Sin[x] + Log[(1/2)*(1 - Cos[2*x])]*Sin[x]",
+   "notes": [],
+   "size_e": 36,
+   "size_G": 58,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 6.162975822039155e-33,
+    "e_vs_rubi_f": 2.5410600282395265e-32,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log (-t0**4 + 2*t0**2 - 1)/(4*t0**2)"
+    ]
+   },
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.log (.add (q (1/2)) (.mul (q (-1/2)) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2))))))))",
+   "G_lean": "(.add (.mul (q (-2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.mul (.log (.add (q (1/2)) (.mul (q (-1/2)) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2))))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 8.0,
+   "rss_mb": 4006,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 8.0,
+     "rss_mb": 4006,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-354",
+   "rubi_integrand": "Cot[x]/Log[E^Sin[x]]",
+   "rubi_antiderivative": "Log[Log[E^Sin[x]]]/(-Log[E^Sin[x]] + Sin[x]) - Log[Sin[x]]/(-Log[E^Sin[x]] + Sin[x])",
+   "notes": [
+    "Rubi's antiderivative divides by Sin[x] - Log[E^Sin[x]] = 0; G = -csc x used (ADR 0018 corpus table)"
+   ],
+   "size_e": 51,
+   "size_G": 18,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 9.93749991476236e-32,
+    "e_vs_rubi_f": 4.930380657631324e-32,
+    "G_prime_vs_rubi_G_prime": null,
+    "log_relations": [],
+    "generators": [
+     "exp I*x"
+    ]
+   },
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.log (.exp (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.neg (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 15.6,
+   "rss_mb": 4006,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 15.6,
+     "rss_mb": 4006,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-355",
+   "rubi_integrand": "Log[Cos[x]]*Sec[x]^2",
+   "rubi_antiderivative": "-x + Tan[x] + Log[Cos[x]]*Tan[x]",
+   "notes": [],
+   "size_e": 30,
+   "size_G": 81,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 1.990157043875169e-31,
+    "e_vs_rubi_f": 0.0,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log (t0**2 + 1)/(2*t0)"
+    ]
+   },
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (2)) (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))",
+   "G_lean": "(.add (.add (.neg X) (.mul (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 9.5,
+   "rss_mb": 4007,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 9.5,
+     "rss_mb": 4007,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-356",
+   "rubi_integrand": "Cot[x]*Log[Sin[x]]",
+   "rubi_antiderivative": "Log[Sin[x]]^2/2",
+   "notes": [],
+   "size_e": 49,
+   "size_G": 20,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 2.5410600282395265e-32,
+    "e_vs_rubi_f": 4.930380657631324e-32,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log (-I*t0**2 + I)/(2*t0)"
+    ]
+   },
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "G_lean": "(.mul (q (1/2)) (.zpow (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (2)))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 6.0,
+   "rss_mb": 4008,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 6.0,
+     "rss_mb": 4008,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-357",
+   "rubi_integrand": "Cos[x]*Log[Sin[x]]*Sin[x]^2",
+   "rubi_antiderivative": "(-(1/9))*Sin[x]^3 + (1/3)*Log[Sin[x]]*Sin[x]^3",
+   "notes": [],
+   "size_e": 49,
+   "size_G": 57,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 2.465190328815662e-32,
+    "e_vs_rubi_f": 3.445208220441799e-33,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log (-I*t0**2 + I)/(2*t0)"
+    ]
+   },
+   "e_lean": "(.mul (.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "G_lean": "(.add (.mul (q (-1/9)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3))) (.mul (q (1/3)) (.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3)) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 13.9,
+   "rss_mb": 4011,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 13.9,
+     "rss_mb": 4011,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-359",
+   "rubi_integrand": "Tan[x]/Log[Cos[x]]",
+   "rubi_antiderivative": "-Log[Log[Cos[x]]]",
+   "notes": [],
+   "size_e": 47,
+   "size_G": 16,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 4.2147499239227297e-32,
+    "e_vs_rubi_f": 2.1073749619613649e-32,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log (t0**2 + 1)/(2*t0)",
+     "log t1"
+    ]
+   },
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.inv (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "G_lean": "(.neg (.log (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 56.5,
+   "rss_mb": 4007,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 56.5,
+     "rss_mb": 4007,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-362",
+   "rubi_integrand": "Log[Cos[x]]*Tan[x]",
+   "rubi_antiderivative": "-Log[Cos[x]]^2/2",
+   "notes": [],
+   "size_e": 46,
+   "size_G": 17,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 1.6528561191422496e-31,
+    "e_vs_rubi_f": 1.5238580471940559e-31,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log (t0**2 + 1)/(2*t0)"
+    ]
+   },
+   "e_lean": "(.mul (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "G_lean": "(.mul (q (-1/2)) (.zpow (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (2)))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 7.7,
+   "rss_mb": 4009,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 7.7,
+     "rss_mb": 4009,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-363",
+   "rubi_integrand": "Log[Cos[x]]*Sin[x]",
+   "rubi_antiderivative": "Cos[x] - Cos[x]*Log[Cos[x]]",
+   "notes": [],
+   "size_e": 31,
+   "size_G": 43,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 0.0,
+    "e_vs_rubi_f": 0.0,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log (t0**2 + 1)/(2*t0)"
+    ]
+   },
+   "e_lean": "(.mul (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 7.2,
+   "rss_mb": 4007,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 7.2,
+     "rss_mb": 4007,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-364",
+   "rubi_integrand": "Log[Cos[x]]*Cos[x]",
+   "rubi_antiderivative": "ArcTanh[Sin[x]] - Sin[x] + Log[Cos[x]]*Sin[x]",
+   "notes": [],
+   "size_e": 28,
+   "size_G": 92,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 1.2513248859609726e-31,
+    "e_vs_rubi_f": 0.0,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log (t0**2 + 1)/(2*t0)",
+     "log (-t0**2 - 2*I*t0 + 1)/(t0**2 - 2*I*t0 - 1)"
+    ]
+   },
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))",
+   "G_lean": "(.add (.add (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.mul (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 358.8,
+   "rss_mb": 4009,
+   "limit_secs": 900,
+   "over_default": true,
+   "runs": [
+    {
+     "status": "timeout",
+     "rc": -9,
+     "secs": 300.2,
+     "rss_mb": 4007,
+     "answer": null,
+     "detail": "",
+     "limit_secs": 300
+    },
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 358.8,
+     "rss_mb": 4009,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 900
+    }
+   ]
+  },
+  {
+   "id": "R-log-366",
+   "rubi_integrand": "Log[Sin[x]]*Cos[x]",
+   "rubi_antiderivative": "-Sin[x] + Log[Sin[x]]*Sin[x]",
+   "notes": [],
+   "size_e": 31,
+   "size_G": 52,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 4.930380657631324e-32,
+    "e_vs_rubi_f": 7.267674702804802e-33,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log (-I*t0**2 + I)/(2*t0)"
+    ]
+   },
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "G_lean": "(.add (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.mul (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 6.2,
+   "rss_mb": 4011,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 6.2,
+     "rss_mb": 4011,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-368",
+   "rubi_integrand": "Log[Sin[x]]*Sin[x]^3",
+   "rubi_antiderivative": "(-(2/3))*ArcTanh[Cos[x]] + (2*Cos[x])/3 - Cos[x]^3/9 - Cos[x]*Log[Sin[x]] + (1/3)*Cos[x]^3*Log[Sin[x]]",
+   "notes": [],
+   "size_e": 35,
+   "size_G": 139,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 1.8743959202716819e-32,
+    "e_vs_rubi_f": 1.8743959202716819e-32,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log (-I*t0**2 + I)/(2*t0)",
+     "log (-t0**2 - 2*t0 - 1)/(t0**2 - 2*t0 + 1)"
+    ]
+   },
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3)) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "G_lean": "(.add (.add (.add (.add (.mul (q (-2/3)) (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))) (.mul (q (-1/9)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (3)))) (.mul (q (2/3)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))) (.mul (q (1/3)) (.mul (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (3)) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 613.6,
+   "rss_mb": 4011,
+   "limit_secs": 900,
+   "over_default": true,
+   "runs": [
+    {
+     "status": "timeout",
+     "rc": -9,
+     "secs": 300.1,
+     "rss_mb": 4010,
+     "answer": null,
+     "detail": "",
+     "limit_secs": 300
+    },
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 613.6,
+     "rss_mb": 4011,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 900
+    }
+   ]
+  },
+  {
+   "id": "R-log-370",
+   "rubi_integrand": "Log[Sin[x]]*Csc[x]^2",
+   "rubi_antiderivative": "-x - Cot[x] - Cot[x]*Log[Sin[x]]",
+   "notes": [],
+   "size_e": 36,
+   "size_G": 86,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 9.446425089427703e-32,
+    "e_vs_rubi_f": 1.9057950211796447e-32,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "exp I*x",
+     "log (-I*t0**2 + I)/(2*t0)"
+    ]
+   },
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (2)) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "G_lean": "(.add (.add (.neg X) (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))) (.neg (.mul (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 10.0,
+   "rss_mb": 4006,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 10.0,
+     "rss_mb": 4006,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "R-log-531",
+   "rubi_integrand": "Sin[x*Log[x]] + Log[x]*Sin[x*Log[x]]",
+   "rubi_antiderivative": "-Cos[x*Log[x]]",
+   "notes": [],
+   "size_e": 48,
+   "size_G": 20,
+   "producer": {
+    "exact_ok": true,
+    "numeric_max_rel_residual": 6.972611193684198e-32,
+    "e_vs_rubi_f": 2.7561665763534394e-32,
+    "G_prime_vs_rubi_G_prime": 0.0,
+    "log_relations": [],
+    "generators": [
+     "log x",
+     "exp I*t0*x"
+    ]
+   },
+   "e_lean": "(.add (.mul (.log X) (.mul (.add (.exp (.mul I (.mul X (.log X)))) (.neg (.exp (.neg (.mul I (.mul X (.log X))))))) (.inv (.mul (q (2)) I)))) (.mul (.add (.exp (.mul I (.mul X (.log X)))) (.neg (.exp (.neg (.mul I (.mul X (.log X))))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.neg (.mul (.add (.exp (.mul I (.mul X (.log X)))) (.exp (.neg (.mul I (.mul X (.log X)))))) (.inv (q (2)))))",
+   "answer": "integral",
+   "status": "ok",
+   "secs": 14.4,
+   "rss_mb": 4007,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 14.4,
+     "rss_mb": 4007,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  }
+ ],
+ "tests": [
+  {
+   "file": "Test/M2ICorpus1.lean",
+   "ids": [
+    "R-exp-1097",
+    "R-exp-1124",
+    "R-exp-1127",
+    "R-exp-1130",
+    "R-exp-1182",
+    "R-log-282"
+   ],
+   "recorded_secs": 56.2,
+   "rc": 0,
+   "secs": 46.16,
+   "rss_mb": 3204,
+   "output": ""
+  },
+  {
+   "file": "Test/M2ICorpus2.lean",
+   "ids": [
+    "R-log-320",
+    "R-log-352",
+    "R-log-354",
+    "R-log-355",
+    "R-log-356",
+    "R-log-357"
+   ],
+   "recorded_secs": 58.1,
+   "rc": 0,
+   "secs": 49.0,
+   "rss_mb": 3203,
+   "output": ""
+  },
+  {
+   "file": "Test/M2ICorpus3.lean",
+   "ids": [
+    "R-log-359"
+   ],
+   "recorded_secs": 56.5,
+   "rc": 0,
+   "secs": 57.94,
+   "rss_mb": 3243,
+   "output": ""
+  },
+  {
+   "file": "Test/M2ICorpus4.lean",
+   "ids": [
+    "R-log-362",
+    "R-log-363",
+    "R-log-366",
+    "R-log-370",
+    "R-log-531"
+   ],
+   "recorded_secs": 45.5,
+   "rc": 0,
+   "secs": 37.58,
+   "rss_mb": 3241,
+   "output": ""
+  }
+ ]
+}
