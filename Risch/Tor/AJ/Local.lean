@@ -66,20 +66,20 @@ lemma order_single_add_single {a b : C} {m : ℤ} (hm : 0 < m) (hb : b ≠ 0) :
   split_ifs with ha
   · subst ha; rw [HahnSeries.single_eq_zero, zero_add]; exact HahnSeries.order_single hb
   · apply order_eq_of
-    · simp [HahnSeries.coeff_single, hm.ne, ha]
+    · simp [hm.ne, ha]
     · intro n hn
       have h1 : n ≠ m := by omega
-      simp [HahnSeries.coeff_single, hn.ne, h1]
+      simp [hn.ne, h1]
 
 /-- `b tᵐ + a` (`m < 0`, `b ≠ 0`) has order `m`. -/
 lemma order_single_neg_add {a b : C} {m : ℤ} (hm : m < 0) (hb : b ≠ 0) :
     (single m b + single 0 a : LaurentSeries C).order = m := by
   apply order_eq_of
-  · rw [HahnSeries.coeff_add, HahnSeries.coeff_single, HahnSeries.coeff_single, if_pos rfl,
-      if_neg hm.ne, add_zero]; exact hb
+  · rw [HahnSeries.coeff_add, HahnSeries.coeff_single, HahnSeries.coeff_single, ite_eq_left rfl,
+      ite_eq_right hm.ne, add_zero]; exact hb
   · intro n hn
-    rw [HahnSeries.coeff_add, HahnSeries.coeff_single, HahnSeries.coeff_single, if_neg hn.ne,
-      if_neg (by omega), add_zero]
+    rw [HahnSeries.coeff_add, HahnSeries.coeff_single, HahnSeries.coeff_single, ite_eq_right hn.ne,
+      ite_eq_right (by omega), add_zero]
 
 /-! ## The three kinds of place -/
 
@@ -188,12 +188,12 @@ lemma nn_mul {f g : LaurentSeries C} (hf : NN f) (hg : NN g) : NN (f * g) := by
   rw [HahnSeries.order_mul hfz hgz]; omega
 
 lemma nn_C (a : C) : NN (algebraMap C (LaurentSeries C) a) := fun n hn => by
-  rw [lC, HahnSeries.coeff_single, if_neg hn.ne]
+  rw [lC, HahnSeries.coeff_single, ite_eq_right hn.ne]
 
 lemma nn_ofPS (G : PowerSeries C) : NN (ofPowerSeries ℤ C G) := fun _ hn => ofPS_coeff_neg G hn
 
 lemma nn_T : NN (T : LaurentSeries C) := fun n hn => by
-  rw [T_eq, HahnSeries.coeff_single, if_neg (by omega)]
+  rw [T_eq, HahnSeries.coeff_single, ite_eq_right (by omega)]
 
 lemma nn_sq2 {f : LaurentSeries C} (hf : NN f) : NN (sq2 f) := by
   rcases nn_iff.mp hf with rfl | h
@@ -215,7 +215,7 @@ lemma one_le_order_of_nn {f : LaurentSeries C} (hf : NN f) (hne : f ≠ 0) (h0 :
 
 lemma coeff_lC_mul (a : C) (f : LaurentSeries C) (n : ℤ) :
     (algebraMap C (LaurentSeries C) a * f).coeff n = a * f.coeff n := by
-  rw [lC]; simpa using HahnSeries.coeff_single_mul_add (r := a) (x := f) (a := n) (b := 0)
+  rw [lC]; simp
 
 lemma coeff_T_mul (f : LaurentSeries C) (n : ℤ) : (T * f).coeff n = f.coeff (n - 1) := by
   have := HahnSeries.coeff_single_mul_add (r := (1 : C)) (x := f) (a := n - 1) (b := 1)
@@ -223,13 +223,13 @@ lemma coeff_T_mul (f : LaurentSeries C) (n : ℤ) : (T * f).coeff n = f.coeff (n
   rw [T_eq]; exact this
 
 lemma coeff_lC_zero (a : C) : (algebraMap C (LaurentSeries C) a).coeff 0 = a := by
-  rw [lC, HahnSeries.coeff_single, if_pos rfl]
+  rw [lC, HahnSeries.coeff_single, ite_eq_left rfl]
 
 lemma ind_line {k α y₀ l ν : C} (hl : k * y₀ = l * (k * α) + ν) (X : C) :
     (if X = k * α then (1 : ℤ) else 0) = if X = k * α ∧ k * y₀ = l * X + ν then 1 else 0 := by
   by_cases hX : X = k * α
-  · rw [if_pos hX, if_pos ⟨hX, by rw [hX]; exact hl⟩]
-  · rw [if_neg hX, if_neg (fun h => hX h.1)]
+  · rw [ite_eq_left hX, ite_eq_left ⟨hX, by rw [hX]; exact hl⟩]
+  · rw [ite_eq_right hX, ite_eq_right (fun h => hX h.1)]
 
 /-! ## The line `Y − λX − ν` (`X = k·s`, `Y = k·yp`) -/
 
@@ -271,7 +271,7 @@ theorem line1 {α : C} (hk : k ≠ 0) (hK : Kind1 s yp α) (hp : LineProd k l ν
     rw [hs]; exact vert1 hk
   have hfac0 : ∀ X₀ : C, κ k * s - κ X₀ ≠ 0 := fun X₀ h0 => by
     have := congrArg (fun f : LaurentSeries C => f.coeff 1) h0
-    simp only [hs, HahnSeries.coeff_sub, coeff_lC_mul, HahnSeries.coeff_add, lC, T_eq,
+    simp only [hs, HahnSeries.coeff_sub, lC, T_eq,
       HahnSeries.coeff_single, HahnSeries.coeff_zero] at this
     simp at this; exact hk this
   have hR0 : (κ k * s - κ X₁) * (κ k * s - κ X₂) * (κ k * s - κ X₃) ≠ 0 :=
@@ -321,13 +321,13 @@ theorem line2 {α : C} (hk : k ≠ 0) (hK : Kind2 s yp α) (hp : LineProd k l ν
     (nn_C ν)
   have hy0 : yp.coeff 0 = 0 := by
     rw [hy, coeff_T_mul]; exact nn_sq2 (nn_ofPS G) (0 - 1) (by norm_num)
-  have hs0 : s.coeff 0 = α := by rw [hs, sq2_shift]; simp [HahnSeries.coeff_single]
+  have hs0 : s.coeff 0 = α := by rw [hs, sq2_shift]; simp
   -- parity: `s`, constants even; `yp` odd
   have hse : ∀ n : ℤ, Odd n → s.coeff n = 0 := fun n hn => by rw [hs]; exact sq2_coeff_odd _ hn
   have hyo : ∀ n : ℤ, Even n → yp.coeff n = 0 := fun n hn => by
     rw [hy, coeff_T_mul]; exact sq2_coeff_odd _ (by rcases hn with ⟨m, rfl⟩; exact ⟨m - 1, by ring⟩)
   have hcn : ∀ (a : C) (n : ℤ), Odd n → (κ a).coeff n = 0 := fun a n hn => by
-    rw [lC, HahnSeries.coeff_single, if_neg]; rintro rfl; simp at hn
+    rw [lC, HahnSeries.coeff_single, ite_eq_right]; rintro rfl; simp at hn
   have huv : u.order = v.order := by
     apply order_congr
     intro n
@@ -342,7 +342,7 @@ theorem line2 {α : C} (hk : k ≠ 0) (hK : Kind2 s yp α) (hp : LineProd k l ν
   have hfac0 : ∀ X₀ : C, κ k * s - κ X₀ ≠ 0 := fun X₀ h0 => by
     rw [hs, sq2_shift] at h0
     have := congrArg (fun f : LaurentSeries C => f.coeff 2) h0
-    simp only [HahnSeries.coeff_sub, coeff_lC_mul, HahnSeries.coeff_add, lC,
+    simp only [HahnSeries.coeff_sub, lC,
       HahnSeries.coeff_single, HahnSeries.coeff_zero] at this
     simp at this; exact hk this
   have hR0 : (κ k * s - κ X₁) * (κ k * s - κ X₂) * (κ k * s - κ X₃) ≠ 0 :=
@@ -366,9 +366,9 @@ theorem line2 {α : C} (hk : k ≠ 0) (hK : Kind2 s yp α) (hp : LineProd k l ν
   · have hl : k * yp.coeff 0 = l * (k * α) + ν := by rw [hu0] at hc; linear_combination hc
     rw [hu2, ind_line hl X₁, ind_line hl X₂, ind_line hl X₃]
   · rw [order_zero_of_nn hun hc] at hu2
-    have h1 : ¬ X₁ = k * α := fun h => by rw [if_pos h] at hu2; split_ifs at hu2 <;> omega
-    have h2 : ¬ X₂ = k * α := fun h => by rw [if_pos h] at hu2; split_ifs at hu2 <;> omega
-    have h3 : ¬ X₃ = k * α := fun h => by rw [if_pos h] at hu2; split_ifs at hu2 <;> omega
+    have h1 : ¬ X₁ = k * α := fun h => by rw [ite_eq_left h] at hu2; split_ifs at hu2 <;> omega
+    have h2 : ¬ X₂ = k * α := fun h => by rw [ite_eq_left h] at hu2; split_ifs at hu2 <;> omega
+    have h3 : ¬ X₃ = k * α := fun h => by rw [ite_eq_left h] at hu2; split_ifs at hu2; omega
     rw [order_zero_of_nn hun hc]
     simp [h1, h2, h3]
 
@@ -388,10 +388,10 @@ theorem line3 (hk : k ≠ 0) (hK : Kind3 s yp) :
     rw [this, lC]
   apply order_eq_of
   · rw [hc, show (-3 : ℤ) + 3 = 2 * 0 by norm_num, sq2_coeff_even, ofPS_coeff_zero]
-    simp [hk, hG, HahnSeries.coeff_single]
+    simp [hk, hG]
   · intro n hn
     rw [hc, nn_sq2 (nn_ofPS G) (n + 3) (by omega)]
-    simp [HahnSeries.coeff_single, show n ≠ -2 by omega, show n ≠ 0 by omega]
+    simp [show n ≠ -2 by omega, show n ≠ 0 by omega]
 
 end Line
 

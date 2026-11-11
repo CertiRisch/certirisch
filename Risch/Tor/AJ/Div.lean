@@ -136,7 +136,7 @@ lemma kind1_s0 {s yp : LaurentSeries C} {α : C} (h : Kind1 s yp α) : s.coeff 0
   rw [h.1, HahnSeries.coeff_add, coeff_lC_zero, T_eq, HahnSeries.coeff_single]; simp
 
 lemma kind2_s0 {s yp : LaurentSeries C} {α : C} (h : Kind2 s yp α) : s.coeff 0 = α := by
-  rw [h.1, sq2_shift]; simp [HahnSeries.coeff_single]
+  rw [h.1, sq2_shift]; simp
 
 lemma kind2_y0 {s yp : LaurentSeries C} {α : C} (h : Kind2 s yp α) : yp.coeff 0 = 0 := by
   obtain ⟨-, G, hy⟩ := h
@@ -153,14 +153,14 @@ lemma order_nonneg_of_nn {f : LaurentSeries C} (hf : NN f) : ¬ f.order < 0 := b
 
 lemma ptc_kind1 {q : Place inp C} {α : C} (h : Kind1 q.s q.yp α) :
     ptc inp q = some (kk inp * α, kk inp * q.yp.coeff 0) := by
-  rw [ptc, if_neg (order_nonneg_of_nn (kind1_nn h).1), kind1_s0 h]
+  rw [ptc, ite_eq_right (order_nonneg_of_nn (kind1_nn h).1), kind1_s0 h]
 
 lemma ptc_kind2 {q : Place inp C} {α : C} (h : Kind2 q.s q.yp α) :
     ptc inp q = some (kk inp * α, kk inp * q.yp.coeff 0) := by
-  rw [ptc, if_neg (order_nonneg_of_nn (kind2_nn h).1), kind2_s0 h]
+  rw [ptc, ite_eq_right (order_nonneg_of_nn (kind2_nn h).1), kind2_s0 h]
 
 lemma ptc_kind3 {q : Place inp C} (h : Kind3 q.s q.yp) : ptc inp q = none := by
-  rw [ptc, if_pos]
+  rw [ptc, ite_eq_left]
   rw [h.1, sq2_T_inv, HahnSeries.order_single one_ne_zero]; norm_num
 
 include hc in
@@ -267,8 +267,8 @@ lemma δ_some (a b x y : C) :
     δ (some (x, y)) (some (a, b)) = if x = a ∧ y = b then 1 else 0 := by
   simp only [δ, Option.some.injEq, Prod.mk.injEq]
   by_cases h : x = a ∧ y = b
-  · rw [if_pos ⟨h.1.symm, h.2.symm⟩, if_pos h]
-  · rw [if_neg (fun h' => h ⟨h'.1.symm, h'.2.symm⟩), if_neg h]
+  · rw [ite_eq_left ⟨h.1.symm, h.2.symm⟩, ite_eq_left h]
+  · rw [ite_eq_right (fun h' => h ⟨h'.1.symm, h'.2.symm⟩), ite_eq_right h]
 
 lemma δ_none_some (a b : C) : δ none (some (a, b)) = 0 := by simp [δ]
 lemma δ_some_none (x y : C) : δ (some (x, y)) none = 0 := by simp [δ]
@@ -294,7 +294,7 @@ theorem hasDiv_vert (h3 : pdeg inp.P = 3) {X₀ Y₀ : C}
       rw [kind1_s0 hK] at e0
       have hy0 : kk inp * q.yp.coeff 0 ≠ 0 := mul_ne_zero hk (kind1_y0 hK)
       by_cases hX : X₀ = kk inp * α
-      · rw [if_pos hX]
+      · rw [ite_eq_left hX]
         subst hX
         have : (kk inp * q.yp.coeff 0 - Y₀) * (kk inp * q.yp.coeff 0 + Y₀) = 0 := by
           linear_combination e0 - hY
@@ -307,7 +307,7 @@ theorem hasDiv_vert (h3 : pdeg inp.P = 3) {X₀ Y₀ : C}
           have h2 : ¬ (Y₀ = kk inp * q.yp.coeff 0) := by
             intro h'; apply hy0; linear_combination -(h' + h1) / 2
           simp [h1, h2]
-      · rw [if_neg hX]; simp [hX]
+      · rw [ite_eq_right hX]; simp [hX]
     · rw [hK.1, vert2 hk, ptc_kind2 hK]
       simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, δ_some, δ_none_some, smul_zero,
         sub_zero]
@@ -315,11 +315,11 @@ theorem hasDiv_vert (h3 : pdeg inp.P = 3) {X₀ Y₀ : C}
       rw [kind2_s0 hK, kind2_y0 hK] at e0
       rw [kind2_y0 hK, mul_zero]
       by_cases hX : X₀ = kk inp * α
-      · rw [if_pos hX]
+      · rw [ite_eq_left hX]
         subst hX
         have : Y₀ = 0 := pow_eq_zero_iff two_ne_zero |>.mp (by linear_combination hY - e0)
         simp [this]
-      · rw [if_neg hX]; simp [hX]
+      · rw [ite_eq_right hX]; simp [hX]
     · rw [hK.1, vert3 hk, ptc_kind3 hK]
       simp [δ_some_none, δ_none_none]
   refine ⟨fun h0 => ?_, key⟩

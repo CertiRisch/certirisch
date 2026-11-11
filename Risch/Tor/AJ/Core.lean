@@ -94,7 +94,7 @@ lemma nn_of_order {f : LaurentSeries C} (h : f ≠ 0 → 0 ≤ f.order) : NN f :
   · exact nn_iff.mpr (Or.inr (h hf))
 
 lemma ptc_of_nn {q : Place inp C} (hs : NN q.s) : ∃ p, ptc inp q = some p :=
-  ⟨_, by rw [ptc, if_neg (order_nonneg_of_nn hs)]⟩
+  ⟨_, by rw [ptc, ite_eq_right (order_nonneg_of_nn hs)]⟩
 
 /-- `L(O) = C`, in the form used: no `h` with no finite pole and a simple pole at `∞`. -/
 theorem no_simple_pole (h3 : pdeg inp.P = 3) {h : L} {D : Option (C × C) → ℤ}
