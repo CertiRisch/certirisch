@@ -1,0 +1,87 @@
+import Risch
+
+/-!
+# ADR 0019: the signed-off statements, checked verbatim (S1: H1′a, H1′, H2′, H3′, H7′, H9′)
+
+Each `example` is the statement text of ADR 0019's Appendix A (draft v2, signed off 2026-11-11),
+copied verbatim (only `theorem NAME` replaced by `example` and the proof by the library theorem).
+It fails to compile if a library theorem's statement drifts from the signed-off text. Later stages
+add H4′–H6′, H8′, H8″, H10′ and H12′.
+-/
+
+universe u
+
+namespace Risch.Super.SignedOff
+
+open Risch Risch.Run Risch.G0 Risch.Hyp Risch.Super
+open scoped Differential
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+-- irreducible_X_pow_sub_of_squarefree
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example {K : Type*} [Field K] {n : ℕ} (hn : 1 ≤ n)
+    {T : Polynomial K} (hT : Squarefree T) (hd : 1 ≤ T.natDegree) :
+    Irreducible (Polynomial.X ^ n - Polynomial.C (algebraMap (Polynomial K) (RatFunc K) T)) :=
+  irreducible_X_pow_sub_of_squarefree hn hT hd
+
+-- checkCurve_irreducible
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example {inp : SupInput} {c : SupCert} (h : checkCurve inp c = true)
+    (K : Type) [Field K] [CharZero K] :
+    let Tk : Polynomial K := (Frac.toRFEquiv inp.T).num.map (algebraMap ℚ K)
+    3 ≤ inp.n ∧ Squarefree Tk ∧ 2 ≤ Tk.natDegree ∧
+      Irreducible (Polynomial.X ^ inp.n - Polynomial.C (algebraMap (Polynomial K) (RatFunc K) Tk)) :=
+  checkCurve_irreducible h K
+
+-- toS_sound
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example {inp : SupInput} {c : SupCert} (hc : checkCurve inp c = true)
+    (R : SupRealization inp C L) {e : XYExpr} {u : SElt} (h : toS inp.n inp.T e = some u) :
+    e.eval (R.ev (Lvl.x 0)) R.y (fun _ => 0) =
+      ((List.range inp.n).map fun k => R.ev (u.get k) * R.y ^ k).sum :=
+  toS_sound hc R h
+
+-- SupRealization.deriv
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example {inp : SupInput} {c : SupCert} (hc : checkCurve inp c = true)
+    (R : SupRealization inp C L) (g : Lvl 0) :
+    (R.ev g)′ = R.ev (D0 g) ∧ R.y′ = R.ev (D0 inp.T / (((inp.n : ℚ) : Lvl 0) * inp.T)) * R.y :=
+  SupRealization.deriv hc R g
+
+-- checkLinK_incons_sound
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example {inp : SupInput} {c : SupCert} {k : ℕ} {lam : List ℚ}
+    (hc : checkCurve inp c = true) (hk : k ∈ ks inp)
+    (hl : (c.comp k).lin = .incons lam) (hlin : checkLinK inp c k = true) (b : Polynomial C)
+    (hb : b = 0 ∨ (b.natDegree : ℤ) ≤ degBoundK inp c k) :
+    (inp.n : Polynomial C) * (Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv inp.T).num) *
+        Polynomial.derivative b
+      + (k : Polynomial C) *
+        Polynomial.derivative (Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv inp.T).num) * b
+      ≠ (inp.n : Polynomial C) *
+        Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv (crK inp c k)).num :=
+  checkLinK_incons_sound hc hk hl hlin b hb
+
+-- rischSup_refused_iff
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example (prod : SupInput → Option SupCert) (inp : SupInput) :
+    (rischSup prod inp = .refused .noCertificate ↔ prod inp = none) ∧
+    (∀ c, prod inp = some c →
+      (rischSup prod inp = .refused .notCurve ↔ checkCurve inp c = false) ∧
+      (rischSup prod inp = .refused .sourceMismatch ↔
+        checkCurve inp c = true ∧ checkSrcS inp = false) ∧
+      (∀ r, r ≠ .noCertificate → r ≠ .notCurve → r ≠ .sourceMismatch →
+        (rischSup prod inp = .refused r ↔
+          checkCurve inp c = true ∧ checkSrcS inp = true ∧
+          (∀ k ∈ ks inp, compV inp c k ≠ .refuted) ∧ firstRefusal inp c = some r))) :=
+  rischSup_refused_iff prod inp
+
+end Risch.Super.SignedOff
