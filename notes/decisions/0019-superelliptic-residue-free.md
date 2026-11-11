@@ -1,6 +1,6 @@
 # ADR 0019: residue-free integrands on superelliptic curves `yⁿ = T(x)`, `n ≥ 3`
 
-Status: **signed off as draft v2** (lead, 2026-11-11: the review's fixes, no definition or
+Status: **built (S1–S4, 2026-11-11; see "Build")**; signed off as draft v2 (lead, 2026-11-11: the review's fixes, no definition or
 statement changed; see "Review and sign-off"). Draft v1 (2026-11-10, `1e461ef`) was reviewed in
 `notes/reviews/2026-11-11-adr19.md`. Branch `adr19-superelliptic`. Lean draft: Appendix A
 (`~/scratch/adr19/Draft.lean`, verbatim; compiles; H1′a proved, the other 12 statements `sorry`).
@@ -364,6 +364,91 @@ drafts: two imports and H1′a's proof body). The corpus figure is **15 `integra
 `notElementary` = 80** (decision 2 refuses the 2 `(1 + 1/x²)` entries, both `integral`; the review
 confirmed 80/80). **Signed off as draft v2, 2026-11-11** (the lead's condition: no definition or
 statement changed). S1–S4 follow, merged through `gate_merge.sh` at milestones.
+
+## Build (S1–S4, 2026-11-11)
+
+**Built in one session after sign-off**, under the 9-day cap. Every statement H1′a–H12′ is proved
+in `Risch/Super/` with no `sorry`. `Test/SupSignedOff.lean` checks all thirteen verbatim; changing
+H1′'s `3 ≤ inp.n` to `4 ≤ inp.n` makes it fail (1 error).
+
+| stage | files | Lean lines | estimate | proved |
+|---|---|---|---|---|
+| S1 | `Defs.lean` (E1′–E7′ verbatim), `Checks.lean` | 812 | 700–1,500 | H1′a (the reviewer's proof), H1′, H2′ (with the wrap-around product `wrap_sum`), H3′, H7′, H9′ |
+| S2 | `Field.lean`, `Sigma.lean`, `Places.lean`, `Explicit.lean`, `Units.lean` | 1,154 | 600–1,500 (T2 at 2,000: not reached) | `L ≅ C(X)[Y]/(Yⁿ − T)` (coordinates, `liftN`), `σ_ω`, the eigen-projection, the places and residues (`res_placeA`, `res_placeR`, `res_placeI`, `res_used`), `const_of_noPole` |
+| S3 | `Bound.lean`, `Liouville.lean`, `Split.lean` | 640 | 500–1,300 | H4′, H5′, H6′ (`comboN_order`: stage 2a's coefficient identity with `(2, 1)` replaced by `(n, k)`) |
+| S4 | `Sound.lean`, `Exists.lean` | 485 | 400–1,200 | H8′, H8″, H10′ (the `AdjoinRoot` model; constants by the power basis and `eq_zero_of_pow_mul_Tc`, review L-1), H12′ |
+| total | 12 files | 3,091 | 2,200–5,500 | 13 statements |
+
+Python (S4): `scripts/sup_frontend.py` (405 lines), `scripts/run_supcorpus.py`,
+`scripts/test_sup_frontend.py`.
+
+**Stop triggers:**
+- **T0–T2 and T6** did not fire. T2: S2 is 1,154 lines, and the uniform family gave every
+  property H5′ needs.
+- **T1:** the only instances are H10′'s local zero derivation on `C` (`instDiffCS`,
+  `instFactCS`), exempt under L-2. There is no global instance and nothing under
+  `Risch/DifferentialAlgebra/`.
+- **T3:** 0 differences from Rubi (see the corpus below).
+- **T4:** `git diff origin/main -- Risch/Hyp Risch/DifferentialAlgebra` is empty. Stage 2a's
+  generic lemmas are reused by import: `Laurent`, `expand`, `kap`, `ratFunc_const`,
+  `poly_of_no_finite_poles`, `HasLF`, `euler`.
+- **T5:** the measurements are in the table below.
+
+**Checklist item 6 (stand-ins):** `Test/SupPath.lean` re-runs the three path tests with the
+producer's computed certificates: Rubi 1.1.2.2:1181 and :1182 (`notElementary 3`) and
+1.3.2:1691 (`integral`). It also runs the review's `(x·y²)′` on `y³ = x² + 1` (N-3). The
+hand-written Appendix B certificates stay in `Test/SupChecks.lean` as unit tests.
+
+**N-4:** `Test/SupSwapModel.lean` keeps the reviewer's swapped-hyperelliptic model of
+`y³ = x² + 1` as an independent non-vacuity check, together with H8′'s meaning in that model.
+A `decide` example of the run on the honest certificate took that file to 6.8 GB, over the
+6,144 MB cap. I dropped it, because `Test/SupChecks.lean`'s KEEP guard checks the same run.
+
+**The front end (rule 3):** the numerical cross-check found a bug in the triage that the prototype
+inherited. `classify` dropped the radicand's constant content, so `(1 − x²)^{1/3}` was emitted as
+`+y` on `y³ = x² − 1`, where it is `−y`.
+- **The fix:** the content stays in `T` when the radicand is not a power (`y³ = 1 − x²`).
+  Otherwise it is carried as a rational root, and the entry is refused when that root is
+  irrational.
+- **The answers were never affected:** elementarity is invariant under a constant factor, and
+  the prototype's answers stand.
+- **The negative controls** now include a sign-flipped translation, which rule 3 rejects.
+
+**Corpus (S4, `scripts/run_supcorpus.py --write`; T3):**
+- **The answers:** 215 superelliptic entries give **15 `integral` and 65 `notElementary`
+  = 80**, ADR 0019's figure, with **0 differences from Rubi**. Each `notElementary` is a
+  presumed → proved entry, listed in `corpus/SUP_RESULTS.md`.
+- **The other entries:** 132 are refused by the producer for a nonzero finite residue. 2 are
+  refused by the front end (decision 2: `(1 + 1/x²)^{1/3, 5/3}/x³`). 1 is refused by the run
+  (`residueAtInfinity`).
+- **Lean decides each answer:** `Test/SupCorpus1–3.lean` hold 81 guards, one per certificate.
+- **Negative controls:** changing one expected answer fails (1 error), and so does prepending a
+  coefficient to an inconsistency vector (1 error).
+- **Entry count:** the scoping note's triage counted 218 superelliptic entries. This run counts
+  215, because the content fix moves 3 entries out of the class (two radicands differing by a
+  constant are now distinct fields). None of the 3 is among the 80 answers.
+- **Rule 3, complex points:** 16 entries have a radicand negative on the whole real line
+  (`(−2 − 3x²)^{1/4}`), so rule 3 samples complex points there. Every root is principal and
+  `y` is the root of the radicand itself (`W = 1`). Tampered translations still fail there
+  (a negative control in the self-test).
+- **Front-end self-test:** 27 checks, 0 failures.
+
+**T5 measurements** (`/usr/bin/time`, not under the gate lock; the cap is 6,144 MB):
+
+| file | time | peak memory |
+|---|---|---|
+| `Test/SupChecks.lean` | 3.2 s | 3.59 GB |
+| `Test/SupSignedOff.lean` | 2.0 s | 3.53 GB |
+| `Test/SupSwapModel.lean` | 3.1 s | 3.73 GB |
+| `Test/SupPath.lean` | 2.1 s | 3.57 GB |
+| `Test/SupCorpus1.lean` | 5.7 s | 3.58 GB |
+| `Test/SupCorpus2.lean` | 5.3 s | 3.58 GB |
+| `Test/SupCorpus3.lean` | 2.1 s | 3.57 GB |
+
+**Merges:**
+- **S1–S2** went through `gate_merge.sh`: merge `606f415`, local CI passed in 21 min, record
+  `bf7f120` on main.
+- **S3–S4** follow in the same way.
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v1 and re-run on draft v2
 

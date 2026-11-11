@@ -103,6 +103,11 @@ import Risch.Super.Sigma
 import Risch.Super.Places
 import Risch.Super.Explicit
 import Risch.Super.Units
+import Risch.Super.Bound
+import Risch.Super.Liouville
+import Risch.Super.Split
+import Risch.Super.Sound
+import Risch.Super.Exists
 import Risch.HypK.LogCert
 import Risch.HypK.Sound
 import Risch.HypK.Run
