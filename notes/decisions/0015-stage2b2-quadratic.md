@@ -24,7 +24,7 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 - **S1–S2** (branch `hypk-build`, merged through `gate_merge.sh` as `c5575c8`, record `0754658`:
   local CI passed in 22 min). `Risch/HypK/LogCert.lean` (L1–L5 verbatim), `Sound.lean` (M1–M3,
   the converse `checkLogK_of_liouville` and `liouville_val`), `Run.lean` (M4–M6), `Exists.lean`
-  X. M1, M5, M7,
+  (M7, M8; `rhoS_ofQ`): 475 Lean lines in all, with docstrings (v2's estimate: 300–800). M1, M5, M7,
   the converse and their helpers (`ofQ_P_not_sq`, `rhoS_ofQ`) are the review's proofs, adopted
   with attribution in their docstrings; M2–M4, M6 and M8 are new. Every theorem's axioms:
   `propext`, `Classical.choice`, `Quot.sound`. Tests: `Test/HypKChecks.lean` (Appendix B, 34
@@ -42,7 +42,8 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   producer reports as `notElementary` candidates (deferred, F3), 38 special entries over fields
   with no `Fact` instance in the corpus header (`d = −385, 1190, 210, −15, 51, ±26, ±7, −2`; the 51
   infinite-order ones and 2 torsion ones over `ℚ(√−2)`). The path tests' stand-ins (checklist
-  item 6) are re-run: the producer certifies the same six entries.
+  item 6) are re-run: all six path entries (E0–E5) are among the 45 corpus guards, with the
+  producer's own certificates.
 - **F4 is done** by ADR 0013's Amendment F5-gen (another session; merged as `0900f49`): F5's
   `integralLog` and `notElementaryLog` clauses now begin with `inp.src.hasGen = false`.
 
