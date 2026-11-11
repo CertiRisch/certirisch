@@ -19126,7 +19126,8 @@
   "sympy": "1/(x*sqrt(x**3 - 1))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19135,7 +19136,8 @@
   "sympy": "1/(x**4*sqrt(x**3 - 1))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19144,7 +19146,8 @@
   "sympy": "1/(x**7*sqrt(x**3 - 1))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19153,7 +19156,8 @@
   "sympy": "1/(x**10*sqrt(x**3 - 1))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19330,7 +19334,8 @@
   "sympy": "1/(x*sqrt(-x**3 - 1))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19339,7 +19344,8 @@
   "sympy": "1/(x**4*sqrt(-x**3 - 1))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19348,7 +19354,8 @@
   "sympy": "1/(x**7*sqrt(-x**3 - 1))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19357,7 +19364,8 @@
   "sympy": "1/(x**10*sqrt(-x**3 - 1))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19730,7 +19738,8 @@
   "A": "0",
   "B": "x",
   "genus": 1,
-  "log_outcome": "log producer: irrational residue at infinity"
+  "log_outcome": "log producer: irrational residue at infinity",
+  "k_outcome": "integralLogK (d = 2)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19834,7 +19843,8 @@
   "A": "0",
   "B": "-x**5/(x**4 - 1)",
   "genus": 1,
-  "log_outcome": "log producer: irrational residue at infinity"
+  "log_outcome": "log producer: irrational residue at infinity",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -19847,7 +19857,8 @@
   "A": "0",
   "B": "-x/(x**4 - 1)",
   "genus": 1,
-  "log_outcome": "log producer: irrational residue at infinity"
+  "log_outcome": "log producer: irrational residue at infinity",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20070,7 +20081,8 @@
   "A": "0",
   "B": "x**9/(x**8 - 2*x**4 + 1)",
   "genus": 1,
-  "log_outcome": "log producer: irrational residue at infinity"
+  "log_outcome": "log producer: irrational residue at infinity",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20083,7 +20095,8 @@
   "A": "0",
   "B": "x**5/(x**8 - 2*x**4 + 1)",
   "genus": 1,
-  "log_outcome": "log producer: irrational residue at infinity"
+  "log_outcome": "log producer: irrational residue at infinity",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20808,7 +20821,8 @@
   "A": "0",
   "B": "-x**5/(x**4 - 16)",
   "genus": 1,
-  "log_outcome": "log producer: irrational residue at infinity"
+  "log_outcome": "log producer: irrational residue at infinity",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20833,7 +20847,8 @@
   "A": "0",
   "B": "-x/(x**4 - 16)",
   "genus": 1,
-  "log_outcome": "log producer: irrational residue at infinity"
+  "log_outcome": "log producer: irrational residue at infinity",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -20982,7 +20997,8 @@
   "sympy": "1/(x*sqrt(x**4 - 1))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21565,7 +21581,8 @@
   "sympy": "1/(x*sqrt(x**6 + 2))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 2)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21574,7 +21591,8 @@
   "sympy": "1/(x**7*sqrt(x**6 + 2))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 2)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21583,7 +21601,8 @@
   "sympy": "1/(x**13*sqrt(x**6 + 2))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 2)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21859,7 +21878,8 @@
   "sympy": "1/(x*(x**6 + 2)**(3/2))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 2)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21868,7 +21888,8 @@
   "sympy": "1/(x**7*(x**6 + 2)**(3/2))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 2)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -21877,7 +21898,8 @@
   "sympy": "1/(x**13*(x**6 + 2)**(3/2))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 2)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -22817,7 +22839,8 @@
   "A": "0",
   "B": "-x**4/(x**10 - 1)",
   "genus": 4,
-  "log_outcome": "log producer: irrational residue at infinity"
+  "log_outcome": "log producer: irrational residue at infinity",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
@@ -23260,7 +23283,8 @@
   "sympy": "x/(sqrt(1 - x**3)*(4 - x**3))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: residue field larger"
  },
  {
   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
@@ -23661,7 +23685,8 @@
   "sympy": "x**31*sqrt(x**16 + 1)/(1 - x**16)",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 2)"
  },
  {
   "file": "1.1.3.8 P(x) (c x)^m (a+b x^n)^p.m",
@@ -34794,7 +34819,8 @@
   "sympy": "sqrt(x**4 + x**2 + 1)/(x**2 + 1)",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34815,7 +34841,8 @@
   "sympy": "sqrt(x**4 + x**2 + 1)/(x**2 + 1)**3",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34824,7 +34851,8 @@
   "sympy": "sqrt(x**4 + x**2 + 1)/(x**2 + 1)**4",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34869,7 +34897,8 @@
   "sympy": "1/((x**2 + 1)*sqrt(x**4 + x**2 + 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34878,7 +34907,8 @@
   "sympy": "1/((x**2 + 1)**2*sqrt(x**4 + x**2 + 1))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34887,7 +34917,8 @@
   "sympy": "1/((x**2 + 1)**3*sqrt(x**4 + x**2 + 1))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34932,7 +34963,8 @@
   "sympy": "1/((x**2 + 1)*(x**4 + x**2 + 1)**(3/2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34941,7 +34973,8 @@
   "sympy": "1/((x**2 + 1)**2*(x**4 + x**2 + 1)**(3/2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -34950,7 +34983,8 @@
   "sympy": "1/((x**2 + 1)**3*(x**4 + x**2 + 1)**(3/2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35007,7 +35041,8 @@
   "sympy": "sqrt(x**4 + 3*x**2 + 2)/(5*x**2 + 7)**2",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 210"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35016,7 +35051,8 @@
   "sympy": "sqrt(x**4 + 3*x**2 + 2)/(5*x**2 + 7)**3",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 210"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35073,7 +35109,8 @@
   "sympy": "(x**4 + 3*x**2 + 2)**(3/2)/(5*x**2 + 7)",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 210"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35130,7 +35167,8 @@
   "sympy": "1/((5*x**2 + 7)*sqrt(x**4 + 3*x**2 + 2))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 210"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35139,7 +35177,8 @@
   "sympy": "1/((5*x**2 + 7)**2*sqrt(x**4 + 3*x**2 + 2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 210"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35148,7 +35187,8 @@
   "sympy": "1/((5*x**2 + 7)**3*sqrt(x**4 + 3*x**2 + 2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 210"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35229,7 +35269,8 @@
   "sympy": "1/((5*x**2 + 7)**2*(x**4 + 3*x**2 + 2)**(3/2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 210"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35238,7 +35279,8 @@
   "sympy": "1/((5*x**2 + 7)**3*(x**4 + 3*x**2 + 2)**(3/2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 210"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35307,7 +35349,8 @@
   "sympy": "sqrt(-x**4 + x**2 + 2)/(5*x**2 + 7)",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35316,7 +35359,8 @@
   "sympy": "sqrt(-x**4 + x**2 + 2)/(5*x**2 + 7)**2",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35325,7 +35369,8 @@
   "sympy": "sqrt(-x**4 + x**2 + 2)/(5*x**2 + 7)**3",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35394,7 +35439,8 @@
   "sympy": "(-x**4 + x**2 + 2)**(3/2)/(5*x**2 + 7)",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35403,7 +35449,8 @@
   "sympy": "(-x**4 + x**2 + 2)**(3/2)/(5*x**2 + 7)**2",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35412,7 +35459,8 @@
   "sympy": "(-x**4 + x**2 + 2)**(3/2)/(5*x**2 + 7)**3",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35469,7 +35517,8 @@
   "sympy": "1/((5*x**2 + 7)*sqrt(-x**4 + x**2 + 2))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35478,7 +35527,8 @@
   "sympy": "1/((5*x**2 + 7)**2*sqrt(-x**4 + x**2 + 2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35487,7 +35537,8 @@
   "sympy": "1/((5*x**2 + 7)**3*sqrt(-x**4 + x**2 + 2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35568,7 +35619,8 @@
   "sympy": "1/((5*x**2 + 7)*(-x**4 + x**2 + 2)**(3/2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35577,7 +35629,8 @@
   "sympy": "1/((5*x**2 + 7)**2*(-x**4 + x**2 + 2)**(3/2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35586,7 +35639,8 @@
   "sympy": "1/((5*x**2 + 7)**3*(-x**4 + x**2 + 2)**(3/2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 1190"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35655,7 +35709,8 @@
   "sympy": "sqrt(x**4 + 3*x**2 + 4)/(5*x**2 + 7)",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -385"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35664,7 +35719,8 @@
   "sympy": "sqrt(x**4 + 3*x**2 + 4)/(5*x**2 + 7)**2",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -385"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35673,7 +35729,8 @@
   "sympy": "sqrt(x**4 + 3*x**2 + 4)/(5*x**2 + 7)**3",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -385"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35742,7 +35799,8 @@
   "sympy": "(x**4 + 3*x**2 + 4)**(3/2)/(5*x**2 + 7)",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -385"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35751,7 +35809,8 @@
   "sympy": "(x**4 + 3*x**2 + 4)**(3/2)/(5*x**2 + 7)**3",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -385"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35808,7 +35867,8 @@
   "sympy": "1/((5*x**2 + 7)*sqrt(x**4 + 3*x**2 + 4))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -385"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35817,7 +35877,8 @@
   "sympy": "1/((5*x**2 + 7)**2*sqrt(x**4 + 3*x**2 + 4))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -385"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35826,7 +35887,8 @@
   "sympy": "1/((5*x**2 + 7)**3*sqrt(x**4 + 3*x**2 + 4))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -385"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35907,7 +35969,8 @@
   "sympy": "1/((5*x**2 + 7)*(x**4 + 3*x**2 + 4)**(3/2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -385"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35916,7 +35979,8 @@
   "sympy": "1/((5*x**2 + 7)**2*(x**4 + 3*x**2 + 4)**(3/2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -385"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -35925,7 +35989,8 @@
   "sympy": "1/((5*x**2 + 7)**3*(x**4 + 3*x**2 + 4)**(3/2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -385"
  },
  {
   "file": "1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m",
@@ -36005,7 +36070,8 @@
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5)/x",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no u (up to m = 12)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36014,7 +36080,8 @@
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5)/x**3",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 5)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36023,7 +36090,8 @@
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5)/x**5",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 5)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36032,7 +36100,8 @@
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5)/x**7",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 5)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36140,7 +36209,8 @@
   "sympy": "(3*x**2 + 2)*(x**4 + 5)**(3/2)/x",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: timeout 300 s"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36149,7 +36219,8 @@
   "sympy": "(3*x**2 + 2)*(x**4 + 5)**(3/2)/x**3",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no u (up to m = 12)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36158,7 +36229,8 @@
   "sympy": "(3*x**2 + 2)*(x**4 + 5)**(3/2)/x**5",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: timeout 300 s"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36167,7 +36239,8 @@
   "sympy": "(3*x**2 + 2)*(x**4 + 5)**(3/2)/x**7",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 5)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36288,7 +36361,8 @@
   "sympy": "(3*x**2 + 2)/(x*sqrt(x**4 + 5))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 5)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36297,7 +36371,8 @@
   "sympy": "(3*x**2 + 2)/(x**3*sqrt(x**4 + 5))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 5)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36306,7 +36381,8 @@
   "sympy": "(3*x**2 + 2)/(x**5*sqrt(x**4 + 5))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 5)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36426,7 +36502,8 @@
   "sympy": "(3*x**2 + 2)/(x*(x**4 + 5)**(3/2))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 5)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36435,7 +36512,8 @@
   "sympy": "(3*x**2 + 2)/(x**3*(x**4 + 5)**(3/2))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 5)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36655,7 +36733,8 @@
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 3)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36664,7 +36743,8 @@
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x**3",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: timeout 300 s"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36673,7 +36753,8 @@
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x**5",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no u (up to m = 12)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36682,7 +36763,8 @@
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x**7",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 3)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36691,7 +36773,8 @@
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x**9",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: timeout 300 s"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36700,7 +36783,8 @@
   "sympy": "(3*x**2 + 2)*sqrt(x**4 + 5*x**2 + 3)/x**11",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: timeout 300 s"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36808,7 +36892,8 @@
   "sympy": "(3*x**2 + 2)*(x**4 + 5*x**2 + 3)**(3/2)/x",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: timeout 300 s"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36817,7 +36902,8 @@
   "sympy": "(3*x**2 + 2)*(x**4 + 5*x**2 + 3)**(3/2)/x**3",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: timeout 300 s"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36826,7 +36912,8 @@
   "sympy": "(3*x**2 + 2)*(x**4 + 5*x**2 + 3)**(3/2)/x**5",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: timeout 300 s"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36835,7 +36922,8 @@
   "sympy": "(3*x**2 + 2)*(x**4 + 5*x**2 + 3)**(3/2)/x**7",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: timeout 300 s"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36968,7 +37056,8 @@
   "sympy": "(3*x**2 + 2)/(x*sqrt(x**4 + 5*x**2 + 3))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no u (up to m = 12)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36977,7 +37066,8 @@
   "sympy": "(3*x**2 + 2)/(x**3*sqrt(x**4 + 5*x**2 + 3))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 3)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36986,7 +37076,8 @@
   "sympy": "(3*x**2 + 2)/(x**5*sqrt(x**4 + 5*x**2 + 3))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 3)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -36995,7 +37086,8 @@
   "sympy": "(3*x**2 + 2)/(x**7*sqrt(x**4 + 5*x**2 + 3))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: timeout 300 s"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37102,7 +37194,8 @@
   "sympy": "(3*x**2 + 2)/(x*(x**4 + 5*x**2 + 3)**(3/2))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 3)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37111,7 +37204,8 @@
   "sympy": "(3*x**2 + 2)/(x**3*(x**4 + 5*x**2 + 3)**(3/2))",
   "rubi": "elementary",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 3)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37180,7 +37274,8 @@
   "sympy": "x**2/((x**2 + 1)*sqrt(x**4 + 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -2"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37189,7 +37284,8 @@
   "sympy": "x**2/((1 - x**2)*sqrt(x**4 + 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37246,7 +37342,8 @@
   "sympy": "x**2/((x**2 + 1)*sqrt(-x**4 - 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37255,7 +37352,8 @@
   "sympy": "x**2/((1 - x**2)*sqrt(-x**4 - 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -2"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37264,7 +37362,8 @@
   "sympy": "sqrt(2*x**4 + 2*x**2 + 1)/(x**2*(2*x**2 + 3))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -15"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37273,7 +37372,8 @@
   "sympy": "sqrt(2*x**4 + 2*x**2 + 1)/(x**4*(2*x**2 + 3))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -15"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37282,7 +37382,8 @@
   "sympy": "sqrt(2*x**4 + 2*x**2 + 1)/(x**6*(2*x**2 + 3))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -15"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37291,7 +37392,8 @@
   "sympy": "(2*x**4 + 2*x**2 + 1)**(3/2)/(x**2*(3 - 2*x**2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 51"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37300,7 +37402,8 @@
   "sympy": "(2*x**4 + 2*x**2 + 1)**(3/2)/(x**4*(3 - 2*x**2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 51"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37309,7 +37412,8 @@
   "sympy": "(2*x**4 + 2*x**2 + 1)**(3/2)/(x**6*(3 - 2*x**2))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 51"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37318,7 +37422,8 @@
   "sympy": "x**4/((2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -15"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37327,7 +37432,8 @@
   "sympy": "x**2/((2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -15"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37336,7 +37442,8 @@
   "sympy": "1/((2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -15"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37345,7 +37452,8 @@
   "sympy": "1/(x**2*(2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -15"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37354,7 +37462,8 @@
   "sympy": "1/(x**4*(2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))",
   "rubi": "special",
   "outcome": "producer: no Hermite part (a nonzero finite residue: stage 2b)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -15"
  },
  {
   "file": "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -37839,7 +37948,8 @@
   "sympy": "(315*x**2 + 946)/((5*x**2 + 7)*sqrt(x**4 + 3*x**2 + 2))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 210"
  },
  {
   "file": "1.2.2.7 P(x) (d+e x^2)^q (a+b x^2+c x^4)^p.m",
@@ -39552,7 +39662,8 @@
   "sympy": "1/(x*sqrt(x**4 - 3*x**2 + 3))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = 3)"
  },
  {
   "file": "1.2.4.2 (d x)^m (a x^q+b x^n+c x^(2 n-q))^p.m",
@@ -41785,7 +41896,8 @@
   "sympy": "1/((x + 3)*sqrt(x**3 + 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -26"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41794,7 +41906,8 @@
   "sympy": "1/(sqrt(1 - x**3)*(x + 3))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 7"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41803,7 +41916,8 @@
   "sympy": "1/((x + 3)*sqrt(x**3 - 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -7"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41812,7 +41926,8 @@
   "sympy": "1/((x + 3)*sqrt(-x**3 - 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 26"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41935,7 +42050,8 @@
   "sympy": "(1 - x)/((x + 2)*sqrt(x**3 - 1))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41944,7 +42060,8 @@
   "sympy": "(x + 1)/((2 - x)*sqrt(-x**3 - 1))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41971,7 +42088,8 @@
   "sympy": "x/((x + 2)*sqrt(x**3 - 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -41980,7 +42098,8 @@
   "sympy": "x/((2 - x)*sqrt(-x**3 - 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3)"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -42173,7 +42292,8 @@
   "sympy": "x/((x + 3)*sqrt(x**3 + 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -26"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -42182,7 +42302,8 @@
   "sympy": "x/(sqrt(1 - x**3)*(x + 3))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 7"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -42191,7 +42312,8 @@
   "sympy": "x/((x + 3)*sqrt(x**3 - 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = -7"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -42200,7 +42322,8 @@
   "sympy": "x/((x + 3)*sqrt(-x**3 - 1))",
   "rubi": "special",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "K producer: no Fact instance for d = 26"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -42209,7 +42332,8 @@
   "sympy": "(-x**2 - 2*x + 2)/((x**2 + 2)*sqrt(x**3 + 1))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -42218,7 +42342,8 @@
   "sympy": "(-x**2 + 2*x + 2)/(sqrt(1 - x**3)*(x**2 + 2))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.3.2 Algebraic functions.m",
@@ -44803,7 +44928,8 @@
   "sympy": "x**2/(sqrt(x**4 - 1)*(x**4 + 1))",
   "rubi": "elementary",
   "outcome": "producer: remainder not a polynomial (a nonzero finite residue)",
-  "log_outcome": "log producer: irrational residue"
+  "log_outcome": "log producer: irrational residue",
+  "k_outcome": "integralLogK (d = -1)"
  },
  {
   "file": "1.3.2 Algebraic functions.m",

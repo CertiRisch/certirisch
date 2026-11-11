@@ -592,3 +592,78 @@ Stage-2a refusals: 202. Answered: 76. Differences from Rubi (rule 14): 0.
 | 1.3.2 Algebraic functions.m:425 | `(2 - 2*x - x^2)/((2 + x^2)*Sqrt[-1 - x^3])` | elementary | `integralLog` |
 | 1.3.2 Algebraic functions.m:1494 | `(1 + 2*x^8)/(x*(1 + x^8)^(3/2))` | elementary | `integralLog` |
 | 1.3.2 Algebraic functions.m:1495 | `(Sqrt[1 + x^8]*(1 + 2*x^8))/(x + 2*x^9 + x^17)` | elementary | `integralLog` |
+
+## ADR 0015 (stage 2b-2): the log certificate over `ℚ(√d)` on irrational residues
+
+Every refusal of the log producer for irrational residues goes to `scripts/hyp_k_producer.py`; the Lean checks are `Test/HypKCorpus*.lean` (`rischHypK`).
+
+Irrational-residue refusals: 126. Answered: 45. Differences from Rubi (rule 14): 0.
+
+| K outcome | entries |
+|---|---|
+| integralLogK (d = -1) | 21 |
+| K producer: notElementary candidate (log part over K, refuted remainder; deferred, ADR 0015 F3) | 13 |
+| K producer: no Fact instance for d = 1190 | 12 |
+| K producer: no Fact instance for d = -385 | 11 |
+| K producer: timeout 300 s | 10 |
+| K producer: no Fact instance for d = 210 | 9 |
+| integralLogK (d = 5) | 9 |
+| K producer: no Fact instance for d = -15 | 8 |
+| integralLogK (d = 2) | 8 |
+| integralLogK (d = 3) | 7 |
+| K producer: no u (up to m = 12) | 4 |
+| K producer: no Fact instance for d = 51 | 3 |
+| K producer: no Fact instance for d = -2 | 2 |
+| K producer: no Fact instance for d = -26 | 2 |
+| K producer: no Fact instance for d = -7 | 2 |
+| K producer: no Fact instance for d = 26 | 2 |
+| K producer: no Fact instance for d = 7 | 2 |
+| K producer: residue field larger | 1 |
+
+| file:line | integrand (Rubi's text) | Rubi | answer |
+|---|---|---|---|
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:746 | `1/(x^1*Sqrt[-1 + x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:747 | `1/(x^4*Sqrt[-1 + x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:748 | `1/(x^7*Sqrt[-1 + x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:749 | `1/(x^10*Sqrt[-1 + x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:768 | `1/(x^1*Sqrt[-1 - x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:769 | `1/(x^4*Sqrt[-1 - x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:770 | `1/(x^7*Sqrt[-1 - x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:771 | `1/(x^10*Sqrt[-1 - x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:1238 | `x*Sqrt[3 + 2*x^4]` | elementary | `integralLogK (d = 2)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:1334 | `x^5/Sqrt[1 - x^4]` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:1335 | `x^1/Sqrt[1 - x^4]` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:1359 | `x^9/(1 - x^4)^(3/2)` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:1360 | `x^5/(1 - x^4)^(3/2)` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:1439 | `x^5/Sqrt[16 - x^4]` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:1441 | `x^1/Sqrt[16 - x^4]` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:1459 | `1/(x*Sqrt[-1 + x^4])` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:2098 | `1/(x^1*Sqrt[2 + x^6])` | elementary | `integralLogK (d = 2)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:2099 | `1/(x^7*Sqrt[2 + x^6])` | elementary | `integralLogK (d = 2)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:2100 | `1/(x^13*Sqrt[2 + x^6])` | elementary | `integralLogK (d = 2)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:2130 | `1/(x^1*(2 + x^6)^(3/2))` | elementary | `integralLogK (d = 2)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:2131 | `1/(x^7*(2 + x^6)^(3/2))` | elementary | `integralLogK (d = 2)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:2132 | `1/(x^13*(2 + x^6)^(3/2))` | elementary | `integralLogK (d = 2)` |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m:2425 | `x^4/Sqrt[1 - x^10]` | elementary | `integralLogK (d = -1)` |
+| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m:1496 | `(x^31*Sqrt[1 + x^16])/(1 - x^16)` | elementary | `integralLogK (d = 2)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:44 | `(2 + 3*x^2)*Sqrt[5 + x^4]/x^3` | elementary | `integralLogK (d = 5)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:45 | `(2 + 3*x^2)*Sqrt[5 + x^4]/x^5` | elementary | `integralLogK (d = 5)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:46 | `(2 + 3*x^2)*Sqrt[5 + x^4]/x^7` | elementary | `integralLogK (d = 5)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:61 | `(2 + 3*x^2)*(5 + x^4)^(3/2)/x^7` | elementary | `integralLogK (d = 5)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:78 | `(2 + 3*x^2)/(x^1*Sqrt[5 + x^4])` | elementary | `integralLogK (d = 5)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:79 | `(2 + 3*x^2)/(x^3*Sqrt[5 + x^4])` | elementary | `integralLogK (d = 5)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:80 | `(2 + 3*x^2)/(x^5*Sqrt[5 + x^4])` | elementary | `integralLogK (d = 5)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:93 | `(2 + 3*x^2)/(x^1*(5 + x^4)^(3/2))` | elementary | `integralLogK (d = 5)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:94 | `(2 + 3*x^2)/(x^3*(5 + x^4)^(3/2))` | elementary | `integralLogK (d = 5)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:283 | `(2 + 3*x^2)*Sqrt[3 + 5*x^2 + x^4]/x^1` | elementary | `integralLogK (d = 3)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:286 | `(2 + 3*x^2)*Sqrt[3 + 5*x^2 + x^4]/x^7` | elementary | `integralLogK (d = 3)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:337 | `(2 + 3*x^2)/(x^3*Sqrt[3 + 5*x^2 + x^4])` | elementary | `integralLogK (d = 3)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:338 | `(2 + 3*x^2)/(x^5*Sqrt[3 + 5*x^2 + x^4])` | elementary | `integralLogK (d = 3)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:351 | `(2 + 3*x^2)/(x^1*(3 + 5*x^2 + x^4)^(3/2))` | elementary | `integralLogK (d = 3)` |
+| 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:352 | `(2 + 3*x^2)/(x^3*(3 + 5*x^2 + x^4)^(3/2))` | elementary | `integralLogK (d = 3)` |
+| 1.2.4.2 (d x)^m (a x^q+b x^n+c x^(2 n-q))^p.m:271 | `1/(x*Sqrt[3 - 3*x^2 + x^4])` | elementary | `integralLogK (d = 3)` |
+| 1.3.2 Algebraic functions.m:145 | `(1 - x)/((2 + x)*Sqrt[-1 + x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.3.2 Algebraic functions.m:146 | `(1 + x)/((2 - x)*Sqrt[-1 - x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.3.2 Algebraic functions.m:422 | `(2 - 2*x - x^2)/((2 + x^2)*Sqrt[1 + x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.3.2 Algebraic functions.m:423 | `(2 + 2*x - x^2)/((2 + x^2)*Sqrt[1 - x^3])` | elementary | `integralLogK (d = -1)` |
+| 1.3.2 Algebraic functions.m:1880 | `x^2/(Sqrt[-1 + x^4]*(1 + x^4))` | elementary | `integralLogK (d = -1)` |
