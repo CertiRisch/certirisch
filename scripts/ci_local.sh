@@ -279,10 +279,10 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo
     echo "Host self-test logs: \`$OUT/host_selftests/\`."
     if [ -s "$OUT/selftests.tsv" ]; then
-      # scripts/run_selftests.py's table (the step "Statement-check controls"): each script's
+      # scripts/run_selftests.py's table (the step "Trust-base self-tests"): each script's
       # result, last line of output, and full log
       echo
-      echo "### Statement-check controls (each script's output)"
+      echo "### Trust-base self-tests (each script's output)"
       echo
       echo "| Script | Status | Exit | Time (s) | Last line of output | Log |"
       echo "|---|---|---|---|---|---|"

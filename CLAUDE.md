@@ -117,6 +117,17 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     PID, and only processes this session started: this is a personal
     machine that also runs the owner's workloads (Ollama, Lean jobs), and
     a loose pattern has already matched this session's own shell twice.
+    - **A hook enforces this** (lead, 2026-11-11, after the fourth slip in
+      two days): `.claude/settings.json` runs `scripts/hooks/no_pattern_kill.py`
+      before every Bash command and refuses, in command position, `pkill` and
+      `killall`; `pgrep` or `pidof` together with `kill`; `xargs … kill`; and
+      `kill` with computed PIDs (`$(…)`, backticks). It also reads `bash -c`,
+      `sh -c` and `eval` strings and heredocs fed to a shell. `kill <PID>`,
+      `kill "$var"` and `kill -0` (no signal) are allowed. It is a guard
+      against slips, not a sandbox: it does not follow `python3 -c` or
+      script files. Its self-test, `scripts/test_no_pattern_kill.py`, is a
+      gate step. A session started in a worktree older than the hook has no
+      hook until that branch merges `main`.
     - **Waiters wait on a specific PID**, captured when the waited-on
       process is started (`cmd & pid=$!`, or `pgrep` run once, its result
       checked, before the loop): `while kill -0 "$pid"; do sleep 15; done`.
