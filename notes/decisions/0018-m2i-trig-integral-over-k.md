@@ -597,6 +597,9 @@ named A1 explicitly ("A1 stays a stated assumption").
 - **F5 (the Liouville-sense statement; review L-2).** "∫e is elementary over the field of `e`":
   `e`'s own tower as the base field, `e + G`'s regular tower as the elementary extension over it.
   K18 is the trivial corollary (`L` its own extension); this would be the substantive one.
+- **F6 (the three slow entries; lead, 2026-11-11).** R-exp-1137, R-log-364 and R-log-368
+  (over the 300 s default, record only) are candidates for the compiled routed check, once it
+  exists (`notes/p14-slow-inputs.md`).
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v2
 
