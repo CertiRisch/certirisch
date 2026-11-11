@@ -608,7 +608,7 @@ def Routed2.verdict {e : Expr} : Routed2 e → Option Bool
   | .sq _ _ _ (.notElementary ..) => some false
   | _ => none
 
-/-! ## Statements N1–N9 (for sign-off) -/
+/-! ## Statements N1–N8 (for sign-off) -/
 
 variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
