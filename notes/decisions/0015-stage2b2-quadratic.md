@@ -1,7 +1,8 @@
 # ADR 0015: stage 2b-2, log-part certificates over a quadratic field on `y² = P`
 
-Status: **Draft v1, under independent review** (2026-11-10); the lead's answers to questions 1–3
-recorded ("Questions for the lead", follow-up F3). No library code; nothing merged.
+Status: **Draft v2** (2026-11-10), after the independent review
+(`notes/reviews/2026-11-10-adr15.md`; M-1, L-1–L-3 resolved, "Changes in v2" below). The lead's
+answers to questions 1–3 are recorded ("Questions for the lead", follow-up F3). v1 was `25a147d`.
 Follows the lead's decision of 2026-11-10 ("(a) now, then an M2 scoping spike"): stage 2b-2 on
 the Rubi-elementary hyperelliptic entries with quadratic residues, with ADR 0011's `Hyp` input and
 ADR 0013's log certificates over `K = ℚ(√d)`. The curve and integrand stay rational (`ofQ`), a
@@ -14,6 +15,26 @@ expects this ADR in `Risch/HypK/`).
 Numbered 0015: free on `main` and on every open branch (`git ls-tree` over `origin/*`,
 2026-11-10); ADR 0016 already cites "ADR 0015, stage 2b-2".
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
+
+**Changes in v2** (the lead's resolutions of the review, 2026-11-10):
+- **M-1 (the only statement change):** L5's `integralLogK` clause begins
+  `inp.src.hasGen = false ∧ …`, as F3's E7 and ADR 0012's E9 (`srcVal` reads a generator as `0`,
+  so without the conjunct a source `gen 0` would satisfy the meaning). M4's plan adds
+  `checkSrcH_hasGen`; a failure-site row; two `gen 0` → `sourceMismatch` guards (Appendix B). M1–M8's
+  statement texts are unchanged.
+- **L-1:** the `agree` witnesses are E1 and E3 (in a model with `evK(x) = −X`, M1 is false for
+  them; for E0 it still holds); the `K(x)` guard is labelled a proxy.
+- **L-2:** S1–S2 recalibrated (300–800 Lean lines with the review's proofs adopted), M7 low
+  uncertainty by the `psi` route, S0's count corrected.
+- **L-3:** untrusted claims reworded ("the producer reports"); the producer's stale `--torsion`
+  docstring replaced.
+- **Adopted proofs** (with attribution, the review's `~/scratch/review-adr15/probe/`): M1
+  (`M1.lean`, `checkLogK_liouville'`, with `Keys.lean`'s `ofQ_P_not_sq`), M5 (`Inst.lean`,
+  `rischHypK_base'`), M7 (`M1.lean`, `exists_hypRealizationK'`, with `Keys.lean`'s `rhoS_ofQ`), and
+  the converse of M1 (`checkLogK_of_liouville`, with `liouville_val`). S1–S2 build from them. The
+  converse is a helper lemma in the library, not a statement for sign-off.
+- **The four cubic infinite-order entries are now exact** (the review's `exact_order.py`; untrusted
+  script, exact arithmetic): "The irrational special entries".
 
 ## Summary
 
@@ -49,11 +70,12 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   `integral` (T3).
 - **Infinite order (the lead's question).** Of the 66 Rubi-special entries with irrational
   residues (all genus 1), **51** have a residue divisor of **infinite order** in the Jacobian
-  (numerical, untrusted: no multiple up to 120 is principal). The other **15** are torsion; for
-  them a log part over `K` exists and the remainder is non-elementary (deferred). Lists: "The
+  (numerical, untrusted: no multiple up to 120 is principal; for the four entries
+  `1/((x+3)√(±(x³ ± 1)))` exact, by the review). The other **15** are torsion; for them the
+  producer reports a log part over `K` and a non-elementary remainder (deferred, F3). Lists: "The
   irrational special entries".
-- **Plan.** S1–S3, 900–2,300 Lean lines, timebox caps summing to 9 working days; stop triggers
-  T0–T7.
+- **Plan.** S1–S3, 450–1,200 Lean lines (M1, M5, M7 and the converse already proved by the review),
+  timebox caps summing to 7 working days; stop triggers T0–T7.
 
 ## Context
 
@@ -92,8 +114,8 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   coefficients in a field `K` algebraic over `ℚ` and arguments in `K(x)(y)`. The answer is
   `integralLogK`. The run is generic in `K`; the producer and the corpus use `K = QF d`.
 - **Out (deferred, the lead):** `notElementary` over `K`. The 15 Rubi-special entries whose residue
-  divisor is torsion have a log part over `K` and a rational, residue-free, non-elementary
-  remainder (the producer finds both); they need a `notElementaryLogK` (ADR 0013's F6/G7 over `K`).
+  divisor is torsion: the producer reports a log part over `K` and a rational, residue-free remainder
+  that stage 2a's producer refutes (untrusted; nothing checks it in Lean yet); they need a `notElementaryLogK` (ADR 0013's F6/G7 over `K`).
 - **Out:** residue fields of degree > 2 (1 entry); divisors of infinite order (51 special entries:
   2b-3's torsion theorem); several square roots (ADR 0016); genus 0 (ADRs 0009/0010).
 - **Out (not attempted):** a Lean-executable producer (as ADRs 0011, 0013).
@@ -112,10 +134,15 @@ Everything marked *our reading* is this session's interpretation, not a statemen
    non-square `Fact` proved by `decide +kernel` (as ADR 0012's tests). Question 1 asks whether the
    library should also have a single entry point that takes `d` as data.
 4. **The meaning is the certificate's identity** (L5; the lead, as F3): `integralLogK c` means
-   `srcVal = ev A + (evK w·y)′ + logValK`. `HasElementaryIntegral` is M3, a corollary.
+   `src` names no generator and `srcVal = ev A + (evK w·y)′ + logValK` (v2, M-1: the `hasGen`
+   conjunct as F3's E7). `HasElementaryIntegral` is M3, a corollary. The meaning is exactly the
+   check: by the review's converse of M1 (`checkLogK_of_liouville`), with a checked curve, M1's
+   conclusion in any one realization gives `checkLogK = true`, so every certificate the checker
+   rejects falsifies the meaning in every realization (and M7 supplies realizations).
 5. **`agree` ties the two embeddings** (L5): `evK (ofQ g) = ev g` for every `g ∈ ℚ(x)`. Without it,
-   `evK` could send `x` elsewhere (e.g. `x ↦ −x`) and the identity would certify `B(−x)` (the
-   `agree` control in Appendix B). With it, `evK` restricted to `ℚ(x)` is `ev`, so `ofQ B` maps to
+   `evK` could send `x` elsewhere (e.g. `x ↦ −x`), and M1 fails: for E1 and E3 in the model
+   `L = C(X)(y)` with `evK(x) = −X` (review L-1; for E0, whose right-hand side does not depend on
+   `evK(x)`, it still holds). Appendix B's `B(−x)` guard is a proxy on the `K(x)` side only. With it, `evK` restricted to `ℚ(x)` is `ev`, so `ofQ B` maps to
    the source's `B`.
 6. **Every embedding of `K` is a realization** (M7: one for each `σ : K →+* C`). A certificate and
    its Galois conjugate are both accepted (honest: the other embedding; Appendix B). Neither the
@@ -134,9 +161,9 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 | L2 | `logOddK`, `checkLogK` (and the abbreviation `DK`) | ADR 0013's `logOdd` over `K(x)`; the identity in `K(x)` with `ofQ P`, `ofQ B` | the checker |
 | L3 | `HypKRefuse`, `HypKResult` | the answer: ADR 0013's (`base`), `integralLogK`, or `refused` with three reasons | the answer type of a headline |
 | L4 | `rischHypK` | `rischHypB`, then the `K` certificate on its refusals: curve, source, identity | the headlines are about it |
-| L5 | `HypRealizationK`, `HypLogCertK.logValK`, `HypKResult.Holds` | a realization with `evK` and `agree`; the log part's value; the meaning (decision 4) | the meaning of answers |
+| L5 | `HypRealizationK`, `HypLogCertK.logValK`, `HypKResult.Holds` | a realization with `evK` and `agree`; the log part's value; the meaning (decision 4: no generator, and the certificate's identity; v2) | the meaning of answers |
 
-**Sanity tests** (Appendix B, 32 `#guard`s, all pass):
+**Sanity tests** (Appendix B, 34 `#guard`s in v2, all pass):
 - six path tests, one per class: `ℚ(i)` at a finite place (E0, E1), `ℚ(√2)` on a genus-2 curve
   (E2), two components over `ℚ(i)` (E3), `ℚ(√5)` with an algebraic part (E4), `ℚ(i)` at infinity
   only (E5, `u = x² − i·y`, norm `−1`);
@@ -160,23 +187,28 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 run only).
 
 **Proof sketches** (*our reading*):
-- **M1** (S1). `agree` at `x` and H3 give `(evK g)′ = evK(DK g)` on `K(x)`: both sides are
-  derivations along `evK` agreeing on `x` and vanishing on `K` (K0 through `evK ∘ const`; ADR
-  0012's `chain_ruleK`). `agree` at `P` gives `y′ = evK(P′/(2P))·y` (`deriv_mul_y`). Then ADR
-  0013's G1 term by term (the proof of `HypRealization.logDeriv_pair` repeated with `evK a`, `evK b`;
-  its norm step, `y ∉ evK(K(x))`, holds because `evK` is injective and the Bézout pair mapped by
-  `ofQ` keeps `ofQ P` squarefree, so not a square in `K(x)`), the identity mapped by `evK`, and
-  `agree` at `B`. 150–400 lines.
+- **M1** (S1). **Proved by the review** (`probe/M1.lean`, about 70 lines with helpers; adopted
+  with attribution). `chain_ruleK` with `deriv_const_eq_zero` and `agree` at `x` (`ofQ_x`) give
+  `(evK g)′ = evK(DK g)`; `agree` at `P` and `HypRealization.deriv` give
+  `y′ = evK(DK(ofQ P)/(2·ofQ P))·y`. Then ADR 0013's G1 term by term (the proof of
+  `HypRealization.logDeriv_pair` repeated with `evK a`, `evK b`); its norm step is `ofQ P` not a
+  square in `K(x)` (`ofQ_P_not_sq`: `toRK_ofQ`, `toRF_of_isPoly`, `ratFuncMap_algebraMap`,
+  `checkCurve_separable`, `not_sq_of_squarefree`; the review notes this is shorter than v1's
+  Bézout route, which would need `ofQ` to commute with `d/dx`). Then the sum and the identity
+  mapped by `evK`.
 - **M2** (S1). `srcVal_eq` (from `checkCurve`, `checkSrcH`), then M1.
 - **M3** (S1). M1 is a Liouville form with constants `evK(const c)` (K0) and logs `u`, `σu`; then
   `hasElementaryIntegral_of_hasLF` and H4 for the even part, as G2.
-- **M4** (S2). Cases: `base r` is ADR 0013's G3 on `R.toHypRealization`; `integralLogK` is M2;
-  refusals are `True`.
-- **M5, M6** (S2): by the definition.
-- **M7** (S2; the uncertain part, 200–600 lines). ADR 0011's H10 model `AdjoinRoot (Qpol C inp)`
-  over `RatFunc C`, with `evK = of ∘ ρS σ`. `agree`: `ρS σ ∘ ofQ` and `iota` are ring homs
-  `ℚ(x) → C(X)` sending `x` to `X`, so they are equal (a uniqueness lemma for ring homs out of
-  `Lvl 0`; M1's realization proofs have the same step for `TowerK`).
+- **M4** (S2). Cases: `base r` is ADR 0013's G3 on `R.toHypRealization`; `integralLogK` is
+  `checkSrcH_hasGen` (v2) and M2; refusals are `True`.
+- **M5** (S2): **proved by the review** (`probe/Inst.lean`, 4 lines: `unfold`, `split`).
+- **M6** (S2): by the definition.
+- **M7** (S2; low uncertainty: **proved by the review**, `probe/M1.lean`, 13 lines, plus
+  `rhoS_ofQ`, 20 lines). The `psi` route: H10 (`exists_hypRealization`) gives some `R`;
+  `evK := R.psi.comp (ρS C σ)`; `agree` from `rhoS_ofQ` (`ρS C σ ∘ ofQ = iota`:
+  `IsLocalization.ringHom_ext`, `Polynomial.ringHom_ext`, `Subsingleton (ℚ →+* _)`) and `R.ev_eq`;
+  the constants from `toRK_const`, `ratFuncMap_C`, `psi_C`. H10's model is not rebuilt. M7 does
+  not use `[Algebra.IsAlgebraic ℚ K]` (harmless; the statement keeps it).
 - **M8** (S2). `IsAlgClosed.lift` gives `K →ₐ[ℚ] AlgebraicClosure ℚ` (`K` algebraic); M7 a
   realization; M3 an elementary integral of the source; H8's `notElementary` branch, or ADR 0013's
   G7 conjunct 4, its negation.
@@ -215,9 +247,10 @@ after Hermite, at the finite poles and at infinity):
 `(3x² + 2)·Pᵉ/xᵏ` with `P = x⁴ + 5` (`d = 5`: 4 left, 9 certified) and `P = x⁴ + 5x² + 3`
 (`d = 3`: 10 left, 6 certified; the seventh certified `d = 3` entry is
 `1/(x√(x⁴ − 3x² + 3))`). 10 hit the 300 s timeout and 4 find no `u` within the search
-bounds (`m ≤ 12`, degree slack ≤ 2). They are a **producer limit, not a gap in the method**: the
-torsion tool gives every component of all 14 order 2, exactly as for the 15 certified members of
-the same families, so `u` exists. The left ones have larger residue denominators (e.g. `−28.125`,
+bounds (`m ≤ 12`, degree slack ≤ 2). They are, by our evidence, a **producer limit, not a gap in
+the method**: the (numerical, untrusted) torsion tool gives every component of all 14 order 2, as
+for the 15 certified members of the same families, and Rubi's answers are elementary, so a `u`
+should exist; this is not proved. The left ones have larger residue denominators (e.g. `−28.125`,
 `−56.625` against `−2`, `−3`), hence larger `M`, higher degrees and slow SymPy linear algebra over
 `K`. S3's producer addresses this under T6 (F2). A probe with wider bounds (`m ≤ 24`, slack ≤ 5)
 on `(3x² + 2)√(x⁴ + 5)/x`: no answer within 900 s (killed by its timeout): the wider search is too slow
@@ -266,7 +299,15 @@ the other 8 have genus ≥ 2 (`x⁶ + 2`: 6, `x¹⁶ + 1`: 1, `1 − x¹⁰`: 1)
 | −7, 7 | `x³ − 1`, `1 − x³` | `1/((x+3)√P)`, `x/((x+3)√P)` | 2 + 2 |
 
 Each has one `ℚ`-component (the other is zero), so "the residue divisor" is that component's
-divisor. **These 51 need 2b-3** (a proof that the divisor has infinite order); the producer finds
+divisor.
+
+**Exact for the four cubic entries `1/((x+3)√P)`, `P = ±(x³ ± 1)`** (the review's
+`~/scratch/review-adr15/scripts/exact_order.py`; an untrusted script, but exact arithmetic):
+the residue divisor is `[Q] − [−Q] ~ 2Q` with `Q = (−3, √P(−3))`, defined over `ℚ(√d)`. A torsion
+point over a quadratic field has order at most 18 (Kamienny–Kenku–Momose; *unverified* citation,
+from the review), and exact arithmetic in `ℚ(√d)` gives `nQ ≠ O` for all `n ≤ 18`: so all four
+have **infinite order**. Control: `(2, 3)` on `y² = x³ + 1` has order 6. The four `x/((x+3)√P)`
+entries and the 43 quartic ones remain numerical only. **These 51 need 2b-3** (a proof that the divisor has infinite order); the producer finds
 no `u` for any of them, as expected.
 
 **Torsion (15 entries; deferred):**
@@ -291,13 +332,14 @@ Order 1 means the divisor itself is principal (`u` with `m = 1`).
 
 | stage | content | Lean lines | timebox | uncertainty |
 |---|---|---|---|---|
-| **S0** | this draft; checklist; review; **sign-off** | ~470 (draft + tests, done) | — | low |
-| **S1** | L1–L5 verbatim in `Risch/HypK/LogCert.lean`; M1–M3 (`Risch/HypK/Sound.lean`); Appendix B as `Test/HypKChecks.lean`; the statements in `Test/HypKSignedOff.lean` | 400–1,000 | **3 days** | low–medium (M1's derivation along `evK`) |
-| **S2** | M4–M6; M7 (the model; `agree` by uniqueness); M8 | 350–900 | **3 days** | medium (M7) |
+| **S0** | this draft; checklist; review; **sign-off** | 386 (draft 220 + tests 166, v2; v1 was 375) | — | low |
+| **S1** | L1–L5 verbatim in `Risch/HypK/LogCert.lean`; M1–M3 and the converse (`Risch/HypK/Sound.lean`; M1 and the converse adopted from the review); Appendix B as `Test/HypKChecks.lean`; the statements in `Test/HypKSignedOff.lean` | 200–500 | **2 days** | low (M1 proved) |
+| **S2** | M4–M6 (M5 adopted); M7 (adopted, the `psi` route); M8 | 100–300 | **2 days** | low (M7 proved) |
 | **S3** | the producer (`scripts/hyp_k_producer.py`, from the prototype, with the timeouts fixed or reported); the corpus runner (`run_hypcorpus.py` extended: `rischHypK` on ADR 0013's irrational refusals, `K = QF d` per entry); `Test/HypKCorpus*.lean` (45 guards; time and peak memory measured); README; build log | 150–400 (+ Python 500–900) | **3 days** | medium (producer time) |
 
-- **Total Lean: 900–2,300 lines; caps sum to 9 working days.** Reuse-heavy, no new theorem; ADR
-  0013 came in under its estimate.
+- **Total Lean: 450–1,200 lines; caps sum to 7 working days.** Calibration (review L-2): ADR 0013
+  came in at about 510 lines and one day against 900–2,400 lines and 8 days; here M1, M5, M7 and
+  the converse (about 150 lines) are already proved, and S3's Python is the larger part.
 - **Stop triggers:**
   - **T0.** No library code before sign-off.
   - **T1 (sign-off areas).** Anything under `Risch/DifferentialAlgebra/`, a `Differential` instance,
@@ -349,8 +391,13 @@ Order 1 means the divisor itself is principal (`u` with `m = 1`).
   (F6 `remInput`, G7) with `K` log terms, plus a check that the remainder is rational (its
   `√d`-part zero) before stage 2a's checks. To be scheduled with the M2 spike or 2b-3; not part of
   this ADR (T7).
+- **F4 (review M-1, "a related pre-existing gap"; for the lead).** ADR 0013's built F5 has the same
+  generator gap: `integralLog` and `notElementaryLog`'s meanings have no `hasGen` conjunct
+  (`Risch/Hyp/LogCert.lean`), and `rischHypK`'s `base` case passes through to them. A change to
+  ADR 0013's signed-off F5 in `Risch/Hyp/` (the radicals session's files), with its own sign-off;
+  not changed here (T1, T4).
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## Pre-sign-off checklist (CLAUDE.md), run on draft v1; re-run on v2
 
 ### 1. Rule 9c table
 
@@ -386,7 +433,8 @@ its certificate, and refusals claim nothing.
 | ADR 0013's or stage 2a's answer available | returned unchanged (M5): `integralLog`, `stage2a integral`, `stage2a notElementary`, even with a `K` certificate that would pass | three guards |
 | characteristic `p`; the zero derivation | out: `CharZero K`, `CharZero C`; `x′ = 1` (`x_deriv`) | — |
 | **outside the call-site shape**: M1–M3 for any `w`, any `logs` (not only the producer's), any algebraic `K` | the generality holds (*our reading*): M1 is an identity for any `a, b`, inert when `a = b = 0` | the forgeries; E3 (two components), E5 (infinity only) |
-| an `evK` that disagrees with `ev` on `ℚ(x)` | excluded by `agree` (L5) | statement-level; the `K(x)` side has a guard (`B(−x)` not certified) |
+| an `evK` that disagrees with `ev` on `ℚ(x)` | excluded by `agree` (L5) | statement-level: E1 and E3 in the model `evK(x) = −X` (review L-1, `agree_witness.py`); the `K(x)` side has a proxy guard (`B(−x)` not certified) |
+| a source naming a generator (`gen 0`, read as `0` by `srcVal`; v2, M-1) | `sourceMismatch` (`toH` refuses it) | two guards |
 
 ### 3. Honest-input controls (every reject exit)
 
@@ -438,6 +486,7 @@ before signing off completeness.
 | the even part ignored | `integral` for `A + B·y` when only `B·y` was certified | `checkLogK_sound` (through `hasElementaryIntegral_odd_iff`) |
 | the stored `B` is not the source | an answer about another integrand | `checkLogK_srcVal`, `rischHypK_refused_iff` |
 | `integralLogK`'s meaning not tied to its certificate | a vacuous `integral` claim | `checkLogK_srcVal`, `rischHypK_sound` |
+| a source naming a generator (read as `0` by `srcVal`; v2, review M-1) | an `integral` claim vacuously true for `gen 0` (the F3 review's `toH` mutant would leave M2 true) | `checkLogK_srcVal`, `rischHypK_sound` (through L5's `hasGen` conjunct and `checkSrcH_hasGen`) |
 | a realization over `K` that cannot exist (vacuous meaning) | every claim true for want of models | `exists_hypRealizationK` |
 | only one embedding of `K` certified (a `√d` sign baked in) | a claim that depends on the choice of `√d` | `exists_hypRealizationK` (for every embedding), `rischHypK_sound` (every realization) |
 | ADR 0013's or stage 2a's answers changed | a regression | `rischHypK_base`, `rischHypK_sound` |
@@ -447,7 +496,7 @@ before signing off completeness.
 Silent loss (a refusal where an answer exists) is not excluded by any statement: it is producer
 incompleteness, measured by S3's run (T6).
 
-`check_failure_sites.py` output:
+`check_failure_sites.py` output (v2):
 
 ```
 ok   row the paired log's odd part computed wrongly over `K` (the factor 2, `P′/(2P)`, the sign of `a′b`, the norm, `b′`): checkLogK_liouville, checkLogK_sound
@@ -458,12 +507,13 @@ ok   row a log term with `u = 0` or `σu = 0`: checkLogK_liouville
 ok   row the even part ignored: checkLogK_sound, hasElementaryIntegral_odd_iff
 ok   row the stored `B` is not the source: checkLogK_srcVal, rischHypK_refused_iff
 ok   row `integralLogK`'s meaning not tied to its certificate: checkLogK_srcVal, rischHypK_sound
+ok   row a source naming a generator (read as `0` by `srcVal`; v2, review M-1): checkLogK_srcVal, rischHypK_sound, hasGen, checkSrcH_hasGen
 ok   row a realization over `K` that cannot exist (vacuous meaning): exists_hypRealizationK
 ok   row only one embedding of `K` certified (a `√d` sign baked in): exists_hypRealizationK, rischHypK_sound
 ok   row ADR 0013's or stage 2a's answers changed: rischHypK_base, rischHypK_sound
 ok   row `integralLogK` next to a stage-2a or ADR 0013 `notElementary` for one input: checkLogK_consistent
 ok   row a refusal reported for the wrong reason: rischHypK_refused_iff
-failure-site check passed (13 rows, draft /home/claude/scratch/adr15/Draft.lean)
+failure-site check passed (14 rows, draft /home/claude/scratch/adr15/Draft.lean)
 exit=0
 ```
 
@@ -488,7 +538,7 @@ K1–K12 are ADR 0013's M1–M9, R1, R2, R4 and R8 over `K`; K13–K15 are new.
 | K4 | checkLogK without w·P'/(2P) | M4 | 4 |
 | K5 | logOddK with the sign of a'·b flipped | M5 | 4 |
 | K6 | logOddK without the norm | M6 | 11 |
-| K7 | the run skips checkSrcH | M7 | 1 (**KEEP**: the `sourceMismatch` guard) |
+| K7 | the run skips checkSrcH | M7 | 3 in v2 (1 in v1; **KEEP**: the `sourceMismatch` guard and v2's two `gen 0` guards) |
 | K8 | the run skips checkCurve | M8 | 1 (**KEEP**: the `notCurve` guard) |
 | K9 | the K certificate before ADR 0013's answer | M9 | 1 (**KEEP**: the `stage2a integral` pass-through guard, whose `K` certificate also passes) |
 | K10 | logOddK without DK b | R1 | 3 |
@@ -503,8 +553,12 @@ All 15 caught (`mutate.out`: every line `caught`, no other errors).
 **Statement-level controls.** K1–K6 and K10–K15 make M1 false (they change the identity, not the
 realization); K7 and K8 change only the run and need `sorry` in the answer's proof field, so the
 axiom check catches them first (and M4 is false). K9 makes M5 false. Dropping `agree` from L5 makes
-M1 false: `evK := ev ∘ (x ↦ −x)`-style realizations satisfy every other field, and the guard on
-`B(−x)` shows the identity then certifies a different integrand.
+M1 false: a realization with `evK(x) = −X` satisfies every other field, and M1 fails for E1 and E3
+(review L-1: `agree_witness.py`, exact SymPy; for E0 it still holds, so Appendix B's `B(−x)` guard
+on E0 is only a `K(x)`-side proxy). The review gave every checker mutant (K1–K6, K10–K15, and its
+`ofQ`-reading K16, K17) a concrete forgery on a checked curve that the mutant accepts and the real
+checker rejects (`probe/Forge.lean`), so by the converse of M1 each makes M1 false in every
+realization; and witnesses for `checkCurve` (`P = x²`) and `checkSrcH`.
 
 ## Commands run (2026-11-10)
 
@@ -533,7 +587,16 @@ Lean runs under `flock ~/scratch/ci-local/lock timeout 900`.
   `--all` (126 entries, 5 s): 52 genus-1 controls torsion; special: 15 torsion, 51 infinite order.
 - `~/scratch/adr15/gen_tests.py` (Appendix B's E0–E5 from the prototype's certificates).
 
-## Appendix A: the Lean draft (`~/scratch/adr15/Draft.lean`, verbatim)
+**v2** (2026-11-10, after the review; branch merged with `origin/main` `51689bb` first, then
+`lake build Risch`, 3135 jobs):
+- `lake env lean All.lean` (v2: L5's `hasGen` conjunct, two `gen 0` guards, the proxy label):
+  0 errors, 8 `sorry` warnings, all **34** guards pass; 8.04 s, 3.49 GB peak.
+- `python3 ~/scratch/adr15/mutate.py` on v2: 15 of 15 caught, the same counts as v1 except K7 (1 → 3: the two `gen 0` guards).
+- `check_failure_sites.py` on v2: passed, 14 rows (the M-1 row added); the negative control fails as it should.
+- The review's provenance check: `~/scratch/adr15/prov.py` (see the review note).
+- `adr15-producer-proto.py --selftest` after the docstring change: 0 failures.
+
+## Appendix A: the Lean draft (`~/scratch/adr15/Draft.lean`, verbatim, v2)
 
 ```lean
 import Risch
@@ -652,22 +715,24 @@ def HypLogCertK.logValK {inp : HypInput} (R : HypRealizationK K inp C L) (c : Hy
       Differential.logDeriv (R.evK l.a - R.evK l.b * R.y))).sum
 
 /-- **L5.** What an answer means: ADR 0013's meaning for its answers; for `integralLogK`, the
-certificate's antiderivative read through the realization (as ADR 0013's G9 and ADR 0012's E9):
-the source is the even part plus `(w·y)′` and the log part. Refusals claim nothing. -/
+source names no generator (`srcVal` reads generators as `0`; as F3's E7 and ADR 0012's E9; review
+M-1), and it is the even part plus `(w·y)′` and the log part: the certificate's antiderivative
+read through the realization (as ADR 0013's G9). Refusals claim nothing. -/
 def HypKResult.Holds {inp : HypInput} (R : HypRealizationK K inp C L) : HypKResult K inp → Prop
   | .base r => r.Holds R.toHypRealization
-  | .integralLogK c .. => R.srcVal = R.ev inp.A + (R.evK c.w * R.y)′ + c.logValK R
+  | .integralLogK c .. =>
+      inp.src.hasGen = false ∧ R.srcVal = R.ev inp.A + (R.evK c.w * R.y)′ + c.logValK R
   | .refused .. => True
 
 /-! ## Statements -/
 
 /-- **M1 (the Liouville form over `K`).** With a checked curve and identity, in every realization
-over `K` the odd part is `(w·y)′ + Σ evK(c)·((log u)′ − (log σu)′)`. *Plan: `agree` at `x` and
-H3 give `(evK g)′ = evK(g′)` on `K(x)` (ADR 0012's `chain_ruleK`, with K0 for `evK(K)`) and
-`y′ = evK(P′/(2P))·y` (`agree` at `P`); then ADR 0013's G1 computation, term by term (the proof
-of `HypRealization.logDeriv_pair` repeated over `evK`; its norm step needs `y ∉ evK(K(x))`: `evK`
-is injective, and `ofQ P` is not a square in `K(x)`, since the Bézout pair `s, t` mapped by `ofQ`
-still gives `s·P + t·P′ = 1`), and the identity mapped by `evK` (`agree` at `B`).* -/
+over `K` the odd part is `(w·y)′ + Σ evK(c)·((log u)′ − (log σu)′)`. *Proved by the review
+(`probe/M1.lean`, `checkLogK_liouville'`; adopted with attribution): `chain_ruleK` with
+`deriv_const_eq_zero` and `agree` at `x` give `(evK g)′ = evK(DK g)`; `agree` at `P` and
+`HypRealization.deriv` give `y′`; the pair over `evK` (`HypRealization.logDeriv_pair`'s proof),
+whose norm step is `ofQ P` not a square in `K(x)` (`toRK_ofQ`, `checkCurve_separable`,
+`not_sq_of_squarefree`; `probe/Keys.lean`); the sum; the identity mapped by `evK`.* -/
 theorem checkLogK_liouville [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : HypLogCertK K}
     (hc : checkCurve inp c.toCert = true) (hl : checkLogK inp c = true)
     (R : HypRealizationK K inp C L) :
@@ -676,7 +741,8 @@ theorem checkLogK_liouville [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : Hy
 
 /-- **M2 (`integralLogK`'s meaning).** A checked curve, source and identity give the source as the
 even part plus the certificate's antiderivative, differentiated, in every realization over `K`.
-*Plan: `srcVal_eq` (ADR 0011), then M1.* -/
+*Plan: `srcVal_eq` (ADR 0011), then M1. (`integralLogK`'s `hasGen` conjunct is
+`checkSrcH_hasGen`, in M4.)* -/
 theorem checkLogK_srcVal [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : HypLogCertK K}
     (h : checkCurve inp c.toCert && checkSrcH inp && checkLogK inp c = true)
     (R : HypRealizationK K inp C L) :
@@ -692,14 +758,15 @@ theorem checkLogK_sound [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : HypLog
   sorry
 
 /-- **M4 (soundness of the run), for every three producers.** *Plan: `base` is ADR 0013's G3 on
-`R.toHypRealization`; `integralLogK` is M2; refusals are `True`.* -/
+`R.toHypRealization`; `integralLogK` is `checkSrcH_hasGen` and M2; refusals are `True`.* -/
 theorem rischHypK_sound [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
     (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
     (inp : HypInput) (R : HypRealizationK K inp C L) :
     (rischHypK prodA prodL prodK inp).Holds R := by
   sorry
 
-/-- **M5 (ADR 0013's answers unchanged).** When `rischHypB` answers, `rischHypK` returns it. -/
+/-- **M5 (ADR 0013's answers unchanged).** When `rischHypB` answers, `rischHypK` returns it.
+*Proved by the review (`probe/Inst.lean`, `rischHypK_base'`: `unfold`, `split`).* -/
 theorem rischHypK_base (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert)
     (prodK : HypInput → Option (HypLogCertK K)) (inp : HypInput)
     (h : ∀ why whyLog, rischHypB prodA prodL inp ≠ .refused why whyLog) :
@@ -725,9 +792,11 @@ theorem rischHypK_refused_iff (prodA : HypInput → Option HypCert)
   sorry
 
 /-- **M7 (non-vacuity), for every embedding.** A checked curve has a realization over `K` for every
-embedding `σ : K →+* C`. *Plan: ADR 0011's H10 model `L = C(X)[Y]/(Y² − P)`; `evK` is `σ` on
-coefficients with `x ↦ X` (`ratFuncMap σ` then the evaluation at `X`, transcendental over `C`);
-`agree` because both are ring homs on `ℚ(x)` sending `x` to `X`.* -/
+embedding `σ : K →+* C`. *Proved by the review (`probe/M1.lean`, `exists_hypRealizationK'`):
+H10 (`exists_hypRealization`) gives `R`; `evK := R.psi.comp (ρS C σ)`; `agree` from
+`ρS C σ ∘ ofQ = iota` (`probe/Keys.lean`, `rhoS_ofQ`: `IsLocalization.ringHom_ext`,
+`Polynomial.ringHom_ext`) and `R.ev_eq`; the constants from `toRK_const`, `ratFuncMap_C`,
+`psi_C`. (It does not use `[Algebra.IsAlgebraic ℚ K]`.)* -/
 theorem exists_hypRealizationK [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : HypCert}
     (hc : checkCurve inp c = true) (C : Type) [Field C] [IsAlgClosed C] [CharZero C]
     (σ : K →+* C) :
@@ -752,7 +821,7 @@ theorem checkLogK_consistent [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : H
 end Risch.Draft15
 ```
 
-## Appendix B: the tests (`~/scratch/adr15/Tests.lean`, verbatim; compiled appended to Appendix A)
+## Appendix B: the tests (`~/scratch/adr15/Tests.lean`, verbatim, v2; compiled appended to Appendix A)
 
 ```lean
 /-! ## Appendix B: tests (appended to the draft for compilation; `Tests.lean`) -/
@@ -849,6 +918,10 @@ def cE5 : HypLogCertK (QF (-1)) :=
 #guard runK inpE0 (none : Option (HypLogCertK (QF (-1)))) == "refused noCertificate"
 #guard runK inpE0 (some { cE0 with s := 0 }) == "refused notCurve"
 #guard runK { inpE0 with src := .y } (some cE0) == "refused sourceMismatch"
+-- a source naming a generator (read as `0` by `srcVal`; review M-1): refused by `toH`
+#guard runK { inpE0 with src := .gen 0 } (some cE0) == "refused sourceMismatch"
+#guard runK ⟨(1 : Lvl 0) * X ^ 3 + 1, .gen 0, 0, 0⟩
+  (some (⟨1, -X / 3, 0, []⟩ : HypLogCertK (QF (-1)))) == "refused sourceMismatch"
 #guard runK inpE0 (some { cE0 with logs := [] }) == "refused identityFails"
 
 /-! ### Forgeries (rule 9b) -/
@@ -910,9 +983,10 @@ def inpN2 : HypInput := ⟨(1 : Lvl 0) * X ^ 3 + 1, .inv .y, 0, 1 / ((1 : Lvl 0)
 #guard kkind (rischHypK (fun _ => none) (fun _ => some cQB) (fun _ => some cE0) inpE0) ==
   "integralLogK"
 
-/-! ### Statement-level control (`agree`): no guard can see a realization field; see the
-checklist. The `K(x)` side: with `x ↦ −x` on the `evK` side only, the identity would read
-`B(−x)`, and the certificate of `B` does not certify it. -/
+/-! ### A proxy for the `agree` control (review L-1). No guard can see a realization field; the
+statement-level witnesses are E1 and E3 (the checklist). This guard is only the `K(x)` side: the
+certificate of `B` does not certify `B(−x)`. (On E0 itself, whose right-hand side does not depend
+on `evK(x)`, M1 would still hold without `agree`.) -/
 #guard !checkLogK { inpE0 with B := ((1 : Lvl 0)) / ((1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 1) } cE0
 
 end Risch.Draft15.Tests

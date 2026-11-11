@@ -19,14 +19,11 @@ Producer (our design, following ADR 0013's prototype):
    finds w, or an inconsistency vector.
 4. Check the identity exactly over K.
 
-Also (--torsion): for the Rubi-special entries with irrational residues, the order of each residue
-divisor, by reduction modulo two or more good primes: the order of its image in the Jacobian over
-F_p (k*E principal over F_p, by the same linear algebra) for several p. A torsion divisor of order
-m has order exactly m at every good prime p > 2 not dividing the denominators (reduction is
-injective on torsion there); two different orders mean infinite order.
+The torsion classification of ADR 0015 comes from the separate numerical tool
+`adr15-torsion-proto.py`, not from this file. `order_mod_p` and `find_u_K_mod` below are an unused
+sketch of a reduction-mod-p order test: never run, and no result depends on them (review L-3).
 
 Usage: ~/venvs/risch/bin/python -I notes/research/adr15-producer-proto.py [--selftest] [--all OUT]
-       [--torsion OUT]
 """
 import itertools
 import json
