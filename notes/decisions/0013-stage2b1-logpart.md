@@ -5,9 +5,9 @@ re-review's V1, V2, V3 and V5** (`notes/reviews/2026-11-10-adr13v2.md`): the sta
 controls reworded, two guards added (Appendix B), and ADR 0010's F3 cited. No definition or
 statement changed after `c2bbf73` (Appendix A identical). **Built: S1–S3 done, G1–G10 proved**
 (build log below); the producer's tests run by hand before front-end merges.
-**Amendment F5-gen (draft, 2026-11-10, for the lead's sign-off):** F5's `integralLog` and
-`notElementaryLog` clauses gain `inp.src.hasGen = false ∧` (section "Amendment F5-gen" below).
-Not built; the library is unchanged until sign-off.
+**Amendment F5-gen (signed off by the lead and built, 2026-11-10):** F5's `integralLog` and
+`notElementaryLog` clauses begin with `inp.src.hasGen = false ∧`, as E7's; G3's statement unchanged
+(section "Amendment F5-gen" below).
 (Draft v2 followed the independent review, `notes/reviews/2026-11-10-adr13.md`, and the lead's
 answer to question 4; v1 was `a0d012f`.)
 Follows `notes/research/v2-stage2b-scope.md` (cited **2b-note**) and the lead's decisions on it
@@ -71,7 +71,7 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   2a's 73 that is **147 `integral` answers** on `y² = P`, and 412 `notElementary`.
 - **Plan.** S1–S3, 900–2,400 Lean lines, timebox caps summing to 8 working days; stop triggers T0–T6.
 
-## Amendment F5-gen (draft, 2026-11-10; for the lead's sign-off)
+## Amendment F5-gen (signed off 2026-11-10; built)
 
 **The gap** (found by the ADR 0015 review, relayed by the lead, 2026-11-10). F5 as built
 (`Risch/Hyp/LogCert.lean:145–158`) reads the source through `srcVal`, which evaluates generators
@@ -134,9 +134,16 @@ degenerate row "a source that is only a generator" (`.gen 0`, both answers). 7 (
 new row, "a source with generators accepted (generators read as `0`)", excluded by
 `checkSrcH_hasGen` and F5's conjunct (G3). Rule 14: no answer changes (the run is unchanged).
 
-**Build plan after sign-off.** One commit: `trial.patch` (F5 and G3's proof), F5's docstring, the
-control as `Test/HypLogGenControl.lean`, the failure-site row in this ADR, the lemma-map note on
-RISCH rows for G3 ("meaning amended F5-gen"); then `gate_merge.sh`.
+**Sign-off and build (lead, 2026-11-10).** Signed off: the amended F5, G3's statement unchanged;
+yes to the control as a permanent test. Built as one commit: `trial.patch` (F5, G3's proof),
+F5's docstring, `Test/HypLogGenControl.lean` (the control below, header reworded, **without**
+`old_notElementaryLog_holds`: its `decide +kernel` peaked at 5.5 GB, over the ~5 GB line for the
+parallel test phase; it stays in the recorded run `~/scratch/f5gen/Control-trial.log`; moving it to
+`Test/Kernel/` would need a `run_tests.py` entry, a trust-base change; the permanent file: 2.06 s,
+3.47 GB, and on the unamended library its two `Iff.rfl` examples fail), the
+failure-site row (item 7), and lemma-map row RISCH-130 (ADR 0013 had no lemma-map row; this one
+names G3 and records the amendment). The ADR 0015 review is to be cited by its path in
+`notes/reviews/` once the constants session has committed it (follow-up).
 
 <details><summary>The control (`~/scratch/f5gen/Control.lean`, verbatim)</summary>
 
@@ -615,6 +622,9 @@ corollary, symmetric with `notElementaryLog` and consistent with ADR 0012's E9 a
 
 ## Follow-ups
 
+- **Cite the ADR 0015 review** (Amendment F5-gen's source) by its path in `notes/reviews/` once
+  the constants session has committed it (lead, 2026-11-10).
+
 - **F1 (ADR 0011; recorded 2026-11-10, lead).** Stage 2a's `integral` should state its
   antiderivative too: E7's `Holds (.integral c ..)` is `HasElementaryIntegral L srcVal`; the
   certificate gives the odd part's antiderivative `(h + b)·y` (H8's proof: `ev B·y = ((ev h +
@@ -727,6 +737,7 @@ as in ADR 0011's Appendix B; the review's probes are its own. S3 re-runs both pa
 | the remainder's refutation not transferred to the source (the log terms not a Liouville form) | `notElementary` from a non-elementary remainder of an elementary source | `checkRem_sound` (conjunct 4; through `liouville_anyConstants`) |
 | `notElementaryLog` next to `integralLog` or a stage-2a `integral` for one input | two answers | `checkRem_consistent` |
 | a refusal reported for the wrong reason (R6) | a misleading reason | `rischHypB_refused_iff` |
+| a source with generators accepted (generators read as `0` by `srcVal`; Amendment F5-gen) | an answer whose meaning cannot see part of the source (G3 holding vacuously; the `toH` gen mutant) | `checkSrcH_hasGen`, `rischHypB_sound` (F5's conjunct) |
 
 Non-vacuity is not a failure site of this draft. The realizations are ADR 0011's, unchanged,
 and their existence is its H10 (`exists_hypRealization`), signed off and proved. Silent loss (a
