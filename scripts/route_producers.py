@@ -137,3 +137,40 @@ def produce_hyp(xy):
     except (H.Refuse, G.Refuse) as ex:
         raise Refuse(f"hyp: {ex}")
     return f"⟨{H.lean_lvl(pr.A)}, {H.lean_lvl(pr.B)}⟩", H.lean_cert(cert)
+
+
+def produce_hypB(xy, secs=240):
+    """ADR 0017 T1, route g0 with n = 2: ADR 0013's log certificate (scripts/hyp_log_producer.py)
+    on toXY's problem, `P = a`, `A + B·y` = toXY's integrand reduced (`toH`). Returns the stored
+    part, stage 2a's certificate for the remainder (a `notElementaryLog` answer) or None, and the
+    log certificate, all as Lean text."""
+    import signal
+    import hyp_log_producer as HL
+    kind, n, a, steps, f = problem(xy)
+    if n != 2:
+        raise Refuse("hypB: n ≠ 2")
+    num, den = sp.fraction(a)
+    if den != 1 or sp.degree(num, x) < 3:
+        raise Refuse("hypB: the radicand is not a polynomial of degree ≥ 3")
+    try:
+        pr = H.Problem(None, None, sp.Integer(1), sp.expand(a), f)
+    except (H.Refuse, G.Refuse) as ex:
+        raise Refuse(f"hypB: {ex}")
+
+    def alarm(*_):
+        raise TimeoutError
+    old = signal.signal(signal.SIGALRM, alarm)
+    signal.alarm(secs)
+    try:
+        k, cert, why = HL.certify(pr.P, pr.B)
+    except TimeoutError:
+        raise Refuse(f"hypB: log producer timeout {secs} s")
+    except H.Refuse as ex:
+        raise Refuse(f"hypB: {ex}")
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
+    if k is None:
+        raise Refuse(f"hypB: log producer: {why}")
+    cA = HL.lean_remcert(pr.P, cert) if k != "integral" else None
+    return f"⟨{H.lean_lvl(pr.A)}, {H.lean_lvl(pr.B)}⟩", cA, HL.lean_logcert(pr.P, cert)
