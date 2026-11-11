@@ -304,7 +304,20 @@ def routeKindJson : Risch.Route.RouteKind → Json
   | .sub (.exp q) => Json.arr #["sub-exp", toString q]
   | .sub .log => Json.arr #["sub-log"]
 
-/-- **R3.** `integrateExpr`'s outcome (as `expr`), whether it routes, and `toXY`'s problem. -/
+/-- An `XYkExpr` (ADR 0016's source, `toXYk`'s; ADR 0017) as JSON: `["x"]`, `["y", i]`,
+`["rat", "q"]`, `["add", a, b]`, `["neg", a]`, `["mul", a, b]`, `["inv", a]`, `["pow", a, k]`. -/
+def xykJson : Risch.Sqrt.XYkExpr → Json
+  | .x => Json.arr #["x"]
+  | .y i => Json.arr #["y", (i : Nat)]
+  | .rat q => Json.arr #["rat", Json.str s!"{q}"]
+  | .add a b => Json.arr #["add", xykJson a, xykJson b]
+  | .neg a => Json.arr #["neg", xykJson a]
+  | .mul a b => Json.arr #["mul", xykJson a, xykJson b]
+  | .inv a => Json.arr #["inv", xykJson a]
+  | .pow a k => Json.arr #["pow", xykJson a, (k : Nat)]
+
+/-- **R3.** `integrateExpr`'s outcome (as `expr`), whether it routes, and `toXY`'s problem (ADR 0017:
+and `toXYk`'s, when `toXY` has none). -/
 def runXY (id : String) (p : Risch.Build.Parsed) : IO Json := do
   let e := p.expr
   let r := Risch.Build.integrateExpr e
@@ -319,8 +332,13 @@ def runXY (id : String) (p : Risch.Build.Parsed) : IO Json := do
         ("steps", Json.arr (q.src.steps.map fun st => Json.arr #[
           Json.str (match st.kind with | .log => "log" | .exp => "exp"), xyJson st.arg]).toArray),
         ("f", xyJson q.src.f)]
+  -- ADR 0017: `toXYk`'s problem (several square roots), when `toXY` has none
+  let xyk : Json := match Risch.Route.toXY e, Risch.Route.toXYk e with
+    | none, some q => Json.mkObj [("P", Json.arr (q.P.map fun a => Json.str (showLvl 0 a)).toArray),
+        ("src", xykJson q.src)]
+    | _, _ => Json.null
   return Json.mkObj [("id", id), ("outcome", outcome),
-    ("routable", Json.bool (Risch.Route.routable r)), ("xy", xy),
+    ("routable", Json.bool (Risch.Route.routable r)), ("xy", xy), ("xyk", xyk),
     ("expr_lean", Json.str (exprLean e))]
 
 end ExpCorpus
