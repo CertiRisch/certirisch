@@ -56,15 +56,16 @@ jobs:
           python3 scripts/test_check_lemma_map.py
           python3 scripts/check_lemma_map.py
 
-      - name: Statement-check controls (each signed-off statements file's negative control, 4 at a time)
+      - name: Trust-base self-tests (the statement controls and the kill-guard hook, 4 at a time)
         # scripts/run_selftests.py: no new script starts after the first failure, and the step fails;
         # each script's output is printed whole, and under local CI kept per script in the record
         # (lead, 2026-11-11). test_check_imports.py and test_check_lemma_map.py run in the steps above.
+        # test_no_pattern_kill.py: the PreToolUse hook refusing pattern kills (rule 11; lead, 2026-11-11).
         run: |
           python3 scripts/run_selftests.py --jobs 4 scripts/test_adr7_statements.py \
             scripts/test_adr6_statements.py scripts/test_adr17_statements.py \
             scripts/test_g0k_statements.py scripts/test_adr14_statements.py \
-            scripts/test_adr8_statements.py
+            scripts/test_adr8_statements.py scripts/test_no_pattern_kill.py
 
       - name: Failure-site check self-test (scripts/check_failure_sites.py)
         run: python3 scripts/test_check_failure_sites.py

@@ -38,6 +38,9 @@ BLOCK = [
     "bash <<'EOF'\npkill -f foo\nEOF",
     "(pkill -f foo)",
     "x=$(pkill -f foo)",
+    # PIDs found by pgrep, then a real signal
+    'pid=$(pgrep -f foo); kill "$pid"',
+    'pid=$(pgrep -f foo); while kill -0 "$pid"; do sleep 1; done; kill -9 "$pid"',
 ]
 
 ALLOW = [
@@ -57,6 +60,9 @@ ALLOW = [
     "lake build",
     "scripts/ci_local/gate_merge.sh routecheck",
     'ps -eo pid,args | grep "[f]lock"',
+    # rule 11's waiter: pgrep run once, then `kill -0` (no signal) on that PID
+    'pid=$(pgrep -f run_tests); [ -n "$pid" ] && while kill -0 "$pid" 2>/dev/null; do sleep 15; done',
+    'while kill -0 $(pgrep -f run_tests | head -1) 2>/dev/null; do sleep 15; done',
 ]
 
 

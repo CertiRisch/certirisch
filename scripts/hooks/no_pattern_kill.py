@@ -14,7 +14,8 @@ A command is refused when, in **command position** (the start of the command or 
   R3  `xargs ... kill` appears (PIDs from a pipeline, e.g. `ps | grep | awk | xargs kill`);
   R4  `kill` has a command substitution (`$(...)` or backticks) among its arguments (computed
       PIDs, e.g. `kill $(ps ... | grep ...)`).
-`kill` with literal PIDs or variables (`kill 1234`, `kill -TERM "$PID"`, `kill -0 $p`) is allowed.
+`kill` with literal PIDs or variables (`kill 1234`, `kill -TERM "$PID"`) is allowed, and `kill -0`
+(no signal; it only tests a PID) never counts for R2 or R4, so rule 11's waiter is allowed.
 
 Text that is not run as code is not scanned: quoted strings (e.g. a commit message mentioning
 pkill) and heredoc bodies (e.g. `cat <<EOF > notes.md`). Code that is run indirectly is scanned:
@@ -45,9 +46,12 @@ KW = r"(?:(?:do|then|else|elif|while|until|if|time|!|\{)\s+)*"
 CMD = SEP + r"\s*" + KW + WRAP + r"(?:[\w./-]*/)?"
 R1 = re.compile(CMD + r"(pkill|killall)\b")
 R2_FIND = re.compile(CMD + r"(pgrep|pidof)\b")
-R2_KILL = re.compile(CMD + r"kill\b")
+# `kill -0` sends no signal (it only tests that a PID exists): rule 11's own waiter,
+# `pid=$(pgrep ...)` checked once, then `while kill -0 "$pid"`, is allowed
+NOSIG = r"(?!\s+-0\b)"
+R2_KILL = re.compile(CMD + r"kill\b" + NOSIG)
 R3 = re.compile(r"\bxargs\b(?:\s+-\S+(?:\s+(?![\w./-]*kill\b)\S+)?)*\s+(?:[\w./-]*/)?kill\b")
-R4 = re.compile(CMD + r"kill\b[^;&|\n]*?(?:\$\(|`)")
+R4 = re.compile(CMD + r"kill\b" + NOSIG + r"[^;&|\n]*?(?:\$\(|`)")
 SHELL_C = re.compile(r"\b(?:bash|sh|zsh)\b(?:\s+-\w+)*\s+-\w*c\w*\s+(['\"])(.*?)(?<!\\)\1", re.S)
 EVAL = re.compile(r"\beval\s+(['\"])(.*?)(?<!\\)\1", re.S)
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
