@@ -286,3 +286,20 @@ well under 120 s, so they are covered by the run's record (`corpus/ROUTE2_SQ_RES
 own corpus tests, and a sample of 4 (`Test/Route2SqSlow01–04`, about 100 s each). Four-root
 products (8 entries, Rubi 1.1.1.4) exceed 900 s even compiled and are recorded losses. A faster
 interpreted (or compiled) front end would bring the 369 into `Test/` and might reach the 8.
+
+## ADR 0018: three slow trig entries, candidates for the compiled routed check (lead, 2026-11-11)
+
+**Candidates, once a compiled routed check exists (none does yet; ADR 0014 decided against one
+for now).** Three of ADR 0018's 21 trig entries take over the 300 s default through `integrateK`
+interpreted (`lake env lean`, one entry per file, under the lock, re-run once at 900 s), so they
+stay in the record only (`corpus/TRIG_RESULTS.md`), not in `Test/`:
+
+| id | integrand (Rubi) | answer | time | sizes `e`+`G` |
+|---|---|---|---|---|
+| R-exp-1137 | `E^x*Sec[1 - E^x]^3` | integral | 344.5 s | 24+123 |
+| R-log-364 | `Log[Cos[x]]*Cos[x]` | integral | 358.8 s | 28+92 |
+| R-log-368 | `Log[Sin[x]]*Sin[x]^3` | integral | 613.6 s | 35+139 |
+
+Times are the whole `lake env lean` process, imports included (the other 18 entries take
+5.1–56.5 s), so nearly all of it is the run on `e + G`. The producer's `G` is printed with
+combined log parts. The other 18 are guarded in `Test/M2ICorpus1–4.lean`.
