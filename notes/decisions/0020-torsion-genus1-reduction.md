@@ -1,10 +1,13 @@
 # ADR 0020: stage 2b-3, infinite order on genus 1 by reduction (`notElementaryTor`)
 
-**Status:** **draft v1, for the lead's review** (2026-11-11).
+**Status:** **draft v2, for a targeted re-review** (2026-11-11). Draft v2 changes definitions and
+statements; see "Review and draft v2" below.
+- **Draft v1:** `fd21e46`, reviewed in `notes/reviews/2026-11-11-adr20.md`. The review found one
+  high finding: T6 fired, because U7 was false as stated (H-1).
 - **Branch:** `adr20-torsion`.
 - **Lean draft:** Appendix A (`~/scratch/adr20/Draft.lean`, verbatim; it compiles, and its
   statements are `sorry`).
-- **Tests:** Appendix B (35 guards, all passing).
+- **Tests:** Appendix B (45 guards, the review's KEEP guards included, all passing).
 - **Basis:** the spike approved by the lead on 2026-11-11, recorded in
   `~/scratch/spike-2b3/REPORT.md` (summarised under "Context", since scratch is not in the repo).
 - **The lead's staging (2026-11-11):**
@@ -32,13 +35,15 @@ it does not change.
 1. **The divisor:** `D = Σᵢ nᵢ([(αᵢ, βᵢ)] − [(αᵢ, −βᵢ)])`, from the residues.
 2. **Its point:** `S = Σᵢ 2nᵢ·ψ(αᵢ, βᵢ)` on the Weierstrass model `E` of the curve. `S` is
    computed by the run in `ℚ(√d)`.
-3. **Infinite order, from the certificate:** two primes `pᵢ` split in `ℚ(√d)` (`sᵢ² ≡ d`).
-   - The run computes `Rᵢ = mᵢ·S` exactly and checks `Rᵢ ≠ O` and `Rᵢ ∈ E₁(𝔭ᵢ)`.
-   - `Rᵢ ∈ E₁(𝔭ᵢ)` is checked as: `1/x(Rᵢ)` is `p`-integral and `≡ 0` under `√d ↦ sᵢ`.
-   - **The kernel lemma** (no torsion of order prime to `p` in `E₁`; AEC IV.3.2(b), VII.3.1(a))
-     then makes `N/gcd(N, mᵢ)` a positive power of `pᵢ` for a torsion `S` of order `N`.
-   - `p₁ ∤ m₂` (or `p₂ ∤ m₁`) contradicts that, so `S` has infinite order.
+3. **Infinite order, from the certificate:** `d` a non-square, and **one odd prime** `p` split in
+   `ℚ(√d)` (`s² ≡ d`).
+   - The run computes `R = m·S` exactly and checks `R ≠ O` and `R ∈ E₁(𝔭)`.
+   - `R ∈ E₁(𝔭)` is checked as: `1/x(R)` is `p`-integral and `≡ 0` under `√d ↦ s`.
+   - **The kernel lemma, in its torsion-free form:** `E₁(ℚ_p)` has no torsion for `p` odd. By
+     AEC VII.3.4, a torsion point has `x ∈ ℤ_p` (`r = 0` over `ℚ_p`, `p ≥ 3`). So `R`, and hence
+     `S`, has infinite order.
    - **No reduction map of points is used.**
+   - Draft v1's second prime and incompatibility check are dropped (review M-1, option (b)).
 4. **Why that refutes elementarity:**
    - an elementary integral gives `w` with `div(w) = m·D` (Liouville; Trager's step with
      nonzero residues);
@@ -46,12 +51,13 @@ it does not change.
    - `m·S = O` contradicts infinite order.
 
 **What the spike and this draft established (untrusted unless marked):**
-- **The 51 entries are 9 distinct problems** (4 cubic, 5 quartic). All 9 get two-prime
-  certificates with primes `≤ 173`.
+- **The 51 entries are 9 distinct problems** (4 cubic, 5 quartic). All 9 get certificates with
+  primes `≤ 173`. Each prime of the spike's two-prime certificates certifies on its own (review,
+  item 6).
 - **On the `L`-models used for `S`**, at every degree-1 prime above every certificate prime:
   - the model is integral;
   - its discriminant is a unit;
-  - `mᵢ·S ∈ E₁`.
+  - `m·S ∈ E₁`.
 - **Sizes of the exact multiples:**
   - cubics: at most **767 digits**;
   - quartics: up to **4,424 digits** (problem C, `19·S`).
@@ -99,19 +105,24 @@ it does not change.
 | source | what | how read |
 |---|---|---|
 | Silverman, *The Arithmetic of Elliptic Curves*, 2nd ed. (local, `sources/SOURCES.md`; PDF page = printed + 21) | III.3.4–3.5 pp.61–62 (`σ : Div⁰(E) → E`; **Cor. 3.5**: `D` principal ⇔ `deg D = 0` and `Σ[n_P]P = O`); IV.1 p.115 (`z = −x/y`, `w = −1/y`, `w = z³ + a₁zw + a₂z²w + a₃w² + a₄zw² + a₆w³`); **IV.3.2** p.124 ((a) `F(Mⁿ)/F(Mⁿ⁺¹) ≅ Mⁿ/Mⁿ⁺¹`; (b) torsion in `F(M)` has `p`-power order; the second proof: `R` Noetherian, induction on `n`, Krull); VII.2 p.187 (the reduction map); **VII.2.1** p.188 (`0 → E₁ → E₀ → Ẽ_ns → 0`); **VII.2.2** p.191 (`Ê(M) ≅ E₁(K)`); **VII.3.1** p.192 ((a) `E₁(K)` has no nontrivial points of order `m`, `m` prime to `char k`; (b) `E(K)[m] ↪ Ẽ(k)` under good reduction) | text layer (`pdftotext`) of the local PDF, pages above |
-| Trager 1984, Ch. 6 §2 pp.66–67 | two reductions of different characteristic give the order; mismatching orders prove infinite order | as read for the 2b scoping note (page images) |
+| Silverman AEC, **VII.3.4** pp.193–194 (draft v2) | for an equation with all `aᵢ ∈ R` (it **need not be minimal**), `char K = 0`, `p = char k > 0`, and `P` of exact order `m ≥ 2`: (a) if `m` is not a power of `p`, then `x(P), y(P) ∈ R`; (b) if `m = pⁿ`, then `π^{2r}x(P), π^{3r}y(P) ∈ R` with `r = ⌊v(p)/(pⁿ − pⁿ⁻¹)⌋`. Over `ℚ_p` (`v(p) = 1`), `r = 0` for `p ≥ 3` (Application 3.5: `r = 0` unless `p = 2`, `n = 1`) | text layer of the local PDF (PDF pp.214–215) |
+| Trager 1984, Ch. 6 §2 pp.66–67 | two reductions of different characteristic give the order; mismatching orders prove infinite order (the background; draft v2 needs one prime) | as read for the 2b scoping note (page images) |
 | Washington, *Elliptic Curves*, Thm 2.17 (the quartic with a rational point → Weierstrass) | milestone 2's model | **unverified (from memory)**: the spike checked every mapped point with `ellisoncurve`, and Lean will check the map by substitution |
 
-**Our elementary route** to IV.3.2(b) and VII.3.1(a) uses no formal group (*our reading*):
-- **the setting:** `E₁` over a Noetherian local domain `R`, in coordinates `t = −x/y`,
-  `s = −1/y` (Silverman's `z`, `w`);
+**Our elementary route to U3** (VII.3.4 over `ℚ_p`, `p` odd) uses no formal group (*our
+reading*):
+- **the setting:** `E₁` over `ℤ_p`, in coordinates `t = −x/y`, `s = −1/y` (Silverman's `z`, `w`);
 - **the chord:** the third point of a chord through two points of `E_r` stays in `E_r`, and
-  `t₁ + t₂ + t₃ ∈ M^{5r}`;
-- **the conclusion:** IV.3.2(b)'s second proof then goes through, with `t` in place of the
-  formal-group isomorphism IV.3.2(a).
+  `t₁ + t₂ + t₃ ∈ M^{3r}` once `a₂ ≠ 0` is allowed. The spike's `M^{5r}` holds for `a₂ = 0`
+  (review N-1);
+- **closure:** so `E₁ ∪ {O}` is a subgroup (review M-1);
+- **no prime-to-`p` torsion:** IV.3.2(b)'s second proof then goes through, with `t` in place of
+  the formal-group isomorphism IV.3.2(a);
+- **no `p`-torsion:** for `p` odd, `t(p·Q) ≡ p·t(Q) (mod M^{3r})` and `v(p·t(Q)) = r + 1 < 3r`, so
+  `p·Q ≠ O` (the review's few-dozen-line step).
 
-It does not need `R` complete. Silverman's statements assume a complete local field and a
-minimal equation; we use only an integral equation, through `ℚ(√d) ↪ ℚ_p` at a split prime.
+It works with an integral (not minimal) equation, through `ℚ(√d) ↪ ℚ_p` at a split odd prime, as
+VII.3.4 states.
 
 ## Scope
 
@@ -132,9 +143,12 @@ minimal equation; we use only an integral equation, through `ℚ(√d) ↪ ℚ_p
 
 ## Decisions proposed
 
-1. **The exact-multiples certificate** (lead, 2026-11-11). The run computes `mᵢ·S` in `ℚ(√d)`;
-   only `mᵢ·S ∈ E₁(𝔭ᵢ)` and `≠ O` are checked. `mᵢ` is a witness, so no reduced order is trusted.
-   This avoids the reduction homomorphism (AEC VII.2.1) and its case analysis.
+1. **The exact-multiples certificate, at one odd prime** (lead, 2026-11-11; v2 per review M-1,
+   option (b)).
+   - The run computes `m·S` in `ℚ(√d)`, and checks only `m·S ∈ E₁(𝔭)` and `m·S ≠ O`.
+   - `m` is a witness, so no reduced order is trusted.
+   - This avoids the reduction homomorphism (AEC VII.2.1) and its case analysis.
+   - `d` is checked to be a non-square, so `QF d` is a field (review H-1).
 2. **The entry point `rischTor`.** It runs `rischHypK` (ADR 0015) first, keeps every answer, and
    tries the torsion certificate on its refusals. The new code goes in `Risch/Tor/`, with no
    edits to `Risch/Hyp/` or `Risch/HypK/`.
@@ -142,14 +156,23 @@ minimal equation; we use only an integral equation, through `ℚ(√d) ↪ ℚ_p
    certificate kind for it).
 4. **The point is computed, not supplied** (rule 9c). The divisor's places and `nᵢ`, `e` are
    witnesses, checked against `c_r`. The model, `S` and the multiples are computed by the run.
-5. **Abel–Jacobi through Mathlib's `toClass`**, guarded by T2. The route:
-   - the fractional ideal of `w` in the model's coordinate ring is `∏ XYIdeal(P)^{ord_P w}`;
-   - so `toClass(Σ n_P P)` is the class of a principal ideal;
-   - `toClass` is injective (Mathlib's `toClass_injective`).
+5. **Abel–Jacobi by two co-primary routes**, guarded by T2 (review L-3).
+   - **(A) Mathlib's `toClass`.**
+     - The fractional ideal of `w` is `∏ XYIdeal(P)^{ord_P w}`.
+     - So `toClass(Σ n_P P)` is the class of a principal ideal, and `toClass_injective` concludes.
+     - **Dedekind comes from integral closure:** for `h = a + bY` integral over `C[X]`, the trace
+       `2a` and the norm `a² − b²P` lie in `C[X]`. So `4b²P ∈ C[X]`, and `b ∈ C[X]` because `P`
+       is squarefree. Then Mathlib's `IsIntegralClosure.isDedekindDomain` applies, as in
+       `NumberTheory/FunctionField.lean`.
+     - **The risk** is the link from orders to valuations.
+   - **(B) Line functions.**
+     - Reduce `m·D` to `[m·S] − [O]`, one line function `(y − λx − ν)/(x − x₃)` per chord or
+       tangent step of the computable law.
+     - Then use `L(O) = C`: an `h = a(x) + b(x)·y` with no finite poles has `a`, `b` polynomials
+       (stage 2a's places, as in `const_of_places`), and `ord_∞ h ∈ {0} ∪ (−∞, −2]`.
+     - It needs neither Dedekind domains nor valuations.
 
-   Two pieces are missing from Mathlib: the coordinate ring's Dedekind property, and the link
-   from stage 2a's Laurent-series orders to ideal valuations. T2's options are listed under the
-   stop triggers.
+   T2's options are under the stop triggers.
 
 ## Definitions for sign-off (Lean text: Appendix A)
 
@@ -157,12 +180,12 @@ minimal equation; we use only an integral equation, through `ℚ(√d) ↪ ℚ_p
 |---|---|---|
 | T1 | `evNum`, `evDen`, `evDen'`, `modP`, `pInt`, `dcoeff`, `ddeg` | a level-0 element's numerator, denominator and denominator′ evaluated in `ℚ(√d)`; a rational mod `p` |
 | T2 | `Model`, `model`, `Pt`, `addPt`, `negPt`, `nsmulPt`, `zsmulPt` | the model `Y² = X³ + c₂X² + c₁c₃X + c₀c₃²` of `P = c₃x³ + c₂x² + c₁x + c₀` (computed); computable chord-and-tangent addition over `ℚ(√d)`; `k·P` by double-and-add |
-| T3 | `TorPlace`, `TorPrime`, `TorCert` | witnesses only: stage 2a's curve and Hermite parts; a Bézout pair for `Dn`; `d`; places `(α, β, n)`; `e`; two primes `(p, s, m)` |
-| T4 | `cr`, `Dn`, `checkTorCurve`, `checkDivisor`, `pointS`, `inE1`, `checkPrime`, `checkTor` | `deg P = 3`; `Dn` squarefree, the `α`s its distinct roots, all listed; `β² = P(α)`, `β ≠ 0`; residues `G(α) = n·e·Dn′(α)·β`; `S` computed; per prime: `p` odd prime, `p ∤ d`, `s² ≡ d`, model `p`-integral, `m ≥ 1`, `m·S ∈ E₁(𝔭)`; `p₁ ≠ p₂` and (`p₁ ∤ m₂` or `p₂ ∤ m₁`) |
+| T3 | `TorPlace`, `TorPrime`, `TorCert` | witnesses only: stage 2a's curve and Hermite parts; a Bézout pair for `Dn`; `d`; places `(α, β, n)`; `e`; **one prime** `(p, s, m)` (v2) |
+| T4 | `cr`, `Dn`, `checkTorCurve`, `checkDivisor`, `pointS`, `inE1`, `checkPrime`, `checkTor` | `deg P = 3`; `Dn` squarefree, the `α`s its distinct roots, all listed; `β² = P(α)`, `β ≠ 0`; residues `G(α) = n·e·Dn′(α)·β`; `S` computed; **`d` a non-square** (v2, H-1); the prime: `p` odd prime, `p ∤ d`, `s² ≡ d`, model `p`-integral, `m ≥ 1`, `m·S ∈ E₁(𝔭)` (`≠ O`) |
 | T5 | `TorRefuse`, `TorResult` | `base` (ADR 0015's answer), `notElementaryTor c h`, `refused` with four reasons |
 | T6 | `rischTor` | `rischHypK` first; then `prodT` on its refusals |
 | T7 | `TorResult.Holds` | `notElementaryTor`: no generator and no elementary integral with any constants (ADR 0011's E7); `base`: ADR 0015's meaning |
-| — | `Model.toW`, `mkPt`, `toPoint`, `ordAt`, `checkTor_curve` | the bridge to Mathlib's `WeierstrassCurve` and points; the order of `w` at a point through stage 2a's places (helpers used by the statements; `checkTor_curve` is proved) |
+| — | `Model.toW`, `mkPt`, `toPoint`, `ordAt`, `checkTor_curve`, `checkTor_fact` | the bridge to Mathlib's `WeierstrassCurve` and points; the order of `w` at a point through stage 2a's places (helpers used by the statements; `checkTor_curve` and `checkTor_fact` (`QF d` a field, from the check; v2) are proved) |
 
 ## Statements for sign-off (Appendix A)
 
@@ -170,8 +193,8 @@ minimal equation; we use only an integral equation, through `ℚ(√d) ↪ ℚ_p
 |---|---|---|---|
 | U1 | `model_spec` | for a checked cubic, `Δ ≠ 0`, and `ψ` maps the curve's points to the model's over any char-0 field | S2 |
 | U2 | `toPoint_addPt` | `addPt` is Mathlib's addition on the model's points | S2 |
-| **U3** | `kernel_no_torsion` | **the kernel lemma**: over `ℚ_p`, a `p`-integral model (`a₁ = a₃ = 0`), a point with `‖x‖ > 1` of finite order prime to `p` does not exist | S1 |
-| **U4** | `checkTor_infinite_order` | the checked certificate gives `N·S ≠ O` for all `N ≥ 1` in `E(ℚ(√d))` | S2 |
+| **U3** | `kernel_torsion_free` | **(v2) `E₁(ℚ_p)` is torsion-free for `p` odd**: over `ℚ_p`, a `p`-integral model (`a₁ = a₃ = 0`, not necessarily minimal), a point with `‖x‖ > 1` has no finite order `n ≥ 1` (AEC VII.3.4) | S1 |
+| **U4** | `checkTor_infinite_order` | (v2) the checked certificate gives `N·S ≠ O` for all `N ≥ 1` in `E(ℚ(√d))`, with `QF d`'s field structure from the check (`checkTor_fact`) | S2 |
 | **U5** | `trager_step` | in a realization with `σ : ℚ(√d) → C`: an elementary integral (any constants) gives `m ≥ 1`, `w ≠ 0` with `ord(w) = ±m·nᵢ` at `(σαᵢ, ±σβᵢ)` and `0` at every other place of stage 2a's family | S4 |
 | **U6** | `abel_jacobi` | (T2) such a `w` gives `m·Σᵢ 2nᵢ·ψ(aᵢ, bᵢ) = O` on the model over `C` | S3 |
 | U7 | `rischTor_sound` | every answer holds in every realization over `K`, for every producer | S4 |
@@ -181,40 +204,55 @@ minimal equation; we use only an integral equation, through `ℚ(√d) ↪ ℚ_p
 | U11 | `exists_realization_tor` | realizations exist (ADR 0015's `exists_hypRealizationK`) | S4 |
 
 **Proof sketches** (*our reading*):
-- **U3** (S1): the spike's `chord` and `no_torsion`, plus three pieces:
+- **U3** (S1): the spike's `chord` (redone with the `a₂t²s` term: `M^{3r}`) and `no_torsion`,
+  plus four pieces:
   - the tangent case: the same slope formula with `t₁ = t₂`;
   - the identification of the chord's third point with Mathlib's `−(P₁ + P₂)`: its `slope`,
     `addX` and `addY`, with `a₁ = a₃ = 0`;
-  - `t(P) = 0 ⇒ P = O` on `E₁`.
+  - `t(P) = 0 ⇒ P = O` on `E₁`, so `E₁ ∪ {O}` is a subgroup (review M-1);
+  - no `p`-torsion for `p` odd: `t(p·Q) ≡ p·t(Q) (mod M^{3r})` with `v(p·t(Q)) = r + 1 < 3r` for
+    `r ≥ 1`.
 
-  `ℤ_p` is a Noetherian local domain (`PadicInt`).
+  `ℤ_p` is a Noetherian local domain (`PadicInt`). The source is AEC VII.3.4, whose proof goes
+  through IV.3.2(b) and IV.6.1.
 - **U4** (S2).
   - **The embedding:** `s² ≡ d` with `p ∤ 2d`, so Hensel gives `√d ∈ ℤ_p` with `√d ≡ s`. That
     gives a field hom `ℚ(√d) → ℚ_p`, and `Point.map` along it is an injective homomorphism.
-  - **`E₁` membership:** `inE1` gives `‖x(Rᵢ)‖ > 1` in `ℚ_p`.
-  - **The multiples:** U2 gives `Rᵢ = mᵢ·S` in Mathlib's group.
-  - **The conclusion:** for a torsion `S` of order `N`, `ord(Rᵢ) = N/gcd(N, mᵢ)`. By U3 applied
-    to its prime-to-`p` part, this is `pᵢ^{eᵢ}`, with `eᵢ ≥ 1` since `Rᵢ ≠ O`. Then `pᵢ | N`, so
-    `p₁ | m₂·p₂^{e₂}`, so `p₁ | m₂`, and likewise `p₂ | m₁`. The certificate's check excludes
-    this.
+  - **`QF d` is a field:** `checkTor_fact` derives `Fact (¬ IsSquare d)` from the check
+    (review H-1).
+  - **`E₁` membership:** `inE1` gives `‖x(R)‖ > 1` in `ℚ_p`.
+  - **The multiple:** U2 gives `R = m·S` in Mathlib's group, and `R ≠ O`.
+  - **The conclusion:** if `N·S = O` with `N ≥ 1`, then `N·R = O`, and `R`'s image in `E(ℚ_p)`
+    is a torsion point of `E₁`, which U3 excludes.
 - **U5** (S4): ADR 0011's H5 proof with the residues kept.
   - **The residue relation:** at every used place `q`, `Σⱼ γⱼ ord_q(uⱼ) = res_q(c_r/y)`, which
-    is `±nᵢ·e` at the listed places and `0` elsewhere. The finite non-poles have no pole, and
-    the place over `∞` is ramified, as stage 2a's `res_place3` (*for a rational function with
-    no pole at `∞`; to check*).
+    is `±nᵢ·e` at the listed places and `0` elsewhere.
+  - **Where the residues vanish:**
+    - at `∞`: stage 2a's `res_place3` (`Risch/Hyp/Explicit.lean`) proves it for **any** level-0
+      `cp`, poles at `∞` included, because `c dx/y` is anti-invariant under `ι` and `∞` is
+      fixed (review L-2);
+    - at the ramified finite places: `res_place2`;
+    - at `place1` where `c_r` has no pole: residue 0, which needs `res_place1`'s argument
+      without its `isPoly` hypothesis;
+    - at the simple poles: the residue `G(α)/(Dn′(α)·β)`.
+
+    These last two are what U5 needs beyond ADR 0011's H5, and S4 covers them.
+  - **`σ(e) ≠ 0`** because `QF d` is a field (`checkTor_fact`; review H-1).
   - **The functional:** take a `ℚ`-linear functional `λ` on `span(e, γⱼ)` with `λ(e) = 1`, and
     a common denominator `m` of the `λ(γⱼ)`.
   - **The function:** `w = ∏ uⱼ^{m·λ(γⱼ)}`.
 
   The H4 split comes first (`hasElementaryIntegral_odd_iff`), then the Hermite part is
   subtracted.
-- **U6** (S3, **T2**): the model's coordinate ring over `C`, `σ`-images of the points, and these
-  steps:
-  - the orders of `w` at the explicit places are the valuations at the maximal ideals
-    `XYIdeal(P)`;
-  - so `(w) = ∏ XYIdeal(P)^{ord_P w}` as fractional ideals;
-  - so `toClass(Σ ord_P(w)·P) = 0`, which gives `m·Σ 2nᵢ·ψ(Pᵢ) = O`, because
-    `XYIdeal(ιP)` is the inverse class (`mk_XYIdeal'_neg_mul`).
+- **U6** (S3, **T2**; decision 5's two co-primary routes): the model's coordinate ring over `C`,
+  and the `σ`-images of the points.
+  - **Route (A):**
+    - the coordinate ring is Dedekind, as the integral closure of `C[X]`;
+    - the orders of `w` at the explicit places are the valuations at the maximal ideals
+      `XYIdeal(P)`;
+    - so `(w) = ∏ XYIdeal(P)^{ord_P w}`, and `toClass(Σ ord_P(w)·P) = 0`, with
+      `mk_XYIdeal'_neg_mul` for `ιP`.
+  - **Route (B):** line functions reduce `m·D` to `[m·S] − [O]`, and `L(O) = C` closes it.
 
   `ψ` is the scaling isomorphism (U1).
 - **U7–U11** (S4): as ADR 0015's L7–L11. `notElementaryTor`: U5 ⇒ U6 ⇒ (σ, `Point.map`
@@ -222,27 +260,30 @@ minimal equation; we use only an integral equation, through `ℚ(√d) ↪ ℚ_p
 
 ## The certificates and their sizes (untrusted; scratch)
 
-**Two primes per problem** (`cert.gp`; on the `L`-model, every degree-1 prime above `p` is
-integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`):
+**The spike's two primes per problem** (`cert.gp`; on the `L`-model, every degree-1 prime
+above `p` is integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`).
+- **Each prime alone certifies** in draft v2, which uses one odd prime. The review re-checked
+  this in PARI (item 6).
+- **The chosen prime** (**bold**) is the one with the smaller multiple.
 
 | problem | curve | `L` | `(p₁, m₁)`, `(p₂, m₂)` | size of `S` | `m₁·S` | `m₂·S` |
 |---|---|---|---|---|---|---|
-| F | `x³ + 1` | `ℚ(√−26)` | (5, 3), (17, 9) | 4 digits | 31 | 275 |
-| G | `1 − x³` | `ℚ(√7)` | (19, 3), (29, 15) | 4 | 31 | 767 |
-| H | `x³ − 1` | `ℚ(√−7)` | (11, 6), (23, 12) | 4 | 124 | 491 |
-| I | `−x³ − 1` | `ℚ(√26)` | (5, 3), (11, 6) | 4 | 31 | 122 |
-| A | `x⁴ + 3x² + 2` | `ℚ(√−35, √−6)` | (11, 3), (29, 2) | 11 | 85 | 37 |
-| B | `−x⁴ + x² + 2` | `ℚ(√−35, √−34)` | (29, 7), (71, 2) | 14 | 609 | 52 |
-| C | `x⁴ + 3x² + 4` | `ℚ(√−35, √11)` | (79, 4), (151, 19) | 13 | 196 | **4,424** |
-| D | `2x⁴ + 2x² + 1` (`2x² + 3`) | `ℚ(√−6, √10)` | (53, 12), (173, 24) | 7 | 841 | 3,369 |
-| E | `2x⁴ + 2x² + 1` (`2x² − 3`) | `ℚ(√6, √34)` | (5, 2), (29, 3) | 9 | 31 | 69 |
+| F | `x³ + 1` | `ℚ(√−26)` | **(5, 3)**, (17, 9) | 4 digits | **31** | 275 |
+| G | `1 − x³` | `ℚ(√7)` | **(19, 3)**, (29, 15) | 4 | **31** | 767 |
+| H | `x³ − 1` | `ℚ(√−7)` | **(11, 6)**, (23, 12) | 4 | **124** | 491 |
+| I | `−x³ − 1` | `ℚ(√26)` | **(5, 3)**, (11, 6) | 4 | **31** | 122 |
+| A | `x⁴ + 3x² + 2` | `ℚ(√−35, √−6)` | (11, 3), **(29, 2)** | 11 | 85 | **37** |
+| B | `−x⁴ + x² + 2` | `ℚ(√−35, √−34)` | (29, 7), **(71, 2)** | 14 | 609 | **52** |
+| C | `x⁴ + 3x² + 4` | `ℚ(√−35, √11)` | **(79, 4)**, (151, 19) | 13 | **196** | 4,424 |
+| D | `2x⁴ + 2x² + 1` (`2x² + 3`) | `ℚ(√−6, √10)` | **(53, 12)**, (173, 24) | 7 | **841** | 3,369 |
+| E | `2x⁴ + 2x² + 1` (`2x² − 3`) | `ℚ(√6, √34)` | **(5, 2)**, (29, 3) | 9 | **31** | 69 |
 
 - **"Digits"** is the largest numerator or denominator among the coordinates of `x`, `y` over
   the field's basis (`sizes.gp`).
 - **Milestone 1:** the cubic multiples are checked by `#guard` in Appendix B. The whole test file
   takes 3.4 s.
-- **Milestone 2:** the larger quartic multiples (C, D) are measured at S6 (T5). The fallback is
-  smaller primes from `cert.gp`'s list, or a third prime.
+- **Milestone 2:** with one prime, the largest multiple needed is **841 digits** (D, `12·S`),
+  not 4,424. It is still measured as a Lean `#guard` at S6 (T5).
 
 ## Milestone 2: the quartics (what biquadratic support needs)
 
@@ -259,8 +300,10 @@ integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`):
     own.
   - **The map:** `x = α + U`, `V = y`, then Washington's formulas (*unverified*: checked by
     substitution in Lean). This gives `a₁ = d/q` and `a₃ = 2qb` nonzero.
-  - **What follows:** the kernel lemma (U3) must take general `a₁, a₃`. Silverman's IV.1
-    equation has all five; the chord lemma's slope identity gains the `a₁zw` and `a₃w²` terms.
+  - **What follows (review N-1):** at the odd certificate prime, complete the square,
+    `y ↦ y + (a₁x + a₃)/2`. It is integral at odd `p`, and it leaves `x`, and hence the `E₁` test,
+    unchanged. So U3 with `a₁ = a₃ = 0` serves milestone 2 as stated; no general `a₁, a₃`
+    kernel lemma is needed.
 - **The divisor's point.**
   - `[P] + [ιP]` is the same class for every `P` (the divisor of `x − c`). So every quartic
     divisor in the corpus is `~ 2[(−α, β)] − 2[(α, β)]`, and `S = 2·ψ(−α, β)` with `ψ(α, β) = O`.
@@ -269,10 +312,12 @@ integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`):
 - **Abel–Jacobi through the map:** U6 is applied on the model. The orders transport along the
   birational map, through the places of both curves, which costs the composite of two place
   families.
-- **Sizes:** C's `19·S` (4,424 digits) and D's `24·S` (3,369) must be measured as Lean `#guard`s
-  before gating (T5).
-- **Estimate:** S5 (biquadratic fields, the model and map, general `a₁, a₃` in U3) 1,000–2,500
-  lines, 3 days; S6 (the producer and corpus for 43 entries) 500–1,000 lines, 2 days.
+- **Sizes:** at most D's `12·S` (841 digits) with one prime, measured as a Lean `#guard` before
+  gating (T5).
+- **Estimate:**
+  - **S5:** biquadratic fields, the model and map, and the completed square. 800–2,000 lines,
+    3 days (shrunk by N-1).
+  - **S6:** the producer and corpus for 43 entries. 500–1,000 lines, 2 days.
 
 ## Corpus impact
 
@@ -291,12 +336,12 @@ integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`):
 | stage | content | Lean lines | timebox | risk |
 |---|---|---|---|---|
 | S0 | this draft; checklist; review; sign-off | ~530 (draft and tests) | 2 days | low |
-| S1 | U3, the kernel lemma: the spike's `chord` and `no_torsion`, the tangent case, the link to `Affine.Point`'s addition, `t = 0 ⇒ O` | 1,000–2,500 | 3 days | medium |
-| S2 | U1, U2, U4: the model, the computable law equals Mathlib's, `ℚ(√d) ↪ ℚ_p` (Hensel), `E₁` transfer, the incompatibility arithmetic | 800–2,000 | 3 days | medium |
+| S1 | U3 (v2: torsion-free `E₁(ℚ_p)`, `p` odd): the spike's `chord` (with `a₂`) and `no_torsion`, the tangent case, the link to `Affine.Point`'s addition, `t = 0 ⇒ O` (closure), no `p`-torsion | 1,100–2,600 | 3 days | medium |
+| S2 | U1, U2, U4: the model, the computable law equals Mathlib's, `ℚ(√d) ↪ ℚ_p` (Hensel), `E₁` transfer (one prime: no incompatibility arithmetic) | 700–1,800 | 3 days | medium |
 | S3 | **U6, Abel–Jacobi** (T2) | 1,500–4,000 | 5 days | **high** |
 | S4 | U5, U7–U11; the producer (Python, from the spike; `gp` not trusted) and corpus (8 entries); `Test/TorSignedOff.lean` | 800–2,000 (+ Python 400–800) | 3 days | medium |
-| **milestone 1** | | **4,100–10,500** | **caps 16 days** | calendar guess 5–8 days (calibration: ADR 0019, 3,091 lines in a day against 2,200–5,500) |
-| S5–S6 | milestone 2 (above) | 1,500–3,500 | 5 days | medium |
+| **milestone 1** | | **4,000–10,400** | **caps 16 days** | calendar guess 5–8 days (calibration: ADR 0019, 3,091 lines in a day against 2,200–5,500) |
+| S5–S6 | milestone 2 (above; S5 shrunk by N-1) | 1,300–3,000 | 5 days | medium |
 
 **Merges:** S1–S2 at a milestone through `gate_merge.sh`, then S3–S4, then milestone 2.
 
@@ -306,14 +351,22 @@ integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`):
   or 2 days, stop with options:
   1. Mathlib's Jacobian coordinates;
   2. our own group law on `E₁`, proved equal.
-- **T2 (S3, Abel–Jacobi; the lead's guard):** if after 2 days there is no proved path to
-  "orders of `w` at the explicit places ⇒ `(w) = ∏ XYIdeal(P)^{ord}`", or the route exceeds
-  3,000 lines, stop with options:
-  1. prove the coordinate ring Dedekind (smooth affine curve) and use Mathlib's factorization;
-  2. avoid ideals: explicit line functions `g` with `div(g) = [P] + [Q] − [P ⊕ Q] − [O]` reduce
-     `D` to `k[R] − k[O]`, then `h ∈ L(k·O)` with that divisor and a norm argument, through
-     Mathlib's `XYIdeal_neg_mul`;
-  3. stop at milestone 1's checks with `refused` (no `notElementary`).
+- **T2 (S3, Abel–Jacobi; the lead's guard).** Routes (A) and (B) of decision 5 are co-primary
+  (v2, review L-3). Stop with options if after 2 days neither route has a proved path, or if the
+  route in use exceeds 3,000 lines. The paths in question:
+  - for (A): the orders of `w` at the explicit places give `(w) = ∏ XYIdeal(P)^{ord}`;
+  - for (B): the line-function reduction of `m·D` to `[m·S] − [O]`, with `L(O) = C`.
+
+  The options:
+  1. **(A) through integral closure:** the coordinate ring is the integral closure of `C[X]`
+     (trace and norm), Mathlib's `IsIntegralClosure.isDedekindDomain` applies, and then the
+     factorization follows.
+  2. **(B), corrected:** one line function `(y − λx − ν)/(x − x₃)` per chord or tangent step of
+     the computable law reduces `m·D` to `[m·S] − [O]`. Then `L(O) = C`: an `h = a(x) + b(x)·y`
+     with no finite poles has `a`, `b` polynomials (stage 2a's places), and
+     `ord_∞ h ∈ {0} ∪ (−∞, −2]`. It needs neither Dedekind domains nor valuations. (Draft v1's
+     "`k[R] − k[O]` and a norm argument" did not close; review L-3.)
+  3. **Stop** at milestone 1's checks with `refused` (no `notElementary`).
 - **T3 (rule 14):** stop on any `integral` ↔ `notElementary` difference against Rubi.
 - **T4:** no edits to `Risch/Hyp/`, `Risch/HypK/`, `Risch/Const/` or signed-off definitions.
 - **T5:** time and peak memory for each test file, against the 6,144 MB cap. Milestone 2's
@@ -328,11 +381,42 @@ integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`):
 - **Residue rank `≥ 2`.**
 - **Genus `≥ 2`:** Cassels–Flynn, *not read*.
 - **Lemma-map rows at S4:**
-  - AEC IV.3.2(b) and VII.3.1(a) → `kernel_no_torsion`;
+  - AEC VII.3.4 (with IV.3.2(b)) → `kernel_torsion_free`;
   - AEC III.3.5 → `abel_jacobi`;
-  - Trager Ch. 6 §2 → `checkTor_infinite_order`.
+  - AEC VII.3.4, one prime → `checkTor_infinite_order`.
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## Review and draft v2 (2026-11-11)
+
+**The review:** `notes/reviews/2026-11-11-adr20.md`, an independent top-level review of draft v1
+(`fd21e46`).
+- **H-1 (high):** T6 fired. A square `d` let `checkTor` pass on an elementary integrand, so U7
+  and U5 were false as stated.
+- **Mediums:** three, M-1 to M-3.
+- **Lows:** four, L-1 to L-4.
+- **Notes:** three, N-1 to N-3.
+- **What held:** U5's "to check" holds, and the 8 certificates re-check in PARI.
+
+Draft v2 makes the lead's resolutions (2026-11-11), which **change definitions and statements**,
+so the draft goes back for a targeted re-review.
+
+| finding | resolution in draft v2 |
+|---|---|
+| **H-1** (`d` never checked non-square) | `checkDivisor` checks `¬ (IsSquare d.num ∧ IsSquare d.den)` (as `QF.fact_not_isSquare` decides it). `checkTor_fact` (proved) gives `Fact (¬ IsSquare d)` from the check; U4 uses it in place of an instance argument, and U5's proof uses it for `σ(e) ≠ 0`. New failure-site row; the review's H-1 guard is a KEEP test. **Definition change (T4), statement change (U4).** |
+| **M-1** (U3 too weak for U4) | option (b), with the simplification. U3 is restated as `kernel_torsion_free`: `E₁(ℚ_p)` is torsion-free for `p` odd (AEC VII.3.4, read in the local copy, pp.193–194; any integral equation). The certificate has **one** odd prime (`TorCert.pr`): `m·S ∈ E₁`, `m·S ≠ O`. The second prime and the incompatibility check are dropped. U4 is restated. **Definition changes (T3, T4); statement changes (U3, U4).** |
+| **M-2** (N9: no `Nodup`) | the review's KEEP guard (`cN9`); N9 in the mutation table, caught |
+| **M-3** (N3: no model `p`-integrality) | the review's KEEP guard (`cN3`); N3 in the table, caught |
+| **L-1** (N2, N6 uncovered) | the review's KEEP guards (`⟨13, 0, 1⟩`; `cN6` at `p = 2`); both caught |
+| **L-2** (U5's "to check") | U5's sketch now cites `res_place3` (any level-0 `cp`, by `ι`-anti-invariance) and `res_place2`, and names what U5 needs beyond H5 |
+| **L-3** (T2 fallbacks) | decision 5 and T2: Dedekind through integral closure (`IsIntegralClosure.isDedekindDomain`). The corrected line-function route (reduce `m·D` to `[m·S] − [O]`, then `L(O) = C`) is co-primary with `toClass` |
+| **L-4** (Rubi file) | the 8 entries are in `1.3.2 Algebraic functions.m` (commit `3330670`) |
+| **N-1** (milestone 2) | milestone 2 completes the square at the odd prime (`y ↦ y + (a₁x + a₃)/2`), so U3 with `a₁ = a₃ = 0` serves it. S5 shrinks, and the `a₂` term is redone in S1 |
+| N-2 (equivalent mutants) | recorded in the mutation table (M8, M12, N1, N10) |
+| N-3 (the reviewer's rule-11 slip) | recorded in the review note |
+
+**The review's KEEP guards** are in Appendix B's last section, adapted to the single prime: each
+certificate keeps the reviewer's first prime, which passed `checkPrime` under its mutant.
+
+## Pre-sign-off checklist (CLAUDE.md), re-run on draft v2
 
 ### 1. Rule 9c table
 
@@ -341,8 +425,9 @@ integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`):
 | `inp` (`P`, `src`, `A`, `B`) | all | problem data (ADR 0011's front end; `A`, `B` checked against `src`) | — |
 | `base` (`s`, `t`, `h`) | `checkTorCurve`, `cr` | witness (stage 2a's) | `c_r` |
 | `sD`, `tD` | `checkDivisor` | witness (Bézout) | `Dn` (from `c_r`), the identity |
-| `d`, places `(α, β, n)`, `e` | `checkDivisor`, `pointS` | witness | roots, `β² = P(α)`, residues, `S` |
-| primes `(p, s, m)` | `checkPrime` | witness | `s² ≡ d`, `m·S` (exact), `E₁` membership, incompatibility |
+| `d` | `checkDivisor` | witness that fixes the field: **checked non-square** (v2, H-1) | — |
+| places `(α, β, n)`, `e` | `checkDivisor`, `pointS` | witness | roots, `β² = P(α)`, residues, `S` |
+| the prime `(p, s, m)` | `checkPrime` | witness | `p` odd prime, `p ∤ d`, `s² ≡ d`, `m·S` (exact), `E₁` membership, `m·S ≠ O` |
 | the model | `model` | — | computed from `P` |
 
 No problem data is supplied, and the meaning (T7) is about `src`.
@@ -355,12 +440,19 @@ No problem data is supplied, and the meaning (T7) is about `src`.
 | two poles, one listed (count) | rejected | `iTwo` (KEEP, M4) |
 | `e = 0`; `n` doubled; `e` scaled | rejected | three guards |
 | `β = 0`; `β² ≠ P(α)`; `α` not a pole (with a genuine residue identity over `ℚ(√−7)`) | rejected | three guards (one KEEP, M13) |
-| `p = 2`, `p = 15` (not prime), `m = 0`, `s² ≢ d`, `p₁ = p₂` | rejected | five guards |
-| compatible orders (`p₁` divides `m₂`, `p₂` divides `m₁`, both multiples in `E₁`) | rejected | one guard |
-| a wrong `m` at either prime (`m·S ∉ E₁`) | rejected | two KEEP guards (M1) |
+| `p = 2`, `p = 15` (not prime), `m = 0`, `s² ≢ d` | rejected | four guards |
+| `p = 2` with everything else passing (`y² = x³ − 2`, `(3, 5)`, `d = −3`; `s² ≡ d (mod 2)` holds, `√d ∉ ℚ₂`) | rejected | KEEP (review L-1, N6) |
+| a ramified prime (`p = 13`, dividing `d = −26`, `s = 0`) | rejected | KEEP (review L-1, N2) |
+| **`d` a square** (`d = 1`, `QF 1 ≅ ℚ × ℚ`; the elementary `w′/w` on `y² = x³ + 17`; each component lists one pole twice and omits one) | rejected (v2) | KEEP (review **H-1**) |
+| a pole listed twice (`d = −26`, the same elementary integrand) | rejected | KEEP (review M-2, N9) |
+| a non-integral model at `p` (`ℤ/7` torsion, `y² = x³ − 43x + 166` scaled by 15) | rejected | KEEP (review M-3, N3) |
+| `1/x(m·S)` not `p`-integral (`ℤ/7` torsion, integral model) | rejected | KEEP (review N5) |
+| the source not the stored integrand (`src = 0`) | rejected | KEEP (review N8) |
+| a wrong `m` (`m·S ∉ E₁`), at either of the spike's primes | rejected | two KEEP guards (M1) |
+| the spike's second prime alone (`17, 9`) | **accepted** (one prime suffices) | one guard |
 | `d` changed | rejected | one guard |
 | `deg P = 4` (milestone 2) | rejected | one guard |
-| **a torsion divisor** (`2·(2, 3)` on `y² = x³ + 1`, order 3) | the divisor checks; no prime pair certifies; no `m < 13` at `p = 5` passes `checkPrime` | four guards |
+| **a torsion divisor** (`2·(2, 3)` on `y² = x³ + 1`, order 3) | the divisor checks; no `m < 13` certifies at `p = 5` or `p = 7` | three guards |
 | characteristic `p`, zero derivation | not in scope: realizations are ADR 0011's (`CharZero C`, `x′ = 1`) | — |
 
 ### 3. Honest-input controls
@@ -401,7 +493,8 @@ untrusted). S4's producer regenerates them, and the guards are re-run.
 | failure site | wrong outcome it could give | excluded by |
 |---|---|---|
 | the computable group law differs from Mathlib's | a wrong `S` or `m·S`; false infinite order | `toPoint_addPt`, `checkTor_infinite_order` |
-| a torsion `S` certified (`m·S` accepted in `E₁` wrongly, or compatible orders) | false `notElementaryTor` | `kernel_no_torsion`, `checkTor_infinite_order` |
+| a torsion `S` certified (`m·S` accepted in `E₁` wrongly) | false `notElementaryTor` | `kernel_torsion_free`, `checkTor_infinite_order` |
+| `d` a square (`QF d` not a field): the count check is void, and division is junk | false `notElementaryTor` (review H-1) | `checkTor_infinite_order`, `trager_step` |
 | `√d ↦ s` not an embedding into `ℚ_p` (`s² ≢ d`, `p` dividing `d`, `p = 2`) | `E₁` membership meaningless | `checkTor_infinite_order` |
 | the model not elliptic, or `ψ` not into it | the group argument void | `model_spec` |
 | residues mis-assigned (a pole omitted, wrong `n` or `e`, `α` not a pole) | `S` is not the residue divisor's point | `trager_step` |
@@ -416,30 +509,64 @@ untrusted). S4's producer regenerates them, and the guards are re-run.
 
 The output of `check_failure_sites.py` is under "Commands run".
 
-### Mutation controls
+### Mutation controls (draft v2, clean harness)
 
-Each mutant of `Draft.lean` was compiled with Appendix B (`~/scratch/adr20/mutate.py`).
-11 of 13 are caught. M8 and M12 are equivalent mutants:
-- **M8:** `m = 0` gives `O`, which `inE1` rejects;
-- **M12:** `e = 0` cannot satisfy the residue equation for a reduced `c_r` (`G(α) ≠ 0`).
+**The harness** (`~/scratch/adr20/mutate.py`): `mut/` is emptied, and each mutant of v2's
+`Draft.lean` is compiled with v2's Appendix B, the KEEP guards included.
+- **The mutants:** 23 in all.
+  - The author's M1–M13, without M2 and M11: those checks left with the second prime.
+  - The review's N1–N13.
+  - `H1`: the non-square check removed.
+- **Caught: 19.** The other 4 are the equivalent mutants the review argued for (N-2):
+  - **M8:** `m = 0` gives `O`, which `inE1` rejects;
+  - **M12:** `e = 0` cannot satisfy the residue equation for a reduced `c_r`;
+  - **N1:** in a field, `#places = deg Dn` distinct roots force `Dn` squarefree. This now holds
+    because of H-1;
+  - **N10:** `β = 0` forces `G(α) = 0`, impossible for a reduced `c_r`.
 
-Both checks are kept.
+  Their checks are kept.
 
 ```
 M1 inE1 without the residue condition: rc=1, 1 guards fail
-M2 no incompatibility: rc=1, 1 guards fail
 M3 no residue equation: rc=1, 2 guards fail
 M4 no places count: rc=1, 1 guards fail
 M5 no s^2 = d: rc=1, 1 guards fail
-M6 no p prime: rc=1, 1 guards fail
+M6 no p prime and p != 2: rc=1, 2 guards fail
 M7 S with n for 2n: rc=1, 9 guards fail
-M8 no m >= 1: rc=0, 0 guards fail        (equivalent)
+M8 no m >= 1: rc=0, 0 guards fail
 M9 no deg 3: rc=1, 1 guards fail
 M10 no beta^2 = P(alpha): rc=1, 1 guards fail
-M11 no p1 != p2: rc=1, 2 guards fail
-M12 no e != 0: rc=0, 0 guards fail       (equivalent)
+M12 no e != 0: rc=0, 0 guards fail
 M13 no alpha root of Dn: rc=1, 1 guards fail
+N1 no isPoly sD tD: rc=0, 0 guards fail
+N2 no p ∤ d: rc=1, 1 guards fail
+N3 no model p-integrality: rc=1, 1 guards fail
+N4 no x != 0 in inE1: rc=1, 2 guards fail
+N5 no z p-integral: rc=1, 4 guards fail
+N6 no p != 2 alone: rc=1, 1 guards fail
+N8 no checkSrcH: rc=1, 2 guards fail
+N9 no Nodup: rc=1, 1 guards fail
+N10 no beta != 0: rc=0, 0 guards fail
+N12 no checkCurve (deg 3 kept): rc=1, 1 guards fail
+N13 no Bezout identity for Dn: rc=1, 1 guards fail
+H1 no non-square d (review H-1): rc=1, 2 guards fail
 ```
+
+## Commands run (2026-11-11, draft v2)
+
+- **Compile:** `cat Draft.lean Tests.lean > Compiled.lean; /usr/bin/time -f '%e s %M KB' lake env
+  lean Compiled.lean`. No errors, 11 `declaration uses 'sorry'` warnings (U1–U11), 45 guards;
+  4.8 s, 3.63 GB.
+- **Mutation:** `python3 ~/scratch/adr20/mutate.py` (the clean harness: `mut/` emptied first),
+  above.
+- **The failure-site check:** `python3 scripts/check_failure_sites.py
+  notes/decisions/0020-torsion-genus1-reduction.md --section "7. Failure-site table" --draft
+  ~/scratch/adr20/Draft.lean`: `failure-site check passed (14 rows)`, exit 0. Negative control
+  (`~/scratch/adr20/AdrMut.md`: the Abel–Jacobi row cites `abel_jacobi_bogus`): exit 1.
+- **The draft diff:** `diff Draft.v1.lean Draft.lean`. It changes T3 (one prime), T4 (the
+  non-square check; `checkTor` with one prime), U3 (restated), U4 (restated) and adds
+  `checkTor_fact` (a proved helper).
+- **Silverman VII.3.4:** `pdftotext -f 214 -l 215` of the local PDF.
 
 ## Commands run (2026-11-11, draft v1)
 
@@ -458,7 +585,7 @@ M13 no alpha root of Dn: rc=1, 1 guards fail
   ~/scratch/adr20/Draft.lean`: `failure-site check passed (13 rows)`, exit 0. Negative control
   (`~/scratch/adr20/AdrMut.md`: the Abel–Jacobi row cites `abel_jacobi_bogus`): exit 1.
 
-## Appendix A: the Lean draft (`~/scratch/adr20/Draft.lean`, verbatim)
+## Appendix A: the Lean draft (`~/scratch/adr20/Draft.lean`, verbatim; draft v2)
 
 ```lean
 import Risch
@@ -466,7 +593,7 @@ import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 import Mathlib.NumberTheory.Padics.PadicNumbers
 
 /-!
-# ADR 0020 draft: stage 2b-3, milestone 1 — infinite order on genus-1 cubics over `ℚ(√d)`
+# ADR 0020 draft v2: stage 2b-3, milestone 1 — infinite order on genus-1 cubics over `ℚ(√d)`
 
 Definitions T1–T7 (for sign-off) and statements U1–U11 (for sign-off; proofs `sorry`).
 
@@ -477,11 +604,11 @@ leaves `B·y − (h·y)′ = c_r/y` with `c_r = G/Dn` having simple finite poles
 `E : Y² = X³ + c₂X² + c₁c₃X + c₀c₃²` (`ψ(x, y) = (c₃x, c₃y)`) is `S = Σᵢ 2nᵢ·ψ(αᵢ, βᵢ)`.
 
 **`notElementaryTor`** (the new answer) when the certificate shows `S` has infinite order:
-- for two primes `pᵢ` split in `ℚ(√d)` (`sᵢ² ≡ d`), the run computes `Rᵢ = mᵢ·S` exactly in
-  `ℚ(√d)`, checks `Rᵢ ≠ O` and `Rᵢ ∈ E₁(𝔭ᵢ)` (`1/x(Rᵢ)` reduces to `0` under `√d ↦ sᵢ`);
-- the kernel lemma (no prime-to-`p` torsion in `E₁`; AEC IV.3.2(b), VII.3.1(a)) then gives, for a
-  torsion `S` of order `N`, `N / gcd(N, mᵢ) = pᵢ^{eᵢ}` with `eᵢ ≥ 1`; `p₁ ∤ m₂` (or `p₂ ∤ m₁`)
-  contradicts this. No reduction map of points is used.
+- for one odd prime `p` split in `ℚ(√d)` (`s² ≡ d`, `d` a non-square), the run computes
+  `R = m·S` exactly in `ℚ(√d)`, checks `R ≠ O` and `R ∈ E₁(𝔭)` (`1/x(R)` reduces to `0` under
+  `√d ↦ s`);
+- `E₁(ℚ_p)` is torsion-free for `p` odd (AEC VII.3.4: a torsion point has `x ∈ ℤ_p`), so `R`, and
+  hence `S`, has infinite order. No reduction map of points is used (review M-1, option (b)).
 
 **Why that refutes elementarity:** an elementary integral gives (Liouville, Trager's step) `w`
 with `div(w) = m·D`, so `m·S = O` (Abel–Jacobi, AEC III.3.5), contradicting infinite order.
@@ -578,8 +705,8 @@ structure TorPlace (d : ℚ) where
   β : QF d
   n : ℤ
 
-/-- **T3.** A prime of the infinite-order certificate: `p`, `s` with `s² ≡ d (mod p)`, and `m`
-(the producer's order of the reduced class; only `m·S ∈ E₁` is checked). -/
+/-- **T3.** The prime of the infinite-order certificate: `p`, `s` with `s² ≡ d (mod p)`, and `m`
+(the producer's order of the reduced class; only `m·S ∈ E₁`, `m·S ≠ O` is checked). -/
 structure TorPrime where
   p : ℕ
   s : ℕ
@@ -597,8 +724,8 @@ structure TorCert where
   places : List (TorPlace d)
   /-- The residue unit `e` (rank 1: every residue is `n·e`). -/
   e : QF d
-  p₁ : TorPrime
-  p₂ : TorPrime
+  /-- One odd prime (draft v2; review M-1, option (b)). -/
+  pr : TorPrime
 
 /-! ## T4: the checks -/
 
@@ -614,14 +741,15 @@ def Dn (inp : HypInput) (c : TorCert) : Lvl 0 :=
 def checkTorCurve (inp : HypInput) (c : TorCert) : Bool :=
   checkCurve inp c.base && decide (pdeg inp.P = 3)
 
-/-- **T4.** The residue divisor: `Dn` squarefree (Bézout), `e ≠ 0`, the `αᵢ` distinct roots of `Dn`
+/-- **T4.** The residue divisor: `d` a non-square (so `QF d` is a field; review H-1), `Dn`
+squarefree (Bézout), `e ≠ 0`, the `αᵢ` distinct roots of `Dn`
 with `#places = deg Dn` (so every pole is listed), `βᵢ² = P(αᵢ)`, `βᵢ ≠ 0`, and the residue at
 `(αᵢ, βᵢ)` is `nᵢ·e`: `G(αᵢ) = nᵢ·e·Dn′(αᵢ)·βᵢ`. -/
 def checkDivisor (inp : HypInput) (c : TorCert) : Bool :=
   let r := cr inp c
   isPoly c.sD && isPoly c.tD &&
   decide (c.sD * Dn inp c + c.tD * D0 (Dn inp c) = 1) &&
-  decide (c.e ≠ 0) &&
+  decide (c.e ≠ 0) && decide (¬ (IsSquare c.d.num ∧ IsSquare (c.d.den : ℤ))) &&
   decide (c.places.length = ddeg r) &&
   decide ((c.places.map (·.α)).Nodup) &&
   c.places.all fun pl =>
@@ -656,12 +784,10 @@ def checkPrime (inp : HypInput) (c : TorCert) (pr : TorPrime) : Bool :=
   decide (1 ≤ pr.m) &&
   inE1 pr (nsmulPt M (pointS inp c) pr.m)
 
-/-- **T4.** The certificate: curve, source, divisor, two primes, and incompatibility
-(`p₁ ≠ p₂`, and `p₁ ∤ m₂` or `p₂ ∤ m₁`). -/
+/-- **T4.** The certificate: curve, source, divisor, and one odd prime with `m·S ∈ E₁`,
+`m·S ≠ O` (draft v2: the second prime and the incompatibility check are dropped; review M-1). -/
 def checkTor (inp : HypInput) (c : TorCert) : Bool :=
-  checkTorCurve inp c && checkSrcH inp && checkDivisor inp c &&
-  checkPrime inp c c.p₁ && checkPrime inp c c.p₂ &&
-  decide (c.p₁.p ≠ c.p₂.p) && (decide (¬ c.p₁.p ∣ c.p₂.m) || decide (¬ c.p₂.p ∣ c.p₁.m))
+  checkTorCurve inp c && checkSrcH inp && checkDivisor inp c && checkPrime inp c c.pr
 
 /-! ## T5–T6: the answer and the run -/
 
@@ -728,7 +854,13 @@ noncomputable def toPoint {d : ℚ} [Fact (¬ IsSquare d)] (M : Model) : Pt d �
 /-- The curve part of a checked torsion certificate (a helper for the statements; proved). -/
 theorem checkTor_curve {inp : HypInput} {c : TorCert} (h : checkTor inp c = true) :
     checkCurve inp c.base = true := by
-  simp only [checkTor, checkTorCurve, Bool.and_eq_true] at h; exact h.1.1.1.1.1.1.1
+  simp only [checkTor, checkTorCurve, Bool.and_eq_true] at h; exact h.1.1.1.1
+
+/-- A checked certificate's `d` is a non-square, so `QF d` is a field (review H-1; proved). -/
+theorem checkTor_fact {inp : HypInput} {c : TorCert} (h : checkTor inp c = true) :
+    Fact (¬ IsSquare c.d) := by
+  simp only [checkTor, checkDivisor, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact QF.fact_not_isSquare (by tauto)
 
 /-! ## Statements for sign-off (U1–U11; `sorry` in the draft) -/
 
@@ -755,18 +887,21 @@ theorem toPoint_addPt {d : ℚ} [Fact (¬ IsSquare d)] (M : Model) (hΔ : M.toW.
     toPoint M (addPt M P Q) = toPoint M P + toPoint M Q := by
   sorry
 
-/-- **U3 (the kernel lemma; AEC IV.3.2(b), VII.3.1(a)).** Over `ℚ_p`, for a model with
-`p`-integral coefficients: a point of `E₁` (`‖x‖ > 1`) of finite order prime to `p` is `O`. -/
-theorem kernel_no_torsion {p : ℕ} [Fact p.Prime] (W : WeierstrassCurve ℚ_[p])
+/-- **U3 (`E₁(ℚ_p)` is torsion-free, `p` odd; AEC VII.3.4).** Over `ℚ_p`, `p` odd, for a model
+with `p`-integral coefficients (`a₁ = a₃ = 0`; the equation need not be minimal): a point of `E₁`
+(`‖x‖ > 1`) has no finite order. (Draft v2; review M-1, option (b).) -/
+theorem kernel_torsion_free {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) (W : WeierstrassCurve ℚ_[p])
     (hW : W.a₁ = 0 ∧ W.a₃ = 0 ∧ ‖W.a₂‖ ≤ 1 ∧ ‖W.a₄‖ ≤ 1 ∧ ‖W.a₆‖ ≤ 1)
     {x y : ℚ_[p]} (h : W.toAffine.Nonsingular x y) (hx : 1 < ‖x‖)
-    {n : ℕ} (hn : ¬ p ∣ n) (htor : n • (WeierstrassCurve.Affine.Point.some x y h : W.toAffine.Point) = 0) : False := by
+    {n : ℕ} (hn : 1 ≤ n)
+    (htor : n • (WeierstrassCurve.Affine.Point.some x y h : W.toAffine.Point) = 0) : False := by
   sorry
 
-/-- **U4 (infinite order from the certificate).** If the certificate's primes check, the
-divisor's point `S` has infinite order in the model's group over `ℚ(√d)`. -/
+/-- **U4 (infinite order from the certificate).** If the certificate checks, the divisor's point
+`S` has infinite order in the model's group over the field `ℚ(√d)` (its `Fact` from the check). -/
 theorem checkTor_infinite_order {inp : HypInput} {c : TorCert} (h : checkTor inp c = true)
-    [Fact (¬ IsSquare c.d)] (N : ℕ) (hN : 1 ≤ N) :
+    (N : ℕ) (hN : 1 ≤ N) :
+    haveI := checkTor_fact h
     N • toPoint (model inp.P) (pointS inp c) ≠ 0 := by
   sorry
 
@@ -864,10 +999,10 @@ end Statements
 end Risch.Tor
 ```
 
-## Appendix B: the tests (`~/scratch/adr20/Tests.lean`, verbatim; compiled appended to Appendix A)
+## Appendix B: the tests (`~/scratch/adr20/Tests.lean`, verbatim; draft v2; compiled appended to Appendix A)
 
 ```lean
-/-! # ADR 0020 draft tests (Appendix B): compiled appended to `Draft.lean`
+/-! # ADR 0020 draft v2 tests (Appendix B): compiled appended to `Draft.lean`
 
 The 8 cubic entries' certificates (the producer's, untrusted; Lean decides), the run, forgeries
 (rule 9b), degenerate witnesses (checklist item 2), and the torsion control. -/
@@ -884,35 +1019,35 @@ def inp (P : Lvl 0) (s : XYExpr) : HypInput :=
   ⟨P, s, u.a, u.b⟩
 
 -- 1/((x + 3)*sqrt(x**3 + 1))  (y² = x**3 + 1, Q(√-26))
-def c0 : TorCert := ⟨⟨1, -X / 3, 0, .sol 0⟩, 0, 1, -26, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, -1/26⟩, ⟨5, 2, 3⟩, ⟨17, 5, 9⟩⟩
+def c0 : TorCert := ⟨⟨1, -X / 3, 0, .sol 0⟩, 0, 1, -26, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, -1/26⟩, ⟨5, 2, 3⟩⟩
 def i0 : HypInput := inp (X ^ 3 + 1) (.inv (.mul (.add .x (.rat 3)) .y))
 #guard checkTor i0 c0
 -- 1/(sqrt(1 - x**3)*(x + 3))  (y² = 1 - x**3, Q(√28))
-def c1 : TorCert := ⟨⟨1, -X / 3, 0, .sol 0⟩, 0, 1, 28, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, 1/28⟩, ⟨19, 3, 3⟩, ⟨29, 12, 15⟩⟩
+def c1 : TorCert := ⟨⟨1, -X / 3, 0, .sol 0⟩, 0, 1, 28, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, 1/28⟩, ⟨19, 3, 3⟩⟩
 def i1 : HypInput := inp (1 - X ^ 3) (.inv (.mul (.add .x (.rat 3)) .y))
 #guard checkTor i1 c1
 -- 1/((x + 3)*sqrt(x**3 - 1))  (y² = x**3 - 1, Q(√-28))
-def c2 : TorCert := ⟨⟨-1, X / 3, 0, .sol 0⟩, 0, 1, -28, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, -1/28⟩, ⟨11, 4, 6⟩, ⟨23, 8, 12⟩⟩
+def c2 : TorCert := ⟨⟨-1, X / 3, 0, .sol 0⟩, 0, 1, -28, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, -1/28⟩, ⟨11, 4, 6⟩⟩
 def i2 : HypInput := inp (X ^ 3 - 1) (.inv (.mul (.add .x (.rat 3)) .y))
 #guard checkTor i2 c2
 -- 1/((x + 3)*sqrt(-x**3 - 1))  (y² = -x**3 - 1, Q(√26))
-def c3 : TorCert := ⟨⟨-1, X / 3, 0, .sol 0⟩, 0, 1, 26, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, 1/26⟩, ⟨5, 1, 3⟩, ⟨11, 2, 6⟩⟩
+def c3 : TorCert := ⟨⟨-1, X / 3, 0, .sol 0⟩, 0, 1, 26, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, 1/26⟩, ⟨5, 1, 3⟩⟩
 def i3 : HypInput := inp (-X ^ 3 - 1) (.inv (.mul (.add .x (.rat 3)) .y))
 #guard checkTor i3 c3
 -- x/((x + 3)*sqrt(x**3 + 1))  (y² = x**3 + 1, Q(√-26))
-def c4 : TorCert := ⟨⟨1, -X / 3, 0, .sol 0⟩, 0, 1, -26, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, 3/26⟩, ⟨5, 2, 3⟩, ⟨17, 5, 9⟩⟩
+def c4 : TorCert := ⟨⟨1, -X / 3, 0, .sol 0⟩, 0, 1, -26, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, 3/26⟩, ⟨5, 2, 3⟩⟩
 def i4 : HypInput := inp (X ^ 3 + 1) (.mul .x (.inv (.mul (.add .x (.rat 3)) .y)))
 #guard checkTor i4 c4
 -- x/(sqrt(1 - x**3)*(x + 3))  (y² = 1 - x**3, Q(√28))
-def c5 : TorCert := ⟨⟨1, -X / 3, 0, .sol 0⟩, 0, 1, 28, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, -3/28⟩, ⟨19, 3, 3⟩, ⟨29, 12, 15⟩⟩
+def c5 : TorCert := ⟨⟨1, -X / 3, 0, .sol 0⟩, 0, 1, 28, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, -3/28⟩, ⟨19, 3, 3⟩⟩
 def i5 : HypInput := inp (1 - X ^ 3) (.mul .x (.inv (.mul (.add .x (.rat 3)) .y)))
 #guard checkTor i5 c5
 -- x/((x + 3)*sqrt(x**3 - 1))  (y² = x**3 - 1, Q(√-28))
-def c6 : TorCert := ⟨⟨-1, X / 3, 0, .sol 0⟩, 0, 1, -28, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, 3/28⟩, ⟨11, 4, 6⟩, ⟨23, 8, 12⟩⟩
+def c6 : TorCert := ⟨⟨-1, X / 3, 0, .sol 0⟩, 0, 1, -28, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, 3/28⟩, ⟨11, 4, 6⟩⟩
 def i6 : HypInput := inp (X ^ 3 - 1) (.mul .x (.inv (.mul (.add .x (.rat 3)) .y)))
 #guard checkTor i6 c6
 -- x/((x + 3)*sqrt(-x**3 - 1))  (y² = -x**3 - 1, Q(√26))
-def c7 : TorCert := ⟨⟨-1, X / 3, 0, .sol 0⟩, 0, 1, 26, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, -3/26⟩, ⟨5, 1, 3⟩, ⟨11, 2, 6⟩⟩
+def c7 : TorCert := ⟨⟨-1, X / 3, 0, .sol 0⟩, 0, 1, 26, [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, -3/26⟩, ⟨5, 1, 3⟩⟩
 def i7 : HypInput := inp (-X ^ 3 - 1) (.mul .x (.inv (.mul (.add .x (.rat 3)) .y)))
 #guard checkTor i7 c7
 
@@ -948,19 +1083,16 @@ def runT (i : HypInput) (c : Option TorCert) : String :=
 #guard !checkTor i0 { c0 with places := [⟨⟨-3, 0⟩, ⟨0, 2⟩, 1⟩], e := ⟨0, -1/52⟩ }
 -- `α` not a pole (`α = −2`)
 #guard !checkTor i0 { c0 with places := [⟨⟨-2, 0⟩, ⟨0, 1⟩, 1⟩] }
+-- the second prime of draft v1 alone also certifies (one prime suffices: AEC VII.3.4)
+#guard checkTor i0 { c0 with pr := ⟨17, 5, 9⟩ }
 -- a prime whose `m` is not the reduced order (`m·S ∉ E₁`)
-#guard !checkTor i0 { c0 with p₁ := ⟨5, 2, 2⟩ }
+#guard !checkTor i0 { c0 with pr := ⟨5, 2, 2⟩ }
 -- `s` not a square root of `d` mod `p`
-#guard !checkTor i0 { c0 with p₁ := ⟨5, 1, 3⟩ }
+#guard !checkTor i0 { c0 with pr := ⟨5, 1, 3⟩ }
 -- `p = 2`, `p` not prime, `m = 0`
-#guard !checkTor i0 { c0 with p₁ := ⟨2, 0, 3⟩ }
-#guard !checkTor i0 { c0 with p₁ := ⟨15, 2, 3⟩ }
-#guard !checkTor i0 { c0 with p₁ := ⟨5, 2, 0⟩ }
--- the same prime twice
-#guard !checkTor i0 { c0 with p₂ := c0.p₁ }
--- compatible orders: `p₁ | m₂` and `p₂ | m₁` (both multiples in `E₁`, no contradiction)
--- (built from the second prime at a multiple: m = 5·9 at 17, 17·3 at 5)
-#guard !checkTor i0 { c0 with p₁ := ⟨5, 2, 3 * 17⟩, p₂ := ⟨17, 5, 9 * 5⟩ }
+#guard !checkTor i0 { c0 with pr := ⟨2, 0, 3⟩ }
+#guard !checkTor i0 { c0 with pr := ⟨15, 2, 3⟩ }
+#guard !checkTor i0 { c0 with pr := ⟨5, 2, 0⟩ }
 -- `d` wrong (the field changes: `β² ≠ P(α)`)
 #guard !checkTor i0 { c0 with d := -27, places := [⟨⟨-3, 0⟩, ⟨0, 1⟩, 1⟩], e := ⟨0, -1/27⟩ }
 -- `Dn`'s Bézout pair wrong
@@ -980,20 +1112,79 @@ def iTwo : HypInput := inp (X ^ 3 + 1)
 -- `√−26/130`; the place over `x = 2` (`β = 3`, residue `1/15`) is omitted)
 #guard !checkDivisor iTwo { c0 with sD := -4/25, tD := (2 * X + 1) / 25, e := ⟨0, 1/130⟩ }
 -- M13: `α = −2` is not a pole, but `β² = P(−2) = −7` and `G(α) = n·e·Dn′(α)·β` hold over `ℚ(√−7)`
-#guard !checkDivisor i0 ⟨c0.base, 0, 1, -7, [⟨⟨-2, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, -1/7⟩, c0.p₁, c0.p₂⟩
+#guard !checkDivisor i0 ⟨c0.base, 0, 1, -7, [⟨⟨-2, 0⟩, ⟨0, 1⟩, 1⟩], ⟨0, -1/7⟩, c0.pr⟩
 
 /-! ## The torsion control: `Q = (2, 3)` on `y² = x³ + 1` (order 6; `2Q` has order 3) -/
 
 -- `1/((x − 2)·y)`: residue `±1/3` at `(2, ±3)`; `e = 1/3`, `n = 1`; any `d` (here −26: `β = 3`)
-def ct (p₁ p₂ : TorPrime) : TorCert :=
-  ⟨⟨1, -X / 3, 0, .sol 0⟩, 0, 1, -26, [⟨⟨2, 0⟩, ⟨3, 0⟩, 1⟩], ⟨1/3, 0⟩, p₁, p₂⟩
+def ct (pr : TorPrime) : TorCert :=
+  ⟨⟨1, -X / 3, 0, .sol 0⟩, 0, 1, -26, [⟨⟨2, 0⟩, ⟨3, 0⟩, 1⟩], ⟨1/3, 0⟩, pr⟩
 def it : HypInput := inp (X ^ 3 + 1) (.inv (.mul (.add .x (.rat (-2))) .y))
--- the divisor checks (honest), but no pair of primes certifies: `3·S = O` is not in `E₁`, and
--- `m·S` for `3 ∤ m` reduces to a point of order 3, not to `O`
-#guard checkDivisor it (ct ⟨5, 2, 3⟩ ⟨7, 3, 3⟩)
-#guard !checkTor it (ct ⟨5, 2, 3⟩ ⟨7, 3, 3⟩)
-#guard !checkTor it (ct ⟨5, 2, 1⟩ ⟨7, 3, 2⟩)
-#guard (List.range 13).all fun m => !checkPrime it (ct ⟨5, 2, m⟩ ⟨7, 3, 1⟩) ⟨5, 2, m⟩
+-- the divisor checks (honest), but no prime certifies: `3·S = O` is not in `E₁`, and `m·S` for
+-- `3 ∤ m` reduces to a point of order 3, not to `O`
+#guard checkDivisor it (ct ⟨5, 2, 3⟩)
+#guard (List.range 13).all fun m => !checkTor it (ct ⟨5, 2, m⟩)
+#guard (List.range 13).all fun m => !checkTor it (ct ⟨7, 3, m⟩)
+
+/-! ## The review's KEEP guards (draft v2; `~/scratch/review-adr20/Tests-keep.lean`, review
+2026-11-11, adapted to the single prime: each certificate keeps the reviewer's first prime, which
+passed `checkPrime` under its mutant). H-1, M-2 (N9), M-3 (N3), L-1 (N2, N6), and N5, N8. -/
+
+/-! ## H-1 (d a square): the elementary `w′/w` on `y² = x³ + 17`, `d = 1` -/
+
+def srcW : XYExpr :=
+  .mul (.add (.add (.pow .x 3) (.mul (.rat 15) (.pow .x 2))) (.rat (-34)))
+    (.inv (.mul (.add (.add (.add (.pow .x 3) (.mul (.rat (-1)) (.pow .x 2)))
+      (.mul (.rat (-10)) .x)) (.rat (-8))) .y))
+def iW : HypInput := inp (X ^ 3 + 17) srcW
+def mx (a b : ℚ) : QF 1 := ⟨(a + b) / 2, (a - b) / 2⟩
+def bW : HypCert := ⟨1 / 17, -X / 51, 0, .sol 0⟩
+def sDW : Lvl 0 := 37 / 90 - 31 * X / 150
+def tDW : Lvl 0 := 31 * X ^ 2 / 450 - 4 * X / 25 - 193 / 450
+def cW : TorCert :=
+  ⟨bW, sDW, tDW, 1,
+    [⟨mx (-2) 4, mx 3 9, 1⟩, ⟨mx (-2) (-1), mx 3 4, 1⟩, ⟨mx (-1) 4, mx 4 9, 1⟩], 1,
+    ⟨3, 1, 1⟩⟩
+-- KEEP (H-1): `checkTor` passed on draft v1; draft v2 checks `d` non-square
+#guard !checkTor iW cW
+
+/-! ## N9 (no `Nodup`): the same elementary integrand, `d = −26`, `(−2, 3)` listed twice -/
+def cN9 : TorCert :=
+  ⟨bW, sDW, tDW, -26, [⟨⟨-2, 0⟩, ⟨3, 0⟩, 1⟩, ⟨⟨-2, 0⟩, ⟨3, 0⟩, 1⟩, ⟨⟨-1, 0⟩, ⟨4, 0⟩, 1⟩], 1,
+    ⟨3, 1, 3⟩⟩
+#guard !checkTor iW cN9
+
+/-! ## N3 (no model `p`-integrality): `Z/7` torsion, `y² = x³ − 43x + 166` scaled by 15 -/
+def iN3 : HypInput := inp (X ^ 3 - 43 / 50625 * X + 166 / 11390625) (.inv (.mul (.add .x (.rat (-1/75))) .y))
+def cN3 : TorCert :=
+  ⟨⟨991838671875 * X / 212992 + 25526390625 / 212992,
+     -330612890625 * X ^ 2 / 212992 - 8508796875 * X / 212992 + 93605625 / 106496, 0, .sol 0⟩,
+   0, 1, -26, [⟨⟨1/75, 0⟩, ⟨8/3375, 0⟩, 1⟩], ⟨3375/8, 0⟩, ⟨3, 1, 1⟩⟩
+#guard checkDivisor iN3 cN3
+#guard nsmulPt (model iN3.P) (pointS iN3 cN3) 7 = none   -- S has order 7
+#guard !checkTor iN3 cN3
+
+/-! ## N5 (no `p`-integrality of `z = 1/x` in `inE1`): `Z/7` torsion, integral model -/
+def iN5 : HypInput := inp (X ^ 3 - 43 * X + 166) (.inv (.mul (.add .x (.rat (-3))) .y))
+def cN5 : TorCert :=
+  ⟨⟨387 * X / 212992 + 2241 / 212992, -129 * X ^ 2 / 212992 - 747 * X / 212992 + 1849 / 106496, 0,
+    .sol 0⟩, 0, 1, -26, [⟨⟨3, 0⟩, ⟨8, 0⟩, 1⟩], ⟨1/8, 0⟩, ⟨3, 1, 3⟩⟩
+#guard checkDivisor iN5 cN5
+#guard nsmulPt (model iN5.P) (pointS iN5 cN5) 7 = none   -- S has order 7
+#guard !checkTor iN5 cN5
+
+/-! ## N8 (no `checkSrcH`): the stored integrand of entry 44 under the source `0` -/
+#guard !checkTor ⟨i0.P, .rat 0, i0.A, i0.B⟩ c0
+
+/-! ## N6 (no `p ≠ 2` alone): `y² = x³ − 2`, `(3, 5)`, `d = −3`; everything else passes at `p = 2` -/
+def iN6 : HypInput := inp (X ^ 3 - 2) (.inv (.mul (.add .x (.rat (-3))) .y))
+def cN6 : TorCert := ⟨⟨-1/2, X / 6, 0, .sol 0⟩, 0, 1, -3, [⟨⟨3, 0⟩, ⟨5, 0⟩, 1⟩], ⟨1/5, 0⟩,
+  ⟨2, 1, 1⟩⟩
+#guard checkDivisor iN6 cN6
+#guard !checkPrime iN6 cN6 ⟨2, 1, 1⟩
+
+/-! ## N2 (no `p ∤ d`): entry 44's certificate at the ramified prime 13 (`s = 0`) -/
+#guard !checkPrime i0 c0 ⟨13, 0, 1⟩
 
 end Risch.Tor.Tests
 ```
