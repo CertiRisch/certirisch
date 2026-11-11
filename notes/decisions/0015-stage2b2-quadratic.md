@@ -1,8 +1,11 @@
 # ADR 0015: stage 2b-2, log-part certificates over a quadratic field on `y² = P`
 
-Status: **Draft v2** (2026-11-10), after the independent review
-(`notes/reviews/2026-11-10-adr15.md`; M-1, L-1–L-3 resolved, "Changes in v2" below). The lead's
-answers to questions 1–3 are recorded ("Questions for the lead", follow-up F3). v1 was `25a147d`.
+Status: **Signed off (lead, 2026-11-10) as draft v2 at `cc68952`**, after the independent review
+(`notes/reviews/2026-11-10-adr15.md`; M-1, L-1–L-3 resolved, "Changes in v2" below). The only
+statement change from v1 (`25a147d`) is M-1, L5's `hasGen` conjunct (no other change to Appendix A's
+Lean text outside docstrings), so per the lead's instruction no re-review. The lead's answers to
+questions 1–3 are recorded ("Questions for the lead", follow-up F3). **Next:** S1–S3 through
+`gate_merge.sh`, the review's proofs of M1, M5, M7 and the converse adopted with attribution.
 Follows the lead's decision of 2026-11-10 ("(a) now, then an M2 scoping spike"): stage 2b-2 on
 the Rubi-elementary hyperelliptic entries with quadratic residues, with ADR 0011's `Hyp` input and
 ADR 0013's log certificates over `K = ℚ(√d)`. The curve and integrand stay rational (`ofQ`), a
