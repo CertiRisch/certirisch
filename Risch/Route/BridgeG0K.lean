@@ -275,4 +275,104 @@ theorem g0k_bridge {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kin
 
 end N2
 
+/-! ## N6 (provenance, G0K) -/
+
+/-- **N6 (provenance, rule 9c).** A G0K answer is `rischG0K` on `toXY e`'s problem with the
+producer's offer for that problem, after ADR 0014's run gave the report back; it is not a
+refusal. -/
+theorem routeExpr2_g0k (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYProblem)
+    (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer) (r : G0KResult (p.toG0K o.s))
+    (h : routeExpr2 pr pr2 e = .g0k p hp hk o r) :
+    (∃ r₀, routeExpr pr e = .direct r₀ ∧ routable r₀ = true) ∧ pr2.g0k p = some o ∧
+      r = rischG0K (fun _ => some o.w) (p.toG0K o.s) ∧ ∀ why, r ≠ .refused why := by
+  unfold routeExpr2 at h
+  split at h
+  next r₀ hr₀ =>
+    simp only at h
+    repeat' (first
+      | (cases h; done)
+      | (simp at h; done)
+      | split at h)
+    all_goals
+      cases h
+      rename_i hne
+      exact ⟨⟨r₀, hr₀, by assumption⟩, by assumption, rfl, hne⟩
+  next r₀ hr₀ => cases h
+
+/-- An `integral` answer of `rischG0K` carries the producer's witness. -/
+theorem rischG0K_integral_witness {F : Type} [Field F] [DecidableEq F] [CharZero F]
+    (prod : G0KInput F → Option (G0KWitness F)) (inp : G0KInput F) {w : G0KWitness F}
+    {hc : checkParamK inp w = true} {hs : checkSrcK inp w = true} {ic : IntegralCert F}
+    {hi : checkIntegral (show Frac F from gOfK inp w).1 ic = true}
+    (h : rischG0K prod inp = .integral w hc hs ic hi) : prod inp = some w := by
+  unfold rischG0K at h
+  split at h
+  · cases h
+  · rename_i w' hw'
+    split_ifs at h
+    split at h
+    · cases h
+    · split_ifs at h
+      cases h
+      exact hw'
+
+/-! ## N5 and N5′ on the `g0k` route -/
+
+section N5
+
+variable {L : Type u} [Field L] [Differential L]
+variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
+
+/-- **N5 (the `g0k` route).** Through N2 (`g0k_bridge`, the realization exists) and ADR 0012's K1
+(`rischG0K_sound`, every realization). -/
+theorem routeExpr2_holds_g0k (pr : Producers) (pr2 : Producers2) (e : Expr)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0)
+    (o : G0KOffer) (r : G0KResult (p.toG0K o.s))
+    (h : routeExpr2 pr pr2 e = .g0k p hp hk o r) :
+    (Routed2.g0k p hp hk o r).Holds C S X := by
+  obtain ⟨-, -, hrc, -⟩ := routeExpr2_g0k pr pr2 e p hp hk o r h
+  have hsound : ∀ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∀ R : OrigRealizationK (p.toG0K o.s) C K, r.Holds R := by
+    intro K hK
+    let _ : Differential K := restrictDifferential K hK
+    intro R
+    have := rischG0K_sound (fun _ => some o.w) (p.toG0K o.s) R
+    rwa [← hrc] at this
+  rcases r with ⟨w, hc, hs, ic, hi⟩ | why
+  · have hw : o.w = w := Option.some.inj (rischG0K_integral_witness _ _ hrc.symm)
+    subst hw
+    obtain ⟨K, hK, R, hval⟩ := g0k_bridge hp hk o hc hs hconst hC S X hX hgen hdef
+    exact ⟨⟨K, hK, R, hval⟩, fun K hK R _ => hsound K hK R⟩
+  · trivial
+
+/-- **N5′ (the `g0k` route).** A routed G0K `integral` gives an elementary integral of `e`'s
+value, over `L` with any constants (ADR 0012's K1′ in `K`, then `lf_val` to `L`). -/
+theorem routeExpr2_integral_g0k (pr : Producers) (pr2 : Producers2) (e : Expr)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0)
+    (o : G0KOffer) (r : G0KResult (p.toG0K o.s))
+    (h : routeExpr2 pr pr2 e = .g0k p hp hk o r)
+    (hv : (Routed2.g0k p hp hk o r).verdict = some true) :
+    HasElementaryIntegralAnyConstants L (e.eval S X) := by
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap C L).injective
+  have hH := routeExpr2_holds_g0k pr pr2 e hconst hC S X hX hgen hdef p hp hk o r h
+  obtain ⟨-, -, hrc, -⟩ := routeExpr2_g0k pr pr2 e p hp hk o r h
+  rcases r with ⟨w, hc, hs, ic, hi⟩ | why
+  · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := hH
+    let _ : Differential K := restrictDifferential K hK
+    have : CharZero K := charZero_of_injective_algebraMap (algebraMap C K).injective
+    have hK' := rischG0K_hasElementaryIntegral (fun _ => some o.w) (p.toG0K o.s) R hrc.symm
+    have hlf := lf_val K hK (liouville hK')
+    rw [← hval]
+    exact (hasElementaryIntegral_of_liouville hlf).anyConstants
+  · simp [Routed2.verdict] at hv
+
+end N5
+
 end Risch.Route
