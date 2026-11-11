@@ -1,7 +1,7 @@
 # ADR 0021: biquadratic constant fields `ℚ(√a, √b)` (extending ADR 0012)
 
-**Status:** **draft v1, for the lead's review brief** (2026-11-11). Not signed off; no library code
-(T0).
+**Status:** **draft v1, under review** (2026-11-11; the lead answered the four questions as
+proposed). Not signed off; no library code (T0).
 - **Branch:** `adr21-biquadratic`.
 - **Lean draft:** Appendix A (`~/scratch/adr21/Draft.lean`, verbatim). It compiles; its 10
   statements are `sorry`; its definitions and the `ConstCoords` instance are complete.
@@ -212,7 +212,11 @@ over `L`, the quartic model and map, and `inE1` on four coordinates, which is Q6
 - **T5 (scope).** Degree 8, non-biquadratic quartics, transcendental constants, ADR 0020's
   model: refuse, never extend this ADR.
 
-## Questions for the lead
+## Questions for the lead (answered 2026-11-11: (1)–(4) as proposed)
+
+**The lead's answers (2026-11-11):** all four as proposed: the tower representation; S2 in this
+ADR; the 26 nested-radical and 5 transcendental-constant entries out of scope (F2); Q3 and Q5
+kept.
 
 1. **The representation (decision 1):** the tower `QuadraticAlgebra (QF a) ⟨b, 0⟩ 0`? Proposed:
    yes.
