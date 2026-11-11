@@ -350,6 +350,15 @@ review, and include the results in the ADR:
    Run `python3 scripts/check_failure_sites.py <ADR> --section "<status
    heading>" --draft <draft.lean>` and include its output (P10c review
    H-1: three rows were folded into one lemma and signed off on prose).
+8. **Mutation table from the shared harness.** Every new ADR's mutation
+   table comes from `scripts/mutate_common.py`, run on a spec kept beside
+   the draft (`~/scratch/adrNN/mutants.json`: draft, tests, proved
+   helpers, mutants, argued-equivalent mutants with reasons). Include the
+   command, its printed table and its exit code. Reviews re-run the same
+   spec rather than a harness of their own. Why: ADR 0020's own harness
+   counted proof breakage as caught (re-review M-1); the shared one uses a
+   fresh copy per mutant, `sorry`s proved helpers, and counts only
+   `#guard` failures (lead, 2026-11-11).
 
 ## Lean conventions
 
