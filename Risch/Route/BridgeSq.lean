@@ -41,12 +41,12 @@ section N3
 variable {L : Type u} [Field L] [Differential L]
 variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
-/-- **N3 (the Sq bridge).** With Sq's source check, E2E's hypotheses give a `D`-stable
+/-- **N3 (the Sq bridge).** E2E's hypotheses give a `D`-stable
 `K = C(x, y₀, …, y_{k−1}) ⊆ L`, a realization in `K` whose source is `e`'s value, and the
 transport of non-elementarity from `K` to `L` (`L = K(log P₀, …, log P_{k−1})`, `k` log steps
-over `K`). -/
+over `K`). (Signed off without Sq's source check, which the proof does not use: lead,
+2026-11-10, T3; N7 for Sq keeps it.) -/
 theorem sq_bridge {e : Expr} {p : XYkProblem} (hp : toXYk e = some p) (s : SqStored)
-    (hsrc : checkSrcQ (p.toSq s) = true)
     (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
@@ -56,7 +56,6 @@ theorem sq_bridge {e : Expr} {p : XYkProblem} (hp : toXYk e = some p) (s : SqSto
       ∃ R : SqRealization (p.toSq s) C K, ((R.srcVal : K) : L) = e.eval S X ∧
         (HasElementaryIntegralAnyConstants L (e.eval S X) →
           HasElementaryIntegralAnyConstants K R.srcVal) := by
-  have _ := hsrc
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap C L).injective
   obtain ⟨y, ℓ, hbeyond, hrad, hy0, hlog, hf, hgen1, -⟩ := toXYk_sound_explicit e p hp S X hdef
   obtain ⟨ev, hevD, hevx⟩ := exists_base X hX
@@ -217,13 +216,9 @@ theorem routeExpr2_holds_sq (pr : Producers) (pr2 : Producers2) (e : Expr)
     have := rischSq_sound (fun _ => some c) (p.toSq s) R
     rwa [← hrc] at this
   rcases r with ⟨c', hc⟩ | ⟨c', r', hc⟩ | why
-  · have hsrc : checkSrcQ (p.toSq s) = true := by
-      simp only [Bool.and_eq_true] at hc; exact hc.1.2
-    obtain ⟨K, hK, R, hval, -⟩ := sq_bridge hp s hsrc hconst hC S X hX hgen hdef
+  · obtain ⟨K, hK, R, hval, -⟩ := sq_bridge hp s hconst hC S X hX hgen hdef
     exact ⟨⟨K, hK, R, hval⟩, fun K hK R _ => hsound K hK R⟩
-  · have hsrc : checkSrcQ (p.toSq s) = true := by
-      simp only [Bool.and_eq_true] at hc; exact hc.1.2
-    obtain ⟨K, hK, R, hval, htr⟩ := sq_bridge hp s hsrc hconst hC S X hX hgen hdef
+  · obtain ⟨K, hK, R, hval, htr⟩ := sq_bridge hp s hconst hC S X hX hgen hdef
     let _ : Differential K := restrictDifferential K hK
     exact fun hL => hsound K hK R (htr hL)
   · trivial

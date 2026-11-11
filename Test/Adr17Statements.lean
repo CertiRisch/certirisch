@@ -95,9 +95,8 @@ theorem hypK_bridge {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.ki
 example : type_of% @hypK_bridge.{u} = type_of% @_root_.Risch.Route.hypK_bridge.{u} := rfl
 #same_binders hypK_bridge _root_.Risch.Route.hypK_bridge
 
--- sq_bridge: text of ADR 0017 Appendix A (signed off 2026-11-10)
+-- sq_bridge: text of ADR 0017 Appendix A (signed off 2026-11-10) , without `hsrc` (signed off 2026-11-10, T3)
 theorem sq_bridge {e : Expr} {p : XYkProblem} (hp : toXYk e = some p) (s : SqStored)
-    (hsrc : checkSrcQ (p.toSq s) = true)
     (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
@@ -107,7 +106,7 @@ theorem sq_bridge {e : Expr} {p : XYkProblem} (hp : toXYk e = some p) (s : SqSto
       ∃ R : SqRealization (p.toSq s) C K, ((R.srcVal : K) : L) = e.eval S X ∧
         (HasElementaryIntegralAnyConstants L (e.eval S X) →
           HasElementaryIntegralAnyConstants K R.srcVal) := by
-  exact _root_.Risch.Route.sq_bridge (e := e) (p := p) (hp := hp) (s := s) (hsrc := hsrc) (hconst := hconst) (hC := hC) (S := S) (X := X) (hX := hX) (hgen := hgen) (hdef := hdef)
+  exact _root_.Risch.Route.sq_bridge (e := e) (p := p) (hp := hp) (s := s) (hconst := hconst) (hC := hC) (S := S) (X := X) (hX := hX) (hgen := hgen) (hdef := hdef)
 
 example : type_of% @sq_bridge.{u} = type_of% @_root_.Risch.Route.sq_bridge.{u} := rfl
 #same_binders sq_bridge _root_.Risch.Route.sq_bridge

@@ -328,6 +328,16 @@ milestones.
   (above). The statement check `Test/Adr17Statements.lean` will restate them verbatim, with its
   negative-control script.
 
+### Amendment (lead, 2026-11-10, during T3)
+
+**N3 (`sq_bridge`) without `hsrc : checkSrcQ (p.toSq s) = true`.** T3's proof does not use it:
+the realization and the transport hold without Sq's source check. So dropping it strengthens the
+statement. N7 for Sq (`routed_model_sq`) keeps its `hs : checkSrcQ …`, which it needs: `trk` does
+not check inverse nodes, so an input such as `√x·√(x+1)/(√x − √x)` gets a problem from `toXYk` but
+has no model in which `e` is defined; `checkSrcQ` rules it out (`mqInv?` checks `u·v = 1`).
+The statement check restates N3 without `hsrc` (`~/scratch/adr17/gen_stmts.py`'s `AMEND`), and
+its negative control gains "N3 with `checkSrcQ` back", which fails as it should.
+
 ## Build log
 
 ### T1 (the skeleton and HypB), 2026-11-10, branch `adr17-t1`
