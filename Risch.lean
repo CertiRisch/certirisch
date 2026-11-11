@@ -336,6 +336,7 @@ import Risch.Sqrt.Split
 import Risch.Sqrt.Descend
 import Risch.Sqrt.Refute
 import Risch.Sqrt.Exists
+import Risch.Tor.Kernel
 import Risch.Tor.Defs
 
 /-!
