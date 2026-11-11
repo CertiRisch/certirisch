@@ -20,7 +20,10 @@ the system is not killed, and not zero); the GitHub multiplier (`limit_factor`: 
 GITHUB_ACTIONS=true, 1 unset or empty; `scale_limits` keeps None; a run with GITHUB_ACTIONS=true
 reports the repository's longest budget and longest timed limit times 4, a run without it reports nothing, and a
 `--budget` limit given on the command line still times out under GITHUB_ACTIONS: it is not
-scaled); and ci.yml's `Test files` step calls run_tests.py with
+scaled); the default limit for files with no entry (lead, 2026-11-10: a slow file with no entry
+times out under `--default-secs 2`, a fast one passes under the 300 s default, the default is
+x4 under GITHUB_ACTIONS, and a `--default-secs` given on the command line is not scaled); and
+ci.yml's `Test files` step calls run_tests.py with
 `--jobs auto --no-kernel`.
 """
 
@@ -112,6 +115,19 @@ def main():
     if rc != 1 or not re.search(r"FAIL .*Slow\.lean \(timeout", out):
         fails.append(f"GITHUB_ACTIONS=true: a --budget limit was scaled (no timeout)\n{out[-1500:]}")
 
+    # the default limit for files in neither TIMED nor BUDGET (lead, 2026-11-10)
+    expect("negative: a file with no entry over the default limit (parallel phase)", [g1, slow, g2],
+           1, [r"FAIL .*Slow\.lean \(timeout", r"default limit .*: 2 s"], ["--default-secs", "2"])
+    expect("positive: a file with no entry within the default limit", [g1, slow], 0,
+           [r"tests fail=0", r"default limit .*: 300 s"])
+    rc, out = run([g1], env={**local, "GITHUB_ACTIONS": "true"})
+    if rc != 0 or not re.search(rf"default limit .*: {4 * run_tests.DEFAULT_SECS:g} s", out):
+        fails.append(f"GITHUB_ACTIONS=true: the default limit is not x4\n{out[-1500:]}")
+    rc, out = run([g1, slow], "--default-secs", "3", env={**local, "GITHUB_ACTIONS": "true"})
+    if rc != 1 or not re.search(r"FAIL .*Slow\.lean \(timeout", out):
+        fails.append(f"GITHUB_ACTIONS=true: a --default-secs limit was scaled (no timeout)\n"
+                     f"{out[-1500:]}")
+
     # order_parallel and missing_entries
     order = run_tests.order_parallel(["Test/A.lean", "Test/B.lean", "Test/C.lean", "Test/D.lean"],
                                      {"Test/C.lean": 100, "Test/D.lean": 900})
@@ -184,9 +200,9 @@ def main():
         print("run_tests.py self-test FAILED:")
         print("\n".join("  " + f for f in fails))
         return 1
-    print(f"run_tests.py self-test passed (3 positive and 6 negative run controls, select_files, "
+    print(f"run_tests.py self-test passed (4 positive and 7 negative run controls, select_files, "
           f"{len(cases)} auto_jobs cases, sys_reserve_mb, the GitHub multiplier (3 runs), "
-          f"order_parallel, missing_entries, the ci.yml step)")
+          f"the default limit (4 runs), order_parallel, missing_entries, the ci.yml step)")
     return 0
 
 

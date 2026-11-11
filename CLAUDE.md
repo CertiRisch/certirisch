@@ -172,6 +172,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       slow or runaway run cannot hold the lock indefinitely. Why: on
       2026-11-09 an interpreted `#eval` that built a `Lvl 3` tower held the
       lock for over an hour and blocked two other sessions' gates (lead).
+      The gate itself is bounded the same way (lead, 2026-11-10): a
+      `Test/` file with no BUDGET or TIMED entry has `run_tests.py`'s 300 s
+      default limit (×4 on GitHub), `ci_local.sh` stops its container after
+      `CI_LOCAL_TIMEOUT_SECS` (3 h), and `ci.yml`'s job has
+      `timeout-minutes: 240`.
     - A FAILED or ERROR record blocks the push: stop and report it before
       anything else. One exception: if the record says `Busy: yes` and
       only a timing-sensitive step failed (array timing, the 300 s
