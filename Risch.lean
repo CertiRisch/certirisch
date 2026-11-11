@@ -99,6 +99,12 @@ import Risch.Hyp.Units
 import Risch.HypK.LogCert
 import Risch.HypK.Sound
 import Risch.HypK.Run
+import Risch.TowerK.Check
+import Risch.TowerK.Algebraic
+import Risch.StructureK.RegularK
+import Risch.StructureK.RegularIffK
+import Risch.BuildK.Expr
+import Risch.BuildK.Check
 import Risch.HypK.Exists
 import Risch.Linear.Arr
 import Risch.Linear.ArrQ
