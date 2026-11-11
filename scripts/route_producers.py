@@ -283,3 +283,68 @@ def produce_hypK(xy, secs=300):
     if k != "integral":
         raise Refuse(f"hypK: producer: {k if cert is None else 'no integralLogK certificate'}")
     return f"⟨{H.lean_lvl(pr.A)}, {H.lean_lvl(pr.B)}⟩", d, HK.lean_certK(pr.P, d, cert)
+
+
+def xyk_sym(j, Ysyms):
+    """`toXYk`'s source (expcorpus xy's `xyk.src` JSON) as SymPy in `x` and the `Ysyms`."""
+    tag = j[0]
+    if tag == "x":
+        return x
+    if tag == "y":
+        return Ysyms[int(j[1])]
+    if tag == "rat":
+        return sp.Rational(Fraction(j[1]).numerator, Fraction(j[1]).denominator)
+    if tag == "add":
+        return xyk_sym(j[1], Ysyms) + xyk_sym(j[2], Ysyms)
+    if tag == "mul":
+        return xyk_sym(j[1], Ysyms) * xyk_sym(j[2], Ysyms)
+    if tag == "neg":
+        return -xyk_sym(j[1], Ysyms)
+    if tag == "inv":
+        return 1 / xyk_sym(j[1], Ysyms)
+    if tag == "pow":
+        return xyk_sym(j[1], Ysyms) ** int(j[2])
+    raise ValueError(j)
+
+
+def produce_sq(xyk, secs=240):
+    """ADR 0017 T3: ADR 0016's split and component certificates (scripts/sq_frontend.py) on
+    `toXYk`'s problem: its radicands as computed (order of first occurrence) and its source.
+    Returns (Lean text of the `SqInput` the certificates name, of the stored part, of the
+    certificate). Main thread only (its time limit is a SIGALRM)."""
+    import signal
+    import sq_frontend as SQ
+    Qs = [sp.cancel(sp.sympify(a, locals={"x": x})) for a in xyk["P"]]
+    Ysyms = [sp.Symbol(f"Y{i}") for i in range(len(Qs))]
+    src = xyk_sym(xyk["src"], Ysyms)
+
+    def alarm(*_):
+        raise TimeoutError
+    old = signal.signal(signal.SIGALRM, alarm)
+    signal.alarm(secs)
+    try:
+        for Q in Qs:
+            if sp.fraction(Q)[1].has(x):
+                raise Refuse("sq: a radicand with a denominator (checkIndep needs polynomials)")
+        Qs = [sp.expand(Q) for Q in Qs]
+        SQ.check_independent(Qs)
+        mq = SQ.to_mq(src, Qs, Ysyms)
+        comps = [sp.cancel(mq.t.get(n, sp.Integer(0))) for n in range(2 ** len(Qs))]
+        P = SQ.SqProblem(None, Qs, Ysyms, src, comps)
+        kind, data = SQ.sq_cert(P, "sqIn")
+    except TimeoutError:
+        raise Refuse(f"sq: producer timeout {secs} s")
+    except SQ.Refuse as ex:
+        raise Refuse(f"sq: {ex}")
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
+    inp = SQ.lean_input(P)
+    stored = "⟨[" + ", ".join(H.lean_lvl(c) for c in comps) + "]⟩"
+    ind = SQ.lean_indep(P)
+    if kind == "integral":
+        cert = f"⟨{ind}, [{', '.join(data)}], none⟩"
+    else:
+        n, c = data
+        cert = f"⟨{ind}, [], some ({n}, {c})⟩"
+    return inp, stored, cert
