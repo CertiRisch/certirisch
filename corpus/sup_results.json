@@ -1,0 +1,1933 @@
+[
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 938,
+  "mathematica": "x*(-1 + x^2)^(7/3)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "x**2 - 1"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1179,
+  "mathematica": "x^6/(2 + 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1180,
+  "mathematica": "x^4/(2 + 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1181,
+  "mathematica": "x^2/(2 + 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1182,
+  "mathematica": "x^0/(2 + 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1183,
+  "mathematica": "1/(x^2*(2 + 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1184,
+  "mathematica": "1/(x^4*(2 + 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1185,
+  "mathematica": "1/(x^6*(2 + 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1187,
+  "mathematica": "x^6/(2 - 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1188,
+  "mathematica": "x^4/(2 - 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1189,
+  "mathematica": "x^2/(2 - 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1190,
+  "mathematica": "x^0/(2 - 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1191,
+  "mathematica": "1/(x^2*(2 - 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1192,
+  "mathematica": "1/(x^4*(2 - 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1193,
+  "mathematica": "1/(x^6*(2 - 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1196,
+  "mathematica": "x^6/(2 + 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1197,
+  "mathematica": "x^4/(2 + 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1198,
+  "mathematica": "x^2/(2 + 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1199,
+  "mathematica": "x^0/(2 + 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1200,
+  "mathematica": "1/(x^2*(2 + 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1201,
+  "mathematica": "1/(x^4*(2 + 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1202,
+  "mathematica": "1/(x^6*(2 + 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1204,
+  "mathematica": "x^6/(2 - 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1205,
+  "mathematica": "x^4/(2 - 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1206,
+  "mathematica": "x^2/(2 - 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1207,
+  "mathematica": "x^0/(2 - 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1208,
+  "mathematica": "1/(x^2*(2 - 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1209,
+  "mathematica": "1/(x^4*(2 - 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1210,
+  "mathematica": "1/(x^6*(2 - 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1213,
+  "mathematica": "x^6/(-2 + 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1214,
+  "mathematica": "x^4/(-2 + 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1215,
+  "mathematica": "x^2/(-2 + 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1216,
+  "mathematica": "x^0/(-2 + 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1217,
+  "mathematica": "1/(x^2*(-2 + 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1218,
+  "mathematica": "1/(x^4*(-2 + 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1219,
+  "mathematica": "1/(x^6*(-2 + 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1221,
+  "mathematica": "x^6/(-2 - 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1222,
+  "mathematica": "x^4/(-2 - 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1223,
+  "mathematica": "x^2/(-2 - 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1224,
+  "mathematica": "x^0/(-2 - 3*x^2)^(1/4)",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1225,
+  "mathematica": "1/(x^2*(-2 - 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1226,
+  "mathematica": "1/(x^4*(-2 - 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1227,
+  "mathematica": "1/(x^6*(-2 - 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "notElementary 3",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1230,
+  "mathematica": "x^6/(-2 + 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1231,
+  "mathematica": "x^4/(-2 + 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1232,
+  "mathematica": "x^2/(-2 + 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1233,
+  "mathematica": "x^0/(-2 + 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1234,
+  "mathematica": "1/(x^2*(-2 + 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1235,
+  "mathematica": "1/(x^4*(-2 + 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1236,
+  "mathematica": "1/(x^6*(-2 + 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1238,
+  "mathematica": "x^6/(-2 - 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1239,
+  "mathematica": "x^4/(-2 - 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1240,
+  "mathematica": "x^2/(-2 - 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1241,
+  "mathematica": "x^0/(-2 - 3*x^2)^(3/4)",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1242,
+  "mathematica": "1/(x^2*(-2 - 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1243,
+  "mathematica": "1/(x^4*(-2 - 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.2 (c x)^m (a+b x^2)^p.m",
+  "line": 1244,
+  "mathematica": "1/(x^6*(-2 - 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "notElementary 1",
+  "n": 4,
+  "T": "-3*x**2 - 2"
+ },
+ {
+  "file": "1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 241,
+  "mathematica": "1/((1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 244,
+  "mathematica": "1/((3 - x^2)*(1 + x^2)^(1/3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "x**2 + 1"
+ },
+ {
+  "file": "1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 247,
+  "mathematica": "(3 - x)/((1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 248,
+  "mathematica": "(3 + x)/((1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 271,
+  "mathematica": "1/((1 + x^2)^(1/3)*(9 + x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "x**2 + 1"
+ },
+ {
+  "file": "1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 275,
+  "mathematica": "1/((1 - x^2)^(1/3)*(9 - x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 496,
+  "mathematica": "1/((2 + 3*x^2)^(1/4)*(4 + 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 497,
+  "mathematica": "1/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 514,
+  "mathematica": "1/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 515,
+  "mathematica": "1/((-2 - 3*x^2)*(-1 - 3*x^2)^(1/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "-3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.3 (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 528,
+  "mathematica": "1/((2 - x^2)*(x^2 - 1)^(1/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1592,
+  "mathematica": "x^5/((1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1593,
+  "mathematica": "x^3/((1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1594,
+  "mathematica": "x^1/((1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1595,
+  "mathematica": "1/(x^1*(1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1596,
+  "mathematica": "1/(x^3*(1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1597,
+  "mathematica": "1/(x^5*(1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1599,
+  "mathematica": "x^4/((1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1600,
+  "mathematica": "x^2/((1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1601,
+  "mathematica": "x^0/((1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1602,
+  "mathematica": "1/(x^2*(1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1603,
+  "mathematica": "1/(x^4*(1 - x^2)^(1/3)*(3 + x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1606,
+  "mathematica": "x^7/((1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1607,
+  "mathematica": "x^5/((1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1608,
+  "mathematica": "x^3/((1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1609,
+  "mathematica": "x^1/((1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1610,
+  "mathematica": "1/(x^1*(1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1611,
+  "mathematica": "1/(x^3*(1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1612,
+  "mathematica": "1/(x^5*(1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1614,
+  "mathematica": "x^4/((1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1615,
+  "mathematica": "x^2/((1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1616,
+  "mathematica": "x^0/((1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1617,
+  "mathematica": "1/(x^2*(1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1618,
+  "mathematica": "1/(x^4*(1 - x^2)^(1/3)*(3 + x^2)^2)",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1633,
+  "mathematica": "x^7/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1634,
+  "mathematica": "x^5/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1635,
+  "mathematica": "x^3/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1636,
+  "mathematica": "x^1/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1637,
+  "mathematica": "1/(x^1*(2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1638,
+  "mathematica": "1/(x^3*(2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1640,
+  "mathematica": "x^4/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1641,
+  "mathematica": "x^2/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1642,
+  "mathematica": "x^0/((2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1643,
+  "mathematica": "1/(x^2*(2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1644,
+  "mathematica": "1/(x^4*(2 - 3*x^2)^(1/4)*(4 - 3*x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1651,
+  "mathematica": "x^7/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1652,
+  "mathematica": "x^5/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1653,
+  "mathematica": "x^3/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1654,
+  "mathematica": "x^1/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1655,
+  "mathematica": "1/(x^1*(-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1656,
+  "mathematica": "1/(x^3*(-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1658,
+  "mathematica": "x^4/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1659,
+  "mathematica": "x^2/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1660,
+  "mathematica": "x^0/((-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1661,
+  "mathematica": "1/(x^2*(-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1662,
+  "mathematica": "1/(x^4*(-2 + 3*x^2)*(-1 + 3*x^2)^(1/4))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1673,
+  "mathematica": "x^2/((2 + 3*x^2)^(3/4)*(4 + 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 + 2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1674,
+  "mathematica": "x^2/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1687,
+  "mathematica": "x^7/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1688,
+  "mathematica": "x^5/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1689,
+  "mathematica": "x^3/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1690,
+  "mathematica": "x^1/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1691,
+  "mathematica": "1/(x^1*(2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1692,
+  "mathematica": "1/(x^3*(2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1694,
+  "mathematica": "x^6/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1695,
+  "mathematica": "x^4/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1696,
+  "mathematica": "x^2/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1697,
+  "mathematica": "x^0/((2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1698,
+  "mathematica": "1/(x^2*(2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1699,
+  "mathematica": "1/(x^4*(2 - 3*x^2)^(3/4)*(4 - 3*x^2))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "2 - 3*x**2"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1706,
+  "mathematica": "x^2/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1707,
+  "mathematica": "x^2/((-2 - 3*x^2)*(-1 - 3*x^2)^(3/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "-3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1720,
+  "mathematica": "x^7/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1721,
+  "mathematica": "x^5/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1722,
+  "mathematica": "x^3/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1723,
+  "mathematica": "x^1/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1724,
+  "mathematica": "1/(x^1*(-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1725,
+  "mathematica": "1/(x^3*(-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1727,
+  "mathematica": "x^6/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1728,
+  "mathematica": "x^4/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1729,
+  "mathematica": "x^2/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1730,
+  "mathematica": "x^0/((-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1731,
+  "mathematica": "1/(x^2*(-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q.m",
+  "line": 1732,
+  "mathematica": "1/(x^4*(-2 + 3*x^2)*(-1 + 3*x^2)^(3/4))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 4,
+  "T": "3*x**2 - 1"
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 838,
+  "mathematica": "x^8*(1 - x^3)^(6/5)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 5,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 889,
+  "mathematica": "x^0/(2 + x^3)^(1/3)",
+  "rubi": "elementary",
+  "outcome": "refused Risch.Super.SupRefuse.residueAtInfinity",
+  "n": 3,
+  "T": "x**3 + 2"
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 899,
+  "mathematica": "x^2/(2 + x^3)^(1/4)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 4,
+  "T": "x**3 + 2"
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 1482,
+  "mathematica": "x^7*(1 + x^4)^(1/3)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "x**4 + 1"
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 1485,
+  "mathematica": "x^3/(1 + x^4)^(4/3)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "x**4 + 1"
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 1486,
+  "mathematica": "x^3/(1 + x^4)^(1/3)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "x**4 + 1"
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 3077,
+  "mathematica": "(1 + 1/x^2)^(1/3)/x^3",
+  "rubi": "elementary",
+  "outcome": "front end refuses: radicand with a denominator (decision 2)"
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 3078,
+  "mathematica": "(1 + 1/x^2)^(5/3)/x^3",
+  "rubi": "elementary",
+  "outcome": "front end refuses: radicand with a denominator (decision 2)"
+ },
+ {
+  "file": "1.1.3.3 (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 255,
+  "mathematica": "1/((1 + x^4)^(1/4)*(2 + x^4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "x**4 + 1"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 875,
+  "mathematica": "x^14/((1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 876,
+  "mathematica": "x^11/((1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 877,
+  "mathematica": "x^8/((1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 878,
+  "mathematica": "x^5/((1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 879,
+  "mathematica": "x^2/((1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 880,
+  "mathematica": "1/(x^1*(1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 881,
+  "mathematica": "1/(x^4*(1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 883,
+  "mathematica": "x^6/((1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 884,
+  "mathematica": "x^3/((1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 885,
+  "mathematica": "x^0/((1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 886,
+  "mathematica": "1/(x^3*(1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 887,
+  "mathematica": "1/(x^6*(1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 888,
+  "mathematica": "1/(x^9*(1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 890,
+  "mathematica": "x^7/((1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 891,
+  "mathematica": "x^4/((1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 892,
+  "mathematica": "x^1/((1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 893,
+  "mathematica": "1/(x^2*(1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 894,
+  "mathematica": "1/(x^5*(1 - x^3)^(1/3)*(1 + x^3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 897,
+  "mathematica": "x^11/((1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 898,
+  "mathematica": "x^8/((1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 899,
+  "mathematica": "x^5/((1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 900,
+  "mathematica": "x^2/((1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 901,
+  "mathematica": "1/(x^1*(1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 902,
+  "mathematica": "1/(x^4*(1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 904,
+  "mathematica": "x^4/((1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 905,
+  "mathematica": "x^1/((1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 906,
+  "mathematica": "1/(x^2*(1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 907,
+  "mathematica": "1/(x^5*(1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 909,
+  "mathematica": "x^6/((1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 910,
+  "mathematica": "x^3/((1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 911,
+  "mathematica": "x^0/((1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 912,
+  "mathematica": "1/(x^3*(1 - x^3)^(2/3)*(1 + x^3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ },
+ {
+  "file": "1.1.3.8 P(x) (c x)^m (a+b x^n)^p.m",
+  "line": 1229,
+  "mathematica": "(1 + x^3)/((1 - x^4)*(1 + x^4)^(1/4))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 3 (a nonzero finite residue)",
+  "n": 4,
+  "T": "x**4 + 1"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 1103,
+  "mathematica": "(2 + 3*x)^3/(4 + 27*x^2)^(1/3)",
+  "rubi": "special",
+  "outcome": "notElementary 2",
+  "n": 3,
+  "T": "27*x**2 + 4"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 1104,
+  "mathematica": "(2 + 3*x)^2/(4 + 27*x^2)^(1/3)",
+  "rubi": "special",
+  "outcome": "notElementary 2",
+  "n": 3,
+  "T": "27*x**2 + 4"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 1105,
+  "mathematica": "(2 + 3*x)^1/(4 + 27*x^2)^(1/3)",
+  "rubi": "special",
+  "outcome": "notElementary 2",
+  "n": 3,
+  "T": "27*x**2 + 4"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 1106,
+  "mathematica": "1/((2 + 3*x)^1*(4 + 27*x^2)^(1/3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "27*x**2 + 4"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 1107,
+  "mathematica": "1/((2 + 3*x)^2*(4 + 27*x^2)^(1/3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "27*x**2 + 4"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 1108,
+  "mathematica": "1/((2 + 3*x)^3*(4 + 27*x^2)^(1/3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "27*x**2 + 4"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 1127,
+  "mathematica": "1/((3 - x)*(1 - x^2)^(1/3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 1130,
+  "mathematica": "1/((3 + x)*(1 - x^2)^(1/3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**2"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 1153,
+  "mathematica": "1/((1 + x)*(1 + x^2)^(1/6))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 5 (a nonzero finite residue)",
+  "n": 6,
+  "T": "x**2 + 1"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 2252,
+  "mathematica": "(1 + x)/(-3 + 2*x + x^2)^(2/3)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "x**2 + 2*x - 3"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3825,
+  "mathematica": "(2 + 3*x)^3/(52 - 54*x + 27*x^2)^(1/3)",
+  "rubi": "special",
+  "outcome": "notElementary 2",
+  "n": 3,
+  "T": "27*x**2 - 54*x + 52"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3826,
+  "mathematica": "(2 + 3*x)^2/(52 - 54*x + 27*x^2)^(1/3)",
+  "rubi": "special",
+  "outcome": "notElementary 2",
+  "n": 3,
+  "T": "27*x**2 - 54*x + 52"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3827,
+  "mathematica": "(2 + 3*x)^1/(52 - 54*x + 27*x^2)^(1/3)",
+  "rubi": "special",
+  "outcome": "notElementary 2",
+  "n": 3,
+  "T": "27*x**2 - 54*x + 52"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3828,
+  "mathematica": "1/((2 + 3*x)^1*(52 - 54*x + 27*x^2)^(1/3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "27*x**2 - 54*x + 52"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3829,
+  "mathematica": "1/((2 + 3*x)^2*(52 - 54*x + 27*x^2)^(1/3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "27*x**2 - 54*x + 52"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3830,
+  "mathematica": "1/((2 + 3*x)^3*(52 - 54*x + 27*x^2)^(1/3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "27*x**2 - 54*x + 52"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3833,
+  "mathematica": "(2 + 3*x)^3/(28 + 54*x + 27*x^2)^(1/3)",
+  "rubi": "special",
+  "outcome": "notElementary 2",
+  "n": 3,
+  "T": "27*x**2 + 54*x + 28"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3834,
+  "mathematica": "(2 + 3*x)^2/(28 + 54*x + 27*x^2)^(1/3)",
+  "rubi": "special",
+  "outcome": "notElementary 2",
+  "n": 3,
+  "T": "27*x**2 + 54*x + 28"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3835,
+  "mathematica": "(2 + 3*x)^1/(28 + 54*x + 27*x^2)^(1/3)",
+  "rubi": "special",
+  "outcome": "notElementary 2",
+  "n": 3,
+  "T": "27*x**2 + 54*x + 28"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3836,
+  "mathematica": "1/((2 + 3*x)^1*(28 + 54*x + 27*x^2)^(1/3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "27*x**2 + 54*x + 28"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3837,
+  "mathematica": "1/((2 + 3*x)^2*(28 + 54*x + 27*x^2)^(1/3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "27*x**2 + 54*x + 28"
+ },
+ {
+  "file": "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p.m",
+  "line": 3838,
+  "mathematica": "1/((2 + 3*x)^3*(28 + 54*x + 27*x^2)^(1/3))",
+  "rubi": "special",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "27*x**2 + 54*x + 28"
+ },
+ {
+  "file": "1.2.1.6 (g+h x)^m (a+b x+c x^2)^p (d+e x+f x^2)^q.m",
+  "line": 363,
+  "mathematica": "(-3 + 2*x)*(-3*x + x^2)^(2/3)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "x**2 - 3*x"
+ },
+ {
+  "file": "1.2.1.6 (g+h x)^m (a+b x+c x^2)^p (d+e x+f x^2)^q.m",
+  "line": 364,
+  "mathematica": "(-3 + 2*x)*(x*(-3 + x))^(2/3)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "x**2 - 3*x"
+ },
+ {
+  "file": "1.2.1.6 (g+h x)^m (a+b x+c x^2)^p (d+e x+f x^2)^q.m",
+  "line": 365,
+  "mathematica": "(x*(9 - 9*x + 2*x^2))/(-3*x + x^2)^(1/3)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "x**2 - 3*x"
+ },
+ {
+  "file": "1.2.1.6 (g+h x)^m (a+b x+c x^2)^p (d+e x+f x^2)^q.m",
+  "line": 366,
+  "mathematica": "(x*(9 - 9*x + 2*x^2))/(x*(-3 + x))^(1/3)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "x**2 - 3*x"
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1001,
+  "mathematica": "(-1 + x^3)/(-4*x + x^4)^(2/3)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "x**4 - 4*x"
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1002,
+  "mathematica": "(2 - x^2)*(6*x - x^3)^(1/4)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 4,
+  "T": "-x**3 + 6*x"
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1691,
+  "mathematica": "(3 + x)/(6*x + x^2)^(1/3)",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "x**2 + 6*x"
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1725,
+  "mathematica": "(1 - x^6)^(2/3) + (1 - x^6)^(2/3)/x^6",
+  "rubi": "elementary",
+  "outcome": "integral",
+  "n": 3,
+  "T": "1 - x**6"
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1874,
+  "mathematica": "1/(x*(3 + 3*x + x^2)*(3 + 3*x + 3*x^2 + x^3)^(1/3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 2 (a nonzero finite residue)",
+  "n": 3,
+  "T": "x**3 + 3*x**2 + 3*x + 3"
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1877,
+  "mathematica": "(1 - x^2)/((1 - x + x^2)*(1 - x^3)^(2/3))",
+  "rubi": "elementary",
+  "outcome": "producer refuses: no Hermite part in component 1 (a nonzero finite residue)",
+  "n": 3,
+  "T": "1 - x**3"
+ }
+]
