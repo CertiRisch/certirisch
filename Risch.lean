@@ -339,6 +339,8 @@ import Risch.Sqrt.Exists
 import Risch.Tor.Kernel
 import Risch.Tor.Model
 import Risch.Tor.Embed
+import Risch.Tor.AJ.Local
+import Risch.Tor.AJ.Div
 import Risch.Tor.Defs
 
 /-!
