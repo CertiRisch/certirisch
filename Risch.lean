@@ -97,6 +97,7 @@ import Risch.Hyp.Sound
 import Risch.Hyp.Split
 import Risch.Hyp.Units
 import Risch.HypK.LogCert
+import Risch.HypK.Sound
 import Risch.Linear.Arr
 import Risch.Linear.ArrQ
 import Risch.Linear.ConstantSystem
