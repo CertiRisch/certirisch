@@ -1,12 +1,12 @@
 import Risch
 
 /-!
-# ADR 0019: the signed-off statements, checked verbatim (S1: H1′a, H1′, H2′, H3′, H7′, H9′)
+# ADR 0019: the signed-off statements, checked verbatim (S1: H1′a, H1′, H2′, H3′, H7′, H9′; S3: H4′, H5′, H6′)
 
 Each `example` is the statement text of ADR 0019's Appendix A (draft v2, signed off 2026-11-11),
 copied verbatim (only `theorem NAME` replaced by `example` and the proof by the library theorem).
-It fails to compile if a library theorem's statement drifts from the signed-off text. Later stages
-add H4′–H6′, H8′, H8″, H10′ and H12′.
+It fails to compile if a library theorem's statement drifts from the signed-off text. S4 adds H8′,
+H8″, H10′ and H12′.
 -/
 
 universe u
@@ -83,5 +83,43 @@ example (prod : SupInput → Option SupCert) (inp : SupInput) :
           checkCurve inp c = true ∧ checkSrcS inp = true ∧
           (∀ k ∈ ks inp, compV inp c k ≠ .refuted) ∧ firstRefusal inp c = some r))) :=
   rischSup_refused_iff prod inp
+
+-- hasElementaryIntegral_comp_iff
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example {inp : SupInput} {c : SupCert}
+    (hc : checkCurve inp c = true) (R : SupRealization inp C L) (a : List (Lvl 0)) :
+    (HasElementaryIntegral L ((List.range inp.n).map fun k => R.ev (a.getD k 0) * R.y ^ k).sum ↔
+      ∀ k ∈ ks inp, HasElementaryIntegral L (R.ev (a.getD k 0) * R.y ^ k)) ∧
+    (HasElementaryIntegralAnyConstants L
+        ((List.range inp.n).map fun k => R.ev (a.getD k 0) * R.y ^ k).sum ↔
+      ∀ k ∈ ks inp, HasElementaryIntegralAnyConstants L (R.ev (a.getD k 0) * R.y ^ k)) :=
+  hasElementaryIntegral_comp_iff hc R a
+
+-- residueFree_algebraic
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example {inp : SupInput} {c : SupCert} (hc : checkCurve inp c = true)
+    (R : SupRealization inp C L) {cp : Lvl 0} (hp : isPoly cp = true) {k : ℕ} (hk : k ∈ ks inp)
+    (hinf : infFree inp k = true)
+    (he : HasElementaryIntegralAnyConstants L (R.ev cp / R.ev inp.T * R.y ^ k)) :
+    ∃ v : L, v′ = R.ev cp / R.ev inp.T * R.y ^ k :=
+  residueFree_algebraic hc R hp hk hinf he
+
+-- antideriv_poly_bound
+set_option linter.unusedSectionVars false in
+set_option linter.unusedVariables false in
+example {inp : SupInput} {c : SupCert} (hc : checkCurve inp c = true)
+    (R : SupRealization inp C L) {cp : Lvl 0} (hp : isPoly cp = true) {k : ℕ} (hk : k ∈ ks inp)
+    {v : L} (hv : v′ = R.ev cp / R.ev inp.T * R.y ^ k) :
+    ∃ (a : C) (b : Polynomial C),
+      v = algebraMap C L a + (b.eval₂ (algebraMap C L) (R.ev (Lvl.x 0))) * R.y ^ k ∧
+      (b = 0 ∨ (b.natDegree : ℤ) ≤ (pdeg cp : ℤ) + 1 - pdeg inp.T) ∧
+      (inp.n : Polynomial C) * (Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv inp.T).num) *
+          Polynomial.derivative b
+        + (k : Polynomial C) *
+          Polynomial.derivative (Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv inp.T).num) * b
+        = (inp.n : Polynomial C) * Polynomial.map (algebraMap ℚ C) (Frac.toRFEquiv cp).num :=
+  antideriv_poly_bound hc R hp hk hv
 
 end Risch.Super.SignedOff
