@@ -73,7 +73,9 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
 - **More radicals from expressions** (ADR 0017, in progress): `Risch.Route.routeExpr2` runs ADR
   0014's router and, only where it gives the report back, the newer entry points (HypB's log
   parts on `y² = P`; G0K's conics over `ℚ(√d)`; then several square roots and HypK). Every answer
-  ADR 0014 gives is kept (`routeExpr2_base`). HypB's 76 answers come through the router unchanged.
+  ADR 0014 gives is kept (`routeExpr2_base`). The answers of HypB (76), G0K (122) and HypK (45)
+  come through the router unchanged, with the bridges proved for each route (`hyp_bridge`,
+  `g0k_bridge`, `hypK_bridge`).
 - **Practical limit, not a gap in the theorem:** the proof covers inputs whose run is too large to
   evaluate. For example, ADR 0007's `α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` (`P` the
   product of the primes below 2000, 843 digits) has the proved answer `yes 0` for B1. Evaluating it
