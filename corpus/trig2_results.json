@@ -1,0 +1,4372 @@
+{
+ "entries": [
+  {
+   "id": "T-4.1.0-284",
+   "file": "4.1.0 (a sin)^m (b trg)^n.m",
+   "line": 284,
+   "rubi_integrand": "Cos[x]^2/Sin[x]^6",
+   "rubi_antiderivative": "(-(1/3))*Cot[x]^3 - Cot[x]^5/5",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (-6)))",
+   "G_lean": "(.add (.mul (q (-1/3)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (3))) (.mul (q (-1/5)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (5))))",
+   "size_e": 32,
+   "size_G": 69,
+   "numeric_max_rel_residual": 2.27654147471622e-31,
+   "e_vs_rubi_f": 1.0181002982126174e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 5.8,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 5.8,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.1.0-287",
+   "file": "4.1.0 (a sin)^m (b trg)^n.m",
+   "line": 287,
+   "rubi_integrand": "Cos[x]^3/Sin[x]^7",
+   "rubi_antiderivative": "Csc[x]^4/4 - Csc[x]^6/6",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (3)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (-7)))",
+   "G_lean": "(.add (.mul (q (-1/6)) (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (6))) (.mul (q (1/4)) (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (4))))",
+   "size_e": 32,
+   "size_G": 41,
+   "numeric_max_rel_residual": 2.433833143864823e-31,
+   "e_vs_rubi_f": 3.0814879110195774e-33,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 6.7,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 6.7,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.1.9-61",
+   "file": "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p.m",
+   "line": 61,
+   "rubi_integrand": "Cos[x]/(-6 + Sin[x] + Sin[x]^2)",
+   "rubi_antiderivative": "(1/5)*Log[2 - Sin[x]] - (1/5)*Log[3 + Sin[x]]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (.add (q (-6)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "G_lean": "(.add (.mul (q (-1/5)) (.log (.add (q (3)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (1/5)) (.log (.add (q (2)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "size_e": 51,
+   "size_G": 44,
+   "numeric_max_rel_residual": 1.232595164407831e-32,
+   "e_vs_rubi_f": 2.465190328815662e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 241.2,
+   "rss_mb": 4093,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 241.2,
+     "rss_mb": 4093,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.1.9-62",
+   "file": "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p.m",
+   "line": 62,
+   "rubi_integrand": "Cos[x]/(2 - 3*Sin[x] + Sin[x]^2)",
+   "rubi_antiderivative": "-Log[1 - Sin[x]] + Log[2 - Sin[x]]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (.add (q (2)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2))) (.mul (q (-3)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add (.neg (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))) (.log (.add (q (2)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "size_e": 53,
+   "size_G": 42,
+   "numeric_max_rel_residual": 1.6675025659725156e-30,
+   "e_vs_rubi_f": 1.9178611517091227e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 222.2,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 222.2,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.1.9-63",
+   "file": "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p.m",
+   "line": 63,
+   "rubi_integrand": "Cos[x]/(-5 + 4*Sin[x] + Sin[x]^2)",
+   "rubi_antiderivative": "(1/6)*Log[1 - Sin[x]] - (1/6)*Log[5 + Sin[x]]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (.add (q (-5)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2))) (.mul (q (4)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add (.mul (q (-1/6)) (.log (.add (q (5)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (1/6)) (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "size_e": 53,
+   "size_G": 44,
+   "numeric_max_rel_residual": 9.860761315262648e-31,
+   "e_vs_rubi_f": 6.1460042704697566e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 233.6,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 233.6,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.1.9-64",
+   "file": "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p.m",
+   "line": 64,
+   "rubi_integrand": "Cos[x]/(10 - 6*Sin[x] + Sin[x]^2)",
+   "rubi_antiderivative": "-ArcTan[3 - Sin[x]]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (.add (q (10)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2))) (.mul (q (-6)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.mul (c ⟨0, 1/2⟩) (.log (.mul (.add I (.add (q (-3)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.add I (.neg (.add (q (-3)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))",
+   "size_e": 53,
+   "size_G": 46,
+   "numeric_max_rel_residual": 2.465190328815662e-32,
+   "e_vs_rubi_f": 2.4654912370046147e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 8.9,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 8.9,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.1.9-65",
+   "file": "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p.m",
+   "line": 65,
+   "rubi_integrand": "Cos[x]/(2 + 2*Sin[x] + Sin[x]^2)",
+   "rubi_antiderivative": "ArcTan[1 + Sin[x]]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (.add (q (2)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2))) (.mul (q (2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.mul (c ⟨0, 1/2⟩) (.log (.mul (.add I (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.add I (.neg (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))",
+   "size_e": 53,
+   "size_G": 46,
+   "numeric_max_rel_residual": 1.232595164407831e-32,
+   "e_vs_rubi_f": 2.465190328815662e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 8.8,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 8.8,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-30",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 30,
+   "rubi_integrand": "Sin[x]/(1 + Cos[x])^2",
+   "rubi_antiderivative": "1/(1 + Cos[x])",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (-2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.inv (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))",
+   "size_e": 33,
+   "size_G": 16,
+   "numeric_max_rel_residual": 1.1240798707056952e-31,
+   "e_vs_rubi_f": 2.465190328815662e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 2.6,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 2.6,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-31",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 31,
+   "rubi_integrand": "Sin[x]/(1 - Cos[x])^2",
+   "rubi_antiderivative": "-(1/(1 - Cos[x]))",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (-2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.neg (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "size_e": 34,
+   "size_G": 18,
+   "numeric_max_rel_residual": 1.5605368847619048e-31,
+   "e_vs_rubi_f": 1.2686134959451254e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 2.7,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 2.7,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-32",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 32,
+   "rubi_integrand": "Sin[x]^2/(1 + Cos[x])^2",
+   "rubi_antiderivative": "-x + (2*Sin[x])/(1 + Cos[x])",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (-2)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2)))",
+   "G_lean": "(.add (.neg X) (.mul (q (2)) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "size_e": 34,
+   "size_G": 38,
+   "numeric_max_rel_residual": 1.3101462484992277e-31,
+   "e_vs_rubi_f": 0.0,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 2.7,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 2.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-33",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 33,
+   "rubi_integrand": "Sin[x]^2/(1 - Cos[x])^2",
+   "rubi_antiderivative": "-x - (2*Sin[x])/(1 - Cos[x])",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (-2)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2)))",
+   "G_lean": "(.add (.neg X) (.mul (q (-2)) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))",
+   "size_e": 35,
+   "size_G": 39,
+   "numeric_max_rel_residual": 1.5138544521636474e-31,
+   "e_vs_rubi_f": 1.1527013136148413e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 2.7,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 2.7,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-34",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 34,
+   "rubi_integrand": "Sin[x]^3/(1 + Cos[x])^2",
+   "rubi_antiderivative": "Cos[x] - 2*Log[1 + Cos[x]]",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (-2)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3)))",
+   "G_lean": "(.add (.mul (q (-2)) (.log (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))",
+   "size_e": 34,
+   "size_G": 32,
+   "numeric_max_rel_residual": 1.5064529797127944e-31,
+   "e_vs_rubi_f": 0.0,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 5.6,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 5.6,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-35",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 35,
+   "rubi_integrand": "Sin[x]^3/(1 - Cos[x])^2",
+   "rubi_antiderivative": "Cos[x] + 2*Log[1 - Cos[x]]",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (-2)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3)))",
+   "G_lean": "(.add (.mul (q (2)) (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))",
+   "size_e": 35,
+   "size_G": 33,
+   "numeric_max_rel_residual": 1.936217894650706e-31,
+   "e_vs_rubi_f": 1.3092249162731347e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 5.8,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 5.8,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-38",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 38,
+   "rubi_integrand": "Sin[x]/(1 + Cos[x])^3",
+   "rubi_antiderivative": "1/(2*(1 + Cos[x])^2)",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (-3)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.mul (q (1/2)) (.zpow (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (-2)))",
+   "size_e": 33,
+   "size_G": 18,
+   "numeric_max_rel_residual": 1.1503421801006207e-31,
+   "e_vs_rubi_f": 2.465190328815662e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 3.0,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 3.0,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-39",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 39,
+   "rubi_integrand": "Sin[x]/(1 - Cos[x])^3",
+   "rubi_antiderivative": "-(1/(2*(1 - Cos[x])^2))",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (-3)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.mul (q (-1/2)) (.zpow (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (-2)))",
+   "size_e": 34,
+   "size_G": 19,
+   "numeric_max_rel_residual": 1.3408595197724552e-31,
+   "e_vs_rubi_f": 8.539255858117075e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 3.1,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 3.1,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-40",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 40,
+   "rubi_integrand": "Sin[x]^2/(1 + Cos[x])^3",
+   "rubi_antiderivative": "Sin[x]^3/(3*(1 + Cos[x])^3)",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (-3)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2)))",
+   "G_lean": "(.mul (q (1/3)) (.mul (.zpow (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (-3)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3))))",
+   "size_e": 34,
+   "size_G": 36,
+   "numeric_max_rel_residual": 1.2906797332764583e-31,
+   "e_vs_rubi_f": 3.2266993331911456e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 3.1,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 3.1,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-41",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 41,
+   "rubi_integrand": "Sin[x]^2/(1 - Cos[x])^3",
+   "rubi_antiderivative": "-(Sin[x]^3/(3*(1 - Cos[x])^3))",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (-3)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2)))",
+   "G_lean": "(.mul (q (-1/3)) (.mul (.zpow (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (-3)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3))))",
+   "size_e": 35,
+   "size_G": 37,
+   "numeric_max_rel_residual": 1.0283320525395425e-31,
+   "e_vs_rubi_f": 1.0283320525395425e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 3.1,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 3.1,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-42",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 42,
+   "rubi_integrand": "Sin[x]^3/(1 + Cos[x])^3",
+   "rubi_antiderivative": "2/(1 + Cos[x]) + Log[1 + Cos[x]]",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (-3)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3)))",
+   "G_lean": "(.add (.mul (q (2)) (.inv (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.log (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "size_e": 34,
+   "size_G": 35,
+   "numeric_max_rel_residual": 3.7317660967768315e-32,
+   "e_vs_rubi_f": 1.4927064387107326e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 6.0,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 6.0,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.2-43",
+   "file": "4.2.1.2 (g sin)^p (a+b cos)^m.m",
+   "line": 43,
+   "rubi_integrand": "Sin[x]^3/(1 - Cos[x])^3",
+   "rubi_antiderivative": "-(2/(1 - Cos[x])) - Log[1 - Cos[x]]",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (-3)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3)))",
+   "G_lean": "(.add (.neg (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))) (.mul (q (-2)) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "size_e": 35,
+   "size_G": 38,
+   "numeric_max_rel_residual": 1.577296942277206e-31,
+   "e_vs_rubi_f": 6.162975822039155e-33,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 7.2,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 7.2,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.1.3-25",
+   "file": "4.2.1.3 (g tan)^p (a+b cos)^m.m",
+   "line": 25,
+   "rubi_integrand": "Tan[3*x]/(1 + Cos[3*x])^2",
+   "rubi_antiderivative": "-(1/(3*(1 + Cos[3*x]))) - (1/3)*Log[Cos[3*x]] + (1/3)*Log[1 + Cos[3*x]]",
+   "e_lean": "(.mul (.zpow (.add (q (1)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2))))) (-2)) (.mul (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2)))))))",
+   "G_lean": "(.add (.add (.neg (.inv (.add (q (3)) (.mul (q (3)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2)))))))) (.mul (q (-1/3)) (.log (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2))))))) (.mul (q (1/3)) (.log (.add (q (1)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2))))))))",
+   "size_e": 60,
+   "size_G": 67,
+   "numeric_max_rel_residual": 8.1585067974884e-31,
+   "e_vs_rubi_f": 1.5300261285853538e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 236.0,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 236.0,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.7-110",
+   "file": "4.2.7 (d trig)^m (a+b (c cos)^n)^p.m",
+   "line": 110,
+   "rubi_integrand": "1/(1 - Cos[x]^2)",
+   "rubi_antiderivative": "-Cot[x]",
+   "e_lean": "(.inv (.add (q (1)) (.neg (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)))))",
+   "G_lean": "(.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 18,
+   "size_G": 32,
+   "numeric_max_rel_residual": 9.215281977192282e-33,
+   "e_vs_rubi_f": 0.0,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 2.6,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 2.6,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.7-111",
+   "file": "4.2.7 (d trig)^m (a+b (c cos)^n)^p.m",
+   "line": 111,
+   "rubi_integrand": "1/(1 - Cos[x]^2)^2",
+   "rubi_antiderivative": "-Cot[x] - Cot[x]^3/3",
+   "e_lean": "(.zpow (.add (q (1)) (.neg (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)))) (-2))",
+   "G_lean": "(.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (-1/3)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (3))))",
+   "size_e": 18,
+   "size_G": 67,
+   "numeric_max_rel_residual": 7.12606998543805e-32,
+   "e_vs_rubi_f": 0.0,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 3.4,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 3.4,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.7-112",
+   "file": "4.2.7 (d trig)^m (a+b (c cos)^n)^p.m",
+   "line": 112,
+   "rubi_integrand": "1/(1 - Cos[x]^2)^3",
+   "rubi_antiderivative": "-Cot[x] - (2*Cot[x]^3)/3 - Cot[x]^5/5",
+   "e_lean": "(.zpow (.add (q (1)) (.neg (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)))) (-3))",
+   "G_lean": "(.add (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (-2/3)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (3)))) (.mul (q (-1/5)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (5))))",
+   "size_e": 18,
+   "size_G": 102,
+   "numeric_max_rel_residual": 1.713424194479624e-31,
+   "e_vs_rubi_f": 0.0,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 5.3,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 5.3,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.7-286",
+   "file": "4.2.7 (d trig)^m (a+b (c cos)^n)^p.m",
+   "line": 286,
+   "rubi_integrand": "Tan[x]/(1 + Cos[x]^2)",
+   "rubi_antiderivative": "-Log[Cos[x]] + (1/2)*Log[1 + Cos[x]^2]",
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.inv (.add (q (1)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)))))",
+   "G_lean": "(.add (.mul (q (1/2)) (.log (.add (q (1)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2))))) (.neg (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "size_e": 49,
+   "size_G": 35,
+   "numeric_max_rel_residual": 1.977292434505714e-31,
+   "e_vs_rubi_f": 1.4961604255222625e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 300.1,
+   "rss_mb": 3956,
+   "limit_secs": 300,
+   "over_default": true,
+   "runs": [
+    {
+     "status": "timeout",
+     "rc": -9,
+     "secs": 300.1,
+     "rss_mb": 4087,
+     "answer": null,
+     "detail": "",
+     "limit_secs": 300
+    },
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 518.8,
+     "rss_mb": 3956,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "par_secs": 518.8,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.2.9-34",
+   "file": "4.2.9 trig^m (a+b cos^n+c cos^(2 n))^p.m",
+   "line": 34,
+   "rubi_integrand": "Sin[x]/(-2 + Cos[x] + Cos[x]^2)",
+   "rubi_antiderivative": "(-(1/3))*Log[1 - Cos[x]] + (1/3)*Log[2 + Cos[x]]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (.add (q (-2)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2))) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "G_lean": "(.add (.mul (q (-1/3)) (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))) (.mul (q (1/3)) (.log (.add (q (2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "size_e": 48,
+   "size_G": 38,
+   "numeric_max_rel_residual": 2.106259540232157e-31,
+   "e_vs_rubi_f": 3.2047474274603605e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 229.4,
+   "rss_mb": 4091,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 229.4,
+     "rss_mb": 4091,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.9-35",
+   "file": "4.2.9 trig^m (a+b cos^n+c cos^(2 n))^p.m",
+   "line": 35,
+   "rubi_integrand": "Sin[x]/(4 - 5*Cos[x] + Cos[x]^2)",
+   "rubi_antiderivative": "(1/3)*Log[1 - Cos[x]] - (1/3)*Log[4 - Cos[x]]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (.add (q (4)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2))) (.mul (q (-5)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "G_lean": "(.add (.mul (q (-1/3)) (.log (.add (q (4)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))) (.mul (q (1/3)) (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "size_e": 50,
+   "size_G": 39,
+   "numeric_max_rel_residual": 1.3945222387368396e-31,
+   "e_vs_rubi_f": 5.082120056479053e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 232.3,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 232.3,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.2.9-37",
+   "file": "4.2.9 trig^m (a+b cos^n+c cos^(2 n))^p.m",
+   "line": 37,
+   "rubi_integrand": "Sin[x]/(13 - 4*Cos[x] + Cos[x]^2)^2",
+   "rubi_antiderivative": "(-(1/54))*ArcTan[(1/3)*(-2 + Cos[x])] + (2 - Cos[x])/(18*(13 - 4*Cos[x] + Cos[x]^2))",
+   "e_lean": "(.mul (.zpow (.add (.add (q (13)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2))) (.mul (q (-4)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (-2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (-1/54)) (.mul (c ⟨0, 1/2⟩) (.log (.mul (.add I (.add (q (-2/3)) (.mul (q (1/3)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.inv (.add I (.neg (.add (q (-2/3)) (.mul (q (1/3)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))))) (.mul (.add (q (2)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.inv (.add (.add (q (234)) (.mul (q (-72)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.mul (q (18)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)))))))",
+   "size_e": 50,
+   "size_G": 99,
+   "numeric_max_rel_residual": 7.94081258824852e-34,
+   "e_vs_rubi_f": 7.718751440188803e-34,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 19.5,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 19.5,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.3.1.3-23",
+   "file": "4.3.1.3 (d sin)^m (a+b tan)^n.m",
+   "line": 23,
+   "rubi_integrand": "Sin[x]^4/(I + Tan[x])",
+   "rubi_antiderivative": "-((I*x)/16) - 1/(32*(I - Tan[x])^2) - I/(8*(I - Tan[x])) + I/(24*(I + Tan[x])^3) - 5/(32*(I + Tan[x])^2) - (3*I)/(16*(I + Tan[x]))",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (4)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.add (.add (.add (.add (.mul (q (-5/32)) (.zpow (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (-2))) (.mul (q (-1/32)) (.zpow (.add I (.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))) (-2)))) (.neg (.mul I (.inv (.add (.mul (q (-8)) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (c ⟨0, 8⟩)))))) (.mul (q (-3)) (.mul I (.inv (.add (c ⟨0, 16⟩) (.mul (q (16)) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))))) (.mul (q (-1/16)) (.mul I X))) (.mul (q (1/24)) (.mul I (.zpow (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (-3)))))",
+   "size_e": 52,
+   "size_G": 200,
+   "numeric_max_rel_residual": 1.3780832881767197e-32,
+   "e_vs_rubi_f": 3.486305596842099e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 4.4,
+   "rss_mb": 4090,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 4.4,
+     "rss_mb": 4090,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.3.1.3-24",
+   "file": "4.3.1.3 (d sin)^m (a+b tan)^n.m",
+   "line": 24,
+   "rubi_integrand": "Sin[x]^3/(I + Tan[x])",
+   "rubi_antiderivative": "(1/3)*I*Cos[x]^3 - (1/5)*I*Cos[x]^5 + Sin[x]^5/5",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.add (.mul (q (1/5)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (5))) (.mul (q (-1/5)) (.mul I (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (5))))) (.mul (q (1/3)) (.mul I (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (3)))))",
+   "size_e": 52,
+   "size_G": 57,
+   "numeric_max_rel_residual": 5.082120056479053e-32,
+   "e_vs_rubi_f": 5.082120056479053e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 4.5,
+   "rss_mb": 4091,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 4.5,
+     "rss_mb": 4091,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.3.1.3-25",
+   "file": "4.3.1.3 (d sin)^m (a+b tan)^n.m",
+   "line": 25,
+   "rubi_integrand": "Sin[x]^2/(I + Tan[x])",
+   "rubi_antiderivative": "-((I*x)/8) - I/(8*(I - Tan[x])) - 1/(8*(I + Tan[x])^2) - I/(4*(I + Tan[x]))",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.add (.add (.mul (q (-1/8)) (.zpow (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (-2))) (.neg (.mul I (.inv (.add (.mul (q (-8)) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (c ⟨0, 8⟩)))))) (.neg (.mul I (.inv (.add (c ⟨0, 4⟩) (.mul (q (4)) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))))) (.mul (q (-1/8)) (.mul I X)))",
+   "size_e": 52,
+   "size_G": 122,
+   "numeric_max_rel_residual": 5.512333152706879e-32,
+   "e_vs_rubi_f": 6.972611193684198e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 3.1,
+   "rss_mb": 4092,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 3.1,
+     "rss_mb": 4092,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.3.1.3-26",
+   "file": "4.3.1.3 (d sin)^m (a+b tan)^n.m",
+   "line": 26,
+   "rubi_integrand": "Sin[x]^1/(I + Tan[x])",
+   "rubi_antiderivative": "(1/3)*I*Cos[x]^3 + Sin[x]^3/3",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.mul (q (1/3)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3))) (.mul (q (1/3)) (.mul I (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (3)))))",
+   "size_e": 51,
+   "size_G": 38,
+   "numeric_max_rel_residual": 5.512333152706879e-32,
+   "e_vs_rubi_f": 6.972611193684198e-32,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 2.9,
+   "rss_mb": 4089,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 2.9,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.3.1.3-27",
+   "file": "4.3.1.3 (d sin)^m (a+b tan)^n.m",
+   "line": 27,
+   "rubi_integrand": "Csc[x]^1/(I + Tan[x])",
+   "rubi_antiderivative": "I*ArcTanh[Cos[x]] - I*Cos[x] + Sin[x]",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.add (.mul I (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))) (.neg (.mul I (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "size_e": 52,
+   "size_G": 72,
+   "numeric_max_rel_residual": 1.3025971855944624e-31,
+   "e_vs_rubi_f": 1.1024666305413758e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 8.2,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 8.2,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.3.1.3-28",
+   "file": "4.3.1.3 (d sin)^m (a+b tan)^n.m",
+   "line": 28,
+   "rubi_integrand": "Csc[x]^2/(I + Tan[x])",
+   "rubi_antiderivative": "I*x + I*Cot[x] + Log[Cos[x]] + Log[Tan[x]]",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (2)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.add (.add (.mul I X) (.mul I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))) (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.log (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "size_e": 53,
+   "size_G": 85,
+   "numeric_max_rel_residual": 1.3945222387368396e-31,
+   "e_vs_rubi_f": 1.3945222387368396e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 243.1,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 243.1,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.3.1.3-29",
+   "file": "4.3.1.3 (d sin)^m (a+b tan)^n.m",
+   "line": 29,
+   "rubi_integrand": "Csc[x]^3/(I + Tan[x])",
+   "rubi_antiderivative": "(-(1/2))*I*ArcTanh[Cos[x]] - Csc[x] + (1/2)*I*Cot[x]*Csc[x]",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (3)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.add (.neg (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.mul (q (-1/2)) (.mul I (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))))) (.mul (q (1/2)) (.mul (.mul I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "size_e": 53,
+   "size_G": 113,
+   "numeric_max_rel_residual": 1.3945222387368396e-31,
+   "e_vs_rubi_f": 1.3945222387368396e-31,
+   "answer": "integral",
+   "status": "ok",
+   "secs": 12.5,
+   "rss_mb": 4087,
+   "limit_secs": 300,
+   "over_default": false,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "secs": 12.5,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "detail": null,
+     "limit_secs": 300
+    }
+   ]
+  },
+  {
+   "id": "T-4.4.1.2-25",
+   "file": "4.4.1.2 (d csc)^m (a+b cot)^n.m",
+   "line": 25,
+   "rubi_integrand": "Sin[x]^2/(I + Cot[x])",
+   "rubi_antiderivative": "-((3*I*x)/8) - I/(8*(I - Cot[x])) - 1/(8*(I + Cot[x])^2) + I/(4*(I + Cot[x]))",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.add (.mul (q (-1/8)) (.zpow (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (-2))) (.mul I (.inv (.add (c ⟨0, 4⟩) (.mul (q (4)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))))) (.neg (.mul I (.inv (.add (.mul (q (-8)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (c ⟨0, 8⟩)))))) (.mul (q (-3/8)) (.mul I X)))",
+   "size_e": 52,
+   "size_G": 121,
+   "numeric_max_rel_residual": 4.930380657631324e-32,
+   "e_vs_rubi_f": 4.930380657631324e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.5,
+     "rss_mb": 3917,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.5,
+   "rss_mb": 3917,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.2-24",
+   "file": "4.4.1.2 (d csc)^m (a+b cot)^n.m",
+   "line": 24,
+   "rubi_integrand": "Sin[x]^3/(I + Cot[x])",
+   "rubi_antiderivative": "(4/5)*I*Cos[x] - (4/15)*I*Cos[x]^3 + (I*Sin[x]^3)/(5*(I + Cot[x]))",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.mul (q (-4/15)) (.mul I (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (3)))) (.mul (q (4/5)) (.mul I (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.mul (.mul I (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3))) (.inv (.add (c ⟨0, 5⟩) (.mul (q (5)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))",
+   "size_e": 52,
+   "size_G": 93,
+   "numeric_max_rel_residual": 4.930380657631324e-32,
+   "e_vs_rubi_f": 5.546678239835239e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.9,
+     "rss_mb": 3942,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.9,
+   "rss_mb": 3942,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.3.1.3-30",
+   "file": "4.3.1.3 (d sin)^m (a+b tan)^n.m",
+   "line": 30,
+   "rubi_integrand": "Csc[x]^4/(I + Tan[x])",
+   "rubi_antiderivative": "(-(1/2))*Cot[x]^2 + (1/3)*I*Cot[x]^3",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (4)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.mul (q (-1/2)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (2))) (.mul (q (1/3)) (.mul I (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (3)))))",
+   "size_e": 53,
+   "size_G": 71,
+   "numeric_max_rel_residual": 1.4791141972893971e-31,
+   "e_vs_rubi_f": 1.9721522630525295e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.1,
+     "rss_mb": 3960,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.1,
+   "rss_mb": 3960,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.2-23",
+   "file": "4.4.1.2 (d csc)^m (a+b cot)^n.m",
+   "line": 23,
+   "rubi_integrand": "Sin[x]^4/(I + Cot[x])",
+   "rubi_antiderivative": "-((5*I*x)/16) + 1/(32*(I - Cot[x])^2) - I/(8*(I - Cot[x])) - I/(24*(I + Cot[x])^3) - 3/(32*(I + Cot[x])^2) + (3*I)/(16*(I + Cot[x]))",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (4)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.add (.add (.add (.mul (q (-3/32)) (.zpow (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (-2))) (.mul (q (1/32)) (.zpow (.add I (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))) (-2)))) (.neg (.mul I (.inv (.add (.mul (q (-8)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (c ⟨0, 8⟩)))))) (.mul (q (3)) (.mul I (.inv (.add (c ⟨0, 16⟩) (.mul (q (16)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))) (.mul (q (-5/16)) (.mul I X))) (.mul (q (-1/24)) (.mul I (.zpow (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (-3)))))",
+   "size_e": 52,
+   "size_G": 200,
+   "numeric_max_rel_residual": 1.1024666305413758e-31,
+   "e_vs_rubi_f": 5.431122443172005e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 5.2,
+     "rss_mb": 3934,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 5.2,
+   "rss_mb": 3934,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.2-26",
+   "file": "4.4.1.2 (d csc)^m (a+b cot)^n.m",
+   "line": 26,
+   "rubi_integrand": "Sin[x]^1/(I + Cot[x])",
+   "rubi_antiderivative": "(2/3)*I*Cos[x] + (I*Sin[x])/(3*(I + Cot[x]))",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.mul (q (2/3)) (.mul I (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.mul (.mul I (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (c ⟨0, 3⟩) (.mul (q (3)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))",
+   "size_e": 51,
+   "size_G": 73,
+   "numeric_max_rel_residual": 0.0,
+   "e_vs_rubi_f": 5.512333152706879e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.2,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.2,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.2-27",
+   "file": "4.4.1.2 (d csc)^m (a+b cot)^n.m",
+   "line": 27,
+   "rubi_integrand": "Csc[x]^1/(I + Cot[x])",
+   "rubi_antiderivative": "(I*Csc[x])/(I + Cot[x])",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.mul (.mul I (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "size_e": 52,
+   "size_G": 54,
+   "numeric_max_rel_residual": 9.379846311056192e-32,
+   "e_vs_rubi_f": 1.2618159018923679e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.9,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.9,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.3.1.3-32",
+   "file": "4.3.1.3 (d sin)^m (a+b tan)^n.m",
+   "line": 32,
+   "rubi_integrand": "Csc[x]^6/(I + Tan[x])",
+   "rubi_antiderivative": "(-(1/2))*Cot[x]^2 + (1/3)*I*Cot[x]^3 - Cot[x]^4/4 + (1/5)*I*Cot[x]^5",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (6)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.add (.add (.mul (q (-1/2)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (2))) (.mul (q (-1/4)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (4)))) (.mul (q (1/3)) (.mul I (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (3))))) (.mul (q (1/5)) (.mul I (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (5)))))",
+   "size_e": 53,
+   "size_G": 143,
+   "numeric_max_rel_residual": 2.0470087228242626e-31,
+   "e_vs_rubi_f": 1.2076033318827348e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 7.8,
+     "rss_mb": 3931,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 7.8,
+   "rss_mb": 3931,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.2-28",
+   "file": "4.4.1.2 (d csc)^m (a+b cot)^n.m",
+   "line": 28,
+   "rubi_integrand": "Csc[x]^2/(I + Cot[x])",
+   "rubi_antiderivative": "(-I)*x + Log[Sin[x]]",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (2)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.neg (.mul I X)) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 53,
+   "size_G": 22,
+   "numeric_max_rel_residual": 9.860761315262648e-32,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 5.4,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 5.4,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.2-30",
+   "file": "4.4.1.2 (d csc)^m (a+b cot)^n.m",
+   "line": 30,
+   "rubi_integrand": "Csc[x]^4/(I + Cot[x])",
+   "rubi_antiderivative": "I*Cot[x] - Cot[x]^2/2",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (4)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.mul (q (-1/2)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (2))) (.mul I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "size_e": 53,
+   "size_G": 68,
+   "numeric_max_rel_residual": 1.9721522630525295e-31,
+   "e_vs_rubi_f": 1.9721522630525295e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.8,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.8,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.2-32",
+   "file": "4.4.1.2 (d csc)^m (a+b cot)^n.m",
+   "line": 32,
+   "rubi_integrand": "Csc[x]^6/(I + Cot[x])",
+   "rubi_antiderivative": "I*Cot[x] - Cot[x]^2/2 + (1/3)*I*Cot[x]^3 - Cot[x]^4/4",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (6)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.add (.mul (q (-1/2)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (2))) (.mul (q (-1/4)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (4)))) (.mul I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))) (.mul (q (1/3)) (.mul I (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (3)))))",
+   "size_e": 53,
+   "size_G": 140,
+   "numeric_max_rel_residual": 1.8799900218712761e-31,
+   "e_vs_rubi_f": 9.860761315262648e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 6.4,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 6.4,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.2-29",
+   "file": "4.4.1.2 (d csc)^m (a+b cot)^n.m",
+   "line": 29,
+   "rubi_integrand": "Csc[x]^3/(I + Cot[x])",
+   "rubi_antiderivative": "I*ArcTanh[Cos[x]] - Csc[x]",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (3)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.neg (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.mul I (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))))",
+   "size_e": 53,
+   "size_G": 57,
+   "numeric_max_rel_residual": 1.4025355794842266e-31,
+   "e_vs_rubi_f": 1.5680824482943952e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 9.3,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 9.3,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.3-23",
+   "file": "4.4.1.3 (d cos)^m (a+b cot)^n.m",
+   "line": 23,
+   "rubi_integrand": "Cos[x]^4/(I + Cot[x])",
+   "rubi_antiderivative": "-((I*x)/16) + 1/(32*(I - Cot[x])^2) + I/(8*(I - Cot[x])) - I/(24*(I + Cot[x])^3) + 5/(32*(I + Cot[x])^2) + (3*I)/(16*(I + Cot[x]))",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (4)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.add (.add (.add (.mul (q (1/32)) (.zpow (.add I (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))) (-2))) (.mul (q (5/32)) (.zpow (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (-2)))) (.mul I (.inv (.add (.mul (q (-8)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (c ⟨0, 8⟩))))) (.mul (q (3)) (.mul I (.inv (.add (c ⟨0, 16⟩) (.mul (q (16)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))) (.mul (q (-1/16)) (.mul I X))) (.mul (q (-1/24)) (.mul I (.zpow (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (-3)))))",
+   "size_e": 49,
+   "size_G": 199,
+   "numeric_max_rel_residual": 3.486305596842099e-32,
+   "e_vs_rubi_f": 2.465190328815662e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 5.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 5.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.3-25",
+   "file": "4.4.1.3 (d cos)^m (a+b cot)^n.m",
+   "line": 25,
+   "rubi_integrand": "Cos[x]^2/(I + Cot[x])",
+   "rubi_antiderivative": "-((I*x)/8) + I/(8*(I - Cot[x])) + 1/(8*(I + Cot[x])^2) + I/(4*(I + Cot[x]))",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.add (.mul (q (1/8)) (.zpow (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (-2))) (.mul I (.inv (.add (.mul (q (-8)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (c ⟨0, 8⟩))))) (.mul I (.inv (.add (c ⟨0, 4⟩) (.mul (q (4)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))))) (.mul (q (-1/8)) (.mul I X)))",
+   "size_e": 49,
+   "size_G": 120,
+   "numeric_max_rel_residual": 2.7561665763534394e-32,
+   "e_vs_rubi_f": 1.232595164407831e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.0,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.0,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.3-24",
+   "file": "4.4.1.3 (d cos)^m (a+b cot)^n.m",
+   "line": 24,
+   "rubi_integrand": "Cos[x]^3/(I + Cot[x])",
+   "rubi_antiderivative": "(-(1/5))*Cos[x]^5 - (1/3)*I*Sin[x]^3 + (1/5)*I*Sin[x]^5",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (3)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.mul (q (-1/5)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (5))) (.mul (q (-1/3)) (.mul I (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3))))) (.mul (q (1/5)) (.mul I (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (5)))))",
+   "size_e": 49,
+   "size_G": 60,
+   "numeric_max_rel_residual": 3.486305596842099e-32,
+   "e_vs_rubi_f": 2.465190328815662e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 5.5,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 5.5,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.3-26",
+   "file": "4.4.1.3 (d cos)^m (a+b cot)^n.m",
+   "line": 26,
+   "rubi_integrand": "Cos[x]^1/(I + Cot[x])",
+   "rubi_antiderivative": "(-(1/3))*Cos[x]^3 - (1/3)*I*Sin[x]^3",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.mul (q (-1/3)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (3))) (.mul (q (-1/3)) (.mul I (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3)))))",
+   "size_e": 48,
+   "size_G": 38,
+   "numeric_max_rel_residual": 4.930380657631324e-32,
+   "e_vs_rubi_f": 4.930380657631324e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.2-31",
+   "file": "4.4.1.2 (d csc)^m (a+b cot)^n.m",
+   "line": 31,
+   "rubi_integrand": "Csc[x]^5/(I + Cot[x])",
+   "rubi_antiderivative": "(1/2)*I*ArcTanh[Cos[x]] + (1/2)*I*Cot[x]*Csc[x] - Csc[x]^3/3",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (5)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.mul (q (-1/3)) (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (3))) (.mul (q (1/2)) (.mul I (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))))) (.mul (q (1/2)) (.mul (.mul I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "size_e": 53,
+   "size_G": 115,
+   "numeric_max_rel_residual": 1.0485811741928504e-31,
+   "e_vs_rubi_f": 9.860761315262648e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 17.9,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 17.9,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.3-27",
+   "file": "4.4.1.3 (d cos)^m (a+b cot)^n.m",
+   "line": 27,
+   "rubi_integrand": "Sec[x]^1/(I + Cot[x])",
+   "rubi_antiderivative": "(-I)*ArcTanh[Sin[x]] - Cos[x] + I*Sin[x]",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul I (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.neg (.mul I (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))))",
+   "size_e": 49,
+   "size_G": 79,
+   "numeric_max_rel_residual": 1.100682361042722e-31,
+   "e_vs_rubi_f": 1.1024666305413758e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 9.7,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 9.7,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.3-30",
+   "file": "4.4.1.3 (d cos)^m (a+b cot)^n.m",
+   "line": 30,
+   "rubi_integrand": "Sec[x]^4/(I + Cot[x])",
+   "rubi_antiderivative": "Tan[x]^2/2 - (1/3)*I*Tan[x]^3",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (4)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.mul (q (1/2)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (2))) (.mul (q (-1/3)) (.mul I (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (3)))))",
+   "size_e": 50,
+   "size_G": 71,
+   "numeric_max_rel_residual": 3.2519069227417683e-31,
+   "e_vs_rubi_f": 9.838741321701874e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.5,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.5,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.3.1.3-31",
+   "file": "4.3.1.3 (d sin)^m (a+b tan)^n.m",
+   "line": 31,
+   "rubi_integrand": "Csc[x]^5/(I + Tan[x])",
+   "rubi_antiderivative": "(-(1/8))*I*ArcTanh[Cos[x]] - (1/8)*I*Cot[x]*Csc[x] - Csc[x]^3/3 + (1/4)*I*Cot[x]*Csc[x]^3",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (5)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.add (.add (.mul (q (-1/3)) (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (3))) (.mul (q (-1/8)) (.mul I (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))))) (.mul (q (-1/8)) (.mul (.mul I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))) (.mul (q (1/4)) (.mul (.mul I (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (3))) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "size_e": 53,
+   "size_G": 170,
+   "numeric_max_rel_residual": 1.5482449722461573e-31,
+   "e_vs_rubi_f": 1.4217924805779726e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 29.7,
+     "rss_mb": 4051,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 29.7,
+   "rss_mb": 4051,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.3-29",
+   "file": "4.4.1.3 (d cos)^m (a+b cot)^n.m",
+   "line": 29,
+   "rubi_integrand": "Sec[x]^3/(I + Cot[x])",
+   "rubi_antiderivative": "(1/2)*I*ArcTanh[Sin[x]] + Sec[x] - (1/2)*I*Sec[x]*Tan[x]",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (3)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.mul (q (1/2)) (.mul I (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))) (.mul (q (-1/2)) (.mul (.mul I (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))",
+   "size_e": 50,
+   "size_G": 112,
+   "numeric_max_rel_residual": 3.5832964911958136e-31,
+   "e_vs_rubi_f": 1.2562760725879756e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 15.8,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 15.8,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.3-32",
+   "file": "4.4.1.3 (d cos)^m (a+b cot)^n.m",
+   "line": 32,
+   "rubi_integrand": "Sec[x]^6/(I + Cot[x])",
+   "rubi_antiderivative": "Tan[x]^2/2 - (1/3)*I*Tan[x]^3 + Tan[x]^4/4 - (1/5)*I*Tan[x]^5",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (6)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.add (.mul (q (1/2)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (2))) (.mul (q (1/4)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (4)))) (.mul (q (-1/3)) (.mul I (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (3))))) (.mul (q (-1/5)) (.mul I (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (5)))))",
+   "size_e": 50,
+   "size_G": 143,
+   "numeric_max_rel_residual": 5.293328519827017e-31,
+   "e_vs_rubi_f": 1.1887035468901621e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 8.3,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 8.3,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-298",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 298,
+   "rubi_integrand": "1/(Sec[x] + Tan[x])",
+   "rubi_antiderivative": "Log[1 + Sin[x]]",
+   "e_lean": "(.inv (.add (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "G_lean": "(.log (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 47,
+   "size_G": 19,
+   "numeric_max_rel_residual": 4.96874995738118e-32,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 5.0,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 5.0,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-300",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 300,
+   "rubi_integrand": "Cos[x]/(Sec[x] + Tan[x])",
+   "rubi_antiderivative": "x + Cos[x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))",
+   "size_e": 61,
+   "size_G": 15,
+   "numeric_max_rel_residual": 4.930380657631324e-32,
+   "e_vs_rubi_f": 3.0814879110195774e-33,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.7,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.7,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-299",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 299,
+   "rubi_integrand": "Sin[x]/(Sec[x] + Tan[x])",
+   "rubi_antiderivative": "-Log[1 + Sin[x]] + Sin[x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.neg (.log (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "size_e": 64,
+   "size_G": 37,
+   "numeric_max_rel_residual": 4.930982474009229e-32,
+   "e_vs_rubi_f": 3.0814879110195774e-33,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 6.4,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 6.4,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-301",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 301,
+   "rubi_integrand": "Tan[x]/(Sec[x] + Tan[x])",
+   "rubi_antiderivative": "x + Cos[x]/(1 + Sin[x])",
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.inv (.add (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add X (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "size_e": 79,
+   "size_G": 35,
+   "numeric_max_rel_residual": 4.96874995738118e-32,
+   "e_vs_rubi_f": 9.868281611436097e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-303",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 303,
+   "rubi_integrand": "Sec[x]/(Sec[x] + Tan[x])",
+   "rubi_antiderivative": "-(Cos[x]/(1 + Sin[x]))",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "size_e": 62,
+   "size_G": 34,
+   "numeric_max_rel_residual": 9.87158872678861e-32,
+   "e_vs_rubi_f": 2.0029671421627253e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.9,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.9,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.2-33",
+   "file": "4.4.1.2 (d csc)^m (a+b cot)^n.m",
+   "line": 33,
+   "rubi_integrand": "Csc[x]^7/(I + Cot[x])",
+   "rubi_antiderivative": "(3/8)*I*ArcTanh[Cos[x]] + (3/8)*I*Cot[x]*Csc[x] + (1/4)*I*Cot[x]*Csc[x]^3 - Csc[x]^5/5",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (7)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.add (.mul (q (-1/5)) (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (5))) (.mul (q (3/8)) (.mul I (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))))) (.mul (q (1/4)) (.mul (.mul I (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (3))) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))) (.mul (q (3/8)) (.mul (.mul I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "size_e": 53,
+   "size_G": 170,
+   "numeric_max_rel_residual": 2.2049332610827516e-31,
+   "e_vs_rubi_f": 1.3945222387368396e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 40.8,
+     "rss_mb": 4090,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 40.8,
+   "rss_mb": 4090,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-302",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 302,
+   "rubi_integrand": "Cot[x]/(Sec[x] + Tan[x])",
+   "rubi_antiderivative": "-x - ArcTanh[Cos[x]]",
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.add (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.neg X) (.neg (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))))",
+   "size_e": 79,
+   "size_G": 40,
+   "numeric_max_rel_residual": 1.0164240112958106e-31,
+   "e_vs_rubi_f": 9.860761315262648e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 8.0,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 8.0,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-307",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 307,
+   "rubi_integrand": "1/(Sec[x] - Tan[x])",
+   "rubi_antiderivative": "-Log[1 - Sin[x]]",
+   "e_lean": "(.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "G_lean": "(.neg (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "size_e": 48,
+   "size_G": 21,
+   "numeric_max_rel_residual": 3.3286476168453406e-31,
+   "e_vs_rubi_f": 1.1159660358547793e-30,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 5.5,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 5.5,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.3-31",
+   "file": "4.4.1.3 (d cos)^m (a+b cot)^n.m",
+   "line": 31,
+   "rubi_integrand": "Sec[x]^5/(I + Cot[x])",
+   "rubi_antiderivative": "(1/8)*I*ArcTanh[Sin[x]] + Sec[x]^3/3 + (1/8)*I*Sec[x]*Tan[x] - (1/4)*I*Sec[x]^3*Tan[x]",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (5)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.add (.mul (q (1/3)) (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (3))) (.mul (q (1/8)) (.mul I (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))))))) (.mul (q (-1/4)) (.mul (.mul I (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (3))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))) (.mul (q (1/8)) (.mul (.mul I (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "size_e": 50,
+   "size_G": 167,
+   "numeric_max_rel_residual": 4.555524678630936e-31,
+   "e_vs_rubi_f": 5.832751663092136e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 29.8,
+     "rss_mb": 4091,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 29.8,
+   "rss_mb": 4091,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-309",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 309,
+   "rubi_integrand": "Cos[x]/(Sec[x] - Tan[x])",
+   "rubi_antiderivative": "x - Cos[x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "G_lean": "(.add X (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))",
+   "size_e": 62,
+   "size_G": 16,
+   "numeric_max_rel_residual": 1.989403291138091e-31,
+   "e_vs_rubi_f": 1.1164936315999758e-30,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.6,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.6,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-308",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 308,
+   "rubi_integrand": "Sin[x]/(Sec[x] - Tan[x])",
+   "rubi_antiderivative": "-Log[1 - Sin[x]] - Sin[x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "G_lean": "(.add (.neg (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 65,
+   "size_G": 39,
+   "numeric_max_rel_residual": 2.4384393645901086e-31,
+   "e_vs_rubi_f": 1.1009389110829246e-30,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 6.4,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 6.4,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-310",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 310,
+   "rubi_integrand": "Tan[x]/(Sec[x] - Tan[x])",
+   "rubi_antiderivative": "-x + Cos[x]/(1 - Sin[x])",
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "G_lean": "(.add (.neg X) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "size_e": 80,
+   "size_G": 37,
+   "numeric_max_rel_residual": 2.025220046345228e-31,
+   "e_vs_rubi_f": 1.1456374625325158e-30,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.8,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.8,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-312",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 312,
+   "rubi_integrand": "Sec[x]/(Sec[x] - Tan[x])",
+   "rubi_antiderivative": "Cos[x]/(1 - Sin[x])",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "G_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "size_e": 63,
+   "size_G": 34,
+   "numeric_max_rel_residual": 1.9935620155897795e-31,
+   "e_vs_rubi_f": 1.1277289759515639e-30,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.8,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.8,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-331",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 331,
+   "rubi_integrand": "Sin[x]/(Csc[x] + Cot[x])",
+   "rubi_antiderivative": "x - Sin[x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add X (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 67,
+   "size_G": 19,
+   "numeric_max_rel_residual": 4.930380657631324e-32,
+   "e_vs_rubi_f": 2.465190328815662e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-311",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 311,
+   "rubi_integrand": "Cot[x]/(Sec[x] - Tan[x])",
+   "rubi_antiderivative": "x - ArcTanh[Cos[x]]",
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "G_lean": "(.add X (.neg (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))))",
+   "size_e": 80,
+   "size_G": 39,
+   "numeric_max_rel_residual": 2.069765651468202e-31,
+   "e_vs_rubi_f": 1.1334923084230103e-30,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 7.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 7.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-332",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 332,
+   "rubi_integrand": "Cos[x]/(Csc[x] + Cot[x])",
+   "rubi_antiderivative": "-Cos[x] + Log[1 + Cos[x]]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.log (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "size_e": 64,
+   "size_G": 31,
+   "numeric_max_rel_residual": 2.465190328815662e-32,
+   "e_vs_rubi_f": 2.465190328815662e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 5.7,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 5.7,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-334",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 334,
+   "rubi_integrand": "Cot[x]/(Csc[x] + Cot[x])",
+   "rubi_antiderivative": "x - Sin[x]/(1 + Cos[x])",
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.add (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add X (.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "size_e": 82,
+   "size_G": 36,
+   "numeric_max_rel_residual": 1.929725242657928e-31,
+   "e_vs_rubi_f": 2.465190328815662e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.0,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.0,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-333",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 333,
+   "rubi_integrand": "Tan[x]/(Csc[x] + Cot[x])",
+   "rubi_antiderivative": "-x+ArcTanh[Sin[x]]",
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.inv (.add (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add (.neg X) (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))",
+   "size_e": 82,
+   "size_G": 45,
+   "numeric_max_rel_residual": 8.77367769187925e-32,
+   "e_vs_rubi_f": 1.3312040483826748e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 8.4,
+     "rss_mb": 4091,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 8.4,
+   "rss_mb": 4091,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-336",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 336,
+   "rubi_integrand": "Csc[x]/(Csc[x] + Cot[x])",
+   "rubi_antiderivative": "Sin[x]/(1 + Cos[x])",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "size_e": 68,
+   "size_G": 33,
+   "numeric_max_rel_residual": 1.232595164407831e-32,
+   "e_vs_rubi_f": 9.860761315262648e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.0,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.0,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-339",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 339,
+   "rubi_integrand": "Sin[x]/(Csc[x] - Cot[x])",
+   "rubi_antiderivative": "x + Sin[x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add X (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "size_e": 68,
+   "size_G": 18,
+   "numeric_max_rel_residual": 1.1229788263571226e-31,
+   "e_vs_rubi_f": 6.964419033825325e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.8,
+     "rss_mb": 4090,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.8,
+   "rss_mb": 4090,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-340",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 340,
+   "rubi_integrand": "Cos[x]/(Csc[x] - Cot[x])",
+   "rubi_antiderivative": "Cos[x] + Log[1 - Cos[x]]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "size_e": 65,
+   "size_G": 31,
+   "numeric_max_rel_residual": 1.8982648511933464e-31,
+   "e_vs_rubi_f": 2.0116923205070405e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 5.8,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 5.8,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-341",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 341,
+   "rubi_integrand": "Tan[x]/(Csc[x] - Cot[x])",
+   "rubi_antiderivative": "x + ArcTanh[Sin[x]]",
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add X (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))",
+   "size_e": 83,
+   "size_G": 44,
+   "numeric_max_rel_residual": 9.860761315262648e-32,
+   "e_vs_rubi_f": 9.860761315262648e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 8.0,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 8.0,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-342",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 342,
+   "rubi_integrand": "Cot[x]/(Csc[x] - Cot[x])",
+   "rubi_antiderivative": "-x - Sin[x]/(1 - Cos[x])",
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add (.neg X) (.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))",
+   "size_e": 83,
+   "size_G": 38,
+   "numeric_max_rel_residual": 1.228032968516921e-31,
+   "e_vs_rubi_f": 6.972611193684198e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.9,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.9,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-304",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 304,
+   "rubi_integrand": "Csc[x]/(Sec[x] + Tan[x])",
+   "rubi_antiderivative": "Log[Sin[x]] - Log[1 + Sin[x]]",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "G_lean": "(.add (.neg (.log (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 65,
+   "size_G": 38,
+   "numeric_max_rel_residual": 9.860761315262648e-32,
+   "e_vs_rubi_f": 4.930380657631324e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 236.1,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 236.1,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-344",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 344,
+   "rubi_integrand": "Csc[x]/(Csc[x] - Cot[x])",
+   "rubi_antiderivative": "-(Sin[x]/(1 - Cos[x]))",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "size_e": 69,
+   "size_G": 35,
+   "numeric_max_rel_residual": 1.8945439755093092e-31,
+   "e_vs_rubi_f": 4.736359938773273e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.9,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.9,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.1.3-28",
+   "file": "4.4.1.3 (d cos)^m (a+b cot)^n.m",
+   "line": 28,
+   "rubi_integrand": "Sec[x]^2/(I + Cot[x])",
+   "rubi_antiderivative": "I*x - Log[Sin[x]] + Log[Tan[x]] - I*Tan[x]",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (2)) (.inv (.add I (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))",
+   "G_lean": "(.add (.add (.add (.neg (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.mul I X)) (.neg (.mul I (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))) (.log (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "size_e": 50,
+   "size_G": 90,
+   "numeric_max_rel_residual": 2.194348853156747e-31,
+   "e_vs_rubi_f": 5.485872132891867e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 278.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 278.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.3-371",
+   "file": "4.7.3 (c+d x)^m trig^n trig^p.m",
+   "line": 371,
+   "rubi_integrand": "x^1*Cos[x]^2*Cot[x]^2",
+   "rubi_antiderivative": "(-3*x^2)/4 - Cos[x]^2/4 - x*Cot[x] + Log[Sin[x]] - (x*Cos[x]*Sin[x])/2",
+   "e_lean": "(.mul (.mul X (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2))) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (2)))",
+   "G_lean": "(.add (.add (.add (.add (.mul (q (-3/4)) (.zpow X (2))) (.mul (q (-1/4)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)))) (.neg (.mul X (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))) (.mul (q (-1/2)) (.mul (.mul X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 49,
+   "size_G": 109,
+   "numeric_max_rel_residual": 9.860761315262648e-32,
+   "e_vs_rubi_f": 4.930380657631324e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 11.1,
+     "rss_mb": 4091,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 11.1,
+   "rss_mb": 4091,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-313",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 313,
+   "rubi_integrand": "Csc[x]/(Sec[x] - Tan[x])",
+   "rubi_antiderivative": "-Log[1 - Sin[x]] + Log[Sin[x]]",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "G_lean": "(.add (.neg (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 66,
+   "size_G": 39,
+   "numeric_max_rel_residual": 2.93069313974014e-31,
+   "e_vs_rubi_f": 1.1198162763510397e-30,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 238.5,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 238.5,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.3-692",
+   "file": "4.7.3 (c+d x)^m trig^n trig^p.m",
+   "line": 692,
+   "rubi_integrand": "x*Csc[x]*Sin[3*x]",
+   "rubi_antiderivative": "x^2/2 + (3*Cos[x]^2)/4 + 2*x*Cos[x]*Sin[x] - Sin[x]^2/4",
+   "e_lean": "(.mul (.mul X (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.add (.add (.mul (q (1/2)) (.zpow X (2))) (.mul (q (-1/4)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2)))) (.mul (q (3/4)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)))) (.mul (q (2)) (.mul (.mul X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 40,
+   "size_G": 76,
+   "numeric_max_rel_residual": 9.955113811791427e-31,
+   "e_vs_rubi_f": 1.987499982952472e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.6,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.6,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-335",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 335,
+   "rubi_integrand": "Sec[x]/(Csc[x] + Cot[x])",
+   "rubi_antiderivative": "-Log[Cos[x]] + Log[1 + Cos[x]]",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add (.neg (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.log (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "size_e": 65,
+   "size_G": 32,
+   "numeric_max_rel_residual": 8.636528467670673e-32,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 235.3,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 235.3,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.3-748",
+   "file": "4.7.3 (c+d x)^m trig^n trig^p.m",
+   "line": 748,
+   "rubi_integrand": "x*Cos[2*x]*Sec[x]^2",
+   "rubi_antiderivative": "x^2 - Log[Cos[x]] - x*Tan[x]",
+   "e_lean": "(.mul (.mul X (.zpow (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (2))) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2)))))",
+   "G_lean": "(.add (.add (.zpow X (2)) (.neg (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.neg (.mul X (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))",
+   "size_e": 35,
+   "size_G": 53,
+   "numeric_max_rel_residual": 3.0381570568849236e-31,
+   "e_vs_rubi_f": 1.4211613288494544e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 10.1,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 10.1,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.5-209",
+   "file": "4.7.5 x^m trig(a+b log(c x^n))^p.m",
+   "line": 209,
+   "rubi_integrand": "Cos[Log[6 + 3*x]]",
+   "rubi_antiderivative": "(1/2)*(2 + x)*Cos[Log[3*(2 + x)]] + (1/2)*(2 + x)*Sin[Log[3*(2 + x)]]",
+   "e_lean": "(.mul (.add (.exp (.mul I (.log (.add (q (6)) (.mul (q (3)) X))))) (.exp (.neg (.mul I (.log (.add (q (6)) (.mul (q (3)) X))))))) (.inv (q (2))))",
+   "G_lean": "(.add (.mul (q (1/2)) (.mul (.add (q (2)) X) (.mul (.add (.exp (.mul I (.log (.add (q (6)) (.mul (q (3)) X))))) (.exp (.neg (.mul I (.log (.add (q (6)) (.mul (q (3)) X))))))) (.inv (q (2)))))) (.mul (q (1/2)) (.mul (.add (q (2)) X) (.mul (.add (.exp (.mul I (.log (.add (q (6)) (.mul (q (3)) X))))) (.neg (.exp (.neg (.mul I (.log (.add (q (6)) (.mul (q (3)) X)))))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 23,
+   "size_G": 62,
+   "numeric_max_rel_residual": 1.0077749340539392e-31,
+   "e_vs_rubi_f": 1.0531297701160785e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 15.8,
+     "rss_mb": 4092,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 15.8,
+   "rss_mb": 4092,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-118",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 118,
+   "rubi_integrand": "E^x*x*Sin[x]",
+   "rubi_antiderivative": "(1/2)*E^x*Cos[x] - (1/2)*E^x*x*Cos[x] + (1/2)*E^x*x*Sin[x]",
+   "e_lean": "(.mul (.mul X (.exp X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.add (.mul (q (1/2)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.exp X))) (.mul (q (1/2)) (.mul (.mul X (.exp X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (-1/2)) (.mul (.mul X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.exp X))))",
+   "size_e": 21,
+   "size_G": 63,
+   "numeric_max_rel_residual": 1.0637157104029236e-31,
+   "e_vs_rubi_f": 4.1512322492676726e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 14.2,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 14.2,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-27",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 27,
+   "rubi_integrand": "E^x*Sin[x]^4",
+   "rubi_antiderivative": "(24*E^x)/85 - (24/85)*E^x*Cos[x]*Sin[x] + (12/85)*E^x*Sin[x]^2 - (4/17)*E^x*Cos[x]*Sin[x]^3 + (1/17)*E^x*Sin[x]^4",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (4)) (.exp X))",
+   "G_lean": "(.add (.add (.add (.add (.mul (q (24/85)) (.exp X)) (.mul (q (1/17)) (.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (4)) (.exp X)))) (.mul (q (12/85)) (.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2)) (.exp X)))) (.mul (q (-24/85)) (.mul (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.exp X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (-4/17)) (.mul (.mul (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.exp X))))",
+   "size_e": 20,
+   "size_G": 123,
+   "numeric_max_rel_residual": 1.6190955479352398e-31,
+   "e_vs_rubi_f": 5.724367206669784e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 27.6,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 27.6,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.2-343",
+   "file": "4.7.2 trig^m (a trig+b trig)^n.m",
+   "line": 343,
+   "rubi_integrand": "Sec[x]/(Csc[x] - Cot[x])",
+   "rubi_antiderivative": "Log[1 - Cos[x]] - Log[Cos[x]]",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "G_lean": "(.add (.neg (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))",
+   "size_e": 66,
+   "size_G": 33,
+   "numeric_max_rel_residual": 1.75628981395174e-31,
+   "e_vs_rubi_f": 7.004860151502058e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 233.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 233.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-119",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 119,
+   "rubi_integrand": "E^x*x^2*Sin[x]",
+   "rubi_antiderivative": "(-(1/2))*E^x*Cos[x] + E^x*x*Cos[x] - (1/2)*E^x*x^2*Cos[x] - (1/2)*E^x*Sin[x] + (1/2)*E^x*x^2*Sin[x]",
+   "e_lean": "(.mul (.mul (.zpow X (2)) (.exp X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.add (.add (.add (.mul (q (-1/2)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.exp X))) (.mul (q (-1/2)) (.mul (.exp X) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (.mul X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.exp X))) (.mul (q (1/2)) (.mul (.mul (.zpow X (2)) (.exp X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (-1/2)) (.mul (.mul (.zpow X (2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.exp X))))",
+   "size_e": 22,
+   "size_G": 106,
+   "numeric_max_rel_residual": 9.860761315262648e-32,
+   "e_vs_rubi_f": 6.312246870077968e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 17.3,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 17.3,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-121",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 121,
+   "rubi_integrand": "E^x*x*Cos[x]",
+   "rubi_antiderivative": "(1/2)*E^x*x*Cos[x] - (1/2)*E^x*Sin[x] + (1/2)*E^x*x*Sin[x]",
+   "e_lean": "(.mul (.mul X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.exp X))",
+   "G_lean": "(.add (.add (.mul (q (-1/2)) (.mul (.exp X) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.mul (q (1/2)) (.mul (.mul X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.exp X)))) (.mul (q (1/2)) (.mul (.mul X (.exp X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 18,
+   "size_G": 66,
+   "numeric_max_rel_residual": 1.2580911116347126e-31,
+   "e_vs_rubi_f": 1.22052765645192e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 9.1,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 9.1,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-46",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 46,
+   "rubi_integrand": "E^x*Cos[x]^4",
+   "rubi_antiderivative": "(24*E^x)/85 + (12/85)*E^x*Cos[x]^2 + (1/17)*E^x*Cos[x]^4 + (24/85)*E^x*Cos[x]*Sin[x] + (4/17)*E^x*Cos[x]^3*Sin[x]",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (4)) (.exp X))",
+   "G_lean": "(.add (.add (.add (.add (.mul (q (24/85)) (.exp X)) (.mul (q (1/17)) (.mul (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (4)) (.exp X)))) (.mul (q (12/85)) (.mul (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)) (.exp X)))) (.mul (q (4/17)) (.mul (.mul (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (3)) (.exp X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (24/85)) (.mul (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.exp X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 17,
+   "size_G": 117,
+   "numeric_max_rel_residual": 1.1024666305413758e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 27.8,
+     "rss_mb": 4090,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 27.8,
+   "rss_mb": 4090,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-125",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 125,
+   "rubi_integrand": "E^(3*x)*(-5*Cos[4*x] + 2*Sin[4*x])",
+   "rubi_antiderivative": "(-(23/25))*E^(3*x)*Cos[4*x] - (14/25)*E^(3*x)*Sin[4*x]",
+   "e_lean": "(.mul (.add (.mul (q (-5)) (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.exp (.neg (.mul I (.mul (q (4)) X))))) (.inv (q (2))))) (.mul (q (2)) (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.neg (.exp (.neg (.mul I (.mul (q (4)) X)))))) (.inv (.mul (q (2)) I))))) (.exp (.mul (q (3)) X)))",
+   "G_lean": "(.add (.mul (q (-23/25)) (.mul (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.exp (.neg (.mul I (.mul (q (4)) X))))) (.inv (q (2)))) (.exp (.mul (q (3)) X)))) (.mul (q (-14/25)) (.mul (.exp (.mul (q (3)) X)) (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.neg (.exp (.neg (.mul I (.mul (q (4)) X)))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 47,
+   "size_G": 52,
+   "numeric_max_rel_residual": 2.7383824236169324e-31,
+   "e_vs_rubi_f": 2.7383824236169324e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 6.3,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 6.3,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-145",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 145,
+   "rubi_integrand": "E^(2*x^2)*x*Cos[2*x^2]",
+   "rubi_antiderivative": "(1/8)*E^(2*x^2)*Cos[2*x^2] + (1/8)*E^(2*x^2)*Sin[2*x^2]",
+   "e_lean": "(.mul (.mul X (.mul (.add (.exp (.mul I (.mul (q (2)) (.zpow X (2))))) (.exp (.neg (.mul I (.mul (q (2)) (.zpow X (2))))))) (.inv (q (2))))) (.exp (.mul (q (2)) (.zpow X (2)))))",
+   "G_lean": "(.add (.mul (q (1/8)) (.mul (.mul (.add (.exp (.mul I (.mul (q (2)) (.zpow X (2))))) (.exp (.neg (.mul I (.mul (q (2)) (.zpow X (2))))))) (.inv (q (2)))) (.exp (.mul (q (2)) (.zpow X (2)))))) (.mul (q (1/8)) (.mul (.exp (.mul (q (2)) (.zpow X (2)))) (.mul (.add (.exp (.mul I (.mul (q (2)) (.zpow X (2))))) (.neg (.exp (.neg (.mul I (.mul (q (2)) (.zpow X (2)))))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 27,
+   "size_G": 58,
+   "numeric_max_rel_residual": 9.383973124751236e-31,
+   "e_vs_rubi_f": 1.7425600628450467e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 7.8,
+     "rss_mb": 4085,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 7.8,
+   "rss_mb": 4085,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-122",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 122,
+   "rubi_integrand": "E^x*x^2*Cos[x]",
+   "rubi_antiderivative": "(-(1/2))*E^x*Cos[x] + (1/2)*E^x*x^2*Cos[x] + (1/2)*E^x*Sin[x] - E^x*x*Sin[x] + (1/2)*E^x*x^2*Sin[x]",
+   "e_lean": "(.mul (.mul (.zpow X (2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.exp X))",
+   "G_lean": "(.add (.add (.add (.add (.mul (q (1/2)) (.mul (.exp X) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.mul (q (-1/2)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.exp X)))) (.mul (q (1/2)) (.mul (.mul (.zpow X (2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.exp X)))) (.mul (q (1/2)) (.mul (.mul (.zpow X (2)) (.exp X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.neg (.mul (.mul X (.exp X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 19,
+   "size_G": 110,
+   "numeric_max_rel_residual": 1.7395768229486002e-31,
+   "e_vs_rubi_f": 1.859521259153006e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 12.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 12.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-152",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 152,
+   "rubi_integrand": "E^x*Sin[E^x]",
+   "rubi_antiderivative": "-Cos[E^x]",
+   "e_lean": "(.mul (.exp X) (.mul (.add (.exp (.mul I (.exp X))) (.neg (.exp (.neg (.mul I (.exp X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.neg (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2)))))",
+   "size_e": 21,
+   "size_G": 16,
+   "numeric_max_rel_residual": 2.0841745902403394e-31,
+   "e_vs_rubi_f": 1.0657817512424785e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 13.8,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 13.8,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-155",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 155,
+   "rubi_integrand": "E^x*Cos[E^x]",
+   "rubi_antiderivative": "Sin[E^x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2)))) (.exp X))",
+   "G_lean": "(.mul (.add (.exp (.mul I (.exp X))) (.neg (.exp (.neg (.mul I (.exp X)))))) (.inv (.mul (q (2)) I)))",
+   "size_e": 18,
+   "size_G": 18,
+   "numeric_max_rel_residual": 1.1309207126771044e-30,
+   "e_vs_rubi_f": 1.8230004541840648e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 13.3,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 13.3,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-156",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 156,
+   "rubi_integrand": "E^(2*x)*Cos[E^(2*x)]",
+   "rubi_antiderivative": "Sin[E^(2*x)]/2",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.exp (.mul (q (2)) X)))) (.exp (.neg (.mul I (.exp (.mul (q (2)) X)))))) (.inv (q (2)))) (.exp (.mul (q (2)) X)))",
+   "G_lean": "(.mul (q (1/2)) (.mul (.add (.exp (.mul I (.exp (.mul (q (2)) X)))) (.neg (.exp (.neg (.mul I (.exp (.mul (q (2)) X))))))) (.inv (.mul (q (2)) I))))",
+   "size_e": 24,
+   "size_G": 24,
+   "numeric_max_rel_residual": 6.429931573943009e-30,
+   "e_vs_rubi_f": 1.5851697460189953e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 13.8,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 13.8,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-127",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 127,
+   "rubi_integrand": "Sin[x]/E^x + E^x*Sin[x]",
+   "rubi_antiderivative": "((-(1/2))*Cos[x])/E^x - (1/2)*E^x*Cos[x] - ((1/2)*Sin[x])/E^x + (1/2)*E^x*Sin[x]",
+   "e_lean": "(.add (.mul (.exp X) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.mul (.exp (.neg X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "G_lean": "(.add (.add (.add (.mul (q (1/2)) (.mul (.exp X) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.mul (q (-1/2)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.exp X)))) (.mul (q (-1/2)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.exp (.neg X))))) (.mul (q (-1/2)) (.mul (.exp (.neg X)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 40,
+   "size_G": 83,
+   "numeric_max_rel_residual": 1.2088333239482872e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 26.5,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 26.5,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-157",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 157,
+   "rubi_integrand": "Cos[E^(-2*x)]/E^(2*x)",
+   "rubi_antiderivative": "-Sin[E^(-2*x)]/2",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.exp (.mul (q (-2)) X)))) (.exp (.neg (.mul I (.exp (.mul (q (-2)) X)))))) (.inv (q (2)))) (.exp (.mul (q (-2)) X)))",
+   "G_lean": "(.mul (q (-1/2)) (.mul (.add (.exp (.mul I (.exp (.mul (q (-2)) X)))) (.neg (.exp (.neg (.mul I (.exp (.mul (q (-2)) X))))))) (.inv (.mul (q (2)) I))))",
+   "size_e": 24,
+   "size_G": 24,
+   "numeric_max_rel_residual": 0.0,
+   "e_vs_rubi_f": 6.162975822039155e-33,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 14.0,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 14.0,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-158",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 158,
+   "rubi_integrand": "E^(2*x)*Cos[E^x]",
+   "rubi_antiderivative": "Cos[E^x] + E^x*Sin[E^x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2)))) (.exp (.mul (q (2)) X)))",
+   "G_lean": "(.add (.mul (.exp X) (.mul (.add (.exp (.mul I (.exp X))) (.neg (.exp (.neg (.mul I (.exp X)))))) (.inv (.mul (q (2)) I)))) (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2)))))",
+   "size_e": 20,
+   "size_G": 37,
+   "numeric_max_rel_residual": 1.1079080888940401e-30,
+   "e_vs_rubi_f": 1.4766155577791582e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 20.0,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 20.0,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-164",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 164,
+   "rubi_integrand": "E^x*Sec[E^x]*Tan[E^x]",
+   "rubi_antiderivative": "Sec[E^x]",
+   "e_lean": "(.mul (.mul (.exp X) (.inv (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2)))))) (.mul (.mul (.add (.exp (.mul I (.exp X))) (.neg (.exp (.neg (.mul I (.exp X)))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2)))))))",
+   "G_lean": "(.inv (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2)))))",
+   "size_e": 55,
+   "size_G": 16,
+   "numeric_max_rel_residual": 1.783599127367128e-30,
+   "e_vs_rubi_f": 2.9805071917928364e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 18.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 18.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-55",
+   "file": "4.7.7 Trig functions.m",
+   "line": 55,
+   "rubi_integrand": "(x + Sin[x])^2",
+   "rubi_antiderivative": "x/2 + x^3/3 - 2*x*Cos[x] + 2*Sin[x] - (1/2)*Cos[x]*Sin[x]",
+   "e_lean": "(.zpow (.add X (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (2))",
+   "G_lean": "(.add (.add (.add (.add (.mul (q (1/2)) X) (.mul (q (2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (.mul (q (1/3)) (.zpow X (3)))) (.mul (q (-2)) (.mul X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.mul (q (-1/2)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 19,
+   "size_G": 78,
+   "numeric_max_rel_residual": 2.152383069843809e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.0,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.0,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-56",
+   "file": "4.7.7 Trig functions.m",
+   "line": 56,
+   "rubi_integrand": "(x + Sin[x])^3",
+   "rubi_antiderivative": "(3*x^2)/4 + x^4/4 + 5*Cos[x] - 3*x^2*Cos[x] + Cos[x]^3/3 + 6*x*Sin[x] - (3/2)*x*Cos[x]*Sin[x] + (3*Sin[x]^2)/4",
+   "e_lean": "(.zpow (.add X (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (3))",
+   "G_lean": "(.add (.add (.add (.add (.add (.add (.add (.mul (q (5)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (q (1/3)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (3)))) (.mul (q (1/4)) (.zpow X (4)))) (.mul (q (3/4)) (.zpow X (2)))) (.mul (q (3/4)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2)))) (.mul (q (-3)) (.mul (.zpow X (2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.mul (q (6)) (.mul X (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (-3/2)) (.mul (.mul X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 19,
+   "size_G": 137,
+   "numeric_max_rel_residual": 3.23995187977491e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.3,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.3,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-166",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 166,
+   "rubi_integrand": "E^x*Csc[E^x]^2",
+   "rubi_antiderivative": "-Cot[E^x]",
+   "e_lean": "(.mul (.zpow (.inv (.mul (.add (.exp (.mul I (.exp X))) (.neg (.exp (.neg (.mul I (.exp X)))))) (.inv (.mul (q (2)) I)))) (2)) (.exp X))",
+   "G_lean": "(.neg (.mul (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I (.exp X))) (.neg (.exp (.neg (.mul I (.exp X)))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 23,
+   "size_G": 36,
+   "numeric_max_rel_residual": 5.357097879869763e-31,
+   "e_vs_rubi_f": 4.2355702684611404e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 20.0,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 20.0,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-96",
+   "file": "4.7.7 Trig functions.m",
+   "line": 96,
+   "rubi_integrand": "(x + Cos[x])^2",
+   "rubi_antiderivative": "x/2 + x^3/3 + 2*Cos[x] + 2*x*Sin[x] + (1/2)*Cos[x]*Sin[x]",
+   "e_lean": "(.zpow (.add X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (2))",
+   "G_lean": "(.add (.add (.add (.add (.mul (q (1/2)) X) (.mul (q (2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (.mul (q (1/3)) (.zpow X (3)))) (.mul (q (1/2)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (2)) (.mul X (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 16,
+   "size_G": 78,
+   "numeric_max_rel_residual": 1.5513188633123326e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.1,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.1,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-97",
+   "file": "4.7.7 Trig functions.m",
+   "line": 97,
+   "rubi_integrand": "(x + Cos[x])^3",
+   "rubi_antiderivative": "(3*x^2)/4 + x^4/4 + 6*x*Cos[x] + (3*Cos[x]^2)/4 - 5*Sin[x] + 3*x^2*Sin[x] + (3/2)*x*Cos[x]*Sin[x] - Sin[x]^3/3",
+   "e_lean": "(.zpow (.add X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (3))",
+   "G_lean": "(.add (.add (.add (.add (.add (.add (.add (.mul (q (-5)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.mul (q (-1/3)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (3)))) (.mul (q (1/4)) (.zpow X (4)))) (.mul (q (3/4)) (.zpow X (2)))) (.mul (q (3/4)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)))) (.mul (q (3)) (.mul (.zpow X (2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (6)) (.mul X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.mul (q (3/2)) (.mul (.mul X (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 16,
+   "size_G": 140,
+   "numeric_max_rel_residual": 1.2439939173676609e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.5,
+     "rss_mb": 4092,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.5,
+   "rss_mb": 4092,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-172",
+   "file": "4.7.7 Trig functions.m",
+   "line": 172,
+   "rubi_integrand": "Sin[2*x]*Sin[x]",
+   "rubi_antiderivative": "Sin[x]/2 - (1/6)*Sin[3*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (1/2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.mul (q (-1/6)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 37,
+   "size_G": 41,
+   "numeric_max_rel_residual": 1.1024666305413758e-31,
+   "e_vs_rubi_f": 1.1024666305413758e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.3,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.3,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-69",
+   "file": "4.7.7 Trig functions.m",
+   "line": 69,
+   "rubi_integrand": "1/(x*(1 + Sin[Log[x]]))",
+   "rubi_antiderivative": "-(Cos[Log[x]]/(1 + Sin[Log[x]]))",
+   "e_lean": "(.mul (.inv X) (.inv (.add (q (1)) (.mul (.add (.exp (.mul I (.log X))) (.neg (.exp (.neg (.mul I (.log X)))))) (.inv (.mul (q (2)) I))))))",
+   "G_lean": "(.neg (.mul (.mul (.add (.exp (.mul I (.log X))) (.exp (.neg (.mul I (.log X))))) (.inv (q (2)))) (.inv (.add (q (1)) (.mul (.add (.exp (.mul I (.log X))) (.neg (.exp (.neg (.mul I (.log X)))))) (.inv (.mul (q (2)) I)))))))",
+   "size_e": 24,
+   "size_G": 38,
+   "numeric_max_rel_residual": 4.96874995738118e-32,
+   "e_vs_rubi_f": 1.045247405803575e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 16.8,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 16.8,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-173",
+   "file": "4.7.7 Trig functions.m",
+   "line": 173,
+   "rubi_integrand": "Sin[3*x]*Sin[x]",
+   "rubi_antiderivative": "(1/4)*Sin[2*x] - (1/8)*Sin[4*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (-1/8)) (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.neg (.exp (.neg (.mul I (.mul (q (4)) X)))))) (.inv (.mul (q (2)) I)))) (.mul (q (1/4)) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 37,
+   "size_G": 45,
+   "numeric_max_rel_residual": 3.5168134708642334e-31,
+   "e_vs_rubi_f": 7.401987968987388e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.1,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.1,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-174",
+   "file": "4.7.7 Trig functions.m",
+   "line": 174,
+   "rubi_integrand": "Sin[4*x]*Sin[x]",
+   "rubi_antiderivative": "(1/6)*Sin[3*x] - (1/10)*Sin[5*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.neg (.exp (.neg (.mul I (.mul (q (4)) X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (-1/10)) (.mul (.add (.exp (.mul I (.mul (q (5)) X))) (.neg (.exp (.neg (.mul I (.mul (q (5)) X)))))) (.inv (.mul (q (2)) I)))) (.mul (q (1/6)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 37,
+   "size_G": 45,
+   "numeric_max_rel_residual": 1.0531297701160785e-31,
+   "e_vs_rubi_f": 3.697785493223493e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-178",
+   "file": "4.7.7 Trig functions.m",
+   "line": 178,
+   "rubi_integrand": "Cos[2*x]*Sin[x]",
+   "rubi_antiderivative": "Cos[x]/2 - (1/6)*Cos[3*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2)))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (1/2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (q (-1/6)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2))))))",
+   "size_e": 34,
+   "size_G": 35,
+   "numeric_max_rel_residual": 4.930380657631324e-32,
+   "e_vs_rubi_f": 4.930380657631324e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.5,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.5,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-179",
+   "file": "4.7.7 Trig functions.m",
+   "line": 179,
+   "rubi_integrand": "Cos[3*x]*Sin[x]",
+   "rubi_antiderivative": "(1/4)*Cos[2*x] - (1/8)*Cos[4*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2)))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (-1/8)) (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.exp (.neg (.mul I (.mul (q (4)) X))))) (.inv (q (2))))) (.mul (q (1/4)) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2))))))",
+   "size_e": 34,
+   "size_G": 39,
+   "numeric_max_rel_residual": 1.77767402686456e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.1,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.1,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-180",
+   "file": "4.7.7 Trig functions.m",
+   "line": 180,
+   "rubi_integrand": "Cos[4*x]*Sin[x]",
+   "rubi_antiderivative": "(1/6)*Cos[3*x] - (1/10)*Cos[5*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.exp (.neg (.mul I (.mul (q (4)) X))))) (.inv (q (2)))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (-1/10)) (.mul (.add (.exp (.mul I (.mul (q (5)) X))) (.exp (.neg (.mul I (.mul (q (5)) X))))) (.inv (q (2))))) (.mul (q (1/6)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2))))))",
+   "size_e": 34,
+   "size_G": 39,
+   "numeric_max_rel_residual": 9.860761315262648e-32,
+   "e_vs_rubi_f": 1.9721522630525295e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.6,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.6,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-192",
+   "file": "4.7.7 Trig functions.m",
+   "line": 192,
+   "rubi_integrand": "Cot[2*x]*Sin[x]",
+   "rubi_antiderivative": "(-(1/2))*ArcTanh[Sin[x]] + Sin[x]",
+   "e_lean": "(.mul (.mul (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (-1/2)) (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "size_e": 56,
+   "size_G": 61,
+   "numeric_max_rel_residual": 2.5053072788315602e-31,
+   "e_vs_rubi_f": 1.9653247234320255e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 8.9,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 8.9,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-161",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 161,
+   "rubi_integrand": "E^x*Tan[E^x]",
+   "rubi_antiderivative": "-Log[Cos[E^x]]",
+   "e_lean": "(.mul (.exp X) (.mul (.mul (.add (.exp (.mul I (.exp X))) (.neg (.exp (.neg (.mul I (.exp X)))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2)))))))",
+   "G_lean": "(.neg (.log (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2))))))",
+   "size_e": 38,
+   "size_G": 17,
+   "numeric_max_rel_residual": 7.856695100584323e-31,
+   "e_vs_rubi_f": 1.7747572816013006e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 103.8,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 103.8,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-206",
+   "file": "4.7.7 Trig functions.m",
+   "line": 206,
+   "rubi_integrand": "Csc[2*x]*Sin[x]",
+   "rubi_antiderivative": "(1/2)*ArcTanh[Sin[x]]",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I)))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.mul (q (1/2)) (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))",
+   "size_e": 38,
+   "size_G": 44,
+   "numeric_max_rel_residual": 1.476428377655611e-31,
+   "e_vs_rubi_f": 1.8675505901995926e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 7.4,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 7.4,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-212",
+   "file": "4.7.7 Trig functions.m",
+   "line": 212,
+   "rubi_integrand": "Csc[x]*Sin[3*x]",
+   "rubi_antiderivative": "x + 2*Cos[x]*Sin[x]",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add X (.mul (q (2)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 38,
+   "size_G": 34,
+   "numeric_max_rel_residual": 4.696110740764865e-31,
+   "e_vs_rubi_f": 1.447899144905522e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.1,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.1,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-213",
+   "file": "4.7.7 Trig functions.m",
+   "line": 213,
+   "rubi_integrand": "Csc[3*x]*Sin[6*x]",
+   "rubi_antiderivative": "(2*Sin[3*x])/3",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I)))) (.mul (.add (.exp (.mul I (.mul (q (6)) X))) (.neg (.exp (.neg (.mul I (.mul (q (6)) X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.mul (q (2/3)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I))))",
+   "size_e": 42,
+   "size_G": 22,
+   "numeric_max_rel_residual": 5.9339250682380045e-31,
+   "e_vs_rubi_f": 5.871605766877349e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 2.7,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 2.7,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-220",
+   "file": "4.7.7 Trig functions.m",
+   "line": 220,
+   "rubi_integrand": "Sin[2*x]*Cos[x]",
+   "rubi_antiderivative": "-(Cos[x]/2) - (1/6)*Cos[3*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (-1/2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.mul (q (-1/6)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2))))))",
+   "size_e": 34,
+   "size_G": 35,
+   "numeric_max_rel_residual": 9.880001843441667e-32,
+   "e_vs_rubi_f": 5.082120056479053e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.3,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.3,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-221",
+   "file": "4.7.7 Trig functions.m",
+   "line": 221,
+   "rubi_integrand": "Sin[3*x]*Cos[x]",
+   "rubi_antiderivative": "(-(1/4))*Cos[2*x] - (1/8)*Cos[4*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (-1/4)) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2))))) (.mul (q (-1/8)) (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.exp (.neg (.mul I (.mul (q (4)) X))))) (.inv (q (2))))))",
+   "size_e": 34,
+   "size_G": 39,
+   "numeric_max_rel_residual": 2.051537605196603e-31,
+   "e_vs_rubi_f": 9.860761315262648e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.9,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.9,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-222",
+   "file": "4.7.7 Trig functions.m",
+   "line": 222,
+   "rubi_integrand": "Sin[4*x]*Cos[x]",
+   "rubi_antiderivative": "(-(1/6))*Cos[3*x] - (1/10)*Cos[5*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.neg (.exp (.neg (.mul I (.mul (q (4)) X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (-1/6)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2))))) (.mul (q (-1/10)) (.mul (.add (.exp (.mul I (.mul (q (5)) X))) (.exp (.neg (.mul I (.mul (q (5)) X))))) (.inv (q (2))))))",
+   "size_e": 34,
+   "size_G": 39,
+   "numeric_max_rel_residual": 4.930380657631324e-32,
+   "e_vs_rubi_f": 4.930380657631324e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.4,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.4,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-226",
+   "file": "4.7.7 Trig functions.m",
+   "line": 226,
+   "rubi_integrand": "Cos[2*x]*Cos[x]",
+   "rubi_antiderivative": "Sin[x]/2 + (1/6)*Sin[3*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2)))))",
+   "G_lean": "(.add (.mul (q (1/2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.mul (q (1/6)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 31,
+   "size_G": 41,
+   "numeric_max_rel_residual": 4.940000921720834e-32,
+   "e_vs_rubi_f": 6.162975822039155e-33,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.4,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 3.4,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-227",
+   "file": "4.7.7 Trig functions.m",
+   "line": 227,
+   "rubi_integrand": "Cos[3*x]*Cos[x]",
+   "rubi_antiderivative": "(1/4)*Sin[2*x] + (1/8)*Sin[4*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2)))))",
+   "G_lean": "(.add (.mul (q (1/4)) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I)))) (.mul (q (1/8)) (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.neg (.exp (.neg (.mul I (.mul (q (4)) X)))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 31,
+   "size_G": 45,
+   "numeric_max_rel_residual": 1.1024666305413758e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.2,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.2,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-228",
+   "file": "4.7.7 Trig functions.m",
+   "line": 228,
+   "rubi_integrand": "Cos[4*x]*Cos[x]",
+   "rubi_antiderivative": "(1/6)*Sin[3*x] + (1/10)*Sin[5*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.exp (.neg (.mul I (.mul (q (4)) X))))) (.inv (q (2)))))",
+   "G_lean": "(.add (.mul (q (1/6)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I)))) (.mul (q (1/10)) (.mul (.add (.exp (.mul I (.mul (q (5)) X))) (.neg (.exp (.neg (.mul I (.mul (q (5)) X)))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 31,
+   "size_G": 45,
+   "numeric_max_rel_residual": 9.860761315262648e-32,
+   "e_vs_rubi_f": 1.9760003686883335e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 4.8,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 4.8,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-239",
+   "file": "4.7.7 Trig functions.m",
+   "line": 239,
+   "rubi_integrand": "Cot[2*x]*Cos[x]",
+   "rubi_antiderivative": "(-(1/2))*ArcTanh[Cos[x]] + Cos[x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.mul (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I))))))",
+   "G_lean": "(.add (.mul (q (-1/2)) (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))",
+   "size_e": 53,
+   "size_G": 52,
+   "numeric_max_rel_residual": 1.4842411249578936e-31,
+   "e_vs_rubi_f": 9.93749991476236e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 8.2,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 8.2,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-154",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 154,
+   "rubi_integrand": "E^x*Csc[E^x]*Sec[E^x]",
+   "rubi_antiderivative": "Log[Tan[E^x]]",
+   "e_lean": "(.mul (.mul (.inv (.mul (.add (.exp (.mul I (.exp X))) (.neg (.exp (.neg (.mul I (.exp X)))))) (.inv (.mul (q (2)) I)))) (.exp X)) (.inv (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2))))))",
+   "G_lean": "(.log (.mul (.mul (.add (.exp (.mul I (.exp X))) (.neg (.exp (.neg (.mul I (.exp X)))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2)))))))",
+   "size_e": 39,
+   "size_G": 36,
+   "numeric_max_rel_residual": 1.1585141312725428e-30,
+   "e_vs_rubi_f": 1.4654173425250156e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 180.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 180.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-253",
+   "file": "4.7.7 Trig functions.m",
+   "line": 253,
+   "rubi_integrand": "Sec[x]*Cos[2*x]",
+   "rubi_antiderivative": "-ArcTanh[Sin[x]] + 2*Sin[x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))",
+   "G_lean": "(.add (.neg (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))))) (.mul (q (2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 32,
+   "size_G": 62,
+   "numeric_max_rel_residual": 1.5537256169714232e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 9.2,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 9.2,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-254",
+   "file": "4.7.7 Trig functions.m",
+   "line": 254,
+   "rubi_integrand": "Sec[2*x]*Cos[4*x]",
+   "rubi_antiderivative": "-ArcTanh[Sin[2*x]]/2 + Sin[2*x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.exp (.neg (.mul I (.mul (q (4)) X))))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2))))))",
+   "G_lean": "(.add (.mul (q (-1/2)) (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I)))))))))) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I))))",
+   "size_e": 36,
+   "size_G": 73,
+   "numeric_max_rel_residual": 1.4299096374427036e-31,
+   "e_vs_rubi_f": 2.8598192748854073e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 8.9,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 8.9,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-257",
+   "file": "4.7.7 Trig functions.m",
+   "line": 257,
+   "rubi_integrand": "Csc[2*x]*Cos[x]",
+   "rubi_antiderivative": "(-(1/2))*ArcTanh[Cos[x]]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I)))))",
+   "G_lean": "(.mul (q (-1/2)) (.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))))))",
+   "size_e": 35,
+   "size_G": 38,
+   "numeric_max_rel_residual": 1.003259777450755e-31,
+   "e_vs_rubi_f": 9.980406086578856e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 8.4,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 8.4,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.6-163",
+   "file": "4.7.6 f^(a+b x+c x^2) trig(d+e x+f x^2)^n.m",
+   "line": 163,
+   "rubi_integrand": "E^x*Sec[E^x]",
+   "rubi_antiderivative": "ArcTanh[Sin[E^x]]",
+   "e_lean": "(.mul (.exp X) (.inv (.mul (.add (.exp (.mul I (.exp X))) (.exp (.neg (.mul I (.exp X))))) (.inv (q (2))))))",
+   "G_lean": "(.mul (q (1/2)) (.log (.mul (.add (q (1)) (.mul (.add (.exp (.mul I (.exp X))) (.neg (.exp (.neg (.mul I (.exp X)))))) (.inv (.mul (q (2)) I)))) (.inv (.add (q (1)) (.neg (.mul (.add (.exp (.mul I (.exp X))) (.neg (.exp (.neg (.mul I (.exp X)))))) (.inv (.mul (q (2)) I)))))))))",
+   "size_e": 19,
+   "size_G": 46,
+   "numeric_max_rel_residual": 9.785922077327463e-31,
+   "e_vs_rubi_f": 1.4051765190029393e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 197.1,
+     "rss_mb": 4091,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 197.1,
+   "rss_mb": 4091,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-269",
+   "file": "4.7.7 Trig functions.m",
+   "line": 269,
+   "rubi_integrand": "Cos[6*x]^3*Sin[9*x]",
+   "rubi_antiderivative": "(-(1/8))*Cos[3*x] + (1/72)*Cos[9*x] - (1/40)*Cos[15*x] - (1/216)*Cos[27*x]",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I (.mul (q (6)) X))) (.exp (.neg (.mul I (.mul (q (6)) X))))) (.inv (q (2)))) (3)) (.mul (.add (.exp (.mul I (.mul (q (9)) X))) (.neg (.exp (.neg (.mul I (.mul (q (9)) X)))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.add (.add (.mul (q (-1/8)) (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2))))) (.mul (q (-1/40)) (.mul (.add (.exp (.mul I (.mul (q (15)) X))) (.exp (.neg (.mul I (.mul (q (15)) X))))) (.inv (q (2)))))) (.mul (q (-1/216)) (.mul (.add (.exp (.mul I (.mul (q (27)) X))) (.exp (.neg (.mul I (.mul (q (27)) X))))) (.inv (q (2)))))) (.mul (q (1/72)) (.mul (.add (.exp (.mul I (.mul (q (9)) X))) (.exp (.neg (.mul I (.mul (q (9)) X))))) (.inv (q (2))))))",
+   "size_e": 39,
+   "size_G": 79,
+   "numeric_max_rel_residual": 2.0833760714479793e-30,
+   "e_vs_rubi_f": 4.261004014407941e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 11.2,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 11.2,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-268",
+   "file": "4.7.7 Trig functions.m",
+   "line": 268,
+   "rubi_integrand": "Cos[6*x]^3*Sin[x]",
+   "rubi_antiderivative": "(3*Cos[5*x])/40 - (3*Cos[7*x])/56 + Cos[17*x]/136 - Cos[19*x]/152",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I (.mul (q (6)) X))) (.exp (.neg (.mul I (.mul (q (6)) X))))) (.inv (q (2)))) (3)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.add (.add (.mul (q (-3/56)) (.mul (.add (.exp (.mul I (.mul (q (7)) X))) (.exp (.neg (.mul I (.mul (q (7)) X))))) (.inv (q (2))))) (.mul (q (-1/152)) (.mul (.add (.exp (.mul I (.mul (q (19)) X))) (.exp (.neg (.mul I (.mul (q (19)) X))))) (.inv (q (2)))))) (.mul (q (1/136)) (.mul (.add (.exp (.mul I (.mul (q (17)) X))) (.exp (.neg (.mul I (.mul (q (17)) X))))) (.inv (q (2)))))) (.mul (q (3/40)) (.mul (.add (.exp (.mul I (.mul (q (5)) X))) (.exp (.neg (.mul I (.mul (q (5)) X))))) (.inv (q (2))))))",
+   "size_e": 35,
+   "size_G": 79,
+   "numeric_max_rel_residual": 1.5581989943425868e-30,
+   "e_vs_rubi_f": 4.732362929446689e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 40.3,
+     "rss_mb": 4090,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 40.3,
+   "rss_mb": 4090,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-271",
+   "file": "4.7.7 Trig functions.m",
+   "line": 271,
+   "rubi_integrand": "Cos[2*x]*Sin[6*x]^2",
+   "rubi_antiderivative": "(1/4)*Sin[2*x] - (1/40)*Sin[10*x] - (1/56)*Sin[14*x]",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I (.mul (q (6)) X))) (.neg (.exp (.neg (.mul I (.mul (q (6)) X)))))) (.inv (.mul (q (2)) I))) (2)) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2)))))",
+   "G_lean": "(.add (.add (.mul (q (-1/40)) (.mul (.add (.exp (.mul I (.mul (q (10)) X))) (.neg (.exp (.neg (.mul I (.mul (q (10)) X)))))) (.inv (.mul (q (2)) I)))) (.mul (q (-1/56)) (.mul (.add (.exp (.mul I (.mul (q (14)) X))) (.neg (.exp (.neg (.mul I (.mul (q (14)) X)))))) (.inv (.mul (q (2)) I))))) (.mul (q (1/4)) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 39,
+   "size_G": 68,
+   "numeric_max_rel_residual": 6.8534529984496935e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 11.0,
+     "rss_mb": 4090,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 11.0,
+   "rss_mb": 4090,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-273",
+   "file": "4.7.7 Trig functions.m",
+   "line": 273,
+   "rubi_integrand": "Cos[x]*Sin[6*x]^2",
+   "rubi_antiderivative": "Sin[x]/2 - (1/44)*Sin[11*x] - (1/52)*Sin[13*x]",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I (.mul (q (6)) X))) (.neg (.exp (.neg (.mul I (.mul (q (6)) X)))))) (.inv (.mul (q (2)) I))) (2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))",
+   "G_lean": "(.add (.add (.mul (q (1/2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.mul (q (-1/44)) (.mul (.add (.exp (.mul I (.mul (q (11)) X))) (.neg (.exp (.neg (.mul I (.mul (q (11)) X)))))) (.inv (.mul (q (2)) I))))) (.mul (q (-1/52)) (.mul (.add (.exp (.mul I (.mul (q (13)) X))) (.neg (.exp (.neg (.mul I (.mul (q (13)) X)))))) (.inv (.mul (q (2)) I)))))",
+   "size_e": 35,
+   "size_G": 64,
+   "numeric_max_rel_residual": 7.249270555978579e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 16.3,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 16.3,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-274",
+   "file": "4.7.7 Trig functions.m",
+   "line": 274,
+   "rubi_integrand": "Cos[x]*Sin[6*x]^3",
+   "rubi_antiderivative": "(-3*Cos[5*x])/40 - (3*Cos[7*x])/56 + Cos[17*x]/136 + Cos[19*x]/152",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I (.mul (q (6)) X))) (.neg (.exp (.neg (.mul I (.mul (q (6)) X)))))) (.inv (.mul (q (2)) I))) (3)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))",
+   "G_lean": "(.add (.add (.add (.mul (q (-3/40)) (.mul (.add (.exp (.mul I (.mul (q (5)) X))) (.exp (.neg (.mul I (.mul (q (5)) X))))) (.inv (q (2))))) (.mul (q (-3/56)) (.mul (.add (.exp (.mul I (.mul (q (7)) X))) (.exp (.neg (.mul I (.mul (q (7)) X))))) (.inv (q (2)))))) (.mul (q (1/136)) (.mul (.add (.exp (.mul I (.mul (q (17)) X))) (.exp (.neg (.mul I (.mul (q (17)) X))))) (.inv (q (2)))))) (.mul (q (1/152)) (.mul (.add (.exp (.mul I (.mul (q (19)) X))) (.exp (.neg (.mul I (.mul (q (19)) X))))) (.inv (q (2))))))",
+   "size_e": 35,
+   "size_G": 79,
+   "numeric_max_rel_residual": 1.062036496130115e-30,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 37.7,
+     "rss_mb": 4089,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 37.7,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-276",
+   "file": "4.7.7 Trig functions.m",
+   "line": 276,
+   "rubi_integrand": "Cos[3*x]^2*Sin[2*x]^3",
+   "rubi_antiderivative": "(-(3/16))*Cos[2*x] + (3/64)*Cos[4*x] + (1/48)*Cos[6*x] - (3/128)*Cos[8*x] + (1/192)*Cos[12*x]",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2)))) (2)) (.zpow (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.neg (.exp (.neg (.mul I (.mul (q (2)) X)))))) (.inv (.mul (q (2)) I))) (3)))",
+   "G_lean": "(.add (.add (.add (.add (.mul (q (-3/16)) (.mul (.add (.exp (.mul I (.mul (q (2)) X))) (.exp (.neg (.mul I (.mul (q (2)) X))))) (.inv (q (2))))) (.mul (q (-3/128)) (.mul (.add (.exp (.mul I (.mul (q (8)) X))) (.exp (.neg (.mul I (.mul (q (8)) X))))) (.inv (q (2)))))) (.mul (q (1/48)) (.mul (.add (.exp (.mul I (.mul (q (6)) X))) (.exp (.neg (.mul I (.mul (q (6)) X))))) (.inv (q (2)))))) (.mul (q (1/192)) (.mul (.add (.exp (.mul I (.mul (q (12)) X))) (.exp (.neg (.mul I (.mul (q (12)) X))))) (.inv (q (2)))))) (.mul (q (3/64)) (.mul (.add (.exp (.mul I (.mul (q (4)) X))) (.exp (.neg (.mul I (.mul (q (4)) X))))) (.inv (q (2))))))",
+   "size_e": 40,
+   "size_G": 99,
+   "numeric_max_rel_residual": 1.8774330207030124e-31,
+   "e_vs_rubi_f": 2.00651955490151e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 3.8,
+     "rss_mb": 4087,
+     "answer": "refused: the certificate does not build: a report on e + G",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "refused: the certificate does not build: a report on e + G",
+   "status": "ok",
+   "par_secs": 3.8,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-275",
+   "file": "4.7.7 Trig functions.m",
+   "line": 275,
+   "rubi_integrand": "Cos[7*x]*Sin[6*x]^3",
+   "rubi_antiderivative": "(3*Cos[x])/8 + Cos[11*x]/88 - (3*Cos[13*x])/104 + Cos[25*x]/200",
+   "e_lean": "(.mul (.zpow (.mul (.add (.exp (.mul I (.mul (q (6)) X))) (.neg (.exp (.neg (.mul I (.mul (q (6)) X)))))) (.inv (.mul (q (2)) I))) (3)) (.mul (.add (.exp (.mul I (.mul (q (7)) X))) (.exp (.neg (.mul I (.mul (q (7)) X))))) (.inv (q (2)))))",
+   "G_lean": "(.add (.add (.add (.mul (q (-3/104)) (.mul (.add (.exp (.mul I (.mul (q (13)) X))) (.exp (.neg (.mul I (.mul (q (13)) X))))) (.inv (q (2))))) (.mul (q (1/88)) (.mul (.add (.exp (.mul I (.mul (q (11)) X))) (.exp (.neg (.mul I (.mul (q (11)) X))))) (.inv (q (2)))))) (.mul (q (1/200)) (.mul (.add (.exp (.mul I (.mul (q (25)) X))) (.exp (.neg (.mul I (.mul (q (25)) X))))) (.inv (q (2)))))) (.mul (q (3/8)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))",
+   "size_e": 39,
+   "size_G": 75,
+   "numeric_max_rel_residual": 1.2036593140822892e-30,
+   "e_vs_rubi_f": 6.25582197419684e-32,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 48.9,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 48.9,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.3.7-689",
+   "file": "4.3.7 (d trig)^m (a+b (c tan)^n)^p.m",
+   "line": 689,
+   "rubi_integrand": "1/(1 + Tan[x]^3)",
+   "rubi_antiderivative": "x/2 - (1/2)*Log[Cos[x]] + (1/6)*Log[1 + Tan[x]] - (1/3)*Log[1 - Tan[x] + Tan[x]^2]",
+   "e_lean": "(.inv (.add (q (1)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (3))))",
+   "G_lean": "(.add (.add (.add (.mul (q (1/2)) X) (.mul (q (-1/2)) (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))) (.mul (q (-1/3)) (.log (.add (.add (q (1)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))) (2))) (.neg (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))) (.mul (q (1/6)) (.log (.add (q (1)) (.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))))",
+   "size_e": 35,
+   "size_G": 128,
+   "numeric_max_rel_residual": 5.082120056479053e-32,
+   "e_vs_rubi_f": 1.1024666305413758e-31,
+   "runs": [
+    {
+     "status": "timeout",
+     "rc": -9,
+     "par_secs": 900.1,
+     "rss_mb": 3954,
+     "answer": null,
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": ""
+    }
+   ],
+   "answer": null,
+   "status": "timeout",
+   "par_secs": 900.1,
+   "rss_mb": 3954,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.4.7-170",
+   "file": "4.4.7 (d trig)^m (a+b (c cot)^n)^p.m",
+   "line": 170,
+   "rubi_integrand": "1/(1 + Cot[x]^3)",
+   "rubi_antiderivative": "x/2 - (1/6)*Log[1 + Cot[x]] + (1/3)*Log[1 - Cot[x] + Cot[x]^2] + (1/2)*Log[Sin[x]]",
+   "e_lean": "(.inv (.add (q (1)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (3))))",
+   "G_lean": "(.add (.add (.add (.mul (q (1/2)) X) (.mul (q (1/2)) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))) (.mul (q (-1/6)) (.log (.add (q (1)) (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))) (.mul (q (1/3)) (.log (.add (.add (q (1)) (.zpow (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))) (2))) (.neg (.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))))))",
+   "size_e": 35,
+   "size_G": 131,
+   "numeric_max_rel_residual": 5.512333152706879e-32,
+   "e_vs_rubi_f": 2.465190328815662e-32,
+   "runs": [
+    {
+     "status": "timeout",
+     "rc": -9,
+     "par_secs": 900.1,
+     "rss_mb": 4089,
+     "answer": null,
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": ""
+    }
+   ],
+   "answer": null,
+   "status": "timeout",
+   "par_secs": 900.1,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-200",
+   "file": "4.7.7 Trig functions.m",
+   "line": 200,
+   "rubi_integrand": "Sec[3*x]*Sin[x]",
+   "rubi_antiderivative": "(1/3)*Log[Cos[x]] - (1/6)*Log[3 - 4*Cos[x]^2]",
+   "e_lean": "(.mul (.inv (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2))))) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))",
+   "G_lean": "(.add (.mul (q (-1/6)) (.log (.add (q (3)) (.mul (q (-4)) (.zpow (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (2)))))) (.mul (q (1/3)) (.log (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))",
+   "size_e": 35,
+   "size_G": 38,
+   "numeric_max_rel_residual": 2.90170521590501e-31,
+   "e_vs_rubi_f": 0.0,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 614.2,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 614.2,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-258",
+   "file": "4.7.7 Trig functions.m",
+   "line": 258,
+   "rubi_integrand": "Csc[3*x]*Cos[x]",
+   "rubi_antiderivative": "(1/3)*Log[Sin[x]] - (1/6)*Log[3 - 4*Sin[x]^2]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I)))))",
+   "G_lean": "(.add (.mul (q (-1/6)) (.log (.add (q (3)) (.mul (q (-4)) (.zpow (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (2)))))) (.mul (q (1/3)) (.log (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))))))",
+   "size_e": 35,
+   "size_G": 44,
+   "numeric_max_rel_residual": 2.688554573913205e-30,
+   "e_vs_rubi_f": 4.9362047255467045e-31,
+   "runs": [
+    {
+     "status": "ok",
+     "rc": 0,
+     "par_secs": 622.6,
+     "rss_mb": 4087,
+     "answer": "integral",
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": null
+    }
+   ],
+   "answer": "integral",
+   "status": "ok",
+   "par_secs": 622.6,
+   "rss_mb": 4087,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-185",
+   "file": "4.7.7 Trig functions.m",
+   "line": 185,
+   "rubi_integrand": "Tan[3*x]*Sin[x]",
+   "rubi_antiderivative": "(-(1/6))*Log[1 - 2*Sin[x]] - (1/6)*Log[1 - Sin[x]] + (1/6)*Log[1 + Sin[x]] + (1/6)*Log[1 + 2*Sin[x]] - Sin[x]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I))) (.mul (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I))) (.inv (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2)))))))",
+   "G_lean": "(.add (.add (.add (.add (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))) (.mul (q (-1/6)) (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))) (.mul (q (-1/6)) (.log (.add (q (1)) (.mul (q (-2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))) (.mul (q (1/6)) (.log (.add (q (1)) (.mul (q (2)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))) (.mul (q (1/6)) (.log (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.neg (.exp (.neg (.mul I X))))) (.inv (.mul (q (2)) I)))))))",
+   "size_e": 56,
+   "size_G": 110,
+   "numeric_max_rel_residual": 3.364330060048461e-31,
+   "e_vs_rubi_f": 1.089181579185086e-31,
+   "runs": [
+    {
+     "status": "timeout",
+     "rc": -9,
+     "par_secs": 900.1,
+     "rss_mb": 4089,
+     "answer": null,
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": ""
+    }
+   ],
+   "answer": null,
+   "status": "timeout",
+   "par_secs": 900.1,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  },
+  {
+   "id": "T-4.7.7-240",
+   "file": "4.7.7 Trig functions.m",
+   "line": 240,
+   "rubi_integrand": "Cot[3*x]*Cos[x]",
+   "rubi_antiderivative": "Cos[x] + (1/6)*Log[1 - 2*Cos[x]] + (1/6)*Log[1 - Cos[x]] - (1/6)*Log[1 + Cos[x]] - (1/6)*Log[1 + 2*Cos[x]]",
+   "e_lean": "(.mul (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))) (.mul (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.exp (.neg (.mul I (.mul (q (3)) X))))) (.inv (q (2)))) (.inv (.mul (.add (.exp (.mul I (.mul (q (3)) X))) (.neg (.exp (.neg (.mul I (.mul (q (3)) X)))))) (.inv (.mul (q (2)) I))))))",
+   "G_lean": "(.add (.add (.add (.add (.mul (q (-1/6)) (.log (.add (q (1)) (.mul (q (2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))) (.mul (q (-1/6)) (.log (.add (q (1)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))))) (.mul (q (1/6)) (.log (.add (q (1)) (.neg (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))) (.mul (q (1/6)) (.log (.add (q (1)) (.mul (q (-2)) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2))))))))) (.mul (.add (.exp (.mul I X)) (.exp (.neg (.mul I X)))) (.inv (q (2)))))",
+   "size_e": 53,
+   "size_G": 94,
+   "numeric_max_rel_residual": 2.658956869491318e-30,
+   "e_vs_rubi_f": 3.6022857093432093e-31,
+   "runs": [
+    {
+     "status": "timeout",
+     "rc": -9,
+     "par_secs": 900.2,
+     "rss_mb": 4089,
+     "answer": null,
+     "limit_secs": 900,
+     "mode": "parallel, no lock",
+     "detail": ""
+    }
+   ],
+   "answer": null,
+   "status": "timeout",
+   "par_secs": 900.2,
+   "rss_mb": 4089,
+   "mode": "parallel, no lock"
+  }
+ ],
+ "about": "ADR 0018 corpus extension: integrateK on the Rubi trig entries within M2-I's reach (scripts/run_trig_corpus2.py; producer scripts/trig_frontend.py and triage notes/research/rubi-trig-triage.py, untrusted)",
+ "limits": {
+  "default_secs": 300,
+  "rerun_secs": 900,
+  "rss_mb": 6144
+ }
+}
