@@ -1,0 +1,94 @@
+import Risch
+
+/-!
+# ADR 0020's signed-off statements, machine-checked against the repository
+
+The statements of ADR 0020 (signed off 2026-11-11, draft v2, Appendix A; U6 amended with `hnd`
+on 2026-11-11, found during the build) proved so far: U1 (`model_spec`), U2 (`toPoint_addPt`),
+U3 (`kernel_torsion_free`), U4 (`checkTor_infinite_order`).
+Each copy is the signed-off text, proved by the repository lemma of the same name, plus
+`type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0017's check). If a
+repository statement drifts from its signed-off text, this file stops compiling. The file grows
+with each stage. Negative control: `scripts/test_adr20_statements.py`. Docstrings are not
+compared.
+-/
+
+universe u
+
+open Lean Elab Command in
+/-- Fail unless two constants have the same leading binders: count, kinds, and names (instance
+binders' names excepted). -/
+elab "#same_binders " a:ident b:ident : command => do
+  let sig (id : Ident) : CommandElabM (List String) := do
+    let n ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
+    let ci ← getConstInfo n
+    let rec go (e : Expr) (acc : List String) : List String :=
+      match e with
+      | .forallE nm _ body bi =>
+        let k := match bi with
+          | .default => s!"({nm})" | .implicit => "{" ++ toString nm ++ "}"
+          | .strictImplicit => s!"⦃{nm}⦄" | .instImplicit => "[inst]"
+        go body (acc ++ [k])
+      | _ => acc
+    return go ci.type []
+  let sa ← sig a
+  let sb ← sig b
+  unless sa == sb do
+    throwError "binders differ:\n  {a}: {sa}\n  {b}: {sb}"
+
+open Risch Risch.Run Risch.G0 Risch.Hyp Risch.HypK Risch.Tor
+open scoped Differential
+
+namespace Risch.Tor.Adr20Statements
+
+section Statements
+
+open Classical
+
+-- model_spec: text of ADR 0020 Appendix A (signed off 2026-11-11)
+theorem model_spec {inp : HypInput} {c : TorCert} (h : checkTorCurve inp c = true)
+    (F : Type*) [Field F] [CharZero F] :
+    (model inp.P).toW.Δ ≠ 0 ∧
+    ∀ x y : F, y ^ 2 = Polynomial.eval₂ (algebraMap ℚ F) x ((numQ inp.P)) →
+      ((model inp.P).toW.baseChange F).toAffine.Equation
+        ((model inp.P).c₃ * x) ((model inp.P).c₃ * y) := by
+  exact _root_.Risch.Tor.model_spec (inp := inp) (c := c) (h := h) (F := F)
+
+example : type_of% @model_spec.{u} = type_of% @_root_.Risch.Tor.model_spec.{u} := rfl
+#same_binders model_spec _root_.Risch.Tor.model_spec
+
+-- toPoint_addPt: text of ADR 0020 Appendix A (signed off 2026-11-11)
+theorem toPoint_addPt {d : ℚ} [Fact (¬ IsSquare d)] (M : Model) (hΔ : M.toW.Δ ≠ 0)
+    {P Q : Pt d} (hP : ∀ x y, P = some (x, y) →
+      (M.toW.baseChange (QF d)).toAffine.Nonsingular x y)
+    (hQ : ∀ x y, Q = some (x, y) → (M.toW.baseChange (QF d)).toAffine.Nonsingular x y) :
+    toPoint M (addPt M P Q) = toPoint M P + toPoint M Q := by
+  exact _root_.Risch.Tor.toPoint_addPt (d := d) (M := M) (hΔ := hΔ) (P := P) (Q := Q) (hP := hP) (hQ := hQ)
+
+example : type_of% @toPoint_addPt = type_of% @_root_.Risch.Tor.toPoint_addPt := rfl
+#same_binders toPoint_addPt _root_.Risch.Tor.toPoint_addPt
+
+-- kernel_torsion_free: text of ADR 0020 Appendix A (signed off 2026-11-11)
+theorem kernel_torsion_free {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) (W : WeierstrassCurve ℚ_[p])
+    (hW : W.a₁ = 0 ∧ W.a₃ = 0 ∧ ‖W.a₂‖ ≤ 1 ∧ ‖W.a₄‖ ≤ 1 ∧ ‖W.a₆‖ ≤ 1)
+    {x y : ℚ_[p]} (h : W.toAffine.Nonsingular x y) (hx : 1 < ‖x‖)
+    {n : ℕ} (hn : 1 ≤ n)
+    (htor : n • (WeierstrassCurve.Affine.Point.some x y h : W.toAffine.Point) = 0) : False := by
+  exact _root_.Risch.Tor.kernel_torsion_free (p := p) (hp := hp) (W := W) (hW := hW) (x := x) (y := y) (h := h) (hx := hx) (n := n) (hn := hn) (htor := htor)
+
+example : type_of% @kernel_torsion_free = type_of% @_root_.Risch.Tor.kernel_torsion_free := rfl
+#same_binders kernel_torsion_free _root_.Risch.Tor.kernel_torsion_free
+
+-- checkTor_infinite_order: text of ADR 0020 Appendix A (signed off 2026-11-11)
+theorem checkTor_infinite_order {inp : HypInput} {c : TorCert} (h : checkTor inp c = true)
+    (N : ℕ) (hN : 1 ≤ N) :
+    haveI := checkTor_fact h
+    N • toPoint (model inp.P) (pointS inp c) ≠ 0 := by
+  exact _root_.Risch.Tor.checkTor_infinite_order (inp := inp) (c := c) (h := h) (N := N) (hN := hN)
+
+example : type_of% @checkTor_infinite_order = type_of% @_root_.Risch.Tor.checkTor_infinite_order := rfl
+#same_binders checkTor_infinite_order _root_.Risch.Tor.checkTor_infinite_order
+
+end Statements
+
+end Risch.Tor.Adr20Statements
