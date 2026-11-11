@@ -2,8 +2,9 @@
 
 Status: **Signed off (lead, 2026-11-10) as draft v2**, after the independent review
 (`notes/reviews/2026-11-10-adr16.md`; H-1, M-1, M-2, L-1–L-3, N-1–N-4 resolved, "Changes in v2"
-below). The only statement change from v1 is Q1's added hypothesis `ha : a ≠ 0` (H-1). **Built:** S1–S2 (build log below). **Next:** S3
-with its stop triggers; a report at the end of each milestone or at any stop trigger.
+below). The only statement change from v1 is Q1's added hypothesis `ha : a ≠ 0` (H-1). **Built:** S1–S3 (build log below); S3
+added `checkIndep_sound_univ` (Q1 for a field in any universe), signed off retroactively by the lead
+(2026-11-10). **Next:** S4 (README, corpus results; done with S3's merge).
 Follows `notes/research/v2-sqrt-split-scope.md` (cited **split-note**; approved as scoping by the
 lead, 2026-11-10). Numbered 0016: 0014 is the expression routing, and 0015 is the constants
 session's stage 2b-2 (quadratic residues on `y² = P`, branch `adr15-2b2-quadratic`).
@@ -54,6 +55,41 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   at least two radicands), **552 `integral`** (T7 met), 0 differences from Rubi; refusals: 587 + 8
   components refuted by stage 2a (S3's), 62 + 2 nested radicals, 39 constant radicands, 19 shared
   factors, 42 irrational residues, 5 rule 2, 2 not algebraic.
+- **S3 (2026-11-10).** All of Q1–Q9 proved; no `sorry`; axioms `propext`, `Classical.choice`,
+  `Quot.sound` only (`#print axioms` on `rischSq_sound`, `split_iff`, `descend`,
+  `exists_sqRealization`, `sq_consistent`, `checkIndep_sound`). About 1,580 Lean lines (estimate
+  2,000–5,000; T5 did not fire), one day of the 8-day cap. New files:
+  - `Basis.lean`: `F = ψ(C(x))`; every element is an `F`-combination of the `y_S` (the adjoin of
+    algebraic elements is the algebra they generate); **the degree and square lemmas**
+    (`indep_and_square`, joint induction on `m`; `y_m ∉ F⟮y₀…y_{m−1}⟯` by Q1 at `S ∪ {m}`), from
+    `NoSq` (Q1's conclusion over `C`).
+  - `Lift.lean`: unique coordinates; `liftHom` (`Σ ψ(rₙ)·y_n ↦ Σ χ(rₙ)·z_n`, a ring hom for any
+    `zᵢ² = χ(Pᵢ)`, commuting with the derivations when `χ` and the `zᵢ` do; `deriv_eq_of_adjoin`).
+  - `Split.lean`: the sign changes `σ_J` (differential automorphisms fixing `F`); **Q5** by
+    isolating one component a root at a time (`(h ± σ_{2ⁱ}h)/2`, H4's argument).
+  - `Descend.lean`: **Q6**. The elements fixed by the `σ_J` fixing `y_T` are `F + F·y_T`; norms and
+    traces over them descend a Liouville form; any realization of `compHyp` maps into `L`
+    (`liftHom` from its one-root `SqRealization`) and the form pulls back. No Galois theory.
+  - `Refute.lean`: **Q4** (both answers). `B = C⟮x, y_T⟯ ⊆ L` with `restrictDifferential` (via
+    `adjoin_deriv_mem` and a local zero derivation on `C`, review N-2) as a `HypRealization` of
+    `compHyp` (review L-1); `not_anyConstants_B` there.
+  - `Exists.lean`: **Q7** by iterated `AdjoinRoot` (Mathlib's derivation; each step a field by the
+    square lemma for the first `m` radicands; constants stay `C`), and **Q9**.
+  - `Indep.lean` gained `checkIndep_sound_univ` (`K : Type*`; the universe of `C` in S3);
+    `checkIndep_sound`'s signed-off statement is unchanged, now its `K : Type` case.
+  - No change to `Risch/Hyp/` (T4; `Refute.lean` imports `Risch.Hyp.LogSound`), no new
+    `Differential` instance (T1), no statement changed (T2).
+- **S3 producer and corpus.** `sq_frontend.py` emits a refutation `(n, c₂)` when stage 2a refutes a
+  component (`sq_cert`; a refutation decides even if another component is refused); self-test 16
+  checks, 0 failures (the S2 "no refutation" checks replaced by: the refutation guard expects
+  `notElementary`, certified entries carry `none`). `run_sqcorpus.py`: 1,318 candidates, **552
+  `integral`** and **595 `notElementary`** (587 Rubi special, 8 Rubi no result; T7 met), 0
+  differences from Rubi (T3). The only changed outcomes: 595 entries from "refused (stage 2a: an
+  inconsistency vector)" to `notElementary`; no `integral` ↔ `notElementary` flip (rule 14).
+  New `Test/SqCorpusNE1–5.lean` (595 guards); `Test/SqCorpus1–5.lean` changed only in the header.
+- **S3 tests (T6, measured under the lock):** `Test/SqCorpusNE1–5.lean` 27.1–84.7 s, at most
+  3.55 GB; `Test/SqSignedOff.lean` (now Q1–Q9, Q4′ and `checkIndep_sound_univ`) 1.95 s, 3.39 GB;
+  `Test/SqChecks.lean` 2.98 s, 3.40 GB. All under the 6,144 MB cap.
 
 ## Context
 

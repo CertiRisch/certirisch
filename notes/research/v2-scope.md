@@ -711,13 +711,37 @@ ADR).
 
 ### 8.1 Special functions in answers (lead, 2026-11-10)
 
-Recorded as the lead wrote it:
+Recorded as the lead wrote it (citations from memory; checked against the papers below):
 
 > Special functions in answers, reading 1: abelian (elliptic/hyperelliptic) integrals on the
 > integrand's own curve, using stages 2a/2b's decomposition, certified by differentiation, with
 > Legendre-form presentation untrusted. Reading 2 (abelian integrals as tower steps) depends on
 > the mixed case and a structure theory for abelian integrals (Abel, Ax): v3 research. Also
 > erf/Ei/li (Cherry; Singer–Saunders–Caviness 1985; Raab 2013).
+
+**Citations, checked against the papers' first pages (2026-11-10; files in `sources/SOURCES.md`):**
+- **Ax** is three papers. Only their first pages were read for this note; which of their results
+  the item needs is not yet checked:
+  - "On Schanuel's conjectures", *Ann. of Math.* (2) 93 (1971) 252–268 (`ax1971.pdf`);
+  - "Some topics in differential algebraic geometry I: Analytic subgroups of algebraic groups",
+    *Amer. J. Math.* 94 (1972) 1195–1204 (`ax-i-1972.pdf`);
+  - "… II: On the zeros of theta functions", *Amer. J. Math.* 94 (1972) 1205–1213
+    (`ax-ii-1972.pdf`).
+- **Cherry** is two papers, one per function, not one:
+  - erf: "Integration in finite terms with special functions: the error function",
+    *J. Symbolic Computation* 1 (1985) 283–302 (`cherry1985.pdf`);
+  - li: "… the logarithmic integral", *SIAM J. Comput.* 15 (1986) 1–21 (`cherry1986.pdf`).
+- **Singer–Saunders–Caviness 1985:** the year is right. "An extension of Liouville's theorem on
+  integration in finite terms", *SIAM J. Comput.* 14 (1985) 966–990
+  (`singer-saunders-caviness-1985.pdf`).
+- **Ei is not covered directly.** Neither paper's class contains the exponential integral; both
+  reach it through `Ei(u) = li(eᵘ)`:
+  - Singer–Saunders–Caviness exclude Ei (and the dilogarithm) from their special functions: the
+    abstract, p.966, says "but not the dilogorithm [sic] or exponential integral". On p.968 they
+    add: "Of course, Ei(u) = li(eᵘ), so the exponential integral is implicitly covered by our
+    analysis."
+  - Cherry 1986 applies its Theorem 5.4 to Ei through the same identity (p.18).
+- **Abel:** no source in the repo yet; still unverified.
 
 Where each reading stands today, for whoever scopes it:
 
@@ -735,14 +759,12 @@ Where each reading stands today, for whoever scopes it:
   tower step, next to `log` and `exp`. It depends on two things: the mixed algebraic–
   transcendental case (Bronstein 1990, §1.2 above; beyond ADR 0010's one first step, not
   started), and a structure theory for
-  abelian integrals, analogous to ADR 0006's structure theorems for exp/log (Abel; Ax). This is
-  v3 research (§2.5's table).
+  abelian integrals, analogous to ADR 0006's structure theorems for exp/log (Abel, unverified;
+  Ax 1971, 1972 I–II, above). This is v3 research (§2.5's table).
 - **erf, Ei, li.** These are special functions outside the algebraic track.
-  - **Sources:** Cherry; Singer–Saunders–Caviness 1985; Raab 2013 (`raab2013.pdf`, in
-    `sources/`; not re-read for this note).
-  - **Not in the repo:** Cherry, Singer–Saunders–Caviness, Abel and Ax are in none of
-    `sources/`, `~/sources-local/` or `bibliography/`. Their citations here are **unverified**,
-    and each needs a source before an ADR cites it.
+  - **Sources:** Cherry 1985 (erf) and 1986 (li); Singer–Saunders–Caviness 1985; Raab 2013
+    (`raab2013.pdf`, in `sources/`; not re-read for this note).
+  - **Ei** comes only through `li`, as above.
 
 ## Appendix: commands run (2026-11-08)
 

@@ -447,7 +447,7 @@ On Rubi's algebraic-function files, stage 2a's refusals give 74 more `integral` 
 0012's number-field constants), and `notElementary` for a residue divisor of infinite order needs
 a torsion theorem (stage 2b-3). The producer (`scripts/hyp_log_producer.py`) is untrusted.
 
-**Several square roots, stage 1 (ADR 0016, S1–S2).** Another entry point, `rischSq`, for
+**Several square roots (ADR 0016, S1–S3).** Another entry point, `rischSq`, for
 integrands in `x` and square roots `√P₁, …, √P_k` of independent polynomials (squarefree,
 non-constant, pairwise coprime, checked by Bézout pairs). The run writes the integrand as
 `Σ_S c_S·y_S` (`y_S = ∏_{i∈S} √Pᵢ`; products of roots stay products, so no branch is chosen) and
@@ -455,12 +455,16 @@ checks it against the source; each component is a single-radical problem on `y_S
 - **`integral`** when every component carries a checked certificate (v1's rational one, ADR 0013's
   log form, or ADR 0009's parametrization for genus 0): the source is the sum of the components'
   certified derivatives (`rischSq_integral_holds`), so it has an elementary integral
-  (`rischSq_hasElementaryIntegral`). On Rubi's algebraic files, **552** entries with several square
-  roots are answered `integral`, with 0 differences from Rubi (`corpus/SQ_RESULTS.md`).
-- **`notElementary` has no soundness theorem yet.** The run has a `notElementary` branch (a
-  component refuted by stage 2a), but nothing proves its meaning until stage S3 (the splitting and
-  descent lemmas). The shipped front end (`scripts/sq_frontend.py`) never supplies a refutation, so
-  that branch is not reached from it; its self-test checks this.
+  (`rischSq_hasElementaryIntegral`).
+- **`notElementary`** when stage 2a's checks refute one component: the source has no elementary
+  integral, even with new constants (`rischSq_sound`). The proof splits the source into its
+  components (`split_iff`: the sign changes `√Pᵢ ↦ ±√Pᵢ` are differential automorphisms) and moves
+  the refuted one down to its own curve (`descend`: norms and traces), where stage 2a's theorem
+  applies. Realizations exist over every algebraically closed `C` (`exists_sqRealization`), and the
+  two answers never both pass (`sq_consistent`).
+- On Rubi's algebraic files (1,318 entries with several square roots): **552** `integral` and
+  **595** `notElementary` (587 where Rubi answers with special functions, 8 where it gives no
+  result), 0 differences from Rubi (`corpus/SQ_RESULTS.md`).
 - **Not yet:** radicands sharing a factor (refused). The front end is untrusted.
 
 **Tower construction from expressions (ADR 0008; S1–S5 in `v1.1`, S6 done 2026-11-10).**

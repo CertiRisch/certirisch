@@ -1,15 +1,16 @@
-"""ADR 0016 S2: run the several-square-roots front end and producer over Rubi's algebraic-function
-files and write the Lean corpus tests (Test/SqCorpus*.lean) and the results
+"""ADR 0016 S2–S3: run the several-square-roots front end and producer over Rubi's algebraic-function
+files and write the Lean corpus tests (Test/SqCorpus*.lean, Test/SqCorpusNE*.lean) and the results
 (corpus/sq_results.json, corpus/SQ_RESULTS.md).
 
 Usage: ~/venvs/risch/bin/python -I scripts/run_sqcorpus.py [--write]
 
 Every parameter-free entry (only x) whose fractional powers are all square roots with at least two
 distinct radicands goes to `scripts/sq_frontend.py` (8 workers, 300 s per entry). An entry whose
-every component is certified becomes one `#guard` on `rischSq` expecting `integral`; Lean decides.
+every component is certified becomes one `#guard` on `rischSq` expecting `integral`; one with a
+component stage 2a refutes becomes one expecting `notElementary` (ADR 0016 S3); Lean decides.
 Refusals record the reason. Rule 14 (T3): `integral` against a Rubi special-function answer or
-Rubi's "no result" is a DIFFERENCE, and the run exits 1. ADR 0016's T7: fewer than 552 `integral`
-answers exits 1.
+Rubi's "no result", or `notElementary` against a Rubi elementary answer, is a DIFFERENCE, and the run
+exits 1. ADR 0016's T7: fewer than 552 `integral` or 587 `notElementary` answers exits 1.
 """
 import json
 import sys
@@ -25,6 +26,7 @@ from run_hypcorpus import entries, rubi_kind  # noqa: E402
 PER_FILE = 120
 TIMEOUT = 300
 T7 = 552
+T7_NE = 587
 JOBS = []
 
 
@@ -46,9 +48,9 @@ def one(k):
     try:
         P = Q.translate(f)
         name = f"E{k}"
-        certs = [Q.lean_comp(P, n, Q.comp_cert(P, n), name) for n in range(2 ** len(P.Qs))]
-        row.update(outcome="integral", k=len(P.Qs), Q=[str(q) for q in P.Qs],
-                   lean=(name, Q.lean_input(P), Q.lean_indep(P), certs))
+        kind, data = Q.sq_cert(P, name)
+        row.update(outcome=kind, k=len(P.Qs), Q=[str(q) for q in P.Qs],
+                   lean=(name, Q.lean_input(P), Q.lean_indep(P), data))
     except Q.Refuse as r:
         row["outcome"] = "refused: " + str(r)
     except TimeoutError:
@@ -70,38 +72,49 @@ def main(argv):
     for k, n in sorted(cnt.items(), key=lambda kv: -kv[1]):
         print(f"  {n:5d}  {k}")
     ans = [r for r in rows if r["outcome"] == "integral"]
-    diffs = [r for r in ans if r["rubi"] != "elementary"]
-    print(f"candidates: {len(rows)}; integral: {len(ans)}; differences from Rubi (rule 14): "
-          f"{len(diffs)}" + ("; T7 FIRES" if len(ans) < T7 else ""))
+    ne = [r for r in rows if r["outcome"] == "notElementary"]
+    diffs = [r for r in ans if r["rubi"] != "elementary"] + \
+        [r for r in ne if r["rubi"] == "elementary"]
+    t7 = len(ans) < T7 or len(ne) < T7_NE
+    print(f"candidates: {len(rows)}; integral: {len(ans)}; notElementary: {len(ne)} "
+          f"({sum(r['rubi'] != 'special' for r in ne)} where Rubi is not special); differences "
+          f"from Rubi (rule 14): {len(diffs)}" + ("; T7 FIRES" if t7 else ""))
     for d in diffs:
         print("  DIFFERENCE", d["file"], d["line"], d["mathematica"], d["rubi"])
     if "--write" in argv:
         files = []
-        for i in range(0, len(ans), PER_FILE):
-            body = [Q.LEAN_HEADER]
-            for r in ans[i:i + PER_FILE]:
-                name, inp, ind, certs = r["lean"]
-                body.append(f"-- {r['file']}:{r['line']}  {r['mathematica']}")
-                body.append(f"def {name} : SqInput := {inp}")
-                line = Q.lean_guard(name, inp, ind, certs)
-                assert ", none⟩" in line            # never a refutation (ADR 0016: S3)
-                body.append(line)
-            p = f"Test/SqCorpus{i // PER_FILE + 1}.lean"
-            (ROOT / p).write_text("\n".join(body) + "\n", encoding="utf-8")
-            files.append(p)
+        for rs, stem in ((ans, "SqCorpus"), (ne, "SqCorpusNE")):
+            for i in range(0, len(rs), PER_FILE):
+                body = [Q.LEAN_HEADER]
+                for r in rs[i:i + PER_FILE]:
+                    name, inp, ind, data = r["lean"]
+                    body.append(f"-- {r['file']}:{r['line']}  {r['mathematica']}")
+                    body.append(f"def {name} : SqInput := {inp}")
+                    if r["outcome"] == "integral":
+                        line = Q.lean_guard(name, inp, ind, data)
+                        assert ", none⟩" in line and line.endswith('"integral"')
+                    else:
+                        line = Q.lean_guard(name, inp, ind, [], data)
+                        assert ", some (" in line and line.endswith('"notElementary"')
+                    body.append(line)
+                p = f"Test/{stem}{i // PER_FILE + 1}.lean"
+                (ROOT / p).write_text("\n".join(body) + "\n", encoding="utf-8")
+                files.append(p)
         out = [{k: v for k, v in r.items() if k != "lean"} for r in rows]
         (ROOT / "corpus" / "sq_results.json").write_text(json.dumps(out, indent=1) + "\n")
         md = ["# ADR 0016 (several square roots) on Rubi's algebraic-function files", "",
               "Generated by `scripts/run_sqcorpus.py --write`; the Lean checks are "
-              "`Test/SqCorpus*.lean` (`rischSq`). Every `integral` below is Lean's.", "",
+              "`Test/SqCorpus*.lean` (`rischSq`). Every `integral` and `notElementary` below is "
+              "Lean's.", "",
               f"Candidates (square roots only, at least two radicands): {len(rows)}. "
-              f"`integral`: {len(ans)}. Differences from Rubi (rule 14): {len(diffs)}.", "",
+              f"`integral`: {len(ans)}. `notElementary`: {len(ne)}. Differences from Rubi "
+              f"(rule 14): {len(diffs)}.", "",
               "| outcome | Rubi | entries |", "|---|---|---|"]
         for (o, rk), n in sorted(cnt.items(), key=lambda kv: -kv[1]):
             md.append(f"| {o} | {rk} | {n} |")
         (ROOT / "corpus" / "SQ_RESULTS.md").write_text("\n".join(md) + "\n", encoding="utf-8")
         print("wrote", ", ".join(files), "and corpus/sq_results.json, corpus/SQ_RESULTS.md")
-    return 1 if diffs or len(ans) < T7 else 0
+    return 1 if diffs or t7 else 0
 
 
 if __name__ == "__main__":
