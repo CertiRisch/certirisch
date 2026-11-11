@@ -175,8 +175,10 @@ to `fullsuite.sh` (trust base: for sign-off with the stage).
 - N3's transport needing more than the `k` log steps;
 - a routed run's entry point over 60 s (ADR 0014's narrowed trigger);
 - a stage over its cap.
-Losses (an entry point's corpus answer not reached through the router) are recorded with reasons,
-not stop triggers, unless the lead sets a threshold.
+- a **loss without an explanation** (lead, 2026-11-10, answer 4): an entry point's corpus answer
+  not reached through the router, for which no reason is recorded. Losses with a recorded reason
+  (e.g. `integrateExpr` over the limit before routing, a producer refusing on `toXY`'s computed
+  problem where the front end's problem differed) are recorded, not stops.
 
 **Estimate:** 2,300–4,200 Lean lines plus about 350 Python; 15 days of caps (T1 3, T2 4, T3 6,
 T3′ 2).
@@ -232,6 +234,16 @@ T3′ 2).
 4. **Losses:** record only, or a threshold (e.g. stop if fewer than 90% of an entry point's
    corpus answers are reached through the router)?
 5. **`run_tests.py`'s default limit** (separate; proposed in chat): for sign-off.
+
+## Lead's answers (2026-11-10)
+
+1. **Order and scope:** G0K, then HypB, then HypK on route `g0` is fine. Route-`sub` conics
+   (R-exp-1051, R-exp-1142) stay reports.
+2. **HypK stays in** this ADR (stage T3′).
+3. **Non-vacuity (N7):** deferred for HypB and HypK, as ADR 0014 did for Hyp; included for G0K
+   (`routed_model_g0k`) and Sq (`routed_model_sq`), as drafted.
+4. **Losses:** recorded with their reasons; **any loss without an explanation stops** (added to
+   the stop triggers above).
 
 ## Appendix A: the Lean draft v1 (`~/scratch/adr17/v1/Draft.lean`, verbatim)
 
