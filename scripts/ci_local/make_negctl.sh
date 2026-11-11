@@ -6,19 +6,34 @@
 # KIND always give the same SHA. ci_local.sh fetches it by SHA.
 #
 #   scripts/ci_local/make_negctl.sh BASE KIND
+#   scripts/ci_local/make_negctl.sh --expect KIND   # print the step KIND must fail at
 #
 # KIND:
 #   type-error  a false `example ... := rfl`: `lake build` must fail (step "Build with Mathlib cache")
-#   sorry       a false theorem proved by `sorry`: `lake build` succeeds (sorry is a warning), so
-#               the build alone would accept it; step "Reject sorry and admit" must fail
+#   sorry       a false `lemma` proved by `sorry`: `lake build` succeeds (sorry is a warning), so
+#               the build alone would accept it. It must fail at local CI's host self-test
+#               test_preflight.sh, whose honest-copy case runs preflight, and so ci.yml's sorry/admit
+#               scan, on the commit's tree, before the container starts (lead, 2026-11-11, option 1).
+#               The container's "Reject sorry and admit" step is the same scan; test_preflight.sh's
+#               own `sorry` case covers it. A `lemma`, not a `theorem`, so the failure is the sorry
+#               scan and not a missing lemma-map row (every `theorem` in Risch/Examples/ is a headline).
+# scripts/ci_local/run_negctl.sh runs both and checks that each fails at its intended step.
 set -eu
 cd "$(dirname "$(readlink -f "$0")")/../.."
-[ $# -eq 2 ] || { echo "usage: $0 BASE type-error|sorry" >&2; exit 2; }
+if [ "${1:-}" = --expect ]; then
+  case "${2:-}" in
+    type-error) echo "Build with Mathlib cache" ;;
+    sorry) echo "Host self-test: scripts/test_preflight.sh" ;;
+    *) echo "unknown KIND ${2:-}" >&2; exit 2 ;;
+  esac
+  exit 0
+fi
+[ $# -eq 2 ] || { echo "usage: $0 BASE type-error|sorry (or --expect KIND)" >&2; exit 2; }
 base=$(git rev-parse --verify "$1^{commit}")
 file=Risch/Examples/Positive.lean
 case "$2" in
   type-error) add='example : (1 : ℕ) = 2 := rfl  -- ci_local negative control: must not build' ;;
-  sorry) add='theorem ciLocalNegctl : (1 : ℕ) = 2 := by sorry  -- ci_local negative control' ;;
+  sorry) add='lemma ciLocalNegctl : (1 : ℕ) = 2 := by sorry  -- ci_local negative control' ;;
   *) echo "unknown KIND $2" >&2; exit 2 ;;
 esac
 mkdir -p "$HOME/scratch"

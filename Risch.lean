@@ -336,6 +336,17 @@ import Risch.Sqrt.Split
 import Risch.Sqrt.Descend
 import Risch.Sqrt.Refute
 import Risch.Sqrt.Exists
+import Risch.Tor.Kernel
+import Risch.Tor.Model
+import Risch.Tor.Embed
+import Risch.Tor.AJ.Local
+import Risch.Tor.AJ.Div
+import Risch.Tor.AJ.Steps
+import Risch.Tor.AJ.Core
+import Risch.Tor.AbelJacobi
+import Risch.Tor.Trager
+import Risch.Tor.Run
+import Risch.Tor.Defs
 
 /-!
 # Risch: a verified integration procedure

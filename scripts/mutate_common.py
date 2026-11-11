@@ -1,0 +1,142 @@
+"""Shared mutation harness for ADR drafts (proposal; a checker script: needs the lead's sign-off).
+
+Usage:
+  python3 scripts/mutate_common.py SPEC.json [--root DIR] [--keep DIR]
+
+SPEC.json:
+  {
+    "draft": "path/to/Draft.lean",          # the definitions and statements
+    "tests": ["path/to/Tests.lean", ...],   # appended in order (Appendix B, KEEP guards)
+    "helpers": ["checkTor_curve", ...],     # proved helpers: their `:= by` proofs become `sorry`
+    "equivalent": {"M8": "reason", ...},    # mutants argued equivalent (recorded, not required)
+    "mutants": [{"name": "M1 short label", "old": "exact text", "new": "replacement"}, ...]
+  }
+
+Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
+1. **A fresh copy per mutant.** Each mutant is written to its own new file in a fresh temporary
+   directory, built from the pristine draft and tests. No state is carried between mutants.
+2. **The pattern must occur exactly once** in the draft; otherwise the mutant is reported as a
+   harness error (exit 2), never as caught.
+3. **Proved helpers are `sorry`'d** in the BASE and in every mutant, so a mutant that only breaks a
+   helper's proof is not "caught" (re-review M-1: M9 and N12 were counted as caught because they
+   broke `checkTor_curve`'s projection proof).
+4. **Only `#guard` failures count.** A mutant is caught iff at least one error's message says the
+   expression "did not evaluate to `true`". Other errors (elaboration, `decide` failures in a
+   proof) are reported in their own column and never count as caught.
+5. **BASE must be clean.** The unmutated draft (helpers `sorry`'d) plus tests must compile with no
+   error at all; otherwise the run stops (exit 2) before any mutant.
+6. **Survivors are listed.** A survivor not in `equivalent` makes the exit status 1; the table is
+   printed either way, for the ADR.
+
+Each compile runs `lake env lean` from `--root` (default: the current directory), with the
+caller's environment; run it under the gate lock only if timing is reported (it is not).
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+SCRATCH = Path(os.path.expanduser("~/scratch"))  # rule 8: not /tmp
+
+
+def sorry_helper(src: str, name: str) -> str:
+    """Replace the tactic proof of `theorem|lemma NAME ... := by` with `sorry` (the indented block
+    after `:= by`, up to the next line that is not indented or is blank)."""
+    m = re.search(r"^(theorem|lemma) " + re.escape(name) + r"\b", src, re.M)
+    if not m:
+        raise SystemExit(f"helper {name}: not found")
+    by = src.find(":= by\n", m.end())
+    if by < 0:
+        raise SystemExit(f"helper {name}: no `:= by` proof")
+    start = by + len(":= by\n")
+    lines = src[start:].split("\n")
+    n = 0
+    while n < len(lines) and lines[n].startswith(" ") and lines[n].strip():
+        n += 1
+    if n == 0:
+        raise SystemExit(f"helper {name}: empty proof")
+    return src[:start] + "  sorry\n" + "\n".join(lines[n:])
+
+
+ERR = re.compile(r"\S+\.lean:\d+:\d+: error")
+
+
+def compile_count(path: Path, root: Path):
+    """(guard failures, other errors) of `lake env lean path`."""
+    p = subprocess.run(["lake", "env", "lean", str(path)], cwd=root, capture_output=True,
+                       text=True, timeout=1800)
+    out = p.stdout + p.stderr
+    blocks = re.split(r"\n(?=\S+\.lean:\d+:\d+: )", out)
+    errs = [b for b in blocks if ERR.match(b)]
+    guards = [b for b in errs if "did not evaluate to `true`" in b]
+    return len(guards), len(errs) - len(guards)
+
+
+def main(argv):
+    if not argv:
+        print(__doc__)
+        return 2
+    spec_path = Path(argv[0])
+    spec = json.loads(spec_path.read_text())
+    root = Path(argv[argv.index("--root") + 1]) if "--root" in argv else Path.cwd()
+    keep = Path(argv[argv.index("--keep") + 1]) if "--keep" in argv else None
+    base_dir = spec_path.parent
+    draft = (base_dir / spec["draft"]).read_text()
+    tests = "\n".join((base_dir / t).read_text() for t in spec["tests"])
+    for h in spec.get("helpers", []):
+        draft = sorry_helper(draft, h)
+    equivalent = spec.get("equivalent", {})
+
+    def run(name, text):
+        SCRATCH.mkdir(parents=True, exist_ok=True)
+        d = Path(tempfile.mkdtemp(prefix="mutate-", dir=SCRATCH))
+        try:
+            f = d / f"{name}.lean"
+            f.write_text(text)
+            res = compile_count(f, root)
+            if keep:
+                keep.mkdir(parents=True, exist_ok=True)
+                shutil.copy(f, keep / f.name)
+            return res
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    g, o = run("BASE", draft + "\n" + tests)
+    print(f"BASE (no mutation, helpers sorry'd): {g} #guard failures, {o} other errors")
+    if g or o:
+        print("BASE is not clean: stop (exit 2)")
+        return 2
+    bad, survivors = False, []
+    for m in spec["mutants"]:
+        key = m["name"].split()[0]
+        if draft.count(m["old"]) != 1:
+            print(f"{m['name']}: PATTERN COUNT {draft.count(m['old'])} (harness error)")
+            bad = True
+            continue
+        g, o = run(key, draft.replace(m["old"], m["new"]) + "\n" + tests)
+        if g:
+            verdict = "caught"
+        elif key in equivalent:
+            verdict = f"survives (equivalent: {equivalent[key]})"
+        else:
+            verdict = "SURVIVES"
+            survivors.append(key)
+        print(f"{m['name']}: {g} #guard failures, {o} other errors -> {verdict}")
+    caught = len(spec["mutants"]) - len(survivors) - sum(
+        1 for m in spec["mutants"] if m["name"].split()[0] in equivalent)
+    print(f"summary: {caught} caught, "
+          f"{sum(1 for m in spec['mutants'] if m['name'].split()[0] in equivalent)} equivalent, "
+          f"{len(survivors)} unexplained survivors {survivors}")
+    if bad:
+        return 2
+    return 1 if survivors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
