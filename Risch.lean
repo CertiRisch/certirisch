@@ -103,6 +103,8 @@ import Risch.TowerK.Check
 import Risch.TowerK.Algebraic
 import Risch.StructureK.RegularK
 import Risch.StructureK.RegularIffK
+import Risch.StructureK.CCBridgeK
+import Risch.StructureK.Statements
 import Risch.BuildK.Expr
 import Risch.BuildK.Check
 import Risch.HypK.Exists

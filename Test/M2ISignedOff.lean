@@ -20,6 +20,52 @@ open scoped Differential
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords K]
 variable {L : Type u} [Field L] [Differential L]
 
+-- flatQK_spec
+set_option linter.unusedSectionVars false in
+example (k : ℕ) {m : ℕ} (v : Fin m → LvlK K k) (r : Fin m → ℚ) :
+    combQK r v = 0 ↔ ∀ row ∈ flatQK k v, ∑ j, r j * row j = 0 :=
+  flatQK_spec k v r
+
+-- spanQK_spec
+set_option linter.unusedSectionVars false in
+example {k m : ℕ} (g : Fin m → LvlK K k) (f : LvlK K k) :
+    (∀ r, spanQK g f = some r → combQK r g = f) ∧
+    (spanQK g f = none → ∀ r : Fin m → ℚ, combQK r g ≠ f) :=
+  spanQK_spec g f
+
+-- structure_radicalK
+set_option linter.unusedSectionVars false in
+example {n : ℕ} (T : TowerK K n) (hT : IsRegularTowerK T) (N : ℤ)
+    (hN : N ≠ 0) (v u : LvlK K n) (h : (N : LvlK K n) * T.D v = T.D u / u) :
+    ∃ (r : Fin n → ℚ) (c : K), v + combQK r T.theta = LvlK.cst n c :=
+  structure_radicalK T hT N hN v u h
+
+-- logDeriv_isDeriv_iffK
+set_option linter.unusedSectionVars false in
+example {n : ℕ} (T : TowerK K n) (hT : IsRegularTowerK T) (u : LvlK K n) :
+    (∃ v : LvlK K n, T.D v = T.D u / u) ↔ ∃ r : Fin n → ℚ, T.D u / u = combQK r T.w :=
+  logDeriv_isDeriv_iffK T hT u
+
+-- deriv_isLogDerivRadical_iffK
+set_option linter.unusedSectionVars false in
+example {n : ℕ} (T : TowerK K n) (hT : IsRegularTowerK T)
+    (b : LvlK K n) :
+    (letI : Differential (LvlK K n) := ⟨T.D⟩; IsLogDerivRadical (T.D b)) ↔
+      ∃ r : Fin n → ℚ, T.D b = combQK r T.w :=
+  deriv_isLogDerivRadical_iffK T hT b
+
+-- stepCheckK_spec
+set_option linter.unusedSectionVars false in
+example {k : ℕ} (T : TowerK K k) (hT : IsRegularTowerK T) (s : StepK K k) :
+    (stepCheckK T s = .regular ↔ IsRegularTowerK (T.snoc s)) ∧ stepCheckK T s ≠ .failed :=
+  stepCheckK_spec T hT s
+
+-- checkTowerK_regular_iff
+set_option linter.unusedSectionVars false in
+example {n : ℕ} (T : TowerK K n) :
+    checkTowerK T = .regular ↔ IsRegularTowerK T :=
+  checkTowerK_regular_iff T
+
 -- isRegularTowerK_rat_iff
 set_option linter.unusedSectionVars false in
 example {n : ℕ} (T : Tower n) : IsRegularTowerK T ↔ IsRegularTower T :=
