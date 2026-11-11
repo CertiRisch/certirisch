@@ -96,6 +96,7 @@ import Risch.Hyp.ResInf
 import Risch.Hyp.Sound
 import Risch.Hyp.Split
 import Risch.Hyp.Units
+import Risch.Super.Defs
 import Risch.HypK.LogCert
 import Risch.HypK.Sound
 import Risch.HypK.Run
