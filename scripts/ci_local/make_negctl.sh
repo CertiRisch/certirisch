@@ -11,17 +11,19 @@
 # KIND:
 #   type-error  a false `example ... := rfl`: `lake build` must fail (step "Build with Mathlib cache")
 #   sorry       a false `lemma` proved by `sorry`: `lake build` succeeds (sorry is a warning), so
-#               the build alone would accept it; step "Reject sorry and admit" must fail. A `lemma`,
-#               not a `theorem`: every `theorem` in Risch/Examples/ is a headline needing a lemma-map
-#               row, which local CI's host self-test (test_preflight.sh) would reject first, so the
-#               control would never reach the sorry step (lead, 2026-11-11).
+#               the build alone would accept it. It must fail at local CI's host self-test
+#               test_preflight.sh, whose honest-copy case runs preflight, and so ci.yml's sorry/admit
+#               scan, on the commit's tree, before the container starts (lead, 2026-11-11, option 1).
+#               The container's "Reject sorry and admit" step is the same scan; test_preflight.sh's
+#               own `sorry` case covers it. A `lemma`, not a `theorem`, so the failure is the sorry
+#               scan and not a missing lemma-map row (every `theorem` in Risch/Examples/ is a headline).
 # scripts/ci_local/run_negctl.sh runs both and checks that each fails at its intended step.
 set -eu
 cd "$(dirname "$(readlink -f "$0")")/../.."
 if [ "${1:-}" = --expect ]; then
   case "${2:-}" in
     type-error) echo "Build with Mathlib cache" ;;
-    sorry) echo "Reject sorry and admit" ;;
+    sorry) echo "Host self-test: scripts/test_preflight.sh" ;;
     *) echo "unknown KIND ${2:-}" >&2; exit 2 ;;
   esac
   exit 0

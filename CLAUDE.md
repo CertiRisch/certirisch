@@ -208,8 +208,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       change to the image, the build or the step emulation, also re-run
       both real-Lean controls with `scripts/ci_local/run_negctl.sh <base>`:
       each must FAIL at its intended step (the type error at the build,
-      `sorry` at "Reject sorry and admit"); one failing elsewhere is an
-      error, not a pass (lead, 2026-11-11).
+      `sorry` at the host self-test `test_preflight.sh`); one failing
+      elsewhere is an error, not a pass (lead, 2026-11-11). The container's
+      "Reject sorry and admit" step is the same scan as preflight's, which
+      the host self-test runs first; `test_preflight.sh`'s own `sorry` case
+      covers it, so no real-Lean control reaches that step.
 13. **One session per checkout.** Several sessions work on this machine at
     once, and a branch switch in a shared checkout silently redirects
     another session's commits (2026-11-05). So:

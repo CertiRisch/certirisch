@@ -1,6 +1,7 @@
 #!/bin/bash
 # Run both real-Lean negative controls of local CI and check that each fails at its intended step
-# (lead, 2026-11-11). For each KIND of scripts/ci_local/make_negctl.sh:
+# (lead, 2026-11-11): the type error at "Build with Mathlib cache", `sorry` at the host self-test
+# test_preflight.sh (see make_negctl.sh). For each KIND of scripts/ci_local/make_negctl.sh:
 #   1. make the broken commit on BASE (make_negctl.sh BASE KIND);
 #   2. run scripts/ci_local.sh on it, with the record in a scratch directory (not notes/ci-runs/);
 #   3. read the record: the run must be FAILED, and its first non-passing row (host self-tests
@@ -51,10 +52,12 @@ if [ "${1:-}" = --selftest ]; then
   rec "$T/a" FAILED "$H" '| 1 | actions/checkout@v4 | passed | 0 | 0.0 |' '| 2 | Build with Mathlib cache | FAILED | 1 | 300.0 |' '| 3 | Reject sorry and admit | skipped |  | 0.0 |'
   check build-intended ok type-error "$T/a"
   check build-not-sorry error sorry "$T/a"
-  rec "$T/b" FAILED "$H" '| 2 | Build with Mathlib cache | passed | 0 | 300.0 |' '| 3 | Reject sorry and admit | FAILED | 1 | 0.0 |'
-  check sorry-intended ok sorry "$T/b"
+  # sorry: intended at the host self-test test_preflight.sh (lead, 2026-11-11, option 1)
   rec "$T/c" FAILED '| H1 | Host self-test: scripts/test_preflight.sh | FAILED | 1 | 0.8 |' '| H2 | Host self-test: scripts/test_docs_only.sh | skipped |  | 0.0 |'
-  check host-instead error sorry "$T/c"
+  check sorry-intended ok sorry "$T/c"
+  check host-not-build error type-error "$T/c"
+  rec "$T/b" FAILED "$H" '| 2 | Build with Mathlib cache | passed | 0 | 300.0 |' '| 3 | Reject sorry and admit | FAILED | 1 | 0.0 |'
+  check sorry-in-container-instead error sorry "$T/b"
   rec "$T/d" passed "$H" '| 2 | Build with Mathlib cache | passed | 0 | 300.0 |'
   check passed-run error type-error "$T/d"
   rec "$T/e" "ERROR (container exit 137: killed, e.g. by the memory cap)" "$H" '| 2 | Build with Mathlib cache | FAILED | 137 | 10.0 |'
