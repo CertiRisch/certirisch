@@ -274,3 +274,15 @@ gone, an operation on `Lvl m` still costs about 35× as much as one on `Lvl (m �
 of a generator: 140 ms at `Lvl 2`, 4.85 s at `Lvl 3`, 173 s at `Lvl 4`). This is the nested
 gcd-normalized arithmetic itself (D3's known cost; ADR 0005 risk 1). It is why S-hexp-logx2
 barely moved and S-issue23948 still times out.
+
+## ADR 0017: `integrateExpr`'s interpreted cost keeps routed entries out of `Test/` (follow-up, lead, 2026-11-11)
+
+**Follow-up (P14, not now).** Through `routeExpr2` under `#eval`, 369 of Sq's 1,147 routed corpus
+entries take 102–112 s each, against about 16 s for the same front end compiled (`expcorpus xy`):
+about 7× compiled. All 369 are `notElementary`, and nearly all are three-root products (350 from
+Rubi 1.1.1.3, e.g. `1/(√x·√(1−x)·√(x+1))`). The cost is ADR 0008's `integrateExpr`, which runs
+before routing; Sq's own run takes at most 1.6 s. These entries are too slow for `Test/` files
+well under 120 s, so they are covered by the run's record (`corpus/ROUTE2_SQ_RESULTS.md`), Sq's
+own corpus tests, and a sample of 4 (`Test/Route2SqSlow01–04`, about 100 s each). Four-root
+products (8 entries, Rubi 1.1.1.4) exceed 900 s even compiled and are recorded losses. A faster
+interpreted (or compiled) front end would bring the 369 into `Test/` and might reach the 8.

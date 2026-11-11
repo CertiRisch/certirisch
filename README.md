@@ -70,7 +70,7 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   only a parametrization, a stored tower and a certificate, which the entry points check. A
   routed `integral` states its antiderivative in every model of ADR 0008's hypotheses
   (`routeExpr_integral`). Any refusal, and a routed `invalidTower`, gives ADR 0008's report back.
-- **More radicals from expressions** (ADR 0017, in progress): `Risch.Route.routeExpr2` runs ADR
+- **More radicals from expressions** (ADR 0017): `Risch.Route.routeExpr2` runs ADR
   0014's router and, only where it gives the report back, the newer entry points (HypB's log
   parts on `y² = P`; G0K's conics over `ℚ(√d)`; then several square roots and HypK). Every answer
   ADR 0014 gives is kept (`routeExpr2_base`). Each route has its bridge proved (`hyp_bridge`,

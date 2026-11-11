@@ -479,21 +479,35 @@ its negative control gains "N3 with `checkSrcQ` back", which fails as it should.
   --max-routed-secs 5`), one `#guard` per entry. Each alone under the lock (`--time-tests`):
   40.4–48.7 s, peaks 4,188–4,224 MB. That is under 120 s and under the 6,144 MB cap, with no
   BUDGET entries; about 16 min in all, serial. Negative control: `Route2Sq22` with its first
-  expectation flipped (`sq integral` to `sq notElementary`) fails at that guard. The 369 slow
-  entries are not in `Test/` (below).
+  expectation flipped (`sq integral` to `sq notElementary`) fails at that guard. Of the 369 slow
+  entries, a sample of 4 is in `Test/` (below).
+  - `Test/Route2SqSlow01–04.lean`: one slow entry per Rubi section, the fastest of each, all
+    `sq notElementary` (`--write-tests2 sq 1 --out-name SqSlow --ids …`):
+    - 1.2.1.2's m:683, `√(1−x)/(√(−x)·√(x+1))`;
+    - 1.2.1.4's m:1252, `1/(√(x−1)·√(x+1)·√(2x²−1))`;
+    - 1.1.1.4's m:90, `√(2−3x)·√(2x−5)·√(4x+1)·(5x+7)³`;
+    - 1.1.1.3's m:4130, `(1−2x)^{5/2}/((3x+2)^{5/2}·(5x+3)^{3/2})`.
+
+    Each alone under the lock: 99.7–100.7 s, peaks 4,131–4,138 MB. They are under
+    `run_tests.py`'s 300 s default limit (on main since 48d2f17), so they need no BUDGET entries.
+    Negative control: `Route2SqSlow01` with its expectation flipped fails at its guard.
 - **Statement check:** `Test/Adr17Statements.lean` restates all 14 signed-off statements N1–N8.
   `scripts/test_adr17_statements.py`, re-run on the merged branch, passed: 2 positive and 12
   negative controls.
 - **Lemma map:** RISCH-134 (T3) and RISCH-135 (N5, N5′, N8).
-- **For the lead (not merged until decided):** the stage plan puts the routed corpus in `Test/`
-  files well under 120 s each. The 369 slow entries cannot meet that, even one per file
-  (about 105 s plus the import), and together they would add about 11 h to the suite.
-  Proposal: the 770 in `Test/Route2Sq01–22`, and the 369 covered by this run's record and by
-  Sq's own corpus tests. `Test/SqCorpus1–5` and `SqCorpusNE1–5` guard all 1,147 answers, but
-  through `rischSq` on Sq's stored input, not through the expression, `toXYk` and the router.
-  This follows ADR 0014's precedent, where Hyp's 483 routed entries were not made into `Test/`
-  files. Alternatives: a sample of the 369, at one file each of about 110 s (e.g. one per Rubi
-  section, 4 files), or a compiled routed check (ADR 0014 decided against one).
+- **The 369 slow entries (lead's decision, 2026-11-11).** The stage plan puts the routed corpus
+  in `Test/` files well under 120 s each. The 369 slow entries cannot meet that, even one per
+  file (about 100 s), and together they would add about 11 h to the suite. Decided:
+  - the 770 fast entries in `Test/Route2Sq01–22`;
+  - the 369 covered by this run's record and by Sq's own corpus tests, as ADR 0014 did for Hyp's
+    483. `Test/SqCorpus1–5` and `SqCorpusNE1–5` guard all 1,147 answers, through `rischSq` on
+    Sq's stored input rather than through the router;
+  - a sample of 4, one per Rubi section, in `Test/Route2SqSlow01–04`, so that the three-root
+    routed path is checked on every merge. BUDGET entries were signed off for these in case the
+    300 s default limit was not on main; it is, so none are added.
+
+  Recorded as a P14 follow-up (`notes/p14-slow-inputs.md`): `integrateExpr`'s interpreted cost,
+  about 7× compiled, keeps these 369 routed entries out of `Test/`.
 
 ## Appendix A: the Lean draft v2 (`~/scratch/adr17/v2/Draft.lean`, verbatim)
 
