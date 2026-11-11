@@ -117,6 +117,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     PID, and only processes this session started: this is a personal
     machine that also runs the owner's workloads (Ollama, Lean jobs), and
     a loose pattern has already matched this session's own shell twice.
+    - **Waiters wait on a specific PID**, captured when the waited-on
+      process is started (`cmd & pid=$!`, or `pgrep` run once, its result
+      checked, before the loop): `while kill -0 "$pid"; do sleep 15; done`.
+      Never loop on `pgrep -f PATTERN`: the waiter's own command line
+      contains the pattern, so it matches itself and never exits
+      (2026-11-11: three such waiters ran for up to 22 hours).
 12. **Local CI gates `main`; GitHub CI runs only by hand.** (Policy:
     `notes/ci-local.md` §5, signed off 2026-11-07.)
     - Merges to `main` go through `scripts/ci_local/gate_merge.sh BRANCH
