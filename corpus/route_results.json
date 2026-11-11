@@ -1,0 +1,3503 @@
+[
+ {
+  "id": "X-gaussian",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "X-expx-x",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "X-expx-1x",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "H-zero",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.03,
+  "issues": []
+ },
+ {
+  "id": "H-const",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.03,
+  "issues": []
+ },
+ {
+  "id": "H-exp-x-plus-logx",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.29,
+  "issues": []
+ },
+ {
+  "id": "H-exp-x-plus-logx-ne",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.27,
+  "issues": []
+ },
+ {
+  "id": "H-nested-exp",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 11.81,
+  "issues": []
+ },
+ {
+  "id": "H-nested-log",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.54,
+  "issues": []
+ },
+ {
+  "id": "H-repeated-pole",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "H-repeated-pole-log",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "H-li",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "H-unknown-T4",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 6.71,
+  "issues": []
+ },
+ {
+  "id": "H-unknown-T4b",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 6.8,
+  "issues": []
+ },
+ {
+  "id": "H-log-over-exp",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.61,
+  "issues": []
+ },
+ {
+  "id": "H-log-over-exp-ne",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.37,
+  "issues": []
+ },
+ {
+  "id": "B-5.6.2",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.09,
+  "issues": []
+ },
+ {
+  "id": "B-6.1.1",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "S-hexp-x2",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "S-hexp-x",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "S-hexp-ratexp",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.25,
+  "issues": []
+ },
+ {
+  "id": "S-hexp-expexp",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.33,
+  "issues": []
+ },
+ {
+  "id": "S-hexp-e9",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.53,
+  "issues": []
+ },
+ {
+  "id": "S-hexp-x2ex",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "S-hexp-1pt",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "S-hexp-x1pex",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "S-hexp-logx2",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 15.98,
+  "issues": []
+ },
+ {
+  "id": "S-prim-log",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "S-prim-xlog",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "S-prim-loglog1",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.26,
+  "issues": []
+ },
+ {
+  "id": "S-prim-logloglog",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.42,
+  "issues": []
+ },
+ {
+  "id": "S-prim-rat",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.1,
+  "issues": []
+ },
+ {
+  "id": "S-ri-gsoc",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "S-ri-logxex",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.43,
+  "issues": []
+ },
+ {
+  "id": "S-ri-logxx",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "S-ri-logsqrt",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "S-ri-float",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.12,
+  "issues": []
+ },
+ {
+  "id": "S-ne-xxlog",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.21,
+  "issues": []
+ },
+ {
+  "id": "S-ne-xx",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.18,
+  "issues": []
+ },
+ {
+  "id": "S-issue23948",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 293.99,
+  "issues": [
+   "borderline: S6 timeout, now integral (293.99 s)"
+  ]
+ },
+ {
+  "id": "R-exp-15",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-81",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.23,
+  "issues": []
+ },
+ {
+  "id": "R-exp-82",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-83",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-exp-84",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-85",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-195",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "R-exp-302",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "R-exp-800",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-801",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-802",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.26,
+  "issues": []
+ },
+ {
+  "id": "R-exp-803",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.27,
+  "issues": []
+ },
+ {
+  "id": "R-exp-806",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-807",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-808",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-809",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-812",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-exp-813",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-814",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-815",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-834",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-835",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-836",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-exp-844",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.09,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1048",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.23,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1049",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1050",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.22,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1052",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1055",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1062",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1064",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1066",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.23,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1067",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1068",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1075",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1076",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.22,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1079",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1085",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.23,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1094",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1095",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.22,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1104",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1105",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1108",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1109",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1116",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.11,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1117",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1125",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.09,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1126",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1128",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 5.97,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1129",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1138",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1139",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1153",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1154",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1161",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 12.73,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1162",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.12,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1163",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.41,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1183",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "report expPair",
+  "xy_secs": 0.04,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 2.71,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1183.lean",
+   "raw": "sub integral",
+   "entry_ms": "327",
+   "routed": "sub integral",
+   "ms": "342",
+   "routed_secs": 0.342,
+   "entry_secs": 0.327
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1184",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "report expPair",
+  "xy_secs": 0.04,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 2.25,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1184.lean",
+   "raw": "sub integral",
+   "entry_ms": "112",
+   "routed": "sub integral",
+   "ms": "145",
+   "routed_secs": 0.145,
+   "entry_secs": 0.112
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1188",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.25,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1189",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1190",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1194",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.12,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1196",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.14,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1197",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.31,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1198",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 10.28,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1201",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1202",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.23,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1203",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1206",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1207",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1210",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1211",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.11,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1218",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1220",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.09,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1221",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1222",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1227",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1228",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1229",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1237",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1261",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.11,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1265",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1267",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1268",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-166",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-log-209",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-212",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-214",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.11,
+  "issues": []
+ },
+ {
+  "id": "R-log-269",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-271",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.12,
+  "issues": []
+ },
+ {
+  "id": "R-log-274",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.19,
+  "issues": []
+ },
+ {
+  "id": "R-log-278",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.27,
+  "issues": []
+ },
+ {
+  "id": "R-log-280",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.6,
+  "issues": []
+ },
+ {
+  "id": "R-log-283",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-log-284",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-log-286",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.07,
+  "issues": []
+ },
+ {
+  "id": "R-log-290",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.12,
+  "issues": []
+ },
+ {
+  "id": "R-log-299",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-403",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.63,
+  "issues": []
+ },
+ {
+  "id": "R-log-408",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.62,
+  "issues": []
+ },
+ {
+  "id": "R-log-423",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 1.06,
+  "issues": []
+ },
+ {
+  "id": "R-log-435",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-449",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-log-451",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-452",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-453",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-476",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-log-484",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.08,
+  "issues": []
+ },
+ {
+  "id": "R-log-486",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-487",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-488",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-489",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-511",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.24,
+  "issues": []
+ },
+ {
+  "id": "R-log-513",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.23,
+  "issues": []
+ },
+ {
+  "id": "R-log-514",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.23,
+  "issues": []
+ },
+ {
+  "id": "R-log-515",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.23,
+  "issues": []
+ },
+ {
+  "id": "R-log-518",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 1.69,
+  "issues": []
+ },
+ {
+  "id": "R-log-527",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-532",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.1,
+  "issues": []
+ },
+ {
+  "id": "R-log-534",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-535",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-537",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.1,
+  "issues": []
+ },
+ {
+  "id": "R-log-541",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-560",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-561",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-562",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "R-log-563",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-564",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-log-567",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-log-570",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-log-571",
+  "group": "accepted",
+  "expected": "notElementary",
+  "outcome": "notElementary",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-log-576",
+  "group": "accepted",
+  "expected": "integral",
+  "outcome": "integral",
+  "xy_secs": 0.05,
+  "issues": []
+ },
+ {
+  "id": "R-exp-345",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.18,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 5.8,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_exp_345.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "1522",
+   "routed": "g0 integral",
+   "ms": "2367",
+   "routed_secs": 2.367,
+   "entry_secs": 1.522
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-843",
+  "group": "excluded",
+  "outcome": "report logConst",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1047",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.71,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 25.11,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1047.lean",
+   "raw": "sub integral",
+   "entry_ms": "9224",
+   "routed": "sub integral",
+   "ms": "13869",
+   "routed_secs": 13.869,
+   "entry_secs": 9.224
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1051",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.71,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "sub: conic: no rational point found"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 6.33,
+   "rss_mb": 4110,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1051.lean",
+   "raw": "sub none",
+   "entry_ms": "2",
+   "routed": "direct report",
+   "ms": "4359",
+   "routed_secs": 4.359,
+   "entry_secs": 0.002
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1053",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.71,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 27.2,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1053.lean",
+   "raw": "sub integral",
+   "entry_ms": "10173",
+   "routed": "sub integral",
+   "ms": "14976",
+   "routed_secs": 14.976,
+   "entry_secs": 10.173
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1054",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 10.48,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 75.35,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1054.lean",
+   "raw": "sub integral",
+   "entry_ms": "3098",
+   "routed": "sub integral",
+   "ms": "70211",
+   "routed_secs": 70.211,
+   "entry_secs": 3.098
+  },
+  "issues": [
+   "slow routeExpr: 70.211 s (entry point 3.098 s; the rest is ADR 0008's integrateExpr under #eval, accepted under T2b)"
+  ]
+ },
+ {
+  "id": "R-exp-1063",
+  "group": "excluded",
+  "outcome": "report expConst",
+  "xy_secs": 0.34,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1065",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.7,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 24.74,
+   "rss_mb": 4114,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1065.lean",
+   "raw": "sub integral",
+   "entry_ms": "9124",
+   "routed": "sub integral",
+   "ms": "13600",
+   "routed_secs": 13.6,
+   "entry_secs": 9.124
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1080",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.71,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 11.79,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1080.lean",
+   "raw": "sub integral",
+   "entry_ms": "2699",
+   "routed": "sub integral",
+   "ms": "7090",
+   "routed_secs": 7.09,
+   "entry_secs": 2.699
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1081",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.16,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 6.44,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1081.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "1804",
+   "routed": "g0 integral",
+   "ms": "2667",
+   "routed_secs": 2.667,
+   "entry_secs": 1.804
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1082",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.57,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1083",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.7,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 12.38,
+   "rss_mb": 4110,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1083.lean",
+   "raw": "sub integral",
+   "entry_ms": "2980",
+   "routed": "sub integral",
+   "ms": "7394",
+   "routed_secs": 7.394,
+   "entry_secs": 2.98
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1084",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.7,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 12.42,
+   "rss_mb": 4112,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1084.lean",
+   "raw": "sub integral",
+   "entry_ms": "2984",
+   "routed": "sub integral",
+   "ms": "7425",
+   "routed_secs": 7.425,
+   "entry_secs": 2.984
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1086",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.17,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 7.05,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1086.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "2120",
+   "routed": "g0 integral",
+   "ms": "2958",
+   "routed_secs": 2.958,
+   "entry_secs": 2.12
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1093",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.71,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 11.96,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1093.lean",
+   "raw": "sub integral",
+   "entry_ms": "2751",
+   "routed": "sub integral",
+   "ms": "7161",
+   "routed_secs": 7.161,
+   "entry_secs": 2.751
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1096",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.71,
+  "route": [
+   "sub-exp",
+   "4"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 11.9,
+   "rss_mb": 4110,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1096.lean",
+   "raw": "sub integral",
+   "entry_ms": "2690",
+   "routed": "sub integral",
+   "ms": "7187",
+   "routed_secs": 7.187,
+   "entry_secs": 2.69
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1097",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1106",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.17,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 6.32,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1106.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "1740",
+   "routed": "g0 integral",
+   "ms": "2590",
+   "routed_secs": 2.59,
+   "entry_secs": 1.74
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1107",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.32,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: n \u2260 2"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 7.75,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1107.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "1940",
+   "routed": "g0 integral",
+   "ms": "3832",
+   "routed_secs": 3.832,
+   "entry_secs": 1.94
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1124",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1127",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1130",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1137",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1140",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.62,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 11.92,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1140.lean",
+   "raw": "sub integral",
+   "entry_ms": "3033",
+   "routed": "sub integral",
+   "ms": "6892",
+   "routed_secs": 6.892,
+   "entry_secs": 3.033
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1141",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.62,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 12.54,
+   "rss_mb": 4110,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1141.lean",
+   "raw": "sub integral",
+   "entry_ms": "3323",
+   "routed": "sub integral",
+   "ms": "7225",
+   "routed_secs": 7.225,
+   "entry_secs": 3.323
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1142",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 10.44,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "sub: conic: no rational point found"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 68.73,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1142.lean",
+   "raw": "sub none",
+   "entry_ms": "2",
+   "routed": "direct report",
+   "ms": "66776",
+   "routed_secs": 66.776,
+   "entry_secs": 0.002
+  },
+  "issues": [
+   "not routed (no producer): 66.776 s, ADR 0008's interpreted cost"
+  ]
+ },
+ {
+  "id": "R-exp-1182",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1185",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.72,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 12.26,
+   "rss_mb": 4110,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1185.lean",
+   "raw": "sub integral",
+   "entry_ms": "2862",
+   "routed": "sub integral",
+   "ms": "7365",
+   "routed_secs": 7.365,
+   "entry_secs": 2.862
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1191",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.7,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 26.68,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1191.lean",
+   "raw": "sub integral",
+   "entry_ms": "10066",
+   "routed": "sub integral",
+   "ms": "14584",
+   "routed_secs": 14.584,
+   "entry_secs": 10.066
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1192",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.63,
+  "route": [
+   "sub-exp",
+   "2"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 13.07,
+   "rss_mb": 4112,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1192.lean",
+   "raw": "sub integral",
+   "entry_ms": "3602",
+   "routed": "sub integral",
+   "ms": "7485",
+   "routed_secs": 7.485,
+   "entry_secs": 3.602
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1193",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.64,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 21.14,
+   "rss_mb": 4110,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1193.lean",
+   "raw": "sub integral",
+   "entry_ms": "7572",
+   "routed": "sub integral",
+   "ms": "11557",
+   "routed_secs": 11.557,
+   "entry_secs": 7.572
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1195",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.8,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1214",
+  "group": "excluded",
+  "outcome": "report logConst",
+  "xy_secs": 0.19,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1215",
+  "group": "excluded",
+  "outcome": "report logConst",
+  "xy_secs": 0.2,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1223",
+  "group": "excluded",
+  "outcome": "report expPair",
+  "xy_secs": 0.28,
+  "route": [
+   "sub-exp",
+   "1"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 12.01,
+   "rss_mb": 4112,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1223.lean",
+   "raw": "sub integral",
+   "entry_ms": "4160",
+   "routed": "sub integral",
+   "ms": "5842",
+   "routed_secs": 5.842,
+   "entry_secs": 4.16
+  },
+  "issues": []
+ },
+ {
+  "id": "R-exp-1226",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.52,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1233",
+  "group": "excluded",
+  "outcome": "report logConst",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1234",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 7.1,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 91.9,
+   "rss_mb": 4114,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1234.lean",
+   "raw": "g0 invalidTower hyp none",
+   "entry_ms": "22246",
+   "routed": "direct report",
+   "ms": "67686",
+   "routed_secs": 67.686,
+   "entry_secs": 22.246
+  },
+  "issues": [
+   "slow routeExpr: 67.686 s (entry point 22.246 s; the rest is ADR 0008's integrateExpr under #eval, accepted under T2b)"
+  ]
+ },
+ {
+  "id": "R-exp-1235",
+  "group": "excluded",
+  "outcome": "report logConst",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1236",
+  "group": "excluded",
+  "outcome": "report logConst",
+  "xy_secs": 0.04,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1239",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 6.98,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 93.2,
+   "rss_mb": 4114,
+   "file": "/home/claude/scratch/route-corpus/R_exp_1239.lean",
+   "raw": "g0 invalidTower hyp none",
+   "entry_ms": "22520",
+   "routed": "direct report",
+   "ms": "68693",
+   "routed_secs": 68.693,
+   "entry_secs": 22.52
+  },
+  "issues": [
+   "slow routeExpr: 68.693 s (entry point 22.52 s; the rest is ADR 0008's integrateExpr under #eval, accepted under T2b)"
+  ]
+ },
+ {
+  "id": "R-exp-1243",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.52,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1244",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.52,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1245",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.52,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1246",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.52,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1247",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.52,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1248",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.52,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1250",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.58,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1251",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.59,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1253",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.52,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1254",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.8,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1255",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.52,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1257",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.51,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1258",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.82,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1266",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.52,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-exp-1270",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1271",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1272",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1273",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-exp-1295",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.52,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-log-221",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.11,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 49.52,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_log_221.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "23520",
+   "routed": "g0 integral",
+   "ms": "23970",
+   "routed_secs": 23.97,
+   "entry_secs": 23.52
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-222",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.11,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 16.89,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_222.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "7181",
+   "routed": "g0 integral",
+   "ms": "7681",
+   "routed_secs": 7.681,
+   "entry_secs": 7.181
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-223",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.11,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 10.17,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_223.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "3822",
+   "routed": "g0 integral",
+   "ms": "4337",
+   "routed_secs": 4.337,
+   "entry_secs": 3.822
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-224",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.11,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 7.89,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_224.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "2721",
+   "routed": "g0 integral",
+   "ms": "3185",
+   "routed_secs": 3.185,
+   "entry_secs": 2.721
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-225",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.11,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 7.17,
+   "rss_mb": 4114,
+   "file": "/home/claude/scratch/route-corpus/R_log_225.lean",
+   "raw": "g0 notElementary hyp none",
+   "entry_ms": "2343",
+   "routed": "g0 notElementary",
+   "ms": "2836",
+   "routed_secs": 2.836,
+   "entry_secs": 2.343
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-226",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.11,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 10.95,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_226.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "4179",
+   "routed": "g0 integral",
+   "ms": "4694",
+   "routed_secs": 4.694,
+   "entry_secs": 4.179
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-227",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.11,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 23.32,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_log_227.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "10498",
+   "routed": "g0 integral",
+   "ms": "10816",
+   "routed_secs": 10.816,
+   "entry_secs": 10.498
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-230",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.25,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-log-231",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.26,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-log-232",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.26,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-log-233",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.25,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-log-234",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.25,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-log-270",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.39,
+  "route": [
+   "sub-log"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 7.77,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_270.lean",
+   "raw": "sub integral",
+   "entry_ms": "1757",
+   "routed": "sub integral",
+   "ms": "4028",
+   "routed_secs": 4.028,
+   "entry_secs": 1.757
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-272",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.39,
+  "route": [
+   "sub-log"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 7.76,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_272.lean",
+   "raw": "sub integral",
+   "entry_ms": "1759",
+   "routed": "sub integral",
+   "ms": "4039",
+   "routed_secs": 4.039,
+   "entry_secs": 1.759
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-275",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.47,
+  "route": [
+   "sub-log"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 10.18,
+   "rss_mb": 4115,
+   "file": "/home/claude/scratch/route-corpus/R_log_275.lean",
+   "raw": "sub integral",
+   "entry_ms": "2638",
+   "routed": "sub integral",
+   "ms": "5478",
+   "routed_secs": 5.478,
+   "entry_secs": 2.638
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-276",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.47,
+  "route": [
+   "sub-log"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 23.84,
+   "rss_mb": 4107,
+   "file": "/home/claude/scratch/route-corpus/R_log_276.lean",
+   "raw": "sub integral",
+   "entry_ms": "9444",
+   "routed": "sub integral",
+   "ms": "12340",
+   "routed_secs": 12.34,
+   "entry_secs": 9.444
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-277",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.47,
+  "route": [
+   "sub-log"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 10.02,
+   "rss_mb": 4115,
+   "file": "/home/claude/scratch/route-corpus/R_log_277.lean",
+   "raw": "sub integral",
+   "entry_ms": "2595",
+   "routed": "sub integral",
+   "ms": "5413",
+   "routed_secs": 5.413,
+   "entry_secs": 2.595
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-282",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-285",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.47,
+  "route": [
+   "sub-log"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 13.19,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_log_285.lean",
+   "raw": "sub integral",
+   "entry_ms": "4167",
+   "routed": "sub integral",
+   "ms": "7020",
+   "routed_secs": 7.02,
+   "entry_secs": 4.167
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-287",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.39,
+  "route": [
+   "sub-log"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 8.53,
+   "rss_mb": 4110,
+   "file": "/home/claude/scratch/route-corpus/R_log_287.lean",
+   "raw": "sub integral",
+   "entry_ms": "2124",
+   "routed": "sub integral",
+   "ms": "4398",
+   "routed_secs": 4.398,
+   "entry_secs": 2.124
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-288",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.39,
+  "route": [
+   "sub-log"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 8.73,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_288.lean",
+   "raw": "sub integral",
+   "entry_ms": "2237",
+   "routed": "sub integral",
+   "ms": "4520",
+   "routed_secs": 4.52,
+   "entry_secs": 2.237
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-289",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.39,
+  "route": [
+   "sub-log"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 9.86,
+   "rss_mb": 4110,
+   "file": "/home/claude/scratch/route-corpus/R_log_289.lean",
+   "raw": "sub integral",
+   "entry_ms": "2787",
+   "routed": "sub integral",
+   "ms": "5079",
+   "routed_secs": 5.079,
+   "entry_secs": 2.787
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-320",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-352",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-354",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-355",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-356",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-357",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-359",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-362",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-363",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-364",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-366",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-367",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-368",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-369",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-370",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-434",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.04,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 2.19,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_434.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "92",
+   "routed": "g0 integral",
+   "ms": "131",
+   "routed_secs": 0.131,
+   "entry_secs": 0.092
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-442",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.47,
+  "route": [
+   "sub-log"
+  ],
+  "producers": {
+   "g0": false,
+   "sub": true,
+   "hyp": false
+  },
+  "refusals": [],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 23.5,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_log_442.lean",
+   "raw": "sub integral",
+   "entry_ms": "9317",
+   "routed": "sub integral",
+   "ms": "12147",
+   "routed_secs": 12.147,
+   "entry_secs": 9.317
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-454",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.06,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 5.8,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_454.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "1824",
+   "routed": "g0 integral",
+   "ms": "1993",
+   "routed_secs": 1.993,
+   "entry_secs": 1.824
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-455",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.06,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 5.92,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_455.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "1890",
+   "routed": "g0 integral",
+   "ms": "2070",
+   "routed_secs": 2.07,
+   "entry_secs": 1.89
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-456",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.07,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 6.15,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_456.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "1945",
+   "routed": "g0 integral",
+   "ms": "2232",
+   "routed_secs": 2.232,
+   "entry_secs": 1.945
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-457",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 20.63,
+  "route": null,
+  "issues": []
+ },
+ {
+  "id": "R-log-468",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.04,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: n \u2260 2"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 2.25,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_log_468.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "121",
+   "routed": "g0 integral",
+   "ms": "161",
+   "routed_secs": 0.161,
+   "entry_secs": 0.121
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-475",
+  "group": "excluded",
+  "outcome": "report logConst",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-log-483",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.08,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 5.96,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_483.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "1864",
+   "routed": "g0 integral",
+   "ms": "2135",
+   "routed_secs": 2.135,
+   "entry_secs": 1.864
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-485",
+  "group": "excluded",
+  "outcome": "report logConst",
+  "xy_secs": 0.06,
+  "issues": []
+ },
+ {
+  "id": "R-log-524",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.09,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 5.64,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_log_524.lean",
+   "raw": "g0 notElementary hyp none",
+   "entry_ms": "1659",
+   "routed": "g0 notElementary",
+   "ms": "1990",
+   "routed_secs": 1.99,
+   "entry_secs": 1.659
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-531",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-533",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.06,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 5.66,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_533.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "1755",
+   "routed": "g0 integral",
+   "ms": "1915",
+   "routed_secs": 1.915,
+   "entry_secs": 1.755
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-574",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.06,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 7.68,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_574.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "2777",
+   "routed": "g0 integral",
+   "ms": "2928",
+   "routed_secs": 2.928,
+   "entry_secs": 2.777
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-575",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.06,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 7.09,
+   "rss_mb": 4110,
+   "file": "/home/claude/scratch/route-corpus/R_log_575.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "2464",
+   "routed": "g0 integral",
+   "ms": "2637",
+   "routed_secs": 2.637,
+   "entry_secs": 2.464
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-577",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.07,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 6.69,
+   "rss_mb": 4111,
+   "file": "/home/claude/scratch/route-corpus/R_log_577.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "2228",
+   "routed": "g0 integral",
+   "ms": "2450",
+   "routed_secs": 2.45,
+   "entry_secs": 2.228
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-578",
+  "group": "excluded",
+  "outcome": "report rootOverLog",
+  "xy_secs": 0.07,
+  "route": [
+   "g0"
+  ],
+  "producers": {
+   "g0": true,
+   "sub": false,
+   "hyp": false
+  },
+  "refusals": [
+   "hyp: the radicand is not a polynomial of degree \u2265 3"
+  ],
+  "routed": {
+   "status": "ok",
+   "wall_secs": 7.86,
+   "rss_mb": 4113,
+   "file": "/home/claude/scratch/route-corpus/R_log_578.lean",
+   "raw": "g0 integral hyp none",
+   "entry_ms": "2815",
+   "routed": "g0 integral",
+   "ms": "3048",
+   "routed_secs": 3.048,
+   "entry_secs": 2.815
+  },
+  "issues": []
+ },
+ {
+  "id": "R-log-598",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-599",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-600",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-601",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-602",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-605",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-606",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-607",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-608",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ },
+ {
+  "id": "R-log-609",
+  "group": "excluded",
+  "outcome": "skipped",
+  "issues": []
+ }
+]
