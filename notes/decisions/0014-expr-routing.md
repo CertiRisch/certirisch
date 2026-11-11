@@ -5,7 +5,7 @@
 (`notes/reviews/2026-11-10-adr14.md`) and the targeted re-review of draft v2
 (`notes/reviews/2026-11-10-adr14-v2.md`, "ready for sign-off"; its findings fixed as the lead
 directed, "Sign-off record" below). **Build order:** R1 (`toXY`, K1) through `gate_merge.sh` (done on branch
-`r1-toxy`, "Build log"); **R2 waits for F3's sign-off**; R3 follows R2. The Lean draft's statements are
+`r1-toxy`, "Build log"); **R2 done after F3's sign-off ("Build log")**; R3 follows R2. The Lean draft's statements are
 `sorry` and stay in scratch (`~/scratch/adr14/v2/`); R1–R2 prove them in `Risch/Route/`.
 - **What v2 changes** (the review's findings; the lead's instructions, 2026-11-10):
   - **H-1:** a routed `integral` means the **certificate's identity read through the
@@ -803,6 +803,71 @@ start R1 (toXY and K1) through gate_merge.sh. R2 waits for F3's sign-off."
   - `lake build` green (3,119 jobs, after merging `main` at `e41fe36`);
   - `scripts/ci_local/preflight.sh` passed;
   - the gate: `scripts/ci_local/gate_merge.sh r1-toxy` (record in `notes/ci-runs/`).
+
+### R2 (the bridges and the routed statements), 2026-11-10, branch `r2-route`
+
+- **Done:** F4–F6 and every R2 statement, all proved with no `sorry`:
+  - K2, K3, K4 (the bridges);
+  - K4a;
+  - K5 and K5′;
+  - K6 (four body equations);
+  - K7 and K7-sub;
+  - K8.
+
+  `#print axioms` on each of the 13 gives `[propext, Classical.choice, Quot.sound]`.
+- **Verbatim:** F4–F5 and every statement are the signed-off text (Appendix A), compared by
+  script.
+- **F6 follows decision 7's R2 form.** The `integral` clauses quantify over F3's merged predicates
+  (`G0Result.Holds`, `SubResult.Holds`, `HypResult.Holds`, merge `431f687`); `certRHS` is dropped.
+- **Appendix D's link lemmas** are adopted with attribution, in their F3 form (`g0_forall_of_F3`,
+  `sub_forall_of_F3`, now `rischG0_sound`/`rischSub_sound`). `certRHS_eq_certVal` has no
+  counterpart, since `certRHS` is not defined.
+- **K4's proof does not use its curve-check hypothesis** (`hc`). The hypothesis stays, as signed
+  off; the linter is silenced there.
+- **Files** (`Risch/Route/`, 4,299 lines):
+
+  | file | lines | contents |
+  |---|---|---|
+  | `Run.lean` | 190 | F4–F6 |
+  | `Equations.lean` | 117 | K6, K4a, link lemmas |
+  | `Order.lean` | 699 | (W): step `i`'s argument mentions only generators `< i` (`toXY_mentions`) |
+  | `Bridge.lean` | 372 | K2 |
+  | `BridgeSub.lean` | 498 | K3 |
+  | `BridgeHyp.lean` | 306 | K4; elementary towers compose (`anyConstants_of_tower`) |
+  | `Sound.lean` | 182 | K5, K5′ |
+  | `Model.lean` | 624 | K7 |
+  | `ModelSub.lean` | 1,241 | K7-sub: radical routes (`model_sub_core`), exp-pair route (`model_sub_pair`) |
+  | `NoFlip.lean` | 67 | K8 |
+
+  - **Tests** (Appendix B's routing part, unchanged): `Test/RouteRun.lean` (87 guards; 39.9 s,
+    peak 3.4 GB) and `Test/RouteRunSlow.lean` (the route-`sub` irregular-tower case, 3 guards;
+    104.6 s, peak 3.4 GB).
+- **Size: 4,299 lines.**
+  - The ADR's estimate was 1,300–2,250; the re-estimate after day 1 was 2,800–4,100.
+  - The excess is (W) (about 700 lines, not in the sketch) and K7-sub (1,241 lines). K7-sub
+    covers three sub-routes (exp, log, exp-pair), with the inverted step 0 as the families' first
+    pair.
+  - Done on 2026-11-10, well within the 7-day cap; K3 took a few hours of its 2-day sub-cap.
+- **Stop triggers:** none fired.
+  - The strengthened `integral` meaning needed nothing beyond K2/K3's realization.
+  - F3's signed-off identity is F6's.
+  - No bridge needed a hypothesis that is not E2E's.
+  - G0.Sub's inverted step embedded as sketched.
+  - K4 needed only the one-step transport, generalized to "`L` is an elementary tower over `K`".
+  - K7's independence followed from the stored tower's regularity (`w_indep`, with rational
+    coefficients for the root pair).
+- **The slow test in the timing-sensitive tier** (the re-review's answer 6; the lead's sign-off,
+  2026-11-10: "add the slow route-sub test file to run_tests.py's TIMED list (one entry, no other
+  change)"):
+  - `scripts/run_tests.py`'s `TIMED` gains `"Test/RouteRunSlow.lean": 300` (measured 105 s), and
+    nothing else changes.
+  - `scripts/test_run_tests.py` passed. Its `missing_entries` check covers every `TIMED` name, so
+    no new case was added.
+- **Checks:**
+  - `lake build` green (3,129 jobs);
+  - `scripts/ci_local/preflight.sh` passed;
+  - `scripts/test_run_tests.py` passed;
+  - the gate: `scripts/ci_local/gate_merge.sh r2-route` (record in `notes/ci-runs/`).
 
 ## Appendix A: the Lean draft v2 (`~/scratch/adr14/v2/Draft.lean`, verbatim, as signed off)
 

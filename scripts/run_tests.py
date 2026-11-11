@@ -62,6 +62,8 @@ TIMED = {
                                              # sequential for its memory, not its time)
     "Test/Kernel/QLogSemantic.lean": 300,    # ADR 0007 K3: semantic_ctl, the RDE driver in the kernel
                                              # (58 s, 14.0 GB peak, 2026-11-09; sequential for its memory)
+    "Test/RouteRunSlow.lean": 300,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
+                                             # peak, 2026-11-10; lead's sign-off 2026-11-10)
 }
 
 # Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
