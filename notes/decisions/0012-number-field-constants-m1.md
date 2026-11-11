@@ -846,6 +846,12 @@ the shared prerequisite.
   `Test/G0SubAnswer.lean`, `Test/HypSignedOff.lean` (ADR 0011) and ADR 0013's statement
   checks, and `Test/G0KSignedOff.lean`,
   and none of their lemmas has a row. Not done here.
+  **Done (lemma-map sweep, 2026-11-11; lead's request):** RISCH-136 (ADR 0009), RISCH-137 (0010),
+  RISCH-138 (0012), RISCH-139 (0013) and RISCH-140 (0015), 51 lemmas in all, each the closing
+  theorem of a statement in those files. ADRs 0011, 0014 and 0016 already had rows for all of
+  theirs; G3/G3′, J3s/J3s′ (RISCH-124) and ADR 0013's G3 (RISCH-130) too. `G0KSignedOff.lean`'s
+  four `rfl` examples pin definition bodies and have no lemma. Check 3b still reads only
+  `Test/*Statements.lean`, so nothing yet enforces rows for these files.
 
 ## Changes from draft v1 (the review's findings; `notes/reviews/2026-11-10-adr12.md`)
 
