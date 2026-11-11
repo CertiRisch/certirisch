@@ -108,9 +108,19 @@ t0=$(date +%s)
 start_iso=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 # from $RUN: when the memory cap kills a process, conmon (podman 5.4) writes an empty file `oom`
 # into its current directory; here that is $RUN/oom, which the record reports
-(cd "$RUN" && podman run --rm --name "$NAME" --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
+# The outer bound (lead, 2026-11-10): no step had a time limit, so a hung step held the gate lock
+# forever. `timeout` sends TERM (podman run proxies it to the container), then KILL 120 s later;
+# the container is then removed by name, in case it outlived its client.
+GATE_SECS="${CI_LOCAL_TIMEOUT_SECS:-10800}"
+(cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" \
+  --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
   "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
+timedout=no
+if [ "$rc" -eq 124 ] || [ $(( $(date +%s) - t0 )) -ge "$GATE_SECS" ]; then
+  timedout=yes
+  podman rm -f -t 10 "$NAME" >>"$LOG" 2>&1 || true
+fi
 oom=$([ -e "$RUN/oom" ] && echo "yes: the memory cap killed a process" || echo no)
 t1=$(date +%s)
 # the monitor exits within ~2 s of the container (its cgroup gone); kill it if it has not
@@ -124,7 +134,11 @@ if [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ]; then re
 elif [ "$rc" -eq 1 ] && [ -s "$OUT/steps.tsv" ]; then result="FAILED"
 else
   echo "ci_local: container exit $rc; see $LOG" >&2
-  result="ERROR (container exit $rc$([ "$rc" -eq 137 ] && echo ': killed, e.g. by the memory cap'))"
+  if [ "$timedout" = yes ]; then
+    result="ERROR (container exit $rc: the gate's outer timeout, ${GATE_SECS} s)"
+  else
+    result="ERROR (container exit $rc$([ "$rc" -eq 137 ] && echo ': killed, e.g. by the memory cap'))"
+  fi
   rc=2
   # rows of the steps that finished (run_steps.py writes steps.tsv only at its end)
   cp "$OUT/steps.partial.tsv" "$OUT/steps.tsv" 2>/dev/null \

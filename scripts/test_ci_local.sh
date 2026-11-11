@@ -10,7 +10,7 @@
 # of which must not pass, among them forgeries built to look passed: a step that prints success
 # but exits non-zero, a pipeline whose last command succeeds, a step that overwrites the results
 # table with a "passed" one, a disabled build, `continue-on-error`, a missing kernel file, a failing
-# second kernel file, a step over the memory cap. Expensive real-Lean controls are in scripts/ci_local/make_negctl.sh.
+# second kernel file, a step over the memory cap, a step over the outer timeout. Expensive real-Lean controls are in scripts/ci_local/make_negctl.sh.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 REPO=$PWD
@@ -178,6 +178,20 @@ workflow '      - name: hog
 expect memory-cap '1|2' 'out of memory: yes' CI_LOCAL_MEM=1g
 # and the run leaves no stray `oom` file in the current directory (conmon writes one on OOM)
 if [ -e oom ]; then echo "FAIL memory-cap: stray ./oom"; fails=$((fails + 1)); rm -f oom; fi
+
+# the outer timeout (lead, 2026-11-10): a step that outlives CI_LOCAL_TIMEOUT_SECS ends the run
+# with ERROR naming the timeout, and leaves no container behind
+workflow '      - name: hang
+        run: sleep 120'
+sha=$(mkcommit)
+CI_LOCAL_TIMEOUT_SECS=10 scripts/ci_local.sh "$sha" >"$T/outer-timeout.out" 2>&1
+rc=$?
+left=$(podman ps -a --format '{{.Names}}' | grep -c "^risch-ci-local-${sha:0:12}-")
+if [ "$rc" -eq 2 ] && grep -q "the gate's outer timeout, 10 s" "$T/records/$sha.md" 2>/dev/null \
+   && [ "$left" -eq 0 ]; then echo "ok   outer-timeout (exit $rc)"
+else echo "FAIL outer-timeout: exit $rc, containers left $left (output $T/outer-timeout.out)"
+  fails=$((fails + 1)); fi
+rm -f "$T/records/$sha.md"
 
 # a cap that would leave the owner's workloads under 16 GB is refused before anything runs
 workflow '      - run: "true"'
