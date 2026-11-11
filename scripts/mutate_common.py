@@ -33,12 +33,16 @@ caller's environment; run it under the gate lock only if timing is reported (it 
 """
 
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+
+SCRATCH = Path(os.path.expanduser("~/scratch"))  # rule 8: not /tmp
 
 
 def sorry_helper(src: str, name: str) -> str:
@@ -90,7 +94,8 @@ def main(argv):
     equivalent = spec.get("equivalent", {})
 
     def run(name, text):
-        d = Path(tempfile.mkdtemp(prefix="mutate-"))
+        SCRATCH.mkdir(parents=True, exist_ok=True)
+        d = Path(tempfile.mkdtemp(prefix="mutate-", dir=SCRATCH))
         try:
             f = d / f"{name}.lean"
             f.write_text(text)

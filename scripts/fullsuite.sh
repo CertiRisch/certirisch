@@ -72,6 +72,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "fullsuite selftest" 1 ./scripts/test_fullsuite.sh
     step "failure-site check selftest" 1 python3 scripts/test_check_failure_sites.py
     step "report extraction selftest" 1 python3 scripts/test_extract_subagent_report.py
+    step "mutation harness selftest" 1 python3 scripts/test_mutate_common.py
     step "adr6 statements negative control" 1 python3 scripts/test_adr6_statements.py
     step "adr7 statements negative control" 1 python3 scripts/test_adr7_statements.py
     step "g0k statements negative control" 1 python3 scripts/test_g0k_statements.py

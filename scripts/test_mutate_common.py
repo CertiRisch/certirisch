@@ -13,6 +13,8 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
 """
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -29,13 +31,18 @@ TESTS = """#guard f 2
 
 
 def run(spec, files):
-    d = Path(tempfile.mkdtemp(prefix="test-mutate-"))
-    for name, text in files.items():
-        (d / name).write_text(text)
-    (d / "spec.json").write_text(json.dumps(spec))
-    p = subprocess.run([sys.executable, "scripts/mutate_common.py", str(d / "spec.json")],
-                       capture_output=True, text=True)
-    return p.returncode, p.stdout
+    scratch = Path(os.path.expanduser("~/scratch"))  # rule 8: not /tmp
+    scratch.mkdir(parents=True, exist_ok=True)
+    d = Path(tempfile.mkdtemp(prefix="test-mutate-", dir=scratch))
+    try:
+        for name, text in files.items():
+            (d / name).write_text(text)
+        (d / "spec.json").write_text(json.dumps(spec))
+        p = subprocess.run([sys.executable, "scripts/mutate_common.py", str(d / "spec.json")],
+                           capture_output=True, text=True)
+        return p.returncode, p.stdout
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def main():
