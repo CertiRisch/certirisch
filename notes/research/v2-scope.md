@@ -766,6 +766,22 @@ Where each reading stands today, for whoever scopes it:
     (`raab2013.pdf`, in `sources/`; not re-read for this note).
   - **Ei** comes only through `li`, as above.
 
+**The intended final output: three tiers** (lead, 2026-11-10). For an integrand in the supported
+classes, the answer is one of:
+1. **An elementary antiderivative, proved.** This is today's `integral`.
+2. **`notElementary`, proved, plus a special-function antiderivative certified by
+   differentiation.** The special-function form (reading 1's abelian integrals on the curve, or
+   erf, Ei, li) is checked as an identity: its derivative is the integrand. How it was found stays
+   untrusted.
+3. **`notElementary`, proved, with "no form in the supported special-function classes found".**
+   This is a report, not a proof that none exists. Proving that no such form exists would need a
+   Singer–Saunders–Caviness-type theorem for that class: a Liouville theorem extended to the
+   class, as their 1985 paper does for erf, li and the Fresnel integrals (with Ei through `li`,
+   above).
+
+Tiers 2 and 3 both keep tier 1's `notElementary` proof. They differ only in what is added to
+it: a certified special-function form, or a report that none was found.
+
 ## Appendix: commands run (2026-11-08)
 
 - `git fetch origin`; the worktree was already at `origin/main` (`ba1996f`), nothing committed.
