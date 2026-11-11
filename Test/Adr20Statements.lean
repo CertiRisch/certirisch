@@ -5,7 +5,8 @@ import Risch
 
 The statements of ADR 0020 (signed off 2026-11-11, draft v2, Appendix A; U6 amended with `hnd`
 on 2026-11-11, found during the build) proved so far: U1 (`model_spec`), U2 (`toPoint_addPt`),
-U3 (`kernel_torsion_free`), U4 (`checkTor_infinite_order`), U6 (`abel_jacobi`, as amended).
+U3 (`kernel_torsion_free`), U4 (`checkTor_infinite_order`), U5 (`trager_step`), U6 (`abel_jacobi`, as amended), U7–U11 (`rischTor_sound`, `rischTor_base`,
+`rischTor_refused_iff`, `checkTor_consistent`, `exists_realization_tor`): all of ADR 0020's statements.
 Each copy is the signed-off text, proved by the repository lemma of the same name, plus
 `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0017's check). If a
 repository statement drifts from its signed-off text, this file stops compiling. The file grows
@@ -112,6 +113,87 @@ example : type_of% @abel_jacobi.{u} = type_of% @_root_.Risch.Tor.abel_jacobi.{u}
 #same_binders abel_jacobi _root_.Risch.Tor.abel_jacobi
 
 end U6
+
+section S4
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+-- trager_step: text of ADR 0020 Appendix A (signed off 2026-11-11)
+theorem trager_step {inp : HypInput} {c : TorCert} (h : checkTor inp c = true)
+    (R : HypRealization inp C L) (σ : QF c.d →+* C)
+    (he : HasElementaryIntegralAnyConstants L R.srcVal) :
+    ∃ (m : ℕ) (w : L), 1 ≤ m ∧ w ≠ 0 ∧
+      (∀ pl ∈ c.places,
+        ordAt (checkTor_curve h)
+          R (σ pl.α) (σ pl.β) w = m * pl.n ∧
+        ordAt (checkTor_curve h)
+          R (σ pl.α) (-σ pl.β) w = -(m * pl.n)) ∧
+      (∀ q : Place inp C, IsUsed (checkTor_curve h) q →
+        (∀ pl ∈ c.places, q.s ≠ algebraMap C (LaurentSeries C) (σ pl.α) + T) →
+        (q.phi (checkTor_curve h) R w).order = 0) := by
+  exact _root_.Risch.Tor.trager_step (h := h) (R := R) (σ := σ) (he := he)
+
+example : type_of% @trager_step.{u} = type_of% @_root_.Risch.Tor.trager_step.{u} := rfl
+#same_binders trager_step _root_.Risch.Tor.trager_step
+
+-- rischTor_sound: text of ADR 0020 Appendix A (signed off 2026-11-11)
+theorem rischTor_sound [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (prodT : HypInput → Option TorCert) (inp : HypInput) (R : HypRealizationK K inp C L) :
+    (rischTor prodA prodL prodK prodT inp).Holds R := by
+  exact _root_.Risch.Tor.rischTor_sound (prodA := prodA) (prodL := prodL) (prodK := prodK) (prodT := prodT) (inp := inp) (R := R)
+
+example : type_of% @rischTor_sound.{u} = type_of% @_root_.Risch.Tor.rischTor_sound.{u} := rfl
+#same_binders rischTor_sound _root_.Risch.Tor.rischTor_sound
+
+-- rischTor_base: text of ADR 0020 Appendix A (signed off 2026-11-11)
+theorem rischTor_base (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert)
+    (prodK : HypInput → Option (HypLogCertK K)) (prodT : HypInput → Option TorCert)
+    (inp : HypInput) {r : HypKResult K inp} (hr : rischHypK prodA prodL prodK inp = r)
+    (hnr : ∀ a b c, r ≠ .refused a b c) :
+    rischTor prodA prodL prodK prodT inp = .base r := by
+  exact _root_.Risch.Tor.rischTor_base (prodA := prodA) (prodL := prodL) (prodK := prodK) (prodT := prodT) (inp := inp) (hr := hr) (hnr := hnr)
+
+example : type_of% @rischTor_base = type_of% @_root_.Risch.Tor.rischTor_base := rfl
+#same_binders rischTor_base _root_.Risch.Tor.rischTor_base
+
+-- rischTor_refused_iff: text of ADR 0020 Appendix A (signed off 2026-11-11)
+theorem rischTor_refused_iff (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (prodT : HypInput → Option TorCert) (inp : HypInput) {a b c} (hr :
+      rischHypK prodA prodL prodK inp = .refused a b c) :
+    (rischTor prodA prodL prodK prodT inp = .refused a b c .noCertificate ↔ prodT inp = none) ∧
+    (∀ t, prodT inp = some t →
+      (rischTor prodA prodL prodK prodT inp = .refused a b c .checkFails ↔
+        checkTor inp t = false)) := by
+  exact _root_.Risch.Tor.rischTor_refused_iff (prodA := prodA) (prodL := prodL) (prodK := prodK) (prodT := prodT) (inp := inp) (hr := hr)
+
+example : type_of% @rischTor_refused_iff = type_of% @_root_.Risch.Tor.rischTor_refused_iff := rfl
+#same_binders rischTor_refused_iff _root_.Risch.Tor.rischTor_refused_iff
+
+-- checkTor_consistent: text of ADR 0020 Appendix A (signed off 2026-11-11)
+theorem checkTor_consistent [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : TorCert}
+    (h : checkTor inp c = true) {cK : HypLogCertK K}
+    (hK : checkCurve inp cK.toCert && checkSrcH inp && checkLogK inp cK = true) : False := by
+  exact _root_.Risch.Tor.checkTor_consistent (h := h) (hK := hK)
+
+example : type_of% @checkTor_consistent = type_of% @_root_.Risch.Tor.checkTor_consistent := rfl
+#same_binders checkTor_consistent _root_.Risch.Tor.checkTor_consistent
+
+-- exists_realization_tor: text of ADR 0020 Appendix A (signed off 2026-11-11)
+theorem exists_realization_tor [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : TorCert}
+    (h : checkTor inp c = true) (C : Type) [Field C] [IsAlgClosed C] [CharZero C]
+    (σ : K →+* C) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (HypRealizationK K inp C L) := by
+  exact _root_.Risch.Tor.exists_realization_tor (h := h) (C := C) (σ := σ)
+
+example : type_of% @exists_realization_tor = type_of% @_root_.Risch.Tor.exists_realization_tor := rfl
+#same_binders exists_realization_tor _root_.Risch.Tor.exists_realization_tor
+
+end S4
 
 end Statements
 

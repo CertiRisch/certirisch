@@ -56,6 +56,22 @@ PERTURB = [
      "    (hnd : (pts.map (·.1)).Nodup)\n",
      "",
      "the pre-amendment statement, false (ADR 0020, amendment during the build)"),
+    ('U5 without 1 ≤ m',
+     '    ∃ (m : ℕ) (w : L), 1 ≤ m ∧ w ≠ 0 ∧\n',
+     '    ∃ (m : ℕ) (w : L), w ≠ 0 ∧\n',
+     'a weaker conclusion (m = 0 is trivial)'),
+    ('U7 without Algebra.IsAlgebraic',
+     'theorem rischTor_sound [Algebra.IsAlgebraic ℚ K] (prodA',
+     'theorem rischTor_sound (prodA',
+     'a stronger statement than signed off'),
+    ('U9 without its second conjunct',
+     '    (rischTor prodA prodL prodK prodT inp = .refused a b c .noCertificate ↔ prodT inp = none) ∧\n',
+     '    (rischTor prodA prodL prodK prodT inp = .refused a b c .noCertificate ↔ prodT inp = none) ∨\n',
+     'a weaker conclusion'),
+    ('U11 with hc implicit',
+     'theorem exists_realization_tor [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : TorCert}\n    (h : checkTor inp c = true)',
+     'theorem exists_realization_tor [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : TorCert}\n    {h : checkTor inp c = true}',
+     'a binder kind (only #same_binders catches it)'),
 ]
 # must still pass
 HONEST = [('unchanged', None, None), ('whitespace only', 'theorem model_spec {inp', 'theorem  model_spec {inp')]
