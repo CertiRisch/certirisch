@@ -22,13 +22,18 @@ fails=0
 # mkcommit FILE...: commit = HEAD's tree with ci.yml := $T/ci.yml and the given edits.
 # Edits: "rm:PATH" deletes PATH; "add:PATH" adds PATH with the content of $T/added.lean.
 # run_tests.py is always a stub: $RUN_TESTS_STUB (Python source) if set, else one that exits 0.
+# scripts/ci_local/routecheck.sh (the routed check's step) is always a stub: $ROUTECHECK_STUB (bash)
+# if set, else one that exits 0. These edits are not under the routed check's paths, so the routed
+# check is skipped unless a case adds a file under one of them.
 mkcommit() {
   local idx="$T/index" tree
   if [ -n "${RUN_TESTS_STUB:-}" ]; then printf '%s\n' "$RUN_TESTS_STUB" >"$T/run_tests.py"
   else printf '#!/usr/bin/env python3\nprint("run_tests stub")\n' >"$T/run_tests.py"; fi
+  printf '%s\n' "${ROUTECHECK_STUB:-echo routecheck stub}" >"$T/routecheck.sh"
   GIT_INDEX_FILE=$idx git read-tree HEAD
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/routecheck.sh"),scripts/ci_local/routecheck.sh"
   for e in "$@"; do
     case "$e" in
       rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;;
@@ -240,6 +245,51 @@ rc=$?
 if [ "$rc" -eq 1 ] && ! grep -q HIJACKED "$T/selfmod.out"; then echo "ok   script-edited-mid-run (exit 1)"
 else echo "FAIL script-edited-mid-run: exit $rc (output $T/selfmod.out)"; fails=$((fails + 1)); fi
 rm -f "$T/records/$sha.md"
+
+# --- the routed check (ADR 0017 T3; lead, 2026-11-11): run, skip, and a missing or contrary row
+workflow '      - name: one
+        run: echo one'
+# skip: nothing under the routed check's paths changed; the record says so, naming the paths
+expect routecheck-skip 0 '^\| [0-9]+ \| routecheck .*\| skipped \(no relevant change; paths checked against first parent [0-9a-f]+: Risch/Route/ Risch/Build/ Risch/Sqrt/ Scripts/RouteCheck.lean Scripts/RouteCheck/\)'
+expect routecheck-skip-line 0 '^- routecheck: skipped \(no relevant change\)'
+# run: a file under Risch/Route/ changed; the step runs the (stub) script and passes
+printf -- '-- stub\n' >"$T/added.lean"
+ROUTECHECK_STUB='echo routecheck stub ran' EDITS="add:Risch/Route/ZSelfTest.lean" \
+  expect routecheck-run 0 '^\| [0-9]+ \| routecheck .*\| passed \|'
+EDITS="add:Scripts/RouteCheck/ZSelfTest.lean" \
+  expect routecheck-run-data 0 '^- routecheck: runs \(changed since first parent'
+# run, failing: the script's failure fails the run
+ROUTECHECK_STUB='echo routecheck stub fails; exit 1' EDITS="add:Risch/Sqrt/ZSelfTest.lean" \
+  expect routecheck-run-fails 1 '^\| [0-9]+ \| routecheck .*\| FAILED \| 1 \|'
+# run, script missing from the commit: fails
+EDITS="add:Risch/Build/ZSelfTest.lean rm:scripts/ci_local/routecheck.sh" \
+  expect routecheck-script-missing 1 '^\| [0-9]+ \| routecheck .*\| FAILED'
+# always (before a release tag): runs with no relevant change; and a failing script then fails
+expect routecheck-always 0 '^- routecheck: runs \(CI_LOCAL_ROUTECHECK=always' CI_LOCAL_ROUTECHECK=always
+ROUTECHECK_STUB='exit 1' expect routecheck-always-fails 1 'routecheck .*\| FAILED' CI_LOCAL_ROUTECHECK=always
+expect routecheck-bad-mode 2 '' CI_LOCAL_ROUTECHECK=sometimes
+# forgeries of the runner (copies of the scripts in a --shared clone, as script-edited-mid-run):
+# a runner that drops the routecheck row, and one that skips it although it had to run. Each
+# record must be an ERROR, not passed.
+git clone -q --shared --no-checkout "$REPO" "$T/rcclone"
+mkdir -p "$T/rcclone/scripts" && cp -r scripts/ci_local.sh scripts/ci_local "$T/rcclone/scripts/"
+rc_forgery() {  # NAME SED-SCRIPT [EDITS]
+  local name=$1 sha rc
+  cp scripts/ci_local/run_steps.py "$T/rcclone/scripts/ci_local/run_steps.py"
+  sed -i "$2" "$T/rcclone/scripts/ci_local/run_steps.py"
+  if cmp -s scripts/ci_local/run_steps.py "$T/rcclone/scripts/ci_local/run_steps.py"; then
+    echo "FAIL $name: the forgery did not change run_steps.py"; fails=$((fails + 1)); return
+  fi
+  sha=$(EDITS=${3:-} mkcommit ${3:-})
+  "$T/rcclone/scripts/ci_local.sh" "$sha" >"$T/$name.out" 2>&1
+  rc=$?
+  if [ "$rc" -eq 2 ] && grep -q "^## Run .*: ERROR (no routecheck row agreeing with the decision" "$T/records/$sha.md" 2>/dev/null
+  then echo "ok   $name (exit $rc)"
+  else echo "FAIL $name: exit $rc, wanted 2 and an ERROR record (output $T/$name.out)"; fails=$((fails + 1)); fi
+  rm -f "$T/records/$sha.md"
+}
+rc_forgery routecheck-row-missing 's/^    if decision == "run":$/    if False:/; s/^    elif decision == "skip":$/    elif False:/; s/^        raise SystemExit(f"run_steps: CI_LOCAL_ROUTECHECK_DECISION/        pass  # (/'
+rc_forgery routecheck-row-contrary 's/^    if decision == "run":$/    if False:/; s/^    elif decision == "skip":$/    elif True:/' "add:Risch/Route/ZSelfTest.lean"
 
 # not a commit
 if scripts/ci_local.sh no-such-commit-xyz >"$T/bad-arg.out" 2>&1; then
