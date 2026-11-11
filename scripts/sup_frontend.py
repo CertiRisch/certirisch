@@ -35,7 +35,8 @@ class Refuse(Exception):
 
 
 # --- the triage's classification (notes/research/v2-stage2b/sup_triage.py, copied; one fix: the
-# radicand's constant content cT is kept, so (1 - x^2)^(1/3) is -y on y^3 = x^2 - 1, not y) -----
+# radicand's constant content cT is kept (inside T when the exponents' gcd g0 is 1, else as a
+# rational root), so (1 - x^2)^(1/3) is y on y^3 = 1 - x^2, not y on y^3 = x^2 - 1) -------------
 
 def power_root(B):
     """(c, U, m): B = c * U^m with m maximal, U of content 1."""
@@ -47,6 +48,8 @@ def power_root(B):
     m = 0
     for e in exps:
         m = gcd(m, e)
+    if m == 1:                          # keep the content in U (no rational root needed)
+        return sp.Integer(1), sp.cancel(B), 1
     U = sp.Mul(*[q ** (e // m) for q, e in fn[1]]) / sp.Mul(*[q ** (e // m) for q, e in fd[1]])
     c = sp.Rational(fn[0]) / sp.Rational(fd[0])
     if c < 0 and m % 2 == 1:
@@ -110,13 +113,16 @@ def classify(f):
         g0 = gcd(g0, abs(e))
     N = N0 // g0
     Tp = sp.cancel(sp.Mul(*[q ** (e // g0) for q, e in fac]))
+    if g0 == 1:
+        Tp = sp.cancel(cT * Tp)                       # y^N = T itself, its content included
     sub = {}
     for p, cr, a in out:
         K = a * g0 * N
         if not K.is_Integer:
             raise Refuse("exponent bookkeeping")
         K = int(K)
-        ct = rat_root(cT, a.p, a.q)                   # p = cr * cT^a * Tp^(g0 a), real roots
+        # p = cr * cT^a * Tp^(g0 a) (real roots); with g0 = 1, cT is inside Tp
+        ct = 1 if g0 == 1 else rat_root(cT, a.p, a.q)
         if ct is None:
             raise Refuse("constant radicand (number field)")
         sub[p] = cr * ct * Tp ** (K // N) * Y ** (K % N)
@@ -209,6 +215,27 @@ def crosscheck(f, tr, tries=60, need=4):
         ok += 1
         if ok >= need:
             return ok
+    # no real sample points (e.g. a radicand negative on the real line, even n): complex points,
+    # every root principal; with y^n = T the radicand itself (W = 1), the principal branch
+    # commutes with the integer powers the source uses. A mismatch still refuses.
+    if tr["W"] == 1:
+        for _ in range(tries):
+            x0 = sp.Rational(rng.randint(-400, 400), rng.randint(7, 97)) + \
+                sp.I * sp.Rational(rng.randint(1, 400), rng.randint(7, 97))
+            try:
+                T0 = complex(sp.N(tr["T"].subs(x, x0), 40))
+                if T0 == 0:
+                    continue
+                y0 = T0 ** (1.0 / tr["n"])
+                fv = complex(sp.N(f.subs(x, x0), 30))
+                sv = source_value(tr, x0, y0)
+            except (ZeroDivisionError, TypeError, ValueError):
+                continue
+            if not (abs(fv - sv) <= 1e-10 * max(1.0, abs(fv))):
+                raise Refuse(f"rule-3 cross-check failed at x = {x0}: {fv} vs {sv}")
+            ok += 1
+            if ok >= need:
+                return ok
     raise Refuse(f"rule-3 cross-check: only {ok} sample points")
 
 

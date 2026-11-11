@@ -61,6 +61,9 @@ cases = [
     ("x*(2+3*x**2)**(-1/4)", "integral"),
     ("(1 + 4*x**2/(3*(x**2+1)))*(x**2+1)**(2/3)", "integral"),   # (x y^2)' on y^3 = x^2 + 1
     ("1/(x*(x**3+1)**(1/3))", "refuse: no Hermite part in component 2"),
+    ("1/(6+9*x**2)**(1/4)", "notElementary 3"),             # content 3: T = 9x^2 + 6 kept
+    ("x**2*(2*x**3+2)**(1/3)", "integral"),                 # content 2 (no rational cube root)
+    ("1/(-2-3*x**2)**(1/4)", "notElementary 3"),            # negative on the real line: complex points
 ]
 for s, want in cases:
     chk("answer " + s, answer(s), want)
@@ -91,6 +94,17 @@ try:
     chk("negative T, odd n: sign-flipped translation rejected", False, True)
 except S.Refuse:
     chk("negative T, odd n: sign-flipped translation rejected", True, True)
+
+# negative control: complex sample points still reject a tampered translation
+f = sp.sympify("x**2/(-2-3*x**2)**(1/4)")
+tr = S.translate(f)
+chk("complex points: honest translation passes", S.crosscheck(f, tr) >= 4, True)
+tr2 = dict(tr, a=[a * (sp.Rational(8, 7) if k == 3 else 1) for k, a in enumerate(tr["a"])])
+try:
+    S.crosscheck(f, tr2)
+    chk("complex points: tampered translation rejected", False, True)
+except S.Refuse:
+    chk("complex points: tampered translation rejected", True, True)
 
 # the producer's inconsistency vector, checked independently; a perturbed one fails
 T = 3 * x ** 2 + 2
