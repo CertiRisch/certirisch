@@ -32,6 +32,12 @@
 #                  build itself is always fresh (.lake is in the clone).
 #   CI_LOCAL_KEEP  1: keep the clone (with its .lake, several GB) after the run. Default 0.
 #   CI_LOCAL_SAMPLE_SECS  host sampling interval (default 30)
+#   CI_LOCAL_ROUTECHECK  `auto` (default) or `always`. The compiled routed check (ADR 0017 T3;
+#                  lead, 2026-11-11) runs when the commit changes, against its first parent, a path
+#                  under ROUTECHECK_PATHS (for a merge made by gate_merge.sh: what the merge brings
+#                  to main), or when this is `always` (before every release tag). Otherwise its row
+#                  says `skipped (no relevant change; ...)` with the paths checked. A record with no
+#                  routecheck row, or one that disagrees with the decision, is an ERROR.
 #   CI_LOCAL_RECORD_DIR  where records go (default notes/ci-runs of this checkout; the self-test
 #                  scripts/test_ci_local.sh points it at a scratch directory).
 set -u
@@ -71,6 +77,27 @@ else
   fi
 fi
 TREE=$(git -C "$REPO" rev-parse "$SHA^{tree}")
+# the routed check: run or skip, decided here (the container's clone is depth 1)
+ROUTECHECK_PATHS="Risch/Route/ Risch/Build/ Risch/Sqrt/ Scripts/RouteCheck.lean Scripts/RouteCheck/"
+case "${CI_LOCAL_ROUTECHECK:-auto}" in
+  always) rc_decision=run; rc_why="CI_LOCAL_ROUTECHECK=always (release tag)" ;;
+  auto)
+    if parent=$(git -C "$REPO" rev-parse --verify --quiet "$SHA^1"); then
+      # shellcheck disable=SC2086  # the paths are words
+      changed=$(git -C "$REPO" diff --name-only "$parent" "$SHA" -- $ROUTECHECK_PATHS) \
+        || die "cannot diff $SHA against its first parent"
+      if [ -n "$changed" ]; then
+        rc_decision=run
+        rc_why="changed since first parent ${parent:0:12}: $(echo "$changed" | wc -l) file(s) under $ROUTECHECK_PATHS, e.g. $(echo "$changed" | head -1)"
+      else
+        rc_decision=skip
+        rc_why="paths checked against first parent ${parent:0:12}: $ROUTECHECK_PATHS"
+      fi
+    else
+      rc_decision=run; rc_why="no parent commit to compare with"
+    fi ;;
+  *) die "CI_LOCAL_ROUTECHECK must be auto or always, not ${CI_LOCAL_ROUTECHECK}" ;;
+esac
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 RUN="$BASE/runs/${SHA:0:12}-$STAMP"
 OUT="$RUN/out"
@@ -114,6 +141,7 @@ start_iso=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 GATE_SECS="${CI_LOCAL_TIMEOUT_SECS:-10800}"
 (cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" \
   --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
+  -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
   "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
 timedout=no
@@ -129,8 +157,23 @@ kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
 
 # the container exits 0 or 1 (run_steps.py); anything else is a setup failure (image, podman, OOM)
 # (137: killed, e.g. by the memory cap; the step that was running then has no row)
-notpassed=$(awk -F'\t' 'NR > 1 && $3 != "passed"' "$OUT/steps.tsv" 2>/dev/null | wc -l)
-if [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ]; then result="passed"
+# (the routed check's "skipped (no relevant change; ...)" is not a failure; plain "skipped" is)
+notpassed=$(awk -F'\t' 'NR > 1 && $3 != "passed" && $3 !~ /^skipped \(no relevant change; /' \
+  "$OUT/steps.tsv" 2>/dev/null | wc -l)
+# exactly one routecheck row, agreeing with the decision: `passed` when it had to run, the skip
+# status when not (lead, 2026-11-11: a record with neither row is an error)
+rc_rows=$(awk -F'\t' 'NR > 1 && $2 ~ /^routecheck / { print $3 }' "$OUT/steps.tsv" 2>/dev/null)
+rc_ok=no
+if [ "$(printf '%s' "$rc_rows" | grep -c '')" -eq 1 ]; then
+  case "$rc_decision:$rc_rows" in
+    run:passed|"skip:skipped (no relevant change; "*) rc_ok=yes ;;
+  esac
+fi
+if [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "$rc_ok" = no ]; then
+  echo "ci_local: no routecheck row agreeing with the decision ($rc_decision): '$rc_rows'" >&2
+  result="ERROR (no routecheck row agreeing with the decision '$rc_decision')"
+  rc=2
+elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ]; then result="passed"
 elif [ "$rc" -eq 1 ] && [ -s "$OUT/steps.tsv" ]; then result="FAILED"
 else
   echo "ci_local: container exit $rc; see $LOG" >&2
@@ -168,6 +211,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Started $start_iso, wall time $hms ($secs s, container only)"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$WARM" = 1 ] && echo "kept ($BASE/cache)" || echo "none (cold)"); out of memory: $oom"
     echo "- Busy: $busy"
+    echo "- routecheck: $([ "$rc_decision" = run ] && echo "runs" || echo "skipped (no relevant change)") ($rc_why)"
     echo "- Full log: \`$LOG\`; step logs \`$OUT/steps/\`; host samples \`$OUT/host.tsv\`"
     echo
     echo "| # | Step | Status | Exit | Time (s) |"

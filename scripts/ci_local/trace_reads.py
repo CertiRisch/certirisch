@@ -8,8 +8,8 @@ processes), with GitHub's shell. Prints, per step, every opened path in the repo
 scripts/ci_local/docs_only.sh classifies as documentation (notes/**, bibliography/**, root *.md),
 then their union.
 
-By default the two steps that only run `lean` on Lean files are skipped ("Test files" and the
-kernel examples, which ci_local adds): `lean` opens only the files it is given, .olean files, and
+By default the steps that only run Lean are skipped ("Test files", and the kernel examples and the
+compiled routed check, which ci_local adds; the routed check is traced as if it ran): `lean` opens only the files it is given, .olean files, and
 whatever the Lean code itself reads (`IO.FS`, `include_str`; a grep of Risch/ and Test/ finds
 none). `--all` traces them too (about an hour, slower under strace).
 
@@ -36,7 +36,7 @@ import run_steps  # noqa: E402
 # with -y the returned descriptor carries its absolute path: "... = 3</abs/path>"; this is right
 # whatever the process's working directory was (an argument path may be relative to it)
 OPEN_RE = re.compile(r'^\d+\s+(?:open|openat|openat2)\(.*\)\s+=\s+\d+<(.*)>$')
-LEAN_ONLY = ("Test files", "Kernel examples")
+LEAN_ONLY = ("Test files", "Kernel examples", "routecheck ")
 
 
 def is_doc(rel):
@@ -71,6 +71,8 @@ def main():
     ap.add_argument("--only-inject", metavar="CMD",
                     help="trace only CMD as one step (control: a read it makes must be listed)")
     a = ap.parse_args()
+    # the routed check's run/skip is decided by ci_local.sh on the host; trace it as if it ran
+    os.environ.setdefault("CI_LOCAL_ROUTECHECK_DECISION", "run")
     steps = run_steps.plan(yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text()))
     if a.only_inject:
         steps = [("injected", a.only_inject)]
