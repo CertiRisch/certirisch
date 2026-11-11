@@ -4,8 +4,8 @@ Status: **Signed off (lead, 2026-11-10) as draft v2 at `cc68952`**, after the in
 (`notes/reviews/2026-11-10-adr15.md`; M-1, L-1–L-3 resolved, "Changes in v2" below). The only
 statement change from v1 (`25a147d`) is M-1, L5's `hasGen` conjunct (no other change to Appendix A's
 Lean text outside docstrings), so per the lead's instruction no re-review. The lead's answers to
-questions 1–3 are recorded ("Questions for the lead", follow-up F3). **Next:** S1–S3 through
-`gate_merge.sh`, the review's proofs of M1, M5, M7 and the converse adopted with attribution.
+questions 1–3 are recorded ("Questions for the lead", follow-up F3). **Built: S1–S3 done, M1–M8
+proved** (build log below); the producer's tests run by hand before front-end merges.
 Follows the lead's decision of 2026-11-10 ("(a) now, then an M2 scoping spike"): stage 2b-2 on
 the Rubi-elementary hyperelliptic entries with quadratic residues, with ADR 0011's `Hyp` input and
 ADR 0013's log certificates over `K = ℚ(√d)`. The curve and integrand stay rational (`ofQ`), a
@@ -18,6 +18,33 @@ expects this ADR in `Risch/HypK/`).
 Numbered 0015: free on `main` and on every open branch (`git ls-tree` over `origin/*`,
 2026-11-10); ADR 0016 already cites "ADR 0015, stage 2b-2".
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
+
+## Build log (S1–S3, 2026-11-10)
+
+- **S1–S2** (branch `hypk-build`, merged through `gate_merge.sh` as `c5575c8`, record `0754658`:
+  local CI passed in 22 min). `Risch/HypK/LogCert.lean` (L1–L5 verbatim), `Sound.lean` (M1–M3,
+  the converse `checkLogK_of_liouville` and `liouville_val`), `Run.lean` (M4–M6), `Exists.lean`
+  X. M1, M5, M7,
+  the converse and their helpers (`ofQ_P_not_sq`, `rhoS_ofQ`) are the review's proofs, adopted
+  with attribution in their docstrings; M2–M4, M6 and M8 are new. Every theorem's axioms:
+  `propext`, `Classical.choice`, `Quot.sound`. Tests: `Test/HypKChecks.lean` (Appendix B, 34
+  guards; 8.2 s, 3.4 GB), `Test/HypKSignedOff.lean` (M1–M8's statements verbatim; 2.2 s, 3.4 GB;
+  negative control: weakening M5's statement in the library makes it fail, scratch, reverted).
+  No change in `Risch/Hyp/` (T4 did not fire); T2 did not fire.
+- **S3** (same branch). `scripts/hyp_k_producer.py` (from the prototype; `--selftest`: the six
+  path entries certified, two negative controls refused, 0 failures); `scripts/run_hypcorpus.py
+  --kstage` (the producer over `K` on ADR 0013's 126 irrational-residue refusals, 8 workers, 300 s
+  per entry, 10 min); `Test/HypKCorpus1.lean` (45 guards, all `integralLogK`; 17.9 s, 3.4 GB);
+  `corpus/hyp_results.json` (`k_outcome` per row) and `corpus/HYP_RESULTS.md`; README.
+  **Result: 45 `integralLogK`** (`d = −1`: 21, `2`: 8, `3`: 7, `5`: 9), the prototype's count
+  (T6 did not fire), **0 differences from Rubi** (T3 did not fire). The rest: 14 elementary
+  entries (10 timeouts, 4 "no `u`"; F2), 1 residue field of degree 4 (F1), 13 special entries the
+  producer reports as `notElementary` candidates (deferred, F3), 38 special entries over fields
+  with no `Fact` instance in the corpus header (`d = −385, 1190, 210, −15, 51, ±26, ±7, −2`; the 51
+  infinite-order ones and 2 torsion ones over `ℚ(√−2)`). The path tests' stand-ins (checklist
+  item 6) are re-run: the producer certifies the same six entries.
+- **F4 is done** by ADR 0013's Amendment F5-gen (another session; merged as `0900f49`): F5's
+  `integralLog` and `notElementaryLog` clauses now begin with `inp.src.hasGen = false`.
 
 **Changes in v2** (the lead's resolutions of the review, 2026-11-10):
 - **M-1 (the only statement change):** L5's `integralLogK` clause begins
