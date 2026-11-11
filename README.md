@@ -64,6 +64,12 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   builder does not handle (`expPair`, `logPair`, `rootOverLog`). A report is sound
   (`report_sound`, `report_undefined`) but decides nothing. `integrateExpr` never fails
   (`integrateExpr_ne_failed`).
+- **Radicals from expressions** (ADR 0014): `Risch.Route.routeExpr` runs `integrateExpr` and,
+  on a `rootOverLog` or `expPair` report, computes the radical problem from the expression itself
+  (`toXY`) and hands it to the radicals entry points (G0, G0.Sub, Hyp). Untrusted producers add
+  only a parametrization, a stored tower and a certificate, which the entry points check. A
+  routed `integral` states its antiderivative in every model of ADR 0008's hypotheses
+  (`routeExpr_integral`). Any refusal, and a routed `invalidTower`, gives ADR 0008's report back.
 - **Practical limit, not a gap in the theorem:** the proof covers inputs whose run is too large to
   evaluate. For example, ADR 0007's `α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` (`P` the
   product of the primes below 2000, 843 digits) has the proved answer `yes 0` for B1. Evaluating it
@@ -491,6 +497,29 @@ no tower is built. On a tower, it runs `risch`.
   checked `expPair` reports. No flip, and no `unknown`.
 - **Speed:** the builder's slowest corpus entry is `R-log-457`, at 21.6 s (it was 198 s).
 - **Not covered:** the real-analytic model (S7, a separate ADR).
+
+**Radicals from expressions (ADR 0014; R1–R3, 2026-11-10).** `Risch.Route.routeExpr pr e` gives
+ADR 0008's answer, except on a `rootOverLog` or `expPair` report. There `toXY` (trusted)
+computes from `e` the route (`g0`: `yⁿ = a(x)`; `sub`: `yⁿ = a(θ₀)` with `θ₀ = e^{q₀x}` or
+`log x`), `n`, the radicand and the source, and the run hands them to G0, G0.Sub or Hyp, with the
+producers' stored part and certificate (`scripts/route_producers.py`, untrusted).
+- **What is proved:**
+  - `toXY_sound` (K1): in every exp/log structure where `e` is defined, the problem's radical,
+    steps and integrand are realized by `e`'s values;
+  - the bridges (`g0_bridge`, `sub_bridge`, `hyp_bridge`) and the routed meaning:
+    `routeExpr_sound` holds under `integrateExpr_sound`'s hypotheses, and a routed `integral`
+    states its antiderivative (`routeExpr_integral`);
+  - which answer comes from where (`routeExpr_g0`, `routeExpr_sub`, `routeExpr_hyp`,
+    `routeExpr_direct`); models exist (`routed_model_g0`, `routed_model_sub`); two checked
+    runs never give `integral` and `notElementary` (`routed_no_flip`).
+- **The corpus** (`corpus/ROUTE_RESULTS.md`): of S6's 297 entries, 56 are routed. 52 get an
+  answer: 47 `integral` on `rootOverLog`, 2 `notElementary`, and 3 `integral` on `expPair`
+  (R-exp-1183/1184, the v1 expectation, and R-exp-1223). The 49 that ADRs 0009/0010 answered keep their
+  answers. R-exp-1096, `e^{4x}/√(e^{8x} + 16)`, is newly answered `integral`. The other 4 give
+  the report. `Test/RouteCorpus01`–`10.lean` guard all 56.
+- **Hyp's corpus** (`corpus/ROUTE_HYP_RESULTS.md`): its 483 answers on Rubi's algebraic test
+  files, written as expressions (`√P` is `exp(½·log P)`), are all reproduced through the router,
+  with no difference.
 
 **Phase 2 headline: `∫ exp(−x²) dx` is not elementary**
 (`gaussian_not_elementary_algebraicClosure`, H6c,

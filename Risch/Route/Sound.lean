@@ -100,12 +100,12 @@ theorem routeExpr_sound (pr : Producers) (e : Expr)
       have := rischHyp_sound (fun _ => some c) (p.toHyp s) R; rwa [← hrc] at this
     rcases r with ⟨c', h, hb⟩ | ⟨c', h, hl⟩ | why
     · simp only [Bool.and_eq_true] at h
-      obtain ⟨⟨⟨⟨hcur, hsrc⟩, -⟩, -⟩, -⟩ := h
-      obtain ⟨K, hK, R, hval, -⟩ := hyp_bridge hp hk hn s hcur hsrc hconst hC S X hX hgen hdef
+      obtain ⟨⟨⟨⟨-, hsrc⟩, -⟩, -⟩, -⟩ := h
+      obtain ⟨K, hK, R, hval, -⟩ := hyp_bridge hp hk hn s hsrc hconst hC S X hX hgen hdef
       exact ⟨⟨K, hK, R, hval⟩, fun K hK R _ => hsound K hK R⟩
     · simp only [Bool.and_eq_true] at h
-      obtain ⟨⟨⟨⟨hcur, hsrc⟩, -⟩, -⟩, -⟩ := h
-      obtain ⟨K, hK, R, hval, htr⟩ := hyp_bridge hp hk hn s hcur hsrc hconst hC S X hX hgen hdef
+      obtain ⟨⟨⟨⟨-, hsrc⟩, -⟩, -⟩, -⟩ := h
+      obtain ⟨K, hK, R, hval, htr⟩ := hyp_bridge hp hk hn s hsrc hconst hC S X hX hgen hdef
       intro hE
       exact (hsound K hK R).2 (htr hE)
     · trivial
