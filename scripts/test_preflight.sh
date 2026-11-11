@@ -8,8 +8,10 @@
 #   1 (negative) an uncommitted `sorry` in a Risch/ file;
 #   2 (negative) a Risch/ file that Risch.lean does not import;
 #   3 (negative) a signed-off statement whose lemma has no `proved` row: bf12fef's error, replayed
-#     with bf12fef's statements file and lemma map (and, as its positive counterpart, passing with
-#     the fixed map of 7ad4843);
+#     with bf12fef's statements file and bf12fef's RAT-6c row in today's lemma map, so every error
+#     must be that file's (and, as its positive counterpart, passing with 7ad4843's fixed RAT-6c
+#     row). Only the row changes: until 2026-11-11 the case used 7ad4843's whole map, which broke
+#     when later statements files reached main (5608786, ADR 0014 R3, added Adr8/Adr14Statements);
 #   4 (negative) the rows naming the headline `Risch.risch_sound` removed;
 #   5 (negative) a `superseded` row pointing to an ID that is not a row;
 #   6 (positive) the honest copy passes;
@@ -56,14 +58,35 @@ D=$(fresh unimported)
 printf 'theorem preflightOrphan : True := trivial\n' >"$D/Risch/PreflightOrphan.lean"
 expect unimported 1 'FAIL check_imports.py' $PF
 
-# 3. bf12fef replayed: its Test/Adr7Statements.lean with its lemma map (the RAT-6c row before the
-#    fix) fails; the same statements with the fixed map (7ad4843) pass, so the row is the cause
+# 3. bf12fef replayed: its Test/Adr7Statements.lean with its RAT-6c row (before the fix) in today's
+#    lemma map fails, and only on that file; the same statements with 7ad4843's fixed RAT-6c row
+#    pass, so the row is the cause. Only the row is swapped, so later statements files (and their
+#    rows in today's map) do not affect the case.
+# rat6c COMMIT: today's map in $D with its RAT-6c row replaced by COMMIT's (exactly one such row in each)
+rat6c() {
+  python3 - "$D/notes/lemma-map.md" "$(git show "$1:notes/lemma-map.md" | grep '^| RAT-6c |')" <<'PY' || exit 2
+import sys
+path, row = sys.argv[1], sys.argv[2]
+lines = open(path, encoding="utf-8").read().split("\n")
+hits = [i for i, l in enumerate(lines) if l.startswith("| RAT-6c |")]
+if len(hits) != 1 or "\n" in row or not row.startswith("| RAT-6c |"):
+    sys.exit(f"rat6c: expected one RAT-6c row in each map, got {len(hits)}")
+lines[hits[0]] = row
+open(path, "w", encoding="utf-8").write("\n".join(lines))
+PY
+}
 D=$(fresh bf12fef)
 git show bf12fef:Test/Adr7Statements.lean >"$D/Test/Adr7Statements.lean"
-git show bf12fef:notes/lemma-map.md >"$D/notes/lemma-map.md"
+rat6c bf12fef
+if cmp -s notes/lemma-map.md "$D/notes/lemma-map.md"; then
+  echo "FAIL bf12fef: swapping in bf12fef's RAT-6c row changed nothing"; fails=$((fails + 1)); fi
 expect bf12fef-text-only 1 'Adr7Statements.lean: signed-off statement .*has no `proved` row' $LM
+# every error is bf12fef's (Test/Adr7Statements.lean): no unrelated failure satisfies this case
+others=$(cd "$D" && $LM 2>&1 | grep '^error' | grep -vc 'Adr7Statements.lean: signed-off statement')
+if [ "$others" -eq 0 ]; then echo "ok   bf12fef-only-its-errors"
+else echo "FAIL bf12fef-only-its-errors: $others error(s) not about Adr7Statements.lean"; fails=$((fails + 1)); fi
 expect bf12fef-preflight 1 'FAIL check_lemma_map.py --text-only' $PF
-git show 7ad4843:notes/lemma-map.md >"$D/notes/lemma-map.md"
+rat6c 7ad4843
 expect bf12fef-fixed 0 'text-only check passed' $LM
 
 # 4. a headline's rows removed
