@@ -188,6 +188,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `gh run view <id> --json status,conclusion`, not `gh run watch`
       (HTTP 403). If GitHub CI fails where the local record passed, the
       tag waits until the cause is understood and reported.
+    - The compiled routed check (`routecheck`, ADR 0017 T3; lead,
+      2026-11-11) runs in local CI only when the merge touches
+      `Risch/Route/`, `Risch/Build/`, `Risch/Sqrt/` or its data
+      (`Scripts/RouteCheck*`). Otherwise the record has an explicit
+      `skipped (no relevant change; ...)` row naming the paths checked, and
+      a record with neither row is an ERROR. **Before every release tag**,
+      run `CI_LOCAL_ROUTECHECK=always scripts/ci_local.sh <commit>` on the
+      tagged commit, so that it runs whatever changed.
     - After any change to `scripts/ci_local*` or `ci.yml`, run
       `scripts/test_ci_local.sh`, `scripts/test_docs_only.sh`,
       `scripts/test_gate_merge.sh` and `scripts/test_preflight.sh`. After a
