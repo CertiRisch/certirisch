@@ -214,7 +214,7 @@ to `fullsuite.sh` (trust base: for sign-off with the stage).
 T3′ 2). N8, the no-flip statement, closes T3′ (its proof is N5 in a model on both runs, so it
 needs every route's N5).
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## Pre-sign-off checklist (CLAUDE.md), run on draft v2 (v1's, re-run)
 
 1. **Rule 9c table:** above. No problem data is supplied by a producer.
 2. **Degenerate settings** (machine-checked in Appendix B unless noted):
@@ -327,6 +327,46 @@ milestones.
 - **Signed off:** definitions E1–E9 and statements N1–N8 as in Appendix A, with the lead's answers
   (above). The statement check `Test/Adr17Statements.lean` will restate them verbatim, with its
   negative-control script.
+
+## Build log
+
+### T1 (the skeleton and HypB), 2026-11-10, branch `adr17-t1`
+
+- **Definitions:** E1–E9 are in `Risch/Route/Run2.lean`, verbatim from Appendix A (the module
+  docstring replaces the draft's; the statements are not in it).
+- **Proved** (`Risch/Route/Run2Sound.lean`; axioms: `propext`, `Classical.choice` and
+  `Quot.sound` on all six):
+  - **N4** `routeExpr2_base` (the signed-off statement, verbatim);
+  - `routeExpr2_base_eq`: every `.base` answer is ADR 0014's own;
+  - **N6 for HypB** `routeExpr2_hypB` (verbatim);
+  - toward N5/N5′, the route lemmas `routeExpr2_holds_base` (through K5), `routeExpr2_holds_hypB`
+    (through K4 `hyp_bridge`, unchanged, and ADR 0013's `rischHypB_sound`) and
+    `routeExpr2_integral_hypB` (through `rischHyp_hasElementaryIntegral`,
+    `rischHypB_integralLog_elementary` and `lf_val`), with the helper `rischHypB_eq_stage2a`.
+  - N5, N5′ and N8 themselves close after the last route (T3′), as scheduled.
+- **Tests:** `Test/Route2Run.lean` is Appendix B (37 guards), plus the path tests the review
+  found missing:
+  - HypB `notElementaryLog` on `x/((2 − x)·√(x³ + 1))`;
+  - HypB `stage2a integral` on `x¹¹/√(x³ + 1)`, which with ADR 0014's own Hyp producer stays
+    ADR 0014's (N4);
+  - 40 guards in all, 9.7 s, 3.5 GB peak, alone. The three new guards' flipped expectations each
+    fail.
+- **Producer and runner:**
+  - `route_producers.produce_hypB` runs ADR 0013's `certify` on `toXY`'s problem.
+  - `run_route_corpus.py` gains a `routeExpr2` mode, `--hypB` and `--conservativity`. Its
+    selftest gains 8 classifier cases: a flip stops, an unexplained loss stops, an explained loss
+    is recorded, and a changed ADR 0014 answer stops.
+- **HypB's corpus through the router** (`corpus/ROUTE2_HYPB_RESULTS.md`): 76 of 76 reproduced
+  (74 `integralLog`, 2 `notElementaryLog`); no stop and no losses. The slowest entry point takes
+  0.04 s, with a 4.2 GB peak per file.
+- **Conservativity, measured** (`corpus/ROUTE2_CONSERVATIVITY.md`): every entry ADR 0014 routed
+  (S6's 56, Hyp's 483) through `routeExpr2` with ADR 0014's producers and the HypB producer.
+  All 539 come back unchanged (`base`), with no stop and no new route. N4 made measurable; the
+  stop trigger "any ADR 0014 corpus answer changes" did not fire.
+- **Lemma map:** RISCH-131.
+- **Statement check:** `Test/Adr17Statements.lean` and its negative-control script are trust base
+  (CLAUDE.md). They will be proposed for sign-off once every signed-off statement is proved (after
+  T3′), as ADR 0014's were.
 
 ## Appendix A: the Lean draft v2 (`~/scratch/adr17/v2/Draft.lean`, verbatim)
 
