@@ -192,7 +192,10 @@ if [ "$rc" -eq 124 ] || [ $(( $(date +%s) - t0 )) -ge "$GATE_SECS" ]; then
   timedout=yes
   podman rm -f -t 10 "$NAME" >>"$LOG" 2>&1 || true
 fi
-# the monitor exits within ~2 s of the container (its cgroup gone); kill it if it has not
+# the monitor exits within ~2 s of the container (its cgroup gone); kill it if it has not. If it
+# never saw the container (no header: a container shorter than its 2 s poll, as in the self-tests),
+# it would wait for one that is already gone, so it is stopped at once.
+[ -s "$OUT/host.tsv" ] || kill "$MON" 2>/dev/null
 for _ in $(seq 20); do kill -0 "$MON" 2>/dev/null || break; sleep 1; done
 kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
 fi
