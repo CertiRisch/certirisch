@@ -17,6 +17,17 @@ Then one extra step, "Kernel examples": every `Test/Kernel/*.lean` through scrip
 must exist (a missing one fails the step). (Until 2026-11-09 the step ran only `ExitExamples.lean`;
 widened when ADR 0007 K3's semantic control moved to `Test/Kernel/`, signed off by the lead.)
 
+Then the last step, the compiled routed check (ADR 0017 T3; lead, 2026-11-11), named
+ROUTECHECK_NAME. Whether it runs is decided on the host by scripts/ci_local.sh, which passes the
+decision in CI_LOCAL_ROUTECHECK_DECISION (`run` or `skip`) and its reason in
+CI_LOCAL_ROUTECHECK_WHY (the clone is depth 1, so the container cannot see what changed):
+- `run`: `scripts/ci_local/routecheck.sh` (build, the negative control, the full check) under
+  `timeout` ROUTECHECK_SECS (30 min);
+- `skip`: no command; the row's status is `skipped (no relevant change; ...)`, naming the paths
+  checked. ci_local.sh accepts that status as not failing, and requires exactly one routecheck row
+  that agrees with its decision.
+A missing or other decision is an error (the run must not silently omit the step).
+
 As on GitHub, the first failing step skips the rest (status `skipped`). Writes one log per
 step, and `steps.tsv` (n, name, status, exit code, seconds) to OUT_DIR. Rows are kept in memory and
 `steps.tsv` is written only after the last step, so no step can overwrite it (a step sees OUT_DIR
@@ -37,6 +48,9 @@ import yaml
 LEAN_ACTION_OK = {"auto-config": False, "build": True, "test": False, "lint": False,
                   "use-github-cache": False}
 KERNEL_FILE = "Test/Kernel/ExitExamples.lean"
+ROUTECHECK_NAME = "routecheck (compiled routed check, ADR 0017; local only)"
+ROUTECHECK_SECS = 1800
+ROUTECHECK_SCRIPT = "scripts/ci_local/routecheck.sh"
 
 
 def lean_action_cmds(with_):
@@ -74,6 +88,17 @@ def plan(workflow):
               f"--log \"$CI_LOCAL_OUT/kernel_examples.tsv\"")
     steps.append(("Kernel examples (local only; every Test/Kernel/*.lean, one at a time, "
                   "with run_tests.py's limits)", kernel))
+    decision = os.environ.get("CI_LOCAL_ROUTECHECK_DECISION")
+    why = os.environ.get("CI_LOCAL_ROUTECHECK_WHY", "")
+    if decision == "run":
+        steps.append((ROUTECHECK_NAME,
+                      f"test -f {ROUTECHECK_SCRIPT} || {{ echo 'error: {ROUTECHECK_SCRIPT} missing' >&2; "
+                      f"exit 1; }}\necho 'routecheck: runs ({why})'\n"
+                      f"timeout --kill-after=60 {ROUTECHECK_SECS} bash {ROUTECHECK_SCRIPT}"))
+    elif decision == "skip":
+        steps.append((ROUTECHECK_NAME, ("skip", why)))
+    else:
+        raise SystemExit(f"run_steps: CI_LOCAL_ROUTECHECK_DECISION is {decision!r}, not run or skip")
     return steps
 
 
@@ -95,6 +120,11 @@ def main():
             elif script is None:
                 status, rc, secs = "passed", 0, 0.0
                 log.write_text("checkout done by scripts/ci_local.sh before the container started\n")
+            elif isinstance(script, tuple):
+                # the routed check, not needed for this commit (decided by scripts/ci_local.sh)
+                status, rc, secs = f"skipped (no relevant change; {script[1]})", "", 0.0
+                log.write_text(f"routecheck: {status}\n")
+                print(f"== [{i}] {name}: {status}", flush=True)
             else:
                 print(f"== [{i}] {name}", flush=True)
                 t0 = time.monotonic()
