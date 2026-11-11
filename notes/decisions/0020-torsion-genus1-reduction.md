@@ -1,13 +1,17 @@
 # ADR 0020: stage 2b-3, infinite order on genus 1 by reduction (`notElementaryTor`)
 
-**Status:** **draft v2, for a targeted re-review** (2026-11-11). Draft v2 changes definitions and
-statements; see "Review and draft v2" below.
+**Status:** **signed off as draft v2** (lead, 2026-11-11).
+- **The re-review** (`notes/reviews/2026-11-11-adr20v2.md`) found it ready once two KEEP guards
+  were added and the mutation harness was corrected.
+- **Its fixes are tests and wording only;** no definition or statement changed since draft v2
+  (`d323728`).
+- **Draft v2 itself** changed definitions and statements; see "Review and draft v2" below.
 - **Draft v1:** `fd21e46`, reviewed in `notes/reviews/2026-11-11-adr20.md`. The review found one
   high finding: T6 fired, because U7 was false as stated (H-1).
 - **Branch:** `adr20-torsion`.
 - **Lean draft:** Appendix A (`~/scratch/adr20/Draft.lean`, verbatim; it compiles, and its
   statements are `sorry`).
-- **Tests:** Appendix B (45 guards, the review's KEEP guards included, all passing).
+- **Tests:** Appendix B (49 guards, both reviews' KEEP guards included, all passing).
 - **Basis:** the spike approved by the lead on 2026-11-11, recorded in
   `~/scratch/spike-2b3/REPORT.md` (summarised under "Context", since scratch is not in the repo).
 - **The lead's staging (2026-11-11):**
@@ -165,9 +169,16 @@ VII.3.4 states.
        is squarefree. Then Mathlib's `IsIntegralClosure.isDedekindDomain` applies, as in
        `NumberTheory/FunctionField.lean`.
      - **The risk** is the link from orders to valuations.
-   - **(B) Line functions.**
-     - Reduce `m·D` to `[m·S] − [O]`, one line function `(y − λx − ν)/(x − x₃)` per chord or
-       tangent step of the computable law.
+   - **(B) Line functions** (four kinds of step; the re-review's L-1 named the last two):
+     - **chord or tangent:** `(y − λx − ν)/(x − x₃)`, with divisor
+       `[P₁] + [P₂] − [P₁ ⊕ P₂] − [O]`, for each `addPt` step that returns a point;
+     - **vertical:** `x − x₁`, with divisor `[P₁] + [−P₁] − 2[O]`, for each `addPt` step that
+       returns `O` (`P₂ = −P₁`, the `none` branch);
+     - **the `[ιPᵢ]` step:** `x − αᵢ`, the same divisor, which turns `D`'s `−nᵢ[ιPᵢ]` into
+       `nᵢ[Pᵢ] − 2nᵢ[O]`, so that `S = Σ 2nᵢ·ψ(Pᵢ)` matches `D`;
+     - **The count:** together these reduce `m·D` to `[m·S] − [O]`. For milestone 1's 8 entries,
+       each has one place, so one `[ιPᵢ]` step and one tangent step make `S = 2ψ(P)`. Double-and-add
+       for `m ≤ 6` then takes at most 3 more chord, tangent or vertical steps.
      - Then use `L(O) = C`: an `h = a(x) + b(x)·y` with no finite poles has `a`, `b` polynomials
        (stage 2a's places, as in `const_of_places`), and `ord_∞ h ∈ {0} ∪ (−∞, −2]`.
      - It needs neither Dedekind domains nor valuations.
@@ -338,9 +349,9 @@ above `p` is integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`).
 | S0 | this draft; checklist; review; sign-off | ~530 (draft and tests) | 2 days | low |
 | S1 | U3 (v2: torsion-free `E₁(ℚ_p)`, `p` odd): the spike's `chord` (with `a₂`) and `no_torsion`, the tangent case, the link to `Affine.Point`'s addition, `t = 0 ⇒ O` (closure), no `p`-torsion | 1,100–2,600 | 3 days | medium |
 | S2 | U1, U2, U4: the model, the computable law equals Mathlib's, `ℚ(√d) ↪ ℚ_p` (Hensel), `E₁` transfer (one prime: no incompatibility arithmetic) | 700–1,800 | 3 days | medium |
-| S3 | **U6, Abel–Jacobi** (T2) | 1,500–4,000 | 5 days | **high** |
+| S3 | **U6, Abel–Jacobi** (T2): route (A) or (B). Route (B) adds the vertical and `[ιPᵢ]` steps, about 100–200 lines | 1,600–4,200 | 5 days | **high** |
 | S4 | U5, U7–U11; the producer (Python, from the spike; `gp` not trusted) and corpus (8 entries); `Test/TorSignedOff.lean` | 800–2,000 (+ Python 400–800) | 3 days | medium |
-| **milestone 1** | | **4,000–10,400** | **caps 16 days** | calendar guess 5–8 days (calibration: ADR 0019, 3,091 lines in a day against 2,200–5,500) |
+| **milestone 1** | | **4,100–10,600** | **caps 16 days** | calendar guess 5–8 days (calibration: ADR 0019, 3,091 lines in a day against 2,200–5,500) |
 | S5–S6 | milestone 2 (above; S5 shrunk by N-1) | 1,300–3,000 | 5 days | medium |
 
 **Merges:** S1–S2 at a milestone through `gate_merge.sh`, then S3–S4, then milestone 2.
@@ -361,8 +372,9 @@ above `p` is integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`).
   1. **(A) through integral closure:** the coordinate ring is the integral closure of `C[X]`
      (trace and norm), Mathlib's `IsIntegralClosure.isDedekindDomain` applies, and then the
      factorization follows.
-  2. **(B), corrected:** one line function `(y − λx − ν)/(x − x₃)` per chord or tangent step of
-     the computable law reduces `m·D` to `[m·S] − [O]`. Then `L(O) = C`: an `h = a(x) + b(x)·y`
+  2. **(B), corrected:** the line functions of decision 5 reduce `m·D` to `[m·S] − [O]`: chord or
+     tangent `(y − λx − ν)/(x − x₃)`, vertical `x − x₁` when `addPt` returns `O`, and `x − αᵢ` for
+     the `[ιPᵢ]` terms (re-review L-1). Then `L(O) = C`: an `h = a(x) + b(x)·y`
      with no finite poles has `a`, `b` polynomials (stage 2a's places), and
      `ord_∞ h ∈ {0} ∪ (−∞, −2]`. It needs neither Dedekind domains nor valuations. (Draft v1's
      "`k[R] − k[O]` and a norm argument" did not close; review L-3.)
@@ -416,6 +428,18 @@ so the draft goes back for a targeted re-review.
 **The review's KEEP guards** are in Appendix B's last section, adapted to the single prime: each
 certificate keeps the reviewer's first prime, which passed `checkPrime` under its mutant.
 
+**The re-review of draft v2** (`notes/reviews/2026-11-11-adr20v2.md`, at `d323728`) found it ready
+for sign-off with these fixes:
+
+| finding | resolution |
+|---|---|
+| **M-1** (M9, N12 survive under `#guard`-only counting; each gives a false `notElementaryTor`) | `Keep2.lean`'s two KEEP guards are appended to Appendix B: `cM9`, a quartic `y² = q² + 2(x + 2)(x + 1)(x − 4)` with the elementary `w′/w`, and `cN12`, the singular `y² = x²(x + 1)` with an elementary source. The harness is corrected: the helper proofs are `sorry`'d, only `#guard` failures count, and a `BASE` run must be error-free. The mutation table now reads 19 caught and 4 equivalent, and records the correction to the first review's M9/N12 counts and to draft v2's own table |
+| **L-1** (route (B) omits two steps) | the vertical step (`x − x₁` when `addPt` returns `O`) and the `[ιPᵢ]` step (`x − αᵢ`) are named and counted in decision 5, T2 and S3 (+100–200 lines; milestone 1 now 4,100–10,600) |
+| N-1 (U3 holds beyond its hypotheses) | noted; only the non-singular odd case is used |
+
+No definition or statement changed (Appendix A is identical to draft v2's), so ADR 0020 is
+**signed off as draft v2** (2026-11-11).
+
 ## Pre-sign-off checklist (CLAUDE.md), re-run on draft v2
 
 ### 1. Rule 9c table
@@ -448,6 +472,8 @@ No problem data is supplied, and the meaning (T7) is about `src`.
 | a non-integral model at `p` (`ℤ/7` torsion, `y² = x³ − 43x + 166` scaled by 15) | rejected | KEEP (review M-3, N3) |
 | `1/x(m·S)` not `p`-integral (`ℤ/7` torsion, integral model) | rejected | KEEP (review N5) |
 | the source not the stored integrand (`src = 0`) | rejected | KEEP (review N8) |
+| a quartic (`deg P = 4`) with every other check passing (an elementary `w′/w`) | rejected | KEEP (re-review M-1, M9) |
+| a singular cubic `y² = x²(x + 1)` (no `checkCurve`) with an elementary source | rejected | KEEP (re-review M-1, N12) |
 | a wrong `m` (`m·S ∉ E₁`), at either of the spike's primes | rejected | two KEEP guards (M1) |
 | the spike's second prime alone (`17, 9`) | **accepted** (one prime suffices) | one guard |
 | `d` changed | rejected | one guard |
@@ -509,48 +535,67 @@ untrusted). S4's producer regenerates them, and the guards are re-run.
 
 The output of `check_failure_sites.py` is under "Commands run".
 
-### Mutation controls (draft v2, clean harness)
+### Mutation controls (corrected harness, after the re-review)
 
-**The harness** (`~/scratch/adr20/mutate.py`): `mut/` is emptied, and each mutant of v2's
-`Draft.lean` is compiled with v2's Appendix B, the KEEP guards included.
-- **The mutants:** 23 in all.
-  - The author's M1–M13, without M2 and M11: those checks left with the second prime.
-  - The review's N1–N13.
-  - `H1`: the non-square check removed.
-- **Caught: 19.** The other 4 are the equivalent mutants the review argued for (N-2):
+**The harness** (`~/scratch/adr20/mutate.py`, corrected per the re-review's M-1):
+- `mut/` is emptied, and each mutant gets a fresh copy of the draft.
+- The proofs of the two proved helpers (`checkTor_curve`, `checkTor_fact`) are replaced by
+  `sorry`, so a mutant cannot be "caught" by breaking a proof.
+- Only `#guard` failures count, meaning errors whose message says the expression "did not evaluate
+  to `true`".
+- A `BASE` run (no mutation) must show no error at all.
+
+**The results:**
+- **Caught: 19 of 23.** M9 and N12 are now caught by the re-review's KEEP guards (`cM9`,
+  `cN12`).
+- **The other 4 are equivalent** (review N-2):
   - **M8:** `m = 0` gives `O`, which `inE1` rejects;
-  - **M12:** `e = 0` cannot satisfy the residue equation for a reduced `c_r`;
-  - **N1:** in a field, `#places = deg Dn` distinct roots force `Dn` squarefree. This now holds
-    because of H-1;
-  - **N10:** `β = 0` forces `G(α) = 0`, impossible for a reduced `c_r`.
+  - **M12:** `e = 0` would need `G(α) = 0`;
+  - **N1:** distinct roots in a field force `Dn` squarefree (H-1's check guarantees the field);
+  - **N10:** `β = 0` forces `G(α) = 0`.
 
-  Their checks are kept.
+**Corrections to earlier counts:**
+- **Draft v2's own table** counted every `: error` line, so its "M9 caught" and "N12 caught" came
+  from `checkTor_curve`'s proof breaking, not from a guard. Its "19 caught" was therefore 17 by
+  guards.
+- **The first review's** "M9: 1 guard fails" and "N12 killed by Appendix B" have the same flaw;
+  the re-review records this as a correction to its first report.
 
 ```
-M1 inE1 without the residue condition: rc=1, 1 guards fail
-M3 no residue equation: rc=1, 2 guards fail
-M4 no places count: rc=1, 1 guards fail
-M5 no s^2 = d: rc=1, 1 guards fail
-M6 no p prime and p != 2: rc=1, 2 guards fail
-M7 S with n for 2n: rc=1, 9 guards fail
-M8 no m >= 1: rc=0, 0 guards fail
-M9 no deg 3: rc=1, 1 guards fail
-M10 no beta^2 = P(alpha): rc=1, 1 guards fail
-M12 no e != 0: rc=0, 0 guards fail
-M13 no alpha root of Dn: rc=1, 1 guards fail
-N1 no isPoly sD tD: rc=0, 0 guards fail
-N2 no p ∤ d: rc=1, 1 guards fail
-N3 no model p-integrality: rc=1, 1 guards fail
-N4 no x != 0 in inE1: rc=1, 2 guards fail
-N5 no z p-integral: rc=1, 4 guards fail
-N6 no p != 2 alone: rc=1, 1 guards fail
-N8 no checkSrcH: rc=1, 2 guards fail
-N9 no Nodup: rc=1, 1 guards fail
-N10 no beta != 0: rc=0, 0 guards fail
-N12 no checkCurve (deg 3 kept): rc=1, 1 guards fail
-N13 no Bezout identity for Dn: rc=1, 1 guards fail
-H1 no non-square d (review H-1): rc=1, 2 guards fail
+BASE (no mutation): rc=0, 0 #guard failures, 0 other errors
+M1 inE1 without the residue condition: 1 #guard failures, 0 other errors -> caught
+M3 no residue equation: 2 #guard failures, 0 other errors -> caught
+M4 no places count: 1 #guard failures, 0 other errors -> caught
+M5 no s^2 = d: 1 #guard failures, 0 other errors -> caught
+M6 no p prime and p != 2: 2 #guard failures, 0 other errors -> caught
+M7 S with n for 2n: 9 #guard failures, 0 other errors -> caught
+M8 no m >= 1: 0 #guard failures, 0 other errors -> SURVIVES
+M9 no deg 3: 1 #guard failures, 0 other errors -> caught
+M10 no beta^2 = P(alpha): 1 #guard failures, 0 other errors -> caught
+M12 no e != 0: 0 #guard failures, 0 other errors -> SURVIVES
+M13 no alpha root of Dn: 1 #guard failures, 0 other errors -> caught
+N1 no isPoly sD tD: 0 #guard failures, 0 other errors -> SURVIVES
+N2 no p ∤ d: 1 #guard failures, 0 other errors -> caught
+N3 no model p-integrality: 1 #guard failures, 0 other errors -> caught
+N4 no x != 0 in inE1: 2 #guard failures, 0 other errors -> caught
+N5 no z p-integral: 4 #guard failures, 0 other errors -> caught
+N6 no p != 2 alone: 1 #guard failures, 0 other errors -> caught
+N8 no checkSrcH: 1 #guard failures, 0 other errors -> caught
+N9 no Nodup: 1 #guard failures, 0 other errors -> caught
+N10 no beta != 0: 0 #guard failures, 0 other errors -> SURVIVES
+N12 no checkCurve (deg 3 kept): 1 #guard failures, 0 other errors -> caught
+N13 no Bezout identity for Dn: 1 #guard failures, 0 other errors -> caught
+H1 no non-square d (review H-1): 1 #guard failures, 0 other errors -> caught
 ```
+
+## Commands run (2026-11-11, after the re-review)
+
+- **Compile:** `cat Draft.lean Tests.lean > Compiled.lean; /usr/bin/time -f '%e s %M KB' lake env
+  lean Compiled.lean`. No errors, 11 `sorry` (U1–U11), 49 guards; 3.6 s, 3.63 GB.
+- **Mutation:** `python3 ~/scratch/adr20/mutate.py`, the corrected harness: 19 caught, 4
+  equivalent, and `BASE` error-free (table above).
+- **The failure-site check:** passed (14 rows), exit 0. Negative control: exit 1.
+- **The draft is unchanged since draft v2:** Appendix A compared with `Draft.lean`, identical.
 
 ## Commands run (2026-11-11, draft v2)
 
@@ -999,7 +1044,7 @@ end Statements
 end Risch.Tor
 ```
 
-## Appendix B: the tests (`~/scratch/adr20/Tests.lean`, verbatim; draft v2; compiled appended to Appendix A)
+## Appendix B: the tests (`~/scratch/adr20/Tests.lean`, verbatim; with the re-review's KEEP guards; compiled appended to Appendix A)
 
 ```lean
 /-! # ADR 0020 draft v2 tests (Appendix B): compiled appended to `Draft.lean`
@@ -1187,4 +1232,39 @@ def cN6 : TorCert := ⟨⟨-1/2, X / 6, 0, .sol 0⟩, 0, 1, -3, [⟨⟨3, 0⟩, 
 #guard !checkPrime i0 c0 ⟨13, 0, 1⟩
 
 end Risch.Tor.Tests
+
+/-! # The re-review's KEEP guards for M9 and N12 (`~/scratch/review-adr20v2/Keep2.lean`, re-review
+2026-11-11, verbatim below this line).
+Each passes on draft v2; under its mutant the certificate passes `checkTor` on an elementary
+integrand (a false `notElementaryTor`). -/
+
+namespace Risch.Tor.Keep2
+
+open Risch Risch.G0 Risch.Hyp Risch.HypK Risch.Tor Risch.Tor.Tests
+
+local notation "X" => Lvl.x 0
+
+/-! ## M9 (no `deg P = 3`): the quartic `y² = x⁴ + 4x³ + x² − 18x − 15 = q² + 2(x+2)(x+1)(x−4)`,
+`q = x² + x + 1`; the source is `w′/w`, `w = (y − q)/(y + q)` (elementary) -/
+def srcM9 : XYExpr :=
+  .mul (.add (.add (.add (.add (.mul (.rat (-1)) (.pow .x 4)) (.mul (.rat 3) (.pow .x 3)))
+      (.mul (.rat 33) (.pow .x 2))) (.mul (.rat 40) .x)) (.rat 6))
+    (.inv (.mul (.add (.add (.add (.pow .x 3) (.mul (.rat (-1)) (.pow .x 2)))
+      (.mul (.rat (-10)) .x)) (.rat (-8))) .y))
+def iM9 : HypInput := inp (X ^ 4 + 4 * X ^ 3 + X ^ 2 - 18 * X - 15) srcM9
+def cM9 : TorCert :=
+  ⟨⟨-362 * X ^ 2 / 12177 - 872 * X / 12177 + 29 / 451,
+     181 * X ^ 3 / 24354 + 617 * X ^ 2 / 24354 - 68 * X / 4059 - 443 / 4059, 0, .sol 0⟩,
+   sDW, tDW, -26, [⟨⟨4, 0⟩, ⟨21, 0⟩, 1⟩, ⟨⟨-1, 0⟩, ⟨1, 0⟩, 1⟩, ⟨⟨-2, 0⟩, ⟨3, 0⟩, 1⟩], 1, ⟨3, 1, 3⟩⟩
+#guard checkCurve iM9 cM9.base && checkSrcH iM9 && checkDivisor iM9 cM9
+#guard !checkTor iM9 cM9
+
+/-! ## N12 (no `checkCurve`, degree kept): the singular cubic `y² = x²(x + 1)` (genus 0); the
+source `1/((x − 3)·y)` is elementary (`u = y/x`: `(1/6) log((u−2)/(u+2)) − (1/3) log((u−1)/(u+1))`) -/
+def iN12 : HypInput := inp (X ^ 3 + X ^ 2) (.inv (.mul (.add .x (.rat (-3))) .y))
+def cN12 : TorCert := ⟨⟨0, 0, 0, .sol 0⟩, 0, 1, -26, [⟨⟨3, 0⟩, ⟨6, 0⟩, 1⟩], ⟨1/6, 0⟩, ⟨5, 2, 2⟩⟩
+#guard checkSrcH iN12 && checkDivisor iN12 cN12
+#guard !checkTor iN12 cN12
+
+end Risch.Tor.Keep2
 ```
