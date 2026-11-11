@@ -1,6 +1,12 @@
 # ADR 0018: M2-I, `integral` by certificate over `K`-towers (trigonometric integrands over `ℚ(i)`)
 
-Status: **Draft v1, for the lead's review brief** (2026-11-11). No library code; nothing merged.
+Status: **Signed off (the lead, 2026-11-11) as draft v2**, after the independent review (review note
+`notes/reviews/2026-11-11-adr18.md`, of v1 `4b53452`). The lead's condition held: the only
+definition and statement changes are removing the report exit (`IntResultK.report`, its `Holds`
+case, `integrateK`'s report branch) and its statements K12, K13 and K16. Other v2 changes are
+docstrings (K18, K20, CK0 and 4 generated ones), tests, the generator's counting and the ADR's
+text. **A1 stays a stated assumption.** P1–P3 are signed off with the ADR. Build: S1–S4 through
+`gate_merge.sh`.
 Follows the lead's decision on the M2 spike (2026-11-11): build **M2-I**; full M2 is "not yet",
 and what it would add is recorded (Follow-ups). The spike report is `~/scratch/m2spike/REPORT.md`
 (cited **spike**; trial branch `m2-trial`). Numbered 0018: 0017 is on `origin/adr17-route-more`;
@@ -21,7 +27,10 @@ Cites ADR 0012 (**M1**, `LvlK K`), ADR 0006 (the tower check), ADR 0007 (`cc_tow
     e` exactly in `LvlK K n`.
 - **Meaning:** the certificate's identity. In every exp/log structure (characteristic 0, `X′ = 1`,
   constants read by any `σ : K →+* L`) where `e` and `G` are defined, `e = G′`. `HasElementaryIntegral`
-  is the corollary.
+  is a trivial corollary (K18; review L-2).
+- **Answers: `integral` or a refusal.** v2 (review M-1, option (b)): there is no report exit. Any
+  failure to build `e + G`, a builder report included, is a refusal, because a report on `e + G`
+  can be caused by the witness `G` (rule 9c).
 - **No `notElementary`.** `risch` is untouched (full M2 is "not yet").
 - **The tower check over `K`** is ADR 0006's algorithm with every `K`-coefficient flattened into
   **all** its ℚ-coordinates. Its correctness comes from ADR 0007's proved `cc_tower`, applied on the
@@ -29,8 +38,10 @@ Cites ADR 0012 (**M1**, `LvlK K`), ADR 0006 (the tower check), ADR 0007 (`cc_tow
 - **ADR 0008 over `K`:**
   - `ExprK` (a `cst (c : K)` leaf for `rat`);
   - the meaning, with `σ`;
-  - the checker and builder, **generated** from the signed-off text by a substitution table plus
-    13 listed changes. A script prints every count; that is the gate for "no other change".
+  - the checker and builder, **generated** from the signed-off text by a substitution table, 13
+    listed text changes, one counted substitution (`.eval S X ↦ .eval σ S X`), the `K` parameters,
+    the dropped `ratOf` body and 4 docstring changes (v2). The script prints every count; the
+    gate compares each printed count with the signed-off list.
 - **The three points the lead asked for:**
   1. **The `log(sin x)` model.** The Ostrowski/Kolchin step is checked against Kolchin's book (Ch.
      VI §5, Exercises 1(b), 2(b), 4, printed pp. 407–408; page images viewed). Its algebraic core
@@ -40,21 +51,26 @@ Cites ADR 0012 (**M1**, `LvlK K`), ADR 0006 (the tower check), ADR 0007 (`cc_tow
      mirrors ADR 0008's deferred S7.
   2. **The builder change "keep constant factors inside log arguments" is not needed.** The spike
      was wrong here. ADR 0008's `decide` already makes a lone `log u` a generator with the whole
-     value `u` as its argument; κ appears only in a rewrite against an earlier log. A guard shows
-     `log(sin x)` building with no report. **The `K` builder's three provenance bodies
+     value `u` as its argument; κ appears only in a rewrite against earlier logs (a relation
+     among two **or more** logs; review L-1). A guard shows `log(sin x)` building with no report.
+     The producer prints each log part **combined** (Rubi's `ArcTanh` as one log); the split
+     forms of R-log-364 and R-log-368 carry a `κ = 2` relation and are refused (guards). **The `K` builder's three provenance bodies
      (`visitOrderK`, `decideK`, `buildK`) are new signed-off provenance bodies, marked for
      separate sign-off.**
   3. **The κ rule over `ℚ(i)`.** A `logConst` report's kind is `undefined` iff `κ` is a root of
      unity other than 1 (`κᵐ = 1`, `m ≤ 2·dim² + 2`). Over `ℚ(i)` that is `−1, ±i`. It extends ADR
-     0008's `κ = −1` rule, by the same one-line argument (K12).
+     0008's `κ = −1` rule, by the same one-line argument. **v2:** with no report exit (M-1), the
+     rule changes no M2-I answer. It stays in the generated checker, is guarded there, and its
+     statement (v1's K12) moves to F1 with the report exit.
 - **Corpus impact:** all **21** Rubi-elementary trigonometric entries (of 32) are expected
-  `integral`.
+  `integral`, with the log parts printed combined.
   - The prototype verifies all 21 antiderivatives in exp/log form over `ℚ(i)`, symbolically and
     numerically.
   - **Residue fields:** 16 have no log part; the 5 with one all have residue field **`ℚ`**. Two
     (R-exp-1137, R-log-364) need `i` in the log arguments.
-  - Three path tests already pass in Lean.
-- **Plan.** S1–S4: 2,400–4,600 Lean lines, timebox caps summing to 9 working days, stop triggers
+  - Three path tests already pass in Lean; the review ran 7 more entries through the draft's run
+    (all `integral`, 12–646 s each).
+- **Plan.** S1–S4: 2,200–4,300 Lean lines (v2), timebox caps summing to 9 working days, stop triggers
   T0–T7.
 
 ## Corrections to the spike (rule 5)
@@ -67,6 +83,21 @@ Cites ADR 0012 (**M1**, `LvlK K`), ADR 0006 (the tower check), ADR 0007 (`cc_tow
   (2) is answered below on that basis.
 - **The corpus count** (spike §2.2's 23 log-of-trig and 9 others) is confirmed by the prototype.
   The expected `integral` reach is the same 21.
+
+## Changes in v2 (the review, `notes/reviews/2026-11-11-adr18.md`; the lead's decisions, 2026-11-11)
+
+| finding | change |
+|---|---|
+| **M-1** (a report on `e + G` can be caused by the witness `G`) | **Option (b): no report exit.** `IntResultK` loses its `report` constructor and `Holds` its report case; `integrateK` answers `refused "the certificate does not build: a report on e + G"` on any builder report. The report exit's statements K12 (`report_undefinedK`), K13 (`report_soundK`) and K16 (`buildK_report_order`) are removed (the others keep their numbers). **These are the only definition and statement changes.** A failure-site row (item 7); the review's witnesses 1 and 3 as guards expecting `refused`, with honest controls. |
+| **M-2** (stale builds in the mutation harness) | `mutate.py` applies each mutant to a fresh copy with an empty build directory, compiled from `T` through `Tests`, each compile under the lock. Re-run: table corrected. Q9 and Q10 relabelled **builder** mutants (K15's provenance, not K11). Q9 is shown **equivalent**, with the review's Q13, and CK0's re-check claim is dropped (its docstring says so). The review's Q11 is kept. |
+| **L-1** (the producer's log-part form) | The producer prints combined log parts (S4). The split forms of R-log-364 and R-log-368 are guards expecting a refusal (`TestsSplit.lean`). Point 2's claim reworded to "no `κ ≠ 1` relation among the logs of `e + G`", which T5 checks with the Lean builder. S4: entries over the 300 s default go to the record, plus a sample as guards, as for Sq. |
+| **L-2** (K18 is trivial) | K18 labelled the trivial corollary; the Liouville-sense statement is follow-up F5. |
+| **L-3** (`ConstCoords` gives `Algebra.IsAlgebraic ℚ K`) | The degenerate-settings row is corrected. S1 derives the instance (the review's `constCoords_isAlgebraic`, with attribution). The statements' explicit hypothesis is kept, unchanged and redundant. |
+| **L-4** (lost coordinates are a completeness loss) | The failure-site row is reworded (lost coordinates give `failed`, a refusal), and a row added for a non-linear coordinate map or an incomplete solver (a false `none`), controlled by Q11. Decision 3 reworded. |
+| **L-5** (the generator's gate) | "Each count printed and compared"; the full output under "Commands run"; the `.eval S X ↦ .eval σ S X` substitution counted (6) and listed, and the no-op line removed; 4 docstrings corrected (`κ, q ∈ K`, the root-of-unity rule) as counted `DOC` changes. |
+
+Docstring-only changes besides: K18, K20 (its promise "and `e = G′`" moved to K17, review §6), and
+CK0 (`constOfK`).
 
 ## Context
 
@@ -120,7 +151,13 @@ Cites ADR 0012 (**M1**, `LvlK K`), ADR 0006 (the tower check), ADR 0007 (`cc_tow
 3. **The tower check over `K` flattens into all coordinates** (Tc2, K1).
    - For rational `r`, `Σ rⱼ·vⱼ = 0` in `K` iff every ℚ-coordinate vanishes.
    - Projecting on `1` (Bronstein p.285's wording, on our reading) is not enough: `r·i = 0` projects
-     to `0 = 0`. Mutant Q1 (projection on `1`) is caught by 16 guards.
+     to `0 = 0`. **That is a completeness loss, not a soundness one** (review L-4): dropping rows
+     only adds solutions, every `some r` is re-decided by `stepFromK`, so a projection gives
+     `failed`, never a false `regular`. Mutant Q1 (projection on `1`) is caught by 23 guards.
+   - **The soundness side** rests on `coords` being ℚ-linear (K1's ⇒) and the solver's
+     completeness (K2): a non-linear map or an incomplete solver could give a false `none`, which
+     becomes `regular` unchecked. Mutant Q11 (each coordinate row squared) is caught by 19
+     guards.
    - The unknowns stay rational (Thm 9.3.1's `rᵢ ∈ ℚ`), so ADR 0006's `spanQ`/`solveArr` are
      unchanged.
 4. **Its correctness comes from `cc_tower` on the tower's own field** (K3).
@@ -130,10 +167,11 @@ Cites ADR 0012 (**M1**, `LvlK K`), ADR 0006 (the tower check), ADR 0007 (`cc_tow
    - No realization is needed. The spike's §1.6 listed a realization over `K` as item 1; it is
      not needed.
 5. **The meaning reads constants by `σ : K →+* L`** (E2). Every embedding is allowed, and its
-   image is constant (K0, for algebraic `K`). `IsRepK` gains `∀ c, φ (cst c) = σ c` (a listed
+   image is constant (K0; `K` is algebraic over `ℚ` by `ConstCoords`, review L-3). `IsRepK` gains `∀ c, φ (cst c) = σ c` (a listed
    change).
 6. **The κ rule** (E3; point 3 below).
-7. **The answer `integral` means the identity `e = G′`** (R2), with no `φ` in the meaning. Rep's
+7. **The answer is `integral` or a refusal** (v2, review M-1, option (b)). **`integral` means the
+   identity `e = G′`** (R2), with no `φ` in the meaning. Rep's
    `φ` gives it: `(G.eval)′ = φ(D vG) = φ(ve) = e.eval`. This is the F3/E9 style the lead asked
    for in ADRs 0013 and 0015.
 8. **The intended analytic model is assumption A1** (point 1 below). Every statement is about all
@@ -204,18 +242,26 @@ answers `gen` at `log u` when `u′/u` is not in the ℚ-span of the earlier `w`
 `log (value of u)`, so `sin x = (θ² − 1)/(2iθ)` is the argument with its constant `1/(2i)` inside.
 κ arises only when `u′/u` is in the span (a rewrite against earlier generators), as in
 `log(sin x) + log(2·sin x)` (`logConst`, κ = 2) or `log(sin x) + log(−sin x)` (κ = −1). In those
-the constant is genuinely a relation between two logs.
-- **Machine-checked:** `run (.log sinE) (q 0)` reaches the identity check (no report), and the
-  three path tests build towers containing `log(sin x)`.
-- **Corpus:** none of the 21 (nor the 11 special entries) has two logs differing by a constant
-  factor (the prototype's exp forms; S4 confirms with the Lean builder, T5).
+the constant is genuinely a relation among the logs. **The relation can involve several logs, not
+only a pair** (review L-1): `log(cos x) = log(θ + i) + log(θ − i) − ix − log 2`.
+- **Machine-checked:** `bkind (.log sinE)` is `rep` and `run (.log sinE) (q 0)` reaches the
+  identity check, and the three path tests build towers containing `log(sin x)`.
+- **The producer prints each log part combined** (Rubi's `ArcTanh(z)` as `½·log((1 + z)/(1 − z))`,
+  one log). Split over irreducible factors, as v1's corpus table wrote them for exposition, the
+  log parts of R-log-364 and R-log-368 give a `κ = 2` relation with the integrand's `log(cos x)` or
+  `log(sin x)`. The builder then reports (`logConst`, the review's run: 253.7 s and 268.0 s), and
+  the run refuses. Both split forms are guards expecting that refusal (`TestsSplit.lean`); the
+  combined forms answer `integral` (the review: 408.6 s and 646.4 s).
+- **Corpus claim (v2):** with the producer's combined forms, **no `κ ≠ 1` relation among the logs
+  of `e + G`** for the 21, which T5 checks with the Lean builder in S4. (v1 said "no two logs
+  differing by a constant factor", which is not the condition.)
 
 **What does need separate sign-off.** The `K` builder `visitOrderK`, `decideK`, `buildK` (CK,
 generated) are new provenance bodies in the sense of ADR 0008's sign-off record. They fix which
 true answer the run gives, and so where every cited sub-problem comes from (rule 9c). **They are
 listed as P1–P3 for separate sign-off**, with their text changes from ADR 0008's (the substitution
 table plus `ratOf ↦ constOfK`, `spanQ ↦ spanQK`, and the `cst` leaf in `freeVal`). Their body
-equations are K15–K16.
+equation is K15 (v1's K16, for reports, is removed in v2 with the report exit).
 
 ## Point 3: the κ rule over `ℚ(i)`
 
@@ -234,11 +280,17 @@ ADR 0008 v3 made a `logConst` report with `κ = −1` of kind `undefined`. If `E
   `φ(m) ≤ d`, so `m ≤ 2d²`.
 - **Soundness does not need the bound to be complete.** A missed root of unity leaves a
   `logConst` report whose claim holds vacuously, since the expression is defined nowhere.
-- K12 states the `undefined` meaning.
+- v1's K12 stated the `undefined` meaning; v2 moves it to F1 (below).
 
-**Guards:** `κ = −1, i, −i` give `undefined`; `κ = 2` gives `logConst`. `isRootOfUnityB` is checked
-on `±1, ±i, 2, 1 + i`. Mutants Q4 (no roots of unity) and Q5 (ADR 0008's `κ = −1` only) are
-caught by 4 and 3 guards.
+**Guards:** on the generated builder and checker (`bkind`), `κ = −1, i, −i` give `undefined` and
+`κ = 2` gives `logConst`. `isRootOfUnityB` is checked on `±1, ±i, 2, 1 + i`. Mutants Q4 (no roots
+of unity) and Q5 (ADR 0008's `κ = −1` only) are caught by 4 and 2 guards.
+
+**v2 (review M-1, option (b)).** The run has no report exit, so the κ rule changes no M2-I answer:
+every report on `e + G`, of any kind, is a refusal (guards: `κ = −1` and `κ = 2` both refused).
+The rule stays in the generated checker (E3, CK's listed change), faithful to ADR 0008's text, for
+full M2. Its statement, v1's K12 (`report_undefinedK`, with the argument above), is removed with
+the report exit and moves to F1, with K13 and K16.
 
 ## Definitions for sign-off (Lean text: Appendix A)
 
@@ -250,11 +302,11 @@ caught by 4 and 3 guards.
 | E1–E2 | `ExprK` (`cst` leaf), `ins`, `post`, `subterms`, `children`, `eval` (with `σ`), `Defined`, `Cond`, `conditions`, `Cond.Holds` | ADR 0008's D1–D2 over `K` (`ExpLog` unchanged) | E |
 | E3 | `isRootOfUnityB` | the κ rule's test | E |
 | CK0 | `constOfK`, `rouBound` | the exact constant reader (replaces `ratOf`); the root-of-unity bound | CK |
-| CK | `Ann`, `RepCertK`, `St`, `visitOne`, `walk`, `regularB`, `RepOutK`, `repOfK`, `ReportK`, `ReportCertK`, `ReportKind`, `ReportOutK`, `citable`, `checkReportK`, `IsRepK`, `ReportOutK.Holds` | ADR 0008's D3–D6 over `K`, **generated** (Appendix C) by the substitution table and the listed changes (below) | CK |
+| CK | `Ann`, `RepCertK`, `St`, `visitOne`, `walk`, `regularB`, `RepOutK`, `repOfK`, `ReportK`, `ReportCertK`, `ReportKind`, `ReportOutK`, `citable`, `checkReportK`, `IsRepK`, `ReportOutK.Holds` | ADR 0008's D3–D6 over `K`, **generated** (Appendix C) by the substitution table and the listed changes (below). v2: the report part (D5–D6: `ReportK` … `ReportOutK.Holds`) is not called by the run; it is generated with the rest and kept for F1 | CK |
 | P1–P3 | `visitOrderK`, `decideK`, `buildK` | **provenance bodies, for separate sign-off** (point 2) | CK |
 | — | `freeVal`, `powRatio`, `groupBases`, `logSig`, `elPos`, `genAt`, `liftK`, `dedupKeep`, `BuildOut` | the builder's untrusted helpers over `K` (not for sign-off, as ADR 0008's) | CK |
-| R1 | `RepOutK.get`, `IntResultK`, `integrateK` | the answer and the run on `e + G` | R |
-| R2 | `IntResultK.Holds` | the meaning: `integral` ⇒ `e = G′`; reports ⇒ their claim; refusals nothing | R |
+| R1 | `RepOutK.get`, `IntResultK`, `integrateK` | the answer (`integral` or `refused`; v2: no report exit) and the run on `e + G` | R |
+| R2 | `IntResultK.Holds` | the meaning: `integral` ⇒ `e = G′`; refusals nothing | R |
 
 **The generated part, and its gate.** `gen_ck.py` (Appendix C) reads ADR 0008's D3–D7 from
 `Risch/Build/Check.lean` and `Builder.lean` and applies, counting every occurrence:
@@ -267,7 +319,8 @@ caught by 4 and 3 guards.
      `decideK`, `RepOutK`, `ReportK`, `ReportCertK`, `ReportOutK`, `RepCertK`, `IsRepK`);
    - an explicit `K` parameter on the `K`-dependent structures (`St`, `RepOutK`, `ReportK`,
      `ReportCertK`, `ReportOutK`, `BuildOut`).
-2. **The listed text changes**, each found exactly once:
+2. **The listed text changes** (13 entries; each count printed and compared with the list
+   below: `deriving Repr` is found 3 times, every other entry once):
    - the `cst` leaf's value (`LvlK.cst s.n c`, in `visitOne` and `freeVal`);
    - `κ, q : K` in `ReportK`;
    - `LvlK.cst` in `checkReportK`'s two identities;
@@ -275,11 +328,17 @@ caught by 4 and 3 guards.
    - `σ κ`, `σ q` in `ReportOutK.Holds`;
    - `IsRepK` with `σ` and `∀ c, φ (cst c) = σ c`;
    - `ReportOutK.Holds` with `σ`;
-   - dropping `deriving Repr` (`Repr K` is not assumed);
-   - dropping `ratOf`'s body (replaced by CK0).
+   - dropping `deriving Repr` (`Repr K` is not assumed).
+3. **The counted substitution** `.eval S X ↦ .eval σ S X` (6; v2, review L-5: v1 applied it
+   uncounted, followed by a no-op line, now removed).
+4. **The `K` parameters** on `St`, `RepOutK`, `ReportK`, `ReportCertK`, `ReportOutK`, `BuildOut`
+   (counted per name), and **dropping `ratOf`'s body** (replaced by CK0; counted).
+5. **Docstrings (v2, review L-5; `DOC`, counted):** `κ, q ∈ K` in `ReportK`'s docstring and
+   the root-of-unity rule there; `κ ∈ K` in `powRatio`'s and `visitOrderK`'s (P1). No code.
 
-The script's output (counts) is under "Commands run". **S2's gate** (T2) re-runs it against the
-then-current ADR 0008 text and compares with the library's `Risch/BuildK/` files.
+The script's full output (every count) is under "Commands run". **S2's gate** (T2) re-runs it
+against the then-current ADR 0008 text, compares **each printed count** with that output, and
+compares the result with the library's `Risch/BuildK/` files.
 
 ## Statements for sign-off (Appendix A, `R.lean`; all `sorry` in the draft)
 
@@ -294,17 +353,21 @@ then-current ADR 0008 text and compares with the library's `Risch/BuildK/` files
 | K9 | `exists_baseK` | `X′ = 1` and any `σ` give the base embedding, `φ ∘ cst = σ` | ADR 0008's `exists_base`; `X` transcendental over `σ(K)` by K0 |
 | K10 | `extend_stepK` | **the embedding lemma over `K`** (point 1's algebraic core) | ADR 0008's `extend_step` (regularity only) |
 | K11 | `repOfK_sound` | Rep over `K`: a checked certificate gives a regular tower and, in every structure where `e` is defined, `φ` with `IsRepK σ` and `φ top = e.eval σ` | ADR 0008's `repOf_sound` with K7, K9, K10 |
-| K12 | `report_undefinedK` | a checked `undefined` report (zero argument, or **κ a root of unity**): `e` defined nowhere | ADR 0008's `report_undefined`; point 3's argument |
-| K13 | `report_soundK` | every other checked report's claim holds | ADR 0008's `report_sound` |
+| ~~K12~~ | ~~`report_undefinedK`~~ | **removed in v2** with the report exit (M-1); moves to F1 | — |
+| ~~K13~~ | ~~`report_soundK`~~ | **removed in v2** with the report exit; moves to F1 | — |
 | K14 | `towerModelK` | non-vacuity: the formal model on the tower's own field, `σ = cst` | ADR 0008's `towerModel`; `Lg`'s uniqueness from K3 |
-| K15, K16 | `buildK_rep_order`, `buildK_report_order` | body equations of P1–P3 | ADR 0008's |
+| K15 | `buildK_rep_order` | body equation of P1–P3 | ADR 0008's `build_rep_order` |
+| ~~K16~~ | ~~`buildK_report_order`~~ | **removed in v2** with the report exit (a report is a refusal, which cites nothing); moves to F1 | — |
 | K17 | `integrateK_sound` | in every structure (char 0, `X′ = 1`) where `e`, `G` are defined, the answer holds (`integral`: `e = G′`) | K11 on `e + G` |
-| K18 | `integrateK_elementary` | `integral` ⇒ `HasElementaryIntegral L (e.eval σ S X)` | K17 |
+| K18 | `integrateK_elementary` | **the trivial corollary** (review L-2): `integral` ⇒ `HasElementaryIntegral L (e.eval σ S X)`, with `L` its own elementary extension; no content beyond K17. The Liouville-sense statement is F5 | K17 and `hasElementaryIntegral_of_eq_deriv` |
 | K19 | `integrateK_build` | the run's certificate is the builder's (rule 9c) | unfold |
-| K20 | `integrateK_nonvacuous` | an `integral` answer has a model where `e`, `G` are defined | K14 on `e + G` |
+| K20 | `integrateK_nonvacuous` | an `integral` answer has a model where `e`, `G` are defined (the identity there is K17's) | K14 on `e + G` |
 
-`[Algebra.IsAlgebraic ℚ K]` is a hypothesis of K9–K13, K17 and K18 (K0 needs it). Statements about
-the run only (K15, K16, K19) and the formal ones (K1–K8, K14, K20) do not take it.
+`[Algebra.IsAlgebraic ℚ K]` is a hypothesis of K9–K11, K17 and K18 (K0 needs it). It follows from
+`[ConstCoords K]` (review L-3: an injective ℚ-linear map to `ℚ^dim`, so `K` is finite over `ℚ`;
+the review's `constCoords_isAlgebraic`, 13 lines). **S1 derives the instance**; the statements keep
+the hypothesis unchanged (redundant, harmless). Statements about the run only (K15, K19) and the
+formal ones (K1–K8, K14, K20) do not take it.
 
 ## Corpus impact
 
@@ -326,7 +389,7 @@ spike §3). Untrusted prototype `notes/research/adr18-trig-corpus.py` (the sub-a
 | R-exp-1124 | `Cos[3x]/E^x` | `e^{ix}`, `eˣ` | none | — | — |
 | R-exp-1127 | `E^(3x)·Cos[5x]` | `e^{ix}`, `eˣ` | none | — | — |
 | R-exp-1130 | `E^x·Cos[4 + 3x]` | `e^{i(3x+4)}`, `eˣ` | none | — | — |
-| R-exp-1137 | `E^x·Sec[1 − E^x]³` | `e^{i(eˣ−1)}`, `eˣ` | ½·log(T + i) − ½·log(T − i) | ℚ | **ℚ(i)** |
+| R-exp-1137 | `E^x·Sec[1 − E^x]³` | `e^{i(eˣ−1)}`, `eˣ` | ½·log(T + i) − ½·log(T − i)* | ℚ | **ℚ(i)** |
 | R-exp-1182 | `E^(6x)·Sin[3x]` | `e^{ix}`, `eˣ` | none | — | — |
 | R-log-282 | `Sin[Log[x]]²/x` | `x^i = e^{i log x}` | ½·log x | ℚ | ℚ |
 | R-log-320 | `Cos[x]·Log[x] + Sin[x]/x` | `e^{ix}` | none | — | — |
@@ -339,12 +402,16 @@ spike §3). Untrusted prototype `notes/research/adr18-trig-corpus.py` (the sub-a
 | R-log-359 | `Tan[x]/Log[Cos[x]]` | `e^{ix}` | −log(log(cos x)) | ℚ | ℚ |
 | R-log-362 | `Log[Cos[x]]·Tan[x]` | `e^{ix}` | none | — | — |
 | R-log-363 | `Log[Cos[x]]·Sin[x]` | `e^{ix}` | none | — | — |
-| R-log-364 | `Log[Cos[x]]·Cos[x]` | `e^{ix}` | log(T + i) − log(T − i) | ℚ | **ℚ(i)** |
+| R-log-364 | `Log[Cos[x]]·Cos[x]` | `e^{ix}` | log(T + i) − log(T − i)* | ℚ | **ℚ(i)** |
 | R-log-366 | `Log[Sin[x]]·Cos[x]` | `e^{ix}` | none | — | — |
-| R-log-368 | `Log[Sin[x]]·Sin[x]³` | `e^{ix}` | −⅔·log(T + 1) + ⅔·log(T − 1) | ℚ | ℚ |
+| R-log-368 | `Log[Sin[x]]·Sin[x]³` | `e^{ix}` | −⅔·log(T + 1) + ⅔·log(T − 1)* | ℚ | ℚ |
 | R-log-370 | `Log[Sin[x]]·Csc[x]²` | `e^{ix}` | none | — | — |
 
-(`T` is the table row's first generator.) The log terms of `log(sin x)` and `log(cos x)` already in
+(`T` is the table row's first generator.) \* The log part is shown **split over irreducible
+factors**, for the residue and argument fields only. The producer prints it **combined**, as
+Rubi's `ArcTanh` (one log; the prototype's `G_exp` does). Split, R-log-364 and R-log-368 are refused
+(a `κ = 2` relation; point 2 and `TestsSplit.lean`); R-exp-1137 split was not run to completion by
+the review (its run ended with no output), so its split behaviour is unverified. The log terms of `log(sin x)` and `log(cos x)` already in
 the integrand's field appear polynomially in `G` and are not counted as new.
 
 - **21 of 21 verified** (largest relative residual 3.9e-30).
@@ -357,7 +424,11 @@ the integrand's field appear polynomially in `G` and are not counted as new.
   Rubi's own answer is degenerate (it divides by `sin x − log(e^{sin x}) = 0`); the producer uses
   `G = −csc x`. Recorded as a Rubi-comparison oddity, not a difference.
 - **Already in Lean (Appendix B, the run on the draft):** R-log-356, R-log-366 and R-exp-1124 answer
-  `integral`.
+  `integral`. **The review** ran 7 more through the draft's run (`Probe/C0`–`C9`, outside this
+  ADR's tests), all `integral`, log parts combined: R-log-364 408.6 s, R-log-368 646.4 s, R-exp-1137
+  394.8 s, R-log-359 60.4 s, R-log-282 20.2 s, R-log-370 12.4 s, R-log-355 12.0 s (3.25–3.39 GB).
+  So 10 of the 21 have a Lean run giving `integral`; the other 11 have the prototype's and the
+  review's independent mpmath checks (`corpus_check21.txt`).
 - **Not reached:** the 11 Rubi-special entries (367, 598–602, 605–609; full M2), and `log(sin √x)`
   (algebraic).
 - **Rule 14:** refusal → `integral` only, for Rubi-elementary entries. No flip.
@@ -366,14 +437,14 @@ the integrand's field appear polynomially in `G` and are not counted as new.
 
 | stage | content | Lean lines | timebox |
 |---|---|---|---|
-| **S0** | this draft; checklist; review; **sign-off**, with P1–P3 separately | 1,240 (draft 1,121 + tests 120) | — |
-| **S1** | `Risch/TowerK/`, `Risch/StructureK/` (Tc1–Tc3 verbatim; K1–K8; K3 by `cc_tower`; the trial's `RegularK`, `RegularIffK`); `Test/TowerKChecks.lean`; the statements in `Test/M2ISignedOff.lean` | 900–1,600 | **3 days** |
-| **S2** | `Risch/BuildK/` (E1–E3, CK generated by the script; P1–P3); K9–K16 (ADR 0008's proofs over `K`: Embed, Rep, Reports, Model, Order) | 1,000–2,000 | **3 days** |
-| **S3** | `Risch/M2I/` (R1–R2; K17–K20); Appendix B as `Test/M2IChecks.lean` | 200–500 | **1 day** |
-| **S4** | the trig front end and producer (`scripts/trig_frontend.py`, from the prototype; `ExprK` printing); `Test/M2ICorpus.lean` (21 guards; time and peak memory); README; build log | 300–500 (+ Python 600–1,000) | **2 days** |
+| **S0** | this draft; checklist; review; **sign-off**, with P1–P3 separately | v2: 1,275 (draft 1,103 + tests 172) | — |
+| **S1** | `Risch/TowerK/`, `Risch/StructureK/` (Tc1–Tc3 verbatim; K1–K8; K3 by `cc_tower`; the trial's `RegularK`, `RegularIffK`; v2: the instance `Algebra.IsAlgebraic ℚ K` from `ConstCoords`, the review's proof with attribution); `Test/TowerKChecks.lean`; the statements in `Test/M2ISignedOff.lean` | 900–1,600 | **3 days** |
+| **S2** | `Risch/BuildK/` (E1–E3, CK generated by the script; P1–P3); K9–K11, K14, K15 (ADR 0008's proofs over `K`: Embed, Rep, Model, Order; v2: Reports is not ported, K12, K13, K16 being removed) | 800–1,700 | **3 days** |
+| **S3** | `Risch/M2I/` (R1–R2; K17–K20); Appendix B as `Test/M2IChecks.lean`, `TestsSplit.lean` as two files, one guard each (373.5 s together in the draft, so about 190 s each, under the 300 s default) | 200–500 | **1 day** |
+| **S4** | the trig front end and producer (`scripts/trig_frontend.py`, from the prototype, log parts combined; `ExprK` printing); the 21 entries run one per file under the 300 s default (proclimit), each answer, time and peak memory **recorded** (corpus results and the build log); entries over 300 s stay in the record only, and a **sample** of those under it becomes `Test/M2ICorpus*.lean` guards, as for Sq (the lead, 2026-11-11); README; build log | 300–500 (+ Python 600–1,000) | **2 days** |
 
-- **Total Lean: 2,400–4,600 lines (the spike's 2,500–5,000); caps sum to 9 working days** (the
-  spike's 7–11).
+- **Total Lean: 2,200–4,300 lines (v1: 2,400–4,600; the spike's 2,500–5,000); caps sum to 9
+  working days** (the spike's 7–11).
 - **Calibration:** ADR 0015 built 475 lines in about half a day, with half its proofs from its
   review. ADR 0008's proofs (about 2,000 lines) are the template for S2, and the trial measured
   10–12% hand edits for ℚ-dense files.
@@ -381,23 +452,29 @@ the integrand's field appear polynomially in `G` and are not counted as new.
   - **T0.** No library code before sign-off (P1–P3 included).
   - **T1 (signed-off ℚ code).** Any edit to an existing file under `Risch/` other than
     `Risch.lean`'s imports: stop and report.
-  - **T2 (the generated part).** `gen_ck.py` against the then-current ADR 0008 text must report the
-    same counts as signed off. Any other difference stops S2.
+  - **T2 (the generated part).** `gen_ck.py` against the then-current ADR 0008 text must print
+    the same counts as signed off, line for line (the full output under "Commands run"). Any
+    other difference stops S2.
   - **T3 (a false statement).** If any of K1–K20 is false as stated, stop and report the
     counterexample.
   - **T4 (`cc_tower`).** If K3 needs more than `cc_tower` and the regularity hypothesis (e.g. a
     hypothesis on `cc_tower`'s `htr` that the tower's own field does not give), or passes 600
     lines, stop and compare with porting ADR 0006's descent.
   - **T5 (the corpus).** Stop on any `integral` for a Rubi-special entry (rule 14). Stop if the Lean
-    builder gives a report on any of the 21, or fewer than 21 `integral` answers (the prototype's
-    count).
+    builder reports on any of the 21 with the producer's combined log parts (a refusal), or fewer
+    than 21 `integral` answers (the prototype's count; entries over 300 s count by their recorded
+    run).
   - **T6 (memory, time).** Each new test file's time and peak memory before gating (6,144 MB);
-    anything under the lock gets `timeout 900`. The draft's tests take 67 s, so S4 splits the
-    corpus file if it passes 300 s.
+    anything under the lock gets `timeout 900`. The draft's tests take 94.5 s (`Tests.lean`) and 373.5 s (`TestsSplit.lean`, two guards). **The review
+    measured single entries at 12–646 s** (R-log-368 combined: 646.4 s), so S4 runs one entry per
+    file and records those over the 300 s default instead of gating them (S4 row).
   - **T7 (scope).** `notElementary` over `K`, transcendental constants, algebraic steps,
     formalizing A1: refuse, never extend this ADR.
 
-## Questions for the lead
+## Questions for the lead (v1), decided at sign-off (2026-11-11)
+
+The lead signed off the ADR as drafted, so each question takes its proposed answer. The lead
+named A1 explicitly ("A1 stays a stated assumption").
 
 1. **New files beside the ℚ ones (decision 1), or generalize ADR 0008 in place?** Proposed: new
    files. In-place generalization would touch ADR 0014/0017's routing (another session's active
@@ -407,7 +484,8 @@ the integrand's field appear polynomially in `G` and are not counted as new.
 3. **A1 as a stated assumption**, with the algebraic core proved (K10) and the analytic model a
    future item like ADR 0008's S7? Proposed: yes.
 4. **P1–P3 (the `K` builder's provenance bodies): sign off with the ADR, or after S2** (when their
-   body equations K15–K16 are proved)? Proposed: with the ADR, as ADR 0008's were.
+   body equation K15 is proved)? Proposed: with the ADR, as ADR 0008's were. **Signed off with the
+   ADR** (P1–P3's text changes in v2 are docstrings only: `visitOrderK`'s `κ ∈ K`).
 
 ## Follow-ups
 
@@ -419,12 +497,21 @@ the integrand's field appear polynomially in `G` and are not counted as new.
   - **Cost (spike):** 12–20 working days after M2-I's S1–S2, about 60 restated statements, the
     certificate language over `K` (S14 logs, `RootSumG`), and 4 restated P11b provenance bodies.
   - It would also unify M2-I's duplicated `K` files with the ℚ ones.
+  - **v2: the report exit over `K`** (review M-1). M2-I refuses every report on `e + G`. Full M2
+    would answer reports, and then needs them **from `e` alone** (the review's option (a): build
+    `e` first, report there with `checkReportK e w`, and refuse a report on `e + G`), with v1's
+    statements over `K`: K12 `report_undefinedK` (the root-of-unity rule, point 3's argument),
+    K13 `report_soundK`, K16 `buildK_report_order`, and the body equation
+    `integrateK e G = .report w o h → checkReportK e w = .ok o`.
 - **F2.** The analytic model (A1) as its own ADR, with ADR 0008's S7 (the real model).
 - **F3.** Real-form output (Rioboo) as untrusted presentation, checked numerically.
 - **F4.** Lemma-map rows for ADR 0018's statements, with the existing lemma-map follow-up for ADRs
   0009–0016.
+- **F5 (the Liouville-sense statement; review L-2).** "∫e is elementary over the field of `e`":
+  `e`'s own tower as the base field, `e + G`'s regular tower as the elementary extension over it.
+  K18 is the trivial corollary (`L` its own extension); this would be the substantive one.
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## Pre-sign-off checklist (CLAUDE.md), run on draft v2
 
 ### 1. Rule 9c table
 
@@ -433,12 +520,13 @@ the integrand's field appear polynomially in `G` and are not counted as new.
 | `e` | `integrateK` | problem data | the joint expression `e + G`, its subterms, every position |
 | `G` | `integrateK` | **witness** (the antiderivative) | its subterms and values in the computed tower; the identity `D vG = ve` |
 | the builder's certificate (visits, `gen`/`rw` witnesses) | `buildK` → `repOfK` | witness (internal; the builder's, by K19) | every value, every step, every rewrite identity, regularity (`checkTowerK`) |
-| a report certificate (visits, position, claim) | `buildK` → `checkReportK` | witness; the position is checked citable, the claim checked; the kind computed (incl. the κ rule) | the relation at the cited subterm |
+| a builder report on `e + G` | `buildK` | v2: **not an output**: the run refuses (M-1). The report can be caused by `G`, so nothing cites it | — |
 | `K`, its `ConstCoords` instance | type parameter | witness side (decision 1 of ADR 0015, *our reading*): every statement holds for every `K` | — |
 | `σ` | the meaning | universally quantified | — |
 
-No problem data is supplied by a witness. Reports cite positions of `e + G` computed by the
-builder (K16). **Cited sub-problems:** none other than the report's position.
+No problem data is supplied by a witness. **Cited sub-problems: none** (v2). `integral` cites
+nothing beyond `e` and `G` themselves, and refusals cite nothing. v1's report exit cited a position
+of `e + G`, and the review found it could be `G`'s choice (M-1); option (b) removed it.
 
 ### 2. Degenerate settings (machine-checked where feasible: Appendix B)
 
@@ -447,15 +535,18 @@ builder (K16). **Cited sub-problems:** none other than the report's position.
 | `K = ℚ` | the run works over `ℚ` (`∫ 1/x = log x`: `integral`); regularity agrees with today's (K8) | guard; K8 proved on the trial |
 | the zero integrand, `G = 0` | `integral` | guard |
 | `G = 0` for a nonzero integrand | refused (identity fails) | guard |
-| an undefined integrand (`1/0`) | `undefined` report | guard |
-| a lone `log(sin x)` (constant factor inside) | a generator, no report (point 2) | guard |
-| `κ = −1, ±i` | `undefined` (point 3) | three guards |
-| `κ = 2` | `logConst` (out of scope, refused in substance) | guard |
+| an undefined integrand (`1/0`) | v2: refused (v1: `undefined` report); the checker's kind is `undefined` | two guards |
+| **a degenerate witness `G = 1/0`** for a defined `e = cos x` (review M-1, witness 1) | v2: refused (v1: `report undefined`, about `G`'s sub-problem) | guard; honest control `G = sin x`: `integral` |
+| **a witness adding a relation**: `e = log(−sin x)`, `G = 0·log(sin x)` (M-1, witness 3) | v2: refused (v1: `report undefined`) | guard; honest control `G = 0`: reaches the identity check |
+| a lone `log(sin x)` (constant factor inside) | a generator, no report (point 2) | two guards (`bkind`, `run`) |
+| `κ = −1, ±i` | checker kind `undefined` (point 3); the run refuses | three `bkind` guards; a `run` guard (`κ = −1`) |
+| `κ = 2` | checker kind `logConst`; the run refuses | `bkind` and `run` guards |
+| a log part split over irreducible factors (R-log-364, R-log-368) | a `κ = 2` relation among three logs: refused (review L-1) | two guards (`TestsSplit.lean`) |
 | a forged span answer (`stepFromK` with a wrong `r`) | `failed` (the identity is decided) | guard; kills Q3 |
 | the coordinate trap (`exp((1+i)x)`, then `exp(x)`) | regular (all coordinates); projection on `1` alone would give `failed` | guard; kills Q1 |
 | irregular towers (`log θ`; `exp(2ix)` over `θ`) | `relation` | two guards |
 | characteristic `p`; the zero derivation | out (`CharZero`; `X′ = 1`), as ADR 0008 | — |
-| `K` not algebraic over `ℚ` | the semantic statements need `[Algebra.IsAlgebraic ℚ K]` (K0: `σ(K)` constant); the run is defined for any `K` | stated hypothesis |
+| `K` not algebraic over `ℚ` | **cannot occur** (v2, review L-3): the run needs `[ConstCoords K]`, an injective ℚ-linear map to `ℚ^dim`, so `K` is a number field. The semantic statements' `[Algebra.IsAlgebraic ℚ K]` is redundant (S1 derives the instance) | the review's `constCoords_isAlgebraic` (13 lines, standard axioms); S1 |
 | `d` a square | no `Field (QF d)` (its `Fact` cannot be built), as M1 | — |
 | **outside the call-site shape**: K17 for any `G`, not only the producer's | the generality holds: the identity is decided for any `G` | the forgeries |
 
@@ -463,26 +554,30 @@ builder (K16). **Cited sub-problems:** none other than the report's position.
 
 | exit | honest input not rejected |
 |---|---|
-| refused (identity fails) | R-log-356, R-log-366, R-exp-1124 (the producer's `G`s) answer `integral` |
-| `undefined` report | the lone `log(sin x)` and the path tests build with no report |
-| `logConst` | κ rewrites with `κ = 1` (e.g. `log(e^{sin x})`, R-log-354's shape; S4's corpus) |
+| refused (identity fails) | R-log-356, R-log-366, R-exp-1124 (the producer's `G`s) and `cos x` with `G = sin x` answer `integral` |
+| refused (a report on `e + G`; v2) | the lone `log(sin x)` and the path tests build with no report; `e = log(−sin x)` with `G = 0` reaches the identity check; the combined log parts of R-log-364/368 answer `integral` (the review's runs; S4 records them) |
 | `checkTowerK` relation | `T1` (`e^{ix}`) and `T4` (the coordinate trap) are regular |
+| checker kinds (`bkind`, kept for F1) | `κ = 2` is `logConst`, not `undefined`; `isRootOfUnityB` false on `1, 2, 1 + i` |
 
 ### 4. No unstated signatures
 
 Every function has a statement:
 - `flatQK`/`spanQK` (K1, K2); `stepFromK`/`stepCheckK`/`checkTowerK` (K6, K7);
 - `ExprK.eval`/`Defined` (through K11–K14, K17); `repOfK` (K11, K14);
-- `checkReportK` (K12, K13); `buildK`/`visitOrderK` (K15, K16);
-- `integrateK`/`Holds` (K17–K20); `constOfK` (through K11; its output is re-checked exactly, and
-  mutant Q9 is caught); `isRegularTowerK` (K8).
+- `buildK`/`visitOrderK` (K15);
+- `integrateK`/`Holds` (K17–K20); `constOfK`: called by the builder only, and the checker
+  re-decides every `κ` and `q` it reads, so no statement needs it (v2: its re-checks are
+  redundant, Q9/Q13 equivalent; mutation controls); `isRegularTowerK` (K8).
+- **v2: not called by the run, no statement in this ADR:** the generated report checker
+  (`checkReportK`, `ReportOutK.Holds`), `isRootOfUnityB` (E3) and `rouBound`. They are kept, as
+  generated and guarded, for F1, where K12, K13 and K16 state them. None is a stage of M2-I.
 
 ### 5. Path coverage
 
-`integrateK`'s exits are `integral`, `report` (each `ReportKind`), and `refused` (builder failure,
-checker error, a missing value, the identity failing). Each is reached by a guard, except a
-builder failure (`failed`, internal) and a checker error, which ADR 0008's totality excludes on
-`ℚ` (its S5). Over `K` they are refusals that claim nothing.
+`integrateK`'s exits (v2) are `integral` and `refused` (a builder report on `e + G`, a builder
+failure, a checker error, a missing value, the identity failing). Each is reached by a guard,
+except a builder failure (`failed`, internal) and a checker error, which ADR 0008's totality
+excludes on `ℚ` (its S5). Over `K` they are refusals that claim nothing.
 
 **End-to-end path test:** R-log-356, `∫ cot x·log(sin x)`.
 - The front end's shape is `cot x = i(θ + θ⁻¹)/(θ − θ⁻¹)` and `sin x = (θ − θ⁻¹)/(2i)`.
@@ -504,136 +599,171 @@ library files.
 
 | failure site | wrong outcome it could give | excluded by |
 |---|---|---|
-| a `K`-coefficient projected on `1` only (lost coordinates) | a false span answer, hence a wrong regularity verdict | `flatQK_spec`, `spanQK_spec`, `checkTowerK_regular_iff` |
+| a `K`-coefficient projected on `1` only (lost coordinates) | v2 (review L-4): extra span solutions, each re-decided, so `failed` (a refusal): a completeness loss only | `flatQK_spec`, `spanQK_spec`, `stepCheckK_spec` |
+| a non-linear or wrong coordinate map, or an incomplete solver | a false `none`, hence an irregular tower declared regular (v2, review L-4; mutant Q11) | `flatQK_spec` (⇒), `spanQK_spec`, `checkTowerK_regular_iff` |
 | the structure theorem over `K` applied with `c ∉ K` or `r ∉ ℚ` | a regular tower declared irregular, or the converse | `structure_radicalK`, `stepCheckK_spec` |
 | an irregular tower over `K` accepted | `Lg` not unique; Rep vacuous | `checkTowerK_regular_iff`, `repOfK_sound` |
 | a constant leaf read through the wrong embedding | an identity about another integrand | `repOfK_sound` (through `IsRepK`'s constants conjunct), `exists_baseK` |
 | the embedding fails to extend over `K` (an algebraic generator value) | Rep false in some structure | `extend_stepK`, `repOfK_sound` |
-| a root-of-unity `κ` reported as `logConst` or rewritten | a claim about an expression defined nowhere, or a false rewrite | `report_undefinedK`, `report_soundK` |
+| a report on `e + G` caused by the witness `G` (v2, review M-1) | an answer about a sub-problem `G` chose (rule 9c) | `IntResultK` (no report constructor), `integrateK_sound` (refusals claim nothing) |
 | a rewrite through `κ ≠ 1` | a false value | `repOfK_sound` |
 | the integral identity skipped or reversed | `integral` for a wrong `G` | `integrateK_sound` |
 | `integral`'s meaning vacuous (no structure where `e`, `G` are defined) | a claim true for want of models | `integrateK_nonvacuous`, `towerModelK` |
-| the run's tower not the builder's (a chosen tower) | an answer about a chosen sub-problem (rule 9c) | `integrateK_build`, `buildK_rep_order`, `buildK_report_order` |
+| the run's tower not the builder's (a chosen tower) | an answer about a chosen sub-problem (rule 9c) | `integrateK_build`, `buildK_rep_order` |
 | the ℚ results changed | a regression | `isRegularTowerK_rat_iff` (and T1: no ℚ file edited) |
-| the corollary not tied to the meaning | `HasElementaryIntegral` without the identity | `integrateK_elementary` |
+| the corollary not tied to the meaning | `HasElementaryIntegral` without the identity (v2: K18 is the trivial corollary, L-2) | `integrateK_elementary` |
 
-`check_failure_sites.py` output (on the concatenated draft `T + E + CK + R`):
+`check_failure_sites.py` output (v2, on the concatenated draft `T + E + CK + R`):
 
 ```
-ok   row a `K`-coefficient projected on `1` only (lost coordinates): flatQK_spec, spanQK_spec, checkTowerK_regular_iff
+ok   row a `K`-coefficient projected on `1` only (lost coordinates): flatQK_spec, spanQK_spec, stepCheckK_spec
+ok   row a non-linear or wrong coordinate map, or an incomplete solver: flatQK_spec, spanQK_spec, checkTowerK_regular_iff
 ok   row the structure theorem over `K` applied with `c ∉ K` or `r ∉ ℚ`: structure_radicalK, stepCheckK_spec
 ok   row an irregular tower over `K` accepted: checkTowerK_regular_iff, repOfK_sound
 ok   row a constant leaf read through the wrong embedding: repOfK_sound, IsRepK, exists_baseK
 ok   row the embedding fails to extend over `K` (an algebraic generator value): extend_stepK, repOfK_sound
-ok   row a root-of-unity `κ` reported as `logConst` or rewritten: report_undefinedK, report_soundK
+ok   row a report on `e + G` caused by the witness `G` (v2, review M-1): IntResultK, integrateK_sound
 ok   row a rewrite through `κ ≠ 1`: repOfK_sound
 ok   row the integral identity skipped or reversed: integrateK_sound
 ok   row `integral`'s meaning vacuous (no structure where `e`, `G` are defined): integrateK_nonvacuous, towerModelK
-ok   row the run's tower not the builder's (a chosen tower): integrateK_build, buildK_rep_order, buildK_report_order
+ok   row the run's tower not the builder's (a chosen tower): integrateK_build, buildK_rep_order
 ok   row the ℚ results changed: isRegularTowerK_rat_iff
 ok   row the corollary not tied to the meaning: integrateK_elementary
-failure-site check passed (12 rows, draft /home/claude/scratch/adr18/Draft.lean)
+failure-site check passed (13 rows, draft /home/claude/scratch/adr18/Draft.lean)
 exit=0
 ```
 
-Negative control (`integrateK_sound` replaced by `integrateK_bogus` in a copy):
+Negative control (`integrateK_sound` replaced by `integrateK_bogus` in the M-1 row of a copy; the row's
+other name, `IntResultK`, is a definition, not a lemma):
 
 ```
-FAIL row the integral identity skipped or reversed: names no theorem/lemma of the draft; undeclared: integrateK_bogus
+FAIL row a report on `e + G` caused by the witness `G` (v2, review M-1): names no theorem/lemma of the draft; undeclared: integrateK_bogus
 exit=1
 ```
 
 ### Mutation controls (Appendix B's guards against mutants of the new and changed code)
 
-`~/scratch/adr18/mutate.py` (each mutant under `flock ~/scratch/ci-local/lock`; the chain
-recompiled from the mutated part through the tests; files restored):
+`~/scratch/adr18/mutate.py`, v2 (review M-2). Each mutant is applied to a **fresh copy** of the
+draft with an empty build directory, so no mutant reads another's `.olean`. The copy is compiled
+`T → E → CK → R → Tests`, each compile under `flock ~/scratch/ci-local/lock timeout 900`.
+`TestsSplit.lean` is not compiled for mutants: it takes 373.5 s, and no mutant targets only its
+path. (v1's harness restored the mutated file without rebuilding it, so later mutants were
+compiled against an earlier mutant's `.olean`, and v1's counts for Q5–Q10 were inflated.)
 
-| mutant | what | guards failing |
-|---|---|---|
-| Q1 | flatQK keeps only coordinate 0 (projection on 1) | 16 |
-| Q2 | checkTowerK: every step regular | 2 |
-| Q3 | stepFromK: log relation without the identity check | 1 (after the forged-span guard; 0 before: **KEEP** that guard) |
-| Q4 | isRootOfUnityB always false | 4 |
-| Q5 | the κ rule of ADR 0008 only (κ = −1) | 3 |
-| Q6 | the constant leaf's value is 0 | 9 |
-| Q7 | integrateK skips the identity | 9 |
-| Q8 | integrateK checks the swapped identity | 10 |
-| Q9 | constOfK without the exact re-check | 4 |
-| Q10 | decideK rewrites through κ ≠ 1 | 5 |
+| mutant | what | guards failing (v2 `Tests.lean`) | controls |
+|---|---|---|---|
+| Q1 | flatQK keeps only coordinate 0 (projection on 1) | 23 | K7's ⇐ (completeness; L-4) |
+| Q2 | checkTowerK: every step regular | 2 | K7 |
+| Q3 | stepFromK: log relation without the identity check | 1 (the forged-span guard: **KEEP**) | K7 |
+| Q4 | isRootOfUnityB always false | 4 | E3 (checker kinds, F1's K12) |
+| Q5 | the κ rule of ADR 0008 only (κ = −1) | 2 | E3 (F1's K12) |
+| Q6 | the constant leaf's value is 0 | 11 | K11 |
+| Q7 | integrateK skips the identity | 5 | K17 |
+| Q8 | integrateK checks the swapped identity | 5 | K17 |
+| Q9 | **(builder)** constOfK without the level-0 re-check | **0: equivalent** (below) | — |
+| Q10 | **(builder)** decideK rewrites through κ ≠ 1 | 7 | K15 / P2 (which answer); `visitOne` refuses the wrong rewrite |
+| Q11 | (review) a non-linear coordinate row (squared) | 19 | K1's ⇒, K7's ⇒ (soundness; L-4) |
 
-**All 10 caught.** Q3 survived the first test set. A guard with a forged span answer was added
-for it (rule 9b), and it is now caught by that guard. **Statement-level:**
-- Q1–Q3 make K7 false;
-- Q4, Q5 make K12's converse false (the report would be `logConst`, whose claim is vacuous: a
-  completeness loss, not a soundness one; the guards are completeness controls);
-- Q6 makes K11 false;
-- Q7 and Q8 make K17 false (they need `sorry` in the proof field, so the axiom check catches them
-  first);
-- Q9 and Q10 make K11 false.
+**10 of 11 caught; Q9 is equivalent.** Statement-level:
+- Q1 makes K7 false in its ⇐ direction only (a regular tower gets `failed`). Q2 and Q3 make it
+  false outright. **Q11** makes it false in its ⇒ direction: a false `none` declares an irregular
+  tower regular (T3 at line 65 of `Tests.lean`).
+- Q4 and Q5 change only the checker's report kinds. Since v2 these are not answers (M-1), so the
+  mutants control E3 for F1, not any M2-I statement.
+- Q6 makes K11 false.
+- Q7 and Q8 make K17 false. They need `sorry` in the proof field, so the axiom check catches them
+  first.
+- **Q9 and Q10 are builder mutants** (review M-2). They change which answer the run gives
+  (K15, P1–P3), not K11: the checker re-decides every `κ` and `q` it reads, and `visitOne` refuses
+  Q10's wrong rewrite.
+- **Q9 (and the review's Q13) are equivalent.** `Frac` holds reduced fractions: the denominator
+  is monic and coprime to the numerator (`RatFn.IsReduced`), and reduced representatives are
+  unique (`Frac.toRF_injective`).
+  - When `constOfK`'s guard holds, the numerator and the denominator have degree 0. A monic
+    denominator of degree 0 is `1`, so `v = C a` with `a = num.coeff 0`, and `c = a / 1 = a`.
+  - Then `LvlK.cst 0 c` and `v` denote the same rational function, so they are equal: the
+    re-check succeeds whenever it is reached.
+  - At level `n + 1` the same holds, with the recursive reading and
+    `LvlK.cst (n + 1) = LvlK.up ∘ LvlK.cst n`.
 
-## Commands run (2026-11-11)
+  This argument is on paper, not machine-checked. Nothing relies on the re-checks, so v2 drops
+  the claim "exact: re-checked" from CK0 (its docstring and checklist item 4) and keeps them as
+  defensive code.
 
-All in `~/scratch/wt-adr18` (`origin/main` `6852e5e`, branch `adr18-m2i`; `lake build Risch`,
-3145 jobs). Lean runs of the tests and mutants are under `flock ~/scratch/ci-local/lock`.
-- `~/scratch/adr18/mk.sh T E CK R Tests` (`lake env lean --root … -o …`):
-  - **T** 2.5 s, 3.5 GB;
-  - **E** 2.0 s;
-  - **CK** 2.5 s;
-  - **R** 2.1 s, 20 `sorry` (K1–K20);
-  - **Tests** 67.5 s, 3.5 GB, **all 25 guards pass**.
-- `~/venvs/risch/bin/python -I ~/scratch/adr18/gen_ck.py` (the generated part; counts):
+## Commands run (2026-11-11; v2)
+
+All in `~/scratch/wt-adr18` (branch `adr18-m2i`; `lake build Risch`, 3145 jobs). Lean runs of the
+tests and mutants are under `flock ~/scratch/ci-local/lock timeout 900`.
+- `~/scratch/adr18/mk.sh T E CK R Tests` (`lake env lean --root … -o …`; `v2_tests.out`):
+  - **T** 2.53 s, 3.52 GB; **E** 2.09 s; **CK** 2.56 s;
+  - **R** 2.11 s, **17 `sorry`** (K1–K20 less K12, K13, K16);
+  - **Tests** 94.5 s, 3.51 GB, **all 33 guards pass** (exit 0 for every module).
+- `~/scratch/adr18/mk.sh TestsSplit` (`v2_split.out`): 373.5 s, 3.47 GB, both guards pass.
+- `~/venvs/risch/bin/python -I ~/scratch/adr18/gen_ck.py` (`gen_ck.out`, the **full output**: the
+  gate's counts, review L-5; `CK.lean` differs from v1's in docstrings only, by `diff`):
 
   ```
-   2  \bExpr\.(eval|exp|log|x|cst|add|mul|neg|inv|zpow|subterms|children|Defined)\b
-  24  \bExpr\b
-   1  \brepOf\b
-   1  \bcheckReport\b
-   2  \bbuild\b
-   4  \bvisitOrder\b
-   4  \bdecide\b
-   4  \bTower\.isLog\b
-   6  \bTower\b
-   1  \bStep\b
-   7  \bLvl\.(x|up|t|gens)\b
-  41  \bLvl\b
-   1  \bcombQ\b
-   8  \bradProd\b
-   7  \bspanQ\b
-   2  \bcheckTower\b
-   6  \bratOf\b
-   5  \bReport\b
-   5  \bReportOut\b
-   3  \bReportCert\b
-   2  \bRepOut\b
-   3  \bRepCert\b
-   2  \bIsRep\b
-   1  CHANGE | .rat q, .plain => pure (s.set p (q : LvlK K s.n)
-   1  CHANGE   | .rat q => some (q : LvlK K m)
-   1  CHANGE   | logConst (N : ℕ) (k : List ℤ) (κ : ℚ)
-   1  CHANGE   | expConst (N : ℕ) (k : List ℤ) (q : ℚ)
-   1  CHANGE   deriving DecidableEq, Repr
-
-/-- **D5.** A report
-   1  CHANGE if v ^ N ≠ (κ : LvlK K s.n) * radProdK
-   1  CHANGE pure (out (if κ = -1 then .undefined else .logCons
-   1  CHANGE if (N : LvlK K s.n) * v ≠ (q : LvlK K s.n) + combZ
-   1  CHANGE ∃ c ∈ S.A, c′ = 0 ∧ S.E c = κ ∧
-   1  CHANGE (q : L) ∈ S.A ∧ (S.E (b.eval S X)) ^ N = S.E q * φ
-   3  CHANGE   deriving Repr
-
-   1  CHANGE def IsRepK (sub : List (ExprK K)) {n : ℕ} (T : Tow
-   1  CHANGE def ReportOutK.Holds (e : (ExprK K)) (o : ReportOu
-  16  PARAM St
+     2  \bExpr\.(eval|exp|log|x|cst|add|mul|neg|inv|zpow|subterms|children|Defined)\b
+    24  \bExpr\b
+     1  \brepOf\b
+     1  \bcheckReport\b
+     2  \bbuild\b
+     4  \bvisitOrder\b
+     4  \bdecide\b
+     4  \bTower\.isLog\b
+     6  \bTower\b
+     1  \bStep\b
+     7  \bLvl\.(x|up|t|gens)\b
+    41  \bLvl\b
+     1  \bcombQ\b
+     8  \bradProd\b
+     7  \bspanQ\b
+     2  \bcheckTower\b
+     6  \bratOf\b
+     5  \bReport\b
+     5  \bReportOut\b
+     3  \bReportCert\b
+     2  \bRepOut\b
+     3  \bRepCert\b
+     2  \bIsRep\b
+     1  CHANGE | .rat q, .plain => pure (s.set p (q : LvlK K s.n)
+     1  CHANGE   | .rat q => some (q : LvlK K m)
+     1  CHANGE   | logConst (N : ℕ) (k : List ℤ) (κ : ℚ)
+     1  CHANGE   | expConst (N : ℕ) (k : List ℤ) (q : ℚ)
+     1  CHANGE   deriving DecidableEq, Repr⏎⏎/-- **D5.** A report
+     1  CHANGE if v ^ N ≠ (κ : LvlK K s.n) * radProdK
+     1  CHANGE pure (out (if κ = -1 then .undefined else .logCons
+     1  CHANGE if (N : LvlK K s.n) * v ≠ (q : LvlK K s.n) + combZ
+     1  CHANGE ∃ c ∈ S.A, c′ = 0 ∧ S.E c = κ ∧
+     1  CHANGE (q : L) ∈ S.A ∧ (S.E (b.eval S X)) ^ N = S.E q * φ
+     3  CHANGE   deriving Repr⏎
+     1  CHANGE def IsRepK (sub : List (ExprK K)) {n : ℕ} (T : Tow
+     1  CHANGE def ReportOutK.Holds (e : (ExprK K)) (o : ReportOu
+     6  SUB \.eval S X -> .eval σ S X
+     1  DOC `uᴺ = κ·∏ρⱼ^{kⱼ}`, `κ ∈ ℚ`, `κ ≠ 1` (a new constan
+     1  DOC `N·a = q + Σ kⱼθⱼ`, `q ∈ ℚ`, `q ≠ 0`
+     1  DOC (`vᵇ = κ·hᵃ`, `κ ∈ ℚ`, `1 ≤ |a| ≤ 4`,
+     1  DOC related by `vᵇ = κ·uᵃ` (`κ ∈ ℚ`,
+    16  PARAM St
+     2  PARAM RepOutK
+     5  PARAM ReportK
+     3  PARAM ReportCertK
+     4  PARAM ReportOutK
+     3  PARAM BuildOut
+     1  DROP ratOf body
+  wrote ~/scratch/adr18/lean/M2I/CK.lean 443 lines
   ```
-- `~/venvs/risch/bin/python -I ~/scratch/adr18/mutate.py` (under the lock): 10 of 10 caught
-  (table above). Q3 was re-run alone after its guard was added.
+- `~/venvs/risch/bin/python -I ~/scratch/adr18/mutate.py` (v2 harness: a fresh copy per mutant;
+  `mutate.out`): 10 of 11 caught, Q9 equivalent (table above).
 - `python3 scripts/check_failure_sites.py <this ADR> --section "7. Failure-site table" --draft
-  ~/scratch/adr18/Draft.lean`: see item 7.
-- **Kolchin:** `pdftotext -layout` on the book, then a search for "Ostrowski"; PDF pp. 421–422
-  viewed as images.
-- **Corpus:** `~/venvs/risch/bin/python -I ~/scratch/adr18/trig_corpus.py` (a sub-agent wrote and
-  ran it, under the brief above; re-run here, exit 0; JSON counts spot-checked: 21 verified,
-  16 / 3 / 2).
+  ~/scratch/adr18/Draft.lean` (`Draft.lean` = `T + E + CK + R`, 1,103 lines): 13 rows ok, exit 0.
+  Negative control (`integrateK_sound` → `integrateK_bogus` in the M-1 row of a copy): 1 FAIL,
+  exit 1 (item 7).
+- Provenance check of the review report: `python3 ~/scratch/adr18/prov.py <reviewer transcript>
+  ~/scratch/review-adr18/REPORT.md` → replayed writes equal the file, and the last message
+  contains it (the review note).
+- **From v1 (unchanged):** Kolchin (`pdftotext -layout`; PDF pp. 421–422 viewed as images); the
+  corpus prototype (`trig_corpus.py`, exit 0; 21 verified, 16 / 3 / 2).
 
 ## Appendix A: the Lean draft (`~/scratch/adr18/lean/M2I/{T,E,R}.lean`, verbatim; CK in Appendix C)
 
@@ -1069,7 +1199,8 @@ import M2I.CK
 # ADR 0018 draft, part R: the `integral` run over `K`, and the statements
 
 `R1` (the answer and the run) and `R2` (its meaning) are for sign-off; `K1`–`K20` are the
-statements (`sorry`, each with its plan).
+statements (`sorry`, each with its plan). v2 (review M-1, option (b)): the report exit is removed,
+with its statements K12, K13 and K16; the numbers of the others are kept.
 -/
 
 universe u
@@ -1090,19 +1221,19 @@ def RepOutK.get (o : RepOutK K) (p : ℕ) : Option (LvlK K o.n) :=
 
 /-- **R1.** The answer for `e` with a producer's antiderivative `G`: `integral` (the checked joint
 representation of `e + G`, and the identity `D(value of G) = value of e` decided in `LvlK K n`),
-a checked report on `e + G`, or a refusal (claims nothing). -/
+or a refusal (claims nothing). v2 (review M-1, option (b)): there is no report exit. A builder
+report on `e + G` can be caused by the witness `G` (rule 9c), so it is a refusal. -/
 inductive IntResultK (e G : ExprK K) where
   | integral (c : RepCertK) (o : RepOutK K)
       (hrep : repOfK (ExprK.add e G) c = .ok o)
       (hid : ∃ ve vG, o.get ((ExprK.add e G).subterms.idxOf e) = some ve ∧
         o.get ((ExprK.add e G).subterms.idxOf G) = some vG ∧ o.T.D vG = ve)
-  | report (w : ReportCertK K) (o : ReportOutK K)
-      (h : checkReportK (ExprK.add e G) w = .ok o)
   | refused (why : String)
 
 /-- **R1. The run** (rule 9c: the tower, the values and every identity are computed from `e` and
 `G`; the builder's witnesses are re-checked): build the joint expression `e + G` (ADR 0008's
-builder over `K`), check it, then decide `D(value of G) = value of e`. -/
+builder over `K`), check it, then decide `D(value of G) = value of e`. Any failure to build `e + G`
+(a builder report or failure) is a refusal (v2, review M-1). -/
 def integrateK (e G : ExprK K) : IntResultK e G :=
   let j := ExprK.add e G
   match buildK j with
@@ -1116,10 +1247,7 @@ def integrateK (e G : ExprK K) : IntResultK e G :=
         else .refused "the identity G′ = e fails"
       | _, _ => .refused "a value is missing"
     | .error m => .refused m
-  | .report w =>
-    match h : checkReportK j w with
-    | .ok o => .report w o h
-    | .error m => .refused m
+  | .report _ => .refused "the certificate does not build: a report on e + G"
   | .failed m => .refused m
 
 /-! ## R2: what an answer means -/
@@ -1127,11 +1255,10 @@ def integrateK (e G : ExprK K) : IntResultK e G :=
 variable {L : Type u} [Field L] [Differential L]
 
 /-- **R2.** In `S` at `X`, constants through `σ`: `integral` means `e = G′` (the certificate's
-identity); a report means its claim on `e + G` (ADR 0008's D6 over `K`); refusals claim nothing. -/
+identity); refusals claim nothing. -/
 def IntResultK.Holds {e G : ExprK K} (σ : K →+* L) (S : ExpLog L) (X : L) :
     IntResultK e G → Prop
   | .integral .. => e.eval σ S X = (G.eval σ S X)′
-  | .report w o _ => o.Holds σ (ExprK.add e G) w.rep S X
   | .refused _ => True
 
 /-! ## Statements: the tower check over `K` -/
@@ -1220,22 +1347,6 @@ theorem repOfK_sound [CharZero L] [Algebra.IsAlgebraic ℚ K] (e : ExprK K) (c :
       ∃ φ : LvlK K o.n →+* L, IsRepK σ e.subterms o.T o.vals S X φ ∧ φ o.top = e.eval σ S X := by
   sorry
 
-/-- **K12 (`undefined`, with the root-of-unity rule).** A checked report of kind `undefined` (a
-zero argument, or a `logConst` with `κ` a root of unity other than `1`): `e` is defined nowhere.
-*Plan: ADR 0008's `report_undefined`; for `κᵐ = 1`, `κ ≠ 1`: with `E c = κ`, `m·c = Lg(κᵐ) = 0`, so
-`c = 0` and `κ = E 0 = 1` (characteristic 0), as `neg_one_not_mem_P`.* -/
-theorem report_undefinedK [CharZero L] [Algebra.IsAlgebraic ℚ K] (e : ExprK K) (w : ReportCertK K)
-    (o : ReportOutK K) (h : checkReportK e w = .ok o) (hk : o.kind = .undefined) (σ : K →+* L)
-    (S : ExpLog L) (X : L) (hX : X′ = 1) : ¬ e.Defined σ S X := by
-  sorry
-
-/-- **K13 (reports over `K`).** *Plan: ADR 0008's `report_sound`.* -/
-theorem report_soundK [CharZero L] [Algebra.IsAlgebraic ℚ K] (e : ExprK K) (w : ReportCertK K)
-    (o : ReportOutK K) (h : checkReportK e w = .ok o) : IsRegularTowerK o.T ∧
-    ∀ (σ : K →+* L) (S : ExpLog L) (X : L), X′ = 1 → e.Defined σ S X →
-      o.Holds σ e w.rep S X := by
-  sorry
-
 /-- **K14 (non-vacuity: the formal model over `K`).** *Plan: ADR 0008's `towerModel` on the
 tower's own field, `σ = LvlK.cst`; uniqueness of `Lg` from K3 (no nonzero `ℤ`-combination of the
 `θ` is constant on a regular tower).* -/
@@ -1250,24 +1361,21 @@ theorem buildK_rep_order (e : ExprK K) (c : RepCertK) (hb : buildK e = .rep c) :
     c.visit.map Prod.fst = visitOrderK e := by
   sorry
 
-/-- **K16 (body equation of the builder over `K`).** *Plan: ADR 0008's `build_report_order`.* -/
-theorem buildK_report_order (e : ExprK K) (w : ReportCertK K) (hb : buildK e = .report w) :
-    ∃ rest, visitOrderK e = w.visit.map Prod.fst ++ w.pos :: rest := by
-  sorry
-
 /-! ## Statements: the run -/
 
 /-- **K17 (soundness of the run).** In every structure (characteristic 0, `X′ = 1`) where `e` and
 `G` are defined, the answer holds. *Plan: `integral`: K11 on `e + G` gives `φ` with
-`φ(value) = eval` at every subterm, so `(G.eval)′ = φ(D vG) = φ(ve) = e.eval`; `report`: K13;
-refusals: `True`.* -/
+`φ(value) = eval` at every subterm, so `(G.eval)′ = φ(D vG) = φ(ve) = e.eval`; refusals:
+`True`.* -/
 theorem integrateK_sound [CharZero L] [Algebra.IsAlgebraic ℚ K] (e G : ExprK K) (σ : K →+* L)
     (S : ExpLog L) (X : L) (hX : X′ = 1) (he : e.Defined σ S X) (hG : G.Defined σ S X) :
     (integrateK e G).Holds σ S X := by
   sorry
 
-/-- **K18 (the corollary).** An `integral` answer gives an elementary integral (`e` is a derivative
-in `L`). *Plan: K17 and `HasElementaryIntegral` of a derivative.* -/
+/-- **K18 (the trivial corollary; review L-2).** An `integral` answer gives an elementary integral:
+`e` is a derivative in `L`, and `L` is its own elementary extension. It adds nothing to K17's
+identity; the Liouville-sense statement (over the field of `e`'s own tower) is a follow-up (F5).
+*Plan: K17 and `hasElementaryIntegral_of_eq_deriv`.* -/
 theorem integrateK_elementary [CharZero L] [Algebra.IsAlgebraic ℚ K] (e G : ExprK K)
     (σ : K →+* L) (S : ExpLog L) (X : L) (hX : X′ = 1) (he : e.Defined σ S X)
     (hG : G.Defined σ S X) {c : RepCertK} {o : RepOutK K} {hrep hid}
@@ -1281,7 +1389,8 @@ theorem integrateK_build (e G : ExprK K) {c : RepCertK} {o : RepOutK K} {hrep hi
   sorry
 
 /-- **K20 (non-vacuity of `integral`).** An `integral` answer has a model: the formal model of
-K14, where `e`, `G` are defined and `e = G′`. *Plan: K14 on `e + G`, `Defined` of `add`.* -/
+K14, where `e` and `G` are defined (the identity `e = G′` there is K17's, with `σ = LvlK.cst`).
+*Plan: K14 on `e + G`, `Defined` of `add`.* -/
 theorem integrateK_nonvacuous (e G : ExprK K) {c : RepCertK} {o : RepOutK K} {hrep hid}
     (hint : integrateK e G = .integral c o hrep hid) :
     letI : Differential (LvlK K o.n) := ⟨o.T.D⟩
@@ -1292,7 +1401,9 @@ theorem integrateK_nonvacuous (e G : ExprK K) {c : RepCertK} {o : RepOutK K} {hr
 end Risch.M2I
 ```
 
-## Appendix B: the tests (`~/scratch/adr18/lean/M2I/Tests.lean`, verbatim)
+## Appendix B: the tests (`~/scratch/adr18/lean/M2I/Tests.lean` and `TestsSplit.lean`, verbatim)
+
+### `Tests.lean`
 
 ```lean
 import M2I.R
@@ -1328,10 +1439,19 @@ def cosE : E := dv (.add θ θi) (q 2)
 def kind {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords K] {e G : ExprK K} :
     IntResultK e G → String
   | .integral .. => "integral"
-  | .report _ o _ => s!"report {repr o.kind}"
   | .refused m => s!"refused: {m}"
 
 def run (e G : E) : String := kind (integrateK e G)
+
+/-- v2: the generated builder and checker on one expression (not the run, which has no report exit
+since v2): `rep`, or the checked report's kind. Keeps the κ rule (E3, CK) under test for F1. -/
+def bkind (e : E) : String :=
+  match buildK e with
+  | .rep _ => "rep"
+  | .report w => match checkReportK e w with
+    | .ok o => s!"report {repr o.kind}"
+    | .error m => s!"report rejected: {m}"
+  | .failed m => s!"failed: {m}"
 
 /-! ## Sanity: `x′ = 1`, `i′ = 0`, `θ′ = i·θ` (over the tower `exp(i·x)`) -/
 
@@ -1388,19 +1508,32 @@ def em : E := .exp (.neg X)
 -- `G = 0` (an empty certificate) for a nonzero integrand
 #guard run cosE (q 0) == "refused: the identity G′ = e fails"
 
-/-! ## The κ rules (the ADR's decision 6) -/
+/-! ## Reports are refusals (v2, review M-1, option (b)) -/
+
+-- the review's witnesses: a report caused by the witness `G` (rule 9c) is a refusal
+-- (1) `e = cos x` is defined; `G = 1/0` (v1: `report undefined`)
+#guard run cosE (.inv (q 0)) == "refused: the certificate does not build: a report on e + G"
+-- (3) `e = log(−sin x)` builds alone; `G = 0·log(sin x)` adds a `κ = −1` relation (v1: `report undefined`)
+#guard run (.log (.neg sinE)) (.mul (q 0) (.log sinE)) == "refused: the certificate does not build: a report on e + G"
+-- honest controls: the same `e`s with honest `G`s are not refused for a report
+#guard run cosE sinE == "integral"
+#guard run (.log (.neg sinE)) (q 0) == "refused: the identity G′ = e fails"
+
+/-! ## The κ rules (the ADR's decision 6), on the generated builder and checker (`bkind`) -/
 
 -- `κ = −1`: `log(sin x) + log(−sin x)`: defined nowhere (ADR 0008's rule, over `K`)
-#guard run (.add (.log sinE) (.log (.neg sinE))) (q 0) == "report Risch.M2I.ReportKind.undefined"
+#guard bkind (.add (.log sinE) (.log (.neg sinE))) == "report Risch.M2I.ReportKind.undefined"
 -- `κ = i`: `log(sin x) + log(i·sin x)`: defined nowhere (new: `i⁴ = 1`)
-#guard run (.add (.log sinE) (.log (.mul I sinE))) (q 0) == "report Risch.M2I.ReportKind.undefined"
+#guard bkind (.add (.log sinE) (.log (.mul I sinE))) == "report Risch.M2I.ReportKind.undefined"
 -- `κ = −i`
-#guard run (.add (.log sinE) (.log (.mul (.neg I) sinE))) (q 0) ==
-  "report Risch.M2I.ReportKind.undefined"
--- `κ = 2`: a transcendental constant `log 2`: `logConst` (refused in substance, out of scope)
-#guard run (.add (.log sinE) (.log (.mul (q 2) sinE))) (q 0) ==
-  "report Risch.M2I.ReportKind.logConst"
+#guard bkind (.add (.log sinE) (.log (.mul (.neg I) sinE))) == "report Risch.M2I.ReportKind.undefined"
+-- `κ = 2`: a transcendental constant `log 2`: `logConst`
+#guard bkind (.add (.log sinE) (.log (.mul (q 2) sinE))) == "report Risch.M2I.ReportKind.logConst"
+-- the run refuses each of them (v1: the reports above)
+#guard run (.add (.log sinE) (.log (.neg sinE))) (q 0) == "refused: the certificate does not build: a report on e + G"
+#guard run (.add (.log sinE) (.log (.mul (q 2) sinE))) (q 0) == "refused: the certificate does not build: a report on e + G"
 -- honest control: a lone `log(sin x)` keeps its constant factor `1/(2i)` inside (a generator)
+#guard bkind (.log sinE) == "rep"
 #guard run (.log sinE) (q 0) == "refused: the identity G′ = e fails"
 #guard isRootOfUnityB 4 iK && isRootOfUnityB 4 (-iK) && isRootOfUnityB 4 (qK (-1)) &&
   !isRootOfUnityB 4 (qK 1) && !isRootOfUnityB 4 (qK 2) && !isRootOfUnityB 4 (⟨1, 1⟩ : Ki)
@@ -1411,8 +1544,43 @@ def em : E := .exp (.neg X)
 #guard kind (integrateK (K := ℚ) (.inv .x) (.log .x)) == "integral"
 -- the zero integrand and `G = 0`
 #guard run (q 0) (q 0) == "integral"
--- an undefined integrand (`1/0`)
-#guard run (.inv (q 0)) (q 0) == "report Risch.M2I.ReportKind.undefined"
+-- an undefined integrand (`1/0`): refused (v1: `report undefined`); the checker's kind is `undefined`
+#guard run (.inv (q 0)) (q 0) == "refused: the certificate does not build: a report on e + G"
+#guard bkind (.inv (q 0)) == "report Risch.M2I.ReportKind.undefined"
+
+end Risch.M2I.Tests
+```
+
+### `TestsSplit.lean` (v2, review L-1)
+
+```lean
+import M2I.Tests
+
+/-! # ADR 0018 draft v2: the split log parts (review L-1; a separate file: about 4–5 min each)
+
+The producer prints each log part **combined** (Rubi's `ArcTanh` as one log). Written split over
+irreducible factors (v1's corpus table), the logs of `e + G` carry a `κ = 2` relation among three
+logs (`log(cos x)`, `log(θ + i)`, `log(θ − i)`), the builder reports, and the run refuses. The
+expressions are the review's (`~/scratch/review-adr18/lean/Probe/C1.lean`, `C3.lean`), where the
+v1 run answered `report logConst` (253.7 s, 268.0 s). -/
+
+namespace Risch.M2I.Tests
+open Risch Risch.M2I
+
+def one : E := q 1
+-- R-log-364: `∫ log(cos x)·cos x = ArcTanh(sin x) − sin x + log(cos x)·sin x`, log part split
+def e364 : E := .mul (.log cosE) cosE
+def G364b : E :=
+  .add (sub (.log (.add θ I)) (.log (sub θ I))) (.add (.neg sinE) (.mul (.log cosE) sinE))
+#guard run e364 G364b == "refused: the certificate does not build: a report on e + G"
+-- R-log-368: `∫ log(sin x)·sin³x = −⅔·ArcTanh(cos x) + ⅔cos x − cos³x/9 − cos x·log(sin x)
+-- + ⅓cos³x·log(sin x)`, log part split
+def e368 : E := .mul (.log sinE) (.zpow sinE 3)
+def rest368 : E := .add (.mul (q (2/3)) cosE) (.add (.mul (q (-1/9)) (.zpow cosE 3))
+  (.add (.neg (.mul cosE (.log sinE))) (.mul (q (1/3)) (.mul (.zpow cosE 3) (.log sinE)))))
+def G368b : E :=
+  .add (.add (.mul (q (-2/3)) (.log (.add θ one))) (.mul (q (2/3)) (.log (sub θ one)))) rest368
+#guard run e368 G368b == "refused: the certificate does not build: a report on e + G"
 
 end Risch.M2I.Tests
 ```
@@ -1474,9 +1642,21 @@ for old, new in CHANGES:
     k = src.count(old)
     if k == 0: print("CHANGE NOT FOUND:", old[:70]); sys.exit(1)
     src = src.replace(old, new); counts.append(("CHANGE " + old[:50], k))
-# eval / Defined / IsRep / Holds take σ
-src = re.sub(r"\.eval S X", ".eval σ S X", src)
-src = src.replace("(sub.getD pv.1 .x).eval σ S X", "(sub.getD pv.1 .x).eval σ S X")
+# eval takes σ (v2, review L-5: counted, and the v1 no-op `.replace` with identical strings removed)
+src, n = re.subn(r"\.eval S X", ".eval σ S X", src); counts.append((r"SUB \.eval S X -> .eval σ S X", n))
+
+# docstrings only (v2, review L-5): constants are read in `K`, and the κ rule is the root-of-unity rule
+DOCS = [
+ ("`uᴺ = κ·∏ρⱼ^{kⱼ}`, `κ ∈ ℚ`, `κ ≠ 1` (a new constant `log κ`); kind\n  **`undefined`** when `κ = −1` (v3): then `−1 ∈ P` would follow, and no structure has that;",
+  "`uᴺ = κ·∏ρⱼ^{kⱼ}`, `κ ∈ K`, `κ ≠ 1` (a new constant `log κ`); kind\n  **`undefined`** when `κ` is a root of unity (ADR 0018, E3): then `κ ∈ P` with `κᵐ = 1` would\n  follow, and no structure has that;"),
+ ("`N·a = q + Σ kⱼθⱼ`, `q ∈ ℚ`, `q ≠ 0`", "`N·a = q + Σ kⱼθⱼ`, `q ∈ K`, `q ≠ 0`"),
+ ("(`vᵇ = κ·hᵃ`, `κ ∈ ℚ`, `1 ≤ |a| ≤ 4`,", "(`vᵇ = κ·hᵃ`, `κ ∈ K`, `1 ≤ |a| ≤ 4`,"),
+ ("related by `vᵇ = κ·uᵃ` (`κ ∈ ℚ`,", "related by `vᵇ = κ·uᵃ` (`κ ∈ K`,"),
+]
+for old, new in DOCS:
+    k = src.count(old)
+    if k == 0: print("DOC NOT FOUND:", old[:70]); sys.exit(1)
+    src = src.replace(old, new); counts.append(("DOC " + old[:50], k))
 
 # 3. K-dependent structures take K explicitly (Part R′: a type parameter, as `TowerK K`)
 PARAM = "(K : Type) [Field K] [DecidableEq K] [CharZero K]"
@@ -1493,7 +1673,7 @@ i = src.index("/-- A rational constant of `LvlK K n`, if it is one")
 j = src.index("/-- Lift an element `k` levels up. -/")
 src = src[:i] + src[j:]; counts.append(("DROP ratOf body", 1))
 
-for p, n in counts: print(f"{n:4d}  {p}")
+for p, n in counts: print(f"{n:4d}  {p}".replace("\n", "⏎"))
 hdr = '''import M2I.T
 import M2I.E
 
@@ -1510,8 +1690,10 @@ open scoped Differential
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords K]
 
-/-- **CK0 (new).** A constant of `K` inside level `n`, if `v` is one (exact: the reading is
-re-checked, `LvlK.cst n c = v`). Replaces `ratOf`. -/
+/-- **CK0 (new).** A constant of `K` inside level `n`, if `v` is one. Replaces `ratOf`; called by
+the builder only (`decideK`, `powRatio`): the checker re-decides every `κ` and `q` it reads. The
+re-checks `LvlK.cst n c = v` are redundant on reduced fractions (the ADR, M-2: mutants Q9, Q13 are
+equivalent) and are kept as defensive code; nothing relies on them. -/
 def constOfK : {n : ℕ} → LvlK K n → Option K
   | 0, v =>
     let f : Frac K := v
@@ -1555,8 +1737,10 @@ open scoped Differential
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords K]
 
-/-- **CK0 (new).** A constant of `K` inside level `n`, if `v` is one (exact: the reading is
-re-checked, `LvlK.cst n c = v`). Replaces `ratOf`. -/
+/-- **CK0 (new).** A constant of `K` inside level `n`, if `v` is one. Replaces `ratOf`; called by
+the builder only (`decideK`, `powRatio`): the checker re-decides every `κ` and `q` it reads. The
+re-checks `LvlK.cst n c = v` are redundant on reduced fractions (the ADR, M-2: mutants Q9, Q13 are
+equivalent) and are kept as defensive code; nothing relies on them. -/
 def constOfK : {n : ℕ} → LvlK K n → Option K
   | 0, v =>
     let f : Frac K := v
@@ -1697,9 +1881,10 @@ def repOfK (e : (ExprK K)) (c : RepCertK) : Except String (RepOutK K) := do
 
 /-- **D5.** A report's claim at the cited position (unvisited, its children visited):
 * `undefined`: the argument of an `inv`, of a negative `zpow` or of a `log` is `0`;
-* `logConst N k κ`: `uᴺ = κ·∏ρⱼ^{kⱼ}`, `κ ∈ ℚ`, `κ ≠ 1` (a new constant `log κ`); kind
-  **`undefined`** when `κ = −1` (v3): then `−1 ∈ P` would follow, and no structure has that;
-* `expConst N k q`: `N·a = q + Σ kⱼθⱼ`, `q ∈ ℚ`, `q ≠ 0` (a new constant `e^q`);
+* `logConst N k κ`: `uᴺ = κ·∏ρⱼ^{kⱼ}`, `κ ∈ K`, `κ ≠ 1` (a new constant `log κ`); kind
+  **`undefined`** when `κ` is a root of unity (ADR 0018, E3): then `κ ∈ P` with `κᵐ = 1` would
+  follow, and no structure has that;
+* `expConst N k q`: `N·a = q + Σ kⱼθⱼ`, `q ∈ K`, `q ≠ 0` (a new constant `e^q`);
 * `expRoot N k`: `N·a = Σ kⱼθⱼ`, `N ≥ 2`, `gcd(N, k) = 1`: `exp(a)ᴺ = ∏ρⱼ^{kⱼ}`; kind
   **`rootOverLog`** if some log step has `N ∤ kⱼ` (an `N`-th root of a product with a log step's
   argument, e.g. `√x`; not a claim that the value is outside `ℚ(x)`: `exp(½·log(x²))` is
@@ -1880,7 +2065,7 @@ def freeVal (sub : List (ExprK K)) (m : ℕ) (els : List ℕ) : (ExprK K) → Op
 def dedupKeep (l : List ℕ) : List ℕ :=
   l.foldl (fun acc p => if p ∈ acc then acc else acc ++ [p]) []
 
-/-- The relative exponent `a/b` of `v` against `h` (`vᵇ = κ·hᵃ`, `κ ∈ ℚ`, `1 ≤ |a| ≤ 4`,
+/-- The relative exponent `a/b` of `v` against `h` (`vᵇ = κ·hᵃ`, `κ ∈ K`, `1 ≤ |a| ≤ 4`,
 `1 ≤ b ≤ 4`), if any: the log groups' test (untrusted; a bounded search, enough for the forms in
 the review, L-5). S5 (re-review L-1 follow-up): `a` is signed, so `log(x⁻²)` groups with
 `log x`; v3 searched `1 ≤ a ≤ 4` only. -/
@@ -1924,7 +2109,7 @@ def logSig (sub : List (ExprK K)) (a : (ExprK K)) : List ℕ :=
 checker accepts gives a true answer), only for *which* true answer `integrateExpr` gives. **Exp groups:** read every `exp` argument freely
 (`freeVal`, over `elPos`); the `exp` subterms whose free arguments differ by a nonzero rational
 factor. **Log groups** (v2, review L-5): the `log` subterms with the same signature (`logSig`)
-whose free arguments, read over that signature, are related by `vᵇ = κ·uᵃ` (`κ ∈ ℚ`,
+whose free arguments, read over that signature, are related by `vᵇ = κ·uᵃ` (`κ ∈ K`,
 `1 ≤ a, b ≤ 4`). In each group of two or more, the member with the smallest absolute factor
 (exponent) is the base. The visiting order is each base's subterms (children first; bases
 in position order), then all positions in post-order. Untrusted: any children-first order is
