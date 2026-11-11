@@ -107,6 +107,11 @@ import Risch.StructureK.CCBridgeK
 import Risch.StructureK.Statements
 import Risch.BuildK.Expr
 import Risch.BuildK.Check
+import Risch.BuildK.Embed
+import Risch.BuildK.Walk
+import Risch.BuildK.Model
+import Risch.BuildK.Rep
+import Risch.BuildK.Order
 import Risch.HypK.Exists
 import Risch.Linear.Arr
 import Risch.Linear.ArrQ

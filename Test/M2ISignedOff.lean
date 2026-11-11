@@ -71,4 +71,43 @@ set_option linter.unusedSectionVars false in
 example {n : ℕ} (T : Tower n) : IsRegularTowerK T ↔ IsRegularTower T :=
   isRegularTowerK_rat_iff T
 
+-- exists_baseK
+set_option linter.unusedSectionVars false in
+example [CharZero L] [Algebra.IsAlgebraic ℚ K] (σ : K →+* L) (X : L) (hX : X′ = 1) :
+    ∃ φ : LvlK K 0 →+* L, (∀ a, φ ((TowerK.base : TowerK K 0).D a) = (φ a)′) ∧
+      φ (LvlK.x 0) = X ∧ ∀ c, φ (LvlK.cst 0 c) = σ c :=
+  exists_baseK σ X hX
+
+-- extend_stepK
+set_option linter.unusedSectionVars false in
+example {k : ℕ} (T : TowerK K k) (s : StepK K k) (hT : IsRegularTowerK (T.snoc s))
+    (φ : LvlK K k →+* L) (hφ : ∀ a, φ (T.D a) = (φ a)′) (y : L) (hy : StepLawK T φ s y) :
+    ∃ ψ : LvlK K (k + 1) →+* L, (∀ a, ψ ((T.snoc s).D a) = (ψ a)′) ∧
+      (∀ a, ψ (LvlK.up a) = φ a) ∧ ψ (LvlK.t k) = y :=
+  extend_stepK T s hT φ hφ y hy
+
+-- repOfK_sound
+set_option linter.unusedSectionVars false in
+example [CharZero L] [Algebra.IsAlgebraic ℚ K] (e : ExprK K) (c : RepCertK)
+    (o : RepOutK K) (h : repOfK e c = .ok o) :
+    IsRegularTowerK o.T ∧
+    (∀ p < e.subterms.length, ∃ v, (p, v) ∈ o.vals) ∧
+    ∀ (σ : K →+* L) (S : ExpLog L) (X : L), X′ = 1 → e.Defined σ S X →
+      ∃ φ : LvlK K o.n →+* L, IsRepK σ e.subterms o.T o.vals S X φ ∧ φ o.top = e.eval σ S X :=
+  repOfK_sound e c o h
+
+-- towerModelK
+set_option linter.unusedSectionVars false in
+example (e : ExprK K) (c : RepCertK) (o : RepOutK K) (h : repOfK e c = .ok o) :
+    letI : Differential (LvlK K o.n) := ⟨o.T.D⟩
+    ∃ S : ExpLog (LvlK K o.n), e.Defined (LvlK.cst o.n) S (LvlK.x o.n) ∧
+      e.eval (LvlK.cst o.n) S (LvlK.x o.n) = o.top :=
+  towerModelK e c o h
+
+-- buildK_rep_order
+set_option linter.unusedSectionVars false in
+example (e : ExprK K) (c : RepCertK) (hb : buildK e = .rep c) :
+    c.visit.map Prod.fst = visitOrderK e :=
+  buildK_rep_order e c hb
+
 end Risch.M2I.SignedOff
