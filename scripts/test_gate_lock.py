@@ -12,6 +12,12 @@ as ci_local.sh does (`exec 9>"$BASE/lock"; flock 9`) for HOLD seconds:
     a gate_lock holder that runs run_tests.py finishes), and with the lock free;
   close-on-exec: a gate_lock holder that exits leaving a child running (started with
     close_fds=False, as os.system would) does not leave the lock held by that child.
+  the corpus runners' correctness mode (CLAUDE.md rule 12: corpus and correctness runs never take
+    the lock): for each of run_corpus.py, run_expcorpus.py, run_expr_corpus.py,
+    run_route_corpus.py and many_logs.py, under RISCH_GATE_LOCK_PROBE=1 (gate_lock reports its
+    decision and exits), with the lock held: without `--no-lock` it waits and takes the lock
+    (negative control: the default is unchanged); with `--no-lock` it does not wait and does not
+    take it. run_route_corpus.py refuses `--no-lock --time-tests` (a timing measurement).
 """
 
 import os
@@ -26,7 +32,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 HOLD = 4.0
 CLEAN = {k: v for k, v in os.environ.items()
-         if k not in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", "RISCH_GATE_LOCK_HELD")}
+         if k not in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", "RISCH_GATE_LOCK_HELD",
+                      "RISCH_GATE_LOCK_PROBE")}
+# the corpus runners that take the lock themselves, each with a --no-lock correctness mode
+RUNNERS = ("run_corpus", "run_expcorpus", "run_expr_corpus", "run_route_corpus", "many_logs")
 
 
 def holder(base):
@@ -54,7 +63,7 @@ def main():
                  str(work / "log.tsv"), "--only", str(good)]
     fails = []
 
-    def case(name, cmd, extra_env, want_wait, held=True):
+    def case(name, cmd, extra_env, want_wait, held=True, want_out=None):
         base = work / name.replace(" ", "_")
         base.mkdir()
         env = {**CLEAN, "CI_LOCAL_DIR": str(base), **extra_env}
@@ -65,6 +74,8 @@ def main():
         waited = "waiting" in out
         if rc != 0:
             fails.append(f"{name}: exit {rc}\n{out[-800:]}")
+        if want_out and want_out not in out:
+            fails.append(f"{name}: expected {want_out!r} in the output\n{out[-800:]}")
         if want_wait and not (waited and secs >= HOLD - 1):
             fails.append(f"{name}: did not wait for the lock ({secs:.1f} s, 'waiting' "
                          f"{'printed' if waited else 'not printed'})")
@@ -82,6 +93,18 @@ def main():
               f"proclimit.gate_lock('outer'); "
               f"sys.exit(subprocess.run({run_tests!r}).returncode)"]
     case("nested under a holder (no deadlock)", nested, {}, False, held=False)
+
+    # the corpus runners: the default waits and takes the lock; --no-lock does neither
+    probe = {"RISCH_GATE_LOCK_PROBE": "1"}
+    for runner in RUNNERS:
+        cmd = [sys.executable, str(HERE / f"{runner}.py")]
+        case(f"{runner} waits", cmd, probe, True, want_out=f"{runner}: gate lock taken (probe)")
+        case(f"{runner} --no-lock", cmd + ["--no-lock"], probe, False,
+             want_out=f"{runner}: gate lock not taken (probe)")
+    rc, out, _ = timed([sys.executable, str(HERE / "run_route_corpus.py"), "--no-lock",
+                        "--time-tests"], {**CLEAN, "CI_LOCAL_DIR": str(work), **probe}, timeout=60)
+    if rc != 2 or "timing measurement" not in out:
+        fails.append(f"run_route_corpus --no-lock --time-tests: not refused (exit {rc})\n{out[-800:]}")
 
     # close-on-exec: the holder exits, its child keeps running; the lock must be free
     base = work / "cloexec"
@@ -103,7 +126,9 @@ def main():
         return 1
     shutil.rmtree(work, ignore_errors=True)
     print("gate lock self-test passed (2 waits: run_tests.py, fullsuite.sh; 4 no-waits: inside the "
-          "gate, on GitHub, lock free, nested under a holder; close-on-exec)")
+          "gate, on GitHub, lock free, nested under a holder; close-on-exec; "
+          f"{len(RUNNERS)} corpus runners: each waits by default and not with --no-lock; "
+          "--no-lock --time-tests refused)")
     return 0
 
 
