@@ -305,3 +305,10 @@ stay in the record only (`corpus/TRIG_RESULTS.md`), not in `Test/`:
 Times are the whole `lake env lean` process, imports included (the other 18 entries take
 5.1–56.5 s), so nearly all of it is the run on `e + G`. The producer's `G` is printed with
 combined log parts. The other 18 are guarded in `Test/M2ICorpus1–4.lean`.
+
+**The corpus extension (lead, 2026-11-11; ADR 0018 F7).** Of 363 more trig entries within M2-I's
+reach (`corpus/TRIG2_RESULTS.md`), 40 are sampled in `Test/M2ITrig01`–`06.lean`. The other 304
+under 300 s, the 6 `integral` entries over 300 s (366–631 s, measured 8 at a time without the
+lock) and the 10 without an answer within 900 s go to the compiled routed check, extended with a
+path filter on the M2-I code. That CI change is to be proposed with measured compiled times after
+the gate restructure lands.

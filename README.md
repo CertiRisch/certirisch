@@ -88,7 +88,10 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   (`integrateK_sound`; `integrateK_elementary`). The analytic model (assumption A1) is stated, not
   formalized. On Rubi's 21 trigonometric entries with elementary antiderivatives, given the
   untrusted front end's `G` (`scripts/trig_frontend.py`), **21 of 21** answer `integral`; 3 take
-  over 300 s (345–614 s) (`corpus/TRIG_RESULTS.md`). There is no `notElementary` over `K`: the 11
+  over 300 s (345–614 s) (`corpus/TRIG_RESULTS.md`). Over 363 more trig entries within its reach
+  (an untrusted triage of Rubi's trig files), **350** answer `integral`, 3 are refused (the builder
+  over `K` lacks a common exp generator for arguments like `2ix`, `3ix`) and 10 give no answer within
+  900 s (`corpus/TRIG2_RESULTS.md`). There is no `notElementary` over `K`: the 11
   Rubi-special trig entries are not run (ADR 0018, F1).
 - **Practical limit, not a gap in the theorem:** the proof covers inputs whose run is too large to
   evaluate. For example, ADR 0007's `α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` (`P` the

@@ -755,6 +755,16 @@ Where each reading stands today, for whoever scopes it:
     stage 2a's `integral` answers, with a new answer type for the abelian terms.
   - **Untrusted:** the presentation in Legendre form (`EllipticF`, `EllipticE`, `EllipticPi`)
     or another normal form, so Lean checks only the identity, not the reduction to a normal form.
+- **Genus ≥ 2: the reference** (lead, 2026-11-11). Mumford, *Tata Lectures on Theta* I–III
+  (`mumford-theta-i.pdf`, `-ii`, `-iii`; `sources/SOURCES.md`). In reading 1's answers on a curve
+  of genus ≥ 2:
+  - the **abelian integrals are the certified primitives**, checked by differentiation as above;
+  - **theta-function and Kleinian σ-function forms are a presentation layer**: untrusted, like
+    the Legendre form in genus 1, so Lean checks only the identity.
+
+  Only the volumes' title, copyright and contents pages have been read so far. Volume II's
+  Chapter IIIa, an elementary construction of hyperelliptic Jacobians, is the part closest to
+  stage 2a's curves `y² = P`.
 - **Reading 2 (abelian integrals as tower steps).** An abelian integral would be a new kind of
   tower step, next to `log` and `exp`. It depends on two things: the mixed algebraic–
   transcendental case (Bronstein 1990, §1.2 above; beyond ADR 0010's one first step, not

@@ -274,8 +274,17 @@ busy cores outside the container.
      and `scripts/test_preflight.sh`;
    - when a check starts reading a new file, re-run `scripts/ci_local/trace_reads.py` on a built
      checkout, and update `READ_BY_CHECKS` (the tripwire in `test_docs_only.sh` flags it);
-   - after a change to the image, the build, or the step emulation, also re-run both
-     `make_negctl.sh` controls.
+   - after a change to the image, the build, or the step emulation, also re-run both real-Lean
+     controls with `scripts/ci_local/run_negctl.sh <base>`. Each must fail at its intended step,
+     and the output names the step; a control failing elsewhere is an error (lead, 2026-11-11):
+     - the type error at "Build with Mathlib cache";
+     - `sorry` at the host self-test `test_preflight.sh`. Its honest-copy case runs preflight, and
+       so ci.yml's sorry/admit scan, on the commit's tree before the container starts.
+
+     The container's "Reject sorry and admit" step is the same scan. `test_preflight.sh`'s own
+     `sorry` case covers it, so no real-Lean control reaches that step (option 1, lead,
+     2026-11-11). The `sorry` control is a `lemma`, not a headline `theorem`, so that it fails on
+     the sorry scan rather than on a missing lemma-map row.
 5. **CLAUDE.md rule 12** is rewritten to match (draft for the lead's approval, not in this
    branch). The CI-freeze memory note stays until the lead retires it.
 6. **Amendments done on `ci-local`:**

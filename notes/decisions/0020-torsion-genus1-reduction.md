@@ -1,6 +1,8 @@
 # ADR 0020: stage 2b-3, infinite order on genus 1 by reduction (`notElementaryTor`)
 
-**Status:** **signed off as draft v2** (lead, 2026-11-11).
+**Status:** **signed off as draft v2** (lead, 2026-11-11); **U6 amended during the build**
+(`hnd`, signed off by the lead on 2026-11-11; see "Amendment during the build" below).
+**Milestone 1 built** on `tor-m1`: U1–U11 proved (see "Build record: milestone 1").
 - **The re-review** (`notes/reviews/2026-11-11-adr20v2.md`) found it ready once two KEEP guards
   were added and the mutation harness was corrected.
 - **Its fixes are tests and wording only;** no definition or statement changed since draft v2
@@ -207,7 +209,7 @@ VII.3.4 states.
 | **U3** | `kernel_torsion_free` | **(v2) `E₁(ℚ_p)` is torsion-free for `p` odd**: over `ℚ_p`, a `p`-integral model (`a₁ = a₃ = 0`, not necessarily minimal), a point with `‖x‖ > 1` has no finite order `n ≥ 1` (AEC VII.3.4) | S1 |
 | **U4** | `checkTor_infinite_order` | (v2) the checked certificate gives `N·S ≠ O` for all `N ≥ 1` in `E(ℚ(√d))`, with `QF d`'s field structure from the check (`checkTor_fact`) | S2 |
 | **U5** | `trager_step` | in a realization with `σ : ℚ(√d) → C`: an elementary integral (any constants) gives `m ≥ 1`, `w ≠ 0` with `ord(w) = ±m·nᵢ` at `(σαᵢ, ±σβᵢ)` and `0` at every other place of stage 2a's family | S4 |
-| **U6** | `abel_jacobi` | (T2) such a `w` gives `m·Σᵢ 2nᵢ·ψ(aᵢ, bᵢ) = O` on the model over `C` | S3 |
+| **U6** | `abel_jacobi` | (T2; amended: distinct `aᵢ`) such a `w` gives `m·Σᵢ 2nᵢ·ψ(aᵢ, bᵢ) = O` on the model over `C` | S3 |
 | U7 | `rischTor_sound` | every answer holds in every realization over `K`, for every producer | S4 |
 | U8 | `rischTor_base` | ADR 0015's non-refused answers are kept | S4 |
 | U9 | `rischTor_refused_iff` | the torsion step refuses exactly on no certificate, or a failed check | S4 |
@@ -396,6 +398,88 @@ above `p` is integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`).
   - AEC VII.3.4 (with IV.3.2(b)) → `kernel_torsion_free`;
   - AEC III.3.5 → `abel_jacobi`;
   - AEC VII.3.4, one prime → `checkTor_infinite_order`.
+
+## Amendment during the build: U6 needs distinct `aᵢ` (2026-11-11)
+
+Found at the start of S3, while planning U6's proof (stop trigger T6: a false statement). Neither
+the review nor the re-review caught it. **Signed off by the lead (2026-11-11):** add
+`(hnd : (pts.map (·.1)).Nodup)` to U6. No definition and no other statement changes.
+
+- **The defect.** U6 lets `pts` repeat an entry. `hord` then states the same order twice, but
+  the conclusion counts the entry twice in `Σᵢ 2nᵢ·ψ(aᵢ, bᵢ)`.
+- **The counterexample.**
+  - Take `pts = [(a₁, b₁, 1), (a₁, b₁, 1), (a₂, b₂, 1)]`, with `P₁ = ψ(a₁, b₁)` of infinite
+    order, and `P₂ = ψ(a₂, b₂) = −P₁ + R` with `R ≠ O` of order 2 (so `a₂ ≠ a₁`).
+  - The divisor `m([P₁] − [ιP₁] + [P₂] − [ιP₂])` sums to `2m(P₁ + P₂) = 2mR = O`. So, by
+    Abel–Jacobi's converse, some `w` has exactly this divisor, and it satisfies `hpts`, `hord`
+    (twice for the repeated entry) and `hrest`.
+  - U6's conclusion is `m·(2P₁ + 2P₁ + 2P₂) = 2mP₁ + 2mR = 2mP₁ ≠ O`.
+- **The call site already satisfies `hnd`.** U7 applies U6 to `c.places` mapped through `σ`.
+  `checkDivisor` checks that the `αᵢ` are distinct, and `σ` is injective.
+- **The statement check.** `Test/Adr20Statements.lean` restates the signed-off statements
+  proved so far (U1–U4 now; U6's amended text when it is proved), with its negative control
+  `scripts/test_adr20_statements.py`.
+
+## Build record: milestone 1 (2026-11-11)
+
+All of U1–U11 are proved on branch `tor-m1`, with no `sorry`. Their axioms are `propext`,
+`Classical.choice` and `Quot.sound` only. Each statement is the Appendix A text, with U6 as
+amended. Stop triggers: only T6 fired, for U6 (the amendment above). T1 and T2 did not fire.
+
+| stage | files | Lean lines | estimate |
+|---|---|---|---|
+| S0 | `Risch/Tor/Defs.lean` (T1–T7, verbatim) | 281 | (draft) |
+| S1 | `Kernel.lean` (U3) | 640 | 1,100–2,600 |
+| S2 | `Model.lean` (U1, U2, validity of `nsmulPt`, `zsmulPt`, `pointS`), `Embed.lean` (Hensel's `√d`, `ι`, U4) | 482 | 700–1,800 |
+| S3 | `AJ/Local`, `AJ/Div`, `AJ/Steps`, `AJ/Core`, `AbelJacobi.lean` (U6, route B) | 1,441 | 1,600–4,200 |
+| S4 | `Trager.lean` (U5), `Run.lean` (`checkTor_not_elementary`, U7–U11) | 658 | 800–2,000 |
+| **total** | | **3,502** | 4,100–10,600 |
+
+- **Route (B) for U6, as built:**
+  - each kind of used place gives orders of the vertical `X − X₀` and the line `Y − λX − ν`;
+    at ramified places the line's order comes from a parity argument (an even part plus an odd
+    part);
+  - each step of Mathlib's group law gives the divisor `[A] + [B] − [A + B] − [O]`, and an
+    induction gives `[S] − [O]`;
+  - `L(O) = C` in the form used (`no_simple_pole`): a function with no finite pole is `a + b·y`
+    with `a`, `b` polynomials, so its order at `∞` is `−2 deg a` or `≤ −3`, never `−1`. This
+    needs neither Dedekind domains nor valuations.
+- **U5, beyond H5:**
+  - the residue `num(α)/(den′(α)·y(0))` at a simple pole of `c_r` (`res_kind1`);
+  - every pole of `c_r` over `C` is some `σαᵢ` (`pole_is_place`: `Dn`'s Bézout pair and
+    `#places = deg Dn`).
+- **Stand-ins (checklist item 6):** Appendix B's 8 certificates (the scratch producer's) are
+  replaced by `scripts/tor_producer.py`'s (untrusted; `--selftest`: 0 failures, with 5 negative
+  controls). Two choices differ from Appendix B's:
+  - the squarefree `d`: `7` and `−7` with `β = 2√d`, in place of `28` and `−28`;
+  - the smallest prime: `p = 3` for four entries. There the model has bad reduction, but U3 needs
+    only a `p`-integral model.
+
+  Lean re-checks every certificate (`Test/TorCorpus.lean`, 8 guards on `rischTor`). Appendix B's
+  guards also pass against the library (`Test/TorChecks.lean`). Entry 44's guard in
+  `Test/TorCorpus.lean` is the end-to-end path test.
+- **The statement check.** `Test/Adr20Statements.lean` restates U1–U11 and checks each with
+  `type_of%` `rfl` and `#same_binders`. Its negative control (`scripts/test_adr20_statements.py`)
+  has 2 honest copies and 11 perturbations, and is a step of `fullsuite.sh`. It plays the role the
+  plan gave `Test/TorSignedOff.lean`, so there is no separate copy.
+- **New test files** (measured one at a time; cap 6,144 MB):
+
+  | file | time | peak RSS |
+  |---|---|---|
+  | `Test/TorChecks.lean` | 3.1 s | 3.61 GB |
+  | `Test/TorCorpus.lean` | 2.4 s | 3.60 GB |
+  | `Test/Adr20Statements.lean` | 2.1 s | 3.60 GB |
+
+- **Lemma map:** RISCH-145 (U3), RISCH-146 (U4), RISCH-147 (U6), RISCH-148 (U5) and RISCH-149
+  (U1–U11).
+- **Commands run:**
+  - `lake build Risch`: success.
+  - `scripts/check_imports.py`: passed.
+  - `check_axioms.sh` on `Test/Axioms.lean`: passed, 11,652 declarations.
+  - `check_lemma_map.py`: passed, 206 proved rows, 229 signed-off statements, 0 warnings.
+  - `tor_producer.py --selftest`: 0 failures.
+  - Corpus negative control: setting `m = 2` in the four `p = 3` certificates makes exactly those
+    4 guards fail.
 
 ## Review and draft v2 (2026-11-11)
 
@@ -982,11 +1066,13 @@ theorem trager_step {inp : HypInput} {c : TorCert} (h : checkTor inp c = true)
 
 /-- **U6 (Abel–Jacobi, one direction; AEC III.3.5; guarded by T2).** In a realization over `C`:
 if `w ≠ 0` has order `m·nᵢ` at `(aᵢ, bᵢ)`, `−m·nᵢ` at `(aᵢ, −bᵢ)` and `0` at every other place,
-then `m·Σᵢ 2nᵢ·ψ(aᵢ, bᵢ) = O` on the model over `C`. -/
+then `m·Σᵢ 2nᵢ·ψ(aᵢ, bᵢ) = O` on the model over `C`. The `aᵢ` are distinct (`hnd`; amended
+during the build, 2026-11-11: without it the statement is false). -/
 theorem abel_jacobi {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
     (h3 : pdeg inp.P = 3) (R : HypRealization inp C L)
     (pts : List (C × C × ℤ))
     (hpts : ∀ q ∈ pts, q.2.1 ^ 2 = Polynomial.eval q.1 (Pk (C := C) inp) ∧ q.2.1 ≠ 0)
+    (hnd : (pts.map (·.1)).Nodup)
     {m : ℕ} {w : L} (hw : w ≠ 0)
     (hord : ∀ q ∈ pts, ordAt hc R q.1 q.2.1 w = m * q.2.2 ∧ ordAt hc R q.1 (-q.2.1) w = -(m * q.2.2))
     (hrest : ∀ q : Place inp C, IsUsed hc q →
