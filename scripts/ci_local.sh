@@ -126,7 +126,9 @@ cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this chec
 # the container lacks, run here in a --shared clone of the commit (full history, the commit's own
 # scripts; this repository is not touched), each under HOST_SECS. Rows H1, H2, ... in the record;
 # a failure skips the container and makes the record FAILED; a wrong number of rows is an ERROR.
-HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh"
+# A .py self-test runs with python3, any other with bash. scripts/ci_local/test_run_steps.py checks
+# that every step of the commit's ci.yml has a lane in run_steps.py (lead, 2026-11-11).
+HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py"
 HOST_SECS=600
 HOSTTSV="$OUT/host_selftests.tsv"
 mkdir -p "$OUT/host_selftests"
@@ -145,7 +147,8 @@ for t in $HOST_TESTS; do
   echo "ci_local: host self-test $t" | tee -a "$LOG"
   hs=$(date +%s.%N)
   if [ -f "$RUN/host/$t" ]; then
-    (cd "$RUN/host" && timeout --kill-after=30 "$HOST_SECS" bash "$t") >"$hlog" 2>&1; hrc=$?
+    case "$t" in *.py) hrun=python3 ;; *) hrun=bash ;; esac
+    (cd "$RUN/host" && timeout --kill-after=30 "$HOST_SECS" "$hrun" "$t") >"$hlog" 2>&1; hrc=$?
   else
     echo "error: $t missing from $SHA" >"$hlog"; hrc=1
   fi
@@ -170,7 +173,7 @@ timedout=no
 if [ "$host_ok" = no ]; then
   # a host self-test failed: the container is not started, as steps after a failing step are skipped
   echo "ci_local: a host self-test failed; the container is not started" | tee -a "$LOG"
-  printf 'n\tname\tstatus\trc\tsecs\n' >"$OUT/steps.tsv"
+  printf 'n\tname\tstatus\trc\tsecs\tlane\tstart\tend\n' >"$OUT/steps.tsv"
   : >"$OUT/host.tsv"
   rc=1
 else
@@ -242,7 +245,7 @@ else
   rc=2
   # rows of the steps that finished (run_steps.py writes steps.tsv only at its end)
   cp "$OUT/steps.partial.tsv" "$OUT/steps.tsv" 2>/dev/null \
-    || printf 'n\tname\tstatus\trc\tsecs\n' >"$OUT/steps.tsv"
+    || printf 'n\tname\tstatus\trc\tsecs\tlane\tstart\tend\n' >"$OUT/steps.tsv"
 fi
 secs=$((t1 - t0))
 hms=$(printf '%dh%02dm%02ds' $((secs / 3600)) $((secs % 3600 / 60)) $((secs % 60)))
@@ -271,12 +274,15 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- routecheck: $([ "$rc_decision" = run ] && echo "runs" || echo "skipped (no relevant change)") ($rc_why)"
     echo "- Full log: \`$LOG\`; step logs \`$OUT/steps/\`; host samples \`$OUT/host.tsv\`"
     echo
-    echo "| # | Step | Status | Exit | Time (s) |"
-    echo "|---|------|--------|------|----------|"
-    awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5 }' "$HOSTTSV"
-    [ "$host_ok" = yes ] || echo "| | (container not started: a host self-test failed) | | | |"
-    awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5 }' "$OUT/steps.tsv"
+    # Lane, Start, End (lead, 2026-11-11): the stage or lane of scripts/ci_local/run_steps.py, and
+    # the step's start and end in seconds since the container's first step
+    echo "| # | Step | Status | Exit | Time (s) | Lane | Start (s) | End (s) |"
+    echo "|---|------|--------|------|----------|------|-----------|---------|"
+    awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s | host | | |\n", $1, $2, $3, $4, $5 }' "$HOSTTSV"
+    [ "$host_ok" = yes ] || echo "| | (container not started: a host self-test failed) | | | | | | |"
+    awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5, $6, $7, $8 }' "$OUT/steps.tsv"
     echo
+    echo "Stages (scripts/ci_local/run_steps.py): S1 checkout, source-only checks, build; S2 lanes L1-L5 concurrently (L5 after L1); S3 the timing-sensitive steps alone."
     echo "Host self-test logs: \`$OUT/host_selftests/\`."
     if [ -s "$OUT/selftests.tsv" ]; then
       # scripts/run_selftests.py's table (the step "Statement-check controls"): each script's
