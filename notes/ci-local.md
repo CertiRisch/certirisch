@@ -26,7 +26,22 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
    MemTotal) and the CPU quota is 16 cores (`CI_LOCAL_CPUS`). The steps are read from the YAML
    (`scripts/ci_local/run_steps.py`), so a change to `ci.yml` changes local CI with it:
    - each `run:` step runs with GitHub's shell, `bash --noprofile --norc -eo pipefail`;
-   - the first failure skips the rest, as on GitHub;
+   - **in stages and lanes** (signed off by the lead, 2026-11-11, from the gate-lock measurement;
+     GitHub still runs `ci.yml` one step after another): **S1** the checkout, the source-only
+     checks, then the build; **S2**, concurrently, lane L1 the test files' parallel phase
+     (`run_tests.py --phase parallel`, 14 jobs), L2 the statement-check controls, L3 the kernel
+     examples, L4 the axiom audit, lemma map, mutation harness self-test and the two mutation
+     checks, and L5 the routed check once L1 has ended; **S3**, alone, the timing-sensitive steps
+     (array timing and its self-test, the harness, test runner and gate lock self-tests) and the
+     test files' timed phase (`--phase timed`). Each step is assigned by name (`LANES` in
+     `run_steps.py`); a step with no lane runs in S3, and the host self-test
+     `scripts/ci_local/test_run_steps.py` (H3) fails a run whose `ci.yml` has one;
+   - a failure in S1 skips the rest; in S2 it skips the rest of its lane (and L5 and S3), while
+     the other lanes run to their end; the record's table has each step's lane and its start and
+     end in seconds;
+   - when the routed check runs, the files under `.lake/build/lib` after the build are compared
+     before and after S2: one changed or removed while the lanes read them fails the routed
+     check's row;
    - anything the runner does not emulate makes the run an ERROR rather than a silent pass: an
      unknown action, other `lean-action` inputs (e.g. `build: false`), `continue-on-error`/`if:`,
      or a second job.
