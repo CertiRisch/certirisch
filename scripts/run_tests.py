@@ -12,6 +12,11 @@
 2. Timing-sensitive files (TIMED below), afterwards, one at a time, so their
    times are not distorted by the parallel phase; also the kernel examples, for their memory.
 
+`--phase parallel` or `--phase timed` runs only that phase (default `all`, both): local CI runs the
+parallel phase in a lane beside other steps and the timed phase alone afterwards
+(scripts/ci_local/run_steps.py; lead, 2026-11-11). The file selection, limits and checks are the
+same; the other phase's files are not run.
+
 On GitHub's runner (GITHUB_ACTIONS set) every TIMED and BUDGET limit is multiplied by
 GITHUB_FACTOR (4): with `--jobs auto` = 1 on its 2 CPUs the budget files timed out (run
 42536370129, signed off by the lead 2026-11-09). Local limits are unchanged, and limits given with
@@ -198,6 +203,9 @@ def main():
                     help="treat FILE as timing-sensitive with this limit (for controls)")
     ap.add_argument("--budget", nargs="+", default=[], metavar="FILE=SECS",
                     help="give FILE this limit in the parallel phase (for controls)")
+    ap.add_argument("--phase", choices=("all", "parallel", "timed"), default="all",
+                    help="run only the parallel phase (budget files included) or only the timed "
+                         "phase (local CI's lanes, scripts/ci_local/run_steps.py); default both")
     ap.add_argument("--default-secs", type=float, default=None, metavar="SECS",
                     help=f"limit for files in neither TIMED nor BUDGET (default {DEFAULT_SECS} s, "
                          f"x{GITHUB_FACTOR} on GitHub; a value given here is not scaled)")
@@ -239,6 +247,11 @@ def main():
     sys_mb = proclimit.default_sys_mb(a.sys_reserve_mb)
     par = order_parallel([f for f in files if f not in TIMED], BUDGET)
     seq = [f for f in files if f in TIMED]
+    if a.phase != "all":
+        print(f"--phase {a.phase}: only the {a.phase} phase "
+              f"({len(par) if a.phase == 'parallel' else len(seq)} files; "
+              f"{len(seq) if a.phase == 'parallel' else len(par)} left to the other phase)")
+        par, seq = (par, []) if a.phase == "parallel" else ([], seq)
     results = []
 
     t0 = time.monotonic()
