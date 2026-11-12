@@ -128,6 +128,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       script files. Its self-test, `scripts/test_no_pattern_kill.py`, is a
       gate step. A session started in a worktree older than the hook has no
       hook until that branch merges `main`.
+      Live-checked 2026-11-11 in a fresh session started from main (47c0bd5):
+      `pgrep -f zz-no-such | xargs -r kill` was refused before running, citing
+      R2 and R3.
     - **Waiters wait on a specific PID**, captured when the waited-on
       process is started (`cmd & pid=$!`, or `pgrep` run once, its result
       checked, before the loop): `while kill -0 "$pid"; do sleep 15; done`.
