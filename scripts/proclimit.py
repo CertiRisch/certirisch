@@ -21,6 +21,13 @@ run_expcorpus.py, many_logs.py; fullsuite.sh in bash) take the lock of scripts/c
 competing with it, and a gate waits for them (lead, 2026-11-08). Skipped inside CI (CI_LOCAL_OUT
 or GITHUB_ACTIONS set: the gate itself, or GitHub's runner) and under a parent that holds it
 (RISCH_GATE_LOCK_HELD, set by the holder, so nested scripts do not deadlock).
+
+`gate_lock(what, take=False)`: the corpus runners' correctness mode (`--no-lock`; lead,
+2026-11-11, CLAUDE.md rule 12): corpus and correctness runs never take the gate lock, only timing
+measurements do. It prints that the lock is not taken and that the run's times are not
+measurements, and returns at once. `pop_no_lock()` reads `--no-lock` for scripts without argparse.
+`RISCH_GATE_LOCK_PROBE=1` (scripts/test_gate_lock.py only): `gate_lock` prints its decision and
+exits 0 right after it, so the self-test checks each runner's decision without running a corpus.
 """
 
 import argparse
@@ -37,15 +44,38 @@ GATE_LOCK_HELD = "RISCH_GATE_LOCK_HELD"
 _gate_lock_fh = None
 
 
-def gate_lock(what):
+def _probe(what, decision):
+    """RISCH_GATE_LOCK_PROBE=1 (scripts/test_gate_lock.py): report the decision and stop here."""
+    if os.environ.get("RISCH_GATE_LOCK_PROBE") == "1":
+        print(f"{what}: gate lock {decision} (probe)", flush=True)
+        sys.exit(0)
+
+
+def pop_no_lock(argv=None):
+    """Remove `--no-lock` from argv (default sys.argv) and return whether it was there; for the
+    runners without argparse."""
+    argv = sys.argv if argv is None else argv
+    found = "--no-lock" in argv[1:]
+    argv[1:] = [a for a in argv[1:] if a != "--no-lock"]
+    return found
+
+
+def gate_lock(what, take=True):
     """Wait for, then hold until exit, scripts/ci_local.sh's lock (see the module docstring).
-    Returns the lock path, or None when skipped."""
+    Returns the lock path, or None when skipped. take=False: correctness mode (`--no-lock`), the
+    lock is not taken."""
     global _gate_lock_fh
-    if any(os.environ.get(v) for v in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", GATE_LOCK_HELD)):
-        return None
     base = os.environ.get("CI_LOCAL_DIR") or os.path.expanduser("~/scratch/ci-local")
-    os.makedirs(base, exist_ok=True)
     path = os.path.join(base, "lock")
+    if not take:
+        print(f"{what}: --no-lock (correctness mode): not taking {path}; the times in this run are "
+              f"not measurements (CLAUDE.md rule 12)", file=sys.stderr, flush=True)
+        _probe(what, "not taken")
+        return None
+    if any(os.environ.get(v) for v in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", GATE_LOCK_HELD)):
+        _probe(what, "skipped")
+        return None
+    os.makedirs(base, exist_ok=True)
     fh = open(path, "a")  # close-on-exec: child processes do not hold the lock
     try:
         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -58,6 +88,7 @@ def gate_lock(what):
               flush=True)
     _gate_lock_fh = fh
     os.environ[GATE_LOCK_HELD] = "1"
+    _probe(what, "taken")
     return path
 
 
