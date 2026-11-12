@@ -152,6 +152,99 @@ def run(limit):
 
 PAR_SECS = 900
 
+DIAG = """
+def bkind (e : E) : String :=
+  match buildK e with
+  | .rep _ => "rep"
+  | .report w => match checkReportK e w with
+    | .ok o => s!"report {repr o.kind}"
+    | .error m => s!"report rejected: {m}"
+  | .failed m => s!"failed: {m}"
+"""
+
+
+def exp_args(fs, Fs):
+    """exp arguments (SymPy) of the producer's trees for e and G."""
+    import sympy as sp
+    f, F = parse_mathematica(fs), parse_mathematica(Fs)
+    trees = [TF.from_sympy(TRI.acot_rw(TRI.rewrite_hyp(f))),
+             TF.from_sympy(TRI.acot_rw(TRI.rewrite_hyp(F)))]
+
+    def to_sp(t):
+        k = t[0]
+        if k == "x":
+            return TF.x
+        if k == "cst":
+            return sp.Rational(t[1].numerator, t[1].denominator) + \
+                sp.I * sp.Rational(t[2].numerator, t[2].denominator)
+        if k == "add":
+            return to_sp(t[1]) + to_sp(t[2])
+        if k == "mul":
+            return to_sp(t[1]) * to_sp(t[2])
+        if k == "neg":
+            return -to_sp(t[1])
+        if k == "inv":
+            return 1 / to_sp(t[1])
+        if k == "zpow":
+            return to_sp(t[1]) ** t[2]
+        if k == "exp":
+            return sp.exp(to_sp(t[1]))
+        if k == "log":
+            return sp.log(to_sp(t[1]))
+        raise ValueError(k)
+
+    out = []
+
+    def walk(t):
+        if t[0] == "exp":
+            out.append(sp.expand(to_sp(t[1])))
+        for a in t[1:]:
+            if isinstance(a, tuple):
+                walk(a)
+    for t in trees:
+        walk(t)
+    return out
+
+
+def noninteger_ratio(fs, Fs):
+    """A pair of exp arguments whose ratio is a rational q with neither q nor 1/q an integer
+    (e.g. 2ix and 3ix): the builder over K then needs a common generator (exp(ix)) it lacks."""
+    import sympy as sp
+    args = []
+    for a in exp_args(fs, Fs):
+        if a != 0 and all(sp.simplify(a - b) != 0 for b in args):
+            args.append(a)
+    for i, a1 in enumerate(args):
+        for a2 in args[i + 1:]:
+            q = sp.nsimplify(sp.simplify(a1 / a2))
+            if q.is_Rational and not q.is_Integer and not (1 / q).is_Integer:
+                return f"{sp.sstr(a1)} : {sp.sstr(a2)} = {q}"
+    return None
+
+
+def classify_refusal(row):
+    """The cause of a refusal: the builder's report kind on e + G (a Lean run, no lock) and the
+    exp-ratio test. Returns (cause, explained)."""
+    f = SCRATCH / f"diag_{RTC.ident(row['id'])}.lean"
+    i = RTC.ident(row["id"])
+    doc = f"/-! diagnostic for {row['id']} (scripts/run_trig_corpus2.py) -/\n"
+    f.write_text(RTC.PRELUDE.format(doc=doc, ns="Risch.M2I.TrigDiag") + DIAG + "\n" +
+                 RTC.entry_defs(P_of(row)) +
+                 f"\n#eval bkind (.add e_{i} G_{i})\n#eval bkind e_{i}\n\nend Risch.M2I.TrigDiag\n")
+    st, t, rss, rc, out, err = proclimit.run_limited(
+        ["lake", "env", "lean", str(f)], PAR_SECS, RTC.RSS_MB, cwd=ROOT)
+    kinds = [ln.strip().strip('"') for ln in out.splitlines() if ln.strip().startswith('"')]
+    ratio = noninteger_ratio(row["rubi_integrand"], row["rubi_antiderivative"])
+    row["refusal"] = {"report_eG": kinds[0] if kinds else None,
+                      "report_e": kinds[1] if len(kinds) > 1 else None,
+                      "noninteger_ratio": ratio, "diag_status": st}
+    rep_eG = row["refusal"]["report_eG"] or ""
+    if "expPair" in rep_eG and ratio:
+        return "expPair: exp arguments in a non-integer ratio", True
+    if rep_eG.startswith("report Risch.M2I.ReportKind."):
+        return f"other: {rep_eG.split('.')[-1]}" + (f" (ratio {ratio})" if ratio else ""), True
+    return f"unexplained: {rep_eG or st}", False
+
 
 def par_run(jobs):
     """Correctness pass (the lead, 2026-11-11: correctness needs no lock, only timing does): every
@@ -171,7 +264,17 @@ def par_run(jobs):
     todo = []
     for ent in ents:
         old = rows.get(ent["id"])
-        if old is not None and old.get("answer") == "integral":
+        if old is not None and (old.get("answer") == "integral" or
+                                old.get("status") == "timeout" and any(x.get("limit_secs") == PAR_SECS for x in old.get("runs", []))
+                                or "refusal" in old):
+            continue
+        if old is not None and old.get("answer", "") and old["answer"].startswith("refused"):
+            cause, explained = classify_refusal(old)
+            old["refusal"]["cause"] = cause
+            print(f"  {old['id']} refusal (earlier run): {cause}", flush=True)
+            if not explained:
+                print(f"STOP: {old['id']}: unexplained refusal")
+                return 2
             continue
         P = produce(ent["rubi_integrand"], ent["rubi_antiderivative"])
         row = dict(old or ent, **{k: P[k] for k in ("e_lean", "G_lean", "size_e", "size_G",
@@ -208,12 +311,24 @@ def par_run(jobs):
             save(data)
             print(f"{row['id']}: {ans} {st} {r['par_secs']} s {r['rss_mb']} MB "
                   f"size {row['size_e']}+{row['size_G']}", flush=True)
-            if st != "timeout" and ans != "integral":
-                print(f"STOP: {row['id']} answered {ans!r} ({st})", flush=True)
-                stop.set()
+        if st == "ok" and ans is not None and ans.startswith("refused: the certificate does not build"):
+            cause, explained = classify_refusal(row)
+            with lock:
+                row["refusal"]["cause"] = cause
+                save(data)
+                print(f"  {row['id']} refusal: {cause}", flush=True)
+                if not explained:
+                    print(f"STOP: {row['id']}: unexplained refusal", flush=True)
+                    stop.set()
+        elif st != "timeout" and ans != "integral":
+            # a refused identity (the producer checked it), a failed run, no answer: unexplained
+            print(f"STOP: {row['id']} answered {ans!r} ({st}): unexplained loss", flush=True)
+            stop.set()
 
     with ThreadPoolExecutor(jobs) as ex:
         list(ex.map(one, todo))
+    data["entries"] = list(rows.values())
+    save(data)
     return 2 if stop.is_set() else 0
 
 
@@ -254,13 +369,50 @@ def packs():
 
 def best_secs(r):
     """The entry's time: its locked run if it has one, else its parallel (unlocked) run."""
+    if r.get("mode"):
+        return r.get("par_secs", float("inf"))
     return r["secs"] if r.get("secs") is not None and r.get("status") != "timeout" \
-        else r.get("par_secs", float("inf"))
+        else float("inf")
+
+
+SAMPLE_GROUPS = [("4.1", lambda f: f.startswith("4.1.")), ("4.2", lambda f: f.startswith("4.2.")),
+                 ("4.3", lambda f: f.startswith("4.3.")), ("4.4", lambda f: f.startswith("4.4.")),
+                 ("4.7.1-4.7.6", lambda f: f.startswith("4.7.") and not f.startswith("4.7.7")),
+                 ("4.7.7", lambda f: f.startswith("4.7.7"))]
+SAMPLE_SECS, SAMPLE_MAX = 40.0, 8
+
+
+def sample():
+    """The lead's sample (2026-11-11): about 6 files covering each Rubi section with entries
+    (4.5, 4.6 have none within reach). Per group: entries under 60 s, round-robin over the group's
+    Rubi files (fastest first), up to SAMPLE_SECS recorded or SAMPLE_MAX entries."""
+    data = load()
+    ok = [r for r in data["entries"] if r["answer"] == "integral" and best_secs(r) < 60]
+    out = []
+    for name, pred in SAMPLE_GROUPS:
+        files = {}
+        for r in sorted(ok, key=lambda r: (best_secs(r), r["id"])):
+            fn = r["file"].split()[0]
+            if pred(fn):
+                files.setdefault(fn, []).append(r)
+        pick, tot = [], 0.0
+        while files and len(pick) < SAMPLE_MAX:
+            progressed = False
+            for fn in sorted(files):
+                if files[fn] and len(pick) < SAMPLE_MAX and tot + best_secs(files[fn][0]) <= SAMPLE_SECS:
+                    r = files[fn].pop(0)
+                    pick.append(r)
+                    tot += best_secs(r)
+                    progressed = True
+            if not progressed:
+                break
+        out.append((name, pick))
+    return out
 
 
 def write_tests():
     data = load()
-    ps = packs()
+    ps = [p for _n, p in sample()]
     tests = []
     for k, pack in enumerate(ps, start=1):
         doc = (f"/-! # ADR 0018 corpus extension: Rubi trig entries through `integrateK` "
@@ -270,7 +422,8 @@ def write_tests():
                "`sources/rubi-trig/` within M2-I's reach (untrusted triage); for each, the "
                "integrand `e` and the certificate `G` (Rubi's antiderivative rewritten by the "
                "untrusted `scripts/trig_frontend.py`, log parts combined), and one `#guard` on the "
-               "run's answer. Only entries whose recorded run finished under the 300 s default. -/\n")
+               "run's answer. A sample (the lead, 2026-11-11): the other entries go to the compiled "
+               "routed check (proposed). -/\n")
         body = [RTC.PRELUDE.format(doc=doc, ns=f"Risch.M2I.Trig{k:02d}")]
         for r in pack:
             i = RTC.ident(r["id"])
@@ -305,19 +458,51 @@ def time_tests():
 def write_md(data):
     E = data["entries"]
     n_int = sum(r["answer"] == "integral" for r in E)
+    tested = {i for t in data.get("tests", []) for i in t["ids"]}
     fast = [r for r in E if r["answer"] == "integral" and best_secs(r) < DEFAULT_SECS]
-    slow = [r for r in E if best_secs(r) >= DEFAULT_SECS]
+    slow = [r for r in E if r["answer"] == "integral" and best_secs(r) >= DEFAULT_SECS]
+    noans = [r for r in E if r["status"] == "timeout"]
+    refused = [r for r in E if r.get("refusal")]
     L = ["# ADR 0018 corpus extension: Rubi trig entries within M2-I's reach (`integrateK`)", "",
          "Generated by `scripts/run_trig_corpus2.py` from `corpus/trig2_results.json`; do not edit "
          "by hand.", "",
          "**Trusted:** only the Lean run's answer `integral` (`integrateK e G`, ADR 0018 K17). "
          "**Untrusted:** the triage (`notes/research/rubi-trig-triage.py`), the producer "
          "(`scripts/trig_frontend.py`, log parts combined) and this runner.", "",
-         f"**{len(E)} entries run: {n_int} `integral`**; {len(fast)} within the 300 s default "
-         f"(guarded in `Test/M2ITrig*.lean`), {len(slow)} over it (record only: candidates for "
-         "the compiled routed check). Every run under the gate lock, proclimit 300 s and 6,144 "
-         "MB; over-default entries re-run once at 900 s. Time is the whole `lake env lean` "
-         "process, import included.", ""]
+         f"**{len(E)} entries run: {n_int} `integral`, {len(refused)} refused (cause below), "
+         f"{len(noans)} without an answer within 900 s.** Of the `integral` entries, {len(fast)} "
+         f"finished under 300 s and {len(slow)} over it. **Tests:** a sample of {len(tested)} "
+         "entries in `Test/M2ITrig01`–`06.lean`, covering each Rubi section with entries within "
+         "reach (4.5 and 4.6 have none); the lead's decision (2026-11-11). **The rest** (the other "
+         "`integral` entries, the slow ones, and the no-answer ones for a longer run) are "
+         "candidates for the compiled routed check, extended with a path filter on the M2-I code; "
+         "that CI change is to be proposed with measured compiled times.", "",
+         "**Runs:** 34 entries one at a time under the gate lock (proclimit 300 s, re-run at 900 s); "
+         "the rest 8 at a time without the lock (proclimit 900 s and 6,144 MB; the lead, "
+         "2026-11-11: correctness needs no lock). Times of the parallel runs are of a loaded "
+         "machine, not timings; the sample files are timed under the lock. Time is the whole "
+         "`lake env lean` process, import included.", ""]
+    if refused:
+        L += ["## Refusals and their cause", "",
+              "**The `expPair` limitation costs " + str(sum(r['refusal']['cause'].startswith('expPair') for r in refused)) +
+              " entries** (the lead, 2026-11-11: recorded, no builder ADR). ADR 0018's builder over `K` "
+              "(ADR 0008's, ported) reports `expPair` when two exp arguments are in a non-integer "
+              "rational ratio (`2ix`, `3ix`) and no argument divides the others: it does not introduce "
+              "a common generator (`e^{ix}`). Among the `integral` entries, 25 have such a pair; in 24 "
+              "an argument divides all the others, and 1 is unexplained by that test.", "",
+              "| id | integrand (Rubi) | builder on `e + G` | builder on `e` | exp ratio | cause |",
+              "|---|---|---|---|---|---|"]
+        for r in refused:
+            f = r["refusal"]
+            L.append(f"| {r['id']} | `{r['rubi_integrand']}` | {f['report_eG']} | {f['report_e']} | "
+                     f"{f['noninteger_ratio']} | {f['cause']} |")
+        L.append("")
+    if noans:
+        L += ["## No answer within 900 s (for a longer run in the compiled check)", "",
+              "| id | integrand (Rubi) | sizes `e`+`G` |", "|---|---|---|"]
+        for r in noans:
+            L.append(f"| {r['id']} | `{r['rubi_integrand']}` | {r['size_e']}+{r['size_G']} |")
+        L.append("")
     if slow:
         L += ["## Over the 300 s default (candidates for the compiled routed check)", "",
               "| id | integrand (Rubi) | answer | time (s) | run | sizes `e`+`G` |",
@@ -359,6 +544,15 @@ def selftest():
     P = produce("Cos[x]*Log[Sin[x]]", "-Sin[x] + Log[Sin[x]]*Sin[x]")
     bad += not P["ok"]
     print(("ok   " if P["ok"] else "FAIL ") + "producer accepts the honest G")
+    # the exp-ratio test: 2ix and 3ix (T-4.7.7-276's shape) flagged; 2ix and 4ix not; one exp not
+    for fs, Fs, want in [("Cos[3*x]^2*Sin[2*x]^3", "Cos[2*x]", True),
+                         ("Cos[2*x]*Sin[4*x]", "Cos[2*x]", False),
+                         ("Cos[x]*Log[Sin[x]]", "-Sin[x] + Log[Sin[x]]*Sin[x]", False),
+                         ("Sin[x/2]*Cos[x/3]", "x", True)]:
+        got = noninteger_ratio(fs, Fs) is not None
+        bad += got != want
+        print(("ok   " if got == want else "FAIL ") + f"noninteger_ratio({fs}) = {got}")
+    cases += [None] * 4
     print(f"run_trig_corpus2 selftest: {len(cases) + 2} cases, {bad} failure(s)")
     return bad
 
