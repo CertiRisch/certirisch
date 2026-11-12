@@ -9,7 +9,11 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   failure mode), so the harness's `sorry` of helpers is doing its job;
 - a pattern occurring twice is a harness error (exit 2);
 - a BASE with a failing guard stops before any mutant (exit 2);
-- an equivalent mutant listed in the spec gives exit 0; unlisted, exit 1.
+- an equivalent mutant listed in the spec gives exit 0; unlisted, exit 1;
+- (rule 7, 2026-11-12) a survivor listed under `required` with a declared statement and a
+  hypothesis gives exit 0 and is printed as required; spec errors give exit 2 before any compile:
+  an undeclared statement, a statement named only in a comment, an empty hypothesis, a key in both
+  `equivalent` and `required`.
 """
 
 import json
@@ -23,6 +27,11 @@ from pathlib import Path
 DRAFT = """def f (n : Nat) : Bool := n % 2 == 0
 
 theorem f_helper : f 4 = true := by
+  rfl
+
+-- theorem only_in_comment : True := trivial
+/-- a docstring naming theorem in_docstring -/
+theorem f_spec : f 2 = true := by
   rfl
 """
 TESTS = """#guard f 2
@@ -84,6 +93,29 @@ def main():
     rc, out = run({**base, "mutants": [{"name": "A x", "old": "n % 2 == 0", "new": "true"}]},
                   {"D.lean": DRAFT, "T.lean": TESTS + "#guard f 5\n"})
     chk("unclean BASE stops", ("BASE is not clean" in out and "A x" not in out, rc), (True, 2))
+    # rule 7: required by a statement
+    req = {"B": {"statements": ["f_spec"], "hypothesis": "f's parity form"}}
+    mB = [{"name": "B helper-only", "old": "n % 2 == 0", "new": "n % 4 == 2"}]
+    rc, out = run({**base, "required": req, "mutants": mB}, files)
+    chk("listed required survivor", ("survives (required by f_spec: f's parity form)" in out
+                                     and "1 required by a statement" in out, rc), (True, 0))
+    rc, out = run({**base, "required": {"B": {"statements": ["no_such"], "hypothesis": "h"}},
+                   "mutants": mB}, files)
+    chk("required: undeclared statement", ("spec error" in out and "BASE" not in out, rc), (True, 2))
+    rc, out = run({**base, "required": {"B": {"statements": ["only_in_comment"], "hypothesis": "h"}},
+                   "mutants": mB}, files)
+    chk("required: statement only in a comment", ("spec error" in out, rc), (True, 2))
+    rc, out = run({**base, "required": {"B": {"statements": ["in_docstring"], "hypothesis": "h"}},
+                   "mutants": mB}, files)
+    chk("required: statement only in a docstring", ("spec error" in out, rc), (True, 2))
+    rc, out = run({**base, "required": {"B": {"statements": [], "hypothesis": "h"}},
+                   "mutants": mB}, files)
+    chk("required: no statements", ("spec error" in out, rc), (True, 2))
+    rc, out = run({**base, "required": {"B": {"statements": ["f_spec"], "hypothesis": "  "}},
+                   "mutants": mB}, files)
+    chk("required: empty hypothesis", ("spec error" in out, rc), (True, 2))
+    rc, out = run({**base, "required": req, "equivalent": {"B": "x"}, "mutants": mB}, files)
+    chk("required and equivalent both", ("spec error" in out, rc), (True, 2))
     print(f"{bad} failures")
     return 1 if bad else 0
 
