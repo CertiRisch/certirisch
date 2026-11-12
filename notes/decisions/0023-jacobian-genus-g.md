@@ -381,9 +381,9 @@ law on the model.
 
 | evidence | path on `spike/jacobian` | first at | unchanged through |
 |---|---|---|---|
-| the spike report, notes, GP experiments, `TinyAbel/`, `j5a/` | `spike/jacobian/{REPORT.md, NOTE-*.md, exp/, lean/, j5a/}` | `1791087` (`j5a/Reduction*` last changed there) | the v2 sync commit, `adr23v2` (below) |
+| the spike report, notes, GP experiments, `TinyAbel/`, `j5a/` | `spike/jacobian/{REPORT.md, NOTE-*.md, exp/, lean/, j5a/}` | `1791087` (`j5a/Reduction*` last changed there) | `7efc90b` |
 | draft v1's scratch (draft, tests, specs, forgery searches F1–F9) | `spike/jacobian/adr23/` | `38a6f29` | `5651d7a` (v1 plus the lead's answers) |
-| draft v2's scratch (forgery searches F10–F12, the M6 search `forge6/`) | `spike/jacobian/adr23/` | the v2 sync commit, named under "Commands run" | — |
+| draft v2's scratch (forgery searches F10–F12, the M6 search `forge6/`, the review's provenance script) | `spike/jacobian/adr23/` | `7efc90b` | — |
 
 - **The branch** adds only `spike/jacobian/`, outside `Risch/`, on top of `main`. It is never
   merged.
