@@ -1,12 +1,17 @@
 # ADR 0021: biquadratic constant fields `ℚ(√a, √b)` (extending ADR 0012)
 
-**Status:** **draft v1, under review** (2026-11-11; the lead answered the four questions as
-proposed). Not signed off; no library code (T0).
+**Status:** **signed off as draft v2** (the lead, 2026-11-11), after the independent review
+(`notes/reviews/2026-11-11-adr21.md`, of v1 `40672eb`). The lead's condition held: no statement
+changed beyond the new Q6a (`checkSplit_prime`, review L-1). The other v2 changes are proved
+lemmas (B3's proof obligations named, review L-3; the review's `checkSplit_eq_M7`, L-4), the
+mutation spec and table (M-1), and the ADR's text (L-2, L-3, item 6). The lead answered the four
+questions as proposed. **Building waits** (S1, S2: Friday night at the earliest; T0 until then).
 - **Branch:** `adr21-biquadratic`.
-- **Lean draft:** Appendix A (`~/scratch/adr21/Draft.lean`, verbatim). It compiles; its 10
-  statements are `sorry`; its definitions and the `ConstCoords` instance are complete.
+- **Lean draft:** Appendix A (`~/scratch/adr21/Draft.lean`, verbatim). It compiles; its 11
+  statements are `sorry` (Q1–Q8, Q6a); its definitions, the `ConstCoords` instance and five
+  lemmas are proved.
 - **Tests:** Appendix B (`~/scratch/adr21/Tests.lean`, verbatim; compiled appended to Appendix A,
-  with `import Risch.M2I.Run` first). All guards pass.
+  which imports `Risch.M2I.Run` itself since v2). All guards pass.
 - **Requested by the lead (2026-11-11):** computable field arithmetic, the non-square and
   independence checks, embeddings into `C` and into `ℚ_p` at split primes, for two consumers:
   the trig entries that need such constants (M2-I, ADR 0018) and ADR 0020's milestone 2 (5 quartic
@@ -52,6 +57,17 @@ draft's analysis, "Consumers"):
 - **ADR 0020 milestone 2:** the 5 fields `ℚ(√−35, √−6)`, `ℚ(√−35, √−34)`, `ℚ(√−35, √11)`,
   `ℚ(√−6, √10)`, `ℚ(√6, √34)` pass `checkBQ`, and their certificate primes 29, 71, 79, 53, 5 pass
   `checkSplit` with the roots in Appendix B.
+
+## Changes in v2 (the review, `notes/reviews/2026-11-11-adr21.md`; the lead's decisions)
+
+| finding | change |
+|---|---|
+| M-1 | The mutation table is the shared harness's (`scripts/mutate_common.py`) on the review's spec, adopted as `~/scratch/adr21/mutants.json` (26 mutants; R4 and R7 permanent; M7, R2, R8 equivalent): 23 caught, 3 equivalent, exit 0 |
+| L-1 | **New statement Q6a** `checkSplit_prime`; the failure-site row for a composite `p` cites it |
+| L-2 | "Consumers": Q6 is silent on non-`pIntBQ` elements; milestone 2's certificate search should expect refusals there |
+| L-3 | B3's proof obligations are named, proved lemmas (`BQ.coords4_add`, `BQ.coords4_ratMul`, `BQ.coords4_eq_zero`), which the coordinates row cites; the instance is unchanged |
+| L-4 | The review's `modP_of_pInt_false` and `checkSplit_eq_M7` adopted, proved, with attribution; M7's equivalence cites the proof (any `p`); R2, R8 recorded |
+| item 6 | S2 and T3: the producer prints each log part combined; S0's counts updated |
 
 **Plan:** S1 (the library, Q1–Q8) 450–1,000 Lean lines, 2 days; S2 (M2-I on the 72) 150–400
 Lean lines plus Python 200–400, 2 days. ADR 0020's milestone 2 uses S1 in its own S5.
@@ -115,7 +131,7 @@ Lean lines plus Python 200–400, 2 days. ADR 0020's milestone 2 uses S1 in its 
 |---|---|---|
 | B1 | `BQ`, `BQ.ωa`, `BQ.ωb`, `BQ.mk4`, `BQ.coords4` | `ℚ(√a)[ω]/(ω² − b)`; `√a`, `√b`; `u₀ + u₁√a + u₂√b + u₃√a√b`; its coordinates |
 | B2 | `ratNonSquareB`, `checkBQ` | a rational non-square (numerator and denominator); `a`, `b`, `a·b` non-squares |
-| B3 | `instance : ConstCoords (BQ a b)` | `dim = 4`, `coords = coords4` (proved fields) |
+| B3 | `instance : ConstCoords (BQ a b)`; `BQ.coords4_add`, `BQ.coords4_ratMul`, `BQ.coords4_eq_zero` (v2) | `dim = 4`, `coords = coords4`; its three fields, proved as named lemmas (review L-3) |
 | B4 | `QF.liftF`, `BQ.lift` | `√a ↦ ra` on `ℚ(√a)`; `√a ↦ ra`, `√b ↦ rb` on `BQ a b`, into a field of characteristic 0 (two `QuadraticAlgebra.lift`s) |
 | B5 | `pIntBQ`, `redBQ`, `checkSplit` | four `p`-integral coordinates (ADR 0020's `pInt`); `u₀ + u₁sa + u₂sb + u₃sa·sb mod p`; the split-prime check |
 
@@ -132,6 +148,7 @@ by `decide` on `checkBQ`.
 | Q4 | `BQ.lift_spec` | `BQ.lift` sends `√a ↦ ra`, `√b ↦ rb`, and is injective | S1 |
 | Q5 | `BQ.exists_embed` | a ring hom into every algebraically closed field of characteristic 0 | S1 |
 | Q6 | `checkSplit_spec` | a checked split prime gives `ι : BQ a b →+* ℚ_p` and `ta`, `tb ∈ ℤ_p` with `ι(√a) = ta ≡ sa`, `ι(√b) = tb ≡ sb`; for `p`-integral `z`, `‖ι z‖ ≤ 1` and (`‖ι z‖ < 1` iff `redBQ z = 0`) | S1 |
+| Q6a | `checkSplit_prime` | (v2, review L-1) `checkSplit p a b sa sb = true` gives `Fact p.Prime`, the instance Q6 and Q7 take | S1 |
 | Q7 | `redBQ_mul` | `p`-integral elements are closed under `*`, and `redBQ` is multiplicative on them | S1 |
 | Q8 | `BQ.isAlgebraic` | `Algebra.IsAlgebraic ℚ (BQ a b)` | S1 |
 
@@ -146,10 +163,17 @@ by `decide` on `checkBQ`.
 - **Q6:** `sqrt_d` twice gives `ta`, `tb`; `ι = BQ.lift ta tb`. For `z` with `p`-integral
   coordinates, `ι z = u₀ + u₁ta + u₂tb + u₃ta·tb ∈ ℤ_p`, and its image in `ℤ/p` is `redBQ z`
   (`toZMod_toZp`, as `inE1_norm`). Then `norm_lt_one_of_toZMod` and `norm_eq_one_of_toZMod`.
+- **Q6a:** unfold `checkSplit`; its `decide p.Prime` conjunct (as ADR 0020's U4 builds
+  `Fact c.pr.p.Prime` from `checkPrime`).
 - **Q7:** `ι` is a ring hom and `toZMod` is one, and Q6 identifies `redBQ` with `toZMod ∘ ι` on
   `p`-integral elements; closure under `*` from the multiplication formula (products and sums of
   `p`-integral rationals, with `a`, `b` `p`-integral).
 - **Q8:** ADR 0018's `constCoords_isAlgebraic` (instance).
+
+**Proved in the draft** (not for sign-off as statements): B3's `BQ.coords4_add`,
+`BQ.coords4_ratMul`, `BQ.coords4_eq_zero`, and the review's `modP_of_pInt_false` and
+`checkSplit_eq_M7` (`checkSplit` equals its mutant M7 for every `p`; adopted verbatim from
+`~/scratch/review-adr21/lean/probe/M7.lean`, with attribution in the docstrings).
 
 ## Consumers
 
@@ -186,7 +210,18 @@ producer certifies (its exact check, its log-relation flag), and their running t
 | D | `ℚ(√−6, √10)` | true | 53, 10, 13 | true |
 | E | `ℚ(√6, √34)` | true | 5, 1, 2 | true |
 
-All ten are `#guard`s in Appendix B. ADR 0020's S5 then needs, beyond this ADR: T1's evaluations
+All ten are `#guard`s in Appendix B.
+
+**Q6 decides `‖ι z‖ < 1` only for `pIntBQ` elements** (review L-2). An element can have
+`‖ι z‖ < 1` at `𝔭 = (p, √a − sa, √b − sb)` while a coordinate has `p` in its denominator, because
+it is not integral at another prime above `p` (the review's witness: `(i − 4)²/17` in `ℚ(i, √2)`
+at 17, `sa = 4`, coordinates `(15/17, −8/17, 0, 0)`, `v(ι z) = 1`). For milestone 2 this is a
+completeness gap, not a soundness one: a point whose `1/x(R)` is not `pIntBQ` is refused, never
+accepted wrongly. With up to four primes above `p` it is more likely than over `ℚ(√d)`, so
+**milestone 2's certificate search should expect it and try another multiple `m` or another
+prime.**
+
+ADR 0020's S5 then needs, beyond this ADR: T1's evaluations
 over `L`, the quartic model and map, and `inE1` on four coordinates, which is Q6 applied to
 `1/x(R)` (`‖ι(1/x)‖ < 1` gives `‖ι x‖ > 1`).
 
@@ -194,18 +229,20 @@ over `L`, the quartic model and map, and `inE1` on four coordinates, which is Q6
 
 | stage | content | Lean lines | timebox |
 |---|---|---|---|
-| S0 | this draft; checklist; review; sign-off | 305 (draft 175, tests 130) | — |
+| S0 | this draft; checklist; review; sign-off | v2: 345 (draft 216, tests 129) | — |
 | S1 | `Risch/Const/Biquadratic.lean` (B1–B5 verbatim); Q1–Q8; `Test/BQChecks.lean` (Appendix B); `Test/BQSignedOff.lean` | 450–1,000 | **2 days** |
-| S2 | M2-I on the 72: the producer over `ℚ(i, √d)` (untrusted Python), the corpus record, `Test/M2IBQ*.lean` for entries under 300 s | 150–400 (+ Python 200–400) | **2 days** |
+| S2 | M2-I on the 72: the producer over `ℚ(i, √d)` (untrusted Python; each log part printed combined, as ADR 0018's review L-1 requires), the corpus record, `Test/M2IBQ*.lean` for entries under 300 s | 150–400 (+ Python 200–400) | **2 days** |
 
 **Stop triggers:**
 - **T0.** No library code before sign-off.
 - **T1 (signed-off code).** Any edit to an existing file under `Risch/` other than `Risch.lean`'s
   imports: stop and report. (`Risch/Tor/Embed.lean`'s lemmas are reused, not edited.)
-- **T2 (a false statement).** If any of Q1–Q8 is false as stated, stop and report the
+- **T2 (a false statement).** If any of Q1–Q8 or Q6a is false as stated, stop and report the
   counterexample.
 - **T3 (S2 corpus).** Any answer other than `integral` on one of the 72 the producer certifies
-  stops the run (as for the 363). Entries over 300 s go to the record, as candidates for the
+  stops the run, unless it is a refusal with an explained cause, which is recorded (the lead's rule
+  for the 363). A split log part gives a `κ ≠ 1` relation, hence a report, hence a refusal: the
+  producer prints each log part combined. Entries over 300 s go to the record, as candidates for the
   compiled routed check.
 - **T4 (memory, time).** Each new test file's time and peak memory under the lock before gating
   (6,144 MB; 300 s default).
@@ -235,7 +272,7 @@ kept.
 - **F2.** The 26 nested-radical trig entries: fields of degree 8 or non-Galois quartics.
 - **F3.** Lemma-map rows for B1–B5 and Q1–Q8, with the existing lemma-map follow-up.
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## Pre-sign-off checklist (CLAUDE.md), run on draft v1 and re-run on v2
 
 ### 1. Rule 9c table
 
@@ -282,8 +319,9 @@ No problem data is supplied: the embedding `ι` into `ℚ_p` is not an input (Q6
 
 ### 4. No unstated signatures
 
-Every definition the consumers use has a statement: B2 by Q1–Q2, B3 by its proved fields and Q3,
-B4 by Q4, B5 by Q6–Q7. M2-I's run over `BQ` is K17 (signed off, generic in `K`).
+Every definition the consumers use has a statement: B2 by Q1–Q2, B3 by its proved lemmas
+(`BQ.coords4_add`, `BQ.coords4_ratMul`, `BQ.coords4_eq_zero`) and Q3, B4 by Q4, B5 by Q6, Q6a and
+Q7. M2-I's run over `BQ` is K17 (signed off, generic in `K`).
 
 ### 5. Path coverage
 
@@ -303,44 +341,93 @@ producer's output.
 |---|---|---|
 | `a` a square: `QF a` not a field (division junk) | any consumer's field arguments void | `checkBQ_fact_a`, `checkBQ_iff` |
 | `b` a square in `ℚ(√a)` (`b` or `a·b` a rational square): `BQ a b` not a field | the same | `checkBQ_fact_b`, `isSquare_cast_iff` |
-| the coordinates not injective or not `ℚ`-linear | M2-I's tower check over `K` unsound | `BQ.finrank` (and B3's proved fields) |
+| the coordinates not injective or not `ℚ`-linear | M2-I's tower check over `K` unsound | `BQ.coords4_add`, `BQ.coords4_ratMul`, `BQ.coords4_eq_zero` (v2, review L-3; proved) |
 | the lift not a ring hom, or sending `√a`, `√b` elsewhere | a realization's constants wrong | `BQ.lift_spec` |
 | no embedding into the realization's `C` | realization-existence statements void | `BQ.exists_embed` |
-| `√a ↦ sa` or `√b ↦ sb` not a degree-1 prime (`p = 2`, `p ∣ a`, `sa² ≢ a`, `p` composite) | ADR 0020's `E₁` test meaningless | `checkSplit_spec` |
+| `√a ↦ sa` or `√b ↦ sb` not a degree-1 prime (`p = 2`, `p ∣ a`, `sa² ≢ a`, `p` composite) | ADR 0020's `E₁` test meaningless | `checkSplit_prime` (a composite prime; v2, review L-1), `checkSplit_spec` |
 | the reduction not `toZMod ∘ ι` (wrong formula, a missing term) | `‖ι z‖ < 1` misjudged | `checkSplit_spec`, `redBQ_mul` |
 | `z` with `p` in a denominator reduced anyway | the same | `checkSplit_spec` (hypothesis `pIntBQ`) |
 | `BQ a b` not algebraic over `ℚ` | ADR 0018's K0 (constants have derivative 0) unavailable | `BQ.isAlgebraic` |
 
 The check's output is under "Commands run".
 
-### Mutation controls (Appendix B's guards against mutants of Appendix A)
+### Mutation controls (Appendix B's guards against mutants of Appendix A; v2, review M-1)
 
-`python3 ~/scratch/adr21/mutate.py`: each mutant of `Draft.lean`, compiled with `Tests.lean` in a
-fresh file (`mut/` emptied first); "caught" means the file fails.
+The shared harness (checklist item 8), on the review's spec adopted as
+`~/scratch/adr21/mutants.json`: the ADR's 17 mutants (M1–M17) and the review's 9 (R1–R9), with
+the five proved lemmas as `helpers` (their proofs `sorry`'d in the BASE and every mutant). The
+seven `checkSplit` mutants' patterns are anchored on the definition's whole body, because the
+adopted `checkSplit_eq_M7` repeats it; their replacements are the review's. **R4** (the roots
+checked against the wrong parameter: at 29 `a ≡ b`, so only the other primes catch it) **and R7**
+(`√a` on the `√b` axis) **are permanent mutants.**
 
-| mutant | change | result | errors | first error |
-|---|---|---|---|---|
-| M1 | ratNonSquareB: drop the denominator | caught | 1 | : Expression |
-| M2 | checkBQ: drop the independence check a·b | caught | 1 | : Expression |
-| M3 | checkBQ: drop the check on b | caught | 1 | : Expression |
-| M4 | checkBQ: drop the check on a | caught | 1 | : Expression |
-| M5 | checkSplit: drop p ≠ 2 | caught | 1 | : Expression |
-| M6 | checkSplit: drop primality | caught | 1 | : Expression |
-| M7 | checkSplit: drop pInt a, pInt b | NOT caught | 0 |  |
-| M8 | checkSplit: drop a, b units mod p | caught | 1 | : Expression |
-| M9 | checkSplit: drop sa² ≡ a | caught | 2 | : Expression |
-| M10 | checkSplit: drop sb² ≡ b | caught | 1 | : Expression |
-| M11 | redBQ: sa and sb swapped in one term | caught | 4 | : Expression |
-| M12 | redBQ: drop the √a√b term | caught | 3 | : Expression |
-| M13 | pIntBQ: drop im.im | caught | 1 | : Expression |
-| M14 | coords4: two coordinates swapped | caught | 5 | : Application type mismatch: The argument |
-| M15 | ωb := 1 | caught | 10 | : Expression |
-| M16 | BQ with ω² = b + ω | caught | 21 | (lean.synthInstanceFailed): failed to synthesize instance of type class |
-| M17 | mk4: u₂, u₃ swapped | caught | 5 | : Expression |
+Command: `python3 -I scripts/mutate_common.py ~/scratch/adr21/mutants.json --root ~/scratch/wt-adr21`
+(this branch, merged with `main` at `90dd6be`). Its printed output:
 
-**M7 is equivalent** (*our reading*, and the guards agree): if `p` divides `a`'s denominator, then
-`modP p a = num(a)·den(a)⁻¹ = num(a)·0 = 0` in `ZMod p`, so `modP p a ≠ 0` already rejects it. The
-`pInt` checks stay for readability and for Q6's proof (which needs `p ∤ den`).
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+M1 ratNonSquareB: drop the denominator: 1 #guard failures, 0 other errors -> caught
+M2 checkBQ: drop the independence check a·b: 1 #guard failures, 0 other errors -> caught
+M3 checkBQ: drop the check on b: 1 #guard failures, 0 other errors -> caught
+M4 checkBQ: drop the check on a: 1 #guard failures, 0 other errors -> caught
+M5 checkSplit: drop p ≠ 2: 1 #guard failures, 0 other errors -> caught
+M6 checkSplit: drop primality: 1 #guard failures, 0 other errors -> caught
+M7 checkSplit: drop pInt a, pInt b: 0 #guard failures, 0 other errors -> survives (equivalent: proved for every p: checkSplit_eq_M7 (the review's proof, adopted in Appendix A): p | den q gives modP p q = num*0 = 0 (ZMod.inv_zero), so modP p a != 0 already rejects)
+M8 checkSplit: drop a, b units mod p: 1 #guard failures, 0 other errors -> caught
+M9 checkSplit: drop sa² ≡ a: 2 #guard failures, 0 other errors -> caught
+M10 checkSplit: drop sb² ≡ b: 1 #guard failures, 0 other errors -> caught
+M11 redBQ: sa and sb swapped in one term: 4 #guard failures, 0 other errors -> caught
+M12 redBQ: drop the √a√b term: 3 #guard failures, 0 other errors -> caught
+M13 pIntBQ: drop im.im: 1 #guard failures, 0 other errors -> caught
+M14 coords4: two coordinates swapped: 3 #guard failures, 0 other errors -> caught
+M15 ωb := 1: 10 #guard failures, 0 other errors -> caught
+M16 BQ with ω² = b + ω: 5 #guard failures, 16 other errors -> caught
+M17 mk4: u₂, u₃ swapped: 5 #guard failures, 0 other errors -> caught
+R1 ratNonSquareB: || for && (a non-square iff numerator or denominator is a non-square, inverted): 5 #guard failures, 1 other errors -> caught
+R2 checkBQ: a/b for a·b: 0 #guard failures, 0 other errors -> survives (equivalent: a/b = (a*b)/b^2, and b = 0 already fails ratNonSquareB b, so a/b and a*b differ by a nonzero square factor (the review, L-4))
+R3 checkSplit: p != 3 for p != 2: 1 #guard failures, 0 other errors -> caught
+R4 (permanent) checkSplit: sa checked against b, sb against a: 6 #guard failures, 0 other errors -> caught
+R5 redBQ: sa·sa in the last term: 3 #guard failures, 0 other errors -> caught
+R6 coords4: last coordinate duplicated: 6 #guard failures, 0 other errors -> caught
+R7 (permanent) ωa := ⟨0, ω⟩ (√a on the √b axis): 8 #guard failures, 0 other errors -> caught
+R8 checkSplit: units check on a·b only: 0 #guard failures, 0 other errors -> survives (equivalent: p prime (checked first): ZMod p is a field and modP is multiplicative on p-integral a, b, so modP p (a*b) != 0 iff both are nonzero (the review, L-4))
+R9 pIntBQ: re.re replaced by im.im: 1 #guard failures, 0 other errors -> caught
+summary: 23 caught, 3 equivalent, 0 unexplained survivors []
+exit 0
+```
+
+**Exit code 0**: 23 caught, 3 equivalent, 0 unexplained survivors (the review's verdicts). M14 and
+R6 are now caught by guards alone (the coordinate lemmas are `helpers`); M16 and R1 have other
+errors besides their guard failures.
+
+**The equivalent mutants:**
+- **M7** (`pInt p a && pInt p b` dropped) is `checkSplit` itself, **proved for every `p`**:
+  `checkSplit_eq_M7` (Appendix A, the review's proof). `p ∣ den q` gives
+  `modP p q = num(q)·0⁻¹ = 0` (`ZMod.inv_zero`), so the unit check already rejects it. The `pInt`
+  checks stay for readability and for Q6's proof.
+- **R2** (`a/b` for `a·b`): `a/b = (a·b)/b²`, and `b = 0` already fails `ratNonSquareB b`
+  (the review, L-4).
+- **R8** (the units check on `a·b` only): for `p` prime, checked first, `ZMod p` is a field and
+  `modP` is multiplicative on the `p`-integral `a`, `b` (the review, L-4).
+
+## Commands run (2026-11-11, draft v2)
+
+- **Compile and tests:** `cat Draft.lean Tests.lean > Build.lean` (the draft imports
+  `Risch.M2I.Run` itself since v2); under `flock ~/scratch/ci-local/lock timeout 900
+  /usr/bin/time -f "%e s %M KB" lake env lean Build.lean` (worktree `~/scratch/wt-adr21`, this
+  branch merged with `main`): exit 0, no errors, 11 `declaration uses 'sorry'` warnings (Q1–Q8 and
+  Q6a), 54 `#guard`s and one `example`, none failing; **13.59 s, 3.48 GB**.
+- **Mutation:** the shared harness, command and output above; exit 0. A first run with the review's
+  patterns unchanged reported the seven `checkSplit` mutants as `PATTERN COUNT 2` (exit 2), because
+  the adopted `checkSplit_eq_M7` repeats `checkSplit`'s body; the patterns were anchored and the
+  run repeated.
+- **The failure-site check:** `python3 scripts/check_failure_sites.py
+  notes/decisions/0021-biquadratic-constant-fields.md --section "7. Failure-site table" --draft
+  ~/scratch/adr21/Draft.lean`: passed (9 rows), exit 0. Negative control (the composite-prime
+  row's cell reduced to `checkSplit_primeX`): exit 1. (A first v2 run failed that row on a
+  backticked `p` in the cell, read as a Lean name; the cell was reworded.)
+- **The review note's provenance check:** `python3 ~/scratch/adr21v2/prov.py` on the reviewer's
+  transcript: 3 writes replayed, equal to `REPORT.md`; the last message contains it.
 
 ## Commands run (2026-11-11, draft v1)
 
@@ -370,11 +457,15 @@ fresh file (`mut/` emptied first); "caught" means the file fails.
 import Risch.Const.Quadratic
 import Risch.TowerK.Algebraic
 import Risch.Tor.Embed
+import Risch.M2I.Run
 
 /-!
 # ADR 0021 draft: biquadratic constant fields `ℚ(√a, √b)` (extending ADR 0012)
 
-Definitions B1–B5 and statements Q1–Q8 for sign-off. Statements are `sorry`.
+Definitions B1–B5 and statements Q1–Q8 (with Q6a, v2) for sign-off. Statements are `sorry`.
+(v2: `import Risch.M2I.Run` for Appendix B's path test, so that this file is the mutation spec's
+draft as it stands; B3's three proof obligations as named lemmas, proved (review L-3); the
+review's `checkSplit_eq_M7`, proved (L-4).)
 
 * **B1** `BQ a b = ℚ(√a)(√b)`: Mathlib's computable `QuadraticAlgebra (QF a) b 0`, a field under
   `Fact (¬ IsSquare a)` and `Fact (¬ IsSquare (b : QF a))` (`QuadraticAlgebra.instField`).
@@ -420,26 +511,37 @@ def checkBQ (a b : ℚ) : Bool := ratNonSquareB a && ratNonSquareB b && ratNonSq
 
 /-! ## B3: rational coordinates -/
 
+/-- **B3.** The coordinates are additive (proved; review L-3). -/
+theorem BQ.coords4_add (x y : BQ a b) : BQ.coords4 (x + y) = BQ.coords4 x + BQ.coords4 y := by
+  funext i; fin_cases i <;> simp [BQ.coords4]
+
+/-- **B3.** The coordinates are `ℚ`-linear (proved; review L-3). -/
+theorem BQ.coords4_ratMul [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))] (q : ℚ)
+    (x : BQ a b) : BQ.coords4 ((q : BQ a b) * x) = q • BQ.coords4 x := by
+  have h1 : ((q : BQ a b)) = ⟨⟨q, 0⟩, 0⟩ := by ext <;> rfl
+  have h2 : (q : BQ a b) * x = ⟨⟨q * x.re.re, q * x.re.im⟩, ⟨q * x.im.re, q * x.im.im⟩⟩ := by
+    rw [h1]
+    ext <;> simp only [QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul] <;> ring_nf <;> simp
+  funext i
+  rw [h2]
+  fin_cases i <;> rfl
+
+/-- **B3.** The coordinates are injective (proved; review L-3). -/
+theorem BQ.coords4_eq_zero (x : BQ a b) (h : BQ.coords4 x = 0) : x = 0 := by
+  have h0 := congrFun h 0
+  have h1 := congrFun h 1
+  have h2 := congrFun h 2
+  have h3 := congrFun h 3
+  simp [BQ.coords4] at h0 h1 h2 h3
+  exact QuadraticAlgebra.ext (QuadraticAlgebra.ext h0 h1) (QuadraticAlgebra.ext h2 h3)
+
 /-- **B3.** Four coordinates (ADR 0018's Tc2 class). -/
 instance [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))] : ConstCoords (BQ a b) where
   dim := 4
   coords := BQ.coords4
-  coords_add x y := by funext i; fin_cases i <;> simp [BQ.coords4]
-  coords_ratMul q x := by
-    have h1 : ((q : BQ a b)) = ⟨⟨q, 0⟩, 0⟩ := by ext <;> rfl
-    have h2 : (q : BQ a b) * x = ⟨⟨q * x.re.re, q * x.re.im⟩, ⟨q * x.im.re, q * x.im.im⟩⟩ := by
-      rw [h1]
-      ext <;> simp only [QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul] <;> ring_nf <;> simp
-    funext i
-    rw [h2]
-    fin_cases i <;> rfl
-  coords_eq_zero x h := by
-    have h0 := congrFun h 0
-    have h1 := congrFun h 1
-    have h2 := congrFun h 2
-    have h3 := congrFun h 3
-    simp [BQ.coords4] at h0 h1 h2 h3
-    exact QuadraticAlgebra.ext (QuadraticAlgebra.ext h0 h1) (QuadraticAlgebra.ext h2 h3)
+  coords_add := BQ.coords4_add
+  coords_ratMul := BQ.coords4_ratMul
+  coords_eq_zero := BQ.coords4_eq_zero
 
 /-! ## B4: embeddings into fields with square roots of `a` and `b` -/
 
@@ -477,6 +579,26 @@ and squares: `sa² ≡ a`, `sb² ≡ b (mod p)`. -/
 def checkSplit (p : ℕ) (a b : ℚ) (sa sb : ℕ) : Bool :=
   p != 2 && decide p.Prime && pInt p a && pInt p b && modP p a != 0 && modP p b != 0 &&
     decide ((sa : ZMod p) ^ 2 = modP p a) && decide ((sb : ZMod p) ^ 2 = modP p b)
+
+/-! ## The review's equivalence proof for mutant M7 (L-4) -/
+
+/-- `p ∣ den q` makes `modP p q = 0` (`(0 : ZMod p)⁻¹ = 0`), for every `p`. *From the ADR 0021
+review (`~/scratch/review-adr21/lean/probe/M7.lean`), adopted verbatim.* -/
+theorem modP_of_pInt_false {p : ℕ} {q : ℚ} (h : pInt p q = false) : modP p q = 0 := by
+  simp only [pInt, bne_eq_false_iff_eq] at h
+  have h0 : ((q.den : ℕ) : ZMod p) = 0 := by
+    rw [ZMod.natCast_eq_zero_iff]; exact Nat.dvd_of_mod_eq_zero h
+  rw [modP, h0, ZMod.inv_zero, mul_zero]
+
+/-- The mutant M7 (`pInt p a && pInt p b` dropped) is `checkSplit` itself, for every `p`. *From
+the ADR 0021 review, adopted verbatim.* -/
+theorem checkSplit_eq_M7 (p : ℕ) (a b : ℚ) (sa sb : ℕ) :
+    checkSplit p a b sa sb =
+      (p != 2 && decide p.Prime && modP p a != 0 && modP p b != 0 &&
+        decide ((sa : ZMod p) ^ 2 = modP p a) && decide ((sb : ZMod p) ^ 2 = modP p b)) := by
+  unfold checkSplit
+  cases ha : pInt p a <;> cases hb : pInt p b <;>
+    simp [modP_of_pInt_false, ha, hb]
 
 /-! ## Statements for sign-off -/
 
@@ -527,6 +649,12 @@ theorem checkSplit_spec [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : 
       ι BQ.ωa = ta ∧ ι BQ.ωb = tb ∧ PadicInt.toZMod ta = sa ∧ PadicInt.toZMod tb = sb ∧
       ∀ z : BQ a b, pIntBQ p z = true →
         ‖ι z‖ ≤ 1 ∧ (‖ι z‖ < 1 ↔ redBQ p sa sb z = 0) := by
+  sorry
+
+/-- **Q6a (the check gives the prime; v2, review L-1).** `checkSplit` supplies the `Fact p.Prime`
+that Q6 and Q7 take as an instance, as Q1 supplies the field's. -/
+theorem checkSplit_prime {p : ℕ} {sa sb : ℕ} (h : checkSplit p a b sa sb = true) :
+    Fact p.Prime := by
   sorry
 
 /-- **Q7 (reduction is a ring hom on `p`-integral elements).** -/
