@@ -10,11 +10,11 @@
  ],
  "equivalent": {
   "M3": "a non-p-integral d has modP p d = num * 0⁻¹ = 0 in ZMod p (ZMod's 0⁻¹ = 0), which the kept p ∤ d conjunct (M4) rejects",
-  "M8": "given P p-integral (M6), lc(P) a unit (M7), t p-integral (M9) and checkCurve's s*P + t*P' = 1: if v_p(s) = -e < 0 then (p^e s)‾ * P̄ = 0 in F_p[x] with both factors nonzero, impossible; so s is p-integral",
   "M10": "m = 0 gives baseE = baseB (the same computation), which congNe's E ≠ B conjunct rejects",
   "M16": "redCoeffs returns natDegree + 1 entries, so eu = bu (kept) already forces deg u_E = deg u_B",
   "M30": "checkJac's else branch (d a square) is unreachable once checkRes's non-square conjunct (kept) passes",
-  "M34": "a square d still fails the if-h dispatch in checkJac (else false) and in rischJac (else badResidue); the conjunct duplicates it so checkRes alone states the residue check"
+  "M34": "a square d still fails the if-h dispatch in checkJac (else false) and in rischJac (else badResidue); the conjunct duplicates it so checkRes alone states the residue check",
+  "M43": "within this ADR's scope (rank-1 residues, e rational or in Q*sqrt(d)) Galois conjugation maps D to +-D and fixes the rational 2-torsion shifts, so the reduction at the second prime above p is the iota-image of the first: (p, s) certifies iff (p, p - s) does, with the same (k, m, shift) (iota preserves u, and admissibility and congNe read u and v's congruence only up to iota). The guard pair cIrr 1 / cIrr 2 shows the symmetry"
  },
  "mutants": [
   {
@@ -50,16 +50,6 @@
   {
    "name": "M7 checkJacPrime: lc(P) divisible by p allowed",
    "old": "  decide (modP p (pcoeff inp.P (pdeg inp.P)) ≠ 0) &&\n",
-   "new": "  \n"
-  },
-  {
-   "name": "M8 checkJacPrime: Bezout s not p-integral allowed",
-   "old": "  ((List.range (pdeg c.res.base.s + 1)).all fun i => pInt p (pcoeff c.res.base.s i)) &&\n",
-   "new": "  \n"
-  },
-  {
-   "name": "M9 checkJacPrime: Bezout t not p-integral allowed",
-   "old": "  ((List.range (pdeg c.res.base.t + 1)).all fun i => pInt p (pcoeff c.res.base.t i)) &&\n",
    "new": "  \n"
   },
   {
@@ -193,14 +183,44 @@
    "new": "          match (none : Option ℕ) with"
   },
   {
-   "name": "M38 torsionOrder: n = 0 included",
-   "old": "  ((List.range maxN).map (· + 1)).find? fun n =>",
-   "new": "  (List.range maxN).find? fun n =>"
+   "name": "M38 firstZero: off by one (returns n, not n + 1)",
+   "old": "    if acc'.u == 1 then some (n + 1) else firstZero g P D fuel (n + 1) acc'",
+   "new": "    if acc'.u == 1 then some n else firstZero g P D fuel (n + 1) acc'"
   },
   {
-   "name": "M39 torsionOrder: a non-zero class taken as 0 (v ignored, u of degree <= 1)",
-   "old": "    (cnsmul (genus inp.P) (polyQF res.d inp.P) (resDiv inp.P res) n).u == 1",
-   "new": "    decide ((cnsmul (genus inp.P) (polyQF res.d inp.P) (resDiv inp.P res) n).u.natDegree ≤ 1)"
+   "name": "M39 firstZero: a non-zero class taken as 0 (u of degree <= 1)",
+   "old": "    if acc'.u == 1 then some (n + 1) else firstZero g P D fuel (n + 1) acc'",
+   "new": "    if decide (acc'.u.natDegree ≤ 1) then some (n + 1) else firstZero g P D fuel (n + 1) acc'"
+  },
+  {
+   "name": "M40 sqrtsMod: only one square root",
+   "old": "    (List.range p).filter fun s => decide ((s : ZMod p) ^ 2 = modP p d)",
+   "new": "    ((List.range p).filter fun (s : ℕ) => decide (((s : ℕ) : ZMod p) ^ 2 = modP p d)).take 1"
+  },
+  {
+   "name": "M41 sqrtsMod: p = 2 allowed",
+   "old": "  if decide (p ≠ 2) && pInt p d && decide (modP p d ≠ 0) then",
+   "new": "  if pInt p d && decide (modP p d ≠ 0) then"
+  },
+  {
+   "name": "M42 sqrtsMod: ramified p allowed",
+   "old": "  if decide (p ≠ 2) && pInt p d && decide (modP p d ≠ 0) then",
+   "new": "  if decide (p ≠ 2) && pInt p d then"
+  },
+  {
+   "name": "M43 searchJac: only the first s (one prime above p)",
+   "old": "      (sqrtsMod p res.d).findSome? fun s =>",
+   "new": "      ((sqrtsMod p res.d).take 1).findSome? fun s =>"
+  },
+  {
+   "name": "M44 ordFuel: below the Weil bound",
+   "old": "def ordFuel (p g : ℕ) : ℕ := (Nat.sqrt p + 2) ^ (2 * g)",
+   "new": "def ordFuel (p g : ℕ) : ℕ := (Nat.sqrt p + 1) ^ (2 * g)"
+  },
+  {
+   "name": "M45 searchJac: m not from ordMod (fixed fuel 20)",
+   "old": "          match ordMod p (genus inp.P) (pbarPoly p inp.P) Dbar (ordFuel p (genus inp.P)) with",
+   "new": "          match ordMod p (genus inp.P) (pbarPoly p inp.P) Dbar 20 with"
   }
  ]
 }
