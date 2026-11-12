@@ -1,0 +1,33 @@
+{
+ "draft": "/home/claude/scratch/adr23/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr23/TestsCantor.lean"
+ ],
+ "helpers": [
+  "checkCurve_of_checkRes",
+  "checkCurve_of_checkJac"
+ ],
+ "equivalent": {},
+ "mutants": [
+  {
+   "name": "M26 reduce: stops at deg u <= g + 1 (not reduced)",
+   "old": "  | n + 1, D => if D.u.natDegree ≤ g then D else reduce g P n (reduceStep P D)",
+   "new": "  | n + 1, D => if D.u.natDegree ≤ g + 1 then D else reduce g P n (reduceStep P D)"
+  },
+  {
+   "name": "M27 compose: P term dropped",
+   "old": "  let v := ((s₁ * D₁.u * D₂.v + s₂ * D₂.u * D₁.v + s₃ * (D₁.v * D₂.v + P)) / d) % u",
+   "new": "  let v := ((s₁ * D₁.u * D₂.v + s₂ * D₂.u * D₁.v + s₃ * (D₁.v * D₂.v)) / d) % u"
+  },
+  {
+   "name": "M28 reduceStep: v' = v (not -v)",
+   "old": "  ⟨u', (-D.v) % u'⟩",
+   "new": "  ⟨u', D.v % u'⟩"
+  },
+  {
+   "name": "M32 czsmul: negative n ignored",
+   "old": "  if 0 ≤ n then cnsmul g P D n.toNat else cnsmul g P D.neg (-n).toNat",
+   "new": "  if 0 ≤ n then cnsmul g P D n.toNat else MP.zero"
+  }
+ ]
+}
