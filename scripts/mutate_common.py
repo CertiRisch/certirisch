@@ -163,7 +163,7 @@ def main(argv):
     if g or o:
         print("BASE is not clean: stop (exit 2)")
         return 2
-    bad, survivors = False, []
+    bad, survivors, survived, n_caught = False, [], [], 0
     for m in spec["mutants"]:
         key = m["name"].split()[0]
         if draft.count(m["old"]) != 1:
@@ -173,6 +173,7 @@ def main(argv):
         g, o = run(key, draft.replace(m["old"], m["new"]) + "\n" + tests)
         if g:
             verdict = "caught"
+            n_caught += 1
         elif key in equivalent:
             verdict = f"survives (equivalent: {equivalent[key]})"
         elif key in required:
@@ -181,11 +182,12 @@ def main(argv):
         else:
             verdict = "SURVIVES"
             survivors.append(key)
+        if not g:
+            survived.append(key)
         print(f"{m['name']}: {g} #guard failures, {o} other errors -> {verdict}")
-    n_eq = sum(1 for m in spec["mutants"] if m["name"].split()[0] in equivalent)
-    n_req = sum(1 for m in spec["mutants"] if m["name"].split()[0] in required)
-    caught = len(spec["mutants"]) - len(survivors) - n_eq - n_req
-    print(f"summary: {caught} caught, {n_eq} equivalent, {n_req} required by a statement, "
+    n_eq = sum(1 for k in survived if k in equivalent)
+    n_req = sum(1 for k in survived if k in required)
+    print(f"summary: {n_caught} caught, {n_eq} equivalent, {n_req} required by a statement, "
           f"{len(survivors)} unexplained survivors {survivors}")
     if bad:
         return 2

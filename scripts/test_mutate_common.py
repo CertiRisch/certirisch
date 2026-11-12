@@ -13,7 +13,8 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
 - (rule 7, 2026-11-12) a survivor listed under `required` with a declared statement and a
   hypothesis gives exit 0 and is printed as required; spec errors give exit 2 before any compile:
   an undeclared statement, a statement named only in a comment, an empty hypothesis, a key in both
-  `equivalent` and `required`.
+  `equivalent` and `required`;
+- the summary counts a caught mutant as caught even when it is also listed as equivalent.
 """
 
 import json
@@ -116,6 +117,12 @@ def main():
     chk("required: empty hypothesis", ("spec error" in out, rc), (True, 2))
     rc, out = run({**base, "required": req, "equivalent": {"B": "x"}, "mutants": mB}, files)
     chk("required and equivalent both", ("spec error" in out, rc), (True, 2))
+    # the summary counts what was caught, not what was listed
+    rc, out = run({**base, "equivalent": {"A": "listed but caught"},
+                   "mutants": [{"name": "A parity flipped", "old": "n % 2 == 0",
+                                "new": "n % 2 == 1"}]}, files)
+    chk("caught-but-listed counts as caught", ("summary: 1 caught, 0 equivalent" in out, rc),
+        (True, 0))
     print(f"{bad} failures")
     return 1 if bad else 0
 
