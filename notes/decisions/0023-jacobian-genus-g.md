@@ -1,6 +1,8 @@
 # ADR 0023: stage 2b-4, infinite order in genus `g ≥ 2` by residue discs (`notElementaryJac`)
 
-**Status:** **draft v1, not signed off** (2026-11-12). Stopped for the lead's review brief.
+**Status:** **draft v1, not signed off** (2026-11-12). The lead answered the four open questions
+(2026-11-12; recorded under "Open questions for the lead", with no change to any definition,
+statement or test). The independent review is starting.
 - **Branch:** `adr23-jacobian` (this file and the mutation spec only; no code under `Risch/`).
 - **Lean draft:** Appendix A (`~/scratch/adr23/Draft.lean`, verbatim). It compiles against
   `origin/main` `9e51e78` with 0 errors and 18 `sorry`, one for each of the statements V1–V18.
@@ -430,7 +432,7 @@ run integration). Then J5a with J5 (Trager), then J5b–J5j, then J5i.
 - **T3 (rule 14), T4 (no edits outside `Risch/Jac/`), T5 (time and memory per test file):** as in
   ADR 0020.
 
-## Open questions for the lead
+## Open questions for the lead (answered by the lead, 2026-11-12)
 
 1. **Totality.** Decision 3 makes no totality claim. Is the characterized `noCertificate b`, with
    V13 and V14, the wanted form? Or should `searchJac`'s bounds be fixed constants rather than
@@ -451,9 +453,22 @@ run integration). Then J5a with J5 (Trager), then J5b–J5j, then J5i.
      dividing the discriminant.
    - `lc(P)` a unit (M7) is needed: the KEEP guard's `P̄` has even degree.
 
+**The lead's answers (2026-11-12):**
+1. **Caller-supplied bounds**, as drafted (V13, V14 unchanged). **J5i records a fixed default
+   `SearchBounds` in the runner**, for reproducibility. *Our proposal*, to be fixed at J5i from the
+   t8 data: `maxP = 31`, `maxK = 12`, `maxN = 60`.
+2. **Keep the torsion refusal citing `n`** (V17, V18 unchanged). Calling ADR 0013/0015's checkers
+   with the computed `n` is recorded under "Follow-ups".
+3. **Yes: J1–J4 (the kernel theorem, standalone) is the first milestone**, merged through
+   `gate_merge.sh` before any run integration (as under "Stages").
+4. **Keep M6 and M9 as defensive checks, pending the review's verdict.** `checkJacPrime` is
+   unchanged, and the mutation table keeps them as reported survivors.
+
 ## Follow-ups (recorded, not in this ADR)
 
 - Even degree (two points at `∞`); superelliptic `yⁿ = T`; residue rank `≥ 2`.
+- **For torsion `D`, call ADR 0013/0015's checkers with the computed `n`**, instead of only
+  citing it (lead, 2026-11-12, answer 2).
 - **N(D) with shifts** (the open question): a proof for geometrically simple `J`, `d = g`, would
   need facts not in Mathlib (`NOTE-totality.md`).
 - **Lemma-map rows at J5i:**
