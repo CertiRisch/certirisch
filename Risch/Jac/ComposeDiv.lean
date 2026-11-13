@@ -495,18 +495,19 @@ lemma hspec_wei (hc : checkCurve inp c = true) (R : HypRealization inp C L) {q :
   rw [add_assoc]; exact add_le_add hd this
 
 
-/-- **V3 (the composition step's divisor identity).** `div(D₁) + div(D₂) − div(compose D₁ D₂)` is
-principal. -/
-theorem compose_div {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+/-- **V3, with its function:** `div(D₁) + div(D₂) − div(compose D₁ D₂) = div(d(x))`, `d` the
+`gcd`-part `composeD D₁ D₂` (over `ℚ(√d)`, mapped by `σ`). -/
+theorem compose_div_fn {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
     (hodd : Odd (pdeg inp.P)) (R : HypRealization inp C L) {d : ℚ} [Fact (¬ IsSquare d)]
     (σ : QF d →+* C) (D₁ D₂ : MP (QF d)) (h₁ : D₁.Valid (polyQF d inp.P))
     (h₂ : D₂.Valid (polyQF d inp.P)) :
-    ∃ h : L, HasDivG hc R h
+    HasDivG hc R (xr R ((tp (composeD D₁ D₂)).map σ))
       (mpDiv σ D₁ + mpDiv σ D₂ - mpDiv σ (compose (polyQF d inp.P) D₁ D₂)) := by
   set PQ := polyQF d inp.P with hPQ
   obtain ⟨hv3, -⟩ := compose_valid h₁ h₂
-  obtain ⟨d0, e1, e2, g, w, r, X1, X2, s1, s2, s3, cc, hcc, hd0, H1, H2, H3, H4, H5, H6, H7, H8,
+  obtain ⟨e1, e2, g, w, r, X1, X2, s1, s2, s3, cc, hcc, hd0, H1, H2, H3, H4, H5, H6, H7, H8,
     H9⟩ := (compose_data h₁ h₂).ex
+  set d0 := tp (composeD D₁ D₂)
   rw [valid_iff] at h₁ h₂ hv3
   obtain ⟨a1, HA1⟩ := h₁.2.2
   obtain ⟨a2, HA2⟩ := h₂.2.2
@@ -542,7 +543,7 @@ theorem compose_div {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true
   have hu0C : ∀ {D : MP (QF d)}, (tp D.u).Monic → (tp D.u).map σ ≠ 0 :=
     fun hm => (Polynomial.map_ne_zero_iff hinj).2 hm.ne_zero
   have hoddk : Odd (Pk (C := C) inp).natDegree := by rw [Pk_natDegree_eq]; exact hodd
-  refine ⟨φ d0, hdL, fun q hq => ?_⟩
+  refine ⟨hdL, fun q hq => ?_⟩
   rcases used_kinds hc hodd hq with ⟨α, G, hk⟩ | ⟨α, G, hk⟩ | ⟨G, hk⟩
   rotate_left 2
   · -- `∞`: degree arithmetic
@@ -599,6 +600,16 @@ theorem compose_div {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true
       (hspec_wei hc R hk (hu0C h₂.1) L1 (nX _)
         (mu_wei hc R hoddk hk (hu0C h₁.1) (hdvC h₁.1 h₁.2.2))
         (mu_wei hc R hoddk hk (hu0C h₂.1) (hdvC h₂.1 h₂.2.2)))
+
+/-- **V3 (the composition step's divisor identity).** `div(D₁) + div(D₂) − div(compose D₁ D₂)` is
+principal. -/
+theorem compose_div {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (hodd : Odd (pdeg inp.P)) (R : HypRealization inp C L) {d : ℚ} [Fact (¬ IsSquare d)]
+    (σ : QF d →+* C) (D₁ D₂ : MP (QF d)) (h₁ : D₁.Valid (polyQF d inp.P))
+    (h₂ : D₂.Valid (polyQF d inp.P)) :
+    ∃ h : L, HasDivG hc R h
+      (mpDiv σ D₁ + mpDiv σ D₂ - mpDiv σ (compose (polyQF d inp.P) D₁ D₂)) :=
+  ⟨_, compose_div_fn hc hodd R σ D₁ D₂ h₁ h₂⟩
 
 end V3
 

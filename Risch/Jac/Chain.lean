@@ -89,7 +89,7 @@ lemma neg_valid {P : Poly K} {D : MP K} (h : D.Valid P) : D.neg.Valid P := by
 lemma compose_neg_u {P : Poly K} {D : MP K} (h : D.Valid P) : tp (compose P D D.neg).u = 1 := by
   obtain ⟨hv, -⟩ := compose_valid h (neg_valid h)
   rw [valid_iff] at hv
-  obtain ⟨⟨d0, e1, e2, g, w, r, X1, X2, s1, s2, s3, cc, hcc, hd0, H1, H2, H3, -, -, -, -, H8, -⟩⟩ :=
+  obtain ⟨⟨e1, e2, g, w, r, X1, X2, s1, s2, s3, cc, hcc, hd0, H1, H2, H3, -, -, -, -, H8, -⟩⟩ :=
     compose_data h (neg_valid h)
   simp only [MP.neg, CPolynomial.toPoly_neg, add_neg_cancel, mul_zero, add_zero] at H1 H2 H8
   have hu0 : tp D.u ≠ 0 := by rw [valid_iff] at h; exact h.1.ne_zero

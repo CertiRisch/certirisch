@@ -354,6 +354,8 @@ import Risch.Jac.ReduceDiv
 import Risch.Jac.ComposeDiv
 import Risch.Jac.Chain
 import Risch.Jac.Trager
+import Risch.Jac.Rep
+import Risch.Jac.Descent
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas

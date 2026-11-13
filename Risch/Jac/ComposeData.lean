@@ -16,9 +16,9 @@ open CompPoly
 
 local notation "tp" => CompPoly.CPolynomial.toPoly
 
-/-- The data of a composition. -/
-structure ComposeData {K : Type} [Field K] (P u₁ v₁ u₂ v₂ u₃ v₃ : K[X]) : Prop where
-  ex : ∃ (d e₁ e₂ g w r X₁ X₂ s₁ s₂ s₃ : K[X]) (c : K), c ≠ 0 ∧ d ≠ 0 ∧
+/-- The data of a composition, with its `gcd`-part `d`. -/
+structure ComposeData {K : Type} [Field K] (P u₁ v₁ u₂ v₂ u₃ v₃ d : K[X]) : Prop where
+  ex : ∃ (e₁ e₂ g w r X₁ X₂ s₁ s₂ s₃ : K[X]) (c : K), c ≠ 0 ∧ d ≠ 0 ∧
     u₁ = d * e₁ ∧ u₂ = d * e₂ ∧ e₁ * e₂ = Polynomial.C c * u₃ ∧ v₁ + v₂ = d * g ∧
     v₃ = w - u₃ * r ∧ d * (w - v₁) = u₁ * X₁ ∧ d * (w - v₂) = u₂ * X₂ ∧
     d = s₁ * u₁ + s₂ * u₂ + s₃ * (v₁ + v₂) ∧
@@ -26,10 +26,14 @@ structure ComposeData {K : Type} [Field K] (P u₁ v₁ u₂ v₂ u₃ v₃ : K[
 
 variable {K : Type} [Field K] [DecidableEq K]
 
+/-- The `gcd`-part `d` of `compose` (as computed there). -/
+def composeD (D₁ D₂ : MP K) : Poly K :=
+  (CPolynomial.xgcd (CPolynomial.xgcd D₁.u D₂.u).1 (D₁.v + D₂.v)).1
+
 /-- **The relations of `compose`.** -/
 lemma compose_data {P : Poly K} {D₁ D₂ : MP K} (h₁ : D₁.Valid P) (h₂ : D₂.Valid P) :
     ComposeData (tp P) (tp D₁.u) (tp D₁.v) (tp D₂.u) (tp D₂.v) (tp (compose P D₁ D₂).u)
-      (tp (compose P D₁ D₂).v) := by
+      (tp (compose P D₁ D₂).v) (tp (composeD D₁ D₂)) := by
   rw [valid_iff] at h₁ h₂
   obtain ⟨hm₁, -, hd₁⟩ := h₁
   obtain ⟨hm₂, -, hd₂⟩ := h₂
@@ -91,7 +95,9 @@ lemma compose_data {P : Poly K} {D₁ D₂ : MP K} (h₁ : D₁.Valid P) (h₂ :
     have : tp (a₂ * a₁ * D₁.u * D₂.v + a₂ * b₁ * D₂.u * D₁.v + b₂ * (D₁.v * D₂.v + P)) = N := by
       simp only [hN, s₁, s₂, s₃, CPolynomial.toPoly_add, CPolynomial.toPoly_mul]
     rw [this, hw, mul_div_cancel_left₀ _ hd0]
-  refine ⟨tp g₂, e₁, e₂, g, w, w / (Polynomial.C (e₁ * e₂).leadingCoeff⁻¹ * (e₁ * e₂)),
+  have hcd : composeD D₁ D₂ = g₂ := by simp only [composeD, hR1, hR2]
+  rw [hcd]
+  refine ⟨e₁, e₂, g, w, w / (Polynomial.C (e₁ * e₂).leadingCoeff⁻¹ * (e₁ * e₂)),
     s₁ * (tp D₂.v - tp D₁.v) + s₃ * a₁', s₂ * (tp D₁.v - tp D₂.v) + s₃ * a₂', s₁, s₂, s₃,
     (e₁ * e₂).leadingCoeff, hlc, hd0, he₁, he₂, ?_, hg, ?_, ?_, ?_, hd, ?_⟩
   · rw [hU, ← mul_assoc, ← Polynomial.C_mul, mul_inv_cancel₀ hlc, Polynomial.C_1, one_mul]

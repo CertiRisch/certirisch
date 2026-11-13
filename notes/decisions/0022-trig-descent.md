@@ -404,7 +404,8 @@ with main's `scripts/mutate_common.py` (which includes `dd50074`):
   | `Test/Adr22Statements.lean` | 2.08 s | 3.62 GB |
 
   All are under 120 s and under the 6,144 MB cap.
-- **Lemma map:** RISCH-156 (S1) and RISCH-157 (S2). The full `check_lemma_map.py` passes.
+- **Lemma map:** RISCH-157 (S1) and RISCH-158 (S2), renumbered at merge time because main took
+  RISCH-156 (ADR 0023 J5b). The full `check_lemma_map.py` passes.
 - **No stop trigger fired.**
 
 ## Appendix A: the Lean draft v5 (`~/scratch/adr22/Draft.lean`, verbatim)
