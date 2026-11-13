@@ -348,6 +348,8 @@ import Risch.Tor.Trager
 import Risch.Tor.Run
 import Risch.Tor.Defs
 import Risch.Jac.Kernel
+import Risch.Trig.Defs
+import Risch.Trig.Run
 
 /-!
 # Risch: a verified integration procedure
