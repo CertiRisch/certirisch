@@ -1,0 +1,102 @@
+"""Negative control for Test/Adr23Statements.lean (run: python3 scripts/test_adr23_statements.py).
+
+`Test/Adr23Statements.lean` restates ADR 0023's signed-off statements proved so far verbatim
+(it grows with each stage), each proved by the repository lemma of the same name, with
+`type_of%` `rfl` and `#same_binders` comparisons.
+This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
+**fail** to compile, and the unmodified copy (and a whitespace-only change) must pass. On the
+pattern of `scripts/test_adr23_statements.py` (lead, 2026-11-11: "update the statement check");
+the perturbation list grows with the statements.
+
+The perturbations include weaker statements (a conclusion conjunct dropped), stronger ones (a
+hypothesis dropped), and a changed binder kind (caught by `#same_binders` only). Docstrings are
+not compared. Copies are compiled from the repo root in a fresh per-run directory
+~/scratch/test_adr23_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept for
+inspection when it fails.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "Test" / "Adr23Statements.lean"
+SCRATCH = Path(os.path.expanduser("~/scratch"))
+
+# (name, old, new, why it must fail)
+PERTURB = [
+    ("V7 without p ≠ 2",
+     "theorem kernel_padic {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) {g d M",
+     "theorem kernel_padic {p : ℕ} [Fact p.Prime] {g d M",
+     "a stronger, false statement (p = 2: the kernel test's n2 control)"),
+    ("V7 without τ ≠ 0",
+     " (hτ0 : τ ≠ 0)",
+     "",
+     "a stronger, false statement (E = B: V21's witness)"),
+    ("V7 without d ≤ g",
+     " (hdg : d ≤ g)",
+     "",
+     "a stronger statement than signed off"),
+    ("V7 without Ȳᵢ(0) ≠ 0",
+     "    (hYu : ∀ i, PadicInt.toZMod (PowerSeries.constantCoeff (Y i)) ≠ 0)\n",
+     "",
+     "a stronger statement (Weierstrass centres)"),
+    ("V7 with hM implicit",
+     " (hM : 1 ≤ M)",
+     " {hM : 1 ≤ M}",
+     "a binder kind (only #same_binders catches it)"),
+    ("V21 without τ = 0",
+     " ∧ τ = 0 ∧",
+     " ∧",
+     "a weaker statement than signed off"),
+]
+# must still pass
+HONEST = [('unchanged', None, None), ('whitespace only', 'theorem kernel_padic {p', 'theorem  kernel_padic {p')]
+
+
+def compile_copy(work, name, text):
+    d = work / name.replace(" ", "_").replace("/", "_").replace("·", "")
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / "Adr23Statements.lean"
+    f.write_text(text, encoding="utf-8")
+    r = subprocess.run(["lake", "env", "lean", str(f)], cwd=ROOT, capture_output=True, text=True,
+                       timeout=900)
+    return r.returncode, r.stdout + r.stderr
+
+
+def main():
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="test_adr23_statements-", dir=SCRATCH))
+    src = SRC.read_text(encoding="utf-8")
+    fails = []
+    for name, old, new in HONEST:
+        text = src if old is None else src.replace(old, new)
+        if old is not None and src.count(old) != 1:
+            fails.append(f"{name}: pattern occurs {src.count(old)} times")
+            continue
+        rc, out = compile_copy(work, name, text)
+        if rc != 0 or "error" in out:
+            fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
+    for name, old, new, why in PERTURB:
+        if src.count(old) != 1:
+            fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")
+            continue
+        rc, out = compile_copy(work, name, src.replace(old, new))
+        if rc == 0 and "error" not in out:
+            fails.append(f"{name}: perturbed copy compiled ({why})")
+    if fails:
+        print("Adr23Statements negative control FAILED:")
+        print("\n".join("  " + f for f in fails))
+        print(f"copies kept in {work}")
+        return 1
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"Adr23Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
+          f"negative controls)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
