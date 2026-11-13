@@ -1,22 +1,26 @@
 # ADR 0022: trig descent (one radical over `sin`/`cos`/`tan` of `q·x`)
 
-**Status:** **draft v2, for the independent review (after Friday night; lead); not signed off.**
-Branch `adr22-trig-descent`. v1 → v2 follows the lead's answers (2026-11-11; "Lead's answers" below):
-`integral` means the certificate identity in `L` (T7, S5, S5′; R1 updated); non-vacuity is
-deferred explicitly; the inverse rule is accepted.
-Draft `~/scratch/adr22/Draft.lean` (Appendix A), tests `~/scratch/adr22/Tests.lean`
-(Appendix B), mutants `~/scratch/adr22/mutants.json` (Appendix C).
+**Status:** **draft v3, for a targeted re-review by the same reviewer; not signed off.** Branch
+`adr22-trig-descent`.
+- **History:**
+  - v1 was the lead's review brief.
+  - v2 followed the lead's answers (2026-11-11).
+  - v3 follows the independent review of v2 (`notes/reviews/2026-11-12-adr22.md`, of
+    `e453931`), as the lead resolved it (2026-11-12; "Review of draft v2" below).
+- **Files:** draft `~/scratch/adr22/Draft.lean` (Appendix A); tests `~/scratch/adr22/Tests.lean`
+  (Appendix B, with the reviewer's guards); statement-level controls `~/scratch/adr22/Ctrl.lean`
+  (Appendix C); mutants `notes/decisions/0022-mutants.json` (Appendix D).
 - Follows the mixed-case spike (`~/scratch/spike-mixed/REPORT.md`, 2026-11-11). Its first target,
-  T1, was approved in principle by the lead the same day.
+  T1, was approved in principle by the lead.
 - The number: 0021 is taken on `origin/adr21-biquadratic`, and 0022 is free on `main` and every
   open branch (`git ls-tree`, `git grep "ADR 0022"`, 2026-11-11).
 - Cites:
-  - ADR 0008: `Expr`, `ExpLog`, definedness;
-  - ADR 0009: the scaling lemma G2, `hasElementaryIntegral_scale_iff`;
+  - ADR 0008: `Expr`, `ExpLog`, definedness, `ExprResult.Holds`;
+  - ADR 0009: `Scaled` (D7) and the scaling lemma G2;
   - ADR 0010: the substitution route this extends;
   - ADR 0012 M1: `LvlK`, `QF`, `substK`;
-  - ADR 0014/0017: `routeExpr2`, its meaning, and decision 7's `L`-level claim;
-  - ADR 0018: trig as exp over ℚ(i), `ExprK`.
+  - ADR 0014/0017: `routeExpr2`, `Routed2.Holds`, N5/N5′, decision 7's `L`-level claim;
+  - ADR 0018: trig as exp over ℚ(i), `ExprK`, K14.
 
 ## Summary
 
@@ -25,241 +29,293 @@ Draft `~/scratch/adr22/Draft.lean` (Appendix A), tests `~/scratch/adr22/Tests.le
   - every exponential is `exp(i·r·x)`, `r ∈ ℚ`;
   - there is at most one radicand `A`, with radical nodes `exp(c·log A)`, `c ∈ ℚ \ ℤ`;
   - **`x` appears nowhere else** (`x`-free after substitution);
-  - inverses are of one-term normal forms only.
+  - inverses are of one-`γ` normal forms only (lead: accepted).
 - **The descent.**
   - Choose `q`, an exponent dividing all the others, and put `u = e^{iqx}`.
-  - Normalize `e = Σ c_j(u)·A^{γ_j}`, with `c_j ∈ ℚ(i)(u)` and `γ_j` integer combinations of
-    the radical exponents.
-  - Change generator: `t = −i(u − 1)/(u + 1) = tan(qx/2)`, `u = (1 + it)/(1 − it)`
-    (a Möbius map over ℚ(i)), and `t′ = (q/2)(1 + t²)`.
-  - Fold in `1/t′` and check that the radicand and every coefficient are real, i.e. in ℚ(t).
-  - The result is an ordinary ℚ expression `e_t = Σ c_j^t(t)·exp(γ_j·log a_t)` with
-    `e = t′·e_t(t)`. It is routed by `routeExpr2` (ADR 0017) to G0, Hyp, HypB, HypK or Sq.
+  - Normalize `e = Σ c_j(u)·A^{γ_j}`.
+  - Change generator: `t = −i(u − 1)/(u + 1) = tan(qx/2)`, a Möbius map over ℚ(i), with
+    `t′ = (q/2)(1 + t²)`.
+  - Fold in `1/t′` and check realness.
+  - The result is an ordinary ℚ expression `e_t` with `e = t′·e_t(t)`, routed by `routeExpr2`
+    (ADR 0017).
+- **The meaning (v3, review H-1):**
+  - **`integral`:** `routeExpr2`'s answer on `e_t` read with **its own meaning** (`Routed2.Holds`)
+    in the scaled structure `Scaled L w`, `w = (t′)⁻¹`. That is the entry point's
+    certificate-reading meaning, or, for the base route, ADR 0008's meaning of `e_t`'s own answer.
+  - **`notElementary`:** the `L`-level claim (decision 7).
+  - **Corollary (S5′):** `HasElementaryIntegralAnyConstants L`.
 - **What is new:**
-  - the front end `toTrig`, computed from `e` (rule 9c);
-  - the transfer lemma S2, `e = t′·e_t(t)` in every structure where `e` is defined;
-  - the transfer of `routeExpr2`'s answers back to `e` (S4, S5).
+  - the front end `toTrig` (computed from `e`, rule 9c);
+  - the transfer S2;
+  - the reading of `routeExpr2`'s answers back on `e` (S4, S5);
+  - `ExpLog.scale` (T8).
   - No Bronstein 1990 and no new structure theorem.
-- **Reach** (spike, untrusted): about **108** Rubi trig entries are in the class, of which today's
-  Python producers reach **86** (78 `integral`, 8 `notElementary`). The 8 match Rubi's 8
-  special-function entries.
-- **Estimate:** 4 stages, caps 2 + 4 + 3 + 3 = 12 days; 1,500–3,000 Lean lines plus 300–600
+- **Reach:**
+  - The spike's untrusted count is about **108** entries in the class, of which the Python
+    producers reach **86** (78 `integral`, 8 `notElementary` = Rubi's 8 Elliptic entries).
+  - The reviewer ran the Lean `toTrig`: it accepts **104 of 107**, and the numeric S2 check gives
+    0 disagreements.
+- **Estimate:** 4 stages, caps 2 + 4 + 5 + 3 = 14 days; 1,800–3,400 Lean lines plus 300–600
   Python.
 
 ## Context
 
 - **ADR 0010** handles one radical over one first step `θ₀ = e^{qx}` (`q ∈ ℚ`) or `log x`, with
-  `x` allowed in the integrand (`x` is stored as a v1 step). Here `q` is imaginary, and the
-  integrand is `x`-free, so `x` need not be stored. The problem becomes purely algebraic in `t`,
-  which is exactly what ADR 0014/0017's router already hands to the algebraic entry points.
+  `x` allowed in the integrand (stored as a v1 step). Here `q` is imaginary and the integrand is
+  `x`-free, so `x` need not be stored. The problem becomes purely algebraic in `t`, which is
+  exactly what ADR 0014/0017's router hands to the algebraic entry points.
 - **ADR 0018** gives trig `integral` answers by certificate over K-towers. It has no radicals and
   no `notElementary`.
-- **Why the Möbius map:** the radicand and coefficients in `u` have ℚ(i) coefficients (`sin` is
-  `(u − u⁻¹)/(2i)`). In `t` they are over ℚ whenever the integrand is real. The spike found all
-  108 in-class radicands over ℚ, so the ℚ entry points apply unchanged.
+- **Why the Möbius map:** in `u` the radicand and coefficients have ℚ(i) coefficients. In `t` they
+  are over ℚ whenever the integrand is real, so the ℚ entry points apply unchanged.
 
 ## Definitions for sign-off (Lean text: Appendix A)
 
 | | name | what |
 |---|---|---|
 | T1 | `linK`, `trigNode?`, `radNodeK?` | linear forms `a·x + b`; trig nodes `exp(i·r·x)`; radical nodes `exp(c·log A)` with `c ∈ ℚ \ ℤ` |
-| T2 | `trigRs`, `chooseQ` | the trig exponents; `q` = one that divides every exponent (all such candidates have the same `|q|`) |
-| T3 | `Term`, `addTerm`, `addSum`, `mulSum`, `nf`, `radicandK` | the normal form `Σ c(u)·A^γ`; refuses `x` outside trig nodes, other `exp`/`log`, a second radicand, the inverse of a multi-term sum, an exponent that is not a multiple of `q` |
-| T4 | `mobU`, `toT`, `invTp`, `realPoly`, `realQ` | `u = (1 + it)/(1 − it)`; `c ↦ c(u(t))` (ADR 0012's `substK`); `1/t′`; realness on the reduced form (monic coprime denominator: canonical) |
+| T2 | `trigRs`, `chooseQ` | the trig exponents; `q` = the first least-`|r|` exponent dividing every exponent |
+| T3 | `Term`, `addTerm`, `addSum`, `mulSum`, `nf`, `radicandK` | the normal form `Σ c(u)·A^γ`; refuses `x` outside trig nodes, other `exp`/`log`, a second radicand, the inverse of a multi-`γ` sum, a non-multiple of `q` |
+| T4 | `mobU`, `toT`, `invTp`, `realPoly`, `realQ` | `u = (1 + it)/(1 − it)`; `c ↦ c(u(t))` (`substK`); `1/t′`; realness on the reduced form |
 | T5 | `polyExpr`, `lvlExpr`, `TrigProblem`, `etOf`, `toTrig` | the problem `(q, a_t, terms, e_t)`, all computed from `e` |
 | T6 | `TrigRouted`, `routeTrig`, `verdict` | the run: no route, or `routeExpr2` on `e_t` |
-| T7 | `tOf`, `LiouvilleId`, `TrigRouted.Holds` | `t = −i(u − 1)/(u + 1)`; the meaning, `L`-level as ADR 0017's decision 7: `true` ⇒ the **certificate identity** `e = Σ cᵢ·uᵢ′/uᵢ + v′` (constants `cᵢ`) holds **in `L`** (as Amendment F3; the shape of `hasElementaryIntegral_of_liouville`); `false` ⇒ no elementary integral over `L`, any constants |
+| T7 | `tOf`, `uOf`, `wOf`, `TrigRouted.Holds` | `t`, `u = S.E(σ(iq)X)`, `w = (t′)⁻¹`; the meaning (above). **v3:** the `integral` case is `Routed2.Holds C (S.scale w) t r₂` of the routed answer `r₂` (review H-1) |
+| T8 | `ExpLog.scale` | `S` read in `Scaled L w` (the same `A`, `P`, `E`, `Lg` through `of`/`val`). The axioms are invariant under scaling, and `deriv_E` is proved in the draft. **New in v3** |
 
 ## Statements for sign-off (Appendix A)
 
 | | name | statement |
 |---|---|---|
 | S1 | `routeTrig_eq` | provenance: the verdict is `routeExpr2`'s on the computed `e_t` |
-| S2 | `toTrig_sound` | **the transfer.** In any structure where `e` is defined (`X′ = 1`, constants exactly `C`, `σ` into the constants): `i·q·X ∈ S.A`, and with `u = S.E(σ(iq)X)`, `t = tOf σ u`, we have `u ≠ 0`, `u + 1 ≠ 0`, `t′ = (q/2)(1 + t²) ≠ 0`, `e_t` defined at `t`, and `e = t′·e_t(t)` |
-| S3 | `routeTrig_sound` | every answer holds, under ADR 0008's hypotheses for `e` (`L` generated by `x` and `e`'s subterm values) |
-| S4 | `routeTrig_notElementary` | `routeExpr2`'s `notElementary` on `e_t` ⇒ `e` has no elementary integral over `L` |
-| S5 | `routeTrig_integral` | `routeExpr2`'s `integral` on `e_t` ⇒ the certificate identity for `e` holds in `L` (`LiouvilleId`) |
-| S5′ | `routeTrig_hasElementaryIntegral` | the corollary: `HasElementaryIntegral L` (same constants), by `hasElementaryIntegral_of_liouville` |
-| S6 | `routeTrig_no_flip` | two runs never answer `true` and `false` on one `e` when a model exists |
+| S2 | `toTrig_sound` | **the transfer**, in any `ExpLog` structure (`X′ = 1`, `σ` constant; **no hypothesis on the constants**, review N-1): `i·q·X ∈ S.A`; with `u = uOf`, `t = tOf σ u`: `u ≠ 0`, `u + 1 ≠ 0`, `t′ = (q/2)(1 + t²) ≠ 0`, `e_t` defined at `t`, `e = t′·e_t(t)` |
+| S3 | `routeTrig_sound` | every answer holds (T7), under ADR 0008's hypotheses for `e` |
+| S4 | `routeTrig_notElementary` | `notElementary` on `e_t` ⇒ no elementary integral of `e` over `L` |
+| S5 | `routeTrig_integral` | **v3:** `integral` on `e_t` ⇒ `Routed2.Holds C (S.scale w) t (routeExpr2 pr pr2 e_t)`: the routed answer's own meaning in `Scaled L w` |
+| S5′ | `routeTrig_hasElementaryIntegral` | the corollary: `HasElementaryIntegralAnyConstants L (e)` (as N5′, then G2) |
+| S6 | `routeTrig_no_flip` | no `true`/`false` pair on one `e` when a model exists |
 
 **Proof plan.**
-- **S2.** The front end's evaluation: `nf`'s sum evaluates to `e`, and each trig node is
-  `u^{r/q}`, by `E_add` on the subgroup `S.A`. The radical nodes give `A^γ` (`E_add` again, since
-  `γ·Lg A` is an integer combination of the nodes' arguments). The Möbius identity
-  `u = (1 + it)/(1 − it)` holds with `t = tOf σ u`, and `u + 1 ≠ 0` because `u′ = iq·u ≠ 0` while
-  `(−1)′ = 0`. `t′` is computed from `u′`. `e_t` is defined: its radical arguments are integer
-  combinations of `e`'s, and its denominators are nonzero at `t` because `t` is transcendental
-  over `C` (`t′ ≠ 0`, `C` algebraically closed). Realness: `realQ c = some g` gives
-  `ofQ g = c` (T4).
-- **S4.**
-  - The `x`-free part `F = C(u, A-values)` of `L` is `D`-stable.
-  - Under the scaled derivation `D/t′`, `F` is a model of `e_t` with `t′ = 1`: ADR 0017's
-    `routeExpr2_sound` hypotheses, with `hgen` from `F`'s definition.
-  - `notElementary` over `F` (scaled) gives none over `F` under `D`, by G2.
-  - `L = F(x)` with `x′ = 1 ∈ F` is an elementary extension of `F`, so an elementary integral
-    over `L` would be one over `F` (transitivity of `ElementaryTower`).
-- **S5.** Each route's soundness proof already builds a Liouville identity before concluding
-  `HasElementaryIntegral`: `hlf` in `Route/Sound.lean:176`, `Run2Sound.lean:158/168`,
-  `BridgeG0K.lean:375`, `BridgeSq.lean:246`. In the scaled `x`-free part `F` (derivation
-  `D̃ = D/t′`) it reads `e_t = Σ cᵢ·D̃uᵢ/uᵢ + D̃v`.
-  - Multiplying by `t′` gives `e = Σ cᵢ·Duᵢ/uᵢ + Dv` in `F` under `D`. `D̃`- and `D`-constants
-    coincide, since `t′ ≠ 0`.
-  - The inclusion `F ⊆ L` commutes with `D`, so the identity holds in `L` (R1).
-  - S5′ is `hasElementaryIntegral_of_liouville` in `L`.
-- **S6** follows from S3 in a model, as ADR 0017's N8 (`verdict2_false_holds`).
+- **S2.**
+  - **Evaluation:** `nf`'s sum evaluates to `e`. Each trig node is `u^{r/q}` by `E_add` on
+    `S.A`, and `σ(iq)X ∈ S.A` because `chooseQ` returns some node's own `r`. The radical nodes
+    give `A^γ`, with `γ·Lg A` an integer combination of the nodes' arguments.
+  - **The Möbius map:** `u = (1 + it)/(1 − it)` for `t = tOf σ u`. `u + 1 ≠ 0` because
+    `u′ = σ(iq)·u ≠ 0` while `(−1)′ = 0`, and `t′ = 2qu/(u + 1)² = (q/2)(1 + t²)`.
+  - **Definedness of `e_t`:** its `log` argument has `A`'s value. Its denominators are nonzero at
+    `t` because **`t′ ≠ 0` makes `t` transcendental over ℚ** (the minimal-polynomial argument,
+    review N-1; no closedness).
+  - **Realness:** `realQ c = some g → ofQ g = c`.
+- **S4** (review L-3, the three gaps named):
+  - **(a) The `x`-free field** is `F = C(t, values of e_t's subterms)`. It contains `Lg A`, and is
+    `D`-stable since `(Lg A)′ = A′/A`.
+  - **(b) A restricted `ExpLog` on `F`:** `A_F = {a ∈ S.A ∩ F : S.E a ∈ F}`,
+    `P_F = {p ∈ S.P ∩ F : S.Lg p ∈ F}`. It is a local `letI`, like ADR 0017's
+    `restrictDifferential`, not a global instance. With the scaled derivation, `F` is a model of
+    `e_t` (`routeExpr2_sound`'s hypotheses).
+  - **(c) `L` over `F`:** `L` is elementary over `F` through `iq·X` (a logarithm,
+    `(iqX)′ = u′/u`, `X ∈ F(iqX)`) and radicals. **`ElementaryTower` transitivity is new library
+    work** (none in `Risch/`).
+  - Then: `notElementary` over `F` (scaled) gives none over `F` under `D` (G2), and none over `L`
+    (transitivity).
+- **S5** (review H-1):
+  - **The ∃ part** of each entry point's meaning (a realization inside `Scaled L w`) comes from
+    the `x`-free model (S4's construction, read in `Scaled L w`).
+  - **The ∀ part** (every `D̃`-stable `K ⊆ Scaled L w` with a realization whose source is
+    `e_t(t)`) comes from the entry points' **per-realization** soundness, with no `hgen`, as ADR
+    0017's N5 proves it.
+  - **The base route** (`.base`, e.g. the rational `e_t` of `eC`) keeps ADR 0008's meaning of
+    `e_t`'s own answer, which is correct for rational integrands (`eC_identity`).
+- **S5′:** the meaning's realization lies in `Scaled L w`, so `HasElementaryIntegralAnyConstants`
+  holds there (as N5′); G2 brings it back to `L`.
+- **S6** follows from S3 in a model, as ADR 0017's N8.
 
 ## Rule 9c table (checklist item 1)
 
 | input | kind | where from |
 |---|---|---|
 | `e` | problem | the user |
-| `q`, the radicand `A`, the normal form, `a_t`, `terms`, `e_t` | problem data | **computed from `e`** by `toTrig` (T2–T5) |
-| `pr`, `pr2` | witnesses (untrusted producers) | as ADR 0014/0017; they see only `e_t`'s problems, which `routeExpr2` computes from `e_t` |
+| `q`, `A`, the normal form, `a_t`, `terms`, `e_t` | problem data | **computed from `e`** by `toTrig` (T2–T5) |
+| `pr`, `pr2` | witnesses (untrusted producers) | as ADR 0014/0017; they see only problems `routeExpr2` computes from `e_t` |
 
-Nothing is supplied except the producers' witnesses.
+## Pre-sign-off checklist (CLAUDE.md), run on draft v3
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v2 (v1's, re-run)
-
-1. **Rule 9c:** the table above. No problem data is supplied.
-2. **Degenerate settings**, each with a machine-checked test (Appendix B) where one is feasible:
-   - no trig node: `none` (`√2`);
-   - `q = 0` cannot occur (`trigNode?` needs `im ≠ 0`);
-   - radicand `0`: `none` (`√0·sin x`);
-   - no radical: `a_t = 1`, `e_t` rational (`sin 2x·cos x`);
-   - a zero coefficient is dropped (`addTerm`; M19 equivalent);
-   - the inverse of a multi-`γ` sum: `none` (`1/(1 + √(sin x))`);
-   - exponents with no common divisor among them: `none` (`sin 2x·cos 3x`);
-   - characteristic `p` and the zero derivation are excluded by S2's hypotheses (`CharZero C`,
-     `X′ = 1`);
+1. **Rule 9c:** the table above.
+2. **Degenerate settings**, each with a guard (Appendix B):
+   - no trig node, `√2`: `none`;
+   - `q = 0` cannot occur;
+   - radicand `0`, `√0·sin x`: `none` (and the mutant M19 that would accept it is caught);
+   - no radical: `a_t = 1` (`eC`);
+   - zero coefficients are dropped;
+   - the inverse of a multi-`γ` sum: `none`;
+   - no common divisor among the exponents: `none`;
+   - characteristic `p` and the zero derivation are excluded by S2's hypotheses;
    - `u = −1` and `t′ = 0` are excluded in S2's conclusion.
-3. **Honest-input controls:** `cos³x·√(sin x)` (radicand `2t/(1 + t²)`, coefficient
-   `((1 − t²)/(1 + t²))³·2/(1 + t²)`), `1/√(1 + sin² 2x)` (q chosen up to sign),
-   `tan x·√(cos x)`, `1/√(cos x)`, `(√(sin x))⁻³` all pass.
+3. **Honest-input controls:** `cos³x·√(sin x)`, `1/√(1 + sin² 2x)`, `tan x·√(cos x)`,
+   `1/√(cos x)`, `(√(sin x))⁻³` pass. The reviewer's numeric probe gives `e = t′·e_t(t)` on 27
+   adversarial inputs and on all 104 accepted corpus entries, with 0 disagreements.
 4. **No unstated signatures:** every definition is covered by S1–S6 and S5′.
-5. **Path coverage:** `routeTrig` is `toTrig` and then `routeExpr2`, whose routes are ADR
-   0017's, all stated.
-   - **Not yet:** an end-to-end path test on a real Rubi entry through a producer (e.g.
-     `cos³x·√(sin x)` to Hyp stage 2a). That is a stand-in to be run in S4 with the computed
-     certificate (item 6). The draft's tests check `toTrig`'s computed problem exactly.
-6. **Stand-ins:** none in the draft. The S4 path test is recorded above.
-7. **Failure-site table:** below. `check_failure_sites.py` output is in Appendix C.
+5. **Path coverage:** `routeTrig` is `toTrig` and then `routeExpr2`, whose routes are stated.
+   - **Not yet:** the end-to-end path test through a producer is stage S4 (recorded; the review
+     agrees).
+   - **Meanwhile:** the routed `e_t` is read back by ADR 0014's own readers (`toLvl0`, `toXY`;
+     review M-1).
+6. **Stand-ins:** none in the draft.
+7. **Failure-site table:** below. `check_failure_sites.py` passes (Appendix D).
+
+**Statement-level controls** (Appendix C, `Ctrl.lean`; each depends only on `propext`,
+`Classical.choice` and `Quot.sound`):
+- **What v2's meaning was** (local copies of v2's `LiouvilleId` and `Holds`):
+  - `holdsV2_iff_of_verdict`: v2 read only the verdict;
+  - `liouvilleIdV2_of_deriv`: v2's `LiouvilleId` held for every derivative;
+  - `eC_identity`: it held for `eC` in every structure, whatever the run did.
+- **What v3's meaning is:** `holds_routed_true` shows the `true` half of T7 is exactly
+  `Routed2.Holds` of the routed answer `r₂` in the scaled structure. v2's `holds_iff_of_verdict`
+  has no v3 counterpart: two runs with the same verdict but different certificates have different
+  meanings.
+- **The control that discriminates** (a forged certificate on an integrable input makes the
+  statement false) applies through `Routed2.Holds`, as ADR 0017's review L-2 machine-checked on
+  each route. It is exercised once a model exists (non-vacuity, deferred).
 
 ### Failure-site table
 
 | failure site | effect | excluded by |
 |---|---|---|
-| `x` outside a trig node read as `u` | a wrong problem in `t` | `toTrig_sound` (`e = t′·e_t(t)`); `nf` refuses `x` |
+| `x` outside a trig node read as `u` | a wrong problem in `t` | `toTrig_sound`, `nf` |
 | a trig exponent that is not a multiple of `q` | a non-integer power of `u` | `toTrig_sound`; `chooseQ`, `nf` |
 | a second radicand, or a `log` outside a radical | a wrong normal form | `toTrig_sound`; `nf` |
 | a non-real radicand or coefficient in `t` | a ℚ expression that is not `e`'s | `toTrig_sound`; `realQ` |
 | `u = −1` or `t′ = 0` (the Möbius map's pole) | division by zero | `toTrig_sound` |
 | `e_t` undefined where `e` is defined | a routed answer about nothing | `toTrig_sound` |
+| `e_t`'s text differs from the computed terms (review M-1) | a routed problem that is not `e`'s | `toTrig_sound`; guarded by the reads-back (`toLvl0`, `toXY`) |
+| an `integral` meaning that reads no certificate (review H-1) | a statement true whatever the run checked | `routeTrig_integral` (T7 restated); the control holds_routed_true (Appendix C) |
 | `notElementary` true only on the `x`-free part | an `L`-level overclaim | `routeTrig_notElementary` |
-| `integral` true only on the `x`-free part | an `L`-level overclaim | `routeTrig_integral` (R1) |
+| `integral` true only on the `x`-free part | an `L`-level overclaim | `routeTrig_hasElementaryIntegral` |
 | a producer-chosen sub-problem (rule 9c) | a cited question not from `e` | `routeTrig_eq` |
 | two runs disagree | a flip | `routeTrig_no_flip` |
 
-### Mutants (Appendix C)
+### Mutants (Appendix D)
 
-20 mutants of the definitions (`scripts/mutate_common.py`, fresh copy per mutant, only `#guard`
-failures count): **16 caught, 4 equivalent with reasons, 0 unexplained survivors**. The first run
-had 7 survivors:
-- 4 were equivalent: M4 and M7 are redundant pairs (`chooseQ`'s filter and `nf`'s multiple
-  check); M5 only flips `q`'s sign; M19 is a zero term.
-- 3 were test gaps (M3b, M6, M18), each closed by a new guard: a complex radical exponent, `x`
-  read as `u` where that is real, and `exp(i·(x·x + x))`.
+27 mutants (`notes/decisions/0022-mutants.json`: the 20 of v1/v2, plus the reviewer's P1–P7), run
+with main's `scripts/mutate_common.py` (which includes `dd50074`):
+- **24 caught, 3 equivalent with reasons (M4, M5, M7), 0 unexplained survivors.**
+- **M19 is caught, not equivalent** (review L-2): it would accept `√0·sin x`, and the `√0` guard
+  catches it.
+- **M5's reason corrected:** all candidates have the same `|q|`, and the strict comparison never
+  replaces the first. The output is identical; there is no sign flip.
+- **Confirmed on v2:** main's harness (`dd50074` is on main) prints **17 caught, 3 equivalent**
+  for v2's spec, as the review said, where the pre-fix harness printed "16 caught, 4 equivalent".
 
 ## Corpus impact
 
-- **From the spike (SymPy and the repo's untrusted Python producers; not yet through Lean):**
-  - 108 Rubi trig entries are in the class (one genuine radical, `x`-free); `hyp_reach.json`
-    holds 107 of them.
-  - With `t = tan(qx/2)`, every radicand is over ℚ: 36 cubic, 64 quartic, 5 genus 0, 3 other.
-  - Reached by today's producers, 86:
-    - stage 2a: 30 `integral`, 8 `notElementary`;
-    - 2b-1: 6;
-    - 2b-2: 37, over ℚ(√−1), ℚ(√2), ℚ(√−2), ℚ(√10);
-    - G0: 5.
-  - Unreached: residue field larger than quadratic (10), two quadratic fields (6), 2b-2 no
-    certificate (1), script errors (3), timeout (1).
-  - **Control:** the 8 `notElementary` are exactly Rubi's 8 special-function entries.
-- **To be measured in stage S4** with the Lean `toTrig` and `routeExpr2`. The Lean class can
-  differ from the spike's SymPy classification, e.g. how `sec`/`csc` are written, and inverses of
-  multi-term sums. Stop trigger 4 applies.
-- **Not covered:** `x` beside or inside the radicand (30 genuinely mixed entries, Bronstein
-  1990); a bottom radical with trig above (27); several radicals (11); collapsing radicals and
-  perfect powers (50).
+- **From the spike:** 108 Rubi trig entries are in the class; `hyp_reach.json` holds 107. Today's
+  Python producers reach 86:
+  - stage 2a: 30 `integral`, 8 `notElementary`;
+  - 2b-1: 6;
+  - 2b-2: 37;
+  - G0: 5.
+
+  The 8 `notElementary` are exactly Rubi's 8 Elliptic entries. The reviewer recounts 86 exactly,
+  and all 107 ids resolve to their Rubi lines with matching integrands and answer kinds.
+- **Through the Lean `toTrig`** (the reviewer's translation): **104 of 107 accepted.** All go to
+  `toXY` with `n = 2`, with 0 numeric disagreements. The 3 refused are the spike's 3 "another
+  radical" entries.
+- **The routed answers** depend on producers and are measured in stage S4. ADR 0018's generator's
+  spelling may differ (stop trigger 4).
+- **Not covered:**
+  - genuinely mixed entries, where `x` is beside or inside the radicand (30);
+  - a bottom radical with trig above (27);
+  - several radicals (11);
+  - collapsing radicals and perfect powers (50).
+
+## Non-vacuity: deferred (lead's answer 2; review L-1)
+
+- **Tried:** ADR 0018's formal model, K14 `towerModelK` (K20 is its corollary). It gives an
+  `ExpLog` structure on `LvlK ℚ(i) n` for an expression whose tower ADR 0018's builder certifies.
+- **Corrected (review L-1):** ADR 0018's builder rejects radicals. It answers `report` on `eA`,
+  `eB`, `eD'` and `√(cos x)`, and certifies only `eC`, which has no radical. So **K14 covers only
+  the no-radical members** of the class, and **no corpus entry** (every one has a genuine
+  radical).
+- **The complex model** (ADR 0008's `ExpLog` docstring) is unavailable for much of the class:
+  - The real model cannot host `ExprK ℚ(i)`: it needs `i ∈ L`.
+  - In the complex model, `e^{iqx}` is defined only at `z₀ ∈ iℝ`, where `sin(qz₀) ∉ P`. So
+    `√(sin qx)` is never defined there.
+  - For **57 of the 104** accepted corpus entries, the radicand `a_t(i·s)` is never real and
+    positive for `s ∈ (−1, 1)`. For those, S3–S6's hypotheses are unsatisfiable in the documented
+    complex model.
+  - This is **not** a contradiction in `ExpLog`'s axioms. A formal model `C(u, y, ℓ)` (with
+    `A = ℤ·iqX + ℤ·ℓ/2`, `P = u^ℤ·y^ℤ`) is consistent.
+- **So the eventual witness must be formal, over `AlgebraicClosure ℚ`,** as ADR 0017's N7. Until
+  it exists, S6's `hmod` cannot be discharged for any radical `e`, and S3–S5 are unfalsified on
+  the class (stop trigger 8).
+- **Deferred explicitly,** as ADR 0017 did for HypB/HypK.
 
 ## Stages, caps, stop triggers
 
 | stage | content | size | cap |
 |---|---|---|---|
-| S1 | T1–T7 verbatim in `Risch/Trig/Defs.lean`; Appendix B as `Test/TrigChecks.lean`; S1 (`routeTrig_eq`); the statement check `Test/Adr22Statements.lean` with its negative control | 300–600 | 2 days |
-| S2 | S2 (`toTrig_sound`): `nf`'s evaluation, the Möbius identity, `t′`, realness (`realQ` ⇒ `ofQ`), definedness | 600–1,200 | 4 days |
-| S3 | S4, S5, S3, S6: the scaled `x`-free part as a model of `e_t`; G2; the lift to `L` | 400–900 | 3 days |
-| S4 | the corpus: ADR 0018's trig generator, producers on `e_t` (the route producers), the run, `Test/` files under the caps, README, build log | 300–600 Lean + 300–600 Python | 3 days |
+| S1 | T1–T8 verbatim in `Risch/Trig/Defs.lean`; Appendix B as `Test/TrigChecks.lean`; Appendix C's controls; S1; the statement check `Test/Adr22Statements.lean` with its negative control | 300–600 | 2 days |
+| S2 | S2: `nf`'s evaluation, the Möbius identity, `t′`, realness, definedness (transcendence from `t′ ≠ 0`) | 600–1,200 | 4 days |
+| S3 | S4, S5, S5′, S3, S6, in this order: the `x`-free field with the restricted `ExpLog` (L-3 a, b); `L` elementary over `F` with `ElementaryTower` transitivity (L-3 c); the scaled model; G2; the ∃/∀ parts of each route's meaning | 600–1,200 | **5 days** (review L-3) |
+| S4 | the corpus: ADR 0018's trig generator, producers on `e_t`, the run, `Test/` files under the caps, the end-to-end path test, README, build log | 300–600 Lean + 300–600 Python | 3 days |
 
 **Stop and report:**
-1. S2's transfer needs more than the normal form, the Möbius identity and the chain rule (for
-   example, a constants issue: `x = 2·atan t` is a log only over ℚ(i)(t)).
-2. Some route's `integral` meaning does not yield a Liouville identity in its field (R1). The
-   fallback is S5 restricted to the routes that do, which needs sign-off.
+1. S2's transfer needs more than the normal form, the Möbius identity and the chain rule.
+2. **(v3)** The ∀ part of the restated T7 needs more than the entry points' per-realization
+   soundness, or some route's meaning has no realization inside `Scaled L w`.
 3. Any routed answer differs from the entry point's own (a flip), or from Rubi's answer kind.
 4. Reach through the Lean entry points falls below 60.
 5. `x`-freeness or realness cannot be stated from `e` alone.
 6. A stage exceeds its cap.
 7. Any signed-off statement or definition has to change.
+8. **(v3, L-1)** The formal model for one radical over `e^{iqx}` needs more than ADR 0017 N7's
+   construction.
+9. **(v3, L-3)** `ElementaryTower` transitivity, or the restricted `ExpLog` on `F`, needs a
+   definition requiring sign-off (e.g. a global `Differential` instance).
 
 ## Risks
 
-- **R1 (S5, the `integral` lift; updated for v2).** With `integral` read as the certificate
-  identity (lead, 2026-11-11), there is no compositum. The identity holds in `F` once it is
-  rescaled by `t′`, and `F ⊆ L` as differential fields carries it to `L` (checked above: the
-  constants are the same under `D/t′` and `D`; `logDeriv` scales by `1/t′`).
-  - **What remains:** exposing each route's Liouville identity, which today is internal to the
-    proofs (`hlf` before `hasElementaryIntegral_of_liouville`), as a statement S3 can use. Either
-    small lemmas beside each bridge, or a uniform "verdict `true` ⇒ `LiouvilleId`" for
-    `routeExpr2` (ADR 0017's N5′ in identity form). Those are new lemmas on signed-off routes,
-    not changed statements.
-  - Stop trigger 2 now reads: if any route's `integral` meaning does not yield a Liouville
-    identity.
-- **R2 (S4, a model on a subfield).** The `x`-free part needs a `Differential` structure (scaled)
-  on an intermediate field. ADR 0017's "reads" used `D`-stable subfields, and the same route is
-  planned here. A new `Differential` instance would need sign-off: CLAUDE.md, instances.
-- **R3 (reach).** The spike's 86 are from Python producers and the SymPy class, so the Lean
-  numbers may be lower (stop trigger 4).
-
-## Non-vacuity: deferred (lead's answer 2)
-
-- **Tried:** ADR 0018's formal model (K14 `towerModelK`, K20 `integrateK_nonvacuous`). It gives,
-  for an expression whose tower ADR 0018's builder certifies, an `ExpLog` structure on
-  `LvlK ℚ(i) n` (`σ = LvlK.cst`, `X = LvlK.x n`) in which the expression is defined.
-- **Why it is not enough here:** S3's hypotheses are those of `routeExpr2_sound` (ADR 0017),
-  which need algebraically closed constants `C` with `Const(L) = C`. The formal model's constants
-  are ℚ(i).
-- **Deferred:** a model over `AlgebraicClosure ℚ` is the work ADR 0017's N7 did for G0K and Sq,
-  and is not cheap, so it is deferred explicitly, as ADR 0017 did for HypB/HypK.
-- **Recorded:** K14 already shows the class's *definedness* hypothesis is satisfiable for any
-  `e` the builder certifies.
+- **R1 (S5; v3).** The meaning is now the routed answer's own (H-1), so nothing is transferred
+  upward as an identity.
+  - **The ∃ part** needs the `x`-free model read inside `Scaled L w`.
+  - **The ∀ part** is reuse of each entry point's per-realization soundness (as N5).
+  - The risk is stop trigger 2.
+- **R2 (S4, the model on a subfield).** A restricted `ExpLog` and the scaled derivation on `F`,
+  as local `letI`s (L-3 b). A global `Differential` instance would need sign-off (stop trigger
+  9).
+- **R3 (reach).** The spike's 86 come from Python producers. The Lean front end accepts 104 of
+  107 (reviewer), and the routed answers are measured in S4 (stop trigger 4).
+- **R4 (non-vacuity).** No model of a radical member exists yet (L-1; stop trigger 8).
 
 ## Lead's answers (2026-11-11)
 
-1. **S5 at the `L` level, with `integral` meaning the certificate identity** (as F3). The
-   identity in the `x`-free field `F` holds in `L`, since `F ⊆ L` as differential fields.
-   Checked, and R1 updated (T7 `LiouvilleId`, S5, S5′).
-2. **Non-vacuity:** try ADR 0018's K20 formal model; if not cheap, defer explicitly. Deferred,
-   see above.
+1. **S5 at the `L` level, with `integral` meaning the certificate identity.** Superseded in v3 by
+   the lead's resolution of review H-1: the meaning is the routed answer's own, read in the scaled
+   structure, with S5′ as the `L`-level corollary.
+2. **Non-vacuity:** try ADR 0018's K20; if not cheap, defer explicitly. Deferred; K14's coverage
+   is corrected above.
 3. **The inverse rule** (inverses of multi-`γ` sums refused): accepted.
 
-## Appendix A: the Lean draft v2 (`~/scratch/adr22/Draft.lean`, verbatim)
+## Review of draft v2 (`notes/reviews/2026-11-12-adr22.md`; lead's resolution, 2026-11-12)
+
+| finding | change in v3 |
+|---|---|
+| **H-1** T7's `integral` meaning read no certificate | T7's `integral` case is `Routed2.Holds C (S.scale w) t r₂` of the routed answer; new T8 `ExpLog.scale`; S5 restated; S5′ is the `AnyConstants` corollary. Every "as F3" / "certificate identity" claim that did not hold is removed, and `LiouvilleId` is gone. Failure-site row; the controls (Appendix C); R1 rewritten |
+| **M-1** `e_t` barely tested; P6 unsound | the reviewer's four guards (Appendix B, "read back"); P1–P7 in the spec, all caught; failure-site row for `e_t` |
+| **L-1** K14 covers no radical member | the K14 bullet corrected; the complex-model observation recorded; stop trigger 8 |
+| **L-2** M19 caught; M5's reason; counts | M19 removed from `equivalent`; M5's reason corrected; `dd50074` confirmed on main, where it prints 17/3 on v2's spec and 24/3 on v3's |
+| **L-3** three gaps | named in S4's plan (a–c); S3's cap 5 days, size 600–1,200; stop trigger 9 |
+| **N-1** S2 assumes more | `IsAlgClosed C`, `hC` and `hconst` dropped from S2 (no `C` at all); transcendence from `t′ ≠ 0` |
+| **N-2** text | `eB`'s comment; failure-site row 1 names only `nf`, `toTrig_sound` |
+
+## Appendix A: the Lean draft v3 (`~/scratch/adr22/Draft.lean`, verbatim)
 
 ```lean
 import Risch
 
 /-!
-# ADR 0022 draft v2: trig descent (one radical over `sin`/`cos`/`tan` of `q·x`)
+# ADR 0022 draft v3: trig descent (one radical over `sin`/`cos`/`tan` of `q·x`)
 
-Definitions T1–T7 and statements S1–S6 (with S5′) for sign-off. Statements are `sorry` (the draft compiles);
+Definitions T1–T8 and statements S1–S6 (with S5′) for sign-off (v3: the review's findings). Statements are `sorry` (the draft compiles);
 nothing here is in `Risch/`.
 
 The class: an exp/log expression `e` over `ℚ(i)` (ADR 0018's form for trigonometric integrands:
@@ -455,28 +511,51 @@ def TrigRouted.verdict {e : ExprK QI} : TrigRouted e → Option Bool
   | .noRoute => none
   | .routed _ _ r => r.verdict
 
-/-! ## T7: meaning -/
+/-! ## T7, T8: meaning -/
 
-variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
-  [Algebra C L]
+variable {L : Type u} [Field L] [Differential L]
 
 /-- **T7.** The point `t = −i(u − 1)/(u + 1)` of `u` (`i` read by `σ`). -/
 def tOf (σ : QI →+* L) (u : L) : L := -(σ ι) * (u - 1) / (u + 1)
 
-/-- **T7.** A Liouville identity for `f` in `L`: `f = Σ cᵢ·uᵢ′/uᵢ + v′` with constants `cᵢ`
-(the certificate identity, as Amendment F3; the shape of `hasElementaryIntegral_of_liouville`). -/
-def LiouvilleId (f : L) : Prop :=
-  ∃ (ι : Type) (_ : Fintype ι) (c : ι → L) (_ : ∀ i, (c i)′ = 0) (u : ι → L) (v : L),
-    f = ∑ i, c i * Differential.logDeriv (u i) + v′
+/-- **T7.** `u = e^{iqx}`: the value `S.E(σ(i·q)·X)` (defined by S2). -/
+def uOf (σ : QI →+* L) (S : ExpLog L) (X : L) (q : ℚ) : L := S.E (σ (ι * (q : QI)) * X)
 
-/-- **T7. What an answer means** in `S` at `X`, constants through `σ`, at the `L` level (decision 7
-of ADR 0017; lead, 2026-11-11): `true` ⇒ the certificate identity for `e`'s value holds **in `L`**
-(it holds in the `x`-free part `F`, and `F ⊆ L` as differential fields); `false` ⇒ no elementary
-integral over `L`, any constants. -/
-def TrigRouted.Holds {e : ExprK QI} (σ : QI →+* L) (S : ExpLog L) (X : L) (r : TrigRouted e) :
-    Prop :=
-  (r.verdict = some true → LiouvilleId (e.eval σ S X)) ∧
-  (r.verdict = some false → ¬ HasElementaryIntegralAnyConstants L (e.eval σ S X))
+/-- **T7.** The scale `w = (t′)⁻¹`, so that `t′ = 1` under `w·D` (`Scaled L w`, ADR 0009 D7). -/
+def wOf (σ : QI →+* L) (S : ExpLog L) (X : L) (q : ℚ) : L := ((tOf σ (uOf σ S X q))′)⁻¹
+
+/-- **T8.** `S` read in `Scaled L w`: the same `A`, `P`, `E`, `Lg` through `Scaled.of`/`val`.
+`ExpLog`'s axioms are invariant under scaling the derivation (`(E a)′ = a′·E a` scales on both
+sides). -/
+def _root_.Risch.Build.ExpLog.scale (S : ExpLog L) (w : L) : ExpLog (Scaled L w) where
+  A := S.A.comap (Scaled.ringEquiv w).toRingHom.toAddMonoidHom
+  P := {p | p.val ∈ S.P}
+  E := fun a => Scaled.of (S.E a.val)
+  Lg := fun p => Scaled.of (S.Lg p.val)
+  P_ne_zero := fun p hp h => S.P_ne_zero _ hp (by rw [h]; rfl)
+  E_mem := fun a ha => S.E_mem _ ha
+  Lg_mem := fun p hp => S.Lg_mem _ hp
+  E_add := fun a ha b hb => Scaled.val_injective w (S.E_add _ ha _ hb)
+  E_Lg := fun p hp => Scaled.val_injective w (S.E_Lg _ hp)
+  Lg_E := fun a ha => Scaled.val_injective w (S.Lg_E _ ha)
+  deriv_E := fun a ha => Scaled.val_injective w (by
+    change w * (S.E a.val)′ = w * a.val′ * S.E a.val
+    rw [S.deriv_E a.val ha, mul_assoc])
+
+/-- **T7. What an answer means** in `S` at `X`, constants through `σ` (review H-1; lead,
+2026-11-12):
+- `true`: **the routed answer's own meaning**, ADR 0017's `Routed2.Holds` of `routeExpr2`'s answer
+  `r₂` on `e_t`, read in the scaled structure `Scaled L w` (`w = (t′)⁻¹`, `S.scale w`, at `t`).
+  For the entry points this is their certificate-reading meaning (per realization); for the base
+  route it is ADR 0008's meaning of `e_t`'s own answer.
+- `false`: the `L`-level claim (ADR 0017's decision 7), no elementary integral over `L`. -/
+def TrigRouted.Holds {e : ExprK QI} (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
+    [Algebra C L] (σ : QI →+* L) (S : ExpLog L) (X : L) : TrigRouted e → Prop
+  | .noRoute => True
+  | .routed p _ r₂ =>
+      (r₂.verdict = some true →
+        Routed2.Holds C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q))) r₂) ∧
+      (r₂.verdict = some false → ¬ HasElementaryIntegralAnyConstants L (e.eval σ S X))
 
 /-! ## Statements -/
 
@@ -485,20 +564,21 @@ theorem routeTrig_eq (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : Tri
     (hp : toTrig e = some p) : (routeTrig pr pr2 e).verdict = (routeExpr2 pr pr2 p.et).verdict := by
   sorry
 
-/-- **S2 (the transfer: the front end's meaning).** In any structure where `e` is defined
-(`X′ = 1`, constants of `L` exactly `C`, `σ` landing in the constants): with `u = e^{iqx}` (the
-value `S.E(σ(i·q)·X)`, defined), `t = tOf σ u`, we have `u ∉ {0, −1}`, `t′ = (q/2)(1 + t²) ≠ 0`,
+/-- **S2 (the transfer: the front end's meaning).** In any `ExpLog` structure where `e` is defined
+(`X′ = 1`, `σ` landing in the constants; no hypothesis on the constants, review N-1): with
+`u = uOf σ S X q` (defined) and `t = tOf σ u`, we have `u ∉ {0, −1}`, `t′ = (q/2)(1 + t²) ≠ 0`,
 `e_t` is defined at `t`, and `e = t′·e_t(t)`. -/
-theorem toTrig_sound (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
-    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (σ : QI →+* L)
+theorem toTrig_sound (σ : QI →+* L)
     (hσ : ∀ c : QI, (σ c)′ = 0) (S : ExpLog L) (X : L) (hX : X′ = 1) (e : ExprK QI)
     (hdef : e.Defined σ S X) (p : TrigProblem) (hp : toTrig e = some p) :
     σ (ι * (p.q : QI)) * X ∈ S.A ∧
-    let u := S.E (σ (ι * (p.q : QI)) * X)
+    let u := uOf σ S X p.q
     let t := tOf σ u
     u ≠ 0 ∧ u + 1 ≠ 0 ∧ t′ = ((p.q / 2 : ℚ) : L) * (1 + t ^ 2) ∧ t′ ≠ 0 ∧
     p.et.Defined S t ∧ e.eval σ S X = t′ * p.et.eval S t := by
   sorry
+
+variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
 /-- **S3 (soundness).** Every answer of the trig route holds, under ADR 0008's hypotheses for
 `e` over `ℚ(i)` (`L` generated by `x` and the values of `e`'s subterms). -/
@@ -507,12 +587,15 @@ theorem routeTrig_sound (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (σ : QI →+* L)
     (hσ : ∀ c : QI, (σ c)′ = 0) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval σ S X}) = ⊤)
-    (hdef : e.Defined σ S X) : (routeTrig pr pr2 e).Holds σ S X := by
+    (hdef : e.Defined σ S X) : (routeTrig pr pr2 e).Holds C σ S X := by
   sorry
 
 /-- **S4 (`notElementary` transfers).** If `routeExpr2` answers `notElementary` on `e_t`, `e` has
-no elementary integral over `L` (the `x`-free part `C(u, y)` is a model of `e_t` under the scaled
-derivation; `L` is elementary over it, `x′ = 1`). The `false` half of S3. -/
+no elementary integral over `L`. *Plan (review L-3):* the `x`-free part
+`F = C(t, values of e_t's subterms)` (it contains `Lg A`) is `D`-stable; with a restricted
+`ExpLog` (a local `letI`) and the scaled derivation it is a model of `e_t`; `L` is elementary over
+`F` through `iq·X` (a logarithm: `(iqX)′ = u′/u`) and radicals; G2 and `ElementaryTower`
+transitivity (new library work) give the `L`-level claim. The `false` half of S3. -/
 theorem routeTrig_notElementary (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
     (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (σ : QI →+* L)
@@ -522,28 +605,31 @@ theorem routeTrig_notElementary (pr : Producers) (pr2 : Producers2) (e : ExprK Q
     ¬ HasElementaryIntegralAnyConstants L (e.eval σ S X) := by
   sorry
 
-/-- **S5 (`integral` transfers).** If `routeExpr2` answers `integral` on `e_t`, the certificate
-identity for `e` holds in `L`: the routes' Liouville identity for `e_t` in the scaled `x`-free part
-`F` (derivation `D/t′`), multiplied by `t′`, is one for `e` in `F` under `D`, hence in `L` (`F ⊆ L`
-as differential fields). The `true` half of S3 (risk R1). -/
+/-- **S5 (`integral` transfers).** If `routeExpr2` answers `integral` on `e_t`, its own meaning
+(`Routed2.Holds`: the entry point's certificate-reading meaning, or ADR 0008's for the base
+route) holds in the scaled structure `Scaled L w` at `t`. *Plan: the ∃ part from the `x`-free
+model (S4's construction), the ∀ part by the entry points' per-realization soundness, as ADR
+0017's N5 (risk R1).* The `true` half of S3. -/
 theorem routeTrig_integral (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
     (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (σ : QI →+* L)
     (hσ : ∀ c : QI, (σ c)′ = 0) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval σ S X}) = ⊤)
-    (hdef : e.Defined σ S X) (h : (routeTrig pr pr2 e).verdict = some true) :
-    LiouvilleId (e.eval σ S X) := by
+    (hdef : e.Defined σ S X) (p : TrigProblem) (hp : toTrig e = some p)
+    (h : (routeExpr2 pr pr2 p.et).verdict = some true) :
+    Routed2.Holds C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q)))
+      (routeExpr2 pr pr2 p.et) := by
   sorry
 
-/-- **S5′.** The corollary: an elementary integral over `L` with the same constants
-(`hasElementaryIntegral_of_liouville`). -/
-theorem routeTrig_hasElementaryIntegral [CharZero L] (pr : Producers) (pr2 : Producers2)
+/-- **S5′.** The corollary: an elementary integral over `L`, any constants (as ADR 0017's N5′:
+the meaning's realization lies in `Scaled L w`; then G2 back to `L`). -/
+theorem routeTrig_hasElementaryIntegral (pr : Producers) (pr2 : Producers2)
     (e : ExprK QI) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (σ : QI →+* L)
     (hσ : ∀ c : QI, (σ c)′ = 0) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval σ S X}) = ⊤)
     (hdef : e.Defined σ S X) (h : (routeTrig pr pr2 e).verdict = some true) :
-    HasElementaryIntegral L (e.eval σ S X) := by
+    HasElementaryIntegralAnyConstants L (e.eval σ S X) := by
   sorry
 
 /-- **S6 (no flip).** Two runs with possibly different producers never answer `true` and `false`
@@ -561,10 +647,10 @@ theorem routeTrig_no_flip (pr pr' : Producers) (pr2 pr2' : Producers2) (e : Expr
 end Risch.Trig
 ```
 
-## Appendix B: the tests v2 (`~/scratch/adr22/Tests.lean`, verbatim)
+## Appendix B: the tests v3 (`~/scratch/adr22/Tests.lean`, verbatim)
 
 ```lean
-/-! # ADR 0022 draft v2: tests (Appendix B; appended to the draft) -/
+/-! # ADR 0022 draft v3: tests (Appendix B; appended to the draft) -/
 
 namespace Risch.Trig.Tests
 open Risch Risch.Build Risch.M2I Risch.G0 Risch.G0K Risch.Route Risch.Trig
@@ -599,7 +685,8 @@ def eA : E := .mul (.zpow (cosE 1) 3) (sqrtE (sinE 1))
 #guard (toTrig eA).map (·.terms.map (·.2)) ==
   some [((1 - tt ^ 2) / (1 + tt ^ 2)) ^ 3 * (2 / (1 + tt ^ 2))]
 
--- `1/√(1 + sin²(2x))`-style with only `e^{−2ix}`'s inverse present: q is chosen up to sign
+-- `1/√(1 + sin²(2x))`: `sinE 2` has both `e^{2ix}` and `e^{−2ix}`; `q` is the first least-`|r|`
+-- exponent in `subterms` order (review N-2)
 def eB : E := .inv (sqrtE (.add (q 1) (.zpow (sinE 2) 2)))
 #guard (toTrig eB).isSome
 #guard (toTrig eB).map (·.terms.map (·.1)) == some [-1/2]
@@ -659,6 +746,16 @@ def eD' : E := .inv (sqrtE (cosE 1))
 -- `e_t` keeps one radical node for `cos³x·√(sin x)`
 #guard (toTrig eA).map (fun p => (p.et.subterms.filter fun s => s matches .exp _).length) == some 1
 
+/-! ## The routed `e_t` read back (review M-1, the reviewer's guards) -/
+
+-- `e_t`'s rational part reads back as the computed term (polyExpr, lvlExpr, etOf's γ = 0 branch)
+#guard (toTrig eC).map (fun p => toLvl0 (some tt) (fun _ => none) p.et == p.terms.head?.map (·.2)) == some true
+#guard (toTrig eC).map (fun p => (toLvl0 (some tt) (fun _ => none) p.et).isSome) == some true
+-- `e_t`'s radical is the computed radicand, with `n = 2` (etOf's radical branch, lvlExpr of `aT`)
+#guard (toTrig eA).map (fun p => (toXY p.et).map (fun xy => (xy.n, xy.a))) == some (some (2, 2 * tt / (1 + tt ^ 2)))
+-- a negated offset is not a trig node: `exp(−(i·x + 1) + (−1)) = e^{−ix}·e^{−2}`
+#guard trigNode? (.exp (.add (.neg (.add (.mul I X) (q 1))) (q (-1)))) == none
+
 /-! ## The Möbius change and the scaling -/
 
 -- `u(t) = (1 + it)/(1 − it)`; `u(0) = 1`
@@ -683,20 +780,119 @@ def none₃ : Producers := ⟨fun _ => none, fun _ => none, fun _ => none⟩
 end Risch.Trig.Tests
 ```
 
-## Appendix C: commands and outputs (draft v2)
+## Appendix C: statement-level controls (`~/scratch/adr22/Ctrl.lean`, verbatim; compiled after A and B)
 
-Draft and tests compiled together (`cat Draft.lean Tests.lean > All.lean; lake env lean All.lean`): exit 0. The only warnings are the seven `sorry` statements (S1–S6, S5′), and every `#guard` passes.
+```lean
 
-`python3 scripts/mutate_common.py ~/scratch/adr22/mutants.json` on v2 (exit 0):
+/-! # Statement-level controls (review H-1; `~/scratch/review-adr22/d/Ctrl.lean`, adapted to v3)
+
+v2's `integral` meaning (`LiouvilleId`, read off the verdict alone) is kept here, as local
+copies, to record why it was replaced: it read no certificate (`holdsV2_iff_of_verdict`), holds
+for every derivative (`liouvilleIdV2_of_deriv`), and holds for `eC` in every structure
+(`eC_identity`). v3's T7 reads the routed answer itself (`holds_routed_true`). -/
+namespace Risch.Trig.ReviewCtrl
+open Risch Risch.Build Risch.Route Risch.Trig Risch.M2I Risch.G0
+open scoped Differential
+universe u
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- v2's `LiouvilleId` (a local copy; not in v3). -/
+def LiouvilleIdV2 (f : L) : Prop :=
+  ∃ (ι : Type) (_ : Fintype ι) (c : ι → L) (_ : ∀ i, (c i)′ = 0) (u : ι → L) (v : L),
+    f = ∑ i, c i * Differential.logDeriv (u i) + v′
+
+/-- v2's `TrigRouted.Holds` (a local copy; not in v3). -/
+def HoldsV2 {e : ExprK QI} (σ : QI →+* L) (S : ExpLog L) (X : L) (r : TrigRouted e) : Prop :=
+  (r.verdict = some true → LiouvilleIdV2 (e.eval σ S X)) ∧
+  (r.verdict = some false → ¬ HasElementaryIntegralAnyConstants L (e.eval σ S X))
+
+/-- v2 read only the verdict: two runs with the same verdict (any certificates, any route) had
+the same meaning (the review's `holds_iff_of_verdict`). -/
+theorem holdsV2_iff_of_verdict {e : ExprK QI} (σ : QI →+* L) (S : ExpLog L) (X : L)
+    (r r' : TrigRouted e) (h : r.verdict = r'.verdict) :
+    HoldsV2 σ S X r ↔ HoldsV2 σ S X r' := by
+  simp only [HoldsV2, h]
+
+/-- v2's `LiouvilleId` held for every derivative, with no logs (the review's
+`liouvilleId_of_deriv`). -/
+theorem liouvilleIdV2_of_deriv (v : L) : LiouvilleIdV2 (v′) :=
+  ⟨Empty, inferInstance, fun _ => 0, fun i => i.elim, fun _ => 1, v, by simp⟩
+
+/-- The no-radical subclass (`eC = sin 2x·cos x`): with `u′ = i·u` (`i² = −1`, `i′ = 0`),
+`e(u) = v(u)′` for `v = −(u³ + u⁻³)/12 − (u + u⁻¹)/4`, so T7's `true` meaning holds for `eC`
+in every structure, whatever the run did (Amendment F3's vacuity). -/
+theorem eC_identity [CharZero L] (i u : L) (hi : i ^ 2 = -1) (hi' : i′ = 0) (hu : u ≠ 0) (hu' : u′ = i * u) :
+    ((u ^ 2 - (u⁻¹) ^ 2) / (2 * i)) * ((u + u⁻¹) / 2) =
+      (-(u ^ 3 + (u⁻¹) ^ 3) / 12 - (u + u⁻¹) / 4)′ := by
+  have hi0 : i ≠ 0 := by rintro rfl; norm_num at hi
+  have hinv : (u⁻¹)′ = -i * u⁻¹ := by
+    have h1 : (u * u⁻¹)′ = 0 := by rw [mul_inv_cancel₀ hu]; exact Derivation.map_one_eq_zero _
+    rw [Derivation.leibniz, hu', smul_eq_mul, smul_eq_mul] at h1
+    field_simp at h1 ⊢
+    linear_combination h1
+  have h2 : (2 : L)′ = 0 := by
+    have := (Differential.deriv : Derivation ℤ L L).map_natCast 2
+    simpa using this
+  have h12 : (12 : L)′ = 0 := by
+    have := (Differential.deriv : Derivation ℤ L L).map_natCast 12
+    simpa using this
+  have h4 : (4 : L)′ = 0 := by
+    have := (Differential.deriv : Derivation ℤ L L).map_natCast 4
+    simpa using this
+  have h12i : ((12 : L)⁻¹)′ = 0 := by rw [Derivation.leibniz_inv, h12]; simp
+  have h4i : ((4 : L)⁻¹)′ = 0 := by rw [Derivation.leibniz_inv, h4]; simp
+  have hu3 : (u ^ 3)′ = 3 * u ^ 2 * (i * u) := by
+    rw [Derivation.leibniz_pow, hu', smul_eq_mul]; push_cast; ring
+  have hw3 : ((u⁻¹) ^ 3)′ = 3 * (u⁻¹) ^ 2 * (-i * u⁻¹) := by
+    rw [Derivation.leibniz_pow, hinv, smul_eq_mul]; push_cast; ring
+  have hv : (-(u ^ 3 + (u⁻¹) ^ 3) / 12 - (u + u⁻¹) / 4)′ =
+      -(3 * u ^ 2 * (i * u) + 3 * (u⁻¹) ^ 2 * (-i * u⁻¹)) / 12 - (i * u + -i * u⁻¹) / 4 := by
+    simp only [div_eq_mul_inv, Derivation.map_sub, Derivation.leibniz, Derivation.map_neg,
+      Derivation.map_add, hu3, hw3, hu', hinv, h12i, h4i, smul_eq_mul]
+    ring
+  rw [hv]
+  field_simp
+  linear_combination (48 * (u ^ 6 + u ^ 4 - u ^ 2 - 1) : L) * hi
+/-- **v3:** a routed answer's `true` half is exactly `Routed2.Holds` of the routed answer `r₂`
+itself, in the scaled structure: the meaning reads `r₂` (its route, its certificate), not only the
+verdict. -/
+theorem holds_routed_true {e : ExprK QI} (σ : QI →+* L) (S : ExpLog L) (X : L)
+    (p : TrigProblem) (hp : toTrig e = some p) (r₂ : Routed2 p.et) :
+    (TrigRouted.routed p hp r₂).Holds C σ S X ↔
+      ((r₂.verdict = some true →
+        Routed2.Holds C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q))) r₂) ∧
+       (r₂.verdict = some false → ¬ HasElementaryIntegralAnyConstants L (e.eval σ S X))) :=
+  Iff.rfl
+
+end Risch.Trig.ReviewCtrl
+#print axioms Risch.Trig.ReviewCtrl.eC_identity
+#print axioms Risch.Trig.ReviewCtrl.holdsV2_iff_of_verdict
+#print axioms Risch.Trig.ReviewCtrl.liouvilleIdV2_of_deriv
+#print axioms Risch.Trig.ReviewCtrl.holds_routed_true
+```
+
+## Appendix D: commands and outputs (draft v3)
+
+Draft, tests and controls compiled together (`cat Draft.lean Tests.lean Ctrl.lean > AllCtrl.lean; lake env lean AllCtrl.lean`): exit 0. The only warnings are the seven `sorry` statements (S1–S6, S5′); every `#guard` passes. The controls' axioms:
+
+```
+'Risch.Trig.ReviewCtrl.eC_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Trig.ReviewCtrl.holdsV2_iff_of_verdict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Trig.ReviewCtrl.liouvilleIdV2_of_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.Trig.ReviewCtrl.holds_routed_true' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+`python3 scripts/mutate_common.py notes/decisions/0022-mutants.json` (main's harness, with `dd50074`) on v3 (exit 0):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
-M1 trigNode?: offset allowed: 1 #guard failures, 0 other errors -> caught
+M1 trigNode?: offset allowed: 2 #guard failures, 0 other errors -> caught
 M2 trigNode?: real part allowed: 1 #guard failures, 0 other errors -> caught
 M3 radNodeK?: integer exponent allowed: 1 #guard failures, 0 other errors -> caught
 M3b radNodeK?: complex exponent allowed: 1 #guard failures, 0 other errors -> caught
 M4 chooseQ: no divisibility filter: 0 #guard failures, 0 other errors -> survives (equivalent: nf refuses a trig exponent that is not a multiple of q, so a q that does not divide every r gives none either way)
-M5 chooseQ: largest |r|: 0 #guard failures, 0 other errors -> survives (equivalent: any two candidates divide each other, so all candidates have the same |q|; the mutant only flips q's sign, i.e. u = e^{-iqx} and t = tan(-qx/2), equally valid)
+M5 chooseQ: largest |r|: 0 #guard failures, 0 other errors -> survives (equivalent: all candidates have the same |q| (any two divide each other), and the mutant's strict |p| < |q| never replaces the first candidate: the output is identical, no sign flip (review L-2))
 M6 nf: x allowed: 1 #guard failures, 0 other errors -> caught
 M7 nf: no multiple-of-q check: 0 #guard failures, 0 other errors -> survives (equivalent: chooseQ only returns a q dividing every exponent, so the check in nf never fails)
 M8 nf: second radicand allowed: 1 #guard failures, 0 other errors -> caught
@@ -704,29 +900,45 @@ M9 nf: log allowed: 1 #guard failures, 0 other errors -> caught
 M10 nf: negative power keeps γ: 1 #guard failures, 0 other errors -> caught
 M11 nf: inverse keeps γ: 1 #guard failures, 0 other errors -> caught
 M12 realPoly: no realness check: 3 #guard failures, 0 other errors -> caught
-M13 mobU: conjugate: 1 #guard failures, 0 other errors -> caught
+M13 mobU: conjugate: 2 #guard failures, 0 other errors -> caught
 M14 invTp: 1/q: 2 #guard failures, 0 other errors -> caught
-M15 toTrig: radicand without the Möbius change: 7 #guard failures, 0 other errors -> caught
+M15 toTrig: radicand without the Möbius change: 8 #guard failures, 0 other errors -> caught
 M16 toTrig: coefficients unscaled: 1 #guard failures, 0 other errors -> caught
-M17 etOf: radical factor dropped: 1 #guard failures, 0 other errors -> caught
+M17 etOf: radical factor dropped: 2 #guard failures, 0 other errors -> caught
 M18 linK: mul of two non-constants accepted: 1 #guard failures, 0 other errors -> caught
 M19 cst 0 kept as a term: 1 #guard failures, 0 other errors -> caught
-summary: 16 caught, 4 equivalent, 0 unexplained survivors []
+P1 polyExpr: coefficients reversed: 2 #guard failures, 0 other errors -> caught
+P2 lvlExpr: num/den swapped: 2 #guard failures, 0 other errors -> caught
+P3 etOf: exponent doubled: 1 #guard failures, 0 other errors -> caught
+P4 etOf: radicand replaced by the coefficient: 1 #guard failures, 0 other errors -> caught
+P5 etOf: gamma=0 term dropped: 1 #guard failures, 0 other errors -> caught
+P6 linK: neg keeps the offset: 1 #guard failures, 0 other errors -> caught
+P7 realQ: denominator not checked (read as num): 4 #guard failures, 0 other errors -> caught
+summary: 24 caught, 3 equivalent, 0 required by a statement, 0 unexplained survivors []
 ```
 
-`python3 scripts/check_failure_sites.py notes/decisions/0022-trig-descent.md --section "Failure-site table" --draft ~/scratch/adr22/Draft.lean` on v2:
+The same harness on v2's spec, draft and tests (review L-2):
 
 ```
-ok   row `x` outside a trig node read as `u`: toTrig_sound, nf, x
+M19 cst 0 kept as a term: 1 #guard failures, 0 other errors -> caught
+summary: 17 caught, 3 equivalent, 0 required by a statement, 0 unexplained survivors []
+```
+
+`python3 scripts/check_failure_sites.py notes/decisions/0022-trig-descent.md --section "Failure-site table" --draft ~/scratch/adr22/Draft.lean` on v3:
+
+```
+ok   row `x` outside a trig node read as `u`: toTrig_sound, nf
 ok   row a trig exponent that is not a multiple of `q`: toTrig_sound, chooseQ, nf
 ok   row a second radicand, or a `log` outside a radical: toTrig_sound, nf
 ok   row a non-real radicand or coefficient in `t`: toTrig_sound, realQ
 ok   row `u = −1` or `t′ = 0` (the Möbius map's pole): toTrig_sound
 ok   row `e_t` undefined where `e` is defined: toTrig_sound
+ok   row `e_t`'s text differs from the computed terms (review M-1): toTrig_sound, toLvl0, toXY
+ok   row an `integral` meaning that reads no certificate (review H-1): routeTrig_integral
 ok   row `notElementary` true only on the `x`-free part: routeTrig_notElementary
-ok   row `integral` true only on the `x`-free part: routeTrig_integral
+ok   row `integral` true only on the `x`-free part: routeTrig_hasElementaryIntegral
 ok   row a producer-chosen sub-problem (rule 9c): routeTrig_eq
 ok   row two runs disagree: routeTrig_no_flip
-failure-site check passed (10 rows, draft /home/claude/scratch/adr22/Draft.lean)
+failure-site check passed (12 rows, draft /home/claude/scratch/adr22/Draft.lean)
 exit 0
 ```

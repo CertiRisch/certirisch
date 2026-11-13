@@ -6,9 +6,8 @@
  "helpers": [],
  "equivalent": {
   "M4": "nf refuses a trig exponent that is not a multiple of q, so a q that does not divide every r gives none either way",
-  "M5": "any two candidates divide each other, so all candidates have the same |q|; the mutant only flips q's sign, i.e. u = e^{-iqx} and t = tan(-qx/2), equally valid",
-  "M7": "chooseQ only returns a q dividing every exponent, so the check in nf never fails",
-  "M19": "a zero term is dropped by addTerm and mulSum; at the top level toTrig gives the same e_t up to + 0, and an inverse of 0 is refused either way"
+  "M5": "all candidates have the same |q| (any two divide each other), and the mutant's strict |p| < |q| never replaces the first candidate: the output is identical, no sign flip (review L-2)",
+  "M7": "chooseQ only returns a q dividing every exponent, so the check in nf never fails"
  },
  "mutants": [
   {
@@ -110,6 +109,41 @@
    "name": "M19 cst 0 kept as a term",
    "old": "| .cst c => some (if c = 0 then [] else [(0, LvlK.const c)])",
    "new": "| .cst c => some [(0, LvlK.const c)]"
+  },
+  {
+   "name": "P1 polyExpr: coefficients reversed",
+   "old": "(List.range (p.natDegree + 1)).reverse.foldl",
+   "new": "(List.range (p.natDegree + 1)).foldl"
+  },
+  {
+   "name": "P2 lvlExpr: num/den swapped",
+   "old": ".mul (polyExpr (show Frac ℚ from g).1.num) (.inv (polyExpr (show Frac ℚ from g).1.den))",
+   "new": ".mul (polyExpr (show Frac ℚ from g).1.den) (.inv (polyExpr (show Frac ℚ from g).1.num))"
+  },
+  {
+   "name": "P3 etOf: exponent doubled",
+   "old": "(.exp (.mul (.rat p.1) (.log (lvlExpr aT))))",
+   "new": "(.exp (.mul (.rat (2 * p.1)) (.log (lvlExpr aT))))"
+  },
+  {
+   "name": "P4 etOf: radicand replaced by the coefficient",
+   "old": "(.exp (.mul (.rat p.1) (.log (lvlExpr aT))))",
+   "new": "(.exp (.mul (.rat p.1) (.log (lvlExpr p.2))))"
+  },
+  {
+   "name": "P5 etOf: gamma=0 term dropped",
+   "old": "(if p.1 = 0 then lvlExpr p.2",
+   "new": "(if p.1 = 0 then .rat 0"
+  },
+  {
+   "name": "P6 linK: neg keeps the offset",
+   "old": "| .neg a => do let (a₁, b₁) ← linK a; pure (-a₁, -b₁)",
+   "new": "| .neg a => do let (a₁, b₁) ← linK a; pure (-a₁, b₁)"
+  },
+  {
+   "name": "P7 realQ: denominator not checked (read as num)",
+   "old": "let d ← realPoly (show Frac QI from c).1.den",
+   "new": "let d ← realPoly (show Frac QI from c).1.num"
   }
  ]
 }
