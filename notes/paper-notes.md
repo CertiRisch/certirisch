@@ -341,3 +341,24 @@ asking the Lean, Isabelle and Rocq communities.
      This item adds the torsion case, which the residue-free proofs of item 4 do not need. It is
      the classical obstruction of Risch 1970 and Davenport 1981 for algebraic functions (*those
      sources not re-read for this note*).
+9. **Torsion-based non-elementarity on hyperelliptic curves of every genus** (ADR 0023; on main
+   from `b27a030`, 2026-11-13).
+   - **The claim:** machine-checked proofs of non-elementarity, new constants allowed, for
+     integrands on `y² = P`, `deg P` odd and `≥ 5` (genus `g ≥ 2`), whose residue divisor `D` has
+     infinite order on the Jacobian. Residues are nonzero, in one quadratic field `ℚ(√d)` and of
+     rank 1, or rational. The inputs so far are synthetic (`Test/JacCorpus.lean`, 4 inputs, one of
+     genus 3): no Rubi entry is a genus `≥ 2` hyperelliptic integrand needing this refutation (ADR
+     0023, "Corpus impact").
+   - **The theorem behind them:** ADR 0023's statements V1–V21 (all proved, standard axioms;
+     checked by `Test/Adr23Statements.lean`). Infinite order comes from a **tiny Abel theorem**:
+     `p`-adic integration within residue discs, no Jacobian or formal group in Lean (`tiny_abel`,
+     `kernel_padic`). Divisor classes are Mumford pairs with Cantor's algorithm, its reduction and
+     composition identities proved (V2, V3), and a descent from `ℚ(√d)` (V6, odd degree).
+   - **Scope to state with it:** odd `deg P` (one place at `∞`; even degree is a recorded
+     follow-up), residues in one quadratic field of rank 1, per-entry answers with a checked
+     search; the residue-witness producer is untrusted.
+   - **To confirm:** besides item 2's search, compare with Coleman 1985 (*Torsion points on curves
+     and p-adic Abelian integrals*, Thm 2.9 / Prop. 3.1, and *Effective Chabauty*, Lemma 2 and
+     Prop. 5), whose statements ours resembles ("cf." rows in `notes/lemma-map.md`); ours assumes
+     no good reduction and works within residue discs only (*the papers not re-read for this
+     note*). The genus-1 case is item 8.
