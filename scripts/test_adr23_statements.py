@@ -92,6 +92,18 @@ PERTURB = [
      "    (he : HasElementaryIntegralAnyConstants L R.srcVal) :\n    ∃ (M : ℕ)",
      "    :\n    ∃ (M : ℕ)",
      "a stronger, false statement (non-torsion D, no M)"),
+    ("V6 without hodd",
+     "theorem principal_descent {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)\n    (hodd : Odd (pdeg inp.P))\n",
+     "theorem principal_descent {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)\n",
+     "the signed-off text before the amendment (even degree: not proved)"),
+    ("V6 without A ≠ 0 ∨ B₁ ≠ 0",
+     "    ∃ A B₁ : Poly (QF d), (A ≠ 0 ∨ B₁ ≠ 0) ∧\n",
+     "    ∃ A B₁ : Poly (QF d),\n",
+     "a weaker statement than signed off"),
+    ("V6 with hodd implicit",
+     "    (hodd : Odd (pdeg inp.P))\n    {d : ℚ}",
+     "    {hodd : Odd (pdeg inp.P)}\n    {d : ℚ}",
+     "a binder kind (only #same_binders catches it)"),
 ]
 # must still pass
 HONEST = [('unchanged', None, None), ('whitespace only', 'theorem kernel_padic {p', 'theorem  kernel_padic {p')]
