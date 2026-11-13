@@ -356,6 +356,17 @@ import Risch.Jac.Chain
 import Risch.Jac.Trager
 import Risch.Jac.Rep
 import Risch.Jac.Descent
+import Risch.Trig.Defs
+import Risch.Trig.Run
+import Risch.Trig.TransferLemmas
+import Risch.Trig.Transfer
+import Risch.Trig.Scale
+import Risch.Trig.Model
+import Risch.Trig.Tower
+import Risch.Trig.Descent
+import Risch.Trig.Lift
+import Risch.Trig.Reads
+import Risch.Trig.Sound
 
 /-!
 # Risch: a verified integration procedure

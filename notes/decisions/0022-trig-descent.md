@@ -366,6 +366,92 @@ with main's `scripts/mutate_common.py` (which includes `dd50074`):
 - **Signed off:** definitions T1–T8 and statements S1–S6 and S5′ as in Appendix A (v5); stages
   S1–S4 with their caps; stop triggers 1–9.
 
+## Build log
+
+### Milestone S1–S2, 2026-11-12/13, branch `adr22-build`
+
+- **S1, done.**
+  - `Risch/Trig/Defs.lean`: T1–T8, verbatim from Appendix A (v5), imported from `Risch.lean`.
+  - `Risch/Trig/Run.lean`: S1 `routeTrig_eq`, proved by unfolding the dependent `match`.
+- **S2, done.** It was proved by a sub-agent on its own branch, `adr22-s2` (`4d0c254`..`c6b6a20`),
+  and re-checked here:
+  - the statement and docstring are byte-identical to Appendix A;
+  - no `sorry`; `lake build` green;
+  - `toTrig_sound` and `routeTrig_eq` depend only on `propext`, `Classical.choice` and
+    `Quot.sound` (`#print axioms`).
+  - **Files:** `Risch/Trig/Transfer.lean` (115 lines) and `Risch/Trig/TransferLemmas.lean` (966
+    lines), 1,081 in all. That is within the estimate of 600–1,200 and well inside the 4-day cap.
+  - **Proof routes beyond the plan** (no definition or statement changed):
+    - one transcendence lemma, from a nonzero derivative, covers `u` and `t`;
+    - the evaluation homs go through `RatFunc.liftRingHom` and `toRK`;
+    - the Möbius step reads the numerator and denominator directly, without `substHomK`;
+    - realness is used as `realQ c = some g ⇒ g(t) = c(t)`;
+    - `nf`'s soundness carries one extra invariant, that the exponents within a sum are
+      distinct (`addTerm` merges only the first match).
+- **The statement check** `Test/Adr22Statements.lean` holds S1 and S2, verbatim, with
+  `type_of%` (`rfl`, pinned at universe `u` for S2) and `#same_binders`.
+  - Its negative control `scripts/test_adr22_statements.py` passes with 2 positive and 8
+    negative controls: S1's hypothesis, provenance and binder kind; S2's `hσ`, `hX`, `t′ ≠ 0`,
+    the factor `t′`, and `hp`'s binder kind.
+  - It runs in `fullsuite.sh` (one step line, as ADR 0023's; signed off by the lead,
+    2026-11-13).
+- **Tests**, each alone under the lock (`lake env lean`):
+
+  | file | time | peak |
+  |---|---|---|
+  | `Test/TrigChecks.lean` (Appendix B, 45 `#guard`s) | 2.64 s | 3.62 GB |
+  | `Test/TrigControls.lean` (Appendix C, 5 controls, standard axioms) | 2.38 s | 3.64 GB |
+  | `Test/Adr22Statements.lean` | 2.08 s | 3.62 GB |
+
+  All are under 120 s and under the 6,144 MB cap.
+- **Lemma map:** RISCH-157 (S1) and RISCH-158 (S2), renumbered at merge time because main took
+  RISCH-156 (ADR 0023 J5b). The full `check_lemma_map.py` passes.
+- **No stop trigger fired.**
+
+### Stage S3, 2026-11-13 (batched into the same milestone)
+
+- **S3, S4, S5, S5′ and S6 are proved,** by a sub-agent on its own branch `adr22-s3`
+  (`ecc7844`..`5a894a6`), and re-checked here:
+  - no `sorry`; `lake build` green;
+  - each of the five depends only on `propext`, `Classical.choice` and `Quot.sound`;
+  - no new `instance`: the only one in `Risch/Trig/` is the signed-off `Fact` for ℚ(i).
+  - **Files** (1,343 lines): `Scale.lean`, `Model.lean`, `Tower.lean`, `Descent.lean`,
+    `Lift.lean`, `Reads.lean`, `Sound.lean`, against the cap's 600–1,200 lines (stop trigger 6
+    is about time; this was well inside the 5 days).
+- **Proof routes** (no definition or statement changed):
+  - **The model lives inside `Scaled L w`,** as the values field of `e_t` at `t` (`valField`,
+    D-stable, L-3 a). There is a restricted `ExpLog`, `restrictExpLog`, used through local
+    `let`s of `restrictDifferential` (L-3 b; no global `Differential` instance, so stop trigger
+    9 does not apply).
+  - **The tower `θ₀ = σ(iq)·X`, then `X`, then `e`'s subterm values** makes `L` elementary over
+    it (`towerOverValField`, L-3 c). No new `ElementaryTower` transitivity was needed: ADR 0014's
+    `anyConstants_of_tower` (`Risch/Route/BridgeHyp.lean`) applies.
+  - **`routeExpr2_trueReads`** covers all 8 verdict-`true` cases (direct, base g0, base sub, base
+    hyp, g0k, hypB, hypK, sq):
+    - the ∃ part from N5 on the values-field model (for base g0/sub the realization lies in `F`
+      itself; for the others it is carried along `K.map F.val`, `Lift.lean`);
+    - the ∀ part from each entry point's per-realization soundness, as ADR 0017's N5.
+- **S5 and S5′ do not use `hgen`** (`routeExpr2_trueReads` works in any model). The signed-off
+  statements keep it, with `linter.unusedVariables` silenced before those two declarations.
+  Dropping it would strengthen them; that is the lead's call, not done here.
+- **Found by the statement check:** the five statements' text was verbatim, but `Sound.lean`
+  declared `{C} [Field C] [Algebra C L]` and later `[IsAlgClosed C] [CharZero C]`. That gives a
+  different instance order from Appendix A's `{C} [Field C] [IsAlgClosed C] [CharZero C]
+  [Algebra C L]`, and the `type_of%` comparison failed. It is fixed in `e6b612f`: the
+  statements' `variable` line now exactly as in Appendix A.
+- **The statement check** `Test/Adr22Statements.lean` now holds all seven statements (S1–S6,
+  S5′). Its control passes with 2 positive and 14 negative controls; the 6 new ones are:
+  - S4 with the opposite verdict;
+  - S5 read by v3's whole-field `Routed2.Holds` (N-H1);
+  - S5′ with the same constants;
+  - S3 with its conclusion dropped;
+  - S6's `hmod` without definedness;
+  - S6 with `e` implicit.
+- **Lemma map:** RISCH-159 (S3–S6, S5′). The full `check_lemma_map.py` passes.
+- **S6 can still not be applied to a radical member** (no model: R4, stop trigger 8, deferred
+  non-vacuity). Unchanged by this stage.
+- **No stop trigger fired.**
+
 ## Appendix A: the Lean draft v5 (`~/scratch/adr22/Draft.lean`, verbatim)
 
 ```lean
