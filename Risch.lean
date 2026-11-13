@@ -362,6 +362,8 @@ import Risch.Trig.Scale
 import Risch.Trig.Model
 import Risch.Trig.Tower
 import Risch.Trig.Descent
+import Risch.Trig.Lift
+import Risch.Trig.Reads
 import Risch.Trig.Sound
 
 /-!
