@@ -6,7 +6,7 @@ import Risch
 The statements of ADR 0023 (signed off 2026-11-12 as v3 final, Appendix A) proved so far: V7
 (`kernel_padic`) and V21 (`kernel_padic_nonvacuous`), stage J1–J4; V1 (`cadd_valid`), V2
 (`reduceStep_div`), V3 (`compose_div`) and V4 (`chain_div`), stage J5a; V5 (`trager_step_odd`),
-stage J5. Each copy is the signed-off text,
+stage J5; V6 (`principal_descent`, as amended 2026-11-13), stage J5j. Each copy is the signed-off text,
 proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and
 `#same_binders copy repo` (as ADR 0020's check). If a repository statement drifts from its
 signed-off text, this file stops compiling. The file grows with each stage. Negative control:
@@ -148,6 +148,29 @@ theorem trager_step_odd {inp : HypInput} {res : TorCert} (hc : checkRes inp res 
 
 example : type_of% @trager_step_odd = type_of% @_root_.Risch.Jac.trager_step_odd := rfl
 #same_binders trager_step_odd _root_.Risch.Jac.trager_step_odd
+
+-- principal_descent: text of ADR 0023 Appendix A (signed off 2026-11-12, v3 final; amended at the
+-- build, signed off by the lead 2026-11-13: `hodd` added, `hEc`, `hBc` dropped)
+theorem principal_descent {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (hodd : Odd (pdeg inp.P))
+    {d : ℚ} [Fact (¬ IsSquare d)] (E B : MP (QF d)) (hE : E.Valid (polyQF d inp.P))
+    (hB : B.Valid (polyQF d inp.P))
+    (N : ℕ) (R : HypRealization inp C L) (σ : QF d →+* C)
+    (hprin : ∃ h : L, HasDivG hc R h ((N : ℤ) • (mpDiv σ E - mpDiv σ B))) :
+    ∃ A B₁ : Poly (QF d), (A ≠ 0 ∨ B₁ ≠ 0) ∧
+      ((∀ i, (E.u.coeff i).im = 0 ∧ (E.v.coeff i).im = 0 ∧ (B.u.coeff i).im = 0 ∧
+          (B.v.coeff i).im = 0) → ∀ i, (A.coeff i).im = 0 ∧ (B₁.coeff i).im = 0) ∧
+      ∀ (C' L' : Type) [Field C'] [IsAlgClosed C'] [CharZero C'] [Field L'] [Differential L']
+        [Algebra C' L'] (R' : HypRealization inp C' L') (σ' : QF d →+* C'),
+        HasDivG hc R'
+          ((Polynomial.aeval R'.x ((CPolynomial.toPoly A).map σ') +
+              Polynomial.aeval R'.x ((CPolynomial.toPoly B₁).map σ') * R'.y) /
+            Polynomial.aeval R'.x ((CPolynomial.toPoly B.u).map σ') ^ N)
+          ((N : ℤ) • (mpDiv σ' E - mpDiv σ' B)) := by
+  exact _root_.Risch.Jac.principal_descent hc hodd E B hE hB N R σ hprin
+
+example : type_of% @principal_descent = type_of% @_root_.Risch.Jac.principal_descent := rfl
+#same_binders principal_descent _root_.Risch.Jac.principal_descent
 
 end J5a
 
