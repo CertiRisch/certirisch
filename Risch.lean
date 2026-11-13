@@ -347,6 +347,7 @@ import Risch.Tor.AbelJacobi
 import Risch.Tor.Trager
 import Risch.Tor.Run
 import Risch.Tor.Defs
+import Risch.Jac.Kernel
 
 /-!
 # Risch: a verified integration procedure
