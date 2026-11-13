@@ -953,6 +953,35 @@ Found while proving V6 at stage J5j (branch `jac-j5b`). Signed off by the lead o
      - Monicity forces the constant to be `1`.
 - This route needs no linear algebra, no Galois descent, and no coprimality.
 
+## Build record: J5b with V6 (J5j), 2026-11-13
+
+Branch `jac-j5b`, from `jac-j5a` `26654de`. The lead's order (2026-11-13): J5b with V6 through the
+gate after J5a.
+
+**What was built:**
+- **J5b `exists_AB`** (`Risch/Jac/Rep.lean`, 110 lines): a function with nonnegative order at every
+  used finite place is `A(x) + B(x)·y`.
+- **V2 and V3 with their functions** (`reduceStep_div_fn`, `compose_div_fn`). `ComposeData` now
+  takes the gcd-part `composeD` as a parameter. V2's and V3's statements are unchanged.
+- **V6 `principal_descent`, as amended** (`Risch/Jac/Descent.lean`, 733 lines; the route and the
+  amendment are in "Amendment during the build: V6").
+- **Statement checks.** `Test/Adr23Statements.lean` has V6's amended text. Its negative control
+  has 3 more perturbations, including the pre-amendment text (19 negative, 2 positive).
+- **The lemma map:** RISCH-153 extended; RISCH-156 (J5b, the descent).
+
+**Checks run** (from `~/scratch/wt-j5a`, branch `jac-j5b`):
+
+| check | result |
+|---|---|
+| `lake build Risch` | green (3,491 jobs) |
+| `#print axioms principal_descent` | `propext`, `Classical.choice`, `Quot.sound` |
+| `scripts/check_axioms.sh` | passed (12,341 declarations) |
+| `python3 scripts/check_imports.py` | passed (385 files) |
+| `python3 scripts/check_lemma_map.py` | passed (213 proved rows, 237 signed-off statements, 0 warnings) |
+| `python3 scripts/test_adr23_statements.py` | passed (2 positive, 19 negative controls) |
+
+S10 (J5j over 1,300 lines, or Galois descent) did not fire.
+
 ## Pre-sign-off checklist (CLAUDE.md), re-run on draft v3
 
 ### 1. Rule 9c table
