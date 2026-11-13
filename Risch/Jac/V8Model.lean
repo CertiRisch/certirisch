@@ -1,5 +1,6 @@
 import Risch.Jac.DivFacts
 import Risch.Jac.Disc.Integral
+import Risch.Jac.RatCantor
 
 /-!
 # V8's integral models (ADR 0023 J5h)
@@ -167,5 +168,86 @@ lemma model_poly (P : ℚ_[p][X]) (l : List (ZMod p))
   rw [coeff_map, this, hwr, coeff_polyOfList]
 
 end Embed
+
+
+section Data
+
+open CompPoly
+
+variable {p : ℕ} [hp : Fact p.Prime] {d : ℚ} [Fact (¬ IsSquare d)]
+variable {𝕂 : Type} [Field 𝕂] [IsAlgClosed 𝕂] [CharZero 𝕂] [Algebra ℚ_[p] 𝕂]
+
+local notation "red" => (PadicInt.toZMod : ℤ_[p] →+* ZMod p)
+local notation "tp" => CompPoly.CPolynomial.toPoly
+
+/-- A polynomial over `ℚ(√d)` read in `ℚ_p` (through `emb`) and in `𝕂` (through `σ′`), with its
+checked reduction. -/
+def Good (s : ℕ) (σ' : QF d →+* 𝕂) (emb : Poly (QF d) → ℚ_[p][X]) (X : Poly (QF d)) : Prop :=
+  (tp X).map σ' = (emb X).map (algebraMap ℚ_[p] 𝕂) ∧
+  ∀ l, redCoeffs p s X = some l →
+    ∀ i, ∃ w : ℤ_[p], (w : ℚ_[p]) = (emb X).coeff i ∧ red w = l.getD i 0
+
+omit hp in
+/-- The rational polynomial of a rational `X`. -/
+noncomputable def ratPoly (X : Poly (QF d)) : ℚ[X] :=
+  Classical.epsilon fun p₀ : ℚ[X] => tp X = p₀.map (algebraMap ℚ (QF d))
+
+omit hp in
+lemma ratPoly_spec {X : Poly (QF d)} (h : IsRatP X) :
+    tp X = (ratPoly X).map (algebraMap ℚ (QF d)) :=
+  Classical.epsilon_spec (p := fun p₀ : ℚ[X] => tp X = p₀.map (algebraMap ℚ (QF d))) h
+
+lemma getD_eq_zero_of_len {l : List (ZMod p)} {i : ℕ} (h : l.length ≤ i) : l.getD i 0 = 0 := by
+  rw [List.getD_eq_default _ _ h]
+
+/-- **The embedding data** for both cases of `checkJacPrime`: rational residue data (`rat`), or
+`p ∤ d` with `s² ≡ d`. -/
+lemma embedding_data (hp2 : p ≠ 2) (rat : Bool) {s : ℕ}
+    (hcase : rat = true ∨ (pInt p d = true ∧ modP p d ≠ 0 ∧ (s : ZMod p) ^ 2 = modP p d)) :
+    ∃ (σ' : QF d →+* 𝕂) (emb : Poly (QF d) → ℚ_[p][X]),
+      ∀ X : Poly (QF d), (rat = true → IsRatP X) → Good s σ' emb X := by
+  classical
+  by_cases hr : rat = true
+  · -- rational: any `σ′`, `emb` through `ℚ`
+    obtain ⟨r, hr2⟩ := IsAlgClosed.exists_pow_nat_eq ((d : ℚ) : 𝕂) two_pos
+    let σ' : QF d →+* 𝕂 := (QuadraticAlgebra.lift ⟨r, by rw [← sq, hr2, zero_smul, add_zero,
+      Algebra.smul_def, mul_one, eq_ratCast]⟩).toRingHom
+    refine ⟨σ', fun X => (ratPoly X).map (Rat.castHom ℚ_[p]), fun X hX => ?_⟩
+    have hspec := ratPoly_spec (hX hr)
+    set X₀ := ratPoly X
+    refine ⟨?_, fun l hl i => ?_⟩
+    · rw [hspec, Polynomial.map_map, Polynomial.map_map]
+      congr 1
+      exact Subsingleton.elim _ _
+    · obtain ⟨hlen, hcoef⟩ := redCoeffs_spec hl
+      have hc : X.coeff i = algebraMap ℚ (QF d) (X₀.coeff i) := by
+        rw [CPolynomial.coeff_toPoly, hspec, Polynomial.coeff_map]
+      by_cases hi : i ≤ X.natDegree
+      · obtain ⟨w, hw, hwr⟩ := redQF_rat (by rw [hc]; rfl) (hcoef i hi)
+        refine ⟨w, ?_, hwr⟩
+        rw [hw, hc, Polynomial.coeff_map]; rfl
+      · have h0 : X₀.coeff i = 0 := by
+          have : X.coeff i = 0 := by
+            rw [CPolynomial.coeff_toPoly, Polynomial.coeff_eq_zero_of_natDegree_lt (by
+              rw [← CPolynomial.natDegree_toPoly]; omega)]
+          rw [hc] at this
+          exact (algebraMap ℚ (QF d)).injective (this.trans (map_zero _).symm)
+        refine ⟨0, by rw [Polynomial.coeff_map, h0]; simp, ?_⟩
+        rw [map_zero, getD_eq_zero_of_len (by omega)]
+  · -- irrational: `√d ∈ ℤ_p`
+    obtain ⟨hdi, hd0, hs⟩ := hcase.resolve_left hr
+    obtain ⟨ρ, hρ, hρs⟩ := exists_sqrt_d hp2 hdi hd0 hs
+    refine ⟨(algebraMap ℚ_[p] 𝕂).comp (embQF ρ hρ), fun X => (tp X).map (embQF ρ hρ),
+      fun X _ => ⟨by rw [Polynomial.map_map], fun l hl i => ?_⟩⟩
+    obtain ⟨hlen, hcoef⟩ := redCoeffs_spec hl
+    by_cases hi : i ≤ X.natDegree
+    · obtain ⟨w, hw, hwr⟩ := redQF_embQF hρ hρs (hcoef i hi)
+      exact ⟨w, by rw [hw, Polynomial.coeff_map, ← CPolynomial.coeff_toPoly], hwr⟩
+    · refine ⟨0, ?_, ?_⟩
+      · rw [Polynomial.coeff_map, Polynomial.coeff_eq_zero_of_natDegree_lt (by
+          rw [← CPolynomial.natDegree_toPoly]; omega)]; simp
+      · rw [map_zero, getD_eq_zero_of_len (by omega)]
+
+end Data
 
 end Risch.Jac
