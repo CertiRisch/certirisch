@@ -360,6 +360,7 @@ import Risch.Jac.Disc.DerivRec
 import Risch.Jac.DivFacts
 import Risch.Jac.Disc.Integral
 import Risch.Jac.V8Model
+import Risch.Jac.V8
 
 /-!
 # Risch: a verified integration procedure
