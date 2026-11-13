@@ -1,6 +1,6 @@
 # ADR 0025: orders and places on general curves (roadmap stages G1 and G2)
 
-**Status:** **draft v1, for review and sign-off** (2026-11-13). Nothing here is signed off; no
+**Status:** **draft v1, reviewed: not ready** (2026-11-13). A sub-agent review (`notes/reviews/2026-11-13-adr25.md`) found S7 false for a reducible `π` (H-1), four medium findings and five lows; resolutions are proposed there, not applied, pending the lead. Nothing here is signed off; no
 library code exists. The definitions and statements need sign-off (CLAUDE.md, "Definitions need
 human sign-off"): they are new definitions that later headline statements will depend on.
 - **Requested by the lead (2026-11-13):** "Draft the G1+G2 ADR first: the function-field and
