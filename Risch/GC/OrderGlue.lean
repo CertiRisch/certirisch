@@ -237,4 +237,74 @@ lemma yval_yreduce (hv : C.low.length = C.n) (u : List PQ) :
 
 end Values
 
+/-! ## Matrices -/
+
+/-- The list matrix `A` as a Mathlib matrix (entries `toPoly`). -/
+noncomputable def toMat (A : Mat) (n : ℕ) : Matrix (Fin n) (Fin n) (Polynomial ℚ) :=
+  Matrix.of fun i j => CPolynomial.toPoly (mget A i j)
+
+lemma mget_mmul (A B : Mat) (r s c i j : ℕ) (hi : i < r) (hj : j < c) :
+    mget (mmul A B r s c) i j = ((List.range s).map fun t => mget A i t * mget B t j).sum := by
+  simp [mmul, mget, hi, hj]
+
+lemma toMat_mmul (A B : Mat) (n : ℕ) : toMat (mmul A B n n n) n = toMat A n * toMat B n := by
+  refine Matrix.ext fun i j => ?_
+  simp only [toMat, Matrix.of_apply, Matrix.mul_apply]
+  rw [mget_mmul A B n n n i j i.2 j.2, toPoly_list_sum, List.map_map, list_sum_range]
+  simp only [Function.comp_apply, CPolynomial.toPoly_mul]
+  exact (Fin.sum_univ_eq_sum_range (fun t => CPolynomial.toPoly (mget A i t) *
+    CPolynomial.toPoly (mget B t j)) n).symm
+
+lemma toMat_eq_of_meq {A B : Mat} {n : ℕ} (h : meq A B n n = true) : toMat A n = toMat B n := by
+  simp only [meq, List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  refine Matrix.ext fun i j => ?_; simp [toMat, h i i.2 j j.2]
+
+lemma toMat_mid (n : ℕ) : toMat (mid n) n = 1 := by
+  refine Matrix.ext fun i j => ?_
+  simp only [toMat, Matrix.of_apply, Matrix.one_apply, mid, mget]
+  simp [i.2, j.2, Fin.ext_iff]
+  split_ifs <;> simp [CPolynomial.toPoly_one, CPolynomial.toPoly_zero]
+
+/-- Laplace expansion: `detAux` is the determinant of the rows × columns submatrix. -/
+lemma toPoly_detAux (a : ℕ → ℕ → PQ) :
+    ∀ (k : ℕ) (rows cols : List ℕ), rows.length = k → cols.length = k →
+      CPolynomial.toPoly (detAux a rows cols) =
+        Matrix.det (Matrix.of fun (i j : Fin k) =>
+          CPolynomial.toPoly (a (rows.getD i 0) (cols.getD j 0))) := by
+  intro k
+  induction k with
+  | zero =>
+    intro rows cols hr _
+    rw [List.length_eq_zero_iff.1 hr]
+    simp [detAux, CPolynomial.toPoly_one]
+  | succ k ih =>
+    intro rows cols hr hc
+    obtain ⟨r, rs, rfl⟩ := List.exists_cons_of_length_eq_add_one hr
+    rw [Matrix.det_succ_row_zero, detAux, toPoly_list_sum, List.map_map, list_sum_range, hc]
+    rw [← Fin.sum_univ_eq_sum_range]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    have hcj : (cols.eraseIdx j).length = k := by
+      rw [List.length_eraseIdx_of_lt (by omega)]; omega
+    simp only [Function.comp_apply, CPolynomial.toPoly_mul]
+    rw [ih rs (cols.eraseIdx j) (by simpa using hr) hcj]
+    simp only [Matrix.of_apply, Matrix.submatrix_apply, Fin.val_zero, List.getD_cons_zero,
+      Fin.val_succ, List.getD_cons_succ]
+    congr 1
+    · congr 1
+      split_ifs with hj
+      · rw [CPolynomial.toPoly_one, (Nat.even_iff.mpr hj).neg_one_pow]
+      · rw [CPolynomial.toPoly_neg, CPolynomial.toPoly_one,
+          (Nat.odd_iff.mpr (by omega) : Odd (j : ℕ)).neg_one_pow]
+    · congr 1
+      refine Matrix.ext fun i l => ?_
+      simp only [Matrix.of_apply]
+      congr 2
+      simp only [List.getD_eq_getElem?_getD, List.getElem?_eraseIdx, Fin.succAbove, Fin.lt_def,
+        Fin.val_castSucc]
+      split_ifs <;> simp_all [Fin.succ]
+
+lemma toPoly_mdet (A : Mat) (n : ℕ) : CPolynomial.toPoly (mdet A n) = (toMat A n).det := by
+  rw [mdet, toPoly_detAux _ n _ _ (by simp) (by simp)]
+  congr 1; refine Matrix.ext fun i j => ?_; simp [toMat, List.getD_eq_getElem?_getD]
+
 end Risch.GC
