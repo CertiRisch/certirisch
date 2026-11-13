@@ -928,4 +928,85 @@ lemma hinj (o : FF C) (ho : o ∈ ord h)
 
 end Inj
 
+/-! ## S3 and S4 -/
+
+section Statements
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+local notation "tp" => CPolynomial.toPoly
+local notation "A" => Polynomial ℚ
+
+lemma bv_mem {B : OrderBasis} {c : MaxCert} (h : checkMaxAt C B c = true) (i : Fin C.n) :
+    bv B C i ∈ ord h :=
+  Submodule.subset_span (Set.mem_range_self i)
+
+/-- **S3 (G1).** Local maximality: an integral element that a power of `p` brings into the span is
+in the span. -/
+theorem mem_span_of_checkMaxAt (B : OrderBasis) (c : MaxCert) (h : checkMaxAt C B c = true)
+    (z : FF C) (hz : IsIntegral (Polynomial ℚ) z)
+    (hk : ∃ k : ℕ, (CPolynomial.toPoly c.p) ^ k • z ∈ B.span C) : z ∈ B.span C := by
+  rw [← ord_toSubmodule h, Subalgebra.mem_toSubmodule]
+  obtain ⟨m, hm⟩ := hk
+  rw [← ord_toSubmodule h, Subalgebra.mem_toSubmodule, Algebra.smul_def, map_pow] at hm
+  have cf := checkMaxAt_cert h
+  exact Maximal.mem_of_local (ord h) (bO h) (bK h) (fun i => by rw [bK_apply, bO_apply])
+    (tp c.p) (tp c.a) (tp c.a₂) (tp c.w) (tp c.al') (tp c.be') c.e c.k (p_ne_zero h)
+    (by rw [discr_bK h, cf.disc, CPolynomial.toPoly_mul])
+    (by rw [← CPolynomial.toPoly_mul, cf.aa, CPolynomial.toPoly_pow])
+    (by rw [← CPolynomial.toPoly_mul, ← CPolynomial.toPoly_mul, ← CPolynomial.toPoly_add, cf.cop,
+      CPolynomial.toPoly_one])
+    (hrad h) (Risch.GC.hk h) (hinj h) z hz ⟨m, hm⟩
+
+/-- **S4 (G1).** Global maximality: the span is the integral closure of `ℚ[x]`. -/
+theorem span_eq_integralClosure (B : OrderBasis) (c : MaxCert) (h : checkMax C B c = true) :
+    B.span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule := by
+  simp only [checkMax, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at h
+  obtain ⟨⟨h, hw0⟩, hw⟩ := h
+  have cf := checkMaxAt_cert h
+  have : Module.Finite A (ord h) := Module.Finite.of_basis (bO h)
+  have hOint : ∀ x ∈ ord h, IsIntegral A x := fun x hx =>
+    (Algebra.IsIntegral.isIntegral (R := A) (⟨x, hx⟩ : ord h)).map (ord h).val
+  apply le_antisymm
+  · rw [← ord_toSubmodule h]
+    intro z hz
+    exact hOint z hz
+  · intro z hz
+    have hz' : IsIntegral A z := hz
+    refine mem_span_of_checkMaxAt C B c h z hz' ⟨c.e, ?_⟩
+    rw [← ord_toSubmodule h, Subalgebra.mem_toSubmodule]
+    have hBint : ∀ i, IsIntegral A (bK h i) := fun i => by
+      rw [bK_apply]; exact hOint _ (bv_mem C h i)
+    have hmem := DiscBound.discr_smul_mem_span (bK h) hBint hz'
+    have hspan : Submodule.span A (Set.range (bK h)) ≤ Subalgebra.toSubmodule (ord h) := by
+      rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩; rw [bK_apply]; exact bv_mem C h i
+    have h1 : algebraMap A (FF C) (tp c.a * tp c.w) * z ∈ ord h := by
+      have := hspan hmem
+      rwa [discr_bK h, cf.disc, Algebra.smul_def, ← IsScalarTower.algebraMap_apply,
+        CPolynomial.toPoly_mul, Subalgebra.mem_toSubmodule] at this
+    -- `w` is a nonzero constant
+    set w0 := (tp c.w).coeff 0 with hw0def
+    have hwC : tp c.w = Polynomial.C w0 :=
+      Polynomial.eq_C_of_natDegree_eq_zero (by rw [CPolynomial.toPoly_natDegree]; exact hw0)
+    have hw00 : w0 ≠ 0 := by
+      intro h0
+      apply hw
+      apply CPolynomial.toPoly_injective
+      rw [hwC, h0, map_zero, CPolynomial.toPoly_zero]
+    have hu : algebraMap A (FF C) (Polynomial.C w0⁻¹) * algebraMap A (FF C) (Polynomial.C w0) = 1 := by
+      rw [← map_mul, ← Polynomial.C_mul, inv_mul_cancel₀ hw00, Polynomial.C_1, map_one]
+    have h2 : algebraMap A (FF C) (tp c.a) * z ∈ ord h := by
+      have := (ord h).mul_mem ((ord h).algebraMap_mem (Polynomial.C w0⁻¹)) h1
+      convert this using 1
+      rw [hwC, map_mul]
+      linear_combination (-(algebraMap A (FF C) (tp c.a) * z)) * hu
+    have : CPolynomial.toPoly c.p ^ c.e • z =
+        algebraMap A (FF C) (tp c.a₂) * (algebraMap A (FF C) (tp c.a) * z) := by
+      rw [Algebra.smul_def, ← mul_assoc, ← map_mul, mul_comm (tp c.a₂), ← CPolynomial.toPoly_mul,
+        cf.aa, CPolynomial.toPoly_pow]
+    rw [this]
+    exact (ord h).mul_mem ((ord h).algebraMap_mem _) h2
+
+end Statements
+
 end Risch.GC
