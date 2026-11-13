@@ -91,7 +91,10 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   over 300 s (345–614 s) (`corpus/TRIG_RESULTS.md`). Over 363 more trig entries within its reach
   (an untrusted triage of Rubi's trig files), **350** answer `integral`, 3 are refused (the builder
   over `K` lacks a common exp generator for arguments like `2ix`, `3ix`) and 10 give no answer within
-  900 s (`corpus/TRIG2_RESULTS.md`). There is no `notElementary` over `K`: the 11
+  900 s (`corpus/TRIG2_RESULTS.md`). Over the biquadratic fields `ℚ(i, √d)` (ADR 0021,
+  `Risch/Const/Biquadratic.lean`, with `K = BQ (−1) d`), 72 more entries whose antiderivatives need
+  `√d`: **55** answer `integral` and 17 give no answer within 900 s (`corpus/TRIG_BQ_RESULTS.md`).
+  There is no `notElementary` over `K`: the 11
   Rubi-special trig entries are not run (ADR 0018, F1).
 - **Practical limit, not a gap in the theorem:** the proof covers inputs whose run is too large to
   evaluate. For example, ADR 0007's `α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` (`P` the

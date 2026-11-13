@@ -1,0 +1,149 @@
+{
+ "draft": "/home/claude/scratch/adr22/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr22/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M4": "nf refuses a trig exponent that is not a multiple of q, so a q that does not divide every r gives none either way",
+  "M5": "all candidates have the same |q| (any two divide each other), and the mutant's strict |p| < |q| never replaces the first candidate: the output is identical, no sign flip (review L-2)",
+  "M7": "chooseQ only returns a q dividing every exponent, so the check in nf never fails"
+ },
+ "mutants": [
+  {
+   "name": "M1 trigNode?: offset allowed",
+   "old": "if b = 0 ∧ c.re = 0 ∧ c.im ≠ 0 then pure c.im",
+   "new": "if c.re = 0 ∧ c.im ≠ 0 then pure c.im"
+  },
+  {
+   "name": "M2 trigNode?: real part allowed",
+   "old": "if b = 0 ∧ c.re = 0 ∧ c.im ≠ 0 then pure c.im",
+   "new": "if b = 0 ∧ c.im ≠ 0 then pure c.im"
+  },
+  {
+   "name": "M3 radNodeK?: integer exponent allowed",
+   "old": "if c.im = 0 ∧ c.re.den ≠ 1 then some (c.re, a)",
+   "new": "if c.im = 0 then some (c.re, a)"
+  },
+  {
+   "name": "M3b radNodeK?: complex exponent allowed",
+   "old": "if c.im = 0 ∧ c.re.den ≠ 1 then some (c.re, a)",
+   "new": "if c.re.den ≠ 1 then some (c.re, a)"
+  },
+  {
+   "name": "M4 chooseQ: no divisibility filter",
+   "old": "let cands := rs.filter fun q => rs.all fun r => (r / q).den = 1",
+   "new": "let cands := rs"
+  },
+  {
+   "name": "M5 chooseQ: largest |r|",
+   "old": "| some p => if |q| < |p| then some q else some p) none",
+   "new": "| some p => if |p| < |q| then some q else some p) none"
+  },
+  {
+   "name": "M6 nf: x allowed",
+   "old": "  | .x => none\n  | .log _ => none",
+   "new": "  | .x => some [(0, LvlK.x 0)]\n  | .log _ => none"
+  },
+  {
+   "name": "M7 nf: no multiple-of-q check",
+   "old": "| some r, _ => if (r / q).den = 1 then some [(0, LvlK.x 0 ^ (r / q).num)] else none",
+   "new": "| some r, _ => some [(0, LvlK.x 0 ^ (r / q).num)]"
+  },
+  {
+   "name": "M8 nf: second radicand allowed",
+   "old": "| none, some (c, a) => if a = A then some [(c, 1)] else none",
+   "new": "| none, some (c, _) => some [(c, 1)]"
+  },
+  {
+   "name": "M9 nf: log allowed",
+   "old": "  | .log _ => none\n  | .cst c",
+   "new": "  | .log _ => some []\n  | .cst c"
+  },
+  {
+   "name": "M10 nf: negative power keeps γ",
+   "old": "| [(γ, c)] => if c = 0 then none else pure [(γ * k, c ^ k)]",
+   "new": "| [(γ, c)] => if c = 0 then none else pure [(γ, c ^ k)]"
+  },
+  {
+   "name": "M11 nf: inverse keeps γ",
+   "old": "| [(γ, c)] => if c = 0 then none else pure [(-γ, c⁻¹)]",
+   "new": "| [(γ, c)] => if c = 0 then none else pure [(γ, c⁻¹)]"
+  },
+  {
+   "name": "M12 realPoly: no realness check",
+   "old": "if cs.all (·.im = 0) then some",
+   "new": "if true then some"
+  },
+  {
+   "name": "M13 mobU: conjugate",
+   "old": "def mobU : LvlK QI 0 := (1 + LvlK.const ι * LvlK.x 0) / (1 - LvlK.const ι * LvlK.x 0)",
+   "new": "def mobU : LvlK QI 0 := (1 - LvlK.const ι * LvlK.x 0) / (1 + LvlK.const ι * LvlK.x 0)"
+  },
+  {
+   "name": "M14 invTp: 1/q",
+   "old": "LvlK.const ((2 / q : ℚ) : QI) / (1 + LvlK.x 0 ^ 2)",
+   "new": "LvlK.const ((1 / q : ℚ) : QI) / (1 + LvlK.x 0 ^ 2)"
+  },
+  {
+   "name": "M15 toTrig: radicand without the Möbius change",
+   "old": "let aT ← realQ (toT aK)",
+   "new": "let aT ← realQ aK"
+  },
+  {
+   "name": "M16 toTrig: coefficients unscaled",
+   "old": "(p.1, ← realQ (toT p.2 * invTp q))",
+   "new": "(p.1, ← realQ (toT p.2))"
+  },
+  {
+   "name": "M17 etOf: radical factor dropped",
+   "old": "else .mul (lvlExpr p.2) (.exp (.mul (.rat p.1) (.log (lvlExpr aT)))))) (.rat 0)",
+   "new": "else lvlExpr p.2)) (.rat 0)"
+  },
+  {
+   "name": "M18 linK: mul of two non-constants accepted",
+   "old": "      else if a₂ = 0 then pure (a₁ * b₂, b₁ * b₂) else none",
+   "new": "      else pure (a₁ * b₂, b₁ * b₂)"
+  },
+  {
+   "name": "M19 cst 0 kept as a term",
+   "old": "| .cst c => some (if c = 0 then [] else [(0, LvlK.const c)])",
+   "new": "| .cst c => some [(0, LvlK.const c)]"
+  },
+  {
+   "name": "P1 polyExpr: coefficients reversed",
+   "old": "(List.range (p.natDegree + 1)).reverse.foldl",
+   "new": "(List.range (p.natDegree + 1)).foldl"
+  },
+  {
+   "name": "P2 lvlExpr: num/den swapped",
+   "old": ".mul (polyExpr (show Frac ℚ from g).1.num) (.inv (polyExpr (show Frac ℚ from g).1.den))",
+   "new": ".mul (polyExpr (show Frac ℚ from g).1.den) (.inv (polyExpr (show Frac ℚ from g).1.num))"
+  },
+  {
+   "name": "P3 etOf: exponent doubled",
+   "old": "(.exp (.mul (.rat p.1) (.log (lvlExpr aT))))",
+   "new": "(.exp (.mul (.rat (2 * p.1)) (.log (lvlExpr aT))))"
+  },
+  {
+   "name": "P4 etOf: radicand replaced by the coefficient",
+   "old": "(.exp (.mul (.rat p.1) (.log (lvlExpr aT))))",
+   "new": "(.exp (.mul (.rat p.1) (.log (lvlExpr p.2))))"
+  },
+  {
+   "name": "P5 etOf: gamma=0 term dropped",
+   "old": "(if p.1 = 0 then lvlExpr p.2",
+   "new": "(if p.1 = 0 then .rat 0"
+  },
+  {
+   "name": "P6 linK: neg keeps the offset",
+   "old": "| .neg a => do let (a₁, b₁) ← linK a; pure (-a₁, -b₁)",
+   "new": "| .neg a => do let (a₁, b₁) ← linK a; pure (-a₁, b₁)"
+  },
+  {
+   "name": "P7 realQ: denominator not checked (read as num)",
+   "old": "let d ← realPoly (show Frac QI from c).1.den",
+   "new": "let d ← realPoly (show Frac QI from c).1.num"
+  }
+ ]
+}
