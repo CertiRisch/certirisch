@@ -1,6 +1,6 @@
 """Negative control for Test/Adr22Statements.lean (run: python3 scripts/test_adr22_statements.py).
 
-`Test/Adr22Statements.lean` restates ADR 0022's signed-off statements proved so far (S1, S2) verbatim
+`Test/Adr22Statements.lean` restates ADR 0022's signed-off statements (S1–S6, S5′) verbatim
 (it grows with each stage), each proved by the repository lemma of the same name, with
 `type_of%` `rfl` and `#same_binders` comparisons.
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
@@ -37,8 +37,8 @@ PERTURB = [
      "= (routeExpr2 pr pr2 (.rat 0)).verdict",
      "a different statement (the provenance lost)"),
     ("S2 without hσ",
-     "    (hσ : ∀ c : QI, (σ c)′ = 0) (S : ExpLog L)",
-     "    (S : ExpLog L)",
+     "theorem toTrig_sound (σ : QI →+* L)\n    (hσ : ∀ c : QI, (σ c)′ = 0) (S : ExpLog L)",
+     "theorem toTrig_sound (σ : QI →+* L)\n    (S : ExpLog L)",
      "a stronger statement (σ need not land in the constants)"),
     ("S2 without hX",
      "(X : L) (hX : X′ = 1) (e : ExprK QI)",
@@ -55,6 +55,30 @@ PERTURB = [
     ("S2 with hp implicit",
      "(p : TrigProblem) (hp : toTrig e = some p) :\n    σ",
      "(p : TrigProblem) {hp : toTrig e = some p} :\n    σ",
+     "a binder kind (only #same_binders catches it)"),
+    ("S4 with the opposite verdict",
+     "(h : (routeTrig pr pr2 e).verdict = some false) :\n    ¬ HasElementaryIntegralAnyConstants L (e.eval σ S X) := by",
+     "(h : (routeTrig pr pr2 e).verdict = some true) :\n    ¬ HasElementaryIntegralAnyConstants L (e.eval σ S X) := by",
+     "a different, false statement"),
+    ("S5 read by v3's whole-field Routed2.Holds",
+     "    trueReads C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q)))",
+     "    Routed2.Holds C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q)))",
+     "a different statement (the re-review's N-H1: false on G0-routed inputs)"),
+    ("S5′ with the same constants",
+     "    HasElementaryIntegralAnyConstants L (e.eval σ S X) := by",
+     "    HasElementaryIntegral L (e.eval σ S X) := by",
+     "a stronger statement than signed off"),
+    ("S3 with its conclusion dropped",
+     "(hdef : e.Defined σ S X) : (routeTrig pr pr2 e).Holds C σ S X := by",
+     "(hdef : e.Defined σ S X) : True := by",
+     "a weaker statement than signed off"),
+    ("S6 without definedness in hmod",
+     "      e.Defined σ S X) :",
+     "      True) :",
+     "a stronger statement (models where e is undefined)"),
+    ("S6 with e implicit",
+     "theorem routeTrig_no_flip (pr pr' : Producers) (pr2 pr2' : Producers2) (e : ExprK QI)",
+     "theorem routeTrig_no_flip (pr pr' : Producers) (pr2 pr2' : Producers2) {e : ExprK QI}",
      "a binder kind (only #same_binders catches it)"),
     ("S1 with pr implicit",
      "theorem routeTrig_eq (pr : Producers)",
