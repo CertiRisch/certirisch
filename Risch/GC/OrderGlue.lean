@@ -307,4 +307,22 @@ lemma toPoly_mdet (A : Mat) (n : ℕ) : CPolynomial.toPoly (mdet A n) = (toMat A
   rw [mdet, toPoly_detAux _ n _ _ (by simp) (by simp)]
   congr 1; refine Matrix.ext fun i j => ?_; simp [toMat, List.getD_eq_getElem?_getD]
 
+/-- A rectangular list matrix as a Mathlib matrix. -/
+noncomputable def toMatR (A : Mat) (r c : ℕ) : Matrix (Fin r) (Fin c) (Polynomial ℚ) :=
+  Matrix.of fun i j => CPolynomial.toPoly (mget A i j)
+
+lemma toMatR_mmul (A B : Mat) (r s c : ℕ) :
+    toMatR (mmul A B r s c) r c = toMatR A r s * toMatR B s c := by
+  refine Matrix.ext fun i j => ?_
+  simp only [toMatR, Matrix.of_apply, Matrix.mul_apply]
+  rw [mget_mmul A B r s c i j i.2 j.2, toPoly_list_sum, List.map_map, list_sum_range]
+  simp only [Function.comp_apply, CPolynomial.toPoly_mul]
+  exact (Fin.sum_univ_eq_sum_range (fun t => CPolynomial.toPoly (mget A i t) *
+    CPolynomial.toPoly (mget B t j)) s).symm
+
+lemma toMatR_eq_of_meq {A B : Mat} {r c : ℕ} (h : meq A B r c = true) :
+    toMatR A r c = toMatR B r c := by
+  simp only [meq, List.all_eq_true, List.mem_range, beq_iff_eq] at h
+  refine Matrix.ext fun i j => ?_; simp [toMatR, h i i.2 j j.2]
+
 end Risch.GC
