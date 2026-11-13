@@ -340,6 +340,11 @@ lemma sigma_iota_sq : σ ι * σ ι = -1 := by rw [← map_mul, iota_mul_iota, m
 
 lemma sigma_iota_mul (q : ℚ) : σ (ι * (q : QI)) = σ ι * (q : L) := by rw [map_mul, map_ratCast]
 
+lemma sigma_iota_ne_zero : σ ι ≠ 0 := fun h => by
+  have hj := sigma_iota_sq σ
+  rw [h, zero_mul] at hj
+  exact zero_ne_one (by linear_combination -hj)
+
 include hσ hX in
 lemma uOf_deriv (hA : σ (ι * (q : QI)) * X ∈ S.A) :
     (uOf σ S X q)′ = σ ι * (q : L) * uOf σ S X q := by
@@ -851,5 +856,111 @@ lemma lvlExpr_spec (g : Lvl 0) :
   · rw [lvlExpr, Expr.eval, Expr.eval, n2, d2, evK_eq, div_eq_mul_inv]
 
 end Horner
+
+/-! ## The Möbius change, `1/t′`, the radicand, and `e_t` -/
+
+section Assemble
+
+variable [CharZero L] (σ : QI →+* L) {u t : L} (htU : ∀ p : QI[X], p ≠ 0 → p.eval₂ σ u ≠ 0)
+  (htK : ∀ p : QI[X], p ≠ 0 → p.eval₂ σ t ≠ 0)
+
+include htU in
+/-- **The Möbius change:** reading `toT c` at `t` is reading `c` at `u = (1 + i·t)/(1 − i·t)`. -/
+lemma evK_toT (hmob : u = (1 + σ ι * t) / (1 - σ ι * t)) (c : LvlK QI 0) :
+    evK σ t htK (toT c) = evK σ u htU c := by
+  have hm : evK σ t htK mobU = u := by
+    rw [mobU, map_div₀, map_add, map_sub, map_one, map_mul, evK_const, evK_x, hmob]
+  have h1 := evK_eval₂ σ t htK (show Frac QI from c).1.num mobU
+  have h2 := evK_eval₂ σ t htK (show Frac QI from c).1.den mobU
+  rw [hm] at h1 h2
+  rw [toT, substK, evK_div_frac, evK_eq σ u htU c]
+  exact congrArg₂ (· / ·) h1 h2
+
+lemma evK_invTp (q : ℚ) : evK σ t htK (invTp q) = ((2 / q : ℚ) : L) / (1 + t ^ 2) := by
+  rw [invTp, map_div₀, evK_const, map_ratCast, map_add, map_one, map_pow, evK_x]
+
+end Assemble
+
+lemma mapM_forall₂ {α β : Type} (f : α → Option β) :
+    ∀ (l : List α) (l' : List β), l.mapM f = some l' → List.Forall₂ (fun a b => f a = some b) l l' := by
+  intro l
+  induction l with
+  | nil => intro l' h; simp at h; subst h; exact List.Forall₂.nil
+  | cons a l ih =>
+    intro l' h
+    rw [List.mapM_cons] at h
+    rcases ha : f a with _ | b <;> rcases hl : l.mapM f with _ | bs <;> simp [ha, hl] at h
+    subst h
+    exact List.Forall₂.cons ha (ih bs hl)
+
+lemma radicandK_spec {e a : ExprK QI} (h : radicandK e = some a) :
+    ∃ s ∈ e.subterms, ∃ c, radNodeK? s = some (c, a) := by
+  unfold radicandK at h
+  obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp h
+  obtain ⟨ys, hys⟩ := List.head?_eq_some_iff.mp hx
+  have hmem : x ∈ e.subterms.filterMap radNodeK? := by rw [hys]; exact List.mem_cons_self ..
+  obtain ⟨s, hs, hsx⟩ := List.mem_filterMap.mp hmem
+  exact ⟨s, hs, x.1, hsx⟩
+
+/-- The radicand of a defined `e` is defined and in `P`. -/
+lemma radicandK_defined {σ : QI →+* L} {S : ExpLog L} {X : L} {e a : ExprK QI}
+    (hdef : e.Defined σ S X) (h : radicandK e = some a) :
+    a.Defined σ S X ∧ a.eval σ S X ∈ S.P := by
+  obtain ⟨s, hs, c, hsc⟩ := radicandK_spec h
+  have hd := ExprK.defined_of_mem_subterms hs hdef
+  rcases radNodeK?_spec hsc with rfl | rfl
+  · exact hd.1.2
+  · exact hd.1.1
+
+section EtOf
+
+variable [CharZero L] (S : ExpLog L) {t : L} (htQ : ∀ p : ℚ[X], p ≠ 0 → p.eval₂ (Rat.castHom L) t ≠ 0)
+
+/-- **`e_t` evaluates:** with each `c_t` read at `t` equal to `φ(c)/t′`, `e_t` is defined at `t` and
+`t′·e_t(t) = Σ φ(c)·A^γ`. -/
+lemma etOf_sound {σ : QI →+* L} {X : L} {Aexp : ExprK QI} (φ : LvlK QI 0 →+* L) (tp : L)
+    (aT : Lvl 0) (hAT : evK (Rat.castHom L) t htQ aT = Aexp.eval σ S X)
+    (hP : Aexp.eval σ S X ∈ S.P) :
+    ∀ (s : List Term) (terms : List (ℚ × Lvl 0)),
+    List.Forall₂ (fun a b => b.1 = a.1 ∧ tp * evK (Rat.castHom L) t htQ b.2 = φ a.2) s terms →
+    (∀ p ∈ s, GA σ S X Aexp p.1) → ∀ acc : Expr, acc.Defined S t →
+    (terms.foldl (fun acc p => .add acc
+      (if p.1 = 0 then lvlExpr p.2
+       else .mul (lvlExpr p.2) (.exp (.mul (.rat p.1) (.log (lvlExpr aT)))))) acc).Defined S t ∧
+    tp * (terms.foldl (fun acc p => .add acc
+      (if p.1 = 0 then lvlExpr p.2
+       else .mul (lvlExpr p.2) (.exp (.mul (.rat p.1) (.log (lvlExpr aT)))))) acc).eval S t =
+      tp * acc.eval S t + tval φ (wA σ S X Aexp) s := by
+  intro s terms hR
+  induction hR with
+  | nil => intro _ acc h; exact ⟨h, by simp⟩
+  | @cons a b s terms hab hR ih =>
+    intro hG acc hacc
+    obtain ⟨hb1, hb2⟩ := hab
+    obtain ⟨aD, aE⟩ := lvlExpr_spec S htQ aT
+    obtain ⟨bD, bE⟩ := lvlExpr_spec S htQ b.2
+    have hGa := hG a (List.mem_cons_self ..)
+    have hterm : (if b.1 = 0 then lvlExpr b.2
+        else Expr.mul (lvlExpr b.2) (.exp (.mul (.rat b.1) (.log (lvlExpr aT))))).Defined S t ∧
+        tp * (if b.1 = 0 then lvlExpr b.2
+        else Expr.mul (lvlExpr b.2) (.exp (.mul (.rat b.1) (.log (lvlExpr aT))))).eval S t =
+          φ a.2 * wA σ S X Aexp a.1 := by
+      by_cases h0 : b.1 = 0
+      · simp only [h0, ↓reduceIte]
+        refine ⟨bD, ?_⟩
+        rw [bE, hb2, ← hb1, h0, wA_zero, mul_one]
+      · simp only [h0, ↓reduceIte]
+        refine ⟨⟨bD, ⟨trivial, aD, by rw [aE, hAT]; exact hP⟩, ?_⟩, ?_⟩
+        · simp only [Expr.eval, aE, hAT, hb1]; exact hGa
+        · simp only [Expr.eval, aE, hAT, hb1, wA]
+          rw [← mul_assoc, bE, hb2]
+    obtain ⟨h1, h2⟩ := ih (fun p hp => hG p (List.mem_cons_of_mem _ hp)) _
+      (show Expr.Defined S t (.add acc _) from ⟨hacc, hterm.1⟩)
+    refine ⟨h1, ?_⟩
+    rw [List.foldl_cons, h2, tval_cons]
+    simp only [Expr.eval, mul_add, hterm.2]
+    ring
+
+end EtOf
 
 end Risch.Trig
