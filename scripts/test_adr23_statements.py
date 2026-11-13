@@ -104,6 +104,14 @@ PERTURB = [
      "    (hodd : Odd (pdeg inp.P))\n    {d : ℚ}",
      "    {hodd : Odd (pdeg inp.P)}\n    {d : ℚ}",
      "a binder kind (only #same_binders catches it)"),
+    ("V8 without N ≥ 1",
+     "    (hN : 1 ≤ N)\n    (hprin : ∃ w : L, HasDivG (checkCurve_of_checkJac h) R w\n      ((N : ℤ) • (mpDiv σ (baseE inp c) - mpDiv σ (baseB inp c)))) : False := by",
+     "    (hprin : ∃ w : L, HasDivG (checkCurve_of_checkJac h) R w\n      ((N : ℤ) • (mpDiv σ (baseE inp c) - mpDiv σ (baseB inp c)))) : False := by",
+     "a stronger, false statement (N = 0: w = 1)"),
+    ("V8 with E for B",
+     "      ((N : ℤ) • (mpDiv σ (baseE inp c) - mpDiv σ (baseB inp c)))) : False := by\n  exact _root_.Risch.Jac.divisor_facts",
+     "      ((N : ℤ) • (mpDiv σ (baseE inp c) - mpDiv σ (baseE inp c)))) : False := by\n  exact _root_.Risch.Jac.divisor_facts",
+     "a false statement (0 is principal)"),
 ]
 # must still pass
 HONEST = [('unchanged', None, None), ('whitespace only', 'theorem kernel_padic {p', 'theorem  kernel_padic {p')]
