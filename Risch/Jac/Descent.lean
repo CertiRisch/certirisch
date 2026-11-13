@@ -605,9 +605,7 @@ lemma hasDivG_xrC (R : HypRealization inp C L) {k : C} (hk : k ≠ 0) :
     exact_mod_cast this
 
 include hc hodd in
-/-- **V6 in odd degree** (the signed-off `principal_descent` with `Odd (pdeg inp.P)` added; see the
-build record: the signed-off text has no degree hypothesis, and the V2/V3 identities used here
-hold only for odd `deg P`). -/
+/-- **V6's proof** (`principal_descent` restates it with the signed-off binders). -/
 theorem principal_descent_odd (E B : MP (QF d)) (hE : E.Valid (polyQF d inp.P))
     (hB : B.Valid (polyQF d inp.P)) (N : ℕ) (R : HypRealization inp C L) (σ : QF d →+* C)
     (hprin : ∃ h : L, HasDivG hc R h ((N : ℤ) • (mpDiv σ E - mpDiv σ B))) :
@@ -729,5 +727,39 @@ theorem principal_descent_odd (E B : MP (QF d)) (hE : E.Valid (polyQF d inp.P))
     exact hall₁ C' L' R' σ'
 
 end Rational
+
+
+section V6
+
+variable {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- **V6 (descent to `ℚ(√d)`; J5j, after J5b; v2, M-3; amended at the build, 2026-11-13).** For
+valid `ℚ(√d)`-rational Mumford pairs `E`, `B` on `y² = P` with `deg P` odd: if `N·(E − B)` is
+principal in one realization (over `C`, through `σ`), then there are `A`, `B₁` over `ℚ(√d)`, not
+both `0`, such that in **every** realization `R′` (over any algebraically closed `C′` of
+characteristic 0) and through every `σ′`, the function `(A + B₁·y)/u_B^N` (coefficients mapped by
+`σ′`) has divisor `N·(E − B)`; for rational `E`, `B`, `A` and `B₁` can be taken rational. The
+amendment (signed off by the lead, 2026-11-13): `Odd (pdeg inp.P)` added; the coprimality
+hypotheses dropped (unused). -/
+theorem principal_descent {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (hodd : Odd (pdeg inp.P))
+    {d : ℚ} [Fact (¬ IsSquare d)] (E B : MP (QF d)) (hE : E.Valid (polyQF d inp.P))
+    (hB : B.Valid (polyQF d inp.P))
+    (N : ℕ) (R : HypRealization inp C L) (σ : QF d →+* C)
+    (hprin : ∃ h : L, HasDivG hc R h ((N : ℤ) • (mpDiv σ E - mpDiv σ B))) :
+    ∃ A B₁ : Poly (QF d), (A ≠ 0 ∨ B₁ ≠ 0) ∧
+      ((∀ i, (E.u.coeff i).im = 0 ∧ (E.v.coeff i).im = 0 ∧ (B.u.coeff i).im = 0 ∧
+          (B.v.coeff i).im = 0) → ∀ i, (A.coeff i).im = 0 ∧ (B₁.coeff i).im = 0) ∧
+      ∀ (C' L' : Type) [Field C'] [IsAlgClosed C'] [CharZero C'] [Field L'] [Differential L']
+        [Algebra C' L'] (R' : HypRealization inp C' L') (σ' : QF d →+* C'),
+        HasDivG hc R'
+          ((Polynomial.aeval R'.x ((CPolynomial.toPoly A).map σ') +
+              Polynomial.aeval R'.x ((CPolynomial.toPoly B₁).map σ') * R'.y) /
+            Polynomial.aeval R'.x ((CPolynomial.toPoly B.u).map σ') ^ N)
+          ((N : ℤ) • (mpDiv σ' E - mpDiv σ' B)) :=
+  principal_descent_odd hc hodd E B hE hB N R σ hprin
+
+end V6
 
 end Risch.Jac
