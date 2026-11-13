@@ -4,7 +4,9 @@ import Risch
 # ADR 0023's signed-off statements, machine-checked against the repository
 
 The statements of ADR 0023 (signed off 2026-11-12 as v3 final, Appendix A) proved so far: V7
-(`kernel_padic`) and V21 (`kernel_padic_nonvacuous`), stage J1–J4. Each copy is the signed-off text,
+(`kernel_padic`) and V21 (`kernel_padic_nonvacuous`), stage J1–J4; V1 (`cadd_valid`), V2
+(`reduceStep_div`), V3 (`compose_div`) and V4 (`chain_div`), stage J5a; V5 (`trager_step_odd`),
+stage J5. Each copy is the signed-off text,
 proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and
 `#same_binders copy repo` (as ADR 0020's check). If a repository statement drifts from its
 signed-off text, this file stops compiling. The file grows with each stage. Negative control:
@@ -83,5 +85,70 @@ theorem kernel_padic_nonvacuous [Fact (Nat.Prime 3)] :
 
 example : type_of% @kernel_padic_nonvacuous = type_of% @_root_.Risch.Jac.kernel_padic_nonvacuous := rfl
 #same_binders kernel_padic_nonvacuous _root_.Risch.Jac.kernel_padic_nonvacuous
+
+section J5a
+
+open Risch Risch.G0 Risch.Hyp Risch.HypK Risch.Tor CompPoly
+open Classical
+
+variable {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+-- cadd_valid: text of ADR 0023 Appendix A (signed off 2026-11-12, v3 final)
+theorem cadd_valid {K : Type} [Field K] [DecidableEq K] {g : ℕ} {P : Poly K}
+    (hP : (CPolynomial.toPoly P).natDegree = 2 * g + 1) {D₁ D₂ : MP K}
+    (h₁ : D₁.Valid P) (h₂ : D₂.Valid P) :
+    (cadd g P D₁ D₂).Valid P ∧ (cadd g P D₁ D₂).u.natDegree ≤ g := by
+  exact _root_.Risch.Jac.cadd_valid hP h₁ h₂
+
+example : type_of% @cadd_valid = type_of% @_root_.Risch.Jac.cadd_valid := rfl
+#same_binders cadd_valid _root_.Risch.Jac.cadd_valid
+
+-- reduceStep_div: text of ADR 0023 Appendix A (signed off 2026-11-12, v3 final)
+theorem reduceStep_div {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (hodd : Odd (pdeg inp.P)) (R : HypRealization inp C L) {d : ℚ} [Fact (¬ IsSquare d)]
+    (σ : QF d →+* C) (D : MP (QF d)) (hD : D.Valid (polyQF d inp.P))
+    (hdeg : genus inp.P < D.u.natDegree) :
+    ∃ h : L, HasDivG hc R h (mpDiv σ (reduceStep (polyQF d inp.P) D) - mpDiv σ D) := by
+  exact _root_.Risch.Jac.reduceStep_div hc hodd R σ D hD hdeg
+
+example : type_of% @reduceStep_div = type_of% @_root_.Risch.Jac.reduceStep_div := rfl
+#same_binders reduceStep_div _root_.Risch.Jac.reduceStep_div
+
+-- compose_div: text of ADR 0023 Appendix A (signed off 2026-11-12, v3 final)
+theorem compose_div {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (hodd : Odd (pdeg inp.P)) (R : HypRealization inp C L) {d : ℚ} [Fact (¬ IsSquare d)]
+    (σ : QF d →+* C) (D₁ D₂ : MP (QF d)) (h₁ : D₁.Valid (polyQF d inp.P))
+    (h₂ : D₂.Valid (polyQF d inp.P)) :
+    ∃ h : L, HasDivG hc R h
+      (mpDiv σ D₁ + mpDiv σ D₂ - mpDiv σ (compose (polyQF d inp.P) D₁ D₂)) := by
+  exact _root_.Risch.Jac.compose_div hc hodd R σ D₁ D₂ h₁ h₂
+
+example : type_of% @compose_div = type_of% @_root_.Risch.Jac.compose_div := rfl
+#same_binders compose_div _root_.Risch.Jac.compose_div
+
+-- chain_div: text of ADR 0023 Appendix A (signed off 2026-11-12, v3 final)
+theorem chain_div {inp : HypInput} {c : JacCert} (h : checkJac inp c = true)
+    (R : HypRealization inp C L) [Fact (¬ IsSquare c.res.d)] (σ : QF c.res.d →+* C) :
+    ∃ w : L, HasDivG (checkCurve_of_checkJac h) R w
+      ((c.jp.m : ℤ) • mpDiv σ (resDiv inp.P c.res) -
+        (mpDiv σ (baseE inp c) - mpDiv σ (baseB inp c))) := by
+  exact _root_.Risch.Jac.chain_div h R σ
+
+example : type_of% @chain_div = type_of% @_root_.Risch.Jac.chain_div := rfl
+#same_binders chain_div _root_.Risch.Jac.chain_div
+
+-- trager_step_odd: text of ADR 0023 Appendix A (signed off 2026-11-12, v3 final)
+theorem trager_step_odd {inp : HypInput} {res : TorCert} (hc : checkRes inp res = true)
+    (R : HypRealization inp C L) [Fact (¬ IsSquare res.d)] (σ : QF res.d →+* C)
+    (he : HasElementaryIntegralAnyConstants L R.srcVal) :
+    ∃ (M : ℕ) (w : L), 1 ≤ M ∧ HasDivG (checkCurve_of_checkRes hc) R w
+      ((M : ℤ) • mpDiv σ (resDiv inp.P res)) := by
+  exact _root_.Risch.Jac.trager_step_odd hc R σ he
+
+example : type_of% @trager_step_odd = type_of% @_root_.Risch.Jac.trager_step_odd := rfl
+#same_binders trager_step_odd _root_.Risch.Jac.trager_step_odd
+
+end J5a
 
 end Risch.Jac.Adr23Statements

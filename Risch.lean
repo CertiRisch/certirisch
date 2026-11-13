@@ -14,6 +14,7 @@ import Risch.Build.Expr
 import Risch.Build.Model
 import Risch.Build.Check
 import Risch.Const.Quadratic
+import Risch.Const.Biquadratic
 import Risch.G0K.Defs
 import Risch.G0K.Param
 import Risch.G0K.Answer
@@ -348,6 +349,11 @@ import Risch.Tor.Trager
 import Risch.Tor.Run
 import Risch.Tor.Defs
 import Risch.Jac.Kernel
+import Risch.Jac.CantorValid
+import Risch.Jac.ReduceDiv
+import Risch.Jac.ComposeDiv
+import Risch.Jac.Chain
+import Risch.Jac.Trager
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
