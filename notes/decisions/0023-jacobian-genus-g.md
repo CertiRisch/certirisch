@@ -982,6 +982,63 @@ gate after J5a.
 
 S10 (J5j over 1,300 lines, or Galois descent) did not fire.
 
+## Build record: J5c–J5h, V8 `divisor_facts` (2026-11-13)
+
+Branch `jac-j5c`, from `jac-j5b`. V8's statement is verbatim from Appendix A (`diff` empty); its
+axioms are `propext`, `Classical.choice`, `Quot.sound`.
+
+**What was built** (1,762 lines; the estimate was 1,150–2,450):
+- **`RatCantor.lean`** (the rational case's first obligation, re-review N-3″). Cantor's operations
+  preserve rationality (`xgcd`, `compose`, `reduce`, `cadd`, `cnsmul`, `czsmul`). So with `ratRes`,
+  the run's `B` and `E` are rational (`isRatMP_base`).
+- **`Disc/Bridge.lean`** (J5c–J5e): the spike's `evz`, `factor`, `dvd_of_derivs` and
+  `X_pow_dvd_iff_derivs`, ported.
+- **`Disc/DerivRec.lean`** (J5d).
+  - `iterate_formula`: along a branch `Y² = f(x₀ + t)`, `(2f)ᵏ Dᵏ(A + B·Y) = a_k + b_k·Y`, with
+    `(a_k, b_k)` independent of the centre.
+  - `transport`: vanishing order `N` at a place's expansion over `𝕂` gives `(t − τ)^N ∣ A + B·Y`
+    over `ℤ_p`.
+  - This replaces ADR step 4's "the expansion hom is a differential ring hom": the recursion makes
+    the comparison a polynomial identity.
+- **`Disc/Integral.lean`** (J5g):
+  - `p`-integral rationals in `ℤ_p`;
+  - integral polynomials over `ℚ_p` lifted to `ℤ_p[X]`;
+  - primitive scaling.
+- **`DivFacts.lean`**:
+  - Hensel for simple roots (`lift_root`, `lift_roots`);
+  - the places over `𝕂`, and the order at `∞` of `A + B·y`, which is `−deg(A² − B²P)` (J5f);
+  - `units_of_count`: V7's units `uᵢ`, by the degree count mod `p`, the review's M-4 reading. The
+    reduced norm `Ā² − B̄²f̄` is nonzero (primitive, `deg f̄` odd), and has degree `≤ 2dN`;
+  - `divisor_core`: the argument over `ℤ_p`, ending in V7.
+- **`V8Model.lean`, `V8.lean`** (J5h):
+  - the checker's reductions as polynomials;
+  - `√d ∈ ℤ_p` and the embedding `ℚ(√d) → ℚ_p` compatible with `redQF`;
+  - the embedding data for both cases of `checkJacPrime`;
+  - `admissible` and `congNe` read as facts;
+  - then V8. It uses V6 (as amended), reads the result over `𝕂 = ℚ̄_p`, scales it primitive, and
+    applies `divisor_core`.
+- **Rational residue data** need no embedding of `ℚ(√d)`. In that case `σ′` is any embedding
+  into `𝕂`, and the `ℚ_p`-images go through `ℚ` (`embedding_data`), as v3 (M-1′ (a)) planned.
+
+**Build-stage verification of the `required` listing** (lead, 2026-11-12; harness rule 7). Each
+check removed one conjunct from `checkJacPrime` in `Risch/Jac/Defs.lean`, in the worktree only. It
+then adapted V8's destructuring of `checkJacPrime` to the shorter conjunction, so that the failure
+shows where the fact is used, and ran `lake build Risch.Jac.V8`. Both files were restored with
+`git checkout --`, and nothing mutated was committed.
+
+| mutant | removed conjunct | result | where V8's proof fails |
+|---|---|---|---|
+| **M6** | `(List.range (pdeg inp.P + 1)).all fun i => pInt p (pcoeff inp.P i)` | **fails** (1 error) | `Risch/Jac/V8.lean:165`, `exists_ratInt' (hint i hi)`: building the `ℤ_p`-model `fz` of `P`, the `f : Polynomial ℤ_[p]` that V7 (`kernel_padic`) is applied to. This is the location the ADR expected ("Build-stage verification", item 2) |
+| **M4** | `decide (modP p c.res.d ≠ 0)` | **fails** (1 error) | `Risch/Jac/V8.lean:146`: `embedding_data` needs `modP p d ≠ 0`, which `exists_sqrt_d` uses. With `p ∣ d`, `s ≡ 0` and Hensel's derivative `2s` vanishes mod `p`, so `√d ∉ ℤ_p` by this route: the embedding of `ℚ(√d)`, for irrational `D`, as the M4 entry says |
+
+Both `required` listings are confirmed. Neither is a stop (S4).
+
+**Tests and records.**
+- `Test/Adr23Statements.lean` has V8. Its negative control has 2 more perturbations: "without
+  `N ≥ 1`" (false: `w = 1`) and "`E` for `B`".
+- The lemma map: RISCH-160 (renumbered from 157 at the merge with `main`, where ADR 0022 took 157–159).
+- J5i (V9–V20, the checker, the run, the producer, tests) is next.
+
 ## Pre-sign-off checklist (CLAUDE.md), re-run on draft v3
 
 ### 1. Rule 9c table

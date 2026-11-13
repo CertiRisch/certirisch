@@ -6,7 +6,8 @@ import Risch
 The statements of ADR 0023 (signed off 2026-11-12 as v3 final, Appendix A) proved so far: V7
 (`kernel_padic`) and V21 (`kernel_padic_nonvacuous`), stage J1–J4; V1 (`cadd_valid`), V2
 (`reduceStep_div`), V3 (`compose_div`) and V4 (`chain_div`), stage J5a; V5 (`trager_step_odd`),
-stage J5; V6 (`principal_descent`, as amended 2026-11-13), stage J5j. Each copy is the signed-off text,
+stage J5; V6 (`principal_descent`, as amended 2026-11-13), stage J5j; V8 (`divisor_facts`), stages
+J5b–J5h. Each copy is the signed-off text,
 proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and
 `#same_binders copy repo` (as ADR 0020's check). If a repository statement drifts from its
 signed-off text, this file stops compiling. The file grows with each stage. Negative control:
@@ -171,6 +172,17 @@ theorem principal_descent {inp : HypInput} {c : HypCert} (hc : checkCurve inp c 
 
 example : type_of% @principal_descent = type_of% @_root_.Risch.Jac.principal_descent := rfl
 #same_binders principal_descent _root_.Risch.Jac.principal_descent
+
+-- divisor_facts: text of ADR 0023 Appendix A (signed off 2026-11-12, v3 final)
+theorem divisor_facts {inp : HypInput} {c : JacCert} (h : checkJac inp c = true)
+    (R : HypRealization inp C L) [Fact (¬ IsSquare c.res.d)] (σ : QF c.res.d →+* C) (N : ℕ)
+    (hN : 1 ≤ N)
+    (hprin : ∃ w : L, HasDivG (checkCurve_of_checkJac h) R w
+      ((N : ℤ) • (mpDiv σ (baseE inp c) - mpDiv σ (baseB inp c)))) : False := by
+  exact _root_.Risch.Jac.divisor_facts h R σ N hN hprin
+
+example : type_of% @divisor_facts = type_of% @_root_.Risch.Jac.divisor_facts := rfl
+#same_binders divisor_facts _root_.Risch.Jac.divisor_facts
 
 end J5a
 
