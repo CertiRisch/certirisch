@@ -360,6 +360,8 @@ import Risch.Trig.TransferLemmas
 import Risch.Trig.Transfer
 import Risch.Trig.Scale
 import Risch.Trig.Model
+import Risch.Trig.Tower
+import Risch.Trig.Descent
 
 /-!
 # Risch: a verified integration procedure
