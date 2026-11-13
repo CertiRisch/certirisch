@@ -112,6 +112,14 @@ lemma evK_eval₂ (p : Poly F) (z : LvlK F 0) :
   rw [evK, RingHom.comp_apply, toRK_eval₂, aeval_def, hom_eval₂, evRF_comp_algebraMap]
   rfl
 
+lemma evK_eval₂_x (p : Poly F) :
+    evK τ y h (p.eval₂ (Frac.C : F →+* Frac F) (LvlK.x 0 : LvlK F 0)) = (p : F[X]).eval₂ τ y := by
+  rw [evK_eval₂, evK_x]
+
+/-- `evK` on a quotient written in `Frac F`. -/
+lemma evK_div_frac (a b : Frac F) :
+    evK τ y h (a / b : Frac F) = evK τ y h a / evK τ y h b := map_div₀ (evK τ y h) a b
+
 include h in
 /-- The reduced denominator does not vanish at `y`. -/
 lemma den_eval₂_ne_zero (g : LvlK F 0) : ((show Frac F from g).1.den : F[X]).eval₂ τ y ≠ 0 :=
@@ -747,5 +755,101 @@ theorem nf_sound : ∀ (e : ExprK QI) (s : List Term), nf q Aexp e = some s → 
       ring
 
 end NF
+
+/-! ## Realness and the expressions in `t` -/
+
+section Real
+
+lemma realPoly_map {p : Poly QI} {n : Poly ℚ} (h : realPoly p = some n) :
+    (n : ℚ[X]).map (algebraMap ℚ QI) = (p : QI[X]) := by
+  unfold realPoly at h
+  simp only at h
+  split_ifs at h with hall
+  simp only [Option.some.injEq] at h
+  subst h
+  refine Polynomial.ext fun i => ?_
+  rw [coeff_map, ← CompPoly.CPolynomial.coeff_toPoly, ← CompPoly.CPolynomial.coeff_toPoly,
+    CompPoly.CPolynomial.coeff_ofArray, Array.getD_eq_getD_getElem?, List.getElem?_toArray]
+  by_cases hi : i < p.natDegree + 1
+  · rw [List.getElem?_map, List.getElem?_map, List.getElem?_range hi]
+    simp only [Option.map_some, Option.getD_some]
+    have him : (p.coeff i).im = 0 := by
+      have := List.all_eq_true.mp hall (p.coeff i) (List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩)
+      simpa using this
+    generalize p.coeff i = c at him ⊢
+    exact QuadraticAlgebra.ext (by simp) (by simp [him])
+  · rw [List.getElem?_eq_none (by simp; omega)]
+    simp only [Option.getD_none, map_zero]
+    rw [CompPoly.CPolynomial.coeff_toPoly]
+    refine (coeff_eq_zero_of_natDegree_lt ?_).symm
+    rw [← CompPoly.CPolynomial.natDegree_toPoly]
+    omega
+
+variable [CharZero L] (σ : QI →+* L) {t : L} (htK : ∀ p : QI[X], p ≠ 0 → p.eval₂ σ t ≠ 0)
+  (htQ : ∀ p : ℚ[X], p ≠ 0 → p.eval₂ (Rat.castHom L) t ≠ 0)
+
+lemma castHom_eq : σ.comp (algebraMap ℚ QI) = Rat.castHom L := RingHom.ext_rat _ _
+
+/-- **Realness:** `realQ c = some g` reads `g` at `t` as `c` at `t`. -/
+theorem realQ_eval {c : LvlK QI 0} {g : Lvl 0} (h : realQ c = some g) :
+    evK (Rat.castHom L) t htQ g = evK σ t htK c := by
+  unfold realQ at h
+  rcases hn : realPoly (show Frac QI from c).1.num with _ | n <;>
+    rcases hd : realPoly (show Frac QI from c).1.den with _ | d <;> simp [hn, hd] at h
+  injection h with h
+  subst h
+  rw [evK_eq σ t htK c, ← realPoly_map hn, ← realPoly_map hd, eval₂_map, eval₂_map, castHom_eq,
+    evK_div_frac]
+  exact congrArg₂ (· / ·) (evK_eval₂_x (Rat.castHom L) t htQ n) (evK_eval₂_x _ _ _ d)
+
+end Real
+
+section Horner
+
+variable [CharZero L] (S : ExpLog L) (t : L)
+
+lemma polyExpr_foldl (p : Poly ℚ) : ∀ (m : ℕ) (acc : Expr), acc.Defined S t →
+    ((List.range m).reverse.foldl
+      (fun acc i => Expr.add (.mul acc .x) (.rat (p.coeff i))) acc).Defined S t ∧
+    ((List.range m).reverse.foldl
+      (fun acc i => Expr.add (.mul acc .x) (.rat (p.coeff i))) acc).eval S t =
+      acc.eval S t * t ^ m + ∑ i ∈ Finset.range m, (p.coeff i : L) * t ^ i := by
+  intro m
+  induction m with
+  | zero => intro acc h; simp [h]
+  | succ m ih =>
+    intro acc h
+    rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append,
+      List.foldl_cons]
+    obtain ⟨h1, h2⟩ := ih _
+      (show Expr.Defined S t (Expr.add (.mul acc .x) (.rat (p.coeff m))) from ⟨⟨h, trivial⟩, trivial⟩)
+    refine ⟨h1, ?_⟩
+    rw [h2, Finset.sum_range_succ]
+    simp only [Expr.eval]
+    ring
+
+lemma polyExpr_spec (p : Poly ℚ) :
+    (polyExpr p).Defined S t ∧ (polyExpr p).eval S t = (p : ℚ[X]).eval₂ (Rat.castHom L) t := by
+  obtain ⟨h1, h2⟩ := polyExpr_foldl S t p (p.natDegree + 1) (.rat 0) trivial
+  refine ⟨h1, ?_⟩
+  change Expr.eval S t (List.foldl _ (Expr.rat 0) _) = _
+  rw [h2, eval₂_eq_sum_range' (Rat.castHom L) (p := (p : ℚ[X])) (n := p.natDegree + 1)
+    (by rw [← CompPoly.CPolynomial.natDegree_toPoly]; omega)]
+  simp only [Expr.eval, Rat.cast_zero, zero_mul, zero_add]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [CompPoly.CPolynomial.coeff_toPoly]
+  rfl
+
+variable {t} (htQ : ∀ p : ℚ[X], p ≠ 0 → p.eval₂ (Rat.castHom L) t ≠ 0)
+
+lemma lvlExpr_spec (g : Lvl 0) :
+    (lvlExpr g).Defined S t ∧ (lvlExpr g).eval S t = evK (Rat.castHom L) t htQ g := by
+  obtain ⟨n1, n2⟩ := polyExpr_spec S t (show Frac ℚ from g).1.num
+  obtain ⟨d1, d2⟩ := polyExpr_spec S t (show Frac ℚ from g).1.den
+  refine ⟨⟨n1, d1, ?_⟩, ?_⟩
+  · rw [d2]; exact den_eval₂_ne_zero _ t htQ g
+  · rw [lvlExpr, Expr.eval, Expr.eval, n2, d2, evK_eq, div_eq_mul_inv]
+
+end Horner
 
 end Risch.Trig
