@@ -844,6 +844,61 @@ not done.
 **Remaining stages:** J5a, J5 (Trager), J5b–J5h with J5j, and J5i ("Stages"). The build-stage
 verifications of M4 and M6 come at J5b–J5h.
 
+## Build record: milestone J5a with J5 (Trager), Cantor's relations and V5 (2026-11-12)
+
+Branch `jac-j5a`, from `main` `1ea892e`, in its own worktree (`~/scratch/wt-j5a`). This is the
+second milestone ("Merges": J5a with J5).
+
+**What was built:**
+- **J1–J12, verbatim:** `Risch/Jac/Cantor.lean` (J1–J3) and `Risch/Jac/Defs.lean` (J4–J12, with
+  the two proved helpers `checkCurve_of_checkRes`, `checkCurve_of_checkJac`). They are compared
+  with Appendix A by `Test/Adr23Statements.lean` only through the statements that cite them.
+- **V1 `cadd_valid`** (`Risch/Jac/CantorValid.lean`): `compose`, `reduceStep` (for `deg u > g`) and
+  `reduce` keep pairs valid. The bridge to Mathlib is CompPoly's `xgcd_bezout`,
+  `xgcd_toPoly_eq_gcd`, `div_toPoly_eq_div` and `mod_toPoly_eq_smul_mod`.
+- **V2 `reduceStep_div`** (`Places.lean`, `Kinds.lean`, `ReduceDiv.lean`): the spike's prototype,
+  ported; every used place of `y² = P` (`deg P` odd) is ordinary, Weierstrass or `∞` (`used_kinds`).
+- **V3 `compose_div`** (`ComposeData.lean`, `ComposeDiv.lean`): the relations of one composition in
+  Mathlib's terms, then place by place, with the local multiplicity `min(ν(u), ν(y − v))`. **708
+  lines**, under S7's 800.
+- **V4 `chain_div`** (`Chain.lean`): principal divisors form a group (`Prin`); `reduce`, `cadd` and
+  `D + (−D)` change the class by a principal divisor; `cnsmul` by induction on `Nat.bits`. The
+  inputs are valid: `resDiv` by `checkDivisor`'s `β² = P(α)`, the shift menu by
+  `mem_rationalRoots`.
+- **V5 `trager_step_odd`** (`Trager.lean`): ADR 0020's U5 in odd degree, on `checkRes` alone.
+  - `res_dres`: the residue of `c_r dx/y` at every used place is `D_res(pt q)·σ(e)`. Ordinary places
+    use `res_kind1`; Weierstrass places and `∞` use stage 2a's `res_place2` and `res_place3`.
+  - `trager_core`: U5's Liouville argument, unchanged, gives `w` with divisor `M·D_res`.
+  - `fold_rel`: `D_res − div(resDiv)` is principal.
+  - ADR 0020's `denQ_separable` and `pole_is_place` are restated on `checkDivisor` alone
+    (`…_of`); `Risch/Tor/` is not edited (T4).
+- **All five statements are verbatim from Appendix A.** `diff` against `~/scratch/adr23/Draft.lean`
+  is empty for each; `Test/Adr23Statements.lean` checks them with `type_of%` `rfl` and
+  `#same_binders`. No statement or definition was changed.
+- **Size:** 2,962 library lines (J5a 2,474; J5 488). The estimates were 1,300–2,650 for J5a and
+  200–450 for J5. S7 (3,000 lines for J5a) did not fire.
+- **Tests:** `Test/Adr23Statements.lean` now has V1–V5. Its negative control,
+  `scripts/test_adr23_statements.py`, gained 10 perturbations: 16 negative and 2 positive controls.
+- **The lemma map:** RISCH-153 extended; RISCH-154 (Cantor's relations; Cantor 1987 **unverified**,
+  not in `sources/`) and RISCH-155 (V5).
+
+**Checks run** (from `~/scratch/wt-j5a`):
+
+| check | result |
+|---|---|
+| `lake build Risch` | green (3,489 jobs) |
+| `#print axioms` on V1–V5 | `propext`, `Classical.choice`, `Quot.sound` only |
+| `scripts/check_axioms.sh` | passed (12,265 declarations) |
+| `python3 scripts/check_imports.py` | passed (383 files) |
+| `python3 scripts/check_lemma_map.py` | passed (212 proved rows, 236 signed-off statements, 0 warnings) |
+| `python3 scripts/test_adr23_statements.py` | passed (2 positive, 16 negative controls) |
+
+**For the lead:** `scripts/test_adr23_statements.py` is a statement check's negative control (trust
+base). This milestone only adds perturbation entries, as its docstring says it will ("the
+perturbation list grows with the statements"); its logic is unchanged.
+
+**Remaining stages:** J5b–J5h with J5j (V8, V6; the M4 and M6 build-stage verifications), then J5i.
+
 ## Pre-sign-off checklist (CLAUDE.md), re-run on draft v3
 
 ### 1. Rule 9c table

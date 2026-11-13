@@ -5,7 +5,8 @@ import Risch
 
 The statements of ADR 0023 (signed off 2026-11-12 as v3 final, Appendix A) proved so far: V7
 (`kernel_padic`) and V21 (`kernel_padic_nonvacuous`), stage J1–J4; V1 (`cadd_valid`), V2
-(`reduceStep_div`), V3 (`compose_div`) and V4 (`chain_div`), stage J5a. Each copy is the signed-off text,
+(`reduceStep_div`), V3 (`compose_div`) and V4 (`chain_div`), stage J5a; V5 (`trager_step_odd`),
+stage J5. Each copy is the signed-off text,
 proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and
 `#same_binders copy repo` (as ADR 0020's check). If a repository statement drifts from its
 signed-off text, this file stops compiling. The file grows with each stage. Negative control:
@@ -136,6 +137,17 @@ theorem chain_div {inp : HypInput} {c : JacCert} (h : checkJac inp c = true)
 
 example : type_of% @chain_div = type_of% @_root_.Risch.Jac.chain_div := rfl
 #same_binders chain_div _root_.Risch.Jac.chain_div
+
+-- trager_step_odd: text of ADR 0023 Appendix A (signed off 2026-11-12, v3 final)
+theorem trager_step_odd {inp : HypInput} {res : TorCert} (hc : checkRes inp res = true)
+    (R : HypRealization inp C L) [Fact (¬ IsSquare res.d)] (σ : QF res.d →+* C)
+    (he : HasElementaryIntegralAnyConstants L R.srcVal) :
+    ∃ (M : ℕ) (w : L), 1 ≤ M ∧ HasDivG (checkCurve_of_checkRes hc) R w
+      ((M : ℤ) • mpDiv σ (resDiv inp.P res)) := by
+  exact _root_.Risch.Jac.trager_step_odd hc R σ he
+
+example : type_of% @trager_step_odd = type_of% @_root_.Risch.Jac.trager_step_odd := rfl
+#same_binders trager_step_odd _root_.Risch.Jac.trager_step_odd
 
 end J5a
 

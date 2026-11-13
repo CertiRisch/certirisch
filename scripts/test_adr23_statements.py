@@ -84,6 +84,14 @@ PERTURB = [
      "(mpDiv σ (baseE inp c) - mpDiv σ (baseB inp c))) := by",
      "(mpDiv σ (baseE inp c))) := by",
      "a different statement"),
+    ("V5 with M ≥ 0",
+     "    ∃ (M : ℕ) (w : L), 1 ≤ M ∧ HasDivG (checkCurve_of_checkRes hc) R w",
+     "    ∃ (M : ℕ) (w : L), 0 ≤ M ∧ HasDivG (checkCurve_of_checkRes hc) R w",
+     "a weaker, vacuous statement (M = 0, w = 1)"),
+    ("V5 without the elementary integral",
+     "    (he : HasElementaryIntegralAnyConstants L R.srcVal) :\n    ∃ (M : ℕ)",
+     "    :\n    ∃ (M : ℕ)",
+     "a stronger, false statement (non-torsion D, no M)"),
 ]
 # must still pass
 HONEST = [('unchanged', None, None), ('whitespace only', 'theorem kernel_padic {p', 'theorem  kernel_padic {p')]
