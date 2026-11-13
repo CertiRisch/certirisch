@@ -12,4 +12,4 @@ When the ADR lands on `main`, its file becomes the record. The row may stay, wit
 |---|---|---|---|---|
 | 0001–0023 | (on `main`) | | | landed |
 | 0024 | radicand normalization | another session; draft `0024-radicand-normalization.md` in `~/scratch/wt-adr24` (unpushed when recorded) | 2026-11-13 (recorded from observation, by the ADR 0025 session) | drafting |
-| 0025 | orders and places on general curves (roadmap G1+G2) | branch `adr25-orders-places` | 2026-11-13 | draft v1 reviewed; v2 in progress |
+| 0025 | orders and places on general curves (roadmap G1+G2) | branch `adr25-orders-places` | 2026-11-13 | accepted (lead, 2026-11-13); landed as `0025-orders-places.md` |
