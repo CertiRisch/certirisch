@@ -1694,3 +1694,55 @@ def PW_F2 : PlaceW := { PW_cusp1p with μ := ofList [-2, 0, 1], μIrr := ⟨5, [
 
 end Risch.GC
 ```
+
+## Build record: G1a (2026-11-13)
+
+**Branch:** `gc-g1a` (worktree `~/scratch/wt-gc-g1a`, from `main` `a637803`). Stage G1a per
+"Stages": E1–E5 in `Risch/GC/`, S2 (Rabin), S1. No stop trigger fired.
+
+**Built:**
+- **`Risch/GC/Defs.lean` (303 lines):** G1-E1 to G1-E5, with `OrderBasis.span` and the helpers.
+  - Copied verbatim from Appendix A. A script checked the text against this file on `main`: both
+    the G1 block and `OrderBasis.span` are substrings of the library file.
+  - It uses specific Mathlib imports, not `import Mathlib`.
+- **`Risch/GC/Irreducible.lean` (307 lines).**
+  - **`rabin`:** Rabin's test, sufficiency, about 45 lines. Its core is Mathlib's
+    `Irreducible.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X`, so T3's 1,000-line cap is far off.
+  - **The checker bridge:** `toPoly_mod_monic`, `toPoly_powMod`, `toPoly_frob` and
+    `rabinCheck_spec`.
+  - **The `q`-adic lift:** `exists_lift`, through ADR 0023's `Risch.Jac.Padic.exists_ratInt`.
+  - **S2, `irreducible_of_checkIrrQ`:** irreducible over `𝔽_q`, then over `ℤ_[q]`, then `ℚ_[q]`
+    (Gauss), then `ℚ`.
+  - **S1, `irreducible_of_checkIrr`:** specialization along `evalRingHom a`, then Gauss from
+    `ℚ[x]` to `ℚ(x)`.
+  - S1, S2 and `rabin` depend on `propext`, `Classical.choice` and `Quot.sound` only.
+- **`Test/Adr25Statements.lean`:** S2 and S1, verbatim from Appendix A (script-checked), each with
+  `type_of%` `rfl` and `#same_binders`.
+  - **The negative control** is `scripts/test_adr25_statements.py`, modeled on ADR 0023's. It
+    passed: 2 positive and 6 negative controls (weaker, stronger, a different conclusion, binder
+    kinds).
+- **`Test/GCChecks.lean`:** Appendix B's G1 tests, 54 guards, all passing against the library
+  (7.2 s). The place and fibre tests come with G2a.
+  - **One change from Appendix B:** `Fact (Nat.Prime 7)` is proved by `decide`, not `norm_num`.
+    `norm_num`'s primality extension is not in scope under `import Risch`.
+- **The lemma map:** RISCH-162 (S1, S2) and RISCH-163 (Rabin, source *unverified*).
+
+**Lines:** 610 Lean in `Risch/` (estimate 500–1,200), plus 282 in tests and 99 in Python.
+
+**Checks run** (from `~/scratch/wt-gc-g1a`):
+
+| check | result |
+|---|---|
+| `lake build Risch` | green (3,524 jobs) |
+| `lake env lean Test/Adr25Statements.lean` | no errors |
+| `python3 scripts/test_adr25_statements.py` | passed (2 positive, 6 negative) |
+| `lake env lean Test/GCChecks.lean` | 54 guards, no errors |
+| `scripts/check_axioms.sh` | passed (12,984 declarations) |
+| `python3 scripts/check_lemma_map.py` | passed (220 proved rows, 259 signed-off statements, 0 warnings) |
+| `python3 scripts/check_imports.py` | passed (409 files) |
+| `scripts/ci_local/preflight.sh` | passed |
+
+**Not yet done:**
+- **No merge.** Per "Stages", G1a and G1b merge together at a milestone.
+- **`scripts/test_adr25_statements.py` is not wired into `scripts/fullsuite.sh`.** That is a change
+  to a CI script, and needs the lead's sign-off.
