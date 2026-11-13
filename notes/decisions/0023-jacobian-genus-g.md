@@ -1036,7 +1036,7 @@ Both `required` listings are confirmed. Neither is a stop (S4).
 **Tests and records.**
 - `Test/Adr23Statements.lean` has V8. Its negative control has 2 more perturbations: "without
   `N ≥ 1`" (false: `w = 1`) and "`E` for `B`".
-- The lemma map: RISCH-157.
+- The lemma map: RISCH-160 (renumbered from 157 at the merge with `main`, where ADR 0022 took 157–159).
 - J5i (V9–V20, the checker, the run, the producer, tests) is next.
 
 ## Pre-sign-off checklist (CLAUDE.md), re-run on draft v3
