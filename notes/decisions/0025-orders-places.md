@@ -1,7 +1,12 @@
 # ADR 0025: orders and places on general curves (roadmap stages G1 and G2)
 
-**Status:** **draft v2, for the lead's sign-off review** (2026-11-13). Nothing here is signed off,
-and no library code exists.
+**Status:** **accepted** (the lead, 2026-11-13).
+- **Signed off:** v2's S7–S9 and the definitions G2-E6 to G2-E8, with `IsExpansion` including the
+  `z0` coefficient (sign-off review L-2).
+- **Conditional on** the five sign-off conditions, all applied ("Sign-off and its conditions").
+- **No library code exists yet;** the build follows "Stages".
+- **History:** draft v2 (`77f38d9`) was reviewed for sign-off by the lead, in
+  `notes/reviews/2026-11-13-adr25-signoff.md`.
 - **Draft v1** (`ccf2aaa`) was reviewed by a sub-agent (`notes/reviews/2026-11-13-adr25.md`). The
   verdict was not ready: S7 was false for a reducible `π` (H-1), with four mediums and five lows.
 - **The lead's decisions (2026-11-13):**
@@ -11,7 +16,8 @@ and no library code exists.
   - compiled `#guard` in tests, and `decide +kernel` only for small certificates;
   - the lead runs the sign-off review;
   - ADR numbers are reserved in `notes/decisions/RESERVED.md`.
-- **The changes are listed in "Changes in v2"**, and the checklist was re-run on v2. The definitions and statements need sign-off (CLAUDE.md, "Definitions need
+- **The changes are listed in "Changes in v2"**, and the checklist was re-run on v2 and again after
+  the sign-off conditions. The definitions and statements need sign-off (CLAUDE.md, "Definitions need
 human sign-off"): they are new definitions that later headline statements will depend on.
 - **Requested by the lead (2026-11-13):** "Draft the G1+G2 ADR first: the function-field and
   integral-basis definitions, the irreducibility certificate, places via Puiseux witnesses, and the
@@ -27,8 +33,8 @@ human sign-off"): they are new definitions that later headline statements will d
   - The **definitions are complete and computable**.
   - The **statements S1–S9 are `sorry`**.
 - **Tests:** Appendix B (`~/scratch/adr25/Tests.lean`, verbatim), compiled appended to Appendix A.
-  - **93 `#guard`s, all passing** (v1: 82), in 13.6 s with peak 6.8 GB, which is the cost of
-    `import Mathlib`.
+  - **97 `#guard`s, all passing** (v1: 82; v2: 93; plus the sign-off review's F1 and F2), in 15.7 s
+    with peak 6.8 GB, which is the cost of `import Mathlib`.
   - The certificate data in it are **untrusted producer output**: `emit.py`, `places.py`,
     `forge_data.py`.
 - **Basis:**
@@ -39,13 +45,26 @@ human sign-off"): they are new definitions that later headline statements will d
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
 
+## Sign-off and its conditions (the lead, 2026-11-13)
+
+**Signed off:** S7–S9 and the definitions G2-E6 to G2-E8, with `IsExpansion` including the `z0`
+coefficient. The conditions, as applied:
+
+| condition | applied |
+|---|---|
+| copy the review into `notes/reviews/` verbatim, with resolutions (rule 10) | `notes/reviews/2026-11-13-adr25-signoff.md` |
+| **M-1′:** reclassify M46, R-X2, R-X3, R-X5 (and R-X1, with the reviewer's support argument) as equivalent; keep the conjuncts, documented as defensive; re-run the harness | done: the spec's reasons cite `Probe.lean`'s `rfl` and `resgen_prec` (the reviewer's) and, for R-X1, the support argument. The conjuncts stay in Appendix A. The harness was re-run ("Mutation table") |
+| **L-1:** F1 and F2 as permanent guards | Appendix B, "Sign-off review of v2": each refused over a grid of 75 witnesses, as a place and as a fibre |
+| **L-2:** `(ε (yF C)).coeff N = AdjoinRoot.mk _ (toPoly w.z0)` in `IsExpansion`; re-run the tests | done (Appendix A); 97 guards pass, none broken |
+| **N-1 to N-5** | N-1: the totals read 10,400. N-2: checklist §4 names `IsExpansion`, `IsPlaceValuation`. N-3: the typo is fixed. N-4: the sentence after the S9 sketch. N-5: S9's docstring says the link is `φ` and `ε ∘ φ`, and that the extra conjunct follows |
+
 ## Changes in v2 (the review of v1; the lead's decisions, 2026-11-13)
 
 | finding | change | statement or definition changed? |
 |---|---|---|
 | **H-1** S7 false for a reducible `π` | `PlaceW` gains `πIrr`, and `checkPlace` checks `checkIrrQ π w.πIrr`, so S7 holds for **every** passing input (the lead's preference). S7 loses its `hdiv` hypothesis, which now follows by the tower law. `FibreW.πIrr` is dropped: each place certifies `π`, and a fibre with no places fails `Σ e f = n`. New guards: the reviewer's two forgeries, a forged `πIrr`, and the honest control over the irreducible `x² − 2` (one place, `f = 2`, residue field `ℚ(2^(1/4))`). Rule 9c table and failure-site table amended | **yes**: G2-E6, G2-E7, S7 |
 | **M-4** S7–S9 too weak for G3 (approved in principle; texts here for sign-off) | New `IsExpansion` (S6's coefficient clause, reused) and `IsPlaceValuation` (replaces v1's `IsPlaceIdeal`: `z ∈ Pᵏ ⟺ ε z = 0 ∨ ord_t ε(z) ≥ k`, the valuation identity, from which the zero locus is `k = 1`). S7 and S8 carry both. S9 has S8's conjuncts, the isomorphism `φ` of S5, and `ε(φ x)·(α + c tᵉ) = 1`, which relates the places at infinity to `FF C` | **yes**: G2-E8, S6–S9 |
-| **M-1** untested conjuncts | New guards: the X6 (`q`-adic denominator) and X8 (only the smallest `r`) forgeries; an honest `n = 6` certificate (`y⁶ + xy + 1`; `r ∈ {2, 3}`); a 3-place fibre (`y³ − y − x` over `x = 0`) and the non-transitive forgery (places `(−1, 0, −1)`). The reviewer's 10 mutants are merged into the spec. The precision conjuncts are listed as required (X1, X2, X3, X5) or equivalent (X4) | tests and spec |
+| **M-1** untested conjuncts | New guards: the X6 (`q`-adic denominator) and X8 (only the smallest `r`) forgeries; an honest `n = 6` certificate (`y⁶ + xy + 1`; `r ∈ {2, 3}`); a 3-place fibre (`y³ − y − x` over `x = 0`) and the non-transitive forgery (places `(−1, 0, −1)`). The reviewer's 10 mutants are merged into the spec. The precision conjuncts were listed as required (X1, X2, X3, X5) or equivalent (X4); at sign-off they were reclassified as equivalent (M-1′) | tests and spec |
 | **M-2** the reach gap also blocks residue fields and fibres | "The irreducibility certificate's reach" and "Totality" are restated: G2 is total only where `μ` and `π` are certifiable. The options are re-evaluated (the reviewer's `ℚ(√3, √5)` defeats (b)). Option (c)'s concrete form and the mod-`p` impossibility (`x⁴ − 10x² + 1`) are recorded; (c) is not moved up (lead) | text |
 | **M-3** `Field.henselian` does not apply | Citation corrected. S6 needs a hand-written Newton/Hensel lemma for a non-monic `G̃(t, Z)` with a simple root mod `t` over `K⟦t⟧` (Mathlib's `HenselianLocalRing` needs monic, and no instance for `ℚ⟦X⟧` was found). S6's estimate is +300–700, and T4 covers it | text, estimate, T4 |
 | **L-1** M16 | Reclassified as equivalent (S3 is true without it), with a proof-route note | spec |
@@ -95,7 +114,7 @@ remainders. None computes a gcd, a factorization or an HNF in the trusted base.
   - the smooth plane quartic `y⁴ + x⁴ = 1` (genus 3, non-hyperelliptic);
   - the trigonal genus-3 curve `y³ = x⁴(x − 1)²(x + 1)(x + 2)(x + 3)` (non-hyperelliptic);
   - `y² = x²(x − 1)²(x + 2)`.
-- **The mutation harness:** 54 mutants (the reviewer's 10 merged); 41 caught, 6 argued equivalent, 7 required by a statement, exit 0 ("Mutation table").
+- **The mutation harness:** 54 mutants (the v1 reviewer's 10 merged); 41 caught, 11 argued equivalent, 2 required by a statement, exit 0 (after the sign-off review's M-1′) ("Mutation table").
 - **Kernel-side feasibility** (the throwaway check, "Feasibility"):
   - **the trigonal curve:** `decide +kernel` on `checkMax … = true` costs **about 100–110 s under load (3 runs; v1's single run on a lighter machine: 55.5 s)** and about
     9.5 GB above the import baseline;
@@ -316,6 +335,18 @@ remainders. None computes a gcd, a factorization or an HNF in the trusted base.
   *A detail for the build:* the global `O` of `C.atInf` may not be maximal elsewhere, and S9's
   statement quantifies only over primes above `(t)`, so a `t`-local version of S7 is used.
 
+**The hypotheses of S7–S9 are stronger than their proofs use** (sign-off review N-4, *the
+reviewer's reading*).
+- **What the proofs use:** only that `B` spans an order ((c0), (c1)), so that `unif`, `resgen` and
+  the separators are integral.
+- **Why:** `OC` is the integral closure whatever `B` is, and the fundamental identity is applied to
+  `OC`. The same holds for S9's `checkMaxAt` at `t` and `hp`.
+- **The exceptions:** the M-1′ precision argument and L-2's uniqueness argument use maximality.
+- **The cost:** every consumer of places must carry a full maximality certificate, which in the
+  kernel is the 100 s and 16 GB of "Feasibility".
+- **The statements are kept as signed off.** A weaker variant can be added at G3 if that cost
+  matters.
+
 **What the prototype proved and what remains.** Proved (scratch, standard axioms):
 - the Round-2 lemma;
 - the discriminant bound;
@@ -338,7 +369,7 @@ New proof work, *our estimate*:
 | expansions (S6), with the hand-written non-monic Hensel (v2, M-3: +300–700) | 800–1,900 |
 | the place ideal, the valuation identity, `e` and `f` (S7, the heaviest; v2 adds the `Pᵏ` clause) | 1,700–3,400 |
 | the fibre (S8, S9; v2: S9 with S8's conjuncts and S5's link) | 700–1,400 |
-| **total** | **≈ 4,800–10,700** (≈ 450 done in the prototype) |
+| **total** | **≈ 4,800–10,400** (≈ 450 done in the prototype; sign-off review N-1: v2 said 10,700, misadded) |
 
 ## Feasibility: kernel-side timing on one curve (throwaway)
 
@@ -373,7 +404,7 @@ v1's single runs (lighter load): `Base` 4.2 s, `KTri` 59.8 s, the same memory.
 - **Kernel checking `checkMax`** on the `n = 3` curve costs tens of seconds and about 9.5 GB
   beyond the baseline (v1's single run: 55.5 s; the reviewer's run on a loaded machine: 109 s).
   That is above the 6 GB per-test caps used elsewhere.
-- **Kernel checking `checkFibre`:** about 40 s and 2.9 GB above the baseline (3 runs)READ.
+- **Kernel checking `checkFibre`:** about 40 s and 2.9 GB above the baseline (3 runs), so cheaper than `checkMax` but not small.
 - **Not profiled.** The candidates are the (c4) products, Laplace `mdet`, and `CPolynomial`'s
   normalization.
 - **The lead's decision (2026-11-13):** compiled `#guard` for the checks in tests; `decide +kernel`
@@ -552,7 +583,7 @@ Every refusal above has passing honest inputs (v2 adds: the cusp over the irredu
 
 Every checker has a stated lemma: S1/S2 (irreducibility), S3/S4 (maximality), S5 (infinity),
 S6–S9 (places and fibres). The definitions' Mathlib side (`FF`, `OrderBasis.span`, `xSeries`,
-`IsPlaceIdeal`) is in Appendix A.
+`IsExpansion`, `IsPlaceValuation`) is in Appendix A.
 
 ### 5. Path coverage
 
@@ -609,8 +640,8 @@ failure-site check passed (13 rows, draft /home/claude/scratch/adr25/Draft.lean)
 
 ### 8. Mutation table (the shared harness)
 
-`python3 scripts/mutate_common.py ~/scratch/adr25/mutants.json` (spec beside the draft; v2: 54
-mutants, the reviewer's 10 merged as `R-X…`; helpers none):
+`python3 scripts/mutate_common.py ~/scratch/adr25/mutants.json` (spec beside the draft; 54 mutants,
+the v1 reviewer's 10 merged as `R-X…`; helpers none; re-run after the sign-off conditions):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
@@ -647,48 +678,50 @@ M32 place N <= M: 0 #guard failures, 0 other errors -> survives (equivalent: if 
 M33 place vanishing below M: 1 #guard failures, 0 other errors -> caught
 M34 place h(z0) = 0: 1 #guard failures, 0 other errors -> caught
 M35 place simple root: 1 #guard failures, 0 other errors -> caught
-M36 place uniformizer order 1: 1 #guard failures, 0 other errors -> caught
-M37 place residue generator: 1 #guard failures, 0 other errors -> caught
-M39 fibre places check: 2 #guard failures, 0 other errors -> caught
+M36 place uniformizer order 1: 3 #guard failures, 0 other errors -> caught
+M37 place residue generator: 3 #guard failures, 0 other errors -> caught
+M39 fibre places check: 4 #guard failures, 0 other errors -> caught
 M40 fibre deg pi | deg mu: 0 #guard failures, 0 other errors -> survives (equivalent: π(α) = 0 is checked with π certified irreducible and α ∈ ℚ(θ), so ℚ(α) ≅ ℚ[x]/(π) embeds in ℚ(θ) and deg π ∣ deg μ by the tower law)
 M41 fibre sum e f = n: 1 #guard failures, 0 other errors -> caught
 M42 fibre sep count: 1 #guard failures, 0 other errors -> caught
 M43 fibre sep in P_i: 2 #guard failures, 0 other errors -> caught
 M44 fibre sep unit at P_j: 2 #guard failures, 0 other errors -> caught
 M45 infExp floor: 2 #guard failures, 0 other errors -> caught
-M46 place resgen order: 0 #guard failures, 0 other errors -> survives (required by place_ideal: the residue generator's value at t = 0 is computed within the truncation (order of the denominator < N), so θ ∈ image of O → ℚ(θ) holds for the true expansion; this gives the inertia degree lower bound)
+M46 place resgen order: 0 #guard failures, 0 other errors -> survives (equivalent: (sign-off review M-1′) elemSeries' denominator series and T are the same for every element of a place (Probe.lean: rfl), so o is one number per place; the conjunct is kept as defensive; the residue generator's o < N is implied by the uniformizer's o + 1 < N (Probe.lean's resgen_prec, proved), and its numerator order ≥ o by R-X4's argument)
 M38 place pi irreducible (v2, H-1): 3 #guard failures, 0 other errors -> caught
-R-X1 unif precision o+1<N: 0 #guard failures, 0 other errors -> survives (required by place_ideal: the uniformizer's order is read from truncated coefficients, exact only below N (y = Y_N + t^N Z): order exactly 1 with o + 1 < N fixes the scale of the valuation)
-R-X2 sep precision at P_i: 0 #guard failures, 0 other errors -> survives (required by fibre_complete: a separating element's order at P_i is read from coefficients exact only below N_i)
-R-X3 sep precision at P_j: 0 #guard failures, 0 other errors -> survives (required by fibre_complete: a separating element's value at P_j is read from coefficients exact only below N_j)
+R-X1 unif precision o+1<N: 0 #guard failures, 0 other errors -> survives (equivalent: (sign-off review M-1′; the reviewer's support argument, not machine-checked) S7 needs the uniformizer only to exclude a non-primitive expansion; a non-primitive x = α + c tᵉ has y ∈ ℚ(θ)((t^m)), m ≥ 2, m | e, so ys and every computed numerator and denominator series are supported on mℤ; o ∈ mℤ and the computed coefficient at o + 1 is 0, and with the residue generator's o < N kept, o + 1 < T, so sord nu = o + 1 still fails; for a primitive expansion S7's conclusions do not depend on unif's order. Kept as defensive)
+R-X2 sep precision at P_i: 0 #guard failures, 0 other errors -> survives (equivalent: (sign-off review M-1′) elemSeries' denominator series and T are the same for every element of a place (Probe.lean: rfl), so o is one number per place; the conjunct is kept as defensive; checkFibre's oi + 1 < N_i is implied by place i's own checkPlace (run by checkFibre, same T_i and series))
+R-X3 sep precision at P_j: 0 #guard failures, 0 other errors -> survives (equivalent: (sign-off review M-1′) elemSeries' denominator series and T are the same for every element of a place (Probe.lean: rfl), so o is one number per place; the conjunct is kept as defensive; checkFibre's oj < N_j is implied by place j's o + 1 < N)
 R-X4 resgen numerator order >= o: 0 #guard failures, 0 other errors -> survives (equivalent: elements in the span of an integral basis are integral at P, so the true numerator order is ≥ the denominator order o; with o < N (kept) the coefficients below o are computed exactly from the truncation, so the conjunct always holds for passing data)
-R-X5 resgen precision o<N only: 0 #guard failures, 0 other errors -> survives (required by place_ideal: the residue generator's value at t = 0 is read from coefficients exact only below N; this gives the inertia-degree lower bound)
+R-X5 resgen precision o<N only: 0 #guard failures, 0 other errors -> survives (equivalent: (sign-off review M-1′) elemSeries' denominator series and T are the same for every element of a place (Probe.lean: rfl), so o is one number per place; the conjunct is kept as defensive; implied by the uniformizer's o + 1 < N (resgen_prec))
 R-X6 redQ ignores denominators: 1 #guard failures, 0 other errors -> caught
 R-X8 rabin only smallest prime r: 2 #guard failures, 0 other errors -> caught
 R-X10 c4 only n products: 1 #guard failures, 0 other errors -> caught
 R-X12 fibre sep adjacent pairs only: 1 #guard failures, 0 other errors -> caught
 R-X13 sep strict order at P_i: 2 #guard failures, 0 other errors -> caught
-summary: 41 caught, 6 equivalent, 7 required by a statement, 0 unexplained survivors []
+summary: 41 caught, 11 equivalent, 2 required by a statement, 0 unexplained survivors []
 ```
 
 **Exit code: 0.**
-- **The 6 equivalent mutants** (reasons in the spec):
+- **The 11 equivalent mutants** (reasons in the spec):
   - M29, `e ≥ 1`, and M31, `c` invertible: either makes `x(t)` constant, so the uniformizer check
     fails;
   - M32, `N ≤ M`: `h` would not involve `Z`;
   - M40, `deg π ∣ deg μ`: the tower law, with `π` certified (v2);
-  - **v2:** M16, `w` coprime to `p` (review L-1): S3 is true without it, and the planned proof's use
-    of it is a proof-route debt;
-  - **v2:** R-X4, the residue generator's numerator order: span elements are integral at `P`, so it
-    always holds for passing data.
-- **The 7 required listings** (rule 7; a build-stage debt each: remove the conjunct and confirm the
+  - M16, `w` coprime to `p` (v1 review L-1): S3 is true without it, and the planned proof's use of
+    it is a proof-route debt;
+  - R-X4, the residue generator's numerator order: span elements are integral at `P`;
+  - **at sign-off (M-1′):** M46, R-X5 (the residue generator's precision), and R-X2, R-X3 (the
+    separators' precision). The denominator series and `T` are one per place (the reviewer's
+    `Probe.lean`: `rfl`, and `resgen_prec`, proved), so the uniformizer's `o + 1 < N` implies them;
+  - **at sign-off (M-1′):** R-X1 (the uniformizer's precision), on the reviewer's support argument
+    (not machine-checked). A non-primitive expansion is supported on `mℤ`, so the computed
+    coefficient at `o + 1` is 0 anyway.
+  - The conjuncts of M46 and R-X1 to R-X5 **are kept in the checkers, documented as defensive**.
+- **The 2 required listings** (rule 7; a build-stage debt each: remove the conjunct and confirm the
   named proof fails):
   - M9, `q` prime: S1, S2;
-  - M17, `p` squarefree: the radical lemma (S3);
-  - M46, the residue generator's precision: S7;
-  - **v2:** R-X1 (the uniformizer's precision, S7), R-X2 and R-X3 (the separating elements'
-    precision, S8), R-X5 (the residue generator's precision, S7): each reads coefficients that are
-    exact only below `N`.
+  - M17, `p` squarefree: the radical lemma (S3).
 - **Changes from v1:**
   - **M38** (v1: the fibre's `π` irreducible, required) now mutates the place check's `πIrr`
     conjunct. It is **caught** by H-1's forgery guards.
@@ -709,7 +742,7 @@ will be measured through the Lean entry points when G6/G7 exist (item 9).
 | G1b | S3, S4 (the prototype's lemmas ported, plus the glue), S5 | 1,100–2,500 | 4 days | medium |
 | G2a | E6–E8; S6 (expansions, with the non-monic Hensel lemma) | 800–1,900 | 3 days | medium |
 | G2b | S7, S8, S9 (place ideals, the valuation identity, `e` and `f`, the fundamental identity, S9's link) | 2,400–4,800 | 6 days | **high** (the valuation ↔ maximal-ideal bridge) |
-| **G1+G2** | | **4,800–10,700** | **caps 16 days** | |
+| **G1+G2** | | **4,800–10,400** | **caps 16 days** | |
 
 **Merges:** G1a+G1b at a milestone through `gate_merge.sh`, then G2a+G2b.
 
@@ -744,14 +777,14 @@ The v1 questions are answered (lead, 2026-11-13; "Changes in v2"). For sign-off:
 - The kernel timings (above), each under
   `flock ~/scratch/ci-local/lock timeout 900 lake env lean …`.
 
-## Appendix A: the Lean draft (`~/scratch/adr25/Draft.lean`, verbatim; v2)
+## Appendix A: the Lean draft (`~/scratch/adr25/Draft.lean`, verbatim; accepted)
 
 ```lean
 import Mathlib
 import Risch.Rational.Poly
 
 /-!
-# ADR 0025 draft v2: orders and places on general curves (roadmap stages G1 and G2)
+# ADR 0025 (accepted, v2 with the sign-off conditions): orders and places on general curves (roadmap stages G1 and G2)
 
 The definitions and statements for sign-off. Statements are `sorry`; definitions are complete.
 Constants `ℚ`. A curve is `f(x, y) = yⁿ + a_{n-1}(x) y^{n-1} + … + a₀(x)`, monic in `y`.
@@ -1234,11 +1267,13 @@ noncomputable def PlaceW.xSeries (w : PlaceW) : LaurentSeries (AdjoinRoot (CPoly
   HahnSeries.ofPowerSeries ℤ _ (PowerSeries.C (AdjoinRoot.mk _ (CPolynomial.toPoly w.α)) +
     PowerSeries.C (AdjoinRoot.mk _ (CPolynomial.toPoly w.c)) * PowerSeries.X ^ w.e)
 
-/-- The witnessed expansion: `x ↦ α + c tᵉ`, and `y`'s first `N` coefficients are `ys`. -/
+/-- The witnessed expansion: `x ↦ α + c tᵉ`, `y`'s first `N` coefficients are `ys`, and its
+coefficient at `t^N` is the Hensel root `z0` (sign-off review L-2: this pins `ε` uniquely). -/
 def IsExpansion {R : Type} [CommRing R] (w : PlaceW) (ι : AdjoinRoot (CPolynomial.toPoly w.μ) ≃+* R)
     (ε : FF C →+* LaurentSeries R) : Prop :=
   ε (xF C) = HahnSeries.map w.xSeries ι.toRingHom ∧
-    ∀ i < w.ys.length, (ε (yF C)).coeff (i : ℤ) = ι (AdjoinRoot.mk _ (CPolynomial.toPoly (lget w.ys i)))
+    (∀ i < w.ys.length, (ε (yF C)).coeff (i : ℤ) = ι (AdjoinRoot.mk _ (CPolynomial.toPoly (lget w.ys i)))) ∧
+    (ε (yF C)).coeff (w.ys.length : ℤ) = ι (AdjoinRoot.mk _ (CPolynomial.toPoly w.z0))
 
 /-- **S6 (G2).** A passing place witness gives an embedding of the function field into Laurent
 series over `ℚ(θ)` with `x ↦ α + c tᵉ` and `y`'s first `N` coefficients `ys`. -/
@@ -1288,9 +1323,10 @@ theorem fibre_complete (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = t
 
 /-- **S9 (G2).** Places at infinity: a fibre witness over `t` for the curve at infinity, with a
 basis maximal at `t`, lists every place of `C.atInf` over `t = 0` exactly once, with S8's
-expansions, valuations, `e` and `f`; and through S5's isomorphism `φ` these expansions are places of
-`FF C` (`ε(φ x) · (α + c tᵉ) = 1`). (v2, review M-4: the same conjuncts as S8, and the link to
-`FF C`.) -/
+expansions, valuations, `e` and `f`. The link to `FF C` is the isomorphism `φ` (S5) in the same
+statement: `ε ∘ φ` is the expansion of `FF C` at the place. The conjunct `ε(φ x) · (α + c tᵉ) = 1`
+records `x ↦ 1/t` and follows from `IsExpansion` and `φ x = t⁻¹` (sign-off review N-5). (v2, review
+M-4: the same conjuncts as S8.) -/
 theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasis) (mc : MaxCert)
     (hB : checkMaxAt C.atInf B mc = true) (hp : mc.p = pX) (fw : FibreW) (hπ : fw.π = pX)
     (h : checkFibre C.atInf B fw = true) :
@@ -1312,7 +1348,7 @@ end Statements
 end Risch.GC
 ```
 
-## Appendix B: the tests (`~/scratch/adr25/Tests.lean`, verbatim; v2; compiled appended to Appendix A)
+## Appendix B: the tests (`~/scratch/adr25/Tests.lean`, verbatim; compiled appended to Appendix A)
 
 The certificate data are untrusted producer output (`emit.py`, `places.py`, `forge_data.py`).
 
@@ -1634,6 +1670,27 @@ def C_v4 : Curve := ⟨4, [1, 0, ofList [-2, -4], 0]⟩
   [[1, 1, 0], [1, 1, 0], [0, 1, 0]]⟩
 #guard !checkFibre C_cub B_cub ⟨ofList [0, 1], [PW_cubm, PW_cub0, PW_cubm],
   [[1, 1, 0], [0, 1, 0], [0, 1, 0]]⟩
+
+
+/-! ## Sign-off review of v2: L-1's forgeries (permanent guards)
+
+Each makes a false fibre claim: one place over `x = 1` on the cusp, which has two. Each passes every
+`checkPlace` conjunct but one (verified by the reviewer against `checkPlace` without that conjunct),
+and is refused here for a grid of 75 witnesses. -/
+
+def gridSO : List (List PQ) :=
+  ([-2, -1, 0, 1, 2].flatMap fun a => [-2, -1, 0, 1, 2].flatMap fun b => [-1, 0, 1].map fun c =>
+    [ofList [a, b], ofList [c]])
+-- F1 (inflated e): x = 1 + t², y = 1 + (3/2)t² + (3/8)t⁴ + t⁵Z, h(Z) = 2Z, z0 = 0 (a valid Hensel
+-- certificate); every computed series is even, so only the uniformizer conjunct refuses it
+def PW_F1 : PlaceW := { PW_cusp1p with e := 2, ys := [1, 0, 3/2, 0, 3/8], M := 5, z0 := 0, dinv := ofList [1/2] }
+#guard gridSO.all fun u => !checkPlace C_cusp B_cusp (ofList [-1, 1]) { PW_F1 with unif := u }
+#guard gridSO.all fun u => !checkFibre C_cusp B_cusp ⟨ofList [-1, 1], [{ PW_F1 with unif := u }], []⟩
+-- F2 (inflated f): the rational place over x = 1 written over ℚ(√2) (μ = z² − 2, certified), so
+-- f = 2; every value is rational, so only the residue generator refuses it
+def PW_F2 : PlaceW := { PW_cusp1p with μ := ofList [-2, 0, 1], μIrr := ⟨5, [([0, 1], [2])]⟩ }
+#guard gridSO.all fun u => !checkPlace C_cusp B_cusp (ofList [-1, 1]) { PW_F2 with resgen := u }
+#guard gridSO.all fun u => !checkFibre C_cusp B_cusp ⟨ofList [-1, 1], [{ PW_F2 with resgen := u }], []⟩
 
 end Risch.GC
 ```
