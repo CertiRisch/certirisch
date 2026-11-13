@@ -24,8 +24,8 @@ refused identity, a failed run. Refusals with a builder report on `e + G` are re
 report kind. Entries the producer refuses are recorded with its reason (no Lean run).
 
 `--write-tests`: Test/M2IBQ<NN>.lean, one field per file (each file its own `Fact`s), entries
-whose run finished under 300 s, packed by time (at most PACK_SECS per file). Slower ones go to the
-record, as candidates for the compiled routed check. `--time-tests`: each file's time and peak
+whose run finished under TEST_SECS (60 s), packed by time (at most PACK_SECS per file). Slower ones
+go to the record, as candidates for the compiled routed check. `--time-tests`: each file's time and peak
 memory under the lock.
 
 Records: corpus/trig_bq_results.json and corpus/TRIG_BQ_RESULTS.md.
@@ -63,6 +63,8 @@ RESULTS_JSON = ROOT / "corpus" / "trig_bq_results.json"
 RESULTS_MD = ROOT / "corpus" / "TRIG_BQ_RESULTS.md"
 DEFAULT_SECS, PAR_SECS, RSS_MB = 300, 900, 6144
 PACK_SECS = 60.0
+TEST_SECS = 60.0       # Test/ takes entries whose run finished under 60 s (files well under 120 s);
+                       # slower ones go to the record, for the compiled routed check
 EXPECTED = 72
 x = TF.x
 
@@ -277,7 +279,7 @@ def par_run(jobs):
 def packs():
     data = load()
     ok = sorted([r for r in data["entries"] if r.get("answer") == "integral" and
-                 r.get("par_secs", 1e9) < DEFAULT_SECS], key=lambda r: (r["d"], r["id"]))
+                 r.get("par_secs", 1e9) < TEST_SECS], key=lambda r: (r["d"], r["id"]))
     out = []
     for d in sorted({r["d"] for r in ok}):
         cur, tot = [], 0.0
@@ -340,7 +342,7 @@ def write_md(data):
     tested = {i for t in data.get("tests", []) for i in t["ids"]}
     prod = [r for r in E if r.get("status") == "producer-rejected"]
     refused = [r for r in E if r.get("answer", "") and r["answer"] != "integral"]
-    slow = [r for r in E if r.get("answer") == "integral" and r.get("par_secs", 0) >= DEFAULT_SECS]
+    slow = [r for r in E if r.get("answer") == "integral" and r.get("par_secs", 0) >= TEST_SECS]
     noans = [r for r in E if r.get("status") == "timeout"]
     by_d = {}
     for r in E:
@@ -353,9 +355,11 @@ def write_md(data):
          "(`scripts/trig_frontend.py` with `set_field(d)`, log parts combined) and this runner.", "",
          f"**{len(E)} entries: {n_int} `integral`, {len(refused)} refused, {len(prod)} not "
          f"produced (the producer refuses Rubi's antiderivative), {len(noans)} without an answer "
-         f"within 900 s.** Tests: {len(tested)} entries in `Test/M2IBQ*.lean` (runs under 300 s); "
-         f"{len(slow)} `integral` entries over 300 s go to the record, as candidates for the "
-         "compiled routed check.", "",
+         f"within 900 s.** Tests: {len(tested)} entries in `Test/M2IBQ*.lean` (runs under 60 s, so "
+         f"each file stays well under 120 s); {len(slow)} slower `integral` entries "
+         f"({sum(r.get('par_secs', 0) >= DEFAULT_SECS for r in slow)} of them over 300 s) and the "
+         "entries without an answer go to the record, as candidates for the compiled routed "
+         "check.", "",
          "**Runs:** correctness 8 at a time without the gate lock (proclimit 900 s, 6,144 MB; the "
          "lead, 2026-11-11); times are of a loaded machine. Test files are timed under the lock.", "",
          "| d | entries | `integral` | refused | not produced | no answer |", "|---|---|---|---|---|---|"]
@@ -384,7 +388,7 @@ def write_md(data):
                      f"{c.get('report_eG')} | {c.get('report_e')} |")
         L.append("")
     if slow or noans:
-        L += ["## Over 300 s or without an answer (candidates for the compiled routed check)", "",
+        L += ["## Slower than 60 s, or without an answer (candidates for the compiled routed check)", "",
               "| id | d | integrand (Rubi) | answer | time (s) |", "|---|---|---|---|---|"]
         for r in slow + noans:
             L.append(f"| {r['id']} | {r['d']} | `{r['rubi_integrand']}` | "
