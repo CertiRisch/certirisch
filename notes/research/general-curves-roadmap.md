@@ -108,7 +108,7 @@ branch `spike/general-curves` (`spike/general-curves/`), not on `main`.
     complementary ideals `a# = {α : Tr(α a) ⊆ A}` (Mathlib: `Submodule.traceDual`, `differentIdeal`; both `#check`ed),
     Lemma 9.2 (`|D#|ᵢ = −|D|ᵢ`) and Lemma 9.3. It also gives the genus as `c_{k,x}` data.
 - **Estimate:** 3,000–6,000, plus Riemann–Roch 1,500–3,000 if wanted.
-- **Stop triggers:** Popov-form reducedness not checkable by multiplication; the dimension theorem
+- **Stop triggers:** reducedness of a basis (Hess §4) not checkable by multiplication; the dimension theorem
   over 4,000 lines.
 
 ### G4. `Pic⁰` arithmetic with a degree-1 place (Hess Prop. 8.2)
