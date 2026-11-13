@@ -35,6 +35,7 @@ lemma routeTrig_verdict_some {pr : Producers} {pr2 : Producers2} {e : ExprK QI} 
     · simp_all
   | some p => exact ⟨p, rfl, by rw [← routeTrig_eq pr pr2 e p hp]; exact h⟩
 
+section Setup
 variable {C : Type u} [Field C] [Algebra C L]
 
 /-- **The scaled model of `e_t`** (S2 read in `M = Scaled L w`): `w ≠ 0`, `t′ = 1` under `w·D`,
@@ -72,7 +73,10 @@ theorem scaled_setup (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range)
     exact F.div_mem (F.add_mem F.one_mem (F.mul_mem hiF htF))
       (F.sub_mem F.one_mem (F.mul_mem hiF htF))
 
-variable [IsAlgClosed C] [CharZero C]
+end Setup
+
+-- the signed-off statements' variables, exactly as in ADR 0022's Appendix A (instance order)
+variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
 /-- **S4 (`notElementary` transfers).** If `routeExpr2` answers `notElementary` on `e_t`, `e` has
 no elementary integral over `L`. *Plan (review L-3):* the `x`-free part
