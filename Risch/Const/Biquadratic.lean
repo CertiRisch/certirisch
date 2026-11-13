@@ -144,7 +144,7 @@ theorem checkSplit_eq_M7 (p : ℕ) (a b : ℚ) (sa sb : ℕ) :
   cases ha : pInt p a <;> cases hb : pInt p b <;>
     simp [modP_of_pInt_false, ha, hb]
 
-/-! ## Statements for sign-off -/
+/-! ## Helpers (S1; not signed-off statements) -/
 
 /-- `BQ.lift` on coordinates: `z ↦ (u₀ + u₁ra) + (u₂ + u₃ra)·rb`. -/
 theorem BQ.lift_apply {A : Type} [Field A] [CharZero A] (ra rb : A) (ha : ra * ra = (a : A))
@@ -181,6 +181,29 @@ theorem BQ.lift_pInt {p : ℕ} [Fact p.Prime] (ta tb : ℤ_[p]) (ha : (ta : ℚ_
   · simp only [map_add, map_mul, toZMod_toZp]
     ring
 
+/-- `p`-integral rationals (`p` prime) are closed under `+` and `*`. -/
+theorem pInt_add {p : ℕ} [hp : Fact p.Prime] {x y : ℚ} (hx : pInt p x = true) (hy : pInt p y = true) :
+    pInt p (x + y) = true := by
+  have hx' := not_dvd_den_of_pInt hx
+  have hy' := not_dvd_den_of_pInt hy
+  simp only [pInt, bne_iff_ne, ne_eq]
+  intro h0
+  have hd : p ∣ (x + y).den := Nat.dvd_of_mod_eq_zero h0
+  rcases hp.out.dvd_mul.mp (hd.trans (Rat.add_den_dvd x y)) with h | h
+  · exact hx' h
+  · exact hy' h
+
+theorem pInt_mul {p : ℕ} [hp : Fact p.Prime] {x y : ℚ} (hx : pInt p x = true) (hy : pInt p y = true) :
+    pInt p (x * y) = true := by
+  have hx' := not_dvd_den_of_pInt hx
+  have hy' := not_dvd_den_of_pInt hy
+  simp only [pInt, bne_iff_ne, ne_eq]
+  intro h0
+  have hd : p ∣ (x * y).den := Nat.dvd_of_mod_eq_zero h0
+  rcases hp.out.dvd_mul.mp (hd.trans (Rat.mul_den_dvd x y)) with h | h
+  · exact hx' h
+  · exact hy' h
+
 /-- The forward half of Q2's criterion: `(u + v√a)² = b` forces `uv = 0`. -/
 theorem isSquare_cast_cases (h : IsSquare (⟨b, 0⟩ : QF a)) : IsSquare b ∨ IsSquare (a * b) := by
   obtain ⟨r, hr⟩ := h
@@ -210,6 +233,8 @@ theorem ratNonSquareB_iff (q : ℚ) : ratNonSquareB q = true ↔ ¬ IsSquare q :
     · right; intro h2; exact h ⟨h1, by exact_mod_cast h2⟩
     · left; exact h1
 
+
+/-! ## Statements for sign-off (ADR 0021 Q1–Q8 and Q6a; proved in S1) -/
 
 /-- **Q1 (the checks give the fields).** -/
 theorem checkBQ_fact_a (h : checkBQ a b = true) : Fact (¬ IsSquare a) := by
@@ -330,7 +355,40 @@ theorem checkSplit_prime {p : ℕ} {sa sb : ℕ} (h : checkSplit p a b sa sb = t
 theorem redBQ_mul {p : ℕ} [Fact p.Prime] {sa sb : ℕ} (h : checkSplit p a b sa sb = true)
     {y z : BQ a b} (hy : pIntBQ p y = true) (hz : pIntBQ p z = true) :
     pIntBQ p (y * z) = true ∧ redBQ p sa sb (y * z) = redBQ p sa sb y * redBQ p sa sb z := by
-  sorry
+  have hs := h
+  simp only [checkSplit, Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq] at hs
+  obtain ⟨⟨⟨⟨⟨⟨⟨hp2, -⟩, hpa⟩, hpb⟩, ha0⟩, hb0⟩, hsa⟩, hsb⟩ := hs
+  -- closure: the coordinates of `y * z` are sums of products of `p`-integral rationals
+  have hyz : pIntBQ p (y * z) = true := by
+    simp only [pIntBQ, Bool.and_eq_true] at hy hz ⊢
+    obtain ⟨⟨⟨y0, y1⟩, y2⟩, y3⟩ := hy
+    obtain ⟨⟨⟨z0, z1⟩, z2⟩, z3⟩ := hz
+    simp only [QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul, QuadraticAlgebra.re_add,
+      QuadraticAlgebra.im_add, zero_mul, add_zero, mul_zero]
+    refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩ <;>
+      repeat' (first | assumption | apply pInt_add | apply pInt_mul)
+  refine ⟨hyz, ?_⟩
+  obtain ⟨ta, hta, htas⟩ := sqrt_d hp2 (not_dvd_den_of_pInt hpa) ha0 hsa
+  obtain ⟨tb, htb, htbs⟩ := sqrt_d hp2 (not_dvd_den_of_pInt hpb) hb0 hsb
+  have ha' : (ta : ℚ_[p]) * ta = (a : ℚ_[p]) := by
+    have := congrArg (fun z : ℤ_[p] => (z : ℚ_[p])) hta
+    simpa [toZp] using this
+  have hb' : (tb : ℚ_[p]) * tb = (b : ℚ_[p]) := by
+    have := congrArg (fun z : ℤ_[p] => (z : ℚ_[p])) htb
+    simpa [toZp] using this
+  obtain ⟨wy, hwy, ry⟩ := BQ.lift_pInt ta tb ha' hb' y hy
+  obtain ⟨wz, hwz, rz⟩ := BQ.lift_pInt ta tb ha' hb' z hz
+  obtain ⟨wyz, hwyz, ryz⟩ := BQ.lift_pInt ta tb ha' hb' (y * z) hyz
+  have hw : wyz = wy * wz := by
+    apply Subtype.ext
+    rw [PadicInt.coe_mul, ← hwyz, ← hwy, ← hwz, map_mul]
+  have red : ∀ x : BQ a b, ∀ w : ℤ_[p], PadicInt.toZMod w = modP p x.re.re +
+      modP p x.re.im * PadicInt.toZMod ta + modP p x.im.re * PadicInt.toZMod tb +
+        modP p x.im.im * PadicInt.toZMod ta * PadicInt.toZMod tb →
+      redBQ p sa sb x = PadicInt.toZMod w := by
+    intro x w hx
+    rw [hx, htas, htbs, redBQ]
+  rw [red _ _ ryz, red _ _ ry, red _ _ rz, hw, map_mul]
 
 /-- **Q8 (M2-I over `BQ`).** ADR 0018's `ConstCoords` gives `Algebra.IsAlgebraic ℚ (BQ a b)`
 (its instance `constCoords_isAlgebraic`), so K17 applies with `K = BQ a b`. -/
