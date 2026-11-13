@@ -1,0 +1,162 @@
+import Risch.Jac.Disc.DerivRec
+import Risch.Jac.Kernel
+import Risch.Jac.Descent
+import Mathlib.NumberTheory.Padics.Hensel
+import Mathlib.FieldTheory.Separable
+
+/-!
+# The divisor facts (ADR 0023 V8, `divisor_facts`; stages J5c–J5h)
+
+Part 1, over `ℤ_p`: lifting the simple roots of `ū_B` (Hensel), and the norms of reductions.
+-/
+
+open Polynomial
+
+namespace Risch.Jac.Padic
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+local notation "red" => (PadicInt.toZMod : ℤ_[p] →+* ZMod p)
+
+lemma red_eq_zero_iff (z : ℤ_[p]) : red z = 0 ↔ ‖z‖ < 1 := by
+  rw [← RingHom.mem_ker, PadicInt.ker_toZMod, IsLocalRing.mem_maximalIdeal, PadicInt.mem_nonunits]
+
+lemma norm_eq_one_of_red_ne_zero {z : ℤ_[p]} (h : red z ≠ 0) : ‖z‖ = 1 :=
+  le_antisymm (PadicInt.norm_le_one z) (not_lt.1 fun h' => h ((red_eq_zero_iff z).2 h'))
+
+lemma red_eq_of_norm_sub_lt {z w : ℤ_[p]} (h : ‖z - w‖ < 1) : red z = red w := by
+  rw [← sub_eq_zero, ← map_sub]; exact (red_eq_zero_iff _).2 h
+
+/-- **Hensel**: a simple root mod `p` lifts. -/
+theorem lift_root {F : ℤ_[p][X]} {a : ZMod p} (ha : (F.map red).eval a = 0)
+    (hd : (derivative (F.map red)).eval a ≠ 0) : ∃ z : ℤ_[p], F.eval z = 0 ∧ red z = a := by
+  set a₀ : ℤ_[p] := ((a.val : ℕ) : ℤ_[p])
+  have ha₀ : red a₀ = a := by simp [a₀]
+  have h1 : ‖F.eval a₀‖ < 1 := by
+    rw [← red_eq_zero_iff, ← eval_map_apply, ha₀, ha]
+  have h2 : ‖(derivative F).eval a₀‖ = 1 := by
+    refine norm_eq_one_of_red_ne_zero ?_
+    rw [← eval_map_apply, ← derivative_map, ha₀]; exact hd
+  have hnorm : ‖F.aeval a₀‖ < ‖F.derivative.aeval a₀‖ ^ 2 := by
+    rw [aeval_def, aeval_def, Algebra.algebraMap_self, eval₂_id, eval₂_id, h2, one_pow]; exact h1
+  obtain ⟨z, hz, hza, -, -⟩ := hensels_lemma hnorm
+  refine ⟨z, by rwa [aeval_def, Algebra.algebraMap_self, eval₂_id] at hz, ?_⟩
+  rw [aeval_def, Algebra.algebraMap_self, eval₂_id, h2] at hza
+  rw [red_eq_of_norm_sub_lt hza, ha₀]
+
+/-- A monic `u` of degree `d` over a domain with `d` distinct roots is `∏ (X − rᵢ)`. -/
+lemma split_of_distinct {k : Type*} [CommRing k] [IsDomain k] {u : k[X]} (hu : u.Monic) {d : ℕ}
+    (hdeg : u.natDegree = d) {r : Fin d → k} (hr : Function.Injective r)
+    (hroot : ∀ i, u.eval (r i) = 0) : u = ∏ j, (X - C (r j)) := by
+  classical
+  have hdvd : (∏ j, (X - C (r j))) ∣ u := by
+    have : (Finset.univ.val.map r).Nodup := (Finset.univ.nodup).map hr
+    rw [← Finset.prod_map_val (s := Finset.univ) (f := fun j => X - C (r j))]
+    have := (Multiset.prod_X_sub_C_dvd_iff_le_roots hu.ne_zero (Finset.univ.val.map r)).2 (by
+      rw [Multiset.le_iff_subset this]
+      intro x hx
+      obtain ⟨j, -, rfl⟩ := Multiset.mem_map.1 hx
+      exact (mem_roots hu.ne_zero).2 (hroot j))
+    simpa [Multiset.map_map, Function.comp_def] using this
+  obtain ⟨q, hq⟩ := hdvd
+  have hmon : (∏ j, (X - C (r j))).Monic := monic_prod_of_monic _ _ fun j _ => monic_X_sub_C _
+  have hdegp : (∏ j, (X - C (r j))).natDegree = d := by
+    rw [natDegree_prod_of_monic _ _ fun j _ => monic_X_sub_C _]; simp
+  have hq0 : q ≠ 0 := by rintro rfl; rw [mul_zero] at hq; exact hu.ne_zero hq
+  have hqd : q.natDegree = 0 := by
+    have := congrArg natDegree hq
+    rw [natDegree_mul hmon.ne_zero hq0, hdegp, hdeg] at this; omega
+  have hqm : q.Monic := by
+    have := congrArg leadingCoeff hq
+    rw [leadingCoeff_mul, hmon.leadingCoeff, one_mul, hu.leadingCoeff] at this
+    exact this.symm
+  rw [hq, eq_one_of_monic_natDegree_zero hqm hqd, mul_one]
+
+/-- …and its roots are simple. -/
+lemma simple_of_distinct {k : Type*} [Field k] {u : k[X]} (hu : u.Monic) {d : ℕ}
+    (hdeg : u.natDegree = d) {r : Fin d → k} (hr : Function.Injective r) (hroot : ∀ i, u.eval (r i) = 0)
+    (i : Fin d) : (derivative u).eval (r i) ≠ 0 := by
+  have hsep : u.Separable := by
+    rw [split_of_distinct hu hdeg hr hroot]; exact separable_prod_X_sub_C_iff.2 hr
+  have := hsep.aeval_derivative_ne_zero (x := r i) (by rw [aeval_def, Algebra.algebraMap_self, eval₂_id]; exact hroot i)
+  rwa [aeval_def, Algebra.algebraMap_self, eval₂_id] at this
+
+/-- **Hensel, for all roots:** a monic `u` over `ℤ_p` whose reduction has `d` distinct roots `x̄ᵢ`
+(`d = deg u`) is `∏ (X − xᵢ)` with `xᵢ` lifting `x̄ᵢ`. -/
+theorem lift_roots {u : ℤ_[p][X]} (hu : u.Monic) {d : ℕ} (hdeg : u.natDegree = d)
+    {xb : Fin d → ZMod p} (hinj : Function.Injective xb) (hr : ∀ i, (u.map red).eval (xb i) = 0) :
+    ∃ x : Fin d → ℤ_[p], (∀ i, red (x i) = xb i) ∧ u = ∏ j, (X - C (x j)) := by
+  have humap : (u.map red).Monic := hu.map red
+  have hdmap : (u.map red).natDegree = d := by rw [hu.natDegree_map, hdeg]
+  have hsimple := simple_of_distinct humap hdmap hinj hr
+  choose x hx hxr using fun i => lift_root (hr i) (hsimple i)
+  have hxinj : Function.Injective x := fun i j h => hinj (by rw [← hxr i, ← hxr j, h])
+  exact ⟨x, hxr, split_of_distinct hu hdeg hxinj hx⟩
+
+end Risch.Jac.Padic
+
+namespace Risch.Jac
+
+open Risch Risch.Hyp Risch.Tor.AJ HahnSeries Kinds Places CompPoly Risch.Jac.Padic
+
+local notation "tp" => CompPoly.CPolynomial.toPoly
+
+section PlacesK
+
+open Classical
+
+variable {K L : Type} [Field K] [IsAlgClosed K] [CharZero K] [Field L] [Differential L]
+  [Algebra K L]
+variable {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true) (R : HypRealization inp K L)
+
+/-- The divisor of a Mumford pair over `K` itself. -/
+noncomputable def mpDivC (u v : K[X]) : Option (K × K) → ℤ
+  | none => -(u.natDegree : ℤ)
+  | some (a, b) => if u.eval a = 0 ∧ v.eval a = b then (rootMultiplicity a u : ℤ) else 0
+
+omit [IsAlgClosed K] [CharZero K] in
+lemma mpDiv_eq_mpDivC {d : ℚ} [Fact (¬ IsSquare d)] (σ : QF d →+* K) (D : MP (QF d)) :
+    mpDiv σ D = mpDivC ((tp D.u).map σ) ((tp D.v).map σ) := by
+  funext q
+  rcases q with _ | ⟨a, b⟩
+  · simp only [mpDiv, mpDivC, CPolynomial.natDegree_toPoly,
+      natDegree_map_eq_of_injective σ.injective]
+  · rfl
+
+include hc in
+/-- A used place over any non-Weierstrass point `(a, b)`. -/
+lemma exists_ord_place {a b : K} (ha : (Pk (C := K) inp).eval a ≠ 0)
+    (hb : b ^ 2 = (Pk (C := K) inp).eval a) :
+    ∃ (q : Place inp K) (G : PowerSeries K), IsUsed hc q ∧ KOrd inp q a G ∧
+      PowerSeries.constantCoeff G = b := by
+  have hK : KOrd inp (place1 hc a ha) a _ := ⟨rfl, rfl, sqrtPS_constantCoeff _ _, sqrtPS_sq _ _⟩
+  set G := sqrtPS ((taylor a (Pk (C := K) inp) : K[X]) : PowerSeries K) _
+  have hG2 : PowerSeries.constantCoeff G ^ 2 = (Pk (C := K) inp).eval a := by
+    have := congrArg PowerSeries.constantCoeff hK.2.2.2
+    rwa [map_pow, ofPS_coe_constantCoeff, taylor_coeff_zero] at this
+  by_cases h : PowerSeries.constantCoeff G = b
+  · exact ⟨_, G, Or.inl (Or.inl ⟨a, ha, rfl⟩), hK, h⟩
+  · refine ⟨_, -G, Or.inr ⟨_, Or.inl ⟨a, ha, rfl⟩, rfl⟩, kord_neg hK, ?_⟩
+    have : (PowerSeries.constantCoeff G - b) * (PowerSeries.constantCoeff G + b) = 0 := by
+      linear_combination hG2 - hb
+    rw [map_neg]
+    linear_combination -((mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 h))
+
+include hc in
+/-- The expansion of `A + B·y` at an ordinary place over `a`. -/
+lemma phi_AB {q : Place inp K} {a : K} {G : PowerSeries K} (hK : KOrd inp q a G) (A B : K[X]) :
+    q.phi hc R (xr R A + xr R B * R.y) = ofPowerSeries ℤ K (sh a A + sh a B * G) := by
+  rw [map_add, map_mul, phi_xr, phi_xr, Place.phi_y, hK.1, hK.2.1, aeval_shift, aeval_shift,
+    kap_eq, kap_eq, map_add, map_mul, sh, sh, taylor_apply, taylor_apply]
+
+omit [IsAlgClosed K] [CharZero K] in
+lemma X_pow_dvd_of_order {H : PowerSeries K} {N : ℕ}
+    (h : (N : ℤ) ≤ (ofPowerSeries ℤ K H).order) : PowerSeries.X ^ N ∣ H := by
+  rw [PowerSeries.X_pow_dvd_iff]
+  intro m hm
+  rw [← ofPowerSeries_apply_coeff (Γ := ℤ) H m]
+  exact coeff_eq_zero_of_lt_order (lt_of_lt_of_le (show (m : ℤ) < N by exact_mod_cast hm) h)
+
+end PlacesK
+
+end Risch.Jac

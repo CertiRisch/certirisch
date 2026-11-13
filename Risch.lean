@@ -357,6 +357,7 @@ import Risch.Jac.Rep
 import Risch.Jac.Descent
 import Risch.Jac.RatCantor
 import Risch.Jac.Disc.DerivRec
+import Risch.Jac.DivFacts
 
 /-!
 # Risch: a verified integration procedure
