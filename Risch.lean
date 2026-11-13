@@ -358,6 +358,8 @@ import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
 import Risch.Trig.Transfer
+import Risch.Trig.Scale
+import Risch.Trig.Model
 
 /-!
 # Risch: a verified integration procedure
