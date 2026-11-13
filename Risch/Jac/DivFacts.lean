@@ -93,6 +93,99 @@ theorem lift_roots {u : ℤ_[p][X]} (hu : u.Monic) {d : ℕ} (hdeg : u.natDegree
   have hxinj : Function.Injective x := fun i j h => hinj (by rw [← hxr i, ← hxr j, h])
   exact ⟨x, hxr, split_of_distinct hu hdeg hxinj hx⟩
 
+
+/-! ### Units from the degree count mod `p` -/
+
+lemma map_sh {S : Type*} [CommRing S] (φ : ℤ_[p] →+* S) (x : ℤ_[p]) (q : ℤ_[p][X]) :
+    PowerSeries.map φ (sh x q) = sh (φ x) (q.map φ) := by
+  rw [sh, sh, ← Polynomial.polynomial_map_coe, Polynomial.map_comp, Polynomial.map_add,
+    Polynomial.map_X, Polynomial.map_C]
+
+/-- `Xⁿ ∣ q(x + t)` gives `n ≤ mult_x(q)`. -/
+lemma le_mult_of_dvd_sh {k : Type*} [Field k] {q : k[X]} (hq : q ≠ 0) {x : k} {n : ℕ}
+    (h : PowerSeries.X ^ n ∣ sh x q) : n ≤ rootMultiplicity x q := by
+  rw [rootMultiplicity_eq_natTrailingDegree]
+  have ht : q.comp (X + C x) ≠ 0 := by
+    rw [← taylor_apply]; intro h0; exact hq ((taylor_injective x) (by rw [h0, map_zero]))
+  refine le_natTrailingDegree ht fun m hm => ?_
+  rw [PowerSeries.X_pow_dvd_iff] at h
+  have := h m hm
+  rwa [sh, Polynomial.coeff_coe] at this
+
+/-- **The units** `uᵢ`: if `A`, `B` are not both `0` mod `p`, `deg (A² − B²f) ≤ 2dN`, and
+`A ± B·Yᵢ` vanish to order `N` at the `d` discs (`τᵢ ≡ 0`), then each `uᵢ` is a unit. -/
+theorem units_of_count {f A B : ℤ_[p][X]} {d₀ N : ℕ} (hfo : Odd (f.map red).natDegree)
+    (hprim : A.map red ≠ 0 ∨ B.map red ≠ 0) (hdeg : (A ^ 2 - B ^ 2 * f).natDegree ≤ 2 * (d₀ * N))
+    (x : Fin d₀ → ℤ_[p]) (hx : Function.Injective fun i => red (x i))
+    (Y : Fin d₀ → PowerSeries ℤ_[p]) (hY : ∀ i, Y i ^ 2 = sh (x i) f) (τ : Fin d₀ → ℤ_[p])
+    (hτ : ∀ i, red (τ i) = 0) (u u' : Fin d₀ → PowerSeries ℤ_[p])
+    (hU : ∀ i, sh (x i) A + sh (x i) B * Y i =
+      ((X - C (τ i) : ℤ_[p][X]) : PowerSeries ℤ_[p]) ^ N * u i)
+    (hι : ∀ i, sh (x i) A - sh (x i) B * Y i = PowerSeries.X ^ N * u' i) :
+    ∀ i, IsUnit (u i) := by
+  classical
+  by_contra hcon
+  push Not at hcon
+  obtain ⟨i₀, hi₀⟩ := hcon
+  set Nm := A ^ 2 - B ^ 2 * f
+  set Nb := Nm.map red
+  -- the reduced norm is nonzero
+  have hNb : Nb ≠ 0 := by
+    have hNbe : Nb = (A.map red) ^ 2 - (B.map red) ^ 2 * f.map red := by
+      simp only [Nb, Nm, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow]
+    rw [hNbe]
+    intro h0
+    have hf0 : f.map red ≠ 0 := fun h => by rw [h, natDegree_zero] at hfo; exact absurd hfo (by decide)
+    by_cases hB : B.map red = 0
+    · rw [hB, zero_pow two_ne_zero, zero_mul, sub_zero] at h0
+      exact (hprim.resolve_right (not_not.2 hB)) (pow_eq_zero_iff two_ne_zero |>.1 h0)
+    · have h1 := congrArg natDegree (sub_eq_zero.1 h0)
+      rw [natDegree_pow, natDegree_mul (pow_ne_zero _ hB) hf0, natDegree_pow] at h1
+      obtain ⟨k, hk⟩ := hfo; omega
+  -- at each disc: `t^{2N}` divides `Nb(x̄ᵢ + t)`, and `t^{2N+1}` at `i₀`
+  have hdisc : ∀ i, PowerSeries.X ^ (2 * N) * (PowerSeries.map red (u i) * PowerSeries.map red (u' i)) =
+      sh (red (x i)) Nb := by
+    intro i
+    have hprod : sh (x i) Nm = ((X - C (τ i) : ℤ_[p][X]) : PowerSeries ℤ_[p]) ^ N *
+        PowerSeries.X ^ N * (u i * u' i) := by
+      have : sh (x i) Nm = (sh (x i) A + sh (x i) B * Y i) * (sh (x i) A - sh (x i) B * Y i) := by
+        simp only [Nm, pow_two, sh_sub, sh_mul]; rw [← hY i]; ring
+      rw [this, hU i, hι i]; ring
+    have := congrArg (PowerSeries.map red) hprod
+    rw [map_sh] at this
+    rw [this]
+    simp only [map_mul, map_pow, PowerSeries.map_X, ← Polynomial.polynomial_map_coe,
+      Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C, hτ i, map_zero, sub_zero,
+      Polynomial.coe_X]
+    ring
+  have hmult : ∀ i, 2 * N + (if i = i₀ then 1 else 0) ≤ rootMultiplicity (red (x i)) Nb := by
+    intro i
+    refine le_mult_of_dvd_sh hNb ?_
+    rw [← hdisc i]
+    split_ifs with h
+    · subst h
+      have hc : PowerSeries.constantCoeff (PowerSeries.map red (u i)) = 0 := by
+        rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+          PowerSeries.coeff_zero_eq_constantCoeff_apply, red_eq_zero_iff,
+          ← PadicInt.not_isUnit_iff, ← PowerSeries.isUnit_iff_constantCoeff]
+        exact hi₀
+      obtain ⟨w, hw⟩ := PowerSeries.X_dvd_iff.2 hc
+      exact ⟨w * PowerSeries.map red (u' i), by rw [hw, pow_succ]; ring⟩
+    · exact ⟨_, by rw [add_zero]⟩
+  -- the product of the factors divides `Nb`
+  have hdvd : (∏ i, (X - C (red (x i))) ^ (2 * N + if i = i₀ then 1 else 0)) ∣ Nb :=
+    Finset.prod_dvd_of_coprime (fun i _ j _ hij =>
+      ((pairwise_coprime_X_sub_C hx) hij).pow)
+      (fun i _ => (le_rootMultiplicity_iff hNb).1 (hmult i))
+  have hle := natDegree_le_of_dvd hdvd hNb
+  rw [natDegree_prod _ _ (fun i _ => pow_ne_zero _ (X_sub_C_ne_zero _))] at hle
+  simp only [natDegree_pow, natDegree_X_sub_C, mul_one] at hle
+  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    Finset.sum_ite_eq' Finset.univ i₀, ite_eq_left_iff.2 (fun h => absurd (Finset.mem_univ _) h), smul_eq_mul] at hle
+  have := (natDegree_map_le (f := red) (p := Nm)).trans hdeg
+  have : Nb.natDegree ≤ 2 * (d₀ * N) := this
+  nlinarith
+
 end Risch.Jac.Padic
 
 namespace Risch.Jac
