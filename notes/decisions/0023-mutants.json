@@ -9,12 +9,12 @@
   "checkCurve_of_checkJac"
  ],
  "equivalent": {
-  "M3": "a non-p-integral d has modP p d = num * 0⁻¹ = 0 in ZMod p (ZMod's 0⁻¹ = 0), which the kept p ∤ d conjunct (M4) rejects",
+  "M3": "v3: canonRes (in checkRes, which checkJac runs first) makes d an integer, so pInt p d always holds",
   "M10": "m = 0 gives baseE = baseB (the same computation), which congNe's E ≠ B conjunct rejects",
   "M16": "redCoeffs returns natDegree + 1 entries, so eu = bu (kept) already forces deg u_E = deg u_B",
   "M30": "checkJac's else branch (d a square) is unreachable once checkRes's non-square conjunct (kept) passes",
   "M34": "a square d still fails the if-h dispatch in checkJac (else false) and in rischJac (else badResidue); the conjunct duplicates it so checkRes alone states the residue check",
-  "M43": "within this ADR's scope (rank-1 residues, e rational or in Q*sqrt(d)) Galois conjugation maps D to +-D and fixes the rational 2-torsion shifts, so the reduction at the second prime above p is the iota-image of the first: (p, s) certifies iff (p, p - s) does, with the same (k, m, shift) (iota preserves u, and admissibility and congNe read u and v's congruence only up to iota). The guard pair cIrr 1 / cIrr 2 shows the symmetry"
+  "M43": "within this ADR's scope, Galois conjugation maps D to ±D: checkDivisor's completeness (#places = deg Dn, the distinct roots of the rational Dn) makes the residue points Galois-stable, and with rank 1 sigma(e) = ±e; with uniqueness of reduced representatives (the L-1 follow-up lemma) Cantor's outputs satisfy sigma(cnsmul D k) = cnsmul D k or its iota-image; the shifts are rational 2-torsion. So (p, s) certifies iff (p, p − s) does, with the same (k, m, shift), and findSome? tries s first. The guard pair cIrr 1 / cIrr 2 shows it; the re-review checked it computationally (symOK)"
  },
  "mutants": [
   {
@@ -29,18 +29,18 @@
   },
   {
    "name": "M3 checkJacPrime: d not p-integral allowed",
-   "old": "  pInt p c.res.d && decide (modP p c.res.d ≠ 0) &&",
-   "new": "  decide (modP p c.res.d ≠ 0) &&"
+   "old": "    (pInt p c.res.d && decide (modP p c.res.d ≠ 0) &&",
+   "new": "    (decide (modP p c.res.d ≠ 0) &&"
   },
   {
    "name": "M4 checkJacPrime: p | d allowed",
-   "old": "  pInt p c.res.d && decide (modP p c.res.d ≠ 0) &&",
-   "new": "  pInt p c.res.d &&"
+   "old": "    (pInt p c.res.d && decide (modP p c.res.d ≠ 0) &&",
+   "new": "    (pInt p c.res.d &&"
   },
   {
    "name": "M5 checkJacPrime: no s^2 = d",
-   "old": "  decide ((c.jp.s : ZMod p) ^ 2 = modP p c.res.d) &&\n",
-   "new": "  \n"
+   "old": "     decide ((c.jp.s : ZMod p) ^ 2 = modP p c.res.d))) &&",
+   "new": "     true)) &&"
   },
   {
    "name": "M6 checkJacPrime: P not p-integral allowed",
@@ -209,8 +209,8 @@
   },
   {
    "name": "M43 searchJac: only the first s (one prime above p)",
-   "old": "      (sqrtsMod p res.d).findSome? fun s =>",
-   "new": "      ((sqrtsMod p res.d).take 1).findSome? fun s =>"
+   "old": "      (sqrtsFor p res).findSome? fun s =>",
+   "new": "      ((sqrtsFor p res).take 1).findSome? fun s =>"
   },
   {
    "name": "M44 ordFuel: below the Weil bound",
@@ -221,15 +221,55 @@
    "name": "M45 searchJac: m not from ordMod (fixed fuel 20)",
    "old": "          match ordMod p (genus inp.P) (pbarPoly p inp.P) Dbar (ordFuel p (genus inp.P)) with",
    "new": "          match ordMod p (genus inp.P) (pbarPoly p inp.P) Dbar 20 with"
+  },
+  {
+   "name": "M46 canonRes: d need not be squarefree",
+   "old": "decide (res.d.den = 1) && decide (Squarefree res.d.num.natAbs) &&",
+   "new": "decide (res.d.den = 1) &&"
+  },
+  {
+   "name": "M47 canonRes: d need not be an integer",
+   "old": "decide (res.d.den = 1) && decide (Squarefree res.d.num.natAbs) &&",
+   "new": "decide (Squarefree res.d.num.natAbs) &&"
+  },
+  {
+   "name": "M48 canonRes: gcd(n_i) not checked",
+   "old": "  ((res.places.foldl (fun a pl => Nat.gcd a pl.n.natAbs) 0) == 1)",
+   "new": "  true"
+  },
+  {
+   "name": "M49 checkRes: canonRes dropped",
+   "old": "  !(decide (IsSquare res.d.num ∧ IsSquare (res.d.den : ℤ))) && canonRes res",
+   "new": "  !(decide (IsSquare res.d.num ∧ IsSquare (res.d.den : ℤ)))"
+  },
+  {
+   "name": "M50 ratRes: always false (rational data use sqrtsMod)",
+   "old": "  res.e.im == 0 && res.places.all fun pl => pl.α.im == 0 && pl.β.im == 0",
+   "new": "  false"
+  },
+  {
+   "name": "M51 ratRes: always true (irrational data skip the embedding)",
+   "old": "  res.e.im == 0 && res.places.all fun pl => pl.α.im == 0 && pl.β.im == 0",
+   "new": "  true"
+  },
+  {
+   "name": "M52 sqrtsFor: rational data searched at no prime",
+   "old": "  if ratRes res then (if p ≠ 2 then [0] else []) else sqrtsMod p res.d",
+   "new": "  if ratRes res then [] else sqrtsMod p res.d"
   }
  ],
  "required": {
   "M6": {
    "statements": [
-    "divisor_facts",
-    "kernel_padic"
+    "divisor_facts"
    ],
-   "hypothesis": "V8 (divisor_facts) applies V7 (kernel_padic), whose f : Polynomial ℤ_[p] is P itself, so P must be p-integral (lc(P) a unit is M7's, also needed by V7's Odd (deg f̄)); signed off by the lead, 2026-11-12; build-stage debt: remove the conjunct and confirm V8's proof fails"
+   "hypothesis": "V8 applies V7 (kernel_padic) with f = P : Polynomial ℤ_[p] in the certificate's x-coordinate, so P must be p-integral (an integral model x = t²x′ moves the discs); signed off by the lead, 2026-11-12; build-stage debt in J5b–J5h"
+  },
+  "M4": {
+   "statements": [
+    "divisor_facts"
+   ],
+   "hypothesis": "for irrational residue data V8 embeds ℚ(√d) in ℚ_p by the Hensel lift of s, which needs p ∤ 2d; v3, flagged for the lead (a new listing under rule 7); build-stage debt in J5b–J5h"
   }
  }
 }
