@@ -452,6 +452,30 @@ with main's `scripts/mutate_common.py` (which includes `dd50074`):
   non-vacuity). Unchanged by this stage.
 - **No stop trigger fired.**
 
+### Stage S4, 2026-11-13, branch `adr22-s4`: stopped at stop trigger 4
+
+- **Built:** `scripts/run_trig_route_corpus.py` (the run, the record, `--write-tests`,
+  `--time-tests`, a Python selftest of 16 controls, passing) and `corpus/route_trig_entries.json`
+  (the spike's 107 entries, each checked against its line in `sources/rubi-trig/`). Each integrand
+  is written as `ExprK ℚ(i)` in ADR 0018's spelling (`scripts/trig_frontend.py`; rational powers as
+  `exp(c·log b)`). `toTrig` and `toXY` run in Lean, the producers (`scripts/route_producers.py`) run
+  on `toXY e_t`'s problem, and `routeTrig pr pr2 e` runs in Lean.
+- **Result** (`corpus/ROUTE_TRIG_RESULTS.md`): **5 of 107 answered**, all `base g0 integral` (the
+  spike's 5 G0 entries, including `sec x·√(sec x + tan x)`). **No flip** (stop trigger 3).
+  - 3 losses: `toTrig` refuses the spike's 3 "another radical" entries, as the review found.
+  - 99 losses: `base direct report`. That includes all 8 Elliptic entries.
+- **Cause:** all 104 entries that `toTrig` accepts route `toXY` `g0` with `n = 2`, and their
+  radicand `a_t` is a rational function of `t`, never a polynomial (`sin x = 2t/(1 + t²)`).
+  - Hyp's `checkCurve` needs a polynomial of degree ≥ 3, and HypB, HypK and their producers inherit
+    that requirement.
+  - G0 accepts a rational radicand, but only with a squarefree part of degree ≤ 2.
+  - The spike's 86 came from reducing `a_t` to its squarefree polynomial part `P` before calling the
+    producers. Neither `toTrig` (T5) nor `toXY` (ADR 0014 F3) does that.
+- **Stop trigger 4 fired (5 < 60).** No `Test/` corpus files, path test, README paragraph or
+  further work were committed; the lead decides how to proceed. Any fix changes a signed-off
+  definition (T5's `e_t`, or ADR 0014's `toXY`), or adds a new normalizing step or entry point, so
+  stop trigger 7 applies.
+
 ## Appendix A: the Lean draft v5 (`~/scratch/adr22/Draft.lean`, verbatim)
 
 ```lean
