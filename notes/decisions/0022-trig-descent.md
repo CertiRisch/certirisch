@@ -1,6 +1,9 @@
 # ADR 0022: trig descent (one radical over `sin`/`cos`/`tan` of `q·x`)
 
-**Status:** **draft v4, for a brief re-check of N-H1 by the same reviewer; not signed off.** Branch
+**Status:** **Signed off (lead, 2026-11-12) as draft v5.** Per the lead's instruction after the
+brief re-check of v4 ("if no statement changed, record ADR 0022 as signed off"): v4 → v5 changes
+only S5′'s docstring (re-check N-1) and adds a fifth control (N-2); no definition or statement
+changed (`diff` of the drafts below). Branch
 `adr22-trig-descent`.
 - **History:**
   - v1 was the lead's review brief.
@@ -9,6 +12,9 @@
     `e453931`), as the lead resolved it (2026-11-12; "Review of draft v2" below).
   - v4 follows the targeted re-review of v3 (`notes/reviews/2026-11-12-adr22-v3.md`, of
     `cee5b8a`), as the lead resolved it ("Review of draft v3" below).
+  - v5 follows the brief re-check of v4 (`notes/reviews/2026-11-12-adr22-v4.md`, of `f867e64`):
+    "N-H1 is resolved … nothing that prevents sign-off", with two nits fixed ("Review of draft
+    v4" below).
 - **Files:** draft `~/scratch/adr22/Draft.lean` (Appendix A); tests `~/scratch/adr22/Tests.lean`
   (Appendix B, with the reviewer's guards); statement-level controls `~/scratch/adr22/Ctrl.lean`
   (Appendix C); mutants `notes/decisions/0022-mutants.json` (Appendix D).
@@ -135,9 +141,12 @@
     0017's N5 proves it. For the base `g0`/`sub` that is G3/J3s, both F3 predicates.
   - **The base route** (`.base`, e.g. the rational `e_t` of `eC`) keeps ADR 0008's meaning of
     `e_t`'s own answer, which is correct for rational integrands (`eC_identity`).
-- **S5′:** the meaning's realization lies in a subfield of `Scaled L w`, so
-  `HasElementaryIntegralAnyConstants` holds there (as N5′, through the `x`-free model for the
-  base `g0`/`sub`); G2 brings it back to `L`.
+- **S5′** (as ADR 0017's N5′; re-check N-1): the entry point's F3 identity in the realization's
+  subfield `K` (G3 for G0, J3s for Sub, the other entry points' own) is a Liouville identity
+  (`hlf`). It holds in `Scaled L w`, because `K` is a differential subfield. H8
+  (`hasElementaryIntegral_of_liouville`) there gives `HasElementaryIntegral (Scaled L w)`, and G2
+  brings it back to `L`. An elementary integral over `K` does not lift to `Scaled L w` directly;
+  the identity does.
 - **S6** follows from S3 in a model, as ADR 0017's N8.
 
 ## Rule 9c table (checklist item 1)
@@ -173,8 +182,10 @@
 6. **Stand-ins:** none in the draft.
 7. **Failure-site table:** below. `check_failure_sites.py` passes (Appendix D).
 
-**Statement-level controls** (Appendix C, `Ctrl.lean`; each depends only on `propext`,
+**Statement-level controls** (Appendix C, `Ctrl.lean`; all five depend only on `propext`,
 `Classical.choice` and `Quot.sound`):
+- **The dispatch (v5, re-check N-2):** `trueReads_base_g0` (`rfl`) shows the base G0 `integral`
+  case of `trueReads` is `g0Reads`, so a change to `trueReads`' match that loses this case fails.
 - **What v2's meaning was** (local copies of v2's `LiouvilleId` and `Holds`):
   - `holdsV2_iff_of_verdict`: v2 read only the verdict;
   - `liouvilleIdV2_of_deriv`: v2's `LiouvilleId` held for every derivative;
@@ -330,13 +341,38 @@ with main's `scripts/mutate_common.py` (which includes `dd50074`):
 | **N-H1** the base `g0`/`sub` `integral` meaning has no realization in `Scaled L w`, so S5 is false on G0-routed inputs | T7's `true` half reads through `trueReads`: `g0Reads`/`subReads` (realizations in `D̃`-stable subfields, as ADR 0017's `g0kReads`; the ∀ part per realization, G3/J3s) for ADR 0014's base `g0`/`sub` `integral` answers, and `Routed2.Holds` for every other case. ADR 0014's `Routed.Holds` is not changed. S5 is restated to match, and S5′'s plan goes through the `x`-free model. Added the failure-site row, a guard that the spike's G0 entry `sec x·√(sec x + tan x)` routes `g0`, and one G0 entry in S4's path test. Stop trigger 2 is reworded |
 | **N-L1** `holds_routed_true` is a definitional unfolding | recorded as such; the "reads no certificate" row also cites ADR 0017's controls (its review L-2); the four-route forgery table for the scaled reading waits for the formal model (L-1) |
 
-## Appendix A: the Lean draft v4 (`~/scratch/adr22/Draft.lean`, verbatim)
+## Review of draft v4 (`notes/reviews/2026-11-12-adr22-v4.md`; lead, 2026-11-12)
+
+| finding | change in v5 |
+|---|---|
+| **N-H1** | resolved (the re-check: "nothing that prevents sign-off") |
+| **N-1** S5′'s plan skipped a step | spelled out, in S5′'s docstring and the proof plan: the F3 identity in `K` is a Liouville identity; it holds in `Scaled L w` (a differential superfield); H8 there; then G2 |
+| **N-2** no check of the meaning's dispatch | the reviewer's `rfl` check (`d/Route.lean`) is the fifth control, `trueReads_base_g0` (Appendix C) |
+
+## Sign-off record (lead, 2026-11-12)
+
+- **The lead's instruction** (after the brief re-check of v4): "Fix N-1 … and N-2 … Re-run the
+  checklist. If no statement changed, record ADR 0022 as signed off, merge it (docs-only, under
+  the lock), and start building: S1 onwards through gate_merge.sh, batching at milestones, with
+  the signed-off stop triggers."
+- **No statement changed:** `diff` of the drafts v4 → v5 shows only the header and S5′'s
+  docstring.
+- **The checklist re-run on v5:**
+  - compiles with exactly 7 `sorry` statements;
+  - 45 `#guard`s pass;
+  - 5 controls on the standard axioms;
+  - 24 caught / 3 equivalent / 0 unexplained survivors;
+  - the failure-site check passes on 13 rows (Appendix D).
+- **Signed off:** definitions T1–T8 and statements S1–S6 and S5′ as in Appendix A (v5); stages
+  S1–S4 with their caps; stop triggers 1–9.
+
+## Appendix A: the Lean draft v5 (`~/scratch/adr22/Draft.lean`, verbatim)
 
 ```lean
 import Risch
 
 /-!
-# ADR 0022 draft v4: trig descent (one radical over `sin`/`cos`/`tan` of `q·x`)
+# ADR 0022 draft v5: trig descent (one radical over `sin`/`cos`/`tan` of `q·x`)
 
 Definitions T1–T8 and statements S1–S6 (with S5′) for sign-off (v3: the review's findings; v4: the re-review's N-H1). Statements are `sorry` (the draft compiles);
 nothing here is in `Risch/`.
@@ -686,8 +722,10 @@ theorem routeTrig_integral (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
       (routeExpr2 pr pr2 p.et) := by
   sorry
 
-/-- **S5′.** The corollary: an elementary integral over `L`, any constants (as ADR 0017's N5′:
-the meaning's realization lies in `Scaled L w`; then G2 back to `L`). -/
+/-- **S5′.** The corollary: an elementary integral over `L`, any constants. *Plan (as ADR 0017's
+N5′; re-check N-1):* the entry point's F3 identity in the realization's subfield `K` is a
+Liouville identity; it holds in `Scaled L w` (`K` a differential subfield); H8
+(`hasElementaryIntegral_of_liouville`) there; then G2 back to `L`. -/
 theorem routeTrig_hasElementaryIntegral (pr : Producers) (pr2 : Producers2)
     (e : ExprK QI) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (σ : QI →+* L)
@@ -712,10 +750,10 @@ theorem routeTrig_no_flip (pr pr' : Producers) (pr2 pr2' : Producers2) (e : Expr
 end Risch.Trig
 ```
 
-## Appendix B: the tests v4 (`~/scratch/adr22/Tests.lean`, verbatim)
+## Appendix B: the tests v5 (`~/scratch/adr22/Tests.lean`, verbatim)
 
 ```lean
-/-! # ADR 0022 draft v4: tests (Appendix B; appended to the draft) -/
+/-! # ADR 0022 draft v5: tests (Appendix B; appended to the draft) -/
 
 namespace Risch.Trig.Tests
 open Risch Risch.Build Risch.M2I Risch.G0 Risch.G0K Risch.Route Risch.Trig
@@ -938,25 +976,52 @@ theorem holds_routed_true {e : ExprK QI} (σ : QI →+* L) (S : ExpLog L) (X : L
        (r₂.verdict = some false → ¬ HasElementaryIntegralAnyConstants L (e.eval σ S X))) :=
   Iff.rfl
 
+/-- **The dispatch** (re-check N-2; the reviewer's `d/Route.lean`): the base G0 `integral` case of
+`trueReads` is `g0Reads`, not ADR 0014's whole-field `Routed.Holds`. A change to `trueReads`'
+match that loses this case fails here. -/
+theorem trueReads_base_g0 {et : Expr} (S' : ExpLog L) (t' : L) (p : XYProblem) (h₁ h₂)
+    (s : G0Stored) (c hc hs a b) :
+    trueReads C S' t' (.base (.g0 p h₁ h₂ s (.answer c hc hs (.integral a b))) : Routed2 et) =
+      g0Reads C (p.toG0 s) (.answer c hc hs (.integral a b)) (et.eval S' t') := rfl
+
 end Risch.Trig.ReviewCtrl
+#print axioms Risch.Trig.ReviewCtrl.trueReads_base_g0
 #print axioms Risch.Trig.ReviewCtrl.eC_identity
 #print axioms Risch.Trig.ReviewCtrl.holdsV2_iff_of_verdict
 #print axioms Risch.Trig.ReviewCtrl.liouvilleIdV2_of_deriv
 #print axioms Risch.Trig.ReviewCtrl.holds_routed_true
 ```
 
-## Appendix D: commands and outputs (draft v4)
+## Appendix D: commands and outputs (draft v5)
 
-Draft, tests and controls compiled together (`cat Draft.lean Tests.lean Ctrl.lean > AllCtrl.lean; lake env lean AllCtrl.lean`): exit 0. The only warnings are the seven `sorry` statements (S1–S6, S5′); every `#guard` passes (45: v3's 43 and the 2 G0-route guards). The controls' axioms:
+Drafts v4 → v5 (`diff Draft_v4.lean Draft.lean`): only the header and S5′'s docstring.
 
 ```
+4c4
+< # ADR 0022 draft v4: trig descent (one radical over `sin`/`cos`/`tan` of `q·x`)
+---
+> # ADR 0022 draft v5: trig descent (one radical over `sin`/`cos`/`tan` of `q·x`)
+354,355c354,357
+< /-- **S5′.** The corollary: an elementary integral over `L`, any constants (as ADR 0017's N5′:
+< the meaning's realization lies in `Scaled L w`; then G2 back to `L`). -/
+---
+> /-- **S5′.** The corollary: an elementary integral over `L`, any constants. *Plan (as ADR 0017's
+> N5′; re-check N-1):* the entry point's F3 identity in the realization's subfield `K` is a
+> Liouville identity; it holds in `Scaled L w` (`K` a differential subfield); H8
+> (`hasElementaryIntegral_of_liouville`) there; then G2 back to `L`. -/
+```
+
+Draft, tests and controls compiled together: exit 0. The only warnings are the seven `sorry` statements; all 45 `#guard`s pass. The controls' axioms:
+
+```
+'Risch.Trig.ReviewCtrl.trueReads_base_g0' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Risch.Trig.ReviewCtrl.eC_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Risch.Trig.ReviewCtrl.holdsV2_iff_of_verdict' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Risch.Trig.ReviewCtrl.liouvilleIdV2_of_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Risch.Trig.ReviewCtrl.holds_routed_true' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-`python3 scripts/mutate_common.py notes/decisions/0022-mutants.json` (main's harness) on v4 (exit 0):
+`python3 scripts/mutate_common.py notes/decisions/0022-mutants.json` (main's harness) on v5 (exit 0):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
@@ -990,7 +1055,7 @@ P7 realQ: denominator not checked (read as num): 4 #guard failures, 0 other erro
 summary: 24 caught, 3 equivalent, 0 required by a statement, 0 unexplained survivors []
 ```
 
-`python3 scripts/check_failure_sites.py notes/decisions/0022-trig-descent.md --section "Failure-site table" --draft ~/scratch/adr22/Draft.lean` on v4:
+`check_failure_sites.py` on v5:
 
 ```
 ok   row `x` outside a trig node read as `u`: toTrig_sound, nf
