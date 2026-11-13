@@ -607,7 +607,7 @@ def write_tests():
                 if line.startswith("instance : Fact") and line not in facts:
                     facts.append(line)
             body = text[text.index("def eK : EK"):text.index("#eval show IO Unit")].rstrip()
-            ns = re.sub(r"[^A-Za-z0-9]", "_", r["id"])
+            ns = "E" + re.sub(r"[^A-Za-z0-9]", "_", r["id"])  # a Lean name cannot start with a digit
             bodies.append(f"namespace {ns}\n\n-- {r['id']}: `{r['f']}` (Rubi: {r['answer']})\n{body}\n\n"
                           f"#guard tagT (Risch.Trig.routeTrig pr pr2 eK) == \"{r['routed']['routed']}\"\n\n"
                           f"end {ns}\n")
