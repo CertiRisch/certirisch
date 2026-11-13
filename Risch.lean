@@ -356,6 +356,15 @@ import Risch.Jac.Chain
 import Risch.Jac.Trager
 import Risch.Jac.Rep
 import Risch.Jac.Descent
+import Risch.Jac.RatCantor
+import Risch.Jac.Disc.DerivRec
+import Risch.Jac.DivFacts
+import Risch.Jac.Disc.Integral
+import Risch.Jac.V8Model
+import Risch.Jac.V8
+import Risch.Jac.Sound
+import Risch.Jac.RunSpec
+import Risch.Jac.Bounds
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas

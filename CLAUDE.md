@@ -379,6 +379,13 @@ review, and include the results in the ADR:
    counted proof breakage as caught (re-review M-1); the shared one uses a
    fresh copy per mutant, `sorry`s proved helpers, and counts only
    `#guard` failures (lead, 2026-11-11).
+9. **Corpus reach is measured through the Lean entry points.** A corpus
+   reach claim in an ADR (how many entries the change answers) is measured
+   through the Lean entry points' checks themselves, not through prototypes
+   or untrusted producers alone. Why: ADR 0022 planned 86 trig entries from
+   a Python prototype that reduced the radicand to a squarefree polynomial;
+   the signed-off design did not, and Hyp's `checkCurve` refused all but
+   the 5 G0 entries (stop trigger 4; lead, 2026-11-13).
 
 ## Lean conventions
 

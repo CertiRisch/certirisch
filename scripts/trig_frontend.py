@@ -91,6 +91,33 @@ def cst(re, im=0):
     return ("cst", Fraction(re), Fraction(im))
 
 
+# ADR 0021 S2: the constant field ℚ(i, √D) (D a squarefree integer, not −1); None: ℚ(i) (ADR 0018).
+# A constant u₀ + u₁i + u₂√D + u₃i√D is ("cst", u₀, u₁, u₂, u₃); with u₂ = u₃ = 0 it is the
+# 3-tuple ("cst", u₀, u₁), so every ℚ(i) tree and its printing are unchanged.
+D = None
+
+
+def set_field(d):
+    global D
+    D = d
+
+
+def cst4(u0, u1, u2, u3):
+    u = [Fraction(v) for v in (u0, u1, u2, u3)]
+    return ("cst", u[0], u[1]) if u[2] == 0 and u[3] == 0 else ("cst", *u)
+
+
+def cst_parts(t):
+    """(u₀, u₁, u₂, u₃) of a constant node."""
+    return (t[1], t[2], t[3], t[4]) if len(t) == 5 else (t[1], t[2], Fraction(0), Fraction(0))
+
+
+def cst_sympy(t):
+    u0, u1, u2, u3 = (sp.Rational(v.numerator, v.denominator) for v in cst_parts(t))
+    r = sp.sqrt(D) if D is not None else 0
+    return u0 + I * u1 + (u2 + I * u3) * r
+
+
 X = ("x",)
 ONE, TWO, II = cst(1), cst(2), cst(0, 1)
 
@@ -129,12 +156,24 @@ def fold(op, xs):
 
 
 def number(e):
-    """An exact element of Q(i), or None."""
+    """An exact element of Q(i) (or of Q(i, √D) when D is set), or None."""
     if e.free_symbols or e.atoms(sp.Function):
         return None
     re_, im_ = sp.re(e), sp.im(e)
     if re_.is_Rational and im_.is_Rational:
         return cst(Fraction(int(re_.p), int(re_.q)), Fraction(int(im_.p), int(im_.q)))
+    if D is not None:
+        S = sp.Symbol("_sqrtD")
+        v = sp.expand(sp.radsimp(e).subs(sp.sqrt(D), S))
+        v = sp.expand(sp.rem(sp.Poly(v, S), sp.Poly(S ** 2 - D, S)).as_expr()) \
+            if v.has(S) and v.is_polynomial(S) else v
+        if not v.has(S) or v.is_polynomial(S):
+            c0, c1 = v.coeff(S, 0), v.coeff(S, 1)
+            parts = [sp.re(c0), sp.im(c0), sp.re(c1), sp.im(c1)]
+            if all(p.is_Rational for p in parts) and \
+                    sp.simplify(c0 + c1 * sp.sqrt(D) - e) == 0:
+                return cst4(*(Fraction(int(p.p), int(p.q)) for p in parts))
+        raise Reject(f"constant {e} is not in Q(i, sqrt({D}))")
     raise Reject(f"constant {e} is not in Q(i)")
 
 
@@ -194,11 +233,13 @@ def to_lean(t):
         return "X"
     if k == "cst":
         re_, im_ = t[1], t[2]
-        if im_ == 0:
+        if len(t) == 3 and im_ == 0:
             return f"(q ({frac_lean(re_)}))"
-        if re_ == 0 and im_ == 1:
+        if len(t) == 3 and re_ == 0 and im_ == 1:
             return "I"
-        return f"(c ⟨{frac_lean(re_)}, {frac_lean(im_)}⟩)"
+        if D is None:
+            return f"(c ⟨{frac_lean(re_)}, {frac_lean(im_)}⟩)"
+        return "(c (BQ.mk4 " + " ".join(f"({frac_lean(u)})" for u in cst_parts(t)) + "))"
     if k in ("add", "mul"):
         return f"(.{k} {to_lean(t[1])} {to_lean(t[2])})"
     if k in ("neg", "inv", "exp", "log"):
@@ -248,8 +289,7 @@ class Tower:
         if k == "x":
             return x
         if k == "cst":
-            return sp.Rational(t[1].numerator, t[1].denominator) + \
-                I * sp.Rational(t[2].numerator, t[2].denominator)
+            return cst_sympy(t)
         if k == "add":
             return sp.cancel(self.ev(t[1]) + self.ev(t[2]))
         if k == "mul":
@@ -321,7 +361,10 @@ def evaluate(e, G):
 
 def exact_ok(e, G):
     T, ve, vG = evaluate(e, G)
-    return sp.cancel(sp.together(T.D(vG) - ve)) == 0, T
+    r = sp.cancel(sp.together(T.D(vG) - ve))
+    if r != 0 and D is not None:      # reduce sqrt(D) and i algebraically (ADR 0021 S2)
+        r = sp.cancel(sp.together(r), extension=[sp.sqrt(D), I])
+    return r == 0, T
 
 
 def log_relations(T, rng=None):
@@ -345,8 +388,30 @@ def log_relations(T, rng=None):
             continue
         if any(v.has(sp.zoo, sp.nan) for v in vals):
             continue
-        rows.append([sp.re(v) for v in vals])
-        rows.append([sp.im(v) for v in vals])
+        if D is None:
+            rows.append([sp.re(v) for v in vals])
+            rows.append([sp.im(v) for v in vals])
+        else:
+            # v = A + B·√D with A, B ∈ ℚ(i), by conjugation √D ↦ −√D (v̄ evaluated at the same
+            # point): A = (v + v̄)/2, B = (v − v̄)/(2√D); four rational rows per point
+            # exact evaluation (sp.nsimplify, a numeric heuristic, returned 0 for a nonzero value
+            # in ℚ(i, √195); ADR 0021 S2, B-4.7.7-1380)
+            r = sp.sqrt(D)
+            exact = lambda u: sp.expand(sp.radsimp(sp.together(u)))
+            try:
+                vs = [exact(w.xreplace(pt)) for w in ws]
+                bars = [exact(w.subs(r, -r).xreplace(pt)) for w in ws]
+            except ZeroDivisionError:
+                continue
+            if any(v.has(sp.zoo, sp.nan) for v in vs + bars):
+                continue
+            As = [exact((v + vb) / 2) for v, vb in zip(vs, bars)]
+            Bs = [exact((v - vb) / (2 * r)) for v, vb in zip(vs, bars)]
+            parts = [[sp.re(u) for u in As], [sp.im(u) for u in As],
+                     [sp.re(u) for u in Bs], [sp.im(u) for u in Bs]]
+            if not all(q.is_Rational for row in parts for q in row):
+                raise Reject("log relation test: a value is not in Q(i, sqrt(D))")
+            rows.extend(parts)
     M = sp.Matrix(rows)
     rels = []
     for vec in M.nullspace():
@@ -362,8 +427,9 @@ def mp_eval(t, z):
     if k == "x":
         return z
     if k == "cst":
-        return mpmath.mpc(mpmath.mpf(t[1].numerator) / t[1].denominator,
-                          mpmath.mpf(t[2].numerator) / t[2].denominator)
+        u = [mpmath.mpf(v.numerator) / v.denominator for v in cst_parts(t)]
+        r = mpmath.sqrt(D) if D is not None else 0
+        return mpmath.mpc(u[0], u[1]) + mpmath.mpc(u[2], u[3]) * r
     if k == "add":
         return mp_eval(t[1], z) + mp_eval(t[2], z)
     if k == "mul":

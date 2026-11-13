@@ -6,8 +6,8 @@ changed beyond the new Q6a (`checkSplit_prime`, review L-1). The other v2 change
 lemmas (B3's proof obligations named, review L-3; the review's `checkSplit_eq_M7`, L-4), the
 mutation spec and table (M-1), and the ADR's text (L-2, L-3, item 6). The lead answered the four
 questions as proposed. **S1 built** (2026-11-12, branch `adr21-s1`; the lead brought it forward:
-"Build log (S1)" below). S2 (the 72 trig entries) and ADR 0020's milestone 2 follow after the
-usage reset.
+"Build log (S1)" below). **S2 built** (2026-11-13, branch `adr21-s2`: "Build log (S2)"). ADR
+0020's milestone 2 uses S1.
 - **Branch:** `adr21-biquadratic`.
 - **Lean draft:** Appendix A (`~/scratch/adr21/Draft.lean`, verbatim). It compiles; its 11
   statements are `sorry` (Q1–Q8, Q6a); its definitions, the `ConstCoords` instance and five
@@ -293,12 +293,48 @@ kept.
   imports; T2: every statement proved as stated.
 - **Build:** `lake build Risch` green (3480 jobs); `check_imports.py`: 374 files.
 
+## Build log (S2, 2026-11-13; branch `adr21-s2`)
+
+- **The producer over `ℚ(i, √d)`:** `scripts/trig_frontend.py` gains `set_field(d)`: constants
+  `u₀ + u₁i + u₂√d + u₃i√d` (a 5-tuple; the 3-tuple when `u₂ = u₃ = 0`), printed as `BQ.mk4`;
+  the exact check reduces `√d` and `i` (`cancel` with the extension); the numeric check evaluates
+  `√d`; the log-relation test splits each value `A + B√d` by conjugation into four rational rows.
+  **ℚ(i) output byte-identical** (the 21 S4 entries' JSON, before and after; `--selftest` 98/98).
+- **A producer bug found and fixed:** the log-relation test's `sp.nsimplify` (a numeric
+  heuristic) returned 0 for a nonzero value in `ℚ(i, √195)`, so the producer refused
+  `B-4.7.7-1380` (a false relation). The `√d` path now evaluates exactly (`radsimp`, `together`).
+  Self-test cases: a true relation (`log(√2 sin x) − log(sin x)`) is flagged; `B-4.7.7-1380` is
+  produced. The ℚ(i) path keeps `nsimplify` (output unchanged); see F4.
+- **The runner:** `scripts/run_trig_corpus_bq.py` (selection: the triage's "elementary, no
+  certificate" entries whose constants are square roots of rationals with one squarefree part
+  `d`: **72**, as "Consumers" says; self-test 13/13).
+- **Correctness** (8 at a time, no lock, proclimit 900 s and 6,144 MB): **55 `integral`, 17 no
+  answer within 900 s, 0 refused, 0 not produced** (`corpus/TRIG_BQ_RESULTS.md`). No stop: no flip
+  (the run has no `notElementary`), no unexplained loss. Peak RSS at most 4,092 MB.
+- **Tests:** the 25 entries whose run finished under 60 s, in `Test/M2IBQ01`–`25.lean` (one field
+  per file; each file's `Fact`s from Q1 by `decide +kernel`). The 30 slower `integral` entries
+  (14 at 60–300 s, 16 at 300–900 s) and the 17 without an answer are recorded as candidates for
+  the compiled routed check. T4, each file under the lock: 21.6–56.0 s, 977 s in all, peak RSS at most 3,299 MB (`corpus/TRIG_BQ_RESULTS.md`). Negative controls on `M2IBQ01` (a flipped expectation; a doubled `G`): each fails the file.
+
 ## Follow-ups
 
 - **F1.** Multiquadratic fields `ℚ(√a₁, …, √a_k)` by iterating `QuadraticAlgebra`, with
   `checkBQ`'s criterion generalized (every nonempty product a non-square).
 - **F2.** The 26 nested-radical trig entries: fields of degree 8 or non-Galois quartics.
 - **F3.** Lemma-map rows for B1–B5 and Q1–Q8, with the existing lemma-map follow-up.
+- **F4 (S2).** The ℚ(i) path of `scripts/trig_frontend.py`'s log-relation test still uses
+  `sp.nsimplify` (left unchanged so that ADR 0018's producer output stays identical). A misfire
+  there can only flag a false relation (an entry refused by the producer, never a wrong answer);
+  check whether any of the 363 or 21 entries were affected, and switch to exact evaluation.
+  **Checked (2026-11-13; `notes/research/adr21-f4-nsimplify-check.{py,md}`): no answer lost.** On
+  all 384 ℚ(i) entries (the 363 and the 21 originals) the flag computed with `nsimplify` and with
+  exact evaluation is identical, and empty: no entry is flagged either way. The 4 further entries
+  the triage rejects at the check stage (`e^i`, `c^{trig}`) never reach the flag. Negative control:
+  on `B-4.7.7-1380`'s tower the comparison reports the difference. A completeness check only (Lean
+  checks every certificate). Switching the ℚ(i) path to exact evaluation remains, as a robustness
+  change with no measured effect.
+- **F5 (S2).** The compiled routed check's extension (ADR 0018 F7) should also take S2's 30 slower
+  entries and its 17 without an answer.
 
 ## Pre-sign-off checklist (CLAUDE.md), run on draft v1 and re-run on v2
 
