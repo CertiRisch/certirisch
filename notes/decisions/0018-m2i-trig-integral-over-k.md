@@ -601,8 +601,10 @@ named A1 explicitly ("A1 stays a stated assumption").
   `Test/M2ISplit368.lean` take 185.5 s and 192.8 s alone (S3), about two thirds of the 300 s
   default. Under load they time out: ADR 0021 S1's gate (record `1b3c0ef…`, 2026-11-13, `Busy:
   yes`, the owner's inference jobs) failed only on them, timeouts at 300.1 s in the parallel
-  phase. Recorded, not changed now (the lead); options for later: the timed phase, the compiled
-  check, or a smaller guard.
+  phase; the passing re-run (`87acc50`, quiet machine) took 218.0 s and 227.9 s there.
+  **Resolved (lead, 2026-11-13):** both files moved to `scripts/run_tests.py`'s `TIMED` tier with
+  300 s limits, so they run one at a time after the parallel phase, as their times alone were
+  measured.
 - **F7 (the corpus extension; lead, 2026-11-11).** The untrusted triage of Rubi's trig files
   (`sources/rubi-trig/`, `notes/research/rubi-trig-triage.md`) put 363 parameter-free entries
   within M2-I's reach. Through `integrateK` with the S4 producer (`scripts/run_trig_corpus2.py`,
