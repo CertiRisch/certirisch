@@ -836,4 +836,96 @@ lemma hk (f : Fin c.k → FF C) (hf : ∀ j, f j ∈ Maximal.traceRad (ord h) (t
 
 end Local
 
+/-! ## Injectivity from (c5) -/
+
+section Inj
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
+  (h : checkMaxAt C B c = true)
+include h
+
+local notation "tp" => CPolynomial.toPoly
+local notation "A" => Polynomial ℚ
+local notation "P" => algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly c.p)
+
+/-- The multiplication witnesses `Cw` as polynomials. -/
+noncomputable def Cw' (c : MaxCert) (j m l : ℕ) : A := tp (lget ((c.Cw.getD j []).getD m []) l)
+
+omit h in
+lemma vecL_eq_of_leqN {u v : List PQ} (he : leqN C.n u v = true) : vecL B C u = vecL B C v := by
+  simp only [leqN, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq,
+    decide_eq_true_eq] at he
+  simp only [vecL]
+  exact Finset.sum_congr rfl fun i _ => by rw [he.1.1 i i.2]
+
+omit h in
+lemma vecL_unit (m : Fin C.n) :
+    vecL B C ((List.range C.n).map fun t => if t = (m : ℕ) then (1 : PQ) else 0) = bv B C m := by
+  simp only [vecL]
+  rw [Finset.sum_eq_single m]
+  · simp [lget, m.2, CPolynomial.toPoly_one]
+  · intro i _ hi
+    have : (i : ℕ) ≠ m := fun e => hi (Fin.ext e)
+    simp [lget, i.2, this, CPolynomial.toPoly_zero]
+  · simp
+
+lemma bv_mul_Gel (j m : Fin C.n) :
+    bv B C m * Gel B C c j = ∑ l : Fin C.n, Cw' c j m l • Gel B C c l := by
+  have e := vecL_eq_of_leqN (B := B) ((checkMaxAt_cert h).cw j j.2 m m.2)
+  rw [vecL_cmul h, vecL_unit] at e
+  rw [Gel, e, vecL_eq_elt, ← elt_V]
+  congr 1; funext r
+  simp only [lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range r.2,
+    Option.map_some, Option.getD_some]
+  rw [toPoly_list_sum, List.map_map, list_sum_range, ← Fin.sum_univ_eq_sum_range]
+  simp only [Matrix.mulVec, dotProduct, Function.comp_apply, CPolynomial.toPoly_mul, toMat,
+    Matrix.of_apply, Cw', lget, List.getD_eq_getElem?_getD]
+  exact Finset.sum_congr rfl fun l _ => by ring
+
+lemma hPsi : toMatR c.Psi C.n (C.n * C.n) * toMatR (PhiL c C.n) (C.n * C.n) C.n =
+    1 + tp c.p • toMat c.R C.n := by
+  have := toMatR_eq_of_meq (checkMaxAt_cert h).psi
+  rwa [toMatR_mmul, toMatR_idpR] at this
+
+/-- The hypothesis `hinj` of `Maximal.mem_of_local`. -/
+lemma hinj (o : FF C) (ho : o ∈ ord h)
+    (hyp : ∀ i ∈ Maximal.traceRad (ord h) (tp c.p),
+      ∃ i' ∈ Maximal.traceRad (ord h) (tp c.p), o * i = P * i') :
+    ∃ o' ∈ ord h, o = P * o' := by
+  have hn : 0 < C.n := by have := (checkMaxAt_order h).valid.2; omega
+  obtain ⟨x, rfl⟩ := (mem_ord_iff h o).1 ho
+  have key : ∀ j l : Fin C.n, tp c.p ∣ ∑ m, x m * Cw' c j m l := by
+    intro j
+    obtain ⟨i', hi', he⟩ := hyp _ (Gel_traceRad h j)
+    obtain ⟨y, rfl⟩ := traceRad_eq_V h hi'
+    have h1 : elt B C x * Gel B C c j =
+        ∑ l : Fin C.n, (∑ m : Fin C.n, x m * Cw' c j m l) • Gel B C c l := by
+      rw [elt, Finset.sum_mul]
+      simp_rw [smul_mul_assoc, bv_mul_Gel h, Finset.smul_sum, smul_smul]
+      rw [Finset.sum_comm]
+      simp_rw [← Finset.sum_smul]
+    have h2 : P * ∑ l : Fin C.n, y l • Gel B C c l =
+        ∑ l : Fin C.n, (tp c.p * y l) • Gel B C c l := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun l _ => by rw [mul_smul, Algebra.smul_def (tp c.p)]
+    have := Gel_indep h ((h1.symm.trans he).trans h2)
+    exact fun l => ⟨y l, congrFun this l⟩
+  have hPhi : Bridge.InP (tp c.p) (Matrix.mulVec (toMatR (PhiL c C.n) (C.n * C.n) C.n) x) := by
+    intro jl
+    have hj : (jl : ℕ) / C.n < C.n := Nat.div_lt_of_lt_mul jl.2
+    have hl : (jl : ℕ) % C.n < C.n := Nat.mod_lt _ hn
+    have := key ⟨_, hj⟩ ⟨_, hl⟩
+    simp only [Matrix.mulVec, dotProduct, toMatR, Matrix.of_apply]
+    simp only [Cw'] at this
+    obtain ⟨q, hq⟩ := this
+    refine ⟨q, ?_⟩
+    rw [← hq]
+    exact Finset.sum_congr rfl fun m _ => by rw [mget_PhiL c C.n jl m jl.2 m.2]; exact mul_comm _ _
+  have hx := Bridge.inj_of_psi _ _ _ (hPsi h) x hPhi
+  choose q hq using hx
+  refine ⟨elt B C q, elt_mem h q, ?_⟩
+  rw [← elt_smul]; exact congrArg _ (funext hq)
+
+end Inj
+
 end Risch.GC
