@@ -362,6 +362,7 @@ import Risch.Trig.Scale
 import Risch.Trig.Model
 import Risch.Trig.Tower
 import Risch.Trig.Descent
+import Risch.Trig.Sound
 
 /-!
 # Risch: a verified integration procedure
