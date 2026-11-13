@@ -350,6 +350,7 @@ import Risch.Tor.Defs
 import Risch.Jac.Kernel
 import Risch.Jac.CantorValid
 import Risch.Jac.ReduceDiv
+import Risch.Jac.ComposeDiv
 
 /-!
 # Risch: a verified integration procedure
