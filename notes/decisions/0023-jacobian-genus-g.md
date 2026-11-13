@@ -783,6 +783,67 @@ report §1–§4. Nothing in it is a decision.
   - **N-4′:** recorded. The reviewer worked on copies extracted at `8d874d0`.
   - **N-5′:** recorded in the first review's note.
 
+## Build record: milestone J1–J4, the kernel theorem (2026-11-12)
+
+Branch `jac-m1`, from `main` `90f1433`, in its own worktree. This is the first milestone (the lead's
+answer 3 and sign-off brief).
+
+**What was built:**
+- **`Risch/Jac/Disc/`:** 12 modules, ported from the spike (`spike/jacobian` `1791087`,
+  `lean/TinyAbel/`):
+  - `Poly`, `Decay` and `Series`: the residue calculus;
+  - `TinyAbel`: the tiny Abel theorem;
+  - `Spec` and `SpecMulti`: the specialization lemma;
+  - `Trace` and `ResidueMulti`: the residue theorem;
+  - `Kernel`, `NewtonMulti` and `KernelMulti`: Newton and the kernel theorem;
+  - `Branch` (the spike's `J1Small`): the branches, and `kernel_multi'`.
+
+  The changes from the spike:
+  - the namespace is `Risch.Jac.Padic`; `Disc` is a structure name in `TinyAbel`, so `…Disc` would
+    clash;
+  - imports are minimized by `#min_imports`: no module imports all of Mathlib;
+  - deprecated names are replaced (`if_pos`/`if_neg` → `ite_eq_left`/`ite_eq_right`,
+    `push_neg` → `push Not`);
+  - unused `simp` arguments and an unused tactic are removed;
+  - `mul_le_one₀` is deprecated without a replacement, so a local `le_one_mul_le_one`
+    (`nlinarith`) is added.
+
+  The proofs are otherwise unchanged.
+- **`Risch/Jac/Kernel.lean`:** **V7 `kernel_padic` and V21 `kernel_padic_nonvacuous`, proved**,
+  with the statements verbatim from Appendix A.
+  - V7 reduces to `kernel_multi'`: `y₀ := Y(0)`, `branch_unique`, `toZMod_eq_zero_iff`,
+    `IsUnit u ↦ v`, `D0 M = X^M`.
+  - It is imported from `Risch.lean`.
+- **Size:** 2,873 library lines; the estimate for J1–J4 was 3,150–6,700, of which about 2,850 were
+  spiked.
+- **Tests:**
+  - `Test/JacPadic{TinyAbel,Spec,SpecMulti,Trace,Newton}.lean`: the spike's controls, about 2 s
+    each;
+  - `Test/Adr23Statements.lean`: V7 and V21 verbatim, with `type_of%` `rfl` and `#same_binders`;
+  - `scripts/test_adr23_statements.py`: its negative control, 2 positive and 6 negative controls.
+  - Total: 670 test lines and 102 script lines.
+- **The lemma map:** RISCH-150 to RISCH-153.
+
+**Checks run** (from `~/scratch/wt-jac-m1`):
+
+| check | result |
+|---|---|
+| `lake build Risch` | green (3,479 jobs). The only warnings are the module-system notes `main`'s modules also get |
+| `scripts/check_axioms.sh` | passed (11,909 declarations, 257 of them in `Risch.Jac`, standard axioms only) |
+| `python3 scripts/check_imports.py` | passed (373 files) |
+| `python3 scripts/check_lemma_map.py` | passed (210 proved rows, 231 signed-off statements, 0 warnings) |
+| `scripts/ci_local/preflight.sh` | passed |
+| `python3 scripts/test_adr23_statements.py` | passed |
+
+The gate (`gate_merge.sh jac-m1`) runs next. Its record will be in `notes/ci-runs/`.
+
+**For the lead:** `scripts/test_adr23_statements.py` is not wired into `scripts/fullsuite.sh`, where
+`test_adr20_statements.py` is. Wiring it is a change to a CI script (trust base), so it is proposed,
+not done.
+
+**Remaining stages:** J5a, J5 (Trager), J5b–J5h with J5j, and J5i ("Stages"). The build-stage
+verifications of M4 and M6 come at J5b–J5h.
+
 ## Pre-sign-off checklist (CLAUDE.md), re-run on draft v3
 
 ### 1. Rule 9c table
