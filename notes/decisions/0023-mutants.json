@@ -222,5 +222,14 @@
    "old": "          match ordMod p (genus inp.P) (pbarPoly p inp.P) Dbar (ordFuel p (genus inp.P)) with",
    "new": "          match ordMod p (genus inp.P) (pbarPoly p inp.P) Dbar 20 with"
   }
- ]
+ ],
+ "required": {
+  "M6": {
+   "statements": [
+    "divisor_facts",
+    "kernel_padic"
+   ],
+   "hypothesis": "V8 (divisor_facts) applies V7 (kernel_padic), whose f : Polynomial ℤ_[p] is P itself, so P must be p-integral (lc(P) a unit is M7's, also needed by V7's Odd (deg f̄)); signed off by the lead, 2026-11-12; build-stage debt: remove the conjunct and confirm V8's proof fails"
+  }
+ }
 }

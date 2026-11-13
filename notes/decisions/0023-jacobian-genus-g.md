@@ -6,6 +6,12 @@
   five medium findings, four lows and five notes.
 - **The lead's brief for v2** (2026-11-12) resolves every finding. They are listed under "Review
   and draft v2", which also gives the definitions and statements that changed.
+- **M6 decided by the lead (2026-11-12):** signed off as a new mutation category, "required by a
+  statement" (V8 via V7's `f` over `ℤ_p`), counted like equivalent for the exit code.
+  - **The harness:** `scripts/mutate_common.py` rule 7, on branch `mutate-required`. It is a
+    trust-base change, for the next gate.
+  - **A build-stage debt** ("Stages"): remove the M6 check, confirm that V8's proof fails, and
+    record the result.
 - **Branch:** `adr23-jacobian` (this file and the mutation spec only; no code under `Risch/`).
 - **Lean draft:** Appendix A (`~/scratch/adr23/Draft.lean`, verbatim). It compiles against
   `origin/main` `9e51e78` with 0 errors and 21 `sorry`, one for each of the statements V1–V21.
@@ -474,6 +480,16 @@ law on the model.
 | J5i | V9–V20; `Risch/Jac/Check.lean`, `Run.lean`; the default `SearchBounds` in the runner; producer (Python, untrusted) and tests; `Test/JacSignedOff.lean` | 900–1,600 | the draft | 3 days |
 | **total** | | **8,100–15,900** (J0's ~1,000 included) | **~4,050** | **caps 32 working days** |
 
+**Build-stage verification of the `required` listing (lead, 2026-11-12; harness rule 7).** At
+J5b–J5h, once V8 (`divisor_facts`) is proved:
+1. remove the M6 conjunct (`P` `p`-integral) from `checkJacPrime`;
+2. confirm that V8's proof fails, and say where (expected: where V7 is applied with
+   `f : Polynomial ℤ_[p]`, which needs `P`'s coefficients in `ℤ_p`);
+3. restore the conjunct, and record the command, the error and the result in this ADR.
+
+If V8's proof still goes through without it, the `required` listing was wrong. That is a stop
+(S4): report, and the lead decides whether M6 becomes equivalent or the statement changes.
+
 **Merges:** J1–J4 at a milestone through `gate_merge.sh` (the kernel theorem standalone, with no
 run integration; the lead's answer 3). Then J5a with J5 (Trager), then J5b–J5h with J5j (J5j after
 J5b), then J5i.
@@ -551,6 +567,53 @@ J5b), then J5i.
        if none is found, the lead decides.
      - **M7 is kept.**
    - The outcome is under "Mutation controls".
+
+## Toward general curves (recorded; not in this ADR's scope)
+
+This ADR is limited to odd-degree hyperelliptic curves. Below, for each part of the chain, is how
+much depends on that, and what a general curve `F/K` would need, `F` a function field of genus
+`g` with `x : F → K(x)` separable of degree `n`. Everything here is *our reading*, from spike
+report §1–§4. Nothing in it is a decision.
+
+| part | here (odd-degree hyperelliptic) | for general curves |
+|---|---|---|
+| **the kernel theorem** (J1–J4, V7, V21) | discs around non-Weierstrass points; branches `Yᵢ` with `Yᵢ² = f(xᵢ + t)` | **largely general.** Disc calculus is local in a uniformizer `t = x − xᵢ` wherever `x` is unramified mod `p` at the disc centres. The residue theorem goes through the **trace** `Tr_{F/K(x)}`, which exists for any finite separable `x`. The Newton and Vandermonde steps are per disc. The specialization lemma uses the **norm**; `A + By` becomes coordinates on an integral basis `ω₁, …, ωₙ` of `O_F` over `K[x]`, and the degree bound becomes a bound on the norm's degree |
+| **divisor arithmetic** (J1–J3, V1–V4: Cantor) | Mumford pairs, Cantor's composition and reduction, with each step's divisor identity proved place by place (V2, V3) | **specific; replaced.** The producer would use Hess's reduction (Hess 2002, Thm 5.1 and §8: `L(D)` from the finite and infinite maximal orders, and unique reduced representatives). The checker would verify each step `D₁ + D₂ = D₃ + div(h)` with `h` a **witness** (rule 9c: the divisors are computed and `h` is checked). It needs no group law and no uniqueness (spike §3) |
+| **places and `HasDivG`** (stage 2a's place family) | `x`- and `y`-expansions at every place of `y² = P`, including `∞` | **the main gap.** Mathlib has `FunctionField.ringOfIntegers` (Dedekind) but no infinite places, no divisors of functions, no degrees and no `L(D)` (spike §1). Estimate: 2,000–4,000 lines on top of `HeightOneSpectrum` for the infinite order, divisors and degrees |
+| **Trager's step** (V5) | ADR 0020's U5 with the odd-degree place classification | general in principle (Trager 1984 treats algebraic functions), but it needs residues at every place: the same gap |
+| **admissibility** (J8) | `ū_B` squarefree and split with distinct roots, none a root of `P̄` | **generalizes**: `B`'s points in distinct `x`-discs where `x` is unramified mod `𝔭`, each disc's centre `𝔭`-rational. Distinct `x̄` excludes conjugate points (spike §5.2) |
+| **descent** (V6) | a linear system over `ℚ(√d)` from J5b's `A + By` | **general**: `L(D)` is a finite-dimensional `K`-space, stable under base change; with an integral basis it is a linear system over `K` |
+| **the shift menu, totality** | rational 2-torsion; N(D) open | a menu computed from `F` (for example torsion points found by the producer and checked); N(D) remains open |
+
+**What a general-curve route would cost.**
+- **No Riemann–Roch in Lean**, if every class relation is certified per step with a witness `h`.
+  The unique representatives stay in the untrusted producer (spike §3).
+- **Divisors with infinite places in Lean:** 2,000–4,000 lines (spike §1).
+- **The kernel theorem's generalization** (trace, norm, integral bases): *our guess*, comparable to
+  J1–J4 again, 2,000–4,500 lines.
+- **Total:** the spike's "10,000+ lines" for general curves (§4) stands. If a Lean `Pic⁰` were
+  wanted instead, Riemann–Roch alone is estimated at 5,000–10,000 lines (Stichtenoth Thm 1.5.15,
+  or Hess's appendix after F. K. Schmidt; not read in detail).
+
+**Intermediate steps, in increasing cost** (*our reading*):
+1. **Even-degree hyperelliptic.**
+   - It has two points at `∞`, so it needs a chart there and a different reduction.
+   - Cantor's reduced pairs are not unique representatives there; the M22 KEEP guard is the
+     symptom.
+   - The kernel theorem is unchanged.
+2. **Superelliptic `yⁿ = T`.**
+   - The trace, the norm and the basis `1, y, …, yⁿ⁻¹` are explicit, so the kernel theorem
+     carries over.
+   - Divisor arithmetic needs per-step witnesses.
+   - The corpus has 11 genus-2–4 entries. Most have residues in fields larger than `ℚ(√d)`, so
+     they also need ADR 0012/0021-style constants.
+3. **General curves**, with integral bases and Hess-style divisors.
+
+**What carries over unchanged:**
+- **the certificate's shape:** `B` and `E` computed by the run; admissible `B`; `E ≡ B`; `E ≠ B`;
+- **the characterized `unknown`;**
+- **the torsion enumeration;**
+- **the rule 9c discipline:** witnesses only.
 
 ## Follow-ups (recorded, not in this ADR)
 
@@ -810,39 +873,44 @@ is true or unknown; the evidence is invalid.
 - **M43 (v2):** only the first `s`. By Galois symmetry in this ADR's scope, `(p, s)` certifies iff
   `(p, p − s)` does ("Decisions" 1). The guard pair `cIrr 1` / `cIrr 2` shows it.
 
-**The unexplained survivor, for the lead's decision (brief, M-4): M6** (`P` `p`-integral).
-- **The search:** within the one-day timebox, no evidence forgery
+**M6 (`P` `p`-integral): "required by a statement"** (the lead's decision, 2026-11-12; harness
+rule 7).
+- **The listing:** in `mutants.json`, M6 is under `required`, naming V8 `divisor_facts` and V7
+  `kernel_padic`, with the hypothesis "V7's `f : Polynomial ℤ_[p]` is `P`".
+- **The extended harness** prints it as `survives (required by …)` and counts it like an
+  equivalent one for the exit code.
+- **The run below uses the harness from branch `mutate-required`.** That harness is a trust-base
+  change for the next gate; its self-test passes 14 of 14.
+- **The search that led here:** within the one-day timebox, no evidence forgery
   (`~/scratch/adr23/forge6/RESULTS.md`).
   - 340 curves with non-integral `P` and two rational points (at `p = 3` and `p = 5`; every shift,
     `k ≤ 20`, `m ≤ 150`) all pass `checkRes`.
   - One has an admissible `B`; none has an `E ≡ B`.
   - With the review's 48 curves and v1's F5/F6, no family has given one.
-- *Our reading:* for one reduction step, an integral `B` forces `P` integral (`P = v² + u·w`,
-  `u′ = w/lc(w)`, `lc(w) = −lc(v)²`). That is not a proof for all multiples and shifts, so M6 is
-  not argued equivalent.
-- **The conjunct is kept, because V7 takes `f : ℤ_p[X]`.** The main spec's exit code is 1 because
-  of M6 alone.
+  - *Our reading:* for one reduction step, an integral `B` forces `P` integral.
+- **The build-stage debt** (under "Stages"): remove the conjunct, confirm V8's proof fails, and
+  record the result.
 
 ```
-$ python3 scripts/mutate_common.py ~/scratch/adr23/mutants-cantor.json --root ~/scratch/wt-jacobian
+$ python3 ~/scratch/wt-mutate-required/scripts/mutate_common.py ~/scratch/adr23/mutants-cantor.json --root ~/scratch/wt-jacobian
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 M26 reduce: stops at deg u <= g + 1 (not reduced): 1 #guard failures, 0 other errors -> caught
 M27 compose: P term dropped: 6 #guard failures, 0 other errors -> caught
 M28 reduceStep: v' = v (not -v): 4 #guard failures, 0 other errors -> caught
 M32 czsmul: negative n ignored: 2 #guard failures, 0 other errors -> caught
-summary: 4 caught, 0 equivalent, 0 unexplained survivors []
+summary: 4 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
 exit 0
 ```
 
 ```
-$ python3 scripts/mutate_common.py ~/scratch/adr23/mutants.json --root ~/scratch/wt-jacobian
+$ python3 ~/scratch/wt-mutate-required/scripts/mutate_common.py ~/scratch/adr23/mutants.json --root ~/scratch/wt-jacobian
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 M1 checkJacPrime: no primality: 1 #guard failures, 0 other errors -> caught
 M2 checkJacPrime: p = 2 allowed: 1 #guard failures, 0 other errors -> caught
 M3 checkJacPrime: d not p-integral allowed: 0 #guard failures, 0 other errors -> survives (equivalent: a non-p-integral d has modP p d = num * 0⁻¹ = 0 in ZMod p (ZMod's 0⁻¹ = 0), which the kept p ∤ d conjunct (M4) rejects)
 M4 checkJacPrime: p | d allowed: 1 #guard failures, 0 other errors -> caught
 M5 checkJacPrime: no s^2 = d: 2 #guard failures, 0 other errors -> caught
-M6 checkJacPrime: P not p-integral allowed: 0 #guard failures, 0 other errors -> SURVIVES
+M6 checkJacPrime: P not p-integral allowed: 0 #guard failures, 0 other errors -> survives (required by divisor_facts, kernel_padic: V8 (divisor_facts) applies V7 (kernel_padic), whose f : Polynomial ℤ_[p] is P itself, so P must be p-integral (lc(P) a unit is M7's, also needed by V7's Odd (deg f̄)); signed off by the lead, 2026-11-12; build-stage debt: remove the conjunct and confirm V8's proof fails)
 M7 checkJacPrime: lc(P) divisible by p allowed: 1 #guard failures, 0 other errors -> caught
 M10 checkJacPrime: m = 0 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: m = 0 gives baseE = baseB (the same computation), which congNe's E ≠ B conjunct rejects)
 M11 checkJacPrime: shift out of range allowed: 1 #guard failures, 0 other errors -> caught
@@ -878,8 +946,8 @@ M42 sqrtsMod: ramified p allowed: 1 #guard failures, 0 other errors -> caught
 M43 searchJac: only the first s (one prime above p): 0 #guard failures, 0 other errors -> survives (equivalent: within this ADR's scope (rank-1 residues, e rational or in Q*sqrt(d)) Galois conjugation maps D to +-D and fixes the rational 2-torsion shifts, so the reduction at the second prime above p is the iota-image of the first: (p, s) certifies iff (p, p - s) does, with the same (k, m, shift) (iota preserves u, and admissibility and congNe read u and v's congruence only up to iota). The guard pair cIrr 1 / cIrr 2 shows the symmetry)
 M44 ordFuel: below the Weil bound: 3 #guard failures, 0 other errors -> caught
 M45 searchJac: m not from ordMod (fixed fuel 20): 4 #guard failures, 0 other errors -> caught
-summary: 34 caught, 6 equivalent, 1 unexplained survivors ['M6']
-exit 1
+summary: 34 caught, 6 equivalent, 1 required by a statement, 0 unexplained survivors []
+exit 0
 ```
 
 ## Commands run (2026-11-12, draft v2)
@@ -894,10 +962,12 @@ symlinked, and `.lake/build` copied from a recent worktree, as the reviewers do.
   - 26.2 s, 3.48 GB peak.
 - **Control for the guard count:** `Compiled.lean` plus `#guard false` gives exactly one "did not
   evaluate to `true`" error.
-- **Mutation:** the shared harness (checklist item 8), on two specs:
-  - `python3 scripts/mutate_common.py ~/scratch/adr23/mutants-cantor.json --root
-    ~/scratch/wt-jacobian`;
-  - `python3 scripts/mutate_common.py ~/scratch/adr23/mutants.json --root ~/scratch/wt-jacobian`.
+- **Mutation:** the shared harness (checklist item 8), with rule 7 ("required by a statement") from
+  branch `mutate-required` (`dd50074`; its self-test 14/14), on two specs:
+  - `python3 ~/scratch/wt-mutate-required/scripts/mutate_common.py ~/scratch/adr23/mutants-cantor.json
+    --root ~/scratch/wt-jacobian`;
+  - `python3 ~/scratch/wt-mutate-required/scripts/mutate_common.py ~/scratch/adr23/mutants.json
+    --root ~/scratch/wt-jacobian`.
 
   Their tables, summaries and exit codes are under "Mutation controls".
 - **The failure-site check:** `python3 scripts/check_failure_sites.py
