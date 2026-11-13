@@ -9,7 +9,9 @@ reviewer.
   - M4 is listed as required by `divisor_facts` (V8's Hensel embedding needs `p ∤ 2d`), with the
     same build-stage verification as M6.
   - `dd50074` (the harness summary-count fix), to merge with `bb72050` through `gate_merge.sh`
-    before this ADR's sign-off. That gate was started on 2026-11-12.
+    before this ADR's sign-off. **Merged to `main` through `gate_merge.sh` on 2026-11-12:** the
+    merge is `db1a20e`, and its record `notes/ci-runs/db1a20e….md` (`134f6f2`) says PASSED, with step
+    11, the mutation harness self-test, passed. So `main`'s harness now has rule 7 and the count fix.
 - **Draft v1** (`ffdf89a`, with the lead's answers recorded at `844fe3c`) was reviewed in
   `notes/reviews/2026-11-12-adr23.md`. The verdict was not ready, close, with no soundness defect:
   five medium findings, four lows and five notes.
