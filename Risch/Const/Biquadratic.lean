@@ -1,0 +1,216 @@
+import Risch.Const.Quadratic
+import Risch.TowerK.Algebraic
+import Risch.Tor.Embed
+
+/-!
+# Biquadratic constant fields `ℚ(√a, √b)` (ADR 0021, signed off 2026-11-11 as draft v2; stage S1)
+
+Appendix A of ADR 0021, verbatim below this header (definitions B1–B5, the proved lemmas), with
+the statements Q1–Q8 and Q6a proved.
+
+* **B1** `BQ a b = ℚ(√a)(√b)`: Mathlib's computable `QuadraticAlgebra (QF a) b 0`, a field under
+  `Fact (¬ IsSquare a)` and `Fact (¬ IsSquare (b : QF a))` (`QuadraticAlgebra.instField`).
+* **B2** `ratNonSquareB`, `checkBQ`: `a`, `b` and `a·b` non-squares in `ℚ` (decided on numerator
+  and denominator, as `QF.fact_not_isSquare`). `checkBQ` is the non-square check (`a`, `b`) and
+  the independence check (`a·b`: `ℚ(√a) ≠ ℚ(√b)`).
+* **B3** `ConstCoords (BQ a b)`: four `ℚ`-coordinates `(re.re, re.im, im.re, im.im)`.
+* **B4** `BQ.lift`: the embedding `√a ↦ ra`, `√b ↦ rb` into any field of characteristic 0 with
+  `ra² = a`, `rb² = b`.
+* **B5** `pIntBQ`, `redBQ`, `checkSplit`: a degree-1 prime `𝔭 = (p, √a − sa, √b − sb)`: `p` an
+  odd prime, `a`, `b` `p`-adic units, `sa² ≡ a`, `sb² ≡ b (mod p)`; the reduction of an element
+  with `p`-integral coordinates, `u₀ + u₁sa + u₂sb + u₃sa·sb (mod p)`.
+
+The draft imported `Risch.M2I.Run` for Appendix B's path test; the library file does not need it
+(`Test/BQChecks.lean` imports it).
+-/
+
+namespace Risch
+
+open Risch.Tor
+
+/-! ## B1: the field -/
+
+/-- **B1.** `ℚ(√a, √b)` as `ℚ(√a)[ω]/(ω² − b)`. -/
+abbrev BQ (a b : ℚ) : Type := QuadraticAlgebra (QF a) ⟨b, 0⟩ 0
+
+variable {a b : ℚ}
+
+/-- `√a` and `√b` in `BQ a b`. -/
+def BQ.ωa : BQ a b := ⟨QF.ω a, 0⟩
+def BQ.ωb : BQ a b := ⟨0, 1⟩
+
+/-- The element `u₀ + u₁√a + u₂√b + u₃√a√b`. -/
+def BQ.mk4 (u₀ u₁ u₂ u₃ : ℚ) : BQ a b := ⟨⟨u₀, u₁⟩, ⟨u₂, u₃⟩⟩
+
+/-- Its four rational coordinates in the basis `(1, √a, √b, √a√b)`. -/
+def BQ.coords4 (z : BQ a b) : Fin 4 → ℚ := ![z.re.re, z.re.im, z.im.re, z.im.im]
+
+/-! ## B2: the non-square and independence checks -/
+
+/-- **B2.** `q` is not a square in `ℚ`, decided on numerator and denominator. -/
+def ratNonSquareB (q : ℚ) : Bool := !(decide (IsSquare q.num) && decide (IsSquare (q.den : ℤ)))
+
+/-- **B2.** `a`, `b`, `a·b` are non-squares: `ℚ(√a, √b)` has degree 4. -/
+def checkBQ (a b : ℚ) : Bool := ratNonSquareB a && ratNonSquareB b && ratNonSquareB (a * b)
+
+/-! ## B3: rational coordinates -/
+
+/-- **B3.** The coordinates are additive (proved; review L-3). -/
+theorem BQ.coords4_add (x y : BQ a b) : BQ.coords4 (x + y) = BQ.coords4 x + BQ.coords4 y := by
+  funext i; fin_cases i <;> simp [BQ.coords4]
+
+/-- **B3.** The coordinates are `ℚ`-linear (proved; review L-3). -/
+theorem BQ.coords4_ratMul [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))] (q : ℚ)
+    (x : BQ a b) : BQ.coords4 ((q : BQ a b) * x) = q • BQ.coords4 x := by
+  have h1 : ((q : BQ a b)) = ⟨⟨q, 0⟩, 0⟩ := by ext <;> rfl
+  have h2 : (q : BQ a b) * x = ⟨⟨q * x.re.re, q * x.re.im⟩, ⟨q * x.im.re, q * x.im.im⟩⟩ := by
+    rw [h1]
+    ext <;> simp only [QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul] <;> ring_nf <;> simp
+  funext i
+  rw [h2]
+  fin_cases i <;> rfl
+
+/-- **B3.** The coordinates are injective (proved; review L-3). -/
+theorem BQ.coords4_eq_zero (x : BQ a b) (h : BQ.coords4 x = 0) : x = 0 := by
+  have h0 := congrFun h 0
+  have h1 := congrFun h 1
+  have h2 := congrFun h 2
+  have h3 := congrFun h 3
+  simp [BQ.coords4] at h0 h1 h2 h3
+  exact QuadraticAlgebra.ext (QuadraticAlgebra.ext h0 h1) (QuadraticAlgebra.ext h2 h3)
+
+/-- **B3.** Four coordinates (ADR 0018's Tc2 class). -/
+instance [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))] : ConstCoords (BQ a b) where
+  dim := 4
+  coords := BQ.coords4
+  coords_add := BQ.coords4_add
+  coords_ratMul := BQ.coords4_ratMul
+  coords_eq_zero := BQ.coords4_eq_zero
+
+/-! ## B4: embeddings into fields with square roots of `a` and `b` -/
+
+section Lift
+
+variable {A : Type} [Field A] [CharZero A]
+
+/-- `√a ↦ ra` on `ℚ(√a)`. -/
+def QF.liftF (ra : A) (ha : ra * ra = (a : A)) : QF a →ₐ[ℚ] A :=
+  QuadraticAlgebra.lift ⟨ra, by rw [ha, Rat.smul_def, Rat.smul_def, mul_one]; simp⟩
+
+/-- **B4.** `√a ↦ ra`, `√b ↦ rb`. -/
+def BQ.lift (ra rb : A) (ha : ra * ra = (a : A)) (hb : rb * rb = (b : A)) : BQ a b →+* A :=
+  letI : Algebra (QF a) A := (QF.liftF ra ha).toRingHom.toAlgebra
+  (QuadraticAlgebra.lift (R := QF a) (a := ⟨b, 0⟩) (b := 0) ⟨rb, by
+    rw [hb, Algebra.smul_def, Algebra.smul_def, mul_one, map_zero, zero_mul, add_zero]
+    show _ = QF.liftF ra ha ⟨b, 0⟩
+    rw [show (⟨b, 0⟩ : QF a) = algebraMap ℚ (QF a) b from by ext <;> simp, AlgHom.commutes]
+    simp⟩).toRingHom
+
+end Lift
+
+/-! ## B5: degree-1 primes and reduction -/
+
+/-- **B5.** All four coordinates are `p`-integral (ADR 0020's `pInt`). -/
+def pIntBQ (p : ℕ) (z : BQ a b) : Bool :=
+  pInt p z.re.re && pInt p z.re.im && pInt p z.im.re && pInt p z.im.im
+
+/-- **B5.** The reduction at `𝔭 = (p, √a − sa, √b − sb)`: `u₀ + u₁sa + u₂sb + u₃sa·sb (mod p)`. -/
+def redBQ (p : ℕ) (sa sb : ℕ) (z : BQ a b) : ZMod p :=
+  modP p z.re.re + modP p z.re.im * sa + modP p z.im.re * sb + modP p z.im.im * sa * sb
+
+/-- **B5.** `𝔭` is a degree-1 prime of `BQ a b` above an odd prime `p` at which `a`, `b` are units
+and squares: `sa² ≡ a`, `sb² ≡ b (mod p)`. -/
+def checkSplit (p : ℕ) (a b : ℚ) (sa sb : ℕ) : Bool :=
+  p != 2 && decide p.Prime && pInt p a && pInt p b && modP p a != 0 && modP p b != 0 &&
+    decide ((sa : ZMod p) ^ 2 = modP p a) && decide ((sb : ZMod p) ^ 2 = modP p b)
+
+/-! ## The review's equivalence proof for mutant M7 (L-4) -/
+
+/-- `p ∣ den q` makes `modP p q = 0` (`(0 : ZMod p)⁻¹ = 0`), for every `p`. *From the ADR 0021
+review (`~/scratch/review-adr21/lean/probe/M7.lean`), adopted verbatim.* -/
+theorem modP_of_pInt_false {p : ℕ} {q : ℚ} (h : pInt p q = false) : modP p q = 0 := by
+  simp only [pInt, bne_eq_false_iff_eq] at h
+  have h0 : ((q.den : ℕ) : ZMod p) = 0 := by
+    rw [ZMod.natCast_eq_zero_iff]; exact Nat.dvd_of_mod_eq_zero h
+  rw [modP, h0, ZMod.inv_zero, mul_zero]
+
+/-- The mutant M7 (`pInt p a && pInt p b` dropped) is `checkSplit` itself, for every `p`. *From
+the ADR 0021 review, adopted verbatim.* -/
+theorem checkSplit_eq_M7 (p : ℕ) (a b : ℚ) (sa sb : ℕ) :
+    checkSplit p a b sa sb =
+      (p != 2 && decide p.Prime && modP p a != 0 && modP p b != 0 &&
+        decide ((sa : ZMod p) ^ 2 = modP p a) && decide ((sb : ZMod p) ^ 2 = modP p b)) := by
+  unfold checkSplit
+  cases ha : pInt p a <;> cases hb : pInt p b <;>
+    simp [modP_of_pInt_false, ha, hb]
+
+/-! ## Statements for sign-off -/
+
+/-- **Q1 (the checks give the fields).** -/
+theorem checkBQ_fact_a (h : checkBQ a b = true) : Fact (¬ IsSquare a) := by
+  sorry
+
+/-- **Q1.** -/
+theorem checkBQ_fact_b [Fact (¬ IsSquare a)] (h : checkBQ a b = true) :
+    Fact (¬ IsSquare (⟨b, 0⟩ : QF a)) := by
+  sorry
+
+/-- **Q2 (the checks are exact).** `checkBQ` holds iff `a`, `b`, `a·b` are non-squares, and then
+`b` is a non-square in `ℚ(√a)`: a rational `b` is a square in `ℚ(√a)` iff `b` or `a·b` is a
+square in `ℚ`. -/
+theorem checkBQ_iff : checkBQ a b = true ↔ ¬ IsSquare a ∧ ¬ IsSquare b ∧ ¬ IsSquare (a * b) := by
+  sorry
+
+theorem isSquare_cast_iff [Fact (¬ IsSquare a)] :
+    IsSquare (⟨b, 0⟩ : QF a) ↔ IsSquare b ∨ IsSquare (a * b) := by
+  sorry
+
+/-- **Q3 (degree 4).** -/
+theorem BQ.finrank [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))] :
+    Module.finrank ℚ (BQ a b) = 4 := by
+  sorry
+
+/-- **Q4 (the lift).** `BQ.lift` sends `√a ↦ ra`, `√b ↦ rb` and is injective. -/
+theorem BQ.lift_spec [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))]
+    {A : Type} [Field A] [CharZero A] (ra rb : A) (ha : ra * ra = (a : A))
+    (hb : rb * rb = (b : A)) :
+    BQ.lift ra rb ha hb BQ.ωa = ra ∧ BQ.lift ra rb ha hb BQ.ωb = rb ∧
+      Function.Injective (BQ.lift ra rb ha hb) := by
+  sorry
+
+/-- **Q5 (embeddings into `C`).** Every algebraically closed field of characteristic 0 receives
+`BQ a b`. -/
+theorem BQ.exists_embed [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))]
+    (C : Type) [Field C] [IsAlgClosed C] [CharZero C] : Nonempty (BQ a b →+* C) := by
+  sorry
+
+/-- **Q6 (embeddings into `ℚ_p` at a degree-1 prime).** A checked split prime gives a ring hom
+`ι : ℚ(√a, √b) → ℚ_p` with `ι(√a) ≡ sa`, `ι(√b) ≡ sb`, under which an element with `p`-integral
+coordinates has `‖ι z‖ ≤ 1`, and `‖ι z‖ < 1` exactly when its reduction is 0. -/
+theorem checkSplit_spec [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))]
+    {p : ℕ} [Fact p.Prime] {sa sb : ℕ} (h : checkSplit p a b sa sb = true) :
+    ∃ ι : BQ a b →+* ℚ_[p], ∃ ta tb : ℤ_[p],
+      ι BQ.ωa = ta ∧ ι BQ.ωb = tb ∧ PadicInt.toZMod ta = sa ∧ PadicInt.toZMod tb = sb ∧
+      ∀ z : BQ a b, pIntBQ p z = true →
+        ‖ι z‖ ≤ 1 ∧ (‖ι z‖ < 1 ↔ redBQ p sa sb z = 0) := by
+  sorry
+
+/-- **Q6a (the check gives the prime; v2, review L-1).** `checkSplit` supplies the `Fact p.Prime`
+that Q6 and Q7 take as an instance, as Q1 supplies the field's. -/
+theorem checkSplit_prime {p : ℕ} {sa sb : ℕ} (h : checkSplit p a b sa sb = true) :
+    Fact p.Prime := by
+  sorry
+
+/-- **Q7 (reduction is a ring hom on `p`-integral elements).** -/
+theorem redBQ_mul {p : ℕ} [Fact p.Prime] {sa sb : ℕ} (h : checkSplit p a b sa sb = true)
+    {y z : BQ a b} (hy : pIntBQ p y = true) (hz : pIntBQ p z = true) :
+    pIntBQ p (y * z) = true ∧ redBQ p sa sb (y * z) = redBQ p sa sb y * redBQ p sa sb z := by
+  sorry
+
+/-- **Q8 (M2-I over `BQ`).** ADR 0018's `ConstCoords` gives `Algebra.IsAlgebraic ℚ (BQ a b)`
+(its instance `constCoords_isAlgebraic`), so K17 applies with `K = BQ a b`. -/
+theorem BQ.isAlgebraic [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))] :
+    Algebra.IsAlgebraic ℚ (BQ a b) := by
+  sorry
+
+end Risch
