@@ -1,5 +1,9 @@
 # General curves `F(x, y) = 0`: a roadmap of stages
 
+> **Research roadmap, not a signed-off plan.** Each stage needs its own ADR, an independent review
+> and the lead's sign-off before work on it counts. Estimates and stage boundaries are proposals.
+> Citations marked *unverified* have not been checked against a PDF.
+
 2026-11-13; landed docs-only at the lead's request (2026-11-13). Its evidence is on the backup
 branch `spike/general-curves` (`spike/general-curves/`), not on `main`.
 - **The lead's decision (2026-11-13):** general curves are a major track, required for a complete
@@ -50,11 +54,11 @@ branch `spike/general-curves` (`spike/general-curves/`), not on `main`.
     irreducibility of `f(a, y)` over `K` suffices;
   - then `f(a, y)` mod a prime `q`, irreducible over `F_q` (Mathlib's
     `Monic.irreducible_of_irreducible_map`);
-  - irreducibility over `F_q` by Rabin's test, which needs a proof (`GaloisField`,
+  - irreducibility over `F_q` by Rabin's test (*unverified*: the test as recalled, no source read), which needs a proof (`GaloisField`,
     `roots_X_pow_card_sub_X`); *our estimate* 300–700 lines;
   - a fallback for curves with no such `a`, `q`: a factor-degree pattern argument, or refuse.
 - **The producer:** the Round-2 iteration (prototyped in `maxcert.py`, 6 curves) or van Hoeij's
-  Puiseux-based algorithm (JSC 18, 1994, §2: triangular `b_d`, candidates `(Σ aᵢbᵢ)/(x − α)` at
+  Puiseux-based algorithm (JSC 18, 1994, §2, pp.354–357, read from the page images: triangular `b_d`, candidates `(Σ aᵢbᵢ)/(x − α)` at
   the `α` with `(x − α)² ∣ D`, decided by Puiseux expansions, §2.4).
 - **Estimate:** 2,500–4,500 Lean lines (≈ 400 done in the prototype); Python 500–1,000 (≈ 500
   done).
@@ -91,17 +95,17 @@ branch `spike/general-curves` (`spike/general-curves/`), not on `main`.
 ### G3. Riemann–Roch spaces by Hess's constructive method
 
 - **Divisors** are pairs of fractional ideals `(D_S, D^S)` of `O` and `O∞`.
-- **Hess Thm 5.1** (JSC 33, 2002, p.428): `{xʲvᵢ : 0 ≤ j ≤ dᵢ + r}` is a `k`-basis of
-  `L(D + r(x)∞)`, from a reduced basis over `k[x]` (§4, Popov form, Cor. 4.3–4.4).
+- **Hess Thm 5.1** (JSC 33, 2002, p.431; page checked against the PDF's text layer): `{xʲvᵢ : 0 ≤ j ≤ dᵢ + r}` is a `k`-basis of
+  `L(D + r(x)∞)`, from a reduced basis over `k[x]` (§4, p.428: "reduced bases" over `k[x]`, after Paulus 1998 (*unverified*, not read); Cor. 4.3–4.4, p.430).
   - Its proof is constructive and uses no Riemann–Roch. It is checkable as a certificate: the
     basis, the transformation matrices and their unimodularity, and a leading-coefficient matrix
     invertible over `k` (reducedness).
 - **Statements:**
   - the `L(D)`-basis theorem;
   - the dimension formula from the invariants;
-  - optionally **Riemann–Roch itself**, by Hess's appendix (pp.443–445). It needs only norms of
+  - optionally **Riemann–Roch itself**, by Hess's appendix (pp.443–445; Cor. 9.1 p.443, Lemma 9.2 p.444, Lemma 9.3 p.445; checked against the text layer). It needs only norms of
     ideals (`deg_k D = deg N(D_S) − deg N(D^S)`), Cor. 9.1 (`Σ|D|ᵢ = deg D + c − n`), the
-    complementary ideals `a# = {α : Tr(α a) ⊆ A}` (Mathlib: `Submodule.traceDual`, `Different`),
+    complementary ideals `a# = {α : Tr(α a) ⊆ A}` (Mathlib: `Submodule.traceDual`, `differentIdeal`; both `#check`ed),
     Lemma 9.2 (`|D#|ᵢ = −|D|ᵢ`) and Lemma 9.3. It also gives the genus as `c_{k,x}` data.
 - **Estimate:** 3,000–6,000, plus Riemann–Roch 1,500–3,000 if wanted.
 - **Stop triggers:** Popov-form reducedness not checkable by multiplication; the dimension theorem
