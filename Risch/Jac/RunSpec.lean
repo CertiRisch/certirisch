@@ -258,4 +258,56 @@ theorem rischJac_noCertificate_iff (prodA : HypInput → Option HypCert)
 
 end Run
 
+
+section V14
+
+/-- **V14 (the search is exhaustive within its bounds; v2, M-1).** `searchJac` returns `none` iff
+for every prime `p ≤ maxP`, **every** `s ∈ sqrtsFor p inp res` (computed by the run; v3: `[0]` at every odd
+`p` for rational residue data), the reduction `D̄`
+and its computed `m`, no shift and no `k ≤ maxK` passes `checkJac`. -/
+theorem searchJac_none_iff (b : SearchBounds) (inp : HypInput) (res : TorCert)
+    [Fact (¬ IsSquare res.d)] (hd : ¬ (IsSquare res.d.num ∧ IsSquare (res.d.den : ℤ))) :
+    searchJac b inp res = none ↔
+      ∀ p ≤ b.maxP, ∀ (hp : Nat.Prime p), ∀ s ∈ sqrtsFor p inp res,
+        haveI : Fact (Nat.Prime p) := ⟨hp⟩
+        ∀ Dbar, redMP p s (resDiv inp.P res) = some Dbar →
+        ∀ m, ordMod p (genus inp.P) (pbarPoly p inp.P) Dbar (ordFuel p (genus inp.P)) = some m →
+          ∀ t < (shiftMenu res.d inp.P).length, ∀ k ≤ b.maxK,
+            checkJac inp ⟨res, ⟨p, s, k, m, t⟩⟩ = false := by
+  unfold searchJac
+  simp only [hd, not_false_eq_true, ↓reduceDIte]
+  rw [List.findSome?_eq_none_iff]
+  constructor
+  · intro H p hp hpr s hs Dbar hD m hm t ht k hk
+    have h1 := H p (List.mem_filter.2 ⟨List.mem_range.2 (by omega), by simpa using hpr⟩)
+    simp only [hpr, ↓reduceDIte] at h1
+    rw [List.findSome?_eq_none_iff] at h1
+    have h2 := h1 s hs
+    simp only [hD, hm] at h2
+    rw [List.find?_eq_none] at h2
+    have h3 := h2 ⟨res, ⟨p, s, k, m, t⟩⟩ (by
+      simp only [List.mem_flatMap, List.mem_range, List.mem_map]
+      exact ⟨t, ht, k, by omega, rfl⟩)
+    simpa using h3
+  · intro H p hp
+    obtain ⟨hpr', hpp⟩ := List.mem_filter.1 hp
+    have hpr : Nat.Prime p := by simpa using hpp
+    simp only [hpr, ↓reduceDIte]
+    rw [List.findSome?_eq_none_iff]
+    intro s hs
+    split
+    · rfl
+    · next Dbar hD =>
+      split
+      · rfl
+      · next m hm =>
+        rw [List.find?_eq_none]
+        intro x hx
+        simp only [List.mem_flatMap, List.mem_range, List.mem_map] at hx
+        obtain ⟨t, ht, k, hk, rfl⟩ := hx
+        simpa using H p (by simpa using List.mem_range.1 hpr' |> Nat.lt_succ_iff.1) hpr s hs Dbar
+          hD m hm t ht k (by omega)
+
+end V14
+
 end Risch.Jac
