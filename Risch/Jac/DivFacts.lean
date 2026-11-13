@@ -157,6 +157,61 @@ lemma X_pow_dvd_of_order {H : PowerSeries K} {N : ℕ}
   rw [← ofPowerSeries_apply_coeff (Γ := ℤ) H m]
   exact coeff_eq_zero_of_lt_order (lt_of_lt_of_le (show (m : ℤ) < N by exact_mod_cast hm) h)
 
+include hc in
+/-- **The order at `∞` of `A + B·y`** (`deg P` odd) is `−deg(A² − B²·P)`. -/
+lemma order_inf_AB (hoddk : Odd (Pk (C := K) inp).natDegree) {A B : K[X]} (hAB : A ≠ 0 ∨ B ≠ 0) :
+    ((place3 (C := K) hc).phi hc R (xr R A + xr R B * R.y)).order =
+      -((A ^ 2 - B ^ 2 * Pk (C := K) inp).natDegree : ℤ) := by
+  have hK3 : KInf inp (place3 (C := K) hc) _ := ⟨rfl, rfl, sqrtPS_constantCoeff _ _⟩
+  set n := (Pk (C := K) inp).natDegree with hn
+  set G := sqrtPS _ (revG_constantCoeff (C := K) hc)
+  have hG0 : PowerSeries.constantCoeff G ≠ 0 := sqrtPS_constantCoeff _ _
+  have hinv : ∀ {q : K[X]}, q ≠ 0 →
+      (Polynomial.aeval (T⁻¹ : LaurentSeries K) q).order = -(q.natDegree : ℤ) := by
+    intro q hq
+    have := order_expand_inv_poly (C := K) hq
+    rwa [expand_algebraMap] at this
+  have hinv0 : ∀ {q : K[X]}, q ≠ 0 → Polynomial.aeval (T⁻¹ : LaurentSeries K) q ≠ 0 := by
+    intro q hq h0; exact isTransc_inv q hq h0
+  have ephi : (place3 (C := K) hc).phi hc R (xr R A + xr R B * R.y) =
+      sq2 (Polynomial.aeval (T⁻¹ : LaurentSeries K) A) +
+        sq2 (Polynomial.aeval (T⁻¹ : LaurentSeries K) B) * (T⁻¹ ^ n * sq2 (ofPowerSeries ℤ K G)) := by
+    rw [map_add, map_mul, phi_xr, phi_xr, Place.phi_y, hK3.1, hK3.2.1, aeval_sq2, aeval_sq2]
+  have hYo : (T⁻¹ ^ n * sq2 (ofPowerSeries ℤ K G)).order = -(n : ℤ) := by
+    rw [HahnSeries.order_mul (pow_ne_zero _ (inv_ne_zero T_ne_zero))
+      ((_root_.map_ne_zero _).mpr (ofPS_ne_zero hG0)), order_T_inv_pow,
+      order_sq2 (ofPS_ne_zero hG0), order_ofPS_unit hG0]; simp
+  have hY0 : T⁻¹ ^ n * sq2 (ofPowerSeries ℤ K G) ≠ 0 :=
+    mul_ne_zero (pow_ne_zero _ (inv_ne_zero T_ne_zero)) ((_root_.map_ne_zero _).mpr (ofPS_ne_zero hG0))
+  have hP0 : Pk (C := K) inp ≠ 0 := fun h0 => by rw [h0, natDegree_zero] at hn; rw [hn] at hoddk; exact absurd hoddk (by decide)
+  have hBo : ∀ hB : B ≠ 0, (sq2 (Polynomial.aeval (T⁻¹ : LaurentSeries K) B) *
+      (T⁻¹ ^ n * sq2 (ofPowerSeries ℤ K G))).order = -2 * (B.natDegree : ℤ) - n := fun hB => by
+    rw [HahnSeries.order_mul ((_root_.map_ne_zero _).mpr (hinv0 hB)) hY0, order_sq2 (hinv0 hB),
+      hinv hB, hYo]; ring
+  have hAo : ∀ hA : A ≠ 0, (sq2 (Polynomial.aeval (T⁻¹ : LaurentSeries K) A)).order =
+      -2 * (A.natDegree : ℤ) := fun hA => by rw [order_sq2 (hinv0 hA), hinv hA]; ring
+  have hdA : (A ^ 2).natDegree = 2 * A.natDegree := by rw [natDegree_pow]
+  have hdB : ∀ hB : B ≠ 0, (B ^ 2 * Pk (C := K) inp).natDegree = 2 * B.natDegree + n := fun hB => by
+    rw [natDegree_mul (pow_ne_zero _ hB) hP0, natDegree_pow]
+  rw [ephi]
+  by_cases hB : B = 0
+  · have hA : A ≠ 0 := hAB.resolve_right (not_not.2 hB)
+    simp only [hB, map_zero, zero_mul, add_zero, zero_pow two_ne_zero, sub_zero]
+    rw [hAo hA, hdA]; push_cast; ring
+  by_cases hA : A = 0
+  · simp only [hA, map_zero, zero_add, zero_pow two_ne_zero, zero_sub, natDegree_neg]
+    rw [hBo hB, hdB hB]; push_cast; ring
+  have hne : (2 * A.natDegree : ℕ) ≠ 2 * B.natDegree + n := by
+    intro h; obtain ⟨k, hk⟩ := hoddk; omega
+  rw [order_add_of_ne ((_root_.map_ne_zero _).mpr (hinv0 hA))
+    (mul_ne_zero ((_root_.map_ne_zero _).mpr (hinv0 hB)) hY0) (by
+      rw [hAo hA, hBo hB]; intro h; apply hne; omega), hAo hA, hBo hB]
+  rcases lt_or_gt_of_ne hne with hlt | hlt
+  · rw [natDegree_sub_eq_right_of_natDegree_lt (by rw [hdA, hdB hB]; exact hlt), hdB hB]
+    push_cast; rw [min_eq_right (by omega)]; ring
+  · rw [natDegree_sub_eq_left_of_natDegree_lt (by rw [hdA, hdB hB]; exact hlt), hdA]
+    push_cast; rw [min_eq_left (by omega)]; ring
+
 end PlacesK
 
 end Risch.Jac
