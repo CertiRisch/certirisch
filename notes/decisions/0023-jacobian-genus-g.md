@@ -1,28 +1,14 @@
 # ADR 0023: stage 2b-4, infinite order in genus `g ≥ 2` by residue discs (`notElementaryJac`)
 
-**Status:** **draft v3, not signed off** (2026-11-12), for a short targeted re-review by the same
-reviewer.
-- **Draft v2** (`8d874d0`) was re-reviewed in `notes/reviews/2026-11-12-adr23v2.md`. The verdict
-  was not ready, close, with no soundness defect: one medium finding (M-1′), three lows and five
-  notes. The lead's brief for v3 resolves them; see "Review and draft v3".
-- **Approved by the lead (2026-11-12), after v3:**
-  - M4 is listed as required by `divisor_facts` (V8's Hensel embedding needs `p ∤ 2d`), with the
-    same build-stage verification as M6.
-  - `dd50074` (the harness summary-count fix), to merge with `bb72050` through `gate_merge.sh`
-    before this ADR's sign-off. **Merged to `main` through `gate_merge.sh` on 2026-11-12:** the
-    merge is `db1a20e`, and its record `notes/ci-runs/db1a20e….md` (`134f6f2`) says PASSED, with step
-    11, the mutation harness self-test, passed. So `main`'s harness now has rule 7 and the count fix.
-- **Draft v1** (`ffdf89a`, with the lead's answers recorded at `844fe3c`) was reviewed in
-  `notes/reviews/2026-11-12-adr23.md`. The verdict was not ready, close, with no soundness defect:
-  five medium findings, four lows and five notes.
-- **The lead's brief for v2** (2026-11-12) resolves every finding. They are listed under "Review
-  and draft v2", which also gives the definitions and statements that changed.
-- **M6 decided by the lead (2026-11-12):** signed off as a new mutation category, "required by a
-  statement" (V8 via V7's `f` over `ℤ_p`), counted like equivalent for the exit code.
-  - **The harness:** `scripts/mutate_common.py` rule 7, on branch `mutate-required`. It is a
-    trust-base change, for the next gate.
-  - **A build-stage debt** ("Stages"): remove the M6 check, confirm that V8's proof fails, and
-    record the result.
+**Status:** **signed off as v3 final** (lead, 2026-11-12), with M4 and M6 signed off as "required by
+a statement" (`divisor_facts`), each with a build-stage verification in J5b–J5h.
+- **The reviews:** v1 (`notes/reviews/2026-11-12-adr23.md`), v2 (`…-adr23v2.md`) and v3
+  (`…-adr23v3.md`), by one independent top-level reviewer. None found a soundness defect.
+- **v3 final** makes the short re-review's two lows (L-1″, L-2″ option (i)) and notes (N-1″ to
+  N-3″). No statement changed beyond these ("Review and draft v3").
+- **The harness change** (rule 7 and the summary-count fix) was merged to `main` first, through
+  `gate_merge.sh` (`db1a20e`, record `134f6f2`, PASSED).
+- **The first milestone is J1–J4** (the kernel theorem), per the lead's answer 3 and brief.
 - **Branch:** `adr23-jacobian` (this file and the mutation spec only; no code under `Risch/`).
 - **Lean draft:** Appendix A (`~/scratch/adr23/Draft.lean`, verbatim). It compiles against
   `origin/main` `9e51e78` with 0 errors and 21 `sorry`, one for each of the statements V1–V21.
@@ -184,9 +170,11 @@ law on the model.
        which `admissible`, `congNe` and `torsionOrder` do not see.
      - **The guards:** the re-review's pairs (`d = −18`, `d = −261`, and the scalings by 2, 3 and 5)
        are now `badResidue`, and `n = −1` still certifies.
-   - **For rational residue data, `d` plays no role** (v3, M-1′ option (a); `ratRes`).
-     - **The rational case:** `e` and every `αᵢ`, `βᵢ` are rational, so `D`, `B` and `E` have
-       rational coefficients.
+   - **For a rational residue class `D`, `d` plays no role** (v3, M-1′ option (a); `ratRes`).
+     - **The rational case:** `ratRes` asks that the run's computed `D` (`resDiv`) have rational
+       coefficients (v3 final, re-review L-2″ option (i)). That includes a Galois-stable `D` from
+       irrational points. It is computed, so it gives the producer no lever, and `B` and `E` are
+       then rational.
      - **The checker** drops `p ∤ d` and `s² ≡ d` in this case, and any `s` is accepted (`redQF`
        reads only real parts).
      - **The search** (`sqrtsFor`) tries every odd prime with `s = 0`.
@@ -305,7 +293,7 @@ law on the model.
 | J6 | `JacPrime`, `JacCert` | witnesses only: `p`, `s`, `k`, `m`, the shift index; ADR 0020's `TorCert` (its `pr`, genus 1's prime, is unused) |
 | J7 | `redQF`, `redCoeffs`, `evalList` | `a + b√d ↦ a + b·s mod p` when `p`-integral; coefficient lists mod `𝔭`; Horner |
 | J8 | `admissible`, `congNe` | `B` admissible mod 𝔭 (above); `E ≡ B mod 𝔭` (same degree, `p`-integral, coefficientwise), `E ≠ B` |
-| J9 | **`canonRes`, `ratRes`** (v3), `checkRes`, `baseB`, `baseE`, `checkJacPrime`, `checkJac` | canonical residue witnesses (`d` a squarefree integer, `gcd(nᵢ) = 1`); rational residue data; the residue part (stage 2a's `checkCurve`, `deg P` odd and `≥ 5`, `checkSrcH`, `checkDivisor`, `d` a non-square, v3 `canonRes`); `B`, `E` computed; the prime (`p` an odd prime; unless `ratRes`, `p ∤ d` and `s² ≡ d`; `P` `p`-integral, `lc(P)` a unit (v2: the Bézout pair's integrality is dropped, M-4), `m ≥ 1`, the shift in range, `admissible`, `congNe`) |
+| J9 | **`canonRes`, `ratRes`** (v3; `ratRes` keyed on the computed `D`, v3 final; proofs of `checkRes … = true` decide `Squarefree` through `Nat.squarefree_iff_nodup_primeFactorsList`, since the kernel cannot reduce `decide (Squarefree n)`, re-review N-2″), `checkRes`, `baseB`, `baseE`, `checkJacPrime`, `checkJac` | canonical residue witnesses (`d` a squarefree integer, `gcd(nᵢ) = 1`); rational residue data; the residue part (stage 2a's `checkCurve`, `deg P` odd and `≥ 5`, `checkSrcH`, `checkDivisor`, `d` a non-square, v3 `canonRes`); `B`, `E` computed; the prime (`p` an odd prime; unless `ratRes`, `p ∤ d` and `s² ≡ d`; `P` `p`-integral, `lc(P)` a unit (v2: the Bézout pair's integrality is dropped, M-4), `m ≥ 1`, the shift in range, `admissible`, `congNe`) |
 | J10 | `SearchBounds`, `JacRefuse`, `JacResult` | the bounds `maxP`, `maxK`, `maxN`; refusals `noResidue`, `badResidue`, `torsion n`, `noCertificate b`, `checkFails`, with docstrings giving their computational meaning (v2, L-1); answers `base`, `notElementaryJac c h`, `refused` |
 | J11 | `torsionOrder`, `ordMod`, **`ordFuel`, `sqrtsMod`, `pbarPoly`** (v2), **`sqrtsFor`** (v3: `[0]` at every odd `p` for rational data), `redMP`, `searchJac`, `rischJac` | the torsion enumeration and `m` by `firstZero`; the Weil-bound fuel; every square root of `d` mod `p` (empty for `p = 2`, inert, ramified); `P̄`; **the bounded search and the run are provenance bodies** (rule 9c: they fix which sub-problems are searched and cited). v2: no producer `prodS`; the search runs over every `s ∈ sqrtsMod` (M-1) |
 | J12 | `JacResult.Holds`, `ptcG`, `HasDivG`, `mpDiv` | `notElementaryJac`: `hasGen = false` and no elementary integral with any constants (ADR 0011's E7, as ADR 0020's T7); refusals claim nothing. The model-free divisor language: a place's point, "`h` has divisor `D`" at stage 2a's used places, and the divisor of a Mumford pair through `σ : ℚ(√d) → C` |
@@ -328,7 +316,7 @@ law on the model.
 | V11 | `rischJac_sound` | every answer holds in every realization over `K`, for every producer and every bound | J5i |
 | V12 | `rischJac_base` | `rischTor`'s non-refused answers are kept | J5i |
 | **V13** | `rischJac_noCertificate_iff` | with checked residue witnesses: `noCertificate b` ⇔ `torsionOrder = none` ∧ `searchJac = none` | J5i |
-| **V14** | `searchJac_none_iff` | **v2 (M-1):** `searchJac = none` ⇔ for every prime `p ≤ maxP`, **every `s ∈ sqrtsFor p res`** (v3), `D̄`, its computed `m` (fuel `ordFuel`), every shift and every `k ≤ maxK`, `checkJac` fails | J5i |
+| **V14** | `searchJac_none_iff` | **v2 (M-1):** `searchJac = none` ⇔ for every prime `p ≤ maxP`, **every `s ∈ sqrtsFor p inp res`** (v3), `D̄`, its computed `m` (fuel `ordFuel`), every shift and every `k ≤ maxK`, `checkJac` fails | J5i |
 | V15 | `checkJac_consistent` | a checked certificate never coexists with a checked `integralLogK` | J5i |
 | V16 | `exists_realization_jac` | realizations exist (ADR 0015's) | J5i |
 | **V17** | `rischJac_torsion_iff` | with checked residue witnesses: `torsion n` ⇔ `torsionOrder = some n` | J5i |
@@ -372,7 +360,9 @@ law on the model.
     `N(deg u_E + deg u_B)·∞ − N·E − N·ιB`, a divisor of degree 0. So the space is at most
     1-dimensional, and exactly 1-dimensional when `N(E − B)` is principal.
   - **The linear system over `ℚ(√d)`** (corrected in v3, L-1′). The conditions are:
-    - `A ≡ B₁·v_{E,N} (mod u_E^N)` and `A ≡ −B₁·v_{B,N} (mod u_B^N)`, where `v_{E,N}` and
+    - `A ≡ −B₁·v_{E,N} (mod u_E^N)` (vanishing to order `N` on `E`) and `A ≡ +B₁·v_{B,N}
+      (mod u_B^N)` (vanishing on `ιB`, where `y = −v_B`); signs corrected in v3 final (re-review
+      L-1″), as V7's `hU`, `hι` read them, where `v_{E,N}` and
       `v_{B,N}` are the **Newton lifts** of `v_E` and `v_B` to square roots of `P` mod `u_E^N` and
       `u_B^N`. They exist because `u_E` and `u_B` are coprime to `P` (V6's v3 hypotheses);
       `v_E` alone is wrong for `N ≥ 2`;
@@ -533,7 +523,7 @@ law on the model.
 | J4 | the kernel theorem: linear Newton, Vandermonde, `kernel_multi'`, V7; **V21, the non-vacuity witness** (v2, L-3) | 450–1,000 | ~775 | 2 days (port, the J5g refactor) |
 | J5a | V1–V4: Cantor's validity and step relations, the chain (V2 prototyped; V3 not) | 1,300–2,650 | ~510 | 6 days |
 | J5 (Trager) | V5: `Kind3`, `used_kind`, `place3_kind` for odd `n`, model-free `HasDivG` | 200–450 | — | 2 days |
-| J5b–J5h | V8: `A + By`, orders from derivatives, the expansion hom, p-adic divisibility, the degree bound, primitivity, Hensel for the centres and `τᵢ`; v3: the rational-data case. **Build-stage debts (harness rule 7):** remove the M6 conjunct (`P` `p`-integral), and separately the M4 conjunct (`p ∤ d`), confirm V8's proof fails each time, and record the results | 1,150–2,450 | ~180 | 6 days |
+| J5b–J5h | V8: `A + By`, orders from derivatives, the expansion hom, p-adic divisibility, the degree bound, primitivity, Hensel for the centres and `τᵢ`; v3: the rational case, with two obligations (re-review N-3″): a lemma that Cantor's operations preserve "imaginary part 0" (so that `ratRes` gives V6's rational hypothesis on `E`, `B`), and a `σ′ : ℚ(√d) →+* C′`, which exists because `C′ ⊇ ℚ_p` is algebraically closed, even when `d` is inert or ramified at `p`. **Build-stage debts (harness rule 7):** remove the M6 conjunct (`P` `p`-integral), and separately the M4 conjunct (`p ∤ d`), confirm V8's proof fails each time, and record the results | 1,150–2,450 | ~180 | 6 days |
 | **J5j (after J5b; v2, M-3)** | V6: descent to `ℚ(√d)` (the linear system with the Newton-lifted `v_{E,N}`, `v_{B,N}`, field independence by `LinearMap.tensorKerEquiv`, every realization); v3: the rational clause | 550–1,300 | — | 3 days |
 | J5i | V9–V20; `Risch/Jac/Check.lean`, `Run.lean`; the default `SearchBounds` in the runner; producer (Python, untrusted) and tests; `Test/JacSignedOff.lean` | 900–1,600 | the draft | 3 days |
 | **total** | | **8,250–16,150** (J0's ~1,000 included; v3: +100–250 for option (a); v2's lower total was misadded as 8,100, it was 8,150, N-2′) | **~4,050** | **caps 32 working days** |
@@ -577,7 +567,8 @@ J5b), then J5i.
 - **S9:** if a divisor fact is false as stated (a counterexample from the run's actual `φ₀`, or
   GP data), stop.
 - **S10 (J5j, new):** if descent needs more than linear algebra (Galois descent, Hilbert 90), or
-  exceeds 1,300 lines (v2: re-estimated with J5j after J5b; v3: with the rational clause), stop with
+  exceeds 1,300 lines (the top of J5j's estimate, as the re-review notes in N-1″: the estimate is
+  tight by design, and S10 stops it there) (v2: re-estimated with J5j after J5b; v3: with the rational clause), stop with
   options:
   1. state V8 for realizations over `C ⊇ ℚ_p` only, and restrict V10 and V11 to such `C`. This
      weakens the meaning, and needs the lead's decision;
@@ -737,7 +728,7 @@ report §1–§4. Nothing in it is a decision.
 | J11 | **new** `sqrtsFor` (`[0]` at every odd `p` for rational data, else `sqrtsMod`); `searchJac` uses it | M-1′ (a) |
 | J10 `noCertificate`, V19 | docstrings say what is canonical, how `m` is chosen, and which primes are skipped | M-1′, L-3′ |
 | V6 | **new hypotheses** `IsCoprime u_E P` and `IsCoprime u_B P` (V8 derives them); **new rational clause** (rational `E`, `B` ⇒ `A`, `B₁` rational) | L-1′, M-1′ (a) |
-| V14 | over `sqrtsFor p res` | M-1′ (a) |
+| V14 | over `sqrtsFor p inp res` | M-1′ (a) |
 | imports | `Mathlib.Data.Nat.Squarefree` (for `Decidable (Squarefree n)`) | — |
 | helpers | one more projection (`checkRes` has one more conjunct) | — |
 
@@ -777,6 +768,15 @@ report §1–§4. Nothing in it is a decision.
       `bb72050` and passes on `dd50074` (14/14).
     - **Its effect on this ADR:** none. No listed mutant is caught here, so the two harnesses
       print the same table.
+- **After the short re-review (v3 final, 2026-11-12;** `notes/reviews/2026-11-12-adr23v3.md`**):**
+  - **L-1″:** V6's sketch has its two signs swapped. The statement is unchanged.
+  - **L-2″ (i):** `ratRes` is keyed on the computed `D` (`resDiv`'s coefficients), and
+    `sqrtsFor` takes `inp`. M4's hypothesis text says "for irrational `D`". The re-review's `rQ2`
+    input is a guard: the certificate at the inert 11 is now searched.
+  - **N-2″, N-3″:** the J9 line about deciding `Squarefree` in proofs, and V8's two rational-case
+    obligations in J5b–J5h's row. N-1″ is recorded at S10.
+  - **No statement changed** beyond these: `sqrtsFor`'s extra argument appears in V14, and
+    `ratRes`'s in `checkJacPrime`.
 - **Notes:**
   - **N-1′:** the Appendix A heading and the two test docstrings now say draft v3.
   - **N-2′:** the lower total is corrected.
@@ -801,7 +801,7 @@ report §1–§4. Nothing in it is a decision.
 | `k`, `m` | `checkJacPrime` | witness | `m ≥ 1`; admissibility of `B`, `E ≡ B`, `E ≠ B` |
 | `n` in `torsion n` | `torsionOrder` | — | **computed** (`n·D` exactly, the least `n ≤ maxN`) |
 | `b` (`maxP`, `maxK`, `maxN`) | `searchJac`, `torsionOrder` | caller's bounds (cited by `noCertificate b`; they fix the search, not a sub-problem) | — |
-| `s` for each `p` in the search | `searchJac` | — | **v2 (M-1): computed**, every `s ∈ sqrtsFor p res` (no producer; v1's `prodS` chose the search space, review M-1); **v3:** `[0]` at every odd `p` for rational data, `sqrtsMod p d` with canonical `d` otherwise (re-review M-1′) |
+| `s` for each `p` in the search | `searchJac` | — | **v2 (M-1): computed**, every `s ∈ sqrtsFor p inp res` (no producer; v1's `prodS` chose the search space, review M-1); **v3:** `[0]` at every odd `p` for rational data, `sqrtsMod p d` with canonical `d` otherwise (re-review M-1′) |
 | `m` in the search | `searchJac` | — | **computed** by `ordMod` over `F_p`, fuel `ordFuel p g` (untrusted, re-checked) |
 
 - **No problem data is supplied.**
@@ -829,6 +829,7 @@ report §1–§4. Nothing in it is a decision.
 | rational data, `s = 0` with `s² ≢ d` | **accepted** (v3) | one guard |
 | **irrational data, a wrong `s`** (`iIrr` at 19, `s = 8`): every conjunct but `s² ≡ d` passes | rejected | KEEP (M5, v3) |
 | `sqrtsFor` on irrational data: an inert prime (7 for `−29`) | `[]` | one guard |
+| **a rational `D` from irrational points** (the re-review's `rQ2`: `(±√2, ±√2)`, `d = 2`; v3 final, L-2″ (i)) | `ratRes` true; searched at every odd prime; the certificate at the inert 11 passes | five guards |
 | `sqrtsMod` at `p = 2`, inert (`5`, `d = −2`), ramified (`3`, `d = −6`), non-integral `d` | `[]` (skipped by the search) | four guards |
 | the search with only an inert prime in range (`d = −1`, `p ≤ 3`) | `none` | one guard |
 | **an irrational residue point** (`(−2, √−29)`): both primes above 3 | both certify, `s = 0` fails | two guards |
@@ -949,17 +950,18 @@ The output of `check_failure_sites.py` is under "Commands run".
 
 ### 8. Mutation controls (the shared harness, `scripts/mutate_common.py`)
 
-**Two specs, one harness** (re-run on draft v3). Both use the same draft and the same proved
+**Two specs, one harness** (re-run on v3 final). Both use the same draft and the same proved
 helpers, `sorry`'d in every copy (`checkCurve_of_checkRes`, `checkCurve_of_checkJac`).
-- **The harness:** `mutate_common.py` at **`bb72050`** (branch `mutate-required`: rule 7,
-  "required by a statement", signed off). **This table's exit 0 depends on merging `bb72050`
-  first.** `dd50074`'s count fix (approved by the lead, 2026-11-12, to merge with `bb72050`) would
-  print the same table, because no listed mutant is caught here (checked by script).
+- **The harness:** `main`'s `scripts/mutate_common.py`, after the merge of `bb72050` (rule 7,
+  "required by a statement") and `dd50074` (the summary-count fix) as `db1a20e`, record
+  `134f6f2`, PASSED (both approved by the lead, 2026-11-12).
 - **`mutants-cantor.json`** has 4 Cantor mutants (M26, M27, M28, M32), with only Appendix B part 1
   as tests.
   - **Why separate:** a wrong reduction step makes part 2's multiples explode. In v1, M28's compile
     ran past 19 minutes, and the harness's 1,800 s timeout raises rather than reporting.
 - **`mutants.json`** has 48 mutants, against both test files.
+- **v3 final:** M50, M51, M52 and M43 are retargeted at the new `ratRes inp res` and
+  `sqrtsFor p inp res`, and the M4 and M6 hypotheses are updated.
 - **v3 changes to the spec:**
   - M3–M5 are retargeted at the new `checkJacPrime` text. M3 is now equivalent through
     `canonRes`; M5 is caught by its new KEEP forgery; M4 is `required`.
@@ -1014,11 +1016,10 @@ is true or unknown; the evidence is invalid.
     certificate's `x`-coordinate. An integral model `x = t²x′` would move the discs (re-review
     L-2′).
   - **The search:** no forgery in 388 curves, the author's 340 and the reviewer's 48.
-- **M4** (`p ∤ d`): **v3, approved by the lead (2026-11-12)**, with the same build-stage
-  verification as M6. The spec's hypothesis text still reads "flagged for the lead"; it was not
-  re-run for the approval.
-  - **The statement:** for irrational residue data, V8 embeds `ℚ(√d)` into `ℚ_p` by the Hensel
-    lift of `s`, which needs `p ∤ 2d`. For rational data, M-1′ (a) removed the need.
+- **M4** (`p ∤ d`): **v3, signed off by the lead (2026-11-12)**, with the same build-stage
+  verification as M6. Its hypothesis text says "for irrational `D`" (v3 final, L-2″ (i)).
+  - **The statement:** for an irrational `D` (`ratRes` false), V8 embeds `ℚ(√d)` into `ℚ_p` by the
+    Hensel lift of `s`, which needs `p ∤ 2d`. For a rational `D`, M-1′ (a) removed the need.
   - **The search on irrational data:** no forgery (F13–F15, 90 curve-and-prime pairs).
   - *Our reading:* at a ramified `p`, integral irrational points reduce to Weierstrass points, so
     `D̄ = 0` and no `B` is admissible. This assumes unique reduced representatives mod `p`, so it
@@ -1027,8 +1028,7 @@ is true or unknown; the evidence is invalid.
   and record the result. If V8's proof still goes through, that is a stop (S4).
 
 ```
-$ python3 ~/scratch/mutreq/mutate_common_bb72050.py   # git show bb72050:scripts/mutate_common.py
-$ python3 ~/scratch/mutreq/mutate_common_bb72050.py ~/scratch/adr23/mutants-cantor.json --root ~/scratch/wt-jacobian
+$ python3 scripts/mutate_common.py ~/scratch/adr23/mutants-cantor.json --root ~/scratch/wt-jacobian
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 M26 reduce: stops at deg u <= g + 1 (not reduced): 1 #guard failures, 0 other errors -> caught
 M27 compose: P term dropped: 6 #guard failures, 0 other errors -> caught
@@ -1039,15 +1039,14 @@ exit 0
 ```
 
 ```
-$ python3 ~/scratch/mutreq/mutate_common_bb72050.py   # git show bb72050:scripts/mutate_common.py
-$ python3 ~/scratch/mutreq/mutate_common_bb72050.py ~/scratch/adr23/mutants.json --root ~/scratch/wt-jacobian
+$ python3 scripts/mutate_common.py ~/scratch/adr23/mutants.json --root ~/scratch/wt-jacobian
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 M1 checkJacPrime: no primality: 1 #guard failures, 0 other errors -> caught
 M2 checkJacPrime: p = 2 allowed: 1 #guard failures, 0 other errors -> caught
 M3 checkJacPrime: d not p-integral allowed: 0 #guard failures, 0 other errors -> survives (equivalent: v3: canonRes (in checkRes, which checkJac runs first) makes d an integer, so pInt p d always holds)
-M4 checkJacPrime: p | d allowed: 0 #guard failures, 0 other errors -> survives (required by divisor_facts: for irrational residue data V8 embeds ℚ(√d) in ℚ_p by the Hensel lift of s, which needs p ∤ 2d; v3, flagged for the lead (a new listing under rule 7); build-stage debt in J5b–J5h)
+M4 checkJacPrime: p | d allowed: 0 #guard failures, 0 other errors -> survives (required by divisor_facts: for irrational D (ratRes false) V8 embeds ℚ(√d) in ℚ_p by the Hensel lift of s, which needs p ∤ 2d (V7 is over ℤ_p); signed off by the lead, 2026-11-12, with M6's build-stage verification in J5b–J5h)
 M5 checkJacPrime: no s^2 = d: 2 #guard failures, 0 other errors -> caught
-M6 checkJacPrime: P not p-integral allowed: 0 #guard failures, 0 other errors -> survives (required by divisor_facts: V8 applies V7 (kernel_padic) with f = P : Polynomial ℤ_[p] in the certificate's x-coordinate, so P must be p-integral (an integral model x = t²x′ moves the discs); signed off by the lead, 2026-11-12; build-stage debt in J5b–J5h)
+M6 checkJacPrime: P not p-integral allowed: 0 #guard failures, 0 other errors -> survives (required by divisor_facts: V8 applies V7 (kernel_padic) with f = P : Polynomial ℤ_[p] in the certificate's x-coordinate, so P must be p-integral (an integral model x = t²x′ moves the discs); signed off by the lead, 2026-11-12; build-stage verification in J5b–J5h)
 M7 checkJacPrime: lc(P) divisible by p allowed: 1 #guard failures, 0 other errors -> caught
 M10 checkJacPrime: m = 0 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: m = 0 gives baseE = baseB (the same computation), which congNe's E ≠ B conjunct rejects)
 M11 checkJacPrime: shift out of range allowed: 1 #guard failures, 0 other errors -> caught
@@ -1064,7 +1063,7 @@ M21 checkRes: no source check: 1 #guard failures, 0 other errors -> caught
 M22 checkRes: even degree allowed: 1 #guard failures, 0 other errors -> caught
 M23 checkRes: genus 1 allowed: 1 #guard failures, 0 other errors -> caught
 M24 shiftMenu: 0 always offered: 1 #guard failures, 0 other errors -> caught
-M25 resDiv: n for 2n: 27 #guard failures, 0 other errors -> caught
+M25 resDiv: n for 2n: 28 #guard failures, 0 other errors -> caught
 M26 reduce: stops at deg u <= g + 1 (not reduced): 7 #guard failures, 0 other errors -> caught
 M29 redQF: im not checked p-integral: 1 #guard failures, 0 other errors -> caught
 M30 checkJac: square d dispatched to true: 0 #guard failures, 0 other errors -> survives (equivalent: checkJac's else branch (d a square) is unreachable once checkRes's non-square conjunct (kept) passes)
@@ -1075,26 +1074,26 @@ M34 checkRes: square d allowed: 0 #guard failures, 0 other errors -> survives (e
 M35 checkJac: no checkRes: 6 #guard failures, 0 other errors -> caught
 M36 rischJac: D cited without checkRes: 6 #guard failures, 0 other errors -> caught
 M37 rischJac: torsion enumeration skipped: 1 #guard failures, 0 other errors -> caught
-M38 firstZero: off by one (returns n, not n + 1): 12 #guard failures, 0 other errors -> caught
+M38 firstZero: off by one (returns n, not n + 1): 14 #guard failures, 0 other errors -> caught
 M39 firstZero: a non-zero class taken as 0 (u of degree <= 1): 12 #guard failures, 0 other errors -> caught
 M40 sqrtsMod: only one square root: 2 #guard failures, 0 other errors -> caught
 M41 sqrtsMod: p = 2 allowed: 1 #guard failures, 0 other errors -> caught
 M42 sqrtsMod: ramified p allowed: 1 #guard failures, 0 other errors -> caught
 M43 searchJac: only the first s (one prime above p): 0 #guard failures, 0 other errors -> survives (equivalent: within this ADR's scope, Galois conjugation maps D to ±D: checkDivisor's completeness (#places = deg Dn, the distinct roots of the rational Dn) makes the residue points Galois-stable, and with rank 1 sigma(e) = ±e; with uniqueness of reduced representatives (the L-1 follow-up lemma) Cantor's outputs satisfy sigma(cnsmul D k) = cnsmul D k or its iota-image; the shifts are rational 2-torsion. So (p, s) certifies iff (p, p − s) does, with the same (k, m, shift), and findSome? tries s first. The guard pair cIrr 1 / cIrr 2 shows it; the re-review checked it computationally (symOK))
 M44 ordFuel: below the Weil bound: 5 #guard failures, 0 other errors -> caught
-M45 searchJac: m not from ordMod (fixed fuel 20): 6 #guard failures, 0 other errors -> caught
+M45 searchJac: m not from ordMod (fixed fuel 20): 8 #guard failures, 0 other errors -> caught
 M46 canonRes: d need not be squarefree: 4 #guard failures, 0 other errors -> caught
 M47 canonRes: d need not be an integer: 1 #guard failures, 0 other errors -> caught
 M48 canonRes: gcd(n_i) not checked: 4 #guard failures, 0 other errors -> caught
 M49 checkRes: canonRes dropped: 9 #guard failures, 0 other errors -> caught
-M50 ratRes: always false (rational data use sqrtsMod): 8 #guard failures, 0 other errors -> caught
-M51 ratRes: always true (irrational data skip the embedding): 4 #guard failures, 0 other errors -> caught
-M52 sqrtsFor: rational data searched at no prime: 9 #guard failures, 0 other errors -> caught
+M50 ratRes: always false (a rational D uses sqrtsMod): 11 #guard failures, 0 other errors -> caught
+M51 ratRes: always true (an irrational D skips the embedding): 4 #guard failures, 0 other errors -> caught
+M52 sqrtsFor: a rational D searched at no prime: 12 #guard failures, 0 other errors -> caught
 summary: 40 caught, 6 equivalent, 2 required by a statement, 0 unexplained survivors []
 exit 0
 ```
 
-## Commands run (2026-11-12, draft v3)
+## Commands run (2026-11-12, v3 final)
 
 All runs were from `~/scratch/wt-jacobian`: detached at `origin/main` `9e51e78`, `.lake/packages`
 symlinked, and `.lake/build` copied from a recent worktree, as the reviewers do.
@@ -1102,14 +1101,13 @@ symlinked, and `.lake/build` copied from a recent worktree, as the reviewers do.
 - **Compile:**
   `cat Draft.lean TestsCantor.lean Tests.lean > Compiled.lean; /usr/bin/time -f '%e s %M KB' lake
   env lean Compiled.lean`.
-  - rc 0, 0 errors, 21 `declaration uses 'sorry'` warnings (V1–V21), 127 guards;
-  - 18.9 s, 3.50 GB peak.
+  - rc 0, 0 errors, 21 `declaration uses 'sorry'` warnings (V1–V21), 132 guards;
+  - 24.9 s, 3.48 GB peak.
 - **Control for the guard count:** `Compiled.lean` plus `#guard false` gives exactly one "did not
   evaluate to `true`" error.
-- **Mutation:** the shared harness (checklist item 8) at `bb72050`, rule 7, signed off
-  (`git show bb72050:scripts/mutate_common.py > ~/scratch/mutreq/mutate_common_bb72050.py`), on two
-  specs:
-  - `python3 ~/scratch/mutreq/mutate_common_bb72050.py ~/scratch/adr23/mutants-cantor.json --root
+- **Mutation:** the shared harness (checklist item 8), `main`'s since `db1a20e` (rule 7 and the
+  count fix), on two specs:
+  - `python3 ~/scratch/wt-adr23/scripts/mutate_common.py ~/scratch/adr23/mutants-cantor.json --root
     ~/scratch/wt-jacobian`;
   - the same with `mutants.json`.
 
@@ -1182,8 +1180,9 @@ conjuncts dropped (M-4); `ordMod` and `torsionOrder` iterate with fuel (`firstZe
 non-vacuity witness for V7 (V21, L-3).
 
 Draft v3 (re-review of 2026-11-12): canonical residue witnesses in `checkRes` (`d` a squarefree
-integer, `gcd(nᵢ) = 1`; M-1′); for rational residue data the embedding conditions are dropped and the
-search tries every odd prime with `s = 0` (`ratRes`, `sqrtsFor`; option (a)); V6 gains coprimality
+integer, `gcd(nᵢ) = 1`; M-1′); for a rational residue class `D` (v3 final: keyed on the computed `D`) the
+embedding conditions are dropped and the search tries every odd prime with `s = 0` (`ratRes`,
+`sqrtsFor`; option (a)); V6 gains coprimality
 hypotheses and a rational clause (L-1′).
 -/
 
@@ -1357,15 +1356,20 @@ def congNe {d : ℚ} [Fact (¬ IsSquare d)] (p s : ℕ) (E B : MP (QF d)) : Bool
 
 /-- **J9 (v3, M-1′).** Canonical residue witnesses: `d` a squarefree integer (one representative per
 quadratic field), and `gcd(nᵢ) = 1` (`D` fixed up to sign; the sign is harmless: `−D` gives `ι`-images,
-which `admissible`, `congNe` and `torsionOrder` do not see). -/
+which `admissible`, `congNe` and `torsionOrder` do not see). Note (re-review N-2″): `decide
+(Squarefree n)` evaluates in `#guard`, but the kernel cannot reduce it (`Nat.minSqFac`); a proof of
+`checkRes … = true` for a concrete input uses `Nat.squarefree_iff_nodup_primeFactorsList`. -/
 def canonRes (res : TorCert) : Bool :=
   decide (res.d.den = 1) && decide (Squarefree res.d.num.natAbs) &&
   ((res.places.foldl (fun a pl => Nat.gcd a pl.n.natAbs) 0) == 1)
 
-/-- **J9 (v3, M-1′ option (a)).** Rational residue data: `e` and every `αᵢ`, `βᵢ` in `ℚ`. Then `D`,
-`B`, `E` have rational coefficients and `d` plays no role in the certificate. -/
-def ratRes (res : TorCert) : Bool :=
-  res.e.im == 0 && res.places.all fun pl => pl.α.im == 0 && pl.β.im == 0
+/-- **J9 (v3, M-1′ option (a); keyed on `D`, re-review L-2″ (i)).** The residue class `D = resDiv`
+is rational: every coefficient of its Mumford pair, as computed by the run, has imaginary part 0 (no
+producer lever). This includes a Galois-stable `D` from irrational points. Then `B` and `E` (Cantor
+over `ℚ(√d)` from `D` and a rational shift) are rational, and `d` plays no role in the certificate. -/
+def ratRes (inp : HypInput) (res : TorCert) [Fact (¬ IsSquare res.d)] : Bool :=
+  let D := resDiv inp.P res
+  (List.range (D.u.natDegree + 1)).all (fun i => (D.u.coeff i).im == 0 && (D.v.coeff i).im == 0)
 
 /-- **J9.** The residue part, checked before anything cites `D` (rule 9c): stage 2a's curve check,
 `deg P` odd and `≥ 5`, the source, ADR 0020's residue divisor, `d` a non-square, and (v3) the
@@ -1395,7 +1399,7 @@ def checkJacPrime (inp : HypInput) (c : JacCert) [Fact (¬ IsSquare c.res.d)] : 
   let p := c.jp.p
   let Pbar := (List.range (pdeg inp.P + 1)).map fun i => modP p (pcoeff inp.P i)
   decide (Nat.Prime p) && decide (p ≠ 2) &&
-  (ratRes c.res ||
+  (ratRes inp c.res ||
     (pInt p c.res.d && decide (modP p c.res.d ≠ 0) &&
      decide ((c.jp.s : ZMod p) ^ 2 = modP p c.res.d))) &&
   ((List.range (pdeg inp.P + 1)).all fun i => pInt p (pcoeff inp.P i)) &&
@@ -1432,7 +1436,7 @@ inductive JacRefuse where
   principal (V18), so the class's order divides `n` (computational meaning; L-1) -/
   | torsion (n : ℕ)
   /-- no `1 ≤ n ≤ maxN` has `(citer g P D n).u = 1`, and the bounded search, over every prime
-  `p ≤ maxP`, every `s ∈ sqrtsFor p res`, every shift and every `k ≤ maxK`, **with `m` the computed
+  `p ≤ maxP`, every `s ∈ sqrtsFor p inp res`, every shift and every `k ≤ maxK`, **with `m` the computed
   order of `D̄` (`ordMod`, fuel `ordFuel`)**, found no passing certificate; primes where `D̄` is not
   `p`-integral or the fuel runs out are skipped (V13, V14; computational meaning; L-1, L-3′). `D` is
   the canonical residue divisor (`canonRes`: unique up to sign), so the cited search does not depend
@@ -1467,9 +1471,9 @@ def sqrtsMod (p : ℕ) (d : ℚ) : List ℕ :=
 
 /-- **J11 (v3, M-1′ (a)).** The square roots the search tries at `p`: for rational residue data
 `[0]` at every odd `p` (`s` is irrelevant: `redQF` reads only real parts, which are all there is);
-otherwise `sqrtsMod p d`. -/
-def sqrtsFor (p : ℕ) (res : TorCert) : List ℕ :=
-  if ratRes res then (if p ≠ 2 then [0] else []) else sqrtsMod p res.d
+otherwise `sqrtsMod p d`. v3 (L-2″ (i)): "rational" is `ratRes`, keyed on the computed `D`. -/
+def sqrtsFor (p : ℕ) (inp : HypInput) (res : TorCert) [Fact (¬ IsSquare res.d)] : List ℕ :=
+  if ratRes inp res then (if p ≠ 2 then [0] else []) else sqrtsMod p res.d
 
 /-- **J11.** `P mod p` as a polynomial over `F_p`. -/
 def pbarPoly (p : ℕ) [Fact (Nat.Prime p)] (P : Lvl 0) : Poly (ZMod p) :=
@@ -1492,15 +1496,15 @@ def redMP {d : ℚ} [Fact (¬ IsSquare d)] (p s : ℕ) [Fact (Nat.Prime p)] (D :
 /-- **J11.** The bounded search (a provenance body, rule 9c: everything but the residue witnesses
 is computed; v2, M-1: the run computes every `s` itself): primes `p ≤ maxP`, every `s ∈ sqrtsMod p d`
 (both degree-1 primes above a split `p`), `m` from `ordMod` with fuel `ordFuel`, every shift,
-`k ≤ maxK`. v3: the square roots are `sqrtsFor p res` (every odd `p` with `s = 0` for rational
-residue data). -/
+`k ≤ maxK`. v3: the square roots are `sqrtsFor p inp res` (every odd `p` with `s = 0` when `D` is
+rational). -/
 def searchJac (b : SearchBounds) (inp : HypInput) (res : TorCert) : Option JacCert :=
   if hd : ¬ (IsSquare res.d.num ∧ IsSquare (res.d.den : ℤ)) then
   haveI := QF.fact_not_isSquare hd
   ((List.range (b.maxP + 1)).filter Nat.Prime).findSome? fun p =>
     if hp : Nat.Prime p then
       haveI : Fact (Nat.Prime p) := ⟨hp⟩
-      (sqrtsFor p res).findSome? fun s =>
+      (sqrtsFor p inp res).findSome? fun s =>
         match redMP p s (resDiv inp.P res) with
         | none => none
         | some Dbar =>
@@ -1809,13 +1813,13 @@ theorem torsionOrder_spec {inp : HypInput} {res : TorCert} (hc : checkRes inp re
   sorry
 
 /-- **V14 (the search is exhaustive within its bounds; v2, M-1).** `searchJac` returns `none` iff
-for every prime `p ≤ maxP`, **every** `s ∈ sqrtsFor p res` (computed by the run; v3: `[0]` at every odd
+for every prime `p ≤ maxP`, **every** `s ∈ sqrtsFor p inp res` (computed by the run; v3: `[0]` at every odd
 `p` for rational residue data), the reduction `D̄`
 and its computed `m`, no shift and no `k ≤ maxK` passes `checkJac`. -/
 theorem searchJac_none_iff (b : SearchBounds) (inp : HypInput) (res : TorCert)
     [Fact (¬ IsSquare res.d)] (hd : ¬ (IsSquare res.d.num ∧ IsSquare (res.d.den : ℤ))) :
     searchJac b inp res = none ↔
-      ∀ p ≤ b.maxP, ∀ (hp : Nat.Prime p), ∀ s ∈ sqrtsFor p res,
+      ∀ p ≤ b.maxP, ∀ (hp : Nat.Prime p), ∀ s ∈ sqrtsFor p inp res,
         haveI : Fact (Nat.Prime p) := ⟨hp⟩
         ∀ Dbar, redMP p s (resDiv inp.P res) = some Dbar →
         ∀ m, ordMod p (genus inp.P) (pbarPoly p inp.P) Dbar (ordFuel p (genus inp.P)) = some m →
@@ -2005,11 +2009,11 @@ def runJ (i : HypInput) (r : Option TorCert) (b : SearchBounds) : String :=
 -- certificate (every odd prime, `s = 0`). The re-review's pair `res0` / `resM1` now agrees.
 def resM1 : TorCert := ⟨res0.base, 0, 1, -1, [⟨⟨1, 0⟩, ⟨1, 0⟩, 1⟩], ⟨1, 0⟩, ⟨0, 0, 0⟩⟩
 instance : Fact (¬ IsSquare resM1.d) := QF.fact_not_isSquare (by decide)
-#guard checkRes i0 resM1 && ratRes resM1 && ratRes res0
+#guard checkRes i0 resM1 && ratRes i0 resM1 && ratRes i0 res0
 #guard (searchJac ⟨3, 2, 60⟩ i0 resM1).map (fun c => (c.jp.p, c.jp.s, c.jp.k, c.jp.m, c.jp.shift)) ==
   (searchJac ⟨3, 2, 60⟩ i0 res0).map (fun c => (c.jp.p, c.jp.s, c.jp.k, c.jp.m, c.jp.shift))
 #guard runJ i0 (some resM1) ⟨3, 2, 60⟩ == "notElementaryJac"
-#guard sqrtsFor 3 resM1 == [0] && sqrtsFor 2 resM1 == []
+#guard sqrtsFor 3 i0 resM1 == [0] && sqrtsFor 2 i0 resM1 == []
 -- an **irrational** residue point `(−2, √−29)` on `y² = x⁵ − x + 1`: the two primes above 3
 -- (`s = 1`, `s = 2`) both certify, with the same `(k, m)` (Galois conjugation maps `D` to `−D = ιD`,
 -- so the two reductions are `ι`-images: the ADR's note on M-1)
@@ -2044,9 +2048,31 @@ def resS (c : ℤ) : TorCert := { res0 with places := [⟨⟨1, 0⟩, ⟨1, 0⟩
 def resHalf : TorCert := ⟨res0.base, 0, 1, -1/2, [⟨⟨1, 0⟩, ⟨1, 0⟩, 1⟩], ⟨1, 0⟩, ⟨0, 0, 0⟩⟩
 #guard checkDivisor i0 resHalf && !canonRes resHalf && !checkRes i0 resHalf
 -- irrational data use `sqrtsMod`: `−29` is a non-residue mod 7, so `p = 7` is skipped; at 3 both roots
-#guard sqrtsFor 7 rIrr == [] && sqrtsFor 3 rIrr == [1, 2] && !ratRes rIrr
+#guard sqrtsFor 7 iIrr rIrr == [] && sqrtsFor 3 iIrr rIrr == [1, 2] && !ratRes iIrr rIrr
 -- `n = −1` (the sign): canonical, and harmless (`−D` gives `ι`-images)
 #guard checkRes i0 (resS (-1)) && runJ i0 (some (resS (-1))) ⟨3, 2, 60⟩ == "notElementaryJac"
+
+/-! ## v3 final (re-review L-2″ (i)): `ratRes` is keyed on the computed `D`
+
+The re-review's input `∫ dx/((x² − 2)·√(x⁵ − 4x + 2))`: places `(±√2, ±√2)` with `n = 1`, `e = 1/4`,
+`d = 2`. The points are irrational but `D` is Galois-stable, so its Mumford pair is rational. Before
+this change the search tried only primes where 2 splits (not 3, 5, 11, 13); now every odd prime, and
+the certificate `(11, 0, 3, 49, 0)` at the inert 11 is checked and searched. -/
+
+def sP2 : Lvl 0 := (-6400/13259 : ℚ) * X ^ 3 + (-4000/13259 : ℚ) * X ^ 2 + (-2500/13259 : ℚ) * X + (-3125/26518 : ℚ)
+def tP2 : Lvl 0 := (1280/13259 : ℚ) * X ^ 4 + (800/13259 : ℚ) * X ^ 3 + (500/13259 : ℚ) * X ^ 2 + (625/26518 : ℚ) * X + (-4096/13259 : ℚ)
+def iQ2 : HypInput := inp (X ^ 5 - 4 * X + 2) (.inv (.mul (.add (.mul .x .x) (.rat (-2))) .y))
+def rQ2 : TorCert := ⟨⟨sP2, tP2, 0, .sol 0⟩, (-1/2 : ℚ) * X ^ 0, (1/4 : ℚ) * X, 2,
+  [⟨⟨0, 1⟩, ⟨0, 1⟩, 1⟩, ⟨⟨0, -1⟩, ⟨0, -1⟩, 1⟩], ⟨1/4, 0⟩, ⟨0, 0, 0⟩⟩
+instance : Fact (¬ IsSquare rQ2.d) := QF.fact_not_isSquare (by decide +kernel)
+def cQ2 : JacCert := ⟨rQ2, ⟨11, 0, 3, 49, 0⟩⟩
+instance : Fact (¬ IsSquare cQ2.res.d) := QF.fact_not_isSquare (by decide +kernel)
+#guard checkRes iQ2 rQ2 && ratRes iQ2 rQ2 && sqrtsMod 11 rQ2.d == []
+#guard sqrtsFor 11 iQ2 rQ2 == [0] && sqrtsFor 3 iQ2 rQ2 == [0]
+#guard checkJac iQ2 cQ2
+-- the search over `p ≤ 11` (with 3, 5 now tried) finds a certificate
+#guard (searchJac ⟨11, 3, 60⟩ iQ2 rQ2).isSome
+#guard runJ iQ2 (some rQ2) ⟨11, 3, 60⟩ == "notElementaryJac"
 
 /-! ## v2, M-4: a certificate at a bad-reduction prime (honest input)
 
@@ -2128,7 +2154,7 @@ instance : Fact (¬ IsSquare c3.res.d) := QF.fact_not_isSquare (by decide)
 -- `s² ≡ d` passes
 def cM5 : JacCert := ⟨rIrr, ⟨19, 8, 2, 230, 0⟩⟩
 instance : Fact (¬ IsSquare cM5.res.d) := QF.fact_not_isSquare (by decide)
-#guard checkRes iIrr rIrr && !ratRes rIrr && pInt 19 rIrr.d && modP 19 rIrr.d ≠ 0 &&
+#guard checkRes iIrr rIrr && !ratRes iIrr rIrr && pInt 19 rIrr.d && modP 19 rIrr.d ≠ 0 &&
   admissible 19 8 (genus iIrr.P) (pbarOf 19 iIrr.P) (baseB iIrr cM5) &&
   congNe 19 8 (baseE iIrr cM5) (baseB iIrr cM5)
 #guard !checkJac iIrr cM5

@@ -209,8 +209,8 @@
   },
   {
    "name": "M43 searchJac: only the first s (one prime above p)",
-   "old": "      (sqrtsFor p res).findSome? fun s =>",
-   "new": "      ((sqrtsFor p res).take 1).findSome? fun s =>"
+   "old": "      (sqrtsFor p inp res).findSome? fun s =>",
+   "new": "      ((sqrtsFor p inp res).take 1).findSome? fun s =>"
   },
   {
    "name": "M44 ordFuel: below the Weil bound",
@@ -243,19 +243,19 @@
    "new": "  !(decide (IsSquare res.d.num ∧ IsSquare (res.d.den : ℤ)))"
   },
   {
-   "name": "M50 ratRes: always false (rational data use sqrtsMod)",
-   "old": "  res.e.im == 0 && res.places.all fun pl => pl.α.im == 0 && pl.β.im == 0",
+   "name": "M50 ratRes: always false (a rational D uses sqrtsMod)",
+   "old": "  (List.range (D.u.natDegree + 1)).all (fun i => (D.u.coeff i).im == 0 && (D.v.coeff i).im == 0)",
    "new": "  false"
   },
   {
-   "name": "M51 ratRes: always true (irrational data skip the embedding)",
-   "old": "  res.e.im == 0 && res.places.all fun pl => pl.α.im == 0 && pl.β.im == 0",
+   "name": "M51 ratRes: always true (an irrational D skips the embedding)",
+   "old": "  (List.range (D.u.natDegree + 1)).all (fun i => (D.u.coeff i).im == 0 && (D.v.coeff i).im == 0)",
    "new": "  true"
   },
   {
-   "name": "M52 sqrtsFor: rational data searched at no prime",
-   "old": "  if ratRes res then (if p ≠ 2 then [0] else []) else sqrtsMod p res.d",
-   "new": "  if ratRes res then [] else sqrtsMod p res.d"
+   "name": "M52 sqrtsFor: a rational D searched at no prime",
+   "old": "  if ratRes inp res then (if p ≠ 2 then [0] else []) else sqrtsMod p res.d",
+   "new": "  if ratRes inp res then [] else sqrtsMod p res.d"
   }
  ],
  "required": {
@@ -263,13 +263,13 @@
    "statements": [
     "divisor_facts"
    ],
-   "hypothesis": "V8 applies V7 (kernel_padic) with f = P : Polynomial ℤ_[p] in the certificate's x-coordinate, so P must be p-integral (an integral model x = t²x′ moves the discs); signed off by the lead, 2026-11-12; build-stage debt in J5b–J5h"
+   "hypothesis": "V8 applies V7 (kernel_padic) with f = P : Polynomial ℤ_[p] in the certificate's x-coordinate, so P must be p-integral (an integral model x = t²x′ moves the discs); signed off by the lead, 2026-11-12; build-stage verification in J5b–J5h"
   },
   "M4": {
    "statements": [
     "divisor_facts"
    ],
-   "hypothesis": "for irrational residue data V8 embeds ℚ(√d) in ℚ_p by the Hensel lift of s, which needs p ∤ 2d; v3, flagged for the lead (a new listing under rule 7); build-stage debt in J5b–J5h"
+   "hypothesis": "for irrational D (ratRes false) V8 embeds ℚ(√d) in ℚ_p by the Hensel lift of s, which needs p ∤ 2d (V7 is over ℤ_p); signed off by the lead, 2026-11-12, with M6's build-stage verification in J5b–J5h"
   }
  }
 }
