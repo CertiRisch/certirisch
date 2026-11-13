@@ -146,6 +146,19 @@ theorem checkSplit_eq_M7 (p : ℕ) (a b : ℚ) (sa sb : ℕ) :
 
 /-! ## Statements for sign-off -/
 
+/-- `BQ.lift` on coordinates: `z ↦ (u₀ + u₁ra) + (u₂ + u₃ra)·rb`. -/
+theorem BQ.lift_apply {A : Type} [Field A] [CharZero A] (ra rb : A) (ha : ra * ra = (a : A))
+    (hb : rb * rb = (b : A)) (z : BQ a b) :
+    BQ.lift ra rb ha hb z =
+      ((z.re.re : A) + (z.re.im : A) * ra) + ((z.im.re : A) + (z.im.im : A) * ra) * rb := by
+  let _ : Algebra (QF a) A := (QF.liftF ra ha).toRingHom.toAlgebra
+  have h1 : ∀ w : QF a, (QF.liftF ra ha w : A) = (w.re : A) + (w.im : A) * ra := by
+    intro w
+    simp [QF.liftF, QuadraticAlgebra.lift_apply_apply, Rat.smul_def]
+  change (z.re • (1 : A) + z.im • rb) = _
+  rw [Algebra.smul_def, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
+  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, h1, mul_one]
+
 /-- The forward half of Q2's criterion: `(u + v√a)² = b` forces `uv = 0`. -/
 theorem isSquare_cast_cases (h : IsSquare (⟨b, 0⟩ : QF a)) : IsSquare b ∨ IsSquare (a * b) := by
   obtain ⟨r, hr⟩ := h
@@ -213,7 +226,23 @@ theorem isSquare_cast_iff [Fact (¬ IsSquare a)] :
 /-- **Q3 (degree 4).** -/
 theorem BQ.finrank [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))] :
     Module.finrank ℚ (BQ a b) = 4 := by
-  sorry
+  let e : BQ a b ≃ₗ[ℚ] (Fin 4 → ℚ) :=
+    { toFun := BQ.coords4
+      invFun := fun v => BQ.mk4 (v 0) (v 1) (v 2) (v 3)
+      map_add' := BQ.coords4_add
+      map_smul' := by
+        intro q x
+        funext i
+        fin_cases i <;> simp [BQ.coords4]
+      left_inv := by
+        intro x
+        simp [BQ.coords4, BQ.mk4]
+        rfl
+      right_inv := by
+        intro v
+        funext i
+        fin_cases i <;> simp [BQ.coords4, BQ.mk4] }
+  rw [e.finrank_eq, Module.finrank_fin_fun]
 
 /-- **Q4 (the lift).** `BQ.lift` sends `√a ↦ ra`, `√b ↦ rb` and is injective. -/
 theorem BQ.lift_spec [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))]
@@ -221,13 +250,18 @@ theorem BQ.lift_spec [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF 
     (hb : rb * rb = (b : A)) :
     BQ.lift ra rb ha hb BQ.ωa = ra ∧ BQ.lift ra rb ha hb BQ.ωb = rb ∧
       Function.Injective (BQ.lift ra rb ha hb) := by
-  sorry
+  refine ⟨?_, ?_, (BQ.lift ra rb ha hb).injective⟩
+  · rw [BQ.lift_apply]; simp [BQ.ωa, QF.ω]
+  · rw [BQ.lift_apply]
+    simp [BQ.ωb, show (1 : QF a).re = 1 from rfl, show (1 : QF a).im = 0 from rfl]
 
 /-- **Q5 (embeddings into `C`).** Every algebraically closed field of characteristic 0 receives
 `BQ a b`. -/
 theorem BQ.exists_embed [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))]
     (C : Type) [Field C] [IsAlgClosed C] [CharZero C] : Nonempty (BQ a b →+* C) := by
-  sorry
+  obtain ⟨ra, hra⟩ := IsAlgClosed.isSquare (a : C)
+  obtain ⟨rb, hrb⟩ := IsAlgClosed.isSquare (b : C)
+  exact ⟨BQ.lift ra rb hra.symm hrb.symm⟩
 
 /-- **Q6 (embeddings into `ℚ_p` at a degree-1 prime).** A checked split prime gives a ring hom
 `ι : ℚ(√a, √b) → ℚ_p` with `ι(√a) ≡ sa`, `ι(√b) ≡ sb`, under which an element with `p`-integral
