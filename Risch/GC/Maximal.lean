@@ -529,4 +529,311 @@ lemma vecL_dvd (u : List PQ) (hu : ∀ x ∈ u, x % c.p = 0) :
 
 end Coords
 
+/-! ## The certificate's (c2)–(c5) over `ℚ[x]` -/
+
+section CertDefs
+
+/-- The generator lists `G_j` of (c4) and (c5): column `j` of `V`, times `h_j`. -/
+def Glist (c : MaxCert) (n j : ℕ) : List PQ := (List.range n).map fun r => mget c.V r j * lget c.h j
+
+/-- `Φ` of (c5). -/
+def PhiL (c : MaxCert) (n : ℕ) : Mat := (List.range (n * n)).map fun jl =>
+  (List.range n).map fun mm => lget ((c.Cw.getD (jl / n) []).getD mm []) (jl % n)
+
+/-- `diag d` of (c3). -/
+def diagL (d : List PQ) (n : ℕ) : Mat :=
+  (List.range n).map fun i => (List.range n).map fun j => if i = j then lget d i else 0
+
+/-- `1 + p R` of (c5). -/
+def idpR (c : MaxCert) (n : ℕ) : Mat :=
+  (List.range n).map fun i => (List.range n).map fun j =>
+    (if i = j then (1 : PQ) else 0) + c.p * mget c.R i j
+
+/-- The facts (c2)–(c5), as the checker states them. -/
+structure CertFacts (n : ℕ) (c : MaxCert) : Prop where
+  disc : mdet (Tlist c n) n = c.a * c.w
+  aa : c.a * c.a₂ = c.p ^ c.e
+  cop : c.al' * c.w + c.be' * c.p = 1
+  st : c.s * c.p + c.t * CPolynomial.derivative c.p = 1
+  smith : meq (mmul (mmul c.U (Tlist c n) n n n) c.V n n n) (diagL c.d n) n n = true
+  vi : meq (mmul c.Vi c.V n n n) (mid n) n n = true
+  gh : ∀ i < n, c.p = lget c.g i * lget c.h i ∧
+    lget c.al i * c.p + lget c.be i * lget c.d i = lget c.g i
+  c4 : ∀ code < n ^ c.k, ∀ x ∈ ((List.range c.k).map fun t => code / n ^ t % n).foldl
+      (fun acc j => cmul c n acc (Glist c n j)) c.one, x % c.p = 0
+  cw : ∀ j < n, ∀ mm < n, leqN n (cmul c n ((List.range n).map fun t => if t = mm then (1 : PQ) else 0)
+      (Glist c n j)) ((List.range n).map fun r => ((List.range n).map fun l =>
+        mget c.V r l * lget c.h l * lget ((c.Cw.getD j []).getD mm []) l).sum) = true
+  psi : meq (mmul c.Psi (PhiL c n) n (n * n) n) (idpR c n) n n = true
+
+lemma checkMaxAt_cert {C : Curve} {B : OrderBasis} {c : MaxCert} (h : checkMaxAt C B c = true) :
+    CertFacts C.n c := by
+  simp only [checkMaxAt, Curve.Valid, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
+    decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
+  obtain ⟨⟨-, ⟨⟨⟨⟨⟨⟨hdisc, haa⟩, hcop⟩, hst⟩, hUTV⟩, hViV⟩, hgh⟩⟩, ⟨hc4, hcw⟩, hpsi⟩ := h
+  exact ⟨hdisc, haa, hcop, hst, hUTV, hViV, hgh, hc4, hcw, hpsi⟩
+
+lemma toMat_diagL (d : List PQ) (n : ℕ) :
+    toMat (diagL d n) n = Matrix.diagonal fun i : Fin n => CPolynomial.toPoly (lget d (i : ℕ)) := by
+  refine Matrix.ext fun i j => ?_
+  simp only [toMat, Matrix.of_apply, Matrix.diagonal_apply, diagL, mget]
+  simp [i.2, j.2, Fin.ext_iff]
+  split_ifs <;> simp [CPolynomial.toPoly_zero]
+
+lemma toMatR_idpR (c : MaxCert) (n : ℕ) :
+    toMatR (idpR c n) n n = 1 + CPolynomial.toPoly c.p • toMat c.R n := by
+  refine Matrix.ext fun i j => ?_
+  simp only [toMatR, toMat, Matrix.of_apply, Matrix.add_apply, Matrix.one_apply,
+    Matrix.smul_apply, smul_eq_mul, idpR, mget]
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.2,
+    List.getElem?_range j.2, Option.map_some, Option.getD_some, CPolynomial.toPoly_add,
+    CPolynomial.toPoly_mul, Fin.ext_iff]
+  split_ifs <;> simp [CPolynomial.toPoly_zero, CPolynomial.toPoly_one]
+
+lemma mget_PhiL (c : MaxCert) (n jl m : ℕ) (hjl : jl < n * n) (hm : m < n) :
+    mget (PhiL c n) jl m = lget ((c.Cw.getD (jl / n) []).getD m []) (jl % n) := by
+  simp [PhiL, mget, hjl, hm]
+
+lemma lget_Glist (c : MaxCert) (n j r : ℕ) (hr : r < n) :
+    lget (Glist c n j) r = mget c.V r j * lget c.h j := by
+  simp [Glist, lget, hr]
+
+end CertDefs
+
+section CertFacts
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
+  (h : checkMaxAt C B c = true)
+include h
+
+local notation "tp" => CPolynomial.toPoly
+local notation "A" => Polynomial ℚ
+local notation "P" => algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly c.p)
+
+/-- The element with coordinate vector `x`. -/
+noncomputable def elt (B : OrderBasis) (C : Curve) [Fact (Irreducible C.toPolyK)] (x : Fin C.n → A) :
+    FF C :=
+  ∑ i, x i • bv B C i
+
+omit h in
+lemma vecL_eq_elt (u : List PQ) : vecL B C u = elt B C fun i => tp (lget u i) := rfl
+
+lemma elt_injective {x y : Fin C.n → A} (he : elt B C x = elt B C y) : x = y := by
+  simp only [elt] at he
+  have hli : LinearIndependent A (bv B C) := bv_indepA h
+  rw [Fintype.linearIndependent_iff] at hli
+  have := hli (x - y) (by
+    simp only [Pi.sub_apply, sub_smul, Finset.sum_sub_distrib, he, sub_self])
+  funext i; exact sub_eq_zero.1 (this i)
+
+lemma mem_ord_iff (z : FF C) : z ∈ ord h ↔ ∃ x, elt B C x = z :=
+  Submodule.mem_span_range_iff_exists_fun A
+
+lemma elt_mem (x : Fin C.n → A) : elt B C x ∈ ord h := (mem_ord_iff h _).2 ⟨x, rfl⟩
+
+omit h in
+lemma elt_smul (a : A) (x : Fin C.n → A) :
+    elt B C (fun i => a * x i) = algebraMap A (FF C) a * elt B C x := by
+  simp only [elt, Finset.mul_sum, mul_smul, Algebra.smul_def a]
+
+/-- The checker's matrices over `ℚ[x]`. -/
+noncomputable abbrev Tm (c : MaxCert) (n : ℕ) := toMat (Tlist c n) n
+
+lemma Tm_symm (i j : Fin C.n) : Tm c C.n i j = Tm c C.n j i := by
+  rw [Tm, ← traceA_mul h, ← traceA_mul h, mul_comm]
+
+lemma elt_coe (x : Fin C.n → A) :
+    (⟨elt B C x, elt_mem h x⟩ : ord h) = ∑ i, x i • bO h i := by
+  apply Subtype.ext
+  rw [AddSubmonoidClass.coe_finsetSum]
+  simp only [SetLike.val_smul, bO_apply, elt]
+
+/-- The trace radical in coordinates: `z = elt x` with `T x ∈ (p)ⁿ`. -/
+lemma traceRad_coords {z : FF C} (hz : z ∈ Maximal.traceRad (ord h) (tp c.p)) :
+    ∃ x, z = elt B C x ∧ Bridge.InP (tp c.p) (Matrix.mulVec (Tm c C.n) x) := by
+  obtain ⟨hzO, htr⟩ := hz
+  obtain ⟨x, rfl⟩ := (mem_ord_iff h z).1 hzO
+  refine ⟨x, rfl, fun j => ?_⟩
+  have := htr (bO h j)
+  rw [show (⟨elt B C x, hzO⟩ : ord h) = ∑ i, x i • bO h i from elt_coe h x, Finset.sum_mul,
+    map_sum] at this
+  simp only [smul_mul_assoc, map_smul, traceA_mul h, smul_eq_mul] at this
+  rw [Ideal.mem_span_singleton] at this
+  simpa only [Matrix.mulVec, dotProduct, Tm_symm h j, mul_comm] using this
+
+end CertFacts
+
+/-! ## Digit codes for (c4) -/
+
+section Codes
+
+/-- `Σ σ t · nᵗ`, built from the lowest digit up. -/
+def codeOf (n : ℕ) : {k : ℕ} → (Fin k → ℕ) → ℕ
+  | 0, _ => 0
+  | _ + 1, σ => σ 0 + n * codeOf n (Fin.tail σ)
+
+lemma codeOf_lt {n : ℕ} : ∀ {k : ℕ} (σ : Fin k → ℕ), (∀ t, σ t < n) → codeOf n σ < n ^ k
+  | 0, _, _ => by simp [codeOf]
+  | k + 1, σ, hσ => by
+    have h1 := codeOf_lt (Fin.tail σ) (fun t => hσ t.succ)
+    have h0 := hσ 0
+    have h2 : n * (codeOf n (Fin.tail σ) + 1) ≤ n * n ^ k := Nat.mul_le_mul_left n h1
+    simp only [codeOf, pow_succ]
+    nlinarith
+
+lemma codeOf_digit {n : ℕ} (hn : 0 < n) : ∀ {k : ℕ} (σ : Fin k → ℕ), (∀ t, σ t < n) →
+    ∀ t : Fin k, codeOf n σ / n ^ (t : ℕ) % n = σ t
+  | 0, _, _, t => t.elim0
+  | k + 1, σ, hσ, t => by
+    refine Fin.cases ?_ (fun t => ?_) t
+    · simp only [codeOf, Fin.val_zero, pow_zero, Nat.div_one]
+      rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (hσ 0)]
+    · simp only [codeOf, Fin.val_succ, pow_succ]
+      rw [mul_comm (n ^ (t : ℕ)) n, ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ hn,
+        Nat.div_eq_of_lt (hσ 0), zero_add]
+      exact codeOf_digit hn (Fin.tail σ) (fun t => hσ t.succ) t
+
+lemma list_prod_range {M : Type*} [CommMonoid M] (f : ℕ → M) (m : ℕ) :
+    ((List.range m).map f).prod = ∏ i ∈ Finset.range m, f i := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [List.range_succ, List.map_append, List.prod_append, ih, Finset.prod_range_succ]; simp
+
+end Codes
+
+section Local
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
+  (h : checkMaxAt C B c = true)
+include h
+
+local notation "tp" => CPolynomial.toPoly
+local notation "A" => Polynomial ℚ
+local notation "P" => algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly c.p)
+
+/-- The generators `G_l = Σ_r V_rl h_l b_r`. -/
+noncomputable def Gel (B : OrderBasis) (C : Curve) [Fact (Irreducible C.toPolyK)] (c : MaxCert)
+    (l : ℕ) : FF C :=
+  vecL B C (Glist c C.n l)
+
+omit h in
+lemma Gel_eq (l : ℕ) : Gel B C c l = elt B C fun r => tp (mget c.V r l) * tp (lget c.h l) := by
+  simp only [Gel, vecL_eq_elt]
+  congr 1; funext r; rw [lget_Glist c C.n l r r.2, CPolynomial.toPoly_mul]
+
+omit h in
+lemma elt_V (y : Fin C.n → A) :
+    elt B C (Matrix.mulVec (toMat c.V C.n) fun l => tp (lget c.h l) * y l) =
+      ∑ l : Fin C.n, y l • Gel B C c l := by
+  rw [elt]
+  simp only [Matrix.mulVec, dotProduct, Finset.sum_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [Gel_eq, elt, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  rw [smul_smul]
+  exact congrArg (· • bv B C r) (by simp only [toMat, Matrix.of_apply]; ring)
+
+lemma hUT : toMat c.U C.n * Tm c C.n * toMat c.V C.n =
+    Matrix.diagonal fun i : Fin C.n => tp (lget c.d (i : ℕ)) := by
+  have := toMat_eq_of_meq (checkMaxAt_cert h).smith
+  rwa [toMat_mmul, toMat_mmul, toMat_diagL] at this
+
+lemma hViV : toMat c.Vi C.n * toMat c.V C.n = 1 := by
+  have := toMat_eq_of_meq (checkMaxAt_cert h).vi
+  rwa [toMat_mmul, toMat_mid] at this
+
+lemma hph (i : Fin C.n) : tp c.p = tp (lget c.g i) * tp (lget c.h i) := by
+  rw [← CPolynomial.toPoly_mul]; exact congrArg _ ((checkMaxAt_cert h).gh i i.2).1
+
+lemma hbez (i : Fin C.n) : tp (lget c.al i) * tp c.p + tp (lget c.be i) * tp (lget c.d i) =
+    tp (lget c.g i) := by
+  rw [← CPolynomial.toPoly_mul, ← CPolynomial.toPoly_mul, ← CPolynomial.toPoly_add]
+  exact congrArg _ ((checkMaxAt_cert h).gh i i.2).2
+
+lemma h_ne (i : Fin C.n) : tp (lget c.h i) ≠ 0 := fun h0 =>
+  p_ne_zero h (by rw [hph h i, h0, mul_zero])
+
+/-- The Smith step: the trace radical lies in the span of the generators. -/
+lemma traceRad_eq_V {z : FF C} (hz : z ∈ Maximal.traceRad (ord h) (tp c.p)) :
+    ∃ y : Fin C.n → A, z = ∑ l, y l • Gel B C c l := by
+  obtain ⟨x, rfl, hx⟩ := traceRad_coords h hz
+  obtain ⟨y, hy⟩ := Bridge.smith_traceRad (p_ne_zero h) (Tm c C.n) (toMat c.U C.n) (toMat c.V C.n)
+    (toMat c.Vi C.n) (fun i => tp (lget c.d i)) (fun i => tp (lget c.g i)) (fun i => tp (lget c.h i))
+    (fun i => tp (lget c.al i)) (fun i => tp (lget c.be i)) (hUT h) (hViV h) (hph h) (hbez h) x hx
+  exact ⟨y, by rw [hy, elt_V]⟩
+
+lemma traceRad_sub {z : FF C} (hz : z ∈ Maximal.traceRad (ord h) (tp c.p)) :
+    z ∈ Submodule.span A (Set.range fun l : Fin C.n => Gel B C c l) := by
+  obtain ⟨y, rfl⟩ := traceRad_eq_V h hz
+  exact Submodule.sum_mem _ fun l _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨l, rfl⟩)
+
+/-- The generators are independent over `A`. -/
+lemma Gel_indep {y y' : Fin C.n → A}
+    (he : ∑ l, y l • Gel B C c l = ∑ l, y' l • Gel B C c l) : y = y' := by
+  rw [← elt_V, ← elt_V] at he
+  have h1 := congrArg (Matrix.mulVec (toMat c.Vi C.n)) (elt_injective h he)
+  simp only [Matrix.mulVec_mulVec, hViV h, Matrix.one_mulVec] at h1
+  funext l
+  exact mul_left_cancel₀ (h_ne h l) (congrFun h1 l)
+
+/-- `(p)` is radical: `s p + t p′ = 1` makes `p` squarefree. -/
+lemma hrad : (Ideal.span {tp c.p}).IsRadical := by
+  refine isRadical_iff_span_singleton.1 (Squarefree.isRadical (Polynomial.Separable.squarefree ?_))
+  rw [Polynomial.separable_def]
+  refine ⟨tp c.s, tp c.t, ?_⟩
+  have := congrArg CPolynomial.toPoly (checkMaxAt_cert h).st
+  rwa [CPolynomial.toPoly_add, CPolynomial.toPoly_mul, CPolynomial.toPoly_mul,
+    CPolynomial.derivative_toPoly, CPolynomial.toPoly_one] at this
+
+/-- `p O` as an `A`-submodule. -/
+noncomputable def pO : Submodule A (FF C) where
+  carrier := {x | ∃ o ∈ ord h, x = P * o}
+  add_mem' := by
+    rintro _ _ ⟨o, ho, rfl⟩ ⟨o', ho', rfl⟩; exact ⟨o + o', add_mem ho ho', by ring⟩
+  zero_mem' := ⟨0, zero_mem _, by ring⟩
+  smul_mem' := by
+    rintro r _ ⟨o, ho, rfl⟩
+    exact ⟨r • o, Subalgebra.smul_mem _ ho r, by rw [Algebra.smul_def, Algebra.smul_def]; ring⟩
+
+lemma vecL_foldl (l : List ℕ) (acc : List PQ) :
+    vecL B C (l.foldl (fun acc j => cmul c C.n acc (Glist c C.n j)) acc) =
+      vecL B C acc * (l.map fun j => Gel B C c j).prod := by
+  induction l generalizing acc with
+  | nil => simp
+  | cons a l ih => rw [List.foldl_cons, ih, vecL_cmul h, List.map_cons, List.prod_cons, mul_assoc]; rfl
+
+/-- (c4): every `k`-fold product of generators is in `p O`. -/
+lemma prod_G (σ : Fin c.k → Fin C.n) : ∏ j, Gel B C c (σ j) ∈ pO h := by
+  have hn : 0 < C.n := by have := (checkMaxAt_order h).valid.2; omega
+  set code := codeOf C.n fun t => (σ t : ℕ)
+  have hlt := codeOf_lt (n := C.n) (fun t => (σ t : ℕ)) fun t => (σ t).2
+  obtain ⟨o, ho, he⟩ := vecL_dvd h _ ((checkMaxAt_cert h).c4 code hlt)
+  refine ⟨o, ho, ?_⟩
+  rw [← he, vecL_foldl h, vecL_one h, one_mul, List.map_map, list_prod_range,
+    ← Fin.prod_univ_eq_prod_range]
+  refine Finset.prod_congr rfl fun t _ => ?_
+  simp only [Function.comp_apply]
+  rw [codeOf_digit hn (fun t => (σ t : ℕ)) (fun t => (σ t).2) t]
+
+lemma Gel_mem (l : ℕ) : Gel B C c l ∈ ord h := vecL_mem h _
+
+/-- Each generator lies in the trace radical (its `k`-th power is in `p O`). -/
+lemma Gel_traceRad (l : Fin C.n) : Gel B C c l ∈ Maximal.traceRad (ord h) (tp c.p) := by
+  obtain ⟨o, ho, he⟩ := prod_G h fun _ => l
+  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin] at he
+  refine ⟨Gel_mem h l, fun w => ?_⟩
+  exact TraceRad.trace_mem_of_pow_mem (bO h) (hrad h) (z := ⟨_, Gel_mem h l⟩) (o := ⟨o, ho⟩)
+    (m := c.k) (by apply Subtype.ext; simpa using he) w
+
+/-- The hypothesis `hk` of `Maximal.mem_of_local`. -/
+lemma hk (f : Fin c.k → FF C) (hf : ∀ j, f j ∈ Maximal.traceRad (ord h) (tp c.p)) :
+    ∃ o ∈ ord h, ∏ j, f j = P * o := by
+  have := Bridge.prod_mem_of_gen (fun l : Fin C.n => Gel B C c l) (pO h) c.k 1
+    (fun σ => by rw [one_mul]; exact prod_G h σ) f (fun j => traceRad_sub h (hf j))
+  rw [one_mul] at this
+  exact this
+
+end Local
+
 end Risch.GC
