@@ -355,6 +355,7 @@ import Risch.Jac.Chain
 import Risch.Jac.Trager
 import Risch.Jac.Rep
 import Risch.Jac.Descent
+import Risch.Jac.RatCantor
 
 /-!
 # Risch: a verified integration procedure
