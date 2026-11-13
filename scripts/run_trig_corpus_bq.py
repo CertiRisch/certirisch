@@ -218,8 +218,9 @@ def par_run(jobs):
     SCRATCH.mkdir(parents=True, exist_ok=True)
     todo = []
     for ent in ents:
-        if ent["id"] in rows and rows[ent["id"]].get("answer") == "integral":
-            continue
+        old = rows.get(ent["id"])
+        if old is not None and (old.get("answer") == "integral" or old.get("status") == "timeout"):
+            continue                   # done, or no answer within 900 s already recorded
         P = produce(ent["rubi_integrand"], ent["rubi_antiderivative"], ent["d"])
         row = dict(ent, producer=P)
         row.update({k: P.get(k) for k in ("e_lean", "G_lean", "size_e", "size_G")})
@@ -431,6 +432,15 @@ def selftest():
            produce("Sec[2*x]*Sin[x]", "ArcTanh[Sqrt[2]*Cos[x]]/Sqrt[2]", 3)["ok"], False)
     expect("producer prints BQ.mk4 constants", "BQ.mk4" in hon["G_lean"], True)
     expect("producer leaves the field unset afterwards", TF.D, None)
+    # the log-relation flag over Q(i, sqrt d): a true relation flagged; B-4.7.7-1380 (d = 195) not
+    # flagged (sp.nsimplify had returned 0 for a nonzero value; exact evaluation since)
+    expect("true relation log(sqrt2 sin x) - log(sin x) flagged",
+           bool(produce("Sec[2*x]*Sin[x]", "ArcTanh[Sqrt[2]*Cos[x]]/Sqrt[2] + Log[Sqrt[2]*Sin[x]]"
+                        " - Log[Sin[x]]", 2).get("log_relations")), True)
+    expect("B-4.7.7-1380 produced (no spurious relation)",
+           produce("Sec[x]^2/(11 - 5*Tan[x] + 5*Tan[x]^2)",
+                   "(2*x)/Sqrt[195] - (2*ArcTan[(-5 + 10*Cos[x]^2 + 12*Cos[x]*Sin[x])/(10 + "
+                   "Sqrt[195] + 12*Cos[x]^2 - 10*Cos[x]*Sin[x])])/Sqrt[195]", 195)["ok"], True)
     print(f"run_trig_corpus_bq selftest: {n} cases, {bad} failure(s)")
     return bad
 

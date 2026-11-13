@@ -391,12 +391,27 @@ def log_relations(T, rng=None):
         if D is None:
             rows.append([sp.re(v) for v in vals])
             rows.append([sp.im(v) for v in vals])
-        else:                          # v = A + B·√D, A, B ∈ ℚ(i): four rational rows
-            S = sp.Symbol("_sqrtD")
-            vs = [sp.expand(sp.radsimp(v).subs(sp.sqrt(D), S)) for v in vals]
-            for part in (lambda v: v.coeff(S, 0), lambda v: v.coeff(S, 1)):
-                rows.append([sp.re(part(v)) for v in vs])
-                rows.append([sp.im(part(v)) for v in vs])
+        else:
+            # v = A + B·√D with A, B ∈ ℚ(i), by conjugation √D ↦ −√D (v̄ evaluated at the same
+            # point): A = (v + v̄)/2, B = (v − v̄)/(2√D); four rational rows per point
+            # exact evaluation (sp.nsimplify, a numeric heuristic, returned 0 for a nonzero value
+            # in ℚ(i, √195); ADR 0021 S2, B-4.7.7-1380)
+            r = sp.sqrt(D)
+            exact = lambda u: sp.expand(sp.radsimp(sp.together(u)))
+            try:
+                vs = [exact(w.xreplace(pt)) for w in ws]
+                bars = [exact(w.subs(r, -r).xreplace(pt)) for w in ws]
+            except ZeroDivisionError:
+                continue
+            if any(v.has(sp.zoo, sp.nan) for v in vs + bars):
+                continue
+            As = [exact((v + vb) / 2) for v, vb in zip(vs, bars)]
+            Bs = [exact((v - vb) / (2 * r)) for v, vb in zip(vs, bars)]
+            parts = [[sp.re(u) for u in As], [sp.im(u) for u in As],
+                     [sp.re(u) for u in Bs], [sp.im(u) for u in Bs]]
+            if not all(q.is_Rational for row in parts for q in row):
+                raise Reject("log relation test: a value is not in Q(i, sqrt(D))")
+            rows.extend(parts)
     M = sp.Matrix(rows)
     rels = []
     for vec in M.nullspace():
