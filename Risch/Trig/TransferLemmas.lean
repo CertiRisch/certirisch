@@ -388,4 +388,364 @@ theorem uOf_tOf (hq : q ≠ 0) (hA : σ (ι * (q : QI)) * X ∈ S.A) :
 
 end Mobius
 
+/-! ## Sums of terms `Σ φ(c)·w(γ)` -/
+
+section Sums
+
+variable (φ : LvlK QI 0 →+* L) (w : ℚ → L) (G : ℚ → Prop)
+
+/-- The value of a sum of terms: `Σ φ(c)·w(γ)`. -/
+def tval (s : List Term) : L := (s.map fun p => φ p.2 * w p.1).sum
+
+/-- Every key is good, and the keys are distinct. -/
+def TOk (s : List Term) : Prop := (∀ p ∈ s, G p.1) ∧ (s.map Prod.fst).Nodup
+
+variable {φ w G}
+
+@[simp] lemma tval_nil : tval φ w [] = 0 := rfl
+
+@[simp] lemma tval_cons (a : Term) (s : List Term) :
+    tval φ w (a :: s) = φ a.2 * w a.1 + tval φ w s := by
+  simp [tval]
+
+@[simp] lemma tval_append (s t : List Term) : tval φ w (s ++ t) = tval φ w s + tval φ w t := by
+  simp [tval]
+
+lemma tval_neg (s : List Term) :
+    tval φ w (s.map fun t => (t.1, -t.2)) = -tval φ w s := by
+  induction s with
+  | nil => simp
+  | cons a s ih => rw [List.map_cons, tval_cons, tval_cons, ih, map_neg]; ring
+
+lemma tval_filter_ne_zero (s : List Term) : tval φ w (s.filter (·.2 ≠ 0)) = tval φ w s := by
+  induction s with
+  | nil => rfl
+  | cons a s ih =>
+    by_cases ha : a.2 = 0
+    · rw [List.filter_cons_of_neg (by simp [ha]), ih, tval_cons, ha, map_zero, zero_mul, zero_add]
+    · rw [List.filter_cons_of_pos (by simp [ha]), tval_cons, tval_cons, ih]
+
+lemma tval_split (s : List Term) (hs : (s.map Prod.fst).Nodup) (p : Term) (hp : p ∈ s) :
+    tval φ w s = tval φ w (s.filter (·.1 ≠ p.1)) + φ p.2 * w p.1 := by
+  induction s with
+  | nil => simp at hp
+  | cons a s ih =>
+    rw [List.map_cons, List.nodup_cons] at hs
+    by_cases ha : a.1 = p.1
+    · have hpa : p = a := by
+        rcases List.mem_cons.mp hp with h | h
+        · exact h
+        · exact absurd (ha ▸ List.mem_map_of_mem h : a.1 ∈ s.map Prod.fst) hs.1
+      subst hpa
+      have hf : s.filter (·.1 ≠ p.1) = s := by
+        rw [List.filter_eq_self]
+        intro b hb
+        have : b.1 ≠ p.1 := fun h => hs.1 (h ▸ List.mem_map_of_mem hb)
+        simpa using this
+      rw [List.filter_cons_of_neg (by simp), hf, tval_cons, add_comm]
+    · have hps : p ∈ s := by
+        rcases List.mem_cons.mp hp with h | h
+        · exact absurd (h ▸ rfl) ha
+        · exact h
+      rw [List.filter_cons_of_pos (by simpa using ha), tval_cons, tval_cons, ih hs.2 hps]
+      ring
+
+lemma map_fst_filter_nodup (s : List Term) (f : Term → Bool) (hs : (s.map Prod.fst).Nodup) :
+    ((s.filter f).map Prod.fst).Nodup :=
+  hs.sublist (List.filter_sublist.map Prod.fst)
+
+lemma addTerm_spec (s : List Term) (t : Term) (hs : TOk G s) (ht : G t.1) :
+    TOk G (addTerm s t) ∧ tval φ w (addTerm s t) = tval φ w s + φ t.2 * w t.1 := by
+  unfold addTerm
+  split
+  · rename_i p hp
+    have hps : p ∈ s := List.mem_of_find?_eq_some hp
+    have hpt : p.1 = t.1 := by simpa using List.find?_some hp
+    refine ⟨⟨fun x hx => ?_, ?_⟩, ?_⟩
+    · rw [List.mem_filter, List.mem_append, List.mem_filter, List.mem_singleton] at hx
+      rcases hx.1 with h | rfl
+      · exact hs.1 x h.1
+      · exact ht
+    · refine map_fst_filter_nodup _ _ ?_
+      rw [List.map_append, List.nodup_append]
+      refine ⟨map_fst_filter_nodup _ _ hs.2, List.nodup_singleton _, ?_⟩
+      intro a ha b hb
+      rw [List.mem_map] at ha
+      obtain ⟨x, hx, rfl⟩ := ha
+      simp only [List.map_cons, List.map_nil, List.mem_singleton] at hb
+      subst hb
+      simpa using (List.mem_filter.mp hx).2
+    · rw [tval_filter_ne_zero, tval_append, tval_split s hs.2 p hps, hpt]
+      simp only [tval_cons, tval_nil, map_add]
+      ring
+  · rename_i hp
+    split_ifs with h0
+    · refine ⟨hs, ?_⟩
+      rw [h0, map_zero, zero_mul, add_zero]
+    · refine ⟨⟨fun x hx => ?_, ?_⟩, ?_⟩
+      · rcases List.mem_append.mp hx with h | h
+        · exact hs.1 x h
+        · rw [List.mem_singleton.mp h]; exact ht
+      · rw [List.map_append, List.nodup_append]
+        refine ⟨hs.2, List.nodup_singleton _, ?_⟩
+        intro a ha b hb
+        rw [List.mem_map] at ha
+        obtain ⟨x, hx, rfl⟩ := ha
+        simp only [List.map_cons, List.map_nil, List.mem_singleton] at hb
+        subst hb
+        have := List.find?_eq_none.mp hp x hx
+        simpa using this
+      · simp
+
+lemma addSum_spec : ∀ (t s : List Term), TOk G s → (∀ p ∈ t, G p.1) →
+    TOk G (addSum s t) ∧ tval φ w (addSum s t) = tval φ w s + tval φ w t := by
+  intro t
+  induction t with
+  | nil => intro s hs _; exact ⟨hs, by simp [addSum]⟩
+  | cons a t ih =>
+    intro s hs ht
+    obtain ⟨h1, h2⟩ := addTerm_spec (φ := φ) (w := w) s a hs (ht a (List.mem_cons_self ..))
+    obtain ⟨h3, h4⟩ := ih (addTerm s a) h1 (fun p hp => ht p (List.mem_cons_of_mem _ hp))
+    refine ⟨h3, ?_⟩
+    change tval φ w (addSum (addTerm s a) t) = _
+    rw [h4, h2, tval_cons]
+    ring
+
+variable (hw : ∀ a b, G a → G b → w (a + b) = w a * w b) (hG : ∀ a b, G a → G b → G (a + b))
+include hw hG
+
+lemma mulSum_inner (a : Term) (ha : G a.1) : ∀ (t acc : List Term), TOk G acc →
+    (∀ b ∈ t, G b.1) →
+    TOk G (t.foldl (fun acc b => addTerm acc (a.1 + b.1, a.2 * b.2)) acc) ∧
+    tval φ w (t.foldl (fun acc b => addTerm acc (a.1 + b.1, a.2 * b.2)) acc) =
+      tval φ w acc + φ a.2 * w a.1 * tval φ w t := by
+  intro t
+  induction t with
+  | nil => intro acc hacc _; exact ⟨hacc, by simp⟩
+  | cons b t ih =>
+    intro acc hacc ht
+    have hb := ht b (List.mem_cons_self ..)
+    obtain ⟨h1, h2⟩ := addTerm_spec (φ := φ) (w := w) acc (a.1 + b.1, a.2 * b.2) hacc
+      (hG _ _ ha hb)
+    obtain ⟨h3, h4⟩ := ih _ h1 (fun p hp => ht p (List.mem_cons_of_mem _ hp))
+    refine ⟨h3, ?_⟩
+    rw [List.foldl_cons, h4, h2, tval_cons, hw _ _ ha hb, map_mul]
+    ring
+
+lemma mulSum_outer (t : List Term) (ht : ∀ b ∈ t, G b.1) : ∀ (s acc : List Term), TOk G acc →
+    (∀ a ∈ s, G a.1) →
+    TOk G (s.foldl (fun acc a => t.foldl (fun acc b => addTerm acc (a.1 + b.1, a.2 * b.2)) acc)
+      acc) ∧
+    tval φ w (s.foldl (fun acc a => t.foldl (fun acc b => addTerm acc (a.1 + b.1, a.2 * b.2)) acc)
+      acc) = tval φ w acc + tval φ w s * tval φ w t := by
+  intro s
+  induction s with
+  | nil => intro acc hacc _; exact ⟨hacc, by simp⟩
+  | cons a s ih =>
+    intro acc hacc hs
+    have ha := hs a (List.mem_cons_self ..)
+    obtain ⟨h1, h2⟩ := mulSum_inner hw hG a ha t acc hacc ht
+    obtain ⟨h3, h4⟩ := ih _ h1 (fun p hp => hs p (List.mem_cons_of_mem _ hp))
+    refine ⟨h3, ?_⟩
+    rw [List.foldl_cons, h4, h2, tval_cons]
+    ring
+
+lemma mulSum_spec (s t : List Term) (hs : ∀ a ∈ s, G a.1) (ht : ∀ b ∈ t, G b.1) :
+    TOk G (mulSum s t) ∧ tval φ w (mulSum s t) = tval φ w s * tval φ w t := by
+  obtain ⟨h1, h2⟩ := mulSum_outer hw hG t ht s [] ⟨by simp, by simp⟩ hs
+  exact ⟨h1, by rw [mulSum, h2, tval_nil, zero_add]⟩
+
+end Sums
+
+/-! ## The normal form evaluates to `e` -/
+
+section NF
+
+variable [CharZero L] (σ : QI →+* L) (S : ExpLog L) (X : L) (Aexp : ExprK QI)
+
+/-- A good exponent: `γ·Lg A ∈ S.A`. -/
+def GA (γ : ℚ) : Prop := (γ : L) * S.Lg (Aexp.eval σ S X) ∈ S.A
+
+/-- `A^γ = E(γ·Lg A)`. -/
+def wA (γ : ℚ) : L := S.E ((γ : L) * S.Lg (Aexp.eval σ S X))
+
+variable {σ S X Aexp}
+
+lemma GA_add {a b : ℚ} (ha : GA σ S X Aexp a) (hb : GA σ S X Aexp b) : GA σ S X Aexp (a + b) := by
+  unfold GA at *; rw [Rat.cast_add, add_mul]; exact S.A.add_mem ha hb
+
+lemma wA_add {a b : ℚ} (ha : GA σ S X Aexp a) (hb : GA σ S X Aexp b) :
+    wA σ S X Aexp (a + b) = wA σ S X Aexp a * wA σ S X Aexp b := by
+  unfold wA; rw [Rat.cast_add, add_mul]; exact S.E_add _ ha _ hb
+
+lemma GA_zero : GA σ S X Aexp 0 := by unfold GA; rw [Rat.cast_zero, zero_mul]; exact S.A.zero_mem
+
+lemma wA_zero : wA σ S X Aexp 0 = 1 := by unfold wA; rw [Rat.cast_zero, zero_mul, S.E_zero]
+
+lemma GA_zmul {a : ℚ} (ha : GA σ S X Aexp a) (k : ℤ) : GA σ S X Aexp (a * k) := by
+  unfold GA at *
+  have : ((a * k : ℚ) : L) * S.Lg (Aexp.eval σ S X) = k • ((a : L) * S.Lg (Aexp.eval σ S X)) := by
+    rw [zsmul_eq_mul]; push_cast; ring
+  rw [this]; exact S.A.zsmul_mem ha k
+
+lemma wA_zmul {a : ℚ} (ha : GA σ S X Aexp a) (k : ℤ) :
+    wA σ S X Aexp (a * k) = wA σ S X Aexp a ^ k := by
+  unfold wA
+  have : ((a * k : ℚ) : L) * S.Lg (Aexp.eval σ S X) = k • ((a : L) * S.Lg (Aexp.eval σ S X)) := by
+    rw [zsmul_eq_mul]; push_cast; ring
+  rw [this, E_zsmul S ha]
+
+lemma GA_neg {a : ℚ} (ha : GA σ S X Aexp a) : GA σ S X Aexp (-a) := by
+  have := GA_zmul ha (-1); simpa using this
+
+lemma wA_neg {a : ℚ} (ha : GA σ S X Aexp a) : wA σ S X Aexp (-a) = (wA σ S X Aexp a)⁻¹ := by
+  have := wA_zmul ha (-1); simpa using this
+
+lemma tOk_single {γ : ℚ} (c : LvlK QI 0) (h : GA σ S X Aexp γ) : TOk (GA σ S X Aexp) [(γ, c)] :=
+  ⟨by simpa using h, by simp⟩
+
+lemma foldl_range_mulSum (φ : LvlK QI 0 →+* L) (s : List Term) (hs : ∀ a ∈ s, GA σ S X Aexp a.1) :
+    ∀ n : ℕ, TOk (GA σ S X Aexp) ((List.range n).foldl (fun acc _ => mulSum acc s) [(0, 1)]) ∧
+      tval φ (wA σ S X Aexp) ((List.range n).foldl (fun acc _ => mulSum acc s) [(0, 1)]) =
+        tval φ (wA σ S X Aexp) s ^ n := by
+  intro n
+  induction n with
+  | zero => exact ⟨tOk_single _ GA_zero, by simp [wA_zero]⟩
+  | succ n ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    obtain ⟨h1, h2⟩ := mulSum_spec (φ := φ) (fun a b ha hb => wA_add ha hb)
+      (fun a b ha hb => GA_add ha hb) _ s ih.1.1 hs
+    exact ⟨h1, by rw [h2, ih.2, pow_succ]⟩
+
+variable (hσ : ∀ c : QI, (σ c)′ = 0) {q : ℚ} (hq : q ≠ 0) (hA : σ (ι * (q : QI)) * X ∈ S.A)
+  (φ : LvlK QI 0 →+* L) (hφx : φ (LvlK.x 0) = uOf σ S X q)
+  (hφc : ∀ c, φ (LvlK.const c) = σ c)
+include hq hA hφx hφc
+
+/-- **The normal form is sound:** for a defined `e` with `nf q A e = some s`, every exponent `γ`
+of `s` has `γ·Lg A ∈ S.A`, the exponents are distinct, and `e = Σ φ(c)·E(γ·Lg A)` with `φ` the
+evaluation `x ↦ u`. -/
+theorem nf_sound : ∀ (e : ExprK QI) (s : List Term), nf q Aexp e = some s → e.Defined σ S X →
+    TOk (GA σ S X Aexp) s ∧ e.eval σ S X = tval φ (wA σ S X Aexp) s := by
+  intro e
+  induction e with
+  | x => intro s h _; simp [nf] at h
+  | log a _ => intro s h _; simp [nf] at h
+  | cst c =>
+    intro s h _
+    simp only [nf, Option.some.injEq] at h
+    subst h
+    split_ifs with hc
+    · exact ⟨⟨by simp, by simp⟩, by simp [ExprK.eval, hc]⟩
+    · exact ⟨tOk_single _ GA_zero, by simp [ExprK.eval, hφc, wA_zero]⟩
+  | add a b iha ihb =>
+    intro s h hd
+    rcases ha : nf q Aexp a with _ | sa <;> rcases hb : nf q Aexp b with _ | sb <;>
+      simp [nf, ha, hb] at h
+    subst h
+    obtain ⟨ha1, ha2⟩ := iha sa ha hd.1
+    obtain ⟨hb1, hb2⟩ := ihb sb hb hd.2
+    obtain ⟨h1, h2⟩ := addSum_spec (φ := φ) (w := wA σ S X Aexp) sb sa ha1 hb1.1
+    exact ⟨h1, by rw [ExprK.eval, ha2, hb2, h2]⟩
+  | mul a b iha ihb =>
+    intro s h hd
+    rcases ha : nf q Aexp a with _ | sa <;> rcases hb : nf q Aexp b with _ | sb <;>
+      simp [nf, ha, hb] at h
+    subst h
+    obtain ⟨ha1, ha2⟩ := iha sa ha hd.1
+    obtain ⟨hb1, hb2⟩ := ihb sb hb hd.2
+    obtain ⟨h1, h2⟩ := mulSum_spec (φ := φ) (fun a b ha hb => wA_add ha hb)
+      (fun a b ha hb => GA_add ha hb) sa sb ha1.1 hb1.1
+    exact ⟨h1, by rw [ExprK.eval, ha2, hb2, h2]⟩
+  | neg a iha =>
+    intro s h hd
+    rcases ha : nf q Aexp a with _ | sa <;> simp [nf, ha] at h
+    subst h
+    obtain ⟨ha1, ha2⟩ := iha sa ha hd
+    refine ⟨⟨fun p hp => ?_, ?_⟩, ?_⟩
+    · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hp
+      exact ha1.1 x hx
+    · rw [List.map_map]; exact ha1.2
+    · rw [ExprK.eval, ha2, tval_neg]
+  | inv a iha =>
+    intro s h hd
+    rcases ha : nf q Aexp a with _ | sa <;> simp [nf, ha] at h
+    obtain ⟨ha1, ha2⟩ := iha sa ha hd.1
+    rcases sa with _ | ⟨⟨γ, c⟩, _ | ⟨b, t⟩⟩
+    · simp at h
+    swap
+    · simp at h
+    · dsimp only at h
+      split_ifs at h with hc
+      simp only [Option.some.injEq] at h
+      subst h
+      have hγ : GA σ S X Aexp γ := ha1.1 _ (List.mem_singleton_self _)
+      refine ⟨tOk_single _ (GA_neg hγ), ?_⟩
+      rw [ExprK.eval, ha2]
+      simp [wA_neg hγ, map_inv₀]; ring
+  | zpow a k iha =>
+    intro s h hd
+    rcases ha : nf q Aexp a with _ | sa <;> simp [nf, ha] at h
+    obtain ⟨ha1, ha2⟩ := iha sa ha hd.1
+    by_cases hk : 0 ≤ k
+    · simp only [hk, ↓reduceIte] at h
+      simp only [Option.some.injEq] at h
+      subst h
+      obtain ⟨h1, h2⟩ := foldl_range_mulSum φ sa ha1.1 k.toNat
+      refine ⟨h1, ?_⟩
+      rw [ExprK.eval, h2, ha2, ← zpow_natCast, Int.toNat_of_nonneg hk]
+    · simp only [hk, ↓reduceIte] at h
+      rcases sa with _ | ⟨⟨γ, c⟩, _ | ⟨b, t⟩⟩
+      · simp at h
+      swap
+      · simp at h
+      · dsimp only at h
+        split_ifs at h with hc
+        simp only [Option.some.injEq] at h
+        subst h
+        have hγ : GA σ S X Aexp γ := ha1.1 _ (List.mem_singleton_self _)
+        refine ⟨tOk_single _ (GA_zmul hγ k), ?_⟩
+        rw [ExprK.eval, ha2]
+        simp [wA_zmul hγ, map_zpow₀, mul_zpow]
+  | exp a _ =>
+    intro s h hd
+    rw [nf] at h
+    rcases ht : trigNode? (ExprK.exp a) with _ | r
+    · rcases hr : radNodeK? (ExprK.exp a) with _ | ⟨c, a'⟩
+      · simp [ht, hr] at h
+      · simp only [ht, hr] at h
+        split_ifs at h with haa
+        simp only [Option.some.injEq] at h
+        subst h haa
+        have hval : (ExprK.exp a).eval σ S X = wA σ S X a' c ∧ GA σ S X a' c := by
+          rcases radNodeK?_spec hr with he | he <;> cases he
+          · refine ⟨?_, ?_⟩
+            · simp [ExprK.eval, wA]
+            · have := hd.2; simpa [ExprK.eval, GA] using this
+          · refine ⟨?_, ?_⟩
+            · simp [ExprK.eval, wA, mul_comm]
+            · have := hd.2; simp only [ExprK.eval, map_ratCast] at this
+              unfold GA; rw [mul_comm]; exact this
+        refine ⟨tOk_single _ hval.2, ?_⟩
+        rw [hval.1, tval_cons, tval_nil, map_one, one_mul, add_zero]
+    · simp only [ht] at h
+      split_ifs at h with hden
+      simp only [Option.some.injEq] at h
+      subst h
+      obtain ⟨a', he, hlin, hr0⟩ := trigNode?_spec ht
+      simp only [ExprK.exp.injEq] at he
+      subst he
+      refine ⟨tOk_single _ GA_zero, ?_⟩
+      have hk : r = ((r / q).num : ℚ) * q := by
+        rw [(Rat.den_eq_one_iff _).mp hden, div_mul_cancel₀ _ hq]
+      have harg : a.eval σ S X = ((r / q).num : ℤ) • (σ (ι * (q : QI)) * X) := by
+        rw [linK_eval σ S X a _ _ hlin, map_zero, add_zero, zsmul_eq_mul, sigma_iota_mul,
+          sigma_iota_mul]
+        conv_lhs => rw [hk]
+        push_cast; ring
+      rw [ExprK.eval, harg, E_zsmul S hA, tval_cons, tval_nil, wA_zero, map_zpow₀, hφx, uOf]
+      ring
+
+end NF
+
 end Risch.Trig
