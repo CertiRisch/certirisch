@@ -1039,6 +1039,62 @@ Both `required` listings are confirmed. Neither is a stop (S4).
 - The lemma map: RISCH-160 (renumbered from 157 at the merge with `main`, where ADR 0022 took 157–159).
 - J5i (V9–V20, the checker, the run, the producer, tests) is next.
 
+## Build record: J5i, the run (2026-11-13)
+
+Branch `jac-j5i`, from `jac-j5c`. **All 21 statements are now proved.** Each is the text of
+Appendix A, with V6 as amended. The comparison is mechanical (whitespace-normalized) for every
+`theorem` of the draft's `Statements` section, and `Test/Adr23Statements.lean` checks all 21.
+
+**What was built:**
+- **`Sound.lean`:**
+  - V9 `checkJac_infinite_order`: V4 and V8;
+  - V10 `checkJac_not_elementary`: V5 with ADR 0020's `sigmaQF`, then V9;
+  - V11 `rischJac_sound`, V12 `rischJac_base`, V15 `checkJac_consistent` and V16
+    `exists_realization_jac`, as ADR 0020's U7, U8, U10 and U11.
+- **`RunSpec.lean`:**
+  - V18 `torsionOrder_spec`, by `firstZero_spec` (the early-exit enumeration finds the least
+    `n`), and `n·D` principal by the `cadd` chain;
+  - V20 and V19, where `torsion` and `noCertificate` come from;
+  - V17 and V13, the `iff` forms;
+  - V14 `searchJac_none_iff`, by unfolding `findSome?` and `find?`.
+- **The default bounds:** `defaultJacBounds = ⟨31, 12, 60⟩` (`Risch/Jac/Bounds.lean`). These are
+  the ADR's proposal, recorded as the lead's answer 1 asked. Every answer is sound for every bound
+  (V11).
+- **`Test/JacSignedOff.lean`:** Appendix B's tests (both parts) verbatim against the library.
+  26 s, 3.65 GB peak (measured without the lock, while a gate ran).
+- **`scripts/jac_producer.py`** (untrusted): ADR 0020's producer generalized to `deg P` odd
+  `≥ 5`.
+  - Its witnesses are canonical (`canonRes`). Rational residue data get `d = −1`, which `ratRes`
+    makes irrelevant.
+  - `--selftest`: 0 failures, 11 checks, including 6 negative controls (two field ranks, genus 1,
+    even degree, no pole, and the `canonRes` mirror on `d = −18` and on `gcd 2`).
+  - Like `tor_producer.py`'s selftest, it is not in `fullsuite.sh`. Wiring it in would be a CI
+    change, for the lead.
+- **`Test/JacCorpus.lean`** (generated): 4 synthetic inputs with `defaultJacBounds`, as "Corpus
+  impact" planned.
+  - The inputs: the path test, the irrational residue `d = −29`, the torsion control (`torsion 5`)
+    and the genus-3 t8 curve.
+  - 8.6 s, 3.62 GB peak: S5 and S11 do not fire.
+  - Negative controls: a wrong expected answer fails its guard, and `maxN = 4` breaks the torsion
+    guard.
+- **Organization:** the ADR's `Check.lean` and `Run.lean` are not separate files. J4–J12 sit
+  verbatim in `Defs.lean` (J5a), so only the proofs are new here.
+- **The lemma map:** RISCH-161 (V9–V20).
+
+**Checks run** (from `~/scratch/wt-j5a`, branch `jac-j5i`, after merging `main` through
+`jac-j5c`):
+
+| check | result |
+|---|---|
+| `lake build Risch` | green (3,516 jobs) |
+| `scripts/check_axioms.sh` | passed (12,827 declarations) |
+| `python3 scripts/check_imports.py` | passed (407 files) |
+| `python3 scripts/check_lemma_map.py` | passed (218 proved rows, 257 signed-off statements, 0 warnings) |
+| `python3 scripts/test_adr23_statements.py` | passed (2 positive, 25 negative controls) |
+| `jac_producer.py --selftest` | 0 failures |
+
+**No stop trigger fired at any stage.** The one statement change, V6's, was signed off.
+
 ## Pre-sign-off checklist (CLAUDE.md), re-run on draft v3
 
 ### 1. Rule 9c table
