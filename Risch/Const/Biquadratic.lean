@@ -146,24 +146,69 @@ theorem checkSplit_eq_M7 (p : ℕ) (a b : ℚ) (sa sb : ℕ) :
 
 /-! ## Statements for sign-off -/
 
+/-- The forward half of Q2's criterion: `(u + v√a)² = b` forces `uv = 0`. -/
+theorem isSquare_cast_cases (h : IsSquare (⟨b, 0⟩ : QF a)) : IsSquare b ∨ IsSquare (a * b) := by
+  obtain ⟨r, hr⟩ := h
+  have hre := congrArg QuadraticAlgebra.re hr
+  have him := congrArg QuadraticAlgebra.im hr
+  simp only [QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul] at hre him
+  -- `b = u² + a v²`, `0 = 2uv`
+  have huv : r.re * r.im = 0 := by linarith
+  rcases mul_eq_zero.mp huv with hu | hv
+  · right
+    refine ⟨a * r.im, ?_⟩
+    rw [hre, hu]; ring
+  · left
+    refine ⟨r.re, ?_⟩
+    rw [hre, hv]; ring
+
+/-- `ratNonSquareB` decides non-squares (`Rat.isSquare_iff`). -/
+theorem ratNonSquareB_iff (q : ℚ) : ratNonSquareB q = true ↔ ¬ IsSquare q := by
+  rw [Rat.isSquare_iff]
+  simp only [ratNonSquareB, Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_false_iff_not]
+  constructor
+  · rintro (h | h) ⟨h1, h2⟩
+    · exact h h1
+    · exact h (by exact_mod_cast h2)
+  · intro h
+    by_cases h1 : IsSquare q.num
+    · right; intro h2; exact h ⟨h1, by exact_mod_cast h2⟩
+    · left; exact h1
+
+
 /-- **Q1 (the checks give the fields).** -/
 theorem checkBQ_fact_a (h : checkBQ a b = true) : Fact (¬ IsSquare a) := by
-  sorry
+  simp only [checkBQ, Bool.and_eq_true] at h
+  exact ⟨(ratNonSquareB_iff a).mp h.1.1⟩
 
 /-- **Q1.** -/
 theorem checkBQ_fact_b [Fact (¬ IsSquare a)] (h : checkBQ a b = true) :
     Fact (¬ IsSquare (⟨b, 0⟩ : QF a)) := by
-  sorry
+  simp only [checkBQ, Bool.and_eq_true, ratNonSquareB_iff] at h
+  exact ⟨fun hsq => (isSquare_cast_cases hsq).elim h.1.2 h.2⟩
 
 /-- **Q2 (the checks are exact).** `checkBQ` holds iff `a`, `b`, `a·b` are non-squares, and then
 `b` is a non-square in `ℚ(√a)`: a rational `b` is a square in `ℚ(√a)` iff `b` or `a·b` is a
 square in `ℚ`. -/
 theorem checkBQ_iff : checkBQ a b = true ↔ ¬ IsSquare a ∧ ¬ IsSquare b ∧ ¬ IsSquare (a * b) := by
-  sorry
+  simp only [checkBQ, Bool.and_eq_true, ratNonSquareB_iff, and_assoc]
 
 theorem isSquare_cast_iff [Fact (¬ IsSquare a)] :
     IsSquare (⟨b, 0⟩ : QF a) ↔ IsSquare b ∨ IsSquare (a * b) := by
-  sorry
+  constructor
+  · exact isSquare_cast_cases
+  · rintro (⟨c, hc⟩ | ⟨w, hw⟩)
+    · refine ⟨⟨c, 0⟩, ?_⟩
+      ext <;> simp [QuadraticAlgebra.re_mul, QuadraticAlgebra.im_mul, hc]
+    · have ha : a ≠ 0 := by
+        rintro rfl
+        exact (Fact.out : ¬ IsSquare (0 : ℚ)) ⟨0, by ring⟩
+      refine ⟨⟨0, w / a⟩, ?_⟩
+      ext
+      · simp only [QuadraticAlgebra.re_mul]
+        field_simp
+        linear_combination hw
+      · simp [QuadraticAlgebra.im_mul]
 
 /-- **Q3 (degree 4).** -/
 theorem BQ.finrank [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))] :
@@ -199,7 +244,8 @@ theorem checkSplit_spec [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : 
 that Q6 and Q7 take as an instance, as Q1 supplies the field's. -/
 theorem checkSplit_prime {p : ℕ} {sa sb : ℕ} (h : checkSplit p a b sa sb = true) :
     Fact p.Prime := by
-  sorry
+  simp only [checkSplit, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact ⟨h.1.1.1.1.1.1.2⟩
 
 /-- **Q7 (reduction is a ring hom on `p`-integral elements).** -/
 theorem redBQ_mul {p : ℕ} [Fact p.Prime] {sa sb : ℕ} (h : checkSplit p a b sa sb = true)
@@ -211,6 +257,6 @@ theorem redBQ_mul {p : ℕ} [Fact p.Prime] {sa sb : ℕ} (h : checkSplit p a b s
 (its instance `constCoords_isAlgebraic`), so K17 applies with `K = BQ a b`. -/
 theorem BQ.isAlgebraic [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : QF a))] :
     Algebra.IsAlgebraic ℚ (BQ a b) := by
-  sorry
+  infer_instance
 
 end Risch
