@@ -5,6 +5,11 @@ reviewer.
 - **Draft v2** (`8d874d0`) was re-reviewed in `notes/reviews/2026-11-12-adr23v2.md`. The verdict
   was not ready, close, with no soundness defect: one medium finding (M-1′), three lows and five
   notes. The lead's brief for v3 resolves them; see "Review and draft v3".
+- **Approved by the lead (2026-11-12), after v3:**
+  - M4 is listed as required by `divisor_facts` (V8's Hensel embedding needs `p ∤ 2d`), with the
+    same build-stage verification as M6.
+  - `dd50074` (the harness summary-count fix), to merge with `bb72050` through `gate_merge.sh`
+    before this ADR's sign-off. That gate was started on 2026-11-12.
 - **Draft v1** (`ffdf89a`, with the lead's answers recorded at `844fe3c`) was reviewed in
   `notes/reviews/2026-11-12-adr23.md`. The verdict was not ready, close, with no soundness defect:
   five medium findings, four lows and five notes.
@@ -750,7 +755,7 @@ report §1–§4. Nothing in it is a decision.
     - M5's new KEEP forgery on irrational data (`iIrr` at 19, `s = 8`).
 - **The mutation spec** (see "Mutation controls"):
   - M3–M5 are retargeted. M3 is now equivalent through `canonRes`, and M4 is `required`
-    (`divisor_facts`; flagged for the lead).
+    (`divisor_facts`; approved by the lead, 2026-11-12).
   - M6's `required` names `divisor_facts` only, with V7's hypothesis in the text (L-2′).
   - M43's reason names what it rests on (N-3′).
   - M46–M52 are new (`canonRes`, `ratRes`, `sqrtsFor`).
@@ -759,7 +764,8 @@ report §1–§4. Nothing in it is a decision.
     (branch `mutate-required`: rule 7, signed off). **Main's exit 0 depends on merging `bb72050`
     first.** On `main`'s harness, which has no rule 7, M4 and M6 would be unexplained survivors
     (exit 1).
-  - **`dd50074`** (the same branch, after `bb72050`) is a separate fix, **not yet approved**:
+  - **`dd50074`** (the same branch, after `bb72050`) is a separate fix, **approved by the lead on
+    2026-11-12** (after v3), to merge with `bb72050` through `gate_merge.sh` before sign-off:
     - **The defect:** the summary line's "N caught" was `total − unexplained survivors − (mutants
       listed in equivalent)`. So a mutant listed as equivalent that a guard nevertheless catches
       was subtracted, and "N caught" came out one too low for each such mutant.
@@ -945,8 +951,8 @@ The output of `check_failure_sites.py` is under "Commands run".
 helpers, `sorry`'d in every copy (`checkCurve_of_checkRes`, `checkCurve_of_checkJac`).
 - **The harness:** `mutate_common.py` at **`bb72050`** (branch `mutate-required`: rule 7,
   "required by a statement", signed off). **This table's exit 0 depends on merging `bb72050`
-  first.** `dd50074`'s count fix, not yet approved, would print the same table, because no listed
-  mutant is caught here (checked by script).
+  first.** `dd50074`'s count fix (approved by the lead, 2026-11-12, to merge with `bb72050`) would
+  print the same table, because no listed mutant is caught here (checked by script).
 - **`mutants-cantor.json`** has 4 Cantor mutants (M26, M27, M28, M32), with only Appendix B part 1
   as tests.
   - **Why separate:** a wrong reduction step makes part 2's multiples explode. In v1, M28's compile
@@ -1006,7 +1012,9 @@ is true or unknown; the evidence is invalid.
     certificate's `x`-coordinate. An integral model `x = t²x′` would move the discs (re-review
     L-2′).
   - **The search:** no forgery in 388 curves, the author's 340 and the reviewer's 48.
-- **M4** (`p ∤ d`): **v3, a new listing, flagged for the lead.**
+- **M4** (`p ∤ d`): **v3, approved by the lead (2026-11-12)**, with the same build-stage
+  verification as M6. The spec's hypothesis text still reads "flagged for the lead"; it was not
+  re-run for the approval.
   - **The statement:** for irrational residue data, V8 embeds `ℚ(√d)` into `ℚ_p` by the Hensel
     lift of `s`, which needs `p ∤ 2d`. For rational data, M-1′ (a) removed the need.
   - **The search on irrational data:** no forgery (F13–F15, 90 curve-and-prime pairs).
