@@ -153,13 +153,13 @@ lemma red_fn_ne_zero {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = tru
     intro h0
     exact hu (halg (hpsi h0 |>.trans (map_zero _).symm))
 
-/-- **V2 (the reduction step's divisor identity; J5a, prototyped against the library).**
-`div((y + v)/u) = div(u′, v′) − div(u, v) + (deg u − deg u′)·∞`. -/
-theorem reduceStep_div {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+/-- **V2, with its function** `(y + v)/u`. -/
+theorem reduceStep_div_fn {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
     (hodd : Odd (pdeg inp.P)) (R : HypRealization inp C L) {d : ℚ} [Fact (¬ IsSquare d)]
     (σ : QF d →+* C) (D : MP (QF d)) (hD : D.Valid (polyQF d inp.P))
     (hdeg : genus inp.P < D.u.natDegree) :
-    ∃ h : L, HasDivG hc R h (mpDiv σ (reduceStep (polyQF d inp.P) D) - mpDiv σ D) := by
+    HasDivG hc R (red_fn R ((tp D.v).map σ) ((tp D.u).map σ))
+      (mpDiv σ (reduceStep (polyQF d inp.P) D) - mpDiv σ D) := by
   set PQ := polyQF d inp.P with hPQ
   have hdegP : (tp PQ).natDegree = 2 * genus inp.P + 1 := by
     rw [natDegree_tp_polyQF]; obtain ⟨k, hk⟩ := hodd; simp only [genus, hk]; omega
@@ -182,7 +182,7 @@ theorem reduceStep_div {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = t
   have hdvdD' : (tp (reduceStep PQ D).u).map σ ∣
       Pk (C := C) inp - ((tp (reduceStep PQ D).v).map σ) ^ 2 := by
     rw [← hPk]; simpa [Polynomial.map_sub, Polynomial.map_pow] using Polynomial.map_dvd σ hD'.2.2
-  refine ⟨red_fn R ((tp D.v).map σ) ((tp D.u).map σ), red_fn_ne_zero hc R huC, fun q hq => ?_⟩
+  refine ⟨red_fn_ne_zero hc R huC, fun q hq => ?_⟩
   rcases used_kinds hc hodd hq with ⟨α, G, hk⟩ | ⟨α, G, hk⟩ | ⟨G, hk⟩
   · rw [ptcG_ord hk, Pi.sub_apply,
       ord_place_ordinary hc R hc₀C huC hu'C hfacC q hk.1 hk.2.1 hk.2.2.2 hk.2.2.1]
@@ -199,6 +199,15 @@ theorem reduceStep_div {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = t
     rw [natDegree_map_eq_of_injective hinj, natDegree_map_eq_of_injective hinj,
       ← CPolynomial.natDegree_toPoly, ← CPolynomial.natDegree_toPoly]
     ring
+
+/-- **V2 (the reduction step's divisor identity; J5a, prototyped against the library).**
+`div((y + v)/u) = div(u′, v′) − div(u, v) + (deg u − deg u′)·∞`. -/
+theorem reduceStep_div {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (hodd : Odd (pdeg inp.P)) (R : HypRealization inp C L) {d : ℚ} [Fact (¬ IsSquare d)]
+    (σ : QF d →+* C) (D : MP (QF d)) (hD : D.Valid (polyQF d inp.P))
+    (hdeg : genus inp.P < D.u.natDegree) :
+    ∃ h : L, HasDivG hc R h (mpDiv σ (reduceStep (polyQF d inp.P) D) - mpDiv σ D) :=
+  ⟨_, reduceStep_div_fn hc hodd R σ D hD hdeg⟩
 
 end V2
 
