@@ -1,7 +1,17 @@
 # ADR 0025: orders and places on general curves (roadmap stages G1 and G2)
 
-**Status:** **draft v1, reviewed: not ready** (2026-11-13). A sub-agent review (`notes/reviews/2026-11-13-adr25.md`) found S7 false for a reducible `π` (H-1), four medium findings and five lows; resolutions are proposed there, not applied, pending the lead. Nothing here is signed off; no
-library code exists. The definitions and statements need sign-off (CLAUDE.md, "Definitions need
+**Status:** **draft v2, for the lead's sign-off review** (2026-11-13). Nothing here is signed off,
+and no library code exists.
+- **Draft v1** (`ccf2aaa`) was reviewed by a sub-agent (`notes/reviews/2026-11-13-adr25.md`). The
+  verdict was not ready: S7 was false for a reducible `π` (H-1), with four mediums and five lows.
+- **The lead's decisions (2026-11-13):**
+  - H-1 is fixed in the checker; M-4 is approved in principle, with the texts back for sign-off;
+  - all other resolutions are to be applied;
+  - option (c) is not moved up, but its concrete form is recorded;
+  - compiled `#guard` in tests, and `decide +kernel` only for small certificates;
+  - the lead runs the sign-off review;
+  - ADR numbers are reserved in `notes/decisions/RESERVED.md`.
+- **The changes are listed in "Changes in v2"**, and the checklist was re-run on v2. The definitions and statements need sign-off (CLAUDE.md, "Definitions need
 human sign-off"): they are new definitions that later headline statements will depend on.
 - **Requested by the lead (2026-11-13):** "Draft the G1+G2 ADR first: the function-field and
   integral-basis definitions, the irreducibility certificate, places via Puiseux witnesses, and the
@@ -9,15 +19,16 @@ human sign-off"): they are new definitions that later headline statements will d
   evidence a time-boxed, throwaway computable checker on ONE of the six curves (kernel-side timing).
   Also give the totality question its own section … since G5 inherits it. Then a fresh-context
   review, then stop for sign-off."
-- **Number:** 0025. `notes/decisions/` on `main` ends at 0023. 0024 is in use by another
-  session's unpushed draft, `0024-radicand-normalization.md` in `~/scratch/wt-adr24`.
+- **Number:** 0025, reserved in `notes/decisions/RESERVED.md` on `main` (`72d0baf`; CLAUDE.md rule
+  14b). 0024 is another session's draft.
 - **Branch:** `adr25-orders-places`.
 - **Lean draft:** Appendix A (`~/scratch/adr25/Draft.lean`, verbatim). It compiles against
   `main` (`ce9276f`, Mathlib v4.35.0).
   - The **definitions are complete and computable**.
   - The **statements S1–S9 are `sorry`**.
 - **Tests:** Appendix B (`~/scratch/adr25/Tests.lean`, verbatim), compiled appended to Appendix A.
-  - **82 `#guard`s, all passing**, in 5.4 s with peak 6.8 GB, which is the cost of `import Mathlib`.
+  - **93 `#guard`s, all passing** (v1: 82), in 13.6 s with peak 6.8 GB, which is the cost of
+    `import Mathlib`.
   - The certificate data in it are **untrusted producer output**: `emit.py`, `places.py`,
     `forge_data.py`.
 - **Basis:**
@@ -27,6 +38,21 @@ human sign-off"): they are new definitions that later headline statements will d
     `Bridge.lean`, standard axioms) and Python (`maxcert.py`).
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
+
+## Changes in v2 (the review of v1; the lead's decisions, 2026-11-13)
+
+| finding | change | statement or definition changed? |
+|---|---|---|
+| **H-1** S7 false for a reducible `π` | `PlaceW` gains `πIrr`, and `checkPlace` checks `checkIrrQ π w.πIrr`, so S7 holds for **every** passing input (the lead's preference). S7 loses its `hdiv` hypothesis, which now follows by the tower law. `FibreW.πIrr` is dropped: each place certifies `π`, and a fibre with no places fails `Σ e f = n`. New guards: the reviewer's two forgeries, a forged `πIrr`, and the honest control over the irreducible `x² − 2` (one place, `f = 2`, residue field `ℚ(2^(1/4))`). Rule 9c table and failure-site table amended | **yes**: G2-E6, G2-E7, S7 |
+| **M-4** S7–S9 too weak for G3 (approved in principle; texts here for sign-off) | New `IsExpansion` (S6's coefficient clause, reused) and `IsPlaceValuation` (replaces v1's `IsPlaceIdeal`: `z ∈ Pᵏ ⟺ ε z = 0 ∨ ord_t ε(z) ≥ k`, the valuation identity, from which the zero locus is `k = 1`). S7 and S8 carry both. S9 has S8's conjuncts, the isomorphism `φ` of S5, and `ε(φ x)·(α + c tᵉ) = 1`, which relates the places at infinity to `FF C` | **yes**: G2-E8, S6–S9 |
+| **M-1** untested conjuncts | New guards: the X6 (`q`-adic denominator) and X8 (only the smallest `r`) forgeries; an honest `n = 6` certificate (`y⁶ + xy + 1`; `r ∈ {2, 3}`); a 3-place fibre (`y³ − y − x` over `x = 0`) and the non-transitive forgery (places `(−1, 0, −1)`). The reviewer's 10 mutants are merged into the spec. The precision conjuncts are listed as required (X1, X2, X3, X5) or equivalent (X4) | tests and spec |
+| **M-2** the reach gap also blocks residue fields and fibres | "The irreducibility certificate's reach" and "Totality" are restated: G2 is total only where `μ` and `π` are certifiable. The options are re-evaluated (the reviewer's `ℚ(√3, √5)` defeats (b)). Option (c)'s concrete form and the mod-`p` impossibility (`x⁴ − 10x² + 1`) are recorded; (c) is not moved up (lead) | text |
+| **M-3** `Field.henselian` does not apply | Citation corrected. S6 needs a hand-written Newton/Hensel lemma for a non-monic `G̃(t, Z)` with a simple root mod `t` over `K⟦t⟧` (Mathlib's `HenselianLocalRing` needs monic, and no instance for `ℚ⟦X⟧` was found). S6's estimate is +300–700, and T4 covers it | text, estimate, T4 |
+| **L-1** M16 | Reclassified as equivalent (S3 is true without it), with a proof-route note | spec |
+| **L-2** dropped Smith witnesses | "What the prototype proved" says `smith_traceRad` is re-proved in the new form (no `Ui`, no `δ`); the reverse inclusion rests on the radical lemma and (c4) | text |
+| **L-3** Hess p.438 | The projective-space remark is cited as "p.438, before Prop. 8.2" | text |
+| **L-4** the `V₄` guard | Labelled illustrative; the evidence is `v4check.py` | test comment |
+| **L-5** kernel timing | Repeated runs with the load recorded; `checkFibre` on the trigonal curve timed; the conclusion is limited to what was measured. The lead's decision: compiled `#guard` in tests, `decide +kernel` only for small certificates | text and measurement |
 
 ## Summary
 
@@ -58,33 +84,38 @@ remainders. None computes a gcd, a factorization or an HNF in the trusted base.
 | `checkMaxAt C B c` | the span of `B` is `p`-maximal (S3) |
 | `checkMax C B c` | the span of `B` is the integral closure of `ℚ[x]` (S4) |
 | `Curve.atInf` (computed) | the curve at infinity defines the same function field (S5) |
-| `checkPlace C B π w` | an embedding `FF C → ℚ(θ)((t))` (S6); with a maximal `B`, a maximal ideal over `(π)` with `e` and `f` (S7) |
-| `checkFibre C B fw` | every prime over `(π)` exactly once (S8); at infinity through `atInf` (S9) |
+| `checkPlace C B π w` | `π` irreducible (v2); an embedding `FF C → ℚ(θ)((t))` with the witnessed coefficients (S6); with a maximal `B`, a maximal ideal over `(π)` whose valuation is `ord_t ∘ ε`, with `e` and `f` (S7) |
+| `checkFibre C B fw` | every prime over `(π)` exactly once, with S7's data (S8); at infinity through `atInf`, related to `FF C` by S5 (S9) |
 
 **What the draft established.**
-- **The definitions run:** 82 guards, including 22 adversarial forgeries. All tests are on 5
+- **The definitions run:** 93 guards, including 27 adversarial forgeries. All tests are on 5
   curves:
   - the cusp `y² = x³`;
   - its curve at infinity `w² = t`;
   - the smooth plane quartic `y⁴ + x⁴ = 1` (genus 3, non-hyperelliptic);
   - the trigonal genus-3 curve `y³ = x⁴(x − 1)²(x + 1)(x + 2)(x + 3)` (non-hyperelliptic);
   - `y² = x²(x − 1)²(x + 2)`.
-- **The mutation harness exits 0:** 44 mutants; 35 caught, 4 argued equivalent, 5 required by a
-  statement ("Mutation table").
+- **The mutation harness:** 54 mutants (the reviewer's 10 merged); 41 caught, 6 argued equivalent, 7 required by a statement, exit 0 ("Mutation table").
 - **Kernel-side feasibility** (the throwaway check, "Feasibility"):
-  - **the trigonal curve:** `decide +kernel` proves `checkMax … = true` in **55.5 s and about
-    9.6 GB above the import baseline**;
-  - **the cusp:** 0.9 s;
-  - **compiled evaluation** (`#guard`) is below measurement noise.
+  - **the trigonal curve:** `decide +kernel` on `checkMax … = true` costs **about 100–110 s under load (3 runs; v1's single run on a lighter machine: 55.5 s)** and about
+    9.5 GB above the import baseline;
+  - **the cusp:** a few seconds;
+  - **`checkFibre`** on the trigonal curve: about 40 s and 2.9 GB above the baseline (3 runs);
+  - **the lead's decision:** compiled `#guard` in tests, `decide +kernel` only for small
+    certificates.
 - **A completeness gap in the irreducibility certificate** ("The irreducibility certificate's
-  reach"). Rabin's test needs a Frobenius that is an `n`-cycle. When the Galois group of `f` has
-  none, no certificate exists.
+  reach"). Rabin's test needs a Frobenius that is an `n`-cycle. When the Galois group has none, no
+  certificate exists.
   - **Example:** `V₄`, for `√x + √(x+1)`.
-  - It is sound, but it refuses. **Options are proposed for the lead.**
+  - **It affects `f`, and (v2, review M-2) also the residue fields `μ` and fibre polynomials `π`**,
+    so a place or fibre can be uncertifiable.
+  - It is sound, but it refuses. Option (c)'s concrete form is recorded, not scheduled (lead).
 
 **The totality question** has its own section ("The totality question"). In short:
-- **G1 and G2 are total except for the irreducibility gap above.** Round-2 certificates exist for
-  every maximal order (*cited, unverified*), and Puiseux witnesses exist for every fibre.
+- **G1 is total except for the irreducibility gap.** Round-2 certificates exist for every maximal
+  order (*cited, unverified*).
+- **G2 is total only for fibres whose `π` and residue fields are Rabin-certifiable** (v2,
+  M-2).
 - **G5's admissible-prime question is open in general.** It is provable in principle for
   geometrically simple Jacobians from classical facts not in Mathlib, as in ADR 0023's note. On
   general curves it has two new obstructions: the degree-1 place, and the projection `x`.
@@ -121,7 +152,7 @@ remainders. None computes a gcd, a factorization or an HNF in the trusted base.
 | Pohst–Zassenhaus; Cohen, GTM 138 (the Round-2 criterion) | the criterion "O is p-maximal iff (I_p : I_p) = O" | **unverified** (not read). The direction we need is proved in the prototype; the converse (existence of certificates, "Totality") is cited, unverified |
 | Rabin's irreducibility test | "`g` of degree `n` over `𝔽_q` is irreducible iff `g ∣ X^(qⁿ) − X` and `gcd(X^(q^(n/r)) − X, g) = 1` for every prime `r ∣ n`" | **unverified** (as recalled; its sufficiency is S2's proof obligation, from Mathlib's `GaloisField` and `FiniteField.roots_X_pow_card_sub_X`, both `#check`ed) |
 | Castelnuovo–Severi | used only to say the trigonal test curve is not hyperelliptic | **unverified** (from memory) |
-| Mathlib v4.35.0 | `Ideal.sum_ramification_inertia_eq_finrank`, `Ideal.ramificationIdx`, `Ideal.inertiaDeg`, `Ideal.LiesOver`, `IsIntegralClosure.isDedekindDomain`, `Polynomial.Monic.irreducible_of_irreducible_map`, `Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map`, `Polynomial.evalRingHom`, `HahnSeries.order`, `Field.henselian`, `Submodule.traceDual`, `differentIdeal`, `LinearMap.tensorKerEquiv` | `#check`ed (rule 1). **`Ideal.sum_ramification_inertia` is deprecated** on this Mathlib ("Use results of RingTheory.RamificationInertia.Basic"); D6 uses its replacement |
+| Mathlib v4.35.0 | `Ideal.sum_ramification_inertia_eq_finrank`, `Ideal.ramificationIdx`, `Ideal.inertiaDeg`, `Ideal.LiesOver`, `IsIntegralClosure.isDedekindDomain`, `Polynomial.Monic.irreducible_of_irreducible_map`, `Polynomial.Monic.irreducible_iff_irreducible_map_fraction_map`, `Polynomial.evalRingHom`, `HahnSeries.order`, `HahnSeries.map`, `Submodule.traceDual`, `differentIdeal`, `LinearMap.tensorKerEquiv` | `#check`ed (rule 1). **`Ideal.sum_ramification_inertia` is deprecated** on this Mathlib ("Use results of RingTheory.RamificationInertia.Basic"); D6 uses its replacement. **v2 (review M-3):** `Field.henselian` (v1's citation) is about a field, not `ℚ(θ)⟦t⟧`. No `HenselianLocalRing` or `IsAdicComplete` instance for `ℚ⟦X⟧` was found (the reviewer's `inferInstance` checks), and `HenselianLocalRing.is_henselian` needs a monic polynomial |
 
 ## Scope
 
@@ -182,16 +213,20 @@ remainders. None computes a gcd, a factorization or an HNF in the trusted base.
    `f∞(t, w) = t^(nE) f(1/t, w/t^E)` with `E = max ⌈deg aᵢ/(n − i)⌉`. Its order at `t` is
    certified by `checkMaxAt` with `p = t`. S5 identifies the two function fields.
 5. **D5. Places (G2-E6): Puiseux witnesses with a Hensel certificate.**
-   - **Hensel, without Newton–Puiseux:** the expansion is certified by Hensel alone (`Field.henselian`
-     for `ℚ(θ)⟦t⟧`, a local ring with residue field `ℚ(θ)`). Newton–Puiseux is never needed as a
-     theorem: the producer finds the expansion, and the checker verifies:
+   - **Hensel, without Newton–Puiseux:** the expansion is certified by Hensel alone. Newton–Puiseux
+     is never needed as a theorem: the producer finds the expansion, and the checker verifies the
+     conditions below. **v2 (review M-3):** the Hensel step is a hand-written Newton iteration for
+     a polynomial `G̃(t, Z)` over `ℚ(θ)⟦t⟧` (not necessarily monic in `Z`) with a simple root mod
+     `t`. Mathlib's `HenselianLocalRing` needs a monic polynomial, and no instance for power series
+     was found. The checker verifies:
      - `t^M ∣ f(x(t), Y_N + t^N Z)` as a polynomial in `Z`;
      - a simple root `z0` of `h(Z) = [t^M] f(…)`, with `h′(z0)·dinv = 1`;
      - a uniformizer (an element of `O` of `t`-order exactly 1), which makes the expansion
        primitive;
      - a residue-field generator (an element with value `θ` at `t = 0`).
-   - **The residue field** `ℚ(θ) = ℚ[z]/(μ)` is certified by `checkIrrQ`. **The fibre** `π` is
-     certified by `checkIrrQ` too.
+   - **The residue field** `ℚ(θ) = ℚ[z]/(μ)` is certified by `checkIrrQ`. **The fibre polynomial**
+     `π` is certified by `checkIrrQ` **in the place check itself** (v2, H-1), so every statement
+     about a passing place holds for every input.
 6. **D6. Fibres (G2-E7): completeness through Mathlib's fundamental identity.**
    - **Lower bounds:** each place witness gives a maximal ideal `P` of `O` with `e(P) = e` and
      `f(P) = deg μ/deg π` (S7).
@@ -214,9 +249,9 @@ remainders. None computes a gcd, a factorization or an HNF in the trusted base.
 | G1-E3 | `OrderBasis`, `OrderBasis.elem`, `OrderBasis.span` | `b_j = (Σᵢ num_{j,i} yⁱ)/den_j` in `FF C`, and the `ℚ[x]`-span |
 | G1-E4 | `MaxCert`, `denExcept`, `m3`, `cmul`, `checkMaxAt`, `checkMax` | the maximality certificate and its checks (c0)–(c5) (D3) |
 | G1-E5 | `Curve.infExp`, `recip`, `Curve.atInf` | the curve at infinity (D4) |
-| G2-E6 | `PlaceW`, `PlaceW.xs`, `PlaceW.G`, `PlaceW.elemSeries`, `sord`, `nred`, `smul'`, `sadd`, `sevalQ`, `SZ`, `zget`, `zadd`, `zmul`, `checkPlace`, `PlaceW.xSeries` | place witnesses (D5); `xSeries` is the Mathlib Laurent series `α + c tᵉ` |
-| G2-E7 | `FibreW`, `checkFibre` | fibre witnesses (D6) |
-| G2-E8 | `OC`, `IsPlaceIdeal` | the integral closure as a ring; the zero locus of an expansion as an ideal |
+| G2-E6 | `PlaceW` (v2: with `πIrr`), `PlaceW.xs`, `PlaceW.G`, `PlaceW.elemSeries`, `sord`, `nred`, `smul'`, `sadd`, `sevalQ`, `SZ`, `zget`, `zadd`, `zmul`, `checkPlace`, `PlaceW.xSeries` | place witnesses (D5); `xSeries` is the Mathlib Laurent series `α + c tᵉ` |
+| G2-E7 | `FibreW`, `checkFibre` | fibre witnesses (D6); v2: no `πIrr` (each place certifies `π`) |
+| G2-E8 | `OC`, `IsExpansion`, `IsPlaceValuation` | the integral closure as a ring; the witnessed expansion (`x ↦ α + c tᵉ`, `y`'s first `N` coefficients); the place and its valuation (`z ∈ Pᵏ ⟺ ε z = 0 ∨ ord_t ε(z) ≥ k`). v2: replaces `IsPlaceIdeal` (review M-4) |
 | — | `pX`, `pC`, `ofList`, `lget`, `ladd`, `lneg`, `lscale`, `lmul`, `leqN`, `yreduce`, `Mat`, `mget`, `mmul`, `mid`, `meq`, `detAux`, `mdet` | list and matrix helpers, part of the checkers |
 
 ## Statements for sign-off (Appendix A)
@@ -228,10 +263,10 @@ remainders. None computes a gcd, a factorization or an HNF in the trusted base.
 | S3 | `mem_span_of_checkMaxAt` | `checkMaxAt` ⇒ an integral `z` with `p^k z` in the span is in the span | G1 |
 | S4 | `span_eq_integralClosure` | `checkMax` ⇒ span `=` integral closure of `ℚ[x]` | G1 |
 | S5 | `irreducible_atInf`, `atInf_equiv` | the curve at infinity is irreducible, and `FF C ≃ FF C.atInf` with `x ↦ 1/t`, `y ↦ w/t^E` | G1 |
-| S6 | `exists_expansion` | `checkPlace` ⇒ a ring hom `ε : FF C → ℚ(θ)((t))` with `ε x = α + c tᵉ` and `y`'s first `N` coefficients `ys` | G2 |
-| S7 | `place_ideal` | with `checkMax`: `ε` and a maximal `P ⊆ O` (its zero locus) over `(π)`, `e(P) = e`, `f(P) = deg μ/deg π` | G2 |
-| S8 | `fibre_complete` | with `checkMax`: injective place ideals `Pᵢ` over `(π)`, each an expansion's zero locus with its `e`, `f`; every prime over `(π)` is some `Pᵢ` | G2 |
-| S9 | `fibre_complete_atInf` | the same at `t = 0` for `C.atInf`, with a basis maximal at `t` | G2 |
+| S6 | `exists_expansion` | `checkPlace` ⇒ a ring hom `ε : FF C → ℚ(θ)((t))` with `IsExpansion` (`ε x = α + c tᵉ`, `y`'s first `N` coefficients `ys`) | G2 |
+| S7 | `place_ideal` | with `checkMax`: `ε` with `IsExpansion`, and a maximal `P ⊆ O` over `(π)` with `IsPlaceValuation` (`v_P = ord_t ∘ ε`), `e(P) = e`, `f(P) = deg μ/deg π`. **v2:** no `hdiv`; `π` certified by the check; the coefficient and valuation clauses (H-1, M-4) | G2 |
+| S8 | `fibre_complete` | with `checkMax`: injective place ideals `Pᵢ` over `(π)`, each with S7's `IsExpansion`, `IsPlaceValuation`, `e`, `f`; every prime over `(π)` is some `Pᵢ` (v2: M-4's clauses) | G2 |
+| S9 | `fibre_complete_atInf` | S8's conjuncts at `t = 0` for `C.atInf` (basis maximal at `t`), with S5's `φ : FF C ≃ FF C.atInf` and `ε(φ x)·(α + c tᵉ) = 1` (v2, M-4) | G2 |
 
 **Proof sketches** (*our reading*).
 - **S1, S2:** D2's route.
@@ -253,19 +288,22 @@ remainders. None computes a gcd, a factorization or an HNF in the trusted base.
 - **S5:** `t ↦ 1/x` is an automorphism of `ℚ(x)`, and the map sends `f` to `t^(−nE)·f∞`
   (coefficient reversal, `recip`). Irreducibility transfers along it.
 - **S6:**
-  - Hensel in `ℚ(θ)⟦t⟧`: `μ` is irreducible (S2), so `ℚ(θ)` is a field and `Field.henselian`
-    applies. It gives `Z(t)` with `f(x(t), Y_N + t^N Z) = 0`.
+  - Hensel in `ℚ(θ)⟦t⟧`: `μ` is irreducible (S2), so `ℚ(θ)` is a field. A hand-written Newton
+    iteration for `G̃(t, Z) = t^{−M} f(x(t), Y_N + t^N Z)`, which has a simple root `z0` mod `t`,
+    gives `Z(t)` (v2, M-3: `Field.henselian` does not apply, and Mathlib's Hensel needs monic).
   - `x ↦ α + c tᵉ` is transcendental over `ℚ`, which gives `RatFunc ℚ → ℚ(θ)((t))`
     (`RatFunc.liftRingHom`).
   - `AdjoinRoot.lift` sends `y` to the series.
 - **S7:**
+  - `π` is irreducible by the place check (v2), so `(π)` is maximal and `deg π ∣ deg μ` (tower law).
   - `O` maps into `ℚ(θ)⟦t⟧`: integral over `ℚ[x]`, whose image has order `≥ 0`, and valuation
     rings are integrally closed.
   - `P` is the kernel's preimage, prime, and nonzero (it contains `π`), so maximal (`O` is
     Dedekind).
   - The uniformizer makes `ord_t ∘ ε` the `P`-adic valuation. Its valuation ring dominates the DVR
-    `O_P`, so they are equal; order 1 fixes the scale. So `e(P) = ord_t ε(π) = e`, as `π` has a
-    simple root at `α`.
+    `O_P`, so they are equal; order 1 fixes the scale. That is `IsPlaceValuation`: `Pᵏ` is the
+    `k`-th valuation ideal in the Dedekind `O`. So `e(P) = ord_t ε(π) = e`, as `π` has a simple root
+    at `α`.
   - The residue field `O/P` embeds in `ℚ(θ)` (`t = 0`) and contains `θ` (the generator), so
     `f(P) = [ℚ(θ) : ℚ(α)] = deg μ/deg π`.
 - **S8:**
@@ -284,6 +322,11 @@ remainders. None computes a gcd, a factorization or an HNF in the trusted base.
 - the radical lemma;
 - the bridges.
 
+**v2 (review L-2):** `Bridge.smith_traceRad` was proved with the two witnesses that D3 drops
+(`U·Ui = 1`, `dᵢ = gᵢδᵢ`). It is re-proved in the new form. Only `traceRad ⊆ span G` is needed:
+`dᵢu ∈ (p)` gives `gᵢu = p(alᵢu + beᵢt)`, so `u = hᵢ(alᵢu + beᵢt)`. The reverse inclusion now rests
+on the radical lemma and (c4).
+
 New proof work, *our estimate*:
 
 | piece | lines |
@@ -292,45 +335,49 @@ New proof work, *our estimate*:
 | the `q`-adic and specialization chains (S1) | 200–500 |
 | the coordinate glue and `CPolynomial`↔Mathlib bridges (S3, S4) | 800–1,800 |
 | the infinity isomorphism (S5) | 300–700 |
-| expansions (S6) | 500–1,200 |
-| the place ideal, `e` and `f` (S7, the heaviest) | 1,500–3,000 |
-| the fibre (S8, S9) | 500–1,000 |
-| **total** | **≈ 4,100–8,900** (≈ 450 done in the prototype) |
+| expansions (S6), with the hand-written non-monic Hensel (v2, M-3: +300–700) | 800–1,900 |
+| the place ideal, the valuation identity, `e` and `f` (S7, the heaviest; v2 adds the `Pᵏ` clause) | 1,700–3,400 |
+| the fibre (S8, S9; v2: S9 with S8's conjuncts and S5's link) | 700–1,400 |
+| **total** | **≈ 4,800–10,700** (≈ 450 done in the prototype) |
 
 ## Feasibility: kernel-side timing on one curve (throwaway)
 
 The lead asked for a time-boxed, throwaway computable checker on one of the six curves, with
 kernel-side timing.
-- **What was measured:** Appendix A's own checker `checkMax`, which is already computable, run by
-  `decide +kernel` on the **trigonal genus-3 curve**
-  `y³ = x⁴(x − 1)²(x + 1)(x + 2)(x + 3)` (non-hyperelliptic; `n = 3`, `k = 3`, 27 products in
-  (c4)).
-- **The cusp** for scale.
+- **What was measured:** Appendix A's own checkers, which are already computable, run by
+  `decide +kernel` on the **trigonal genus-3 curve** `y³ = x⁴(x − 1)²(x + 1)(x + 2)(x + 3)`
+  (non-hyperelliptic; `n = 3`, `k = 3`). The cusp is included for scale.
 - **How:** each file under the gate lock with `timeout 900`
   (`flock ~/scratch/ci-local/lock timeout 900 lake env lean …`). The files are in
   `~/scratch/adr25/kernel/`.
+- **v2 (review L-5):** each file was run three times, with the load average recorded, and
+  `checkFibre` on the trigonal curve was added (`KFib.lean`: both fibres, `x = 0` with `M = 21`,
+  and `x = 2` with `f = 3`).
 
-| file | content | wall time | peak RSS |
+Three runs each, load average 10–14 on 32 cores (other sessions running), `~/scratch/adr25/kernel/timings.out`:
+
+| file | content | wall time (3 runs) | peak RSS |
 |---|---|---|---|
-| `Base.lean` | Appendix A + the curves' data (the baseline: `import Mathlib`) | 4.20 s | 6.79 GB |
-| `Guard.lean` | + `#guard checkMax C_tri …`, `#guard checkIrr C_tri …` (compiled evaluation) | 4.20 s | 6.78 GB |
-| `KCusp.lean` | + `decide +kernel` on the cusp's `checkMax` | 5.10 s | 7.04 GB |
-| `KTri.lean` | + `decide +kernel` on the trigonal curve's `checkMax` | **59.75 s** | **16.38 GB** |
+| `Base.lean` | Appendix A + the curves' and places' data (the baseline: `import Mathlib`) | 5.5, 6.2, 8.9 s | 6.79 GB |
+| `Guard.lean` | + compiled `#guard`s: the trigonal curve's `checkMax`, `checkIrr`, and both fibres' `checkFibre` | 10.5, 9.9, 9.5 s | 6.79 GB |
+| `KCusp.lean` | + `decide +kernel` on the cusp's `checkMax` | 11.9, 11.6, 12.2 s | 7.05 GB |
+| `KTri.lean` | + `decide +kernel` on the trigonal curve's `checkMax` | **107.7, 119.3, 113.8 s** | **16.42 GB** |
+| `KFib.lean` | + `decide +kernel` on the trigonal curve's two fibres (`x = 0`, `M = 21`; `x = 2`, `f = 3`) | **48.0, 45.8, 48.1 s** | **9.70 GB** |
 
-**Reading** (*our reading*):
-- **Compiled evaluation costs nothing measurable.**
-- **Kernel checking is feasible but expensive:** about 55 s and about 9.6 GB beyond the baseline
-  for one `n = 3` certificate. That is above the 6 GB per-test memory caps used elsewhere in the
-  project.
-- **Not profiled.** The (c4) products (`nᵏ` of them), Laplace `mdet` and `CPolynomial`'s
-  normalization are the candidates.
-- **For the build:**
-  - keep `#guard` (compiled) for the checks in tests;
-  - use `decide +kernel` only for small certificates;
-  - or restructure (c4) as `I^{k}` by repeated squaring with witness bases (`O(k log k)` products,
-    not `nᵏ`).
+v1's single runs (lighter load): `Base` 4.2 s, `KTri` 59.8 s, the same memory.
 
-  That is a design option for G1's build, not this draft.
+**Reading** (*our reading*, limited to what was measured):
+- **Compiled evaluation** adds a few seconds: `Guard` minus `Base`, about 1–5 s under this load,
+  for `checkMax`, `checkIrr` and two fibres. v1's "no measurable time" was a single `checkMax`
+  run, and is corrected here.
+- **Kernel checking `checkMax`** on the `n = 3` curve costs tens of seconds and about 9.5 GB
+  beyond the baseline (v1's single run: 55.5 s; the reviewer's run on a loaded machine: 109 s).
+  That is above the 6 GB per-test caps used elsewhere.
+- **Kernel checking `checkFibre`:** about 40 s and 2.9 GB above the baseline (3 runs)READ.
+- **Not profiled.** The candidates are the (c4) products, Laplace `mdet`, and `CPolynomial`'s
+  normalization.
+- **The lead's decision (2026-11-13):** compiled `#guard` for the checks in tests; `decide +kernel`
+  only for small certificates.
 
 ## The irreducibility certificate's reach
 
@@ -352,15 +399,41 @@ kernel-side timing.
     `x = −1`, one place, `e = 2`, `f = 2`, residue field `ℚ(i)`, which Rabin certifies.
   - **Even these can all fail** (*our reading*): a regular `C₂³` (triquadratic,
     `ℚ(x)(√a, √b, √c)`) has no 8-cycle and no transitive metacyclic subgroup.
-- **Options for the lead:**
-  - **(a)** Rabin only, refusing otherwise. This is the draft as written.
-  - **(b)** Add the single-place certificate and the Newton-polygon/Eisenstein certificate for
-    `ℚ`. Estimate 400–900 more lines.
-  - **(c)** A general factor-exclusion certificate, `p`-adic lifting with a Mignotte-type bound
-    (*unverified*). Large.
-- **The recommendation is (b).** Curves from integrands with several square roots are ADR 0016's
-  component route, not this one, so (a)'s gap matters little for corpus reach. But a complete
-  algorithm (the lead's measure) would eventually need (c) or an equivalent.
+- **v2 (review M-2): the gap also blocks places and fibres.** Every place checks `μ`'s
+  irreducibility, and (v2) `π`'s, with the same certificate.
+  - **The reviewer's first example:** `f = y⁴ + x·y + 1` is certifiable (`a = −5`, `q = 11`). But
+    its fibre over `x = 0` is one place with residue field `ℚ(ζ₈)`, and `z⁴ + 1` is irreducible mod
+    no prime (`V₄`).
+  - **The second example:** `y⁴ − 16y² + 4 + x·y` over `x = 0` has residue field `ℚ(√3, √5)`.
+    There `μ = z⁴ − 16z² + 4` is irreducible mod no prime below 3000, and (the reviewer's
+    reasoning, *unverified*) no prime is totally ramified, so the Eisenstein option does not help
+    either.
+  - **So G2 is total only for fibres whose `π` and residue fields have Rabin certificates.** G3–G5
+    need places on arbitrary fibres (poles, the discriminant), so this gap will be met.
+- **The options, re-evaluated in v2:**
+  - **(a) Rabin only, refusing otherwise.** This is the draft, kept in v2.
+  - **(b) Add the single-place and the Newton-polygon/Eisenstein certificates.** Partial:
+    `ℚ(√3, √5)` defeats it. Recorded, not scheduled.
+  - **(c) A general factor-exclusion certificate.** Not moved up (the lead, 2026-11-13). Its
+    concrete form is recorded here (*our reading*; the bound below is *unverified*):
+    1. A prime `p` with `ḡ = g mod p` squarefree, and its factorization into irreducibles
+       `ḡ = Π ḡⱼ` over `𝔽_p`, each `ḡⱼ` certified by Rabin.
+    2. Hensel lifting to `g ≡ Π gⱼ mod p^k`, with the lift checked by multiplication.
+    3. `k` large enough that `p^k` exceeds twice a coefficient bound (Mignotte-type) for the
+       factors of `g` over `ℤ`, after clearing denominators.
+    4. **Exhaustive recombination:** for every nonempty proper subset `S` of the lifted factors,
+       the checker computes the symmetric-remainder representative of `lc·Π_{j∈S} gⱼ mod p^k` and
+       verifies that it does not divide `lc·g` over `ℤ`. A divisibility failure is witnessed by a
+       nonzero remainder.
+    - The checker multiplies, divides and compares. Its size is exponential in the number of
+      modular factors (`2^r` subsets), so practical only for small `r`.
+    - **Mod-`p` methods alone cannot be complete.** `x⁴ − 10x² + 1`, the minimal polynomial of
+      `√2 + √3`, is irreducible over `ℚ` but reducible mod every prime. `modp_check.py` confirms
+      this for every `p < 5000`. So (c) needs the recombination step; a factor-degree argument is
+      not enough.
+- **The recommendation:** keep (a) in G1/G2, with the refusals stated (the reach gap). Record (b)
+  and (c) as follow-ups for a later irreducibility ADR, which G3 will likely force, since it needs
+  arbitrary fibres.
 
 ## The totality question
 
@@ -370,10 +443,11 @@ Known, provable, or open? G5 inherits it.
 **G1 and G2 first** (their own completeness, *our reading*).
 - **Maximality certificates exist** for every maximal order. The Round-2 criterion is an "iff"
   (Pohst–Zassenhaus, *unverified*), and the producer finds `I`, `k`, `Ψ` as the prototype does.
-- **Place witnesses exist** for every fibre: Newton–Puiseux, a theorem for the producer only. For
-  every place there is a precision `N` past which the Hensel condition holds (the expansion's
-  singular part is finite).
-- **Irreducibility certificates do not always exist** (the previous section).
+- **Place witnesses exist** for every fibre, *as expansions*: Newton–Puiseux, a theorem for the
+  producer only. For every place there is a precision `N` past which the Hensel condition holds
+  (the expansion's singular part is finite). **But the place check also certifies `π` and `μ`**
+  (v2), so a witness exists only if those have Rabin certificates.
+- **Irreducibility certificates do not always exist**, for `f`, `π` or `μ` (the previous section).
 
 **G5's question, N(D) for general curves.** Restated from ADR 0023's note
 (`spike/jacobian/NOTE-totality.md` on `origin/spike/jacobian`), which treats odd-degree
@@ -408,7 +482,7 @@ such that `B = red_A(kD + T)` is admissible, and `E = red_A((k + m)D + T) ≡ B 
     always contain a Weierstrass point, the `Δ` obstruction). This carries over to general curves.
   - **With shifts:** open.
   - **Two obstructions new to general curves:**
-    - **No `K`-rational degree-1 place.** Then reduction is not unique (Hess Prop. 8.2: a
+    - **No `K`-rational degree-1 place.** Then reduction is not unique (Hess p.438, the remark before Prop. 8.2: a
       projective space of reductions along `deg A > 1`), and `E ≡ B` certificates are unsound. The
       run must refuse, or extend the constants. This is a design limit, not an open question.
     - **The projection `x`.** `B̄`'s points must avoid `x`'s ramification mod `p`. This is generic,
@@ -433,8 +507,8 @@ such that `B = red_A(kD + T)` is admissible, and `E = red_A((k + m)D + T) ≡ B 
 | `checkIrr` | `a`, `q`, Rabin pairs | witnesses. `f(a, y)`, `ḡ`, the Frobenius powers and the prime factors of `n` are computed |
 | `checkMaxAt`/`checkMax` | `B` (basis), `one`, `m`, `p`, `e`, `a`, `a₂`, `w`, `al′`, `be′`, `s`, `t`, `U`, `V`, `Vi`, `d`, `g`, `h`, `al`, `be`, `k`, `Cw`, `Psi`, `R` | witnesses. `T`, `disc`, the generators `G`, `Φ` and the products in (c4) are computed. `B` is the object being certified; the statements say what it is |
 | `Curve.atInf` | none | computed from `C` |
-| `checkPlace` | `π` (the fibre), `μ`, `μIrr`, `α`, `e`, `c`, `cinv`, `ys`, `M`, `z0`, `dinv`, `unif`, `resgen` | `π` is the question asked; the rest are witnesses. `G(t, Z)`, `h(Z)` and the element series are computed |
-| `checkFibre` | `π`, `πIrr`, `places`, `sep` | the same; the pairs, `Σ e f` and the separation orders are computed |
+| `checkPlace` | `π` (the fibre), `πIrr`, `μ`, `μIrr`, `α`, `e`, `c`, `cinv`, `ys`, `M`, `z0`, `dinv`, `unif`, `resgen` | `π` is the question asked, and **v2 (H-1): certified irreducible by the check (`πIrr`), so no statement assumes it**. The rest are witnesses. `G(t, Z)`, `h(Z)` and the element series are computed |
+| `checkFibre` | `π`, `places`, `sep` | the same; the pairs, `Σ e f` and the separation orders are computed |
 
 **No sub-problem is supplied.** The statements quantify over every passing witness.
 
@@ -457,12 +531,16 @@ such that `B = red_A(kD + T)` is admissible, and `E = red_A((k + m)D + T) ≡ B 
 | `y` not on the curve below `t^M`; a double root `h(Z) = Z²` with no solution | refused (forgeries) | guards |
 | a reducible residue field (`z² − 64`: two places merged) | refused (forgery) | guard |
 | a missing place, a duplicated place, a bogus place, a non-separating element, a reducible `π` | refused | guards |
+| v2: a reducible `π` at a place (`(x − 2)³`, `(x − 2)(x − 3)(x − 5)`; H-1's forgery), and a forged `πIrr` | refused | guards |
+| v2: a `q`-adic denominator read as numerator only (X6); a witness for only the smallest `r ∣ n` (X8) | refused (forgeries) | guards |
+| v2: a non-transitive separation (places `(−1, 0, −1)` on `y³ − y − x`) | refused (forgery) | guard |
 | a `V₄` curve (no `n`-cycle) | refused (the reach gap) | guard |
 | characteristic `p`, a zero derivation | not applicable: constants `ℚ`, no derivations in G1/G2 | — |
 
 ### 3. Honest-input controls
 
-Every refusal above has passing honest inputs:
+Every refusal above has passing honest inputs (v2 adds: the cusp over the irreducible quadratic
+`x² − 2`, with `f = 2`; `n = 6` irreducibility, `r ∈ {2, 3}`; a 3-place fibre):
 - irreducibility on 4 curves;
 - `checkMax` on 4 curves (the quartic's equation order is maximal although `p³ ∣ disc`);
 - `checkMaxAt` on `C_two` at `x`;
@@ -497,12 +575,14 @@ None: every test's data comes from the producers, and every check is the draft's
 |---|---|
 | a reducible `f` certified irreducible (degree drop mod `q`, `q`-adic denominators, composite `q`, missing or wrong Rabin witnesses, the Frobenius condition) | `irreducible_of_checkIrr`, `irreducible_of_checkIrrQ` |
 | a residue field or fibre polynomial certified irreducible but reducible (two places merged) | `irreducible_of_checkIrrQ`, `place_ideal` |
+| v2 (H-1): a place over a reducible `π`, so a wrong `f` and a non-prime `(π)` | `place_ideal`, `irreducible_of_checkIrrQ` |
 | a singular or non-spanning basis, or one not closed under multiplication | `span_eq_integralClosure` |
 | a non-maximal order with a too-small claimed trace radical (the `g = 1`, `D`, `V`, `h` forgeries) | `mem_span_of_checkMaxAt` |
 | a discriminant prime missed by `p` (`p = 1`; a nonconstant cofactor) | `span_eq_integralClosure` |
 | a wrong multiplication witness `Cw` or `Ψ` | `mem_span_of_checkMaxAt` |
 | a wrong curve at infinity | `irreducible_atInf`, `atInf_equiv` |
-| an expansion not on the curve, or without a Hensel lift | `exists_expansion` |
+| an expansion not on the curve, or without a Hensel lift (v2: a non-monic Newton iteration) | `exists_expansion` |
+| v2 (M-4): an expansion whose valuation is not the `P`-adic one, or whose coefficients are not the witnessed ones | `place_ideal`, `fibre_complete` |
 | a non-primitive expansion, a wrong `e` or `f` | `place_ideal` |
 | a missing, duplicated or bogus place in a fibre | `fibre_complete` |
 | places at infinity missed | `fibre_complete_atInf` |
@@ -512,34 +592,36 @@ None: every test's data comes from the producers, and every check is the draft's
 ```
 ok   row a reducible `f` certified irreducible (degree drop mod `q`, `q`-adic denominators, composite `q`, missing or wrong Rabin witnesses, the Frobenius condition): irreducible_of_checkIrr, irreducible_of_checkIrrQ
 ok   row a residue field or fibre polynomial certified irreducible but reducible (two places merged): irreducible_of_checkIrrQ, place_ideal
+ok   row v2 (H-1): a place over a reducible `π`, so a wrong `f` and a non-prime `(π)`: place_ideal, irreducible_of_checkIrrQ
 ok   row a singular or non-spanning basis, or one not closed under multiplication: span_eq_integralClosure
 ok   row a non-maximal order with a too-small claimed trace radical (the `g = 1`, `D`, `V`, `h` forgeries): mem_span_of_checkMaxAt
 ok   row a discriminant prime missed by `p` (`p = 1`; a nonconstant cofactor): span_eq_integralClosure
 ok   row a wrong multiplication witness `Cw` or `Ψ`: mem_span_of_checkMaxAt
 ok   row a wrong curve at infinity: irreducible_atInf, atInf_equiv
-ok   row an expansion not on the curve, or without a Hensel lift: exists_expansion
+ok   row an expansion not on the curve, or without a Hensel lift (v2: a non-monic Newton iteration): exists_expansion
+ok   row v2 (M-4): an expansion whose valuation is not the `P`-adic one, or whose coefficients are not the witnessed ones: place_ideal, fibre_complete
 ok   row a non-primitive expansion, a wrong `e` or `f`: place_ideal
 ok   row a missing, duplicated or bogus place in a fibre: fibre_complete
 ok   row places at infinity missed: fibre_complete_atInf
-failure-site check passed (11 rows, draft /home/claude/scratch/adr25/Draft.lean)
+failure-site check passed (13 rows, draft /home/claude/scratch/adr25/Draft.lean)
 (exit 0)
 ```
 
 ### 8. Mutation table (the shared harness)
 
-`python3 scripts/mutate_common.py ~/scratch/adr25/mutants.json` (spec beside the draft; 44 mutants,
-helpers none):
+`python3 scripts/mutate_common.py ~/scratch/adr25/mutants.json` (spec beside the draft; v2: 54
+mutants, the reviewer's 10 merged as `R-X…`; helpers none):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 M1 Valid n >= 1: 1 #guard failures, 0 other errors -> caught
 M2 Valid length: 1 #guard failures, 0 other errors -> caught
 M3 irr monic: 1 #guard failures, 0 other errors -> caught
-M4 irr degree-1 shortcut widened: 7 #guard failures, 0 other errors -> caught
+M4 irr degree-1 shortcut widened: 8 #guard failures, 0 other errors -> caught
 M5 irr q-integral: 1 #guard failures, 0 other errors -> caught
 M6 rabin frobenius: 1 #guard failures, 0 other errors -> caught
-M7 rabin bezout: 4 #guard failures, 0 other errors -> caught
-M8 rabin witness count: 1 #guard failures, 0 other errors -> caught
+M7 rabin bezout: 5 #guard failures, 0 other errors -> caught
+M8 rabin witness count: 2 #guard failures, 0 other errors -> caught
 M9 q prime: 0 #guard failures, 0 other errors -> survives (required by irreducible_of_checkIrrQ, irreducible_of_checkIrr: q prime: 𝔽_q = ZMod q is a field (Rabin's test, Monic.irreducible_of_irreducible_map into a domain))
 M10 c0 den nonzero: 1 #guard failures, 0 other errors -> caught
 M11 c0 det: 1 #guard failures, 0 other errors -> caught
@@ -547,7 +629,7 @@ M12 c0 one: 15 #guard failures, 0 other errors -> caught
 M13 c1 closure: 1 #guard failures, 0 other errors -> caught
 M14 c2 disc = a w: 1 #guard failures, 0 other errors -> caught
 M15 c2 a a2 = p^e: 1 #guard failures, 0 other errors -> caught
-M16 c2 w coprime to p: 0 #guard failures, 0 other errors -> survives (required by mem_span_of_checkMaxAt: w coprime to p gives the uniform bound p^e·z ∈ O for every integral z with some p^k·z ∈ O (the Round-2 lemma's p^c S ⊆ O); the Round-2 criterion is true without it (Noetherian), but S3's proof uses it)
+M16 c2 w coprime to p: 0 #guard failures, 0 other errors -> survives (equivalent: (v2, review L-1) S3 stays true without it: the Round-2 criterion holds for Noetherian orders without the uniform bound; S3's planned proof uses the bound (al′·w + be′·p = 1 gives p^e·S_p ⊆ O), a proof-route debt, not a statement requirement)
 M17 c2 p squarefree: 0 #guard failures, 0 other errors -> survives (required by mem_span_of_checkMaxAt: (p) radical: the lemma rad(pO) ⊆ traceRad (TraceRad.trace_mem_of_pow_mem) needs A/(p) reduced)
 M18 c3 U T V = D: 1 #guard failures, 0 other errors -> caught
 M20 c3 Vi V = 1: 1 #guard failures, 0 other errors -> caught
@@ -567,31 +649,50 @@ M34 place h(z0) = 0: 1 #guard failures, 0 other errors -> caught
 M35 place simple root: 1 #guard failures, 0 other errors -> caught
 M36 place uniformizer order 1: 1 #guard failures, 0 other errors -> caught
 M37 place residue generator: 1 #guard failures, 0 other errors -> caught
-M38 fibre pi irreducible: 0 #guard failures, 0 other errors -> survives (required by fibre_complete: (π) a prime (maximal) ideal of ℚ[x]: Ideal.sum_ramification_inertia_eq_finrank sums over the primes over a prime p, and the LiesOver statements are about span{π})
 M39 fibre places check: 2 #guard failures, 0 other errors -> caught
 M40 fibre deg pi | deg mu: 0 #guard failures, 0 other errors -> survives (equivalent: π(α) = 0 is checked with π certified irreducible and α ∈ ℚ(θ), so ℚ(α) ≅ ℚ[x]/(π) embeds in ℚ(θ) and deg π ∣ deg μ by the tower law)
 M41 fibre sum e f = n: 1 #guard failures, 0 other errors -> caught
 M42 fibre sep count: 1 #guard failures, 0 other errors -> caught
-M43 fibre sep in P_i: 1 #guard failures, 0 other errors -> caught
+M43 fibre sep in P_i: 2 #guard failures, 0 other errors -> caught
 M44 fibre sep unit at P_j: 2 #guard failures, 0 other errors -> caught
 M45 infExp floor: 2 #guard failures, 0 other errors -> caught
 M46 place resgen order: 0 #guard failures, 0 other errors -> survives (required by place_ideal: the residue generator's value at t = 0 is computed within the truncation (order of the denominator < N), so θ ∈ image of O → ℚ(θ) holds for the true expansion; this gives the inertia degree lower bound)
-summary: 35 caught, 4 equivalent, 5 required by a statement, 0 unexplained survivors []
+M38 place pi irreducible (v2, H-1): 3 #guard failures, 0 other errors -> caught
+R-X1 unif precision o+1<N: 0 #guard failures, 0 other errors -> survives (required by place_ideal: the uniformizer's order is read from truncated coefficients, exact only below N (y = Y_N + t^N Z): order exactly 1 with o + 1 < N fixes the scale of the valuation)
+R-X2 sep precision at P_i: 0 #guard failures, 0 other errors -> survives (required by fibre_complete: a separating element's order at P_i is read from coefficients exact only below N_i)
+R-X3 sep precision at P_j: 0 #guard failures, 0 other errors -> survives (required by fibre_complete: a separating element's value at P_j is read from coefficients exact only below N_j)
+R-X4 resgen numerator order >= o: 0 #guard failures, 0 other errors -> survives (equivalent: elements in the span of an integral basis are integral at P, so the true numerator order is ≥ the denominator order o; with o < N (kept) the coefficients below o are computed exactly from the truncation, so the conjunct always holds for passing data)
+R-X5 resgen precision o<N only: 0 #guard failures, 0 other errors -> survives (required by place_ideal: the residue generator's value at t = 0 is read from coefficients exact only below N; this gives the inertia-degree lower bound)
+R-X6 redQ ignores denominators: 1 #guard failures, 0 other errors -> caught
+R-X8 rabin only smallest prime r: 2 #guard failures, 0 other errors -> caught
+R-X10 c4 only n products: 1 #guard failures, 0 other errors -> caught
+R-X12 fibre sep adjacent pairs only: 1 #guard failures, 0 other errors -> caught
+R-X13 sep strict order at P_i: 2 #guard failures, 0 other errors -> caught
+summary: 41 caught, 6 equivalent, 7 required by a statement, 0 unexplained survivors []
 ```
 
 **Exit code: 0.**
-- **The 4 equivalent mutants** (reasons in the spec):
+- **The 6 equivalent mutants** (reasons in the spec):
   - M29, `e ≥ 1`, and M31, `c` invertible: either makes `x(t)` constant, so the uniformizer check
     fails;
   - M32, `N ≤ M`: `h` would not involve `Z`;
-  - M40, `deg π ∣ deg μ`: the tower law.
-- **The 5 required listings** (rule 7; a build-stage debt each: remove the conjunct and confirm the
+  - M40, `deg π ∣ deg μ`: the tower law, with `π` certified (v2);
+  - **v2:** M16, `w` coprime to `p` (review L-1): S3 is true without it, and the planned proof's use
+    of it is a proof-route debt;
+  - **v2:** R-X4, the residue generator's numerator order: span elements are integral at `P`, so it
+    always holds for passing data.
+- **The 7 required listings** (rule 7; a build-stage debt each: remove the conjunct and confirm the
   named proof fails):
   - M9, `q` prime: S1, S2;
-  - M16, `w` coprime to `p`: S3's uniform bound;
-  - M17, `p` squarefree: the radical lemma;
-  - M38, `π` irreducible: S8's prime `(π)`;
-  - M46, the residue generator's precision: S7.
+  - M17, `p` squarefree: the radical lemma (S3);
+  - M46, the residue generator's precision: S7;
+  - **v2:** R-X1 (the uniformizer's precision, S7), R-X2 and R-X3 (the separating elements'
+    precision, S8), R-X5 (the residue generator's precision, S7): each reads coefficients that are
+    exact only below `N`.
+- **Changes from v1:**
+  - **M38** (v1: the fibre's `π` irreducible, required) now mutates the place check's `πIrr`
+    conjunct. It is **caught** by H-1's forgery guards.
+  - The reviewer's X6, X8, X10, X12 and X13 are **caught**.
 - **Two prototype witnesses were removed** from the definitions after the mutation analysis showed
   them redundant (D3): `U·Ui = 1` and `dᵢ = gᵢδᵢ`.
 
@@ -606,9 +707,9 @@ will be measured through the Lean entry points when G6/G7 exist (item 9).
 |---|---|---|---|---|
 | G1a | E1–E5 in `Risch/GC/`; S2 (Rabin), S1 | 500–1,200 | 3 days | medium (Rabin) |
 | G1b | S3, S4 (the prototype's lemmas ported, plus the glue), S5 | 1,100–2,500 | 4 days | medium |
-| G2a | E6–E8; S6 (expansions) | 500–1,200 | 2 days | medium |
-| G2b | S7, S8, S9 (place ideals, `e` and `f`, the fundamental identity) | 2,000–4,000 | 5 days | **high** (the valuation ↔ maximal-ideal bridge) |
-| **G1+G2** | | **4,100–8,900** | **caps 14 days** | |
+| G2a | E6–E8; S6 (expansions, with the non-monic Hensel lemma) | 800–1,900 | 3 days | medium |
+| G2b | S7, S8, S9 (place ideals, the valuation identity, `e` and `f`, the fundamental identity, S9's link) | 2,400–4,800 | 6 days | **high** (the valuation ↔ maximal-ideal bridge) |
+| **G1+G2** | | **4,800–10,700** | **caps 16 days** | |
 
 **Merges:** G1a+G1b at a milestone through `gate_merge.sh`, then G2a+G2b.
 
@@ -616,7 +717,8 @@ will be measured through the Lean entry points when G6/G7 exist (item 9).
 - **T1:** a forgery passes a final checker.
 - **T2:** a statement needs to change (stop and report).
 - **T3:** Rabin's sufficiency over 1,000 lines.
-- **T4:** S7's valuation bridge over 2,500 lines, or needing Newton–Puiseux as a theorem.
+- **T4:** S7's valuation bridge over 2,500 lines, or needing Newton–Puiseux as a theorem, or (v2,
+  M-3) the non-monic Hensel lemma for S6 over 700 lines.
 - **T5:** a `Test/` file over 300 s or 6 GB (kernel checks: see "Feasibility").
 - **T6:** any stage over 1.5× its upper line estimate or its timebox.
 - **T7:** the irreducibility fallback chosen by the lead (option (b) or (c)) is not buildable
@@ -624,34 +726,32 @@ will be measured through the Lean entry points when G6/G7 exist (item 9).
 
 ## Open questions for the lead
 
-1. **The irreducibility certificate's reach:** option (a), (b) or (c) (recommended: (b))?
-2. **Kernel checks:** `#guard` (compiled) for the checks in tests, and `decide +kernel` only for
-   small certificates? Or restructure (c4) for kernel checking now?
-3. **The deprecated name:** D6 uses `Ideal.sum_ramification_inertia_eq_finrank` instead of the
-   deprecated `Ideal.sum_ramification_inertia` named in the brief. Is that acceptable?
-4. **The number 0025** (0024 is in use by an unpushed draft): confirm.
-5. **Constants:** `ℚ` only in G1/G2, with `K[x]` (ADR 0012/0021 fields) as a later extension?
+The v1 questions are answered (lead, 2026-11-13; "Changes in v2"). For sign-off:
+1. **The v2 texts of S7, S8, S9** (M-4, approved in principle), and of **G2-E6, G2-E7, G2-E8**
+   (H-1: `πIrr` moved into the place check; `IsExpansion`, `IsPlaceValuation`).
 
-## Commands run (2026-11-13)
+## Commands run (2026-11-13; v2 re-runs)
 
 - `lake env lean ~/scratch/adr25/Draft.lean` (definitions and `sorry` statements; no errors);
-  `lake env lean ~/scratch/adr25/All.lean` (Appendix A + B: 82 guards, no errors; 5.4 s, 6.8 GB
-  peak).
-- `~/venvs/risch/bin/python -I emit.py`, `emit.py --neg`, `places.py`, `forge_data.py`,
+  `lake env lean ~/scratch/adr25/All.lean` (Appendix A + B: v2, 93 guards, no errors; 13.6 s,
+  6.8 GB peak).
+- `~/venvs/risch/bin/python -I modp_check.py` (`x⁴ − 10x² + 1`: irreducible over `ℚ`, reducible
+  mod every prime below 5000).
+- `~/venvs/risch/bin/python -I emit.py`, `emit.py --neg`, `emit.py --six`, `places.py`, `forge_data.py`,
   `v4check.py` (the untrusted data, and the `V₄` check).
 - `python3 scripts/mutate_common.py ~/scratch/adr25/mutants.json` (above).
 - `python3 scripts/check_failure_sites.py …` (above).
 - The kernel timings (above), each under
   `flock ~/scratch/ci-local/lock timeout 900 lake env lean …`.
 
-## Appendix A: the Lean draft (`~/scratch/adr25/Draft.lean`, verbatim)
+## Appendix A: the Lean draft (`~/scratch/adr25/Draft.lean`, verbatim; v2)
 
 ```lean
 import Mathlib
 import Risch.Rational.Poly
 
 /-!
-# ADR 0025 draft v1: orders and places on general curves (roadmap stages G1 and G2)
+# ADR 0025 draft v2: orders and places on general curves (roadmap stages G1 and G2)
 
 The definitions and statements for sign-off. Statements are `sorry`; definitions are complete.
 Constants `ℚ`. A curve is `f(x, y) = yⁿ + a_{n-1}(x) y^{n-1} + … + a₀(x)`, monic in `y`.
@@ -968,6 +1068,8 @@ def zmul (μ : PQ) (T : ℕ) (u v : SZ) : SZ :=
     (List.range (k + 1)).foldl (fun acc i => sadd T acc (smul' μ T (zget u i) (zget v (k - i)))) []
 
 /-- **G2-E6.** A place witness over a fibre `π(x) = 0` of the curve with order basis `B`:
+* `πIrr`: a certificate that the fibre polynomial `π` is irreducible (v2, review H-1: the place check
+  certifies `π` itself, so S7 holds for every passing input);
 * `μ` (monic, certified irreducible by `μIrr`): the residue field `ℚ(θ) = ℚ[z]/(μ)`;
 * `α ∈ ℚ(θ)` with `π(α) = 0`; `x = α + c·tᵉ`, `c` invertible (`cinv`);
 * `y = Σ_{i<N} ysᵢ tⁱ + t^N Z`: all `t^j`-coefficients (`j < M`) of `f(x(t), y)` vanish as
@@ -975,6 +1077,7 @@ def zmul (μ : PQ) (T : ℕ) (u v : SZ) : SZ :=
 * `unif`, `resgen`: coordinates (over `ℚ[x]`, in the basis `B`) of a uniformizer (order 1) and of
   an element with value `θ` at `t = 0`. -/
 structure PlaceW where
+  πIrr : IrrCert
   μ : PQ
   μIrr : IrrCert
   α : PQ
@@ -1025,7 +1128,7 @@ def sord (μ : PQ) (T : ℕ) (s : List PQ) : ℕ :=
 def checkPlace (C : Curve) (B : OrderBasis) (π : PQ) (w : PlaceW) : Bool :=
   let N := w.ys.length
   let T := max (w.M + 1) (N + 1)
-  checkIrrQ w.μ w.μIrr && 1 ≤ w.e &&
+  checkIrrQ π w.πIrr && checkIrrQ w.μ w.μIrr && 1 ≤ w.e &&
   nred w.μ (sevalQ w.μ 1 π [w.α]).head! == 0 &&
   nred w.μ (w.c * w.cinv) == 1 &&
   N ≤ w.M &&
@@ -1046,23 +1149,22 @@ def checkPlace (C : Curve) (B : OrderBasis) (π : PQ) (w : PlaceW) : Bool :=
 
 /-! ## G2-E7: fibre witnesses -/
 
-/-- **G2-E7.** All places over the irreducible `π(x)`: the place witnesses, and for each pair
-`i < j` the coordinates of an element in `Pᵢ` that is a unit at `Pⱼ`. -/
+/-- **G2-E7.** All places over the irreducible `π(x)`: the place witnesses (each certifies `π`
+irreducible, v2), and for each pair `i < j` the coordinates of an element in `Pᵢ` that is a unit
+at `Pⱼ`. -/
 structure FibreW where
   π : PQ
-  πIrr : IrrCert
   places : List PlaceW
   sep : List (List PQ)
 deriving Inhabited
 
-/-- **G2-E7.** The fibre check: `π` monic irreducible, every place checks, `deg π ∣ deg μᵢ`,
+/-- **G2-E7.** The fibre check: every place checks (including `π`'s irreducibility), `deg π ∣ deg μᵢ`,
 `Σ eᵢ·(deg μᵢ / deg π) = n`, and the separating elements (one per pair `i < j`, in
 lexicographic order): order `≥ 1` at `Pᵢ`, order `0` at `Pⱼ`. -/
 def checkFibre (C : Curve) (B : OrderBasis) (fw : FibreW) : Bool :=
   let r := fw.places.length
   let dπ := fw.π.natDegree
   let pairs := (List.range r).flatMap fun i => ((List.range r).filter (i < ·)).map fun j => (i, j)
-  checkIrrQ fw.π fw.πIrr &&
   fw.places.all (fun w => checkPlace C B fw.π w && w.μ.natDegree % dπ == 0) &&
   (fw.places.map fun w => w.e * (w.μ.natDegree / dπ)).sum == C.n &&
   pairs.length == fw.sep.length &&
@@ -1132,43 +1234,51 @@ noncomputable def PlaceW.xSeries (w : PlaceW) : LaurentSeries (AdjoinRoot (CPoly
   HahnSeries.ofPowerSeries ℤ _ (PowerSeries.C (AdjoinRoot.mk _ (CPolynomial.toPoly w.α)) +
     PowerSeries.C (AdjoinRoot.mk _ (CPolynomial.toPoly w.c)) * PowerSeries.X ^ w.e)
 
+/-- The witnessed expansion: `x ↦ α + c tᵉ`, and `y`'s first `N` coefficients are `ys`. -/
+def IsExpansion {R : Type} [CommRing R] (w : PlaceW) (ι : AdjoinRoot (CPolynomial.toPoly w.μ) ≃+* R)
+    (ε : FF C →+* LaurentSeries R) : Prop :=
+  ε (xF C) = HahnSeries.map w.xSeries ι.toRingHom ∧
+    ∀ i < w.ys.length, (ε (yF C)).coeff (i : ℤ) = ι (AdjoinRoot.mk _ (CPolynomial.toPoly (lget w.ys i)))
+
 /-- **S6 (G2).** A passing place witness gives an embedding of the function field into Laurent
 series over `ℚ(θ)` with `x ↦ α + c tᵉ` and `y`'s first `N` coefficients `ys`. -/
 theorem exists_expansion (B : OrderBasis) (π : PQ) (w : PlaceW) (h : checkPlace C B π w = true) :
     ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)),
-      ε (xF C) = w.xSeries ∧
-      ∀ i < w.ys.length, (ε (yF C)).coeff (i : ℤ) = AdjoinRoot.mk _ (CPolynomial.toPoly (lget w.ys i)) := by
+      IsExpansion C w (RingEquiv.refl _) ε := by
   sorry
 
 /-- The integral closure of `ℚ[x]` in the function field, as a ring. -/
 noncomputable abbrev OC := integralClosure (Polynomial ℚ) (FF C)
 
-/-- The place ideal of an expansion: elements of `O` with positive `t`-order. -/
-def IsPlaceIdeal {R : Type} [CommRing R] (ε : FF C →+* LaurentSeries R) (P : Ideal (OC C)) : Prop :=
-  ∀ z : OC C, z ∈ P ↔ (ε z.1 = 0 ∨ 0 < (ε z.1).order)
+/-- **G2-E8 (v2, review M-4).** `P` is the place of the expansion `ε`, with its valuation: for every
+`k`, `z ∈ Pᵏ` iff `ε z = 0` or `ord_t ε(z) ≥ k`. (For `k = 1`: the zero locus.) -/
+def IsPlaceValuation {R : Type} [CommRing R] (ε : FF C →+* LaurentSeries R) (P : Ideal (OC C)) :
+    Prop :=
+  ∀ (z : OC C) (k : ℕ), z ∈ P ^ k ↔ (ε z.1 = 0 ∨ (k : ℤ) ≤ (ε z.1).order)
 
-/-- **S7 (G2).** With a maximal basis, a passing place witness defines a maximal ideal `P` of `O`
-over `(π)`: the zero locus of the expansion, with ramification index `e` and inertia degree
-`deg μ / deg π`. -/
+/-- **S7 (G2).** With a maximal basis, a passing place witness gives the expansion `ε` (S6's
+coefficients) and a maximal ideal `P` of `O` over `(π)` whose valuation is `ord_t ∘ ε`, with
+ramification index `e` and inertia degree `deg μ / deg π`. (v2: no divisibility hypothesis, and
+`π`'s irreducibility is certified by the place check, review H-1.) -/
 theorem place_ideal (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (π : PQ)
-    (w : PlaceW) (h : checkPlace C B π w = true) (hdiv : w.μ.natDegree % π.natDegree = 0) :
+    (w : PlaceW) (h : checkPlace C B π w = true) :
     ∃ (ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ))) (P : Ideal (OC C)),
-      ε (xF C) = w.xSeries ∧ IsPlaceIdeal C ε P ∧ P.IsMaximal ∧
+      IsExpansion C w (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε P ∧ P.IsMaximal ∧
       P.LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧
       P.ramificationIdx (Polynomial ℚ) = w.e ∧
       P.inertiaDeg (Polynomial ℚ) = w.μ.natDegree / π.natDegree := by
   sorry
 
 /-- **S8 (G2).** A passing fibre witness lists every place over `(π)` exactly once: the place
-ideals are pairwise distinct, and every prime of `O` over `(π)` is one of them. (Proof:
-`Ideal.sum_ramification_inertia_eq_finrank` with `finrank_{ℚ[x]} O = n`, the lower bounds of S7,
-and `Σ eᵢ fᵢ = n`.) -/
+ideals (with S7's expansion, valuation, `e` and `f`) are pairwise distinct, and every prime of `O`
+over `(π)` is one of them. (Proof: `Ideal.sum_ramification_inertia_eq_finrank` with
+`finrank_{ℚ[x]} O = n`, S7, and `Σ eᵢ fᵢ = n`.) -/
 theorem fibre_complete (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
     (fw : FibreW) (h : checkFibre C B fw = true) :
     ∃ P : Fin fw.places.length → Ideal (OC C),
       Function.Injective P ∧
       (∀ i, ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
-        ε (xF C) = (fw.places.get i).xSeries ∧ IsPlaceIdeal C ε (P i)) ∧
+        IsExpansion C (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (P i)) ∧
       (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) ∧
         (P i).ramificationIdx (Polynomial ℚ) = (fw.places.get i).e ∧
         (P i).inertiaDeg (Polynomial ℚ) = (fw.places.get i).μ.natDegree / fw.π.natDegree) ∧
@@ -1177,15 +1287,22 @@ theorem fibre_complete (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = t
   sorry
 
 /-- **S9 (G2).** Places at infinity: a fibre witness over `t` for the curve at infinity, with a
-basis maximal at `t`, lists every place of `FF C` at `x = ∞` (through S5's isomorphism): every prime
-of the integral closure of `ℚ[t]` in `FF C.atInf` over `(t)` is one of its place ideals. -/
+basis maximal at `t`, lists every place of `C.atInf` over `t = 0` exactly once, with S8's
+expansions, valuations, `e` and `f`; and through S5's isomorphism `φ` these expansions are places of
+`FF C` (`ε(φ x) · (α + c tᵉ) = 1`). (v2, review M-4: the same conjuncts as S8, and the link to
+`FF C`.) -/
 theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasis) (mc : MaxCert)
     (hB : checkMaxAt C.atInf B mc = true) (hp : mc.p = pX) (fw : FibreW) (hπ : fw.π = pX)
     (h : checkFibre C.atInf B fw = true) :
-    ∃ P : Fin fw.places.length → Ideal (OC C.atInf),
+    ∃ (φ : FF C ≃+* FF C.atInf) (P : Fin fw.places.length → Ideal (OC C.atInf)),
+      φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
       Function.Injective P ∧
+      (∀ i, ∃ ε : FF C.atInf →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
+        IsExpansion C.atInf (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C.atInf ε (P i) ∧
+        ε (φ (xF C)) * (fw.places.get i).xSeries = 1) ∧
       (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {(Polynomial.X : Polynomial ℚ)}) ∧
-        (P i).ramificationIdx (Polynomial ℚ) = (fw.places.get i).e) ∧
+        (P i).ramificationIdx (Polynomial ℚ) = (fw.places.get i).e ∧
+        (P i).inertiaDeg (Polynomial ℚ) = (fw.places.get i).μ.natDegree) ∧
       ∀ Q : Ideal (OC C.atInf), Q.IsPrime → Q.LiesOver (Ideal.span {(Polynomial.X : Polynomial ℚ)}) →
         ∃ i, Q = P i := by
   sorry
@@ -1195,7 +1312,7 @@ end Statements
 end Risch.GC
 ```
 
-## Appendix B: the tests (`~/scratch/adr25/Tests.lean`, verbatim; compiled appended to Appendix A)
+## Appendix B: the tests (`~/scratch/adr25/Tests.lean`, verbatim; v2; compiled appended to Appendix A)
 
 The certificate data are untrusted producer output (`emit.py`, `places.py`, `forge_data.py`).
 
@@ -1229,26 +1346,44 @@ def MC_cuspInf : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofL
 def IA_cuspInf : ℚ := (2 : ℚ)
 def IC_cuspInf : IrrCert := ⟨3, [([0, 2], [1])]⟩
 
+def C_cub : Curve := ⟨3, [ofList [(0 : ℚ), (-1 : ℚ)], ofList [(-1 : ℚ)], (0 : PQ)]⟩
+def B_cub : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+def MC_cub : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]]]], p := ofList [(-4 : ℚ), (0 : ℚ), (27 : ℚ)], e := 1, a := ofList [(4 : ℚ), (0 : ℚ), (-27 : ℚ)], a₂ := ofList [(-1 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := ofList [(-1/4 : ℚ)], t := ofList [(0 : ℚ), (1/8 : ℚ)], U := [[ofList [(1/3 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ)], [ofList [(4/27 : ℚ)], ofList [(0 : ℚ), (1/3 : ℚ)], ofList [(-2/9 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ), ofList [(-2/3 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)], ofList [(0 : ℚ), (-3/2 : ℚ)]], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ), ofList [(2/3 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)], ofList [(0 : ℚ), (3/2 : ℚ)]], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(-4/27 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(-4/27 : ℚ), (0 : ℚ), (1 : ℚ)]], h := [ofList [(-4 : ℚ), (0 : ℚ), (27 : ℚ)], ofList [(-4 : ℚ), (0 : ℚ), (27 : ℚ)], ofList [(27 : ℚ)]], al := [(0 : PQ), (0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [ofList [(2/3 : ℚ)], ofList [(0 : ℚ), (3/2 : ℚ)], ofList [(-4/27 : ℚ), (0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [ofList [(2/3 : ℚ)], ofList [(0 : ℚ), (3/2 : ℚ)], ofList [(-4/27 : ℚ), (0 : ℚ), (1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)]], [[(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], [(0 : PQ), ofList [(-9/4 : ℚ)], ofList [(0 : ℚ), (-3/2 : ℚ)]], [ofList [(-3/2 : ℚ)], (0 : PQ), ofList [(1/3 : ℚ)]]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(4/9 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-2/3 : ℚ)], (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), (0 : PQ)]] }
+def IA_cub : ℚ := (1 : ℚ)
+def IC_cub : IrrCert := ⟨3, [([1], [0])]⟩
+
 
 def Beq_cusp : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
 def MCeq_cusp : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 3, a := ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (4 : ℚ)], a₂ := ofList [(1/4 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), ofList [(1 : ℚ)]], be := [ofList [(1 : ℚ)], (0 : PQ)], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
 def MCforge_cusp : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 3, a := ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (4 : ℚ)], a₂ := ofList [(1/4 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], al := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], be := [(0 : PQ), (0 : PQ)], k := 1, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
 
-def PW_cusp0 : PlaceW := { μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], M := 7, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+def C_six : Curve := ⟨6, [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)]⟩
+def IA_six : ℚ := (1 : ℚ)
+def IC_six : IrrCert := ⟨13, [([12, 7, 6, 4, 1, 4], [5, 7, 3, 10, 12]), ([11, 9, 12, 10, 1, 11], [9, 11, 6, 11, 7])]⟩
 
-def PW_cusp1p : PlaceW := { μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], ofList [(3/2 : ℚ)], ofList [(3/8 : ℚ)]], M := 3, z0 := ofList [(-1/16 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+def PW_cusp0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], M := 7, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
 
-def PW_cusp1m : PlaceW := { μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], ofList [(-3/2 : ℚ)], ofList [(-3/8 : ℚ)]], M := 3, z0 := ofList [(1/16 : ℚ)], dinv := ofList [(-1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+def PW_cusp1p : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], ofList [(3/2 : ℚ)], ofList [(3/8 : ℚ)]], M := 3, z0 := ofList [(-1/16 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
 
-def PW_tri0 : PlaceW := { μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 3, c := ofList [(1/6 : ℚ)], cinv := ofList [(6 : ℚ)], ys := [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/6 : ℚ)], (0 : PQ), (0 : PQ), ofList [(-1/648 : ℚ)], (0 : PQ), (0 : PQ), ofList [(-181/69984 : ℚ)], (0 : PQ), (0 : PQ)], M := 21, z0 := ofList [(-1085/22674816 : ℚ)], dinv := ofList [(12 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+def PW_cusp1m : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], ofList [(-3/2 : ℚ)], ofList [(-3/8 : ℚ)]], M := 3, z0 := ofList [(1/16 : ℚ)], dinv := ofList [(-1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
 
-def PW_tri2 : PlaceW := { μ := ofList [(-15 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨13, [([0, 0, 10], [6])]⟩, α := ofList [(2 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (4 : ℚ)], ofList [(0 : ℚ), (287/45 : ℚ)], ofList [(0 : ℚ), (23831/8100 : ℚ)]], M := 3, z0 := ofList [(0 : ℚ), (371303/874800 : ℚ)], dinv := ofList [(0 : ℚ), (1/720 : ℚ)], unif := [ofList [(-2 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), ofList [(0 : ℚ), (1/4 : ℚ)], (0 : PQ)] }
+def PW_tri0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 3, c := ofList [(1/6 : ℚ)], cinv := ofList [(6 : ℚ)], ys := [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/6 : ℚ)], (0 : PQ), (0 : PQ), ofList [(-1/648 : ℚ)], (0 : PQ), (0 : PQ), ofList [(-181/69984 : ℚ)], (0 : PQ), (0 : PQ)], M := 21, z0 := ofList [(-1085/22674816 : ℚ)], dinv := ofList [(12 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
 
-def PW_cuspInf : PlaceW := { μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(1 : ℚ)]], M := 3, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+def PW_tri2 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(-15 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨13, [([0, 0, 10], [6])]⟩, α := ofList [(2 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (4 : ℚ)], ofList [(0 : ℚ), (287/45 : ℚ)], ofList [(0 : ℚ), (23831/8100 : ℚ)]], M := 3, z0 := ofList [(0 : ℚ), (371303/874800 : ℚ)], dinv := ofList [(0 : ℚ), (1/720 : ℚ)], unif := [ofList [(-2 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), ofList [(0 : ℚ), (1/4 : ℚ)], (0 : PQ)] }
+
+def PW_cuspInf : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(1 : ℚ)]], M := 3, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_cusp2 : PlaceW := { πIrr := ⟨3, [([0, 2], [1])]⟩, μ := ofList [(-2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨5, [([0, 0, 0, 1], [2])]⟩, α := ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (3/2 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (3/16 : ℚ)], ofList [(0 : ℚ), (-1/32 : ℚ)]], M := 4, z0 := ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (3/512 : ℚ)], dinv := ofList [(0 : ℚ), (1/4 : ℚ)], unif := [ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), ofList [(1 : ℚ)]] }
+
+def PW_cubm : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], ofList [(1/2 : ℚ)], ofList [(3/8 : ℚ)], ofList [(1/2 : ℚ)]], M := 4, z0 := ofList [(105/128 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
+def PW_cub0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(-1 : ℚ)], (0 : PQ), ofList [(-1 : ℚ)]], M := 4, z0 := (0 : PQ), dinv := ofList [(-1 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
+def PW_cubp : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], ofList [(1/2 : ℚ)], ofList [(-3/8 : ℚ)], ofList [(1/2 : ℚ)]], M := 4, z0 := ofList [(-105/128 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
 
 def IRRforge5 : PQ := ofList [-2, 0, -2, 1, 0, 1]
 def ICforge5 : IrrCert := ⟨7, [([5, 5, 6, 1, 1], [5, 3, 4, 5])]⟩
-def PW_forgeMu : PlaceW := { μ := ofList [(-64 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(4 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (3/8 : ℚ)], ofList [(0 : ℚ), (3/128 : ℚ)]], M := 3, z0 := ofList [(0 : ℚ), (-1/1024 : ℚ)], dinv := ofList [(0 : ℚ), (1/128 : ℚ)], unif := [ofList [(-4 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]] }
+def PW_forgeMu : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(-64 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(4 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (3/8 : ℚ)], ofList [(0 : ℚ), (3/128 : ℚ)]], M := 3, z0 := ofList [(0 : ℚ), (-1/1024 : ℚ)], dinv := ofList [(0 : ℚ), (1/128 : ℚ)], unif := [ofList [(-4 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]] }
 
 
 /-! # Appendix B: tests (`#guard`s; data from `emit.py` and `places.py`, untrusted) -/
@@ -1327,11 +1462,11 @@ instance : Fact (Nat.Prime 7) := ⟨by norm_num⟩
 
 /-! ## G2: places and fibres -/
 
-def FW_cusp0 : FibreW := ⟨ofList [0, 1], default, [PW_cusp0], []⟩
-def FW_cusp1 : FibreW := ⟨ofList [-1, 1], default, [PW_cusp1p, PW_cusp1m], [[ofList [-1], ofList [0, 1]]]⟩
-def FW_tri0 : FibreW := ⟨ofList [0, 1], default, [PW_tri0], []⟩
-def FW_tri2 : FibreW := ⟨ofList [-2, 1], default, [PW_tri2], []⟩
-def FW_cuspInf : FibreW := ⟨ofList [0, 1], default, [PW_cuspInf], []⟩
+def FW_cusp0 : FibreW := ⟨ofList [0, 1], [PW_cusp0], []⟩
+def FW_cusp1 : FibreW := ⟨ofList [-1, 1], [PW_cusp1p, PW_cusp1m], [[ofList [-1], ofList [0, 1]]]⟩
+def FW_tri0 : FibreW := ⟨ofList [0, 1], [PW_tri0], []⟩
+def FW_tri2 : FibreW := ⟨ofList [-2, 1], [PW_tri2], []⟩
+def FW_cuspInf : FibreW := ⟨ofList [0, 1], [PW_cuspInf], []⟩
 
 -- honest inputs: the cusp over x = 0 (e = 2), x = 1 (two places), ∞ (e = 2, on w² = t);
 -- the trigonal genus-3 curve over x = 0 (e = 3) and x = 2 (f = 3: residue field ℚ(∛15))
@@ -1442,7 +1577,7 @@ def MC_two : MaxCert :=
 -- G2, μ irreducible (M28): the cusp over x = 4 has two rational places (y = ±8); one "place" with
 -- the reducible μ = z² − 64 (claimed f = 2) passes every other check, and makes a one-place fibre
 #guard !checkPlace C_cusp B_cusp (ofList [-4, 1]) PW_forgeMu
-#guard !checkFibre C_cusp B_cusp ⟨ofList [-4, 1], default, [PW_forgeMu], []⟩
+#guard !checkFibre C_cusp B_cusp ⟨ofList [-4, 1], [PW_forgeMu], []⟩
 -- G2, vanishing below M (M33): y = 2t³ is not on the cusp (t⁶ coefficient 3), h(Z) = 4Z
 #guard !checkPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with ys := [0, 0, 0, 2], dinv := ofList [1/4] }
 
@@ -1452,7 +1587,7 @@ def C_tac : Curve := ⟨2, [ofList [0, 0, 1, 0, 0, -1], ofList [0, -2]]⟩
 def B_eq2 : OrderBasis := ⟨[[1], [0, 1]], [1, 1]⟩
 -- G2, simple root (M35)
 #guard !checkPlace C_tac B_eq2 (ofList [0, 1])
-  { μ := ofList [0, 1], μIrr := default, α := 0, e := 1, c := 1, cinv := 1, ys := [0, 1], M := 4,
+  { πIrr := default, μ := ofList [0, 1], μIrr := default, α := 0, e := 1, c := 1, cinv := 1, ys := [0, 1], M := 4,
     z0 := 0, dinv := 0, unif := [xP, 0], resgen := [0, 0] }
 
 -- G2, fibre: a bogus place (y = 5 at x = 1) in place of the true second place (M39)
@@ -1461,13 +1596,44 @@ def B_eq2 : OrderBasis := ⟨[[1], [0, 1]], [1, 1]⟩
 #guard !checkFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, PW_cusp1p], sep := [] }
 #guard !checkFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, PW_cusp1p], sep := [[1, 0]] }
 
--- Completeness gap of G1-E2 (refusal, not a soundness issue): f = y⁴ − 2(2x + 1)y² + 1, the
+-- Completeness gap of G1-E2 (refusal, not a soundness issue). ILLUSTRATIVE ONLY (review L-4): the
+-- guard tries two fixed witnesses; the evidence that no certificate exists is v4check.py. f = y⁴ − 2(2x + 1)y² + 1, the
 -- minimal polynomial of √x + √(x + 1), is irreducible over ℚ(x) with Galois group V₄ (no 4-cycle),
 -- so f(a, y) is reducible mod every prime and Rabin's test never applies (v4check.py: 0 hits for
 -- a ∈ [−10, 10], q < 300). The checker refuses; ADR 0025 "The irreducibility certificate's reach".
 def C_v4 : Curve := ⟨4, [1, 0, ofList [-2, -4], 0]⟩
 #guard ((List.range 5).map (fun a => (a : ℚ) - 2)).all fun a => [3, 5, 7, 11, 13].all fun q =>
   !checkIrr C_v4 a ⟨q, [([1], [0])]⟩ && !checkIrr C_v4 a ⟨q, [([0, 1], [1])]⟩
+
+
+/-! ## v2 tests (review of draft v1) -/
+
+-- H-1: the place check certifies π. The honest trigonal place over x = 2 with a reducible π
+-- ((x − 2)³, (x − 2)(x − 3)(x − 5)) passed v1's checkPlace; S7 would then claim f = 1 (true: 3)
+#guard !checkPlace C_tri B_tri (ofList [-8, 12, -6, 1]) PW_tri2
+#guard !checkPlace C_tri B_tri (ofList [-30, 31, -10, 1]) PW_tri2
+#guard !checkPlace C_tri B_tri (ofList [-8, 12, -6, 1]) { PW_tri2 with πIrr := ⟨5, [([1], [0])]⟩ }
+-- honest control for the new conjunct: the cusp over the irreducible π = x² − 2: one place,
+-- e = 1, residue field ℚ(2^(1/4)) (α = θ²), f = 4/2 = 2
+#guard checkPlace C_cusp B_cusp (ofList [-2, 0, 1]) PW_cusp2
+#guard checkFibre C_cusp B_cusp ⟨ofList [-2, 0, 1], [PW_cusp2], []⟩
+
+-- M-1 (review X6): q-adic denominators read as num only: (y − 1/2)(y − 1) would pass
+#guard !checkIrrQ (ofList [1/2, -3/2, 1]) ⟨3, [([0, 2], [1])]⟩
+-- M-1 (review X8): n = 6 needs witnesses for r = 2 and r = 3; (y² + 1)(y² + y + 2)(y² + 2y + 2),
+-- three irreducible quadratics mod 3, passes the r = 2 condition alone
+#guard !checkIrrQ (ofList [4, 6, 10, 9, 7, 3, 1]) ⟨3, [([0, 1, 0, 2], [1])]⟩
+-- honest control with two prime factors of n: y⁶ + x·y + 1
+#guard C_six.Valid && checkIrr C_six IA_six IC_six
+
+-- M-1: a fibre with three places (y³ − y − x over x = 0: y ≈ −1, 0, 1), and a non-transitive
+-- forgery (review X12): places (−1, 0, −1) with separators valid for the pairs (0,1) and (1,2)
+-- only; the true place y ≈ 1 is missing
+#guard checkMax C_cub B_cub MC_cub
+#guard checkFibre C_cub B_cub ⟨ofList [0, 1], [PW_cubm, PW_cub0, PW_cubp],
+  [[1, 1, 0], [1, 1, 0], [0, 1, 0]]⟩
+#guard !checkFibre C_cub B_cub ⟨ofList [0, 1], [PW_cubm, PW_cub0, PW_cubm],
+  [[1, 1, 0], [0, 1, 0], [0, 1, 0]]⟩
 
 end Risch.GC
 ```
