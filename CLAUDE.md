@@ -246,6 +246,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     answer changes, record the old answer, the new one and why in the
     ADR. **Stop and report** before committing any flip between
     `integral` and `notElementary`, in either direction.
+14b. **Reserve ADR numbers before drafting** in `notes/decisions/RESERVED.md` on
+    `main` (a documentation-only merge), taking the next free number (lead,
+    2026-11-13).
 15. **Project rules live in this file**, which is version-controlled, not
     in memory files. A memory note may point to a rule here, but it is
     never the only place a rule is written.
