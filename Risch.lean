@@ -349,6 +349,11 @@ import Risch.Tor.Trager
 import Risch.Tor.Run
 import Risch.Tor.Defs
 import Risch.Jac.Kernel
+import Risch.Jac.CantorValid
+import Risch.Jac.ReduceDiv
+import Risch.Jac.ComposeDiv
+import Risch.Jac.Chain
+import Risch.Jac.Trager
 
 /-!
 # Risch: a verified integration procedure
