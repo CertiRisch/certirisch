@@ -308,7 +308,7 @@ law on the model.
 | **V3** | `compose_div` | `div(D₁) + div(D₂) − div(compose D₁ D₂)` is principal | J5a |
 | V4 | `chain_div` | for a checked certificate, `m·D − (E − B)` is principal (the shift cancels) | J5a |
 | **V5** | `trager_step_odd` | an elementary integral gives `M ≥ 1`, `w` with divisor `M·D` (ADR 0020's U5, odd degree `2g + 1`); v2 (N-3): on `checkRes` alone | J5 (Trager) |
-| **V6** | `principal_descent` | **v2 (M-3):** for valid `E`, `B` (**v3, L-1′:** with `u_E`, `u_B` coprime to `P`), `N·(E − B)` principal in one realization ⇒ `A`, `B₁` over `ℚ(√d)`, not both 0, with `(A + B₁y)/u_B^N` of divisor `N·(E − B)` in **every** realization, through every `σ′`; **v3:** rational `E`, `B` ⇒ `A`, `B₁` can be taken rational | **J5j (after J5b)** |
+| **V6** | `principal_descent` | **v2 (M-3):** for valid `E`, `B` (**v3, L-1′:** with `u_E`, `u_B` coprime to `P`), `N·(E − B)` principal in one realization ⇒ `A`, `B₁` over `ℚ(√d)`, not both 0, with `(A + B₁y)/u_B^N` of divisor `N·(E − B)` in **every** realization, through every `σ′`; **v3:** rational `E`, `B` ⇒ `A`, `B₁` can be taken rational. **Amended at the build (signed off 2026-11-13):** `Odd (pdeg inp.P)` added; the coprimality hypotheses dropped (unused) | **J5j (after J5b)** |
 | **V7** | `kernel_padic` | the kernel theorem over `ℤ_p`, `p` odd, in Mathlib terms (from `kernel_multi'`) | J1–J4 |
 | **V8** | `divisor_facts` | for a checked certificate, `N·(E − B)` principal with `N ≥ 1` ⇒ `False` (V6's `A`, `B₁` over `ℚ(√d) ⊂ ℚ_p`, then V7) | J5b–J5h |
 | V9 | `checkJac_infinite_order` | for a checked certificate, `N·D` is never principal, `N ≥ 1` (V4, V8) | J5i |
@@ -372,6 +372,8 @@ law on the model.
     clause).
   - **Weierstrass points are excluded** by the coprimality hypotheses (v3, L-1′). V8 derives them:
     admissibility makes `ū_B` coprime to `P̄`, and `E ≡ B` gives the same for `ū_E`.
+    **(Superseded at the build, 2026-11-13:** the coprimality hypotheses were dropped, and this
+    sketch was replaced by the route in "Amendment during the build: V6".)
   - **The rank of a linear system is field-independent.** So a nonzero solution over `C` gives one
     over `ℚ(√d)`, or over `ℚ`.
     - **The Mathlib route** (`#check`ed, rule 1): `LinearMap.tensorKerEquiv`. The kernel of a
@@ -632,7 +634,7 @@ report §1–§4. Nothing in it is a decision.
 | **places and `HasDivG`** (stage 2a's place family) | `x`- and `y`-expansions at every place of `y² = P`, including `∞` | **the main gap.** Mathlib has `FunctionField.ringOfIntegers` (Dedekind) but no infinite places, no divisors of functions, no degrees and no `L(D)` (spike §1). Estimate: 2,000–4,000 lines on top of `HeightOneSpectrum` for the infinite order, divisors and degrees |
 | **Trager's step** (V5) | ADR 0020's U5 with the odd-degree place classification | general in principle (Trager 1984 treats algebraic functions), but it needs residues at every place: the same gap |
 | **admissibility** (J8) | `ū_B` squarefree and split with distinct roots, none a root of `P̄` | **generalizes**: `B`'s points in distinct `x`-discs where `x` is unramified mod `𝔭`, each disc's centre `𝔭`-rational. Distinct `x̄` excludes conjugate points (spike §5.2) |
-| **descent** (V6) | a linear system over `ℚ(√d)` from J5b's `A + By` | **general**: `L(D)` is a finite-dimensional `K`-space, stable under base change; with an integral basis it is a linear system over `K` |
+| **descent** (V6) | as built: the Cantor chain's explicit functions over `ℚ(√d)`, unique reduced representatives, J5b's `A + By` (the draft's linear system was replaced; "Amendment during the build: V6") | **general**: `L(D)` is a finite-dimensional `K`-space, stable under base change; with an integral basis it is a linear system over `K` |
 | **the shift menu, totality** | rational 2-torsion; N(D) open | a menu computed from `F` (for example torsion points found by the producer and checked); N(D) remains open |
 
 **What a general-curve route would cost.**
@@ -651,6 +653,11 @@ report §1–§4. Nothing in it is a decision.
    - Cantor's reduced pairs are not unique representatives there; the M22 KEEP guard is the
      symptom.
    - The kernel theorem is unchanged.
+   - **V6's descent** (found at the build, 2026-11-13). V6 is stated for odd degree only. Its
+     proof uses the reduction and composition identities V2 and V3, which assume one place at
+     `∞`. In even degree the descent needs either Galois descent (Hilbert 90 for the class of a
+     `ℚ(√d)`-rational divisor) or new identities at the two places at `∞`. Recorded as a follow-up
+     ("Amendment during the build: V6").
 2. **Superelliptic `yⁿ = T`.**
    - The trace, the norm and the basis `1, y, …, yⁿ⁻¹` are explicit, so the kernel theorem
      carries over.
@@ -898,6 +905,53 @@ base). This milestone only adds perturbation entries, as its docstring says it w
 perturbation list grows with the statements"); its logic is unchanged.
 
 **Remaining stages:** J5b–J5h with J5j (V8, V6; the M4 and M6 build-stage verifications), then J5i.
+
+## Amendment during the build: V6 (2026-11-13)
+
+Found while proving V6 at stage J5j (branch `jac-j5b`). Signed off by the lead on 2026-11-13.
+
+**The amendment.**
+- `(hodd : Odd (pdeg inp.P))` is added after `hc`.
+- `hEc` and `hBc` (`u_E`, `u_B` coprime to `P`; v3, L-1′) are dropped. The proof does not use
+  them, so this is a strengthening.
+- Nothing else changed. Appendix A shows the amended text, and `Test/Adr23Statements.lean`
+  checks it.
+
+**Why `hodd` is needed.**
+- The signed-off text quantified over every curve passing `checkCurve`, and that includes even
+  degree. An even-degree curve has two places at `∞` (stage 2a's `place4`).
+- The proof below rests on V2 and V3, whose identities at `∞` hold only in odd degree.
+- An even-degree V6 would need Galois descent (Hilbert 90: S10's stop condition) or new identities
+  at the two places at `∞`. It is recorded as a follow-up under "Toward general curves", step 1.
+- V6's only user is V8 (`divisor_facts`), where `checkJac` gives odd degree through `checkRes`.
+  So no use is lost.
+
+**The proof route differs from the draft's sketch** (statement unaffected).
+- **The sketch's flaw.** The sketch solved a linear system with two separate conditions:
+  `A ≡ −B₁·v_{E,N} (mod u_E^N)` and `A ≡ B₁·v_{B,N} (mod u_B^N)`. Where `E` and `ιB` share a
+  point, these give only the vanishing order `N·max(m_E, m_B)` there, not `N·(m_E + m_B)`. So a
+  solution of the system need not have the divisor `N·(E − B)`, and the counting argument fails.
+- **The built route** (`Risch/Jac/Descent.lean`, 733 lines, under S10's 1,300):
+  1. **The chain's functions.**
+     - V2 and V3 are restated with their functions: `(y + v)/u` (`reduceStep_div_fn`) and the
+       gcd-part `d(x)` (`compose_div_fn`). V2 and V3 themselves are corollaries, with their
+       statements unchanged.
+     - The Cantor computation `R = red(N·E + N·ιB)` then carries a function `Φ` over `ℚ(√d)`, as
+       polynomial data `(a + b·y)/den`. In every realization, `div Φ = N·E + N·ιB − div R`.
+  2. **Unique reduced representatives** (`reduced_principal`; the L-1 follow-up lemma):
+     - a principal valid `R` with `deg u ≤ g` is `0`;
+     - by J5b, `f = A + B·y`;
+     - `B = 0` at `∞`, by parity;
+     - a root of `A` gives orders `≥ 1` at both places over it, or `≥ 2` at a Weierstrass place,
+       which a semi-reduced divisor never has.
+  3. **So** `div(Φ/u_B^N) = N·(E − B)` in every realization.
+  4. **`Φ` has no finite poles.** By J5b it is `A_C + B_C·y` over `C`, and `den ∣ a`, `den ∣ b`
+     descend along `σ` (`Polynomial.map_dvd_map'`).
+  5. **The rational clause, by conjugation.**
+     - Normalize the first nonzero polynomial to be monic.
+     - Its conjugate has the same divisor, so the two differ by a constant (`const_of_orders`).
+     - Monicity forces the constant to be `1`.
+- This route needs no linear algebra, no Galois descent, and no coprimality.
 
 ## Pre-sign-off checklist (CLAUDE.md), re-run on draft v3
 
@@ -1768,12 +1822,13 @@ algebraically closed `C′` of characteristic 0) and through every `σ′`, the 
 (`C′ ⊇ ℚ_p`; `A`, `B₁` give V7's `A`, `B` after clearing denominators). v3 (L-1′): `u_E`, `u_B` coprime
 to `P` (no Weierstrass points; V8 derives this from admissibility and `E ≡ B`); and for rational `E`,
 `B`, `A`, `B₁` can be taken rational (the linear system is over `ℚ`; used by V8 for rational residue
-data, where no embedding of `ℚ(√d)` into `ℚ_p` exists in general; M-1′ (a)). -/
+data, where no embedding of `ℚ(√d)` into `ℚ_p` exists in general; M-1′ (a)). **Amended at the
+build (signed off by the lead, 2026-11-13):** `hodd : Odd (pdeg inp.P)` added after `hc`; `hEc`,
+`hBc` dropped (unused by the proof; a strengthening). -/
 theorem principal_descent {inp : HypInput} {c : HypCert} (hc : checkCurve inp c = true)
+    (hodd : Odd (pdeg inp.P))
     {d : ℚ} [Fact (¬ IsSquare d)] (E B : MP (QF d)) (hE : E.Valid (polyQF d inp.P))
     (hB : B.Valid (polyQF d inp.P))
-    (hEc : IsCoprime (CPolynomial.toPoly E.u) (CPolynomial.toPoly (polyQF d inp.P)))
-    (hBc : IsCoprime (CPolynomial.toPoly B.u) (CPolynomial.toPoly (polyQF d inp.P)))
     (N : ℕ) (R : HypRealization inp C L) (σ : QF d →+* C)
     (hprin : ∃ h : L, HasDivG hc R h ((N : ℤ) • (mpDiv σ E - mpDiv σ B))) :
     ∃ A B₁ : Poly (QF d), (A ≠ 0 ∨ B₁ ≠ 0) ∧
