@@ -268,4 +268,72 @@ lemma bE_indep {B : OrderBasis} {c : MaxCert} (h : checkMaxAt C B c = true) :
 
 end Indep
 
+/-! ## The order `O` and its bases -/
+
+section Order
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
+  (h : checkMaxAt C B c = true)
+include h
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+
+/-- The basis vectors. -/
+noncomputable def bv (B : OrderBasis) (C : Curve) [Fact (Irreducible C.toPolyK)] :
+    Fin C.n → FF C := fun j => bE C B j
+
+lemma bv_eq_elem : bv B C = B.elem C := by
+  funext j; exact (elem_eq C B j ((checkMaxAt_order h).len j j.2)).symm
+
+lemma bv_mul_mem (i j : Fin C.n) :
+    bv B C i * bv B C j ∈ Submodule.span (Polynomial ℚ) (Set.range (bv B C)) := by
+  rw [bv, bv, (checkMaxAt_order h).mul i i.2 j j.2]
+  refine Submodule.sum_mem _ fun k hk => ?_
+  rw [← Algebra.smul_def]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨k, Finset.mem_range.1 hk⟩, rfl⟩)
+
+lemma one_mem_span : (1 : FF C) ∈ Submodule.span (Polynomial ℚ) (Set.range (bv B C)) := by
+  rw [(checkMaxAt_order h).one]
+  refine Submodule.sum_mem _ fun k hk => ?_
+  rw [← Algebra.smul_def]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨k, Finset.mem_range.1 hk⟩, rfl⟩)
+
+/-- The order `O`: the `ℚ[x]`-span of the basis, a subalgebra. -/
+noncomputable def ord : Subalgebra (Polynomial ℚ) (FF C) where
+  carrier := Submodule.span (Polynomial ℚ) (Set.range (bv B C))
+  mul_mem' {x y} hx hy := by
+    have := Submodule.mul_mem_mul hx hy
+    rw [Submodule.span_mul_span] at this
+    refine Submodule.span_le.2 ?_ this
+    rintro _ ⟨u, ⟨i, rfl⟩, v, ⟨j, rfl⟩, rfl⟩
+    exact bv_mul_mem h i j
+  add_mem' := Submodule.add_mem _
+  algebraMap_mem' r := by
+    rw [Algebra.algebraMap_eq_smul_one]
+    exact Submodule.smul_mem _ _ (one_mem_span h)
+
+lemma ord_toSubmodule : Subalgebra.toSubmodule (ord h) = B.span C := by
+  rw [OrderBasis.span, ← bv_eq_elem h]; rfl
+
+lemma bv_indepA : LinearIndependent (Polynomial ℚ) (bv B C) :=
+  (bE_indep C h).restrict_scalars' (Polynomial ℚ)
+
+/-- The `ℚ(x)`-basis of `FF C`. -/
+noncomputable def bK : Module.Basis (Fin C.n) (RatFunc ℚ) (FF C) :=
+  haveI : Nonempty (Fin C.n) := ⟨⟨0, by have := (checkMaxAt_order h).valid.2; omega⟩⟩
+  basisOfLinearIndependentOfCardEqFinrank (bE_indep C h)
+    (by rw [Fintype.card_fin, finrank_FF C (checkMaxAt_order h).valid.1])
+
+lemma bK_apply (i : Fin C.n) : bK h i = bv B C i := by
+  simp [bK, bv]
+
+/-- The `ℚ[x]`-basis of `O`. -/
+noncomputable def bO : Module.Basis (Fin C.n) (Polynomial ℚ) (ord h) :=
+  Module.Basis.span (bv_indepA h)
+
+lemma bO_apply (i : Fin C.n) : (bO h i : FF C) = bv B C i :=
+  congrArg Subtype.val (Module.Basis.span_apply (bv_indepA h) i)
+
+end Order
+
 end Risch.GC
