@@ -652,12 +652,49 @@ report §1–§4. Nothing in it is a decision.
    - It has two points at `∞`, so it needs a chart there and a different reduction.
    - Cantor's reduced pairs are not unique representatives there; the M22 KEEP guard is the
      symptom.
-   - The kernel theorem is unchanged.
    - **V6's descent** (found at the build, 2026-11-13). V6 is stated for odd degree only. Its
      proof uses the reduction and composition identities V2 and V3, which assume one place at
      `∞`. In even degree the descent needs either Galois descent (Hilbert 90 for the class of a
      `ℚ(√d)`-rational divisor) or new identities at the two places at `∞`. Recorded as a follow-up
      ("Amendment during the build: V6").
+   - **The even-degree scoping spike** (2026-11-13, scratch `~/scratch/spike-evendeg/REPORT.md`;
+     *our reading*, nothing machine-checked; the lead chose ADR 0020's milestone 2 for the 43
+     quartic entries instead):
+     - **The two-place case** (`lc(P)` a square in the constant field `K`, so `∞⁺`, `∞⁻` are
+       `K`-rational). Classes are triples `(u, v, w)`, meaning `D_aff(u, v) + w·∞⁻ −
+       (deg u + w)·∞⁺`, reduced relative to `∞⁺` (`deg u + w ≤ g`). Composition is unchanged at
+       finite places, and its gcd part adds `deg d` to `w`. A reduction step adds the pole orders
+       of `y − v` at `∞±` to the weights. These orders depend on `deg v` against `g + 1` and on
+       agreement with the polynomial part of `√P` at `∞⁺` or `∞⁻`. These are V2/V3's new
+       identities; stage 2a's `place4'` (`Risch/Hyp/ResInf.lean`) supplies the places. V6 then
+       needs new identities, not Galois descent: the built route carries over. Its
+       `reduced_principal` becomes "a principal `(u, v, w)` with `deg u + w ≤ g` is `0`", because
+       `∞⁺` is not a Weierstrass point, so its gaps are `1..g`.
+     - **The degree-2-place obstruction** (`lc(P)` not a square in `K`, so `∞` is one place of
+       degree 2). Orders at `∞±` are then symmetric, but reduced representatives have
+       `deg u ≤ g + 1` and are **not unique** at `g + 1` (`ℓ(D) = 2` for `deg D = g + 1`, `g ≤ 2`).
+       The kernel theorem needs `d ≤ g` centres, because it pairs with the `g` holomorphic
+       differentials `xʲdx/y`, `j ≤ g − 1` (in even degree too). With `d = g + 1`, `E ≡ B` and
+       `E ≠ B` do not imply `E ≁ B`: two members of one pencil are a counterexample. In genus 1
+       every nonzero class needs `deg u = 2`. So a `K`-rational `∞⁺` is required. It comes from
+       a biquadratic `K = ℚ(√d, √lc)` (ADR 0021), or from a run-computed change
+       `x = x₀ + 1/t` with `P(x₀)` a square in `K`; that one needs a transport lemma.
+     - **The kernel theorem changes (a V7 variant, for sign-off).** The specialization lemma's
+       `parity` (`Risch/Jac/Disc/Spec.lean`) uses `deg f̄` odd and the norm bound
+       `deg(A² − B²f) ≤ 2dM`, which is useless in even degree (Pell units cancel leading terms).
+       It is replaced by **separate degree bounds**, `deg A ≤ dM` and `deg B + g + 1 ≤ dM`
+       (`ord_{∞±} ≥ −dM` at each place). They hold when the certificate also checks equal
+       weights `w_E = w_B`. After dividing out `∏(x − x̄ᵢ)^M`, `deg B′ < 0`, so `B′ = 0` directly.
+       `units_of_count` needs `Ā² − B̄²f̄ ≠ 0`, so it needs a new check that `P̄` is not a constant
+       times a square (e.g. `P̄` squarefree).
+     - **The Mumford-pair residue witness.** All 43 quartic entries have irrational poles with
+       `α ∉ ℚ(√d)`, which ADR 0020's `TorPlace` (`α ∈ QF d`) cannot express. Their residue
+       divisors are `E⁺ − ιE⁺` with `E⁺` a Mumford pair over the quadratic field `ℚ(√d)`,
+       `d ∈ {210, 1190, −385, −15, 51}`, of rank 1. A witness `(u, v, n)` with `u ∣ Dn`
+       squarefree and `u ∣ G − n·e·Dn′·v` states the residue `n·e` at every root of `u`, with no
+       roots computed. It would also lift this ADR's rational-pole restriction in odd degree.
+     - **The estimate:** 5,000–11,000 Lean lines, against milestone 2's 1,300–3,000 for the same
+       43 entries.
 2. **Superelliptic `yⁿ = T`.**
    - The trace, the norm and the basis `1, y, …, yⁿ⁻¹` are explicit, so the kernel theorem
      carries over.
