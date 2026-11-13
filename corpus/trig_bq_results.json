@@ -2318,7 +2318,10 @@
    "ids": [
     "B-4.2.7-150"
    ],
-   "recorded_secs": 57.2
+   "recorded_secs": 57.2,
+   "rc": 0,
+   "secs": 52.68,
+   "rss_mb": 3294
   },
   {
    "file": "Test/M2IBQ02.lean",
@@ -2326,7 +2329,10 @@
    "ids": [
     "B-4.2.9-36"
    ],
-   "recorded_secs": 30.4
+   "recorded_secs": 30.4,
+   "rc": 0,
+   "secs": 28.42,
+   "rss_mb": 3297
   },
   {
    "file": "Test/M2IBQ03.lean",
@@ -2334,7 +2340,10 @@
    "ids": [
     "B-4.7.7-12"
    ],
-   "recorded_secs": 33.5
+   "recorded_secs": 33.5,
+   "rc": 0,
+   "secs": 31.48,
+   "rss_mb": 3299
   },
   {
    "file": "Test/M2IBQ04.lean",
@@ -2342,7 +2351,10 @@
    "ids": [
     "B-4.7.7-13"
    ],
-   "recorded_secs": 35.5
+   "recorded_secs": 35.5,
+   "rc": 0,
+   "secs": 31.94,
+   "rss_mb": 3297
   },
   {
    "file": "Test/M2IBQ05.lean",
@@ -2350,7 +2362,10 @@
    "ids": [
     "B-4.7.7-14"
    ],
-   "recorded_secs": 58.0
+   "recorded_secs": 58.0,
+   "rc": 0,
+   "secs": 54.36,
+   "rss_mb": 3297
   },
   {
    "file": "Test/M2IBQ06.lean",
@@ -2358,7 +2373,10 @@
    "ids": [
     "B-4.7.7-15"
    ],
-   "recorded_secs": 58.5
+   "recorded_secs": 58.5,
+   "rc": 0,
+   "secs": 54.72,
+   "rss_mb": 3296
   },
   {
    "file": "Test/M2IBQ07.lean",
@@ -2366,7 +2384,10 @@
    "ids": [
     "B-4.7.7-1501"
    ],
-   "recorded_secs": 25.7
+   "recorded_secs": 25.7,
+   "rc": 0,
+   "secs": 24.74,
+   "rss_mb": 3297
   },
   {
    "file": "Test/M2IBQ08.lean",
@@ -2374,7 +2395,10 @@
    "ids": [
     "B-4.7.7-16"
    ],
-   "recorded_secs": 58.6
+   "recorded_secs": 58.6,
+   "rc": 0,
+   "secs": 56.02,
+   "rss_mb": 3295
   },
   {
    "file": "Test/M2IBQ09.lean",
@@ -2382,7 +2406,10 @@
    "ids": [
     "B-4.7.7-17"
    ],
-   "recorded_secs": 58.9
+   "recorded_secs": 58.9,
+   "rc": 0,
+   "secs": 56.03,
+   "rss_mb": 3299
   },
   {
    "file": "Test/M2IBQ10.lean",
@@ -2390,7 +2417,10 @@
    "ids": [
     "B-4.7.7-18"
    ],
-   "recorded_secs": 58.8
+   "recorded_secs": 58.8,
+   "rc": 0,
+   "secs": 55.37,
+   "rss_mb": 3295
   },
   {
    "file": "Test/M2IBQ11.lean",
@@ -2398,7 +2428,10 @@
    "ids": [
     "B-4.7.7-184"
    ],
-   "recorded_secs": 47.6
+   "recorded_secs": 47.6,
+   "rc": 0,
+   "secs": 28.19,
+   "rss_mb": 3293
   },
   {
    "file": "Test/M2IBQ12.lean",
@@ -2406,7 +2439,10 @@
    "ids": [
     "B-4.7.7-199"
    ],
-   "recorded_secs": 35.4
+   "recorded_secs": 35.4,
+   "rc": 0,
+   "secs": 21.64,
+   "rss_mb": 3295
   },
   {
    "file": "Test/M2IBQ13.lean",
@@ -2414,7 +2450,10 @@
    "ids": [
     "B-4.7.7-232"
    ],
-   "recorded_secs": 52.4
+   "recorded_secs": 52.4,
+   "rc": 0,
+   "secs": 26.78,
+   "rss_mb": 3297
   },
   {
    "file": "Test/M2IBQ14.lean",
@@ -2422,7 +2461,10 @@
    "ids": [
     "B-4.7.7-247"
    ],
-   "recorded_secs": 24.3
+   "recorded_secs": 24.3,
+   "rc": 0,
+   "secs": 22.77,
+   "rss_mb": 3295
   },
   {
    "file": "Test/M2IBQ15.lean",
@@ -2430,7 +2472,10 @@
    "ids": [
     "B-4.7.7-32"
    ],
-   "recorded_secs": 36.2
+   "recorded_secs": 36.2,
+   "rc": 0,
+   "secs": 29.98,
+   "rss_mb": 3293
   },
   {
    "file": "Test/M2IBQ16.lean",
@@ -2438,7 +2483,10 @@
    "ids": [
     "B-4.7.7-33"
    ],
-   "recorded_secs": 37.1
+   "recorded_secs": 37.1,
+   "rc": 0,
+   "secs": 30.46,
+   "rss_mb": 3295
   },
   {
    "file": "Test/M2IBQ17.lean",
@@ -2446,7 +2494,10 @@
    "ids": [
     "B-4.7.7-439"
    ],
-   "recorded_secs": 58.7
+   "recorded_secs": 58.7,
+   "rc": 0,
+   "secs": 54.47,
+   "rss_mb": 3295
   },
   {
    "file": "Test/M2IBQ18.lean",
@@ -2454,7 +2505,10 @@
    "ids": [
     "B-4.7.7-443"
    ],
-   "recorded_secs": 58.2
+   "recorded_secs": 58.2,
+   "rc": 0,
+   "secs": 54.3,
+   "rss_mb": 3297
   },
   {
    "file": "Test/M2IBQ19.lean",
@@ -2462,7 +2516,10 @@
    "ids": [
     "B-4.7.7-935"
    ],
-   "recorded_secs": 59.1
+   "recorded_secs": 59.1,
+   "rc": 0,
+   "secs": 54.6,
+   "rss_mb": 3293
   },
   {
    "file": "Test/M2IBQ20.lean",
@@ -2470,7 +2527,10 @@
    "ids": [
     "B-4.7.7-948"
    ],
-   "recorded_secs": 57.5
+   "recorded_secs": 57.5,
+   "rc": 0,
+   "secs": 54.23,
+   "rss_mb": 3297
   },
   {
    "file": "Test/M2IBQ21.lean",
@@ -2478,7 +2538,10 @@
    "ids": [
     "B-4.1.2.1-1145"
    ],
-   "recorded_secs": 33.2
+   "recorded_secs": 33.2,
+   "rc": 0,
+   "secs": 30.19,
+   "rss_mb": 3299
   },
   {
    "file": "Test/M2IBQ22.lean",
@@ -2486,7 +2549,10 @@
    "ids": [
     "B-4.7.7-193"
    ],
-   "recorded_secs": 47.7
+   "recorded_secs": 47.7,
+   "rc": 0,
+   "secs": 29.38,
+   "rss_mb": 3293
   },
   {
    "file": "Test/M2IBQ23.lean",
@@ -2494,7 +2560,10 @@
    "ids": [
     "B-4.7.7-233"
    ],
-   "recorded_secs": 46.5
+   "recorded_secs": 46.5,
+   "rc": 0,
+   "secs": 27.77,
+   "rss_mb": 3295
   },
   {
    "file": "Test/M2IBQ24.lean",
@@ -2502,7 +2571,10 @@
    "ids": [
     "B-4.7.7-1576"
    ],
-   "recorded_secs": 28.6
+   "recorded_secs": 28.6,
+   "rc": 0,
+   "secs": 27.43,
+   "rss_mb": 3299
   },
   {
    "file": "Test/M2IBQ25.lean",
@@ -2510,7 +2582,10 @@
    "ids": [
     "B-4.7.7-1439"
    ],
-   "recorded_secs": 41.5
+   "recorded_secs": 41.5,
+   "rc": 0,
+   "secs": 39.28,
+   "rss_mb": 3296
   }
  ]
 }
