@@ -14,6 +14,7 @@ import Risch.Build.Expr
 import Risch.Build.Model
 import Risch.Build.Check
 import Risch.Const.Quadratic
+import Risch.Const.Biquadratic
 import Risch.G0K.Defs
 import Risch.G0K.Param
 import Risch.G0K.Answer
