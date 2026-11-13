@@ -1,6 +1,6 @@
 """Negative control for Test/Adr22Statements.lean (run: python3 scripts/test_adr22_statements.py).
 
-`Test/Adr22Statements.lean` restates ADR 0022's signed-off statements proved so far verbatim
+`Test/Adr22Statements.lean` restates ADR 0022's signed-off statements proved so far (S1, S2) verbatim
 (it grows with each stage), each proved by the repository lemma of the same name, with
 `type_of%` `rfl` and `#same_binders` comparisons.
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must
@@ -36,6 +36,26 @@ PERTURB = [
      "= (routeExpr2 pr pr2 p.et).verdict",
      "= (routeExpr2 pr pr2 (.rat 0)).verdict",
      "a different statement (the provenance lost)"),
+    ("S2 without hσ",
+     "    (hσ : ∀ c : QI, (σ c)′ = 0) (S : ExpLog L)",
+     "    (S : ExpLog L)",
+     "a stronger statement (σ need not land in the constants)"),
+    ("S2 without hX",
+     "(X : L) (hX : X′ = 1) (e : ExprK QI)",
+     "(X : L) (e : ExprK QI)",
+     "a stronger, false statement (the zero derivation)"),
+    ("S2 without t′ ≠ 0",
+     " ∧ t′ ≠ 0 ∧\n    p.et.Defined S t",
+     " ∧\n    p.et.Defined S t",
+     "a weaker statement than signed off"),
+    ("S2 without the factor t′",
+     "e.eval σ S X = t′ * p.et.eval S t",
+     "e.eval σ S X = p.et.eval S t",
+     "a different, false statement"),
+    ("S2 with hp implicit",
+     "(p : TrigProblem) (hp : toTrig e = some p) :\n    σ",
+     "(p : TrigProblem) {hp : toTrig e = some p} :\n    σ",
+     "a binder kind (only #same_binders catches it)"),
     ("S1 with pr implicit",
      "theorem routeTrig_eq (pr : Producers)",
      "theorem routeTrig_eq {pr : Producers}",
