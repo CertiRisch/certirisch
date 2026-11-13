@@ -1,12 +1,14 @@
 # ADR 0022: trig descent (one radical over `sin`/`cos`/`tan` of `q·x`)
 
-**Status:** **draft v3, for a targeted re-review by the same reviewer; not signed off.** Branch
+**Status:** **draft v4, for a brief re-check of N-H1 by the same reviewer; not signed off.** Branch
 `adr22-trig-descent`.
 - **History:**
   - v1 was the lead's review brief.
   - v2 followed the lead's answers (2026-11-11).
   - v3 follows the independent review of v2 (`notes/reviews/2026-11-12-adr22.md`, of
     `e453931`), as the lead resolved it (2026-11-12; "Review of draft v2" below).
+  - v4 follows the targeted re-review of v3 (`notes/reviews/2026-11-12-adr22-v3.md`, of
+    `cee5b8a`), as the lead resolved it ("Review of draft v3" below).
 - **Files:** draft `~/scratch/adr22/Draft.lean` (Appendix A); tests `~/scratch/adr22/Tests.lean`
   (Appendix B, with the reviewer's guards); statement-level controls `~/scratch/adr22/Ctrl.lean`
   (Appendix C); mutants `notes/decisions/0022-mutants.json` (Appendix D).
@@ -39,9 +41,13 @@
   - The result is an ordinary ℚ expression `e_t` with `e = t′·e_t(t)`, routed by `routeExpr2`
     (ADR 0017).
 - **The meaning (v3, review H-1):**
-  - **`integral`:** `routeExpr2`'s answer on `e_t` read with **its own meaning** (`Routed2.Holds`)
-    in the scaled structure `Scaled L w`, `w = (t′)⁻¹`. That is the entry point's
-    certificate-reading meaning, or, for the base route, ADR 0008's meaning of `e_t`'s own answer.
+  - **`integral`:** `routeExpr2`'s answer on `e_t` read with **its own meaning** in the scaled
+    structure `Scaled L w`, `w = (t′)⁻¹` (`trueReads`). That is the entry point's
+    certificate-reading meaning, per realization in a `D̃`-stable subfield. For the `direct` base
+    route it is ADR 0008's meaning of `e_t`'s own answer. **v4 (N-H1):** ADR 0014's base `g0`/`sub`
+    `integral` answers are read in subfields (`g0Reads`/`subReads`), as ADR 0017's `g0kReads`.
+    ADR 0014's own reading asks for a realization of the whole field, which cannot exist in
+    `Scaled L w`.
   - **`notElementary`:** the `L`-level claim (decision 7).
   - **Corollary (S5′):** `HasElementaryIntegralAnyConstants L`.
 - **What is new:**
@@ -79,7 +85,7 @@
 | T4 | `mobU`, `toT`, `invTp`, `realPoly`, `realQ` | `u = (1 + it)/(1 − it)`; `c ↦ c(u(t))` (`substK`); `1/t′`; realness on the reduced form |
 | T5 | `polyExpr`, `lvlExpr`, `TrigProblem`, `etOf`, `toTrig` | the problem `(q, a_t, terms, e_t)`, all computed from `e` |
 | T6 | `TrigRouted`, `routeTrig`, `verdict` | the run: no route, or `routeExpr2` on `e_t` |
-| T7 | `tOf`, `uOf`, `wOf`, `TrigRouted.Holds` | `t`, `u = S.E(σ(iq)X)`, `w = (t′)⁻¹`; the meaning (above). **v3:** the `integral` case is `Routed2.Holds C (S.scale w) t r₂` of the routed answer `r₂` (review H-1) |
+| T7 | `tOf`, `uOf`, `wOf`, `g0Reads`, `subReads`, `trueReads`, `TrigRouted.Holds` | `t`, `u = S.E(σ(iq)X)`, `w = (t′)⁻¹`; the meaning (above). **v3:** the `integral` case reads the routed answer `r₂` itself (review H-1). **v4:** through `trueReads`: `g0Reads`/`subReads` (realizations in `D̃`-stable subfields, as `g0kReads`) for ADR 0014's base `g0`/`sub` `integral` answers, and `Routed2.Holds` for every other case (re-review N-H1). ADR 0014's `Routed.Holds` is not changed |
 | T8 | `ExpLog.scale` | `S` read in `Scaled L w` (the same `A`, `P`, `E`, `Lg` through `of`/`val`). The axioms are invariant under scaling, and `deriv_E` is proved in the draft. **New in v3** |
 
 ## Statements for sign-off (Appendix A)
@@ -90,7 +96,7 @@
 | S2 | `toTrig_sound` | **the transfer**, in any `ExpLog` structure (`X′ = 1`, `σ` constant; **no hypothesis on the constants**, review N-1): `i·q·X ∈ S.A`; with `u = uOf`, `t = tOf σ u`: `u ≠ 0`, `u + 1 ≠ 0`, `t′ = (q/2)(1 + t²) ≠ 0`, `e_t` defined at `t`, `e = t′·e_t(t)` |
 | S3 | `routeTrig_sound` | every answer holds (T7), under ADR 0008's hypotheses for `e` |
 | S4 | `routeTrig_notElementary` | `notElementary` on `e_t` ⇒ no elementary integral of `e` over `L` |
-| S5 | `routeTrig_integral` | **v3:** `integral` on `e_t` ⇒ `Routed2.Holds C (S.scale w) t (routeExpr2 pr pr2 e_t)`: the routed answer's own meaning in `Scaled L w` |
+| S5 | `routeTrig_integral` | `integral` on `e_t` ⇒ `trueReads C (S.scale w) t (routeExpr2 pr pr2 e_t)`: the routed answer's own meaning in `Scaled L w` (**v4:** in subfields for the base `g0`/`sub`) |
 | S5′ | `routeTrig_hasElementaryIntegral` | the corollary: `HasElementaryIntegralAnyConstants L (e)` (as N5′, then G2) |
 | S6 | `routeTrig_no_flip` | no `true`/`false` pair on one `e` when a model exists |
 
@@ -117,16 +123,21 @@
     work** (none in `Risch/`).
   - Then: `notElementary` over `F` (scaled) gives none over `F` under `D` (G2), and none over `L`
     (transitivity).
-- **S5** (review H-1):
-  - **The ∃ part** of each entry point's meaning (a realization inside `Scaled L w`) comes from
-    the `x`-free model (S4's construction, read in `Scaled L w`).
+- **S5** (review H-1; re-review N-H1):
+  - **The ∃ part** of each entry point's meaning (a realization in a `D̃`-stable subfield of
+    `Scaled L w`) comes from the `x`-free model `F̃` (S4's construction, read in `Scaled L w`).
+    For ADR 0014's base `g0`/`sub` this is why v4 reads them in subfields: a realization of the
+    *whole* `Scaled L w` (ADR 0014's `OrigRealization.gen`) cannot exist there. The realized
+    tower has transcendence degree at most 2 over `C`, while `Scaled L w ⊇ C(X, u, Lg A)` has 3
+    (re-review N-H1).
   - **The ∀ part** (every `D̃`-stable `K ⊆ Scaled L w` with a realization whose source is
     `e_t(t)`) comes from the entry points' **per-realization** soundness, with no `hgen`, as ADR
-    0017's N5 proves it.
+    0017's N5 proves it. For the base `g0`/`sub` that is G3/J3s, both F3 predicates.
   - **The base route** (`.base`, e.g. the rational `e_t` of `eC`) keeps ADR 0008's meaning of
     `e_t`'s own answer, which is correct for rational integrands (`eC_identity`).
-- **S5′:** the meaning's realization lies in `Scaled L w`, so `HasElementaryIntegralAnyConstants`
-  holds there (as N5′); G2 brings it back to `L`.
+- **S5′:** the meaning's realization lies in a subfield of `Scaled L w`, so
+  `HasElementaryIntegralAnyConstants` holds there (as N5′, through the `x`-free model for the
+  base `g0`/`sub`); G2 brings it back to `L`.
 - **S6** follows from S3 in a model, as ADR 0017's N8.
 
 ## Rule 9c table (checklist item 1)
@@ -168,13 +179,15 @@
   - `holdsV2_iff_of_verdict`: v2 read only the verdict;
   - `liouvilleIdV2_of_deriv`: v2's `LiouvilleId` held for every derivative;
   - `eC_identity`: it held for `eC` in every structure, whatever the run did.
-- **What v3's meaning is:** `holds_routed_true` shows the `true` half of T7 is exactly
-  `Routed2.Holds` of the routed answer `r₂` in the scaled structure. v2's `holds_iff_of_verdict`
-  has no v3 counterpart: two runs with the same verdict but different certificates have different
-  meanings.
+- **What v3/v4's meaning is:** `holds_routed_true` shows the `true` half of T7 is exactly
+  `trueReads` of the routed answer `r₂` in the scaled structure. It is a definitional unfolding:
+  it records the shape and does not exercise the meaning (re-review N-L1). v2's
+  `holds_iff_of_verdict` has no v3/v4 counterpart: the reviewer's restatement leaves
+  `Routed2.Holds … r₂ ↔ … r₂′` unsolved, so the meaning depends on `r₂`.
 - **The control that discriminates** (a forged certificate on an integrable input makes the
-  statement false) applies through `Routed2.Holds`, as ADR 0017's review L-2 machine-checked on
-  each route. It is exercised once a model exists (non-vacuity, deferred).
+  statement false) applies through the reads, as ADR 0017's review L-2 machine-checked on each
+  route (`~/scratch/review-adr17/ctrl.log`). **The four-route forgery table for the scaled reading
+  waits for the formal model** (L-1; re-review N-L1).
 
 ### Failure-site table
 
@@ -187,7 +200,8 @@
 | `u = −1` or `t′ = 0` (the Möbius map's pole) | division by zero | `toTrig_sound` |
 | `e_t` undefined where `e` is defined | a routed answer about nothing | `toTrig_sound` |
 | `e_t`'s text differs from the computed terms (review M-1) | a routed problem that is not `e`'s | `toTrig_sound`; guarded by the reads-back (`toLvl0`, `toXY`) |
-| an `integral` meaning that reads no certificate (review H-1) | a statement true whatever the run checked | `routeTrig_integral` (T7 restated); the control holds_routed_true (Appendix C) |
+| an `integral` meaning that reads no certificate (review H-1) | a statement true whatever the run checked | `routeTrig_integral` (T7 restated); the control holds_routed_true (Appendix C, a definitional unfolding); ADR 0017's controls on the reads (its review L-2, `notes/reviews/2026-11-10-adr17.md`, `~/scratch/review-adr17/ctrl.log`); the four-route forgery table for the scaled reading waits for the formal model (L-1; re-review N-L1) |
+| a meaning that asks for a realization generating the whole scaled field (re-review N-H1) | `integral` statements false on G0-routed inputs | `routeTrig_integral`, `g0Reads`, `subReads`, `trueReads` |
 | `notElementary` true only on the `x`-free part | an `L`-level overclaim | `routeTrig_notElementary` |
 | `integral` true only on the `x`-free part | an `L`-level overclaim | `routeTrig_hasElementaryIntegral` |
 | a producer-chosen sub-problem (rule 9c) | a cited question not from `e` | `routeTrig_eq` |
@@ -256,12 +270,14 @@ with main's `scripts/mutate_common.py` (which includes `dd50074`):
 | S1 | T1–T8 verbatim in `Risch/Trig/Defs.lean`; Appendix B as `Test/TrigChecks.lean`; Appendix C's controls; S1; the statement check `Test/Adr22Statements.lean` with its negative control | 300–600 | 2 days |
 | S2 | S2: `nf`'s evaluation, the Möbius identity, `t′`, realness, definedness (transcendence from `t′ ≠ 0`) | 600–1,200 | 4 days |
 | S3 | S4, S5, S5′, S3, S6, in this order: the `x`-free field with the restricted `ExpLog` (L-3 a, b); `L` elementary over `F` with `ElementaryTower` transitivity (L-3 c); the scaled model; G2; the ∃/∀ parts of each route's meaning | 600–1,200 | **5 days** (review L-3) |
-| S4 | the corpus: ADR 0018's trig generator, producers on `e_t`, the run, `Test/` files under the caps, the end-to-end path test, README, build log | 300–600 Lean + 300–600 Python | 3 days |
+| S4 | the corpus: ADR 0018's trig generator, producers on `e_t`, the run, `Test/` files under the caps, the end-to-end path test (**including one G0 entry**, e.g. `sec x·√(sec x + tan x)`; re-review N-H1), README, build log | 300–600 Lean + 300–600 Python | 3 days |
 
 **Stop and report:**
 1. S2's transfer needs more than the normal form, the Möbius identity and the chain rule.
-2. **(v3)** The ∀ part of the restated T7 needs more than the entry points' per-realization
-   soundness, or some route's meaning has no realization inside `Scaled L w`.
+2. **(v3; v4)** The ∀ part of the restated T7 needs more than the entry points' per-realization
+   soundness, or some route's meaning has no realization in a `D̃`-stable subfield of
+   `Scaled L w`. (For ADR 0014's base `g0`/`sub` this fired deterministically in v3; v4 reads
+   them in subfields.)
 3. Any routed answer differs from the entry point's own (a flip), or from Rubi's answer kind.
 4. Reach through the Lean entry points falls below 60.
 5. `x`-freeness or realness cannot be stated from `e` alone.
@@ -307,15 +323,22 @@ with main's `scripts/mutate_common.py` (which includes `dd50074`):
 | **N-1** S2 assumes more | `IsAlgClosed C`, `hC` and `hconst` dropped from S2 (no `C` at all); transcendence from `t′ ≠ 0` |
 | **N-2** text | `eB`'s comment; failure-site row 1 names only `nf`, `toTrig_sound` |
 
-## Appendix A: the Lean draft v3 (`~/scratch/adr22/Draft.lean`, verbatim)
+## Review of draft v3 (`notes/reviews/2026-11-12-adr22-v3.md`; lead's resolution, 2026-11-12)
+
+| finding | change in v4 |
+|---|---|
+| **N-H1** the base `g0`/`sub` `integral` meaning has no realization in `Scaled L w`, so S5 is false on G0-routed inputs | T7's `true` half reads through `trueReads`: `g0Reads`/`subReads` (realizations in `D̃`-stable subfields, as ADR 0017's `g0kReads`; the ∀ part per realization, G3/J3s) for ADR 0014's base `g0`/`sub` `integral` answers, and `Routed2.Holds` for every other case. ADR 0014's `Routed.Holds` is not changed. S5 is restated to match, and S5′'s plan goes through the `x`-free model. Added the failure-site row, a guard that the spike's G0 entry `sec x·√(sec x + tan x)` routes `g0`, and one G0 entry in S4's path test. Stop trigger 2 is reworded |
+| **N-L1** `holds_routed_true` is a definitional unfolding | recorded as such; the "reads no certificate" row also cites ADR 0017's controls (its review L-2); the four-route forgery table for the scaled reading waits for the formal model (L-1) |
+
+## Appendix A: the Lean draft v4 (`~/scratch/adr22/Draft.lean`, verbatim)
 
 ```lean
 import Risch
 
 /-!
-# ADR 0022 draft v3: trig descent (one radical over `sin`/`cos`/`tan` of `q·x`)
+# ADR 0022 draft v4: trig descent (one radical over `sin`/`cos`/`tan` of `q·x`)
 
-Definitions T1–T8 and statements S1–S6 (with S5′) for sign-off (v3: the review's findings). Statements are `sorry` (the draft compiles);
+Definitions T1–T8 and statements S1–S6 (with S5′) for sign-off (v3: the review's findings; v4: the re-review's N-H1). Statements are `sorry` (the draft compiles);
 nothing here is in `Risch/`.
 
 The class: an exp/log expression `e` over `ℚ(i)` (ADR 0018's form for trigonometric integrands:
@@ -542,19 +565,61 @@ def _root_.Risch.Build.ExpLog.scale (S : ExpLog L) (w : L) : ExpLog (Scaled L w)
     change w * (S.E a.val)′ = w * a.val′ * S.E a.val
     rw [S.deriv_E a.val ha, mul_assoc])
 
+/-- **T7 (v4, re-review N-H1).** A G0 `integral` answer read in `L'`: realizations live in
+`D`-stable subfields `K ⊆ L'`, as ADR 0017's `g0kReads` (ADR 0014's `Routed.Holds` asks for an
+`OrigRealization` of the whole field, whose `gen` cannot hold in the scaled `L`). -/
+def g0Reads {L' : Type u} [Field L'] [Differential L'] (C : Type u) [Field C] [CharZero C]
+    [Algebra C L']
+    (inp : G0Input) (r : G0Result inp) (v : L') : Prop :=
+  (∃ (K : IntermediateField C L') (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : OrigRealization inp C K, ((R.srcVal inp.src.f : K) : L') = v) ∧
+  ∀ (K : IntermediateField C L') (hK : ∀ z ∈ K, z′ ∈ K),
+    letI : Differential K := restrictDifferential K hK
+    ∀ R : OrigRealization inp C K, ((R.srcVal inp.src.f : K) : L') = v → r.Holds R
+
+/-- **T7 (v4).** A Sub `integral` answer read in `L'`, as `g0Reads`. -/
+def subReads {L' : Type u} [Field L'] [Differential L'] (C : Type u) [Field C] [CharZero C]
+    [Algebra C L']
+    (inp : Sub.SubInput) (r : Sub.SubResult inp) (v : L') : Prop :=
+  (∃ (K : IntermediateField C L') (hK : ∀ z ∈ K, z′ ∈ K),
+      letI : Differential K := restrictDifferential K hK
+      ∃ R : Sub.SubRealization inp C K, ((R.srcVal inp.src.f : K) : L') = v) ∧
+  ∀ (K : IntermediateField C L') (hK : ∀ z ∈ K, z′ ∈ K),
+    letI : Differential K := restrictDifferential K hK
+    ∀ R : Sub.SubRealization inp C K, ((R.srcVal inp.src.f : K) : L') = v → r.Holds R
+
+/-- **T7 (v4).** The `true` reading of a routed answer on `e_t` in `L'` at `t'`: ADR 0014's base
+`g0`/`sub` `integral` answers through `g0Reads`/`subReads` (subfields); every other case through
+ADR 0017's `Routed2.Holds` (whose `hyp`, `g0k`, `hypB`, `hypK`, `sq` readings already use
+subfields, and whose `direct` reading is ADR 0008's). -/
+def trueReads {et : Expr} {L' : Type u} [Field L'] [Differential L'] (C : Type u) [Field C]
+    [IsAlgClosed C] [CharZero C] [Algebra C L'] (S' : ExpLog L') (t' : L') : Routed2 et → Prop
+  | .base (.g0 p h₁ h₂ s r) =>
+      match r with
+      | .answer c hc hs (.integral a b) =>
+          g0Reads C (p.toG0 s) (.answer c hc hs (.integral a b)) (et.eval S' t')
+      | r' => Routed2.Holds C S' t' (.base (.g0 p h₁ h₂ s r'))
+  | .base (.sub p k h₁ h₂ s r) =>
+      match r with
+      | .answer c hc hs (.integral a b) =>
+          subReads C (p.toSub k s) (.answer c hc hs (.integral a b)) (et.eval S' t')
+      | r' => Routed2.Holds C S' t' (.base (.sub p k h₁ h₂ s r'))
+  | r₂ => Routed2.Holds C S' t' r₂
+
 /-- **T7. What an answer means** in `S` at `X`, constants through `σ` (review H-1; lead,
-2026-11-12):
-- `true`: **the routed answer's own meaning**, ADR 0017's `Routed2.Holds` of `routeExpr2`'s answer
-  `r₂` on `e_t`, read in the scaled structure `Scaled L w` (`w = (t′)⁻¹`, `S.scale w`, at `t`).
-  For the entry points this is their certificate-reading meaning (per realization); for the base
-  route it is ADR 0008's meaning of `e_t`'s own answer.
+2026-11-12; v4: re-review N-H1):
+- `true`: **the routed answer's own meaning**, read in the scaled structure `Scaled L w`
+  (`w = (t′)⁻¹`, `S.scale w`, at `t`) by `trueReads`: the entry points' certificate-reading
+  meanings, per realization in `D`-stable subfields (`g0Reads`/`subReads` for ADR 0014's base
+  routes, `Routed2.Holds` otherwise); ADR 0008's meaning of `e_t`'s own answer for `direct`.
 - `false`: the `L`-level claim (ADR 0017's decision 7), no elementary integral over `L`. -/
 def TrigRouted.Holds {e : ExprK QI} (C : Type u) [Field C] [IsAlgClosed C] [CharZero C]
     [Algebra C L] (σ : QI →+* L) (S : ExpLog L) (X : L) : TrigRouted e → Prop
   | .noRoute => True
   | .routed p _ r₂ =>
       (r₂.verdict = some true →
-        Routed2.Holds C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q))) r₂) ∧
+        trueReads C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q))) r₂) ∧
       (r₂.verdict = some false → ¬ HasElementaryIntegralAnyConstants L (e.eval σ S X))
 
 /-! ## Statements -/
@@ -606,8 +671,8 @@ theorem routeTrig_notElementary (pr : Producers) (pr2 : Producers2) (e : ExprK Q
   sorry
 
 /-- **S5 (`integral` transfers).** If `routeExpr2` answers `integral` on `e_t`, its own meaning
-(`Routed2.Holds`: the entry point's certificate-reading meaning, or ADR 0008's for the base
-route) holds in the scaled structure `Scaled L w` at `t`. *Plan: the ∃ part from the `x`-free
+(`trueReads`: the entry point's certificate-reading meaning per realization in a `D`-stable
+subfield, or ADR 0008's for `direct`) holds in the scaled structure `Scaled L w` at `t`. *Plan: the ∃ part from the `x`-free
 model (S4's construction), the ∀ part by the entry points' per-realization soundness, as ADR
 0017's N5 (risk R1).* The `true` half of S3. -/
 theorem routeTrig_integral (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
@@ -617,7 +682,7 @@ theorem routeTrig_integral (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval σ S X}) = ⊤)
     (hdef : e.Defined σ S X) (p : TrigProblem) (hp : toTrig e = some p)
     (h : (routeExpr2 pr pr2 p.et).verdict = some true) :
-    Routed2.Holds C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q)))
+    trueReads C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q)))
       (routeExpr2 pr pr2 p.et) := by
   sorry
 
@@ -647,10 +712,10 @@ theorem routeTrig_no_flip (pr pr' : Producers) (pr2 pr2' : Producers2) (e : Expr
 end Risch.Trig
 ```
 
-## Appendix B: the tests v3 (`~/scratch/adr22/Tests.lean`, verbatim)
+## Appendix B: the tests v4 (`~/scratch/adr22/Tests.lean`, verbatim)
 
 ```lean
-/-! # ADR 0022 draft v3: tests (Appendix B; appended to the draft) -/
+/-! # ADR 0022 draft v4: tests (Appendix B; appended to the draft) -/
 
 namespace Risch.Trig.Tests
 open Risch Risch.Build Risch.M2I Risch.G0 Risch.G0K Risch.Route Risch.Trig
@@ -756,6 +821,12 @@ def eD' : E := .inv (sqrtE (cosE 1))
 -- a negated offset is not a trig node: `exp(−(i·x + 1) + (−1)) = e^{−ix}·e^{−2}`
 #guard trigNode? (.exp (.add (.neg (.add (.mul I X) (q 1))) (q (-1)))) == none
 
+-- re-review N-H1: the spike's G0 entry `sec x·√(sec x + tan x)` goes to ADR 0014's route `g0`
+-- (whose `integral` meaning T7 reads through `g0Reads`, in subfields)
+def eG : E := .mul (.inv (cosE 1)) (sqrtE (.add (.inv (cosE 1)) (dv (sinE 1) (cosE 1))))
+#guard (toTrig eG).map (fun p => (toXY p.et).map (·.kind)) == some (some .g0)
+#guard (toTrig eG).map (fun p => (toXY p.et).map (·.n)) == some (some 2)
+
 /-! ## The Möbius change and the scaling -/
 
 -- `u(t) = (1 + it)/(1 − it)`; `u(0) = 1`
@@ -789,7 +860,7 @@ end Risch.Trig.Tests
 v2's `integral` meaning (`LiouvilleId`, read off the verdict alone) is kept here, as local
 copies, to record why it was replaced: it read no certificate (`holdsV2_iff_of_verdict`), holds
 for every derivative (`liouvilleIdV2_of_deriv`), and holds for `eC` in every structure
-(`eC_identity`). v3's T7 reads the routed answer itself (`holds_routed_true`). -/
+(`eC_identity`). v3/v4's T7 reads the routed answer itself (`holds_routed_true`). -/
 namespace Risch.Trig.ReviewCtrl
 open Risch Risch.Build Risch.Route Risch.Trig Risch.M2I Risch.G0
 open scoped Differential
@@ -854,14 +925,16 @@ theorem eC_identity [CharZero L] (i u : L) (hi : i ^ 2 = -1) (hi' : i′ = 0) (h
   rw [hv]
   field_simp
   linear_combination (48 * (u ^ 6 + u ^ 4 - u ^ 2 - 1) : L) * hi
-/-- **v3:** a routed answer's `true` half is exactly `Routed2.Holds` of the routed answer `r₂`
-itself, in the scaled structure: the meaning reads `r₂` (its route, its certificate), not only the
-verdict. -/
+/-- **v3/v4:** a routed answer's `true` half is exactly `trueReads` of the routed answer `r₂` itself,
+in the scaled structure: the meaning reads `r₂` (its route, its certificate), not only the verdict.
+A definitional unfolding (re-review N-L1): it records the shape; the discriminating controls are
+ADR 0017's (its review L-2), and the four-route forgery table for the scaled reading waits for
+the formal model (L-1). -/
 theorem holds_routed_true {e : ExprK QI} (σ : QI →+* L) (S : ExpLog L) (X : L)
     (p : TrigProblem) (hp : toTrig e = some p) (r₂ : Routed2 p.et) :
     (TrigRouted.routed p hp r₂).Holds C σ S X ↔
       ((r₂.verdict = some true →
-        Routed2.Holds C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q))) r₂) ∧
+        trueReads C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q))) r₂) ∧
        (r₂.verdict = some false → ¬ HasElementaryIntegralAnyConstants L (e.eval σ S X))) :=
   Iff.rfl
 
@@ -872,9 +945,9 @@ end Risch.Trig.ReviewCtrl
 #print axioms Risch.Trig.ReviewCtrl.holds_routed_true
 ```
 
-## Appendix D: commands and outputs (draft v3)
+## Appendix D: commands and outputs (draft v4)
 
-Draft, tests and controls compiled together (`cat Draft.lean Tests.lean Ctrl.lean > AllCtrl.lean; lake env lean AllCtrl.lean`): exit 0. The only warnings are the seven `sorry` statements (S1–S6, S5′); every `#guard` passes. The controls' axioms:
+Draft, tests and controls compiled together (`cat Draft.lean Tests.lean Ctrl.lean > AllCtrl.lean; lake env lean AllCtrl.lean`): exit 0. The only warnings are the seven `sorry` statements (S1–S6, S5′); every `#guard` passes (45: v3's 43 and the 2 G0-route guards). The controls' axioms:
 
 ```
 'Risch.Trig.ReviewCtrl.eC_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -883,7 +956,7 @@ Draft, tests and controls compiled together (`cat Draft.lean Tests.lean Ctrl.lea
 'Risch.Trig.ReviewCtrl.holds_routed_true' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-`python3 scripts/mutate_common.py notes/decisions/0022-mutants.json` (main's harness, with `dd50074`) on v3 (exit 0):
+`python3 scripts/mutate_common.py notes/decisions/0022-mutants.json` (main's harness) on v4 (exit 0):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
@@ -902,14 +975,14 @@ M11 nf: inverse keeps γ: 1 #guard failures, 0 other errors -> caught
 M12 realPoly: no realness check: 3 #guard failures, 0 other errors -> caught
 M13 mobU: conjugate: 2 #guard failures, 0 other errors -> caught
 M14 invTp: 1/q: 2 #guard failures, 0 other errors -> caught
-M15 toTrig: radicand without the Möbius change: 8 #guard failures, 0 other errors -> caught
+M15 toTrig: radicand without the Möbius change: 10 #guard failures, 0 other errors -> caught
 M16 toTrig: coefficients unscaled: 1 #guard failures, 0 other errors -> caught
-M17 etOf: radical factor dropped: 2 #guard failures, 0 other errors -> caught
+M17 etOf: radical factor dropped: 4 #guard failures, 0 other errors -> caught
 M18 linK: mul of two non-constants accepted: 1 #guard failures, 0 other errors -> caught
 M19 cst 0 kept as a term: 1 #guard failures, 0 other errors -> caught
 P1 polyExpr: coefficients reversed: 2 #guard failures, 0 other errors -> caught
 P2 lvlExpr: num/den swapped: 2 #guard failures, 0 other errors -> caught
-P3 etOf: exponent doubled: 1 #guard failures, 0 other errors -> caught
+P3 etOf: exponent doubled: 3 #guard failures, 0 other errors -> caught
 P4 etOf: radicand replaced by the coefficient: 1 #guard failures, 0 other errors -> caught
 P5 etOf: gamma=0 term dropped: 1 #guard failures, 0 other errors -> caught
 P6 linK: neg keeps the offset: 1 #guard failures, 0 other errors -> caught
@@ -917,14 +990,7 @@ P7 realQ: denominator not checked (read as num): 4 #guard failures, 0 other erro
 summary: 24 caught, 3 equivalent, 0 required by a statement, 0 unexplained survivors []
 ```
 
-The same harness on v2's spec, draft and tests (review L-2):
-
-```
-M19 cst 0 kept as a term: 1 #guard failures, 0 other errors -> caught
-summary: 17 caught, 3 equivalent, 0 required by a statement, 0 unexplained survivors []
-```
-
-`python3 scripts/check_failure_sites.py notes/decisions/0022-trig-descent.md --section "Failure-site table" --draft ~/scratch/adr22/Draft.lean` on v3:
+`python3 scripts/check_failure_sites.py notes/decisions/0022-trig-descent.md --section "Failure-site table" --draft ~/scratch/adr22/Draft.lean` on v4:
 
 ```
 ok   row `x` outside a trig node read as `u`: toTrig_sound, nf
@@ -935,10 +1001,11 @@ ok   row `u = −1` or `t′ = 0` (the Möbius map's pole): toTrig_sound
 ok   row `e_t` undefined where `e` is defined: toTrig_sound
 ok   row `e_t`'s text differs from the computed terms (review M-1): toTrig_sound, toLvl0, toXY
 ok   row an `integral` meaning that reads no certificate (review H-1): routeTrig_integral
+ok   row a meaning that asks for a realization generating the whole scaled field (re-review N-H1): routeTrig_integral, g0Reads, subReads, trueReads
 ok   row `notElementary` true only on the `x`-free part: routeTrig_notElementary
 ok   row `integral` true only on the `x`-free part: routeTrig_hasElementaryIntegral
 ok   row a producer-chosen sub-problem (rule 9c): routeTrig_eq
 ok   row two runs disagree: routeTrig_no_flip
-failure-site check passed (12 rows, draft /home/claude/scratch/adr22/Draft.lean)
+failure-site check passed (13 rows, draft /home/claude/scratch/adr22/Draft.lean)
 exit 0
 ```
