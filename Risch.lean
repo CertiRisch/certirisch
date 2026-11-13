@@ -376,6 +376,8 @@ import Risch.Trig.Descent
 import Risch.Trig.Lift
 import Risch.Trig.Reads
 import Risch.Trig.Sound
+import Risch.GC.Defs
+import Risch.GC.Irreducible
 
 /-!
 # Risch: a verified integration procedure
