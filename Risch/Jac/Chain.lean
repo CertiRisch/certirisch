@@ -216,4 +216,155 @@ lemma rel_czsmul {D₀ B : MP (QF d)} {b : ℤ} (hB : Rel hc R σ D₀ B b) (n :
 
 end Steps
 
+section Inputs
+
+variable {K : Type} [Field K] [DecidableEq K]
+
+lemma cnsmul_valid {g : ℕ} {P : Poly K} (hP : (tp P).natDegree = 2 * g + 1) {B : MP K}
+    (hB : B.Valid P) (n : ℕ) : (cnsmul g P B n).Valid P := by
+  induction n using Nat.binaryRec' with
+  | zero => simpa [cnsmul, Nat.zero_bits] using zero_valid P
+  | bit bt n hn ih =>
+    simp only [cnsmul, Nat.bits_append_bit n bt hn, List.foldr_cons]
+    have h2 := (cadd_valid hP ih ih).1
+    cases bt
+    · exact h2
+    · exact (cadd_valid hP h2 hB).1
+
+lemma czsmul_valid {g : ℕ} {P : Poly K} (hP : (tp P).natDegree = 2 * g + 1) {B : MP K}
+    (hB : B.Valid P) (n : ℤ) : (czsmul g P B n).Valid P := by
+  unfold czsmul
+  split_ifs
+  · exact cnsmul_valid hP hB _
+  · exact cnsmul_valid hP (neg_valid hB) _
+
+/-- A point pair `(x − α, β)` with `β² = P(α)` is valid. -/
+lemma point_valid {P : Poly K} {α β : K} (h : β ^ 2 = (tp P).eval α) :
+    (⟨CPolynomial.X - CPolynomial.C α, CPolynomial.C β⟩ : MP K).Valid P := by
+  rw [valid_iff]
+  simp only [CPolynomial.toPoly_sub, CPolynomial.X_toPoly, CPolynomial.C_toPoly]
+  refine ⟨Polynomial.monic_X_sub_C α, ?_, ?_⟩
+  · by_cases hb : β = 0
+    · left; simp [hb]
+    · right; rw [Polynomial.natDegree_C, Polynomial.natDegree_X_sub_C]; omega
+  · rw [Polynomial.dvd_iff_isRoot, Polynomial.IsRoot, ← Polynomial.C_pow, Polynomial.eval_sub,
+      Polynomial.eval_C, h, sub_self]
+
+/-- A root pair `(x − r, 0)` with `P(r) = 0` is valid. -/
+lemma root_valid {P : Poly K} {r : K} (h : (tp P).eval r = 0) :
+    (⟨CPolynomial.X - CPolynomial.C r, 0⟩ : MP K).Valid P := by
+  have := point_valid (P := P) (α := r) (β := 0) (by rw [h]; ring)
+  simpa [CPolynomial.C_zero] using this
+
+end Inputs
+
+section InputsQF
+
+lemma tp_polyQ (P : Lvl 0) : tp (polyQ P) = numQ P := by
+  rw [polyQ, ← CPolynomial.toPolyRingHom_apply, map_list_sum, List.map_map]
+  conv_rhs => rw [(numQ P).as_sum_range' (pdeg P + 1) (by rw [← pdeg_eq]; omega)]
+  rw [← List.sum_toFinset _ (List.nodup_range), List.toFinset_range]
+  · refine Finset.sum_congr rfl (fun i _ => ?_)
+    simp only [Function.comp_apply, map_mul, map_pow, CPolynomial.toPolyRingHom_apply,
+      CPolynomial.C_toPoly, CPolynomial.X_toPoly, pcoeff_eq,
+      ← Polynomial.C_mul_X_pow_eq_monomial]
+
+variable {d : ℚ} [Fact (¬ IsSquare d)]
+
+lemma eval_polyQF (P : Lvl 0) (a : QF d) : (tp (polyQF d P)).eval a = evNum P a := by
+  rw [tp_polyQF, Polynomial.eval_map,
+    Polynomial.eval₂_eq_sum_range' _ (by rw [← pdeg_eq]; exact Nat.lt_succ_self _), evNum,
+    ← List.sum_toFinset _ (List.nodup_range), List.toFinset_range]
+  · refine Finset.sum_congr rfl (fun i _ => ?_)
+    rw [pcoeff_eq, eq_ratCast]
+
+lemma eval_polyQF_rat (P : Lvl 0) (r : ℚ) :
+    (tp (polyQF d P)).eval (r : QF d) = (((tp (polyQ P)).eval r : ℚ) : QF d) := by
+  rw [tp_polyQF, tp_polyQ, Polynomial.eval_map, ← eq_ratCast (algebraMap ℚ (QF d)),
+    Polynomial.eval₂_at_apply, eq_ratCast]
+
+lemma resDiv_valid {inp : HypInput} {res : TorCert} [Fact (¬ IsSquare res.d)]
+    (hodd : Odd (pdeg inp.P)) (h : checkDivisor inp res = true) :
+    (resDiv inp.P res).Valid (polyQF res.d inp.P) := by
+  have hP := deg_PQ (d := res.d) hodd
+  simp only [checkDivisor, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
+  have hpl := h.2
+  unfold resDiv
+  suffices ∀ (l : List (TorPlace res.d)) (acc : MP (QF res.d)), (∀ pl ∈ l, pl ∈ res.places) →
+      acc.Valid (polyQF res.d inp.P) →
+      (l.foldl (fun acc pl => cadd (genus inp.P) (polyQF res.d inp.P) acc
+        (czsmul (genus inp.P) (polyQF res.d inp.P)
+          ⟨CPolynomial.X - CPolynomial.C pl.α, CPolynomial.C pl.β⟩ (2 * pl.n))) acc).Valid
+        (polyQF res.d inp.P) from this _ _ (fun _ h => h) (zero_valid _)
+  intro l
+  induction l with
+  | nil => intro acc _ hacc; exact hacc
+  | cons pl l ih =>
+    intro acc hl hacc
+    rw [List.foldl_cons]
+    refine ih _ (fun q hq => hl q (List.mem_cons_of_mem _ hq)) (cadd_valid hP hacc ?_).1
+    refine czsmul_valid hP (point_valid ?_) _
+    rw [eval_polyQF]
+    exact (hpl pl (hl pl List.mem_cons_self)).1.2
+
+lemma shift_valid {inp : HypInput} (i : ℕ) :
+    ((shiftMenu d inp.P).getD i MP.zero).Valid (polyQF d inp.P) := by
+  rw [List.getD_eq_getElem?_getD]
+  rcases hget : (shiftMenu d inp.P)[i]? with _ | T
+  · exact zero_valid _
+  · have hmem := List.mem_of_getElem? hget
+    simp only [shiftMenu, List.mem_cons, List.mem_map] at hmem
+    rcases hmem with rfl | ⟨r, hr, rfl⟩
+    · exact zero_valid _
+    · refine root_valid ?_
+      rw [eval_polyQF_rat]
+      simp only [List.mem_dedup, List.mem_append] at hr
+      rcases hr with hr | hr
+      · split_ifs at hr with h0
+        · simp only [List.mem_singleton] at hr; subst hr
+          rw [← CPolynomial.eval_toPoly, h0]; simp
+        · simp at hr
+      · rw [Poly.mem_rationalRoots hr]; simp
+
+end InputsQF
+
+section V4
+
+variable {C L : Type} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- **V4 (the chain of step relations).** For `B = red(kD + T)` and `E = red((k+m)D + T)`, the
+divisor `m·D − (E − B)` is principal: each `cadd` (V2 per reduction step, V3 for the composition)
+changes the class by a principal divisor. -/
+theorem chain_div {inp : HypInput} {c : JacCert} (h : checkJac inp c = true)
+    (R : HypRealization inp C L) [Fact (¬ IsSquare c.res.d)] (σ : QF c.res.d →+* C) :
+    ∃ w : L, HasDivG (checkCurve_of_checkJac h) R w
+      ((c.jp.m : ℤ) • mpDiv σ (resDiv inp.P c.res) -
+        (mpDiv σ (baseE inp c) - mpDiv σ (baseB inp c))) := by
+  set hc := checkCurve_of_checkJac h
+  have hr : checkRes inp c.res = true := by
+    simp only [checkJac, Bool.and_eq_true] at h; exact h.1
+  simp only [checkRes, Bool.and_eq_true, decide_eq_true_eq] at hr
+  have hodd : Odd (pdeg inp.P) := hr.1.1.1.1.1.2
+  have hD := resDiv_valid (inp := inp) (res := c.res) hodd hr.1.1.2
+  set D := resDiv inp.P c.res
+  set T := (shiftMenu c.res.d inp.P).getD c.jp.shift MP.zero
+  have hT : T.Valid (polyQF c.res.d inp.P) := shift_valid _
+  have h1 : Rel hc R σ D D 1 := ⟨hD, prin_congr hc R (by simp) (prin_zero hc R)⟩
+  have hk := rel_cnsmul hc hodd R σ h1 c.jp.k
+  have hkm := rel_cnsmul hc hodd R σ h1 (c.jp.k + c.jp.m)
+  have hB := cadd_div hc hodd R σ hk.1 hT
+  have hE := cadd_div hc hodd R σ hkm.1 hT
+  have eB : baseB inp c = cadd (genus inp.P) (polyQF c.res.d inp.P)
+      (cnsmul (genus inp.P) (polyQF c.res.d inp.P) D c.jp.k) T := rfl
+  have eE : baseE inp c = cadd (genus inp.P) (polyQF c.res.d inp.P)
+      (cnsmul (genus inp.P) (polyQF c.res.d inp.P) D (c.jp.k + c.jp.m)) T := rfl
+  have hall := prin_sub hc R (prin_add hc R (prin_sub hc R hkm.2 hk.2) hE) hB
+  rw [eB, eE]
+  refine prin_congr hc R ?_ hall
+  simp only [mul_one, Nat.cast_add, add_smul]
+  abel
+
+end V4
+
 end Risch.Jac
