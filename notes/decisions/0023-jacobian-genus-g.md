@@ -439,7 +439,8 @@ law on the model.
 |---|---|---|---|
 | the spike report, notes, GP experiments, `TinyAbel/`, `j5a/` | `spike/jacobian/{REPORT.md, NOTE-*.md, exp/, lean/, j5a/}` | `1791087` (`j5a/Reduction*` last changed there) | `7efc90b` |
 | draft v1's scratch (draft, tests, specs, forgery searches F1–F9) | `spike/jacobian/adr23/` | `38a6f29` | `5651d7a` (v1 plus the lead's answers) |
-| draft v2's scratch (forgery searches F10–F12, the M6 search `forge6/`, the review's provenance script) | `spike/jacobian/adr23/` | `7efc90b` | — |
+| draft v2's scratch (forgery searches F10–F12, the M6 search `forge6/`, the review's provenance script) | `spike/jacobian/adr23/` | `7efc90b` | `049942a` |
+| draft v3's scratch (forgery searches F13–F15, the re-review's provenance script, the v2 copies) | `spike/jacobian/adr23/` | `049942a` | — |
 
 - **The branch** adds only `spike/jacobian/`, outside `Risch/`, on top of `main`. It is never
   merged.
