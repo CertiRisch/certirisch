@@ -1,0 +1,182 @@
+import Risch.GC.OrderGlue
+
+/-!
+# General curves: maximality (ADR 0025 S3, S4; stage G1b)
+
+`checkMaxAt` (G1-E4) read in the function field `FF C`:
+* the basis elements `bⱼ = yval(numⱼ) / denⱼ`, their products (`m`), and `1` (`one`);
+* `b` is a `ℚ(x)`-basis of `FF C` (`det N ≠ 0`), and its `ℚ[x]`-span is a subalgebra `O`;
+* traces and the discriminant (`T` from `m`), the trace radical in coordinates;
+* the Smith witnesses, (c4) and (c5) give the hypotheses of `Maximal.mem_of_local`.
+Then S3 (`mem_span_of_checkMaxAt`) and S4 (`span_eq_integralClosure`).
+-/
+
+open Polynomial CompPoly
+
+namespace Risch.GC
+
+section Field
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+lemma toPolyK_ne_zero : C.toPolyK ≠ 0 := (Fact.out : Irreducible C.toPolyK).ne_zero
+
+noncomputable instance instFiniteDimensionalFF : FiniteDimensional (RatFunc ℚ) (FF C) :=
+  (AdjoinRoot.powerBasis (toPolyK_ne_zero C)).finite
+
+end Field
+
+/-! ## Products as lists -/
+
+lemma foldl_mul_eq {α M : Type*} [CommMonoid M] (f : α → M) (l : List α) (a : M) :
+    l.foldl (fun x k => x * f k) a = a * (l.map f).prod := by
+  induction l generalizing a with
+  | nil => simp
+  | cons b l ih => rw [List.foldl_cons, ih, List.map_cons, List.prod_cons, mul_assoc]
+
+lemma toPoly_denExcept (B : OrderBasis) (n j : ℕ) :
+    CPolynomial.toPoly (denExcept B n j) =
+      (((List.range n).filter (· ≠ j)).map fun k => CPolynomial.toPoly (lget B.den k)).prod := by
+  rw [denExcept, foldl_mul_eq (fun k => lget B.den k), one_mul]
+  exact (map_list_prod (CPolynomial.ringEquiv (R := ℚ)) _).trans (by rw [List.map_map]; rfl)
+
+lemma filter_range_eq_singleton (n k : ℕ) (hk : k < n) :
+    (List.range n).filter (fun x => decide ¬(x ≠ k)) = [k] := by
+  have : (List.range n).filter (fun x => decide ¬(x ≠ k)) = (List.range n).filter (· = k) := by
+    congr 1; funext x; simp
+  rw [this, List.filter_eq, List.count_eq_one_of_mem (List.nodup_range) (List.mem_range.2 hk)]
+  rfl
+
+lemma toPoly_denAll (B : OrderBasis) (n : ℕ) :
+    CPolynomial.toPoly (denExcept B n n) =
+      ((List.range n).map fun k => CPolynomial.toPoly (lget B.den k)).prod := by
+  rw [toPoly_denExcept, List.filter_eq_self.2 (fun k hk => by simp at hk ⊢; omega)]
+
+lemma toPoly_denExcept_mul (B : OrderBasis) (n k : ℕ) (hk : k < n) :
+    CPolynomial.toPoly (denExcept B n k) * CPolynomial.toPoly (lget B.den k) =
+      CPolynomial.toPoly (denExcept B n n) := by
+  rw [toPoly_denExcept, toPoly_denAll]
+  conv_rhs => rw [← List.prod_map_filter_mul_prod_map_filter_not (· ≠ k), filter_range_eq_singleton n k hk]
+  simp
+
+section Elements
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis)
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+
+lemma algebraMap_injective : Function.Injective ιA := by
+  rw [IsScalarTower.algebraMap_eq (Polynomial ℚ) (RatFunc ℚ) (FF C)]
+  exact (algebraMap (RatFunc ℚ) (FF C)).injective.comp (IsFractionRing.injective _ _)
+
+/-- `bⱼ = yval(numⱼ) / denⱼ`. -/
+noncomputable def bE (j : ℕ) : FF C :=
+  yval C (B.num.getD j []) * (ιA (CPolynomial.toPoly (lget B.den j)))⁻¹
+
+lemma yval_eq_sum (u : List PQ) (N : ℕ) (hu : u.length ≤ N) :
+    yval C u = ∑ i ∈ Finset.range N, ιA (CPolynomial.toPoly (lget u i)) * yF C ^ i := by
+  rw [yval, toPolyY, Polynomial.eval₂_finset_sum]
+  simp only [Polynomial.eval₂_mul, Polynomial.eval₂_C, Polynomial.eval₂_X_pow]
+  refine Finset.sum_subset (Finset.range_mono hu) fun i _ hi => ?_
+  rw [lget_eq_zero (by simpa using hi), CPolynomial.toPoly_zero, map_zero, zero_mul]
+
+lemma elem_eq (j : Fin C.n) (hlen : (B.num.getD j []).length ≤ C.n) :
+    B.elem C j = bE C B j := by
+  rw [OrderBasis.elem, bE, yval_eq_sum C _ C.n hlen]
+  simp only [← IsScalarTower.algebraMap_apply]
+
+lemma yval_foldl_ladd (g : ℕ → List PQ) (n : ℕ) :
+    yval C ((List.range n).foldl (fun acc k => ladd acc (g k)) []) =
+      ∑ k ∈ Finset.range n, yval C (g k) := by
+  induction n with
+  | zero => simp [yval, toPolyY]
+  | succ n ih => rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, yval_ladd,
+      ih, Finset.sum_range_succ]
+
+variable {C B}
+
+/-- The facts the order checks give in the function field. -/
+structure OrderFacts (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis) (c : MaxCert) :
+    Prop where
+  valid : C.low.length = C.n ∧ 2 ≤ C.n
+  len : ∀ j < C.n, (B.num.getD j []).length ≤ C.n
+  den_ne : ∀ j < C.n, lget B.den j ≠ 0
+  mul : ∀ i < C.n, ∀ j < C.n,
+    bE C B i * bE C B j = ∑ k ∈ Finset.range C.n,
+      algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly (m3 c i j k)) * bE C B k
+  one : 1 = ∑ j ∈ Finset.range C.n,
+      algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly (lget c.one j)) * bE C B j
+
+end Elements
+
+section Facts
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+
+lemma checkMaxAt_order (h : checkMaxAt C B c = true) : OrderFacts C B c := by
+  simp only [checkMaxAt, Curve.Valid, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
+    decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨hn2, hlow⟩, -⟩, -⟩, hden⟩, -⟩, hone⟩, hclos⟩, -⟩, -⟩ := h
+  have hv : C.low.length = C.n := hlow
+  have hD : ∀ k < C.n, ιA (CPolynomial.toPoly (lget B.den k)) ≠ 0 := fun k hk h0 =>
+    (hden k hk).1 (CPolynomial.toPoly_injective (by
+      rw [CPolynomial.toPoly_zero]; exact (algebraMap_injective C) (by rw [h0, map_zero])))
+  set Dall := ιA (CPolynomial.toPoly (denExcept B C.n C.n)) with hDall
+  have hE : ∀ k < C.n, ιA (CPolynomial.toPoly (denExcept B C.n k)) =
+      Dall * (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹ := fun k hk => by
+    rw [hDall, ← toPoly_denExcept_mul B C.n k hk, map_mul, mul_assoc, mul_inv_cancel₀ (hD k hk),
+      mul_one]
+  have hDall0 : Dall ≠ 0 := by
+    rw [hDall, toPoly_denAll, map_list_prod, List.map_map]
+    exact List.prod_ne_zero (by
+      simp only [List.mem_map, List.mem_range, Function.comp_apply, not_exists, not_and]
+      exact fun k hk h0 => hD k hk h0)
+  refine ⟨⟨hv, hn2⟩, fun j hj => (hden j hj).2, fun j hj => (hden j hj).1, ?_, ?_⟩
+  · intro i hi j hj
+    have e := yval_eq_of_leqN C (hclos i hi j hj)
+    rw [yval_lscale, yval_yreduce C hv, yval_lmul, yval_lscale, yval_foldl_ladd] at e
+    simp only [yval_lscale, CPolynomial.toPoly_mul, map_mul] at e
+    rw [Finset.sum_congr rfl fun k hk => by rw [hE k (Finset.mem_range.1 hk)], ← hDall] at e
+    simp only [bE]
+    set S := ∑ k ∈ Finset.range C.n, ιA (CPolynomial.toPoly (m3 c i j k)) *
+      (Dall * (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹) * yval C (B.num.getD k []) with hS
+    have hsum : ∑ k ∈ Finset.range C.n, ιA (CPolynomial.toPoly (m3 c i j k)) *
+        (yval C (B.num.getD k []) * (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹) = Dall⁻¹ * S := by
+      rw [hS, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      calc _ = ιA (CPolynomial.toPoly (m3 c i j k)) * yval C (B.num.getD k []) *
+            (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹ * (Dall⁻¹ * Dall) := by
+            rw [inv_mul_cancel₀ hDall0]; ring
+        _ = _ := by ring
+    have hi' := hD i hi
+    have hj' := hD j hj
+    rw [hsum]
+    have hS' : S = (ιA (CPolynomial.toPoly (lget B.den i)) * ιA (CPolynomial.toPoly (lget B.den j)))⁻¹ *
+        (Dall * (yval C (B.num.getD i []) * yval C (B.num.getD j []))) := by
+      rw [e, ← mul_assoc, inv_mul_cancel₀ (mul_ne_zero hi' hj'), one_mul]
+    rw [hS']
+    field_simp
+  · have e := yval_eq_of_leqN C hone
+    rw [yval_foldl_ladd] at e
+    simp only [yval_lscale, CPolynomial.toPoly_mul, map_mul] at e
+    have h1 : yval C [denExcept B C.n C.n] = Dall := by
+      simp [yval, toPolyY, lget, hDall]
+    rw [h1, Finset.sum_congr rfl fun k hk => by rw [hE k (Finset.mem_range.1 hk)]] at e
+    simp only [bE]
+    have hsum : ∑ k ∈ Finset.range C.n, ιA (CPolynomial.toPoly (lget c.one k)) *
+        (yval C (B.num.getD k []) * (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹) =
+        Dall⁻¹ * ∑ k ∈ Finset.range C.n, ιA (CPolynomial.toPoly (lget c.one k)) *
+          (Dall * (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹) * yval C (B.num.getD k []) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      calc _ = ιA (CPolynomial.toPoly (lget c.one k)) * yval C (B.num.getD k []) *
+            (ιA (CPolynomial.toPoly (lget B.den k)))⁻¹ * (Dall⁻¹ * Dall) := by
+            rw [inv_mul_cancel₀ hDall0]; ring
+        _ = _ := by ring
+    rw [hsum, e, inv_mul_cancel₀ hDall0]
+
+end Facts
+
+end Risch.GC
