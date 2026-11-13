@@ -366,6 +366,47 @@ with main's `scripts/mutate_common.py` (which includes `dd50074`):
 - **Signed off:** definitions T1–T8 and statements S1–S6 and S5′ as in Appendix A (v5); stages
   S1–S4 with their caps; stop triggers 1–9.
 
+## Build log
+
+### Milestone S1–S2, 2026-11-12/13, branch `adr22-build`
+
+- **S1, done.**
+  - `Risch/Trig/Defs.lean`: T1–T8, verbatim from Appendix A (v5), imported from `Risch.lean`.
+  - `Risch/Trig/Run.lean`: S1 `routeTrig_eq`, proved by unfolding the dependent `match`.
+- **S2, done.** It was proved by a sub-agent on its own branch, `adr22-s2` (`4d0c254`..`c6b6a20`),
+  and re-checked here:
+  - the statement and docstring are byte-identical to Appendix A;
+  - no `sorry`; `lake build` green;
+  - `toTrig_sound` and `routeTrig_eq` depend only on `propext`, `Classical.choice` and
+    `Quot.sound` (`#print axioms`).
+  - **Files:** `Risch/Trig/Transfer.lean` (115 lines) and `Risch/Trig/TransferLemmas.lean` (966
+    lines), 1,081 in all. That is within the estimate of 600–1,200 and well inside the 4-day cap.
+  - **Proof routes beyond the plan** (no definition or statement changed):
+    - one transcendence lemma, from a nonzero derivative, covers `u` and `t`;
+    - the evaluation homs go through `RatFunc.liftRingHom` and `toRK`;
+    - the Möbius step reads the numerator and denominator directly, without `substHomK`;
+    - realness is used as `realQ c = some g ⇒ g(t) = c(t)`;
+    - `nf`'s soundness carries one extra invariant, that the exponents within a sum are
+      distinct (`addTerm` merges only the first match).
+- **The statement check** `Test/Adr22Statements.lean` holds S1 and S2, verbatim, with
+  `type_of%` (`rfl`, pinned at universe `u` for S2) and `#same_binders`.
+  - Its negative control `scripts/test_adr22_statements.py` passes with 2 positive and 8
+    negative controls: S1's hypothesis, provenance and binder kind; S2's `hσ`, `hX`, `t′ ≠ 0`,
+    the factor `t′`, and `hp`'s binder kind.
+  - It runs in `fullsuite.sh` (one step line, as ADR 0023's; signed off by the lead,
+    2026-11-13).
+- **Tests**, each alone under the lock (`lake env lean`):
+
+  | file | time | peak |
+  |---|---|---|
+  | `Test/TrigChecks.lean` (Appendix B, 45 `#guard`s) | 2.64 s | 3.62 GB |
+  | `Test/TrigControls.lean` (Appendix C, 5 controls, standard axioms) | 2.38 s | 3.64 GB |
+  | `Test/Adr22Statements.lean` | 2.08 s | 3.62 GB |
+
+  All are under 120 s and under the 6,144 MB cap.
+- **Lemma map:** RISCH-156 (S1) and RISCH-157 (S2). The full `check_lemma_map.py` passes.
+- **No stop trigger fired.**
+
 ## Appendix A: the Lean draft v5 (`~/scratch/adr22/Draft.lean`, verbatim)
 
 ```lean
