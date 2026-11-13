@@ -326,6 +326,13 @@ kept.
   `sp.nsimplify` (left unchanged so that ADR 0018's producer output stays identical). A misfire
   there can only flag a false relation (an entry refused by the producer, never a wrong answer);
   check whether any of the 363 or 21 entries were affected, and switch to exact evaluation.
+  **Checked (2026-11-13; `notes/research/adr21-f4-nsimplify-check.{py,md}`): no answer lost.** On
+  all 384 ℚ(i) entries (the 363 and the 21 originals) the flag computed with `nsimplify` and with
+  exact evaluation is identical, and empty: no entry is flagged either way. The 4 further entries
+  the triage rejects at the check stage (`e^i`, `c^{trig}`) never reach the flag. Negative control:
+  on `B-4.7.7-1380`'s tower the comparison reports the difference. A completeness check only (Lean
+  checks every certificate). Switching the ℚ(i) path to exact evaluation remains, as a robustness
+  change with no measured effect.
 - **F5 (S2).** The compiled routed check's extension (ADR 0018 F7) should also take S2's 30 slower
   entries and its 17 without an answer.
 
