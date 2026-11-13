@@ -362,6 +362,7 @@ import Risch.Jac.Disc.Integral
 import Risch.Jac.V8Model
 import Risch.Jac.V8
 import Risch.Jac.Sound
+import Risch.Jac.RunSpec
 
 /-!
 # Risch: a verified integration procedure
