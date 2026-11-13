@@ -9,6 +9,9 @@ SPEC.json:
     "tests": ["path/to/Tests.lean", ...],   # appended in order (Appendix B, KEEP guards)
     "helpers": ["checkTor_curve", ...],     # proved helpers: their `:= by` proofs become `sorry`
     "equivalent": {"M8": "reason", ...},    # mutants argued equivalent (recorded, not required)
+    "required": {"M6": {"statements": ["divisor_facts", "kernel_padic"],
+                        "hypothesis": "V7's f : Polynomial ℤ_[p]"}, ...},
+                                            # conjuncts required by a statement (rule 7; see below)
     "mutants": [{"name": "M1 short label", "old": "exact text", "new": "replacement"}, ...]
   }
 
@@ -25,8 +28,16 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    proof) are reported in their own column and never count as caught.
 5. **BASE must be clean.** The unmutated draft (helpers `sorry`'d) plus tests must compile with no
    error at all; otherwise the run stops (exit 2) before any mutant.
-6. **Survivors are listed.** A survivor not in `equivalent` makes the exit status 1; the table is
-   printed either way, for the ADR.
+6. **Survivors are listed.** A survivor not in `equivalent` or `required` makes the exit status 1;
+   the table is printed either way, for the ADR.
+7. **Required by a statement** (lead, 2026-11-12, ADR 0023's M6). A conjunct that no test can
+   reach, but that a statement's hypothesis needs, may be listed under `required` with the
+   statements (Lean names, each a `theorem`/`lemma` declared in the draft, outside comments) and
+   the hypothesis (non-empty text). Such a survivor counts like an equivalent one for the exit
+   code and is printed as `survives (required by …)`. Spec errors (exit 2, before any compile): an
+   undeclared or empty `statements`, an empty `hypothesis`, or a key in both `equivalent` and
+   `required`. Each listing is a debt: at the build stage, remove the conjunct and confirm that the
+   named statement's proof fails, and record the result in the ADR.
 
 Each compile runs `lake env lean` from `--root` (default: the current directory), with the
 caller's environment; run it under the gate lock only if timing is reported (it is not).
@@ -43,6 +54,29 @@ from pathlib import Path
 
 
 SCRATCH = Path(os.path.expanduser("~/scratch"))  # rule 8: not /tmp
+
+
+def strip_comments(src: str) -> str:
+    """`src` with `--` line comments and (nested) `/- … -/` blocks blanked, so a name mentioned only
+    in a comment or docstring is not a declaration (rule 7)."""
+    out, i, depth, n = [], 0, 0, len(src)
+    while i < n:
+        if src.startswith("/-", i):
+            depth += 1
+            i += 2
+        elif depth and src.startswith("-/", i):
+            depth -= 1
+            i += 2
+        elif depth:
+            out.append("\n" if src[i] == "\n" else " ")
+            i += 1
+        elif src.startswith("--", i):
+            j = src.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(src[i])
+            i += 1
+    return "".join(out)
 
 
 def sorry_helper(src: str, name: str) -> str:
@@ -92,6 +126,23 @@ def main(argv):
     for h in spec.get("helpers", []):
         draft = sorry_helper(draft, h)
     equivalent = spec.get("equivalent", {})
+    required = spec.get("required", {})
+    declared = set(re.findall(r"^\s*(?:theorem|lemma)\s+([^\s:({\[]+)", strip_comments(
+        (base_dir / spec["draft"]).read_text()), re.M))
+    declared |= {n.rsplit(".", 1)[-1] for n in declared}
+    spec_bad = False
+    for key, r in required.items():
+        stmts = r.get("statements", []) if isinstance(r, dict) else []
+        hyp = r.get("hypothesis", "") if isinstance(r, dict) else ""
+        if key in equivalent:
+            print(f"required {key}: also listed as equivalent (spec error)"); spec_bad = True
+        if not stmts or any(st not in declared for st in stmts):
+            print(f"required {key}: statements {stmts!r} not all theorems/lemmas of the draft (spec error)")
+            spec_bad = True
+        if not str(hyp).strip():
+            print(f"required {key}: empty hypothesis (spec error)"); spec_bad = True
+    if spec_bad:
+        return 2
 
     def run(name, text):
         SCRATCH.mkdir(parents=True, exist_ok=True)
@@ -112,7 +163,7 @@ def main(argv):
     if g or o:
         print("BASE is not clean: stop (exit 2)")
         return 2
-    bad, survivors = False, []
+    bad, survivors, survived, n_caught = False, [], [], 0
     for m in spec["mutants"]:
         key = m["name"].split()[0]
         if draft.count(m["old"]) != 1:
@@ -122,16 +173,21 @@ def main(argv):
         g, o = run(key, draft.replace(m["old"], m["new"]) + "\n" + tests)
         if g:
             verdict = "caught"
+            n_caught += 1
         elif key in equivalent:
             verdict = f"survives (equivalent: {equivalent[key]})"
+        elif key in required:
+            r = required[key]
+            verdict = (f"survives (required by {', '.join(r['statements'])}: {r['hypothesis']})")
         else:
             verdict = "SURVIVES"
             survivors.append(key)
+        if not g:
+            survived.append(key)
         print(f"{m['name']}: {g} #guard failures, {o} other errors -> {verdict}")
-    caught = len(spec["mutants"]) - len(survivors) - sum(
-        1 for m in spec["mutants"] if m["name"].split()[0] in equivalent)
-    print(f"summary: {caught} caught, "
-          f"{sum(1 for m in spec['mutants'] if m['name'].split()[0] in equivalent)} equivalent, "
+    n_eq = sum(1 for k in survived if k in equivalent)
+    n_req = sum(1 for k in survived if k in required)
+    print(f"summary: {n_caught} caught, {n_eq} equivalent, {n_req} required by a statement, "
           f"{len(survivors)} unexplained survivors {survivors}")
     if bad:
         return 2
