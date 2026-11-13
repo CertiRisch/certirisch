@@ -431,4 +431,102 @@ lemma discr_bK :
 
 end Trace
 
+/-! ## Elements from coordinate lists -/
+
+section Coords
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
+
+/-- The element with coordinate list `u` (in the basis `b`). -/
+noncomputable def vecL (B : OrderBasis) (C : Curve) [Fact (Irreducible C.toPolyK)] (u : List PQ) :
+    FF C :=
+  ∑ i : Fin C.n, CPolynomial.toPoly (lget u i) • bv B C i
+
+lemma list_sum_flatMap_range {M : Type*} [AddCommMonoid M] (g : ℕ → List M) (n : ℕ) :
+    ((List.range n).flatMap g).sum = ∑ i ∈ Finset.range n, (g i).sum := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [List.range_succ, List.flatMap_append, List.sum_append, ih, Finset.sum_range_succ]; simp
+
+lemma cmul_coord (u v : List PQ) (s : ℕ) (hs : s < C.n) :
+    CPolynomial.toPoly (lget (cmul c C.n u v) s) =
+      ∑ i : Fin C.n, ∑ j : Fin C.n,
+        CPolynomial.toPoly (lget u i) * CPolynomial.toPoly (lget v j) * mm c i j s := by
+  simp only [cmul, lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hs,
+    Option.map_some, Option.getD_some]
+  rw [toPoly_list_sum, List.map_flatMap, list_sum_flatMap_range, ← Fin.sum_univ_eq_sum_range]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Function.comp_apply, List.map_map]
+  rw [list_sum_range, ← Fin.sum_univ_eq_sum_range]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp [CPolynomial.toPoly_mul, mm, lget, List.getD_eq_getElem?_getD]
+
+variable (h : checkMaxAt C B c = true)
+include h
+
+lemma bv_mul (i j : Fin C.n) : bv B C i * bv B C j = ∑ k : Fin C.n, mm c i j k • bv B C k := by
+  have := congrArg Subtype.val (bO_mul h i j)
+  rw [Subalgebra.coe_mul, AddSubmonoidClass.coe_finsetSum] at this
+  simpa only [SetLike.val_smul, bO_apply] using this
+
+lemma vecL_cmul (u v : List PQ) : vecL B C (cmul c C.n u v) = vecL B C u * vecL B C v := by
+  have lhs : vecL B C (cmul c C.n u v) = ∑ s : Fin C.n, ∑ i : Fin C.n, ∑ j : Fin C.n,
+      (CPolynomial.toPoly (lget u i) * CPolynomial.toPoly (lget v j) * mm c i j s) • bv B C s := by
+    simp only [vecL]
+    refine Finset.sum_congr rfl fun s _ => ?_
+    rw [cmul_coord u v s s.2, Finset.sum_smul]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_smul ..
+  have rhs : vecL B C u * vecL B C v = ∑ i : Fin C.n, ∑ j : Fin C.n, ∑ s : Fin C.n,
+      (CPolynomial.toPoly (lget u i) * CPolynomial.toPoly (lget v j) * mm c i j s) • bv B C s := by
+    simp only [vecL, Finset.sum_mul_sum, smul_mul_smul_comm, bv_mul h, Finset.smul_sum, smul_smul]
+  rw [lhs, rhs, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  exact Finset.sum_comm
+
+/-- (c2)'s Bézout pair `s·p + t·p′ = 1` excludes `p = 0`. -/
+lemma p_ne_zero : CPolynomial.toPoly c.p ≠ 0 := by
+  intro h0
+  simp only [checkMaxAt, Curve.Valid, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
+    decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, ⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, hst⟩, -⟩, -⟩, -⟩⟩, -⟩ := h
+  have := congrArg CPolynomial.toPoly hst
+  rw [CPolynomial.toPoly_add, CPolynomial.toPoly_mul, CPolynomial.toPoly_mul,
+    CPolynomial.derivative_toPoly, h0, Polynomial.derivative_zero, mul_zero, mul_zero, add_zero,
+    CPolynomial.toPoly_one] at this
+  exact zero_ne_one this
+
+lemma vecL_one : vecL B C c.one = 1 := by
+  rw [vecL, (checkMaxAt_order h).one, ← Fin.sum_univ_eq_sum_range]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Algebra.smul_def, bv]
+
+lemma vecL_mem (u : List PQ) : vecL B C u ∈ ord h :=
+  Subalgebra.sum_mem _ fun i _ => Subalgebra.smul_mem _ (Submodule.subset_span (Set.mem_range_self i)) _
+
+/-- Coordinates divisible by `p`: the element is `p` times an element of `O`. -/
+lemma vecL_dvd (u : List PQ) (hu : ∀ x ∈ u, x % c.p = 0) :
+    ∃ o ∈ ord h, vecL B C u = algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly c.p) * o := by
+  have hdv : ∀ i, CPolynomial.toPoly c.p ∣ CPolynomial.toPoly (lget u i) := by
+    intro i
+    by_cases hi : i < u.length
+    · have h0 := hu (u[i]) (List.getElem_mem hi)
+      have := congrArg CPolynomial.toPoly h0
+      rw [show (u[i] % c.p) = u[i].mod c.p from rfl, CPolynomial.mod_toPoly_eq_smul_mod,
+        CPolynomial.toPoly_zero, smul_eq_zero] at this
+      have hl : lget u i = u[i] := by simp [lget, List.getD_eq_getElem?_getD, hi]
+      rw [hl]
+      rcases this with h1 | h1
+      · rw [inv_eq_zero, CPolynomial.leadingCoeff_toPoly, Polynomial.leadingCoeff_eq_zero] at h1
+        exact absurd h1 (p_ne_zero h)
+      · exact (EuclideanDomain.mod_eq_zero).1 h1
+    · rw [lget_eq_zero (by omega)]; exact ⟨0, by rw [CPolynomial.toPoly_zero, mul_zero]⟩
+  choose q hq using hdv
+  refine ⟨∑ i : Fin C.n, q i • bv B C i, Subalgebra.sum_mem _ fun i _ =>
+    Subalgebra.smul_mem _ (Submodule.subset_span (Set.mem_range_self i)) _, ?_⟩
+  rw [vecL, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [hq i, mul_smul, Algebra.smul_def (CPolynomial.toPoly c.p)]
+
+end Coords
+
 end Risch.GC
