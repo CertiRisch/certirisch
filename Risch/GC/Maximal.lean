@@ -179,4 +179,93 @@ lemma checkMaxAt_order (h : checkMaxAt C B c = true) : OrderFacts C B c := by
 
 end Facts
 
+/-! ## Linear independence: a `ℚ(x)`-basis of the function field -/
+
+section Indep
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+lemma natDegree_toPolyK (hv : C.low.length = C.n) : C.toPolyK.natDegree = C.n := by
+  rw [Curve.toPolyK, Polynomial.natDegree_map_eq_of_injective (IsFractionRing.injective _ _),
+    natDegree_curve C hv]
+
+lemma finrank_FF (hv : C.low.length = C.n) : Module.finrank (RatFunc ℚ) (FF C) = C.n := by
+  rw [(AdjoinRoot.powerBasis (toPolyK_ne_zero C)).finrank, AdjoinRoot.powerBasis_dim,
+    natDegree_toPolyK C hv]
+
+/-- `1, y, …, y^(n−1)` are linearly independent over `ℚ(x)`. -/
+lemma powers_indep (hv : C.low.length = C.n) (g : ℕ → RatFunc ℚ)
+    (hg : ∑ i ∈ Finset.range C.n, g i • yF C ^ i = 0) : ∀ i < C.n, g i = 0 := by
+  set pb := AdjoinRoot.powerBasis (toPolyK_ne_zero C)
+  have hdim : pb.dim = C.n := by rw [AdjoinRoot.powerBasis_dim, natDegree_toPolyK C hv]
+  have hli := pb.basis.linearIndependent
+  rw [Fintype.linearIndependent_iff] at hli
+  have := hli (fun i => g i) (by
+    simp only [PowerBasis.basis_eq_pow, pb, AdjoinRoot.powerBasis_gen]
+    rw [Fin.sum_univ_eq_sum_range (fun i => g i • AdjoinRoot.root C.toPolyK ^ i) _,
+      AdjoinRoot.powerBasis_dim, natDegree_toPolyK C hv]
+    exact hg)
+  intro i hi
+  exact this ⟨i, hdim ▸ hi⟩
+
+lemma mget_numMat (B : OrderBasis) (n i j : ℕ) (hi : i < n) (hj : j < n) :
+    mget ((List.range n).map fun i => (List.range n).map fun j => lget (B.num.getD j []) i) i j =
+      lget (B.num.getD j []) i := by
+  simp [mget, hi, hj]
+
+/-- The basis elements are linearly independent over `ℚ(x)` (`det N ≠ 0`). -/
+lemma bE_indep {B : OrderBasis} {c : MaxCert} (h : checkMaxAt C B c = true) :
+    LinearIndependent (RatFunc ℚ) (fun j : Fin C.n => bE C B j) := by
+  have hf := checkMaxAt_order h
+  have hdet : mdet ((List.range C.n).map fun i => (List.range C.n).map fun j =>
+      lget (B.num.getD j []) i) C.n ≠ 0 := by
+    simp only [checkMaxAt, Curve.Valid, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
+      decide_eq_true_eq, List.all_eq_true, List.mem_range] at h
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨-, -⟩, -⟩, -⟩, -⟩, hdet⟩, -⟩, -⟩, -⟩, -⟩ := h
+    exact hdet
+  set κ := algebraMap (Polynomial ℚ) (RatFunc ℚ)
+  rw [Fintype.linearIndependent_iff]
+  intro g hg
+  -- expand in powers of y
+  have hexp : ∑ j : Fin C.n, g j • bE C B j = ∑ i ∈ Finset.range C.n,
+      (∑ j : Fin C.n, g j * κ (CPolynomial.toPoly (lget (B.num.getD j []) i)) *
+        (κ (CPolynomial.toPoly (lget B.den j)))⁻¹) • yF C ^ i := by
+    simp only [bE, yval_eq_sum C _ C.n (hf.len _ (Fin.is_lt _)), Finset.sum_mul, Finset.smul_sum,
+      Finset.sum_smul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    rw [IsScalarTower.algebraMap_apply (Polynomial ℚ) (RatFunc ℚ) (FF C),
+      IsScalarTower.algebraMap_apply (Polynomial ℚ) (RatFunc ℚ) (FF C) (CPolynomial.toPoly _),
+      Algebra.smul_def, Algebra.smul_def, ← map_inv₀, map_mul, map_mul]
+    ring
+  rw [hexp] at hg
+  have hcoef := powers_indep C hf.valid.1 _ hg
+  -- the matrix equation N' v = 0
+  set M : Matrix (Fin C.n) (Fin C.n) (RatFunc ℚ) := κ.mapMatrix (toMat ((List.range C.n).map
+    fun i => (List.range C.n).map fun j => lget (B.num.getD j []) i) C.n)
+  set v : Fin C.n → RatFunc ℚ := fun j => g j * (κ (CPolynomial.toPoly (lget B.den j)))⁻¹
+  have hMv : M.mulVec v = 0 := by
+    funext i
+    have := hcoef i i.2
+    simp only [M, v, Matrix.mulVec, dotProduct, RingHom.mapMatrix_apply, Matrix.map_apply, toMat,
+      Matrix.of_apply, Pi.zero_apply, mget_numMat B C.n i _ i.2 (Fin.is_lt _)]
+    rw [← this]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    ring
+  have hdetM : M.det ≠ 0 := by
+    rw [← RingHom.map_det, ← toPoly_mdet]
+    exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).2
+      (fun h0 => hdet (CPolynomial.toPoly_injective (by rw [h0, CPolynomial.toPoly_zero])))
+  have hv0 := Matrix.eq_zero_of_mulVec_eq_zero hdetM hMv
+  intro j
+  have hj := congrFun hv0 j
+  simp only [v, Pi.zero_apply, mul_eq_zero, inv_eq_zero] at hj
+  rcases hj with hj | hj
+  · exact hj
+  · exact absurd hj ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 (fun h0 =>
+      hf.den_ne j j.2 (CPolynomial.toPoly_injective (by rw [h0, CPolynomial.toPoly_zero]))))
+
+
+end Indep
+
 end Risch.GC
