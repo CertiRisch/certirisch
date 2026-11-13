@@ -336,4 +336,99 @@ lemma bO_apply (i : Fin C.n) : (bO h i : FF C) = bv B C i :=
 
 end Order
 
+/-! ## Traces and the discriminant -/
+
+section TraceDefs
+
+variable {c : MaxCert}
+
+/-- The structure constants as polynomials. -/
+noncomputable def mm (c : MaxCert) (i j k : ℕ) : Polynomial ℚ := CPolynomial.toPoly (m3 c i j k)
+
+/-- `Tr(b_k)` as the checker computes it. -/
+noncomputable def trb (c : MaxCert) (n k : ℕ) : Polynomial ℚ := ∑ j ∈ Finset.range n, mm c k j j
+
+/-- The checker's trace matrix (the list in (c2)). -/
+def Tlist (c : MaxCert) (n : ℕ) : Mat :=
+  (List.range n).map fun i => (List.range n).map fun j =>
+    ((List.range n).map fun k => m3 c i j k *
+      lget ((List.range n).map fun k => ((List.range n).map fun j => m3 c k j j).sum) k).sum
+
+lemma toMat_Tlist (c : MaxCert) (n : ℕ) (i j : Fin n) :
+    toMat (Tlist c n) n i j = ∑ k ∈ Finset.range n, mm c i j k * trb c n k := by
+  simp only [toMat, Matrix.of_apply, Tlist, mget]
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.2,
+    List.getElem?_range j.2, Option.map_some, Option.getD_some]
+  rw [toPoly_list_sum, List.map_map, list_sum_range]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hk' := Finset.mem_range.1 hk
+  simp only [Function.comp_apply, CPolynomial.toPoly_mul, mm, trb, lget, List.getD_eq_getElem?_getD,
+    List.getElem?_map, List.getElem?_range hk', Option.map_some, Option.getD_some]
+  rw [toPoly_list_sum, List.map_map, list_sum_range]
+  rfl
+
+end TraceDefs
+
+
+section Trace
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {c : MaxCert}
+  (h : checkMaxAt C B c = true)
+include h
+
+local notation "κ" => algebraMap (Polynomial ℚ) (RatFunc ℚ)
+
+lemma bO_mul (i j : Fin C.n) :
+    bO h i * bO h j = ∑ k : Fin C.n, mm c i j k • bO h k := by
+  apply Subtype.ext
+  rw [Subalgebra.coe_mul, AddSubmonoidClass.coe_finset_sum]
+  simp only [SetLike.val_smul, bO_apply]
+  rw [bv, bv, (checkMaxAt_order h).mul i i.2 j j.2,
+    ← Fin.sum_univ_eq_sum_range (fun k => algebraMap (Polynomial ℚ) (FF C)
+      (CPolynomial.toPoly (m3 c i j k)) * bE C B k)]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Algebra.smul_def, mm, bv]
+
+lemma bK_mul (i j : Fin C.n) :
+    bK h i * bK h j = ∑ k : Fin C.n, κ (mm c i j k) • bK h k := by
+  simp only [bK_apply]
+  rw [bv, bv, (checkMaxAt_order h).mul i i.2 j j.2,
+    ← Fin.sum_univ_eq_sum_range (fun k => algebraMap (Polynomial ℚ) (FF C)
+      (CPolynomial.toPoly (m3 c i j k)) * bE C B k)]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Algebra.smul_def, mm, bv, ← IsScalarTower.algebraMap_apply]
+
+lemma traceA_bO (k : Fin C.n) :
+    Algebra.trace (Polynomial ℚ) (ord h) (bO h k) = trb c C.n k := by
+  rw [Algebra.trace_eq_matrix_trace (bO (C := C) h), Matrix.trace, trb,
+    ← Fin.sum_univ_eq_sum_range (fun j => mm c k j j)]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Matrix.diag_apply, Algebra.leftMulMatrix_eq_repr_mul, bO_mul (C := C) h, Module.Basis.repr_sum_self]
+
+lemma traceK_bK (k : Fin C.n) :
+    Algebra.trace (RatFunc ℚ) (FF C) (bK h k) = κ (trb c C.n k) := by
+  rw [Algebra.trace_eq_matrix_trace (bK (C := C) h), Matrix.trace, trb, map_sum,
+    ← Fin.sum_univ_eq_sum_range (fun j => κ (mm c k j j))]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Matrix.diag_apply, Algebra.leftMulMatrix_eq_repr_mul, bK_mul (C := C) h, Module.Basis.repr_sum_self]
+
+lemma traceA_mul (i j : Fin C.n) :
+    Algebra.trace (Polynomial ℚ) (ord h) (bO h i * bO h j) = toMat (Tlist c C.n) C.n i j := by
+  rw [bO_mul (C := C) h, map_sum, toMat_Tlist c, ← Fin.sum_univ_eq_sum_range (fun k => mm c i j k * trb c C.n k)]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [map_smul, traceA_bO (C := C) h, smul_eq_mul]
+
+lemma discr_bK :
+    Algebra.discr (RatFunc ℚ) (bK h) = κ (CPolynomial.toPoly (mdet (Tlist c C.n) C.n)) := by
+  rw [Algebra.discr_def, toPoly_mdet, RingHom.map_det]
+  congr 1
+  refine Matrix.ext fun i j => ?_
+  rw [Algebra.traceMatrix_apply, Algebra.traceForm_apply, bK_mul (C := C) h, map_sum, RingHom.mapMatrix_apply,
+    Matrix.map_apply, toMat_Tlist c, map_sum, ← Fin.sum_univ_eq_sum_range
+      (fun k => κ (mm c i j k * trb c C.n k))]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [map_smul, traceK_bK (C := C) h, smul_eq_mul, map_mul]
+
+end Trace
+
 end Risch.GC
