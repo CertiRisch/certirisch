@@ -159,6 +159,28 @@ theorem BQ.lift_apply {A : Type} [Field A] [CharZero A] (ra rb : A) (ha : ra * r
   rw [Algebra.smul_def, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
   simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, h1, mul_one]
 
+/-- Under `√a ↦ ta`, `√b ↦ tb` (`ta`, `tb ∈ ℤ_p`), an element with `p`-integral coordinates lands
+in `ℤ_p`, and its image mod `p` is the reduction at `(toZMod ta, toZMod tb)`. -/
+theorem BQ.lift_pInt {p : ℕ} [Fact p.Prime] (ta tb : ℤ_[p]) (ha : (ta : ℚ_[p]) * ta = (a : ℚ_[p]))
+    (hb : (tb : ℚ_[p]) * tb = (b : ℚ_[p])) (z : BQ a b) (hz : pIntBQ p z = true) :
+    ∃ w : ℤ_[p], BQ.lift (ta : ℚ_[p]) (tb : ℚ_[p]) ha hb z = w ∧
+      PadicInt.toZMod w = modP p z.re.re + modP p z.re.im * PadicInt.toZMod ta +
+        modP p z.im.re * PadicInt.toZMod tb + modP p z.im.im * PadicInt.toZMod ta *
+          PadicInt.toZMod tb := by
+  simp only [pIntBQ, Bool.and_eq_true] at hz
+  obtain ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩ := hz
+  have d0 := not_dvd_den_of_pInt h0
+  have d1 := not_dvd_den_of_pInt h1
+  have d2 := not_dvd_den_of_pInt h2
+  have d3 := not_dvd_den_of_pInt h3
+  refine ⟨(toZp z.re.re d0 + toZp z.re.im d1 * ta) + (toZp z.im.re d2 + toZp z.im.im d3 * ta) * tb,
+    ?_, ?_⟩
+  · rw [BQ.lift_apply]
+    simp only [PadicInt.coe_add, PadicInt.coe_mul]
+    rfl
+  · simp only [map_add, map_mul, toZMod_toZp]
+    ring
+
 /-- The forward half of Q2's criterion: `(u + v√a)² = b` forces `uv = 0`. -/
 theorem isSquare_cast_cases (h : IsSquare (⟨b, 0⟩ : QF a)) : IsSquare b ∨ IsSquare (a * b) := by
   obtain ⟨r, hr⟩ := h
@@ -272,7 +294,30 @@ theorem checkSplit_spec [Fact (¬ IsSquare a)] [Fact (¬ IsSquare (⟨b, 0⟩ : 
       ι BQ.ωa = ta ∧ ι BQ.ωb = tb ∧ PadicInt.toZMod ta = sa ∧ PadicInt.toZMod tb = sb ∧
       ∀ z : BQ a b, pIntBQ p z = true →
         ‖ι z‖ ≤ 1 ∧ (‖ι z‖ < 1 ↔ redBQ p sa sb z = 0) := by
-  sorry
+  have hs := h
+  simp only [checkSplit, Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq] at hs
+  obtain ⟨⟨⟨⟨⟨⟨⟨hp2, -⟩, hpa⟩, hpb⟩, ha0⟩, hb0⟩, hsa⟩, hsb⟩ := hs
+  obtain ⟨ta, hta, htas⟩ := sqrt_d hp2 (not_dvd_den_of_pInt hpa) ha0 hsa
+  obtain ⟨tb, htb, htbs⟩ := sqrt_d hp2 (not_dvd_den_of_pInt hpb) hb0 hsb
+  have ha' : (ta : ℚ_[p]) * ta = (a : ℚ_[p]) := by
+    have := congrArg (fun z : ℤ_[p] => (z : ℚ_[p])) hta
+    simpa [toZp] using this
+  have hb' : (tb : ℚ_[p]) * tb = (b : ℚ_[p]) := by
+    have := congrArg (fun z : ℤ_[p] => (z : ℚ_[p])) htb
+    simpa [toZp] using this
+  refine ⟨BQ.lift (ta : ℚ_[p]) (tb : ℚ_[p]) ha' hb', ta, tb, ?_, ?_, htas, htbs, ?_⟩
+  · exact (BQ.lift_spec _ _ ha' hb').1
+  · exact (BQ.lift_spec _ _ ha' hb').2.1
+  · intro z hz
+    obtain ⟨w, hw, hred⟩ := BQ.lift_pInt ta tb ha' hb' z hz
+    have hr : PadicInt.toZMod w = redBQ p sa sb z := by
+      rw [hred, htas, htbs, redBQ]
+    rw [hw, ← PadicInt.norm_def]
+    refine ⟨PadicInt.norm_le_one w, ⟨fun hlt => ?_, fun h0 => ?_⟩⟩
+    · by_contra hne
+      rw [← hr] at hne
+      exact absurd (norm_eq_one_of_toZMod hne) (ne_of_lt hlt)
+    · exact norm_lt_one_of_toZMod (hr.trans h0)
 
 /-- **Q6a (the check gives the prime; v2, review L-1).** `checkSplit` supplies the `Fact p.Prime`
 that Q6 and Q7 take as an instance, as Q1 supplies the field's. -/
