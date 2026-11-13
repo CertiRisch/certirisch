@@ -354,6 +354,7 @@ import Risch.Jac.ComposeDiv
 import Risch.Jac.Chain
 import Risch.Jac.Trager
 import Risch.Jac.Rep
+import Risch.Jac.Descent
 
 /-!
 # Risch: a verified integration procedure
