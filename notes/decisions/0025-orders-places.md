@@ -1746,3 +1746,114 @@ end Risch.GC
 - **No merge.** Per "Stages", G1a and G1b merge together at a milestone.
 - **`scripts/test_adr25_statements.py` is not wired into `scripts/fullsuite.sh`.** That is a change
   to a CI script, and needs the lead's sign-off.
+
+## Build record: G1b (2026-11-13)
+
+**Branch:** `gc-g1a` (the same worktree as G1a, `~/scratch/wt-gc-g1a`; G1a and G1b merge together).
+Stage G1b per "Stages": S3, S4 (the prototype's lemmas ported, plus the glue) and S5. No stop
+trigger fired, and no signed-off statement needed a change (T2).
+
+**Built:**
+- **`Risch/GC/Round2.lean` (470 lines):** the prototype's abstract lemmas, ported unchanged in
+  substance.
+  - The Round-2 lemma (`Round2.le_of_hyp`) and the discriminant bound
+    (`DiscBound.discr_smul_mem_span`).
+  - The radical lemma (`TraceRad.trace_mem_of_pow_mem`).
+  - The bridges: `smith_traceRad` in the v2 form (no `Ui`, no `δ`), `inj_of_psi` and
+    `prod_mem_of_gen`.
+  - The local assembly `Maximal.mem_of_local`. It derives `p^e S_p ⊆ O` from `disc = a·w`,
+    `a·a₂ = pᵉ` and `al′·w + be′·p = 1`.
+- **`Risch/GC/OrderGlue.lean` (328 lines):** coordinate lists against Mathlib.
+  - `toPolyY`, `yval` and `yreduce` (reduction by `f` is evaluation at `y`).
+  - Square and rectangular list matrices (`toMat`, `toMatR`), with products, `meq`, `mid`, and
+    `mdet` as `Matrix.det`.
+- **`Risch/GC/Maximal.lean` (1,012 lines):** `checkMaxAt` read in `FF C`.
+  - **The order:**
+    - (c0) and (c1) give the products and `1` (`OrderFacts`);
+    - `det N ≠ 0` gives independence over `ℚ(x)`;
+    - the span is a subalgebra `ord`, with bases `bO` over `ℚ[x]` and `bK` over `ℚ(x)`;
+    - traces, and `discr = κ(mdet T)`.
+  - **(c2)–(c5)** (`CertFacts`):
+    - the trace radical in coordinates;
+    - the Smith inclusion into the span of `G_l = Σ_r V_rl h_l b_r`;
+    - `(p)` radical from `s p + t p′ = 1`;
+    - (c4) through digit codes (`codeOf`), giving `hk`;
+    - (c5) giving `hinj`: `b_m G_j` from `Cw`, the `G_l` independent (`Vi V = 1`, `h_l ≠ 0`), and
+      `inj_of_psi`.
+  - **S3, `mem_span_of_checkMaxAt`:** `Maximal.mem_of_local`, applied to these.
+  - **S4, `span_eq_integralClosure`:** S3 with `w` a nonzero constant. Every integral `z` has
+    `disc·z` in the span, hence `pᵉz`.
+- **`Risch/GC/Infinity.lean` (253 lines):** S5.
+  - `σ : x ↦ 1/x` is `Risch.G0.substRF`. It is stated over a generic field, to avoid the two
+    `Algebra ℚ (RatFunc ℚ)` instances.
+  - Coefficient reversal: `ι (recip a k) = xᵏ σ(ι a)` for `deg a ≤ k`. The bound
+    `deg aᵢ ≤ (n − i)E` comes from `infExp`.
+  - The identity `f∞ = C(x^{nE}) · (f^σ).comp (C(x^{−E}) W)`.
+  - **`irreducible_atInf`:** `mapEquiv σ`, then `algEquivCMulXAddC`, then a unit factor.
+  - **`atInf_equiv`:** `AdjoinRoot.lift` in both directions, inverse on `of` and `root`.
+- **`Risch.lean`:** imports the four new modules.
+- **`Test/Adr25Statements.lean`:** adds S3, S4 and S5 (both theorems), verbatim from
+  Appendix A, each with `type_of%` `rfl` and `#same_binders`.
+  - **The negative control** (`scripts/test_adr25_statements.py`) adds 8 perturbations: S3 without
+    `hz`; S3 without `hk`; S3 with `z` implicit; S4 from `checkMaxAt`; S4 as `≤`; S5 over `ℚ[t]`;
+    S5 with `x ↦ t`; S5 with `E + 1`.
+  - It passed: 2 positive and 14 negative controls.
+- **The lemma map:**
+  - RISCH-162 now names S3–S5.
+  - New row RISCH-164: the Round-2 local core. The Pohst–Zassenhaus/Cohen attribution stays
+    *unverified*.
+  - RISCH-163: see the next item.
+- **The Rabin citation (the lead: "verify … against a source if available"):** only partly
+  verifiable.
+  - **Rabin's paper is not available locally,** so the statement of the test stays *unverified*.
+  - **Checked against the page images of Geddes–Czapor–Labahn (local copy):**
+    - the fact the proof rests on (`x^(q^r) − x` is the product of the monic irreducibles of
+      degree dividing `r`; Thm 8.14, p. 368);
+    - the reference (M. O. Rabin, "Probabilistic Algorithms in Finite Fields", *SIAM J.
+      Computing* 9 (1980), pp. 273–280; Ch. 8 references, no. 16, p. 388).
+  - GCL does not state the test itself. The Lean proof uses Mathlib's
+    `Irreducible.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X`, not either source.
+
+**Lines:** 2,063 Lean in `Risch/` (estimate 1,100–2,500; T6's cap 3,750), plus 42 lines of tests
+and 32 of Python. G1a+G1b total: 2,673 (estimate 1,600–3,700).
+
+**Checks run** (from `~/scratch/wt-gc-g1a`, at `5aade28`):
+
+| check | result |
+|---|---|
+| `lake build` | green (3,529 jobs) |
+| `#print axioms` on S3, S4, `irreducible_atInf`, `atInf_equiv` | `propext`, `Classical.choice`, `Quot.sound` |
+| `lake env lean Test/Adr25Statements.lean` | no errors |
+| `python3 scripts/test_adr25_statements.py` | passed (2 positive, 14 negative) |
+| `lake env lean Test/GCChecks.lean` | 54 guards, no errors (7.6 s) |
+| `scripts/check_axioms.sh` | passed (13,260 declarations) |
+| `python3 scripts/check_lemma_map.py` | passed (221 proved rows, 263 signed-off statements, 0 warnings) |
+| `python3 scripts/check_imports.py` | passed (413 files) |
+| `scripts/ci_local/preflight.sh` | passed |
+| `scripts/fullsuite.sh` | **FAILED, one step (`tests`)**: `Test/M2ISplit364.lean` and `Test/M2ISplit368.lean` timed out at their 300 s limits (TIMED tier). Every other step passed, `adr25 statements negative control` included. 1-minute load 14.7 at the start of the tests step (the owner's Ollama server at about 340 % CPU) |
+
+**The full-suite failure is timing only, and not from this branch.**
+- Both files import `Risch.M2I.Run`, which does not depend on `Risch/GC`. The branch changes
+  neither file nor `run_tests.py`.
+- ADR 0018 F8 records them as load-sensitive: 185.5 s and 192.8 s alone on a quiet machine, and
+  already timed out once under load.
+- **The diagnostic re-run,** alone under the gate lock at load about 12: `M2ISplit364` passed in
+  508 s (3.26 GB), about 2.7× its quiet time. `M2ISplit368` did not finish within the remaining
+  limit.
+- **So no merge yet:** the lead required a full suite before the milestone merge. It waits for a
+  re-run of `scripts/fullsuite.sh` on a quiet machine.
+
+**Incidents:**
+- **The backup branch was overwritten for about a minute.** A backup push to
+  `spike/general-curves` was written as a force-push of `gc-g1a`. That branch keeps its own
+  history of scratch copies. The push replaced its head `6bb2a36` with `gc-g1a`'s `ba2dcc1`.
+  - It was noticed at once, and `6bb2a36` was force-pushed back (verified:
+    `origin/spike/general-curves` is `6bb2a36` again).
+  - The backup was then made the usual way, by copying into its worktree
+    (`~/scratch/wt-spike-general`, commit `3a75b73`).
+  - Nothing was lost.
+
+**Noticed, not changed** (a trust-base script; rule "Checker scripts"):
+`scripts/test_adr25_statements.py` names its scratch directory `test_adr23_statements-XXXX`.
+The prefix was copied from ADR 0023's script. Cosmetic: the directory is per-run and removed on a
+pass.
