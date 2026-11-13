@@ -100,4 +100,59 @@ theorem iterate_formula {f : R[X]} {x₀ : R} {Y : PowerSeries R} (hY : Y ^ 2 = 
 
 end Rec
 
+
+section Transport
+
+variable {R S : Type*} [CommRing R] [CommRing S]
+
+lemma dpair_map (ψ : R →+* S) (f A B : R[X]) (k : ℕ) :
+    dpair (f.map ψ) (A.map ψ) (B.map ψ) k = ((dpair f A B k).1.map ψ, (dpair f A B k).2.map ψ) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    simp only [dpair, dstep, ih, Polynomial.map_sub, Polynomial.map_add, Polynomial.map_mul,
+      derivative_map, map_ofNat, map_mul, map_natCast]
+    simp
+
+lemma constantCoeff_sh (x₀ : S) (q : S[X]) : PowerSeries.constantCoeff (sh x₀ q) = q.eval x₀ := by
+  rw [sh, Polynomial.constantCoeff_coe, Polynomial.coeff_zero_eq_eval_zero]
+  simp [eval_comp]
+
+end Transport
+
+section Padic
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+local notation "dd" => (PowerSeries.derivative (R := ℤ_[p]))
+
+lemma evz_sh {τ : ℤ_[p]} (hτ : τ ∈ Ip p) (x₀ : ℤ_[p]) (q : ℤ_[p][X]) :
+    evz τ hτ (sh x₀ q) = q.eval (x₀ + τ) := by
+  rw [sh, evz_coe, eval_comp, eval_add, eval_X, eval_C, add_comm]
+
+/-- **Transport of vanishing order.** A branch `Y` over `ℤ_p` at `x₀`, and a branch `G` over a field
+`K` of characteristic `0` at `e = ψ(x₀ + τ)` with `G(0) = ψ(Y(τ))`: if `A + B·G` vanishes to order
+`N` at `0`, and `f(x₀ + τ) ≠ 0`, then `(t − τ)^N ∣ A + B·Y` in `ℤ_p⟦t⟧`. -/
+theorem transport {K : Type*} [Field K] [CharZero K] (ψ : ℤ_[p] →+* K) (hψ : Function.Injective ψ)
+    {f A B : ℤ_[p][X]} {x₀ τ : ℤ_[p]} (hτ : τ ∈ Ip p) {Y : PowerSeries ℤ_[p]} (hY : Y ^ 2 = sh x₀ f)
+    {G : PowerSeries K} (hG : G ^ 2 = sh (ψ (x₀ + τ)) (f.map ψ))
+    (hG0 : PowerSeries.constantCoeff G = ψ (evz τ hτ Y)) (hf : f.eval (x₀ + τ) ≠ 0) (N : ℕ)
+    (hN : PowerSeries.X ^ N ∣ sh (ψ (x₀ + τ)) (A.map ψ) + sh (ψ (x₀ + τ)) (B.map ψ) * G) :
+    ((X - C τ : ℤ_[p][X]) : PowerSeries ℤ_[p]) ^ N ∣ sh x₀ A + sh x₀ B * Y := by
+  refine dvd_of_derivs hτ N _ fun k hk => ?_
+  set z := x₀ + τ with hz
+  have hK := (X_pow_dvd_iff_derivs _ N).1 hN k hk
+  have eK := congrArg PowerSeries.constantCoeff (iterate_formula hG (A.map ψ) (B.map ψ) k)
+  rw [map_mul, hK, mul_zero, map_add, map_mul, constantCoeff_sh, constantCoeff_sh, hG0,
+    dpair_map, eval_map_apply, eval_map_apply, ← map_mul, ← map_add] at eK
+  have eP := congrArg (evz τ hτ) (iterate_formula hY A B k)
+  rw [map_mul, map_add, map_mul, evz_sh, evz_sh, map_pow, map_mul, evz_sh] at eP
+  have h1 := hψ (eK.symm.trans (map_zero ψ).symm)
+  rw [← eP] at h1
+  have h2 : evz τ hτ 2 * f.eval z ≠ 0 := by
+    rw [map_ofNat]; exact mul_ne_zero two_ne_zero hf
+  exact (mul_eq_zero.1 h1).resolve_left (pow_ne_zero _ h2)
+
+end Padic
+
 end Risch.Jac.Padic
