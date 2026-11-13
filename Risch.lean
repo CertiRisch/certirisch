@@ -350,6 +350,7 @@ import Risch.Tor.Defs
 import Risch.Jac.Kernel
 import Risch.Trig.Defs
 import Risch.Trig.Run
+import Risch.Trig.TransferLemmas
 
 /-!
 # Risch: a verified integration procedure
