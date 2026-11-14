@@ -1,6 +1,8 @@
 # ADR 0028: integration over nonlinear monomials with classified specials; first instance G0X (`yⁿ = a·e^{qx} + b`)
 
-**Status:** draft v1, for the lead's review (2026-11-14). Nothing is in `Risch/`.
+**Status:** draft v1. The lead answered §11's questions (2026-11-14; "Lead's answers" below), and
+the independent review is starting. Nothing is in `Risch/`. Appendices A–B are unchanged by the
+answers.
 - **Branch:** `adr28-nonlinear-monomial` (`~/scratch/wt-adr28`).
 - **Number:** 0028, reserved on `main` in `08b15e3` (rule 14b). 0027 is the torsion-complete
   session's, recorded in the same commit from observation of `adr27-torsion-complete`.
@@ -435,7 +437,7 @@ exit 0
 | X2 | B2, B2′, B3 (from the spike's Lemmas A–E), G1, B4 | 1,500–3,000 | 6 days |
 | X3 | X-S1 (realization: branch, transcendence, `ρ`), X-S5 | 600–1,200 | 4 days |
 | X4 | X-S4, X-S6 (Capelli; `#check` first), X-S8, X-S7 (constants descent, `not_changeGen_tower`) | 800–1,500 | 4 days |
-| X5 | the corpus run through `runG0X` (`scripts/run_*` taking the lock); results files; README; the routing question (Q2); the build log | 200–500 + Python 100–300 | 2 days |
+| X5 | the corpus run through `runG0X` standalone (`scripts/run_*` taking the lock); results files; README; the build log. No routing (lead's answer 2: a later amendment once ADR 0024 has landed) | 200–500 + Python 100–300 | 2 days |
 | **total** | | **3,400–6,800** | **18 days** |
 
 The generic framing (G1, N2, N3, B2′) accounts for about 400–800 of these lines.
@@ -494,7 +496,22 @@ The generic framing (G1, N2, N3, B2′) accounts for about 400–800 of these li
 - **R4 (`rdeBase` totality on these inputs).** `rdeBase_spec` gives `NoUndec` and no `err` under
   the proved weak-normalization totality; X-S8 relies on it.
 
-## 11. Questions for the lead
+## Lead's answers (2026-11-14)
+
+1. **The framing (§1): accepted.** G1 for any nonlinear `η` with classified specials, the
+   Bernoulli family B1–B4, and the decision for Bernoulli only.
+2. **Entry point:** `runG0X` **standalone first**. Routing into `routeExpr2` comes in a later
+   amendment, **once ADR 0024 has landed**. Stage X5 therefore has no routing: the corpus run
+   calls `runG0X` directly.
+3. **The `integral` meaning:** the `∃ ρ` form **provisionally**, pending the independent review's
+   check that the meaning reads the certificate, in the `∃ R ∧ ∀ R` pattern of ADRs 0014/0017
+   (a realization exists, and the identity holds in every realization). If the review finds that
+   `∃ ρ` alone does not read the certificate, X9 is restated in that pattern, with sign-off.
+4. **The first input type is Laurent-only: yes.** Normal denominators in `t` (X5b) and poles at
+   `θ = 0` (X5c) are follow-ups (§9 item 2). Even `n ≥ 4` and `b` a power stay refused (§4;
+   §9 item 3).
+
+## 11. Questions for the lead (answered 2026-11-14: "Lead's answers" above)
 
 1. **The framing (§1):**
    - G1 for any nonlinear `η` with classified specials;
