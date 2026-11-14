@@ -69,7 +69,111 @@ theorem routeExpr3_trueReads {C : Type u} [Field C] [IsAlgClosed C] [CharZero C]
     (hC : ∀ y : M, y′ = 0 → y ∈ (algebraMap C M).range) (S' : ExpLog M) (t' : M)
     (ht : t'′ = 1) (hdef : et.Defined S' t') (h : (routeExpr3 pr pr2 et).verdict = some true) :
     trueReads3 C S' t' (routeExpr3 pr pr2 et) ∧ HasElementaryIntegral M (et.eval S' t') := by
-  sorry
+  set F := valField C S' t' et
+  have hF := valField_stable hconst S' t' ht et hdef
+  obtain ⟨hcF, hCF, hXF, hgenF, hdefF, hevF⟩ := valField_model hconst hC S' t' ht et hdef
+  let _ : Differential F := restrictDifferential F hF
+  have HF := routeExpr3_sound (C := C) pr pr2 et hcF hCF _ _ hXF hgenF hdefF
+  generalize hr : routeExpr3 pr pr2 et = r at h HF ⊢
+  cases r with
+  | base r₂ =>
+    have hr2 := routeExpr3_base_eq pr pr2 et r₂ hr
+    subst hr2
+    exact routeExpr2_trueReads pr pr2 et hconst hC S' t' ht hdef h
+  | hyp p hp nq hq s r =>
+    obtain ⟨-, ⟨c, -, hrc⟩, -⟩ := routeExpr3_hyp pr pr2 et p hp nq hq s r hr
+    have hsound : ∀ (K : IntermediateField C M) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∀ R : Risch.Hyp.HypRealization (nq.q.toHyp s) C K, r.Holds R := by
+      intro K hK
+      let _ : Differential K := restrictDifferential K hK
+      intro R
+      have := Risch.Hyp.rischHyp_sound (fun _ => some c) (nq.q.toHyp s) R; rwa [← hrc] at this
+    rcases r with ⟨c', hh, hb⟩ | ⟨c', hh, hl⟩ | why
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := HF
+      let _ : Differential K := restrictDifferential K hK
+      have hK' := liftField_stable F hF K hK
+      let _ : Differential (K.map F.val) := restrictDifferential (K.map F.val) hK'
+      let R' := hypTransport (IntermediateField.equivMap K F.val) (liftEquiv_deriv F hF K hK) R
+      have hval' : ((R'.srcVal : K.map F.val) : M) = et.eval S' t' := by
+        rw [hypTransport_srcVal]
+        change ((R.srcVal : F) : M) = _
+        rw [hval]; exact hevF
+      refine ⟨⟨⟨K.map F.val, hK', R', hval'⟩, fun K hK R _ => hsound K hK R⟩, ?_⟩
+      rw [← hval']
+      exact hasElementaryIntegral_up _ hK' _
+        (Risch.Hyp.rischHyp_hasElementaryIntegral (fun _ => some c) (nq.q.toHyp s) R' hrc.symm)
+    · simp [Routed3.verdict] at h
+    · simp [Routed3.verdict] at h
+  | hypB p hp nq hq s r =>
+    obtain ⟨-, ⟨ca, cl, -, hrc⟩, -⟩ := routeExpr3_hypB pr pr2 et p hp nq hq s r hr
+    have hsound : ∀ (K : IntermediateField C M) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∀ R : Risch.Hyp.HypRealization (nq.q.toHyp s) C K, r.Holds R := by
+      intro K hK
+      let _ : Differential K := restrictDifferential K hK
+      intro R
+      have := Risch.Hyp.rischHypB_sound (fun _ => ca) (fun _ => some cl) (nq.q.toHyp s) R
+      rwa [← hrc] at this
+    rcases r with (⟨c', hh, hb⟩ | ⟨c', hh, hl⟩ | why) | ⟨c', hh⟩ | ⟨c', c₂, hh, hl⟩ | ⟨w, wl⟩
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := HF
+      let _ : Differential K := restrictDifferential K hK
+      have hK' := liftField_stable F hF K hK
+      let _ : Differential (K.map F.val) := restrictDifferential (K.map F.val) hK'
+      let R' := hypTransport (IntermediateField.equivMap K F.val) (liftEquiv_deriv F hF K hK) R
+      have hval' : ((R'.srcVal : K.map F.val) : M) = et.eval S' t' := by
+        rw [hypTransport_srcVal]
+        change ((R.srcVal : F) : M) = _
+        rw [hval]; exact hevF
+      refine ⟨⟨⟨K.map F.val, hK', R', hval'⟩, fun K hK R _ => hsound K hK R⟩, ?_⟩
+      rw [← hval']
+      exact hasElementaryIntegral_up _ hK' _
+        (Risch.Hyp.rischHyp_hasElementaryIntegral (fun _ => ca) (nq.q.toHyp s) R'
+          (rischHypB_eq_stage2a _ _ _ _ hrc.symm))
+    · simp [Routed3.verdict] at h
+    · simp [Routed3.verdict] at h
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := HF
+      let _ : Differential K := restrictDifferential K hK
+      have hK' := liftField_stable F hF K hK
+      let _ : Differential (K.map F.val) := restrictDifferential (K.map F.val) hK'
+      let R' := hypTransport (IntermediateField.equivMap K F.val) (liftEquiv_deriv F hF K hK) R
+      have hval' : ((R'.srcVal : K.map F.val) : M) = et.eval S' t' := by
+        rw [hypTransport_srcVal]
+        change ((R.srcVal : F) : M) = _
+        rw [hval]; exact hevF
+      refine ⟨⟨⟨K.map F.val, hK', R', hval'⟩, fun K hK R _ => hsound K hK R⟩, ?_⟩
+      rw [← hval']
+      exact hasElementaryIntegral_up _ hK' _
+        (Risch.Hyp.rischHypB_integralLog_elementary (fun _ => ca) (fun _ => some cl)
+          (nq.q.toHyp s) R' hrc.symm)
+    · simp [Routed3.verdict] at h
+    · simp [Routed3.verdict] at h
+  | hypK p hp nq hq s o r =>
+    obtain ⟨-, -, hrc, -⟩ := routeExpr3_hypK pr pr2 et p hp nq hq s o r hr
+    have hsound : ∀ (K : IntermediateField C M) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∀ R : Risch.HypK.HypRealizationK (QF o.d) (nq.q.toHyp s) C K, r.Holds R := by
+      intro K hK
+      let _ : Differential K := restrictDifferential K hK
+      intro R
+      have := Risch.HypK.rischHypK_sound (fun _ => none) (fun _ => none) (fun _ => some o.c)
+        (nq.q.toHyp s) R
+      rwa [← hrc] at this
+    rcases r with rb | ⟨c, hh⟩ | ⟨w, wl, wk⟩
+    · simp [Routed3.verdict] at h
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := HF
+      let _ : Differential K := restrictDifferential K hK
+      have hK' := liftField_stable F hF K hK
+      let _ : Differential (K.map F.val) := restrictDifferential (K.map F.val) hK'
+      let R' := hypKTransport (IntermediateField.equivMap K F.val) (liftEquiv_deriv F hF K hK) R
+      have hval' : ((R'.srcVal : K.map F.val) : M) = et.eval S' t' := by
+        rw [hypKTransport_srcVal]
+        change ((R.srcVal : F) : M) = _
+        rw [hval]; exact hevF
+      refine ⟨⟨⟨K.map F.val, hK', R', hval'⟩, fun K hK R _ => hsound K hK R⟩, ?_⟩
+      rw [← hval']
+      exact hasElementaryIntegral_up _ hK' _ (Risch.HypK.checkLogK_sound hh R')
+    · simp [Routed3.verdict] at h
 
 /-- **W10a (provenance).** `routeTrig3`'s verdict is `routeExpr3`'s on the computed `e_t`. -/
 theorem routeTrig3_eq (pr : Producers) (pr2 : Producers2) (e : ExprK QI) (p : TrigProblem)
