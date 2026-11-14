@@ -177,3 +177,37 @@ lemma coeff_revPS_sub_negP_even (W : ℤ_[p][X]) {n : ℕ} (hn : Even n) :
   rw [map_sub, coeff_revPS_negP, hn.neg_one_pow, one_mul, sub_self]
 
 end Risch.JacK
+
+namespace Risch.JacK
+
+open Polynomial
+
+variable {R : Type*} [CommRing R] [Nontrivial R]
+
+/-- **T3 over any commutative ring**: `W* · Σ_{n ≥ 1} Sₙ(W) zⁿ = −z (W*)′` for monic `W`. -/
+theorem psum_gen_ring {W : R[X]} (hW : W.Monic) :
+    (W.reverse : PowerSeries R) * PowerSeries.mk (fun n => if n = 0 then 0 else psR W n) =
+      -(PowerSeries.X * PowerSeries.derivative (W.reverse : PowerSeries R)) := by
+  by_cases hk : W.natDegree = 0
+  · have h1 : W = 1 := eq_one_of_monic_natDegree_zero hW hk
+    subst h1
+    have h0 : ∀ n, psR (1 : R[X]) n = 0 := fun n => by simp [psR, Risch.Jac.Padic.resP_one_left]
+    rw [show (1 : R[X]).reverse = 1 by rw [← C_1, reverse_C, C_1], Polynomial.coe_one,
+      Derivation.map_one_eq_zero, mul_zero, neg_zero, one_mul]
+    ext n
+    simp [h0]
+  have hk1 : 1 ≤ W.natDegree := by omega
+  ext i
+  rw [PowerSeries.coeff_mul, ← Finset.Nat.sum_antidiagonal_swap,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, map_neg]
+  have hrhs : PowerSeries.coeff i (PowerSeries.X * PowerSeries.derivative (W.reverse : PowerSeries R)) =
+      (i : R) * W.reverse.coeff i := by
+    rcases i with _ | i
+    · simp
+    · rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative, Polynomial.coeff_coe]
+      push_cast; ring
+  rw [hrhs, ← newton hW hk1 i]
+  refine Finset.sum_congr rfl (fun b _ => ?_)
+  simp only [Prod.swap_prod_mk, Polynomial.coeff_coe, PowerSeries.coeff_mk]
+
+end Risch.JacK
