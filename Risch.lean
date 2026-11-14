@@ -414,6 +414,7 @@ import Risch.JacK.O2Res
 import Risch.JacK.O2Field
 import Risch.JacK.O2Root
 import Risch.JacK.O2Sig
+import Risch.JacK.O2Ell
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
