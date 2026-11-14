@@ -233,19 +233,18 @@ open scoped Differential
 /-- `ℚ(x)` with `d/dx` (local, as in `Risch.NLM.Defs`). -/
 local instance instDifferentialLvl0Exact2 : Differential (Lvl 0) := ⟨Tower.base.D⟩
 
-/-- **X-S4. The chain's `notElementary` is exact** on every problem the front end computes:
-no Laurent `v ∈ ℚ(x)(t)`, `c₀ ∈ ℚ`, `w ∈ ℚ(x)` give `F = Dη v + c₀·Dη t / t + w`. (Uses
-`rdeBase_no`, (F3) for `P` (X-S5), `β ≠ 0` and uniqueness of every step; ADR §2.4.) -/
-theorem chain_notElementary (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) {j : ℕ} {m : ℤ}
-    (h : chain (alphaOf P) (betaOf P) P.n P.F = .notElementary j m) :
-    ¬ ∃ v : Lvl 1, IsLaurentB v = true ∧ ∃ (c₀ : ℚ) (w : Lvl 0),
-      Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
-        (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = P.F := by
-  rintro ⟨v, hvL, c₀, w, hid⟩
+/-- **The core of X-S4**: on a problem the front end computed, if the chain answers
+`notElementary`, no coefficient function `V` (finite support), `c₀ ∈ ℚ`, `w ∈ ℚ(x)` satisfies the
+equations `E_m` (ADR §2.4). X-S4 and X-S7's descent both end here. -/
+theorem chain_no_coeffs (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) {j : ℕ} {m : ℤ}
+    (h : chain (alphaOf P) (betaOf P) P.n P.F = .notElementary j m)
+    (V : ℤ → Lvl 0) (A B : ℤ) (hVs : ∀ k, k ∉ Finset.Icc A B → V k = 0) (c₀ : ℚ) (w : Lvl 0)
+    (hE : ∀ m', dcoef (alphaOf P) (betaOf P) P.n V m' +
+      (if m' = 0 then w + (c₀ : Lvl 0) * alphaOf P else 0) +
+      (if m' = P.n then (c₀ : Lvl 0) * betaOf P else 0) = coeffAt P.F m') : False := by
   obtain ⟨hn2, hβ, -, -, -⟩ := g0x_side e P hP
   obtain ⟨hq, -, ha0, -⟩ := toG0X_spec hP
   have hq0 := Core.chooseQ_ne_zero hq
-  have hFL := toG0X_laurent hP
   have hn : 0 < P.n := by omega
   have hn' : (0 : ℤ) < P.n := by exact_mod_cast hn
   set α := alphaOf P with hα
@@ -253,17 +252,6 @@ theorem chain_notElementary (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) 
   set n := P.n
   set F := P.F
   set D := Tower.base.D
-  -- the solution's coefficients
-  set V := coeffAt v
-  set A := min (-(tPow v : ℤ)) 0
-  set B := (v.1.num.natDegree : ℤ) - tPow v
-  have hVs : ∀ k, k ∉ Finset.Icc A B → V k = 0 := fun k hk => coeffAt_out (fun h => hk (by
-    obtain ⟨a, b⟩ := Finset.mem_Icc.mp h; exact Finset.mem_Icc.mpr ⟨le_trans (min_le_left _ _) a, b⟩))
-  have hv : v = lsum V A B := by
-    conv_lhs => rw [laurent_repr hvL]
-    exact (lsum_widen (min_le_left _ _) le_rfl (fun k hk => coeffAt_out hk)).symm
-  rw [hv] at hid
-  have hE := coeffs_of_identity α β n hn hFL V A B (min_le_right _ _) hVs c₀ w hid
   have hEm : ∀ m : ℤ, m ≠ 0 → m ≠ (n : ℤ) → D (V m) + (m : Lvl 0) * α * V m +
       ((m - n : ℤ) : Lvl 0) * β * V (m - n) = coeffAt F m := fun m h0 hn0 => by
     have := hE m; rw [if_neg h0, if_neg hn0, add_zero, add_zero] at this; exact this
@@ -446,5 +434,30 @@ theorem chain_notElementary (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) 
       rw [hq'] at hrat
       cases hrat
   · cases h
+
+
+/-- **X-S4. The chain's `notElementary` is exact** on every problem the front end computes:
+no Laurent `v ∈ ℚ(x)(t)`, `c₀ ∈ ℚ`, `w ∈ ℚ(x)` give `F = Dη v + c₀·Dη t / t + w`. (Uses
+`rdeBase_no`, (F3) for `P` (X-S5), `β ≠ 0` and uniqueness of every step; ADR §2.4.) -/
+theorem chain_notElementary (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) {j : ℕ} {m : ℤ}
+    (h : chain (alphaOf P) (betaOf P) P.n P.F = .notElementary j m) :
+    ¬ ∃ v : Lvl 1, IsLaurentB v = true ∧ ∃ (c₀ : ℚ) (w : Lvl 0),
+      Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
+        (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = P.F := by
+  rintro ⟨v, hvL, c₀, w, hid⟩
+  obtain ⟨hn2, -, -, -, -⟩ := g0x_side e P hP
+  have hFL := toG0X_laurent hP
+  have hn : 0 < P.n := by omega
+  set V := coeffAt v
+  set A := min (-(tPow v : ℤ)) 0
+  set B := (v.1.num.natDegree : ℤ) - tPow v
+  have hVs : ∀ k, k ∉ Finset.Icc A B → V k = 0 := fun k hk => coeffAt_out (fun h => hk (by
+    obtain ⟨a, b⟩ := Finset.mem_Icc.mp h; exact Finset.mem_Icc.mpr ⟨le_trans (min_le_left _ _) a, b⟩))
+  have hv : v = lsum V A B := by
+    conv_lhs => rw [laurent_repr hvL]
+    exact (lsum_widen (min_le_left _ _) le_rfl (fun k hk => coeffAt_out hk)).symm
+  rw [hv] at hid
+  exact chain_no_coeffs e P hP h V A B hVs c₀ w
+    (coeffs_of_identity _ _ _ hn hFL V A B (min_le_right _ _) hVs c₀ w hid)
 
 end Risch.NLM
