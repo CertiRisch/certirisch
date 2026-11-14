@@ -111,4 +111,17 @@ theorem hrank_std {r g t : ℕ} (hg : 1 ≤ g) (c : Fin r → ℤ_[p])
   · exact hfin i l
   · exact hinf l
 
+/-- **Re-indexing T6's rank hypothesis.** -/
+theorem hrank_transfer {C C' : Type*} [Fintype C] [Fintype C'] {g : ℕ} (e : C ≃ C')
+    (a : C → Fin g → ℚ_[p]) (a' : C' → Fin g → ℚ_[p]) (hae : ∀ col j, a col j = a' (e col) j)
+    (h' : ∀ x : C' → ℚ_[p], (∀ col, ‖x col‖ ≤ 1) → (∃ col, ‖x col‖ = 1) →
+      ∃ j, ‖∑ col, a' col j * x col‖ = 1) :
+    ∀ x : C → ℚ_[p], (∀ col, ‖x col‖ ≤ 1) → (∃ col, ‖x col‖ = 1) →
+      ∃ j, ‖∑ col, a col j * x col‖ = 1 := by
+  intro x hx ⟨col₀, h0⟩
+  obtain ⟨j, hj⟩ := h' (x ∘ e.symm) (fun col => hx _) ⟨e col₀, by simpa using h0⟩
+  refine ⟨j, ?_⟩
+  rw [← hj, ← Equiv.sum_comp e]
+  simp [hae]
+
 end Risch.JacK
