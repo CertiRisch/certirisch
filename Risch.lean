@@ -419,6 +419,7 @@ import Risch.GC.Places.Fibre
 import Risch.GC.Div.Defs
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
+import Risch.GC.Div.Key
 
 /-!
 # Risch: a verified integration procedure
