@@ -395,6 +395,7 @@ import Risch.NLM.Realize
 import Risch.NLM.Coeff
 import Risch.NLM.Chain
 import Risch.NLM.Exact
+import Risch.NLM.Kummer
 import Risch.GC.Defs
 import Risch.GC.Irreducible
 import Risch.GC.Round2

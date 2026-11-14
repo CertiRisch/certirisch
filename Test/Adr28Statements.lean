@@ -16,7 +16,7 @@ helper `rho_ident`, X-S9 (`integral_holds_reads`), X-S10 (`integral_holds_forall
 Stage X2: G1 (`nl_reduced_iff`), B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
 (`bernoulli_noCancel`), B5 (`hasElementaryIntegralAnyConstants_lincomb`), B4 (`bernoulli_reduced_iff`): stage X2 complete.
 Stage X3: X-S5 (`g0x_side`), X-S1 (`toG0X_sound`). Stage X4a: X-S8 (`runG0X_total`), X-S4
-(`chain_notElementary`).
+(`chain_notElementary`). Stage X4b: X-S6 (`notPowerGuard_irreducible`).
 -/
 
 universe u
@@ -296,6 +296,16 @@ theorem chain_notElementary (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) 
 
 example : type_of% @chain_notElementary = type_of% @_root_.Risch.NLM.chain_notElementary := rfl
 #same_binders chain_notElementary _root_.Risch.NLM.chain_notElementary
+
+/-- **X-S6. The guard gives irreducibility** of `1 − b·tⁿ` over `C(x)`, `C` algebraically
+closed (Capelli), for the image of `b` under any ring hom `φ : ℚ(x) → C(x)` with `φ x = x`. -/
+theorem notPowerGuard_irreducible (b : Lvl 0) (n : ℕ) (hn : 2 ≤ n)
+    (hg : notPowerGuard b n = true) (φ : Lvl 0 →+* RatFunc C) (hφ : φ (Lvl.x 0) = RatFunc.X) :
+    Irreducible (1 - Polynomial.C (φ b) * X ^ n : (RatFunc C)[X]) :=
+  by apply _root_.Risch.NLM.notPowerGuard_irreducible <;> assumption
+
+example : type_of% @notPowerGuard_irreducible.{u} = type_of% @_root_.Risch.NLM.notPowerGuard_irreducible.{u} := rfl
+#same_binders notPowerGuard_irreducible _root_.Risch.NLM.notPowerGuard_irreducible
 
 
 end Statements
