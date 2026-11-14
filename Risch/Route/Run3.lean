@@ -378,7 +378,59 @@ theorem routeExpr3_integral (pr : Producers) (pr2 : Producers2) (e : Expr)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
     (hdef : e.Defined S X) (h : (routeExpr3 pr pr2 e).verdict = some true) :
     HasElementaryIntegralAnyConstants L (e.eval S X) := by
-  sorry
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap C L).injective
+  have hH := routeExpr3_sound pr pr2 e hconst hC S X hX hgen hdef
+  generalize hr : routeExpr3 pr pr2 e = r at h hH
+  cases r with
+  | base r =>
+    rw [routeExpr3_base_eq pr pr2 e r hr] at h
+    exact routeExpr2_integral pr pr2 e hconst hC S X hX hgen hdef h
+  | hyp p hp nq hq s r =>
+    obtain ⟨-, ⟨c, -, hrc⟩, -⟩ := routeExpr3_hyp pr pr2 e p hp nq hq s r hr
+    rcases r with ⟨c', hh, hb⟩ | ⟨c', hh, hl⟩ | why
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := hH
+      let _ : Differential K := restrictDifferential K hK
+      have : CharZero K := charZero_of_injective_algebraMap (algebraMap C K).injective
+      have hK' := rischHyp_hasElementaryIntegral (fun _ => some c) (nq.q.toHyp s) R hrc.symm
+      have hlf := lf_val K hK (liouville hK')
+      rw [← hval]
+      exact (hasElementaryIntegral_of_liouville hlf).anyConstants
+    · simp [Routed3.verdict] at h
+    · simp [Routed3.verdict] at h
+  | hypB p hp nq hq s r =>
+    obtain ⟨-, ⟨ca, cl, -, hrc⟩, -⟩ := routeExpr3_hypB pr pr2 e p hp nq hq s r hr
+    rcases r with (⟨c', hh, hb⟩ | ⟨c', hh, hl⟩ | why) | ⟨c', hh⟩ | ⟨c', c₂, hh, hl⟩ | ⟨w, wl⟩
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := hH
+      let _ : Differential K := restrictDifferential K hK
+      have : CharZero K := charZero_of_injective_algebraMap (algebraMap C K).injective
+      have hK' := rischHyp_hasElementaryIntegral (fun _ => ca) (nq.q.toHyp s) R
+        (rischHypB_eq_stage2a _ _ _ _ hrc.symm)
+      have hlf := lf_val K hK (liouville hK')
+      rw [← hval]
+      exact (hasElementaryIntegral_of_liouville hlf).anyConstants
+    · simp [Routed3.verdict] at h
+    · simp [Routed3.verdict] at h
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := hH
+      let _ : Differential K := restrictDifferential K hK
+      have : CharZero K := charZero_of_injective_algebraMap (algebraMap C K).injective
+      have hK' := rischHypB_integralLog_elementary (fun _ => ca) (fun _ => some cl)
+        (nq.q.toHyp s) R hrc.symm
+      have hlf := lf_val K hK (liouville hK')
+      rw [← hval]
+      exact (hasElementaryIntegral_of_liouville hlf).anyConstants
+    · simp [Routed3.verdict] at h
+    · simp [Routed3.verdict] at h
+  | hypK p hp nq hq s o r =>
+    rcases r with rb | ⟨c, hh⟩ | ⟨w, wl, wk⟩
+    · exact hH.elim
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := hH
+      let _ : Differential K := restrictDifferential K hK
+      have : CharZero K := charZero_of_injective_algebraMap (algebraMap C K).injective
+      have hK' := checkLogK_sound hh R
+      have hlf := lf_val K hK (liouville hK')
+      rw [← hval]
+      exact (hasElementaryIntegral_of_liouville hlf).anyConstants
+    · simp [Routed3.verdict] at h
 
 /-- **W8c.** A `false` verdict's meaning is the `L`-level claim. -/
 theorem verdict3_false_holds {e : Expr} {S : ExpLog L} {X : L} (r : Routed3 e)
