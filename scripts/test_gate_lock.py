@@ -35,7 +35,9 @@ CLEAN = {k: v for k, v in os.environ.items()
          if k not in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", "RISCH_GATE_LOCK_HELD",
                       "RISCH_GATE_LOCK_PROBE")}
 # the corpus runners that take the lock themselves, each with a --no-lock correctness mode
-RUNNERS = ("run_corpus", "run_expcorpus", "run_expr_corpus", "run_route_corpus", "many_logs")
+# (file names written out, so scripts/test_docs_only.sh's tripwire sees every script this test runs)
+RUNNERS = ("run_corpus.py", "run_expcorpus.py", "run_expr_corpus.py", "run_route_corpus.py",
+           "many_logs.py")
 
 
 def holder(base):
@@ -96,8 +98,9 @@ def main():
 
     # the corpus runners: the default waits and takes the lock; --no-lock does neither
     probe = {"RISCH_GATE_LOCK_PROBE": "1"}
-    for runner in RUNNERS:
-        cmd = [sys.executable, str(HERE / f"{runner}.py")]
+    for script in RUNNERS:
+        runner = script[:-3]
+        cmd = [sys.executable, str(HERE / script)]
         case(f"{runner} waits", cmd, probe, True, want_out=f"{runner}: gate lock taken (probe)")
         case(f"{runner} --no-lock", cmd + ["--no-lock"], probe, False,
              want_out=f"{runner}: gate lock not taken (probe)")
