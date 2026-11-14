@@ -462,6 +462,7 @@ import Risch.NLM.Kummer
 import Risch.NLM.Sound
 import Risch.NLM.Descent
 import Risch.NLM.DescentC
+import Risch.NLM.Model
 import Risch.GC.Defs
 import Risch.GC.Irreducible
 import Risch.GC.Round2
