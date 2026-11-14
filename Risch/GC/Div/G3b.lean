@@ -809,6 +809,54 @@ lemma gh_dvd (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wdiv
   have := hdist a b a.2 b.2 (Fin.val_ne_of_ne hab)
   simpa [List.getElem?_eq_getElem a.2, List.getElem?_eq_getElem b.2] using this
 
+/-- **Completeness, steps 6–7:** with `λⱼ = rⱼ/(h g)`, `z = Σ λⱼ(x) vⱼ`, and the key lemma at infinity
+bounds `deg λⱼ ≤ dⱼ`; so `z` lies in the span of the certified basis. -/
+lemma mem_span (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wdivFun C s m) (z : FF C)
+    (hz : z ∈ LSpace C D) : z ∈ Submodule.span ℚ (Set.range (basisL C B s lc)) := by
+  obtain ⟨hB, hBi, hfib, hfi, hπ, -⟩ := checkSupp_spec C sp.supp
+  have hmax := checkMaxAt_of_checkMax hB
+  obtain ⟨a, ha⟩ := gz_mem sp D hD z hz
+  obtain ⟨r, hr⟩ := hgz_comb sp z a ha
+  set P := CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.hexp) *
+    CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.gexp)
+  have hP : P ≠ 0 := mul_ne_zero (toPoly_piPow_ne_zero hmax s.fins hfib _) (toPoly_piPow_ne_zero hmax s.fins hfib _)
+  choose lam hlam using fun j : Fin C.n => gh_dvd sp D hD z hz r hr j j.2
+  have hPF : algebraMap (Polynomial ℚ) (FF C) P ≠ 0 :=
+    fun h => hP (algebraMap_injective C (h.trans (map_zero _).symm))
+  have hzl : z = ∑ j : Fin C.n, (aeval (xF C)) (lam j) * vElem C B s lc j := by
+    apply mul_left_cancel₀ hPF
+    rw [hr, Finset.mul_sum, ← Fin.sum_univ_eq_sum_range (fun j => algebraMap (Polynomial ℚ) (FF C) (r j) *
+      vElem C B s lc j)]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [hlam j, map_mul, mul_assoc]; simp only [aeval_xF]; rfl
+  -- the key lemma at infinity
+  set δ := piPow (s.fins.map (·.π)) lc.dexp
+  have hδ := toPoly_piPow_ne_zero hmax s.fins hfib lc.dexp
+  have hpc : ∀ i : Fin s.inf.places.length, PlaceCheck C.atInf Bi pX (s.inf.places.get i) := fun i => by
+    have := placeCheck_of ((checkFibre_spec hfi).1 _ (List.get_mem _ i)); rwa [hπ] at this
+  have : ∀ i : Fin s.inf.places.length, Fact (Irreducible (CPolynomial.toPoly (s.inf.places.get i).μ)) :=
+    fun i => ⟨irreducible_of_checkIrrQ _ _ (hpc i).μIrr⟩
+  choose wf εf hεf hvf huniq hbr using fun i => val_bridge_inf C Bi mci hBi s.inf hπ hfi i
+  obtain ⟨-, -, hl3⟩ := checkMults_spec sp.mults
+  have H := localData_inf C B mc hmax Bi s.inf hπ hfi εf hεf m.inf hl3 lc.N δ hδ lc.d lc.Linf sp.inf2 sp.inf6
+  have hzord : ∀ i : Fin s.inf.places.length, ((-(m.inf.getD i 0) : ℤ) : WithTop ℤ) ≤
+      (((εf i).comp (phiInf C : FF C →+* FF C.atInf)) z).orderTop := by
+    intro i
+    have hzv := hz (.inr (wf i))
+    rw [show D (.inr (wf i)) = wdivFun C s m (.inr (wf i)) from congrFun hD _,
+      wdivFun_inr C sp.supp sp.mults i i.2 (wf i) ((huniq i (wf i)).2 rfl)] at hzv
+    exact (hbr i z _).1 hzv
+  have hdeg := Key.inf_deg (xF_ne_zero C) (fun j : Fin C.n => lc.d.getD j 0) H lam z hzl hzord
+  -- expand into the span
+  rw [hzl]
+  refine Submodule.sum_mem _ fun j _ => ?_
+  rw [aeval_eq_sum_range, Finset.sum_mul]
+  refine Submodule.sum_mem _ fun k _ => ?_
+  by_cases hk : (k : ℤ) ≤ lc.d.getD j 0
+  · rw [smul_mul_assoc]
+    refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨j, ⟨k, by omega⟩⟩, rfl⟩)
+  · rw [hdeg j k (by omega), zero_smul, zero_mul]; exact Submodule.zero_mem _
+
 end Membership
 
 
