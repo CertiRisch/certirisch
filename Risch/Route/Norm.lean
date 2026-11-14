@@ -94,6 +94,253 @@ def normXY (p : XYProblem) : Option NormProblem :=
   else none
 
 
+/-! ## Helpers for W2–W5 (stage N1; not signed off, proved)
+
+`polyXY p` denotes `polyVal p = Σ cᵢ·xⁱ` (in `toH` and in every evaluation), so `lvlXY g` denotes
+`g`; `y := y·lvlXY g` multiplies the `y`-coordinate by `g` (`toH_ySubst`) and the value of `y` by
+`ev g` (`eval_ySubst'`). `realNorm`/`realDenorm`/`realNormK` are W4's realizations. -/
+
+/-- The value in `ℚ(x)` of `polyXY p`: `Σ cᵢ·xⁱ`. -/
+noncomputable def polyVal (p : Poly ℚ) : Lvl 0 :=
+  ((List.range (p.natDegree + 1)).map fun i => ((p.coeff i : ℚ) : Lvl 0) * Lvl.x 0 ^ i).sum
+
+lemma toR0_polyVal (p : Poly ℚ) :
+    toR0 (polyVal p) = algebraMap (Polynomial ℚ) (RatFunc ℚ) (p.toPoly) := by
+  rw [polyVal, map_list_sum, List.map_map]
+  conv_rhs => rw [p.toPoly.as_sum_range_C_mul_X_pow]
+  rw [← CPolynomial.natDegree_toPoly, map_sum]
+  induction (p.natDegree + 1) with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.map_append, List.sum_append, ih, Finset.sum_range_succ]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+      Function.comp_apply, map_mul, map_pow, map_ratCast, toR0_x, ← CPolynomial.coeff_toPoly]
+    rw [RatFunc.algebraMap_C, RatFunc.algebraMap_X]
+    rw [eq_ratCast (RatFunc.C (K := ℚ))]
+
+
+lemma hpow_x (P : Lvl 0) (i : ℕ) : HElt.pow P ⟨Lvl.x 0, 0⟩ i = ⟨Lvl.x 0 ^ i, 0⟩ := by
+  induction i with
+  | zero => rfl
+  | succ k ih => simp only [HElt.pow, ih, HElt.mul, HElt.mk.injEq]; constructor <;> ring
+
+lemma toH_polyXY_fold (P : Lvl 0) (p : Poly ℚ) (l : List ℕ) (acc : XYExpr) (v : Lvl 0)
+    (h : toH P acc = some ⟨v, 0⟩) :
+    toH P (l.foldl (fun acc i => if p.coeff i = 0 then acc
+        else .add acc (.mul (.rat (p.coeff i)) (.pow .x i))) acc) =
+      some ⟨v + (l.map fun i => ((p.coeff i : ℚ) : Lvl 0) * Lvl.x 0 ^ i).sum, 0⟩ := by
+  induction l generalizing acc v with
+  | nil => simpa using h
+  | cons i l ih =>
+    rw [List.foldl_cons, List.map_cons, List.sum_cons]
+    split_ifs with hc
+    · rw [ih acc v h, hc]; simp
+    · rw [ih _ (v + ((p.coeff i : ℚ) : Lvl 0) * Lvl.x 0 ^ i)]
+      · rw [add_assoc]
+      · simp only [toH, h, hpow_x, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+          HElt.add, HElt.mul, HElt.mk.injEq, Option.some.injEq]
+        constructor <;> ring
+
+lemma toH_polyXY (P : Lvl 0) (p : Poly ℚ) : toH P (polyXY p) = some ⟨polyVal p, 0⟩ := by
+  rw [polyXY, toH_polyXY_fold P p _ _ 0 (by simp [toH]), zero_add, polyVal]
+
+lemma eval_polyXY_fold {M : Type u} [Field M] (x Y : M) (θ : ℕ → M) (p : Poly ℚ) (l : List ℕ)
+    (acc : XYExpr) :
+    (l.foldl (fun acc i => if p.coeff i = 0 then acc
+        else .add acc (.mul (.rat (p.coeff i)) (.pow .x i))) acc).eval x Y θ =
+      acc.eval x Y θ + (l.map fun i => ((p.coeff i : ℚ) : M) * x ^ i).sum := by
+  induction l generalizing acc with
+  | nil => simp
+  | cons i l ih =>
+    rw [List.foldl_cons, List.map_cons, List.sum_cons]
+    split_ifs with hc
+    · rw [ih acc, hc]; simp
+    · rw [ih]; simp only [XYExpr.eval]; ring
+
+lemma eval_polyXY {M : Type u} [Field M] (ev : Lvl 0 →+* M) (Y : M) (θ : ℕ → M) (p : Poly ℚ) :
+    (polyXY p).eval (ev (Lvl.x 0)) Y θ = ev (polyVal p) := by
+  rw [polyXY, eval_polyXY_fold, polyVal, map_list_sum, List.map_map]
+  simp [XYExpr.eval, Function.comp_def, map_ratCast]
+
+
+lemma polyVal_den_ne (g : Lvl 0) : polyVal (show Frac ℚ from g).1.den ≠ 0 := by
+  intro h
+  have h1 := congrArg toR0 h
+  rw [toR0_polyVal, map_zero, ← (toR0_num_denom g).2] at h1
+  exact RatFunc.denom_ne_zero _ ((map_eq_zero_iff _ (RatFunc.algebraMap_injective ℚ)).mp h1)
+
+lemma polyVal_div (g : Lvl 0) :
+    polyVal (show Frac ℚ from g).1.num / polyVal (show Frac ℚ from g).1.den = g := by
+  apply toR0_injective
+  rw [map_div₀, toR0_polyVal, toR0_polyVal, toR0_eq]
+
+lemma toH_lvlXY (P g : Lvl 0) : toH P (lvlXY g) = some ⟨g, 0⟩ := by
+  have hd := polyVal_den_ne g
+  simp only [lvlXY, toH, toH_polyXY, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+    HElt.inv?]
+  have hd2 : polyVal (show Frac ℚ from g).1.den ^ 2 - 0 ^ 2 * P ≠ 0 := by simpa using hd
+  simp only [hd2, ↓reduceIte, Option.bind_some, HElt.mul, HElt.mk.injEq, Option.some.injEq]
+  refine ⟨?_, by ring⟩
+  convert polyVal_div g using 1
+  field_simp
+  ring
+
+lemma eval_lvlXY {M : Type u} [Field M] (ev : Lvl 0 →+* M) (Y : M) (θ : ℕ → M) (g : Lvl 0) :
+    (lvlXY g).eval (ev (Lvl.x 0)) Y θ = ev g := by
+  simp only [lvlXY, XYExpr.eval, eval_polyXY]
+  rw [← map_inv₀, ← map_mul, ← div_eq_mul_inv, polyVal_div]
+
+
+/-- W2's induction: with `g ≠ 0`, `g²·P = a`. -/
+lemma toH_ySubst {a P g : Lvl 0} (hP : g ^ 2 * P = a) (e : XYExpr) :
+    toH P (ySubst (lvlXY g) e) = (toH a e).map fun u => ⟨u.a, u.b * g⟩ := by
+  have hmul : ∀ u v : HElt, HElt.mul P ⟨u.a, u.b * g⟩ ⟨v.a, v.b * g⟩ =
+      ⟨(HElt.mul a u v).a, (HElt.mul a u v).b * g⟩ := by
+    intro u v; simp only [HElt.mul, HElt.mk.injEq, ← hP]; constructor <;> ring
+  have hpow : ∀ (u : HElt) (k : ℕ), HElt.pow P ⟨u.a, u.b * g⟩ k =
+      ⟨(HElt.pow a u k).a, (HElt.pow a u k).b * g⟩ := by
+    intro u k
+    induction k with
+    | zero => simp [HElt.pow]
+    | succ k ih => rw [HElt.pow, HElt.pow, ih, hmul]
+  induction e with
+  | x => simp [ySubst, toH]
+  | y =>
+    simp only [ySubst, toH, toH_lvlXY, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+      Option.map_some, HElt.mul, Option.some.injEq, HElt.mk.injEq]
+    constructor <;> ring
+  | gen i => simp [ySubst, toH]
+  | rat q => simp [ySubst, toH]
+  | add e₁ e₂ ih₁ ih₂ =>
+    simp only [ySubst, toH, Option.bind_eq_bind, Option.pure_def, ih₁, ih₂]
+    cases toH a e₁ <;> cases toH a e₂ <;> simp [HElt.add, add_mul]
+  | neg e₁ ih₁ =>
+    simp only [ySubst, toH, Option.bind_eq_bind, Option.pure_def, ih₁]
+    cases toH a e₁ <;> simp [HElt.neg]
+  | mul e₁ e₂ ih₁ ih₂ =>
+    simp only [ySubst, toH, Option.bind_eq_bind, Option.pure_def, ih₁, ih₂]
+    cases toH a e₁ <;> cases toH a e₂ <;> simp [hmul]
+  | inv e₁ ih₁ =>
+    simp only [ySubst, toH, Option.bind_eq_bind, ih₁]
+    cases toH a e₁ with
+    | none => rfl
+    | some u =>
+      have hn : u.a ^ 2 - (u.b * g) ^ 2 * P = u.a ^ 2 - u.b ^ 2 * a := by rw [← hP]; ring
+      simp only [Option.map_some, Option.bind_some, HElt.inv?, hn]
+      split_ifs <;> simp; ring
+  | pow e₁ k ih₁ =>
+    simp only [ySubst, toH, Option.bind_eq_bind, Option.pure_def, ih₁]
+    cases toH a e₁ <;> simp [hpow]
+
+/-- W3's induction (any `w` with a constant value `c`). -/
+lemma eval_ySubst' {M : Type u} [Field M] (x : M) (w : XYExpr) (c Y : M) (θ : ℕ → M)
+    (hw : ∀ Y', w.eval x Y' θ = c) (f : XYExpr) :
+    (ySubst w f).eval x Y θ = f.eval x (Y * c) θ := by
+  induction f with
+  | y => simp [ySubst, XYExpr.eval, hw]
+  | x | gen | rat => rfl
+  | add a b iha ihb => simp [ySubst, XYExpr.eval, iha, ihb]
+  | neg a iha => simp [ySubst, XYExpr.eval, iha]
+  | mul a b iha ihb => simp [ySubst, XYExpr.eval, iha, ihb]
+  | inv a iha => simp [ySubst, XYExpr.eval, iha]
+  | pow a k iha => simp [ySubst, XYExpr.eval, iha]
+
+lemma hasGen_ySubst (w : XYExpr) (f : XYExpr) (h : (ySubst w f).hasGen = false) :
+    f.hasGen = false := by
+  induction f with
+  | y => rfl
+  | x | rat => rfl
+  | gen => simp [ySubst, XYExpr.hasGen] at h
+  | add a b iha ihb | mul a b iha ihb =>
+    simp only [ySubst, XYExpr.hasGen, Bool.or_eq_false_iff] at h ⊢; exact ⟨iha h.1, ihb h.2⟩
+  | neg a iha | inv a iha | pow a k iha =>
+    simp only [ySubst, XYExpr.hasGen] at h ⊢; exact iha h
+
+
+section TransferHelpers
+
+variable {C M : Type u} [Field C] [Field M] [Differential M] [Algebra C M]
+
+/-- W4's realization: `Y = y/ev(g)`. -/
+def realNorm {a P g A B : Lvl 0} {f : XYExpr} (R : HypRealization ⟨a, f, A, B⟩ C M)
+    (hg : g ≠ 0) (hP : g ^ 2 * P = a) (A' B' : Lvl 0) :
+    HypRealization ⟨P, ySubst (lvlXY g) f, A', B'⟩ C M where
+  ev := R.ev
+  y := R.y / R.ev g
+  x_deriv := R.x_deriv
+  rad := by
+    have hg' : R.ev g ≠ 0 := (map_ne_zero R.ev).mpr hg
+    have h := R.rad
+    change R.y ^ 2 = R.ev a at h
+    change (R.y / R.ev g) ^ 2 = R.ev P
+    have e : R.ev a = R.ev g ^ 2 * R.ev P := by rw [← map_pow, ← map_mul, hP]
+    rw [div_pow, h, e]
+    field_simp
+  const := R.const
+  constants := R.constants
+  gen := by
+    rw [eq_top_iff, ← R.gen, IntermediateField.adjoin_le_iff]
+    rintro z (⟨c, rfl⟩ | hz)
+    · exact IntermediateField.subset_adjoin _ _ (Or.inl ⟨c, rfl⟩)
+    · rw [Set.mem_singleton_iff] at hz
+      subst hz
+      have hg' : R.ev g ≠ 0 := (map_ne_zero R.ev).mpr hg
+      have hm := mul_mem (IntermediateField.subset_adjoin C (Set.range R.ev ∪ {R.y / R.ev g})
+        (Or.inr rfl)) (IntermediateField.subset_adjoin _ _ (Or.inl ⟨g, rfl⟩))
+      rwa [div_mul_cancel₀ _ hg'] at hm
+
+/-- W4′'s realization: `y = Y·ev(g)`. -/
+def realDenorm {a P g A B : Lvl 0} {f : XYExpr}
+    (R : HypRealization ⟨P, ySubst (lvlXY g) f, A, B⟩ C M)
+    (hg : g ≠ 0) (hP : g ^ 2 * P = a) (A' B' : Lvl 0) :
+    HypRealization ⟨a, f, A', B'⟩ C M where
+  ev := R.ev
+  y := R.y * R.ev g
+  x_deriv := R.x_deriv
+  rad := by
+    have h := R.rad
+    change R.y ^ 2 = R.ev P at h
+    change (R.y * R.ev g) ^ 2 = R.ev a
+    have e : R.ev a = R.ev g ^ 2 * R.ev P := by rw [← map_pow, ← map_mul, hP]
+    rw [mul_pow, h, e]
+    ring
+  const := R.const
+  constants := R.constants
+  gen := by
+    rw [eq_top_iff, ← R.gen, IntermediateField.adjoin_le_iff]
+    rintro z (⟨c, rfl⟩ | hz)
+    · exact IntermediateField.subset_adjoin _ _ (Or.inl ⟨c, rfl⟩)
+    · rw [Set.mem_singleton_iff] at hz
+      subst hz
+      have hg' : R.ev g ≠ 0 := (map_ne_zero R.ev).mpr hg
+      have hm := div_mem (IntermediateField.subset_adjoin C (Set.range R.ev ∪ {R.y * R.ev g})
+        (Or.inr rfl)) (IntermediateField.subset_adjoin _ _ (Or.inl ⟨g, rfl⟩))
+      rwa [mul_div_cancel_right₀ _ hg'] at hm
+
+lemma realNorm_srcVal {a P g A B : Lvl 0} {f : XYExpr}
+    (R : HypRealization ⟨a, f, A, B⟩ C M) (hg : g ≠ 0) (hP : g ^ 2 * P = a) (A' B' : Lvl 0) :
+    (realNorm R hg hP A' B').srcVal = R.srcVal := by
+  have hg' : R.ev g ≠ 0 := (map_ne_zero R.ev).mpr hg
+  change (ySubst (lvlXY g) f).eval (R.ev (Lvl.x 0)) (R.y / R.ev g) (fun _ => 0) =
+    f.eval (R.ev (Lvl.x 0)) R.y (fun _ => 0)
+  rw [eval_ySubst' _ _ (R.ev g) _ _ (fun Y' => eval_lvlXY R.ev Y' _ g), div_mul_cancel₀ _ hg']
+
+lemma realDenorm_srcVal {a P g A B : Lvl 0} {f : XYExpr}
+    (R : HypRealization ⟨P, ySubst (lvlXY g) f, A, B⟩ C M) (hg : g ≠ 0) (hP : g ^ 2 * P = a)
+    (A' B' : Lvl 0) : (realDenorm R hg hP A' B').srcVal = R.srcVal := by
+  change f.eval (R.ev (Lvl.x 0)) (R.y * R.ev g) (fun _ => 0) =
+    (ySubst (lvlXY g) f).eval (R.ev (Lvl.x 0)) R.y (fun _ => 0)
+  rw [eval_ySubst' _ _ (R.ev g) _ _ (fun Y' => eval_lvlXY R.ev Y' _ g)]
+
+/-- W4″'s realization over `K`. -/
+def realNormK {F : Type} [Field F] [DecidableEq F] [CharZero F]
+    {a P g A B : Lvl 0} {f : XYExpr} (R : HypRealizationK F ⟨a, f, A, B⟩ C M)
+    (hg : g ≠ 0) (hP : g ^ 2 * P = a) (A' B' : Lvl 0) :
+    HypRealizationK F ⟨P, ySubst (lvlXY g) f, A', B'⟩ C M :=
+  { realNorm R.toHypRealization hg hP A' B' with evK := R.evK, agree := R.agree }
+
+end TransferHelpers
+
 /-! ## Statements W1–W5 (signed off; `sorry` until proved in stage N1) -/
 
 /-- **W1 (the run's check).** A normalized radicand satisfies the identity the transfer needs:
