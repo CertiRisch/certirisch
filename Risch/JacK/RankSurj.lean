@@ -73,4 +73,52 @@ theorem hrank_of_surj {C : Type*} [Fintype C] [DecidableEq C] {g : ℕ} (κ : C 
     h1] at this
   exact absurd this (not_le.2 (max_lt hL hR))
 
+local notation "red" => (PadicInt.toZMod : ℤ_[p] →+* ZMod p)
+
+lemma norm_lt_one_of_red_eq_zero {z : ℤ_[p]} (h : red z = 0) : ‖z‖ < 1 := by
+  rw [← RingHom.mem_ker, PadicInt.ker_toZMod, IsLocalRing.mem_maximalIdeal,
+    PadicInt.mem_nonunits] at h
+  exact h
+
+/-- **From surjectivity over `F_p` to T6's `hsurj`.** Column functionals `φ col` over `ℤ_p` that reduce
+to `φ̄ col` over `F_p`; if the `φ̄` are jointly onto from polynomials of degree `< g`, then every
+column's unit vector is hit mod `p` by an integral combination of the rows `φ col (X^j)`. -/
+theorem hsurj_of_red {Col : Type*} [Fintype Col] [DecidableEq Col] {g : ℕ}
+    (φ : Col → ℤ_[p][X] →ₗ[ℤ_[p]] ℤ_[p]) (φbar : Col → (ZMod p)[X] → ZMod p)
+    (hcompat : ∀ col h, red (φ col h) = φbar col (h.map red))
+    (hsurj : ∀ v : Col → ZMod p, ∃ hb : (ZMod p)[X], hb.natDegree < g ∧ ∀ col, φbar col hb = v col) :
+    ∀ col₀, ∃ h : Fin g → ℚ_[p], (∀ j, ‖h j‖ ≤ 1) ∧
+      ∀ col, ‖∑ j : Fin g, h j * ((φ col (X ^ (j : ℕ)) : ℤ_[p]) : ℚ_[p]) -
+        if col = col₀ then 1 else 0‖ < 1 := by
+  intro col₀
+  obtain ⟨hb, hdeg, hv⟩ := hsurj fun col => if col = col₀ then 1 else 0
+  set lift : ZMod p → ℤ_[p] := fun a => ((a.val : ℕ) : ℤ_[p])
+  have hlift : ∀ a, red (lift a) = a := fun a => by simp [lift]
+  set H : ℤ_[p][X] := ∑ j : Fin g, C (lift (hb.coeff j)) * X ^ (j : ℕ)
+  have hHmap : H.map red = hb := by
+    ext n
+    simp only [H, Polynomial.map_sum, Polynomial.map_mul, map_C, Polynomial.map_pow, map_X,
+      finset_sum_coeff, coeff_C_mul_X_pow, hlift]
+    by_cases hn : n < g
+    · rw [Finset.sum_eq_single ⟨n, hn⟩ (fun b _ hb' => if_neg (fun h => hb' (Fin.ext h.symm)))
+        (by simp)]
+      simp
+    · rw [Finset.sum_eq_zero (fun b _ => if_neg (by omega)),
+        coeff_eq_zero_of_natDegree_lt (by omega)]
+  refine ⟨fun j => (lift (hb.coeff j) : ℚ_[p]), fun j => PadicInt.norm_le_one _, fun col => ?_⟩
+  have hsum : ∑ j : Fin g, (lift (hb.coeff j) : ℚ_[p]) * ((φ col (X ^ (j : ℕ)) : ℤ_[p]) : ℚ_[p]) =
+      ((φ col H : ℤ_[p]) : ℚ_[p]) := by
+    simp only [H, map_sum, PadicInt.coe_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    have e : C (lift (hb.coeff j)) * X ^ (j : ℕ) = lift (hb.coeff j) • (X ^ (j : ℕ) : ℤ_[p][X]) :=
+      (smul_eq_C_mul _).symm
+    rw [e, LinearMap.map_smul, smul_eq_mul, PadicInt.coe_mul]
+  rw [hsum]
+  have hz : red (φ col H - if col = col₀ then 1 else 0) = 0 := by
+    rw [map_sub, hcompat, hHmap, hv]; split_ifs <;> simp
+  have := norm_lt_one_of_red_eq_zero hz
+  rw [PadicInt.norm_def] at this
+  convert this using 2
+  split_ifs <;> simp
+
 end Risch.JacK
