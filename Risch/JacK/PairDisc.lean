@@ -1,5 +1,6 @@
 import Risch.JacK.EvAt
 import Risch.JacK.RedPoly
+import Risch.JacK.NthRoot
 import Risch.Jac.Disc.DerivRec
 
 /-!
@@ -199,5 +200,125 @@ theorem pair_roots (hp2 : p ≠ 2) {f A B : ℤ_[p][X]} {c : ℤ_[p]} {Y : Power
   refine Multiset.filter_congr fun α _ => ?_
   simp only [Function.comp_apply, Pp, sub_add_cancel]
   exact and_comm
+
+end Risch.JacK
+
+/-! ## The `N`-th root of the zero polynomial -/
+
+namespace Risch.JacK
+
+open Polynomial Valued
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+local notation "𝕂" => PadicAlgCl p
+local notation "ψ" => algebraMap ℤ_[p] (PadicAlgCl p)
+
+lemma reverse_pow_of_domain {R : Type*} [Semiring R] [NoZeroDivisors R] (f : R[X]) (N : ℕ) :
+    (f ^ N).reverse = f.reverse ^ N := by
+  induction N with
+  | zero => rw [pow_zero, pow_zero, show (1 : R[X]) = C 1 from C_1.symm, reverse_C]
+  | succ N ih => rw [pow_succ, reverse_mul_of_domain, ih, pow_succ]
+
+lemma reverse_map_inj {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
+    (hf : Function.Injective f) (q : R[X]) : (q.map f).reverse = q.reverse.map f := by
+  rw [reverse, reverse, natDegree_map_eq_of_injective hf, reflect_map]
+
+lemma psi_injective : Function.Injective ψ := by
+  intro a b h
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] 𝕂,
+    IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] 𝕂 b] at h
+  exact Subtype.ext ((algebraMap ℚ_[p] 𝕂).injective h)
+
+/-- A product of `X − β` over points of the open unit disc: integral, and `≡ Xᵏ` mod `𝓂`. -/
+lemma prod_X_sub_disc {R : Multiset 𝕂} (hR : ∀ β ∈ R, ‖β‖ < 1) (n : ℕ) :
+    ‖((R.map fun β => X - C β).prod).coeff n‖ ≤ 1 ∧
+      (n < R.card → ‖((R.map fun β => X - C β).prod).coeff n‖ < 1) := by
+  set W' : 𝒪[𝕂][X] := (R.map fun β => X - C (lift β)).prod
+  have hW : (R.map fun β => X - C β).prod = W'.map (algebraMap 𝒪[𝕂] 𝕂) := by
+    rw [Polynomial.map_multiset_prod, Multiset.map_map]
+    congr 1
+    refine Multiset.map_congr rfl fun β hβ => ?_
+    simp only [Function.comp_apply, Polynomial.map_sub, map_X, map_C]
+    rw [show algebraMap 𝒪[𝕂] 𝕂 (lift β) = (lift β : 𝕂) from rfl, lift_coe (hR β hβ).le]
+  have hred : W'.map resK = X ^ R.card := by
+    rw [Polynomial.map_multiset_prod, Multiset.map_map]
+    have : ∀ β ∈ R, ((Polynomial.map resK) ∘ fun β => X - C (lift β)) β = X := by
+      intro β hβ
+      simp only [Function.comp_apply, Polynomial.map_sub, map_X, map_C]
+      rw [show resK (lift β) = rd β from rfl, (rd_eq_zero_iff (hR β hβ).le).2 (hR β hβ), C_0,
+        sub_zero]
+    rw [Multiset.map_congr rfl this, Multiset.map_const', Multiset.prod_replicate]
+  rw [hW]
+  refine ⟨norm_coeff_map_le _ _, fun hn => ?_⟩
+  rw [← rd_eq_zero_iff (norm_coeff_map_le _ _), rd_coeff_map, hred, coeff_X_pow,
+    if_neg (by omega)]
+
+/-- **The `N`-th root of the zero polynomial is over `ℤ_p`.** -/
+theorem exists_root_poly {Z : ℤ_[p][X]} (hZ : Z.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]))
+    {N : ℕ} (hN : 1 ≤ N) {R : Multiset 𝕂} (hR : (Z.map ψ).roots = N • R) :
+    ∃ W : ℤ_[p][X], W.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]) ∧ Z = W ^ N ∧
+      (W.map ψ).roots = R := by
+  have hZne : Z.map ψ ≠ 0 := (hZ.monic.map ψ).ne_zero
+  have hRdisc : ∀ β ∈ R, ‖β‖ < 1 := by
+    intro β hβ
+    have : β ∈ (Z.map ψ).roots := by
+      rw [hR]; exact (Multiset.mem_nsmul_of_ne_zero (by omega)).2 hβ
+    exact norm_lt_one_of_root_dist hZ ((mem_roots hZne).1 this)
+  set WK := (R.map fun β => X - C β).prod with hWK
+  have hWKm : WK.Monic := monic_multiset_prod_of_monic _ _ fun β _ => monic_X_sub_C β
+  have hsplitZ : Z.map ψ = WK ^ N := by
+    have h1 := (prod_multiset_X_sub_C_of_monic_of_roots_card_eq (hZ.monic.map ψ)
+      IsAlgClosed.card_roots_eq_natDegree).symm
+    rw [h1, hR, Multiset.map_nsmul, Multiset.prod_nsmul]
+  -- descent: the coefficients of `WK` lie in `ℚ_p`
+  set ι := algebraMap ℚ_[p] 𝕂
+  have hdesc : ∀ n, WK.coeff n ∈ Set.range ι := by
+    set rev := WK.reverse
+    set w : PowerSeries 𝕂 := (rev : PowerSeries 𝕂) - 1
+    have hw0 : PowerSeries.constantCoeff w = 0 := by
+      rw [map_sub, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe,
+        coeff_zero_reverse, hWKm.leadingCoeff, map_one, sub_self]
+    have hz : (1 + w) ^ N = PowerSeries.map ι
+        ((Z.reverse.map (algebraMap ℤ_[p] ℚ_[p]) : ℚ_[p][X]) : PowerSeries ℚ_[p]) := by
+      rw [add_sub_cancel, ← Polynomial.coe_pow, ← reverse_pow_of_domain, ← hsplitZ,
+        reverse_map_inj ψ psi_injective, ← Polynomial.polynomial_map_coe, Polynomial.map_map,
+        ← IsScalarTower.algebraMap_eq]
+    have hc := descend_pow ι hN hw0 hz
+    have hrev : ∀ m, rev.coeff m ∈ Set.range ι := by
+      intro m
+      have h1 := hc m
+      rw [map_sub, Polynomial.coeff_coe, PowerSeries.coeff_one] at h1
+      obtain ⟨a, ha⟩ := h1
+      refine ⟨a + if m = 0 then 1 else 0, ?_⟩
+      rw [map_add, ha, apply_ite ι, map_one, map_zero]; ring
+    intro n
+    by_cases hn : n ≤ WK.natDegree
+    · have := hrev (WK.natDegree - n)
+      rwa [coeff_reverse, revAt_le (Nat.sub_le _ _), Nat.sub_sub_self hn] at this
+    · rw [coeff_eq_zero_of_natDegree_lt (not_le.1 hn)]; exact ⟨0, map_zero ι⟩
+  have hlift : WK ∈ lifts ψ := by
+    rw [lifts_iff_coeff_lifts]
+    intro n
+    obtain ⟨q, hq⟩ := hdesc n
+    have hq1 : ‖q‖ ≤ 1 := by
+      rw [← norm_algebraMap' 𝕂 q, hq]; exact (prod_X_sub_disc hRdisc n).1
+    refine ⟨⟨q, hq1⟩, ?_⟩
+    have e := IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] 𝕂 ⟨q, hq1⟩
+    rw [e]; exact hq
+  obtain ⟨W, hWmap, -, hWmon⟩ := lifts_and_degree_eq_and_monic hlift hWKm
+  have hZW : Z = W ^ N := by
+    apply map_injective ψ psi_injective
+    rw [Polynomial.map_pow, hWmap, hsplitZ]
+  have hdeg : W.natDegree = R.card := by
+    rw [← natDegree_map_eq_of_injective psi_injective, hWmap, hWK,
+      natDegree_multiset_prod_of_monic _ fun q hq => by
+        obtain ⟨β, -, rfl⟩ := Multiset.mem_map.1 hq; exact monic_X_sub_C β]
+    simp
+  refine ⟨W, ⟨⟨fun {n} hn => ?_⟩, hWmon⟩, hZW, ?_⟩
+  · have := (prod_X_sub_disc hRdisc n).2 (by omega)
+    rw [← hWK, ← hWmap, coeff_map, norm_algebraMap_zp] at this
+    exact (IsLocalRing.mem_maximalIdeal _).2 (PadicInt.mem_nonunits.2 this)
+  · rw [hWmap, roots_multiset_prod_X_sub_C]
 
 end Risch.JacK
