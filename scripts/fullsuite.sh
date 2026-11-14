@@ -82,6 +82,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr20 statements negative control" 1 python3 scripts/test_adr20_statements.py
     step "adr23 statements negative control" 1 python3 scripts/test_adr23_statements.py
     step "adr22 statements negative control" 1 python3 scripts/test_adr22_statements.py
+    step "adr21 statements negative control" 1 python3 scripts/test_adr21_statements.py
     step "adr25 statements negative control" 1 python3 scripts/test_adr25_statements.py
     step proclimit 1 python3 scripts/test_proclimit.py
     step "test runner selftest" 1 python3 scripts/test_run_tests.py

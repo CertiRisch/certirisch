@@ -61,11 +61,14 @@ jobs:
         # each script's output is printed whole, and under local CI kept per script in the record
         # (lead, 2026-11-11). test_check_imports.py and test_check_lemma_map.py run in the steps above.
         # test_no_pattern_kill.py: the PreToolUse hook refusing pattern kills (rule 11; lead, 2026-11-11).
+        # ADRs 0020-0023's controls added (lead, 2026-11-14); before, fullsuite.sh alone ran 20, 22, 23.
         run: |
           python3 scripts/run_selftests.py --jobs 4 scripts/test_adr7_statements.py \
             scripts/test_adr6_statements.py scripts/test_adr17_statements.py \
             scripts/test_g0k_statements.py scripts/test_adr14_statements.py \
-            scripts/test_adr8_statements.py scripts/test_no_pattern_kill.py
+            scripts/test_adr8_statements.py scripts/test_adr20_statements.py \
+            scripts/test_adr21_statements.py scripts/test_adr22_statements.py \
+            scripts/test_adr23_statements.py scripts/test_no_pattern_kill.py
 
       - name: Failure-site check self-test (scripts/check_failure_sites.py)
         run: python3 scripts/test_check_failure_sites.py
