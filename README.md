@@ -141,7 +141,7 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
 | v0 | Differential algebra foundations + Liouville's theorem + first non-elementarity proof | done (Phase 2, 2026-10-30) |
 | v1 | Rational integration + transcendental Risch (exp/log towers) + certificates | done (Phase 3, 2026-11-05, tag `v1.0`); negative certificates after the exit |
 | v2 | Restricted algebraic extensions (simple radicals, genus 0/1) | genus 0 (ADRs 0009–0010), residue-free `y² = P` (ADR 0011), its log parts over `ℚ` (ADR 0013) and over `ℚ(√d)` (ADR 0015), residue-free `yⁿ = T` (ADR 0019) done; the rest research |
-| v3 | General algebraic case (divisors, Jacobians, torsion bounds) | infinite-order refutations on `y² = P` by certificate: genus 1, cubic (ADR 0020) and genus `≥ 2`, odd degree (ADR 0023) done; general curves started (ADR 0025's orders and places, accepted); the rest research |
+| v3 | General algebraic case (divisors, Jacobians, torsion bounds) | infinite-order refutations on `y² = P` by certificate: genus 1, cubic (ADR 0020) and genus `≥ 2`, odd degree (ADR 0023) done; general curves started (ADR 0025, orders and places: G1, irreducibility and integral bases, built; G2, places, next); the rest research |
 
 Out of scope for v1: definite integrals, special functions (`erf`, `li`,
 elliptic), numerical integration, general differential Galois theory.
