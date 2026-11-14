@@ -404,6 +404,7 @@ import Risch.JacK.DiscSpec
 import Risch.JacK.SpecInputs
 import Risch.JacK.Pkg
 import Risch.JacK.Hensel
+import Risch.JacK.Partition
 import Risch.JacK.PkgW
 import Risch.JacK.Reflect
 import Risch.JacK.Step8
