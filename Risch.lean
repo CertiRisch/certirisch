@@ -382,6 +382,7 @@ import Risch.GC.Round2
 import Risch.GC.OrderGlue
 import Risch.GC.Maximal
 import Risch.GC.Infinity
+import Risch.GC.Places.Defs
 
 /-!
 # Risch: a verified integration procedure
