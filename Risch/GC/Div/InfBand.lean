@@ -141,6 +141,66 @@ lemma ord_of_memInf (b : FF C) (S : ℤ) (a : List PQ) (Qt : ℚ[X]) (hQ0 : Qt.c
   rw [← hap, ← ev_nred hμm]
   exact (congrArg (ev w.μ) (hz j (by omega))).trans (map_zero _)
 
+include hμm pc hε in
+/-- **P5 (the band rows at infinity).** A combination `Σ c_b b_b` with `ord ≥ -m + e` (after `φ`) has
+every band row zero. -/
+lemma band_rows_zero_inf (S : ℤ) (Qt : ℚ[X]) (hQ0 : Qt.coeff 0 ≠ 0) {m : ℤ}
+    (hok : (infBand C S w m []).2.2 = true) (Sset : Finset ℕ) (c : ℕ → ℚ) (bs : ℕ → FF C)
+    (as : ℕ → List PQ)
+    (hid : ∀ b, phiInf C (bs b) * xF C.atInf ^ S * ιI Qt = vecL (powB C.atInf.n) C.atInf (as b))
+    (hz : ((-m + w.e : ℤ) : WithTop ℤ) ≤
+      (ε (phiInf C (∑ b ∈ Sset, ιA (Polynomial.C (c b)) * bs b))).orderTop) :
+    ∀ r < w.e, ∀ q, ∑ b ∈ Sset, c b *
+      (resCoords w.μ (iget (infBand C S w m (as b)).2.1 ((infBand C S w m []).1 + r))).getD q 0 = 0 := by
+  simp only [infBand, decide_eq_true_eq] at hok
+  set T := max (w.M + 1) (w.ys.length + 1)
+  have hφC : ∀ x : ℚ, phiInf C (ιA (Polynomial.C x)) = ιI (Polynomial.C x) := fun x =>
+    RingHom.congr_fun (Subsingleton.elim (((phiInf C : FF C →+* FF C.atInf).comp (algebraMap (Polynomial ℚ) (FF C))).comp Polynomial.C)
+      ((algebraMap (Polynomial ℚ) (FF C.atInf)).comp Polynomial.C)) x
+  have hone : ∀ b, ε (phiInf C (bs b)) * (ε (xF C.atInf) ^ S * ε (ιI Qt)) = ofPS (Kμ w.μ) (numP hε (as b)) :=
+    fun b => by rw [← map_zpow₀, ← map_mul, ← map_mul, ← mul_assoc, hid b, eps_vecL_powB]
+  have hcomb : ε (phiInf C (∑ b ∈ Sset, ιA (Polynomial.C (c b)) * bs b)) *
+      (ε (xF C.atInf) ^ S * ε (ιI Qt)) =
+      ofPS (Kμ w.μ) (∑ b ∈ Sset, rhoW w (Polynomial.C (c b)) * numP hε (as b)) := by
+    rw [map_sum, map_sum, Finset.sum_mul, map_sum]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [map_mul, map_mul, hφC, mul_assoc, hone b, eps_algebraMap hε, ← map_mul]
+  have hcoef := (orderTop_iff_of_mulL (orderTop_den hε pc S Qt hQ0) hcomb (-m + w.e)).1 hz
+  intro r hr q
+  set pos : ℤ := (w.e : ℤ) * S - m + r with hposdef
+  have hfst : ∀ v, (infBand C S w m v).1 = (w.e : ℤ) * S - m := fun v => rfl
+  have hsnd : ∀ v, (infBand C S w m v).2.1 = (w.elemSeries C.atInf (powB C.atInf.n) T v).1 := fun v => rfl
+  simp only [hfst, hsnd, resCoords_getD]
+  split_ifs with hq
+  swap
+  · simp
+  by_cases hpos : pos < 0
+  · have : ∀ b, iget (w.elemSeries C.atInf (powB C.atInf.n) T (as b)).1 ((w.e : ℤ) * S - m + r) = 0 :=
+      fun b => by simp only [iget]; rw [if_pos (by rw [← hposdef]; exact hpos)]
+    simp [this, toPoly_nred_zero hμm]
+  obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (not_lt.1 hpos)
+  have hjN : j < w.ys.length := by omega
+  have hget : ∀ b, iget (w.elemSeries C.atInf (powB C.atInf.n) T (as b)).1 ((w.e : ℤ) * S - m + r) =
+      lget (w.elemSeries C.atInf (powB C.atInf.n) T (as b)).1 j :=
+    fun b => by simp only [iget]; rw [if_neg (by rw [← hposdef]; exact hpos), ← hposdef, hj]; rfl
+  simp only [hget]
+  have hsum := hcoef j (by push_cast; omega)
+  have hterm : ∀ b, PowerSeries.coeff j (rhoW w (Polynomial.C (c b)) * numP hε (as b)) =
+      AdjoinRoot.mk (CPolynomial.toPoly w.μ)
+        (Polynomial.C (c b) * CPolynomial.toPoly (lget (w.elemSeries C.atInf (powB C.atInf.n) T (as b)).1 j)) :=
+    fun b => by
+      simp only [rhoW, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_C,
+        PowerSeries.algebraMap_apply, PowerSeries.coeff_C_mul]
+      rw [← approx_numP hμm hε (T := T) (by omega) (as b) j hjN, ev_apply, map_mul, AdjoinRoot.mk_C,
+        eq_ratCast, eq_ratCast]
+  rw [map_sum, Finset.sum_congr rfl fun b _ => hterm b, ← map_sum, AdjoinRoot.mk_eq_zero,
+    ← modByMonic_eq_zero_iff_dvd hμm, sum_modByMonic] at hsum
+  have hcoeff := congrArg (fun p => Polynomial.coeff p q) hsum
+  simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_zero] at hcoeff
+  rw [← hcoeff]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [toPoly_nred hμm, ← smul_eq_C_mul, smul_modByMonic, Polynomial.coeff_smul, smul_eq_mul]
+
 end AtInf
 
 end Risch.GC
