@@ -1,4 +1,4 @@
-"""Run trust-base self-tests a few at a time: the `ci.yml` step "Statement-check controls" (lead,
+"""Run trust-base self-tests a few at a time: the `ci.yml` step "Trust-base self-tests" (lead,
 2026-11-11).
 
     python3 scripts/run_selftests.py [--jobs N] [--limit SECS] SCRIPT...

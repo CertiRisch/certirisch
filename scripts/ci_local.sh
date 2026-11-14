@@ -285,14 +285,15 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "Stages (scripts/ci_local/run_steps.py): S1 checkout, source-only checks, build; S2 lanes L1-L5 concurrently (L5 after L1); S3 the timing-sensitive steps alone."
     echo "Host self-test logs: \`$OUT/host_selftests/\`."
     if [ -s "$OUT/selftests.tsv" ]; then
-      # scripts/run_selftests.py's table (the step "Statement-check controls"): each script's
+      # scripts/run_selftests.py's table (the step "Trust-base self-tests"): each script's
       # result, last line of output, and full log
       echo
-      echo "### Statement-check controls (each script's output)"
+      echo "### Trust-base self-tests (each script's output)"
       echo
       echo "| Script | Status | Exit | Time (s) | Last line of output | Log |"
       echo "|---|---|---|---|---|---|"
-      awk -F'\t' 'NR > 1 { gsub(/\|/, "\\|", $5); printf "| %s | %s | %s | %s | %s | `%s` |\n", $1, $2, $3, $4, $5, $6 }' "$OUT/selftests.tsv"
+      # (the log paths are written inside the container as /out/...; the record names them in $OUT)
+      awk -F'\t' -v out="$OUT" 'NR > 1 { gsub(/\|/, "\\|", $5); sub(/^\/out\//, out "/", $6); printf "| %s | %s | %s | %s | %s | `%s` |\n", $1, $2, $3, $4, $5, $6 }' "$OUT/selftests.tsv"
     fi
   } >>"$rec"
   echo "ci_local: record appended to $rec"

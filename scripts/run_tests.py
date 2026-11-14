@@ -74,6 +74,8 @@ TIMED = {
                                              # (58 s, 14.0 GB peak, 2026-11-09; sequential for its memory)
     "Test/RouteRunSlow.lean": 300,           # ADR 0014 R2: route sub's irregular tower (105 s, 3.4 GB
                                              # peak, 2026-11-10; lead's sign-off 2026-11-10)
+    "Test/M2ISplit364.lean": 300,            # ADR 0018 F8: alone 185.5 s, 3.29 GB; timed out at 300 s
+    "Test/M2ISplit368.lean": 300,            # in the parallel phase under load (lead, 2026-11-13)
 }
 
 # Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
