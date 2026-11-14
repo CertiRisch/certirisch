@@ -393,6 +393,7 @@ import Risch.JacK.LamPow
 import Risch.JacK.Ell
 import Risch.JacK.Columns
 import Risch.JacK.RankSurj
+import Risch.JacK.Triangular
 import Risch.JacK.WDiscZero
 import Risch.JacK.DivFactsK
 import Risch.JacK.ResChange
