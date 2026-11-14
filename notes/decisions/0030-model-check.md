@@ -1,6 +1,6 @@
 # ADR 0030: non-vacuity, the generic ℚ checker (`modelCheck`)
 
-**Status: draft v1, for the lead's review brief** (2026-11-14). Number reserved in
+**Status: draft v1, under independent review** (2026-11-14; the lead's answers to §8 are recorded below). Number reserved in
 `notes/decisions/RESERVED.md` (rule 14b). Branch `adr30-model-check` (`~/scratch/wt-adr30`). Draft
 files: `~/scratch/adr30/` (`Draft.lean`, `TestsBody.lean`, `CtrlBody.lean`, `mutants.json`;
 verbatim in Appendices A–C). Origin: the spike `spike/non-vacuity` (REPORT.md) and the lead's
@@ -369,7 +369,24 @@ routes from each entry's `#guard` in `Test/RouteCorpus*.lean`, `~/scratch/adr30/
   (§4.9): about 0.1 s per entry on G0K, HypB and HypK, about 6.5 s on Sq, and up to 487 s on
   three-radical entries (`Route2SqSlow`). Question 2. The reach `#guard`s are compiled and must stay under the cap.
 
-## 8. Questions for the lead
+## Lead's answers (2026-11-14)
+
+1. **The witness language:** `rw k` (without ADR 0008's `N`) is accepted **provisionally**,
+   pending the independent review's rule-9c check.
+2. **Reach in the suite (M4), as proposed:**
+   - record the measurement run (§4.9);
+   - per-family sample `#guard`s;
+   - compiled `#guard`s for the fast families (G0K, HypB, HypK);
+   - the slow entries (Sq's three-radical entries, ADR 0014's slow route entries) are
+     candidates for a compiled check later.
+3. **Constant radicals (F2):** later, with the number-field realization (F4) and the general
+   number-fields work.
+4. **Placement:** yes, the code goes in `Risch/NonVac/`, and the statement check is
+   `Test/Adr30Statements.lean`.
+
+The independent review of draft v1 is starting (lead, 2026-11-14).
+
+## 8. Questions for the lead (answered 2026-11-14: "Lead's answers" above)
 
 1. **The witness language.** `rw k` drops ADR 0008's `N` (always `1` there), and `root N k`
    covers `N ≥ 2`. Accept, or keep ADR 0008's `rw N k` form for symmetry?
