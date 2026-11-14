@@ -112,7 +112,7 @@ def Routed3.verdict {e : Expr} : Routed3 e → Option Bool
   | _ => none
 
 
-/-! ## Statements W6–W8 (signed off; `sorry` until proved in stage N2) -/
+/-! ## Statements W6–W8 (signed off; proved in stage N2) -/
 
 section Bridges
 
