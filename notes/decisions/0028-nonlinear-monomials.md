@@ -1,12 +1,19 @@
 # ADR 0028: integration over nonlinear monomials with classified specials; first instance G0X (`yⁿ = a·e^{qx} + b`)
 
-**Status:** **draft v2**, for the reviewer's short targeted re-review (2026-11-14). Nothing is in
-`Risch/`.
+**Status:** **Signed off (lead, 2026-11-14) as draft v3.** The lead's instruction after the
+targeted re-review of v2 ("ready for sign-off"): fix L-1′, L-2′, N-1′, N-2′, re-run the checklist,
+and "if no statement changed beyond B5's hypothesis, record ADR 0028 as signed off". v2 → v3
+changes only B5's hypothesis (`hK : ConstantsAlgClosed K`), docstrings, plans and the estimate
+(the `diff` is in Appendix C), and the checklist re-run is unchanged ("Sign-off record" below).
+Nothing is in `Risch/` yet; the build follows the stages and stop triggers of §8.
 - **History:**
   - v1 (`526fe62`) was the lead's brief. The lead answered §11's questions on 2026-11-14
     ("Lead's answers" below).
   - v2 follows the independent review of v1 (`notes/reviews/2026-11-14-adr28.md`: H-1, M-1, M-2,
     L-1, L-2, N-1, N-2), as the lead resolved it ("Review of draft v1" below).
+  - v3 follows the targeted re-review of v2 (`notes/reviews/2026-11-14-adr28v2.md`: L-1′, L-2′,
+    N-1′, N-2′), as the lead resolved it ("Review of draft v2" below). **The only statement
+    change is B5's new hypothesis `ConstantsAlgClosed K`**; the rest is plans and docstrings.
 - **Branch:** `adr28-nonlinear-monomial` (`~/scratch/wt-adr28`).
 - **Number:** 0028, reserved on `main` in `08b15e3` (rule 14b). 0027 is the torsion-complete
   session's, recorded in the same commit from observation of `adr27-torsion-complete`.
@@ -210,7 +217,7 @@ arbitrary `η`.** So the ADR is framed in three layers.
 | B2′ | `bernoulli_special_eq_X` | no `s ∈ K` with `s′ = −nαs − nβ` ⇒ `SpecialSupport η 1` (Lemma A′) |
 | B3 | `bernoulli_noCancel` | `NoCancelAt η p` for monic irreducible `p ∣ 1 − btⁿ` (**Lemma E; core proved in the spike**, `no_cancel_at_special`) |
 | B4 | `bernoulli_reduced_iff` | Theorem NL: with `β, b ≠ 0`, `hb`, (F3), `1 − btⁿ` irreducible, **and `hα : α` integrable over `K` (v2, review M-1)**: Laurent `f` integrable ⇔ `f = v′ + c₀·t′/t + w`, `v` Laurent, `c₀ ∈ C`, `w ∈ K` integrable over `K` |
-| B5 | `hasElementaryIntegralAnyConstants_lincomb` | **v2:** `C`-linear combinations of integrable elements of `K` are integrable (the closure lemma B4's proof uses) |
+| B5 | `hasElementaryIntegralAnyConstants_lincomb` | **v2:** `C`-linear combinations of integrable elements of `K` are integrable (the closure lemma B4's proof uses). **v3 (re-review L-1′): assumes `ConstantsAlgClosed K`** |
 | X-S1 | `toG0X_sound` | **the realization**: injective `ρ : ℚ(x)(t) → L`, `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ = A(X)`, `A(X) = a(X)·e^{qX} + b(X)`, `e(X) = ρ(F)` |
 | X-S2 | `runG0X_integral_eq`, `runG0X_notElementary_eq` | provenance: the answer is the chain's on the computed problem. **Proved (v2)** |
 | X-S3 | `chain_integral` | the chain's `integral` is its identity `Dη v + c₀·Dη t/t + w = F` (exact, in `Lvl 1`). **Proved (v2)** |
@@ -242,7 +249,13 @@ arbitrary `η`.** So the ADR is framed in three layers.
   - `w` is integrable over `K` by `hα`, the logs, and B5. **This is where `hα` is needed**
     (review M-1). v1's proof sketch claimed `w`'s integrability "by B4's own reduced form",
     which is circular and false: counterexamples (a) and (b).
-  - (⇐) H8, with `w`'s integral adjoined (B5's tower).
+  - (⇐) **v3 (re-review L-1′):** H7 (`liouville_anyConstants`) puts `w` in Liouville form over
+    `K` (`ConstantsAlgClosed K` follows from `hconst` and `hC`: `Const(K) ⊆ Const(K(t)) = C`).
+    Adding `v′ + c₀·t′/t` gives `f`'s Liouville form over `K(t)`, and H8
+    (`hasElementaryIntegral_of_liouville`) gives the integral. v2's "with `w`'s integral
+    adjoined" would have needed lifting an extension of `K` to one of `K(t)`.
+- **B5 (v3):** H7 for `a` and `b` (needs `ConstantsAlgClosed K`), the `C`-combination of the two
+  Liouville forms (`c·cᵢ` is constant by `hconst`), then H8. About 20 lines.
 - **X-S1:**
   - `q·X ∈ S.A`: `q` is one of `e`'s exponents, so `exp(qX)` is a node, defined by `hdef`.
   - **The branch:** the radical nodes `exp(cᵢ·ℓ)`, `ℓ = log A`, lie in `S.A`, hence so does
@@ -261,6 +274,15 @@ arbitrary `η`.** So the ADR is framed in three layers.
 - **X-S2: proved in v2,** by the same unfolding of `runG0X`.
 - **X-S4 (v2: on the functional chain):** one induction per recursion (`topDown`, `bottomUp`,
   `classesNZ`), with the association list's invariant `look acc m = v_m`.
+  - **Its first lemma (v3, re-review L-2′): the coefficient formula.** For Laurent `v ∈ Lvl 1`,
+    `coeffAt (Dη v) m = v_m′ + mα·v_m + (m − n)β·v_{m−n}`. That is Bronstein Lemma 3.4.2's
+    computation on `Frac`/`CompPoly` representations: `tPow`, `num.coeff`, and `Frac.derivation`
+    on a monic `tˢ` denominator. No repo lemma gives it for `Frac.derivation` with a general `η`.
+    It is in X4a's estimate.
+  - **The dispatch of `chainCore`'s `noSol` exits** (the re-review's calibration,
+    `~/scratch/review-adr28v2/d/Loop2.lean`, about 80 lines, standard axioms): a `noSol j m`
+    comes from one class (`classNZ_error`, `classesNZ_error`), from `bottomUp`, or is the `c₀`
+    exit `(0, n)` (`chainCore_noSol`). Adopted at X4a.
   - Class `j ≠ 0`:
     - `v` is determined top-down. Each step is forced, since `(m − n)β ≠ 0`.
     - The top degree is `≤ hi − n` (Bronstein Lemma 3.4.2).
@@ -291,12 +313,16 @@ arbitrary `η`.** So the ADR is framed in three layers.
       poles only at poles of `f, g` (and the bounded part at `∞`), so `y ∈ C ⊗_ℚ ℚ(x)`. Its
       component on `1` in a ℚ-basis of `C` containing `1` solves the RDE over `ℚ(x)`. So
       `rdeBase_no` transfers;
+    - **(F3) over `C(X)` (v3, re-review N-2′):** B4's `hexp` is used over `K = C(X)`, while X-S5
+      states (F3) over `ℚ(x)`. Lemma C's core `eq_zero_of_wronskian_eq` is generic in the field,
+      so (F3) holds over `C(X)` by the same argument (`f/aᴺ` with `g′ = Nq·g`, `q ≠ 0`); `hb` is
+      an identity carried by the field map `ℚ(x) → C(X)`;
     - then no elementary integral over the subfield `B = C(X, t) ⊆ L`.
   - **Then `L`:** by `hgen`, `L = B(ℓ)` with `ℓ = log A`. So `L` is an elementary tower over `B`
     (one log), and `not_changeGen_tower` with `s = 1` transfers the answer to `L`.
 - **X-S8:** `rdeBase_spec` (`NoUndec`, no `err`), and the identity holds by construction of `w`.
 
-## 6. Pre-sign-off checklist (CLAUDE.md), run on draft v2
+## 6. Pre-sign-off checklist (CLAUDE.md), run on draft v3
 
 ### 1. Rule 9c table
 
@@ -332,7 +358,7 @@ computed problem.
 | radical exponents `1/2` and `1/3` together | `n = 6` (mutant M22) |
 | `b` a power (`x²`, `x³` with `n = 3`, a constant); any even `n ≥ 4` | refused (guard) |
 | characteristic `p` | excluded: `ℚ(x)` with `d/dx` is fixed by the input type; B1–B5 assume char 0 |
-| **the zero derivation (v2, corrected; review M-1)** | v1's row said B1–B4's hypotheses exclude it because "(F3) fails when `α = 0`". **That was wrong:** (F3) holds under the zero derivation whenever `α ≠ 0`. The review's counterexample (a) (`K = ℚ`, zero derivation, `α = 1`, `β = −1`, `b = 1`, `n = 1`) satisfies every hypothesis of v1's B4, while v1's B4 is false there. v2's B4 adds `hα`, which fails there (`1` has no elementary integral over `(ℚ, 0)`). **Machine-checked** in Appendix D §6: `ceA_hb`, `ceA_hexp`, `ceA_irr` (the other hypotheses hold; standard axioms), and `#guard`s in the executable model `Frac ℚ` (`t′ = t − t²`; `(log(t/(1 − t)))′ = 1`, so the left side is integrable; `S′/S = −t`). The failure of `hα` is argued, not machine-checked |
+| **the zero derivation (v2, corrected; review M-1)** | v1's row said B1–B4's hypotheses exclude it because "(F3) fails when `α = 0`". **That was wrong:** (F3) holds under the zero derivation whenever `α ≠ 0`. The review's counterexample (a) (**v3, re-review N-1′:** `K = C` algebraically closed, e.g. `ℚ̄`, zero derivation, `α = 1`, `β = −1`, `b = 1`, `n = 1`; v2 wrote `K = ℚ`, which cannot satisfy B4's `IsAlgClosed C` and `hC`) satisfies every hypothesis of v1's B4, while v1's B4 is false there. v2's B4 adds `hα`, which fails there (`1` has no elementary integral over `(C, 0)`). **Machine-checked, over `ℚ ⊂ C`** (the identities are rational, so they hold verbatim over `C`), in Appendix D §6: `ceA_hb`, `ceA_hexp`, `ceA_irr` (the other hypotheses hold; standard axioms), and `#guard`s in the executable model `Frac ℚ` (`t′ = t − t²`; `(log(t/(1 − t)))′ = 1`, so the left side is integrable; `S′/S = −t`). The failure of `hα` is argued, not machine-checked |
 
 **Inputs outside the call-site shape.**
 - X-S3 is stated for any `α, β, n, F`.
@@ -433,7 +459,7 @@ helpers `sorry`'d: `chain_integral`, `runG0X_integral_eq`, `runG0X_notElementary
 `python3 scripts/mutate_common.py ~/scratch/adr28/mutants.json --root ~/scratch/wt-adr28`
 (spec committed as `notes/decisions/0028-mutants.json`).
 
-**Result: exit 0. 32 mutants: 25 caught, 5 equivalent with reasons, 2 required by a statement, 0 unexplained survivors.** Printed table (verbatim, with `/usr/bin/time`'s line and the exit code appended):
+**Result: exit 0. 32 mutants: 25 caught, 5 equivalent with reasons, 2 required by a statement, 0 unexplained survivors.** **v3:** the run on draft v3 prints the same 32 per-mutant lines (`diff` of the two logs: identical; 515 s, exit 0). Printed table (verbatim, with `/usr/bin/time`'s line and the exit code appended):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
@@ -520,10 +546,10 @@ answers.
 | X1 | definitions verbatim (`Risch/NLM/Defs.lean`); Appendix B as `Test/NLMChecks.lean`; the statement check `Test/Adr28Statements.lean` with its negative control; X-S2, X-S3 | 300–600 | 2 days |
 | X2 | B2, B2′, B3 (from the spike's Lemmas A–E), G1, B4 | 1,500–3,000 | 6 days |
 | X3 | X-S1 (realization: branch, transcendence, `ρ`), X-S5 | 600–1,200 | 4 days |
-| X4a | X-S4 on the functional chain (one induction per recursion), X-S8 | 500–900 | 3 days |
+| X4a | X-S4 on the functional chain: first the coefficient formula for `Dη` on Laurent elements (re-review L-2′, 150–300 lines), then the `noSol` dispatch (the re-review's `Loop2.lean`) and one induction per recursion; X-S8 | 650–1,200 | 3 days |
 | X4b | X-S6 (Mathlib's Kummer lemmas over `RatFunc C`; "squarefree over `C`"), X-S7 (the per-exit descent, review L-2; `not_changeGen_tower`) | 500–1,000 | 4 days |
 | X5 | the corpus run through `runG0X` standalone (`scripts/run_*` taking the lock); results files; README; the build log. No routing (lead's answer 2: a later amendment once ADR 0024 has landed) | 200–500 + Python 100–300 | 2 days |
-| **total** | | **3,500–7,000** | **21 days** |
+| **total** | | **3,650–7,300** | **21 days** |
 
 The generic framing (G1, N2, N3, B2′) accounts for about 400–800 of these lines.
 
@@ -582,6 +608,30 @@ The generic framing (G1, N2, N3, B2′) accounts for about 400–800 of these li
 - **R4 (`rdeBase` totality on these inputs).** `rdeBase_spec` gives `NoUndec` and no `err` under
   the proved weak-normalization totality; X-S8 relies on it.
 
+## Sign-off record (lead, 2026-11-14)
+
+- **Signed off as draft v3**, per the lead's conditional instruction.
+- **Definitions:** N1–N4, B1, X1–X9 as in Appendix A.
+- **Statements:** G1, B2, B2′, B3, B4, B5, X-S1–X-S10 as in Appendix A.
+  - B5 carries `hK : ConstantsAlgClosed K` (v3).
+  - X-S2, X-S3, X-S9 and X-S10 are proved in the draft.
+- **The meaning:** X9 with the source equation (v2).
+- **The scope:**
+  - the first input type is Laurent-only;
+  - `n = 2` or `n` odd;
+  - `b` not a power;
+  - `exp(0·x)` refused;
+  - `runG0X` standalone.
+- **The stages, caps and stop triggers:** §8, 21 days.
+- **Routing:** into `routeExpr3` (ADR 0024, now landed), as a separate amendment after the
+  build.
+- **Checked before recording:**
+  - **v2 → v3 statements:** `diff` of `Draft.lean` (Appendix C): B5's added `hK` line, plus
+    docstrings. No other declaration line changed.
+  - **A ++ B ++ D:** exit 0, 12 `sorry`, 87 + 17 `#guard`s.
+  - **Mutation:** identical to v2 (25 / 5 / 2 / 0, exit 0).
+  - **Failure sites:** 18 rows, exit 0.
+
 ## Lead's answers (2026-11-14)
 
 1. **The framing (§1): accepted.** G1 for any nonlinear `η` with classified specials, the
@@ -615,6 +665,21 @@ lead's instructions and their resolution in v2:
 **Not changed:** N1–N4, B1–B3, G1, X1–X6, X8, and the statements X-S1, X-S4–X-S8 (only
 docstrings). `diff` v1 → v2 of `Draft.lean` is in Appendix C.
 
+## Review of draft v2 (`notes/reviews/2026-11-14-adr28v2.md`; lead's resolution, 2026-11-14)
+
+The targeted re-review of `4d44820`: **ready for sign-off.** Every v1 finding was resolved, and
+two lows and two nits are new. The lead's instructions and their resolution in v3:
+
+| finding | lead's instruction | v3 |
+|---|---|---|
+| **L-1′** B5 is not "H8's construction" | add `ConstantsAlgClosed K` to B5 (or derive it in B4 from `hconst` and `hC`); name H7 and H8 in B5's and B4's plans | B5 has `hK : ConstantsAlgClosed K`, the only statement change. B4 derives it from `hconst`/`hC` (docstring and plan). H7 `liouville_anyConstants` and H8 `hasElementaryIntegral_of_liouville` are named in both plans |
+| **L-2′** X-S4's core lemma unnamed | list the coefficient formula as X-S4's first lemma, in X4a's estimate | X-S4's plan lists it first. X4a is now 650–1,200 lines (cap unchanged, 3 days). The re-review's `noSol` dispatch (`Loop2.lean`) is adopted at X4a |
+| **N-1′** counterexample (a) stated over `ℚ` | restate with `K = C` algebraically closed, zero derivation, identities checked over `ℚ ⊂ C` | restated in checklist 2 and in Appendix D §6's docstring; the checked identities are unchanged |
+| **N-2′** (F3) over `C(X)` | add the transferring line to X-S7's plan | added |
+
+The re-review also withdrew its v1 N-2 as worded: the author's analysis of `exp(0·x)` was right,
+and the lead had already decided to keep the refusal.
+
 ## 11. Questions for the lead (answered 2026-11-14: "Lead's answers" above)
 
 1. **The framing (§1):**
@@ -632,7 +697,7 @@ docstrings). `diff` v1 → v2 of `Draft.lean` is in Appendix C.
 4. **The first input type is Laurent only:** no normal denominators in `t`, no poles at `θ = 0`;
    these are stages X5b/X5c as follow-ups. It reaches all 16 corpus entries.
 
-## Appendix A: the Lean draft v2 (`~/scratch/adr28/Draft.lean`, verbatim)
+## Appendix A: the Lean draft v3 (`~/scratch/adr28/Draft.lean`, verbatim)
 
 ```lean
 import Risch.Route.XY
@@ -757,10 +822,14 @@ theorem bernoulli_noCancel {α β b : K} {n : ℕ} (hn : 0 < n) (hb0 : b ≠ 0)
     NoCancelAt (bernoulliEta α β n) p := by
   sorry
 
-/-- **B5. Closure** (v2, review M-1): `C`-linear combinations of elements of `K` with elementary
-integrals (any constants) have one. (Adjoin both logs/antiderivatives in one tower; H8's
-construction.) -/
+/-- **B5. Closure** (v2, review M-1; v3, re-review L-1′): `C`-linear combinations of elements
+of `K` with elementary integrals (any constants) have one, when `K`'s constants are
+algebraically closed. Proof: H7 (`liouville_anyConstants`, needs `ConstantsAlgClosed K`) gives
+Liouville forms for `a` and `b`; their `C`-combination is one (`c·cᵢ` is constant by
+`hconst`); H8 (`hasElementaryIntegral_of_liouville`) gives the integral. Without
+`ConstantsAlgClosed K` the two antiderivatives' extensions would need amalgamating. -/
 theorem hasElementaryIntegralAnyConstants_lincomb {C : Type u} [Field C] [Algebra C K]
+    (hK : ConstantsAlgClosed K)
     (hconst : ∀ c : C, (algebraMap C K c)′ = 0) {a b : K} (c d : C)
     (ha : HasElementaryIntegralAnyConstants K a) (hb : HasElementaryIntegralAnyConstants K b) :
     HasElementaryIntegralAnyConstants K (algebraMap C K c * a + algebraMap C K d * b) := by
@@ -773,7 +842,8 @@ M-1: the log of `S = 1 − btⁿ` is `S′/S = n·t′/t − nα`, and folding i
 derivation, Appendix D §6, and (b), `K = C(x, eˣ)`): a Laurent `f` has an elementary integral
 (any constants) iff `f = v′ + c₀·t′/t + w` with `v` Laurent, `c₀ ∈ C`, and `w ∈ K` having an
 elementary integral over `K`. For G0X (`K = C(X)`) `hα` holds: every element of `C(X)` has an
-elementary integral. -/
+elementary integral. (v3, re-review L-1′: `ConstantsAlgClosed K` follows from `hconst` and `hC`,
+since `Const(K) ⊆ Const(K(t)) = C`; the proof uses it for H7 on `w`, then H8 over `K(t)`.) -/
 theorem bernoulli_reduced_iff {C : Type u} [Field C] [IsAlgClosed C] [Algebra C K]
     {α β b : K} {n : ℕ} (hn : 0 < n) (hβ : β ≠ 0) (hb0 : b ≠ 0)
     (hconst : ∀ c : C, (algebraMap C K c)′ = 0)
@@ -1243,7 +1313,7 @@ end G0X
 end Risch.NLM
 ```
 
-## Appendix B: the tests v2 (verbatim)
+## Appendix B: the tests v3 (verbatim; unchanged from v2)
 
 `~/scratch/adr28/CorpusBody.lean` (generated by `~/scratch/adr28/scripts/expr2lean.py` from `corpus/explog_expr_results.json`, the Lean corpus run's own `Expr` text, with a round-trip check):
 
@@ -1477,7 +1547,88 @@ namespace Risch.NLM.Tests
 end Risch.NLM.Tests
 ```
 
-## Appendix C: commands and outputs (drafts v1 and v2, 2026-11-14)
+## Appendix C: commands and outputs (drafts v1–v3, 2026-11-14)
+
+### Draft v3 (2026-11-14)
+
+1. **Compile:** A ++ B ++ D (`RunCtrl.lean`): exit 0, 12 `sorry` warnings, 87 + 17 `#guard`s
+   pass; 15.1 s, 3.48 GB.
+2. **Mutants:** the same spec, on v3: exit 0; 25 caught, 5 equivalent, 2 required,
+   0 unexplained; 515 s. The 32 per-mutant lines are identical to v2's (`diff` of
+   `~/scratch/adr28/mutants-v2.out` and `mutants-v3.out`).
+3. **Failure sites:** 18 rows, exit 0.
+4. **The re-review note's provenance:** `python3 -I ~/scratch/adr28/prov28v2.py <transcript>`:
+   3 writes, `replayed == file: True`; the final message contains the file.
+5. **`diff -u` of the draft, v2 → v3** (verbatim):
+
+```diff
+--- Draft-v2.lean	2026-11-14 13:12:58.767551622 -0500
++++ Draft.lean	2026-11-14 13:12:58.776665862 -0500
+@@ -120,10 +120,14 @@
+     NoCancelAt (bernoulliEta α β n) p := by
+   sorry
+ 
+-/-- **B5. Closure** (v2, review M-1): `C`-linear combinations of elements of `K` with elementary
+-integrals (any constants) have one. (Adjoin both logs/antiderivatives in one tower; H8's
+-construction.) -/
++/-- **B5. Closure** (v2, review M-1; v3, re-review L-1′): `C`-linear combinations of elements
++of `K` with elementary integrals (any constants) have one, when `K`'s constants are
++algebraically closed. Proof: H7 (`liouville_anyConstants`, needs `ConstantsAlgClosed K`) gives
++Liouville forms for `a` and `b`; their `C`-combination is one (`c·cᵢ` is constant by
++`hconst`); H8 (`hasElementaryIntegral_of_liouville`) gives the integral. Without
++`ConstantsAlgClosed K` the two antiderivatives' extensions would need amalgamating. -/
+ theorem hasElementaryIntegralAnyConstants_lincomb {C : Type u} [Field C] [Algebra C K]
++    (hK : ConstantsAlgClosed K)
+     (hconst : ∀ c : C, (algebraMap C K c)′ = 0) {a b : K} (c d : C)
+     (ha : HasElementaryIntegralAnyConstants K a) (hb : HasElementaryIntegralAnyConstants K b) :
+     HasElementaryIntegralAnyConstants K (algebraMap C K c * a + algebraMap C K d * b) := by
+@@ -136,7 +140,8 @@
+ derivation, Appendix D §6, and (b), `K = C(x, eˣ)`): a Laurent `f` has an elementary integral
+ (any constants) iff `f = v′ + c₀·t′/t + w` with `v` Laurent, `c₀ ∈ C`, and `w ∈ K` having an
+ elementary integral over `K`. For G0X (`K = C(X)`) `hα` holds: every element of `C(X)` has an
+-elementary integral. -/
++elementary integral. (v3, re-review L-1′: `ConstantsAlgClosed K` follows from `hconst` and `hC`,
++since `Const(K) ⊆ Const(K(t)) = C`; the proof uses it for H7 on `w`, then H8 over `K(t)`.) -/
+ theorem bernoulli_reduced_iff {C : Type u} [Field C] [IsAlgClosed C] [Algebra C K]
+     {α β b : K} {n : ℕ} (hn : 0 < n) (hβ : β ≠ 0) (hb0 : b ≠ 0)
+     (hconst : ∀ c : C, (algebraMap C K c)′ = 0)
+```
+
+6. **`diff -u` of the controls, v2 → v3** (verbatim; docstrings only):
+
+```diff
+--- Ctrl-v2.lean	2026-11-14 13:12:58.768401190 -0500
++++ Ctrl.lean	2026-11-14 13:12:58.776837275 -0500
+@@ -1,5 +1,5 @@
+ 
+-/-! # ADR 0028 draft v2: statement-level controls (Appendix D)
++/-! # ADR 0028 draft v3: statement-level controls (Appendix D)
+ 
+ Sections 1–4 and the repair controls are the independent review's `d/Ctrl.tail`
+ (`~/scratch/review-adr28/`, 2026-11-14), adopted with these changes only: v1's meaning is kept
+@@ -313,12 +313,15 @@
+ 
+ /-! ## 6. Review M-1, counterexample (a): B4 needs `hα` (the zero derivation)
+ 
+-`K = ℚ` with the zero derivation, `n = 1`, `α = 1`, `β = −1`, `b = 1`: `t′ = t − t²`. Every
+-hypothesis of v1's B4 holds (below: `hb`, (F3), `β ≠ 0`, `b ≠ 0`, `1 − t` irreducible; no new
+-constants is the review's argument), and `1 = (log(t/(1 − t)))′` is integrable over `K(t)`
+-(`#guard` below, in the executable model `Frac ℚ`). But B4 v1's right side forces `w = 1`, and
+-`1` has no elementary integral over `(ℚ, 0)` (every element of an elementary extension of a
+-field with the zero derivation is a constant; argued, not machine-checked). v2's B4 assumes
++`K = C` algebraically closed (e.g. `ℚ̄`), with the zero derivation, `n = 1`, `α = 1`, `β = −1`,
++`b = 1`: `t′ = t − t²`. (v3, re-review N-1′: v2 said `K = ℚ`, which cannot satisfy B4's
++`IsAlgClosed C` and `hC`.) Every hypothesis of v1's B4 holds: `hb`, (F3), `β ≠ 0`, `b ≠ 0`,
++`1 − t` irreducible, and no new constants (the review's argument). And `1 = (log(t/(1 − t)))′` is
++integrable over `K(t)`. **The identities are rational, so they are checked over `ℚ ⊂ C`:**
++`ceA_hb`, `ceA_hexp`, `ceA_irr` and the `#guard`s below, in the executable model `Frac ℚ`, are
++stand-ins that hold verbatim over `C`. But B4 v1's right side forces `w = 1`, and `1` has no
++elementary integral over `(C, 0)` (every element of an elementary extension of a field with the
++zero derivation is a constant; argued, not machine-checked). v2's B4 assumes
+ `hα : HasElementaryIntegralAnyConstants K α`, which fails here (`α = 1`): the counterexample is
+ excluded by the new hypothesis. -/
+ 
+```
 
 ### Draft v2 (2026-11-14)
 
@@ -1858,11 +2009,11 @@ load-sensitive script under rule 12. No `Risch/` change.
    - an earlier queued attempt (merging the branch) was stopped before it ran, since the branch
      reservation would have conflicted with 0027's row; it left nothing behind.
 
-## Appendix D: statement-level controls v2 (`~/scratch/adr28/Ctrl.lean`, verbatim; compiled after A and B)
+## Appendix D: statement-level controls v3 (`~/scratch/adr28/Ctrl.lean`, verbatim; compiled after A and B)
 
 ```lean
 
-/-! # ADR 0028 draft v2: statement-level controls (Appendix D)
+/-! # ADR 0028 draft v3: statement-level controls (Appendix D)
 
 Sections 1–4 and the repair controls are the independent review's `d/Ctrl.tail`
 (`~/scratch/review-adr28/`, 2026-11-14), adopted with these changes only: v1's meaning is kept
@@ -2176,12 +2327,15 @@ end Meaning
 
 /-! ## 6. Review M-1, counterexample (a): B4 needs `hα` (the zero derivation)
 
-`K = ℚ` with the zero derivation, `n = 1`, `α = 1`, `β = −1`, `b = 1`: `t′ = t − t²`. Every
-hypothesis of v1's B4 holds (below: `hb`, (F3), `β ≠ 0`, `b ≠ 0`, `1 − t` irreducible; no new
-constants is the review's argument), and `1 = (log(t/(1 − t)))′` is integrable over `K(t)`
-(`#guard` below, in the executable model `Frac ℚ`). But B4 v1's right side forces `w = 1`, and
-`1` has no elementary integral over `(ℚ, 0)` (every element of an elementary extension of a
-field with the zero derivation is a constant; argued, not machine-checked). v2's B4 assumes
+`K = C` algebraically closed (e.g. `ℚ̄`), with the zero derivation, `n = 1`, `α = 1`, `β = −1`,
+`b = 1`: `t′ = t − t²`. (v3, re-review N-1′: v2 said `K = ℚ`, which cannot satisfy B4's
+`IsAlgClosed C` and `hC`.) Every hypothesis of v1's B4 holds: `hb`, (F3), `β ≠ 0`, `b ≠ 0`,
+`1 − t` irreducible, and no new constants (the review's argument). And `1 = (log(t/(1 − t)))′` is
+integrable over `K(t)`. **The identities are rational, so they are checked over `ℚ ⊂ C`:**
+`ceA_hb`, `ceA_hexp`, `ceA_irr` and the `#guard`s below, in the executable model `Frac ℚ`, are
+stand-ins that hold verbatim over `C`. But B4 v1's right side forces `w = 1`, and `1` has no
+elementary integral over `(C, 0)` (every element of an elementary extension of a field with the
+zero derivation is a constant; argued, not machine-checked). v2's B4 assumes
 `hα : HasElementaryIntegralAnyConstants K α`, which fails here (`α = 1`): the counterexample is
 excluded by the new hypothesis. -/
 
