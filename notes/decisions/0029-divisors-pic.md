@@ -1,7 +1,26 @@
 # ADR 0029: divisors and `Pic⁰` on general curves (roadmap stages G3 and G4)
 
-**Status:** draft v1, for the lead's review (2026-11-14). Not signed off. Number reserved in
+**Status:** **accepted** (signed off by the lead, 2026-11-14, on draft v2). Draft v2 is v1 with
+the independent review's resolutions (`notes/reviews/2026-11-14-adr29.md`). Number reserved in
 `RESERVED.md` (`4923c8b`, rule 14b).
+
+## Sign-off (the lead, 2026-11-14)
+
+The lead's brief on the review: resolve M-1–M-3 and L-1–L-5 as directed, re-run the checklist and
+the spec, and "if no statement changed beyond D-S5's hypothesis and D-S7's dispatch as the reviewer
+wrote them, record ADR 0029 as signed off by the lead".
+
+**The condition holds.** `diff` of the v1 and v2 drafts (Appendix A): the only statement changes
+are D-S5's hypothesis (`∀ j < C.n, lc.d.getD j 0 < 0`) and D-S7's dispatch on `A.1`, both as the
+reviewer wrote them. The rest are docstrings, and `checkRed`'s conjunct, per M-2.
+
+**The re-run checklist:**
+- Appendices A + B compile: 132 guards, 30 s, 3.7 GB;
+- the failure-site check passes (13 rows);
+- `mutate_common.py`: 37 caught, 6 equivalent, 2 required, exit 0 (item 8).
+
+**Build:** G3a–G4b under the stages, timeboxes and stop triggers below, merging through
+`gate_merge.sh` at milestones (G3a+G3b, then G4a+G4b).
 
 **Builds on:** ADR 0025 (accepted; G1 and G2 on `main` since `e4f0631`; S9 v3 since `b06f175`).
 
@@ -36,7 +55,25 @@ Also recorded, at the lead's request, against ADR 0012's general `ℚ[z]/(m)` op
 the `x⁴ + y⁴ = 1` finding ("Reach" below). `z⁴ + 1` is reducible mod every prime, so an
 irreducibility certificate that factors mod primes cannot witness it.
 
-The independent review of v1 started on 2026-11-14. This section is the only change since `75ac294`.
+The independent review of v1 (2026-11-14, `notes/reviews/2026-11-14-adr29.md`) resolved answer 3:
+S1, B1 and P5 are reachable and now caught; S2 is equivalent with a proof-route debt; B2 and I1 stay
+required, with the reviewer's arguments ("Changes in v2").
+
+## Changes in v2 (the review of v1; the lead's brief, 2026-11-14)
+
+| finding | resolution in v2 |
+|---|---|
+| **M-1** (three "required" survivors reachable) | The reviewer's forgeries (`Forge29.lean`, verbatim) are permanent tests in Appendix B. S1 (`checkMax`, the power basis `{1, y}` of the cusp), B1 (a padded `δ` saturating `sord`) and P5 (a short valid witness at the Picard curve's infinity) are **caught**. The S2, I1 and B2 arguments are recorded in their listings (S2: equivalent, L-1) |
+| **M-2** (`d` read two ways) | `d` is read one way, through `getD`: D-S5's hypothesis is `∀ j < C.n, lc.d.getD j 0 < 0`, and `checkRed`'s conjunct is `(List.range C.n).all fun j => lc.d.getD j 0 < 0`. L8a is split: `d`'s length (L8a1) is caught by the reviewer's test; `dexp`/`hexp`/`gexp` (L8a2) are equivalent |
+| **M-3** (D-S7's place on `p`'s side) | D-S7 dispatches on `A.1`, as the reviewer wrote: `if A.1 then ∃ w, p = .inr w ∧ … else ∃ v, p = .inl v ∧ …`. The control is `y² = x⁶ + 1`, whose curve at infinity is itself (guards) |
+| **L-1** | S2 is equivalent, with a proof-route debt (S9 is proved with `checkMaxAt`) |
+| **L-2** | Two test curves: `y² = x⁶ + 1` (genus 2, two rational places at infinity, a separator there; also M-3's control) and `y² = x³ + x` (genus 1, a ramified rational place at `x = 0` with the non-terminating expansion `y = s(1 + s⁴)^{1/2}`; a degree-2 place). 12 more `L(D)` certificates, two principal divisors, a reduction along `∞₊` |
+| **L-3** | A failure-site row for precision |
+| **L-4** | G3-D7's docstring states the equivalence with Hess Def. 8.1. D-S8 is cited as the uniqueness half of Hess Prop. 8.2, with the prototype's direct proof (Hess's uses existence) |
+| **L-5** | Item 8 says which caught mutants show completeness rather than soundness |
+
+**Statements changed:** only D-S5's hypothesis and D-S7's dispatch, as the reviewer wrote them. T2
+now names a statement's *encoding* too.
 
 ## Summary
 
@@ -61,8 +98,9 @@ The independent review of v1 started on 2026-11-14. This section is the only cha
 **What it does not give.** No run computes these: certificates are checked, not found. That is for
 the mixed-case and kernel stages (G5–G7). No existence or totality claim is made (decision 3).
 
-**Evidence (all in this draft's Appendix B, 96 guards, 26 s, 3.7 GB):**
-- 26 honest `L(D)` certificates on two curves, every `ℓ` as expected:
+**Evidence (all in this draft's Appendix B, 132 guards, 30 s, 3.7 GB):**
+- 38 honest `L(D)` certificates on four curves, every `ℓ` as expected (v2 adds `y² = x⁶ + 1` and
+  `y² = x³ + x`, review L-2):
   - the cusp `y² = x³` (genus 0, a singular model; a place of degree 4);
   - the Picard curve `y³ = x⁴ + 1` (genus 3, a smooth plane quartic, so not hyperelliptic;
     places of degree 1, 2 and 3, and `e = 3` at `∞`).
@@ -134,7 +172,7 @@ All are new definitions that the statements depend on. CLAUDE.md requires sign-o
 | G3-D4 | `LSpace` | `L(D) = {z : v_p(z) ≤ exp(D p) for every place p}` (`ord_p z ≥ −D(p)`) |
 | G3-D5 | `PrincipalRel D E a` | `D = E + (a)`: `a ≠ 0` and `v_p(a) = exp(E p − D p)` for every `p` |
 | G3-D6 | `Place.IsRational` | the residue field is `ℚ`: every integral element is a rational constant modulo the prime |
-| G3-D7 | `IsReducedAlong A D` | Hess Def. 8.1: `0 ≤ D` and `L(D − A) = {0}` |
+| G3-D7 | `IsReducedAlong A D` | Hess Def. 8.1: `0 ≤ D` and `L(D − A) = {0}` (equivalent to Hess's "`dim(D − rA) = 0` for all `r ≥ 1`", as `A ≥ 0`; v2, L-4) |
 | G3-D8 | `PlaceIs w P` | `P` is the place of the witness `w`: some expansion with `w`'s data (S6's `IsExpansion`) has valuation `P` (S7's `IsPlaceValuation`) |
 | G3-D9 | `WSupp`, `Mults`, `wdivFun` | a witnessed divisor: fibres (finite, and the fibre of `C.atInf` over `t`), and one multiplicity per listed place. `wdivFun` is the divisor it denotes: at `p`, the multiplicity of the listed witness that `p` is (`PlaceIs`), `0` at unlisted places |
 | G3-D10 | `LCert`, `checkL` (and `checkSupp`, `checkMults`, the band functions) | the `L(D)` certificate and its check (below) |
@@ -199,10 +237,10 @@ Inputs:
 | D-S2 | `val_bridge` | G3a | each place of a checked fibre is a unique height-one prime `v` (`PlaceIs` exactly at `v`), and `v_p(z) ≤ exp k ↔ −k ≤ orderTop(ε z)` |
 | D-S3 | `val_bridge_inf` | G3a | the same at infinity, through `phiInf` |
 | D-S4 | `L_basis` | G3b | `checkL` passes ⇒ for the denoted `D`, `L(D) = span_ℚ(basisL)`, and `basisL` is linearly independent |
-| D-S5 | `L_eq_bot` | G3b | `checkL` passes with every `dⱼ < 0` ⇒ `L(D) = {0}` |
+| D-S5 | `L_eq_bot` | G3b | `checkL` passes with `dⱼ < 0` for every `j < n` (read through `getD`; v2, M-2) ⇒ `L(D) = {0}` |
 | D-S6 | `prin_sound` | G4a | `checkPrin` passes ⇒ `D = E + (a)` for the denoted `D`, `E` |
-| D-S7 | `reduced_of_check` | G4b | `checkRed` passes ⇒ the denoted `D` is maximally reduced along the place `A` names, and `A` is rational |
-| D-S8 | `reduced_unique` | G4b | Hess Prop. 8.2: along a rational `A`, if `D₁ + r₁A ~ D₂ + r₂A` with both maximally reduced, then `D₁ = D₂` and `r₁ = r₂` |
+| D-S7 | `reduced_of_check` | G4b | `checkRed` passes ⇒ the denoted `D` is maximally reduced along the place `A` names, on `A.1`'s side (v2, M-3), and that place is rational |
+| D-S8 | `reduced_unique` | G4b | the uniqueness half of Hess Prop. 8.2 (proof: the prototype's, §5; v2, L-4): along a rational `A`, if `D₁ + r₁A ~ D₂ + r₂A` with both maximally reduced, then `D₁ = D₂` and `r₁ = r₂` |
 | D-S9 | `reduced_principal` | G4b | a maximally reduced `D` with `D + rA` principal is `0`, and `r = 0` |
 
 **Proof sketches.**
@@ -285,7 +323,7 @@ Inputs:
 | `a = 0`; a constant `a` (divisor `0`) | refused; passes | guards |
 | `A` out of range | refused | guard |
 | a fibre listed twice; a fibre missing a place; an empty fibre at infinity; a fibre over `t − 1` as "infinity" | refused | guards |
-| precision too short for a band | refused (sound, not complete) | argued: the `lo + e ≤ N` conjunct (mutants B2, I1, listed as required) |
+| precision too short for a band | refused (sound, not complete) | v2: guard (the review's `Extra29`: the honest `(x)` refused at a short infinite witness) |
 | an order beyond the precision (`a = x³⁰`, order 30 at two places, `|ys| = 24`) | refused, not read as 24 | guard (mutant P4) |
 | multiplicity lists shorter than the places (`checkPrin`) | refused | guards (mutants S8, S9) |
 | characteristic `p`, a zero derivation | not applicable: constants `ℚ`, no derivations in G3/G4 | — |
@@ -294,8 +332,8 @@ Inputs:
 ### 3. Honest-input controls
 
 Every refusal has passing honest inputs:
-- 26 `L(D)` certificates;
-- 7 principal-divisor certificates: on the Picard curve `(x)`, `(y − 1)`, `((y − 1)/x)`,
+- 38 `L(D)` certificates (v2);
+- 9 principal-divisor certificates (v2 adds `(x)` on `y² = x⁶ + 1` and on `y² = x³ + x`): on the Picard curve `(x)`, `(y − 1)`, `((y − 1)/x)`,
   `(y − 1)⁻¹` and a constant; on the cusp `(c1p − c1m)` and `(c1p − c0)`;
 - reductions along `∞` (Picard: `0`, `P01`) and along `c0` (cusp: `0`).
 
@@ -346,6 +384,8 @@ checker's own.
 | a function with an unlisted zero or pole claimed to have a listed divisor; `a = 0` | `prin_sound` |
 | a non-effective or non-reduced representative; a non-rational reduction place | `reduced_of_check` |
 | two different reduced representatives of one class | `reduced_unique`, `reduced_principal` |
+| v2 (review L-3): an order or a band read beyond the witness's precision (a saturated `sord`, a short `ys`, a padded `δ`) | `L_basis`, `prin_sound` |
+| v2 (review M-3): a reduction place named on the wrong side (a witness valid on `C` and on `C.atInf`) | `reduced_of_check` |
 
 `python3 scripts/check_failure_sites.py notes/decisions/0029-divisors-pic.md --section "Failure-site table" --draft ~/scratch/adr29/Draft.lean`:
 
@@ -361,18 +401,20 @@ ok   row a wrong choice of the isomorphism at infinity: phiInf_unique
 ok   row a function with an unlisted zero or pole claimed to have a listed divisor; `a = 0`: prin_sound
 ok   row a non-effective or non-reduced representative; a non-rational reduction place: reduced_of_check
 ok   row two different reduced representatives of one class: reduced_unique, reduced_principal
-failure-site check passed (11 rows, draft /home/claude/scratch/adr29/Draft.lean)
+ok   row v2 (review L-3): an order or a band read beyond the witness's precision (a saturated `sord`, a short `ys`, a padded `δ`): L_basis, prin_sound
+ok   row v2 (review M-3): a reduction place named on the wrong side (a witness valid on `C` and on `C.atInf`): reduced_of_check
+failure-site check passed (13 rows, draft /home/claude/scratch/adr29/Draft.lean)
 (exit 0)
 ```
 
 ### 8. Mutation table (the shared harness)
 
-`python3 scripts/mutate_common.py notes/decisions/0029-mutants.json` (the spec beside the draft, a copy of `~/scratch/adr29/mutants.json`; 44 mutants; helpers none):
+`python3 scripts/mutate_common.py notes/decisions/0029-mutants.json` (the spec beside the draft, a copy of `~/scratch/adr29/mutants.json`; 45 mutants; helpers none; v2):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
-S1 supp checkMax (S4): 0 #guard failures, 0 other errors -> survives (required by L_basis, val_bridge: checkMax C B mc (S4: O = span B, so g z ∈ O has polynomial coordinates; S8 needs the maximal order))
-S2 supp checkMaxAt at infinity (S9): 0 #guard failures, 0 other errors -> survives (required by val_bridge_inf, L_basis: checkMaxAt C.atInf Bi mci (S9 v3's hypothesis: the fibre at t lists every infinite place))
+S1 supp checkMax (S4): 1 #guard failures, 0 other errors -> caught
+S2 supp checkMaxAt at infinity (S9): 0 #guard failures, 0 other errors -> survives (equivalent: (v2, review L-1) checkFibre C.atInf Bi uses Bi only through the expansions of unif, resgen and the separators, which certify normalized valuations, the residue degree and distinct places for any Bi with nonzero denominators; with Σ e·f = n the fundamental identity then lists every place over t. Maximality enters S9's proof only through zOC (membership in OC), not its conclusions. A proof-route debt: S9 (and so D-S3, D-S4) is proved with checkMaxAt; dropping it needs S9 re-proved without it)
 S3 supp finite fibres check: 1 #guard failures, 0 other errors -> caught
 S4 supp infinite fibre checks: 1 #guard failures, 0 other errors -> caught
 S5 supp infinite fibre over t: 1 #guard failures, 0 other errors -> caught
@@ -380,32 +422,33 @@ S6 supp fibres distinct: 1 #guard failures, 0 other errors -> caught
 S7 mults fibre count: 1 #guard failures, 0 other errors -> caught
 S8 mults per-fibre length: 1 #guard failures, 0 other errors -> caught
 S9 mults infinite length: 1 #guard failures, 0 other errors -> caught
-B1 finite orders exact: 0 #guard failures, 0 other errors -> survives (required by L_basis: the denominator's order at P is exact (sord below T): the band start lo = o − m needs the true order o; a saturated sord underestimates it)
-B2 finite band within precision: 0 #guard failures, 0 other errors -> survives (required by L_basis: the band lies below the numerator's exact precision |ys| (G2's approx_elem_num))
-B3 finite band misses delta's order: 19 #guard failures, 0 other errors -> caught
+B1 finite orders exact: 1 #guard failures, 0 other errors -> caught
+B2 finite band within precision: 0 #guard failures, 0 other errors -> survives (required by L_basis: the finite band lies below the numerator's exact precision |ys| (G2's approx_elem_num). (v2, review M-1) Not reached: on the test curves the inexact window [N, T) is exact (the cusp's c0: y = s³ terminates) or one index at an unramified place, where the first-order error (∝ ∂F/∂y(P)·z₀) vanishes on πM, so the computed band is an invertible transform of the true one (argued, not machine-checked); the non-terminating ramified place of y² = x³ + x (v2, L-2) adds coverage)
+B3 finite band misses delta's order: 27 #guard failures, 0 other errors -> caught
 B4 K2 finite vanishing: 1 #guard failures, 0 other errors -> caught
-B5 band one coefficient short: 29 #guard failures, 0 other errors -> caught
+B5 band one coefficient short: 43 #guard failures, 0 other errors -> caught
 B6 Psi_pi only i = 0: 13 #guard failures, 0 other errors -> caught
-I1 infinite band within precision: 0 #guard failures, 0 other errors -> survives (required by L_basis: the infinite band lies below |ys| (approx_elem_num on C.atInf))
+I1 infinite band within precision: 0 #guard failures, 0 other errors -> survives (required by L_basis: the infinite band lies below |ys| (approx_elem_num on C.atInf). (v2, review M-1) Unreachable when every infinite place is totally ramified with ord w prime to e (the cusp, the Picard curve, y² = x³ + x): the order of Σ aᵢ(t)wⁱ is minᵢ(e·ord aᵢ + i·ord w) with a unique minimizing term needing only w's leading coefficient, so a band beyond T reads zeros, Ψ_∞ is singular and the check refuses. Reachable in principle with several infinite places (y² = x⁶ + 1, v2, L-2); no forgery found)
 I2 K2 infinite vanishing: 1 #guard failures, 0 other errors -> caught
-I3 infinite shift ignores d: 29 #guard failures, 0 other errors -> caught
-I4 infinite band start: 30 #guard failures, 0 other errors -> caught
+I3 infinite shift ignores d: 43 #guard failures, 0 other errors -> caught
+I4 infinite band start: 46 #guard failures, 0 other errors -> caught
 V1 leftInv row count: 0 #guard failures, 0 other errors -> survives (equivalent: a left inverse with fewer than c rows has L.getD a [] = [] for some a < c, so (L·Ψ)[a][a] = 0 ≠ 1 and leftInv fails anyway; extra rows are never read)
 V2 leftInv diagonal only: 2 #guard failures, 0 other errors -> caught
 L1 K4 N S = h delta I: 1 #guard failures, 0 other errors -> caught
 L2 K4g g covers D: 1 #guard failures, 0 other errors -> caught
-L3 K2 finite membership: 1 #guard failures, 0 other errors -> caught
+L3 K2 finite membership: 2 #guard failures, 0 other errors -> caught
 L4 K5 left inverse at each fibre: 5 #guard failures, 0 other errors -> caught
 L5 K2 infinite membership: 1 #guard failures, 0 other errors -> caught
 L6 K6 left inverse at infinity: 5 #guard failures, 0 other errors -> caught
 L7 shapes N: 0 #guard failures, 0 other errors -> survives (equivalent: N and S are read only through mget with default 0 (colN, mmul over n×n), by the check and by the meaning (vElem uses colN) alike, so a ragged or oversized N or S denotes the same elements the check examined)
-L8a shapes d, dexp, hexp, gexp: 0 #guard failures, 0 other errors -> survives (equivalent: d, dexp, hexp, gexp are read only through getD and piPow's zip, by the check and by the meaning (basisL uses d.getD, vElem uses piPow) alike; a short gexp only weakens g, which is a proof-route witness (K4g; D-S4 holds without it))
+L8a1 shape: d's length: 1 #guard failures, 0 other errors -> caught
+L8a2 shapes: dexp, hexp, gexp: 0 #guard failures, 0 other errors -> survives (equivalent: dexp, hexp, gexp are read only through piPow's zip, by the check and by the meaning (vElem uses piPow) alike; a short gexp only weakens g, which is a proof-route witness (K4g; D-S4 holds without it). (v2, review M-2: d's length, L8a1, is split off))
 L8b one left inverse per fibre: 1 #guard failures, 0 other errors -> caught
 P1 prin a a^-1 = 1: 1 #guard failures, 0 other errors -> caught
 P2 prin finite orders: 2 #guard failures, 0 other errors -> caught
-P3 prin infinite orders: 1 #guard failures, 0 other errors -> caught
+P3 prin infinite orders: 3 #guard failures, 0 other errors -> caught
 P4 prin finite order exact: 1 #guard failures, 0 other errors -> caught
-P5 prin infinite order exact: 0 #guard failures, 0 other errors -> survives (required by prin_sound: the infinite order is exact (sord below |ys|); a numerator vanishing to the precision gives only a lower bound)
+P5 prin infinite order exact: 2 #guard failures, 0 other errors -> caught
 P6 prin shapes: 0 #guard failures, 0 other errors -> survives (equivalent: u, u′, aexp, aexp′ are read through lget and piPow's zip by the check and by aElem alike)
 R1 red effective (finite): 1 #guard failures, 0 other errors -> caught
 R2 red effective (infinite): 1 #guard failures, 0 other errors -> caught
@@ -413,33 +456,38 @@ R3 red A in range: 0 #guard failures, 0 other errors -> survives (equivalent: an
 R4 red A rational: 2 #guard failures, 0 other errors -> caught
 R5 red L(D - A) certified: 1 #guard failures, 0 other errors -> caught
 R6 red every d < 0: 2 #guard failures, 0 other errors -> caught
-R7 subA infinite: 3 #guard failures, 0 other errors -> caught
+R7 subA infinite: 4 #guard failures, 0 other errors -> caught
 R8 subA finite: 1 #guard failures, 0 other errors -> caught
-summary: 33 caught, 5 equivalent, 6 required by a statement, 0 unexplained survivors []
+summary: 37 caught, 6 equivalent, 2 required by a statement, 0 unexplained survivors []
 ```
 
-**Exit code: 0.**
+**Exit code: 0.** The reviewer's corrected table, with S2 equivalent (the lead, review L-1).
 
-- **First run and its fixes.** An earlier run on fewer tests left 16 unexplained survivors. Seven were
-  closed with new guards:
-  - S8, S9: in `checkPrin`, a short multiplicity list skips a place's order check;
-  - B4, L3: the "all `vⱼ/π`, `d + deg π`" forgeries fail only K2;
-  - L8b: a short `L` skips the last fibre's K2 and K5;
-  - P4: `a = x³⁰` has an order beyond the precision.
-
-  The table above is the final run.
-- **The 5 equivalent mutants** (reasons in the spec):
+- **v1 → v2:** v1 had 33 caught, 5 equivalent, 6 required. The review showed that S1, B1, P5 and
+  L8a were reachable (M-1, M-2), and its forgeries are now tests.
+- **The 6 equivalent mutants** (reasons in the spec):
   - V1: a short `L` fails `L·Ψ`'s diagonal;
-  - L7, L8a, P6: shapes read through defaults, identically by the check and by the meaning;
-  - R3: an out-of-range `A` yields the default witness, which is not rational.
-- **The 6 required listings** (rule 7; a build-stage debt each: remove the conjunct and confirm the
-  named proof fails):
-  - S1 (`checkMax`, S4) and S2 (`checkMaxAt` at infinity, S9): the hypotheses of G1/G2's theorems
-    that D-S2–D-S4 rest on;
-  - B1, B2, I1 (exact orders and precision) and P5: the series are exact only below `|ys|` (G2's
-    `approx_elem_num`). No honest-looking forgery was constructed for them.
-- **K4g (L2) is caught, but it is a proof-route conjunct.** The guard that catches it (`g = 1`) is
-  not a false claim: D-S4 holds without `g`. Open question 1 asks whether to keep it.
+  - L7, L8a2, P6: shapes read through defaults, identically by the check and by the meaning;
+  - R3: an out-of-range `A` yields the default witness, which is not rational;
+  - S2: `checkFibre` certifies the places over `t` for any `Bi` with nonzero denominators. A
+    proof-route debt: S9 is proved with `checkMaxAt`.
+- **The 2 required listings** (rule 7; a build-stage debt each), with the reviewer's arguments in the
+  spec:
+  - B2 (the finite band within `|ys|`): not reached; the first-order error is invertible on `πM`
+    (argued);
+  - I1 (the infinite band within `|ys|`): unreachable when every infinite place is totally
+    ramified; reachable in principle with several infinite places (`y² = x⁶ + 1` is now tested; no
+    forgery found).
+- **Caught, but showing completeness, not soundness** (v2, review L-5). Of the 37:
+  - B3, B5, B6, I3 and I4 are caught **only** by honest guards failing (the review's
+    `mut/modify.out`). This is inherent to modifying mutants.
+  - L2 (K4g) is caught only by the guard refusing `g = 1`, a true claim (`g` is a proof-route
+    witness).
+  - L8a1 (`d`'s length) is, since M-2, a pure shape check. Its catching guard (the reviewer's
+    truncated `d`) is refused also as a true claim by `checkL`. Its `checkRed` instance is refused
+    by the `getD` reading itself.
+
+  So 29 of the 37 are caught by a forgery's refusal.
 - **K1 does not appear:** G3 adds no fibre-sum conjunct (decision 4).
 
 ### 9. Corpus reach
@@ -459,6 +507,7 @@ constructed example. At the build, `Test/Adr29Statements.lean` and
 | D-S8 | effectivity (`IsReducedAlong`'s `0 ≤ D`) | the cusp along `A = c0`: `D₂ = c1p − c0` has `L(D₂ − A) = 0` (certified), and `D₂ = 0 + (a)` (`checkPrin` passes). So `D₁ = 0` and `D₂` (both `r = 0`) are equivalent and distinct |
 | D-S8 | `L(D − A) = 0` (`IsReducedAlong`) | `D₁ = A`, `r₁ = 0` and `D₂ = 0`, `r₂ = 1`: `D₁ + 0A = D₂ + 1A`, both effective, `D₁ ≠ D₂`. `L(D₁ − A) = L(0) ∋ 1` (certified: `ℓ = 1`) |
 | D-S9 | the same three | the same inputs |
+| D-S7 | (v2, M-3) the dispatch on `A.1` | `y² = x⁶ + 1`: `C.atInf = C`, and the finite place `(0, 1)`'s witness passes `checkPlace` on both (guards). Matching on `p`'s side instead would let the place `A` names be `∞₊` |
 | D-S4, D-S5 | `checkL` | each conjunct: the forgeries and the mutation table (item 8) |
 | D-S6 | `checkPrin`'s `a·a⁻¹ = 1` | `a = x − 2` on the Picard curve: every listed order is right (`0` at the finite places, `−3` at `∞`), but `a` has a zero over `x = 2`, off the support. Refused only by the inverse check (mutant P1 accepts) |
 | D-S2, D-S3 | `checkMax`, `checkMaxAt` | **argued:** without a maximal order, S8/S9 do not apply. A non-maximal order's fibre need not list every place (ADR 0025, M-27) |
@@ -477,7 +526,7 @@ constructed example. At the build, `Test/Adr29Statements.lean` and
 
 **Stop triggers:**
 - **T1:** a forgery passes a final checker.
-- **T2:** a statement needs to change (stop and report).
+- **T2:** a statement, or a statement's encoding (v2, review M-2, M-3), needs to change (stop and report).
 - **T3:** the valuation bridge (G3a) over 600 lines, or needing more than S7's `IsPlaceValuation`.
 - **T4:** the band ↔ expansion correspondence (G3b) over 1,200 lines, or needing series division.
 - **T5:** a `Test/` file over 300 s or 6 GB.
@@ -502,7 +551,7 @@ constructed example. At the build, `Test/Adr29Statements.lean` and
   prints the bands. Pass 3: `prod.py --linv psi.out > Linv.lean`, then `checkL` on every case.
   All of it is in `~/scratch/adr29/run_passes.sh`.
 - `lake env lean ~/scratch/adr29/All.lean` (Draft + Data + Linv + Tests, from `~/scratch/wt-adr29`):
-  no errors, 96 guards, 22–38 s (the higher figure under load), 3.7 GB.
+  no errors, 132 guards (v2), 30 s, 3.7 GB.
 - `python3 scripts/check_failure_sites.py notes/decisions/0029-divisors-pic.md --section
   "Failure-site table" --draft ~/scratch/adr29/Draft.lean`: item 7.
 - `python3 scripts/mutate_common.py notes/decisions/0029-mutants.json` (the spec, also
@@ -514,7 +563,7 @@ constructed example. At the build, `Test/Adr29Statements.lean` and
 import Risch.GC.Places.Fibre
 
 /-!
-# ADR 0029 (draft v1): divisors and `Pic⁰` on general curves (roadmap stages G3 and G4)
+# ADR 0029 (draft v2): divisors and `Pic⁰` on general curves (roadmap stages G3 and G4)
 
 The definitions and statements for sign-off. Statements are `sorry`; definitions are complete.
 Built on ADR 0025 (G1: curves, orders, `C.atInf`; G2: places and fibres, S6–S9).
@@ -580,7 +629,9 @@ def Place.IsRational : Place C → Prop
   | .inr w => ∀ z : OC C.atInf, ∃ q : ℚ,
       z - algebraMap (Polynomial ℚ) (OC C.atInf) (Polynomial.C q) ∈ w.1.asIdeal
 
-/-- **G3-D7.** Hess Def. 8.1: `D` is maximally reduced along `A`: `D ≥ 0` and `L(D - A) = 0`. -/
+/-- **G3-D7.** Hess Def. 8.1 (p.437): `D` is maximally reduced along `A`: `D ≥ 0` and `L(D - A) = 0`.
+Hess asks `dim(D − rA) = 0` for all `r ≥ 1`; that is equivalent, as `A ≥ 0` gives
+`L(D − rA) ⊆ L(D − A)` (v2, review L-4). -/
 def IsReducedAlong (A : Place C) (D : Divisor C) : Prop :=
   0 ≤ D ∧ LSpace C (D - Finsupp.single A 1) = {0}
 
@@ -852,14 +903,14 @@ def WSupp.placeAt (s : WSupp) (A : Bool × ℕ × ℕ) : PlaceW :=
 
 /-- **G4-D13.** `D` is maximally reduced along the listed rational place `A`: all multiplicities
 `≥ 0`, `A`'s residue field is `ℚ` (`deg μ = 1`), and an `L(D - A)` certificate with every `dⱼ < 0`
-(so `L(D - A) = 0`). -/
+for `j < n`, read through `getD` (so `L(D - A) = 0`; v2, review M-2). -/
 def checkRed (C : Curve) (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert)
     (s : WSupp) (m : Mults) (A : Bool × ℕ × ℕ) (lc : LCert) : Bool :=
   m.fin.all (·.all (0 ≤ ·)) && m.inf.all (0 ≤ ·) &&
   (if A.1 then A.2.2 < s.inf.places.length
    else A.2.1 < s.fins.length && A.2.2 < ((s.fins.getD A.2.1 default).places).length) &&
   (s.placeAt A).μ.natDegree == 1 &&
-  checkL C B mc Bi mci s (m.subA A) lc && lc.d.all (· < 0)
+  checkL C B mc Bi mci s (m.subA A) lc && (List.range C.n).all fun j => lc.d.getD j 0 < 0
 
 /-! ## Statements -/
 
@@ -914,9 +965,10 @@ theorem L_basis (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert
       LinearIndependent ℚ (basisL C B s lc) := by
   sorry
 
-/-- **D-S5 (G3b).** A certificate with every `dⱼ < 0` proves `L(D) = 0`. -/
+/-- **D-S5 (G3b).** A certificate with every `dⱼ < 0` proves `L(D) = 0` (`d` read through `getD`, as
+`basisL` reads it; v2, review M-2). -/
 theorem L_eq_bot (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
-    (m : Mults) (lc : LCert) (h : checkL C B mc Bi mci s m lc = true) (hd : lc.d.all (· < 0) = true) :
+    (m : Mults) (lc : LCert) (h : checkL C B mc Bi mci s m lc = true) (hd : ∀ j < C.n, lc.d.getD j 0 < 0) :
     ∃ D : Divisor C, ⇑D = wdivFun C s m ∧ LSpace C D = {0} := by
   sorry
 
@@ -932,19 +984,20 @@ theorem prin_sound (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxC
   sorry
 
 /-- **D-S7 (G4b).** A passing reduction certificate: the divisor is maximally reduced along the
-place `A` it names, and `A` is rational. -/
+place `A` names, on the side `A.1` names (v2, review M-3), and that place is rational. -/
 theorem reduced_of_check (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert)
     (s : WSupp) (m : Mults) (A : Bool × ℕ × ℕ) (lc : LCert)
     (h : checkRed C B mc Bi mci s m A lc = true) :
     ∃ (D : Divisor C) (p : Place C), ⇑D = wdivFun C s m ∧
-      (match p with
-        | .inl v => PlaceIs C (s.placeAt A) v.asIdeal
-        | .inr w => PlaceIs C.atInf (s.placeAt A) w.1.asIdeal) ∧
+      (if A.1 then ∃ w : InfPlace C, p = .inr w ∧ PlaceIs C.atInf (s.placeAt A) w.1.asIdeal
+       else ∃ v, p = .inl v ∧ PlaceIs C (s.placeAt A) v.asIdeal) ∧
       Place.IsRational C p ∧ IsReducedAlong C p D := by
   sorry
 
-/-- **D-S8 (G4b), uniqueness of reduced representatives** (Hess Prop. 8.2): along a rational
-place, `D₁ + r₁A ~ D₂ + r₂A` with both `Dᵢ` maximally reduced forces `D₁ = D₂` and `r₁ = r₂`. -/
+/-- **D-S8 (G4b), uniqueness of reduced representatives**: the uniqueness half of Hess Prop. 8.2
+(p.438), proved directly (the G3 prototype's report §5; Hess's proof uses existence, i.e. Riemann's
+inequality). Along a rational place, `D₁ + r₁A ~ D₂ + r₂A` with both `Dᵢ` maximally reduced forces
+`D₁ = D₂` and `r₁ = r₂` (v2, review L-4). -/
 theorem reduced_unique (A : Place C) (hA : Place.IsRational C A) (D₁ D₂ : Divisor C)
     (h₁ : IsReducedAlong C A D₁) (h₂ : IsReducedAlong C A D₂) (r₁ r₂ : ℤ) (a : FF C)
     (ha : PrincipalRel C (D₁ + r₁ • Finsupp.single A 1) (D₂ + r₂ • Finsupp.single A 1) a) :
@@ -1038,6 +1091,54 @@ def FWi_pic : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_pic_pinf], []⟩
 
 def S_pic : WSupp := ⟨[FW_pic0, FW_pic1], FWi_pic⟩
 
+def C_six : Curve := ⟨2, [ofList [(-1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ)]⟩
+
+def B_six : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+
+def MC_six : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], e := 1, a := ofList [(4 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (4 : ℚ)], a₂ := ofList [(1/4 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := ofList [(1 : ℚ)], t := ofList [(0 : ℚ), (-1/6 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], h := [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+
+def Bi_six : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+
+def MCi_six : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 0, a := ofList [(1 : ℚ)], a₂ := ofList [(1 : ℚ)], w := ofList [(4 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (4 : ℚ)], al' := ofList [(1/4 : ℚ)], be' := ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)], s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], al := [(0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 1, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+
+def PW_six_s01 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], M := 24, z0 := ofList [(-5/128 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_six_s0m : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], M := 24, z0 := ofList [(5/128 : ℚ)], dinv := ofList [(-1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FW_six0 : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_six_s01, PW_six_s0m], [[ofList [(-1 : ℚ)], ofList [(1 : ℚ)]]]⟩
+
+def PW_six_sinfp : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], M := 24, z0 := ofList [(-5/128 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_six_sinfm : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ)], M := 24, z0 := ofList [(5/128 : ℚ)], dinv := ofList [(-1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FWi_six : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_six_sinfp, PW_six_sinfm], [[ofList [(-1 : ℚ)], ofList [(1 : ℚ)]]]⟩
+
+def S_six : WSupp := ⟨[FW_six0], FWi_six⟩
+
+def C_ell : Curve := ⟨2, [ofList [(0 : ℚ), (-1 : ℚ), (0 : ℚ), (-1 : ℚ)], (0 : PQ)]⟩
+
+def B_ell : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+
+def MC_ell : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)], e := 1, a := ofList [(0 : ℚ), (4 : ℚ), (0 : ℚ), (4 : ℚ)], a₂ := ofList [(1/4 : ℚ)], w := ofList [(1 : ℚ)], al' := ofList [(1 : ℚ)], be' := (0 : PQ), s := ofList [(0 : ℚ), (-9/2 : ℚ)], t := ofList [(1 : ℚ), (0 : ℚ), (3/2 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), (0 : PQ)], be := [ofList [(1 : ℚ)], ofList [(1 : ℚ)]], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)], (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+
+def Bi_ell : OrderBasis := ⟨[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [ofList [(1 : ℚ)], ofList [(1 : ℚ)]]⟩
+
+def MCi_ell : MaxCert := { one := [ofList [(1 : ℚ)], (0 : PQ)], m := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], p := ofList [(0 : ℚ), (1 : ℚ)], e := 1, a := ofList [(0 : ℚ), (1 : ℚ)], a₂ := ofList [(1 : ℚ)], w := ofList [(4 : ℚ), (0 : ℚ), (4 : ℚ)], al' := ofList [(1/4 : ℚ)], be' := ofList [(0 : ℚ), (-1 : ℚ)], s := (0 : PQ), t := ofList [(1 : ℚ)], U := [[ofList [(1/2 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1/2 : ℚ)]]], V := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], Vi := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ), (0 : ℚ), (1 : ℚ)]], g := [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)]], h := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(1 : ℚ)]], al := [(0 : PQ), ofList [(1 : ℚ)]], be := [ofList [(1 : ℚ)], (0 : PQ)], k := 2, Cw := [[[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], [[(0 : PQ), ofList [(1 : ℚ)]], [ofList [(1 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)]]], Psi := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (-1 : ℚ)], ofList [(1 : ℚ)], (0 : PQ)]], R := [[(0 : PQ), (0 : PQ)], [(0 : PQ), (0 : PQ)]] }
+
+def PW_ell_e0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-5/128 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(7/256 : ℚ)], (0 : PQ), (0 : PQ)], M := 25, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FW_ell0 : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_ell_e0], []⟩
+
+def PW_ell_e1 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨3, [([0, 2], [1])]⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (1/4 : ℚ)], (0 : PQ), ofList [(0 : ℚ), (-1/32 : ℚ)], ofList [(0 : ℚ), (1/32 : ℚ)], ofList [(0 : ℚ), (-3/128 : ℚ)], ofList [(0 : ℚ), (1/64 : ℚ)], ofList [(0 : ℚ), (-21/2048 : ℚ)], ofList [(0 : ℚ), (15/2048 : ℚ)], ofList [(0 : ℚ), (-49/8192 : ℚ)], ofList [(0 : ℚ), (11/2048 : ℚ)], ofList [(0 : ℚ), (-325/65536 : ℚ)], ofList [(0 : ℚ), (297/65536 : ℚ)], ofList [(0 : ℚ), (-1067/262144 : ℚ)], ofList [(0 : ℚ), (475/131072 : ℚ)], ofList [(0 : ℚ), (-27149/8388608 : ℚ)], ofList [(0 : ℚ), (24507/8388608 : ℚ)], ofList [(0 : ℚ), (-89573/33554432 : ℚ)], ofList [(0 : ℚ), (10327/4194304 : ℚ)], ofList [(0 : ℚ), (-612959/268435456 : ℚ)], ofList [(0 : ℚ), (570103/268435456 : ℚ)], ofList [(0 : ℚ), (-2125093/1073741824 : ℚ)], ofList [(0 : ℚ), (992307/536870912 : ℚ)]], M := 24, z0 := ofList [(0 : ℚ), (-29734145/17179869184 : ℚ)], dinv := ofList [(0 : ℚ), (1/4 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), ofList [(1 : ℚ)]] }
+
+def FW_ell1 : FibreW := ⟨ofList [(-1 : ℚ), (1 : ℚ)], [PW_ell_e1], []⟩
+
+def PW_ell_einf : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-1/8 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/16 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(-5/128 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), ofList [(7/256 : ℚ)], (0 : PQ), (0 : PQ)], M := 25, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+
+def FWi_ell : FibreW := ⟨ofList [(0 : ℚ), (1 : ℚ)], [PW_ell_einf], []⟩
+
+def S_ell : WSupp := ⟨[FW_ell0, FW_ell1], FWi_ell⟩
+
 def S_pic_nofib : WSupp := ⟨[], FWi_pic⟩
 
 def M_c_zero : Mults := ⟨[[(0 : ℤ)], [(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
@@ -1117,6 +1218,42 @@ def LC_c_c1p_m2c0 : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 
 
 def M_p_3inf_nofib : Mults := ⟨[], [(3 : ℤ)]⟩
 def LC_p_3inf_nofib : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (-1 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [], hexp := [], gexp := [], L := [], Linf := [] }
+
+def M_s_zero : Mults := ⟨[[(0 : ℤ), (0 : ℤ)]], [(0 : ℤ), (0 : ℤ)]⟩
+def LC_s_zero : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (-3 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0], hexp := [0], gexp := [0], L := [[]], Linf := [] }
+
+def M_s_infs : Mults := ⟨[[(0 : ℤ), (0 : ℤ)]], [(1 : ℤ), (1 : ℤ)]⟩
+def LC_s_infs : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0], hexp := [0], gexp := [0], L := [[]], Linf := [] }
+
+def M_s_3infp : Mults := ⟨[[(0 : ℤ), (0 : ℤ)]], [(3 : ℤ), (0 : ℤ)]⟩
+def LC_s_3infp : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (0 : ℤ)], S := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0], hexp := [0], gexp := [0], L := [[]], Linf := [] }
+
+def M_s_infp_minfm : Mults := ⟨[[(0 : ℤ), (0 : ℤ)]], [(1 : ℤ), (-1 : ℤ)]⟩
+def LC_s_infp_minfm : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(-1 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0], hexp := [0], gexp := [0], L := [[]], Linf := [] }
+
+def M_s_mix : Mults := ⟨[[(2 : ℤ), (0 : ℤ)]], [(2 : ℤ), (-1 : ℤ)]⟩
+def LC_s_mix : LCert := { N := [[ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [ofList [(1 : ℚ)], (0 : PQ)]], d := [(1 : ℤ), (-1 : ℤ)], S := [[(0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)]], [ofList [(-1 : ℚ)], ofList [(1 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]]], dexp := [2], hexp := [0], gexp := [2], L := [[]], Linf := [] }
+
+def M_s_red0 : Mults := ⟨[[(0 : ℤ), (0 : ℤ)]], [(-1 : ℤ), (0 : ℤ)]⟩
+def LC_s_red0 : LCert := { N := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (-1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(-1 : ℤ), (-3 : ℤ)], S := [[ofList [(1 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0], hexp := [0], gexp := [0], L := [[]], Linf := [] }
+
+def M_e_zero : Mults := ⟨[[(0 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_e_zero : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (-2 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
+
+def M_e_3P0 : Mults := ⟨[[(3 : ℤ)], [(0 : ℤ)]], [(0 : ℤ)]⟩
+def LC_e_3P0 : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (0 : ℤ)], S := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], dexp := [2, 0], hexp := [0, 0], gexp := [2, 0], L := [[], []], Linf := [] }
+
+def M_e_P0_minf : Mults := ⟨[[(1 : ℤ)], [(0 : ℤ)]], [(-1 : ℤ)]⟩
+def LC_e_P0_minf : LCert := { N := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(-1 : ℤ), (-1 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], dexp := [1, 0], hexp := [0, 0], gexp := [1, 0], L := [[], []], Linf := [] }
+
+def M_e_2P0_m2inf : Mults := ⟨[[(2 : ℤ)], [(0 : ℤ)]], [(-2 : ℤ)]⟩
+def LC_e_2P0_m2inf : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(0 : ℤ), (-2 : ℤ)], S := [[ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]]], dexp := [1, 0], hexp := [0, 0], gexp := [1, 0], L := [[], []], Linf := [] }
+
+def M_e_P1 : Mults := ⟨[[(0 : ℤ)], [(1 : ℤ)]], [(0 : ℤ)]⟩
+def LC_e_P1 : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (-1 : ℤ)], S := [[ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (1 : ℚ)]]], dexp := [0, 1], hexp := [0, 0], gexp := [0, 1], L := [[], []], Linf := [] }
+
+def M_e_mix : Mults := ⟨[[(5 : ℤ)], [(-1 : ℤ)]], [(1 : ℤ)]⟩
+def LC_e_mix : LCert := { N := [[ofList [(0 : ℚ), (-1 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(-1 : ℚ), (1 : ℚ)]]], d := [(1 : ℤ), (1 : ℤ)], S := [[ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)], [(0 : PQ), ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)]]], dexp := [3, 0], hexp := [0, 1], gexp := [3, 0], L := [[], []], Linf := [] }
 
 def M_F_p_8inf_drop_M : Mults := ⟨[[(0 : ℤ), (0 : ℤ)], [(0 : ℤ)]], [(8 : ℤ)]⟩
 def LC_F_p_8inf_drop : LCert := { N := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], d := [(1 : ℤ), (1 : ℤ), (0 : ℤ)], S := [[ofList [(1 : ℚ)], (0 : PQ), (0 : PQ)], [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], [(0 : PQ), (0 : PQ), ofList [(1 : ℚ)]]], dexp := [0, 0], hexp := [0, 0], gexp := [0, 0], L := [[], []], Linf := [] }
@@ -1203,6 +1340,18 @@ def LCL_p_neg : LCert := { LC_p_neg with L := [[[(0 : ℚ), (2/3 : ℚ), (-1/3 :
 def LCL_c_neginf : LCert := { LC_c_neginf with L := [[[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]], [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]], [[(1/2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1/2 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1/2 : ℚ), (0 : ℚ), (0 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]] }
 def LCL_c_c1p_m2c0 : LCert := { LC_c_c1p_m2c0 with L := [[[(1 : ℚ), (0 : ℚ)], [(1 : ℚ), (-1 : ℚ)]], [[(1/4 : ℚ), (-1 : ℚ)], [(-1/4 : ℚ), (-1 : ℚ)]], [[(-1/2 : ℚ), (1 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1/2 : ℚ), (1/2 : ℚ), (-1/2 : ℚ), (1 : ℚ)], [(-1/2 : ℚ), (1/2 : ℚ), (-1 : ℚ), (1 : ℚ)], [(-1/2 : ℚ), (1/2 : ℚ), (-1/2 : ℚ), (1/2 : ℚ)]]], Linf := [[(-1 : ℚ), (1 : ℚ)], [(-1 : ℚ), (0 : ℚ)]] }
 def LCL_p_3inf_nofib : LCert := { LC_p_3inf_nofib with L := [], Linf := [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)]] }
+def LCL_s_zero : LCert := { LC_s_zero with L := [[[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]]], Linf := [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]] }
+def LCL_s_infs : LCert := { LC_s_infs with L := [[[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]]], Linf := [[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]] }
+def LCL_s_3infp : LCert := { LC_s_3infp with L := [[[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ)], [(1/2 : ℚ), (0 : ℚ)]] }
+def LCL_s_infp_minfm : LCert := { LC_s_infp_minfm with L := [[[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ)], [(1/2 : ℚ), (0 : ℚ)]] }
+def LCL_s_mix : LCert := { LC_s_mix with L := [[[(1/2 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1 : ℚ)]]], Linf := [[(1/2 : ℚ), (0 : ℚ)], [(1/2 : ℚ), (-1 : ℚ)]] }
+def LCL_s_red0 : LCert := { LC_s_red0 with L := [[[(1/2 : ℚ), (1/2 : ℚ)], [(1/2 : ℚ), (-1/2 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (-1/2 : ℚ)]] }
+def LCL_e_zero : LCert := { LC_e_zero with L := [[[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_e_3P0 : LCert := { LC_e_3P0 with L := [[[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_e_P0_minf : LCert := { LC_e_P0_minf with L := [[[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]] }
+def LCL_e_2P0_m2inf : LCert := { LC_e_2P0_m2inf with L := [[[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_e_P1 : LCert := { LC_e_P1 with L := [[[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]] }
+def LCL_e_mix : LCert := { LC_e_mix with L := [[[(0 : ℚ), (-1 : ℚ)], [(-1 : ℚ), (0 : ℚ)]], [[(1 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (1 : ℚ)], [(1 : ℚ), (0 : ℚ)]] }
 def LCL_F_p_8inf_drop : LCert := { LC_F_p_8inf_drop with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
 def LCL_F_p_8inf_extra : LCert := { LC_F_p_8inf_extra with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(1 : ℚ), (0 : ℚ), (0 : ℚ)]] }
 def LCL_F_p_8inf_move : LCert := { LC_F_p_8inf_move with L := [[[(1/3 : ℚ), (2/3 : ℚ), (-1/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (2/3 : ℚ)], [(1/3 : ℚ), (-1/3 : ℚ), (-1/3 : ℚ)]], [[(1 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (1 : ℚ)]]], Linf := [[(0 : ℚ), (0 : ℚ), (0 : ℚ)], [(0 : ℚ), (1 : ℚ), (0 : ℚ)], [(0 : ℚ), (0 : ℚ), (0 : ℚ)]] }
@@ -1312,6 +1461,37 @@ def ellOf (lc : LCert) : ℕ := (lc.d.map fun dj => (dj + 1).toNat).sum
 #guard checkL C_pic B_pic MC_pic Bi_pic MCi_pic S_pic_nofib M_p_3inf_nofib LCL_p_3inf_nofib &&
   ellOf LCL_p_3inf_nofib == 2
 #guard checkL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp M_c_c1p_m2c0 LCL_c_c1p_m2c0 && ellOf LCL_c_c1p_m2c0 == 0
+
+-- v2 (review L-2): y² = x⁶ + 1 (genus 2; two rational places at infinity, ∞₊ and ∞₋, with a
+-- separator; its curve at infinity is itself) and y² = x³ + x (genus 1; a ramified rational place
+-- at x = 0 whose expansion y = s(1 + s⁴)^{1/2} does not terminate; a place of degree 2 over x − 1)
+#guard checkSupp C_six B_six MC_six Bi_six MCi_six S_six && C_six.atInf.low == C_six.low
+#guard checkSupp C_ell B_ell MC_ell Bi_ell MCi_ell S_ell
+#guard checkL C_six B_six MC_six Bi_six MCi_six S_six M_s_zero LCL_s_zero && ellOf LCL_s_zero == 1
+-- (x)_∞ = ∞₊ + ∞₋: ℓ = 2 (1, x)
+#guard checkL C_six B_six MC_six Bi_six MCi_six S_six M_s_infs LCL_s_infs && ellOf LCL_s_infs == 2
+-- deg 3 > 2g − 2: ℓ = 3 − 2 + 1
+#guard checkL C_six B_six MC_six Bi_six MCi_six S_six M_s_3infp LCL_s_3infp && ellOf LCL_s_3infp == 2
+#guard checkL C_six B_six MC_six Bi_six MCi_six S_six M_s_infp_minfm LCL_s_infp_minfm && ellOf LCL_s_infp_minfm == 0
+#guard checkL C_six B_six MC_six Bi_six MCi_six S_six M_s_mix LCL_s_mix && ellOf LCL_s_mix == 2
+#guard checkL C_six B_six MC_six Bi_six MCi_six S_six M_s_red0 LCL_s_red0 && ellOf LCL_s_red0 == 0
+#guard checkL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_zero LCL_e_zero && ellOf LCL_e_zero == 1
+#guard checkL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_3P0 LCL_e_3P0 && ellOf LCL_e_3P0 == 3
+-- P0 − ∞ is 2-torsion, not 0; 2P0 − 2∞ = (x)
+#guard checkL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_P0_minf LCL_e_P0_minf && ellOf LCL_e_P0_minf == 0
+#guard checkL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_2P0_m2inf LCL_e_2P0_m2inf && ellOf LCL_e_2P0_m2inf == 1
+#guard checkL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_P1 LCL_e_P1 && ellOf LCL_e_P1 == 2
+#guard checkL C_ell B_ell MC_ell Bi_ell MCi_ell S_ell M_e_mix LCL_e_mix && ellOf LCL_e_mix == 4
+-- (x) = 2·P0 − 2∞ on y² = x³ + x (the ramified place's order read from the non-terminating series)
+#guard checkPrin C_ell B_ell MC_ell Bi_ell MCi_ell S_ell ⟨[[2], [0]], [0]⟩ ⟨[[0], [0]], [2]⟩
+  ⟨[pX, 0], [0, 0], [1, 0], [1, 0]⟩
+-- (x) = P01 + P0m − ∞₊ − ∞₋ on y² = x⁶ + 1; 0 is reduced along ∞₊
+#guard checkPrin C_six B_six MC_six Bi_six MCi_six S_six ⟨[[1, 1]], [0, 0]⟩ ⟨[[0, 0]], [1, 1]⟩
+  ⟨[pX, 0], [0], [1, 0], [1]⟩
+#guard checkRed C_six B_six MC_six Bi_six MCi_six S_six ⟨[[0, 0]], [0, 0]⟩ (true, 0, 0) LCL_s_red0
+-- M-3's control: on y² = x⁶ + 1 one witness of the finite place (0, 1) passes as a place of
+-- C.atInf = C too; D-S7 (v2) dispatches on A.1, so the place it names is on A's side
+#guard checkPlace C_six B_six pX PW_six_s01 && checkPlace C_six.atInf Bi_six pX PW_six_s01
 
 /-! ## G3b: forgeries (rule 9b; every witness rebuilt, L from the forged data's own bands) -/
 
@@ -1444,6 +1624,100 @@ def PC_c : PCert := ⟨[ofList [1, 1], -2], [0, 1, 0], [ofList [1, 1], 2], [0, 1
 #guard (LCL_c_c1p_c2.d.all (· < 0)) && (LCL_c_c1m_c2.d.all (· < 0))
 #guard !checkRed C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp ⟨[[0], [1, 0], [0]], [0]⟩ (false, 2, 0) LCL_c_c1p_c2
 #guard !checkRed C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp ⟨[[0], [0, 1], [0]], [0]⟩ (false, 2, 0) LCL_c_c1m_c2
+
+end Risch.GC
+
+/-! # v2: the review's forgeries and controls (`~/scratch/review-adr29/lean/Forge29.lean` and
+`Extra29.lean`, verbatim; permanent tests, review M-1, M-2, M-3) -/
+
+/-! # Review of ADR 0029 draft v1: forgeries for the "required" and "equivalent" survivors
+(the reviewer's; appended to Appendices A and B). Each forged input is refused by the draft as
+committed, and is refused by exactly one conjunct, named on each block. Every witness is the
+forger's: supports and place witnesses (checked by G2's own `checkFibre`), multiplicities, `LCert`
+or `PCert`. -/
+
+namespace Risch.GC
+
+open CompPoly
+
+/-! ## S1 (`checkMax`): reachable. The power basis `{1, y}` of the cusp spans `ℚ[x, y]`, which is not
+maximal at `x = 0`. With no finite fibre listed, `B` is read only at infinity, and the certificate
+`v = (1, y)`, `d = (0, −1)` claims `L(∞) = span{1}`. But `y/x` has no finite pole and `ord_∞ = −1`,
+so `ℓ(∞) = 2` (the honest certificate below, on G1's maximal basis `{1, y/x}`). -/
+
+def S_cusp_noF : WSupp := ⟨[], FWi_cusp⟩
+def LC_c_inf1 : LCert := ⟨[[1, 0], [0, 1]], [0, 0], [[1, 0], [0, 1]], [], [], [], [], [[0, 1], [1, 0]]⟩
+#guard checkL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_noF ⟨[], [1]⟩ LC_c_inf1 &&
+  ellOf LC_c_inf1 == 2
+def LC_F_c_inf1_powB : LCert :=
+  ⟨[[1, 0], [0, 1]], [0, -1], [[1, 0], [0, 1]], [], [], [], [], [[0, 1], [1, 0]]⟩
+#guard ellOf LC_F_c_inf1_powB == 1
+#guard !checkMax C_cusp (powB 2) MC_cusp
+#guard !checkL C_cusp (powB 2) MC_cusp Bi_cusp MCi_cusp S_cusp_noF ⟨[], [1]⟩ LC_F_c_inf1_powB
+
+/-! ## B1 (the denominator's order exact): reachable. On the cusp at `c0` (`T = 28`), the honest
+certificate of `L(10·c0)` (`v = (1/x⁵, (y/x)/x⁵)`, `d = (5, 4)`, `ℓ = 11`), with `N` and `δ` padded
+by `x¹⁰` (the same elements: `δ = x¹⁵` has order 30 at `c0`), claimed for `8·c0` (`ℓ = 9`). A saturated
+`sord` reads `δ`'s order as 28, so the band start is `22` instead of `24`: K2 and K5 then examine
+the bands of `L(10·c0)`, and `1/x⁵` (order −10) is certified to lie in `L(8·c0)`. -/
+
+def S_cusp_c0 : WSupp := ⟨[FW_cusp0], FWi_cusp⟩
+def LC_c_10c0 : LCert := ⟨[[1, 0], [0, 1]], [5, 4], [[pX ^ 5, 0], [0, pX ^ 5]], [5], [0], [5],
+  [[[1, 0], [0, 1]]], [[1, 0], [0, 1]]⟩
+#guard checkL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_c0 ⟨[[10]], [0]⟩ LC_c_10c0 &&
+  ellOf LC_c_10c0 == 11
+def LC_F_c_8c0_pad : LCert := ⟨[[pX ^ 10, 0], [0, pX ^ 10]], [5, 4], [[pX ^ 5, 0], [0, pX ^ 5]], [15],
+  [0], [4], [[[1, 0], [0, 1]]], [[1, 0], [0, 1]]⟩
+#guard (finBand C_cusp B_cusp (pX ^ 15) PW_cusp_c0 8 [pX ^ 10, 0]).1 == 22
+#guard !checkL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_c0 ⟨[[8]], [0]⟩ LC_F_c_8c0_pad
+
+/-! ## P5 (the infinite order exact): reachable. A shorter witness of the Picard curve's place at
+infinity, `|ys| = 5` (`w = s² + s⁵Z`, Hensel at `s⁹`: `h(Z) = 3Z`), passes G2's `checkFibre`. The
+numerator of `x` at infinity is `t³ = s⁹`, beyond the precision, so `sord` saturates at 5: read as
+exact, `ord_∞ x = 5 − 3·4 = −7`, and `(x) = P01 + P0w − 7∞` is certified (truly `−3∞`). -/
+
+def PW_pic_pinf5 : PlaceW :=
+  { PW_pic_pinf with ys := PW_pic_pinf.ys.take 5, M := 9, z0 := 0, dinv := ofList [(1/3 : ℚ)] }
+def FWi_pic5 : FibreW := ⟨FWi_pic.π, [PW_pic_pinf5], []⟩
+def S_pic5 : WSupp := ⟨S_pic.fins, FWi_pic5⟩
+#guard checkFibre C_pic.atInf Bi_pic FWi_pic5 && checkSupp C_pic B_pic MC_pic Bi_pic MCi_pic S_pic5
+#guard ordInf C_pic B_pic 1 PW_pic_pinf5 PC_x.u == none && ordInf C_pic B_pic 1 PW_pic_pinf PC_x.u == some (-3)
+#guard !checkPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic5 ⟨[[1, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [7]⟩ PC_x
+
+/-! ## L8a (the length of `d`): not equivalent. `checkRed` and D-S5 read `d` with `List.all`, not
+through `getD`. The honest `L(0)` certificate of the cusp with its columns swapped (`v = (y/x, 1)`,
+`d = (−1, 0)`), then `d` truncated to `[−1]`: the check reads the missing `d₁` as `0` (as `basisL`
+does), so `1 ∈ L(0)` is in the certified basis, while `d.all (· < 0)` holds. Without the length
+conjunct, `checkRed` accepts "`∞` is maximally reduced along `∞`" (false: `L(∞ − ∞) = L(0) ∋ 1`). -/
+
+def LC_c_zero_sw : LCert := ⟨[[0, 1], [1, 0]], [-1, 0], [[0, 1], [1, 0]], [], [], [], [], [[0, 1], [1, 0]]⟩
+#guard checkL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_noF ⟨[], [0]⟩ LC_c_zero_sw &&
+  ellOf LC_c_zero_sw == 1
+def LC_F_c_zero_trunc : LCert := { LC_c_zero_sw with d := [-1] }
+#guard LC_F_c_zero_trunc.d.all (· < 0)
+#guard !checkL C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_noF ⟨[], [0]⟩ LC_F_c_zero_trunc
+#guard !checkRed C_cusp B_cusp MC_cusp Bi_cusp MCi_cusp S_cusp_noF ⟨[], [1]⟩ (true, 0, 0) LC_F_c_zero_trunc
+
+/-! ## D-S7: one witness, two places. On `y² = x⁶ + 1` the curve at infinity is the curve itself, so
+a witness of the finite place `(0, 1)` is also a valid witness of `C.atInf`'s place `(t, w) = (0, 1)`,
+i.e. `∞₊`. D-S7 matches on `p`, not on `A.1`, so its `∃ p` may be `.inr ∞₊` when `A` names `(0, 1)`. -/
+
+def C6 : Curve := ⟨2, [ofList [-1, 0, 0, 0, 0, 0, -1], 0]⟩
+def PW6 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/2 : ℚ)], (0 : PQ)], M := 8, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+#guard C6.atInf.n == C6.n && C6.atInf.low == C6.low
+#guard checkPlace C6 (powB 2) pX PW6 && checkPlace C6.atInf (powB 2) pX PW6
+
+end Risch.GC
+
+/-! # Reviewer's extra control (appended after Forge29.lean): the "precision too short" degenerate
+row machine-checked. With the short infinite witness of the Picard curve (`|ys| = 5`), the honest
+relation `(x) = P01 + P0w − 3∞` is refused (sound, not complete), as the ADR's row argues. -/
+
+namespace Risch.GC
+open CompPoly
+
+#guard !checkPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic5 ⟨[[1, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [3]⟩ PC_x
+#guard checkPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [3]⟩ PC_x
 
 end Risch.GC
 ```
