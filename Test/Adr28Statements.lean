@@ -15,7 +15,8 @@ Stage X1: X-S2 (`runG0X_integral_eq`, `runG0X_notElementary_eq`), X-S3 (`chain_i
 helper `rho_ident`, X-S9 (`integral_holds_reads`), X-S10 (`integral_holds_forall`).
 Stage X2: G1 (`nl_reduced_iff`), B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
 (`bernoulli_noCancel`), B5 (`hasElementaryIntegralAnyConstants_lincomb`), B4 (`bernoulli_reduced_iff`): stage X2 complete.
-Stage X3: X-S5 (`g0x_side`), X-S1 (`toG0X_sound`). Stage X4a: X-S8 (`runG0X_total`).
+Stage X3: X-S5 (`g0x_side`), X-S1 (`toG0X_sound`). Stage X4a: X-S8 (`runG0X_total`), X-S4
+(`chain_notElementary`).
 -/
 
 universe u
@@ -282,6 +283,19 @@ theorem runG0X_total (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) :
 
 example : type_of% @runG0X_total = type_of% @_root_.Risch.NLM.runG0X_total := rfl
 #same_binders runG0X_total _root_.Risch.NLM.runG0X_total
+
+/-- **X-S4. The chain's `notElementary` is exact** on every problem the front end computes:
+no Laurent `v ∈ ℚ(x)(t)`, `c₀ ∈ ℚ`, `w ∈ ℚ(x)` give `F = Dη v + c₀·Dη t / t + w`. (Uses
+`rdeBase_no`, (F3) for `P` (X-S5), `β ≠ 0` and uniqueness of every step; ADR §2.4.) -/
+theorem chain_notElementary (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) {j : ℕ} {m : ℤ}
+    (h : chain (alphaOf P) (betaOf P) P.n P.F = .notElementary j m) :
+    ¬ ∃ v : Lvl 1, IsLaurentB v = true ∧ ∃ (c₀ : ℚ) (w : Lvl 0),
+      Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
+        (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = P.F :=
+  by apply _root_.Risch.NLM.chain_notElementary <;> assumption
+
+example : type_of% @chain_notElementary = type_of% @_root_.Risch.NLM.chain_notElementary := rfl
+#same_binders chain_notElementary _root_.Risch.NLM.chain_notElementary
 
 
 end Statements
