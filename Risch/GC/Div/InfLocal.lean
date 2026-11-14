@@ -223,4 +223,62 @@ lemma phiInf_basis (hmax : checkMaxAt C B mc = true) (N : Mat) (δ : PQ) (hδ : 
 
 end Identity
 
+/-! ## The power basis' numerators -/
+
+lemma denExcept_powB (n j : ℕ) : denExcept (powB n) n j = 1 := by
+  have h1 : ∀ k < n, lget (powB n).den k = 1 := fun k hk => by
+    simp [powB, lget, List.getD_eq_getElem?_getD, hk]
+  unfold denExcept
+  have : ∀ (l : List ℕ), (∀ k ∈ l, k < n) → ∀ a : PQ, l.foldl (fun a k => a * lget (powB n).den k) a = a := by
+    intro l hl a
+    induction l generalizing a with
+    | nil => rfl
+    | cons k l ih =>
+      rw [List.foldl_cons, h1 k (hl k (List.mem_cons_self ..)), mul_one]
+      exact ih (fun k hk => hl k (List.mem_cons_of_mem _ hk)) a
+  exact this _ (fun k hk => List.mem_range.1 (List.mem_of_mem_filter hk)) 1
+
+lemma lget_numPolyL_powB (n : ℕ) (a : List PQ) (i : ℕ) (hi : i < n) :
+    lget (numPolyL (powB n) n a) i = lget a i := by
+  have key : ∀ m ≤ n, lget ((List.range m).foldl (fun acc j =>
+      ladd acc (lscale (lget a j * denExcept (powB n) n j) ((powB n).num.getD j []))) []) i =
+      if i < m then lget a i else 0 := by
+    intro m hm
+    induction m with
+    | zero => simp [lget]
+    | succ m ih =>
+      rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, lget_ladd, ih (by omega),
+        lget_lscale, denExcept_powB, mul_one]
+      have hrow : lget ((powB n).num.getD m []) i = if m = i then 1 else 0 := by
+        simp [powB, lget, List.getD_eq_getElem?_getD, show m < n by omega, hi]
+      rw [hrow]
+      by_cases hmi : m = i
+      · subst hmi; simp
+      · by_cases h : i < m
+        · simp [h, hmi, show i < m + 1 by omega]
+        · simp [h, hmi, show ¬ i < m + 1 by omega]
+  rw [numPolyL, key n le_rfl, if_pos hi]
+
+/-! ## Orders through a Laurent denominator of exact order -/
+
+lemma orderTop_iff_of_mulL {K : Type} [Field K] {z Qℓ : LaurentSeries K} {S : PowerSeries K} {o : ℤ}
+    (hQ : Qℓ.orderTop = o) (hz : z * Qℓ = HahnSeries.ofPowerSeries ℤ K S) (k : ℤ) :
+    (k : WithTop ℤ) ≤ z.orderTop ↔ ∀ j : ℕ, (j : ℤ) < k + o → PowerSeries.coeff j S = 0 := by
+  have hord : (HahnSeries.ofPowerSeries ℤ K S).orderTop = z.orderTop + (o : WithTop ℤ) := by
+    rw [← hz, HahnSeries.orderTop_mul, hQ]
+  have step : (k : WithTop ℤ) ≤ z.orderTop ↔ ((k + o : ℤ) : WithTop ℤ) ≤
+      (HahnSeries.ofPowerSeries ℤ K S).orderTop := by
+    rw [hord]
+    cases z.orderTop with
+    | top => simp
+    | coe a => rw [← WithTop.coe_add, WithTop.coe_le_coe, WithTop.coe_le_coe]; omega
+  rw [step, le_orderTop_iff_coeff]
+  constructor
+  · intro h j hj; rw [← coeff_ofPS_nat]; exact h j hj
+  · intro h i hi
+    rcases lt_or_ge i 0 with hn | hn
+    · exact coeff_ofPS_neg S hn
+    · lift i to ℕ using hn
+      rw [coeff_ofPS_nat]; exact h i hi
+
 end Risch.GC
