@@ -1,4 +1,5 @@
 import Risch.Jac.Disc.SpecMulti
+import Mathlib.RingTheory.PowerSeries.Expand
 
 /-!
 # ADR 0027 T8, Step 2 (Lemma S), the global algebra (stage K3)
@@ -189,5 +190,35 @@ lemma dvd_of_pair (h2 : (2 : k) ≠ 0) {A B : k[X]} {z : k} {Y : PowerSeries k}
     (X - C z) ^ e ∣ A ∧ (X - C z) ^ e ∣ B := by
   obtain ⟨hA, hB⟩ := Risch.Jac.Padic.dvd_of_branches h2 hY h₁ h₂
   exact ⟨Risch.Jac.Padic.dvd_of_shift hA, Risch.Jac.Padic.dvd_of_shift hB⟩
+
+end Risch.JacK
+
+/-! ## The Weierstrass-disc divisibility in the expansion's form -/
+
+namespace Risch.JacK
+
+variable {k : Type*} [Field k]
+
+lemma rescale_expand_two (φ : PowerSeries k) :
+    PowerSeries.rescale (-1 : k) (PowerSeries.expand 2 two_ne_zero φ) =
+      PowerSeries.expand 2 two_ne_zero φ := by
+  ext n
+  rw [PowerSeries.coeff_rescale, PowerSeries.coeff_expand]
+  split_ifs with h
+  · rw [(even_iff_two_dvd.2 h).neg_one_pow, one_mul]
+  · rw [mul_zero]
+
+/-- **Weierstrass-disc divisibility from the expansion** `x = r + S(s²)`, `S = w·U` (`U(0) ≠ 0`;
+`exists_wexp` reduced mod `p`). -/
+theorem dvd_of_wexp (h2 : (2 : k) ≠ 0) {A B : k[X]} {r : k} {U : PowerSeries k}
+    (hU : PowerSeries.constantCoeff U ≠ 0) {j : ℕ}
+    (h : PowerSeries.X ^ (2 * j) ∣
+      aeval (PowerSeries.expand 2 two_ne_zero (PowerSeries.C r + PowerSeries.X * U)) A +
+        PowerSeries.X *
+          aeval (PowerSeries.expand 2 two_ne_zero (PowerSeries.C r + PowerSeries.X * U)) B) :
+    (X - C r) ^ j ∣ A ∧ (X - C r) ^ j ∣ B := by
+  refine dvd_of_weierstrass h2 (rescale_expand_two _) (U := PowerSeries.expand 2 two_ne_zero U)
+    ?_ (by rw [PowerSeries.constantCoeff_expand]; exact hU) h
+  rw [map_add, map_mul, PowerSeries.expand_C, PowerSeries.expand_X, add_sub_cancel_left]
 
 end Risch.JacK
