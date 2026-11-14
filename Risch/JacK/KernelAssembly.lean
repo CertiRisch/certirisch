@@ -86,9 +86,10 @@ structure CentreOut (f A₁ B₁ : ℤ_[p][X]) (a : ℤ_[p]) (N g : ℕ) (U : �
 structure InfOut (f A₁ B₁ : ℤ_[p][X]) (a : ℤ_[p]) (N g : ℕ) (U : 𝕂[X]) (Den : ℤ_[p][X]) where
   disc : ℤ_[p][X] → Cp.Disc p
   hyp : ∀ H, (disc H).Hyp
-  res : ∀ H (j : ℕ), 1 ≤ j →
-    Cp.res ((disc H).D ^ j) ((disc H).ω * (disc H).B ^ j) =
-      -((jq (a : ℚ_[p]))⁻¹ ^ j * jz (Risch.Jac.Padic.resP (Den ^ j) (C 2 * H * (Risch.Jac.Padic.tr A₁ B₁ f j).2)))
+  res : ∀ j₀ : ℕ, j₀ < g → ∀ (j : ℕ), 1 ≤ j →
+    Cp.res ((disc (X ^ j₀)).D ^ j) ((disc (X ^ j₀)).ω * (disc (X ^ j₀)).B ^ j) =
+      -((jq (a : ℚ_[p]))⁻¹ ^ j *
+        jz (Risch.Jac.Padic.resP (Den ^ j) (C 2 * X ^ j₀ * (Risch.Jac.Padic.tr A₁ B₁ f j).2)))
   κ : ℚ_[p]
   hκ : ‖κ‖ = 1
   ℓ : PSQ
@@ -163,8 +164,8 @@ theorem kernel_assembly {f A₁ B₁ : ℤ_[p][X]} {a : ℤ_[p]} {N g r : ℕ} (
       · exact h1 x hx
       · exact h2 x hx
   -- tiny Abel, for each differential `x^j`
-  have hlamsum : ∀ j : ℕ, ∑ d, (δ (X ^ j) d).lam = 0 := by
-    intro j
+  have hlamsum : ∀ j : ℕ, j < g → ∑ d, (δ (X ^ j) d).lam = 0 := by
+    intro j hjg
     have := Cp.tiny_abel_assembled (Finset.univ : Finset (Fin r)) G (fun i _ => hGm i)
       (fun i _ k _ hik => hGc i k hik) Finset.univ (δ (X ^ j)) (fun d _ => hδ _ d) owner
       (fun d _ i _ => Finset.mem_univ _)
@@ -179,13 +180,13 @@ theorem kernel_assembly {f A₁ B₁ : ℤ_[p][X]} {a : ℤ_[p]} {N g r : ℕ} (
         rwa [hWo i, ← Finset.prod_pow])
       (fun jj hjj => by
         rw [hsum_none, Finset.prod_pow, ← hDen]
-        exact Io.res (X ^ j) jj hjj)
+        exact Io.res j hjg jj hjj)
     exact this
   -- Lambda_j = 0
-  have hLam : ∀ j : ℕ, Io.κ * (∑' n, Io.col (X ^ j) n * PowerSeries.coeff n Io.ℓ) +
+  have hLam : ∀ j : ℕ, j < g → Io.κ * (∑' n, Io.col (X ^ j) n * PowerSeries.coeff n Io.ℓ) +
       ∑ i, (CO i).κ * (∑' n, (CO i).col (X ^ j) n * PowerSeries.coeff n (CO i).ℓ) = 0 := by
-    intro j
-    have h := hlamsum j
+    intro j hjg
+    have h := hlamsum j hjg
     rw [Fintype.sum_option, Fintype.sum_prod_type] at h
     have hi : ∀ i, ∑ x : Fin 2, (δ (X ^ j) (some (i, x))).lam =
         N * jq ((CO i).κ * ∑' n, (CO i).col (X ^ j) n * PowerSeries.coeff n (CO i).ℓ) := by
@@ -219,7 +220,7 @@ theorem kernel_assembly {f A₁ B₁ : ℤ_[p][X]} {a : ℤ_[p]} {N g r : ℕ} (
     (fun μ hμ i => by rcases i with i | _ <;> [exact (CO i).hcong μ hμ; exact Io.hcong μ hμ])
     (fun i j => by rcases i with i | _ <;> [exact (CO i).hsum j; exact Io.hsum j])
     (fun j => by
-      have := hLam j
+      have := hLam j j.2
       simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Finset.univ_unique,
         Finset.sum_singleton]
       rw [add_comm]; exact this)

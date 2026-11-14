@@ -203,4 +203,53 @@ noncomputable def wdiscOut (hp2 : p ≠ 2) {f A B A₁ B₁ Wo W : ℤ_[p][X]} {
   count := hcount
   step8 hΔ := wdisc_step8_inst hp2 hfodd hu hU hUV hF4 hW.monic hWr ⟨d', by rw [hcount]; ring⟩ hΔ
 
+/-- **The disc at `∞` when no root of `U` is there** (`deg Den = K`): a trivial `InfOut`; its
+residue term vanishes by degree. -/
+noncomputable def infOutTrivial {f A₁ B₁ Den : ℤ_[p][X]} {a : ℤ_[p]} {N g K : ℕ} {U : 𝕂[X]}
+    (hK : g + 1 ≤ K) (hA₁ : A₁.natDegree ≤ K) (hB₁ : B₁.natDegree ≤ K - (g + 1))
+    (hf : f.natDegree ≤ 2 * g + 2) (hDen : Den.Monic) (hDK : Den.natDegree = K)
+    (hnone : U.roots.filter (fun α => 1 < ‖α‖) = 0) :
+    InfOut f A₁ B₁ a N g U Den where
+  disc _ := dummyDisc
+  hyp _ := dummyDisc_hyp
+  res j₀ hj₀ j hj := by
+    rw [dummyDisc_res]
+    obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
+    obtain ⟨-, -, -, hQ⟩ := tr_reflect (A := A₁) (B := B₁) (f := f) hK hA₁ hB₁ hf j'
+    have h0 : Risch.Jac.Padic.resP (Den ^ (j' + 1))
+        (C 2 * X ^ j₀ * (Risch.Jac.Padic.tr A₁ B₁ f (j' + 1)).2) = 0 := by
+      refine Risch.Jac.Padic.resP_eq_zero_of_natDegree_lt (hDen.pow _) ?_
+      rw [hDen.natDegree_pow, hDK]
+      calc (C 2 * X ^ j₀ * (Risch.Jac.Padic.tr A₁ B₁ f (j' + 1)).2).natDegree
+          ≤ (C (2 : ℤ_[p]) * X ^ j₀).natDegree + (Risch.Jac.Padic.tr A₁ B₁ f (j' + 1)).2.natDegree :=
+            natDegree_mul_le
+        _ ≤ j₀ + ((j' + 1) * K - (g + 1)) := by
+            refine add_le_add ?_ hQ
+            exact natDegree_C_mul_le _ _ |>.trans (by rw [natDegree_X_pow])
+        _ < (j' + 1) * K - 1 := by
+            have : K ≤ (j' + 1) * K := Nat.le_mul_of_pos_left K (by omega)
+            omega
+    rw [h0, map_zero, mul_zero, neg_zero]
+  κ := 1
+  hκ := by simp
+  ℓ := 0
+  Δ := 0
+  t := 0
+  pos := id
+  hpos := Function.injective_id
+  col _ _ := 0
+  hcol _ _ := by simp
+  hsupp _ _ := by simp
+  hΔ1 _ := by simp
+  hcong _ _ _ _ := by simp; positivity
+  hsum _ := by simp
+  lam _ := by simp [dummyDisc_lam]
+  U0 := 1
+  u := 1
+  hU0 := by simp
+  hu := by simp
+  hstd _ _ hl := absurd hl (Nat.not_lt_zero _)
+  count := Nat.zero_le _
+  step8 _ := hnone
+
 end Risch.JacK
