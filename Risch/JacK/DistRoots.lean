@@ -1,5 +1,6 @@
 import Risch.JacK.Pattern
 import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
+import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 
 /-!
 # ADR 0027 K3 (M-1): where the roots of `ℤ_p`-polynomials lie in `ℚ̄_p`
@@ -87,5 +88,66 @@ theorem one_le_norm_of_root_unit {h : ℤ_[p][X]} (h0 : IsUnit (h.coeff 0)) {β 
     norm_eq_of_sub_lt (by rw [hev, add_sub_cancel_left]; exact hsmall)
   rw [hβ, norm_zero, hu] at heq
   exact zero_ne_one heq
+
+/-! ## The Weierstrass polynomial of a polynomial -/
+
+local notation "ψ" => algebraMap ℤ_[p] 𝕂
+
+/-- If a polynomial is `Z·h` with `Z` distinguished and `h` a power series, then `h` is a
+polynomial (uniqueness of Weierstrass division). -/
+theorem eq_mul_poly_of_dist {P Z : ℤ_[p][X]}
+    (hZ : Z.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p])) {h : PowerSeries ℤ_[p]}
+    (hPh : (P : PowerSeries ℤ_[p]) = (Z : PowerSeries ℤ_[p]) * h) :
+    ∃ q : ℤ_[p][X], (q : PowerSeries ℤ_[p]) = h ∧ P = Z * q := by
+  set g : PowerSeries ℤ_[p] := (Z : PowerSeries ℤ_[p])
+  have hmap : g.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal ℤ_[p])) =
+      (PowerSeries.X) ^ Z.natDegree := by
+    rw [show g = (Z : PowerSeries ℤ_[p]) from rfl, ← Polynomial.polynomial_map_coe,
+      hZ.map_eq_X_pow, Polynomial.coe_pow, Polynomial.coe_X]
+  have hg : g.map (IsLocalRing.residue ℤ_[p]) ≠ 0 := by
+    intro h0
+    have h1 : g.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal ℤ_[p])) = 0 := h0
+    rw [hmap] at h1
+    exact pow_ne_zero _ PowerSeries.X_ne_zero h1
+  have hord : (g.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal ℤ_[p]))).order.toNat =
+      Z.natDegree := by
+    rw [hmap, PowerSeries.order_X_pow]; rfl
+  have H1 : (P : PowerSeries ℤ_[p]).IsWeierstrassDivision g h 0 :=
+    ⟨by rw [degree_zero]; exact WithBot.bot_lt_coe _, by rw [hPh, Polynomial.coe_zero, add_zero]⟩
+  have H2 : (P : PowerSeries ℤ_[p]).IsWeierstrassDivision g (P /ₘ Z : ℤ_[p][X]) (P %ₘ Z) := by
+    refine ⟨?_, ?_⟩
+    · rw [hord]
+      calc (P %ₘ Z).degree < Z.degree := degree_modByMonic_lt _ hZ.monic
+        _ = Z.natDegree := degree_eq_natDegree hZ.monic.ne_zero
+    · conv_lhs => rw [← modByMonic_add_div P Z]
+      rw [Polynomial.coe_add, Polynomial.coe_mul]; ring
+  obtain ⟨h1, h2⟩ := H1.elim hg H2
+  refine ⟨P /ₘ Z, h1.symm, ?_⟩
+  have := modByMonic_add_div P Z
+  rw [← h2, zero_add] at this
+  exact this.symm
+
+/-- **The Weierstrass polynomial's roots are the roots in the open unit disc.** -/
+theorem roots_dist_part {P Z : ℤ_[p][X]}
+    (hZ : Z.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p])) {h : PowerSeries ℤ_[p]}
+    (hh : IsUnit h) (hPh : (P : PowerSeries ℤ_[p]) = (Z : PowerSeries ℤ_[p]) * h) :
+    (Z.map ψ).roots = (P.map ψ).roots.filter fun β => ‖β‖ < 1 := by
+  obtain ⟨q, hq, hPq⟩ := eq_mul_poly_of_dist hZ hPh
+  have hq0 : IsUnit (q.coeff 0) := by
+    rw [← Polynomial.coeff_coe, PowerSeries.coeff_zero_eq_constantCoeff, hq]
+    exact hh.map _
+  have hqne : q.map ψ ≠ 0 := by
+    intro h0
+    have : (q.map ψ).coeff 0 = 0 := by rw [h0, coeff_zero]
+    rw [coeff_map] at this
+    have hu := hq0.map ψ
+    rw [this] at hu; exact not_isUnit_zero hu
+  have hZne : Z.map ψ ≠ 0 := (hZ.monic.map ψ).ne_zero
+  rw [hPq, Polynomial.map_mul, roots_mul (mul_ne_zero hZne hqne), Multiset.filter_add,
+    Multiset.filter_eq_self.2, Multiset.filter_eq_nil.2, add_zero]
+  · intro β hβ hlt
+    exact absurd (one_le_norm_of_root_unit hq0 ((mem_roots hqne).1 hβ)) (not_le.2 hlt)
+  · intro β hβ
+    exact norm_lt_one_of_root_dist hZ ((mem_roots hZne).1 hβ)
 
 end Risch.JacK
