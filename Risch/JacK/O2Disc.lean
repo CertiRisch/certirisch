@@ -84,4 +84,52 @@ theorem dvd_of_dvd_p_mul {Z : Polynomial Q.R} (hZ : Z.IsDistinguishedAt (IsLocal
   rw [hqr, hr, Polynomial.coe_zero, add_zero]
   exact dvd_mul_right _ _
 
+open Risch.Jac.Padic (sh sh_add sh_mul sh_C)
+
+/-- **The specialization at a conjugate-pair disc.** With `A + BY = Z h` in the disc, the pole
+factor `sh c Den = Z·Z′·Wo` and Lemma S lifted (`A = a·Den + p A₁`, `B = p B₁`): `Z ∣ A₁ + B₁Y`, and
+`h = a·Z′·Wo + p·G₁′` with `A₁ + B₁Y = Z G₁′`. -/
+theorem conj_spec {A B A₁ B₁ Den Wo Z Z' : Polynomial Q.R} {c a : Q.R} {Y h : PowerSeries Q.R}
+    (hZ : Z.IsDistinguishedAt (IsLocalRing.maximalIdeal Q.R))
+    (hA : A = C a * Den + C (p : Q.R) * A₁) (hB : B = C (p : Q.R) * B₁)
+    (hDen : sh c Den = ((Z * Z' : Polynomial Q.R) : PowerSeries Q.R) * sh c Wo)
+    (hG : sh c A + sh c B * Y = (Z : PowerSeries Q.R) * h) :
+    ∃ G₁' : PowerSeries Q.R, sh c A₁ + sh c B₁ * Y = (Z : PowerSeries Q.R) * G₁' ∧
+      h = PowerSeries.C a * (Z' : PowerSeries Q.R) * sh c Wo + PowerSeries.C (p : Q.R) * G₁' := by
+  have hexp : sh c A + sh c B * Y = PowerSeries.C a * sh c Den +
+      PowerSeries.C (p : Q.R) * (sh c A₁ + sh c B₁ * Y) := by
+    rw [hA, hB, sh_add, sh_mul, sh_mul, sh_C, sh_C, sh_mul, sh_C]; ring
+  have hdvd : (Z : PowerSeries Q.R) ∣ PowerSeries.C (p : Q.R) * (sh c A₁ + sh c B₁ * Y) :=
+    ⟨h - PowerSeries.C a * (Z' : PowerSeries Q.R) * sh c Wo, by
+      rw [mul_sub, ← hG, hexp, hDen, Polynomial.coe_mul]; ring⟩
+  obtain ⟨G₁', hG₁'⟩ := dvd_of_dvd_p_mul hZ hdvd
+  refine ⟨G₁', hG₁', ?_⟩
+  have hZ0 : (Z : PowerSeries Q.R) ≠ 0 := by
+    intro h0
+    have : Z = 0 := by exact_mod_cast h0
+    exact hZ.monic.ne_zero this
+  apply mul_left_cancel₀ hZ0
+  rw [← hG, hexp, hDen, Polynomial.coe_mul, hG₁']; ring
+
+/-- **The datum of the `+` disc of a conjugate pair** (over `𝒪 ⊂ ℂ_p`): no zeros, poles `Z′`
+(the other branch's zero polynomial), from `conj_spec`. -/
+theorem conj_disc_hyp {A B A₁ B₁ Den Wo Z Z' : Polynomial Q.R} {c a : Q.R}
+    {ω Y h hinv Wi : PowerSeries Q.R}
+    (hZ : Z.IsDistinguishedAt (IsLocalRing.maximalIdeal Q.R))
+    (hZ' : Z'.IsDistinguishedAt (IsLocalRing.maximalIdeal Q.R)) (ha : IsUnit a)
+    (hA : A = C a * Den + C (p : Q.R) * A₁) (hB : B = C (p : Q.R) * B₁)
+    (hDen : sh c Den = ((Z * Z' : Polynomial Q.R) : PowerSeries Q.R) * sh c Wo)
+    (hWi : sh c Wo * Wi = 1) (hh : h * hinv = 1)
+    (hG : sh c A + sh c B * Y = (Z : PowerSeries Q.R) * h) :
+    ∃ G₁' : PowerSeries Q.R, sh c A₁ + sh c B₁ * Y = (Z : PowerSeries Q.R) * G₁' ∧
+      (Cp.discOf (PowerSeries.map Q.κ₂ ω) 1 (Z'.map Q.κ₂) (Q.κ₂ a) (PowerSeries.map Q.κ₂ h)
+        (PowerSeries.map Q.κ₂ hinv) (PowerSeries.map Q.κ₂ (sh c Wo)) (PowerSeries.map Q.κ₂ Wi)
+        (PowerSeries.map Q.κ₂ G₁')).Hyp := by
+  obtain ⟨G₁', hG₁', hspec⟩ := conj_spec hZ hA hB hDen hG
+  refine ⟨G₁', hG₁', Cp.discOf_hyp Cp.dist_one (Q.dist_map hZ') (ha.map _) ?_ ?_
+    (G := PowerSeries.map Q.κ₂ h) (by rw [Polynomial.coe_one, one_mul]) ?_⟩
+  · rw [← map_mul, hh, map_one]
+  · rw [← map_mul, hWi, map_one]
+  · rw [hspec, map_add, map_mul, map_mul, map_mul, PowerSeries.map_C, PowerSeries.map_C,
+      map_natCast, Polynomial.polynomial_map_coe]
 end Risch.JacK.O2
