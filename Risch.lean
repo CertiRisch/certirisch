@@ -366,6 +366,9 @@ import Risch.Jac.V8
 import Risch.Jac.Sound
 import Risch.Jac.RunSpec
 import Risch.Jac.Bounds
+import Risch.JacK.Defs
+import Risch.JacK.NonVacuous
+import Risch.JacK.LogCongr
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas

@@ -1,0 +1,85 @@
+import Risch
+
+/-!
+# ADR 0027's signed-off statements, machine-checked against the repository
+
+The statements of ADR 0027 (draft v2, K0–K5 signed off 2026-11-14, Appendix A) proved so far: T1
+(`log_congr`) and T2 (`log_congr_conj`), stage K1; T23 (`kcheck_nonvacuous`), stage K0. Each copy is
+the signed-off text, proved by the repository lemma of the same name, plus
+`type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0023's check). If a
+repository statement drifts from its signed-off text, this file stops compiling. The file grows
+with each stage. Negative control: `scripts/test_adr27_statements.py`. Docstrings are not compared.
+-/
+
+universe u
+
+open Lean Elab Command in
+/-- Fail unless two constants have the same leading binders: count, kinds, and names (instance
+binders' names excepted). -/
+elab "#same_binders " a:ident b:ident : command => do
+  let sig (id : Ident) : CommandElabM (List String) := do
+    let n ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
+    let ci ← getConstInfo n
+    let rec go (e : Expr) (acc : List String) : List String :=
+      match e with
+      | .forallE nm _ body bi =>
+        let k := match bi with
+          | .default => s!"({nm})" | .implicit => "{" ++ toString nm ++ "}"
+          | .strictImplicit => s!"⦃{nm}⦄" | .instImplicit => "[inst]"
+        go body (acc ++ [k])
+      | _ => acc
+    return go ci.type []
+  let sa ← sig a
+  let sb ← sig b
+  unless sa == sb do
+    throwError "binders differ:\n  {a}: {sa}\n  {b}: {sb}"
+
+namespace Risch.JacK.Adr27Statements
+
+open Risch Risch.G0 Risch.Hyp Risch.HypK Risch.Tor Risch.Jac Risch.JacK CompPoly
+
+section K1
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "PSQ" => PowerSeries ℚ_[p]
+local notation "∂" => PowerSeries.derivative
+
+-- log_congr: text of ADR 0027 Appendix A (signed off 2026-11-14)
+theorem log_congr (hp2 : p ≠ 2) {μ : ℕ} (hμ : 1 ≤ μ) {P Q L : PSQ}
+    (hP0 : PowerSeries.constantCoeff P = 1) (hQ0 : PowerSeries.constantCoeff Q = 1)
+    (hQ : Risch.Jac.Padic.Bdd (p : ℝ)⁻¹ (Q - 1))
+    (hδ : Risch.Jac.Padic.Bdd ((p : ℝ) ^ (-(μ : ℤ))) (P - Q))
+    (hL0 : PowerSeries.constantCoeff L = 0) (hL : P * Q * ∂ L = -(∂ P * Q - P * ∂ Q)) :
+    Risch.Jac.Padic.Bdd ((p : ℝ) ^ (-((μ : ℤ) + 1))) (L + (P - Q)) := by
+  exact _root_.Risch.JacK.log_congr hp2 hμ hP0 hQ0 hQ hδ hL0 hL
+
+example : type_of% @log_congr = type_of% @_root_.Risch.JacK.log_congr := rfl
+#same_binders log_congr _root_.Risch.JacK.log_congr
+
+-- log_congr_conj: text of ADR 0027 Appendix A (signed off 2026-11-14)
+theorem log_congr_conj (hp2 : p ≠ 2) {μ : ℕ} (hμ : 1 ≤ μ) {a : ℚ_[p]} (ha : ‖a‖ = 1)
+    {A B L : PSQ} (hA0 : PowerSeries.constantCoeff A = 1) (hB0 : PowerSeries.constantCoeff B = 0)
+    (hA : Risch.Jac.Padic.Bdd (p : ℝ)⁻¹ (A - 1))
+    (hB : Risch.Jac.Padic.Bdd ((p : ℝ) ^ (-(μ : ℤ))) B)
+    (hL0 : PowerSeries.constantCoeff L = 0)
+    (hL : (A ^ 2 - PowerSeries.C a * B ^ 2) * ∂ L = -2 * (A * ∂ B - B * ∂ A)) :
+    Risch.Jac.Padic.Bdd ((p : ℝ) ^ (-((μ : ℤ) + 1))) (L + 2 * B) := by
+  exact _root_.Risch.JacK.log_congr_conj hp2 hμ ha hA0 hB0 hA hB hL0 hL
+
+example : type_of% @log_congr_conj = type_of% @_root_.Risch.JacK.log_congr_conj := rfl
+#same_binders log_congr_conj _root_.Risch.JacK.log_congr_conj
+
+end K1
+
+-- kcheck_nonvacuous: text of ADR 0027 Appendix A (signed off 2026-11-14)
+theorem kcheck_nonvacuous :
+    ∃ (P : Lvl 0) (d : ℚ) (_ : Fact (¬ IsSquare d)) (e : PEmb) (_ : Fact (Nat.Prime e.p))
+      (X : MP (QF d)) (w : KWit), kcheck P e X w = true ∧
+        ∃ σ : QF d →+* PadicAlgCl e.p, EmbAgrees σ e (ratMP X) := by
+  exact _root_.Risch.JacK.kcheck_nonvacuous
+
+example : type_of% @kcheck_nonvacuous = type_of% @_root_.Risch.JacK.kcheck_nonvacuous := rfl
+#same_binders kcheck_nonvacuous _root_.Risch.JacK.kcheck_nonvacuous
+
+end Risch.JacK.Adr27Statements
