@@ -398,6 +398,7 @@ import Risch.JacK.DiscSpec
 import Risch.JacK.Cp.TinyAbel
 import Risch.JacK.Cp.BaseChange
 import Risch.JacK.Cp.DiscOf
+import Risch.JacK.Cp.Assembly
 import Risch.JacK.O2
 import Risch.JacK.O2Ev
 import Risch.JacK.O2Roots
