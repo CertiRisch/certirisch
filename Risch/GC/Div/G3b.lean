@@ -72,4 +72,146 @@ lemma h_mul_bv {N S : Mat} {h δ : PQ}
 
 end K4
 
+lemma list_sum_flatMap' {α : Type*} (L : List α) (f : α → List ℤ) :
+    (L.flatMap f).sum = (L.map fun a => (f a).sum).sum := by
+  induction L with
+  | nil => rfl
+  | cons a L ih => rw [List.flatMap_cons, List.sum_append, ih, List.map_cons, List.sum_cons]
+
+/-- A sum over `zip` with every term but the `k`-th zero. -/
+lemma sum_zip_single {α β : Type*} (l : List α) (ms : List β) (hlen : ms.length = l.length)
+    (F : α × β → ℤ) (k : ℕ) (hk : k < l.length)
+    (hz : ∀ t (ht : t < l.length), t ≠ k → F (l[t], ms[t]'(hlen ▸ ht)) = 0) :
+    ((l.zip ms).map F).sum = F (l[k], ms[k]'(hlen ▸ hk)) := by
+  induction l generalizing ms k with
+  | nil => simp at hk
+  | cons a l ih =>
+    cases ms with
+    | nil => simp at hlen
+    | cons b ms =>
+      simp only [List.length_cons, add_left_inj] at hlen
+      rw [List.zip_cons_cons, List.map_cons, List.sum_cons]
+      rcases k with _ | k
+      · have hrest : ((l.zip ms).map F).sum = 0 := by
+          rw [List.sum_eq_zero]
+          intro x hx
+          obtain ⟨⟨u, v⟩, huv, rfl⟩ := List.mem_map.1 hx
+          obtain ⟨t, ht, htu⟩ := List.mem_iff_getElem.1 huv
+          have ht1 : t < l.length := by simp at ht; omega
+          rw [← htu, List.getElem_zip]
+          exact hz (t + 1) (by simp; omega) (by omega)
+        simp [hrest]
+      · have h0 : F (a, b) = 0 := hz 0 (by simp) (by omega)
+        rw [h0, zero_add]
+        exact ih ms hlen k (by simpa using hk) (fun t ht htk => hz (t + 1) (by simp; omega) (by omega))
+
+section Listed
+
+variable {D : Curve} [Fact (Irreducible D.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+
+/-- Two places of one checked fibre never name the same prime. -/
+lemma placeIs_inj (hmax : checkMaxAt D B mc = true) (fw : FibreW) (h : checkFibre D B fw = true)
+    {i i' : Fin fw.places.length} (hii : i ≠ i') {Q : Ideal (OC D)}
+    (h1 : PlaceIs D (fw.places.get i) Q) (h2 : PlaceIs D (fw.places.get i') Q) : False := by
+  obtain ⟨P, hinj, hP, -, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hmax fw h
+  obtain ⟨ε1, hε1, hv1⟩ := h1
+  obtain ⟨ε2, hε2, hv2⟩ := h2
+  exact hii (hinj ((eq_of_expansion hmax fw h P hP hcomp i hε1 hv1).symm.trans
+    (eq_of_expansion hmax fw h P hP hcomp i' hε2 hv2)))
+
+/-- Places of fibres over distinct `π` never name the same prime. -/
+lemma placeIs_disjoint {fw fw' : FibreW} (h : checkFibre D B fw = true) (h' : checkFibre D B fw' = true)
+    (hne : fw.π ≠ fw'.π) {w w' : PlaceW} (hw : w ∈ fw.places) (hw' : w' ∈ fw'.places)
+    {Q : Ideal (OC D)} [hQ : Q.IsPrime] (h1 : PlaceIs D w Q) (h2 : PlaceIs D w' Q) : False := by
+  have pc := placeCheck_of ((checkFibre_spec h).1 w hw)
+  have pc' := placeCheck_of ((checkFibre_spec h').1 w' hw')
+  have m1 := pi_mem_of_placeIs ((checkFibre_spec h).1 w hw) h1
+  have m2 := pi_mem_of_placeIs ((checkFibre_spec h').1 w' hw') h2
+  have hi := irreducible_of_checkIrrQ _ _ pc.πIrr
+  have hi' := irreducible_of_checkIrrQ _ _ pc'.πIrr
+  have hm := monic_of_checkIrrQ pc.πIrr
+  have hm' := monic_of_checkIrrQ pc'.πIrr
+  have hcop : IsCoprime (CPolynomial.toPoly fw.π) (CPolynomial.toPoly fw'.π) := by
+    rw [hi.coprime_iff_not_dvd]
+    intro hd
+    exact hne (CPolynomial.toPoly_injective
+      (Polynomial.eq_of_monic_of_associated hm hm' (hi.associated_of_dvd hi' hd)))
+  obtain ⟨a, b, hab⟩ := hcop
+  apply hQ.ne_top
+  rw [Ideal.eq_top_iff_one]
+  have := Q.add_mem (Q.mul_mem_left (algebraMap (Polynomial ℚ) (OC D) a) m1)
+    (Q.mul_mem_left (algebraMap (Polynomial ℚ) (OC D) b) m2)
+  rwa [← map_mul, ← map_mul, ← map_add, hab, map_one] at this
+
+end Listed
+
+section WDiv
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis}
+  {mci : MaxCert} {s : WSupp} {m : Mults}
+
+lemma checkSupp_spec (hs : checkSupp C B mc Bi mci s = true) :
+    checkMax C B mc = true ∧ checkMaxAt C.atInf Bi mci = true ∧ (∀ fw ∈ s.fins, checkFibre C B fw = true) ∧
+      checkFibre C.atInf Bi s.inf = true ∧ s.inf.π = pX ∧
+      ∀ i j, i < s.fins.length → j < s.fins.length → i ≠ j → (s.fins[i]?.map (·.π)).getD 0 ≠
+        (s.fins[j]?.map (·.π)).getD 0 := by
+  simp only [checkSupp, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq, Bool.or_eq_true,
+    bne_iff_ne, ne_eq] at hs
+  obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, fun i j hi hj hij => ?_⟩
+  have := h6 i (by simpa using hi) j (by simpa using hj)
+  simp only [hij, false_or] at this
+  simpa [lget, List.getD_eq_getElem?_getD, List.getElem?_map] using this
+
+lemma checkMults_spec (hm : checkMults s m = true) :
+    m.fin.length = s.fins.length ∧ (∀ k (hk : k < s.fins.length),
+      (m.fin.getD k []).length = s.fins[k].places.length) ∧ m.inf.length = s.inf.places.length := by
+  simp only [checkMults, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hm
+  obtain ⟨⟨h1, h2⟩, h3⟩ := hm
+  refine ⟨h1, fun k hk => ?_, h3⟩
+  have hk' : k < m.fin.length := by omega
+  have := h2 (s.fins[k], m.fin[k]) (by
+    rw [List.mem_iff_getElem]; exact ⟨k, by simp; omega, by simp [List.getElem_zip]⟩)
+  simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk'] using this
+
+/-- `wdivFun` at a listed finite place is its multiplicity. -/
+lemma wdivFun_inl (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true) (k : ℕ)
+    (hk : k < s.fins.length) (i : ℕ) (hi : i < s.fins[k].places.length) (v : HeightOneSpectrum (OC C))
+    (hv : PlaceIs C s.fins[k].places[i] v.asIdeal) :
+    wdivFun C s m (.inl v) = (m.fin.getD k []).getD i 0 := by
+  classical
+  obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hs
+  have hmax := checkMaxAt_of_checkMax hB
+  obtain ⟨hl1, hl2, -⟩ := checkMults_spec hm
+  simp only [wdivFun, List.map_flatMap]
+  rw [list_sum_flatMap']
+  have hkm : k < m.fin.length := by omega
+  rw [sum_zip_single s.fins m.fin hl1 (fun fm => ((fm.1.places.zip fm.2).map fun wk =>
+      if PlaceIs C wk.1 v.asIdeal then wk.2 else 0).sum) k hk]
+  · have hlk : (m.fin[k]'hkm).length = s.fins[k].places.length := by
+      have := hl2 k hk; rwa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hkm] at this
+    rw [sum_zip_single _ _ hlk (fun wk => if PlaceIs C wk.1 v.asIdeal then wk.2 else 0) i hi]
+    · rw [if_pos hv]
+      show m.fin[k][i]'(by rw [hlk]; exact hi) = (m.fin.getD k []).getD i 0
+      rw [List.getD_eq_getElem m.fin [] hkm, List.getD_eq_getElem (m.fin[k]) 0 (by rw [hlk]; exact hi)]
+    · intro t ht hti
+      rw [if_neg]
+      intro ht'
+      exact placeIs_inj hmax s.fins[k] (hfib _ (List.getElem_mem _)) (i := ⟨i, hi⟩) (i' := ⟨t, ht⟩)
+        (fun e => hti (congrArg Fin.val e).symm) hv ht'
+  · intro t ht htk
+    rw [List.sum_eq_zero]
+    intro x hx
+    obtain ⟨⟨u, mu⟩, huv, rfl⟩ := List.mem_map.1 hx
+    simp only
+    rw [if_neg]
+    intro hu
+    have hne : s.fins[t].π ≠ s.fins[k].π := by
+      have := hdist t k ht hk htk
+      simpa [List.getElem?_eq_getElem ht, List.getElem?_eq_getElem hk] using this
+    exact placeIs_disjoint (hfib _ (List.getElem_mem _)) (hfib _ (List.getElem_mem _)) hne
+      (List.of_mem_zip huv).1 (List.getElem_mem hi) hu hv
+
+end WDiv
+
 end Risch.GC
