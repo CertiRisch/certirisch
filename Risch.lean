@@ -387,6 +387,7 @@ import Risch.JacK.EvAt
 import Risch.JacK.DistRoots
 import Risch.JacK.NthRoot
 import Risch.JacK.PairDisc
+import Risch.JacK.WDisc
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
