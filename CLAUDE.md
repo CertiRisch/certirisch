@@ -65,6 +65,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    `git commit -a`. Why: twice in one task (2026-11-07) a commit swept in
    unrelated changes, once through `-a` and once through files already staged
    by `git checkout <rev> -- <paths>`.
+   Never `git push --force`. Rewriting pushed history needs
+   `--force-with-lease` and the lead's sign-off (lead, 2026-11-14). Why:
+   on 2026-11-13 a backup push written as a force-push of `gc-g1a`
+   overwrote `spike/general-curves` for about a minute (restored at
+   `6bb2a36`; nothing lost).
 8. Scratch files go in ~/scratch, not /tmp (/tmp is a tmpfs on the main
    machine too, so it counts against memory). This is a personal machine
    that also runs the owner's workloads (Ollama, Lean jobs): memory limits
