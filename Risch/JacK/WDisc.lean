@@ -1,6 +1,7 @@
 import Risch.JacK.PairDisc
 import Risch.JacK.FixedPoint
 import Risch.JacK.PatternCore
+import Mathlib.RingTheory.PowerSeries.Expand
 
 /-!
 # ADR 0027 K3 (M-1): Weierstrass discs
@@ -89,5 +90,46 @@ theorem wdisc_inj {f : ℤ_[p][X]} {r : ℤ_[p]} (hu : IsUnit (f.derivative.eval
     rw [norm_neg, show α' - ψ r + -(α - ψ r) = α' - α by ring] at this
     exact lt_of_le_of_lt this (max_lt hα' hα)
   linarith
+
+lemma evAt_aeval {m : ℤ_[p][X]} (hm : m.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]))
+    {s₀ : 𝕂} (hs₀ : aeval s₀ m = 0) (f : ℤ_[p][X]) (Q : PowerSeries ℤ_[p]) :
+    evAt m hm s₀ hs₀ (aeval Q f) = (f.map ψ).eval (evAt m hm s₀ hs₀ Q) := by
+  rw [eval_map_algebraMap, Polynomial.aeval_algHom_apply]
+
+/-- **The Weierstrass-disc expansion at an algebraic point**: with `f(r + w·U) = w`, the value
+`T = S(s₀²)` (`S(s²) = expand 2 (w·U)`, evaluated through `evAt`) lies in the open disc and
+`f(r + T) = s₀²`. -/
+theorem evAt_wexp {f : ℤ_[p][X]} {r : ℤ_[p]} {U : PowerSeries ℤ_[p]}
+    (hU : aeval (PowerSeries.C r + PowerSeries.X * U) f = PowerSeries.X)
+    {m : ℤ_[p][X]} (hm : m.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]))
+    (hdeg : 1 ≤ m.natDegree) {s₀ : 𝕂} (hs₀ : aeval s₀ m = 0) :
+    ‖evAt m hm s₀ hs₀ (PowerSeries.expand 2 two_ne_zero (PowerSeries.X * U))‖ < 1 ∧
+      (f.map ψ).eval (ψ r + evAt m hm s₀ hs₀ (PowerSeries.expand 2 two_ne_zero
+        (PowerSeries.X * U))) = s₀ ^ 2 := by
+  set T := evAt m hm s₀ hs₀ (PowerSeries.expand 2 two_ne_zero (PowerSeries.X * U))
+  have hβ1 := norm_lt_one_of_aeval_dist hm hs₀
+  obtain ⟨hT1, hTr⟩ := evAt_integral hm hs₀ hβ1 hdeg
+    (PowerSeries.expand 2 two_ne_zero (PowerSeries.X * U))
+  have hc0 : PowerSeries.constantCoeff (PowerSeries.expand 2 two_ne_zero (PowerSeries.X * U)) = 0 := by
+    rw [PowerSeries.constantCoeff_expand, map_mul, PowerSeries.constantCoeff_X, zero_mul]
+  rw [hc0, map_zero] at hTr
+  have hT : ‖T‖ < 1 := by
+    rw [← rd_eq_zero_iff hT1, hTr]
+    exact (rd_eq_zero_iff (by simp)).2 (by simp)
+  refine ⟨hT, ?_⟩
+  -- expand the identity `f(r + w·U) = w` by `w ↦ s²` and evaluate
+  have h2 := congrArg (PowerSeries.expand 2 two_ne_zero) hU
+  rw [← Polynomial.aeval_algHom_apply, map_add, PowerSeries.expand_C, PowerSeries.expand_X] at h2
+  have h3 := congrArg (evAt m hm s₀ hs₀) h2
+  rw [evAt_aeval, map_add, map_pow] at h3
+  have hC : evAt m hm s₀ hs₀ (PowerSeries.C r) = ψ r := by
+    rw [show (PowerSeries.C r : PowerSeries ℤ_[p]) = ((C r : ℤ_[p][X]) : PowerSeries ℤ_[p]) by simp,
+      evAt_coe, aeval_C]
+  have hX : evAt m hm s₀ hs₀ PowerSeries.X = s₀ := by
+    rw [show (PowerSeries.X : PowerSeries ℤ_[p]) = ((X : ℤ_[p][X]) : PowerSeries ℤ_[p]) by simp,
+      evAt_coe, aeval_X]
+  rw [hC, hX] at h3
+  rw [show T = evAt m hm s₀ hs₀ (PowerSeries.expand 2 two_ne_zero (PowerSeries.X * U)) from rfl]
+  rw [← h3, map_mul, PowerSeries.expand_X]
 
 end Risch.JacK
