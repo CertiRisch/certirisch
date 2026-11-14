@@ -212,6 +212,49 @@ lemma wdivFun_inl (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m =
     exact placeIs_disjoint (hfib _ (List.getElem_mem _)) (hfib _ (List.getElem_mem _)) hne
       (List.of_mem_zip huv).1 (List.getElem_mem hi) hu hv
 
+/-- `wdivFun` at a listed infinite place is its multiplicity. -/
+lemma wdivFun_inr (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true) (i : ℕ)
+    (hi : i < s.inf.places.length) (w : InfPlace C) (hw : PlaceIs C.atInf s.inf.places[i] w.1.asIdeal) :
+    wdivFun C s m (.inr w) = m.inf.getD i 0 := by
+  classical
+  obtain ⟨-, hBi, -, hfi, -, -⟩ := checkSupp_spec C hs
+  obtain ⟨-, -, hl3⟩ := checkMults_spec hm
+  simp only [wdivFun]
+  rw [sum_zip_single s.inf.places m.inf hl3 (fun wk => if PlaceIs C.atInf wk.1 w.1.asIdeal then wk.2 else 0) i hi]
+  · rw [if_pos hw, List.getD_eq_getElem m.inf 0 (by omega)]
+  · intro t ht hti
+    rw [if_neg]
+    intro ht'
+    exact placeIs_inj hBi s.inf hfi (i := ⟨i, hi⟩) (i' := ⟨t, ht⟩)
+      (fun e => hti (congrArg Fin.val e).symm) hw ht'
+
+/-- At a finite place no listed witness names, `wdivFun` is `0`. -/
+lemma wdivFun_inl_zero (v : HeightOneSpectrum (OC C))
+    (hv : ∀ fw ∈ s.fins, ∀ w ∈ fw.places, ¬ PlaceIs C w v.asIdeal) : wdivFun C s m (.inl v) = 0 := by
+  classical
+  simp only [wdivFun]
+  refine List.sum_eq_zero fun x hx => ?_
+  obtain ⟨wk, hwk, rfl⟩ := List.mem_map.1 hx
+  obtain ⟨fm, hfm, hwk'⟩ := List.mem_flatMap.1 hwk
+  rw [if_neg (hv fm.1 (List.of_mem_zip hfm).1 wk.1 (List.of_mem_zip hwk').1)]
+
+/-- Every infinite place is named by a witness of the fibre at infinity (S9's completeness). -/
+lemma inf_listed (hs : checkSupp C B mc Bi mci s = true) (w : InfPlace C) :
+    ∃ (i : ℕ) (hi : i < s.inf.places.length), PlaceIs C.atInf s.inf.places[i] w.1.asIdeal := by
+  obtain ⟨-, hBi, -, hfi, hπ, -⟩ := checkSupp_spec C hs
+  obtain ⟨P, -, hP, -, hcomp⟩ := fibre_complete_of_checkMaxAt Bi mci hBi s.inf hfi
+  have hX : CPolynomial.toPoly s.inf.π = Polynomial.X := by rw [hπ, pX, CPolynomial.X_toPoly]
+  haveI := w.1.isPrime
+  have hlo : w.1.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly s.inf.π}) := by
+    rw [hX]
+    refine ⟨(PrincipalIdealRing.isMaximal_of_irreducible Polynomial.irreducible_X).eq_of_le
+      (Ideal.comap_ne_top _ w.1.isPrime.ne_top) ?_⟩
+    rw [Ideal.span_le, Set.singleton_subset_iff]
+    exact w.2
+  obtain ⟨i, hi⟩ := hcomp _ w.1.isPrime hlo
+  obtain ⟨ε, hε, hv⟩ := hP i
+  exact ⟨i, i.2, ε, hε, hi ▸ hv⟩
+
 end WDiv
 
 end Risch.GC
