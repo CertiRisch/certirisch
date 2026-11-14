@@ -396,6 +396,7 @@ import Risch.JacK.RankSurj
 import Risch.JacK.Triangular
 import Risch.JacK.LemmaR
 import Risch.JacK.T6Assembly
+import Risch.JacK.KernelAssembly
 import Risch.JacK.LocalT6
 import Risch.JacK.WDiscZero
 import Risch.JacK.DivFactsK
