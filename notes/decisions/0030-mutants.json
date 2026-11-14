@@ -1,0 +1,127 @@
+{
+ "draft": "/home/claude/scratch/adr30/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr30/TestsBody.lean",
+  "/home/claude/scratch/adr30/CtrlBody.lean"
+ ],
+ "helpers": [
+  "constants_of_algebraic"
+ ],
+ "equivalent": {},
+ "required": {
+  "M5": {
+   "statements": [
+    "mwalk_agrees"
+   ],
+   "hypothesis": "L1's inverse case: `Val.ev` of a checked inverse is the inverse, which needs v·w = 1 in the value ring. The candidate comes from an untrusted solver (gaussSolve), which on the tests always returns a true inverse or none, so no #guard can reach a wrong candidate"
+  },
+  "M6": {
+   "statements": [
+    "mwalk_agrees"
+   ],
+   "hypothesis": "L1's inverse case: `Val.mul` multiplies exponent lists with `zipWith`, which truncates; `Val.ev` is multiplicative only for lists of length m. The untrusted solver returns lists of length m (expBasis), so no #guard reaches a malformed one"
+  }
+ },
+ "mutants": [
+  {
+   "name": "M1 root: N ≥ 2 dropped",
+   "old": "      if N < 2 then throw s!\"position {p}: a root needs N ≥ 2\"\n",
+   "new": "\n"
+  },
+  {
+   "name": "M2 root: identity dropped",
+   "old": "      if (N : Lvl s.n) * v ≠ combZ (vecOf k s.n) s.T.theta then",
+   "new": "      if False then"
+  },
+  {
+   "name": "M3 root: length check dropped",
+   "old": "      if N < 2 then throw s!\"position {p}: a root needs N ≥ 2\"\n      if k.length ≠ s.n then throw s!\"position {p}: exponent length\"",
+   "new": "      if N < 2 then throw s!\"position {p}: a root needs N ≥ 2\""
+  },
+  {
+   "name": "M4 pure?: impure read as 0",
+   "old": "    | none => throw s!\"position {p}: an exp/log argument involves a root\"",
+   "new": "    | none => pure 0"
+  },
+  {
+   "name": "M5 inverse: v·w = 1 not checked",
+   "old": "      if Val.mul s.rels v w = Val.one s.m then pure w",
+   "new": "      if true then pure w"
+  },
+  {
+   "name": "M6 inverse: length guard dropped",
+   "old": "      if !(w.all fun t => t.1.length = s.m) then throw s!\"position {p}: malformed inverse\"\n",
+   "new": "\n"
+  },
+  {
+   "name": "M7 regularity not checked",
+   "old": "  if !regularB s.T then throw \"the tower is not regular\"\n  pure s",
+   "new": "  pure s"
+  },
+  {
+   "name": "M8 visited twice allowed",
+   "old": "  if (s.get p).isSome then throw s!\"position {p} visited twice\"\n  let some node := sub[p]? | throw s!\"position {p} out of range\"\n  let ch (c : Expr) : Except String (Val s.n) :=",
+   "new": "  let some node := sub[p]? | throw s!\"position {p} out of range\"\n  let ch (c : Expr) : Except String (Val s.n) :="
+  },
+  {
+   "name": "M9 not every position visited",
+   "old": "  if s.val.length ≠ sub.length then throw \"not every subterm is visited\"\n  if !regularB",
+   "new": "  if !regularB"
+  },
+  {
+   "name": "M10 exp rw: identity dropped",
+   "old": "      if v ≠ combZ (vecOf k s.n) s.T.theta then throw s!\"position {p}: exp identity fails\"",
+   "new": "      if False then throw \"\""
+  },
+  {
+   "name": "M11 log rw: identity dropped",
+   "old": "      if v ≠ radProd (vecOf k s.n) s.T.rad then throw s!\"position {p}: log identity fails\"",
+   "new": "      if False then throw \"\""
+  },
+  {
+   "name": "M12 reduceMono: no reduction",
+   "old": "(p.1 % p.2.N, p.1 / p.2.N, p.2.g)",
+   "new": "(p.1, 0, p.2.g)"
+  },
+  {
+   "name": "M13 ins: zero kept",
+   "old": "  | [], t => if t.2 = 0 then [] else [t]",
+   "new": "  | [], t => [t]"
+  },
+  {
+   "name": "M14 addRoot: no padding",
+   "old": "(s.val.map fun pv => (pv.1, pv.2.map fun t => (t.1 ++ [0], t.2)))",
+   "new": "(s.val.map fun pv => (pv.1, pv.2))"
+  },
+  {
+   "name": "M15 pow: one extra factor",
+   "old": "  (List.range k).foldl (fun acc _ => mul rels acc a) (one m)",
+   "new": "  (List.range (k + 1)).foldl (fun acc _ => mul rels acc a) (one m)"
+  },
+  {
+   "name": "M16 negative zpow: no inverse",
+   "old": "      else pure (s.set p (Val.pow s.rels s.m (← inv v) k.natAbs))",
+   "new": "      else pure (s.set p (Val.pow s.rels s.m v k.natAbs))"
+  },
+  {
+   "name": "M17 ins: cancellation kept",
+   "old": "      (if s.2 + t.2 = 0 then rest else (s.1, s.2 + t.2) :: rest)",
+   "new": "      ((s.1, s.2 + t.2) :: rest)"
+  },
+  {
+   "name": "M18 inverse of v replaced by v",
+   "old": "  | .inv b, .plain => do pure (s.set p (← inv (← ch b)))",
+   "new": "  | .inv b, .plain => do pure (s.set p (← ch b))"
+  },
+  {
+   "name": "M19 pure?: first monomial only",
+   "old": "  | [(e, c)] => if e.all (· = 0) then some c else none",
+   "new": "  | [(e, c)] => some c"
+  },
+  {
+   "name": "M20 log gen: arg 0 allowed via rw",
+   "old": "      if v ≠ radProd (vecOf k s.n) s.T.rad then",
+   "new": "      if v ≠ radProd (vecOf k s.n) s.T.rad ∧ v ≠ 0 then"
+  }
+ ]
+}
