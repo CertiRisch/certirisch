@@ -41,3 +41,103 @@ theorem spec_global {A B f Pi : k[X]} {γ : k} (hf : Odd f.natDegree) (hPi : Pi 
   · rw [mul_comm, ← eq_C_of_natDegree_eq_zero hdeg]
 
 end Risch.JacK
+
+/-! ## Weierstrass discs: divisibility from the even/odd split -/
+
+namespace Risch.JacK
+
+variable {k : Type*} [Field k]
+
+/-- `Xⁿ ∣ F + G` with `F` even and `G` odd (`2 ≠ 0`) gives `Xⁿ ∣ F` and `Xⁿ ∣ G`. -/
+lemma X_pow_dvd_even_odd (h2 : (2 : k) ≠ 0) {F G : PowerSeries k} {n : ℕ}
+    (hF : PowerSeries.rescale (-1 : k) F = F) (hG : PowerSeries.rescale (-1 : k) G = -G)
+    (h : PowerSeries.X ^ n ∣ F + G) : PowerSeries.X ^ n ∣ F ∧ PowerSeries.X ^ n ∣ G := by
+  rw [PowerSeries.X_pow_dvd_iff] at h ⊢
+  rw [PowerSeries.X_pow_dvd_iff]
+  have hcF : ∀ m, Odd m → PowerSeries.coeff m F = 0 := fun m hm => by
+    have := congrArg (PowerSeries.coeff m) hF
+    rw [PowerSeries.coeff_rescale, hm.neg_one_pow] at this
+    have : (2 : k) * PowerSeries.coeff m F = 0 := by linear_combination -this
+    exact (mul_eq_zero.1 this).resolve_left h2
+  have hcG : ∀ m, Even m → PowerSeries.coeff m G = 0 := fun m hm => by
+    have := congrArg (PowerSeries.coeff m) hG
+    rw [PowerSeries.coeff_rescale, hm.neg_one_pow, one_mul, map_neg] at this
+    have : (2 : k) * PowerSeries.coeff m G = 0 := by linear_combination this
+    exact (mul_eq_zero.1 this).resolve_left h2
+  refine ⟨fun m hm => ?_, fun m hm => ?_⟩
+  · rcases Nat.even_or_odd m with he | ho
+    · have := h m hm; rw [map_add, hcG m he, add_zero] at this; exact this
+    · exact hcF m ho
+  · rcases Nat.even_or_odd m with he | ho
+    · exact hcG m he
+    · have := h m hm; rw [map_add, hcF m ho, zero_add] at this; exact this
+
+/-- `Xⁿ ∣ X^j · W` with `W(0) ≠ 0` forces `n ≤ j`. -/
+lemma le_of_X_pow_dvd {n j : ℕ} {W : PowerSeries k} (hW : PowerSeries.constantCoeff W ≠ 0)
+    (h : PowerSeries.X ^ n ∣ PowerSeries.X ^ j * W) : n ≤ j := by
+  by_contra hlt
+  rw [PowerSeries.X_pow_dvd_iff] at h
+  have := h j (by omega)
+  rw [PowerSeries.coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self, PowerSeries.coeff_zero_eq_constantCoeff] at this
+  exact hW this
+
+/-- **The order of `A(S)` at a Weierstrass centre**: with `S − r = X²·U` (`U(0) ≠ 0`),
+`Xⁿ ∣ A(S)` gives `(x − r)^j ∣ A` for `2j ≤ n + 1`. -/
+lemma dvd_of_X_pow_dvd_aeval {A : k[X]} {r : k} {S U : PowerSeries k}
+    (hS : S - PowerSeries.C r = PowerSeries.X ^ 2 * U) (hU : PowerSeries.constantCoeff U ≠ 0)
+    {n j : ℕ} (h : PowerSeries.X ^ n ∣ aeval S A) (hj : 2 * j ≤ n + 1) : (X - C r) ^ j ∣ A := by
+  by_cases hA : A = 0
+  · rw [hA]; exact dvd_zero _
+  obtain ⟨A₁, hA₁, hnd⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd A hA r
+  set i := rootMultiplicity r A
+  have hev : A₁.eval r ≠ 0 := fun h0 => hnd (dvd_iff_isRoot.2 h0)
+  have hS0 : PowerSeries.constantCoeff S = r := by
+    have := congrArg PowerSeries.constantCoeff hS
+    rw [map_sub, PowerSeries.constantCoeff_C, map_mul, map_pow, PowerSeries.constantCoeff_X,
+      zero_pow two_ne_zero, zero_mul, sub_eq_zero] at this
+    exact this
+  have hc : PowerSeries.constantCoeff (aeval S A₁) = A₁.eval r := by
+    rw [← hS0, aeval_def, hom_eval₂]
+    have : (PowerSeries.constantCoeff (R := k)).comp (algebraMap k (PowerSeries k)) =
+        RingHom.id k := by
+      ext c; simp
+    rw [this, eval₂_id]
+  have hAS : aeval S A = PowerSeries.X ^ (2 * i) * (U ^ i * aeval S A₁) := by
+    rw [hA₁, map_mul, map_pow, map_sub, aeval_X, aeval_C, PowerSeries.algebraMap_apply,
+      Algebra.algebraMap_self, RingHom.id_apply, hS, mul_pow, ← pow_mul, mul_assoc]
+  have hle : n ≤ 2 * i := le_of_X_pow_dvd (by
+    rw [map_mul, map_pow, hc]; exact mul_ne_zero (pow_ne_zero _ hU) hev) (hAS ▸ h)
+  rw [hA₁]
+  exact dvd_mul_of_dvd_left (pow_dvd_pow _ (by omega)) _
+
+lemma rescale_aeval (S : PowerSeries k) (A : k[X]) :
+    PowerSeries.rescale (-1 : k) (aeval S A) = aeval (PowerSeries.rescale (-1 : k) S) A := by
+  rw [aeval_def, aeval_def, hom_eval₂]
+  congr 1
+  refine RingHom.ext fun c => ?_
+  ext n
+  rcases n with _ | n <;> simp [PowerSeries.coeff_C, PowerSeries.coeff_rescale]
+
+/-- **Weierstrass-disc divisibility.** With `x = S(s)`, `S` even and `S − r = s²·U` (`U(0) ≠ 0`):
+`s^{2j} ∣ A(S) + s·B(S)` gives `(x − r)^j ∣ A` and `(x − r)^j ∣ B`. -/
+theorem dvd_of_weierstrass (h2 : (2 : k) ≠ 0) {A B : k[X]} {r : k} {S U : PowerSeries k}
+    (hSe : PowerSeries.rescale (-1 : k) S = S) (hS : S - PowerSeries.C r = PowerSeries.X ^ 2 * U)
+    (hU : PowerSeries.constantCoeff U ≠ 0) {j : ℕ}
+    (h : PowerSeries.X ^ (2 * j) ∣ aeval S A + PowerSeries.X * aeval S B) :
+    (X - C r) ^ j ∣ A ∧ (X - C r) ^ j ∣ B := by
+  have hF : PowerSeries.rescale (-1 : k) (aeval S A) = aeval S A := by rw [rescale_aeval, hSe]
+  have hG : PowerSeries.rescale (-1 : k) (PowerSeries.X * aeval S B) = -(PowerSeries.X * aeval S B) := by
+    rw [map_mul, rescale_aeval, hSe, PowerSeries.rescale_neg_one_X, neg_mul]
+  obtain ⟨h1, h2'⟩ := X_pow_dvd_even_odd h2 hF hG h
+  refine ⟨dvd_of_X_pow_dvd_aeval hS hU h1 (by omega), ?_⟩
+  rcases Nat.eq_zero_or_pos j with hj | hj
+  · simp [hj]
+  · have : PowerSeries.X ^ (2 * j - 1) ∣ aeval S B := by
+      have e : (PowerSeries.X : PowerSeries k) ^ (2 * j) =
+          PowerSeries.X * PowerSeries.X ^ (2 * j - 1) := by
+        rw [← pow_succ']; congr 1; omega
+      rw [e] at h2'
+      exact (mul_dvd_mul_iff_left PowerSeries.X_ne_zero).1 h2'
+    exact dvd_of_X_pow_dvd_aeval hS hU this (by omega)
+
+end Risch.JacK
