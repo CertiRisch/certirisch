@@ -416,6 +416,7 @@ import Risch.JacK.GlobalSpec
 import Risch.JacK.PkgW
 import Risch.JacK.Reflect
 import Risch.JacK.Step8
+import Risch.JacK.Step8Inst
 import Risch.JacK.Cp.TinyAbel
 import Risch.JacK.Cp.BaseChange
 import Risch.JacK.Cp.DiscOf
