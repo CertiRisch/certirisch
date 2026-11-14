@@ -708,6 +708,36 @@ lemma hgz_comb (sp : LSpec C B mc Bi mci s m lc) (z : FF C) (a : OC C)
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [vElem, map_mul]; ring
 
+/-- Distinct listed fibre polynomials are coprime. -/
+lemma coprime_pi (hmax : checkMaxAt C B mc = true) {fw fw' : FibreW} (h : checkFibre C B fw = true)
+    (h' : checkFibre C B fw' = true) (hne : fw.π ≠ fw'.π) :
+    IsCoprime (CPolynomial.toPoly fw.π) (CPolynomial.toPoly fw'.π) := by
+  obtain ⟨w, hw⟩ := List.exists_mem_of_ne_nil _ (fibre_nonempty hmax h)
+  obtain ⟨w', hw'⟩ := List.exists_mem_of_ne_nil _ (fibre_nonempty hmax h')
+  have pc := placeCheck_of ((checkFibre_spec h).1 w hw)
+  have pc' := placeCheck_of ((checkFibre_spec h').1 w' hw')
+  have hi := irreducible_of_checkIrrQ _ _ pc.πIrr
+  have hi' := irreducible_of_checkIrrQ _ _ pc'.πIrr
+  rw [hi.coprime_iff_not_dvd]
+  intro hd
+  exact hne (CPolynomial.toPoly_injective (Polynomial.eq_of_monic_of_associated (monic_of_checkIrrQ pc.πIrr)
+    (monic_of_checkIrrQ pc'.πIrr) (hi.associated_of_dvd hi' hd)))
+
+/-- `piPow` as a `Finset` product. -/
+lemma toPoly_piPow (fins : List FibreW) (ex : List ℕ) (hex : ex.length = fins.length) :
+    CPolynomial.toPoly (piPow (fins.map (·.π)) ex) = ∏ k : Fin fins.length,
+      CPolynomial.toPoly fins[k].π ^ ex.getD k 0 := by
+  rw [piPow, toPoly_list_prod]
+  induction fins generalizing ex with
+  | nil => simp
+  | cons f fins ih =>
+    cases ex with
+    | nil => simp at hex
+    | cons e ex =>
+      simp only [List.length_cons, add_left_inj] at hex
+      rw [List.map_cons, List.zip_cons_cons, List.map_cons, List.map_cons, List.prod_cons, ih ex hex]
+      simp [Fin.prod_univ_succ, CPolynomial.toPoly_pow]
+
 end Membership
 
 
