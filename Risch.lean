@@ -424,6 +424,7 @@ import Risch.GC.Div.LinAlg
 import Risch.GC.Div.Band
 import Risch.GC.Div.FibreLocal
 import Risch.GC.Div.InfLocal
+import Risch.GC.Div.InfBand
 
 /-!
 # Risch: a verified integration procedure
