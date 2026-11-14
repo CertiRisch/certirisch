@@ -431,6 +431,7 @@ import Risch.JacK.O2Root
 import Risch.JacK.O2Sig
 import Risch.JacK.O2Ell
 import Risch.JacK.O2Lam
+import Risch.JacK.O2T6
 import Risch.JacK.O2Spec
 import Risch.JacK.O2Pkg
 import Risch.Trig.Defs
