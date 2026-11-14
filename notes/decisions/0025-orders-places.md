@@ -1857,3 +1857,60 @@ and 32 of Python. G1a+G1b total: 2,673 (estimate 1,600–3,700).
 `scripts/test_adr25_statements.py` names its scratch directory `test_adr23_statements-XXXX`.
 The prefix was copied from ADR 0023's script. Cosmetic: the directory is per-run and removed on a
 pass.
+
+## Build record: G2a (2026-11-14)
+
+**Branch:** `gc-g2` (worktree `~/scratch/wt-gc-g2`, from `gc-g1a` `7a7e901`; taken over on
+2026-11-14 from the previous higher-genus session). Stage G2a per "Stages": E6–E8 and S6. No stop
+trigger fired, and no signed-off statement needed a change (T2).
+
+**Built:**
+- **`Risch/GC/Places/Defs.lean` (183 lines):** G2-E6 to G2-E8 verbatim from Appendix A. A script
+  (`~/scratch/adr25/g2/verbatim.py`) checked that the three G2 blocks of Appendix A are substrings of
+  the file; its negative control (one perturbed conjunct, `1 ≤ w.e` → `0 ≤ w.e`) FAILED as intended.
+- **`Test/GCChecks.lean`:** now all of Appendix B (97 guards; G1a had ported the 54 G1 guards), with
+  the one change G1a made (`Fact (Nat.Prime 7)` by `decide`). No errors, 5.0 s, 3.66 GB peak. Two
+  inverted guards appended to a scratch copy both fail.
+- **`Risch/GC/Places/Hensel.lean` (139 lines):** Hensel's lemma without monicity (review M-3). The
+  pinned Mathlib does have `IsAdicComplete (span {X}) (PowerSeries R)`
+  (`RingTheory/AdicCompletion/Completeness.lean`), contrary to v2's "no instance was found", and
+  the Newton proof of `IsAdicComplete.henselianRing` never uses its monicity hypothesis. So
+  `exists_isRoot_of_isAdicComplete` is that proof copied without the hypothesis, and
+  `PowerSeries.exists_root_hensel` is the `K⟦t⟧` case. T4's 700-line cap for this lemma is far off.
+- **`Risch/GC/Places/Series.lean` (312 lines):** the checker's truncated series read in `K⟦t⟧`,
+  `K = ℚ[z]/(μ)`. `ev` (the residue map; `nred` does not change it), `Approx`/`ZApprox` (the first `T`
+  coefficients agree), and each computable operation against its ring operation. `zapprox_G`:
+  `PlaceW.G C w T` approximates `f(x(t), Y_N(t) + t^N Z)` to order `T`.
+- **`Risch/GC/Places/Expansion.lean` (259 lines): S6, `exists_expansion`.** `F = f(x(t), Y_N + t^N Z)`
+  is `t^M F̃`; `F̃ mod t` is the computed `h`; Hensel gives `Z(t)`; `x(t)` is transcendental (`c ≠ 0`,
+  `e ≥ 1`), so `RatFunc.liftRingHom` and `AdjoinRoot.lift` give `ε`, with `IsExpansion`. The `π`,
+  uniformizer and residue-generator conjuncts are not used (they are S7's). The two `Algebra ℚ`
+  instances on `K⟦t⟧` (from `AdjoinRoot` and from the field) meet once, bridged by `Subsingleton`
+  of ring homs out of `ℚ`.
+- **`Test/Adr25Statements.lean`:** S6 verbatim (script-checked against Appendix A, as is the
+  library's statement), with `type_of%` `rfl` and `#same_binders`.
+  - **`scripts/test_adr25_statements.py`, a trust-base script, gains 3 entries** (no logic change;
+    the lead approved this pattern for S6–S9 on 2026-11-14): S6 without the place check, with a
+    weaker conclusion, with `π` implicit. It passed: 2 positive and 17 negative controls.
+- **The lemma map:** RISCH-162 gains S6; new row RISCH-165 (the non-monic Hensel lemma, Mathlib's
+  proof).
+
+**Lines:** 893 Lean in `Risch/GC/Places/` (estimate 800–1,900; T6's cap 2,850), of which about 90
+are Mathlib's Newton proof.
+
+**Checks run** (from `~/scratch/wt-gc-g2`, at `52bdff5`):
+
+| check | result |
+|---|---|
+| `lake build` | green (3,533 jobs) |
+| `#print axioms Risch.GC.exists_expansion` (and the two Hensel lemmas) | `propext`, `Classical.choice`, `Quot.sound` |
+| `lake env lean Test/Adr25Statements.lean` | no errors |
+| `python3 scripts/test_adr25_statements.py` | passed (2 positive, 17 negative) |
+| `lake env lean Test/GCChecks.lean` | 97 guards, no errors (5.0 s, 3.66 GB) |
+| `scripts/check_axioms.sh` | passed (13,403 declarations) |
+| `python3 scripts/check_lemma_map.py` | passed (222 proved rows, 264 signed-off statements, 0 warnings) |
+| `python3 scripts/check_imports.py` | passed (417 files) |
+| `scripts/ci_local/preflight.sh` | passed |
+
+**Not yet done:** no merge or gate. G2a and G2b merge together at the milestone, after `gc-g1a` is
+on `main` (the main session is merging it).
