@@ -521,6 +521,57 @@ lemma mem_fin_unnamed (sp : LSpec C B mc Bi mci s m lc) (v : HeightOneSpectrum (
     HeightOneSpectrum.valuation_le_one v (zOC hmax (colN lc.N C.n j))
   exact mul_le_one' (pow_le_one' hx i) hL
 
+/-- Membership at an infinite place (every infinite place is named; `i ≤ dⱼ`). -/
+lemma mem_inf (sp : LSpec C B mc Bi mci s m lc) (i' : ℕ) (hi' : i' < s.inf.places.length) (w : InfPlace C)
+    (hPl : PlaceIs C.atInf s.inf.places[i'] w.1.asIdeal) (j : ℕ) (hj : j < C.n) (i : ℕ)
+    (hid : (i : ℤ) ≤ lc.d.getD j 0) :
+    Place.val C (.inr w) (xF C ^ i * vElem C B s lc j) ≤ WithZero.exp (m.inf.getD i' 0) := by
+  obtain ⟨hB, hBi, hfib, hfi, hπ, -⟩ := checkSupp_spec C sp.supp
+  have hmax := checkMaxAt_of_checkMax hB
+  obtain ⟨w₀, ε₀, hε₀, hv₀, huniq, hbr, -⟩ := fibre_place Bi mci hBi s.inf hfi ⟨i', hi'⟩
+  obtain rfl : w.1 = w₀ := (huniq w.1).1 hPl
+  have pc : PlaceCheck C.atInf Bi pX s.inf.places[i'] := by
+    have := placeCheck_of ((checkFibre_spec hfi).1 _ (List.getElem_mem hi')); rwa [hπ] at this
+  haveI : Fact (Irreducible (CPolynomial.toPoly s.inf.places[i'].μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+  change w.1.valuation (FF C.atInf) (phiInf C (xF C ^ i * vElem C B s lc j)) ≤ _
+  rw [hbr]
+  set δ := piPow (s.fins.map (·.π)) lc.dexp
+  have hδ := toPoly_piPow_ne_zero hmax s.fins hfib lc.dexp
+  set Q := δ * denExcept B C.n C.n
+  have hQ : CPolynomial.toPoly Q ≠ 0 := by
+    rw [CPolynomial.toPoly_mul]; exact mul_ne_zero hδ (toPoly_denAll_ne_zero hmax)
+  set b := (xF C) ^ (lc.d.getD j 0) * (vecL B C (colN lc.N C.n j) / algebraMap (Polynomial ℚ) (FF C)
+    (CPolynomial.toPoly δ))
+  -- K2∞ at this place
+  obtain ⟨-, -, hl3⟩ := checkMults_spec sp.mults
+  have hm2 := sp.inf2
+  simp only [List.all_eq_true] at hm2
+  have hzip : (s.inf.places[i'], m.inf.getD i' 0) ∈ s.inf.places.zip m.inf := by
+    have hi2 : i' < m.inf.length := by rw [hl3]; exact hi'
+    rw [List.mem_iff_getElem]
+    refine ⟨i', by rw [List.length_zip, hl3, min_self]; exact hi', ?_⟩
+    rw [List.getElem_zip, List.getD_eq_getElem _ 0 hi2]
+  have hAs : (infCoords C B lc.N δ lc.d).2.length = C.n := by simp [infCoords]
+  have hAmem : (infCoords C B lc.N δ lc.d).2.getD j [] ∈ (infCoords C B lc.N δ lc.d).2 := by
+    rw [List.getD_eq_getElem _ [] (by omega)]; exact List.getElem_mem _
+  have hb := ord_of_memInf (monic_of_checkIrrQ pc.μIrr) hε₀ pc b (infCoords C B lc.N δ lc.d).1
+    ((infCoords C B lc.N δ lc.d).2.getD j []) _ (coeff_zero_recip Q hQ) (phiInf_basis C hmax lc.N δ hδ lc.d j hj)
+    (hm2 _ hzip _ hAmem)
+  -- `xⁱ v = x^{i-d} · b`
+  have hx0 : xF C ≠ 0 := xF_ne_zero C
+  have hsplit : xF C ^ i * vElem C B s lc j = (xF C) ^ ((i : ℤ) - lc.d.getD j 0) * b := by
+    simp only [b, vElem, ← mul_assoc, ← zpow_add₀ hx0, sub_add_cancel, zpow_natCast]
+    rfl
+  rw [hsplit, map_mul, map_mul, HahnSeries.orderTop_mul, map_zpow₀, map_zpow₀, phiInf_xF, map_inv₀]
+  have ht := orderTop_t hε₀ pc
+  have htinv : ((ε₀ (xF C.atInf))⁻¹).orderTop = ((-(s.inf.places[i'].e : ℤ) : ℤ) : WithTop ℤ) := by
+    rw [← zpow_neg_one, orderTop_zpow ht]; congr 1; simp only [mul_neg, mul_one]; rfl
+  rw [orderTop_zpow htinv]
+  have hnn : (0 : WithTop ℤ) ≤ (((-(s.inf.places[i'].e : ℤ)) * ((i : ℤ) - lc.d.getD j 0) : ℤ) : WithTop ℤ) :=
+    WithTop.coe_le_coe.2 (by nlinarith [Nat.zero_le s.inf.places[i'].e])
+  calc ((-(m.inf.getD i' 0) : ℤ) : WithTop ℤ) = 0 + ((-(m.inf.getD i' 0) : ℤ) : WithTop ℤ) := (zero_add _).symm
+    _ ≤ _ := add_le_add hnn hb
+
 end Membership
 
 
