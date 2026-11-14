@@ -296,7 +296,80 @@ theorem routeExpr3_sound (pr : Producers) (pr2 : Producers2) (e : Expr)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
     (hdef : e.Defined S X) : (routeExpr3 pr pr2 e).Holds C S X := by
-  sorry
+  generalize hr : routeExpr3 pr pr2 e = r
+  cases r with
+  | base r =>
+    rw [routeExpr3_base_eq pr pr2 e r hr]
+    exact routeExpr2_sound pr pr2 e hconst hC S X hX hgen hdef
+  | hyp p hp nq hq s r =>
+    obtain ⟨-, ⟨c, -, hrc⟩, -⟩ := routeExpr3_hyp pr pr2 e p hp nq hq s r hr
+    have hsound : ∀ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∀ R : HypRealization (nq.q.toHyp s) C K, r.Holds R := by
+      intro K hK
+      let _ : Differential K := restrictDifferential K hK
+      intro R
+      have := rischHyp_sound (fun _ => some c) (nq.q.toHyp s) R; rwa [← hrc] at this
+    rcases r with ⟨c', h, hb⟩ | ⟨c', h, hl⟩ | why
+    · simp only [Bool.and_eq_true] at h
+      obtain ⟨⟨⟨⟨-, hsrc⟩, -⟩, -⟩, -⟩ := h
+      obtain ⟨K, hK, R, hval, -⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      exact ⟨⟨K, hK, R, hval⟩, fun K hK R _ => hsound K hK R⟩
+    · simp only [Bool.and_eq_true] at h
+      obtain ⟨⟨⟨⟨-, hsrc⟩, -⟩, -⟩, -⟩ := h
+      obtain ⟨K, hK, R, hval, htr⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      intro hE
+      exact (hsound K hK R).2 (htr hE)
+    · trivial
+  | hypB p hp nq hq s r =>
+    obtain ⟨-, ⟨ca, cl, -, hrc⟩, -⟩ := routeExpr3_hypB pr pr2 e p hp nq hq s r hr
+    have hsound : ∀ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∀ R : HypRealization (nq.q.toHyp s) C K, r.Holds R := by
+      intro K hK
+      let _ : Differential K := restrictDifferential K hK
+      intro R
+      have := rischHypB_sound (fun _ => ca) (fun _ => some cl) (nq.q.toHyp s) R
+      rwa [← hrc] at this
+    rcases r with (⟨c', hh, hb⟩ | ⟨c', hh, hl⟩ | why) | ⟨c', hh⟩ | ⟨c', c₂, hh, hl⟩ | ⟨w, wl⟩
+    · simp only [Bool.and_eq_true] at hh
+      obtain ⟨⟨⟨⟨-, hsrc⟩, -⟩, -⟩, -⟩ := hh
+      obtain ⟨K, hK, R, hval, -⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      exact ⟨⟨K, hK, R, hval⟩, fun K hK R _ => hsound K hK R⟩
+    · simp only [Bool.and_eq_true] at hh
+      obtain ⟨⟨⟨⟨-, hsrc⟩, -⟩, -⟩, -⟩ := hh
+      obtain ⟨K, hK, R, hval, htr⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      intro hE
+      exact (hsound K hK R).2 (htr hE)
+    · trivial
+    · simp only [Bool.and_eq_true] at hh
+      obtain ⟨⟨-, hsrc⟩, -⟩ := hh
+      obtain ⟨K, hK, R, hval, -⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      exact ⟨⟨K, hK, R, hval⟩, fun K hK R _ => hsound K hK R⟩
+    · simp only [Bool.and_eq_true] at hh
+      obtain ⟨⟨-, hsrc⟩, -⟩ := hh
+      obtain ⟨K, hK, R, hval, htr⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      intro hE
+      exact (hsound K hK R).2.2.2.2 (htr hE)
+    · trivial
+  | hypK p hp nq hq s o r =>
+    obtain ⟨-, -, hrc, -⟩ := routeExpr3_hypK pr pr2 e p hp nq hq s o r hr
+    have hsound : ∀ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∀ R : HypRealizationK (QF o.d) (nq.q.toHyp s) C K, r.Holds R := by
+      intro K hK
+      let _ : Differential K := restrictDifferential K hK
+      intro R
+      have := rischHypK_sound (fun _ => none) (fun _ => none) (fun _ => some o.c) (nq.q.toHyp s) R
+      rwa [← hrc] at this
+    rcases r with rb | ⟨c, hh⟩ | ⟨w, wl, wk⟩
+    · exact rischHypK_empty_ne_base _ _ rb hrc.symm
+    · have hh' := hh
+      simp only [Bool.and_eq_true] at hh'
+      obtain ⟨⟨-, hsrc⟩, -⟩ := hh'
+      obtain ⟨K, hK, R, hval⟩ := hypK_bridge_norm hp hq s o hsrc hconst hC S X hX hgen hdef
+      exact ⟨⟨K, hK, R, hval⟩, fun K hK R _ => hsound K hK R⟩
+    · trivial
 
 /-- **W8b.** A `true` verdict gives an elementary integral over `L` (as N5′). -/
 theorem routeExpr3_integral (pr : Producers) (pr2 : Producers2) (e : Expr)
