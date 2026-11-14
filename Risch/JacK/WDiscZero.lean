@@ -154,4 +154,37 @@ lemma rescale_neg_coe {R : Type*} [CommRing R] (P : R[X]) :
     congr 1
     ext m; simp only [PowerSeries.coeff_rescale, PowerSeries.coeff_C]; split_ifs with h <;> simp [h]
 
+lemma neg_prod_comp (s : Multiset 𝕂) :
+    C ((-1) ^ s.card) * ((s.map fun β => X - C β).prod).comp (-X) =
+      ((s.map Neg.neg).map fun β => X - C β).prod := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih =>
+    rw [Multiset.card_cons, Multiset.map_cons, Multiset.prod_cons, mul_comp, Multiset.map_cons,
+      Multiset.map_cons, Multiset.prod_cons, ← ih, pow_succ, C_mul]
+    simp only [sub_comp, X_comp, C_comp, C_neg, C_1]
+    ring
+
+/-- `(−1)^d·Z(−s)` for a distinguished `Z`: distinguished, with the negated roots. -/
+lemma neg_dist {Z : ℤ_[p][X]} (hZ : Z.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p])) :
+    (C ((-1) ^ Z.natDegree) * Z.comp (-X)).IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]) ∧
+      ((C ((-1) ^ Z.natDegree) * Z.comp (-X)).map ψ).roots = (Z.map ψ).roots.map Neg.neg := by
+  have hsplit := (prod_multiset_X_sub_C_of_monic_of_roots_card_eq (hZ.monic.map ψ)
+    IsAlgClosed.card_roots_eq_natDegree).symm
+  have hcard : (Z.map ψ).roots.card = Z.natDegree := by
+    rw [IsAlgClosed.card_roots_eq_natDegree, hZ.monic.natDegree_map]
+  have hmap : (C ((-1) ^ Z.natDegree) * Z.comp (-X)).map ψ =
+      (((Z.map ψ).roots.map Neg.neg).map fun β => X - C β).prod := by
+    rw [Polynomial.map_mul, map_C, map_pow, map_neg, map_one, map_comp, Polynomial.map_neg, map_X,
+      ← hcard]
+    have h := neg_prod_comp (Z.map ψ).roots
+    rw [← hsplit] at h
+    exact h
+  have hR : ∀ β ∈ (Z.map ψ).roots.map Neg.neg, ‖β‖ < 1 := by
+    intro β hβ
+    obtain ⟨γ, hγ, rfl⟩ := Multiset.mem_map.1 hβ
+    rw [norm_neg]
+    exact norm_lt_one_of_root_dist hZ ((mem_roots (hZ.monic.map ψ).ne_zero).1 hγ)
+  exact dist_of_map_prod hR hmap
+
 end Risch.JacK
