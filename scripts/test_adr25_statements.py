@@ -98,7 +98,7 @@ def compile_copy(work, name, text):
 
 def main():
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="test_adr23_statements-", dir=SCRATCH))
+    work = Path(tempfile.mkdtemp(prefix="test_adr25_statements-", dir=SCRATCH))
     src = SRC.read_text(encoding="utf-8")
     fails = []
     for name, old, new in HONEST:
