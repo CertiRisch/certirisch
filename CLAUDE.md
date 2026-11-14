@@ -185,13 +185,25 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       failure that covers several stages is easy to diagnose. Why: with
       several build tracks, a gate per stage queues the others behind the
       lock (lead, 2026-11-09).
-    - Load-sensitive scripts take the same lock, so they wait for a running
-      gate instead of competing with it, and a gate waits for them:
-      `run_tests.py`, `fullsuite.sh`, `array_timing.py`, `run_corpus.py`,
-      `run_expcorpus.py`, `run_expr_corpus.py`, `run_route_corpus.py`,
-      `many_logs.py` (`proclimit.gate_lock`; lead, 2026-11-08;
-      `run_expr_corpus.py` and `run_route_corpus.py` added 2026-11-10). Run any other timing or profiling measurement under
-      `flock ~/scratch/ci-local/lock <command>`.
+    - **Only timing measurements take the gate lock** (lead, 2026-11-11).
+      Corpus and correctness runs never take it: `run_route_corpus.py`,
+      the other corpus runners (`run_corpus.py`, `run_expcorpus.py`,
+      `run_expr_corpus.py`, `many_logs.py`) and mutation runs. Run the
+      corpus runners with `--no-lock`, their correctness mode: the lock is
+      not taken, the run's times are not measurements, and outputs chosen
+      by time are not rewritten (`run_corpus.py`'s
+      `Test/CorpusCertificates.lean`, `many_logs.py`'s kernel-time table;
+      `run_route_corpus.py --time-tests` refuses `--no-lock`). Timing
+      measurements take the lock, run on candidates only, and are brief:
+      the corpus runners without `--no-lock`, and any other timing or
+      profiling measurement under `flock ~/scratch/ci-local/lock timeout
+      <secs> <command>`. `run_tests.py`, `fullsuite.sh` and
+      `array_timing.py` still take the lock themselves (`proclimit.gate_lock`;
+      lead, 2026-11-08). Why: in the 41 h measured to 2026-11-11 17:16, the
+      lock was held 21.0 h, 8.9 h of it by measurements and corpus runs
+      outside gates; one corpus run held it for 4 h 23 m overnight
+      (2026-11-10 22:37 to 03:00) and kept a documentation merge waiting
+      4 h 14 m.
     - Anything run under the gate lock has a time limit **inside** the
       flock (`flock ~/scratch/ci-local/lock timeout 900 <command>`), so a
       slow or runaway run cannot hold the lock indefinitely. Why: on
