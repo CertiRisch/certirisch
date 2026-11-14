@@ -386,6 +386,7 @@ import Risch.GC.Places.Defs
 import Risch.GC.Places.Hensel
 import Risch.GC.Places.Series
 import Risch.GC.Places.Expansion
+import Risch.GC.Places.Valuation
 
 /-!
 # Risch: a verified integration procedure

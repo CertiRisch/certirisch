@@ -58,6 +58,9 @@ lemma lget_map_range_ge {T : ℕ} (g : ℕ → PQ) {k : ℕ} (hk : T ≤ k) :
     lget ((List.range T).map g) k = 0 := by
   simp [lget, List.getD_eq_getElem?_getD, hk]
 
+lemma approx_mono {T' T : ℕ} (hT : T' ≤ T) {u : List PQ} {S : PowerSeries (Kμ μ)}
+    (h : Approx μ T u S) : Approx μ T' u S := fun k hk => h k (lt_of_lt_of_le hk hT)
+
 lemma approx_congr {T : ℕ} {u v : List PQ} {S : PowerSeries (Kμ μ)}
     (h : ∀ k < T, lget u k = lget v k) (hv : Approx μ T v S) : Approx μ T u S :=
   fun k hk => by rw [h k hk]; exact hv k hk
@@ -93,16 +96,16 @@ lemma approx_nil_sum {T : ℕ} {ι : Type*} (s : Finset ι) (S : ι → PowerSer
     exact approx_nil_add (h a (Finset.mem_insert_self _ _))
       (ih fun i hi => h i (Finset.mem_insert_of_mem hi))
 
-lemma approx_sadd {T : ℕ} {u v : List PQ} {S S' : PowerSeries (Kμ μ)} (hu : Approx μ T u S)
-    (hv : Approx μ T v S') : Approx μ T (sadd T u v) (S + S') := by
+lemma approx_sadd {T' T : ℕ} (hT : T' ≤ T) {u v : List PQ} {S S' : PowerSeries (Kμ μ)}
+    (hu : Approx μ T' u S) (hv : Approx μ T' v S') : Approx μ T' (sadd T u v) (S + S') := by
   intro k hk
-  rw [sadd, lget_map_range _ hk, map_add, hu k hk, hv k hk, map_add]
+  rw [sadd, lget_map_range _ (lt_of_lt_of_le hk hT), map_add, hu k hk, hv k hk, map_add]
 
-lemma approx_smul' (hμ : (CPolynomial.toPoly μ).Monic) {T : ℕ} {u v : List PQ}
-    {S S' : PowerSeries (Kμ μ)} (hu : Approx μ T u S) (hv : Approx μ T v S') :
-    Approx μ T (smul' μ T u v) (S * S') := by
+lemma approx_smul' (hμ : (CPolynomial.toPoly μ).Monic) {T' T : ℕ} (hT : T' ≤ T) {u v : List PQ}
+    {S S' : PowerSeries (Kμ μ)} (hu : Approx μ T' u S) (hv : Approx μ T' v S') :
+    Approx μ T' (smul' μ T u v) (S * S') := by
   intro k hk
-  rw [smul', lget_map_range _ hk, ev_nred hμ, list_sum_range, map_sum, PowerSeries.coeff_mul,
+  rw [smul', lget_map_range _ (lt_of_lt_of_le hk hT), ev_nred hμ, list_sum_range, map_sum, PowerSeries.coeff_mul,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => PowerSeries.coeff i S * PowerSeries.coeff j S')]
   refine Finset.sum_congr rfl fun i hi => ?_
   rw [Finset.mem_range] at hi
@@ -115,14 +118,14 @@ lemma approx_const {T : ℕ} (q : ℚ) : Approx μ T [pC q] (PowerSeries.C (alge
   · simp [lget]
 
 /-- Horner's scheme, step by step: the computable fold approximates the same fold in `K⟦t⟧`. -/
-lemma approx_horner (hμ : (CPolynomial.toPoly μ).Monic) {T : ℕ} (a : PQ) {xs : List PQ}
-    {X : PowerSeries (Kμ μ)} (hx : Approx μ T xs X) (l : List ℕ) {A : List PQ} {S : PowerSeries (Kμ μ)}
-    (hA : Approx μ T A S) :
-    Approx μ T (l.foldl (fun acc i => sadd T (smul' μ T acc xs) [pC (a.coeff i)]) A)
+lemma approx_horner (hμ : (CPolynomial.toPoly μ).Monic) {T' T : ℕ} (hT : T' ≤ T) (a : PQ)
+    {xs : List PQ} {X : PowerSeries (Kμ μ)} (hx : Approx μ T' xs X) (l : List ℕ) {A : List PQ}
+    {S : PowerSeries (Kμ μ)} (hA : Approx μ T' A S) :
+    Approx μ T' (l.foldl (fun acc i => sadd T (smul' μ T acc xs) [pC (a.coeff i)]) A)
       (l.foldl (fun s i => s * X + PowerSeries.C (algebraMap ℚ (Kμ μ) (a.coeff i))) S) := by
   induction l generalizing A S with
   | nil => exact hA
-  | cons i l ih => exact ih (approx_sadd (approx_smul' hμ hA hx) (approx_const _))
+  | cons i l ih => exact ih (approx_sadd hT (approx_smul' hμ hT hA hx) (approx_const _))
 
 /-- Horner's scheme in a commutative ring: folding over `n−1, …, 0` from `0` evaluates. -/
 lemma horner_fold {R : Type*} [CommRing R] (c : ℕ → R) (X : R) (n : ℕ) :
@@ -140,10 +143,10 @@ lemma horner_fold {R : Type*} [CommRing R] (c : ℕ → R) (X : R) (n : ℕ) :
   rw [key]; simp
 
 /-- `sevalQ` evaluates `a ∈ ℚ[x]` at `x(t)`. -/
-lemma approx_sevalQ (hμ : (CPolynomial.toPoly μ).Monic) {T : ℕ} (a : PQ) {xs : List PQ}
-    {X : PowerSeries (Kμ μ)} (hx : Approx μ T xs X) :
-    Approx μ T (sevalQ μ T a xs) (Polynomial.aeval X (CPolynomial.toPoly a)) := by
-  have h := approx_horner hμ a hx ((List.range (a.natDegree + 1)).reverse) (approx_zero T)
+lemma approx_sevalQ (hμ : (CPolynomial.toPoly μ).Monic) {T' T : ℕ} (hT : T' ≤ T) (a : PQ)
+    {xs : List PQ} {X : PowerSeries (Kμ μ)} (hx : Approx μ T' xs X) :
+    Approx μ T' (sevalQ μ T a xs) (Polynomial.aeval X (CPolynomial.toPoly a)) := by
+  have h := approx_horner hμ hT a hx ((List.range (a.natDegree + 1)).reverse) (approx_zero T')
   rw [horner_fold (fun i => PowerSeries.C (algebraMap ℚ (Kμ μ) (a.coeff i))) X] at h
   convert h using 1
   · rfl
@@ -152,15 +155,16 @@ lemma approx_sevalQ (hμ : (CPolynomial.toPoly μ).Monic) {T : ℕ} (a : PQ) {xs
     rw [CPolynomial.coeff_toPoly, Algebra.smul_def, PowerSeries.algebraMap_apply]
   · rw [← CPolynomial.natDegree_toPoly]; omega
 
-lemma approx_foldl_sadd {T : ℕ} (g : ℕ → List PQ) (G : ℕ → PowerSeries (Kμ μ)) (l : List ℕ)
-    (hg : ∀ i ∈ l, Approx μ T (g i) (G i)) {A : List PQ} {S : PowerSeries (Kμ μ)} (hA : Approx μ T A S) :
-    Approx μ T (l.foldl (fun acc i => sadd T acc (g i)) A) (S + (l.map G).sum) := by
+lemma approx_foldl_sadd {T' T : ℕ} (hT : T' ≤ T) (g : ℕ → List PQ) (G : ℕ → PowerSeries (Kμ μ))
+    (l : List ℕ) (hg : ∀ i ∈ l, Approx μ T' (g i) (G i)) {A : List PQ} {S : PowerSeries (Kμ μ)}
+    (hA : Approx μ T' A S) :
+    Approx μ T' (l.foldl (fun acc i => sadd T acc (g i)) A) (S + (l.map G).sum) := by
   induction l generalizing A S with
   | nil => simpa using hA
   | cons i l ih =>
     rw [List.foldl_cons, List.map_cons, List.sum_cons, ← add_assoc]
     exact ih (fun j hj => hg j (List.mem_cons_of_mem _ hj))
-      (approx_sadd hA (hg i (List.mem_cons_self ..)))
+      (approx_sadd hT hA (hg i (List.mem_cons_self ..)))
 
 /-! ## Polynomials in `Z` -/
 
@@ -183,7 +187,7 @@ lemma zapprox_zadd {T : ℕ} {u v : SZ} {P Q : (PowerSeries (Kμ μ))[X]} (hu : 
   intro i
   rw [Polynomial.coeff_add]
   by_cases hi : i < max u.length v.length
-  · rw [zadd, zget_map_range _ hi]; exact approx_sadd (hu i) (hv i)
+  · rw [zadd, zget_map_range _ hi]; exact approx_sadd le_rfl (hu i) (hv i)
   · rw [zget_eq_nil (by simp [zadd]; omega)]
     exact approx_nil_add (approx_of_zget_nil hu (by omega)) (approx_of_zget_nil hv (by omega))
 
@@ -194,9 +198,9 @@ lemma zapprox_zmul (hμ : (CPolynomial.toPoly μ).Monic) {T : ℕ} {u v : SZ} {P
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => P.coeff i * Q.coeff j)]
   by_cases hk : k < u.length + v.length - 1
   · rw [zmul, zget_map_range _ hk]
-    have := approx_foldl_sadd (fun i => smul' μ T (zget u i) (zget v (k - i)))
+    have := approx_foldl_sadd le_rfl (fun i => smul' μ T (zget u i) (zget v (k - i)))
       (fun i => P.coeff i * Q.coeff (k - i)) (List.range (k + 1))
-      (fun i _ => approx_smul' hμ (hu i) (hv (k - i))) (approx_zero T)
+      (fun i _ => approx_smul' hμ le_rfl (hu i) (hv (k - i))) (approx_zero T)
     rwa [zero_add, list_sum_range] at this
   · rw [zget_eq_nil (by simp [zmul]; omega)]
     refine approx_nil_sum _ _ fun i hi => ?_
@@ -224,7 +228,7 @@ lemma zapprox_map_smul' (hμ : (CPolynomial.toPoly μ).Monic) {T : ℕ} {a : Lis
   by_cases hi : i < u.length
   · have : zget (u.map fun s => smul' μ T a s) i = smul' μ T a (zget u i) := by
       simp [zget, List.getD_eq_getElem?_getD, hi]
-    rw [this]; exact approx_smul' hμ ha (hu i)
+    rw [this]; exact approx_smul' hμ le_rfl ha (hu i)
   · rw [zget_eq_nil (by simp; omega), mul_comm]
     exact approx_nil_mul (approx_of_zget_nil hu (by omega)) _
 
@@ -302,7 +306,7 @@ lemma zapprox_G (C : Curve) (w : PlaceW) (hμ : (CPolynomial.toPoly w.μ).Monic)
   have := zapprox_foldl_zadd (μ := w.μ) (T := T) _ (fun i =>
       Polynomial.C (Polynomial.aeval (xPS w) (CPolynomial.toPoly (coefA C i))) * yZ w ^ i)
     (List.range (C.n + 1))
-    (fun i _ => zapprox_map_smul' hμ (approx_sevalQ hμ _ (approx_xs w T)) (zapprox_ypow w hμ T i))
+    (fun i _ => zapprox_map_smul' hμ (approx_sevalQ hμ le_rfl _ (approx_xs w T)) (zapprox_ypow w hμ T i))
     (zapprox_nil T)
   rw [zero_add] at this
   rw [hG, fPS]; exact this
