@@ -56,4 +56,17 @@ lemma existsUnique_disc {Z : Finset (ZMod p)} {cz : ZMod p → ℤ_[p]} (hcz : �
   refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hc ?_)
   rw [norm_ψ_sub_lt_iff, hcz]
 
+/-- **The reduced norm's degree** (Lemma S's `hinf`): `deg (Q mod p) ≤ N·#(integral roots of U)` when
+`Q = κ U^N` over `𝕂`. -/
+theorem natDegree_red_le {Q : ℤ_[p][X]} {U : 𝕂[X]} (hU : U.Monic) {κ : 𝕂} {N : ℕ}
+    (hQ : Q.map ψ = C κ * U ^ N) : (Q.map red).natDegree ≤ N * (finRoots U).card := by
+  have hint : ∀ j, ‖(C κ * U ^ N).coeff j‖ ≤ 1 := fun j => by
+    rw [← hQ, coeff_map, norm_algebraMap_zp]; exact PadicInt.norm_le_one _
+  have h := norm_coeff_lt_of_pow hU N hint
+  refine natDegree_le_iff_coeff_eq_zero.2 fun j hj => ?_
+  have hj' : N * (finRoots U).card < j := by exact_mod_cast hj
+  have := h j hj'
+  rw [← hQ, coeff_map, norm_algebraMap_zp] at this
+  rw [coeff_map]; exact norm_lt_one_iff_red.1 this
+
 end Risch.JacK
