@@ -13,8 +13,7 @@
   "M25": "checkKPrime dispatches on `if hp : Nat.Prime c.e.p` first (else false), so pembOK's primality conjunct is never decisive (ADR 0023's M30/M34 pattern)",
   "M26": "kcheck requires g < p with g = (deg P − 1)/2 ≥ 2 (checkRes: deg P odd and ≥ 5), so p ≥ 3",
   "M28": "checkRes's canonRes makes d an integer, so pInt p d always holds (ADR 0023's M3)",
-  "M33": "m = 0 gives XK = MP.zero, which kcheck's Bézout conjunct refuses (as M6)",
-  "M36": "T9–T11 hold in every genus (neither Prop. 5.1 nor Theorem K needs g ≤ 3); the conjunct marks the run's scope only (open question 4). The mutant also breaks the statements' embedded `h.1.1` proofs (other errors, not counted)"
+  "M33": "m = 0 gives XK = MP.zero, which kcheck's Bézout conjunct refuses (as M6)"
  },
  "required": {
   "M2": {
@@ -233,13 +232,8 @@
   },
   {
    "name": "M35 checkK: checkRes",
-   "old": "  checkRes inp c.res && inScopeK inp &&\n  if h",
-   "new": "  inScopeK inp &&\n  if h"
-  },
-  {
-   "name": "M36 checkK: scope",
-   "old": "  checkRes inp c.res && inScopeK inp &&\n  if h",
-   "new": "  checkRes inp c.res &&\n  if h"
+   "old": "  checkRes inp c.res &&\n  if h",
+   "new": "  true &&\n  if h"
   },
   {
    "name": "M37 checkKTor: checkRes",

@@ -1,6 +1,8 @@
 # ADR 0027: the complete torsion test for genus 2–3 (Theorem K; one prime decides)
 
-**Status:** draft v1 (2026-11-14), for the lead's review brief. Not signed off.
+**Status:** draft v1.1 (2026-11-14): v1 with the lead's answers to the four open questions
+(below), including one definition change (`checkK` loses its genus conjunct). Not signed off; the
+independent review is starting.
 - **Number:** reserved in `notes/decisions/RESERVED.md` on `main` (rule 14b). The row was recorded by
   the ADR 0028 session from this branch's reservation commit `9342798` ("Commands run").
 - **Basis:**
@@ -18,6 +20,26 @@
   the table is under "Pre-sign-off checklist", item 8.
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
+
+## The lead's answers to v1's open questions (2026-11-14)
+
+1. **Keep ADR 0023's search in front.** `rischK` runs `rischJac` first, unchanged, as drafted
+   (decision 1).
+2. **The torsion verdict is not in this ADR.** Calling ADR 0013/0015's checkers on torsion answers
+   is recorded as **the follow-up that completes integration end to end** ("Follow-ups").
+3. **Yes: merge a soundness milestone K0–K5 before K6** ("Stages").
+4. **Drop the genus conjunct from `checkK`; the genus `≤ 3` restriction belongs in T19.**
+   - **The definition change (v1.1):** `checkK = checkRes && (prime part)`.
+   - **Why it is safe:** soundness (T9–T11) holds in every genus.
+   - **Where the restriction now lives:**
+     - T19, which has `hscope : inScopeK inp = true`;
+     - T21, which has the same hypothesis;
+     - the run, whose search runs only in scope (`rischK`; T13/T18 unchanged).
+   - **Draft, tests and mutation spec updated:**
+     - T9/T10's embedded proofs read `h.1` for `h.1.1`;
+     - one test comment changed;
+     - mutant M36 (the conjunct) is removed from the spec, with its equivalence entry;
+     - the mutation table was re-run (item 8).
 
 ## The lead's brief (2026-11-14)
 
@@ -87,8 +109,8 @@ unchanged):
 **Corpus impact today: none** (as ADR 0023: no corpus entry needs a genus `≥ 2` refutation). The
 value is a decision procedure in place of a characterized `unknown`.
 
-**Plan:** stages K0–K7, an estimated **12,000–26,000 Lean lines** (my guess, §"Stages"), with stop
-triggers S1–S11.
+**Plan:** stages K0–K6, an estimated **12,500–25,400 Lean lines** (my guess, "Stages"), with stop
+triggers S1–S11. **The soundness milestone K0–K5 merges before K6** (lead, answer 3).
 
 ## Context
 
@@ -233,7 +255,7 @@ triggers S1–S11.
 | K3 | `coeffs`, `ofList`, `finPart` | the finite part of `u` (Newton polygon) and its reduction |
 | K4 | `psums`, `tr` | Newton's power sums; traces |
 | K5 | `KWit`, `freeRes`, `qPoly`, `kcheck` | the criterion's witnesses and **the kernel criterion** |
-| K6 | `KCert`, `XK`, `inScopeK`, `checkKPrime`, `checkK`, `checkKTor` | the certificate; `X = red(m·D)` computed; the checks |
+| K6 | `KCert`, `XK`, `inScopeK`, `checkKPrime`, `checkK`, `checkKTor` | the certificate; `X = red(m·D)` computed; the checks. **v1.1:** `checkK` has no genus conjunct; `inScopeK` is the run's and T19/T21's scope only (lead, answer 4) |
 | K7 | `multAt`, `bezout1`, `henselSqrt`, `kprod` (untrusted), `ordFuelK` | the producer; the counting fuel |
 | K8 | `KBounds` | `maxP`, `maxK` |
 | K9 | `stepK`, `searchK`, `rischK` | **provenance bodies**: one prime; the search; the run |
@@ -346,7 +368,7 @@ are machine-checked where a guard exists. At the build, `Test/Adr27Statements.le
 | T6 | `hrank` | forgery 1's `m = 3 > g = 2` columns (the review's PARI) |
 | T9, T10 | `checkK` | the spike's TC7: every nonzero `k·D`, `k < m`, refused (Appendix B `noneBelow`) |
 | T19 | `Eligible` (good reduction) | spike TC2: at bad primes, two genus-1 `X = red(m·D)` are not in the kernel |
-| T21 | `inScopeK` | genus 4: 7 of 32 cases at `p = 3` have centres in `F_9` (review L-5), which `kcheck` cannot certify |
+| T19, T21 | `hscope` (`inScopeK`, genus `≤ 3`; v1.1: the only place the restriction lives, with the run) | genus 4: 7 of 32 cases at `p = 3` have centres in `F_9` (review L-5), which `kcheck` cannot certify, so T19 fails there |
 
 The non-vacuity statements T22 and T23 are the honest controls for T7 and T8.
 
@@ -524,7 +546,7 @@ failure-site check passed (18 rows, draft /home/claude/scratch/adr27/Draft.lean)
 ### 8. Mutation table (the shared harness)
 
 `python3 scripts/mutate_common.py ~/scratch/adr27/mutants.json` (spec beside the draft, copied to
-`notes/decisions/0027-mutants.json`; 44 mutants; no proved helpers in the draft):
+`notes/decisions/0027-mutants.json`; **v1.1: 43 mutants**; no proved helpers in the draft):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
@@ -563,7 +585,6 @@ M32 pembOK: rational data skip the split test: 2 #guard failures, 0 other errors
 M33 checkKPrime: m >= 1: 0 #guard failures, 0 other errors -> survives (equivalent: m = 0 gives XK = MP.zero, which kcheck's Bézout conjunct refuses (as M6))
 M34 checkKPrime: no pembOK: 4 #guard failures, 0 other errors -> caught
 M35 checkK: checkRes: 1 #guard failures, 4 other errors -> caught
-M36 checkK: scope: 0 #guard failures, 4 other errors -> survives (equivalent: T9–T11 hold in every genus (neither Prop. 5.1 nor Theorem K needs g ≤ 3); the conjunct marks the run's scope only (open question 4). The mutant also breaks the statements' embedded `h.1.1` proofs (other errors, not counted))
 M37 checkKTor: checkRes: 1 #guard failures, 2 other errors -> caught
 M38 checkKTor: m >= 1: 1 #guard failures, 2 other errors -> caught
 M39 checkKTor: X = 0: 5 #guard failures, 0 other errors -> caught
@@ -572,7 +593,7 @@ M41 rischK: no scope test: 1 #guard failures, 0 other errors -> caught
 M42 rischK: kernel test on every jac refusal: 5 #guard failures, 0 other errors -> caught
 M43 stepK: torsion branch skipped: 1 #guard failures, 0 other errors -> caught
 M44 searchK: primes in decreasing order: 2 #guard failures, 0 other errors -> caught
-summary: 27 caught, 10 equivalent, 7 required by a statement, 0 unexplained survivors []
+summary: 27 caught, 9 equivalent, 7 required by a statement, 0 unexplained survivors []
 exit 0
 ```
 
@@ -580,9 +601,9 @@ exit 0
 - **27 caught.** Every conjunct a test can reach is caught, including H-1's (`M3`, `deg u ≤ g`; `M7`,
   `g < p` with the computed `g`), the trace (`M17`), the Bézout witness (`M16`), the Weierstrass
   parity (`M15`), and the run's provenance (`M40`–`M44`).
-- **10 equivalent** (reasons in the spec): `M6`, `M33` (`X = 0` fails the Bézout check mod 1); `M14`;
+- **9 equivalent** (reasons in the spec): `M6`, `M33` (`X = 0` fails the Bézout check mod 1); `M14`;
   `M18` (traces at Weierstrass centres always vanish); `M19`; `M21`; `M25`, `M26`, `M28` (implied by
-  other conjuncts or by `checkRes`); `M36` (scope only; open question 4).
+  other conjuncts or by `checkRes`).
 - **7 required by a statement** (rule 7; each is a build-stage debt: remove the conjunct and confirm
   the named proof fails):
   - `M2` (`u` monic), `M5` (`u ∣ P − v²`), `M8` (`P` `p`-integral), `M9` (`lc(P)` a unit), `M22`,
@@ -593,11 +614,25 @@ exit 0
     non-monic `u`. So no test reaches the conjunct.
   - `M5` is redundant inside `checkK` (`XK` is valid by V1) but needed by T7, where `X` is
     arbitrary (H-1).
-- **First run** (`mutate.v1.out`): 27 caught, 17 unexplained survivors. The tests were then
-  extended: the duplicate-centre forgery with a recomputed `q`, the multiplicity-0 centre, failing
-  residue witnesses, the torsion certificate's `m = 0` and failing residue data, genus 4 out of
-  scope, the bad prime 19, and the odd-Weierstrass-only `8D`. The classifications above were then
-  recorded, and the second run gave exit 0.
+- **History:**
+  - **v1, first run** (`mutate.v1.out`): 27 caught, 17 unexplained survivors. The tests were
+    extended:
+    - the duplicate-centre forgery with a recomputed `q`;
+    - the multiplicity-0 centre;
+    - failing residue witnesses;
+    - the torsion certificate's `m = 0` and failing residue data;
+    - genus 4 out of scope;
+    - the bad prime 19;
+    - the odd-Weierstrass-only `8D`.
+
+    The classifications were then recorded.
+  - **v1, second run** (`mutate.v1b.out`): 44 mutants, exit 0, 27/10/7. The tenth equivalent was
+    `M36`, `checkK`'s genus conjunct.
+  - **v1.1:** `M36` removed with its conjunct (lead, answer 4).
+    - The first v1.1 run (`mutate.v11a.out`) stopped with exit 2, a harness error: `M35`'s pattern
+      still contained the removed conjunct (`PATTERN COUNT 0`).
+    - With the pattern updated, the re-run above gives the same counts as v1 for every remaining
+      mutant.
 
 ### 9. Corpus reach
 
@@ -647,21 +682,25 @@ M-1 budget.
 - **S10:** the statement check (`Test/Adr27Statements.lean`) cannot restate a statement verbatim.
 - **S11:** the mutation table at any stage has an unexplained survivor.
 
-**Order:** K0, then K1 and K1b in parallel with K2, then K3, K4, K5 (milestone: soundness, mergeable
-alone), then K6 (milestone: totality). Merges at milestones (rule 12).
+**Order:** K0, then K1 and K1b in parallel with K2, then K3, K4, K5. **The soundness milestone K0–K5
+is merged through `gate_merge.sh` before K6** (lead, answer 3): a sound run whose `noPrime` is
+classically impossible at eligible primes. Then K6 (milestone: totality). Merges at milestones
+(rule 12).
 
 ## Open questions for the lead
 
-1. **Keep `rischJac`'s search in front?** As drafted, `rischK` runs ADR 0023's search first and
-   acts only on its refusal. Alternatively it could skip it: the one-prime test is complete and
-   usually cheaper. Callers can skip it already with `maxP = maxK = 0`.
-2. **The torsion verdict.** `torsionK m` is a refusal citing `m`, as ADR 0023's `torsion n`. Should
-   the run call ADR 0013/0015's checkers (ADR 0023's follow-up)?
-3. **Milestone without K6?** K0–K5 give a sound run whose `noPrime` is classically impossible at
-   eligible primes. Merge that milestone before K6?
-4. **`inScopeK` in `checkK`.** Soundness (T9–T11) holds in every genus, since neither Prop. 5.1 nor
-   Theorem K needs `g ≤ 3`; only completeness does. Keep the conjunct as a scope marker, or move it
-   to `rischK` only?
+None open. v1's four questions were answered by the lead on 2026-11-14 (see "The lead's answers
+to v1's open questions", above).
+
+## Follow-ups (recorded, not in this ADR)
+
+- **Torsion answers: call ADR 0013/0015's checkers** with the cited `m` (`torsionK m`), and
+  likewise ADR 0023's `torsion n`. This is **the follow-up that completes integration end to end**
+  (lead, 2026-11-14, answer 2).
+- **Genus `≥ 4`:** unramified extensions in `x` for non-rational centres. `kcheck`'s soundness
+  already holds there (v1.1); the criterion refuses such centres today.
+- **Inert primes for irrational data:** Theorem K holds there, but the criterion reduces through a
+  degree-1 `𝔭`.
 
 ## Commands run (2026-11-14)
 
@@ -688,7 +727,10 @@ alone), then K6 (milestone: totality). Merges at milestones (rule 12).
 - **GP:**
   - `gp -q gp/t2conj.gp` (T2);
   - `gp -q gp/wonly.gp` (found the odd-Weierstrass-only control `8D`).
-- **The mutation table:** `python3 scripts/mutate_common.py ~/scratch/adr27/mutants.json` (item 8).
+- **The mutation table:** `python3 scripts/mutate_common.py ~/scratch/adr27/mutants.json` (item 8):
+  v1 twice (`mutate.v1.out`, `mutate.v1b.out`), and v1.1 once (`mutate.v11.out`).
+- **v1.1 (the lead's answer 4):** the draft and tests re-compiled (0 errors, 23 `sorry`, 80 guards).
+  The v1 files are kept as `Draft.v1.lean`, `Tests.v1.lean` and `mutants.v1.json`.
 - **The failure-site check:** `python3 scripts/check_failure_sites.py
   notes/decisions/0027-complete-torsion-test.md --section "Failure-site table" --draft
   ~/scratch/adr27/Draft.lean` (item 7).
@@ -703,7 +745,7 @@ import Risch.Jac.Disc.Series
 import Mathlib.NumberTheory.Padics.Complex
 
 /-!
-# ADR 0027 draft v1: the complete torsion test for genus 2–3 (Theorem K; one prime decides)
+# ADR 0027 draft v1.1: the complete torsion test for genus 2–3 (Theorem K; one prime decides)
 
 Appendix A of `notes/decisions/0027-complete-torsion-test.md`, verbatim. Definitions K1–K11 are
 computable and tested (Appendix B); statements T1–T23 are `sorry` (one each) except T1, whose proof
@@ -898,7 +940,8 @@ structure KCert where
 def XK (inp : HypInput) (c : KCert) [Fact (¬ IsSquare c.res.d)] : MP (QF c.res.d) :=
   cnsmul (genus inp.P) (polyQF c.res.d inp.P) (resDiv inp.P c.res) c.m
 
-/-- **K6.** The scope: genus 2 or 3 (`deg P ∈ {5, 7}`). -/
+/-- **K6.** The scope of the run and of completeness (T19, T21): genus 2 or 3 (`deg P ∈ {5, 7}`);
+not a conjunct of `checkK`. -/
 def inScopeK (inp : HypInput) : Bool := decide (pdeg inp.P = 5 ∨ pdeg inp.P = 7)
 
 /-- **K6.** The non-torsion certificate's prime part. -/
@@ -909,10 +952,11 @@ def checkKPrime (inp : HypInput) (c : KCert) [Fact (¬ IsSquare c.res.d)] : Bool
       kcheck inp.P c.e (XK inp c) c.w
   else false
 
-/-- **K6.** The non-torsion certificate: the residue part (ADR 0023's `checkRes`), the scope, the
-prime part. -/
+/-- **K6.** The non-torsion certificate: the residue part (ADR 0023's `checkRes`) and the prime part.
+No genus conjunct (lead, 2026-11-14, answer 4): soundness holds in every genus; the genus `≤ 3`
+restriction is T19's (completeness) and the run's (`rischK`). -/
 def checkK (inp : HypInput) (c : KCert) : Bool :=
-  checkRes inp c.res && inScopeK inp &&
+  checkRes inp c.res &&
   if h : ¬ (IsSquare c.res.d.num ∧ IsSquare (c.res.d.den : ℤ)) then
     haveI := QF.fact_not_isSquare h
     checkKPrime inp c
@@ -1213,7 +1257,7 @@ theorem divisor_factsK {inp : HypInput} {c : KCert} (h : checkK inp c = true)
     (R : HypRealization inp C L) [Fact (¬ IsSquare c.res.d)] (σ : QF c.res.d →+* C) (N : ℕ)
     (hN : 1 ≤ N) :
     ¬ ∃ w : L, HasDivG (checkCurve_of_checkRes (by
-        simp only [checkK, Bool.and_eq_true] at h; exact h.1.1)) R w
+        simp only [checkK, Bool.and_eq_true] at h; exact h.1)) R w
       ((N : ℤ) • mpDiv σ (XK inp c)) := by
   sorry
 
@@ -1222,7 +1266,7 @@ theorem checkK_infinite_order {inp : HypInput} {c : KCert} (h : checkK inp c = t
     (R : HypRealization inp C L) [Fact (¬ IsSquare c.res.d)] (σ : QF c.res.d →+* C) (N : ℕ)
     (hN : 1 ≤ N) :
     ¬ ∃ w : L, HasDivG (checkCurve_of_checkRes (by
-        simp only [checkK, Bool.and_eq_true] at h; exact h.1.1)) R w
+        simp only [checkK, Bool.and_eq_true] at h; exact h.1)) R w
       ((N : ℤ) • mpDiv σ (resDiv inp.P c.res)) := by
   sorry
 
@@ -1362,7 +1406,7 @@ end Risch.JacK
 ## Appendix B: the tests (`~/scratch/adr27/Tests.lean`, verbatim; compiled appended to Appendix A)
 
 ```lean
-/-! # ADR 0027 draft v1, Appendix B: the tests (compiled appended to Appendix A) -/
+/-! # ADR 0027 draft v1.1, Appendix B: the tests (compiled appended to Appendix A) -/
 
 namespace Risch.JacK.Tests
 
@@ -1569,7 +1613,7 @@ def cIrr : KCert := (searchK ⟨10, 3⟩ iIrr rIrr).getD ⟨rIrr, eR 0, 0, ⟨[]
 #guard !checkK iIrr { cIrr with e := { cIrr.e with k := 5 } }
 #guard !checkK iIrr { cIrr with e := { cIrr.e with k := 0 } }
 #guard !checkK iIrr { cIrr with e := { cIrr.e with sk := cIrr.e.sk + 1 } }
--- out of scope: the certificate on a genus-4 curve's input is refused (deg P = 9)
+-- genus 4 is outside the run's scope (deg P = 9); `checkK` itself has no genus conjunct (v1.1)
 #guard !inScopeK (inp (X ^ 9 + 1) (.inv (.mul .x .y)))
 -- the torsion certificate on non-torsion data, and the non-torsion one on torsion data
 #guard !checkKTor i0 { cOK with m := 29 }
