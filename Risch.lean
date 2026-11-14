@@ -407,6 +407,7 @@ import Risch.JacK.Hensel
 import Risch.JacK.Partition
 import Risch.JacK.Contrib
 import Risch.JacK.O2Contrib
+import Risch.JacK.Centres
 import Risch.JacK.PkgW
 import Risch.JacK.Reflect
 import Risch.JacK.Step8
