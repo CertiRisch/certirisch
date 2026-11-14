@@ -409,6 +409,7 @@ import Risch.JacK.Contrib
 import Risch.JacK.O2Contrib
 import Risch.JacK.Centres
 import Risch.JacK.Phase1
+import Risch.JacK.Phase1C
 import Risch.JacK.PkgW
 import Risch.JacK.Reflect
 import Risch.JacK.Step8

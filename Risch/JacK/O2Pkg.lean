@@ -103,7 +103,9 @@ theorem conj_pkg (hp2 : p ≠ 2) {f A B : ℤ_[p][X]}
       PowerSeries.map Q.e₂ (sh c A) - PowerSeries.map Q.e₂ (sh c B * Y₀) * PowerSeries.C Q.sR =
         (((W.map Q.sig) ^ N : Polynomial Q.R) : PowerSeries Q.R) * h' ∧
       (W.map ψ₂).roots = (U.roots.filter fun α => ‖α - ψ c‖ < 1 ∧
-        ‖V.eval α - ψ₂ (Q.e₂ (PowerSeries.constantCoeff Y₀) * Q.sR)‖ < 1).map (fun α => α - ψ c) := by
+        ‖V.eval α - ψ₂ (Q.e₂ (PowerSeries.constantCoeff Y₀) * Q.sR)‖ < 1).map (fun α => α - ψ c) ∧
+      ((W.map Q.sig).map ψ₂).roots = (U.roots.filter fun α => ‖α - ψ c‖ < 1 ∧
+        ‖V.eval α + ψ₂ (Q.e₂ (PowerSeries.constantCoeff Y₀) * Q.sR)‖ < 1).map (fun α => α - ψ c) := by
   set Y : PowerSeries Q.R := PowerSeries.map Q.e₂ Y₀ * PowerSeries.C Q.sR with hYdef
   have hY' : Y ^ 2 = sh (Q.e₂ c) (f.map Q.e₂) := by
     rw [sh_map_e₂, hY, hYdef, mul_pow, ← map_pow, ← map_pow, sR_sq, map_mul, PowerSeries.map_C]
@@ -138,7 +140,20 @@ theorem conj_pkg (hp2 : p ≠ 2) {f A B : ℤ_[p][X]}
       ext n; rw [PowerSeries.coeff_map, PowerSeries.coeff_map, sig_e₂]
     rw [this, map_neg]; ring
   have hZ' := Q.eq_map_sig H.isDistinguishedAt H'.isDistinguishedAt H.isUnit H'.isUnit H.eq_mul H'.eq_mul hσ
-  refine ⟨W, h, h', hW, H.isUnit, H'.isUnit, ?_, ?_, ?_⟩
+  have hYn : (-Y) ^ 2 = sh (Q.e₂ c) (f.map Q.e₂) := by rw [neg_sq, hY']
+  have hY0n : IsUnit (PowerSeries.constantCoeff (-Y)) := by rw [map_neg]; exact hY0'.neg
+  have r2 := conj_pair_roots hp2 hYn hY0n hU hκ hF1' hF2 hF3 hF4 H'.isDistinguishedAt
+    H.isDistinguishedAt H'.isUnit H.isUnit (by rw [mul_neg, ← sub_eq_add_neg]; exact H'.eq_mul)
+    (by rw [mul_neg, sub_neg_eq_add]; exact H.eq_mul)
+  rw [hZ', hZW, Polynomial.map_pow, Polynomial.map_pow, roots_pow] at r2
+  have r2' : ((W.map Q.sig).map ψ₂).roots = (U.roots.filter fun α => ‖α - ψ₂ (Q.e₂ c)‖ < 1 ∧
+      ‖V.eval α - ψ₂ (PowerSeries.constantCoeff (-Y))‖ < 1).map (fun α => α - ψ₂ (Q.e₂ c)) := by
+    classical
+    refine Multiset.ext.2 fun a => ?_
+    have := congrArg (Multiset.count a) r2
+    rw [Multiset.count_nsmul, Multiset.count_nsmul] at this
+    exact Nat.eq_of_mul_eq_mul_left (by omega) this
+  refine ⟨W, h, h', hW, H.isUnit, H'.isUnit, ?_, ?_, ?_, ?_⟩
   · have e : PowerSeries.map Q.e₂ (sh c A) + PowerSeries.map Q.e₂ (sh c B * Y₀) * PowerSeries.C Q.sR =
         sh (Q.e₂ c) (A.map Q.e₂) + sh (Q.e₂ c) (B.map Q.e₂) * Y := by
       rw [sh_map_e₂, sh_map_e₂, hYdef, map_mul]; ring
@@ -152,6 +167,12 @@ theorem conj_pkg (hp2 : p ≠ 2) {f A B : ℤ_[p][X]}
     · refine Multiset.filter_congr fun α _ => ?_
       rw [show ψ₂ (Q.e₂ c) = ψ c from rfl, hYdef, map_mul, PowerSeries.constantCoeff_C,
         ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+        PowerSeries.coeff_zero_eq_constantCoeff_apply]
+  · rw [r2']
+    congr 1
+    · refine Multiset.filter_congr fun α _ => ?_
+      rw [show ψ₂ (Q.e₂ c) = ψ c from rfl, map_neg, map_neg, sub_neg_eq_add, hYdef, map_mul,
+        PowerSeries.constantCoeff_C, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
         PowerSeries.coeff_zero_eq_constantCoeff_apply]
 
 end Risch.JacK.O2
