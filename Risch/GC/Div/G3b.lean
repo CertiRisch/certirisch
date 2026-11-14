@@ -738,6 +738,58 @@ lemma toPoly_piPow (fins : List FibreW) (ex : List ℕ) (hex : ex.length = fins.
       rw [List.map_cons, List.zip_cons_cons, List.map_cons, List.map_cons, List.prod_cons, ih ex hex]
       simp [Fin.prod_univ_succ, CPolynomial.toPoly_pow]
 
+/-- **Completeness, step 4:** at each listed fibre, `π^{h_k + g_k}` divides every `rⱼ` (the key lemma). -/
+lemma fibre_dvd (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wdivFun C s m) (z : FF C)
+    (hz : z ∈ LSpace C D) (r : ℕ → ℚ[X])
+    (hr : algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.hexp) *
+        CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.gexp)) * z =
+      ∑ j ∈ Finset.range C.n, algebraMap (Polynomial ℚ) (FF C) (r j) * vElem C B s lc j)
+    (k : ℕ) (hk : k < s.fins.length) (j : ℕ) (hj : j < C.n) :
+    CPolynomial.toPoly s.fins[k].π ^ (lc.hexp.getD k 0 + lc.gexp.getD k 0) ∣ r j := by
+  obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C sp.supp
+  have hmax := checkMaxAt_of_checkMax hB
+  have hfw := hfib _ (List.getElem_mem hk)
+  set fw := s.fins[k]
+  set ms := m.fin.getD k []
+  obtain ⟨-, hl2, -⟩ := checkMults_spec sp.mults
+  have hlen : ms.length = fw.places.length := hl2 k hk
+  have hδ := toPoly_piPow_ne_zero hmax s.fins hfib lc.dexp
+  choose vf εf hεf hvf huniq hbr hπm using fun i => fibre_place B mc hmax fw hfw i
+  have hpc : ∀ i : Fin fw.places.length, PlaceCheck C B fw.π (fw.places.get i) :=
+    fun i => placeCheck_of ((checkFibre_spec hfw).1 _ (List.get_mem _ i))
+  haveI : ∀ i : Fin fw.places.length, Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) :=
+    fun i => ⟨irreducible_of_checkIrrQ _ _ (hpc i).μIrr⟩
+  have H := localData_fin C B mc hmax fw hfw εf hεf ms hlen lc.N _ hδ (lc.L.getD k []) (sp.fin k hk).1
+    (sp.fin k hk).2
+  -- `h g = π^{h_k + g_k} · G'`
+  have hfac : ∃ G' : ℚ[X], CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.hexp) *
+      CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.gexp) =
+      CPolynomial.toPoly fw.π ^ (lc.hexp.getD k 0 + lc.gexp.getD k 0) * G' := by
+    rw [toPoly_piPow s.fins lc.hexp sp.hxlen, toPoly_piPow s.fins lc.gexp sp.glen, ← Finset.prod_mul_distrib]
+    refine ⟨∏ l ∈ (Finset.univ : Finset (Fin s.fins.length)).erase ⟨k, hk⟩,
+      CPolynomial.toPoly s.fins[l].π ^ lc.hexp.getD l 0 *
+      CPolynomial.toPoly s.fins[l].π ^ lc.gexp.getD l 0, ?_⟩
+    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ (⟨k, hk⟩ : Fin s.fins.length)), pow_add]
+    rfl
+  obtain ⟨G', hG'⟩ := hfac
+  have hzF : (aeval (xF C)).toRingHom (CPolynomial.toPoly fw.π ^ (lc.hexp.getD k 0 + lc.gexp.getD k 0) * G') * z =
+      ∑ j : Fin C.n, (aeval (xF C)).toRingHom (r j) *
+        (vecL B C (colN lc.N C.n j) / algebraMap (Polynomial ℚ) (FF C)
+          (CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.dexp))) := by
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_xF]
+    rw [← hG', hr, ← Fin.sum_univ_eq_sum_range (fun j => algebraMap (Polynomial ℚ) (FF C) (r j) * vElem C B s lc j)]
+    rfl
+  have hzord : ∀ i : Fin fw.places.length, ((-(ms.getD i 0) : ℤ) : WithTop ℤ) ≤ (εf i z).orderTop := by
+    intro i
+    have hPl : PlaceIs C (fw.places.get i) (vf i).asIdeal := ((huniq i (vf i)).2 rfl)
+    have hzv := hz (.inl (vf i))
+    rw [show D (.inl (vf i)) = wdivFun C s m (.inl (vf i)) from congrFun hD _,
+      wdivFun_inl C sp.supp sp.mults k hk i i.2 (vf i) hPl] at hzv
+    exact (hbr i z _).1 hzv
+  exact Key.fin_dvd (monic_of_checkIrrQ (hpc ⟨0, by
+      have := fibre_nonempty hmax hfw; exact List.length_pos_of_ne_nil this⟩).πIrr) H _ G'
+    (fun j : Fin C.n => r j) z hzF hzord ⟨j, hj⟩
+
 end Membership
 
 
