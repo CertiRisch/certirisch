@@ -1,8 +1,14 @@
 # ADR 0027: the complete torsion test for genus 2–3 (Theorem K; one prime decides)
 
-**Status:** draft v1.1 (2026-11-14): v1 with the lead's answers to the four open questions
-(below), including one definition change (`checkK` loses its genus conjunct). Not signed off; the
-independent review is starting.
+**Status:** draft v2 (2026-11-14). The independent review of v1
+(`notes/reviews/2026-11-14-adr27.md`) is resolved below ("The ADR 0027 review and v2"). No statement
+changed beyond those the lead's brief named: T5 gains `hg : 1 ≤ g`, and T23 gains `∃ σ, EmbAgrees`.
+Docstrings changed: T5, T22, T23 and `KRefuse.noPrime`.
+- **Sign-off: K0–K5 signed off by the lead** (2026-11-14, the brief below: "If no statement changed
+  beyond T5's hypothesis and T23's ∃ σ, record K0–K5 as signed off by the lead and merge the ADR").
+  That covers definitions K1–K13 and statements T1–T18, T22, T23.
+- **K6 stays unsigned:** statements T19–T21 and the Mumford-level lemma list F1–F9 ("Stages", K6).
+  A short review of F1–F9 comes before K6 is built.
 - **Number:** reserved in `notes/decisions/RESERVED.md` on `main` (rule 14b). The row was recorded by
   the ADR 0028 session from this branch's reservation commit `9342798` ("Commands run").
 - **Basis:**
@@ -15,11 +21,33 @@ independent review is starting.
   `origin/main` `6387cd0`, and again after merging `origin/main` `cf9fd6f` (branch `adb52a1`), with 0
   errors and 23 `sorry`, one per statement T1–T23.
 - **Tests:** Appendix B (`~/scratch/adr27/Tests.lean`, verbatim; compiled appended to Appendix A).
-  80 `#guard`s, all passing. Two deliberately false guards fail, as a control on the harness.
+  107 `#guard`s in v2 (80 in v1/v1.1), all passing. Two deliberately false guards fail, as a control
+  on the harness.
 - **Mutation spec:** `notes/decisions/0027-mutants.json` (a copy of `~/scratch/adr27/mutants.json`);
   the table is under "Pre-sign-off checklist", item 8.
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
+
+## The ADR 0027 review and v2 (2026-11-14)
+
+**The lead's brief:** "ADR 0027 review: copy … REPORT.md verbatim into notes/reviews/ with
+resolutions and the provenance check. Then v2 (on top of v1.1's dropped conjunct): H-1 …, M-1 …,
+M-2 …, M-3 …, L-1 to L-4 …. Re-run the checklist and spec. If no statement changed beyond T5's
+hypothesis and T23's ∃ σ, record K0–K5 as signed off by the lead and merge the ADR (docs-only,
+under the lock); build K0–K5 as the soundness milestone. K6 stays unsigned: stop for a short review
+of its Mumford-level lemma list before building it."
+
+| finding | resolution in v2 |
+|---|---|
+| **H-1** (T5 false at `g = 0`) | T5 gains `(hg : 1 ≤ g)`; every use has `g ≥ 2`. Stop trigger **S3** now covers any draft statement found false. The reviewer's machine-checked counterexample is recorded in the statement-level controls. It is not a test: it cannot be stated against v2's T5 |
+| **M-1** (four "required" survivors are reachable) | The reviewer's four forgeries (M2, M5, M22, M29) and M-2's M3 control (`X2c`) are permanent tests (Appendix B, "The ADR 0027 review's forgeries and controls"). M2, M5, M22 and M29 are now **caught**. M8 is required by `kcheck_pattern` and `divisor_factsK`; M9 by `divisor_factsK` only (not T7). M23 stays required, with the reviewer's reachability analysis as its reason. M18 is reworded as "harmless for soundness, stricter" and M21 as "equivalent within T7's hypothesis". M36 left with v1.1's conjunct. Item 8 has the new table. **My M2 reason in v1 was wrong**: `CPolynomial`'s `%` is the field remainder scaled by `lc⁻¹`, and my `7^20` attempt failed only through `finPart`'s `vmin` fold starting at 0 |
+| **M-2** (control table) | The rows are corrected ("Statement-level controls"): T7's real control `X2c`; T8's `hp2` on `iT`'s curve at `p = 2` (guarded pieces); the genus-4 row moved from T21 to T19 and labelled argued, since T21 is true without `hscope` (`rischK` answers `outOfScope`); `hσ` labelled argued; a new T19 `p > g` row (`P3` at `p = 3`, `m = 20`, guarded). The table's header now says which rows are argued |
+| **M-3** (K6's `F_p` divisor language) | K6's lemma list is written at the Mumford level ("Stages", K6, F1–F9): `A + B·y` over `F̄_p`, orders through the norm, `L(d∞)` for `d ≤ g`. New stop trigger **S12**: the `F_p` side needs a divisor language beyond `A + B·y` |
+| **L-1** | T22's docstring says `1 ≤ deg X ≤ g` (the example `29·D` has degree 2). T23 gains `∃ σ, EmbAgrees σ e (ratMP X)` |
+| **L-2** | `KRefuse.noPrime`'s docstring cites T18 and T17, not the undeclared `rischK_noPrime_iff`. The Summary's numbers are K0–K6 and 12,500–25,400 (already corrected in v1.1) |
+| **L-3** | T18's and T21's sketches state `ordMod`'s `m ≥ 1` (`firstZero` returns `n + 1`) |
+| **L-4** | M-1's conjugate-pair refinement: `η = v·Y₀⁻¹` with `η² = a` makes the disc algebra a `ℚ_p(√a)`-module, and `W_U`, `W_ι` are characteristic polynomials over `ℚ_p(√a)`. So K1b's model is used in the per-disc construction too. K4's T7 proof uses no Galois-stable partial sums (the reviewer's argument). Both are in the stage table and the sketches |
+| **L-5** | No change (the equivalences were rechecked by the reviewer) |
 
 ## The lead's answers to v1's open questions (2026-11-14)
 
@@ -139,7 +167,7 @@ triggers S1–S11. **The soundness milestone K0–K5 merges before K6** (lead, a
 | finding | resolution in this draft |
 |---|---|
 | **H-1** (unchecked preconditions; two forgeries accepted) | `kcheck` computes `g = (deg P − 1)/2` from `P` (no free `g`) and runs `validRed` (K2): `deg P` odd, `u` monic, `deg u ≤ g`, `v = 0 ∨ deg v < deg u`, `u ∣ P − v²`, plus `deg u ≥ 1` and `g < p`. T7 (Prop. 5.1) has no separate reducedness hypothesis: `validRed` is a conjunct of `kcheck`, so T7 holds for *every* `X` that passes. `decide1`'s reducedness is now a **check**: the run's `X = cnsmul …` must pass `validRed` like any other input (H-1's "hypothesis or check": check). Both forgeries are permanent tests (Appendix B, "The review's forgeries"): forgery 1 (`deg u = 6 > g`) is refused by `validRed`; forgery 2 (true genus 3 at `p = 3`) is refused by `g < p`, with `g` computed |
-| **M-1** (root-free per-disc factors) | Budgeted in K3 and K4 ("Decisions", item 6). The branch split is by **idempotents**. On the `x`-disc algebra `A = ℚ_p⟦t⟧/(u_c)`, `ε = v·Y⁻¹` satisfies `ε² = 1`, so `e± = (1 ± ε)/2` split `A = A₊ × A₋` (`p` odd). Then `W_U` and `W_ι` are the characteristic polynomials of `t` on `A₊` and `A₋`. At the Weierstrass discs and at `∞`, the factors are the characteristic polynomials of `s = y` and of `t = x^g/y` on the disc algebra. The disc algebra itself comes from Weierstrass preparation of `u(c̃ + t)` (`PowerSeries.exists_isWeierstrassFactorization`, `#check`ed on the pinned Mathlib) |
+| **M-1** (root-free per-disc factors) | Budgeted in K3 and K4 ("Decisions", item 6). The branch split is by **idempotents**. On the `x`-disc algebra `A = ℚ_p⟦t⟧/(u_c)`, `ε = v·Y⁻¹` satisfies `ε² = 1`, so `e± = (1 ± ε)/2` split `A = A₊ × A₋` (`p` odd). Then `W_U` and `W_ι` are the characteristic polynomials of `t` on `A₊` and `A₋`. At the Weierstrass discs and at `∞`, the factors are the characteristic polynomials of `s = y` and of `t = x^g/y` on the disc algebra. The disc algebra itself comes from Weierstrass preparation of `u(c̃ + t)` (`PowerSeries.exists_isWeierstrassFactorization`, `#check`ed on the pinned Mathlib). **v2 (review L-4):** for a conjugate pair `Y = √a·Y₀`, `ε` is not in `A`. There `η = v·Y₀⁻¹ ∈ A` satisfies `η² = a`, making `A` a `ℚ_p(√a)`-module (`η ↦ √a`), and `W_U`, `W_ι = A₀ ± √a B₀` are characteristic polynomials of `t` over `ℚ_p(√a)` |
 | **M-2** (the unramified model) | Two parts. (a) **The algebra stays over `ℚ_p`:** for a conjugate pair, `P = A + √a B` and `Q = A − √a B`, and the log congruence is stated for `(A, B)` over `ℚ_p` (**T2**, `log_congr_conj`; GP: 0 violations in 7,540 checks, 2 negative controls fail). The Taylor coefficients are rescaled by `√a` (review M-2's normalization `y = √a·Y₀`), so `Λ`, `M·δ` and T6 are all over `ℚ_p`. (b) **Only `tiny_abel`'s conclusion `Λ = 0` for conjugate pairs needs the field `ℚ_p(√a)`.** It is modelled as pairs over `ℚ_[p]` with the max norm (stage K1b). This is a proof-internal object: no statement mentions it |
 | **M-3** (citations) | "Sources" cites Coleman 1985 **Lemma 3.2** (p. 131, page image re-read) as the classical statement, Prop. 3.1 for the integrals criterion, and Silverman VII.3.1, VII.3.4(b), Application 3.5. The Prop. 5 explanation is corrected: Prop. 5 is a stronger, non-torsion statement whose bound `g ≤ p − 2` comes from a zero count, while Theorem K concerns only torsion, with the classical condition `e < p − 1` |
 | **L-1** (Lemma S wording) | Taken into the proof sketch of T8: `a, b` coprime in the UFD `O_{𝒞,P̄}` (coprimality survives completion); "after enlarging `O` (unramified)" at non-rational closed points |
@@ -312,7 +340,9 @@ triggers S1–S11. **The soundness milestone K0–K5 merges before K6** (lead, a
   - `Λ = 0` makes `x = Δ/p^μ` an integral vector with a unit entry whose image has no unit entry,
     contradicting `hrank`.
 - **T7:** THEOREM-K Prop. 5.1(a)–(d), now with `validRed` among the checks (H-1). The roots of `u`
-  are taken in `PadicAlgCl p`. The partial sums over Galois-stable sets of roots lie in `ℚ_p`. The
+  are taken in `PadicAlgCl p`. **v2 (review L-4): no Galois-stable partial sums.** In `ℚ̄_p`,
+  `σ(T) − Σ_{α near cᵢ} h(α)` is a finite sum of terms of norm `< 1`, the terms near `cᵢ` sum to
+  `σᵢ·U` with `‖U‖ = 1`, and `redEmb T = 0` with `EmbAgrees` gives `‖σᵢ‖ < 1`, hence `σᵢ = 0`. The
   `𝔭`-adic images are within `p^{-k}·|b|` of `a + b·sk` (`EmbAgrees`). The estimate at `∞` uses
   `lc(P)` a unit and `M = #centres + g`.
 - **T8:** THEOREM-K §3.
@@ -324,6 +354,9 @@ triggers S1–S11. **The soundness milestone K0–K5 merges before K6** (lead, a
   - `hσ` keeps every disc unramified over `ℚ_p`. Without it, at `p = 3` ramified in `ℚ(√d)`,
     `e = 2 > p − 2` (review L-3).
 - **T9–T18:** as ADR 0023's V8–V20, with `rischK` unfolded. T9 is outlined in decision 6.
+  - **T18 (v2, review L-3):** `rischK`'s third branch (a `some c` passing neither check) is
+    unreachable. `stepK` returns only certificates passing `checkK`, or torsion ones, which pass
+    `checkKTor` because `ordMod`'s `firstZero` returns `n + 1 ≥ 1`.
 - **T19:** at an eligible prime:
   - `D̄` is defined;
   - `ordMod` finds `m` within `ordFuelK` (counting, with uniqueness of reduced representatives
@@ -341,34 +374,41 @@ triggers S1–S11. **The soundness milestone K0–K5 merges before K6** (lead, a
   follows from `checkRes`'s certified squarefree `P` (stage 2a's Bézout pair) and `p ∤ disc`.
 - **T21:** T20 gives `p`; T19 gives `k₀`. `searchK` scans primes in increasing order, so any
   `maxP ≥ p` and `maxK ≥ k₀` give `some c`. The run's branches turn `some c` into `torsionK` or
-  `notElementaryK`, because `stepK` returns only certificates passing `checkKTor` or `checkK`.
-- **T22:** the path test's certificate (`y² = x⁵ − x + 1`, `p = 3`, `m = 29`): `X = 29·D` satisfies
-  the pattern by T7.
-- **T23:** the smallest Appendix B kernel element. **Risk:** a kernel-checked proof may be too slow
-  (S6).
+  `notElementaryK`, because `stepK` returns only certificates passing `checkKTor` (with `m ≥ 1`:
+  `firstZero` returns `n + 1`; v2, review L-3) or `checkK`.
+- **T22:** the path test's certificate (`y² = x⁵ − x + 1`, `p = 3`, `m = 29`): `X = 29·D`, of degree 2
+  with both points in the disc at `∞`, satisfies the pattern by T7. Any small `X` with the pattern
+  would do (review).
+- **T23:** the smallest Appendix B kernel element, with `σ` any embedding when `X` is rational (v2:
+  `∃ σ, EmbAgrees`). An irrational instance (`cIrr`) would also cover the Hensel branch. **Risk:** a
+  kernel-checked proof may be too slow (S6).
 
 ## Statement-level controls
 
-For each key hypothesis, a concrete input shows that dropping it makes the statement false. These
-are machine-checked where a guard exists. At the build, `Test/Adr27Statements.lean` and
-`scripts/test_adr27_statements.py` follow ADR 0023's pattern: verbatim restatements, `type_of%`
-`rfl`, `#same_binders`, and this perturbation list.
+For each key hypothesis, an input shows that dropping it makes the statement false. Rows marked
+**argued** have no constructed example. Every other row is a concrete input, machine-checked where a
+guard is cited. At the build, `Test/Adr27Statements.lean` and `scripts/test_adr27_statements.py`
+follow ADR 0023's pattern: verbatim restatements, `type_of%` `rfl`, `#same_binders`, and this
+perturbation list.
 
 | statement | hypothesis | control (the statement without it is false) |
 |---|---|---|
-| T7 | `kcheck`'s `validRed` (`deg u ≤ g`) | forgery 1: `X = div(x³ + 7y) + 6∞` satisfies the pattern but is principal (`#guard !validRed …`; the review's PARI: `v(Λ) ≈ 39` while `μ = 1`) |
+| T5 | `hg : 1 ≤ g` (v2, review H-1) | at `g = 0` (`r = t = 0`) the conclusion `natDegree < 0` is impossible. The reviewer's `example : False` from v1's T5 (`~/scratch/review-adr27/lean/Forge27.lean`) |
+| T7 | `kcheck`'s `validRed` (`deg u ≤ g`) | v2 (review M-2): `P2c = x⁵ − 9x⁴ + 19x³ − 9x² + 18x + 1`, `X2c = (x(x − 3)(x − 6), 1)` at `p = 3`: three points on one branch, so not in the pattern, and the trace reads 0. Refused only by `deg u ≤ g` (`#guard !kc P2c 3 X2c`; mutant M3 accepts it). Forgery 1 *satisfies* the pattern, so it controls T8/T9, not T7 |
 | T7 | `g` computed (`g < p` with the true `g`) | forgery 2: three points on one branch, not in the pattern (`#guard !kc PG 3 XG`) |
+| T7 | `kcheck`'s `u` monic, `u ∣ P − v²`, `redEmb`'s precision | the reviewer's forgeries `XM2`, `XM5`, `XM22`: each satisfies `EmbAgrees` for every `σ` and fails the pattern; only the conjunct refuses it (guards; mutants M2, M5, M22 accept) |
 | T8 | `GoodRed` | TC3 (spike): order-10 torsion `X = 2D` on `x⁵ + (x² − 6x − 6)²` at `p = 3` has the disc pattern at the singular point |
-| T8 | `hdeg : deg ≤ g` | forgery 1 (principal) |
-| T8 | `hp2 : p ≠ 2` | Silverman Application 3.5: a 2-torsion point in `E₁(ℚ₂)` (genus 1); T1 fails at `p = 2` (spike TC4: 129 violations) |
-| T8 | `hσ` (no ramified embedding) | *argued, no example constructed*: at `p = 3`, `e = 2 = p − 1` is the classical boundary where `p`-torsion can enter the kernel (Cassels–Flynn (7.4.1)) |
+| T8 | `hdeg : deg ≤ g` | forgery 1: `X = div(x³ + 7y) + 6∞`, principal, in the pattern (`#guard !validRed …`; the review's PARI: `v(Λ) ≈ 39` while `μ = 1`) |
+| T8 | `hp2 : p ≠ 2` | v2 (review M-2), genus 2 on Appendix B's `iT` curve: `y² = x⁵ + 1`, `X = (0, 1) − ∞`, `5X = div(y − 1)`. At `p = 2`, `GoodRed` holds (squarefree witness guarded), and the pattern holds because `ȳ = −ȳ` in characteristic 2 (by hand). Guards: `5X = 0`, validity, rationality, the witness. Also T1 fails at `p = 2` (spike TC4) |
+| T8 | `hσ` (no ramified embedding) | **argued:** at `p = 3`, `e = 2 = p − 1` is the classical boundary where `p`-torsion can enter the kernel (Cassels–Flynn (7.4.1)). No example constructed |
 | T8 | `hX0 : 1 ≤ deg` | `X = 0` is principal |
 | T1 | `hp2` | TC4: 129 of 13,920 violations at `p = 2` |
-| T2 | `hA` (`A ≡ 1`) | `gp/t2conj.gp`: 1,189 of 1,450 violations with `A = 1 + z + …` |
+| T2 | `hA` (`A ≡ 1`) | `gp/t2conj.gp`: 1,189 of 1,450 violations with `A = 1 + z + …`; the reviewer's `gp/t2rev.gp` controls also fail |
 | T6 | `hrank` | forgery 1's `m = 3 > g = 2` columns (the review's PARI) |
-| T9, T10 | `checkK` | the spike's TC7: every nonzero `k·D`, `k < m`, refused (Appendix B `noneBelow`) |
-| T19 | `Eligible` (good reduction) | spike TC2: at bad primes, two genus-1 `X = red(m·D)` are not in the kernel |
-| T19, T21 | `hscope` (`inScopeK`, genus `≤ 3`; v1.1: the only place the restriction lives, with the run) | genus 4: 7 of 32 cases at `p = 3` have centres in `F_9` (review L-5), which `kcheck` cannot certify, so T19 fails there |
+| T9, T10 | `checkK` | the spike's TC7: every nonzero `k·D`, `k < m`, refused (Appendix B `noneBelow`); the reviewer's `cR29` (M29) |
+| T19 | `Eligible`: good reduction | spike TC2: at bad primes, two genus-1 `X = red(m·D)` are not in the kernel |
+| T19 | `Eligible`: `p > g` | v2 (review M-2): `P3` at `p = 3` (genus 3), `X = 20·D` is a genuine kernel element (one point at `∞` and a Weierstrass pair), refused by `g < p` (`#guard !kc P3 3 (mulQ P3 (pt 0 1) 20)`) |
+| T19 | `hscope` (genus `≤ 3`) | **argued** (v2, moved from T21, which is true without `hscope` because `rischK` answers `outOfScope`): in genus `≥ 4` a kernel element at an eligible prime may have centres in `F_{p²}`, which `kcheck` cannot certify. The review found 7 of 32 such cases at `p = 3`, where `p ≤ g`, so not eligible. An eligible-prime example was not constructed (the reviewer's GP search timed out) |
 
 The non-vacuity statements T22 and T23 are the honest controls for T7 and T8.
 
@@ -402,7 +442,7 @@ The non-vacuity statements T22 and T23 are the honest controls for T7 and T8.
     controls;
   - forgeries 1 and 2.
 - **This draft:**
-  - Appendix B: 80 guards on the draft's own definitions, including three end-to-end runs
+  - Appendix B: 107 guards (v2) on the draft's own definitions, including three end-to-end runs
     (non-torsion at `p = 3`, `m = 29`; torsion `5`; irrational data over `ℚ(√−29)` at `p = 3`,
     `s = 1`);
   - `gp/t2conj.gp` (T2);
@@ -518,7 +558,7 @@ producer's with one field forged.
 | ADR 0023's answers altered | `rischK_jac` |
 | `noPrime` although an eligible prime exists | `stepK_complete`, `exists_eligible`, `rischK_total` |
 
-`python3 scripts/check_failure_sites.py notes/decisions/0027-complete-torsion-test.md --section "Failure-site table" --draft ~/scratch/adr27/Draft.lean`:
+`python3 scripts/check_failure_sites.py notes/decisions/0027-complete-torsion-test.md --section "Failure-site table" --draft ~/scratch/adr27/Draft.lean` (re-run on v2):
 
 ```
 ok   row `X` not reduced, or of degree `> g` (forgery 1: a principal divisor in the pattern): kcheck_pattern, kernel_K
@@ -546,19 +586,20 @@ failure-site check passed (18 rows, draft /home/claude/scratch/adr27/Draft.lean)
 ### 8. Mutation table (the shared harness)
 
 `python3 scripts/mutate_common.py ~/scratch/adr27/mutants.json` (spec beside the draft, copied to
-`notes/decisions/0027-mutants.json`; **v1.1: 43 mutants**; no proved helpers in the draft):
+`notes/decisions/0027-mutants.json`; **v2: 43 mutants**; tests: Appendix B with the review's
+forgeries; no proved helpers in the draft):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 M1 validRed: deg f odd: 1 #guard failures, 0 other errors -> caught
-M2 validRed: u monic: 0 #guard failures, 0 other errors -> survives (required by kcheck_pattern: X.u monic: the traces Tᵢ = Σ hₖ Sₖ(u) are sums over the roots, and finPart's Newton-polygon reading (v_min includes lc = 1) holds, only for monic u. A forgery (u scaled by 7^20, q shifted by a multiple of u) was tried and is refused by the other checks, because CPolynomial's % and finPart misread non-monic u; so no test reaches the conjunct)
-M3 validRed: deg u <= g (H-1): 2 #guard failures, 0 other errors -> caught
+M2 validRed: u monic: 1 #guard failures, 0 other errors -> caught
+M3 validRed: deg u <= g (H-1): 3 #guard failures, 0 other errors -> caught
 M4 validRed: deg v < deg u: 1 #guard failures, 0 other errors -> caught
-M5 validRed: u | f - v^2: 0 #guard failures, 0 other errors -> survives (required by kcheck_pattern: u ∣ P − v²: Prop. 5.1(d) uses y = v(α) on the curve, so that v(α) is integral at finite roots and of absolute value |α|^{g+½} at ∞; within checkK, XK is valid by V1 (cadd_valid), so the conjunct is redundant in the run)
+M5 validRed: u | f - v^2: 1 #guard failures, 0 other errors -> caught
 M6 kcheck: deg u >= 1: 0 #guard failures, 0 other errors -> survives (equivalent: X.u = 1 makes every polynomial % 1 = 0 ≠ 1, so the Bézout conjunct (kept) refuses X = 0)
-M7 kcheck: g < p: 1 #guard failures, 0 other errors -> caught
-M8 kcheck: P p-integral: 0 #guard failures, 0 other errors -> survives (required by kcheck_pattern: P p-integral: y = v(α) integral at the finite roots, and P̄ the reduction the centres are read against)
-M9 kcheck: lc(P) a unit: 0 #guard failures, 0 other errors -> survives (required by kcheck_pattern: lc(P) a unit: the bound |y| = |α|^{g+½} at the roots in the disc at ∞ (Prop. 5.1(d)), and deg P̄ = deg P)
+M7 kcheck: g < p: 2 #guard failures, 0 other errors -> caught
+M8 kcheck: P p-integral: 0 #guard failures, 0 other errors -> survives (required by kcheck_pattern, divisor_factsK: P p-integral: in a finite disc y = v(α) must reduce to ±ȳ_c (T7; with a non-integral P, v(α) ≢ ±y_c is possible inside a disc), and T8's GoodRed in T9's proof)
+M9 kcheck: lc(P) a unit: 0 #guard failures, 0 other errors -> survives (required by divisor_factsK: lc(P) a unit: T8's GoodRed (good reduction) in T9's proof. Not needed by T7 (review M-1: with p ∣ lc the ∞-roots still satisfy |v(α)| ≤ |α|^{g+½}))
 M10 kcheck: P-bar squarefree: 1 #guard failures, 0 other errors -> caught
 M11 kcheck: multiplicities >= 1: 1 #guard failures, 0 other errors -> caught
 M12 kcheck: centres distinct mod p: 1 #guard failures, 0 other errors -> caught
@@ -566,24 +607,24 @@ M13 kcheck: product of centres = u_fin-bar: 1 #guard failures, 0 other errors ->
 M14 kcheck: d_fin = sum of multiplicities: 0 #guard failures, 0 other errors -> survives (equivalent: ū_fin = monicize(red) has degree exactly d_fin (its coefficient at d_fin has valuation v_min, a unit after scaling), and the product conjunct (kept) makes Σ nᵢ = deg ū_fin)
 M15 kcheck: Weierstrass multiplicities even: 2 #guard failures, 0 other errors -> caught
 M16 kcheck: Bezout witness q: 2 #guard failures, 0 other errors -> caught
-M17 kcheck: branch balance (trace): 8 #guard failures, 0 other errors -> caught
-M18 kcheck: trace check at W centres too: 0 #guard failures, 0 other errors -> survives (equivalent: at a Weierstrass centre ȳ = 0, so by Prop. 5.1(d) T̄ᵢ = σᵢ·0·w̄ᵢ(cᵢ)(cᵢ − ā)^{−M} = 0 for every X passing the other checks: the trace check always passes there, and skipping it is an optimization)
+M17 kcheck: branch balance (trace): 9 #guard failures, 0 other errors -> caught
+M18 kcheck: trace check at W centres too: 0 #guard failures, 0 other errors -> survives (equivalent: harmless for soundness, not equivalent (review M-1): the mutant is stricter, adding the trace check at Weierstrass centres, where T̄ᵢ = 0 for every honest X (Prop. 5.1(d), ȳ = 0); at low precision that trace may be unreadable, so the mutant can refuse honest inputs the original accepts. No test distinguishes them at the producer's precision)
 M19 kcheck: exact-zero shortcut removed: 0 #guard failures, 0 other errors -> survives (equivalent: T = 0 gives redEmb e 0 = some 0 (embQ 0 = 0 is p-integral, im = 0), so the shortcut changes nothing)
-M20 kcheck: M one smaller: 11 #guard failures, 0 other errors -> caught
-M21 redEmb: p-integral image: 0 #guard failures, 0 other errors -> survives (equivalent: Prop. 5.1(d): when the other checks pass, every Galois-stable partial sum of T is p-integral, so T is; finPart's reductions are of p^{−v_min}·uⱼ, integral by the choice of v_min)
-M22 redEmb: precision: 0 #guard failures, 0 other errors -> survives (required by kcheck_pattern: EmbAgrees: |σ z − embQ e z| ≤ |b|·p^{−k}; reading z mod 𝔭 through embQ needs |b|·p^{−k} < 1)
-M23 resolved: precision: 0 #guard failures, 0 other errors -> survives (required by kcheck_pattern: EmbAgrees: v_𝔭(z) is read through embQ only when the error |b|·p^{−k} is below |embQ e z|)
-M24 finPart: d_fin the smallest minimizer: 13 #guard failures, 0 other errors -> caught
+M20 kcheck: M one smaller: 12 #guard failures, 0 other errors -> caught
+M21 redEmb: p-integral image: 0 #guard failures, 0 other errors -> survives (equivalent: equivalent within T7's hypothesis (review M-1): for an agreeing e, Prop. 5.1(d) makes T p-integral whenever the other checks pass, and finPart's reductions are of p^{−v_min}·uⱼ, integral by the choice of v_min. A kcheck call with a non-agreeing e (large k, v(T.im) < 0) distinguishes the mutant; harmless for soundness, since T7 assumes agreement)
+M22 redEmb: precision: 1 #guard failures, 0 other errors -> caught
+M23 resolved: precision: 0 #guard failures, 0 other errors -> survives (required by kcheck_pattern: EmbAgrees: v_𝔭(z) is read through embQ only when the error |b|·p^{−k} is below |embQ e z|. Reachability (review M-1): a misread changes finPart only through a coefficient above the misread j0 whose true valuation is ≤ v_min < 0, since every other misread is caught by redEmb's precision; a bounded search (j·D for iIrr's D, j < 40, p ∈ {3, 5, 7}, k = 0) found no input where the original and the mutant differ)
+M24 finPart: d_fin the smallest minimizer: 19 #guard failures, 0 other errors -> caught
 M25 pembOK: p prime: 0 #guard failures, 0 other errors -> survives (equivalent: checkKPrime dispatches on `if hp : Nat.Prime c.e.p` first (else false), so pembOK's primality conjunct is never decisive (ADR 0023's M30/M34 pattern))
 M26 pembOK: p odd: 0 #guard failures, 0 other errors -> survives (equivalent: kcheck requires g < p with g = (deg P − 1)/2 ≥ 2 (checkRes: deg P odd and ≥ 5), so p ≥ 3)
 M27 pembOK: k >= 1: 1 #guard failures, 0 other errors -> caught
 M28 pembOK: d p-integral: 0 #guard failures, 0 other errors -> survives (equivalent: checkRes's canonRes makes d an integer, so pInt p d always holds (ADR 0023's M3))
-M29 pembOK: p does not divide d: 0 #guard failures, 0 other errors -> survives (required by divisor_factsK: p ∤ d: an embedding σ agreeing with e (EmbAgrees, for T7) with σ(√d) ∈ ℚ_p (T8's hσ) exists only for p unramified in ℚ(√d) (Hensel from sk² ≡ d, p ∤ 2d))
+M29 pembOK: p does not divide d: 1 #guard failures, 0 other errors -> caught
 M30 pembOK: sk = s mod p: 2 #guard failures, 0 other errors -> caught
 M31 pembOK: p^k | sk^2 - d: 1 #guard failures, 0 other errors -> caught
 M32 pembOK: rational data skip the split test: 2 #guard failures, 0 other errors -> caught
 M33 checkKPrime: m >= 1: 0 #guard failures, 0 other errors -> survives (equivalent: m = 0 gives XK = MP.zero, which kcheck's Bézout conjunct refuses (as M6))
-M34 checkKPrime: no pembOK: 4 #guard failures, 0 other errors -> caught
+M34 checkKPrime: no pembOK: 5 #guard failures, 0 other errors -> caught
 M35 checkK: checkRes: 1 #guard failures, 4 other errors -> caught
 M37 checkKTor: checkRes: 1 #guard failures, 2 other errors -> caught
 M38 checkKTor: m >= 1: 1 #guard failures, 2 other errors -> caught
@@ -593,46 +634,37 @@ M41 rischK: no scope test: 1 #guard failures, 0 other errors -> caught
 M42 rischK: kernel test on every jac refusal: 5 #guard failures, 0 other errors -> caught
 M43 stepK: torsion branch skipped: 1 #guard failures, 0 other errors -> caught
 M44 searchK: primes in decreasing order: 2 #guard failures, 0 other errors -> caught
-summary: 27 caught, 9 equivalent, 7 required by a statement, 0 unexplained survivors []
+summary: 31 caught, 9 equivalent, 3 required by a statement, 0 unexplained survivors []
 exit 0
 ```
 
-**Exit code: 0.**
-- **27 caught.** Every conjunct a test can reach is caught, including H-1's (`M3`, `deg u ≤ g`; `M7`,
-  `g < p` with the computed `g`), the trace (`M17`), the Bézout witness (`M16`), the Weierstrass
-  parity (`M15`), and the run's provenance (`M40`–`M44`).
-- **9 equivalent** (reasons in the spec): `M6`, `M33` (`X = 0` fails the Bézout check mod 1); `M14`;
-  `M18` (traces at Weierstrass centres always vanish); `M19`; `M21`; `M25`, `M26`, `M28` (implied by
-  other conjuncts or by `checkRes`).
-- **7 required by a statement** (rule 7; each is a build-stage debt: remove the conjunct and confirm
+**Exit code: 0. 31 caught, 9 equivalent, 3 required.**
+- **Caught.** Every conjunct a test reaches is caught. That includes H-1's (`M3`, now also by the
+  T7 control `X2c`; `M7`) and **the four the review reached (v2): `M2`, `M5`, `M22` (T7
+  counterexamples for the mutant) and `M29`** (a forged certificate at the ramified prime 29).
+- **9 equivalent** (reasons in the spec):
+  - `M6`, `M33`: `X = 0` fails the Bézout check mod 1;
+  - `M14`;
+  - `M18`: **harmless for soundness, stricter**. It can refuse honest inputs at low precision;
+    no test distinguishes the two at the producer's precision;
+  - `M19`;
+  - `M21`: **equivalent within T7's hypothesis**; a non-agreeing `e` distinguishes it;
+  - `M25`, `M26`, `M28`.
+- **3 required by a statement** (rule 7; each is a build-stage debt: remove the conjunct and confirm
   the named proof fails):
-  - `M2` (`u` monic), `M5` (`u ∣ P − v²`), `M8` (`P` `p`-integral), `M9` (`lc(P)` a unit), `M22`,
-    `M23` (the `𝔭`-adic precision): by `kcheck_pattern` (T7).
-  - `M29` (`p ∤ d`): by `divisor_factsK` (T9).
-  - For `M2` a forgery was tried: `u` scaled by `7^20`, `q` shifted by a multiple of `u`. The other
-    checks refuse it, because `finPart`'s Newton-polygon reading and `CPolynomial`'s `%` misread a
-    non-monic `u`. So no test reaches the conjunct.
-  - `M5` is redundant inside `checkK` (`XK` is valid by V1) but needed by T7, where `X` is
-    arbitrary (H-1).
+  - `M8` (`P` `p`-integral): `kcheck_pattern`, `divisor_factsK`;
+  - `M9` (`lc(P)` a unit): `divisor_factsK` only (review M-1: T7 does not need it);
+  - `M23` (`resolved`'s precision): `kcheck_pattern`, with the reviewer's reachability analysis and
+    bounded search (no input found).
+- **The v1 record had an error** (review M-1). v1 listed `M2` as unreachable because "`CPolynomial`'s
+  `%` and `finPart` misread a non-monic `u`". The `%` is the field remainder scaled by `lc⁻¹`. My
+  `7^20` attempt failed only through `finPart`'s `vmin` fold starting at 0; the reviewer's
+  unit-scaled forgery reaches it.
 - **History:**
-  - **v1, first run** (`mutate.v1.out`): 27 caught, 17 unexplained survivors. The tests were
-    extended:
-    - the duplicate-centre forgery with a recomputed `q`;
-    - the multiplicity-0 centre;
-    - failing residue witnesses;
-    - the torsion certificate's `m = 0` and failing residue data;
-    - genus 4 out of scope;
-    - the bad prime 19;
-    - the odd-Weierstrass-only `8D`.
-
-    The classifications were then recorded.
-  - **v1, second run** (`mutate.v1b.out`): 44 mutants, exit 0, 27/10/7. The tenth equivalent was
-    `M36`, `checkK`'s genus conjunct.
-  - **v1.1:** `M36` removed with its conjunct (lead, answer 4).
-    - The first v1.1 run (`mutate.v11a.out`) stopped with exit 2, a harness error: `M35`'s pattern
-      still contained the removed conjunct (`PATTERN COUNT 0`).
-    - With the pattern updated, the re-run above gives the same counts as v1 for every remaining
-      mutant.
+  - v1: 27 caught, then 17 survivors, then exit 0 at 27/10/7 (`mutate.v1.out`, `mutate.v1b.out`);
+  - v1.1: 43 mutants, 27/9/7 (`mutate.v11.out`; one harness error first, `mutate.v11a.out`);
+  - v2: 31/9/3. The reviewer's independent re-run on v1's spec plus the forgeries gave 31/10/3,
+    and v2's 9 equivalents are those 10 minus `M36`.
 
 ### 9. Corpus reach
 
@@ -649,12 +681,49 @@ kernel theorem) took about 3,300 lines; the spike's `LogCongr.lean` is 252.
 |---|---|---|---|
 | K0 | the definitions K1–K13 as `Risch/JacK/Defs.lean`, Appendix B as `Test/JacK.lean`, T23 | 600–900 | 3 |
 | K1 | T1 (port), T2, T3, T4, T5, T6 | 1,500–2,600 | 6 |
-| K1b | the M-2 model `ℚ_p(√a)` as pairs over `ℚ_[p]` (max norm, multiplicative, value group `p^ℤ`); parallel copies of `TinyAbel`/`Series`/`Decay`/`Poly` over it | 1,000–2,500 | 6 |
+| K1b | the M-2 model `ℚ_p(√a)` as pairs over `ℚ_[p]` (max norm, multiplicative, value group `p^ℤ`); parallel copies of `TinyAbel`/`Series`/`Decay`/`Poly` over it; **v2 (review L-4):** also used by K3's conjugate-pair factors | 1,000–2,500 | 6 |
 | K2 | the disc at `∞`: `Z(t²)` by Lagrange inversion, the differentials, Lemma S at `∞`, the residue theorem through the trace to the `z`-line | 1,500–3,000 | 8 |
-| K3 | pair discs (points on both branches) and Weierstrass discs: Lemma S, residues, the expansions; **M-1: the idempotent branch split and the characteristic polynomials** (500–1,000 of this) | 2,000–4,000 | 10 |
-| K4 | T7: roots in `PadicAlgCl p`, Galois-stable partial sums, the Newton polygon, the trace estimate; **M-1: from the root pattern to the per-disc factors** (500–1,500 of this) | 2,000–4,500 | 10 |
+| K3 | pair discs (points on both branches) and Weierstrass discs: Lemma S, residues, the expansions; **M-1: the idempotent branch split (split pairs), `η² = a` and characteristic polynomials over `ℚ_p(√a)` (conjugate pairs; review L-4), and the characteristic polynomials of `y` and `x^g/y`** (500–1,000 of this) | 2,000–4,000 | 10 |
+| K4 | T7: roots in `PadicAlgCl p`, the Newton polygon, the trace estimate (v2, review L-4: no Galois-stable partial sums); **M-1: from the root pattern to the per-disc factors** (500–1,500 of this) | 2,000–4,500 | 10 |
 | K5 | T8 (assembly: Steps 1–8), T9–T18, T22 | 1,000–2,000 | 6 |
-| K6 | T19 (the reduction homomorphism: Lemma S with nonzero per-disc degrees; uniqueness of reduced representatives over `F_p`; Cantor's relations over `F_p`; the counting fuel), T20, T21 | 2,900–5,900 | 14 |
+| K6 (**not signed off**) | T19 through the Mumford-level lemmas F1–F9 below (review M-3), T20, T21 | 2,900–5,900 (the least certain row) | 14 |
+
+**K6 at the Mumford level (v2, review M-3; for the lead's short review before K6 is built).** The
+library's divisor language (`HypRealization`, `Place`, `HasDivG`, `reduced_principal`, V2/V3) is
+characteristic 0 only. K6 does not port it. It works with functions `φ = A + B·y`, `A, B ∈ k[x]`, on
+`C̄ : y² = P̄` over `k = F̄_p` (or a finite extension of `F_p` large enough), `p` odd, `P̄`
+squarefree of degree `2g + 1`:
+- **F1 (orders through the norm).** `N(φ) = A² − B²P̄`.
+  - At a non-Weierstrass point `Q = (a, b)`: `ord_Q φ = ord_t (A + B·Y_Q)(a + t)`, with
+    `Y_Q ∈ k⟦t⟧` the branch, `Y_Q(0) = b` (`p` odd). Then `ord_Q φ + ord_{ιQ} φ = ord_{x=a} N(φ)`.
+  - At a Weierstrass point `(r, 0)`: `ord = min(2·ord_r A, 1 + 2·ord_r B)`.
+  - At `∞`: `ord_∞ φ = −max(2 deg A, 2 deg B + 2g + 1)`.
+  - These are definitions, with their consistency with `N` proved.
+- **F2 (degree zero).** For `φ ≠ 0`, the orders at the finite points (each `x`-root of `N` counted
+  as above) sum to `−ord_∞ φ`. This comes from `deg N(φ)` and F1.
+- **F3 (`L(d∞)`, `d ≤ g`).** If `ord_∞ φ ≥ −d` with `d ≤ g`, then `B = 0` and `deg A ≤ d/2`, since
+  `2 deg B + 2g + 1 > d`.
+- **F4 (uniqueness of reduced representatives over `k`).** A valid reduced Mumford pair `(ū, v̄)` over
+  `k` with `deg ū ≤ g` that equals `div φ + deg ū·∞` (in F1's orders) has `ū = 1`. By F3, `φ` is a
+  polynomial in `x` of degree `≤ deg ū/2`, so its zeros come in pairs `Q + ιQ` or `2W`, which reduced
+  pairs exclude.
+- **F5 (Cantor over `k`).** The divisor identities of composition and of one reduction step (ADR
+  0023's V3/V2), stated with F1's orders: `(y + v)/u` and the composition's `d(x)` and Bézout data
+  as explicit `A + B·y` quotients. No realization is used.
+- **F6 (the order).** `firstZero` over `F_p` finds `m ≤ ordFuelK p g` with `m·D̄ ∼ 0`. This is
+  pigeonhole on the `≤ (g+1)p^{2g}` reduced pairs, with F4 and F5.
+- **F7 (Lemma S, general form).** For `φ = (A + B·y)` over `ℤ_p` (or `O_r`), Gauss-normalized
+  (`φ̄ ≠ 0`): at every closed point `Q̄`, `ord_{Q̄}(φ̄)` (F1) equals the degree of `div φ` in the disc
+  of `Q̄`. This is Weierstrass preparation per disc type: K2/K3's discs, with nonzero degrees.
+- **F8 (the reduction homomorphism).**
+  - `X = red(m·D)` over `ℚ(√d)` (Cantor, V1–V4), and V6's descent gives `φ` with
+    `div φ = m·D − X` (over `ℚ(√d) ⊂ ℚ_p`).
+  - By F7, `φ̄` has divisor `m·D̄ − X̄_fin + (…)·∞`, where `X̄_fin` specializes `X`'s finite points.
+  - With F6, `X̄_fin − deg·∞ ∼ 0`. By F4, after cancelling `Q̄ + ιQ̄` and `2W̄`, nothing remains,
+    which is the disc pattern.
+- **F9 (the criterion's completeness).** The disc pattern with `F_p`-rational `x̄`-centres (genus
+  `≤ 3`; THEOREM-K Remark 1.3) makes `kprod`'s witnesses pass `kcheck` at large enough `k`. This is
+  Prop. 5.1(d) read backwards, plus the Bézout and squarefree witnesses' existence.
 
 **Total: 12,500–25,400 lines, caps 63 working days.** This is above the spike's
 10,500–21,000. The difference is K0 (the definitions are real code, now written) and the explicit
@@ -664,7 +733,7 @@ M-1 budget.
 - **S1:** any stage exceeds 1.5 times its cap.
 - **S2:** a needed change to a signed-off definition or statement of ADR 0020 or 0023, including
   edits to `Risch/Jac/Disc/` (K1b must be a parallel copy).
-- **S3:** T6 or T2 is found false as stated (a counterexample to a draft statement).
+- **S3 (v2, review H-1):** any draft statement is found false as stated (a counterexample to a statement).
 - **S4 (K4):** T7's proof needs `ℂ_p`-theory beyond `PadicAlgCl`'s `NormedField` (for example
   Krasner's lemma or continuity of roots) and that is not on the pinned Mathlib.
 - **S5 (K2/K3):** Lemma S at `∞` or at a Weierstrass disc cannot be done by the library's norm and
@@ -681,6 +750,8 @@ M-1 budget.
   parallel cap (6,144 MB).
 - **S10:** the statement check (`Test/Adr27Statements.lean`) cannot restate a statement verbatim.
 - **S11:** the mutation table at any stage has an unexplained survivor.
+- **S12 (K6; v2, review M-3):** the `F_p` side needs a divisor language beyond `A + B·y` (F1–F9): for
+  example places of a function field over `F_p`, or a port of `HypRealization` to characteristic `p`.
 
 **Order:** K0, then K1 and K1b in parallel with K2, then K3, K4, K5. **The soundness milestone K0–K5
 is merged through `gate_merge.sh` before K6** (lead, answer 3): a sound run whose `noPrime` is
@@ -730,6 +801,13 @@ to v1's open questions", above).
 - **The mutation table:** `python3 scripts/mutate_common.py ~/scratch/adr27/mutants.json` (item 8):
   v1 twice (`mutate.v1.out`, `mutate.v1b.out`), and v1.1 once (`mutate.v11.out`).
 - **v1.1 (the lead's answer 4):** the draft and tests re-compiled (0 errors, 23 `sorry`, 80 guards).
+- **v2 (the review):**
+  - the draft and tests re-compiled: 0 errors, 23 `sorry`, 107 guards;
+  - `python3 scripts/mutate_common.py ~/scratch/adr27/mutants.json` → `mutate.v2.out` (item 8);
+  - the failure-site check, re-run;
+  - the review note's provenance: `python3 ~/scratch/adr27/prov27.py <reviewer transcript>` (in
+    `notes/reviews/2026-11-14-adr27.md`);
+  - `gp -q gp/pg.gp` (the T19 `p > g` control: `P3` at `p = 3`, `m = 20`, in the kernel).
   The v1 files are kept as `Draft.v1.lean`, `Tests.v1.lean` and `mutants.v1.json`.
 - **The failure-site check:** `python3 scripts/check_failure_sites.py
   notes/decisions/0027-complete-torsion-test.md --section "Failure-site table" --draft
@@ -745,7 +823,7 @@ import Risch.Jac.Disc.Series
 import Mathlib.NumberTheory.Padics.Complex
 
 /-!
-# ADR 0027 draft v1.1: the complete torsion test for genus 2–3 (Theorem K; one prime decides)
+# ADR 0027 draft v2: the complete torsion test for genus 2–3 (Theorem K; one prime decides)
 
 Appendix A of `notes/decisions/0027-complete-torsion-test.md`, verbatim. Definitions K1–K11 are
 computable and tested (Appendix B); statements T1–T23 are `sorry` (one each) except T1, whose proof
@@ -1058,7 +1136,8 @@ inductive KRefuse where
   /-- `m·D = 0` exactly for the cited `m` (from the first prime whose step answered): the class's
   order divides `m` (computational meaning) -/
   | torsionK (m : ℕ)
-  /-- no prime `p ≤ maxP` gave a certificate (computational meaning; `rischK_noPrime_iff`) -/
+  /-- no prime `p ≤ maxP` gave a certificate (computational meaning: T18 `rischK_src` gives
+  `searchK = none`, and T17 `searchK_none_iff` characterizes it) -/
   | noPrime (b : SearchBounds) (bK : KBounds)
   /-- the residue witnesses passed, but the input is outside genus 2–3 (ADR 0023's refusal kept) -/
   | outOfScope (b : SearchBounds)
@@ -1199,10 +1278,10 @@ theorem res_psum {W : Polynomial ℤ_[p]} (hW : Risch.Jac.Padic.Dist W) {F : PSQ
 
 /-- **T5 (Lemma R, the algebraic core: Hermite interpolation with a degree drop).** Over a field,
 for distinct centres `c i` with multiplicities `m i` and `t` top coefficients,
-`Σ m i + t ≤ g`, every prescription of the first `m i` Taylor coefficients at each `c i` and of the
+`Σ m i + t ≤ g` and `g ≥ 1` (v2, review H-1: false at `g = 0`), every prescription of the first `m i` Taylor coefficients at each `c i` and of the
 coefficients of `x^{g−1}, …, x^{g−t}` is met by some `h` of degree `< g`. -/
-theorem rank_hermite {k : Type*} [Field k] {r g t : ℕ} (c : Fin r → k) (hc : Function.Injective c)
-    (m : Fin r → ℕ) (hsum : ∑ i, m i + t ≤ g) (a : (i : Fin r) → Fin (m i) → k)
+theorem rank_hermite {k : Type*} [Field k] {r g t : ℕ} (hg : 1 ≤ g) (c : Fin r → k)
+    (hc : Function.Injective c) (m : Fin r → ℕ) (hsum : ∑ i, m i + t ≤ g) (a : (i : Fin r) → Fin (m i) → k)
     (b : Fin t → k) :
     ∃ h : Polynomial k, h.natDegree < g ∧
       (∀ i (j : Fin (m i)), (h.comp (Polynomial.X + Polynomial.C (c i))).coeff j = a i j) ∧
@@ -1378,9 +1457,11 @@ theorem rischK_total (prodA : HypInput → Option HypCert) (prodL : HypInput →
       ∀ r b' b'', rischK prodA prodL prodK prodT prodR b bK inp ≠ .refused r (.noPrime b' b'') := by
   sorry
 
-/-- **T22 (non-vacuity of T8's hypotheses; as ADR 0023's V21).** On `y² = x⁵ − x + 1` at `p = 3`,
-there are a realization over `ℚ̄_3`, an embedding and a valid reduced `X` of degree 1 with the disc
-pattern and good reduction: every hypothesis of `kernel_K` except principality is satisfiable. -/
+/-- **T22 (non-vacuity of T8's hypotheses; as ADR 0023's V21).** At `p = 3` there are an input with
+checked residue witnesses and good reduction, a realization over `ℚ̄_3`, an embedding and a valid
+reduced `X` with `1 ≤ deg X ≤ g` and the disc pattern (v2, review L-1: e.g. `X = 29·D` on
+`y² = x⁵ − x + 1`, of degree 2): every hypothesis of `kernel_K` except principality is
+satisfiable. -/
 theorem kernel_K_nonvacuous :
     ∃ (inp : HypInput) (res : TorCert) (hres : checkRes inp res = true)
       (_ : Fact (¬ IsSquare res.d)) (L : Type) (_ : Field L) (_ : Differential L)
@@ -1391,11 +1472,13 @@ theorem kernel_K_nonvacuous :
       K1Pattern (polyCl σ (polyQF res.d inp.P)) (polyCl σ X.u) (polyCl σ X.v) := by
   sorry
 
-/-- **T23 (T7 is not vacuous; the honest control).** Some `kcheck` call passes, with an agreeing
-embedding (the four Appendix B kernel elements are instances). -/
+/-- **T23 (T7 is not vacuous; the honest control).** Some `kcheck` call passes, together with an
+embedding that agrees with `e` (v2, review L-1: `∃ σ, EmbAgrees`; the four Appendix B kernel elements
+are instances). -/
 theorem kcheck_nonvacuous :
     ∃ (P : Lvl 0) (d : ℚ) (_ : Fact (¬ IsSquare d)) (e : PEmb) (_ : Fact (Nat.Prime e.p))
-      (X : MP (QF d)) (w : KWit), kcheck P e X w = true := by
+      (X : MP (QF d)) (w : KWit), kcheck P e X w = true ∧
+        ∃ σ : QF d →+* PadicAlgCl e.p, EmbAgrees σ e (ratMP X) := by
   sorry
 
 end Statements
@@ -1406,7 +1489,7 @@ end Risch.JacK
 ## Appendix B: the tests (`~/scratch/adr27/Tests.lean`, verbatim; compiled appended to Appendix A)
 
 ```lean
-/-! # ADR 0027 draft v1.1, Appendix B: the tests (compiled appended to Appendix A) -/
+/-! # ADR 0027 draft v2, Appendix B: the tests (compiled appended to Appendix A) -/
 
 namespace Risch.JacK.Tests
 
@@ -1661,6 +1744,114 @@ def iT9 : HypInput := inp (X ^ 9 + 1) (.inv (.mul .x .y))
 -- Bézout check pass)
 #guard (kw PW 5 (mulQ PW (pt 0 1) 2)).cen == [(0, 2)]
 #guard !kc PW 5 (mulQ PW (pt 0 1) 2)
+
+/-! ## The ADR 0027 review's forgeries and controls (v2, review M-1 and M-2; permanent tests)
+
+Verbatim from the reviewer's `~/scratch/review-adr27/lean/Forge27.lean`, except its first item, the
+T5 counterexample at `g = 0`. That item cannot be stated against v2's T5 (`hg : 1 ≤ g`); it is
+recorded in the statement-level controls. -/
+
+namespace Review
+
+open Risch Risch.G0 Risch.Hyp Risch.HypK Risch.Tor Risch.Jac Risch.JacK Risch.JacK.Tests CompPoly
+
+/-! ## M2 (`u` monic): reachable. `X = (2(x + 1), 2)` on `PPair` at `p = 7`: the point `(−1, 2)`
+(centre 6, `P̄(6) = 4 ≠ 0`), `u` scaled by the unit 2. `CPolynomial`'s `%` by a non-monic `u` is
+the field remainder scaled by `lc(u)⁻¹` (`Raw.mod`), so the Bézout check asks `x³q ≡ 2 (mod x + 1)`;
+`q = −2 − u = −2x − 4` meets it, and the shift by `u` makes `tr` (which reads `u` as monic) exactly `0`. -/
+
+def XM2 : MP Q2 := ⟨CPolynomial.C (2 : Q2) * (CPolynomial.X + 1), CPolynomial.C (2 : Q2)⟩
+def wM2 : KWit := { Tests.wP with cen := [(6, 1)], q := [(-4, 0), (-2, 0)] }
+-- every conjunct of kcheck but `u` monic holds:
+#guard (polyQF (-2) PPair - XM2.v * XM2.v) % XM2.u == 0
+#guard (((CPolynomial.X - CPolynomial.C ((0 : ℚ) : Q2)) ^ 3 * qPoly (-2) wM2.q) % XM2.u) == 1
+#guard tr XM2.u (XM2.v * qPoly (-2) wM2.q) == 0
+instance : Fact (Nat.Prime (eR 7).p) := ⟨by decide⟩
+#guard finPart (eR 7) XM2.u == some (1, CPolynomial.X - CPolynomial.C (6 : ZMod 7))
+-- the original refuses (only because `u` is not monic)
+#guard !kcw PPair 7 XM2 wM2
+
+/-! ## M5 (`u ∣ P − v²`): reachable. `u = (x + 1)(x − 1/7)` (one finite root at centre 6, one root in
+the disc at `∞`), `v` the line through `(−1, 2)` and `(1/7, 2/343)`: the `∞`-root's term cancels the
+finite one, so the trace is exactly `0`. Not on the curve at `1/7`. -/
+
+def uM5 : Poly Q2 := (CPolynomial.X + 1) * (CPolynomial.X - CPolynomial.C ((1/7 : ℚ) : Q2))
+-- v = a + b x with v(−1) = 2, v(1/7) = 2/343: b = (2/343 − 2)/(1/7 + 1), a = 2 + b
+def bM5 : ℚ := (2/343 - 2) / (1/7 + 1)
+def XM5 : MP Q2 := ⟨uM5, CPolynomial.C (((2 + bM5 : ℚ)) : Q2) + CPolynomial.C ((bM5 : ℚ) : Q2) * CPolynomial.X⟩
+def wM5 : KWit := kw PPair 7 XM5
+#guard wM5.cen == [(6, 1)]
+#guard (polyQF (-2) PPair - XM5.v * XM5.v) % XM5.u != 0
+#guard tr XM5.u (XM5.v * qPoly (-2) wM5.q) == 0
+#guard !kc PPair 7 XM5
+
+/-! ## M22 (`redEmb`'s precision): reachable. The point `(−3, 5√−2)` on `PPair` (`P(−3) = −50`),
+at `p = 7` with `k = 0`, `sk = 0`: `|σ(√−2) − 0| = 1 ≤ 7⁰` for both `σ` (EmbAgrees holds). The trace
+`T = 5√−2 · (−3)^{−3}` has `v₇(T.im) = 0`, so its reduction is unreadable at `k = 0`; without the
+precision conjunct `embQ T = 0` reads as `0`. -/
+
+def XM22 : MP Q2 := ⟨CPolynomial.X + 3, CPolynomial.C (⟨0, 5⟩ : Q2)⟩
+def eM22 : PEmb := ⟨7, 0, 0, 0⟩
+instance : Fact (Nat.Prime eM22.p) := ⟨by decide⟩
+def wM22 : KWit := kprod PPair eM22 XM22
+#guard (polyQF (-2) PPair - XM22.v * XM22.v) % XM22.u == 0 && XM22.u.natDegree == 1
+#guard wM22.cen == [(4, 1)] && !ratMP XM22
+#guard !kcheck PPair eM22 XM22 wM22
+
+/-! ## M29 (`pembOK`: `p ∤ d`): reachable at the checker. A forged certificate for `iIrr` at its
+ramified prime 29 (`s = sk = 0`, `k = 1`, `m = 1`). The run never gets there (`sqrtsFor 29 = []`, and
+`D`'s `v` is not `29`-integral), but `checkK` takes any certificate: `X = D = 2(Q − ∞)` with `Q`
+reducing to the Weierstrass point `(−2, 0)`, so `D̄ = 0`, and every check but `p ∤ d` passes. -/
+
+instance : Fact (Nat.Prime 29) := ⟨by decide⟩
+#guard sqrtsFor 29 iIrr rIrr == [] && (redMP 29 0 (resDiv iIrr.P rIrr)).isNone
+def eR29 : PEmb := ⟨29, 0, 1, 0⟩
+instance : Fact (Nat.Prime eR29.p) := ⟨by decide⟩
+instance : Fact (¬ IsSquare (⟨rIrr, eR29, 1, ⟨[], [], [], []⟩⟩ : KCert).res.d) :=
+  QF.fact_not_isSquare (by decide)
+def cR29 : KCert := ⟨rIrr, eR29, 1, kprod iIrr.P eR29 (XK iIrr ⟨rIrr, eR29, 1, ⟨[], [], [], []⟩⟩)⟩
+instance : Fact (¬ IsSquare cR29.res.d) := QF.fact_not_isSquare (by decide)
+#guard cR29.w.cen == [(27, 2)]
+#guard kcheck iIrr.P eR29 (XK iIrr cR29) cR29.w
+#guard !checkK iIrr cR29
+
+/-! ## A T7 control for `deg u ≤ g` (forgery 1 satisfies the pattern, so it controls T8/T9, not T7).
+`P = 1 + x(x − 3)(x − 6)(x² + 1)` (genus 2, good at 3), `X = (x(x − 3)(x − 6), 1)`: three points on
+one branch over `x̄ = 0`, so not in the pattern; `σ = 3 ≡ 0 (mod 3)`, so the trace reads `0`. Only
+`deg u ≤ g` refuses it (mutant M3 accepts it: a T7 counterexample). -/
+
+def P2c : Lvl 0 := X ^ 5 - 9 * X ^ 4 + 19 * X ^ 3 - 9 * X ^ 2 + 18 * X + 1
+def X2c : MP Q2 := ⟨ofList ([0, 18, -9, 1].map fun q : ℚ => (q : Q2)), 1⟩
+#guard genus P2c == 2 && (polyQF (-2) P2c - X2c.v * X2c.v) % X2c.u == 0
+#guard (kw P2c 3 X2c).cen == [(0, 3)]
+#guard tr X2c.u (X2c.v * qPoly (-2) (kw P2c 3 X2c).q) != 0
+#guard (haveI : Fact (Nat.Prime (eR 3).p) := ⟨by decide⟩;
+  redEmb (eR 3) (tr X2c.u (X2c.v * qPoly (-2) (kw P2c 3 X2c).q))) == some 0
+#guard !kc P2c 3 X2c
+
+/-! ## A genus-2 control for T8's `p ≠ 2` (the ADR cites a genus-1 example): on `iT`'s curve
+`y² = x⁵ + 1` (`checkRes iT resT` passes), `X = (0, 1) − ∞` is valid, rational, of degree 1, and
+`5X = div(y − 1)`. At `p = 2` the Lean `GoodRed` holds (`x⁵ + 1` is integral, monic, of odd degree, and
+squarefree mod 2: `(x + 1)(x⁴ + x³ + x² + x + 1)`), and the pattern holds: `ȳ = −ȳ` in
+characteristic 2, so both branch counts are 1. -/
+
+#guard (mulQ (X ^ 5 + 1) (pt 0 1) 5).u == 1
+#guard validRed (polyQF (-2) (X ^ 5 + 1)) (pt 0 1) && ratMP (pt 0 1)
+#guard (haveI : Fact (Nat.Prime 2) := ⟨by decide⟩;
+  (bezout1 (pbarPoly 2 (X ^ 5 + 1)) (CPolynomial.derivative (pbarPoly 2 (X ^ 5 + 1)))).1 *
+    pbarPoly 2 (X ^ 5 + 1) +
+  (bezout1 (pbarPoly 2 (X ^ 5 + 1)) (CPolynomial.derivative (pbarPoly 2 (X ^ 5 + 1)))).2 *
+    CPolynomial.derivative (pbarPoly 2 (X ^ 5 + 1)) == 1)
+
+/-! ## A control for T19's `p > g` (v2, review M-2): a genuine kernel element at `p = 3` in genus 3
+(`P3`, `m = 20`, `X = 20·D`: one point at `∞` and a Weierstrass pair; spike classifier) is refused by
+`g < p`, so T19 needs `p > g` in `Eligible`. -/
+
+#guard ordMod 3 3 (pbarPoly 3 P3) ⟨CPolynomial.X, 1⟩ (ordFuelK 3 3) == some 20
+#guard validRed (polyQF (-2) P3) (mulQ P3 (pt 0 1) 20) && (mulQ P3 (pt 0 1) 20).u.natDegree == 3
+#guard !kc P3 3 (mulQ P3 (pt 0 1) 20)
+
+end Review
 
 end Risch.JacK.Tests
 ```

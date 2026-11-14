@@ -7,56 +7,33 @@
  "equivalent": {
   "M6": "X.u = 1 makes every polynomial % 1 = 0 ≠ 1, so the Bézout conjunct (kept) refuses X = 0",
   "M14": "ū_fin = monicize(red) has degree exactly d_fin (its coefficient at d_fin has valuation v_min, a unit after scaling), and the product conjunct (kept) makes Σ nᵢ = deg ū_fin",
-  "M18": "at a Weierstrass centre ȳ = 0, so by Prop. 5.1(d) T̄ᵢ = σᵢ·0·w̄ᵢ(cᵢ)(cᵢ − ā)^{−M} = 0 for every X passing the other checks: the trace check always passes there, and skipping it is an optimization",
+  "M18": "harmless for soundness, not equivalent (review M-1): the mutant is stricter, adding the trace check at Weierstrass centres, where T̄ᵢ = 0 for every honest X (Prop. 5.1(d), ȳ = 0); at low precision that trace may be unreadable, so the mutant can refuse honest inputs the original accepts. No test distinguishes them at the producer's precision",
   "M19": "T = 0 gives redEmb e 0 = some 0 (embQ 0 = 0 is p-integral, im = 0), so the shortcut changes nothing",
-  "M21": "Prop. 5.1(d): when the other checks pass, every Galois-stable partial sum of T is p-integral, so T is; finPart's reductions are of p^{−v_min}·uⱼ, integral by the choice of v_min",
+  "M21": "equivalent within T7's hypothesis (review M-1): for an agreeing e, Prop. 5.1(d) makes T p-integral whenever the other checks pass, and finPart's reductions are of p^{−v_min}·uⱼ, integral by the choice of v_min. A kcheck call with a non-agreeing e (large k, v(T.im) < 0) distinguishes the mutant; harmless for soundness, since T7 assumes agreement",
   "M25": "checkKPrime dispatches on `if hp : Nat.Prime c.e.p` first (else false), so pembOK's primality conjunct is never decisive (ADR 0023's M30/M34 pattern)",
   "M26": "kcheck requires g < p with g = (deg P − 1)/2 ≥ 2 (checkRes: deg P odd and ≥ 5), so p ≥ 3",
   "M28": "checkRes's canonRes makes d an integer, so pInt p d always holds (ADR 0023's M3)",
   "M33": "m = 0 gives XK = MP.zero, which kcheck's Bézout conjunct refuses (as M6)"
  },
  "required": {
-  "M2": {
-   "statements": [
-    "kcheck_pattern"
-   ],
-   "hypothesis": "X.u monic: the traces Tᵢ = Σ hₖ Sₖ(u) are sums over the roots, and finPart's Newton-polygon reading (v_min includes lc = 1) holds, only for monic u. A forgery (u scaled by 7^20, q shifted by a multiple of u) was tried and is refused by the other checks, because CPolynomial's % and finPart misread non-monic u; so no test reaches the conjunct"
-  },
-  "M5": {
-   "statements": [
-    "kcheck_pattern"
-   ],
-   "hypothesis": "u ∣ P − v²: Prop. 5.1(d) uses y = v(α) on the curve, so that v(α) is integral at finite roots and of absolute value |α|^{g+½} at ∞; within checkK, XK is valid by V1 (cadd_valid), so the conjunct is redundant in the run"
-  },
   "M8": {
    "statements": [
-    "kcheck_pattern"
+    "kcheck_pattern",
+    "divisor_factsK"
    ],
-   "hypothesis": "P p-integral: y = v(α) integral at the finite roots, and P̄ the reduction the centres are read against"
+   "hypothesis": "P p-integral: in a finite disc y = v(α) must reduce to ±ȳ_c (T7; with a non-integral P, v(α) ≢ ±y_c is possible inside a disc), and T8's GoodRed in T9's proof"
   },
   "M9": {
    "statements": [
-    "kcheck_pattern"
+    "divisor_factsK"
    ],
-   "hypothesis": "lc(P) a unit: the bound |y| = |α|^{g+½} at the roots in the disc at ∞ (Prop. 5.1(d)), and deg P̄ = deg P"
-  },
-  "M22": {
-   "statements": [
-    "kcheck_pattern"
-   ],
-   "hypothesis": "EmbAgrees: |σ z − embQ e z| ≤ |b|·p^{−k}; reading z mod 𝔭 through embQ needs |b|·p^{−k} < 1"
+   "hypothesis": "lc(P) a unit: T8's GoodRed (good reduction) in T9's proof. Not needed by T7 (review M-1: with p ∣ lc the ∞-roots still satisfy |v(α)| ≤ |α|^{g+½})"
   },
   "M23": {
    "statements": [
     "kcheck_pattern"
    ],
-   "hypothesis": "EmbAgrees: v_𝔭(z) is read through embQ only when the error |b|·p^{−k} is below |embQ e z|"
-  },
-  "M29": {
-   "statements": [
-    "divisor_factsK"
-   ],
-   "hypothesis": "p ∤ d: an embedding σ agreeing with e (EmbAgrees, for T7) with σ(√d) ∈ ℚ_p (T8's hσ) exists only for p unramified in ℚ(√d) (Hensel from sk² ≡ d, p ∤ 2d)"
+   "hypothesis": "EmbAgrees: v_𝔭(z) is read through embQ only when the error |b|·p^{−k} is below |embQ e z|. Reachability (review M-1): a misread changes finPart only through a coefficient above the misread j0 whose true valuation is ≤ v_min < 0, since every other misread is caught by redEmb's precision; a bounded search (j·D for iIrr's D, j < 40, p ∈ {3, 5, 7}, k = 0) found no input where the original and the mutant differ"
   }
  },
  "mutants": [
