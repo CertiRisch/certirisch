@@ -15,7 +15,7 @@ Stage X1: X-S2 (`runG0X_integral_eq`, `runG0X_notElementary_eq`), X-S3 (`chain_i
 helper `rho_ident`, X-S9 (`integral_holds_reads`), X-S10 (`integral_holds_forall`).
 Stage X2: G1 (`nl_reduced_iff`), B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
 (`bernoulli_noCancel`), B5 (`hasElementaryIntegralAnyConstants_lincomb`), B4 (`bernoulli_reduced_iff`): stage X2 complete.
-Stage X3: X-S5 (`g0x_side`).
+Stage X3: X-S5 (`g0x_side`), X-S1 (`toG0X_sound`).
 -/
 
 universe u
@@ -253,6 +253,25 @@ theorem g0x_side (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) :
 
 example : type_of% @g0x_side = type_of% @_root_.Risch.NLM.g0x_side := rfl
 #same_binders g0x_side _root_.Risch.NLM.g0x_side
+
+/-- **X-S1. The transfer (realization).** In any exp/log structure with `X′ = 1` and constant
+`C`: for a problem the front end computed from `e`, there is an injective `ρ : ℚ(x)(t) → L`
+with `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ` the radicand's value `a(X)·e^{qX} + b(X)`, and
+`e`'s value `ρ F`. (`q·X ∈ S.A` because `q` is one of `e`'s own exponents; `t` is
+transcendental over `ℚ(X)` by Lemma B and (F3) over `C(X)`; the radical nodes' values are
+powers of one `n`-th root by the `E`-additivity on `S.A`.) -/
+theorem toG0X_sound (e : Expr) (P : G0XProblem) (hP : toG0X e = some P)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hdef : e.Defined S X) :
+    ∃ ρ : Lvl 1 →+* L, Function.Injective ρ ∧ ρ (Lvl.x 1) = X ∧
+      (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
+      (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
+      P.rad.eval S X = ρ (Lvl.up P.a) * S.E ((P.q : L) * X) + ρ (Lvl.up P.b) ∧
+      e.eval S X = ρ P.F :=
+  _root_.Risch.NLM.toG0X_sound e P hP hconst S X hX hdef
+
+example : type_of% @toG0X_sound.{u} = type_of% @_root_.Risch.NLM.toG0X_sound.{u} := rfl
+#same_binders toG0X_sound _root_.Risch.NLM.toG0X_sound
 
 
 end Statements
