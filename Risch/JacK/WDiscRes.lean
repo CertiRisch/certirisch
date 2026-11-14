@@ -367,3 +367,118 @@ theorem exists_dec_unit (M G : R[X]) {Ginv : PowerSeries R} (hG : (G : PowerSeri
   rw [hZ, mul_assoc, PowerSeries.coeff_X_pow_mul', if_neg (by omega)]
 
 end Risch.JacK
+
+namespace Risch.JacK
+
+open Polynomial Risch.Jac.Padic
+
+variable {R : Type*} [CommRing R]
+
+lemma reflect_pow_of_le {D : R[X]} {m : ℕ} (hD : D.natDegree ≤ m) (j : ℕ) :
+    (D ^ j).reflect (j * m) = D.reflect m ^ j := by
+  induction j with
+  | zero =>
+    rw [pow_zero, pow_zero, zero_mul, ← C_1, reflect_C, pow_zero, mul_one]
+  | succ j ih =>
+    have hdeg : (D ^ j).natDegree ≤ j * m :=
+      natDegree_pow_le.trans (Nat.mul_le_mul_left j hD)
+    rw [pow_succ, show (j + 1) * m = j * m + m by ring, reflect_mul _ _ hdeg hD, ih, pow_succ]
+
+end Risch.JacK
+
+namespace Risch.JacK
+
+open Polynomial Risch.Jac.Padic
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+local notation "ddz" => PowerSeries.derivative (R := ℤ_[p])
+local notation "E2" => PowerSeries.expand (R := ℤ_[p]) 2 two_ne_zero
+
+/-- **The residue at the disc of `∞`** (the Weierstrass disc `z = 0` of the reflected model
+`η² = F*(z)`): it is minus the sum of the finite residues, `−resP(Den^j, 2H·Q_j)`. -/
+theorem infdisc_res {f A B H Den : ℤ_[p][X]} {g K j : ℕ} (hg : 1 ≤ g)
+    (hf : f.natDegree ≤ 2 * g + 2) (hK : g + 1 ≤ K) (hA : A.natDegree ≤ K)
+    (hB : B.natDegree ≤ K - (g + 1)) (hH : H.natDegree ≤ g - 1) (hDen : Den.Monic)
+    (hKD : Den.natDegree < K) (hj : 1 ≤ j) {U U' Wi : PowerSeries ℤ_[p]}
+    (hU : aeval (PowerSeries.C 0 + PowerSeries.X * U) (f.reflect (2 * g + 2)) = PowerSeries.X)
+    (hUi : U * U' = 1)
+    (hWo : aeval (PowerSeries.C 0 + PowerSeries.X * U) (Den.reflect Den.natDegree) * Wi = 1) :
+    res ((X : ℤ_[p][X]) ^ (2 * ((K - Den.natDegree) * j)))
+      (toQ (E2 (PowerSeries.C 2 * aeval (PowerSeries.C 0 + PowerSeries.X * U) (-H.reflect (g - 1)) *
+          ddz (PowerSeries.X * U))) *
+        toQ ((aeval (E2 (PowerSeries.C 0 + PowerSeries.X * U)) (A.reflect K) +
+            PowerSeries.X * aeval (E2 (PowerSeries.C 0 + PowerSeries.X * U)) (B.reflect (K - (g + 1)))) *
+          E2 (U' ^ (K - Den.natDegree) * Wi)) ^ j) =
+      -((resP (Den ^ j) (C 2 * H * (tr A B f j).2) : ℤ_[p]) : ℚ_[p]) := by
+  obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
+  set m := Den.natDegree with hm
+  set e := K - m
+  set Dst := Den.reflect m
+  obtain ⟨hP, hQ, hPd, hQd⟩ := tr_reflect (A := A) (B := B) (f := f) hK hA hB hf j'
+  set Qj := (tr A B f (j' + 1)).2
+  -- the inverse of `Den*`
+  have hD0 : IsUnit (PowerSeries.constantCoeff (Dst : PowerSeries ℤ_[p])) := by
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe, coeff_reflect,
+      revAt_le (Nat.zero_le _), Nat.sub_zero, hm, hDen.coeff_natDegree]
+    exact isUnit_one
+  obtain ⟨Du, hDu⟩ := PowerSeries.isUnit_iff_constantCoeff.2 hD0
+  set Ginv := (↑Du⁻¹ : PowerSeries ℤ_[p]) ^ (j' + 1)
+  have hGinv : ((Dst ^ (j' + 1) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Ginv = 1 := by
+    rw [Polynomial.coe_pow, ← mul_pow, ← hDu, Units.mul_inv, one_pow]
+  -- the decomposition for `wdisc_local_res`
+  set M := C 2 * (-H.reflect (g - 1)) * (tr (A.reflect K) (B.reflect (K - (g + 1)))
+    (f.reflect (2 * g + 2)) (j' + 1)).2
+  obtain ⟨T, hT⟩ := exists_dec_unit M (Dst ^ (j' + 1)) hGinv (e * (j' + 1))
+  have hej : 1 ≤ e * (j' + 1) := Nat.mul_pos (by omega) (by omega)
+  have hloc := wdisc_local_res (r := 0) (rr := PowerSeries.trunc (e * (j' + 1))
+    ((M : PowerSeries ℤ_[p]) * Ginv)) (T := T) (Wo := Dst) hU hUi hWo hej
+    (by rw [map_zero, sub_zero]; exact hT)
+  rw [hloc, resP_X_sub_C_pow 0 _ hej, map_zero, add_zero, comp_X, PowerSeries.coeff_trunc,
+    if_pos (by omega)]
+  -- `M = −reflect n (2·H·Q_j)`
+  set n := (g - 1) + ((j' + 1) * K - (g + 1)) with hn
+  set N := C 2 * H * Qj with hN
+  have hHQ : H.reflect (g - 1) * (tr (A.reflect K) (B.reflect (K - (g + 1)))
+      (f.reflect (2 * g + 2)) (j' + 1)).2 = (H * Qj).reflect n := by
+    rw [hQ, reflect_mul _ _ hH hQd]
+  have hM : M = -(N.reflect n) := by
+    rw [show M = -(C 2 * (H.reflect (g - 1) * (tr (A.reflect K) (B.reflect (K - (g + 1)))
+      (f.reflect (2 * g + 2)) (j' + 1)).2)) by simp only [M]; ring, hHQ, hN, mul_assoc,
+      reflect_C_mul]
+  have hNdeg : N.natDegree ≤ n :=
+    (natDegree_C_mul_le _ _).trans (natDegree_mul_le.trans (add_le_add hH hQd)) |>.trans_eq'
+      (by rw [hN, mul_assoc])
+  rw [hM, Polynomial.coe_neg, neg_mul, map_neg]
+  -- the residue at `∞`
+  have hjK : g + 1 ≤ (j' + 1) * K := le_trans hK (by nlinarith)
+  rcases Nat.eq_zero_or_pos m with hm0 | hmpos
+  · -- no finite discs: `Den = 1`
+    have hD1 : Den = 1 := eq_one_of_monic_natDegree_zero hDen (by rw [← hm]; exact hm0)
+    have hDst : Dst = 1 := by simp only [Dst, hD1, hm0]; rw [← C_1, reflect_C]; simp
+    have hG1 : Ginv = 1 := by
+      have := hGinv; rw [hDst, one_pow, Polynomial.coe_one, one_mul] at this; exact this
+    rw [hD1, one_pow, resP_one_left, hG1, mul_one, Polynomial.coeff_coe,
+      coeff_eq_zero_of_natDegree_lt]
+    · rfl
+    · refine lt_of_le_of_lt (natDegree_reflect_le.trans (max_le le_rfl hNdeg)) ?_
+      rw [show e * (j' + 1) = (j' + 1) * K by simp only [e, hm0, Nat.sub_zero]; ring]
+      simp only [n]
+      generalize (j' + 1) * K = b at hjK ⊢
+      omega
+  · have hGm : (Den ^ (j' + 1)).Monic := hDen.pow _
+    have hGdeg : (Den ^ (j' + 1)).natDegree = (j' + 1) * m := by rw [hDen.natDegree_pow, hm]
+    have hGi' : (((Den ^ (j' + 1)).reflect ((j' + 1) * m) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Ginv = 1 := by
+      rw [reflect_pow_of_le (le_of_eq hm.symm) (j' + 1)]; exact hGinv
+    have hmK : (j' + 1) * m + (j' + 1) ≤ (j' + 1) * K := by nlinarith
+    have heq : e * (j' + 1) = (j' + 1) * K - (j' + 1) * m := by
+      simp only [e]; rw [Nat.sub_mul, mul_comm K, mul_comm m]
+    have hres := resP_eq_coeff_reflect hGm hGdeg (Nat.mul_pos (by omega) hmpos) hNdeg
+      (by simp only [n]; generalize (j' + 1) * m = a at hmK ⊢
+          generalize (j' + 1) * K = b at hmK hjK ⊢; omega) hGi'
+    rw [hres, heq, show n + 1 - (j' + 1) * m = (j' + 1) * K - (j' + 1) * m - 1 by
+      simp only [n]; generalize (j' + 1) * m = a at hmK ⊢
+      generalize (j' + 1) * K = b at hmK hjK ⊢; omega]
+    rfl
+
+end Risch.JacK
