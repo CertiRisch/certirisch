@@ -134,7 +134,19 @@ theorem hyp_bridge_norm {e : Expr} {p : XYProblem} (hp : toXY e = some p) {nq : 
       ∃ R : HypRealization (nq.q.toHyp s) C K, ((R.srcVal : K) : L) = e.eval S X ∧
         (HasElementaryIntegralAnyConstants L (e.eval S X) →
           HasElementaryIntegralAnyConstants K R.srcVal) := by
-  sorry
+  obtain ⟨hk, hn, -⟩ := normXY_spec hq
+  have hsrc' : checkSrcH (p.toHyp ⟨s.A, s.B / nq.g⟩) = true := by
+    rw [← checkSrcH_norm hq s]; exact hsrc
+  obtain ⟨K, hK, R, hval, htr⟩ :=
+    hyp_bridge hp hk hn ⟨s.A, s.B / nq.g⟩ hsrc' hconst hC S X hX hgen hdef
+  let _ : Differential K := restrictDifferential K hK
+  obtain ⟨R', -, -, hR'⟩ := hypRealization_norm hq s.A (s.B / nq.g) s.A s.B R
+  refine ⟨K, hK, R', ?_, ?_⟩
+  · exact (congrArg (fun z : K => (z : L)) hR').trans hval
+  · intro hE
+    have := htr hE
+    convert this using 2
+    exact hR'
 
 /-- **W6′ (N2′ on the normalized problem).** As W6, over `ℚ(√d)` (`evK` as N2′). -/
 theorem hypK_bridge_norm {e : Expr} {p : XYProblem} (hp : toXY e = some p) {nq : NormProblem}
@@ -147,7 +159,12 @@ theorem hypK_bridge_norm {e : Expr} {p : XYProblem} (hp : toXY e = some p) {nq :
     ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
       letI : Differential K := restrictDifferential K hK
       ∃ R : HypRealizationK (QF o.d) (nq.q.toHyp s) C K, ((R.srcVal : K) : L) = e.eval S X := by
-  sorry
+  obtain ⟨K, hK, R, hval, -⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+  let _ : Differential K := restrictDifferential K hK
+  let σ : QF o.d →+* C := (IsAlgClosed.lift : QF o.d →ₐ[ℚ] C).toRingHom
+  refine ⟨K, hK, { R with
+    evK := R.psi.comp (ρS C σ)
+    agree := fun g => by rw [RingHom.comp_apply, rhoS_ofQ_univ C σ g, R.ev_eq] }, hval⟩
 
 end Bridges
 
