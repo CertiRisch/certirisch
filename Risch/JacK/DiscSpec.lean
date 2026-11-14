@@ -166,3 +166,53 @@ theorem pair_disc_hyp {A B A₁ B₁ Den Wo W V H : ℤ_[p][X]} {c a : ℤ_[p]} 
   ring
 
 end Risch.JacK
+
+namespace Risch.JacK
+
+open Polynomial Risch.Jac.Padic
+
+variable {p : ℕ} [hp : Fact p.Prime]
+variable {p : ℕ} [hp : Fact p.Prime]
+
+lemma isDistinguishedAt_pow {V : ℤ_[p][X]}
+    (hV : V.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p])) (N : ℕ) :
+    (V ^ N).IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]) := by
+  induction N with
+  | zero =>
+    rw [pow_zero]
+    exact ⟨⟨fun h => by simp [natDegree_one] at h⟩, monic_one⟩
+  | succ n ih => rw [pow_succ]; exact ih.mul hV
+
+/-- **The residue term of a rational pair disc**: `a^{-j}` times the `x`-line residue of the
+partial-fraction numerator `rr` at `Dx c (V^N)^j`. The `ι` side (`A − BY = V^N h′`) gives the
+regularity `pair_local_res` needs, through Lemma S (`dvd_of_dvd_p_mul`). -/
+theorem pair_disc_res {f A B A₁ B₁ Den Wo V H rr S : ℤ_[p][X]} {c a : ℤ_[p]} (N : ℕ)
+    {Y Yinv h' Wi : PowerSeries ℤ_[p]} (hV : V.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]))
+    (hY : Y ^ 2 = ((f.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p])) (hYi : Y * Yinv = 1)
+    (hA : A = C a * Den + C (p : ℤ_[p]) * A₁) (hB : B = C (p : ℤ_[p]) * B₁)
+    (hDen : Den = Dx c (V ^ N) * Wo)
+    (hWi : ((Wo.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Wi = 1)
+    (hGm : ((A.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) -
+      ((B.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Y =
+        ((V ^ N : ℤ_[p][X]) : PowerSeries ℤ_[p]) * h')
+    (j : ℕ) (hS : C 2 * H * (Risch.Jac.Padic.tr A₁ B₁ f j).2 - rr * Wo ^ j = Dx c (V ^ N) ^ j * S) :
+    res ((V ^ N) ^ j) (toQ (((H.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Yinv) *
+      ((a : ℚ_[p])⁻¹ • toQ ((((A₁.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) +
+        ((B₁.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Y) * Wi)) ^ j) =
+      (a : ℚ_[p])⁻¹ ^ j * ((resP (Dx c (V ^ N) ^ j) rr : ℤ_[p]) : ℚ_[p]) := by
+  have hVN := isDistinguishedAt_pow hV N
+  -- the `ι` side is regular: `V^N ∣ A₁ − B₁ Y`
+  have hι : ((V ^ N : ℤ_[p][X]) : PowerSeries ℤ_[p]) ∣
+      ((A₁.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) -
+        ((B₁.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Y := by
+    refine dvd_of_dvd_p_mul hVN ⟨h' - PowerSeries.C a * ((Wo.comp (X + C c) : ℤ_[p][X]) :
+      PowerSeries ℤ_[p]), ?_⟩
+    rw [hA, hB, hDen] at hGm
+    simp only [add_comp, mul_comp, C_comp, Dx_comp, Polynomial.coe_add, Polynomial.coe_mul,
+      Polynomial.coe_C] at hGm
+    linear_combination hGm
+  obtain ⟨v, hv⟩ := hι
+  rw [_root_.smul_pow, mul_smul_comm, res_smul,
+    pair_local_res (dist_of_isDistinguishedAt hVN) hY hYi hWi hv j hS]
+
+end Risch.JacK
