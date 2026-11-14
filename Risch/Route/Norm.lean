@@ -341,6 +341,10 @@ def realNormK {F : Type} [Field F] [DecidableEq F] [CharZero F]
 
 end TransferHelpers
 
+-- W4's statements carry the section's `[IsAlgClosed C] [CharZero C]` (signed off) without
+-- using them; the linter's suggested `omit` would change the statements.
+set_option linter.unusedSectionVars false
+
 /-! ## Statements W1–W5 (signed off; `sorry` until proved in stage N1) -/
 
 /-- **W1 (the run's check).** A normalized radicand satisfies the identity the transfer needs:
@@ -376,20 +380,33 @@ source is the original's in `{1, y}` with the `y`-coordinate multiplied by `g` (
 a + (b·g)·Y`); in particular one is defined (no inverse of norm `0`) iff the other is. -/
 theorem toH_norm {p : XYProblem} {nq : NormProblem} (hq : normXY p = some nq) :
     toH nq.q.a nq.q.src.f = (toH p.a p.src.f).map fun u => ⟨u.a, u.b * nq.g⟩ := by
-  sorry
+  obtain ⟨-, -, r, hr, hg, hq'⟩ := normXY_spec hq
+  obtain ⟨-, -, hP, -, -⟩ := radNorm_spec hr
+  rw [hq', hg]
+  exact toH_ySubst hP p.src.f
 
 /-- **W2′.** Hyp's source check on the normalized input is the source check on the original
 problem (rational radicand) with the stored `B` divided by `g`. -/
 theorem checkSrcH_norm {p : XYProblem} {nq : NormProblem} (hq : normXY p = some nq)
     (s : HypStored) : checkSrcH (nq.q.toHyp s) = checkSrcH (p.toHyp ⟨s.A, s.B / nq.g⟩) := by
-  sorry
+  obtain ⟨-, -, r, hr, hg, -⟩ := normXY_spec hq
+  obtain ⟨-, hg0, -, -, -⟩ := radNorm_spec hr
+  rw [← hg] at hg0
+  have h2 := toH_norm hq
+  simp only [checkSrcH, XYProblem.toHyp]
+  rw [h2]
+  cases toH p.a p.src.f with
+  | none => rfl
+  | some u =>
+    simp only [Option.map_some]
+    exact decide_eq_decide.mpr (by rw [eq_div_iff hg0])
 
 /-- **W3 (the value transfer).** Evaluating `y := Y·g`'s source at `Y` is evaluating the
 original at `Y·ev(g)`, for any ring hom `ev : ℚ(x) →+* M` (`x ↦ ev x`) and generators. -/
 theorem eval_ySubst {M : Type u} [Field M] (ev : Lvl 0 →+* M) (g : Lvl 0) (Y : M) (θ : ℕ → M)
     (f : XYExpr) :
     (ySubst (lvlXY g) f).eval (ev (Lvl.x 0)) Y θ = f.eval (ev (Lvl.x 0)) (Y * ev g) θ := by
-  sorry
+  exact eval_ySubst' _ _ (ev g) Y θ (fun Y' => eval_lvlXY ev Y' θ g) f
 
 section Transfer
 
