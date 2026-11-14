@@ -5,8 +5,8 @@ import Risch.JacK.Cp.DiscOf
 /-!
 # ADR 0027 K5 (Step 5 at conjugate pairs): `λ` of a conjugate pair, in `ℚ_p`
 
-`lam_conj_pair`: the `+` disc (poles `σW^N`, `ω = s⁻¹ω₀`) and the `ι` disc (poles `W^N`, `−ω`) of a
-conjugate pair have `λ₊ + λ_ι = N·Σₙ cₙ(ω₀) L₀ₙ` (`L₀ = ell0 W`), the form T6's `hΛ` takes with
+`lam_conj_pair`: the `+` disc (zeros `W^N`, `ω = s⁻¹ω₀`) and the `ι` disc (zeros `σW^N`, `−ω`), both with
+poles `t^e`, of a conjugate pair have `λ₊ + λ_ι = N·Σₙ cₙ(ω₀) L₀ₙ` (`L₀ = ell0 W`), the form T6's `hΛ` takes with
 `ℓ = L₀`, `Δ = 2B` (`conj_ell_congr`).
 -/
 
@@ -41,7 +41,7 @@ lemma ι_κ₂_sub_sig (x : Q.R) :
 lemma Cp_integ_neg (ω : PowerSeries ℂ_[p]) : Cp.integ (-ω) = -Cp.integ ω := by
   ext n; simp only [Cp.integ, PowerSeries.coeff_mk, map_neg]; split_ifs <;> simp [neg_div]
 
-/-- **`λ` of a conjugate pair** (its `+` and `ι` discs together), in `ℚ_p`:
+/-- **`λ` of a conjugate pair** (its `+` and `ι` discs together, poles `t^e` in both), in `ℚ_p`:
 `λ₊ + λ_ι = N·Σₙ cₙ(ω₀) L₀ₙ` (`ω = s⁻¹ ω₀` on the `+` branch, `−ω` on the `ι` branch). -/
 theorem lam_conj_pair {δp δi : Cp.Disc p} (hp' : δp.Hyp) (hi : δi.Hyp) {W : Polynomial Q.R}
     (hW : W.IsDistinguishedAt (IsLocalRing.maximalIdeal Q.R)) {N : ℕ} {ω₀ : PowerSeries ℤ_[p]}
@@ -50,18 +50,20 @@ theorem lam_conj_pair {δp δi : Cp.Disc p} (hp' : δp.Hyp) (hi : δi.Hyp) {W : 
       (PowerSeries.C sinv * PowerSeries.map Q.e₂ ω₀))))
     (hFi : δi.F = Cp.integ (Cp.toC (PowerSeries.map Q.κ₂
       (-(PowerSeries.C sinv * PowerSeries.map Q.e₂ ω₀)))))
-    (hZp : δp.Z = 1) (hDp : δp.D = ((W.map Q.sig).map Q.κ₂) ^ N)
-    (hZi : δi.Z = 1) (hDi : δi.D = (W.map Q.κ₂) ^ N)
+    {e : ℕ} (hZp : δp.Z = (W.map Q.κ₂) ^ N) (hDp : δp.D = X ^ e)
+    (hZi : δi.Z = ((W.map Q.sig).map Q.κ₂) ^ N) (hDi : δi.D = X ^ e)
     (hsum : Summable (fun n => cω (Risch.Jac.Padic.toQ ω₀) n * PowerSeries.coeff n (ell0 W))) :
     δp.lam + δi.lam = N * jq (∑' n, cω (Risch.Jac.Padic.toQ ω₀) n * PowerSeries.coeff n (ell0 W)) := by
-  obtain ⟨s1, l1⟩ := lam_conj hp' (Q.isDistinguishedAt_map_sig hW) hZp hDp
-  obtain ⟨s2, l2⟩ := lam_conj hi hW hZi hDi
+  have hF0 : ∀ ω : PowerSeries ℂ_[p], PowerSeries.constantCoeff (Cp.integ ω) = 0 := fun ω => by
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, Cp.integ, PowerSeries.coeff_mk, if_pos rfl]
   set Fp := δp.F
   have hFi' : δi.F = -Fp := by rw [hFi, map_neg, map_neg, Cp_integ_neg, ← hFp]
-  rw [hFi'] at s2 l2
-  simp only [map_neg, neg_mul] at s2 l2
-  have s2' := s2.neg
-  simp only [neg_neg] at s2'
+  obtain ⟨s2', l1⟩ := lam_conj hp' (by show PowerSeries.constantCoeff Fp = 0; rw [hFp]; exact hF0 _) hW hZp hDp
+  obtain ⟨s1, l2⟩ := lam_conj hi (by rw [hFi]; exact hF0 _) (Q.isDistinguishedAt_map_sig hW) hZi hDi
+  rw [hFi'] at s1 l2
+  simp only [map_neg, neg_mul] at s1 l2
+  have s1' := s1.neg
+  simp only [neg_neg] at s1'
   rw [l1, l2, tsum_neg, Summable.map_tsum hsum jq Cp.continuous_jq]
   have hterm : ∀ n, Fp.coeff n * ι (Q.κ₂ (psR W n)) - Fp.coeff n * ι (Q.κ₂ (psR (W.map Q.sig) n)) =
       jq (cω (Risch.Jac.Padic.toQ ω₀) n * PowerSeries.coeff n (ell0 W)) := by
@@ -82,7 +84,7 @@ theorem lam_conj_pair {δp δi : Cp.Disc p} (hp' : δp.Hyp) (hi : δi.Hyp) {W : 
       field_simp
       linear_combination (jq ((PowerSeries.coeff n ω₀ : ℤ_[p]) : ℚ_[p]) *
         jq ((Q.cv (psR W (n + 1)) : ℤ_[p]) : ℚ_[p])) * hs1
-  rw [← tsum_congr hterm, Summable.tsum_sub s2' s1]
+  rw [← tsum_congr hterm, Summable.tsum_sub s2' s1']
   ring
 
 end Risch.JacK.O2

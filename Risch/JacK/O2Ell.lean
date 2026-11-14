@@ -179,32 +179,44 @@ theorem conj_ell_congr (hp2 : p ≠ 2) {μ : ℕ} (hμ : 1 ≤ μ) {W : Polynomi
 
 open Risch.JacK.Cp (OCp ι)
 
-/-- **`λ` of a conjugate-pair disc** (no zeros, poles `V^N` from `𝒪₂`):
-`λ = −N Σₙ Fₙ Sₙ(V)`. -/
-theorem lam_conj {δ : Cp.Disc p} (h : δ.Hyp) {V : Polynomial Q.R}
-    (hV : V.IsDistinguishedAt (IsLocalRing.maximalIdeal Q.R)) {N : ℕ}
-    (hZ : δ.Z = 1) (hD : δ.D = (V.map Q.κ₂) ^ N) :
-    Summable (fun n => PowerSeries.coeff n δ.F * ι (Q.κ₂ (psR V n))) ∧
-    δ.lam = -(N * ∑' n, PowerSeries.coeff n δ.F * ι (Q.κ₂ (psR V n))) := by
+/-- **`λ` of a conjugate-pair disc** (zeros `W^N` from `𝒪₂`, poles `t^e`, `F(0) = 0`):
+`λ = N Σₙ Fₙ Sₙ(W)`. -/
+theorem lam_conj {δ : Cp.Disc p} (h : δ.Hyp) (hF0 : PowerSeries.constantCoeff δ.F = 0)
+    {W : Polynomial Q.R} (hW : W.IsDistinguishedAt (IsLocalRing.maximalIdeal Q.R)) {N e : ℕ}
+    (hZ : δ.Z = (W.map Q.κ₂) ^ N) (hD : δ.D = X ^ e) :
+    Summable (fun n => PowerSeries.coeff n δ.F * ι (Q.κ₂ (psR W n))) ∧
+    δ.lam = N * ∑' n, PowerSeries.coeff n δ.F * ι (Q.κ₂ (psR W n)) := by
   have hF := h.F_growth
+  have hZd := h.Z_dist
   have hDd := h.D_dist
+  rw [hZ] at hZd
   rw [hD] at hDd
-  obtain ⟨hs, hr⟩ := Cp.res_mul_ps hDd hF (derivative ((V.map Q.κ₂) ^ N))
   have hι : Function.Injective (ι (p := p)) := Subtype.val_injective
-  have hps : ∀ n, ι (Risch.Jac.Padic.resP ((V.map Q.κ₂) ^ N) (X ^ n * derivative ((V.map Q.κ₂) ^ N))) =
-      N * ι (Q.κ₂ (psR V n)) := by
+  obtain ⟨-, hr⟩ := Cp.res_mul_ps hZd hF (derivative ((W.map Q.κ₂) ^ N))
+  obtain ⟨-, hr0⟩ := Cp.res_mul_ps hDd hF (derivative ((X : Polynomial (OCp p)) ^ e))
+  have hps : ∀ n, ι (Risch.Jac.Padic.resP ((W.map Q.κ₂) ^ N) (X ^ n * derivative ((W.map Q.κ₂) ^ N))) =
+      N * ι (Q.κ₂ (psR W n)) := by
     intro n
-    rw [← psR, psR_pow_of_inj ι hι (hV.monic.map _), ← psR_map Q.κ₂ hV.monic, map_mul, map_natCast]
-  simp only [hps] at hs hr
-  have hs' : Summable (fun n => PowerSeries.coeff n δ.F * ι (Q.κ₂ (psR V n))) := by
-    have := (Cp.res_mul_ps (Q.dist_map hV) hF (derivative (V.map Q.κ₂))).1
+    rw [← psR, psR_pow_of_inj ι hι (hW.monic.map _), ← psR_map Q.κ₂ hW.monic, map_mul, map_natCast]
+  have hps0 : ∀ n, PowerSeries.coeff n δ.F *
+      ι (Risch.Jac.Padic.resP ((X : Polynomial (OCp p)) ^ e) (X ^ n * derivative (X ^ e))) = 0 := by
+    intro n
+    rcases eq_or_ne n 0 with rfl | hn
+    · rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, hF0, zero_mul]
+    · have : psR ((X : Polynomial (OCp p)) ^ e) n = 0 := by
+        apply hι
+        rw [map_zero, psR_map ι (monic_X_pow e), Polynomial.map_pow, map_X,
+          ← rootPS_eq_psR (monic_X_pow e), rootPS, roots_X_pow, Multiset.map_nsmul,
+          Multiset.map_singleton, zero_pow hn, Multiset.sum_nsmul, Multiset.sum_singleton, smul_zero]
+      rw [← psR, this, map_zero, mul_zero]
+  simp only [hps] at hr
+  simp only [hps0, tsum_zero] at hr0
+  have hs' : Summable (fun n => PowerSeries.coeff n δ.F * ι (Q.κ₂ (psR W n))) := by
+    have := (Cp.res_mul_ps (Q.dist_map hW) hF (derivative (W.map Q.κ₂))).1
     refine this.congr fun n => ?_
-    rw [← psR, ← psR_map Q.κ₂ hV.monic]
+    rw [← psR, ← psR_map Q.κ₂ hW.monic]
   refine ⟨hs', ?_⟩
-  have h0 : Cp.res (1 : (OCp p)[X]) (δ.F * Cp.ps 0) = 0 := by
-    simp [Cp.res, show Cp.ps (0 : (OCp p)[X]) = 0 from map_zero _]
-  rw [Cp.Disc.lam, hZ, derivative_one, h0, zero_sub, hD, hr, ← tsum_mul_left]
-  congr 1
-  refine tsum_congr fun n => by ring
+  rw [Cp.Disc.lam, hZ, hD, hr, hr0, sub_zero, ← tsum_mul_left]
+  exact tsum_congr fun n => by ring
 
 end Risch.JacK.O2
