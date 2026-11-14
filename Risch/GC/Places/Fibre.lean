@@ -250,9 +250,10 @@ basis maximal at `t`, lists every place of `C.atInf` over `t = 0` exactly once, 
 expansions, valuations, `e` and `f`. The link to `FF C` is the isomorphism `φ` (S5) in the same
 statement: `ε ∘ φ` is the expansion of `FF C` at the place. The conjunct `ε(φ x) · (α + c tᵉ) = 1`
 records `x ↦ 1/t` and follows from `IsExpansion` and `φ x = t⁻¹` (sign-off review N-5). (v2, review
-M-4: the same conjuncts as S8.) -/
+M-4: the same conjuncts as S8.) (v3, lead 2026-11-14: the unused hypothesis `hp : mc.p = pX`
+dropped, a strengthening.) -/
 theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasis) (mc : MaxCert)
-    (hB : checkMaxAt C.atInf B mc = true) (hp : mc.p = pX) (fw : FibreW) (hπ : fw.π = pX)
+    (hB : checkMaxAt C.atInf B mc = true) (fw : FibreW) (hπ : fw.π = pX)
     (h : checkFibre C.atInf B fw = true) :
     ∃ (φ : FF C ≃+* FF C.atInf) (P : Fin fw.places.length → Ideal (OC C.atInf)),
       φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
