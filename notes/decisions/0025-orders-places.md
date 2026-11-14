@@ -1857,3 +1857,192 @@ and 32 of Python. G1a+G1b total: 2,673 (estimate 1,600–3,700).
 `scripts/test_adr25_statements.py` names its scratch directory `test_adr23_statements-XXXX`.
 The prefix was copied from ADR 0023's script. Cosmetic: the directory is per-run and removed on a
 pass.
+
+## Build record: G2a (2026-11-14)
+
+**Branch:** `gc-g2` (worktree `~/scratch/wt-gc-g2`, from `gc-g1a` `7a7e901`; taken over on
+2026-11-14 from the previous higher-genus session). Stage G2a per "Stages": E6–E8 and S6. No stop
+trigger fired, and no signed-off statement needed a change (T2).
+
+**Built:**
+- **`Risch/GC/Places/Defs.lean` (183 lines):** G2-E6 to G2-E8 verbatim from Appendix A. A script
+  (`~/scratch/adr25/g2/verbatim.py`) checked that the three G2 blocks of Appendix A are substrings of
+  the file; its negative control (one perturbed conjunct, `1 ≤ w.e` → `0 ≤ w.e`) FAILED as intended.
+- **`Test/GCChecks.lean`:** now all of Appendix B (97 guards; G1a had ported the 54 G1 guards), with
+  the one change G1a made (`Fact (Nat.Prime 7)` by `decide`). No errors, 5.0 s, 3.66 GB peak. Two
+  inverted guards appended to a scratch copy both fail.
+- **`Risch/GC/Places/Hensel.lean` (139 lines):** Hensel's lemma without monicity (review M-3). The
+  pinned Mathlib does have `IsAdicComplete (span {X}) (PowerSeries R)`
+  (`RingTheory/AdicCompletion/Completeness.lean`), contrary to v2's "no instance was found", and
+  the Newton proof of `IsAdicComplete.henselianRing` never uses its monicity hypothesis. So
+  `exists_isRoot_of_isAdicComplete` is that proof copied without the hypothesis, and
+  `PowerSeries.exists_root_hensel` is the `K⟦t⟧` case. T4's 700-line cap for this lemma is far off.
+- **`Risch/GC/Places/Series.lean` (312 lines):** the checker's truncated series read in `K⟦t⟧`,
+  `K = ℚ[z]/(μ)`. `ev` (the residue map; `nred` does not change it), `Approx`/`ZApprox` (the first `T`
+  coefficients agree), and each computable operation against its ring operation. `zapprox_G`:
+  `PlaceW.G C w T` approximates `f(x(t), Y_N(t) + t^N Z)` to order `T`.
+- **`Risch/GC/Places/Expansion.lean` (259 lines): S6, `exists_expansion`.** `F = f(x(t), Y_N + t^N Z)`
+  is `t^M F̃`; `F̃ mod t` is the computed `h`; Hensel gives `Z(t)`; `x(t)` is transcendental (`c ≠ 0`,
+  `e ≥ 1`), so `RatFunc.liftRingHom` and `AdjoinRoot.lift` give `ε`, with `IsExpansion`. The `π`,
+  uniformizer and residue-generator conjuncts are not used (they are S7's). The two `Algebra ℚ`
+  instances on `K⟦t⟧` (from `AdjoinRoot` and from the field) meet once, bridged by `Subsingleton`
+  of ring homs out of `ℚ`.
+- **`Test/Adr25Statements.lean`:** S6 verbatim (script-checked against Appendix A, as is the
+  library's statement), with `type_of%` `rfl` and `#same_binders`.
+  - **`scripts/test_adr25_statements.py`, a trust-base script, gains 3 entries** (no logic change;
+    the lead approved this pattern for S6–S9 on 2026-11-14): S6 without the place check, with a
+    weaker conclusion, with `π` implicit. It passed: 2 positive and 17 negative controls.
+- **The lemma map:** RISCH-162 gains S6; new row RISCH-165 (the non-monic Hensel lemma, Mathlib's
+  proof).
+
+**Lines:** 893 Lean in `Risch/GC/Places/` (estimate 800–1,900; T6's cap 2,850), of which about 90
+are Mathlib's Newton proof.
+
+**Checks run** (from `~/scratch/wt-gc-g2`, at `52bdff5`):
+
+| check | result |
+|---|---|
+| `lake build` | green (3,533 jobs) |
+| `#print axioms Risch.GC.exists_expansion` (and the two Hensel lemmas) | `propext`, `Classical.choice`, `Quot.sound` |
+| `lake env lean Test/Adr25Statements.lean` | no errors |
+| `python3 scripts/test_adr25_statements.py` | passed (2 positive, 17 negative) |
+| `lake env lean Test/GCChecks.lean` | 97 guards, no errors (5.0 s, 3.66 GB) |
+| `scripts/check_axioms.sh` | passed (13,403 declarations) |
+| `python3 scripts/check_lemma_map.py` | passed (222 proved rows, 264 signed-off statements, 0 warnings) |
+| `python3 scripts/check_imports.py` | passed (417 files) |
+| `scripts/ci_local/preflight.sh` | passed |
+
+**Not yet done:** no merge or gate. G2a and G2b merge together at the milestone, after `gc-g1a` is
+on `main` (the main session is merging it).
+
+## Build record: G2b (2026-11-14)
+
+**Branch:** `gc-g2` (the same worktree as G2a, `~/scratch/wt-gc-g2`; G2a and G2b merge together).
+Stage G2b per "Stages": S7, S8, S9. No stop trigger fired, and no signed-off statement needed a
+change (T2). In particular, S9's argument needed none: `OC` is the integral closure whatever the
+basis is, so only the integrality of the witnessed elements depends on `B` (review N-4).
+
+**Built:**
+- **`Risch/GC/Places/Valuation.lean` (236 lines): the place of an expansion.**
+  - `OC C` is Dedekind, finite and free over `ℚ[x]`, of rank `[FF C : ℚ(x)]`
+    (`integralClosure.isDedekindDomain`, `IsIntegralClosure.finite`, `.module_free`, `.rank`).
+  - For `ε : FF C → K((t))` sending `ℚ[x]` into `K⟦t⟧`, integral elements go to `K⟦t⟧` (`K⟦t⟧` is
+    integrally closed), so `ε` restricts to `σ : O → K⟦t⟧`, and `P = σ⁻¹(t)` is prime; it is maximal
+    once it holds a nonzero element of `ℚ[x]`.
+  - **The valuation identity** (G2-E8, `isPlaceValuation_of_uniformizer`): with some `u ∈ O` of
+    `t`-order exactly 1, `z ∈ Pᵏ ⟺ tᵏ ∣ σ(z)`. Our proof: `(u) = P·J` with `J ⊄ P` (else
+    `u ∈ P²`, of order `≥ 2`); `s ∈ J \ P`; `sz = uz'`; induction on `k`, with `Pᵏ` primary. It
+    needs no localization and no DVR theory.
+- **`Risch/GC/Places/Elem.lean` (164 lines):** the checker's element series. The element with
+  coordinates `u` times `D = Π denⱼ` is `yval(numPoly)` (`vecL_mul_den`). The numerator series is
+  exact to precision `N` (`y` truncated at `N` terms), the denominator series to `T`. `sord` reads
+  off `t`-orders (`sord_approx`).
+- **`Risch/GC/Places/Place.lean` (260 lines):** a passing witness read through `σ`, for **any** `ε`
+  with `IsExpansion` (so S7–S9 do not depend on how S6 built it). `σ(z_u)·ρ(D) = Σᵢ ρ(numᵢ) σ(y)ⁱ`.
+  From the check's conjuncts: the uniformizer has order exactly 1, the residue generator has value
+  `θ`, and the separators put `z_u` in `P` or outside it.
+- **`Risch/GC/Places/Ideal.lean` (333 lines): S7, `place_ideal`.**
+  - `π(α) = 0` (the check), and `π′(α) ≠ 0`, because `π` is irreducible over `ℚ`, hence separable.
+    So `ρ(π) = π′(α)·c·tᵉ + O(t^{2e})` has order exactly `e` (`Polynomial.binomExpansion`).
+  - `P` is maximal and lies over `(π)`. Its ramification index is `e`, by
+    `Ideal.ramificationIdx'_spec` and `ramificationIdx'_eq_ramificationIdx` (Dedekind).
+  - `O/P ≅ ℚ(θ)` through `z ↦ σ(z)(0)`, which is onto by the residue generator. So, by the tower law
+    over `ℚ[x]/(π)`, the inertia degree is `deg μ / deg π`.
+  - `place_ideal_of_checkMaxAt` needs only `checkMaxAt`, and S7 is it applied to `checkMax`.
+- **`Risch/GC/Places/Fibre.lean` (289 lines): S8, `fibre_complete`, and S9,
+  `fibre_complete_atInf`.**
+  - Each place gets S7's ideal. The separators make the ideals distinct.
+  - The check's `Σ eᵢfᵢ = n`, against `Ideal.sum_ramification_inertia_eq_finrank` (with `e_Q`,
+    `f_Q ≥ 1`: `ramificationIdx_pos`, `inertiaDeg_pos`), leaves no other prime over `(π)`.
+  - S9 is the same on `C.atInf` with `checkMaxAt`, S5's `φ`, and `ε(φ x)·xSeries = 1`.
+- **`Test/Adr25Statements.lean`:** S7, S8 and S9 verbatim (script-checked against Appendix A, as are
+  the library's statements), with `type_of%` `rfl` and `#same_binders`.
+  - **`scripts/test_adr25_statements.py`, a trust-base script, gains 11 entries** (no logic change;
+    the lead approved the pattern for S6–S9 on 2026-11-14).
+    - S7: without `hB`, with `e + 1`, without the valuation clause, with `π` implicit.
+    - S8: without injectivity, without completeness, from `checkMaxAt`, with `fw` implicit.
+    - S9: without `hπ`, with `x ↦ t`, with `deg μ + 1`.
+  - **One existing entry's pattern was lengthened, not its perturbation:** "S5 with x ↦ t" now
+    matches from `∃ φ : FF C ≃+* FF C.atInf,`. S9's text contains the old pattern too, and the
+    script requires exactly one occurrence. **Flagged for the lead.**
+  - The script passed: 2 positive and 28 negative controls.
+- **The lemma map:** RISCH-162 gains S7–S9; new row RISCH-166 (the place of an expansion and the
+  valuation identity, our own proof).
+
+**Lines:** 1,286 Lean in G2b (estimate 2,400–4,800; T6's cap 7,200). The valuation ↔ maximal-ideal
+bridge (T4's cap 2,500) is about 1,000 lines over `Valuation`, `Elem`, `Place` and `Ideal`. G2 in
+all: 2,179 (estimate 3,200–6,700).
+
+**Observations** (no statement change; for the lead):
+- **S9's `hp : mc.p = pX` is not used.** The proof needs only that `B` passes `checkMaxAt` at some
+  `p`, which makes the witnessed elements integral. Likewise S7 and S8 use `checkMax` only through
+  `checkMaxAt`. This is the sign-off review's N-4, now machine-checked. A weaker variant can be added
+  at G3 if the kernel cost of `checkMax` matters.
+- **The proofs use the conjuncts the mutation table argued redundant:**
+  - `1 ≤ e` (M29) and `c` invertible (M31);
+  - the uniformizer's `o + 1 < N` (R-X1);
+  - the residue generator's `o < N` (R-X5);
+  - the separators' precision conditions (R-X2, R-X3).
+
+  This is consistent with keeping them as "defensive" (sign-off M-1′). It also means the
+  equivalence arguments for those mutants remain unchecked by the proofs.
+
+**Checks run** (from `~/scratch/wt-gc-g2`, at the commits above):
+
+| check | result |
+|---|---|
+| `lake build` | green (3,601 jobs) |
+| `#print axioms` on S6, S7, S8, S9 | `propext`, `Classical.choice`, `Quot.sound` |
+| `lake env lean Test/Adr25Statements.lean` | no errors (2.1 s, 3.70 GB) |
+| `python3 scripts/test_adr25_statements.py` | passed (2 positive, 28 negative) |
+| `lake env lean Test/GCChecks.lean` | 97 guards, no errors (4.4 s, 3.72 GB) |
+| `scripts/check_axioms.sh` | passed (13,514 declarations) |
+| `python3 scripts/check_lemma_map.py` | passed (223 proved rows, 267 signed-off statements, 0 warnings) |
+| `python3 scripts/check_imports.py` | passed (422 files) |
+| `scripts/ci_local/preflight.sh` | passed |
+| `scripts/fullsuite.sh` | passed on `6d530f0` (`main` at `26a2057` merged): tests fail=0 (293 parallel, 12 timed; max peak RSS 13,854 MB), every statement check's negative controls, array timing, both mutation tests |
+
+**Merge (2026-11-14).** `gc-g1a` landed on `main` (`4196307`, record `1548e4d`); `main` was merged
+into `gc-g2` (`6d530f0`, clean) and the full suite passed there (table above). `main` then moved by
+code (`changegen`, `9d667c2`), so it was merged in again (`c3a784b`, clean; `lake build` green,
+3,602 jobs; preflight passed). The full suite was not re-run on `c3a784b`; the gate's local CI covers
+the exact merge result. `scripts/ci_local/gate_merge.sh gc-g2`: local CI **passed** on the merge
+`e4f0631` (0 h 34 m; `Busy: yes`, mean 3.0 / max 5.9 busy cores of 32; container peak 18.6 GB),
+pushed with its record as `cdec862` (`notes/ci-runs/e4f0631c82b7c6566ef55846e259e5e04ec3c65d.md`).
+G2a+G2b are on `main`.
+
+## Amendment after G2 (lead, 2026-11-14)
+
+The lead signed off three items on G2's build record.
+
+- **S9 (`fibre_complete_atInf`) drops `hp : mc.p = pX` (v3).** The proof never used it: a passing
+  `checkMaxAt C.atInf B mc` and `fw.π = pX` suffice. Dropping a hypothesis strengthens the
+  statement. Appendix A keeps the text as accepted on 2026-11-13; the signed-off S9 is now that text
+  without `(hp : mc.p = pX)`.
+  - Changed: `Risch/GC/Places/Fibre.lean` (the statement and its docstring) and
+    `Test/Adr25Statements.lean` (the copy and its call).
+  - `scripts/test_adr25_statements.py` (entries only, no logic change): the "S9 without the fibre
+    being `t`" pattern now starts at `hB`, and a new control, "S9 with `hp` restored", must fail. It
+    does, so the check pins the amended statement, not the old one.
+- **The lengthened "S5 with x ↦ t" pattern** in `scripts/test_adr25_statements.py` (G2b's flag) is
+  signed off: pattern only, no logic change.
+- **The redundancy arguments remain arguments.** Sign-off M-1′ kept several conjuncts of the
+  checks as "defensive", arguing they follow from the others:
+  - `1 ≤ e` (M29) and `c` invertible (M31);
+  - the uniformizer's `o + 1 < N` (R-X1);
+  - the residue generator's `o < N` (R-X5);
+  - the separators' precision conditions (R-X2, R-X3).
+
+  G2's proofs use these conjuncts directly. So the arguments that the corresponding mutants are
+  equivalent are still unchecked by any proof. They stay arguments, not proved facts.
+
+**Checks run** (from `~/scratch/wt-gc-s9`):
+
+| check | result |
+|---|---|
+| `lake build` | green (3,605 jobs) |
+| `lake env lean Test/Adr25Statements.lean` | no errors (2.2 s, 3.81 GB) |
+| `python3 scripts/test_adr25_statements.py` | passed (2 positive, 29 negative) |
+| `scripts/check_axioms.sh` | passed (13,731 declarations) |
+| `python3 scripts/check_lemma_map.py` | passed (224 proved rows, 298 signed-off statements, 0 warnings) |
+| `scripts/ci_local/preflight.sh` | passed |

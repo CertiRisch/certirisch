@@ -366,6 +366,12 @@ import Risch.Jac.V8
 import Risch.Jac.Sound
 import Risch.Jac.RunSpec
 import Risch.Jac.Bounds
+import Risch.JacK.Defs
+import Risch.JacK.NonVacuous
+import Risch.JacK.LogCongr
+import Risch.JacK.Hermite
+import Risch.JacK.KernelCore
+import Risch.JacK.PowerSums
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
@@ -377,12 +383,24 @@ import Risch.Trig.Descent
 import Risch.Trig.Lift
 import Risch.Trig.Reads
 import Risch.Trig.Sound
+import Risch.Route.Norm
+import Risch.Route.Run3
+import Risch.Trig.Run3
 import Risch.GC.Defs
 import Risch.GC.Irreducible
 import Risch.GC.Round2
 import Risch.GC.OrderGlue
 import Risch.GC.Maximal
 import Risch.GC.Infinity
+import Risch.GC.Places.Defs
+import Risch.GC.Places.Hensel
+import Risch.GC.Places.Series
+import Risch.GC.Places.Expansion
+import Risch.GC.Places.Valuation
+import Risch.GC.Places.Elem
+import Risch.GC.Places.Place
+import Risch.GC.Places.Ideal
+import Risch.GC.Places.Fibre
 
 /-!
 # Risch: a verified integration procedure

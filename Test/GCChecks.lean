@@ -1,13 +1,15 @@
 import Risch
 
 /-!
-# ADR 0025, G1 checks (stage G1a): Appendix B's G1 tests against the library
+# ADR 0025, G1 and G2 checks: Appendix B against the library
 
-The G1 part of ADR 0025's Appendix B (accepted 2026-11-13), verbatim, run against the library
-definitions `Risch/GC/Defs.lean`: sanity tests, honest-input controls, degenerate witnesses and the
-adversarial forgeries for the irreducibility and maximality checkers. The certificate data are
-untrusted producer output (`emit.py`, `forge_data.py` of the ADR's draft). The place and fibre tests
-(G2) are added with stage G2a.
+ADR 0025's Appendix B (accepted 2026-11-13), verbatim, run against the library definitions
+(`Risch/GC/Defs.lean`, `Risch/GC/Places/Defs.lean`): sanity tests, honest-input controls,
+degenerate witnesses and the adversarial forgeries for the irreducibility, maximality, place and
+fibre checkers. The certificate data are untrusted producer output (`emit.py`, `places.py`,
+`forge_data.py` of the ADR's draft). One change from Appendix B: `Fact (Nat.Prime 7)` is proved by
+`decide`, not `norm_num` (`norm_num`'s primality extension is not in scope under `import Risch`).
+Stage G1a ported the G1 tests; stage G2a restored the file to the whole of Appendix B.
 -/
 
 namespace Risch.GC
@@ -54,8 +56,30 @@ def C_six : Curve := ⟨6, [ofList [(1 : ℚ)], ofList [(0 : ℚ), (1 : ℚ)], (
 def IA_six : ℚ := (1 : ℚ)
 def IC_six : IrrCert := ⟨13, [([12, 7, 6, 4, 1, 4], [5, 7, 3, 10, 12]), ([11, 9, 12, 10, 1, 11], [9, 11, 6, 11, 7])]⟩
 
+def PW_cusp0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), (0 : PQ), (0 : PQ), ofList [(1 : ℚ)]], M := 7, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_cusp1p : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], ofList [(3/2 : ℚ)], ofList [(3/8 : ℚ)]], M := 3, z0 := ofList [(-1/16 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_cusp1m : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], ofList [(-3/2 : ℚ)], ofList [(-3/8 : ℚ)]], M := 3, z0 := ofList [(1/16 : ℚ)], dinv := ofList [(-1/2 : ℚ)], unif := [ofList [(-1 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_tri0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 3, c := ofList [(1/6 : ℚ)], cinv := ofList [(6 : ℚ)], ys := [(0 : PQ), (0 : PQ), (0 : PQ), (0 : PQ), ofList [(1/6 : ℚ)], (0 : PQ), (0 : PQ), ofList [(-1/648 : ℚ)], (0 : PQ), (0 : PQ), ofList [(-181/69984 : ℚ)], (0 : PQ), (0 : PQ)], M := 21, z0 := ofList [(-1085/22674816 : ℚ)], dinv := ofList [(12 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
+def PW_tri2 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(-15 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨13, [([0, 0, 10], [6])]⟩, α := ofList [(2 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (4 : ℚ)], ofList [(0 : ℚ), (287/45 : ℚ)], ofList [(0 : ℚ), (23831/8100 : ℚ)]], M := 3, z0 := ofList [(0 : ℚ), (371303/874800 : ℚ)], dinv := ofList [(0 : ℚ), (1/720 : ℚ)], unif := [ofList [(-2 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), ofList [(0 : ℚ), (1/4 : ℚ)], (0 : PQ)] }
+
+def PW_cuspInf : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 2, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(1 : ℚ)]], M := 3, z0 := (0 : PQ), dinv := ofList [(1/2 : ℚ)], unif := [(0 : PQ), ofList [(1 : ℚ)]], resgen := [(0 : PQ), (0 : PQ)] }
+
+def PW_cusp2 : PlaceW := { πIrr := ⟨3, [([0, 2], [1])]⟩, μ := ofList [(-2 : ℚ), (0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨5, [([0, 0, 0, 1], [2])]⟩, α := ofList [(0 : ℚ), (0 : ℚ), (1 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (3/2 : ℚ)], ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (3/16 : ℚ)], ofList [(0 : ℚ), (-1/32 : ℚ)]], M := 4, z0 := ofList [(0 : ℚ), (0 : ℚ), (0 : ℚ), (3/512 : ℚ)], dinv := ofList [(0 : ℚ), (1/4 : ℚ)], unif := [ofList [(-2 : ℚ), (0 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), ofList [(1 : ℚ)]] }
+
+def PW_cubm : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(-1 : ℚ)], ofList [(1/2 : ℚ)], ofList [(3/8 : ℚ)], ofList [(1/2 : ℚ)]], M := 4, z0 := ofList [(105/128 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
+def PW_cub0 : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [(0 : PQ), ofList [(-1 : ℚ)], (0 : PQ), ofList [(-1 : ℚ)]], M := 4, z0 := (0 : PQ), dinv := ofList [(-1 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
+def PW_cubp : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := (0 : PQ), e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(1 : ℚ)], ofList [(1/2 : ℚ)], ofList [(-3/8 : ℚ)], ofList [(1/2 : ℚ)]], M := 4, z0 := ofList [(-105/128 : ℚ)], dinv := ofList [(1/2 : ℚ)], unif := [ofList [(0 : ℚ), (1 : ℚ)], (0 : PQ), (0 : PQ)], resgen := [(0 : PQ), (0 : PQ), (0 : PQ)] }
+
 def IRRforge5 : PQ := ofList [-2, 0, -2, 1, 0, 1]
 def ICforge5 : IrrCert := ⟨7, [([5, 5, 6, 1, 1], [5, 3, 4, 5])]⟩
+def PW_forgeMu : PlaceW := { πIrr := ⟨2, []⟩, μ := ofList [(-64 : ℚ), (0 : ℚ), (1 : ℚ)], μIrr := ⟨2, []⟩, α := ofList [(4 : ℚ)], e := 1, c := ofList [(1 : ℚ)], cinv := ofList [(1 : ℚ)], ys := [ofList [(0 : ℚ), (1 : ℚ)], ofList [(0 : ℚ), (3/8 : ℚ)], ofList [(0 : ℚ), (3/128 : ℚ)]], M := 3, z0 := ofList [(0 : ℚ), (-1/1024 : ℚ)], dinv := ofList [(0 : ℚ), (1/128 : ℚ)], unif := [ofList [(-4 : ℚ), (1 : ℚ)], (0 : PQ)], resgen := [(0 : PQ), ofList [(0 : ℚ), (1 : ℚ)]] }
+
 
 /-! # Appendix B: tests (`#guard`s; data from `emit.py` and `places.py`, untrusted) -/
 
@@ -131,6 +155,51 @@ instance : Fact (Nat.Prime 7) := ⟨by decide⟩
 #guard !checkMax C_cusp B_cusp { MC_cusp with w := ofList [1, 1] }
 
 
+/-! ## G2: places and fibres -/
+
+def FW_cusp0 : FibreW := ⟨ofList [0, 1], [PW_cusp0], []⟩
+def FW_cusp1 : FibreW := ⟨ofList [-1, 1], [PW_cusp1p, PW_cusp1m], [[ofList [-1], ofList [0, 1]]]⟩
+def FW_tri0 : FibreW := ⟨ofList [0, 1], [PW_tri0], []⟩
+def FW_tri2 : FibreW := ⟨ofList [-2, 1], [PW_tri2], []⟩
+def FW_cuspInf : FibreW := ⟨ofList [0, 1], [PW_cuspInf], []⟩
+
+-- honest inputs: the cusp over x = 0 (e = 2), x = 1 (two places), ∞ (e = 2, on w² = t);
+-- the trigonal genus-3 curve over x = 0 (e = 3) and x = 2 (f = 3: residue field ℚ(∛15))
+#guard checkPlace C_cusp B_cusp (ofList [0, 1]) PW_cusp0
+#guard checkPlace C_cusp B_cusp (ofList [-1, 1]) PW_cusp1p
+#guard checkPlace C_cusp B_cusp (ofList [-1, 1]) PW_cusp1m
+#guard checkPlace C_tri B_tri (ofList [0, 1]) PW_tri0
+#guard checkPlace C_tri B_tri (ofList [-2, 1]) PW_tri2
+#guard checkFibre C_cusp B_cusp FW_cusp0
+#guard checkFibre C_cusp B_cusp FW_cusp1
+#guard checkFibre C_tri B_tri FW_tri0
+#guard checkFibre C_tri B_tri FW_tri2
+#guard C_cusp.atInf.low == C_cuspInf.low
+#guard checkFibre C_cuspInf B_cuspInf FW_cuspInf
+
+-- wrong ramification, a zero c, no expansion terms, M < N, a wrong root, a wrong fibre
+#guard !checkPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with e := 1 }
+#guard !checkPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with e := 0 }
+#guard !checkPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with c := 0, cinv := 0 }
+#guard !checkPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with ys := [] }
+#guard !checkPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with M := 2 }
+#guard !checkPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with z0 := 1 }
+#guard !checkPlace C_cusp B_cusp (ofList [-2, 1]) PW_cusp1p
+-- the uniformizer witness must have order 1 (x has order 2 at the cusp's place over 0)
+#guard !checkPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with unif := [ofList [0, 1], 0] }
+-- the residue generator must have value θ (ℚ(∛15): 0 is not θ)
+#guard !checkPlace C_tri B_tri (ofList [-2, 1]) { PW_tri2 with resgen := [0, 0, 0] }
+-- a residue field claimed of degree 3 whose μ is reducible (z³ − 8 = (z − 2)(z² + 2z + 4))
+#guard !checkPlace C_tri B_tri (ofList [-2, 1]) { PW_tri2 with μ := ofList [-8, 0, 0, 1] }
+-- a fibre missing a place (Σ e f = 1 ≠ 2), and the same place listed twice
+#guard !checkFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p], sep := [] }
+#guard !checkFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, PW_cusp1p] }
+-- a separating element that does not separate (x − 1 vanishes at both places)
+#guard !checkFibre C_cusp B_cusp { FW_cusp1 with sep := [[ofList [-1, 1], 0]] }
+-- a fibre over a reducible π (x² − 1)
+#guard !checkFibre C_cusp B_cusp { FW_cusp1 with π := ofList [-1, 0, 1] }
+
+
 /-! ## Adversarial forgeries (rule 9b): each satisfies every conjunct but one, and claims something
 false. Each is a permanent test; the mutation table records which conjunct it pins. -/
 
@@ -200,16 +269,27 @@ def MC_two : MaxCert :=
 -- global (M27): the cofactor w = 4(x − 1)²(x + 2) is not a constant, so x − 1 is never checked
 #guard !checkMax C_two B_two MC_two
 
+-- G2, μ irreducible (M28): the cusp over x = 4 has two rational places (y = ±8); one "place" with
+-- the reducible μ = z² − 64 (claimed f = 2) passes every other check, and makes a one-place fibre
+#guard !checkPlace C_cusp B_cusp (ofList [-4, 1]) PW_forgeMu
+#guard !checkFibre C_cusp B_cusp ⟨ofList [-4, 1], [PW_forgeMu], []⟩
+-- G2, vanishing below M (M33): y = 2t³ is not on the cusp (t⁶ coefficient 3), h(Z) = 4Z
+#guard !checkPlace C_cusp B_cusp (ofList [0, 1]) { PW_cusp0 with ys := [0, 0, 0, 2], dinv := ofList [1/4] }
 
--- M-1 (review X6): q-adic denominators read as num only: (y − 1/2)(y − 1) would pass
-#guard !checkIrrQ (ofList [1/2, -3/2, 1]) ⟨3, [([0, 2], [1])]⟩
--- M-1 (review X8): n = 6 needs witnesses for r = 2 and r = 3; (y² + 1)(y² + y + 2)(y² + 2y + 2),
--- three irreducible quadratics mod 3, passes the r = 2 condition alone
-#guard !checkIrrQ (ofList [4, 6, 10, 9, 7, 3, 1]) ⟨3, [([0, 1, 0, 2], [1])]⟩
--- honest control with two prime factors of n: y⁶ + x·y + 1
-#guard C_six.Valid && checkIrr C_six IA_six IC_six
+/-- `(y − x)² = x⁵`: at `x = 0` one place with `e = 2`; a forged `e = 1` expansion `y = t + t²Z`
+has `h(Z) = Z²`, a double root, and no solution. -/
+def C_tac : Curve := ⟨2, [ofList [0, 0, 1, 0, 0, -1], ofList [0, -2]]⟩
+def B_eq2 : OrderBasis := ⟨[[1], [0, 1]], [1, 1]⟩
+-- G2, simple root (M35)
+#guard !checkPlace C_tac B_eq2 (ofList [0, 1])
+  { πIrr := default, μ := ofList [0, 1], μIrr := default, α := 0, e := 1, c := 1, cinv := 1, ys := [0, 1], M := 4,
+    z0 := 0, dinv := 0, unif := [xP, 0], resgen := [0, 0] }
 
-#guard checkMax C_cub B_cub MC_cub
+-- G2, fibre: a bogus place (y = 5 at x = 1) in place of the true second place (M39)
+#guard !checkFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, { PW_cusp1p with ys := [5] }] }
+-- the same place twice, with no separating element (M42) and with one that is a unit at both (M43)
+#guard !checkFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, PW_cusp1p], sep := [] }
+#guard !checkFibre C_cusp B_cusp { FW_cusp1 with places := [PW_cusp1p, PW_cusp1p], sep := [[1, 0]] }
 
 -- Completeness gap of G1-E2 (refusal, not a soundness issue). ILLUSTRATIVE ONLY (review L-4): the
 -- guard tries two fixed witnesses; the evidence that no certificate exists is v4check.py. f = y⁴ − 2(2x + 1)y² + 1, the
@@ -219,5 +299,56 @@ def MC_two : MaxCert :=
 def C_v4 : Curve := ⟨4, [1, 0, ofList [-2, -4], 0]⟩
 #guard ((List.range 5).map (fun a => (a : ℚ) - 2)).all fun a => [3, 5, 7, 11, 13].all fun q =>
   !checkIrr C_v4 a ⟨q, [([1], [0])]⟩ && !checkIrr C_v4 a ⟨q, [([0, 1], [1])]⟩
+
+
+/-! ## v2 tests (review of draft v1) -/
+
+-- H-1: the place check certifies π. The honest trigonal place over x = 2 with a reducible π
+-- ((x − 2)³, (x − 2)(x − 3)(x − 5)) passed v1's checkPlace; S7 would then claim f = 1 (true: 3)
+#guard !checkPlace C_tri B_tri (ofList [-8, 12, -6, 1]) PW_tri2
+#guard !checkPlace C_tri B_tri (ofList [-30, 31, -10, 1]) PW_tri2
+#guard !checkPlace C_tri B_tri (ofList [-8, 12, -6, 1]) { PW_tri2 with πIrr := ⟨5, [([1], [0])]⟩ }
+-- honest control for the new conjunct: the cusp over the irreducible π = x² − 2: one place,
+-- e = 1, residue field ℚ(2^(1/4)) (α = θ²), f = 4/2 = 2
+#guard checkPlace C_cusp B_cusp (ofList [-2, 0, 1]) PW_cusp2
+#guard checkFibre C_cusp B_cusp ⟨ofList [-2, 0, 1], [PW_cusp2], []⟩
+
+-- M-1 (review X6): q-adic denominators read as num only: (y − 1/2)(y − 1) would pass
+#guard !checkIrrQ (ofList [1/2, -3/2, 1]) ⟨3, [([0, 2], [1])]⟩
+-- M-1 (review X8): n = 6 needs witnesses for r = 2 and r = 3; (y² + 1)(y² + y + 2)(y² + 2y + 2),
+-- three irreducible quadratics mod 3, passes the r = 2 condition alone
+#guard !checkIrrQ (ofList [4, 6, 10, 9, 7, 3, 1]) ⟨3, [([0, 1, 0, 2], [1])]⟩
+-- honest control with two prime factors of n: y⁶ + x·y + 1
+#guard C_six.Valid && checkIrr C_six IA_six IC_six
+
+-- M-1: a fibre with three places (y³ − y − x over x = 0: y ≈ −1, 0, 1), and a non-transitive
+-- forgery (review X12): places (−1, 0, −1) with separators valid for the pairs (0,1) and (1,2)
+-- only; the true place y ≈ 1 is missing
+#guard checkMax C_cub B_cub MC_cub
+#guard checkFibre C_cub B_cub ⟨ofList [0, 1], [PW_cubm, PW_cub0, PW_cubp],
+  [[1, 1, 0], [1, 1, 0], [0, 1, 0]]⟩
+#guard !checkFibre C_cub B_cub ⟨ofList [0, 1], [PW_cubm, PW_cub0, PW_cubm],
+  [[1, 1, 0], [0, 1, 0], [0, 1, 0]]⟩
+
+
+/-! ## Sign-off review of v2: L-1's forgeries (permanent guards)
+
+Each makes a false fibre claim: one place over `x = 1` on the cusp, which has two. Each passes every
+`checkPlace` conjunct but one (verified by the reviewer against `checkPlace` without that conjunct),
+and is refused here for a grid of 75 witnesses. -/
+
+def gridSO : List (List PQ) :=
+  ([-2, -1, 0, 1, 2].flatMap fun a => [-2, -1, 0, 1, 2].flatMap fun b => [-1, 0, 1].map fun c =>
+    [ofList [a, b], ofList [c]])
+-- F1 (inflated e): x = 1 + t², y = 1 + (3/2)t² + (3/8)t⁴ + t⁵Z, h(Z) = 2Z, z0 = 0 (a valid Hensel
+-- certificate); every computed series is even, so only the uniformizer conjunct refuses it
+def PW_F1 : PlaceW := { PW_cusp1p with e := 2, ys := [1, 0, 3/2, 0, 3/8], M := 5, z0 := 0, dinv := ofList [1/2] }
+#guard gridSO.all fun u => !checkPlace C_cusp B_cusp (ofList [-1, 1]) { PW_F1 with unif := u }
+#guard gridSO.all fun u => !checkFibre C_cusp B_cusp ⟨ofList [-1, 1], [{ PW_F1 with unif := u }], []⟩
+-- F2 (inflated f): the rational place over x = 1 written over ℚ(√2) (μ = z² − 2, certified), so
+-- f = 2; every value is rational, so only the residue generator refuses it
+def PW_F2 : PlaceW := { PW_cusp1p with μ := ofList [-2, 0, 1], μIrr := ⟨5, [([0, 1], [2])]⟩ }
+#guard gridSO.all fun u => !checkPlace C_cusp B_cusp (ofList [-1, 1]) { PW_F2 with resgen := u }
+#guard gridSO.all fun u => !checkFibre C_cusp B_cusp ⟨ofList [-1, 1], [{ PW_F2 with resgen := u }], []⟩
 
 end Risch.GC
