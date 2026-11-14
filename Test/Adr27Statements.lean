@@ -4,7 +4,7 @@ import Risch
 # ADR 0027's signed-off statements, machine-checked against the repository
 
 The statements of ADR 0027 (draft v2, K0–K5 signed off 2026-11-14, Appendix A) proved so far: T1
-(`log_congr`) and T2 (`log_congr_conj`), stage K1; T23 (`kcheck_nonvacuous`), stage K0. Each copy is
+(`log_congr`), T2 (`log_congr_conj`) and T5 (`rank_hermite`), stage K1; T23 (`kcheck_nonvacuous`), stage K0. Each copy is
 the signed-off text, proved by the repository lemma of the same name, plus
 `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0023's check). If a
 repository statement drifts from its signed-off text, this file stops compiling. The file grows
@@ -69,6 +69,18 @@ theorem log_congr_conj (hp2 : p ≠ 2) {μ : ℕ} (hμ : 1 ≤ μ) {a : ℚ_[p]}
 
 example : type_of% @log_congr_conj = type_of% @_root_.Risch.JacK.log_congr_conj := rfl
 #same_binders log_congr_conj _root_.Risch.JacK.log_congr_conj
+
+-- rank_hermite: text of ADR 0027 Appendix A (signed off 2026-11-14)
+theorem rank_hermite {k : Type*} [Field k] {r g t : ℕ} (hg : 1 ≤ g) (c : Fin r → k)
+    (hc : Function.Injective c) (m : Fin r → ℕ) (hsum : ∑ i, m i + t ≤ g) (a : (i : Fin r) → Fin (m i) → k)
+    (b : Fin t → k) :
+    ∃ h : Polynomial k, h.natDegree < g ∧
+      (∀ i (j : Fin (m i)), (h.comp (Polynomial.X + Polynomial.C (c i))).coeff j = a i j) ∧
+      (∀ j : Fin t, h.coeff (g - 1 - j) = b j) := by
+  exact _root_.Risch.JacK.rank_hermite hg c hc m hsum a b
+
+example : type_of% @rank_hermite.{u} = type_of% @_root_.Risch.JacK.rank_hermite.{u} := rfl
+#same_binders rank_hermite _root_.Risch.JacK.rank_hermite
 
 end K1
 

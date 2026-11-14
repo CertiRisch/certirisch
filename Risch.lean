@@ -369,6 +369,7 @@ import Risch.Jac.Bounds
 import Risch.JacK.Defs
 import Risch.JacK.NonVacuous
 import Risch.JacK.LogCongr
+import Risch.JacK.Hermite
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
