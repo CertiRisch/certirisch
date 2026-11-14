@@ -335,3 +335,35 @@ theorem tr_reflect {A B f : R[X]} {g K : ℕ} (hK : g + 1 ≤ K) (hA : A.natDegr
       · exact natDegree_mul_le.trans (by rw [hidx4]; exact add_le_add hB h3)
 
 end Risch.JacK
+
+/-! ## Splitting off a unit modulo `X^E` -/
+
+namespace Risch.JacK
+
+open Polynomial
+
+variable {R : Type*} [CommRing R]
+
+/-- For `G` with `G·Ginv = 1` (series), `M = rr·G + X^E·T` with `rr = trunc_E (M·Ginv)`. -/
+theorem exists_dec_unit (M G : R[X]) {Ginv : PowerSeries R} (hG : (G : PowerSeries R) * Ginv = 1)
+    (E : ℕ) :
+    ∃ T : R[X], M = PowerSeries.trunc E ((M : PowerSeries R) * Ginv) * G + X ^ E * T := by
+  set rr := PowerSeries.trunc E ((M : PowerSeries R) * Ginv)
+  suffices h : X ^ E ∣ M - rr * G by
+    obtain ⟨T, hT⟩ := h; exact ⟨T, by linear_combination hT⟩
+  rw [X_pow_dvd_iff]
+  intro d hd
+  -- as series: `M − rr·G = (M·Ginv − rr)·G`, and `M·Ginv − rr ≡ 0` below `E`
+  have hs : ((M - rr * G : R[X]) : PowerSeries R) =
+      ((M : PowerSeries R) * Ginv - (rr : PowerSeries R)) * G := by
+    rw [Polynomial.coe_sub, Polynomial.coe_mul, sub_mul, mul_assoc, mul_comm Ginv, hG, mul_one]
+  have hlow : ∀ i < E, PowerSeries.coeff i ((M : PowerSeries R) * Ginv - (rr : PowerSeries R)) = 0 := by
+    intro i hi
+    rw [map_sub, Polynomial.coeff_coe, PowerSeries.coeff_trunc, if_pos hi, sub_self]
+  rw [← Polynomial.coeff_coe, hs]
+  have hX : PowerSeries.X ^ E ∣ (M : PowerSeries R) * Ginv - (rr : PowerSeries R) :=
+    PowerSeries.X_pow_dvd_iff.2 hlow
+  obtain ⟨Z, hZ⟩ := hX
+  rw [hZ, mul_assoc, PowerSeries.coeff_X_pow_mul', if_neg (by omega)]
+
+end Risch.JacK
