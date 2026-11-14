@@ -1,4 +1,4 @@
-import Risch.Jac.Disc.Spec
+import Risch.Jac.Disc.SpecMulti
 
 /-!
 # ADR 0027 T8, Step 2 (Lemma S), the global algebra (stage K3)
@@ -139,5 +139,55 @@ theorem dvd_of_weierstrass (h2 : (2 : k) ≠ 0) {A B : k[X]} {r : k} {S U : Powe
       rw [e] at h2'
       exact (mul_dvd_mul_iff_left PowerSeries.X_ne_zero).1 h2'
     exact dvd_of_X_pow_dvd_aeval hS hU this (by omega)
+
+end Risch.JacK
+
+/-! ## The specialization lemma from per-disc divisibility -/
+
+namespace Risch.JacK
+
+variable {k : Type*} [Field k]
+
+/-- **Lemma S over the residue field, any disc kinds.** If `(x − zᵢ)^{eᵢ}` divides `A` and `B` at
+distinct centres (each from its disc: `dvd_of_branches` at pair centres, `dvd_of_weierstrass` at
+Weierstrass centres), `deg f` is odd and `deg(A² − B²f) ≤ 2 Σ eᵢ`, then `B = 0` and `A` is a
+constant times `∏ (x − zᵢ)^{eᵢ}`. -/
+theorem spec_from_dvd {ι : Type*} (s : Finset ι) (z : ι → k) (hz : Set.InjOn z s) (e : ι → ℕ)
+    {A B f : k[X]} (hf : Odd f.natDegree)
+    (hdv : ∀ i ∈ s, (X - C (z i)) ^ e i ∣ A ∧ (X - C (z i)) ^ e i ∣ B)
+    (hinf : (A ^ 2 - B ^ 2 * f).natDegree ≤ 2 * ∑ i ∈ s, e i) :
+    B = 0 ∧ ∃ c : k, A = C c * ∏ i ∈ s, (X - C (z i)) ^ e i := by
+  set Pr := ∏ i ∈ s, (X - C (z i)) ^ e i
+  have hcop : (s : Set ι).Pairwise (Function.onFun IsCoprime fun i => (X - C (z i)) ^ e i) :=
+    fun i hi j hj hij => Risch.Jac.Padic.isCoprime_X_sub_C_pow (fun h => hij (hz hi hj h)) _ _
+  obtain ⟨A', rfl⟩ := Finset.prod_dvd_of_coprime hcop (fun i hi => (hdv i hi).1)
+  obtain ⟨B', rfl⟩ := Finset.prod_dvd_of_coprime hcop (fun i hi => (hdv i hi).2)
+  have hmon : Pr.Monic := monic_prod_of_monic _ _ (fun i _ => (monic_X_sub_C _).pow _)
+  have hdegPr : Pr.natDegree = ∑ i ∈ s, e i := by
+    rw [natDegree_prod_of_monic _ _ (fun i _ => (monic_X_sub_C _).pow _)]
+    simp [natDegree_pow]
+  have hfac : (Pr * A') ^ 2 - (Pr * B') ^ 2 * f = Pr ^ 2 * (A' ^ 2 - B' ^ 2 * f) := by ring
+  have hdeg : (A' ^ 2 - B' ^ 2 * f).natDegree = 0 := by
+    rw [hfac] at hinf
+    rcases eq_or_ne (A' ^ 2 - B' ^ 2 * f) 0 with h0 | h0
+    · rw [h0, natDegree_zero]
+    · rw [natDegree_mul (pow_ne_zero _ hmon.ne_zero) h0, natDegree_pow, hdegPr] at hinf; omega
+  have hB' := Risch.Jac.Padic.parity hf hdeg
+  subst hB'
+  refine ⟨mul_zero _, A'.coeff 0, ?_⟩
+  have hA' : A'.natDegree = 0 := by
+    simp only [zero_pow two_ne_zero, zero_mul, sub_zero, natDegree_pow] at hdeg; omega
+  rw [eq_C_of_natDegree_eq_zero hA', mul_comm, coeff_C_zero]
+
+/-- Pair centres: both branches give the divisibility at `z` (shifted). -/
+lemma dvd_of_pair (h2 : (2 : k) ≠ 0) {A B : k[X]} {z : k} {Y : PowerSeries k}
+    (hY : PowerSeries.constantCoeff Y ≠ 0) {e : ℕ}
+    (h₁ : PowerSeries.X ^ e ∣
+      ((A.comp (X + C z) : k[X]) : PowerSeries k) + ((B.comp (X + C z) : k[X]) : PowerSeries k) * Y)
+    (h₂ : PowerSeries.X ^ e ∣
+      ((A.comp (X + C z) : k[X]) : PowerSeries k) - ((B.comp (X + C z) : k[X]) : PowerSeries k) * Y) :
+    (X - C z) ^ e ∣ A ∧ (X - C z) ^ e ∣ B := by
+  obtain ⟨hA, hB⟩ := Risch.Jac.Padic.dvd_of_branches h2 hY h₁ h₂
+  exact ⟨Risch.Jac.Padic.dvd_of_shift hA, Risch.Jac.Padic.dvd_of_shift hB⟩
 
 end Risch.JacK
