@@ -1914,3 +1914,93 @@ are Mathlib's Newton proof.
 
 **Not yet done:** no merge or gate. G2a and G2b merge together at the milestone, after `gc-g1a` is
 on `main` (the main session is merging it).
+
+## Build record: G2b (2026-11-14)
+
+**Branch:** `gc-g2` (the same worktree as G2a, `~/scratch/wt-gc-g2`; G2a and G2b merge together).
+Stage G2b per "Stages": S7, S8, S9. No stop trigger fired, and no signed-off statement needed a
+change (T2). In particular, S9's argument needed none: `OC` is the integral closure whatever the
+basis is, so only the integrality of the witnessed elements depends on `B` (review N-4).
+
+**Built:**
+- **`Risch/GC/Places/Valuation.lean` (236 lines): the place of an expansion.**
+  - `OC C` is Dedekind, finite and free over `ℚ[x]`, of rank `[FF C : ℚ(x)]`
+    (`integralClosure.isDedekindDomain`, `IsIntegralClosure.finite`, `.module_free`, `.rank`).
+  - For `ε : FF C → K((t))` sending `ℚ[x]` into `K⟦t⟧`, integral elements go to `K⟦t⟧` (`K⟦t⟧` is
+    integrally closed), so `ε` restricts to `σ : O → K⟦t⟧`, and `P = σ⁻¹(t)` is prime; it is maximal
+    once it holds a nonzero element of `ℚ[x]`.
+  - **The valuation identity** (G2-E8, `isPlaceValuation_of_uniformizer`): with some `u ∈ O` of
+    `t`-order exactly 1, `z ∈ Pᵏ ⟺ tᵏ ∣ σ(z)`. Our proof: `(u) = P·J` with `J ⊄ P` (else
+    `u ∈ P²`, of order `≥ 2`); `s ∈ J \ P`; `sz = uz'`; induction on `k`, with `Pᵏ` primary. It
+    needs no localization and no DVR theory.
+- **`Risch/GC/Places/Elem.lean` (164 lines):** the checker's element series. The element with
+  coordinates `u` times `D = Π denⱼ` is `yval(numPoly)` (`vecL_mul_den`). The numerator series is
+  exact to precision `N` (`y` truncated at `N` terms), the denominator series to `T`. `sord` reads
+  off `t`-orders (`sord_approx`).
+- **`Risch/GC/Places/Place.lean` (260 lines):** a passing witness read through `σ`, for **any** `ε`
+  with `IsExpansion` (so S7–S9 do not depend on how S6 built it). `σ(z_u)·ρ(D) = Σᵢ ρ(numᵢ) σ(y)ⁱ`.
+  From the check's conjuncts: the uniformizer has order exactly 1, the residue generator has value
+  `θ`, and the separators put `z_u` in `P` or outside it.
+- **`Risch/GC/Places/Ideal.lean` (333 lines): S7, `place_ideal`.**
+  - `π(α) = 0` (the check), and `π′(α) ≠ 0`, because `π` is irreducible over `ℚ`, hence separable.
+    So `ρ(π) = π′(α)·c·tᵉ + O(t^{2e})` has order exactly `e` (`Polynomial.binomExpansion`).
+  - `P` is maximal and lies over `(π)`. Its ramification index is `e`, by
+    `Ideal.ramificationIdx'_spec` and `ramificationIdx'_eq_ramificationIdx` (Dedekind).
+  - `O/P ≅ ℚ(θ)` through `z ↦ σ(z)(0)`, which is onto by the residue generator. So, by the tower law
+    over `ℚ[x]/(π)`, the inertia degree is `deg μ / deg π`.
+  - `place_ideal_of_checkMaxAt` needs only `checkMaxAt`, and S7 is it applied to `checkMax`.
+- **`Risch/GC/Places/Fibre.lean` (289 lines): S8, `fibre_complete`, and S9,
+  `fibre_complete_atInf`.**
+  - Each place gets S7's ideal. The separators make the ideals distinct.
+  - The check's `Σ eᵢfᵢ = n`, against `Ideal.sum_ramification_inertia_eq_finrank` (with `e_Q`,
+    `f_Q ≥ 1`: `ramificationIdx_pos`, `inertiaDeg_pos`), leaves no other prime over `(π)`.
+  - S9 is the same on `C.atInf` with `checkMaxAt`, S5's `φ`, and `ε(φ x)·xSeries = 1`.
+- **`Test/Adr25Statements.lean`:** S7, S8 and S9 verbatim (script-checked against Appendix A, as are
+  the library's statements), with `type_of%` `rfl` and `#same_binders`.
+  - **`scripts/test_adr25_statements.py`, a trust-base script, gains 11 entries** (no logic change;
+    the lead approved the pattern for S6–S9 on 2026-11-14).
+    - S7: without `hB`, with `e + 1`, without the valuation clause, with `π` implicit.
+    - S8: without injectivity, without completeness, from `checkMaxAt`, with `fw` implicit.
+    - S9: without `hπ`, with `x ↦ t`, with `deg μ + 1`.
+  - **One existing entry's pattern was lengthened, not its perturbation:** "S5 with x ↦ t" now
+    matches from `∃ φ : FF C ≃+* FF C.atInf,`. S9's text contains the old pattern too, and the
+    script requires exactly one occurrence. **Flagged for the lead.**
+  - The script passed: 2 positive and 28 negative controls.
+- **The lemma map:** RISCH-162 gains S7–S9; new row RISCH-166 (the place of an expansion and the
+  valuation identity, our own proof).
+
+**Lines:** 1,286 Lean in G2b (estimate 2,400–4,800; T6's cap 7,200). The valuation ↔ maximal-ideal
+bridge (T4's cap 2,500) is about 1,000 lines over `Valuation`, `Elem`, `Place` and `Ideal`. G2 in
+all: 2,179 (estimate 3,200–6,700).
+
+**Observations** (no statement change; for the lead):
+- **S9's `hp : mc.p = pX` is not used.** The proof needs only that `B` passes `checkMaxAt` at some
+  `p`, which makes the witnessed elements integral. Likewise S7 and S8 use `checkMax` only through
+  `checkMaxAt`. This is the sign-off review's N-4, now machine-checked. A weaker variant can be added
+  at G3 if the kernel cost of `checkMax` matters.
+- **The proofs use the conjuncts the mutation table argued redundant:**
+  - `1 ≤ e` (M29) and `c` invertible (M31);
+  - the uniformizer's `o + 1 < N` (R-X1);
+  - the residue generator's `o < N` (R-X5);
+  - the separators' precision conditions (R-X2, R-X3).
+
+  This is consistent with keeping them as "defensive" (sign-off M-1′). It also means the
+  equivalence arguments for those mutants remain unchecked by the proofs.
+
+**Checks run** (from `~/scratch/wt-gc-g2`, at the commits above):
+
+| check | result |
+|---|---|
+| `lake build` | green (3,601 jobs) |
+| `#print axioms` on S6, S7, S8, S9 | `propext`, `Classical.choice`, `Quot.sound` |
+| `lake env lean Test/Adr25Statements.lean` | no errors (2.1 s, 3.70 GB) |
+| `python3 scripts/test_adr25_statements.py` | passed (2 positive, 28 negative) |
+| `lake env lean Test/GCChecks.lean` | 97 guards, no errors (4.4 s, 3.72 GB) |
+| `scripts/check_axioms.sh` | passed (13,514 declarations) |
+| `python3 scripts/check_lemma_map.py` | passed (223 proved rows, 267 signed-off statements, 0 warnings) |
+| `python3 scripts/check_imports.py` | passed (422 files) |
+| `scripts/ci_local/preflight.sh` | passed |
+| `scripts/fullsuite.sh` | started 2026-11-14 07:50, waiting for the gate lock (load about 12); result to follow |
+
+**Not yet done:** the merge. `gc-g1a` is not on `main` yet (the main session is merging it). When it
+is, `main` is merged into `gc-g2` and G2a+G2b are gated through `gate_merge.sh`.
