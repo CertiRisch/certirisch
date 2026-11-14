@@ -168,8 +168,11 @@ def main():
     ap.add_argument("--secs", type=float, default=300)
     ap.add_argument("--only", default="")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--no-lock", action="store_true",
+                    help="correctness mode: do not take the gate lock; times are not measurements")
     a = ap.parse_args()
-    proclimit.gate_lock("run_expr_corpus")  # wait for a running gate (CLAUDE.md rule 12)
+    # wait for a running gate, unless --no-lock (CLAUDE.md rule 12)
+    proclimit.gate_lock("run_expr_corpus", take=not a.no_lock)
     accepted = json.loads(ACCEPTED.read_text())
     excluded = json.loads(EXCLUDED.read_text())
     if not selftest(accepted):

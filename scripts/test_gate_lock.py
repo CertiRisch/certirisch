@@ -12,7 +12,20 @@ as ci_local.sh does (`exec 9>"$BASE/lock"; flock 9`) for HOLD seconds:
     a gate_lock holder that runs run_tests.py finishes), and with the lock free;
   close-on-exec: a gate_lock holder that exits leaving a child running (started with
     close_fds=False, as os.system would) does not leave the lock held by that child.
+  the corpus runners' correctness mode (CLAUDE.md rule 12: corpus and correctness runs never take
+    the lock): for each of run_corpus.py, run_expcorpus.py, run_expr_corpus.py,
+    run_route_corpus.py and many_logs.py, under RISCH_GATE_LOCK_PROBE=1 (gate_lock reports its
+    decision and exits), with the lock held: without `--no-lock` it waits and takes the lock
+    (negative control: the default is unchanged); with `--no-lock` it does not wait and does not
+    take it. run_route_corpus.py refuses `--no-lock --time-tests` (a timing measurement).
+    run_expcorpus.py, run_expr_corpus.py and run_route_corpus.py import sympy when they load. Inside
+    CI (CI_LOCAL_OUT or GITHUB_ACTIONS set), whose image has no sympy, these three are reported
+    "skipped: no sympy" when sympy is absent; outside CI a missing sympy fails the test, never skips
+    (lead, 2026-11-14). run_corpus.py and many_logs.py, which share proclimit.gate_lock's decision,
+    are always checked.
 """
+
+import importlib.util
 
 import os
 import shutil
@@ -26,7 +39,14 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 HOLD = 4.0
 CLEAN = {k: v for k, v in os.environ.items()
-         if k not in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", "RISCH_GATE_LOCK_HELD")}
+         if k not in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", "RISCH_GATE_LOCK_HELD",
+                      "RISCH_GATE_LOCK_PROBE")}
+# the corpus runners that take the lock themselves, each with a --no-lock correctness mode
+# (file names written out, so scripts/test_docs_only.sh's tripwire sees every script this test runs)
+RUNNERS = ("run_corpus.py", "run_expcorpus.py", "run_expr_corpus.py", "run_route_corpus.py",
+           "many_logs.py")
+# the runners that import sympy when they load (directly, through run_expcorpus or route_producers)
+NEEDS_SYMPY = ("run_expcorpus.py", "run_expr_corpus.py", "run_route_corpus.py")
 
 
 def holder(base):
@@ -54,7 +74,7 @@ def main():
                  str(work / "log.tsv"), "--only", str(good)]
     fails = []
 
-    def case(name, cmd, extra_env, want_wait, held=True):
+    def case(name, cmd, extra_env, want_wait, held=True, want_out=None):
         base = work / name.replace(" ", "_")
         base.mkdir()
         env = {**CLEAN, "CI_LOCAL_DIR": str(base), **extra_env}
@@ -65,6 +85,8 @@ def main():
         waited = "waiting" in out
         if rc != 0:
             fails.append(f"{name}: exit {rc}\n{out[-800:]}")
+        if want_out and want_out not in out:
+            fails.append(f"{name}: expected {want_out!r} in the output\n{out[-800:]}")
         if want_wait and not (waited and secs >= HOLD - 1):
             fails.append(f"{name}: did not wait for the lock ({secs:.1f} s, 'waiting' "
                          f"{'printed' if waited else 'not printed'})")
@@ -82,6 +104,33 @@ def main():
               f"proclimit.gate_lock('outer'); "
               f"sys.exit(subprocess.run({run_tests!r}).returncode)"]
     case("nested under a holder (no deadlock)", nested, {}, False, held=False)
+
+    # the corpus runners: the default waits and takes the lock; --no-lock does neither
+    probe = {"RISCH_GATE_LOCK_PROBE": "1"}
+    in_ci = bool(os.environ.get("CI_LOCAL_OUT") or os.environ.get("GITHUB_ACTIONS"))
+    have_sympy = importlib.util.find_spec("sympy") is not None
+    skipped = []
+    if not have_sympy and not in_ci:
+        fails.append("sympy is not installed: outside CI the sympy runners must be checked "
+                     f"({', '.join(NEEDS_SYMPY)}); install sympy for {sys.executable}")
+    for script in RUNNERS:
+        if script in NEEDS_SYMPY and not have_sympy:
+            skipped.append(script[:-3])
+            continue
+        runner = script[:-3]
+        cmd = [sys.executable, str(HERE / script)]
+        case(f"{runner} waits", cmd, probe, True, want_out=f"{runner}: gate lock taken (probe)")
+        case(f"{runner} --no-lock", cmd + ["--no-lock"], probe, False,
+             want_out=f"{runner}: gate lock not taken (probe)")
+    if have_sympy:
+        rc, out, _ = timed([sys.executable, str(HERE / "run_route_corpus.py"), "--no-lock",
+                            "--time-tests"], {**CLEAN, "CI_LOCAL_DIR": str(work), **probe},
+                           timeout=60)
+        if rc != 2 or "timing measurement" not in out:
+            fails.append(f"run_route_corpus --no-lock --time-tests: not refused (exit {rc})\n"
+                         f"{out[-800:]}")
+    for runner in skipped:
+        print(f"{runner}: skipped: no sympy")
 
     # close-on-exec: the holder exits, its child keeps running; the lock must be free
     base = work / "cloexec"
@@ -102,8 +151,13 @@ def main():
         print(f"kept {work}")
         return 1
     shutil.rmtree(work, ignore_errors=True)
+    checked = len(RUNNERS) - len(skipped)
+    refusal = ("--no-lock --time-tests refused" if have_sympy
+               else "--no-lock --time-tests skipped: no sympy")
     print("gate lock self-test passed (2 waits: run_tests.py, fullsuite.sh; 4 no-waits: inside the "
-          "gate, on GitHub, lock free, nested under a holder; close-on-exec)")
+          "gate, on GitHub, lock free, nested under a holder; close-on-exec; "
+          f"{checked} corpus runners: each waits by default and not with --no-lock"
+          f"{f' ({len(skipped)} skipped: no sympy)' if skipped else ''}; {refusal})")
     return 0
 
 

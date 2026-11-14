@@ -1107,7 +1107,12 @@ def main():
                     help="--write-tests2: only these entries, separated by '|' (in that order)")
     ap.add_argument("--out-name", default=None,
                     help="--write-tests2: write Test/Route2<OUT_NAME>NN.lean")
+    ap.add_argument("--no-lock", action="store_true",
+                    help="correctness mode: do not take the gate lock; times are not measurements "
+                         "(refused with --time-tests, which is a timing measurement)")
     a = ap.parse_args()
+    if a.no_lock and a.time_tests:
+        ap.error("--time-tests is a timing measurement: it takes the gate lock (no --no-lock)")
     if a.write_tests:
         return write_tests()
     if a.write_routecheck is not None:
@@ -1116,7 +1121,8 @@ def main():
         return write_tests2(a.write_tests2[0], int(a.write_tests2[1]), a.max_routed_secs,
                             a.ids.split("|") if a.ids else None, a.out_name)
     globals()["RSS_MB"] = a.rss_mb
-    proclimit.gate_lock("run_route_corpus")   # wait for a running gate (CLAUDE.md rule 12)
+    # wait for a running gate, unless --no-lock (CLAUDE.md rule 12)
+    proclimit.gate_lock("run_route_corpus", take=not a.no_lock)
     if a.time_tests:
         return time_tests(a.time_tests)
     if not selftest():
