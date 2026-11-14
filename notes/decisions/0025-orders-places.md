@@ -2000,7 +2000,13 @@ all: 2,179 (estimate 3,200–6,700).
 | `python3 scripts/check_lemma_map.py` | passed (223 proved rows, 267 signed-off statements, 0 warnings) |
 | `python3 scripts/check_imports.py` | passed (422 files) |
 | `scripts/ci_local/preflight.sh` | passed |
-| `scripts/fullsuite.sh` | started 2026-11-14 07:50, waiting for the gate lock (load about 12); result to follow |
+| `scripts/fullsuite.sh` | passed on `6d530f0` (`main` at `26a2057` merged): tests fail=0 (293 parallel, 12 timed; max peak RSS 13,854 MB), every statement check's negative controls, array timing, both mutation tests |
 
-**Not yet done:** the merge. `gc-g1a` is not on `main` yet (the main session is merging it). When it
-is, `main` is merged into `gc-g2` and G2a+G2b are gated through `gate_merge.sh`.
+**Merge (2026-11-14).** `gc-g1a` landed on `main` (`4196307`, record `1548e4d`); `main` was merged
+into `gc-g2` (`6d530f0`, clean) and the full suite passed there (table above). `main` then moved by
+code (`changegen`, `9d667c2`), so it was merged in again (`c3a784b`, clean; `lake build` green,
+3,602 jobs; preflight passed). The full suite was not re-run on `c3a784b`; the gate's local CI covers
+the exact merge result. `scripts/ci_local/gate_merge.sh gc-g2`: local CI **passed** on the merge
+`e4f0631` (0 h 34 m; `Busy: yes`, mean 3.0 / max 5.9 busy cores of 32; container peak 18.6 GB),
+pushed with its record as `cdec862` (`notes/ci-runs/e4f0631c82b7c6566ef55846e259e5e04ec3c65d.md`).
+G2a+G2b are on `main`.
