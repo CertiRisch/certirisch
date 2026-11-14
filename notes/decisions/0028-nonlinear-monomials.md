@@ -610,7 +610,7 @@ lead's instructions and their resolution in v2:
 | **L-1** imperative chain | restate X7 functionally (recursion per class, `Except`); calibrate by proving X-S3 | X7 is `topDown`, `classNZ`, `classesNZ`, `bottomUp`, `chainCore`, `chain`. **X-S3 and X-S2 are proved** in the draft. Behaviour is unchanged: all of v1's guards pass on v2 unchanged |
 | **L-2** the descent needs `C ⊗ ℚ(x)` | record the per-exit argument; raise or split X4's cap | X-S7's plan has the per-exit argument. X4 is split into X4a (3 days) and X4b (4 days); the total is 21 days |
 | **N-1** citation | cite the failing equation's degree, or fix the docstring | the citation is now `E_deg` with `deg ≡ cls (mod n)` (`noSol j (p.1 + n)`); 6 guards and mutant M24 |
-| **N-2** `exp(0·x)` | drop `r = 0` from `thetaRs` | **already so:** `linExp?` (ADR 0014 F1) returns `none` for `q = 0`, so `thetaRs` never lists 0 and `chooseQ` never sees it. The review's input is refused by `nf`, which reads no `exp(0·x)` node. Recorded as behaviour (reach only), with 2 guards (`thetaRs … = [1]`; refused). No code change: a filter on `r ≠ 0` would be dead code |
+| **N-2** `exp(0·x)` | drop `r = 0` from `thetaRs` | **already so:** `linExp?` (ADR 0014 F1) returns `none` for `q = 0`, so `thetaRs` never lists 0 and `chooseQ` never sees it. The review's input is refused by `nf`, which reads no `exp(0·x)` node. Recorded as behaviour (reach only), with 2 guards (`thetaRs … = [1]`; refused). No code change: a filter on `r ≠ 0` would be dead code. **Lead (2026-11-14): keep the refusal, recorded as is** |
 
 **Not changed:** N1–N4, B1–B3, G1, X1–X6, X8, and the statements X-S1, X-S4–X-S8 (only
 docstrings). `diff` v1 → v2 of `Draft.lean` is in Appendix C.
