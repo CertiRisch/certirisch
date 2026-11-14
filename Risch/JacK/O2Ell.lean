@@ -1,6 +1,7 @@
 import Risch.JacK.O2Sig
 import Risch.JacK.Columns
 import Risch.JacK.LogCongr
+import Risch.JacK.DiscSums
 
 /-!
 # ADR 0027 K5 (Step 6 at conjugate pairs): T2 applied
@@ -175,5 +176,35 @@ theorem conj_ell_congr (hp2 : p ≠ 2) {μ : ℕ} (hμ : 1 ≤ μ) {W : Polynomi
         (cu_cv_of (x := (1 : Q.R)) (u := 1) (v := 0) (by simp)).1]; simp
     · rw [if_neg hn, sub_zero]; exact (norm_coord_le_of_mem_max (coord_lower_mem hW hn)).1
   · rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, ell0, PowerSeries.coeff_mk, if_pos rfl]
+
+open Risch.JacK.Cp (OCp ι)
+
+/-- **`λ` of a conjugate-pair disc** (no zeros, poles `V^N` from `𝒪₂`):
+`λ = −N Σₙ Fₙ Sₙ(V)`. -/
+theorem lam_conj {δ : Cp.Disc p} (h : δ.Hyp) {V : Polynomial Q.R}
+    (hV : V.IsDistinguishedAt (IsLocalRing.maximalIdeal Q.R)) {N : ℕ}
+    (hZ : δ.Z = 1) (hD : δ.D = (V.map Q.κ₂) ^ N) :
+    Summable (fun n => PowerSeries.coeff n δ.F * ι (Q.κ₂ (psR V n))) ∧
+    δ.lam = -(N * ∑' n, PowerSeries.coeff n δ.F * ι (Q.κ₂ (psR V n))) := by
+  have hF := h.F_growth
+  have hDd := h.D_dist
+  rw [hD] at hDd
+  obtain ⟨hs, hr⟩ := Cp.res_mul_ps hDd hF (derivative ((V.map Q.κ₂) ^ N))
+  have hι : Function.Injective (ι (p := p)) := Subtype.val_injective
+  have hps : ∀ n, ι (Risch.Jac.Padic.resP ((V.map Q.κ₂) ^ N) (X ^ n * derivative ((V.map Q.κ₂) ^ N))) =
+      N * ι (Q.κ₂ (psR V n)) := by
+    intro n
+    rw [← psR, psR_pow_of_inj ι hι (hV.monic.map _), ← psR_map Q.κ₂ hV.monic, map_mul, map_natCast]
+  simp only [hps] at hs hr
+  have hs' : Summable (fun n => PowerSeries.coeff n δ.F * ι (Q.κ₂ (psR V n))) := by
+    have := (Cp.res_mul_ps (Q.dist_map hV) hF (derivative (V.map Q.κ₂))).1
+    refine this.congr fun n => ?_
+    rw [← psR, ← psR_map Q.κ₂ hV.monic]
+  refine ⟨hs', ?_⟩
+  have h0 : Cp.res (1 : (OCp p)[X]) (δ.F * Cp.ps 0) = 0 := by
+    simp [Cp.res, show Cp.ps (0 : (OCp p)[X]) = 0 from map_zero _]
+  rw [Cp.Disc.lam, hZ, derivative_one, h0, zero_sub, hD, hr, ← tsum_mul_left]
+  congr 1
+  refine tsum_congr fun n => by ring
 
 end Risch.JacK.O2
