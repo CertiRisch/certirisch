@@ -257,4 +257,47 @@ lemma inf_listed (hs : checkSupp C B mc Bi mci s = true) (w : InfPlace C) :
 
 end WDiv
 
+section LSub
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+lemma algebraMap_rat_eq (q : ℚ) : algebraMap ℚ (FF C) q = algebraMap (Polynomial ℚ) (FF C) (Polynomial.C q) :=
+  RingHom.congr_fun (Subsingleton.elim (algebraMap ℚ (FF C))
+    ((algebraMap (Polynomial ℚ) (FF C)).comp Polynomial.C)) q
+
+/-- Rational constants have valuation `≤ 1` at every place. -/
+lemma val_rat_le_one (p : Place C) (q : ℚ) : Place.val C p (algebraMap ℚ (FF C) q) ≤ 1 := by
+  rw [algebraMap_rat_eq]
+  cases p with
+  | inl v =>
+    exact HeightOneSpectrum.valuation_le_one v (algebraMap (Polynomial ℚ) (OC C) (Polynomial.C q))
+  | inr w =>
+    simp only [Place.val]
+    rw [show phiInf C (algebraMap (Polynomial ℚ) (FF C) (Polynomial.C q)) =
+        algebraMap (Polynomial ℚ) (FF C.atInf) (Polynomial.C q) from
+      RingHom.congr_fun (Subsingleton.elim
+        (((phiInf C : FF C →+* FF C.atInf).comp (algebraMap (Polynomial ℚ) (FF C))).comp Polynomial.C)
+        ((algebraMap (Polynomial ℚ) (FF C.atInf)).comp Polynomial.C)) q]
+    exact HeightOneSpectrum.valuation_le_one w.1 (algebraMap (Polynomial ℚ) (OC C.atInf) (Polynomial.C q))
+
+lemma Place.val_mul (p : Place C) (a b : FF C) : Place.val C p (a * b) = Place.val C p a * Place.val C p b := by
+  cases p <;> simp [Place.val]
+
+lemma Place.val_add_le (p : Place C) {a b : FF C} {g} (ha : Place.val C p a ≤ g) (hb : Place.val C p b ≤ g) :
+    Place.val C p (a + b) ≤ g := by
+  cases p with
+  | inl v => exact Valuation.map_add_le _ ha hb
+  | inr w => simp only [Place.val, map_add] at *; exact Valuation.map_add_le _ ha hb
+
+/-- `L(D)` as a `ℚ`-submodule. -/
+noncomputable def LSub (D : Divisor C) : Submodule ℚ (FF C) where
+  carrier := LSpace C D
+  zero_mem' := fun p => by cases p <;> simp [Place.val]
+  add_mem' := fun ha hb p => Place.val_add_le C p (ha p) (hb p)
+  smul_mem' := fun q z hz p => by
+    rw [Algebra.smul_def, Place.val_mul]
+    exact le_trans (mul_le_of_le_one_left' (val_rat_le_one C p q)) (hz p)
+
+end LSub
+
 end Risch.GC
