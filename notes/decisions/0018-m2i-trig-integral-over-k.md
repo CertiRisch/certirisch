@@ -597,6 +597,28 @@ named A1 explicitly ("A1 stays a stated assumption").
 - **F5 (the Liouville-sense statement; review L-2).** "∫e is elementary over the field of `e`":
   `e`'s own tower as the base field, `e + G`'s regular tower as the elementary extension over it.
   K18 is the trivial corollary (`L` its own extension); this would be the substantive one.
+- **F8 (the split tests' margin; lead, 2026-11-13).** `Test/M2ISplit364.lean` and
+  `Test/M2ISplit368.lean` take 185.5 s and 192.8 s alone (S3), about two thirds of the 300 s
+  default. Under load they time out: ADR 0021 S1's gate (record `1b3c0ef…`, 2026-11-13, `Busy:
+  yes`, the owner's inference jobs) failed only on them, timeouts at 300.1 s in the parallel
+  phase; the passing re-run (`87acc50`, quiet machine) took 218.0 s and 227.9 s there.
+  **Resolved (lead, 2026-11-13):** both files moved to `scripts/run_tests.py`'s `TIMED` tier with
+  300 s limits, so they run one at a time after the parallel phase, as their times alone were
+  measured.
+- **F7 (the corpus extension; lead, 2026-11-11).** The untrusted triage of Rubi's trig files
+  (`sources/rubi-trig/`, `notes/research/rubi-trig-triage.md`) put 363 parameter-free entries
+  within M2-I's reach. Through `integrateK` with the S4 producer (`scripts/run_trig_corpus2.py`,
+  `corpus/TRIG2_RESULTS.md`): **350 `integral`, 3 refused, 10 without an answer within 900 s.**
+  - **The `expPair` limitation costs 3 entries** (recorded, no builder ADR; the lead): the builder
+    over `K` does not introduce a common exp generator when two arguments are in a non-integer
+    ratio (`2ix`, `3ix`) and none divides the others. ADR 0014 did the analogue over `ℚ` by
+    substitution.
+  - **Tests:** a sample of 40 entries in `Test/M2ITrig01`–`06.lean`, one or two files per Rubi
+    section. The rest (304 more under 300 s, the 6 slow ones, and the 10 without an answer, for a
+    longer run) are for the compiled routed check, extended with a path filter on the M2-I code
+    (`Risch/M2I/`, the `K` builder, the data), like `routecheck`. That extension is a CI change:
+    it is to be proposed with measured compiled times for the lead's sign-off, after the gate
+    restructure lands.
 - **F6 (the three slow entries; lead, 2026-11-11).** R-exp-1137, R-log-364 and R-log-368
   (over the 300 s default, record only) are candidates for the compiled routed check, once it
   exists (`notes/p14-slow-inputs.md`).

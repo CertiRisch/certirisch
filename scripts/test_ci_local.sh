@@ -340,6 +340,11 @@ if scripts/ci_local.sh no-such-commit-xyz >"$T/bad-arg.out" 2>&1; then
   echo "FAIL bad-arg: accepted"; fails=$((fails + 1))
 else echo "ok   bad-arg (exit $?)"; fi
 
+# the real-Lean controls' verdict logic (scripts/ci_local/run_negctl.sh; lead, 2026-11-11): a control
+# that fails at another step, passes or errors is an error
+if scripts/ci_local/run_negctl.sh --selftest >"$T/run_negctl.out" 2>&1; then echo "ok   run-negctl-verdicts"
+else echo "FAIL run-negctl-verdicts ($T/run_negctl.out)"; fails=$((fails + 1)); fi
+
 if [ "$fails" -eq 0 ]; then
   echo "test_ci_local: all cases ok"
   rm -rf "$T"

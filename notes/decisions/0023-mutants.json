@@ -1,0 +1,275 @@
+{
+ "draft": "/home/claude/scratch/adr23/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr23/TestsCantor.lean",
+  "/home/claude/scratch/adr23/Tests.lean"
+ ],
+ "helpers": [
+  "checkCurve_of_checkRes",
+  "checkCurve_of_checkJac"
+ ],
+ "equivalent": {
+  "M3": "v3: canonRes (in checkRes, which checkJac runs first) makes d an integer, so pInt p d always holds",
+  "M10": "m = 0 gives baseE = baseB (the same computation), which congNe's E ≠ B conjunct rejects",
+  "M16": "redCoeffs returns natDegree + 1 entries, so eu = bu (kept) already forces deg u_E = deg u_B",
+  "M30": "checkJac's else branch (d a square) is unreachable once checkRes's non-square conjunct (kept) passes",
+  "M34": "a square d still fails the if-h dispatch in checkJac (else false) and in rischJac (else badResidue); the conjunct duplicates it so checkRes alone states the residue check",
+  "M43": "within this ADR's scope, Galois conjugation maps D to ±D: checkDivisor's completeness (#places = deg Dn, the distinct roots of the rational Dn) makes the residue points Galois-stable, and with rank 1 sigma(e) = ±e; with uniqueness of reduced representatives (the L-1 follow-up lemma) Cantor's outputs satisfy sigma(cnsmul D k) = cnsmul D k or its iota-image; the shifts are rational 2-torsion. So (p, s) certifies iff (p, p − s) does, with the same (k, m, shift), and findSome? tries s first. The guard pair cIrr 1 / cIrr 2 shows it; the re-review checked it computationally (symOK)"
+ },
+ "mutants": [
+  {
+   "name": "M1 checkJacPrime: no primality",
+   "old": "decide (Nat.Prime p) && decide (p ≠ 2) &&",
+   "new": "decide (p ≠ 2) &&"
+  },
+  {
+   "name": "M2 checkJacPrime: p = 2 allowed",
+   "old": "decide (Nat.Prime p) && decide (p ≠ 2) &&",
+   "new": "decide (Nat.Prime p) &&"
+  },
+  {
+   "name": "M3 checkJacPrime: d not p-integral allowed",
+   "old": "    (pInt p c.res.d && decide (modP p c.res.d ≠ 0) &&",
+   "new": "    (decide (modP p c.res.d ≠ 0) &&"
+  },
+  {
+   "name": "M4 checkJacPrime: p | d allowed",
+   "old": "    (pInt p c.res.d && decide (modP p c.res.d ≠ 0) &&",
+   "new": "    (pInt p c.res.d &&"
+  },
+  {
+   "name": "M5 checkJacPrime: no s^2 = d",
+   "old": "     decide ((c.jp.s : ZMod p) ^ 2 = modP p c.res.d))) &&",
+   "new": "     true)) &&"
+  },
+  {
+   "name": "M6 checkJacPrime: P not p-integral allowed",
+   "old": "  ((List.range (pdeg inp.P + 1)).all fun i => pInt p (pcoeff inp.P i)) &&\n",
+   "new": "  \n"
+  },
+  {
+   "name": "M7 checkJacPrime: lc(P) divisible by p allowed",
+   "old": "  decide (modP p (pcoeff inp.P (pdeg inp.P)) ≠ 0) &&\n",
+   "new": "  \n"
+  },
+  {
+   "name": "M10 checkJacPrime: m = 0 allowed",
+   "old": "  decide (1 ≤ c.jp.m) && decide (c.jp.shift < (shiftMenu c.res.d inp.P).length) &&",
+   "new": "  decide (c.jp.shift < (shiftMenu c.res.d inp.P).length) &&"
+  },
+  {
+   "name": "M11 checkJacPrime: shift out of range allowed",
+   "old": "  decide (1 ≤ c.jp.m) && decide (c.jp.shift < (shiftMenu c.res.d inp.P).length) &&",
+   "new": "  decide (1 ≤ c.jp.m) &&"
+  },
+  {
+   "name": "M12 admissible: degree 0 allowed",
+   "old": "    decide (1 ≤ B.u.natDegree) && decide (B.u.natDegree ≤ g) &&",
+   "new": "    decide (B.u.natDegree ≤ g) &&"
+  },
+  {
+   "name": "M13 admissible: degree > g allowed",
+   "old": "    decide (1 ≤ B.u.natDegree) && decide (B.u.natDegree ≤ g) &&",
+   "new": "    decide (1 ≤ B.u.natDegree) &&"
+  },
+  {
+   "name": "M14 admissible: no root count (squarefree, split)",
+   "old": "      decide (rts.length = B.u.natDegree) &&\n",
+   "new": "      \n"
+  },
+  {
+   "name": "M15 admissible: Weierstrass points allowed",
+   "old": "      rts.all fun a => evalList Pbar (a : ZMod p) != 0",
+   "new": "      true"
+  },
+  {
+   "name": "M16 congNe: degrees may differ",
+   "old": "  decide (E.u.natDegree = B.u.natDegree) &&\n",
+   "new": "  \n"
+  },
+  {
+   "name": "M17 congNe: u not compared",
+   "old": "     decide (eu = bu) &&\n",
+   "new": "     \n"
+  },
+  {
+   "name": "M18 congNe: v not compared",
+   "old": "       (List.range (max ev.length bv.length)).all fun i => ev.getD i 0 == bv.getD i 0",
+   "new": "       true"
+  },
+  {
+   "name": "M19 congNe: E = B allowed",
+   "old": "  !(decide (E.u = B.u) && decide (E.v = B.v))",
+   "new": "  true"
+  },
+  {
+   "name": "M20 checkRes: no residue divisor check",
+   "old": "  checkSrcH inp && checkDivisor inp res &&",
+   "new": "  checkSrcH inp &&"
+  },
+  {
+   "name": "M21 checkRes: no source check",
+   "old": "  checkSrcH inp && checkDivisor inp res &&",
+   "new": "  checkDivisor inp res &&"
+  },
+  {
+   "name": "M22 checkRes: even degree allowed",
+   "old": "  checkCurve inp res.base && decide (Odd (pdeg inp.P)) && decide (5 ≤ pdeg inp.P) &&",
+   "new": "  checkCurve inp res.base && decide (5 ≤ pdeg inp.P) &&"
+  },
+  {
+   "name": "M23 checkRes: genus 1 allowed",
+   "old": "  checkCurve inp res.base && decide (Odd (pdeg inp.P)) && decide (5 ≤ pdeg inp.P) &&",
+   "new": "  checkCurve inp res.base && decide (Odd (pdeg inp.P)) &&"
+  },
+  {
+   "name": "M24 shiftMenu: 0 always offered",
+   "old": "  let roots := ((if (polyQ P).eval 0 = 0 then [(0 : ℚ)] else []) ++",
+   "new": "  let roots := ([(0 : ℚ)] ++"
+  },
+  {
+   "name": "M25 resDiv: n for 2n",
+   "old": "cadd g PQ acc (czsmul g PQ ⟨CPolynomial.X - CPolynomial.C pl.α, CPolynomial.C pl.β⟩ (2 * pl.n)))",
+   "new": "cadd g PQ acc (czsmul g PQ ⟨CPolynomial.X - CPolynomial.C pl.α, CPolynomial.C pl.β⟩ pl.n))"
+  },
+  {
+   "name": "M26 reduce: stops at deg u <= g + 1 (not reduced)",
+   "old": "  | n + 1, D => if D.u.natDegree ≤ g then D else reduce g P n (reduceStep P D)",
+   "new": "  | n + 1, D => if D.u.natDegree ≤ g + 1 then D else reduce g P n (reduceStep P D)"
+  },
+  {
+   "name": "M29 redQF: im not checked p-integral",
+   "old": "  if pInt p z.re && pInt p z.im then",
+   "new": "  if pInt p z.re then"
+  },
+  {
+   "name": "M30 checkJac: square d dispatched to true",
+   "old": "    checkJacPrime inp c\n  else false",
+   "new": "    checkJacPrime inp c\n  else true"
+  },
+  {
+   "name": "M31 searchJac: only shift 0",
+   "old": "            ((List.range (shiftMenu res.d inp.P).length).flatMap fun t =>",
+   "new": "            ((List.range 1).flatMap fun t =>"
+  },
+  {
+   "name": "M32 czsmul: negative n ignored",
+   "old": "  if 0 ≤ n then cnsmul g P D n.toNat else cnsmul g P D.neg (-n).toNat",
+   "new": "  if 0 ≤ n then cnsmul g P D n.toNat else MP.zero"
+  },
+  {
+   "name": "M33 redQF: sqrt(d) image ignored",
+   "old": "some (modP p z.re + modP p z.im * (s : ZMod p))",
+   "new": "some (modP p z.re)"
+  },
+  {
+   "name": "M34 checkRes: square d allowed",
+   "old": "  checkSrcH inp && checkDivisor inp res &&\n  !(decide (IsSquare res.d.num ∧ IsSquare (res.d.den : ℤ)))",
+   "new": "  checkSrcH inp && checkDivisor inp res"
+  },
+  {
+   "name": "M35 checkJac: no checkRes",
+   "old": "  checkRes inp c.res &&\n  if h",
+   "new": "  if h"
+  },
+  {
+   "name": "M36 rischJac: D cited without checkRes",
+   "old": "      if checkRes inp res then",
+   "new": "      if true then"
+  },
+  {
+   "name": "M37 rischJac: torsion enumeration skipped",
+   "old": "          match torsionOrder inp res b.maxN with",
+   "new": "          match (none : Option ℕ) with"
+  },
+  {
+   "name": "M38 firstZero: off by one (returns n, not n + 1)",
+   "old": "    if acc'.u == 1 then some (n + 1) else firstZero g P D fuel (n + 1) acc'",
+   "new": "    if acc'.u == 1 then some n else firstZero g P D fuel (n + 1) acc'"
+  },
+  {
+   "name": "M39 firstZero: a non-zero class taken as 0 (u of degree <= 1)",
+   "old": "    if acc'.u == 1 then some (n + 1) else firstZero g P D fuel (n + 1) acc'",
+   "new": "    if decide (acc'.u.natDegree ≤ 1) then some (n + 1) else firstZero g P D fuel (n + 1) acc'"
+  },
+  {
+   "name": "M40 sqrtsMod: only one square root",
+   "old": "    (List.range p).filter fun s => decide ((s : ZMod p) ^ 2 = modP p d)",
+   "new": "    ((List.range p).filter fun (s : ℕ) => decide (((s : ℕ) : ZMod p) ^ 2 = modP p d)).take 1"
+  },
+  {
+   "name": "M41 sqrtsMod: p = 2 allowed",
+   "old": "  if decide (p ≠ 2) && pInt p d && decide (modP p d ≠ 0) then",
+   "new": "  if pInt p d && decide (modP p d ≠ 0) then"
+  },
+  {
+   "name": "M42 sqrtsMod: ramified p allowed",
+   "old": "  if decide (p ≠ 2) && pInt p d && decide (modP p d ≠ 0) then",
+   "new": "  if decide (p ≠ 2) && pInt p d then"
+  },
+  {
+   "name": "M43 searchJac: only the first s (one prime above p)",
+   "old": "      (sqrtsFor p inp res).findSome? fun s =>",
+   "new": "      ((sqrtsFor p inp res).take 1).findSome? fun s =>"
+  },
+  {
+   "name": "M44 ordFuel: below the Weil bound",
+   "old": "def ordFuel (p g : ℕ) : ℕ := (Nat.sqrt p + 2) ^ (2 * g)",
+   "new": "def ordFuel (p g : ℕ) : ℕ := (Nat.sqrt p + 1) ^ (2 * g)"
+  },
+  {
+   "name": "M45 searchJac: m not from ordMod (fixed fuel 20)",
+   "old": "          match ordMod p (genus inp.P) (pbarPoly p inp.P) Dbar (ordFuel p (genus inp.P)) with",
+   "new": "          match ordMod p (genus inp.P) (pbarPoly p inp.P) Dbar 20 with"
+  },
+  {
+   "name": "M46 canonRes: d need not be squarefree",
+   "old": "decide (res.d.den = 1) && decide (Squarefree res.d.num.natAbs) &&",
+   "new": "decide (res.d.den = 1) &&"
+  },
+  {
+   "name": "M47 canonRes: d need not be an integer",
+   "old": "decide (res.d.den = 1) && decide (Squarefree res.d.num.natAbs) &&",
+   "new": "decide (Squarefree res.d.num.natAbs) &&"
+  },
+  {
+   "name": "M48 canonRes: gcd(n_i) not checked",
+   "old": "  ((res.places.foldl (fun a pl => Nat.gcd a pl.n.natAbs) 0) == 1)",
+   "new": "  true"
+  },
+  {
+   "name": "M49 checkRes: canonRes dropped",
+   "old": "  !(decide (IsSquare res.d.num ∧ IsSquare (res.d.den : ℤ))) && canonRes res",
+   "new": "  !(decide (IsSquare res.d.num ∧ IsSquare (res.d.den : ℤ)))"
+  },
+  {
+   "name": "M50 ratRes: always false (a rational D uses sqrtsMod)",
+   "old": "  (List.range (D.u.natDegree + 1)).all (fun i => (D.u.coeff i).im == 0 && (D.v.coeff i).im == 0)",
+   "new": "  false"
+  },
+  {
+   "name": "M51 ratRes: always true (an irrational D skips the embedding)",
+   "old": "  (List.range (D.u.natDegree + 1)).all (fun i => (D.u.coeff i).im == 0 && (D.v.coeff i).im == 0)",
+   "new": "  true"
+  },
+  {
+   "name": "M52 sqrtsFor: a rational D searched at no prime",
+   "old": "  if ratRes inp res then (if p ≠ 2 then [0] else []) else sqrtsMod p res.d",
+   "new": "  if ratRes inp res then [] else sqrtsMod p res.d"
+  }
+ ],
+ "required": {
+  "M6": {
+   "statements": [
+    "divisor_facts"
+   ],
+   "hypothesis": "V8 applies V7 (kernel_padic) with f = P : Polynomial ℤ_[p] in the certificate's x-coordinate, so P must be p-integral (an integral model x = t²x′ moves the discs); signed off by the lead, 2026-11-12; build-stage verification in J5b–J5h"
+  },
+  "M4": {
+   "statements": [
+    "divisor_facts"
+   ],
+   "hypothesis": "for irrational D (ratRes false) V8 embeds ℚ(√d) in ℚ_p by the Hensel lift of s, which needs p ∤ 2d (V7 is over ℤ_p); signed off by the lead, 2026-11-12, with M6's build-stage verification in J5b–J5h"
+  }
+ }
+}

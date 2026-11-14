@@ -78,6 +78,16 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   no-flip (`routed2_no_flip`) statements. Through the router, HypB's answers (76), G0K's (122) and
   HypK's (45) come back unchanged, and Sq's come back for 1,139 of its 1,147. The other 8,
   four-root products, time out in ADR 0008's front end before routing.
+- **Trigonometric integrands with one radical** (ADR 0022): `Risch.Trig.routeTrig` takes an
+  integrand over `ℚ(i)` in `sin`, `cos`, `tan` (and their reciprocals) of `q·x` with one radical
+  and no `x` outside the trig functions. It substitutes `t = tan(qx/2)` (`toTrig`), which gives
+  `e = t′·e_t(t)` with `e_t` over `ℚ`, and routes `e_t` to the algebraic entry points
+  (`routeExpr2`). The answers transfer back to `e` (`routeTrig_sound`, `routeTrig_integral`,
+  `routeTrig_notElementary`, `routeTrig_hasElementaryIntegral`, `routeTrig_no_flip`; all seven
+  of ADR 0022's statements are proved). **Reach today: 5 of 107** in-class Rubi trig entries, the
+  5 genus-0 ones, all `integral` via G0 (`corpus/ROUTE_TRIG_RESULTS.md`). The other entries' `e_t`
+  has a radicand rational in `t`, which Hyp and its successors do not accept; they come back as
+  reports, waiting for radicand normalization (a follow-up ADR).
 - **Trigonometric integrands by certificate, over `ℚ(i)`** (ADR 0018, M2-I): `Risch.M2I.integrateK e G`
   takes an exp/log expression `e` over a field of constants `K` with decidable ℚ-coordinates
   (e.g. `ℚ(i)`, so `sin x = (e^{ix} − e^{−ix})/(2i)`) and a candidate antiderivative `G`, a witness.
@@ -88,7 +98,13 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   (`integrateK_sound`; `integrateK_elementary`). The analytic model (assumption A1) is stated, not
   formalized. On Rubi's 21 trigonometric entries with elementary antiderivatives, given the
   untrusted front end's `G` (`scripts/trig_frontend.py`), **21 of 21** answer `integral`; 3 take
-  over 300 s (345–614 s) (`corpus/TRIG_RESULTS.md`). There is no `notElementary` over `K`: the 11
+  over 300 s (345–614 s) (`corpus/TRIG_RESULTS.md`). Over 363 more trig entries within its reach
+  (an untrusted triage of Rubi's trig files), **350** answer `integral`, 3 are refused (the builder
+  over `K` lacks a common exp generator for arguments like `2ix`, `3ix`) and 10 give no answer within
+  900 s (`corpus/TRIG2_RESULTS.md`). Over the biquadratic fields `ℚ(i, √d)` (ADR 0021,
+  `Risch/Const/Biquadratic.lean`, with `K = BQ (−1) d`), 72 more entries whose antiderivatives need
+  `√d`: **55** answer `integral` and 17 give no answer within 900 s (`corpus/TRIG_BQ_RESULTS.md`).
+  There is no `notElementary` over `K`: the 11
   Rubi-special trig entries are not run (ADR 0018, F1).
 - **Practical limit, not a gap in the theorem:** the proof covers inputs whose run is too large to
   evaluate. For example, ADR 0007's `α_P = D(t − 1)/(t − 1) + (1 + P)·D(t − 2)/(t − 2)` (`P` the

@@ -1,0 +1,15 @@
+# Reserved ADR numbers
+
+**Rule (lead, 2026-11-13):** before drafting an ADR, reserve its number here on `main`. Add a row in
+a documentation-only merge (under the gate lock, CLAUDE.md rule 12), and take the next free number.
+A number is free if it appears neither in `notes/decisions/` on `main` nor in this table. Why: two
+sessions drafted at once, and ADR 0025 found 0024 taken by another session's unpushed draft
+(2026-11-13).
+
+When the ADR lands on `main`, its file becomes the record. The row may stay, with its status updated.
+
+| number | topic | session / branch | reserved | status |
+|---|---|---|---|---|
+| 0001–0023 | (on `main`) | | | landed |
+| 0024 | radicand normalization | another session; draft `0024-radicand-normalization.md` in `~/scratch/wt-adr24` (unpushed when recorded) | 2026-11-13 (recorded from observation, by the ADR 0025 session) | drafting |
+| 0025 | orders and places on general curves (roadmap G1+G2) | branch `adr25-orders-places` | 2026-11-13 | accepted (lead, 2026-11-13); landed as `0025-orders-places.md` |
