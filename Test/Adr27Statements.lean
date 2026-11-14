@@ -4,7 +4,7 @@ import Risch
 # ADR 0027's signed-off statements, machine-checked against the repository
 
 The statements of ADR 0027 (draft v2, K0–K5 signed off 2026-11-14, Appendix A) proved so far: T1
-(`log_congr`), T2 (`log_congr_conj`) and T5 (`rank_hermite`), stage K1; T23 (`kcheck_nonvacuous`), stage K0. Each copy is
+(`log_congr`), T2 (`log_congr_conj`), T5 (`rank_hermite`) and T6 (`kernel_core`), stage K1; T23 (`kcheck_nonvacuous`), stage K0. Each copy is
 the signed-off text, proved by the repository lemma of the same name, plus
 `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0023's check). If a
 repository statement drifts from its signed-off text, this file stops compiling. The file grows
@@ -81,6 +81,24 @@ theorem rank_hermite {k : Type*} [Field k] {r g t : ℕ} (hg : 1 ≤ g) (c : Fin
 
 example : type_of% @rank_hermite.{u} = type_of% @_root_.Risch.JacK.rank_hermite.{u} := rfl
 #same_binders rank_hermite _root_.Risch.JacK.rank_hermite
+
+-- kernel_core: text of ADR 0027 Appendix A (signed off 2026-11-14)
+theorem kernel_core {ι : Type*} [Fintype ι] {g : ℕ} (κ : ι → ℚ_[p]) (hκ : ∀ i, ‖κ i‖ = 1)
+    (c : ι → Fin g → ℕ → ℚ_[p]) (hc : ∀ i j n, ‖c i j n‖ ≤ 1)
+    (ℓ Δ : ι → PSQ) (cols : ι → Finset ℕ)
+    (hsupp : ∀ i n, n ∉ cols i → PowerSeries.coeff n (Δ i) = 0)
+    (hΔ1 : ∀ i, Risch.Jac.Padic.Bdd (p : ℝ)⁻¹ (Δ i))
+    (hcong : ∀ μ : ℕ, 1 ≤ μ → (∀ i, Risch.Jac.Padic.Bdd ((p : ℝ) ^ (-(μ : ℤ))) (Δ i)) →
+      ∀ i, Risch.Jac.Padic.Bdd ((p : ℝ) ^ (-((μ : ℤ) + 1))) (ℓ i + Δ i))
+    (hsum : ∀ i j, Summable (fun n => c i j n * PowerSeries.coeff n (ℓ i)))
+    (hΛ : ∀ j, ∑ i, κ i * ∑' n, c i j n * PowerSeries.coeff n (ℓ i) = 0)
+    (hrank : ∀ x : (Σ i, cols i) → ℚ_[p], (∀ col, ‖x col‖ ≤ 1) → (∃ col, ‖x col‖ = 1) →
+      ∃ j, ‖∑ col, κ col.1 * c col.1 j col.2 * x col‖ = 1) :
+    ∀ i, Δ i = 0 := by
+  exact _root_.Risch.JacK.kernel_core κ hκ c hc ℓ Δ cols hsupp hΔ1 hcong hsum hΛ hrank
+
+example : type_of% @kernel_core.{u} = type_of% @_root_.Risch.JacK.kernel_core.{u} := rfl
+#same_binders kernel_core _root_.Risch.JacK.kernel_core
 
 end K1
 
