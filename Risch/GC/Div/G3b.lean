@@ -451,6 +451,60 @@ lemma toPoly_piPow_ne_zero (hmax : checkMaxAt C B mc = true) (fins : List FibreW
     rw [List.prod_cons, CPolynomial.toPoly_mul]
     exact mul_ne_zero (hL' q (List.mem_cons_self ..)) (ih fun q hq => hL' q (List.mem_cons_of_mem _ hq))
 
+lemma xF_eq_algebraMap : xF C = algebraMap (Polynomial ℚ) (FF C) X := by
+  rw [IsScalarTower.algebraMap_apply (Polynomial ℚ) (RatFunc ℚ) (FF C), RatFunc.algebraMap_X]; rfl
+
+/-- `ord ε(xⁱ) ≥ 0` at a finite place. -/
+lemma orderTop_xpow_nonneg {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+    {ε : FF C →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C w (RingEquiv.refl _) ε) (i : ℕ) :
+    (0 : WithTop ℤ) ≤ (ε (xF C ^ i)).orderTop := by
+  rw [map_pow, Key.orderTop_pow']
+  have h0 : (0 : WithTop ℤ) ≤ (ε (xF C)).orderTop := by
+    rw [xF_eq_algebraMap]; exact orderTop_nonneg hε (algebraMap (Polynomial ℚ) (OC C) X)
+  exact nsmul_nonneg h0 i
+
 end Members
+
+section Membership
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis}
+  {mci : MaxCert} {s : WSupp} {m : Mults} {lc : LCert}
+
+/-- Membership at a finite place named by a listed witness. -/
+lemma mem_fin_named (sp : LSpec C B mc Bi mci s m lc) (k : ℕ) (hk : k < s.fins.length) (i' : ℕ)
+    (hi' : i' < s.fins[k].places.length) (v : HeightOneSpectrum (OC C))
+    (hPl : PlaceIs C s.fins[k].places[i'] v.asIdeal) (j : ℕ) (hj : j < C.n) (i : ℕ) :
+    Place.val C (.inl v) (xF C ^ i * vElem C B s lc j) ≤ WithZero.exp ((m.fin.getD k []).getD i' 0) := by
+  obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C sp.supp
+  have hmax := checkMaxAt_of_checkMax hB
+  have hfw := hfib _ (List.getElem_mem hk)
+  obtain ⟨v₀, ε₀, hε₀, hv₀, huniq, hbr, -⟩ := fibre_place B mc hmax s.fins[k] hfw ⟨i', hi'⟩
+  obtain rfl : v = v₀ := (huniq v).1 hPl
+  have pc := placeCheck_of ((checkFibre_spec hfw).1 _ (List.getElem_mem hi'))
+  haveI : Fact (Irreducible (CPolynomial.toPoly s.fins[k].places[i'].μ)) :=
+    ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+  have hbr' := hbr (xF C ^ i * vElem C B s lc j) ((m.fin.getD k []).getD i' 0)
+  change HeightOneSpectrum.valuation (FF C) v (xF C ^ i * vElem C B s lc j) ≤ _ ↔ _ at hbr'
+  change HeightOneSpectrum.valuation (FF C) v (xF C ^ i * vElem C B s lc j) ≤ _
+  rw [hbr']
+  -- K2 at this place
+  obtain ⟨hl1, hl2, -⟩ := checkMults_spec sp.mults
+  have hlk := hl2 k hk
+  have hmemF := (sp.fin k hk).1
+  simp only [List.all_eq_true, List.mem_range] at hmemF
+  have hzip : (s.fins[k].places[i'], (m.fin.getD k []).getD i' 0) ∈ s.fins[k].places.zip (m.fin.getD k []) := by
+    have hi2 : i' < (m.fin.getD k []).length := by rw [hlk]; exact hi'
+    rw [List.mem_iff_getElem]
+    refine ⟨i', by rw [List.length_zip, hlk, min_self]; exact hi', ?_⟩
+    rw [List.getElem_zip, List.getD_eq_getElem _ 0 hi2]
+  have hδ := toPoly_piPow_ne_zero hmax s.fins hfib lc.dexp
+  have hv := ord_of_memFin hmax (monic_of_checkIrrQ pc.μIrr) hε₀ hδ (hmemF _ hzip j hj)
+  rw [map_mul, HahnSeries.orderTop_mul]
+  calc (((-((m.fin.getD k []).getD i' 0)) : ℤ) : WithTop ℤ) = 0 + (((-((m.fin.getD k []).getD i' 0)) : ℤ) : WithTop ℤ) :=
+        (zero_add _).symm
+    _ ≤ _ := add_le_add (orderTop_xpow_nonneg hε₀ i) hv
+
+end Membership
+
 
 end Risch.GC
