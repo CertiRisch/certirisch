@@ -51,3 +51,68 @@ theorem residue_sum_abstract {ι : Type*} [DecidableEq ι] (s : Finset ι) (G : 
     add_neg_cancel]
 
 end Risch.JacK
+
+namespace Risch.JacK
+
+open Polynomial Risch.Jac.Padic
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+/-- **The local residue at a pair disc** (the library's `residue_multi`, one disc, standalone; the
+other branch regular: `a − bY = D·v`). -/
+theorem pair_local_res {f a b H D Wo rr S : ℤ_[p][X]} {x : ℤ_[p]} (hD : Dist D)
+    {Y Yinv Woinv v : PowerSeries ℤ_[p]}
+    (hY : Y ^ 2 = ((f.comp (X + C x) : ℤ_[p][X]) : PowerSeries ℤ_[p])) (hYi : Y * Yinv = 1)
+    (hWo : ((Wo.comp (X + C x) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Woinv = 1)
+    (hι : ((a.comp (X + C x) : ℤ_[p][X]) : PowerSeries ℤ_[p]) -
+      ((b.comp (X + C x) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Y = (D : PowerSeries ℤ_[p]) * v)
+    (j : ℕ) (hS : C 2 * H * (tr a b f j).2 - rr * Wo ^ j = Dx x D ^ j * S) :
+    res (D ^ j) (toQ (((H.comp (X + C x) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Yinv) *
+      toQ ((((a.comp (X + C x) : ℤ_[p][X]) : PowerSeries ℤ_[p]) +
+        ((b.comp (X + C x) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Y) * Woinv) ^ j) =
+      ((resP (Dx x D ^ j) rr : ℤ_[p]) : ℚ_[p]) := by
+  set sh := X + C x
+  have hDj := hD.pow j
+  have hp := pow_branch (a.comp sh) (b.comp sh) (f.comp sh) hY 1 (by ring) j
+  have hm := pow_branch (a.comp sh) (b.comp sh) (f.comp sh) hY (-1) (by ring) j
+  simp only [one_mul, neg_mul, ← sub_eq_add_neg, tr_comp] at hp hm
+  rw [hι] at hm
+  have hGi : (Dx x D ^ j).comp sh = D ^ j := by simp only [pow_comp, Dx_comp, sh]
+  have hNs : (C 2 * H * (tr a b f j).2).comp sh = rr.comp sh * (Wo.comp sh) ^ j +
+      D ^ j * S.comp sh := by
+    have := congrArg (fun P => P.comp sh) hS
+    simp only [sub_comp, mul_comp, pow_comp, C_comp] at this
+    rw [show (Dx x D).comp sh = D from Dx_comp x D] at this
+    simp only [mul_comp, C_comp]
+    linear_combination this
+  have hNs' : (C 2 * H * (tr a b f j).2).comp sh = C 2 * H.comp sh * (tr a b f j).2.comp sh := by
+    simp only [mul_comp, C_comp]
+  have key : ((H.comp sh : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Yinv *
+      ((((a.comp sh : ℤ_[p][X]) : PowerSeries ℤ_[p]) +
+        ((b.comp sh : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Y) * Woinv) ^ j =
+      ((rr.comp sh : PowerSeries ℤ_[p])) +
+        ((D ^ j : ℤ_[p][X]) : PowerSeries ℤ_[p]) *
+          ((((H.comp sh : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Yinv * v ^ j +
+            (S.comp sh : PowerSeries ℤ_[p])) * Woinv ^ j) := by
+    have hNc := congrArg (fun P : ℤ_[p][X] => (P : PowerSeries ℤ_[p])) (hNs.symm.trans hNs')
+    simp only [Polynomial.coe_add, Polynomial.coe_mul, Polynomial.coe_pow, Polynomial.coe_C]
+      at hNc ⊢
+    rw [show (PowerSeries.C (2 : ℤ_[p])) = 2 from map_ofNat _ 2] at hNc
+    rw [mul_pow, hp]
+    have hm' : ((D : PowerSeries ℤ_[p]) * v) ^ j =
+        ((tr a b f j).1.comp sh : PowerSeries ℤ_[p]) -
+          ((tr a b f j).2.comp sh : PowerSeries ℤ_[p]) * Y := hm
+    have hWj : (((Wo.comp sh : ℤ_[p][X]) : PowerSeries ℤ_[p])) ^ j * Woinv ^ j = 1 := by
+      rw [← mul_pow, hWo, one_pow]
+    linear_combination (-(((H.comp sh : ℤ_[p][X]) : PowerSeries ℤ_[p])) * Yinv * Woinv ^ j) * hm' +
+      (2 * ((H.comp sh : ℤ_[p][X]) : PowerSeries ℤ_[p]) * ((tr a b f j).2.comp sh : PowerSeries ℤ_[p]) *
+        Woinv ^ j) * hYi +
+      - (Woinv ^ j) * hNc + ((rr.comp sh : ℤ_[p][X]) : PowerSeries ℤ_[p]) * hWj
+  rw [← map_pow, ← map_mul, key, map_add, map_mul, toQ_coe, toQ_coe,
+    res_add hDj (integral_ps _).growth ((integral_ps _).growth.mul_integral (integral_toQ _)),
+    mul_comm (ps (D ^ j)), res_mul_self hDj (integral_toQ _).growth, add_zero, res_ps hDj]
+  congr 1
+  rw [← hGi]
+  exact resP_comp_X_add_C ((Dx_monic hD.1).pow j) _ _
+
+end Risch.JacK
