@@ -78,6 +78,16 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   no-flip (`routed2_no_flip`) statements. Through the router, HypB's answers (76), G0K's (122) and
   HypK's (45) come back unchanged, and Sq's come back for 1,139 of its 1,147. The other 8,
   four-root products, time out in ADR 0008's front end before routing.
+- **Trigonometric integrands with one radical** (ADR 0022): `Risch.Trig.routeTrig` takes an
+  integrand over `ℚ(i)` in `sin`, `cos`, `tan` (and their reciprocals) of `q·x` with one radical
+  and no `x` outside the trig functions. It substitutes `t = tan(qx/2)` (`toTrig`), which gives
+  `e = t′·e_t(t)` with `e_t` over `ℚ`, and routes `e_t` to the algebraic entry points
+  (`routeExpr2`). The answers transfer back to `e` (`routeTrig_sound`, `routeTrig_integral`,
+  `routeTrig_notElementary`, `routeTrig_hasElementaryIntegral`, `routeTrig_no_flip`; all seven
+  of ADR 0022's statements are proved). **Reach today: 5 of 107** in-class Rubi trig entries, the
+  5 genus-0 ones, all `integral` via G0 (`corpus/ROUTE_TRIG_RESULTS.md`). The other entries' `e_t`
+  has a radicand rational in `t`, which Hyp and its successors do not accept; they come back as
+  reports, waiting for radicand normalization (a follow-up ADR).
 - **Trigonometric integrands by certificate, over `ℚ(i)`** (ADR 0018, M2-I): `Risch.M2I.integrateK e G`
   takes an exp/log expression `e` over a field of constants `K` with decidable ℚ-coordinates
   (e.g. `ℚ(i)`, so `sin x = (e^{ix} − e^{−ix})/(2i)`) and a candidate antiderivative `G`, a witness.
@@ -131,7 +141,7 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
 | v0 | Differential algebra foundations + Liouville's theorem + first non-elementarity proof | done (Phase 2, 2026-10-30) |
 | v1 | Rational integration + transcendental Risch (exp/log towers) + certificates | done (Phase 3, 2026-11-05, tag `v1.0`); negative certificates after the exit |
 | v2 | Restricted algebraic extensions (simple radicals, genus 0/1) | genus 0 (ADRs 0009–0010), residue-free `y² = P` (ADR 0011), its log parts over `ℚ` (ADR 0013) and over `ℚ(√d)` (ADR 0015), residue-free `yⁿ = T` (ADR 0019) done; the rest research |
-| v3 | General algebraic case (divisors, Jacobians, torsion bounds) | open research |
+| v3 | General algebraic case (divisors, Jacobians, torsion bounds) | infinite-order refutations on `y² = P` by certificate: genus 1, cubic (ADR 0020) and genus `≥ 2`, odd degree (ADR 0023) done; general curves started (ADR 0025, orders and places: G1, irreducibility and integral bases, built; G2, places, next); the rest research |
 
 Out of scope for v1: definite integrals, special functions (`erf`, `li`,
 elliptic), numerical integration, general differential Galois theory.
@@ -472,7 +482,8 @@ On Rubi's algebraic-function files, stage 2a's refusals give 74 more `integral` 
 (`corpus/HYP_RESULTS.md`). Opposite answers never coexist (`checkLog_consistent`,
 `checkRem_consistent`). The limits: residues must be rational (irrational residues wait for ADR
 0012's number-field constants), and `notElementary` for a residue divisor of infinite order needs
-a torsion theorem (stage 2b-3). The producer (`scripts/hyp_log_producer.py`) is untrusted.
+an infinite-order certificate: stages 2b-3 (genus 1, cubic `P`; ADR 0020) and 2b-4 (genus `≥ 2`,
+odd degree; ADR 0023), below. The producer (`scripts/hyp_log_producer.py`) is untrusted.
 
 **Stage 2b-2: log parts over `ℚ(√d)` on `y² = P` (ADR 0015).** A sixth entry point, `rischHypK`,
 runs `rischHypB` first and keeps its answers (`rischHypK_base`). On its refusals it tries a log-part
@@ -493,7 +504,50 @@ that agrees with the problem's on `ℚ(x)`.
   entries are left to the untrusted producer's limits (`scripts/hyp_k_producer.py`: timeouts and
   search bounds), and one has a residue field of degree 4.
 - **Not yet:** `notElementary` over `K` (13 special entries where the producer finds a log part
-  and a refuted remainder; ADR 0015's follow-up F3), and divisors of infinite order (stage 2b-3).
+  and a refuted remainder; ADR 0015's follow-up F3). Divisors of infinite order: stages 2b-3 and
+  2b-4, below.
+
+**Stage 2b-3: infinite order on genus 1, by reduction (ADR 0020, milestone 1).** A seventh entry
+point, `rischTor`, runs `rischHypK` first and keeps its answers (`rischTor_base`). On its refusals,
+for `y² = P` with `P` squarefree of degree 3, a remainder with simple poles, and residues in
+`ℚ(√d)` that are rational multiples of one `e`, it can answer **`notElementaryTor`**:
+- The run computes the residue divisor's point `S` on the Weierstrass model in `ℚ(√d)`. The
+  certificate is one odd prime `p` split in `ℚ(√d)` and a multiple `m`. The run computes `m·S`
+  exactly and checks that it is not `O` and lies in `E₁(𝔭)`.
+- `E₁(ℚ_p)` has no torsion for odd `p` (`kernel_torsion_free`, AEC VII.3.4), so `S` has infinite
+  order. Abel–Jacobi (`abel_jacobi`) and Trager's step with nonzero residues (`trager_step`) then
+  refute an elementary integral, with new constants allowed (`checkTor_not_elementary`).
+- Every answer holds in every realization (`rischTor_sound`). The refusals are characterized
+  (`rischTor_refused_iff`), `notElementaryTor` never coexists with an `integralLogK` certificate
+  (`checkTor_consistent`), and realizations exist (`exists_realization_tor`).
+- **On the corpus:** the 8 cubic entries of Rubi's algebraic files that need it (4 distinct
+  problems), each re-checked in Lean (`Test/TorCorpus.lean`; certificates from the untrusted
+  `scripts/tor_producer.py`).
+- **Not yet:** the 5 quartic problems (ADR 0020's milestone 2, drafted and not signed off) and the
+  41 superelliptic special entries (out of scope).
+
+**Stage 2b-4: infinite order in genus `g ≥ 2` (ADR 0023).** An eighth entry point, `rischJac`, runs
+`rischTor` first and keeps its answers (`rischJac_base`). On its refusals, for `y² = P` with `P`
+squarefree of odd degree `2g + 1 ≥ 5`, under the same residue conditions, it can answer
+**`notElementaryJac`**:
+- The run computes the residue divisor class `D` as a Mumford pair over `ℚ(√d)`, by Cantor's
+  algorithm. It then searches, within bounds the caller supplies (`defaultJacBounds`), for a
+  certificate: an odd prime `p` with a degree-1 prime `𝔭`, and multiples `k` and `k + m` of `D`
+  (plus a computed shift) whose reductions agree mod `𝔭` while the classes differ.
+- A `p`-adic "tiny Abel" theorem in residue discs (`kernel_padic`) shows `D` has infinite order
+  (`checkJac_infinite_order`). Trager's step in genus `g` then refutes an elementary integral
+  (`checkJac_not_elementary`). It uses no group law on a model and no Abel–Jacobi.
+- Every answer holds in every realization (`rischJac_sound`). `notElementaryJac` never coexists
+  with an `integralLogK` certificate (`checkJac_consistent`).
+  - **The torsion side is decided by enumeration:** `torsion n` cites the least `n ≤ maxN` with
+    `n·D` principal (`torsionOrder_spec`).
+  - **An exhausted search refuses** with `noCertificate`, characterized exactly
+    (`searchJac_none_iff`).
+- **There is no totality claim:** whether every non-torsion `D` has a certificate is open.
+- **On the corpus:** none. No corpus entry is a genus-`≥ 2` integrand that needs a refutation, so
+  `Test/JacCorpus.lean` runs 4 synthetic inputs (genus 2 and 3, an irrational residue, a torsion
+  control).
+- **Not yet:** even degree (two places at infinity).
 
 **Several square roots (ADR 0016, S1–S3).** Another entry point, `rischSq`, for
 integrands in `x` and square roots `√P₁, …, √P_k` of independent polynomials (squarefree,

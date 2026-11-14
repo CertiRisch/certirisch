@@ -65,6 +65,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    `git commit -a`. Why: twice in one task (2026-11-07) a commit swept in
    unrelated changes, once through `-a` and once through files already staged
    by `git checkout <rev> -- <paths>`.
+   Never `git push --force`. Rewriting pushed history needs
+   `--force-with-lease` and the lead's sign-off (lead, 2026-11-14). Why:
+   on 2026-11-13 a backup push written as a force-push of `gc-g1a`
+   overwrote `spike/general-curves` for about a minute (restored at
+   `6bb2a36`; nothing lost).
 8. Scratch files go in ~/scratch, not /tmp (/tmp is a tmpfs on the main
    machine too, so it counts against memory). This is a personal machine
    that also runs the owner's workloads (Ollama, Lean jobs): memory limits
@@ -246,6 +251,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     answer changes, record the old answer, the new one and why in the
     ADR. **Stop and report** before committing any flip between
     `integral` and `notElementary`, in either direction.
+14b. **Reserve ADR numbers before drafting** in `notes/decisions/RESERVED.md` on
+    `main` (a documentation-only merge), taking the next free number (lead,
+    2026-11-13).
 15. **Project rules live in this file**, which is version-controlled, not
     in memory files. A memory note may point to a rule here, but it is
     never the only place a rule is written.
