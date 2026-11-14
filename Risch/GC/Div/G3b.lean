@@ -325,12 +325,14 @@ structure LSpec : Prop where
       (infCoords C B lc.N (piPow (s.fins.map (·.π)) lc.dexp) lc.d).2 s.inf m.inf) = true
   glen : lc.gexp.length = s.fins.length
   Llen : lc.L.length = s.fins.length
+  dxlen : lc.dexp.length = s.fins.length
+  hxlen : lc.hexp.length = s.fins.length
 
 lemma checkL_spec (h : checkL C B mc Bi mci s m lc = true) : LSpec C B mc Bi mci s m lc := by
   simp only [checkL, Bool.and_eq_true, beq_iff_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hs, hm⟩, -⟩, -⟩, -⟩, -⟩, hdl⟩, -⟩, -⟩, hgl⟩, hLl⟩, hK4⟩, hK4g⟩, hfin⟩, hinf⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hs, hm⟩, -⟩, -⟩, -⟩, -⟩, hdl⟩, hdxl⟩, hhxl⟩, hgl⟩, hLl⟩, hK4⟩, hK4g⟩, hfin⟩, hinf⟩ := h
   obtain ⟨hl1, hl2, -⟩ := checkMults_spec hm
-  refine ⟨hs, hm, hdl, hK4, ?_, ?_, ?_, ?_, hgl, hLl⟩
+  refine ⟨hs, hm, hdl, hK4, ?_, ?_, ?_, ?_, hgl, hLl, hdxl, hhxl⟩
   · intro k hk i hi
     simp only [List.all_eq_true, decide_eq_true_eq] at hK4g
     have hmem : ((s.fins[k], m.fin[k]'(by omega)), lc.gexp[k]'(by omega)) ∈ (s.fins.zip m.fin).zip lc.gexp := by
@@ -598,6 +600,28 @@ lemma basisL_mem (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = 
 lemma span_le_LSpace (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wdivFun C s m) :
     Submodule.span ℚ (Set.range (basisL C B s lc)) ≤ LSub C D :=
   Submodule.span_le.2 (Set.range_subset_iff.2 fun ji => basisL_mem sp D hD ji)
+
+lemma toPoly_list_prod (L : List PQ) : CPolynomial.toPoly L.prod = (L.map CPolynomial.toPoly).prod :=
+  map_list_prod (CPolynomial.ringEquiv (R := ℚ)) L
+
+/-- `π_k^{e_k} ∣ piPow ps ex`. -/
+lemma pi_pow_dvd_piPow (fins : List FibreW) (ex : List ℕ) (k : ℕ) (hk : k < fins.length)
+    (hex : k < ex.length) :
+    CPolynomial.toPoly fins[k].π ^ ex[k] ∣ CPolynomial.toPoly (piPow (fins.map (·.π)) ex) := by
+  rw [piPow, toPoly_list_prod]
+  refine List.dvd_prod (List.mem_map.2 ⟨fins[k].π ^ ex[k], List.mem_map.2 ⟨(fins[k].π, ex[k]), ?_, rfl⟩,
+    CPolynomial.toPoly_pow _ _⟩)
+  rw [List.mem_iff_getElem]
+  exact ⟨k, by simp; omega, by simp [List.getElem_zip]⟩
+
+/-- `ord_t ofPS(S) ≥ k` from `tᵏ ∣ S`. -/
+lemma le_orderTop_of_X_pow_dvd {K : Type} [Field K] {S : PowerSeries K} {k : ℕ}
+    (h : PowerSeries.X ^ k ∣ S) : ((k : ℤ) : WithTop ℤ) ≤ (HahnSeries.ofPowerSeries ℤ K S).orderTop := by
+  by_cases h0 : HahnSeries.ofPowerSeries ℤ K S = 0
+  · rw [h0, HahnSeries.orderTop_zero]; exact le_top
+  · have := ((ofPS_order_iff S k).2 h).resolve_left h0
+    rw [← HahnSeries.order_eq_orderTop_of_ne_zero h0]
+    exact_mod_cast this
 
 end Membership
 
