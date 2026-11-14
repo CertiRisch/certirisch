@@ -198,4 +198,34 @@ theorem newton_poly [IsAlgClosed 𝕂] {U : 𝕂[X]} (hU : U.Monic) {κ : 𝕂} 
     exact lt_irrefl _ h0
   · rw [hcoef, rd_mul hlam_le (norm_coeff_map_le W j), rd_coeff_map, hWr]
 
+/-- **The reduction of `c·U^N` has degree `≤ N·#(integral roots)`**: if `c·U^N` is integral, its
+coefficients above `N·m` lie in `𝓂` (`m` = the number of integral roots of the monic `U`). This
+bounds the norm `A² − B²f = c·u^N` mod `p` in Lemma S: the roots in the disc at `∞` drop out. -/
+theorem norm_coeff_lt_of_pow [IsAlgClosed 𝕂] {U : 𝕂[X]} (hU : U.Monic) {c : 𝕂} (N : ℕ)
+    (hint : ∀ j, ‖(C c * U ^ N).coeff j‖ ≤ 1) :
+    ∀ j, N * (finRoots U).card < j → ‖(C c * U ^ N).coeff j‖ < 1 := by
+  obtain ⟨c₀, W, hUW, hWr⟩ := factor_integral hU
+  set m := (finRoots U).card
+  set lam := c * c₀ ^ N
+  have hcoef : ∀ j, (C c * U ^ N).coeff j = lam * ((W ^ N).map ι).coeff j := fun j => by
+    rw [hUW, mul_pow, ← C_pow, Polynomial.map_pow, ← mul_assoc, ← C_mul, coeff_C_mul]
+  have hWN : (W ^ N).map resK = (finRed U) ^ N := by rw [Polynomial.map_pow, hWr]
+  have hmon : ((finRed U) ^ N).Monic := (finRed_monic U).pow N
+  have hdeg : ((finRed U) ^ N).natDegree = N * m := by
+    rw [natDegree_pow, finRed_natDegree]
+  have hlead : rd (((W ^ N).map ι).coeff (N * m)) = 1 := by
+    rw [rd_coeff_map, hWN, ← hdeg, hmon.coeff_natDegree]
+  have hlead1 : ‖((W ^ N).map ι).coeff (N * m)‖ = 1 :=
+    norm_eq_one_of_rd_ne_zero (norm_coeff_map_le _ _) (by rw [hlead]; exact one_ne_zero)
+  have hlam : ‖lam‖ ≤ 1 := by
+    have := hint (N * m); rw [hcoef, norm_mul, hlead1, mul_one] at this; exact this
+  intro j hj
+  rw [hcoef, norm_mul]
+  have hsmall : ‖((W ^ N).map ι).coeff j‖ < 1 := by
+    rw [← rd_eq_zero_iff (norm_coeff_map_le _ _), rd_coeff_map, hWN]
+    exact coeff_eq_zero_of_natDegree_lt (by rw [hdeg]; exact hj)
+  calc ‖lam‖ * ‖((W ^ N).map ι).coeff j‖ ≤ 1 * ‖((W ^ N).map ι).coeff j‖ :=
+        mul_le_mul_of_nonneg_right hlam (norm_nonneg _)
+    _ < 1 := by rw [one_mul]; exact hsmall
+
 end Risch.JacK
