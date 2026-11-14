@@ -77,4 +77,44 @@ theorem triMap_surjective {U u : PowerSeries k} (hU : PowerSeries.constantCoeff 
     rw [← trailingCoeff]; exact mt trailingCoeff_eq_zero.1 hqne
   exact (mul_ne_zero (mul_ne_zero hlc (pow_ne_zero _ hU)) hu) hc.symm
 
+/-- The first `m` output coefficients depend only on the first `m` Taylor coefficients. -/
+lemma coeff_aeval_mul_congr {U u : PowerSeries k} {q q' : k[X]} {m : ℕ}
+    (h : ∀ i < m, q.coeff i = q'.coeff i) :
+    ∀ i < m, PowerSeries.coeff i (aeval (PowerSeries.X * U) q * u) =
+      PowerSeries.coeff i (aeval (PowerSeries.X * U) q' * u) := by
+  intro i hi
+  have hd : ∀ j < m, (q - q').coeff j = 0 := fun j hj => by rw [coeff_sub, h j hj, sub_self]
+  have := (coeff_aeval_mul_lowest (U := U) (u := u) hd).1 i hi
+  rwa [map_sub, sub_mul, map_sub, sub_eq_zero] at this
+
+/-- **Lemma R (the surjectivity, over a field).** Finite discs `i` (distinct centres `c i`,
+`m i` columns, `x − c i = w U_i`, multipliers `u_i`) and the disc at `∞` (`t` columns, through
+`reflect (g − 1) h`), with `Σ m i + t ≤ g`, `g ≥ 1`: every target is hit by some `h`, `deg h < g`. -/
+theorem lemmaR_surj {r g t : ℕ} (hg : 1 ≤ g) (c : Fin r → k) (hc : Function.Injective c)
+    (m : Fin r → ℕ) (hsum : ∑ i, m i + t ≤ g) (U u : Fin r → PowerSeries k)
+    (hU : ∀ i, PowerSeries.constantCoeff (U i) ≠ 0) (hu : ∀ i, PowerSeries.constantCoeff (u i) ≠ 0)
+    (Uinf uinf : PowerSeries k) (hUinf : PowerSeries.constantCoeff Uinf ≠ 0)
+    (huinf : PowerSeries.constantCoeff uinf ≠ 0)
+    (v : (i : Fin r) → Fin (m i) → k) (b : Fin t → k) :
+    ∃ h : k[X], h.natDegree < g ∧
+      (∀ i (j : Fin (m i)), PowerSeries.coeff j
+        (aeval (PowerSeries.X * U i) (h.comp (X + C (c i))) * u i) = v i j) ∧
+      (∀ j : Fin t, PowerSeries.coeff j
+        (aeval (PowerSeries.X * Uinf) (h.reflect (g - 1)) * uinf) = b j) := by
+  choose q hq using fun i => triMap_surjective (hU i) (hu i) (m i) (v i)
+  obtain ⟨qinf, hqinf⟩ := triMap_surjective hUinf huinf t b
+  obtain ⟨h, hdeg, hta, htop⟩ := rank_hermite hg c hc m hsum
+    (fun i j => (q i : k[X]).coeff j) (fun j => (qinf : k[X]).coeff j)
+  refine ⟨h, hdeg, fun i j => ?_, fun j => ?_⟩
+  · have e := coeff_aeval_mul_congr (U := U i) (u := u i) (m := m i)
+      (q := h.comp (X + C (c i))) (q' := (q i : k[X])) (fun l hl => hta i ⟨l, hl⟩) j j.2
+    rw [e]
+    exact congrFun (hq i) j
+  · have hrefl : ∀ l < t, (h.reflect (g - 1)).coeff l = (qinf : k[X]).coeff l := by
+      intro l hl
+      rw [coeff_reflect, revAt_le (by omega)]
+      exact htop ⟨l, hl⟩
+    rw [coeff_aeval_mul_congr (U := Uinf) (u := uinf) hrefl j j.2]
+    exact congrFun hqinf j
+
 end Risch.JacK
