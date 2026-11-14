@@ -81,4 +81,39 @@ theorem dvd_norm_poly_comp {Wt F M : ℤ_[p][X]} (hWt : Wt.Monic)
   simp only [Function.comp_apply, sub_comp, X_comp, C_comp]
   exact X_sub_C_dvd_sub_C_eval
 
+/-- **The cofactor of `Wt` in `M(F(t))` is a unit at `0`** (`M`, `Wt` distinguished of the same degree,
+`F(0) ∈ (p)`, `F′(0)` a unit), by reduction mod `p`: `M̄(F̄) = F̄^d = t^d·F̄₁^d`, `W̄t = t^d`. -/
+theorem isUnit_cofactor {Wt M F L : ℤ_[p][X]}
+    (hWt : Wt.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]))
+    (hM : M.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p])) (hdeg : M.natDegree = Wt.natDegree)
+    (hF0 : F.coeff 0 ∈ IsLocalRing.maximalIdeal ℤ_[p]) (hF1 : IsUnit (F.coeff 1))
+    (hL : M.comp F = Wt * L) : IsUnit (L.coeff 0) := by
+  set mk := Ideal.Quotient.mk (IsLocalRing.maximalIdeal ℤ_[p])
+  have e1 := hWt.map_eq_X_pow
+  have e2 := hM.map_eq_X_pow
+  set Fb := F.map mk
+  have hFb0 : Fb.coeff 0 = 0 := by
+    rw [coeff_map]; exact Ideal.Quotient.eq_zero_iff_mem.2 hF0
+  have hFb : Fb = X * Fb.divX := by
+    have := divX_mul_X_add Fb
+    rw [hFb0, C_0, add_zero] at this
+    rw [mul_comm]; exact this.symm
+  have h1 := congrArg (Polynomial.map mk) hL
+  rw [map_comp, e2, Polynomial.map_mul, e1, hdeg, X_pow_comp] at h1
+  rw [show F.map mk = X * Fb.divX from hFb, mul_pow] at h1
+  have h2 : L.map mk = Fb.divX ^ Wt.natDegree :=
+    (mul_left_cancel₀ (pow_ne_zero _ X_ne_zero) h1).symm
+  have h3 : mk (L.coeff 0) = (mk (F.coeff 1)) ^ Wt.natDegree := by
+    have := congrArg (fun q => q.coeff 0) h2
+    rw [coeff_map] at this
+    rw [this, coeff_zero_eq_eval_zero, eval_pow, ← coeff_zero_eq_eval_zero, coeff_divX, zero_add,
+      coeff_map]
+  have hne : mk (L.coeff 0) ≠ 0 := by
+    rw [h3]
+    refine pow_ne_zero _ fun h0 => ?_
+    rw [Ideal.Quotient.eq_zero_iff_mem] at h0
+    exact (IsLocalRing.mem_maximalIdeal _).1 h0 hF1
+  by_contra hnu
+  exact hne (Ideal.Quotient.eq_zero_iff_mem.2 ((IsLocalRing.mem_maximalIdeal _).2 hnu))
+
 end Risch.JacK
