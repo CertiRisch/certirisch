@@ -401,6 +401,10 @@ import Risch.Trig.Sound
 import Risch.Route.Norm
 import Risch.Route.Run3
 import Risch.Trig.Run3
+import Risch.NLM.Defs
+import Risch.NLM.Basic
+import Risch.NLM.Special
+import Risch.NLM.Reduced
 import Risch.GC.Defs
 import Risch.GC.Irreducible
 import Risch.GC.Round2
