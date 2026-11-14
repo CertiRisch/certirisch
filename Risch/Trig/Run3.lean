@@ -248,6 +248,8 @@ theorem routeTrig3_integral (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
   exact (routeExpr3_trueReads pr pr2 p.et (scaled_const hconst _) (scaled_constants hC hw)
     (S.scale (wOf σ S X p.q)) _ ht1 hdefM h).1
 
+-- `hgen` is not needed: W9 works in any model (the values field supplies it).
+set_option linter.unusedVariables false in
 /-- **W10e (the corollary).** As ADR 0022's S5′. -/
 theorem routeTrig3_hasElementaryIntegral (pr : Producers) (pr2 : Producers2)
     (e : ExprK QI) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
@@ -256,7 +258,17 @@ theorem routeTrig3_hasElementaryIntegral (pr : Producers) (pr2 : Producers2)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval σ S X}) = ⊤)
     (hdef : e.Defined σ S X) (h : (routeTrig3 pr pr2 e).verdict = some true) :
     HasElementaryIntegralAnyConstants L (e.eval σ S X) := by
-  sorry
+  obtain ⟨p, hp⟩ : ∃ p, toTrig e = some p := by
+    cases hp : toTrig e with
+    | none => unfold routeTrig3 at h; split at h <;> simp_all [TrigRouted3.verdict]
+    | some p => exact ⟨p, rfl⟩
+  have hv : (routeExpr3 pr pr2 p.et).verdict = some true := by
+    rw [← routeTrig3_eq pr pr2 e p hp]; exact h
+  obtain ⟨hw, ht1, hdefM, hevM, -⟩ := scaled_setup hC σ hσ S X hX e hdef p hp
+  have hI := (routeExpr3_trueReads pr pr2 p.et (scaled_const hconst _) (scaled_constants hC hw)
+    (S.scale (wOf σ S X p.q)) _ ht1 hdefM hv).2
+  rw [hevM] at hI
+  exact (hasElementaryIntegral_scale_iff hw (e.eval σ S X)).2.mpr hI.anyConstants
 
 /-- **W10f (soundness).** As ADR 0022's S3: every answer holds (Q9). -/
 theorem routeTrig3_sound (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
