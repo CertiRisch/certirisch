@@ -859,5 +859,57 @@ lemma mem_span (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wd
 
 end Membership
 
+section Indep
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis}
+  {mci : MaxCert} {s : WSupp} {m : Mults} {lc : LCert}
+
+/-- The `vⱼ` are a `ℚ(x)`-basis: `h bₖ = Σⱼ Sⱼₖ vⱼ` (K4), so they span, and there are `n` of them. -/
+lemma vElem_indep (sp : LSpec C B mc Bi mci s m lc) :
+    LinearIndependent (RatFunc ℚ) (fun j : Fin C.n => vElem C B s lc j) := by
+  obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C sp.supp
+  have hmax := checkMaxAt_of_checkMax hB
+  have hδ := toPoly_piPow_ne_zero hmax s.fins hfib lc.dexp
+  have hh := toPoly_piPow_ne_zero hmax s.fins hfib lc.hexp
+  refine linearIndependent_of_top_le_span_of_card_eq_finrank ?_
+    (by rw [Fintype.card_fin, finrank_FF C (checkMaxAt_order hmax).valid.1])
+  rw [← (bK hmax).span_eq, Submodule.span_le]
+  rintro _ ⟨k, rfl⟩
+  rw [bK_apply]
+  set h := CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.hexp)
+  have hmem : h • bv B C k ∈ Submodule.span (RatFunc ℚ) (Set.range fun j : Fin C.n => vElem C B s lc j) := by
+    rw [Algebra.smul_def, h_mul_bv B sp.k4 hδ k]
+    refine Submodule.sum_mem _ fun j hj => ?_
+    rw [← Algebra.smul_def]
+    exact Submodule.smul_of_tower_mem _ _ (Submodule.subset_span ⟨⟨j, Finset.mem_range.1 hj⟩, rfl⟩)
+  have hhK : algebraMap ℚ[X] (RatFunc ℚ) h ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective ℚ[X] (RatFunc ℚ))).2 hh
+  have : bv B C k = (algebraMap ℚ[X] (RatFunc ℚ) h)⁻¹ • (h • bv B C k) := by
+    rw [← algebraMap_smul (RatFunc ℚ) h (bv B C k), smul_smul, inv_mul_cancel₀ hhK, one_smul]
+  rw [this]; exact Submodule.smul_mem _ _ hmem
+
+/-- The certified basis `{xⁱ vⱼ}` is `ℚ`-linearly independent. -/
+lemma basisL_indep (sp : LSpec C B mc Bi mci s m lc) : LinearIndependent ℚ (basisL C B s lc) := by
+  have hA : LinearIndependent ℚ[X] (fun j : Fin C.n => vElem C B s lc j) :=
+    (vElem_indep sp).restrict_scalars' ℚ[X]
+  rw [Fintype.linearIndependent_iff] at hA ⊢
+  intro g hg ji
+  set p : Fin C.n → ℚ[X] := fun j => ∑ i : Fin (lc.d.getD j 0 + 1).toNat, Polynomial.C (g ⟨j, i⟩) * X ^ (i : ℕ)
+  have hp : ∑ j, p j • vElem C B s lc j = 0 := by
+    rw [← hg, Fintype.sum_sigma]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [p, Finset.sum_smul, basisL]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Algebra.smul_def, Algebra.smul_def]
+    simp only [← aeval_xF, map_mul, map_pow, aeval_X, aeval_C]
+    ring
+  have h0 := congrArg (Polynomial.coeff · (ji.2 : ℕ)) (hA p hp ji.1)
+  simp only [p, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow, Polynomial.coeff_zero] at h0
+  rw [Finset.sum_eq_single ji.2 (fun i _ hi => if_neg (fun h => hi (Fin.ext h.symm)))
+    (fun h => absurd (Finset.mem_univ _) h), if_pos rfl] at h0
+  exact h0
+
+end Indep
+
 
 end Risch.GC
