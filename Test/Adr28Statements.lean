@@ -15,6 +15,7 @@ Stage X1: X-S2 (`runG0X_integral_eq`, `runG0X_notElementary_eq`), X-S3 (`chain_i
 helper `rho_ident`, X-S9 (`integral_holds_reads`), X-S10 (`integral_holds_forall`).
 Stage X2: G1 (`nl_reduced_iff`), B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
 (`bernoulli_noCancel`), B5 (`hasElementaryIntegralAnyConstants_lincomb`), B4 (`bernoulli_reduced_iff`): stage X2 complete.
+Stage X3: X-S5 (`g0x_side`).
 -/
 
 universe u
@@ -239,6 +240,19 @@ theorem integral_holds_forall {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
 
 example : type_of% @integral_holds_forall.{u} = type_of% @_root_.Risch.NLM.integral_holds_forall.{u} := rfl
 #same_binders integral_holds_forall _root_.Risch.NLM.integral_holds_forall
+
+/-- **X-S5. (F3) and the side conditions for every computed problem**: `n ≥ 2`, `β ≠ 0`,
+`b ≠ 0`, `b′ = −nαb − nβ`, and no nonzero `f ∈ ℚ(x)` with `f′ = N·(−nα)·f` (`N ≥ 1`):
+`−nα = a′/a + q` with `q ≠ 0` (Lemma C on `f/aᴺ`). -/
+theorem g0x_side (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) :
+    2 ≤ P.n ∧ betaOf P ≠ 0 ∧ P.b ≠ 0 ∧
+    Tower.base.D P.b = -(P.n : Lvl 0) * alphaOf P * P.b - (P.n : Lvl 0) * betaOf P ∧
+    ∀ N : ℕ, 0 < N → ∀ f : Lvl 0,
+      Tower.base.D f = (N : Lvl 0) * (-(P.n : Lvl 0) * alphaOf P) * f → f = 0 :=
+  by apply _root_.Risch.NLM.g0x_side <;> assumption
+
+example : type_of% @g0x_side = type_of% @_root_.Risch.NLM.g0x_side := rfl
+#same_binders g0x_side _root_.Risch.NLM.g0x_side
 
 
 end Statements
