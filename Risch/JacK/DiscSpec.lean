@@ -99,3 +99,70 @@ theorem discOf_hyp {ω : PowerSeries ℤ_[p]} {Z D : ℤ_[p][X]} {a : ℤ_[p]}
       (ps D * PowerSeries.C (a : ℚ_[p])⁻¹ * PowerSeries.C (a : ℚ_[p])) * hWq + ps D * hcc
 
 end Risch.JacK
+
+namespace Risch.JacK
+
+open Polynomial Risch.Jac.Padic
+
+variable {p : ℕ} [hp : Fact p.Prime]
+
+/-- **A distinguished polynomial dividing `p·g` divides `g`** (in `ℤ_p⟦t⟧`). -/
+theorem dvd_of_dvd_p_mul {Z : ℤ_[p][X]} (hZ : Z.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]))
+    {g : PowerSeries ℤ_[p]} (h : (Z : PowerSeries ℤ_[p]) ∣ PowerSeries.C (p : ℤ_[p]) * g) :
+    (Z : PowerSeries ℤ_[p]) ∣ g := by
+  set G : PowerSeries ℤ_[p] := (Z : PowerSeries ℤ_[p])
+  have hmap : G.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal ℤ_[p])) =
+      (PowerSeries.X) ^ Z.natDegree := by
+    rw [show G = (Z : PowerSeries ℤ_[p]) from rfl, ← Polynomial.polynomial_map_coe,
+      hZ.map_eq_X_pow, Polynomial.coe_pow, Polynomial.coe_X]
+  have hg : G.map (IsLocalRing.residue ℤ_[p]) ≠ 0 := by
+    intro h0
+    have h1 : G.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal ℤ_[p])) = 0 := h0
+    rw [hmap] at h1
+    exact pow_ne_zero _ PowerSeries.X_ne_zero h1
+  have hord : (G.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal ℤ_[p]))).order.toNat =
+      Z.natDegree := by
+    rw [hmap, PowerSeries.order_X_pow]; rfl
+  obtain ⟨q, r, hdeg, hqr⟩ := PowerSeries.exists_isWeierstrassDivision (f := g) hg
+  obtain ⟨s, hs⟩ := h
+  -- `G (s − p q) = p r`
+  have heq : G * (s - PowerSeries.C (p : ℤ_[p]) * q) = ((C (p : ℤ_[p]) * r : ℤ_[p][X]) : PowerSeries ℤ_[p]) := by
+    rw [Polynomial.coe_mul, Polynomial.coe_C, mul_sub, ← hs, hqr]; ring
+  have hdeg' : (C (p : ℤ_[p]) * r).degree <
+      (G.map (Ideal.Quotient.mk (IsLocalRing.maximalIdeal ℤ_[p]))).order.toNat := by
+    calc (C (p : ℤ_[p]) * r).degree = r.degree := degree_C_mul (by exact_mod_cast hp.out.ne_zero)
+      _ < _ := hdeg
+  have hW : PowerSeries.IsWeierstrassDivisorAt G (IsLocalRing.maximalIdeal ℤ_[p]) :=
+    PowerSeries.IsWeierstrassDivisor.of_map_ne_zero hg
+  obtain ⟨-, hr0⟩ := hW.eq_zero_of_mul_eq hdeg' heq
+  have hp0 : (p : ℤ_[p]) ≠ 0 := by exact_mod_cast hp.out.ne_zero
+  have hr : r = 0 := by
+    rcases mul_eq_zero.1 hr0 with h1 | h1
+    · exact absurd (C_eq_zero.1 h1) hp0
+    · exact h1
+  rw [hqr, hr, Polynomial.coe_zero, add_zero]
+  exact dvd_mul_right _ _
+
+
+/-- **The datum of a rational pair disc** (centre `c ∈ ℤ_p`, branch `Y`, `φ″ = (A + By)/Den`,
+`Den = V(x − c)^N · Wo`): zeros `W^N` (the `+` branch, `A + BY = W^N h`), poles `V^N`, and Lemma S
+lifted (`A = a·Den + p A₁`, `B = p B₁`) gives the specialization. -/
+theorem pair_disc_hyp {A B A₁ B₁ Den Wo W V H : ℤ_[p][X]} {c a : ℤ_[p]} (N : ℕ)
+    {Y Yinv h hinv Wi : PowerSeries ℤ_[p]} (hW : Dist W) (hV : Dist V) (ha : IsUnit a)
+    (hA : A = C a * Den + C (p : ℤ_[p]) * A₁) (hB : B = C (p : ℤ_[p]) * B₁)
+    (hDen : Den = Dx c (V ^ N) * Wo)
+    (hWi : ((Wo.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Wi = 1)
+    (hh : h * hinv = 1)
+    (hG : ((A.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) +
+      ((B.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Y = ((W ^ N : ℤ_[p][X]) : PowerSeries ℤ_[p]) * h) :
+    (discOf (((H.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Yinv) (W ^ N) (V ^ N) a h hinv
+      ((Wo.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) Wi
+      (((A₁.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) +
+        ((B₁.comp (X + C c) : ℤ_[p][X]) : PowerSeries ℤ_[p]) * Y)).Hyp := by
+  refine discOf_hyp (hW.pow N) (hV.pow N) ha hh hWi hG ?_
+  rw [hA, hB, hDen]
+  simp only [add_comp, mul_comp, C_comp, Dx_comp, Polynomial.coe_add, Polynomial.coe_mul,
+    Polynomial.coe_C]
+  ring
+
+end Risch.JacK
