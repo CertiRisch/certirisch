@@ -13,7 +13,7 @@ it proves, the same way.
 
 Stage X1: X-S2 (`runG0X_integral_eq`, `runG0X_notElementary_eq`), X-S3 (`chain_integral`), the
 helper `rho_ident`, X-S9 (`integral_holds_reads`), X-S10 (`integral_holds_forall`).
-Stage X2: B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
+Stage X2: G1 (`nl_reduced_iff`), B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
 (`bernoulli_noCancel`), B5 (`hasElementaryIntegralAnyConstants_lincomb`).
 -/
 
@@ -44,6 +44,39 @@ namespace Risch.NLM.Adr28Statements
 
 open Risch Risch.NLM Risch.Build Risch.Route Risch.Exp CompPoly
 open scoped Differential
+
+section Generic
+
+open Polynomial
+
+variable {K : Type u} [Field K] [Differential K]
+
+/-- **G1. The reduced form (any nonlinear monomial with classified specials).** Over a field
+`K` whose constants contain an algebraically closed `C` that is all of `K(t)`'s constants: if
+the specials are supported by `S` (N2) with no cancellation at `S`'s factors (N3), then a Laurent
+`f` has an elementary integral (any constants) iff `f = v′ + Σ cᵢ·uᵢ′/uᵢ` with `v` Laurent,
+`cᵢ ∈ C`, and every `uᵢ ∈ K[t]` a nonzero divisor of a power of `t·S`. (The proof is Bronstein
+SI-I Thm 5.7.1's argument at normal places, generic in `η` in `Risch/Monomial/`, plus N3 at the
+factors of `S`.) -/
+theorem nl_reduced_iff {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C K]
+    {η : K[X]} (hη : IsNonlinear η)
+    (hconst : ∀ c : C, (algebraMap C K c)′ = 0)
+    (hC : ∀ y : MonomialExt K η, y′ = 0 → y ∈ (algebraMap C (MonomialExt K η)).range)
+    {S : K[X]} (hS0 : S ≠ 0) (hS : SpecialSupport η S)
+    (hnc : ∀ p : K[X], p.Monic → Irreducible p → p ∣ S → NoCancelAt η p)
+    {f : MonomialExt K η} (hf : IsLaurent f) :
+    HasElementaryIntegralAnyConstants (MonomialExt K η) f ↔
+      ∃ v : MonomialExt K η, IsLaurent v ∧ ∃ (m : ℕ) (c : Fin m → C) (u : Fin m → K[X]),
+        (∀ i, u i ≠ 0 ∧ ∃ N : ℕ, u i ∣ (X * S) ^ N) ∧
+        f = v′ + ∑ i, algebraMap C (MonomialExt K η) (c i) *
+          Differential.logDeriv (aeval (MonomialExt.t : MonomialExt K η) (u i)) :=
+  by apply _root_.Risch.NLM.nl_reduced_iff <;> assumption
+
+example : type_of% @nl_reduced_iff.{u} = type_of% @_root_.Risch.NLM.nl_reduced_iff.{u} := rfl
+#same_binders nl_reduced_iff _root_.Risch.NLM.nl_reduced_iff
+
+
+end Generic
 
 section Bernoulli
 

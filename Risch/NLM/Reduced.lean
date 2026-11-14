@@ -1,20 +1,412 @@
 import Risch.NLM.Special
 import Risch.Monomial.AnyConstants
 import Risch.Monomial.Converse
+import Risch.Monomial.Valuation
+import Risch.Monomial.ResidueCriterion
 
 /-!
 # ADR 0028 stage X2: the reduced form (G1), Theorem NL for Bernoulli monomials (B4), closure (B5)
 
 Appendix A's statements verbatim. B5 by H7 (`liouville_anyConstants`) and H8
-(`hasElementaryIntegral_of_liouville`), as the re-review's L-1′ proposed.
+(`hasElementaryIntegral_of_liouville`), as the re-review's L-1′ proposed. G1 by H7, then
+Bronstein SI-I Thm 5.7.1's argument at normal places (as `Risch.reduced_integral_form`), and N3 at
+special places through `Core.valuation_le_one_of_noCancel` (a residue argument in `AdjoinRoot q`).
 -/
 
 namespace Risch.NLM
+
+namespace Core
+
+
+open Risch Polynomial IsDedekindDomain WithZero Differential
+open scoped Differential
+
+variable {K : Type*} [Field K] [CharZero K] [Differential K] (η : K[X])
+
+local notation "Δ" => monomialDerivation (algebraMap K[X] (RatFunc K) η)
+
+/-- The residue step: for a special monic irreducible `q` with `Dq = λq` and N3 at `q`, and
+`a, b` prime to `q`, `q ∤ Da·b − a·Db − k·λ·a·b` (`k ≥ 1`). -/
+theorem not_dvd_wronskian_of_noCancel {q lam a b : K[X]} (hq : Irreducible q) (hmon : q.Monic)
+    (hlam : implicitDeriv η q = lam * q) (hnc : NoCancelAt η q) (ha : ¬ q ∣ a) (hb : ¬ q ∣ b)
+    {k : ℕ} (hk : 0 < k) :
+    ¬ q ∣ implicitDeriv η a * b - a * implicitDeriv η b - C (k : K) * lam * a * b := by
+  intro hN
+  have : Fact (Irreducible q) := ⟨hq⟩
+  have : Fact q.Monic := ⟨hmon⟩
+  set r : AdjoinRoot q := AdjoinRoot.root q
+  have ev : ∀ g : K[X], aeval r g = 0 ↔ q ∣ g := fun g => by
+    rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_eq_zero]
+  have hr : aeval r q = 0 := (ev q).2 dvd_rfl
+  have hsep : aeval r (derivative q) ≠ 0 := by
+    rw [Ne, ev]
+    have hpos : 0 < q.natDegree := hq.natDegree_pos
+    apply not_dvd_of_natDegree_lt
+    · intro h0
+      have := (derivative_eq_zero).1 h0
+      omega
+    · exact natDegree_derivative_lt (by omega)
+  have hsp : q ∣ implicitDeriv η q := ⟨lam, by rw [hlam, mul_comm]⟩
+  have hr' : r′ = aeval r η := Core.deriv_root_of_special hr hsep hsp
+  have hev : ∀ g : K[X], (aeval r g)′ = aeval r (implicitDeriv η g) := fun g =>
+    deriv_aeval_eq_implicitDeriv r _ hr' g
+  have ha0 : aeval r a ≠ 0 := fun h0 => ha ((ev a).1 h0)
+  have hb0 : aeval r b ≠ 0 := fun h0 => hb ((ev b).1 h0)
+  -- the residue W = a(r)/b(r), a polynomial w with w(r) = W
+  obtain ⟨w, hw⟩ := AdjoinRoot.mk_surjective (aeval r a / aeval r b)
+  have hwr : aeval r w = aeval r a / aeval r b := by rw [AdjoinRoot.aeval_eq]; exact hw
+  have hw0 : ¬ q ∣ w := fun hd => by
+    have := (ev w).2 hd
+    rw [hwr] at this
+    exact div_ne_zero ha0 hb0 this
+  apply hnc lam w hlam hw0 k hk
+  rw [← ev]
+  have hN' := (ev _).2 hN
+  simp only [map_sub, map_mul, aeval_C, ← hev] at hN' ⊢
+  rw [hwr, Derivation.leibniz_div]
+  simp only [smul_eq_mul] at hN' ⊢
+  field_simp
+  linear_combination hN'
+
+/-- **N3 ⇒ no pole.** At a special monic irreducible `q` (`Dq = λq`) with no cancellation (N3), an
+`x` whose derivative has no pole at `q` has no pole there: a pole of order `k ≥ 1` gives
+`ν(Δx) = exp k`. -/
+theorem valuation_le_one_of_noCancel {q lam : K[X]} (hq : Irreducible q) (hmon : q.Monic)
+    (hlam : implicitDeriv η q = lam * q) (hnc : NoCancelAt η q) {x : RatFunc K}
+    (hx : valuationAt hq (Δ x) ≤ 1) : valuationAt hq x ≤ 1 := by
+  by_contra hgt
+  push_neg at hgt
+  have hx0 : x ≠ 0 := by rintro rfl; simp at hgt
+  obtain ⟨e, he⟩ := exists_valuation_eq_exp hq hx0
+  have he' : 0 < -e := by
+    rw [he, ← exp_zero, exp_lt_exp] at hgt; omega
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, (k : ℤ) = -e := ⟨(-e).toNat, Int.toNat_of_nonneg he'.le⟩
+  have hkpos : 0 < k := by omega
+  set P := algebraMap K[X] (RatFunc K) q with hPdef
+  have hP0 : P ≠ 0 := RatFunc.algebraMap_ne_zero hq.ne_zero
+  have hνP : valuationAt hq P = exp (-1 : ℤ) := valuation_algebraMap_self hq
+  set h := x * P ^ k with hh
+  have hνh : valuationAt hq h = 1 := by
+    rw [hh, map_mul, map_pow, he, hνP, ← exp_nsmul, ← exp_add, exp_eq_one]
+    simp only [nsmul_eq_mul]; push_cast; omega
+  have hxh : x = h / P ^ k := by rw [hh, mul_div_cancel_right₀ _ (pow_ne_zero _ hP0)]
+  set Λ := algebraMap K[X] (RatFunc K) lam with hΛ
+  have hΔP : Δ P = Λ * P := by
+    rw [hPdef, monomialDerivation_algebraMap_eq_implicitDeriv, hlam, map_mul]
+  have key : Δ x * P ^ k = Δ h - (k : RatFunc K) * Λ * h := by
+    rw [hxh, Derivation.leibniz_div, Derivation.leibniz_pow, hΔP]
+    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+    simp only [smul_eq_mul, nsmul_eq_mul, Nat.add_sub_cancel]
+    field_simp
+    push_cast
+    ring
+  -- `h = a/b` with `a`, `b` prime to `q`
+  set a := h.num
+  set b := h.denom
+  have hb0 : (algebraMap K[X] (RatFunc K) b) ≠ 0 := RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero h)
+  have hab : h = algebraMap K[X] (RatFunc K) a / algebraMap K[X] (RatFunc K) b :=
+    (RatFunc.num_div_denom h).symm
+  have hqb : ¬ q ∣ b := (valuation_le_one_iff hq h).mp hνh.le
+  have hqa : ¬ q ∣ a := fun hqa => by
+    have h1 := (valuation_algebraMap_lt_one_iff hq a).mpr hqa
+    have h2 := (valuation_algebraMap_eq_one_iff hq b).mpr hqb
+    have : valuationAt hq h < 1 := by
+      rw [hab, map_div₀, h2, div_one]; exact h1
+    rw [hνh] at this; exact lt_irrefl _ this
+  set N := implicitDeriv η a * b - a * implicitDeriv η b - C (k : K) * lam * a * b
+  have hN : Δ h - (k : RatFunc K) * Λ * h =
+      algebraMap K[X] (RatFunc K) N / algebraMap K[X] (RatFunc K) (b ^ 2) := by
+    rw [hab, Derivation.leibniz_div, monomialDerivation_algebraMap_eq_implicitDeriv,
+      monomialDerivation_algebraMap_eq_implicitDeriv]
+    simp only [smul_eq_mul, N, map_sub, map_mul, map_pow, hΛ, map_natCast,
+      show algebraMap K[X] (RatFunc K) (C (k : K)) = (k : RatFunc K) by simp]
+    field_simp
+  have hνN : valuationAt hq (Δ h - (k : RatFunc K) * Λ * h) = 1 := by
+    rw [hN, map_div₀, (valuation_algebraMap_eq_one_iff hq N).mpr
+      (not_dvd_wronskian_of_noCancel η hq hmon hlam hnc hqa hqb hkpos),
+      (valuation_algebraMap_eq_one_iff hq (b ^ 2)).mpr
+        (fun hd => hqb (hq.prime.dvd_of_dvd_pow hd)), div_one]
+  have hmul := congrArg (valuationAt hq) key
+  rw [map_mul, map_pow, hνP, hνN, ← exp_nsmul] at hmul
+  have : valuationAt hq (Δ x) = exp (k : ℤ) := by
+    rw [eq_inv_of_mul_eq_one_left hmul, ← exp_neg]; congr 1; simp
+  rw [this, ← exp_zero, exp_le_exp] at hx
+  omega
+
+/-- `valuationAt` depends only on the prime ideal: associated irreducibles give the same one. -/
+theorem valuationAt_eq_of_associated {p p' : K[X]} (hp : Irreducible p) (hp' : Irreducible p')
+    (h : Associated p p') : valuationAt hp = valuationAt hp' := by
+  have : heightOneOfIrreducible hp = heightOneOfIrreducible hp' := by
+    ext1
+    simp only [heightOneOfIrreducible]
+    exact Ideal.span_singleton_eq_span_singleton.mpr h
+  simp only [valuationAt, this]
+
+/-- At a special irreducible `q` (`Dq = λq`), a logarithmic derivative has no pole. -/
+theorem valuation_logDeriv_le_one_of_special {q lam : K[X]} (hq : Irreducible q)
+    (hlam : implicitDeriv η q = lam * q) (u : RatFunc K) :
+    valuationAt hq (Δ u / u) ≤ 1 := by
+  by_cases hu : u = 0
+  · simp [hu]
+  obtain ⟨e, he⟩ := exists_valuation_eq_exp hq hu
+  have h1 := valuation_logDeriv_sub_le_one hq η hu he
+  have hΔP : Δ (algebraMap K[X] (RatFunc K) q) / algebraMap K[X] (RatFunc K) q =
+      algebraMap K[X] (RatFunc K) lam := by
+    rw [monomialDerivation_algebraMap_eq_implicitDeriv, hlam, map_mul,
+      mul_div_cancel_right₀ _ (RatFunc.algebraMap_ne_zero hq.ne_zero)]
+  rw [hΔP] at h1
+  have h2 : valuationAt hq ((e : RatFunc K) * algebraMap K[X] (RatFunc K) lam) ≤ 1 := by
+    rw [map_mul]
+    have : (e : RatFunc K) = algebraMap K (RatFunc K) (e : K) := by simp
+    rw [this]
+    exact mul_le_one' (valuationAt_algebraMap_le_one hq _) (valuation_algebraMap_le_one hq _)
+  have := (Valuation.map_add _ (Δ u / u - (e : RatFunc K) * algebraMap K[X] (RatFunc K) lam)
+    ((e : RatFunc K) * algebraMap K[X] (RatFunc K) lam)).trans (max_le h1 h2)
+  simpa using this
+
+
+end Core
 
 open Risch CompPoly
 open scoped Differential
 
 universe u
+
+section Generic
+
+open Polynomial
+
+variable {K : Type u} [Field K] [Differential K]
+
+/-- **G1. The reduced form (any nonlinear monomial with classified specials).** Over a field
+`K` whose constants contain an algebraically closed `C` that is all of `K(t)`'s constants: if
+the specials are supported by `S` (N2) with no cancellation at `S`'s factors (N3), then a Laurent
+`f` has an elementary integral (any constants) iff `f = v′ + Σ cᵢ·uᵢ′/uᵢ` with `v` Laurent,
+`cᵢ ∈ C`, and every `uᵢ ∈ K[t]` a nonzero divisor of a power of `t·S`. (The proof is Bronstein
+SI-I Thm 5.7.1's argument at normal places, generic in `η` in `Risch/Monomial/`, plus N3 at the
+factors of `S`.) -/
+theorem nl_reduced_iff {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C K]
+    {η : K[X]} (hη : IsNonlinear η)
+    (hconst : ∀ c : C, (algebraMap C K c)′ = 0)
+    (hC : ∀ y : MonomialExt K η, y′ = 0 → y ∈ (algebraMap C (MonomialExt K η)).range)
+    {S : K[X]} (hS0 : S ≠ 0) (hS : SpecialSupport η S)
+    (hnc : ∀ p : K[X], p.Monic → Irreducible p → p ∣ S → NoCancelAt η p)
+    {f : MonomialExt K η} (hf : IsLaurent f) :
+    HasElementaryIntegralAnyConstants (MonomialExt K η) f ↔
+      ∃ v : MonomialExt K η, IsLaurent v ∧ ∃ (m : ℕ) (c : Fin m → C) (u : Fin m → K[X]),
+        (∀ i, u i ≠ 0 ∧ ∃ N : ℕ, u i ∣ (X * S) ^ N) ∧
+        f = v′ + ∑ i, algebraMap C (MonomialExt K η) (c i) *
+          Differential.logDeriv (aeval (MonomialExt.t : MonomialExt K η) (u i)) := by
+  classical
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap C K).injective
+  -- the constants of the model are the image of `C`, so they are algebraically closed
+  have hmem : ∀ c : C, algebraMap C (MonomialExt K η) c ∈ Constants (MonomialExt K η) := fun c => by
+    rw [mem_constants_iff, IsScalarTower.algebraMap_apply C K (MonomialExt K η), DifferentialAlgebra.deriv_algebraMap,
+      hconst c, map_zero]
+  have hCA : ConstantsAlgClosed (MonomialExt K η) := by
+    let φ : C →+* Constants (MonomialExt K η) :=
+      { toFun := fun c => ⟨_, hmem c⟩
+        map_one' := Subtype.ext (by simp)
+        map_mul' := fun x y => Subtype.ext (by simp)
+        map_zero' := Subtype.ext (by simp)
+        map_add' := fun x y => Subtype.ext (by simp) }
+    have hbij : Function.Bijective φ := by
+      refine ⟨fun x y hxy => (algebraMap C (MonomialExt K η)).injective
+        (congrArg Subtype.val hxy), fun y => ?_⟩
+      obtain ⟨c, hc⟩ := hC y.1 y.2
+      exact ⟨c, Subtype.ext hc⟩
+    exact IsAlgClosed.of_ringEquiv C _ (RingEquiv.ofBijective φ hbij)
+  constructor
+  · intro hint
+    obtain ⟨ι', _, c, hc, u', v, hfL⟩ := liouville_anyConstants hCA hint
+    have hcK : ∀ i, ∃ c' : C, algebraMap C (MonomialExt K η) c' = c i := fun i => hC (c i) (hc i)
+    choose c' hc'e using hcK
+    set ck : ι' → K := fun i => algebraMap C K (c' i) with hck
+    set Δ := monomialDerivation (algebraMap K[X] (RatFunc K) η) with hΔ
+    let fR : RatFunc K := f
+    let vR : RatFunc K := v
+    let uR : ι' → RatFunc K := u'
+    have hf' : fR = ∑ i, algebraMap K (RatFunc K) (ck i) * (Δ (uR i) / uR i) + Δ vR := by
+      have e : ∀ i, c i = algebraMap K (MonomialExt K η) (ck i) := fun i => by
+        rw [← hc'e i, hck, ← IsScalarTower.algebraMap_apply]
+      have := hfL
+      simp only [e, Differential.logDeriv] at this
+      exact this
+    have hΔv : Δ vR = fR - ∑ i, algebraMap K (RatFunc K) (ck i) * (Δ (uR i) / uR i) := by
+      rw [hf']; ring
+    -- `f` has no pole off `t`
+    obtain ⟨s, p, hsp⟩ := hf
+    have hfe : fR = algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) X ^ s := by
+      have hX0 : algebraMap K[X] (RatFunc K) X ≠ 0 := RatFunc.algebraMap_ne_zero X_ne_zero
+      have h1 : fR * algebraMap K[X] (RatFunc K) X ^ s = algebraMap K[X] (RatFunc K) p := by
+        have := hsp
+        rw [MonomialExt.aeval_t] at this
+        exact this
+      rw [← h1, mul_div_cancel_right₀ _ (pow_ne_zero _ hX0)]
+    have hfq : ∀ q (hq : Irreducible q), ¬ q ∣ X → valuationAt hq fR ≤ 1 := fun q hq hqX => by
+      rw [hfe, map_div₀, map_pow, (valuation_algebraMap_eq_one_iff hq X).mpr hqX, one_pow, div_one]
+      exact valuation_algebraMap_le_one hq p
+    -- `v` has no pole off `t`
+    have hvq : ∀ q (hq : Irreducible q), ¬ q ∣ X → valuationAt hq vR ≤ 1 := fun q hq hqX => by
+      by_cases hn : q ∣ Differential.implicitDeriv η q
+      · have hlc : q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hq.ne_zero
+        set q' := q * Polynomial.C q.leadingCoeff⁻¹ with hq'def
+        have hq'm : q'.Monic := monic_mul_leadingCoeff_inv hq.ne_zero
+        have hassoc : Associated q q' :=
+          associated_mul_unit_right q _ (Polynomial.isUnit_C.mpr (IsUnit.mk0 _ (inv_ne_zero hlc)))
+        have hq' : Irreducible q' := hassoc.irreducible hq
+        rw [Core.valuationAt_eq_of_associated hq hq' hassoc]
+        have hu : Polynomial.C q.leadingCoeff * Polynomial.C q.leadingCoeff⁻¹ = (1 : K[X]) := by
+          rw [← Polynomial.C_mul, mul_inv_cancel₀ hlc, Polynomial.C_1]
+        obtain ⟨l, hl⟩ := hn
+        have hDq' : Differential.implicitDeriv η q' = q' * (Polynomial.C q.leadingCoeff *
+            (Polynomial.C (q.leadingCoeff⁻¹)′ + Polynomial.C q.leadingCoeff⁻¹ * l)) := by
+          rw [hq'def, Derivation.leibniz, Differential.implicitDeriv_C, hl, smul_eq_mul, smul_eq_mul]
+          linear_combination (-(q * (Polynomial.C (q.leadingCoeff⁻¹)′ +
+            Polynomial.C q.leadingCoeff⁻¹ * l))) * hu
+        have hsp' : IsSpecialPoly η q' := ⟨_, hDq'⟩
+        have hlam : Differential.implicitDeriv η q' = (Polynomial.C q.leadingCoeff *
+            (Polynomial.C (q.leadingCoeff⁻¹)′ + Polynomial.C q.leadingCoeff⁻¹ * l)) * q' := by
+          rw [hDq', mul_comm]
+        have hq'X : q' ≠ X := fun h => hqX (hassoc.dvd.trans (by rw [h]))
+        have hq'S : q' ∣ S := hS q' hq'm hq' hq'X hsp'
+        have hq'X' : ¬ q' ∣ X := fun h => hqX (hassoc.dvd_iff_dvd_left.mpr h)
+        apply Core.valuation_le_one_of_noCancel η hq' hq'm hlam (hnc q' hq'm hq' hq'S)
+        rw [hΔv]
+        refine (Valuation.map_sub _ _ _).trans (max_le (hfq q' hq' hq'X') ?_)
+        refine Valuation.map_sum_le _ fun i _ => ?_
+        rw [map_mul]
+        exact mul_le_one' (valuationAt_algebraMap_le_one hq' _)
+          (Core.valuation_logDeriv_le_one_of_special η hq' hlam (uR i))
+      · apply valuation_le_one_of_deriv_le η hq hn
+        rw [hΔv]
+        refine (Valuation.map_sub _ _ _).trans (max_le ((hfq q hq hqX).trans ?_)
+          (valuation_sum_logDeriv_le hq hn ck uR))
+        rw [← WithZero.exp_zero]; exact WithZero.exp_le_exp.mpr (by norm_num)
+    -- `v` is Laurent
+    have hvL : IsLaurent v := by
+      obtain ⟨a, k, hak⟩ := exists_eq_div_X_pow_of_valuation_le_one hvq
+      refine ⟨k, a, ?_⟩
+      rw [MonomialExt.aeval_t]
+      have hX0 : algebraMap K[X] (RatFunc K) X ≠ 0 := RatFunc.algebraMap_ne_zero X_ne_zero
+      show vR * (RatFunc.X : RatFunc K) ^ k = _
+      rw [hak, ← RatFunc.algebraMap_X, div_mul_cancel₀ _ (pow_ne_zero _ hX0)]
+    -- group the logarithmic part over monic irreducibles
+    obtain ⟨P, dd, hP, hdd, hsum⟩ := exists_sum_logDeriv_eq η ck uR
+    have hdd0 := hdd (fun i => by simp only [hck]; exact hconst (c' i))
+    have hnormal : ∀ p ∈ P, ¬ p ∣ Differential.implicitDeriv η p → ¬ p ∣ X → dd p = 0 :=
+      fun p hpP hn hpX => by
+        have hp := (hP p hpP).1
+        refine eq_zero_of_valuation_sum_le_one η hp (hP p hpP).2 hn P hP hpP dd ?_
+        have hfv : ∑ p ∈ P, algebraMap K (RatFunc K) (dd p) *
+            (Δ (algebraMap K[X] (RatFunc K) p) / algebraMap K[X] (RatFunc K) p) = fR - Δ vR -
+            algebraMap K (RatFunc K) (∑ x, ck x * Differential.logDeriv (uR x).num.leadingCoeff) := by
+          rw [hf', hsum]; ring
+        rw [hfv]
+        refine (Valuation.map_sub _ _ _).trans (max_le ((Valuation.map_sub _ _ _).trans (max_le
+          (hfq p hp hpX) (valuation_deriv_le_one hp η (hvq p hp hpX))))
+          (valuationAt_algebraMap_le_one hp _))
+    -- the coefficients are in `C`
+    have hddC : ∀ p, ∃ e : C, algebraMap C K e = dd p := fun p => by
+      obtain ⟨e, he⟩ := hC (algebraMap K (MonomialExt K η) (dd p))
+        (by rw [DifferentialAlgebra.deriv_algebraMap, hdd0 p, map_zero])
+      exact ⟨e, (algebraMap K (MonomialExt K η)).injective
+        (by rw [← IsScalarTower.algebraMap_apply]; exact he)⟩
+    choose ddC hddC using hddC
+    -- the output
+    let I := Finset.univ.filter fun i => (uR i).num.leadingCoeff ≠ 0
+    let Ps := P.filter fun p => p ∣ Differential.implicitDeriv η p ∨ p ∣ X
+    let L : List (C × K[X]) := (I.toList.map fun i => (c' i, Polynomial.C (uR i).num.leadingCoeff))
+      ++ (Ps.toList.map fun p => (ddC p, p))
+    refine ⟨v, hvL, L.length, fun i => (L.get i).1, fun i => (L.get i).2, ?_, ?_⟩
+    · intro i
+      show (L.get i).2 ≠ 0 ∧ ∃ N : ℕ, (L.get i).2 ∣ (X * S) ^ N
+      have hmem := List.get_mem L i
+      rcases List.mem_append.mp hmem with h | h
+      · obtain ⟨j, hj, hji⟩ := List.mem_map.mp h
+        rw [← hji]
+        have hj' := (Finset.mem_filter.mp (Finset.mem_toList.mp hj)).2
+        refine ⟨Polynomial.C_ne_zero.mpr hj', 1, ?_⟩
+        exact (Polynomial.isUnit_C.mpr (IsUnit.mk0 _ hj')).dvd
+      · obtain ⟨p, hp, hpi⟩ := List.mem_map.mp h
+        rw [← hpi]
+        have hp' := Finset.mem_filter.mp (Finset.mem_toList.mp hp)
+        have hpirr := (hP p hp'.1).1
+        refine ⟨hpirr.ne_zero, 1, ?_⟩
+        rw [pow_one]
+        rcases hp'.2 with hsp | hpX
+        · by_cases hpX : p ∣ X
+          · exact dvd_mul_of_dvd_left hpX S
+          · have hpne : p ≠ X := fun h => hpX (h ▸ dvd_rfl)
+            exact dvd_mul_of_dvd_right (hS p (hP p hp'.1).2 hpirr hpne hsp) X
+        · exact dvd_mul_of_dvd_left hpX S
+    · -- the sum over `Fin L.length` is the list's sum
+      set g : C × K[X] → MonomialExt K η := fun cu => algebraMap C (MonomialExt K η) cu.1 *
+        Differential.logDeriv (aeval (MonomialExt.t : MonomialExt K η) cu.2) with hgdef
+      have hfin : (∑ i : Fin L.length, algebraMap C (MonomialExt K η) (L.get i).1 *
+          Differential.logDeriv (aeval (MonomialExt.t : MonomialExt K η) (L.get i).2)) =
+          (L.map g).sum := by
+        rw [← List.sum_ofFn]
+        congr 1
+        conv_rhs => rw [← List.ofFn_get L]
+        rw [List.map_ofFn]
+        rfl
+      -- each term, read in `RatFunc K`
+      let gR : C × K[X] → RatFunc K := g
+      have hg : ∀ (e : C) (w : K[X]), gR (e, w) =
+          algebraMap K (RatFunc K) (algebraMap C K e) *
+            (Δ (algebraMap K[X] (RatFunc K) w) / algebraMap K[X] (RatFunc K) w) := fun e w => by
+        simp only [gR, hgdef, Differential.logDeriv, MonomialExt.aeval_t]
+        rw [IsScalarTower.algebraMap_apply C K (MonomialExt K η)]
+        rfl
+      rw [hfin, List.map_append, List.sum_append, List.map_map, List.map_map,
+        Finset.sum_map_toList, Finset.sum_map_toList]
+      change fR = Δ vR + (∑ i ∈ I, gR (c' i, Polynomial.C (uR i).num.leadingCoeff)
+        + ∑ p ∈ Ps, gR (ddC p, p))
+      simp only [hg]
+      rw [hf', hsum]
+      have h1 : algebraMap K (RatFunc K)
+          (∑ x, ck x * Differential.logDeriv (uR x).num.leadingCoeff) =
+          ∑ i ∈ I, algebraMap K (RatFunc K) (algebraMap C K (c' i)) *
+            (Δ (algebraMap K[X] (RatFunc K) (Polynomial.C (uR i).num.leadingCoeff)) /
+              algebraMap K[X] (RatFunc K) (Polynomial.C (uR i).num.leadingCoeff)) := by
+        rw [map_sum, ← Finset.sum_filter_add_sum_filter_not Finset.univ
+          fun i => (uR i).num.leadingCoeff ≠ 0]
+        have h0 : ∑ i ∈ Finset.univ.filter (fun i => ¬ (uR i).num.leadingCoeff ≠ 0),
+            algebraMap K (RatFunc K) (ck i * Differential.logDeriv (uR i).num.leadingCoeff) = 0 :=
+          Finset.sum_eq_zero fun i hi => by
+            rw [not_not.mp (Finset.mem_filter.mp hi).2, Differential.logDeriv_zero, mul_zero,
+              map_zero]
+        rw [h0, add_zero]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [RatFunc.algebraMap_C, ← RatFunc.algebraMap_eq_C, monomialDerivation_div_algebraMap,
+          map_mul]
+      have h2 : ∑ p ∈ P, algebraMap K (RatFunc K) (dd p) *
+          (Δ (algebraMap K[X] (RatFunc K) p) / algebraMap K[X] (RatFunc K) p) =
+          ∑ p ∈ Ps, algebraMap K (RatFunc K) (algebraMap C K (ddC p)) *
+            (Δ (algebraMap K[X] (RatFunc K) p) / algebraMap K[X] (RatFunc K) p) := by
+        rw [← Finset.sum_filter_add_sum_filter_not P
+          fun p => p ∣ Differential.implicitDeriv η p ∨ p ∣ X]
+        have h0 : ∑ p ∈ P.filter (fun p => ¬ (p ∣ Differential.implicitDeriv η p ∨ p ∣ X)),
+            algebraMap K (RatFunc K) (dd p) *
+              (Δ (algebraMap K[X] (RatFunc K) p) / algebraMap K[X] (RatFunc K) p) = 0 :=
+          Finset.sum_eq_zero fun p hp => by
+            have hp' := Finset.mem_filter.mp hp
+            rw [hnormal p hp'.1 (fun h => hp'.2 (Or.inl h)) (fun h => hp'.2 (Or.inr h)), map_zero,
+              zero_mul]
+        rw [h0, add_zero]
+        refine Finset.sum_congr rfl fun p _ => ?_
+        rw [hddC p]
+      rw [h1, h2]
+      ring
+  · rintro ⟨v, -, m, c, u, -, hf⟩
+    apply HasElementaryIntegral.anyConstants
+    apply hasElementaryIntegral_of_liouville
+    refine ⟨Fin m, inferInstance, fun i => algebraMap C (MonomialExt K η) (c i),
+      fun i => (hmem (c i)), fun i => aeval (MonomialExt.t : MonomialExt K η) (u i), v, ?_⟩
+    rw [hf, add_comm]
+
+end Generic
 
 section Bernoulli
 
