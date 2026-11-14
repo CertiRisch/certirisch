@@ -420,6 +420,7 @@ import Risch.JacK.O2Sig
 import Risch.JacK.O2Ell
 import Risch.JacK.O2Lam
 import Risch.JacK.O2Spec
+import Risch.JacK.O2Pkg
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
