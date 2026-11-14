@@ -206,7 +206,10 @@ theorem inf_phase1 {g : ℕ} {f A B : ℤ_[p][X]} (hfdeg : f.natDegree = 2 * g +
         PowerSeries.X * aeval (E2 (PowerSeries.C 0 + PowerSeries.X * U0)) (B.reflect (K - (g + 1))) =
           ((W ^ N : ℤ_[p][X]) : PowerSeries ℤ_[p]) * h ∧
       (W.map ψ).roots = ((C (U.reverse.leadingCoeff)⁻¹ * U.reverse).roots.filter
-        fun z => ‖z - ψ 0‖ < 1).map (V.reflect (g + 1)).eval := by
+        fun z => ‖z - ψ 0‖ < 1).map (V.reflect (g + 1)).eval ∧
+      (f.reflect (2 * g + 2)).eval 0 = 0 ∧ IsUnit ((f.reflect (2 * g + 2)).derivative.eval 0) ∧
+      (∀ z ∈ (C (U.reverse.leadingCoeff)⁻¹ * U.reverse).roots,
+        (V.reflect (g + 1)).eval z ^ 2 = ((f.reflect (2 * g + 2)).map ψ).eval z) := by
   have hf2 : f.natDegree ≤ 2 * g + 2 := by omega
   obtain ⟨hUr, ⟨κ', hκ', hF1'⟩, hF2', hF3', hF4'⟩ := reflected_facts (A := A.map ψ) (B := B.map ψ)
     (f := f.map ψ) hK (natDegree_map_le.trans hA) (natDegree_map_le.trans hB)
@@ -229,6 +232,6 @@ theorem inf_phase1 {g : ℕ} {f A B : ℤ_[p][X]} (hfdeg : f.natDegree = 2 * g +
       C κ' * (C (U.reverse.leadingCoeff)⁻¹ * U.reverse) ^ N := by
     rw [← hF1']; simp
   obtain ⟨W, h, hW, hh, hG, hWr⟩ := wdisc_pkg hQr hfr0 hfr1 hU0 hU0c hUr hκ' hN hF1'' hF2' hF3' hF4'
-  exact ⟨U0, W, h, hU0c, hU0, hW, hh, hG, hWr⟩
+  exact ⟨U0, W, h, hU0c, hU0, hW, hh, hG, hWr, hfr0, hfr1, hF4'⟩
 
 end Risch.JacK

@@ -137,4 +137,57 @@ theorem conj_centre_exists (hp2 : p ≠ 2) {f A B : ℤ_[p][X]}
   obtain ⟨Woinv, hWoi⟩ := exists_inv_of_unit_const (S := sh c Wo) (by rw [sh_constantCoeff]; exact hWo)
   exact ⟨O2.conjOut (g := g) hp2 hY hY₀i hsi hW ha hA hB rfl hWoi hhi hhi' hG hGm hWr hVr hcount, rfl⟩
 
+lemma natDegree_le_of_eq_add {A Den A₁ : ℤ_[p][X]} {a : ℤ_[p]} {K : ℕ}
+    (hA : A.natDegree ≤ K) (hD : Den.natDegree ≤ K)
+    (h : A = C a * Den + C (p : ℤ_[p]) * A₁) : A₁.natDegree ≤ K := by
+  have hp0 : (p : ℤ_[p]) ≠ 0 := by exact_mod_cast hp.out.ne_zero
+  have e : C (p : ℤ_[p]) * A₁ = A - C a * Den := by rw [h]; ring
+  have := congrArg natDegree e
+  rw [natDegree_C_mul hp0] at this
+  rw [this]
+  exact (natDegree_sub_le _ _).trans (max_le hA (natDegree_C_mul_le _ _ |>.trans hD))
+
+/-- **The disc at `∞`'s package.** -/
+theorem inf_exists (hp2 : p ≠ 2) {g : ℕ} (hg : 1 ≤ g) {f A B : ℤ_[p][X]}
+    (hfdeg : f.natDegree = 2 * g + 1) (hflc : IsUnit f.leadingCoeff)
+    (hQ : (A ^ 2 - B ^ 2 * f).map red ≠ 0) {K : ℕ} (hK : g + 1 ≤ K)
+    (hA : A.natDegree ≤ K) (hB : B.natDegree ≤ K - (g + 1)) {U V : 𝕂[X]} (hU : U.Monic)
+    (hV : V.natDegree ≤ g + 1) {N : ℕ} (hN : 1 ≤ N) (hUK : N * U.natDegree = 2 * K) {κ : 𝕂} (hκ : κ ≠ 0)
+    (hF1 : (A ^ 2 - B ^ 2 * f).map ψ = C κ * U ^ N)
+    (hF2 : ∀ α ∈ U.roots, (A.map ψ).eval α + (B.map ψ).eval α * V.eval α = 0)
+    (hF3 : ∀ α ∈ U.roots, V.eval α ≠ 0 → ¬((A.map ψ).eval α = 0 ∧ (B.map ψ).eval α = 0))
+    (hF4 : ∀ α ∈ U.roots, V.eval α ^ 2 = (f.map ψ).eval α)
+    {a : ℤ_[p]} {A₁ B₁ Den : ℤ_[p][X]} (ha : IsUnit a)
+    (hAeq : A = C a * Den + C (p : ℤ_[p]) * A₁) (hBeq : B = C (p : ℤ_[p]) * B₁) (hDen : Den.Monic)
+    (hDle : Den.natDegree ≤ K)
+    (hDK : 2 * (K - Den.natDegree) = N * (U.roots.filter fun α => 1 < ‖α‖).card) :
+    Nonempty (InfOut f A₁ B₁ a N g U Den) := by
+  have hp0 : (p : ℤ_[p]) ≠ 0 := by exact_mod_cast hp.out.ne_zero
+  have hA₁ := natDegree_le_of_eq_add hA hDle hAeq
+  have hB₁ : B₁.natDegree ≤ K - (g + 1) := by
+    rw [hBeq, natDegree_C_mul hp0] at hB; exact hB
+  have hf : f.natDegree ≤ 2 * g + 2 := by omega
+  by_cases h0 : (U.roots.filter fun α => 1 < ‖α‖) = 0
+  · have hDK' : Den.natDegree = K := by rw [h0, Multiset.card_zero, mul_zero] at hDK; omega
+    exact ⟨infOutTrivial hK hA₁ hB₁ hf hDen hDK' h0⟩
+  · obtain ⟨U0, W, h, hU0c, hU0, hW, hh, hG, hWr, hfs0, hfs1, hF4r⟩ :=
+      inf_phase1 hfdeg hflc hQ hK hA hB hU hV hN hUK hκ hF1 hF2 hF3 hF4
+    have hWdeg : W.natDegree = (U.roots.filter fun α => 1 < ‖α‖).card := by
+      rw [← card_roots_map_eq hW.monic, hWr, Multiset.card_map, filter_reverse_roots hU, Multiset.card_map]
+    have hpos : 0 < (U.roots.filter fun α => 1 < ‖α‖).card := Multiset.card_pos.2 h0
+    have hKD : Den.natDegree < K := by
+      by_contra hc
+      have : K - Den.natDegree = 0 := by omega
+      rw [this] at hDK
+      have := Nat.mul_pos (by omega : 0 < N) hpos
+      omega
+    obtain ⟨U', hUi⟩ := exists_inv_of_unit_const hU0c
+    obtain ⟨hinv, hhi⟩ := exists_inv_of_unit_const (PowerSeries.isUnit_iff_constantCoeff.1 hh)
+    obtain ⟨Wi, hWi⟩ := exists_inv_of_unit_const (S := aeval (PowerSeries.C 0 + PowerSeries.X * U0)
+      (Den.reflect Den.natDegree)) (by
+        rw [constantCoeff_aeval_C_add, ← coeff_zero_eq_eval_zero, coeff_reflect, revAt_le (Nat.zero_le _),
+          Nat.sub_zero, hDen.coeff_natDegree]; exact isUnit_one)
+    exact ⟨infOut hp2 hg hf hK hA₁ hB₁ hDen hKD (by rw [hDK, hWdeg]) hU0 hU0c hUi hWi hW ha hhi hAeq hBeq
+      hG hfs0 hfs1 hU hF4r hWr⟩
+
 end Risch.JacK
