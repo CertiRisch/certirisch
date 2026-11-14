@@ -1,10 +1,13 @@
 # ADR 0024: radicand normalization before the Hyp-family routes
 
-**Status: draft v1, under independent review; the lead's answers to the five questions recorded (2026-11-14). Not signed off.** Branch `adr24-radnorm` (from
+**Status: signed off by the lead as draft v2 (2026-11-14)**, after the independent review of v1 (`notes/reviews/2026-11-14-adr24.md`) and v2's resolutions; no definition or statement changed from v1 (section "Sign-off"). Build: stages N1–N4 below. Branch `adr24-radnorm` (from
 `main` at `6267703`). No library code under `Risch/` changes. Files:
 - Lean draft `~/scratch/adr24/Draft.lean` (Appendix A; definitions Q1–Q9, statements W1–W10;
-  compiles; 31 statements: 20 `sorry`, 11 proved as shape checks).
-- Tests `~/scratch/adr24/Tests.lean` (Appendix B; 83 `#guard`s, all pass).
+  compiles; 31 statements: 19 `sorry`, 12 proved: 11 as shape checks, and W10c from W8a and W8c
+  through `Risch/ChangeGen.lean`).
+- Tests `~/scratch/adr24/Tests.lean` (Appendix B; 89 `#guard`s, all pass).
+- Statement-level controls `~/scratch/adr24/Ctrl.lean` (Appendix E; the review's `d/Ctrl.tail`,
+  10 `#guard`s, appended to A ++ B; checklist item 2b).
 - Mutation spec `~/scratch/adr24/mutants.json` (Appendix C).
 - Reach runner `~/scratch/adr24/run_norm_reach.py` (not committed; Appendix D gives its hash and
   outputs). It imports `~/scratch/adr24/run_trig_route_corpus_s4.py`, a byte-identical copy of
@@ -38,12 +41,13 @@
   same source value. So the entry points' answers on the normalized problem are answers about `e`.
 - **The trig route** gets the same treatment: `routeTrig3`, ADR 0022's T6–T7 on `routeExpr3`.
 - **Reach, measured through the Lean entry points** (checklist item 9; Appendix D): on ADR 0022's
-  107 trig entries, **89** answered by `routeTrig3` (30 Hyp `integral`, 8 Hyp
-  `notElementary`, 11 HypB, 35 HypK, 5 G0), against 5 for ADR 0022's `routeTrig` with the same
-  producers, with **no flip**. On the expression corpus, no new answers: its 4 remaining reports
+  107 trig entries, **91** answered by `routeTrig3` (30 Hyp `integral`, 8 Hyp
+  `notElementary`, 11 HypB, 37 HypK, 5 G0), against 5 for ADR 0022's `routeTrig` with the same
+  producers, with **no flip**. v1 measured 89; v2's HypK producer also tries `d = −2` (review
+  L-3), which answers two more. On the expression corpus, no new answers: its 4 remaining reports
   are on route `sub` or have the radicand `x`, where `normXY` is `none`.
 - **A new ADR, not an amendment of ADR 0017** (decision 1).
-- **Estimate:** 4 stages, caps 3 + 3 + 3 + 2 = 11 days; 1,200–2,300 Lean lines plus about 500
+- **Estimate:** 4 stages, caps 3 + 3 + 4 + 2 = 12 days; 1,200–2,300 Lean lines plus about 500
   Python.
 
 ## Context
@@ -80,8 +84,9 @@
    - The normalization is a separate concern, with its own definitions (Q1–Q3) and transfer lemma
      (W4).
    - **Cost:** a parallel trig layer (Q8–Q9: `routeTrig3`, `trueReads3`, `TrigRouted3.Holds`,
-     about 50 lines). Its statements W10 restate ADR 0022's S1, S3–S6 on `routeExpr3`. Four of
-     them are proved in the draft from W8–W9, exactly as ADR 0022 proves S1, S3 and S6.
+     about 50 lines). Its statements W10 restate ADR 0022's S1, S3–S6 on `routeExpr3`. Five of
+     them are proved in the draft: W10a, b, f, g exactly as ADR 0022 proves S1, S3 and S6, and
+     W10c (S4) from W8a and W8c through the shared change-of-generator library (v2).
 2. **Where it sits:** only where `routeExpr2` gives ADR 0008's report back on a routable report
    (`.base (.direct r)`, `routable r`), with `toXY e = some p` and `normXY p = some nq`. Then Hyp,
    HypB, HypK in that order (ADR 0014's then ADR 0017's order), each on `nq.q`. A refusal falls
@@ -159,7 +164,8 @@
 | W8d | `routed3_no_flip` | no `true`/`false` pair from two runs (any producers) with a model; with W7c this covers a `routeExpr2` run against a `routeExpr3` run | proved (from W8a–c) |
 | W9 | `routeExpr3_trueReads` | ADR 0022's S3 lemma on `routeExpr3`: in a model without `hgen`, a `true` verdict holds in `trueReads3`, with an elementary integral | `sorry` |
 | W10a, b | `routeTrig3_eq`, `routeTrig3_verdict_of` | provenance; no trig answer lost against ADR 0022's `routeTrig` | proved |
-| W10c, d, e | `routeTrig3_notElementary`, `routeTrig3_integral`, `routeTrig3_hasElementaryIntegral` | ADR 0022's S4, S5, S5′ on `routeExpr3` | `sorry` |
+| W10c | `routeTrig3_notElementary` | ADR 0022's S4 on `routeExpr3` | proved (from W8a, W8c, W10a; the tail is `Risch.ChangeGen.not_changeGen_tower`) |
+| W10d, e | `routeTrig3_integral`, `routeTrig3_hasElementaryIntegral` | ADR 0022's S5, S5′ on `routeExpr3` | `sorry` |
 | W10f, g | `routeTrig3_sound`, `routeTrig3_no_flip` | ADR 0022's S3, S6 | proved (from W10a, c–e) |
 
 **Proof plan.**
@@ -180,8 +186,49 @@
   for the ∀ part (as N5); HypK's `.base` case is unreachable (`rischHypK_empty_ne_base`).
 - **W9** as ADR 0022's S3 (`routeExpr2_trueReads`): the values field is a model, W8a there, and
   the normalized realization carried to `M` (`Risch/Trig/Lift.lean`).
-- **W10c–e** as ADR 0022's S4/S5/S5′ with W8a/W8c/W9 in place of N5/`verdict2_false_holds`/S3's
-  lemma; their proofs use those lemmas only through their statements.
+- **W10c** (proved in the draft, v2): S4's model construction (`scaled_setup`,
+  `valField_model`), W8a and W8c in the values field, then
+  `Risch.ChangeGen.not_changeGen_tower` (`Risch/ChangeGen.lean`, on `main` since `9d667c2`) with
+  S4's tower `towerOverValField`. It cites the shared library instead of copying S4's tail.
+- **W10d–e** as ADR 0022's S5/S5′ with W8a/W9 in place of N5/S3's lemma; their proofs use those
+  lemmas only through their statements.
+
+## Draft v2: the review's findings and what changed (2026-11-14)
+
+The review of v1 (`notes/reviews/2026-11-14-adr24.md`): ready for sign-off once L-1's guard is
+added; no high or medium finding. **No definition or statement changed in v2** (`diff` of
+`Draft.lean`, v1 → v2: the module header, W10c's docstring, and W10c's proof in place of `sorry`).
+
+| finding | v2 |
+|---|---|
+| L-1 conservativity untested | six guards on Rubi 4.7.7:1336 with its G0 certificate and an always-offering Hyp producer (checklist item 5); M26 (the review's C1) in the spec, caught by 5 guards |
+| L-2 no statement-level controls | checklist item 2b, Appendix E (the reviewer's `d/Ctrl.tail`); ADR 0017's HypB/HypK controls cited |
+| L-3 producer-setting losses | `d = −2` named as the next reach step (losses, stop trigger 2, R3); HypK's routed producer tries it (`ROUTE_D_VALUES`, built in N4); re-measured through Lean ("Corpus impact") |
+| W10c (lead) | proved through `Risch.ChangeGen.not_changeGen_tower`, not a copy of S4's tail |
+| N-1 N3's size | 600–1,000 lines, cap 4 days, with the shared parts named |
+| N-2 spec and text | M26 fills the numbering; `helpers` lists the 12 proved statements; the draft says W1–W10 |
+
+## Sign-off (lead, 2026-11-14)
+
+The lead's instruction, verbatim (its last part): "Re-run the checklist and spec. If no statement
+changed, record ADR 0024 as signed off by the lead, merge it (docs-only, under the lock), and
+build it under its signed-off stages and stop triggers, merging through gate_merge.sh at
+milestones."
+
+- **Re-run on v2** (Appendix D):
+  - A ++ B ++ E: exit 0, 19 `sorry`, 99 `#guard`s;
+  - mutation: 27 caught / 2 equivalent / 1 required / 0 unexplained, exit 0;
+  - failure sites: 16 rows, exit 0;
+  - reach through Lean: 91 of 107, 0 STOP rows.
+- **No statement changed:** the `diff` of `Draft.lean`, v1 → v2, is the module header, W10c's
+  docstring, and W10c's proof in place of `sorry`.
+- **So ADR 0024 is signed off as draft v2:** definitions Q1–Q9 and statements W1–W10
+  (Appendix A), the stages, caps and stop triggers below (N3's cap 4 days; stop trigger 2 at 89).
+- **Build debts:**
+  - M25's listing (`required`): at N1/N2, remove `routable r` from `routeExpr3` and confirm that
+    `routeExpr3_hyp`/`routeExpr3_base` fail, then record the result here (the shared harness's
+    rule 7).
+  - The producer change `ROUTE_D_VALUES` is committed in N4.
 
 ## Rule 9c table (checklist item 1)
 
@@ -198,7 +245,7 @@
 No producer chooses a sub-problem: the normalized problem is a function of `e`. The producers are
 asked about `nq.q` (W7d), and a producer that reads its argument is tested (Appendix B, `onlyP`).
 
-## Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## Pre-sign-off checklist (CLAUDE.md), run on draft v2
 
 1. **Rule 9c table:** above.
 2. **Degenerate settings** (each a `#guard` in Appendix B unless noted):
@@ -219,6 +266,28 @@ asked about `nq.q` (W7d), and a producer that reads its argument is tested (Appe
    | characteristic `p`, the zero derivation | excluded by E2E's hypotheses (`CharZero C`, `X′ = 1`), as ADR 0014/0017; not re-tested |
    | W4 for any stored parts `A`, `B`, `A′`, `B′` | the generality holds: `HypRealization` reads only `P` and the source |
 
+2b. **Statement-level controls** (review L-2; Appendix E, `Ctrl.lean`, appended to A ++ B; exit 0).
+   With `y² = P`, `y ∉ ℚ(x)`, Hyp's E7 identity `srcVal = A + ((h + b)·y)′` holds iff
+   `B = w′ + w·P′/(2P)` in `ℚ(x)`, `w = h + b` (`ev` injective; `1, y` independent). `ident` below
+   is that equation, evaluated in `Lvl 0`:
+
+   | control | data | expected |
+   |---|---|---|
+   | `eHi` normalized, honest | `P = x³ + 1`, `w = 1` | holds |
+   | forgery `b ↦ b + 1` (the `linRejected` forgery) | the same | fails |
+   | forgery: the original problem's `B` (no factor `g`; the `sourceMismatch` forgery) | the same | fails |
+   | W5 on the original curve, `a = (x³ + 1)/x²`, `g = 1/x`, `B_orig = B/g` | `w/g` | holds |
+   | W5, the wrong placement | `w·g` | fails |
+   | sign: `g ↦ −g`, `B_orig ↦ −B_orig` | `w/(−g)` | holds |
+   | trig path `cos³x·√(sin x)`: normalized; `b ↦ b + 1`; W5 with `g = 1/(1 + t²)` | `P = 2t³ + 2t` | holds; fails; holds |
+
+   So each check the run makes is one the meaning reads: with a forged certificate that skipped a
+   check, the routed `integral` statement would be false in any realization (assuming a model:
+   question 2). For HypB (W5′) and HypK (W5″) the meanings are ADR 0017's `hypBReads`/`hypKReads`
+   on `nq.q.toHyp s`, and their statement-level controls are ADR 0017's checklist item 2b (its
+   HypB row on `eHB`: `w ↦ w + 1`, `c ↦ c + 1`; its HypK row on `eHK`: `w ↦ w + 1`). They apply
+   here literally: `eHB3`'s and `eHK3`'s normalized problems are ADR 0017's `eHB`/`eHK` problems
+   (`P = x³ ± 1`, the same `B`), with the same certificates. W4/W4″ carry them to `y² = a`.
 3. **Honest-input controls:** a rational radicand is normalized (`pN`, `pI`, the trig `eA`); the
    honest split passes `radNormWith`; each refusal exit of `routeExpr3` has an honest producer
    answered: Hyp `notElementary` (`eHn`), Hyp `integral` (`eHi`, `eA`), HypB `integralLog`
@@ -232,6 +301,12 @@ asked about `nq.q` (W7d), and a producer that reads its argument is tested (Appe
    - Hyp refuses, then HypB answers: `eHB3` with Hyp's offer for another problem.
    - HypB refuses, then HypK answers: `eHK3` with a zero log certificate.
    - All refuse: `base report` (`eLo`, `eTwo`).
+   - **`routeExpr2` answers a normalizable problem** (review L-1): Rubi 4.7.7:1336,
+     `cos x·√(1 + 1/sin x)` (genus 0, a rational radicand that `normXY` normalizes), with its
+     corpus G0 certificate and a Hyp producer that offers for every problem (`alwaysHyp`):
+     `base g0 integral` through `routeExpr3` and `routeTrig3`, and
+     `routeExpr3.verdict = routeExpr2.verdict` (and the trig pair). Mutant M26 (the review's C1)
+     is caught by these guards.
    - **End to end on the trig class:** `cos³x·√(sin x)` (`eA`, Rubi 4.1.0:398's integrand):
      `toTrig`, `toXY`, `normXY`, Hyp `integral`, through `routeTrig3`. ADR 0022's `routeTrig`
      with the same producer has no answer (S4's loss).
@@ -242,15 +317,18 @@ asked about `nq.q` (W7d), and a producer that reads its argument is tested (Appe
    normalized problems are identical: `P = x³ ± 1`, `B = 1/(x⁴ ± x)`). The corpus run computes
    every certificate.
 7. **Failure-site table:** below; `check_failure_sites.py` passes (Appendix D).
-8. **Mutation table:** Appendix D. 29 mutants: 26 caught, 2 argued equivalent, 1 required by a
-   statement, exit code 0.
+8. **Mutation table:** Appendix D. 30 mutants (v2 adds M26, the review's C1; `helpers` lists the
+   12 proved statements, so a proof a mutant breaks is not compiled): 27 caught, 2 argued
+   equivalent, 1 required by a statement, exit code 0. No mutant has "other errors".
 9. **Corpus reach through the Lean entry points:** "Corpus impact" below, measured by
    `routeTrig3`/`routeExpr3` in Lean on the draft's own definitions (compiled from `Draft.lean`
    at the run's start; its sha256 is recorded with the results).
 
 **Flipped-expectation controls:** three guards with the opposite expectation were appended to
 the draft and tests and each failed (`did not evaluate to true`): `eHn` as `norm hyp integral`,
-`eA`'s `routeTrig3` as `base report`, `radNorm (x³ + 1)` as `some`.
+`eA`'s `routeTrig3` as `base report`, `radNorm (x³ + 1)` as `some`. In v2, two more on the L-1
+guards: `e1336`'s `routeTrig3` as `base report`, and its `routeExpr3` verdict as `none`; each
+failed.
 
 ### Failure-site table
 
@@ -277,13 +355,14 @@ the draft and tests and each failed (`did not evaluate to true`): `eHn` as `norm
 
 Measured by `~/scratch/adr24/run_norm_reach.py` under the gate lock (it takes the lock itself),
 on the draft's own definitions (`Draft.lean`, compiled to an olean at the run's start, sha256
-`e199ada0…2464`, the committed Appendix A). Each generated file prints `routeTrig3`/`routeExpr3`'s
+`03003ebb…940d`, the committed Appendix A of v2; v1's run used `e199ada0…2464`). Each generated file prints `routeTrig3`/`routeExpr3`'s
 answer (ROUTED), ADR 0022's `routeTrig`/ADR 0017's `routeExpr2`'s answer with **the same
 producers** (ROUTED2), and the entry points' own answers on the normalized problem (RAWN).
-Producers: `scripts/route_producers.py`, unchanged (G0, G0K on `toXY`'s problem; Hyp, HypB,
-HypK on `normXY`'s).
+Producers: `scripts/route_producers.py` (G0, G0K on `toXY`'s problem; Hyp, HypB, HypK on
+`normXY`'s), unchanged except that v2's HypK producer tries `ROUTE_D_VALUES = (−1, 2, 3, 5, −2)`
+(review L-3; sha256 `77d17756…4877`; the change is built in N4).
 
-**ADR 0022's 107 trig entries: 89 answered by `routeTrig3`** (84 new), against **5** by
+**ADR 0022's 107 trig entries: 91 answered by `routeTrig3`** (86 new), against **5** by
 `routeTrig` with the same producers. **No flip** (no routed answer of the other kind than Rubi's,
 than the entry point's own on the normalized problem, or than `routeTrig`'s; 0 STOP rows).
 
@@ -291,30 +370,34 @@ than the entry point's own on the normalized problem, or than `routeTrig`'s; 0 S
 |---|---|---|---|
 | elementary | `norm hyp integral` (Hyp, stage 2a) | 30 | report |
 | elementary | `norm hypB integralLog` | 11 | report |
-| elementary | `norm hypK integralLogK` | 35 | report |
+| elementary | `norm hypK integralLogK` | 37 | report |
 | special (Elliptic) | `norm hyp notElementary` | 8 | report |
 | elementary | `base g0 integral` (G0, unchanged) | 5 | the same |
-| elementary | report (losses, below) | 15 | report |
+| elementary | report (losses, below) | 13 | report |
 | elementary | `toTrig` refuses (two radicals) | 3 | the same |
 
 - **`normXY` normalizes all 104 problems** that `toTrig` and `toXY` compute (every radicand is
   rational in `t`).
 - **By the spike's class** (`route_trig_entries.json`'s `spike_class`): all 30 "2a integral" and
   all 8 "2a notElementary" are answered by Hyp; all 6 "2b-1 integral" (4 HypB, 2 HypK); 33 of 38
-  "2b-2"; and, beyond the spike's 86, the 6 "two quadratic fields" (HypK over one of them) and
+  "2b-2" in v1, 35 in v2 (the two new answers are in that class, although the spike labelled their fields `ℚ(√−1)` and `ℚ(√2)`; Lean checked them over `ℚ(√−2)`); and, beyond the spike's 86, the 6 "two quadratic fields" (HypK over one of them) and
   the spike's timeout (`Sin[2x]/Sqrt[9 − Cos[x]⁴]`, HypK).
-- **The 15 losses, each with the producers' recorded reason** (none is a refusal by a Lean
+- **v1 → v2, entry by entry:** exactly two tags changed, both from report to
+  `norm hypK integralLogK` over `ℚ(√−2)`: 4.3.3.1:594 `(3 + Tan[x])/√(4 + 3·Tan[x])` and
+  4.4.7:129 `1/√(1 − Cot[x]²)`. Every other entry has v1's tag.
+- **The 13 losses, each with the producers' recorded reason** (none is a refusal by a Lean
   check of an offered certificate):
   - 10 × `Cot[x]^k·(1 + Cot[x])^γ` (4.4.2.1): residues outside every quadratic field ("residue
     field larger"; the spike's "2b-1 none"). Out of reach of the Hyp family.
-  - 3 × `(1 − Cot[x]²)^γ` (4.4.7:127–129): HypK's producer finds "two quadratic fields" or
-    `d = −2` outside ADR 0015's corpus fields (`D_VALUES`; risk R3).
-  - `(3 + Tan[x])/Sqrt[4 + 3·Tan[x]]` (4.3.3.1:594): HypB's log producer timed out (240 s); HypK's
-    `d = −2` is outside `D_VALUES`.
+  - 2 × `(1 − Cot[x]²)^γ` (4.4.7:127–128): HypK's producer finds "two quadratic fields" (the
+    residues need a biquadratic field). Out of reach of HypK's single quadratic field.
   - `1/(Sec[x] − Cos[x])^(7/2)` (4.7.7:661): an irrational residue at infinity (the spike's "2b-2
     None").
-- **Time and memory:** the slowest routed file's `routeTrig3` run 0.79 s; peak 4,359 MB per file;
-  the front-end probe 5.2 s, 4,369 MB.
+- **Time and memory (v2):** the slowest routed file's `routeTrig3` run 0.81 s; peak 4,379 MB per
+  file; the front-end probe 5.3 s, 4,410 MB.
+- **The next reach steps** are producer settings, not definitions: other fields `d` for HypK,
+  and HypB's log-producer time-out. The Hyp-family limits (10 × 4.4.2.1, 2 × 4.4.7, 4.7.7:661)
+  need a larger residue field or a residue at infinity outside `ℚ`.
 - **Reproducibility:** a first run (on the draft before its last edit, a doc-comment heading)
   gave the same tag on every entry.
 
@@ -345,16 +428,26 @@ answers. **Question 2.**
 |---|---|---|---|
 | N1 | Q1–Q7 verbatim in `Risch/Route/Norm.lean` and `Risch/Route/Run3.lean`; Appendix B as `Test/RouteNormChecks.lean`; W1–W5 (the `polyXY` value lemma first) | 400–800 | 3 days |
 | N2 | W6–W8; the statement check `Test/Adr24Statements.lean` with its negative-control script (trust base: for sign-off with the stage) | 400–700 | 3 days |
-| N3 | Q8–Q9 in `Risch/Trig/Run3.lean`; W9, W10 | 300–600 | 3 days |
-| N4 | the corpus: the runner into `scripts/` (from `~/scratch/adr24/run_norm_reach.py`), its selftest, the record in `corpus/`, the answered entries as `Test/` files (one `#guard` each, under the 6,144 MB and 120 s caps), README, lemma map, build log | 100–200 Lean (generated) + 500 Python | 2 days |
+| N3 | Q8–Q9 in `Risch/Trig/Run3.lean`; W9, W10 | 600–1,000 | 4 days |
+| N4 | the corpus: `ROUTE_D_VALUES` (`d = −2`) in `scripts/route_producers.py` (review L-3); the runner into `scripts/` (from `~/scratch/adr24/run_norm_reach.py`), its selftest, the record in `corpus/`, the answered entries as `Test/` files (one `#guard` each, under the 6,144 MB and 120 s caps), README, lemma map, build log | 100–200 Lean (generated) + 500 Python | 2 days |
 
 Milestone: N1–N3 in one gate (`gate_merge.sh`), N4 in a second.
+
+**N3's size (v2, review N-1).** R2's figure, about 250 lines per route family for ADR 0022's S3
+proof, applies to W9 for the three normalized families, so about 750 lines; the base case reuses
+S3 itself (`routeExpr2_trueReads`), and the lift (`Risch/Trig/Lift.lean`) is shared. W10c is
+already proved in the draft (about 20 lines, through `Risch/ChangeGen.lean`); W10d–e follow S5/S5′
+(about 100 lines). So 600–1,000 lines, and the cap is raised from 3 to 4 days (total 12 days).
 
 **Stop and report:**
 1. Any flip (rule 14): a routed answer of the other kind than Rubi's, than the entry point's own
    answer on the normalized problem, or than `routeTrig`/`routeExpr2`'s.
-2. Reach through the Lean entry points below 89 of 107 trig entries (measured here), unless a
-   recorded reason explains each loss.
+2. Reach through the Lean entry points below 89 of 107 trig entries (the lead's answer 5),
+   unless a recorded reason explains each loss. (v2 measures 91 with HypK's producer also trying
+   `d = −2`; the floor stays the lead's 89 unless the lead raises it.) The recorded reasons separate limits of the Hyp
+   family (a residue field larger than quadratic, an irrational residue at infinity) from
+   **producer settings** (a field `d` that HypK's producer does not try, a producer time-out),
+   which are cheap to revisit (review L-3).
 3. W4 or W6 needs a hypothesis beyond `g ≠ 0` and `g²·P = a`, or a property of `sqSplit`.
 4. A statement false as stated, or a signed-off definition or statement (ADR 0011, 0013–0015,
    0017, 0022) has to change.
@@ -368,9 +461,11 @@ Milestone: N1–N3 in one gate (`gate_merge.sh`), N4 in a second.
 - **R1 (W3's library lemma).** `polyXY`'s value is `ev (Frac.ofP p)`: a coefficient-sum lemma for
   `CompPoly.CPolynomial`. If none exists on the pinned CompPoly, about 100 lines.
 - **R2 (W9).** ADR 0022's S3 proof is about 250 lines per route family; the three normalized
-  routes reuse its pattern (cap N3).
-- **R3 (reach).** The producers are ADR 0014/0017's, unchanged. HypK's producer is limited to ADR
-  0015's corpus fields (`D_VALUES`), so some 2b-2 entries may stay losses with that reason
+  routes reuse its pattern (cap N3, raised to 4 days in v2).
+- **R3 (reach).** The producers are ADR 0014/0017's. HypK's producer tried only ADR 0015's corpus
+  fields (`D_VALUES = (−1, 2, 3, 5)`) in v1; v2 adds `d = −2` for routed problems
+  (`ROUTE_D_VALUES` in `scripts/route_producers.py`, built in N4; review L-3). Other fields stay
+  a producer setting: the Lean side accepts any `QF d` with a kernel-checked non-square proof
   (Appendix D lists each loss with its reason).
 - **R4 (non-vacuity).** Deferred, as for every Hyp-family route.
 
@@ -403,15 +498,15 @@ Recorded:
 None of these answers changes a definition or a statement (Appendix A is unchanged), so the
 review proceeds on draft v1 (`8b889fa`).
 
-## Appendix A: the Lean draft v1 (`~/scratch/adr24/Draft.lean`, verbatim)
+## Appendix A: the Lean draft v2 (`~/scratch/adr24/Draft.lean`, verbatim)
 
 ```lean
 import Risch
 
 /-!
-# ADR 0024 draft v1: radicand normalization before the Hyp-family routes
+# ADR 0024 draft v2: radicand normalization before the Hyp-family routes
 
-Not signed off. Definitions Q1–Q9 and statements W1–W12 for the lead's review brief; statements
+Not signed off. Definitions Q1–Q9 and statements W1–W10 for the lead's review brief; statements
 `sorry` (except where a proof is given as a sanity check of the statement's shape).
 
 ADR 0014's `toXY` computes, from `e`, a problem `y² = a` on route `g0` with `a ∈ ℚ(x)` rational.
@@ -975,7 +1070,10 @@ section TrigSound
 
 variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
 
-/-- **W10c (`notElementary` transfers).** As ADR 0022's S4, with `routeExpr3`. -/
+/-- **W10c (`notElementary` transfers).** As ADR 0022's S4, with `routeExpr3`. Proved from W8a,
+W8c and W10a: S4's model construction, then the shared change-of-generator library's
+`Risch.ChangeGen.not_changeGen_tower` with S4's tower `towerOverValField` (instead of a copy of S4's
+tail). -/
 theorem routeTrig3_notElementary (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
     (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (σ : QI →+* L)
@@ -983,7 +1081,24 @@ theorem routeTrig3_notElementary (pr : Producers) (pr2 : Producers2) (e : ExprK 
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval σ S X}) = ⊤)
     (hdef : e.Defined σ S X) (h : (routeTrig3 pr pr2 e).verdict = some false) :
     ¬ HasElementaryIntegralAnyConstants L (e.eval σ S X) := by
-  sorry
+  obtain ⟨p, hp⟩ : ∃ p, toTrig e = some p := by
+    cases hp : toTrig e with
+    | none => unfold routeTrig3 at h; split at h <;> simp_all [TrigRouted3.verdict]
+    | some p => exact ⟨p, rfl⟩
+  have hv : (routeExpr3 pr pr2 p.et).verdict = some false := by
+    rw [← routeTrig3_eq pr pr2 e p hp]; exact h
+  obtain ⟨hw, ht1, hdefM, hevM, hq, hA, huF⟩ := scaled_setup hC σ hσ S X hX e hdef p hp
+  have hconstM := scaled_const hconst (wOf σ S X p.q)
+  have hF := valField_stable hconstM (S.scale (wOf σ S X p.q)) _ ht1 p.et hdefM
+  obtain ⟨hcF, hCF, hXF, hgenF, hdefF, hevF⟩ :=
+    valField_model hconstM (scaled_constants hC hw) (S.scale (wOf σ S X p.q)) _ ht1 p.et hdefM
+  let _ := restrictDifferential _ hF
+  have hnot := verdict3_false_holds _ hv
+    (routeExpr3_sound (C := C) pr pr2 p.et hcF hCF _ _ hXF hgenF hdefF)
+  -- the tail: the shared change-of-generator library (`Risch/ChangeGen.lean`), with S4's tower
+  obtain ⟨T⟩ := towerOverValField hC σ hσ S X hX e hgen hdef p.q hq hA hw _
+    (huF _ (mem_valField_X (S.scale (wOf σ S X p.q)) _ p.et))
+  exact Risch.ChangeGen.not_changeGen_tower hw _ hF T _ (by rw [← hevM, ← hevF]) hnot
 
 /-- **W10d (`integral` transfers).** As ADR 0022's S5, with `routeExpr3` and `trueReads3`. -/
 theorem routeTrig3_integral (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
@@ -1042,7 +1157,7 @@ theorem routeTrig3_no_flip {C : Type u} [Field C] [IsAlgClosed C] [CharZero C]
 end Risch.Trig
 ```
 
-## Appendix B: the tests v1 (`~/scratch/adr24/Tests.lean`, verbatim; appended to the draft)
+## Appendix B: the tests v2 (`~/scratch/adr24/Tests.lean`, verbatim; appended to the draft)
 
 ```lean
 /-! # ADR 0024 draft v1: tests (Appendix B; appended to the draft) -/
@@ -1155,6 +1270,7 @@ def pI : XYProblem := ⟨.g0, 2, 2 * X / (1 + X ^ 2), ⟨[], .mul (.inv (.add .y
 def tag3 {e : Expr} : Routed3 e → String
   | .base (.base (.direct (.report ..))) => "base report"
   | .base (.base (.direct _)) => "base direct"
+  | .base (.base (.g0 _ _ _ _ (.answer _ _ _ (.integral ..)))) => "base g0 integral"
   | .base (.base _) => "base routed"
   | .base (.hypB _ _ _ _ _ _) => "base hypB"
   | .base (.hypK _ _ _ _ _ _ _) => "base hypK"
@@ -1304,18 +1420,59 @@ def prA : Producers := ⟨fun _ => none, fun _ => none, fun _ => some (sA, cA)�
 #guard (routeTrig prA none₂ eA).verdict == none
 #guard (routeTrig3 prA none₂ eA).verdict == some true
 
+/-! ### Conservativity on a normalizable genus-0 problem (review L-1)
+
+Rubi 4.7.7:1336, `cos x·√(1 + 1/sin x)`: `toXY` gives route `g0`, `n = 2`, a rational radicand
+that `normXY` normalizes, and `routeExpr2` answers it with G0 (the certificate is the corpus
+producer's, from `~/scratch/adr24/runs/`). The Hyp producer `alwaysHyp` offers a certificate for
+every problem: `routeExpr3` must still keep `routeExpr2`'s answer (W7b/W7c), and never ask it. -/
+
+def e1336 : E := .mul (.exp (.mul (q (1/2)) (.log (.add (q 1) (.inv (.mul (sub (ex 1) (exn 1))
+  (.inv (.mul (q 2) I)))))))) (.mul (.add (ex 1) (exn 1)) (.inv (q 2)))
+def logS {n : ℕ} (u : Lvl n) : Step n := if h : u = 0 then .log 1 one_ne_zero else .log u h
+def tl (k : ℕ) : Lvl k := from0 k X
+def pr1336G : XYProblem → Option (G0Stored × ParamCert) := fun _ => some (⟨[0, (2 * tl 0) / (tl 0 + 1)],
+  1, (Tower.base.snoc (logS ((tl 0 ^ 4 + 4 * tl 0 ^ 2 + 4) / (4 * tl 0 ^ 2)))),
+  (-4 * tl 1 ^ 6 - 8 * tl 1 ^ 4 + 16 * tl 1 ^ 2 + 32) / (tl 1 ^ 9 + 8 * tl 1 ^ 5 + 16 * tl 1)⟩,
+  ⟨tl 0 ^ 2 / 2, (tl 0 ^ 2 + 2) / (2 * tl 0)⟩)
+def alwaysHyp : XYProblem → Option (HypStored × HypCert) := fun _ => some (sA, cA)
+def pr1336 : Producers := ⟨pr1336G, fun _ => none, alwaysHyp⟩
+def et1336 : Risch.Build.Expr := ((toTrig e1336).map (·.et)).getD (.rat 0)
+-- the call-site shape: route `g0`, `n = 2`, and `normXY` normalizes it
+#guard ((toXY et1336).bind normXY).isSome
+-- G0 answers, as in ADR 0022's run, and the always-offering Hyp producer changes nothing
+#guard tagT3 (routeTrig3 pr1336 none₂ e1336) == "base g0 integral"
+#guard tag3 (routeExpr3 pr1336 none₂ et1336) == "base g0 integral"
+#guard (routeExpr3 pr1336 none₂ et1336).verdict == (routeExpr2 pr1336 none₂ et1336).verdict
+#guard (routeExpr3 pr1336 none₂ et1336).verdict == some true
+#guard (routeTrig3 pr1336 none₂ e1336).verdict == (routeTrig pr1336 none₂ e1336).verdict
+
 end Risch.Trig.Adr24Tests
 ```
 
-## Appendix C: the mutation spec (`~/scratch/adr24/mutants.json`, verbatim)
+## Appendix C: the mutation spec v2 (`~/scratch/adr24/mutants.json`, verbatim)
 
 ```json
 {
  "draft": "Draft.lean",
  "tests": [
-  "Tests.lean"
+  "Tests.lean",
+  "Ctrl.lean"
  ],
- "helpers": [],
+ "helpers": [
+  "radNorm_spec",
+  "normXY_spec",
+  "routeExpr3_base_eq",
+  "routeExpr3_base",
+  "routeExpr3_verdict_of",
+  "verdict3_false_holds",
+  "routed3_no_flip",
+  "routeTrig3_eq",
+  "routeTrig3_verdict_of",
+  "routeTrig3_notElementary",
+  "routeTrig3_sound",
+  "routeTrig3_no_flip"
+ ],
  "equivalent": {
   "M3": "P is Frac.ofP of a polynomial, so isPoly P is always true; the conjunct is kept so that W1 states it without a lemma about ofP",
   "M9": "a zero coefficient adds the term 0·xⁱ, whose value (and toH reading) is 0: the same polynomial; only the expression's size changes"
@@ -1458,6 +1615,11 @@ end Risch.Trig.Adr24Tests
    "new": "  | .base (.direct r) =>\n    if true then"
   },
   {
+   "name": "M26 routeExpr3: drops routeExpr2's answer when normXY has a problem (the review's C1)",
+   "old": "  match routeExpr2 pr pr2 e with\n  | .base (.direct r) =>\n    if routable r then",
+   "new": "  match (match routeExpr2 pr pr2 e with\n    | .base (.direct r) => (.base (.direct r) : Routed2 e)\n    | r' => if ((toXY e).bind normXY).isSome then (.base (.direct (integrateExpr e)) : Routed2 e) else r') with\n  | .base (.direct r) =>\n    if routable r then"
+  },
+  {
    "name": "M27 Routed3.verdict: hyp notElementary as true",
    "old": "  | .hyp _ _ _ _ _ (.notElementary ..) => some false\n",
    "new": "  | .hyp _ _ _ _ _ (.notElementary ..) => some true\n"
@@ -1481,7 +1643,131 @@ end Risch.Trig.Adr24Tests
 }
 ```
 
-## Appendix D: commands and outputs (draft v1)
+## Appendix D: commands and outputs (draft v2)
+
+All from the worktree `~/scratch/wt-adr24` (branch `adr24-radnorm`, `origin/main` merged at
+`3ef4643`, `lake build Risch` green: 3530 jobs).
+
+**Hashes (sha256):**
+
+```
+03003ebb2cabfcbbcef9ffb575577c16118886cff16122adb3530afacfcb940d  Draft.lean
+a38f08811e7fa6d7fe6e3e92a99b6ba5c1d2df2c00ad7e126468b078e5da8ea2  Tests.lean
+9d06339f8633691104f00ce2676a8bc32d0d55676500b62ba891a2f6dd1b5311  Ctrl.lean
+ee6a07068c28795d87da7b51005bc5061607c0046effbbcebf614681bff920bb  mutants.json
+5337bdef1861aa79eef70247adc6c6eae07737ff0e25457db36eb8aa511e3cc5  run_norm_reach.py
+7fa5aeaaa926a557e39bf507a3ce1e950d91df4932394080ed4e5d5d7d3cf2f2  run_trig_route_corpus_s4.py
+2770a333ba5fb8ed84a0ce0deb733c8bb447c3507f12155c045f1ff40129d16b  route_trig_entries.json
+77d177561227ab020376b874b7026c97dd57236a434887ab5763476be1324877  scripts/route_producers.py (with ROUTE_D_VALUES; uncommitted, for N4)
+```
+
+**Draft, tests and controls** (`cat Draft.lean Tests.lean Ctrl.lean > DTC.lean; lake env lean
+DTC.lean`): exit 0; 19 warnings `declaration uses 'sorry'`, no other message: all 99 `#guard`s
+(89 + 10) pass; 10.7 s, 3,753,644 KB.
+
+**Flipped-expectation controls (v2)**: `tagT3 (routeTrig3 pr1336 none₂ e1336) == "base report"`
+and `(routeExpr3 pr1336 none₂ et1336).verdict == none`, appended: each `error: Expression …
+did not evaluate to \`true\``.
+
+**Mutation run** (`python3 scripts/mutate_common.py ~/scratch/adr24/mutants.json --root
+~/scratch/wt-adr24`):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+M1 radNormWith: no a ≠ 0: 1 #guard failures, 0 other errors -> caught
+M2 radNormWith: no g²·P = a: 4 #guard failures, 0 other errors -> caught
+M3 radNormWith: no isPoly P: 0 #guard failures, 0 other errors -> survives (equivalent: P is Frac.ofP of a polynomial, so isPoly P is always true; the conjunct is kept so that W1 states it without a lemma about ofP)
+M4 radNormWith: no g ≠ 1: 6 #guard failures, 0 other errors -> caught
+M5 radNormWith: g = c (no 1/D): 34 #guard failures, 0 other errors -> caught
+M6 radNormWith: P without lc(M): 14 #guard failures, 0 other errors -> caught
+M7 sqSplit: c = ∏ Aᵢ^⌊(i−1)/2⌋: 25 #guard failures, 0 other errors -> caught
+M8 sqSplit: Q over the even multiplicities: 35 #guard failures, 0 other errors -> caught
+M9 polyXY: zero coefficients kept: 0 #guard failures, 0 other errors -> survives (equivalent: a zero coefficient adds the term 0·xⁱ, whose value (and toH reading) is 0: the same polynomial; only the expression's size changes)
+M10 polyXY: wrong power: 2 #guard failures, 0 other errors -> caught
+M11 lvlXY: no inverse of the denominator: 22 #guard failures, 0 other errors -> caught
+M12 ySubst: y not substituted: 23 #guard failures, 0 other errors -> caught
+M13 ySubst: not under inv: 12 #guard failures, 0 other errors -> caught
+M14 ySubst: not under pow: 17 #guard failures, 0 other errors -> caught
+M15 ySubst: not under neg: 1 #guard failures, 0 other errors -> caught
+M16 srcSubst: steps not rewritten: 1 #guard failures, 0 other errors -> caught
+M17 normXY: any n: 1 #guard failures, 0 other errors -> caught
+M18 normXY: any route: 1 #guard failures, 0 other errors -> caught
+M19 normXY: y := Y/g: 18 #guard failures, 0 other errors -> caught
+M20 routeExpr3: Hyp asked about p: 1 #guard failures, 0 other errors -> caught
+M21 routeExpr3: HypB asked about p: 1 #guard failures, 0 other errors -> caught
+M22 routeExpr3: HypK asked about p: 1 #guard failures, 0 other errors -> caught
+M23 routeExpr3: Hyp refusal ends the chain: 1 #guard failures, 0 other errors -> caught
+M24 routeExpr3: HypB refusal ends the chain: 1 #guard failures, 0 other errors -> caught
+M25 routeExpr3: any report kind: 0 #guard failures, 0 other errors -> survives (required by routeExpr3_hyp, routeExpr3_hypB, routeExpr3_hypK, routeExpr3_base: W7b/W7d's routable r₀ = true: the run acts only on a routable report. No test reaches a non-routable ADR 0008 answer with a normalizable radical: a genuine radical node makes ADR 0008 report rootOverLog (its tower check refuses the algebraic exp), and the other report kinds come from undefined subterms or generators, which Hyp's source check refuses)
+M26 routeExpr3: drops routeExpr2's answer when normXY has a problem (the review's C1): 5 #guard failures, 0 other errors -> caught
+M27 Routed3.verdict: hyp notElementary as true: 1 #guard failures, 0 other errors -> caught
+M28 Routed3.verdict: hypK dropped: 1 #guard failures, 0 other errors -> caught
+M29 Routed3.verdict: hypB integralLog dropped: 1 #guard failures, 0 other errors -> caught
+M30 routeTrig3: no verdict: 2 #guard failures, 0 other errors -> caught
+summary: 27 caught, 2 equivalent, 1 required by a statement, 0 unexplained survivors []
+exit code 0
+```
+
+**Failure-site check** (`python3 scripts/check_failure_sites.py
+notes/decisions/0024-radicand-normalization.md --section "Pre-sign-off checklist" --draft
+~/scratch/adr24/Draft.lean`):
+
+```
+ok   row the split is untrusted (Yun): radNorm_spec, hypRealization_norm
+ok   row the substitution `y := Y·g`: eval_ySubst, hypRealization_norm
+ok   row inverses in the source: toH_norm, checkSrcH_norm
+ok   row the field changes: hypRealization_norm, hypRealization_denorm
+ok   row a non-squarefree `P`: routeExpr3_sound, rischHyp_norm_orig, checkCurve
+ok   row a chosen sub-problem: normXY_spec, routeExpr3_hyp, routeExpr3_hypB, routeExpr3_hypK
+ok   row the fallback: routeExpr3_base, routeExpr3_base_eq, routeExpr3_verdict_of
+ok   row the realization in `L`: hyp_bridge_norm, hypK_bridge_norm
+ok   row non-elementarity: hyp_bridge_norm, routeExpr3_sound
+ok   row the original curve: rischHyp_norm_orig, rischHypB_norm_orig, rischHypK_norm_orig
+ok   row HypK's `.base`: routeExpr3_hypK, routeExpr3_sound
+ok   row a `notElementary`-kind answer whose certificate no routed statement reads: routeExpr3_sound, rischHyp_norm_orig
+ok   row two runs disagree: routed3_no_flip, routeTrig3_no_flip
+ok   row the trig reading: routeExpr3_trueReads, routeTrig3_integral
+ok   row the trig `notElementary`: routeTrig3_notElementary
+ok   row the trig fallback: routeTrig3_verdict_of, routeTrig3_eq
+failure-site check passed (16 rows, draft /home/claude/scratch/adr24/Draft.lean)
+exit 0
+```
+
+**Reach, the trig entries (v2)** (`timeout 7200 ~/venvs/risch/bin/python -I
+~/scratch/adr24/run_norm_reach.py --trig --jobs 4`, under the gate lock; record
+`~/scratch/adr24/reach_trig_v2.json`; v1's record kept as `~/scratch/adr24/v1/reach_trig.json`):
+
+```
+draft sha256 03003ebb2cabfcbbcef9ffb575577c16118886cff16122adb3530afacfcb940d
+entries 107; with toXY problem 104; normXY some 104
+answered by routeTrig3/routeExpr3: 91; by routeTrig/routeExpr2 (same producers): 5
+routed (Rubi's kind, tag): count
+  elementary | base base direct report | 13
+  elementary | base base g0 integral | 5
+  elementary | no problem | 3
+  elementary | norm hyp integral | 30
+  elementary | norm hypB integralLog | 11
+  elementary | norm hypK integralLogK | 37
+  special | norm hyp notElementary | 8
+main's run (Rubi's kind, tag): count
+  elementary | - | 3
+  elementary | base direct report | 91
+  elementary | base g0 integral | 5
+  special | base direct report | 8
+STOP rows: 0
+probe {'secs': 5.3, 'rss_mb': 4410}; slowest routed runs (s) [0.807, 0.607, 0.449, 0.368, 0.333]; peak MB 4379
+trig exit 0
+```
+
+Entry-by-entry against v1: two tags differ (4.3.3.1:594 and 4.4.7:129, report → `norm hypK
+integralLogK`, both with `QF (-2)` and its kernel-checked `Fact (¬ IsSquare ((-2) : ℚ))`).
+
+**The expression corpus:** not re-run in v2 (its 4 reports have `normXY` `none`, so the
+producer change cannot reach them through `routeExpr3`'s normalized routes); v1's run is below.
+
+**The runner's selftest** (`run_norm_reach.py --selftest`): `selftest: ok`.
+
+### Draft v1's commands and outputs (for the record)
 
 All from the worktree `~/scratch/wt-adr24` (branch `adr24-radnorm`, at `6267703`), `.lake/build` warm.
 
@@ -1611,3 +1897,40 @@ expr exit 0
 ```
 
 **The runner's selftest** (`run_norm_reach.py --selftest`; 4 honest and 7 negative classifier controls, 2 Sugar-writer checks): `selftest: ok`.
+
+## Appendix E: the statement-level controls (`~/scratch/adr24/Ctrl.lean`, verbatim; the review's `d/Ctrl.tail`; appended to A ++ B)
+
+```lean
+
+/-! # Review controls (statement level): Hyp's `integral` identity `A + B·y = A + (w·y)′`, read in
+`ℚ(x)` (`y² = P`, `y ∉ ℚ(x)`): `B = w′ + w·P′/(2P)`. Honest certificates satisfy it; forgeries
+that the checks reject would make it false; W5's original-curve form uses `w/g`. -/
+namespace Risch.Route.Adr24Review
+open Risch Risch.Hyp Risch.Route Risch.Route.Adr24Tests
+local notation "X" => Lvl.x 0
+def ident (B P w : Lvl 0) : Bool := B == D0 w + w * D0 P / (2 * P)
+-- eHi, normalized: `P = x³ + 1`, `w = h + b = 0 + 1`
+#guard ident sHi.B (X ^ 3 + 1) (cHi.h + cHi.lin.solVal)
+-- forged `b ↦ b + 1`: the identity fails
+#guard !(ident sHi.B (X ^ 3 + 1) (cHi.h + cHi.lin.solVal + 1))
+-- forged stored part: the original problem's `B` (not times `g`)
+#guard !(ident (3 * X ^ 3 / (2 * (X ^ 3 + 1))) (X ^ 3 + 1) (cHi.h + cHi.lin.solVal))
+-- W5 on the original curve `y² = a`, `a = (x³ + 1)/x²`, `g = 1/x`, `B_orig = B_norm / g`:
+-- the antiderivative's `y`-part is `(h + b)/g`; `(h + b)·g` (the wrong placement) fails
+#guard ((toXY eHi).bind normXY).map (·.g) == some (1 / X)
+#guard ident (sHi.B / (1 / X)) ((X ^ 3 + 1) / X ^ 2) ((cHi.h + cHi.lin.solVal) / (1 / X))
+#guard !(ident (sHi.B / (1 / X)) ((X ^ 3 + 1) / X ^ 2) ((cHi.h + cHi.lin.solVal) * (1 / X)))
+-- the sign of `g` does not matter (`g ↦ −g`, `y ↦ −y`): `(h + b)/(−g)` with `B_orig ↦ −B_orig`
+#guard ident (-(sHi.B / (1 / X))) ((X ^ 3 + 1) / X ^ 2) ((cHi.h + cHi.lin.solVal) / (-(1 / X)))
+end Risch.Route.Adr24Review
+
+namespace Risch.Trig.Adr24Review
+open Risch Risch.Hyp Risch.Route Risch.Trig.Adr24Tests
+local notation "X" => Lvl.x 0
+def ident (B P w : Lvl 0) : Bool := B == D0 w + w * D0 P / (2 * P)
+-- the trig path entry `cos³x·√(sin x)` (4.1.0:398): normalized identity, a forgery, and W5
+#guard ident sA.B (2 * X ^ 3 + 2 * X) (cA.h + cA.lin.solVal)
+#guard !(ident sA.B (2 * X ^ 3 + 2 * X) (cA.h + cA.lin.solVal + 1))
+#guard ident (sA.B * (1 + X ^ 2)) (2 * X / (1 + X ^ 2)) ((cA.h + cA.lin.solVal) * (1 + X ^ 2))
+end Risch.Trig.Adr24Review
+```
