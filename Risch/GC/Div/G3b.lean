@@ -623,6 +623,62 @@ lemma le_orderTop_of_X_pow_dvd {K : Type} [Field K] {S : PowerSeries K} {k : ℕ
     rw [← HahnSeries.order_eq_orderTop_of_ne_zero h0]
     exact_mod_cast this
 
+/-- **Completeness, step 1:** `z ∈ L(D) ⇒ g z ∈ O` (K4g; Dedekind). -/
+lemma gz_mem (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wdivFun C s m) (z : FF C)
+    (hz : z ∈ LSpace C D) :
+    ∃ a : OC C, algebraMap (OC C) (FF C) a =
+      algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.gexp)) * z := by
+  obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C sp.supp
+  have hmax := checkMaxAt_of_checkMax hB
+  set g := piPow (s.fins.map (·.π)) lc.gexp
+  suffices hval : ∀ v : HeightOneSpectrum (OC C),
+      v.valuation (FF C) (algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly g) * z) ≤ 1 by
+    obtain ⟨a, ha⟩ := HeightOneSpectrum.mem_integers_of_valuation_le_one (R := OC C) (FF C)
+      (algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly g) * z) hval
+    exact ⟨a, ha⟩
+  intro v
+  have hzv := hz (.inl v)
+  rw [show D (.inl v) = wdivFun C s m (.inl v) from congrFun hD _] at hzv
+  simp only [Place.val] at hzv
+  rw [map_mul]
+  have hg1 : v.valuation (FF C) (algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly g)) ≤ 1 :=
+    HeightOneSpectrum.valuation_le_one v (algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly g))
+  by_cases hn : ∃ fw ∈ s.fins, ∃ w ∈ fw.places, PlaceIs C w v.asIdeal
+  · obtain ⟨fw, hfw, w, hw, hPl⟩ := hn
+    obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 hfw
+    obtain ⟨i', hi', rfl⟩ := List.mem_iff_getElem.1 hw
+    rw [wdivFun_inl C sp.supp sp.mults k hk i' hi' v hPl] at hzv
+    have hfk := hfib _ (List.getElem_mem hk)
+    obtain ⟨v₀, ε₀, hε₀, hv₀, huniq, hbr, -⟩ := fibre_place B mc hmax s.fins[k] hfk ⟨i', hi'⟩
+    obtain rfl : v = v₀ := (huniq v).1 hPl
+    have pc := placeCheck_of ((checkFibre_spec hfk).1 _ (List.getElem_mem hi'))
+    haveI : Fact (Irreducible (CPolynomial.toPoly s.fins[k].places[i'].μ)) :=
+      ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+    have hgk : lc.gexp.length = s.fins.length := sp.glen
+    -- `ord g ≥ g_k · e`
+    have hord : (((lc.gexp.getD k 0 * s.fins[k].places[i'].e : ℕ) : ℤ) : WithTop ℤ) ≤
+        (ε₀ (algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly g))).orderTop := by
+      rw [eps_algebraMap hε₀]
+      refine le_orderTop_of_X_pow_dvd ?_
+      have h1 := pi_pow_dvd_piPow s.fins lc.gexp k hk (by omega)
+      have h2 : PowerSeries.X ^ s.fins[k].places[i'].e ∣ rhoW s.fins[k].places[i'] (CPolynomial.toPoly s.fins[k].π) :=
+        (X_pow_dvd_rho_pi pc _).2 le_rfl
+      rw [List.getD_eq_getElem _ 0 (by omega), mul_comm, pow_mul]
+      exact (pow_dvd_pow_of_dvd h2 _).trans (by
+        rw [← map_pow]; exact map_dvd (rhoW s.fins[k].places[i']) h1)
+    have hgv := (hbr _ (-((lc.gexp.getD k 0 * s.fins[k].places[i'].e : ℕ) : ℤ))).2 (by rwa [neg_neg])
+    change v.valuation (FF C) _ ≤ _ at hgv
+    have hk4g := sp.k4g k hk i' hi'
+    calc v.valuation (FF C) (algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly g)) * v.valuation (FF C) z
+        ≤ WithZero.exp (-((lc.gexp.getD k 0 * s.fins[k].places[i'].e : ℕ) : ℤ)) *
+          WithZero.exp ((m.fin.getD k []).getD i' 0) := mul_le_mul' hgv hzv
+      _ = WithZero.exp (-((lc.gexp.getD k 0 * s.fins[k].places[i'].e : ℕ) : ℤ) + (m.fin.getD k []).getD i' 0) :=
+          (WithZero.exp_add _ _).symm
+      _ ≤ 1 := by rw [← WithZero.exp_zero, WithZero.exp_le_exp]; omega
+  · push_neg at hn
+    rw [wdivFun_inl_zero C v hn, WithZero.exp_zero] at hzv
+    exact mul_le_one' hg1 hzv
+
 end Membership
 
 
