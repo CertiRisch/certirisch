@@ -1,6 +1,6 @@
 # ADR 0024: radicand normalization before the Hyp-family routes
 
-**Status: draft v1, for the lead's review brief. Not signed off.** Branch `adr24-radnorm` (from
+**Status: draft v1, under independent review; the lead's answers to the five questions recorded (2026-11-14). Not signed off.** Branch `adr24-radnorm` (from
 `main` at `6267703`). No library code under `Risch/` changes. Files:
 - Lean draft `~/scratch/adr24/Draft.lean` (Appendix A; definitions Q1–Q9, statements W1–W10;
   compiles; 31 statements: 20 `sorry`, 11 proved as shape checks).
@@ -383,6 +383,25 @@ Milestone: N1–N3 in one gate (`gate_merge.sh`), N4 in a second.
    as a follow-up?
 4. **G0/G0K on the normalized problem:** not re-run (they accept rational radicands). Agreed?
 5. **The reach stop trigger** (2): the measured count, or a fixed floor?
+
+### The lead's answers (2026-11-14), verbatim
+
+"Answers: (1) yes, a new ADR with routeExpr3/routeTrig3; (2) defer non-vacuity, recorded; (3) Sq
+per-radicand normalization as a follow-up; (4) agreed; (5) the reach stop trigger at the measured
+89. Record them; the review is starting."
+
+Recorded:
+1. A new ADR (this one); after landing, `routeTrig3` and `routeExpr3` are the user-facing runs,
+   with `routeTrig` and `routeExpr2` kept.
+2. Non-vacuity is deferred (section "Non-vacuity: deferred"; risk R4), as for Hyp, HypB and HypK.
+3. **Follow-up:** per-radicand normalization for Sq (ADR 0016's several-square-roots entry
+   point), not in this ADR's scope.
+4. G0/G0K are not re-run on the normalized problem.
+5. Stop trigger 2 stays at the measured count: reach through the Lean entry points below 89 of
+   107 trig entries stops the build, unless a recorded reason explains each loss.
+
+None of these answers changes a definition or a statement (Appendix A is unchanged), so the
+review proceeds on draft v1 (`8b889fa`).
 
 ## Appendix A: the Lean draft v1 (`~/scratch/adr24/Draft.lean`, verbatim)
 
