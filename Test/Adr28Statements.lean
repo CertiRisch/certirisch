@@ -14,7 +14,7 @@ it proves, the same way.
 Stage X1: X-S2 (`runG0X_integral_eq`, `runG0X_notElementary_eq`), X-S3 (`chain_integral`), the
 helper `rho_ident`, X-S9 (`integral_holds_reads`), X-S10 (`integral_holds_forall`).
 Stage X2: G1 (`nl_reduced_iff`), B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
-(`bernoulli_noCancel`), B5 (`hasElementaryIntegralAnyConstants_lincomb`).
+(`bernoulli_noCancel`), B5 (`hasElementaryIntegralAnyConstants_lincomb`), B4 (`bernoulli_reduced_iff`): stage X2 complete.
 -/
 
 universe u
@@ -130,6 +130,34 @@ theorem hasElementaryIntegralAnyConstants_lincomb {C : Type u} [Field C] [Algebr
 
 example : type_of% @hasElementaryIntegralAnyConstants_lincomb.{u} = type_of% @_root_.Risch.NLM.hasElementaryIntegralAnyConstants_lincomb.{u} := rfl
 #same_binders hasElementaryIntegralAnyConstants_lincomb _root_.Risch.NLM.hasElementaryIntegralAnyConstants_lincomb
+
+/-- **B4. Theorem NL (Bernoulli).** With `β ≠ 0`, `b ≠ 0`, `b′ = −nαb − nβ`, (F3), `1 − b·tⁿ`
+irreducible (the guard X4 gives this for G0X), **and `α` integrable over `K`** (`hα`; v2, review
+M-1: the log of `S = 1 − btⁿ` is `S′/S = n·t′/t − nα`, and folding it into `c₀·t′/t` moves
+`−nα·c₁` into `w`; without `hα` B4 is false, by the review's counterexamples (a), the zero
+derivation, Appendix D §6, and (b), `K = C(x, eˣ)`): a Laurent `f` has an elementary integral
+(any constants) iff `f = v′ + c₀·t′/t + w` with `v` Laurent, `c₀ ∈ C`, and `w ∈ K` having an
+elementary integral over `K`. For G0X (`K = C(X)`) `hα` holds: every element of `C(X)` has an
+elementary integral. (v3, re-review L-1′: `ConstantsAlgClosed K` follows from `hconst` and `hC`,
+since `Const(K) ⊆ Const(K(t)) = C`; the proof uses it for H7 on `w`, then H8 over `K(t)`.) -/
+theorem bernoulli_reduced_iff {C : Type u} [Field C] [IsAlgClosed C] [Algebra C K]
+    {α β b : K} {n : ℕ} (hn : 0 < n) (hβ : β ≠ 0) (hb0 : b ≠ 0)
+    (hconst : ∀ c : C, (algebraMap C K c)′ = 0)
+    (hC : ∀ y : MonomialExt K (bernoulliEta α β n), y′ = 0 →
+      y ∈ (algebraMap C (MonomialExt K (bernoulliEta α β n))).range)
+    (hb : b′ = -(n : K) * α * b - n * β) (hexp : HExp α n)
+    (hirr : Irreducible (1 - Polynomial.C b * X ^ n))
+    (hα : HasElementaryIntegralAnyConstants K α)
+    {f : MonomialExt K (bernoulliEta α β n)} (hf : IsLaurent f) :
+    HasElementaryIntegralAnyConstants (MonomialExt K (bernoulliEta α β n)) f ↔
+      ∃ v : MonomialExt K (bernoulliEta α β n), IsLaurent v ∧ ∃ (c₀ : C) (w : K),
+        HasElementaryIntegralAnyConstants K w ∧
+        f = v′ + algebraMap C _ c₀ * Differential.logDeriv (MonomialExt.t :
+          MonomialExt K (bernoulliEta α β n)) + algebraMap K _ w :=
+  by apply _root_.Risch.NLM.bernoulli_reduced_iff <;> assumption
+
+example : type_of% @bernoulli_reduced_iff.{u} = type_of% @_root_.Risch.NLM.bernoulli_reduced_iff.{u} := rfl
+#same_binders bernoulli_reduced_iff _root_.Risch.NLM.bernoulli_reduced_iff
 
 
 end Bernoulli

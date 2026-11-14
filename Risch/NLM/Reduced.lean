@@ -11,6 +11,8 @@ Appendix A's statements verbatim. B5 by H7 (`liouville_anyConstants`) and H8
 (`hasElementaryIntegral_of_liouville`), as the re-review's L-1′ proposed. G1 by H7, then
 Bronstein SI-I Thm 5.7.1's argument at normal places (as `Risch.reduced_integral_form`), and N3 at
 special places through `Core.valuation_le_one_of_noCancel` (a residue argument in `AdjoinRoot q`).
+B4 by G1 with `S = 1 − b·tⁿ` (B2, B3), the factorization `uᵢ = κ·tᵃ·Sᵇ`, `S′/S = nβtⁿ =
+n(t′/t − α)`, and H7 on `α` (`hα`) then H8 for `w`; (⇐) by H7 on `w` and H8.
 -/
 
 namespace Risch.NLM
@@ -163,6 +165,62 @@ theorem valuation_logDeriv_le_one_of_special {q lam : K[X]} (hq : Irreducible q)
   have := (Valuation.map_add _ (Δ u / u - (e : RatFunc K) * algebraMap K[X] (RatFunc K) lam)
     ((e : RatFunc K) * algebraMap K[X] (RatFunc K) lam)).trans (max_le h1 h2)
   simpa using this
+
+
+
+open Risch Polynomial Differential
+open scoped Differential
+
+variable {K : Type*} [Field K] [CharZero K] [Differential K]
+
+/-- Divisors of `(X·S)^N`, `S` irreducible and not associated to `X`: `C κ · Xᵃ · Sᵇ`. -/
+theorem dvd_X_mul_pow {S u : K[X]} (hS : Irreducible S) {N : ℕ} (h : u ∣ (X * S) ^ N) :
+    ∃ (κ : K) (a b : ℕ), κ ≠ 0 ∧ u = C κ * X ^ a * S ^ b := by
+  rw [mul_pow] at h
+  obtain ⟨u₁, u₂, h₁, h₂, rfl⟩ := exists_dvd_and_dvd_of_dvd_mul h
+  obtain ⟨a, -, ha⟩ := (dvd_prime_pow prime_X N).mp h₁
+  obtain ⟨b, -, hb⟩ := (dvd_prime_pow hS.prime N).mp h₂
+  obtain ⟨e₁, he₁⟩ := ha.symm
+  obtain ⟨e₂, he₂⟩ := hb.symm
+  obtain ⟨r₁, hr₁, hr₁e⟩ := Polynomial.isUnit_iff.mp e₁.isUnit
+  obtain ⟨r₂, hr₂, hr₂e⟩ := Polynomial.isUnit_iff.mp e₂.isUnit
+  refine ⟨r₁ * r₂, a, b, mul_ne_zero hr₁.ne_zero hr₂.ne_zero, ?_⟩
+  rw [← he₁, ← he₂, ← hr₁e, ← hr₂e, C_mul]
+  ring
+
+variable {α β b : K} {n : ℕ}
+
+local notation "M" => MonomialExt K (bernoulliEta α β n)
+
+theorem t_ne_zero : (MonomialExt.t : M) ≠ 0 := fun h => by
+  have := (MonomialExt.transcendental_t (K := K) (η := bernoulliEta α β n))
+  rw [h] at this
+  exact this (isAlgebraic_zero)
+
+theorem aeval_t_ne_zero {p : K[X]} (hp : p ≠ 0) : aeval (MonomialExt.t : M) p ≠ 0 := fun h =>
+  MonomialExt.transcendental_t (K := K) (η := bernoulliEta α β n) ⟨p, hp, h⟩
+
+/-- `t′/t = α + β·tⁿ`. -/
+theorem logDeriv_t :
+    Differential.logDeriv (MonomialExt.t : M) =
+      algebraMap K M α + algebraMap K M β * MonomialExt.t ^ n := by
+  rw [Differential.logDeriv, MonomialExt.deriv_t, div_eq_iff t_ne_zero, bernoulliEta, map_add,
+    map_mul, map_mul, aeval_C, aeval_C, map_pow, aeval_X]
+  ring
+
+/-- `S(t)′/S(t) = n·β·tⁿ` for `S = 1 − b·tⁿ` when `b′ = −nαb − nβ`. -/
+theorem logDeriv_S (hn : 0 < n) (hb : b′ = -(n : K) * α * b - n * β) :
+    Differential.logDeriv (aeval (MonomialExt.t : M) (1 - C b * X ^ n)) =
+      algebraMap K M ((n : K) * β) * MonomialExt.t ^ n := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have hS0 : (1 - C b * X ^ (m + 1) : K[X]) ≠ 0 := fun h => by
+    have := congrArg (fun p : K[X] => p.coeff 0) h
+    simp at this
+  have hD := Core.implicitDeriv_g (α := α) (β := β) (b := b) (m := m) hb
+  rw [Differential.logDeriv,
+    deriv_aeval_eq_implicitDeriv _ _ (MonomialExt.deriv_t (bernoulliEta α β (m + 1))) _, hD]
+  simp only [map_mul, aeval_C, map_pow, aeval_X]
+  rw [mul_div_assoc, div_self (aeval_t_ne_zero hS0), mul_one]
 
 
 end Core
@@ -441,6 +499,151 @@ theorem hasElementaryIntegralAnyConstants_lincomb {C : Type u} [Field C] [Algebr
     simp only [Sum.elim_inl, Sum.elim_inr, Derivation.map_add, Derivation.leibniz, smul_eq_mul,
       hconst c, hconst d, mul_zero, add_zero, mul_add, Finset.mul_sum]
     ring
+
+/-- **B4. Theorem NL (Bernoulli).** With `β ≠ 0`, `b ≠ 0`, `b′ = −nαb − nβ`, (F3), `1 − b·tⁿ`
+irreducible (the guard X4 gives this for G0X), **and `α` integrable over `K`** (`hα`; v2, review
+M-1: the log of `S = 1 − btⁿ` is `S′/S = n·t′/t − nα`, and folding it into `c₀·t′/t` moves
+`−nα·c₁` into `w`; without `hα` B4 is false, by the review's counterexamples (a), the zero
+derivation, Appendix D §6, and (b), `K = C(x, eˣ)`): a Laurent `f` has an elementary integral
+(any constants) iff `f = v′ + c₀·t′/t + w` with `v` Laurent, `c₀ ∈ C`, and `w ∈ K` having an
+elementary integral over `K`. For G0X (`K = C(X)`) `hα` holds: every element of `C(X)` has an
+elementary integral. (v3, re-review L-1′: `ConstantsAlgClosed K` follows from `hconst` and `hC`,
+since `Const(K) ⊆ Const(K(t)) = C`; the proof uses it for H7 on `w`, then H8 over `K(t)`.) -/
+theorem bernoulli_reduced_iff {C : Type u} [Field C] [IsAlgClosed C] [Algebra C K]
+    {α β b : K} {n : ℕ} (hn : 0 < n) (hβ : β ≠ 0) (hb0 : b ≠ 0)
+    (hconst : ∀ c : C, (algebraMap C K c)′ = 0)
+    (hC : ∀ y : MonomialExt K (bernoulliEta α β n), y′ = 0 →
+      y ∈ (algebraMap C (MonomialExt K (bernoulliEta α β n))).range)
+    (hb : b′ = -(n : K) * α * b - n * β) (hexp : HExp α n)
+    (hirr : Irreducible (1 - Polynomial.C b * X ^ n))
+    (hα : HasElementaryIntegralAnyConstants K α)
+    {f : MonomialExt K (bernoulliEta α β n)} (hf : IsLaurent f) :
+    HasElementaryIntegralAnyConstants (MonomialExt K (bernoulliEta α β n)) f ↔
+      ∃ v : MonomialExt K (bernoulliEta α β n), IsLaurent v ∧ ∃ (c₀ : C) (w : K),
+        HasElementaryIntegralAnyConstants K w ∧
+        f = v′ + algebraMap C _ c₀ * Differential.logDeriv (MonomialExt.t :
+          MonomialExt K (bernoulliEta α β n)) + algebraMap K _ w := by
+  classical
+  have hCz : CharZero C := ⟨fun a b h => by
+    have := congrArg (algebraMap C K) h
+    simpa using this⟩
+  -- the constants of `K` are `C`'s image, hence algebraically closed (re-review L-1′)
+  have hmemK : ∀ c : C, algebraMap C K c ∈ Constants K := fun c => by
+    rw [mem_constants_iff]; exact hconst c
+  have hKA : ConstantsAlgClosed K := by
+    let φ : C →+* Constants K :=
+      { toFun := fun c => ⟨_, hmemK c⟩
+        map_one' := Subtype.ext (by simp)
+        map_mul' := fun x y => Subtype.ext (by simp)
+        map_zero' := Subtype.ext (by simp)
+        map_add' := fun x y => Subtype.ext (by simp) }
+    have hbij : Function.Bijective φ := by
+      refine ⟨fun x y hxy => (algebraMap C K).injective (congrArg Subtype.val hxy), fun y => ?_⟩
+      obtain ⟨c, hc⟩ := hC (algebraMap K (MonomialExt K (bernoulliEta α β n)) y.1)
+        (by rw [DifferentialAlgebra.deriv_algebraMap, y.2, map_zero])
+      refine ⟨c, Subtype.ext ?_⟩
+      apply (algebraMap K (MonomialExt K (bernoulliEta α β n))).injective
+      show algebraMap K _ (algebraMap C K c) = _
+      rw [← IsScalarTower.algebraMap_apply]; exact hc
+    exact IsAlgClosed.of_ringEquiv C _ (RingEquiv.ofBijective φ hbij)
+  have hS0 : (1 - Polynomial.C b * X ^ n : K[X]) ≠ 0 := fun h => by
+    have := congrArg (Polynomial.eval 0) h
+    simp [zero_pow (show n ≠ 0 by omega)] at this
+  have hη : IsNonlinear (bernoulliEta α β n) := by
+    unfold IsNonlinear bernoulliEta
+    rw [natDegree_add_eq_right_of_natDegree_lt]
+    · rw [natDegree_C_mul_X_pow _ _ hβ]; omega
+    · rw [natDegree_C_mul_X_pow _ _ hβ]
+      exact ((natDegree_C_mul_le α X).trans natDegree_X_le).trans_lt (by omega)
+  constructor
+  · intro hint
+    obtain ⟨v, hvL, m, c, u, hu, hfv⟩ := (nl_reduced_iff hη hconst hC hS0
+      (bernoulli_specialSupport hn hb hexp)
+      (fun p hm hi hp => bernoulli_noCancel hn hb0 hb hexp p hm hi hp) hf).mp hint
+    have hdec : ∀ i, ∃ (κ : K) (a bb : ℕ), κ ≠ 0 ∧
+        u i = Polynomial.C κ * X ^ a * (1 - Polynomial.C b * X ^ n) ^ bb := fun i => by
+      obtain ⟨N, hN⟩ := (hu i).2
+      exact Core.dvd_X_mul_pow hirr hN
+    choose κ a bb hκ hdu using hdec
+    have h2 : (MonomialExt.t : MonomialExt K (bernoulliEta α β n)) ≠ 0 := Core.t_ne_zero
+    have h3 : aeval (MonomialExt.t : MonomialExt K (bernoulliEta α β n))
+        (1 - Polynomial.C b * X ^ n) ≠ 0 := Core.aeval_t_ne_zero hS0
+    have hlog : ∀ i, Differential.logDeriv
+        (aeval (MonomialExt.t : MonomialExt K (bernoulliEta α β n)) (u i)) =
+        algebraMap K (MonomialExt K (bernoulliEta α β n)) (Differential.logDeriv (κ i)) +
+        ((a i : MonomialExt K (bernoulliEta α β n)) + (bb i : MonomialExt K (bernoulliEta α β n)) * n)
+          * Differential.logDeriv (MonomialExt.t : MonomialExt K (bernoulliEta α β n)) -
+        algebraMap K (MonomialExt K (bernoulliEta α β n)) ((bb i : K) * n * α) := fun i => by
+      have h1 : algebraMap K (MonomialExt K (bernoulliEta α β n)) (κ i) ≠ 0 := by
+        rw [Ne, map_eq_zero]; exact hκ i
+      rw [hdu i, map_mul, map_mul, map_pow, map_pow, aeval_C, aeval_X,
+        Differential.logDeriv_mul _ _ (mul_ne_zero h1 (pow_ne_zero _ h2)) (pow_ne_zero _ h3),
+        Differential.logDeriv_mul _ _ h1 (pow_ne_zero _ h2), Differential.logDeriv_pow,
+        Differential.logDeriv_pow, Differential.logDeriv_algebraMap, Core.logDeriv_S hn hb,
+        Core.logDeriv_t]
+      simp only [map_mul, map_natCast]
+      ring
+    refine ⟨v, hvL, ∑ i, c i * ((a i : C) + (bb i : C) * n),
+      ∑ i, algebraMap C K (c i) * (Differential.logDeriv (κ i) - (bb i : K) * n * α), ?_, ?_⟩
+    · -- `w` is integrable over `K`: H7 on `α` (from `hα`), then H8
+      obtain ⟨ι, hι, d, hd, μ, ν, hα'⟩ := liouville_anyConstants hKA hα
+      set e : K := -∑ i, algebraMap C K (c i) * ((bb i : K) * n) with he
+      have he' : e′ = 0 := by
+        rw [he, Derivation.map_neg, map_sum, neg_eq_zero]
+        refine Finset.sum_eq_zero fun i _ => ?_
+        rw [Derivation.leibniz, hconst, smul_zero, add_zero, smul_eq_mul]
+        simp
+      apply HasElementaryIntegral.anyConstants
+      apply hasElementaryIntegral_of_liouville
+      refine ⟨Fin m ⊕ ι, inferInstance,
+        Sum.elim (fun i => algebraMap C K (c i)) (fun j => e * d j), ?_,
+        Sum.elim κ μ, e * ν, ?_⟩
+      · rintro (i | j)
+        · exact hconst (c i)
+        · simp only [Sum.elim_inr]
+          rw [Derivation.leibniz, hd j, he', smul_zero, smul_zero, add_zero]
+      · rw [Fintype.sum_sum_type]
+        simp only [Sum.elim_inl, Sum.elim_inr]
+        rw [Derivation.leibniz, he', smul_zero, add_zero, smul_eq_mul]
+        have hw : ∑ i, algebraMap C K (c i) * (Differential.logDeriv (κ i) - (bb i : K) * n * α) =
+            ∑ i, algebraMap C K (c i) * Differential.logDeriv (κ i) + e * α := by
+          rw [he, neg_mul, Finset.sum_mul, ← sub_eq_add_neg, ← Finset.sum_sub_distrib]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          ring
+        rw [hw, hα', mul_add, Finset.mul_sum]
+        simp only [mul_assoc]
+        ring
+    · -- the identity, summand by summand
+      rw [hfv, add_assoc]
+      congr 1
+      rw [map_sum, map_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [hlog]
+      simp only [IsScalarTower.algebraMap_apply C K (MonomialExt K (bernoulliEta α β n)), map_mul,
+        map_add, map_sub, map_natCast]
+      ring
+  · rintro ⟨v, -, c₀, w, hw, hfv⟩
+    obtain ⟨ι, hι, d, hd, μ, ν, hw'⟩ := liouville_anyConstants hKA hw
+    apply HasElementaryIntegral.anyConstants
+    apply hasElementaryIntegral_of_liouville
+    refine ⟨Unit ⊕ ι, inferInstance,
+      Sum.elim (fun _ => algebraMap C (MonomialExt K (bernoulliEta α β n)) c₀)
+        (fun j => algebraMap K (MonomialExt K (bernoulliEta α β n)) (d j)), ?_,
+      Sum.elim (fun _ => MonomialExt.t)
+        (fun j => algebraMap K (MonomialExt K (bernoulliEta α β n)) (μ j)),
+      v + algebraMap K (MonomialExt K (bernoulliEta α β n)) ν, ?_⟩
+    · rintro (_ | j)
+      · simp only [Sum.elim_inl]
+        rw [IsScalarTower.algebraMap_apply C K, DifferentialAlgebra.deriv_algebraMap, hconst,
+          map_zero]
+      · simp only [Sum.elim_inr]
+        rw [DifferentialAlgebra.deriv_algebraMap, hd j, map_zero]
+    · rw [hfv, hw', Fintype.sum_sum_type]
+      simp only [Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton, map_add,
+        map_sum, map_mul, Derivation.map_add, DifferentialAlgebra.deriv_algebraMap,
+        Differential.logDeriv_algebraMap]
+      ring
+
 
 end Bernoulli
 
