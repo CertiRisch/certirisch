@@ -393,6 +393,7 @@ import Risch.NLM.Reduced
 import Risch.NLM.Side
 import Risch.NLM.Realize
 import Risch.NLM.Coeff
+import Risch.NLM.Chain
 import Risch.GC.Defs
 import Risch.GC.Irreducible
 import Risch.GC.Round2

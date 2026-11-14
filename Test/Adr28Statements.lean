@@ -15,7 +15,7 @@ Stage X1: X-S2 (`runG0X_integral_eq`, `runG0X_notElementary_eq`), X-S3 (`chain_i
 helper `rho_ident`, X-S9 (`integral_holds_reads`), X-S10 (`integral_holds_forall`).
 Stage X2: G1 (`nl_reduced_iff`), B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
 (`bernoulli_noCancel`), B5 (`hasElementaryIntegralAnyConstants_lincomb`), B4 (`bernoulli_reduced_iff`): stage X2 complete.
-Stage X3: X-S5 (`g0x_side`), X-S1 (`toG0X_sound`).
+Stage X3: X-S5 (`g0x_side`), X-S1 (`toG0X_sound`). Stage X4a: X-S8 (`runG0X_total`).
 -/
 
 universe u
@@ -272,6 +272,16 @@ theorem toG0X_sound (e : Expr) (P : G0XProblem) (hP : toG0X e = some P)
 
 example : type_of% @toG0X_sound.{u} = type_of% @_root_.Risch.NLM.toG0X_sound.{u} := rfl
 #same_binders toG0X_sound _root_.Risch.NLM.toG0X_sound
+
+/-- **X-S8. Completeness on the class**: on an input the front end accepts, the run never
+refuses (the chain never answers `failed`: `rdeBase` has no `undecided`/`err` on `ℚ(x)`,
+`rdeBase_spec`; the identity check passes by X-S3's construction). -/
+theorem runG0X_total (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) :
+    ∀ msg, runG0X e ≠ .refused msg :=
+  by apply _root_.Risch.NLM.runG0X_total <;> assumption
+
+example : type_of% @runG0X_total = type_of% @_root_.Risch.NLM.runG0X_total := rfl
+#same_binders runG0X_total _root_.Risch.NLM.runG0X_total
 
 
 end Statements
