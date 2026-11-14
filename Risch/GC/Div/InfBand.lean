@@ -106,4 +106,41 @@ lemma orderTop_unit (p : ℚ[X]) (hp : p.coeff 0 ≠ 0) : (ε (ιI p)).orderTop 
 
 end Place
 
+section AtInf
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {Bi : OrderBasis} {w : PlaceW}
+  [Fact (Irreducible (CPolynomial.toPoly w.μ))] (hμm : (CPolynomial.toPoly w.μ).Monic)
+  {ε : FF C.atInf →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion C.atInf w (RingEquiv.refl _) ε)
+  (pc : PlaceCheck C.atInf Bi pX w)
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+local notation "ιI" => algebraMap (Polynomial ℚ) (FF C.atInf)
+
+include pc hε in
+/-- The common denominator at infinity, `t^S · Q̃(t)`, has exact order `e·S`. -/
+lemma orderTop_den (S : ℤ) (Qt : ℚ[X]) (hQ0 : Qt.coeff 0 ≠ 0) :
+    (ε (xF C.atInf) ^ S * ε (ιI Qt)).orderTop = ((w.e * S : ℤ) : WithTop ℤ) := by
+  rw [HahnSeries.orderTop_mul, orderTop_zpow (orderTop_t hε pc) S, orderTop_unit hε pc Qt hQ0,
+    ← WithTop.coe_add, add_zero]
+
+include hμm pc hε in
+/-- **P4 (K2∞).** Membership at an infinite place, through the identity `φ(b)·t^S·Q̃ = vecL powB a`. -/
+lemma ord_of_memInf (b : FF C) (S : ℤ) (a : List PQ) (Qt : ℚ[X]) (hQ0 : Qt.coeff 0 ≠ 0)
+    (hid : phiInf C b * xF C.atInf ^ S * ιI Qt = vecL (powB C.atInf.n) C.atInf a) {m : ℤ}
+    (h : memInf C S w m a = true) :
+    ((-m : ℤ) : WithTop ℤ) ≤ (ε (phiInf C b)).orderTop := by
+  have hmul : ε (phiInf C b) * (ε (xF C.atInf) ^ S * ε (ιI Qt)) = ofPS (Kμ w.μ) (numP hε a) := by
+    rw [← map_zpow₀, ← map_mul, ← map_mul, ← mul_assoc, hid, eps_vecL_powB]
+  simp only [memInf, infBand, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range,
+    beq_iff_eq] at h
+  obtain ⟨hN, hz⟩ := h
+  rw [orderTop_iff_of_mulL (orderTop_den hε pc S Qt hQ0) hmul]
+  intro j hj
+  have hjN : j < w.ys.length := by omega
+  have hap := approx_numP hμm hε (T := max (w.M + 1) (w.ys.length + 1)) (by omega) a j hjN
+  rw [← hap, ← ev_nred hμm]
+  exact (congrArg (ev w.μ) (hz j (by omega))).trans (map_zero _)
+
+end AtInf
+
 end Risch.GC
