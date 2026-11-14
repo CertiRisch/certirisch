@@ -460,6 +460,7 @@ import Risch.NLM.Chain
 import Risch.NLM.Exact
 import Risch.NLM.Kummer
 import Risch.NLM.Sound
+import Risch.NLM.Descent
 import Risch.GC.Defs
 import Risch.GC.Irreducible
 import Risch.GC.Round2
