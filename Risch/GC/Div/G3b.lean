@@ -300,4 +300,61 @@ noncomputable def LSub (D : Divisor C) : Submodule ℚ (FF C) where
 
 end LSub
 
+section Spec
+
+variable (C : Curve) (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+  (m : Mults) (lc : LCert)
+
+/-- The `L(D)` check, unpacked. -/
+structure LSpec : Prop where
+  supp : checkSupp C B mc Bi mci s = true
+  mults : checkMults s m = true
+  dlen : lc.d.length = C.n
+  k4 : meq (mmul lc.N lc.S C.n C.n C.n) ((mid C.n).map (·.map
+    (piPow (s.fins.map (·.π)) lc.hexp * piPow (s.fins.map (·.π)) lc.dexp * ·))) C.n C.n = true
+  k4g : ∀ k (hk : k < s.fins.length) i (hi : i < s.fins[k].places.length),
+    (m.fin.getD k []).getD i 0 ≤ ((lc.gexp.getD k 0 * s.fins[k].places[i].e : ℕ) : ℤ)
+  fin : ∀ k (hk : k < s.fins.length),
+    (s.fins[k].places.zip (m.fin.getD k [])).all (fun wm => (List.range C.n).all fun j =>
+      memFin C B (piPow (s.fins.map (·.π)) lc.dexp) wm.1 wm.2 (colN lc.N C.n j)) = true ∧
+    leftInv (lc.L.getD k []) (psiFin C B lc.N (piPow (s.fins.map (·.π)) lc.dexp) s.fins[k] (m.fin.getD k [])) = true
+  inf2 : (s.inf.places.zip m.inf).all (fun wm =>
+      (infCoords C B lc.N (piPow (s.fins.map (·.π)) lc.dexp) lc.d).2.all fun a =>
+        memInf C (infCoords C B lc.N (piPow (s.fins.map (·.π)) lc.dexp) lc.d).1 wm.1 wm.2 a) = true
+  inf6 : leftInv lc.Linf (psiInf C (infCoords C B lc.N (piPow (s.fins.map (·.π)) lc.dexp) lc.d).1
+      (infCoords C B lc.N (piPow (s.fins.map (·.π)) lc.dexp) lc.d).2 s.inf m.inf) = true
+  glen : lc.gexp.length = s.fins.length
+  Llen : lc.L.length = s.fins.length
+
+lemma checkL_spec (h : checkL C B mc Bi mci s m lc = true) : LSpec C B mc Bi mci s m lc := by
+  simp only [checkL, Bool.and_eq_true, beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hs, hm⟩, -⟩, -⟩, -⟩, -⟩, hdl⟩, -⟩, -⟩, hgl⟩, hLl⟩, hK4⟩, hK4g⟩, hfin⟩, hinf⟩ := h
+  obtain ⟨hl1, hl2, -⟩ := checkMults_spec hm
+  refine ⟨hs, hm, hdl, hK4, ?_, ?_, ?_, ?_, hgl, hLl⟩
+  · intro k hk i hi
+    simp only [List.all_eq_true, decide_eq_true_eq] at hK4g
+    have hmem : ((s.fins[k], m.fin[k]'(by omega)), lc.gexp[k]'(by omega)) ∈ (s.fins.zip m.fin).zip lc.gexp := by
+      rw [List.mem_iff_getElem]; exact ⟨k, by simp; omega, by simp [List.getElem_zip]⟩
+    have := hK4g _ hmem
+    have hlk : (m.fin[k]'(by omega)).length = s.fins[k].places.length := by
+      have := hl2 k hk; rwa [List.getD_eq_getElem m.fin [] (by omega)] at this
+    have hmem2 : (s.fins[k].places[i], (m.fin[k]'(by omega))[i]'(by omega)) ∈
+        s.fins[k].places.zip (m.fin[k]'(by omega)) := by
+      rw [List.mem_iff_getElem]; exact ⟨i, by simp; omega, by simp [List.getElem_zip]⟩
+    have h2 := this _ hmem2
+    rw [List.getD_eq_getElem m.fin [] (by omega), List.getD_eq_getElem _ 0 (by omega),
+      List.getD_eq_getElem lc.gexp 0 (by omega)]
+    exact h2
+  · intro k hk
+    simp only [List.all_eq_true, Bool.and_eq_true] at hfin
+    have hmem : ((s.fins[k], m.fin[k]'(by omega)), lc.L[k]'(by omega)) ∈ (s.fins.zip m.fin).zip lc.L := by
+      rw [List.mem_iff_getElem]; exact ⟨k, by simp; omega, by simp [List.getElem_zip]⟩
+    obtain ⟨h1, h2⟩ := hfin _ hmem
+    rw [List.getD_eq_getElem m.fin [] (by omega), List.getD_eq_getElem lc.L [] (by omega)]
+    exact ⟨by simpa [List.all_eq_true] using h1, h2⟩
+  · exact hinf.1
+  · exact hinf.2
+
+end Spec
+
 end Risch.GC
