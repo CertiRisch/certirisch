@@ -5,8 +5,9 @@ import Risch
 
 The statements of ADR 0029 (accepted 2026-11-14, Appendix A) proved so far: D-S0 (`phiInf_unique`),
 D-S1 (`wdiv_exists`), D-S2 (`val_bridge`) and D-S3 (`val_bridge_inf`), stage G3a; D-S4 (`L_basis`)
-and D-S5 (`L_eq_bot`), stage G3b. Each copy is the signed-off text, proved by the repository lemma
-of the same name, plus `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR
+and D-S5 (`L_eq_bot`), stage G3b; D-S6 (`prin_sound`), stage G4a; D-S7 (`reduced_of_check`), D-S8
+(`reduced_unique`) and D-S9 (`reduced_principal`), stage G4b. Each copy is the signed-off text,
+proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR
 0023's and ADR 0025's checks). If a repository statement drifts from its signed-off text, this file
 stops compiling. The file grows with each stage (G4a: D-S6, D-S7; G4b: D-S8, D-S9). Negative
 control: `scripts/test_adr29_statements.py`. Docstrings are not compared.
@@ -112,5 +113,53 @@ example : type_of% @L_eq_bot = type_of% @_root_.Risch.GC.L_eq_bot := rfl
 #same_binders L_eq_bot _root_.Risch.GC.L_eq_bot
 
 end G3
+
+section G4
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+-- prin_sound (D-S6): text of ADR 0029 Appendix A (accepted 2026-11-14)
+theorem prin_sound (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (mD mE : Mults) (pc : PCert) (h : checkPrin C B mc Bi mci s mD mE pc = true) :
+    ∃ D E : Divisor C, ⇑D = wdivFun C s mD ∧ ⇑E = wdivFun C s mE ∧
+      PrincipalRel C D E (aElem C B s pc) := by
+  exact _root_.Risch.GC.prin_sound C B mc Bi mci s mD mE pc h
+
+example : type_of% @prin_sound = type_of% @_root_.Risch.GC.prin_sound := rfl
+#same_binders prin_sound _root_.Risch.GC.prin_sound
+
+-- reduced_of_check (D-S7): text of ADR 0029 Appendix A (accepted 2026-11-14)
+theorem reduced_of_check (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert)
+    (s : WSupp) (m : Mults) (A : Bool × ℕ × ℕ) (lc : LCert)
+    (h : checkRed C B mc Bi mci s m A lc = true) :
+    ∃ (D : Divisor C) (p : Place C), ⇑D = wdivFun C s m ∧
+      (if A.1 then ∃ w : InfPlace C, p = .inr w ∧ PlaceIs C.atInf (s.placeAt A) w.1.asIdeal
+       else ∃ v, p = .inl v ∧ PlaceIs C (s.placeAt A) v.asIdeal) ∧
+      Place.IsRational C p ∧ IsReducedAlong C p D := by
+  exact _root_.Risch.GC.reduced_of_check C B mc Bi mci s m A lc h
+
+example : type_of% @reduced_of_check = type_of% @_root_.Risch.GC.reduced_of_check := rfl
+#same_binders reduced_of_check _root_.Risch.GC.reduced_of_check
+
+-- reduced_unique (D-S8): text of ADR 0029 Appendix A (accepted 2026-11-14)
+theorem reduced_unique (A : Place C) (hA : Place.IsRational C A) (D₁ D₂ : Divisor C)
+    (h₁ : IsReducedAlong C A D₁) (h₂ : IsReducedAlong C A D₂) (r₁ r₂ : ℤ) (a : FF C)
+    (ha : PrincipalRel C (D₁ + r₁ • Finsupp.single A 1) (D₂ + r₂ • Finsupp.single A 1) a) :
+    D₁ = D₂ ∧ r₁ = r₂ := by
+  exact _root_.Risch.GC.reduced_unique C A hA D₁ D₂ h₁ h₂ r₁ r₂ a ha
+
+example : type_of% @reduced_unique = type_of% @_root_.Risch.GC.reduced_unique := rfl
+#same_binders reduced_unique _root_.Risch.GC.reduced_unique
+
+-- reduced_principal (D-S9): text of ADR 0029 Appendix A (accepted 2026-11-14)
+theorem reduced_principal (A : Place C) (hA : Place.IsRational C A) (D : Divisor C)
+    (hD : IsReducedAlong C A D) (r : ℤ) (a : FF C)
+    (ha : PrincipalRel C (D + r • Finsupp.single A 1) 0 a) : D = 0 ∧ r = 0 := by
+  exact _root_.Risch.GC.reduced_principal C A hA D hD r a ha
+
+example : type_of% @reduced_principal = type_of% @_root_.Risch.GC.reduced_principal := rfl
+#same_binders reduced_principal _root_.Risch.GC.reduced_principal
+
+end G4
 
 end Adr29Check
