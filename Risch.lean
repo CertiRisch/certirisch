@@ -389,6 +389,7 @@ import Risch.GC.Places.Expansion
 import Risch.GC.Places.Valuation
 import Risch.GC.Places.Elem
 import Risch.GC.Places.Place
+import Risch.GC.Places.Ideal
 
 /-!
 # Risch: a verified integration procedure
