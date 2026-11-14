@@ -431,6 +431,7 @@ import Risch.GC.Div.InfLocal
 import Risch.GC.Div.InfBand
 import Risch.GC.Div.G3b
 import Risch.GC.Div.G4a
+import Risch.GC.Div.G4b
 
 /-!
 # Risch: a verified integration procedure
