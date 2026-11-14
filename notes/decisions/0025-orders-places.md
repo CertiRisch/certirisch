@@ -2010,3 +2010,39 @@ the exact merge result. `scripts/ci_local/gate_merge.sh gc-g2`: local CI **passe
 `e4f0631` (0 h 34 m; `Busy: yes`, mean 3.0 / max 5.9 busy cores of 32; container peak 18.6 GB),
 pushed with its record as `cdec862` (`notes/ci-runs/e4f0631c82b7c6566ef55846e259e5e04ec3c65d.md`).
 G2a+G2b are on `main`.
+
+## Amendment after G2 (lead, 2026-11-14)
+
+The lead signed off three items on G2's build record.
+
+- **S9 (`fibre_complete_atInf`) drops `hp : mc.p = pX` (v3).** The proof never used it: a passing
+  `checkMaxAt C.atInf B mc` and `fw.π = pX` suffice. Dropping a hypothesis strengthens the
+  statement. Appendix A keeps the text as accepted on 2026-11-13; the signed-off S9 is now that text
+  without `(hp : mc.p = pX)`.
+  - Changed: `Risch/GC/Places/Fibre.lean` (the statement and its docstring) and
+    `Test/Adr25Statements.lean` (the copy and its call).
+  - `scripts/test_adr25_statements.py` (entries only, no logic change): the "S9 without the fibre
+    being `t`" pattern now starts at `hB`, and a new control, "S9 with `hp` restored", must fail. It
+    does, so the check pins the amended statement, not the old one.
+- **The lengthened "S5 with x ↦ t" pattern** in `scripts/test_adr25_statements.py` (G2b's flag) is
+  signed off: pattern only, no logic change.
+- **The redundancy arguments remain arguments.** Sign-off M-1′ kept several conjuncts of the
+  checks as "defensive", arguing they follow from the others:
+  - `1 ≤ e` (M29) and `c` invertible (M31);
+  - the uniformizer's `o + 1 < N` (R-X1);
+  - the residue generator's `o < N` (R-X5);
+  - the separators' precision conditions (R-X2, R-X3).
+
+  G2's proofs use these conjuncts directly. So the arguments that the corresponding mutants are
+  equivalent are still unchecked by any proof. They stay arguments, not proved facts.
+
+**Checks run** (from `~/scratch/wt-gc-s9`):
+
+| check | result |
+|---|---|
+| `lake build` | green (3,605 jobs) |
+| `lake env lean Test/Adr25Statements.lean` | no errors (2.2 s, 3.81 GB) |
+| `python3 scripts/test_adr25_statements.py` | passed (2 positive, 29 negative) |
+| `scripts/check_axioms.sh` | passed (13,731 declarations) |
+| `python3 scripts/check_lemma_map.py` | passed (224 proved rows, 298 signed-off statements, 0 warnings) |
+| `scripts/ci_local/preflight.sh` | passed |
