@@ -390,6 +390,7 @@ import Risch.GC.Places.Valuation
 import Risch.GC.Places.Elem
 import Risch.GC.Places.Place
 import Risch.GC.Places.Ideal
+import Risch.GC.Places.Fibre
 
 /-!
 # Risch: a verified integration procedure
