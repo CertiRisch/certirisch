@@ -132,4 +132,34 @@ theorem reflected_facts [IsAlgClosed k] {A B f U V : k[X]} {g K N : ℕ} (hK : g
     rw [hev hα0 hV, hev hα0 hf, mul_pow, hF4 α hα, ← pow_mul]
     ring_nf
 
+/-- **The degree bounds at `∞`**: `A² − B²f` of degree `2K`, `deg f = 2g + 1` odd: the two terms
+have degrees of different parity, so `deg A ≤ K` and `deg B ≤ K − (g + 1)`. -/
+theorem deg_bounds {R : Type*} [CommRing R] [IsDomain R] {A B f : R[X]} {g K : ℕ}
+    (hf : f.natDegree = 2 * g + 1) (hQ : (A ^ 2 - B ^ 2 * f).natDegree = 2 * K)
+    (hQ0 : A ^ 2 - B ^ 2 * f ≠ 0) :
+    A.natDegree ≤ K ∧ B.natDegree ≤ K - (g + 1) := by
+  have hf0 : f ≠ 0 := by rintro rfl; simp at hf
+  by_cases hB : B = 0
+  · subst hB
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, sub_zero] at hQ hQ0
+    rw [natDegree_pow] at hQ
+    refine ⟨by omega, by simp⟩
+  by_cases hA : A = 0
+  · subst hA
+    have : (B ^ 2 * f).natDegree = 2 * B.natDegree + (2 * g + 1) := by
+      rw [natDegree_mul (pow_ne_zero 2 hB) hf0, natDegree_pow, hf]
+    rw [zero_pow two_ne_zero, zero_sub, natDegree_neg, this] at hQ
+    omega
+  have h1 : (A ^ 2).natDegree = 2 * A.natDegree := by rw [natDegree_pow]
+  have h2 : (B ^ 2 * f).natDegree = 2 * B.natDegree + (2 * g + 1) := by
+    rw [natDegree_mul (pow_ne_zero 2 hB) hf0, natDegree_pow, hf]
+  have hne : (A ^ 2).natDegree ≠ (B ^ 2 * f).natDegree := by rw [h1, h2]; omega
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · rw [natDegree_sub_eq_right_of_natDegree_lt hlt, h2] at hQ
+    rw [h1, h2] at hlt
+    omega
+  · rw [natDegree_sub_eq_left_of_natDegree_lt hgt, h1] at hQ
+    rw [h1, h2] at hgt
+    omega
+
 end Risch.JacK
