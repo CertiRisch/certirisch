@@ -256,4 +256,53 @@ theorem reduced_principal (A : Place C) (hA : Place.IsRational C A) (D : Divisor
 
 end Unique
 
+/-! ## D-S7: the reduction check -/
+
+section Rational
+
+/-- At a checked place with `deg μ = 1`, every integral element is congruent to a rational constant:
+the constant coefficient of its expansion lies in `ℚ(θ) = ℚ`. -/
+lemma rational_of_deg_one {D : Curve} [Fact (Irreducible D.toPolyK)] {w : PlaceW}
+    [Fact (Irreducible (CPolynomial.toPoly w.μ))] (hμm : (CPolynomial.toPoly w.μ).Monic)
+    (hdeg : (CPolynomial.toPoly w.μ).natDegree = 1)
+    {ε : FF D →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion D w (RingEquiv.refl _) ε)
+    (v : HeightOneSpectrum (OC D))
+    (hbr : ∀ (z : FF D) (k : ℤ), v.valuation (FF D) z ≤ WithZero.exp k ↔ ((-k : ℤ) : WithTop ℤ) ≤ (ε z).orderTop) :
+    ∀ z : OC D, ∃ q : ℚ, z - algebraMap (Polynomial ℚ) (OC D) (Polynomial.C q) ∈ v.asIdeal := by
+  intro z
+  set μ := CPolynomial.toPoly w.μ
+  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective ((ε z.1).coeff 0)
+  set a := (p %ₘ μ).coeff 0
+  have hμ1 : μ ≠ 1 := fun h => by rw [h, natDegree_one] at hdeg; exact zero_ne_one hdeg
+  have hc : (ε z.1).coeff 0 = algebraMap ℚ (Kμ w.μ) a := by
+    rw [← hp, AdjoinRoot.mk_eq_mk.2 ⟨p /ₘ μ, by
+      conv_lhs => rw [← modByMonic_add_div p μ]
+      ring⟩]
+    have h0 : (p %ₘ μ).natDegree = 0 := by have := natDegree_modByMonic_lt p hμm hμ1; omega
+    rw [eq_C_of_natDegree_eq_zero h0, AdjoinRoot.mk_C]; rfl
+  refine ⟨a, ?_⟩
+  rw [← v.valuation_lt_one_iff_mem (K := FF D)]
+  refine lt_of_le_of_lt ((hbr _ (-1)).2 ?_) (by rw [← WithZero.exp_zero, WithZero.exp_lt_exp]; omega)
+  have hconst : ε (algebraMap (Polynomial ℚ) (FF D) (Polynomial.C a)) =
+      HahnSeries.single 0 (algebraMap ℚ (Kμ w.μ) a) := by
+    rw [← algebraMap_rat_eq, ← HahnSeries.C_apply]
+    exact RingHom.congr_fun (Subsingleton.elim (ε.comp (algebraMap ℚ (FF D)))
+      ((HahnSeries.C : Kμ w.μ →+* LaurentSeries (Kμ w.μ)).comp (algebraMap ℚ (Kμ w.μ)))) a
+  have hz0 := orderTop_nonneg hε z
+  rw [neg_neg, le_orderTop_iff_coeff]
+  intro i hi
+  change (ε (z.1 - algebraMap (Polynomial ℚ) (FF D) (Polynomial.C a))).coeff i = 0
+  rw [map_sub, HahnSeries.coeff_sub, hconst]
+  rcases lt_or_eq_of_le (show i ≤ 0 by omega) with hlt | rfl
+  · rw [HahnSeries.coeff_single_of_ne hlt.ne, sub_zero]
+    exact (le_orderTop_iff_coeff _ 0).1 hz0 i hlt
+  · rw [HahnSeries.coeff_single_same, hc, sub_self]
+
+lemma getD_modify {α : Type*} (l : List α) (n : ℕ) (f : α → α) (k : ℕ) (d : α) (hk : k < l.length) :
+    (l.modify n f).getD k d = if n = k then f (l.getD k d) else l.getD k d := by
+  rw [List.getD_eq_getElem _ _ (by rwa [List.length_modify]), List.getElem_modify,
+    List.getD_eq_getElem _ _ hk]
+
+end Rational
+
 end Risch.GC
