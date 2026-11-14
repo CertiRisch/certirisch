@@ -1,0 +1,256 @@
+{
+ "draft": "/home/claude/scratch/adr27/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr27/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M6": "X.u = 1 makes every polynomial % 1 = 0 ≠ 1, so the Bézout conjunct (kept) refuses X = 0",
+  "M14": "ū_fin = monicize(red) has degree exactly d_fin (its coefficient at d_fin has valuation v_min, a unit after scaling), and the product conjunct (kept) makes Σ nᵢ = deg ū_fin",
+  "M18": "harmless for soundness, not equivalent (review M-1): the mutant is stricter, adding the trace check at Weierstrass centres, where T̄ᵢ = 0 for every honest X (Prop. 5.1(d), ȳ = 0); at low precision that trace may be unreadable, so the mutant can refuse honest inputs the original accepts. No test distinguishes them at the producer's precision",
+  "M19": "T = 0 gives redEmb e 0 = some 0 (embQ 0 = 0 is p-integral, im = 0), so the shortcut changes nothing",
+  "M21": "equivalent within T7's hypothesis (review M-1): for an agreeing e, Prop. 5.1(d) makes T p-integral whenever the other checks pass, and finPart's reductions are of p^{−v_min}·uⱼ, integral by the choice of v_min. A kcheck call with a non-agreeing e (large k, v(T.im) < 0) distinguishes the mutant; harmless for soundness, since T7 assumes agreement",
+  "M25": "checkKPrime dispatches on `if hp : Nat.Prime c.e.p` first (else false), so pembOK's primality conjunct is never decisive (ADR 0023's M30/M34 pattern)",
+  "M26": "kcheck requires g < p with g = (deg P − 1)/2 ≥ 2 (checkRes: deg P odd and ≥ 5), so p ≥ 3",
+  "M28": "checkRes's canonRes makes d an integer, so pInt p d always holds (ADR 0023's M3)",
+  "M33": "m = 0 gives XK = MP.zero, which kcheck's Bézout conjunct refuses (as M6)"
+ },
+ "required": {
+  "M8": {
+   "statements": [
+    "kcheck_pattern",
+    "divisor_factsK"
+   ],
+   "hypothesis": "P p-integral: in a finite disc y = v(α) must reduce to ±ȳ_c (T7; with a non-integral P, v(α) ≢ ±y_c is possible inside a disc), and T8's GoodRed in T9's proof"
+  },
+  "M9": {
+   "statements": [
+    "divisor_factsK"
+   ],
+   "hypothesis": "lc(P) a unit: T8's GoodRed (good reduction) in T9's proof. Not needed by T7 (review M-1: with p ∣ lc the ∞-roots still satisfy |v(α)| ≤ |α|^{g+½})"
+  },
+  "M23": {
+   "statements": [
+    "kcheck_pattern"
+   ],
+   "hypothesis": "EmbAgrees: v_𝔭(z) is read through embQ only when the error |b|·p^{−k} is below |embQ e z|. Reachability (review M-1): a misread changes finPart only through a coefficient above the misread j0 whose true valuation is ≤ v_min < 0, since every other misread is caught by redEmb's precision; a bounded search (j·D for iIrr's D, j < 40, p ∈ {3, 5, 7}, k = 0) found no input where the original and the mutant differ"
+  }
+ },
+ "mutants": [
+  {
+   "name": "M1 validRed: deg f odd",
+   "old": "decide (Odd f.natDegree) && (X.u.leadingCoeff == 1) &&",
+   "new": "(X.u.leadingCoeff == 1) &&"
+  },
+  {
+   "name": "M2 validRed: u monic",
+   "old": "decide (Odd f.natDegree) && (X.u.leadingCoeff == 1) &&",
+   "new": "decide (Odd f.natDegree) &&"
+  },
+  {
+   "name": "M3 validRed: deg u <= g (H-1)",
+   "old": "  decide (X.u.natDegree ≤ (f.natDegree - 1) / 2) &&\n",
+   "new": "  \n"
+  },
+  {
+   "name": "M4 validRed: deg v < deg u",
+   "old": "  (X.v == 0 || decide (X.v.natDegree < X.u.natDegree)) &&\n",
+   "new": "  \n"
+  },
+  {
+   "name": "M5 validRed: u | f - v^2",
+   "old": "  ((f - X.v * X.v) % X.u == 0)\n",
+   "new": "  true\n"
+  },
+  {
+   "name": "M6 kcheck: deg u >= 1",
+   "old": "validRed PQ X && decide (1 ≤ X.u.natDegree) && decide (g < p) &&",
+   "new": "validRed PQ X && decide (g < p) &&"
+  },
+  {
+   "name": "M7 kcheck: g < p",
+   "old": "validRed PQ X && decide (1 ≤ X.u.natDegree) && decide (g < p) &&",
+   "new": "validRed PQ X && decide (1 ≤ X.u.natDegree) &&"
+  },
+  {
+   "name": "M8 kcheck: P p-integral",
+   "old": "  ((List.range (pdeg P + 1)).all fun i => pInt p (pcoeff P i)) &&\n  decide (modP p (pcoeff P (pdeg P)) ≠ 0) &&",
+   "new": "  decide (modP p (pcoeff P (pdeg P)) ≠ 0) &&"
+  },
+  {
+   "name": "M9 kcheck: lc(P) a unit",
+   "old": "  decide (modP p (pcoeff P (pdeg P)) ≠ 0) &&\n  (ofList (w.sqS",
+   "new": "  (ofList (w.sqS"
+  },
+  {
+   "name": "M10 kcheck: P-bar squarefree",
+   "old": "    ofList (w.sqT.map fun n => (n : ZMod p)) * CPolynomial.derivative Pb == 1) &&",
+   "new": "    ofList (w.sqT.map fun n => (n : ZMod p)) * CPolynomial.derivative Pb == 1 || true) &&"
+  },
+  {
+   "name": "M11 kcheck: multiplicities >= 1",
+   "old": "     (w.cen.all fun cn => decide (1 ≤ cn.2)) &&\n",
+   "new": ""
+  },
+  {
+   "name": "M12 kcheck: centres distinct mod p",
+   "old": "     decide ((w.cen.map fun cn => ((cn.1 : ZMod p))).Nodup) &&\n",
+   "new": ""
+  },
+  {
+   "name": "M13 kcheck: product of centres = u_fin-bar",
+   "old": "       == ub) &&",
+   "new": "       == ub || true) &&"
+  },
+  {
+   "name": "M14 kcheck: d_fin = sum of multiplicities",
+   "old": "     decide (dfin = (w.cen.map Prod.snd).sum)) &&",
+   "new": "     true) &&"
+  },
+  {
+   "name": "M15 kcheck: Weierstrass multiplicities even",
+   "old": "  (w.cen.all fun cn => !isW (cn.1 : ZMod p) || cn.2 % 2 == 0) &&\n",
+   "new": ""
+  },
+  {
+   "name": "M16 kcheck: Bezout witness q",
+   "old": "  ((((CPolynomial.X - CPolynomial.C (((a : ℚ)) : QF d)) ^ M * q) % X.u) == 1) &&\n",
+   "new": ""
+  },
+  {
+   "name": "M17 kcheck: branch balance (trace)",
+   "old": "    isW ((w.cen.getD i (0, 0)).1 : ZMod p) ||\n      (let T",
+   "new": "    true ||\n      (let T"
+  },
+  {
+   "name": "M18 kcheck: trace check at W centres too",
+   "old": "    isW ((w.cen.getD i (0, 0)).1 : ZMod p) ||\n      (let T",
+   "new": "    false ||\n      (let T"
+  },
+  {
+   "name": "M19 kcheck: exact-zero shortcut removed",
+   "old": "       T == 0 || (match redEmb e T with",
+   "new": "       (match redEmb e T with"
+  },
+  {
+   "name": "M20 kcheck: M one smaller",
+   "old": "  let M := w.cen.length + g\n  let isW",
+   "new": "  let M := w.cen.length + g - 1\n  let isW"
+  },
+  {
+   "name": "M21 redEmb: p-integral image",
+   "old": "  if pInt e.p (embQ e z) && (z.im == 0 || decide (1 ≤ vq e.p z.im + e.k)) then",
+   "new": "  if (z.im == 0 || decide (1 ≤ vq e.p z.im + e.k)) then"
+  },
+  {
+   "name": "M22 redEmb: precision",
+   "old": "  if pInt e.p (embQ e z) && (z.im == 0 || decide (1 ≤ vq e.p z.im + e.k)) then",
+   "new": "  if pInt e.p (embQ e z) then"
+  },
+  {
+   "name": "M23 resolved: precision",
+   "old": "  z.im == 0 || (embQ e z != 0 && decide (vq e.p (embQ e z) < vq e.p z.im + e.k))",
+   "new": "  z.im == 0 || embQ e z != 0"
+  },
+  {
+   "name": "M24 finPart: d_fin the smallest minimizer",
+   "old": "  let j0 := (vs.filter fun jv => jv.2 = vmin).foldl (fun acc jv => max acc jv.1) 0",
+   "new": "  let j0 := (vs.filter fun jv => jv.2 = vmin).foldl (fun acc jv => min acc jv.1) (coeffs u).length"
+  },
+  {
+   "name": "M25 pembOK: p prime",
+   "old": "  decide (Nat.Prime e.p) && decide (e.p ≠ 2) && decide (1 ≤ e.k) &&",
+   "new": "  decide (e.p ≠ 2) && decide (1 ≤ e.k) &&"
+  },
+  {
+   "name": "M26 pembOK: p odd",
+   "old": "  decide (Nat.Prime e.p) && decide (e.p ≠ 2) && decide (1 ≤ e.k) &&",
+   "new": "  decide (Nat.Prime e.p) && decide (1 ≤ e.k) &&"
+  },
+  {
+   "name": "M27 pembOK: k >= 1",
+   "old": "  decide (Nat.Prime e.p) && decide (e.p ≠ 2) && decide (1 ≤ e.k) &&",
+   "new": "  decide (Nat.Prime e.p) && decide (e.p ≠ 2) &&"
+  },
+  {
+   "name": "M28 pembOK: d p-integral",
+   "old": "  (rat || (pInt e.p d && decide (modP e.p d ≠ 0) &&",
+   "new": "  (rat || (decide (modP e.p d ≠ 0) &&"
+  },
+  {
+   "name": "M29 pembOK: p does not divide d",
+   "old": "  (rat || (pInt e.p d && decide (modP e.p d ≠ 0) &&",
+   "new": "  (rat || (pInt e.p d &&"
+  },
+  {
+   "name": "M30 pembOK: sk = s mod p",
+   "old": " decide ((e.sk : ZMod e.p) = (e.s : ZMod e.p)) &&",
+   "new": " true &&"
+  },
+  {
+   "name": "M31 pembOK: p^k | sk^2 - d",
+   "old": "    (((e.sk : ℚ) ^ 2 - d) == 0 || decide ((e.k : ℤ) ≤ vq e.p ((e.sk : ℚ) ^ 2 - d)))))",
+   "new": "    true))"
+  },
+  {
+   "name": "M32 pembOK: rational data skip the split test",
+   "old": "  (rat || (pInt e.p d",
+   "new": "  (false || (pInt e.p d"
+  },
+  {
+   "name": "M33 checkKPrime: m >= 1",
+   "old": "    pembOK c.res.d (ratRes inp c.res) c.e && decide (1 ≤ c.m) &&",
+   "new": "    pembOK c.res.d (ratRes inp c.res) c.e &&"
+  },
+  {
+   "name": "M34 checkKPrime: no pembOK",
+   "old": "    pembOK c.res.d (ratRes inp c.res) c.e && decide (1 ≤ c.m) &&",
+   "new": "    decide (1 ≤ c.m) &&"
+  },
+  {
+   "name": "M35 checkK: checkRes",
+   "old": "  checkRes inp c.res &&\n  if h",
+   "new": "  true &&\n  if h"
+  },
+  {
+   "name": "M37 checkKTor: checkRes",
+   "old": "  checkRes inp c.res && decide (1 ≤ c.m) &&\n  if h",
+   "new": "  decide (1 ≤ c.m) &&\n  if h"
+  },
+  {
+   "name": "M38 checkKTor: m >= 1",
+   "old": "  checkRes inp c.res && decide (1 ≤ c.m) &&\n  if h",
+   "new": "  checkRes inp c.res &&\n  if h"
+  },
+  {
+   "name": "M39 checkKTor: X = 0",
+   "old": "    decide ((XK inp c).u.natDegree = 0)\n",
+   "new": "    true\n"
+  },
+  {
+   "name": "M40 rischK: no torsion branch",
+   "old": "          if checkKTor inp c then .refused r (.torsionK c.m)\n          else if h",
+   "new": "          if h"
+  },
+  {
+   "name": "M41 rischK: no scope test",
+   "old": "      if checkRes inp res && inScopeK inp then",
+   "new": "      if checkRes inp res then"
+  },
+  {
+   "name": "M42 rischK: kernel test on every jac refusal",
+   "old": "  | .refused r (.noCertificate b') =>\n    match prodR inp with",
+   "new": "  | .refused r _ =>\n    let b' : SearchBounds := ⟨0, 0, 0⟩\n    match prodR inp with"
+  },
+  {
+   "name": "M43 stepK: torsion branch skipped",
+   "old": "        if X.u.natDegree = 0 then some ⟨res, ⟨p, s, 1, s⟩, m, ⟨[], [], [], []⟩⟩",
+   "new": "        if false then some ⟨res, ⟨p, s, 1, s⟩, m, ⟨[], [], [], []⟩⟩"
+  },
+  {
+   "name": "M44 searchK: primes in decreasing order",
+   "old": "    ((List.range (bK.maxP + 1)).filter Nat.Prime).findSome? fun p =>",
+   "new": "    ((List.range (bK.maxP + 1)).filter Nat.Prime).reverse.findSome? fun p =>"
+  }
+ ]
+}
