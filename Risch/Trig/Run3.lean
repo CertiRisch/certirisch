@@ -232,6 +232,8 @@ theorem routeTrig3_notElementary (pr : Producers) (pr2 : Producers2) (e : ExprK 
     (huF _ (mem_valField_X (S.scale (wOf σ S X p.q)) _ p.et))
   exact Risch.ChangeGen.not_changeGen_tower hw _ hF T _ (by rw [← hevM, ← hevF]) hnot
 
+-- `hgen` is not needed: W9 works in any model (the values field supplies it).
+set_option linter.unusedVariables false in
 /-- **W10d (`integral` transfers).** As ADR 0022's S5, with `routeExpr3` and `trueReads3`. -/
 theorem routeTrig3_integral (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
     (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
@@ -242,7 +244,9 @@ theorem routeTrig3_integral (pr : Producers) (pr2 : Producers2) (e : ExprK QI)
     (h : (routeExpr3 pr pr2 p.et).verdict = some true) :
     trueReads3 C (S.scale (wOf σ S X p.q)) (Scaled.of (tOf σ (uOf σ S X p.q)))
       (routeExpr3 pr pr2 p.et) := by
-  sorry
+  obtain ⟨hw, ht1, hdefM, -⟩ := scaled_setup hC σ hσ S X hX e hdef p hp
+  exact (routeExpr3_trueReads pr pr2 p.et (scaled_const hconst _) (scaled_constants hC hw)
+    (S.scale (wOf σ S X p.q)) _ ht1 hdefM h).1
 
 /-- **W10e (the corollary).** As ADR 0022's S5′. -/
 theorem routeTrig3_hasElementaryIntegral (pr : Producers) (pr2 : Producers2)
