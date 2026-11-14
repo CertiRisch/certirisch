@@ -1737,11 +1737,10 @@ from Appendix A: D-S0 `phiInf_unique`, D-S1 `wdiv_exists`, D-S2 `val_bridge`, D-
 - G3a: 724 lines (estimate 600–1,000). T3: the bridge (`Bridge` + `G3a`'s bridge lemmas) under 600
   lines, using only S7's `IsPlaceValuation`.
 - G3b: 2,450 lines (estimate 1,900–2,500); T6 not reached (cap 3,750).
-- **T4 (band ↔ expansion correspondence over 1,200 lines): borderline, reported to the lead.**
-  `Band` + `FibreLocal` + `InfBand` (the correspondence proper) are 923 lines; with `InfLocal` (the
-  infinite transport, which the stage table lists separately, plus band-side helpers such as
-  `vecL_powB` and `orderTop_iff_of_mulL`) the four files are 1,207 lines, 7 over. No series division
-  was needed.
+- **T4 (band ↔ expansion correspondence over 1,200 lines): did not fire** (the lead, 2026-11-14).
+  The correspondence is `Band` + `FibreLocal` + `InfBand`, 923 lines. `InfLocal` (284 lines) holds
+  the `phiInf` transport, the stage table's separate item, and does not count toward T4. No series
+  division was needed.
 - T5: `Test/Adr29Checks.lean` 41 s, peak RSS 3.9 GB (`/usr/bin/time -v`). T1: every forgery in
   Appendix B (with the review's v2 forgeries) is refused; all `#guard`s pass.
 
@@ -1754,7 +1753,7 @@ from Appendix A: D-S0 `phiInf_unique`, D-S1 `wdiv_exists`, D-S2 `val_bridge`, D-
 - S2 (equivalent, a proof-route note): removing `checkMaxAt C.atInf Bi mci` breaks `wdiv_exists`'s
   pattern and the infinite bridge's use of `hBi`; not a debt.
 
-**Tests and statement checks** (new; trust base, **pending the lead's sign-off**):
+**Tests and statement checks** (new; trust base, **signed off by the lead, 2026-11-14**):
 `Test/Adr29Statements.lean` (D-S0–D-S5 verbatim, `type_of%` `rfl`, `#same_binders`),
 `scripts/test_adr29_statements.py` (2 positive, 16 negative controls), the `fullsuite.sh` step for
 it (one line, as ADR 0025/0027/0028), and `Test/Adr29Checks.lean` (Appendix B verbatim). Lemma map:
@@ -1770,5 +1769,6 @@ RISCH-170 (D-S0–D-S5), RISCH-171 (the key lemma and `localData_fin`/`localData
 - `python3 scripts/test_adr29_statements.py`: `Adr29Statements negative control passed (2 positive, 16 negative controls)`
 - `#print axioms Risch.GC.L_basis` / `Risch.GC.L_eq_bot`: `[propext, Classical.choice, Quot.sound]`
 
-**Not yet done:** the gate (`gate_merge.sh gc-g3`), held for the sign-offs above and the T4 call;
-G4a, G4b not started.
+**Sign-off (the lead, 2026-11-14):** `Test/Adr29Statements.lean`, `scripts/test_adr29_statements.py`
+and the `fullsuite.sh` step signed off; T4 did not fire (reading above). Next: the gate
+(`gate_merge.sh gc-g3`), then G4a and G4b.
