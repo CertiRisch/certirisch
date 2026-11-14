@@ -371,6 +371,7 @@ import Risch.JacK.NonVacuous
 import Risch.JacK.LogCongr
 import Risch.JacK.Hermite
 import Risch.JacK.KernelCore
+import Risch.JacK.PowerSums
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas

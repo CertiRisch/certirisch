@@ -4,7 +4,8 @@ import Risch
 # ADR 0027's signed-off statements, machine-checked against the repository
 
 The statements of ADR 0027 (draft v2, K0–K5 signed off 2026-11-14, Appendix A) proved so far: T1
-(`log_congr`), T2 (`log_congr_conj`), T5 (`rank_hermite`) and T6 (`kernel_core`), stage K1; T23 (`kcheck_nonvacuous`), stage K0. Each copy is
+(`log_congr`), T2 (`log_congr_conj`), T3 (`psum_gen`), T4 (`res_psum`), T5 (`rank_hermite`) and T6
+(`kernel_core`), stage K1 (complete); T23 (`kcheck_nonvacuous`), stage K0. Each copy is
 the signed-off text, proved by the repository lemma of the same name, plus
 `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0023's check). If a
 repository statement drifts from its signed-off text, this file stops compiling. The file grows
@@ -99,6 +100,26 @@ theorem kernel_core {ι : Type*} [Fintype ι] {g : ℕ} (κ : ι → ℚ_[p]) (h
 
 example : type_of% @kernel_core.{u} = type_of% @_root_.Risch.JacK.kernel_core.{u} := rfl
 #same_binders kernel_core _root_.Risch.JacK.kernel_core
+
+-- psum_gen: text of ADR 0027 Appendix A (signed off 2026-11-14)
+theorem psum_gen {W : Polynomial ℤ_[p]} (hW : W.Monic) :
+    revPS W * PowerSeries.mk (fun n => if n = 0 then 0 else psumZ W n) =
+      -(PowerSeries.X * ∂ (revPS W)) := by
+  exact _root_.Risch.JacK.psum_gen hW
+
+example : type_of% @psum_gen = type_of% @_root_.Risch.JacK.psum_gen := rfl
+#same_binders psum_gen _root_.Risch.JacK.psum_gen
+
+-- res_psum: text of ADR 0027 Appendix A (signed off 2026-11-14)
+theorem res_psum {W : Polynomial ℤ_[p]} (hW : Risch.Jac.Padic.Dist W) {F : PSQ}
+    (hF : Risch.Jac.Padic.Growth F) :
+    Summable (fun n => PowerSeries.coeff n F * psumZ W n) ∧
+    Risch.Jac.Padic.res W (F * Risch.Jac.Padic.ps (Polynomial.derivative W)) =
+      ∑' n, PowerSeries.coeff n F * psumZ W n := by
+  exact _root_.Risch.JacK.res_psum hW hF
+
+example : type_of% @res_psum = type_of% @_root_.Risch.JacK.res_psum := rfl
+#same_binders res_psum _root_.Risch.JacK.res_psum
 
 end K1
 
