@@ -124,4 +124,56 @@ lemma term_odd {ω : PowerSeries ℚ_[p]} (hω : ∀ m, Odd m → PowerSeries.co
     field_simp
     ring
 
+lemma coeff_comp_neg_X {R : Type*} [CommRing R] (W : R[X]) (i : ℕ) :
+    (W.comp (-X)).coeff i = (-1) ^ i * W.coeff i := by
+  induction W using Polynomial.induction_on' with
+  | add P Q hP hQ => rw [add_comp, coeff_add, hP, hQ, coeff_add, mul_add]
+  | monomial n a =>
+    rw [← C_mul_X_pow_eq_monomial, mul_comp, C_comp, X_pow_comp, neg_pow, ← mul_assoc,
+      show ((-1 : R[X]) ^ n) = C ((-1) ^ n) by simp, ← C_mul, coeff_C_mul_X_pow, coeff_C_mul_X_pow]
+    split_ifs with h
+    · subst h; ring
+    · ring
+
+lemma coeff_negP {R : Type*} [CommRing R] (W : R[X]) (i : ℕ) :
+    (negP W).coeff i = (-1) ^ W.natDegree * (-1) ^ i * W.coeff i := by
+  rw [negP, coeff_C_mul, coeff_comp_neg_X, mul_assoc]
+
+lemma natDegree_negP {R : Type*} [CommRing R] [IsDomain R] (W : R[X]) :
+    (negP W).natDegree = W.natDegree := by
+  rw [negP, natDegree_C_mul (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero)), natDegree_comp,
+    natDegree_neg, natDegree_X, mul_one]
+
+lemma dist_negP {W : ℤ_[p][X]} (hW : Risch.Jac.Padic.Dist W) : Risch.Jac.Padic.Dist (negP W) := by
+  refine ⟨negP_monic hW.1, ?_⟩
+  have h2 := hW.2
+  rw [Ideal.mem_map_C_iff] at h2 ⊢
+  intro n
+  rw [natDegree_negP, coeff_sub, coeff_X_pow, coeff_negP]
+  have hn := h2 n
+  rw [coeff_sub, coeff_X_pow] at hn
+  split_ifs at hn ⊢ with h
+  · subst h
+    rw [hW.1.coeff_natDegree, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul,
+      sub_self]; exact Ideal.zero_mem _
+  · rw [sub_zero] at hn ⊢
+    exact Ideal.mul_mem_left _ _ hn
+
+lemma coeff_revPS_negP (W : ℤ_[p][X]) (n : ℕ) :
+    PowerSeries.coeff n (revPS (negP W)) = (-1) ^ n * PowerSeries.coeff n (revPS W) := by
+  rw [revPS, revPS, Risch.Jac.Padic.coeff_ps, Risch.Jac.Padic.coeff_ps, coeff_reverse, coeff_reverse,
+    natDegree_negP, coeff_negP]
+  by_cases hn : n ≤ W.natDegree
+  · rw [revAt_le hn]
+    have : (-1 : ℤ_[p]) ^ W.natDegree * (-1) ^ (W.natDegree - n) = (-1) ^ n := by
+      rw [← pow_add, show W.natDegree + (W.natDegree - n) = 2 * (W.natDegree - n) + n by omega,
+        pow_add, pow_mul, neg_one_sq, one_pow, one_mul]
+    rw [this]; push_cast; ring
+  · rw [revAt_eq_self_of_lt (by omega), coeff_eq_zero_of_natDegree_lt (by omega)]; simp
+
+/-- The difference `W* − (W⁻)*` vanishes at even degrees. -/
+lemma coeff_revPS_sub_negP_even (W : ℤ_[p][X]) {n : ℕ} (hn : Even n) :
+    PowerSeries.coeff n (revPS W - revPS (negP W)) = 0 := by
+  rw [map_sub, coeff_revPS_negP, hn.neg_one_pow, one_mul, sub_self]
+
 end Risch.JacK
