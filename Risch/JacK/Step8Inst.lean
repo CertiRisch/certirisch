@@ -125,4 +125,47 @@ theorem wdisc_step8_inst (hp2 : p ≠ 2) {f : ℤ_[p][X]} (hfodd : Odd (f.map ψ
     (fun α hα hv => (Multiset.count_le_of_le α (Multiset.filter_le _ _)).trans
       (count_le_one_of_v_zero hfodd hu hU.ne_zero hUV (hmem α hα).2 hv)) heven
 
+/-- Symmetric `y`-values with `y² = F` and `F` injective on the disc: every point has `y = 0`. -/
+lemma sym_all_zero {k : Type*} [Field k] [DecidableEq k] (h2 : (2 : k) ≠ 0) {D : Multiset k}
+    {V F : k → k} (hsym : (D.map V).map (fun t => -t) = D.map V)
+    (hF4 : ∀ α ∈ D, V α ^ 2 = F α) (hinj : ∀ α ∈ D, ∀ α' ∈ D, F α = F α' → α = α') :
+    ∀ α ∈ D, V α = 0 := by
+  intro α hα
+  by_contra hne
+  have hm : -V α ∈ D.map V := by
+    rw [← hsym]; exact Multiset.mem_map_of_mem _ (Multiset.mem_map_of_mem V hα)
+  obtain ⟨α', hα', he⟩ := Multiset.mem_map.1 hm
+  have hF : F α = F α' := by rw [← hF4 α hα, ← hF4 α' hα', he, neg_sq]
+  rw [← hinj α hα α' hα' hF] at he
+  apply hne
+  have : (2 : k) * V α = 0 := by linear_combination he
+  exact (mul_eq_zero.1 this).resolve_left h2
+
+open Classical in
+/-- **Step 8 at `∞`**: `W* = (W⁻)*` empties the disc (no point has `y = 0`: `f*(z) = 0 = f*(0)` would
+force `z = 0`). -/
+theorem inf_step8_inst (hp2 : p ≠ 2) {fs : ℤ_[p][X]} (hfs0 : fs.eval 0 = 0)
+    (hu : IsUnit (fs.derivative.eval 0)) {Ur Vr : 𝕂[X]}
+    (hF4 : ∀ z ∈ Ur.roots, Vr.eval z ^ 2 = (fs.map ψ).eval z) (hnz : ∀ z ∈ Ur.roots, z ≠ 0)
+    {W : ℤ_[p][X]} (hW : W.Monic)
+    (hWr : (W.map ψ).roots = (Ur.roots.filter fun z => ‖z - ψ 0‖ < 1).map Vr.eval)
+    (hΔ : revPS W - revPS (negP W) = 0) :
+    Ur.roots.filter (fun z => ‖z - ψ 0‖ < 1) = 0 := by
+  set D := Ur.roots.filter fun z => ‖z - ψ 0‖ < 1
+  have hWW : W = negP W := eq_of_revPS_eq (natDegree_negP W).symm (sub_eq_zero.1 hΔ)
+  have hsym : (D.map Vr.eval).map (fun t => -t) = D.map Vr.eval := by
+    rw [← hWr, ← roots_negP_map hW, ← hWW]
+  have hmem : ∀ z ∈ D, z ∈ Ur.roots ∧ ‖z - ψ 0‖ < 1 := fun z h => Multiset.mem_filter.1 h
+  have hinj : ∀ z ∈ D, ∀ z' ∈ D, (fs.map ψ).eval z = (fs.map ψ).eval z' → z = z' :=
+    fun z hz z' hz' h => wdisc_inj hu (hmem z hz).2 (hmem z' hz').2 h
+  have hall := sym_all_zero (two_ne_zero_of_norm (two_norm_one hp2)) hsym
+    (F := fun z => (fs.map ψ).eval z) (fun z hz => hF4 z (hmem z hz).1) hinj
+  rw [Multiset.eq_zero_iff_forall_notMem]
+  intro z hz
+  have hfz : (fs.map ψ).eval z = (fs.map ψ).eval (ψ 0) := by
+    rw [← hF4 z (hmem z hz).1, hall z hz, eval_map, eval₂_hom, hfs0, map_zero]; ring
+  have := wdisc_inj hu (hmem z hz).2 (by rw [sub_self, norm_zero]; exact zero_lt_one) hfz
+  rw [map_zero] at this
+  exact hnz z (hmem z hz).1 this
+
 end Risch.JacK
