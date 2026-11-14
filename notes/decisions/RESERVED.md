@@ -11,7 +11,7 @@ When the ADR lands on `main`, its file becomes the record. The row may stay, wit
 | number | topic | session / branch | reserved | status |
 |---|---|---|---|---|
 | 0001–0023 | (on `main`) | | | landed |
-| 0024 | radicand normalization | the ADR 0022 session; branch `adr24-radnorm` (draft v1 `8b889fa`, pushed 2026-11-13) | 2026-11-13 (recorded from observation, by the ADR 0025 session) | signed off as draft v2 (lead, 2026-11-14); landed as `0024-radicand-normalization.md`; build N1–N4 on branch `adr24-build` |
+| 0024 | radicand normalization | the ADR 0022 session; branch `adr24-radnorm` (draft v1 `8b889fa`, pushed 2026-11-13) | 2026-11-13 (recorded from observation, by the ADR 0025 session) | signed off as draft v2 (lead, 2026-11-14); landed as `0024-radicand-normalization.md`; built: N1–N3 merged `4b6b391` (record `4cbb028`), N4 merged `be4c7c8` (record `a3031d4`), fullsuite entry merged `a52ffc1` (record `974fff0`) |
 | 0025 | orders and places on general curves (roadmap G1+G2) | branch `adr25-orders-places` | 2026-11-13 | accepted (lead, 2026-11-13); landed as `0025-orders-places.md` |
 | 0026 | transcendental constants for `integral` answers: interval layer (÷, exp, log, √, π) and constants as indeterminates with side conditions | branch `adr26-constants` (`~/scratch/wt-spike-interval-arithmetic`) | 2026-11-14 | drafting |
 | 0027 | complete torsion test, genus 2–3 | the torsion-complete session; branch `adr27-torsion-complete` (reservation commit `9342798`, pushed 2026-11-14) | 2026-11-14 (recorded from observation, by the ADR 0028 session) | drafting |
