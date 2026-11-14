@@ -414,4 +414,43 @@ lemma val_piPow_unlisted (hmax : checkMaxAt C B mc = true) (fins : List FibreW)
 
 end Unlisted
 
+section Members
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+
+lemma fibre_nonempty (hmax : checkMaxAt C B mc = true) {fw : FibreW} (hfw : checkFibre C B fw = true) :
+    fw.places ≠ [] := by
+  intro h0
+  have h2 := (checkFibre_spec hfw).2.1
+  rw [h0] at h2
+  have := (checkMaxAt_order hmax).valid.2
+  simp at h2; omega
+
+lemma toPoly_pi_ne_zero (hmax : checkMaxAt C B mc = true) {fw : FibreW} (hfw : checkFibre C B fw = true) :
+    CPolynomial.toPoly fw.π ≠ 0 := by
+  obtain ⟨w0, hw0⟩ := List.exists_mem_of_ne_nil _ (fibre_nonempty hmax hfw)
+  exact (irreducible_of_checkIrrQ _ _ (placeCheck_of ((checkFibre_spec hfw).1 w0 hw0)).πIrr).ne_zero
+
+/-- `δ = Π πᵢ^kᵢ ≠ 0`. -/
+lemma toPoly_piPow_ne_zero (hmax : checkMaxAt C B mc = true) (fins : List FibreW)
+    (hfib : ∀ fw ∈ fins, checkFibre C B fw = true) (ex : List ℕ) :
+    CPolynomial.toPoly (piPow (fins.map (·.π)) ex) ≠ 0 := by
+  unfold piPow
+  generalize hL : ((fins.map (·.π)).zip ex).map (fun pk => pk.1 ^ pk.2) = L
+  have hL' : ∀ q ∈ L, CPolynomial.toPoly q ≠ 0 := by
+    intro q hq
+    rw [← hL] at hq
+    obtain ⟨⟨π, k⟩, hpk, rfl⟩ := List.mem_map.1 hq
+    obtain ⟨fw, hfw, rfl⟩ := List.mem_map.1 (List.of_mem_zip hpk).1
+    rw [CPolynomial.toPoly_pow]
+    exact pow_ne_zero _ (toPoly_pi_ne_zero hmax (hfib fw hfw))
+  clear hL
+  induction L with
+  | nil => simp [CPolynomial.toPoly_one]
+  | cons q L ih =>
+    rw [List.prod_cons, CPolynomial.toPoly_mul]
+    exact mul_ne_zero (hL' q (List.mem_cons_self ..)) (ih fun q hq => hL' q (List.mem_cons_of_mem _ hq))
+
+end Members
+
 end Risch.GC
