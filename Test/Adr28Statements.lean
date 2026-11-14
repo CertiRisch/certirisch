@@ -14,7 +14,7 @@ it proves, the same way.
 Stage X1: X-S2 (`runG0X_integral_eq`, `runG0X_notElementary_eq`), X-S3 (`chain_integral`), the
 helper `rho_ident`, X-S9 (`integral_holds_reads`), X-S10 (`integral_holds_forall`).
 Stage X2: B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
-(`bernoulli_noCancel`).
+(`bernoulli_noCancel`), B5 (`hasElementaryIntegralAnyConstants_lincomb`).
 -/
 
 universe u
@@ -81,6 +81,22 @@ theorem bernoulli_noCancel {α β b : K} {n : ℕ} (hn : 0 < n) (hb0 : b ≠ 0)
 
 example : type_of% @bernoulli_noCancel.{u} = type_of% @_root_.Risch.NLM.bernoulli_noCancel.{u} := rfl
 #same_binders bernoulli_noCancel _root_.Risch.NLM.bernoulli_noCancel
+
+/-- **B5. Closure** (v2, review M-1; v3, re-review L-1′): `C`-linear combinations of elements
+of `K` with elementary integrals (any constants) have one, when `K`'s constants are
+algebraically closed. Proof: H7 (`liouville_anyConstants`, needs `ConstantsAlgClosed K`) gives
+Liouville forms for `a` and `b`; their `C`-combination is one (`c·cᵢ` is constant by
+`hconst`); H8 (`hasElementaryIntegral_of_liouville`) gives the integral. Without
+`ConstantsAlgClosed K` the two antiderivatives' extensions would need amalgamating. -/
+theorem hasElementaryIntegralAnyConstants_lincomb {C : Type u} [Field C] [Algebra C K]
+    (hK : ConstantsAlgClosed K)
+    (hconst : ∀ c : C, (algebraMap C K c)′ = 0) {a b : K} (c d : C)
+    (ha : HasElementaryIntegralAnyConstants K a) (hb : HasElementaryIntegralAnyConstants K b) :
+    HasElementaryIntegralAnyConstants K (algebraMap C K c * a + algebraMap C K d * b) :=
+  by apply _root_.Risch.NLM.hasElementaryIntegralAnyConstants_lincomb <;> assumption
+
+example : type_of% @hasElementaryIntegralAnyConstants_lincomb.{u} = type_of% @_root_.Risch.NLM.hasElementaryIntegralAnyConstants_lincomb.{u} := rfl
+#same_binders hasElementaryIntegralAnyConstants_lincomb _root_.Risch.NLM.hasElementaryIntegralAnyConstants_lincomb
 
 
 end Bernoulli
