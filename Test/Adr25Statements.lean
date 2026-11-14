@@ -141,9 +141,10 @@ theorem fibre_complete (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = t
 example : type_of% @fibre_complete = type_of% @_root_.Risch.GC.fibre_complete := rfl
 #same_binders fibre_complete _root_.Risch.GC.fibre_complete
 
--- fibre_complete_atInf (S9): text of ADR 0025 Appendix A (accepted 2026-11-13)
+-- fibre_complete_atInf (S9): text of ADR 0025 Appendix A (accepted 2026-11-13), amended (lead,
+-- 2026-11-14): the unused hypothesis `hp : mc.p = pX` dropped
 theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasis) (mc : MaxCert)
-    (hB : checkMaxAt C.atInf B mc = true) (hp : mc.p = pX) (fw : FibreW) (hπ : fw.π = pX)
+    (hB : checkMaxAt C.atInf B mc = true) (fw : FibreW) (hπ : fw.π = pX)
     (h : checkFibre C.atInf B fw = true) :
     ∃ (φ : FF C ≃+* FF C.atInf) (P : Fin fw.places.length → Ideal (OC C.atInf)),
       φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
@@ -156,7 +157,7 @@ theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasi
         (P i).inertiaDeg (Polynomial ℚ) = (fw.places.get i).μ.natDegree) ∧
       ∀ Q : Ideal (OC C.atInf), Q.IsPrime → Q.LiesOver (Ideal.span {(Polynomial.X : Polynomial ℚ)}) →
         ∃ i, Q = P i := by
-  exact _root_.Risch.GC.fibre_complete_atInf C B mc hB hp fw hπ h
+  exact _root_.Risch.GC.fibre_complete_atInf C B mc hB fw hπ h
 
 example : type_of% @fibre_complete_atInf = type_of% @_root_.Risch.GC.fibre_complete_atInf := rfl
 #same_binders fibre_complete_atInf _root_.Risch.GC.fibre_complete_atInf
