@@ -33,7 +33,8 @@ steps one after another; here each step is assigned by name (LANES) to a stage:
 - S1, in order: the checkout, the source-only checks, then the build. A failure skips the rest.
 - S2, after the build, concurrent lanes; the steps of one lane run one after another:
     L1 the test files' parallel phase (`run_tests.py ... --phase parallel`);
-    L2 the statement-check controls;  L3 the kernel examples (one file at a time, for memory);
+    L2 the trust-base self-tests (statement controls, kill-guard hook);  L3 the kernel examples
+       (one file at a time, for memory);
     L4 axiom audit, lemma map, mutation harness self-test, the two mutation checks;
     L5 the routed check, started when L1 has finished (it uses every core; ROUTECHECK_AFTER).
   Every lane runs to its end even when another fails; a failure skips the rest of its own lane,
@@ -98,7 +99,7 @@ LANES = {
     "Report extraction self-test (scripts/extract_subagent_report.py)": "S1",
     "Full-suite runner self-test (scripts/fullsuite.sh pass/fail logic)": "S1",
     "Build with Mathlib cache": "S1-build",
-    "Statement-check controls (each signed-off statements file's negative control, 4 at a time)": "L2",
+    "Trust-base self-tests (the statement controls and the kill-guard hook, 4 at a time)": "L2",
     KERNEL_NAME: "L3",
     "Axiom audit": "L4",
     "Lemma map (every `proved` row names audited declarations)": "L4",

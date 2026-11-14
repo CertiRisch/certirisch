@@ -29,9 +29,10 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
    - **in stages and lanes** (signed off by the lead, 2026-11-11, from the gate-lock measurement;
      GitHub still runs `ci.yml` one step after another): **S1** the checkout, the source-only
      checks, then the build; **S2**, concurrently, lane L1 the test files' parallel phase
-     (`run_tests.py --phase parallel`, 14 jobs), L2 the statement-check controls, L3 the kernel
-     examples, L4 the axiom audit, lemma map, mutation harness self-test and the two mutation
-     checks, and L5 the routed check once L1 has ended; **S3**, alone, the timing-sensitive steps
+     (`run_tests.py --phase parallel`, 14 jobs), L2 the trust-base self-tests (statement
+     controls, kill-guard hook), L3 the kernel examples, L4 the axiom audit, lemma map,
+     mutation harness self-test and the two mutation checks, and L5 the routed check once L1
+     has ended; **S3**, alone, the timing-sensitive steps
      (array timing and its self-test, the harness, test runner and gate lock self-tests) and the
      test files' timed phase (`--phase timed`). Each step is assigned by name (`LANES` in
      `run_steps.py`); a step with no lane runs in S3, and the host self-test
