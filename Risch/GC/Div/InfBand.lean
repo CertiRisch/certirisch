@@ -233,4 +233,164 @@ lemma psiInf_eq (C : Curve) (S : ℤ) (As : List (List PQ)) (fw : FibreW) (ms : 
   rw [show (do let a ← List.range wm.1.e; pure (a : ℤ) : List ℤ) =
     List.flatMap (fun a : ℕ => [(a : ℤ)]) (List.range wm.1.e) from rfl, flatMap_cast_int]
 
+section LocalInf
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)] (B : OrderBasis) (mc : MaxCert)
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+local notation "ιI" => algebraMap (Polynomial ℚ) (FF C.atInf)
+
+lemma phiInf_aeval_inv (q : ℚ[X]) : phiInf C (aeval (xF C)⁻¹ q) = ιI q := by
+  have : (phiInf C : FF C →+* FF C.atInf).comp (aeval (xF C)⁻¹).toRingHom = ιI := by
+    refine Polynomial.ringHom_ext (fun a => ?_) ?_
+    · exact RingHom.congr_fun (Subsingleton.elim
+        (((phiInf C : FF C →+* FF C.atInf).comp (aeval (xF C)⁻¹).toRingHom).comp Polynomial.C)
+        ((algebraMap (Polynomial ℚ) (FF C.atInf)).comp Polynomial.C)) a
+    · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X, RingEquiv.coe_toRingHom]
+      rw [map_inv₀, phiInf_xF, inv_inv, ιI_X]
+  exact RingHom.congr_fun this q
+
+/-- **The key lemma's hypotheses at infinity**, from `checkL`'s K2∞ (`memInf`) and K6
+(`leftInv L_∞ Ψ_∞`), for any expansions of the infinite fibre's witnesses, through `φ`. -/
+theorem localData_inf (hmax : checkMaxAt C B mc = true) (Bi : OrderBasis) (fw : FibreW) (hπ : fw.π = pX)
+    (hfw : checkFibre C.atInf Bi fw = true)
+    [hF : ∀ i : Fin fw.places.length, Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ))]
+    (ε : ∀ i : Fin fw.places.length, FF C.atInf →+* LaurentSeries (Kμ (fw.places.get i).μ))
+    (hε : ∀ i, IsExpansion C.atInf (fw.places.get i) (RingEquiv.refl _) (ε i))
+    (ms : List ℤ) (hlen : ms.length = fw.places.length) (N : Mat) (δ : PQ)
+    (hδ : CPolynomial.toPoly δ ≠ 0) (d : List ℤ) (Lk : List (List ℚ))
+    (hmem : (fw.places.zip ms).all (fun wm => (infCoords C B N δ d).2.all fun a =>
+      memInf C (infCoords C B N δ d).1 wm.1 wm.2 a) = true)
+    (hinj : leftInv Lk (psiInf C (infCoords C B N δ d).1 (infCoords C B N δ d).2 fw ms) = true) :
+    Key.LocalData (fun i => (ε i).comp (phiInf C : FF C →+* FF C.atInf)) (aeval (xF C)⁻¹).toRingHom X
+      (fun i => (fw.places.get i).e) (fun i => ms.getD i 0)
+      (fun j : Fin C.n => (xF C) ^ (d.getD j 0) * (vecL B C (colN N C.n j) / ιA (CPolynomial.toPoly δ))) := by
+  have pc : ∀ i : Fin fw.places.length, PlaceCheck C.atInf Bi pX (fw.places.get i) := fun i => by
+    have := placeCheck_of ((checkFibre_spec hfw).1 _ (List.get_mem _ i)); rwa [hπ] at this
+  have hμm : ∀ i : Fin fw.places.length, (CPolynomial.toPoly (fw.places.get i).μ).Monic :=
+    fun i => monic_of_checkIrrQ (pc i).μIrr
+  set S := (infCoords C B N δ d).1
+  set As := (infCoords C B N δ d).2
+  set Q := δ * denExcept B C.n C.n
+  have hQ : CPolynomial.toPoly Q ≠ 0 := by
+    rw [CPolynomial.toPoly_mul]; exact mul_ne_zero hδ (toPoly_denAll_ne_zero hmax)
+  have hQ0 := coeff_zero_recip Q hQ
+  have hAslen : As.length = C.n := by simp [As, infCoords]
+  have hid : ∀ j : ℕ, j < C.n → phiInf C ((xF C) ^ (d.getD j 0) *
+      (vecL B C (colN N C.n j) / ιA (CPolynomial.toPoly δ))) * xF C.atInf ^ S *
+      ιI (CPolynomial.toPoly (recip Q Q.natDegree)) = vecL (powB C.atInf.n) C.atInf (As.getD j []) :=
+    fun j hj => phiInf_basis C hmax N δ hδ d j hj
+  have hzip : ∀ i : Fin fw.places.length, (fw.places.get i, ms.getD i 0) ∈ fw.places.zip ms := by
+    intro i
+    have hi : (i : ℕ) < ms.length := by rw [hlen]; exact i.2
+    rw [List.mem_iff_getElem]
+    refine ⟨i, by simp [hlen], ?_⟩
+    simp [List.getElem_zip, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
+  have hmemI : ∀ i : Fin fw.places.length, ∀ j < C.n,
+      memInf C S (fw.places.get i) (ms.getD i 0) (As.getD j []) = true := by
+    intro i j hj
+    simp only [List.all_eq_true] at hmem
+    refine hmem _ (hzip i) _ ?_
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]
+    exact List.getElem_mem _
+  constructor
+  · intro i q
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.coe_toRingHom]
+    rw [phiInf_aeval_inv]
+    exact orderTop_nonneg (hε i) (algebraMap (Polynomial ℚ) (OC C.atInf) q)
+  · intro i
+    have h := phiInf_aeval_inv C X
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.coe_toRingHom]
+    rw [h, ιI_X]
+    exact orderTop_t (hε i) (pc i)
+  · intro i j
+    change ((-(ms.getD i 0) : ℤ) : WithTop ℤ) ≤ ((ε i) (phiInf C ((xF C) ^ (d.getD j 0) *
+      (vecL B C (colN N C.n j) / ιA (CPolynomial.toPoly δ))))).orderTop
+    exact ord_of_memInf (hμm i) (hε i) (pc i) ((xF C) ^ (d.getD j 0) *
+      (vecL B C (colN N C.n j) / ιA (CPolynomial.toPoly δ))) S (As.getD j [])
+      (CPolynomial.toPoly (recip Q Q.natDegree)) hQ0 (hid j j.2) (hmemI i j j.2)
+  · -- K6: injectivity
+    set n := C.n with hn
+    intro c hdeg hc
+    have hn0 : 0 < n := by have := (checkMaxAt_order hmax).valid.2; omega
+    have hconst : ∀ j, c j = Polynomial.C ((c j).coeff 0) := fun j =>
+      Polynomial.eq_C_of_degree_le_zero (Nat.WithBot.lt_one_iff_le_zero.1 (by simpa using hdeg j))
+    let cv : ℕ → ℚ := fun j => if h : j < n then (c ⟨j, h⟩).coeff 0 else 0
+    let bv : ℕ → FF C := fun j => if j < n then (xF C) ^ (d.getD j 0) *
+      (vecL B C (colN N C.n j) / ιA (CPolynomial.toPoly δ)) else 0
+    let av : ℕ → List PQ := fun j => if j < n then As.getD j [] else []
+    have hidv : ∀ j, phiInf C (bv j) * xF C.atInf ^ S * ιI (CPolynomial.toPoly (recip Q Q.natDegree)) =
+        vecL (powB C.atInf.n) C.atInf (av j) := by
+      intro j
+      by_cases hj : j < n
+      · simp only [bv, av, hj, if_true]; exact hid j hj
+      · simp only [bv, av, hj, if_false, map_zero, zero_mul]
+        simp [vecL, lget]
+    have hAC : ∀ a : ℚ, (aeval (xF C)⁻¹) (Polynomial.C a) = ιA (Polynomial.C a) := fun a =>
+      RingHom.congr_fun (Subsingleton.elim ((aeval (xF C)⁻¹).toRingHom.comp Polynomial.C)
+        ((algebraMap (Polynomial ℚ) (FF C)).comp Polynomial.C)) a
+    have helem : (∑ j : Fin n, (aeval (xF C)⁻¹).toRingHom (c j) * ((xF C) ^ (d.getD j 0) *
+        (vecL B C (colN N C.n j) / ιA (CPolynomial.toPoly δ)))) =
+        ∑ j ∈ Finset.range n, ιA (Polynomial.C (cv j)) * bv j := by
+      rw [← Fin.sum_univ_eq_sum_range (fun j => ιA (Polynomial.C (cv j)) * bv j) n]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      simp only [cv, bv, j.2, dite_true, if_true, Fin.eta, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+      rw [hconst j, hAC, Polynomial.coeff_C_zero]
+    -- each place: the band rows
+    have hplace : ∀ i : Fin fw.places.length, ∀ q, ∑ j ∈ Finset.range n, cv j *
+        ((List.range (fw.places.get i).e).flatMap fun r : ℕ => resCoords (fw.places.get i).μ
+          (iget (infBand C S (fw.places.get i) (ms.getD i 0) (av j)).2.1
+            ((infBand C S (fw.places.get i) (ms.getD i 0) []).1 + (r : ℤ)))).getD q 0 = 0 := by
+      intro i q
+      have hok : (infBand C S (fw.places.get i) (ms.getD i 0) []).2.2 = true := by
+        have h0 := hmemI i 0 hn0
+        simp only [memInf, Bool.and_eq_true] at h0
+        simpa only [infBand] using h0.1
+      have hz := hc i
+      simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom] at hz
+      rw [helem] at hz
+      have hrow := band_rows_zero_inf (hμm i) (hε i) (pc i) S _ hQ0 hok (Finset.range n) cv bv av hidv hz
+      exact rows_zero_of_blocks (List.range (fw.places.get i).e)
+        (fun r j => resCoords (fw.places.get i).μ
+          (iget (infBand C S (fw.places.get i) (ms.getD i 0) (av j)).2.1
+            ((infBand C S (fw.places.get i) (ms.getD i 0) []).1 + r)))
+        (fun _ => (fw.places.get i).μ.natDegree) (fun _ _ _ => length_resCoords _ _) cv
+        (Finset.range n) (fun r hr q => hrow r (List.mem_range.1 hr) q) q
+    have hlenB : ∀ (wm : PlaceW × ℤ) (a : List PQ), ((List.range wm.1.e).flatMap fun r : ℕ =>
+        resCoords wm.1.μ (iget (infBand C S wm.1 wm.2 a).2.1 ((infBand C S wm.1 wm.2 []).1 + (r : ℤ)))).length =
+        wm.1.e * wm.1.μ.natDegree := by
+      intro wm a
+      rw [List.length_flatMap]
+      simp [length_resCoords, List.sum_replicate, List.map_const']
+    have hcols : ∀ q, ∑ j ∈ Finset.range n, cv j * ((fw.places.zip ms).flatMap fun wm =>
+        (List.range wm.1.e).flatMap fun r : ℕ => resCoords wm.1.μ
+          (iget (infBand C S wm.1 wm.2 (av j)).2.1 ((infBand C S wm.1 wm.2 []).1 + (r : ℤ)))).getD q 0 = 0 := by
+      refine rows_zero_of_blocks (fw.places.zip ms) _ (fun wm => wm.1.e * wm.1.μ.natDegree)
+        (fun wm _ j => hlenB wm (av j)) cv _ ?_
+      intro wm hwm q
+      obtain ⟨k, hk, hkw⟩ := List.mem_iff_getElem.1 hwm
+      have hk1 : k < fw.places.length := by simp at hk; omega
+      have hk2 : k < ms.length := by simp at hk; omega
+      have hwm' : wm = (fw.places.get ⟨k, hk1⟩, ms.getD k 0) := by
+        rw [← hkw, List.getElem_zip]
+        simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk2]
+      subst hwm'
+      exact hplace ⟨k, hk1⟩ q
+    have hlenΨ : (psiInf C S As fw ms).length = n := by rw [psiInf_eq, List.length_map, hAslen]
+    have hcv := leftInv_inj hinj cv (fun q => by
+      rw [hlenΨ, psiInf_eq]
+      rw [Finset.sum_congr rfl fun j hj => by
+        have hj := Finset.mem_range.1 hj
+        rw [List.getD_eq_getElem (n := j) _ [] (by rw [List.length_map]; omega), List.getElem_map,
+          show As[j]'(by omega) = av j by simp [av, hj, List.getD_eq_getElem?_getD,
+            List.getElem?_eq_getElem (show j < As.length by omega)]]]
+      exact hcols q)
+    funext j
+    rw [hconst j]
+    have h := hcv j (by rw [hlenΨ]; exact j.2)
+    simp only [cv, j.2, dite_true, Fin.eta] at h
+    rw [h, map_zero]; rfl
+
+end LocalInf
+
 end Risch.GC
