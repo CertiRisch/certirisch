@@ -1,7 +1,7 @@
 """ADR 0024 N4: Rubi's trig entries with one radical through the normalized trig route (`routeTrig3`).
 
 Usage (after `lake build`; `--run` and `--time-tests` take the gate lock themselves):
-    ~/venvs/risch/bin/python -I scripts/run_norm_route_corpus.py --run [--secs S] [--jobs J]
+    ~/venvs/risch/bin/python -I scripts/run_norm_route_corpus.py --run [--secs S] [--jobs J] [--no-lock]
     ~/venvs/risch/bin/python -I scripts/run_norm_route_corpus.py --report
     ~/venvs/risch/bin/python -I scripts/run_norm_route_corpus.py --write-tests
     ~/venvs/risch/bin/python -I scripts/run_norm_route_corpus.py --selftest
@@ -18,7 +18,9 @@ producers (`scripts/route_producers.py`), all imported from `scripts/run_trig_ro
 3. One Lean file per entry: `Risch.Trig.routeTrig3 pr pr2 e` (ADR 0024 Q8; ROUTED),
    `Risch.Trig.routeTrig pr pr2 e` with the same producers (ROUTED2: ADR 0022's run), and the entry
    points' own answers on `toXY`'s problem (RAW, RAW0) and on the normalized problem (RAWN).
-All under scripts/proclimit.py (`--secs`, default 300 s; 6 GB) and the gate lock.
+All under scripts/proclimit.py (`--secs`, default 300 s; 6 GB) and the gate lock. `--no-lock`
+(correctness mode; lead, 2026-11-14) skips the lock: the run's answers are unaffected, its times
+are not measurements. It is refused with `--time-tests`, a timing measurement.
 
 Classification (ADR 0024's stop triggers 1, 2 and 6):
 * a routed definite answer of the opposite kind to Rubi's (elementary vs special), or to the entry
@@ -287,7 +289,21 @@ def classify(row):
 
 # ---------------------------------------------------------------- the run and the record
 
-def run(secs, jobs, only=None):
+NO_LOCK_MSG = ("run_norm_route_corpus: --no-lock (correctness mode): not taking the gate lock; the times "
+               "in this run are not measurements (CLAUDE.md rule 12)")
+
+
+def take_lock(no_lock):
+    """The gate lock (CLAUDE.md rule 12), unless `no_lock` (correctness mode; lead, 2026-11-14).
+    TODO: once origin/runners-nolock lands, switch to
+    `proclimit.gate_lock("run_norm_route_corpus", take=not no_lock)`."""
+    if no_lock:
+        print(NO_LOCK_MSG, file=sys.stderr)
+        return None
+    return proclimit.gate_lock("run_norm_route_corpus")
+
+
+def run(secs, jobs, only=None, no_lock=False):
     """Steps 1-3 on every entry; writes the record. Exit 1 on a STOP row or STOP reach."""
     from concurrent.futures import ThreadPoolExecutor
     entries = json.loads(ENTRIES.read_text())
@@ -297,7 +313,7 @@ def run(secs, jobs, only=None):
         return 1
     if only:
         entries = [en for en in entries if en["id"] in only]
-    proclimit.gate_lock("run_norm_route_corpus")
+    take_lock(no_lock)
     rows = []
     for en in entries:
         row = {"id": en["id"], "f": en["f"], "answer": en["answer"], "spike_class": en["spike_class"]}
@@ -606,8 +622,38 @@ def selftest():
            test_rows({"rows": [dict(fake, issues=[]), dict(fake, id="b", issues=["STOP flip: x"]),
                                dict(fake, id="c", routed={"routed": "base base direct report"}, issues=["loss"])]})
            == [dict(fake, issues=[])])
-    bins = pack([dict(fake, id=str(i), routed={"routed": "x", "wall_secs": 15}) for i in range(5)])
+    bins = pack([dict(fake, id=str(i), routed={"routed": "x", "wall_secs": 0.4 * TEST_FILE_SECS}) for i in range(5)])
     expect("writer: packing respects TEST_FILE_SECS", [len(b[1]) for b in bins] == [2, 2, 1])
+    # the lock (lead, 2026-11-14): --no-lock never reaches gate_lock; --no-lock --time-tests is refused
+    import contextlib
+    import io
+
+    def boom(*_a, **_k):
+        raise RuntimeError("gate_lock reached")
+    saved = proclimit.gate_lock
+    proclimit.gate_lock = boom
+    try:
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            reached = take_lock(True) is not None
+        expect("--no-lock does not reach gate_lock, and says so", not reached and NO_LOCK_MSG in err.getvalue())
+        try:
+            take_lock(False)
+            expect("negative: the default path reaches gate_lock", False)
+        except RuntimeError:
+            expect("negative: the default path reaches gate_lock", True)
+    finally:
+        proclimit.gate_lock = saved
+    for argv, refused in ((["--no-lock", "--time-tests"], True), (["--time-tests"], False),
+                          (["--no-lock", "--run"], False)):
+        ap = parser()
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                check_args(ap, ap.parse_args(argv))
+            got = False
+        except SystemExit:
+            got = True
+        expect(f"{' '.join(argv)} {'is' if refused else 'is not'} refused", got == refused)
     # the entry check (S4's): a forged integrand text is refused
     es = json.loads(ENTRIES.read_text())
     expect("honest: the 107 entries match Rubi's lines", RT.check_entries(es) == [] and len(es) == 107)
@@ -617,7 +663,7 @@ def selftest():
     return 0 if ok else 2
 
 
-def main():
+def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--report", action="store_true", help="rewrite the human record from the JSON")
@@ -628,7 +674,22 @@ def main():
     ap.add_argument("--only", default=None, help="comma-separated ids (no record written)")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--secs", type=float, default=300)
-    a = ap.parse_args()
+    ap.add_argument("--no-lock", action="store_true",
+                    help="correctness mode: do not take the gate lock; times are not measurements "
+                         "(refused with --time-tests, which is a timing measurement)")
+    return ap
+
+
+def check_args(ap, a):
+    """Refuse `--no-lock --time-tests`: a timing measurement takes the gate lock (lead, 2026-11-14)."""
+    if a.no_lock and a.time_tests:
+        ap.error("--time-tests is a timing measurement: it takes the gate lock (no --no-lock)")
+    return a
+
+
+def main(argv=None):
+    ap = parser()
+    a = check_args(ap, ap.parse_args(argv))
     if a.selftest:
         return selftest()
     if a.report:
@@ -638,7 +699,7 @@ def main():
     if a.time_tests:
         return time_tests(a.pattern)
     if a.run:
-        return run(a.secs, a.jobs, a.only.split(",") if a.only else None)
+        return run(a.secs, a.jobs, a.only.split(",") if a.only else None, a.no_lock)
     ap.print_help()
     return 2
 
