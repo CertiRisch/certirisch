@@ -400,6 +400,7 @@ import Risch.JacK.Cp.BaseChange
 import Risch.JacK.O2
 import Risch.JacK.O2Ev
 import Risch.JacK.O2Roots
+import Risch.JacK.O2Pair
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
