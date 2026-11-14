@@ -384,6 +384,7 @@ import Risch.GC.Maximal
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
 import Risch.GC.Places.Hensel
+import Risch.GC.Places.Series
 
 /-!
 # Risch: a verified integration procedure
