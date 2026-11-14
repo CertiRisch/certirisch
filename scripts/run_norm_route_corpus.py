@@ -64,7 +64,7 @@ SCRATCH = Path.home() / "scratch" / "route-norm"
 RSS_MB = 6144
 REACH_MIN = 89
 SLOW_SECS = 60.0
-TEST_FILE_SECS = 40.0
+TEST_FILE_SECS = 110.0  # of routed-file wall time (each includes about 2.4 s of import); 8 files at 40 s measured 3.5-18 s each
 
 # ---------------------------------------------------------------- Lean: the probe (step 1)
 
