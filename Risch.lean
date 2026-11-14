@@ -420,6 +420,7 @@ import Risch.GC.Div.Defs
 import Risch.GC.Div.Bridge
 import Risch.GC.Div.G3a
 import Risch.GC.Div.Key
+import Risch.GC.Div.LinAlg
 
 /-!
 # Risch: a verified integration procedure
