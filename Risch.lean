@@ -395,6 +395,7 @@ import Risch.JacK.Columns
 import Risch.JacK.RankSurj
 import Risch.JacK.Triangular
 import Risch.JacK.LemmaR
+import Risch.JacK.T6Assembly
 import Risch.JacK.WDiscZero
 import Risch.JacK.DivFactsK
 import Risch.JacK.ResChange
