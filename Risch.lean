@@ -314,6 +314,7 @@ import Risch.Route.Order
 import Risch.Route.Bridge
 import Risch.Route.BridgeSub
 import Risch.Route.BridgeHyp
+import Risch.ChangeGen
 import Risch.Route.Sound
 import Risch.Route.Model
 import Risch.Route.ModelSub
@@ -376,6 +377,12 @@ import Risch.Trig.Descent
 import Risch.Trig.Lift
 import Risch.Trig.Reads
 import Risch.Trig.Sound
+import Risch.GC.Defs
+import Risch.GC.Irreducible
+import Risch.GC.Round2
+import Risch.GC.OrderGlue
+import Risch.GC.Maximal
+import Risch.GC.Infinity
 
 /-!
 # Risch: a verified integration procedure
