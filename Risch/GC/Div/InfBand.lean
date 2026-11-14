@@ -203,4 +203,34 @@ lemma band_rows_zero_inf (S : ℤ) (Qt : ℚ[X]) (hQ0 : Qt.coeff 0 ≠ 0) {m : �
 
 end AtInf
 
+/-! ## Shapes and nonvanishing -/
+
+lemma toPoly_denAll_ne_zero {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+    (hmax : checkMaxAt C B mc = true) : CPolynomial.toPoly (denExcept B C.n C.n) ≠ 0 := by
+  rw [toPoly_denAll]
+  refine List.prod_ne_zero fun h0 => ?_
+  obtain ⟨k, hk, hk0⟩ := List.mem_map.1 h0
+  exact (checkMaxAt_order hmax).den_ne k (List.mem_range.1 hk)
+    (CPolynomial.toPoly_injective (by rw [hk0, CPolynomial.toPoly_zero]))
+
+/-- The reversal's constant term is the leading coefficient. -/
+lemma coeff_zero_recip (Q : PQ) (hQ : CPolynomial.toPoly Q ≠ 0) :
+    (CPolynomial.toPoly (recip Q Q.natDegree)).coeff 0 ≠ 0 := by
+  rw [toPoly_recip, Polynomial.finset_sum_coeff]
+  rw [Finset.sum_eq_single_of_mem 0 (Finset.mem_range.2 (Nat.succ_pos _))]
+  · simp only [pow_zero, mul_one, Polynomial.coeff_C_zero, Nat.sub_zero]
+    rw [CPolynomial.natDegree_toPoly]
+    exact Polynomial.leadingCoeff_ne_zero.2 hQ
+  · intro j _ hj
+    rw [Polynomial.coeff_C_mul_X_pow, if_neg (Ne.symm hj)]
+
+lemma psiInf_eq (C : Curve) (S : ℤ) (As : List (List PQ)) (fw : FibreW) (ms : List ℤ) :
+    psiInf C S As fw ms = As.map fun a => (fw.places.zip ms).flatMap fun wm =>
+      (List.range wm.1.e).flatMap fun r : ℕ => resCoords wm.1.μ
+        (iget (infBand C S wm.1 wm.2 a).2.1 ((infBand C S wm.1 wm.2 []).1 + (r : ℤ))) := by
+  simp only [psiInf, infBand]
+  congr 1; funext a; congr 1; funext wm
+  rw [show (do let a ← List.range wm.1.e; pure (a : ℤ) : List ℤ) =
+    List.flatMap (fun a : ℕ => [(a : ℤ)]) (List.range wm.1.e) from rfl, flatMap_cast_int]
+
 end Risch.GC
