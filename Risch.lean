@@ -373,6 +373,8 @@ import Risch.JacK.Hermite
 import Risch.JacK.KernelCore
 import Risch.JacK.KernelPadic
 import Risch.JacK.TheoremK
+import Risch.JacK.KcheckCen
+import Risch.JacK.DivFactsT9
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
