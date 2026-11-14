@@ -66,4 +66,116 @@ lemma resP_X_sub_C_pow {R : Type*} [CommRing R] [IsDomain R] (r : R) (m : ℕ) (
   simp only [coeff_add, coeff_X_pow_mul', if_neg (by omega : ¬ m ≤ m - 1), add_zero] at this
   exact this
 
+local notation "ddz" => PowerSeries.derivative (R := ℤ_[p])
+local notation "ddq" => PowerSeries.derivative (R := ℚ_[p])
+
+lemma toQ_dd (G : PowerSeries ℤ_[p]) : toQ (ddz G) = ddq (toQ G) := by
+  ext n
+  rw [PowerSeries.coeff_map, PowerSeries.coeff_derivative, PowerSeries.coeff_derivative,
+    PowerSeries.coeff_map, map_mul]
+  congr 1
+
+lemma toQ_aeval (S : PowerSeries ℤ_[p]) (N : ℤ_[p][X]) :
+    toQ (aeval S N) = aeval (toQ S) (N.map (PadicInt.Coe.ringHom (p := p))) := by
+  rw [aeval_def, aeval_def, hom_eval₂, eval₂_map]
+  congr 1
+  ext c n
+  simp [PowerSeries.coeff_C]
+
+/-- `res_change` over `ℤ_p`. -/
+lemma res_change_zp {U Uinv : PowerSeries ℤ_[p]} (hUi : U * Uinv = 1) (N : ℤ_[p][X]) (m : ℕ)
+    (hm : 1 ≤ m) :
+    PowerSeries.coeff (m - 1) (aeval (PowerSeries.X * U) N * ddz (PowerSeries.X * U) * Uinv ^ m) =
+      N.coeff (m - 1) := by
+  apply Subtype.ext
+  have hU0 : PowerSeries.constantCoeff (toQ U) ≠ 0 := by
+    intro h0
+    have := congrArg (PowerSeries.constantCoeff ∘ toQ) hUi
+    simp only [Function.comp_apply, map_mul, map_one, h0, zero_mul] at this
+    exact zero_ne_one this
+  have hinv : toQ Uinv = (toQ U)⁻¹ := by
+    rw [PowerSeries.eq_inv_iff_mul_eq_one hU0, mul_comm, ← map_mul, hUi, map_one]
+  have h := res_change hU0 (N.map (PadicInt.Coe.ringHom (p := p))) m hm
+  rw [coeff_map] at h
+  have e : toQ (aeval (PowerSeries.X * U) N * ddz (PowerSeries.X * U) * Uinv ^ m) =
+      aeval (PowerSeries.X * toQ U) (N.map (PadicInt.Coe.ringHom (p := p))) *
+        ddq (PowerSeries.X * toQ U) * (toQ U)⁻¹ ^ m := by
+    rw [map_mul, map_mul, map_pow, toQ_aeval, toQ_dd, hinv, map_mul, PowerSeries.map_X]
+  have := congrArg (PowerSeries.coeff (m - 1)) e
+  rw [PowerSeries.coeff_map, h] at this
+  exact this
+
+local notation "E2" => PowerSeries.expand (R := ℤ_[p]) 2 two_ne_zero
+
+lemma coeff_expand_two_odd (A : PowerSeries ℤ_[p]) (m : ℕ) (hm : 1 ≤ m) :
+    PowerSeries.coeff (2 * m - 1) (E2 A) = 0 :=
+  PowerSeries.coeff_expand_of_not_dvd _ _ _ (by omega)
+
+lemma coeff_X_expand_two (B : PowerSeries ℤ_[p]) (m : ℕ) (hm : 1 ≤ m) :
+    PowerSeries.coeff (2 * m - 1) (PowerSeries.X * E2 B) = PowerSeries.coeff (m - 1) B := by
+  rw [show 2 * m - 1 = (2 * (m - 1)) + 1 by omega, PowerSeries.coeff_succ_X_mul,
+    PowerSeries.coeff_expand_mul]
+
+/-- **The local residue at a Weierstrass disc.** -/
+theorem wdisc_local_res {f a b H rr T Wo : ℤ_[p][X]} {r : ℤ_[p]} {U0 U0inv Woinv : PowerSeries ℤ_[p]}
+    (hU0 : aeval (PowerSeries.C r + PowerSeries.X * U0) f = PowerSeries.X)
+    (hU0i : U0 * U0inv = 1)
+    (hWo : aeval (PowerSeries.C r + PowerSeries.X * U0) Wo * Woinv = 1)
+    {e j : ℕ} (hej : 1 ≤ e * j)
+    (hdec : C 2 * H * (tr a b f j).2 = rr * Wo ^ j + (X - C r) ^ (e * j) * T) :
+    res ((X : ℤ_[p][X]) ^ (2 * (e * j)))
+      (toQ (E2 (PowerSeries.C 2 * aeval (PowerSeries.C r + PowerSeries.X * U0) H *
+          ddz (PowerSeries.X * U0))) *
+        toQ ((aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) a +
+            PowerSeries.X * aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) b) *
+          E2 (U0inv ^ e * Woinv)) ^ j) =
+      ((resP ((X - C r) ^ (e * j)) rr : ℤ_[p]) : ℚ_[p]) := by
+  set xw := PowerSeries.C r + PowerSeries.X * U0 with hxw
+  set xs := E2 xw
+  have hxs : aeval xs f = PowerSeries.X ^ 2 := by
+    rw [show xs = E2 xw from rfl, Polynomial.aeval_algHom_apply, hU0, PowerSeries.expand_X]
+  -- the `y`-split at `s`
+  have hsplit := pow_branch_gen a b f xs PowerSeries.X hxs.symm j
+  have hE : ∀ P : ℤ_[p][X], aeval xs P = E2 (aeval xw P) := fun P =>
+    Polynomial.aeval_algHom_apply _ _ _
+  set Pj := (tr a b f j).1
+  set Qj := (tr a b f j).2
+  set ωw := PowerSeries.C 2 * aeval xw H * ddz (PowerSeries.X * U0)
+  set Iw := U0inv ^ e * Woinv
+  have hint : E2 ωw * ((aeval xs a + PowerSeries.X * aeval xs b) * E2 Iw) ^ j =
+      E2 (ωw * Iw ^ j * aeval xw Pj) + PowerSeries.X * E2 (ωw * Iw ^ j * aeval xw Qj) := by
+    rw [mul_pow, show aeval xs a + PowerSeries.X * aeval xs b =
+      aeval xs a + aeval xs b * PowerSeries.X by ring, hsplit, hE, hE]
+    simp only [map_mul (PowerSeries.expand (R := ℤ_[p]) 2 two_ne_zero),
+      map_pow (PowerSeries.expand (R := ℤ_[p]) 2 two_ne_zero)]
+    ring
+  rw [← map_pow, ← map_mul, hint, res_X_pow _ (by omega), PowerSeries.coeff_map, map_add,
+    coeff_expand_two_odd _ _ hej, zero_add, coeff_X_expand_two _ _ hej]
+  have hX : aeval xw (X - C r : ℤ_[p][X]) = PowerSeries.X * U0 := by
+    rw [map_sub, aeval_X, aeval_C, hxw, PowerSeries.algebraMap_apply, Algebra.algebraMap_self,
+      RingHom.id_apply]; ring
+  have h2HQ : PowerSeries.C 2 * aeval xw H * aeval xw Qj =
+      aeval xw rr * aeval xw Wo ^ j + (PowerSeries.X * U0) ^ (e * j) * aeval xw T := by
+    have := congrArg (aeval xw) hdec
+    rw [map_mul, map_mul, aeval_C, PowerSeries.algebraMap_apply, Algebra.algebraMap_self,
+      RingHom.id_apply, map_add, map_mul, map_mul, map_pow, map_pow, hX] at this
+    rw [← this]
+  have hprod : ωw * Iw ^ j * aeval xw Qj =
+      aeval xw rr * ddz (PowerSeries.X * U0) * U0inv ^ (e * j) +
+        PowerSeries.X ^ (e * j) * (U0 ^ (e * j) * aeval xw T * ddz (PowerSeries.X * U0) *
+          U0inv ^ (e * j) * Woinv ^ j) := by
+    have hWoj : aeval xw Wo ^ j * Woinv ^ j = 1 := by rw [← mul_pow, hWo, one_pow]
+    calc ωw * Iw ^ j * aeval xw Qj
+        = (PowerSeries.C 2 * aeval xw H * aeval xw Qj) * ddz (PowerSeries.X * U0) *
+            (U0inv ^ e * Woinv) ^ j := by simp only [ωw, Iw]; ring
+      _ = _ := by
+        rw [h2HQ, mul_pow, mul_pow, ← pow_mul]
+        linear_combination (aeval xw rr * ddz (PowerSeries.X * U0) * U0inv ^ (e * j)) * hWoj
+  rw [hprod, map_add, PowerSeries.coeff_X_pow_mul', if_neg (by omega), add_zero]
+  have hrr : aeval xw rr = aeval (PowerSeries.X * U0) (rr.comp (X + C r)) := by
+    rw [aeval_comp, map_add, aeval_X, aeval_C, PowerSeries.algebraMap_apply,
+      Algebra.algebraMap_self, RingHom.id_apply, hxw, add_comm]
+  rw [hrr, res_change_zp hU0i _ _ hej, resP_X_sub_C_pow r _ hej]
+  rfl
+
 end Risch.JacK
