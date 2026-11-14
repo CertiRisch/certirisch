@@ -1,0 +1,88 @@
+import Risch.JacK.O2Ell
+import Risch.JacK.Cp.BaseChange
+import Risch.JacK.Cp.DiscOf
+
+/-!
+# ADR 0027 K5 (Step 5 at conjugate pairs): `λ` of a conjugate pair, in `ℚ_p`
+
+`lam_conj_pair`: the `+` disc (poles `σW^N`, `ω = s⁻¹ω₀`) and the `ι` disc (poles `W^N`, `−ω`) of a
+conjugate pair have `λ₊ + λ_ι = N·Σₙ cₙ(ω₀) L₀ₙ` (`L₀ = ell0 W`), the form T6's `hΛ` takes with
+`ℓ = L₀`, `Δ = 2B` (`conj_ell_congr`).
+-/
+
+open Polynomial
+
+namespace Risch.JacK.O2
+
+variable {p : ℕ} [hp : Fact p.Prime] {Q : QP2 p}
+
+local notation "𝕂" => PadicAlgCl p
+local notation "ψ" => algebraMap ℤ_[p] (PadicAlgCl p)
+
+open Risch.JacK.Cp (OCp ι jq)
+
+/-- `ℤ_p → 𝒪₂`. -/
+noncomputable def QP2.e₂ (Q : QP2 p) : ℤ_[p] →+* Q.R :=
+  (algebraMap ℤ_[p] 𝕂).codRestrict Q.R fun z => ⟨z, 0, by simp⟩
+
+lemma ι_κ₂_e₂ (z : ℤ_[p]) : ι (Q.κ₂ (Q.e₂ z)) = jq (z : ℚ_[p]) := by
+  rw [Q.ι_κ₂]
+  change algebraMap 𝕂 ℂ_[p] (ψ z) = _
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] 𝕂, ← IsScalarTower.algebraMap_apply]; rfl
+
+/-- `ι κ₂ (x − σ x) = 2 jz(v) ŝ`. -/
+lemma ι_κ₂_sub_sig (x : Q.R) :
+    ι (Q.κ₂ x) - ι (Q.κ₂ (Q.sig x)) =
+      2 * jq (Q.cv x : ℚ_[p]) * algebraMap 𝕂 ℂ_[p] Q.s := by
+  rw [Q.ι_κ₂, Q.ι_κ₂, ← map_sub, sub_sig_coe, map_mul, map_mul, map_ofNat,
+    IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] 𝕂, ← IsScalarTower.algebraMap_apply ℚ_[p] 𝕂 ℂ_[p]]
+  rfl
+
+lemma Cp_integ_neg (ω : PowerSeries ℂ_[p]) : Cp.integ (-ω) = -Cp.integ ω := by
+  ext n; simp only [Cp.integ, PowerSeries.coeff_mk, map_neg]; split_ifs <;> simp [neg_div]
+
+/-- **`λ` of a conjugate pair** (its `+` and `ι` discs together), in `ℚ_p`:
+`λ₊ + λ_ι = N·Σₙ cₙ(ω₀) L₀ₙ` (`ω = s⁻¹ ω₀` on the `+` branch, `−ω` on the `ι` branch). -/
+theorem lam_conj_pair {δp δi : Cp.Disc p} (hp' : δp.Hyp) (hi : δi.Hyp) {W : Polynomial Q.R}
+    (hW : W.IsDistinguishedAt (IsLocalRing.maximalIdeal Q.R)) {N : ℕ} {ω₀ : PowerSeries ℤ_[p]}
+    {sinv : Q.R} (hsinv : (sinv : 𝕂) * Q.s = 1)
+    (hFp : δp.F = Cp.integ (Cp.toC (PowerSeries.map Q.κ₂
+      (PowerSeries.C sinv * PowerSeries.map Q.e₂ ω₀))))
+    (hFi : δi.F = Cp.integ (Cp.toC (PowerSeries.map Q.κ₂
+      (-(PowerSeries.C sinv * PowerSeries.map Q.e₂ ω₀)))))
+    (hZp : δp.Z = 1) (hDp : δp.D = ((W.map Q.sig).map Q.κ₂) ^ N)
+    (hZi : δi.Z = 1) (hDi : δi.D = (W.map Q.κ₂) ^ N)
+    (hsum : Summable (fun n => cω (Risch.Jac.Padic.toQ ω₀) n * PowerSeries.coeff n (ell0 W))) :
+    δp.lam + δi.lam = N * jq (∑' n, cω (Risch.Jac.Padic.toQ ω₀) n * PowerSeries.coeff n (ell0 W)) := by
+  obtain ⟨s1, l1⟩ := lam_conj hp' (Q.isDistinguishedAt_map_sig hW) hZp hDp
+  obtain ⟨s2, l2⟩ := lam_conj hi hW hZi hDi
+  set Fp := δp.F
+  have hFi' : δi.F = -Fp := by rw [hFi, map_neg, map_neg, Cp_integ_neg, ← hFp]
+  rw [hFi'] at s2 l2
+  simp only [map_neg, neg_mul] at s2 l2
+  have s2' := s2.neg
+  simp only [neg_neg] at s2'
+  rw [l1, l2, tsum_neg, Summable.map_tsum hsum jq Cp.continuous_jq]
+  have hterm : ∀ n, Fp.coeff n * ι (Q.κ₂ (psR W n)) - Fp.coeff n * ι (Q.κ₂ (psR (W.map Q.sig) n)) =
+      jq (cω (Risch.Jac.Padic.toQ ω₀) n * PowerSeries.coeff n (ell0 W)) := by
+    intro n
+    rw [← mul_sub, ← psR_map Q.sig hW.monic, ι_κ₂_sub_sig, hFp]
+    rcases n with _ | n
+    · simp [Cp.integ, cω]
+    · rw [Cp.integ, PowerSeries.coeff_mk, if_neg (Nat.succ_ne_zero n), Nat.add_sub_cancel,
+        PowerSeries.coeff_map, PowerSeries.coeff_map, PowerSeries.coeff_C_mul, PowerSeries.coeff_map,
+        map_mul, map_mul, ι_κ₂_e₂, cω, if_neg (Nat.succ_ne_zero n), Nat.add_sub_cancel, ell0,
+        PowerSeries.coeff_mk, if_neg (Nat.succ_ne_zero n), PowerSeries.coeff_map]
+      have hs1 : ι (Q.κ₂ sinv) * algebraMap 𝕂 ℂ_[p] Q.s = 1 := by
+        rw [Q.ι_κ₂, ← map_mul, hsinv, map_one]
+      have hn : ((n : ℂ_[p]) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
+      have hc : ∀ z : ℤ_[p], PadicInt.Coe.ringHom z = (z : ℚ_[p]) := fun _ => rfl
+      simp only [map_mul, map_div₀, map_ofNat, map_natCast, hc]
+      push_cast
+      field_simp
+      linear_combination (jq ((PowerSeries.coeff n ω₀ : ℤ_[p]) : ℚ_[p]) *
+        jq ((Q.cv (psR W (n + 1)) : ℤ_[p]) : ℚ_[p])) * hs1
+  rw [← tsum_congr hterm, Summable.tsum_sub s2' s1]
+  ring
+
+end Risch.JacK.O2
