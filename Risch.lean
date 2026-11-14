@@ -401,6 +401,7 @@ import Risch.JacK.ResChange
 import Risch.JacK.WDiscRes
 import Risch.JacK.ResidueAll
 import Risch.JacK.DiscSpec
+import Risch.JacK.SpecInputs
 import Risch.JacK.Cp.TinyAbel
 import Risch.JacK.Cp.BaseChange
 import Risch.JacK.Cp.DiscOf
@@ -416,6 +417,7 @@ import Risch.JacK.O2Root
 import Risch.JacK.O2Sig
 import Risch.JacK.O2Ell
 import Risch.JacK.O2Lam
+import Risch.JacK.O2Spec
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
