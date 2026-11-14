@@ -452,4 +452,77 @@ lemma wdivFun_subA_inf (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults 
 
 end Red
 
+section Check
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+/-- **D-S7 (G4b).** A passing reduction certificate: the divisor is maximally reduced along the
+place `A` names, on the side `A.1` names (v2, review M-3), and that place is rational. -/
+theorem reduced_of_check (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert)
+    (s : WSupp) (m : Mults) (A : Bool × ℕ × ℕ) (lc : LCert)
+    (h : checkRed C B mc Bi mci s m A lc = true) :
+    ∃ (D : Divisor C) (p : Place C), ⇑D = wdivFun C s m ∧
+      (if A.1 then ∃ w : InfPlace C, p = .inr w ∧ PlaceIs C.atInf (s.placeAt A) w.1.asIdeal
+       else ∃ v, p = .inl v ∧ PlaceIs C (s.placeAt A) v.asIdeal) ∧
+      Place.IsRational C p ∧ IsReducedAlong C p D := by
+  simp only [checkRed, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, beq_iff_eq,
+    List.mem_range] at h
+  obtain ⟨⟨⟨⟨⟨hfin0, hinf0⟩, hidx⟩, hdeg⟩, hL⟩, hd⟩ := h
+  have sp := checkL_spec C B mc Bi mci s (m.subA A) lc hL
+  have hm := checkMults_of_subA sp.mults
+  obtain ⟨hB, hBi, hfib, hfi, hπ, -⟩ := checkSupp_spec C sp.supp
+  have hmax := checkMaxAt_of_checkMax hB
+  obtain ⟨D, hD⟩ := wdiv_exists C B mc Bi mci s m sp.supp hm
+  obtain ⟨D', hD', hL0⟩ := L_eq_bot C B mc Bi mci s (m.subA A) lc hL hd
+  have hnn : 0 ≤ D := Finsupp.le_def.2 fun q => by
+    rw [show D q = wdivFun C s m q from congrFun hD q]
+    exact wdivFun_nonneg C hfin0 hinf0 q
+  cases hA : A.1 with
+  | false =>
+    rw [hA] at hidx
+    simp only [Bool.false_eq_true, if_false, Bool.and_eq_true, decide_eq_true_eq] at hidx
+    obtain ⟨hk, hi⟩ := hidx
+    rw [List.getD_eq_getElem _ _ hk] at hi
+    have hfw := hfib _ (List.getElem_mem hk)
+    obtain ⟨v₀, ε₀, hε₀, -, huniq, hbr, -⟩ := fibre_place B mc hmax s.fins[A.2.1] hfw ⟨A.2.2, hi⟩
+    have hPA : s.placeAt A = s.fins[A.2.1].places[A.2.2] := by
+      simp only [WSupp.placeAt, hA, Bool.false_eq_true, if_false]
+      rw [List.getD_eq_getElem _ _ hk, List.getD_eq_getElem _ _ hi]
+    have hv₀ : PlaceIs C s.fins[A.2.1].places[A.2.2] v₀.asIdeal := (huniq v₀).2 rfl
+    have pcw := placeCheck_of ((checkFibre_spec hfw).1 _ (List.getElem_mem hi))
+    have : Fact (Irreducible (CPolynomial.toPoly s.fins[A.2.1].places[A.2.2].μ)) :=
+      ⟨irreducible_of_checkIrrQ _ _ pcw.μIrr⟩
+    refine ⟨D, .inl v₀, hD, ⟨v₀, rfl, hPA ▸ hv₀⟩, ?_, hnn, ?_⟩
+    · rw [hPA, CPolynomial.natDegree_toPoly] at hdeg
+      exact rational_of_deg_one (monic_of_checkIrrQ pcw.μIrr) hdeg hε₀ v₀ hbr
+    · have e : D - Finsupp.single (.inl v₀ : Place C) 1 = D' := Finsupp.ext fun q => by
+        rw [Finsupp.sub_apply, show D q = wdivFun C s m q from congrFun hD q,
+          show D' q = wdivFun C s (m.subA A) q from congrFun hD' q,
+          wdivFun_subA_fin C sp.supp hm sp.mults hA hk hi v₀ hv₀ q]
+      rw [e, hL0]
+  | true =>
+    rw [hA] at hidx
+    simp only [if_true, decide_eq_true_eq] at hidx
+    obtain ⟨v₀, ε₀, hε₀, -, huniq, hbr, hmem⟩ := fibre_place Bi mci hBi s.inf hfi ⟨A.2.2, hidx⟩
+    have hX : algebraMap (Polynomial ℚ) (OC C.atInf) Polynomial.X ∈ v₀.asIdeal := by
+      rwa [hπ, pX, CPolynomial.X_toPoly] at hmem
+    set w₀ : InfPlace C := ⟨v₀, hX⟩
+    have hPA : s.placeAt A = s.inf.places[A.2.2] := by
+      simp only [WSupp.placeAt, hA, if_true]
+      rw [List.getD_eq_getElem _ _ hidx]
+    have hw₀ : PlaceIs C.atInf s.inf.places[A.2.2] w₀.1.asIdeal := (huniq v₀).2 rfl
+    have pcw := placeCheck_of ((checkFibre_spec hfi).1 _ (List.getElem_mem hidx))
+    have : Fact (Irreducible (CPolynomial.toPoly s.inf.places[A.2.2].μ)) :=
+      ⟨irreducible_of_checkIrrQ _ _ pcw.μIrr⟩
+    refine ⟨D, .inr w₀, hD, ⟨w₀, rfl, hPA ▸ hw₀⟩, ?_, hnn, ?_⟩
+    · rw [hPA, CPolynomial.natDegree_toPoly] at hdeg
+      exact rational_of_deg_one (monic_of_checkIrrQ pcw.μIrr) hdeg hε₀ v₀ hbr
+    · have e : D - Finsupp.single (.inr w₀ : Place C) 1 = D' := Finsupp.ext fun q => by
+        rw [Finsupp.sub_apply, show D q = wdivFun C s m q from congrFun hD q,
+          show D' q = wdivFun C s (m.subA A) q from congrFun hD' q,
+          wdivFun_subA_inf C sp.supp hm sp.mults hA hidx w₀ hw₀ q]
+      rw [e, hL0]
+
+end Check
+
 end Risch.GC
