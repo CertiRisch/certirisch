@@ -86,6 +86,10 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr27 statements negative control" 1 python3 scripts/test_adr27_statements.py
     step "adr24 statements negative control" 1 python3 scripts/test_adr24_statements.py
     step "adr28 statements negative control" 1 python3 scripts/test_adr28_statements.py
+    # the untrusted residue-witness producers' self-tests, with their negative controls
+    # (ADR 0020 tor_producer.py, ADR 0023 jac_producer.py; lead, 2026-11-13)
+    step "tor producer selftest" 1 python3 -I scripts/tor_producer.py --selftest
+    step "jac producer selftest" 1 python3 -I scripts/jac_producer.py --selftest
     step proclimit 1 python3 scripts/test_proclimit.py
     step "test runner selftest" 1 python3 scripts/test_run_tests.py
     step "gate lock selftest" 1 python3 scripts/test_gate_lock.py
