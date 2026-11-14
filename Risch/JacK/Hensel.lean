@@ -1,5 +1,6 @@
 import Risch.JacK.Pkg
 import Mathlib.NumberTheory.Padics.Hensel
+import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
 /-!
 # ADR 0027 K5 (T8): the centre data by Hensel
@@ -53,5 +54,17 @@ lemma exists_sqrt_unit (hp2 : p ≠ 2) {w : ℤ_[p]} (hw : IsUnit w) {b : ZMod p
       norm_num
       exact ⟨two_ne_zero_zmod hp2, hb0⟩)
   refine ⟨y, by simpa [sub_eq_zero] using hy, isUnit_iff_red.2 (by rw [hya, ha]; exact hb0), by rw [hya, ha]⟩
+
+/-- **Coprime mod `p` lifts** (monic polynomials over `ℤ_p`), through the resultant. -/
+lemma isCoprime_of_red {f g : ℤ_[p][X]} (hf : f.Monic) (hg : g.Monic)
+    (h : IsCoprime (f.map red) (g.map red)) : IsCoprime f g := by
+  rw [← isUnit_resultant_iff_isCoprime hf]
+  have hfr : (f.map red).Monic := hf.map red
+  have h2 := (isUnit_resultant_iff_isCoprime hfr).2 h
+  have e : (f.map red).resultant (g.map red) = red (f.resultant g) := by
+    have := resultant_map_map (f := f) (g := g) (m := f.natDegree) (n := g.natDegree) red
+    rw [← this, hf.natDegree_map, hg.natDegree_map]
+  rw [e] at h2
+  exact isUnit_iff_red.2 h2.ne_zero
 
 end Risch.JacK
