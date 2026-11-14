@@ -504,6 +504,23 @@ lemma mem_fin_named (sp : LSpec C B mc Bi mci s m lc) (k : ℕ) (hk : k < s.fins
         (zero_add _).symm
     _ ≤ _ := add_le_add (orderTop_xpow_nonneg hε₀ i) hv
 
+/-- Membership at a finite place no witness names (`D = 0` there). -/
+lemma mem_fin_unnamed (sp : LSpec C B mc Bi mci s m lc) (v : HeightOneSpectrum (OC C))
+    (hv : ∀ fw ∈ s.fins, ∀ w ∈ fw.places, ¬ PlaceIs C w v.asIdeal) (j : ℕ) (i : ℕ) :
+    Place.val C (.inl v) (xF C ^ i * vElem C B s lc j) ≤ WithZero.exp 0 := by
+  obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C sp.supp
+  have hmax := checkMaxAt_of_checkMax hB
+  have hδ := val_piPow_unlisted hmax s.fins hfib lc.dexp v hv
+  rw [WithZero.exp_zero]
+  simp only [Place.val] at hδ ⊢
+  rw [vElem, map_mul, map_div₀, hδ, div_one, map_pow]
+  have hx : v.valuation (FF C) (xF C) ≤ 1 := by
+    rw [xF_eq_algebraMap]
+    exact HeightOneSpectrum.valuation_le_one v (algebraMap (Polynomial ℚ) (OC C) X)
+  have hL : v.valuation (FF C) (vecL B C (colN lc.N C.n j)) ≤ 1 :=
+    HeightOneSpectrum.valuation_le_one v (zOC hmax (colN lc.N C.n j))
+  exact mul_le_one' (pow_le_one' hx i) hL
+
 end Membership
 
 
