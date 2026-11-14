@@ -400,6 +400,7 @@ import Risch.JacK.KernelAssembly
 import Risch.JacK.CentreOuts
 import Risch.JacK.O2Out
 import Risch.JacK.InfOut
+import Risch.JacK.CentreExists
 import Risch.JacK.LocalT6
 import Risch.JacK.WDiscZero
 import Risch.JacK.DivFactsK
