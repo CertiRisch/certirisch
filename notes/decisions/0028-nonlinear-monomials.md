@@ -218,7 +218,7 @@ arbitrary `η`.** So the ADR is framed in three layers.
 | B3 | `bernoulli_noCancel` | `NoCancelAt η p` for monic irreducible `p ∣ 1 − btⁿ` (**Lemma E; core proved in the spike**, `no_cancel_at_special`) |
 | B4 | `bernoulli_reduced_iff` | Theorem NL: with `β, b ≠ 0`, `hb`, (F3), `1 − btⁿ` irreducible, **and `hα : α` integrable over `K` (v2, review M-1)**: Laurent `f` integrable ⇔ `f = v′ + c₀·t′/t + w`, `v` Laurent, `c₀ ∈ C`, `w ∈ K` integrable over `K` |
 | B5 | `hasElementaryIntegralAnyConstants_lincomb` | **v2:** `C`-linear combinations of integrable elements of `K` are integrable (the closure lemma B4's proof uses). **v3 (re-review L-1′): assumes `ConstantsAlgClosed K`** |
-| X-S1 | `toG0X_sound` | **the realization**: injective `ρ : ℚ(x)(t) → L`, `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ = A(X)`, `A(X) = a(X)·e^{qX} + b(X)`, `e(X) = ρ(F)` |
+| X-S1 | `toG0X_sound` (amended: A1) | **the realization**: injective `ρ : ℚ(x)(t) → L`, `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ = A(X)`, `A(X) = a(X)·e^{qX} + b(X)`, `e(X) = ρ(F)` |
 | X-S2 | `runG0X_integral_eq`, `runG0X_notElementary_eq` | provenance: the answer is the chain's on the computed problem. **Proved (v2)** |
 | X-S3 | `chain_integral` | the chain's `integral` is its identity `Dη v + c₀·Dη t/t + w = F` (exact, in `Lvl 1`). **Proved (v2)** |
 | X-S4 | `chain_notElementary` | on every computed problem, `notElementary` ⇒ no Laurent `v`, `c₀ ∈ ℚ`, `w ∈ ℚ(x)` with that identity |
@@ -631,6 +631,42 @@ The generic framing (G1, N2, N3, B2′) accounts for about 400–800 of these li
   - **A ++ B ++ D:** exit 0, 12 `sorry`, 87 + 17 `#guard`s.
   - **Mutation:** identical to v2 (25 / 5 / 2 / 0, exit 0).
   - **Failure sites:** 18 rows, exit 0.
+
+## Amendments during the build
+
+**A1 (X-S1 strengthened; found at stage X3, lead 2026-11-14).** The proof of X-S1 uses neither
+v3's `[IsAlgClosed C]` nor `hconst`: `C` only supplied characteristic 0 (through the injective
+`algebraMap C L`), and the transcendence of `t` over `ℚ(X)` needs only Lemma C on `ℚ(x)`
+(`θ = e^{qX}`, `θ′ = qθ`, `q ≠ 0`), not Lemmas B/C over `C(X)` as v3's docstring said. The lead
+asked for both to be dropped. Without them `C` no longer appears, so the statement assumes
+`[CharZero L]` directly. It is a strengthening: v3's hypotheses imply `CharZero L`. This text
+supersedes Appendix A's X-S1, which stays as signed off. Callers supply `CharZero L` from `C`
+(`integral_holds`, control R2). The statement check restates A1's text, and the negative control
+has a perturbation adding `hconst` back, which must fail (it does).
+
+```lean
+/-- **X-S1. The transfer (realization).** In any exp/log structure with `X′ = 1` over a field of
+characteristic 0: for a problem the front end computed from `e`, there is an injective
+`ρ : ℚ(x)(t) → L` with `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ` the radicand's value
+`a(X)·e^{qX} + b(X)`, and `e`'s value `ρ F`. (`q·X ∈ S.A` because `q` is one of `e`'s own
+exponents; `t` is transcendental over `ℚ(X)` because `θ = e^{qX}` is, by Lemma C on `ℚ(x)`; the
+radical nodes' values are powers of one `n`-th root by the `E`-additivity on `S.A`.) Amendment A1
+(build, lead 2026-11-14): v3's constants `C` (algebraically closed) and `hconst` are dropped,
+unused; only `CharZero L` is needed. -/
+theorem toG0X_sound [CharZero L] (e : Expr) (P : G0XProblem) (hP : toG0X e = some P)
+    (S : ExpLog L) (X : L) (hX : X′ = 1) (hdef : e.Defined S X) :
+    ∃ ρ : Lvl 1 →+* L, Function.Injective ρ ∧ ρ (Lvl.x 1) = X ∧
+      (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
+      (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
+      P.rad.eval S X = ρ (Lvl.up P.a) * S.E ((P.q : L) * X) + ρ (Lvl.up P.b) ∧
+      e.eval S X = ρ P.F
+```
+
+**Trust-base sign-offs during the build (lead, 2026-11-14).** In `scripts/test_adr28_statements.py`:
+the perturbations added for X-S1, X-S8, X-S4 and X-S6, and the X-S9 "`= 0`" pattern anchored at its
+line start (X-S4's text contains the same line, indented further). In `scripts/fullsuite.sh`: the
+merge-conflict resolutions that keep every signed-off step line (ADR 0024's, the tor/jac producer
+self-tests, and ADR 0028's). **Caps:** X4b's line overrun is accepted within its 4-day cap.
 
 ## Lead's answers (2026-11-14)
 

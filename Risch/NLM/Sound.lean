@@ -153,7 +153,7 @@ theorem integral_holds (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0
     {v : Lvl 1} {c₀ : ℚ} {w : Lvl 0} (hr : runG0X e = .integral P h v c₀ w) :
     (G0XResult.integral P h v c₀ w).Holds S X := by
   have : CharZero L := charZero_of_injective_ringHom (algebraMap C L).injective
-  obtain ⟨ρ, -, hx, hD, hroot, -, hF⟩ := toG0X_sound (C := C) e P h hconst S X hX hdef
+  obtain ⟨ρ, -, hx, hD, hroot, -, hF⟩ := toG0X_sound e P h S X hX hdef
   have hc := chain_integral (runG0X_integral_eq hr)
   have hid : e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) +
       ρ (Lvl.up w) := by

@@ -16,7 +16,7 @@ differential embedding for `Dη`, `A = a(X)·e^{qX} + b(X)`, and `e`'s value is 
 * **Transcendence** (`Core.theta_transcendental`, `Core.tau_transcendental`): `θ′ = qθ`,
   `q ≠ 0`, makes `θ` transcendental over `ℚ(X)` (ADR 0008's `s3_exp_core` and Lemma C on
   `ℚ(x)`, `Core.lvl0_eq_zero_of_D_eq`); then `τ = y⁻¹` is too, since `θ = (τ⁻ⁿ − b)/a`. Nothing
-  about `L`'s constants is used (the statement's `C` only supplies characteristic 0).
+  about `L`'s constants is used (amendment A1: the statement assumes only `CharZero L`).
 * **The lifts** are ADR 0008's `exists_base` and `exists_fracLift` (`Core.exists_lift1`); `τ`
   satisfies `τ′ = ατ + βτⁿ⁺¹` by the derivative laws of `E` and `Lg`.
 -/
@@ -669,26 +669,21 @@ open Polynomial
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
   [Algebra C L]
 
--- Appendix A's statement verbatim: `[IsAlgClosed C]` and `hconst` are not used by this proof
--- (`C` only supplies characteristic 0; the transcendence argument needs no constants), as
--- reported with the stage.
-set_option linter.unusedSectionVars false in
-set_option linter.unusedVariables false in
-/-- **X-S1. The transfer (realization).** In any exp/log structure with `X′ = 1` and constant
-`C`: for a problem the front end computed from `e`, there is an injective `ρ : ℚ(x)(t) → L`
-with `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ` the radicand's value `a(X)·e^{qX} + b(X)`, and
-`e`'s value `ρ F`. (`q·X ∈ S.A` because `q` is one of `e`'s own exponents; `t` is
-transcendental over `ℚ(X)` by Lemma B and (F3) over `C(X)`; the radical nodes' values are
-powers of one `n`-th root by the `E`-additivity on `S.A`.) -/
-theorem toG0X_sound (e : Expr) (P : G0XProblem) (hP : toG0X e = some P)
-    (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L) (hX : X′ = 1)
-    (hdef : e.Defined S X) :
+/-- **X-S1. The transfer (realization).** In any exp/log structure with `X′ = 1` over a field of
+characteristic 0: for a problem the front end computed from `e`, there is an injective
+`ρ : ℚ(x)(t) → L` with `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ` the radicand's value
+`a(X)·e^{qX} + b(X)`, and `e`'s value `ρ F`. (`q·X ∈ S.A` because `q` is one of `e`'s own
+exponents; `t` is transcendental over `ℚ(X)` because `θ = e^{qX}` is, by Lemma C on `ℚ(x)`; the
+radical nodes' values are powers of one `n`-th root by the `E`-additivity on `S.A`.) Amendment A1
+(build, lead 2026-11-14): v3's constants `C` (algebraically closed) and `hconst` are dropped,
+unused; only `CharZero L` is needed. -/
+theorem toG0X_sound [CharZero L] (e : Expr) (P : G0XProblem) (hP : toG0X e = some P)
+    (S : ExpLog L) (X : L) (hX : X′ = 1) (hdef : e.Defined S X) :
     ∃ ρ : Lvl 1 →+* L, Function.Injective ρ ∧ ρ (Lvl.x 1) = X ∧
       (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
       (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
       P.rad.eval S X = ρ (Lvl.up P.a) * S.E ((P.q : L) * X) + ρ (Lvl.up P.b) ∧
       e.eval S X = ρ P.F := by
-  have : CharZero L := charZero_of_injective_ringHom (algebraMap C L).injective
   simp only [toG0X, Option.bind_eq_bind, Option.bind_none, Option.bind_some, Option.bind_eq_some_iff,
     Option.ite_none_left_eq_some, Bool.not_eq_eq_eq_not, Bool.not_true] at hP
   obtain ⟨q, hq, A, hA, hall, hn, hrest⟩ := hP

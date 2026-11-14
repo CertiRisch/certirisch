@@ -531,7 +531,8 @@ theorem holds_v2_rejects_forgery (S : ExpLog L) (X : L) (h : toG0X R_exp_1244 = 
   fun H => hne (integral_holds_reads S X P1244 h v1244f 0 0 H)
 
 /-- **Control R2 (v2's meaning is as provable as v1's).** Its `∃ ρ` part follows from X-S1
-(`toG0X_sound`, proved at stage X3) and X-S3 (`chain_integral`). -/
+(`toG0X_sound`, proved at stage X3; amendment A1 assumes only `CharZero L`, which `C` supplies)
+and X-S3 (`chain_integral`). -/
 theorem holds_exists_from_plan {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
     (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hdef : e.Defined S X) (P : G0XProblem) (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ)
@@ -541,7 +542,8 @@ theorem holds_exists_from_plan {C : Type u} [Field C] [IsAlgClosed C] [CharZero 
         (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
         e.eval S X = ρ P.F ∧
         e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w) := by
-  obtain ⟨ρ, -, hx, hD, hroot, -, hF⟩ := toG0X_sound (C := C) e P h hconst S X hX hdef
+  have : CharZero L := charZero_of_injective_ringHom (algebraMap C L).injective
+  obtain ⟨ρ, -, hx, hD, hroot, -, hF⟩ := toG0X_sound e P h S X hX hdef
   have hc := chain_integral (runG0X_integral_eq hr)
   refine ⟨ρ, hx, hD, hroot, hF, ?_⟩
   rw [rho_eval_ident P ρ hD, hF]
