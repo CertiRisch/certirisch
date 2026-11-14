@@ -84,10 +84,19 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
   `e = t′·e_t(t)` with `e_t` over `ℚ`, and routes `e_t` to the algebraic entry points
   (`routeExpr2`). The answers transfer back to `e` (`routeTrig_sound`, `routeTrig_integral`,
   `routeTrig_notElementary`, `routeTrig_hasElementaryIntegral`, `routeTrig_no_flip`; all seven
-  of ADR 0022's statements are proved). **Reach today: 5 of 107** in-class Rubi trig entries, the
-  5 genus-0 ones, all `integral` via G0 (`corpus/ROUTE_TRIG_RESULTS.md`). The other entries' `e_t`
-  has a radicand rational in `t`, which Hyp and its successors do not accept; they come back as
-  reports, waiting for radicand normalization (a follow-up ADR).
+  of ADR 0022's statements are proved). On its own, `routeTrig` answers 5 of 107 in-class Rubi
+  trig entries, the 5 genus-0 ones, all `integral` via G0 (`corpus/ROUTE_TRIG_RESULTS.md`): the
+  other entries' `e_t` has a radicand rational in `t`, which Hyp and its successors do not accept.
+- **Radicand normalization** (ADR 0024): `Risch.Trig.routeTrig3` and `Risch.Route.routeExpr3`
+  are the user-facing runs (`routeTrig` and `routeExpr2` are kept). Where ADR 0017's router gives
+  the report back on route `g0` with a square root, `routeExpr3` writes the radicand as `g²·P`
+  with `P` a squarefree polynomial (`normXY`) and asks Hyp, HypB and HypK about `√P`; their
+  answers transfer back (`routeExpr3_sound`, `routeTrig3_sound`, `routeTrig3_no_flip`), and
+  elsewhere the run is `routeExpr2`'s (`routeExpr3_base`). **Reach today: 91 of 107** of the same
+  trig entries (30 Hyp `integral`, 8 Hyp `notElementary`, 11 HypB, 37 HypK, the 5 G0 ones), none
+  of the other kind than Rubi's (`corpus/ROUTE_NORM_RESULTS.md`). Of the other 16, 3 have two
+  radicals; 13 need residues outside every quadratic field, or have an irrational residue at
+  infinity.
 - **Trigonometric integrands by certificate, over `ℚ(i)`** (ADR 0018, M2-I): `Risch.M2I.integrateK e G`
   takes an exp/log expression `e` over a field of constants `K` with decidable ℚ-coordinates
   (e.g. `ℚ(i)`, so `sin x = (e^{ix} − e^{−ix})/(2i)`) and a candidate antiderivative `G`, a witness.

@@ -1,7 +1,10 @@
 """Run the task-11 corpus through the compiled integrator and the kernel checker.
 
 Usage (from the repository root, after `lake build corpus`):
-    python3 scripts/run_corpus.py
+    python3 scripts/run_corpus.py [--no-lock]
+
+`--no-lock`: correctness mode (CLAUDE.md rule 12): the gate lock is not taken, results.json's meta
+says so, and Test/CorpusCertificates.lean (chosen by kernel time) is not rewritten.
 
 For each integrand of corpus/rational.json:
  1. `.lake/build/bin/corpus NUM DEN` under a 60 s wall-clock limit and a 4 GB
@@ -83,7 +86,10 @@ def tag_of(ident):
 
 
 def main():
-    proclimit.gate_lock("run_corpus")  # wait for a running gate (CLAUDE.md rule 12)
+    # wait for a running gate, unless --no-lock (CLAUDE.md rule 12); in that correctness mode the
+    # kernel times are not measurements, so the time-chosen CI file is not rewritten (below)
+    no_lock = proclimit.pop_no_lock()
+    proclimit.gate_lock("run_corpus", take=not no_lock)
     corpus = json.loads(CORPUS.read_text())
     WORK.mkdir(parents=True, exist_ok=True)
     assert EXE.exists(), "run `lake build corpus` first"
@@ -142,13 +148,19 @@ def main():
     for r in chosen:
         lines += [f"-- {r['id']}", r["_decls"], r["_thm"], ""]
     lines.append("end Risch.CorpusTest")
-    (ROOT / "Test" / "CorpusCertificates.lean").write_text("\n".join(lines) + "\n")
+    if no_lock:
+        print("--no-lock: Test/CorpusCertificates.lean not rewritten (its certificates are chosen "
+              "by kernel time, which this run did not measure)", flush=True)
+    else:
+        (ROOT / "Test" / "CorpusCertificates.lean").write_text("\n".join(lines) + "\n")
 
     for r in results:
         r.pop("_decls", None)
         r.pop("_thm", None)
     meta = {"baseline_secs": round(baseline, 2), "ci_certificates": len(chosen),
             "ci_kernel_secs": round(total, 1)}
+    if no_lock:
+        meta["gate_lock"] = "not taken (--no-lock): times are not measurements"
     (ROOT / "corpus" / "results.json").write_text(
         json.dumps({"meta": meta, "results": results}, indent=1) + "\n")
     with open(ROOT / "corpus" / "results.csv", "w", newline="") as fh:
