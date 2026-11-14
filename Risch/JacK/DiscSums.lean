@@ -35,3 +35,20 @@ theorem psR_pow {W : ℤ_[p][X]} (hW : W.Monic) (N n : ℕ) : psR (W ^ N) n = N 
     Multiset.map_nsmul, Multiset.sum_nsmul, nsmul_eq_mul]
 
 end Risch.JacK
+
+namespace Risch.JacK
+
+open Polynomial
+
+/-- `Sₙ(W^N) = N·Sₙ(W)` over a domain embedded in an algebraically closed field. -/
+theorem psR_pow_of_inj {R K : Type*} [CommRing R] [IsDomain R] [Field K] [IsAlgClosed K]
+    (f : R →+* K) (hf : Function.Injective f) {W : R[X]} (hW : W.Monic) (N n : ℕ) :
+    psR (W ^ N) n = N * psR W n := by
+  apply hf
+  have hWN : (W ^ N).Monic := hW.pow N
+  rw [psR_map f hWN, map_mul, map_natCast, psR_map f hW, Polynomial.map_pow]
+  have hWK : (W.map f).Monic := hW.map f
+  rw [← rootPS_eq_psR (hWK.pow N), ← rootPS_eq_psR hWK, rootPS, rootPS, roots_pow,
+    Multiset.map_nsmul, Multiset.sum_nsmul, nsmul_eq_mul]
+
+end Risch.JacK
