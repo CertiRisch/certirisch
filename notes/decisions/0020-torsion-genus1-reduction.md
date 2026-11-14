@@ -23,6 +23,11 @@
   - **milestone 2:** the 5 quartics;
   - **out of scope:** the 41 superelliptic special entries.
 
+- **Milestone 2 (2026-11-13): an amendment drafted for sign-off, route S** ("Milestone 2
+  amendment" below; Appendices C and D). Not signed off; no library code (T0).
+  **Reviewed 2026-11-14; v2 and build shelved by the lead; see the review**
+  (`notes/reviews/2026-11-14-adr20m2.md`).
+
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
 
 ## Summary
@@ -300,6 +305,9 @@ above `p` is integral with `v(Δ) = 0`, and `m·S ∈ E₁`, by `e1check.gp`).
 
 ## Milestone 2: the quartics (what biquadratic support needs)
 
+**Superseded, pending sign-off, by route S** ("Milestone 2 amendment" below; the lead's choice,
+2026-11-13). This section was prose only, never signed off. It is kept as route Q, the alternative.
+
 - **The constant field `L = ℚ(√a, √b)`.**
   - **The representation:** `QuadraticAlgebra (QF a) b 0`, computable, with
     `Fact (¬ IsSquare b)` in `QF a`. Decidable by norms, as `QF.fact_not_isSquare` does for one
@@ -480,6 +488,349 @@ amended. Stop triggers: only T6 fired, for U6 (the amendment above). T1 and T2 d
   - `tor_producer.py --selftest`: 0 failures.
   - Corpus negative control: setting `m = 2` in the four `p = 3` certificates makes exactly those
     4 guards fail.
+
+## Milestone 2 amendment: route S, the quartics through `u = x²` (draft for sign-off, 2026-11-13)
+
+**Status: reviewed 2026-11-14; v2 and build shelved by the lead; see the review**
+(`notes/reviews/2026-11-14-adr20m2.md`).
+
+**Status (2026-11-13): draft, not signed off.** The lead's correction (2026-11-13): milestone 2 was prose only
+(the section "Milestone 2: the quartics" above), not signed off, so it needs its own definitions and
+statements before any library code (T0). The lead chose **route S** (2026-11-13) after the
+measurement below, with two instructions:
+- use `restrictDifferential` (`Risch/DifferentialAlgebra/Restrict.lean`, as ADR 0016 did) for the
+  subfield's derivation, in place of a new `Differential` instance;
+- frame the transport (G2 plus prepending `x`) so it can later become an instance of a general
+  change-of-generator theorem.
+
+**Route S supersedes the biquadratic plan** in "Milestone 2: the quartics". Route Q is recorded
+below as the alternative.
+- **The Lean draft:** Appendix C, a verbatim copy of `~/scratch/adr20m2/Draft.lean`. It compiles,
+  and its 9 statements are `sorry`.
+- **The tests:** Appendix D (`~/scratch/adr20m2/Tests.lean`), 78 guards, all passing.
+- **The mutation spec:** `notes/decisions/0020-m2-mutants.json`.
+- **Branch:** `adr20-m2-draft`.
+
+### The check against the plan: both routes measured through Lean (2026-11-13)
+
+**The lead's question.** The even-degree spike (`~/scratch/spike-evendeg/REPORT.md`) found the
+poles' `x`-coordinates outside `ℚ(√d)`. Can milestone 2's place witnesses over `ℚ(√a, √b)` express
+all 43 residue divisors? Checklist item 9 requires the answer to be measured through Lean.
+
+**Route Q (biquadratic places): yes, for all 43.**
+- **The test:** a scratch restatement of T4's `checkDivisor` over `BQ a b`
+  (`~/scratch/adr20m2/BQPlaces.lean`), with places `(α, β, n)` in `BQ.mk4` coordinates. It runs
+  stage 2a's `crOf` with a Hermite part, `checkCurve`, `checkSrcH`, `checkBQ`, the Bézout pair
+  for `Dn`, `#places = deg Dn`, `Nodup`, `Dn(α) = 0`, `β² = P(α)`, `β ≠ 0`, and the residue
+  equation.
+- **The result:** **43 of 43** pass, in 8.9 s and 3.65 GB.
+- **The negative controls:** a wrong `n`, one place dropped, and `a := 1` each fail **43 of 43**.
+- **The fields:**
+  - `a = sqf(u₀)` and `b = sqf(Q(u₀))`, where `u₀ = α²` is the pole of `D̃n(u)`;
+  - they are exactly ADR 0021's table: A `(−35, −6)`, B `(−35, −34)`, C `(−35, 11)`, D
+    `(−6, 10)`, E `(6, 34)`.
+- **So route Q's witnesses are sufficient.** It would still need the quartic-to-Weierstrass map
+  (Washington 2.17, *unverified*), BQ versions of T1–T4 and U4, the completed square, and
+  Abel–Jacobi transported along the map.
+
+**Route S (substitution): also 43 of 43, end to end, with milestone 1's code unchanged.**
+- **The input data:** all 43 integrands have `A = 0`, `P(x) = Q(x²)` and `B(x) = B̃(x²)`
+  (`~/scratch/adr20m2/subst.py`; `subst.json`).
+- **The substitution:** `u = x²`, `w = x·y` give `w² = u·Q(u)`, a cubic, and
+  `B(x)·y dx = B̃(u)·w/(2u) du`.
+- **What it buys:**
+  - the pole `u₀ = α²` is **rational**;
+  - `w(u₀) = αβ ∈ ℚ(√d)`, with `d = sqf(u₀·Q(u₀)) = sqf(a·b)`;
+  - so the residues lie in a **quadratic** field, with `d` equal to the spike's residue fields:
+    210, 1190, −385, −15, 51.
+- **The test:** milestone 1's own `rischTor` (on main, unchanged), applied to the 43
+  Python-substituted cubics with Python-produced certificates (Hermite part `h ≠ 0`), answers
+  `notElementaryTor` on **43 of 43** (`~/scratch/adr20m2/SubstCorpus.lean`; 9.1 s, 3.64 GB).
+- **The negative controls:**
+  - `m ↦ m + 1` in every certificate fails **43 of 43**;
+  - `h ↦ 0` in the first certificate fails 1 of 1.
+- **The certificates per problem:**
+
+| problem | entries | cubic `u·Q(u)` | `d` | `(p, s, m)` |
+|---|---|---|---|---|
+| A | 9 | `u³ + 3u² + 2u` | 210 | (11, 1, 3) |
+| B | 12 | `−u³ + u² + 2u` | 1190 | (29, 1, 7) |
+| C | 11 | `u³ + 3u² + 4u` | −385 | (23, 11, 2) |
+| D | 8 | `2u³ + 2u² + u` | −15 | (17, 6, 5) |
+| E | 3 | `2u³ + 2u² + u` | 51 | (5, 1, 2) |
+
+All primes are `≤ 29`, far below T7's `10⁴`.
+
+**The lead's choice: route S.** It reuses milestone 1's U1–U11 over `ℚ(√d)`. It needs:
+- no biquadratic constants (ADR 0021 stays useful for later);
+- no quartic model, so no Washington map (an unverified source);
+- no completed square, and no general-`a₁, a₃` kernel statement;
+- no Abel–Jacobi transport.
+
+What it adds is the change of generator. Route S covers only even quartics with `A = 0`, which
+is all 43. A non-even quartic would need route Q or ADR 0023 in even degree; none is in the corpus.
+
+### Decisions proposed (route S)
+
+1. **The computed cubic** (rule 9c). The run computes `halve inp`:
+   - `P₃ = u·Q(u)`, with `Q = halfRat P`;
+   - the stored integrand `B' = B̃(u)/(2u)`, with `B̃ = halfRat B`, and `A' = 0`;
+   - the source expression `xyTimesY B'`.
+
+   It then checks:
+   - `P = Q(x²)` and `B = B̃(x²)`, through G0's computable `subst` (so evenness is decided, not
+     assumed);
+   - `A = 0`;
+   - stage 2a's `checkSrcH` on both the quartic and the cubic.
+
+   The certificate carries only witnesses: the quartic's Bézout pair and a milestone-1
+   `TorCert` **for the computed cubic**.
+2. **Milestone 1's `checkTor` decides**, signed off and unchanged, on `halve inp`.
+3. **The transport, as a change of generator** (the lead's framing):
+   - **U13, in general.** For a nonzero `s` and a `D`-stable `B ⊆ Scaled L s` with
+     `Scaled L s = B⟮t⟯`, `t` algebraic over `B`: an elementary integral of `f` over `L` gives one
+     of `s·f` over `B`.
+     - A new generator `x̃` with `x̃′ = s⁻¹` has derivative 1 in `Scaled L s` (G2, signed off and
+       built: `hasElementaryIntegral_scale_iff`).
+     - U12 then descends the tower by prepending the algebraic `t`. An `ElementaryTower` admits
+       algebraic steps, so no trace or norm is needed, unlike ADR 0016's Q6, which split a sum
+       of components.
+   - **The halving** is the instance `x̃ = x²`, `s = (2x)⁻¹`, `t = x`, `B = C⟮x², x·y⟯`.
+4. **The subfield's derivation is `restrictDifferential`** (ADR 0004 S6), used through `letI`.
+   - `B` is not finite-dimensional over `C`, so Mathlib's instance does not apply (the "`letI`
+     pitfall" does not arise).
+   - `D`-stability comes from `adjoin_deriv_mem`, as in ADR 0016's `SqRealization.Bf_deriv` and
+     `toB`, which U14's proof follows.
+   - **No new `Differential` instance.**
+5. **The entry point `rischTorH`.** It runs `rischTor` first and keeps every answer, then tries
+   the halved certificate on its refusals. New code goes in `Risch/Tor/Half/`, with no edits to
+   `Risch/Tor/*` (T4).
+
+### Definitions for sign-off (Lean text: Appendix C)
+
+| # | name | content |
+|---|---|---|
+| T8 | `polyOf`, `halfRat`, `xyPoly`, `xyTimesY` | `g̃` from the even-index coefficients of numerator and denominator (odd ones dropped; evenness is checked in T10); a polynomial and `g·y` as source expressions |
+| T9 | `halve` | the cubic problem `⟨x·Q, xyTimesY B', 0, B'⟩`, `Q = halfRat P`, `B' = halfRat B/(2x)`; computed |
+| T10 | `checkHalve`, `TorHCert`, `checkHalf` | `checkSrcH inp`, `A = 0`, `subst (x²) (halfRat P) = P`, `subst (x²) (halfRat B) = B`, `checkSrcH (halve inp)`; the witness (the quartic's curve part, milestone 1's `TorCert` for `halve inp`); `checkCurve inp ∧ checkHalve ∧ checkTor (halve inp)` |
+| T11 | `TorHRefuse`, `TorHResult`, `rischTorH` | `base` (milestone 1's answer), `notElementaryTorH c h`, `refused` with the earlier reasons plus `noCertificate`, `checkFails`; `rischTor` first |
+| T12 | `TorHResult.Holds` | `notElementaryTorH`: T7's meaning (no generator, no elementary integral with any constants); `base`: milestone 1's |
+| — | `sqHom`, `sH`, `Bh` | helpers for the statements: `x ↦ x²` (G0's `substHom`; its side condition `1 ≤ degX (x²)` by `decide +kernel`, a one-off proof that adds no axiom), `s = (2x)⁻¹`, `B = C⟮x², x·y⟯ ⊆ Scaled L s` |
+
+### Statements for sign-off (Appendix C)
+
+| # | name | statement (informal) | stage |
+|---|---|---|---|
+| U12 | `hasElementaryIntegral_descend_adjoin` | `B` a `D`-stable intermediate field of `M`, `M = B⟮t⟯`, `t` algebraic over `B`: an elementary integral (any constants) over `M` of `g ∈ B` is one over `B` (restricted derivation) | S5 |
+| U13 | `hasElementaryIntegral_changeGen` | the change of generator: `s ≠ 0`, `B ⊆ Scaled L s` `D`-stable, `Scaled L s = B⟮t⟯` algebraic: `Elem_L(f) ⇒ Elem_B(s·f)` (G2, then U12) | S5 |
+| U14 | `halve_realization` | a checked halving makes `Bh R` `D`-stable and a realization of `halve inp` whose source value is `(2x)⁻¹` times the quartic's, with `Scaled L (2x)⁻¹ = B⟮x⟯`, `x` algebraic | S5 |
+| U15 | `checkHalf_not_elementary` | a checked halved certificate excludes an elementary integral of the quartic's source, in every realization (U14, U13, milestone 1's `checkTor_not_elementary`) | S5 |
+| U16 | `rischTorH_sound` | every answer holds in every realization over `K`, for every producer | S6 |
+| U17 | `rischTorH_base` | milestone 1's non-refused answers are kept | S6 |
+| U18 | `rischTorH_refused_iff` | the halved step refuses exactly on no certificate or a failed check | S6 |
+| U19 | `checkHalf_consistent` | never with a checked `integralLogK` (or stage 2a / ADR 0013 `integral`) on the quartic | S6 |
+| U20 | `exists_realization_torH` | realizations of the quartic exist (ADR 0015's `exists_hypRealizationK`, via the curve part) | S6 |
+
+**Proof sketches** (*our reading*):
+- **U12.** Take the elementary tower `E` over `M`. Over `B`, its generators are `t` followed by
+  `E`'s generators.
+  - `t` is elementary over `B`, because it is algebraic (the first disjunct of
+    `IsElementaryOver`).
+  - Each later generator is elementary over `B⟮t, g<i⟯ = M⟮g<i⟯` (as sets), by
+    `IsElementaryOver.mono`.
+  - `adjoin B (t :: gens) = ⊤` follows from `B⟮t⟯ = ⊤` and `E`'s own `top`.
+  - `DifferentialAlgebra B E` holds because `B`'s derivation is the restriction (`coe_restrictDifferential_deriv`).
+- **U13.** G2's forward direction gives `Elem_{Scaled L s}(of (s·f))`, which is `g` by `hg`. U12
+  finishes.
+- **U14** (ADR 0016's `toB` as the template).
+  - **`D`-stability** by `adjoin_deriv_mem`:
+    - for `ev(subst (x²) g)`: `(2x)⁻¹ · ev(D(subst (x²) g)) = ev(subst (x²) (Dg))`, by
+      `chain_rule0` with `(x²)′ = 2x`;
+    - for `x·y`: `(2x)⁻¹·(x·y)′ = ev(subst (x²) (P₃′/(2P₃)))·(x·y)`, using `x·P′(x) = 2x²·Q′(x²)`.
+  - **The realization:**
+    - `ev' = of ∘ R.ev ∘ sqHom`, `y' = of (x·y)`;
+    - `x_deriv`: `(2x)⁻¹·2x = 1`;
+    - `rad`: `(xy)² = x²·Q(x²) = ev'(u·Q)`, from `subst (x²) Q = P`;
+    - `const` and `constants` hold because `s ≠ 0`;
+    - `gen` as in `toB`.
+  - **The source value:** `R'.srcVal = ev'(B')·xy = B̃(x²)·xy/(2x²) = (2x)⁻¹·B·y = s·R.srcVal`,
+    from `srcVal_eq` on both checked sources, `A = 0` and `subst (x²) B̃ = B`.
+  - **`Scaled L s = B⟮x⟯`:**
+    - `x² ∈ B`, so `x` is algebraic over `B`;
+    - `y = (xy)/x ∈ B⟮x⟯`, and `R.gen` covers the rest.
+- **U15.** From U14, U13 (with `t = x`) and milestone 1's `checkTor_not_elementary` applied to
+  `R'`.
+- **U16–U20** as U7–U11, with `rischTor` in place of `rischHypK`.
+
+### Stages, timeboxes, stop triggers (route S)
+
+| stage | content | Lean lines | timebox | risk |
+|---|---|---|---|---|
+| S5 | T8–T12 verbatim (`Risch/Tor/Half/Defs.lean`); U12, U13 (`Risch/Tor/Half/ChangeGen.lean`); U14, U15 | 700–1,400 | 3 days | medium (U14's bookkeeping) |
+| S6 | U16–U20; the producer (`scripts/tor_producer.py --half`, untrusted; Python 200–400); the 43-entry corpus test; the statement check `Test/Adr20M2Statements.lean` with its negative control | 300–700 | 2 days | low |
+| **milestone 2** | | **1,000–2,100** | **5 days** | (was 1,300–3,000 on route Q) |
+
+**Merges:** S5, then S6, each at its milestone through `gate_merge.sh`.
+
+**Stop triggers:**
+- **T0–T7 as above**, with T4 extended: no edits to `Risch/Tor/*`, `Risch/G0/` (`Scaled`, `subst`)
+  or `Risch/DifferentialAlgebra/`.
+- **T8 (new; S5):** stop with options if U14 exceeds 1,000 lines or 2 days. The options:
+  1. a realization built from `exists_hypRealizationK` and an embedding;
+  2. route Q.
+- **T6** applies to U12–U20 as to U1–U11.
+
+### Pre-sign-off checklist (route S)
+
+#### 1. Rule 9c table
+
+| input | stage/checker | witness or problem data | computed by the run |
+|---|---|---|---|
+| `inp` (`P`, `src`, `A`, `B`) | all | problem data (`A`, `B` checked against `src`) | — |
+| `halve inp` | `checkHalve`, `checkTor` | — | computed from `inp` (T9): `x·halfRat P`, `xyTimesY B'`, `0`, `B'`; evenness checked through `subst` |
+| `c.curve` (`s`, `t`) | `checkCurve inp` | witness (Bézout for the quartic `P`) | the identity |
+| `c.tor` | `checkTor (halve inp)` | witness: milestone 1's, **for the computed cubic** | everything milestone 1 computes (rule 9c table above) |
+
+No sub-problem is supplied: the cubic is `halve inp`, and `checkTor` reads only `halve inp` and
+the witness.
+
+#### 2. Degenerate settings (machine-checked: Appendix D)
+
+| setting | outcome | test |
+|---|---|---|
+| `P` not even (`P + x`; `halfRat` drops the odd term, so the cubic and its certificate pass unchanged) | rejected (`subst` check) | forgery `iPodd` (3 guards) |
+| `B` not even (`B + x`, same cubic) | rejected | forgery `iBodd` (3 guards) |
+| a rational part `A = x` | rejected | `iAx` |
+| the stored `B` not the source's | rejected | `iSrc` |
+| a zero curve part | rejected | 1 guard |
+| empty places, `e = 0`, `m = 0` (on the cubic) | rejected | 3 guards |
+| another problem's certificate | rejected | 1 guard |
+| `Q(0) = 0` (`P = x²(x² + 3)`, the cubic singular) | rejected (`checkCurve`) | 1 guard |
+| even `P` of degree 6 or 2 (the cubic of degree 4 or 2) | halving checks; `checkHalf` rejected | 2 guards |
+| **a torsion divisor through the halving** (`√(x⁴ + 1)/(x² − 1)`: the cubic `u³ + u`, `S` of order 2 in `ℚ(√2)`) | the divisor checks; no `m < 13` certifies at `p = 7` or `p = 17` | 4 guards |
+| an odd-degree input (milestone 1's entry 44) | not halved; milestone 1's answer kept (`base`) | 2 guards |
+| `s = 0` in U13 | excluded by `hs`; in U14, `x ≠ 0` from `x′ = 1` | (statement) |
+| characteristic `p`, zero derivation | not in scope: realizations are ADR 0011's (`CharZero C`, `x′ = 1`) | — |
+
+**Statements more general than their call site (item 2).** U12 and U13 are general by design (the
+lead's change-of-generator framing). They are true for any `D`-stable `B` with `M = B⟮t⟯`
+algebraic; the call site is `t = x`. U14 holds for any checked halving, whatever `deg P`; the
+degree-6 and degree-2 guards show the run still refuses those, through milestone 1's degree check.
+
+#### 3. Honest-input controls
+
+| exit | honest input that is not rejected |
+|---|---|
+| `notElementaryTorH` | the 43 quartic entries (43 guards on `rischTorH`) |
+| `refused … noCertificate` | `trunH0 iA` |
+| `refused … checkFails` | the 43 honest entries pass, so the exit is reached only by failing checks |
+| `base` | milestone 1's entry 44 (`== "base"`) |
+
+#### 4. No unstated signatures
+
+Every stage has a stated lemma:
+- S5: U12–U15;
+- S6: U16–U20.
+
+The producer is untrusted.
+
+#### 5. Path coverage
+
+- **The branches of `rischTorH`:**
+  - `rischTor`'s non-refused answers go to `base`, stated by U17;
+  - its refusals reach `prodH`, and then `refused … noCertificate`, `notElementaryTorH` or
+    `refused … checkFails`, stated by U16 and U18.
+- **The path test:** `trunH iA cA` gives `notElementaryTorH` on Rubi 1.2.2.3:642,
+  `√(x⁴ + 3x² + 2)/(5x² + 7)²`.
+  - `rischHypK` refuses, and so does `rischTor` (it is offered `cA.tor`, which fails its degree
+    check on the quartic).
+  - `checkHalf` then runs every check, milestone 1's `checkTor` on the computed cubic included.
+- **The README.** It makes no milestone-2 claim. Line 506 lists "divisors of infinite order (stage
+  2b-3)" as a limit, to be updated at S6.
+
+#### 6. Stand-ins
+
+The 43 certificates come from the scratch producer (`~/scratch/adr20m2/substlib.py`,
+`gen_tests.py`; untrusted). S6's producer regenerates them, and the guards are re-run.
+
+#### 7. Failure-site table (route S)
+
+| failure site | wrong outcome it could give | excluded by |
+|---|---|---|
+| the computed cubic is not the quartic's (`P` or `B` not even, a wrong `halve`) | a refutation of the wrong integrand | `halve_realization` |
+| a rational part `A ≠ 0` ignored | the meaning about a different source | `halve_realization`, `checkHalf_not_elementary` |
+| the subfield `C⟮x², xy⟯` not `D`-stable, or its derivation not the scaled one | no realization of the cubic | `halve_realization` |
+| the scaled derivation does not carry elementary integrals | the transport fails | `hasElementaryIntegral_changeGen` |
+| the tower over `L` not elementary over the subfield | the transport fails | `hasElementaryIntegral_descend_adjoin` |
+| the cubic's certificate does not refute the cubic | false `notElementaryTorH` | `checkHalf_not_elementary` |
+| a source with a generator answered | a meaning about the wrong integrand | `rischTorH_sound` |
+| milestone 1's answers changed | a regression | `rischTorH_base` |
+| a refusal hides an answerable input | silent refusals | `rischTorH_refused_iff` |
+| `notElementaryTorH` and an `integral` answer together | inconsistency | `checkHalf_consistent` |
+| realizations of the quartic do not exist | vacuous answers | `exists_realization_torH` |
+
+The output of `check_failure_sites.py` is under "Commands run (route S)".
+
+#### 8. Mutation table (`scripts/mutate_common.py`)
+
+The spec is `notes/decisions/0020-m2-mutants.json`, a copy of `~/scratch/adr20m2/mutants.json`.
+- **The draft has no proved helpers**, so there is nothing to `sorry`.
+- **M5 is argued equivalent:** `checkTor (halve inp)` runs `checkSrcH (halve inp)` itself.
+
+The command and its output follow.
+
+```
+$ python3 scripts/mutate_common.py ~/scratch/adr20m2/mutants.json --root .
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+M1 checkHalve: no checkSrcH inp: 1 #guard failures, 0 other errors -> caught
+M2 checkHalve: no A = 0: 1 #guard failures, 0 other errors -> caught
+M3 checkHalve: no P even: 2 #guard failures, 0 other errors -> caught
+M4 checkHalve: no B even: 2 #guard failures, 0 other errors -> caught
+M5 checkHalve: no checkSrcH (halve inp): 0 #guard failures, 0 other errors -> survives (equivalent: checkTor (halve inp) (T4, kept in checkHalf) runs checkSrcH (halve inp) itself; the conjunct makes checkHalve state the computed cubic's source on its own (U14 reads it from checkHalve))
+M6 checkHalf: no quartic curve: 1 #guard failures, 0 other errors -> caught
+M7 checkHalf: no checkHalve: 4 #guard failures, 0 other errors -> caught
+M8 checkHalf: no checkTor: 5 #guard failures, 0 other errors -> caught
+M9 halve: B~ without 1/(2u): 53 #guard failures, 0 other errors -> caught
+M10 halve: Q in place of u Q: 53 #guard failures, 0 other errors -> caught
+M11 halfRat: index i, not 2i: 57 #guard failures, 0 other errors -> caught
+M12 rischTorH: no certificate answers checkFails: 1 #guard failures, 0 other errors -> caught
+M13 xyTimesY: no y: 55 #guard failures, 0 other errors -> caught
+M14 xyPoly: fold from 1: 55 #guard failures, 0 other errors -> caught
+M15 halfRat: denominator from the numerator: 58 #guard failures, 0 other errors -> caught
+M16 rischTorH: base answers dropped to the halved step: 1 #guard failures, 0 other errors -> caught
+summary: 15 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors []
+exit 0
+```
+
+#### 9. Corpus reach (through the Lean entry points)
+
+- **43 of 43** quartic entries answer `notElementaryTorH` through the draft's `rischTorH`, on
+  Appendix D's 43 guards.
+- **The same 43 cubics** answer `notElementaryTor` through milestone 1's library `rischTor`
+  (`SubstCorpus.lean`).
+- Every new answer is a presumed → proved `notElementary` on a Rubi-special entry, so **no
+  integral ↔ notElementary flip** (rule 14).
+
+### Commands run (route S, 2026-11-13)
+
+- **Build:** `lake build Risch` on `origin/main` `d15dca6`: success.
+- **Route S, against the library:** `lake env lean ~/scratch/adr20m2/SubstCorpus.lean` (43
+  guards): no errors, 9.09 s, 3.64 GB.
+  - Negative controls: `SubstNeg_m` fails 43 of 43, and `SubstNeg_h` fails 1.
+- **Route Q's places:** `lake env lean ~/scratch/adr20m2/BQPlacesAll.lean` (43 guards): no errors,
+  8.88 s, 3.65 GB.
+  - Negative controls `BQNeg_n`, `BQNeg_count` and `BQNeg_asq`: each fails 43 of 43.
+- **The draft and its tests:** `cat Draft.lean TestsBody.lean > Compiled.lean; /usr/bin/time -f
+  '%e s %M KB' lake env lean Compiled.lean`. No errors, 9 `sorry` warnings (U12–U20), 78 guards;
+  12.54 s, 3.68 GB.
+- **Mutation:** `python3 scripts/mutate_common.py ~/scratch/adr20m2/mutants.json --root .`
+  (output above).
+- **The failure-site check:** `python3 scripts/check_failure_sites.py
+  notes/decisions/0020-torsion-genus1-reduction.md --section "7. Failure-site table (route S)"
+  --draft ~/scratch/adr20m2/Draft.lean`: `failure-site check passed (11 rows)`, exit 0. Negative control
+  (`~/scratch/adr20m2/AdrMut.md`, the U13 row citing `hasElementaryIntegral_changeGen_bogus`): exit 1.
+- **Untrusted Python:** `subst.py`, `places_bq.py`, `gen_tests.py` and `torsion_search.py` in
+  `~/scratch/adr20m2/` (sympy).
 
 ## Review and draft v2 (2026-11-11)
 
@@ -1353,4 +1704,584 @@ def cN12 : TorCert := ⟨⟨0, 0, 0, .sol 0⟩, 0, 1, -26, [⟨⟨3, 0⟩, ⟨6,
 #guard !checkTor iN12 cN12
 
 end Risch.Tor.Keep2
+```
+
+## Appendix C: milestone 2's Lean draft (`~/scratch/adr20m2/Draft.lean`, verbatim; route S)
+
+```lean
+import Risch
+
+/-!
+# ADR 0020 milestone 2 draft (route S): the quartics through `u = x²`
+
+**Draft for sign-off; statements are `sorry`.** The class: `y² = P`, `P(x) = Q(x²)` with
+`deg P = 4`, integrand `B·y` with `B(x) = B̃(x²)` (even) and no rational part (`A = 0`). With
+`u = x²` and `w = x·y`,
+
+  `B(x)·y dx = B̃(u)·w/(2u) du`,  `w² = u·Q(u)` (a cubic).
+
+The run **computes** the cubic problem `halve inp` (rule 9c) and runs milestone 1's signed-off
+`checkTor` on it, with a milestone-1 certificate for the cubic. Soundness (U15) moves an
+elementary integral of the quartic's integrand to one of the cubic's, by the **change of
+generator** `x ↦ x̃ = x²` (U13): G2's scaled derivation `(2x)⁻¹·D` (`Scaled`, signed off), then the
+subfield `B = C⟮x², x·y⟯` with `restrictDifferential` (ADR 0004 S6), over which `L = B(x)` is
+algebraic, so the elementary tower descends by prepending `x` (U12). Milestone 1's
+`checkTor_not_elementary` on that realization (U14) gives the contradiction.
+
+New: T8–T12 (definitions), U12–U20 (statements). Milestone 1's T1–T7 and U1–U11 are unchanged
+and not edited (T4).
+-/
+
+universe u
+
+namespace Risch.Tor
+
+open Risch Risch.Run Risch.G0 Risch.Hyp Risch.HypK
+open scoped Differential
+
+local notation "X" => Lvl.x 0
+
+/-! ## T8: halving an even rational function (computed by the run) -/
+
+/-- **T8.** `Σ cᵢ xⁱ` from a coefficient function, up to degree `n`. -/
+def polyOf (c : ℕ → ℚ) (n : ℕ) : Lvl 0 :=
+  ((List.range (n + 1)).map fun i => (c i : Lvl 0) * X ^ i).sum
+
+/-- **T8.** `g̃` with `g(x) = g̃(x²)` when `g` is even: the even-index coefficients of the
+numerator and of the denominator, halved in degree. (Odd-index coefficients are dropped; the
+check `subst (x²) g̃ = g` in `checkHalve` decides evenness.) -/
+def halfRat (g : Lvl 0) : Lvl 0 :=
+  polyOf (fun i => pcoeff g (2 * i)) (pdeg g / 2) / polyOf (fun i => dcoeff g (2 * i)) (ddeg g / 2)
+
+/-- **T8.** A polynomial `Σ cᵢ xⁱ` as a source expression. -/
+def xyPoly (c : ℕ → ℚ) (n : ℕ) : XYExpr :=
+  ((List.range (n + 1)).map fun i => XYExpr.mul (.rat (c i)) (.pow .x i)).foldl .add (.rat 0)
+
+/-- **T8.** The source expression `(num g / den g)·y` of a level-0 element `g`. -/
+def xyTimesY (g : Lvl 0) : XYExpr :=
+  .mul (.mul (xyPoly (pcoeff g) (pdeg g)) (.inv (xyPoly (dcoeff g) (ddeg g)))) .y
+
+/-! ## T9: the cubic problem `halve inp` (computed) -/
+
+/-- **T9.** The cubic `u·Q(u)` and its integrand `B̃(u)/(2u) · w`. -/
+def halve (inp : HypInput) : HypInput :=
+  let B' := halfRat inp.B / (2 * X)
+  ⟨X * halfRat inp.P, xyTimesY B', 0, B'⟩
+
+/-! ## T10: the checks and the certificate -/
+
+/-- **T10.** The quartic is halved exactly: the source is the stored `A + B·y` with `A = 0`,
+`P = Q(x²)` and `B = B̃(x²)` (decided through G0's computable `subst`), and the computed cubic's
+source is its stored integrand. -/
+def checkHalve (inp : HypInput) : Bool :=
+  checkSrcH inp && decide (inp.A = 0) &&
+  decide (subst (X ^ 2) (halfRat inp.P) = inp.P) &&
+  decide (subst (X ^ 2) (halfRat inp.B) = inp.B) &&
+  checkSrcH (halve inp)
+
+/-- **T10.** The witness: the quartic's curve part (stage 2a's Bézout pair for `P`; for
+non-vacuity and consistency only), and milestone 1's certificate **for the computed cubic**
+`halve inp` (rule 9c: the sub-problem is computed by the run, never supplied). -/
+structure TorHCert where
+  curve : HypCert
+  tor : TorCert
+
+/-- **T10.** The check: the quartic's curve, the halving, and milestone 1's `checkTor` (T4,
+signed off, unchanged) on `halve inp`. -/
+def checkHalf (inp : HypInput) (c : TorHCert) : Bool :=
+  checkCurve inp c.curve && checkHalve inp && checkTor (halve inp) c.tor
+
+/-! ## T11: the answer and the run -/
+
+/-- **T11.** Why the halved step refused (it claims nothing). -/
+inductive TorHRefuse where
+  | noCertificate
+  | checkFails
+  deriving DecidableEq, Repr
+
+/-- **T11.** The answer: milestone 1's when it gives one; else `notElementaryTorH` from a checked
+halved certificate; else a refusal. -/
+inductive TorHResult (K : Type) [Field K] [DecidableEq K] [CharZero K] (inp : HypInput) where
+  | base (r : TorResult K inp)
+  | notElementaryTorH (c : TorHCert) (h : checkHalf inp c = true)
+  | refused (why : HypRefuse) (whyLog : HypLogRefuse) (whyK : HypKRefuse) (whyT : TorRefuse)
+      (whyH : TorHRefuse)
+
+/-- **T11.** The run: milestone 1's `rischTor` first (unchanged), then the halved certificate on
+its refusals. -/
+def rischTorH {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert)
+    (prodK : HypInput → Option (HypLogCertK K)) (prodT : HypInput → Option TorCert)
+    (prodH : HypInput → Option TorHCert) (inp : HypInput) : TorHResult K inp :=
+  match rischTor prodA prodL prodK prodT inp with
+  | .refused why whyLog whyK whyT =>
+    match prodH inp with
+    | none => .refused why whyLog whyK whyT .noCertificate
+    | some c =>
+      if h : checkHalf inp c = true then .notElementaryTorH c h
+      else .refused why whyLog whyK whyT .checkFails
+  | r => .base r
+
+/-! ## T12: meaning -/
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- **T12.** What an answer means: milestone 1's for its answers; for `notElementaryTorH`, T7's
+`notElementaryTor` meaning (no generator, no elementary integral with any constants). -/
+def TorHResult.Holds {inp : HypInput} (R : HypRealizationK K inp C L) : TorHResult K inp → Prop
+  | .base r => r.Holds R
+  | .notElementaryTorH .. =>
+      inp.src.hasGen = false ∧ ¬ HasElementaryIntegralAnyConstants L R.srcVal
+  | .refused .. => True
+
+/-! ## Helpers for the statements (definitions of the realization on the subfield) -/
+
+/-- `x ↦ x²` on level 0 (G0's `substHom`). -/
+noncomputable def sqHom : Lvl 0 →+* Lvl 0 := substHom (X ^ 2) (by decide +kernel)
+
+/-- The scale `s = (2x)⁻¹`, so that `x̃ = x²` has derivative `1` in `Scaled L s`. -/
+noncomputable def sH {inp : HypInput} (R : HypRealization inp C L) : L :=
+  (2 * R.ev X)⁻¹
+
+/-- `B = C⟮x², x·y⟯ ⊆ Scaled L s`. -/
+noncomputable def Bh {inp : HypInput} (R : HypRealization inp C L) :
+    IntermediateField C (Scaled L (sH R)) :=
+  IntermediateField.adjoin C
+    (Set.range (fun g => Scaled.of (R.ev (sqHom g))) ∪ {Scaled.of (R.ev X * R.y)})
+
+/-! ## Statements -/
+
+section Statements
+
+/-- **U12 (descent along an algebraic generator).** A `D`-stable intermediate field `B` of `M`
+with `M = B⟮t⟯`, `t` algebraic over `B`: an elementary integral (any constants) over `M` of an
+element of `B` is one over `B` (with `B`'s restricted derivation). The tower over `M` with `t`
+prepended is elementary over `B`. -/
+theorem hasElementaryIntegral_descend_adjoin {M : Type u} [Field M] [Differential M] [Algebra C M]
+    (B : IntermediateField C M) (hB : ∀ z ∈ B, z′ ∈ B) {t : M} (ht : IsAlgebraic B t)
+    (htop : IntermediateField.adjoin B {t} = ⊤) (g : B)
+    (hg : HasElementaryIntegralAnyConstants M (g : M)) :
+    letI := restrictDifferential B hB
+    HasElementaryIntegralAnyConstants B g := by
+  sorry
+
+/-- **U13 (change of generator).** For `s ≠ 0`, a `D`-stable `B ⊆ Scaled L s` (the scaled
+derivation `s·D`, G2) with `Scaled L s = B⟮t⟯`, `t` algebraic over `B`: an elementary integral of
+`f` over `L` gives one of `g = s·f` over `B`. (G2, then U12. A new generator `x̃` with `x̃′ = s⁻¹`
+has derivative `1` in `Scaled L s`; the halving is `x̃ = x²`, `s = (2x)⁻¹`, `t = x`.) -/
+theorem hasElementaryIntegral_changeGen {s : L} (hs : s ≠ 0) (B : IntermediateField C (Scaled L s))
+    (hB : ∀ z ∈ B, z′ ∈ B) {t : Scaled L s} (ht : IsAlgebraic B t)
+    (htop : IntermediateField.adjoin B {t} = ⊤) {f : L} (g : B)
+    (hg : (g : Scaled L s) = Scaled.of (s * f)) (hf : HasElementaryIntegralAnyConstants L f) :
+    letI := restrictDifferential B hB
+    HasElementaryIntegralAnyConstants B g := by
+  sorry
+
+/-- **U14 (the cubic's realization).** For a checked halving, `B = C⟮x², x·y⟯ ⊆ Scaled L (2x)⁻¹`
+is `D`-stable and is a realization of the computed cubic `halve inp` (`x̃ = x²`, `ỹ = x·y`), whose
+source value is `(2x)⁻¹` times the quartic's; and `Scaled L (2x)⁻¹ = B⟮x⟯` with `x` algebraic
+over `B`. -/
+theorem halve_realization {inp : HypInput} (hh : checkHalve inp = true)
+    (R : HypRealization inp C L) :
+    ∃ hB : ∀ z ∈ (Bh R), z′ ∈ (Bh R),
+      letI := restrictDifferential (Bh R) hB
+      ∃ R' : HypRealization (halve inp) C (Bh R),
+        ((R'.srcVal : (Bh R)) : Scaled L (sH R)) = Scaled.of ((sH R) * R.srcVal) ∧
+        IsAlgebraic (Bh R) (Scaled.of (R.ev X) : Scaled L (sH R)) ∧
+        IntermediateField.adjoin (Bh R) {(Scaled.of (R.ev X) : Scaled L (sH R))} = ⊤ := by
+  sorry
+
+/-- **U15.** A checked halved certificate excludes an elementary integral of the quartic's source
+(any constants), in every realization: U14, U13, then milestone 1's `checkTor_not_elementary` on
+the cubic's realization. -/
+theorem checkHalf_not_elementary {inp : HypInput} {c : TorHCert} (h : checkHalf inp c = true)
+    (R : HypRealization inp C L) : ¬ HasElementaryIntegralAnyConstants L R.srcVal := by
+  sorry
+
+open Classical in
+/-- **U16 (soundness).** Every answer holds in every realization over `K`, for every producer. -/
+theorem rischTorH_sound [Algebra.IsAlgebraic ℚ K] (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (prodT : HypInput → Option TorCert) (prodH : HypInput → Option TorHCert) (inp : HypInput)
+    (R : HypRealizationK K inp C L) :
+    (rischTorH prodA prodL prodK prodT prodH inp).Holds R := by
+  sorry
+
+/-- **U17 (the base answers are kept).** -/
+theorem rischTorH_base (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert)
+    (prodK : HypInput → Option (HypLogCertK K)) (prodT : HypInput → Option TorCert)
+    (prodH : HypInput → Option TorHCert) (inp : HypInput) {r : TorResult K inp}
+    (hr : rischTor prodA prodL prodK prodT inp = r) (hnr : ∀ a b c d, r ≠ .refused a b c d) :
+    rischTorH prodA prodL prodK prodT prodH inp = .base r := by
+  sorry
+
+/-- **U18 (refusals).** The halved step refuses exactly when there is no certificate, or its
+check fails. -/
+theorem rischTorH_refused_iff (prodA : HypInput → Option HypCert)
+    (prodL : HypInput → Option HypLogCert) (prodK : HypInput → Option (HypLogCertK K))
+    (prodT : HypInput → Option TorCert) (prodH : HypInput → Option TorHCert) (inp : HypInput)
+    {a b c d} (hr : rischTor prodA prodL prodK prodT inp = .refused a b c d) :
+    (rischTorH prodA prodL prodK prodT prodH inp = .refused a b c d .noCertificate ↔
+      prodH inp = none) ∧
+    (∀ t, prodH inp = some t →
+      (rischTorH prodA prodL prodK prodT prodH inp = .refused a b c d .checkFails ↔
+        checkHalf inp t = false)) := by
+  sorry
+
+/-- **U19 (consistency).** A checked halved certificate never coexists with a checked `integral`
+answer of stage 2a, ADR 0013 or ADR 0015 on the quartic (`K = ℚ(√d')`), in a realization. -/
+theorem checkHalf_consistent [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : TorHCert}
+    (h : checkHalf inp c = true) {cK : HypLogCertK K}
+    (hK : checkCurve inp cK.toCert && checkSrcH inp && checkLogK inp cK = true) : False := by
+  sorry
+
+/-- **U20 (non-vacuity).** Realizations over `K` of the quartic exist for a checked halved
+certificate (ADR 0015's `exists_hypRealizationK`, through the certificate's curve part). -/
+theorem exists_realization_torH [Algebra.IsAlgebraic ℚ K] {inp : HypInput} {c : TorHCert}
+    (h : checkHalf inp c = true) (C : Type) [Field C] [IsAlgClosed C] [CharZero C]
+    (σ : K →+* C) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (HypRealizationK K inp C L) := by
+  sorry
+
+end Statements
+
+end Risch.Tor
+```
+
+## Appendix D: milestone 2's tests (`~/scratch/adr20m2/Tests.lean`, verbatim; compiled appended to Appendix C)
+
+```lean
+import Risch
+-- (the draft is prepended by the harness)
+
+open Risch Risch.G0 Risch.Hyp Risch.HypK Risch.Tor
+
+local notation "X" => Lvl.x 0
+
+def thkind {K : Type} [Field K] [DecidableEq K] [CharZero K] {i : HypInput} :
+    TorHResult K i → String
+  | .base _ => "base"
+  | .notElementaryTorH .. => "notElementaryTorH"
+  | .refused _ _ _ w h => s!"refused {repr w} {repr h}"
+
+/-- `rischTorH` with no other certificate; `ct` is offered to milestone 1's `prodT` too. -/
+def trunH (i : HypInput) (c : TorHCert) : String :=
+  thkind (rischTorH (K := ℚ) (fun _ => none) (fun _ => none) (fun _ => none)
+    (fun _ => some c.tor) (fun _ => some c) i)
+
+def trunH0 (i : HypInput) : String :=
+  thkind (rischTorH (K := ℚ) (fun _ => none) (fun _ => none) (fun _ => none)
+    (fun _ => none) (fun _ => none) i)
+
+/-! ## 1. The corpus: the 43 quartic entries (honest inputs; the end-to-end path) -/
+
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:642  sqrt(x**4 + 3*x**2 + 2)/(5*x**2 + 7)**2   (d = 210, p = 11, m = 3)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul .y (.inv (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 2))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((25 : Lvl 0) * X ^ 4 + (70 : Lvl 0) * X ^ 2 + (49 : Lvl 0)))⟩
+    (⟨⟨((3 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((-3/4 : Lvl 0) * X ^ 3 + (-5/4 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/2 : Lvl 0) * X ^ 1 + (-9/2 : Lvl 0)), ((3/2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((1 : Lvl 0)) / ((70 : Lvl 0) * X ^ 1 + (98 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (210 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (1/29400 : ℚ)⟩, ⟨11, 1, 3⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:643  sqrt(x**4 + 3*x**2 + 2)/(5*x**2 + 7)**3   (d = 210, p = 11, m = 3)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul .y (.inv (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 3))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((125 : Lvl 0) * X ^ 6 + (525 : Lvl 0) * X ^ 4 + (735 : Lvl 0) * X ^ 2 + (343 : Lvl 0)))⟩
+    (⟨⟨((3 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((-3/4 : Lvl 0) * X ^ 3 + (-5/4 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/2 : Lvl 0) * X ^ 1 + (-9/2 : Lvl 0)), ((3/2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((55 : Lvl 0) * X ^ 1 + (161 : Lvl 0)) / ((58800 : Lvl 0) * X ^ 2 + (164640 : Lvl 0) * X ^ 1 + (115248 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (210 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (1201/4939200 : ℚ)⟩, ⟨11, 1, 3⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:650  (x**4 + 3*x**2 + 2)**(3/2)/(5*x**2 + 7)   (d = 210, p = 11, m = 3)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.pow .y 3) (.inv (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))))), ((0 : Lvl 0)), (((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (2 : Lvl 0)) / ((5 : Lvl 0) * X ^ 2 + (7 : Lvl 0)))⟩
+    (⟨⟨((3 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((-3/4 : Lvl 0) * X ^ 3 + (-5/4 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/2 : Lvl 0) * X ^ 1 + (-9/2 : Lvl 0)), ((3/2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (210 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (3/4375 : ℚ)⟩, ⟨11, 1, 3⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:663  1/((5*x**2 + 7)*sqrt(x**4 + 3*x**2 + 2))   (d = 210, p = 11, m = 3)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) .y))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((5 : Lvl 0) * X ^ 6 + (22 : Lvl 0) * X ^ 4 + (31 : Lvl 0) * X ^ 2 + (14 : Lvl 0)))⟩
+    (⟨⟨((3 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((-3/4 : Lvl 0) * X ^ 3 + (-5/4 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/2 : Lvl 0) * X ^ 1 + (-9/2 : Lvl 0)), ((3/2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (210 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (1/84 : ℚ)⟩, ⟨11, 1, 3⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:664  1/((5*x**2 + 7)**2*sqrt(x**4 + 3*x**2 + 2))   (d = 210, p = 11, m = 3)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 2) .y))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((25 : Lvl 0) * X ^ 8 + (145 : Lvl 0) * X ^ 6 + (309 : Lvl 0) * X ^ 4 + (287 : Lvl 0) * X ^ 2 + (98 : Lvl 0)))⟩
+    (⟨⟨((3 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((-3/4 : Lvl 0) * X ^ 3 + (-5/4 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/2 : Lvl 0) * X ^ 1 + (-9/2 : Lvl 0)), ((3/2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((-25 : Lvl 0)) / ((420 : Lvl 0) * X ^ 1 + (588 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (210 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (13/7056 : ℚ)⟩, ⟨11, 1, 3⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:665  1/((5*x**2 + 7)**3*sqrt(x**4 + 3*x**2 + 2))   (d = 210, p = 11, m = 3)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 3) .y))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((125 : Lvl 0) * X ^ 10 + (900 : Lvl 0) * X ^ 8 + (2560 : Lvl 0) * X ^ 6 + (3598 : Lvl 0) * X ^ 4 + (2499 : Lvl 0) * X ^ 2 + (686 : Lvl 0)))⟩
+    (⟨⟨((3 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((-3/4 : Lvl 0) * X ^ 3 + (-5/4 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/2 : Lvl 0) * X ^ 1 + (-9/2 : Lvl 0)), ((3/2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((-1625 : Lvl 0) * X ^ 1 + (-2975 : Lvl 0)) / ((117600 : Lvl 0) * X ^ 2 + (329280 : Lvl 0) * X ^ 1 + (230496 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (210 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (505/395136 : ℚ)⟩, ⟨11, 1, 3⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:675  1/((5*x**2 + 7)**2*(x**4 + 3*x**2 + 2)**(3/2))   (d = 210, p = 11, m = 3)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 2) (.pow .y 3)))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((25 : Lvl 0) * X ^ 12 + (220 : Lvl 0) * X ^ 10 + (794 : Lvl 0) * X ^ 8 + (1504 : Lvl 0) * X ^ 6 + (1577 : Lvl 0) * X ^ 4 + (868 : Lvl 0) * X ^ 2 + (196 : Lvl 0)))⟩
+    (⟨⟨((3 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((-3/4 : Lvl 0) * X ^ 3 + (-5/4 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/2 : Lvl 0) * X ^ 1 + (-9/2 : Lvl 0)), ((3/2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((465 : Lvl 0) * X ^ 2 + (1451 : Lvl 0) * X ^ 1 + (1070 : Lvl 0)) / ((840 : Lvl 0) * X ^ 3 + (3696 : Lvl 0) * X ^ 2 + (5208 : Lvl 0) * X ^ 1 + (2352 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (210 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, -1⟩], ⟨0, (25/1568 : ℚ)⟩, ⟨11, 1, 3⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:676  1/((5*x**2 + 7)**3*(x**4 + 3*x**2 + 2)**(3/2))   (d = 210, p = 11, m = 3)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 3) (.pow .y 3)))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((125 : Lvl 0) * X ^ 14 + (1275 : Lvl 0) * X ^ 12 + (5510 : Lvl 0) * X ^ 10 + (13078 : Lvl 0) * X ^ 8 + (18413 : Lvl 0) * X ^ 6 + (15379 : Lvl 0) * X ^ 4 + (7056 : Lvl 0) * X ^ 2 + (1372 : Lvl 0)))⟩
+    (⟨⟨((3 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((-3/4 : Lvl 0) * X ^ 3 + (-5/4 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/2 : Lvl 0) * X ^ 1 + (-9/2 : Lvl 0)), ((3/2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((144925 : Lvl 0) * X ^ 3 + (698290 : Lvl 0) * X ^ 2 + (1089803 : Lvl 0) * X ^ 1 + (550550 : Lvl 0)) / ((705600 : Lvl 0) * X ^ 4 + (4092480 : Lvl 0) * X ^ 3 + (8721216 : Lvl 0) * X ^ 2 + (8100288 : Lvl 0) * X ^ 1 + (2765952 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (210 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, -1⟩], ⟨0, (38525/2370816 : ℚ)⟩, ⟨11, 1, 3⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:692  sqrt(-x**4 + x**2 + 2)/(5*x**2 + 7)   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul .y (.inv (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((5 : Lvl 0) * X ^ 2 + (7 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, -1⟩], ⟨0, (1/350 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:693  sqrt(-x**4 + x**2 + 2)/(5*x**2 + 7)**2   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul .y (.inv (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 2))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((25 : Lvl 0) * X ^ 4 + (70 : Lvl 0) * X ^ 2 + (49 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((1 : Lvl 0)) / ((70 : Lvl 0) * X ^ 1 + (98 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (99/166600 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:694  sqrt(-x**4 + x**2 + 2)/(5*x**2 + 7)**3   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul .y (.inv (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 3))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((125 : Lvl 0) * X ^ 6 + (525 : Lvl 0) * X ^ 4 + (735 : Lvl 0) * X ^ 2 + (343 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((-155 : Lvl 0) * X ^ 1 + (259 : Lvl 0)) / ((333200 : Lvl 0) * X ^ 2 + (932960 : Lvl 0) * X ^ 1 + (653072 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (16601/158603200 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:702  (-x**4 + x**2 + 2)**(3/2)/(5*x**2 + 7)   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.pow .y 3) (.inv (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))))), ((0 : Lvl 0)), (((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)) / ((5 : Lvl 0) * X ^ 2 + (7 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (17/4375 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:703  (-x**4 + x**2 + 2)**(3/2)/(5*x**2 + 7)**2   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.pow .y 3) (.inv (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 2))), ((0 : Lvl 0)), (((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)) / ((25 : Lvl 0) * X ^ 4 + (70 : Lvl 0) * X ^ 2 + (49 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((-17 : Lvl 0)) / ((875 : Lvl 0) * X ^ 1 + (1225 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, -1⟩], ⟨0, (73/24500 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:704  (-x**4 + x**2 + 2)**(3/2)/(5*x**2 + 7)**3   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.pow .y 3) (.inv (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 3))), ((0 : Lvl 0)), (((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)) / ((125 : Lvl 0) * X ^ 6 + (525 : Lvl 0) * X ^ 4 + (735 : Lvl 0) * X ^ 2 + (343 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((563 : Lvl 0) * X ^ 1 + (693 : Lvl 0)) / ((49000 : Lvl 0) * X ^ 2 + (137200 : Lvl 0) * X ^ 1 + (96040 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (9879/23324000 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:715  1/((5*x**2 + 7)*sqrt(-x**4 + x**2 + 2))   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) .y))), ((0 : Lvl 0)), (((-1 : Lvl 0)) / ((5 : Lvl 0) * X ^ 6 + (2 : Lvl 0) * X ^ 4 + (-17 : Lvl 0) * X ^ 2 + (-14 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (1/476 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:716  1/((5*x**2 + 7)**2*sqrt(-x**4 + x**2 + 2))   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 2) .y))), ((0 : Lvl 0)), (((-1 : Lvl 0)) / ((25 : Lvl 0) * X ^ 8 + (45 : Lvl 0) * X ^ 6 + (-71 : Lvl 0) * X ^ 4 + (-189 : Lvl 0) * X ^ 2 + (-98 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((-25 : Lvl 0)) / ((2380 : Lvl 0) * X ^ 1 + (3332 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (167/226576 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:717  1/((5*x**2 + 7)**3*sqrt(-x**4 + x**2 + 2))   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 3) .y))), ((0 : Lvl 0)), (((-1 : Lvl 0)) / ((125 : Lvl 0) * X ^ 10 + (400 : Lvl 0) * X ^ 8 + (-40 : Lvl 0) * X ^ 6 + (-1442 : Lvl 0) * X ^ 4 + (-1813 : Lvl 0) * X ^ 2 + (-686 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((-62625 : Lvl 0) * X ^ 1 + (-99575 : Lvl 0)) / ((11328800 : Lvl 0) * X ^ 2 + (31720640 : Lvl 0) * X ^ 1 + (22204448 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (58915/215700352 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:726  1/((5*x**2 + 7)*(-x**4 + x**2 + 2)**(3/2))   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) (.pow .y 3)))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((5 : Lvl 0) * X ^ 10 + (-3 : Lvl 0) * X ^ 8 + (-29 : Lvl 0) * X ^ 6 + (-1 : Lvl 0) * X ^ 4 + (48 : Lvl 0) * X ^ 2 + (28 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((16 : Lvl 0) * X ^ 1 + (-35 : Lvl 0)) / ((306 : Lvl 0) * X ^ 2 + (-306 : Lvl 0) * X ^ 1 + (-612 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, -1⟩], ⟨0, (25/16184 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:727  1/((5*x**2 + 7)**2*(-x**4 + x**2 + 2)**(3/2))   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 2) (.pow .y 3)))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((25 : Lvl 0) * X ^ 12 + (20 : Lvl 0) * X ^ 10 + (-166 : Lvl 0) * X ^ 8 + (-208 : Lvl 0) * X ^ 6 + (233 : Lvl 0) * X ^ 4 + (476 : Lvl 0) * X ^ 2 + (196 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((25715 : Lvl 0) * X ^ 2 + (-18099 : Lvl 0) * X ^ 1 + (-68090 : Lvl 0)) / ((728280 : Lvl 0) * X ^ 3 + (291312 : Lvl 0) * X ^ 2 + (-2476152 : Lvl 0) * X ^ 1 + (-2039184 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, -1⟩], ⟨0, (10825/7703584 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:728  1/((5*x**2 + 7)**3*(-x**4 + x**2 + 2)**(3/2))   (d = 1190, p = 29, m = 7)
+#guard trunH ⟨((-1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 3) (.pow .y 3)))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((125 : Lvl 0) * X ^ 14 + (275 : Lvl 0) * X ^ 12 + (-690 : Lvl 0) * X ^ 10 + (-2202 : Lvl 0) * X ^ 8 + (-291 : Lvl 0) * X ^ 6 + (4011 : Lvl 0) * X ^ 4 + (4312 : Lvl 0) * X ^ 2 + (1372 : Lvl 0)))⟩
+    (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((77161325 : Lvl 0) * X ^ 3 + (52667710 : Lvl 0) * X ^ 2 + (-276901253 : Lvl 0) * X ^ 1 + (-275518390 : Lvl 0)) / ((3466612800 : Lvl 0) * X ^ 4 + (6239903040 : Lvl 0) * X ^ 3 + (-9845180352 : Lvl 0) * X ^ 2 + (-26207592768 : Lvl 0) * X ^ 1 + (-13589122176 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, -1⟩], ⟨0, (6898575/7333811968 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:744  sqrt(x**4 + 3*x**2 + 4)/(5*x**2 + 7)   (d = -385, p = 23, m = 2)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), (.mul .y (.inv (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((5 : Lvl 0) * X ^ 2 + (7 : Lvl 0)))⟩
+    (⟨⟨((-3/14 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 3 + (1/56 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/56 : Lvl 0) * X ^ 1 + (-9/14 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 2 + (15/56 : Lvl 0) * X ^ 1 + (1/4 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-385 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (2/25 : ℚ)⟩, -1⟩], ⟨0, (1/175 : ℚ)⟩, ⟨23, 11, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:745  sqrt(x**4 + 3*x**2 + 4)/(5*x**2 + 7)**2   (d = -385, p = 23, m = 2)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), (.mul .y (.inv (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 2))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((25 : Lvl 0) * X ^ 4 + (70 : Lvl 0) * X ^ 2 + (49 : Lvl 0)))⟩
+    (⟨⟨((-3/14 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 3 + (1/56 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/56 : Lvl 0) * X ^ 1 + (-9/14 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 2 + (15/56 : Lvl 0) * X ^ 1 + (1/4 : Lvl 0)), (((1 : Lvl 0)) / ((70 : Lvl 0) * X ^ 1 + (98 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-385 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (2/25 : ℚ)⟩, -1⟩], ⟨0, (51/107800 : ℚ)⟩, ⟨23, 11, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:746  sqrt(x**4 + 3*x**2 + 4)/(5*x**2 + 7)**3   (d = -385, p = 23, m = 2)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), (.mul .y (.inv (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 3))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((125 : Lvl 0) * X ^ 6 + (525 : Lvl 0) * X ^ 4 + (735 : Lvl 0) * X ^ 2 + (343 : Lvl 0)))⟩
+    (⟨⟨((-3/14 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 3 + (1/56 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/56 : Lvl 0) * X ^ 1 + (-9/14 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 2 + (15/56 : Lvl 0) * X ^ 1 + (1/4 : Lvl 0)), (((695 : Lvl 0) * X ^ 1 + (1589 : Lvl 0)) / ((431200 : Lvl 0) * X ^ 2 + (1207360 : Lvl 0) * X ^ 1 + (845152 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-385 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (2/25 : ℚ)⟩, -1⟩], ⟨0, (14999/132809600 : ℚ)⟩, ⟨23, 11, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:754  (x**4 + 3*x**2 + 4)**(3/2)/(5*x**2 + 7)   (d = -385, p = 23, m = 2)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), (.mul (.pow .y 3) (.inv (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))))), ((0 : Lvl 0)), (((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)) / ((5 : Lvl 0) * X ^ 2 + (7 : Lvl 0)))⟩
+    (⟨⟨((-3/14 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 3 + (1/56 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/56 : Lvl 0) * X ^ 1 + (-9/14 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 2 + (15/56 : Lvl 0) * X ^ 1 + (1/4 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-385 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (2/25 : ℚ)⟩, -1⟩], ⟨0, (44/4375 : ℚ)⟩, ⟨23, 11, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:756  (x**4 + 3*x**2 + 4)**(3/2)/(5*x**2 + 7)**3   (d = -385, p = 23, m = 2)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), (.mul (.pow .y 3) (.inv (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 3))), ((0 : Lvl 0)), (((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)) / ((125 : Lvl 0) * X ^ 6 + (525 : Lvl 0) * X ^ 4 + (735 : Lvl 0) * X ^ 2 + (343 : Lvl 0)))⟩
+    (⟨⟨((-3/14 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 3 + (1/56 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/56 : Lvl 0) * X ^ 1 + (-9/14 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 2 + (15/56 : Lvl 0) * X ^ 1 + (1/4 : Lvl 0)), (((167 : Lvl 0) * X ^ 1 + (357 : Lvl 0)) / ((49000 : Lvl 0) * X ^ 2 + (137200 : Lvl 0) * X ^ 1 + (96040 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-385 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (2/25 : ℚ)⟩, -1⟩], ⟨0, (1347/3018400 : ℚ)⟩, ⟨23, 11, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:767  1/((5*x**2 + 7)*sqrt(x**4 + 3*x**2 + 4))   (d = -385, p = 23, m = 2)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) .y))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((5 : Lvl 0) * X ^ 6 + (22 : Lvl 0) * X ^ 4 + (41 : Lvl 0) * X ^ 2 + (28 : Lvl 0)))⟩
+    (⟨⟨((-3/14 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 3 + (1/56 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/56 : Lvl 0) * X ^ 1 + (-9/14 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 2 + (15/56 : Lvl 0) * X ^ 1 + (1/4 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-385 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (2/25 : ℚ)⟩, -1⟩], ⟨0, (1/308 : ℚ)⟩, ⟨23, 11, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:768  1/((5*x**2 + 7)**2*sqrt(x**4 + 3*x**2 + 4))   (d = -385, p = 23, m = 2)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 2) .y))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((25 : Lvl 0) * X ^ 8 + (145 : Lvl 0) * X ^ 6 + (359 : Lvl 0) * X ^ 4 + (427 : Lvl 0) * X ^ 2 + (196 : Lvl 0)))⟩
+    (⟨⟨((-3/14 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 3 + (1/56 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/56 : Lvl 0) * X ^ 1 + (-9/14 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 2 + (15/56 : Lvl 0) * X ^ 1 + (1/4 : Lvl 0)), (((25 : Lvl 0)) / ((3080 : Lvl 0) * X ^ 1 + (4312 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-385 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (2/25 : ℚ)⟩, -1⟩], ⟨0, (37/189728 : ℚ)⟩, ⟨23, 11, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:769  1/((5*x**2 + 7)**3*sqrt(x**4 + 3*x**2 + 4))   (d = -385, p = 23, m = 2)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 3) .y))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((125 : Lvl 0) * X ^ 10 + (900 : Lvl 0) * X ^ 8 + (2810 : Lvl 0) * X ^ 6 + (4648 : Lvl 0) * X ^ 4 + (3969 : Lvl 0) * X ^ 2 + (1372 : Lvl 0)))⟩
+    (⟨⟨((-3/14 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 3 + (1/56 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/56 : Lvl 0) * X ^ 1 + (-9/14 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 2 + (15/56 : Lvl 0) * X ^ 1 + (1/4 : Lvl 0)), (((13875 : Lvl 0) * X ^ 1 + (34825 : Lvl 0)) / ((18972800 : Lvl 0) * X ^ 2 + (53123840 : Lvl 0) * X ^ 1 + (37186688 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-385 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (2/25 : ℚ)⟩, 1⟩], ⟨0, (3285/233744896 : ℚ)⟩, ⟨23, 11, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:778  1/((5*x**2 + 7)*(x**4 + 3*x**2 + 4)**(3/2))   (d = -385, p = 23, m = 2)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) (.pow .y 3)))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((5 : Lvl 0) * X ^ 10 + (37 : Lvl 0) * X ^ 8 + (127 : Lvl 0) * X ^ 6 + (239 : Lvl 0) * X ^ 4 + (248 : Lvl 0) * X ^ 2 + (112 : Lvl 0)))⟩
+    (⟨⟨((-3/14 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 3 + (1/56 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/56 : Lvl 0) * X ^ 1 + (-9/14 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 2 + (15/56 : Lvl 0) * X ^ 1 + (1/4 : Lvl 0)), (((-4 : Lvl 0) * X ^ 1 + (-13 : Lvl 0)) / ((308 : Lvl 0) * X ^ 2 + (924 : Lvl 0) * X ^ 1 + (1232 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-385 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (2/25 : ℚ)⟩, -1⟩], ⟨0, (25/13552 : ℚ)⟩, ⟨23, 11, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:779  1/((5*x**2 + 7)**2*(x**4 + 3*x**2 + 4)**(3/2))   (d = -385, p = 23, m = 2)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 2) (.pow .y 3)))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((25 : Lvl 0) * X ^ 12 + (220 : Lvl 0) * X ^ 10 + (894 : Lvl 0) * X ^ 8 + (2084 : Lvl 0) * X ^ 6 + (2913 : Lvl 0) * X ^ 4 + (2296 : Lvl 0) * X ^ 2 + (784 : Lvl 0)))⟩
+    (⟨⟨((-3/14 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 3 + (1/56 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/56 : Lvl 0) * X ^ 1 + (-9/14 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 2 + (15/56 : Lvl 0) * X ^ 1 + (1/4 : Lvl 0)), (((995 : Lvl 0) * X ^ 2 + (2633 : Lvl 0) * X ^ 1 + (2836 : Lvl 0)) / ((135520 : Lvl 0) * X ^ 3 + (596288 : Lvl 0) * X ^ 2 + (1111264 : Lvl 0) * X ^ 1 + (758912 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-385 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (2/25 : ℚ)⟩, -1⟩], ⟨0, (575/8348032 : ℚ)⟩, ⟨23, 11, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.3 (d+e x^2)^m (a+b x^2+c x^4)^p.m:780  1/((5*x**2 + 7)**3*(x**4 + 3*x**2 + 4)**(3/2))   (d = -385, p = 23, m = 2)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 3) (.pow .y 3)))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((125 : Lvl 0) * X ^ 14 + (1275 : Lvl 0) * X ^ 12 + (6010 : Lvl 0) * X ^ 10 + (16678 : Lvl 0) * X ^ 8 + (29153 : Lvl 0) * X ^ 6 + (31871 : Lvl 0) * X ^ 4 + (19992 : Lvl 0) * X ^ 2 + (5488 : Lvl 0)))⟩
+    (⟨⟨((-3/14 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 3 + (1/56 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/56 : Lvl 0) * X ^ 1 + (-9/14 : Lvl 0)), ((3/56 : Lvl 0) * X ^ 2 + (15/56 : Lvl 0) * X ^ 1 + (1/4 : Lvl 0)), (((453975 : Lvl 0) * X ^ 3 + (2838330 : Lvl 0) * X ^ 2 + (5811451 : Lvl 0) * X ^ 1 + (4496212 : Lvl 0)) / ((834803200 : Lvl 0) * X ^ 4 + (4841858560 : Lvl 0) * X ^ 3 + (11987773952 : Lvl 0) * X ^ 2 + (14258438656 : Lvl 0) * X ^ 1 + (6544857088 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-385 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (2/25 : ℚ)⟩, 1⟩], ⟨0, (529425/10284775424 : ℚ)⟩, ⟨23, 11, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:611  sqrt(2*x**4 + 2*x**2 + 1)/(x**2*(2*x**2 + 3))   (d = -15, p = 17, m = 5)
+#guard trunH ⟨((2 : Lvl 0) * X ^ 4 + (2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (.mul .y (.inv (.mul (.pow .x 2) (.add (.mul (.rat (2 : ℚ)) (.pow .x 2)) (.rat (3 : ℚ)))))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((2 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2))⟩
+    (⟨⟨((-2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (((1 : Lvl 0) * X ^ 3) / ((2 : Lvl 0))), 0, .sol 0⟩,
+    (⟨⟨((-6 : Lvl 0) * X ^ 1 + (-7 : Lvl 0)), ((2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), (((-1 : Lvl 0)) / ((3 : Lvl 0) * X ^ 1)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-15 : ℚ),
+      [⟨⟨(-3/2 : ℚ), 0⟩, ⟨0, (1/2 : ℚ)⟩, 1⟩], ⟨0, (1/18 : ℚ)⟩, ⟨17, 6, 5⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:612  sqrt(2*x**4 + 2*x**2 + 1)/(x**4*(2*x**2 + 3))   (d = -15, p = 17, m = 5)
+#guard trunH ⟨((2 : Lvl 0) * X ^ 4 + (2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (.mul .y (.inv (.mul (.pow .x 4) (.add (.mul (.rat (2 : ℚ)) (.pow .x 2)) (.rat (3 : ℚ)))))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((2 : Lvl 0) * X ^ 6 + (3 : Lvl 0) * X ^ 4))⟩
+    (⟨⟨((-2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (((1 : Lvl 0) * X ^ 3) / ((2 : Lvl 0))), 0, .sol 0⟩,
+    (⟨⟨((-6 : Lvl 0) * X ^ 1 + (-7 : Lvl 0)), ((2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), (((-1 : Lvl 0)) / ((9 : Lvl 0) * X ^ 2)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-15 : ℚ),
+      [⟨⟨(-3/2 : ℚ), 0⟩, ⟨0, (1/2 : ℚ)⟩, -1⟩], ⟨0, (1/27 : ℚ)⟩, ⟨17, 6, 5⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:613  sqrt(2*x**4 + 2*x**2 + 1)/(x**6*(2*x**2 + 3))   (d = -15, p = 17, m = 5)
+#guard trunH ⟨((2 : Lvl 0) * X ^ 4 + (2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (.mul .y (.inv (.mul (.pow .x 6) (.add (.mul (.rat (2 : ℚ)) (.pow .x 2)) (.rat (3 : ℚ)))))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((2 : Lvl 0) * X ^ 8 + (3 : Lvl 0) * X ^ 6))⟩
+    (⟨⟨((-2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (((1 : Lvl 0) * X ^ 3) / ((2 : Lvl 0))), 0, .sol 0⟩,
+    (⟨⟨((-6 : Lvl 0) * X ^ 1 + (-7 : Lvl 0)), ((2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), (((-12 : Lvl 0) * X ^ 2 + (4 : Lvl 0) * X ^ 1 + (-9 : Lvl 0)) / ((135 : Lvl 0) * X ^ 3)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-15 : ℚ),
+      [⟨⟨(-3/2 : ℚ), 0⟩, ⟨0, (1/2 : ℚ)⟩, 1⟩], ⟨0, (2/81 : ℚ)⟩, ⟨17, 6, 5⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:624  (2*x**4 + 2*x**2 + 1)**(3/2)/(x**2*(3 - 2*x**2))   (d = 51, p = 5, m = 2)
+#guard trunH ⟨((2 : Lvl 0) * X ^ 4 + (2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (.mul (.pow .y 3) (.inv (.mul (.pow .x 2) (.add (.rat (3 : ℚ)) (.mul (.rat (-1 : ℚ)) (.mul (.rat (2 : ℚ)) (.pow .x 2))))))), ((0 : Lvl 0)), (((-2 : Lvl 0) * X ^ 4 + (-2 : Lvl 0) * X ^ 2 + (-1 : Lvl 0)) / ((2 : Lvl 0) * X ^ 4 + (-3 : Lvl 0) * X ^ 2))⟩
+    (⟨⟨((-2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (((1 : Lvl 0) * X ^ 3) / ((2 : Lvl 0))), 0, .sol 0⟩,
+    (⟨⟨((-6 : Lvl 0) * X ^ 1 + (-7 : Lvl 0)), ((2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), (((-1 : Lvl 0)) / ((3 : Lvl 0) * X ^ 1)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (51 : ℚ),
+      [⟨⟨(3/2 : ℚ), 0⟩, ⟨0, (1/2 : ℚ)⟩, -1⟩], ⟨0, (17/36 : ℚ)⟩, ⟨5, 1, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:625  (2*x**4 + 2*x**2 + 1)**(3/2)/(x**4*(3 - 2*x**2))   (d = 51, p = 5, m = 2)
+#guard trunH ⟨((2 : Lvl 0) * X ^ 4 + (2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (.mul (.pow .y 3) (.inv (.mul (.pow .x 4) (.add (.rat (3 : ℚ)) (.mul (.rat (-1 : ℚ)) (.mul (.rat (2 : ℚ)) (.pow .x 2))))))), ((0 : Lvl 0)), (((-2 : Lvl 0) * X ^ 4 + (-2 : Lvl 0) * X ^ 2 + (-1 : Lvl 0)) / ((2 : Lvl 0) * X ^ 6 + (-3 : Lvl 0) * X ^ 4))⟩
+    (⟨⟨((-2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (((1 : Lvl 0) * X ^ 3) / ((2 : Lvl 0))), 0, .sol 0⟩,
+    (⟨⟨((-6 : Lvl 0) * X ^ 1 + (-7 : Lvl 0)), ((2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), (((-10 : Lvl 0) * X ^ 1 + (-1 : Lvl 0)) / ((9 : Lvl 0) * X ^ 2)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (51 : ℚ),
+      [⟨⟨(3/2 : ℚ), 0⟩, ⟨0, (1/2 : ℚ)⟩, -1⟩], ⟨0, (17/54 : ℚ)⟩, ⟨5, 1, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:626  (2*x**4 + 2*x**2 + 1)**(3/2)/(x**6*(3 - 2*x**2))   (d = 51, p = 5, m = 2)
+#guard trunH ⟨((2 : Lvl 0) * X ^ 4 + (2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (.mul (.pow .y 3) (.inv (.mul (.pow .x 6) (.add (.rat (3 : ℚ)) (.mul (.rat (-1 : ℚ)) (.mul (.rat (2 : ℚ)) (.pow .x 2))))))), ((0 : Lvl 0)), (((-2 : Lvl 0) * X ^ 4 + (-2 : Lvl 0) * X ^ 2 + (-1 : Lvl 0)) / ((2 : Lvl 0) * X ^ 8 + (-3 : Lvl 0) * X ^ 6))⟩
+    (⟨⟨((-2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (((1 : Lvl 0) * X ^ 3) / ((2 : Lvl 0))), 0, .sol 0⟩,
+    (⟨⟨((-6 : Lvl 0) * X ^ 1 + (-7 : Lvl 0)), ((2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), (((-262 : Lvl 0) * X ^ 2 + (-46 : Lvl 0) * X ^ 1 + (-9 : Lvl 0)) / ((135 : Lvl 0) * X ^ 3)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (51 : ℚ),
+      [⟨⟨(3/2 : ℚ), 0⟩, ⟨0, (1/2 : ℚ)⟩, -1⟩], ⟨0, (17/81 : ℚ)⟩, ⟨5, 1, 2⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:639  x**4/((2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))   (d = -15, p = 17, m = 5)
+#guard trunH ⟨((2 : Lvl 0) * X ^ 4 + (2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (.mul (.pow .x 4) (.inv (.mul (.add (.mul (.rat (2 : ℚ)) (.pow .x 2)) (.rat (3 : ℚ))) .y))), ((0 : Lvl 0)), (((1 : Lvl 0) * X ^ 4) / ((4 : Lvl 0) * X ^ 6 + (10 : Lvl 0) * X ^ 4 + (8 : Lvl 0) * X ^ 2 + (3 : Lvl 0)))⟩
+    (⟨⟨((-2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (((1 : Lvl 0) * X ^ 3) / ((2 : Lvl 0))), 0, .sol 0⟩,
+    (⟨⟨((-6 : Lvl 0) * X ^ 1 + (-7 : Lvl 0)), ((2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-15 : ℚ),
+      [⟨⟨(-3/2 : ℚ), 0⟩, ⟨0, (1/2 : ℚ)⟩, -1⟩], ⟨0, (3/40 : ℚ)⟩, ⟨17, 6, 5⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:640  x**2/((2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))   (d = -15, p = 17, m = 5)
+#guard trunH ⟨((2 : Lvl 0) * X ^ 4 + (2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (.mul (.pow .x 2) (.inv (.mul (.add (.mul (.rat (2 : ℚ)) (.pow .x 2)) (.rat (3 : ℚ))) .y))), ((0 : Lvl 0)), (((1 : Lvl 0) * X ^ 2) / ((4 : Lvl 0) * X ^ 6 + (10 : Lvl 0) * X ^ 4 + (8 : Lvl 0) * X ^ 2 + (3 : Lvl 0)))⟩
+    (⟨⟨((-2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (((1 : Lvl 0) * X ^ 3) / ((2 : Lvl 0))), 0, .sol 0⟩,
+    (⟨⟨((-6 : Lvl 0) * X ^ 1 + (-7 : Lvl 0)), ((2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-15 : ℚ),
+      [⟨⟨(-3/2 : ℚ), 0⟩, ⟨0, (1/2 : ℚ)⟩, 1⟩], ⟨0, (1/20 : ℚ)⟩, ⟨17, 6, 5⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:641  1/((2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))   (d = -15, p = 17, m = 5)
+#guard trunH ⟨((2 : Lvl 0) * X ^ 4 + (2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.add (.mul (.rat (2 : ℚ)) (.pow .x 2)) (.rat (3 : ℚ))) .y))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((4 : Lvl 0) * X ^ 6 + (10 : Lvl 0) * X ^ 4 + (8 : Lvl 0) * X ^ 2 + (3 : Lvl 0)))⟩
+    (⟨⟨((-2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (((1 : Lvl 0) * X ^ 3) / ((2 : Lvl 0))), 0, .sol 0⟩,
+    (⟨⟨((-6 : Lvl 0) * X ^ 1 + (-7 : Lvl 0)), ((2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-15 : ℚ),
+      [⟨⟨(-3/2 : ℚ), 0⟩, ⟨0, (1/2 : ℚ)⟩, -1⟩], ⟨0, (1/30 : ℚ)⟩, ⟨17, 6, 5⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:642  1/(x**2*(2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))   (d = -15, p = 17, m = 5)
+#guard trunH ⟨((2 : Lvl 0) * X ^ 4 + (2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.mul (.pow .x 2) (.add (.mul (.rat (2 : ℚ)) (.pow .x 2)) (.rat (3 : ℚ)))) .y))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((4 : Lvl 0) * X ^ 8 + (10 : Lvl 0) * X ^ 6 + (8 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2))⟩
+    (⟨⟨((-2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (((1 : Lvl 0) * X ^ 3) / ((2 : Lvl 0))), 0, .sol 0⟩,
+    (⟨⟨((-6 : Lvl 0) * X ^ 1 + (-7 : Lvl 0)), ((2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), (((-1 : Lvl 0)) / ((3 : Lvl 0) * X ^ 1)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-15 : ℚ),
+      [⟨⟨(-3/2 : ℚ), 0⟩, ⟨0, (1/2 : ℚ)⟩, 1⟩], ⟨0, (1/45 : ℚ)⟩, ⟨17, 6, 5⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p.m:643  1/(x**4*(2*x**2 + 3)*sqrt(2*x**4 + 2*x**2 + 1))   (d = -15, p = 17, m = 5)
+#guard trunH ⟨((2 : Lvl 0) * X ^ 4 + (2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.mul (.pow .x 4) (.add (.mul (.rat (2 : ℚ)) (.pow .x 2)) (.rat (3 : ℚ)))) .y))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((4 : Lvl 0) * X ^ 10 + (10 : Lvl 0) * X ^ 8 + (8 : Lvl 0) * X ^ 6 + (3 : Lvl 0) * X ^ 4))⟩
+    (⟨⟨((-2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), (((1 : Lvl 0) * X ^ 3) / ((2 : Lvl 0))), 0, .sol 0⟩,
+    (⟨⟨((-6 : Lvl 0) * X ^ 1 + (-7 : Lvl 0)), ((2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)), (((6 : Lvl 0) * X ^ 1 + (-1 : Lvl 0)) / ((9 : Lvl 0) * X ^ 2)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-15 : ℚ),
+      [⟨⟨(-3/2 : ℚ), 0⟩, ⟨0, (1/2 : ℚ)⟩, -1⟩], ⟨0, (2/135 : ℚ)⟩, ⟨17, 6, 5⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+-- 1.2.2.7 P(x) (d+e x^2)^q (a+b x^2+c x^4)^p.m:118  (315*x**2 + 946)/((5*x**2 + 7)*sqrt(x**4 + 3*x**2 + 2))   (d = 210, p = 11, m = 3)
+#guard trunH ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul (.add (.mul (.rat (315 : ℚ)) (.pow .x 2)) (.rat (946 : ℚ))) (.inv (.mul (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) .y))), ((0 : Lvl 0)), (((315 : Lvl 0) * X ^ 2 + (946 : Lvl 0)) / ((5 : Lvl 0) * X ^ 6 + (22 : Lvl 0) * X ^ 4 + (31 : Lvl 0) * X ^ 2 + (14 : Lvl 0)))⟩
+    (⟨⟨((3 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((-3/4 : Lvl 0) * X ^ 3 + (-5/4 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/2 : Lvl 0) * X ^ 1 + (-9/2 : Lvl 0)), ((3/2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (210 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (505/84 : ℚ)⟩, ⟨11, 1, 3⟩⟩ : TorCert)⟩ : TorHCert) == "notElementaryTorH"
+
+/-! ## 2. One entry in detail (Rubi 1.2.2.3:642, problem A) -/
+
+def iA : HypInput := ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (2 : Lvl 0)), (.mul .y (.inv (.pow (.add (.mul (.rat (5 : ℚ)) (.pow .x 2)) (.rat (7 : ℚ))) 2))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((25 : Lvl 0) * X ^ 4 + (70 : Lvl 0) * X ^ 2 + (49 : Lvl 0)))⟩
+def cA : TorHCert := (⟨⟨((3 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((-3/4 : Lvl 0) * X ^ 3 + (-5/4 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((-9/2 : Lvl 0) * X ^ 1 + (-9/2 : Lvl 0)), ((3/2 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), (((1 : Lvl 0)) / ((70 : Lvl 0) * X ^ 1 + (98 : Lvl 0))), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (210 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, 1⟩], ⟨0, (1/29400 : ℚ)⟩, ⟨11, 1, 3⟩⟩ : TorCert)⟩ : TorHCert)
+
+#guard checkHalve iA
+#guard checkHalf iA cA
+#guard checkTor (halve iA) cA.tor
+#guard !checkTor iA cA.tor                         -- milestone 1 on the quartic itself: deg 4
+#guard trunH iA cA == "notElementaryTorH"
+#guard trunH0 iA == "refused Risch.Tor.TorRefuse.noCertificate Risch.Tor.TorHRefuse.noCertificate"
+#guard thkind (rischTorH (K := ℚ) (fun _ => none) (fun _ => none) (fun _ => none) (fun _ => none)
+  (fun _ => some cA) iA) == "notElementaryTorH"    -- prodT none: milestone 1 refuses noCertificate
+-- the computed cubic is `u·Q(u)` and `B̃(u)/(2u)`
+#guard (halve iA).P == X * (X ^ 2 + 3 * X + 2)
+#guard (halve iA).B == 1 / ((5 * X + 7) ^ 2 * (2 * X))
+#guard (halve iA).A == 0
+
+
+
+-- milestone 1's own answer is kept (`base`): Rubi 1.3.2:44, the cubic `1/((x + 3)√(x³ + 1))`
+def i44 : HypInput := ⟨((1 : Lvl 0) * X ^ 3 + (1 : Lvl 0)), (.mul (.rat (1 : ℚ)) (.inv (.mul (.add .x (.rat (3 : ℚ))) .y))), ((0 : Lvl 0)), (((1 : Lvl 0)) / ((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 3 + (1 : Lvl 0) * X ^ 1 + (3 : Lvl 0)))⟩
+def c44 : TorCert := (⟨⟨((1 : Lvl 0)), (((-1 : Lvl 0) * X ^ 1) / ((3 : Lvl 0))), 0, .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (-26 : ℚ),
+      [⟨⟨(-3 : ℚ), 0⟩, ⟨0, (1 : ℚ)⟩, -1⟩], ⟨0, (1/26 : ℚ)⟩, ⟨3, 1, 3⟩⟩ : TorCert)
+#guard thkind (rischTorH (K := ℚ) (fun _ => none) (fun _ => none) (fun _ => none)
+  (fun _ => some c44) (fun _ => none) i44) == "base"
+#guard !checkHalve i44                             -- odd degree: not halved
+
+/-! ## 3. Forgeries and degenerate inputs (rule 9b; checklist item 2) -/
+
+-- P not even (`P + x`), with its own curve part, everything else from `cA`: `halfRat` drops the
+-- odd term, so the computed cubic and its certificate are unchanged; only the evenness check
+-- (`subst (x²) P̃ = P`) rejects
+def iPodd : HypInput := ⟨((1 : Lvl 0) * X ^ 4 + (3 : Lvl 0) * X ^ 2 + (1 : Lvl 0) * X ^ 1 + (2 : Lvl 0)), iA.src, iA.A, iA.B⟩
+def cPodd : TorHCert := { cA with curve := ⟨((240/761 : Lvl 0) * X ^ 2 + (-528/761 : Lvl 0) * X ^ 1 + (304/761 : Lvl 0)), ((-60/761 : Lvl 0) * X ^ 3 + (132/761 : Lvl 0) * X ^ 2 + (-166/761 : Lvl 0) * X ^ 1 + (153/761 : Lvl 0)), 0, .sol 0⟩ }
+#guard checkCurve iPodd cPodd.curve && checkSrcH iPodd && checkTor (halve iPodd) cPodd.tor
+#guard !checkHalve iPodd
+#guard !checkHalf iPodd cPodd
+-- B not even: `B + x` (source `y·(B + x)`): `halfRat` drops the odd numerator terms, the cubic is
+-- unchanged; only the evenness check on B rejects
+def iBodd : HypInput := ⟨iA.P, .mul .y (.add (.inv (.pow (.add (.mul (.rat 5) (.pow .x 2)) (.rat 7)) 2)) .x),
+  0, iA.B + X⟩
+#guard checkSrcH iBodd && checkTor (halve iBodd) cA.tor
+#guard !checkHalve iBodd
+#guard !checkHalf iBodd cA
+-- a rational part `A = x` (source `y·B + x`)
+def iAx : HypInput := ⟨iA.P, .add (.mul .y (.inv (.pow (.add (.mul (.rat 5) (.pow .x 2)) (.rat 7)) 2))) .x,
+  X, iA.B⟩
+#guard checkSrcH iAx && checkTor (halve iAx) cA.tor
+#guard !checkHalf iAx cA
+-- the stored B not the source's (source `y/(5x²+7)`, B from 642)
+def iSrc : HypInput := ⟨iA.P, .mul .y (.inv (.add (.mul (.rat 5) (.pow .x 2)) (.rat 7))), 0, iA.B⟩
+#guard checkTor (halve iSrc) cA.tor
+#guard !checkHalf iSrc cA
+-- a degenerate curve part (zero Bézout pair) with everything else honest
+#guard !checkHalf iA { cA with curve := ⟨0, 0, 0, .sol 0⟩ }
+-- the empty / zero witnesses on the cubic
+#guard !checkHalf iA { cA with tor := { cA.tor with places := [] } }
+#guard !checkHalf iA { cA with tor := { cA.tor with e := 0 } }
+#guard !checkHalf iA { cA with tor := { cA.tor with pr := ⟨cA.tor.pr.p, cA.tor.pr.s, 0⟩ } }
+
+-- problem B's certificate (line 692) on problem A's input
+#guard !checkHalf iA (⟨⟨((-1/9 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), ((1/36 : Lvl 0) * X ^ 3 + (-5/36 : Lvl 0) * X ^ 1), 0, .sol 0⟩,
+    (⟨⟨((7/6 : Lvl 0) * X ^ 1 + (-17/18 : Lvl 0)), ((-7/18 : Lvl 0) * X ^ 2 + (4/9 : Lvl 0) * X ^ 1 + (1/2 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (1190 : ℚ),
+      [⟨⟨(-7/5 : ℚ), 0⟩, ⟨0, (1/25 : ℚ)⟩, -1⟩], ⟨0, (1/350 : ℚ)⟩, ⟨29, 1, 7⟩⟩ : TorCert)⟩ : TorHCert)
+
+-- `Q(0) = 0` (`P = x²(x² + 3)`, not squarefree; the cubic `u²(u + 3)` is singular): any curve
+-- part fails `checkCurve` on both
+#guard !checkCurve (halve ⟨X ^ 4 + 3 * X ^ 2, iA.src, 0, iA.B⟩) cA.tor.base
+
+
+-- even P of degree 6 and 2: the halved cubic has degree 4 or 2, so milestone 1's degree check fails
+#guard checkHalve ⟨X ^ 6 + X ^ 2 + 1, iA.src, 0, iA.B⟩ && !checkHalf ⟨X ^ 6 + X ^ 2 + 1, iA.src, 0, iA.B⟩ cA
+#guard checkHalve ⟨X ^ 2 + 1, iA.src, 0, iA.B⟩ && !checkHalf ⟨X ^ 2 + 1, iA.src, 0, iA.B⟩ cA
+
+/-! ## 4. A torsion divisor through the halving (no certificate) -/
+
+-- √(x⁴ + 1)/(x² − 1): the cubic `u³ + u`, the place over `u = 1` in `ℚ(√2)`, `S` of order 2
+def iTor : HypInput := ⟨X ^ 4 + 1, .mul .y (.inv (.add (.pow .x 2) (.rat (-1)))), 0, 1 / (X ^ 2 - 1)⟩
+def cTor (p s m : ℕ) : TorHCert :=
+  ⟨⟨((1 : Lvl 0)), (((-1 : Lvl 0) * X ^ 1) / ((4 : Lvl 0))), 0, .sol 0⟩,
+   ⟨⟨(((-9 : Lvl 0) * X ^ 1) / ((2 : Lvl 0))), ((3/2 : Lvl 0) * X ^ 2 + (1 : Lvl 0)), ((0 : Lvl 0)), .sol 0⟩, ((0 : Lvl 0)), ((1 : Lvl 0)), (2 : ℚ),
+    [⟨⟨(1 : ℚ), 0⟩, ⟨0, (1 : ℚ)⟩, 1⟩], ⟨0, (1/2 : ℚ)⟩, ⟨p, s, m⟩⟩⟩
+#guard checkHalve iTor && checkCurve iTor (cTor 7 3 1).curve
+#guard checkDivisor (halve iTor) (cTor 7 3 1).tor
+#guard nsmulPt (model (halve iTor).P) (pointS (halve iTor) (cTor 7 3 1).tor) 2 = none   -- order 2
+#guard (List.range 13).all fun m => !checkHalf iTor (cTor 7 3 m)
+#guard (List.range 13).all fun m => !checkHalf iTor (cTor 17 6 m)
 ```

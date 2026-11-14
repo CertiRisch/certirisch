@@ -1,0 +1,93 @@
+{
+ "draft": "/home/claude/scratch/adr20m2/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr20m2/TestsBody.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M5": "checkTor (halve inp) (T4, kept in checkHalf) runs checkSrcH (halve inp) itself; the conjunct makes checkHalve state the computed cubic's source on its own (U14 reads it from checkHalve)"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 checkHalve: no checkSrcH inp",
+   "old": "  checkSrcH inp && decide (inp.A = 0) &&",
+   "new": "  decide (inp.A = 0) &&"
+  },
+  {
+   "name": "M2 checkHalve: no A = 0",
+   "old": "  checkSrcH inp && decide (inp.A = 0) &&",
+   "new": "  checkSrcH inp &&"
+  },
+  {
+   "name": "M3 checkHalve: no P even",
+   "old": "  decide (subst (X ^ 2) (halfRat inp.P) = inp.P) &&\n",
+   "new": ""
+  },
+  {
+   "name": "M4 checkHalve: no B even",
+   "old": "  decide (subst (X ^ 2) (halfRat inp.B) = inp.B) &&\n",
+   "new": ""
+  },
+  {
+   "name": "M5 checkHalve: no checkSrcH (halve inp)",
+   "old": "  decide (subst (X ^ 2) (halfRat inp.B) = inp.B) &&\n  checkSrcH (halve inp)",
+   "new": "  decide (subst (X ^ 2) (halfRat inp.B) = inp.B)"
+  },
+  {
+   "name": "M6 checkHalf: no quartic curve",
+   "old": "  checkCurve inp c.curve && checkHalve inp && checkTor (halve inp) c.tor",
+   "new": "  checkHalve inp && checkTor (halve inp) c.tor"
+  },
+  {
+   "name": "M7 checkHalf: no checkHalve",
+   "old": "  checkCurve inp c.curve && checkHalve inp && checkTor (halve inp) c.tor",
+   "new": "  checkCurve inp c.curve && checkTor (halve inp) c.tor"
+  },
+  {
+   "name": "M8 checkHalf: no checkTor",
+   "old": "  checkCurve inp c.curve && checkHalve inp && checkTor (halve inp) c.tor",
+   "new": "  checkCurve inp c.curve && checkHalve inp"
+  },
+  {
+   "name": "M9 halve: B~ without 1/(2u)",
+   "old": "  let B' := halfRat inp.B / (2 * X)",
+   "new": "  let B' := halfRat inp.B"
+  },
+  {
+   "name": "M10 halve: Q in place of u Q",
+   "old": "  ⟨X * halfRat inp.P, xyTimesY B', 0, B'⟩",
+   "new": "  ⟨halfRat inp.P, xyTimesY B', 0, B'⟩"
+  },
+  {
+   "name": "M11 halfRat: index i, not 2i",
+   "old": "  polyOf (fun i => pcoeff g (2 * i)) (pdeg g / 2)",
+   "new": "  polyOf (fun i => pcoeff g i) (pdeg g / 2)"
+  },
+  {
+   "name": "M12 rischTorH: no certificate answers checkFails",
+   "old": "    | none => .refused why whyLog whyK whyT .noCertificate",
+   "new": "    | none => .refused why whyLog whyK whyT .checkFails"
+  },
+  {
+   "name": "M13 xyTimesY: no y",
+   "old": "(.inv (xyPoly (dcoeff g) (ddeg g)))) .y",
+   "new": "(.inv (xyPoly (dcoeff g) (ddeg g)))) (.rat 1)"
+  },
+  {
+   "name": "M14 xyPoly: fold from 1",
+   "old": ".foldl .add (.rat 0)",
+   "new": ".foldl .add (.rat 1)"
+  },
+  {
+   "name": "M15 halfRat: denominator from the numerator",
+   "old": "polyOf (fun i => dcoeff g (2 * i)) (ddeg g / 2)",
+   "new": "polyOf (fun i => pcoeff g (2 * i)) (ddeg g / 2)"
+  },
+  {
+   "name": "M16 rischTorH: base answers dropped to the halved step",
+   "old": "  | r => .base r",
+   "new": "  | r => .refused .notCurve .noCertificate .noCertificate .noCertificate .noCertificate"
+  }
+ ]
+}
