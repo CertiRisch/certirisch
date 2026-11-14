@@ -1,0 +1,278 @@
+{
+ "draft": "/home/claude/scratch/adr29/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr29/Data.lean",
+  "/home/claude/scratch/adr29/LinvW.lean",
+  "/home/claude/scratch/adr29/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "V1": "a left inverse with fewer than c rows has L.getD a [] = [] for some a < c, so (L·Ψ)[a][a] = 0 ≠ 1 and leftInv fails anyway; extra rows are never read",
+  "L7": "N and S are read only through mget with default 0 (colN, mmul over n×n), by the check and by the meaning (vElem uses colN) alike, so a ragged or oversized N or S denotes the same elements the check examined",
+  "L8a": "d, dexp, hexp, gexp are read only through getD and piPow's zip, by the check and by the meaning (basisL uses d.getD, vElem uses piPow) alike; a short gexp only weakens g, which is a proof-route witness (K4g; D-S4 holds without it)",
+  "P6": "u, u′, aexp, aexp′ are read through lget and piPow's zip by the check and by aElem alike",
+  "R3": "an out-of-range A makes placeAt return the default PlaceW, whose μ = 0 has natDegree 0 ≠ 1, so the rationality conjunct (R4) refuses it"
+ },
+ "required": {
+  "S1": {
+   "statements": [
+    "L_basis",
+    "val_bridge"
+   ],
+   "hypothesis": "checkMax C B mc (S4: O = span B, so g z ∈ O has polynomial coordinates; S8 needs the maximal order)"
+  },
+  "S2": {
+   "statements": [
+    "val_bridge_inf",
+    "L_basis"
+   ],
+   "hypothesis": "checkMaxAt C.atInf Bi mci (S9 v3's hypothesis: the fibre at t lists every infinite place)"
+  },
+  "B1": {
+   "statements": [
+    "L_basis"
+   ],
+   "hypothesis": "the denominator's order at P is exact (sord below T): the band start lo = o − m needs the true order o; a saturated sord underestimates it"
+  },
+  "B2": {
+   "statements": [
+    "L_basis"
+   ],
+   "hypothesis": "the band lies below the numerator's exact precision |ys| (G2's approx_elem_num)"
+  },
+  "I1": {
+   "statements": [
+    "L_basis"
+   ],
+   "hypothesis": "the infinite band lies below |ys| (approx_elem_num on C.atInf)"
+  },
+  "P5": {
+   "statements": [
+    "prin_sound"
+   ],
+   "hypothesis": "the infinite order is exact (sord below |ys|); a numerator vanishing to the precision gives only a lower bound"
+  }
+ },
+ "mutants": [
+  {
+   "name": "S1 supp checkMax (S4)",
+   "old": "  checkMax C B mc && checkMaxAt C.atInf Bi mci &&\n",
+   "new": "  checkMaxAt C.atInf Bi mci &&\n"
+  },
+  {
+   "name": "S2 supp checkMaxAt at infinity (S9)",
+   "old": "  checkMax C B mc && checkMaxAt C.atInf Bi mci &&\n",
+   "new": "  checkMax C B mc &&\n"
+  },
+  {
+   "name": "S3 supp finite fibres check",
+   "old": "  s.fins.all (checkFibre C B) && checkFibre C.atInf Bi s.inf && s.inf.π == pX &&",
+   "new": "  checkFibre C.atInf Bi s.inf && s.inf.π == pX &&"
+  },
+  {
+   "name": "S4 supp infinite fibre checks",
+   "old": "  s.fins.all (checkFibre C B) && checkFibre C.atInf Bi s.inf && s.inf.π == pX &&",
+   "new": "  s.fins.all (checkFibre C B) && s.inf.π == pX &&"
+  },
+  {
+   "name": "S5 supp infinite fibre over t",
+   "old": "  s.fins.all (checkFibre C B) && checkFibre C.atInf Bi s.inf && s.inf.π == pX &&",
+   "new": "  s.fins.all (checkFibre C B) && checkFibre C.atInf Bi s.inf &&"
+  },
+  {
+   "name": "S6 supp fibres distinct",
+   "old": "  (List.range ps.length).all fun i => (List.range ps.length).all fun j => i == j || lget ps i != lget ps j",
+   "new": "  true"
+  },
+  {
+   "name": "S7 mults fibre count",
+   "old": "  m.fin.length == s.fins.length &&\n",
+   "new": ""
+  },
+  {
+   "name": "S8 mults per-fibre length",
+   "old": "  (s.fins.zip m.fin).all (fun fm => fm.2.length == fm.1.places.length) &&\n",
+   "new": ""
+  },
+  {
+   "name": "S9 mults infinite length",
+   "old": "  m.inf.length == s.inf.places.length",
+   "new": "  true"
+  },
+  {
+   "name": "B1 finite orders exact",
+   "old": "  (lo, (w.elemSeries C B T u).1, oD < T && oδ < T && lo + w.e ≤ N)",
+   "new": "  (lo, (w.elemSeries C B T u).1, lo + w.e ≤ N)"
+  },
+  {
+   "name": "B2 finite band within precision",
+   "old": "  (lo, (w.elemSeries C B T u).1, oD < T && oδ < T && lo + w.e ≤ N)",
+   "new": "  (lo, (w.elemSeries C B T u).1, oD < T && oδ < T)"
+  },
+  {
+   "name": "B3 finite band misses delta's order",
+   "old": "  let lo : ℤ := (oD + oδ : ℕ) - m",
+   "new": "  let lo : ℤ := (oD : ℕ) - m"
+  },
+  {
+   "name": "B4 K2 finite vanishing",
+   "old": "  ok && (List.range lo.toNat).all fun k => nred w.μ (lget num k) == 0\n\n/-- The band entries",
+   "new": "  ok\n\n/-- The band entries"
+  },
+  {
+   "name": "B5 band one coefficient short",
+   "old": "  (List.range w.e).flatMap fun r => resCoords w.μ (iget num (lo + r))\n\n/-- `Ψ_π`",
+   "new": "  (List.range (w.e - 1)).flatMap fun r => resCoords w.μ (iget num (lo + r))\n\n/-- `Ψ_π`"
+  },
+  {
+   "name": "B6 Psi_pi only i = 0",
+   "old": "(List.range fw.π.natDegree).map fun i =>",
+   "new": "(List.range 1).map fun i =>"
+  },
+  {
+   "name": "I1 infinite band within precision",
+   "old": "  (lo, (w.elemSeries C.atInf (powB C.n) T a).1, lo + w.e ≤ N)",
+   "new": "  (lo, (w.elemSeries C.atInf (powB C.n) T a).1, true)"
+  },
+  {
+   "name": "I2 K2 infinite vanishing",
+   "old": "  ok && (List.range lo.toNat).all fun k => nred w.μ (lget num k) == 0\n\ndef psiInf",
+   "new": "  ok\n\ndef psiInf"
+  },
+  {
+   "name": "I3 infinite shift ignores d",
+   "old": "fun j => (Ks.getD j 0 : ℤ) + d.getD j 0 - Q.natDegree",
+   "new": "fun j => (Ks.getD j 0 : ℤ) - Q.natDegree"
+  },
+  {
+   "name": "I4 infinite band start",
+   "old": "  let lo : ℤ := w.e * S - m",
+   "new": "  let lo : ℤ := w.e * S - m + 1"
+  },
+  {
+   "name": "V1 leftInv row count",
+   "old": "  L.length == c &&\n",
+   "new": ""
+  },
+  {
+   "name": "V2 leftInv diagonal only",
+   "old": "    (((L.getD a []).zip (cols.getD b [])).map fun p => p.1 * p.2).sum == if a = b then 1 else 0",
+   "new": "    a != b || (((L.getD a []).zip (cols.getD b [])).map fun p => p.1 * p.2).sum == 1"
+  },
+  {
+   "name": "L1 K4 N S = h delta I",
+   "old": "  meq (mmul lc.N lc.S n n n) ((mid n).map (·.map (h * δ * ·))) n n &&\n",
+   "new": ""
+  },
+  {
+   "name": "L2 K4g g covers D",
+   "old": "    fun wm => wm.2 ≤ (fmg.2 * wm.1.e : ℕ)) &&",
+   "new": "    fun _ => true) &&"
+  },
+  {
+   "name": "L3 K2 finite membership",
+   "old": "    (fw.places.zip ms).all (fun wm => (List.range n).all fun j => memFin C B δ wm.1 wm.2 (colN lc.N n j)) &&\n",
+   "new": ""
+  },
+  {
+   "name": "L4 K5 left inverse at each fibre",
+   "old": "    leftInv fmL.2 (psiFin C B lc.N δ fw ms)) &&",
+   "new": "    true) &&"
+  },
+  {
+   "name": "L5 K2 infinite membership",
+   "old": "   (s.inf.places.zip m.inf).all (fun wm => As.all fun a => memInf C S wm.1 wm.2 a) &&\n",
+   "new": ""
+  },
+  {
+   "name": "L6 K6 left inverse at infinity",
+   "old": "   leftInv lc.Linf (psiInf C S As s.inf m.inf))",
+   "new": "   true)"
+  },
+  {
+   "name": "L7 shapes N",
+   "old": "  lc.N.length == n && lc.N.all (·.length == n) && lc.S.length == n && lc.S.all (·.length == n) &&\n",
+   "new": ""
+  },
+  {
+   "name": "L8a shapes d, dexp, hexp, gexp",
+   "old": "  lc.d.length == n && lc.dexp.length == r && lc.hexp.length == r && lc.gexp.length == r &&\n",
+   "new": ""
+  },
+  {
+   "name": "L8b one left inverse per fibre",
+   "old": "  lc.L.length == r &&\n",
+   "new": ""
+  },
+  {
+   "name": "P1 prin a a^-1 = 1",
+   "old": "  leqN n (prodCoords n mc pc.u pc.u') (lscale (δ * δ') mc.one) &&\n",
+   "new": ""
+  },
+  {
+   "name": "P2 prin finite orders",
+   "old": "      ordFin C B δ wde.1.1 pc.u == some (wde.1.2 - wde.2)) &&",
+   "new": "      true) &&"
+  },
+  {
+   "name": "P3 prin infinite orders",
+   "old": "      ordInf C B δ wde.1.1 pc.u == some (wde.1.2 - wde.2))",
+   "new": "      true)"
+  },
+  {
+   "name": "P4 prin finite order exact",
+   "old": "  if ok && k < N then some ((k : ℤ) - lo) else none",
+   "new": "  if ok then some ((k : ℤ) - lo) else none"
+  },
+  {
+   "name": "P5 prin infinite order exact",
+   "old": "  if k < N then some ((k : ℤ) - w.e * S) else none",
+   "new": "  some ((k : ℤ) - w.e * S)"
+  },
+  {
+   "name": "P6 prin shapes",
+   "old": "  pc.u.length == n && pc.u'.length == n && pc.aexp.length == ps.length && pc.aexp'.length == ps.length &&\n",
+   "new": ""
+  },
+  {
+   "name": "R1 red effective (finite)",
+   "old": "  m.fin.all (·.all (0 ≤ ·)) && m.inf.all (0 ≤ ·) &&",
+   "new": "  m.inf.all (0 ≤ ·) &&"
+  },
+  {
+   "name": "R2 red effective (infinite)",
+   "old": "  m.fin.all (·.all (0 ≤ ·)) && m.inf.all (0 ≤ ·) &&",
+   "new": "  m.fin.all (·.all (0 ≤ ·)) &&"
+  },
+  {
+   "name": "R3 red A in range",
+   "old": "  (if A.1 then A.2.2 < s.inf.places.length\n   else A.2.1 < s.fins.length && A.2.2 < ((s.fins.getD A.2.1 default).places).length) &&\n",
+   "new": ""
+  },
+  {
+   "name": "R4 red A rational",
+   "old": "  (s.placeAt A).μ.natDegree == 1 &&\n",
+   "new": ""
+  },
+  {
+   "name": "R5 red L(D - A) certified",
+   "old": "  checkL C B mc Bi mci s (m.subA A) lc && lc.d.all (· < 0)",
+   "new": "  lc.d.all (· < 0)"
+  },
+  {
+   "name": "R6 red every d < 0",
+   "old": "  checkL C B mc Bi mci s (m.subA A) lc && lc.d.all (· < 0)",
+   "new": "  checkL C B mc Bi mci s (m.subA A) lc"
+  },
+  {
+   "name": "R7 subA infinite",
+   "old": "  if A.1 then { m with inf := m.inf.modify A.2.2 (· - 1) }",
+   "new": "  if A.1 then m"
+  },
+  {
+   "name": "R8 subA finite",
+   "old": "  else { m with fin := m.fin.modify A.2.1 (·.modify A.2.2 (· - 1)) }",
+   "new": "  else m"
+  }
+ ]
+}
