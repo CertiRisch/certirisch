@@ -187,4 +187,39 @@ lemma neg_dist {Z : ℤ_[p][X]} (hZ : Z.IsDistinguishedAt (IsLocalRing.maximalId
     exact norm_lt_one_of_root_dist hZ ((mem_roots (hZ.monic.map ψ).ne_zero).1 hγ)
   exact dist_of_map_prod hR hmap
 
+section RingVersions
+
+variable {R : Type*} [CommRing R]
+
+lemma rescale_aeval' (S : PowerSeries R) (A : R[X]) :
+    PowerSeries.rescale (-1 : R) (aeval S A) = aeval (PowerSeries.rescale (-1 : R) S) A := by
+  rw [aeval_def, aeval_def, hom_eval₂]
+  congr 1
+  refine RingHom.ext fun c => ?_
+  ext n
+  rcases n with _ | n <;> simp [PowerSeries.coeff_C, PowerSeries.coeff_rescale]
+
+lemma rescale_expand_two' (φ : PowerSeries R) :
+    PowerSeries.rescale (-1 : R) (PowerSeries.expand 2 two_ne_zero φ) =
+      PowerSeries.expand 2 two_ne_zero φ := by
+  ext n
+  rw [PowerSeries.coeff_rescale, PowerSeries.coeff_expand]
+  split_ifs with h
+  · rw [(even_iff_two_dvd.2 h).neg_one_pow, one_mul]
+  · rw [mul_zero]
+
+lemma aeval_X_sq_coe (M : R[X]) :
+    aeval ((PowerSeries.X : PowerSeries R) ^ 2) M = ((M.comp (X ^ 2) : R[X]) : PowerSeries R) := by
+  rw [← Polynomial.eval₂_C_X_eq_coe, eval₂_comp, eval₂_X_pow, aeval_def]
+  rfl
+
+lemma constantCoeff_aeval_of_zero {S : PowerSeries R} (hS : PowerSeries.constantCoeff S = 0)
+    (P : R[X]) : PowerSeries.constantCoeff (aeval S P) = P.coeff 0 := by
+  rw [aeval_def, hom_eval₂, hS, coeff_zero_eq_eval_zero]
+  have : (PowerSeries.constantCoeff (R := R)).comp (algebraMap R (PowerSeries R)) = RingHom.id R := by
+    ext c; simp
+  rw [this, eval₂_id]
+
+end RingVersions
+
 end Risch.JacK
