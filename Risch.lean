@@ -393,6 +393,7 @@ import Risch.JacK.WDiscZero
 import Risch.JacK.DivFactsK
 import Risch.JacK.ResChange
 import Risch.JacK.WDiscRes
+import Risch.JacK.ResidueAll
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
