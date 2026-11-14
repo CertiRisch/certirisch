@@ -221,7 +221,19 @@ theorem routeExpr3_hyp (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYPro
     (∃ r₀, routeExpr2 pr pr2 e = .base (.direct r₀) ∧ routable r₀ = true) ∧
       (∃ c, pr.hyp nq.q = some (s, c) ∧ r = rischHyp (fun _ => some c) (nq.q.toHyp s)) ∧
       ∀ w, r ≠ .refused w := by
-  sorry
+  unfold routeExpr3 at h
+  split at h
+  next r₀ hr₀ =>
+    simp only at h
+    repeat' (first
+      | (cases h; done)
+      | (simp at h; done)
+      | split at h)
+    all_goals
+      cases h
+      rename_i hne
+      exact ⟨⟨r₀, hr₀, by assumption⟩, ⟨_, by assumption, rfl⟩, hne⟩
+  next r₀ hr₀ => cases h
 
 /-- **W7d (provenance, HypB).** -/
 theorem routeExpr3_hypB (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYProblem)
@@ -231,7 +243,19 @@ theorem routeExpr3_hypB (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYPr
       (∃ ca cl, pr2.hypB nq.q = some (s, ca, cl) ∧
         r = rischHypB (fun _ => ca) (fun _ => some cl) (nq.q.toHyp s)) ∧
       ∀ w wl, r ≠ .refused w wl := by
-  sorry
+  unfold routeExpr3 at h
+  split at h
+  next r₀ hr₀ =>
+    simp only at h
+    repeat' (first
+      | (cases h; done)
+      | (simp at h; done)
+      | split at h)
+    all_goals
+      cases h
+      rename_i hne
+      exact ⟨⟨r₀, hr₀, by assumption⟩, ⟨_, _, by assumption, rfl⟩, hne⟩
+  next r₀ hr₀ => cases h
 
 /-- **W7d (provenance, HypK).** -/
 theorem routeExpr3_hypK (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYProblem)
@@ -242,7 +266,19 @@ theorem routeExpr3_hypK (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYPr
       pr2.hypK nq.q = some (s, o) ∧
       r = rischHypK (fun _ => none) (fun _ => none) (fun _ => some o.c) (nq.q.toHyp s) ∧
       ∀ w wl wk, r ≠ .refused w wl wk := by
-  sorry
+  unfold routeExpr3 at h
+  split at h
+  next r₀ hr₀ =>
+    simp only at h
+    repeat' (first
+      | (cases h; done)
+      | (simp at h; done)
+      | split at h)
+    all_goals
+      cases h
+      rename_i hne
+      exact ⟨⟨r₀, hr₀, by assumption⟩, by assumption, rfl, hne⟩
+  next r₀ hr₀ => cases h
 
 /-! ### W8: soundness and no flip -/
 
