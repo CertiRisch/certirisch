@@ -572,6 +572,33 @@ lemma mem_inf (sp : LSpec C B mc Bi mci s m lc) (i' : ℕ) (hi' : i' < s.inf.pla
   calc ((-(m.inf.getD i' 0) : ℤ) : WithTop ℤ) = 0 + ((-(m.inf.getD i' 0) : ℤ) : WithTop ℤ) := (zero_add _).symm
     _ ≤ _ := add_le_add hnn hb
 
+/-- **Membership:** every certified basis element lies in `L(D)`. -/
+lemma basisL_mem (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wdivFun C s m)
+    (ji : LIdx C lc) : basisL C B s lc ji ∈ LSpace C D := by
+  intro p
+  rw [show D p = wdivFun C s m p from congrFun hD p]
+  obtain ⟨j, i⟩ := ji
+  simp only [basisL]
+  rcases p with v | w
+  · by_cases hn : ∃ fw ∈ s.fins, ∃ w ∈ fw.places, PlaceIs C w v.asIdeal
+    · obtain ⟨fw, hfw, w, hw, hPl⟩ := hn
+      obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 hfw
+      obtain ⟨i', hi', rfl⟩ := List.mem_iff_getElem.1 hw
+      rw [wdivFun_inl C sp.supp sp.mults k hk i' hi' v hPl]
+      exact mem_fin_named sp k hk i' hi' v hPl j j.2 i
+    · push_neg at hn
+      rw [wdivFun_inl_zero C v hn]
+      exact mem_fin_unnamed sp v hn j i
+  · obtain ⟨i', hi', hPl⟩ := inf_listed C sp.supp w
+    rw [wdivFun_inr C sp.supp sp.mults i' hi' w hPl]
+    have hid : (i : ℤ) ≤ lc.d.getD j 0 := by have := i.2; omega
+    exact mem_inf sp i' hi' w hPl j j.2 i hid
+
+/-- `span ⊆ L(D)`. -/
+lemma span_le_LSpace (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wdivFun C s m) :
+    Submodule.span ℚ (Set.range (basisL C B s lc)) ≤ LSub C D :=
+  Submodule.span_le.2 (Set.range_subset_iff.2 fun ji => basisL_mem sp D hD ji)
+
 end Membership
 
 
