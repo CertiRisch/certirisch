@@ -266,3 +266,72 @@ theorem resP_eq_coeff_reflect {G N : R[X]} (hG : G.Monic) {m n : ℕ} (hm : G.na
 end ResInf
 
 end Risch.JacK
+
+/-! ## The trace at `∞`: reflected -/
+
+namespace Risch.JacK
+
+open Polynomial Risch.Jac.Padic
+
+variable {R : Type*} [CommRing R]
+
+/-- **The reflected trace.** With `A^# = reflect K A`, `B^# = reflect (K − g − 1) B`,
+`F* = reflect (2g + 2) f` (`deg A ≤ K`, `deg B ≤ K − g − 1`, `deg f ≤ 2g + 2`, `K ≥ g + 1`),
+`(A^# + B^#η)^j = P^#_j + Q^#_j η` (`η² = F*`) has `P^#_j = reflect (jK) P_j`,
+`Q^#_j = reflect (jK − g − 1) Q_j`, and the degree bounds propagate. -/
+theorem tr_reflect {A B f : R[X]} {g K : ℕ} (hK : g + 1 ≤ K) (hA : A.natDegree ≤ K)
+    (hB : B.natDegree ≤ K - (g + 1)) (hf : f.natDegree ≤ 2 * g + 2) (j : ℕ) :
+    (tr (A.reflect K) (B.reflect (K - (g + 1))) (f.reflect (2 * g + 2)) (j + 1)).1 =
+        (tr A B f (j + 1)).1.reflect ((j + 1) * K) ∧
+      (tr (A.reflect K) (B.reflect (K - (g + 1))) (f.reflect (2 * g + 2)) (j + 1)).2 =
+        (tr A B f (j + 1)).2.reflect ((j + 1) * K - (g + 1)) ∧
+      (tr A B f (j + 1)).1.natDegree ≤ (j + 1) * K ∧
+      (tr A B f (j + 1)).2.natDegree ≤ (j + 1) * K - (g + 1) := by
+  induction j with
+  | zero =>
+    simp only [tr, mul_one, mul_zero, add_zero, zero_add, one_mul]
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · simp
+    · simp
+    · simpa using hA
+    · simpa using hB
+  | succ j ih =>
+    obtain ⟨h1, h2, h3, h4⟩ := ih
+    set P := (tr A B f (j + 1)).1
+    set Q := (tr A B f (j + 1)).2
+    have e1 : (tr A B f (j + 1 + 1)).1 = A * P + B * Q * f := rfl
+    have e2 : (tr A B f (j + 1 + 1)).2 = A * Q + B * P := rfl
+    have e1' : (tr (A.reflect K) (B.reflect (K - (g + 1))) (f.reflect (2 * g + 2)) (j + 1 + 1)).1 =
+        A.reflect K * (tr (A.reflect K) (B.reflect (K - (g + 1))) (f.reflect (2 * g + 2)) (j + 1)).1 +
+        B.reflect (K - (g + 1)) *
+          (tr (A.reflect K) (B.reflect (K - (g + 1))) (f.reflect (2 * g + 2)) (j + 1)).2 *
+          f.reflect (2 * g + 2) := rfl
+    have e2' : (tr (A.reflect K) (B.reflect (K - (g + 1))) (f.reflect (2 * g + 2)) (j + 1 + 1)).2 =
+        A.reflect K * (tr (A.reflect K) (B.reflect (K - (g + 1))) (f.reflect (2 * g + 2)) (j + 1)).2 +
+        B.reflect (K - (g + 1)) *
+          (tr (A.reflect K) (B.reflect (K - (g + 1))) (f.reflect (2 * g + 2)) (j + 1)).1 := rfl
+    have hidx1 : (j + 1 + 1) * K = K + (j + 1) * K := by ring
+    have hidx2 : (j + 1 + 1) * K = K - (g + 1) + ((j + 1) * K - (g + 1)) + (2 * g + 2) := by
+      have : g + 1 ≤ (j + 1) * K := le_trans hK (by nlinarith)
+      zify [hK, this]; ring
+    have hidx3 : (j + 1 + 1) * K - (g + 1) = K + ((j + 1) * K - (g + 1)) := by
+      have : g + 1 ≤ (j + 1) * K := le_trans hK (by nlinarith)
+      omega
+    have hidx4 : (j + 1 + 1) * K - (g + 1) = K - (g + 1) + (j + 1) * K := by omega
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [e1', h1, h2, e1, reflect_add, hidx1, reflect_mul _ _ hA h3, ← hidx1, hidx2,
+        reflect_mul _ _ (natDegree_mul_le.trans (add_le_add hB h4)) hf, reflect_mul _ _ hB h4]
+    · rw [e2', h1, h2, e2, reflect_add, hidx3, reflect_mul _ _ hA h4, ← hidx3, hidx4,
+        reflect_mul _ _ hB h3]
+    · rw [e1]
+      refine (natDegree_add_le _ _).trans (max_le ?_ ?_)
+      · exact natDegree_mul_le.trans (by rw [hidx1]; exact add_le_add hA h3)
+      · refine natDegree_mul_le.trans ((add_le_add (natDegree_mul_le.trans (add_le_add hB h4))
+          hf).trans ?_)
+        rw [hidx2]
+    · rw [e2]
+      refine (natDegree_add_le _ _).trans (max_le ?_ ?_)
+      · exact natDegree_mul_le.trans (by rw [hidx3]; exact add_le_add hA h4)
+      · exact natDegree_mul_le.trans (by rw [hidx4]; exact add_le_add hB h3)
+
+end Risch.JacK
