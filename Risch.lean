@@ -384,6 +384,7 @@ import Risch.JacK.KcheckPattern
 import Risch.JacK.SpecGlobal
 import Risch.JacK.FixedPoint
 import Risch.JacK.EvAt
+import Risch.JacK.DistRoots
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
