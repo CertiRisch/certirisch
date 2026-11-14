@@ -106,4 +106,33 @@ lemma le_foldl_max_list (l : List ℤ) (a : ℤ) : ∀ x ∈ l, x ≤ l.foldl ma
     · exact le_trans (le_max_right a x) (self_le_foldl_max _ _)
     · exact ih _ x hx
 
+section Identity
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+
+local notation "ιA" => algebraMap (Polynomial ℚ) (FF C)
+local notation "ιI" => algebraMap (Polynomial ℚ) (FF C.atInf)
+
+lemma xF_ne_zero (D : Curve) [Fact (Irreducible D.toPolyK)] : xF D ≠ 0 := by
+  rw [xF]; exact (map_ne_zero_iff _ (algebraMap (RatFunc ℚ) (FF D)).injective).2 RatFunc.X_ne_zero
+
+/-- Step 1: `φ` of a numerator `yval c` (`deg cᵢ + E·i ≤ K`). -/
+lemma phiInf_yval (c : List PQ) (hc : c.length ≤ C.n) (K : ℕ)
+    (hK : ∀ i < C.n, (CPolynomial.toPoly (lget c i)).natDegree + C.infExp * i ≤ K) :
+    phiInf C (yval C c) * (xF C.atInf) ^ K = ∑ i ∈ Finset.range C.n,
+      ιI (CPolynomial.toPoly (recip (lget c i) (K - C.infExp * i))) * yF C.atInf ^ i := by
+  have ht := xF_ne_zero C.atInf
+  rw [yval_eq_sum C c C.n hc, map_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have hi := Finset.mem_range.1 hi
+  have hKi := hK i hi
+  rw [phiInf_recip C _ _ (by omega), map_mul, map_pow, phiInf_yF]
+  have hsplit : (xF C.atInf) ^ K = (xF C.atInf) ^ (K - C.infExp * i) * ((xF C.atInf) ^ C.infExp) ^ i := by
+    rw [← pow_mul, ← pow_add]; congr 1; omega
+  rw [hsplit]
+  field_simp
+  rw [div_pow, mul_assoc, div_mul_cancel₀ _ (pow_ne_zero _ (pow_ne_zero _ ht))]
+
+end Identity
+
 end Risch.GC
