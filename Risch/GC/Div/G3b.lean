@@ -679,6 +679,35 @@ lemma gz_mem (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wdiv
     rw [wdivFun_inl_zero C v hn, WithZero.exp_zero] at hzv
     exact mul_le_one' hg1 hzv
 
+/-- **Completeness, steps 2–3:** `h g z = Σⱼ rⱼ(x) vⱼ` with polynomial `rⱼ` (S4 and K4). -/
+lemma hgz_comb (sp : LSpec C B mc Bi mci s m lc) (z : FF C) (a : OC C)
+    (ha : algebraMap (OC C) (FF C) a =
+      algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.gexp)) * z) :
+    ∃ r : ℕ → ℚ[X], algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.hexp) *
+        CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.gexp)) * z =
+      ∑ j ∈ Finset.range C.n, algebraMap (Polynomial ℚ) (FF C) (r j) * vElem C B s lc j := by
+  obtain ⟨hB, -, hfib, -, -, -⟩ := checkSupp_spec C sp.supp
+  have hmax := checkMaxAt_of_checkMax hB
+  have hδ := toPoly_piPow_ne_zero hmax s.fins hfib lc.dexp
+  have hspan := span_eq_integralClosure C B mc hB
+  have ha' : (a : FF C) ∈ B.span C := by rw [hspan]; exact a.2
+  rw [OrderBasis.span, Submodule.mem_span_range_iff_exists_fun] at ha'
+  obtain ⟨β, hβ⟩ := ha'
+  refine ⟨fun j => ∑ k : Fin C.n, β k * CPolynomial.toPoly (mget lc.S j k), ?_⟩
+  rw [map_mul, mul_assoc, ← ha, show algebraMap (OC C) (FF C) a = (a : FF C) from rfl, ← hβ,
+    ← bv_eq_elem hmax, Finset.mul_sum]
+  simp only [Algebra.smul_def]
+  rw [Finset.sum_congr rfl fun k _ => show algebraMap (Polynomial ℚ) (FF C)
+      (CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.hexp)) * (algebraMap (Polynomial ℚ) (FF C) (β k) * bv B C k) =
+      algebraMap (Polynomial ℚ) (FF C) (β k) * (algebraMap (Polynomial ℚ) (FF C)
+        (CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.hexp)) * bv B C k) by ring]
+  simp only [h_mul_bv B sp.k4 hδ, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [map_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [vElem, map_mul]; ring
+
 end Membership
 
 
