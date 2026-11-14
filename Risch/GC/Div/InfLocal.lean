@@ -54,4 +54,56 @@ lemma phiInf_recip (p : PQ) (K : ℕ) (hK : (CPolynomial.toPoly p).natDegree ≤
 
 end Phi
 
+section PowB
+
+variable (D : Curve) [Fact (Irreducible D.toPolyK)]
+
+/-- The power basis' elements evaluate to `Σ uᵢ(x) yⁱ` (no maximality certificate needed). -/
+lemma vecL_powB (u : List PQ) :
+    vecL (powB D.n) D u = ∑ i ∈ Finset.range D.n,
+      algebraMap (Polynomial ℚ) (FF D) (CPolynomial.toPoly (lget u i)) * yF D ^ i := by
+  rw [vecL, ← Fin.sum_univ_eq_sum_range (fun i => algebraMap (Polynomial ℚ) (FF D)
+    (CPolynomial.toPoly (lget u i)) * yF D ^ i)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Algebra.smul_def]
+  congr 1
+  have hrow : (powB D.n).num.getD i [] = (List.range D.n).map fun j => if (i : ℕ) = j then (1 : PQ) else 0 := by
+    simp [powB, List.getD_eq_getElem?_getD, i.2]
+  have hden : lget (powB D.n).den i = 1 := by simp [powB, lget, List.getD_eq_getElem?_getD, i.2]
+  rw [bv, bE, hrow, hden, CPolynomial.toPoly_one, map_one, inv_one, mul_one,
+    yval_eq_sum D _ D.n (by simp)]
+  rw [Finset.sum_eq_single_of_mem (i : ℕ) (Finset.mem_range.2 i.2)]
+  · simp [lget, List.getD_eq_getElem?_getD, i.2]
+  · intro k hk hki
+    simp [lget, List.getD_eq_getElem?_getD, Finset.mem_range.1 hk, Ne.symm hki]
+
+end PowB
+
+/-- A `foldl max` dominates every term. -/
+lemma le_foldl_max_range (f : ℕ → ℕ) (n : ℕ) (a : ℕ) :
+    ∀ i < n, f i ≤ (List.range n).foldl (fun acc k => max acc (f k)) a := by
+  induction n generalizing a with
+  | zero => intro i hi; omega
+  | succ n ih =>
+    intro i hi
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
+    · exact le_trans (ih a i hi) (le_max_left _ _)
+    · exact le_max_right _ _
+
+lemma self_le_foldl_max (l : List ℤ) (a : ℤ) : a ≤ l.foldl max a := by
+  induction l generalizing a with
+  | nil => exact le_rfl
+  | cons b l ih => rw [List.foldl_cons]; exact le_trans (le_max_left a b) (ih _)
+
+lemma le_foldl_max_list (l : List ℤ) (a : ℤ) : ∀ x ∈ l, x ≤ l.foldl max a := by
+  induction l generalizing a with
+  | nil => intro x hx; simp at hx
+  | cons b l ih =>
+    intro x hx
+    rw [List.foldl_cons]
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact le_trans (le_max_right a x) (self_le_foldl_max _ _)
+    · exact ih _ x hx
+
 end Risch.GC
