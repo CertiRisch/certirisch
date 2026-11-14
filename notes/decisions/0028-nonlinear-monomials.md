@@ -1,0 +1,1274 @@
+# ADR 0028: integration over nonlinear monomials with classified specials; first instance G0X (`yⁿ = a·e^{qx} + b`)
+
+**Status:** draft v1, for the lead's review (2026-11-14). Nothing is in `Risch/`.
+- **Branch:** `adr28-nonlinear-monomial` (`~/scratch/wt-adr28`).
+- **Number:** 0028, reserved on `main` in `08b15e3` (rule 14b). 0027 is the torsion-complete
+  session's, recorded in the same commit from observation of `adr27-torsion-complete`.
+- **Files:**
+  - draft `~/scratch/adr28/Draft.lean` (Appendix A);
+  - tests `~/scratch/adr28/CorpusBody.lean` and `TestsBody.lean` (Appendix B);
+  - mutants `~/scratch/adr28/mutants.json`;
+  - commands and outputs (Appendix C).
+- **Follows:**
+  - the spike `spike/mixed-core` (`~/scratch/spike-mixed-core/REPORT.md`, 2026-11-14), whose
+    first target G0X the lead agreed (2026-11-14);
+  - the lead's instruction to assess the general nonlinear framing first (§1).
+- **Cites:**
+  - ADR 0004 (D2 `MonomialExt`; H7, H8);
+  - ADR 0005 (S23 `IsSpecialPoly`; Phase 3's `Frac.derivation`, `rdeBase`);
+  - ADR 0008 (`Expr`, `ExpLog`, `integrateExpr_sound`'s hypotheses);
+  - ADR 0010 (F3: `integral` states the identity);
+  - ADR 0014 (F1 `radNode?`, `linExp?`);
+  - ADR 0022 (T2 `chooseQ`);
+  - ADR 0024 / ChangeGen (`not_changeGen_tower`).
+
+## Summary
+
+- **Framing (§1).**
+  - **Generic layer:** the reduced-form theorem **G1**, for any nonlinear monomial `t` (`deg η ≥ 2`)
+    whose specials are *classified* by a polynomial `S` (N2) with no cancellation at `S`'s factors
+    (N3). The classification is a **proved lemma per family**, never a run-time certificate.
+  - **One family: Bernoulli monomials** `Dt = α·t + β·t^{n+1}`, the form of every radical linear in
+    an exp or log monomial (B1–B4).
+  - **One instance: G0X** (X1–X9), integrands over `ℚ(x)(e^{qx}, (a·e^{qx} + b)^{1/n})`.
+  - **Fully general nonlinear `η` is not cheap at the decision layer**, and is not proposed (§1).
+- **The instance's input type and realization (for sign-off):**
+  - an `Expr` front end `toG0X`, computed from `e` (rule 9c);
+  - the model `ℚ(x)(t)` (`Lvl 1`) with the derivation `Dη = Frac.derivation η`, a local value and
+    **not an instance**;
+  - the realization statement X-S1, an injective `ρ : ℚ(x)(t) → L` respecting `Dη`.
+- **The decision:** the chain (X7), ADR §2.4 of the spike.
+  - Classes `j ≢ 0 (mod n)` by division alone.
+  - Class 0 by v1's `rdeBase` over `ℚ(x)`.
+  - `integral` is returned only after an exact identity check in `ℚ(x)(t)`.
+- **The guard (X4):** `b` is not a `d`-th power for any prime `d ∣ n`, checked on Yun's
+  multiplicities. Its control is O3: without it, the chain answers `notElementary` on the
+  elementary `(x − 2)/√(eˣ + x²)`.
+- **Reach, measured through the draft's Lean run (`runG0X`):**
+  - **16 of 16** shape-(c) entries: 10 `integral`, 6 `notElementary`. These are exactly Rubi's
+    answer kinds (10 elementary, 6 no result).
+  - Today's Lean entry points answer **reports** on all 16: `integrateExpr` `expRoot`
+    (rootOverLog), and the router `report rootOverLog` (`corpus/explog_expr_results.json`,
+    `route_results.json`, `d374cbf`).
+  - So these are report → answer changes. No `integral`/`notElementary` flip (rule 14).
+- **Tests and mutants:**
+  - 75 `#guard`s (Appendix B), all pass;
+  - 23 mutants from the shared harness: 17 caught, 5 equivalent with reasons, 1 required by a
+    statement, 0 unexplained (§6 item 8).
+- **Estimate:** 5 stages, caps 2 + 6 + 4 + 4 + 2 = 18 days, 3,400–6,800 Lean lines. The generic
+  framing costs about +400–800 of them (§1).
+
+## 1. Framing: nonlinear monomials in general?
+
+**Question (lead, 2026-11-14):** can the ADR be framed for nonlinear monomials in general (`Dt` a
+polynomial of degree ≥ 2, with a checked classification of the specials), with `yⁿ = aθ + b` as
+the first instance, at little extra cost?
+
+**Answer: yes for the reduction layer and for the Bernoulli family; no for the decision layer for
+arbitrary `η`.** So the ADR is framed in three layers.
+
+| layer | general in | cost over a G0X-only ADR | why |
+|---|---|---|---|
+| **G1, the reduced form** | any `η`, `deg η ≥ 2`, given N2 + N3 | small (+200–400) | its proof is Bronstein SI-I Thm 5.7.1's argument at normal places, already generic in `η` in `Risch/Monomial/` (`valuation_le_one_of_deriv_le`, `eq_zero_of_valuation_sum_le_one`, Liouville form), plus N3 at `S`'s factors. G0X's proof needs exactly this anyway |
+| **B1–B4, Bernoulli monomials** | any differential field `K`, char 0; any `α, β` | ≈ 0 (+100–300 for B2′) | Lemmas D, E (spike, proved) are already stated for arbitrary `K, α, β, b`. B2′ (no particular solution: only `t` is special) is Lemma A′, a ten-line variant. It covers radicals linear in **any** exp or log monomial over **any** tower base |
+| **the decision (chain)** | Bernoulli only | — | see below |
+
+**Why not the decision layer for general `η`:**
+1. **No checkable classification of specials.** Special polynomials are the invariant algebraic
+   curves of `t′ = η(t)` (Darboux polynomials). There is no general degree bound (the Poincaré
+   problem), so no run-time certificate can say "these are all". A classification is a theorem
+   per family (B2 here), which is what N2 makes explicit.
+2. **Poles at non-linear specials need RDEs over algebraic extensions of `K`** (the residue field
+   `K[t]/(p)`), i.e. a Risch DE on a curve (B90 p.150's Laurent matching). For G0X the only
+   special pole is at `θ = 0` (`1 − btⁿ`), and the first input type excludes it (stage X5c).
+3. **The coefficient system is banded, not graded.**
+   - For Bernoulli `η`, `D(tᵐ)` touches only degrees `m` and `m + n`, so the eigenclasses
+     `m mod n` decouple. Classes `j ≠ 0` are solved by division; class 0 by first-order RDEs.
+   - For general `η` the free `v₀` couples into every lower degree, giving a higher-order linear
+     ODE over `K`, which is not in the repo.
+   - Several special logs also need ConstantSystem.
+- **The extra cost of the general decision layer:** points 2–3 are new mathematics (an RDE on a
+  curve, rational solutions of linear ODEs). That is not "little extra cost", and there is no
+  second instance in the corpus.
+
+**What the framing buys:**
+- G1 and B1–B4 are reusable as they stand for the next instances: a radical linear in `log x`;
+  linear in a deeper monomial (`k = ℚ(x, θ₁)`); or the non-elementary nonlinear monomials of
+  Bronstein ch. 5.11.
+- Each future family adds only its classification lemma (N2), its no-cancellation lemma (N3) and
+  its chain.
+
+## 2. Context
+
+- **The spike** (`spike/mixed-core`, REPORT.md §§1–2):
+  - every shape-(c) corpus entry has a radicand linear in `θ = eˣ`;
+  - so `ℚ(x)(θ, y) = ℚ(x)(t)`, `t = y⁻¹`, is a single nonlinear monomial over `ℚ(x)`;
+  - Bronstein SI-I calls the nonlinear case with specials incomplete (p.136). Here the specials
+    are explicit, and no torsion, B90 or RDE on a curve is needed.
+- **Today:** `integrateExpr` and the router refuse all 16 with a checked report (`rootOverLog`):
+  the radicand contains `eˣ`, so v1's towers cannot hold it.
+- **ADR 0010** handles a radical in `θ₀` alone (`x` allowed outside). A radicand with constant `b`
+  is ADR 0010's domain. Here `b` must be non-constant and not a power (X4).
+- **Correction to the spike's REPORT.md §3:** "`√(e^{3x} + x)` needs torsion over `ℚ(x)`" is
+  wrong.
+  - With `e^{3x}` the only exponential, `q = 3` and the radicand is linear in `θ = e^{3x}`; it is
+    in G0X (test: `1/√(e^{3x} + x)` → `notElementary`; `D√(e^{3x} + x)` → `integral`).
+  - A genuinely cubic radicand needs another exponent present, e.g. `e^{3x} + eˣ + x`, or `eˣ`
+    elsewhere in the integrand. Both are refused here (tests).
+  - The spike's report is corrected accordingly.
+
+## 3. Definitions for sign-off (Lean text: Appendix A)
+
+| | name | what |
+|---|---|---|
+| N1 | `IsNonlinear` | `2 ≤ deg η` |
+| N2 | `SpecialSupport η S` | every monic irreducible special `p ≠ t` divides `S` (uses ADR 0005's S23 `IsSpecialPoly`) |
+| N3 | `NoCancelAt η p` | with `Dp = λp`, `p ∤ w`, `k ≥ 1`: `p ∤ Dw − kλw` |
+| N4 | `IsLaurent` | `f·tˢ` is a polynomial, in ADR 0004's `MonomialExt K η` |
+| B1 | `bernoulliEta`, `HExp` | `η = αX + βX^{n+1}`; (F3): no nonzero `f ∈ K` with `f′ = N(−nα)f`, `N ≥ 1` |
+| X1 | `etaP`, `Dη` | `η` over `ℚ(x)`, executable; `Dη = Frac.derivation (etaP α β n)` on `Lvl 1`. **Not an instance** |
+| X2 | `G0XProblem`, `thetaRs`, `radNodes` | the problem `(q, A, n, a, b, F)`, all computed from `e`; the exponents (ADR 0014's `linExp?`); the radical nodes with `c ∉ ℤ` (ADR 0014's `radNode?`) |
+| X3 | `Term`, `addTerm`, `addSum`, `mulSum`, `powSum`, `nf` | the normal form `Σ c_γ(θ)·A^γ`, `c_γ ∈ ℚ(x)(θ)`: `exp(rx) ↦ θ^{r/q}`, `exp(c·log A) ↦ A^c`, `x` allowed anywhere; refuses another `exp`/`log`, a non-multiple exponent, and the inverse or negative power of a multi-`γ` sum |
+| X4 | `linTheta`, `sqfMults`, `notPowerGuard` | `A = a·θ + b` (degree exactly 1); **the guard** (§4) |
+| X5 | `substTheta`, `IsLaurentB`, `toG0X` | `θ ↦ (t^{−n} − b)/a`, `A^γ ↦ t^{−nγ}`; Laurent check; the front end. `q` is ADR 0022's `chooseQ`; `n` the lcm of the radical denominators |
+| X6 | `alphaOf`, `betaOf` | `α = −(a′/a + q)/n`, `β = ((a′/a + q)b − b′)/n` |
+| X7 | `ChainOut`, `tPow`, `coeffAt`, `look`, `classDesc`, `chain` | the decision (§5) |
+| X8 | `G0XResult`, `runG0X` | front end, then chain; `failed` becomes `refused` |
+| X9 | `G0XResult.Holds` | the meaning (below) |
+
+**The meaning (X9):**
+- **`integral`:**
+  - `HasElementaryIntegral L (e.eval S X)` (constants contained, as v1's `integral`), **and**
+  - the certificate's identity in `L` (ADR 0010 F3's style): for some ring hom
+    `ρ : ℚ(x)(t) → L` with `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ` and `ρ(t)⁻ⁿ = A`'s value,
+    `e = (ρ v)′ + c₀·ρ(t)′/ρ(t) + ρ(w)`.
+- **`notElementary`:** `¬ HasElementaryIntegralAnyConstants L (e.eval S X)`.
+- **`refused`:** nothing.
+
+## 4. The "b is not a power" guard (X4) and its control
+
+**What it checks.**
+- `n = 2` or `n` is odd.
+- For every prime `d ∣ n`, some non-constant squarefree factor of `b`'s numerator or denominator
+  (Yun, validated by `squarefreeFactor`) has multiplicity not divisible by `d`.
+- If Yun's check fails, the guard fails, and so the input is refused.
+
+**Why it suffices (X-S6, Capelli).**
+- Squarefree factors stay squarefree over `C ⊇ ℚ`, so `b` is not a `d`-th power in `C(x)`.
+- So `Xⁿ − b⁻¹`, hence `1 − btⁿ`, is irreducible over `C(x)`.
+- **The Mathlib lemmas** (`#check`ed, Appendix C): `X_pow_sub_C_irreducible_of_prime` for `n = 2`,
+  and `X_pow_sub_C_irreducible_iff_forall_prime_of_odd` for odd `n`. Mathlib has no lemma for even
+  `n ≥ 4`: that is Capelli's `−4c⁴` case, mathematically covered by `d = 2` since
+  `−4 = (1 + i)⁴` in `C`, but it would be new library work. So **even `n ≥ 4` is refused** (a
+  follow-up). The corpus has `n ∈ {2, 3}`.
+- Then the only specials are `t` and `1 − btⁿ` (B2), and the log span collapses to `c₀·t′/t + w`
+  (B4).
+
+**What it excludes** (refused, with tests):
+- `b = x²` (n = 2); `b = x³` (n = 3); any `b` with even `n ≥ 4` (e.g. `x` with `n = 4`);
+- `b` constant: constants are powers in `C`. With `b ∈ ℚ` the input is ADR 0010's shape anyway.
+
+**The control (O3, Appendix B):**
+- `(x − 2)/√(eˣ + x²) = D log((y − x)/(y + x))` is elementary: `1 ∓ x·t` are specials whose logs
+  have class-1 components.
+- The front end refuses it (guard).
+- The chain run *without* the guard on the same `F = (x − 2)·t` (`a = 1`, `b = x²`) answers
+  `notElementary`, which is wrong. So the guard is necessary, and this is a permanent test.
+- The control's control: the same chain on `b = x` (N2's `F = t`) answers `notElementary`, which is
+  correct there.
+
+**Mutants:** M1 (guard removed), M2 (`any → all`), M3 (denominator ignored), M23 (the
+`n = 2 ∨ n odd` condition removed); see §6 item 8.
+
+## 5. Statements for sign-off (Appendix A)
+
+| | name | statement |
+|---|---|---|
+| G1 | `nl_reduced_iff` | any nonlinear `η` with `SpecialSupport η S`, `S ≠ 0`, N3 at `S`'s monic irreducible factors, constants `C` algebraically closed (`hconst`, `hC`): a Laurent `f` has an elementary integral (any constants) iff `f = v′ + Σ cᵢ·uᵢ′/uᵢ`, `v` Laurent, `cᵢ ∈ C`, `uᵢ ≠ 0` dividing a power of `t·S` |
+| B2 | `bernoulli_specialSupport` | `b′ = −nαb − nβ`, (F3) ⇒ `SpecialSupport η (1 − btⁿ)` (**Lemma D; proved in the spike**, `special_dvd`) |
+| B2′ | `bernoulli_special_eq_X` | no `s ∈ K` with `s′ = −nαs − nβ` ⇒ `SpecialSupport η 1` (Lemma A′) |
+| B3 | `bernoulli_noCancel` | `NoCancelAt η p` for monic irreducible `p ∣ 1 − btⁿ` (**Lemma E; core proved in the spike**, `no_cancel_at_special`) |
+| B4 | `bernoulli_reduced_iff` | Theorem NL: with `β, b ≠ 0`, `hb`, (F3), `1 − btⁿ` irreducible: Laurent `f` integrable ⇔ `f = v′ + c₀·t′/t + w`, `v` Laurent, `c₀ ∈ C`, `w ∈ K` integrable over `K` |
+| X-S1 | `toG0X_sound` | **the realization**: injective `ρ : ℚ(x)(t) → L`, `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ = A(X)`, `A(X) = a(X)·e^{qX} + b(X)`, `e(X) = ρ(F)` |
+| X-S2 | `runG0X_integral_eq`, `runG0X_notElementary_eq` | provenance: the answer is the chain's on the computed problem |
+| X-S3 | `chain_integral` | the chain's `integral` is its identity `Dη v + c₀·Dη t/t + w = F` (exact, in `Lvl 1`) |
+| X-S4 | `chain_notElementary` | on every computed problem, `notElementary` ⇒ no Laurent `v`, `c₀ ∈ ℚ`, `w ∈ ℚ(x)` with that identity |
+| X-S5 | `g0x_side` | every computed problem has `n ≥ 2`, `β ≠ 0`, `b ≠ 0`, `b′ = −nαb − nβ`, and (F3) |
+| X-S6 | `notPowerGuard_irreducible` | guard ⇒ `1 − b·tⁿ` irreducible over `C(x)`, `C` algebraically closed (Mathlib's Kummer lemmas; `n = 2` or odd) |
+| X-S7 | `runG0X_sound` | every answer holds, under `integrateExpr_sound`'s hypotheses (`C`, `hconst`, `hC`, `S`, `X`, `hX`, `hgen`, `hdef`) |
+| X-S8 | `runG0X_total` | on an accepted input, the run never refuses |
+
+**Proof plans.**
+- **B2, B3:** the spike's `special_dvd` and `no_cancel_at_special` (`spike/mixed-core/lean/AlgExp.lean`),
+  restated with N2/N3's shape.
+- **B2′:** Lemma A′. For algebraic `s` with `s′ = As + B`, the minimal polynomial's
+  `p_{d−1}` satisfies `(−p_{d−1}/d)′ = A(−p_{d−1}/d) + B`, the same `R = cP` argument as
+  `minpoly_coeff_deriv`.
+- **G1 (⇒):**
+  1. Liouville over `K(t)` with constants `C` (ADR 0004's H4/H7).
+  2. At a normal `p`, `v` has no pole and the residues `Σ cᵢ·ord_p uᵢ = 0`; the repo's generic
+     lemmas apply, and a ℚ-basis rewrite drops normal factors (Bronstein Thm 5.7.1).
+  3. At `p ∣ S`, N3 gives no pole of `v`.
+  4. So `v` is Laurent and the `uᵢ` are special or in `K`, and by N2 they divide `(t·S)^N`.
+- **G1 (⇐):** H8.
+- **B4:**
+  - (⇒) G1 with `S = 1 − btⁿ`, irreducible. The log span is
+    `{t′/t, (1 − btⁿ)′/(1 − btⁿ)} + K`, and `(1 − btⁿ)′/(1 − btⁿ) = nβtⁿ = n(t′/t − α)`, giving
+    `c₀·t′/t + w`. Then `w = f − v′ − c₀t′/t ∈ K` is integrable over `K(t)`; it is integrable
+    over `K` by B4's own reduced form (`w ∈ K`, degree 0).
+  - (⇐) H8.
+- **X-S1:**
+  - `q·X ∈ S.A`: `q` is one of `e`'s exponents, so `exp(qX)` is a node, defined by `hdef`.
+  - **The branch:** the radical nodes `exp(cᵢ·ℓ)`, `ℓ = log A`, lie in `S.A`, hence so does
+    `g·ℓ` for `g = gcd(cᵢ) = d/n` (with `gcd(d, n) = 1`). Then `y := E(gℓ)^u·A^w` with
+    `1/n = u·g + w` (Bézout), and `E(cᵢℓ) = y^{n·cᵢ}`.
+  - **Transcendence:**
+    - `X` is transcendental over `ℚ`, since `X′ = 1`.
+    - `t = y⁻¹` is transcendental over `ℚ(X)`. If not, `θ = (t⁻ⁿ − b)/a` would be algebraic over
+      `C(X)` with `θ′ = qθ`, and Lemma B with Lemma C over `C(X)` rules that out.
+    - So `ρ` (Frac's universal property) is an injective ring hom.
+  - `ρ ∘ Dη = ′ ∘ ρ`: the chain rule on `t = A^{−1/n}` (spike §2.1).
+  - `e = ρ(F)`: `nf`'s evaluation (as ADR 0022's S2).
+- **X-S3:**
+  - the only `.integral` return is under the identity `if`.
+- **X-S4:**
+  - Class `j ≠ 0`:
+    - `v` is determined top-down. Each step is forced, since `(m − n)β ≠ 0`.
+    - The top degree is `≤ hi − n` (Bronstein Lemma 3.4.2).
+    - Below `lo`, `v_m = 0`: `v_m′ = −mα·v_m` and (F3) on `v_mⁿ`.
+    - So the chain's `v` is the only candidate, and its bottom check is exact.
+  - Class 0:
+    - `rdeBase_no` is exact.
+    - Each class-0 RDE solution is unique by (F3).
+    - `c₀` is forced, and must be in `ℚ = Const(ℚ(x))`.
+- **X-S5:** Lemma C (`eq_zero_of_wronskian_eq`, spike, proved) on `f/aᴺ`, with `q ≠ 0`; `β = 0`
+  would give `(b/a)′ = q·(b/a)`.
+- **X-S6:** reverse `1 − btⁿ` to `tⁿ − b⁻¹`; then `X_pow_sub_C_irreducible_of_prime` (`n = 2`) or
+  `X_pow_sub_C_irreducible_iff_forall_prime_of_odd` (odd `n`). Both are `#check`ed or located
+  (Appendix C). Their hypothesis "not a `d`-th power in `C(x)`" follows from the multiplicities
+  (squarefree factors stay squarefree over `C`).
+- **X-S7:**
+  - `integral`: X-S1 and X-S3 give the identity in `L`. H8 then gives `HasElementaryIntegral L`:
+    `w ∈ ℚ(X)` integrates with `C ⊆ L`'s constants, and `log ρ(t)` adds none.
+  - `notElementary`: X-S4, then the constants descent: a solution over `C(x)` with `c₀ ∈ C` gives
+    one over `ℚ(x)` with `c₀ ∈ ℚ`, by the basis component of a ℚ-basis of constants (spike §2.4,
+    step 5). B4 over `K = C(X)` (with X-S5, X-S6) gives no elementary integral over the subfield
+    `B = C(X, t) ⊆ L`.
+  - **Then `L`:** by `hgen`, `L = B(ℓ)` with `ℓ = log A`. So `L` is an elementary tower over `B`
+    (one log), and `not_changeGen_tower` with `s = 1` transfers the answer to `L`.
+- **X-S8:** `rdeBase_spec` (`NoUndec`, no `err`), and the identity holds by construction of `w`.
+
+## 6. Pre-sign-off checklist (CLAUDE.md), run on draft v1
+
+### 1. Rule 9c table
+
+| input | kind | where from |
+|---|---|---|
+| `e` | problem | the user |
+| `q`, `A`, `n`, `a`, `b`, `F` (`G0XProblem`) | problem data | **computed from `e`** by `toG0X` (X2–X5) |
+| `α`, `β` | problem data | computed from `P` (X6) |
+| `v`, `c₀`, `w` | witnesses | **computed by the chain** (X7) and checked there by the exact identity. No producer, no supplied data |
+| the RDE answers | sub-problems | `rdeBase (mα) rhs` with `m`, `rhs` computed by the chain from `F` |
+
+There are no untrusted producers. `notElementary` cites `(cls, deg)`, an equation of the
+computed problem.
+
+### 2. Degenerate settings (machine-checked: Appendix B)
+
+| setting | result |
+|---|---|
+| no `θ` (`x·√(x+1)`) | refused (that is G0's domain) |
+| no radical (`x·eˣ`) | refused (v1's domain) |
+| two radicands | refused (also mutant M9) |
+| radicand quadratic in `θ` (`e^{2x} + eˣ + x`) | refused |
+| radicand cubic in `θ` (`e^{3x} + eˣ + x`, and `e^{3x} + x` with `eˣ` outside) | refused: genus ≥ 1 over `ℚ(x)`, the follow-up of §9 |
+| `b = 0` (`√(x·eˣ)`, `√(eˣ)`) | refused (reducible: `y` hyperexponential) |
+| `a = 0` (no `θ` in the radicand) | refused |
+| integer exponents only (`exp(2·log u)`) | refused |
+| pole at `θ = 0` (`e^{−x}/√u`) | refused (stage X5c) |
+| a normal place (`1/(1 + √u)`) | refused (stage X5b) |
+| another `log`; `exp(x + 1)` | refused |
+| zero integrand (`0·√u`) | `integral` (`v = 0`, `c₀ = 0`, `w = 0`: degenerate witnesses accepted correctly) |
+| `q = 1/2` | `integral` on `D√(e^{x/2} + x)` |
+| `q` not the first exponent (`e^{2x}·√u`) | `q = 1` by `chooseQ` (mutant M21) |
+| radical exponents `1/2` and `1/3` together | `n = 6` (mutant M22) |
+| `b` a power (`x²`, `x³` with `n = 3`, a constant); any even `n ≥ 4` | refused (guard) |
+| characteristic `p`; the zero derivation | excluded: `ℚ(x)` with `d/dx` is fixed by the input type. B1–B4 are stated for char 0 with hypotheses that the zero derivation violates: (F3) fails when `α = 0` and `f′ = 0` |
+
+**Inputs outside the call-site shape.**
+- X-S3 is stated for any `α, β, n, F`.
+- X-S4 states the call-site invariants as its hypothesis `toG0X e = some P`, which is where its
+  proof needs (F3) and `β ≠ 0` (X-S5).
+
+### 3. Honest-input controls
+
+- **For the `notElementary` exits:**
+  - class `j ≠ 0` bottom: C3, C4, C5, C6, C7 and the corpus' 10;
+  - class-0 RDE `no`: C10, C11 (RDE solvable);
+  - `c₀ ∉ ℚ`: C9 (`c₀ = −2`).
+- **For the refusals:**
+  - `e^{2x} + x` and `e^{3x} + x` are *accepted*, since they are linear in `θ = e^{qx}`;
+  - `q = 1/2` is accepted.
+
+### 4. No unstated signatures
+
+Every definition is covered by a statement:
+- N1–N4 by G1;
+- B1 by B2–B4;
+- X1–X9 by X-S1–X-S8.
+
+### 5. Path coverage
+
+- **End to end:** R-exp-1244 goes `toG0X` → chain, class 1 only → identity → `integral`.
+- **Class-0 RDE path:** C10 (`eˣ` gives an RDE at degree −2).
+- **The `notElementary` exits:**
+  - class bottom: R-exp-1246, 1247, 1248, 1251, 1255, 1266;
+  - RDE `no`: N7;
+  - `c₀`: N8.
+- **The guard:** O1, O3.
+- **Fate table against the README:** G0X is new and makes no README claim to check. The README
+  row for the mixed case is written at stage X5.
+
+### 6. Stand-ins
+
+None. The chain calls v1's `rdeBase`; nothing is hand-supplied.
+
+### 7. Failure-site table
+
+| failure site | effect | excluded by |
+|---|---|---|
+| the radical nodes read with different roots (branches) | `e ≠ ρ(F)` | `toG0X_sound` |
+| `x` read as a constant, or `θ` as `x` | a wrong problem | `toG0X_sound` |
+| a radicand not linear in `θ` read as linear | a wrong `a`, `b` | `toG0X_sound` (`A(X) = a(X)·e^{qX} + b(X)`) |
+| `q` not dividing an exponent | `θ^{r/q}` with `r/q ∉ ℤ` | `toG0X_sound` |
+| a pole at `θ = 0` or a normal place dropped | `F` not `e` | `toG0X_sound` (`e = ρ F`) |
+| `b` a power: specials `1 ∓ ct` missed | a false `notElementary` (O3) | `notPowerGuard_irreducible`, `bernoulli_reduced_iff` |
+| a special polynomial outside `{t} ∪ factors(1 − btⁿ)` | a missed log term | `bernoulli_specialSupport` |
+| `v` with a pole at `θ = 0` cancelling | a missed `v` | `bernoulli_noCancel` |
+| cancellation in a homogeneous RDE (F3 fails) | a non-unique or missed solution | `g0x_side`, `chain_notElementary` |
+| `β = 0` (a linear `t`) | division by zero in the chain | `g0x_side` |
+| algebraic constants in the Liouville form | `notElementary` too strong | `bernoulli_reduced_iff`, `runG0X_sound` |
+| `rdeBase` `undecided`/`err` read as `no` | a false `notElementary` | `chain_notElementary`, `runG0X_total` |
+| `c₀` not a constant accepted | a false `integral` | `chain_integral` |
+| an `integral` without its identity | a false `integral` | `chain_integral`, `runG0X_sound` |
+| `notElementary` true over `ℚ(x)(t)` but not over `L` (which contains `log A`) | an `L`-level overclaim | `runG0X_sound` (via `not_changeGen_tower`) |
+| a chosen sub-problem (rule 9c) | a cited equation not from `e` | `runG0X_integral_eq`, `runG0X_notElementary_eq` |
+| a refusal on an accepted input | lost reach | `runG0X_total` |
+
+`check_failure_sites.py` passes (Appendix C).
+
+### 8. Mutation table (shared harness `scripts/mutate_common.py`, spec `~/scratch/adr28/mutants.json`)
+
+**Command** (`main`'s harness, run on draft v1):
+`python3 scripts/mutate_common.py ~/scratch/adr28/mutants.json --root ~/scratch/wt-adr28`
+(spec committed as `notes/decisions/0028-mutants.json`).
+
+**Result: exit 0. 23 mutants: 17 caught, 5 equivalent with reasons, 1 required by a statement, 0 unexplained survivors.** Printed table (verbatim, with `/usr/bin/time`'s line and the exit code appended):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+M1 guard: removed: 5 #guard failures, 0 other errors -> caught
+M2 guard: any → all: 3 #guard failures, 0 other errors -> caught
+M3 guard: denominator ignored: 1 #guard failures, 0 other errors -> caught
+M4 front end: b = 0 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: b = 0 cannot pass the guard: notPowerGuard reads Yun on 0, squarefreeFactor 0 = none, so the guard is false and toG0X refuses either way)
+M5 front end: a = 0 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: linTheta requires natDegree = 1, so the θ-coefficient a = coeff 1 is nonzero: a = 0 never reaches the check)
+M6 front end: Laurent check removed: 2 #guard failures, 0 other errors -> caught
+M7 front end: n < 2 allowed: 0 #guard failures, 0 other errors -> survives (equivalent: radNodes keeps only exponents with denominator ≠ 1, and the head? step requires one, so n (an lcm of denominators ≥ 2) is ≥ 2)
+M8 front end: shared-radicand check removed: 0 #guard failures, 0 other errors -> survives (equivalent: nf refuses every radical node whose radicand is not rad (the `if A = rad` branch), so an input with a second non-integer radicand is refused by nf either way; integer-exponent ones are not in radNodes at all (M9's test))
+M9 nf: any radicand read as rad: 1 #guard failures, 0 other errors -> caught
+M10 nf: non-multiple exponent accepted: 0 #guard failures, 0 other errors -> survives (equivalent: chooseQ only returns a q dividing every exponent in thetaRs e, and nf's exp nodes are exactly those exponents, so m.den = 1 always (as ADR 0022's M7))
+M11 chain: class j≠0 bottom check removed: 17 #guard failures, 0 other errors -> caught
+M12 chain: c₀ not required rational: 1 #guard failures, 0 other errors -> caught
+M13 chain: RDE no read as 0: 1 #guard failures, 0 other errors -> caught
+M14 chain: identity check removed: 0 #guard failures, 0 other errors -> survives (required by chain_integral: X-S3's conclusion is exactly this check: the chain returns integral only under it. The chain builds w so that it always holds on its own v, c₀ (X-S8), so no test reaches the else branch)
+M15 β: sign of b′: 20 #guard failures, 0 other errors -> caught
+M16 α: sign: 20 #guard failures, 0 other errors -> caught
+M17 substTheta: t^n for t^(−n): 19 #guard failures, 0 other errors -> caught
+M18 front end: A^γ as t^(+nγ): 11 #guard failures, 0 other errors -> caught
+M19 chain: class 1 skipped: 34 #guard failures, 0 other errors -> caught
+M20 chain: w's sign: 2 #guard failures, 0 other errors -> caught
+M21 front end: q = the first exponent: 1 #guard failures, 0 other errors -> caught
+M22 front end: n = max for lcm: 1 #guard failures, 0 other errors -> caught
+M23 guard: n = 2 ∨ n odd removed: 3 #guard failures, 0 other errors -> caught
+summary: 17 caught, 5 equivalent, 1 required by a statement, 0 unexplained survivors []
+253.76 s 3416168 KB
+exit 0
+```
+
+- **Equivalent, with reasons (in the spec):** M4, M5, M7, M8, M10. Each is a check made redundant by an earlier one.
+- **Required:** M14, the identity check, is X-S3's conclusion. The rule-7 debt: at stage X1, remove it and confirm that `chain_integral`'s proof fails.
+- **First run (before two tests were added):** 8 survivors. M6 and M9 were then killed by new tests:
+  - `1/eˣ·1/√u` and `√u/(u + 1)` reach the Laurent check;
+  - `√u·exp(2·log(x + 1))` is a second radicand with an integer exponent.
+
+
+### 9. Corpus reach through the Lean entry points
+
+- **Through the draft's own Lean run** (`runG0X` on the `Expr` the Lean corpus run recorded,
+  converted by `scripts/expr2lean.py` with a round-trip check):
+  - **16 of 16** answered: 10 `integral`, 6 `notElementary`;
+  - the `integral` identities were checked exactly in `ℚ(x)(t)` by the chain;
+  - 5.2 s for all 16 (Appendix C).
+- **Agreement:** with both untrusted prototypes (`nlmono.py`, `theta_check.py`), and with Rubi's
+  answer kinds.
+- **Through today's entry points** (committed results, `d374cbf`, not re-run): all 16 are
+  reports: `integrateExpr` `expRoot` (10 with `n = 2`, 6 with `n = 3`), and router
+  `report rootOverLog`.
+
+## 7. Corpus impact
+
+| entries | today (Lean) | G0X (draft run) | Rubi |
+|---|---|---|---|
+| R-exp-1226, 1243, 1244, 1245, 1250, 1253, 1254, 1257, 1258, 1295 | report `expRoot` / `rootOverLog` | `integral` | elementary |
+| R-exp-1246, 1247, 1248, 1251, 1255, 1266 | report `expRoot` / `rootOverLog` | `notElementary` | no result |
+
+- **Rule 14:** these are report → answer changes. No test expectation flips between `integral` and
+  `notElementary`.
+- **At stage X5:** the corpus result files change for these 16 rows, recorded old/new in the build
+  log.
+
+## 8. Stages, caps, stop triggers
+
+| stage | content | Lean lines | cap |
+|---|---|---|---|
+| X1 | definitions verbatim (`Risch/NLM/Defs.lean`); Appendix B as `Test/NLMChecks.lean`; the statement check `Test/Adr28Statements.lean` with its negative control; X-S2, X-S3 | 300–600 | 2 days |
+| X2 | B2, B2′, B3 (from the spike's Lemmas A–E), G1, B4 | 1,500–3,000 | 6 days |
+| X3 | X-S1 (realization: branch, transcendence, `ρ`), X-S5 | 600–1,200 | 4 days |
+| X4 | X-S4, X-S6 (Capelli; `#check` first), X-S8, X-S7 (constants descent, `not_changeGen_tower`) | 800–1,500 | 4 days |
+| X5 | the corpus run through `runG0X` (`scripts/run_*` taking the lock); results files; README; the routing question (Q2); the build log | 200–500 + Python 100–300 | 2 days |
+| **total** | | **3,400–6,800** | **18 days** |
+
+The generic framing (G1, N2, N3, B2′) accounts for about 400–800 of these lines.
+
+**Stop and report:**
+1. G1 or B4 needs more than: the repo's Liouville form and its generic normal-place lemmas,
+   Lemmas D/E/A′, and the constants descent.
+2. X-S1 needs a global `Differential` instance, a change to `ExpLog`/`Expr`, or the branch
+   bookkeeping fails (a radical node not a power of the one root).
+3. Any Lean answer differs from `nlmono.py`/`theta_check.py` or from Rubi's answer kind. That is a
+   flip: stop (rule 14).
+4. Reach through `runG0X` on the 16 drops below 16.
+5. X-S4's proof through the imperative chain (`Id.run`, `for`) exceeds 2× its share of X4. Then
+   stop and propose a functional restatement of X7 (a definition change, so it needs sign-off).
+6. A stage exceeds its cap.
+7. Any signed-off definition or statement has to change.
+8. An unexplained mutant survivor.
+
+## 9. Follow-ups (recorded, not in this ADR)
+
+1. **Our own test cases where the curve over the base has genus ≥ 1** (lead, 2026-11-14). The
+   corpus has none, and that is where the hard pieces begin: torsion over `ℚ(x)`, B91's open
+   numerator bound, Puiseux at `θ = ∞`.
+   - Examples must have a radicand genuinely of degree ≥ 3 in `θ = e^{qx}` *after* `chooseQ`,
+     e.g. `√(e^{3x} + eˣ + x)`, or `√(e^{3x} + x)` with `eˣ` elsewhere. Note that `√(e^{3x} + x)`
+     alone is linear in `e^{3x}`.
+   - **Construction:**
+     - (a) honest `integral` cases by differentiating `v + Σ c log u` with `v, u ∈ K(θ, y)`;
+     - (b) torsion log parts from principal divisors (Cantor over `ℚ(x)`);
+     - (c) `notElementary` cases only with a proof: a non-torsion residue divisor via the
+       specialization route of the spike's §3, or residue-free integrands with no algebraic part.
+   - **Each case records** its genus, its residue divisor and its expected answer with the
+     argument.
+2. Normal denominators (X5b; generic Hermite/RT, `hermiteReduceM η`), and poles at `θ = 0` (X5c;
+   Laurent matching in `ℚ(x)(b^{1/n})`).
+3. `b` a power: the parametric special logs `log(1 ∓ ct)` (O3's class). Even `n ≥ 4`: Capelli's
+   `−4c⁴` case as a library lemma, then lift the guard's `n = 2 ∨ n odd`.
+4. The log case `θ = log x` (B2′: only `t` is special); no corpus entry.
+5. The spike's PX (10 trig entries, `x` primitive over a constant-coefficient curve) and SQ (4,
+   `u = x²`).
+6. Torsion over `ℚ(x)` (the spike's §3, route R1), deferred by the lead with the plan recorded.
+
+## 10. Risks
+
+- **R1 (X-S4 through `Id.run`).** The chain is imperative, for executable clarity. Proofs about
+  `for` loops in `Id.run` are laborious. Stop trigger 5 bounds this.
+- **R2 (the branch in X-S1).** The radical nodes must be powers of one root, through
+  `E`-additivity on `S.A`. If `gℓ ∉ S.A` could happen, X-S1 needs a hypothesis. *Our reading:*
+  `S.A` is a subgroup containing every `cᵢℓ`, so it contains `gℓ`.
+- **R3 (non-vacuity).**
+  - ADR 0008's real model on `I = (0, 1)` hosts all 16 entries: `x + eˣ > 0` and
+    `x³ + 5eˣ > 0` there, so every node is defined. Unlike ADR 0022's trig class, no complex
+    model is needed.
+  - The formal witness (an `ExpLog` on a model field) is deferred, as in ADR 0017 N7 and
+    ADR 0022.
+- **R4 (`rdeBase` totality on these inputs).** `rdeBase_spec` gives `NoUndec` and no `err` under
+  the proved weak-normalization totality; X-S8 relies on it.
+
+## 11. Questions for the lead
+
+1. **The framing (§1):**
+   - G1 for any nonlinear `η` with classified specials;
+   - the Bernoulli family B1–B4;
+   - the decision for Bernoulli only.
+
+   Accept?
+2. **Entry point:** `runG0X` as a standalone entry point first, with routing into
+   `routeExpr2` (ADR 0017's router, signed off) as a later small amendment? The alternative is to
+   route it in stage X5 now.
+3. **The `integral` meaning:** `HasElementaryIntegral L` plus the identity through `∃ ρ`
+   (ADR 0010 F3's style). Is the `∃ ρ` form, with `ρ(t)⁻ⁿ = A` pinning the root, acceptable, or
+   should `ρ` be a named definition?
+4. **The first input type is Laurent only:** no normal denominators in `t`, no poles at `θ = 0`;
+   these are stages X5b/X5c as follow-ups. It reaches all 16 corpus entries.
+
+## Appendix A: the Lean draft v1 (`~/scratch/adr28/Draft.lean`, verbatim)
+
+```lean
+import Risch.Route.XY
+import Risch.Trig.Defs
+import Risch.Exp.Driver
+import Risch.Rational.Squarefree
+import Risch.Build.EndToEnd
+import Risch.DifferentialAlgebra.MonomialExt
+import Risch.Monomial.Hermite
+import Risch.ChangeGen
+
+/-!
+# ADR 0028 draft v1: nonlinear monomials with classified specials; first instance G0X
+
+Nothing here is in `Risch/`. Definitions N1–N4 (generic), B1 (Bernoulli) and X1–X8 (the
+instance G0X) are for sign-off; statements are `sorry` (the draft compiles), except where a
+proof is noted. Scratch prototype of Lemmas A–E: `spike/mixed-core/lean/AlgExp.lean`.
+
+**The class G0X.** An exp/log expression `e` (ADR 0008's `Expr`) whose exponentials are
+`exp(r·x)` (`r ∈ ℚ`, all multiples of one `q`), with **one radicand** `A` in radical nodes
+`exp(c·log A)`, where `A = a·θ + b` is **linear in `θ = e^{qx}`** (`a, b ∈ ℚ(x)`, `a, b ≠ 0`),
+`x` allowed anywhere else (that is what makes the class mixed). With `y = A^{1/n}` (`n` the
+lcm of the radical exponents' denominators) and `t = y⁻¹`, `ℚ(x)(θ, y) = ℚ(x)(t)` and
+`Dt = α t + β t^{n+1}`, `α = −(a′/a + q)/n`, `β = ((a′/a + q)·b − b′)/n` (a **Bernoulli
+monomial**; nonlinear since `n ≥ 1`, `β ≠ 0`).
+-/
+
+namespace Risch.NLM
+
+open Risch Risch.Build Risch.Route Risch.Exp CompPoly
+open scoped Differential
+
+universe u
+
+
+/-! ## Part N: the generic layer (any nonlinear monomial; Mathlib side)
+
+The model is ADR 0004's `MonomialExt K η` (signed off, D2). `IsSpecialPoly` is ADR 0005's S23. -/
+
+section Generic
+
+open Polynomial
+
+variable {K : Type u} [Field K] [Differential K]
+
+/-- **N1.** `t` is nonlinear: `deg η ≥ 2` (Bronstein SI-I, p.88: `δ(t) ≥ 2`). -/
+def IsNonlinear (η : K[X]) : Prop := 2 ≤ η.natDegree
+
+/-- **N2. A classification of the specials.** Every monic irreducible special `p ≠ t` divides
+`S`. Supplied per family by a proved lemma (B2 for Bernoulli monomials), never at run time. -/
+def SpecialSupport (η S : K[X]) : Prop :=
+  ∀ p : K[X], p.Monic → Irreducible p → p ≠ X → IsSpecialPoly η p → p ∣ S
+
+/-- **N3. No cancellation at `p`.** With `Dp = λ·p`: for `p ∤ w` and `k ≥ 1`,
+`p ∤ Dw − k·λ·w`, i.e. `D(w/pᵏ)` keeps a pole of order exactly `k` at `p`. Supplied per
+family (B3). -/
+def NoCancelAt (η p : K[X]) : Prop :=
+  ∀ lam w : K[X], Differential.implicitDeriv η p = lam * p → ¬ p ∣ w → ∀ k : ℕ, 0 < k →
+    ¬ p ∣ Differential.implicitDeriv η w - C (k : K) * lam * w
+
+/-- **N4.** `f` is a Laurent polynomial in `t`: `f·tˢ` is a polynomial. -/
+def IsLaurent {η : K[X]} (f : MonomialExt K η) : Prop :=
+  ∃ (s : ℕ) (p : K[X]), f * MonomialExt.t ^ s = aeval (MonomialExt.t : MonomialExt K η) p
+
+/-- **G1. The reduced form (any nonlinear monomial with classified specials).** Over a field
+`K` whose constants contain an algebraically closed `C` that is all of `K(t)`'s constants: if
+the specials are supported by `S` (N2) with no cancellation at `S`'s factors (N3), then a Laurent
+`f` has an elementary integral (any constants) iff `f = v′ + Σ cᵢ·uᵢ′/uᵢ` with `v` Laurent,
+`cᵢ ∈ C`, and every `uᵢ ∈ K[t]` a nonzero divisor of a power of `t·S`. (The proof is Bronstein
+SI-I Thm 5.7.1's argument at normal places, generic in `η` in `Risch/Monomial/`, plus N3 at the
+factors of `S`.) -/
+theorem nl_reduced_iff {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C K]
+    {η : K[X]} (hη : IsNonlinear η)
+    (hconst : ∀ c : C, (algebraMap C K c)′ = 0)
+    (hC : ∀ y : MonomialExt K η, y′ = 0 → y ∈ (algebraMap C (MonomialExt K η)).range)
+    {S : K[X]} (hS0 : S ≠ 0) (hS : SpecialSupport η S)
+    (hnc : ∀ p : K[X], p.Monic → Irreducible p → p ∣ S → NoCancelAt η p)
+    {f : MonomialExt K η} (hf : IsLaurent f) :
+    HasElementaryIntegralAnyConstants (MonomialExt K η) f ↔
+      ∃ v : MonomialExt K η, IsLaurent v ∧ ∃ (m : ℕ) (c : Fin m → C) (u : Fin m → K[X]),
+        (∀ i, u i ≠ 0 ∧ ∃ N : ℕ, u i ∣ (X * S) ^ N) ∧
+        f = v′ + ∑ i, algebraMap C (MonomialExt K η) (c i) *
+          Differential.logDeriv (aeval (MonomialExt.t : MonomialExt K η) (u i)) := by
+  sorry
+
+end Generic
+
+/-! ## Part B: Bernoulli monomials `Dt = α·t + β·t^(n+1)` (`s = t^(−n)` solves `s′ = −nα·s − nβ`) -/
+
+section Bernoulli
+
+open Polynomial
+
+variable {K : Type u} [Field K] [CharZero K] [Differential K]
+
+/-- **B1.** `η = α·X + β·X^(n+1)`. -/
+noncomputable def bernoulliEta (α β : K) (n : ℕ) : K[X] := C α * X + C β * X ^ (n + 1)
+
+/-- **(F3)** for `−nα`: no nonzero `f ∈ K` with `f′ = N·(−nα)·f`, `N ≥ 1`. -/
+def HExp (α : K) (n : ℕ) : Prop :=
+  ∀ N : ℕ, 0 < N → ∀ f : K, f′ = (N : K) * (-(n : K) * α) * f → f = 0
+
+/-- **B2 (Lemma D; proved in the spike, `AlgExp.lean` `special_dvd`).** If `b` solves
+`b′ = −nαb − nβ` and (F3) holds, every monic irreducible special `p ≠ t` divides `1 − b·tⁿ`. -/
+theorem bernoulli_specialSupport {α β b : K} {n : ℕ} (hn : 0 < n)
+    (hb : b′ = -(n : K) * α * b - n * β) (hexp : HExp α n) :
+    SpecialSupport (bernoulliEta α β n) (1 - C b * X ^ n) := by
+  sorry
+
+/-- **B2′ (Lemma D′).** If `s′ = −nα·s − nβ` has no solution in `K`, `t` is the only monic
+irreducible special. (An algebraic solution `s` gives `−p_{d−1}/d ∈ K`, a solution: Lemma A′.) -/
+theorem bernoulli_special_eq_X {α β : K} {n : ℕ} (hn : 0 < n)
+    (hno : ∀ s : K, s′ ≠ -(n : K) * α * s - n * β) :
+    SpecialSupport (bernoulliEta α β n) 1 := by
+  sorry
+
+/-- **B3 (Lemma E; core proved in the spike, `no_cancel_at_special`).** No cancellation at the
+factors of `1 − b·tⁿ`. -/
+theorem bernoulli_noCancel {α β b : K} {n : ℕ} (hn : 0 < n) (hb0 : b ≠ 0)
+    (hb : b′ = -(n : K) * α * b - n * β) (hexp : HExp α n)
+    (p : K[X]) (hmon : p.Monic) (hirr : Irreducible p) (hp : p ∣ 1 - C b * X ^ n) :
+    NoCancelAt (bernoulliEta α β n) p := by
+  sorry
+
+/-- **B4. Theorem NL (Bernoulli).** With `β ≠ 0`, `b ≠ 0`, `b′ = −nαb − nβ`, (F3), and
+`1 − b·tⁿ` irreducible (the guard X4 gives this for G0X): a Laurent `f` has an elementary
+integral (any constants) iff `f = v′ + c₀·t′/t + w` with `v` Laurent, `c₀ ∈ C`, and `w ∈ K`
+having an elementary integral over `K`. -/
+theorem bernoulli_reduced_iff {C : Type u} [Field C] [IsAlgClosed C] [Algebra C K]
+    {α β b : K} {n : ℕ} (hn : 0 < n) (hβ : β ≠ 0) (hb0 : b ≠ 0)
+    (hconst : ∀ c : C, (algebraMap C K c)′ = 0)
+    (hC : ∀ y : MonomialExt K (bernoulliEta α β n), y′ = 0 →
+      y ∈ (algebraMap C (MonomialExt K (bernoulliEta α β n))).range)
+    (hb : b′ = -(n : K) * α * b - n * β) (hexp : HExp α n)
+    (hirr : Irreducible (1 - Polynomial.C b * X ^ n))
+    {f : MonomialExt K (bernoulliEta α β n)} (hf : IsLaurent f) :
+    HasElementaryIntegralAnyConstants (MonomialExt K (bernoulliEta α β n)) f ↔
+      ∃ v : MonomialExt K (bernoulliEta α β n), IsLaurent v ∧ ∃ (c₀ : C) (w : K),
+        HasElementaryIntegralAnyConstants K w ∧
+        f = v′ + algebraMap C _ c₀ * Differential.logDeriv (MonomialExt.t :
+          MonomialExt K (bernoulliEta α β n)) + algebraMap K _ w := by
+  sorry
+
+end Bernoulli
+
+/-! ## Part X: the instance G0X (executable) -/
+
+section G0X
+
+/-- `ℚ(x)` with `d/dx` (local, as in `Risch.Exp.ElemForm0`). -/
+local instance : Differential (Lvl 0) := ⟨Tower.base.D⟩
+
+/-- **X1.** `η = α·t + β·t^(n+1)` over `ℚ(x)`, executable. -/
+def etaP (α β : Lvl 0) (n : ℕ) : Poly (Lvl 0) :=
+  CPolynomial.C α * CPolynomial.X + CPolynomial.C β * CPolynomial.X ^ (n + 1)
+
+/-- **X1.** The model derivation on `ℚ(x)(t)` (`Lvl 1`, reduced fractions over `ℚ(x)`) with
+`t′ = η`: `Frac.derivation` (Phase 3, computable; `toRF_derivFun` identifies it with
+`MonomialExt`'s). **Not an instance.** -/
+def Dη (α β : Lvl 0) (n : ℕ) : Derivation ℤ (Lvl 1) (Lvl 1) :=
+  Frac.derivation (etaP α β n)
+
+/-- **X2.** The problem computed from `e` (problem data only, rule 9c). -/
+structure G0XProblem where
+  /-- `θ = e^{q x}`. -/
+  q : ℚ
+  /-- The radicand `A`, as written in `e`. -/
+  rad : Expr
+  /-- `y = A^{1/n}`. -/
+  n : ℕ
+  /-- `A = a·θ + b`. -/
+  a : Lvl 0
+  b : Lvl 0
+  /-- `e = F(t)`, `t = y⁻¹`, as an element of `ℚ(x)(t)` (`Lvl 1`, `t` = `Lvl.t 0`). -/
+  F : Lvl 1
+
+/-- **X2.** The exponents `r` of the linear exponentials `exp(r·x)` of `e` (ADR 0014's F1
+`linExp?`), in subterm order. -/
+def thetaRs (e : Expr) : List ℚ := e.subterms.filterMap linExp?
+
+/-- **X2.** The radical nodes `exp(c·log A)` of `e` with `c ∉ ℤ` (ADR 0014's F1 `radNode?`). -/
+def radNodes (e : Expr) : List (ℚ × Expr) :=
+  e.subterms.filterMap fun s => match radNode? s with
+    | some (c, a) => if c.den = 1 then none else some (c, a)
+    | none => none
+
+/-- **X3.** A term `c(θ)·A^γ`: `γ ∈ ℚ`, `c ∈ ℚ(x)(θ)` (`Lvl 1`, `θ` read as `Lvl.t 0`). -/
+abbrev Term := ℚ × Lvl 1
+
+/-- Add a term (merging equal `γ`; zero coefficients dropped). -/
+def addTerm (s : List Term) (t : Term) : List Term :=
+  if t.2 = 0 then s else
+  match s.find? (·.1 = t.1) with
+  | some u =>
+    let c := u.2 + t.2
+    let s' := s.filter (·.1 ≠ t.1)
+    if c = 0 then s' else s' ++ [(t.1, c)]
+  | none => s ++ [t]
+
+def addSum (s t : List Term) : List Term := t.foldl addTerm s
+
+def mulSum (s t : List Term) : List Term :=
+  s.foldl (fun acc u => t.foldl (fun acc v => addTerm acc (u.1 + v.1, u.2 * v.2)) acc) []
+
+def powSum (s : List Term) : ℕ → List Term
+  | 0 => [(0, 1)]
+  | k + 1 => mulSum (powSum s k) s
+
+/-- **X3.** The normal form `Σ c_γ(θ)·A^γ` of `e`, reading `exp(r·x)` as `θ^{r/q}` and the
+radical nodes `exp(c·log A)` (the one radicand `rad`) as `A^c`. `none` on: another `exp` or
+any `log` (outside radical nodes), an exponent not a multiple of `q`, the inverse or a
+negative power of a sum of several `γ`-terms. `x` is allowed everywhere else. -/
+def nf (q : ℚ) (rad : Expr) : Expr → Option (List Term)
+  | .x => some [(0, Lvl.x 1)]
+  | .rat r => some (addTerm [] (0, (r : Lvl 1)))
+  | .add a b => do pure (addSum (← nf q rad a) (← nf q rad b))
+  | .mul a b => do pure (mulSum (← nf q rad a) (← nf q rad b))
+  | .neg a => do pure ((← nf q rad a).map fun t => (t.1, -t.2))
+  | .inv a => do
+      match ← nf q rad a with
+      | [(g, c)] => pure [(-g, c⁻¹)]
+      | _ => none
+  | .zpow a k => do
+      let s ← nf q rad a
+      if 0 ≤ k then pure (powSum s k.toNat)
+      else match s with
+        | [(g, c)] => pure [(g * k, c ^ k)]
+        | _ => none
+  | e@(.exp _) =>
+      match linExp? e with
+      | some r =>
+        let m := r / q
+        if m.den = 1 then some [(0, (Lvl.t 0 : Lvl 1) ^ m.num)] else none
+      | none =>
+        match radNode? e with
+        | some (c, A) => if A = rad then some [(c, 1)] else none
+        | none => none
+  | .log _ => none
+
+/-- **X4.** `a·θ + b` from a polynomial of degree exactly 1 in `θ`. -/
+def linTheta (c : Lvl 1) : Option (Lvl 0 × Lvl 0) :=
+  if c.1.den = 1 ∧ c.1.num.natDegree = 1 then some (c.1.num.coeff 1, c.1.num.coeff 0) else none
+
+/-- **X4.** The multiplicities of the non-constant squarefree factors (Yun, validated). -/
+def sqfMults (p : Poly ℚ) : Option (List ℕ) := do
+  let l ← Poly.squarefreeFactor p
+  pure ((l.zipIdx).filterMap fun (f, i) => if 0 < f.natDegree then some (i + 1) else none)
+
+/-- **X4. The "b is not a power" guard.** `n = 2` or `n` odd, and for every prime `d ∣ n`, some
+non-constant squarefree factor of `b`'s numerator or denominator has multiplicity not divisible
+by `d`. Then `b` is not a `d`-th power in `C(x)` for any algebraically closed `C ⊇ ℚ`
+(squarefree stays squarefree over `C`), so `1 − b·tⁿ` is irreducible over `C(x)` (Mathlib's
+`X_pow_sub_C_irreducible_of_prime` for `n = 2`, `X_pow_sub_C_irreducible_iff_forall_prime_of_odd`
+for odd `n`; even `n ≥ 4`, Capelli's `−4c⁴` case, has no Mathlib lemma and is refused). `false`
+if Yun's check fails. -/
+def notPowerGuard (b : Lvl 0) (n : ℕ) : Bool :=
+  (n == 2 || n % 2 == 1) &&
+  match sqfMults b.1.num, sqfMults b.1.den with
+  | some m₁, some m₂ => (n.primeFactorsList.dedup).all fun d => (m₁ ++ m₂).any (· % d ≠ 0)
+  | _, _ => false
+
+/-- **X5.** `θ ↦ (t^{−n} − b)/a` on `c(θ) ∈ ℚ(x)(θ)`, giving an element of `ℚ(x)(t)`. -/
+def substTheta (a b : Lvl 0) (n : ℕ) (c : Lvl 1) : Lvl 1 :=
+  let θt : Lvl 1 := ((Lvl.t 0 : Lvl 1) ^ (-(n : ℤ)) - Lvl.up b) / Lvl.up a
+  CPolynomial.eval₂ Lvl.up θt c.1.num / CPolynomial.eval₂ Lvl.up θt c.1.den
+
+/-- **X5.** `F` is a Laurent polynomial in `t`: its (monic) denominator is `t^s`. -/
+def IsLaurentB (F : Lvl 1) : Bool :=
+  F.1.den == CPolynomial.monomial F.1.den.natDegree (1 : Lvl 0)
+
+/-- **X5. The front end** (all data computed from `e`, rule 9c). `q` is ADR 0022's
+`chooseQ` on `thetaRs e`; the radicand is the first radical node's, and every radical node
+must share it; `n` is the lcm of the radical exponents' denominators. Refuses (`none`):
+no `θ`, no radical, two radicands, a radicand not of the form `a·θ + b` with `a, b ≠ 0`, `b` a
+power (`notPowerGuard`), `n < 2`, and an `F` with a denominator other than a power of `t`
+(normal places of `ℚ(x)(t)` and poles at `θ = 0`: stages X5b/X5c, not this ADR's first
+input type). -/
+def toG0X (e : Expr) : Option G0XProblem := do
+  let q ← Trig.chooseQ (thetaRs e)
+  let (_, A) ← (radNodes e).head?
+  if !(radNodes e).all (·.2 = A) then none
+  let n := ((radNodes e).map (·.1.den)).foldl Nat.lcm 1
+  if n < 2 then none
+  let cA ← match nf q A A with
+    | some [(0, c)] => some c
+    | _ => none
+  let (a, b) ← linTheta cA
+  if a = 0 ∨ b = 0 then none
+  if !notPowerGuard b n then none
+  let s ← nf q A e
+  let mut F : Lvl 1 := 0
+  for (g, c) in s do
+    let m := g * n
+    if m.den ≠ 1 then none
+    F := F + substTheta a b n c * (Lvl.t 0 : Lvl 1) ^ (-m.num)
+  if !IsLaurentB F then none
+  pure ⟨q, A, n, a, b, F⟩
+
+/-- **X6.** `α = −(a′/a + q)/n` and `β = ((a′/a + q)·b − b′)/n`. -/
+def alphaOf (P : G0XProblem) : Lvl 0 := -(Tower.base.D P.a / P.a + (P.q : Lvl 0)) / (P.n : Lvl 0)
+def betaOf (P : G0XProblem) : Lvl 0 :=
+  ((Tower.base.D P.a / P.a + (P.q : Lvl 0)) * P.b - Tower.base.D P.b) / (P.n : Lvl 0)
+
+/-- **X7.** The chain's answer on `F = Σ F_m t^m`. -/
+inductive ChainOut where
+  /-- `F = Dη v + c₀·(Dη t)/t + w`, checked by the chain itself (exact equality in `Lvl 1`). -/
+  | integral (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
+  /-- Equation `E_deg` of eigenclass `cls` (`deg ≡ cls mod n`) has no solution. -/
+  | notElementary (cls : ℕ) (deg : ℤ)
+  | failed (msg : String)
+
+/-- The `t`-order of the denominator `t^s` of a Laurent `F`. -/
+def tPow (F : Lvl 1) : ℕ := F.1.den.natDegree
+
+/-- `F_m`, the coefficient of `t^m` of a Laurent `F`. -/
+def coeffAt (F : Lvl 1) (m : ℤ) : Lvl 0 :=
+  let s : ℤ := tPow F
+  if m + s < 0 then 0 else F.1.num.coeff (m + s).toNat
+
+def look (v : List (ℤ × Lvl 0)) (m : ℤ) : Lvl 0 := ((v.find? (·.1 = m)).map (·.2)).getD 0
+
+/-- The degrees `m ∈ [lo, hi]` with `m ≡ j (mod n)`, descending. -/
+def classDesc (lo hi : ℤ) (n j : ℕ) : List ℤ :=
+  ((List.range (hi - lo + 1).toNat).map fun i => hi - (i : ℤ)).filter fun m => m % (n : ℤ) = j
+
+/-- **X7. The chain** (Theorem NL's decision; ADR §2.4). Equations, for every `m`:
+`E_m : F_m − [m = 0](c₀α + w) − [m = n]·c₀β = v_m′ + mα·v_m + (m − n)β·v_{m−n}`.
+* class `j ≠ 0`: `v_{m−n} := (F_m − v_m′ − mα v_m)/((m − n)β)` for `m` from `hi` down to `lo`;
+  then `v_k = 0` is required for `k ∈ [lo − n, lo)` (B4: no `v` below `F`'s support);
+* class `0`: for `m < 0` ascending, `v_m` from `rdeBase (mα) (F_m − (m − n)β v_{m−n})`;
+  for `m ≥ 2n` descending, `v_{m−n}` by division; `c₀ := (F_n − v_n′ − nα v_n)/β` must be in
+  `ℚ`; `v₀ := 0` and `w := F₀ + nβ·v_{−n} − c₀α`.
+* the answer `integral` is returned only if `F = Dη v + c₀·Dη t / t + w` holds exactly. -/
+def chain (α β : Lvl 0) (n : ℕ) (F : Lvl 1) : ChainOut := Id.run do
+  let D0 := Tower.base.D
+  let N : ℤ := n
+  let lo : ℤ := -(tPow F : ℤ)
+  let hi : ℤ := (F.1.num.natDegree : ℤ) - tPow F
+  if β = 0 ∨ n = 0 then return .failed "β = 0 or n = 0"
+  let mut v : List (ℤ × Lvl 0) := []
+  -- classes j ≠ 0: top-down by division
+  for j in (List.range n).drop 1 do
+    let mut vj : List (ℤ × Lvl 0) := []
+    for m in classDesc lo hi n j do
+      let vm := look vj m
+      let rest := coeffAt F m - D0 vm - ((m : ℚ) : Lvl 0) * α * vm
+      vj := (m - N, rest / (((m - N : ℤ) : ℚ) * β : Lvl 0)) :: vj
+    if vj.any (fun p => p.1 < lo ∧ p.2 ≠ 0) then
+      return .notElementary j lo
+    v := v ++ vj.filter (fun p => lo ≤ p.1)
+  -- class 0, negative degrees: bottom-up by RDEs over ℚ(x)
+  let mut v0 : List (ℤ × Lvl 0) := []
+  for m in (classDesc lo (-1) n 0).reverse do
+    let rhs := coeffAt F m - (((m - N : ℤ) : ℚ) : Lvl 0) * β * look v0 (m - N)
+    match rdeBase (((m : ℚ) : Lvl 0) * α) rhs with
+    | .sol y => v0 := (m, y) :: v0
+    | .no => return .notElementary 0 m
+    | _ => return .failed "rdeBase: undecided or err"
+  -- class 0, degrees ≥ 2n: top-down by division
+  for m in classDesc (2 * N) hi n 0 do
+    let vm := look v0 m
+    let rest := coeffAt F m - D0 vm - ((m : ℚ) : Lvl 0) * α * vm
+    v0 := (m - N, rest / ((((m - N : ℤ) : ℚ) : Lvl 0) * β)) :: v0
+  let vn := look v0 N
+  let c := (coeffAt F N - D0 vn - (N : Lvl 0) * α * vn) / β
+  let some c₀ := Risch.Build.ratOf c | return .notElementary 0 N
+  let w := coeffAt F 0 + (N : Lvl 0) * β * look v0 (-N) - (c₀ : Lvl 0) * α
+  v := v ++ v0
+  let vT : Lvl 1 := v.foldl (fun acc p => acc + Lvl.up p.2 * (Lvl.t 0 : Lvl 1) ^ p.1) 0
+  let D := Dη α β n
+  let tt : Lvl 1 := Lvl.t 0
+  if D vT + (c₀ : Lvl 1) * (D tt / tt) + Lvl.up w = F then
+    return .integral vT c₀ w
+  else return .failed "identity check"
+
+/-- **X8. The run**: the front end, then the chain on the computed problem (rule 9c). -/
+inductive G0XResult (e : Expr) where
+  | integral (P : G0XProblem) (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
+  | notElementary (P : G0XProblem) (h : toG0X e = some P) (cls : ℕ) (deg : ℤ)
+  | refused (msg : String)
+
+/-- **X8.** -/
+def runG0X (e : Expr) : G0XResult e :=
+  match h : toG0X e with
+  | none => .refused "not in G0X (toG0X)"
+  | some P =>
+    match chain (alphaOf P) (betaOf P) P.n P.F with
+    | .integral v c₀ w => .integral P h v c₀ w
+    | .notElementary j m => .notElementary P h j m
+    | .failed msg => .refused msg
+
+/-- The verdict, for tests. -/
+def G0XResult.verdict {e : Expr} : G0XResult e → String
+  | .integral .. => "integral"
+  | .notElementary .. => "notElementary"
+  | .refused m => "refused: " ++ m
+
+/-! ### X9: the meaning, and the statements for sign-off -/
+
+section Meaning
+
+variable {L : Type u} [Field L] [Differential L]
+
+/-- **X9. The meaning of an answer** in `S` at `X`.
+* `integral`: an elementary integral in `L` (constants contained, as v1's `integral`), **and**
+  the certificate's identity in `L` through a realization `ρ` of the model `ℚ(x)(t)` that sends
+  `x ↦ X`, respects `Dη`, and sends `t` to an inverse `n`-th root of the radicand's value
+  (ADR 0010 F3's style: the identity is stated, not only existence).
+* `notElementary`: no elementary integral over `L`, even with new constants.
+* `refused`: nothing. -/
+def G0XResult.Holds {e : Expr} (S : ExpLog L) (X : L) : G0XResult e → Prop
+  | .integral P _ v c₀ w =>
+      HasElementaryIntegral L (e.eval S X) ∧
+      ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧
+        (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
+        (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
+        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w)
+  | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L (e.eval S X)
+  | .refused _ => True
+
+end Meaning
+
+section Statements
+
+open Polynomial
+
+variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L]
+  [Algebra C L]
+
+/-- **X-S1. The transfer (realization).** In any exp/log structure with `X′ = 1` and constant
+`C`: for a problem the front end computed from `e`, there is an injective `ρ : ℚ(x)(t) → L`
+with `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ` the radicand's value `a(X)·e^{qX} + b(X)`, and
+`e`'s value `ρ F`. (`q·X ∈ S.A` because `q` is one of `e`'s own exponents; `t` is
+transcendental over `ℚ(X)` by Lemma B and (F3) over `C(X)`; the radical nodes' values are
+powers of one `n`-th root by the `E`-additivity on `S.A`.) -/
+theorem toG0X_sound (e : Expr) (P : G0XProblem) (hP : toG0X e = some P)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hdef : e.Defined S X) :
+    ∃ ρ : Lvl 1 →+* L, Function.Injective ρ ∧ ρ (Lvl.x 1) = X ∧
+      (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
+      (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
+      P.rad.eval S X = ρ (Lvl.up P.a) * S.E ((P.q : L) * X) + ρ (Lvl.up P.b) ∧
+      e.eval S X = ρ P.F := by
+  sorry
+
+/-- **X-S2. Provenance** (rule 9c): the answer is the chain's on the computed problem. -/
+theorem runG0X_integral_eq {e : Expr} {P : G0XProblem} {h : toG0X e = some P} {v : Lvl 1}
+    {c₀ : ℚ} {w : Lvl 0} (hr : runG0X e = .integral P h v c₀ w) :
+    chain (alphaOf P) (betaOf P) P.n P.F = .integral v c₀ w := by
+  sorry
+
+theorem runG0X_notElementary_eq {e : Expr} {P : G0XProblem} {h : toG0X e = some P}
+    {j : ℕ} {m : ℤ} (hr : runG0X e = .notElementary P h j m) :
+    chain (alphaOf P) (betaOf P) P.n P.F = .notElementary j m := by
+  sorry
+
+/-- **X-S3. The chain's `integral` is its identity** (exact equality in `Lvl 1`). -/
+theorem chain_integral {α β : Lvl 0} {n : ℕ} {F v : Lvl 1} {c₀ : ℚ} {w : Lvl 0}
+    (h : chain α β n F = .integral v c₀ w) :
+    Dη α β n v + (c₀ : Lvl 1) * (Dη α β n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = F := by
+  sorry
+
+/-- **X-S4. The chain's `notElementary` is exact** on every problem the front end computes:
+no Laurent `v ∈ ℚ(x)(t)`, `c₀ ∈ ℚ`, `w ∈ ℚ(x)` give `F = Dη v + c₀·Dη t / t + w`. (Uses
+`rdeBase_no`, (F3) for `P` (X-S5), `β ≠ 0` and uniqueness of every step; ADR §2.4.) -/
+theorem chain_notElementary (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) {j : ℕ} {m : ℤ}
+    (h : chain (alphaOf P) (betaOf P) P.n P.F = .notElementary j m) :
+    ¬ ∃ v : Lvl 1, IsLaurentB v = true ∧ ∃ (c₀ : ℚ) (w : Lvl 0),
+      Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
+        (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = P.F := by
+  sorry
+
+/-- **X-S5. (F3) and the side conditions for every computed problem**: `n ≥ 2`, `β ≠ 0`,
+`b ≠ 0`, `b′ = −nαb − nβ`, and no nonzero `f ∈ ℚ(x)` with `f′ = N·(−nα)·f` (`N ≥ 1`):
+`−nα = a′/a + q` with `q ≠ 0` (Lemma C on `f/aᴺ`). -/
+theorem g0x_side (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) :
+    2 ≤ P.n ∧ betaOf P ≠ 0 ∧ P.b ≠ 0 ∧
+    Tower.base.D P.b = -(P.n : Lvl 0) * alphaOf P * P.b - (P.n : Lvl 0) * betaOf P ∧
+    ∀ N : ℕ, 0 < N → ∀ f : Lvl 0,
+      Tower.base.D f = (N : Lvl 0) * (-(P.n : Lvl 0) * alphaOf P) * f → f = 0 := by
+  sorry
+
+/-- **X-S6. The guard gives irreducibility** of `1 − b·tⁿ` over `C(x)`, `C` algebraically
+closed (Capelli), for the image of `b` under any ring hom `φ : ℚ(x) → C(x)` with `φ x = x`. -/
+theorem notPowerGuard_irreducible (b : Lvl 0) (n : ℕ) (hn : 2 ≤ n)
+    (hg : notPowerGuard b n = true) (φ : Lvl 0 →+* RatFunc C) (hφ : φ (Lvl.x 0) = RatFunc.X) :
+    Irreducible (1 - Polynomial.C (φ b) * X ^ n : (RatFunc C)[X]) := by
+  sorry
+
+/-- **X-S7. Soundness** (the house hypotheses of `integrateExpr_sound`): every answer holds. -/
+theorem runG0X_sound (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) : (runG0X e).Holds S X := by
+  sorry
+
+/-- **X-S8. Completeness on the class**: on an input the front end accepts, the run never
+refuses (the chain never answers `failed`: `rdeBase` has no `undecided`/`err` on `ℚ(x)`,
+`rdeBase_spec`; the identity check passes by X-S3's construction). -/
+theorem runG0X_total (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) :
+    ∀ msg, runG0X e ≠ .refused msg := by
+  sorry
+
+end Statements
+
+end G0X
+
+end Risch.NLM
+```
+
+## Appendix B: the tests v1 (verbatim)
+
+`~/scratch/adr28/CorpusBody.lean` (generated by `~/scratch/adr28/scripts/expr2lean.py` from `corpus/explog_expr_results.json`, the Lean corpus run's own `Expr` text, with a round-trip check):
+
+```lean
+namespace Risch.NLM.Corpus
+
+/-- R-exp-1226: `((exp(x) + (1)))*((exp(((1/2))*(log((x + exp(x))))))**(-1))` -/
+def R_exp_1226 : Risch.Build.Expr := (.mul (.add (.exp .x) (.rat (1/1 : ℚ))) (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x))))) (-1)))
+
+/-- R-exp-1243: `((exp(x))*((exp(((1/2))*(log((x + exp(x))))))**(-1)) + ((1))*((exp(((1/2))*(log((x + exp(x))))))**(-1)))` -/
+def R_exp_1243 : Risch.Build.Expr := (.add (.mul (.exp .x) (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x))))) (-1))) (.mul (.rat (1/1 : ℚ)) (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x))))) (-1))))
+
+/-- R-exp-1244: `(((x)*((exp(x) + (1))))*((exp(((1/2))*(log((x + exp(x))))))**(-1)) + ((2))*(exp(((1/2))*(log((x + exp(x)))))))` -/
+def R_exp_1244 : Risch.Build.Expr := (.add (.mul (.mul .x (.add (.exp .x) (.rat (1/1 : ℚ)))) (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x))))) (-1))) (.mul (.rat (2/1 : ℚ)) (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x)))))))
+
+/-- R-exp-1245: `((((x)*(exp(x)))*((exp(((1/2))*(log((x + exp(x))))))**(-1)) + (x)*((exp(((1/2))*(log((x + exp(x))))))**(-1))) + ((2))*(exp(((1/2))*(log((x + exp(x)))))))` -/
+def R_exp_1245 : Risch.Build.Expr := (.add (.add (.mul (.mul .x (.exp .x)) (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x))))) (-1))) (.mul .x (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x))))) (-1)))) (.mul (.rat (2/1 : ℚ)) (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x)))))))
+
+/-- R-exp-1246: `((x)*((exp(x) + (1))))*((exp(((1/2))*(log((x + exp(x))))))**(-1))` -/
+def R_exp_1246 : Risch.Build.Expr := (.mul (.mul .x (.add (.exp .x) (.rat (1/1 : ℚ)))) (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x))))) (-1)))
+
+/-- R-exp-1247: `(((x)*(exp(x)))*((exp(((1/2))*(log((x + exp(x))))))**(-1)) + (x)*((exp(((1/2))*(log((x + exp(x))))))**(-1)))` -/
+def R_exp_1247 : Risch.Build.Expr := (.add (.mul (.mul .x (.exp .x)) (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x))))) (-1))) (.mul .x (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x))))) (-1))))
+
+/-- R-exp-1248: `((x)*(exp(x)))*((exp(((1/2))*(log((x + exp(x))))))**(-1))` -/
+def R_exp_1248 : Risch.Build.Expr := (.mul (.mul .x (.exp .x)) (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x))))) (-1)))
+
+/-- R-exp-1250: `((((x)**(2))*((((3))*((x)**(2)) + ((5))*(exp(x)))))*((((5))*(exp(((1/2))*(log(((x)**(3) + ((5))*(exp(x))))))))**(-1)) + ((((4))*(x))*(exp(((1/2))*(log(((x)**(3) + ((5))*(exp(x))))))))*(((5))**(-1)))` -/
+def R_exp_1250 : Risch.Build.Expr := (.add (.mul (.mul (.zpow .x (2)) (.add (.mul (.rat (3/1 : ℚ)) (.zpow .x (2))) (.mul (.rat (5/1 : ℚ)) (.exp .x)))) (.zpow (.mul (.rat (5/1 : ℚ)) (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add (.zpow .x (3)) (.mul (.rat (5/1 : ℚ)) (.exp .x))))))) (-1))) (.mul (.mul (.mul (.rat (4/1 : ℚ)) .x) (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add (.zpow .x (3)) (.mul (.rat (5/1 : ℚ)) (.exp .x))))))) (.zpow (.rat (5/1 : ℚ)) (-1))))
+
+/-- R-exp-1251: `(((x)**(2))*(exp(x)))*((exp(((1/2))*(log(((x)**(3) + ((5))*(exp(x)))))))**(-1))` -/
+def R_exp_1251 : Risch.Build.Expr := (.mul (.mul (.zpow .x (2)) (.exp .x)) (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add (.zpow .x (3)) (.mul (.rat (5/1 : ℚ)) (.exp .x)))))) (-1)))
+
+/-- R-exp-1253: `(((-1) + ((-1))*(exp(x))))*((exp(((1/3))*(log((x + exp(x))))))**(-1))` -/
+def R_exp_1253 : Risch.Build.Expr := (.mul (.add (.rat (-1/1 : ℚ)) (.mul (.rat (-1/1 : ℚ)) (.exp .x))) (.zpow (.exp (.mul (.rat (1/3 : ℚ)) (.log (.add .x (.exp .x))))) (-1)))
+
+/-- R-exp-1254: `(((x)*((exp(((1/3))*(log((x + exp(x))))))**(-1)) + ((-1))*(exp(((2/3))*(log((x + exp(x))))))) + ((-1))*(((1))*((exp(((1/3))*(log((x + exp(x))))))**(-1))))` -/
+def R_exp_1254 : Risch.Build.Expr := (.add (.add (.mul .x (.zpow (.exp (.mul (.rat (1/3 : ℚ)) (.log (.add .x (.exp .x))))) (-1))) (.mul (.rat (-1/1 : ℚ)) (.exp (.mul (.rat (2/3 : ℚ)) (.log (.add .x (.exp .x))))))) (.mul (.rat (-1/1 : ℚ)) (.mul (.rat (1/1 : ℚ)) (.zpow (.exp (.mul (.rat (1/3 : ℚ)) (.log (.add .x (.exp .x))))) (-1)))))
+
+/-- R-exp-1255: `(x)*((exp(((1/3))*(log((x + exp(x))))))**(-1))` -/
+def R_exp_1255 : Risch.Build.Expr := (.mul .x (.zpow (.exp (.mul (.rat (1/3 : ℚ)) (.log (.add .x (.exp .x))))) (-1)))
+
+/-- R-exp-1257: `((((5))*(x) + ((((2))*(x) + (3)))*(exp(x))))*((exp(((1/3))*(log((x + exp(x))))))**(-1))` -/
+def R_exp_1257 : Risch.Build.Expr := (.mul (.add (.mul (.rat (5/1 : ℚ)) .x) (.mul (.add (.mul (.rat (2/1 : ℚ)) .x) (.rat (3/1 : ℚ))) (.exp .x))) (.zpow (.exp (.mul (.rat (1/3 : ℚ)) (.log (.add .x (.exp .x))))) (-1)))
+
+/-- R-exp-1258: `((((((2))*(x))*(exp(x)))*((exp(((1/3))*(log((x + exp(x))))))**(-1)) + (((2))*(x))*((exp(((1/3))*(log((x + exp(x))))))**(-1))) + ((3))*(exp(((2/3))*(log((x + exp(x)))))))` -/
+def R_exp_1258 : Risch.Build.Expr := (.add (.add (.mul (.mul (.mul (.rat (2/1 : ℚ)) .x) (.exp .x)) (.zpow (.exp (.mul (.rat (1/3 : ℚ)) (.log (.add .x (.exp .x))))) (-1))) (.mul (.mul (.rat (2/1 : ℚ)) .x) (.zpow (.exp (.mul (.rat (1/3 : ℚ)) (.log (.add .x (.exp .x))))) (-1)))) (.mul (.rat (3/1 : ℚ)) (.exp (.mul (.rat (2/3 : ℚ)) (.log (.add .x (.exp .x)))))))
+
+/-- R-exp-1266: `((x)**(2))*((exp(((1/2))*(log((x + exp(x))))))**(-1))` -/
+def R_exp_1266 : Risch.Build.Expr := (.mul (.zpow .x (2)) (.zpow (.exp (.mul (.rat (1/2 : ℚ)) (.log (.add .x (.exp .x))))) (-1)))
+
+/-- R-exp-1295: `(((((5))*((x)**(2)) + ((3))*(exp(((1/3))*(log((x + exp(x))))))) + ((((2))*((x)**(2)) + ((3))*(x)))*(exp(x))))*(((x)*(exp(((1/3))*(log((x + exp(x)))))))**(-1))` -/
+def R_exp_1295 : Risch.Build.Expr := (.mul (.add (.add (.mul (.rat (5/1 : ℚ)) (.zpow .x (2))) (.mul (.rat (3/1 : ℚ)) (.exp (.mul (.rat (1/3 : ℚ)) (.log (.add .x (.exp .x))))))) (.mul (.add (.mul (.rat (2/1 : ℚ)) (.zpow .x (2))) (.mul (.rat (3/1 : ℚ)) .x)) (.exp .x))) (.zpow (.mul .x (.exp (.mul (.rat (1/3 : ℚ)) (.log (.add .x (.exp .x)))))) (-1)))
+
+end Risch.NLM.Corpus
+```
+
+`~/scratch/adr28/TestsBody.lean`:
+
+```lean
+/-! # ADR 0028 draft v1: tests (Appendix B). Compiled after the draft and `Corpus.lean`. -/
+
+namespace Risch.NLM.Tests
+
+open Risch Risch.Build Risch.NLM Risch.NLM.Corpus
+
+abbrev E := Risch.Build.Expr
+def q (r : ℚ) : E := .rat r
+def ex : E := .exp .x
+def exq (r : ℚ) : E := .exp (.mul (.rat r) .x)
+def rt (c : ℚ) (A : E) : E := .exp (.mul (.rat c) (.log A))
+def u : E := .add .x ex                 -- x + eˣ
+def up : E := .add (q 1) ex              -- u′ = 1 + eˣ
+def sq (A : E) : E := rt (1/2) A
+def isq (A : E) : E := .zpow (sq A) (-1)
+def v (e : E) : String := (runG0X e).verdict
+
+/-! ## The corpus (16 entries, the Lean run's own `Expr` text; Rubi: 10 el, 6 no result) -/
+#guard v R_exp_1226 == "integral"
+#guard v R_exp_1243 == "integral"
+#guard v R_exp_1244 == "integral"
+#guard v R_exp_1245 == "integral"
+#guard v R_exp_1246 == "notElementary"
+#guard v R_exp_1247 == "notElementary"
+#guard v R_exp_1248 == "notElementary"
+#guard v R_exp_1250 == "integral"
+#guard v R_exp_1251 == "notElementary"
+#guard v R_exp_1253 == "integral"
+#guard v R_exp_1254 == "integral"
+#guard v R_exp_1255 == "notElementary"
+#guard v R_exp_1257 == "integral"
+#guard v R_exp_1258 == "integral"
+#guard v R_exp_1266 == "notElementary"
+#guard v R_exp_1295 == "integral"
+
+/-! ## Honest-input controls (checklist 3): every `notElementary` exit has integrable neighbours -/
+-- C3: D(x√u)
+#guard v (.add (sq u) (.mul (.mul .x up) (.mul (q (1/2)) (isq u)))) == "integral"
+-- C4: D(x²√u) + 1/x
+#guard v (.add (.add (.mul (.mul (.zpow .x 2) up) (.mul (q (1/2)) (isq u)))
+    (.mul (.mul (q 2) .x) (sq u))) (.inv .x)) == "integral"
+-- C5: D(u^{−1/2}) = −u′/(2u^{3/2})
+#guard v (.mul (.mul (q (-1/2)) up) (rt (-3/2) u)) == "integral"
+-- C6: D(x³u^{1/3})
+#guard v (.add (.mul (.mul up (.zpow .x 3)) (.mul (q (1/3)) (rt (-2/3) u)))
+    (.mul (.mul (q 3) (.zpow .x 2)) (rt (1/3) u))) == "integral"
+-- C7: D(u^{3/2})
+#guard v (.mul (.mul (q (3/2)) up) (sq u)) == "integral"
+-- C9: D(log u + 2√u), a nonzero c₀
+#guard v (.add (.mul up (.inv u)) (.mul up (isq u))) == "integral"
+-- C10: D(eˣ + 2√u), a class-0 RDE at degree −2
+#guard v (.add ex (.mul up (isq u))) == "integral"
+-- C11: D((x−1)eˣ + x√u)
+#guard v (.add (.add (.mul .x ex) (.mul (.mul up .x) (.mul (q (1/2)) (isq u)))) (sq u)) == "integral"
+-- q = 1/2: D(√(e^{x/2} + x))
+#guard v (.mul (.add (.mul (q (1/2)) (exq (1/2))) (q 1))
+    (.mul (q (1/2)) (isq (.add (exq (1/2)) .x)))) == "integral"
+-- 0·√u
+#guard v (.mul (q 0) (sq u)) == "integral"
+
+/-! ## Negative controls -/
+#guard v (sq u) == "notElementary"                                   -- N1 √u
+#guard v (isq u) == "notElementary"                                  -- N2 1/√u
+#guard v (.add (.add (sq u) (.mul (.mul .x up) (.mul (q (1/2)) (isq u)))) (isq u))
+    == "notElementary"                                               -- N3 C3 + 1/√u
+#guard v (.mul ex (isq u)) == "notElementary"                        -- N4 eˣ/√u
+#guard v (rt (1/3) u) == "notElementary"                             -- N5 u^{1/3}
+#guard v (.add (.mul ex (.inv .x)) (.mul up (isq u))) == "notElementary"  -- N7 (Ei: RDE no)
+#guard v (.add (.mul (.mul .x up) (.inv u)) (.mul up (isq u)))
+    == "notElementary"                                               -- N8 c₀ = −2x
+
+/-! ## Degenerate settings and refusals (checklist 2) -/
+#guard v (.mul (exq 2) (sq u)) == "notElementary"   -- q must be 1 (chooseQ), not the first exponent 2
+#guard v (.add (rt (1/3) u) (rt (1/5) u)) == "notElementary"   -- n = lcm(3, 5) = 15 (mutant M22: max gives 5)
+#guard v (.add (sq u) (rt (1/3) u)) == "refused: not in G0X (toG0X)"   -- n = 6: even n ≥ 4 refused
+#guard v (.mul .x (sq (.add .x (q 1)))) == "refused: not in G0X (toG0X)"            -- no θ
+#guard v (.mul .x ex) == "refused: not in G0X (toG0X)"                              -- no radical
+#guard v (.mul (sq u) (sq (.add .x (exq 2)))) == "refused: not in G0X (toG0X)"       -- two radicands
+-- `e^{2x} + x` and `e^{3x} + x` ARE in the class: the only exponent is 2 (resp. 3), so q = 2
+-- (resp. 3) and the radicand is linear in θ = e^{qx}
+#guard v (isq (.add (exq 2) .x)) == "notElementary"
+#guard v (isq (.add (exq 3) .x)) == "notElementary"
+#guard v (.mul (.add (q 1) (.mul (q 3) (exq 3))) (.mul (q (1/2)) (isq (.add (exq 3) .x)))) == "integral"
+-- genuinely quadratic / cubic in θ = eˣ (another exponent present): refused (genus ≥ 1 for cubic)
+#guard v (isq (.add (.add (exq 2) ex) .x)) == "refused: not in G0X (toG0X)"
+#guard v (.mul ex (isq (.add (exq 3) .x))) == "refused: not in G0X (toG0X)"
+#guard v (isq (.add (.add (exq 3) ex) .x)) == "refused: not in G0X (toG0X)"
+#guard v (sq (.mul .x ex)) == "refused: not in G0X (toG0X)"                          -- b = 0 (reducible)
+#guard v (.mul ex (isq (.add .x (q 1)))) == "refused: not in G0X (toG0X)"            -- a = 0
+#guard v (.mul ex (.exp (.mul (q 2) (.log u)))) == "refused: not in G0X (toG0X)"     -- integer exponent only
+#guard v (.mul (.exp (.neg .x)) (isq u)) == "refused: not in G0X (toG0X)"            -- exp(−x): not linExp?
+#guard v (.mul (.inv ex) (isq u)) == "refused: not in G0X (toG0X)"                   -- 1/θ: pole at θ = 0 (stage X5c; IsLaurentB)
+#guard v (.mul (.inv (.add u (q 1))) (sq u)) == "refused: not in G0X (toG0X)"        -- 1/(u + 1): a normal place (X5b; IsLaurentB)
+#guard v (.mul (sq u) (.exp (.mul (q 2) (.log (.add .x (q 1)))))) == "refused: not in G0X (toG0X)"  -- (x+1)² as exp(2·log(x+1)): another radicand, integer exponent
+#guard v (.mul .x (isq (.add ex (q 5)))) == "refused: not in G0X (toG0X)"            -- b constant (ADR 0010's shape; guard)
+#guard v (.inv (.add (q 1) (sq u))) == "refused: not in G0X (toG0X)"                 -- normal place (stage X5b)
+#guard v (.mul (.log .x) (sq u)) == "refused: not in G0X (toG0X)"                    -- another log
+#guard v (.mul (.exp (.add .x (q 1))) (sq u)) == "refused: not in G0X (toG0X)"       -- exp(x + 1): not linear
+#guard v (sq (.add (q 0) ex)) == "refused: not in G0X (toG0X)"                       -- radicand eˣ: b = 0
+
+/-! ## The "b is not a power" guard (X4) and its control -/
+def xL : Lvl 0 := Lvl.x 0
+#guard notPowerGuard xL 2
+#guard !notPowerGuard (xL ^ 2) 2
+#guard notPowerGuard (xL ^ 3) 2
+#guard !notPowerGuard (xL ^ 3) 3
+#guard notPowerGuard (xL ^ 2) 3
+#guard !notPowerGuard (xL ^ 6 / (xL + 1) ^ 2) 2
+#guard notPowerGuard (xL ^ 2 * (xL + 1)) 2
+#guard !notPowerGuard (4 : Lvl 0) 2          -- constants are powers in C
+#guard notPowerGuard (1 / xL) 2               -- the denominator counts
+#guard !notPowerGuard ((-4) * xL ^ 4) 4       -- even n ≥ 4 refused (Capelli's −4c⁴ case)
+#guard !notPowerGuard xL 4                      -- even n ≥ 4 refused even for b = x
+#guard notPowerGuard xL 5                       -- odd n
+#guard v (rt (1/4) u) == "refused: not in G0X (toG0X)"   -- u^{1/4}: n = 4
+-- O1, O3: b = x² is refused
+#guard v (isq (.add ex (.zpow .x 2))) == "refused: not in G0X (toG0X)"
+#guard v (.mul (.add .x (q (-2))) (isq (.add ex (.zpow .x 2)))) == "refused: not in G0X (toG0X)"
+/-- **The guard's control (O3).** `(x − 2)/√(eˣ + x²) = D log((y − x)/(y + x))` is elementary,
+but the chain *without the guard* (on the same `F = (x − 2)·t`, `a = 1`, `b = x²`, `n = 2`)
+answers `notElementary`: the special logs `log(1 ∓ x·t)` are outside its log span. -/
+def o3F : Lvl 1 := Lvl.up (xL - 2) * Lvl.t 0
+def o3α : Lvl 0 := -1 / 2
+def o3β : Lvl 0 := (xL ^ 2 - 2 * xL) / 2
+#guard match chain o3α o3β 2 o3F with | .notElementary .. => true | _ => false
+-- and the same chain on the guarded radicand b = x (N2's F = t) also says notElementary,
+-- which is correct there (control of the control: the chain itself is not broken)
+#guard match chain (-1/2) ((xL - 1) / 2) 2 (Lvl.t 0) with | .notElementary .. => true | _ => false
+
+/-! ## The chain's identity on an integral answer (X-S3 on an example) -/
+#guard match chain (-1/2) ((xL - 1) / 2) 2 ((Lvl.t 0) ^ (-1 : ℤ) * 0 + (Lvl.t 0) ^ (-1 : ℤ)) with
+  | .integral _ _ _ => false | _ => true    -- 1/t = √u alone is N1: not integral
+
+end Risch.NLM.Tests
+```
+
+## Appendix C: commands and outputs (draft v1, 2026-11-14)
+
+All Lean runs: `lake env lean` in `~/scratch/wt-adr28` (`main` at `cf9fd6f` merged; `.lake/packages`
+symlinked from the shared checkout; `.lake/build` copied read-only from `~/scratch/wt-adr24`,
+whose `Risch/` tree, lakefile, manifest and toolchain equal `main`'s. `lake build` replayed
+3,079 jobs in 2.0 s with no rebuild). No gate lock: short single-process runs, none of them a
+load-sensitive script under rule 12. No `Risch/` change.
+
+1. **The draft compiles:** `lake env lean ~/scratch/adr28/Draft.lean`. No errors; only "declaration
+   uses `sorry`" warnings, one per statement.
+2. **The corpus through the draft's Lean run.**
+   - Commands:
+     - `python3 -I ~/scratch/adr28/scripts/expr2lean.py ~/scratch/wt-adr28 R-exp-1226 … R-exp-1295 > Corpus.lean`
+       (16 definitions; each round-trips: the source text without spaces and parentheses equals
+       the parsed term's flat print);
+     - then `lake env lean EvalCorpus.lean`: Draft plus Corpus plus 16 `#eval`s, 5.21 s, 3.39 GB
+       RSS.
+   - Output:
+     ```
+     ("R-exp-1226", "integral")      ("R-exp-1250", "integral")
+     ("R-exp-1243", "integral")      ("R-exp-1251", "notElementary")
+     ("R-exp-1244", "integral")      ("R-exp-1253", "integral")
+     ("R-exp-1245", "integral")      ("R-exp-1254", "integral")
+     ("R-exp-1246", "notElementary") ("R-exp-1255", "notElementary")
+     ("R-exp-1247", "notElementary") ("R-exp-1257", "integral")
+     ("R-exp-1248", "notElementary") ("R-exp-1258", "integral")
+                                     ("R-exp-1266", "notElementary")
+                                     ("R-exp-1295", "integral")
+     ```
+3. **The tests:** `lake env lean RunTests.lean` (Draft, then `CorpusBody.lean`, then
+   `TestsBody.lean`). 75 `#guard`s, no errors.
+   - **Found while writing them:** `e^{2x} + x` and `e^{3x} + x` are in the class (§2's
+     correction). Their guards were first written expecting a refusal and failed; they now
+     expect the run's answers (`notElementary` for `1/√·`, `integral` for `D√(e^{3x} + x)`).
+4. **Mutants:** `python3 scripts/mutate_common.py ~/scratch/adr28/mutants.json --root ~/scratch/wt-adr28`
+   (`main`'s harness). The table is §6 item 8; the run log is `~/scratch/adr28/mutants.out`.
+5. **Failure sites:** `python3 scripts/check_failure_sites.py notes/decisions/0028-nonlinear-monomials.md --section "Failure-site table" --draft ~/scratch/adr28/Draft.lean --root ~/scratch/wt-adr28`.
+   Output: 17 rows `ok`, "failure-site check passed (17 rows …)", exit 0.
+6. **Names (hard rule 1):** `lake env lean ~/scratch/adr28/Checks.lean` `#check`s:
+   - Mathlib: `X_pow_sub_C_irreducible_of_prime`, `X_pow_sub_C_irreducible_iff_of_prime`;
+     `X_pow_sub_C_irreducible_iff_forall_prime_of_odd` is in `Mathlib/FieldTheory/KummerExtension.lean`
+     (grep), and no lemma covers even composite `n` (hence the guard's `n = 2 ∨ n odd`);
+   - repo: `Risch.Exp.rdeBase_spec`, `rdeBase_no`, `rdeBase_sol`,
+     `Risch.ChangeGen.not_changeGen_tower`, `Risch.Frac.toRF_derivFun`,
+     `Risch.Poly.squarefreeFactor_spec`, `Risch.valuation_le_one_of_deriv_le`,
+     `Risch.eq_zero_of_valuation_sum_le_one`, `Risch.hasElementaryIntegral_of_liouville`.
+7. **The spike's Lean** (`spike/mixed-core/lean/AlgExp.lean`, `Instance.lean`): unchanged since the
+   spike report; the axioms there are `[propext, Classical.choice, Quot.sound]`.
+8. **The reservation:**
+   - `~/scratch/adr28/reserve_on_main.sh` under `flock ~/scratch/ci-local/lock timeout 900`:
+     "docs_only: docs-only", pushed `08b15e3`, exit 0;
+   - an earlier queued attempt (merging the branch) was stopped before it ran, since the branch
+     reservation would have conflicted with 0027's row; it left nothing behind.

@@ -1,0 +1,140 @@
+{
+ "draft": "/home/claude/scratch/adr28/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr28/CorpusBody.lean",
+  "/home/claude/scratch/adr28/TestsBody.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M4": "b = 0 cannot pass the guard: notPowerGuard reads Yun on 0, squarefreeFactor 0 = none, so the guard is false and toG0X refuses either way",
+  "M5": "linTheta requires natDegree = 1, so the θ-coefficient a = coeff 1 is nonzero: a = 0 never reaches the check",
+  "M7": "radNodes keeps only exponents with denominator ≠ 1, and the head? step requires one, so n (an lcm of denominators ≥ 2) is ≥ 2",
+  "M8": "nf refuses every radical node whose radicand is not rad (the `if A = rad` branch), so an input with a second non-integer radicand is refused by nf either way; integer-exponent ones are not in radNodes at all (M9's test)",
+  "M10": "chooseQ only returns a q dividing every exponent in thetaRs e, and nf's exp nodes are exactly those exponents, so m.den = 1 always (as ADR 0022's M7)"
+ },
+ "mutants": [
+  {
+   "name": "M1 guard: removed",
+   "old": "  if !notPowerGuard b n then none\n",
+   "new": "\n"
+  },
+  {
+   "name": "M2 guard: any → all",
+   "old": "(m₁ ++ m₂).any (· % d ≠ 0)",
+   "new": "(m₁ ++ m₂).all (· % d ≠ 0)"
+  },
+  {
+   "name": "M3 guard: denominator ignored",
+   "old": "| some m₁, some m₂ => (n.primeFactorsList.dedup).all fun d => (m₁ ++ m₂).any",
+   "new": "| some m₁, some _ => (n.primeFactorsList.dedup).all fun d => (m₁).any"
+  },
+  {
+   "name": "M4 front end: b = 0 allowed",
+   "old": "  if a = 0 ∨ b = 0 then none\n",
+   "new": "  if a = 0 then none\n"
+  },
+  {
+   "name": "M5 front end: a = 0 allowed",
+   "old": "  if a = 0 ∨ b = 0 then none\n",
+   "new": "  if b = 0 then none\n"
+  },
+  {
+   "name": "M6 front end: Laurent check removed",
+   "old": "  if !IsLaurentB F then none\n",
+   "new": "\n"
+  },
+  {
+   "name": "M7 front end: n < 2 allowed",
+   "old": "  if n < 2 then none\n",
+   "new": "\n"
+  },
+  {
+   "name": "M8 front end: shared-radicand check removed",
+   "old": "  if !(radNodes e).all (·.2 = A) then none\n",
+   "new": "\n"
+  },
+  {
+   "name": "M9 nf: any radicand read as rad",
+   "old": "| some (c, A) => if A = rad then some [(c, 1)] else none",
+   "new": "| some (c, _) => some [(c, 1)]"
+  },
+  {
+   "name": "M10 nf: non-multiple exponent accepted",
+   "old": "if m.den = 1 then some [(0, (Lvl.t 0 : Lvl 1) ^ m.num)] else none",
+   "new": "some [(0, (Lvl.t 0 : Lvl 1) ^ m.num)]"
+  },
+  {
+   "name": "M11 chain: class j≠0 bottom check removed",
+   "old": "    if vj.any (fun p => p.1 < lo ∧ p.2 ≠ 0) then\n",
+   "new": "    if false then\n"
+  },
+  {
+   "name": "M12 chain: c₀ not required rational",
+   "old": "  let some c₀ := Risch.Build.ratOf c | return .notElementary 0 N\n",
+   "new": "  let c₀ : ℚ := (Risch.Build.ratOf c).getD 0\n"
+  },
+  {
+   "name": "M13 chain: RDE no read as 0",
+   "old": "    | .no => return .notElementary 0 m\n",
+   "new": "    | .no => v0 := (m, 0) :: v0\n"
+  },
+  {
+   "name": "M14 chain: identity check removed",
+   "old": "  if D vT + (c₀ : Lvl 1) * (D tt / tt) + Lvl.up w = F then\n",
+   "new": "  if true then\n"
+  },
+  {
+   "name": "M15 β: sign of b′",
+   "old": "* P.b - Tower.base.D P.b) / (P.n : Lvl 0)",
+   "new": "* P.b + Tower.base.D P.b) / (P.n : Lvl 0)"
+  },
+  {
+   "name": "M16 α: sign",
+   "old": "def alphaOf (P : G0XProblem) : Lvl 0 := -(Tower.base.D P.a / P.a + (P.q : Lvl 0)) / (P.n : Lvl 0)",
+   "new": "def alphaOf (P : G0XProblem) : Lvl 0 := (Tower.base.D P.a / P.a + (P.q : Lvl 0)) / (P.n : Lvl 0)"
+  },
+  {
+   "name": "M17 substTheta: t^n for t^(−n)",
+   "old": "((Lvl.t 0 : Lvl 1) ^ (-(n : ℤ)) - Lvl.up b)",
+   "new": "((Lvl.t 0 : Lvl 1) ^ (n : ℤ) - Lvl.up b)"
+  },
+  {
+   "name": "M18 front end: A^γ as t^(+nγ)",
+   "old": "* (Lvl.t 0 : Lvl 1) ^ (-m.num)",
+   "new": "* (Lvl.t 0 : Lvl 1) ^ (m.num)"
+  },
+  {
+   "name": "M19 chain: class 1 skipped",
+   "old": "  for j in (List.range n).drop 1 do\n",
+   "new": "  for j in (List.range n).drop 2 do\n"
+  },
+  {
+   "name": "M20 chain: w's sign",
+   "old": "  let w := coeffAt F 0 + (N : Lvl 0) * β * look v0 (-N) - (c₀ : Lvl 0) * α\n",
+   "new": "  let w := coeffAt F 0 - (N : Lvl 0) * β * look v0 (-N) - (c₀ : Lvl 0) * α\n"
+  },
+  {
+   "name": "M21 front end: q = the first exponent",
+   "old": "  let q ← Trig.chooseQ (thetaRs e)\n",
+   "new": "  let q ← (thetaRs e).head?\n"
+  },
+  {
+   "name": "M22 front end: n = max for lcm",
+   "old": "let n := ((radNodes e).map (·.1.den)).foldl Nat.lcm 1",
+   "new": "let n := ((radNodes e).map (·.1.den)).foldl max 1"
+  },
+  {
+   "name": "M23 guard: n = 2 ∨ n odd removed",
+   "old": "  (n == 2 || n % 2 == 1) &&\n",
+   "new": "  true &&\n"
+  }
+ ],
+ "required": {
+  "M14": {
+   "statements": [
+    "chain_integral"
+   ],
+   "hypothesis": "X-S3's conclusion is exactly this check: the chain returns integral only under it. The chain builds w so that it always holds on its own v, c₀ (X-S8), so no test reaches the else branch"
+  }
+ }
+}
