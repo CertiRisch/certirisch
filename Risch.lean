@@ -377,6 +377,9 @@ import Risch.Trig.Descent
 import Risch.Trig.Lift
 import Risch.Trig.Reads
 import Risch.Trig.Sound
+import Risch.Route.Norm
+import Risch.Route.Run3
+import Risch.Trig.Run3
 import Risch.GC.Defs
 import Risch.GC.Irreducible
 import Risch.GC.Round2

@@ -498,6 +498,61 @@ Recorded:
 None of these answers changes a definition or a statement (Appendix A is unchanged), so the
 review proceeds on draft v1 (`8b889fa`).
 
+## Build log
+
+### Milestone N1–N3 (2026-11-14), branch `adr24-build`
+
+- **Scaffold** (`c6a67b6`): Appendix A verbatim, split into three modules:
+  - `Risch/Route/Norm.lean`: Q1–Q3 and W1–W5;
+  - `Risch/Route/Run3.lean`: Q4–Q7 and W6–W8;
+  - `Risch/Trig/Run3.lean`: Q8–Q9 and W9–W10.
+
+  The modules are imported from `Risch.lean`. Appendices B and E are `Test/RouteNormChecks.lean`
+  (99 `#guard`s).
+- **N1, W2–W5** (`dc141fc`, `9d7e9e6`, `4c09fbb`):
+  - Helpers (about 250 lines) in `Norm.lean`:
+    - `polyVal` with `toR0_polyVal`;
+    - `toH_lvlXY` (`⟨g, 0⟩`) and `eval_lvlXY` (`ev g`);
+    - the inductions `toH_ySubst` and `eval_ySubst'`;
+    - the realizations `realNorm`, `realDenorm`, `realNormK`.
+  - **Only `g ≠ 0` and `g²·P = a` are used**, so stop trigger 3 did not fire.
+  - Risk R1 did not arise: CompPoly's `coeff_toPoly` and `natDegree_toPoly` sufficed.
+  - `set_option linter.unusedSectionVars false` is set above the statements: W4–W4″ carry the
+    section's `[IsAlgClosed C] [CharZero C]`, and `omit … in` would change the signed-off
+    statements.
+- **N2, W6–W8** (`08d7c12`, `6c80c29`, `77d78c0`, `9ef06d5`):
+  - **W6:** K4 on `p` with `⟨s.A, s.B/g⟩` (W2′), then W4 in K4's `K`. **W6′:** as N2′.
+  - **W7d:** unfolding, as ADR 0017's N6.
+  - **W8a:** W7a with N5 on `base`; W6/W6′ with `rischHyp_sound`, `rischHypB_sound`,
+    `rischHypK_sound` on `nq.q.toHyp s`.
+  - **W8b:** as N5′.
+- **N3, W9 and W10d–e** (`9ba245e`, `7610a84`, `0f1cf13`):
+  - **W9** is S3's construction: S3 itself on `base` (through W7a), and `Lift.lean`'s
+    transports on the normalized routes. Stop trigger 5 did not fire.
+  - **W10d–e** are S5/S5′'s proofs.
+  - `set_option linter.unusedVariables false in` is set on W10d–e, as on S5/S5′ in `Sound.lean`
+    (`hgen` is unused).
+- N1, N2 and N3 ran in parallel, one sub-agent per branch (`adr24-n1`, `adr24-n2`, `adr24-n3`).
+  Each used the others' statements as black boxes.
+- **Verified here:**
+  - each merged diff removes only the `sorry` lines (and one section heading per file);
+  - `lake build Risch` is green (3533 jobs);
+  - all 31 statements depend only on `[propext, Classical.choice, Quot.sound]`
+    (`#print axioms`);
+  - Lean sizes: `Norm.lean` 521 lines, `Route/Run3.lean` 468, `Trig/Run3.lean` 305;
+  - the work took one day, against caps of 3 + 3 + 4 days.
+- **The statement check** (`97e5e7b`):
+  - `Test/Adr24Statements.lean` restates all 31 statements verbatim, with `type_of%` `rfl` and
+    `#same_binders`;
+  - `scripts/test_adr24_statements.py`: 2 positive and 20 negative controls, passed;
+  - a `fullsuite.sh` entry is proposed for the lead's sign-off, and not added.
+- **M25's debt** (the shared harness's rule 7): with `if routable r then` replaced by
+  `if true then`, the proofs of exactly the four statements that M25's listing names fail:
+  - `routeExpr3_base` ("unsolved goals");
+  - `routeExpr3_hyp`, `routeExpr3_hypB`, `routeExpr3_hypK` ("`assumption` failed").
+- **Lemma map:** RISCH-167 (all 31 statements); `check_lemma_map.py` passed.
+- **Test files** (`run_tests.py`, under the lock): `Test/RouteNormChecks.lean` 9.1 s, 4,224 MB; `Test/Adr24Statements.lean` 2.5 s, 4,225 MB (both within the 300 s default and the 6,144 MB cap); `fail=0`.
+
 ## Appendix A: the Lean draft v2 (`~/scratch/adr24/Draft.lean`, verbatim)
 
 ```lean
