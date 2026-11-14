@@ -134,7 +134,19 @@ theorem hyp_bridge_norm {e : Expr} {p : XYProblem} (hp : toXY e = some p) {nq : 
       ∃ R : HypRealization (nq.q.toHyp s) C K, ((R.srcVal : K) : L) = e.eval S X ∧
         (HasElementaryIntegralAnyConstants L (e.eval S X) →
           HasElementaryIntegralAnyConstants K R.srcVal) := by
-  sorry
+  obtain ⟨hk, hn, -⟩ := normXY_spec hq
+  have hsrc' : checkSrcH (p.toHyp ⟨s.A, s.B / nq.g⟩) = true := by
+    rw [← checkSrcH_norm hq s]; exact hsrc
+  obtain ⟨K, hK, R, hval, htr⟩ :=
+    hyp_bridge hp hk hn ⟨s.A, s.B / nq.g⟩ hsrc' hconst hC S X hX hgen hdef
+  let _ : Differential K := restrictDifferential K hK
+  obtain ⟨R', -, -, hR'⟩ := hypRealization_norm hq s.A (s.B / nq.g) s.A s.B R
+  refine ⟨K, hK, R', ?_, ?_⟩
+  · exact (congrArg (fun z : K => (z : L)) hR').trans hval
+  · intro hE
+    have := htr hE
+    convert this using 2
+    exact hR'
 
 /-- **W6′ (N2′ on the normalized problem).** As W6, over `ℚ(√d)` (`evK` as N2′). -/
 theorem hypK_bridge_norm {e : Expr} {p : XYProblem} (hp : toXY e = some p) {nq : NormProblem}
@@ -147,7 +159,12 @@ theorem hypK_bridge_norm {e : Expr} {p : XYProblem} (hp : toXY e = some p) {nq :
     ∃ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
       letI : Differential K := restrictDifferential K hK
       ∃ R : HypRealizationK (QF o.d) (nq.q.toHyp s) C K, ((R.srcVal : K) : L) = e.eval S X := by
-  sorry
+  obtain ⟨K, hK, R, hval, -⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+  let _ : Differential K := restrictDifferential K hK
+  let σ : QF o.d →+* C := (IsAlgClosed.lift : QF o.d →ₐ[ℚ] C).toRingHom
+  refine ⟨K, hK, { R with
+    evK := R.psi.comp (ρS C σ)
+    agree := fun g => by rw [RingHom.comp_apply, rhoS_ofQ_univ C σ g, R.ev_eq] }, hval⟩
 
 end Bridges
 
@@ -204,7 +221,19 @@ theorem routeExpr3_hyp (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYPro
     (∃ r₀, routeExpr2 pr pr2 e = .base (.direct r₀) ∧ routable r₀ = true) ∧
       (∃ c, pr.hyp nq.q = some (s, c) ∧ r = rischHyp (fun _ => some c) (nq.q.toHyp s)) ∧
       ∀ w, r ≠ .refused w := by
-  sorry
+  unfold routeExpr3 at h
+  split at h
+  next r₀ hr₀ =>
+    simp only at h
+    repeat' (first
+      | (cases h; done)
+      | (simp at h; done)
+      | split at h)
+    all_goals
+      cases h
+      rename_i hne
+      exact ⟨⟨r₀, hr₀, by assumption⟩, ⟨_, by assumption, rfl⟩, hne⟩
+  next r₀ hr₀ => cases h
 
 /-- **W7d (provenance, HypB).** -/
 theorem routeExpr3_hypB (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYProblem)
@@ -214,7 +243,19 @@ theorem routeExpr3_hypB (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYPr
       (∃ ca cl, pr2.hypB nq.q = some (s, ca, cl) ∧
         r = rischHypB (fun _ => ca) (fun _ => some cl) (nq.q.toHyp s)) ∧
       ∀ w wl, r ≠ .refused w wl := by
-  sorry
+  unfold routeExpr3 at h
+  split at h
+  next r₀ hr₀ =>
+    simp only at h
+    repeat' (first
+      | (cases h; done)
+      | (simp at h; done)
+      | split at h)
+    all_goals
+      cases h
+      rename_i hne
+      exact ⟨⟨r₀, hr₀, by assumption⟩, ⟨_, _, by assumption, rfl⟩, hne⟩
+  next r₀ hr₀ => cases h
 
 /-- **W7d (provenance, HypK).** -/
 theorem routeExpr3_hypK (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYProblem)
@@ -225,7 +266,19 @@ theorem routeExpr3_hypK (pr : Producers) (pr2 : Producers2) (e : Expr) (p : XYPr
       pr2.hypK nq.q = some (s, o) ∧
       r = rischHypK (fun _ => none) (fun _ => none) (fun _ => some o.c) (nq.q.toHyp s) ∧
       ∀ w wl wk, r ≠ .refused w wl wk := by
-  sorry
+  unfold routeExpr3 at h
+  split at h
+  next r₀ hr₀ =>
+    simp only at h
+    repeat' (first
+      | (cases h; done)
+      | (simp at h; done)
+      | split at h)
+    all_goals
+      cases h
+      rename_i hne
+      exact ⟨⟨r₀, hr₀, by assumption⟩, by assumption, rfl, hne⟩
+  next r₀ hr₀ => cases h
 
 /-! ### W8: soundness and no flip -/
 
@@ -243,7 +296,80 @@ theorem routeExpr3_sound (pr : Producers) (pr2 : Producers2) (e : Expr)
     (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
     (hdef : e.Defined S X) : (routeExpr3 pr pr2 e).Holds C S X := by
-  sorry
+  generalize hr : routeExpr3 pr pr2 e = r
+  cases r with
+  | base r =>
+    rw [routeExpr3_base_eq pr pr2 e r hr]
+    exact routeExpr2_sound pr pr2 e hconst hC S X hX hgen hdef
+  | hyp p hp nq hq s r =>
+    obtain ⟨-, ⟨c, -, hrc⟩, -⟩ := routeExpr3_hyp pr pr2 e p hp nq hq s r hr
+    have hsound : ∀ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∀ R : HypRealization (nq.q.toHyp s) C K, r.Holds R := by
+      intro K hK
+      let _ : Differential K := restrictDifferential K hK
+      intro R
+      have := rischHyp_sound (fun _ => some c) (nq.q.toHyp s) R; rwa [← hrc] at this
+    rcases r with ⟨c', h, hb⟩ | ⟨c', h, hl⟩ | why
+    · simp only [Bool.and_eq_true] at h
+      obtain ⟨⟨⟨⟨-, hsrc⟩, -⟩, -⟩, -⟩ := h
+      obtain ⟨K, hK, R, hval, -⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      exact ⟨⟨K, hK, R, hval⟩, fun K hK R _ => hsound K hK R⟩
+    · simp only [Bool.and_eq_true] at h
+      obtain ⟨⟨⟨⟨-, hsrc⟩, -⟩, -⟩, -⟩ := h
+      obtain ⟨K, hK, R, hval, htr⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      intro hE
+      exact (hsound K hK R).2 (htr hE)
+    · trivial
+  | hypB p hp nq hq s r =>
+    obtain ⟨-, ⟨ca, cl, -, hrc⟩, -⟩ := routeExpr3_hypB pr pr2 e p hp nq hq s r hr
+    have hsound : ∀ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∀ R : HypRealization (nq.q.toHyp s) C K, r.Holds R := by
+      intro K hK
+      let _ : Differential K := restrictDifferential K hK
+      intro R
+      have := rischHypB_sound (fun _ => ca) (fun _ => some cl) (nq.q.toHyp s) R
+      rwa [← hrc] at this
+    rcases r with (⟨c', hh, hb⟩ | ⟨c', hh, hl⟩ | why) | ⟨c', hh⟩ | ⟨c', c₂, hh, hl⟩ | ⟨w, wl⟩
+    · simp only [Bool.and_eq_true] at hh
+      obtain ⟨⟨⟨⟨-, hsrc⟩, -⟩, -⟩, -⟩ := hh
+      obtain ⟨K, hK, R, hval, -⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      exact ⟨⟨K, hK, R, hval⟩, fun K hK R _ => hsound K hK R⟩
+    · simp only [Bool.and_eq_true] at hh
+      obtain ⟨⟨⟨⟨-, hsrc⟩, -⟩, -⟩, -⟩ := hh
+      obtain ⟨K, hK, R, hval, htr⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      intro hE
+      exact (hsound K hK R).2 (htr hE)
+    · trivial
+    · simp only [Bool.and_eq_true] at hh
+      obtain ⟨⟨-, hsrc⟩, -⟩ := hh
+      obtain ⟨K, hK, R, hval, -⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      exact ⟨⟨K, hK, R, hval⟩, fun K hK R _ => hsound K hK R⟩
+    · simp only [Bool.and_eq_true] at hh
+      obtain ⟨⟨-, hsrc⟩, -⟩ := hh
+      obtain ⟨K, hK, R, hval, htr⟩ := hyp_bridge_norm hp hq s hsrc hconst hC S X hX hgen hdef
+      intro hE
+      exact (hsound K hK R).2.2.2.2 (htr hE)
+    · trivial
+  | hypK p hp nq hq s o r =>
+    obtain ⟨-, -, hrc, -⟩ := routeExpr3_hypK pr pr2 e p hp nq hq s o r hr
+    have hsound : ∀ (K : IntermediateField C L) (hK : ∀ z ∈ K, z′ ∈ K),
+        letI : Differential K := restrictDifferential K hK
+        ∀ R : HypRealizationK (QF o.d) (nq.q.toHyp s) C K, r.Holds R := by
+      intro K hK
+      let _ : Differential K := restrictDifferential K hK
+      intro R
+      have := rischHypK_sound (fun _ => none) (fun _ => none) (fun _ => some o.c) (nq.q.toHyp s) R
+      rwa [← hrc] at this
+    rcases r with rb | ⟨c, hh⟩ | ⟨w, wl, wk⟩
+    · exact rischHypK_empty_ne_base _ _ rb hrc.symm
+    · have hh' := hh
+      simp only [Bool.and_eq_true] at hh'
+      obtain ⟨⟨-, hsrc⟩, -⟩ := hh'
+      obtain ⟨K, hK, R, hval⟩ := hypK_bridge_norm hp hq s o hsrc hconst hC S X hX hgen hdef
+      exact ⟨⟨K, hK, R, hval⟩, fun K hK R _ => hsound K hK R⟩
+    · trivial
 
 /-- **W8b.** A `true` verdict gives an elementary integral over `L` (as N5′). -/
 theorem routeExpr3_integral (pr : Producers) (pr2 : Producers2) (e : Expr)
@@ -252,7 +378,59 @@ theorem routeExpr3_integral (pr : Producers) (pr2 : Producers2) (e : Expr)
     (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
     (hdef : e.Defined S X) (h : (routeExpr3 pr pr2 e).verdict = some true) :
     HasElementaryIntegralAnyConstants L (e.eval S X) := by
-  sorry
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap C L).injective
+  have hH := routeExpr3_sound pr pr2 e hconst hC S X hX hgen hdef
+  generalize hr : routeExpr3 pr pr2 e = r at h hH
+  cases r with
+  | base r =>
+    rw [routeExpr3_base_eq pr pr2 e r hr] at h
+    exact routeExpr2_integral pr pr2 e hconst hC S X hX hgen hdef h
+  | hyp p hp nq hq s r =>
+    obtain ⟨-, ⟨c, -, hrc⟩, -⟩ := routeExpr3_hyp pr pr2 e p hp nq hq s r hr
+    rcases r with ⟨c', hh, hb⟩ | ⟨c', hh, hl⟩ | why
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := hH
+      let _ : Differential K := restrictDifferential K hK
+      have : CharZero K := charZero_of_injective_algebraMap (algebraMap C K).injective
+      have hK' := rischHyp_hasElementaryIntegral (fun _ => some c) (nq.q.toHyp s) R hrc.symm
+      have hlf := lf_val K hK (liouville hK')
+      rw [← hval]
+      exact (hasElementaryIntegral_of_liouville hlf).anyConstants
+    · simp [Routed3.verdict] at h
+    · simp [Routed3.verdict] at h
+  | hypB p hp nq hq s r =>
+    obtain ⟨-, ⟨ca, cl, -, hrc⟩, -⟩ := routeExpr3_hypB pr pr2 e p hp nq hq s r hr
+    rcases r with (⟨c', hh, hb⟩ | ⟨c', hh, hl⟩ | why) | ⟨c', hh⟩ | ⟨c', c₂, hh, hl⟩ | ⟨w, wl⟩
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := hH
+      let _ : Differential K := restrictDifferential K hK
+      have : CharZero K := charZero_of_injective_algebraMap (algebraMap C K).injective
+      have hK' := rischHyp_hasElementaryIntegral (fun _ => ca) (nq.q.toHyp s) R
+        (rischHypB_eq_stage2a _ _ _ _ hrc.symm)
+      have hlf := lf_val K hK (liouville hK')
+      rw [← hval]
+      exact (hasElementaryIntegral_of_liouville hlf).anyConstants
+    · simp [Routed3.verdict] at h
+    · simp [Routed3.verdict] at h
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := hH
+      let _ : Differential K := restrictDifferential K hK
+      have : CharZero K := charZero_of_injective_algebraMap (algebraMap C K).injective
+      have hK' := rischHypB_integralLog_elementary (fun _ => ca) (fun _ => some cl)
+        (nq.q.toHyp s) R hrc.symm
+      have hlf := lf_val K hK (liouville hK')
+      rw [← hval]
+      exact (hasElementaryIntegral_of_liouville hlf).anyConstants
+    · simp [Routed3.verdict] at h
+    · simp [Routed3.verdict] at h
+  | hypK p hp nq hq s o r =>
+    rcases r with rb | ⟨c, hh⟩ | ⟨w, wl, wk⟩
+    · exact hH.elim
+    · obtain ⟨⟨K, hK, R, hval⟩, -⟩ := hH
+      let _ : Differential K := restrictDifferential K hK
+      have : CharZero K := charZero_of_injective_algebraMap (algebraMap C K).injective
+      have hK' := checkLogK_sound hh R
+      have hlf := lf_val K hK (liouville hK')
+      rw [← hval]
+      exact (hasElementaryIntegral_of_liouville hlf).anyConstants
+    · simp [Routed3.verdict] at h
 
 /-- **W8c.** A `false` verdict's meaning is the `L`-level claim. -/
 theorem verdict3_false_holds {e : Expr} {S : ExpLog L} {X : L} (r : Routed3 e)
