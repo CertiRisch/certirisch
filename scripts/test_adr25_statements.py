@@ -80,6 +80,18 @@ PERTURB = [
      "((xF C.atInf) ^ C.infExp)⁻¹ := by",
      "((xF C.atInf) ^ (C.infExp + 1))⁻¹ := by",
      "a different, false statement"),
+    ("S6 without the place check",
+     "(w : PlaceW) (h : checkPlace C B π w = true) :\n    ∃ ε",
+     "(w : PlaceW) :\n    ∃ ε",
+     "a stronger, false statement (a witness not on the curve)"),
+    ("S6 with a weaker conclusion",
+     "      IsExpansion C w (RingEquiv.refl _) ε := by",
+     "      (IsExpansion C w (RingEquiv.refl _) ε ∨ True) := by",
+     "a weaker statement than signed off"),
+    ("S6 with π implicit",
+     "theorem exists_expansion (B : OrderBasis) (π : PQ)",
+     "theorem exists_expansion (B : OrderBasis) {π : PQ}",
+     "a binder kind (only #same_binders catches it)"),
 ]
 # must still pass
 HONEST = [('unchanged', None, None),

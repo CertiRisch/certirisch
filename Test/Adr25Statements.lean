@@ -6,7 +6,7 @@ import Risch
 The statements of ADR 0025 (accepted 2026-11-13, Appendix A) proved so far: S2
 (`irreducible_of_checkIrrQ`) and S1 (`irreducible_of_checkIrr`), stage G1a; S3
 (`mem_span_of_checkMaxAt`), S4 (`span_eq_integralClosure`) and S5 (`irreducible_atInf`,
-`atInf_equiv`), stage G1b. Each copy is the
+`atInf_equiv`), stage G1b; S6 (`exists_expansion`), stage G2a. Each copy is the
 signed-off text, proved by the repository lemma of the same name, plus
 `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0023's check). If a
 repository statement drifts from its signed-off text, this file stops compiling. The file grows
@@ -96,5 +96,20 @@ example : type_of% @atInf_equiv = type_of% @_root_.Risch.GC.atInf_equiv := rfl
 #same_binders atInf_equiv _root_.Risch.GC.atInf_equiv
 
 end G1b
+
+section G2a
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+-- exists_expansion (S6): text of ADR 0025 Appendix A (accepted 2026-11-13)
+theorem exists_expansion (B : OrderBasis) (π : PQ) (w : PlaceW) (h : checkPlace C B π w = true) :
+    ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)),
+      IsExpansion C w (RingEquiv.refl _) ε := by
+  exact _root_.Risch.GC.exists_expansion C B π w h
+
+example : type_of% @exists_expansion = type_of% @_root_.Risch.GC.exists_expansion := rfl
+#same_binders exists_expansion _root_.Risch.GC.exists_expansion
+
+end G2a
 
 end Adr25Check
