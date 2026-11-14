@@ -911,5 +911,35 @@ lemma basisL_indep (sp : LSpec C B mc Bi mci s m lc) : LinearIndependent ℚ (ba
 
 end Indep
 
+section Headline
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+/-- **D-S4 (G3b), the certified basis of `L(D)`** (Hess Thm 5.1): for the divisor `D` the
+witnessed divisor denotes, `L(D)` is the `ℚ`-span of `{xⁱ vⱼ : 0 ≤ i ≤ dⱼ}`, which is linearly
+independent; so `ℓ(D) = Σⱼ max(0, dⱼ + 1)`. -/
+theorem L_basis (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (m : Mults) (lc : LCert) (h : checkL C B mc Bi mci s m lc = true) :
+    ∃ D : Divisor C, ⇑D = wdivFun C s m ∧
+      LSpace C D = Submodule.span ℚ (Set.range (basisL C B s lc)) ∧
+      LinearIndependent ℚ (basisL C B s lc) := by
+  have sp := checkL_spec C B mc Bi mci s m lc h
+  obtain ⟨D, hD⟩ := wdiv_exists C B mc Bi mci s m sp.supp sp.mults
+  refine ⟨D, hD, Set.ext fun z => ⟨fun hz => mem_span sp D hD z hz, fun hz => span_le_LSpace sp D hD hz⟩,
+    basisL_indep sp⟩
+
+/-- **D-S5 (G3b).** A certificate with every `dⱼ < 0` proves `L(D) = 0` (`d` read through `getD`, as
+`basisL` reads it; v2, review M-2). -/
+theorem L_eq_bot (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (m : Mults) (lc : LCert) (h : checkL C B mc Bi mci s m lc = true) (hd : ∀ j < C.n, lc.d.getD j 0 < 0) :
+    ∃ D : Divisor C, ⇑D = wdivFun C s m ∧ LSpace C D = {0} := by
+  obtain ⟨D, hD, hL, -⟩ := L_basis C B mc Bi mci s m lc h
+  refine ⟨D, hD, ?_⟩
+  have hE : IsEmpty (LIdx C lc) := ⟨fun ji => by
+    have := ji.2.2; have := hd ji.1 ji.1.2; omega⟩
+  rw [hL, Set.range_eq_empty, Submodule.span_empty, Submodule.bot_coe]
+
+end Headline
+
 
 end Risch.GC
