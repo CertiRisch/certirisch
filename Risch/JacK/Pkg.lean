@@ -105,4 +105,59 @@ theorem pair_pkg (hp2 : p ≠ 2) {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natD
   obtain ⟨V', hV', hZV, hVr⟩ := exists_root_poly hZ' hN r2
   exact ⟨W, V', h, h', hW, hV', hh, hh', by rw [← hZW]; exact hG, by rw [← hZV]; exact hG', hWr, hVr⟩
 
+/-- **Doubling `N`**: `(A + By)² = (A² + B²f) + 2AB·y` keeps the divisor facts with `2N`. -/
+theorem double_facts {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natDegree)
+    (hAB : A.map red ≠ 0 ∨ B.map red ≠ 0) {U V : 𝕂[X]} {κ : 𝕂} {N : ℕ}
+    (hF1 : (A ^ 2 - B ^ 2 * f).map ψ = C κ * U ^ N)
+    (hF2 : ∀ α ∈ U.roots, (A.map ψ).eval α + (B.map ψ).eval α * V.eval α = 0)
+    (hF3 : ∀ α ∈ U.roots, V.eval α ≠ 0 → ¬((A.map ψ).eval α = 0 ∧ (B.map ψ).eval α = 0))
+    (hF4 : ∀ α ∈ U.roots, V.eval α ^ 2 = (f.map ψ).eval α) :
+    let A' := A ^ 2 + B ^ 2 * f
+    let B' := 2 * A * B
+    (A'.map red ≠ 0 ∨ B'.map red ≠ 0) ∧
+    (A' ^ 2 - B' ^ 2 * f).map ψ = C (κ ^ 2) * U ^ (2 * N) ∧
+    (∀ α ∈ U.roots, (A'.map ψ).eval α + (B'.map ψ).eval α * V.eval α = 0) ∧
+    (∀ α ∈ U.roots, V.eval α ≠ 0 → ¬((A'.map ψ).eval α = 0 ∧ (B'.map ψ).eval α = 0)) := by
+  intro A' B'
+  have hid : A' ^ 2 - B' ^ 2 * f = (A ^ 2 - B ^ 2 * f) ^ 2 := by simp only [A', B']; ring
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · -- the reduced norm is a square of a nonzero polynomial
+    by_contra h
+    push Not at h
+    have hn : (A ^ 2 - B ^ 2 * f).map red ≠ 0 := by
+      intro hz
+      simp only [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_mul] at hz
+      have hB : B.map red = 0 := Risch.Jac.Padic.parity hf (by rw [hz, natDegree_zero])
+      have hA : A.map red = 0 := by rw [hB] at hz; simpa using hz
+      rcases hAB with h' | h'
+      · exact h' hA
+      · exact h' hB
+    apply hn
+    have := congrArg (Polynomial.map red) hid
+    rw [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_pow, h.1, h.2] at this
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, sub_zero,
+      Polynomial.map_pow] at this
+    exact pow_eq_zero_iff (two_ne_zero) |>.1 this.symm
+  · rw [hid, Polynomial.map_pow, hF1, mul_pow, ← C_pow, ← pow_mul, mul_comm N 2]
+  · intro α hα
+    simp only [A', B', Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, eval_add, eval_mul,
+      eval_pow, Polynomial.map_ofNat, eval_ofNat]
+    rw [← hF4 α hα]
+    have := hF2 α hα
+    linear_combination ((A.map ψ).eval α + (B.map ψ).eval α * V.eval α) * this
+  · intro α hα hV ⟨h1, h2⟩
+    simp only [A', B', Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, eval_add, eval_mul,
+      eval_pow, Polynomial.map_ofNat, eval_ofNat] at h1 h2
+    rw [← hF4 α hα] at h1
+    have h0 := hF2 α hα
+    set a := (A.map ψ).eval α
+    set b := (B.map ψ).eval α
+    set v := V.eval α
+    -- `(a − b v)² = a² + b²v² − 2abv = 0`, with `a + bv = 0`: `a = bv`, `−2bv = 0`... so `b v = 0`
+    have hm : (a - b * v) ^ 2 = 0 := by linear_combination h1 - v * h2
+    have hm' : a - b * v = 0 := pow_eq_zero_iff two_ne_zero |>.1 hm
+    have hbv : b * v = 0 := by linear_combination (h0 - hm') / 2
+    have hb : b = 0 := (mul_eq_zero.1 hbv).resolve_right hV
+    exact hF3 α hα hV ⟨by rw [hb, zero_mul, add_zero] at h0; exact h0, hb⟩
+
 end Risch.JacK
