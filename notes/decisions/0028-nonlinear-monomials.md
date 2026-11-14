@@ -1,8 +1,12 @@
 # ADR 0028: integration over nonlinear monomials with classified specials; first instance G0X (`yⁿ = a·e^{qx} + b`)
 
-**Status:** draft v1. The lead answered §11's questions (2026-11-14; "Lead's answers" below), and
-the independent review is starting. Nothing is in `Risch/`. Appendices A–B are unchanged by the
-answers.
+**Status:** **draft v2**, for the reviewer's short targeted re-review (2026-11-14). Nothing is in
+`Risch/`.
+- **History:**
+  - v1 (`526fe62`) was the lead's brief. The lead answered §11's questions on 2026-11-14
+    ("Lead's answers" below).
+  - v2 follows the independent review of v1 (`notes/reviews/2026-11-14-adr28.md`: H-1, M-1, M-2,
+    L-1, L-2, N-1, N-2), as the lead resolved it ("Review of draft v1" below).
 - **Branch:** `adr28-nonlinear-monomial` (`~/scratch/wt-adr28`).
 - **Number:** 0028, reserved on `main` in `08b15e3` (rule 14b). 0027 is the torsion-complete
   session's, recorded in the same commit from observation of `adr27-torsion-complete`.
@@ -10,7 +14,9 @@ answers.
   - draft `~/scratch/adr28/Draft.lean` (Appendix A);
   - tests `~/scratch/adr28/CorpusBody.lean` and `TestsBody.lean` (Appendix B);
   - mutants `~/scratch/adr28/mutants.json`;
-  - commands and outputs (Appendix C).
+  - commands and outputs (Appendix C);
+  - statement-level controls `~/scratch/adr28/Ctrl.lean` (Appendix D, new in v2: the review's
+    `d/Ctrl.tail`, adapted).
 - **Follows:**
   - the spike `spike/mixed-core` (`~/scratch/spike-mixed-core/REPORT.md`, 2026-11-14), whose
     first target G0X the lead agreed (2026-11-14);
@@ -39,10 +45,16 @@ answers.
   - the model `ℚ(x)(t)` (`Lvl 1`) with the derivation `Dη = Frac.derivation η`, a local value and
     **not an instance**;
   - the realization statement X-S1, an injective `ρ : ℚ(x)(t) → L` respecting `Dη`.
-- **The decision:** the chain (X7), ADR §2.4 of the spike.
+- **The decision:** the chain (X7), ADR §2.4 of the spike. **v2 restates it functionally**
+  (review L-1): a recursion per class, returning `Except`.
   - Classes `j ≢ 0 (mod n)` by division alone.
   - Class 0 by v1's `rdeBase` over `ℚ(x)`.
   - `integral` is returned only after an exact identity check in `ℚ(x)(t)`.
+  - X-S2 and X-S3 are now **proved** in the draft (the calibration L-1 asked for).
+- **The meaning (v2, review H-1):** X9's `∃ ρ` now carries the source equation `e = ρ(F)`.
+  - With it the meaning reads the certificate exactly (X-S9) and in every realization (X-S10),
+    the `∃ R ∧ ∀ R` pattern of ADRs 0014/0017. Both are proved.
+  - v1's form held, for `n = 2`, for the certificate read on the other square root.
 - **The guard (X4):** `b` is not a `d`-th power for any prime `d ∣ n`, checked on Yun's
   multiplicities. Its control is O3: without it, the chain answers `notElementary` on the
   elementary `(x − 2)/√(eˣ + x²)`.
@@ -53,12 +65,11 @@ answers.
     (rootOverLog), and the router `report rootOverLog` (`corpus/explog_expr_results.json`,
     `route_results.json`, `d374cbf`).
   - So these are report → answer changes. No `integral`/`notElementary` flip (rule 14).
-- **Tests and mutants:**
-  - 75 `#guard`s (Appendix B), all pass;
-  - 23 mutants from the shared harness: 17 caught, 5 equivalent with reasons, 1 required by a
-    statement, 0 unexplained (§6 item 8).
-- **Estimate:** 5 stages, caps 2 + 6 + 4 + 4 + 2 = 18 days, 3,400–6,800 Lean lines. The generic
-  framing costs about +400–800 of them (§1).
+- **Tests and mutants (v2):**
+  - 87 `#guard`s in Appendix B and 17 in Appendix D, all pass;
+  - 32 mutants from the shared harness (§6 item 8).
+- **Estimate (v2):** 6 stages, caps 2 + 6 + 4 + 3 + 4 + 2 = 21 days, 3,500–7,000 Lean lines. X4
+  is split in two (review L-2). The generic framing costs about +400–800 of them (§1).
 
 ## 1. Framing: nonlinear monomials in general?
 
@@ -72,7 +83,7 @@ arbitrary `η`.** So the ADR is framed in three layers.
 | layer | general in | cost over a G0X-only ADR | why |
 |---|---|---|---|
 | **G1, the reduced form** | any `η`, `deg η ≥ 2`, given N2 + N3 | small (+200–400) | its proof is Bronstein SI-I Thm 5.7.1's argument at normal places, already generic in `η` in `Risch/Monomial/` (`valuation_le_one_of_deriv_le`, `eq_zero_of_valuation_sum_le_one`, Liouville form), plus N3 at `S`'s factors. G0X's proof needs exactly this anyway |
-| **B1–B4, Bernoulli monomials** | any differential field `K`, char 0; any `α, β` | ≈ 0 (+100–300 for B2′) | Lemmas D, E (spike, proved) are already stated for arbitrary `K, α, β, b`. B2′ (no particular solution: only `t` is special) is Lemma A′, a ten-line variant. It covers radicals linear in **any** exp or log monomial over **any** tower base |
+| **B1–B5, Bernoulli monomials** | any differential field `K`, char 0; any `α, β` with **`α` integrable over `K`** (v2, review M-1) | ≈ 0 (+100–300 for B2′, B5) | Lemmas D, E (spike, proved) are already stated for arbitrary `K, α, β, b`. B2′ (no particular solution: only `t` is special) is Lemma A′, a ten-line variant. It covers radicals linear in **any** exp or log monomial over **any** tower base: there `−nα = a′/a + θ′/θ` with `θ′/θ = g′`, so `α` is integrable (the review's observation). Without `hα`, B4 is false (counterexamples (a), (b), §5) |
 | **the decision (chain)** | Bernoulli only | — | see below |
 
 **Why not the decision layer for general `η`:**
@@ -134,16 +145,24 @@ arbitrary `η`.** So the ADR is framed in three layers.
 | X4 | `linTheta`, `sqfMults`, `notPowerGuard` | `A = a·θ + b` (degree exactly 1); **the guard** (§4) |
 | X5 | `substTheta`, `IsLaurentB`, `toG0X` | `θ ↦ (t^{−n} − b)/a`, `A^γ ↦ t^{−nγ}`; Laurent check; the front end. `q` is ADR 0022's `chooseQ`; `n` the lcm of the radical denominators |
 | X6 | `alphaOf`, `betaOf` | `α = −(a′/a + q)/n`, `β = ((a′/a + q)b − b′)/n` |
-| X7 | `ChainOut`, `tPow`, `coeffAt`, `look`, `classDesc`, `chain` | the decision (§5) |
+| X7 | `ChainOut`, `ChainErr`, `tPow`, `coeffAt`, `look`, `classDesc`, `topDown`, `classNZ`, `classesNZ`, `bottomUp`, `chainCore`, `chain` | the decision (§5). **v2: functional** (review L-1), a recursion per class returning `Except ChainErr`. `notElementary` cites the failing equation `E_deg`, `deg ≡ cls (mod n)` (review N-1) |
 | X8 | `G0XResult`, `runG0X` | front end, then chain; `failed` becomes `refused` |
-| X9 | `G0XResult.Holds` | the meaning (below) |
+| X9 | `G0XResult.Holds` | the meaning (below; **v2: with the source equation**, review H-1) |
 
 **The meaning (X9):**
 - **`integral`:**
   - `HasElementaryIntegral L (e.eval S X)` (constants contained, as v1's `integral`), **and**
   - the certificate's identity in `L` (ADR 0010 F3's style): for some ring hom
-    `ρ : ℚ(x)(t) → L` with `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ` and `ρ(t)⁻ⁿ = A`'s value,
-    `e = (ρ v)′ + c₀·ρ(t)′/ρ(t) + ρ(w)`.
+    `ρ : ℚ(x)(t) → L` with `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ = A`'s value **and
+    `e = ρ(F)` (the source equation, v2)**, `e = (ρ v)′ + c₀·ρ(t)′/ρ(t) + ρ(w)`.
+  - **Why the source equation (review H-1):**
+    - `ρ(t)⁻ⁿ = A` pins `ρ(t)` only up to an `n`-th root of unity. For `n = 2` the flip
+      `t ↦ −t` respects `Dη`.
+    - So v1's form held for the certificate read on the other branch (`−2x·√u` for R-exp-1244),
+      which the run's own check rejects.
+    - With `e = ρ(F)` and `ρ` injective, the meaning holds only if the certificate's identity is
+      exactly `F` (X-S9, proved), and then the identity holds in every realization that reads
+      `e` as `F` (X-S10, proved). That is the `∃ R ∧ ∀ R` of ADRs 0014/0017.
 - **`notElementary`:** `¬ HasElementaryIntegralAnyConstants L (e.eval S X)`.
 - **`refused`:** nothing.
 
@@ -190,15 +209,18 @@ arbitrary `η`.** So the ADR is framed in three layers.
 | B2 | `bernoulli_specialSupport` | `b′ = −nαb − nβ`, (F3) ⇒ `SpecialSupport η (1 − btⁿ)` (**Lemma D; proved in the spike**, `special_dvd`) |
 | B2′ | `bernoulli_special_eq_X` | no `s ∈ K` with `s′ = −nαs − nβ` ⇒ `SpecialSupport η 1` (Lemma A′) |
 | B3 | `bernoulli_noCancel` | `NoCancelAt η p` for monic irreducible `p ∣ 1 − btⁿ` (**Lemma E; core proved in the spike**, `no_cancel_at_special`) |
-| B4 | `bernoulli_reduced_iff` | Theorem NL: with `β, b ≠ 0`, `hb`, (F3), `1 − btⁿ` irreducible: Laurent `f` integrable ⇔ `f = v′ + c₀·t′/t + w`, `v` Laurent, `c₀ ∈ C`, `w ∈ K` integrable over `K` |
+| B4 | `bernoulli_reduced_iff` | Theorem NL: with `β, b ≠ 0`, `hb`, (F3), `1 − btⁿ` irreducible, **and `hα : α` integrable over `K` (v2, review M-1)**: Laurent `f` integrable ⇔ `f = v′ + c₀·t′/t + w`, `v` Laurent, `c₀ ∈ C`, `w ∈ K` integrable over `K` |
+| B5 | `hasElementaryIntegralAnyConstants_lincomb` | **v2:** `C`-linear combinations of integrable elements of `K` are integrable (the closure lemma B4's proof uses) |
 | X-S1 | `toG0X_sound` | **the realization**: injective `ρ : ℚ(x)(t) → L`, `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ = A(X)`, `A(X) = a(X)·e^{qX} + b(X)`, `e(X) = ρ(F)` |
-| X-S2 | `runG0X_integral_eq`, `runG0X_notElementary_eq` | provenance: the answer is the chain's on the computed problem |
-| X-S3 | `chain_integral` | the chain's `integral` is its identity `Dη v + c₀·Dη t/t + w = F` (exact, in `Lvl 1`) |
+| X-S2 | `runG0X_integral_eq`, `runG0X_notElementary_eq` | provenance: the answer is the chain's on the computed problem. **Proved (v2)** |
+| X-S3 | `chain_integral` | the chain's `integral` is its identity `Dη v + c₀·Dη t/t + w = F` (exact, in `Lvl 1`). **Proved (v2)** |
 | X-S4 | `chain_notElementary` | on every computed problem, `notElementary` ⇒ no Laurent `v`, `c₀ ∈ ℚ`, `w ∈ ℚ(x)` with that identity |
 | X-S5 | `g0x_side` | every computed problem has `n ≥ 2`, `β ≠ 0`, `b ≠ 0`, `b′ = −nαb − nβ`, and (F3) |
 | X-S6 | `notPowerGuard_irreducible` | guard ⇒ `1 − b·tⁿ` irreducible over `C(x)`, `C` algebraically closed (Mathlib's Kummer lemmas; `n = 2` or odd) |
 | X-S7 | `runG0X_sound` | every answer holds, under `integrateExpr_sound`'s hypotheses (`C`, `hconst`, `hC`, `S`, `X`, `hX`, `hgen`, `hdef`) |
 | X-S8 | `runG0X_total` | on an accepted input, the run never refuses |
+| X-S9 | `integral_holds_reads` | **v2 (review H-1, R1):** if X9 holds, the certificate's identity is exactly `F` in `ℚ(x)(t)`, for every `n`. **Proved** (with the helper `rho_ident`) |
+| X-S10 | `integral_holds_forall` | **v2 (review H-1, R3):** if X9 holds, the identity holds in every realization that respects `Dη` and reads `e` as `F` (the `∀ R` half). **Proved** |
 
 **Proof plans.**
 - **B2, B3:** the spike's `special_dvd` and `no_cancel_at_special` (`spike/mixed-core/lean/AlgExp.lean`),
@@ -213,12 +235,14 @@ arbitrary `η`.** So the ADR is framed in three layers.
   3. At `p ∣ S`, N3 gives no pole of `v`.
   4. So `v` is Laurent and the `uᵢ` are special or in `K`, and by N2 they divide `(t·S)^N`.
 - **G1 (⇐):** H8.
-- **B4:**
+- **B4 (v2):**
   - (⇒) G1 with `S = 1 − btⁿ`, irreducible. The log span is
-    `{t′/t, (1 − btⁿ)′/(1 − btⁿ)} + K`, and `(1 − btⁿ)′/(1 − btⁿ) = nβtⁿ = n(t′/t − α)`, giving
-    `c₀·t′/t + w`. Then `w = f − v′ − c₀t′/t ∈ K` is integrable over `K(t)`; it is integrable
-    over `K` by B4's own reduced form (`w ∈ K`, degree 0).
-  - (⇐) H8.
+    `{t′/t, S′/S} + {κ′/κ : κ ∈ K}`, and `S′/S = nβtⁿ = n(t′/t − α)`. So
+    `f = v′ + (c₀ + nc₁)·t′/t + w` with `w = −nc₁α + Σ dⱼκⱼ′/κⱼ`.
+  - `w` is integrable over `K` by `hα`, the logs, and B5. **This is where `hα` is needed**
+    (review M-1). v1's proof sketch claimed `w`'s integrability "by B4's own reduced form",
+    which is circular and false: counterexamples (a) and (b).
+  - (⇐) H8, with `w`'s integral adjoined (B5's tower).
 - **X-S1:**
   - `q·X ∈ S.A`: `q` is one of `e`'s exponents, so `exp(qX)` is a node, defined by `hdef`.
   - **The branch:** the radical nodes `exp(cᵢ·ℓ)`, `ℓ = log A`, lie in `S.A`, hence so does
@@ -231,9 +255,12 @@ arbitrary `η`.** So the ADR is framed in three layers.
     - So `ρ` (Frac's universal property) is an injective ring hom.
   - `ρ ∘ Dη = ′ ∘ ρ`: the chain rule on `t = A^{−1/n}` (spike §2.1).
   - `e = ρ(F)`: `nf`'s evaluation (as ADR 0022's S2).
-- **X-S3:**
-  - the only `.integral` return is under the identity `if`.
-- **X-S4:**
+- **X-S3: proved in v2.** `unfold chain`, split on `chainCore`'s result, then `split_ifs`: the
+  only `.integral` is under the identity `if`. Three cases, no loop reasoning (review L-1's
+  calibration).
+- **X-S2: proved in v2,** by the same unfolding of `runG0X`.
+- **X-S4 (v2: on the functional chain):** one induction per recursion (`topDown`, `bottomUp`,
+  `classesNZ`), with the association list's invariant `look acc m = v_m`.
   - Class `j ≠ 0`:
     - `v` is determined top-down. Each step is forced, since `(m − n)β ≠ 0`.
     - The top degree is `≤ hi − n` (Bronstein Lemma 3.4.2).
@@ -252,15 +279,24 @@ arbitrary `η`.** So the ADR is framed in three layers.
 - **X-S7:**
   - `integral`: X-S1 and X-S3 give the identity in `L`. H8 then gives `HasElementaryIntegral L`:
     `w ∈ ℚ(X)` integrates with `C ⊆ L`'s constants, and `log ρ(t)` adds none.
-  - `notElementary`: X-S4, then the constants descent: a solution over `C(x)` with `c₀ ∈ C` gives
-    one over `ℚ(x)` with `c₀ ∈ ℚ`, by the basis component of a ℚ-basis of constants (spike §2.4,
-    step 5). B4 over `K = C(X)` (with X-S5, X-S6) gives no elementary integral over the subfield
-    `B = C(X, t) ⊆ L`.
+  - `notElementary`: B4 over `K = C(X)` (with X-S5, X-S6, and `hα` because `α ∈ C(X)`), plus X-S4
+    transferred from `ℚ(x)` to `C(x)` **exit by exit** (v2, review L-2; the v1 plan's "basis
+    component of a ℚ-basis of constants" fails for transcendental constants such as
+    `1/(x − π)`):
+    - **class `j ≢ 0` and `c₀`:** these values are computed from `F` by field operations, and
+      the chain's uniqueness argument holds over `C(x)` (same (F3), same `β ≠ 0`). So the same
+      values are forced over `C(x)`: the class-`j` bottom check and the requirement
+      `c₀ ∈ C ∩ ℚ(x) = ℚ` transfer;
+    - **the class-0 RDEs:** a solution `y ∈ C(x)` of `y′ + fy = g` with `f, g ∈ ℚ(x)` has
+      poles only at poles of `f, g` (and the bounded part at `∞`), so `y ∈ C ⊗_ℚ ℚ(x)`. Its
+      component on `1` in a ℚ-basis of `C` containing `1` solves the RDE over `ℚ(x)`. So
+      `rdeBase_no` transfers;
+    - then no elementary integral over the subfield `B = C(X, t) ⊆ L`.
   - **Then `L`:** by `hgen`, `L = B(ℓ)` with `ℓ = log A`. So `L` is an elementary tower over `B`
     (one log), and `not_changeGen_tower` with `s = 1` transfers the answer to `L`.
 - **X-S8:** `rdeBase_spec` (`NoUndec`, no `err`), and the identity holds by construction of `w`.
 
-## 6. Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## 6. Pre-sign-off checklist (CLAUDE.md), run on draft v2
 
 ### 1. Rule 9c table
 
@@ -295,12 +331,33 @@ computed problem.
 | `q` not the first exponent (`e^{2x}·√u`) | `q = 1` by `chooseQ` (mutant M21) |
 | radical exponents `1/2` and `1/3` together | `n = 6` (mutant M22) |
 | `b` a power (`x²`, `x³` with `n = 3`, a constant); any even `n ≥ 4` | refused (guard) |
-| characteristic `p`; the zero derivation | excluded: `ℚ(x)` with `d/dx` is fixed by the input type. B1–B4 are stated for char 0 with hypotheses that the zero derivation violates: (F3) fails when `α = 0` and `f′ = 0` |
+| characteristic `p` | excluded: `ℚ(x)` with `d/dx` is fixed by the input type; B1–B5 assume char 0 |
+| **the zero derivation (v2, corrected; review M-1)** | v1's row said B1–B4's hypotheses exclude it because "(F3) fails when `α = 0`". **That was wrong:** (F3) holds under the zero derivation whenever `α ≠ 0`. The review's counterexample (a) (`K = ℚ`, zero derivation, `α = 1`, `β = −1`, `b = 1`, `n = 1`) satisfies every hypothesis of v1's B4, while v1's B4 is false there. v2's B4 adds `hα`, which fails there (`1` has no elementary integral over `(ℚ, 0)`). **Machine-checked** in Appendix D §6: `ceA_hb`, `ceA_hexp`, `ceA_irr` (the other hypotheses hold; standard axioms), and `#guard`s in the executable model `Frac ℚ` (`t′ = t − t²`; `(log(t/(1 − t)))′ = 1`, so the left side is integrable; `S′/S = −t`). The failure of `hα` is argued, not machine-checked |
 
 **Inputs outside the call-site shape.**
 - X-S3 is stated for any `α, β, n, F`.
 - X-S4 states the call-site invariants as its hypothesis `toG0X e = some P`, which is where its
   proof needs (F3) and `β ≠ 0` (X-S5).
+
+### 2b. Statement-level controls (v2; Appendix D, `~/scratch/adr28/Ctrl.lean`)
+
+Compiled after A and B. Sections 1–4 and R2 are the review's `d/Ctrl.tail`, adopted. Every theorem
+is on the standard axioms, except R2, which uses the draft's `sorry`'d X-S1 by design.
+
+| control | what it shows |
+|---|---|
+| `#guard`s §1 | R-exp-1244's certificate `v = 2x·t⁻¹`; its identity is `F`; the branch forgery `−2x·t⁻¹`'s identity is not `F` but is exactly `F` flipped; the perturbations `c₀ + 1`, `w + 1`, `v + t⁻¹` give neither |
+| `HoldsV1` (local copy of v1's X9) | what v1's meaning was |
+| F1 `holds_flip`, `holds_forgery_1244` | **v1's meaning** holds for `t ↦ −t` of any certificate when `n = 2`, concretely for the forgery (the finding H-1) |
+| F2 `holds_reads_upto_flip`, F3 `holds_w_succ_false` | v1's meaning read the certificate only up to the flip, and rejected `w + 1` |
+| **F1′ `holds_v2_rejects_forgery`** (new) | **v2's meaning rejects the forgery**: by X-S9, given the `#guard`ed `ident ≠ F` |
+| R2 `holds_exists_from_plan` | v2's `∃ ρ` part follows from X-S1 (sorry'd) and X-S3 (proved) |
+| R1, R3 | are now the draft's X-S9 `integral_holds_reads` and X-S10 `integral_holds_forall`, proved |
+| M-1 (a): `ceA_hb`, `ceA_hexp`, `ceA_irr` and 3 `#guard`s | counterexample (a) to v1's B4 satisfies B4's other hypotheses (above) |
+
+**Negative controls on the controls:** the review ran `d/Ctrl_neg{1,2,3}.lean` (each exit 1).
+For v2 the meaning-level negative control is mutant M25 (the source equation removed): it breaks
+X-S9's proof (Appendix C).
 
 ### 3. Honest-input controls
 
@@ -323,6 +380,14 @@ Every definition is covered by a statement:
 
 - **End to end:** R-exp-1244 goes `toG0X` → chain, class 1 only → identity → `integral`.
 - **Class-0 RDE path:** C10 (`eˣ` gives an RDE at degree −2).
+- **v2 (review M-2): the paths v1 overstated, each now tested by the review's X1–X4 (Appendix B):**
+  - two coupled class-0 RDEs (X2, `D(u²/(x² − x) + √u)`, degrees −4 and −2);
+  - class 0 at degrees `≥ 2n` (X1, `D(1/u + √u)`);
+  - a non-constant `a` (X3, `D√(x²·u)`, `a = x²`);
+  - `.inv` of a radical (X4, R-exp-1244 written with `.inv`).
+  
+  v1's "class-0 RDE path: C10" exercised one degree, and nothing reached the class-0 top-down
+  part.
 - **The `notElementary` exits:**
   - class bottom: R-exp-1246, 1247, 1248, 1251, 1255, 1266;
   - RDE `no`: N7;
@@ -355,17 +420,20 @@ None. The chain calls v1's `rdeBase`; nothing is hand-supplied.
 | an `integral` without its identity | a false `integral` | `chain_integral`, `runG0X_sound` |
 | `notElementary` true over `ℚ(x)(t)` but not over `L` (which contains `log A`) | an `L`-level overclaim | `runG0X_sound` (via `not_changeGen_tower`) |
 | a chosen sub-problem (rule 9c) | a cited equation not from `e` | `runG0X_integral_eq`, `runG0X_notElementary_eq` |
+| **the certificate read on the other branch (`n` even; v2, review H-1)** | a false `integral` certificate (`−2x·√u` for R-exp-1244) | `integral_holds_reads` (X9's source equation; X-S9), `integral_holds_forall` |
 | a refusal on an accepted input | lost reach | `runG0X_total` |
 
 `check_failure_sites.py` passes (Appendix C).
 
 ### 8. Mutation table (shared harness `scripts/mutate_common.py`, spec `~/scratch/adr28/mutants.json`)
 
-**Command** (`main`'s harness, run on draft v1):
+**Command** (`main`'s harness, run on draft v2; tests: `CorpusBody.lean`, `TestsBody.lean`, `Ctrl.lean`;
+helpers `sorry`'d: `chain_integral`, `runG0X_integral_eq`, `runG0X_notElementary_eq`, `rho_ident`,
+`integral_holds_reads`, `integral_holds_forall`):
 `python3 scripts/mutate_common.py ~/scratch/adr28/mutants.json --root ~/scratch/wt-adr28`
 (spec committed as `notes/decisions/0028-mutants.json`).
 
-**Result: exit 0. 23 mutants: 17 caught, 5 equivalent with reasons, 1 required by a statement, 0 unexplained survivors.** Printed table (verbatim, with `/usr/bin/time`'s line and the exit code appended):
+**Result: exit 0. 32 mutants: 25 caught, 5 equivalent with reasons, 2 required by a statement, 0 unexplained survivors.** Printed table (verbatim, with `/usr/bin/time`'s line and the exit code appended):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
@@ -379,32 +447,48 @@ M7 front end: n < 2 allowed: 0 #guard failures, 0 other errors -> survives (equi
 M8 front end: shared-radicand check removed: 0 #guard failures, 0 other errors -> survives (equivalent: nf refuses every radical node whose radicand is not rad (the `if A = rad` branch), so an input with a second non-integer radicand is refused by nf either way; integer-exponent ones are not in radNodes at all (M9's test))
 M9 nf: any radicand read as rad: 1 #guard failures, 0 other errors -> caught
 M10 nf: non-multiple exponent accepted: 0 #guard failures, 0 other errors -> survives (equivalent: chooseQ only returns a q dividing every exponent in thetaRs e, and nf's exp nodes are exactly those exponents, so m.den = 1 always (as ADR 0022's M7))
-M11 chain: class j≠0 bottom check removed: 17 #guard failures, 0 other errors -> caught
-M12 chain: c₀ not required rational: 1 #guard failures, 0 other errors -> caught
-M13 chain: RDE no read as 0: 1 #guard failures, 0 other errors -> caught
-M14 chain: identity check removed: 0 #guard failures, 0 other errors -> survives (required by chain_integral: X-S3's conclusion is exactly this check: the chain returns integral only under it. The chain builds w so that it always holds on its own v, c₀ (X-S8), so no test reaches the else branch)
-M15 β: sign of b′: 20 #guard failures, 0 other errors -> caught
-M16 α: sign: 20 #guard failures, 0 other errors -> caught
-M17 substTheta: t^n for t^(−n): 19 #guard failures, 0 other errors -> caught
-M18 front end: A^γ as t^(+nγ): 11 #guard failures, 0 other errors -> caught
-M19 chain: class 1 skipped: 34 #guard failures, 0 other errors -> caught
+M11 chain: class j≠0 bottom check removed: 21 #guard failures, 0 other errors -> caught
+M12 chain: c₀ not required rational: 2 #guard failures, 0 other errors -> caught
+M13 chain: RDE no read as 0: 2 #guard failures, 0 other errors -> caught
+M14 chain: identity check removed: 0 #guard failures, 0 other errors -> survives (required by chain_integral: X-S3's conclusion is exactly this check: the chain returns integral only under it. chain_integral is proved in v2, and its proof fails with the check removed (checked by hand, Appendix C); no test reaches the else branch, since the chain builds w so that the identity holds (X-S8))
+M15 β: sign of b′: 29 #guard failures, 0 other errors -> caught
+M16 α: sign: 29 #guard failures, 0 other errors -> caught
+M17 substTheta: t^n for t^(−n): 29 #guard failures, 0 other errors -> caught
+M18 front end: A^γ as t^(+nγ): 19 #guard failures, 0 other errors -> caught
+M19 chain: class 1 skipped: 42 #guard failures, 0 other errors -> caught
 M20 chain: w's sign: 2 #guard failures, 0 other errors -> caught
 M21 front end: q = the first exponent: 1 #guard failures, 0 other errors -> caught
 M22 front end: n = max for lcm: 1 #guard failures, 0 other errors -> caught
 M23 guard: n = 2 ∨ n odd removed: 3 #guard failures, 0 other errors -> caught
-summary: 17 caught, 5 equivalent, 1 required by a statement, 0 unexplained survivors []
-253.76 s 3416168 KB
+P1 chain: RDE recursion descending (review M-2): 1 #guard failures, 0 other errors -> caught
+P2 chain: class-0 top-down skipped (review M-2): 1 #guard failures, 0 other errors -> caught
+P3 chain: c₀ without v_n (review M-2): 1 #guard failures, 0 other errors -> caught
+P6 chain: RDE rhs without the coupling (review M-2): 1 #guard failures, 0 other errors -> caught
+P10 α: a′/a dropped (review M-2): 1 #guard failures, 0 other errors -> caught
+P11 β: a′/a dropped (review M-2): 1 #guard failures, 0 other errors -> caught
+P12 nf: inv keeps γ's sign (review M-2): 1 #guard failures, 0 other errors -> caught
+M24 chain: cites lo, not the failing equation (review N-1): 2 #guard failures, 0 other errors -> caught
+M25 X9: the source equation removed (review H-1): 0 #guard failures, 0 other errors -> survives (required by integral_holds_reads: X-S9's proof uses the source equation e = ρ F (ρ injective); a meaning is a Prop, so no #guard reads it. integral_holds_reads is proved in v2, and its proof fails without the conjunct (checked by hand, Appendix C))
+summary: 25 caught, 5 equivalent, 2 required by a statement, 0 unexplained survivors []
+485.87 s 3486192 KB
 exit 0
 ```
 
-- **Equivalent, with reasons (in the spec):** M4, M5, M7, M8, M10. Each is a check made redundant by an earlier one.
-- **Required:** M14, the identity check, is X-S3's conclusion. The rule-7 debt: at stage X1, remove it and confirm that `chain_integral`'s proof fails.
-- **First run (before two tests were added):** 8 survivors. M6 and M9 were then killed by new tests:
-  - `1/eˣ·1/√u` and `√u/(u + 1)` reach the Laurent check;
-  - `√u·exp(2·log(x + 1))` is a second radicand with an integer exponent.
-
+- **Equivalent, with reasons (in the spec):** M4, M5, M7, M8, M10, as in v1 (the review checked each).
+- **Required, with the rule-7 debt already discharged:**
+  - M14 (identity check removed): `chain_integral` is proved, and with the mutant its proof fails (Appendix C).
+  - M25 (X9's source equation removed): `integral_holds_reads` is proved, and with the mutant its proof fails (Appendix C).
+- **New in v2:**
+  - the review's P1–P3, P6, P10–P12, re-targeted to the functional chain (P10–P12 verbatim), all caught by X1–X4;
+  - M24 (N-1's citation), caught by the citation guards;
+  - M25.
+  - The chain mutants M11–M14, M19 and M20 are re-targeted to the functional chain, with the same meaning.
+- **v1 (for the record):** 23 mutants: 17 caught, 5 equivalent, 1 required; exit 0. The review's probe found 7 more surviving (M-2).
 
 ### 9. Corpus reach through the Lean entry points
+
+**v2:** unchanged. The 16 corpus guards (Appendix B) pass on the functional chain with the same
+answers.
 
 - **Through the draft's own Lean run** (`runG0X` on the `Expr` the Lean corpus run recorded,
   converted by `scripts/expr2lean.py` with a round-trip check):
@@ -436,9 +520,10 @@ exit 0
 | X1 | definitions verbatim (`Risch/NLM/Defs.lean`); Appendix B as `Test/NLMChecks.lean`; the statement check `Test/Adr28Statements.lean` with its negative control; X-S2, X-S3 | 300–600 | 2 days |
 | X2 | B2, B2′, B3 (from the spike's Lemmas A–E), G1, B4 | 1,500–3,000 | 6 days |
 | X3 | X-S1 (realization: branch, transcendence, `ρ`), X-S5 | 600–1,200 | 4 days |
-| X4 | X-S4, X-S6 (Capelli; `#check` first), X-S8, X-S7 (constants descent, `not_changeGen_tower`) | 800–1,500 | 4 days |
+| X4a | X-S4 on the functional chain (one induction per recursion), X-S8 | 500–900 | 3 days |
+| X4b | X-S6 (Mathlib's Kummer lemmas over `RatFunc C`; "squarefree over `C`"), X-S7 (the per-exit descent, review L-2; `not_changeGen_tower`) | 500–1,000 | 4 days |
 | X5 | the corpus run through `runG0X` standalone (`scripts/run_*` taking the lock); results files; README; the build log. No routing (lead's answer 2: a later amendment once ADR 0024 has landed) | 200–500 + Python 100–300 | 2 days |
-| **total** | | **3,400–6,800** | **18 days** |
+| **total** | | **3,500–7,000** | **21 days** |
 
 The generic framing (G1, N2, N3, B2′) accounts for about 400–800 of these lines.
 
@@ -450,8 +535,8 @@ The generic framing (G1, N2, N3, B2′) accounts for about 400–800 of these li
 3. Any Lean answer differs from `nlmono.py`/`theta_check.py` or from Rubi's answer kind. That is a
    flip: stop (rule 14).
 4. Reach through `runG0X` on the 16 drops below 16.
-5. X-S4's proof through the imperative chain (`Id.run`, `for`) exceeds 2× its share of X4. Then
-   stop and propose a functional restatement of X7 (a definition change, so it needs sign-off).
+5. X-S4's proof on the functional chain exceeds 2× X4a's cap. (v2: the chain is functional
+   already, review L-1, and X-S3 is proved; v1's trigger 5 was about the imperative loops.)
 6. A stage exceeds its cap.
 7. Any signed-off definition or statement has to change.
 8. An unexplained mutant survivor.
@@ -482,8 +567,9 @@ The generic framing (G1, N2, N3, B2′) accounts for about 400–800 of these li
 
 ## 10. Risks
 
-- **R1 (X-S4 through `Id.run`).** The chain is imperative, for executable clarity. Proofs about
-  `for` loops in `Id.run` are laborious. Stop trigger 5 bounds this.
+- **R1 (X-S4).** v2's chain is functional (review L-1), and X-S2/X-S3 are proved in the draft.
+  X-S4 remains: inductions over `topDown`/`bottomUp` with an association-list invariant. Stop
+  trigger 5 bounds it.
 - **R2 (the branch in X-S1).** The radical nodes must be powers of one root, through
   `E`-additivity on `S.A`. If `gℓ ∉ S.A` could happen, X-S1 needs a hypothesis. *Our reading:*
   `S.A` is a subgroup containing every `cᵢℓ`, so it contains `gℓ`.
@@ -511,6 +597,24 @@ The generic framing (G1, N2, N3, B2′) accounts for about 400–800 of these li
    `θ = 0` (X5c) are follow-ups (§9 item 2). Even `n ≥ 4` and `b` a power stay refused (§4;
    §9 item 3).
 
+## Review of draft v1 (`notes/reviews/2026-11-14-adr28.md`; lead's resolution, 2026-11-14)
+
+The independent review of `526fe62`: **not ready; one high, two medium, two low, two nits.** The
+lead's instructions and their resolution in v2:
+
+| finding | lead's instruction | v2 |
+|---|---|---|
+| **H-1** X9 holds for the other branch when `n = 2` | add the source equation inside `∃ ρ`; record F1 and R1/R3 as controls; add the branch row | X9 has `e.eval S X = ρ P.F`. X-S9 (R1) and X-S10 (R3) are **proved** draft statements. Appendix D adopts the review's `Ctrl.tail` (F1–F3 on v1's meaning `HoldsV1`), plus F1′ (v2 rejects the forgery). New failure-site row. M25 (conjunct removed) is `required`, and its debt is checked: X-S9's proof fails without it |
+| **M-1** B4 false in general; zero-derivation row wrong | add `hα` (with a closure lemma) or keep G1's log form; correct the row; counterexample (a) as a test | B4 has `hα : HasElementaryIntegralAnyConstants K α`; B5 (closure) is stated; B4's proof plan is corrected. Checklist 2's row is corrected. Counterexample (a) is machine-checked in Appendix D §6: its other hypotheses hold, and its left side is integrable |
+| **M-2** four untested decision paths | add X1–X4 and P1–P3, P6, P10–P12 | X1–X4 are in Appendix B (the review's `TestsExtra.lean`, verbatim). The 7 mutants are re-targeted to the functional chain (P10–P12 unchanged); §6 item 8 |
+| **L-1** imperative chain | restate X7 functionally (recursion per class, `Except`); calibrate by proving X-S3 | X7 is `topDown`, `classNZ`, `classesNZ`, `bottomUp`, `chainCore`, `chain`. **X-S3 and X-S2 are proved** in the draft. Behaviour is unchanged: all of v1's guards pass on v2 unchanged |
+| **L-2** the descent needs `C ⊗ ℚ(x)` | record the per-exit argument; raise or split X4's cap | X-S7's plan has the per-exit argument. X4 is split into X4a (3 days) and X4b (4 days); the total is 21 days |
+| **N-1** citation | cite the failing equation's degree, or fix the docstring | the citation is now `E_deg` with `deg ≡ cls (mod n)` (`noSol j (p.1 + n)`); 6 guards and mutant M24 |
+| **N-2** `exp(0·x)` | drop `r = 0` from `thetaRs` | **already so:** `linExp?` (ADR 0014 F1) returns `none` for `q = 0`, so `thetaRs` never lists 0 and `chooseQ` never sees it. The review's input is refused by `nf`, which reads no `exp(0·x)` node. Recorded as behaviour (reach only), with 2 guards (`thetaRs … = [1]`; refused). No code change: a filter on `r ≠ 0` would be dead code |
+
+**Not changed:** N1–N4, B1–B3, G1, X1–X6, X8, and the statements X-S1, X-S4–X-S8 (only
+docstrings). `diff` v1 → v2 of `Draft.lean` is in Appendix C.
+
 ## 11. Questions for the lead (answered 2026-11-14: "Lead's answers" above)
 
 1. **The framing (§1):**
@@ -528,7 +632,7 @@ The generic framing (G1, N2, N3, B2′) accounts for about 400–800 of these li
 4. **The first input type is Laurent only:** no normal denominators in `t`, no poles at `θ = 0`;
    these are stages X5b/X5c as follow-ups. It reaches all 16 corpus entries.
 
-## Appendix A: the Lean draft v1 (`~/scratch/adr28/Draft.lean`, verbatim)
+## Appendix A: the Lean draft v2 (`~/scratch/adr28/Draft.lean`, verbatim)
 
 ```lean
 import Risch.Route.XY
@@ -653,10 +757,23 @@ theorem bernoulli_noCancel {α β b : K} {n : ℕ} (hn : 0 < n) (hb0 : b ≠ 0)
     NoCancelAt (bernoulliEta α β n) p := by
   sorry
 
-/-- **B4. Theorem NL (Bernoulli).** With `β ≠ 0`, `b ≠ 0`, `b′ = −nαb − nβ`, (F3), and
-`1 − b·tⁿ` irreducible (the guard X4 gives this for G0X): a Laurent `f` has an elementary
-integral (any constants) iff `f = v′ + c₀·t′/t + w` with `v` Laurent, `c₀ ∈ C`, and `w ∈ K`
-having an elementary integral over `K`. -/
+/-- **B5. Closure** (v2, review M-1): `C`-linear combinations of elements of `K` with elementary
+integrals (any constants) have one. (Adjoin both logs/antiderivatives in one tower; H8's
+construction.) -/
+theorem hasElementaryIntegralAnyConstants_lincomb {C : Type u} [Field C] [Algebra C K]
+    (hconst : ∀ c : C, (algebraMap C K c)′ = 0) {a b : K} (c d : C)
+    (ha : HasElementaryIntegralAnyConstants K a) (hb : HasElementaryIntegralAnyConstants K b) :
+    HasElementaryIntegralAnyConstants K (algebraMap C K c * a + algebraMap C K d * b) := by
+  sorry
+
+/-- **B4. Theorem NL (Bernoulli).** With `β ≠ 0`, `b ≠ 0`, `b′ = −nαb − nβ`, (F3), `1 − b·tⁿ`
+irreducible (the guard X4 gives this for G0X), **and `α` integrable over `K`** (`hα`; v2, review
+M-1: the log of `S = 1 − btⁿ` is `S′/S = n·t′/t − nα`, and folding it into `c₀·t′/t` moves
+`−nα·c₁` into `w`; without `hα` B4 is false, by the review's counterexamples (a), the zero
+derivation, Appendix D §6, and (b), `K = C(x, eˣ)`): a Laurent `f` has an elementary integral
+(any constants) iff `f = v′ + c₀·t′/t + w` with `v` Laurent, `c₀ ∈ C`, and `w ∈ K` having an
+elementary integral over `K`. For G0X (`K = C(X)`) `hα` holds: every element of `C(X)` has an
+elementary integral. -/
 theorem bernoulli_reduced_iff {C : Type u} [Field C] [IsAlgClosed C] [Algebra C K]
     {α β b : K} {n : ℕ} (hn : 0 < n) (hβ : β ≠ 0) (hb0 : b ≠ 0)
     (hconst : ∀ c : C, (algebraMap C K c)′ = 0)
@@ -664,6 +781,7 @@ theorem bernoulli_reduced_iff {C : Type u} [Field C] [IsAlgClosed C] [Algebra C 
       y ∈ (algebraMap C (MonomialExt K (bernoulliEta α β n))).range)
     (hb : b′ = -(n : K) * α * b - n * β) (hexp : HExp α n)
     (hirr : Irreducible (1 - Polynomial.C b * X ^ n))
+    (hα : HasElementaryIntegralAnyConstants K α)
     {f : MonomialExt K (bernoulliEta α β n)} (hf : IsLaurent f) :
     HasElementaryIntegralAnyConstants (MonomialExt K (bernoulliEta α β n)) f ↔
       ∃ v : MonomialExt K (bernoulliEta α β n), IsLaurent v ∧ ∃ (c₀ : C) (w : K),
@@ -836,8 +954,13 @@ def betaOf (P : G0XProblem) : Lvl 0 :=
 inductive ChainOut where
   /-- `F = Dη v + c₀·(Dη t)/t + w`, checked by the chain itself (exact equality in `Lvl 1`). -/
   | integral (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
-  /-- Equation `E_deg` of eigenclass `cls` (`deg ≡ cls mod n`) has no solution. -/
+  /-- The equation `E_deg` (of the computed problem; `deg ≡ cls mod n`) has no solution. -/
   | notElementary (cls : ℕ) (deg : ℤ)
+  | failed (msg : String)
+
+/-- **X7.** Why the chain stops early: `E_deg` has no solution, or an internal failure. -/
+inductive ChainErr where
+  | noSol (cls : ℕ) (deg : ℤ)
   | failed (msg : String)
 
 /-- The `t`-order of the denominator `t^s` of a Laurent `F`. -/
@@ -848,61 +971,82 @@ def coeffAt (F : Lvl 1) (m : ℤ) : Lvl 0 :=
   let s : ℤ := tPow F
   if m + s < 0 then 0 else F.1.num.coeff (m + s).toNat
 
+/-- The value at `m` of a finite assignment (`0` if absent; the first entry wins). -/
 def look (v : List (ℤ × Lvl 0)) (m : ℤ) : Lvl 0 := ((v.find? (·.1 = m)).map (·.2)).getD 0
 
 /-- The degrees `m ∈ [lo, hi]` with `m ≡ j (mod n)`, descending. -/
 def classDesc (lo hi : ℤ) (n j : ℕ) : List ℤ :=
   ((List.range (hi - lo + 1).toNat).map fun i => hi - (i : ℤ)).filter fun m => m % (n : ℤ) = j
 
-/-- **X7. The chain** (Theorem NL's decision; ADR §2.4). Equations, for every `m`:
-`E_m : F_m − [m = 0](c₀α + w) − [m = n]·c₀β = v_m′ + mα·v_m + (m − n)β·v_{m−n}`.
-* class `j ≠ 0`: `v_{m−n} := (F_m − v_m′ − mα v_m)/((m − n)β)` for `m` from `hi` down to `lo`;
-  then `v_k = 0` is required for `k ∈ [lo − n, lo)` (B4: no `v` below `F`'s support);
-* class `0`: for `m < 0` ascending, `v_m` from `rdeBase (mα) (F_m − (m − n)β v_{m−n})`;
-  for `m ≥ 2n` descending, `v_{m−n}` by division; `c₀ := (F_n − v_n′ − nα v_n)/β` must be in
-  `ℚ`; `v₀ := 0` and `w := F₀ + nβ·v_{−n} − c₀α`.
-* the answer `integral` is returned only if `F = Dη v + c₀·Dη t / t + w` holds exactly. -/
-def chain (α β : Lvl 0) (n : ℕ) (F : Lvl 1) : ChainOut := Id.run do
-  let D0 := Tower.base.D
+/-- **X7, top-down step.** For `m` in `ms` (descending), solve `E_m` for `v_{m−n}` by division:
+`v_{m−n} := (F_m − v_m′ − mα·v_m)/((m − n)β)`, prepending to `acc`. -/
+def topDown (α β : Lvl 0) (n : ℕ) (F : Lvl 1) : List ℤ → List (ℤ × Lvl 0) → List (ℤ × Lvl 0)
+  | [], acc => acc
+  | m :: ms, acc =>
+    let vm := look acc m
+    let rest := coeffAt F m - Tower.base.D vm - ((m : ℚ) : Lvl 0) * α * vm
+    topDown α β n F ms ((m - n, rest / ((((m - n : ℤ) : ℚ) : Lvl 0) * β)) :: acc)
+
+/-- **X7, one class `j ≠ 0`.** Top-down over `[lo, hi]`; then every computed `v_k` with
+`k < lo` must vanish (no `v` below `F`'s support). If one does not, `E_{k+n}` (the equation
+that produced it, `k + n ≡ j`) has no solution. -/
+def classNZ (α β : Lvl 0) (n : ℕ) (F : Lvl 1) (lo hi : ℤ) (j : ℕ) :
+    Except ChainErr (List (ℤ × Lvl 0)) :=
+  let vj := topDown α β n F (classDesc lo hi n j) []
+  match vj.find? (fun p => p.1 < lo ∧ p.2 ≠ 0) with
+  | some p => .error (.noSol j (p.1 + n))
+  | none => .ok (vj.filter (fun p => lo ≤ p.1))
+
+/-- **X7, all classes `j = 1, …, n − 1`.** -/
+def classesNZ (α β : Lvl 0) (n : ℕ) (F : Lvl 1) (lo hi : ℤ) :
+    List ℕ → Except ChainErr (List (ℤ × Lvl 0))
+  | [] => .ok []
+  | j :: js => do
+    let vj ← classNZ α β n F lo hi j
+    let rest ← classesNZ α β n F lo hi js
+    pure (vj ++ rest)
+
+/-- **X7, class 0 below degree 0.** For `m` in `ms` (ascending), `v_m` from v1's
+`rdeBase (mα) (F_m − (m − n)β·v_{m−n})` over `ℚ(x)`. -/
+def bottomUp (α β : Lvl 0) (n : ℕ) (F : Lvl 1) :
+    List ℤ → List (ℤ × Lvl 0) → Except ChainErr (List (ℤ × Lvl 0))
+  | [], acc => .ok acc
+  | m :: ms, acc =>
+    let rhs := coeffAt F m - (((m - n : ℤ) : ℚ) : Lvl 0) * β * look acc (m - n)
+    match rdeBase (((m : ℚ) : Lvl 0) * α) rhs with
+    | .sol y => bottomUp α β n F ms ((m, y) :: acc)
+    | .no => .error (.noSol 0 m)
+    | _ => .error (.failed "rdeBase: undecided or err")
+
+/-- **X7, the certificate** `(v, c₀, w)` before the check (ADR §2.4). Class `j ≠ 0`:
+`classesNZ`. Class 0: `bottomUp` for `m < 0`, `topDown` for `m ≥ 2n`, then
+`c₀ := (F_n − v_n′ − nα v_n)/β ∈ ℚ` (else `E_n` has no solution), `v₀ := 0`,
+`w := F₀ + nβ·v_{−n} − c₀α`. -/
+def chainCore (α β : Lvl 0) (n : ℕ) (F : Lvl 1) : Except ChainErr (Lvl 1 × ℚ × Lvl 0) := do
+  if β = 0 ∨ n = 0 then throw (.failed "β = 0 or n = 0")
   let N : ℤ := n
   let lo : ℤ := -(tPow F : ℤ)
   let hi : ℤ := (F.1.num.natDegree : ℤ) - tPow F
-  if β = 0 ∨ n = 0 then return .failed "β = 0 or n = 0"
-  let mut v : List (ℤ × Lvl 0) := []
-  -- classes j ≠ 0: top-down by division
-  for j in (List.range n).drop 1 do
-    let mut vj : List (ℤ × Lvl 0) := []
-    for m in classDesc lo hi n j do
-      let vm := look vj m
-      let rest := coeffAt F m - D0 vm - ((m : ℚ) : Lvl 0) * α * vm
-      vj := (m - N, rest / (((m - N : ℤ) : ℚ) * β : Lvl 0)) :: vj
-    if vj.any (fun p => p.1 < lo ∧ p.2 ≠ 0) then
-      return .notElementary j lo
-    v := v ++ vj.filter (fun p => lo ≤ p.1)
-  -- class 0, negative degrees: bottom-up by RDEs over ℚ(x)
-  let mut v0 : List (ℤ × Lvl 0) := []
-  for m in (classDesc lo (-1) n 0).reverse do
-    let rhs := coeffAt F m - (((m - N : ℤ) : ℚ) : Lvl 0) * β * look v0 (m - N)
-    match rdeBase (((m : ℚ) : Lvl 0) * α) rhs with
-    | .sol y => v0 := (m, y) :: v0
-    | .no => return .notElementary 0 m
-    | _ => return .failed "rdeBase: undecided or err"
-  -- class 0, degrees ≥ 2n: top-down by division
-  for m in classDesc (2 * N) hi n 0 do
-    let vm := look v0 m
-    let rest := coeffAt F m - D0 vm - ((m : ℚ) : Lvl 0) * α * vm
-    v0 := (m - N, rest / ((((m - N : ℤ) : ℚ) : Lvl 0) * β)) :: v0
-  let vn := look v0 N
-  let c := (coeffAt F N - D0 vn - (N : Lvl 0) * α * vn) / β
-  let some c₀ := Risch.Build.ratOf c | return .notElementary 0 N
-  let w := coeffAt F 0 + (N : Lvl 0) * β * look v0 (-N) - (c₀ : Lvl 0) * α
-  v := v ++ v0
-  let vT : Lvl 1 := v.foldl (fun acc p => acc + Lvl.up p.2 * (Lvl.t 0 : Lvl 1) ^ p.1) 0
-  let D := Dη α β n
-  let tt : Lvl 1 := Lvl.t 0
-  if D vT + (c₀ : Lvl 1) * (D tt / tt) + Lvl.up w = F then
-    return .integral vT c₀ w
-  else return .failed "identity check"
+  let v₁ ← classesNZ α β n F lo hi ((List.range n).drop 1)
+  let vneg ← bottomUp α β n F (classDesc lo (-1) n 0).reverse []
+  let v₀ := topDown α β n F (classDesc (2 * N) hi n 0) vneg
+  let vn := look v₀ N
+  let c := (coeffAt F N - Tower.base.D vn - (N : Lvl 0) * α * vn) / β
+  let some c₀ := Risch.Build.ratOf c | throw (.noSol 0 N)
+  let w := coeffAt F 0 + (N : Lvl 0) * β * look v₀ (-N) - (c₀ : Lvl 0) * α
+  let vT : Lvl 1 := (v₁ ++ v₀).foldl (fun acc p => acc + Lvl.up p.2 * (Lvl.t 0 : Lvl 1) ^ p.1) 0
+  pure (vT, c₀, w)
+
+/-- **X7. The chain**: `chainCore`, then the exact identity check
+`F = Dη v + c₀·Dη t / t + w` in `Lvl 1`; `integral` only if it holds. -/
+def chain (α β : Lvl 0) (n : ℕ) (F : Lvl 1) : ChainOut :=
+  match chainCore α β n F with
+  | .ok (v, c₀, w) =>
+    if Dη α β n v + (c₀ : Lvl 1) * (Dη α β n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = F then
+      .integral v c₀ w
+    else .failed "identity check"
+  | .error (.noSol j m) => .notElementary j m
+  | .error (.failed msg) => .failed msg
 
 /-- **X8. The run**: the front end, then the chain on the computed problem (rule 9c). -/
 inductive G0XResult (e : Expr) where
@@ -935,8 +1079,12 @@ variable {L : Type u} [Field L] [Differential L]
 /-- **X9. The meaning of an answer** in `S` at `X`.
 * `integral`: an elementary integral in `L` (constants contained, as v1's `integral`), **and**
   the certificate's identity in `L` through a realization `ρ` of the model `ℚ(x)(t)` that sends
-  `x ↦ X`, respects `Dη`, and sends `t` to an inverse `n`-th root of the radicand's value
-  (ADR 0010 F3's style: the identity is stated, not only existence).
+  `x ↦ X`, respects `Dη`, sends `t` to an inverse `n`-th root of the radicand's value, **and
+  reads the problem as `e` (`e = ρ F`, the source equation; v2, review H-1)**. Without the
+  source equation the root condition pins `ρ(t)` only up to an `n`-th root of unity, and for
+  `n = 2` the meaning held for the certificate read on the other branch (the review's F1). With
+  it the meaning reads the certificate exactly (X-S9) and in every realization (X-S10), the
+  `∃ R ∧ ∀ R` pattern of ADRs 0014/0017.
 * `notElementary`: no elementary integral over `L`, even with new constants.
 * `refused`: nothing. -/
 def G0XResult.Holds {e : Expr} (S : ExpLog L) (X : L) : G0XResult e → Prop
@@ -945,6 +1093,7 @@ def G0XResult.Holds {e : Expr} (S : ExpLog L) (X : L) : G0XResult e → Prop
       ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧
         (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
         (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
+        e.eval S X = ρ P.F ∧
         e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w)
   | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L (e.eval S X)
   | .refused _ => True
@@ -974,22 +1123,46 @@ theorem toG0X_sound (e : Expr) (P : G0XProblem) (hP : toG0X e = some P)
       e.eval S X = ρ P.F := by
   sorry
 
-/-- **X-S2. Provenance** (rule 9c): the answer is the chain's on the computed problem. -/
+/-- **X-S2. Provenance** (rule 9c): the answer is the chain's on the computed problem.
+**Proved** (draft v2). -/
 theorem runG0X_integral_eq {e : Expr} {P : G0XProblem} {h : toG0X e = some P} {v : Lvl 1}
     {c₀ : ℚ} {w : Lvl 0} (hr : runG0X e = .integral P h v c₀ w) :
     chain (alphaOf P) (betaOf P) P.n P.F = .integral v c₀ w := by
-  sorry
+  unfold runG0X at hr
+  split at hr
+  · cases hr
+  · split at hr
+    · rename_i hc
+      cases hr
+      exact hc
+    · cases hr
+    · cases hr
 
 theorem runG0X_notElementary_eq {e : Expr} {P : G0XProblem} {h : toG0X e = some P}
     {j : ℕ} {m : ℤ} (hr : runG0X e = .notElementary P h j m) :
     chain (alphaOf P) (betaOf P) P.n P.F = .notElementary j m := by
-  sorry
+  unfold runG0X at hr
+  split at hr
+  · cases hr
+  · split at hr
+    · cases hr
+    · rename_i hc
+      cases hr
+      exact hc
+    · cases hr
 
-/-- **X-S3. The chain's `integral` is its identity** (exact equality in `Lvl 1`). -/
+/-- **X-S3. The chain's `integral` is its identity** (exact equality in `Lvl 1`). **Proved**
+(draft v2; review L-1's calibration). -/
 theorem chain_integral {α β : Lvl 0} {n : ℕ} {F v : Lvl 1} {c₀ : ℚ} {w : Lvl 0}
     (h : chain α β n F = .integral v c₀ w) :
     Dη α β n v + (c₀ : Lvl 1) * (Dη α β n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = F := by
-  sorry
+  unfold chain at h
+  split at h
+  · split_ifs at h with hid
+    cases h
+    exact hid
+  · cases h
+  · cases h
 
 /-- **X-S4. The chain's `notElementary` is exact** on every problem the front end computes:
 no Laurent `v ∈ ℚ(x)(t)`, `c₀ ∈ ℚ`, `w ∈ ℚ(x)` give `F = Dη v + c₀·Dη t / t + w`. (Uses
@@ -1032,6 +1205,37 @@ theorem runG0X_total (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) :
     ∀ msg, runG0X e ≠ .refused msg := by
   sorry
 
+/-- `ρ` of the certificate's identity, for any `ρ` respecting `Dη` (helper; proved). -/
+theorem rho_ident (P : G0XProblem) (ρ : Lvl 1 →+* L)
+    (hD : ∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0) :
+    (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w) =
+      ρ (Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
+        (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w) := by
+  simp only [map_add, map_mul, map_div₀, map_ratCast, ← hD, Differential.logDeriv]
+
+/-- **X-S9. The `integral` meaning reads the certificate** (v2, review H-1; the review's R1).
+For every `n`: if X9 holds, the certificate's identity is exactly `F` in `ℚ(x)(t)`. So the branch
+forgery of R-exp-1244 (`−2x·√u`, whose identity is not `F`) fails X9 (Appendix D, F1′).
+**Proved.** -/
+theorem integral_holds_reads {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
+    (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
+    (H : (G0XResult.integral P h v c₀ w).Holds S X) :
+    Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
+      (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = P.F := by
+  obtain ⟨-, ρ, -, hD, -, hF, hid⟩ := H
+  rw [rho_ident P ρ hD] at hid
+  exact ρ.injective (hid.symm.trans hF)
+
+/-- **X-S10. The `∀ ρ` form** (the review's R3): if X9 holds, the identity holds in **every**
+realization that respects `Dη` and reads `e` as `F`. **Proved.** -/
+theorem integral_holds_forall {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
+    (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
+    (H : (G0XResult.integral P h v c₀ w).Holds S X)
+    (ρ' : Lvl 1 →+* L) (hD' : ∀ g, ρ' (Dη (alphaOf P) (betaOf P) P.n g) = (ρ' g)′)
+    (hF' : e.eval S X = ρ' P.F) :
+    e.eval S X = (ρ' v)′ + (c₀ : L) * Differential.logDeriv (ρ' (Lvl.t 0)) + ρ' (Lvl.up w) := by
+  rw [rho_ident P ρ' hD', integral_holds_reads S X P h v c₀ w H, hF']
+
 end Statements
 
 end G0X
@@ -1039,7 +1243,7 @@ end G0X
 end Risch.NLM
 ```
 
-## Appendix B: the tests v1 (verbatim)
+## Appendix B: the tests v2 (verbatim)
 
 `~/scratch/adr28/CorpusBody.lean` (generated by `~/scratch/adr28/scripts/expr2lean.py` from `corpus/explog_expr_results.json`, the Lean corpus run's own `Expr` text, with a round-trip check):
 
@@ -1233,10 +1437,374 @@ def o3β : Lvl 0 := (xL ^ 2 - 2 * xL) / 2
 #guard match chain (-1/2) ((xL - 1) / 2) 2 ((Lvl.t 0) ^ (-1 : ℤ) * 0 + (Lvl.t 0) ^ (-1 : ℤ)) with
   | .integral _ _ _ => false | _ => true    -- 1/t = √u alone is N1: not integral
 
+
+/-! ## v2: `notElementary` cites the failing equation `E_deg`, `deg ≡ cls (mod n)` (review N-1) -/
+def cite {e : E} : G0XResult e → Option (ℕ × ℤ)
+  | .notElementary _ _ j m => some (j, m)
+  | _ => none
+#guard ([R_exp_1246, R_exp_1247, R_exp_1248, R_exp_1251, R_exp_1266].map fun e => cite (runG0X e))
+  == [some (1, -1), some (1, -1), some (1, -1), some (1, -1), some (1, 1)]
+#guard cite (runG0X R_exp_1255) == some (1, 1)                 -- n = 3
+#guard cite (runG0X (sq u)) == some (1, -1)                    -- N1
+#guard cite (runG0X (rt (1/3) u)) == some (2, -1)              -- N5: −1 ≡ 2 (mod 3)
+#guard cite (runG0X (.add (.mul ex (.inv .x)) (.mul up (isq u)))) == some (0, -2)          -- N7: RDE at E_{−2}
+#guard cite (runG0X (.add (.mul (.mul .x up) (.inv u)) (.mul up (isq u)))) == some (0, 2)  -- N8: c₀ at E_n
+
+/-! ## v2: `exp(0·x)` (review N-2). `linExp?` (ADR 0014's F1) already drops `r = 0`, so `thetaRs`
+never lists `0` and `chooseQ` never sees it; the refusal comes from `nf`, which reads no
+`exp(0·x)` node. Recorded as behaviour (reach only). -/
+def e0 : E := .exp (.mul (q 0) .x)
+#guard thetaRs (.mul e0 (.mul up (isq u))) == [1]
+#guard v (.mul e0 (.mul up (isq u))) == "refused: not in G0X (toG0X)"
+
+end Risch.NLM.Tests
+
+
+/-! # ADR 0028 review: tests for the paths the probe mutants found untested (all honest `integral`s) -/
+namespace Risch.NLM.Tests
+-- X1: D(1/u + √u) = −u′/u² + u′/(2√u): class 0 at degree 2n (top-down division; c₀ reads v_n)
+#guard v (.add (.mul (.neg up) (.zpow u (-2))) (.mul (.mul (q (1/2)) up) (isq u))) == "integral"
+-- X2: D(u²/(x² − x) + √u): coupled class-0 RDEs at degrees −4 and −2 (the coupling is needed)
+#guard v (.add (.add (.mul (.mul (q 2) (.mul u up)) (.inv (.add (.zpow .x 2) (.neg .x))))
+    (.neg (.mul (.zpow u 2) (.mul (.add (.mul (q 2) .x) (q (-1)))
+      (.zpow (.add (.zpow .x 2) (.neg .x)) (-2))))))
+    (.mul (.mul (q (1/2)) up) (isq u))) == "integral"
+-- X3: a non-constant: D√(x²·u) = D(x√u) (a = x², b = x³)
+#guard v (.mul (.add (.mul (.mul (q 2) .x) ex) (.add (.mul (.zpow .x 2) ex) (.mul (q 3) (.zpow .x 2))))
+    (.mul (q (1/2)) (isq (.add (.mul (.zpow .x 2) ex) (.zpow .x 3))))) == "integral"
+-- X4: R-exp-1244 written with `.inv` on the radical (not `zpow · (−1)`)
+#guard v (.add (.mul (.mul .x up) (.inv (sq u))) (.mul (q 2) (sq u))) == "integral"
 end Risch.NLM.Tests
 ```
 
-## Appendix C: commands and outputs (draft v1, 2026-11-14)
+## Appendix C: commands and outputs (drafts v1 and v2, 2026-11-14)
+
+### Draft v2 (2026-11-14)
+
+1. **Compile:** A ++ B ++ D (`RunCtrl.lean`): exit 0.
+   - 87 `#guard`s in B and 17 in D pass; 14.8 s, 3.48 GB RSS.
+   - `sorry` warnings: one per unproved statement. Proved: X-S2 (both), X-S3, X-S9, X-S10, the
+     helper `rho_ident`.
+   - `#print axioms` (Appendix D's tail): `[propext, Classical.choice, Quot.sound]` for
+     `holds_flip`, `holds_forgery_1244`, `holds_reads_upto_flip`, `holds_w_succ_false`,
+     `holds_v2_rejects_forgery`, `ceA_hb`, `ceA_hexp`, `ceA_irr`; `holds_exists_from_plan` adds
+     `sorryAx` (X-S1 is `sorry`'d).
+2. **Debts of the `required` mutants, by hand:** each mutant applied to the draft, with no proof
+   `sorry`'d (`~/scratch/adr28/debt/M14.lean`, `M25.lean`):
+   - M14 gives `error: Type mismatch` at line 526, inside `chain_integral` (lines 519–530);
+   - M25 gives "Tactic `cases` failed" at line 587, inside `integral_holds_reads` (from line 582).
+3. **Mutants:** `python3 scripts/mutate_common.py ~/scratch/adr28/mutants.json --root ~/scratch/wt-adr28`:
+   exit 0; 25 caught, 5 equivalent, 2 required, 0 unexplained; 486 s (§6 item 8; log
+   `~/scratch/adr28/mutants-v2.out`).
+4. **Failure sites:** see below; 18 rows.
+5. **N-1's citations and N-2's behaviour:** printed by `~/scratch/adr28/Probe2.lean`
+   (`[some (1, -1) ×4, some (1, 1), some (1, 1)]` for the six corpus `notElementary`; `(0, −2)`
+   for N7, `(0, 2)` for N8; `thetaRs (exp(0·x)·u′/√u) = [1]`), then `#guard`ed in Appendix B.
+6. **The review note's provenance:** `python3 -I ~/scratch/adr28/prov28b.py <transcript>`.
+   Results are in the note.
+7. **`diff -u` of the draft, v1 → v2** (`~/scratch/adr28/draft-v1-v2.diff`, verbatim):
+
+```diff
+--- Draft-v1.lean	2026-11-14 12:01:44.125397387 -0500
++++ Draft.lean	2026-11-14 12:05:21.194483553 -0500
+@@ -120,10 +120,23 @@
+     NoCancelAt (bernoulliEta α β n) p := by
+   sorry
+ 
+-/-- **B4. Theorem NL (Bernoulli).** With `β ≠ 0`, `b ≠ 0`, `b′ = −nαb − nβ`, (F3), and
+-`1 − b·tⁿ` irreducible (the guard X4 gives this for G0X): a Laurent `f` has an elementary
+-integral (any constants) iff `f = v′ + c₀·t′/t + w` with `v` Laurent, `c₀ ∈ C`, and `w ∈ K`
+-having an elementary integral over `K`. -/
++/-- **B5. Closure** (v2, review M-1): `C`-linear combinations of elements of `K` with elementary
++integrals (any constants) have one. (Adjoin both logs/antiderivatives in one tower; H8's
++construction.) -/
++theorem hasElementaryIntegralAnyConstants_lincomb {C : Type u} [Field C] [Algebra C K]
++    (hconst : ∀ c : C, (algebraMap C K c)′ = 0) {a b : K} (c d : C)
++    (ha : HasElementaryIntegralAnyConstants K a) (hb : HasElementaryIntegralAnyConstants K b) :
++    HasElementaryIntegralAnyConstants K (algebraMap C K c * a + algebraMap C K d * b) := by
++  sorry
++
++/-- **B4. Theorem NL (Bernoulli).** With `β ≠ 0`, `b ≠ 0`, `b′ = −nαb − nβ`, (F3), `1 − b·tⁿ`
++irreducible (the guard X4 gives this for G0X), **and `α` integrable over `K`** (`hα`; v2, review
++M-1: the log of `S = 1 − btⁿ` is `S′/S = n·t′/t − nα`, and folding it into `c₀·t′/t` moves
++`−nα·c₁` into `w`; without `hα` B4 is false, by the review's counterexamples (a), the zero
++derivation, Appendix D §6, and (b), `K = C(x, eˣ)`): a Laurent `f` has an elementary integral
++(any constants) iff `f = v′ + c₀·t′/t + w` with `v` Laurent, `c₀ ∈ C`, and `w ∈ K` having an
++elementary integral over `K`. For G0X (`K = C(X)`) `hα` holds: every element of `C(X)` has an
++elementary integral. -/
+ theorem bernoulli_reduced_iff {C : Type u} [Field C] [IsAlgClosed C] [Algebra C K]
+     {α β b : K} {n : ℕ} (hn : 0 < n) (hβ : β ≠ 0) (hb0 : b ≠ 0)
+     (hconst : ∀ c : C, (algebraMap C K c)′ = 0)
+@@ -131,6 +144,7 @@
+       y ∈ (algebraMap C (MonomialExt K (bernoulliEta α β n))).range)
+     (hb : b′ = -(n : K) * α * b - n * β) (hexp : HExp α n)
+     (hirr : Irreducible (1 - Polynomial.C b * X ^ n))
++    (hα : HasElementaryIntegralAnyConstants K α)
+     {f : MonomialExt K (bernoulliEta α β n)} (hf : IsLaurent f) :
+     HasElementaryIntegralAnyConstants (MonomialExt K (bernoulliEta α β n)) f ↔
+       ∃ v : MonomialExt K (bernoulliEta α β n), IsLaurent v ∧ ∃ (c₀ : C) (w : K),
+@@ -303,10 +317,15 @@
+ inductive ChainOut where
+   /-- `F = Dη v + c₀·(Dη t)/t + w`, checked by the chain itself (exact equality in `Lvl 1`). -/
+   | integral (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
+-  /-- Equation `E_deg` of eigenclass `cls` (`deg ≡ cls mod n`) has no solution. -/
++  /-- The equation `E_deg` (of the computed problem; `deg ≡ cls mod n`) has no solution. -/
+   | notElementary (cls : ℕ) (deg : ℤ)
+   | failed (msg : String)
+ 
++/-- **X7.** Why the chain stops early: `E_deg` has no solution, or an internal failure. -/
++inductive ChainErr where
++  | noSol (cls : ℕ) (deg : ℤ)
++  | failed (msg : String)
++
+ /-- The `t`-order of the denominator `t^s` of a Laurent `F`. -/
+ def tPow (F : Lvl 1) : ℕ := F.1.den.natDegree
+ 
+@@ -315,61 +334,82 @@
+   let s : ℤ := tPow F
+   if m + s < 0 then 0 else F.1.num.coeff (m + s).toNat
+ 
++/-- The value at `m` of a finite assignment (`0` if absent; the first entry wins). -/
+ def look (v : List (ℤ × Lvl 0)) (m : ℤ) : Lvl 0 := ((v.find? (·.1 = m)).map (·.2)).getD 0
+ 
+ /-- The degrees `m ∈ [lo, hi]` with `m ≡ j (mod n)`, descending. -/
+ def classDesc (lo hi : ℤ) (n j : ℕ) : List ℤ :=
+   ((List.range (hi - lo + 1).toNat).map fun i => hi - (i : ℤ)).filter fun m => m % (n : ℤ) = j
+ 
+-/-- **X7. The chain** (Theorem NL's decision; ADR §2.4). Equations, for every `m`:
+-`E_m : F_m − [m = 0](c₀α + w) − [m = n]·c₀β = v_m′ + mα·v_m + (m − n)β·v_{m−n}`.
+-* class `j ≠ 0`: `v_{m−n} := (F_m − v_m′ − mα v_m)/((m − n)β)` for `m` from `hi` down to `lo`;
+-  then `v_k = 0` is required for `k ∈ [lo − n, lo)` (B4: no `v` below `F`'s support);
+-* class `0`: for `m < 0` ascending, `v_m` from `rdeBase (mα) (F_m − (m − n)β v_{m−n})`;
+-  for `m ≥ 2n` descending, `v_{m−n}` by division; `c₀ := (F_n − v_n′ − nα v_n)/β` must be in
+-  `ℚ`; `v₀ := 0` and `w := F₀ + nβ·v_{−n} − c₀α`.
+-* the answer `integral` is returned only if `F = Dη v + c₀·Dη t / t + w` holds exactly. -/
+-def chain (α β : Lvl 0) (n : ℕ) (F : Lvl 1) : ChainOut := Id.run do
+-  let D0 := Tower.base.D
++/-- **X7, top-down step.** For `m` in `ms` (descending), solve `E_m` for `v_{m−n}` by division:
++`v_{m−n} := (F_m − v_m′ − mα·v_m)/((m − n)β)`, prepending to `acc`. -/
++def topDown (α β : Lvl 0) (n : ℕ) (F : Lvl 1) : List ℤ → List (ℤ × Lvl 0) → List (ℤ × Lvl 0)
++  | [], acc => acc
++  | m :: ms, acc =>
++    let vm := look acc m
++    let rest := coeffAt F m - Tower.base.D vm - ((m : ℚ) : Lvl 0) * α * vm
++    topDown α β n F ms ((m - n, rest / ((((m - n : ℤ) : ℚ) : Lvl 0) * β)) :: acc)
++
++/-- **X7, one class `j ≠ 0`.** Top-down over `[lo, hi]`; then every computed `v_k` with
++`k < lo` must vanish (no `v` below `F`'s support). If one does not, `E_{k+n}` (the equation
++that produced it, `k + n ≡ j`) has no solution. -/
++def classNZ (α β : Lvl 0) (n : ℕ) (F : Lvl 1) (lo hi : ℤ) (j : ℕ) :
++    Except ChainErr (List (ℤ × Lvl 0)) :=
++  let vj := topDown α β n F (classDesc lo hi n j) []
++  match vj.find? (fun p => p.1 < lo ∧ p.2 ≠ 0) with
++  | some p => .error (.noSol j (p.1 + n))
++  | none => .ok (vj.filter (fun p => lo ≤ p.1))
++
++/-- **X7, all classes `j = 1, …, n − 1`.** -/
++def classesNZ (α β : Lvl 0) (n : ℕ) (F : Lvl 1) (lo hi : ℤ) :
++    List ℕ → Except ChainErr (List (ℤ × Lvl 0))
++  | [] => .ok []
++  | j :: js => do
++    let vj ← classNZ α β n F lo hi j
++    let rest ← classesNZ α β n F lo hi js
++    pure (vj ++ rest)
++
++/-- **X7, class 0 below degree 0.** For `m` in `ms` (ascending), `v_m` from v1's
++`rdeBase (mα) (F_m − (m − n)β·v_{m−n})` over `ℚ(x)`. -/
++def bottomUp (α β : Lvl 0) (n : ℕ) (F : Lvl 1) :
++    List ℤ → List (ℤ × Lvl 0) → Except ChainErr (List (ℤ × Lvl 0))
++  | [], acc => .ok acc
++  | m :: ms, acc =>
++    let rhs := coeffAt F m - (((m - n : ℤ) : ℚ) : Lvl 0) * β * look acc (m - n)
++    match rdeBase (((m : ℚ) : Lvl 0) * α) rhs with
++    | .sol y => bottomUp α β n F ms ((m, y) :: acc)
++    | .no => .error (.noSol 0 m)
++    | _ => .error (.failed "rdeBase: undecided or err")
++
++/-- **X7, the certificate** `(v, c₀, w)` before the check (ADR §2.4). Class `j ≠ 0`:
++`classesNZ`. Class 0: `bottomUp` for `m < 0`, `topDown` for `m ≥ 2n`, then
++`c₀ := (F_n − v_n′ − nα v_n)/β ∈ ℚ` (else `E_n` has no solution), `v₀ := 0`,
++`w := F₀ + nβ·v_{−n} − c₀α`. -/
++def chainCore (α β : Lvl 0) (n : ℕ) (F : Lvl 1) : Except ChainErr (Lvl 1 × ℚ × Lvl 0) := do
++  if β = 0 ∨ n = 0 then throw (.failed "β = 0 or n = 0")
+   let N : ℤ := n
+   let lo : ℤ := -(tPow F : ℤ)
+   let hi : ℤ := (F.1.num.natDegree : ℤ) - tPow F
+-  if β = 0 ∨ n = 0 then return .failed "β = 0 or n = 0"
+-  let mut v : List (ℤ × Lvl 0) := []
+-  -- classes j ≠ 0: top-down by division
+-  for j in (List.range n).drop 1 do
+-    let mut vj : List (ℤ × Lvl 0) := []
+-    for m in classDesc lo hi n j do
+-      let vm := look vj m
+-      let rest := coeffAt F m - D0 vm - ((m : ℚ) : Lvl 0) * α * vm
+-      vj := (m - N, rest / (((m - N : ℤ) : ℚ) * β : Lvl 0)) :: vj
+-    if vj.any (fun p => p.1 < lo ∧ p.2 ≠ 0) then
+-      return .notElementary j lo
+-    v := v ++ vj.filter (fun p => lo ≤ p.1)
+-  -- class 0, negative degrees: bottom-up by RDEs over ℚ(x)
+-  let mut v0 : List (ℤ × Lvl 0) := []
+-  for m in (classDesc lo (-1) n 0).reverse do
+-    let rhs := coeffAt F m - (((m - N : ℤ) : ℚ) : Lvl 0) * β * look v0 (m - N)
+-    match rdeBase (((m : ℚ) : Lvl 0) * α) rhs with
+-    | .sol y => v0 := (m, y) :: v0
+-    | .no => return .notElementary 0 m
+-    | _ => return .failed "rdeBase: undecided or err"
+-  -- class 0, degrees ≥ 2n: top-down by division
+-  for m in classDesc (2 * N) hi n 0 do
+-    let vm := look v0 m
+-    let rest := coeffAt F m - D0 vm - ((m : ℚ) : Lvl 0) * α * vm
+-    v0 := (m - N, rest / ((((m - N : ℤ) : ℚ) : Lvl 0) * β)) :: v0
+-  let vn := look v0 N
+-  let c := (coeffAt F N - D0 vn - (N : Lvl 0) * α * vn) / β
+-  let some c₀ := Risch.Build.ratOf c | return .notElementary 0 N
+-  let w := coeffAt F 0 + (N : Lvl 0) * β * look v0 (-N) - (c₀ : Lvl 0) * α
+-  v := v ++ v0
+-  let vT : Lvl 1 := v.foldl (fun acc p => acc + Lvl.up p.2 * (Lvl.t 0 : Lvl 1) ^ p.1) 0
+-  let D := Dη α β n
+-  let tt : Lvl 1 := Lvl.t 0
+-  if D vT + (c₀ : Lvl 1) * (D tt / tt) + Lvl.up w = F then
+-    return .integral vT c₀ w
+-  else return .failed "identity check"
++  let v₁ ← classesNZ α β n F lo hi ((List.range n).drop 1)
++  let vneg ← bottomUp α β n F (classDesc lo (-1) n 0).reverse []
++  let v₀ := topDown α β n F (classDesc (2 * N) hi n 0) vneg
++  let vn := look v₀ N
++  let c := (coeffAt F N - Tower.base.D vn - (N : Lvl 0) * α * vn) / β
++  let some c₀ := Risch.Build.ratOf c | throw (.noSol 0 N)
++  let w := coeffAt F 0 + (N : Lvl 0) * β * look v₀ (-N) - (c₀ : Lvl 0) * α
++  let vT : Lvl 1 := (v₁ ++ v₀).foldl (fun acc p => acc + Lvl.up p.2 * (Lvl.t 0 : Lvl 1) ^ p.1) 0
++  pure (vT, c₀, w)
++
++/-- **X7. The chain**: `chainCore`, then the exact identity check
++`F = Dη v + c₀·Dη t / t + w` in `Lvl 1`; `integral` only if it holds. -/
++def chain (α β : Lvl 0) (n : ℕ) (F : Lvl 1) : ChainOut :=
++  match chainCore α β n F with
++  | .ok (v, c₀, w) =>
++    if Dη α β n v + (c₀ : Lvl 1) * (Dη α β n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = F then
++      .integral v c₀ w
++    else .failed "identity check"
++  | .error (.noSol j m) => .notElementary j m
++  | .error (.failed msg) => .failed msg
+ 
+ /-- **X8. The run**: the front end, then the chain on the computed problem (rule 9c). -/
+ inductive G0XResult (e : Expr) where
+@@ -402,8 +442,12 @@
+ /-- **X9. The meaning of an answer** in `S` at `X`.
+ * `integral`: an elementary integral in `L` (constants contained, as v1's `integral`), **and**
+   the certificate's identity in `L` through a realization `ρ` of the model `ℚ(x)(t)` that sends
+-  `x ↦ X`, respects `Dη`, and sends `t` to an inverse `n`-th root of the radicand's value
+-  (ADR 0010 F3's style: the identity is stated, not only existence).
++  `x ↦ X`, respects `Dη`, sends `t` to an inverse `n`-th root of the radicand's value, **and
++  reads the problem as `e` (`e = ρ F`, the source equation; v2, review H-1)**. Without the
++  source equation the root condition pins `ρ(t)` only up to an `n`-th root of unity, and for
++  `n = 2` the meaning held for the certificate read on the other branch (the review's F1). With
++  it the meaning reads the certificate exactly (X-S9) and in every realization (X-S10), the
++  `∃ R ∧ ∀ R` pattern of ADRs 0014/0017.
+ * `notElementary`: no elementary integral over `L`, even with new constants.
+ * `refused`: nothing. -/
+ def G0XResult.Holds {e : Expr} (S : ExpLog L) (X : L) : G0XResult e → Prop
+@@ -412,6 +456,7 @@
+       ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧
+         (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
+         (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
++        e.eval S X = ρ P.F ∧
+         e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w)
+   | .notElementary .. => ¬ HasElementaryIntegralAnyConstants L (e.eval S X)
+   | .refused _ => True
+@@ -441,22 +486,46 @@
+       e.eval S X = ρ P.F := by
+   sorry
+ 
+-/-- **X-S2. Provenance** (rule 9c): the answer is the chain's on the computed problem. -/
++/-- **X-S2. Provenance** (rule 9c): the answer is the chain's on the computed problem.
++**Proved** (draft v2). -/
+ theorem runG0X_integral_eq {e : Expr} {P : G0XProblem} {h : toG0X e = some P} {v : Lvl 1}
+     {c₀ : ℚ} {w : Lvl 0} (hr : runG0X e = .integral P h v c₀ w) :
+     chain (alphaOf P) (betaOf P) P.n P.F = .integral v c₀ w := by
+-  sorry
++  unfold runG0X at hr
++  split at hr
++  · cases hr
++  · split at hr
++    · rename_i hc
++      cases hr
++      exact hc
++    · cases hr
++    · cases hr
+ 
+ theorem runG0X_notElementary_eq {e : Expr} {P : G0XProblem} {h : toG0X e = some P}
+     {j : ℕ} {m : ℤ} (hr : runG0X e = .notElementary P h j m) :
+     chain (alphaOf P) (betaOf P) P.n P.F = .notElementary j m := by
+-  sorry
++  unfold runG0X at hr
++  split at hr
++  · cases hr
++  · split at hr
++    · cases hr
++    · rename_i hc
++      cases hr
++      exact hc
++    · cases hr
+ 
+-/-- **X-S3. The chain's `integral` is its identity** (exact equality in `Lvl 1`). -/
++/-- **X-S3. The chain's `integral` is its identity** (exact equality in `Lvl 1`). **Proved**
++(draft v2; review L-1's calibration). -/
+ theorem chain_integral {α β : Lvl 0} {n : ℕ} {F v : Lvl 1} {c₀ : ℚ} {w : Lvl 0}
+     (h : chain α β n F = .integral v c₀ w) :
+     Dη α β n v + (c₀ : Lvl 1) * (Dη α β n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = F := by
+-  sorry
++  unfold chain at h
++  split at h
++  · split_ifs at h with hid
++    cases h
++    exact hid
++  · cases h
++  · cases h
+ 
+ /-- **X-S4. The chain's `notElementary` is exact** on every problem the front end computes:
+ no Laurent `v ∈ ℚ(x)(t)`, `c₀ ∈ ℚ`, `w ∈ ℚ(x)` give `F = Dη v + c₀·Dη t / t + w`. (Uses
+@@ -499,6 +568,37 @@
+     ∀ msg, runG0X e ≠ .refused msg := by
+   sorry
+ 
++/-- `ρ` of the certificate's identity, for any `ρ` respecting `Dη` (helper; proved). -/
++theorem rho_ident (P : G0XProblem) (ρ : Lvl 1 →+* L)
++    (hD : ∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0) :
++    (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w) =
++      ρ (Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
++        (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w) := by
++  simp only [map_add, map_mul, map_div₀, map_ratCast, ← hD, Differential.logDeriv]
++
++/-- **X-S9. The `integral` meaning reads the certificate** (v2, review H-1; the review's R1).
++For every `n`: if X9 holds, the certificate's identity is exactly `F` in `ℚ(x)(t)`. So the branch
++forgery of R-exp-1244 (`−2x·√u`, whose identity is not `F`) fails X9 (Appendix D, F1′).
++**Proved.** -/
++theorem integral_holds_reads {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
++    (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
++    (H : (G0XResult.integral P h v c₀ w).Holds S X) :
++    Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
++      (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = P.F := by
++  obtain ⟨-, ρ, -, hD, -, hF, hid⟩ := H
++  rw [rho_ident P ρ hD] at hid
++  exact ρ.injective (hid.symm.trans hF)
++
++/-- **X-S10. The `∀ ρ` form** (the review's R3): if X9 holds, the identity holds in **every**
++realization that respects `Dη` and reads `e` as `F`. **Proved.** -/
++theorem integral_holds_forall {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
++    (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0)
++    (H : (G0XResult.integral P h v c₀ w).Holds S X)
++    (ρ' : Lvl 1 →+* L) (hD' : ∀ g, ρ' (Dη (alphaOf P) (betaOf P) P.n g) = (ρ' g)′)
++    (hF' : e.eval S X = ρ' P.F) :
++    e.eval S X = (ρ' v)′ + (c₀ : L) * Differential.logDeriv (ρ' (Lvl.t 0)) + ρ' (Lvl.up w) := by
++  rw [rho_ident P ρ' hD', integral_holds_reads S X P h v c₀ w H, hF']
++
+ end Statements
+ 
+ end G0X
+```
+
+### Draft v1 (2026-11-14)
 
 All Lean runs: `lake env lean` in `~/scratch/wt-adr28` (`main` at `cf9fd6f` merged; `.lake/packages`
 symlinked from the shared checkout; `.lake/build` copied read-only from `~/scratch/wt-adr24`,
@@ -1289,3 +1857,374 @@ load-sensitive script under rule 12. No `Risch/` change.
      "docs_only: docs-only", pushed `08b15e3`, exit 0;
    - an earlier queued attempt (merging the branch) was stopped before it ran, since the branch
      reservation would have conflicted with 0027's row; it left nothing behind.
+
+## Appendix D: statement-level controls v2 (`~/scratch/adr28/Ctrl.lean`, verbatim; compiled after A and B)
+
+```lean
+
+/-! # ADR 0028 draft v2: statement-level controls (Appendix D)
+
+Sections 1–4 and the repair controls are the independent review's `d/Ctrl.tail`
+(`~/scratch/review-adr28/`, 2026-11-14), adopted with these changes only: v1's meaning is kept
+as the local copy `HoldsV1` (the draft's X9 now has the source equation), the controls F1–F3 are
+stated on `HoldsV1` (what v1's meaning was), R1/R3 are the draft's X-S9/X-S10 (proved there),
+and §§5–6 are new (v2's meaning rejects the forgery; review M-1's counterexample (a)).
+
+Compiled after the draft (Appendix A), `CorpusBody` and `TestsBody` (Appendix B).
+`sg` is the `ℚ(x)`-automorphism `t ↦ −t` of `ℚ(x)(t)` (`Lvl 1`), built from Mathlib's
+`RatFunc.liftAlgHom` through `Frac.toRFEquiv` (the repo's `Risch.G0.substRF`). -/
+
+namespace Risch.NLM.ReviewCtrl
+
+open Risch Risch.Build Risch.NLM Risch.NLM.Corpus
+open scoped Differential
+
+local instance : Differential (Lvl 0) := ⟨Tower.base.D⟩
+
+/-! ## 1. Computed witnesses (R-exp-1244, `n = 2`) -/
+
+def cert (e : Expr) : Option (Lvl 1 × ℚ × Lvl 0) :=
+  match runG0X e with
+  | .integral _ _ v c₀ w => some (v, c₀, w)
+  | _ => none
+
+def probOf (e : Expr) : G0XProblem :=
+  match toG0X e with
+  | some P => P
+  | none => ⟨0, .x, 0, 0, 0, 0⟩
+
+abbrev x0 : Lvl 0 := Lvl.x 0
+abbrev tt : Lvl 1 := Lvl.t 0
+
+/-- The certificate's identity, exactly as the chain checks it. -/
+def ident (P : G0XProblem) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0) : Lvl 1 :=
+  Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) * (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) /
+    Lvl.t 0) + Lvl.up w
+
+/-- `t ↦ −t`, computably (the same construction as `substTheta`), for `#guard`s only. -/
+def flipC (c : Lvl 1) : Lvl 1 :=
+  CompPoly.CPolynomial.eval₂ Lvl.up (-tt) c.1.num / CompPoly.CPolynomial.eval₂ Lvl.up (-tt) c.1.den
+
+def P1244 : G0XProblem := probOf R_exp_1244
+/-- The run's certificate for R-exp-1244: `v = 2x·t⁻¹ = 2x·√(x + eˣ)` (Rubi: `2x√(eˣ + x)`). -/
+def v1244 : Lvl 1 := Lvl.up (2 * x0) * tt ^ (-1 : ℤ)
+/-- The branch forgery: `v` read on the other square root, `−2x·t⁻¹`. -/
+def v1244f : Lvl 1 := -(Lvl.up (2 * x0) * tt ^ (-1 : ℤ))
+
+#guard (toG0X R_exp_1244).isSome
+#guard P1244.n == 2
+#guard cert R_exp_1244 == some (v1244, 0, 0)          -- the run's certificate
+#guard ident P1244 v1244 0 0 == P1244.F                -- its identity (X-S3)
+#guard ident P1244 v1244f 0 0 != P1244.F               -- the run's own check rejects the forgery
+#guard flipC P1244.F != P1244.F                        -- F is not even in t
+#guard ident P1244 v1244f 0 0 == flipC P1244.F         -- the forgery is exact for the flipped F
+#guard flipC (flipC P1244.F) == P1244.F
+-- perturbation forgeries (rejected by the meaning, §4 below): not F, not flip F
+#guard ident P1244 v1244 0 1 != P1244.F
+#guard ident P1244 v1244 0 1 != flipC P1244.F
+#guard ident P1244 v1244 1 0 != P1244.F
+#guard ident P1244 v1244 1 0 != flipC P1244.F
+#guard ident P1244 (v1244 + tt ^ (-1 : ℤ)) 0 0 != P1244.F
+#guard ident P1244 (v1244 + tt ^ (-1 : ℤ)) 0 0 != flipC P1244.F
+
+/-! ## 2. The automorphism `sg : t ↦ −t` of `Lvl 1` -/
+
+theorem negX_nonconst : ¬∃ c, (-RatFunc.X : RatFunc (Lvl 0)) = RatFunc.C c := by
+  rintro ⟨c, h⟩
+  have hX : (RatFunc.X : RatFunc (Lvl 0)) = algebraMap (Lvl 0) (RatFunc (Lvl 0)) (-c) := by
+    rw [RatFunc.algebraMap_eq_C, map_neg, ← h, neg_neg]
+  have halg : IsAlgebraic (Lvl 0) (RatFunc.X : RatFunc (Lvl 0)) := by
+    rw [hX]; exact isAlgebraic_algebraMap (-c)
+  exact RatFunc.transcendental_X halg
+
+noncomputable def sigmaRF : RatFunc (Lvl 0) →ₐ[Lvl 0] RatFunc (Lvl 0) :=
+  Risch.G0.substRF (-RatFunc.X) negX_nonconst
+
+noncomputable def sg : Lvl 1 →+* Lvl 1 :=
+  (Frac.toRFEquiv (K := Lvl 0)).symm.toRingHom.comp
+    (sigmaRF.toRingHom.comp (Frac.toRFEquiv (K := Lvl 0)).toRingHom)
+
+theorem sg_apply (g : Lvl 1) :
+    sg g = (Frac.toRFEquiv (K := Lvl 0)).symm (sigmaRF (Frac.toRFEquiv (K := Lvl 0) g)) := rfl
+
+theorem sg_up (c : Lvl 0) : sg (Lvl.up c) = Lvl.up c := by
+  rw [sg_apply]
+  apply (Frac.toRFEquiv (K := Lvl 0)).injective
+  rw [RingEquiv.apply_symm_apply]
+  change sigmaRF (Frac.toRF (Frac.C c : Frac (Lvl 0))) = Frac.toRF (Frac.C c : Frac (Lvl 0))
+  rw [Frac.toRF_C, ← RatFunc.algebraMap_eq_C, AlgHom.commutes]
+
+theorem sg_t : sg tt = -tt := by
+  rw [sg_apply]
+  apply (Frac.toRFEquiv (K := Lvl 0)).injective
+  rw [RingEquiv.apply_symm_apply]
+  change sigmaRF (Frac.toRF (Frac.X : Frac (Lvl 0))) = Frac.toRF (-Frac.X : Frac (Lvl 0))
+  rw [Frac.toRF_X, Frac.toRF_neg, Frac.toRF_X]
+  exact Risch.G0.substRF_X _ _
+
+theorem sg_x : sg (Lvl.x 1) = Lvl.x 1 := sg_up (Lvl.x 0)
+
+theorem sg_sg (g : Lvl 1) : sg (sg g) = g := by
+  have h := ringHom_eq_of_adjoin (F := ℚ) (Lvl.adjoin_gens 1) (sg.comp sg) (RingHom.id _)
+    (fun c => by rw [eq_ratCast (algebraMap ℚ (Lvl 1)) c, map_ratCast, map_ratCast])
+    (by
+      rintro _ ⟨i, rfl⟩
+      refine Fin.lastCases ?_ (fun j => ?_) i
+      · rw [Lvl.gens_last]
+        simp only [RingHom.comp_apply, RingHom.id_apply]
+        rw [sg_t, map_neg, sg_t, neg_neg]
+      · rw [Lvl.gens_castSucc]
+        simp only [RingHom.comp_apply, RingHom.id_apply, sg_up])
+  exact congrArg (fun f : Lvl 1 →+* Lvl 1 => f g) h
+
+/-- `toRF` on level 1, typed as a ring hom out of `Lvl 1` (as `LvlK.transcendental_t` does). -/
+noncomputable def toRF1 : Lvl 1 →+* RatFunc (Lvl 0) := Frac.toRFHom (K := Lvl 0)
+
+theorem toRF1_injective : Function.Injective toRF1 := Frac.toRFHom_injective
+
+/-- `Dη` on `t` (the model derivation's defining value). -/
+theorem Deta_t (α β : Lvl 0) (n : ℕ) :
+    Dη α β n tt = Lvl.up α * tt + Lvl.up β * tt ^ (n + 1) := by
+  apply toRF1_injective
+  rw [map_add, map_mul, map_mul, map_pow]
+  have hup : ∀ c : Lvl 0, toRF1 (Lvl.up c) = RatFunc.C c := fun c => Frac.toRF_C c
+  have ht : toRF1 tt = RatFunc.X := Frac.toRF_X
+  rw [hup, hup, ht]
+  change Frac.toRF (Frac.derivation (etaP α β n) Frac.X) = _
+  rw [Frac.toRF_derivation, Frac.toRF_X, Frac.monomialDeriv_X']
+  simp only [Frac.tpRF, etaP, CompPoly.CPolynomial.toPoly_add, CompPoly.CPolynomial.toPoly_mul,
+    CompPoly.CPolynomial.toPoly_pow, CompPoly.CPolynomial.C_toPoly, CompPoly.CPolynomial.X_toPoly,
+    map_add, map_mul, map_pow, RatFunc.algebraMap_C, RatFunc.algebraMap_X]
+
+theorem Deta_up (α β : Lvl 0) (n : ℕ) (c : Lvl 0) :
+    Dη α β n (Lvl.up c) = Lvl.up (Tower.base.D c) := Frac.derivation_C _ c
+
+/-! ## 3. v1's meaning (local copy) is invariant under the branch flip (`n = 2`) -/
+
+section Meaning
+
+variable {L : Type u} [Field L] [Differential L]
+
+/-- **v1's X9** (local copy, for the controls): no source equation. -/
+def HoldsV1 {e : Expr} (S : ExpLog L) (X : L) : G0XResult e → Prop
+  | .integral P _ v c₀ w =>
+      HasElementaryIntegral L (e.eval S X) ∧
+      ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧
+        (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
+        (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
+        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w)
+  | r => r.Holds S X
+
+/-- If `ρ` respects `Dη` (`n = 2`), so does `ρ ∘ sg`. -/
+theorem compat_flip (α β : Lvl 0) (ρ : Lvl 1 →+* L)
+    (hD : ∀ g, ρ (Dη α β 2 g) = (ρ g)′) : ∀ g, ρ (sg (Dη α β 2 g)) = (ρ (sg g))′ := by
+  have hq : ∀ q : ℚ, Dη α β 2 (algebraMap ℚ (Lvl 1) q) = 0 := fun q => by
+    rw [eq_ratCast (algebraMap ℚ (Lvl 1)) q]; exact derivation_ratCast _ q
+  have key := deriv_eq_of_adjoin (F := ℚ) (Lvl.adjoin_gens 1) (ρ.comp sg)
+    (fun g => ρ (sg (Dη α β 2 g))) (fun g => (ρ (sg g))′)
+    (fun a b => by simp only [map_add])
+    (fun a b => by
+      simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, RingHom.comp_apply])
+    (fun a b => by simp only [map_add])
+    (fun a b => by
+      simp only [map_mul, Derivation.leibniz, smul_eq_mul, RingHom.comp_apply])
+    (fun q => by simp only [hq, map_zero])
+    (fun q => by
+      rw [eq_ratCast (algebraMap ℚ (Lvl 1)) q, map_ratCast, ← hD, ← eq_ratCast (algebraMap ℚ (Lvl 1)) q,
+        hq, map_zero])
+    (by
+      rintro _ ⟨i, rfl⟩
+      refine Fin.lastCases ?_ (fun j => ?_) i
+      · rw [Lvl.gens_last]
+        show ρ (sg (Dη α β 2 tt)) = (ρ (sg tt))′
+        rw [sg_t, map_neg, Derivation.map_neg, ← hD, Deta_t]
+        simp only [map_add, map_mul, map_pow, map_neg, sg_up, sg_t]
+        ring
+      · rw [Lvl.gens_castSucc]
+        show ρ (sg (Dη α β 2 (Lvl.up _))) = (ρ (sg (Lvl.up _)))′
+        rw [Deta_up, sg_up, sg_up, ← hD, Deta_up])
+  intro g
+  exact congrFun key g
+
+/-- **Control F1 (the finding).** For `n = 2`, the `integral` meaning is invariant under the
+branch flip: whenever it holds for `(v, c₀, w)`, it holds for `(sg v, c₀, w)`. -/
+theorem holds_flip {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem) (h : toG0X e = some P)
+    (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0) (hn : P.n = 2)
+    (H : HoldsV1 S X (G0XResult.integral P h v c₀ w)) :
+    HoldsV1 S X (G0XResult.integral P h (sg v) c₀ w) := by
+  obtain ⟨hint, ρ, hx, hD, hroot, hid⟩ := H
+  refine ⟨hint, ρ.comp sg, ?_, ?_, ?_, ?_⟩
+  · rw [RingHom.comp_apply, sg_x, hx]
+  · rw [hn] at hD ⊢
+    exact compat_flip _ _ ρ hD
+  · rw [RingHom.comp_apply, show Lvl.t 0 = tt from rfl, sg_t, map_neg, hn]
+    rw [hn] at hroot
+    rw [inv_neg, neg_sq]; exact hroot
+  · rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply, sg_sg, sg_up,
+      show Lvl.t 0 = tt from rfl, sg_t, map_neg]
+    rw [hid]
+    congr 2
+    simp only [Differential.logDeriv, Derivation.map_neg, neg_div_neg_eq]
+
+/-- The concrete forgery is `sg` of the run's certificate. -/
+theorem sg_v1244 : sg v1244 = v1244f := by
+  simp only [v1244, v1244f, map_mul, zpow_neg_one, map_inv₀, sg_up, sg_t, inv_neg, mul_neg]
+
+/-- **Control F1, concrete.** Whenever the meaning holds for the run's certificate of R-exp-1244,
+it holds for the branch forgery `−2x·√u`, which the run's own identity check rejects
+(`#guard ident P1244 v1244f 0 0 != P1244.F`). -/
+theorem holds_forgery_1244 (S : ExpLog L) (X : L) (h : toG0X R_exp_1244 = some P1244)
+    (hn : P1244.n = 2) (H : HoldsV1 S X (G0XResult.integral P1244 h v1244 0 0)) :
+    HoldsV1 S X (G0XResult.integral P1244 h v1244f 0 0) := by
+  rw [← sg_v1244]; exact holds_flip S X P1244 h v1244 0 0 hn H
+
+/-! ## 4. What the meaning does read: the identity up to `sg` (`n = 2`) -/
+
+theorem rho_eval_ident (P : G0XProblem) (ρ : Lvl 1 →+* L)
+    (hD : ∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0) :
+    (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w) =
+      ρ (ident P v c₀ w) := by
+  simp only [ident, map_add, map_mul, map_div₀, map_ratCast, ← hD, Differential.logDeriv]
+
+/-- **Control F2.** Given a reference realization `ρ₀` with `e = ρ₀ F` (X-S1 provides one), the
+`integral` meaning for `n = 2` holds only if the certificate's identity is `F` or `sg F`. -/
+theorem holds_reads_upto_flip {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
+    (h : toG0X e = some P) (hn : P.n = 2)
+    (ρ₀ : Lvl 1 →+* L) (h0x : ρ₀ (Lvl.x 1) = X)
+    (h0root : (ρ₀ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X) (h0F : e.eval S X = ρ₀ P.F)
+    (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0) (H : HoldsV1 S X (G0XResult.integral P h v c₀ w)) :
+    ident P v c₀ w = P.F ∨ sg (ident P v c₀ w) = P.F := by
+  obtain ⟨-, ρ, hx, hD, hroot, hid⟩ := H
+  rw [rho_eval_ident P ρ hD, h0F] at hid
+  rw [hn] at hroot h0root
+  have hsq : (ρ (Lvl.t 0))⁻¹ ^ 2 = (ρ₀ (Lvl.t 0))⁻¹ ^ 2 := hroot.trans h0root.symm
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with h1 | h1
+  · left
+    have hρ : ρ = ρ₀ := ringHom_eq_of_adjoin (F := ℚ) (Lvl.adjoin_gens 1) ρ ρ₀
+      (fun c => by rw [eq_ratCast (algebraMap ℚ (Lvl 1)) c, map_ratCast, map_ratCast])
+      (by
+        rintro _ ⟨i, rfl⟩
+        refine Fin.lastCases ?_ (fun j => ?_) i
+        · rw [Lvl.gens_last]; exact inv_inj.mp h1
+        · rw [Lvl.gens_castSucc]
+          have : Lvl.gens 0 j = Lvl.x 0 := rfl
+          rw [this]; exact hx.trans h0x.symm)
+    subst hρ
+    exact ρ.injective hid.symm
+  · right
+    have hρ : ρ = ρ₀.comp sg := ringHom_eq_of_adjoin (F := ℚ) (Lvl.adjoin_gens 1) ρ (ρ₀.comp sg)
+      (fun c => by rw [eq_ratCast (algebraMap ℚ (Lvl 1)) c, map_ratCast, map_ratCast])
+      (by
+        rintro _ ⟨i, rfl⟩
+        refine Fin.lastCases ?_ (fun j => ?_) i
+        · rw [Lvl.gens_last, RingHom.comp_apply, show Lvl.t 0 = tt from rfl, sg_t, map_neg]
+          rw [← inv_neg] at h1; exact inv_inj.mp h1
+        · rw [Lvl.gens_castSucc]
+          have : Lvl.gens 0 j = Lvl.x 0 := rfl
+          rw [this, RingHom.comp_apply, sg_up]; exact hx.trans h0x.symm)
+    subst hρ
+    apply ρ₀.injective
+    rw [hid]; rfl
+
+/-- **Control F3 (σ-even perturbation rejected).** With the run's identity (X-S3) and `ρ₀`
+(X-S1), the forgery `w ↦ w + 1` fails the meaning. -/
+theorem holds_w_succ_false {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
+    (h : toG0X e = some P) (hn : P.n = 2)
+    (ρ₀ : Lvl 1 →+* L) (h0x : ρ₀ (Lvl.x 1) = X)
+    (h0root : (ρ₀ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X) (h0F : e.eval S X = ρ₀ P.F)
+    (v : Lvl 1) (c₀ : ℚ) (w : Lvl 0) (hrun : ident P v c₀ w = P.F) :
+    ¬ HoldsV1 S X (G0XResult.integral P h v c₀ (w + 1)) := by
+  intro H
+  have hw : ident P v c₀ (w + 1) = P.F + 1 := by
+    rw [← hrun]; simp only [ident, map_add, map_one]; ring
+  rcases holds_reads_upto_flip S X P h hn ρ₀ h0x h0root h0F v c₀ (w + 1) H with h1 | h1
+  · rw [hw] at h1; exact one_ne_zero (left_eq_add.mp h1.symm)
+  · rw [hw, map_add, map_one] at h1
+    have h2 := congrArg sg h1
+    rw [map_add, sg_sg, map_one] at h2
+    have h3 : (2 : Lvl 1) = 0 := by linear_combination h2 + h1
+    exact two_ne_zero h3
+
+/-! ## 5. v2's meaning (the draft's X9, with the source equation) -/
+
+/-- **Control F1′ (the forgery fails v2's meaning).** The branch forgery of R-exp-1244 does not
+satisfy X9 v2: by X-S9 its identity would be `F`, which the `#guard` above refutes
+(`ident P1244 v1244f 0 0 != P1244.F`). -/
+theorem holds_v2_rejects_forgery (S : ExpLog L) (X : L) (h : toG0X R_exp_1244 = some P1244)
+    (hne : ident P1244 v1244f 0 0 ≠ P1244.F) :
+    ¬ (G0XResult.integral P1244 h v1244f 0 0).Holds S X :=
+  fun H => hne (integral_holds_reads S X P1244 h v1244f 0 0 H)
+
+/-- **Control R2 (v2's meaning is as provable as v1's).** Its `∃ ρ` part follows from X-S1
+(`toG0X_sound`, sorry'd) and X-S3 (`chain_integral`, proved in v2). -/
+theorem holds_exists_from_plan {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
+    (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hdef : e.Defined S X) (P : G0XProblem) (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ)
+    (w : Lvl 0) (hr : runG0X e = .integral P h v c₀ w) :
+    ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧
+        (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
+        (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
+        e.eval S X = ρ P.F ∧
+        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w) := by
+  obtain ⟨ρ, -, hx, hD, hroot, -, hF⟩ := toG0X_sound (C := C) e P h hconst S X hX hdef
+  have hc := chain_integral (runG0X_integral_eq hr)
+  refine ⟨ρ, hx, hD, hroot, hF, ?_⟩
+  rw [rho_eval_ident P ρ hD, hF]
+  exact congrArg ρ hc.symm
+
+end Meaning
+
+/-! ## 6. Review M-1, counterexample (a): B4 needs `hα` (the zero derivation)
+
+`K = ℚ` with the zero derivation, `n = 1`, `α = 1`, `β = −1`, `b = 1`: `t′ = t − t²`. Every
+hypothesis of v1's B4 holds (below: `hb`, (F3), `β ≠ 0`, `b ≠ 0`, `1 − t` irreducible; no new
+constants is the review's argument), and `1 = (log(t/(1 − t)))′` is integrable over `K(t)`
+(`#guard` below, in the executable model `Frac ℚ`). But B4 v1's right side forces `w = 1`, and
+`1` has no elementary integral over `(ℚ, 0)` (every element of an elementary extension of a
+field with the zero derivation is a constant; argued, not machine-checked). v2's B4 assumes
+`hα : HasElementaryIntegralAnyConstants K α`, which fails here (`α = 1`): the counterexample is
+excluded by the new hypothesis. -/
+
+section CounterA
+
+open scoped Risch
+
+theorem ceA_hb : (1 : ℚ)′ = -((1 : ℕ) : ℚ) * 1 * 1 - ((1 : ℕ) : ℚ) * (-1) := by
+  rw [rat_deriv_eq_zero]; norm_num
+
+theorem ceA_hexp : HExp (1 : ℚ) 1 := by
+  intro N hN f hf
+  rw [rat_deriv_eq_zero] at hf
+  have hN' : (N : ℚ) ≠ 0 := by exact_mod_cast hN.ne'
+  have : (N : ℚ) * (-((1 : ℕ) : ℚ) * 1) * f = 0 := hf.symm
+  simpa [hN'] using this
+
+theorem ceA_irr : Irreducible (1 - Polynomial.C (1 : ℚ) * Polynomial.X ^ 1) := by
+  apply Polynomial.irreducible_of_degree_eq_one
+  compute_degree!
+
+/-- The zero derivation on `ℚ`, locally, for the executable model `Frac ℚ` with `t′ = t − t²`. -/
+local instance : Differential ℚ := ⟨0⟩
+def ceA_D : Derivation ℤ (Frac ℚ) (Frac ℚ) :=
+  Frac.derivation (CompPoly.CPolynomial.X - CompPoly.CPolynomial.X ^ 2 : Poly ℚ)
+def ceA_t : Frac ℚ := Frac.X
+def ceA_s : Frac ℚ := ceA_t / (1 - ceA_t)
+#guard ceA_D ceA_t == ceA_t - ceA_t ^ 2                   -- t′ = αt + βt² with α = 1, β = −1
+#guard ceA_D ceA_s / ceA_s == 1                           -- (log(t/(1 − t)))′ = 1: LHS integrable
+#guard ceA_D (1 - ceA_t) / (1 - ceA_t) == -ceA_t          -- S′/S = −t (special)
+
+end CounterA
+
+/-! ## Axioms of the controls (the draft's sorry'd statements appear only in R2 and F1′'s use of X-S9 is proved) -/
+#print axioms holds_flip
+#print axioms holds_forgery_1244
+#print axioms holds_reads_upto_flip
+#print axioms holds_w_succ_false
+#print axioms holds_v2_rejects_forgery
+#print axioms holds_exists_from_plan
+#print axioms ceA_hb
+#print axioms ceA_hexp
+#print axioms ceA_irr
+
+end Risch.NLM.ReviewCtrl
+```

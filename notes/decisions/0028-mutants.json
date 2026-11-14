@@ -2,15 +2,37 @@
  "draft": "/home/claude/scratch/adr28/Draft.lean",
  "tests": [
   "/home/claude/scratch/adr28/CorpusBody.lean",
-  "/home/claude/scratch/adr28/TestsBody.lean"
+  "/home/claude/scratch/adr28/TestsBody.lean",
+  "/home/claude/scratch/adr28/Ctrl.lean"
  ],
- "helpers": [],
+ "helpers": [
+  "chain_integral",
+  "runG0X_integral_eq",
+  "runG0X_notElementary_eq",
+  "rho_ident",
+  "integral_holds_reads",
+  "integral_holds_forall"
+ ],
  "equivalent": {
   "M4": "b = 0 cannot pass the guard: notPowerGuard reads Yun on 0, squarefreeFactor 0 = none, so the guard is false and toG0X refuses either way",
   "M5": "linTheta requires natDegree = 1, so the θ-coefficient a = coeff 1 is nonzero: a = 0 never reaches the check",
   "M7": "radNodes keeps only exponents with denominator ≠ 1, and the head? step requires one, so n (an lcm of denominators ≥ 2) is ≥ 2",
   "M8": "nf refuses every radical node whose radicand is not rad (the `if A = rad` branch), so an input with a second non-integer radicand is refused by nf either way; integer-exponent ones are not in radNodes at all (M9's test)",
   "M10": "chooseQ only returns a q dividing every exponent in thetaRs e, and nf's exp nodes are exactly those exponents, so m.den = 1 always (as ADR 0022's M7)"
+ },
+ "required": {
+  "M14": {
+   "statements": [
+    "chain_integral"
+   ],
+   "hypothesis": "X-S3's conclusion is exactly this check: the chain returns integral only under it. chain_integral is proved in v2, and its proof fails with the check removed (checked by hand, Appendix C); no test reaches the else branch, since the chain builds w so that the identity holds (X-S8)"
+  },
+  "M25": {
+   "statements": [
+    "integral_holds_reads"
+   ],
+   "hypothesis": "X-S9's proof uses the source equation e = ρ F (ρ injective); a meaning is a Prop, so no #guard reads it. integral_holds_reads is proved in v2, and its proof fails without the conjunct (checked by hand, Appendix C)"
+  }
  },
  "mutants": [
   {
@@ -65,23 +87,23 @@
   },
   {
    "name": "M11 chain: class j≠0 bottom check removed",
-   "old": "    if vj.any (fun p => p.1 < lo ∧ p.2 ≠ 0) then\n",
-   "new": "    if false then\n"
+   "old": "  match vj.find? (fun p => p.1 < lo ∧ p.2 ≠ 0) with\n",
+   "new": "  match vj.find? (fun _ => false) with\n"
   },
   {
    "name": "M12 chain: c₀ not required rational",
-   "old": "  let some c₀ := Risch.Build.ratOf c | return .notElementary 0 N\n",
+   "old": "  let some c₀ := Risch.Build.ratOf c | throw (.noSol 0 N)\n",
    "new": "  let c₀ : ℚ := (Risch.Build.ratOf c).getD 0\n"
   },
   {
    "name": "M13 chain: RDE no read as 0",
-   "old": "    | .no => return .notElementary 0 m\n",
-   "new": "    | .no => v0 := (m, 0) :: v0\n"
+   "old": "    | .no => .error (.noSol 0 m)\n",
+   "new": "    | .no => bottomUp α β n F ms ((m, 0) :: acc)\n"
   },
   {
    "name": "M14 chain: identity check removed",
-   "old": "  if D vT + (c₀ : Lvl 1) * (D tt / tt) + Lvl.up w = F then\n",
-   "new": "  if true then\n"
+   "old": "    if Dη α β n v + (c₀ : Lvl 1) * (Dη α β n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = F then\n",
+   "new": "    if True then\n"
   },
   {
    "name": "M15 β: sign of b′",
@@ -105,13 +127,13 @@
   },
   {
    "name": "M19 chain: class 1 skipped",
-   "old": "  for j in (List.range n).drop 1 do\n",
-   "new": "  for j in (List.range n).drop 2 do\n"
+   "old": "((List.range n).drop 1)",
+   "new": "((List.range n).drop 2)"
   },
   {
    "name": "M20 chain: w's sign",
-   "old": "  let w := coeffAt F 0 + (N : Lvl 0) * β * look v0 (-N) - (c₀ : Lvl 0) * α\n",
-   "new": "  let w := coeffAt F 0 - (N : Lvl 0) * β * look v0 (-N) - (c₀ : Lvl 0) * α\n"
+   "old": "  let w := coeffAt F 0 + (N : Lvl 0) * β * look v₀ (-N) - (c₀ : Lvl 0) * α\n",
+   "new": "  let w := coeffAt F 0 - (N : Lvl 0) * β * look v₀ (-N) - (c₀ : Lvl 0) * α\n"
   },
   {
    "name": "M21 front end: q = the first exponent",
@@ -127,14 +149,51 @@
    "name": "M23 guard: n = 2 ∨ n odd removed",
    "old": "  (n == 2 || n % 2 == 1) &&\n",
    "new": "  true &&\n"
+  },
+  {
+   "name": "P1 chain: RDE recursion descending (review M-2)",
+   "old": "(classDesc lo (-1) n 0).reverse []",
+   "new": "(classDesc lo (-1) n 0) []"
+  },
+  {
+   "name": "P2 chain: class-0 top-down skipped (review M-2)",
+   "old": "topDown α β n F (classDesc (2 * N) hi n 0) vneg",
+   "new": "topDown α β n F [] vneg"
+  },
+  {
+   "name": "P3 chain: c₀ without v_n (review M-2)",
+   "old": "  let c := (coeffAt F N - Tower.base.D vn - (N : Lvl 0) * α * vn) / β\n",
+   "new": "  let c := (coeffAt F N) / β\n"
+  },
+  {
+   "name": "P6 chain: RDE rhs without the coupling (review M-2)",
+   "old": "    let rhs := coeffAt F m - (((m - n : ℤ) : ℚ) : Lvl 0) * β * look acc (m - n)\n",
+   "new": "    let rhs := coeffAt F m\n"
+  },
+  {
+   "name": "P10 α: a′/a dropped (review M-2)",
+   "old": "def alphaOf (P : G0XProblem) : Lvl 0 := -(Tower.base.D P.a / P.a + (P.q : Lvl 0)) / (P.n : Lvl 0)\n",
+   "new": "def alphaOf (P : G0XProblem) : Lvl 0 := -((P.q : Lvl 0)) / (P.n : Lvl 0)\n"
+  },
+  {
+   "name": "P11 β: a′/a dropped (review M-2)",
+   "old": "  ((Tower.base.D P.a / P.a + (P.q : Lvl 0)) * P.b - Tower.base.D P.b) / (P.n : Lvl 0)\n",
+   "new": "  (((P.q : Lvl 0)) * P.b - Tower.base.D P.b) / (P.n : Lvl 0)\n"
+  },
+  {
+   "name": "P12 nf: inv keeps γ's sign (review M-2)",
+   "old": "      | [(g, c)] => pure [(-g, c⁻¹)]\n",
+   "new": "      | [(g, c)] => pure [(g, c⁻¹)]\n"
+  },
+  {
+   "name": "M24 chain: cites lo, not the failing equation (review N-1)",
+   "old": "  | some p => .error (.noSol j (p.1 + n))\n",
+   "new": "  | some p => .error (.noSol j lo)\n"
+  },
+  {
+   "name": "M25 X9: the source equation removed (review H-1)",
+   "old": "        e.eval S X = ρ P.F ∧\n        e.eval S X = (ρ v)′",
+   "new": "        e.eval S X = (ρ v)′"
   }
- ],
- "required": {
-  "M14": {
-   "statements": [
-    "chain_integral"
-   ],
-   "hypothesis": "X-S3's conclusion is exactly this check: the chain returns integral only under it. The chain builds w so that it always holds on its own v, c₀ (X-S8), so no test reaches the else branch"
-  }
- }
+ ]
 }
