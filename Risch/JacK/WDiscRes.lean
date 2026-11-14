@@ -178,4 +178,91 @@ theorem wdisc_local_res {f a b H rr T Wo : ℤ_[p][X]} {r : ℤ_[p]} {U0 U0inv W
   rw [hrr, res_change_zp hU0i _ _ hej, resP_X_sub_C_pow r _ hej]
   rfl
 
+/-! ## The residue at `∞` (polynomial form) -/
+
+section ResInf
+
+variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- **Finite residues = coefficient at `∞`.** For monic `G` of degree `m ≥ 1` and `N` of degree
+`≤ n` (`m ≤ n + 1`): `resP G N` (the sum of the finite residues of `N/G`) is the coefficient of
+`z^{n+1−m}` in `N*/G*` (`N* = zⁿN(1/z)`, `G* = zᵐG(1/z)`, `G*(0) = 1`): with `N = ρ + Gq`,
+`N* = ρ* + G*·q*`, `deg q* ≤ n − m`, and `ρ*` is `z^{n+1−m}` times a series with constant term
+`ρ_{m−1}`. -/
+theorem resP_eq_coeff_reflect {G N : R[X]} (hG : G.Monic) {m n : ℕ} (hm : G.natDegree = m)
+    (hm1 : 1 ≤ m) (hn : N.natDegree ≤ n) (hnm : m ≤ n + 1) {Ginv : PowerSeries R}
+    (hGi : ((G.reflect m : R[X]) : PowerSeries R) * Ginv = 1) :
+    resP G N =
+      PowerSeries.coeff (n + 1 - m) (((N.reflect n : R[X]) : PowerSeries R) * Ginv) := by
+  set ρ := N %ₘ G
+  set q := N /ₘ G
+  have hdec : N = ρ + G * q := (modByMonic_add_div N G).symm
+  have hρdeg : ρ.natDegree < m ∨ ρ = 0 := by
+    by_cases h0 : ρ = 0
+    · exact Or.inr h0
+    · left
+      have := degree_modByMonic_lt N hG
+      rw [degree_eq_natDegree h0, degree_eq_natDegree hG.ne_zero, hm] at this
+      exact_mod_cast this
+  have hqdeg : q.natDegree ≤ n - m := by
+    by_cases hq0 : q = 0
+    · rw [hq0, natDegree_zero]; exact Nat.zero_le _
+    rw [natDegree_divByMonic N hG, hm]
+    have := hn
+    omega
+  have hG0 : PowerSeries.constantCoeff Ginv = 1 := by
+    have := congrArg PowerSeries.constantCoeff hGi
+    rw [map_mul, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe,
+      coeff_reflect, revAt_le (Nat.zero_le _), Nat.sub_zero, ← hm, hG.coeff_natDegree, one_mul,
+      map_one] at this
+    exact this
+  -- `reflect n (G q) = reflect m G * reflect (n − m) q`
+  have hGq : (G * q).reflect n = G.reflect m * q.reflect (n - m) := by
+    by_cases hmn : m ≤ n
+    · have := reflect_mul G q (by rw [hm]) hqdeg
+      rwa [show m + (n - m) = n by omega] at this
+    · have hq0 : q = 0 := by
+        rw [show q = N /ₘ G from rfl, divByMonic_eq_zero_iff hG, degree_eq_natDegree hG.ne_zero, hm]
+        exact lt_of_le_of_lt degree_le_natDegree (by exact_mod_cast (by omega : N.natDegree < m))
+      rw [hq0]; simp
+  -- `X^{n+1−m} ∣ reflect n ρ`
+  set M := n + 1 - m
+  have hρX : X ^ M ∣ ρ.reflect n := by
+    rw [X_pow_dvd_iff]
+    intro i hi
+    rw [coeff_reflect, revAt_le (by omega)]
+    rcases hρdeg with h | h
+    · exact coeff_eq_zero_of_natDegree_lt (by omega)
+    · rw [h, coeff_zero]
+  obtain ⟨T, hT⟩ := hρX
+  have hT0 : T.coeff 0 = ρ.coeff (m - 1) := by
+    have := congrArg (coeff · M) hT
+    simp only [coeff_X_pow_mul', le_refl, if_true, Nat.sub_self] at this
+    rw [← this, coeff_reflect, revAt_le (by omega), show n - M = m - 1 by omega]
+  have hNr : N.reflect n = X ^ M * T + G.reflect m * q.reflect (n - m) := by
+    conv_lhs => rw [hdec]
+    rw [reflect_add, hGq, hT]
+  have hq' : PowerSeries.coeff M ((q.reflect (n - m) : R[X]) : PowerSeries R) = 0 := by
+    rw [Polynomial.coeff_coe]
+    by_cases hmn : m ≤ n
+    · exact coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt
+        (natDegree_reflect_le.trans (max_le le_rfl hqdeg)) (by show n - m < n + 1 - m; omega))
+    · have hq0 : q = 0 := by
+        rw [show q = N /ₘ G from rfl, divByMonic_eq_zero_iff hG, degree_eq_natDegree hG.ne_zero, hm]
+        exact lt_of_le_of_lt degree_le_natDegree (by exact_mod_cast (by omega : N.natDegree < m))
+      rw [hq0]; simp
+  have e : ((N.reflect n : R[X]) : PowerSeries R) * Ginv =
+      PowerSeries.X ^ M * ((T : PowerSeries R) * Ginv) + ((q.reflect (n - m) : R[X]) : PowerSeries R) := by
+    rw [hNr, Polynomial.coe_add, Polynomial.coe_mul, Polynomial.coe_mul, Polynomial.coe_pow,
+      Polynomial.coe_X, add_mul]
+    have : ((G.reflect m : R[X]) : PowerSeries R) * ((q.reflect (n - m) : R[X]) : PowerSeries R) * Ginv =
+        ((q.reflect (n - m) : R[X]) : PowerSeries R) := by
+      rw [mul_comm (↑(G.reflect m) : PowerSeries R), mul_assoc, hGi, mul_one]
+    rw [this, mul_assoc]
+  rw [e, map_add, hq', add_zero, PowerSeries.coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self,
+    PowerSeries.coeff_zero_eq_constantCoeff_apply, map_mul, hG0, mul_one,
+    ← PowerSeries.coeff_zero_eq_constantCoeff_apply, Polynomial.coeff_coe, hT0, resP_def, hm]
+
+end ResInf
+
 end Risch.JacK

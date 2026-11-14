@@ -104,3 +104,4 @@ theorem res_change {U : PowerSeries k} (hU : constantCoeff U ≠ 0) (N : Polynom
     split_ifs <;> simp_all
 
 end Risch.JacK
+
