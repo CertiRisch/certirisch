@@ -216,3 +216,78 @@ theorem pair_disc_res {f A B A₁ B₁ Den Wo V H rr S : ℤ_[p][X]} {c a : ℤ_
     pair_local_res (dist_of_isDistinguishedAt hVN) hY hYi hWi hv j hS]
 
 end Risch.JacK
+
+namespace Risch.JacK
+
+open Polynomial Risch.Jac.Padic
+
+variable {p : ℕ} [hp : Fact p.Prime]
+variable {p : ℕ} [hp : Fact p.Prime]
+
+local notation "ddz" => PowerSeries.derivative (R := ℤ_[p])
+local notation "E2" => PowerSeries.expand (R := ℤ_[p]) 2 two_ne_zero
+
+lemma isDistinguishedAt_X : (X : ℤ_[p][X]).IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]) :=
+  ⟨⟨fun h => by
+    rw [natDegree_X] at h
+    obtain rfl : _ = 0 := Nat.lt_one_iff.1 h
+    rw [coeff_X_zero]; exact Ideal.zero_mem _⟩, monic_X⟩
+
+/-- `x(s) − r = s²·U₀(s²)` turns `(x − r)^e·Wo(x)` into `s^{2e}` times a series. -/
+lemma aeval_wdisc_den {r : ℤ_[p]} {U0 : PowerSeries ℤ_[p]} (e : ℕ) (Wo : ℤ_[p][X]) :
+    aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) ((X - C r) ^ e * Wo) =
+      ((X ^ (2 * e) : ℤ_[p][X]) : PowerSeries ℤ_[p]) *
+        E2 (U0 ^ e * aeval (PowerSeries.C r + PowerSeries.X * U0) Wo) := by
+  rw [map_mul, map_pow, map_sub, aeval_X, aeval_C, Polynomial.aeval_algHom_apply, map_mul,
+    map_pow, Polynomial.coe_pow, Polynomial.coe_X, pow_mul]
+  rw [show (algebraMap ℤ_[p] (PowerSeries ℤ_[p])) r = PowerSeries.C r from rfl, map_add,
+    PowerSeries.expand_C, map_mul, PowerSeries.expand_X]
+  ring
+
+/-- **The datum of a Weierstrass disc** (centre `r`, parameter `s = y`, `x = r + s²U₀(s²)`, and so
+also of the disc at `∞` of the reflected model): zeros `Z` (`A(x(s)) + sB(x(s)) = Z h`), poles `s^{2e}`
+(`Den = (x − r)^e·Wo`), and the specialization from Lemma S lifted. -/
+theorem wdisc_disc_hyp {A B A₁ B₁ Wo H Z : ℤ_[p][X]} {r a : ℤ_[p]} {e : ℕ}
+    {U0 U0inv Woinv h hinv : PowerSeries ℤ_[p]} (hZ : Dist Z) (ha : IsUnit a)
+    (hU0i : U0 * U0inv = 1) (hWo : aeval (PowerSeries.C r + PowerSeries.X * U0) Wo * Woinv = 1)
+    (hh : h * hinv = 1)
+    (hA : A = C a * ((X - C r) ^ e * Wo) + C (p : ℤ_[p]) * A₁) (hB : B = C (p : ℤ_[p]) * B₁)
+    (hG : aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) A +
+      PowerSeries.X * aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) B = (Z : PowerSeries ℤ_[p]) * h) :
+    (discOf (E2 (PowerSeries.C 2 * aeval (PowerSeries.C r + PowerSeries.X * U0) H *
+        ddz (PowerSeries.X * U0))) Z (X ^ (2 * e)) a h hinv
+      (E2 (U0 ^ e * aeval (PowerSeries.C r + PowerSeries.X * U0) Wo)) (E2 (U0inv ^ e * Woinv))
+      (aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) A₁ +
+        PowerSeries.X * aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) B₁)).Hyp := by
+  refine discOf_hyp hZ (dist_of_isDistinguishedAt (isDistinguishedAt_pow isDistinguishedAt_X _))
+    ha hh ?_ hG ?_
+  · rw [← map_mul, show U0 ^ e * aeval (PowerSeries.C r + PowerSeries.X * U0) Wo *
+      (U0inv ^ e * Woinv) = (U0 * U0inv) ^ e * (aeval (PowerSeries.C r + PowerSeries.X * U0) Wo *
+        Woinv) by ring, hU0i, hWo, one_pow, one_mul, map_one]
+  · have key := aeval_wdisc_den (r := r) (U0 := U0) e Wo
+    generalize E2 (PowerSeries.C r + PowerSeries.X * U0) = xs at key ⊢
+    rw [map_mul (aeval xs) _ Wo] at key
+    rw [hA, hB, map_add, map_mul, map_mul, map_mul, map_mul (aeval xs) (C _) B₁, aeval_C, aeval_C,
+      key]
+    simp only [show ∀ z : ℤ_[p], (algebraMap ℤ_[p] (PowerSeries ℤ_[p])) z = PowerSeries.C z from
+      fun _ => rfl]
+    ring
+
+/-- **The residue term of a Weierstrass disc** (also the disc at `∞`, reflected). -/
+theorem wdisc_disc_res {f A₁ B₁ Wo H rr T : ℤ_[p][X]} {r a : ℤ_[p]} {e j : ℕ}
+    {U0 U0inv Woinv : PowerSeries ℤ_[p]}
+    (hU0 : aeval (PowerSeries.C r + PowerSeries.X * U0) f = PowerSeries.X)
+    (hU0i : U0 * U0inv = 1) (hWo : aeval (PowerSeries.C r + PowerSeries.X * U0) Wo * Woinv = 1)
+    (hej : 1 ≤ e * j)
+    (hdec : C 2 * H * (Risch.Jac.Padic.tr A₁ B₁ f j).2 = rr * Wo ^ j + (X - C r) ^ (e * j) * T) :
+    res ((X ^ (2 * e)) ^ j)
+      (toQ (E2 (PowerSeries.C 2 * aeval (PowerSeries.C r + PowerSeries.X * U0) H *
+          ddz (PowerSeries.X * U0))) *
+        ((a : ℚ_[p])⁻¹ • toQ ((aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) A₁ +
+            PowerSeries.X * aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) B₁) *
+          E2 (U0inv ^ e * Woinv))) ^ j) =
+      (a : ℚ_[p])⁻¹ ^ j * ((resP ((X - C r) ^ (e * j)) rr : ℤ_[p]) : ℚ_[p]) := by
+  rw [_root_.smul_pow, mul_smul_comm, res_smul, ← pow_mul, mul_assoc,
+    wdisc_local_res hU0 hU0i hWo hej hdec]
+
+end Risch.JacK
