@@ -574,6 +574,15 @@ review proceeds on draft v1 (`8b889fa`).
   three of them (`reach_expr.log`, draft v1). `normXY` is `none` on all four, so the time is
   presumably spent in the base run (`routeExpr2`), but this is not verified. It is over stop
   trigger 6's 60 s, so it is reported to the lead and not re-measured here.
+  Checked against the records on `main` (main session, 2026-11-14): the same entries already take
+  that long without ADR 0024. `corpus/route_results.json` (`routeExpr`) has `routed_secs` 66.8,
+  67.7 and 68.7 s for R-exp-1142, 1234 and 1239, and 70.2 s for R-exp-1054.
+  `corpus/route2_conservativity.json` (`routeExpr2`) has 73.3, 72.4, 72.9 and 74.9 s. ADR 0014's
+  trigger, as narrowed by the lead (2026-11-10), counts only the entry point's own run on a routed
+  run. ADR 0014 measured that at 22 s or less on these entries and accepted the rest, ADR 0008's
+  `integrateExpr` under `#eval`, under T2b. Here `normXY` is `none` on all four, so no normalized
+  routed run happens, and the time is `routeExpr2`'s fallback, which predates this ADR. Trigger 6
+  did not fire.
   `--selftest`: 32 controls, all passed. They cover honest rows, flips against Rubi, the own
   answer, HypB's stage 2a and `routeTrig`, a lost answer, a 61 s run, an unparsable RAWN, the
   test writer, the entry check and the lock (below).
