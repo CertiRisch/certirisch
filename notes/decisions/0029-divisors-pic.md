@@ -24,6 +24,20 @@ The lead also asked for: the four stages G3a–G4b; statements verbatim in appen
 checklist (`mutate_common.py`, the failure-site check, statement-level controls); stop triggers and
 estimates.
 
+## The lead's answers to v1's open questions (2026-11-14)
+
+1. **Keep `g` (K4g) and the global proof.** D-S4 is proved through `g z ∈ O`
+   (`mem_integers_of_valuation_le_one`), not by a local argument at each prime.
+2. **The reduction place may be any rational listed place, finite or infinite** (as drafted).
+3. **The six required listings (S1, S2, B1, B2, I1, P5) are accepted provisionally, pending the
+   independent review.** ADR 0027's review found four of its seven reachable by tests.
+
+Also recorded, at the lead's request, against ADR 0012's general `ℚ[z]/(m)` option (decision 2 there):
+the `x⁴ + y⁴ = 1` finding ("Reach" below). `z⁴ + 1` is reducible mod every prime, so an
+irreducibility certificate that factors mod primes cannot witness it.
+
+The independent review of v1 started on 2026-11-14. This section is the only change since `75ac294`.
+
 ## Summary
 
 **What it gives.** For a curve with G1's checked maximal order and G2's checked fibres:
