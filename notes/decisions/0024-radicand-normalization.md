@@ -550,7 +550,7 @@ review proceeds on draft v1 (`8b889fa`).
   `if true then`, the proofs of exactly the four statements that M25's listing names fail:
   - `routeExpr3_base` ("unsolved goals");
   - `routeExpr3_hyp`, `routeExpr3_hypB`, `routeExpr3_hypK` ("`assumption` failed").
-- **Lemma map:** RISCH-165 (all 31 statements); `check_lemma_map.py` passed.
+- **Lemma map:** RISCH-167 (all 31 statements); `check_lemma_map.py` passed.
 - **Test files** (`run_tests.py`, under the lock): `Test/RouteNormChecks.lean` 9.1 s, 4,224 MB; `Test/Adr24Statements.lean` 2.5 s, 4,225 MB (both within the 300 s default and the 6,144 MB cap); `fail=0`.
 
 ## Appendix A: the Lean draft v2 (`~/scratch/adr24/Draft.lean`, verbatim)

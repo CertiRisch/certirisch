@@ -386,6 +386,15 @@ import Risch.GC.Round2
 import Risch.GC.OrderGlue
 import Risch.GC.Maximal
 import Risch.GC.Infinity
+import Risch.GC.Places.Defs
+import Risch.GC.Places.Hensel
+import Risch.GC.Places.Series
+import Risch.GC.Places.Expansion
+import Risch.GC.Places.Valuation
+import Risch.GC.Places.Elem
+import Risch.GC.Places.Place
+import Risch.GC.Places.Ideal
+import Risch.GC.Places.Fibre
 
 /-!
 # Risch: a verified integration procedure
