@@ -116,4 +116,42 @@ theorem isUnit_cofactor {Wt M F L : ℤ_[p][X]}
   by_contra hnu
   exact hne (Ideal.Quotient.eq_zero_iff_mem.2 ((IsLocalRing.mem_maximalIdeal _).2 hnu))
 
+/-- **Splitting `±` roots.** If `R + (−R) = N•(T + (−T))`, `R ⊆ T`, and `T` meets `−T` only in
+`0`, then `R = N•T`. -/
+lemma eq_nsmul_of_add_neg {R T : Multiset 𝕂} {N : ℕ}
+    (hRT : R + R.map Neg.neg = N • (T + T.map Neg.neg)) (hsub : ∀ x ∈ R, x ∈ T)
+    (hT : ∀ x ∈ T, -x ∈ T → x = 0) : R = N • T := by
+  classical
+  ext v
+  have hc : ∀ (S : Multiset 𝕂) (w : 𝕂), (S.map Neg.neg).count w = S.count (-w) := by
+    intro S w
+    rw [show w = -(-w) by ring, Multiset.count_map_eq_count' _ _ neg_injective, neg_neg]
+  have h := congrArg (Multiset.count v) hRT
+  rw [Multiset.count_add, Multiset.count_nsmul, Multiset.count_add, hc, hc] at h
+  rw [Multiset.count_nsmul]
+  by_cases hv : v = 0
+  · subst hv
+    rw [neg_zero] at h
+    have h2 : 2 * R.count 0 = 2 * (N * T.count 0) := by rw [two_mul, h]; ring
+    exact Nat.eq_of_mul_eq_mul_left two_pos h2
+  by_cases hvT : v ∈ T
+  · have h1 : -v ∉ T := fun h' => hv (hT v hvT h')
+    have h2 : -v ∉ R := fun h' => h1 (hsub _ h')
+    rw [Multiset.count_eq_zero.2 h1, Multiset.count_eq_zero.2 h2, add_zero, add_zero] at h
+    exact h
+  · have h2 : v ∉ R := fun h' => hvT (hsub _ h')
+    rw [Multiset.count_eq_zero.2 hvT, Multiset.count_eq_zero.2 h2, mul_zero]
+
+/-- `rescale (−1)` on a polynomial: `Z(−s)`. -/
+lemma rescale_neg_coe {R : Type*} [CommRing R] (P : R[X]) :
+    PowerSeries.rescale (-1 : R) (P : PowerSeries R) = ((P.comp (-X) : R[X]) : PowerSeries R) := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hP hQ => rw [Polynomial.coe_add, map_add, hP, hQ, add_comp, Polynomial.coe_add]
+  | monomial n a =>
+    rw [← C_mul_X_pow_eq_monomial, mul_comp, C_comp, pow_comp, X_comp, Polynomial.coe_mul,
+      Polynomial.coe_mul, Polynomial.coe_pow, Polynomial.coe_pow, Polynomial.coe_C, Polynomial.coe_X,
+      map_mul, map_pow, PowerSeries.rescale_neg_one_X, Polynomial.coe_neg, Polynomial.coe_X]
+    congr 1
+    ext m; simp only [PowerSeries.coeff_rescale, PowerSeries.coeff_C]; split_ifs with h <;> simp [h]
+
 end Risch.JacK
