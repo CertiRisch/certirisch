@@ -1,0 +1,131 @@
+"""Negative control for Test/Adr25Statements.lean (run: python3 scripts/test_adr25_statements.py).
+
+`Test/Adr25Statements.lean` restates ADR 0025's signed-off statements proved so far verbatim (it
+grows with each stage), each proved by the repository lemma of the same name, with `type_of%`
+`rfl` and `#same_binders` comparisons. This script shows the check has teeth (CLAUDE.md rules 9,
+9b): each perturbed copy below must **fail** to compile, and the unmodified copy (and a
+whitespace-only change) must pass. On the pattern of `scripts/test_adr23_statements.py` (the lead,
+2026-11-13: "Statements exactly as signed off, mirrored in a Test/*Statements.lean file so any drift
+fails to compile"); the perturbation list grows with the statements. Copies are compiled from the
+repo root in a fresh per-run directory ~/scratch/test_adr25_statements-XXXXXXXX/ (rule 8), removed
+when the run passes and kept for inspection when it fails.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "Test" / "Adr25Statements.lean"
+SCRATCH = Path(os.path.expanduser("~/scratch"))
+
+# (name, old, new, why it must fail)
+PERTURB = [
+    ("S2 without its certificate hypothesis",
+     "(c : IrrCert) (h : checkIrrQ g c = true) :\n    Irreducible (CPolynomial.toPoly g)",
+     "(c : IrrCert) :\n    Irreducible (CPolynomial.toPoly g)",
+     "a stronger, false statement (g = y² − 1)"),
+    ("S2 with a weaker conclusion",
+     "    Irreducible (CPolynomial.toPoly g) ",
+     "    (Irreducible (CPolynomial.toPoly g) ∨ True) ",
+     "a weaker statement than signed off"),
+    ("S2 with c implicit",
+     "theorem irreducible_of_checkIrrQ (g : PQ) (c : IrrCert)",
+     "theorem irreducible_of_checkIrrQ (g : PQ) {c : IrrCert}",
+     "a binder kind (only #same_binders catches it)"),
+    ("S1 without its certificate hypothesis",
+     "(c : IrrCert) (h : checkIrr C a c = true) :\n    Irreducible C.toPolyK",
+     "(c : IrrCert) :\n    Irreducible C.toPolyK",
+     "a stronger, false statement (y² − x²)"),
+    ("S1 over ℚ[x] instead of ℚ(x)",
+     "    Irreducible C.toPolyK ",
+     "    Irreducible C.toPoly ",
+     "a different statement than signed off"),
+    ("S1 with a implicit",
+     "theorem irreducible_of_checkIrr (C : Curve) (a : ℚ)",
+     "theorem irreducible_of_checkIrr (C : Curve) {a : ℚ}",
+     "a binder kind (only #same_binders catches it)"),
+    ("S3 without the integrality hypothesis",
+     "(z : FF C) (hz : IsIntegral (Polynomial ℚ) z)\n    (hk :",
+     "(z : FF C)\n    (hk :",
+     "a stronger, false statement (z = 1/p)"),
+    ("S3 without the p-power hypothesis",
+     "(hz : IsIntegral (Polynomial ℚ) z)\n    (hk : ∃ k : ℕ, (CPolynomial.toPoly c.p) ^ k • z ∈ B.span C) : z ∈ B.span C",
+     "(hz : IsIntegral (Polynomial ℚ) z) : z ∈ B.span C",
+     "a stronger, false statement (local maximality is not global)"),
+    ("S3 with z implicit",
+     "    (z : FF C) (hz : IsIntegral (Polynomial ℚ) z)\n    (hk :",
+     "    {z : FF C} (hz : IsIntegral (Polynomial ℚ) z)\n    (hk :",
+     "a binder kind (only #same_binders catches it)"),
+    ("S4 from the local check only",
+     "(h : checkMax C B c = true) :\n    B.span C =",
+     "(h : checkMaxAt C B c = true) :\n    B.span C =",
+     "a stronger, false statement (maximal at p only)"),
+    ("S4 as an inclusion",
+     "    B.span C = (integralClosure (Polynomial ℚ) (FF C)).toSubmodule := by",
+     "    B.span C ≤ (integralClosure (Polynomial ℚ) (FF C)).toSubmodule := by",
+     "a weaker statement than signed off"),
+    ("S5 irreducibility over ℚ[t]",
+     "theorem irreducible_atInf : Irreducible C.atInf.toPolyK := by",
+     "theorem irreducible_atInf : Irreducible C.atInf.toPoly := by",
+     "a different statement than signed off"),
+    ("S5 with x ↦ t",
+     "φ (xF C) = (xF C.atInf)⁻¹ ∧",
+     "φ (xF C) = xF C.atInf ∧",
+     "a different, false statement"),
+    ("S5 with the wrong exponent",
+     "((xF C.atInf) ^ C.infExp)⁻¹ := by",
+     "((xF C.atInf) ^ (C.infExp + 1))⁻¹ := by",
+     "a different, false statement"),
+]
+# must still pass
+HONEST = [('unchanged', None, None),
+          ('whitespace only', 'theorem irreducible_of_checkIrrQ (g', 'theorem  irreducible_of_checkIrrQ (g')]
+
+
+def compile_copy(work, name, text):
+    d = work / name.replace(" ", "_").replace("/", "_").replace("·", "")
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / "Adr25Statements.lean"
+    f.write_text(text, encoding="utf-8")
+    r = subprocess.run(["lake", "env", "lean", str(f)], cwd=ROOT, capture_output=True, text=True,
+                       timeout=900)
+    return r.returncode, r.stdout + r.stderr
+
+
+def main():
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="test_adr25_statements-", dir=SCRATCH))
+    src = SRC.read_text(encoding="utf-8")
+    fails = []
+    for name, old, new in HONEST:
+        text = src if old is None else src.replace(old, new)
+        if old is not None and src.count(old) != 1:
+            fails.append(f"{name}: pattern occurs {src.count(old)} times")
+            continue
+        rc, out = compile_copy(work, name, text)
+        if rc != 0 or "error" in out:
+            fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
+    for name, old, new, why in PERTURB:
+        if src.count(old) != 1:
+            fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")
+            continue
+        rc, out = compile_copy(work, name, src.replace(old, new))
+        if rc == 0 and "error" not in out:
+            fails.append(f"{name}: perturbed copy compiled ({why})")
+    if fails:
+        print("Adr25Statements negative control FAILED:")
+        print("\n".join("  " + f for f in fails))
+        print(f"copies kept in {work}")
+        return 1
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"Adr25Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
+          f"negative controls)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
