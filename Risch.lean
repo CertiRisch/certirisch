@@ -390,6 +390,7 @@ import Risch.JacK.PairDisc
 import Risch.JacK.WDisc
 import Risch.JacK.DiscSums
 import Risch.JacK.LamPow
+import Risch.JacK.Ell
 import Risch.JacK.WDiscZero
 import Risch.JacK.DivFactsK
 import Risch.JacK.ResChange
