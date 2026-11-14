@@ -43,9 +43,20 @@ lemma expand_injective {R : Type*} [CommRing R] : Function.Injective (PowerSerie
   have := congrArg (PowerSeries.coeff (2 * n)) h
   simpa [PowerSeries.coeff_expand] using this
 
+/-- **The reduced norm is nonzero** (primitive `A, B`, `f̄` of odd degree; parity). -/
+lemma norm_red_ne_zero {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natDegree)
+    (hAB : A.map red ≠ 0 ∨ B.map red ≠ 0) : (A ^ 2 - B ^ 2 * f).map red ≠ 0 := by
+  intro hz
+  simp only [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_mul] at hz
+  have hB : B.map red = 0 := Risch.Jac.Padic.parity hf (by rw [hz, natDegree_zero])
+  have hA : A.map red = 0 := by rw [hB] at hz; simpa using hz
+  rcases hAB with h | h
+  · exact h hA
+  · exact h hB
+
 /-- **A Weierstrass disc's numerator is nonzero mod `p`.** -/
-lemma map_red_GW_ne_zero {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natDegree)
-    (hAB : A.map red ≠ 0 ∨ B.map red ≠ 0) {r : ℤ_[p]} {U0 : PowerSeries ℤ_[p]}
+lemma map_red_GW_ne_zero {f A B : ℤ_[p][X]} (hQ : (A ^ 2 - B ^ 2 * f).map red ≠ 0)
+    {r : ℤ_[p]} {U0 : PowerSeries ℤ_[p]}
     (hU0 : aeval (PowerSeries.C r + PowerSeries.X * U0) f = PowerSeries.X)
     (hU0c : IsUnit (PowerSeries.constantCoeff U0)) :
     PowerSeries.map red (aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) A +
@@ -62,14 +73,6 @@ lemma map_red_GW_ne_zero {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natDegree)
   simp only [zero_mul] at h1
   rw [← map_mul, e, map_aeval_ps] at h1
   set Q := (A ^ 2 - B ^ 2 * f).map red
-  have hQ : Q ≠ 0 := by
-    intro hz
-    simp only [Q, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_mul] at hz
-    have hB : B.map red = 0 := Risch.Jac.Padic.parity hf (by rw [hz, natDegree_zero])
-    have hA : A.map red = 0 := by rw [hB] at hz; simpa using hz
-    rcases hAB with h | h
-    · exact h hA
-    · exact h hB
   rw [show xs = E2 (PowerSeries.C r + PowerSeries.X * U0) from rfl, PowerSeries.map_expand,
     Polynomial.aeval_algHom_apply, map_add, map_mul, PowerSeries.map_C, PowerSeries.map_X] at h1
   have h2 : aeval (PowerSeries.C (red r) + PowerSeries.X * PowerSeries.map red U0) Q = 0 :=
@@ -87,8 +90,7 @@ lemma map_red_GW_ne_zero {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natDegree)
 
 /-- **The Weierstrass disc package**: `A(x(s)) + sB(x(s)) = W^N h` with `W`'s roots the `y`-values of
 the roots of `U` in the disc of `r`. -/
-theorem wdisc_pkg {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natDegree)
-    (hAB : A.map red ≠ 0 ∨ B.map red ≠ 0) {r : ℤ_[p]} (hr : f.eval r = 0)
+theorem wdisc_pkg {f A B : ℤ_[p][X]} (hQ : (A ^ 2 - B ^ 2 * f).map red ≠ 0) {r : ℤ_[p]} (hr : f.eval r = 0)
     (hu : IsUnit (f.derivative.eval r)) {U0 : PowerSeries ℤ_[p]}
     (hU0 : aeval (PowerSeries.C r + PowerSeries.X * U0) f = PowerSeries.X)
     (hU0c : IsUnit (PowerSeries.constantCoeff U0))
@@ -103,7 +105,7 @@ theorem wdisc_pkg {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natDegree)
         PowerSeries.X * aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) B =
           ((W ^ N : ℤ_[p][X]) : PowerSeries ℤ_[p]) * h ∧
       (W.map ψ).roots = (U.roots.filter fun α => ‖α - ψ r‖ < 1).map V.eval := by
-  obtain ⟨Z, h, hZ, hh, hG⟩ := exists_wfact (map_red_GW_ne_zero hf hAB hU0 hU0c)
+  obtain ⟨Z, h, hZ, hh, hG⟩ := exists_wfact (map_red_GW_ne_zero hQ hU0 hU0c)
   have hG' := hG
   rw [map_add, PowerSeries.expand_C] at hG'
   have r1 := wdisc_roots hr hu hU0 hU hκ hF1 hF2 hF3 hF4 hZ hh hG'

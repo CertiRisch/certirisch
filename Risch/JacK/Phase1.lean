@@ -165,7 +165,7 @@ theorem wdisc_phase1 {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natDegree) (hsq 
       (W.map ψ).roots = (U.roots.filter fun α => ‖α - ψ r‖ < 1).map V.eval := by
   obtain ⟨r, hr, hrζ, hu⟩ := exists_wpoint hsq hζ
   obtain ⟨U0, hU0c, hU0⟩ := exists_wexp_aeval hr hu
-  obtain ⟨W, h, hW, hh, hG, hWr⟩ := wdisc_pkg hf hAB hr hu hU0 hU0c hU hκ hN hF1 hF2 hF3 hF4
+  obtain ⟨W, h, hW, hh, hG, hWr⟩ := wdisc_pkg (norm_red_ne_zero hf hAB) hr hu hU0 hU0c hU hκ hN hF1 hF2 hF3 hF4
   have hr1 : ‖ψ r‖ ≤ 1 := by rw [norm_algebraMap_zp]; exact PadicInt.norm_le_one _
   have hfr : (f.map ψ).eval (ψ r) = 0 := by rw [eval_map, eval₂_hom, hr, map_zero]
   have heven := (hK1 (ψ r) hr1 0 (by rw [hfr]; ring)).1 (by rw [norm_zero]; exact zero_lt_one)
