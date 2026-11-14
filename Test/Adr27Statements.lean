@@ -5,7 +5,8 @@ import Risch
 
 The statements of ADR 0027 (draft v2, K0–K5 signed off 2026-11-14, Appendix A) proved so far: T1
 (`log_congr`), T2 (`log_congr_conj`), T3 (`psum_gen`), T4 (`res_psum`), T5 (`rank_hermite`) and T6
-(`kernel_core`), stage K1 (complete); T23 (`kcheck_nonvacuous`), stage K0. Each copy is
+(`kernel_core`), stage K1 (complete); T7 (`kcheck_pattern`), stage K4; T23 (`kcheck_nonvacuous`),
+stage K0. Each copy is
 the signed-off text, proved by the repository lemma of the same name, plus
 `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0023's check). If a
 repository statement drifts from its signed-off text, this file stops compiling. The file grows
@@ -132,5 +133,15 @@ theorem kcheck_nonvacuous :
 
 example : type_of% @kcheck_nonvacuous = type_of% @_root_.Risch.JacK.kcheck_nonvacuous := rfl
 #same_binders kcheck_nonvacuous _root_.Risch.JacK.kcheck_nonvacuous
+
+-- kcheck_pattern: text of ADR 0027 Appendix A (signed off 2026-11-14)
+theorem kcheck_pattern {P : Lvl 0} {d : ℚ} [Fact (¬ IsSquare d)] {e : PEmb} [Fact (Nat.Prime e.p)]
+    {X : MP (QF d)} {w : KWit} (hk : kcheck P e X w = true) (σ : QF d →+* PadicAlgCl e.p)
+    (hσ : EmbAgrees σ e (ratMP X)) :
+    K1Pattern (polyCl σ (polyQF d P)) (polyCl σ X.u) (polyCl σ X.v) := by
+  exact _root_.Risch.JacK.kcheck_pattern hk σ hσ
+
+example : type_of% @kcheck_pattern = type_of% @_root_.Risch.JacK.kcheck_pattern := rfl
+#same_binders kcheck_pattern _root_.Risch.JacK.kcheck_pattern
 
 end Risch.JacK.Adr27Statements

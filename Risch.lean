@@ -372,6 +372,15 @@ import Risch.JacK.LogCongr
 import Risch.JacK.Hermite
 import Risch.JacK.KernelCore
 import Risch.JacK.PowerSums
+import Risch.JacK.Residue
+import Risch.JacK.Pattern
+import Risch.JacK.Trace
+import Risch.JacK.NewtonPoly
+import Risch.JacK.FinPart
+import Risch.JacK.RedPoly
+import Risch.JacK.PatternCore
+import Risch.JacK.KGlue
+import Risch.JacK.KcheckPattern
 import Risch.Trig.Defs
 import Risch.Trig.Run
 import Risch.Trig.TransferLemmas
