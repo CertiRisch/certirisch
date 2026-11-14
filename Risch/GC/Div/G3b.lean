@@ -357,4 +357,61 @@ lemma checkL_spec (h : checkL C B mc Bi mci s m lc = true) : LSpec C B mc Bi mci
 
 end Spec
 
+section Unlisted
+
+variable {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+
+/-- **U1.** At a finite place no witness names, no listed fibre's `π` lies in the prime. -/
+lemma pi_not_mem_unlisted (hmax : checkMaxAt C B mc = true) (fw : FibreW) (hfw : checkFibre C B fw = true)
+    (v : HeightOneSpectrum (OC C)) (hv : ∀ w ∈ fw.places, ¬ PlaceIs C w v.asIdeal) :
+    algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly fw.π) ∉ v.asIdeal := by
+  intro hmem
+  obtain ⟨P, -, hP, -, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hmax fw hfw
+  have hne : fw.places ≠ [] := by
+    intro h0
+    have h2 := (checkFibre_spec hfw).2.1
+    rw [h0] at h2
+    have := (checkMaxAt_order hmax).valid.2
+    simp at h2; omega
+  obtain ⟨w0, hw0⟩ := List.exists_mem_of_ne_nil _ hne
+  have hirr := irreducible_of_checkIrrQ _ _ (placeCheck_of ((checkFibre_spec hfw).1 w0 hw0)).πIrr
+  have hlo : v.asIdeal.LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) := by
+    refine ⟨(PrincipalIdealRing.isMaximal_of_irreducible hirr).eq_of_le
+      (Ideal.comap_ne_top _ v.isPrime.ne_top) ?_⟩
+    rw [Ideal.span_le, Set.singleton_subset_iff]
+    exact hmem
+  obtain ⟨i, hi⟩ := hcomp _ v.isPrime hlo
+  obtain ⟨ε, hε, hvi⟩ := hP i
+  exact hv _ (List.get_mem _ _) ⟨ε, hε, hi ▸ hvi⟩
+
+/-- An element of `ℚ[x]` whose prime factors avoid `v` has valuation `1` there. -/
+lemma intValuation_list_prod_eq_one (v : HeightOneSpectrum (OC C)) (L : List PQ)
+    (hL : ∀ q ∈ L, algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly q) ∉ v.asIdeal) :
+    v.intValuation (algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly L.prod)) = 1 := by
+  induction L with
+  | nil => simp [CPolynomial.toPoly_one]
+  | cons q L ih =>
+    rw [List.prod_cons, CPolynomial.toPoly_mul, map_mul, map_mul,
+      HeightOneSpectrum.intValuation_eq_one_iff.2 (hL q (List.mem_cons_self ..)),
+      ih (fun q hq => hL q (List.mem_cons_of_mem _ hq)), one_mul]
+
+/-- **U2.** `δ = Π πᵢ^kᵢ` has valuation `1` at a finite place no witness names. -/
+lemma val_piPow_unlisted (hmax : checkMaxAt C B mc = true) (fins : List FibreW)
+    (hfib : ∀ fw ∈ fins, checkFibre C B fw = true) (ex : List ℕ) (v : HeightOneSpectrum (OC C))
+    (hv : ∀ fw ∈ fins, ∀ w ∈ fw.places, ¬ PlaceIs C w v.asIdeal) :
+    Place.val C (.inl v) (algebraMap (Polynomial ℚ) (FF C)
+      (CPolynomial.toPoly (piPow (fins.map (·.π)) ex))) = 1 := by
+  simp only [Place.val]
+  rw [show algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly (piPow (fins.map (·.π)) ex)) =
+      algebraMap (OC C) (FF C) (algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly (piPow (fins.map (·.π)) ex)))
+    from rfl, HeightOneSpectrum.valuation_of_algebraMap]
+  refine intValuation_list_prod_eq_one v _ fun q hq => ?_
+  obtain ⟨⟨π, k⟩, hpk, rfl⟩ := List.mem_map.1 hq
+  obtain ⟨fw, hfw, rfl⟩ := List.mem_map.1 (List.of_mem_zip hpk).1
+  intro hmem
+  rw [CPolynomial.toPoly_pow, map_pow] at hmem
+  exact pi_not_mem_unlisted hmax fw (hfib fw hfw) v (hv fw hfw) (v.isPrime.mem_of_pow_mem _ hmem)
+
+end Unlisted
+
 end Risch.GC
