@@ -6,7 +6,8 @@ import Risch
 The statements of ADR 0025 (accepted 2026-11-13, Appendix A) proved so far: S2
 (`irreducible_of_checkIrrQ`) and S1 (`irreducible_of_checkIrr`), stage G1a; S3
 (`mem_span_of_checkMaxAt`), S4 (`span_eq_integralClosure`) and S5 (`irreducible_atInf`,
-`atInf_equiv`), stage G1b. Each copy is the
+`atInf_equiv`), stage G1b; S6 (`exists_expansion`), stage G2a; S7 (`place_ideal`), S8 (`fibre_complete`) and S9
+(`fibre_complete_atInf`), stage G2b. Each copy is the
 signed-off text, proved by the repository lemma of the same name, plus
 `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0023's check). If a
 repository statement drifts from its signed-off text, this file stops compiling. The file grows
@@ -96,5 +97,70 @@ example : type_of% @atInf_equiv = type_of% @_root_.Risch.GC.atInf_equiv := rfl
 #same_binders atInf_equiv _root_.Risch.GC.atInf_equiv
 
 end G1b
+
+section G2a
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+-- exists_expansion (S6): text of ADR 0025 Appendix A (accepted 2026-11-13)
+theorem exists_expansion (B : OrderBasis) (π : PQ) (w : PlaceW) (h : checkPlace C B π w = true) :
+    ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)),
+      IsExpansion C w (RingEquiv.refl _) ε := by
+  exact _root_.Risch.GC.exists_expansion C B π w h
+
+example : type_of% @exists_expansion = type_of% @_root_.Risch.GC.exists_expansion := rfl
+#same_binders exists_expansion _root_.Risch.GC.exists_expansion
+
+-- place_ideal (S7): text of ADR 0025 Appendix A (accepted 2026-11-13)
+theorem place_ideal (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (π : PQ)
+    (w : PlaceW) (h : checkPlace C B π w = true) :
+    ∃ (ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ))) (P : Ideal (OC C)),
+      IsExpansion C w (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε P ∧ P.IsMaximal ∧
+      P.LiesOver (Ideal.span {CPolynomial.toPoly π}) ∧
+      P.ramificationIdx (Polynomial ℚ) = w.e ∧
+      P.inertiaDeg (Polynomial ℚ) = w.μ.natDegree / π.natDegree := by
+  exact _root_.Risch.GC.place_ideal C B mc hB π w h
+
+example : type_of% @place_ideal = type_of% @_root_.Risch.GC.place_ideal := rfl
+#same_binders place_ideal _root_.Risch.GC.place_ideal
+
+-- fibre_complete (S8): text of ADR 0025 Appendix A (accepted 2026-11-13)
+theorem fibre_complete (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
+    (fw : FibreW) (h : checkFibre C B fw = true) :
+    ∃ P : Fin fw.places.length → Ideal (OC C),
+      Function.Injective P ∧
+      (∀ i, ∃ ε : FF C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
+        IsExpansion C (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε (P i)) ∧
+      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) ∧
+        (P i).ramificationIdx (Polynomial ℚ) = (fw.places.get i).e ∧
+        (P i).inertiaDeg (Polynomial ℚ) = (fw.places.get i).μ.natDegree / fw.π.natDegree) ∧
+      ∀ Q : Ideal (OC C), Q.IsPrime → Q.LiesOver (Ideal.span {CPolynomial.toPoly fw.π}) →
+        ∃ i, Q = P i := by
+  exact _root_.Risch.GC.fibre_complete C B mc hB fw h
+
+example : type_of% @fibre_complete = type_of% @_root_.Risch.GC.fibre_complete := rfl
+#same_binders fibre_complete _root_.Risch.GC.fibre_complete
+
+-- fibre_complete_atInf (S9): text of ADR 0025 Appendix A (accepted 2026-11-13)
+theorem fibre_complete_atInf [Fact (Irreducible C.atInf.toPolyK)] (B : OrderBasis) (mc : MaxCert)
+    (hB : checkMaxAt C.atInf B mc = true) (hp : mc.p = pX) (fw : FibreW) (hπ : fw.π = pX)
+    (h : checkFibre C.atInf B fw = true) :
+    ∃ (φ : FF C ≃+* FF C.atInf) (P : Fin fw.places.length → Ideal (OC C.atInf)),
+      φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹ ∧
+      Function.Injective P ∧
+      (∀ i, ∃ ε : FF C.atInf →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ)),
+        IsExpansion C.atInf (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C.atInf ε (P i) ∧
+        ε (φ (xF C)) * (fw.places.get i).xSeries = 1) ∧
+      (∀ i, (P i).IsMaximal ∧ (P i).LiesOver (Ideal.span {(Polynomial.X : Polynomial ℚ)}) ∧
+        (P i).ramificationIdx (Polynomial ℚ) = (fw.places.get i).e ∧
+        (P i).inertiaDeg (Polynomial ℚ) = (fw.places.get i).μ.natDegree) ∧
+      ∀ Q : Ideal (OC C.atInf), Q.IsPrime → Q.LiesOver (Ideal.span {(Polynomial.X : Polynomial ℚ)}) →
+        ∃ i, Q = P i := by
+  exact _root_.Risch.GC.fibre_complete_atInf C B mc hB hp fw hπ h
+
+example : type_of% @fibre_complete_atInf = type_of% @_root_.Risch.GC.fibre_complete_atInf := rfl
+#same_binders fibre_complete_atInf _root_.Risch.GC.fibre_complete_atInf
+
+end G2a
 
 end Adr25Check
