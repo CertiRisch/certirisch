@@ -1,5 +1,4 @@
 import Risch.JacK.Residue
-import Mathlib.FieldTheory.IsAlgClosed.Basic
 
 /-!
 # ADR 0027 T7, part 3: the Newton polygon of `u` over `ℚ̄_p` (stage K4)
