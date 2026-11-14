@@ -25,6 +25,8 @@
 
 - **Milestone 2 (2026-11-13): an amendment drafted for sign-off, route S** ("Milestone 2
   amendment" below; Appendices C and D). Not signed off; no library code (T0).
+  **Reviewed 2026-11-14; v2 and build shelved by the lead; see the review**
+  (`notes/reviews/2026-11-14-adr20m2.md`).
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
 
@@ -489,7 +491,10 @@ amended. Stop triggers: only T6 fired, for U6 (the amendment above). T1 and T2 d
 
 ## Milestone 2 amendment: route S, the quartics through `u = x²` (draft for sign-off, 2026-11-13)
 
-**Status: draft, not signed off.** The lead's correction (2026-11-13): milestone 2 was prose only
+**Status: reviewed 2026-11-14; v2 and build shelved by the lead; see the review**
+(`notes/reviews/2026-11-14-adr20m2.md`).
+
+**Status (2026-11-13): draft, not signed off.** The lead's correction (2026-11-13): milestone 2 was prose only
 (the section "Milestone 2: the quartics" above), not signed off, so it needs its own definitions and
 statements before any library code (T0). The lead chose **route S** (2026-11-13) after the
 measurement below, with two instructions:
