@@ -383,6 +383,7 @@ import Risch.GC.OrderGlue
 import Risch.GC.Maximal
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
+import Risch.GC.Places.Hensel
 
 /-!
 # Risch: a verified integration procedure
