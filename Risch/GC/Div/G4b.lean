@@ -305,4 +305,151 @@ lemma getD_modify {α : Type*} (l : List α) (n : ℕ) (f : α → α) (k : ℕ)
 
 end Rational
 
+section Red
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert} {Bi : OrderBasis}
+  {mci : MaxCert} {s : WSupp} {m : Mults}
+
+lemma checkMults_of_spec (h1 : m.fin.length = s.fins.length)
+    (h2 : ∀ k (hk : k < s.fins.length), (m.fin.getD k []).length = s.fins[k].places.length)
+    (h3 : m.inf.length = s.inf.places.length) : checkMults s m = true := by
+  simp only [checkMults, Bool.and_eq_true, beq_iff_eq, List.all_eq_true]
+  refine ⟨⟨h1, fun fm hfm => ?_⟩, h3⟩
+  obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 hfm
+  rw [List.length_zip] at hk
+  have hk1 : k < s.fins.length := by omega
+  have := h2 k hk1
+  rw [List.getD_eq_getElem _ _ (by omega)] at this
+  simpa [List.getElem_zip] using this
+
+lemma checkMults_of_subA {A : Bool × ℕ × ℕ} (h : checkMults s (m.subA A) = true) : checkMults s m = true := by
+  obtain ⟨h1, h2, h3⟩ := checkMults_spec h
+  unfold Mults.subA at h1 h2 h3
+  split_ifs at h1 h2 h3 with hA
+  · exact checkMults_of_spec h1 h2 (by rwa [List.length_modify] at h3)
+  · rw [List.length_modify] at h1
+    refine checkMults_of_spec h1 (fun k hk => ?_) h3
+    have := h2 k hk
+    rw [getD_modify _ _ _ _ _ (by omega)] at this
+    split_ifs at this
+    · rwa [List.length_modify] at this
+    · exact this
+
+lemma wdivFun_nonneg (h0 : ∀ l ∈ m.fin, ∀ x ∈ l, 0 ≤ x) (h1 : ∀ x ∈ m.inf, 0 ≤ x) (q : Place C) :
+    0 ≤ wdivFun C s m q := by
+  classical
+  cases q with
+  | inl v =>
+    simp only [wdivFun]
+    refine List.sum_nonneg fun x hx => ?_
+    obtain ⟨wk, hwk, rfl⟩ := List.mem_map.1 hx
+    obtain ⟨fm, hfm, hwk'⟩ := List.mem_flatMap.1 hwk
+    split_ifs
+    · exact h0 _ (List.of_mem_zip hfm).2 _ (List.of_mem_zip hwk').2
+    · exact le_rfl
+  | inr w =>
+    simp only [wdivFun]
+    refine List.sum_nonneg fun x hx => ?_
+    obtain ⟨wk, hwk, rfl⟩ := List.mem_map.1 hx
+    split_ifs
+    · exact h1 _ (List.of_mem_zip hwk).2
+    · exact le_rfl
+
+/-- Lowering a finite listed place's multiplicity subtracts that place. -/
+lemma wdivFun_subA_fin (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+    {A : Bool × ℕ × ℕ} (hm' : checkMults s (m.subA A) = true) (hA : A.1 = false)
+    (hk : A.2.1 < s.fins.length) (hi : A.2.2 < s.fins[A.2.1].places.length) (v₀ : HeightOneSpectrum (OC C))
+    (hv₀ : PlaceIs C s.fins[A.2.1].places[A.2.2] v₀.asIdeal) (q : Place C) :
+    wdivFun C s (m.subA A) q = wdivFun C s m q - Finsupp.single (.inl v₀ : Place C) 1 q := by
+  classical
+  obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C hs
+  have hmax := checkMaxAt_of_checkMax hB
+  obtain ⟨hl1, hl2, -⟩ := checkMults_spec hm
+  have hfin : (m.subA A).fin = m.fin.modify A.2.1 (·.modify A.2.2 (· - 1)) := by
+    simp [Mults.subA, hA]
+  have hinf : (m.subA A).inf = m.inf := by simp [Mults.subA, hA]
+  cases q with
+  | inr w =>
+    obtain ⟨i', hi', hPl⟩ := inf_listed C hs w
+    rw [wdivFun_inr C hs hm' i' hi' w hPl, wdivFun_inr C hs hm i' hi' w hPl, hinf,
+      Finsupp.single_apply, if_neg (by simp)]
+    ring
+  | inl v =>
+    by_cases hn : ∃ fw ∈ s.fins, ∃ w ∈ fw.places, PlaceIs C w v.asIdeal
+    · obtain ⟨fw, hfw, w, hw, hPl⟩ := hn
+      obtain ⟨k, hk', rfl⟩ := List.mem_iff_getElem.1 hfw
+      obtain ⟨i', hi', rfl⟩ := List.mem_iff_getElem.1 hw
+      rw [wdivFun_inl C hs hm' k hk' i' hi' v hPl, wdivFun_inl C hs hm k hk' i' hi' v hPl, hfin,
+        getD_modify _ _ _ _ _ (by omega)]
+      -- the place `A` names is `v` iff the indices agree
+      have hiff : v₀ = v ↔ A.2.1 = k ∧ A.2.2 = i' := by
+        constructor
+        · rintro rfl
+          by_contra hne
+          haveI := v₀.isPrime
+          by_cases hkk : A.2.1 = k
+          · subst hkk
+            have hii : (⟨A.2.2, hi⟩ : Fin s.fins[A.2.1].places.length) ≠ ⟨i', hi'⟩ :=
+              fun h => hne ⟨rfl, Fin.mk.inj_iff.1 h⟩
+            exact placeIs_inj hmax _ (hfib _ (List.getElem_mem hk)) hii hv₀ hPl
+          · have hne' : s.fins[A.2.1].π ≠ s.fins[k].π := by
+              have := hdist A.2.1 k hk hk' hkk
+              simpa [List.getElem?_eq_getElem hk, List.getElem?_eq_getElem hk'] using this
+            exact placeIs_disjoint (hfib _ (List.getElem_mem hk)) (hfib _ (List.getElem_mem hk')) hne'
+              (List.getElem_mem hi) (List.getElem_mem hi') hv₀ hPl
+        · rintro ⟨rfl, rfl⟩
+          obtain ⟨vc, -, -, -, huniq, -, -⟩ := fibre_place B mc hmax s.fins[A.2.1]
+            (hfib _ (List.getElem_mem hk)) ⟨A.2.2, hi⟩
+          exact ((huniq v₀).1 hv₀).trans ((huniq v).1 hPl).symm
+      rw [Finsupp.single_apply]
+      have hlen : i' < (m.fin.getD k []).length := by rw [hl2 k hk']; exact hi'
+      by_cases hk2 : A.2.1 = k
+      · rw [if_pos hk2, getD_modify _ _ _ _ _ hlen]
+        by_cases hi2 : A.2.2 = i'
+        · rw [if_pos hi2, if_pos (Sum.inl_injective.eq_iff.2 (hiff.2 ⟨hk2, hi2⟩))]
+        · rw [if_neg hi2, if_neg (fun h => hi2 (hiff.1 (Sum.inl_injective h)).2), sub_zero]
+      · rw [if_neg hk2, if_neg (fun h => hk2 (hiff.1 (Sum.inl_injective h)).1), sub_zero]
+    · push Not at hn
+      rw [wdivFun_inl_zero C v hn, wdivFun_inl_zero C v hn, Finsupp.single_apply, if_neg]
+      · ring
+      · intro h
+        obtain rfl := Sum.inl_injective h
+        exact hn _ (List.getElem_mem hk) _ (List.getElem_mem hi) hv₀
+
+/-- Lowering an infinite listed place's multiplicity subtracts that place. -/
+lemma wdivFun_subA_inf (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true)
+    {A : Bool × ℕ × ℕ} (hm' : checkMults s (m.subA A) = true) (hA : A.1 = true)
+    (hi : A.2.2 < s.inf.places.length) (w₀ : InfPlace C)
+    (hw₀ : PlaceIs C.atInf s.inf.places[A.2.2] w₀.1.asIdeal) (q : Place C) :
+    wdivFun C s (m.subA A) q = wdivFun C s m q - Finsupp.single (.inr w₀ : Place C) 1 q := by
+  classical
+  obtain ⟨-, hBi, -, hfi, -, -⟩ := checkSupp_spec C hs
+  obtain ⟨-, -, hl3⟩ := checkMults_spec hm
+  have hfin : (m.subA A).fin = m.fin := by simp [Mults.subA, hA]
+  have hinf : (m.subA A).inf = m.inf.modify A.2.2 (· - 1) := by simp [Mults.subA, hA]
+  cases q with
+  | inl v =>
+    have e : ∀ m' : Mults, m'.fin = m.fin → wdivFun C s m' (.inl v) = wdivFun C s m (.inl v) := by
+      intro m' h; simp only [wdivFun, h]
+    rw [e _ hfin, Finsupp.single_apply, if_neg (by simp)]
+    ring
+  | inr w =>
+    obtain ⟨i', hi', hPl⟩ := inf_listed C hs w
+    rw [wdivFun_inr C hs hm' i' hi' w hPl, wdivFun_inr C hs hm i' hi' w hPl, hinf,
+      getD_modify _ _ _ _ _ (by omega), Finsupp.single_apply]
+    have hiff : w₀ = w ↔ A.2.2 = i' := by
+      constructor
+      · rintro rfl
+        by_contra hne
+        have hii : (⟨A.2.2, hi⟩ : Fin s.inf.places.length) ≠ ⟨i', hi'⟩ := fun h => hne (Fin.mk.inj_iff.1 h)
+        exact placeIs_inj hBi _ hfi hii hw₀ hPl
+      · rintro rfl
+        obtain ⟨vc, -, -, -, huniq, -, -⟩ := fibre_place Bi mci hBi s.inf hfi ⟨A.2.2, hi⟩
+        exact Subtype.ext (((huniq w₀.1).1 hw₀).trans ((huniq w.1).1 hPl).symm)
+    by_cases hi2 : A.2.2 = i'
+    · rw [if_pos hi2, if_pos (Sum.inr_injective.eq_iff.2 (hiff.2 hi2))]
+    · rw [if_neg hi2, if_neg (fun h => hi2 (hiff.1 (Sum.inr_injective h))), sub_zero]
+
+end Red
+
 end Risch.GC
