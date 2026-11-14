@@ -1,6 +1,7 @@
 import Risch.JacK.Centres
 import Risch.JacK.PkgW
 import Risch.JacK.FixedPoint
+import Risch.JacK.Reflect
 import Risch.JacK.WDisc
 
 /-!
@@ -176,5 +177,58 @@ theorem wdisc_phase1 {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natDegree) (hsq 
   have hS := wdisc_spec_input hp2 hU0c hW hWd hG
   rw [hrζ] at hS
   exact ⟨r, U0, W, h, d', hrζ, hr, hu, hU0c, hU0, hW, hh, hG, hWd, hS.1, hS.2, by rw [← hcard, hWd], hWr⟩
+
+lemma reflect_norm {R : Type*} [CommRing R] {A B f : R[X]} {g K : ℕ} (hK : g + 1 ≤ K)
+    (hA : A.natDegree ≤ K) (hB : B.natDegree ≤ K - (g + 1)) (hf : f.natDegree ≤ 2 * g + 2) :
+    (A.reflect K) ^ 2 - (B.reflect (K - (g + 1))) ^ 2 * f.reflect (2 * g + 2) =
+      (A ^ 2 - B ^ 2 * f).reflect (2 * K) := by
+  have h1 : (A.reflect K) ^ 2 = (A ^ 2).reflect (2 * K) := by
+    rw [pow_two, pow_two, show 2 * K = K + K by ring, reflect_mul _ _ hA hA]
+  have h2 : (B.reflect (K - (g + 1))) ^ 2 * f.reflect (2 * g + 2) = (B ^ 2 * f).reflect (2 * K) := by
+    rw [pow_two, pow_two, show 2 * K = (K - (g + 1) + (K - (g + 1))) + (2 * g + 2) by omega,
+      reflect_mul _ _ (natDegree_mul_le.trans (by omega)) hf, reflect_mul _ _ hB hB]
+  rw [h1, h2, reflect_sub]
+
+/-- **Phase 1 at `∞`** (the Weierstrass disc `z = 0` of the reflected model). -/
+theorem inf_phase1 {g : ℕ} {f A B : ℤ_[p][X]} (hfdeg : f.natDegree = 2 * g + 1)
+    (hflc : IsUnit f.leadingCoeff) (hQ : (A ^ 2 - B ^ 2 * f).map red ≠ 0) {K : ℕ} (hK : g + 1 ≤ K)
+    (hA : A.natDegree ≤ K) (hB : B.natDegree ≤ K - (g + 1)) {U V : 𝕂[X]} (hU : U.Monic)
+    (hV : V.natDegree ≤ g + 1) {N : ℕ} (hN : 1 ≤ N) (hUK : N * U.natDegree = 2 * K) {κ : 𝕂} (hκ : κ ≠ 0)
+    (hF1 : (A ^ 2 - B ^ 2 * f).map ψ = C κ * U ^ N)
+    (hF2 : ∀ α ∈ U.roots, (A.map ψ).eval α + (B.map ψ).eval α * V.eval α = 0)
+    (hF3 : ∀ α ∈ U.roots, V.eval α ≠ 0 → ¬((A.map ψ).eval α = 0 ∧ (B.map ψ).eval α = 0))
+    (hF4 : ∀ α ∈ U.roots, V.eval α ^ 2 = (f.map ψ).eval α) :
+    ∃ (U0 : PowerSeries ℤ_[p]) (W : ℤ_[p][X]) (h : PowerSeries ℤ_[p]),
+      IsUnit (PowerSeries.constantCoeff U0) ∧
+      aeval (PowerSeries.C 0 + PowerSeries.X * U0) (f.reflect (2 * g + 2)) = PowerSeries.X ∧
+      W.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]) ∧ IsUnit h ∧
+      aeval (E2 (PowerSeries.C 0 + PowerSeries.X * U0)) (A.reflect K) +
+        PowerSeries.X * aeval (E2 (PowerSeries.C 0 + PowerSeries.X * U0)) (B.reflect (K - (g + 1))) =
+          ((W ^ N : ℤ_[p][X]) : PowerSeries ℤ_[p]) * h ∧
+      (W.map ψ).roots = ((C (U.reverse.leadingCoeff)⁻¹ * U.reverse).roots.filter
+        fun z => ‖z - ψ 0‖ < 1).map (V.reflect (g + 1)).eval := by
+  have hf2 : f.natDegree ≤ 2 * g + 2 := by omega
+  obtain ⟨hUr, ⟨κ', hκ', hF1'⟩, hF2', hF3', hF4'⟩ := reflected_facts (A := A.map ψ) (B := B.map ψ)
+    (f := f.map ψ) hK (natDegree_map_le.trans hA) (natDegree_map_le.trans hB)
+    (natDegree_map_le.trans hf2) hV hU hUK hκ (by rw [← hF1]; simp) hF2 hF3 hF4
+  simp only [reflect_map] at hF1' hF2' hF3' hF4'
+  have hfr0 : (f.reflect (2 * g + 2)).eval 0 = 0 := by
+    rw [← coeff_zero_eq_eval_zero, coeff_reflect, revAt_le (Nat.zero_le _), Nat.sub_zero,
+      coeff_eq_zero_of_natDegree_lt (by omega)]
+  have hfr1 : IsUnit ((f.reflect (2 * g + 2)).derivative.eval 0) := by
+    rw [← coeff_zero_eq_eval_zero, coeff_derivative, coeff_reflect, revAt_le (by omega),
+      show 2 * g + 2 - (0 + 1) = f.natDegree by omega, ← leadingCoeff]
+    simpa using hflc
+  obtain ⟨U0, hU0c, hU0⟩ := exists_wexp_aeval hfr0 hfr1
+  have hQr : ((A.reflect K) ^ 2 - (B.reflect (K - (g + 1))) ^ 2 * f.reflect (2 * g + 2)).map red ≠ 0 := by
+    rw [reflect_norm hK hA hB hf2, ← reflect_map]
+    intro h0
+    apply hQ
+    rw [← reflect_reflect (N := 2 * K) (p := (A ^ 2 - B ^ 2 * f).map red), h0, reflect_zero]
+  have hF1'' : ((A.reflect K) ^ 2 - (B.reflect (K - (g + 1))) ^ 2 * f.reflect (2 * g + 2)).map ψ =
+      C κ' * (C (U.reverse.leadingCoeff)⁻¹ * U.reverse) ^ N := by
+    rw [← hF1']; simp
+  obtain ⟨W, h, hW, hh, hG, hWr⟩ := wdisc_pkg hQr hfr0 hfr1 hU0 hU0c hUr hκ' hN hF1'' hF2' hF3' hF4'
+  exact ⟨U0, W, h, hU0c, hU0, hW, hh, hG, hWr⟩
 
 end Risch.JacK
