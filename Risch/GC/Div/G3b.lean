@@ -790,6 +790,25 @@ lemma fibre_dvd (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = w
       have := fibre_nonempty hmax hfw; exact List.length_pos_of_ne_nil this⟩).πIrr) H _ G'
     (fun j : Fin C.n => r j) z hzF hzord ⟨j, hj⟩
 
+/-- **Completeness, step 5:** `h·g` divides every `rⱼ` (the listed `π` are pairwise coprime). -/
+lemma gh_dvd (sp : LSpec C B mc Bi mci s m lc) (D : Divisor C) (hD : ⇑D = wdivFun C s m) (z : FF C)
+    (hz : z ∈ LSpace C D) (r : ℕ → ℚ[X])
+    (hr : algebraMap (Polynomial ℚ) (FF C) (CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.hexp) *
+        CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.gexp)) * z =
+      ∑ j ∈ Finset.range C.n, algebraMap (Polynomial ℚ) (FF C) (r j) * vElem C B s lc j)
+    (j : ℕ) (hj : j < C.n) :
+    CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.hexp) *
+      CPolynomial.toPoly (piPow (s.fins.map (·.π)) lc.gexp) ∣ r j := by
+  obtain ⟨hB, -, hfib, -, -, hdist⟩ := checkSupp_spec C sp.supp
+  have hmax := checkMaxAt_of_checkMax hB
+  rw [toPoly_piPow s.fins lc.hexp sp.hxlen, toPoly_piPow s.fins lc.gexp sp.glen, ← Finset.prod_mul_distrib]
+  simp_rw [← pow_add]
+  refine Finset.prod_dvd_of_coprime ?_ fun k _ => fibre_dvd sp D hD z hz r hr k k.2 j hj
+  intro a _ b _ hab
+  refine IsCoprime.pow (coprime_pi hmax (hfib _ (List.getElem_mem _)) (hfib _ (List.getElem_mem _)) ?_)
+  have := hdist a b a.2 b.2 (Fin.val_ne_of_ne hab)
+  simpa [List.getElem?_eq_getElem a.2, List.getElem?_eq_getElem b.2] using this
+
 end Membership
 
 
