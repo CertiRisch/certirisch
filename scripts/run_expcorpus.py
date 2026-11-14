@@ -255,8 +255,11 @@ def main():
                     help="re-run, with limit S, the entries of the existing results that timed "
                          "out, and merge (the slow-case pass; the first limit is kept in "
                          "`first_limit`)")
+    ap.add_argument("--no-lock", action="store_true",
+                    help="correctness mode: do not take the gate lock; times are not measurements")
     a = ap.parse_args()
-    proclimit.gate_lock("run_expcorpus")  # wait for a running gate (CLAUDE.md rule 12)
+    # wait for a running gate, unless --no-lock (CLAUDE.md rule 12)
+    proclimit.gate_lock("run_expcorpus", take=not a.no_lock)
     corpus = json.loads(CORPUS.read_text())
     if not selftest(corpus):
         return 2

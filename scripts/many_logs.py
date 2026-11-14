@@ -1,7 +1,11 @@
 """Kernel time against the number of logarithms (ADR 0003 §6, open point).
 
 Usage (from the repository root, after `lake build corpus`):
-    python3 scripts/many_logs.py
+    python3 scripts/many_logs.py [--no-lock]
+
+`--no-lock`: correctness mode (CLAUDE.md rule 12): the gate lock is not taken and
+corpus/many_logs.csv (the kernel-time table) is not rewritten; the certificates and their negative
+controls are still checked and written.
 
 For f = 1/((x-1)(x-2)...(x-n)), n = 5, 10, 15, 20, the answer is
 sum_i c_i log(x - i) with c_i = (-1)^(n-i) / ((i-1)! (n-i)!), so the
@@ -86,7 +90,10 @@ def write_ci(rows):
 
 
 def main():
-    proclimit.gate_lock("many_logs")  # wait for a running gate (CLAUDE.md rule 12)
+    # wait for a running gate, unless --no-lock (CLAUDE.md rule 12); in that correctness mode the
+    # kernel times are not measurements, so the timing table is not rewritten (below)
+    no_lock = proclimit.pop_no_lock()
+    proclimit.gate_lock("many_logs", take=not no_lock)
     WORK.mkdir(parents=True, exist_ok=True)
     base = WORK / "baseline.lean"
     base.write_text(HEADER + "\n#check checkIntegral\n")
@@ -117,10 +124,13 @@ def main():
     for row in rows:
         row.pop("_entry")
         row.pop("_res")
-    with open(ROOT / "corpus" / "many_logs.csv", "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
-        w.writeheader()
-        w.writerows(rows)
+    if no_lock:
+        print("--no-lock: corpus/many_logs.csv (the kernel-time table) not rewritten", flush=True)
+    else:
+        with open(ROOT / "corpus" / "many_logs.csv", "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
     print("baseline", round(baseline, 2))
 
 

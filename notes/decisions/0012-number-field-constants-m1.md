@@ -616,6 +616,24 @@ and 5):
        norm-based irreducibility proof per pair);
      - a general `ℚ[z]/(m)` (CompPoly's `Ext` with Bézout inversion and an irreducibility
        certificate);
+       - **Reach limit of that certificate (recorded 2026-11-14, from ADR 0029; lead).**
+         - **The finding.** `m = z⁴ + 1` is irreducible over `ℚ` but reducible mod every
+           prime. It turned up on the smooth quartic `x⁴ + y⁴ = 1`, whose place at infinity has
+           residue field `ℚ(ζ₈)`. G2 cannot witness that place, so no `L(D)` on that curve can
+           be certified.
+         - **Single-prime certificates.** ADR 0025's `checkIrrQ` is one: one prime `q`, and
+           Rabin's test that `m mod q` is irreducible. It can certify `m` exactly when the Galois
+           group contains a `(deg m)`-cycle (Chebotarev), as in ADR 0025's `V₄` guard.
+         - **Certificates combining degree patterns from several primes** reach further. They
+           fail exactly when some `0 < d < deg m` is a sum of cycle lengths in every element of
+           the Galois group.
+           - A quartic with Galois group `A₄` has no 4-cycle, so no single prime certifies it.
+             Its patterns `3 + 1` and `2 + 2` together do.
+           - `z⁴ + 1` defeats both kinds. Its group is `(ℤ/2)²`, with cycle types `1+1+1+1` and
+             `2 + 2`, so `d = 2` always fits.
+         - **Routes.** Here the field is biquadratic, `ℚ(ζ₈) = ℚ(i, √2)`, so ADR 0021's
+           `checkBQ` (a non-square criterion) would certify it without factoring. A general
+           `ℚ[z]/(m)` needs a certificate that does not rely on factoring mod primes.
      - root sums over `K` in the level-0 certificate.
    - Which degree the 12 quadratic-pole entries need is not yet measured.
 3. **M1 as its own milestone, before the refactor?**

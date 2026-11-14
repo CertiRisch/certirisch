@@ -553,6 +553,96 @@ review proceeds on draft v1 (`8b889fa`).
 - **Lemma map:** RISCH-167 (all 31 statements); `check_lemma_map.py` passed.
 - **Test files** (`run_tests.py`, under the lock): `Test/RouteNormChecks.lean` 9.1 s, 4,224 MB; `Test/Adr24Statements.lean` 2.5 s, 4,225 MB (both within the 300 s default and the 6,144 MB cap); `fail=0`.
 
+### N4, the corpus (2026-11-14), branch `adr24-n4` (from `adr24-build`)
+
+- **Commits:**
+  - `ac8c2f5`: HypK's routed producer also tries `d = −2` (`ROUTE_D_VALUES`, review L-3);
+  - `e6dc84d`: the runner `scripts/run_norm_route_corpus.py`;
+  - `b23ebbb`: the record (`corpus/route_norm_results.json`, `corpus/ROUTE_NORM_RESULTS.md`);
+  - `22a2897`: the README;
+  - `33796df`: `--no-lock` (the lead's decision, below);
+  - `1fb26bd`: `Test/RouteNorm01–03.lean`.
+- **The runner** is a new script that imports ADR 0022's `scripts/run_trig_route_corpus.py`
+  (entries, Rubi-line check, translation, front-end helpers) and leaves that script unchanged, so
+  ADR 0022's record stays reproducible. It ports `~/scratch/adr24/run_norm_reach.py`'s trig mode
+  onto the library: generated files `import Risch` and call `Risch.Trig.routeTrig3`, with no
+  draft olean. Its STOP rules are the prototype's: a routed answer of the other kind than Rubi's,
+  than the entry point's own on the normalized problem, or than `routeTrig`'s; a lost `routeTrig`
+  answer. Two rules are added: a `routeTrig3` call over 60 s (stop trigger 6), and fewer than 89
+  answered (stop trigger 2). The expression mode (`--expr`) was not ported. Its four entries are
+  untouched by `normXY`, and the prototype's run recorded `routeExpr3` calls of about 70 s on
+  three of them (`reach_expr.log`, draft v1). `normXY` is `none` on all four, so the time is
+  presumably spent in the base run (`routeExpr2`), but this is not verified. It is over stop
+  trigger 6's 60 s, so it is reported to the lead and not re-measured here.
+  Checked against the records on `main` (main session, 2026-11-14): the same entries already take
+  that long without ADR 0024. `corpus/route_results.json` (`routeExpr`) has `routed_secs` 66.8,
+  67.7 and 68.7 s for R-exp-1142, 1234 and 1239, and 70.2 s for R-exp-1054.
+  `corpus/route2_conservativity.json` (`routeExpr2`) has 73.3, 72.4, 72.9 and 74.9 s. ADR 0014's
+  trigger, as narrowed by the lead (2026-11-10), counts only the entry point's own run on a routed
+  run. ADR 0014 measured that at 22 s or less on these entries and accepted the rest, ADR 0008's
+  `integrateExpr` under `#eval`, under T2b. Here `normXY` is `none` on all four, so no normalized
+  routed run happens, and the time is `routeExpr2`'s fallback, which predates this ADR. Trigger 6
+  did not fire.
+  `--selftest`: 32 controls, all passed. They cover honest rows, flips against Rubi, the own
+  answer, HypB's stage 2a and `routeTrig`, a lost answer, a 61 s run, an unparsable RAWN, the
+  test writer, the entry check and the lock (below).
+- **The run** (`timeout 7200 … --run --jobs 4`, under the gate lock; exit 0), verbatim:
+  ```
+  entries 107; toTrig some 104; toXY some 104; normXY some 104
+  answered by routeTrig3: 91; by routeTrig (same producers): 5; reach floor 89
+  routeTrig3 (Rubi's kind | tag): count
+    elementary | base base direct report | 13
+    elementary | base base g0 integral | 5
+    elementary | norm hyp integral | 30
+    elementary | norm hypB integralLog | 11
+    elementary | norm hypK integralLogK | 37
+    elementary | toTrig none | 3
+    special | norm hyp notElementary | 8
+  routeTrig, same producers (Rubi's kind | tag): count
+    elementary | base direct report | 91
+    elementary | base g0 integral | 5
+    elementary | toTrig none | 3
+    special | base direct report | 8
+  STOP rows: 0
+  probe {'secs': 6.1, 'rss_mb': 4432}; slowest routeTrig3 runs (s) [0.808, 0.597, 0.431, 0.345, 0.332]; peak MB per routed file 4440
+  ```
+  - Every entry's tag equals the v2 measurement's (`reach_trig_v2.json`; 0 differences of 107).
+  - No stop trigger fired (1, 2, 6).
+  - Each of the 13 losses has the producers' recorded reason: 10 × "residue field larger", 2 ×
+    "two quadratic fields", and 4.7.7:661 "no integralLogK certificate".
+- **Test files.** One namespace per answered entry, with the producers' offers inlined, and three
+  `#guard`s:
+  - `routeTrig3`'s tag and verdict as recorded;
+  - every stored part moved by 1 (`B ↦ B + 1`; G0's `f ↦ f + 1`) must give verdict `none`;
+  - every certificate moved by 1 (`t ↦ t + 1`; G0's `Y ↦ Y + 1`) must give verdict `none`.
+
+  Each forgery guard is also an honest-input check: unforged, the verdict is `some`. `run_tests.py
+  --only` (under the lock), `fail=0`:
+
+  | file | entries | time | peak RSS |
+  |---|---|---|---|
+  | `Test/RouteNorm01.lean` | 32 | 32.9 s | 4,256 MB |
+  | `Test/RouteNorm02.lean` | 37 | 21.1 s | 4,266 MB |
+  | `Test/RouteNorm03.lean` | 22 | 12.1 s | 4,209 MB |
+
+  A first packing (40 s of routed-file wall time per file) gave 8 files of 3.5–18.4 s. The writer
+  packs 110 s per file now.
+- **Controls, in scratch copies (not committed).** For each of the three files, three copies were
+  checked with `lake env lean` under the lock: the first verdict flipped; the first stored-part
+  forgery replaced by the honest offers; the first certificate forgery replaced by the honest
+  offers. Each of the 9 copies fails with exactly one error, at the changed guard ("did not
+  evaluate to `true`").
+- **The lock (the lead's decision, 2026-11-14).** The runner is not added to the lock list.
+  Under rule 12 as signed off (branch `rule12-lock-scope`), correctness runs never take the gate
+  lock; only timing measurements on `Test/` candidates take it, and only briefly.
+  - `--no-lock` (correctness mode): `run()` skips `proclimit.gate_lock` and says so on stderr.
+    The code notes the switch to `gate_lock(…, take=False)` once `runners-nolock` lands.
+  - `--no-lock --time-tests` is refused, because a timing measurement takes the lock.
+  - Both are selftest controls; the gate-lock one monkeypatches `gate_lock` to raise.
+  - The corpus record was produced **under the lock, before the decision**. Its correctness
+    results are unaffected, and its times were measured under the lock. The `Test/` timing pass
+    stays under the lock.
+
 ## Appendix A: the Lean draft v2 (`~/scratch/adr24/Draft.lean`, verbatim)
 
 ```lean
