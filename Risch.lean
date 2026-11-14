@@ -372,6 +372,7 @@ import Risch.JacK.LogCongr
 import Risch.JacK.Hermite
 import Risch.JacK.KernelCore
 import Risch.JacK.KernelPadic
+import Risch.JacK.TheoremK
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
