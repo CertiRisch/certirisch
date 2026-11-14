@@ -345,7 +345,7 @@ end TransferHelpers
 -- using them; the linter's suggested `omit` would change the statements.
 set_option linter.unusedSectionVars false
 
-/-! ## Statements W1–W5 (signed off; `sorry` until proved in stage N1) -/
+/-! ## Statements W1–W5 (signed off; proved in stage N1) -/
 
 /-- **W1 (the run's check).** A normalized radicand satisfies the identity the transfer needs:
 `a ≠ 0`, `g ≠ 0`, `g²·P = a`, `P` a polynomial, `g ≠ 1`. (No property of Yun's algorithm is
@@ -420,7 +420,12 @@ theorem hypRealization_norm {p : XYProblem} {nq : NormProblem} (hq : normXY p = 
     (A B A' B' : Lvl 0) (R : HypRealization ⟨p.a, p.src.f, A, B⟩ C M) :
     ∃ R' : HypRealization ⟨nq.q.a, nq.q.src.f, A', B'⟩ C M,
       R'.ev = R.ev ∧ R'.y = R.y / R.ev nq.g ∧ R'.srcVal = R.srcVal := by
-  sorry
+  obtain ⟨-, -, r, hr, hg, hq'⟩ := normXY_spec hq
+  obtain ⟨-, hg0, hP, -, -⟩ := radNorm_spec hr
+  obtain ⟨q, g'⟩ := nq
+  simp only at hq' hg
+  subst hq' hg
+  exact ⟨realNorm R hg0 hP A' B', rfl, rfl, realNorm_srcVal R hg0 hP A' B'⟩
 
 /-- **W4′ (the converse).** A realization of `Y² = P` gives one of `y² = a` with `y = Y·ev(g)`,
 the same field and the same source value: `ℚ(x, y) = ℚ(x, Y)`. -/
@@ -428,7 +433,12 @@ theorem hypRealization_denorm {p : XYProblem} {nq : NormProblem} (hq : normXY p 
     (A B A' B' : Lvl 0) (R' : HypRealization ⟨nq.q.a, nq.q.src.f, A', B'⟩ C M) :
     ∃ R : HypRealization ⟨p.a, p.src.f, A, B⟩ C M,
       R.ev = R'.ev ∧ R.y = R'.y * R'.ev nq.g ∧ R.srcVal = R'.srcVal := by
-  sorry
+  obtain ⟨-, -, r, hr, hg, hq'⟩ := normXY_spec hq
+  obtain ⟨-, hg0, hP, -, -⟩ := radNorm_spec hr
+  obtain ⟨q, g'⟩ := nq
+  simp only at hq' hg
+  subst hq' hg
+  exact ⟨realDenorm R' hg0 hP A B, rfl, rfl, realDenorm_srcVal R' hg0 hP A B⟩
 
 /-- **W4″ (over `ℚ(√d)`).** W4 for ADR 0015's realizations (the same `evK`). -/
 theorem hypRealizationK_norm {F : Type} [Field F] [DecidableEq F] [CharZero F] {p : XYProblem}
@@ -436,7 +446,13 @@ theorem hypRealizationK_norm {F : Type} [Field F] [DecidableEq F] [CharZero F] {
     (R : HypRealizationK F ⟨p.a, p.src.f, A, B⟩ C M) :
     ∃ R' : HypRealizationK F ⟨nq.q.a, nq.q.src.f, A', B'⟩ C M,
       R'.ev = R.ev ∧ R'.evK = R.evK ∧ R'.y = R.y / R.ev nq.g ∧ R'.srcVal = R.srcVal := by
-  sorry
+  obtain ⟨-, -, r, hr, hg, hq'⟩ := normXY_spec hq
+  obtain ⟨-, hg0, hP, -, -⟩ := radNorm_spec hr
+  obtain ⟨q, g'⟩ := nq
+  simp only at hq' hg
+  subst hq' hg
+  exact ⟨realNormK R hg0 hP A' B', rfl, rfl, rfl,
+    realNorm_srcVal R.toHypRealization hg0 hP A' B'⟩
 
 /-- **W5 (Hyp's answers read on the original curve).** For any realization of `y² = a`, Hyp's
 answer on the normalized input holds there: `integral` with the antiderivative's `y`-part
@@ -448,7 +464,27 @@ theorem rischHyp_norm_orig {p : XYProblem} {nq : NormProblem} (hq : normXY p = s
         R.srcVal = R.ev s.A + (((R.ev c.h + R.ev c.lin.solVal) / R.ev nq.g) * R.y)′
     | .notElementary .. => p.src.f.hasGen = false ∧ ¬ HasElementaryIntegralAnyConstants M R.srcVal
     | .refused _ => True := by
-  sorry
+  obtain ⟨-, -, r, hr, hg, hq'⟩ := normXY_spec hq
+  obtain ⟨-, hg0, hP, -, -⟩ := radNorm_spec hr
+  obtain ⟨q, g'⟩ := nq
+  simp only at hq' hg
+  subst hq' hg
+  have H := rischHyp_sound prod
+    ((⟨.g0, 2, r.P, srcSubst (lvlXY r.g) p.src⟩ : XYProblem).toHyp s)
+    (realNorm R hg0 hP s.A s.B)
+  have hv := realNorm_srcVal R hg0 hP s.A s.B
+  generalize rischHyp prod _ = res at H ⊢
+  rcases res with ⟨c, h, hb⟩ | ⟨c, h, hl⟩ | why
+  · obtain ⟨h1, h2⟩ := H
+    refine ⟨hasGen_ySubst _ _ h1, hv.symm.trans (h2.trans ?_)⟩
+    change R.ev s.A + ((R.ev c.h + R.ev c.lin.solVal) * (R.y / R.ev r.g))′ = _
+    congr 2
+    ring
+  · obtain ⟨h1, h2⟩ := H
+    refine ⟨hasGen_ySubst _ _ h1, ?_⟩
+    convert h2 using 2
+    exact hv.symm
+  · trivial
 
 /-- **W5′ (HypB's answers on the original curve).** Through W4's realization. -/
 theorem rischHypB_norm_orig {p : XYProblem} {nq : NormProblem} (hq : normXY p = some nq)
@@ -456,7 +492,13 @@ theorem rischHypB_norm_orig {p : XYProblem} {nq : NormProblem} (hq : normXY p = 
     (s s₀ : HypStored) (R : HypRealization (p.toHyp s₀) C M) :
     ∃ R' : HypRealization (nq.q.toHyp s) C M, R'.ev = R.ev ∧ R'.y = R.y / R.ev nq.g ∧
       R'.srcVal = R.srcVal ∧ (rischHypB prodA prodL (nq.q.toHyp s)).Holds R' := by
-  sorry
+  obtain ⟨-, -, r, hr, hg, hq'⟩ := normXY_spec hq
+  obtain ⟨-, hg0, hP, -, -⟩ := radNorm_spec hr
+  obtain ⟨q, g'⟩ := nq
+  simp only at hq' hg
+  subst hq' hg
+  exact ⟨realNorm R hg0 hP s.A s.B, rfl, rfl, realNorm_srcVal R hg0 hP s.A s.B,
+    rischHypB_sound prodA prodL _ _⟩
 
 /-- **W5″ (HypK's answers on the original curve).** Through W4″'s realization. -/
 theorem rischHypK_norm_orig {F : Type} [Field F] [DecidableEq F] [CharZero F]
@@ -466,7 +508,13 @@ theorem rischHypK_norm_orig {F : Type} [Field F] [DecidableEq F] [CharZero F]
     (R : HypRealizationK F (p.toHyp s₀) C M) :
     ∃ R' : HypRealizationK F (nq.q.toHyp s) C M, R'.ev = R.ev ∧ R'.y = R.y / R.ev nq.g ∧
       R'.srcVal = R.srcVal ∧ (rischHypK prodA prodL prodK (nq.q.toHyp s)).Holds R' := by
-  sorry
+  obtain ⟨-, -, r, hr, hg, hq'⟩ := normXY_spec hq
+  obtain ⟨-, hg0, hP, -, -⟩ := radNorm_spec hr
+  obtain ⟨q, g'⟩ := nq
+  simp only at hq' hg
+  subst hq' hg
+  exact ⟨realNormK R hg0 hP s.A s.B, rfl, rfl, realNorm_srcVal R.toHypRealization hg0 hP s.A s.B,
+    rischHypK_sound prodA prodL prodK _ _⟩
 
 end Transfer
 
