@@ -13,6 +13,8 @@ it proves, the same way.
 
 Stage X1: X-S2 (`runG0X_integral_eq`, `runG0X_notElementary_eq`), X-S3 (`chain_integral`), the
 helper `rho_ident`, X-S9 (`integral_holds_reads`), X-S10 (`integral_holds_forall`).
+Stage X2: B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
+(`bernoulli_noCancel`).
 -/
 
 universe u
@@ -42,6 +44,46 @@ namespace Risch.NLM.Adr28Statements
 
 open Risch Risch.NLM Risch.Build Risch.Route Risch.Exp CompPoly
 open scoped Differential
+
+section Bernoulli
+
+open Polynomial
+
+variable {K : Type u} [Field K] [CharZero K] [Differential K]
+
+/-- **B2 (Lemma D; proved in the spike, `AlgExp.lean` `special_dvd`).** If `b` solves
+`b′ = −nαb − nβ` and (F3) holds, every monic irreducible special `p ≠ t` divides `1 − b·tⁿ`. -/
+theorem bernoulli_specialSupport {α β b : K} {n : ℕ} (hn : 0 < n)
+    (hb : b′ = -(n : K) * α * b - n * β) (hexp : HExp α n) :
+    SpecialSupport (bernoulliEta α β n) (1 - C b * X ^ n) :=
+  by apply _root_.Risch.NLM.bernoulli_specialSupport <;> assumption
+
+example : type_of% @bernoulli_specialSupport.{u} = type_of% @_root_.Risch.NLM.bernoulli_specialSupport.{u} := rfl
+#same_binders bernoulli_specialSupport _root_.Risch.NLM.bernoulli_specialSupport
+
+/-- **B2′ (Lemma D′).** If `s′ = −nα·s − nβ` has no solution in `K`, `t` is the only monic
+irreducible special. (An algebraic solution `s` gives `−p_{d−1}/d ∈ K`, a solution: Lemma A′.) -/
+theorem bernoulli_special_eq_X {α β : K} {n : ℕ} (hn : 0 < n)
+    (hno : ∀ s : K, s′ ≠ -(n : K) * α * s - n * β) :
+    SpecialSupport (bernoulliEta α β n) 1 :=
+  by apply _root_.Risch.NLM.bernoulli_special_eq_X <;> assumption
+
+example : type_of% @bernoulli_special_eq_X.{u} = type_of% @_root_.Risch.NLM.bernoulli_special_eq_X.{u} := rfl
+#same_binders bernoulli_special_eq_X _root_.Risch.NLM.bernoulli_special_eq_X
+
+/-- **B3 (Lemma E; core proved in the spike, `no_cancel_at_special`).** No cancellation at the
+factors of `1 − b·tⁿ`. -/
+theorem bernoulli_noCancel {α β b : K} {n : ℕ} (hn : 0 < n) (hb0 : b ≠ 0)
+    (hb : b′ = -(n : K) * α * b - n * β) (hexp : HExp α n)
+    (p : K[X]) (hmon : p.Monic) (hirr : Irreducible p) (hp : p ∣ 1 - C b * X ^ n) :
+    NoCancelAt (bernoulliEta α β n) p :=
+  by apply _root_.Risch.NLM.bernoulli_noCancel <;> assumption
+
+example : type_of% @bernoulli_noCancel.{u} = type_of% @_root_.Risch.NLM.bernoulli_noCancel.{u} := rfl
+#same_binders bernoulli_noCancel _root_.Risch.NLM.bernoulli_noCancel
+
+
+end Bernoulli
 
 section G0X
 

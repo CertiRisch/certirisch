@@ -9,8 +9,8 @@ change) must pass. For sign-off with ADR 0028's stage X1 (trust base), on the pa
 Each later stage that adds statements to the check adds perturbations here.
 
 The perturbations include weaker statements (a conclusion term dropped), different false ones (a
-changed constant, a changed citation), a stronger one (a hypothesis dropped), and a changed binder
-kind (caught by `#same_binders` only). Docstrings are not compared. Copies are compiled from the
+changed constant, a changed citation, a different monomial), stronger ones (a hypothesis dropped:
+the source equation, (F3), `b ≠ 0`), and a changed binder kind (caught by `#same_binders` only). Docstrings are not compared. Copies are compiled from the
 repo root in a fresh per-run directory ~/scratch/test_adr28_statements-XXXXXXXX/ (rule 8), removed
 when the run passes and kept for inspection when it fails.
 """
@@ -52,6 +52,18 @@ PERTURB = [
      "    (hF' : e.eval S X = ρ' P.F) :\n",
      "    :\n",
      "a stronger, false statement (H-1: any realization)"),
+    ("B2 without (F3)",
+     "    (hb : b′ = -(n : K) * α * b - n * β) (hexp : HExp α n) :\n    SpecialSupport (bernoulliEta α β n) (1 - C b * X ^ n) :=",
+     "    (hb : b′ = -(n : K) * α * b - n * β) :\n    SpecialSupport (bernoulliEta α β n) (1 - C b * X ^ n) :=",
+     "a stronger, false statement (other specials exist without (F3))"),
+    ("B2′ with a different monomial",
+     "    SpecialSupport (bernoulliEta α β n) 1 :=",
+     "    SpecialSupport (bernoulliEta α β (n + 1)) 1 :=",
+     "a different statement"),
+    ("B3 without b ≠ 0",
+     "theorem bernoulli_noCancel {α β b : K} {n : ℕ} (hn : 0 < n) (hb0 : b ≠ 0)\n",
+     "theorem bernoulli_noCancel {α β b : K} {n : ℕ} (hn : 0 < n)\n",
+     "a stronger, false statement (1 − b·tⁿ need not be squarefree)"),
     ("X-S2 with v explicit",
      "{h : toG0X e = some P} {v : Lvl 1}\n    {c₀ : ℚ} {w : Lvl 0} (hr : runG0X e = .integral P h v c₀ w)",
      "{h : toG0X e = some P} (v : Lvl 1)\n    {c₀ : ℚ} {w : Lvl 0} (hr : runG0X e = .integral P h v c₀ w)",
