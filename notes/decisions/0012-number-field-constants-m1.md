@@ -619,7 +619,7 @@ and 5):
        - **Reach limit of that certificate (recorded 2026-11-14, from ADR 0029; lead).**
          Irreducibility certificates that factor mod primes (ADR 0025's `checkIrrQ`: Rabin's
          test over `F_q`) cannot witness `m = z⁴ + 1`: it is irreducible over `ℚ` but reducible
-         mod every prime, as is any `m` whose Galois group has no element of order `deg m`.
+         mod every prime, as is any `m` whose Galois group contains no `deg m`-cycle (Chebotarev; ADR 0025's `V₄` guard).
          Found on the smooth quartic `x⁴ + y⁴ = 1`, whose place at infinity has residue field
          `ℚ(ζ₈)`. G2 cannot witness that place, so no `L(D)` on that curve can be certified.
          Here the field is biquadratic, `ℚ(ζ₈) = ℚ(i, √2)`, so ADR 0021's `checkBQ` (a
