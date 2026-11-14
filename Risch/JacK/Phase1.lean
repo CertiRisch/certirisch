@@ -1,4 +1,6 @@
 import Risch.JacK.Centres
+import Risch.JacK.PkgW
+import Risch.JacK.FixedPoint
 import Risch.JacK.WDisc
 
 /-!
@@ -129,5 +131,50 @@ theorem pair_phase1 (hp2 : p ≠ 2) {f A B : ℤ_[p][X]} (hf : Odd (f.map red).n
   have hS := pair_spec_input hp2 hY0 hW hV' rfl hWV.symm hG hGm
   rw [hc] at hS
   exact ⟨c, Y, W, V', h, h', hc, hY, hY0, hW, hV', hh, hh', hG, hGm, hWV, hS.1, hS.2, hcount, hWr, hVr⟩
+
+local notation "E2" => PowerSeries.expand (R := ℤ_[p]) 2 two_ne_zero
+
+lemma exists_wexp_aeval {f : ℤ_[p][X]} {r : ℤ_[p]} (hr : f.eval r = 0)
+    (hu : IsUnit (f.derivative.eval r)) :
+    ∃ U0 : PowerSeries ℤ_[p], IsUnit (PowerSeries.constantCoeff U0) ∧
+      aeval (PowerSeries.C r + PowerSeries.X * U0) f = PowerSeries.X := by
+  obtain ⟨U, hU, hf⟩ := exists_wexp hr hu
+  refine ⟨U, IsUnit.of_mul_eq_one _ hU, ?_⟩
+  rw [aeval_def, eval₂_eq_eval_map]; exact hf
+
+/-- **Phase 1 at a Weierstrass centre**: the point `r`, the expansion `U₀`, the zero polynomial `W^N` of
+degree `2d′` (even by K1), Lemma S's input and the count `#(disc) = 2d′`. -/
+theorem wdisc_phase1 {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natDegree) (hsq : Squarefree (f.map red))
+    (hAB : A.map red ≠ 0 ∨ B.map red ≠ 0) {U V : 𝕂[X]} (hU : U.Monic) {κ : 𝕂} (hκ : κ ≠ 0)
+    {N : ℕ} (hN : 1 ≤ N) (hp2 : p ≠ 2)
+    (hF1 : (A ^ 2 - B ^ 2 * f).map ψ = C κ * U ^ N)
+    (hF2 : ∀ α ∈ U.roots, (A.map ψ).eval α + (B.map ψ).eval α * V.eval α = 0)
+    (hF3 : ∀ α ∈ U.roots, V.eval α ≠ 0 → ¬((A.map ψ).eval α = 0 ∧ (B.map ψ).eval α = 0))
+    (hF4 : ∀ α ∈ U.roots, V.eval α ^ 2 = (f.map ψ).eval α)
+    (hK1 : K1Pattern (f.map ψ) U V) {ζ : ZMod p} (hζ : (f.map red).eval ζ = 0) :
+    ∃ (r : ℤ_[p]) (U0 : PowerSeries ℤ_[p]) (W : ℤ_[p][X]) (h : PowerSeries ℤ_[p]) (d' : ℕ),
+      red r = ζ ∧ f.eval r = 0 ∧ IsUnit (f.derivative.eval r) ∧ IsUnit (PowerSeries.constantCoeff U0) ∧
+      aeval (PowerSeries.C r + PowerSeries.X * U0) f = PowerSeries.X ∧
+      W.IsDistinguishedAt (IsLocalRing.maximalIdeal ℤ_[p]) ∧ IsUnit h ∧
+      aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) A +
+        PowerSeries.X * aeval (E2 (PowerSeries.C r + PowerSeries.X * U0)) B =
+          ((W ^ N : ℤ_[p][X]) : PowerSeries ℤ_[p]) * h ∧
+      W.natDegree = 2 * d' ∧
+      (X - C ζ) ^ (N * d') ∣ A.map red ∧ (X - C ζ) ^ (N * d') ∣ B.map red ∧
+      (U.roots.filter fun α => ‖α - ψ r‖ < 1).card = 2 * d' ∧
+      (W.map ψ).roots = (U.roots.filter fun α => ‖α - ψ r‖ < 1).map V.eval := by
+  obtain ⟨r, hr, hrζ, hu⟩ := exists_wpoint hsq hζ
+  obtain ⟨U0, hU0c, hU0⟩ := exists_wexp_aeval hr hu
+  obtain ⟨W, h, hW, hh, hG, hWr⟩ := wdisc_pkg hf hAB hr hu hU0 hU0c hU hκ hN hF1 hF2 hF3 hF4
+  have hr1 : ‖ψ r‖ ≤ 1 := by rw [norm_algebraMap_zp]; exact PadicInt.norm_le_one _
+  have hfr : (f.map ψ).eval (ψ r) = 0 := by rw [eval_map, eval₂_hom, hr, map_zero]
+  have heven := (hK1 (ψ r) hr1 0 (by rw [hfr]; ring)).1 (by rw [norm_zero]; exact zero_lt_one)
+  obtain ⟨d', hd'⟩ := heven
+  have hcard : W.natDegree = (U.roots.filter fun α => ‖α - ψ r‖ < 1).card := by
+    rw [← card_roots_map_eq hW.monic, hWr, Multiset.card_map]
+  have hWd : W.natDegree = 2 * d' := by rw [hcard, hd']; ring
+  have hS := wdisc_spec_input hp2 hU0c hW hWd hG
+  rw [hrζ] at hS
+  exact ⟨r, U0, W, h, d', hrζ, hr, hu, hU0c, hU0, hW, hh, hG, hWd, hS.1, hS.2, by rw [← hcard, hWd], hWr⟩
 
 end Risch.JacK
