@@ -1,12 +1,17 @@
 # ADR 0031: G0-F, genus-0 general curves by a parametrization certificate
 
-**Status:** draft v1, under the lead's review (2026-11-15). **Not signed off.** The lead's answers to v1's open questions are recorded below (no definition or statement changed).
+**Status:** **draft v2**, for a targeted re-review (2026-11-15). **Not signed off.**
+- **History:** draft v1 (`c3cb93e`) was reviewed by a top-level review session
+  (`notes/reviews/2026-11-15-adr31.md`). The verdict: the meaning is sound and pins the branch;
+  one high finding (H-1, non-vacuity), two medium (M-1, M-2), seven low.
+- **v2 applies the lead's instructions (2026-11-15)** on every finding: "Changes in v2".
+- The lead's answers to v1's open questions are recorded below.
 - **Reservation:** 0031, in `notes/decisions/RESERVED.md` on `main` (`c82ad10`, rule 14b).
 - **Branch:** `adr31-g0f` (worktree `~/scratch/wt-adr31`, from `main` `5f25812`).
 - **Lean draft:** Appendix A (`~/scratch/adr31/Draft.lean`, verbatim). It compiles against
   `main` `5f25812` (Mathlib v4.35.0).
   - The **definitions are complete and computable**.
-  - The **statements S1–S9 are `sorry`**.
+  - The **statements S1–S10 (with S1b, S8b) are `sorry`**; the controls C1–C3 are proved.
 - **Tests:** Appendix B (`Helpers.lean` and `Tests.lean`, verbatim), compiled appended to
   Appendix A.
 - **Requested by the lead (2026-11-14):**
@@ -25,6 +30,22 @@
   - A parametrization certificate reaches 70.
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
+
+## Changes in v2 (the review of v1; the lead's instructions, 2026-11-15)
+
+| finding | change | definition or statement changed? |
+|---|---|---|
+| **H-1** no non-vacuity | **S10 `exists_g0fRealization`** (every accepted input, every algebraically closed `C` of characteristic 0: a realization exists); failure-site row; stage F2b | **yes**: S10 new |
+| **M-1** S8 weak; controls stop at the deck map | D7 factored as **`CertHolds`**; **S8 `holds_reads`** in X-S9's form (the run's answer read along the coordinate map, `ρ`-free); **S8b `holds_forall`** (X-S10's `∀ ρ` half); the reviewer's **C1–C3** proved in Appendix A (`Ctl`), with their `#guard`s; mutant **M26** (source equation removed) required by C2 | **yes**: D7 (factored, same meaning), S8 restated, S8b new |
+| **M-2** source trust base | §3.1 reworded ("identical after sympy's parse"); the translation stated as trust base; a Lean-side printer control (`RExpr.toMath`, `srccheck.py`) | no (test helper only) |
+| **L-1** S5/S6 plan | `checkTowerIntegral_sound_gen` for a differential hom; no `gen` needed | no (plan) |
+| **L-2** answers drop v1's check | `CheckedIC`: answers carry `checkTowerIntegral … = true` | **yes**: D5 |
+| **L-3** non-birational misattributed | text and test comment; R6 equivalent | no |
+| **L-4** missing honest test | the reviewer's tests (Appendix B §5) | no |
+| **L-5** S1 does not give S2 | **S1 = the hom lemma `toL_hom`** over the new **`AW.toL`** (D6), and **S1b `evalAll_realize`** | **yes**: D6 (`AW.toL`), S1 restated, S1b new |
+| **L-6** M17 | required by `runG0F_sound` | spec |
+| **L-7** example | replaced | no |
+| memory (peak 10.3 GB) | producer per entry under `proclimit` (6 GB); T7 | no |
 
 ## The lead's answers (2026-11-15), recorded before the review
 
@@ -45,10 +66,10 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 - **Inputs:** integrands built from `x`, rationals, `+ − × ÷`, integer powers and radicals
   `b^{p/q}`, nested to any depth, whose function field has genus 0 with a rational point.
   Examples: `√(1 + √x)`, `x^{5/2}·√(√x − 1)·√(√x + 1)`, `(1 + x)^{1/4}/(1 − x)^{1/4}`,
-  `1/(√x·(1 + √x + x)^{7/2})`.
+  `1/((1 + x)^{2/3}·(x² − 1)^{2/3})`.
 - **The answer:** always `integral`, with a checked antiderivative. Or `refused`, which claims
   nothing.
-- **The reach:** **68 of the 71** genus-0 entries answer `integral` through the draft's entry point `runG0F`, in Lean (§7). The existing routes answer 0 of them (the spike, through `routeExpr2`).
+- **The reach:** **68 of the 71** genus-0 entries answer `integral` through the draft's entry point `runG0F`, in Lean (§7; v2 re-run). The existing routes answer 0 of them (the spike, through `routeExpr2`).
 
 **How (the central design; §3).**
 1. **The source is translated syntactically.** Each power `b^{p/q}` becomes `pow (root i) |p|`
@@ -110,8 +131,9 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   the factor's 4. It is not birational, so `checkParamF` refuses it. An `integral` answer would
   be sound in principle, since `ℚ(s)` is algebraic over `ℚ(x, w)`, but it is outside this ADR.
 - **Factors with no ℚ-point** (a conic without a rational point), or with constants beyond ℚ
-  (e.g. `√3·x`: `w² − 3x²` is irreducible over ℚ(x) but not over `C(x)`; `checkParamF` cannot
-  pass, by S3 and S4). Constants as in ADR 0012/0021 are a follow-up.
+  (e.g. `√3·x`: `w² − 3x²` is irreducible over ℚ(x) but not over `C(x)`). `checkParamF` cannot
+  pass: ℚ is algebraically closed in `ℚ(s)`, so `W/X = ±√3` is not in `ℚ(s)` (review L-3).
+  Constants as in ADR 0012/0021 are a follow-up.
 - **exp and log generators** (G0-Q's steps). G0-F is radicals only.
 - **Routing:** `routeExpr` does not call G0-F. A route after `toXY`'s refusal is a follow-up amendment (the lead, 2026-11-15).
 - **`notElementary`:** never answered. Genus 0 is always elementary.
@@ -122,7 +144,15 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 
 - **The input** is the Rubi integrand, parsed unevaluated (ADR 0009's `parse`).
 - **The translation** (untrusted Python) is syntactic: `b^{p/q} ↦ pow (root i) |p|` (or its
-  inverse), `i = (b, q)`. Identical `(b, q)`, compared as written, share a node.
+  inverse), `i = (b, q)`. Identical `(b, q)` share a node, **identical after sympy's parse**
+  (`parse_mathematica` under `evaluate(False)`, which orders the arguments of `+` and `×`; v2,
+  review M-2). So `Sqrt[1+x]·Sqrt[x+1]` is one node; `Sqrt[x+x]·Sqrt[2*x]` two.
+- **The trust base (v2, review M-2):** the statements speak about the `G0FInput`. That an answer
+  is about *Rubi entry N* rests on the text → `RExpr` translation, which is untrusted and
+  unchecked in Lean, as ADR 0009's `parse` was.
+  - **Its control:** a Lean-side printer (`RExpr.toMath`, a test helper) prints each corpus input
+    from the `G0FInput` itself. `srccheck.py` compares it numerically with the Rubi text at six
+    complex points (principal branches). A perturbed input is the negative control (§7).
 - **Why this is faithful for principal branches:** `b^{p/q} = exp((p/q)·log b) =
   (exp((1/q)·log b))^p`, and identical subterms denote the same function.
   - **Nothing else is rewritten.** In particular, no two radicals are combined.
@@ -141,7 +171,7 @@ Everything marked *our reading* is this session's interpretation, not a statemen
    `w − 2x` and `w + 2x` (tests §1a; either alone is refused, §2).
 3. **In a given realization:**
    - `E` is a root of some `F_j` (S2, via S1: `A` maps to `L`);
-   - `F_j` is irreducible over `C(x)` (S3, S4);
+   - `F_j` is irreducible over `ℚ(x)` (S3), which is all S4 needs (review L-3);
    - the source equation `ρ(W_j) = E` and `ρ(X_j) = x` determine `ρ` uniquely (S4), as
      `s ↦ coord_j(x, E)` (S8).
    - So **the realization's own values pin `ρ`**, and the antiderivative read in `L` is the
@@ -150,7 +180,7 @@ Everything marked *our reading* is this session's interpretation, not a statemen
    - For `F = w² − x` (`X = s²`, `W = s`), `σ : s ↦ −s` fixes `X` and negates `W`. So `ρ ∘ σ`
      also has `ρσ(X) = x` (Appendix B §3, `ctl_two_rhos`, **proved**).
    - A value whose certificate is the antiderivative of `−W·X′` would then satisfy that meaning
-     through `ρ ∘ σ`. With the source equation it cannot: `certVal ρ ic′ = −E ≠ E` (S8).
+     through `ρ ∘ σ`. With the source equation it cannot: `certVal ρ ic′ = −E ≠ E` (C2, proved; S8).
 
 ### 3.3 Controls (Appendix B)
 
@@ -160,7 +190,12 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 | §2 "one branch class only" | a certificate for one class is refused (`checkG0F` false) |
 | §3 `#guard`s (`subst σ X = X`, `subst σ W = −W`) | the deck transformation exists for `F = w² − x` |
 | §3 `ctl_two_rhos` (**proved**) | any `ρ` with `ρ(X) = x` gives `ρ ∘ σ` with the same `X` and `−W`: the `∃ ρ` without the source equation is not pinned |
-| S4, S8 (statements) | with the source equation, `ρ` is unique and is `s ↦ coord(x, E)` |
+| **C1 `Ctl.holdsW_forged`** (Appendix A, **proved**; v2, review M-1) | on `3·√x`, D7's clause **without** the source equation holds for the forgery `icN` (`v = −2s³`, the other branch's antiderivative), through `ρ ∘ σ` |
+| **C2 `Ctl.holds_forged_false`** (**proved**) | in **every** realization, D7's clause `CertHolds` **rejects** `icN` |
+| **C3 `Ctl.holds_honest`** (**proved**) | D7's clause holds for the run's certificate `icH`, given `ρ` with the source equation |
+| Appendix B §4 `#guard`s | the run's certificate is `icH`; v1's check accepts `icH` and rejects `icN` (so in v2 `icN` cannot be an answer, L-2) |
+| S4, S8, S8b (statements) | with the source equation, `ρ` is unique, `s ↦ coord(x, E)`; the meaning reads the run's certificate (X-S9, X-S10's forms) |
+| M26 (mutation) | D7 without the source equation breaks C2's proof (required by C2) |
 
 ## 4. Definitions for sign-off (Appendix A)
 
@@ -170,45 +205,67 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 | G0F-D2 | `AW` and its operations (`const`, `add`, `neg`, `mul`, `gen`, `npow`, `evalPoly`, `isZero`, `toBase?`), `RExpr.evalA`, `qsOf`, `basesOf`, `evalAll` | the radical algebra `A` as nested coefficient lists; the reduction `T_j^{q+m} = base_j·T_j^m`; inverses exact at level 0, else a witness with `u·v = 1` |
 | G0F-D3 | `Factor`, `G0FCert` | the witnesses |
 | G0F-D4 | `degW`, `checkParamF`, `checkG0F` | the checkers |
-| G0F-D5 | `gF`, `RefuseReason`, `G0FResult`, `icOf?`, `ratIntegrals`, `runG0F`, `G0FResult.tag` | the run |
-| G0F-D6 | `RExpr.evalL`, `G0FRealization`, `srcVal`, `Factor.evalAt` | realizations: `x′ = 1`, any roots, constants `C` |
-| G0F-D7 | `G0FResult.Holds` | the meaning, with the source equation |
+| G0F-D5 | `gF`, **`CheckedIC` (v2)**, `RefuseReason`, `G0FResult`, `icOf?`, `ratIntegrals`, `runG0F`, `G0FResult.tag` | the run; **v2 (L-2):** answers carry `checkTowerIntegral … = true` |
+| G0F-D6 | `RExpr.evalL`, **`AW.toL` (v2)**, `G0FRealization`, `srcVal`, `Factor.evalAt`, **`Factor.coordAt` (v2)** | realizations: `x′ = 1`, any roots, constants `C`; `AW.toL` reads `A` in `L` (S1, review L-5); `coordAt` is `coord(x, w)` (S8) |
+| G0F-D7 | **`CertHolds` (v2)**, `G0FResult.Holds` | the meaning, with the source equation; v2 names one certificate's clause (`CertHolds`) so the controls can test it on raw certificates (review M-1, L-2). The meaning is unchanged |
 
 ## 5. Statements for sign-off (Appendix A)
 
 | | name | statement |
 |---|---|---|
-| S1 | `evalA_realize` | a polynomial relation over ℚ(x) that holds for `E` in `A` holds for `srcVal` in every realization |
+| S1 | `toL_hom` (**v2**, review L-5) | the evaluation `AW.toL : A → L` is a ring hom on representatives (given the bases read as `rᵢ^{qᵢ}`): `add`, `mul`, constants, generators, `evalPoly`, and `isZero ⇒ 0` |
+| S1b | `evalAll_realize` (**v2**) | with well-formed nodes and the evaluation succeeding (all witnesses used), in every realization the bases read as `rᵢ^{qᵢ}` and the integrand as `srcVal` |
 | S2 | `annihilated` | a passing certificate: in every realization, `E` is a root of some factor |
 | S3 | `checkParamF_irreducible` | a certified factor is irreducible over ℚ(x) |
 | S4 | `paramF_pins` | a certified factor and a root `w` in a realization: exactly one `ρ : ℚ(s) → L` with `ρ(X) = x`, `ρ(W) = w` |
 | S5 | `runG0F_sound` | every answer holds in every realization, for every producer |
 | S6 | `runG0F_hasElementaryIntegral` | an `integral` answer: `HasElementaryIntegral L srcVal` |
 | S7 | `runG0F_total` | a passing certificate is never refused |
-| S8 | `holds_reads` | if `integral` holds through `ρ`, then `ρ(s) = coord(x, E)` (H-1) |
+| S8 | `holds_reads` (**v2**, review M-1: X-S9's form) | for the run's answer: `Holds` ⇒ some answered factor has `F(x, E) = 0` and `E = certVal` of **its run certificate** along every `ρ` with `ρ(s) = coord(x, E)` (`ρ`-free) |
+| S8b | `holds_forall` (**v2**: X-S10's form) | for the run's answer, in every realization: some answered factor has `F(x, E) = 0`, and **every** `ρ` with `ρ(X) = x`, `ρ(W) = E` reads `E` as its certificate's value |
 | S9 | `runG0F_integral_eq` | provenance: the answer's certificates are `ratIntegrals c.factors` |
+| S10 | `exists_g0fRealization` (**v2**, review H-1) | non-vacuity: every input `checkG0F` accepts has a realization over every algebraically closed `C` of characteristic 0 |
 
 **Proof plans** (*our reading*):
-- **S1:** the evaluation `A → L` (`T_i ↦ r_i`, `ℚ(x) ↦ ev`) is a ring hom on representatives.
-  - **Two invariants:** coefficient lists of length `≤ q_j` after `mul`'s reduction, and
-    `evalA`'s soundness for each constructor.
-  - **Inverses:** a witness with `u·v = 1` in `A` maps to `φ(u)·φ(v) = 1`, so `φ(u) = φ(v)⁻¹`.
-  - The main new proof: *our guess* is 800–1,500 lines.
-- **S2:** S1 with `cs` = the product's coefficients, then a zero product in a field.
+- **S1 (`toL_hom`):** induction on the level. `mul`'s reduction replaces `T_j^{q+m}` by
+  `base_j·T_j^m`, which `toL` maps to equal values because `toL(base_j) = r_j^{q_j}` (the
+  hypothesis). `val0` reads a `.p` at level 0 as `0`, consistently with every operation (review
+  §3). No invariant on list lengths is needed: `toL` reads any representative.
+  - *Our guess:* 800–1,500 lines with S1b. The review's advice: typing the levels, or proving
+    against `AdjoinRoot`, may make it more regular (a build-stage choice).
+- **S1b (`evalAll_realize`):** induction on the nodes, then on `RExpr`, through S1.
+  - **Inverses:** a witness with `u·v = 1` in `A` maps to `toL(u)·toL(v) = 1`, so
+    `toL(u) = toL(v)⁻¹`. An exact level-0 inverse is `ev(c⁻¹)` with `c ≠ 0`.
+- **S2:** S1b, then S1 for the checker's product (`foldl mul`) and `evalPoly`, then a zero product
+  in a field (review L-5).
 - **S3, S4:** ADR 0009's `IsParam.irreducible` and `IsParam.realize`, with `F` for
   `Yⁿ − a`.
   - `coord` gives `ℚ(X, W) = ℚ(s)` and `deg X = n` gives `[ℚ(s) : ℚ(X)] = n`, so `F` is the
     minimal polynomial of `W`. The same holds over `C(x)`, since `deg X` does not depend on the
     field.
   - Uniqueness: `ρ(s) = coord(x, w)`.
-- **S5, S6:** ADR 0009's `integral_identity` and `rischG0_hasElementaryIntegral`, through S2,
-  S4 and v1's `risch_sound` on `Tower.base`. The scaling by `X′` is G0's `Scaled` machinery.
+- **S5, S6 (v2, review L-1):** S2 and S4 give the pinned `ρ`; it is a differential hom into
+  `Scaled L ρ(X′)` (G0's `Scaled`). **v1's `checkTowerIntegral_sound_gen`**
+  (`Risch/Run/S14.lean`, for any differential hom; root sums through `contrib_sound_gen`) then
+  gives `ρ(W·X′) = certVal-identity`, hence `E = certVal C ρ ic`, with the check carried by the
+  answer (L-2).
+  - **Not** ADR 0009's `toRealization`: v1's `Realization` needs `gen : adjoin C (range ρ) = ⊤`,
+    which fails for G0F's arbitrary `L`.
+  - S6: `hasLF_certVal`, as G0 does (no `gen`).
 - **S7:** v1's `risch` on `Tower.base`:
   - it never answers `unknown` (`risch_ne_unknown_of_logTower`);
   - it never answers `invalidTower` (the base tower is regular);
-  - it never answers `notElementary`, since a rational function has an elementary integral
-    (soundness on a realization from `exists_realization`).
-- **S8:** S4's uniqueness. **S9:** unfolding.
+  - it never answers `notElementary`, since every `f ∈ C(x)` has an elementary integral (through
+    `integrateRational_sound`) while v1's `notElementary` denies one (soundness on a realization
+    from `exists_realization`).
+- **S8, S8b:** S4's existence and uniqueness, then S5's identity for the pinned `ρ`. A ring hom out
+  of `ℚ(s)` is determined by `ρ(s)`, which gives S8's `ρ`-free form.
+- **S9:** unfolding.
+- **S10:** adjoin the nodes one at a time to `C(x)` as algebraic elements (`r = 0` for a zero
+  base, a root of `T^q − base` otherwise, in a splitting field). The derivation extends uniquely
+  (characteristic 0; Mathlib's `Differential (AdjoinRoot p)` for an irreducible factor). The
+  constants stay `C`, since `C` is algebraically closed and the extension is algebraic. *Our
+  guess:* 300–700 lines.
 
 ## 6. The pre-sign-off checklist
 
@@ -235,11 +292,29 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 | a zero factor (vacuous annihilation) | refused by `deg F ≥ 1`; the vacuity is shown | §2 `fzero`, `fzero2` |
 | a constant factor | refused | §2 |
 | a reducible factor `w² − x²` with one root's parametrization | refused by `deg X = n` (`F(X, W) = 0` and the coordinate both hold) | §2 `fred` |
-| a non-birational parametrization | refused (`deg X = 8 ≠ 4`; `F(X, W) = 0` holds) | §2 `f2nb` |
+| a non-birational parametrization | refused **by the coordinate** (`coord(X, W) = s` puts `s` in `ℚ(X, W)`, which excludes every non-birational map; v2, review L-3). `F(X, W) = 0` holds; `deg X = 8 ≠ 4` too, but given the coordinate `deg X = n` only excludes reducible `F` | §2 `f2nb` |
 | degenerate witnesses `X = W = 0`; inverse witness `0` | refused | §2 |
 | a node of index `< 2`; a forward reference; an out-of-range node | refused | §2 |
 | inverting zero; a non-reduced algebra (`T² = 0`) | refused | §2 |
 | a constant radicand (`√4`: two classes `±2`) | needs both linear factors (as §1a) | (S2's case; §1a covers two classes) |
+| `√(x²)` (two classes `±x`); one class; the same factor twice | both factors accepted; the others refused (v2, review L-4) | §5 `J2` |
+| an exact inverse at level ≥ 1 (`√x/x`) | accepted (v2, review L-4; mutant R8) | §5 `J1` |
+| a zero-divisor inverse (`1/(√1 − 1)`), two candidate witnesses | refused | §5 `J3` |
+| a sign-flipped honest parametrization; the coordinate of the other sign | accepted; refused | §5 `J4` |
+
+### 6.2b Statement-level controls (v2, review M-1)
+
+The meaning (D7) is a `Prop`, so no `#guard` reads it. Its controls are proved theorems on a
+concrete problem (`3·√x`, Appendix A `Ctl`), with their data `#guard`ed (Appendix B §4):
+- **C1 `holdsW_forged`:** the clause **without** the source equation holds for the forgery `icN`
+  (the other branch's antiderivative), through `ρ ∘ σ`;
+- **C2 `holds_forged_false`:** D7's clause rejects `icN` in **every** realization;
+- **C3 `holds_honest`:** D7's clause holds for the run's `icH`;
+- **M26** (§6.8): removing the source equation from D7 breaks C2's proof.
+
+The reviewer's negative controls on these (`Neg1`–`Neg3`, each exit 1) are recorded in the review
+note; `Neg2` (a `#guard` that v1 accepts `icN`) is the substantive one, and §4's
+`!checkTowerIntegral … icN` is its permanent form.
 
 ### 6.3 Honest-input controls
 
@@ -252,7 +327,7 @@ Every refusal exit has an honest input that passes:
 
 ### 6.4 No unstated signatures
 
-Every stage has a stated lemma: S1–S9.
+Every stage has a stated lemma: S1, S1b, S2–S8, S8b, S9, S10 (F2b: S10).
 
 ### 6.5 Path coverage
 
@@ -271,22 +346,24 @@ None. The certificates come from the producer, and the integrals from v1's `risc
 
 | failure site | excluded by |
 |---|---|
-| a branch class with no certified factor | `annihilated`, `evalA_realize` |
+| no realization exists (every statement would hold vacuously; v2, review H-1) | `exists_g0fRealization` |
+| a branch class with no certified factor | `annihilated`, `evalAll_realize`, `toL_hom` |
 | a reducible factor (two classes merged) | `checkParamF_irreducible`, `paramF_pins` |
 | a non-birational parametrization | `paramF_pins` |
-| the certificate read on another branch (ADR 0028 H-1) | `holds_reads`, `paramF_pins` |
-| a wrong inverse witness, or inverting zero | `evalA_realize` |
+| the certificate read on another branch (ADR 0028 H-1) | `holds_reads`, `holds_forall`, `paramF_pins`, `holds_forged_false` |
+| a wrong inverse witness, or inverting zero | `evalAll_realize`, `toL_hom` |
 | v1 not answering `integral` on a factor | `runG0F_total` |
 | an answer not from the run's computation | `runG0F_integral_eq` |
 | an `integral` answer that is not elementary | `runG0F_hasElementaryIntegral`, `runG0F_sound` |
 
 `python3 scripts/check_failure_sites.py <ADR> --section "Failure-site table" --draft Draft.lean`:
-`failure-site check passed (8 rows, draft Draft.lean)`, exit 0. **The tool's own negative controls** are `scripts/test_check_failure_sites.py` (not re-run here).
+`failure-site check passed (9 rows, draft Draft.lean)`, exit 0. **Negative control (v2):** the H-1 row with `exists_g0fRealization` renamed to `exists_g0fRealizationX` gives `FAIL … undeclared: exists_g0fRealizationX`, exit 1.
 
 ### 6.8 Mutation table
 
 **The command:** `python3 scripts/mutate_common.py ~/scratch/adr31/mutants.json --root .`
-(`~/scratch/wt-adr31`, `main` `5f25812`). **Exit 0.**
+(`~/scratch/wt-adr31`, `main` `5f25812`; the spec is `0031-mutants.json`). **Exit 0.** v2's spec
+merges the reviewer's nine mutants (R1–R9) and adds M26.
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
@@ -295,27 +372,37 @@ M2 base refs check dropped: 0 #guard failures, 0 other errors -> survives (equiv
 M3 integrand refs check dropped: 0 #guard failures, 0 other errors -> survives (equivalent: the integrand is evaluated at level k = #nodes, where `root i` with i ≥ k fails, so checkG0F is false; defensive)
 M4 nonempty factors dropped: 0 #guard failures, 0 other errors -> survives (equivalent: the empty product is AW.one k, which is never zero (isZero of the constant 1 is false), so the annihilation conjunct already refuses an empty factor list; defensive)
 M5 leftover witnesses accepted: 2 #guard failures, 0 other errors -> caught
-M6 annihilation dropped: 3 #guard failures, 0 other errors -> caught
+M6 annihilation dropped: 5 #guard failures, 0 other errors -> caught
 M7 all factors -> any: 2 #guard failures, 0 other errors -> caught
 M8 deg F ≥ 1 dropped: 2 #guard failures, 0 other errors -> caught
 M9 F(X, W) = 0 dropped: 1 #guard failures, 0 other errors -> caught
-M10 coordinate dropped: 1 #guard failures, 0 other errors -> caught
+M10 coordinate dropped: 2 #guard failures, 0 other errors -> caught
 M11 deg X = n dropped: 1 #guard failures, 0 other errors -> caught
 M12 degW counts trailing zeros: 1 #guard failures, 0 other errors -> caught
 M13 inverse of a zero base allowed: 1 #guard failures, 0 other errors -> caught
 M14 witness not checked: 1 #guard failures, 0 other errors -> caught
 M15 root bound i ≤ j: 0 #guard failures, 0 other errors -> survives (equivalent: `root i` with i = j at level j would read node j inside its own base or the integrand at level #nodes; the refs conjuncts (base.refs ≤ i, f.refs ≤ k) refuse both before evaluation. Defense in depth with M2/M3: each pair member alone suffices)
-M16 reduction drops the base: 9 #guard failures, 0 other errors -> caught
-M17 unreachable rational branch answers integral: 0 #guard failures, 0 other errors -> survives (required by runG0F_total: S7: v1's risch on Tower.base answers integral on every W·X′, so ratIntegrals never returns none and the rationalNotIntegral branch is unreachable. The mutant (that branch answering integral with no certificates) is harmless only through S7: were the branch reachable, S5 (runG0F_sound) would fail there, since Holds needs a certificate in the list. Build-stage debt (lead, 2026-11-15): prove S7, and check that S5's proof uses it for this branch)
-M18 isZero level 0 always true: 6 #guard failures, 0 other errors -> caught
+M16 reduction drops the base: 14 #guard failures, 0 other errors -> caught
+M17 unreachable rational branch answers integral: 0 #guard failures, 0 other errors -> survives (required by runG0F_sound: S7's lemma: v1's risch on Tower.base answers integral on every W·X′, so the rationalNotIntegral branch is unreachable; under the mutant (that branch answering integral with no certificates) S5 would fail there, since Holds needs a certificate in the list (review L-6; build-stage debt))
+M18 isZero level 0 always true: 8 #guard failures, 0 other errors -> caught
 M19 toBase? ignores higher coefficients: 2 #guard failures, 0 other errors -> caught
-M20 gen at the wrong variable: 9 #guard failures, 0 other errors -> caught
+M20 gen at the wrong variable: 14 #guard failures, 0 other errors -> caught
 M21 neg is identity: 1 #guard failures, 0 other errors -> caught
-M22 evalPoly drops the constant term: 4 #guard failures, 0 other errors -> caught
-M23 pow k ignores k: 2 #guard failures, 0 other errors -> caught
-M24 inverse at level 0 not inverted: 1 #guard failures, 0 other errors -> caught
-M25 checkG0F true on failed evaluation: 7 #guard failures, 0 other errors -> caught
-summary: 20 caught, 4 equivalent, 1 required by a statement, 0 unexplained survivors []
+M22 evalPoly drops the constant term: 6 #guard failures, 0 other errors -> caught
+M23 pow k ignores k: 3 #guard failures, 0 other errors -> caught
+M24 inverse at level 0 not inverted: 2 #guard failures, 0 other errors -> caught
+M25 checkG0F true on failed evaluation: 9 #guard failures, 0 other errors -> caught
+R1 reduction exponent off by one: 14 #guard failures, 0 other errors -> caught
+R2 reduction uses q+1: 14 #guard failures, 0 other errors -> caught
+R3 witness not consumed: 2 #guard failures, 0 other errors -> caught
+R4 base evaluated one level up: 14 #guard failures, 0 other errors -> caught
+R5 deg X <= n: 1 #guard failures, 0 other errors -> caught
+R6 deg X >= n: 0 #guard failures, 0 other errors -> survives (equivalent: `coord(X, W) = s` puts s in ℚ(X, W), so with F(X, W) = 0, deg X = [ℚ(s):ℚ(X)] ≤ deg F always; `n ≤ deg X` is therefore `deg X = n` (review L-3))
+R7 annihilation at level k-1: 5 #guard failures, 0 other errors -> caught
+R8 toBase? reads coefficient 1: 1 #guard failures, 0 other errors -> caught
+R9 product starts at zero: 5 #guard failures, 0 other errors -> caught
+M26 D7 source equation removed: 0 #guard failures, 3 other errors -> survives (required by holds_forged_false: D7's source equation ρ(W) = E: without it, C2 (`holds_forged_false`) is false, since C1 (`holdsW_forged`) shows the clause holds for the forgery icN through ρ ∘ σ (review M-1; ADR 0028's M25 precedent). Checked: the mutant breaks C2's proof (an elaboration error, which the harness does not count))
+summary: 28 caught, 5 equivalent, 2 required by a statement, 0 unexplained survivors []
 ```
 
 **Mutation run 1 had 7 unexplained survivors** (M8, M9, M14, M21, M23, M24, plus M15). Each
@@ -326,13 +413,21 @@ became a test or an argued equivalence:
 - **M21, M23, M24:** honest tests with `neg`, `pow` and a level-0 inverse.
 - **Argued equivalent:**
   - **M2, M3, M15:** the `refs` conjuncts and `evalA`'s `i < j` bound duplicate each other
-    (defense in depth);
-  - **M4:** the empty product is `1`.
-- **Required by a statement (the lead, 2026-11-15):** **M17**, the unreachable
-  `rationalNotIntegral` branch, is required by S7 (`runG0F_total`).
-  - The mutant (that branch answering `integral` with no certificates) is harmless only through
-    S7: were the branch reachable, S5 would fail there.
-  - **Build-stage debt:** prove S7, and check that S5's proof uses it for this branch.
+    (defense in depth). **Each is sound only with its partner present** (review §5): dropping M2
+    and M15 together is unsound, since a base `root k` at level `k` would read as `0`, so `A` would
+    claim `T_k^q = 0` where a realization has `r_k = 1`;
+  - **M4:** the empty product is `1`;
+  - **R6** (`n ≤ deg X`, v2, review L-3): the coordinate gives `deg X ≤ n` always.
+- **The reviewer's R1–R9:** seven were caught in the review. **R8** (`toBase?` reads coefficient
+  1) is now caught by the honest `√x/x` test (review L-4). **R6** is argued equivalent.
+- **Required by a statement:**
+  - **M17** (v2, review L-6: required by **`runG0F_sound`**, not S7). The mutant answers
+    `integral` with no certificates on the unreachable `rationalNotIntegral` branch. S7 stays true
+    under it; S5 would fail there, since `Holds` needs a certificate in the list. **Build-stage
+    debt:** prove S7's lemma, and check that S5's proof uses it for this branch.
+  - **M26** (v2, review M-1: D7's source equation removed) is required by **C2
+    (`holds_forged_false`)**. The run shows C2's proof fails under the mutant (3 errors), so this
+    debt is already discharged.
 
 ### 6.9 Corpus reach, through the Lean entry point
 
@@ -340,20 +435,28 @@ See §7.
 
 ## 7. Corpus reach
 
-**The measurement** (`reach.py`, `Reach.lean`):
+**The measurement** (`reach.py`, `Reach.lean`, `srccheck.py`):
 - for each of the 71 genus-0 entries, the producer (`g0f_producer.py`) writes the input and the
-  certificate;
-- `lake env lean` on the draft plus one `#eval` per entry prints `runG0F`'s tag and `checkG0F`.
+  certificate, **in a child process under `proclimit` (600 s, 6 GB; v2)**, with its peak memory
+  recorded;
+- `lake env lean` on the draft plus one `#eval` per entry prints `runG0F`'s tag, `checkG0F`, and
+  the input as Lean holds it (`RExpr.toMath`);
+- **the source control (v2, review M-2):** `srccheck.py` compares each printed input numerically
+  with the Rubi text at six complex points (principal branches, mpmath, 30 digits). The negative
+  control is entry 3670 with its constant `1` changed to `2`, which must be flagged.
 
 | outcome | entries |
 |---|---|
 | `integral` through `runG0F` (`checkG0F` true) | **68** |
-| producer timeout (600 s; sympy's parametrization): 1714, 3982 | 2 |
+| producer stopped by the memory cap (6 GB, after 377 s): 3982 | 1 |
+| producer timeout (600 s, peak about 1 GB): 1714 | 1 |
 | producer refuses: 1833 (no birational parametrization; out of scope) | 1 |
 
 - **Every one of the 68 has a single factor:** the branch classes of these entries collapse into one irreducible `F`. The certificate paths are: binomial `F` (ADR 0009's class) 27; `F` linear in `x` 13; the front end's substitution, then a factor 28.
-- **3982 was certified in the spike** (`G0CHECK.md`, by a different producer). Its timeout here is the producer's speed, not reach.
-- **The Lean run:** `lake env lean Reach.lean`, 27.4 s, 3.9 GB, exit 0. The per-entry record is `reach_producer.json`, and the output `Reach.out`.
+- **The source control (v2):** `srccheck.py` gives `agree: 68; disagree: []; negative control flagged: True`, exit 0.
+- **Memory (v2, review §4):** the review measured a 10.3 GB peak. Under the cap, 3982 is the entry that reaches it: it is stopped at 6,145 MB. Every produced entry peaks under 200 MB (largest 191 MB). The producer's total time is 1,338 s.
+- **3982 was certified in the spike** (`G0CHECK.md`, by a different producer), so its refusal here is the producer's cost, not reach.
+- **The Lean run:** `lake env lean Reach.lean`, 43.4 s, 3.9 GB, exit 0 (v1: 27.4 s; v2 also prints each input). The per-entry record is `reach_producer.json` (with time and peak memory), and the output `Reach.out`.
 
 **Before this ADR,** the spike ran the same 71 through the router on `main` `11c4c43`
 (`routeExpr2` with every producer): 0 answered.
@@ -364,19 +467,24 @@ See §7.
 |---|---|---|
 | F1 | D1–D7 in `Risch/G0F/`; S1 (the algebra hom) and S2 | 900–1,800 |
 | F2 | S3, S4 (`IsParam` generalized) | 400–900 |
-| F3 | S5, S6, S8, S9 (with G0's realization machinery) | 400–900 |
+| **F2b (v2, review H-1)** | **S10 `exists_g0fRealization`** (non-vacuity) | **300–700** |
+| F3 | S5, S6, S8, S8b, S9 (through `checkTowerIntegral_sound_gen`; review L-1) | 500–1,000 |
 | F4 | S7 (v1 on `Tower.base` is total and always `integral`) | 200–500 |
 | F5 | the producer in `scripts/`, the tests in `Test/`, the corpus results file (the route in `routeExpr` is a follow-up amendment) | Lean 200–600; Python 500–900 |
 
-- **Total:** 2,100–4,700 Lean lines. The spike's 800–1,800 did not count S1, the algebra's
-  soundness.
+- **Total:** 2,500–5,500 Lean lines (v1: 2,100–4,700; v2 adds F2b and S8b). The spike's
+  800–1,800 did not count S1, the algebra's soundness.
 - **Stop triggers:**
   - T1: a forgery passes a checker;
   - T2: S1 over 1,800 lines;
   - T3: a `Test/` file over 300 s or 6 GB;
-  - T4: reach through the routed entry point below 60 of 71;
+  - T4: reach through `runG0F` below 60 of 71 (v2: the routed measurement belongs to the routing
+    amendment; review §5);
   - T5: a definition change needed after sign-off;
-  - T6: the producer failing on more than 5 corpus entries other than 1833.
+  - T6: the producer failing on more than 5 corpus entries other than 1833;
+  - **T7 (v2, review §4):** any producer or corpus run without a per-process memory cap, or one
+    exceeding 6 GB without being stopped (the producer runs per entry under `proclimit`, 600 s,
+    6 GB).
 
 ## 9. Open questions for the lead
 
@@ -391,9 +499,10 @@ See §7.
 import Risch
 
 /-!
-# ADR 0031 draft v1: G0-F, genus-0 general curves by a parametrization certificate
+# ADR 0031 draft v2: G0-F, genus-0 general curves by a parametrization certificate
 
-**Draft for review; not signed off.** Definitions (computable) and statements (`sorry`).
+**Draft for re-review; not signed off.** Definitions (computable) and statements (`sorry`);
+the statement-level controls C1–C3 at the end are proved (the v1 review's, adapted to v2).
 
 * **G0F-D1** `RExpr`, `Node`, `G0FInput`: the user's integrand, translated syntactically
   (`b^{p/q} ↦ pow (root i) p`, node `i = (b, q)`; no combining of radicals).
@@ -627,7 +736,7 @@ def checkG0F (inp : G0FInput) (c : G0FCert) : Bool :=
 
 /-! ## G0F-D5: the run -/
 
-/-- **G0F-D5.** Why the run refused: no certificate, a rejected one, or (never, S5) a factor whose
+/-- **G0F-D5.** Why the run refused: no certificate, a rejected one, or (never, S7) a factor whose
 rational integral v1 did not answer `integral`. -/
 inductive RefuseReason where
   | noCertificate
@@ -639,22 +748,26 @@ inductive RefuseReason where
 `d/ds`). -/
 def gF (fa : Factor) : Lvl 0 := fa.W * Tower.base.D fa.X
 
-/-- **G0F-D5.** The answer: `integral`, with each factor's v1 certificate for `W_j·X_j′`. -/
+/-- **G0F-D5 (v2, review L-2).** A v1 certificate for `W·X′` **with its check**: answers carry
+`checkTowerIntegral … = true`, as G0's answers carry v1's `RischResult`. -/
+abbrev CheckedIC (fa : Factor) :=
+  {ic : TowerIntegralCert Tower.base (gF fa) // checkTowerIntegral Tower.base (gF fa) ic = true}
+
+/-- **G0F-D5.** The answer: `integral`, with each factor's checked v1 certificate. -/
 inductive G0FResult (inp : G0FInput) where
-  | integral (c : G0FCert) (hc : checkG0F inp c = true)
-      (ics : List (Σ fa : Factor, TowerIntegralCert Tower.base (gF fa)))
+  | integral (c : G0FCert) (hc : checkG0F inp c = true) (ics : List (Σ fa : Factor, CheckedIC fa))
   | refused (why : RefuseReason)
 
-/-- The certificate of an `integral` answer. -/
-def icOf? {n : ℕ} {T : Tower n} {g : Lvl n} : RischResult T g → Option (TowerIntegralCert T g)
-  | .integral ic _ => some ic
+/-- The checked certificate of an `integral` answer. -/
+def icOf? {n : ℕ} {T : Tower n} {g : Lvl n} :
+    RischResult T g → Option {ic : TowerIntegralCert T g // checkTowerIntegral T g ic = true}
+  | .integral ic h => some ⟨ic, h⟩
   | _ => none
 
-/-- The integral certificates of the factors' `W·X′` (v1's `risch` on `Tower.base`). -/
-def ratIntegrals (fas : List Factor) :
-    Option (List (Σ fa : Factor, TowerIntegralCert Tower.base (gF fa))) :=
+/-- The checked integral certificates of the factors' `W·X′` (v1's `risch` on `Tower.base`). -/
+def ratIntegrals (fas : List Factor) : Option (List (Σ fa : Factor, CheckedIC fa)) :=
   fas.mapM fun fa => ((icOf? (risch Tower.base (gF fa))).map fun ic =>
-    (⟨fa, ic⟩ : Σ fa : Factor, TowerIntegralCert Tower.base (gF fa)))
+    (⟨fa, ic⟩ : Σ fa : Factor, CheckedIC fa))
 
 /-- **G0F-D5.** The run, for any (untrusted) producer. -/
 def runG0F (prod : G0FInput → Option G0FCert) (inp : G0FInput) : G0FResult inp :=
@@ -690,6 +803,12 @@ def RExpr.evalL {L : Type u} [Field L] (x : L) (r : ℕ → L) : RExpr → L
   | .pow a k => a.evalL x r ^ k
   | .root i => r i
 
+/-- **G0F-D6 (v2, review L-5).** An element of `A` read in a field `L`: level 0 through `ev`,
+level `j + 1` as `Σᵢ cᵢ·r_j^i`. (The evaluation `A → L` of S1.) -/
+def AW.toL {L : Type u} [Field L] (ev : Lvl 0 →+* L) (r : ℕ → L) : ℕ → AW → L
+  | 0, a => ev a.val0
+  | j + 1, a => ((a.coeffs j).zipIdx.map fun p => AW.toL ev r j p.1 * r j ^ p.2).sum
+
 /-- **G0F-D6. A realization**, over the constants `C`: `ℚ(x) ⊆ L` with `x′ = 1`, and a value
 `rᵢ` for every node with `rᵢ^{qᵢ} = baseᵢ` (evaluated in `x` and the earlier values). **No branch
 is chosen:** any root is a realization. Constants are `C`. -/
@@ -714,51 +833,72 @@ def G0FRealization.srcVal {inp : G0FInput} (R : G0FRealization inp C L) : L :=
 def Factor.evalAt (fa : Factor) (ev : Lvl 0 →+* L) (w : L) : L :=
   (fa.F.zipIdx.map fun p => ev p.1 * w ^ p.2).sum
 
+/-- `coord(x, w)` in `L`: the coordinate map's value at `s`. -/
+def Factor.coordAt (fa : Factor) (ev : Lvl 0 →+* L) (w : L) : L :=
+  (fa.coord.zipIdx.map fun p => ev p.1 * w ^ p.2).sum
+
 /-! ## G0F-D7: the meaning -/
 
-/-- **G0F-D7. What an answer means**, in a realization `R`:
-* **`integral`:** for some factor `F_j` (with its v1 certificate `ic_j` for `W_j·X_j′`) that the
-  integrand's value `E` satisfies, `F_j(x, E) = 0`, there is a ring hom `ρ : ℚ(s) → L` with
-  `ρ(X_j) = x` and **`ρ(W_j) = E` (the source equation)**, and `E` is the certificate's value
-  along `ρ` (v1's `certVal`, as ADR 0009's D6).
-* **`refused`:** nothing. -/
+/-- **G0F-D7 (v2: one certificate's clause, named).** In `R`, the factor `fa` with the v1
+certificate `ic` reads the integrand: `F(x, E) = 0`, and some `ρ : ℚ(s) → L` has `ρ(X) = x` and
+**`ρ(W) = E` (the source equation)**, along which `E` is the certificate's value (`certVal`). -/
+def CertHolds {inp : G0FInput} (R : G0FRealization inp C L) (fa : Factor)
+    (ic : TowerIntegralCert Tower.base (gF fa)) : Prop :=
+  fa.evalAt R.ev R.srcVal = 0 ∧
+    ∃ ρ : Lvl 0 →+* L, ρ fa.X = R.ev (Lvl.x 0) ∧ ρ fa.W = R.srcVal ∧ R.srcVal = certVal C ρ ic
+
+/-- **G0F-D7. What an answer means** in a realization `R`: `integral` — some answered factor's
+clause holds; `refused` — nothing. -/
 def G0FResult.Holds {inp : G0FInput} (R : G0FRealization inp C L) : G0FResult inp → Prop
-  | .integral _ _ ics => ∃ p ∈ ics, p.1.evalAt R.ev R.srcVal = 0 ∧
-      ∃ ρ : Lvl 0 →+* L, ρ p.1.X = R.ev (Lvl.x 0) ∧ ρ p.1.W = R.srcVal ∧ R.srcVal = certVal C ρ p.2
+  | .integral _ _ ics => ∃ p ∈ ics, CertHolds R p.1 p.2.1
   | .refused _ => True
 
 /-! ## Statements (for sign-off; `sorry`) -/
 
-/-- **S1 (the algebra is the realizations' common ground).** With the bases and the integrand
-evaluating in `A` (all witnesses used), every realization's values satisfy every polynomial
-relation that holds in `A`: for any `cs : List (Lvl 0)` with `Σ cᵢ eⁱ = 0` in `A`,
-`Σ ev(cᵢ) Eⁱ = 0` in `L`. (Proof: the evaluation `A → L`, `T_i ↦ rᵢ`, is a ring hom on the
-reduced representatives, and the witnesses' `u·v = 1` makes inverses agree.) -/
-theorem evalA_realize (inp : G0FInput) (c : G0FCert) (bs : List AW) (e : AW)
-    (h : (evalAll inp).run c.invs = some ((bs, e), []))
+/-- **S1 (v2, review L-5: the hom lemma).** If the bases read in `L` are the node values' powers
+(`toL(baseᵢ) = rᵢ^{qᵢ}` for `i < j`), the evaluation `A → L` at level `j` is a ring hom on
+representatives: it respects `add`, `mul`, constants, the generators and `evalPoly`, and sends
+every representative that `isZero` accepts to `0`. -/
+theorem toL_hom (ev : Lvl 0 →+* L) (r : ℕ → L) (qs : ℕ → ℕ) (bs : List AW) (j : ℕ)
+    (hq : ∀ i < j, 1 ≤ qs i)
+    (hb : ∀ i < j, AW.toL ev r i (bs.getD i (AW.zero i)) = r i ^ qs i) :
+    (∀ a b, AW.toL ev r j (AW.add j a b) = AW.toL ev r j a + AW.toL ev r j b) ∧
+    (∀ a b, AW.toL ev r j (AW.mul qs bs j a b) = AW.toL ev r j a * AW.toL ev r j b) ∧
+    (∀ c, AW.toL ev r j (AW.const j c) = ev c) ∧
+    (∀ i < j, AW.toL ev r j (AW.gen j i) = r i) ∧
+    (∀ cs e, AW.toL ev r j (AW.evalPoly qs bs j cs e) =
+      (cs.zipIdx.map fun p => ev p.1 * AW.toL ev r j e ^ p.2).sum) ∧
+    (∀ a, AW.isZero j a = true → AW.toL ev r j a = 0) := by
+  sorry
+
+/-- **S1b (the evaluation reads the realization).** With well-formed nodes and the bases and the
+integrand evaluating in `A` (all witnesses used), in every realization the bases read as
+`rᵢ^{qᵢ}` and the integrand as `srcVal`. -/
+theorem evalAll_realize {inp : G0FInput} {invs : List AW} {bs : List AW} {e : AW}
+    (h : (evalAll inp).run invs = some ((bs, e), []))
     (hwf : (List.range inp.nodes.length).all (fun i => decide (2 ≤ qsOf inp.nodes i) &&
       decide ((inp.nodes.getD i default).base.refs ≤ i)) = true)
-    (cs : List (Lvl 0))
-    (hz : AW.isZero inp.nodes.length (AW.evalPoly (qsOf inp.nodes) bs inp.nodes.length cs e) = true)
     (R : G0FRealization inp C L) :
-    (cs.zipIdx.map fun p => R.ev p.1 * R.srcVal ^ p.2).sum = 0 := by
+    (∀ i < inp.nodes.length, AW.toL R.ev R.r i (bs.getD i (AW.zero i)) =
+      R.r i ^ qsOf inp.nodes i) ∧
+    AW.toL R.ev R.r inp.nodes.length e = R.srcVal := by
   sorry
 
 /-- **S2 (every branch lands on a certified factor).** A passing certificate: in every
-realization, the integrand's value is a root of one of the factors. -/
+realization, the integrand's value is a root of one of the factors. (From S1 and S1b.) -/
 theorem annihilated {inp : G0FInput} {c : G0FCert} (hc : checkG0F inp c = true)
     (R : G0FRealization inp C L) : ∃ fa ∈ c.factors, fa.evalAt R.ev R.srcVal = 0 := by
   sorry
 
 /-- **S3 (a certified factor is irreducible).** `checkParamF` ⇒ `F` irreducible over `ℚ(x)`
-(ADR 0009's G1b with `F` for `Yⁿ − a`). The geometric content (over `C(x)`, any root) is S4. -/
+(ADR 0009's G1b with `F` for `Yⁿ − a`). S4 needs only this (review L-3). -/
 theorem checkParamF_irreducible {fa : Factor} (h : checkParamF fa = true) :
     Irreducible ((fa.F.zipIdx.map fun p => Polynomial.C (toR0 p.1) *
       Polynomial.X ^ p.2).sum : Polynomial (RatFunc ℚ)) := by
   sorry
 
 /-- **S4 (the source equation pins `ρ`).** For a certified factor and any root `w` of `F(x, ·)`
-in a realization, exactly one ring hom `ρ : ℚ(s) → L` has `ρ(X) = x` and `ρ(W) = w`; it is
+in a realization, exactly one ring hom `ρ : ℚ(s) → L` has `ρ(X) = x` and `ρ(W) = w`; it sends
 `s ↦ coord(x, w)`. (ADR 0009's `IsParam.realize` and `checkParam_unique`, with `F`.) -/
 theorem paramF_pins {inp : G0FInput} {fa : Factor} (h : checkParamF fa = true)
     (R : G0FRealization inp C L) (w : L) (hw : fa.evalAt R.ev w = 0) :
@@ -773,7 +913,7 @@ theorem runG0F_sound (prod : G0FInput → Option G0FCert) (inp : G0FInput)
 /-- **S6 (an `integral` answer is elementary).** -/
 theorem runG0F_hasElementaryIntegral (prod : G0FInput → Option G0FCert) (inp : G0FInput)
     (R : G0FRealization inp C L) {c : G0FCert} {hc : checkG0F inp c = true}
-    {ics : List (Σ fa : Factor, TowerIntegralCert Tower.base (gF fa))}
+    {ics : List (Σ fa : Factor, CheckedIC fa)}
     (he : runG0F prod inp = .integral c hc ics) :
     HasElementaryIntegral L R.srcVal := by
   sorry
@@ -785,15 +925,28 @@ theorem runG0F_total (prod : G0FInput → Option G0FCert) (inp : G0FInput) (c : 
     ∃ ics, runG0F prod inp = .integral c hc ics := by
   sorry
 
-/-- **S8 (the meaning reads the certificate; ADR 0028's H-1 lesson).** If `integral` holds in
-`R` through a factor `fa` and `ρ`, then `ρ` is the coordinate map `s ↦ coord(x, E)`: the
-identity read is the certificate's for `R`'s own branch, never another branch's. -/
-theorem holds_reads {inp : G0FInput} {c : G0FCert} {hc : checkG0F inp c = true}
-    {ics : List (Σ fa : Factor, TowerIntegralCert Tower.base (gF fa))}
-    (R : G0FRealization inp C L) (p : Σ fa : Factor, TowerIntegralCert Tower.base (gF fa))
-    (hp : p ∈ ics) (hcF : checkParamF p.1 = true) (ρ : Lvl 0 →+* L)
-    (hX : ρ p.1.X = R.ev (Lvl.x 0)) (hW : ρ p.1.W = R.srcVal) :
-    ρ (Lvl.x 0) = (p.1.coord.zipIdx.map fun q => R.ev q.1 * R.srcVal ^ q.2).sum := by
+/-- **S8 (v2, review M-1: ADR 0028 X-S9's form; the meaning reads the run's certificate).** If an
+answer of the run holds in `R`, then for some answered factor `F(x, E) = 0` and `E` is that
+factor's **run** certificate's value along the coordinate map (`ρ(s) = coord(x, E)`): a
+`ρ`-free reading, never another branch's. -/
+theorem holds_reads (prod : G0FInput → Option G0FCert) (inp : G0FInput) {c : G0FCert}
+    {hc : checkG0F inp c = true} {ics : List (Σ fa : Factor, CheckedIC fa)}
+    (he : runG0F prod inp = .integral c hc ics) (R : G0FRealization inp C L)
+    (h : (runG0F prod inp).Holds R) :
+    ∃ p ∈ ics, p.1.evalAt R.ev R.srcVal = 0 ∧
+      ∀ ρ : Lvl 0 →+* L, ρ (Lvl.x 0) = p.1.coordAt R.ev R.srcVal →
+        R.srcVal = certVal C ρ p.2.1 := by
+  sorry
+
+/-- **S8b (v2, review M-1: ADR 0028 X-S10's form; the `∀ ρ` half).** For an answer of the run, in
+every realization, some answered factor has `F(x, E) = 0`, and **every** `ρ` with the source
+equation reads `E` as its certificate's value. -/
+theorem holds_forall (prod : G0FInput → Option G0FCert) (inp : G0FInput) {c : G0FCert}
+    {hc : checkG0F inp c = true} {ics : List (Σ fa : Factor, CheckedIC fa)}
+    (he : runG0F prod inp = .integral c hc ics) (R : G0FRealization inp C L) :
+    ∃ p ∈ ics, p.1.evalAt R.ev R.srcVal = 0 ∧
+      ∀ ρ : Lvl 0 →+* L, ρ p.1.X = R.ev (Lvl.x 0) → ρ p.1.W = R.srcVal →
+        R.srcVal = certVal C ρ p.2.1 := by
   sorry
 
 /-- **S9 (provenance).** The answer's certificates are v1's on the factors' `W·X′`, in order:
@@ -802,6 +955,117 @@ theorem runG0F_integral_eq (prod : G0FInput → Option G0FCert) (inp : G0FInput)
     {hc : checkG0F inp c = true} {ics} (he : runG0F prod inp = .integral c hc ics) :
     prod inp = some c ∧ ratIntegrals c.factors = some ics := by
   sorry
+
+/-- **S10 (v2, review H-1: non-vacuity).** For every input that `checkG0F` accepts (with some
+certificate) and every algebraically closed `C` of characteristic 0, a realization exists. (The
+nodes adjoined one at a time as algebraic elements over `C(x)`, `r = 0` for a zero base; the
+derivation extends uniquely; the constants stay `C`.) -/
+theorem exists_g0fRealization {inp : G0FInput} {c : G0FCert} (hc : checkG0F inp c = true)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (G0FRealization inp C L) := by
+  sorry
+
+/-! ## Statement-level controls (proved; checklist 2b; the v1 review's C1–C3, adapted to v2)
+
+Problem `3·√x`: node `(x, 2)`, `f = 3·root 0`. One factor `F = w² − 9x`, `X = s²`, `W = 3s`,
+`coord = s = w/3`. The run's v1 certificate for `W·X′ = 6s²` is `v = 2s³` (`icH`; `#guard`ed in
+Appendix B §4). The forgery `icN` is `v = −2s³`, the antiderivative read on the other branch
+(`σ : s ↦ −s`); v1's check rejects it, so in v2 it cannot be an answer (L-2), and the controls are
+stated on the meaning's clause `CertHolds`. -/
+
+namespace Ctl
+
+abbrev xx : Lvl 0 := Lvl.x 0
+def I7 : G0FInput := ⟨[⟨.x, 2⟩], .mul (.rat 3) (.root 0)⟩
+def fa : Factor := ⟨[-9 * xx, 0, 1], [0, 1/3], xx ^ 2, 3 * xx⟩
+def C7 : G0FCert := ⟨[], [fa]⟩
+def icH : TowerIntegralCert Tower.base (gF fa) := ⟨xx ^ 3 + xx ^ 3, [], []⟩
+def icN : TowerIntegralCert Tower.base (gF fa) := ⟨-(xx ^ 3 + xx ^ 3), [], []⟩
+def sg : Lvl 0 := -xx
+
+/-- D7's clause without the source equation `ρ(W) = E` (ADR 0028 v1's shape). -/
+def CertHoldsW {inp : G0FInput} (R : G0FRealization inp C L) (fa : Factor)
+    (ic : TowerIntegralCert Tower.base (gF fa)) : Prop :=
+  fa.evalAt R.ev R.srcVal = 0 ∧
+    ∃ ρ : Lvl 0 →+* L, ρ fa.X = R.ev (Lvl.x 0) ∧ R.srcVal = certVal C ρ ic
+
+/-- `2·a·a′ = 1` from `a² = x`, `x′ = 1`. -/
+lemma two_a_da (a xL : L) (h : a ^ 2 = xL) (hd : xL′ = 1) : 2 * a * a′ = 1 := by
+  rw [← hd, ← h, Derivation.leibniz_pow]
+  simp [nsmul_eq_mul, smul_eq_mul]
+  ring
+
+lemma certVal_v (ρ : Lvl 0 →+* L) (ic : TowerIntegralCert Tower.base (gF fa))
+    (hl : ic.logs = []) (hr : ic.roots = []) : certVal C ρ ic = (ρ ic.v)′ := by
+  simp [certVal, hl, hr]
+
+lemma certVal_H (R : G0FRealization I7 C L) (ρ : Lvl 0 →+* L) (hX : ρ (xx ^ 2) = R.ev xx) :
+    certVal C ρ icH = 3 * ρ xx := by
+  have h2 := two_a_da (ρ xx) _ (by rw [← map_pow]; exact hX) R.x_deriv
+  rw [certVal_v ρ icH rfl rfl]
+  simp only [icH, map_add, map_pow, Derivation.leibniz_pow]
+  simp only [nsmul_eq_mul, smul_eq_mul, Nat.cast_ofNat]
+  linear_combination (3 * ρ xx) * h2
+
+lemma certVal_N (R : G0FRealization I7 C L) (ρ : Lvl 0 →+* L) (hX : ρ (xx ^ 2) = R.ev xx) :
+    certVal C ρ icN = -(3 * ρ xx) := by
+  have h2 := two_a_da (ρ xx) _ (by rw [← map_pow]; exact hX) R.x_deriv
+  rw [certVal_v ρ icN rfl rfl]
+  simp only [icN, map_neg, map_add, map_pow, Derivation.leibniz_pow]
+  simp only [nsmul_eq_mul, smul_eq_mul, Nat.cast_ofNat]
+  linear_combination (-(3 * ρ xx)) * h2
+
+/-- **C1 (the forgery satisfies the weaker meaning).** Given any `ρ` reading `x` and `E` (S4
+gives one), the clause without the source equation holds for `icN`, through `ρ ∘ σ`. -/
+theorem holdsW_forged (R : G0FRealization I7 C L)
+    (ρ : Lvl 0 →+* L) (hX : ρ (xx ^ 2) = R.ev xx) (hW : ρ (3 * xx) = R.srcVal)
+    (hd : 1 ≤ degX sg) (hsX : subst sg (xx ^ 2) = xx ^ 2) (hsx : subst sg xx = -xx) :
+    CertHoldsW R fa icN := by
+  refine ⟨?_, ρ.comp (substHom sg hd), ?_, ?_⟩
+  · have ha : (ρ xx) ^ 2 = R.ev xx := by rw [← map_pow]; exact hX
+    rw [← hW]
+    simp [Factor.evalAt, fa, List.zipIdx, map_ofNat]
+    rw [← ha]; ring
+  · show ρ (subst sg (xx ^ 2)) = _
+    rw [hsX, hX]
+  · rw [certVal_N R _ (by show ρ (subst sg (xx ^ 2)) = _; rw [hsX, hX])]
+    show R.srcVal = -(3 * ρ (subst sg xx))
+    rw [hsx, map_neg, ← hW, map_mul, map_ofNat]; ring
+
+/-- **C2 (D7 rejects the forgery).** In every realization of `3·√x`, D7's clause fails for
+`icN`: the source equation forces `ρ(s) = E/3`, and then `certVal = −E ≠ E`. -/
+theorem holds_forged_false (R : G0FRealization I7 C L) : ¬ CertHolds R fa icN := by
+  have : CharZero L := charZero_of_injective_algebraMap (R := C) (algebraMap C L).injective
+  rintro ⟨-, ρ, hX, hW, hE⟩
+  have hX' : ρ (xx ^ 2) = R.ev xx := hX
+  rw [certVal_N R ρ hX'] at hE
+  have hW' : ρ (3 * xx) = R.srcVal := hW
+  rw [map_mul] at hW'
+  have h3 : (ρ 3 : L) = 3 := map_ofNat ρ 3
+  rw [h3] at hW'
+  have h0 : ρ xx = 0 := by
+    have : (6 : L) * ρ xx = 0 := by linear_combination hE + hW'
+    rcases mul_eq_zero.mp this with h | h
+    · norm_num at h
+    · exact h
+  have : R.ev xx = 0 := by rw [← hX', map_pow, h0]; ring
+  have hd := R.x_deriv
+  rw [show R.ev (Lvl.x 0) = R.ev xx from rfl, this, map_zero] at hd
+  exact zero_ne_one hd
+
+/-- **C3 (D7 accepts the run's certificate)**, given a `ρ` with the source equation. -/
+theorem holds_honest (R : G0FRealization I7 C L)
+    (ρ : Lvl 0 →+* L) (hX : ρ (xx ^ 2) = R.ev xx) (hW : ρ (3 * xx) = R.srcVal) :
+    CertHolds R fa icH := by
+  refine ⟨?_, ρ, hX, hW, ?_⟩
+  · have ha : (ρ xx) ^ 2 = R.ev xx := by rw [← map_pow]; exact hX
+    rw [← hW]
+    simp [Factor.evalAt, fa, List.zipIdx, map_ofNat]
+    rw [← ha]; ring
+  · rw [certVal_H R ρ hX, ← hW, map_mul, map_ofNat]
+
+end Ctl
 
 end Risch.G0F
 ```
@@ -833,7 +1097,29 @@ def tag : {i : G0Input} → G0Result i → String
 
 
 
-/-! # ADR 0031 draft v1, Appendix B: tests (compiled appended to Appendix A)
+/-- (Test helper, v2, review M-2; not for sign-off.) The input as Mathematica text, each node
+expanded as `(base)^(1/q)`: printed by Lean from the `G0FInput` the statements speak about, and
+compared numerically with the Rubi text by `srccheck.py` (principal branches). `fuel` bounds the
+node expansion. -/
+def Risch.G0F.RExpr.toMathF (nodes : List Risch.G0F.Node) (k : ℕ) : Risch.G0F.RExpr → String
+  | .x => "x"
+  | .rat q => s!"({q.num}/{q.den})"
+  | .add a b => s!"({toMathF nodes k a} + {toMathF nodes k b})"
+  | .neg a => s!"(-({toMathF nodes k a}))"
+  | .mul a b => s!"({toMathF nodes k a} * {toMathF nodes k b})"
+  | .inv a => s!"(1/({toMathF nodes k a}))"
+  | .pow a n => s!"(({toMathF nodes k a})^{n})"
+  | .root i =>
+    match k with
+    | 0 => "Indeterminate"
+    | k' + 1 => s!"(({toMathF nodes k' (nodes.getD i default).base})^(1/{(nodes.getD i default).q}))"
+termination_by e => (k, sizeOf e)
+
+/-- The printer with fuel `#nodes + 1` (a base names only earlier nodes). -/
+def Risch.G0F.RExpr.toMath (e : Risch.G0F.RExpr) (nodes : List Risch.G0F.Node) : String :=
+  e.toMathF nodes (nodes.length + 1)
+
+/-! # ADR 0031 draft v2, Appendix B: tests (compiled appended to Appendix A)
 
 Certificate data are untrusted producer output (`g0f_producer.py`) or written by hand. Only
 `#guard`s count for the mutation harness. -/
@@ -920,7 +1206,8 @@ def fred : Factor := ⟨[-xx ^ 2, 0, 1], [xx, 0], xx, xx⟩
 #guard !checkParamF fred
 #guard ((fred.F.zipIdx.map fun p => subst fred.X p.1 * fred.W ^ p.2).sum) = 0
 #guard evalCoord fred.coord fred.X fred.W = Lvl.x 0
--- a non-birational parametrization of `f2` (`s ↦ s²`): `F(X, W) = 0`, `deg X = 8 ≠ 4`
+-- a non-birational parametrization of `f2` (`s ↦ s²`): `F(X, W) = 0` holds; refused by the
+-- coordinate (`coord = w` gives `s²`, not `s`; review L-3), and `deg X = 8 ≠ 4` as well
 def f2nb : Factor := ⟨f2.F, [0, 1], (xx ^ 4 - 1) ^ 2, xx ^ 2⟩
 #guard !checkParamF f2nb
 #guard ((f2nb.F.zipIdx.map fun p => subst f2nb.X p.1 * f2nb.W ^ p.2).sum) = 0
@@ -985,6 +1272,47 @@ theorem ctl_two_rhos {L : Type} [Field L] (ρ : Lvl 0 →+* L) (hd : 1 ≤ degX 
   · rw [RingHom.comp_apply, substHom_apply, hX]
   · rw [RingHom.comp_apply, substHom_apply, hW, map_neg]
 
+/-! ## 4. The statement-level controls' data (v2; the v1 review's C1–C3, Appendix A `Ctl`) -/
+
+#guard checkParamF Ctl.fa
+#guard checkG0F Ctl.I7 Ctl.C7
+#guard (runG0F (fun _ => some Ctl.C7) Ctl.I7).tag == "integral"
+-- the run's certificate is `icH` (v1's `risch` on `W·X′`)
+#guard match ratIntegrals [Ctl.fa] with
+  | some [p] => decide (p.2.1.v = Ctl.icH.v) && p.2.1.logs.isEmpty && p.2.1.roots.isEmpty
+  | _ => false
+-- v1's check accepts `icH` and rejects the forgery `icN` (so `icN` is never an answer, L-2)
+#guard checkTowerIntegral Tower.base (gF Ctl.fa) Ctl.icH
+#guard !checkTowerIntegral Tower.base (gF Ctl.fa) Ctl.icN
+-- the deck map `σ : s ↦ −s` (C1's hypotheses)
+#guard subst Ctl.sg (Ctl.xx ^ 2) = Ctl.xx ^ 2
+#guard subst Ctl.sg Ctl.xx = -Ctl.xx
+#guard 1 ≤ degX Ctl.sg
+
+/-! ## 5. The v1 review's extra tests (L-4; its `ctl/Extra.lean`) -/
+
+-- honest: an exact inverse at level 1 (`√x / x`), the path mutant R8 breaks
+def J1 : G0FInput := ⟨[⟨.x, 2⟩], .mul (.root 0) (.inv .x)⟩
+def g1 : Factor := ⟨[-1 / xx, 0, 1], [0, 1], 1 / xx ^ 2, xx⟩
+#guard checkParamF g1
+#guard checkG0F J1 ⟨[], [g1]⟩
+-- honest: `√(x²)`, two classes `±x`; one class, or the same factor twice, refused
+def J2 : G0FInput := ⟨[⟨.pow .x 2, 2⟩], .root 0⟩
+def hp : Factor := ⟨[-xx, 1], [xx], xx, xx⟩
+def hm : Factor := ⟨[xx, 1], [xx], xx, -xx⟩
+#guard checkG0F J2 ⟨[], [hp, hm]⟩
+#guard !checkG0F J2 ⟨[], [hp]⟩
+#guard !checkG0F J2 ⟨[], [hp, hp]⟩
+-- forgery: inverting a zero divisor (`1/(√1 − 1)`; zero in the realization `r = 1`)
+def J3 : G0FInput := ⟨[⟨.rat 1, 2⟩], .inv (.add (.root 0) (.rat (-1)))⟩
+#guard !checkG0F J3 ⟨[.p [.c (1/2), .c (1/2)]], [⟨[0, 1], [xx], xx, 0⟩]⟩
+#guard !checkG0F J3 ⟨[.p [.c (-1/2), .c (1/2)]], [⟨[0, 1], [xx], xx, 0⟩]⟩
+-- honest: a sign-flipped parametrization of the right class (`W = −s`, `coord = −w`)
+def J4 : G0FInput := ⟨[⟨.x, 2⟩], .root 0⟩
+#guard checkG0F J4 ⟨[], [⟨[-xx, 0, 1], [0, -1], xx ^ 2, -xx⟩]⟩
+-- forgery: the right `F`, the coordinate of the other sign (`coord = −w` with `W = s`)
+#guard !checkG0F J4 ⟨[], [⟨[-xx, 0, 1], [0, -1], xx ^ 2, xx⟩]⟩
+
 end Risch.G0F.Tests
 ```
 
@@ -992,8 +1320,9 @@ end Risch.G0F.Tests
 
 All from `~/scratch/wt-adr31` (`main` `5f25812`, built with `lake build`, exit 0), except where noted.
 
-- Draft and tests: `cat Draft.lean Helpers.lean Tests.lean > All.lean; lake env lean All.lean`. No errors; the only warnings are the statements' `sorry`. 3.8 s, 3.9 GB (`/usr/bin/time`).
+- Draft and tests (v2): `cat Draft.lean Helpers.lean Tests.lean > All.lean; lake env lean All.lean`. No errors; the only warnings are the statements' `sorry`. 3.5 s, 3.9 GB (`/usr/bin/time`).
 - Mutation: `python3 scripts/mutate_common.py ~/scratch/adr31/mutants.json --root .`, exit 0 (§6.8).
 - Failure sites: `python3 scripts/check_failure_sites.py <this ADR> --section "Failure-site table" --draft ~/scratch/adr31/Draft.lean --root .`, exit 0.
-- Reach: `~/venvs/risch/bin/python -I reach.py` (in `~/scratch/adr31`; the producer imports ADR 0009's front end from `~/scratch/wt-g0meas`, `main` `11c4c43`), then `lake env lean ~/scratch/adr31/Reach.lean`, exit 0 (27.4 s, 3.9 GB).
+- Reach (v2): `~/venvs/risch/bin/python -I reach.py` (in `~/scratch/adr31`; each entry in a child process, `produce_one.py`, under `scripts/proclimit.py` at 600 s and 6 GB; the producer imports ADR 0009's front end from `~/scratch/wt-g0meas`, `main` `11c4c43`), then `lake env lean ~/scratch/adr31/Reach.lean`, exit 0 (43.4 s, 3.9 GB), then `~/venvs/risch/bin/python -I srccheck.py Reach.out`, exit 0.
+- Review provenance: `python3 ~/scratch/adr31/prov31.py <reviewer transcript>` (the review note).
 - Producer self-test: `~/venvs/risch/bin/python -I g0f_producer.py --selftest`.
