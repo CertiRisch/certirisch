@@ -310,6 +310,12 @@ every algebraically closed `C` (`Risch.NonVac.modelCheck_sound`). Measured throu
 (ADR 0030 §4.9): route `hyp` 483/483, HypB 76/76, HypK 45/45, G0K 122/122, Sq 774/774. The
 route-level form (every input the route answers) stays open: `e4`, a routed `hypB` input with no
 model certificate (ADR 0030, Appendix B, F7).
+
+**Update (ADR 0030 amendment F7, signed off 2026-11-15):** the route-level form of N7 for HypB
+and HypK is proved. Every verdict of routes `hypB`/`hypK` comes with an accepted model certificate
+(`Risch.NonVac.routed2_check_of_hypB`, `Risch.NonVac.routed2_check_of_hypK`; S7b, S7c), so N8's
+no-flip holds on every input these routes answer. `e4` is accepted (by the `rootOf` witness).
+ADR 0024's normalized routes (W8d's route-level form) are the next amendment (S7d).
 4. **Losses:** recorded with their reasons; **any loss without an explanation stops** (added to
    the stop triggers above).
 

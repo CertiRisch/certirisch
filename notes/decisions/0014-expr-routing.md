@@ -379,6 +379,11 @@ every algebraically closed `C` (`Risch.NonVac.modelCheck_sound`). Measured throu
 route-level form (every input the route answers) stays open: `e4`, a routed `hypB` input with no
 model certificate (ADR 0030, Appendix B, F7).
 
+**Update (ADR 0030 amendment F7, signed off 2026-11-15):** the route-level form of K7-hyp is
+proved. Every verdict of route `hyp` comes with an accepted model certificate
+(`Risch.NonVac.routed_check_of_hyp`, S7a), so K8's no-flip holds on every input route `hyp`
+answers. `e4` is accepted (by the `rootOf` witness).
+
 ## Rule 9c table
 
 | stage / checker | input | witness or problem data | source |
