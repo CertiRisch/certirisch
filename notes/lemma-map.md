@@ -35,8 +35,9 @@ lemma is not here, it is either infrastructure or it is missing.
    row for each headline theorem (`risch_sound`, `risch_correct_logTower`,
    `risch_ne_unknown_of_logTower`, `risch_correct`, every `theorem` in `Risch/Examples/`),
    requires a `proved` row for the lemma behind every statement of a signed-off statements file
-   (`Test/*Statements.lean`; exemptions with reasons in the script), and warns when a `todo`
-   row's planned name already exists.
+   (`Test/*Statements.lean`; exemptions with reasons in the script), rejects an ID used by more
+   than one row, and warns when a `todo` row's planned name already exists. IDs are taken in
+   order (next free `RISCH-n` on `main`); when a merge finds yours taken, renumber yours.
 
 ---
 
