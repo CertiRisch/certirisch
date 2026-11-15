@@ -80,6 +80,18 @@ PERTURB = [
      "    modelCheck e ⟨c.visit.map fun pa => (pa.1, ofAnn pa.2)⟩ = true :=",
      "    modelCheck e ⟨c.visit.map fun pa => (pa.1, ofAnn pa.2)⟩ = false :=",
      "a different, false statement"),
+    ('S7a with a false conclusion',
+     '    (hv : (routeExpr pr e).verdict = some b) : ∃ c : MCert, modelCheck e c = true :=\n  _root_.Risch.NonVac.routed_check_of_hyp hr hv',
+     '    (hv : (routeExpr pr e).verdict = some b) : ∃ c : MCert, modelCheck e c = false :=\n  _root_.Risch.NonVac.routed_check_of_hyp hr hv',
+     'a different, false statement'),
+    ('S7b without the verdict',
+     '    (hv : (routeExpr2 pr pr2 e).verdict = some b) : ∃ c : MCert, modelCheck e c = true :=\n  _root_.Risch.NonVac.routed2_check_of_hypB hr hv',
+     '    : ∃ c : MCert, modelCheck e c = true :=\n  _root_.Risch.NonVac.routed2_check_of_hypB hr hv',
+     'a stronger statement (no verdict; refused results have no checks)'),
+    ('S7c with n = 3',
+     '{hk : p.kind = .g0} {hn : p.n = 2} {s : HypStored} {o : HypKOffer}',
+     '{hk : p.kind = .g0} {hn : p.n = 3} {s : HypStored} {o : HypKOffer}',
+     'a different statement (n = 3)'),
 ]
 # must still pass
 HONEST = [('unchanged', None, None), ('whitespace only', "theorem mwalk_agrees {e", "theorem  mwalk_agrees {e")]
