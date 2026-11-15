@@ -1,0 +1,53 @@
+{
+ "draft": "/home/claude/scratch/adr30f7/DraftF7.lean",
+ "tests": [
+  "/home/claude/scratch/adr30f7/TestsF7.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "F7": "the next line looks up s.rels[i]? for the same i and refuses a missing index; WF keeps rels and roots the same length (relsLen, rootsLen), so a missing root is refused either way"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "F1 rootOf: identity dropped",
+   "old": "      if (r.1 : Lvl s.n) * (v - combZ (vecOf k s.n) s.T.theta) ≠\n          (m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then",
+   "new": "      if False then"
+  },
+  {
+   "name": "F2 rootOf: identity with -m",
+   "old": "          (m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then",
+   "new": "          (-m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then"
+  },
+  {
+   "name": "F3 rootOf: length check dropped",
+   "old": "      let some rel := s.rels[i]? | throw s!\"position {p}: no root {i}\"\n      if k.length ≠ s.n then throw s!\"position {p}: exponent length\"",
+   "new": "      let some rel := s.rels[i]? | throw s!\"position {p}: no root {i}\""
+  },
+  {
+   "name": "F4 rootOf: exponent not reduced",
+   "old": "(m % (r.1 : ℤ)).toNat",
+   "new": "m.toNat"
+  },
+  {
+   "name": "F5 rootOf: coefficient without g^(m/N)",
+   "old": "radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ))",
+   "new": "radProd (vecOf k s.n) s.T.rad"
+  },
+  {
+   "name": "F6 rootOf: exponent at index 0",
+   "old": "(List.replicate s.m 0).set i",
+   "new": "(List.replicate s.m 0).set 0"
+  },
+  {
+   "name": "F7 rootOf: a missing root read as N = 1",
+   "old": "      let some r := s.roots[i]? | throw s!\"position {p}: no root {i}\"",
+   "new": "      let r := s.roots.getD i (1, [])"
+  },
+  {
+   "name": "F8 rootOf: the relation read as 1",
+   "old": "      let some rel := s.rels[i]? | throw s!\"position {p}: no root {i}\"",
+   "new": "      let rel : RootRel s.n := ⟨1, 1⟩"
+  }
+ ]
+}

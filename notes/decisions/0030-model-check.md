@@ -587,6 +587,232 @@ The independent review of draft v1 is starting (lead, 2026-11-14).
    `hmod`s by type: they apply `routed2_no_flip`, `routed3_no_flip` and `routeExpr_sound`
    unchanged.
 
+## Amendment F7: the `rootOf` witness (draft, for the lead's review brief, 2026-11-15)
+
+Branch `adr30-f7` (`~/scratch/wt-adr30f7`). Draft files in `~/scratch/adr30f7/`:
+- `DraftF7.lean`: the checker with the amendment (Appendix F7-A);
+- `TestsF7.lean`: Appendix B under the amended checker, plus the new tests (Appendix F7-B);
+- `S7.lean`: L1's new case `rootOf_value` and the route-level statements (Appendix F7-C);
+- `mutantsF7.json`: the spec (Appendix F7-D).
+
+### F7.1 What changes, and why
+
+- **The gap (review M-1, `e4`).** A routed `hypB` input can spell two powers of one radical as two
+  `exp` nodes. In v1, each node gets its own root symbol (`root 2 [1]`, `root 2 [3]`). The value
+  ring then has a zero divisor (`a·r₁ + r₂`), and the inverse is refused. So the per-input
+  discharge misses an input the route answers.
+- **D2: one new witness, `rootOf i m k`, at an `exp` node.** It reuses root symbol `i`.
+  - **Checked:**
+    - the argument `v` is root-free;
+    - root `i` exists;
+    - `k.length = n`;
+    - `Nᵢ·(v − Σkⱼθⱼ) = m·Σkᵢⱼθⱼ`, exactly in `Lvl n`. Here `Nᵢ` and `kᵢ` are the recorded
+      witnesses of root `i`, read from the state.
+  - **Value:** `rᵢᵐ·∏ρᵏ`, reduced: exponent `m mod Nᵢ` at index `i`, coefficient
+    `∏ρᵏ·gᵢ^{⌊m/Nᵢ⌋}`, with `gᵢ = ∏ρ^{kᵢ}` the root's computed relation.
+- **Soundness (L1's new case).** The identity gives `v = Σkθ + m·(Σkᵢθ/Nᵢ)` (characteristic 0).
+  In an agreeing structure: `v ∈ A`, and `E(v) = E(Σkθ)·E(Σkᵢθ/Nᵢ)^m = ∏ρᵏ·zᵢᵐ`, which is the
+  value's `Val.ev`, since `zᵢ^{Nᵢ} = φ(gᵢ)` (`rel_of_agrees`).
+- **What does not change:**
+  - **No statement text changes:** L1, L2, S1–S6 keep their wording.
+  - **L2's proof is untouched:** it reads only `MSt.roots`, and `rootOf` adds none.
+  - **S6 is untouched:** `ofAnn` never produces `rootOf`.
+  - **L1's proof gains one case:** `MVisited.rootOf`, `WF.step` (the value's exponent list has
+    length `m`), and `Sem.step` (above).
+- **Untrusted helpers:**
+  - `mdecide` tries `rootOf` before opening a new root: it searches `m ∈ [0, Nᵢ)` with
+    `r − m·kᵢ/Nᵢ` integral.
+  - `invCand` gets a conjugate fast path for one square root: `(A + Br)⁻¹ = (A − Br)/(A² − B²g)`.
+    The candidate is still checked by `v·w = 1`. S7's proof reads this path.
+
+### F7.2 Rule 9c
+
+| input | witness or problem data | source |
+|---|---|---|
+| `i`, `m`, `k` | witnesses | producer |
+| `Nᵢ`, `kᵢ` | the state's own record of root `i`'s witnessed data (`MSt.roots`, checked when the root was opened) | the checker |
+| `gᵢ`, `θ`, `ρ`, `v`, the value | computed | the checker |
+
+No sub-problem is cited.
+
+### F7.3 Tests and recorded expectation changes
+
+**Two v1 expectations change.** Both are `#guard`s on the checker; neither is an
+`integral`/`notElementary` flip, so rule 14's stop does not apply.
+
+| input | v1 | F7 | why |
+|---|---|---|---|
+| `1/(√x + √′x)` (two spellings of `√x`) | refused (recorded reach loss, review N-2) | **accepted** | `√′x` is `rootOf 0 1 [0]`: one root symbol, and the sum `2r` is invertible |
+| `e4` (producer's certificate) | refused (`modelBuild e4 = none`) | **accepted** | `a^{3/2}` is `rootOf 0 1 [1]` (`= a·r₁`); `a·r₁ + a·r₁` is invertible. The v1 hand certificate (two roots) is still refused |
+
+**New tests** (Appendix F7-B), on `√x·x^{3/2}`:
+- **honest, accepted:**
+  - the producer's `rootOf 0 1 [1]`;
+  - non-reduced `rootOf 0 3 [0]`;
+  - negative `m`, `rootOf 0 (−1) [2]`;
+  - `m = 0` (`exp(log x)` through `rootOf 0 0 [1]`);
+- **forgeries, refused** (rule 9b):
+  - no root `1`;
+  - a wrong `m`;
+  - a wrong `k`;
+  - a trailing entry;
+  - too short;
+  - `rootOf` at a `log` node;
+  - `rootOf` before any root exists;
+  - an offset (`exp(3/2·log x + 1)`);
+  - another radicand's root (`√(x+1)` as a power of `√x`);
+- **values:**
+  - a negative `m` keeps the root (`log(x^{3/2})` stays refused);
+  - the coefficient `g^{⌊m/N⌋}` is read (`1/(√x·x^{3/2} − x²)` is refused);
+  - the exponent lands at index `i` (two roots: `log(√(x+1)·(x+1)^{3/2})` is accepted);
+- **the review's positive control** `1/(√x·exp(−½·log x) + 1)` (refused in v1: `(r₁r₂)² = 1`):
+  accepted;
+- **`e4`, the path test:** the producer's certificate and a hand certificate
+  (`root 2 [1]`, then `rootOf 0 1 [1]`) are accepted. The router's verdict is pinned as in v1.
+
+**Run:** draft + Appendix B + F7 tests, `lake env lean`: no errors, 65 s, peak about 3.8 GB.
+
+### F7.4 Mutation table (shared harness; spec `mutantsF7.json`)
+
+Command: `python3 scripts/mutate_common.py ~/scratch/adr30f7/mutantsF7.json --root ~/scratch/wt-adr30f7`.
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+F1 rootOf: identity dropped: 4 #guard failures, 0 other errors -> caught
+F2 rootOf: identity with -m: 10 #guard failures, 0 other errors -> caught
+F3 rootOf: length check dropped: 1 #guard failures, 0 other errors -> caught
+F4 rootOf: exponent not reduced: 1 #guard failures, 0 other errors -> caught
+F5 rootOf: coefficient without g^(m/N): 1 #guard failures, 0 other errors -> caught
+F6 rootOf: exponent at index 0: 1 #guard failures, 0 other errors -> caught
+F7 rootOf: a missing root read as N = 1: 0 #guard failures, 0 other errors -> survives (equivalent: the next line looks up s.rels[i]? for the same i and refuses a missing index; WF keeps rels and roots the same length (relsLen, rootsLen), so a missing root is refused either way)
+F8 rootOf: the relation read as 1: 1 #guard failures, 0 other errors -> caught
+summary: 7 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors []
+exit 0
+```
+
+- **7 caught, 1 equivalent (F7), 0 unexplained; exit 0.**
+- **F7 is equivalent.** It reads a missing root as `N = 1`, but the next line looks up
+  `s.rels[i]?` for the same `i` and refuses a missing index; `WF` keeps `rels` and `roots` the
+  same length.
+- **The first run** (same spec, without that reason recorded) listed F7 as unexplained, and
+  exited 1.
+- **The `invCand` conjugate path is untrusted** (question 3), so it has no mutants. As with v1's
+  M5/M6, the `v·w = 1` check and the length guard cover it.
+
+### F7.5 Reach, re-measured through the Lean checker
+
+Same corpora as §4.9 (1,073 test-file entries and route `hyp`'s 483), with the amended producer
+and checker. 14 chunks, each `status=ok rc=0`, peak at most 4,626 MB.
+
+| family | entries | accepted | no certificate | rejected |
+|---|---|---|---|---|
+| Route2G0k | 122 | 122 | 0 | 0 |
+| Route2HypB | 76 | 76 | 0 | 0 |
+| Route2HypK | 45 | 45 | 0 | 0 |
+| Route2Sq | 770 | 770 | 0 | 0 |
+| Route2SqSlow | 4 | 4 | 0 | 0 |
+| RouteCorpus (ADR 0014) | 56 | 32 | 24 | 0 |
+| route `hyp` | 483 | 483 | 0 | 0 |
+| **all** | 1,556 | 1,532 | 24 | 0 |
+
+**No regression.** The 24 refusals are exactly v1's: the algebraic case on route `g0` (22,
+covered by K7) and the two constant logs (no verdict). `rootOf` changes no corpus entry: none
+spells one radical twice.
+
+### F7.6 The route-level forms of K7-hyp and N7: does `rootOf` close them?
+
+**The routes' class.** Routes `hyp` (ADR 0014) and `hypB`/`hypK` (ADR 0017) answer only:
+- route `g0` (`toXY`), with `n = 2`;
+- the radicand `a ∈ ℚ(x)` a squarefree polynomial of degree ≥ 3 (`checkCurve`);
+- no generator in the source (`checkSrcH`: `src.hasGen = false`).
+
+So the only `exp`/`log` nodes are the radical atoms `exp(c·log a)`, `c ∈ ½ℤ`, over the one
+`log a`. Hyp's `toH` evaluates the source in `ℚ(x)[y]/(y² − P)`, and refuses an inverse of zero
+(`HElt.inv?`).
+
+**Our reading: with `rootOf`, the checker accepts every input these routes answer.**
+- The canonical certificate:
+  - `log a`: `gen`, the only step;
+  - the first half-integer radical node: `root 2 [2c]`;
+  - every later one: `rootOf 0 1 [(2c − k₁)/2]` (`k₁` and `2c` are odd, so this is integral);
+  - integer `c`: `rw [c]`.
+- The tower `ℚ(x)(log a)` is regular (`a` is not constant).
+- The value ring `ℚ(x)(log a)[r]/(r² − a)` is a field (`a` is not a square there), and it contains
+  the image of `toH`'s `ℚ(x)[y]/(y² − P)` under `y ↦ r`.
+- Every inverse `toH` accepted is of a nonzero element, so its image is invertible, and the
+  conjugate candidate passes `v·w = 1`.
+
+**Evidence:**
+- **The corpora:** route `hyp` 483/483, HypB 76/76, HypK 45/45, already in v1.
+- **`e4`:** now accepted.
+- **A random sample of the class:** 300 inputs, all routed `g0`, `n = 2` (`~/scratch/adr30f7/gen_class.py`,
+  seed 7). F7 accepts 296. The 4 refusals are undefined everywhere: `1/(…·0)`, `0^{−2}`, `1/0`
+  inside, `(r·0 + 0)^{−1}`.
+- **A targeted sample:** 200 inverted sums `1/(p₁·a^{c₁} + p₂·a^{c₂})`, `c₁ ≠ c₂ ∈ ½ℤ`. F7
+  accepts 198; the 2 refusals are `1/(a·√a − a^{3/2}) = 1/0`.
+- **The routes refuse undefined inputs too:** for `eHB + 0·(1/(x − x))`,
+  `eHB + 0·(1/(√a·√a − a))` and `eHB + 0·(1/(a^{3/2} − a·√a))`, with `eHB`'s HypB producer,
+  `routeExpr2` and `routeExpr3` give no verdict (`~/scratch/adr30f7/ProbeRoute.lean`).
+
+**Proposed statements (Appendix F7-C, `S7.lean`; they typecheck against the router):**
+- **S7a** `routed_check_of_hyp`: a route-`hyp` verdict of `routeExpr` gives `∃ c, modelCheck e c`;
+- **S7b** `routed2_check_of_hypB` and **S7c** `routed2_check_of_hypK`: the same for `routeExpr2`.
+
+With S3–S5 they give the route-level no-flip: every input these routes answer has a model. That
+is the route-level form of K7-hyp and N7 (HypB, HypK).
+
+**The proof plan:**
+1. Decompose the verdict (as `g0_verdict_hmod` does): `toXY e = some p`, `checkCurve`,
+   `checkSrcH` (so `toH P src = some u`, `hasGen = false`).
+2. Define the canonical certificate.
+3. **A simulation lemma.** For every visible subterm `s`, the checker's value is `ι(toH s)` under
+   `y ↦ r`. This needs `HElt.add/mul/pow/inv?` against `Val.add/mul/pow` and the conjugate path,
+   and the atoms' `zpowXY y (2c)` against `root`/`rootOf`'s reduced monomials.
+4. Regularity of `[log a]` from `deg P ≥ 3`.
+
+**What is still refused, or not covered:**
+- **ADR 0024's normalized routes** (W8d, the `routeExpr3` forms). The radicand is `g²·P`; the same
+  plan applies with `y ↦ r/g`. Proposed as **S7d**, a follow-up in the same build (question 1).
+- **The algebraic case** (`exp`/`log` of a radical expression): not in these routes' class. On
+  route `g0` it is covered by K7 (`g0_verdict_hmod`).
+- **Constant radicals (F2), log pairs (F3):** not in these routes' class. Recorded as before.
+- **Inputs undefined everywhere:** refused by the checker and by the routes, as it should be.
+
+### F7.7 Failure-site table (additions)
+
+| failure site | consequence if missed | excluded by |
+|---|---|---|
+| a `rootOf` identity that does not hold | a value inconsistent with `E` | `rootOf_value`, `mwalk_agrees` |
+| a `rootOf` value mis-reduced (exponent, coefficient, index) | a wrong value accepted | `rootOf_value`, `mwalk_agrees` |
+| a `rootOf` citing a root that does not exist | an unbound symbol | `rootOf_value`, `mwalk_agrees` |
+| a routed `hyp`/`hypB`/`hypK` input with a verdict and no certificate | the route-level forms stay open | `routed_check_of_hyp`, `routed2_check_of_hypB`, `routed2_check_of_hypK` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0030-model-check.md --section "F7.7 Failure-site table" --draft ~/scratch/adr30f7/DraftF7S7.lean`:
+4 rows ok, "failure-site check passed (4 rows …)", exit 0.
+
+### F7.8 Stages, caps, stop triggers
+
+| stage | content | size | cap |
+|---|---|---|---|
+| R1 | D2/D3 (`rootOf`), the producer and `invCand` paths; L1's new case (`MVisited.rootOf`, `WF.step`, `Sem.step`); F7-B into `Test/NonVacChecks.lean` (the two recorded flips) | 250–450 | 2 days |
+| R2 | S7a–c: canonical certificate, simulation lemma, the conjugate inverse; statement check and control entries | 600–1,000 | 5 days |
+| R3 | S7d (if the lead includes it); reach rerun and guards; README; ADRs 0014/0017 notes updated (route-level forms) | 200–500 | 2 days |
+
+**Stop and report:**
+1. The simulation lemma needs more than `HElt`'s operations' correspondence with `Val`'s.
+2. A routed `hyp`/`hypB`/`hypK` input with a verdict is refused by the canonical certificate (a
+   counterexample to S7).
+3. Any signed-off statement or definition other than D2/D3 has to change.
+4. A stage exceeds its cap.
+
+### F7.9 Questions for the lead
+
+1. **S7d** (ADR 0024's normalized routes, route-level W8d): in this amendment, or next?
+2. **The two recorded expectation changes** (F7.3): accept?
+3. **The `invCand` conjugate path** is untrusted, and checked by `v·w = 1`, but S7's proof relies
+   on it succeeding. Keep it untrusted, or sign it off as part of D3?
+
+
 ## Appendix A: the Lean draft v1 (`~/scratch/adr30/Draft.lean`, verbatim)
 
 ```lean
@@ -1539,6 +1765,281 @@ end Risch.NonVac.Ctrl
    "name": "M20 log gen: arg 0 allowed via rw",
    "old": "      if v ≠ radProd (vecOf k s.n) s.T.rad then",
    "new": "      if v ≠ radProd (vecOf k s.n) s.T.rad ∧ v ≠ 0 then"
+  }
+ ]
+}
+```
+
+### Appendix F7-A: the checker's change (`~/scratch/adr30f7/DraftF7.lean` against `main`'s `Risch/NonVac/Defs.lean`; namespace normalized)
+
+```diff
+--- /home/claude/scratch/wt-adr30f7/Risch/NonVac/Defs.lean	2026-11-14 21:58:18.948922655 -0500
++++ tmp/DraftF7ns.lean	2026-11-14 22:44:14.507736289 -0500
+@@ -103,6 +103,14 @@
+ 
+ /-- **Untrusted.** An inverse candidate for `v` (the solution of `v·w = 1` on the basis). -/
+ def Val.invCand {n : ℕ} (rels : List (RootRel n)) (m : ℕ) (v : Val n) : Option (Val n) := do
++  -- one square root (`r² = g`): the conjugate, `(A + B·r)⁻¹ = (A − B·r)/(A² − B²·g)` (F7: S7's
++  -- proof reads this path; still checked by `v·w = 1` in `mvisit`)
++  if let [⟨2, g⟩] := rels then
++    let A := ((v.find? (·.1 = [0])).map (·.2)).getD 0
++    let B := ((v.find? (·.1 = [1])).map (·.2)).getD 0
++    let nrm := A ^ 2 - B ^ 2 * g
++    if nrm ≠ 0 then
++      return Val.norm [([0], A / nrm), ([1], -B / nrm)]
+   -- a monomial `c·∏ r_kᵉᵏ`: the candidate `c⁻¹·∏ (r_k^{N_k−e_k} / g_k)` (no elimination)
+   if let [(e, c)] := v then
+     if c ≠ 0 then
+@@ -128,6 +136,7 @@
+   | gen
+   | rw (k : List ℤ)
+   | root (N : ℕ) (k : List ℤ)
++  | rootOf (i : ℕ) (m : ℤ) (k : List ℤ)
+   deriving DecidableEq, Repr
+ 
+ /-- **D2.** A model certificate: the positions of `e.subterms` in visiting order, each with its
+@@ -228,6 +237,18 @@
+       if (N : Lvl s.n) * v ≠ combZ (vecOf k s.n) s.T.theta then
+         throw s!"position {p}: root identity fails"
+       pure (s.addRoot N k (radProd (vecOf k s.n) s.T.rad) p)
++  | .exp b, .rootOf i m k => do
++      let v ← pureCh b
++      let some r := s.roots[i]? | throw s!"position {p}: no root {i}"
++      let some rel := s.rels[i]? | throw s!"position {p}: no root {i}"
++      if k.length ≠ s.n then throw s!"position {p}: exponent length"
++      if (r.1 : Lvl s.n) * (v - combZ (vecOf k s.n) s.T.theta) ≠
++          (m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then
++        throw s!"position {p}: rootOf identity fails"
++      -- `rᵢᵐ·∏ρᵏ`, reduced: `rᵢ^{m mod Nᵢ}` with coefficient `∏ρᵏ·gᵢ^{⌊m/Nᵢ⌋}`
++      let ex := (List.replicate s.m 0).set i (m % (r.1 : ℤ)).toNat
++      let c := radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ))
++      pure (s.set p (Val.norm [(ex, c)]))
+   | _, _ => throw s!"position {p}: the witness does not fit the node"
+ 
+ /-- **D3.** Run the visits in order. -/
+@@ -266,7 +287,19 @@
+         let N := denL r
+         let k := kOf r
+         let q ← ratOf ((N : Lvl s.n) * v - combZ (vecOf k s.n) s.T.theta)
+-        if q ≠ 0 then none else if N = 1 then pure (.rw k) else pure (.root N k)
++        if q ≠ 0 then none else if N = 1 then pure (.rw k) else
++        -- reuse an existing root `i`: `r = k′ + m·kᵢ/Nᵢ` with `k′` integral, `0 ≤ m < Nᵢ`
++        let reuse : Option MAnn := (List.range s.roots.length).findSome? fun i =>
++          let ri := s.roots.getD i (1, [])
++          let ki : Fin s.n → ℚ := fun j => ((vecOf ri.2 s.n j : ℤ) : ℚ) / (ri.1 : ℚ)
++          (List.range ri.1).findSome? fun (m : ℕ) =>
++            let kq : Fin s.n → ℚ := fun j => r j - (m : ℚ) * ki j
++            if (List.finRange s.n).all (fun j => (kq j).den = 1) then
++              some (.rootOf i (m : ℤ) ((List.finRange s.n).map fun j => (kq j).num))
++            else none
++        match reuse with
++        | some a => pure a
++        | none => pure (.root N k)
+   | .log b => do
+       let v ← pch b
+       if v = 0 then none
+```
+
+### Appendix F7-B: the new tests (`~/scratch/adr30f7/TestsF7.lean`, the F7 sections; the rest is Appendix B with the two recorded changes, F7.3)
+
+```lean
+/-! ## F7: the `rootOf` witness (amendment draft) -/
+
+namespace Risch.NonVacF7.TestsRootOf
+
+open Risch Risch.Build Risch.NonVacF7 Risch.NonVacF7.Tests
+
+/-- `√x · x^{3/2}`: positions 0 `½`, 1 `x`, 2 `log x`, 3 `½·log x`, 4 `√x`, 5 `3/2`,
+6 `3/2·log x`, 7 `x^{3/2}`, 8 the product. -/
+def eF : Expr := .mul (sq .x) (rt (3/2) .x)
+def cF (w : MAnn) : MCert :=
+  ⟨[(0, .plain), (1, .plain), (2, .gen), (3, .plain), (4, .root 2 [1]), (5, .plain), (6, .plain),
+    (7, w), (8, .plain)]⟩
+#guard eF.subterms.length == 9
+-- honest: the producer's witness, a non-reduced one, a negative `m`
+#guard ok eF (cF (.rootOf 0 1 [1]))
+#guard ok eF (cF (.rootOf 0 3 [0]))
+#guard ok eF (cF (.rootOf 0 (-1) [2]))
+#guard modelReach eF
+-- forgeries: no such root; wrong m; wrong k; a trailing entry; too short
+#guard !ok eF (cF (.rootOf 1 1 [1]))
+#guard !ok eF (cF (.rootOf 0 0 [1]))
+#guard !ok eF (cF (.rootOf 0 1 [0]))
+#guard !ok eF (cF (.rootOf 0 1 [1, 0]))
+#guard !ok eF (cF (.rootOf 0 1 []))
+-- `rootOf` at a `log` node, and before any root exists
+#guard !ok eF ⟨[(0, .plain), (1, .plain), (2, .rootOf 0 0 []), (3, .plain), (4, .root 2 [1]),
+  (5, .plain), (6, .plain), (7, .rootOf 0 1 [1]), (8, .plain)]⟩
+#guard !ok eF ⟨[(0, .plain), (1, .plain), (2, .gen), (3, .plain), (4, .rootOf 0 1 [0]),
+  (5, .plain), (6, .plain), (7, .rootOf 0 1 [1]), (8, .plain)]⟩
+-- an offset: `exp(3/2·log x + 1)` is no power of `√x`
+def eO : Expr := .mul (sq .x) (.exp (.add (.mul (.rat (3/2)) (.log .x)) (.rat 1)))
+#guard !modelReach eO
+#guard !Tests.ok eO (Tests.certOf eO (fun s => match s with
+  | .log _ => .gen
+  | .exp (.mul _ _) => .root 2 [1]
+  | .exp _ => .rootOf 0 1 [1]
+  | _ => .plain))
+-- another radicand's root: `√(x+1)` as a power of `√x` (independent logs: refused)
+def eT : Expr := .mul (sq .x) (sq (.add .x (.rat 1)))
+#guard !Tests.ok eT (Tests.certOf eT (fun s => match s with
+  | .log _ => .gen
+  | .exp (.mul _ (.log .x)) => .root 2 [1]
+  | .exp _ => .rootOf 0 1 [0, 0]
+  | _ => .plain))
+#guard modelReach eT
+-- `m = 0`: a rewrite through `rootOf` (`exp(log x)` after `√x`), accepted
+def eZ : Expr := .mul (sq .x) (.exp (.log .x))
+#guard Tests.ok eZ (Tests.certOf eZ (fun s => match s with
+  | .log _ => .gen
+  | .exp (.mul _ _) => .root 2 [1]
+  | .exp _ => .rootOf 0 0 [1]
+  | _ => .plain))
+-- the review's positive control refused in v1 (`(r₁r₂)² = 1`): now one root, accepted
+#guard modelReach (.inv (.add (.mul rx (.exp (.mul (.rat (-1/2)) (.log .x)))) (.rat 1)))
+
+-- values: a negative `m` keeps the root (`x^{3/2} = x²·r⁻¹` is not root-free), so
+-- `log(x^{3/2})` after `√x` stays refused
+def eL : Expr := .mul (sq .x) (.log (rt (3/2) .x))
+#guard !Tests.ok eL (Tests.certOf eL (fun s => match s with
+  | .log .x => .gen
+  | .log _ => .gen
+  | .exp (.mul (.rat q) _) => if q = 1/2 then .root 2 [1] else .rootOf 0 (-1) [2]
+  | _ => .plain))
+-- values: the coefficient `g^{⌊m/N⌋}` is read (`rootOf 0 3 [0]`: `r³ = x·r`), so
+-- `1/(√x·x^{3/2} − x²)` (`1/0`) is refused
+def eC : Expr := .inv (sub' eF (.zpow .x 2))
+#guard !Tests.ok eC (Tests.certOf eC (fun s => match s with
+  | .log _ => .gen
+  | .exp (.mul (.rat q) _) => if q = 1/2 then .root 2 [1] else .rootOf 0 3 [0]
+  | _ => .plain))
+-- values: the exponent lands at index `i` (two roots): `log(√(x+1)·(x+1)^{3/2})` after `√x`
+def u1' : Expr := .add .x (.rat 1)
+def eI : Expr := .mul (sq .x) (.log (.mul (sq u1') (rt (3/2) u1')))
+#guard Tests.ok eI (Tests.certOf eI (fun s => match s with
+  | .log .x => .gen
+  | .log (.add _ _) => .gen
+  | .log _ => .rw [0, 2]
+  | .exp (.mul (.rat q) (.log .x)) => .root 2 [1]
+  | .exp (.mul (.rat q) _) => if q = 1/2 then .root 2 [0, 1] else .rootOf 1 1 [0, 1]
+  | _ => .plain))
+
+end Risch.NonVacF7.TestsRootOf
+
+/-! ## F7: `e4`, the path test (a hand certificate with `rootOf`) -/
+
+namespace Risch.NonVacF7.TestsE4b
+
+open Risch Risch.Build Risch.NonVacF7 Risch.NonVacF7.TestsE4
+
+#guard Tests.ok e4 (Tests.certOf e4 (fun s => match s with
+  | .log _ => .gen
+  | .exp (.mul (.rat q) _) => if q = 1/2 then .root 2 [1] else .rootOf 0 1 [1]
+  | _ => .plain))
+
+end Risch.NonVacF7.TestsE4b
+```
+
+### Appendix F7-C: L1's new case and the route-level statements (`~/scratch/adr30f7/S7.lean`, verbatim)
+
+```lean
+
+/-! ## F7: S7, the route-level forms (statements; proofs: the amendment's build stage) -/
+
+namespace Risch.NonVacF7.RouteLevel
+
+open Risch Risch.Build Risch.Route Risch.Hyp Risch.HypK Risch.NonVacF7
+
+/-- **L1's new case (stage R1).** In a structure agreeing with a checked state, the argument of a
+`rootOf i m k` (identity `Nᵢ·(v − Σkθ) = m·Σkᵢθ`) is in `A`, and `E` of it is `∏ρᵏ·zᵢᵐ`. -/
+theorem rootOf_value {L : Type} [Field L] [Differential L] [CharZero L] {sub : List Expr}
+    {s : Risch.NonVac.MSt} (hwf : Risch.NonVac.WF sub s) (S : ExpLog L) (X : L)
+    (φ : Lvl s.n →+* L) (z : List L) (hA : Risch.NonVac.Agrees s S X φ z) {i : ℕ}
+    (hi : i < s.roots.length) {m : ℤ} {k : List ℤ} {v : Lvl s.n} {zi : L} (hz : z[i]? = some zi)
+    (hid : ((s.roots[i]).1 : Lvl s.n) * (v - combZ (vecOf k s.n) s.T.theta) =
+      (m : Lvl s.n) * combZ (vecOf (s.roots[i]).2 s.n) s.T.theta) :
+    φ v ∈ S.A ∧ S.E (φ v) = φ (radProd (vecOf k s.n) s.T.rad) * zi ^ m := by
+  sorry
+
+/-- **S7a (K7-hyp, route-level).** A verdict of ADR 0014's router on route `hyp` comes with an
+accepted model certificate (so S5 applies: no flip on that input). -/
+theorem routed_check_of_hyp {pr : Producers} {e : Expr} {p : XYProblem} {hp : toXY e = some p}
+    {hk : p.kind = .g0} {hn : p.n = 2} {s : HypStored} {r : HypResult (p.toHyp s)}
+    (hr : routeExpr pr e = .hyp p hp hk hn s r) {b : Bool}
+    (hv : (routeExpr pr e).verdict = some b) : ∃ c : MCert, modelCheck e c = true := by
+  sorry
+
+/-- **S7b (N7 for HypB, route-level).** -/
+theorem routed2_check_of_hypB {pr : Producers} {pr2 : Producers2} {e : Expr} {p : XYProblem}
+    {hp : toXY e = some p} {hk : p.kind = .g0} {hn : p.n = 2} {s : HypStored}
+    {r : HypBResult (p.toHyp s)} (hr : routeExpr2 pr pr2 e = .hypB p hp hk hn s r) {b : Bool}
+    (hv : (routeExpr2 pr pr2 e).verdict = some b) : ∃ c : MCert, modelCheck e c = true := by
+  sorry
+
+/-- **S7c (N7 for HypK, route-level).** -/
+theorem routed2_check_of_hypK {pr : Producers} {pr2 : Producers2} {e : Expr} {p : XYProblem}
+    {hp : toXY e = some p} {hk : p.kind = .g0} {hn : p.n = 2} {s : HypStored} {o : HypKOffer}
+    {r : HypKResult (QF o.d) (p.toHyp s)} (hr : routeExpr2 pr pr2 e = .hypK p hp hk hn s o r)
+    {b : Bool} (hv : (routeExpr2 pr pr2 e).verdict = some b) :
+    ∃ c : MCert, modelCheck e c = true := by
+  sorry
+
+end Risch.NonVacF7.RouteLevel
+```
+
+### Appendix F7-D: the mutation spec (`~/scratch/adr30f7/mutantsF7.json`, verbatim)
+
+```json
+{
+ "draft": "/home/claude/scratch/adr30f7/DraftF7.lean",
+ "tests": [
+  "/home/claude/scratch/adr30f7/TestsF7.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "F7": "the next line looks up s.rels[i]? for the same i and refuses a missing index; WF keeps rels and roots the same length (relsLen, rootsLen), so a missing root is refused either way"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "F1 rootOf: identity dropped",
+   "old": "      if (r.1 : Lvl s.n) * (v - combZ (vecOf k s.n) s.T.theta) ≠\n          (m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then",
+   "new": "      if False then"
+  },
+  {
+   "name": "F2 rootOf: identity with -m",
+   "old": "          (m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then",
+   "new": "          (-m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then"
+  },
+  {
+   "name": "F3 rootOf: length check dropped",
+   "old": "      let some rel := s.rels[i]? | throw s!\"position {p}: no root {i}\"\n      if k.length ≠ s.n then throw s!\"position {p}: exponent length\"",
+   "new": "      let some rel := s.rels[i]? | throw s!\"position {p}: no root {i}\""
+  },
+  {
+   "name": "F4 rootOf: exponent not reduced",
+   "old": "(m % (r.1 : ℤ)).toNat",
+   "new": "m.toNat"
+  },
+  {
+   "name": "F5 rootOf: coefficient without g^(m/N)",
+   "old": "radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ))",
+   "new": "radProd (vecOf k s.n) s.T.rad"
+  },
+  {
+   "name": "F6 rootOf: exponent at index 0",
+   "old": "(List.replicate s.m 0).set i",
+   "new": "(List.replicate s.m 0).set 0"
+  },
+  {
+   "name": "F7 rootOf: a missing root read as N = 1",
+   "old": "      let some r := s.roots[i]? | throw s!\"position {p}: no root {i}\"",
+   "new": "      let r := s.roots.getD i (1, [])"
+  },
+  {
+   "name": "F8 rootOf: the relation read as 1",
+   "old": "      let some rel := s.rels[i]? | throw s!\"position {p}: no root {i}\"",
+   "new": "      let rel : RootRel s.n := ⟨1, 1⟩"
   }
  ]
 }
