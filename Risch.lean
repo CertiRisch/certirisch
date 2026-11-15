@@ -405,6 +405,7 @@ import Risch.JacK.F8Core
 import Risch.JacK.TraceComplete
 import Risch.JacK.Precision
 import Risch.JacK.FinPartComplete
+import Risch.JacK.Producer
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
