@@ -89,13 +89,14 @@ lemma GReal.fy_ne_zero :
     show (algebraMap R.Kx L).comp R.σ = Polynomial.eval₂RingHom (algebraMap ℚ L) R.x from
       RingHom.ext fun p => R.σ_val p] at h
 
-/-- `y′ = −f_x/f_y` in `L`, as `f_x(x,y) + f_y(x,y)·y′ = 0`. -/
-lemma GReal.implicit :
-    (dx2 inp.C.toPoly).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) R.x) R.y +
+/-- The implicit derivative with the derivation as a value: `f_x(x,y)·x′ + f_y(x,y)·y′ = 0`
+(no use of `x′ = 1`; §4.3 item 1, proof-internal). -/
+lemma GReal.implicit_gen :
+    (dx2 inp.C.toPoly).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) R.x) R.y * R.x′ +
       (derivative inp.C.toPoly).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) R.x) R.y * R.y′ = 0 := by
   have h := D_eval₂₂ (fun z : L => z′) (fun a b => map_add _ a b)
     (fun a b => by simp only [Derivation.leibniz, smul_eq_mul]) deriv_algebraMap_rat_L inp.C.toPoly R.x R.y
-  rw [R.curve, map_zero, R.x_deriv, mul_one] at h
+  rw [R.curve, map_zero] at h
   exact h.symm
 
 section Subst
@@ -171,21 +172,23 @@ lemma implicit_series :
   have : ld (0 : LaurentSeries Ck) = 0 := map_zero _
   exact this
 
-/-- **Derivation compatibility:** `ld (φ z) = φ(z′)·ld s`. -/
-lemma GReal.φP_deriv (z : L) : ld (R.φP s hs yp hy z) = R.φP s hs yp hy (z′) * ld s := by
+/-- **Derivation compatibility, with the derivation as a value** (§4.3 item 1, proof-internal): for
+any `w` with `ld s = φ(x′)·w`, `ld (φ z) = φ(z′)·w`. No use of `x′ = 1`. -/
+lemma GReal.φP_deriv_gen (w : LaurentSeries Ck) (hw : ld s = R.φP s hs yp hy (R.x′) * w) (z : L) :
+    ld (R.φP s hs yp hy z) = R.φP s hs yp hy (z′) * w := by
   set φ := R.φP s hs yp hy
-  have key := deriv_eq_of_adjoin (F := Ck) R.gen φ (fun z => ld (φ z)) (fun z => φ (z′) * ld s)
+  have key := deriv_eq_of_adjoin (F := Ck) R.gen φ (fun z => ld (φ z)) (fun z => φ (z′) * w)
     (fun a b => by rw [map_add, ld_add]) (fun a b => by rw [map_mul, ld_mul])
     (fun a b => by rw [map_add, map_add, add_mul])
     (fun a b => by rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul]; ring)
     (fun c => by rw [R.φP_C, C_eq_algebraMap, ld_C])
     (fun c => by rw [R.const, map_zero, zero_mul])
-    (fun w hw => by
-      rcases hw with rfl | hw
-      · rw [R.φP_x, R.x_deriv, map_one, one_mul]
-      · rw [Set.mem_singleton_iff] at hw; subst hw
-        have hL := congrArg φ R.implicit
-        rw [map_zero, map_add, map_mul, map_eval₂₂, map_eval₂₂, R.φP_x, R.φP_y] at hL
+    (fun v hv => by
+      rcases hv with rfl | hv
+      · rw [R.φP_x]; exact hw
+      · rw [Set.mem_singleton_iff] at hv; subst hv
+        have hL := congrArg φ R.implicit_gen
+        rw [map_zero, map_add, map_mul, map_mul, map_eval₂₂, map_eval₂₂, R.φP_x, R.φP_y] at hL
         have hS := implicit_series s yp hy
         have hne : (derivative inp.C.toPoly).eval₂
             (Polynomial.eval₂RingHom (algebraMap ℚ (LaurentSeries Ck)) s) yp ≠ 0 := by
@@ -193,8 +196,17 @@ lemma GReal.φP_deriv (z : L) : ld (R.φP s hs yp hy z) = R.φP s hs yp hy (z′
           rwa [map_eval₂₂, R.φP_x, R.φP_y] at this
         rw [R.φP_y]
         apply mul_left_cancel₀ hne
-        linear_combination hS - ld s * hL)
+        rw [hw] at hS
+        linear_combination hS - w * hL)
   exact congrFun key z
+
+/-- **Where `x′ = 1` is used** (§4.3 item 6): `ld s = φ(x′)·ld s`. -/
+lemma GReal.ld_s_eq : ld s = R.φP s hs yp hy (R.x′) * ld s := by
+  rw [R.x_deriv, map_one, one_mul]
+
+/-- **Derivation compatibility:** `ld (φ z) = φ(z′)·ld s`. -/
+lemma GReal.φP_deriv (z : L) : ld (R.φP s hs yp hy z) = R.φP s hs yp hy (z′) * ld s :=
+  R.φP_deriv_gen s hs yp hy (ld s) (R.ld_s_eq s hs yp hy) z
 
 /-- **The place of `L` given by series data** `(s, yp)`: `φ = (x ↦ s, y ↦ yp)`, `w = ld s`. -/
 noncomputable def GReal.placeOf : DPlace Ck L where

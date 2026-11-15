@@ -160,9 +160,12 @@ open scoped Differential
 variable {inp : GInput} {L : Type u} [Field L] [Differential L] [Algebra Ck L] [CharZero L]
   (R : GReal inp Ck L)
 
-/-- **Where `x′ = 1` is used:** at any place, `w = ld (φ x)`. -/
+/-- At any place, with the derivation as a value: `ld (φ x) = φ(x′)·w` (§4.3 item 1). -/
+lemma DPlace.ld_x (p : DPlace Ck L) : ld (p.φ R.x) = p.φ (R.x′) * p.w := p.deriv R.x
+
+/-- **Where `x′ = 1` is used** (§4.3 item 6): at any place, `w = ld (φ x)`. -/
 lemma DPlace.w_eq (p : DPlace Ck L) : p.w = ld (p.φ R.x) := by
-  rw [p.deriv, R.x_deriv, map_one, one_mul]
+  rw [DPlace.ld_x, R.x_deriv, map_one, one_mul]
 
 lemma DPlace.φ_aeval_x (p : DPlace Ck L) (D : ℚ[X]) : p.φ (aeval R.x D) = aeval (p.φ R.x) D :=
   map_aeval_rat p.φ R.x D
