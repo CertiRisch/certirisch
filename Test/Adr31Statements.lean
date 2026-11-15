@@ -171,5 +171,15 @@ theorem runG0F_integral_eq (prod : G0FInput → Option G0FCert) (inp : G0FInput)
 example : type_of% @runG0F_integral_eq = type_of% @_root_.Risch.G0F.runG0F_integral_eq := rfl
 #same_binders runG0F_integral_eq _root_.Risch.G0F.runG0F_integral_eq
 
+/-- **S7 (totality).** A passing certificate is never refused: v1's `risch` answers `integral` on
+every `W·X′` (rational integration on `Tower.base`). -/
+theorem runG0F_total (prod : G0FInput → Option G0FCert) (inp : G0FInput) (c : G0FCert)
+    (hp : prod inp = some c) (hc : checkG0F inp c = true) :
+    ∃ ics, runG0F prod inp = .integral c hc ics :=
+  by apply _root_.Risch.G0F.runG0F_total <;> assumption
+
+example : type_of% @runG0F_total = type_of% @_root_.Risch.G0F.runG0F_total := rfl
+#same_binders runG0F_total _root_.Risch.G0F.runG0F_total
+
 
 end Risch.G0F.Adr31Statements
