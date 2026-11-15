@@ -723,6 +723,95 @@ theorem stepRoot :
       have : c₁.num / 2 + (1 - c₁.num) / 2 = 0 := by omega
       rw [this, zpow_zero]
 
+include S F in
+theorem log_lt_first : posOf e.subterms (.log a) < f₁ := by
+  have hm := List.getElem_mem F.lt
+  have hg := (List.getElem?_eq_some_iff.mp F.get).2
+  have := posOf_lt_of_allSub hm (by rw [hg]; exact log_mem_atom c₁ a) (by rw [hg]; simp)
+  rwa [posOf_getElem F.lt] at this
+
+include S F in
+/-- **Segment C**: after `f₁` (one square root `r² = P^{k₁}`). -/
+theorem stepC {q : ℕ} (h1 : f₁ < q) (h2 : q < e.subterms.length) :
+    mvisit e.subterms
+      (stv (T1 P S.hP) 1 [⟨2, radProd (vecOf [(2 * c₁).num] 1) (T1 P S.hP).rad⟩]
+        [(2, [(2 * c₁).num])] (fun i => pv (Mv a P (2 * c₁).num (e.subterms.getD i .x)).1
+          (Mv a P (2 * c₁).num (e.subterms.getD i .x)).2) q) q
+      (canonAnn a e.subterms (some f₁) (2 * c₁).num q) =
+    .ok (stv (T1 P S.hP) 1 [⟨2, radProd (vecOf [(2 * c₁).num] 1) (T1 P S.hP).rad⟩]
+        [(2, [(2 * c₁).num])] (fun i => pv (Mv a P (2 * c₁).num (e.subterms.getD i .x)).1
+          (Mv a P (2 * c₁).num (e.subterms.getD i .x)).2) (q + 1)) := by
+  obtain ⟨hnum, hcast, hodd⟩ := two_mul_den_two F.den
+  have hk1 : (2 * c₁).num % 2 = 1 := by rw [hnum]; exact hodd
+  set s := e.subterms[q] with hs_def
+  have hq' : e.subterms[q]? = some s := List.getElem?_eq_getElem h2
+  have hs_mem : s ∈ e.subterms := List.getElem_mem h2
+  have hgq : e.subterms.getD q .x = s := getD_of_getElem? hq'
+  have hℓf := log_lt_first S F
+  rcases S.cls hs_mem with hvs | hlog | ⟨c, hsp⟩
+  · by_cases hex : ∃ b, s = .exp b
+    · obtain ⟨b, hb⟩ := hex
+      obtain ⟨c, hc⟩ := S.exp_atom (hb ▸ hs_mem)
+      have hse : s = .exp (.mul (.rat c) (.log a)) := by rw [hb, radNode?_eq hc]
+      have hq2 : e.subterms[q]? = some (.exp (.mul (.rat c) (.log a))) := hse ▸ hq'
+      have hcf := child_facts h2 (c := .mul (.rat c) (.log a)) (by rw [← hs_def, hse]; simp [Expr.children])
+      by_cases hd : c.den = 1
+      · -- an integer atom: `rw [c]`
+        rw [ann_rw hq2 hd]
+        obtain ⟨hdc, hd'⟩ := two_mul_den_one hd
+        refine p1_rw (T1 P S.hP) _ _ _ (c := (c : Lvl 1) * Lvl.t 0) hq2 hcf.2.1 rfl ?_ ?_ ?_
+        · rw [hcf.2.2, Mv_special]
+        · rw [combZ_T1, hd']; simp
+        · rw [hgq, Mv_normal _ hvs, radProd_T1, hse]
+          simp [encP, hvD, hv, radNode?, ypow, hdc, map_zpow₀]
+      · -- a later half-integer atom: `rootOf 0 1 [(2c − k₁)/2]`
+        rw [ann_rootOf hq2 hd (by omega)]
+        have hd2 : c.den = 2 := (S.half_den hs_mem (by rw [hse]; rfl) hd).2
+        obtain ⟨hm, hmc, hmo⟩ := two_mul_den_two hd2
+        refine p1_rootOf (T1 P S.hP) _ _ _ (c := (c : Lvl 1) * Lvl.t 0) hq2 hcf.2.1 rfl ?_ ?_ ?_
+        · rw [hcf.2.2, Mv_special]
+        · rw [combZ_T1, combZ_T1]
+          have e1 : (2 : Lvl 1) * (c : Lvl 1) = (((2 * c).num : ℤ) : Lvl 1) := by
+            rw [show (((2 * c).num : ℤ) : Lvl 1) = (((2 * c).num : ℚ) : Lvl 1) by simp, hmc]
+            push_cast; ring
+          have hj : 2 * (((2 * c).num - (2 * c₁).num) / 2) = (2 * c).num - (2 * c₁).num := by
+            rw [hm, hnum]; omega
+          have e2 : (2 : Lvl 1) * ((((2 * c).num - (2 * c₁).num) / 2 : ℤ) : Lvl 1) =
+              (((2 * c).num : ℤ) : Lvl 1) - (((2 * c₁).num : ℤ) : Lvl 1) := by
+            have := congrArg (fun z : ℤ => (z : Lvl 1)) hj
+            simpa using this
+          linear_combination (Lvl.t 0) * e1 - (Lvl.t 0) * e2
+        · rw [hgq, Mv_normal _ hvs, radProd_T1, hse]
+          have hk : (c * 2).num % 2 = 1 := by rw [mul_comm, hm]; exact hmo
+          simp only [encP, hvD, hv, radNode?, if_true, Option.getD_some, ypow_odd P hk, map_zero,
+            map_zpow₀]
+          ext
+          · rfl
+          · simp only
+            rw [← zpow_add₀ (up_P_ne P S.hP), mul_comm c 2, hm, hnum]
+            congr 1; omega
+    · push_neg at hex
+      have hnl : ∀ b, s ≠ .log b := fun b h => by rw [h] at hvs; simp [hv] at hvs
+      rw [ann_plain hq' hex hnl]
+      obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp hvs
+      refine p1_normal a P (T1 P S.hP) (Lvl.up (n := 0)) rfl _ _ (sigma_sq P S.hP hk1) _ _ hq' hu
+        hex ?_ ?_
+      · intro c hc
+        obtain ⟨-, hlt, hg⟩ := child_facts h2 hc
+        refine ⟨hlt, ?_⟩
+        rw [hg, Mv_normal _ (hv_child hvs hex hc)]
+      · rw [hgq, Mv_normal _ hvs, hvD_eq a P hu]
+  · exfalso
+    have : posOf e.subterms s = q := posOf_getElem h2
+    rw [hlog] at this; omega
+  · have hq2 : e.subterms[q]? = some (.mul (.rat c) (.log a)) := hsp ▸ hq'
+    rw [ann_plain hq' (by intro b h; rw [hsp] at h; cases h) (by intro b h; rw [hsp] at h; cases h)]
+    have hc1 := child_facts h2 (c := .rat c) (by rw [← hs_def, hsp]; simp [Expr.children])
+    have hc2 := child_facts h2 (c := .log a) (by rw [← hs_def, hsp]; simp [Expr.children])
+    refine p1_mul (T1 P S.hP) _ _ _ hq2 hc1.2.1 hc2.2.1 ?_
+    rw [hgq, hsp, hc1.2.2, hc2.2.2, Mv_special, Mv_log, Mv_normal _ (by simp [hv])]
+    simp [encP, hvD, hv, pmul]
+
 end Walk
 
 end Risch.NonVac
