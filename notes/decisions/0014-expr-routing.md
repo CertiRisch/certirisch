@@ -372,6 +372,13 @@ directed, "Sign-off record" below). **Build order:** R1 (`toXY`, K1) through `ga
 - **K7-hyp** (non-vacuity on Hyp's route, about 500 lines, needs a log extension of Hyp's model)
   is a recorded follow-up (lead's answer 3).
 
+**Update (ADR 0030, signed off 2026-11-14; built on branch `adr30-build`):** K7-hyp (non-vacuity on route `hyp`; K8's no-flip on every route: `routed_no_flip_of_check`) is discharged
+**per accepted input**. For every `e` with `modelCheck e c = true`, the E2E hypotheses hold over
+every algebraically closed `C` (`Risch.NonVac.modelCheck_sound`). Measured through the Lean checker
+(ADR 0030 §4.9): route `hyp` 483/483, HypB 76/76, HypK 45/45, G0K 122/122, Sq 774/774. The
+route-level form (every input the route answers) stays open: `e4`, a routed `hypB` input with no
+model certificate (ADR 0030, Appendix B, F7).
+
 ## Rule 9c table
 
 | stage / checker | input | witness or problem data | source |
