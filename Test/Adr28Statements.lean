@@ -16,7 +16,8 @@ helper `rho_ident`, X-S9 (`integral_holds_reads`), X-S10 (`integral_holds_forall
 Stage X2: G1 (`nl_reduced_iff`), B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
 (`bernoulli_noCancel`), B5 (`hasElementaryIntegralAnyConstants_lincomb`), B4 (`bernoulli_reduced_iff`): stage X2 complete.
 Stage X3: X-S5 (`g0x_side`), X-S1 (`toG0X_sound`, as amended: A1). Stage X4a: X-S8 (`runG0X_total`), X-S4
-(`chain_notElementary`). Stage X4b: X-S6 (`notPowerGuard_irreducible`).
+(`chain_notElementary`). Stage X4b: X-S6 (`notPowerGuard_irreducible`), X-S7 (`runG0X_sound`): every
+statement of Appendix A is proved.
 -/
 
 universe u
@@ -307,6 +308,16 @@ theorem notPowerGuard_irreducible (b : Lvl 0) (n : ℕ) (hn : 2 ≤ n)
 
 example : type_of% @notPowerGuard_irreducible.{u} = type_of% @_root_.Risch.NLM.notPowerGuard_irreducible.{u} := rfl
 #same_binders notPowerGuard_irreducible _root_.Risch.NLM.notPowerGuard_irreducible
+
+/-- **X-S7. Soundness** (the house hypotheses of `integrateExpr_sound`): every answer holds. -/
+theorem runG0X_sound (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) : (runG0X e).Holds S X :=
+  _root_.Risch.NLM.runG0X_sound e hconst hC S X hX hgen hdef
+
+example : type_of% @runG0X_sound.{u} = type_of% @_root_.Risch.NLM.runG0X_sound.{u} := rfl
+#same_binders runG0X_sound _root_.Risch.NLM.runG0X_sound
 
 
 end Statements
