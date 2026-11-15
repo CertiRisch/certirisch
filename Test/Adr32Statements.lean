@@ -1,0 +1,65 @@
+import Risch
+
+/-!
+# ADR 0032's signed-off statements, machine-checked against the repository
+
+The statements of ADR 0032 (accepted 2026-11-15, draft v2, Appendix A) proved so far: GI-S2
+(`GReal.deriv_bL`) and GI-S3 (`GReal.herm_sound`), stage GI1. Each copy is the signed-off text,
+proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and
+`#same_binders copy repo` (as ADR 0023's, 0025's and 0029's checks; the statements are
+universe-polymorphic, so `type_of%` compares both at universe `0`). If a repository statement
+drifts from its signed-off text, this file stops compiling. The file grows with each stage.
+Negative control: `scripts/test_adr32_statements.py`. Docstrings are not compared.
+-/
+
+universe u
+
+open Lean Elab Command in
+/-- Fail unless two constants have the same leading binders: count, kinds, and names (instance
+binders' names excepted). -/
+elab "#same_binders " a:ident b:ident : command => do
+  let sig (id : Ident) : CommandElabM (List String) := do
+    let n ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
+    let ci ← getConstInfo n
+    let rec go (e : Expr) (acc : List String) : List String :=
+      match e with
+      | .forallE nm _ body bi =>
+        let k := match bi with
+          | .default => s!"({nm})" | .implicit => "{" ++ toString nm ++ "}"
+          | .strictImplicit => s!"⦃{nm}⦄" | .instImplicit => "[inst]"
+        go body (acc ++ [k])
+      | _ => acc
+    return go ci.type []
+  let sa ← sig a
+  let sb ← sig b
+  unless sa == sb do
+    throwError "binders differ:\n  {a}: {sa}\n  {b}: {sb}"
+
+
+namespace Adr32Check
+
+open Risch.GC Risch.GCInt CompPoly
+open scoped Differential
+
+variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L]
+
+-- GReal.deriv_bL (GI-S2): text of ADR 0032 Appendix A (accepted 2026-11-15)
+theorem GReal.deriv_bL (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c = true)
+    (h : checkDeriv inp.C c.B c.dw = true) (i : ℕ) (hi : i < inp.C.n) :
+    R.vx c.dw.E * (R.bL c.B i)′ = ∑ k ∈ Finset.range inp.C.n, R.vx (mget c.dw.M i k) * R.bL c.B k := by
+  exact _root_.Risch.GCInt.GReal.deriv_bL R c hc h i hi
+
+example : type_of% @GReal.deriv_bL.{0} = type_of% @_root_.Risch.GCInt.GReal.deriv_bL.{0} := rfl
+#same_binders GReal.deriv_bL _root_.Risch.GCInt.GReal.deriv_bL
+
+-- GReal.herm_sound (GI-S3): text of ADR 0032 Appendix A (accepted 2026-11-15)
+theorem GReal.herm_sound (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c = true)
+    (hs : checkSrcG inp c = true) (h : checkHerm inp.C c.B c.dw c.g c.hw = true) :
+    R.gVal = (R.eVal c.B c.hw.h)′ + R.eVal c.B c.hw.r := by
+  exact _root_.Risch.GCInt.GReal.herm_sound R c hc hs h
+
+example : type_of% @GReal.herm_sound.{0} = type_of% @_root_.Risch.GCInt.GReal.herm_sound.{0} := rfl
+#same_binders GReal.herm_sound _root_.Risch.GCInt.GReal.herm_sound
+
+end Adr32Check
