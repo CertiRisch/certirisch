@@ -27,7 +27,7 @@ variable {p : ℕ} [hp : Fact p.Prime]
 
 local notation "𝕂" => PadicAlgCl p
 local notation "ψ" => algebraMap ℤ_[p] (PadicAlgCl p)
-local notation "ι" => algebraMap ℚ_[p] (PadicAlgCl p)
+local notation "ιq" => algebraMap ℚ_[p] (PadicAlgCl p)
 local notation "ιz" => (PadicInt.Coe.ringHom : ℤ_[p] →+* ℚ_[p])
 local notation "red" => (PadicInt.toZMod : ℤ_[p] →+* ZMod p)
 
@@ -226,5 +226,131 @@ theorem k1pattern_of_spec {F : ℤ_[p][X]} {u v : 𝕂[X]} (hu : u ≠ 0) (hdvd 
     exact (hsym (rd c) (rd yc) hξη).symm
 
 end Helpers
+
+open Classical in
+/-- **F8 (the reduction homomorphism gives the disc pattern).** Over `K` with `τ : K →+* ℚ_p`: if
+`P`, `D` have `ℤ_p`-models `f`, `(D_u, D_v)` with reductions `P̄`, `D̄`, `P̄` separable of degree
+`2g + 1`, and `citer m D̄ = 0` over `F_p`, then `X = cnsmul D m` has the disc pattern through
+`σ = ι ∘ τ`. -/
+theorem f8_core {K : Type} [Field K] [DecidableEq K] (τ : K →+* ℚ_[p]) (hp2 : p ≠ 2) {g : ℕ}
+    {P : Poly K} (hP : (tp P).natDegree = 2 * g + 1) {D : MP K} (hD : D.Valid P)
+    {f Du Dv : ℤ_[p][X]} (hf : f.map ιz = (tp P).map τ) (hDu : Du.map ιz = (tp D.u).map τ)
+    (hDv : Dv.map ιz = (tp D.v).map τ) (hfsep : (f.map red).Separable)
+    (hfdeg : (f.map red).natDegree = 2 * g + 1)
+    {Pb : Poly (ZMod p)} {Db : MP (ZMod p)} (hPb : tp Pb = f.map red)
+    (hDbu : tp Db.u = Du.map red) (hDbv : tp Db.v = Dv.map red)
+    {m : ℕ} (hm : (citer g Pb Db m).u = 1) :
+    K1Pattern ((tp P).map ((algebraMap ℚ_[p] 𝕂).comp τ))
+      ((tp (cnsmul g P D m).u).map ((algebraMap ℚ_[p] 𝕂).comp τ))
+      ((tp (cnsmul g P D m).v).map ((algebraMap ℚ_[p] 𝕂).comp τ)) := by
+  set σ := (algebraMap ℚ_[p] 𝕂).comp τ
+  set X := cnsmul g P D m
+  have hinj : Function.Injective ιz := fun a b h => PadicInt.coe_inj.1 h
+  have hmod : ∀ (Q : ℤ_[p][X]) (R : Poly K), Q.map ιz = (tp R).map τ → Q.map ψ = Mum.mapP σ R := by
+    intro Q R h
+    rw [map_psi_eq, h, Mum.mapP, Polynomial.map_map]
+  have hfψ : f.map ψ = Mum.mapP σ P := hmod f P hf
+  have hfnat : f.natDegree = 2 * g + 1 := by
+    rw [← natDegree_map_eq_of_injective hinj, hf, natDegree_map_eq_of_injective τ.injective, hP]
+  have hfdeg' : (f.map red).natDegree = f.natDegree := by rw [hfdeg, hfnat]
+  have hsep : (Mum.mapP σ P).Separable := hfψ ▸ sep_psi_of_sep_red hfdeg' hfsep
+  have h2 : (2 : 𝕂) ≠ 0 := two_ne_zero
+  have hodd : Odd (Mum.mapP σ P).natDegree := by
+    rw [← hfψ, natDegree_map_eq_of_injective psi_injective, hfnat]; exact odd_two_mul_add_one g
+  -- char 0: `ψ` with orders `m·D + ιX`
+  have hR := Mum.relK_cnsmul (ι := σ) h2 hP hsep hodd (Mum.relK_self hD) m
+  rw [mul_one] at hR
+  obtain ⟨A, B, hAB⟩ := Mum.exists_psi h2 hsep hodd hR
+  have hA₁ : A.map σ = (A.map τ).map ιq := by rw [Polynomial.map_map]
+  have hB₁ : B.map σ = (B.map τ).map ιq := by rw [Polynomial.map_map]
+  obtain ⟨hXv, hXg⟩ := cnsmul_valid hP hD m
+  obtain ⟨hXu0, hXd⟩ := Mum.valid_map (ι := σ) hXv
+  obtain ⟨-, hDd⟩ := Mum.valid_map (ι := σ) hD
+  set ZD := Mum.ptsK (Mum.mapP σ D.u) (Mum.mapP σ D.v)
+  set ZX := Mum.ptsK (Mum.mapP σ X.u) (-Mum.mapP σ X.v)
+  have hXd' : Mum.mapP σ X.u ∣ Mum.mapP σ P - (-Mum.mapP σ X.v) ^ 2 := by rw [neg_sq]; exact hXd
+  have hZ : ∀ s ∈ m • ZD + ZX, s.2 ^ 2 = (f.map ψ).eval s.1 := by
+    intro s hs
+    rw [hfψ]
+    rcases Multiset.mem_add.1 hs with h | h
+    · exact Mum.ptsK_on_curve hDd s (Multiset.mem_of_mem_nsmul h)
+    · exact Mum.ptsK_on_curve hXd' s h
+  have hord : ∀ x y : 𝕂, y ^ 2 = (f.map ψ).eval x →
+      Mum.ordAt (f.map ψ) ((A.map τ).map ιq) ((B.map τ).map ιq) x y =
+        ((m • ZD + ZX).count (x, y) : ℕ∞) := by
+    intro x y hxy
+    rw [hfψ] at hxy ⊢
+    rw [← hA₁, ← hB₁, hAB x y hxy, Multiset.count_add, Multiset.count_nsmul, Mum.count_ptsK,
+      Mum.count_ptsK]
+    push_cast; ring
+  have hne : A.map τ ≠ 0 ∨ B.map τ ≠ 0 := by
+    by_contra h0
+    push Not at h0
+    obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq ((f.map ψ).eval 0) two_pos
+    have := hord 0 b hb
+    rw [h0.1, h0.2, Polynomial.map_zero, Mum.ordAt_zero_zero] at this
+    exact ENat.coe_ne_top _ this.symm
+  have hfodd : Odd (f.map red).natDegree := by rw [hfdeg]; exact odd_two_mul_add_one g
+  obtain ⟨R₁, R₂, hRspec⟩ := exists_spec_fn hp2 hfodd hne hZ hord
+  -- over `k`: `D̄` is valid, F6's function for `m·D̄`
+  have h2k : (2 : 𝓀[𝕂]) ≠ 0 := Unram.two_ne_zero_res hp2
+  have hDvalid := (valid_iff P D).1 hD
+  have hDuM : Du.Monic := monic_of_map_monic (by rw [hDu]; exact hDvalid.1.map τ)
+  have hDbV : Db.Valid Pb := by
+    rw [valid_iff, hDbu, hDbv, hPb]
+    obtain ⟨-, hm2, hm3⟩ := hDvalid
+    refine ⟨hDuM.map red, ?_, ?_⟩
+    · rcases hm2 with h0 | hlt
+      · left
+        have : Dv = 0 := by
+          apply Polynomial.map_injective ιz hinj
+          rw [hDv, h0, Polynomial.map_zero, Polynomial.map_zero]
+        rw [this, Polynomial.map_zero]
+      · right
+        calc (Dv.map red).natDegree ≤ Dv.natDegree := natDegree_map_le
+          _ = (tp D.v).natDegree := by
+              rw [← natDegree_map_eq_of_injective hinj, hDv, natDegree_map_eq_of_injective τ.injective]
+          _ < (tp D.u).natDegree := hlt
+          _ = (Du.map red).natDegree := by
+              rw [hDuM.natDegree_map, ← natDegree_map_eq_of_injective hinj Du, hDu,
+                natDegree_map_eq_of_injective τ.injective]
+    · have hdz : Du ∣ f - Dv ^ 2 := dvd_of_map_dvd hDuM (by
+        rw [Polynomial.map_sub, Polynomial.map_pow, hDu, hf, hDv, ← Polynomial.map_pow,
+          ← Polynomial.map_sub]
+        exact Polynomial.map_dvd τ hm3)
+      have := Polynomial.map_dvd red hdz
+      rwa [Polynomial.map_sub, Polynomial.map_pow] at this
+  have hPbdeg : (tp Pb).natDegree = 2 * g + 1 := by rw [hPb, hfdeg]
+  have hmapPb : Mum.mapP zmodK Pb = redK f := by rw [Mum.mapP, hPb]
+  have hrk : (redK f).natDegree = 2 * g + 1 := by
+    rw [redK, natDegree_map_eq_of_injective zmodK.injective, hfdeg]
+  have hsepk : (redK f).Separable := hfsep.map
+  obtain ⟨F, G, n, hn, hFG⟩ := Mum.exists_fn_of_citer (ι := zmodK) h2k hPbdeg (hmapPb ▸ hsepk)
+    (by rw [hmapPb, hrk]; exact odd_two_mul_add_one g) hDbV hm
+  rw [hmapPb] at hFG
+  have hDmc : ∀ ξ η : 𝓀[𝕂], (m • specMS ZD).count (ξ, η) =
+      m * Mum.mpDivK (Mum.mapP zmodK Db.u) (Mum.mapP zmodK Db.v) ξ η := by
+    intro ξ η
+    simp only [ZD]
+    rw [Multiset.count_nsmul, ← hmod Du D.u hDu, ← hmod Dv D.v hDv, spec_ptsK hDuM, Mum.mapP,
+      Mum.mapP, hDbu, hDbv]
+  have hcard : (specMS ZX).card ≤ g := by
+    refine (specMS_card_le _).trans ?_
+    simp only [ZX]
+    rw [Mum.ptsK, Multiset.card_map]
+    refine (card_roots' _).trans ?_
+    rw [Mum.mapP, natDegree_map_eq_of_injective σ.injective, ← CPolynomial.natDegree_toPoly]
+    exact hXg
+  have hE : ∀ s ∈ specMS ZX, s.2 ^ 2 = (redK f).eval s.1 :=
+    specMS_on_curve fun s hs => by rw [hfψ]; exact Mum.ptsK_on_curve hXd' s hs
+  obtain ⟨hsym, hev⟩ := Mum.pattern_of_spec h2k hrk hsepk.squarefree (R₁ := R₁) (R₂ := R₂)
+    (F := F.map zmodK) (G := G.map zmodK) (n := n.map zmodK)
+    ((Polynomial.map_ne_zero_iff zmodK.injective).2 hn) (Dm := m • specMS ZD) hE hcard
+    (fun a b hab => by
+      rw [hRspec a b hab, specMS_add, specMS_nsmul, Multiset.count_add])
+    (fun a b hab => by rw [hFG a b hab, hDmc]; push_cast; rfl)
+  have := k1pattern_of_spec (F := f) hXu0 (by rw [hfψ]; exact hXd) hsym hev
+  rw [hfψ] at this
+  exact this
 
 end Risch.JacK
