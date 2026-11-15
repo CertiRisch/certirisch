@@ -398,6 +398,7 @@ import Risch.JacK.MumZero
 import Risch.JacK.F8Spec
 import Risch.JacK.F8Split
 import Risch.JacK.MumPattern
+import Risch.JacK.F8Fn
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
