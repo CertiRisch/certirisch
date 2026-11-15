@@ -1,6 +1,6 @@
 # ADR 0031: G0-F, genus-0 general curves by a parametrization certificate
 
-**Status:** draft v1, for the lead's review brief (2026-11-14). **Not signed off.**
+**Status:** draft v1, under the lead's review (2026-11-15). **Not signed off.** The lead's answers to v1's open questions are recorded below (no definition or statement changed).
 - **Reservation:** 0031, in `notes/decisions/RESERVED.md` on `main` (`c82ad10`, rule 14b).
 - **Branch:** `adr31-g0f` (worktree `~/scratch/wt-adr31`, from `main` `5f25812`).
 - **Lean draft:** Appendix A (`~/scratch/adr31/Draft.lean`, verbatim). It compiles against
@@ -25,6 +25,19 @@
   - A parametrization certificate reaches 70.
 
 Everything marked *our reading* is this session's interpretation, not a statement of a source.
+
+## The lead's answers (2026-11-15), recorded before the review
+
+1. **Node identity is syntactic, for this ADR.** Two radicals share a node only when they are
+   written identically: the same `(b, q)`, with `b` compared as written (§3.1, G0F-D1).
+   - Normalization (e.g. `√(4x)` and `2·√x`) comes later, with a checked witness in the style of
+     ADR 0030's `rootOf`.
+2. **Router wiring is a follow-up amendment**, not part of this ADR (§2 "Out"; stage F5 keeps the
+   producer, the `Test/` files and the corpus record).
+3. **M17 is "required by S7"** (`runG0F_total`), a build-stage debt, not argued equivalent
+   (§6.8; `0031-mutants.json`).
+4. **ADR 0029's constant-field amendment** is signed off (2026-11-15). G0-F does not use it (S3,
+   S4 certify each factor's irreducibility over `C(x)` directly). GI1–GI4 will.
 
 ## Summary
 
@@ -100,7 +113,7 @@ Everything marked *our reading* is this session's interpretation, not a statemen
   (e.g. `√3·x`: `w² − 3x²` is irreducible over ℚ(x) but not over `C(x)`; `checkParamF` cannot
   pass, by S3 and S4). Constants as in ADR 0012/0021 are a follow-up.
 - **exp and log generators** (G0-Q's steps). G0-F is radicals only.
-- **Routing:** `routeExpr` does not call G0-F yet. A route after `toXY`'s refusal is stage F5.
+- **Routing:** `routeExpr` does not call G0-F. A route after `toXY`'s refusal is a follow-up amendment (the lead, 2026-11-15).
 - **`notElementary`:** never answered. Genus 0 is always elementary.
 
 ## 3. The branch question (the central design)
@@ -293,7 +306,7 @@ M13 inverse of a zero base allowed: 1 #guard failures, 0 other errors -> caught
 M14 witness not checked: 1 #guard failures, 0 other errors -> caught
 M15 root bound i ≤ j: 0 #guard failures, 0 other errors -> survives (equivalent: `root i` with i = j at level j would read node j inside its own base or the integrand at level #nodes; the refs conjuncts (base.refs ≤ i, f.refs ≤ k) refuse both before evaluation. Defense in depth with M2/M3: each pair member alone suffices)
 M16 reduction drops the base: 9 #guard failures, 0 other errors -> caught
-M17 unreachable rational branch answers integral: 0 #guard failures, 0 other errors -> survives (equivalent: ratIntegrals returns none only if v1's risch on Tower.base answers other than integral, which S7 (runG0F_total) excludes; no test can reach the branch)
+M17 unreachable rational branch answers integral: 0 #guard failures, 0 other errors -> survives (required by runG0F_total: S7: v1's risch on Tower.base answers integral on every W·X′, so ratIntegrals never returns none and the rationalNotIntegral branch is unreachable. The mutant (that branch answering integral with no certificates) is harmless only through S7: were the branch reachable, S5 (runG0F_sound) would fail there, since Holds needs a certificate in the list. Build-stage debt (lead, 2026-11-15): prove S7, and check that S5's proof uses it for this branch)
 M18 isZero level 0 always true: 6 #guard failures, 0 other errors -> caught
 M19 toBase? ignores higher coefficients: 2 #guard failures, 0 other errors -> caught
 M20 gen at the wrong variable: 9 #guard failures, 0 other errors -> caught
@@ -302,7 +315,7 @@ M22 evalPoly drops the constant term: 4 #guard failures, 0 other errors -> caugh
 M23 pow k ignores k: 2 #guard failures, 0 other errors -> caught
 M24 inverse at level 0 not inverted: 1 #guard failures, 0 other errors -> caught
 M25 checkG0F true on failed evaluation: 7 #guard failures, 0 other errors -> caught
-summary: 20 caught, 5 equivalent, 0 required by a statement, 0 unexplained survivors []
+summary: 20 caught, 4 equivalent, 1 required by a statement, 0 unexplained survivors []
 ```
 
 **Mutation run 1 had 7 unexplained survivors** (M8, M9, M14, M21, M23, M24, plus M15). Each
@@ -314,8 +327,12 @@ became a test or an argued equivalence:
 - **Argued equivalent:**
   - **M2, M3, M15:** the `refs` conjuncts and `evalA`'s `i < j` bound duplicate each other
     (defense in depth);
-  - **M4:** the empty product is `1`;
-  - **M17:** an unreachable branch, by S7. Its equivalence rests on S7, which is unproved.
+  - **M4:** the empty product is `1`.
+- **Required by a statement (the lead, 2026-11-15):** **M17**, the unreachable
+  `rationalNotIntegral` branch, is required by S7 (`runG0F_total`).
+  - The mutant (that branch answering `integral` with no certificates) is harmless only through
+    S7: were the branch reachable, S5 would fail there.
+  - **Build-stage debt:** prove S7, and check that S5's proof uses it for this branch.
 
 ### 6.9 Corpus reach, through the Lean entry point
 
@@ -349,9 +366,9 @@ See §7.
 | F2 | S3, S4 (`IsParam` generalized) | 400–900 |
 | F3 | S5, S6, S8, S9 (with G0's realization machinery) | 400–900 |
 | F4 | S7 (v1 on `Tower.base` is total and always `integral`) | 200–500 |
-| F5 | the producer in `scripts/`, the tests in `Test/`, the route in `routeExpr` (after `toXY` refuses), the corpus results file | Lean 300–800; Python 500–900 |
+| F5 | the producer in `scripts/`, the tests in `Test/`, the corpus results file (the route in `routeExpr` is a follow-up amendment) | Lean 200–600; Python 500–900 |
 
-- **Total:** 2,200–4,900 Lean lines. The spike's 800–1,800 did not count S1, the algebra's
+- **Total:** 2,100–4,700 Lean lines. The spike's 800–1,800 did not count S1, the algebra's
   soundness.
 - **Stop triggers:**
   - T1: a forgery passes a checker;
@@ -363,14 +380,10 @@ See §7.
 
 ## 9. Open questions for the lead
 
-1. **Node sharing.** Identical `(b, q)` as written share a node; other occurrences are
-   independent.
-   - The alternative, every occurrence independent, is also sound. It gives more branch classes,
-     hence more factors, and less reach.
-   - Is "as written" the right identity, or should `b` be compared after normalization?
-2. **Routing.** Is F5's route, after `toXY` refuses, in this ADR, or a follow-up?
+1. **Node sharing:** answered (syntactic; see "The lead's answers").
+2. **Routing:** answered (a follow-up amendment).
 3. **1714's producer.** It is a timeout in sympy's conic parametrization on a degree-16
-   radicand, not a refusal by the checker. It belongs to F5's producer work.
+   radicand, not a refusal by the checker. 3982 is the same. Both belong to F5's producer work.
 
 ## Appendix A: the draft (`Draft.lean`, verbatim)
 

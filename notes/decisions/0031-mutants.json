@@ -9,10 +9,16 @@
   "M2": "a base that names node j ≥ i is evaluated at level i, where `root j` fails (`if i < j`), so basesOf returns none and checkG0F is false; the conjunct is defensive (the tests' forward-reference forgery is refused either way)",
   "M3": "the integrand is evaluated at level k = #nodes, where `root i` with i ≥ k fails, so checkG0F is false; defensive",
   "M4": "the empty product is AW.one k, which is never zero (isZero of the constant 1 is false), so the annihilation conjunct already refuses an empty factor list; defensive",
-  "M17": "ratIntegrals returns none only if v1's risch on Tower.base answers other than integral, which S7 (runG0F_total) excludes; no test can reach the branch",
   "M15": "`root i` with i = j at level j would read node j inside its own base or the integrand at level #nodes; the refs conjuncts (base.refs ≤ i, f.refs ≤ k) refuse both before evaluation. Defense in depth with M2/M3: each pair member alone suffices"
  },
- "required": {},
+ "required": {
+  "M17": {
+   "statements": [
+    "runG0F_total"
+   ],
+   "hypothesis": "S7: v1's risch on Tower.base answers integral on every W·X′, so ratIntegrals never returns none and the rationalNotIntegral branch is unreachable. The mutant (that branch answering integral with no certificates) is harmless only through S7: were the branch reachable, S5 (runG0F_sound) would fail there, since Holds needs a certificate in the list. Build-stage debt (lead, 2026-11-15): prove S7, and check that S5's proof uses it for this branch"
+  }
+ },
  "mutants": [
   {
    "name": "M1 node index q ≥ 2 dropped",
