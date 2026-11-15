@@ -520,6 +520,7 @@ import Risch.GC.Places.Defs
 import Risch.NumField.Defs
 import Risch.NumField.Hensel
 import Risch.NumField.Bridges
+import Risch.NumField.SubSums
 import Risch.GC.Places.Hensel
 import Risch.GC.Places.Series
 import Risch.GC.Places.Expansion
