@@ -432,6 +432,12 @@ review, and include the results in the ADR:
     (non-vacuity), with a failure-site row "no realization exists". Why:
     ADR 0031's review H-1 found it missing; ADR 0009 had it as G5 (lead,
     2026-11-15).
+11. **Routing changes test conservativity.** Any routing change must
+    include a guard where the existing router answers through a producer
+    (not only a direct answer), showing the new route leaves that answer
+    intact. Why: conservativity proved but not tested has come up in
+    ADR 0017 (M-2), ADR 0024 (L-1) and ADR 0028 amendment R (M-1) (lead,
+    2026-11-15).
 
 ## Lean conventions
 
