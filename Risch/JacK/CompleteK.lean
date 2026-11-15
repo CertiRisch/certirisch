@@ -129,6 +129,106 @@ lemma natDegree_pbar {P : Lvl 0} (hlc : modP p (pcoeff P (pdeg P)) ≠ 0) :
 
 end Hensel
 
+section Patterns
+
+variable {p : ℕ} [hp : Fact (Nat.Prime p)]
+
+local notation "red" => (PadicInt.toZMod : ℤ_[p] →+* ZMod p)
+local notation "ιz" => (PadicInt.Coe.ringHom : ℤ_[p] →+* ℚ_[p])
+local notation "𝕂" => PadicAlgCl p
+
+/-- **The model of `P`.** -/
+lemma model_P {K : Type} [Field K] [DecidableEq K] (τ : K →+* ℚ_[p]) {P : Lvl 0} {PK : Poly K}
+    (hPK : ∀ i, (tp PK).coeff i = ((pcoeff P i : ℚ) : K))
+    (hpint : ∀ i, pInt p (pcoeff P i) = true) :
+    ∃ f : ℤ_[p][X], f.map ιz = (tp PK).map τ ∧ f.map red = tp (pbarPoly p P) := by
+  obtain ⟨f, h1, h2⟩ := exists_model τ PK (fun i => modP p (pcoeff P i)) fun i => by
+    obtain ⟨w, hw, hwr⟩ := exists_ratInt' (p := p) (hpint i)
+    exact ⟨w, by rw [hPK, map_ratCast, hw], hwr⟩
+  refine ⟨f, h1, Polynomial.ext fun i => ?_⟩
+  rw [h2, tp_pbarPoly (e := (⟨p, 0, 0, 0⟩ : PEmb))]
+
+/-- **The models of a reduced pair** (`redCoeffs` through any `τ` that `redQF` reads). -/
+lemma model_redCoeffs {K : Type} [Field K] [DecidableEq K] {d : ℚ} (τ : K →+* ℚ_[p]) {s : ℕ}
+    {f : Poly K} {g : Poly (QF d)} (hfg : ∀ i, ∀ r, redQF p s (g.coeff i) = some r →
+      ∃ w : ℤ_[p], (w : ℚ_[p]) = τ ((tp f).coeff i) ∧ red w = r)
+    (hdeg : ∀ i, g.natDegree < i → (tp f).coeff i = 0)
+    {l : List (ZMod p)} (h : redCoeffs p s g = some l) :
+    ∃ fz : ℤ_[p][X], fz.map ιz = (tp f).map τ ∧ fz.map red = tp (ofList l) := by
+  obtain ⟨hlen, hcoef⟩ := redCoeffs_spec h
+  obtain ⟨fz, h1, h2⟩ := exists_model τ f (fun i => l.getD i 0) fun i => by
+    by_cases hi : i ≤ g.natDegree
+    · exact hfg i _ (hcoef i hi)
+    · refine ⟨0, by rw [hdeg i (by omega), map_zero]; rfl, ?_⟩
+      rw [map_zero, List.getD_eq_default _ _ (by omega)]
+  exact ⟨fz, h1, Polynomial.ext fun i => by rw [h2, tp_ofList]⟩
+
+/-- `redMP`'s output, unpacked. -/
+lemma redMP_spec {d : ℚ} [Fact (¬ IsSquare d)] {s : ℕ} {D : MP (QF d)} {Dbar : MP (ZMod p)}
+    (h : redMP p s D = some Dbar) : ∃ cu cv, redCoeffs p s D.u = some cu ∧
+      redCoeffs p s D.v = some cv ∧ Dbar = ⟨ofList cu, ofList cv⟩ := by
+  unfold redMP at h
+  split at h
+  · next cu cv hcu hcv =>
+    simp only [Option.some.injEq] at h
+    exact ⟨cu, cv, hcu, hcv, h.symm⟩
+  · simp at h
+
+/-- **T19's pattern at a split prime.** -/
+lemma pattern_split {d : ℚ} [Fact (¬ IsSquare d)] (hp2 : p ≠ 2) {P : Lvl 0}
+    (hpint : ∀ i, pInt p (pcoeff P i) = true) (hlc : modP p (pcoeff P (pdeg P)) ≠ 0)
+    (hodd : Odd (pdeg P)) (hsq : Squarefree (tp (pbarPoly p P))) {D : MP (QF d)}
+    (hD : D.Valid (polyQF d P)) {s : ℕ} (hs : s ∈ sqrtsMod p d) {Dbar : MP (ZMod p)}
+    (hDbar : redMP p s D = some Dbar) :
+    Dbar.Valid (pbarPoly p P) ∧ ∃ σ : QF d →+* 𝕂,
+      (∀ k, 1 ≤ k → pembOK d false ⟨p, s, k, henselSqrt p d s k⟩ = true ∧
+        ‖σ (QF.ω d) - (((henselSqrt p d s k : ℤ) : ℚ) : 𝕂)‖ ≤ (p : ℝ) ^ (-(k : ℤ))) ∧
+      ∀ m, (citer (genus P) (pbarPoly p P) Dbar m).u = 1 →
+        K1Pattern (polyCl σ (polyQF d P)) (polyCl σ (cnsmul (genus P) (polyQF d P) D m).u)
+          (polyCl σ (cnsmul (genus P) (polyQF d P) D m).v) := by
+  -- the square root
+  unfold sqrtsMod at hs
+  split_ifs at hs with hc
+  swap; · simp at hs
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨-, hdi⟩, hd0⟩ := hc
+  obtain ⟨-, hs2⟩ := List.mem_filter.1 hs
+  simp only [decide_eq_true_eq] at hs2
+  obtain ⟨ρ, hρ, hρs⟩ := exists_sqrt_d hp2 hdi hd0 hs2
+  set τ := embQF ρ hρ
+  have hτ : ∀ (z : QF d) r, redQF p s z = some r → ∃ w : ℤ_[p], (w : ℚ_[p]) = τ z ∧ red w = r :=
+    fun z r h => redQF_embQF hρ hρs h
+  -- the models
+  obtain ⟨cu, cv, hcu, hcv, rfl⟩ := redMP_spec hDbar
+  have hdeg0 : ∀ (g : Poly (QF d)) i, g.natDegree < i → (tp g).coeff i = 0 := fun g i hi =>
+    coeff_eq_zero_of_natDegree_lt (by rw [← CPolynomial.natDegree_toPoly]; exact hi)
+  obtain ⟨Du, hDu, hDur⟩ := model_redCoeffs τ (f := D.u)
+    (fun i r h => by rw [← CPolynomial.coeff_toPoly]; exact hτ _ r h) (hdeg0 D.u) hcu
+  obtain ⟨Dv, hDv, hDvr⟩ := model_redCoeffs τ (f := D.v)
+    (fun i r h => by rw [← CPolynomial.coeff_toPoly]; exact hτ _ r h) (hdeg0 D.v) hcv
+  obtain ⟨f, hf, hfr⟩ := model_P τ (PK := polyQF d P) (fun i => by
+    rw [tp_polyQF, coeff_map, pcoeff_eq, eq_ratCast]) hpint
+  have hPdeg : (tp (polyQF d P)).natDegree = 2 * genus P + 1 := by
+    rw [natDegree_tp_polyQF]; obtain ⟨j, hj⟩ := hodd; rw [genus, hj]; omega
+  have hfdeg : (f.map red).natDegree = 2 * genus P + 1 := by
+    rw [hfr, natDegree_pbar hlc]; obtain ⟨j, hj⟩ := hodd; rw [genus, hj]; omega
+  have hfsep : (f.map red).Separable := by
+    rw [hfr]; exact PerfectField.separable_iff_squarefree.2 hsq
+  obtain ⟨hDbV, -⟩ := red_valid τ hD hf hDu hDv (Db := ⟨ofList cu, ofList cv⟩) hfr.symm hDur.symm hDvr.symm
+  refine ⟨hDbV, (algebraMap ℚ_[p] 𝕂).comp τ, fun k hk => ⟨pembOK_hensel hp2 hdi hd0 hρ hρs hk, ?_⟩,
+    fun m hm => f8_core τ hp2 hPdeg hD hf hDu hDv hfsep hfdeg (Db := ⟨ofList cu, ofList cv⟩) hfr.symm hDur.symm hDvr.symm hm⟩
+  -- the embedding's precision
+  have hdv := henselSqrt_spec hp2 hdi hd0 hρ hρs hk
+  have hω : ((algebraMap ℚ_[p] 𝕂).comp τ) (QF.ω d) = algebraMap ℤ_[p] 𝕂 ρ := by
+    rw [RingHom.comp_apply, embQF_apply, psi_eq_comp, RingHom.comp_apply]
+    simp [QF.ω]
+  have hsk : ((((henselSqrt p d s k : ℤ) : ℚ)) : 𝕂) = algebraMap ℤ_[p] 𝕂 (henselSqrt p d s k : ℤ) := by
+    rw [map_intCast, Rat.cast_intCast]
+  rw [hω, hsk, ← map_sub, norm_algebraMap_zp, norm_sub_rev]
+  exact norm_le_of_pow_dvd hdv
+
+end Patterns
+
 section Step
 
 /-- **What makes the step succeed**: for some `s` the reduction and `ordMod` succeed, and either the
