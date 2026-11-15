@@ -5,11 +5,16 @@ with rule 11 cited on stderr) for every pattern kill below, 0 for kills by PID a
 that only mention the words. Malformed input must also give 2 (the hook fails closed).
 R5 (rule 13; lead, 2026-11-15): 2 with rule 13 cited for each git checkout/switch to another
 commit in BLOCK_R5, 0 for the new-branch and restore forms and the alternatives in ALLOW_R5.
+The refusal names the copy that ran (lead, 2026-11-15): the repository's script says
+"project-level hook" and its path; a copy under a `.claude/hooks/` directory says "user-level hook"
+and its path (for R1, R5 and the fail-closed message).
 """
 
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HOOK = Path(__file__).resolve().parent / "hooks" / "no_pattern_kill.py"
@@ -106,8 +111,8 @@ ALLOW_R5 = [
 ]
 
 
-def run(payload):
-    p = subprocess.run([sys.executable, str(HOOK)], input=payload, text=True, capture_output=True,
+def run(payload, hook=HOOK):
+    p = subprocess.run([sys.executable, str(hook)], input=payload, text=True, capture_output=True,
                        timeout=30)
     return p.returncode, p.stderr
 
@@ -146,7 +151,25 @@ def main():
         ok = rc == 2
         fails += not ok
         print(f"{'ok  ' if ok else 'FAIL'} fails closed on {name}" + ("" if ok else f" (exit {rc})"))
-    n = len(BLOCK) + len(ALLOW) + len(BLOCK_R5) + len(ALLOW_R5) + 2
+    # the message names the copy that ran: the repository's script, and a user-level copy
+    (Path.home() / "scratch").mkdir(exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="test_no_pattern_kill-", dir=Path.home() / "scratch"))
+    try:
+        copy = tmp / ".claude" / "hooks" / "no_pattern_kill.py"
+        copy.parent.mkdir(parents=True)
+        shutil.copy(HOOK, copy)
+        source_cases = [(HOOK, "project-level hook", "user-level"), (copy, "user-level hook", "project-level")]
+        for hook, want, not_want in source_cases:
+            for name, payload in [("R1", bash_call("pkill -f zz")), ("R5", bash_call("git checkout origin/main")),
+                                  ("fail-closed", "not json")]:
+                rc, err = run(payload, hook)
+                ok = rc == 2 and f"{want} {hook.resolve()}" in err and not_want not in err
+                fails += not ok
+                print(f"{'ok  ' if ok else 'FAIL'} {name} message names the {want} that ran"
+                      + ("" if ok else f" (exit {rc}: {err.strip()[:160]})"))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    n = len(BLOCK) + len(ALLOW) + len(BLOCK_R5) + len(ALLOW_R5) + 2 + 6
     print(f"test_no_pattern_kill: {n - fails} of {n} cases ok" if fails == 0
           else f"test_no_pattern_kill: {fails} of {n} cases FAILED")
     sys.exit(1 if fails else 0)
