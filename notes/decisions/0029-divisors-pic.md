@@ -1815,3 +1815,222 @@ encoding changed (T2 not reached).
 
 **Gates.** G3 is gated on `gc-g3-milestone` (`gc-g3` at `0e00a05`, before G4), so the G3 merge
 carries G3 only; G4 is gated from `gc-g3` after that merge lands.
+
+
+## Amendment 1 (draft, for sign-off): the exact constant field (2026-11-15)
+
+**Status:** draft, awaiting the lead's sign-off. Assigned by the lead (2026-11-14) to this ADR's owner.
+Proposed by the integration spike (`spike/gc-integrate`, 08a3ec4, REPORT.md §2.5), which will cite it.
+
+### Why
+
+G1 certifies irreducibility of `f` over `ℚ(x)` only. The semantic statements of the integration track
+(ADRs 0009–0011) read the function field inside realizations with algebraically closed constants, so
+`f` must stay irreducible there: the constant field of `FF C` (the algebraic closure of `ℚ` in it)
+must be exactly `ℚ`. Otherwise "no zeros or poles ⇒ constant" and residue-free Liouville fail:
+`y² − 2x²` is irreducible over `ℚ(x)` and splits over `ℚ(√2)(x)`.
+
+### Statements for sign-off
+
+No new definitions: `IsAlgebraic` is Mathlib's; `Place`, `Place.IsRational`, `checkMax`,
+`checkFibre`, `fibre_place` are this ADR's and ADR 0025's.
+
+```lean
+/-- **D-S10.** A rational place certifies that the constant field of `FF C` is exactly `ℚ`:
+every element algebraic over `ℚ` is a rational constant. -/
+theorem constField_eq_rat (A : Place C) (hA : Place.IsRational C A) (z : FF C) (hz : IsAlgebraic ℚ z) :
+    ∃ q : ℚ, z = algebraMap ℚ (FF C) q
+
+/-- **D-S11.** The certificate form: a checked fibre (maximal basis) with a witnessed place of
+residue degree 1 (`deg μ = 1`). -/
+theorem constField_of_checkFibre (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
+    (fw : FibreW) (h : checkFibre C B fw = true) (i : Fin fw.places.length)
+    (hdeg : (fw.places.get i).μ.natDegree = 1) (z : FF C) (hz : IsAlgebraic ℚ z) :
+    ∃ q : ℚ, z = algebraMap ℚ (FF C) q
+```
+
+(in `section` with `variable (C : Curve) [Fact (Irreducible C.toPolyK)]`, as Appendix A.)
+
+### Proof route (prototype proved, standard axioms; draft below)
+
+Shorter than §2.5's route (no embedding of the algebraic closure into residue fields):
+1. An element algebraic over `ℚ` is integral over `ℚ[x]`, so it lies in `OC C`; its image under
+   `phiInf` is algebraic too, so it lies in `OC C.atInf`. Hence `v_p(z) ≤ 1` at every place.
+2. G4b's residue lemma (`Place.exists_rat_sub_lt_one`: Mathlib's `exists_valuation_sub_lt_of_integer`
+   plus rationality) gives `q` with `v_A(z − q) < 1`.
+3. `w = z − q` is algebraic; if `w ≠ 0`, so is `w⁻¹`, hence `v_A(w⁻¹) ≤ 1`, contradicting `v_A(w) < 1`.
+
+D-S11: `fibre_place` gives the prime and its expansion; G4b's `rational_of_deg_one` makes it rational.
+Prototype: 81 lines (`~/scratch/adr29amend/Amend.lean`), against the spike's guess of 300–700.
+D-S10 is stated for any place, finite or infinite; D-S11 for finite fibres only (see open question).
+
+### Pre-sign-off checklist
+
+1. **Rule 9c.** D-S11's inputs `B`, `mc`, `fw`, `i` are witnesses, each checked (`checkMax`,
+   `checkFibre`) or a decidable condition on witness data (`hdeg`). `C` is problem data. `z`, `hz` are
+   the claim's quantifier, not inputs. No sub-problem is cited.
+2. **Degenerate settings.** Characteristic `p`, zero derivation: not applicable (constants `ℚ`, no
+   derivation). `z = 0` and `z` rational: the conclusion holds with `q = z` (the proof covers them; no
+   case split). A curve with no rational place: D-S10's hypothesis is unsatisfiable, as intended
+   (control below). Degenerate witnesses: an empty fibre has no index `i`; `deg μ = 1` with a
+   non-maximal basis is excluded by `hB` (see controls).
+3. **Honest-input control.** On the cusp (Appendix B), `checkMax C_cusp B_cusp MC_cusp`,
+   `checkFibre C_cusp B_cusp FW_cusp0`, and a place of `FW_cusp0` with `deg μ = 1` all pass
+   (`#guard`, checked 2026-11-15), so D-S11 applies to a real curve.
+4. **No unstated signatures.** Every step is a lemma in the draft.
+5. **Path coverage.** Not applicable: no algorithm stage; the consumer is the integration track.
+6. **Stand-ins.** None.
+7. **Failure-site table.** Not applicable: no checker exits.
+8. **Mutation table.** Not applicable: no new checker (D-S11 reuses `checkMax` and `checkFibre`
+   unchanged; `hdeg` is a statement hypothesis). Its hypotheses are covered by the statement-level
+   controls.
+
+### Statement-level controls
+
+| statement | hypothesis | control |
+|---|---|---|
+| D-S10 | `hA` (a rational place) | **machine-checked** (`sq2_control`, standard axioms): on `C_sq2 : y² = 2x²` (with irreducibility over `ℚ(x)` as an instance hypothesis; true, as `2x²` is not a square in `ℚ(x)`), `y/x` satisfies `z² = 2`, so it is algebraic and not rational |
+| D-S11 | `hdeg` | the same curve: its places have residue field `ℚ(√2)` (so no witnessed place has `deg μ = 1`), while the conclusion fails (argued from `sq2_control`; no G2 witnesses produced for `C_sq2`) |
+| D-S11 | `hB` (`checkMax`) | **argued:** S7/S8 need a maximal basis; a non-maximal order's fibre need not be a place (ADR 0025, M-27), so its "residue degree 1" says nothing |
+
+### Open questions for the lead
+
+1. **The infinite side.** Add `constField_of_checkFibre_inf` (the fibre at infinity, `checkMaxAt` on
+   `C.atInf`), or is the finite form enough for the integration track?
+2. **Where it lands.** Build as a small stage G4c of this ADR (one file, its statement check grown,
+   one lemma-map row), merged through `gate_merge.sh`?
+
+### The Lean draft (`~/scratch/adr29amend/Amend.lean`, `Control.lean`, verbatim; compiled against `main`)
+
+```lean
+import Risch.GC.Div.G4b
+
+/-! Scratch prototype for ADR 0029's exact-constant-field amendment (not for the repo yet). -/
+
+namespace Risch.GC
+
+open Polynomial CompPoly IsDedekindDomain
+
+section
+
+variable {D : Curve} [Fact (Irreducible D.toPolyK)]
+
+/-- Integral over `ℚ` gives integral over `ℚ[x]`. -/
+lemma isIntegral_polyQ {z : FF D} (hz : IsIntegral ℚ z) : IsIntegral (Polynomial ℚ) z := by
+  obtain ⟨p, hpm, hp⟩ := hz
+  refine ⟨p.map Polynomial.C, hpm.map _, ?_⟩
+  rw [eval₂_map]
+  have : (algebraMap (Polynomial ℚ) (FF D)).comp Polynomial.C = algebraMap ℚ (FF D) := Subsingleton.elim _ _
+  rw [this]; exact hp
+
+lemma val_le_one_of_isIntegral_rat (v : HeightOneSpectrum (OC D)) {z : FF D} (hz : IsIntegral ℚ z) :
+    v.valuation (FF D) z ≤ 1 :=
+  v.valuation_le_one (K := FF D) (⟨z, isIntegral_polyQ hz⟩ : OC D)
+
+end
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+lemma isIntegral_phiInf {z : FF C} (hz : IsIntegral ℚ z) : IsIntegral ℚ (phiInf C z) := by
+  obtain ⟨p, hpm, hp⟩ := hz
+  refine ⟨p, hpm, ?_⟩
+  have := congrArg (phiInf C : FF C →+* FF C.atInf) hp
+  rw [map_zero, hom_eval₂] at this
+  rwa [show (phiInf C : FF C →+* FF C.atInf).comp (algebraMap ℚ (FF C)) = algebraMap ℚ (FF C.atInf) from
+    Subsingleton.elim _ _] at this
+
+/-- An element algebraic over `ℚ` has no poles. -/
+lemma Place.val_le_one_of_isAlgebraic (p : Place C) {z : FF C} (hz : IsAlgebraic ℚ z) : Place.val C p z ≤ 1 := by
+  cases p with
+  | inl v => exact val_le_one_of_isIntegral_rat v hz.isIntegral
+  | inr w => exact val_le_one_of_isIntegral_rat w.1 (isIntegral_phiInf C hz.isIntegral)
+
+/-- **Draft D-S10.** A rational place certifies that the constant field of `FF C` is exactly `ℚ`:
+every element algebraic over `ℚ` is a rational constant. -/
+theorem constField_eq_rat (A : Place C) (hA : Place.IsRational C A) (z : FF C) (hz : IsAlgebraic ℚ z) :
+    ∃ q : ℚ, z = algebraMap ℚ (FF C) q := by
+  obtain ⟨q, hq⟩ := Place.exists_rat_sub_lt_one C A hA z (Place.val_le_one_of_isAlgebraic C A hz)
+  refine ⟨q, ?_⟩
+  by_contra hne
+  set w := z - algebraMap ℚ (FF C) q
+  have hw : w ≠ 0 := sub_ne_zero.2 hne
+  have halg : IsAlgebraic ℚ w := hz.sub (isAlgebraic_algebraMap q)
+  have h1 := Place.val_le_one_of_isAlgebraic C A halg.inv
+  rw [Place.val_inv] at h1
+  have hx0 : Place.val C A w ≠ 0 := by
+    cases A with
+    | inl v => exact (Valuation.ne_zero_iff _).2 hw
+    | inr v => exact (Valuation.ne_zero_iff _).2 ((_root_.map_ne_zero _).2 hw)
+  have : (1 : WithZero (Multiplicative ℤ)) < 1 :=
+    calc (1 : WithZero (Multiplicative ℤ)) = Place.val C A w * (Place.val C A w)⁻¹ := (mul_inv_cancel₀ hx0).symm
+      _ ≤ Place.val C A w * 1 := mul_le_mul' le_rfl h1
+      _ = Place.val C A w := mul_one _
+      _ < 1 := hq
+  exact lt_irrefl _ this
+
+/-- **Draft D-S11.** The certificate form: a checked fibre (maximal basis) with a witnessed place of
+residue degree 1 (`deg μ = 1`). -/
+theorem constField_of_checkFibre (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
+    (fw : FibreW) (h : checkFibre C B fw = true) (i : Fin fw.places.length)
+    (hdeg : (fw.places.get i).μ.natDegree = 1) (z : FF C) (hz : IsAlgebraic ℚ z) :
+    ∃ q : ℚ, z = algebraMap ℚ (FF C) q := by
+  obtain ⟨v, ε, hε, -, -, hbr, -⟩ := fibre_place B mc (checkMaxAt_of_checkMax hB) fw h i
+  have pcw := placeCheck_of ((checkFibre_spec h).1 _ (List.get_mem _ i))
+  have : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) := ⟨irreducible_of_checkIrrQ _ _ pcw.μIrr⟩
+  rw [CPolynomial.natDegree_toPoly] at hdeg
+  exact constField_eq_rat C (.inl v) (rational_of_deg_one (monic_of_checkIrrQ pcw.μIrr) hdeg hε v hbr) z hz
+
+end Risch.GC
+```
+
+```lean
+import Risch.GC.Div.G4b
+
+namespace Risch.GC
+open Polynomial CompPoly
+
+/-- Generic half: on any curve where `y² = 2x²`, `y/x` is algebraic over `ℚ` and not rational. -/
+theorem not_constField_of_sq2 (C : Curve) [Fact (Irreducible C.toPolyK)]
+    (h : yF C ^ 2 = 2 * xF C ^ 2) :
+    ∃ z : FF C, IsAlgebraic ℚ z ∧ ∀ q : ℚ, z ≠ algebraMap ℚ (FF C) q := by
+  have hx := xF_ne_zero C
+  set z := yF C / xF C
+  have hz : z ^ 2 = 2 := by rw [div_pow, h]; field_simp
+  refine ⟨z, ⟨X ^ 2 - 2, by
+      intro h0; have := congrArg (Polynomial.coeff · 2) h0; simp at this,
+    by simp only [map_sub, map_pow, aeval_X, hz, map_ofNat, sub_self]⟩, fun q hq => ?_⟩
+  rw [hq, ← map_pow] at hz
+  have h2 : q ^ 2 = 2 := (algebraMap ℚ (FF C)).injective (by rw [hz, map_ofNat])
+  have : IsSquare (2 : ℚ) := ⟨q, by rw [← h2, sq]⟩
+  rw [Rat.isSquare_iff] at this
+  rw [show (2 : ℚ).num = 2 from rfl] at this
+  exact absurd this.1 (by decide +kernel)
+
+/-- The curve `y² = 2x²`: irreducible over `ℚ(x)`, constant field `ℚ(√2)`. -/
+def C_sq2 : Curve := ⟨2, [ofList [(0 : ℚ), (0 : ℚ), (-2 : ℚ)], (0 : PQ)]⟩
+
+theorem toPoly_sq2 : C_sq2.toPoly = Polynomial.X ^ 2 + Polynomial.C (-2 * Polynomial.X ^ 2) := by
+  have hp : CPolynomial.toPoly (ofList [(0 : ℚ), (0 : ℚ), (-2 : ℚ)]) = -2 * Polynomial.X ^ 2 := by
+    simp only [ofList, List.length_cons, List.length_nil, List.range_succ, List.range_zero, List.nil_append,
+      List.map_append, List.map_cons, List.map_nil, List.sum_append, List.sum_cons, List.sum_nil, pC, pX,
+      CPolynomial.toPoly_add, CPolynomial.toPoly_mul, CPolynomial.toPoly_pow,
+      CPolynomial.C_toPoly, CPolynomial.X_toPoly, List.getD_cons_zero, List.getD_cons_succ]
+    simp [map_ofNat Polynomial.C 2]
+  simp [Curve.toPoly, C_sq2, Finset.sum_range_succ, hp, CPolynomial.toPoly_zero]
+
+theorem sq2_eq [Fact (Irreducible C_sq2.toPolyK)] : yF C_sq2 ^ 2 = 2 * xF C_sq2 ^ 2 := by
+  have e := eval₂_curve_yF C_sq2
+  rw [toPoly_sq2] at e
+  rw [eval₂_add, eval₂_pow, eval₂_X, eval₂_C] at e
+  simp only [map_mul, map_neg, map_pow, map_ofNat] at e
+  rw [xF_eq_algebraMap]
+  linear_combination e
+
+/-- **The control:** on `y² = 2x²` (irreducible over `ℚ(x)`), `y/x = √2` is algebraic over `ℚ` and not
+rational, so `constField_eq_rat` is false without its rational place. -/
+theorem sq2_control [Fact (Irreducible C_sq2.toPolyK)] :
+    ∃ z : FF C_sq2, IsAlgebraic ℚ z ∧ ∀ q : ℚ, z ≠ algebraMap ℚ (FF C_sq2) q :=
+  not_constField_of_sq2 C_sq2 sq2_eq
+
+end Risch.GC
+```
