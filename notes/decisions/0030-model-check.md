@@ -995,6 +995,222 @@ standard axioms (`#print axioms`: `propext`, `Classical.choice`, `Quot.sound`); 
 (the route-level forms proved). The reach (F7.5) is unchanged: the measurements were re-run with
 the stated checker at the review (M-2), and the compiled reach guards pass with the built checker.
 
+## Amendment S7d: the route-level form of W8d on ADR 0024's normalized routes (draft v2, signed off by the lead, 2026-11-15)
+
+**Sign-off record (lead, 2026-11-15).** The review (`notes/reviews/2026-11-15-adr30-s7d.md`) found
+M-1, L-1, L-2, N-1 and N-2; draft v2 applies the lead's resolutions (S7d.12). **No statement
+changed**: S7d-a–c, `canon_accepts_of`, `D_ne_zero_norm`, `canon_accepts_norm` and C1 (S7d-a) are
+as in draft v1. Draft v2 adds C1 for HypB and HypK, `empty_refused` and `padded_never` (the
+reasons two new perturbations are false), forgeries and a guard in the tests, and text. By the
+lead's instruction, S7d is therefore **signed off**, to be built as stage N1 (S7d.10).
+
+Branch `adr30-s7d` (`~/scratch/wt-adr30s7d`). Draft files in `~/scratch/adr30s7d/`:
+- `DraftS7d.lean`: the statements, stage lemmas and control C1 (Appendix S7d-A);
+- `TestsS7d.lean`: the tests C2, C3 (Appendix S7d-B);
+- `meas/Meas0{1,2,3}.lean`, `logs/`: the measurement (S7d.9).
+
+### S7d.1 What, and why
+
+- **The gap.** S7a–c cover routes `hyp`, `hypB`, `hypK` of `routeExpr`/`routeExpr2`. ADR 0024's
+  `routeExpr3` answers through the same three entry points **on the normalized problem**
+  (`normXY`: `Y² = P`, `y = Y·g`, `g²·P = a`). Its verdicts are covered per accepted input (S4,
+  `routed3_no_flip_of_check`); the route-level form (every input it answers) is open (F7.6).
+- **The statements S7d-a–c** (`routed3_check_of_hyp`, `routed3_check_of_hypB`,
+  `routed3_check_of_hypK`): a verdict of `routeExpr3` on its normalized `hyp`/`hypB`/`hypK` route
+  gives `∃ c : MCert, modelCheck e c = true`. Existential, as S7a–c (F7 answer 3).
+- **No definition changes.** The checker walks `e` itself (its radicand `a`, value `p.a = g²·P`),
+  so `canonCert e` and `canon_walk` apply unchanged. No new witness, helper or certificate.
+- **The proof (the brief's plan, "radicand g²·P and y ↦ r/g").** S7's proof needs, besides the
+  route shape (from `normXY_spec`): the radicand's value nonzero (`radNorm_spec`), not a constant
+  (regularity of `ℚ(x)(log a)`), and the source check on `toXY e`'s own problem. Then:
+  - **the source:** ADR 0024's W2′ (`checkSrcH_norm`, proved) turns the normalized source check
+    into the check on `p` with stored part `⟨A, B/g⟩`: the substitution `y ↦ Y·g` read
+    backwards. In the checker's coordinates, Hyp's `Y` is `y/g = σ·r/g` with S7's `σ`; nothing in
+    S7's walk depends on which square root of `a` the source is written in;
+  - **`canon_accepts_of`:** `canon_accepts`'s proof with `checkCurve` replaced by its two uses
+    (`p.a ≠ 0`, `p.a′ ≠ 0`). A refactor; `canon_accepts`'s statement is unchanged (it becomes a
+    corollary). **Proved in the draft** (the same proof, verbatim apart from the two lines);
+  - **`D_ne_zero_norm`** (new): `a′ ≠ 0` when the normalized curve checks. *Plan (v2, the review's
+    elementary route, L-2):* if `a′ = 0` then `a = q ∈ ℚ` (`IsRegularTower.base`), `q ≠ 0`
+    (`radNorm_spec`); write `g = u/v` with `u`, `v` coprime: `u²·P = q·v²`; an irreducible `π ∣ P`
+    (one exists, `deg P ≥ 3`) divides `v`, so `π ∤ u` and `π² ∣ P`, against `P` squarefree (H1 at
+    `K = ℚ`, `checkCurve_irreducible`). Over `ℚ`; no algebraic closure. The draft's only `sorry`;
+  - **`canon_accepts_norm`**, and **S7d-a–c** from it: **proved in the draft** (given
+    `D_ne_zero_norm`), as S7a–c from `canon_accepts`.
+
+### S7d.2 Rule 9c
+
+| input | witness or problem data | source |
+|---|---|---|
+| `canonCert e` | computed from `e` alone | the proof (unchanged from F7) |
+| `p`, `nq` (`P`, `g`, the substituted source) | problem data, computed (`toXY`, `normXY`; ADR 0024 W1′) | the run |
+| the stored parts and certificates | the producers' (untrusted), checked by Hyp's checks | `routeExpr3` |
+
+No new input; no sub-problem is cited.
+
+### S7d.3 Degenerate settings
+
+| setting | fate | machine check |
+|---|---|---|
+| `g = 1` | `radNorm` returns `none` (ADR 0024's `g ≠ 1`): no normalized route; S7a–c cover the problem | `radNorm_spec` |
+| `a = 0` | `radNorm` returns `none` | `radNorm_spec` |
+| `a` constant | impossible on a checked normalized curve | `D_ne_zero_norm` (to be proved) |
+| a refused result | no verdict; the statements need one | the `refused` cases of the proofs |
+| an input undefined everywhere | no normalized verdict (C1) | `no_norm_hyp_verdict_of_undef`, `no_norm_hypB_verdict_of_undef`, `no_norm_hypK_verdict_of_undef` (proved), C3 guards |
+| a `.base` verdict of `routeExpr3` | out of scope: S7a–c, K7 (route `g0`), and per input S4 | — |
+
+### S7d.4 Honest-input controls and the guard through a producer (C2)
+
+One answered entry of each normalized kind, copied verbatim from ADR 0024's generated tests
+(`Test/RouteNorm0*.lean`): `…_401` (Hyp `integral`), `…_196` (Hyp `notElementary`), `…_1269`
+(HypB `integralLog`), `…_132` (HypK `integralLogK`). For each: `routeExpr3`'s tag and verdict with
+the entry's producers (the normalized route answers through the producer), the canonical
+certificate accepted, and the producer's certificate (`modelReach`) accepted.
+
+**C2's forgeries (rule 9b; draft v2, review M-1).** Certificates near the canonical one, each
+guarded to differ from it and refused, on all four entries (the honest certificate passes):
+- **`fRoot`:** the root opened as `root 2 [k₁ + 2]` (the identity `2c₁ = k₁` fails);
+- **`fRw`:** the half-integer node read as an integer rewrite `rw [(k₁ − 1)/2]` (the identity fails);
+- **`canonCert eU` read on `e`'s positions.**
+
+The review's third shape, later half-integer nodes opening new roots (F7's mutant C1), cannot be
+applied here: **none of the 91 entries has a second half-integer node** (measured: `rootOf` count
+0 on every entry's canonical certificate, `~/scratch/adr30s7d/meas2/`). On these entries that
+forgery is the honest certificate itself. The shape stays pinned by F7's tests (`e4`, two
+half-integer nodes). Draft v1's negative control (the empty certificate) was vacuous (M-1) and is
+dropped.
+
+**C3 (rule 9b):** each entry with `0·(1/(x − x))` added, undefined in every structure: the canonical
+certificate and the producer's (`!modelReach eU`, review N-1) are refused, and `routeExpr3` with
+the same producers gives no verdict.
+
+**Run** (draft v2): `lake env lean ~/scratch/adr30s7d/TestsS7d.lean`: rc 0, 10 s, peak 4,559 MB.
+
+### S7d.5 Statement-level controls
+
+- **C1** (proved in the draft, for all three routes since v2, review L-1:
+  `no_norm_hyp_verdict_of_undef`, `no_norm_hypB_verdict_of_undef`, `no_norm_hypK_verdict_of_undef`):
+  on an input undefined in every structure, no normalized route answers with a verdict. S7d gives
+  a certificate, S1 a structure in which the input is defined. Its hypothesis is inhabited
+  (`undef_padded`). This is the amendment's content control.
+- **Perturbations** (draft v2, review M-1), run on the draft; each must fail to compile, and does.
+  Two kinds:
+  - **drift controls** (a textual change of a statement; what `test_adr30_statements.py` checks):
+    P0 and P1 are drift controls only. **P0's statement is true** (`empty_refused`: the empty
+    certificate witnesses `∃ c, modelCheck e c = false`), and **P1's is true** (the review: `hr`
+    alone implies a verdict). They fail because the unchanged proofs no longer fit;
+  - **false statements**, each with a machine-checked reason:
+
+  | perturbation | kind | why it is false | errors |
+  |---|---|---|---|
+  | P0: S7d-a with `∃ c, modelCheck e c = false` | drift (true) | — | 2 |
+  | P1: S7d-b without its verdict hypothesis | drift (true) | — | 3 |
+  | P2: S7d-c for every certificate (`∀ c`) | false | the empty certificate (`empty_refused`) | 2 |
+  | P3: S7d-a concluding `modelCheck e ⟨[]⟩ = true` | false | `empty_refused` | 2 |
+  | P4: S7d-b concluding acceptance for the padding of `e` | false | `padded_never` | 3 |
+
+  The hypotheses of P2–P4 are inhabited: C2's entries satisfy them (`routeExpr3`'s tag and
+  verdict guarded). The review's other suggestion, `hv` changed to `verdict = none`, would make
+  S7d-b's hypotheses inconsistent (`hr` implies a verdict), so a vacuous control; not used. The
+  unperturbed draft compiles (one `sorry`, `D_ne_zero_norm`).
+
+### S7d.6 Path coverage and stand-ins
+
+Every normalized verdict lands in S7d-a, -b or -c (the three normalized constructors of
+`Routed3`; `.base` is out of scope, S7d.3). The path test is C2: four real entries flow through
+`routeTrig3`'s `e_t`, `routeExpr3`'s normalized route, and `modelCheck e (canonCert e)`. No
+stand-ins.
+
+### S7d.7 Failure-site table
+
+| failure site | consequence if missed | excluded by |
+|---|---|---|
+| a normalized verdict with no certificate | the route-level form stays open | `routed3_check_of_hyp`, `routed3_check_of_hypB`, `routed3_check_of_hypK` |
+| the normalized source check not transferring to `e`'s problem | S7's walk has no source | `canon_accepts_norm` (through ADR 0024's `checkSrcH_norm`) |
+| the radicand's value a constant (`ℚ(x)(log a)` irregular) | the regularity check refuses | `D_ne_zero_norm` |
+| `canon_accepts` relying on the original curve check | S7 does not apply to `g²·P` | `canon_accepts_of` |
+| an undefined input answered on a normalized route | a verdict without a model | `no_norm_hyp_verdict_of_undef`, `no_norm_hypB_verdict_of_undef`, `no_norm_hypK_verdict_of_undef` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0030-model-check.md --section "S7d.7 Failure-site table" --draft ~/scratch/adr30s7d/DraftS7d.lean`:
+
+```
+ok   row a normalized verdict with no certificate: routed3_check_of_hyp, routed3_check_of_hypB, routed3_check_of_hypK
+ok   row the normalized source check not transferring to `e`'s problem: canon_accepts_norm, checkSrcH_norm
+ok   row the radicand's value a constant (`ℚ(x)(log a)` irregular): D_ne_zero_norm
+ok   row `canon_accepts` relying on the original curve check: canon_accepts_of
+ok   row an undefined input answered on a normalized route: no_norm_hyp_verdict_of_undef, no_norm_hypB_verdict_of_undef, no_norm_hypK_verdict_of_undef
+failure-site check passed (5 rows, draft /home/claude/scratch/adr30s7d/DraftS7d.lean)
+exit 0
+```
+
+### S7d.8 Mutation table
+
+**Not applicable:** the amendment adds or changes no definition, so the shared harness has no
+mutant to run (it counts `#guard` failures against definition mutants). The construction it relies
+on (`canonCert`) is pinned by F7's C1–C3 mutants. The statement-level perturbations (S7d.5) and C2's
+negative control (S7d.4) stand in its place.
+
+### S7d.9 Reach, measured through the Lean entry points
+
+ADR 0024's normalized corpus: the 91 trig entries `routeTrig3` answers (`Test/RouteNorm0{1,2,3}.lean`,
+ADR 0024 N4). For each, its `e_t` (`toTrig`'s `et`), `routeExpr3` with the entry's producers,
+`modelCheck e_t (canonCert e_t)` and the producer's `modelReach e_t`, all in Lean
+(`~/scratch/adr30s7d/meas/`; three runs, each `status=ok rc=0`, 25–61 s, peak at most 4,698 MB):
+
+| `routeExpr3` on `e_t` | entries | `canonCert` accepted | producer accepted |
+|---|---|---|---|
+| normalized Hyp `integral` | 30 | 30 | 30 |
+| normalized Hyp `notElementary` | 8 | 8 | 8 |
+| normalized HypB `integralLog` | 11 | 11 | 11 |
+| normalized HypK `integralLogK` | 37 | 37 | 37 |
+| base (route G0) | 5 | 5 | 5 |
+| **all** | **91** | **91** | **91** |
+
+ADR 0014/0017's expression corpus has no normalized answer (ADR 0024: its four remaining reports
+have `normXY = none`), so the normalized routes' corpus is these 91. Measured on the inputs
+`routeExpr3` sees (`e_t`); the trig form (W10g) needs ADR 0030's trig layer (§6).
+
+### S7d.10 Stages, caps, stop triggers
+
+| stage | content | size | cap |
+|---|---|---|---|
+| N1 | `canon_accepts_of` (refactor, `canon_accepts` as its corollary; lint tidied, N-2), `D_ne_zero_norm`, `canon_accepts_norm`, S7d-a–c, C1 (three routes), `empty_refused`, `padded_never`; statement check entries and perturbations (P0–P4); C2/C3 with the forgeries into `Test/`; lemma map; README; ADR 0024's W8d note | 250–500 | 2 days |
+
+**Stop and report:**
+1. `D_ne_zero_norm` needs more than: `IsRegularTower.base`, `radNorm_spec`, H1 at `K = ℚ`
+   (squarefree, `deg ≥ 3`), the transport `Lvl 0 → RatFunc ℚ` (`toR0`, `toRF_of_isPoly`), and
+   unique factorization in `ℚ[X]` (coprime numerator and denominator; an irreducible factor of
+   `P`). New mathematics beyond these, or an algebraic closure, stops (review L-2).
+2. A normalized verdict whose canonical certificate is refused (a counterexample to S7d).
+3. Any signed-off statement or definition has to change (`canon_accepts`' statement included).
+4. The stage exceeds its cap.
+
+### S7d.11 Questions for the lead
+
+1. **`canon_accepts_of`:** a refactor of a proved stage lemma, with `canon_accepts` kept as a
+   corollary (statement unchanged). Acceptable, or keep the two proofs separate?
+2. **Scope:** S7d covers `routeExpr3` on `Expr`. The trig form (W10g, on `routeTrig3`'s input
+   `ExprK ℚ(i)`) stays with ADR 0030's trig layer. Agreed?
+
+**Lead's answers (2026-11-15):**
+1. **Yes:** `canon_accepts_of`, with `canon_accepts` as its corollary (statement unchanged).
+2. **Yes:** `Expr` only; the trig form (W10g) stays with the trig layer.
+
+A short review is starting.
+
+### S7d.12 The review's findings and their resolution (lead, 2026-11-15)
+
+| finding | resolution |
+|---|---|
+| **M-1** | P0–P2 relabelled; P0 and P1 are drift controls (their statements are true); P2–P4 are false statements, with `empty_refused` and `padded_never` as the reasons (S7d.5). C2's empty-certificate control replaced by forgeries near `canonCert` (`fRoot`, `fRw`, `canonCert eU` on `e`), each refused on all four entries while the honest certificate passes (S7d.4). The review's "later half-integer nodes" shape is the honest certificate on every entry of the corpus (none has a second half-integer node; measured), so it is recorded, not used; the "`hv` = none" perturbation would be vacuous, recorded, not used |
+| **L-1** | C1 for HypB and HypK (`no_norm_hypB_verdict_of_undef`, `no_norm_hypK_verdict_of_undef`), proved in the draft |
+| **L-2** | `D_ne_zero_norm` to be proved by the elementary route over `ℚ`, citing `IsRegularTower.base`; trigger 1 reworded to name what is expected (S7d.10) |
+| **N-1** | `#guard !modelReach eU` in C3 |
+| **N-2** | **Tidied** at N1: `canon_accepts_of`'s inherited lint warnings (`if_false`, the two unused simp arguments) are fixed; the refactor stays checked by the review's diff, and `canon_accepts`' statement is unchanged |
+
+**The checklist re-run on draft v2:** the draft compiles (one `sorry`); the tests rc 0, 10 s, peak
+4,559 MB; five perturbations rejected (S7d.5); the failure-site check (below, S7d.7).
+
 ## Appendix A: the Lean draft v1 (`~/scratch/adr30/Draft.lean`, verbatim)
 
 ```lean
@@ -2416,4 +2632,625 @@ end Risch.NonVacF7.RouteLevel
   }
  ]
 }
+```
+
+### Appendix S7d-A: the statements, stage lemmas and controls (`~/scratch/adr30s7d/DraftS7d.lean`, draft v2, verbatim)
+
+```lean
+import Risch
+
+/-!
+# ADR 0030 amendment S7d (draft): the route-level form of W8d on ADR 0024's normalized routes
+
+Every verdict of `routeExpr3`'s normalized Hyp/HypB/HypK routes comes with an accepted model
+certificate. Stated existentially, as S7a–c. The proof reuses S7's: the checker walks `e` itself
+(its radicand `a`, value `p.a = g²·P`), so `canonCert e` and `canon_walk` apply unchanged; what is
+new is how S7's `Setup` is reached from the normalized problem:
+
+* the source: ADR 0024's W2′ (`checkSrcH_norm`) turns the normalized source check into the source
+  check on `toXY e`'s own problem, with stored part `⟨A, B/g⟩` (the substitution `y ↦ Y·g`, read
+  backwards: `Y = y/g`, so `r`'s scale becomes `σ = a^{(1−k₁)/2}` exactly as in S7);
+* the regularity of `ℚ(x)(log a)`: `a′ ≠ 0` (`D_ne_zero_norm`), from H1 on the normalized curve
+  (`Y² − P` irreducible over `K(x)`, so `g²P` is not a constant).
+-/
+
+namespace Risch.NonVac.S7d
+
+open Risch Risch.Build Risch.Route Risch.Hyp Risch.HypK Risch.NonVac
+
+/-- **The core of `canon_accepts` (stage S1; a refactor, no new content).** What `canon_accepts`
+uses of the curve check: the radicand's value is nonzero and not a constant. -/
+theorem canon_accepts_of {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
+    (hn : p.n = 2) (hP : p.a ≠ 0) (hD : Tower.base.D p.a ≠ 0) (s : HypStored)
+    (hs : checkSrcH (p.toHyp s) = true) : modelCheck e (canonCert e) = true := by
+  have hdeg := hD
+  -- the routed problem, route `g0`
+  unfold toXY at hp
+  rcases hr : radicand e with _ | _ | ⟨a, n⟩
+  · simp [hr] at hp
+  · simp only [hr, bind, Option.bind_some] at hp
+    split_ifs at hp
+    have := (assemble_step0 hp).1; rw [this] at hk; cases hk
+  simp only [hr, bind, Option.bind_some] at hp
+  split_ifs at hp with h1 h2 h3
+  rotate_left
+  · simp only [Option.bind_eq_some_iff] at hp
+    obtain ⟨av, -, hp⟩ := hp
+    have := (assemble_step0 hp).1; rw [this] at hk; cases hk
+  · simp only [Option.bind_eq_some_iff] at hp
+    obtain ⟨av, -, hp⟩ := hp
+    have := (assemble_step0 hp).1; rw [this] at hk; cases hk
+  simp only [Option.bind_eq_some_iff] at hp
+  obtain ⟨av, hav, hp⟩ := hp
+  unfold assemble at hp
+  simp only [bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at hp
+  obtain ⟨steps, -, f, hf, rfl⟩ := hp
+  simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Nat.add_zero] at hf
+  simp only at hn; subst hn
+  -- the source's value
+  have hs' := hs
+  simp only [checkSrcH, XYProblem.toHyp] at hs'
+  obtain ⟨u, hu⟩ : ∃ u, toH av f = some u := by
+    revert hs'; rcases toH av f with _ | u <;> simp
+  have hP' : av ≠ 0 := hP
+  have hvE : hv a av e = some (u.a, u.b) := by
+    refine hv_of_toH hP' ?_ e f u hf hu
+    intro s' v hl
+    rcases List.mem_append.mp (lookup_mem hl) with h | h
+    · obtain ⟨t, -, c, hrn, hq⟩ := mem_radAtoms h
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hq
+      exact .inl ⟨c, hrn, rfl⟩
+    · obtain ⟨⟨t, l⟩, -, hq⟩ := List.mem_map.mp h
+      exact .inr ⟨l, (Prod.mk.inj hq).2.symm⟩
+  -- the setting
+  have hfree : ElFree a := by
+    intro t ht
+    by_contra hx
+    have hmem : t ∈ a.subterms.filter isExpLog :=
+      List.mem_filter.mpr ⟨Expr.mem_subterms.mpr ht, by simpa using hx⟩
+    rw [List.isEmpty_iff.mp h1] at hmem; simp at hmem
+  have S : Setup e a av := ⟨hr, hfree, hav, hP', hdeg, by rw [hvE]; rfl⟩
+  -- the first half-integer node
+  obtain ⟨f₁, hf₁, hfp, hfs, hsome, hbefore⟩ := findIdx_findSome (halfOf a) e.subterms S.half_ex
+  obtain ⟨c₁, hc₁⟩ := Option.isSome_iff_exists.mp hsome
+  have hrad₁ : ∃ a', radNode? e.subterms[f₁] = some (c₁, a') ∧ a' = a ∧ c₁.den ≠ 1 := by
+    revert hc₁; unfold halfOf
+    rcases radNode? e.subterms[f₁] with _ | ⟨c', a'⟩
+    · simp
+    · simp only; split_ifs with hh
+      · intro h; cases h; exact ⟨a', rfl, hh.1, hh.2⟩
+      · simp
+  obtain ⟨a', hrn₁, ha', hden₁⟩ := hrad₁
+  rw [ha'] at hrn₁
+  have F : First e a f₁ c₁ :=
+    ⟨hf₁, by rw [List.getElem?_eq_getElem hf₁, radNode?_eq hrn₁],
+      (S.half_den (List.getElem_mem hf₁) hrn₁ hden₁).2, fun j hj hjf => hbefore j hjf⟩
+  -- the certificate, and the check
+  have hcert : canonCert e = ⟨(List.range e.subterms.length).map fun q =>
+      (q, canonAnn a e.subterms (some f₁) (2 * c₁).num q)⟩ := by
+    unfold canonCert; rw [hr]; simp only [hfp, hfs, hc₁]
+  have hreg : regularB (T1 av hP') = true := (regularB_iff _).mpr (regular_T1 av hP' hdeg)
+  unfold modelCheck modelCheckE
+  simp only [hcert, canon_walk S F, bind, Except.bind, stv_len, ne_eq, not_true_eq_false,
+    if_false, hreg, Bool.not_true, Bool.false_eq_true, pure, Except.pure]
+  simp [List.length_map, List.length_range]
+
+
+/-- **The radicand is not a constant (stage S1).** On a normalized problem whose curve checks,
+`a = g²·P` has `a′ ≠ 0`. *Plan:* if `a′ = 0` then `a = q ∈ ℚ` (`IsRegularTower.base`), `q ≠ 0`
+(`radNorm_spec`). Write `g = u/v`, `u`, `v` coprime polynomials: `u²·P = q·v²`. An irreducible
+`π ∣ P` (one exists: `deg P ≥ 3`) divides `v`, so `π ∤ u` and `π² ∣ P`, against `P` squarefree
+(H1 at `K = ℚ`, `checkCurve_irreducible`). Elementary, over `ℚ` (review L-2). -/
+theorem D_ne_zero_norm {p : XYProblem} {nq : NormProblem} (hq : normXY p = some nq)
+    {s : HypStored} {c : HypCert} (hc : checkCurve (nq.q.toHyp s) c = true) :
+    Tower.base.D p.a ≠ 0 := by
+  sorry
+
+/-- **The canonical certificate is accepted on the normalized routes' class (stage S1).** -/
+theorem canon_accepts_norm {e : Expr} {p : XYProblem} (hp : toXY e = some p) {nq : NormProblem}
+    (hq : normXY p = some nq) (s : HypStored) {c : HypCert}
+    (hc : checkCurve (nq.q.toHyp s) c = true) (hs : checkSrcH (nq.q.toHyp s) = true) :
+    modelCheck e (canonCert e) = true := by
+  obtain ⟨hk, hn, r, hr, hg, -⟩ := normXY_spec hq
+  obtain ⟨ha, -, -, -, -⟩ := radNorm_spec hr
+  exact canon_accepts_of hp hk hn ha (D_ne_zero_norm hq hc) ⟨s.A, s.B / nq.g⟩
+    ((checkSrcH_norm hq s).symm.trans hs)
+
+/-- **S7d-a (W8d on the normalized Hyp route, route-level).** A verdict of ADR 0024's run on its
+normalized `hyp` route comes with an accepted model certificate (so `routed3_no_flip_of_check`
+applies: no flip on that input). Existential, as S7a–c. -/
+theorem routed3_check_of_hyp {pr : Producers} {pr2 : Producers2} {e : Expr} {p : XYProblem}
+    {hp : toXY e = some p} {nq : NormProblem} {hq : normXY p = some nq} {s : HypStored}
+    {r : HypResult (nq.q.toHyp s)} (hr : routeExpr3 pr pr2 e = .hyp p hp nq hq s r) {b : Bool}
+    (hv : (routeExpr3 pr pr2 e).verdict = some b) : ∃ c : MCert, modelCheck e c = true := by
+  rw [hr] at hv
+  obtain ⟨c, hc, hs⟩ := hyp_checks_of_verdict r (by rcases r with _ | _ | _ <;> simp_all [Routed3.verdict])
+  exact ⟨canonCert e, canon_accepts_norm hp hq s hc hs⟩
+
+/-- **S7d-b (W8d on the normalized HypB route).** -/
+theorem routed3_check_of_hypB {pr : Producers} {pr2 : Producers2} {e : Expr} {p : XYProblem}
+    {hp : toXY e = some p} {nq : NormProblem} {hq : normXY p = some nq} {s : HypStored}
+    {r : HypBResult (nq.q.toHyp s)} (hr : routeExpr3 pr pr2 e = .hypB p hp nq hq s r) {b : Bool}
+    (hv : (routeExpr3 pr pr2 e).verdict = some b) : ∃ c : MCert, modelCheck e c = true := by
+  rw [hr] at hv
+  suffices ∃ c, checkCurve (nq.q.toHyp s) c = true ∧ checkSrcH (nq.q.toHyp s) = true by
+    obtain ⟨c, hc, hs⟩ := this
+    exact ⟨canonCert e, canon_accepts_norm hp hq s hc hs⟩
+  rcases r with r' | ⟨c, h1⟩ | ⟨c, c₂, h1, -⟩ | _
+  · exact hyp_checks_of_verdict r' (by rcases r' with _ | _ | _ <;> simp_all [Routed3.verdict])
+  · simp only [Bool.and_eq_true] at h1; exact ⟨c.toCert, h1.1.1, h1.1.2⟩
+  · simp only [Bool.and_eq_true] at h1; exact ⟨c.toCert, h1.1.1, h1.1.2⟩
+  · simp [Routed3.verdict] at hv
+
+/-- **S7d-c (W8d on the normalized HypK route).** -/
+theorem routed3_check_of_hypK {pr : Producers} {pr2 : Producers2} {e : Expr} {p : XYProblem}
+    {hp : toXY e = some p} {nq : NormProblem} {hq : normXY p = some nq} {s : HypStored}
+    {o : HypKOffer} {r : HypKResult (QF o.d) (nq.q.toHyp s)}
+    (hr : routeExpr3 pr pr2 e = .hypK p hp nq hq s o r) {b : Bool}
+    (hv : (routeExpr3 pr pr2 e).verdict = some b) : ∃ c : MCert, modelCheck e c = true := by
+  rw [hr] at hv
+  rcases r with _ | ⟨c, h1⟩ | _
+  · simp [Routed3.verdict] at hv
+  · simp only [Bool.and_eq_true] at h1
+    exact ⟨canonCert e, canon_accepts_norm hp hq s h1.1.1 h1.1.2⟩
+  · simp [Routed3.verdict] at hv
+
+end Risch.NonVac.S7d
+
+/-! ## Statement-level control C1: S7d has content -/
+
+namespace Risch.NonVac.S7d
+
+open Risch Risch.Build Risch.Route Risch.Hyp Risch.HypK Risch.NonVac
+
+/-- **C1.** On an input undefined in every structure, no normalized Hyp route answers with a
+verdict: S7d-a gives a certificate, S1 a structure where the input is defined. -/
+theorem no_norm_hyp_verdict_of_undef {pr : Producers} {pr2 : Producers2} {e : Expr}
+    (hu : ∀ (L : Type) [Field L] [Differential L] (S : ExpLog L) (X : L), ¬ e.Defined S X)
+    {p : XYProblem} {hp : toXY e = some p} {nq : NormProblem} {hq : normXY p = some nq}
+    {s : HypStored} {r : HypResult (nq.q.toHyp s)} (hr : routeExpr3 pr pr2 e = .hyp p hp nq hq s r) :
+    (routeExpr3 pr pr2 e).verdict = none := by
+  rcases hv : (routeExpr3 pr pr2 e).verdict with _ | b
+  · rfl
+  · obtain ⟨c, hc⟩ := routed3_check_of_hyp hr hv
+    obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod hc
+    exact absurd hdef (hu L S X)
+
+/-- **C1 for HypB** (review L-1). -/
+theorem no_norm_hypB_verdict_of_undef {pr : Producers} {pr2 : Producers2} {e : Expr}
+    (hu : ∀ (L : Type) [Field L] [Differential L] (S : ExpLog L) (X : L), ¬ e.Defined S X)
+    {p : XYProblem} {hp : toXY e = some p} {nq : NormProblem} {hq : normXY p = some nq}
+    {s : HypStored} {r : HypBResult (nq.q.toHyp s)}
+    (hr : routeExpr3 pr pr2 e = .hypB p hp nq hq s r) :
+    (routeExpr3 pr pr2 e).verdict = none := by
+  rcases hv : (routeExpr3 pr pr2 e).verdict with _ | b
+  · rfl
+  · obtain ⟨c, hc⟩ := routed3_check_of_hypB hr hv
+    obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod hc
+    exact absurd hdef (hu L S X)
+
+/-- **C1 for HypK** (review L-1). -/
+theorem no_norm_hypK_verdict_of_undef {pr : Producers} {pr2 : Producers2} {e : Expr}
+    (hu : ∀ (L : Type) [Field L] [Differential L] (S : ExpLog L) (X : L), ¬ e.Defined S X)
+    {p : XYProblem} {hp : toXY e = some p} {nq : NormProblem} {hq : normXY p = some nq}
+    {s : HypStored} {o : HypKOffer} {r : HypKResult (QF o.d) (nq.q.toHyp s)}
+    (hr : routeExpr3 pr pr2 e = .hypK p hp nq hq s o r) :
+    (routeExpr3 pr pr2 e).verdict = none := by
+  rcases hv : (routeExpr3 pr pr2 e).verdict with _ | b
+  · rfl
+  · obtain ⟨c, hc⟩ := routed3_check_of_hypK hr hv
+    obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod hc
+    exact absurd hdef (hu L S X)
+
+/-- The empty certificate is refused for every input (it visits no position): the reason the
+perturbation "S7d-a concluding `modelCheck e ⟨[]⟩ = true`" is false (review M-1). -/
+theorem empty_refused (e : Expr) : modelCheck e ⟨[]⟩ = false := by
+  have h : 0 < e.subterms.length :=
+    List.length_pos_of_mem (Expr.mem_subterms.mpr (Expr.mem_allSub_self e))
+  simp only [modelCheck, modelCheckE, mwalk, List.foldlM_nil, bind, Except.bind, pure,
+    Except.pure, MSt.init]
+  simp [show (0 : ℕ) ≠ e.subterms.length by omega, throw, throwThe, MonadExceptOf.throw]
+
+/-- The padding `e + 0·(1/(x − x))` is undefined in every structure. -/
+theorem undef_padded (e : Expr) {L : Type} [Field L] [Differential L] (S : ExpLog L) (X : L) :
+    ¬ (Expr.add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))).Defined S X := by
+  rintro ⟨-, -, -, h⟩; apply h; show X + -X = 0; ring
+
+
+/-- No certificate is accepted for the padding (S1 and `undef_padded`): the reason the perturbation
+"S7d-b concluding acceptance for the padding of `e`" is false (review M-1). -/
+theorem padded_never (e : Expr) (c : MCert) :
+    modelCheck (.add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))) c = false := by
+  by_contra h
+  obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod (Bool.not_eq_false _ ▸ h)
+  exact undef_padded e S X hdef
+
+end Risch.NonVac.S7d
+```
+
+### Appendix S7d-B: the tests (`~/scratch/adr30s7d/TestsS7d.lean`, draft v2, verbatim)
+
+```lean
+import Risch
+
+/-!
+# ADR 0024 N4: Rubi's trig entries with one radical through `routeTrig3` (part 1 of 3)
+
+Generated by `scripts/run_norm_route_corpus.py --write-tests` from
+`corpus/route_norm_results.json`; do not edit by hand. Each entry: the integrand `eK` (`ExprK ℚ(i)`,
+ADR 0018's spelling), its `e_t` (computed by `toTrig`), the producers' offers (untrusted, as
+constants), one `#guard` on `routeTrig3`'s tag and verdict, and two forgeries (rule 9b: every
+stored part, then every certificate, moved by 1) that must give the report back (verdict `none`).
+-/
+
+
+
+
+open Risch Risch.Run Risch.Build Risch.G0 Risch.G0.Sub Risch.Hyp Risch.G0K Risch.HypK Risch.Sqrt
+open Risch.Route CompPoly
+
+/-- `t` (level 0's variable) at level `k`. -/
+abbrev tl (k : ℕ) : Lvl k := from0 k (Lvl.x 0)
+/-- The generator `θ_j` at level `k` (0 if `j ≥ k`). -/
+def th (k j : ℕ) : Lvl k := (G0.genAt k j).getD 0
+/-- A rational constant at level `k`. -/
+abbrev qq (k : ℕ) (a : ℚ) : Lvl k := (a : Lvl k)
+local notation "X" => Lvl.x 0
+abbrev tt {K : Type} [Field K] [DecidableEq K] [CharZero K] : LvlK K 0 := LvlK.x 0
+abbrev cc {K : Type} [Field K] [DecidableEq K] [CharZero K] (q : K) : LvlK K 0 := LvlK.const q
+
+/-- A log step whose side condition `u ≠ 0` is decided when the file runs, as ADR 0008's checker
+does (`Risch/Build/Check.lean`), instead of by `decide +kernel` at elaboration (for the routed
+towers' extra top step this exceeded 200000 heartbeats and 8 GB). A zero argument gives `log 1`:
+stored parts are untrusted, and the source check rejects one that is not `toXY`'s. -/
+def logS {n : ℕ} (u : Lvl n) : Step n := if h : u = 0 then .log 1 one_ne_zero else .log u h
+
+def tagR {e : Expr} : Routed e → String
+  | .direct (.ran ..) => "direct ran"
+  | .direct (.report ..) => "direct report"
+  | .direct (.failed _) => "direct failed"
+  | .g0 _ _ _ _ (.answer _ _ _ (.integral ..)) => "g0 integral"
+  | .g0 _ _ _ _ (.answer _ _ _ .notElementary) => "g0 notElementary"
+  | .g0 _ _ _ _ (.answer _ _ _ (.invalidTower _)) => "g0 invalidTower"
+  | .g0 _ _ _ _ (.answer _ _ _ (.unknown _)) => "g0 unknown"
+  | .g0 _ _ _ _ (.refused _) => "g0 refused"
+  | .sub _ _ _ _ _ (.answer _ _ _ (.integral ..)) => "sub integral"
+  | .sub _ _ _ _ _ (.answer _ _ _ .notElementary) => "sub notElementary"
+  | .sub _ _ _ _ _ (.answer _ _ _ (.invalidTower _)) => "sub invalidTower"
+  | .sub _ _ _ _ _ (.answer _ _ _ (.unknown _)) => "sub unknown"
+  | .sub _ _ _ _ _ (.refused _) => "sub refused"
+  | .hyp _ _ _ _ _ (.integral ..) => "hyp integral"
+  | .hyp _ _ _ _ _ (.notElementary ..) => "hyp notElementary"
+  | .hyp _ _ _ _ _ (.refused _) => "hyp refused"
+
+def tagG {i : G0Input} : G0Result i → String
+  | .refused .noCertificate => "refused:noCertificate"
+  | .refused .certificateRejected => "refused:certificateRejected"
+  | .refused .sourceMismatch => "refused:sourceMismatch"
+  | .answer _ _ _ (.integral ..) => "integral"
+  | .answer _ _ _ .notElementary => "notElementary"
+  | .answer _ _ _ (.unknown _) => "unknown"
+  | .answer _ _ _ (.invalidTower _) => "invalidTower"
+
+def tagS {i : SubInput} : SubResult i → String
+  | .refused .noCertificate => "refused:noCertificate"
+  | .refused .certificateRejected => "refused:certificateRejected"
+  | .refused .sourceMismatch => "refused:sourceMismatch"
+  | .answer _ _ _ (.integral ..) => "integral"
+  | .answer _ _ _ .notElementary => "notElementary"
+  | .answer _ _ _ (.unknown _) => "unknown"
+  | .answer _ _ _ (.invalidTower _) => "invalidTower"
+
+def tagH {i : HypInput} : HypResult i → String
+  | .integral .. => "integral"
+  | .notElementary .. => "notElementary"
+  | .refused _ => "refused"
+
+def tagB {i : HypInput} : HypBResult i → String
+  | .stage2a r => s!"stage2a {tagH r}"
+  | .integralLog .. => "integralLog"
+  | .notElementaryLog .. => "notElementaryLog"
+  | .refused .. => "refused"
+
+/-- ADR 0016's component helpers (as in its corpus files): v1's certificate for a level-0
+integrand, and the genus-0 component's certificate (untrusted producer data). -/
+def v1c (g : Lvl 0) : CompCert :=
+  match risch Tower.base g with
+  | .integral ic _ => .rat ic.v ic.logs ic.roots
+  | _ => .zero
+
+def ratc (inp : SqInput) : CompCert := v1c (mqGet inp.comps 0)
+
+def g0c (inp : SqInput) (n : ℕ) (Xp Yp : Lvl 0) (coord : List (Lvl 0)) : CompCert :=
+  match v1c (subst Xp (mqGet inp.comps n) * Yp * D0 Xp) with
+  | .rat v logs roots => .g0 Xp Yp coord v logs roots
+  | _ => .zero
+
+def _root_.Risch.G0K.G0KResult.isIntegral {K : Type} [Field K] [DecidableEq K] [CharZero K]
+    {i : G0KInput K} : G0KResult i → Bool
+  | .integral .. => true
+  | .refused _ => false
+
+/-- ADR 0017's answer: `base` with ADR 0014's own tag, or the newer entry point's. -/
+def tag2 {e : Expr} : Routed2 e → String
+  | .base r => s!"base {tagR r}"
+  | .g0k _ _ _ _ (.integral ..) => "g0k integral"
+  | .g0k _ _ _ _ (.refused _) => "g0k refused"
+  | .hypB _ _ _ _ _ r => s!"hypB {tagB r}"
+  | .hypK _ _ _ _ _ _ (.integralLogK ..) => "hypK integralLogK"
+  | .hypK _ _ _ _ _ _ _ => "hypK other"
+  | .sq _ _ _ (.integral ..) => "sq integral"
+  | .sq _ _ _ (.notElementary ..) => "sq notElementary"
+  | .sq _ _ _ (.refused _) => "sq refused"
+instance : Fact (¬ IsSquare ((2) : ℚ)) := QF.fact_not_isSquare (by decide +kernel)
+instance : Fact (¬ IsSquare ((-1) : ℚ)) := QF.fact_not_isSquare (by decide +kernel)
+
+/-! Helpers for `ExprK ℚ(i)` as ADR 0018's front end writes it (`scripts/trig_frontend.py`). -/
+abbrev EK := Risch.M2I.ExprK Risch.Trig.QI
+def xK : EK := .x
+def iK : EK := .cst Risch.Trig.ι
+def qK (r : ℚ) : EK := .cst ((r : ℚ) : Risch.Trig.QI)
+def cK (a b : ℚ) : EK := .cst ((a : Risch.Trig.QI) + (b : Risch.Trig.QI) * Risch.Trig.ι)
+
+/-- ADR 0024's answer: `base` with ADR 0017's tag, or the normalized route's. -/
+def tag3 {e : Risch.Build.Expr} : Routed3 e → String
+  | .base r => s!"base {tag2 r}"
+  | .hyp _ _ _ _ _ r => s!"norm hyp {tagH r}"
+  | .hypB _ _ _ _ _ r => s!"norm hypB {tagB r}"
+  | .hypK _ _ _ _ _ _ (.integralLogK ..) => "norm hypK integralLogK"
+  | .hypK _ _ _ _ _ _ _ => "norm hypK other"
+
+/-- ADR 0024's trig answer: `noRoute`, or `tag3` on `e_t`. -/
+def tagT3 {e : EK} : Risch.Trig.TrigRouted3 e → String
+  | .noRoute => "noRoute"
+  | .routed _ _ r => tag3 r
+
+/-- ADR 0022's trig answer (the comparison run). -/
+def tagT2 {e : EK} : Risch.Trig.TrigRouted e → String
+  | .noRoute => "noRoute"
+  | .routed _ _ r => tag2 r
+
+/-!
+# ADR 0030 amendment S7d (draft): the tests
+
+One answered entry of each normalized kind, copied verbatim from `Test/RouteNorm0*.lean` (ADR 0024
+N4's generated tests: `eK`, its `e_t`, the producers' offers). For each:
+- **C2 (honest, through a producer):** `routeExpr3`'s tag and verdict, the canonical certificate
+  accepted, and the producer's certificate accepted;
+- **C2's forgeries (rule 9b; review M-1):** certificates near the canonical one, each refused on
+  every entry: the root opened as `root 2 [k₁ + 2]` (the identity fails); the half-integer node
+  read as an integer rewrite `rw [(k₁ − 1)/2]` (the identity fails); `canonCert eU` read on `e`'s
+  positions. (The review's other shape, later half-integer nodes opening new roots, is the honest
+  certificate itself on these entries: none of the 91 has a second half-integer node, measured.)
+- **C3 (negative control):** the same input with `0·(1/(x − x))` added, undefined in every
+  structure: the canonical certificate and the producer's are refused, and `routeExpr3` with the
+  same producers gives no verdict.
+-/
+
+namespace Risch.NonVac.TestsS7d
+
+/-- Forgery: the root opened with `k₁ + 2`. -/
+def fRoot (c : Risch.NonVac.MCert) : Risch.NonVac.MCert :=
+  ⟨c.visit.map fun pa => (pa.1, match pa.2 with
+    | .root 2 [k] => .root 2 [k + 2]
+    | a => a)⟩
+
+/-- Forgery: the half-integer node read as an integer rewrite. -/
+def fRw (c : Risch.NonVac.MCert) : Risch.NonVac.MCert :=
+  ⟨c.visit.map fun pa => (pa.1, match pa.2 with
+    | .root 2 [k] => .rw [(k - 1) / 2]
+    | a => a)⟩
+
+namespace E4_1_0__a_sin__m__b_trg__n_m_401
+
+-- 4.1.0 (a sin)^m (b trg)^n.m:401: `Cos[x]^3*Sin[x]^(3/2)` (Rubi: elementary)
+def eK : EK := (.mul (.zpow (.mul (.add (.exp (.mul iK xK)) (.exp (.neg (.mul iK xK)))) (.inv (qK (2)))) (3)) (.exp (.mul (qK (3/2)) (.log (.mul (.add (.exp (.mul iK xK)) (.neg (.exp (.neg (.mul iK xK))))) (.inv (.mul (qK (2)) iK)))))))
+
+def e : Expr := (((Risch.Trig.toTrig eK).map (·.et)).getD (.rat 0))
+
+def pr : Producers :=
+  ⟨fun _ => none, fun _ => none, fun _ => some (⟨((0 : Lvl 0)), (((-4 : Lvl 0) * X ^ 7 + (12 : Lvl 0) * X ^ 5 + (-12 : Lvl 0) * X ^ 3 + (4 : Lvl 0) * X ^ 1) / ((1 : Lvl 0) * X ^ 12 + (6 : Lvl 0) * X ^ 10 + (15 : Lvl 0) * X ^ 8 + (20 : Lvl 0) * X ^ 6 + (15 : Lvl 0) * X ^ 4 + (6 : Lvl 0) * X ^ 2 + (1 : Lvl 0)))⟩, ⟨(((-9 : Lvl 0) * X ^ 1) / ((4 : Lvl 0))), ((3/4 : Lvl 0) * X ^ 2 + (1/2 : Lvl 0)), (((72 : Lvl 0) * X ^ 6 + (-16 : Lvl 0) * X ^ 4 + (72 : Lvl 0) * X ^ 2) / ((45 : Lvl 0) * X ^ 10 + (225 : Lvl 0) * X ^ 8 + (450 : Lvl 0) * X ^ 6 + (450 : Lvl 0) * X ^ 4 + (225 : Lvl 0) * X ^ 2 + (45 : Lvl 0))), .sol ((0 : Lvl 0))⟩)⟩
+
+def pr2 : Producers2 :=
+  ⟨fun _ => none, fun _ => none, fun _ => none, fun _ => none⟩
+
+/-! The forgeries (rule 9b): each must give the report back. -/
+/-- Every stored part's last component moved by 1 (`B ↦ B + 1`; G0's and Sub's `f ↦ f + 1`). -/
+def prS : Producers := ⟨fun q => (pr.g0 q).map fun x => ({ x.1 with f := x.1.f + 1 }, x.2),
+  fun q => (pr.sub q).map fun x => ({ x.1 with f := x.1.f + 1 }, x.2),
+  fun q => (pr.hyp q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2)⟩
+def pr2S : Producers2 := ⟨pr2.g0k, fun q => (pr2.hypB q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2),
+  fun q => (pr2.hypK q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2), pr2.sq⟩
+/-- Every certificate's moved by 1 (`t ↦ t + 1`; G0's and Sub's `Y ↦ Y + 1`). -/
+def prC : Producers := ⟨fun q => (pr.g0 q).map fun x => (x.1, ⟨x.2.X, x.2.Y + 1⟩),
+  fun q => (pr.sub q).map fun x => (x.1, ⟨x.2.X, x.2.Y + 1⟩),
+  fun q => (pr.hyp q).map fun x => (x.1, { x.2 with t := x.2.t + 1 })⟩
+def pr2C : Producers2 := ⟨pr2.g0k,
+  fun q => (pr2.hypB q).map fun x => (x.1, x.2.1.map fun c => { c with t := c.t + 1 }, { x.2.2 with t := x.2.2.t + 1 }),
+  fun q => (pr2.hypK q).map fun x => (x.1, { x.2 with c := { x.2.c with t := x.2.c.t + 1 } }), pr2.sq⟩
+
+#guard (let r := Risch.Trig.routeTrig3 pr pr2 eK; tagT3 r == "norm hyp integral" && r.verdict == some true)
+#guard (Risch.Trig.routeTrig3 prS pr2S eK).verdict == none
+#guard (Risch.Trig.routeTrig3 prC pr2C eK).verdict == none
+
+
+-- C2: the normalized route answers through the producer, and both certificates are accepted
+#guard tag3 (routeExpr3 pr pr2 e) == "norm hyp integral"
+#guard (routeExpr3 pr pr2 e).verdict == some true
+#guard Risch.NonVac.modelCheck e (Risch.NonVac.canonCert e)
+#guard Risch.NonVac.modelReach e
+-- C2's forgeries (rule 9b): each refused
+#guard (fRoot (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRoot (Risch.NonVac.canonCert e))
+#guard (fRw (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRw (Risch.NonVac.canonCert e))
+-- C3: undefined everywhere: refused by the canonical certificate, no verdict from the router
+def eU : Expr := .add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))
+#guard !Risch.NonVac.modelCheck eU (Risch.NonVac.canonCert eU)
+#guard !Risch.NonVac.modelReach eU
+#guard !Risch.NonVac.modelCheck e (Risch.NonVac.canonCert eU)
+#guard (routeExpr3 pr pr2 eU).verdict == none
+
+end E4_1_0__a_sin__m__b_trg__n_m_401
+
+namespace E4_2_7__d_trig__m__a_b__c_cos__n__p_m_196
+
+-- 4.2.7 (d trig)^m (a+b (c cos)^n)^p.m:196: `(1 + Cos[x]^2)^(3/2)` (Rubi: special)
+def eK : EK := (.exp (.mul (qK (3/2)) (.log (.add (qK (1)) (.zpow (.mul (.add (.exp (.mul iK xK)) (.exp (.neg (.mul iK xK)))) (.inv (qK (2)))) (2))))))
+
+def e : Expr := (((Risch.Trig.toTrig eK).map (·.et)).getD (.rat 0))
+
+def pr : Producers :=
+  ⟨fun _ => none, fun _ => none, fun _ => some (⟨((0 : Lvl 0)), (((4 : Lvl 0) * X ^ 4 + (4 : Lvl 0)) / ((1 : Lvl 0) * X ^ 8 + (4 : Lvl 0) * X ^ 6 + (6 : Lvl 0) * X ^ 4 + (4 : Lvl 0) * X ^ 2 + (1 : Lvl 0)))⟩, ⟨(((1 : Lvl 0)) / ((2 : Lvl 0))), (((-1 : Lvl 0) * X ^ 1) / ((8 : Lvl 0))), (((6 : Lvl 0) * X ^ 5 + (10 : Lvl 0) * X ^ 3 + (8 : Lvl 0) * X ^ 1) / ((3 : Lvl 0) * X ^ 6 + (9 : Lvl 0) * X ^ 4 + (9 : Lvl 0) * X ^ 2 + (3 : Lvl 0))), .incons [(1 : ℚ)]⟩)⟩
+
+def pr2 : Producers2 :=
+  ⟨fun _ => none, fun _ => none, fun _ => none, fun _ => none⟩
+
+/-! The forgeries (rule 9b): each must give the report back. -/
+/-- Every stored part's last component moved by 1 (`B ↦ B + 1`; G0's and Sub's `f ↦ f + 1`). -/
+def prS : Producers := ⟨fun q => (pr.g0 q).map fun x => ({ x.1 with f := x.1.f + 1 }, x.2),
+  fun q => (pr.sub q).map fun x => ({ x.1 with f := x.1.f + 1 }, x.2),
+  fun q => (pr.hyp q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2)⟩
+def pr2S : Producers2 := ⟨pr2.g0k, fun q => (pr2.hypB q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2),
+  fun q => (pr2.hypK q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2), pr2.sq⟩
+/-- Every certificate's moved by 1 (`t ↦ t + 1`; G0's and Sub's `Y ↦ Y + 1`). -/
+def prC : Producers := ⟨fun q => (pr.g0 q).map fun x => (x.1, ⟨x.2.X, x.2.Y + 1⟩),
+  fun q => (pr.sub q).map fun x => (x.1, ⟨x.2.X, x.2.Y + 1⟩),
+  fun q => (pr.hyp q).map fun x => (x.1, { x.2 with t := x.2.t + 1 })⟩
+def pr2C : Producers2 := ⟨pr2.g0k,
+  fun q => (pr2.hypB q).map fun x => (x.1, x.2.1.map fun c => { c with t := c.t + 1 }, { x.2.2 with t := x.2.2.t + 1 }),
+  fun q => (pr2.hypK q).map fun x => (x.1, { x.2 with c := { x.2.c with t := x.2.c.t + 1 } }), pr2.sq⟩
+
+#guard (let r := Risch.Trig.routeTrig3 pr pr2 eK; tagT3 r == "norm hyp notElementary" && r.verdict == some false)
+#guard (Risch.Trig.routeTrig3 prS pr2S eK).verdict == none
+#guard (Risch.Trig.routeTrig3 prC pr2C eK).verdict == none
+
+
+-- C2: the normalized route answers through the producer, and both certificates are accepted
+#guard tag3 (routeExpr3 pr pr2 e) == "norm hyp notElementary"
+#guard (routeExpr3 pr pr2 e).verdict == some false
+#guard Risch.NonVac.modelCheck e (Risch.NonVac.canonCert e)
+#guard Risch.NonVac.modelReach e
+-- C2's forgeries (rule 9b): each refused
+#guard (fRoot (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRoot (Risch.NonVac.canonCert e))
+#guard (fRw (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRw (Risch.NonVac.canonCert e))
+-- C3: undefined everywhere: refused by the canonical certificate, no verdict from the router
+def eU : Expr := .add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))
+#guard !Risch.NonVac.modelCheck eU (Risch.NonVac.canonCert eU)
+#guard !Risch.NonVac.modelReach eU
+#guard !Risch.NonVac.modelCheck e (Risch.NonVac.canonCert eU)
+#guard (routeExpr3 pr pr2 eU).verdict == none
+
+end E4_2_7__d_trig__m__a_b__c_cos__n__p_m_196
+
+namespace E4_7_7_Trig_functions_m_1269
+
+-- 4.7.7 Trig functions.m:1269: `(Csc[x]^2*Sec[x])/(Sqrt[Sin[2*x]]*(-2 + Tan[x]))` (Rubi: elementary)
+def eK : EK := (.mul (.mul (.mul (.zpow (.inv (.mul (.add (.exp (.mul iK xK)) (.neg (.exp (.neg (.mul iK xK))))) (.inv (.mul (qK (2)) iK)))) (2)) (.exp (.mul (qK (-1/2)) (.log (.mul (.add (.exp (.mul iK (.mul (qK (2)) xK))) (.neg (.exp (.neg (.mul iK (.mul (qK (2)) xK)))))) (.inv (.mul (qK (2)) iK))))))) (.inv (.mul (.add (.exp (.mul iK xK)) (.exp (.neg (.mul iK xK)))) (.inv (qK (2)))))) (.inv (.add (qK (-2)) (.mul (.mul (.add (.exp (.mul iK xK)) (.neg (.exp (.neg (.mul iK xK))))) (.inv (.mul (qK (2)) iK))) (.inv (.mul (.add (.exp (.mul iK xK)) (.exp (.neg (.mul iK xK)))) (.inv (qK (2)))))))))
+
+def e : Expr := (((Risch.Trig.toTrig eK).map (·.et)).getD (.rat 0))
+
+def pr : Producers :=
+  ⟨fun _ => none, fun _ => none, fun _ => none⟩
+
+def pr2 : Producers2 :=
+  ⟨fun _ => none, fun _ => some (⟨((0 : Lvl 0)), (((-1 : Lvl 0) * X ^ 6 + (-3 : Lvl 0) * X ^ 4 + (-3 : Lvl 0) * X ^ 2 + (-1 : Lvl 0)) / ((16 : Lvl 0) * X ^ 7 + (16 : Lvl 0) * X ^ 6 + (-32 : Lvl 0) * X ^ 5 + (-16 : Lvl 0) * X ^ 4 + (16 : Lvl 0) * X ^ 3))⟩, none, ⟨(((9 : Lvl 0) * X ^ 1) / ((8 : Lvl 0))), ((-3/8 : Lvl 0) * X ^ 2 + (1/4 : Lvl 0)), (((-1 : Lvl 0) * X ^ 2 + (3 : Lvl 0) * X ^ 1 + (1 : Lvl 0)) / ((24 : Lvl 0) * X ^ 2)), [⟨(1/16 : ℚ), ((1/5 : Lvl 0) * X ^ 10 + (-9 : Lvl 0) * X ^ 9 + (41 : Lvl 0) * X ^ 8 + (-6 : Lvl 0) * X ^ 7 + (-115 : Lvl 0) * X ^ 6 + (149/5 : Lvl 0) * X ^ 5 + (115 : Lvl 0) * X ^ 4 + (-6 : Lvl 0) * X ^ 3 + (-41 : Lvl 0) * X ^ 2 + (-9 : Lvl 0) * X ^ 1 + (-1/5 : Lvl 0)), ((1 : Lvl 0) * X ^ 8 + (-12 : Lvl 0) * X ^ 7 + (106/5 : Lvl 0) * X ^ 6 + (24 : Lvl 0) * X ^ 5 + (-217/5 : Lvl 0) * X ^ 4 + (-24 : Lvl 0) * X ^ 3 + (106/5 : Lvl 0) * X ^ 2 + (12 : Lvl 0) * X ^ 1 + (1 : Lvl 0))⟩]⟩), fun _ => none, fun _ => none⟩
+
+/-! The forgeries (rule 9b): each must give the report back. -/
+/-- Every stored part's last component moved by 1 (`B ↦ B + 1`; G0's and Sub's `f ↦ f + 1`). -/
+def prS : Producers := ⟨fun q => (pr.g0 q).map fun x => ({ x.1 with f := x.1.f + 1 }, x.2),
+  fun q => (pr.sub q).map fun x => ({ x.1 with f := x.1.f + 1 }, x.2),
+  fun q => (pr.hyp q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2)⟩
+def pr2S : Producers2 := ⟨pr2.g0k, fun q => (pr2.hypB q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2),
+  fun q => (pr2.hypK q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2), pr2.sq⟩
+/-- Every certificate's moved by 1 (`t ↦ t + 1`; G0's and Sub's `Y ↦ Y + 1`). -/
+def prC : Producers := ⟨fun q => (pr.g0 q).map fun x => (x.1, ⟨x.2.X, x.2.Y + 1⟩),
+  fun q => (pr.sub q).map fun x => (x.1, ⟨x.2.X, x.2.Y + 1⟩),
+  fun q => (pr.hyp q).map fun x => (x.1, { x.2 with t := x.2.t + 1 })⟩
+def pr2C : Producers2 := ⟨pr2.g0k,
+  fun q => (pr2.hypB q).map fun x => (x.1, x.2.1.map fun c => { c with t := c.t + 1 }, { x.2.2 with t := x.2.2.t + 1 }),
+  fun q => (pr2.hypK q).map fun x => (x.1, { x.2 with c := { x.2.c with t := x.2.c.t + 1 } }), pr2.sq⟩
+
+#guard (let r := Risch.Trig.routeTrig3 pr pr2 eK; tagT3 r == "norm hypB integralLog" && r.verdict == some true)
+#guard (Risch.Trig.routeTrig3 prS pr2S eK).verdict == none
+#guard (Risch.Trig.routeTrig3 prC pr2C eK).verdict == none
+
+
+-- C2: the normalized route answers through the producer, and both certificates are accepted
+#guard tag3 (routeExpr3 pr pr2 e) == "norm hypB integralLog"
+#guard (routeExpr3 pr pr2 e).verdict == some true
+#guard Risch.NonVac.modelCheck e (Risch.NonVac.canonCert e)
+#guard Risch.NonVac.modelReach e
+-- C2's forgeries (rule 9b): each refused
+#guard (fRoot (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRoot (Risch.NonVac.canonCert e))
+#guard (fRw (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRw (Risch.NonVac.canonCert e))
+-- C3: undefined everywhere: refused by the canonical certificate, no verdict from the router
+def eU : Expr := .add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))
+#guard !Risch.NonVac.modelCheck eU (Risch.NonVac.canonCert eU)
+#guard !Risch.NonVac.modelReach eU
+#guard !Risch.NonVac.modelCheck e (Risch.NonVac.canonCert eU)
+#guard (routeExpr3 pr pr2 eU).verdict == none
+
+end E4_7_7_Trig_functions_m_1269
+
+namespace E4_4_7__d_trig__m__a_b__c_cot__n__p_m_132
+
+-- 4.4.7 (d trig)^m (a+b (c cot)^n)^p.m:132: `(-1 + Cot[x]^2)^(3/2)` (Rubi: elementary)
+def eK : EK := (.exp (.mul (qK (3/2)) (.log (.add (qK (-1)) (.zpow (.mul (.mul (.add (.exp (.mul iK xK)) (.exp (.neg (.mul iK xK)))) (.inv (qK (2)))) (.inv (.mul (.add (.exp (.mul iK xK)) (.neg (.exp (.neg (.mul iK xK))))) (.inv (.mul (qK (2)) iK))))) (2))))))
+
+def e : Expr := (((Risch.Trig.toTrig eK).map (·.et)).getD (.rat 0))
+
+def pr : Producers :=
+  ⟨fun _ => none, fun _ => none, fun _ => none⟩
+
+def hkC : HypLogCertK (QF (2)) := (⟨((-3/2 : Lvl 0) * X ^ 2 + (4 : Lvl 0)), ((3/8 : Lvl 0) * X ^ 3 + (-17/8 : Lvl 0) * X ^ 1), ((cc (⟨(1/4 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 2 + cc (⟨(-1/4 : ℚ), (0 : ℚ)⟩ : QF (2))) / (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 2)),
+      [⟨(⟨(1/4 : ℚ), (0 : ℚ)⟩ : QF (2)), (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 10 + cc (⟨(-10 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 8 + cc (⟨(30 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 6 + cc (⟨(-30 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 4 + cc (⟨(10 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 2 + cc (⟨(-1 : ℚ), (0 : ℚ)⟩ : QF (2))), (cc (⟨(-2 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 8 + cc (⟨(14 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 6 + cc (⟨(-26 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 4 + cc (⟨(14 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 2 + cc (⟨(-2 : ℚ), (0 : ℚ)⟩ : QF (2)))⟩, ⟨(⟨(0 : ℚ), (1 : ℚ)⟩ : QF (2)), (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (2)) * tt ^ 2 + cc (⟨(-1 : ℚ), (0 : ℚ)⟩ : QF (2))), (cc (⟨(0 : ℚ), (1 : ℚ)⟩ : QF (2)))⟩]⟩ : HypLogCertK (QF (2)))
+
+def pr2 : Producers2 :=
+  ⟨fun _ => none, fun _ => none, fun _ => some (⟨((0 : Lvl 0)), (((1 : Lvl 0) * X ^ 4 + (-6 : Lvl 0) * X ^ 2 + (1 : Lvl 0)) / ((2 : Lvl 0) * X ^ 5 + (2 : Lvl 0) * X ^ 3))⟩, { d := (2), c := hkC }), fun _ => none⟩
+
+/-! The forgeries (rule 9b): each must give the report back. -/
+/-- Every stored part's last component moved by 1 (`B ↦ B + 1`; G0's and Sub's `f ↦ f + 1`). -/
+def prS : Producers := ⟨fun q => (pr.g0 q).map fun x => ({ x.1 with f := x.1.f + 1 }, x.2),
+  fun q => (pr.sub q).map fun x => ({ x.1 with f := x.1.f + 1 }, x.2),
+  fun q => (pr.hyp q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2)⟩
+def pr2S : Producers2 := ⟨pr2.g0k, fun q => (pr2.hypB q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2),
+  fun q => (pr2.hypK q).map fun x => (⟨x.1.A, x.1.B + 1⟩, x.2), pr2.sq⟩
+/-- Every certificate's moved by 1 (`t ↦ t + 1`; G0's and Sub's `Y ↦ Y + 1`). -/
+def prC : Producers := ⟨fun q => (pr.g0 q).map fun x => (x.1, ⟨x.2.X, x.2.Y + 1⟩),
+  fun q => (pr.sub q).map fun x => (x.1, ⟨x.2.X, x.2.Y + 1⟩),
+  fun q => (pr.hyp q).map fun x => (x.1, { x.2 with t := x.2.t + 1 })⟩
+def pr2C : Producers2 := ⟨pr2.g0k,
+  fun q => (pr2.hypB q).map fun x => (x.1, x.2.1.map fun c => { c with t := c.t + 1 }, { x.2.2 with t := x.2.2.t + 1 }),
+  fun q => (pr2.hypK q).map fun x => (x.1, { x.2 with c := { x.2.c with t := x.2.c.t + 1 } }), pr2.sq⟩
+
+#guard (let r := Risch.Trig.routeTrig3 pr pr2 eK; tagT3 r == "norm hypK integralLogK" && r.verdict == some true)
+#guard (Risch.Trig.routeTrig3 prS pr2S eK).verdict == none
+#guard (Risch.Trig.routeTrig3 prC pr2C eK).verdict == none
+
+
+-- C2: the normalized route answers through the producer, and both certificates are accepted
+#guard tag3 (routeExpr3 pr pr2 e) == "norm hypK integralLogK"
+#guard (routeExpr3 pr pr2 e).verdict == some true
+#guard Risch.NonVac.modelCheck e (Risch.NonVac.canonCert e)
+#guard Risch.NonVac.modelReach e
+-- C2's forgeries (rule 9b): each refused
+#guard (fRoot (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRoot (Risch.NonVac.canonCert e))
+#guard (fRw (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRw (Risch.NonVac.canonCert e))
+-- C3: undefined everywhere: refused by the canonical certificate, no verdict from the router
+def eU : Expr := .add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))
+#guard !Risch.NonVac.modelCheck eU (Risch.NonVac.canonCert eU)
+#guard !Risch.NonVac.modelReach eU
+#guard !Risch.NonVac.modelCheck e (Risch.NonVac.canonCert eU)
+#guard (routeExpr3 pr pr2 eU).verdict == none
+
+end E4_4_7__d_trig__m__a_b__c_cot__n__p_m_132
+
+end Risch.NonVac.TestsS7d
 ```

@@ -5,8 +5,10 @@ when it should. Each control runs run_tests.py on small Lean files (no imports, 
 scratch directory:
   positive: two passing files in the parallel phase, a timed file within its limit, and a budget
     file within its limit in the parallel phase, exit 0;
-  negative: a false `#guard` (exit 1, FAIL and its error text printed); output containing "error"
-    with lean exiting 0 (ERR); a failure among passing files in the parallel phase (not lost); a
+  positive (lead, 2026-11-15): a file declaring and printing `classNZ_error` and printing "an error
+    in the output" passes (only Lean's own error diagnostics, or a non-zero exit, make ERR);
+  negative: a false `#guard` (exit 1, FAIL and ERR, its error text printed); a type error (FAIL,
+    ERR); a failure among passing files in the parallel phase (not lost); a
     timed file over its limit (timeout); a false `#guard` in the timed phase; a budget file over
     its limit in the parallel phase (timeout).
 Pure functions: `select_files` with and without `--no-kernel`; `auto_jobs` on fake cgroup files
@@ -45,7 +47,9 @@ import run_tests  # noqa: E402
 
 GOOD = "#guard (1 : Nat) + 1 == 2\n"
 BAD = "#guard (1 : Nat) + 1 == 3  -- run_tests negative control\n"
-SAYS_ERROR = '#eval IO.println "an error in the output"\n'
+SAYS_ERROR = ('theorem classNZ_error : True := trivial\n#print axioms classNZ_error\n'
+              '#eval IO.println "an error in the output"\n')
+TYPE_ERROR = "example : (1 : Nat) = 2 := rfl  -- run_tests negative control\n"
 SLOW = "#eval IO.sleep 8000\n"
 
 
@@ -84,7 +88,30 @@ def main():
            ["--timed", f"{slow}=60"])
     expect("negative: false #guard", [bad], 1, [r"FAIL .*Bad\.lean", r"\| .*Bad\.lean:1:0: error",
                                                 r"tests fail=1"])
-    expect("negative: 'error' in output, lean exit 0", [says], 1, [r"ERR .*SaysError\.lean"])
+    expect("positive: a declaration named classNZ_error and 'error' in output, lean exit 0", [says],
+           0, [r"tests fail=0"])
+    expect("negative: false #guard is FAIL and ERR", [bad], 1, [r"FAIL .*Bad\.lean", r"ERR .*Bad\.lean"])
+    terr = write("TypeError.lean", TYPE_ERROR)
+    expect("negative: a type error is FAIL and ERR", [terr], 1,
+           [r"FAIL .*TypeError\.lean", r"ERR .*TypeError\.lean"])
+    # diagnose(), pure: a non-zero exit with no error line is still FAIL and ERR (lead, 2026-11-15)
+    d = run_tests.diagnose
+    f = "Test/X.lean"
+    for name, got, want in [
+        ("non-zero exit, no error line", d(f, "ok", 1, "something went wrong\n")[:2],
+         ["FAIL Test/X.lean", "ERR Test/X.lean"]),
+        ("killed (timeout), no output", d(f, "timeout", -9, "")[:2],
+         ["FAIL Test/X.lean (timeout)", "ERR Test/X.lean"]),
+        ("exit 0, Lean error line for the file", d(f, "ok", 0, "Test/X.lean:3:4: error: boom\n")[:1],
+         ["ERR Test/X.lean"]),
+        ("exit 0, an `error:` line", d(f, "ok", 0, "error: unknown package 'x'\n")[:1], ["ERR Test/X.lean"]),
+        ("exit 0, 'error' inside names and text only",
+         d(f, "ok", 0, "'Risch.classNZ_error' depends on axioms: [propext]\nno error here\n"
+                       "Test/Y.lean:1:0: error: another file's line\n  Test/X.lean:1:0: error: indented\n"), []),
+        ("exit 0, a warning", d(f, "ok", 0, "Test/X.lean:1:8: warning: declaration uses 'sorry'\n"), []),
+    ]:
+        if got != want:
+            fails.append(f"diagnose, {name}: got {got}, expected {want}")
     expect("negative: one failure among passing files (parallel)", [g1, bad, g2], 1,
            [r"FAIL .*Bad\.lean"])
     expect("negative: timed file over its limit", [slow], 1, [r"FAIL .*Slow\.lean \(timeout"],
@@ -235,7 +262,7 @@ def main():
         print("run_tests.py self-test FAILED:")
         print("\n".join("  " + f for f in fails))
         return 1
-    print(f"run_tests.py self-test passed (4 positive and 7 negative run controls; --phase: 2 "
+    print(f"run_tests.py self-test passed (5 positive and 8 negative run controls; 6 diagnose cases; --phase: 2 "
           f"positive and 3 negative; select_files, "
           f"{len(cases)} auto_jobs cases, sys_reserve_mb, the GitHub multiplier (3 runs), "
           f"the default limit (4 runs), order_parallel, missing_entries, the ci.yml step)")
