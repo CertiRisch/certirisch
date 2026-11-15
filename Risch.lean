@@ -546,6 +546,7 @@ import Risch.GCInt.AbsIrr
 import Risch.GCInt.AbsIrrQbar
 import Risch.GCInt.Family
 import Risch.GCInt.Places
+import Risch.GCInt.PlaceOf
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
