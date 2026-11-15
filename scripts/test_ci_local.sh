@@ -22,8 +22,10 @@ fails=0
 # mkcommit FILE...: commit = HEAD's tree with ci.yml := $T/ci.yml and the given edits.
 # Edits: "rm:PATH" deletes PATH; "add:PATH" adds PATH with the content of $T/added.lean.
 # run_tests.py is always a stub: $RUN_TESTS_STUB (Python source) if set, else one that exits 0.
-# scripts/test_preflight.sh and scripts/test_docs_only.sh (the host self-tests) are always stubs:
-# $PREFLIGHT_STUB / $DOCSONLY_STUB (bash) if set, else ones that exit 0.
+# scripts/test_preflight.sh, scripts/test_docs_only.sh and scripts/ci_local/test_run_steps.py (the
+# host self-tests) are always stubs: $PREFLIGHT_STUB / $DOCSONLY_STUB (bash) / $RUNSTEPS_STUB
+# (Python) if set, else ones that exit 0 (the real test_run_steps.py would reject the stub ci.yml,
+# whose steps have no lanes).
 # scripts/ci_local/routecheck.sh (the routed check's step) is always a stub: $ROUTECHECK_STUB (bash)
 # if set, else one that exits 0. These edits are not under the routed check's paths, so the routed
 # check is skipped unless a case adds a file under one of them.
@@ -34,12 +36,14 @@ mkcommit() {
   printf '%s\n' "${ROUTECHECK_STUB:-echo routecheck stub}" >"$T/routecheck.sh"
   printf '%s\n' "${PREFLIGHT_STUB:-echo test_preflight stub}" >"$T/test_preflight.sh"
   printf '%s\n' "${DOCSONLY_STUB:-echo test_docs_only stub}" >"$T/test_docs_only.sh"
+  printf '%s\n' "${RUNSTEPS_STUB:-print(\"test_run_steps stub\")}" >"$T/test_run_steps.py"
   GIT_INDEX_FILE=$idx git read-tree HEAD
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/routecheck.sh"),scripts/ci_local/routecheck.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_preflight.sh"),scripts/test_preflight.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_docs_only.sh"),scripts/test_docs_only.sh"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_run_steps.py"),scripts/ci_local/test_run_steps.py"
   for e in "$@"; do
     case "$e" in
       rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;;
@@ -305,6 +309,21 @@ rc_forgery routecheck-row-contrary 's/^    if decision == "run":$/    if False:/
 workflow '      - name: one
         run: echo one'
 expect host-rows 0 '^\| H2 \| Host self-test: scripts/test_docs_only.sh \| passed \| 0 \|'
+expect host-rows-h3 0 '^\| H3 \| Host self-test: scripts/ci_local/test_run_steps.py \| passed \| 0 \| [0-9.]+ \| host \|'
+# H3 (a Python self-test, run with python3) failing: FAILED, the container never started
+RUNSTEPS_STUB='import sys; print("run_steps stub fails"); sys.exit(1)' \
+  expect host-h3-fails 1 '^\| H3 \| Host self-test: scripts/ci_local/test_run_steps.py \| FAILED \| 1 \|'
+# the record's lane, start and end columns (lead, 2026-11-11): a step with no lane runs in S3;
+# named steps get their lanes (Axiom audit: L4; the harness self-test: S3)
+expect lanes-columns 0 '^\| [0-9]+ \| one \| passed \| 0 \| [0-9.]+ \| S3 \| [0-9.]+ \| [0-9.]+ \|$'
+workflow '      - name: Axiom audit
+        run: echo audit
+      - name: Harness self-test (process-group cleanup)
+        run: echo harness'
+expect lanes-l4 0 '^\| [0-9]+ \| Axiom audit \| passed \| 0 \| [0-9.]+ \| L4 \|'
+expect lanes-s3 0 '^\| [0-9]+ \| Harness self-test \(process-group cleanup\) \| passed \| 0 \| [0-9.]+ \| S3 \|'
+workflow '      - name: one
+        run: echo one'
 # a failing host self-test: FAILED, the next one skipped, the container never started
 PREFLIGHT_STUB='echo preflight stub fails; exit 1' \
   expect host-fails 1 '^\| H1 \| Host self-test: scripts/test_preflight.sh \| FAILED \| 1 \|'
@@ -320,7 +339,7 @@ if cmp -s scripts/ci_local.sh "$T/rcclone/scripts/ci_local.sh"; then
 else
   sha=$(mkcommit)
   "$T/rcclone/scripts/ci_local.sh" "$sha" >"$T/host-row-lost.out" 2>&1; rc=$?
-  if [ "$rc" -eq 2 ] && grep -q '^## Run .*: ERROR (host self-tests: 1 rows, expected 2)' "$T/records/$sha.md" 2>/dev/null
+  if [ "$rc" -eq 2 ] && grep -q '^## Run .*: ERROR (host self-tests: 2 rows, expected 3)' "$T/records/$sha.md" 2>/dev/null
   then echo "ok   host-row-lost (exit $rc)"
   else echo "FAIL host-row-lost: exit $rc (output $T/host-row-lost.out)"; fails=$((fails + 1)); fi
   rm -f "$T/records/$sha.md"

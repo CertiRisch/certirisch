@@ -88,6 +88,30 @@ Statements and definitions verbatim in appendices, the full pre-sign-off checkli
 (`mutate_common.py`, failure-site check, statement-level controls), stop triggers, and an
 estimate."
 
+## Amendment during the build: T8's `hcen` (lead, 2026-11-14)
+
+Found while building K5. **T8 as signed off was stronger than the proof plan covers.** The lead's
+answer 4 dropped the genus conjunct from `checkK`, so T8 (and T9) cover genus `≥ 4`. There an `X`
+with the disc pattern can have a disc whose `x`-centre lies in `F_{p^r}`, `r ≥ 2` (a pair centre
+`c̄ ∈ F_{p²}` and its conjugate need 4 points). The proof (THEOREM-K Remark 1.3: in genus `≤ 3` every
+centre is `F_p`-rational) assumes `F_p`-rational `x`-centres; its only extension field is `ℚ_p(√a)`
+(K1b), for conjugate `y`-values.
+
+**Signed off: option A.** T8 gains the hypothesis
+
+    (hcen : ∀ α ∈ (polyCl σ X.u).roots, ‖α‖ ≤ 1 → ∃ c : ℤ_[p], ‖α − (c : PadicAlgCl p)‖ < 1)
+
+and T22 gains the same conjunct. T9's statement is unchanged: its proof obtains `hcen` from `kcheck`
+(`finPart_spec` and the centre product: the reduced integral roots of `u` are the centres
+`cᵢ ∈ F_p`). So T8 covers exactly what the criterion certifies, in every genus. Appendix A is
+updated; the statement check (`Test/Adr27Statements.lean`) gains T8 and T22 when they are proved,
+with a negative-control perturbation that drops `hcen` (it must fail).
+
+**Not taken:** option B, keeping T8 and extending the proof to `x`-centres in `F_{p^r}` (disc
+theory over unramified `O_r`, the value group of `K_r`, and T1/T6 beyond `ℚ_p` or a Galois-orbit
+aggregation; a guessed 3,000–6,000 lines). It is recorded as the genus `≥ 4` follow-up. Option C
+(`genus ≤ 3` in T8) would need the genus conjunct back in `checkK`, reversing answer 4.
+
 ## Summary
 
 **What it answers.** On ADR 0023's inputs in genus 2 and 3 (`y² = P`, `deg P ∈ {5, 7}`, residue
@@ -303,7 +327,7 @@ triggers S1–S11. **The soundness milestone K0–K5 merges before K6** (lead, a
 | T5 | `rank_hermite` | **Lemma R's core**: Hermite interpolation with `t` top coefficients | K1 |
 | T6 | `kernel_core` | **Steps 6–8**: congruences, `Λ = 0` and full column rank ⇒ every `Δ = 0` | K1 |
 | T7 | `kcheck_pattern` | **Prop. 5.1**: `kcheck` passes ⇒ the disc pattern over `ℚ̄_p`, for an agreeing `σ` | K4 |
-| T8 | `kernel_K` | **Theorem K**: odd `p`, good reduction, `X` valid, reduced, `1 ≤ deg ≤ g`, with the disc pattern, `σ(√d) ∈ ℚ_p` or `X` rational ⇒ `N·X` not principal (realization over `ℚ̄_p`) | K2, K3, K5 |
+| T8 | `kernel_K` | **Theorem K**: odd `p`, good reduction, `X` valid, reduced, `1 ≤ deg ≤ g`, with the disc pattern, `σ(√d) ∈ ℚ_p` or `X` rational, **`F_p`-rational `x`-centres (`hcen`, amendment 2026-11-14)** ⇒ `N·X` not principal (realization over `ℚ̄_p`) | K2, K3, K5 |
 | T9 | `divisor_factsK` | V8′: a checked certificate ⇒ `N·X` not principal, any realization | K5 |
 | T10 | `checkK_infinite_order` | V9′: `N·D` not principal | K5 |
 | T11 | `checkK_not_elementary` | V10′: no elementary integral | K5 |
@@ -317,7 +341,7 @@ triggers S1–S11. **The soundness milestone K0–K5 merges before K6** (lead, a
 | T19 | `stepK_complete` | **completeness** at an eligible prime, for `maxK` large enough | K6 |
 | T20 | `exists_eligible` | **K6**: an eligible prime exists | K6 |
 | T21 | `rischK_total` | **totality**, genus 2–3: for large bounds, never `noPrime` | K6 |
-| T22 | `kernel_K_nonvacuous` | T8's hypotheses are satisfiable (except principality) | K5 |
+| T22 | `kernel_K_nonvacuous` | T8's hypotheses are satisfiable (except principality), `hcen` included (amendment 2026-11-14) | K5 |
 | T23 | `kcheck_nonvacuous` | T7's hypothesis is satisfiable | K0 |
 
 **Proof sketches** (*our reading*; the full mathematics is `THEOREM-K.md`, reviewed).
@@ -769,7 +793,8 @@ to v1's open questions", above).
   likewise ADR 0023's `torsion n`. This is **the follow-up that completes integration end to end**
   (lead, 2026-11-14, answer 2).
 - **Genus `≥ 4`:** unramified extensions in `x` for non-rational centres. `kcheck`'s soundness
-  already holds there (v1.1); the criterion refuses such centres today.
+  already holds there (v1.1); the criterion refuses such centres today. **Option B of the 2026-11-14
+  amendment:** drop T8's `hcen` by extending its proof to `x`-centres in `F_{p^r}`.
 - **Inert primes for irrational data:** Theorem K holds there, but the criterion reduces through a
   degree-1 `𝔭`.
 
@@ -1316,8 +1341,9 @@ theorem kcheck_pattern {P : Lvl 0} {d : ℚ} [Fact (¬ IsSquare d)] {e : PEmb} [
   sorry
 
 /-- **T8 (Theorem K, curve level).** Odd `p`, good reduction, `X` valid and reduced of degree
-`1 ≤ deg ≤ g` with the disc pattern over `ℚ̄_p` through `σ`: no positive multiple of `X` is
-principal, in a realization over `ℚ̄_p`. -/
+`1 ≤ deg ≤ g` with the disc pattern over `ℚ̄_p` through `σ`, and every integral root of `u` in the
+disc of a point of `ℤ_p` (`hcen`; amendment of 2026-11-14, found during the build): no positive
+multiple of `X` is principal, in a realization over `ℚ̄_p`. -/
 theorem kernel_K (hp2 : p ≠ 2) {inp : HypInput} {res : TorCert} (hres : checkRes inp res = true)
     [Fact (¬ IsSquare res.d)] (hgood : GoodRed p inp.P)
     {L : Type} [Field L] [Differential L] [Algebra (PadicAlgCl p) L]
@@ -1326,6 +1352,7 @@ theorem kernel_K (hp2 : p ≠ 2) {inp : HypInput} {res : TorCert} (hres : checkR
     (hX0 : 1 ≤ X.u.natDegree)
     (hσ : ratMP X = true ∨ ∃ r : ℚ_[p], σ (QF.ω res.d) = (r : PadicAlgCl p))
     (hK1 : K1Pattern (polyCl σ (polyQF res.d inp.P)) (polyCl σ X.u) (polyCl σ X.v))
+    (hcen : ∀ α ∈ (polyCl σ X.u).roots, ‖α‖ ≤ 1 → ∃ c : ℤ_[p], ‖α - (c : PadicAlgCl p)‖ < 1)
     (N : ℕ) (hN : 1 ≤ N) :
     ¬ Prin (checkCurve_of_checkRes hres) R ((N : ℤ) • mpDiv σ X) := by
   sorry
@@ -1469,7 +1496,8 @@ theorem kernel_K_nonvacuous :
       (σ : QF res.d →+* PadicAlgCl 3) (X : MP (QF res.d)),
       GoodRed 3 inp.P ∧ X.Valid (polyQF res.d inp.P) ∧ X.u.natDegree ≤ genus inp.P ∧
       1 ≤ X.u.natDegree ∧ (ratMP X = true ∨ ∃ r : ℚ_[3], σ (QF.ω res.d) = (r : PadicAlgCl 3)) ∧
-      K1Pattern (polyCl σ (polyQF res.d inp.P)) (polyCl σ X.u) (polyCl σ X.v) := by
+      K1Pattern (polyCl σ (polyQF res.d inp.P)) (polyCl σ X.u) (polyCl σ X.v) ∧
+      (∀ α ∈ (polyCl σ X.u).roots, ‖α‖ ≤ 1 → ∃ c : ℤ_[3], ‖α - (c : PadicAlgCl 3)‖ < 1) := by
   sorry
 
 /-- **T23 (T7 is not vacuous; the honest control).** Some `kcheck` call passes, together with an
