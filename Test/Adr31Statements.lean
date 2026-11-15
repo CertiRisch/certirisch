@@ -11,7 +11,8 @@ repository statement drifts from its signed-off text, this file stops compiling.
 `~/scratch/adr31/stmt/gen.py`; each later stage adds the statements it proves, the same way.
 
 Stage F1: S1 (`toL_hom`), S1b (`evalAll_realize`), S2 (`annihilated`). Stage F2: S3
-(`checkParamF_irreducible`), S4 (`paramF_pins`).
+(`checkParamF_irreducible`), S4 (`paramF_pins`). Stage F3: S5 (`runG0F_sound`), S6
+(`runG0F_hasElementaryIntegral`), S8 (`holds_reads`), S8b (`holds_forall`), S9 (`runG0F_integral_eq`).
 -/
 
 universe u
@@ -109,6 +110,66 @@ theorem paramF_pins {inp : G0FInput} {fa : Factor} (h : checkParamF fa = true)
 
 example : type_of% @paramF_pins.{u} = type_of% @_root_.Risch.G0F.paramF_pins.{u} := rfl
 #same_binders paramF_pins _root_.Risch.G0F.paramF_pins
+
+/-- **S5 (soundness).** Every answer holds in every realization, for every producer. -/
+theorem runG0F_sound (prod : G0FInput → Option G0FCert) (inp : G0FInput)
+    (R : G0FRealization inp C L) : (runG0F prod inp).Holds R :=
+  by apply _root_.Risch.G0F.runG0F_sound <;> assumption
+
+example : type_of% @runG0F_sound.{u} = type_of% @_root_.Risch.G0F.runG0F_sound.{u} := rfl
+#same_binders runG0F_sound _root_.Risch.G0F.runG0F_sound
+
+/-- **S6 (an `integral` answer is elementary).** -/
+theorem runG0F_hasElementaryIntegral (prod : G0FInput → Option G0FCert) (inp : G0FInput)
+    (R : G0FRealization inp C L) {c : G0FCert} {hc : checkG0F inp c = true}
+    {ics : List (Σ fa : Factor, CheckedIC fa)}
+    (he : runG0F prod inp = .integral c hc ics) :
+    HasElementaryIntegral L R.srcVal :=
+  by apply _root_.Risch.G0F.runG0F_hasElementaryIntegral <;> assumption
+
+example : type_of% @runG0F_hasElementaryIntegral.{u} = type_of% @_root_.Risch.G0F.runG0F_hasElementaryIntegral.{u} := rfl
+#same_binders runG0F_hasElementaryIntegral _root_.Risch.G0F.runG0F_hasElementaryIntegral
+
+/-- **S8 (v2, review M-1: ADR 0028 X-S9's form; the meaning reads the run's certificate).** If an
+answer of the run holds in `R`, then for some answered factor `F(x, E) = 0`, the coordinate map
+exists (`∃ ρ, ρ(s) = coord(x, E)`; v3, re-review N-4), and `E` is that factor's **run**
+certificate's value along it: a `ρ`-free reading, never another branch's. -/
+theorem holds_reads (prod : G0FInput → Option G0FCert) (inp : G0FInput) {c : G0FCert}
+    {hc : checkG0F inp c = true} {ics : List (Σ fa : Factor, CheckedIC fa)}
+    (he : runG0F prod inp = .integral c hc ics) (R : G0FRealization inp C L)
+    (h : (runG0F prod inp).Holds R) :
+    ∃ p ∈ ics, p.1.evalAt R.ev R.srcVal = 0 ∧
+      (∃ ρ : Lvl 0 →+* L, ρ (Lvl.x 0) = p.1.coordAt R.ev R.srcVal) ∧
+      ∀ ρ : Lvl 0 →+* L, ρ (Lvl.x 0) = p.1.coordAt R.ev R.srcVal →
+        R.srcVal = certVal C ρ p.2.1 :=
+  by apply _root_.Risch.G0F.holds_reads <;> assumption
+
+example : type_of% @holds_reads.{u} = type_of% @_root_.Risch.G0F.holds_reads.{u} := rfl
+#same_binders holds_reads _root_.Risch.G0F.holds_reads
+
+/-- **S8b (v2, review M-1: ADR 0028 X-S10's form; the `∀ ρ` half).** For an answer of the run, in
+every realization, some answered factor has `F(x, E) = 0`, and **every** `ρ` with the source
+equation reads `E` as its certificate's value. -/
+theorem holds_forall (prod : G0FInput → Option G0FCert) (inp : G0FInput) {c : G0FCert}
+    {hc : checkG0F inp c = true} {ics : List (Σ fa : Factor, CheckedIC fa)}
+    (he : runG0F prod inp = .integral c hc ics) (R : G0FRealization inp C L) :
+    ∃ p ∈ ics, p.1.evalAt R.ev R.srcVal = 0 ∧
+      ∀ ρ : Lvl 0 →+* L, ρ p.1.X = R.ev (Lvl.x 0) → ρ p.1.W = R.srcVal →
+        R.srcVal = certVal C ρ p.2.1 :=
+  by apply _root_.Risch.G0F.holds_forall <;> assumption
+
+example : type_of% @holds_forall.{u} = type_of% @_root_.Risch.G0F.holds_forall.{u} := rfl
+#same_binders holds_forall _root_.Risch.G0F.holds_forall
+
+/-- **S9 (provenance).** The answer's certificates are v1's on the factors' `W·X′`, in order:
+`runG0F`'s `integral` carries exactly `ratIntegrals c.factors`. -/
+theorem runG0F_integral_eq (prod : G0FInput → Option G0FCert) (inp : G0FInput) {c : G0FCert}
+    {hc : checkG0F inp c = true} {ics} (he : runG0F prod inp = .integral c hc ics) :
+    prod inp = some c ∧ ratIntegrals c.factors = some ics :=
+  by apply _root_.Risch.G0F.runG0F_integral_eq <;> assumption
+
+example : type_of% @runG0F_integral_eq = type_of% @_root_.Risch.G0F.runG0F_integral_eq := rfl
+#same_binders runG0F_integral_eq _root_.Risch.G0F.runG0F_integral_eq
 
 
 end Risch.G0F.Adr31Statements
