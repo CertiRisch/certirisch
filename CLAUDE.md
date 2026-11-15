@@ -444,6 +444,13 @@ review, and include the results in the ADR:
     intact. Why: conservativity proved but not tested has come up in
     ADR 0017 (M-2), ADR 0024 (L-1) and ADR 0028 amendment R (M-1) (lead,
     2026-11-15).
+12. **Negative controls are non-vacuous.** A negative control must fail
+    for a reason connected to what it tests, not because its input is
+    trivially refused (e.g. the empty certificate is refused for every
+    input, so swapping it in tests nothing). Show each control is
+    non-vacuous: its perturbation is genuinely false, or its forgery is
+    near an honest certificate. Why: ADR 0030 S7d review, M-1 (lead,
+    2026-11-15).
 
 ## Lean conventions
 
