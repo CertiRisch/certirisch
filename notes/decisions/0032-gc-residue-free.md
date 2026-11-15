@@ -1521,7 +1521,7 @@ GI-S3 `GReal.herm_sound`. No statement or encoding changed (T6 not reached).
   statements being universe-polymorphic; `#same_binders`) with `scripts/test_adr32_statements.py`
   (2 positive, 9 negative controls; passes), and its `fullsuite.sh` step. **Trust base: signed off by
   the lead, 2026-11-15.**
-- Lemma map: RISCH-177.
+- Lemma map: RISCH-178.
 
 **Commands run** (on `gc-gi1`, based on `main` after ADR 0032 and `gc-producers` landed):
 - `lake build`: `Build completed successfully (3867 jobs).`
