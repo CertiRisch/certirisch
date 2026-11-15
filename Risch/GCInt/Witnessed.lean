@@ -60,39 +60,57 @@ lemma eval₂_curve_xF (C : Curve) :
         RatFunc.algebraMap_X]
   rw [← h]; exact eval₂_curve_yF C
 
+/-- Ring homs out of `FF C` agreeing on `x` and `y` are equal. -/
+lemma ffHom_ext {C : Curve} {T : Type*} [Field T] {g h : FF C →+* T} (hx : g (xF C) = h (xF C))
+    (hy : g (yF C) = h (yF C)) : g = h := by
+  refine AdjoinRoot.ringHom_ext ?_ hy
+  refine IsLocalization.ringHom_ext (nonZeroDivisors ℚ[X]) (Polynomial.ringHom_ext (fun q => ?_) ?_)
+  · exact congrArg (· q) (Subsingleton.elim ((g.comp (AdjoinRoot.of _)).comp ((algebraMap ℚ[X] _).comp
+      Polynomial.C)) ((h.comp (AdjoinRoot.of _)).comp ((algebraMap ℚ[X] _).comp Polynomial.C)))
+  · simp only [RingHom.comp_apply, RatFunc.algebraMap_X]
+    exact hx
+
 section Witnessed
 
 variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L)
 
-/-- **A witnessed place:** G2's expansion `ε` of a place witness `w` (`IsExpansion`), and a root
-`θ ∈ Ck` of `μ`, give a place of `L` with `x ↦ ρ(α) + ρ(c) tᵉ`, `y ↦ ρ(ε y)` (`ρ : θ ↦ θ`). -/
-theorem GReal.exists_witnessedPlace [Fact (Irreducible inp.C.toPolyK)] {w : PlaceW}
-    [Fact (Irreducible (CPolynomial.toPoly w.μ))]
-    (ε : FF inp.C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)))
-    (hε : IsExpansion inp.C w (RingEquiv.refl _) ε) (hc : ev w.μ w.c ≠ 0) (he : 1 ≤ w.e)
-    (θ : Ck) (hθ : (CPolynomial.toPoly w.μ).eval₂ (algebraMap ℚ Ck) θ = 0) :
-    ∃ p : DPlace Ck L,
-      p.φ R.x = lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ) (ε (xF inp.C)) ∧
-      p.φ R.y = lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ) (ε (yF inp.C)) := by
-  set ρ := AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ
-  set g := (lmap ρ).comp ε
+lemma GReal.toFF_xF : R.toFF (xF inp.C) = R.x := by
+  rw [xF, AdjoinRoot.algebraMap_eq, R.toFF_of, ← RatFunc.algebraMap_X, R.Φ₀_algebraMap, aeval_X]
+
+/-- **A place from an expansion of `FF C`:** a ring hom `g : FF C → Ck((t))` with `g(x)` not a
+constant gives a place `p` of `L` with `p.φ ∘ R.toFF = g`. -/
+theorem GReal.exists_place_of_hom (g : FF inp.C →+* LaurentSeries Ck)
+    (hs : ∀ r : Ck, g (xF inp.C) ≠ algebraMap Ck _ r) :
+    ∃ p : DPlace Ck L, p.φ.comp R.toFF = g := by
   have hy : inp.C.toPoly.eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ (LaurentSeries Ck)) (g (xF inp.C)))
       (g (yF inp.C)) = 0 := by
     rw [← map_eval₂₂, eval₂_curve_xF, map_zero]
-  have hs : IsTransc (g (xF inp.C)) := by
-    refine isTransc_of_ne_C fun r hr => ?_
-    have h1 := congrArg (fun z : LaurentSeries Ck => z.coeff (w.e : ℤ)) hr
-    have hne : (w.e : ℤ) ≠ 0 := by omega
-    simp only [g, RingHom.comp_apply, lmap_coeff, hε.1, HahnSeries.map_coeff, PlaceW.xSeries] at h1
-    rw [← C_eq_algebraMap, HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hne] at h1
-    rw [map_add, HahnSeries.coeff_add, HahnSeries.ofPowerSeries_apply_coeff,
-      HahnSeries.ofPowerSeries_apply_coeff] at h1
-    simp only [Int.toNat_natCast, PowerSeries.coeff_C, PowerSeries.coeff_C_mul_X_pow, if_true,
-      show w.e ≠ 0 by omega, if_false, zero_add] at h1
-    have : ρ (ev w.μ w.c) = 0 := by rw [ev_apply]; exact h1
-    exact hc ((map_eq_zero_iff ρ ρ.injective).1 this)
-  exact ⟨R.placeOf _ hs _ hy, R.placeOf_x _ _ _ _, R.placeOf_y _ _ _ _⟩
+  refine ⟨R.placeOf _ (isTransc_of_ne_C hs) _ hy, ffHom_ext ?_ ?_⟩
+  · rw [RingHom.comp_apply, R.toFF_xF]; exact R.placeOf_x _ _ _ _
+  · rw [RingHom.comp_apply, show R.toFF (yF inp.C) = R.y from R.toFF_root]
+    exact R.placeOf_y _ _ _ _
+
+/-- **A witnessed place:** G2's expansion `ε` of a place witness `w` (`IsExpansion`), and a root
+`θ ∈ Ck` of `μ`, give a place `p` of `L` with `p.φ ∘ R.toFF = ρ ∘ ε` (`ρ : θ ↦ θ`); so
+`x ↦ ρ(α) + ρ(c) tᵉ`. -/
+theorem GReal.exists_witnessedPlace [Fact (Irreducible inp.C.toPolyK)] {w : PlaceW} [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+    (ε : FF inp.C →+* LaurentSeries (AdjoinRoot (CPolynomial.toPoly w.μ)))
+    (hε : IsExpansion inp.C w (RingEquiv.refl _) ε) (hc : ev w.μ w.c ≠ 0) (he : 1 ≤ w.e)
+    (θ : Ck) (hθ : (CPolynomial.toPoly w.μ).eval₂ (algebraMap ℚ Ck) θ = 0) :
+    ∃ p : DPlace Ck L, p.φ.comp R.toFF = (lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ)).comp ε := by
+  set ρ := AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ
+  refine R.exists_place_of_hom _ fun r hr => ?_
+  have h1 := congrArg (fun z : LaurentSeries Ck => z.coeff (w.e : ℤ)) hr
+  have hne : (w.e : ℤ) ≠ 0 := by omega
+  simp only [RingHom.comp_apply, lmap_coeff, hε.1, HahnSeries.map_coeff, PlaceW.xSeries] at h1
+  rw [← C_eq_algebraMap, HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hne] at h1
+  rw [map_add, HahnSeries.coeff_add, HahnSeries.ofPowerSeries_apply_coeff,
+    HahnSeries.ofPowerSeries_apply_coeff] at h1
+  simp only [Int.toNat_natCast, PowerSeries.coeff_C, PowerSeries.coeff_C_mul_X_pow, if_true,
+    show w.e ≠ 0 by omega, if_false, zero_add] at h1
+  have : ρ (ev w.μ w.c) = 0 := by rw [ev_apply]; exact h1
+  exact hc ((map_eq_zero_iff ρ ρ.injective).1 this)
 
 end Witnessed
 
