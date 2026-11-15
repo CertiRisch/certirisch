@@ -1,0 +1,240 @@
+{
+ "draft": "/home/claude/scratch/adr32/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr32/prod/Data32.lean",
+  "/home/claude/scratch/adr32/prod/Linv32W.lean",
+  "/home/claude/scratch/adr32/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "D2": "checkDeriv's B.den ≠ 0 is also checkMax's (c0) on the same B, inside checkCurveG's checkSupp; the run checks the curve first and every statement assumes checkCurveG",
+  "D4": "C.Valid is also checkIrr's first conjunct, inside checkCurveG (checked first; assumed by every statement)",
+  "H2": "checkSrcG (checked before checkHerm in the run; assumed by GI-S3) has g.d ≠ 0",
+  "H4": "the Bézout pair s·r.d + t·r.d′ = 1 forces r.d ≠ 0",
+  "N1": "checkHerm (before checkNil in the run; assumed by GI-S4) has r.d ≠ 0",
+  "V1": "a short ex makes piPow's zip take a sub-product of the listed π; the identity A·f + Bc·f_y = (sub-product) then still shows f(α, Y) separable off the listed fibres (fewer fibres only strengthens it)",
+  "C3": "an out-of-range A makes placeAt return the default PlaceW, whose μ = 0 has natDegree 0 ≠ 1, so the rationality conjunct (C4) refuses it (as ADR 0029's R3)",
+  "L1": "the check (cs.zip cols) and the meaning (antider: cs.zip gIdx) truncate alike, cols being gIdx mapped, so a short or long cs denotes the combination the check examined"
+ },
+ "required": {
+  "R2": {
+   "statements": [
+    "residueFree_algebraic"
+   ],
+   "hypothesis": "the residue's coefficient lies below the place witness's exact precision |ys| (G2's approx_elem_num on C.atInf); not reached on the test curves (their witnesses have K < |ys|); a short-ys witness at infinity, as ADR 0029's P5 forgery, would reach it"
+  },
+  "I2": {
+   "statements": [
+    "antideriv_bound"
+   ],
+   "hypothesis": "D∞ uses exact orders only (ordInf's precision conjunct); an inexact order is refused, not read as 0; not reached on the test curves (orders exact), as R2"
+  }
+ },
+ "mutants": [
+  {
+   "name": "D1 deriv E ≠ 0",
+   "old": "B.den.length == n && w.E != 0 &&",
+   "new": "B.den.length == n &&"
+  },
+  {
+   "name": "D2 deriv den ≠ 0",
+   "old": "lget B.den j != 0 && (num j).length ≤ n",
+   "new": "(num j).length ≤ n"
+  },
+  {
+   "name": "D3 deriv identity",
+   "old": "(List.range n).all fun i =>\n    let N := num i",
+   "new": "(List.range 0).all fun i =>\n    let N := num i"
+  },
+  {
+   "name": "D4 deriv C.Valid",
+   "old": "C.Valid && B.num.length == n && B.den.length == n && w.E",
+   "new": "B.num.length == n && B.den.length == n && w.E"
+  },
+  {
+   "name": "H1 herm checkDeriv",
+   "old": "checkDeriv C B w && g.d != 0",
+   "new": "g.d != 0"
+  },
+  {
+   "name": "H2 herm g.d ≠ 0",
+   "old": "checkDeriv C B w && g.d != 0 && H.d",
+   "new": "checkDeriv C B w && H.d"
+  },
+  {
+   "name": "H3 herm h.d ≠ 0",
+   "old": "&& H.d != 0 && R.d != 0 &&",
+   "new": "&& R.d != 0 &&"
+  },
+  {
+   "name": "H4 herm r.d ≠ 0",
+   "old": "H.d != 0 && R.d != 0 &&\n  hw.s",
+   "new": "H.d != 0 &&\n  hw.s"
+  },
+  {
+   "name": "H5 herm Bézout",
+   "old": "  hw.s * R.d + hw.t * CPolynomial.derivative R.d == 1 &&\n",
+   "new": ""
+  },
+  {
+   "name": "H6 herm identity",
+   "old": "(List.range n).all fun k =>\n    lget g.c k",
+   "new": "(List.range 0).all fun k =>\n    lget g.c k"
+  },
+  {
+   "name": "N1 nil r.d ≠ 0",
+   "old": "R.d != 0 && (List.range C.n).all fun j => lget (cpow",
+   "new": "(List.range C.n).all fun j => lget (cpow"
+  },
+  {
+   "name": "N2 nil identity",
+   "old": "(List.range C.n).all fun j => lget (cpow",
+   "new": "(List.range 0).all fun j => lget (cpow"
+  },
+  {
+   "name": "V1 cover length",
+   "old": "w.ex.length == s.fins.length &&\n  leqY",
+   "new": "leqY"
+  },
+  {
+   "name": "V2 cover identity",
+   "old": "leqY (ladd (lmul w.A (fL C)) (lmul w.Bc (ldy (fL C)))) [piPow (s.fins.map (·.π)) w.ex]",
+   "new": "true"
+  },
+  {
+   "name": "C1 curve checkIrr",
+   "old": "checkIrr inp.C c.a c.irr && checkSupp",
+   "new": "checkSupp"
+  },
+  {
+   "name": "C2 curve checkSupp",
+   "old": "&& checkSupp inp.C c.B c.mc c.Bi c.mci c.s &&",
+   "new": "&&"
+  },
+  {
+   "name": "C3 curve index bounds",
+   "old": "(if c.A.1 then c.A.2.2 < c.s.inf.places.length\n   else c.A.2.1 < c.s.fins.length && c.A.2.2 < ((c.s.fins.getD c.A.2.1 default).places).length) &&",
+   "new": ""
+  },
+  {
+   "name": "C4 curve rational place",
+   "old": "(c.s.placeAt c.A).μ.natDegree == 1 &&\n  checkCover",
+   "new": "checkCover"
+  },
+  {
+   "name": "C5 curve cover",
+   "old": " &&\n  checkCover inp.C c.s c.cov",
+   "new": ""
+  },
+  {
+   "name": "S1 src g.d ≠ 0",
+   "old": "c.g.d != 0 && inp.den != 0 &&",
+   "new": "inp.den != 0 &&"
+  },
+  {
+   "name": "S2 src den ≠ 0",
+   "old": "c.g.d != 0 && inp.den != 0 &&",
+   "new": "c.g.d != 0 &&"
+  },
+  {
+   "name": "S3 src identity",
+   "old": "  leqN n\n    (yreduce n inp.C.low (lscale inp.den",
+   "new": "  true || leqN n\n    (yreduce n inp.C.low (lscale inp.den"
+  },
+  {
+   "name": "R1 resinf skipped",
+   "old": "  decide (K < 0) ||",
+   "new": "  true ||"
+  },
+  {
+   "name": "R2 resinf precision",
+   "old": "(decide (K < N) && (List.range",
+   "new": "((List.range"
+  },
+  {
+   "name": "R3 resinf quotient",
+   "old": "(List.range (K.toNat + 1)).all (fun j =>\n      nred w.μ (lget (smul' w.μ T q den) j - lget num j) == 0) &&",
+   "new": ""
+  },
+  {
+   "name": "R4 resinf residue zero",
+   "old": " &&\n     nred w.μ (lget q K.toNat) == 0)",
+   "new": ")"
+  },
+  {
+   "name": "R5 resinf length",
+   "old": "c.qs.length == c.s.inf.places.length &&\n  (c.s.inf",
+   "new": "(c.s.inf"
+  },
+  {
+   "name": "I1 dinf zero shortcut always",
+   "old": "if c.hw.r.c.all (· == 0) then",
+   "new": "if true then"
+  },
+  {
+   "name": "I2 dinf exactness",
+   "old": "else if os.all Option.isSome then",
+   "new": "else if true then"
+  },
+  {
+   "name": "I3 dinf multiplicity",
+   "old": "max 0 ((w.e : ℤ) - o)",
+   "new": "max 0 ((w.e : ℤ) - o - 1)"
+  },
+  {
+   "name": "L1 lin sol length",
+   "old": "    cs.length == cols.length &&\n",
+   "new": ""
+  },
+  {
+   "name": "L2 lin sol identity",
+   "old": "((cs.zip cols).map fun cc => pC cc.1 * lget cc.2 k).sum == lget rhs k",
+   "new": "true"
+  },
+  {
+   "name": "L3 lin incons columns",
+   "old": "cols.all (fun col => form col == 0) && form rhs != 0",
+   "new": "form rhs != 0"
+  },
+  {
+   "name": "L4 lin incons rhs",
+   "old": "cols.all (fun col => form col == 0) && form rhs != 0",
+   "new": "cols.all (fun col => form col == 0)"
+  },
+  {
+   "name": "G1 run src",
+   "old": "  else if !checkSrcG inp c then .refused .sourceMismatch\n",
+   "new": ""
+  },
+  {
+   "name": "G2 run herm",
+   "old": "  else if !checkHerm inp.C c.B c.dw c.g c.hw then .refused .hermiteRejected\n",
+   "new": ""
+  },
+  {
+   "name": "G3 run nil",
+   "old": "  else if !checkNil inp.C c.mc c.hw.r c.k c.Q then .refused .residueFinite\n",
+   "new": ""
+  },
+  {
+   "name": "G4 run resinf",
+   "old": "  else if !checkResInf inp.C c then .refused .residueAtInfinity\n",
+   "new": ""
+  },
+  {
+   "name": "G5 run bound",
+   "old": "      if !checkL inp.C c.B c.mc c.Bi c.mci c.s mD c.lc then .refused .boundRejected\n      else if",
+   "new": "      if"
+  },
+  {
+   "name": "G6 run lin",
+   "old": "      else if !checkLinG n c then .refused .linRejected\n",
+   "new": "\n"
+  },
+  {
+   "name": "G7 run curve",
+   "old": "  if !checkCurveG inp c then .refused .notCurve\n  else if",
+   "new": "  if"
+  }
+ ]
+}
