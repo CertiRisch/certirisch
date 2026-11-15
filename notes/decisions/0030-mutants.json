@@ -9,6 +9,13 @@
  ],
  "equivalent": {},
  "required": {
+  "X1": {
+   "statements": [
+    "mwalk_agrees",
+    "exists_agrees"
+   ],
+   "hypothesis": "MSt.roots is read by no check, only by D4's Agrees.root, which pins root i's value as E(Σkᵢθ/Nᵢ) from the recorded (Nᵢ, kᵢ): L1 uses it for the root node's value, L2 builds z from it (review L-3)"
+  },
   "M5": {
    "statements": [
     "mwalk_agrees"
@@ -117,6 +124,26 @@
    "name": "M19 pure?: first monomial only",
    "old": "  | [(e, c)] => if e.all (· = 0) then some c else none",
    "new": "  | [(e, c)] => some c"
+  },
+  {
+   "name": "X1 addRoot: root data recorded as (N, []) (review L-3)",
+   "old": "s.roots ++ [(N, k)],",
+   "new": "s.roots ++ [(N, [])],"
+  },
+  {
+   "name": "X2 root: N ≥ 1 only (review L-3)",
+   "old": "if N < 2 then throw s!\"position {p}: a root needs N ≥ 2\"",
+   "new": "if N < 1 then throw s!\"position {p}: a root needs N ≥ 2\""
+  },
+  {
+   "name": "X3 exp rw: value 1 (review M-2)",
+   "old": "pure (s.set p (Val.const s.m (radProd (vecOf k s.n) s.T.rad)))",
+   "new": "pure (s.set p (Val.const s.m 1))"
+  },
+  {
+   "name": "X4 log rw: value 0 (review M-2)",
+   "old": "pure (s.set p (Val.const s.m (combZ (vecOf k s.n) s.T.theta)))",
+   "new": "pure (s.set p (Val.const s.m 0))"
   },
   {
    "name": "M20 log gen: arg 0 allowed via rw",

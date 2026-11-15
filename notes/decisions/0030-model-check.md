@@ -1,6 +1,7 @@
 # ADR 0030: non-vacuity, the generic ℚ checker (`modelCheck`)
 
-**Status: draft v1, under independent review** (2026-11-14; the lead's answers to §8 are recorded below). Number reserved in
+**Status: signed off as draft v2** (lead, 2026-11-14; "Sign-off record" below), after the
+independent review (`notes/reviews/2026-11-14-adr30.md`). Build: stages M1–M4 (§5). Number reserved in
 `notes/decisions/RESERVED.md` (rule 14b). Branch `adr30-model-check` (`~/scratch/wt-adr30`). Draft
 files: `~/scratch/adr30/` (`Draft.lean`, `TestsBody.lean`, `CtrlBody.lean`, `mutants.json`;
 verbatim in Appendices A–C). Origin: the spike `spike/non-vacuity` (REPORT.md) and the lead's
@@ -39,6 +40,18 @@ answers to it (2026-11-14).
   - generation by ADR 0022's `valField_model`.
 
   **No lattice or generation witness is needed.**
+- **What is discharged, and in what form** (review M-1; the lead accepts the per-input form for
+  sign-off). S3–S5 discharge ADR 0017's N8, ADR 0024's W8d and ADR 0014's K8 **for every input
+  with an accepted certificate** (`modelCheck e c = true`).
+  - **On the corpora (measured, §4.9):** route `hyp` 483/483, HypB 76/76, HypK 45/45, G0K 122/122,
+    Sq 774/774. Route `g0`/`sub` entries are covered through K7/K7-sub
+    (`g0_verdict_hmod` and the corollaries, M4).
+  - **The route-level forms of K7-hyp and N7 (HypB, HypK) stay open:** every input a route answers
+    would have a model. `e4` (§4.9, Appendix B) is the witness. It is a routed `hypB` input with a
+    verdict and no model certificate, refused because two root symbols spell two powers of one
+    radical.
+  - The reviewer's `rootOf` witness, which closes that class, is the **next amendment**, after
+    the build, with its own short review (F7).
 - **The draft** compiles. Proved in it:
   - S1 (from the stage lemmas L1, L2);
   - S2;
@@ -50,20 +63,22 @@ answers to it (2026-11-14).
   Left for the build stages: **L1** (the walk's meaning), **L2** (the model), and **S6**
   (conservativity over ADR 0008).
 - **The draft checks** with `lake env lean` on Appendices A+B+C (`~/scratch/adr30/probe/RunAll.lean`,
-  on `main` at `a3031d4`). Output: no errors; exactly three `declaration uses 'sorry'` (L1, L2, S6);
-  55 s, peak 4,536 MB (under the 6,144 MB cap). `constants_of_algebraic` depends on
+  on `main` at `a3031d4`). Output (v2): no errors; exactly three `declaration uses 'sorry'` (L1,
+  L2, S6); 58 s, peak 4,541 MB (under the 6,144 MB cap). `constants_of_algebraic` depends on
   `[propext, Classical.choice, Quot.sound]`. S1–S5 depend on `sorryAx` through L1/L2 until stages
   M2/M3 (e.g. `routed_no_flip_of_check`: `[propext, sorryAx, Classical.choice, Quot.sound]`).
 - **Reach**, measured through the Lean checker on the routed `Expr` corpora (checklist 9):
-  **1,049 of 1,073** entries.
+  **1,049 of 1,073** test-file entries, and **483 of 483** of route `hyp`'s corpus (v2, review M-1).
   - Every Route2 entry is accepted: G0K 122, HypB 76, HypK 45, Sq 774.
   - The 24 refusals are all in ADR 0014's route corpus:
     - 22 are the algebraic case (`exp`/`log` of a radical expression). All 22 are answered on
-      route `g0`, which ADR 0014's K7 covers, under its hypotheses (the G0 checks and the stored
-      tower's regularity; not re-verified here).
+      route `g0`. A `g0` verdict implies K7's hypotheses (the reviewer's `g0_verdict_hmod`, proved
+      on standard axioms; M4). So K7 gives `routeExpr`'s no-flip, and the reviewer's two
+      corollaries give `routeExpr2`'s and `routeExpr3`'s (review L-1).
     - 2 are constant logarithms, answered `direct report` (no verdict).
-  - So every routed `Expr` corpus entry with a verdict has a model, through this checker or,
-    modulo that last point, through K7.
+  - So every **measured** routed `Expr` corpus entry with a verdict has a model, through this
+    checker or through K7. This is a per-entry fact on the corpora, not a route-level theorem
+    (`e4`).
 
 ## 1. Context
 
@@ -100,6 +115,9 @@ answers to it (2026-11-14).
   convention. This is recorded as a follow-up.
 - A non-reduced witness (`root 4 [2]` for `√x`) is accepted, and is sound: the value is
   `E(Σkθ/N)`, whatever the representation. This is checked in Appendix B.
+- **S1 is formal non-vacuity: it sees no signs** (review L-2). `√(−x²)` is accepted (Appendix B).
+  It is defined in the formal model, and on no real interval. The pointwise meaning of definedness
+  is the analytic model's (S7, `notes/research/s7-complex-model-normalization.md`).
 - **Duplicated roots** (two `exp` nodes with the same value) become two symbols. The canonical form
   then misses relations between them, which costs refusals, never wrong acceptances. The reason:
   every decision reads either an exact identity of root-free values, or a checked inverse
@@ -117,9 +135,9 @@ answers to it (2026-11-14).
 | **L2** | `exists_agrees` | the formal model: over every algebraically closed `C` (characteristic 0), an agreeing structure with `X′ = 1` and constants exactly `C` | stage M3 |
 | **S1** | `modelCheck_sound` | checker accepts → the E2E hypotheses for `e`, over every algebraically closed `C` | **proved in the draft** (L1, L2, ADR 0022's `valField_model`) |
 | **S2** | `modelCheck_hmod` | S1 at `AlgebraicClosure ℚ`, in the `hmod` form of `routed2_no_flip`/`routed3_no_flip` (verbatim) | **proved** |
-| **S3** | `routed2_no_flip_of_check` | ADR 0017's N8 for every checked input, so N7 for HypB and HypK | **proved** |
-| **S4** | `routed3_no_flip_of_check` | ADR 0024's W8d for every checked input | **proved** |
-| **S5** | `routed_no_flip_of_check` | ADR 0014's K8 on every route, `hyp` included (K7-hyp) | **proved** |
+| **S3** | `routed2_no_flip_of_check` | ADR 0017's N8 for every input with an accepted certificate (N7 for HypB and HypK, per input; the route-level form stays open, M-1) | **proved** |
+| **S4** | `routed3_no_flip_of_check` | ADR 0024's W8d for every input with an accepted certificate | **proved** |
+| **S5** | `routed_no_flip_of_check` | ADR 0014's K8 for every input with an accepted certificate, on every route, `hyp` included (K7-hyp, per input) | **proved** |
 | **S6** | `repOf_modelCheck` | conservativity: every certificate ADR 0008's `repOf` accepts is accepted, read through `ofAnn` | stage M4 |
 | helper | `constants_of_algebraic` | constants of an algebraic extension, with `C` algebraically closed | **proved** (from the spike) |
 
@@ -137,16 +155,37 @@ answers to it (2026-11-14).
 
 If there are no roots, `D = 1` and this is `e2eModel`'s model.
 
-**L1's plan:** induction on the walk, as ADR 0008's `LocalInv`, with `Val.ev` multiplicative
-under the relations. The relations hold because `zᵢ^{Nᵢ} = E(Σkθ) = ρ(∏ρᵏ)` (`E_zsmul`), and
-`up_zprod` lifts them along `push`.
+**At M3 (review L-2):**
+- The construction gets a name, the model of a checked state, and its own declarations.
+- **A model-level control** (the spike's C3): for `√x`'s checked state, the named model has
+  `X ∉ S.A`, so `exp X` is undefined there. The model is not one in which everything is defined.
+
+**L1's plan** (v2, review N-1).
+
+**The invariant is semantic**, not syntactic: after each visit, every visited position is defined,
+and its value is `Val.ev` at the state's `(φ ∘ upᵏ, z.take m)`. This avoids commutation lemmas for
+the canonical form under lifting, which a `LocalAt` over `Val` (ADR 0008's style) would need.
+
+**The main lemmas:**
+- **`ev` of the value operations**, given the relations `zᵢ^{Nᵢ} = φ(gᵢ)` and exponent lists of
+  length `m`:
+  - `ev_ins`, `ev_norm` (linear: any order);
+  - `ev_reduceMono` (`rᵉ = r^{e mod N}·g^{⌊e/N⌋}`);
+  - `ev_mul`, `ev_pow`, `ev_neg`, `ev_add`, `ev_const`;
+  - `ev_pure` (a value `pure?` reads as `c` has `ev = φ c`).
+- **Lifting:**
+  - `ev_liftVal`, along `push`;
+  - `ev_pad`, along `addRoot`'s padding (zip truncation makes the padding harmless).
+- **The relations from `Agrees`:** `zᵢ^{Nᵢ} = φ(gᵢ)`, from `Agrees.root`, `E_zsmul`, `expA` and
+  `up_zprod`.
+- **The inverse case:** `ev v · ev w = 1` from `v·w = 1` and the length guard.
 
 Out of this ADR:
 - runG0X's no-flip (ADR 0028's build is in progress): its hypotheses are the same predicate, so S2
   applies as is once the build lands;
 - `ℚ(i)` (the next ADR).
 
-## 4. Pre-sign-off checklist (CLAUDE.md), run on draft v1
+## 4. Pre-sign-off checklist (CLAUDE.md), re-run on draft v2
 
 ### 1. Rule 9c table
 
@@ -177,6 +216,11 @@ No problem data is supplied by a certificate, and no sub-problem is cited.
 | a zero divisor inverted, `1/(√(x²) − x)` | refused (no inverse in the value ring) | `#guard`s |
 | inputs outside a call site's shape | S1 has no call-site invariant: it holds for every `e` | — |
 | undefined everywhere: `1/(x − x)`, `√(−1)` | refused, and S1 forces it (statement-level controls, Appendix C) | `#guard`s; `never_inv`, `never_sqrt_neg_one` |
+| (v2, M-2) a rewrite's value read: `u1 = 1/(exp(log x) − x)`, `u2 = 1/(log(x²) − 2·log x)` (`1/0` everywhere) | refused, by the producer and by the hand certificate that a wrong rewrite value would accept | `#guard`s (Appendix B, "M-2") |
+| (v2, L-3) `root 1 k` where `rw k` applies | refused (`N ≥ 2` pinned); `rw [1]` accepted | `#guard`s |
+| (v2, L-2) the review's 16 inputs undefined everywhere | each refused, by the producer's certificate. The review's bounded search found 0 accepted certificates for each | `#guard`s (Appendix B, "L-2") |
+| (v2, N-2) duplicated roots `1/(√x ∓ √′x)` | both refused: the difference is undefined everywhere; the sum is defined (a recorded reach loss) | `#guard`s |
+| (v2, M-1) `e4`, a routed `hypB` input with a verdict and two root symbols for one radical | refused (`a·r₁ + r₂` is a zero divisor), by the producer and by a hand certificate; the router's verdict pinned | `#guard`s (Appendix B, `TestsE4`) |
 
 ### 3. Honest-input controls
 
@@ -188,7 +232,9 @@ Every reject exit has an accepted ordinary input:
 - `1/(1 + √x)` and `(1 + √x)⁻³` (inverse and negative power of a sum);
 - `log(√x·√x)` (a reduction makes a `log` argument root-free);
 - ADR 0008's class (`eˣ·log x`, `exp(x/2)·eˣ`);
-- constants, and `x`.
+- constants, and `x`;
+- (v2) `exp(log x)` by `rw [1]`;
+- (v2, L-2) `√(−x²)`, accepted: the formal model sees no signs (§2).
 
 ### 4. No unstated signatures
 
@@ -217,6 +263,8 @@ None. The producer computes every certificate the tests read.
 | failure site | consequence if missed | excluded by |
 |---|---|---|
 | a `root` witness whose identity `N·a = Σkθ` fails | a root value inconsistent with `E` | `mwalk_agrees` |
+| (v2, M-2) a rewrite's value wrong (`exp` rewrite not `∏ρᵏ`, `log` rewrite not `Σkθ`) | an input undefined everywhere accepted (`u1`, `u2`) | `mwalk_agrees` |
+| (v2, L-3) the recorded root data `(Nᵢ, kᵢ)` not the witnessed ones | `Agrees.root` pins a different value | `mwalk_agrees`, `exists_agrees` |
 | an `exp`/`log` argument involving a root (the algebraic case) | a log over the radicals, with constants not shown `C` | `mwalk_agrees` |
 | an irregular tower (forged `gen`) | no realization with constants `C` | `exists_agrees` |
 | a zero divisor inverted | `e` undefined for some choice of root | `mwalk_agrees` |
@@ -234,6 +282,8 @@ The last row's controls are Appendix C's `never_inv` and `never_sqrt_neg_one`. T
 
 ```
 ok   row a `root` witness whose identity `N·a = Σkθ` fails: mwalk_agrees
+ok   row (v2, M-2) a rewrite's value wrong (`exp` rewrite not `∏ρᵏ`, `log` rewrite not `Σkθ`): mwalk_agrees
+ok   row (v2, L-3) the recorded root data `(Nᵢ, kᵢ)` not the witnessed ones: mwalk_agrees, exists_agrees
 ok   row an `exp`/`log` argument involving a root (the algebraic case): mwalk_agrees
 ok   row an irregular tower (forged `gen`): exists_agrees
 ok   row a zero divisor inverted: mwalk_agrees
@@ -244,18 +294,17 @@ ok   row the `hmod` form differs from N8's or W8d's: modelCheck_hmod, routed2_no
 ok   row route `hyp` left out (K7-hyp): routed_no_flip_of_check
 ok   row the checker loses ADR 0008's inputs: repOf_modelCheck
 ok   row a vacuous S1 (the checker accepts undefined inputs): modelCheck_sound
-failure-site check passed (11 rows, draft ~/scratch/adr30/Draft.lean)
-exit 0
+failure-site check passed (13 rows, draft ~/scratch/adr30/Draft.lean)
 ```
 
-### 8. Mutation table (shared harness; spec `~/scratch/adr30/mutants.json`)
+### 8. Mutation table (shared harness; spec `~/scratch/adr30/mutants.json`, Appendix D)
 
-Command: `python3 scripts/mutate_common.py ~/scratch/adr30/mutants.json --root ~/scratch/wt-adr30`
-(spec: Appendix D). Proved helper `sorry`'d: `constants_of_algebraic`.
+Command: `python3 scripts/mutate_common.py ~/scratch/adr30/mutants.json --root ~/scratch/wt-adr30`.
+The proved helper `constants_of_algebraic` is `sorry`'d. Draft v2's run:
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
-M1 root: N ≥ 2 dropped: 1 #guard failures, 0 other errors -> caught
+M1 root: N ≥ 2 dropped: 2 #guard failures, 0 other errors -> caught
 M2 root: identity dropped: 3 #guard failures, 0 other errors -> caught
 M3 root: length check dropped: 1 #guard failures, 0 other errors -> caught
 M4 pure?: impure read as 0: 1 #guard failures, 0 other errors -> caught
@@ -269,27 +318,38 @@ M11 log rw: identity dropped: 2 #guard failures, 0 other errors -> caught
 M12 reduceMono: no reduction: 6 #guard failures, 0 other errors -> caught
 M13 ins: zero kept: 1 #guard failures, 0 other errors -> caught
 M14 addRoot: no padding: 7 #guard failures, 0 other errors -> caught
-M15 pow: one extra factor: 4 #guard failures, 0 other errors -> caught
-M16 negative zpow: no inverse: 1 #guard failures, 0 other errors -> caught
+M15 pow: one extra factor: 6 #guard failures, 0 other errors -> caught
+M16 negative zpow: no inverse: 4 #guard failures, 0 other errors -> caught
 M17 ins: cancellation kept: 2 #guard failures, 0 other errors -> caught
-M18 inverse of v replaced by v: 5 #guard failures, 0 other errors -> caught
+M18 inverse of v replaced by v: 18 #guard failures, 0 other errors -> caught
 M19 pure?: first monomial only: 2 #guard failures, 0 other errors -> caught
+X1 addRoot: root data recorded as (N, []) (review L-3): 0 #guard failures, 0 other errors -> survives (required by mwalk_agrees, exists_agrees: MSt.roots is read by no check, only by D4's Agrees.root, which pins root i's value as E(Σkᵢθ/Nᵢ) from the recorded (Nᵢ, kᵢ): L1 uses it for the root node's value, L2 builds z from it (review L-3))
+X2 root: N ≥ 1 only (review L-3): 1 #guard failures, 0 other errors -> caught
+X3 exp rw: value 1 (review M-2): 3 #guard failures, 0 other errors -> caught
+X4 log rw: value 0 (review M-2): 2 #guard failures, 0 other errors -> caught
 M20 log gen: arg 0 allowed via rw: 1 #guard failures, 0 other errors -> caught
-summary: 18 caught, 0 equivalent, 2 required by a statement, 0 unexplained survivors []
+summary: 21 caught, 0 equivalent, 3 required by a statement, 0 unexplained survivors []
 exit 0
 ```
 
-- **18 caught, 2 required by a statement (M5, M6: L1), 0 unexplained survivors; exit 0.**
-- **M5 and M6 are debts**, the shared harness's rule 7. They are the checks on the untrusted inverse
-  candidate: `v·w = 1` and the exponent lengths. No test can reach them, because the solver never
-  returns a wrong candidate on any input we can write. At stage M2, remove each one and confirm
-  that L1's proof fails, and record the result here.
-- **The first run** (same spec, tests without the M19 test) had **M19 as an unexplained survivor**.
-  M19 reads a single root monomial `c·rᵉ` as root-free.
-  - No test had a `log` argument that is a nonconstant single root monomial and also defined
-    (`log(x·√(x+1))`).
-  - The test is added in Appendix B ("a single-monomial log argument"), and the rerun above
-    catches M19 (2 failures).
+- **21 caught, 3 required by a statement, 0 unexplained survivors; exit 0.** The required ones
+  are M5 and M6 (L1) and X1 (L1, L2).
+- **The required ones are debts** (the harness's rule 7). Each is a check no test can reach:
+  - M5 and M6 are the checks on the untrusted inverse candidate (`v·w = 1`, exponent lengths).
+    The solver never returns a wrong candidate.
+  - X1 is `MSt.roots`, which only `Agrees.root` reads.
+
+  At M2 (M3 for X1's L2 half), remove each, confirm that the named statement's proof fails, and
+  record the result here.
+- **History.**
+  - **v1's first run** had M19 as an unexplained survivor; the `log(x·√(x+1))` test was added.
+  - **v1's final run:** 18 caught, 2 required.
+  - **The review's supplementary probes** (L-3, M-2) added X1–X4:
+    - X3 and X4 survived v1's tests: no test read a rewrite's value. `u1` and `u2` now catch them.
+    - X2 survived: `N ≥ 2` was not pinned. A guard now pins it.
+    - X1 is required.
+  - The probes' X5 and X6 were caught in v1. X7 (`ins` order reversed) is an equivalent reading,
+    not added (the review: "a probe, not a request").
 
 ### 9. Corpus reach through the Lean entry points
 
@@ -311,23 +371,41 @@ Measured through the Lean checker (`modelBuild`, then `modelCheck`, compiled `#e
 | Route2SqSlow | 4 | 4 | 0 | 0 | 1403 s | 487 s |
 | **all** | 1073 | 1049 | 24 | 0 | 6982 s | |
 
+**Route `hyp`'s corpus** (v2, review M-1). These are ADR 0014's 483 route-`hyp` entries (73
+`hyp integral`, 410 `hyp notElementary`; `corpus/route_hyp_results.json`), the corpus K7-hyp is
+about. Each entry's `def e : Expr` is taken from the run's own file (`routed.file`, all present,
+one each; `~/scratch/adr30/corpus_hyp.json`). Two chunks, each `status=ok rc=0`, peak RSS 4,424
+and 4,431 MB, 33 s:
+
+| family | entries | accepted | no certificate | rejected | total time | max |
+|---|---|---|---|---|---|---|
+| route `hyp` | 483 | 483 | 0 | 0 | 60 s | 0.3 s |
+
+The reviewer's independent run agrees (483/483, at most 0.32 s per entry).
+
 **The 24 refusals** (`~/scratch/adr30/logs/diag.out`, each entry's first refused position;
 routes from each entry's `#guard` in `Test/RouteCorpus*.lean`, `~/scratch/adr30/logs/diag_routes.out`):
 
 | reason | entries | the router's answer |
 |---|---|---|
-| `log` of a radical expression (the algebraic case) | 17: `R_log_221`–`227`, `454`–`456`, `483`, `524`, `533`, `574`, `575`, `577`, `578` | `g0 integral` (15), `g0 notElementary` (2: `R_log_225`, `524`). K7 (`routed_model_g0`) gives a model, given the route's G0 checks and the stored tower's regularity, its hypotheses. *Not re-verified here* that a `g0` verdict implies them |
-| `exp` of a radical expression (the algebraic case) | 5: `R_exp_345`, `1081`, `1086`, `1106`, `1107` | `g0 integral`: K7, as above |
-| a constant `log` (`κ ≠ 1`) | 2: `R_exp_1234`, `1239` | `direct report`: no verdict, so no no-flip claim to support (F2) |
+| `log` of a radical expression (the algebraic case) | 17: `R_log_221`–`227`, `454`–`456`, `483`, `524`, `533`, `574`, `575`, `577`, `578` | `g0 integral` (15), `g0 notElementary` (2: `R_log_225`, `524`). Covered by K7: through `g0_verdict_hmod` for `routeExpr`, and through the two corollaries `routed2_no_flip_of_g0_verdict` and `routed3_no_flip_of_g0_verdict` for `routeExpr2`/`routeExpr3` (review L-1; proved by the reviewer, `d/G0Verdict.lean`, standard axioms; added at M4) |
+| `exp` of a radical expression (the algebraic case) | 5: `R_exp_345`, `1081`, `1086`, `1106`, `1107` | `g0 integral`: as above |
+| a constant `log` (`κ ≠ 1`) | 2: `R_exp_1234`, `1239` | `direct report` under `routeExpr`; reports under `routeExpr2` and `routeExpr3` too (the reviewer's check). No verdict, so no no-flip claim to support (F2) |
+
+**`e4`** (review M-1, `d/Dup3.lean`) is not a corpus entry: `1/(x·(a·√a + a^{3/2})/(2a))`,
+`a = x³+1`. It is a routed `hypB` input with a verdict (`routeExpr2`: `hypB integralLog`;
+`routeExpr3`: `some true`) and no model certificate. The review's bounded search found 0 accepted
+among 15 complete certificates. It is a permanent test (Appendix B, `TestsE4`), the witness that
+the route-level forms of K7-hyp and N7 stay open, and the motivation for F7.
 
 ## 5. Stages, caps, stop triggers
 
 | stage | content | size | cap |
 |---|---|---|---|
 | M1 | D1–D4 and the untrusted helpers into `Risch/NonVac/`; Appendix B as `Test/NonVacChecks.lean`, under the 6,144 MB cap; Appendix C; the statement check `Test/Adr30Statements.lean` with its negative control | 400–700 | 2 days |
-| M2 | **L1**: the walk invariant (`LocalInv` with values in `Val`), `Val.ev` multiplicative under the relations, lifting along `push`/`addRoot` | 500–900 | 5 days |
-| M3 | **L2**: the realization, the splitting field with a local derivation, the families over `θ/D`, constants (`constants_of_algebraic`) | 400–700 | 4 days |
-| M4 | **S6** (conservativity); the reach `#guard` files per corpus (compiled, under the cap); README; the no-flip corollaries recorded as ADR 0014/0017/0024's discharged items | 300–500 | 3 days |
+| M2 | **L1**: the semantic walk invariant, and the `ev` lemmas named in §3 (N-1). Also the M5/M6/X1 debts: remove each required conjunct and confirm that L1's (L2's) proof fails | 500–900 | 5 days |
+| M3 | **L2**: the named model of a checked state; the realization, the splitting field with a local derivation, the families over `θ/D`, constants (`constants_of_algebraic`); **the model-level control** (`√x`'s state: `X ∉ S.A`; L-2) | 400–700 | 4 days |
+| M4 | **S6** (conservativity); the reviewer's lemmas (`d/G0Verdict.lean`, L-1: `g0_verdict_hmod`, `routed_no_flip_of_g0_verdict`, `routed2_no_flip_of_g0_verdict`, `routed3_no_flip_of_g0_verdict`); reach (lead's answer 2): the recorded measurement run, per-family sample `#guard`s, and compiled `#guard`s for the fast families: route `hyp` (483), HypB, HypK, G0K. The slow entries are candidates for a compiled check later. Also `e4`'s guards; README; the per-input discharges recorded in ADRs 0014, 0017 and 0024 | 300–600 | 3 days |
 
 **Stop and report:**
 1. L1 needs more than `Val.ev`'s multiplicativity, `E_zsmul` and the lifting lemmas.
@@ -339,6 +417,9 @@ routes from each entry's `#guard` in `Test/RouteCorpus*.lean`, `~/scratch/adr30/
    the existing `hmod`s unchanged).
 6. A stage exceeds its cap.
 7. A test file exceeds 6,144 MB or its time budget.
+8. **(v2, review M-1) A routed entry with a verdict and no model certificate** in any measured
+   corpus, other than the recorded ones (the 22 route-`g0` entries covered by K7, §4.9, and `e4`,
+   Appendix B).
 
 ## 6. Follow-ups (recorded, not in this ADR)
 
@@ -353,6 +434,11 @@ routes from each entry's `#guard` in `Test/RouteCorpus*.lean`, `~/scratch/adr30/
 - **F4: the number-field realization** (`TowerK` over `C`), planned with the number-fields roadmap
   item (decision 1).
 - **F5: ADR 0028's G0X**: once `runG0X` lands, its no-flip is S2 plus its soundness.
+- **F7 (review M-1; the next amendment, after the build, with its own short review): the `rootOf`
+  witness.** `rootOf i m k` reuses root symbol `i`. It is checked by `Nᵢ·(v − Σkθ) = m·Σkᵢθ`, and
+  its value is the monomial `rᵢᵐ·∏ρᵏ`. It is sound because `E(a) = E(m·aᵢ)·E(Σkθ) = zᵢᵐ·∏ρᵏ`.
+  With it, `a^{3/2} = r₁³` and `e4` is accepted. It addresses the route-level forms of K7-hyp and
+  N7, which stay open until then.
 - **F6 (decision 4): S7's scoping** reads `notes/research/s7-complex-model-normalization.md`, the
   generalized complex model and the "57 of 104" normalization finding.
 
@@ -365,9 +451,53 @@ routes from each entry's `#guard` in `Test/RouteCorpus*.lean`, `~/scratch/adr30/
   from a primitive element. Using it locally means every lemma about the derivation on `M` goes
   through `DifferentialAlgebra L₀ M` (`differentialAlgebraFiniteDimensional`). The spike used it as
   a scratch instance; as a `letI` it is untested. Stop trigger 2.
-- **R3 (reach and cost).** The producer reuses ADR 0008's `visitOrder` and `spanQ`. Its run time on the corpora
-  (§4.9): about 0.1 s per entry on G0K, HypB and HypK, about 6.5 s on Sq, and up to 487 s on
-  three-radical entries (`Route2SqSlow`). Question 2. The reach `#guard`s are compiled and must stay under the cap.
+- **R3 (reach and cost).** The producer reuses ADR 0008's `visitOrder` and `spanQ`. Its run time
+  (§4.9):
+  - at most 0.1 s per entry on G0K, HypB and HypK, and at most 0.3 s on route `hyp`;
+  - about 6.5 s on Sq (5,029 s / 770);
+  - up to 487 s on three-radical entries (`Route2SqSlow`);
+  - up to 109 s on ADR 0014's route corpus.
+
+  The reach `#guard`s are compiled and must stay under the cap.
+- **R4 (v2, M-1): the per-input form.** S3–S5 cover exactly the inputs the checker accepts. A
+  routed input outside that set (`e4`) has no no-flip from this ADR. Stop trigger 8 watches the
+  corpora, and F7 closes the known class.
+
+## Sign-off record (lead, 2026-11-14)
+
+The lead's instruction after the review: resolve M-1 to N-4 as directed, re-run the checklist and
+the spec, and, **if no statement changed**, record ADR 0030 as signed off, merge it, and build it
+under its stages and stop triggers.
+
+- **No definition or statement changed.** Appendix A (`Draft.lean`) is byte-identical to draft
+  v1's and to the reviewer's copy.
+- **The re-run (draft v2):**
+  - tests: no errors, three `sorry`s, 58 s, 4,541 MB;
+  - failure-site check: 13 rows, exit 0;
+  - mutation harness: 21 caught, 3 required, 0 unexplained, exit 0;
+  - reach: route `hyp` 483/483 added.
+- **Signed off:**
+  - **D1–D4** (Appendix A), including `rw k` (lead's answer 1). It was provisional; the review's
+    rule-9c check passed;
+  - **the statements L1, L2, S1–S6**, and **the per-input form of the discharge** (M-1);
+  - **the reviewer's L-1 lemmas**, to be added at M4.
+- **Recorded as open:**
+  - the route-level forms of K7-hyp and N7 (HypB, HypK), with witness `e4`;
+  - F7, the `rootOf` amendment, after the build, with its own short review.
+
+## Review of draft v1 (`notes/reviews/2026-11-14-adr30.md`; lead's resolution, 2026-11-14)
+
+| finding | change in v2 |
+|---|---|
+| **M-1** the discharge is per accepted input; `e4`; route `hyp` missing from §4.9 | Summary and §3 restated per input; coverage measured (route `hyp` 483/483 in §4.9 and M4); route-level K7-hyp and N7 recorded open with `e4`; `e4` a permanent test; stop trigger 8; R4; F7 (`rootOf`) |
+| **M-2** a rewrite's value is never read by a test | `u1`, `u2` guards with hand certificates; X3, X4 in the spec (caught) |
+| **L-1** K7 for `routeExpr2`/`routeExpr3` | the reviewer's lemmas at M4; §4.9 reworded |
+| **L-2** no model-level control; signs | M3 names L2's model, with the control `X ∉ S.A` for `√x`; `√(−x²)` guard and §2's sentence; the search's undefined inputs as refusal guards |
+| **L-3** spec: `MSt.roots`, `N ≥ 2` | X1 required; X2 guarded (caught) |
+| **N-1** L1's lemmas | named, with the semantic invariant (§3) |
+| **N-2** duplicated roots | two guards |
+| **N-3** cost figures | §4.9's in §7 and §8 |
+| **N-4** the fence | on its own line |
 
 ## Lead's answers (2026-11-14)
 
@@ -390,9 +520,9 @@ The independent review of draft v1 is starting (lead, 2026-11-14).
 
 1. **The witness language.** `rw k` drops ADR 0008's `N` (always `1` there), and `root N k`
    covers `N ≥ 2`. Accept, or keep ADR 0008's `rw N k` form for symmetry?
-2. **Reach in the test suite (M4).** The producer's cost is uneven (§4.9): about 0.1 s per entry
-   on G0K, HypB and HypK, about 5 s on Sq, and up to minutes on three-radical Sq entries and some
-   of ADR 0014's route entries. Options:
+2. **Reach in the test suite (M4).** The producer's cost is uneven (§4.9): at most 0.1 s per
+   entry on G0K, HypB and HypK, about 6.5 s on Sq, up to 487 s on three-radical Sq entries, and up
+   to 109 s on ADR 0014's route corpus. Options:
    - (a) all entries as compiled `#guard`s, split into files under the 300 s and 6,144 MB budgets
      (TIMED entries for the slow ones);
    - (b) a recorded measurement run (this ADR's), plus per-family sample `#guard`s in the suite.
@@ -1051,7 +1181,114 @@ def e4 : Expr := .log (.mul (.mul (sq .x) (sq .x)) (.mul (sq (.add .x (.rat 1)))
 -- a negative power inverts: `1/(x·(√x)⁻² − 1)` is `1/0`
 #guard !modelReach (.inv (.add (.mul .x (.zpow (sq .x) (-2))) (.rat (-1))))
 
+/-! ## v2 additions (the review, `notes/reviews/2026-11-14-adr30.md`) -/
+
+/-- A certificate visiting the subterms of `pre` first (in order, post-order each), then the rest
+in post-order; the witness chosen per node. -/
+def certFirst (e : Expr) (pre : List Expr) (f : Expr → MAnn) : MCert :=
+  let sub := e.subterms
+  let ps := (pre.flatMap (·.subterms)).map (sub.idxOf ·) ++ List.range sub.length
+  let ord := ps.foldl (fun acc p => if p ∈ acc then acc else acc ++ [p]) []
+  ⟨ord.map fun p => (p, f (sub.getD p .x))⟩
+
+/-! ### M-2: the value of a rewrite is read (`1/0` in every structure) -/
+
+-- `u1 = 1/(exp(log x) − x)`: `exp(log x)` rewritten `rw [1]` has value `x`
+def u1 : Expr := .inv (sub' (.exp (.log .x)) .x)
+#guard !modelReach u1
+#guard !ok u1 (certOf u1 (fun s => match s with
+  | .log _ => .gen
+  | .exp _ => .rw [1]
+  | _ => .plain))
+-- `u2 = 1/(log(x²) − 2·log x)`: `log(x²)` rewritten `rw [2]` has value `2·log x`
+def u2 : Expr := .inv (sub' (.log (.zpow .x 2)) (.mul (.rat 2) (.log .x)))
+#guard !modelReach u2
+#guard !ok u2 (certFirst u2 [.log .x] (fun s => match s with
+  | .log .x => .gen
+  | .log _ => .rw [2]
+  | _ => .plain))
+
+/-! ### L-3: `N ≥ 2` is pinned (`root 1 k` is `rw k`'s job) -/
+
+#guard ok (.exp (.log .x)) (certOf (.exp (.log .x)) (fun s => match s with
+  | .log _ => .gen
+  | .exp _ => .rw [1]
+  | _ => .plain))
+#guard !ok (.exp (.log .x)) (certOf (.exp (.log .x)) (fun s => match s with
+  | .log _ => .gen
+  | .exp _ => .root 1 [1]
+  | _ => .plain))
+
+/-! ### L-2: the formal model sees no signs; the review's undefined inputs refused -/
+
+-- `√(−x²)` is accepted: defined in the formal model, on no real interval (S1 is formal
+-- non-vacuity)
+#guard modelReach (sq (.neg (.zpow .x 2)))
+def sq'' (a : Expr) : Expr := .exp (.mul (.log a) (.rat (1/2)))
+def rx : Expr := sq .x
+-- the review's bounded search: 16 inputs undefined in every structure; the producer's
+-- certificate is refused for each (the hand-certificate forms are M-2's and the earlier sections')
+#guard !modelReach (.log (.rat 0))
+#guard !modelReach (.inv (sub' (.mul rx rx) .x))
+#guard !modelReach (.inv (sub' (.zpow rx 2) .x))
+#guard !modelReach (.log (sub' (.mul rx rx) .x))
+#guard !modelReach (.inv (sub' (.exp (.mul (.rat 0) (.log .x))) (.rat 1)))
+#guard !modelReach (.exp (.inv (sub' .x .x)))
+#guard !modelReach (.log (sub' (.mul (.exp .x) (.exp (.neg .x))) (.rat 1)))
+#guard !modelReach (.inv (sub' (.mul rx (.exp (.mul (.rat (-1/2)) (.log .x)))) (.rat 1)))
+#guard !modelReach (.inv (sub' (.mul (sq (.zpow .x 2)) (sq (.zpow .x 2))) (.zpow .x 2)))
+#guard !modelReach (.inv (sub' (.exp (.mul (.rat (3/2)) (.log .x))) (.mul .x rx)))
+
+/-! ### N-2: duplicated roots cost refusals, never wrong acceptances -/
+
+-- `1/(√x − √′x)` (two spellings of `√x`): undefined everywhere, refused
+#guard !modelReach (.inv (sub' rx (sq'' .x)))
+-- `1/(√x + √′x)` (`= 1/(2√x)`): defined, refused (a recorded reach loss)
+#guard !modelReach (.inv (.add rx (sq'' .x)))
+
 end Risch.NonVac.Tests
+
+/-! ### M-1: a routed input with a verdict and no model certificate (the review's `d/Dup3.lean`)
+
+`e4 = 1/(x·(a·√a + a^{3/2})/(2a))`, `a = x³ + 1` (its value is `eHB`'s integrand). Route `g0`'s
+`toXY` reads it; with `Test/Route2Run.lean`'s HypB producer, `routeExpr2` answers
+`hypB integralLog` and `routeExpr3`'s verdict is `some true`. The checker refuses it: two root
+symbols for two powers of one radical make `a·r₁ + r₂` a zero divisor. A permanent record of the
+per-input form of the discharge (M-1); the next amendment's `rootOf` witness closes it. -/
+
+namespace Risch.NonVac.TestsE4
+
+open Risch Risch.Build Risch.Route Risch.Hyp Risch.NonVac Risch.NonVac.Tests
+
+local notation "X" => Lvl.x 0
+
+def tagE {e : Expr} : Routed2 e → String
+  | .hypB _ _ _ _ _ (.integralLog ..) => "hypB integralLog"
+  | _ => "other"
+def none₃ : Producers := ⟨fun _ => none, fun _ => none, fun _ => none⟩
+/-- `Test/Route2Run.lean`'s `sHB`, `lHB` (the HypB producer's output for `eHB`), verbatim. -/
+def sHB : HypStored := ⟨((0 : Lvl 0)), (((1 : Lvl 0)) / ((1 : Lvl 0) * X ^ 4 + (1 : Lvl 0) * X ^ 1))⟩
+def lHB : HypLogCert := ⟨((1 : Lvl 0)), (((-1 : Lvl 0) * X ^ 1) / ((3 : Lvl 0))), ((0 : Lvl 0)), [⟨(1/3 : ℚ), ((-1 : Lvl 0)), ((1 : Lvl 0))⟩]⟩
+def prB : Producers2 := ⟨fun _ => none, fun _ => some (sHB, none, lHB), fun _ => none, fun _ => none⟩
+
+def a3 : Expr := .add (.zpow .x 3) (.rat 1)
+def rA : Expr := .exp (.mul (.rat (1/2)) (.log a3))
+def rA3 : Expr := .exp (.mul (.rat (3/2)) (.log a3))
+def e4 : Expr := .mul (.rat 1) (.zpow (.mul .x (.mul (.add (.mul a3 rA) rA3) (.zpow (.mul (.rat 2) a3) (-1)))) (-1))
+
+-- the router answers it
+#guard (toXY e4).map (fun p => p.n) == some 2
+#guard tagE (routeExpr2 none₃ prB e4) == "hypB integralLog"
+#guard (routeExpr3 none₃ prB e4).verdict == some true
+-- the checker refuses it: the producer's certificate, and a hand certificate
+#guard (modelBuild e4).isNone
+#guard !modelReach e4
+#guard !Tests.ok e4 (Tests.certOf e4 (fun s => match s with
+  | .log _ => .gen
+  | .exp (.mul (.rat q) _) => if q = 1/2 then .root 2 [1] else .root 2 [3]
+  | _ => .plain))
+
+end Risch.NonVac.TestsE4
 ```
 
 ## Appendix C: statement-level controls v1 (`~/scratch/adr30/CtrlBody.lean`, verbatim; appended after B)
@@ -1111,6 +1348,13 @@ end Risch.NonVac.Ctrl
  ],
  "equivalent": {},
  "required": {
+  "X1": {
+   "statements": [
+    "mwalk_agrees",
+    "exists_agrees"
+   ],
+   "hypothesis": "MSt.roots is read by no check, only by D4's Agrees.root, which pins root i's value as E(Σkᵢθ/Nᵢ) from the recorded (Nᵢ, kᵢ): L1 uses it for the root node's value, L2 builds z from it (review L-3)"
+  },
   "M5": {
    "statements": [
     "mwalk_agrees"
@@ -1221,9 +1465,30 @@ end Risch.NonVac.Ctrl
    "new": "  | [(e, c)] => some c"
   },
   {
+   "name": "X1 addRoot: root data recorded as (N, []) (review L-3)",
+   "old": "s.roots ++ [(N, k)],",
+   "new": "s.roots ++ [(N, [])],"
+  },
+  {
+   "name": "X2 root: N ≥ 1 only (review L-3)",
+   "old": "if N < 2 then throw s!\"position {p}: a root needs N ≥ 2\"",
+   "new": "if N < 1 then throw s!\"position {p}: a root needs N ≥ 2\""
+  },
+  {
+   "name": "X3 exp rw: value 1 (review M-2)",
+   "old": "pure (s.set p (Val.const s.m (radProd (vecOf k s.n) s.T.rad)))",
+   "new": "pure (s.set p (Val.const s.m 1))"
+  },
+  {
+   "name": "X4 log rw: value 0 (review M-2)",
+   "old": "pure (s.set p (Val.const s.m (combZ (vecOf k s.n) s.T.theta)))",
+   "new": "pure (s.set p (Val.const s.m 0))"
+  },
+  {
    "name": "M20 log gen: arg 0 allowed via rw",
    "old": "      if v ≠ radProd (vecOf k s.n) s.T.rad then",
    "new": "      if v ≠ radProd (vecOf k s.n) s.T.rad ∧ v ≠ 0 then"
   }
  ]
-}```
+}
+```
