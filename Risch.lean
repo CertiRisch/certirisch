@@ -492,6 +492,15 @@ import Risch.GC.Div.InfBand
 import Risch.GC.Div.G3b
 import Risch.GC.Div.G4a
 import Risch.GC.Div.G4b
+import Risch.NonVac.Algebraic
+import Risch.NonVac.Defs
+import Risch.NonVac.Ev
+import Risch.NonVac.Walk
+import Risch.NonVac.Meaning
+import Risch.NonVac.Model
+import Risch.NonVac.Sound
+import Risch.NonVac.G0Verdict
+import Risch.NonVac.Conserv
 
 /-!
 # Risch: a verified integration procedure
