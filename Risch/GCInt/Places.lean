@@ -151,4 +151,76 @@ lemma GReal.minpoly_y : minpoly R.Kx R.y = R.fK := by
     (minpoly.dvd _ _ R.aeval_y_fK) ?_).symm
   rw [R.fK_natDegree, hfin]
 
+/-! ## The bivariate chain rule (generic: any Leibniz map killing `ℚ`) -/
+
+section Chain
+
+variable {A : Type*} [CommRing A] [Algebra ℚ A] (D : A → A) (hadd : ∀ a b, D (a + b) = D a + D b)
+  (hmul : ∀ a b, D (a * b) = a * D b + b * D a) (hrat : ∀ q : ℚ, D (algebraMap ℚ A q) = 0)
+include hadd hmul hrat
+
+lemma D_zero : D 0 = 0 := by
+  have := hrat 0; rwa [map_zero] at this
+
+lemma D_sum {ι : Type*} (s : Finset ι) (g : ι → A) : D (∑ i ∈ s, g i) = ∑ i ∈ s, D (g i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty]; exact D_zero D hadd hmul hrat
+  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, hadd, ih]
+
+lemma D_pow (a : A) (k : ℕ) : D (a ^ k) = (k : A) * a ^ (k - 1) * D a := by
+  induction k with
+  | zero =>
+    rw [pow_zero, Nat.cast_zero, zero_mul, zero_mul]
+    have := hrat 1; rwa [map_one] at this
+  | succ k ih =>
+    rw [pow_succ, hmul, ih]
+    rcases k with _ | k
+    · simp
+    · simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]; ring
+
+/-- The univariate chain rule: `D (p(a)) = p′(a) · D a` for `p ∈ ℚ[X]`. -/
+lemma D_eval₂ (p : ℚ[X]) (a : A) :
+    D (p.eval₂ (algebraMap ℚ A) a) = (derivative p).eval₂ (algebraMap ℚ A) a * D a := by
+  induction p using Polynomial.induction_on with
+  | C c => rw [eval₂_C, hrat, derivative_C, eval₂_zero, zero_mul]
+  | add p q hp hq => rw [eval₂_add, hadd, hp, hq, derivative_add, eval₂_add, add_mul]
+  | monomial k c _ =>
+    rw [eval₂_mul, eval₂_C, eval₂_X_pow, hmul, hrat, mul_zero, add_zero, D_pow D hadd hmul hrat,
+      derivative_mul, derivative_C, zero_mul, zero_add, derivative_X_pow, eval₂_mul, eval₂_C,
+      eval₂_mul, eval₂_C, eval₂_X_pow, map_natCast]
+    ring
+
+/-- `∂P/∂x`: the coefficients differentiated. -/
+noncomputable def dx2 (P : ℚ[X][X]) : ℚ[X][X] := P.sum fun i c => Polynomial.C (derivative c) * X ^ i
+
+/-- **The bivariate chain rule:** `D(P(a, b)) = P_x(a, b)·D a + P_y(a, b)·D b`. -/
+lemma D_eval₂₂ (P : ℚ[X][X]) (a b : A) :
+    D (P.eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ A) a) b) =
+      (dx2 P).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ A) a) b * D a +
+        (derivative P).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ A) a) b * D b := by
+  induction P using Polynomial.induction_on with
+  | C c =>
+    rw [eval₂_C, dx2, sum_C_index (by simp), eval₂_mul, eval₂_C, eval₂_X_pow, pow_zero, mul_one,
+      derivative_C, eval₂_zero, zero_mul, add_zero]
+    simp only [coe_eval₂RingHom]
+    exact D_eval₂ D hadd hmul hrat c a
+  | add P Q hP hQ =>
+    have hs : dx2 (P + Q) = dx2 P + dx2 Q := by
+      unfold dx2
+      exact sum_add_index P Q _ (fun i => by simp) (fun i c₁ c₂ => by simp [add_mul])
+    rw [eval₂_add, hadd, hP, hQ, hs, derivative_add, eval₂_add, eval₂_add]
+    ring
+  | monomial k c _ =>
+    have hdx : dx2 (Polynomial.C c * X ^ (k + 1)) = Polynomial.C (derivative c) * X ^ (k + 1) := by
+      rw [dx2, C_mul_X_pow_eq_monomial]
+      exact sum_monomial_index _ _ (by simp)
+    rw [hdx, eval₂_mul, eval₂_C, eval₂_X_pow, hmul, D_pow D hadd hmul hrat]
+    simp only [derivative_mul, derivative_C, zero_mul, zero_add, derivative_X_pow, eval₂_mul,
+      eval₂_C, eval₂_X_pow, map_natCast, coe_eval₂RingHom, eval₂_natCast, Nat.add_sub_cancel]
+    rw [D_eval₂ D hadd hmul hrat]
+    ring
+
+end Chain
+
 end Risch.GCInt
