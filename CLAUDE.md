@@ -410,6 +410,11 @@ review, and include the results in the ADR:
    a Python prototype that reduced the radicand to a squarefree polynomial;
    the signed-off design did not, and Hyp's `checkCurve` refused all but
    the 5 G0 entries (stop trigger 4; lead, 2026-11-13).
+10. **Non-vacuity.** If any answer's meaning quantifies over all
+    realizations, the ADR must state that a realization exists
+    (non-vacuity), with a failure-site row "no realization exists". Why:
+    ADR 0031's review H-1 found it missing; ADR 0009 had it as G5 (lead,
+    2026-11-15).
 
 ## Lean conventions
 
