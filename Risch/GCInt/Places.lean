@@ -16,7 +16,7 @@ set_option linter.unusedSectionVars false
 
 namespace Risch.GCInt
 
-open Risch Polynomial
+open Risch Risch.GC Polynomial CompPoly
 open scoped Differential
 
 /-- Over an algebraically closed field, an integral element lies in the base. -/
@@ -89,5 +89,66 @@ noncomputable def GReal.eψ : RatFunc Ck ≃+* R.Kx :=
       exact ⟨r, Subtype.ext hr⟩⟩
 
 lemma GReal.eψ_apply (r : RatFunc Ck) : (R.eψ r : L) = R.ψ r := rfl
+
+/-! ## `f` is the minimal polynomial of `y` over `K′`; `L = K′⟮y⟯` -/
+
+/-- `ℚ[x] → K′`. -/
+noncomputable def GReal.σ : ℚ[X] →+* R.Kx :=
+  R.eψ.toRingHom.comp ((algebraMap Ck[X] (RatFunc Ck)).comp (mapRingHom (algebraMap ℚ Ck)))
+
+lemma GReal.σ_val (p : ℚ[X]) : (R.σ p : L) = p.eval₂ (algebraMap ℚ L) R.x := by
+  show R.ψ _ = _
+  rw [RingHom.comp_apply, coe_mapRingHom, R.ψ_algebraMap, aeval_def, eval₂_map]
+  congr 1
+  exact RingHom.ext fun a => by simp only [eq_ratCast, map_ratCast]
+
+/-- `f` over `K′`. -/
+noncomputable def GReal.fK : R.Kx[X] := inp.C.toPoly.map R.σ
+
+lemma GReal.fK_monic : R.fK.Monic := by
+  unfold GReal.fK Curve.toPoly
+  refine Polynomial.Monic.map _ (Polynomial.monic_X_pow_add ?_)
+  rw [← Fin.sum_univ_eq_sum_range (fun i => Polynomial.C (CPolynomial.toPoly (inp.C.low.getD i 0)) *
+    Polynomial.X ^ i)]
+  exact Polynomial.degree_sum_fin_lt _
+
+lemma GReal.aeval_y_fK : aeval R.y R.fK = 0 := by
+  rw [GReal.fK, aeval_def, eval₂_map]
+  have : (algebraMap R.Kx L).comp R.σ = Polynomial.eval₂RingHom (algebraMap ℚ L) R.x :=
+    RingHom.ext fun p => R.σ_val p
+  rw [this]; exact R.curve
+
+lemma GReal.y_isIntegral : IsIntegral R.Kx R.y := ⟨R.fK, R.fK_monic, R.aeval_y_fK⟩
+
+lemma GReal.adjoin_y_eq_top : IntermediateField.adjoin R.Kx {R.y} = ⊤ := by
+  have h := IntermediateField.adjoin_simple_adjoin_simple Ck (α := R.x) R.y
+  rw [show (IntermediateField.adjoin Ck {R.x, R.y} : IntermediateField Ck L) = ⊤ from R.gen] at h
+  exact IntermediateField.restrictScalars_injective Ck (h.trans IntermediateField.restrictScalars_top.symm)
+
+lemma toPoly_monic' (C : Curve) : C.toPoly.Monic := by
+  unfold Curve.toPoly
+  refine Polynomial.monic_X_pow_add ?_
+  rw [← Fin.sum_univ_eq_sum_range (fun i => Polynomial.C (CPolynomial.toPoly (C.low.getD i 0)) *
+    Polynomial.X ^ i)]
+  exact Polynomial.degree_sum_fin_lt _
+
+lemma toPoly_natDegree' (C : Curve) : C.toPoly.natDegree = C.n := by
+  unfold Curve.toPoly
+  rw [natDegree_add_eq_left_of_degree_lt, natDegree_X_pow]
+  rw [degree_X_pow, ← Fin.sum_univ_eq_sum_range (fun i => Polynomial.C (CPolynomial.toPoly (C.low.getD i 0)) *
+    Polynomial.X ^ i)]
+  exact Polynomial.degree_sum_fin_lt _
+
+lemma GReal.fK_natDegree : R.fK.natDegree = inp.C.n := by
+  rw [GReal.fK, (toPoly_monic' inp.C).natDegree_map, toPoly_natDegree']
+
+/-- **`f` is the minimal polynomial of `y` over `K′`** (by `deg` and `gen`). -/
+lemma GReal.minpoly_y : minpoly R.Kx R.y = R.fK := by
+  have hfin : Module.finrank R.Kx (IntermediateField.adjoin R.Kx {R.y}) = inp.C.n := by
+    rw [R.adjoin_y_eq_top, IntermediateField.finrank_top']; exact R.deg
+  rw [IntermediateField.adjoin.finrank R.y_isIntegral] at hfin
+  refine (Polynomial.eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic R.y_isIntegral) R.fK_monic
+    (minpoly.dvd _ _ R.aeval_y_fK) ?_).symm
+  rw [R.fK_natDegree, hfin]
 
 end Risch.GCInt
