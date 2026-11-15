@@ -8,7 +8,10 @@
   "routeExpr4_verdict_of",
   "routeExpr4_base_of_refused",
   "routeExpr4_g0x",
-  "routeExpr4_sound"
+  "routeExpr4_sound",
+  "routeExpr4_integral",
+  "verdict4_false_holds",
+  "routed4_no_flip"
  ],
  "equivalent": {},
  "required": {
@@ -17,7 +20,7 @@
     "routeExpr4_base_of_verdict",
     "routeExpr4_verdict_of"
    ],
-   "hypothesis": "R5/R6: where routeExpr3 has a verdict the run is routeExpr3's (no corpus or test input has both a routeExpr3 verdict and a G0X answer)"
+   "hypothesis": "RR5/RR6: where routeExpr3 has a verdict, the run is routeExpr3's. No input reaches M2: a G0X answer needs toG0X e = some P, which forces toXY e = toXYk e = none (RR13), so routeExpr3 is ADR 0008's report rootOverLog there (review L-3)"
   }
  },
  "mutants": [
@@ -50,6 +53,26 @@
    "name": "M6 G0X runs only where routeExpr3 answers",
    "old": "  match (routeExpr3 pr pr2 e).verdict with\n  | some _ => .base (routeExpr3 pr pr2 e)\n  | none =>\n",
    "new": "  match (routeExpr3 pr pr2 e).verdict with\n  | none => .base (routeExpr3 pr pr2 e)\n  | some _ =>\n"
+  },
+  {
+   "name": "C1 verdict branch keeps only routeExpr2 (drops ADR 0024's normalized answers)",
+   "old": "  | some _ => .base (routeExpr3 pr pr2 e)\n",
+   "new": "  | some _ => .base (.base (routeExpr2 pr pr2 e))\n"
+  },
+  {
+   "name": "C2 verdict branch ignores the producers",
+   "old": "  | some _ => .base (routeExpr3 pr pr2 e)\n",
+   "new": "  | some _ => .base (routeExpr3 ⟨fun _ => none, fun _ => none, fun _ => none⟩ ⟨fun _ => none, fun _ => none, fun _ => none, fun _ => none⟩ e)\n"
+  },
+  {
+   "name": "C3 R4 drops routeExpr3's normalized-route verdicts",
+   "old": "  | .base r => r.verdict\n",
+   "new": "  | .base r => (match r with | .base r' => r'.verdict | _ => none)\n"
+  },
+  {
+   "name": "C4 routeExpr3's notElementary answers dropped",
+   "old": "  | some _ => .base (routeExpr3 pr pr2 e)\n",
+   "new": "  | some true => .base (routeExpr3 pr pr2 e)\n  | some false => .base (.base (.base (.direct (.failed \"dropped\"))))\n"
   }
  ]
 }
