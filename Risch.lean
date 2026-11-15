@@ -371,6 +371,13 @@ import Risch.JacK.NonVacuous
 import Risch.JacK.LogCongr
 import Risch.JacK.Hermite
 import Risch.JacK.KernelCore
+import Risch.JacK.KernelPadic
+import Risch.JacK.TheoremK
+import Risch.JacK.KcheckCen
+import Risch.JacK.DivFactsT9
+import Risch.JacK.SoundK
+import Risch.JacK.RunK
+import Risch.JacK.NonVacuousK
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
@@ -396,6 +403,11 @@ import Risch.JacK.RankSurj
 import Risch.JacK.Triangular
 import Risch.JacK.LemmaR
 import Risch.JacK.T6Assembly
+import Risch.JacK.KernelAssembly
+import Risch.JacK.CentreOuts
+import Risch.JacK.O2Out
+import Risch.JacK.InfOut
+import Risch.JacK.CentreExists
 import Risch.JacK.LocalT6
 import Risch.JacK.WDiscZero
 import Risch.JacK.DivFactsK
@@ -490,6 +502,8 @@ import Risch.GC.Div.FibreLocal
 import Risch.GC.Div.InfLocal
 import Risch.GC.Div.InfBand
 import Risch.GC.Div.G3b
+import Risch.GC.Div.G4a
+import Risch.GC.Div.G4b
 
 /-!
 # Risch: a verified integration procedure
