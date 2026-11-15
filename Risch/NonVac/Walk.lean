@@ -49,6 +49,14 @@ inductive MVisited (sub : List Expr) (s : MSt) (p : ℕ) : MSt → Prop
       s.get (posOf sub b) = some vb → vb.pure? = some c → 2 ≤ N → k.length = s.n →
       (N : Lvl s.n) * c = combZ (vecOf k s.n) s.T.theta →
       MVisited sub s p (s.addRoot N k (radProd (vecOf k s.n) s.T.rad) p)
+  | rootOf (b : Expr) (vb : Val s.n) (c : Lvl s.n) (i : ℕ) (m : ℤ) (k : List ℤ) (r : ℕ × List ℤ)
+      (rel : RootRel s.n) : sub[p]? = some (.exp b) →
+      s.get (posOf sub b) = some vb → vb.pure? = some c → s.roots[i]? = some r →
+      s.rels[i]? = some rel → k.length = s.n →
+      (r.1 : Lvl s.n) * (c - combZ (vecOf k s.n) s.T.theta) =
+        (m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta →
+      MVisited sub s p (s.set p (Val.norm [((List.replicate s.m 0).set i (m % (r.1 : ℤ)).toNat,
+        radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ)))]))
 
 set_option linter.unusedSimpArgs false in
 /-- **A successful visit** is one of the checker's branches, at an unvisited position. -/
@@ -136,6 +144,47 @@ theorem mvisit_ok {sub : List Expr} {s s' : MSt} {p : ℕ} {a : MAnn}
         rename_i c
         split_ifs at h with h1 h2 h3
         cases h; exact .root b vb c N k hn hb hp (by omega) (by simpa using h2) (by simpa using h3)
+      case exp.rootOf b i m k =>
+        cases hb : s.get (posOf sub b) <;> simp [hb, bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw, Functor.map, Except.map] at h
+        rename_i vb
+        cases hp : vb.pure? <;> simp [hp, bind, Except.bind, pure, Except.pure, throw, throwThe,
+          MonadExceptOf.throw] at h
+        rename_i c
+        cases hr : s.roots[i]? <;> simp [hr, bind, Except.bind, pure, Except.pure, throw, throwThe,
+          MonadExceptOf.throw] at h
+        rename_i r
+        cases hl : s.rels[i]? <;> simp [hl, bind, Except.bind, pure, Except.pure, throw, throwThe,
+          MonadExceptOf.throw] at h
+        rename_i rel
+        split_ifs at h with h1 h2
+        cases h; exact .rootOf b vb c i m k r rel hn hb hp hr hl (by simpa using h1) (by simpa using h2)
+
+set_option linter.unusedSimpArgs false in
+/-- **`rootOf`'s lookup (ADR 0030 F7, review L-3).** A `rootOf i m k` visit the checker accepts
+cites an existing root: `mvisit`'s lookups `s.roots[i]?` and `s.rels[i]?` refuse a missing index. -/
+theorem mvisit_rootOf_lookup {sub : List Expr} {s s' : MSt} {p i : ℕ} {m : ℤ} {k : List ℤ}
+    (h : mvisit sub s p (.rootOf i m k) = .ok s') :
+    i < s.roots.length ∧ i < s.rels.length := by
+  unfold mvisit at h
+  by_cases hv : (s.get p).isSome
+  · simp [hv, throw, throwThe, MonadExceptOf.throw, bind, Except.bind] at h
+  · simp only [hv, Bool.false_eq_true, ite_false] at h
+    cases hn : sub[p]? with
+    | none => simp [hn, throw, throwThe, MonadExceptOf.throw] at h
+    | some node =>
+      simp only [hn] at h
+      cases node
+      all_goals try (simp [throw, throwThe, MonadExceptOf.throw] at h; done)
+      case exp b =>
+        cases hb : s.get (posOf sub b) <;> simp [hb, bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw, Functor.map, Except.map] at h
+        rename_i vb
+        cases hp : vb.pure? <;> simp [hp, bind, Except.bind, pure, Except.pure, throw, throwThe,
+          MonadExceptOf.throw] at h
+        cases hr : s.roots[i]? <;> simp [hr, bind, Except.bind, pure, Except.pure, throw, throwThe,
+          MonadExceptOf.throw] at h
+        cases hl : s.rels[i]? <;> simp [hl, bind, Except.bind, pure, Except.pure, throw, throwThe,
+          MonadExceptOf.throw] at h
+        exact ⟨(List.getElem?_eq_some_iff.mp hr).1, (List.getElem?_eq_some_iff.mp hl).1⟩
 
 /-- **Induction along the walk.** -/
 theorem mwalk_induction {sub : List Expr} (Q : MSt → Prop)
@@ -344,6 +393,17 @@ theorem E_nsmul (S : ExpLog L) {b : L} (hb : b ∈ S.A) : ∀ N : ℕ, S.E ((N :
     have hN : (N : L) * b ∈ S.A := by rw [← nsmul_eq_mul]; exact S.A.nsmul_mem hb N
     rw [Nat.cast_succ, add_mul, one_mul, S.E_add _ hN _ hb, E_nsmul S hb N, pow_succ]
 
+/-- `E(k·b) = (E b)ᵏ` on `A`, for `k ∈ ℤ` (as `Risch.Route`'s `E_zsmul`, which this file does not
+import). -/
+theorem E_zmul (S : ExpLog L) {b : L} (hb : b ∈ S.A) (k : ℤ) : S.E ((k : L) * b) = S.E b ^ k := by
+  rcases Int.eq_nat_or_neg k with ⟨m, rfl | rfl⟩
+  · simpa using E_nsmul S hb m
+  · have hm : ((m : L) * b) ∈ S.A := by rw [← nsmul_eq_mul]; exact S.A.nsmul_mem hb m
+    have h1 := ExpLog.E_neg_mul S hm
+    rw [E_nsmul S hb m] at h1
+    rw [zpow_neg, zpow_natCast, Int.cast_neg, Int.cast_natCast, neg_mul]
+    exact eq_inv_of_mul_eq_one_left h1
+
 /-- **The relations hold in an agreeing structure:** `zᵢ^{Nᵢ} = φ(gᵢ)`. -/
 theorem rel_of_agrees [CharZero L] {sub : List Expr} {s : MSt} (hwf : WF sub s) {S : ExpLog L}
     {X : L} {φ : Lvl s.n →+* L} {z : List L} (hA : Agrees s S X φ z) :
@@ -502,5 +562,7 @@ theorem WF.step {sub : List Expr} {s s' : MSt} {p : ℕ} (hn : s.get p = none)
   | expRw b vb c k h _ _ _ _ => exact hwf.set hn (lt_of_getElem? h) (len_const _ _)
   | logRw b vb c k h _ _ _ _ => exact hwf.set hn (lt_of_getElem? h) (len_const _ _)
   | root b vb c N k h _ _ hN hk _ => exact hwf.addRoot hn (lt_of_getElem? h) hN hk
+  | rootOf b vb c i m k r rel h _ _ _ _ _ _ =>
+    exact hwf.set hn (lt_of_getElem? h) (len_norm (fun t ht => by simp at ht; rw [ht]; simp))
 
 end Risch.NonVac
