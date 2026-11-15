@@ -940,6 +940,61 @@ exit 0
    depends on the helper succeeding." Recorded in F7.1 and F7.6 ("Answer 3: our reading").
 
 
+## Amendment F7: build record (branch `adr30-f7-build`, 2026-11-15)
+
+Built under stages R1–R3 and stop triggers 1–5 (F7.8). Every statement below is proved on the
+standard axioms (`#print axioms`: `propext`, `Classical.choice`, `Quot.sound`); no `sorry`.
+
+**R1: the `rootOf` witness and L1's new case** (merged by `gate_merge.sh`: merge `d13e08e`, record
+`5e0fdda`, local CI passed in 0h32m).
+- `Risch/NonVac/Defs.lean`: Appendix F7-A verbatim, apart from the namespace (`MAnn.rootOf`, its
+  `mvisit` branch, the producer's reuse search, `invCand`'s conjugate path).
+- `Walk.lean`: `MVisited.rootOf`, its cases in `mvisit_ok` and `WF.step`; `mvisit_rootOf_lookup`
+  (review L-3, row 3); `E_zmul`.
+- `Ev.lean`: `rootOf_reduce` (review L-3, row 2), with `mono_set_replicate`.
+- `Meaning.lean`: `rootOf_value`, stated over the merged `MSt`/`WF`/`Agrees` (review N-3), and
+  `Sem.step`'s `rootOf` case. L1 (`mwalk_agrees`) holds with the new witness; its statement is
+  unchanged (`test_adr30_statements.py` passed).
+- `Test/NonVacChecks.lean`: the two recorded expectation changes (F7.3), the `rootOf` tests, `e4`'s
+  path test, and the review's K1–K3. `lake env lean`: rc 0, 68 s, peak 4,558 MB. The other ADR 0030
+  test files (`NonVacCtrl`, `NonVacReach{Hyp1,Hyp2,Route2,Sample}`, `Adr30Statements`) re-run with
+  the amended checker: rc 0, peak at most 4,598 MB (the compiled reach guards, unchanged).
+- Size: 325 lines (estimate 250–450).
+
+**R2: S7a–c** (`Risch/NonVac/{Pair,Canon,CanonWalk,CanonSteps,CanonAccept,RouteLevel}.lean`).
+- **S7a–c** (`routed_check_of_hyp`, `routed2_check_of_hypB`, `routed2_check_of_hypK`): proved;
+  statements verbatim from Appendix F7-C apart from the namespace (compared by script), and in
+  `Test/Adr30Statements.lean` (`type_of%` `rfl`, `#same_binders`). `test_adr30_statements.py` gained
+  three perturbations (S7a with a false conclusion, S7b without its verdict, S7c with `n = 3`):
+  2 positive and 16 negative controls pass.
+- **The proof's construction**, as the plan (F7.6) and the review (L-1, L-2) described it:
+  - `Pair.lean`: the checker's values with at most one square root as explicit lists (`cv`, `pv`),
+    and `Val.add/neg/mul/pow/invCand/pure?` on them; **`invCand_conj`** (the helper's conjugate
+    path) and the `v·w = 1` check; the pair algebra and the encoding `y = σ·r` (`pmul_map`,
+    `pinv_map`, `ppow_map`).
+  - `Canon.lean`: `hv` (Hyp's `toH ∘ tr` on `Expr`, as pairs) and the bridge `hv_of_toH`.
+  - `CanonWalk.lean`: `hv_of_toLvl0` (`a`'s subterms, step 3′), `classify`, `hv_snd_zero`.
+  - `CanonSteps.lean`: one `mvisit` on an explicit state, per node kind, in both phases.
+  - `CanonAccept.lean`: `canonCert` (restructured as `halfOf`/`canonAnn`; the draft's behaviour),
+    the three segments of the walk (`canon_walk`), regularity of `ℚ(x)(log P)` (`regular_T1`, from
+    the structure theorem at the base and `P′ ≠ 0`, step 4), and **`canon_accepts`**.
+- **One stated form changed (a stage lemma, not a signed-off statement):** `invCand_conj` is stated
+  on `pv A B` rather than with the draft's `find?` hypotheses. Same content: the helper's candidate
+  for `A + B·r` is the conjugate quotient.
+- **Size: 2,269 lines, against the estimate 600–1,000** (F7.8). Time cap 5 days: not reached (under
+  one day), so stop trigger 4 did not fire; recorded as an estimate miss. The extra length is the
+  explicit-state walk (the checker's values compared as lists), not new mathematics.
+- **Stop triggers 1–3, 5:** not hit. The simulation needed `HElt`'s operations against `Val`'s,
+  plus plan steps 3′ and 4, nothing else; no signed-off statement or definition changed.
+- `Test/NonVacChecks.lean`: the canonical certificate's guards (`TestsCanon`; smoke tests now that
+  `canon_accepts` is proved, review N-1). rc 0, 85 s, peak 4,558 MB.
+- `notes/lemma-map.md`: RISCH-176. `check_lemma_map.py`: passed, 0 warnings.
+- Gate: passed, `gate_merge.sh` (merge `939f679`, record `416cb77`, local CI 0h31m).
+
+**R3: notes.** README (the route-level item; S7d open), ADR 0014's K7-hyp and ADR 0017's N7 notes
+(the route-level forms proved). The reach (F7.5) is unchanged: the measurements were re-run with
+the stated checker at the review (M-2), and the compiled reach guards pass with the built checker.
+
 ## Appendix A: the Lean draft v1 (`~/scratch/adr30/Draft.lean`, verbatim)
 
 ```lean
