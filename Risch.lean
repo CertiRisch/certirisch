@@ -549,6 +549,7 @@ import Risch.GCInt.Places
 import Risch.GCInt.PlaceOf
 import Risch.GCInt.Cover
 import Risch.GCInt.Witnessed
+import Risch.GCInt.Nil
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
