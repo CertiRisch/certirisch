@@ -357,4 +357,83 @@ lemma checkK_of {inp : HypInput} {res : TorCert} [Fact (¬ IsSquare res.d)]
 
 end Step
 
+section Statements
+
+open Classical
+
+/-- **T19 (completeness at an eligible prime; review L-5).** In genus 2–3, with checked residue
+witnesses, the step at an eligible prime finds a certificate once the precision bound is large
+enough (the reduction homomorphism; all centres are `F_p`-rational in genus `≤ 3`). -/
+theorem stepK_complete {inp : HypInput} {res : TorCert} (hres : checkRes inp res = true)
+    (hscope : inScopeK inp = true) [Fact (¬ IsSquare res.d)] {p : ℕ} (hel : Eligible inp res p) :
+    ∃ k0, ∀ bK : KBounds, k0 ≤ bK.maxK →
+      haveI : Fact (Nat.Prime p) := ⟨hel.1⟩
+      (stepK bK inp res p).isSome := by
+  obtain ⟨hpr, hp2, hgp, hgood, s, hs, hred⟩ := hel
+  haveI hp : Fact (Nat.Prime p) := ⟨hpr⟩
+  have hr := hres
+  simp only [checkRes, Bool.and_eq_true, decide_eq_true_eq] at hr
+  have hodd : Odd (pdeg inp.P) := hr.1.1.1.1.1.2
+  have hD := resDiv_valid (inp := inp) (res := res) hodd hr.1.1.2
+  have hg3 : genus inp.P ≤ 3 := by
+    simp only [inScopeK, decide_eq_true_eq] at hscope
+    rcases hscope with h | h <;> simp [genus, h]
+  obtain ⟨hpint, hlc, -, hsq⟩ := hgood
+  have hpint' : ∀ i, pInt p (pcoeff inp.P i) = true := hpint
+  obtain ⟨Dbar, hDbar⟩ := Option.isSome_iff_exists.1 hred
+  set g := genus inp.P
+  set PQ := polyQF res.d inp.P
+  set D := resDiv inp.P res
+  -- the pattern and the embeddings, by case
+  obtain ⟨hDbV, σ, hprec, hpat⟩ : Dbar.Valid (pbarPoly p inp.P) ∧ ∃ σ : QF res.d →+* PadicAlgCl p,
+      (∀ m k, 1 ≤ k → pembOK res.d (ratRes inp res) ⟨p, s, k, henselSqrt p res.d s k⟩ = true ∧
+        EmbAgrees σ ⟨p, s, k, henselSqrt p res.d s k⟩ (ratMP (cnsmul g PQ D m))) ∧
+      ∀ m, (citer g (pbarPoly p inp.P) Dbar m).u = 1 →
+        K1Pattern (polyCl σ PQ) (polyCl σ (cnsmul g PQ D m).u) (polyCl σ (cnsmul g PQ D m).v) := by
+    by_cases hrat : ratRes inp res = true
+    · have hs0 : s = 0 := by
+        simp only [sqrtsFor, hrat, if_true, hp2, ne_eq, not_false_eq_true, if_true,
+          List.mem_singleton] at hs
+        exact hs
+      subst hs0
+      obtain ⟨hDbV, σ, h⟩ := pattern_rat hp2 hpint' hlc hodd hsq hD (isRatMP_of_ratRes hD hrat) hDbar
+      refine ⟨hDbV, σ, fun m k hk => ⟨?_, Or.inl (h m).1⟩, fun m hm => (h m).2 hm⟩
+      simp only [pembOK, hrat, Bool.true_or, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
+      exact ⟨⟨hpr, hp2⟩, hk⟩
+    · have hs' : s ∈ sqrtsMod p res.d := by
+        simpa only [sqrtsFor, hrat, Bool.false_eq_true, if_false] using hs
+      obtain ⟨hDbV, σ, h1, h2⟩ := pattern_split hp2 hpint' hlc hodd hsq hD hs' hDbar
+      refine ⟨hDbV, σ, fun m k hk => ?_, h2⟩
+      rw [Bool.not_eq_true] at hrat
+      rw [hrat]
+      exact ⟨(h1 k hk).1, Or.inr (h1 k hk).2⟩
+  -- `ordMod` succeeds
+  have hPb : (tp (pbarPoly p inp.P)).natDegree = 2 * g + 1 := by
+    rw [natDegree_pbar hlc]; obtain ⟨j, hj⟩ := hodd; simp only [g, genus, hj]; omega
+  have h2k : (2 : 𝓀[PadicAlgCl p]) ≠ 0 := Unram.two_ne_zero_res hp2
+  have hmapPb : Mum.mapP zmodK (pbarPoly p inp.P) = (tp (pbarPoly p inp.P)).map zmodK := rfl
+  have hsepk : (Mum.mapP (zmodK (p := p)) (pbarPoly p inp.P)).Separable := by
+    rw [hmapPb]; exact (PerfectField.separable_iff_squarefree.2 hsq).map
+  have hoddk : Odd (Mum.mapP (zmodK (p := p)) (pbarPoly p inp.P)).natDegree := by
+    rw [hmapPb, natDegree_map_eq_of_injective (zmodK (p := p)).injective, hPb]
+    exact odd_two_mul_add_one g
+  have hsome := Mum.firstZero_isSome (ι := zmodK (p := p)) h2k hPb hsepk hoddk hDbV
+  rw [ZMod.card] at hsome
+  obtain ⟨m, hmo⟩ := Option.isSome_iff_exists.1 hsome
+  have hmo' : ordMod p g (pbarPoly p inp.P) Dbar (ordFuelK p g) = some m := hmo
+  have hm1 : (citer g (pbarPoly p inp.P) Dbar m).u = 1 :=
+    ((firstZero_spec g _ Dbar _ 0 m).1 hmo).2.2.1
+  -- the multiple
+  have hPQ : (tp PQ).natDegree = 2 * g + 1 := deg_PQ (d := res.d) hodd
+  obtain ⟨hXv, hXg⟩ := cnsmul_valid hPQ hD m
+  by_cases hX0 : (cnsmul g PQ D m).u.natDegree = 0
+  · exact ⟨0, fun bK _ => stepK_isSome_of hs hDbar hmo' (Or.inl hX0)⟩
+  obtain ⟨k1, hk1⟩ := kcheck_kprod hp2 σ hXv hXg (by omega) hodd hg3 hgp ⟨hpint, hlc, hodd, hsq⟩
+    (hpat m hm1)
+  refine ⟨k1 + 1, fun bK hb => stepK_isSome_of hs hDbar hmo' (Or.inr ⟨k1, by omega, ?_⟩)⟩
+  have hpe := hprec m (k1 + 1) (by omega)
+  exact checkK_of hres hpr hpe.1 (ordMod_pos hmo') (hk1 s (k1 + 1) _ (by omega) hpe.2)
+
+end Statements
+
 end Risch.JacK
