@@ -502,6 +502,18 @@ in `Risch/NonVac/` verbatim, and `Test/Adr30Statements.lean` checks them. No sto
    M3. Both restate statements whose proofs need L1/L2, which could not be on `main` with
    `sorry` (rule 2).
 
+## Lead's answers to the build record (2026-11-14)
+
+Signed off:
+1. `scripts/test_adr30_statements.py` and its line in `scripts/fullsuite.sh` (trust base).
+2. The section-scoped local instance for the model field's derivation (decision 3).
+3. The sequencing: the statement check from M2, Appendix C at M3.
+4. X1 recorded as required through L1 only.
+
+The build landed on `main` at `6343d27` (local CI passed, record `6b8f7de`). Next: F7, the
+`rootOf` amendment (below, when drafted), with `e4` as its path test, and a re-examination of
+the route-level forms of K7-hyp and N7.
+
 ## Sign-off record (lead, 2026-11-14)
 
 The lead's instruction after the review: resolve M-1 to N-4 as directed, re-run the checklist and
