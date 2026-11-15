@@ -11,6 +11,8 @@ Docstrings changed: T5, T22, T23 and `KRefuse.noPrime`.
   (`notes/reviews/2026-11-15-adr27-k6.md`, `notes/reviews/2026-11-15-adr27-k6v2.md`): the plan in
   "K6 plan (signed off by the lead, 2026-11-15)", with T19–T21 as in Appendix A (no statement
   changes). It supersedes the K6 row of "Stages" and its F1–F9 list.
+- **K6 built (2026-11-15)** on branch `adr27-k6`: T19–T21 proved, no statement changed (see "K6
+  build"). Merged through `gate_merge.sh` at the milestone.
 - **Number:** reserved in `notes/decisions/RESERVED.md` on `main` (rule 14b). The row was recorded by
   the ADR 0028 session from this branch's reservation commit `9342798` ("Commands run").
 - **Basis:**
@@ -933,6 +935,28 @@ below its row; the row is kept until the build confirms it. For comparison, K1�
 2. Then F1–F6 and F8–F9.
 3. Then T19–T21.
 4. Merge at the milestone (T21).
+
+### K6 build (2026-11-15)
+
+T19 (`stepK_complete`), T20 (`exists_eligible`) and T21 (`rischK_total`) are proved with the
+signed-off statements, checked verbatim by `Test/Adr27Statements.lean` (five new negative controls
+in `scripts/test_adr27_statements.py`); `#print axioms` on each: `propext`, `Classical.choice`,
+`Quot.sound`. About 6,350 lines in `Risch/JacK/` (Unram*, Mum*, F8*, CantorMap, TraceComplete,
+Precision, FinPartComplete, Producer, Remark13, HenselSqrt, KcheckComplete, CompleteK, EligibleK),
+inside the plan's 4,750–9,550 estimate and its 24-day cap. No stop trigger fired.
+
+Where the build departs from the plan's wording (no statement or signed-off definition changed):
+
+- **Rational residue data at non-split primes.** `Eligible` admits rational data at any odd prime,
+  where `ℚ(√d)` need not embed in `ℚ_p`, so the char-0 function `ψ` over `ℚ(√d)` need not have
+  `ℤ_p`-coefficients. The build proves that Cantor's algorithm commutes with field embeddings
+  (`CantorMap.lean`, about 200 lines) and runs the char-0 argument over `ℚ` (`pattern_rat`).
+- **Gauss's lemma** is not used: the reduced function is `h̄·(Ā + B̄·y)` from the `gcd` split
+  (`exists_spec_fn`).
+- **F6's termination** (`ordMod` finds `m ≤ ordFuelK`) is a pigeonhole on reduced pairs plus F4
+  (`MumOrder.lean`), not a separate counting argument.
+- **Remark 1.3** is proved as: every centre carries at least two integral roots of `u`, so in genus
+  `≤ 3` there is one centre, and `ū_fin = (x − ξ)^n` over `F_p` with `n < p` makes `ξ` rational.
 
 ## Open questions for the lead
 
