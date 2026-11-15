@@ -394,6 +394,7 @@ import Risch.JacK.MumComposePt
 import Risch.JacK.MumReduce
 import Risch.JacK.MumChain
 import Risch.JacK.MumF8
+import Risch.JacK.MumZero
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
