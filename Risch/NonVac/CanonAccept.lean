@@ -392,4 +392,93 @@ theorem D_P_ne_zero {inp : HypInput} {c : HypCert} (h : checkCurve inp c = true)
   have h3 := Polynomial.derivative_eq_zero.mp h2
   rw [pdeg_eq] at hdeg; omega
 
+
+/-! ## Half-integers -/
+
+/-- For `c.den = 2`: `2c` is the integer `c.num`, odd. -/
+theorem two_mul_den_two {c : ℚ} (hc : c.den = 2) :
+    (2 * c).num = c.num ∧ ((2 * c).num : ℚ) = 2 * c ∧ c.num % 2 = 1 := by
+  have h1 : 2 * c = (c.num : ℚ) := by
+    have := Rat.mul_den_eq_num c; rw [hc] at this; push_cast at this; linarith
+  have hodd : Odd c.num := by
+    have h := c.reduced; rw [hc] at h; exact Int.natAbs_odd.mp h.odd_of_right
+  refine ⟨by rw [h1, Rat.num_intCast], by rw [h1, Rat.num_intCast], Int.odd_iff.mp hodd⟩
+
+/-- For `c.den = 1`: `2c` is the integer `2·c.num`. -/
+theorem two_mul_den_one {c : ℚ} (hc : c.den = 1) : (c * 2).num = 2 * c.num ∧ (c : ℚ) = c.num := by
+  have hc' : (c.num : ℚ) = c := Rat.coe_int_num_of_den_eq_one hc
+  refine ⟨?_, hc'.symm⟩
+  have : c * 2 = ((2 * c.num : ℤ) : ℚ) := by push_cast; rw [hc']; ring
+  rw [this, Rat.num_intCast]
+
+theorem ypow_even (P : Lvl 0) {j : ℤ} (h : j % 2 = 0) : ypow P j = (P ^ (j / 2), 0) := by
+  simp [ypow, h]
+
+theorem ypow_odd (P : Lvl 0) {j : ℤ} (h : j % 2 = 1) : ypow P j = (0, P ^ (j / 2)) := by
+  simp [ypow, show ¬ (j % 2 = 0) by omega]
+
+/-! ## The values the walk keeps -/
+
+/-- The nodes inside an atom: `log a` (the generator `t`) and `c·log a`. -/
+def specV (a : Expr) : Expr → Option (Lvl 1)
+  | .log b => if b = a then some (Lvl.t 0) else none
+  | .mul (.rat c) (.log b) => if b = a then some ((c : Lvl 1) * Lvl.t 0) else none
+  | _ => none
+
+/-- **The value at a node**, at level 1 with one root: `(v, 0)` inside an atom, else `hv`'s pair
+encoded with `y = σ·r`, `σ = P^{(1−k₁)/2}`. -/
+def Mv (a : Expr) (P : Lvl 0) (k₁ : ℤ) (s : Expr) : Lvl 1 × Lvl 1 :=
+  match specV a s with
+  | some v => (v, 0)
+  | none => encP (Lvl.up (n := 0)) (Lvl.up P ^ ((1 - k₁) / 2)) (hvD a P s)
+
+theorem specV_none {a : Expr} {P : Lvl 0} {s : Expr} (h : (hv a P s).isSome) : specV a s = none := by
+  unfold specV; split
+  · simp [hv] at h
+  · next c b => simp [hv] at h
+  · rfl
+
+theorem Mv_normal {a : Expr} {P : Lvl 0} (k₁ : ℤ) {s : Expr} (h : (hv a P s).isSome) :
+    Mv a P k₁ s = encP (Lvl.up (n := 0)) (Lvl.up P ^ ((1 - k₁) / 2)) (hvD a P s) := by
+  simp [Mv, specV_none h]
+
+theorem Mv_log (a : Expr) (P : Lvl 0) (k₁ : ℤ) : Mv a P k₁ (.log a) = (Lvl.t 0, 0) := by
+  simp [Mv, specV]
+
+theorem Mv_special (a : Expr) (P : Lvl 0) (k₁ : ℤ) (c : ℚ) :
+    Mv a P k₁ (.mul (.rat c) (.log a)) = ((c : Lvl 1) * Lvl.t 0, 0) := by
+  simp [Mv, specV]
+
+/-! ## The witnesses `canonAnn` gives -/
+
+section Ann
+
+variable {a : Expr} {sub : List Expr} {fp : Option ℕ} {k₁ : ℤ} {q : ℕ} {s : Expr}
+
+theorem getD_of_getElem? (h : sub[q]? = some s) : sub.getD q .x = s := by
+  simp [List.getD_eq_getElem?_getD, h]
+
+theorem ann_plain (h : sub[q]? = some s) (h1 : ∀ b, s ≠ .exp b) (h2 : ∀ b, s ≠ .log b) :
+    canonAnn a sub fp k₁ q = .plain := by
+  unfold canonAnn; rw [getD_of_getElem? h]
+  cases s <;> simp_all
+
+theorem ann_gen (h : sub[q]? = some (.log a)) : canonAnn a sub fp k₁ q = .gen := by
+  unfold canonAnn; rw [getD_of_getElem? h]; simp
+
+theorem ann_rw {c : ℚ} (h : sub[q]? = some (.exp (.mul (.rat c) (.log a)))) (hc : c.den = 1) :
+    canonAnn a sub fp k₁ q = .rw [c.num] := by
+  unfold canonAnn; rw [getD_of_getElem? h]; simp [radNode?, hc]
+
+theorem ann_root {c : ℚ} (h : sub[q]? = some (.exp (.mul (.rat c) (.log a)))) (hc : c.den ≠ 1) :
+    canonAnn a sub (some q) k₁ q = .root 2 [k₁] := by
+  unfold canonAnn; rw [getD_of_getElem? h]; simp [radNode?, hc]
+
+theorem ann_rootOf {c : ℚ} {f₁ : ℕ} (h : sub[q]? = some (.exp (.mul (.rat c) (.log a))))
+    (hc : c.den ≠ 1) (hq : q ≠ f₁) :
+    canonAnn a sub (some f₁) k₁ q = .rootOf 0 1 [((2 * c).num - k₁) / 2] := by
+  unfold canonAnn; rw [getD_of_getElem? h]; simp [radNode?, hc, hq]
+
+end Ann
+
 end Risch.NonVac
