@@ -1,4 +1,5 @@
 import Risch.GCInt.Fam
+import Risch.GCInt.ResInf
 
 /-!
 # ADR 0032 stage GI3: "no zeros or poles at the family ⇒ constant", the generic algebra
@@ -96,5 +97,56 @@ theorem coeff_minpoly_mem {K L F : Type*} [Field K] [Field L] [Field F] [Algebra
   obtain ⟨a, ha⟩ := (lifts_iff_coeff_lifts _).1 hl k
   rw [coeff_map] at ha
   rw [← ha]; exact a.2
+
+/-! ## Substitutions `t ↦ λ s^k` of Laurent series -/
+
+section Subst
+
+variable {K : Type*} [Field K]
+
+/-- The coefficient rescaling `t ↦ λ t` (`λ ≠ 0`), a ring hom (the localization lift of
+`PowerSeries.rescale`). -/
+noncomputable def lres (l : K) (hl : l ≠ 0) : LaurentSeries K →+* LaurentSeries K :=
+  IsLocalization.lift (M := Submonoid.powers (PowerSeries.X : PowerSeries K)) (S := LaurentSeries K)
+    (g := (HahnSeries.ofPowerSeries ℤ K).comp (PowerSeries.rescale l)) (by
+      rintro ⟨_, n, rfl⟩
+      refine IsUnit.mk0 _ ?_
+      rw [RingHom.comp_apply, map_pow, map_pow, PowerSeries.rescale_X, map_mul,
+        HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X]
+      refine pow_ne_zero _ (mul_ne_zero ?_ (HahnSeries.single_ne_zero one_ne_zero))
+      rw [HahnSeries.C_apply]; exact HahnSeries.single_ne_zero hl)
+
+lemma lres_coe (l : K) (hl : l ≠ 0) (F : PowerSeries K) :
+    lres l hl (HahnSeries.ofPowerSeries ℤ K F) = HahnSeries.ofPowerSeries ℤ K (PowerSeries.rescale l F) := by
+  rw [← LaurentSeries.coe_algebraMap, lres, IsLocalization.lift_eq]; rfl
+
+lemma lres_single (l : K) (hl : l ≠ 0) (o : ℤ) :
+    lres l hl (HahnSeries.single o 1) = HahnSeries.single o (l ^ o) := by
+  have hpos : ∀ m : ℕ, lres l hl (HahnSeries.single (m : ℤ) 1) = HahnSeries.single (m : ℤ) (l ^ m) := by
+    intro m
+    rw [← HahnSeries.ofPowerSeries_X_pow, lres_coe, map_pow, PowerSeries.rescale_X, mul_pow,
+      map_mul, ← map_pow, HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X_pow, HahnSeries.C_apply,
+      HahnSeries.single_mul_single, zero_add, mul_one]
+  rcases Int.eq_nat_or_neg o with ⟨m, rfl | rfl⟩
+  · rw [hpos, zpow_natCast]
+  · have h1 : (HahnSeries.single (-(m : ℤ)) (1 : K) : LaurentSeries K) =
+        (HahnSeries.single (m : ℤ) 1)⁻¹ := by
+      rw [single_inv' _ one_ne_zero, inv_one]
+    rw [h1, map_inv₀, hpos, single_inv' _ (pow_ne_zero _ hl), zpow_neg, zpow_natCast]
+
+/-- **The coefficients of the rescaling:** `(f(λt))ₙ = λⁿ fₙ`. -/
+lemma lres_coeff (l : K) (hl : l ≠ 0) (f : LaurentSeries K) (n : ℤ) :
+    (lres l hl f).coeff n = l ^ n * f.coeff n := by
+  conv_lhs => rw [← LaurentSeries.single_order_mul_powerSeriesPart f]
+  conv_rhs => rw [← LaurentSeries.single_order_mul_powerSeriesPart f]
+  rw [map_mul, lres_single, lres_coe, HahnSeries.coeff_single_mul, HahnSeries.coeff_single_mul,
+    one_mul, PowerSeries.coeff_coe, PowerSeries.coeff_coe]
+  split_ifs with h
+  · simp
+  · rw [PowerSeries.coeff_rescale, ← mul_assoc, ← zpow_natCast, Int.natAbs_of_nonneg (by omega),
+      ← zpow_add₀ hl]
+    congr 2; ring
+
+end Subst
 
 end Risch.GCInt
