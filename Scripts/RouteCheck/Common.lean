@@ -139,11 +139,13 @@ def r4s (s : Sugar) : String :=
   | .ok p => r4 pr0 pr20 p.expr
   | .error m => s!"parse error: {m}"
 
-/-- One check: the computed answer, the recorded one, and a wrong one (`--wrong`). -/
+/-- One check: the computed answer, the recorded one, and a wrong one (`--wrong`), and its recorded
+time in ms (`corpus/routecheck_times.json`; 0 if none), for slowest-first scheduling. -/
 structure Check where
   id : String
   run : Unit → String
   expected : String
   wrong : String
+  ms : Nat
 
 end RouteCheck

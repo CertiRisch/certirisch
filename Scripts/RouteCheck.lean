@@ -26,7 +26,8 @@ the same definitions, not a kernel proof. Local CI runs it (`scripts/ci_local/ro
 merge touches the routed code or this data, and always before a release tag.
 
 Usage:
-- `routecheck [--jobs N]`: every check, `N` at a time; exit 0 iff all 633 run and match.
+- `routecheck [--jobs N]`: every check, `N` at a time, slowest first by recorded time (lead,
+  2026-11-15); exit 0 iff all 633 run and match.
 - `routecheck --only ID`, `--prefix P` (the ids starting with `P`), `--limit K`: a subset (then the
   count is not checked).
 - `routecheck --wrong ...`: **negative control** (CLAUDE.md rule 9). Each selected check is compared
@@ -75,12 +76,18 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln "routecheck: no check selected"
     return 2
   let t0 ← IO.monoMsNow
-  -- `jobs` dedicated threads; thread k takes the checks i with i % jobs = k
-  let tasks ← (List.range jobs).mapM fun k => IO.asTask (prio := .dedicated) do
+  -- slowest first by recorded time (`--limit` was applied in data order above); `jobs` dedicated
+  -- threads each take the next check from a shared counter
+  let order := sel.qsort fun a b => a.ms > b.ms
+  let next ← IO.mkRef 0
+  let tasks ← (List.range jobs).mapM fun _ => IO.asTask (prio := .dedicated) do
     let mut res : Array Bool := #[]
-    for h : i in [0:sel.size] do
-      if i % jobs == k then
-        res := res.push (← runOne (sel[i]'h.upper) wrong)
+    repeat
+      let i ← next.modifyGet fun n => (n, n + 1)
+      if h : i < order.size then
+        res := res.push (← runOne order[i] wrong)
+      else
+        break
     return res
   let mut pass := 0
   let mut fail := 0

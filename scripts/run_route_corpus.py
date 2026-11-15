@@ -923,6 +923,8 @@ def rc_wrong(tag):
 
 
 ROUTE4_RESULTS = ROOT / "corpus" / "route4_results.json"
+# recorded compiled times of the checks (ms), for slowest-first scheduling (lead, 2026-11-15)
+ROUTECHECK_TIMES = ROOT / "corpus" / "routecheck_times.json"
 
 # ADR 0028 amendment R, stage R2: the R4 family's helpers, appended to Common.lean.
 R4_COMMON = """
@@ -1030,8 +1032,10 @@ def write_routecheck(per=50, r4=None):
         "-- closed terms would otherwise be evaluated at program start, for every check\n"
         "set_option compiler.extract_closed false\n\n" + "\n".join(opens) + "\n\nnamespace RouteCheck\n"
         + common.rstrip() + "\n" + (R4_COMMON if n_r4 else "") + "\n/-- One check: the computed answer, the recorded one, and a wrong one "
-        "(`--wrong`). -/\nstructure Check where\n  id : String\n  run : Unit → String\n  expected : String\n"
-        "  wrong : String\n\nend RouteCheck\n")
+        "(`--wrong`), and its recorded\ntime in ms (`corpus/routecheck_times.json`; 0 if none), for "
+        "slowest-first scheduling. -/\nstructure Check where\n  id : String\n  run : Unit → String\n"
+        "  expected : String\n  wrong : String\n  ms : Nat\n\nend RouteCheck\n")
+    times = (json.loads(ROUTECHECK_TIMES.read_text())["ms"] if ROUTECHECK_TIMES.exists() else {})
     chunks = [entries[i:i + per] for i in range(0, len(entries), per)]
     for c, es in enumerate(chunks, 1):
         facts = []
@@ -1044,7 +1048,7 @@ def write_routecheck(per=50, r4=None):
             parts += [f"namespace {ns}", "", f"-- {eid}", body, "", f"end {ns}", ""]
         parts.append(f"def checks{c:02d} : Array Check := #[")
         parts.append(",\n".join(f"  ⟨{json.dumps(eid)}, fun _ => {run}, {json.dumps(want)}, "
-                                f"{json.dumps(rc_wrong(want))}⟩" for (eid, _, _, run, want, _) in es))
+                                f"{json.dumps(rc_wrong(want))}, {int(times.get(eid, 0))}⟩" for (eid, _, _, run, want, _) in es))
         parts += ["]", "", "end RouteCheck", ""]
         (out / f"Chunk{c:02d}.lean").write_text("\n".join(parts))
     imports = "\n".join(f"import Scripts.RouteCheck.Chunk{c:02d}" for c in range(1, len(chunks) + 1))
@@ -1073,7 +1077,8 @@ the same definitions, not a kernel proof. Local CI runs it (`scripts/ci_local/ro
 merge touches the routed code or this data, and always before a release tag.
 
 Usage:
-- `routecheck [--jobs N]`: every check, `N` at a time; exit 0 iff all {total} run and match.
+- `routecheck [--jobs N]`: every check, `N` at a time, slowest first by recorded time (lead,
+  2026-11-15); exit 0 iff all {total} run and match.
 - `routecheck --only ID`, `--prefix P` (the ids starting with `P`), `--limit K`: a subset (then the
   count is not checked).
 - `routecheck --wrong ...`: **negative control** (CLAUDE.md rule 9). Each selected check is compared
@@ -1122,12 +1127,18 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln "routecheck: no check selected"
     return 2
   let t0 ← IO.monoMsNow
-  -- `jobs` dedicated threads; thread k takes the checks i with i % jobs = k
-  let tasks ← (List.range jobs).mapM fun k => IO.asTask (prio := .dedicated) do
+  -- slowest first by recorded time (`--limit` was applied in data order above); `jobs` dedicated
+  -- threads each take the next check from a shared counter
+  let order := sel.qsort fun a b => a.ms > b.ms
+  let next ← IO.mkRef 0
+  let tasks ← (List.range jobs).mapM fun _ => IO.asTask (prio := .dedicated) do
     let mut res : Array Bool := #[]
-    for h : i in [0:sel.size] do
-      if i % jobs == k then
-        res := res.push (← runOne (sel[i]'h.upper) wrong)
+    repeat
+      let i ← next.modifyGet fun n => (n, n + 1)
+      if h : i < order.size then
+        res := res.push (← runOne order[i] wrong)
+      else
+        break
     return res
   let mut pass := 0
   let mut fail := 0
