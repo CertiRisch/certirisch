@@ -514,6 +514,7 @@ import Risch.NonVac.Model
 import Risch.NonVac.Sound
 import Risch.NonVac.G0Verdict
 import Risch.NonVac.Pair
+import Risch.NonVac.Canon
 import Risch.NonVac.Conserv
 
 /-!
