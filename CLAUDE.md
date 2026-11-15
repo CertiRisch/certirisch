@@ -131,11 +131,28 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `kill "$var"` and `kill -0` (no signal) are allowed. It is a guard
       against slips, not a sandbox: it does not follow `python3 -c` or
       script files. Its self-test, `scripts/test_no_pattern_kill.py`, is a
-      gate step. A session started in a worktree older than the hook has no
-      hook until that branch merges `main`.
+      gate step. Since 2026-11-15 it also refuses (R5, rule 13) `git checkout`
+      or `git switch` to another commit: any target but a new branch
+      (`-b`/`-B`, `-c`/`-C`) or `git checkout [HEAD] -- <paths>`.
       Live-checked 2026-11-11 in a fresh session started from main (47c0bd5):
       `pgrep -f zz-no-such | xargs -r kill` was refused before running, citing
       R2 and R3.
+    - **It is installed user-level too** (lead, 2026-11-15), so it reaches
+      every session of this account and its sub-agents, including worktrees
+      older than the hook: `~/.claude/settings.json` runs a copy of main's
+      script, `~/.claude/hooks/no_pattern_kill.py`. **Refresh step:** after a
+      merge that changes `scripts/hooks/no_pattern_kill.py`, run
+      `python3 scripts/hooks/install_user_hook.py` (it fetches origin and
+      copies `origin/main`'s script). Pre-flight checks the copy against
+      `origin/main`'s script (`install_user_hook.py --check`) and fails, for
+      every session's merge, until someone refreshes it. Self-test:
+      `scripts/test_install_user_hook.py`.
+      Live-checked 2026-11-15 after installing main's e59b79c copy (R1–R5):
+      `pkill -0 -x zzNoSuchProc` (R1) and `git -C /nonexistent-zz checkout
+      origin/main` (R5) were refused before running in a fresh `claude -p`
+      session started in `wt-adr8` (no project-level hook), in a sub-agent
+      that session started, and in an already-running session started in a
+      worktree without the hook (no restart needed).
     - **Waiters wait on a specific PID**, captured when the waited-on
       process is started (`cmd & pid=$!`, or `pgrep` run once, its result
       checked, before the loop): `while kill -0 "$pid"; do sleep 15; done`.
@@ -258,7 +275,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       documentation by hand (`git worktree add --detach ~/scratch/wt-merge
       origin/main`, merge, `git push origin HEAD:main`);
     - run `git worktree list` (and `git rev-parse --abbrev-ref HEAD`)
-      before switching or committing.
+      before switching or committing;
+    - never run `git checkout` in a branch's worktree to inspect another
+      commit. Use `git show <rev>:<path>`, `git diff`, or a separate
+      detached worktree. Why: three sessions slipped on this on
+      2026-11-14.
 14. **Changed test expectations are recorded.** When a test's expected
     answer changes, record the old answer, the new one and why in the
     ADR. **Stop and report** before committing any flip between
@@ -406,6 +427,11 @@ review, and include the results in the ADR:
    a Python prototype that reduced the radicand to a squarefree polynomial;
    the signed-off design did not, and Hyp's `checkCurve` refused all but
    the 5 G0 entries (stop trigger 4; lead, 2026-11-13).
+10. **Non-vacuity.** If any answer's meaning quantifies over all
+    realizations, the ADR must state that a realization exists
+    (non-vacuity), with a failure-site row "no realization exists". Why:
+    ADR 0031's review H-1 found it missing; ADR 0009 had it as G5 (lead,
+    2026-11-15).
 
 ## Lean conventions
 
@@ -436,6 +462,10 @@ review, and include the results in the ADR:
 - Kernel-side checks (`decide +kernel`) must not compute gcds. Certificates
   carry Bézout coefficients and similar evidence, so the kernel only
   multiplies and compares (ADR 0003 §6).
+- Negative kernel tests (`decide`/`by rfl` on a checker) must be stated as
+  `check … = false`, which the kernel proves; stating a false certificate
+  as `= true` fails with "stuck", not "false", so it cannot serve as a
+  negative control. (Found by the number-fields spike, 2026-11-15.)
 
 ## Mathematical sources
 

@@ -46,6 +46,12 @@ expect() {
   else echo "ok   $name (exit $rc)"; fi
 }
 PF=scripts/ci_local/preflight.sh
+# the user-level hook check: every case gets a valid fake install (home and reference under $T),
+# so only cases 8-9 test it
+export RISCH_HOOK_HOME="$T/home" RISCH_HOOK_REF="$T/hook-ref.py"
+cp scripts/hooks/no_pattern_kill.py "$RISCH_HOOK_REF"
+python3 scripts/hooks/install_user_hook.py --home "$RISCH_HOOK_HOME" --ref-file "$RISCH_HOOK_REF" >/dev/null \
+  || { echo "FAIL setup: fake user-level hook install"; exit 1; }
 LM="python3 scripts/check_lemma_map.py --text-only"
 
 # 1. uncommitted sorry
@@ -107,6 +113,19 @@ expect honest 0 'preflight: passed' $PF
 D=$(fresh unknown-name)
 printf '| ZZ-2 | x | y | `Risch.preflightNoSuchDeclaration_xyz` | `proved` |\n' >>"$D/notes/lemma-map.md"
 expect text-only-skips-existence 0 'existence, axioms and external names NOT checked' $LM
+
+# 8. the user-level hook copy is stale (main's hook changed, no refresh): pre-flight fails
+D=$(fresh hook-stale)
+printf '\n# changed on main\n' >>"$RISCH_HOOK_REF"
+expect hook-stale 1 'FAIL user-level hook' $PF
+cp scripts/hooks/no_pattern_kill.py "$RISCH_HOOK_REF"
+
+# 9. settings.json without the hook's entry: pre-flight fails
+D=$(fresh hook-no-entry)
+cp "$RISCH_HOOK_HOME/.claude/settings.json" "$T/settings.keep"
+printf '{"theme": "dark"}\n' >"$RISCH_HOOK_HOME/.claude/settings.json"
+expect hook-no-entry 1 'FAIL user-level hook' $PF
+cp "$T/settings.keep" "$RISCH_HOOK_HOME/.claude/settings.json"
 
 if [ "$fails" -eq 0 ]; then
   echo "test_preflight: all cases ok"

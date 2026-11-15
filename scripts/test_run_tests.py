@@ -24,7 +24,10 @@ scaled); the default limit for files with no entry (lead, 2026-11-10: a slow fil
 times out under `--default-secs 2`, a fast one passes under the 300 s default, the default is
 x4 under GITHUB_ACTIONS, and a `--default-secs` given on the command line is not scaled); and
 ci.yml's `Test files` step calls run_tests.py with
-`--jobs auto --no-kernel`.
+`--jobs auto --no-kernel`. `--phase` (lead, 2026-11-11): `--phase parallel` passes with a failing
+timed file it does not run and fails on a failing file of its own; `--phase timed` likewise with a
+failing parallel file, and fails on a false guard or a timeout of its own; each logs only the
+files it ran.
 """
 
 import os
@@ -92,6 +95,38 @@ def main():
            [r"tests fail=0", r"budget +\S*Slow\.lean"], ["--budget", f"{slow}=60"])
     expect("negative: budget file over its limit (parallel phase)", [g1, slow, g2], 1,
            [r"FAIL .*Slow\.lean \(timeout", r"budget +\S*Slow\.lean"], ["--budget", f"{slow}=2"])
+
+    # --phase (local CI's lanes, lead 2026-11-11): each phase runs only its own files and still
+    # fails on its own failures; the log lists only the files it ran
+    def logged():
+        return sorted(Path(l.split("\t")[0]).name for l in
+                      (WORK / "log.tsv").read_text().splitlines()[1:])
+    expect("positive: --phase parallel skips a failing timed file", [g1, bad], 0,
+           [r"--phase parallel: only the parallel phase \(1 files; 1 left", r"tests fail=0"],
+           ["--timed", f"{bad}=60", "--phase", "parallel"])
+    if logged() != ["Good1.lean"]:
+        fails.append(f"--phase parallel: logged {logged()}, expected only Good1.lean")
+    expect("negative: --phase parallel fails on its own failure", [g1, bad], 1, [r"FAIL .*Bad\.lean"],
+           ["--phase", "parallel"])
+    expect("positive: --phase timed skips a failing parallel file", [bad, g1], 0,
+           [r"--phase timed: only the timed phase \(1 files; 1 left", r"tests fail=0"],
+           ["--timed", f"{g1}=60", "--phase", "timed"])
+    if logged() != ["Good1.lean"]:
+        fails.append(f"--phase timed: logged {logged()}, expected only Good1.lean")
+    # the log's cpu_secs column (lead, 2026-11-15: CPU-time limits step 1): a positive number for
+    # every file run (lean's start-up alone uses CPU); test_proclimit.py checks it is CPU, not wall
+    hdr, *rows = (WORK / "log.tsv").read_text().splitlines()
+    try:
+        cpu_ok = hdr.split("\t")[-1] == "cpu_secs" and rows and \
+            all(float(r.split("\t")[-1]) > 0 for r in rows)
+    except ValueError:
+        cpu_ok = False
+    if not cpu_ok:
+        fails.append(f"log: no positive cpu_secs column:\n{hdr}\n" + "\n".join(rows))
+    expect("negative: --phase timed fails on its own failure", [g1, bad], 1, [r"FAIL .*Bad\.lean"],
+           ["--timed", f"{bad}=60", "--phase", "timed"])
+    expect("negative: --phase timed, timed file over its limit", [g1, slow], 1,
+           [r"FAIL .*Slow\.lean \(timeout"], ["--timed", f"{slow}=2", "--phase", "timed"])
 
     # the GitHub multiplier (lead, 2026-11-09)
     for env, want in [({}, 1), ({"GITHUB_ACTIONS": ""}, 1), ({"GITHUB_ACTIONS": "true"}, 4)]:
@@ -200,7 +235,8 @@ def main():
         print("run_tests.py self-test FAILED:")
         print("\n".join("  " + f for f in fails))
         return 1
-    print(f"run_tests.py self-test passed (4 positive and 7 negative run controls, select_files, "
+    print(f"run_tests.py self-test passed (4 positive and 7 negative run controls; --phase: 2 "
+          f"positive and 3 negative; select_files, "
           f"{len(cases)} auto_jobs cases, sys_reserve_mb, the GitHub multiplier (3 runs), "
           f"the default limit (4 runs), order_parallel, missing_entries, the ci.yml step)")
     return 0
