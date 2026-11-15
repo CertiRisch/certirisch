@@ -668,6 +668,47 @@ line start (X-S4's text contains the same line, indented further). In `scripts/f
 merge-conflict resolutions that keep every signed-off step line (ADR 0024's, the tor/jac producer
 self-tests, and ADR 0028's). **Caps:** X4b's line overrun is accepted within its 4-day cap.
 
+## Build log (stages X1–X5, 2026-11-14)
+
+All of Appendix A's statements are proved (X-S1 as amended: A1), each restated verbatim by
+`Test/Adr28Statements.lean` (18 statements; negative control 2 positive, 32 negative), with
+`propext`, `Classical.choice`, `Quot.sound` only. No stop trigger fired. Times are well within
+every cap; line counts:
+
+| stage | content | files | lines (estimate) |
+|---|---|---|---|
+| X1 | definitions verbatim; Appendix B (`Test/NLMChecks.lean`); the statement check; X-S2, X-S3, X-S9, X-S10 | `Defs`, `Basic` | (300–600) |
+| X2 | B2, B2′, B3, G1, B4, B5 | `Special`, `Reduced` | (1,500–3,000) |
+| X3 | X-S5, X-S1 (the realization: normal form, branch by Bézout, transcendence by Lemma C on `ℚ(x)`); control R2 | `Side`, `Realize` (963) | 600–1,200 |
+| X4a | the coefficient formula for `Dη`; X-S8; X-S4 | `Coeff`, `Chain`, `Exact` (1,530) | 650–1,200 |
+| X4b | X-S6 (Kummer); X-S7 (B4 over `C(X)` inside `L`, the descent `C(x) → ℚ(x)`, one log and one algebraic step to `L`) | `Kummer`, `Sound`, `Descent`, `DescentC`, `Model`, `Tower`, `SoundNE` (1,893) | 500–1,000 |
+| X5 | the corpus run (`scripts/run_g0x_corpus.py`), results, README, this log | `corpus/G0X_RESULTS.md` | 200–500 + Python |
+
+`Risch/NLM/` totals 6,005 lines. The X4a and X4b overruns were reported; the lead accepted X4b's
+within its cap (2026-11-14).
+
+- **Milestones.** X1+X2 merged through `gate_merge.sh` as `0c3a8c4` (local CI record `dc3681d`,
+  passed) after two attempts stopped at `fullsuite.sh` merge conflicts with other sessions' merges
+  (resolved by keeping every signed-off step line; signed off). X3–X5 are on branch `adr28-x3`.
+- **Proof notes.**
+  - X-S1 needs only characteristic 0 (amendment A1).
+  - X-S7's per-exit transfer (review L-2) is done for all exits at once: a `C(x)` solution of the
+    chain's coefficient equations descends to `ℚ(x)` (`descent_coeffs`: the pole lemma puts every
+    coefficient's denominator among powers of the data's, then a ℚ-linear `λ : C → ℚ` with
+    `λ(1) = 1`, applied coefficientwise, maps the equations to `ℚ(x)`), and X-S4's core
+    (`chain_no_coeffs`, split out of X-S4's proof) excludes it.
+  - The tower from the model to `L` uses `y₁ = E(ℓ/n)` (algebraic) beside `ℓ = log A`, so the
+    radical nodes are powers of `y₁` without matching X-S1's root `ρ(t)⁻¹`.
+- **The corpus (X5, rule 14).** `runG0X` answers the 16 G0X entries exactly as section 7's table
+  (10 `integral`, 6 `notElementary`; Rubi's kinds) and refuses the other 244 entries with an
+  expression (`corpus/G0X_RESULTS.md`, 7.4 s). Old: each of the 16 is a report (`integrateExpr`
+  `expRoot`, router `rootOverLog`; `corpus/explog_expr_results.json`, `corpus/route_results.json`,
+  unchanged, since there is no routing yet). New: `runG0X`'s answer, in its own results file. No
+  flip. Corpus runs no longer take the gate lock (CLAUDE.md rule 12, lead 2026-11-11), which
+  supersedes section 8's "taking the lock".
+- **Follow-ups:** routing into `routeExpr3` (a separate amendment, ADR 0024 has landed); section
+  9's genus ≥ 1 test cases; the input types X5b/X5c (normal places of `ℚ(x)(t)`, poles at `θ = 0`).
+
 ## Lead's answers (2026-11-14)
 
 1. **The framing (§1): accepted.** G1 for any nonlinear `η` with classified specials, the
