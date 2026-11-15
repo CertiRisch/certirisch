@@ -387,6 +387,7 @@ import Risch.JacK.UnramLift
 import Risch.JacK.MumOrd
 import Risch.JacK.MumDiv
 import Risch.JacK.ResAlgClosed
+import Risch.JacK.MumRing
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
