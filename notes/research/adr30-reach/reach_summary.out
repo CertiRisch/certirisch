@@ -1,0 +1,33 @@
+| family | entries | accepted | no certificate | rejected | total time | max |
+|---|---|---|---|---|---|---|
+| Route2G0k | 122 | 122 | 0 | 0 | 15 s | 0 s |
+| Route2HypB | 76 | 76 | 0 | 0 | 10 s | 0 s |
+| Route2HypK | 45 | 45 | 0 | 0 | 6 s | 0 s |
+| Route2Sq | 770 | 770 | 0 | 0 | 5029 s | 36 s |
+| RouteCorpus | 56 | 32 | 24 | 0 | 519 s | 109 s |
+| Route2SqSlow | 4 | 4 | 0 | 0 | 1403 s | 487 s |
+| **all** | 1073 | 1049 | 24 | 0 | 6982 s | |
+NOT OK: RouteCorpus R_log_524 nocert
+NOT OK: RouteCorpus R_log_533 nocert
+NOT OK: RouteCorpus R_exp_1239 nocert
+NOT OK: RouteCorpus R_exp_1086 nocert
+NOT OK: RouteCorpus R_log_456 nocert
+NOT OK: RouteCorpus R_exp_1234 nocert
+NOT OK: RouteCorpus R_log_483 nocert
+NOT OK: RouteCorpus R_log_226 nocert
+NOT OK: RouteCorpus R_log_574 nocert
+NOT OK: RouteCorpus R_log_577 nocert
+NOT OK: RouteCorpus R_exp_345 nocert
+NOT OK: RouteCorpus R_log_578 nocert
+NOT OK: RouteCorpus R_log_221 nocert
+NOT OK: RouteCorpus R_log_222 nocert
+NOT OK: RouteCorpus R_exp_1107 nocert
+NOT OK: RouteCorpus R_exp_1081 nocert
+NOT OK: RouteCorpus R_log_227 nocert
+NOT OK: RouteCorpus R_exp_1106 nocert
+NOT OK: RouteCorpus R_log_575 nocert
+NOT OK: RouteCorpus R_log_223 nocert
+NOT OK: RouteCorpus R_log_225 nocert
+NOT OK: RouteCorpus R_log_224 nocert
+NOT OK: RouteCorpus R_log_454 nocert
+NOT OK: RouteCorpus R_log_455 nocert
