@@ -424,3 +424,37 @@ def eK3c : Expr := .mul (sq .x) (.inv (.add (sub' (.mul (sq u1') (rt (3/2) u1'))
   | .exp (.mul (.rat q) _) => if q = 1/2 then .root 2 [0, 1] else .rootOf 1 3 [0, 0]
   | _ => .plain))
 end Risch.NonVac.TestsKill
+
+/-! ## F7: the canonical certificate (S7's proof construction; lead, F7 answer 3; stage R2)
+
+`canonCert` is computed from `e` alone (rule 9c). On the routes' class it is accepted; on the
+inputs the routes refuse because they are undefined everywhere, it is refused too. Since
+`canon_accepts` is proved, the acceptance guards repeat a theorem: smoke tests (review N-1). -/
+
+namespace Risch.NonVac.TestsCanon
+
+open Risch Risch.Build Risch.Route Risch.Hyp Risch.NonVac Risch.NonVac.TestsE4
+open Risch.NonVac.Tests (eHB)
+
+-- honest: the path test and route hypB's own input
+#guard modelCheck e4 (canonCert e4)
+#guard modelCheck eHB (canonCert eHB)
+-- the shape: `log a` is `gen`, `√a` is `root 2 [1]`, `a^{3/2}` is `rootOf 0 1 [1]`
+#guard (canonCert e4).visit.any (fun pa => match pa.2 with | .rootOf 0 1 [1] => true | _ => false)
+#guard (canonCert e4).visit.any (fun pa => match pa.2 with | .root 2 [1] => true | _ => false)
+-- an input outside the class (no radicand) gets the empty certificate, which is refused
+#guard (canonCert (.log .x)).visit = []
+#guard !modelCheck (.log .x) (canonCert (.log .x))
+-- negative controls: undefined everywhere (the routes give no verdict on these either)
+def sub'' (a b : Expr) : Expr := .add a (.neg b)
+def eBad : Expr := .add eHB (.mul (.inv (sub'' .x .x)) (.rat 0))
+def eBad2 : Expr := .add eHB (.mul (.inv (sub'' (.mul rA rA) a3)) (.rat 0))
+def eBad3 : Expr := .add eHB (.mul (.inv (sub'' rA3 (.mul a3 rA))) (.rat 0))
+#guard !modelCheck eBad (canonCert eBad)
+#guard !modelCheck eBad2 (canonCert eBad2)
+#guard !modelCheck eBad3 (canonCert eBad3)
+#guard (routeExpr2 none₃ prB eBad).verdict = none
+#guard (routeExpr2 none₃ prB eBad2).verdict = none
+#guard (routeExpr2 none₃ prB eBad3).verdict = none
+
+end Risch.NonVac.TestsCanon
