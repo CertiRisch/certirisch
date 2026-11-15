@@ -282,4 +282,61 @@ theorem spec_pair (hp2 : p ≠ 2) {f A B : ℤ_[p][X]} (hf : Odd (f.map red).nat
       rw [hV α hα]
       refine ⟨(rd_eq_iff h1 hc1).1 (by rw [h2', hc]), (rd_eq_iff hyA hy1).1 (by rw [h3, hYr])⟩
 
+/-- A root of a nonzero polynomial over `F_p` is integral over `F_p`. -/
+lemma integral_of_root {Q : (ZMod p)[X]} (hQ : Q ≠ 0) {ξ : 𝓀[𝕂]} (h : (Q.map zmodK).eval ξ = 0) :
+    ∃ g : (ZMod p)[X], g.Monic ∧ (g.map zmodK).eval ξ = 0 :=
+  ⟨C Q.leadingCoeff⁻¹ * Q, monic_C_mul_of_mul_leadingCoeff_eq_one
+    (inv_mul_cancel₀ (leadingCoeff_ne_zero.2 hQ)), by rw [Polynomial.map_mul, eval_mul, h, mul_zero]⟩
+
+/-- A square root of a value of a polynomial at an integral point is integral. -/
+lemma integral_sqrt {ξ η : 𝓀[𝕂]} (hξ : ∃ g : (ZMod p)[X], g.Monic ∧ (g.map zmodK).eval ξ = 0)
+    (f : (ZMod p)[X]) (hη : η ^ 2 = (f.map zmodK).eval ξ) :
+    ∃ g : (ZMod p)[X], g.Monic ∧ (g.map zmodK).eval η = 0 := by
+  letI : Algebra (ZMod p) 𝓀[𝕂] := zmodK.toAlgebra
+  have hI : ∀ z : 𝓀[𝕂], IsIntegral (ZMod p) z ↔
+      ∃ g : (ZMod p)[X], g.Monic ∧ (g.map zmodK).eval z = 0 := fun z => by
+    constructor
+    · rintro ⟨g, hg, h⟩; exact ⟨g, hg, by rw [eval_map]; exact h⟩
+    · rintro ⟨g, hg, h⟩; exact ⟨g, hg, by rw [← eval_map]; exact h⟩
+  have hξi : IsIntegral (ZMod p) ξ := (hI ξ).2 hξ
+  have hal : ∀ a : ZMod p, IsIntegral (ZMod p) (zmodK a) := fun a => isIntegral_algebraMap (x := a)
+  have hfi : ∀ q : (ZMod p)[X], IsIntegral (ZMod p) ((q.map zmodK).eval ξ) := by
+    intro q
+    induction q using Polynomial.induction_on with
+    | C a => rw [Polynomial.map_C, eval_C]; exact hal a
+    | add q r hq hr => rw [Polynomial.map_add, eval_add]; exact hq.add hr
+    | monomial n a _ =>
+      rw [Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow, map_X, eval_mul, eval_C,
+        eval_pow, eval_X]
+      exact (hal a).mul (hξi.pow (n + 1))
+  have hfi := hfi f
+  rw [← hη] at hfi
+  exact (hI η).1 (IsIntegral.of_pow two_pos hfi)
+
+open Classical in
+/-- **`spec_pair` at every point of the reduced curve** (no algebraicity hypotheses: a point with
+a nonzero count lies over a root of the reduced norm). -/
+theorem spec_pair' (hp2 : p ≠ 2) {f A B : ℤ_[p][X]} (hf : Odd (f.map red).natDegree)
+    (hAB : A.map red ≠ 0 ∨ B.map red ≠ 0) (hcop : IsCoprime (A.map ψ) (B.map ψ))
+    {ξ η : 𝓀[𝕂]} (hξη : η ^ 2 = (redK f).eval ξ) :
+    Mum.ordAt (redK f) (redK A) (redK B) ξ η =
+      specCount (Mum.zeroMS (f.map ψ) (A.map ψ) (B.map ψ)) ξ η := by
+  have hNr := norm_red_ne_zero hf hAB
+  by_cases hr : (((A ^ 2 - B ^ 2 * f).map red).map zmodK).eval ξ = 0
+  · have hξ := integral_of_root hNr hr
+    exact spec_pair hp2 hf hAB hcop hξ (integral_sqrt hξ (f.map red) hξη) hξη
+  · have h2 : (2 : 𝓀[𝕂]) ≠ 0 := Unram.two_ne_zero_res hp2
+    have hm0 : rootMultiplicity ξ (redK (A ^ 2 - B ^ 2 * f)) = 0 := rootMultiplicity_eq_zero hr
+    have hNk : redK (A ^ 2 - B ^ 2 * f) ≠ 0 := (Polynomial.map_ne_zero_iff zmodK.injective).2 hNr
+    have hL := Mum.ordAt_le_nrm h2 (redK f) (redK A) (redK B) hξη
+    rw [← redK_nrm, Mum.order_sh_eq _ hNk ξ, hm0, Nat.cast_zero, nonpos_iff_eq_zero] at hL
+    rw [hL]
+    have hR : specCount (Mum.zeroMS (f.map ψ) (A.map ψ) (B.map ψ)) ξ η ≤
+        rootMultiplicity ξ (redK (A ^ 2 - B ^ 2 * f)) := by
+      rw [rootMult_red_eq hNr ξ, specCount, Mum.zeroMS, ← map_psi_nrm, Multiset.filter_map,
+        Multiset.card_map]
+      exact Multiset.card_le_card (Multiset.monotone_filter_right _ fun α h => ⟨h.1, h.2.1⟩)
+    rw [hm0, Nat.le_zero] at hR
+    rw [hR, Nat.cast_zero]
+
 end Risch.JacK
