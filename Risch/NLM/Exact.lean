@@ -101,7 +101,7 @@ lemma coeffs_of_identity (α β : Lvl 0) (n : ℕ) (hn : 0 < n) {F : Lvl 1} (hFL
 
 /-! ## `chainCore`'s `noSol` exits (after the re-review's `Loop2.lean`) -/
 
-theorem classNZ_error {α β : Lvl 0} {n : ℕ} {F : Lvl 1} {lo hi : ℤ} {j : ℕ} {e : ChainErr}
+theorem classNZ_exit {α β : Lvl 0} {n : ℕ} {F : Lvl 1} {lo hi : ℤ} {j : ℕ} {e : ChainErr}
     (h : classNZ α β n F lo hi j = .error e) :
     ∃ p ∈ topDown α β n F (classDesc lo hi n j) [], p.1 < lo ∧ p.2 ≠ 0 := by
   unfold classNZ at h
@@ -114,7 +114,7 @@ theorem classNZ_error {α β : Lvl 0} {n : ℕ} {F : Lvl 1} {lo hi : ℤ} {j : �
     exact ⟨p, hmem, hpr.1, hpr.2⟩
   · cases h
 
-theorem classesNZ_error {α β : Lvl 0} {n : ℕ} {F : Lvl 1} {lo hi : ℤ} :
+theorem classesNZ_exit {α β : Lvl 0} {n : ℕ} {F : Lvl 1} {lo hi : ℤ} :
     ∀ {js : List ℕ} {e : ChainErr}, classesNZ α β n F lo hi js = .error e →
       ∃ j ∈ js, ∃ e', classNZ α β n F lo hi j = .error e' := by
   intro js
@@ -150,8 +150,8 @@ lemma chainCore_noSol' {α β : Lvl 0} {n : ℕ} {F : Lvl 1} {j : ℕ} {m : ℤ}
     cases hc : classesNZ α β n F (-(tPow F : ℤ)) ((F.1.num.natDegree : ℤ) - tPow F)
         ((List.range n).drop 1) with
     | error e =>
-      obtain ⟨j', hj', e', h'⟩ := classesNZ_error hc
-      exact .inl ⟨j', hj', classNZ_error h'⟩
+      obtain ⟨j', hj', e', h'⟩ := classesNZ_exit hc
+      exact .inl ⟨j', hj', classNZ_exit h'⟩
     | ok v₁ =>
       rw [hc] at h
       cases hb2 : bottomUp α β n F (classDesc (-(tPow F : ℤ)) (-1) n 0).reverse [] with
