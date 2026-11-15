@@ -1721,3 +1721,54 @@ open CompPoly
 
 end Risch.GC
 ```
+
+## Build record: G3 (G3a + G3b), branch `gc-g3` (2026-11-14)
+
+**Proved** (standard axioms only: `propext`, `Classical.choice`, `Quot.sound`), statements verbatim
+from Appendix A: D-S0 `phiInf_unique`, D-S1 `wdiv_exists`, D-S2 `val_bridge`, D-S3 `val_bridge_inf`
+(G3a); D-S4 `L_basis`, D-S5 `L_eq_bot` (G3b). No statement or encoding changed (T2 not reached).
+
+**Files** (`Risch/GC/Div/`): G3a `Defs` (all of Appendix A's definitions, G3 and G4), `Bridge`, `G3a`
+(724 lines); G3b `Key` (the key lemma), `LinAlg`, `Band` (B1–B4, finite band ↔ series),
+`FibreLocal` (`localData_fin`), `InfLocal` (`phiInf` transport, `phiInf_basis`), `InfBand` (P1–P5,
+`localData_inf`), `G3b` (specs, membership, completeness, independence, D-S4/D-S5) (2,450 lines).
+
+**Estimates and triggers.**
+- G3a: 724 lines (estimate 600–1,000). T3: the bridge (`Bridge` + `G3a`'s bridge lemmas) under 600
+  lines, using only S7's `IsPlaceValuation`.
+- G3b: 2,450 lines (estimate 1,900–2,500); T6 not reached (cap 3,750).
+- **T4 (band ↔ expansion correspondence over 1,200 lines): did not fire** (the lead, 2026-11-14).
+  The correspondence is `Band` + `FibreLocal` + `InfBand`, 923 lines. `InfLocal` (284 lines) holds
+  the `phiInf` transport, the stage table's separate item, and does not count toward T4. No series
+  division was needed.
+- T5: `Test/Adr29Checks.lean` 41 s, peak RSS 3.9 GB (`/usr/bin/time -v`). T1: every forgery in
+  Appendix B (with the review's v2 forgeries) is refused; all `#guard`s pass.
+
+**Required listings discharged** (item 8's build-stage debts): each mutant applied to
+`Risch/GC/Div/Defs.lean`, then `lake build Risch.GC.Div.G3b`:
+- I1 (`lo + w.e ≤ N` → `true`): fails at `InfBand.lean` (both band lemmas: `omega` cannot bound the
+  band index by `|ys|`).
+- B2 (the conjunct removed): fails first on the destructuring pattern; with only the pattern adapted,
+  fails at `Band.lean` (both band lemmas: `omega` cannot bound the band index by `|ys|`).
+- S2 (equivalent, a proof-route note): removing `checkMaxAt C.atInf Bi mci` breaks `wdiv_exists`'s
+  pattern and the infinite bridge's use of `hBi`; not a debt.
+
+**Tests and statement checks** (new; trust base, **signed off by the lead, 2026-11-14**):
+`Test/Adr29Statements.lean` (D-S0–D-S5 verbatim, `type_of%` `rfl`, `#same_binders`),
+`scripts/test_adr29_statements.py` (2 positive, 16 negative controls), the `fullsuite.sh` step for
+it (one line, as ADR 0025/0027/0028), and `Test/Adr29Checks.lean` (Appendix B verbatim). Lemma map:
+RISCH-170 (D-S0–D-S5), RISCH-171 (the key lemma and `localData_fin`/`localData_inf`).
+
+**Commands run** (on `gc-g3` after merging `origin/main` at `dc3681d`):
+- `lake build`: `Build completed successfully (3768 jobs).`
+- `scripts/check_axioms.sh`: `axiom audit passed (14657 declarations, 25 CompPoly bridge declarations)`
+- `python3 scripts/check_imports.py`: `import check passed (461 files under Risch/, all imported)`
+- `python3 scripts/check_lemma_map.py`: `lemma-map check passed (228 proved rows, 24 superseded rows,
+  22 headlines checked, 324 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`
+- `scripts/ci_local/preflight.sh`: `preflight: passed`
+- `python3 scripts/test_adr29_statements.py`: `Adr29Statements negative control passed (2 positive, 16 negative controls)`
+- `#print axioms Risch.GC.L_basis` / `Risch.GC.L_eq_bot`: `[propext, Classical.choice, Quot.sound]`
+
+**Sign-off (the lead, 2026-11-14):** `Test/Adr29Statements.lean`, `scripts/test_adr29_statements.py`
+and the `fullsuite.sh` step signed off; T4 did not fire (reading above). Next: the gate
+(`gate_merge.sh gc-g3`), then G4a and G4b.

@@ -258,7 +258,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       documentation by hand (`git worktree add --detach ~/scratch/wt-merge
       origin/main`, merge, `git push origin HEAD:main`);
     - run `git worktree list` (and `git rev-parse --abbrev-ref HEAD`)
-      before switching or committing.
+      before switching or committing;
+    - never run `git checkout` in a branch's worktree to inspect another
+      commit. Use `git show <rev>:<path>`, `git diff`, or a separate
+      detached worktree. Why: three sessions slipped on this on
+      2026-11-14.
 14. **Changed test expectations are recorded.** When a test's expected
     answer changes, record the old answer, the new one and why in the
     ADR. **Stop and report** before committing any flip between
