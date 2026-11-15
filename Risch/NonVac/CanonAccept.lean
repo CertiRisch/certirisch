@@ -675,6 +675,54 @@ theorem stepB {q : ℕ} (h1 : posOf e.subterms (.log a) < q) (h2 : q < f₁) :
     rw [hgq, hsp, hc1.2.2, hc2.2.2, Mv_special, Mv_log, Mv_normal _ (by simp [hv])]
     simp [encP, hvD, hv]
 
+include S F in
+/-- Before `f₁`, every value has `r`-coordinate `0`. -/
+theorem M_snd_before {i : ℕ} (hi : i < f₁) : (Mv a P (2 * c₁).num (e.subterms.getD i .x)).2 = 0 := by
+  have hiL : i < e.subterms.length := by have := F.lt; omega
+  rw [getD_of_getElem? (List.getElem?_eq_getElem hiL)]
+  rcases S.cls (List.getElem_mem hiL) with hvs | hlog | ⟨c, hsp⟩
+  · rw [Mv_normal _ hvs]
+    obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp hvs
+    have := hv_snd_zero a P _ (nohalf_below F hiL hi) u hu
+    simp [encP, hvD_eq a P hu, this]
+  · rw [hlog, Mv_log]
+  · rw [hsp, Mv_special]
+
+include S F in
+/-- **The root** at `f₁`: `root 2 [k₁]`, `r² = P^{k₁}`. -/
+theorem stepRoot :
+    mvisit e.subterms
+      (stv (T1 P S.hP) 0 [] [] (fun i => cv (Mv a P (2 * c₁).num (e.subterms.getD i .x)).1) f₁) f₁
+      (canonAnn a e.subterms (some f₁) (2 * c₁).num f₁) =
+    .ok (stv (T1 P S.hP) 1 [⟨2, radProd (vecOf [(2 * c₁).num] 1) (T1 P S.hP).rad⟩]
+      [(2, [(2 * c₁).num])] (fun i => pv (Mv a P (2 * c₁).num (e.subterms.getD i .x)).1
+        (Mv a P (2 * c₁).num (e.subterms.getD i .x)).2) (f₁ + 1)) := by
+  have hden : c₁.den ≠ 1 := by rw [F.den]; decide
+  rw [ann_root F.get hden]
+  obtain ⟨hnum, hcast, hodd⟩ := two_mul_den_two F.den
+  have hcf := child_facts F.lt (c := .mul (.rat c₁) (.log a))
+    (by rw [(List.getElem?_eq_some_iff.mp F.get).2]; simp [Expr.children])
+  refine p0_root (T1 P S.hP) _ _ F.get hcf.2.1 rfl ?_ ?_ ?_
+  · rw [hcf.2.2, Mv_special, combZ_T1, hnum]
+    have : ((c₁.num : ℤ) : Lvl 1) = 2 * (c₁ : Lvl 1) := by
+      rw [← hnum, show (((2 * c₁).num : ℤ) : Lvl 1) = (((2 * c₁).num : ℚ) : Lvl 1) by simp, hcast]
+      push_cast; ring
+    rw [this]; ring
+  · intro i hi
+    ext
+    · rfl
+    · exact M_snd_before S F hi
+  · rw [getD_of_getElem? F.get, Mv_normal _ (by simp [hv, radNode?])]
+    have hk : (c₁ * 2).num % 2 = 1 := by rw [mul_comm, hnum]; exact hodd
+    simp only [encP, hvD, hv, radNode?, if_true, Option.getD_some, ypow_odd P hk, map_zero,
+      map_zpow₀]
+    ext
+    · rfl
+    · simp only
+      rw [← zpow_add₀ (up_P_ne P S.hP), mul_comm c₁ 2, hnum]
+      have : c₁.num / 2 + (1 - c₁.num) / 2 = 0 := by omega
+      rw [this, zpow_zero]
+
 end Walk
 
 end Risch.NonVac
