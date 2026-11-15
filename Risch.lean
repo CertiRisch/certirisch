@@ -390,6 +390,7 @@ import Risch.JacK.ResAlgClosed
 import Risch.JacK.MumRing
 import Risch.JacK.MumMu
 import Risch.JacK.MumCompose
+import Risch.JacK.MumComposePt
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
