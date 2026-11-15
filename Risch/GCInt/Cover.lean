@@ -11,6 +11,8 @@ Generic in the field of values.
 
 set_option linter.unusedSectionVars false
 
+universe u
+
 open Polynomial CompPoly
 
 namespace Risch.GCInt
@@ -76,7 +78,7 @@ theorem cover_fy_ne {K : Type*} [Field K] [Algebra ℚ K] {C : Curve} {s : WSupp
 
 /-- **The generic places:** over `α ∈ Ck` off the listed fibres, every root `β` of `f(α, Y)` gives a
 Hensel place (`x ↦ α + t`, `y ↦ Y(t)`, `Y(0) = β`, `w = 1`). -/
-theorem GReal.exists_henselPlace_of_cover {inp : GInput} {Ck L : Type u_1} [Field Ck] [IsAlgClosed Ck]
+theorem GReal.exists_henselPlace_of_cover {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck]
     [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L)
     {s : WSupp} {w : CoverW} (hv : inp.C.low.length = inp.C.n) (hcov : checkCover inp.C s w = true)
     (α : Ck) (hα : ∀ fw ∈ s.fins, (CPolynomial.toPoly fw.π).eval₂ (algebraMap ℚ Ck) α ≠ 0) (β : Ck)
