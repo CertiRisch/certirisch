@@ -222,6 +222,23 @@ theorem pnrm_map {F' : Type*} [Field F'] (φ : F →+* F') (σ g' : F') (hσ : �
     (u : F × F) : pnrm g' (φ u.1, φ u.2 * σ) = φ (pnrm g u) := by
   simp only [pnrm, map_sub, map_mul, map_pow, ← hσ]; ring
 
+theorem pinv_map {F' : Type*} [Field F'] (φ : F →+* F') (σ g' : F') (hσ : σ ^ 2 * g' = φ g)
+    (u : F × F) :
+    (φ (pinv g u).1, φ (pinv g u).2 * σ) = pinv g' (φ u.1, φ u.2 * σ) := by
+  have hn := pnrm_map g φ σ g' hσ u
+  simp only [pinv] at *
+  rw [hn]
+  ext
+  · simp [map_div₀]
+  · simp only [map_div₀, map_neg]; ring
+
+theorem ppow_map {F' : Type*} [Field F'] (φ : F →+* F') (σ g' : F') (hσ : σ ^ 2 * g' = φ g)
+    (u : F × F) (k : ℕ) :
+    (φ (ppow g u k).1, φ (ppow g u k).2 * σ) = ppow g' (φ u.1, φ u.2 * σ) k := by
+  induction k with
+  | zero => simp [ppow]
+  | succ k ih => rw [ppow, ppow, pmul_map g φ σ g' hσ, ih]
+
 end PairAlg
 
 theorem pow_pv (g A B : Lvl n) (k : ℕ) :
