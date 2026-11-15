@@ -403,6 +403,7 @@ import Risch.JacK.MumOrder
 import Risch.JacK.CantorMap
 import Risch.JacK.F8Core
 import Risch.JacK.TraceComplete
+import Risch.JacK.Precision
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
