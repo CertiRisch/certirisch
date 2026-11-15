@@ -472,6 +472,7 @@ import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
 import Risch.NonVac.Walk
+import Risch.NonVac.Meaning
 
 /-!
 # Risch: a verified integration procedure
