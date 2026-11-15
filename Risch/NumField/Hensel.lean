@@ -89,4 +89,35 @@ theorem ker_nilpotent (p k : ℕ) [NeZero p] (hk : 1 ≤ k) (x : (ZMod (p ^ k))[
 
 end Lift
 
+section Bound
+
+/-- **Mignotte for monic integer factors** (Mathlib's bound, read over `ℤ`):
+if `g * h = f` in `ℤ[X]` with `h` monic, then `|gᵢ|² · 1 ≤ C(deg g, i)² · Σ fⱼ²`. -/
+theorem mignotte_int {f g h : ℤ[X]} (hh : h.Monic) (hgh : g * h = f) (i : ℕ) :
+    ((g.coeff i : ℝ)) ^ 2 ≤ (g.natDegree.choose i : ℝ) ^ 2 * ∑ j ∈ f.support, ((f.coeff j : ℝ)) ^ 2 := by
+  set gC := g.map (Int.castRingHom ℂ)
+  set hC := h.map (Int.castRingHom ℂ)
+  set fC := f.map (Int.castRingHom ℂ)
+  have h1 : 1 ≤ hC.mahlerMeasure :=
+    one_le_mahlerMeasure_of_one_le_norm_leadingCoeff (by simp [hC, (hh.map _).leadingCoeff])
+  have hb := norm_coeff_le_choose_mul_mahlerMeasure_of_one_le_mahlerMeasure i gC hC h1
+  have hL := mahlerMeasure_le_sqrt_sum_sq_norm_coeff fC
+  have hfC : gC * hC = fC := by simp [gC, hC, fC, ← Polynomial.map_mul, hgh]
+  have hdeg : gC.natDegree = g.natDegree := natDegree_map_eq_of_injective (RingHom.injective_int _) _
+  have hsupp : fC.support = f.support := support_map_of_injective _ (RingHom.injective_int _)
+  rw [hfC, hdeg] at hb
+  have hcoeff : ‖gC.coeff i‖ = |(g.coeff i : ℝ)| := by simp [gC]
+  rw [hcoeff] at hb
+  have hsum : (∑ j ∈ fC.support, ‖fC.coeff j‖ ^ 2) = ∑ j ∈ f.support, ((f.coeff j : ℝ)) ^ 2 := by
+    rw [hsupp]; refine Finset.sum_congr rfl fun j _ => ?_
+    simp [fC, sq_abs]
+  rw [hsum] at hL
+  have h0 : 0 ≤ |(g.coeff i : ℝ)| := abs_nonneg _
+  calc ((g.coeff i : ℝ)) ^ 2 = |(g.coeff i : ℝ)| ^ 2 := (sq_abs _).symm
+    _ ≤ ((g.natDegree.choose i : ℝ) * √(∑ j ∈ f.support, ((f.coeff j : ℝ)) ^ 2)) ^ 2 := by
+        gcongr; exact hb.trans (by gcongr)
+    _ = _ := by rw [mul_pow, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
+
+end Bound
+
 end Risch.NumField
