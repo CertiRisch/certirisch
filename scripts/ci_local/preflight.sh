@@ -11,6 +11,10 @@
 #   - the sorry/admit check: the `run:` command of ci.yml's step "Reject sorry and admit", read
 #     from ci.yml so the two cannot drift apart;
 #   - scripts/check_imports.py;
+#   - scripts/hooks/install_user_hook.py --check: the user-level copy of the kill-guard hook is
+#     origin/main's scripts/hooks/no_pattern_kill.py and ~/.claude/settings.json runs it (lead,
+#     2026-11-15; after a merge changing the hook, run the refresh step: CLAUDE.md rule 11).
+#     RISCH_HOOK_HOME and RISCH_HOOK_REF replace $HOME and origin/main's script (self-test only);
 #   - scripts/check_lemma_map.py --text-only (headlines, signed-off statements' lemmas, superseded
 #     rows; no existence or axiom checks: the gate's full check does those).
 #
@@ -44,6 +48,8 @@ echo "preflight: tier 0 in $PWD"
 check "sorry/admit (ci.yml's step)" bash --noprofile --norc -eo pipefail -c "$sorry_cmd"
 check "check_imports.py" python3 scripts/check_imports.py
 check "check_lemma_map.py --text-only" python3 scripts/check_lemma_map.py --text-only
+check "user-level hook" python3 scripts/hooks/install_user_hook.py --check \
+  ${RISCH_HOOK_HOME:+--home "$RISCH_HOOK_HOME"} ${RISCH_HOOK_REF:+--ref-file "$RISCH_HOOK_REF"}
 
 if [ ${#fails[@]} -eq 0 ]; then echo "preflight: passed"; exit 0; fi
 echo "preflight: FAILED: ${fails[*]}"

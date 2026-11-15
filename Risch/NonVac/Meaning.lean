@@ -72,6 +72,34 @@ theorem Sem.set_case (hsem : Sem.{u} e s) {p : ℕ} {v : Val s.n}
   · exact hsem L S X φ z (agrees_set hA) q w hq
   · subst hw; exact hnew L S X φ z (agrees_set hA)
 
+/-- **`rootOf`'s value (ADR 0030 F7, L1's new case).** In a structure agreeing with a checked
+state, the argument of a `rootOf i m k` (identity `Nᵢ·(v − Σkθ) = m·Σkᵢθ`) is in `A`, and `E` of
+it is `∏ρᵏ·zᵢᵐ`. -/
+theorem rootOf_value {L : Type u} [Field L] [Differential L] [CharZero L] {sub : List Expr}
+    {s : MSt} (hwf : WF sub s) (S : ExpLog L) (X : L)
+    (φ : Lvl s.n →+* L) (z : List L) (hA : Agrees s S X φ z) {i : ℕ}
+    (hi : i < s.roots.length) {m : ℤ} {k : List ℤ} {v : Lvl s.n} {zi : L} (hz : z[i]? = some zi)
+    (hid : ((s.roots[i]).1 : Lvl s.n) * (v - combZ (vecOf k s.n) s.T.theta) =
+      (m : Lvl s.n) * combZ (vecOf (s.roots[i]).2 s.n) s.T.theta) :
+    φ v ∈ S.A ∧ S.E (φ v) = φ (radProd (vecOf k s.n) s.T.rad) * zi ^ m := by
+  have hil : i < s.rels.length := by rw [hwf.relsLen, ← hwf.rootsLen]; exact hi
+  obtain ⟨-, h2, -, -⟩ := hwf.rel i hil hi
+  obtain ⟨hAi, hzi⟩ := hA.root i hi
+  obtain ⟨hAK, hEK⟩ := hA.expA (vecOf k s.n)
+  rw [hzi, Option.some.injEq] at hz
+  subst hz
+  have hNL : ((s.roots[i]).1 : L) ≠ 0 := by exact_mod_cast (show (s.roots[i]).1 ≠ 0 by omega)
+  have hφv : φ v = φ (combZ (vecOf k s.n) s.T.theta) +
+      (m : L) * (φ (combZ (vecOf (s.roots[i]).2 s.n) s.T.theta) / ((s.roots[i]).1 : L)) := by
+    have := congrArg φ hid
+    simp only [map_mul, map_sub, map_natCast, map_intCast] at this
+    field_simp; linear_combination this
+  have hmA : (m : L) * (φ (combZ (vecOf (s.roots[i]).2 s.n) s.T.theta) /
+      ((s.roots[i]).1 : L)) ∈ S.A := by
+    have := S.A.zsmul_mem hAi m; simpa [zsmul_eq_mul] using this
+  refine ⟨by rw [hφv]; exact S.A.add_mem hAK hmA, ?_⟩
+  rw [hφv, S.E_add _ hAK _ hmA, E_zmul S hAi, hEK]
+
 /-- A `push` step keeps the invariant, given the new position's meaning. -/
 theorem Sem.push_case (hsem : Sem.{u} e s) (hwf : WF e.subterms s) {st : Step s.n} {p : ℕ}
     (hnew : ∀ (L : Type u) [Field L] [Differential L] [CharZero L] (S : ExpLog L) (X : L)
@@ -243,6 +271,26 @@ theorem Sem.step {p : ℕ} {s' : MSt} (hv : MVisited e.subterms s p s')
     rw [eb]
     rw [List.getElem?_eq_getElem (by omega), Option.some.injEq] at hzm
     exact hzm.symm
+  | rootOf b vb c i m k r rel h hb hp hr hl hk hc =>
+    refine hsem.set_case fun L _ _ _ S X φ z hA => ?_
+    obtain ⟨db, eb⟩ := hsem.child hA (child_mem h (by simp [Expr.children])) hb
+    rw [ev_pure φ z hp] at eb
+    obtain ⟨hir, er⟩ := List.getElem?_eq_some_iff.mp hr
+    obtain ⟨hil, el⟩ := List.getElem?_eq_some_iff.mp hl
+    obtain ⟨hNr, h2, -, -⟩ := hwf.rel i hil hir
+    have hzl : i < z.length := by rw [hA.len, ← hwf.rootsLen]; exact hir
+    have hrel := rel_of_agrees hwf hA i hzl hil
+    have hz : z[i]? = some z[i] := List.getElem?_eq_getElem hzl
+    obtain ⟨hmem, hE⟩ := rootOf_value hwf S X φ z hA hir hz (by rw [er]; exact hc)
+    rw [el] at hNr hrel; rw [er] at hNr h2
+    rw [hNr] at hrel
+    obtain ⟨hAi, hzi⟩ := hA.root i hir
+    have hz0 : z[i] ≠ 0 := by
+      rw [hz, Option.some.injEq] at hzi; rw [hzi]; exact S.P_ne_zero _ (S.E_mem _ hAi)
+    refine ⟨_, h, ⟨db, by rw [eb]; exact hmem⟩, ?_⟩
+    show S.E (b.eval S X) = _
+    rw [rootOf_reduce φ z (by rw [← hwf.rootsLen]; exact hir) hA.len (by omega) hz hrel hz0 m _,
+      eb, hE]
 
 end Step
 

@@ -192,13 +192,35 @@ class SurvivorError(RuntimeError):
     pass
 
 
+class _RusagePopen(subprocess.Popen):
+    """Popen that reaps with os.wait4 and keeps the child's resource usage (`rusage`): user and
+    system CPU of the child and of the descendants it waited for (`lake` waits for `lean`)."""
+    rusage = None
+
+    def _try_wait(self, wait_flags):  # subprocess.Popen's reaping hook (os.waitpid there)
+        try:
+            pid, sts, ru = os.wait4(self.pid, wait_flags)
+        except ChildProcessError:
+            return (self.pid, 0)
+        if pid == self.pid:
+            self.rusage = ru
+        return (pid, sts)
+
+
 def run_limited(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=True):
     """Run cmd. Returns (status, secs, peak_rss_mb, returncode, stdout, stderr);
     status is "ok", "timeout", "memory" or "system-memory". Raises
     SurvivorError if a process of the session cannot be killed."""
-    p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE if capture else None,
-                         stderr=subprocess.PIPE if capture else None, text=True,
-                         start_new_session=True)
+    return run_limited_rusage(cmd, secs, rss_mb, cwd, sys_mb, capture)[:6]
+
+
+def run_limited_rusage(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=True):
+    """As run_limited, plus a 7th value: the CPU seconds (user + system) of cmd and the descendants
+    it waited for, from os.wait4 (None if unavailable). Recorded only; no limit uses it (lead,
+    2026-11-15: CPU-time limits step 1, measurement)."""
+    p = _RusagePopen(cmd, cwd=cwd, stdout=subprocess.PIPE if capture else None,
+                     stderr=subprocess.PIPE if capture else None, text=True,
+                     start_new_session=True)
     sid = p.pid
     _live_sessions.add(sid)
     t0 = time.monotonic()
@@ -231,7 +253,8 @@ def run_limited(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=True):
             p.wait()
     if survivors:
         raise SurvivorError(f"processes survived in session {sid}: {survivors}")
-    return (status, time.monotonic() - t0, peak, p.returncode, out or "", err or "")
+    cpu = p.rusage.ru_utime + p.rusage.ru_stime if p.rusage is not None else None
+    return (status, time.monotonic() - t0, peak, p.returncode, out or "", err or "", cpu)
 
 
 def main():

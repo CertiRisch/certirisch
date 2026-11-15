@@ -35,6 +35,10 @@ Further checks (added for the v0.5 review):
 4. **Superseded rows.** A row whose status starts with `` `superseded` `` must name what replaced
    it: an ID of a `proved` row of the map (written `→ ID`), or a `Risch.` declaration in the
    audit. Otherwise it is an error.
+6. **Unique IDs.** Every table row's ID (its first cell, stripped) occurs once in the map,
+   whatever its status. A repeated ID is an error naming every line it is on (lead, 2026-11-15:
+   sessions merging at once took the same next ID; `→ ID` references and the map's citations
+   need each ID to name one row).
 5. **Stale `todo` rows.** A `todo` row whose backticked `Risch.` name now exists in the audit, or
    whose final name component is the final component of an audited declaration, gets a
    **warning** (not an error): the row may be done or superseded.
@@ -42,7 +46,8 @@ Further checks (added for the v0.5 review):
 **`--text-only`** (pre-flight tier 0, `scripts/ci_local/preflight.sh`; needs no build): only the
 checks that need no audit, read from the text of the map, the statements files and `Examples/`:
 check 3 (headlines named by a `proved` row), check 3b (every signed-off statement's lemma named by
-a `proved` row) and check 4 (a superseded row names a `proved` row's ID, or some `Risch.` name).
+a `proved` row), check 4 (a superseded row names a `proved` row's ID, or some `Risch.` name) and
+check 6 (unique IDs).
 Every backticked `Risch.` name counts as existing, and a relative name covers every name it could
 resolve to against the row's preceding `Risch.` names: checks 1, 2 and 5 (existence, axioms, external
 names, relative names, stale `todo` rows) are skipped, so a map passing `--text-only` can still
@@ -228,6 +233,13 @@ def main():
     finals = {}  # final component -> audited declarations
     for d in decls:
         finals.setdefault(d.rsplit(".", 1)[-1], []).append(d)
+    # check 6: unique IDs (any status; text only, so --text-only runs it too)
+    seen = {}
+    for ln, rid, _cell, _status in all_rows(a.map):
+        seen.setdefault(rid, []).append(ln)
+    for rid, lns in seen.items():
+        if len(lns) > 1:
+            errors.append(f"duplicate ID `{rid}` on lines {', '.join(map(str, lns))}")
     for ln, rid, cell in rows(a.map):
         nrows += 1
         context = []
