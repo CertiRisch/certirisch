@@ -10,7 +10,8 @@ repository statement drifts from its signed-off text, this file stops compiling.
 `scripts/test_adr31_statements.py`. Docstrings are not compared. Generated from Appendix A by
 `~/scratch/adr31/stmt/gen.py`; each later stage adds the statements it proves, the same way.
 
-Stage F1: S1 (`toL_hom`), S1b (`evalAll_realize`), S2 (`annihilated`).
+Stage F1: S1 (`toL_hom`), S1b (`evalAll_realize`), S2 (`annihilated`). Stage F2: S3
+(`checkParamF_irreducible`), S4 (`paramF_pins`).
 -/
 
 universe u
@@ -87,6 +88,27 @@ theorem annihilated {inp : G0FInput} {c : G0FCert} (hc : checkG0F inp c = true)
 
 example : type_of% @annihilated.{u} = type_of% @_root_.Risch.G0F.annihilated.{u} := rfl
 #same_binders annihilated _root_.Risch.G0F.annihilated
+
+/-- **S3 (a certified factor is irreducible).** `checkParamF` ⇒ `F` irreducible over `ℚ(x)`
+(ADR 0009's G1b with `F` for `Yⁿ − a`). S4 needs only this (review L-3). -/
+theorem checkParamF_irreducible {fa : Factor} (h : checkParamF fa = true) :
+    Irreducible ((fa.F.zipIdx.map fun p => Polynomial.C (toR0 p.1) *
+      Polynomial.X ^ p.2).sum : Polynomial (RatFunc ℚ)) :=
+  by apply _root_.Risch.G0F.checkParamF_irreducible <;> assumption
+
+example : type_of% @checkParamF_irreducible = type_of% @_root_.Risch.G0F.checkParamF_irreducible := rfl
+#same_binders checkParamF_irreducible _root_.Risch.G0F.checkParamF_irreducible
+
+/-- **S4 (the source equation pins `ρ`).** For a certified factor and any root `w` of `F(x, ·)`
+in a realization, exactly one ring hom `ρ : ℚ(s) → L` has `ρ(X) = x` and `ρ(W) = w`; it sends
+`s ↦ coord(x, w)`. (ADR 0009's `IsParam.realize` and `checkParam_unique`, with `F`.) -/
+theorem paramF_pins {inp : G0FInput} {fa : Factor} (h : checkParamF fa = true)
+    (R : G0FRealization inp C L) (w : L) (hw : fa.evalAt R.ev w = 0) :
+    ∃! ρ : Lvl 0 →+* L, ρ fa.X = R.ev (Lvl.x 0) ∧ ρ fa.W = w :=
+  by apply _root_.Risch.G0F.paramF_pins <;> assumption
+
+example : type_of% @paramF_pins.{u} = type_of% @_root_.Risch.G0F.paramF_pins.{u} := rfl
+#same_binders paramF_pins _root_.Risch.G0F.paramF_pins
 
 
 end Risch.G0F.Adr31Statements
