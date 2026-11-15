@@ -8,7 +8,8 @@ import Risch.G0K.Param
 `routeExpr4` calls ADR 0024's `routeExpr3` first and acts only where it has no verdict: there it
 runs ADR 0028's `runG0X` on the same `e`, and returns its answer unless `runG0X` refuses.
 `routeExpr3` is unchanged. Definitions RR1–RR4 and statements RR5–RR14 are the amendment's
-Appendix A verbatim (only this module docstring differs, and RR13/RR14 carry their proofs).
+Appendix A verbatim (only this module docstring differs, and RR13/RR14 carry their proofs, their
+docstrings saying so).
 
 RR13's proof (`Risch.Route.RR`): on a G0X input the radicand `a·e^{qx} + b` contains an `exp` (else
 `nf`'s coefficient is killed by `d/dt`, so `a = 0`), and `toLvl0 none` fails on it (else the
@@ -794,14 +795,14 @@ theorem routed4_no_flip {e : Expr}
 /-- **RR13 (review L-3).** On an input in G0X, neither of ADR 0014/0017's radical problems exists:
 `toG0X` forces one radicand `a·e^{qx} + b` with `b` non-constant (`notPowerGuard`), so `toXY`'s
 radical branch meets a bare `x` (`toLvl0 none` fails) and `toXYk` needs a rational radicand.
-*Stated; proof at stage R1.* -/
+**Proved** (stage R1). -/
 theorem toG0X_toXY {e : Expr} {P : G0XProblem} (h : toG0X e = some P) :
     toXY e = none ∧ toXYk e = none := by
   exact RR.toG0X_toXY h
 
 /-- **RR14 (the corollary).** On an input in G0X, `routeExpr4` does not depend on the producers:
 every producer call of `routeExpr`, `routeExpr2`, `routeExpr3` sits behind `toXY`/`toXYk`.
-*Stated; proof at stage R1.* -/
+**Proved** (stage R1). -/
 theorem routeExpr4_producers {e : Expr} {P : G0XProblem} (h : toG0X e = some P)
     (pr pr' : Producers) (pr2 pr2' : Producers2) :
     routeExpr4 pr pr2 e = routeExpr4 pr' pr2' e := by
