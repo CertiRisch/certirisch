@@ -1,0 +1,93 @@
+import Risch.GCInt.Family
+import Risch.GCInt.GI1
+
+/-!
+# ADR 0032 stage GI2: places of a realization from Laurent-series data
+
+For a realization `R : GReal inp Ck L` (`Ck` algebraically closed), a pair `(s, yₜ)` of Laurent
+series with `s` nonconstant and `f(s, yₜ) = 0` gives a place `φ : L → Ck⸨t⸩` (`x ↦ s`, `y ↦ yₜ`),
+compatible with the derivation through `w = d/dt s` (a `DPlace`). This file: the base-specific step
+(the base is `Ck(x)`, through `x ↦ s`; noted for the integrator-architecture spike).
+-/
+
+universe u
+
+set_option linter.unusedSectionVars false
+
+namespace Risch.GCInt
+
+open Risch Polynomial
+open scoped Differential
+
+/-- Over an algebraically closed field, an integral element lies in the base. -/
+lemma mem_range_of_isIntegral_algClosed {k K : Type*} [Field k] [IsAlgClosed k] [Field K] [Algebra k K]
+    {z : K} (hz : IsIntegral k z) : z ∈ (algebraMap k K).range := by
+  have hq : (minpoly k z).leadingCoeff = 1 := minpoly.monic hz
+  have h : (minpoly k z).degree = 1 := IsAlgClosed.degree_eq_one_of_irreducible k (minpoly.irreducible hz)
+  have h0 : aeval z (minpoly k z) = 0 := minpoly.aeval k z
+  rw [eq_X_add_C_of_degree_eq_one h, hq, C_1, one_mul, aeval_add, aeval_X, aeval_C,
+    add_eq_zero_iff_eq_neg] at h0
+  exact ⟨-(minpoly k z).coeff 0, by rw [map_neg]; exact h0.symm⟩
+
+variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L)
+
+/-- `x` is transcendental over `Ck`: an algebraic `x` would lie in `Ck` and be constant. -/
+lemma GReal.aeval_x_ne_zero_Ck {p : Ck[X]} (hp : p ≠ 0) : aeval R.x p ≠ 0 := by
+  intro h0
+  obtain ⟨k, hk⟩ := mem_range_of_isIntegral_algClosed (show IsAlgebraic Ck R.x from ⟨p, hp, h0⟩).isIntegral
+  have := R.x_deriv
+  rw [← hk, R.const k] at this
+  exact zero_ne_one this
+
+/-- `ψ : Ck(X) → L`, `X ↦ x`. -/
+noncomputable def GReal.ψ : RatFunc Ck →+* L :=
+  RatFunc.liftRingHom (aeval R.x).toRingHom fun p hp =>
+    mem_nonZeroDivisors_of_ne_zero (R.aeval_x_ne_zero_Ck (nonZeroDivisors.ne_zero hp))
+
+lemma GReal.ψ_algebraMap (p : Ck[X]) : R.ψ (algebraMap Ck[X] (RatFunc Ck) p) = aeval R.x p := by
+  have := RatFunc.liftRingHom_apply_div (aeval R.x).toRingHom (fun p hp =>
+    mem_nonZeroDivisors_of_ne_zero (R.aeval_x_ne_zero_Ck (nonZeroDivisors.ne_zero hp))) p 1
+  rw [map_one, div_one, map_one, div_one] at this
+  exact this
+
+lemma GReal.ψ_C (k : Ck) : R.ψ (RatFunc.C k) = algebraMap Ck L k := by
+  rw [← RatFunc.algebraMap_C, R.ψ_algebraMap, aeval_C]
+
+lemma GReal.ψ_X : R.ψ RatFunc.X = R.x := by
+  rw [← RatFunc.algebraMap_X, R.ψ_algebraMap, aeval_X]
+
+/-! ## `Ck⟮x⟯ ≅ Ck(X)` -/
+
+/-- The field `K′ = Ck⟮x⟯` inside `L`. -/
+abbrev GReal.Kx : IntermediateField Ck L := IntermediateField.adjoin Ck {R.x}
+
+lemma GReal.ψ_mem (r : RatFunc Ck) : R.ψ r ∈ R.Kx := by
+  induction r using RatFunc.induction_on with
+  | f p q _ =>
+    rw [map_div₀, R.ψ_algebraMap, R.ψ_algebraMap]
+    have hx : R.x ∈ R.Kx := IntermediateField.mem_adjoin_simple_self Ck R.x
+    have hmem : ∀ p : Ck[X], aeval R.x p ∈ R.Kx := by
+      intro p
+      induction p using Polynomial.induction_on with
+      | C a => rw [aeval_C]; exact IntermediateField.algebraMap_mem _ a
+      | add a b ha hb => rw [map_add]; exact add_mem ha hb
+      | monomial k a _ =>
+        rw [map_mul, map_pow, aeval_C, aeval_X]
+        exact mul_mem (IntermediateField.algebraMap_mem _ a) (pow_mem hx _)
+    exact div_mem (hmem p) (hmem q)
+
+lemma GReal.Kx_le_range : R.Kx ≤ (R.ψ.fieldRange).toIntermediateField (fun k => ⟨RatFunc.C k, R.ψ_C k⟩) := by
+  rw [IntermediateField.adjoin_le_iff, Set.singleton_subset_iff]
+  exact ⟨RatFunc.X, R.ψ_X⟩
+
+/-- `ψ : Ck(X) ≃ K′`. -/
+noncomputable def GReal.eψ : RatFunc Ck ≃+* R.Kx :=
+  RingEquiv.ofBijective (R.ψ.codRestrict R.Kx.toSubfield R.ψ_mem)
+    ⟨fun a b h => R.ψ.injective (congrArg Subtype.val h), fun z => by
+      obtain ⟨r, hr⟩ := R.Kx_le_range z.2
+      exact ⟨r, Subtype.ext hr⟩⟩
+
+lemma GReal.eψ_apply (r : RatFunc Ck) : (R.eψ r : L) = R.ψ r := rfl
+
+end Risch.GCInt
