@@ -106,6 +106,39 @@ def tag2 {e : Expr} : Routed2 e → String
   | .sq _ _ _ (.notElementary ..) => "sq notElementary"
   | .sq _ _ _ (.refused _) => "sq refused"
 
+/-! ADR 0028 amendment R, stage R2: the R4 family. Each check prints `routeExpr3`'s verdict and
+whether its answer is a report beside `routeExpr4`'s verdict and the constructor it answers through
+(`base` or `g0x`), so a recorded expectation pins both and the R6 comparison runs on every check. -/
+
+def vstr : Option Bool → String
+  | some true => "integral" | some false => "notElementary" | none => "none"
+
+def rep3 {e : Expr} : Routed3 e → String
+  | .base (.base (.direct (.report ..))) => "report" | _ => "other"
+
+def via4 {e : Expr} : Routed4 e → String
+  | .g0x _ => "g0x" | .base _ => "base"
+
+def r4 (pr : Producers) (pr2 : Producers2) (e : Expr) : String :=
+  let a := routeExpr3 pr pr2 e
+  let b := routeExpr4 pr pr2 e
+  s!"v3 {vstr a.verdict} {rep3 a} | v4 {vstr b.verdict} {via4 b}"
+
+/-- A power with a numeric exponent when the library's `parseNum` reads one (as `parseSugar`). -/
+def mkPow (a : Sugar) (cs : String) (c : Sugar) : Sugar :=
+  match parseNum cs with
+  | some q => .pow a q
+  | none => .powE a c
+
+def pr0 : Producers := ⟨fun _ => none, fun _ => none, fun _ => none⟩
+def pr20 : Producers2 := ⟨fun _ => none, fun _ => none, fun _ => none, fun _ => none⟩
+
+/-- An entry without recorded producers: the library's sugar, empty producers. -/
+def r4s (s : Sugar) : String :=
+  match desugar s with
+  | .ok p => r4 pr0 pr20 p.expr
+  | .error m => s!"parse error: {m}"
+
 /-- One check: the computed answer, the recorded one, and a wrong one (`--wrong`). -/
 structure Check where
   id : String
