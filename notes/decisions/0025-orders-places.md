@@ -2046,3 +2046,52 @@ The lead signed off three items on G2's build record.
 | `scripts/check_axioms.sh` | passed (13,731 declarations) |
 | `python3 scripts/check_lemma_map.py` | passed (224 proved rows, 298 signed-off statements, 0 warnings) |
 | `scripts/ci_local/preflight.sh` | passed |
+
+## Amendment 2: `checkIrrZ` beside `checkIrrQ` in the place check (ADR 0033 N3; lead, 2026-11-15)
+
+**Status: drafting, under review with ADR 0033 draft v1** (`notes/decisions/0033-number-fields.md`,
+branch `numfield-adr`). Recorded here at the lead's instruction (2026-11-15, answer 1 to ADR 0033
+v1): the change is to this ADR's G2-E6.
+- Proposed by the ADR 0033 session.
+- Coordinated with the general-curves session, which owns ADRs 0025 and 0029.
+- Built in ADR 0033's stage N3, after N1 (the certificate's soundness).
+
+**Why.** "The irreducibility certificate's reach" above: `checkIrrQ` cannot certify a `π` or `μ`
+whose Galois group has no `n`-cycle. Examples:
+- `z⁴ + 1` at `x⁴ + y⁴ = 1`'s place at infinity (ADR 0029's T8);
+- `y⁴ + xy + 1` and `y⁴ − 16y² + 4 + xy` over `x = 0` (v2's M-2);
+- the Picard curve's fibre over `x⁴ + 1` (recorded refused in ADR 0032 draft v1).
+
+ADR 0033's `checkIrrZ` (degree patterns plus Zassenhaus recombination) certifies all of them.
+
+**The change** (Lean text: ADR 0033 Appendix A, namespace `Draft33`).
+- **New, P1:** `checkIrrQZ g c z := checkIrrQ g c || (match z with | some z => checkIrrZ g z | none => false)`.
+- **G2-E6, amended:**
+  - `PlaceW` gains two fields `πZ μZ : Option Risch.NumField.ZCert := none`;
+  - `checkPlace` uses `checkIrrQZ π w.πIrr w.πZ && checkIrrQZ w.μ w.μIrr w.μZ` in place of
+    `checkIrrQ π w.πIrr && checkIrrQ w.μ w.μIrr`.
+  - Every other conjunct is verbatim.
+- **G2-E7:** text unchanged.
+- **The proof-side structure `PlaceCheck`** (`Risch/GC/Places/Ideal.lean`): its fields `πIrr`,
+  `μIrr` are restated with `checkIrrQZ`.
+- **Producers** (the lead, answer 2): `πZ`/`μZ` are emitted only where the single-prime
+  certificate fails.
+
+**What does not change.**
+- `checkIrrQ` (G1-E2) and S1/S2.
+- The text of S6–S9 here, and of ADR 0029's statements. `Test/Adr25Statements.lean` and
+  `Test/Adr29Statements.lean` compile unchanged on the trial branch.
+- Which existing witnesses pass. With `πZ = μZ = none`, the amended checks equal the old ones
+  (ADR 0033's S3b, S3d). This is machine-checked on the 22 place and fibre guards of
+  `Test/GCChecks.lean` and `Test/Adr29Checks.lean`.
+
+**Cost** (ADR 0033's trial refactor, branch `numfield-trial`, not for merge):
+- 66 changed proof lines in 11 GC files, all renames to `irreducible_of_checkIrrQZ` /
+  `monic_of_checkIrrQZ`.
+- `lake build` green; the GC tests pass.
+- `test_adr25_statements.py`: 2 positive, 29 negative. `test_adr29_statements.py`: 2 positive,
+  34 negative.
+- On `x⁴ + y⁴ = 1`, `checkL` certifies `L(P∞)` with `ℓ = 3 = g`.
+
+**Sign-off and build:** with ADR 0033 (its N3 stage and checklist). This section is updated with
+the build record.

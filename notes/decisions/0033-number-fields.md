@@ -1,6 +1,6 @@
 # ADR 0033: general number fields `ℚ[z]/(m)` as constant fields (N1–N3)
 
-**Status: draft v1 (2026-11-15), for the lead's review brief.** Branch `numfield-adr`
+**Status: draft v1 (2026-11-15), under review; the lead's answers to v1's questions recorded.** Branch `numfield-adr`
 (`~/scratch/wt-numfield-adr`); the draft and tests are in `~/scratch/adr33/` (Appendices A and B
 are verbatim copies). From the spike `spike/numfield` (`spike/numfield/REPORT.md`). Nothing is
 built on `main` yet: every `sorry` in Appendix A is a proof to be written in N1–N3.
@@ -15,6 +15,29 @@ built on `main` yet: every `sorry` in Appendix A is a proof to be written in N1�
 5. Non-vacuity where a meaning quantifies over realizations, and the full checklist.
 6. The general-curves session (owner of ADRs 0029 and 0032) is told of the G2-E6 amendment
    ("Coordination").
+
+## The lead's answers to v1's open questions (2026-11-15)
+
+1. **The place-check change is an amendment to ADR 0025**: Amendment 2, "`checkIrrQZ` in the place
+   check", appended to `notes/decisions/0025-orders-places.md`. This ADR points to it.
+   - It is coordinated with the general-curves session, which owns ADRs 0025 and 0029 ("Coordination").
+   - The definitions P1 and G2-E6 below are that amendment's text; this ADR's N3 builds it.
+2. **Producers emit `πZ`/`μZ` only where the single-prime certificate fails.**
+   - ADR 0029's producer (`scripts/gc/prod.py` once `gc-producers` lands) tries `checkIrrQ`'s
+     Rabin search first, and attaches a `ZCert` only when it finds no prime (as `py/quart29.py`
+     does).
+   - `py/quart_inf.py`, `py/gap_fibres.py` and `py/pic_fibre.py` attach one unconditionally. Their
+     polynomials (`z⁴ + 1`, `z⁴ − 16z² + 4`, `x⁴ + 1`) have no Rabin prime (ADR 0025's reach
+     section; the spike's search), so the output is the same.
+3. **B2's "required by" debt is discharged at N1's build:** remove the binomial and confirm that
+   S1's proof fails (stop trigger T3).
+4. **`q := 0` is kept, documented.** No statement depends on it (checked, 2026-11-15).
+   - In CompPoly (`9be21b0`) `ExtensionParams.q` is read only by `Ext.inv`/`Ext.inv_def`, the
+     Fermat inverse that `NF` hides, and by the binomial front end `toExtensionParams`, which
+     this ADR does not use.
+   - `ExtensionParams.poly`, which S2a–S2g are stated with, reads only `d` and the lower
+     coefficients.
+   - E1's docstring says so at the build.
 
 ## Summary
 
@@ -153,7 +176,7 @@ About 40 minutes, against the pinned CompPoly `9be21b0`.
 - **Decision: reuse `Ext`.** Its ring structure and the isomorphism to `AdjoinRoot` are proved
   upstream. A type of our own would re-prove them (about 300–500 lines).
 
-### N3: places (P1, the G2-E6 amendment)
+### N3: places (P1, the G2-E6 amendment; recorded as ADR 0025 Amendment 2, the lead's answer 1)
 
 | name | what |
 |---|---|
@@ -496,6 +519,11 @@ Facts sent to the session that owns ADRs 0029 and 0032 (rule 16: facts, no reque
 
 Any change to their plans goes through the lead.
 
+**After the lead's answer 1 (2026-11-15):** the place-check change is drafted as ADR 0025's
+"Amendment 2" (appended to `notes/decisions/0025-orders-places.md` on this branch; the text of
+G2-E6 in ADR 0025's Appendix A is untouched). The owner was sent the section's location and
+content as facts.
+
 **Facts received from that session (2026-11-15; information, checked where possible):**
 1. ADR 0029's producer moves to `main` as `scripts/gc/prod.py` (branch `gc-producers`, gated at
    the time of writing).
@@ -513,15 +541,7 @@ Any change to their plans goes through the lead.
 
 ## Open questions for the lead
 
-1. **N3's amendment edits ADR 0025's Appendix A text** (G2-E6). Record it as an amendment in ADR
-   0025, or in this ADR only? **Recommend:** this ADR, with a one-line pointer added to ADR 0025's
-   G2-E6.
-2. **`PlaceW`'s two new fields default to `none`.** Should `FibreW`/`WSupp` data in ADR 0029's
-   producer emit them? **Recommend:** only where Rabin fails, as `py/quart29.py` does.
-3. **B2's "required by" debt** is discharged at N1's build: remove the binomial and confirm S1's
-   proof fails (T3).
-4. **N2's `q := 0`** in `nfParams`: harmless (it is only read by `Ext`'s hidden `Inv`). Keep it, or
-   set `q` to something that makes `Ext`'s `Inv` refuse loudly? **Recommend:** keep it, documented.
+None open. v1's four were answered on 2026-11-15 ("The lead's answers to v1's open questions").
 
 ## Commands run (2026-11-15)
 
