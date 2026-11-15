@@ -1,0 +1,206 @@
+{
+ "draft": "/home/claude/scratch/adr31/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr31/Helpers.lean",
+  "/home/claude/scratch/adr31/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M2": "a base that names node j ≥ i is evaluated at level i, where `root j` fails (`if i < j`), so basesOf returns none and checkG0F is false; the conjunct is defensive (the tests' forward-reference forgery is refused either way)",
+  "M3": "the integrand is evaluated at level k = #nodes, where `root i` with i ≥ k fails, so checkG0F is false; defensive",
+  "M4": "the empty product is AW.one k, which is never zero (isZero of the constant 1 is false), so the annihilation conjunct already refuses an empty factor list; defensive",
+  "M15": "`root i` with i = j at level j would read node j inside its own base or the integrand at level #nodes; the refs conjuncts (base.refs ≤ i, f.refs ≤ k) refuse both before evaluation. Defense in depth with M2/M3: each pair member alone suffices",
+  "R6": "`coord(X, W) = s` puts s in ℚ(X, W), so with F(X, W) = 0, deg X = [ℚ(s):ℚ(X)] ≤ deg F always; `n ≤ deg X` is therefore `deg X = n` (review L-3)"
+ },
+ "required": {
+  "M17": {
+   "statements": [
+    "runG0F_sound"
+   ],
+   "hypothesis": "S7's lemma: v1's risch on Tower.base answers integral on every W·X′, so the rationalNotIntegral branch is unreachable; under the mutant (that branch answering integral with no certificates) S5 would fail there, since Holds needs a certificate in the list (review L-6; build-stage debt)"
+  },
+  "M26": {
+   "statements": [
+    "holds_forged_false"
+   ],
+   "hypothesis": "D7's source equation ρ(W) = E: without it, C2 (`holds_forged_false`) is false, since C1 (`holdsW_forged`) shows the clause holds for the raw forgery icN through ρ ∘ σ (review M-1; ADR 0028's M25 precedent). Checked: the mutant breaks C2's proof. For answers (checked certificates) the equation is implied, so M26 is equivalent there (C4; re-review N-2)"
+  }
+ },
+ "mutants": [
+  {
+   "name": "M1 node index q ≥ 2 dropped",
+   "old": "(fun i => decide (2 ≤ qs i) && decide ((inp.nodes.getD i default).base.refs ≤ i))",
+   "new": "(fun i => decide ((inp.nodes.getD i default).base.refs ≤ i))"
+  },
+  {
+   "name": "M2 base refs check dropped",
+   "old": "(fun i => decide (2 ≤ qs i) && decide ((inp.nodes.getD i default).base.refs ≤ i))",
+   "new": "(fun i => decide (2 ≤ qs i))"
+  },
+  {
+   "name": "M3 integrand refs check dropped",
+   "old": "decide (inp.f.refs ≤ k) && !c.factors.isEmpty &&",
+   "new": "!c.factors.isEmpty &&"
+  },
+  {
+   "name": "M4 nonempty factors dropped",
+   "old": "decide (inp.f.refs ≤ k) && !c.factors.isEmpty &&",
+   "new": "decide (inp.f.refs ≤ k) &&"
+  },
+  {
+   "name": "M5 leftover witnesses accepted",
+   "old": "  | some ((bs, e), []) =>\n    AW.isZero",
+   "new": "  | some ((bs, e), _) =>\n    AW.isZero"
+  },
+  {
+   "name": "M6 annihilation dropped",
+   "old": "    AW.isZero k ((c.factors.map fun fa => AW.evalPoly qs bs k fa.F e).foldl (AW.mul qs bs k) (AW.one k)) &&\n",
+   "new": "    "
+  },
+  {
+   "name": "M7 all factors -> any",
+   "old": "    c.factors.all checkParamF",
+   "new": "    c.factors.any checkParamF"
+  },
+  {
+   "name": "M8 deg F ≥ 1 dropped",
+   "old": "  decide (1 ≤ n) &&\n  decide (((fa.F",
+   "new": "  decide (((fa.F"
+  },
+  {
+   "name": "M9 F(X, W) = 0 dropped",
+   "old": "  decide (((fa.F.zipIdx.map fun p => subst fa.X p.1 * fa.W ^ p.2).sum) = 0) &&\n",
+   "new": ""
+  },
+  {
+   "name": "M10 coordinate dropped",
+   "old": "  decide (evalCoord fa.coord fa.X fa.W = Lvl.x 0) &&\n",
+   "new": ""
+  },
+  {
+   "name": "M11 deg X = n dropped",
+   "old": "  decide (evalCoord fa.coord fa.X fa.W = Lvl.x 0) &&\n  decide (degX fa.X = n)",
+   "new": "  decide (evalCoord fa.coord fa.X fa.W = Lvl.x 0)"
+  },
+  {
+   "name": "M12 degW counts trailing zeros",
+   "old": "def degW (F : List (Lvl 0)) : ℕ := (F.length - 1 - ((F.reverse.takeWhile (· = 0)).length))",
+   "new": "def degW (F : List (Lvl 0)) : ℕ := F.length - 1"
+  },
+  {
+   "name": "M13 inverse of a zero base allowed",
+   "old": "    | some c => if c = 0 then failure else pure (AW.const j c⁻¹)",
+   "new": "    | some c => pure (AW.const j c⁻¹)"
+  },
+  {
+   "name": "M14 witness not checked",
+   "old": "        if AW.isZero j (AW.add j (AW.mul qs bs j u v) (AW.const j (-1))) then pure u\n        else failure",
+   "new": "        pure u"
+  },
+  {
+   "name": "M15 root bound i ≤ j",
+   "old": "  | .root i => if i < j then pure (AW.gen j i) else failure",
+   "new": "  | .root i => if i ≤ j then pure (AW.gen j i) else failure"
+  },
+  {
+   "name": "M16 reduction drops the base",
+   "old": "if i = d - q then add j (w'.getD i (zero j)) (mul qs bs j c base) else w'.getD i (zero j)) prod",
+   "new": "if i = d - q then add j (w'.getD i (zero j)) c else w'.getD i (zero j)) prod"
+  },
+  {
+   "name": "M17 unreachable rational branch answers integral",
+   "old": "      | none => .refused .rationalNotIntegral",
+   "new": "      | none => .integral c hc []"
+  },
+  {
+   "name": "M18 isZero level 0 always true",
+   "old": "  | 0, a => decide (a.val0 = 0)",
+   "new": "  | 0, _ => true"
+  },
+  {
+   "name": "M19 toBase? ignores higher coefficients",
+   "old": "    if (u.drop 1).all (isZero j) then toBase? j (u.getD 0 (zero j)) else none",
+   "new": "    toBase? j (u.getD 0 (zero j))"
+  },
+  {
+   "name": "M20 gen at the wrong variable",
+   "old": "  | j + 1, i => if i = j then .p [zero j, one j] else .p [gen j i]",
+   "new": "  | j + 1, i => if i = j then .p [one j, one j] else .p [gen j i]"
+  },
+  {
+   "name": "M21 neg is identity",
+   "old": "  | 0, a => .c (-a.val0)",
+   "new": "  | 0, a => .c a.val0"
+  },
+  {
+   "name": "M22 evalPoly drops the constant term",
+   "old": "  cs.foldr (fun c acc => add j (const j c) (mul qs bs j acc e)) (zero j)",
+   "new": "  cs.foldr (fun c acc => mul qs bs j acc e) (zero j)"
+  },
+  {
+   "name": "M23 pow k ignores k",
+   "old": "  | .pow a k => do pure (AW.npow qs bs j (← a.evalA qs bs j) k)",
+   "new": "  | .pow a k => do pure (← a.evalA qs bs j)"
+  },
+  {
+   "name": "M24 inverse at level 0 not inverted",
+   "old": "    | some c => if c = 0 then failure else pure (AW.const j c⁻¹)",
+   "new": "    | some c => if c = 0 then failure else pure (AW.const j c)"
+  },
+  {
+   "name": "M25 checkG0F true on failed evaluation",
+   "old": "  | _ => false\n\n/-! ## G0F-D5",
+   "new": "  | _ => true\n\n/-! ## G0F-D5"
+  },
+  {
+   "name": "R1 reduction exponent off by one",
+   "old": "if i = d - q then add j",
+   "new": "if i = d - q + 1 then add j"
+  },
+  {
+   "name": "R2 reduction uses q+1",
+   "old": "    let q := qs j\n",
+   "new": "    let q := qs j + 1\n"
+  },
+  {
+   "name": "R3 witness not consumed",
+   "old": "        set rest\n",
+   "new": "        set (u :: rest)\n"
+  },
+  {
+   "name": "R4 base evaluated one level up",
+   "old": "(nodes.getD k default).base.evalA (qsOf nodes) bs k",
+   "new": "(nodes.getD k default).base.evalA (qsOf nodes) bs (k + 1)"
+  },
+  {
+   "name": "R5 deg X <= n",
+   "old": "decide (degX fa.X = n)",
+   "new": "decide (degX fa.X ≤ n)"
+  },
+  {
+   "name": "R6 deg X >= n",
+   "old": "decide (degX fa.X = n)",
+   "new": "decide (n ≤ degX fa.X)"
+  },
+  {
+   "name": "R7 annihilation at level k-1",
+   "old": "AW.isZero k ((c.factors.map",
+   "new": "AW.isZero (k - 1) ((c.factors.map"
+  },
+  {
+   "name": "R8 toBase? reads coefficient 1",
+   "old": "toBase? j (u.getD 0 (zero j))",
+   "new": "toBase? j (u.getD 1 (zero j))"
+  },
+  {
+   "name": "R9 product starts at zero",
+   "old": "(AW.mul qs bs k) (AW.one k)) &&",
+   "new": "(AW.mul qs bs k) (AW.zero k)) &&"
+  },
+  {
+   "name": "M26 D7 source equation removed",
+   "old": "∃ ρ : Lvl 0 →+* L, ρ fa.X = R.ev (Lvl.x 0) ∧ ρ fa.W = R.srcVal ∧ R.srcVal = certVal C ρ ic",
+   "new": "∃ ρ : Lvl 0 →+* L, ρ fa.X = R.ev (Lvl.x 0) ∧ R.srcVal = certVal C ρ ic"
+  }
+ ]
+}
