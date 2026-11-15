@@ -129,6 +129,71 @@ lemma val_sep (i j : Fin fw.places.length) (hij : i.1 < j.1) :
     rw [val_coeff_zero hε, Ne, map_eq_zero_iff ρ ρ.injective]
     exact hm
 
+/-! ### The fibre's data -/
+
+/-- G2's expansion at place `i` (chosen). -/
+noncomputable def fibEps (i : Fin fw.places.length) :
+    FF D →+* LaurentSeries (AdjoinRoot (tp (fw.places.get i).μ)) :=
+  Classical.choose (exists_expansion D Bd fw.π (fw.places.get i) ((checkFibre_spec hfib).1 _ (List.get_mem _ _)))
+
+lemma fibEps_spec (i : Fin fw.places.length) :
+    IsExpansion D (fw.places.get i) (RingEquiv.refl _) (fibEps hfib i) :=
+  Classical.choose_spec (exists_expansion D Bd fw.π (fw.places.get i) ((checkFibre_spec hfib).1 _ (List.get_mem _ _)))
+
+variable [IsAlgClosed Ck]
+
+open Classical in
+/-- The roots of `μᵢ` in `Ck`. -/
+noncomputable def rootsμ (Ck : Type*) [Field Ck] [CharZero Ck] (fw : FibreW) (i : Fin fw.places.length) : Finset Ck :=
+  (((tp (fw.places.get i).μ).map (algebraMap ℚ Ck)).roots).toFinset
+
+include hfib in
+lemma mem_rootsμ {i : Fin fw.places.length} {θ : Ck} (h : θ ∈ rootsμ Ck fw i) :
+    (tp (fw.places.get i).μ).eval₂ (algebraMap ℚ Ck) θ = 0 := by
+  classical
+  have hm := monic_of_checkIrrQ (placeCheck_get hfib i).μIrr
+  rw [rootsμ, Multiset.mem_toFinset, mem_roots ((hm.map _).ne_zero), IsRoot, eval_map] at h
+  exact h
+
+/-- `ρ_θ : ℚ(θ) → Ck`. -/
+noncomputable def ρθ (i : Fin fw.places.length) (θ : rootsμ Ck fw i) :
+    AdjoinRoot (tp (fw.places.get i).μ) →+* Ck :=
+  AdjoinRoot.lift (algebraMap ℚ Ck) θ.1 (mem_rootsμ hfib θ.2)
+
+/-- `ρ_θ(c)`, nonzero. -/
+noncomputable def cval (i : Fin fw.places.length) (θ : rootsμ Ck fw i) : Ck :=
+  ρθ hfib i θ (ev (fw.places.get i).μ (fw.places.get i).c)
+
+lemma cval_ne (i : Fin fw.places.length) (θ : rootsμ Ck fw i) : cval hfib i θ ≠ 0 := by
+  have := fact_irr_get hfib i
+  have pc := placeCheck_get hfib i
+  rw [cval, Ne, map_eq_zero_iff _ (ρθ hfib i θ).injective]
+  intro h0
+  have := congrArg (ev (fw.places.get i).μ) pc.c_unit
+  rw [ev_nred (monic_of_checkIrrQ pc.μIrr), map_mul, h0, zero_mul, map_one] at this
+  exact zero_ne_one this
+
+/-- `λ` with `λ^{eᵢ} = ρ_θ(c)⁻¹`. -/
+noncomputable def lam (i : Fin fw.places.length) (θ : rootsμ Ck fw i) : Ck :=
+  Classical.choose (IsAlgClosed.exists_pow_nat_eq (cval hfib i θ)⁻¹ (placeCheck_get hfib i).e_pos)
+
+lemma lam_pow (i : Fin fw.places.length) (θ : rootsμ Ck fw i) :
+    lam hfib i θ ^ (fw.places.get i).e = (cval hfib i θ)⁻¹ :=
+  Classical.choose_spec (IsAlgClosed.exists_pow_nat_eq (cval hfib i θ)⁻¹ (placeCheck_get hfib i).e_pos)
+
+lemma lam_ne (i : Fin fw.places.length) (θ : rootsμ Ck fw i) : lam hfib i θ ≠ 0 := by
+  intro h0
+  have h := lam_pow hfib i θ
+  rw [h0, zero_pow (by have := (placeCheck_get hfib i).e_pos; omega)] at h
+  exact inv_ne_zero (cval_ne hfib i θ) h.symm
+
+open Classical in
+/-- The index set over `α₀`: places `i`, roots `θ` of `μᵢ` with `αᵢ(θ) = α₀`, and `eᵢ`-th roots of 1. -/
+abbrev FIdx (fw : FibreW) (α₀ : Ck) : Type _ :=
+  (i : Fin fw.places.length) ×
+    ((rootsμ Ck fw i).filter fun θ => (tp (fw.places.get i).α).eval₂ (algebraMap ℚ Ck) θ = α₀) ×
+    (nthRootsFinset (fw.places.get i).e (1 : Ck))
+
 end Fibre
 
 end Risch.GCInt
