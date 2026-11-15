@@ -468,6 +468,8 @@ import Risch.GC.Places.Elem
 import Risch.GC.Places.Place
 import Risch.GC.Places.Ideal
 import Risch.GC.Places.Fibre
+import Risch.NonVac.Algebraic
+import Risch.NonVac.Defs
 
 /-!
 # Risch: a verified integration procedure
