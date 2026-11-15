@@ -995,7 +995,7 @@ standard axioms (`#print axioms`: `propext`, `Classical.choice`, `Quot.sound`); 
 (the route-level forms proved). The reach (F7.5) is unchanged: the measurements were re-run with
 the stated checker at the review (M-2), and the compiled reach guards pass with the built checker.
 
-## Amendment S7d: the route-level form of W8d on ADR 0024's normalized routes (draft, for the lead's review brief, 2026-11-15)
+## Amendment S7d: the route-level form of W8d on ADR 0024's normalized routes (draft; the lead's answers recorded, S7d.11; under review, 2026-11-15)
 
 Branch `adr30-s7d` (`~/scratch/wt-adr30s7d`). Draft files in `~/scratch/adr30s7d/`:
 - `DraftS7d.lean`: the statements, stage lemmas and control C1 (Appendix S7d-A);
@@ -1156,6 +1156,12 @@ have `normXY = none`), so the normalized routes' corpus is these 91. Measured on
    corollary (statement unchanged). Acceptable, or keep the two proofs separate?
 2. **Scope:** S7d covers `routeExpr3` on `Expr`. The trig form (W10g, on `routeTrig3`'s input
    `ExprK ℚ(i)`) stays with ADR 0030's trig layer. Agreed?
+
+**Lead's answers (2026-11-15):**
+1. **Yes:** `canon_accepts_of`, with `canon_accepts` as its corollary (statement unchanged).
+2. **Yes:** `Expr` only; the trig form (W10g) stays with the trig layer.
+
+A short review is starting.
 
 ## Appendix A: the Lean draft v1 (`~/scratch/adr30/Draft.lean`, verbatim)
 
