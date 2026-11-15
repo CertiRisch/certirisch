@@ -7,8 +7,10 @@ Docstrings changed: T5, T22, T23 and `KRefuse.noPrime`.
 - **Sign-off: K0–K5 signed off by the lead** (2026-11-14, the brief below: "If no statement changed
   beyond T5's hypothesis and T23's ∃ σ, record K0–K5 as signed off by the lead and merge the ADR").
   That covers definitions K1–K13 and statements T1–T18, T22, T23.
-- **K6 stays unsigned:** statements T19–T21 and the Mumford-level lemma list F1–F9 ("Stages", K6).
-  A short review of F1–F9 comes before K6 is built.
+- **K6 signed off by the lead (2026-11-15)**, after the K6 review and its re-review
+  (`notes/reviews/2026-11-15-adr27-k6.md`, `notes/reviews/2026-11-15-adr27-k6v2.md`): the plan in
+  "K6 plan (signed off by the lead, 2026-11-15)", with T19–T21 as in Appendix A (no statement
+  changes). It supersedes the K6 row of "Stages" and its F1–F9 list.
 - **Number:** reserved in `notes/decisions/RESERVED.md` on `main` (rule 14b). The row was recorded by
   the ADR 0028 session from this branch's reservation commit `9342798` ("Commands run").
 - **Basis:**
@@ -729,7 +731,7 @@ kernel theorem) took about 3,300 lines; the spike's `LogCongr.lean` is 252.
 | K3 | pair discs (points on both branches) and Weierstrass discs: Lemma S, residues, the expansions; **M-1: the idempotent branch split (split pairs), `η² = a` and characteristic polynomials over `ℚ_p(√a)` (conjugate pairs; review L-4), and the characteristic polynomials of `y` and `x^g/y`** (500–1,000 of this) | 2,000–4,000 | 10 |
 | K4 | T7: roots in `PadicAlgCl p`, the Newton polygon, the trace estimate (v2, review L-4: no Galois-stable partial sums); **M-1: from the root pattern to the per-disc factors** (500–1,500 of this) | 2,000–4,500 | 10 |
 | K5 | T8 (assembly: Steps 1–8), T9–T18, T22 | 1,000–2,000 | 6 |
-| K6 (**not signed off**) | T19 through the Mumford-level lemmas F1–F9 below (review M-3), T20, T21 | 2,900–5,900 (the least certain row) | 14 |
+| K6 (**superseded:** see "K6 plan (signed off by the lead, 2026-11-15)") | T19 through the Mumford-level lemmas F1–F9 below (review M-3), T20, T21 | 2,900–5,900 (the least certain row) | 14 |
 
 **K6 at the Mumford level (v2, review M-3; for the lead's short review before K6 is built).** The
 library's divisor language (`HypRealization`, `Place`, `HasDivG`, `reduced_principal`, V2/V3) is
@@ -801,12 +803,14 @@ is merged through `gate_merge.sh` before K6** (lead, answer 3): a sound run whos
 classically impossible at eligible primes. Then K6 (milestone: totality). Merges at milestones
 (rule 12).
 
-## K6, revised plan (draft for re-review, 2026-11-15)
+## K6 plan (signed off by the lead, 2026-11-15)
 
-**Not signed off.** This section answers the K6 review (`notes/reviews/2026-11-15-adr27-k6.md`) at
-the lead's request (2026-11-15): an assessment of H-1's options (c′) and (a), a recommendation, and
-the plan with M-1, M-2, M-3, L-1, L-2, L-3 and S13 folded in. It replaces the K6 row and F1–F9
-above once signed off. **No statement or signed-off definition changes under the recommendation.**
+**Signed off by the lead (2026-11-15), no statement changes.** This section answers the K6 review
+(`notes/reviews/2026-11-15-adr27-k6.md`): H-1's options (c′) and (a) assessed, option (a) chosen,
+and M-1, M-2, M-3, L-1, L-2, L-3 and S13 folded in. It was revised after the re-review
+(`notes/reviews/2026-11-15-adr27-k6v2.md`: M-1 normalize first, L-1 the residue field's algebraic
+closure, L-2, L-3). It replaces the K6 row and F1–F9 above. **No statement or signed-off definition
+changes.**
 
 ### H-1: the assessment
 
@@ -833,15 +837,13 @@ point. Two kinds of points can have `x̄ ∉ F_p`:
   - So nothing is computed or certified; T20′ is an existence proof. Estimate: 900–1,800 lines.
 - **Does it remove the degree > 1 discs from the proof? No.** It removes `D`'s, but not `X`'s:
   - The `x`-line norm is Galois-free (`finRed`/`finPart_spec` already reduce the roots of an
-    integral polynomial). It gives only the **sum** `ord_{Q̄} χ̄ + ord_{ιQ̄} χ̄` at a non-Weierstrass
-    `Q̄`.
-  - At a Weierstrass `Q̄ = ιQ̄`, it does give the single order (`ord_{W̄} N(χ̄) = 2·ord_{W̄} χ̄`).
-  - Linear equivalence cannot replace the per-branch order. Suppose a zero of order `a ≥ 1` at
-    `Q̄` and a pole of order `1 + a` at `ιQ̄`, at each point of a Frobenius orbit of size
-    `r ∈ {2, 3}` (`k_ξ = 1`). Using `Q̄ + ιQ̄ ∼ 2∞`, this gives an effective `E′ ∼ (deg E′)·∞` of
-    degree `e + 2ar > g`, which Riemann–Roch allows.
-  - So excluding it needs the per-branch order at `X`'s degree-`r` discs, which is option (a)'s
-    lemma.
+    integral polynomial). It fixes only the **sum** `ord_{Q̄} χ̄ + ord_{ιQ̄} χ̄` at a
+    non-Weierstrass `Q̄` (at a Weierstrass `Q̄ = ιQ̄` it gives the single order).
+  - Frobenius ties counts only along `Q̄`'s orbit. When `ιQ̄` is not in that orbit (`ȳ ∈ F_p(x̄)`,
+    not conjugate), nothing ties the two branches. (If `ιQ̄` is in the orbit, the balance is
+    automatic, as in Remark 1.3's conjugate-`ȳ` case.)
+  - So the balance at `X`'s degree-`r` discs needs the per-branch order, which is option (a)'s
+    lemma (re-review L-2).
 - **Cost.** (c′) is (a)'s per-disc lemma (for `X`), plus T20′ (900–1,800), plus a changed
   `Eligible`/T19/T20 (sign-off).
 - **Not recommended.** The reviewer's (c) already noted that `X`'s discs remain.
@@ -889,11 +891,11 @@ What is missing is a model of `𝒪_r` and a generic per-disc lemma:
 
 | finding | resolution in the plan |
 |---|---|
-| **M-1** | **No new descent lemma.** `Descent.lean`'s `cnsmul_fn` (ADR 0023, merged) already gives an explicit `Fn` `(a + b·y)/den` over `ℚ(√d)`, `(cnsmulFn g PQ D m).2`, with `HasDivG` of `m·mpDiv D − mpDiv X` in **every** realization, and `cnsmulFn_fst` identifies `X` with `XK`. The review missed it. What remains is the **bridge** from `HasDivG` in a realization over `𝕂` to per-disc counts for the numerator `a + b·y` and the denominator `den(x)` separately. T8's `divisor_factsT8` method (F1–F3 from `HasDivG`) is generalized from `N·X` to `m·D − X` (300–600). F7's right-hand side is stated as these counts |
+| **M-1** | **No new descent lemma.** `Descent.lean`'s `cnsmul_fn` (ADR 0023, merged) already gives an explicit `Fn` `(a + b·y)/den` over `ℚ(√d)`, `(cnsmulFn g PQ D m).2`, with `HasDivG` of `m·mpDiv D − mpDiv X` in **every** realization, and `cnsmulFn_fst` identifies `X` with `XK`. The review missed it. **Normalize first (re-review M-1, option (i)):** `cnsmulFn`'s raw numerator also vanishes at Cantor's intermediate pairs (closed points of degree up to 8 in genus 3), so F7 is not applied to it. Instead `ψ := χ·u_X = A + B·y`: `div ψ = m·D + ιX − (…)·∞` has no finite poles, so `ψ = A + B·y` with `A, B ∈ 𝕂[x]` (`Rep.lean`'s `exists_AB`), and by `decomp_unique` `A = a·u_X/den`, `B = b·u_X/den`, over `ℚ(√d)`. Its zeros are `m·D + ιX` only: `D`'s discs (degree `≤ 3`) and `X`'s (degree `≤ 6`), so **`r ≤ 6`**. Elsewhere `ord ψ̄ = 0` Galois-free (the Gauss-normalized `N(ψ) = c·u_D^{2m}·u_X²` reduces with roots only at `D̄`'s and `X̄_fin`'s `x̄`, and both branch orders of `Ā + B̄·y` are `≥ 0`). The **bridge** is then exactly T8's `divisor_factsT8` shape (F1–F3 for `A + B·y` with a known divisor), generalized from `N·X` to `m·D + ιX` (300–600, plus 100–200 for the normalization). F7's right-hand side is stated as these counts |
 | **M-2** | Added. **F1′** is multiplicativity of F1's orders (at Weierstrass points through the parameter map `y ↦ t`, `x − r ↦ t²/h`, `p` odd). **F3′** is integrality: no finite poles ⇒ `A + B·y`, the `F̄_p` version of `Rep.lean`'s `exists_AB`. Both are Mumford-level |
 | **M-3** | F9 is restated as **producer correctness**: `multAt` returns the multiplicity; `henselSqrt` satisfies `pembOK`; `finPart`'s and the traces' readings are resolved for `k` large; `freeRes` is not a root of `u`; and the **reverse trace identity** (pattern ⇒ `T̄ᵢ = 0`) is assembled from `pattern_core`'s per-term lemmas (600–1,200) |
-| **L-1** | T20 uses `M = d·(N/d)²·k² − 1`, with `d ∣ N` (`canonRes`: `d` a squarefree integer). Any prime `q ∣ M` has `q ∉ S`, `q ∤ d`, and `d` a square mod `q`. Good reduction comes from `checkRes`'s Bézout pair `(s, t)` for `gcd(P, P′)`. No Dirichlet, no Chebotarev |
-| **L-2** | Added: `redMP` of an integral valid pair is valid over `F_p`, and its divisor is the specialization (part of the F8 bridge); **F4 at the divisor level** (effective, degree `≤ g`, no `Q + ιQ` or `2W`, `∼ 0` ⇒ `0`); **Remark 1.3** as a lemma (multiplicities `≥ 2`, Frobenius-equal, `2r ≤ g ≤ 3` ⇒ `r = 1`); **base change**: Cantor (`xgcd`, `/`, `%`, `monicize`) commutes with `ZMod p → k`, where `k = 𝓀[𝕂]`, so that F7's `rd` and F1–F6 use the same field |
+| **L-1** | T20 uses `M = d·(N/d)²·k² − 1` with `k = 2` (`M = 4d(N/d)² − 1`, so `M ≥ 3` or `M ≤ −5`; re-review L-3), with `d ∣ N` (`canonRes`: `d` a squarefree integer). Any prime `q ∣ M` has `q ∉ S`, `q ∤ d`, and `d` a square mod `q`. Good reduction comes from `checkRes`'s Bézout pair `(s, t)` for `gcd(P, P′)`. No Dirichlet, no Chebotarev |
+| **L-2** | Added: `redMP` of an integral valid pair is valid over `F_p`, and its divisor is the specialization (part of the F8 bridge); **F4 at the divisor level** (effective, degree `≤ g`, no `Q + ιQ` or `2W`, `∼ 0` ⇒ `0`); **Remark 1.3** as a lemma (multiplicities `≥ 2`, Frobenius-equal, `2r ≤ g ≤ 3` ⇒ `r = 1`); **base change**: Cantor (`xgcd`, `/`, `%`, `monicize`) commutes with `ZMod p → k`, where `k = 𝓀[𝕂]`, so that F7's `rd` and F1–F6 use the same field; **`k` is algebraically closed** (re-review L-1; not on the pin): lift a monic polynomial over `k` to `𝒪_𝕂`, its roots in `𝕂` are integral and reduce to roots over `k` (in F2's row) |
 | **L-3** | **S12** is clarified: quotients `(A + B·y)/n(x)` are inside the allowed language. **S13** is added (below) |
 
 ### The revised K6 row and stop triggers
@@ -901,29 +903,33 @@ What is missing is a model of `𝒪_r` and a generic per-disc lemma:
 | part | content | lines (my guess) |
 |---|---|---|
 | F1, F1′ | orders through the norm; multiplicativity | 400–800 |
-| F2–F4, F3′ | degree zero, `L(d∞)`, integrality, F4 at the divisor level | 450–900 |
+| F2–F4, F3′ | degree zero, `L(d∞)`, integrality, F4 at the divisor level; `𝓀[𝕂]` algebraically closed (re-review L-1, +50–150) | 500–1,050 |
 | F5 | Cantor over `k` (V2/V3's algebra reused, the orders redone with F1) | 600–1,200 |
 | F6 | the order (`firstZero`, pigeonhole), base change `ZMod p → k` | 250–500 |
 | F7 | `𝒪_r`, centres and branches, per-disc Weierstrass counts | 1,500–2,900 |
-| F8 | `cnsmul_fn`'s function, the bridge (M-1), `redMP` validity, Remark 1.3, the pattern | 500–1,100 |
+| F8 | `cnsmul_fn`'s function normalized to `ψ = χ·u_X = A + B·y` (re-review M-1, +100–200), the bridge, `redMP` validity, Remark 1.3, the pattern | 600–1,300 |
 | F9 | producer correctness, the reverse trace identity | 600–1,200 |
 | T19–T21 | assembly; T20 with L-1's integer | 300–600 |
-| **total** | | **4,600–9,200** |
+| **total** | | **4,750–9,550** |
 
-**Cap: 22 working days.** That is the plan's other rows' planning rate of about 400 lines a day,
-applied to the upper estimate. For comparison, K1–K5 together added 14,214 lines (insertions) under
+**Cap: 24 working days.** That is the plan's other rows' planning rate of about 400 lines a day,
+applied to the upper estimate (9,550 lines; re-review L-3: v1's 22 days undercounted 9,200 / 400).
+The `iQ2` spike (scratch, `~/scratch/adr27/f7spike/REPORT.md`) suggests F7 at 1,300–2,200 lines,
+below its row; the row is kept until the build confirms it. For comparison, K1–K5 together added 14,214 lines (insertions) under
 `Risch/JacK/` on 2026-11-14 (`git log --numstat`), well above that rate. S1 (1.5 × cap) applies.
 
 **Stop triggers, revised:**
 - S12 stays, with the clarification above.
-- **S13 (K6; review L-3, as revised):** F7 needs residue discs beyond the unramified `𝒪_r` model,
-  for example a ramified `x`-centre or a point of `C̄` whose residue field has degree `> 6`. Stop
-  and report before building them.
+- **S13 (K6; review L-3, as revised after the re-review):** F7 needs residue discs beyond the
+  unramified `𝒪_r` model with `r ≤ 6`: for example a point of `C̄` that carries a zero or pole of
+  the normalized `ψ` and whose residue field has degree `> 6`. Stop and report before building
+  them. (Ramified centres do not arise: centres are lifts of `F̄_p`-points; zeros in a disc may be
+  ramified, but they are roots of the distinguished `Z ∈ 𝒪_r[t]`.)
 - S7 stays as the cost fallback: ship K0–K5 without T19–T21.
 
 **Order inside K6:**
-1. F7 first: the model and the per-disc lemma, the least certain part. A spike on `iQ2` at `p = 3`
-   (a degree-2 point of `D`) checks it end to end.
+1. F7 first: the model and the per-disc lemma, the least certain part, continuing from the `iQ2`
+   spike at `p = 3` (degree-2 points of `D`, degree-3 points of the residual).
 2. Then F1–F6 and F8–F9.
 3. Then T19–T21.
 4. Merge at the milestone (T21).
