@@ -147,6 +147,93 @@ lemma lres_coeff (l : K) (hl : l ≠ 0) (f : LaurentSeries K) (n : ℤ) :
       ← zpow_add₀ hl]
     congr 2; ring
 
+lemma lres_single' (l : K) (hl : l ≠ 0) (e : ℤ) (c : K) :
+    lres l hl (HahnSeries.single e c) = HahnSeries.single e (l ^ e * c) := by
+  ext n
+  rw [lres_coeff]
+  by_cases h : n = e
+  · subst h; simp
+  · rw [HahnSeries.coeff_single_of_ne h, HahnSeries.coeff_single_of_ne h, mul_zero]
+
+lemma mulLeft_strictMono {k : ℕ} (hk : 0 < k) (g g' : ℤ) :
+    AddMonoidHom.mulLeft (k : ℤ) g ≤ AddMonoidHom.mulLeft (k : ℤ) g' ↔ g ≤ g' := by
+  simp only [AddMonoidHom.coe_mulLeft]
+  exact mul_le_mul_iff_of_pos_left (by exact_mod_cast hk)
+
+lemma mulLeft_injective {k : ℕ} (hk : 0 < k) : Function.Injective (AddMonoidHom.mulLeft (k : ℤ)) :=
+  fun a b h => by
+    simp only [AddMonoidHom.coe_mulLeft] at h
+    exact mul_left_cancel₀ (by exact_mod_cast hk.ne') h
+
+/-- The exponent scaling `t ↦ s^k` (`k ≥ 1`), a ring hom. -/
+noncomputable def lpow (k : ℕ) (hk : 0 < k) : LaurentSeries K →+* LaurentSeries K :=
+  HahnSeries.embDomainRingHom (AddMonoidHom.mulLeft (k : ℤ)) (mulLeft_injective hk) (mulLeft_strictMono hk)
+
+lemma lpow_coeff_mul (k : ℕ) (hk : 0 < k) (f : LaurentSeries K) (n : ℤ) :
+    (lpow k hk f).coeff (k * n) = f.coeff n := by
+  rw [lpow, HahnSeries.embDomainRingHom_apply]
+  exact HahnSeries.embDomain_coeff (a := n)
+
+lemma lpow_coeff_of_not_dvd (k : ℕ) (hk : 0 < k) (f : LaurentSeries K) {m : ℤ} (hm : ¬ (k : ℤ) ∣ m) :
+    (lpow k hk f).coeff m = 0 := by
+  rw [lpow, HahnSeries.embDomainRingHom_apply]
+  refine HahnSeries.embDomain_of_notMem_range ?_
+  rintro ⟨n, rfl⟩
+  exact hm ⟨n, rfl⟩
+
+/-- **The substitution `t ↦ λ s^k`.** -/
+noncomputable def lsub (l : K) (hl : l ≠ 0) (k : ℕ) (hk : 0 < k) : LaurentSeries K →+* LaurentSeries K :=
+  (lpow k hk).comp (lres l hl)
+
+lemma lsub_coeff_mul (l : K) (hl : l ≠ 0) (k : ℕ) (hk : 0 < k) (f : LaurentSeries K) (n : ℤ) :
+    (lsub l hl k hk f).coeff (k * n) = l ^ n * f.coeff n := by
+  rw [lsub, RingHom.comp_apply, lpow_coeff_mul, lres_coeff]
+
+lemma lsub_coeff_of_not_dvd (l : K) (hl : l ≠ 0) (k : ℕ) (hk : 0 < k) (f : LaurentSeries K) {m : ℤ}
+    (hm : ¬ (k : ℤ) ∣ m) : (lsub l hl k hk f).coeff m = 0 := by
+  rw [lsub, RingHom.comp_apply, lpow_coeff_of_not_dvd _ _ _ hm]
+
+lemma lsub_single (l : K) (hl : l ≠ 0) (k : ℕ) (hk : 0 < k) (e : ℤ) (c : K) :
+    lsub l hl k hk (HahnSeries.single e c) = HahnSeries.single ((k : ℤ) * e) (l ^ e * c) := by
+  rw [lsub, RingHom.comp_apply, lres_single', lpow, HahnSeries.embDomainRingHom_apply,
+    HahnSeries.embDomain_single]
+  rfl
+
+/-- **Orders scale by `k`.** -/
+lemma order_lsub (l : K) (hl : l ≠ 0) (k : ℕ) (hk : 0 < k) {f : LaurentSeries K} (hf : f ≠ 0) :
+    (lsub l hl k hk f).order = k * f.order := by
+  have hc : (lsub l hl k hk f).coeff (k * f.order) ≠ 0 := by
+    rw [lsub_coeff_mul]
+    exact mul_ne_zero (zpow_ne_zero _ hl) (HahnSeries.coeff_order_eq_zero.not.mpr hf)
+  have hne : lsub l hl k hk f ≠ 0 := fun h => hc (by rw [h]; rfl)
+  refine le_antisymm (HahnSeries.order_le_of_coeff_ne_zero hc) ?_
+  by_contra hlt
+  push Not at hlt
+  have h1 := HahnSeries.coeff_order_eq_zero.not.mpr hne
+  by_cases hd : (k : ℤ) ∣ (lsub l hl k hk f).order
+  · obtain ⟨n, hn⟩ := hd
+    rw [hn, lsub_coeff_mul, HahnSeries.coeff_eq_zero_of_lt_order (x := f) (i := n) ?_, mul_zero] at h1
+    · exact h1 rfl
+    · rw [hn] at hlt
+      by_contra hge; push Not at hge
+      have : (k : ℤ) * f.order ≤ k * n := mul_le_mul_of_nonneg_left hge (by positivity)
+      omega
+  · exact h1 (lsub_coeff_of_not_dvd l hl k hk f hd)
+
+lemma NN_lsub_iff {Ck : Type*} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] (l : Ck) (hl : l ≠ 0) (k : ℕ)
+    (hk : 0 < k) (f : LaurentSeries Ck) : NN (lsub l hl k hk f) ↔ NN f := by
+  by_cases hf : f = 0
+  · rw [hf, map_zero]
+  have hne : lsub l hl k hk f ≠ 0 := (_root_.map_ne_zero _).2 hf
+  unfold NN
+  rw [order_lsub l hl k hk hf]
+  simp only [hf, hne, false_or]
+  constructor
+  · intro h; by_contra hlt; push Not at hlt
+    have : (k : ℤ) * f.order < 0 := mul_neg_of_pos_of_neg (by exact_mod_cast hk) hlt
+    omega
+  · intro h; positivity
+
 end Subst
 
 end Risch.GCInt
