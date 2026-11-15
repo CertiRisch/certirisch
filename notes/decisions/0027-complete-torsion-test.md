@@ -112,6 +112,25 @@ theory over unramified `O_r`, the value group of `K_r`, and T1/T6 beyond `ℚ_p`
 aggregation; a guessed 3,000–6,000 lines). It is recorded as the genus `≥ 4` follow-up. Option C
 (`genus ≤ 3` in T8) would need the genus conjunct back in `checkK`, reversing answer 4.
 
+## Build record: T22's witness and K5's negative controls (lead, 2026-11-14)
+
+**T22's witness.** T22's statement is unchanged (as amended: with the `hcen` conjunct). Its
+docstring's example `X = 29·D` on `y² = x⁵ − x + 1` passes `kcheck` (Appendix B), but the Bézout
+witness `q` for it has rational coefficients of about 600 digits, too large for a kernel check. The
+proof (`Risch/JacK/NonVacuousK.lean`) uses instead the rational point `(7/9, 173/243)`
+(`(7/9)⁵ − 7/9 + 1 = (173/243)²`) on the same curve at `p = 3`: `X = (x − 7/9, 173/243)`, of degree
+`1 ≤ g = 2`, with Appendix B's input `i0` and residue witnesses `res0`. `checkRes i0 res0` and
+`kcheck` at `e = (3, 0, 1, 0)` (witness `q = 81/49`) are checked by the kernel (`decide +kernel`,
+about 16 s with the import; no `native_decide`), and `kcheck_facts`, T7 and `kcheck_hcen` give every
+conjunct. `X`'s root has `‖7/9‖₃ = 9 > 1`, so the disc pattern and `hcen` hold with no integral
+root.
+
+**K5's negative controls.** Besides the two `hcen` perturbations of the amendment (T8 without
+`hcen`, T22 without the `hcen` conjunct), `scripts/test_adr27_statements.py` has five from the
+statement-level control table: T8 without `p ≠ 2`, without `GoodRed`, without `deg ≤ g`; T9 without
+`N ≥ 1`; T16 without `c.res = c'.res` (confirmed by the lead, 2026-11-14). Run: "Adr27Statements
+negative control passed (2 positive, 18 negative controls)".
+
 ## Summary
 
 **What it answers.** On ADR 0023's inputs in genus 2 and 3 (`y² = P`, `deg P ∈ {5, 7}`, residue
