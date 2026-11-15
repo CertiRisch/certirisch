@@ -400,6 +400,7 @@ import Risch.JacK.F8Split
 import Risch.JacK.MumPattern
 import Risch.JacK.F8Fn
 import Risch.JacK.MumOrder
+import Risch.JacK.CantorMap
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
