@@ -473,6 +473,8 @@ import Risch.NonVac.Defs
 import Risch.NonVac.Ev
 import Risch.NonVac.Walk
 import Risch.NonVac.Meaning
+import Risch.NonVac.Model
+import Risch.NonVac.Sound
 
 /-!
 # Risch: a verified integration procedure
