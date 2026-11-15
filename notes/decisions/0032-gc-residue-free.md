@@ -1,6 +1,10 @@
 # ADR 0032: residue-free integration on general curves (roadmap GI1–GI4)
 
-**Status:** **draft v1**, under independent review (2026-11-15); the lead's answers to its questions are recorded below. Number reserved on `main`
+**Status:** **accepted** (signed off by the lead, 2026-11-15, on draft v2). The lead's condition: "If no
+statement changed beyond GI-S6's hypothesis, record ADR 0032 as signed off by the lead, merge it
+(docs-only, under the lock), and build GI1 as the first milestone." Draft v2 changes only GI-S6's
+hypothesis (the review's H-1 fix; Appendix A diff, v1 → v2). The review: `notes/reviews/2026-11-15-adr32.md`;
+resolutions in "Changes in v2". The lead's answers to v1's questions are recorded below. Number reserved on `main`
 (`071c934`, rule 14b). Not signed off: nothing here is on `main`.
 
 **The lead's instruction** (2026-11-15): "Next, the GI1–GI4 ADR: residue-free integration on
@@ -31,6 +35,21 @@ with a self-test case reproducing it").
 - **What was done instead:** the fix and its self-test went to the backup branch, where the producer
   lives.
 - **Bringing the producer to `main` is reported to the lead** (see the session's report).
+
+## Changes in v2 (the review of v1; the lead's brief, 2026-11-15)
+
+| finding | resolution |
+|---|---|
+| **H-1** (GI-S6 false as stated: `r.d = 0`) | **GI-S6 gains `(hh : checkHerm inp.C c.B c.dw c.g c.hw = true)`**, as GI-S4 and GI-S5 have it (the reviewer's fix). The reviewer's control (`cX`, `gis6_counter`) is a permanent test (Appendix B, `Ctl32.lean`). It is in the statement-level controls table. **Checklist item 2 is re-run against each stage statement's own hypotheses** (§2, second table), not only against the run. No other instance was found |
+| **M-1** (R2 reachable: short witnesses at `∞`) | The reviewer's `CE8s` (short place witnesses on `y² = x⁶ + 2`, `g = x⁸y`) is a permanent test (`Ctl32.lean`). **R2 is now caught** in the mutation table; it is no longer listed as required |
+| **M-2** (`Key` is not generic in the coefficient field) | **Route (a): generalize `Key` from `ℚ[X]` to `K[X]`.** `Key`'s lemmas (`LocalData`, `Key.fin_dvd`, `Key.inf_deg`) are proof helpers of ADR 0029's G3b (lemma map RISCH-171). No signed-off statement mentions them: ADR 0029's Appendix A has no occurrence. So the change needs no sign-off, and T4's first clause does not apply. GI-S5's sketch states the route. GI4 is re-estimated (+400–800 lines) |
+| **L-1** (I2 is run-equivalent) | The reach sentence is corrected. I2 is equivalent at the run level (`checkResInf` first, on the same data). It is required only by GI-S5, which does not assume `checkResInf`. Its listing says so |
+| **L-2** (`FF C ⊗ Ck` is a domain) | GI-S1's sketch is corrected: the extension is regular (`ℚ` perfect and algebraically closed in `FF C`), so `FF C ⊗_ℚ Ck` is a domain whose fraction field is `Ck(x)[Y]/(f)` |
+| **L-3** (the failure-site check certifies names, not truth) | Recorded in §7. The GI-S6 row stays, now naming a true statement |
+| **Info: Trager** | The thesis is `sources/trager1984-thesis.pdf` in the repo (not `~/sources-local/`). Printed page numbers equal PDF indices for pp.27, 28, 49, 55 (the reviewer's renders). pp.27–28 are "Section 3. Normalize at infinity"; the identification with Hess's reduced basis is not stated there and stays *our reading* |
+| **Info: T2** | The generic Hensel places can use Mathlib's `IsAdicComplete (span {X}) (PowerSeries R)` (`Mathlib/RingTheory/AdicCompletion/Completeness.lean`) with `IsAdicComplete.henselianRing` (`Mathlib/RingTheory/Henselian.lean`). T2 is rated lower |
+
+**Statements changed in v2:** only GI-S6's hypothesis `hh`. No definition changed.
 
 ## Summary
 
@@ -73,10 +92,10 @@ with a self-test case reproducing it").
   characteristic 0 (the new checklist item; §Checklist 10).
 - **Evidence:**
   - the draft compiles (definitions complete, statements `sorry`);
-  - **50 `#guard`s pass** on two curves (11.9 s, peak 4.0 GB);
+  - **64 `#guard`s pass** on two curves (20.2 s, peak 3.9 GB; v2 adds the review's controls);
   - the run's answers include `∫ (x⁴ + 2)^{1/3} dx` as `notElementary`, which **agrees with
     Chebyshev's criterion** (an independent check);
-  - the shared mutation harness: **31 caught, 8 equivalent, 2 required, exit 0**.
+  - the shared mutation harness: **32 caught, 8 equivalent, 1 required, exit 0** (v2).
 - **Corpus reach: none claimed.** No Lean entry point routes to `rischGC` yet. The spike's triage
   found 0 genuinely general curves among 96 entries.
 - **A reach finding.** G2 cannot witness the bad prime of the Picard curve `y³ = x⁴ + 1`:
@@ -112,9 +131,10 @@ with a self-test case reproducing it").
 
 | source | what | how read |
 |---|---|---|
-| Trager, *On the Integration of Algebraic Functions*, MIT thesis (1984), `sources/trager1984-thesis.pdf` | **p.49:** Lemma 3, `v_p u′ = v_p u + r` at a place over `∞` of ramification `r` (the `D∞` formula); "the derivative of any algebraic function has zero residue everywhere" (GI-S4) | page image (the spike's render `tr-49.png`), read 2026-11-15 by this session |
+| Trager, *On the Integration of Algebraic Functions*, MIT thesis (1984), `sources/trager1984-thesis.pdf` (in the repo; printed pages equal PDF indices for pp.27, 28, 49, 55: v2, review Info) | **p.49:** Lemma 3, `v_p u′ = v_p u + r` at a place over `∞` of ramification `r` (the `D∞` formula); "the derivative of any algebraic function has zero residue everywhere" (GI-S4) | page image (the spike's render `tr-49.png`), read 2026-11-15 by this session |
 | same | **p.55:** "the residues of each `du_k/u_k` must be zero everywhere. This implies that each `u_k` has order zero everywhere, is thus a constant" (GI-S4's last step) | page image (`tr-55.png`), read 2026-11-15 |
-| same | pp.43–48 (the integral basis, the derivative matrix eq. (9), Hermite eq. (11)); pp.27–28 (normal at infinity); pp.54, 56–63 | **unverified by this session:** the spike's reading (REPORT.md §1.1, §2.1) |
+| same | pp.27–28: "Section 3. Normalize at infinity" | the reviewer's page renders (v2). The identification with Hess's reduced basis is not stated there: *our reading* |
+| same | pp.43–48 (the integral basis, the derivative matrix eq. (9), Hermite eq. (11)); pp.54, 56–63 | **unverified by this session:** the spike's reading (REPORT.md §1.1, §2.1) |
 | Hess, JSC 33 (2002), Thm 5.1 (pp.431–432) | the `L(D)` certificate (ADR 0029's D-S4) | read for ADR 0029 |
 
 ## Scope
@@ -218,16 +238,17 @@ with a self-test case reproducing it").
 | GI-S3 | `GReal.herm_sound` | source and Hermite checks: `g = h′ + r` in every realization | GI1 |
 | **GI-S4** | `residueFree_algebraic` | **residue-free Liouville on a general curve:** checked curve, `checkNil`, `checkResInf`; if `r` has an elementary integral (new constants allowed), `∃ v ∈ L, v′ = r` | GI2, GI3 |
 | GI-S5 | `antideriv_bound` | with ADR 0029's `L(D∞)` certificate for the computed `D∞`: an antiderivative of `r` is `a + Σ c_{ji}xⁱvⱼ`, `a, c ∈ Ck` | GI4 |
-| GI-S6 | `checkLinG_incons_sound` | an accepted inconsistency vector excludes every `Ck`-combination with derivative `r` | GI4 |
+| GI-S6 | `checkLinG_incons_sound` | with `checkHerm` (v2, review H-1), an accepted inconsistency vector excludes every `Ck`-combination with derivative `r` | GI4 |
 | GI-S7 | `rischGC_sound` | every answer holds in every realization, for every producer | GI4 |
 | GI-S8 | `rischGC_refused_iff` | each refusal occurs exactly when the checks fail in the run's order | GI4 |
 | **GI-S9** | `exists_gReal` | **non-vacuity:** a checked curve has a realization over every algebraically closed `Ck` of characteristic 0 | GI3 |
 | GI-S10 | `rischGC_consistent` | two producers never give `integral` and `notElementary` on one input | GI4 |
 
 **Proof sketches** (*our reading*):
-- **GI-S1.** D-S11/D-S12 give `constField_eq_rat` for `FF C`. Algebraically closed constants then
-  make `FF C ⊗_ℚ Ck` a field (`ℚ` is perfect, and `ℚ` algebraically closed in `FF C` implies
-  `FF C` and `Ck` are linearly disjoint over `ℚ`). So `f` stays irreducible over `Ck(x)`.
+- **GI-S1.** D-S11/D-S12 give `constField_eq_rat` for `FF C`. The extension `FF C/ℚ` is then
+  regular (`ℚ` is perfect and algebraically closed in `FF C`), so `FF C ⊗_ℚ Ck` is a **domain**. Its
+  fraction field is `Ck(x)[Y]/(f)`, so `f` stays irreducible over `Ck(x)` (v2, review L-2: a
+  domain, not a field: `ℚ(x) ⊗_ℚ ℂ` is not a field).
   **Mathlib check needed** at the build: `IsAlgClosed`/`Algebra.IsSeparable` base-change lemmas.
   Risk: T5.
 - **GI-S2, GI-S3.**
@@ -257,10 +278,16 @@ with a self-test case reproducing it").
   - Hence `r = v₀′`. **Risks: T2, T3.**
 - **GI-S5.** `v′ = r` and `ord(r dx) ≥ 0` at finite places mean `v` has no finite poles. At
   `P ∣ ∞`, `ord_P(v) = ord_P(r) − e_P` when `v` has a pole (Trager's Lemma 3, p.49). So
-  `v ∈ L_Ck(D∞)`. ADR 0029's key lemma (`Key.fin_dvd`, `Key.inf_deg`, generic in the coefficient
-  field) applies with the family's expansions over `Ck`. The band identities and left inverses are
-  over `ℚ(θ)` and map to `Ck` under `θ ↦ θⱼ`. So `v = a + Σ c_{ji} xⁱvⱼ` with `a, c ∈ Ck`.
-  **Risk: T4.**
+  `v ∈ L_Ck(D∞)`.
+  - **Route (a)** (v2, review M-2): generalize ADR 0029's key lemma (`LocalData`, `Key.fin_dvd`,
+    `Key.inf_deg`) from `ℚ[X]` to `K[X]` for a field `K`. Today the field `F` and the residue rings
+    are generic, but the polynomial ring is fixed at `ℚ[X]`. These are proof helpers (RISCH-171),
+    not signed-off statements. ADR 0029's uses (`localData_fin`, `localData_inf`) instantiate them
+    at `K = ℚ`, unchanged.
+  - **Then** apply them with `K = Ck` and the family's expansions over `Ck`. The band identities
+    and left inverses are over `ℚ(θ)` and map to `Ck` under `θ ↦ θⱼ`: `L·Ψ = I` over `ℚ` gives
+    injectivity over `Ck`. So `v = a + Σ c_{ji} xⁱvⱼ` with `a, c ∈ Ck`.
+  - **Risk:** T4's line cap only.
 - **GI-S6.** As ADR 0011's H7: `λ` is a ℚ-linear form on the coefficient vectors and extends
   `Ck`-linearly. The coordinates over `{bⱼ}` are unique over `Ck(x)`: independence holds by GI-S1
   and because `B` is a `ℚ(x)`-basis. A combination with derivative `r` gives `Σ cₜ colₜ = rhs` over
@@ -283,6 +310,7 @@ with a self-test case reproducing it").
 | GI-S1 | the rational place (in `checkCurveG`) | **machine-checked** in ADR 0029 G4c (`sq2_control`): on `y² = 2x²`, `y/x = √2`; `f` splits over `ℚ(√2)(x)` |
 | GI-S4 | `checkResInf` | `y² = x⁶ + 2`, `g = x²/y` (Appendix B): no finite poles (`checkNil` passes), residues `±1/3` at `∞±`, and `∫ g` is elementary (a log), with no antiderivative in `L` |
 | GI-S4 | `checkNil` | `y³ = x⁴ + 2`, `g = 1/x`: `∫ g = log x` is elementary with no antiderivative in `L` (argued: `x` has a zero at the places over `0`) |
+| GI-S6 | `checkHerm` (v2, review H-1) | **machine-checked** (`Ctl32.lean`, the reviewer's): `cX`, case 1's certificate with `r.d = 0`, passes `checkCurveG`, `checkDeriv` and `checkLinG`, but not `checkHerm`. `gis6_counter`: in every realization, `cs = 0` gives `(Σ 0)′ = 0 = r` (Lean's `x/0 = 0`), so the conclusion fails |
 | GI-S5 | `checkL` for the computed `D∞` | Appendix B: case 2 (`(xy)′`) certified against `L(0)`. The linear system alone accepts an inconsistency there (a guard shows it), and the answer would be a false `notElementary`. Refused by `checkL` |
 | GI-S6 | `checkCurveG` (`B` a basis) | argued: with a non-basis `B` (dependent `bⱼ`), coordinates are not unique and `λ` reads one representation only |
 | GI-S7 | (none: every producer) | the forgeries of Appendix B, each refused at its exit |
@@ -335,7 +363,26 @@ with a self-test case reproducing it").
 | `A` out of range; `A` naming a degree-4 place | `notCurve` | guards |
 | a support failing `checkSupp` (a fibre listed twice) | `notCurve` | guard |
 | repeated factors in `D₁` | refused by the Bézout pair (`hermiteRejected`) | guard (`r` over `P²`) |
-| inputs outside the call-site shape | the statements quantify over every certificate. `GI-S4`–`S6` assume the checks only, and `checkCurveG` is assumed where a basis is needed | — |
+| inputs outside the call-site shape | per stage statement: second table below (v2, review H-1) | — |
+
+**Per stage statement** (v2, review H-1). Each statement's degenerate witnesses, checked against that
+statement's **own** hypotheses, not against the run:
+
+| statement | degenerate witness | excluded by its own hypotheses? | test |
+|---|---|---|---|
+| GI-S2 | `E = 0` | yes: `checkDeriv` (`w.E ≠ 0`) | guard (`E = 0, M = 0`) |
+| GI-S2 | `dⱼ = 0` | yes: `checkDeriv` and `hc` (`checkMax`) | — |
+| GI-S3 | `g.d = 0`, `den = 0` | yes: `hs` (`checkSrcG`) | three guards |
+| GI-S3 | `h.d = 0`, `r.d = 0` | yes: `h` (`checkHerm`) | guards |
+| GI-S4 | `r.d = 0` | yes: `hh` | — |
+| GI-S4 | `k = 0` | yes: `hn` then forces `D₁` constant (`Gᵏ = 1 = D₁Q`), and `r` has no finite poles | guard (`k = 0` refused when `D₁` is not constant) |
+| GI-S4 | empty `qs` | yes: `hi` (`qs.length` = the number of places) | guard |
+| GI-S4 | short place witnesses at `∞` | yes: `hi`'s precision conjunct (R2) | `CE8s` (M-1) |
+| GI-S5 | `r = 0` | yes: `D∞ = 0` and `L(0) = Ck` (the conclusion holds with `a = v`) | `IN3`–`IN5` |
+| GI-S5 | an inexact order at `∞` | yes: `hD` (`dInf` returns `none`) | — (I2, required) |
+| GI-S6 | `r.d = 0` | **v1: no** (H-1). **v2: yes**, by `hh` | `cX`, `gis6_counter` |
+| GI-S6 | `λ = 0` | yes: `form(rhs) ≠ 0` | guard |
+| GI-S9 | a reducible `f` | yes: `hc` (GI-S1) | `sq2_control` (ADR 0029) |
 
 ### 3. Honest-input controls (every reject or "no" exit)
 
@@ -406,6 +453,9 @@ infinity for `y³ = x⁴ + 2`. It is fixed in this draft's copy (`prod/prod29.py
 | a vacuous meaning (no realization at all) | `exists_gReal` |
 | `integral` and `notElementary` on one input | `rischGC_consistent` |
 
+*The check certifies names, not truth* (review L-3): in v1 it passed with a row citing GI-S6, which
+was false (H-1). The row stays, now naming a true statement.
+
 `python3 scripts/check_failure_sites.py notes/decisions/0032-gc-residue-free.md --section "7. Failure-site table" --draft ~/scratch/adr32/Draft.lean`:
 
 ```
@@ -429,7 +479,8 @@ Exit code: **0**.
 ### 8. Mutation table (the shared harness)
 
 `python3 scripts/mutate_common.py ~/scratch/adr32/mutants.json` (the spec is beside the draft, and
-committed with this ADR as `notes/decisions/0032-mutants.json`):
+committed with this ADR as `notes/decisions/0032-mutants.json`; v2 adds the review's `Ctl32.lean`
+to the tests):
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
@@ -455,14 +506,14 @@ C5 curve cover: 2 #guard failures, 0 other errors -> caught
 S1 src g.d ≠ 0: 1 #guard failures, 0 other errors -> caught
 S2 src den ≠ 0: 1 #guard failures, 0 other errors -> caught
 S3 src identity: 3 #guard failures, 0 other errors -> caught
-R1 resinf skipped: 3 #guard failures, 0 other errors -> caught
-R2 resinf precision: 0 #guard failures, 0 other errors -> survives (required by residueFree_algebraic: the residue's coefficient lies below the place witness's exact precision |ys| (G2's approx_elem_num on C.atInf); not reached on the test curves (their witnesses have K < |ys|); a short-ys witness at infinity, as ADR 0029's P5 forgery, would reach it)
+R1 resinf skipped: 5 #guard failures, 0 other errors -> caught
+R2 resinf precision: 1 #guard failures, 0 other errors -> caught
 R3 resinf quotient: 1 #guard failures, 0 other errors -> caught
-R4 resinf residue zero: 1 #guard failures, 0 other errors -> caught
+R4 resinf residue zero: 2 #guard failures, 0 other errors -> caught
 R5 resinf length: 1 #guard failures, 0 other errors -> caught
-I1 dinf zero shortcut always: 8 #guard failures, 0 other errors -> caught
-I2 dinf exactness: 0 #guard failures, 0 other errors -> survives (required by antideriv_bound: D∞ uses exact orders only (ordInf's precision conjunct); an inexact order is refused, not read as 0; not reached on the test curves (orders exact), as R2)
-I3 dinf multiplicity: 7 #guard failures, 0 other errors -> caught
+I1 dinf zero shortcut always: 9 #guard failures, 0 other errors -> caught
+I2 dinf exactness: 0 #guard failures, 0 other errors -> survives (required by antideriv_bound: D∞ uses exact orders only (ordInf's precision conjunct). (v2, review L-1) Equivalent at the run level: checkResInf runs first on the same infCoords, S, numerator and N, so an inexact order means ord r > e, where the correct multiplicity max(0, e − ord r) is 0, as the mutant's getD 0 gives. Required only by GI-S5, which does not assume checkResInf: at the build, remove the conjunct and confirm GI-S5's proof fails)
+I3 dinf multiplicity: 8 #guard failures, 0 other errors -> caught
 L1 lin sol length: 0 #guard failures, 0 other errors -> survives (equivalent: the check (cs.zip cols) and the meaning (antider: cs.zip gIdx) truncate alike, cols being gIdx mapped, so a short or long cs denotes the combination the check examined)
 L2 lin sol identity: 1 #guard failures, 0 other errors -> caught
 L3 lin incons columns: 1 #guard failures, 0 other errors -> caught
@@ -470,24 +521,23 @@ L4 lin incons rhs: 2 #guard failures, 0 other errors -> caught
 G1 run src: 5 #guard failures, 0 other errors -> caught
 G2 run herm: 6 #guard failures, 0 other errors -> caught
 G3 run nil: 3 #guard failures, 0 other errors -> caught
-G4 run resinf: 4 #guard failures, 0 other errors -> caught
+G4 run resinf: 6 #guard failures, 0 other errors -> caught
 G5 run bound: 2 #guard failures, 0 other errors -> caught
 G6 run lin: 5 #guard failures, 0 other errors -> caught
 G7 run curve: 6 #guard failures, 0 other errors -> caught
-summary: 31 caught, 8 equivalent, 2 required by a statement, 0 unexplained survivors []
+summary: 32 caught, 8 equivalent, 1 required by a statement, 0 unexplained survivors []
 ```
 
 Exit code: **0**.
-- **Caught: 31.** Four were first survivors (C2, S1, S2, L3), each closed by a forgery added for it.
-- **Equivalent: 8,** with reasons in the spec: D2, D4, H2, H4, N1, V1, C3, L1. Each is a conjunct
-  implied by an earlier check, or a shape read alike by the check and by the meaning.
-- **Required by a statement: 2** (build-stage debts, rule 7):
-  - R2, the residue's precision, required by GI-S4;
-  - I2, `D∞`'s exactness, required by GI-S5.
-
-  No honest witness reaches them. A short-`ys` place witness at infinity (as ADR 0029's P5
-  forgery) would. **At the build:** remove each and confirm the named proof fails, as ADR 0029's
-  B2/I1 were.
+- **Caught: 32.**
+  - In v1, four were first survivors (C2, S1, S2, L3), each closed by a forgery added for it.
+  - **In v2, R2 is caught** by the review's `CE8s` (M-1).
+- **Equivalent: 8,** with reasons in the spec: D2, D4, H2, H4, N1, V1, C3, L1. The reviewer checked
+  and agreed with each.
+- **Required by a statement: 1,** I2, required by GI-S5 only (v2, review L-1). It is equivalent at
+  the run level: `checkResInf` comes first, on the same data, and an inexact order means
+  `ord r > e`, where the correct multiplicity is `0`. **At the build,** remove it and confirm
+  GI-S5's proof fails.
 - **Not mutated here:** `checkIrr`, `checkSupp`, `checkL` (ADRs 0025 and 0029, mutated there). This
   ADR uses them unchanged.
 
@@ -517,19 +567,20 @@ checked input: refusals claim nothing, and every answer is reached only after `c
 | GI1 | GI-D1–D3 (the checkers, the answer type); GI-S2, GI-S3 (port the spike's proofs; the transfer `FF C → L`) | 800–1,500 (≈ 440 done) | 3 days | low |
 | GI2 | GI-S1 (absolute irreducibility from D-S10–D-S12); the place family of Decisions 4 (generic Hensel places; witnessed places under `θ ↦ θⱼ`; places over `∞`); derivation compatibility; no finite residues (Decisions 5); the residue at infinity (Decisions 6) | 2,000–4,000 | 6 days | **high** |
 | GI3 | GI-S4's Liouville part (ADR 0011's H5 over the family); "no zeros or poles ⇒ constant" over `L` (the characteristic polynomial and the `n` embeddings); GI-S9 | 2,000–4,500 | 6 days | **high** |
-| GI4 | GI-S5 (the key lemma over `Ck`), GI-S6, the run GI-D4, GI-S7, S8, S10; the required listings R2, I2 discharged | 2,200–4,500 | 5 days | medium |
-| **total** | | **7,000–14,500** | **caps 20 days** | |
+| GI4 | GI-S5 (route (a): `Key` generalized from `ℚ[X]` to `K[X]`, then applied over `Ck`), GI-S6, the run GI-D4, GI-S7, S8, S10; the required listing I2 discharged | 2,600–5,300 (v2: +400–800 for `Key`'s generalization, review M-2) | 6 days | medium |
+| **total** | | **7,400–15,300** | **caps 21 days** | |
 
 **Merges:** GI1 alone as the first milestone (lead, answer 3), then GI2–GI4 at the second.
 
 **Stop triggers:**
 - **T1:** a forgery passes a final checker (rule 9b).
 - **T2:** the place family needs Newton–Puiseux as a theorem rather than per-witness, or exceeds
-  2,500 lines.
+  2,500 lines. (v2: rated lower. The generic Hensel places can use Mathlib's
+  `IsAdicComplete.henselianRing`; review Info.)
 - **T3:** "no zeros or poles ⇒ constant" over `L` needs Riemann–Roch, the genus, or the tame
   different.
-- **T4:** the key lemma's transfer to `Ck` needs a change to ADR 0029's signed-off statements, or
-  exceeds 1,500 lines.
+- **T4:** `Key`'s generalization to `K[X]` (route (a)) needs a change to ADR 0029's signed-off
+  statements (none mention `Key`: v2 checked), or the transfer exceeds 1,500 lines.
 - **T5:** GI-S1's base change (linear disjointness) exceeds 1,000 lines. Fallback: state over `ℚ̄`
   only.
 - **T6:** a statement or its encoding needs to change (stop and report).
@@ -552,14 +603,14 @@ checked input: refusals claim nothing, and every answer is reached only after `c
 ## Commands run (2026-11-15)
 
 - `lake build` on `main` (`f60face`, with ADR 0029 G4c): `Build completed successfully (3857 jobs).`
-- `lake env lean ~/scratch/adr32/All.lean` (Appendix A + B): exit 0; 50 `#guard`s; 11.94 s, peak
-  RSS 4.02 GB (`/usr/bin/time -v`).
-- `python3 scripts/mutate_common.py ~/scratch/adr32/mutants.json`: exit 0 (table above).
+- `lake env lean ~/scratch/adr32/All.lean` (Appendix A + B): exit 0; v1: 50 `#guard`s, 11.94 s, peak
+  RSS 4.02 GB; **v2 (with `Ctl32.lean`): 64 `#guard`s, 20.22 s, peak RSS 3.87 GB** (`/usr/bin/time -v`).
+- `python3 scripts/mutate_common.py ~/scratch/adr32/mutants.json`: exit 0 (table above; v2: 32 caught, 8 equivalent, 1 required).
 - `python3 scripts/check_failure_sites.py …`: output in §7.
 - The producer: `~/venvs/risch/bin/python -I prod/prod32.py > Data32.lean` (exit 0), the pass-2
   `lake env lean prod/Pass2.lean`, and `prod32.py --linv psi.out > Linv32.lean`.
 
-## Appendix A: the Lean draft (`~/scratch/adr32/Draft.lean`, verbatim)
+## Appendix A: the Lean draft (`~/scratch/adr32/Draft.lean`, verbatim; draft v2)
 
 ```lean
 import Risch
@@ -957,10 +1008,12 @@ theorem antideriv_bound (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c
       ((gIdx inp.C.n c.lc).map fun ji => algebraMap Ck L (cs ji) * R.eVal c.B (wElt inp.C.n c.s c.lc ji)).sum := by
   sorry
 
-/-- **GI-S6 (GI4).** On a checked curve, an accepted inconsistency vector excludes every
-combination of the basis whose derivative is `r`, over `Ck`. -/
+/-- **GI-S6 (GI4).** On a checked curve, with a checked Hermite certificate (so `r.d ≠ 0`; v2, review
+H-1), an accepted inconsistency vector excludes every combination of the basis whose derivative is
+`r`, over `Ck`. -/
 theorem checkLinG_incons_sound (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c = true)
-    (hd : checkDeriv inp.C c.B c.dw = true) (lam : List (List ℚ)) (hlam : c.lin = .incons lam)
+    (hd : checkDeriv inp.C c.B c.dw = true) (hh : checkHerm inp.C c.B c.dw c.g c.hw = true)
+    (lam : List (List ℚ)) (hlam : c.lin = .incons lam)
     (h : checkLinG inp.C.n c = true) (cs : ℕ × ℕ → Ck) :
     (((gIdx inp.C.n c.lc).map fun ji =>
       algebraMap Ck L (cs ji) * R.eVal c.B (wElt inp.C.n c.s c.lc ji)).sum)′ ≠ R.eVal c.B c.hw.r := by
@@ -1012,9 +1065,9 @@ theorem rischGC_consistent (p₁ p₂ : GInput → GCert) (inp : GInput) (c₁ c
 end Risch.GCInt
 ```
 
-## Appendix B: the tests (`~/scratch/adr32/prod/Data32.lean`, `prod/Linv32W.lean`, `Tests.lean`, verbatim; compiled appended to Appendix A)
+## Appendix B: the tests (`~/scratch/adr32/prod/Data32.lean`, `prod/Linv32W.lean`, `Tests.lean`, `Ctl32.lean`, verbatim; compiled appended to Appendix A)
 
-Data from `prod/prod32.py` (untrusted; ADR 0029's producer extended). The left inverses come from the checker's own band matrices (a second pass).
+Data from `prod/prod32.py` (untrusted; ADR 0029's producer extended). The left inverses come from the checker's own band matrices (a second pass). `Ctl32.lean` is the reviewer's `d/CtlH.lean`, verbatim (v2: review H-1, M-1; permanent tests).
 
 ### Data32.lean
 
@@ -1347,6 +1400,97 @@ def CE7 : GCert := finish2 { base2 with g := ⟨[0, 1, 0], 1⟩, hw := HW7, k :=
 #guard checkNil C_pic2 MC_pic2 CE7.hw.r 1 CE7.Q
 #guard (dInf C_pic2 CE7).map (·.inf) == some [7]
 #guard match rischGC (fun _ => CE7) IN7 with | .notElementary _ => true | _ => false
+
+end Risch.GCInt
+```
+
+### Ctl32.lean (the review's controls)
+
+```lean
+
+/-! # Review controls (ADR 0032 v1 review; appended to Appendix A + B) -/
+
+namespace Risch.GCInt
+open Risch.GC CompPoly
+
+/-! ## C1. GI-S6 (`checkLinG_incons_sound`) is false as stated: `r.d = 0` -/
+
+/-- Case 1's certificate with the remainder's denominator `0` (GI-S6 does not assume `checkHerm`),
+the default `LCert`, and `λ = [[1]]`. -/
+def cX : GCert := { CE1 with hw := { HW1 with r := ⟨[1, 0, 0], 0⟩ }, lc := default, lin := .incons [[1]] }
+
+#guard checkCurveG IN1 cX                      -- hc
+#guard checkDeriv IN1.C cX.B cX.dw             -- hd
+#guard checkLinG IN1.C.n cX                    -- h (all columns are 0; form(rhs) = 2)
+#guard checkHerm IN1.C cX.B cX.dw cX.g cX.hw == false   -- the run never gets here: checkHerm refuses
+
+universe v
+
+/-- In **every** realization, `cs = 0` gives `(Σ 0)′ = 0 = r` (`r = (…)/0 = 0` in Lean). So GI-S6's
+conclusion fails for `cX`, while its hypotheses hold (the guards above). -/
+theorem gis6_counter {Ck L : Type v} [Field Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L]
+    (R : GReal IN1 Ck L) :
+    (((gIdx IN1.C.n cX.lc).map fun ji =>
+      algebraMap Ck L ((fun _ => (0 : Ck)) ji) * R.eVal cX.B (wElt IN1.C.n cX.s cX.lc ji)).sum)′ =
+      R.eVal cX.B cX.hw.r := by
+  have h0 : R.vx (0 : PQ) = 0 := by
+    simp [GReal.vx, CPolynomial.toPoly_zero]
+  simp only [GReal.eVal, cX, h0, div_zero, map_zero, zero_mul, List.map_const', List.sum_replicate,
+    smul_zero, Derivation.map_zero]
+
+/-! ## C2. The R2 mutant is reachable: short place witnesses at infinity on `y² = x⁶ + 2` -/
+
+/-- `w = ±1 + t²Z` on `w² = 1 + 2t⁶`: `N = M = 2`, `h(Z) = ±2Z`, simple root `0`. -/
+def PWs_p : PlaceW := { PW_six2_rinfp with ys := [1, 0], M := 2, z0 := 0, dinv := pC (1/2) }
+def PWs_m : PlaceW := { PW_six2_rinfm with ys := [-1, 0], M := 2, z0 := 0, dinv := pC (-1/2) }
+def FWis : FibreW := ⟨pX, [PWs_p, PWs_m], [[pC (-1), 1]]⟩
+def S_short : WSupp := ⟨[FW_six20], FWis⟩
+
+#guard checkFibre C_six2.atInf Bi_six2 FWis
+#guard checkSupp C_six2 B_six2 MC_six2 Bi_six2 MCi_six2 S_short
+
+/-- `g = r = x⁸y` (`D₁ = 1`): residues `∓1/2·unit` at `∞±` (`y = ±(x³ + x⁻³ − x⁻⁹/2 + …)`).
+`∫ x⁸ √(x⁶+2) dx = algebraic − (1/6) log(x³ + y)` is elementary. -/
+def IN8 : GInput := ⟨C_six2, [0, pX ^ 8], 1⟩
+def HW8 : HermW := ⟨⟨[], 1⟩, ⟨[0, pX ^ 8], 1⟩, 1, 0⟩
+def mk8 (s : WSupp) : GCert :=
+  let c : GCert := { CE6 with s := s, g := ⟨[0, pX ^ 8], 1⟩, hw := HW8, k := 1, Q := [0, pX ^ 8] }
+  { c with qs := c.s.inf.places.map fun w => qProd C_six2 c.B c.hw.r w }
+def CE8s : GCert := mk8 S_short
+def CE8 : GCert := mk8 S_six2
+
+#guard checkCurveG IN8 CE8s && checkSrcG IN8 CE8s && checkHerm C_six2 B_six2 DW6 CE8s.g CE8s.hw &&
+  checkNil C_six2 MC_six2 CE8s.hw.r 1 CE8s.Q
+-- honest witnesses: the residue coefficient (index K = e + eS = 12) is nonzero; refused
+#guard (CE8.qs.map fun q => lget q 12) == [pC (-1/2), pC (1/2)]
+#guard reason (rischGC (fun _ => CE8) IN8) == some .residueAtInfinity
+-- short witnesses: the draft refuses only because K = 12 ≥ N = 2 (R2's conjunct)
+#guard reason (rischGC (fun _ => CE8s) IN8) == some .residueAtInfinity
+#guard (CE8s.qs.map fun q => lget q 12) == [0, 0]
+
+/-- The R2 mutant (`decide (K < N) &&` removed), verbatim otherwise. -/
+def checkResInfAtR2 (C : Curve) (B : OrderBasis) (R : BElt) (w : PlaceW) (q : List PQ) : Bool :=
+  let (S, As) := infCoords C B (R.c.map fun c => [c]) R.d [0]
+  let N := w.ys.length
+  let T := max (w.M + 1) (N + 1)
+  let num := (w.elemSeries C.atInf (powB C.n) T (As.getD 0 [])).1
+  let Qd := R.d * denExcept B C.n C.n
+  let den := sevalQ w.μ T (recip Qd Qd.natDegree) (w.xs T)
+  let K : ℤ := w.e + w.e * S
+  decide (K < 0) ||
+    ((List.range (K.toNat + 1)).all (fun j =>
+      nred w.μ (lget (smul' w.μ T q den) j - lget num j) == 0) &&
+     nred w.μ (lget q K.toNat) == 0)
+def checkResInfR2 (C : Curve) (c : GCert) : Bool :=
+  c.qs.length == c.s.inf.places.length &&
+  (c.s.inf.places.zip c.qs).all fun wq => checkResInfAtR2 C c.B c.hw.r wq.1 wq.2
+
+-- the mutant accepts the residue-ful remainder (residues ±1/2 read as 0) …
+#guard checkResInfR2 C_six2 CE8s
+-- … and the run would continue with exact orders (D∞ = 12∞₊ + 12∞₋), to `checkL` and the system
+#guard (dInf C_six2 CE8s).map (·.inf) == some [12, 12]
+-- the honest-witness control: the mutant still refuses CE8
+#guard checkResInfR2 C_six2 CE8 == false
 
 end Risch.GCInt
 ```

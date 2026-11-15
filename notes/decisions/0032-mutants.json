@@ -3,7 +3,8 @@
  "tests": [
   "/home/claude/scratch/adr32/prod/Data32.lean",
   "/home/claude/scratch/adr32/prod/Linv32W.lean",
-  "/home/claude/scratch/adr32/Tests.lean"
+  "/home/claude/scratch/adr32/Tests.lean",
+  "/home/claude/scratch/adr32/Ctl32.lean"
  ],
  "helpers": [],
  "equivalent": {
@@ -17,17 +18,11 @@
   "L1": "the check (cs.zip cols) and the meaning (antider: cs.zip gIdx) truncate alike, cols being gIdx mapped, so a short or long cs denotes the combination the check examined"
  },
  "required": {
-  "R2": {
-   "statements": [
-    "residueFree_algebraic"
-   ],
-   "hypothesis": "the residue's coefficient lies below the place witness's exact precision |ys| (G2's approx_elem_num on C.atInf); not reached on the test curves (their witnesses have K < |ys|); a short-ys witness at infinity, as ADR 0029's P5 forgery, would reach it"
-  },
   "I2": {
    "statements": [
     "antideriv_bound"
    ],
-   "hypothesis": "D∞ uses exact orders only (ordInf's precision conjunct); an inexact order is refused, not read as 0; not reached on the test curves (orders exact), as R2"
+   "hypothesis": "D∞ uses exact orders only (ordInf's precision conjunct). (v2, review L-1) Equivalent at the run level: checkResInf runs first on the same infCoords, S, numerator and N, so an inexact order means ord r > e, where the correct multiplicity max(0, e − ord r) is 0, as the mutant's getD 0 gives. Required only by GI-S5, which does not assume checkResInf: at the build, remove the conjunct and confirm GI-S5's proof fails"
   }
  },
  "mutants": [
