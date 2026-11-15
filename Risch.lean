@@ -553,6 +553,7 @@ import Risch.GCInt.Nil
 import Risch.GCInt.NilCheck
 import Risch.GCInt.ResInf
 import Risch.GCInt.Fam
+import Risch.GCInt.GIS9
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
