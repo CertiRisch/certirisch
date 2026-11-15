@@ -462,6 +462,10 @@ review, and include the results in the ADR:
 - Kernel-side checks (`decide +kernel`) must not compute gcds. Certificates
   carry Bézout coefficients and similar evidence, so the kernel only
   multiplies and compares (ADR 0003 §6).
+- Negative kernel tests (`decide`/`by rfl` on a checker) must be stated as
+  `check … = false`, which the kernel proves; stating a false certificate
+  as `= true` fails with "stuck", not "false", so it cannot serve as a
+  negative control. (Found by the number-fields spike, 2026-11-15.)
 
 ## Mathematical sources
 
