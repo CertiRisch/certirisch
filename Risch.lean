@@ -526,6 +526,7 @@ import Risch.NumField.Subset
 import Risch.NumField.Scale
 import Risch.NumField.Patterns
 import Risch.NumField.Candidate
+import Risch.NumField.Irreducible
 import Risch.GC.Places.Hensel
 import Risch.GC.Places.Series
 import Risch.GC.Places.Expansion
