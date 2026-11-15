@@ -274,7 +274,7 @@ noncomputable def GReal.τinf (k : ℕ) (hk : 0 < k) : R.Kx →+* LaurentSeries 
 
 /-- `n` distinct embeddings over a given `τ`, pole-free at `w`. -/
 def GReal.EmbOver (τ : R.Kx →+* LaurentSeries Ck') (w : L) : Prop :=
-  ∃ σ : Fin (finrank R.Kx L) → (L →+* LaurentSeries Ck'), Function.Injective σ ∧
+  ∃ σ : Fin inp.C.n → (L →+* LaurentSeries Ck'), Function.Injective σ ∧
     (∀ i, (σ i).comp (algebraMap R.Kx L) = τ) ∧ ∀ i, NN (σ i w)
 
 /-- **The closing step.** Embeddings over every `τ_α` and over `τ_∞`, pole-free at `w`, put `w` in
@@ -298,13 +298,15 @@ theorem GReal.mem_range_of_embeddings (w : L)
     obtain ⟨c, hc⟩ := ratFunc_const r
       (fun α hr => by
         obtain ⟨k, hk, σ, hσ, hτ, hw⟩ := hfin α
-        have h := coeff_minpoly_mem (R.τfin α k hk) σ hσ hτ NNsub w hw j
+        have h := coeff_minpoly_mem (R.τfin α k hk) (fun i => σ (Fin.cast R.deg i))
+          (hσ.comp (Fin.cast_injective R.deg)) (fun i => hτ _) NNsub w (fun i => hw _) j
         have h' : NN (lsub 1 one_ne_zero k hk (expand _ (isTransc_shift α) r)) := h
         rw [NN_lsub_iff] at h'
         exact h'.resolve_left ((_root_.map_ne_zero _).2 hr))
       (fun hr => by
         obtain ⟨k, hk, σ, hσ, hτ, hw⟩ := hinf
-        have h := coeff_minpoly_mem (R.τinf k hk) σ hσ hτ NNsub w hw j
+        have h := coeff_minpoly_mem (R.τinf k hk) (fun i => σ (Fin.cast R.deg i))
+          (hσ.comp (Fin.cast_injective R.deg)) (fun i => hτ _) NNsub w (fun i => hw _) j
         have h' : NN (lsub 1 one_ne_zero k hk (expand T⁻¹ isTransc_inv r)) := h
         rw [NN_lsub_iff] at h'
         exact h'.resolve_left ((_root_.map_ne_zero _).2 hr))

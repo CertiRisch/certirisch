@@ -555,6 +555,7 @@ import Risch.GCInt.ResInf
 import Risch.GCInt.Fam
 import Risch.GCInt.GIS9
 import Risch.GCInt.Complete
+import Risch.GCInt.Embed
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
