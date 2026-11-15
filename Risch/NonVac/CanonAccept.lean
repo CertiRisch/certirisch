@@ -812,6 +812,63 @@ theorem stepC {q : ℕ} (h1 : f₁ < q) (h2 : q < e.subterms.length) :
     rw [hgq, hsp, hc1.2.2, hc2.2.2, Mv_special, Mv_log, Mv_normal _ (by simp [hv])]
     simp [encP, hvD, hv, pmul]
 
+theorem range'_split (s m n : ℕ) : List.range' s (m + n) = List.range' s m ++ List.range' (s + m) n := by
+  rw [← List.range'_append]; simp
+
+include S F in
+/-- **The walk**: the canonical certificate's visits succeed, ending in the explicit one-root state
+over `ℚ(x)(log P)`. -/
+theorem canon_walk :
+    mwalk e.subterms ((List.range e.subterms.length).map fun p =>
+      (p, canonAnn a e.subterms (some f₁) (2 * c₁).num p)) =
+    .ok (stv (T1 P S.hP) 1 [⟨2, radProd (vecOf [(2 * c₁).num] 1) (T1 P S.hP).rad⟩]
+        [(2, [(2 * c₁).num])] (fun i => pv (Mv a P (2 * c₁).num (e.subterms.getD i .x)).1
+          (Mv a P (2 * c₁).num (e.subterms.getD i .x)).2) e.subterms.length) := by
+  have hℓf := log_lt_first S F
+  have hfL := F.lt
+  set L := e.subterms.length with hL
+  set ℓ := posOf e.subterms (.log a) with hℓ
+  set ann := canonAnn a e.subterms (some f₁) (2 * c₁).num with hann
+  set stA := fun q => stv Tower.base 0 [] [] (fun i => cv (hvD a P (e.subterms.getD i .x)).1) q
+  set stB := fun q => stv (T1 P S.hP) 0 [] []
+    (fun i => cv (Mv a P (2 * c₁).num (e.subterms.getD i .x)).1) q
+  set stC := fun q => stv (T1 P S.hP) 1 [⟨2, radProd (vecOf [(2 * c₁).num] 1) (T1 P S.hP).rad⟩]
+    [(2, [(2 * c₁).num])] (fun i => pv (Mv a P (2 * c₁).num (e.subterms.getD i .x)).1
+      (Mv a P (2 * c₁).num (e.subterms.getD i .x)).2) q
+  have hsplit : List.range L = List.range' 0 ℓ ++ List.range' ℓ 1 ++
+      List.range' (ℓ + 1) (f₁ - (ℓ + 1)) ++ List.range' f₁ 1 ++ List.range' (f₁ + 1) (L - (f₁ + 1)) := by
+    rw [List.range_eq_range']
+    have h1 : L = ℓ + (1 + ((f₁ - (ℓ + 1)) + (1 + (L - (f₁ + 1))))) := by omega
+    conv_lhs => rw [h1]
+    rw [range'_split, range'_split, range'_split, range'_split]
+    have e1 : 0 + ℓ = ℓ := by omega
+    have e2 : ℓ + 1 + (f₁ - (ℓ + 1)) = f₁ := by omega
+    simp only [e1, List.append_assoc, e2]
+  have hA := walk_range' e.subterms stA ann ℓ 0 (fun i _ hi => stepA S (by omega))
+  have hB := walk_range' e.subterms stB ann (f₁ - (ℓ + 1)) (ℓ + 1)
+    (fun i h1 h2 => stepB S F (by omega) (by omega))
+  have hC := walk_range' e.subterms stC ann (L - (f₁ + 1)) (f₁ + 1)
+    (fun i h1 h2 => stepC S F (by omega) (by omega))
+  have hG := stepGen (f₁ := f₁) (c₁ := c₁) S
+  have hR := stepRoot S F
+  have e3 : ℓ + 1 + (f₁ - (ℓ + 1)) = f₁ := by omega
+  have e4 : f₁ + 1 + (L - (f₁ + 1)) = L := by omega
+  rw [e3] at hB; rw [e4] at hC; rw [zero_add] at hA
+  unfold mwalk
+  rw [hsplit]
+  simp only [List.map_append, List.foldlM_append]
+  have h0 : MSt.init = stA 0 := rfl
+  rw [h0, hA]
+  simp only [bind, Except.bind, List.range'_one, List.map_cons, List.map_nil, List.foldlM_cons,
+    List.foldlM_nil]
+  rw [hG]
+  simp only [pure, Except.pure]
+  rw [hB]
+  simp only
+  rw [hR]
+  simp only
+  rw [hC]
+
 end Walk
 
 end Risch.NonVac
