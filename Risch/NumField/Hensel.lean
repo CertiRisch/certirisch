@@ -54,4 +54,39 @@ theorem hensel_unique {A A' B B' : R[X]} (hA : A.Monic) (hA' : A'.Monic)
 
 end Unique
 
+section Lift
+variable {R S : Type*} [CommRing R] [CommRing S]
+
+/-- Coprimality lifts along a surjective ring map whose kernel consists of nilpotents. -/
+theorem isCoprime_of_map (φ : R →+* S) (hsurj : Function.Surjective φ)
+    (hker : ∀ x, φ x = 0 → IsNilpotent x) {a b : R} (h : IsCoprime (φ a) (φ b)) :
+    IsCoprime a b := by
+  obtain ⟨u, v, huv⟩ := h
+  obtain ⟨s, rfl⟩ := hsurj u
+  obtain ⟨t, rfl⟩ := hsurj v
+  have hn : IsNilpotent (s * a + t * b - 1) := hker _ (by simp [huv])
+  have hu : IsUnit (s * a + t * b) := by
+    have := hn.isUnit_add_one; simpa using this
+  obtain ⟨w, hw⟩ := hu.exists_left_inv
+  exact ⟨w * s, w * t, by rw [← hw]; ring⟩
+
+/-- The kernel of `(ZMod (p^k))[X] → (ZMod p)[X]` is nilpotent. -/
+theorem ker_nilpotent (p k : ℕ) [NeZero p] (hk : 1 ≤ k) (x : (ZMod (p ^ k))[X])
+    (hx : x.map (ZMod.castHom (dvd_pow_self p (by omega)) (ZMod p)) = 0) : IsNilpotent x := by
+  rw [Polynomial.isNilpotent_iff]
+  intro i
+  have hc : ((x.coeff i).cast : ZMod p) = 0 := by
+    have := congrArg (·.coeff i) hx; simpa using this
+  refine ⟨k, ?_⟩
+  have : (p : ZMod (p ^ k)) ∣ x.coeff i := by
+    have h' : p ∣ (x.coeff i).val := by
+      rw [← ZMod.natCast_eq_zero_iff]
+      rw [ZMod.cast_eq_val] at hc; exact hc
+    obtain ⟨d, hd⟩ := h'
+    exact ⟨(d : ZMod (p ^ k)), by rw [← Nat.cast_mul, ← hd, ZMod.natCast_zmod_val]⟩
+  obtain ⟨d, hd⟩ := this
+  rw [hd, mul_pow, ← Nat.cast_pow, ZMod.natCast_self, zero_mul]
+
+end Lift
+
 end Risch.NumField
