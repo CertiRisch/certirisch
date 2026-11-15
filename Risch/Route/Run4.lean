@@ -8,7 +8,7 @@ import Risch.G0K.Param
 `routeExpr4` calls ADR 0024's `routeExpr3` first and acts only where it has no verdict: there it
 runs ADR 0028's `runG0X` on the same `e`, and returns its answer unless `runG0X` refuses.
 `routeExpr3` is unchanged. Definitions RR1–RR4 and statements RR5–RR14 are the amendment's
-Appendix A verbatim (only this module docstring differs, and RR13/RR14's `sorry`s are proofs).
+Appendix A verbatim (only this module docstring differs, and RR13/RR14 carry their proofs).
 
 RR13's proof (`Risch.Route.RR`): on a G0X input the radicand `a·e^{qx} + b` contains an `exp` (else
 `nf`'s coefficient is killed by `d/dt`, so `a = 0`), and `toLvl0 none` fails on it (else the
