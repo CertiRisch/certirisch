@@ -196,4 +196,99 @@ theorem p1_zpowNeg {b : Expr} {k : ℤ} (hq : sub[q]? = some (.zpow b k)) (hb : 
 
 end Phase1
 
+
+/-! ## The special steps: a generator, a rewrite, a root, a reused root -/
+
+section Special
+
+variable {n : ℕ} (T : Tower n) {sub : List Expr} {q : ℕ}
+
+/-- **`log a` as a generator** (no root yet): the tower grows by `log u`, every value lifts. -/
+theorem p0_gen (ν : ℕ → Lvl n) (ν' : ℕ → Lvl (n + 1)) {b : Expr} {u : Lvl n} (hu : u ≠ 0)
+    (hq : sub[q]? = some (.log b)) (hb : posOf sub b < q) (hbu : ν (posOf sub b) = u)
+    (hlift : ∀ i < q, ν' i = Lvl.up (ν i)) (hlast : ν' q = Lvl.t n) :
+    mvisit sub (stv T 0 [] [] (fun i => cv (ν i)) q) q .gen =
+      .ok (stv (T.snoc (.log u hu)) 0 [] [] (fun i => cv (ν' i)) (q + 1)) := by
+  simp only [mvisit, stv_get_self, hq, Option.isSome_none, Bool.false_eq_true, if_false,
+    stv_get T 0 [] [] _ hb, bind, Except.bind, pure, Except.pure, pure_cv, hbu, dif_neg hu]
+  congr 1
+  simp only [MSt.push, stv, List.map_nil, List.range_succ, List.map_append, List.map_map,
+    List.map_cons]
+  congr 2
+  · apply List.map_congr_left
+    intro i hi
+    simp only [Function.comp, liftVal_cv, hlift i (List.mem_range.mp hi)]
+  · rw [hlast, const_zero_cv]
+
+/-- **An `exp` rewrite, no root:** `exp(Σkθ) = ∏ρᵏ`. -/
+theorem p0_rw (ν : ℕ → Lvl n) {b : Expr} {k : List ℤ} (hq : sub[q]? = some (.exp b))
+    (hb : posOf sub b < q) (hk : k.length = n)
+    (hc : ν (posOf sub b) = combZ (vecOf k n) T.theta) (hν : ν q = radProd (vecOf k n) T.rad) :
+    mvisit sub (stv T 0 [] [] (fun i => cv (ν i)) q) q (.rw k) =
+      .ok (stv T 0 [] [] (fun i => cv (ν i)) (q + 1)) := by
+  simp only [mvisit, stv_get_self, hq, Option.isSome_none, Bool.false_eq_true, if_false,
+    stv_get T 0 [] [] _ hb, bind, Except.bind, pure, Except.pure, pure_cv, hk, ne_eq,
+    not_true_eq_false, hc]
+  exact congrArg Except.ok (stv_set T 0 [] [] _ q _ ((const_zero_cv _).trans (congrArg cv hν.symm)))
+
+/-- **An `exp` rewrite, one root.** -/
+theorem p1_rw (g : Lvl n) (roots : List (ℕ × List ℤ)) (μ : ℕ → Lvl n × Lvl n) {b : Expr}
+    {k : List ℤ} {c : Lvl n} (hq : sub[q]? = some (.exp b)) (hb : posOf sub b < q)
+    (hk : k.length = n) (hbc : μ (posOf sub b) = (c, 0))
+    (hc : c = combZ (vecOf k n) T.theta) (hμ : μ q = (radProd (vecOf k n) T.rad, 0)) :
+    mvisit sub (stv T 1 [⟨2, g⟩] roots (fun i => pv (μ i).1 (μ i).2) q) q (.rw k) =
+      .ok (stv T 1 [⟨2, g⟩] roots (fun i => pv (μ i).1 (μ i).2) (q + 1)) := by
+  simp only [mvisit, stv_get_self, hq, Option.isSome_none, Bool.false_eq_true, if_false,
+    stv_get T 1 _ _ _ hb, hbc, bind, Except.bind, pure, Except.pure, pure_pv, hk, ne_eq,
+    not_true_eq_false, hc]
+  exact congrArg Except.ok (stv_set T 1 _ _ _ q _ ((const_one_pv _).trans (pv_eq hμ.symm)))
+
+/-- **A new square root** (no root yet): `root 2 k` with `2c = Σkθ`; every value gets exponent
+`0`, the position's value is `r`. -/
+theorem p0_root (ν : ℕ → Lvl n) (μ : ℕ → Lvl n × Lvl n) {b : Expr} {k : List ℤ}
+    (hq : sub[q]? = some (.exp b)) (hb : posOf sub b < q) (hk : k.length = n)
+    (hc : (2 : Lvl n) * ν (posOf sub b) = combZ (vecOf k n) T.theta)
+    (hlift : ∀ i < q, μ i = (ν i, 0)) (hlast : μ q = (0, 1)) :
+    mvisit sub (stv T 0 [] [] (fun i => cv (ν i)) q) q (.root 2 k) =
+      .ok (stv T 1 [⟨2, radProd (vecOf k n) T.rad⟩] [(2, k)]
+        (fun i => pv (μ i).1 (μ i).2) (q + 1)) := by
+  have hc' : ((2 : ℕ) : Lvl n) * ν (posOf sub b) = combZ (vecOf k n) T.theta := by
+    rw [← hc]; norm_num
+  simp only [mvisit, stv_get_self, hq, Option.isSome_none, Bool.false_eq_true, if_false,
+    stv_get T 0 [] [] _ hb, bind, Except.bind, pure, Except.pure, pure_cv, hk, ne_eq,
+    not_true_eq_false, hc', Nat.lt_irrefl, show ¬ (2 < 2) from by omega, Nat.not_lt.mpr le_rfl]
+  congr 1
+  simp only [MSt.addRoot, stv, List.nil_append, List.range_succ, List.map_append, List.map_map,
+    List.map_cons, List.map_nil]
+  congr 2
+  · apply List.map_congr_left
+    intro i hi
+    simp only [Function.comp, pad_cv, hlift i (List.mem_range.mp hi)]
+  · rw [hlast]; simp [pv]
+
+/-- **A reused root** `rootOf 0 1 k` (one root `r² = g`, `2·(c − Σkθ) = Σk₀θ`): the value is
+`∏ρᵏ·r`. -/
+theorem p1_rootOf (g : Lvl n) (k₀ : List ℤ) (μ : ℕ → Lvl n × Lvl n) {b : Expr} {k : List ℤ}
+    {c : Lvl n} (hq : sub[q]? = some (.exp b)) (hb : posOf sub b < q) (hk : k.length = n)
+    (hbc : μ (posOf sub b) = (c, 0))
+    (hc : (2 : Lvl n) * (c - combZ (vecOf k n) T.theta) = combZ (vecOf k₀ n) T.theta)
+    (hμ : μ q = (0, radProd (vecOf k n) T.rad)) :
+    mvisit sub (stv T 1 [⟨2, g⟩] [(2, k₀)] (fun i => pv (μ i).1 (μ i).2) q) q (.rootOf 0 1 k) =
+      .ok (stv T 1 [⟨2, g⟩] [(2, k₀)] (fun i => pv (μ i).1 (μ i).2) (q + 1)) := by
+  have hc' : ((2 : ℕ) : Lvl n) * (c - combZ (vecOf k n) T.theta) =
+      ((1 : ℤ) : Lvl n) * combZ (vecOf k₀ n) T.theta := by
+    rw [← hc]; norm_num
+  simp only [mvisit, stv_get_self, hq, Option.isSome_none, Bool.false_eq_true, if_false,
+    stv_get T 1 _ _ _ hb, hbc, bind, Except.bind, pure, Except.pure, pure_pv, hk, ne_eq,
+    not_true_eq_false, List.getElem?_cons_zero, hc']
+  refine congrArg Except.ok (stv_set T 1 _ _ _ q _ ?_)
+  rw [pv_eq hμ]
+  have h1 : ((List.replicate 1 0).set 0 ((1 : ℤ) % ((2 : ℕ) : ℤ)).toNat) = [1] := by decide
+  have h2 : (1 : ℤ) / ((2 : ℕ) : ℤ) = 0 := by decide
+  rw [h1, h2, zpow_zero, mul_one]
+  rw [norm_pairs _ (by intro t ht; simp at ht; simp [ht])]
+  simp [c0, c1, ne10, ne10.symm]
+
+end Special
+
 end Risch.NonVac
