@@ -32,15 +32,15 @@ variable {d : ℚ} [Fact (¬ IsSquare d)] {e : PEmb} [he : Fact (Nat.Prime e.p)]
 local notation "𝕂" => PadicAlgCl e.p
 
 /-- `z` is read precisely at `e`. -/
-def PrecAt (σ : QF d →+* 𝕂) (e : PEmb) (z : QF d) : Prop :=
+def PrecAt (e : PEmb) [Fact (Nat.Prime e.p)] (σ : QF d →+* PadicAlgCl e.p) (z : QF d) : Prop :=
   AgreesAt σ e z ∧ (z.im = 0 ∨ (1 ≤ vq e.p z.im + e.k ∧
-    (z ≠ 0 → ‖((z.im : ℚ) : 𝕂)‖ * (e.p : ℝ) ^ (-(e.k : ℤ)) < ‖σ z‖)))
+    (z ≠ 0 → ‖((z.im : ℚ) : PadicAlgCl e.p)‖ * (e.p : ℝ) ^ (-(e.k : ℤ)) < ‖σ z‖)))
 
 /-- **`finPart` succeeds** when its inputs are read precisely. -/
 theorem finPart_isSome {u : Poly (QF d)} (hmon : u.leadingCoeff = 1) (σ : QF d →+* 𝕂)
-    (hc : ∀ j, PrecAt σ e (u.coeff j))
+    (hc : ∀ j, PrecAt e σ (u.coeff j))
     (hs : ∀ j (v : ℤ), (∃ i, u.coeff i ≠ 0 ∧ ‖σ (u.coeff i)‖ = (e.p : ℝ) ^ (-v)) →
-      PrecAt σ e (u.coeff j * (((e.p : ℚ) ^ (-v) : ℚ) : QF d))) :
+      PrecAt e σ (u.coeff j * (((e.p : ℚ) ^ (-v) : ℚ) : QF d))) :
     ∃ r, finPart e u = some r := by
   have hp1 : (1 : ℝ) < e.p := by exact_mod_cast he.out.one_lt
   set cs := coeffs u

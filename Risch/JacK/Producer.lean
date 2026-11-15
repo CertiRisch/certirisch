@@ -45,14 +45,14 @@ lemma tp_ofList_coeffs (u : Poly K) : tp (ofList (coeffs u)) = tp u := by
   ext j
   rw [tp_ofList, coeffs_getD, CPolynomial.coeff_toPoly]
 
-lemma tp_ofList_map_coeffs {L : Type} [Field L] [DecidableEq L] (φ : K → L) (ψ' : L → K)
-    (hφ : ∀ x, ψ' (φ x) = x) (h0 : ψ' 0 = 0) (u : Poly K) :
+lemma tp_ofList_map_coeffs {L : Type*} (φ : K → L) (ψ' : L → K)
+    (hφ : ∀ x, ψ' (φ x) = x) (u : Poly K) :
     tp (ofList ((coeffs u).map φ |>.map ψ')) = tp u := by
   ext j
   rw [tp_ofList, List.map_map, ← CPolynomial.coeff_toPoly, ← coeffs_getD]
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_map]
   cases (coeffs u)[j]? with
-  | none => simp [h0]
+  | none => rfl
   | some x => simp [hφ]
 
 end Generic

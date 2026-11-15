@@ -408,6 +408,7 @@ import Risch.JacK.FinPartComplete
 import Risch.JacK.Producer
 import Risch.JacK.Remark13
 import Risch.JacK.HenselSqrt
+import Risch.JacK.KcheckComplete
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
