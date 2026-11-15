@@ -244,6 +244,54 @@ theorem exists_eligible {inp : HypInput} {res : TorCert} (hres : checkRes inp re
     rw [if_pos hcond]
     exact List.mem_filter.2 ⟨List.mem_range.2 (ZMod.val_lt _), by simpa using hs2⟩
 
+/-- `searchK` succeeds once its prime bound reaches a prime whose step succeeds. -/
+lemma searchK_isSome {bK : KBounds} {inp : HypInput} {res : TorCert} [Fact (¬ IsSquare res.d)]
+    {p : ℕ} (hpr : Nat.Prime p) (hp : p ≤ bK.maxP)
+    (hstep : haveI : Fact (Nat.Prime p) := ⟨hpr⟩; (stepK bK inp res p).isSome) :
+    (searchK bK inp res).isSome := by
+  have hd := not_sq_num_den (Fact.out : ¬ IsSquare res.d)
+  unfold searchK
+  simp only [hd, not_false_eq_true, ↓reduceDIte]
+  rw [List.findSome?_isSome_iff]
+  refine ⟨p, List.mem_filter.2 ⟨List.mem_range.2 (by omega), by simpa using hpr⟩, ?_⟩
+  simp only [hpr, ↓reduceDIte]
+  exact hstep
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+/-- **T21 (totality, genus 2–3; the headline).** With residue witnesses that pass `checkRes`, in
+genus 2–3, for all large enough bounds the run never answers `noPrime`: it answers through
+`rischJac` (`base`, `notElementaryJac`, or a refusal other than `noCertificate`), `notElementaryK`,
+or `torsionK`. -/
+theorem rischK_total (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert)
+    (prodK : HypInput → Option (HypLogCertK K)) (prodT : HypInput → Option TorCert)
+    (prodR : HypInput → Option TorCert) (b : SearchBounds) (inp : HypInput) {res : TorCert}
+    (hR : prodR inp = some res) (hres : checkRes inp res = true) (hscope : inScopeK inp = true) :
+    ∃ B : KBounds, ∀ bK : KBounds, B.maxP ≤ bK.maxP → B.maxK ≤ bK.maxK →
+      ∀ r b' b'', rischK prodA prodL prodK prodT prodR b bK inp ≠ .refused r (.noPrime b' b'') := by
+  have hr := hres
+  simp only [checkRes, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true',
+    decide_eq_false_iff_not] at hr
+  haveI := QF.fact_not_isSquare hr.1.2
+  obtain ⟨p, hel⟩ := exists_eligible hres
+  obtain ⟨k0, hk0⟩ := stepK_complete hres hscope hel
+  refine ⟨⟨p, k0⟩, fun bK hP hK r b' b'' => ?_⟩
+  have hs := searchK_isSome hel.1 hP (hk0 bK hK)
+  obtain ⟨c, hc⟩ := Option.isSome_iff_exists.1 hs
+  obtain ⟨-, hspec⟩ := searchK_spec hc
+  unfold rischK
+  split
+  · rw [hR]
+    simp only [hres, hscope, Bool.and_self, ↓reduceIte, hc]
+    split_ifs with h1 h2
+    · exact fun h => by cases h
+    · exact fun h => by cases h
+    · exfalso
+      rcases hspec with h | h
+      · exact h2 h
+      · exact h1 (h hres)
+  · exact fun h => by cases h
+
 end Statements
 
 end Risch.JacK
