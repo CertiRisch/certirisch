@@ -587,13 +587,19 @@ The independent review of draft v1 is starting (lead, 2026-11-14).
    `hmod`s by type: they apply `routed2_no_flip`, `routed3_no_flip` and `routeExpr_sound`
    unchanged.
 
-## Amendment F7: the `rootOf` witness (draft, for the lead's review brief, 2026-11-15)
+## Amendment F7: the `rootOf` witness (draft v2, lead's answers recorded; for the review, 2026-11-15)
 
 Branch `adr30-f7` (`~/scratch/wt-adr30f7`). Draft files in `~/scratch/adr30f7/`:
 - `DraftF7.lean`: the checker with the amendment (Appendix F7-A);
 - `TestsF7.lean`: Appendix B under the amended checker, plus the new tests (Appendix F7-B);
-- `S7.lean`: L1's new case `rootOf_value` and the route-level statements (Appendix F7-C);
+- `S7.lean`: L1's new case `rootOf_value`, the route-level statements, and the proof's
+  construction (`canonCert`, `invCand_conj`, `canon_accepts`) (Appendix F7-C);
+- `DraftF7S7.lean`: `DraftF7.lean` followed by `S7.lean`, the file the checks read;
 - `mutantsF7.json`: the spec (Appendix F7-D).
+
+**Draft v2** (after the lead's answers, F7.9): S7d moves to the next amendment; the two expectation
+changes are accepted; S7a–c stay existential, and the draft now states their proof's construction
+(F7.6, "Answer 3: our reading").
 
 ### F7.1 What changes, and why
 
@@ -623,7 +629,9 @@ Branch `adr30-f7` (`~/scratch/wt-adr30f7`). Draft files in `~/scratch/adr30f7/`:
   - `mdecide` tries `rootOf` before opening a new root: it searches `m ∈ [0, Nᵢ)` with
     `r − m·kᵢ/Nᵢ` integral.
   - `invCand` gets a conjugate fast path for one square root: `(A + Br)⁻¹ = (A − Br)/(A² − B²g)`.
-    The candidate is still checked by `v·w = 1`. S7's proof reads this path.
+    The candidate is still checked by `v·w = 1`. The helper stays **untrusted** (lead, answer 3):
+    S7's proof reads this path through `invCand_conj`, a lemma about the helper's code, and no
+    statement assumes the helper succeeds.
 
 ### F7.2 Rule 9c
 
@@ -638,7 +646,8 @@ No sub-problem is cited.
 ### F7.3 Tests and recorded expectation changes
 
 **Two v1 expectations change.** Both are `#guard`s on the checker; neither is an
-`integral`/`notElementary` flip, so rule 14's stop does not apply.
+`integral`/`notElementary` flip, so rule 14's stop does not apply. **Accepted by the lead**
+(2026-11-15, answer 2).
 
 | input | v1 | F7 | why |
 |---|---|---|---|
@@ -669,35 +678,48 @@ No sub-problem is cited.
   accepted;
 - **`e4`, the path test:** the producer's certificate and a hand certificate
   (`root 2 [1]`, then `rootOf 0 1 [1]`) are accepted. The router's verdict is pinned as in v1.
+- **The canonical certificate** (draft v2, section `TestsCanon`):
+  - accepted on `e4` and `eHB`; its shape on `e4` is pinned (`root 2 [1]`, `rootOf 0 1 [1]`);
+  - outside the class (`log x`, no radicand) it is empty, and refused;
+  - **negative controls:** refused on the three undefined inputs `eBad`, `eBad2`, `eBad3`
+    (F7.6), where the router gives no verdict either (pinned by `#guard`s).
 
-**Run:** draft + Appendix B + F7 tests, `lake env lean`: no errors, 65 s, peak about 3.8 GB.
+**Run** (draft v2): `DraftF7S7.lean` + Appendix B + the F7 tests (`~/scratch/adr30f7/RunF7S7.lean`),
+`lake env lean` under `proclimit`: no errors, only the 6 `sorry` warnings of `S7.lean`;
+`status=ok rc=0 secs=67 peak_rss_mb=4555`.
 
 ### F7.4 Mutation table (shared harness; spec `mutantsF7.json`)
 
-Command: `python3 scripts/mutate_common.py ~/scratch/adr30f7/mutantsF7.json --root ~/scratch/wt-adr30f7`.
+Command: `python3 scripts/mutate_common.py ~/scratch/adr30f7/mutantsF7.json --root ~/scratch/wt-adr30f7` (draft v2: the spec's draft is `DraftF7S7.lean`, with C1–C3).
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 F1 rootOf: identity dropped: 4 #guard failures, 0 other errors -> caught
-F2 rootOf: identity with -m: 10 #guard failures, 0 other errors -> caught
+F2 rootOf: identity with -m: 11 #guard failures, 0 other errors -> caught
 F3 rootOf: length check dropped: 1 #guard failures, 0 other errors -> caught
 F4 rootOf: exponent not reduced: 1 #guard failures, 0 other errors -> caught
 F5 rootOf: coefficient without g^(m/N): 1 #guard failures, 0 other errors -> caught
 F6 rootOf: exponent at index 0: 1 #guard failures, 0 other errors -> caught
 F7 rootOf: a missing root read as N = 1: 0 #guard failures, 0 other errors -> survives (equivalent: the next line looks up s.rels[i]? for the same i and refuses a missing index; WF keeps rels and roots the same length (relsLen, rootsLen), so a missing root is refused either way)
 F8 rootOf: the relation read as 1: 1 #guard failures, 0 other errors -> caught
-summary: 7 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors []
+C1 canonCert: later half-integer nodes open a new root (v1's shape): 2 #guard failures, 0 other errors -> caught
+C2 canonCert: rootOf with m = 0 (the root's power dropped): 2 #guard failures, 0 other errors -> caught
+C3 canonCert: log a plain instead of gen: 2 #guard failures, 0 other errors -> caught
+summary: 10 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors []
 exit 0
 ```
 
-- **7 caught, 1 equivalent (F7), 0 unexplained; exit 0.**
+- **Draft v2: 10 caught, 1 equivalent (F7), 0 unexplained; exit 0.** (Draft v1: 7 caught, 1 equivalent.)
 - **F7 is equivalent.** It reads a missing root as `N = 1`, but the next line looks up
   `s.rels[i]?` for the same `i` and refuses a missing index; `WF` keeps `rels` and `roots` the
   same length.
 - **The first run** (same spec, without that reason recorded) listed F7 as unexplained, and
   exited 1.
-- **The `invCand` conjugate path is untrusted** (question 3), so it has no mutants. As with v1's
+- **The `invCand` conjugate path is untrusted** (answer 3), so it has no mutants. As with v1's
   M5/M6, the `v·w = 1` check and the length guard cover it.
+- **Draft v2:** the spec's draft is now `DraftF7S7.lean` (so that the `TestsCanon` guards
+  compile). It adds three mutants of `canonCert` (C1–C3), which the `TestsCanon` guards catch.
+  `canonCert` is not a checker: these mutants test that the guards pin the proof's construction.
 
 ### F7.5 Reach, re-measured through the Lean checker
 
@@ -718,6 +740,9 @@ and checker. 14 chunks, each `status=ok rc=0`, peak at most 4,626 MB.
 **No regression.** The 24 refusals are exactly v1's: the algebraic case on route `g0` (22,
 covered by K7) and the two constant logs (no verdict). `rootOf` changes no corpus entry: none
 spells one radical twice.
+
+**Draft v2:** the checker and the producer are unchanged from draft v1, so this table stands; not
+re-run. `canonCert`'s own measurement is in F7.6.
 
 ### F7.6 The route-level forms of K7-hyp and N7: does `rootOf` close them?
 
@@ -758,21 +783,50 @@ So the only `exp`/`log` nodes are the radical atoms `exp(c·log a)`, `c ∈ ½�
 - **S7a** `routed_check_of_hyp`: a route-`hyp` verdict of `routeExpr` gives `∃ c, modelCheck e c`;
 - **S7b** `routed2_check_of_hypB` and **S7c** `routed2_check_of_hypK`: the same for `routeExpr2`.
 
+**Answer 3: our reading** (lead, 2026-11-15; flagged for the review):
+- **The statements:** S7a–c stay existential, `∃ c : MCert, modelCheck e c = true`. None of them
+  mentions `invCand`, `mdecide`, `modelBuild` or `canonCert`.
+- **The proof's construction**, stated in the draft (stage R2):
+  - **`canonCert e`**: the canonical certificate (the list above), computed from `e` alone
+    (rule 9c). It is a construction inside the proof, not a checker and not a producer.
+  - **`canon_accepts`**: `modelCheck e (canonCert e) = true` under the decomposed verdict's
+    hypotheses (`toXY e = some p`, `p.kind = .g0`, `p.n = 2`, `checkCurve`, `checkSrcH`).
+  - **`invCand_conj`**: a lemma about the helper's code. For `v = A + B·r` with `r² = g` and
+    `A² − B²g ≠ 0`, `Val.invCand [⟨2, g⟩] 1 v` is the conjugate quotient.
+- **Why the helper is still untrusted:**
+  - the checker still checks its output (`v·w = 1`), so soundness (L1, S1–S6) never reads it;
+  - only S7's proof reads it, through `invCand_conj`. If the helper's code changes, that lemma's
+    proof breaks, and no statement becomes false (stop trigger 5).
+- **Not a definition for sign-off:** no signed-off or proposed statement depends on `canonCert`.
+  We read it as an untrusted helper, like `mdecide`. **The review should check this reading.**
+- **Measured** (`~/scratch/adr30f7/canon/`, logs in `logs/canon/`; each run `status=ok rc=0`,
+  peak at most 4,606 MB). `canonCert` was checked directly, without the producer:
+
+  | input set | entries | `canonCert` accepted | producer accepted |
+  |---|---|---|---|
+  | route `hyp` + Route2HypB + Route2HypK | 604 | 604 | 604 |
+  | the class sample (seed 7) | 300 | 296 | 296 |
+  | the targeted sample | 200 | 198 | 198 |
+
+  The refusals are the same entries as the producer's (class 71, 104, 140, 240; targeted 66,
+  198), all undefined everywhere (above).
+
 With S3–S5 they give the route-level no-flip: every input these routes answer has a model. That
 is the route-level form of K7-hyp and N7 (HypB, HypK).
 
 **The proof plan:**
 1. Decompose the verdict (as `g0_verdict_hmod` does): `toXY e = some p`, `checkCurve`,
    `checkSrcH` (so `toH P src = some u`, `hasGen = false`).
-2. Define the canonical certificate.
+2. The canonical certificate: `canonCert` (drafted; measured above).
 3. **A simulation lemma.** For every visible subterm `s`, the checker's value is `ι(toH s)` under
-   `y ↦ r`. This needs `HElt.add/mul/pow/inv?` against `Val.add/mul/pow` and the conjugate path,
-   and the atoms' `zpowXY y (2c)` against `root`/`rootOf`'s reduced monomials.
+   `y ↦ r`. This needs `HElt.add/mul/pow/inv?` against `Val.add/mul/pow` and the conjugate path
+   (`invCand_conj`), and the atoms' `zpowXY y (2c)` against `root`/`rootOf`'s reduced monomials.
+   With it, `canon_accepts`.
 4. Regularity of `[log a]` from `deg P ≥ 3`.
 
 **What is still refused, or not covered:**
 - **ADR 0024's normalized routes** (W8d, the `routeExpr3` forms). The radicand is `g²·P`; the same
-  plan applies with `y ↦ r/g`. Proposed as **S7d**, a follow-up in the same build (question 1).
+  plan applies with `y ↦ r/g`. **S7d: in the next amendment** (lead, 2026-11-15, answer 1).
 - **The algebraic case** (`exp`/`log` of a radical expression): not in these routes' class. On
   route `g0` it is covered by K7 (`g0_verdict_hmod`).
 - **Constant radicals (F2), log pairs (F3):** not in these routes' class. Recorded as before.
@@ -786,17 +840,30 @@ is the route-level form of K7-hyp and N7 (HypB, HypK).
 | a `rootOf` value mis-reduced (exponent, coefficient, index) | a wrong value accepted | `rootOf_value`, `mwalk_agrees` |
 | a `rootOf` citing a root that does not exist | an unbound symbol | `rootOf_value`, `mwalk_agrees` |
 | a routed `hyp`/`hypB`/`hypK` input with a verdict and no certificate | the route-level forms stay open | `routed_check_of_hyp`, `routed2_check_of_hypB`, `routed2_check_of_hypK` |
+| the canonical certificate refused on a routed input | S7's proof has no witness | `canon_accepts` |
+| the untrusted inverse helper failing on an invertible value | `canon_accepts` fails at an inverse | `invCand_conj` |
 
-`python3 scripts/check_failure_sites.py notes/decisions/0030-model-check.md --section "F7.7 Failure-site table" --draft ~/scratch/adr30f7/DraftF7S7.lean`:
-4 rows ok, "failure-site check passed (4 rows …)", exit 0.
+`python3 scripts/check_failure_sites.py notes/decisions/0030-model-check.md --section "F7.7 Failure-site table" --draft ~/scratch/adr30f7/DraftF7S7.lean`
+(draft v2):
+
+```
+ok   row a `rootOf` identity that does not hold: rootOf_value, mwalk_agrees
+ok   row a `rootOf` value mis-reduced (exponent, coefficient, index): rootOf_value, mwalk_agrees
+ok   row a `rootOf` citing a root that does not exist: rootOf_value, mwalk_agrees
+ok   row a routed `hyp`/`hypB`/`hypK` input with a verdict and no certificate: routed_check_of_hyp, routed2_check_of_hypB, routed2_check_of_hypK
+ok   row the canonical certificate refused on a routed input: canon_accepts
+ok   row the untrusted inverse helper failing on an invertible value: invCand_conj
+failure-site check passed (6 rows, draft /home/claude/scratch/adr30f7/DraftF7S7.lean)
+exit 0
+```
 
 ### F7.8 Stages, caps, stop triggers
 
 | stage | content | size | cap |
 |---|---|---|---|
 | R1 | D2/D3 (`rootOf`), the producer and `invCand` paths; L1's new case (`MVisited.rootOf`, `WF.step`, `Sem.step`); F7-B into `Test/NonVacChecks.lean` (the two recorded flips) | 250–450 | 2 days |
-| R2 | S7a–c: canonical certificate, simulation lemma, the conjugate inverse; statement check and control entries | 600–1,000 | 5 days |
-| R3 | S7d (if the lead includes it); reach rerun and guards; README; ADRs 0014/0017 notes updated (route-level forms) | 200–500 | 2 days |
+| R2 | S7a–c: `canonCert`, the simulation lemma, `invCand_conj`, `canon_accepts`; statement check and control entries; the `TestsCanon` guards into `Test/` | 600–1,000 | 5 days |
+| R3 | reach rerun and guards; README; ADRs 0014/0017 notes updated (route-level forms). S7d is the next amendment's | 150–400 | 2 days |
 
 **Stop and report:**
 1. The simulation lemma needs more than `HElt`'s operations' correspondence with `Val`'s.
@@ -804,13 +871,20 @@ is the route-level form of K7-hyp and N7 (HypB, HypK).
    counterexample to S7).
 3. Any signed-off statement or definition other than D2/D3 has to change.
 4. A stage exceeds its cap.
+5. **The helper changes under the proof.** A change to `Val.invCand` (or to the checker) breaks
+   `invCand_conj` or `canon_accepts`. Then the proof, not a statement, has to change: stop and
+   report before changing either.
 
-### F7.9 Questions for the lead
+### F7.9 Questions for the lead (answered 2026-11-15)
 
 1. **S7d** (ADR 0024's normalized routes, route-level W8d): in this amendment, or next?
-2. **The two recorded expectation changes** (F7.3): accept?
+   **Answer: in the next amendment.**
+2. **The two recorded expectation changes** (F7.3): accept? **Answer: accepted.**
 3. **The `invCand` conjugate path** is untrusted, and checked by `v·w = 1`, but S7's proof relies
-   on it succeeding. Keep it untrusted, or sign it off as part of D3?
+   on it succeeding. Keep it untrusted, or sign it off as part of D3? **Answer:** "keep the inverse
+   helper untrusted: state S7a–c existentially (∃ c, modelCheck e c = true), with the proof
+   constructing the canonical certificate and the conjugate inverse itself, so no statement
+   depends on the helper succeeding." Recorded in F7.1 and F7.6 ("Answer 3: our reading").
 
 
 ## Appendix A: the Lean draft v1 (`~/scratch/adr30/Draft.lean`, verbatim)
@@ -1840,7 +1914,7 @@ end Risch.NonVac.Ctrl
        if v = 0 then none
 ```
 
-### Appendix F7-B: the new tests (`~/scratch/adr30f7/TestsF7.lean`, the F7 sections; the rest is Appendix B with the two recorded changes, F7.3)
+### Appendix F7-B: the new tests (`~/scratch/adr30f7/TestsF7.lean`, the F7 sections, draft v2; the rest is Appendix B with the two recorded changes, F7.3)
 
 ```lean
 /-! ## F7: the `rootOf` witness (amendment draft) -/
@@ -1938,9 +2012,43 @@ open Risch Risch.Build Risch.NonVacF7 Risch.NonVacF7.TestsE4
   | _ => .plain))
 
 end Risch.NonVacF7.TestsE4b
+
+/-! ## F7: the canonical certificate (S7's proof construction; lead, F7 answer 3)
+
+`canonCert` is computed from `e` alone (rule 9c). On the routes' class it is accepted; on the
+inputs the routes refuse because they are undefined everywhere, it is refused too. -/
+
+namespace Risch.NonVacF7.TestsCanon
+
+open Risch Risch.Build Risch.Route Risch.Hyp Risch.NonVacF7 Risch.NonVacF7.TestsE4
+  Risch.NonVacF7.RouteLevel
+open Risch.NonVacF7.Tests (eHB)
+
+-- honest: the path test and route hypB's own input
+#guard modelCheck e4 (canonCert e4)
+#guard modelCheck eHB (canonCert eHB)
+-- the shape: `log a` is `gen`, `√a` is `root 2 [1]`, `a^{3/2}` is `rootOf 0 1 [1]`
+#guard (canonCert e4).visit.any (fun pa => match pa.2 with | .rootOf 0 1 [1] => true | _ => false)
+#guard (canonCert e4).visit.any (fun pa => match pa.2 with | .root 2 [1] => true | _ => false)
+-- an input outside the class (no radicand) gets the empty certificate, which is refused
+#guard (canonCert (.log .x)).visit = []
+#guard !modelCheck (.log .x) (canonCert (.log .x))
+-- negative controls: undefined everywhere (the routes give no verdict on these either)
+def sub'' (a b : Expr) : Expr := .add a (.neg b)
+def eBad : Expr := .add eHB (.mul (.inv (sub'' .x .x)) (.rat 0))
+def eBad2 : Expr := .add eHB (.mul (.inv (sub'' (.mul rA rA) a3)) (.rat 0))
+def eBad3 : Expr := .add eHB (.mul (.inv (sub'' rA3 (.mul a3 rA))) (.rat 0))
+#guard !modelCheck eBad (canonCert eBad)
+#guard !modelCheck eBad2 (canonCert eBad2)
+#guard !modelCheck eBad3 (canonCert eBad3)
+#guard (routeExpr2 none₃ prB eBad).verdict = none
+#guard (routeExpr2 none₃ prB eBad2).verdict = none
+#guard (routeExpr2 none₃ prB eBad3).verdict = none
+
+end Risch.NonVacF7.TestsCanon
 ```
 
-### Appendix F7-C: L1's new case and the route-level statements (`~/scratch/adr30f7/S7.lean`, verbatim)
+### Appendix F7-C: L1's new case, the route-level statements and the proof's construction (`~/scratch/adr30f7/S7.lean`, verbatim; draft v2)
 
 ```lean
 
@@ -1961,8 +2069,60 @@ theorem rootOf_value {L : Type} [Field L] [Differential L] [CharZero L] {sub : L
     φ v ∈ S.A ∧ S.E (φ v) = φ (radProd (vecOf k s.n) s.T.rad) * zi ^ m := by
   sorry
 
+/-! ### The canonical certificate (S7's proof constructs it; no statement mentions a helper) -/
+
+/-- **The canonical certificate** of an input in routes `hyp`/`hypB`/`hypK`'s class (radicand `a`,
+`n = 2`): post-order; `log a` a generator; the first half-integer radical node `root 2 [2c]`; every
+later one `rootOf 0 1 [(2c − k₁)/2]` (`k₁ = 2c₁`, both odd: integral); integer `c`: `rw [c]`; every
+other node plain. Computed from `e` (rule 9c). Not a checker: a construction inside S7's proof. -/
+def canonCert (e : Expr) : MCert :=
+  match Risch.Route.radicand e with
+  | some (some (a, _)) =>
+    let sub := e.subterms
+    let half : Expr → Option ℚ := fun s => match Risch.Route.radNode? s with
+      | some (c, a') => if a' = a ∧ c.den ≠ 1 then some c else none
+      | none => none
+    let firstPos := sub.findIdx? fun s => (half s).isSome
+    let k₁ : ℤ := match sub.findSome? half with
+      | some c => (2 * c).num
+      | none => 0
+    ⟨(List.range sub.length).map fun p => (p, match sub.getD p .x with
+      | .log b => if b = a then .gen else .plain
+      | s@(.exp _) => match Risch.Route.radNode? s with
+        | some (c, a') =>
+          if a' ≠ a then .plain
+          else if c.den = 1 then .rw [c.num]
+          else if some p = firstPos then .root 2 [k₁]
+          else .rootOf 0 1 [((2 * c).num - k₁) / 2]
+        | none => .plain
+      | _ => .plain)⟩
+  | _ => ⟨[]⟩
+
+/-- **The conjugate inverse (stage R2)**, a lemma about the untrusted helper's code (its
+one-square-root path): for `v = A + B·r` with `r² = g` and `A² − B²g ≠ 0`, the candidate is the
+conjugate quotient. S7's proof reads it; no statement assumes the helper succeeds. -/
+theorem invCand_conj {n : ℕ} {g A B : Lvl n} (hN : A ^ 2 - B ^ 2 * g ≠ 0) (v : Val n)
+    (hA : ((v.find? (·.1 = [0])).map (·.2)).getD 0 = A)
+    (hB : ((v.find? (·.1 = [1])).map (·.2)).getD 0 = B) :
+    Val.invCand [⟨2, g⟩] 1 v =
+      some (Val.norm [([0], A / (A ^ 2 - B ^ 2 * g)), ([1], -B / (A ^ 2 - B ^ 2 * g))]) := by
+  sorry
+
+/-- **The canonical certificate is accepted (stage R2)** on every input in the routes' class
+whose source Hyp's checks accept: route `g0`, `n = 2`, the curve checked, the source split into
+`A + B·y` (`checkSrcH`, which refuses inverses of zero and generators). The proof is the
+simulation lemma (the checker's value of each visible subterm is the image of `toH`'s under
+`y ↦ r`), with `invCand_conj` at each inverse. -/
+theorem canon_accepts {e : Expr} {p : Risch.Route.XYProblem} (hp : Risch.Route.toXY e = some p)
+    (hk : p.kind = .g0) (hn : p.n = 2) (s : HypStored) {c : HypCert}
+    (hc : checkCurve (p.toHyp s) c = true) (hs : checkSrcH (p.toHyp s) = true) :
+    modelCheck e (canonCert e) = true := by
+  sorry
+
 /-- **S7a (K7-hyp, route-level).** A verdict of ADR 0014's router on route `hyp` comes with an
-accepted model certificate (so S5 applies: no flip on that input). -/
+accepted model certificate (so S5 applies: no flip on that input). Existential (lead, F7 answer 3):
+the proof decomposes the verdict and applies `canon_accepts`; no statement depends on the
+untrusted inverse helper succeeding. -/
 theorem routed_check_of_hyp {pr : Producers} {e : Expr} {p : XYProblem} {hp : toXY e = some p}
     {hk : p.kind = .g0} {hn : p.n = 2} {s : HypStored} {r : HypResult (p.toHyp s)}
     (hr : routeExpr pr e = .hyp p hp hk hn s r) {b : Bool}
@@ -1991,7 +2151,7 @@ end Risch.NonVacF7.RouteLevel
 
 ```json
 {
- "draft": "/home/claude/scratch/adr30f7/DraftF7.lean",
+ "draft": "/home/claude/scratch/adr30f7/DraftF7S7.lean",
  "tests": [
   "/home/claude/scratch/adr30f7/TestsF7.lean"
  ],
@@ -2040,6 +2200,21 @@ end Risch.NonVacF7.RouteLevel
    "name": "F8 rootOf: the relation read as 1",
    "old": "      let some rel := s.rels[i]? | throw s!\"position {p}: no root {i}\"",
    "new": "      let rel : RootRel s.n := ⟨1, 1⟩"
+  },
+  {
+   "name": "C1 canonCert: later half-integer nodes open a new root (v1's shape)",
+   "old": "          else .rootOf 0 1 [((2 * c).num - k₁) / 2]",
+   "new": "          else .root 2 [(2 * c).num]"
+  },
+  {
+   "name": "C2 canonCert: rootOf with m = 0 (the root's power dropped)",
+   "old": "          else .rootOf 0 1 [((2 * c).num - k₁) / 2]",
+   "new": "          else .rootOf 0 0 [((2 * c).num - k₁) / 2]"
+  },
+  {
+   "name": "C3 canonCert: log a plain instead of gen",
+   "old": "      | .log b => if b = a then .gen else .plain",
+   "new": "      | .log b => .plain"
   }
  ]
 }

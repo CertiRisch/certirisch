@@ -1,5 +1,5 @@
 {
- "draft": "/home/claude/scratch/adr30f7/DraftF7.lean",
+ "draft": "/home/claude/scratch/adr30f7/DraftF7S7.lean",
  "tests": [
   "/home/claude/scratch/adr30f7/TestsF7.lean"
  ],
@@ -48,6 +48,21 @@
    "name": "F8 rootOf: the relation read as 1",
    "old": "      let some rel := s.rels[i]? | throw s!\"position {p}: no root {i}\"",
    "new": "      let rel : RootRel s.n := ⟨1, 1⟩"
+  },
+  {
+   "name": "C1 canonCert: later half-integer nodes open a new root (v1's shape)",
+   "old": "          else .rootOf 0 1 [((2 * c).num - k₁) / 2]",
+   "new": "          else .root 2 [(2 * c).num]"
+  },
+  {
+   "name": "C2 canonCert: rootOf with m = 0 (the root's power dropped)",
+   "old": "          else .rootOf 0 1 [((2 * c).num - k₁) / 2]",
+   "new": "          else .rootOf 0 0 [((2 * c).num - k₁) / 2]"
+  },
+  {
+   "name": "C3 canonCert: log a plain instead of gen",
+   "old": "      | .log b => if b = a then .gen else .plain",
+   "new": "      | .log b => .plain"
   }
  ]
 }
