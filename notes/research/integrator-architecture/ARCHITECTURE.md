@@ -366,6 +366,18 @@ independent review).
   - So the residual `unknown` is real but expected to be rare. Silverman's specialization theorem
     is the general result (*unverified*; not in `sources/`).
 
+**Update (2026-11-15, decision 3's spike, `spec/REPORT.md`).** Prototyped in Python for genus 1:
+- **The certificate.** `(x₀, p, m)` certifies non-torsion on every generically non-torsion family
+  tried. Its checker rejects 20 forgeries, including a bad-fibre forgery that passes the valuation
+  test.
+- **Failures are few and computable.** Specialization fails at finitely many rational `x₀`, found
+  exactly (FA: `x₀ = 0`; FB: `x₀ = −1, 0, 1`).
+- **A decision procedure for genus 1 with a point over ℚ(x).** Dovetailing the certificate with a
+  torsion witness `n` decides torsion here. Soundness needs only lemma S; termination needs Mazur.
+- **N1, a first non-elementary case** with an `x`-dependent residue divisor:
+  `∫ x·eˣ/(2(eˣ−1)√(e^{3x}−eˣ+x²)) dx`. It is argued via Bronstein Props 2.13/2.24, not proved.
+- **N2, its elementary twin:** `(1/6)·log((y−x)/(y+x))` on `y² = (eˣ−1)³ + x²`.
+
 ## 4. Staged plan
 
 ### 4.1 Principles
