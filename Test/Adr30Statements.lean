@@ -14,6 +14,8 @@ Stage M2: L1 (`mwalk_agrees`).
 Stage M3: L2 (`exists_agrees`), S1 (`modelCheck_sound`), S2 (`modelCheck_hmod`), S3–S5
 (`routed2_no_flip_of_check`, `routed3_no_flip_of_check`, `routed_no_flip_of_check`).
 Stage M4: S6 (`repOf_modelCheck`).
+Amendment F7, stage R2: S7a–c (`routed_check_of_hyp`, `routed2_check_of_hypB`,
+`routed2_check_of_hypK`; signed off 2026-11-15, Appendix F7-C).
 -/
 
 universe u
@@ -139,5 +141,45 @@ theorem repOf_modelCheck {e : Expr} {c : RepCert} {o : RepOut} (h : repOf e c = 
 
 example : type_of% @repOf_modelCheck = type_of% @_root_.Risch.NonVac.repOf_modelCheck := rfl
 #same_binders repOf_modelCheck _root_.Risch.NonVac.repOf_modelCheck
+
+section S7
+
+open Risch.Route Risch.Hyp Risch.HypK
+
+/-- **S7a (K7-hyp, route-level).** A verdict of ADR 0014's router on route `hyp` comes with an
+accepted model certificate (so S5 applies: no flip on that input). Existential (lead, F7 answer 3):
+the proof decomposes the verdict and applies `canon_accepts`; no statement depends on the
+untrusted inverse helper succeeding. -/
+theorem routed_check_of_hyp {pr : Producers} {e : Expr} {p : XYProblem} {hp : toXY e = some p}
+    {hk : p.kind = .g0} {hn : p.n = 2} {s : HypStored} {r : HypResult (p.toHyp s)}
+    (hr : routeExpr pr e = .hyp p hp hk hn s r) {b : Bool}
+    (hv : (routeExpr pr e).verdict = some b) : ∃ c : MCert, modelCheck e c = true :=
+  _root_.Risch.NonVac.routed_check_of_hyp hr hv
+
+example : type_of% @routed_check_of_hyp = type_of% @_root_.Risch.NonVac.routed_check_of_hyp := rfl
+#same_binders routed_check_of_hyp _root_.Risch.NonVac.routed_check_of_hyp
+
+/-- **S7b (N7 for HypB, route-level).** -/
+theorem routed2_check_of_hypB {pr : Producers} {pr2 : Producers2} {e : Expr} {p : XYProblem}
+    {hp : toXY e = some p} {hk : p.kind = .g0} {hn : p.n = 2} {s : HypStored}
+    {r : HypBResult (p.toHyp s)} (hr : routeExpr2 pr pr2 e = .hypB p hp hk hn s r) {b : Bool}
+    (hv : (routeExpr2 pr pr2 e).verdict = some b) : ∃ c : MCert, modelCheck e c = true :=
+  _root_.Risch.NonVac.routed2_check_of_hypB hr hv
+
+example : type_of% @routed2_check_of_hypB = type_of% @_root_.Risch.NonVac.routed2_check_of_hypB := rfl
+#same_binders routed2_check_of_hypB _root_.Risch.NonVac.routed2_check_of_hypB
+
+/-- **S7c (N7 for HypK, route-level).** -/
+theorem routed2_check_of_hypK {pr : Producers} {pr2 : Producers2} {e : Expr} {p : XYProblem}
+    {hp : toXY e = some p} {hk : p.kind = .g0} {hn : p.n = 2} {s : HypStored} {o : HypKOffer}
+    {r : HypKResult (QF o.d) (p.toHyp s)} (hr : routeExpr2 pr pr2 e = .hypK p hp hk hn s o r)
+    {b : Bool} (hv : (routeExpr2 pr pr2 e).verdict = some b) :
+    ∃ c : MCert, modelCheck e c = true :=
+  _root_.Risch.NonVac.routed2_check_of_hypK hr hv
+
+example : type_of% @routed2_check_of_hypK = type_of% @_root_.Risch.NonVac.routed2_check_of_hypK := rfl
+#same_binders routed2_check_of_hypK _root_.Risch.NonVac.routed2_check_of_hypK
+
+end S7
 
 end Risch.NonVac.Adr30Statements
