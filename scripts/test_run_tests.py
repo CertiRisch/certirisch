@@ -113,6 +113,16 @@ def main():
            ["--timed", f"{g1}=60", "--phase", "timed"])
     if logged() != ["Good1.lean"]:
         fails.append(f"--phase timed: logged {logged()}, expected only Good1.lean")
+    # the log's cpu_secs column (lead, 2026-11-15: CPU-time limits step 1): a positive number for
+    # every file run (lean's start-up alone uses CPU); test_proclimit.py checks it is CPU, not wall
+    hdr, *rows = (WORK / "log.tsv").read_text().splitlines()
+    try:
+        cpu_ok = hdr.split("\t")[-1] == "cpu_secs" and rows and \
+            all(float(r.split("\t")[-1]) > 0 for r in rows)
+    except ValueError:
+        cpu_ok = False
+    if not cpu_ok:
+        fails.append(f"log: no positive cpu_secs column:\n{hdr}\n" + "\n".join(rows))
     expect("negative: --phase timed fails on its own failure", [g1, bad], 1, [r"FAIL .*Bad\.lean"],
            ["--timed", f"{bad}=60", "--phase", "timed"])
     expect("negative: --phase timed, timed file over its limit", [g1, slow], 1,

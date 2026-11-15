@@ -179,8 +179,13 @@ def select_files(root, no_kernel):
                    *([] if no_kernel else (root / "Test" / "Kernel").glob("*.lean"))])
 
 
+# file -> CPU seconds (user + system, lake and its lean; os.wait4), recorded in the log's cpu_secs
+# column only: no limit uses it yet (lead, 2026-11-15: CPU-time limits, step 1, measurement)
+CPU = {}
+
+
 def run_one(f, secs, rss_mb, sys_mb):
-    st, wall, peak, rc, out, err = proclimit.run_limited(
+    st, wall, peak, rc, out, err, CPU[f] = proclimit.run_limited_rusage(
         ["lake", "env", "lean", f], secs or NO_LIMIT, rss_mb, cwd=str(ROOT), sys_mb=sys_mb)
     msgs = []
     if st != "ok" or rc != 0:
@@ -276,9 +281,11 @@ def main():
             fail = 1
     Path(a.log).parent.mkdir(parents=True, exist_ok=True)
     with open(a.log, "w") as fh:
-        fh.write("file\tphase\tstatus\trc\tsecs\tpeak_rss_mb\n")
+        fh.write("file\tphase\tstatus\trc\tsecs\tpeak_rss_mb\tcpu_secs\n")
         for f, st, wall, peak, rc, _ in sorted(results, key=lambda r: -r[2]):
-            fh.write(f"{f}\t{phase(f)}\t{st}\t{rc}\t{wall:.1f}\t{peak}\n")
+            cpu = CPU.get(f)
+            fh.write(f"{f}\t{phase(f)}\t{st}\t{rc}\t{wall:.1f}\t{peak}\t"
+                     f"{'' if cpu is None else f'{cpu:.1f}'}\n")
     print("slowest files:")
     for f, st, wall, peak, rc, _ in sorted(results, key=lambda r: -r[2])[:15]:
         print(f"  {wall:7.1f} s  {peak:6d} MB  {phase(f):8s}  {f}")

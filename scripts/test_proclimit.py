@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from proclimit import kill_session, run_limited, session_pids  # noqa: E402
+from proclimit import kill_session, run_limited, run_limited_rusage, session_pids  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 # a unique sleep duration marks the processes this test starts
@@ -82,6 +82,30 @@ def test_wrapper_killed_by_sigterm():
 def test_output_and_rc():
     st, _, _, rc, out, _ = run_limited(["sh", "-c", "echo hi; exit 3"], 10)
     assert (st, rc, out) == ("ok", 3, "hi\n"), (st, rc, out)
+
+
+BUSY = "import time\nt = time.process_time()\nwhile time.process_time() - t < {s}: pass\n"
+
+
+def test_cpu_secs_counts_cpu_not_wall():
+    # a busy grandchild (python under sh) counts; a sleeping command's wall time does not
+    st, wall, _, rc, _, _, cpu = run_limited_rusage(
+        ["sh", "-c", f"{sys.executable} -c '{BUSY.format(s=1.0)}'; true"], 60)
+    assert (st, rc) == ("ok", 0) and cpu is not None and 0.9 <= cpu <= wall + 0.5, (st, rc, cpu, wall)
+    st, wall, _, rc, _, _, cpu = run_limited_rusage(["sleep", "1.2"], 60)
+    # negative control: wall time is not reported as CPU time
+    assert (st, rc) == ("ok", 0) and wall >= 1.2 and cpu < 0.3, (wall, cpu)
+
+
+def test_cpu_secs_after_timeout():
+    # a killed run is still reaped through wait4: its CPU time is a number, near the limit
+    st, _, _, _, _, _, cpu = run_limited_rusage([sys.executable, "-c", BUSY.format(s=30)], 1)
+    assert st == "timeout" and cpu is not None and 0.5 <= cpu <= 5, (st, cpu)
+
+
+def test_run_limited_unchanged():
+    # run_limited keeps its 6 values for its callers
+    assert len(run_limited(["true"], 10)) == 6
 
 
 if __name__ == "__main__":
