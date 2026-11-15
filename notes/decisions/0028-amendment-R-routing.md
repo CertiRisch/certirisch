@@ -3,7 +3,7 @@
 - **Status:** draft v1, for the lead's review brief (2026-11-14). Not signed off. Nothing in `Risch/`.
 - **Branch:** `adr28-routing` (`~/scratch/wt-adr28r`). Lean draft: `~/scratch/adr28r/Draft.lean`
   (Appendix A), tests `~/scratch/adr28r/Tests.lean` (Appendix B).
-- **Depends on:** ADR 0028 (all statements proved; X3–X5 milestone in the gate), ADR 0024
+- **Depends on:** ADR 0028 (all statements proved; on main from `d46507b`), ADR 0024
   (`routeExpr3`, on main).
 
 ## Summary
