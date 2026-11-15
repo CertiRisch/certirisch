@@ -386,6 +386,10 @@ review, and include the results in the ADR:
    callers pass a remainder mod d), test it on inputs that violate the
    call-site invariants. Either the generality holds, or the statement
    needs the invariant as a hypothesis.
+   Check each degenerate row against every stage statement's own
+   hypotheses, not only against the run: a statement may assume fewer
+   checks than the run performs (ADR 0032's GI-S6 omitted `checkHerm`
+   and was false; found by its review, H-1; lead, 2026-11-15).
 3. **Honest-input controls.** For every "no" or reject exit, a test
    with an ordinary or solvable input showing it is *not* rejected
    (e.g. `Dy = −1/x²` must not reach reject).
