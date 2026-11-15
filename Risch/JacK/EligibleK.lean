@@ -102,4 +102,148 @@ lemma exists_good_prime (N : ℕ) (hN : 2 ≤ N) (D0 : ℤ) (hD0 : D0 ≠ 0) :
   · have : ((N : ℤ) * D0) ^ 2 - D0 = D0 * K := by simp only [K]; ring
     rw [this]; exact dvd_mul_of_dvd_right hqK _
 
+lemma modP_ne_zero {q : ℕ} [Fact q.Prime] {x : ℚ} (hn : ¬ (q : ℤ) ∣ x.num) (hd : ¬ q ∣ x.den) :
+    modP q x ≠ 0 := by
+  rw [modP]
+  refine mul_ne_zero (fun h => hn ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1 h)) (inv_ne_zero ?_)
+  rw [Ne, ZMod.natCast_eq_zero_iff]; exact hd
+
+lemma dvd_of_mem_dvd_prod {q : ℕ} {L : List ℕ} {x : ℕ} (hx : x ∈ L) (h : ¬ q ∣ L.prod) : ¬ q ∣ x :=
+  fun hq => h (hq.trans (List.dvd_prod hx))
+
+section Statements
+
+open Classical
+
+/-- **T20 (K6: eligible primes exist).** With checked residue witnesses, some prime is eligible. -/
+theorem exists_eligible {inp : HypInput} {res : TorCert} (hres : checkRes inp res = true)
+    [Fact (¬ IsSquare res.d)] : ∃ p, Eligible inp res p := by
+  have hr := hres
+  simp only [checkRes, Bool.and_eq_true, decide_eq_true_eq] at hr
+  have hodd : Odd (pdeg inp.P) := hr.1.1.1.1.1.2
+  have h5 : 5 ≤ pdeg inp.P := hr.1.1.1.1.2
+  obtain ⟨a, b, hab⟩ := checkCurve_bezout (checkCurve_of_checkRes hres)
+  set P := inp.P
+  set d := res.d
+  set D := resDiv P res
+  have hd0 : d ≠ 0 := by
+    intro h; exact (Fact.out : ¬ IsSquare res.d) ⟨0, by simp [d] at h; rw [h]; ring⟩
+  have hlc : pcoeff P (pdeg P) ≠ 0 := by
+    rw [pcoeff_eq, pdeg_eq]
+    refine leadingCoeff_ne_zero.2 fun h0 => ?_
+    have := h5; rw [pdeg_eq, h0, natDegree_zero] at this; omega
+  -- the bad numbers
+  set L : List ℕ := [2, (genus P).factorial, (pcoeff P (pdeg P)).num.natAbs, d.den, d.num.natAbs] ++
+    (List.range (pdeg P + 1)).map (fun i => (pcoeff P i).den) ++
+    (List.range (a.natDegree + 1)).map (fun i => (a.coeff i).den) ++
+    (List.range (b.natDegree + 1)).map (fun i => (b.coeff i).den) ++
+    (List.range (D.u.natDegree + 1)).map (fun i => (D.u.coeff i).re.den * (D.u.coeff i).im.den) ++
+    (List.range (D.v.natDegree + 1)).map (fun i => (D.v.coeff i).re.den * (D.v.coeff i).im.den)
+  have hLpos : ∀ x ∈ L, 0 < x := by
+    simp only [L, List.forall_mem_append, List.forall_mem_cons, List.forall_mem_map,
+      List.mem_range, List.forall_mem_nil]
+    refine ⟨⟨⟨⟨⟨⟨by norm_num, Nat.factorial_pos _, Int.natAbs_pos.2 (Rat.num_ne_zero.2 hlc),
+      Rat.den_pos _, Int.natAbs_pos.2 (Rat.num_ne_zero.2 hd0), fun _ h => absurd h List.not_mem_nil⟩, fun _ _ => Rat.den_pos _⟩,
+      fun _ _ => Rat.den_pos _⟩, fun _ _ => Rat.den_pos _⟩,
+      fun _ _ => Nat.mul_pos (Rat.den_pos _) (Rat.den_pos _)⟩,
+      fun _ _ => Nat.mul_pos (Rat.den_pos _) (Rat.den_pos _)⟩
+  have hN : 2 ≤ L.prod := by
+    have h2 : 2 ∣ L.prod := List.dvd_prod (by simp [L])
+    have hpos : 0 < L.prod := List.prod_pos hLpos
+    exact Nat.le_of_dvd hpos h2
+  set D0 : ℤ := d.num * d.den
+  have hD0 : D0 ≠ 0 := mul_ne_zero (Rat.num_ne_zero.2 hd0) (by exact_mod_cast d.den_nz)
+  obtain ⟨q, hq, hqN, hqD, hqsq⟩ := exists_good_prime L.prod hN D0 hD0
+  haveI : Fact q.Prime := ⟨hq⟩
+  have hbad : ∀ x ∈ L, ¬ q ∣ x := fun x hx => dvd_of_mem_dvd_prod hx hqN
+  have hm0 : ∀ x ∈ [2, (genus P).factorial, (pcoeff P (pdeg P)).num.natAbs, d.den, d.num.natAbs],
+      ¬ q ∣ x := fun x hx => hbad x (by
+        simp only [L, List.mem_append]; left; left; left; left; left; exact hx)
+  have hm1 : ∀ i ≤ pdeg P, ¬ q ∣ (pcoeff P i).den := fun i hi => hbad _ (by
+    simp only [L, List.mem_append]; left; left; left; left; right
+    exact List.mem_map.2 ⟨i, List.mem_range.2 (by omega), rfl⟩)
+  have hm2 : ∀ i ≤ a.natDegree, ¬ q ∣ (a.coeff i).den := fun i hi => hbad _ (by
+    simp only [L, List.mem_append]; left; left; left; right
+    exact List.mem_map.2 ⟨i, List.mem_range.2 (by omega), rfl⟩)
+  have hm3 : ∀ i ≤ b.natDegree, ¬ q ∣ (b.coeff i).den := fun i hi => hbad _ (by
+    simp only [L, List.mem_append]; left; left; right
+    exact List.mem_map.2 ⟨i, List.mem_range.2 (by omega), rfl⟩)
+  have hm4 : ∀ i ≤ D.u.natDegree, ¬ q ∣ (D.u.coeff i).re.den * (D.u.coeff i).im.den :=
+    fun i hi => hbad _ (by
+      simp only [L, List.mem_append]; left; right
+      exact List.mem_map.2 ⟨i, List.mem_range.2 (by omega), rfl⟩)
+  have hm5 : ∀ i ≤ D.v.natDegree, ¬ q ∣ (D.v.coeff i).re.den * (D.v.coeff i).im.den :=
+    fun i hi => hbad _ (by
+      simp only [L, List.mem_append]; right
+      exact List.mem_map.2 ⟨i, List.mem_range.2 (by omega), rfl⟩)
+  have hq2 : q ≠ 2 := fun h => hm0 2 (by simp) (by rw [h])
+  have hqg : genus P < q := by
+    by_contra hle
+    exact hm0 _ (by simp) (Nat.dvd_factorial hq.pos (not_lt.1 hle))
+  have hpint0 : ∀ x : ℚ, x = 0 → pInt q x = true := by
+    intro x hx; rw [hx, pInt_iff]; simpa using hq.one_lt.ne'
+  have hdenP : ∀ i, pInt q (pcoeff P i) = true := by
+    intro i
+    by_cases hi : i ≤ pdeg P
+    · rw [pInt_iff]; exact hm1 i hi
+    · exact hpint0 _ (pcoeff_eq_zero P (by omega))
+  have hcoefInt : ∀ (f : ℚ[X]), (∀ i ≤ f.natDegree, ¬ q ∣ (f.coeff i).den) →
+      ∀ i, pInt q (f.coeff i) = true := by
+    intro f hf i
+    by_cases hi : i ≤ f.natDegree
+    · rw [pInt_iff]; exact hf i hi
+    · exact hpint0 _ (coeff_eq_zero_of_natDegree_lt (by omega))
+  have hnotdvd : ∀ x : ℤ, ¬ q ∣ x.natAbs → ¬ (q : ℤ) ∣ x := fun x h h' =>
+    h (Int.natCast_dvd.1 h')
+  have hgood : GoodRed q P := by
+    refine ⟨hdenP, modP_ne_zero (hnotdvd _ (hm0 _ (by simp))) (hm1 _ le_rfl), hodd, ?_⟩
+    exact squarefree_pbar hab hdenP (hcoefInt a hm2) (hcoefInt b hm3)
+  -- `D` is integral
+  have hsplit : ∀ x y : ℕ, ¬ q ∣ x * y → ¬ q ∣ x ∧ ¬ q ∣ y := fun x y h =>
+    ⟨fun h' => h (dvd_mul_of_dvd_left h' _), fun h' => h (dvd_mul_of_dvd_right h' _)⟩
+  have hredC : ∀ (s' : ℕ) (f : Poly (QF d)),
+      (∀ i ≤ f.natDegree, ¬ q ∣ (f.coeff i).re.den * (f.coeff i).im.den) →
+      ∃ l, redCoeffs q s' f = some l := by
+    intro s' f hf
+    refine mapM_isSome _ _ fun x hx => ?_
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hx
+    have hi' := hf i (by have := List.mem_range.1 hi; omega)
+    obtain ⟨h1, h2⟩ := hsplit _ _ hi'
+    simp only [id, redQF]
+    rw [if_pos (by rw [Bool.and_eq_true, pInt_iff, pInt_iff]; exact ⟨h1, h2⟩)]
+    exact ⟨_, rfl⟩
+  have hredMP : ∀ s', (redMP q s' D).isSome := by
+    intro s'
+    obtain ⟨cu, hcu⟩ := hredC s' D.u hm4
+    obtain ⟨cv, hcv⟩ := hredC s' D.v hm5
+    simp only [redMP, hcu, hcv, Option.isSome_some]
+  -- the square root of `d`
+  have hdenD : ¬ q ∣ d.den := hm0 _ (by simp)
+  have hnumD : ¬ (q : ℤ) ∣ d.num := hnotdvd _ (hm0 _ (by simp))
+  have hden0 : (d.den : ZMod q) ≠ 0 := by rw [Ne, ZMod.natCast_eq_zero_iff]; exact hdenD
+  set y : ℤ := (L.prod : ℤ) * D0
+  have hy : ((y : ZMod q)) ^ 2 = (D0 : ZMod q) := by
+    have := (ZMod.intCast_zmod_eq_zero_iff_dvd _ q).2 hqsq
+    push_cast at this
+    exact sub_eq_zero.1 (by simpa [y] using this)
+  set s := ((y : ZMod q) * (d.den : ZMod q)⁻¹).val
+  have hs2 : ((s : ℕ) : ZMod q) ^ 2 = modP q d := by
+    rw [ZMod.natCast_zmod_val, mul_pow, hy, modP]
+    simp only [D0]; push_cast
+    field_simp
+  refine ⟨q, hq, hq2, hqg, hgood, ?_⟩
+  by_cases hrat : ratRes inp res = true
+  · refine ⟨0, ?_, hredMP 0⟩
+    simp [sqrtsFor, hrat, hq2]
+  · refine ⟨s, ?_, hredMP s⟩
+    simp only [sqrtsFor, hrat, Bool.false_eq_true, if_false, sqrtsMod]
+    have hpd : pInt q d = true := by rw [pInt_iff]; exact hdenD
+    have hcond : (decide (q ≠ 2) && pInt q d && decide (modP q d ≠ 0)) = true := by
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+      exact ⟨⟨hq2, hpd⟩, modP_ne_zero hnumD hdenD⟩
+    rw [if_pos hcond]
+    exact List.mem_filter.2 ⟨List.mem_range.2 (ZMod.val_lt _), by simpa using hs2⟩
+
+end Statements
+
 end Risch.JacK
