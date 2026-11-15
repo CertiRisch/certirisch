@@ -1,6 +1,6 @@
 # ADR 0032: residue-free integration on general curves (roadmap GI1–GI4)
 
-**Status:** **draft v1**, for the lead's review brief (2026-11-15). Number reserved on `main`
+**Status:** **draft v1**, under independent review (2026-11-15); the lead's answers to its questions are recorded below. Number reserved on `main`
 (`071c934`, rule 14b). Not signed off: nothing here is on `main`.
 
 **The lead's instruction** (2026-11-15): "Next, the GI1–GI4 ADR: residue-free integration on
@@ -10,6 +10,27 @@ a general curve as the deep theorem; Trager's 'normal at infinity' basis = Hess'
 ADR 0029) … Reserve the number (rule 14b), include the non-vacuity statement for any 'every
 realization' meaning (the new checklist item), cite D-S10–D-S12 for the exact constant field, and
 run the full checklist. Stop for my review brief."
+
+## The lead's answers to draft v1's questions (2026-11-15)
+
+1. **GI-D6, the instance:** a **local** instance in the proof files (Mathlib's
+   `Differential (AdjoinRoot p)` via the spike's `instFactMonic`); no global instance.
+2. **The input language:** `ℚ(x)[y]` coefficients for this ADR. Source expressions come later, as
+   a front-end amendment.
+3. **GI1 first:** GI1 may merge alone, as the first milestone.
+4. **The `x⁴ + 1` reach gap:** the number-fields spike (`spike/numfield`) is prototyping a full
+   Zassenhaus-style irreducibility certificate that handles `x⁴ + 1`. **The Picard-curve gap is
+   recorded as depending on it:** GI refuses `y³ = x⁴ + 1` (`notCurve`) until that certificate
+   replaces `checkIrrQ` for fibre polynomials.
+
+**The producer fix** (the lead: "port your fix to ADR 0029's producer … to main as a small merge
+with a self-test case reproducing it").
+- **ADR 0029's producer is not on `main`.** `prod.py` and its modules (`rr.py`, `maxcert.py`,
+  `emit.py`, `places.py`) live in scratch, backed up on `spike/general-curves` (checked by
+  `git grep` on `origin/main`, 2026-11-15).
+- **What was done instead:** the fix and its self-test went to the backup branch, where the producer
+  lives.
+- **Bringing the producer to `main` is reported to the lead** (see the session's report).
 
 ## Summary
 
@@ -499,7 +520,7 @@ checked input: refusals claim nothing, and every answer is reached only after `c
 | GI4 | GI-S5 (the key lemma over `Ck`), GI-S6, the run GI-D4, GI-S7, S8, S10; the required listings R2, I2 discharged | 2,200–4,500 | 5 days | medium |
 | **total** | | **7,000–14,500** | **caps 20 days** | |
 
-**Merges:** GI1 alone (it has no semantic dependency), then GI2–GI4 at the milestone.
+**Merges:** GI1 alone as the first milestone (lead, answer 3), then GI2–GI4 at the second.
 
 **Stop triggers:**
 - **T1:** a forgery passes a final checker (rule 9b).
@@ -525,7 +546,8 @@ checked input: refusals claim nothing, and every answer is reached only after `c
    suggested, or everything at the milestone?
 4. **The `x⁴ + 1` reach gap.** It now blocks GI on every curve whose bad prime has no single-prime
    certificate. Should a multi-prime irreducibility certificate (degree patterns from several
-   primes; the ADR 0012 note) be scheduled before routing?
+   primes; the ADR 0012 note) be scheduled before routing? (**Answered:** it depends on
+   `spike/numfield`'s Zassenhaus-style certificate; see the lead's answers.)
 
 ## Commands run (2026-11-15)
 
