@@ -1,5 +1,7 @@
 import Risch.GCInt.Places
 import Risch.Tower.Uniqueness
+import Risch.GC.Places.Hensel
+import Risch.Hyp.Explicit
 
 /-!
 # ADR 0032 stage GI2: a place of `L` from series data
@@ -206,5 +208,57 @@ lemma GReal.placeOf_x : (R.placeOf s hs yp hy).φ R.x = s := R.φP_x s hs yp hy
 lemma GReal.placeOf_y : (R.placeOf s hs yp hy).φ R.y = yp := R.φP_y s hs yp hy
 
 end Subst
+
+/-! ## Hensel places: `x = α + t` over a simple root -/
+
+section Hensel
+
+lemma ofPowerSeries_shift (α : Ck) :
+    HahnSeries.ofPowerSeries ℤ Ck (PowerSeries.C α + PowerSeries.X) = algebraMap Ck (LaurentSeries Ck) α + T := by
+  rw [map_add, HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X, C_eq_algebraMap]; rfl
+
+/-- **Hensel lifting at `x = α + t`.** A simple root `β` of `P(α, Y)` lifts to `Y(t) ∈ Ck⟦t⟧` with
+`P(α + t, Y(t)) = 0` and `Y(0) = β` (`PowerSeries.exists_root_hensel`, G2). Generic in `P`. -/
+lemma exists_hensel_lift (P : ℚ[X][X]) (α β : Ck)
+    (hβ : P.eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ Ck) α) β = 0)
+    (hd : (derivative P).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ Ck) α) β ≠ 0) :
+    ∃ Z : PowerSeries Ck, PowerSeries.constantCoeff Z = β ∧
+      P.eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ (LaurentSeries Ck)) (algebraMap Ck _ α + T))
+        (HahnSeries.ofPowerSeries ℤ Ck Z) = 0 := by
+  set F := P.map (Polynomial.eval₂RingHom (algebraMap ℚ (PowerSeries Ck)) (PowerSeries.C α + PowerSeries.X))
+  have hcc : (PowerSeries.constantCoeff (R := Ck)).comp
+      (Polynomial.eval₂RingHom (algebraMap ℚ (PowerSeries Ck)) (PowerSeries.C α + PowerSeries.X)) =
+      Polynomial.eval₂RingHom (algebraMap ℚ Ck) α := by
+    refine Polynomial.ringHom_ext (fun q => ?_) ?_
+    · simp only [RingHom.comp_apply, coe_eval₂RingHom, eval₂_C]
+      exact congrArg (· q) (Subsingleton.elim ((PowerSeries.constantCoeff (R := Ck)).comp
+        (algebraMap ℚ (PowerSeries Ck))) (algebraMap ℚ Ck))
+    · simp
+  have hFm : F.map PowerSeries.constantCoeff = P.map (Polynomial.eval₂RingHom (algebraMap ℚ Ck) α) := by
+    rw [Polynomial.map_map, hcc]
+  obtain ⟨Z, hZ, hZ0⟩ := PowerSeries.exists_root_hensel F β
+    (by rw [hFm, eval_map]; exact hβ) (by rw [hFm, derivative_map, eval_map]; exact hd)
+  refine ⟨Z, hZ0, ?_⟩
+  have h0 : P.eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ (PowerSeries Ck))
+      (PowerSeries.C α + PowerSeries.X)) Z = 0 := by
+    rw [← eval_map]; exact hZ
+  have := congrArg (HahnSeries.ofPowerSeries ℤ Ck) h0
+  rwa [map_zero, map_eval₂₂, ofPowerSeries_shift] at this
+
+variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L)
+
+/-- **A Hensel place** over `α`, through the simple root `β` of `f(α, Y)`: `x ↦ α + t`, `y ↦ Y(t)`
+with `Y(0) = β`. -/
+lemma GReal.exists_henselPlace (α β : Ck)
+    (hβ : inp.C.toPoly.eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ Ck) α) β = 0)
+    (hd : (derivative inp.C.toPoly).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ Ck) α) β ≠ 0) :
+    ∃ (p : DPlace Ck L) (Z : PowerSeries Ck), PowerSeries.constantCoeff Z = β ∧
+      p.φ R.x = algebraMap Ck _ α + T ∧ p.φ R.y = HahnSeries.ofPowerSeries ℤ Ck Z ∧ p.w = 1 := by
+  obtain ⟨Z, hZ0, hZ⟩ := exists_hensel_lift inp.C.toPoly α β hβ hd
+  exact ⟨R.placeOf _ (isTransc_shift α) _ hZ, Z, hZ0, R.placeOf_x _ _ _ _, R.placeOf_y _ _ _ _,
+    ld_shift α⟩
+
+end Hensel
 
 end Risch.GCInt
