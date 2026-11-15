@@ -422,6 +422,13 @@ trig class: no model of E2E's hypotheses is constructed for a normalized route. 
 carry the model as a hypothesis (`hmod`). The run-level non-vacuity is the guards and the corpus
 answers. **Question 2.**
 
+**Update (ADR 0030, signed off 2026-11-14; built on branch `adr30-build`):** W8d's model (`routed3_no_flip_of_check`; the trig form W10g waits for ADR 0030's trig layer) is discharged
+**per accepted input**. For every `e` with `modelCheck e c = true`, the E2E hypotheses hold over
+every algebraically closed `C` (`Risch.NonVac.modelCheck_sound`). Measured through the Lean checker
+(ADR 0030 §4.9): route `hyp` 483/483, HypB 76/76, HypK 45/45, G0K 122/122, Sq 774/774. The
+route-level form (every input the route answers) stays open: `e4`, a routed `hypB` input with no
+model certificate (ADR 0030, Appendix B, F7).
+
 ## Stages, caps, stop triggers
 
 | stage | content | size | cap |
