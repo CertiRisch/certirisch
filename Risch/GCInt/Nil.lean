@@ -105,16 +105,18 @@ lemma ld_aeval (p : ℚ[X]) (s : LaurentSeries Ck) : ld (aeval s p) = aeval s (d
   rw [aeval_def, aeval_def]
   exact D_eval₂ (ld (C := Ck)) ld_add (fun a b => ld_mul a b) ld_algebraMap_rat p s
 
+lemma order_ld_nonneg {s : LaurentSeries Ck} (hs : NN s) (hls : ld s ≠ 0) : 0 ≤ (ld s).order := by
+  rcases hs with rfl | hs
+  · exact absurd (by rw [ld]; exact map_zero _) hls
+  obtain ⟨S, rfl⟩ := exists_coe_of_order_nonneg hs
+  rcases NN_coe (PowerSeries.derivative (R := Ck) S) with h | h
+  · exact absurd (by rw [ld, derivative_coe]; exact h) hls
+  · rwa [ld, derivative_coe]
+
 /-- **The squarefree bound.** With `u·D + v·D′ = 1` and `s` without a pole, `ord D(s) ≤ ord(ld s) + 1`. -/
 lemma order_aeval_le {D u v : ℚ[X]} (hb : u * D + v * derivative D = 1) {s : LaurentSeries Ck}
     (hs : NN s) (hD : aeval s D ≠ 0) (hls : ld s ≠ 0) : (aeval s D).order ≤ (ld s).order + 1 := by
-  have hlsn : 0 ≤ (ld s).order := by
-    rcases hs with rfl | hs
-    · exact absurd (by rw [ld]; exact map_zero _) hls
-    obtain ⟨S, rfl⟩ := exists_coe_of_order_nonneg hs
-    rcases NN_coe (PowerSeries.derivative (R := Ck) S) with h | h
-    · exact absurd (by rw [ld, derivative_coe]; exact h) hls
-    · rwa [ld, derivative_coe]
+  have hlsn := order_ld_nonneg hs hls
   by_contra hlt
   push Not at hlt
   have hd0 : (aeval s D).order ≠ 0 := by omega
@@ -148,5 +150,64 @@ lemma order_aeval_le {D u v : ℚ[X]} (hb : u * D + v * derivative D = 1) {s : L
   · have := HahnSeries.min_order_le_order_add (x := aeval s u * aeval s D)
       (y := aeval s v * aeval s (derivative D)) (by rw [e]; exact one_ne_zero)
     rw [e] at this; omega
+
+/-! ## The per-place statement (Decisions 5) -/
+
+section Place
+
+open scoped Differential
+
+variable {inp : GInput} {L : Type u} [Field L] [Differential L] [Algebra Ck L] [CharZero L]
+  (R : GReal inp Ck L)
+
+/-- **Where `x′ = 1` is used:** at any place, `w = ld (φ x)`. -/
+lemma DPlace.w_eq (p : DPlace Ck L) : p.w = ld (p.φ R.x) := by
+  rw [p.deriv, R.x_deriv, map_one, one_mul]
+
+lemma DPlace.φ_aeval_x (p : DPlace Ck L) (D : ℚ[X]) : p.φ (aeval R.x D) = aeval (p.φ R.x) D :=
+  map_aeval_rat p.φ R.x D
+
+/-- **No finite residue by nilpotency (Decisions 5), at one place.** At a place where `x` has no
+pole, if `Gᵏ = D(x)·Q` with `φ(G)`, `φ(Q)` pole-free and `D` squarefree (a Bézout pair), then
+`res_p(G/D(x) dx) = 0`. -/
+theorem DPlace.res_nil (p : DPlace Ck L) {G Q : L} {D u v : ℚ[X]} {k : ℕ}
+    (hb : u * D + v * derivative D = 1) (hGQ : G ^ k = aeval R.x D * Q) (hG : NN (p.φ G))
+    (hQ : NN (p.φ Q)) (hx : NN (p.φ R.x)) (hD : aeval R.x D ≠ 0) :
+    p.res (G / aeval R.x D) = 0 := by
+  refine res_eq_zero_of_NN ?_
+  set s := p.φ R.x
+  have hls : ld s ≠ 0 := by rw [← DPlace.w_eq R p]; exact p.w_ne
+  have hDs : aeval s D ≠ 0 := by
+    rw [← DPlace.φ_aeval_x R p]; exact (map_ne_zero p.φ).2 hD
+  rw [map_div₀, DPlace.φ_aeval_x R p, DPlace.w_eq R p]
+  rcases hG with hG0 | hG
+  · rw [hG0, zero_div, zero_mul]; exact Or.inl rfl
+  by_cases hG0 : p.φ G = 0
+  · rw [hG0, zero_div, zero_mul]; exact Or.inl rfl
+  right
+  have hlsn := order_ld_nonneg hx hls
+  rw [HahnSeries.order_mul (div_ne_zero hG0 hDs) hls, order_div hG0 hDs]
+  have hDn : 0 ≤ (aeval s D).order := (NN_aeval hx D).resolve_left hDs
+  by_cases hd : (aeval s D).order = 0
+  · omega
+  -- `ord D(s) ≥ 1`: then `k ≥ 1` and `ord φ(G) ≥ 1`
+  have hk := congrArg p.φ hGQ
+  rw [map_pow, map_mul, DPlace.φ_aeval_x R p] at hk
+  have hpow : p.φ G ^ k ≠ 0 := pow_ne_zero _ hG0
+  have hQ0 : p.φ Q ≠ 0 := by intro h; rw [h, mul_zero] at hk; exact hpow hk
+  have hQn : 0 ≤ (p.φ Q).order := hQ.resolve_left hQ0
+  have ho := congrArg HahnSeries.order hk
+  rw [order_pow' hG0, HahnSeries.order_mul hDs hQ0] at ho
+  have hb' := order_aeval_le hb hx hDs hls
+  rcases k with _ | k
+  · simp at ho; omega
+  · have : 1 ≤ (p.φ G).order := by
+      by_contra hlt
+      push Not at hlt
+      have : (p.φ G).order = 0 := by omega
+      rw [this, mul_zero] at ho; omega
+    omega
+
+end Place
 
 end Risch.GCInt
