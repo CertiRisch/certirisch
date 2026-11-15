@@ -537,6 +537,44 @@ See §7.
 3. **1714's producer.** It is a timeout in sympy's conic parametrization on a degree-16
    radicand, not a refusal by the checker. 3982 is the same. Both belong to F5's producer work.
 
+## Build record (2026-11-15)
+
+Built on branch `adr31-build` under §8's stages; no definition changed (T5 not triggered).
+D1–D7 are in `Risch/G0F/Defs.lean` verbatim, and every statement S1–S10 is proved on the
+standard axioms and checked verbatim by `Test/Adr31Statements.lean` (its negative control,
+`scripts/test_adr31_statements.py`: 2 positive and 18 negative controls, C4neg refused).
+
+| stage | where | Lean lines | notes |
+|---|---|---|---|
+| F1 | `Defs.lean`, `Hom.lean`, `Eval.lean` | 977 | S1 is `Hom.lean`, 328 lines (T2: 1,800) |
+| F2 | `Param.lean` | 342 | `IsParamF`, generalizing ADR 0009's `IsParam` |
+| F2b | `Exists.lean` | 148 | splitting fields of `Y^q − base`, node by node; ADR 0030's `constants_of_algebraic` |
+| F3 | `Sound.lean` | 299 | through `checkTowerIntegral_sound_gen` |
+| F4 | `Total.lean` | 69 | NLM's `hasLF_psiX` rules out `notElementary` |
+| F5 | `Print.lean`; `scripts/g0f_producer.py`, `g0f_produce_one.py`, `run_g0fcorpus.py`, `test_run_g0fcorpus.py` | 33 | Python 869 |
+
+- **Total:** 1,868 Lean lines, under §8's 2,500–5,500.
+- **Reach (T4), through the repository's `runG0F`:** 68 of 71 `integral`; not produced: 1833
+  (out of scope, non-birational), 1714 (producer timeout, 600 s), 3982 (producer memory cap,
+  6 GB). Producer failures other than 1833: 2 (T6: 5). Every answered input agrees with its
+  Rubi text at the ten points, and the 11 source controls behave as expected
+  (`corpus/G0F_RESULTS.md`, `corpus/g0f_results.json`; the runner stops on any difference).
+- **Memory (T7):** every producer run and the Lean corpus run are under `proclimit` (600 s /
+  1,800 s, 6 GB). The Lean corpus run took 27.4 s, peak 4,655 MB (`lake` and `lean`).
+- **Tests (T3: 300 s, 6 GB),** measured under the gate lock with `proclimit`, peak of `lake` and
+  `lean` together: `Test/G0FCorpus.lean` 26.8 s, 4,613 MB; `Test/G0FChecks.lean` 3.0 s, 4,568 MB;
+  `Test/G0FControls.lean` 2.5 s, 4,614 MB; `Test/Adr31Statements.lean` 2.3 s, 4,565 MB.
+- **The runner's own controls** (rule 9): `scripts/test_run_g0fcorpus.py`, 2 honest runs pass
+  and 5 forged fixtures are refused (a text moved off its source line, a missing source file,
+  a forgery declared agreeing, a rewrite declared differing, a producer outcome outside the
+  table). `Test/G0FCorpus.lean`'s four Lean-level negative controls were each shown to fail
+  when flipped to expect `integral`.
+- **Not done in this build (proposed to the lead):** a `fullsuite.sh` step for
+  `scripts/test_adr31_statements.py` and one for `scripts/test_run_g0fcorpus.py`. Both are
+  trust-base changes, so they wait for sign-off (as ADR 0029's `adbe631`).
+- **Unchanged follow-ups:** the router wiring (a routing amendment); radical normalization
+  with a checked witness (the lead's answer 1).
+
 ## Appendix A: the draft (`Draft.lean`, verbatim)
 
 ```lean

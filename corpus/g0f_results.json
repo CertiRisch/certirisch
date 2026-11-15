@@ -1,0 +1,1339 @@
+{
+ "summary": {
+  "entries": 71,
+  "integral": 68,
+  "statuses": {
+   "produced": 68,
+   "producer memory": 1,
+   "producer timeout": 1,
+   "producer refuses": 1
+  },
+  "controls_as_expected": 11,
+  "controls": 11,
+  "lean_run": {
+   "status": "ok",
+   "secs": 27.4,
+   "peak_mb": 4655,
+   "rc": 0
+  },
+  "total_secs": 1320
+ },
+ "entries": [
+  {
+   "file": "1.1.1.2 (a+b x)^m (c+d x)^n.m",
+   "line": 2528,
+   "integrand": "(-1 + x)^(1/3)/(1 + x)^(1/3)",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 50,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     3,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1464,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)*x^2",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 51,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1465,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)*x^1",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 51,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1466,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)*x^0",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 51,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1467,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^1",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 51,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1468,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^2",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 51,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1469,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^3",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 52,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1470,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^4",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 52,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1471,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^5",
+   "producer_secs": 0.5,
+   "producer_peak_mb": 52,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 3670,
+   "integrand": "Sqrt[1 + Sqrt[x]]*Sqrt[x]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 48,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 3671,
+   "integrand": "Sqrt[1 + Sqrt[x]]/Sqrt[x]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 3905,
+   "integrand": "1/Sqrt[1 + x^(1/3)]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     6,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 3981,
+   "integrand": "Sqrt[-1 + x^(2/3)]/x^(1/3)",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     6,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 3982,
+   "integrand": "(1 + x^(2/3))^(3/2)/x^(1/3)",
+   "producer_secs": 367.8,
+   "producer_peak_mb": 6146,
+   "status": "producer memory (600 s, 6144 MB)"
+  },
+  {
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 4031,
+   "integrand": "Sqrt[3 - 1/Sqrt[x]]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 4038,
+   "integrand": "1/Sqrt[1 + 1/Sqrt[x]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 2,
+   "factors": [
+    [
+     4,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 5226,
+   "integrand": "1/Sqrt[1 + Sqrt[1/x]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 5392,
+   "integrand": "Sqrt[Sqrt[1/x] + 1/x]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 5393,
+   "integrand": "Sqrt[2 + Sqrt[1/x] + 1/x]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 50,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.3 (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 680,
+   "integrand": "1/(Sqrt[-1 - Sqrt[x]]*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + x])",
+   "producer_secs": 0.7,
+   "producer_peak_mb": 50,
+   "status": "produced",
+   "nodes": 4,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1371,
+   "integrand": "x^(5/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 0,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1372,
+   "integrand": "x^(3/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 0,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1373,
+   "integrand": "x^(1/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 48,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 0,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1374,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(1/2)",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 48,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1375,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(3/2)",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 48,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1376,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(5/2)",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1377,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(7/2)",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1378,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(9/2)",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1379,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(11/2)",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1386,
+   "integrand": "x^(5/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1387,
+   "integrand": "x^(3/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1388,
+   "integrand": "x^(1/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1389,
+   "integrand": "1/(x^(1/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1390,
+   "integrand": "1/(x^(3/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1391,
+   "integrand": "1/(x^(5/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1392,
+   "integrand": "1/(x^(7/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     2,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 745,
+   "integrand": "Sqrt[x - Sqrt[-4 + x^2]]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 48,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 749,
+   "integrand": "Sqrt[1 + Sqrt[1 - x^2]]",
+   "producer_secs": 0.5,
+   "producer_peak_mb": 51,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 750,
+   "integrand": "Sqrt[1 + Sqrt[1 + x^2]]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 48,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 751,
+   "integrand": "Sqrt[5 + Sqrt[25 + x^2]]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 48,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1175,
+   "integrand": "1/Sqrt[Sqrt[x] + x]",
+   "producer_secs": 0.9,
+   "producer_peak_mb": 51,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1176,
+   "integrand": "Sqrt[Sqrt[x] + x]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1192,
+   "integrand": "Sqrt[1 + x + Sqrt[x]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1193,
+   "integrand": "Sqrt[1 + x + Sqrt[1 + x]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1195,
+   "integrand": "Sqrt[x + Sqrt[-1 + x]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1196,
+   "integrand": "Sqrt[2*x + Sqrt[-1 + 2*x]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1197,
+   "integrand": "Sqrt[3*x + Sqrt[-7 + 8*x]]",
+   "producer_secs": 24.6,
+   "producer_peak_mb": 119,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1199,
+   "integrand": "1/Sqrt[x + Sqrt[1 + x]]",
+   "producer_secs": 62.6,
+   "producer_peak_mb": 162,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1205,
+   "integrand": "1/(2*Sqrt[-1 + x]*Sqrt[-Sqrt[-1 + x] + x])",
+   "producer_secs": 45.0,
+   "producer_peak_mb": 132,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1212,
+   "integrand": "1/Sqrt[2 + Sqrt[1 + Sqrt[x]]]",
+   "producer_secs": 0.6,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     8,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1213,
+   "integrand": "Sqrt[2 + Sqrt[4 + Sqrt[x]]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 48,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 0,
+   "factors": [
+    [
+     8,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1214,
+   "integrand": "Sqrt[2 - Sqrt[4 + Sqrt[-9 + 5*x]]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 48,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 0,
+   "factors": [
+    [
+     8,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1215,
+   "integrand": "1/Sqrt[2 + Sqrt[1 + Sqrt[x]]]",
+   "producer_secs": 0.7,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 1,
+   "factors": [
+    [
+     8,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1218,
+   "integrand": "Sqrt[1 + Sqrt[1 + Sqrt[1 + Sqrt[x]]]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 48,
+   "status": "produced",
+   "nodes": 4,
+   "invs": 0,
+   "factors": [
+    [
+     16,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1219,
+   "integrand": "Sqrt[2 + Sqrt[3 + Sqrt[-1 + 2*Sqrt[x]]]]",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 4,
+   "invs": 0,
+   "factors": [
+    [
+     16,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1221,
+   "integrand": "x*Sqrt[1 + Sqrt[1 + Sqrt[-1 + x]]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 3,
+   "invs": 0,
+   "factors": [
+    [
+     8,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1224,
+   "integrand": "1/(Sqrt[-1 + x]*Sqrt[-Sqrt[-1 + x] + x])",
+   "producer_secs": 49.5,
+   "producer_peak_mb": 132,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1227,
+   "integrand": "Sqrt[1 - Sqrt[x] - x]",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 50,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1237,
+   "integrand": "Sqrt[-1 - Sqrt[x] + x]/((-1 + x)*Sqrt[x])",
+   "producer_secs": 1.3,
+   "producer_peak_mb": 53,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1240,
+   "integrand": "(1 + 2*Sqrt[1 + x])/(x*Sqrt[1 + x]*Sqrt[x + Sqrt[1 + x]])",
+   "producer_secs": 119.3,
+   "producer_peak_mb": 191,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1699,
+   "integrand": "Sqrt[x + x^(3/2)]",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1700,
+   "integrand": "x*Sqrt[x + x^(3/2)]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1714,
+   "integrand": "1/(Sqrt[x]*(1 + Sqrt[x] + x)^(7/2))",
+   "producer_secs": 600.1,
+   "producer_peak_mb": 1077,
+   "status": "producer timeout (600 s, 6144 MB)"
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1722,
+   "integrand": "1/((1 + x)^(2/3)*(-1 + x^2)^(2/3))",
+   "producer_secs": 0.6,
+   "producer_peak_mb": 52,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     3,
+     "A"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1742,
+   "integrand": "(1 + Sqrt[x])^(1/3)/x",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 51,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     6,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1757,
+   "integrand": "Sqrt[1 - Sqrt[x] - x]*Sqrt[x]",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 50,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1759,
+   "integrand": "(1 + Sqrt[-3 + x])^(1/3)",
+   "producer_secs": 0.2,
+   "producer_peak_mb": 50,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     6,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1760,
+   "integrand": "1/Sqrt[3 + Sqrt[-1 + 2*x]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 1,
+   "factors": [
+    [
+     4,
+     "D"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1775,
+   "integrand": "Sqrt[x]*Sqrt[Sqrt[x] + x]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1832,
+   "integrand": "Sqrt[1 - x^2 + x*Sqrt[-1 + x^2]]",
+   "producer_secs": 0.3,
+   "producer_peak_mb": 49,
+   "status": "produced",
+   "nodes": 2,
+   "invs": 0,
+   "factors": [
+    [
+     4,
+     "E"
+    ]
+   ],
+   "answer": "integral",
+   "checkG0F": true,
+   "source_agrees": true
+  },
+  {
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1833,
+   "integrand": "Sqrt[-x + Sqrt[x]*Sqrt[1 + x]]/Sqrt[1 + x]",
+   "producer_secs": 0.4,
+   "producer_peak_mb": 50,
+   "status": "producer refuses: no parametrization for a factor of degree 4"
+  }
+ ]
+}

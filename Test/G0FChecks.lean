@@ -31,27 +31,7 @@ def tag : {i : G0Input} → G0Result i → String
 
 
 
-/-- (Test helper, v2, review M-2; not for sign-off.) The input as Mathematica text, each node
-expanded as `(base)^(1/q)`: printed by Lean from the `G0FInput` the statements speak about, and
-compared numerically with the Rubi text by `srccheck.py` (principal branches). `fuel` bounds the
-node expansion. -/
-def Risch.G0F.RExpr.toMathF (nodes : List Risch.G0F.Node) (k : ℕ) : Risch.G0F.RExpr → String
-  | .x => "x"
-  | .rat q => s!"({q.num}/{q.den})"
-  | .add a b => s!"({toMathF nodes k a} + {toMathF nodes k b})"
-  | .neg a => s!"(-({toMathF nodes k a}))"
-  | .mul a b => s!"({toMathF nodes k a} * {toMathF nodes k b})"
-  | .inv a => s!"(1/({toMathF nodes k a}))"
-  | .pow a n => s!"(({toMathF nodes k a})^{n})"
-  | .root i =>
-    match k with
-    | 0 => "Indeterminate"
-    | k' + 1 => s!"(({toMathF nodes k' (nodes.getD i default).base})^(1/{(nodes.getD i default).q}))"
-termination_by e => (k, sizeOf e)
-
-/-- The printer with fuel `#nodes + 1` (a base names only earlier nodes). -/
-def Risch.G0F.RExpr.toMath (e : Risch.G0F.RExpr) (nodes : List Risch.G0F.Node) : String :=
-  e.toMathF nodes (nodes.length + 1)
+-- (`RExpr.toMath`, the source printer, is `Risch/G0F/Print.lean`.)
 
 /-! # ADR 0031 draft v2, Appendix B: tests (compiled appended to Appendix A)
 

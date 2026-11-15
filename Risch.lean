@@ -76,6 +76,7 @@ import Risch.G0F.Param
 import Risch.G0F.Sound
 import Risch.G0F.Total
 import Risch.G0F.Exists
+import Risch.G0F.Print
 import Risch.G0.Defs
 import Risch.G0.Exists
 import Risch.G0.NeUnknown
