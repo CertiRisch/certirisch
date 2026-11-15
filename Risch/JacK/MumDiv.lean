@@ -156,4 +156,113 @@ theorem dvd_of_ordAt_le [IsAlgClosed k] (h2 : (2 : k) ≠ 0) {P : k[X]} (hsq : S
     exact (le_rootMultiplicity_iff hF0).2 (hF a)
   exact ⟨hdvd A fun a => (hloc a).1, hdvd B fun a => (hloc a).2⟩
 
+/-- `ord_t A(a + t)` is the root multiplicity, for `A ≠ 0`. -/
+lemma order_sh_eq (A : k[X]) (hA : A ≠ 0) (a : k) :
+    (sh a A).order = (rootMultiplicity a A : ℕ∞) := by
+  refine le_antisymm ?_ (order_sh_pow_rootMult A a)
+  by_contra hlt
+  push Not at hlt
+  have h1 : ((rootMultiplicity a A + 1 : ℕ) : ℕ∞) ≤ (sh a A).order := by
+    have := Order.add_one_le_of_lt hlt; exact_mod_cast this
+  have := (le_rootMultiplicity_iff hA).2 ((le_order_sh_iff A a _).1 h1)
+  omega
+
+/-- **F2: the norm's degree is the number of zeros**, when the finite orders are the counts of a
+multiset `S` of points of `y² = P`. -/
+theorem natDegree_nrm_eq_card [IsAlgClosed k] [DecidableEq k] (h2 : (2 : k) ≠ 0) {P A B : k[X]}
+    (hN : nrm P A B ≠ 0) {S : Multiset (k × k)} (hS : ∀ s ∈ S, s.2 ^ 2 = P.eval s.1)
+    (hord : ∀ a b : k, b ^ 2 = P.eval a → ordAt P A B a b = (S.count (a, b) : ℕ∞)) :
+    (nrm P A B).natDegree = S.card := by
+  have hroots : (nrm P A B).roots = S.map Prod.fst := by
+    ext a
+    rw [count_roots]
+    obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq (P.eval a) two_pos
+    have hpts : ∀ s ∈ S, s.1 = a → s = (a, b) ∨ s = (a, -b) := by
+      intro s hs hsa
+      have h := hS s hs
+      rw [hsa, ← hb] at h
+      rcases sq_eq_sq_iff_eq_or_eq_neg.1 h with h' | h'
+      · left; exact Prod.ext hsa h'
+      · right; exact Prod.ext hsa h'
+    have hcount : Multiset.count a (S.map Prod.fst) =
+        if b = 0 then S.count (a, 0) else S.count (a, b) + S.count (a, -b) := by
+      rw [Multiset.count_map]
+      split_ifs with hb0
+      · subst hb0
+        rw [Multiset.count_eq_card_filter_eq]
+        congr 1
+        refine Multiset.filter_congr fun s hs => ?_
+        constructor
+        · intro h; rcases hpts s hs h.symm with h' | h' <;> simp [h']
+        · intro h; rw [← h]
+      · rw [Multiset.count_eq_card_filter_eq, Multiset.count_eq_card_filter_eq,
+          ← Multiset.card_add, Multiset.filter_add_filter, Multiset.card_add]
+        have hnot : ∀ s : k × k, ¬ ((a, b) = s ∧ (a, -b) = s) := fun s ⟨h1, h1'⟩ => by
+          have := congrArg Prod.snd (h1.trans h1'.symm)
+          simp only at this
+          exact hb0 (by
+            have h3 : (2 : k) * b = 0 := by linear_combination this
+            exact (mul_eq_zero.1 h3).resolve_left h2)
+        rw [Multiset.filter_eq_nil.2 (fun s _ => hnot s), Multiset.card_zero, add_zero]
+        congr 1
+        refine Multiset.filter_congr fun s hs => ?_
+        constructor
+        · intro h; rcases hpts s hs h.symm with h' | h' <;> simp [h']
+        · rintro (h | h) <;> rw [← h]
+    have hord_a : (sh a (nrm P A B)).order =
+        (if b = 0 then S.count (a, 0) else S.count (a, b) + S.count (a, -b) : ℕ) := by
+      split_ifs with hb0
+      · subst hb0
+        have := hord a 0 hb
+        simp only [ordAt, ↓reduceIte] at this
+        rw [this]
+      · rw [← ordAt_add_neg h2 P A B hb0 hb, hord a b hb, hord a (-b) (by rw [neg_sq, hb])]
+        push_cast; rfl
+    rw [hcount]
+    rw [order_sh_eq _ hN] at hord_a
+    exact_mod_cast hord_a
+  rw [← Multiset.card_map Prod.fst S, ← hroots, IsAlgClosed.card_roots_eq_natDegree]
+
+/-- **F3 + F4: few zeros force the pattern.** If the finite orders of `A + B·y` are the counts of
+`S` and `#S ≤ g` (`deg P = 2g + 1`), then `B = 0`, and the counts are symmetric under `y ↦ −y` and
+even at Weierstrass points: `S` is a sum of `Q + ιQ` and `2W`. -/
+theorem pattern_of_card_le [IsAlgClosed k] [DecidableEq k] (h2 : (2 : k) ≠ 0) {g : ℕ} {P A B : k[X]}
+    (hPdeg : P.natDegree = 2 * g + 1) (hN : nrm P A B ≠ 0) {S : Multiset (k × k)}
+    (hS : ∀ s ∈ S, s.2 ^ 2 = P.eval s.1)
+    (hord : ∀ a b : k, b ^ 2 = P.eval a → ordAt P A B a b = (S.count (a, b) : ℕ∞))
+    (hcard : S.card ≤ g) :
+    B = 0 ∧ (∀ a b : k, b ^ 2 = P.eval a → S.count (a, b) = S.count (a, -b)) ∧
+      (∀ a : k, P.eval a = 0 → Even (S.count (a, 0))) := by
+  have hdeg := natDegree_nrm_eq_card h2 hN hS hord
+  have hB : B = 0 := by
+    by_contra hB0
+    have hP0 : P ≠ 0 := fun h => by rw [h, natDegree_zero] at hPdeg; omega
+    have hBP : (B ^ 2 * P).natDegree = 2 * B.natDegree + (2 * g + 1) := by
+      rw [natDegree_mul (pow_ne_zero 2 hB0) hP0, natDegree_pow, hPdeg]
+    have hA2 : (A ^ 2).natDegree = 2 * A.natDegree := natDegree_pow A 2
+    have hgt : g < (nrm P A B).natDegree := by
+      rw [nrm]
+      rcases lt_or_gt_of_ne (show (A ^ 2).natDegree ≠ (B ^ 2 * P).natDegree by omega) with h | h
+      · rw [natDegree_sub_eq_right_of_natDegree_lt h]; omega
+      · rw [natDegree_sub_eq_left_of_natDegree_lt h]; omega
+    omega
+  subst hB
+  have hA : A ≠ 0 := fun h => hN (by simp [nrm, h])
+  refine ⟨rfl, fun a b hb => ?_, fun a ha => ?_⟩
+  · by_cases hb0 : b = 0
+    · rw [hb0, neg_zero]
+    · have h1 := hord a b hb
+      have h1' := hord a (-b) (by rw [neg_sq, hb])
+      simp only [ordAt, hb0, neg_eq_zero, ↓reduceIte, sh, Polynomial.coe_zero, zero_comp,
+        zero_mul, add_zero] at h1 h1'
+      exact_mod_cast h1.symm.trans h1'
+  · have h1 := hord a 0 (by rw [ha]; ring)
+    simp only [ordAt, ↓reduceIte, nrm, zero_pow two_ne_zero, zero_mul, sub_zero, sh_pow,
+      PowerSeries.order_pow, order_sh_eq A hA a] at h1
+    refine ⟨rootMultiplicity a A, ?_⟩
+    have : ((S.count (a, 0) : ℕ) : ℕ∞) = ((2 * rootMultiplicity a A : ℕ) : ℕ∞) := by
+      rw [← h1]; push_cast; rw [two_nsmul, two_mul]
+    have := ENat.natCast_inj.1 this
+    omega
+
 end Risch.JacK.Mum
