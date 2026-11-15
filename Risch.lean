@@ -543,6 +543,7 @@ import Risch.GCInt.Herm
 import Risch.GCInt.Real
 import Risch.GCInt.GI1
 import Risch.GCInt.AbsIrr
+import Risch.GCInt.AbsIrrQbar
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
