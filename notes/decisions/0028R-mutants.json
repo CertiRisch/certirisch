@@ -1,0 +1,55 @@
+{
+ "draft": "/home/claude/scratch/adr28r/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr28r/Tests.lean"
+ ],
+ "helpers": [
+  "routeExpr4_base_of_verdict",
+  "routeExpr4_verdict_of",
+  "routeExpr4_base_of_refused",
+  "routeExpr4_g0x",
+  "routeExpr4_sound"
+ ],
+ "equivalent": {},
+ "required": {
+  "M2": {
+   "statements": [
+    "routeExpr4_base_of_verdict",
+    "routeExpr4_verdict_of"
+   ],
+   "hypothesis": "R5/R6: where routeExpr3 has a verdict the run is routeExpr3's (no corpus or test input has both a routeExpr3 verdict and a G0X answer)"
+  }
+ },
+ "mutants": [
+  {
+   "name": "M1 never route to G0X",
+   "old": "    | r => .g0x r\n",
+   "new": "    | r => .base (routeExpr3 pr pr2 e)\n"
+  },
+  {
+   "name": "M2 runG0X tried before routeExpr3's verdict",
+   "old": "  | some _ => .base (routeExpr3 pr pr2 e)\n",
+   "new": "  | some _ =>\n    match runG0X e with\n    | .refused _ => .base (routeExpr3 pr pr2 e)\n    | r => .g0x r\n"
+  },
+  {
+   "name": "M3 a G0X refusal surfaces",
+   "old": "    | .refused _ => .base (routeExpr3 pr pr2 e)\n",
+   "new": "    | .refused m => .g0x (.refused m)\n"
+  },
+  {
+   "name": "M4 G0X notElementary read as integral",
+   "old": "  | .g0x (.notElementary ..) => some false\n",
+   "new": "  | .g0x (.notElementary ..) => some true\n"
+  },
+  {
+   "name": "M5 G0X integral dropped",
+   "old": "  | .g0x (.integral ..) => some true\n",
+   "new": "  | .g0x (.integral ..) => none\n"
+  },
+  {
+   "name": "M6 G0X runs only where routeExpr3 answers",
+   "old": "  match (routeExpr3 pr pr2 e).verdict with\n  | some _ => .base (routeExpr3 pr pr2 e)\n  | none =>\n",
+   "new": "  match (routeExpr3 pr pr2 e).verdict with\n  | none => .base (routeExpr3 pr pr2 e)\n  | some _ =>\n"
+  }
+ ]
+}
