@@ -378,6 +378,8 @@ import Risch.JacK.DivFactsT9
 import Risch.JacK.SoundK
 import Risch.JacK.RunK
 import Risch.JacK.NonVacuousK
+import Risch.JacK.Unram
+import Risch.JacK.UnramDisc
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
