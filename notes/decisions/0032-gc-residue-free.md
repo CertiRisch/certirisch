@@ -1536,3 +1536,69 @@ GI-S3 `GReal.herm_sound`. No statement or encoding changed (T6 not reached).
 **Sign-off (the lead, 2026-11-15):** the statement check, its control and the fullsuite step. In the
 same merge: the two leftover `#print axioms` lines removed from `Risch/GC/Div/G4c.lean` (the lead).
 Next: the gate (`gate_merge.sh gc-gi1`), then GI2.
+
+
+## Amendment A1 (found during the build; T5; signed off by the lead, 2026-11-15)
+
+**The finding.** GI-S1 claims `f` irreducible over `Ck(x)` for every algebraically closed `Ck` of
+characteristic 0 (`ℂ` included).
+- Step 1 is proved on `gc-gi2` (`irreducible_map_FF`: with a rational place, an irreducible
+  `m ∈ ℚ[Z]` stays irreducible over `FF C`).
+- The rest, for arbitrary `Ck`, needs regular-extension theory: `Ck ⊗_ℚ FF C` a domain. That means a
+  reduction to finitely generated subfields, an induction along a transcendence basis, and a finite
+  separable step.
+- Mathlib has only the finite Galois case of linear disjointness, and geometric integrality only for
+  schemes. The estimate is 1,200–2,500 lines, over **T5**'s 1,000-line cap.
+
+**The lead's decision (option (c)):**
+1. **GI-D5's realization gains `deg : [L : Ck(x)] = n`**
+   (`Module.finrank (IntermediateField.adjoin Ck {x}) L = inp.C.n`).
+   - It holds for every curve the checks accept: their constant field is exactly `ℚ` (ADR 0029
+     D-S10), so `f` stays irreducible over `Ck(x)`.
+   - So the meaning of answers is unchanged on every accepted input, and it still speaks of every
+     algebraically closed `Ck`.
+   - The places of GI-S4's family use `deg`, through `L ≅ Ck(x)[Y]/(f)`.
+2. **GI-S9 is restated over `ℚ̄`.** Non-vacuity needs one realization, and over `ℚ̄` option (b)'s
+   argument suffices:
+   - a factorization of `f` over `ℚ̄(x)` lives over a number field `ℚ(θ)`;
+   - step 1 makes `FF C[Z]/(m_θ)` a field of degree `n` over `ℚ(θ)(x)`;
+   - so `f` is irreducible over `ℚ̄(x)`, and `Frac(ℚ̄(x)[Y]/(f))` is a realization.
+3. **GI-S1** is needed only inside GI-S9's proof, at `Ck = ℚ̄`. It is restated with
+   `Ck := AlgebraicClosure ℚ`.
+
+**Follow-up (a)** (recorded, not scheduled): regular-extension theory, to drop `deg` and state GI-S1
+and GI-S9 for every algebraically closed `Ck`.
+
+**The new texts** (Appendix A's GI-D5 gains the field; GI-S1 and GI-S9 are restated):
+
+```lean
+  /-- **(ADR 0032 amendment A1, the lead 2026-11-15.)** `[L : Ck(x)] = n`. It holds for every curve
+  the checks accept: their constant field is exactly `ℚ` (ADR 0029 D-S10), so `f` stays irreducible
+  over `Ck(x)`. Removing it needs regular-extension theory (`Ck ⊗_ℚ FF C` a domain for every
+  algebraically closed `Ck`), recorded as follow-up (a). -/
+  deg : Module.finrank (IntermediateField.adjoin Ck {x}) L = inp.C.n
+
+/-- **GI-S1 (GI2; amendment A1).** A checked curve is irreducible over `ℚ̄(x)`. -/
+theorem checkCurveG_absIrr (c : GCert) (h : checkCurveG inp c = true) :
+    Irreducible (inp.C.toPoly.map ((algebraMap (Polynomial (AlgebraicClosure ℚ))
+      (RatFunc (AlgebraicClosure ℚ))).comp (Polynomial.mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ))))) := by
+  sorry
+
+/-- **GI-S9 (amendment A1). Non-vacuity:** a checked curve has a realization over `ℚ̄`. -/
+theorem exists_gReal (c : GCert) (hc : checkCurveG inp c = true) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L)
+      (_ : CharZero L), Nonempty (GReal inp (AlgebraicClosure ℚ) L) := by
+  sorry
+```
+
+**Checks:**
+- The statement check pins the field (`example … := R.deg` in `Test/Adr32Statements.lean`).
+  Removing the field from `GReal` makes that file fail: checked on `gc-gi2` by removing it,
+  rebuilding, and compiling (`Invalid field 'deg'`).
+- Two new perturbations (the pin with the wrong degree; the pin over `Ck(y)`) fail. The negative
+  control: 2 positive, 11 negative, passes.
+- `Test/Adr32Checks.lean` compiles unchanged: no test constructs a `GReal`.
+- GI-S2 and GI-S3 are unaffected (their proofs read no field of `GReal` but `x`, `y`, `x_deriv` and
+  `curve`).
+
+**Statements changed:** GI-D5 (the field), GI-S1 and GI-S9 (restated). No other statement changed.
