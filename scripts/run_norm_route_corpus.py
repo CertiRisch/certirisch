@@ -289,18 +289,11 @@ def classify(row):
 
 # ---------------------------------------------------------------- the run and the record
 
-NO_LOCK_MSG = ("run_norm_route_corpus: --no-lock (correctness mode): not taking the gate lock; the times "
-               "in this run are not measurements (CLAUDE.md rule 12)")
-
-
 def take_lock(no_lock):
-    """The gate lock (CLAUDE.md rule 12), unless `no_lock` (correctness mode; lead, 2026-11-14).
-    TODO: once origin/runners-nolock lands, switch to
-    `proclimit.gate_lock("run_norm_route_corpus", take=not no_lock)`."""
-    if no_lock:
-        print(NO_LOCK_MSG, file=sys.stderr)
-        return None
-    return proclimit.gate_lock("run_norm_route_corpus")
+    """The gate lock (CLAUDE.md rule 12), unless `no_lock` (correctness mode; lead, 2026-11-14):
+    proclimit.gate_lock's take=False prints that the lock is not taken and the times are not
+    measurements (runners-nolock, merged 2026-11-14; scripts/test_gate_lock.py probes both)."""
+    return proclimit.gate_lock("run_norm_route_corpus", take=not no_lock)
 
 
 def run(secs, jobs, only=None, no_lock=False):
@@ -624,26 +617,22 @@ def selftest():
            == [dict(fake, issues=[])])
     bins = pack([dict(fake, id=str(i), routed={"routed": "x", "wall_secs": 0.4 * TEST_FILE_SECS}) for i in range(5)])
     expect("writer: packing respects TEST_FILE_SECS", [len(b[1]) for b in bins] == [2, 2, 1])
-    # the lock (lead, 2026-11-14): --no-lock never reaches gate_lock; --no-lock --time-tests is refused
+    # the lock (lead, 2026-11-14): --no-lock calls gate_lock with take=False, the default with
+    # take=True; --no-lock --time-tests is refused (scripts/test_gate_lock.py probes the real lock)
     import contextlib
     import io
 
-    def boom(*_a, **_k):
-        raise RuntimeError("gate_lock reached")
+    calls = []
     saved = proclimit.gate_lock
-    proclimit.gate_lock = boom
+    proclimit.gate_lock = lambda what, take=True: calls.append((what, take))
     try:
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            reached = take_lock(True) is not None
-        expect("--no-lock does not reach gate_lock, and says so", not reached and NO_LOCK_MSG in err.getvalue())
-        try:
-            take_lock(False)
-            expect("negative: the default path reaches gate_lock", False)
-        except RuntimeError:
-            expect("negative: the default path reaches gate_lock", True)
+        take_lock(True)
+        take_lock(False)
     finally:
         proclimit.gate_lock = saved
+    expect("--no-lock passes take=False to gate_lock",
+           calls[:1] == [("run_norm_route_corpus", False)])
+    expect("negative: the default passes take=True", calls[1:] == [("run_norm_route_corpus", True)])
     for argv, refused in ((["--no-lock", "--time-tests"], True), (["--time-tests"], False),
                           (["--no-lock", "--run"], False)):
         ap = parser()
