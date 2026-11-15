@@ -303,6 +303,13 @@ needs every route's N5).
 2. **HypK stays in** this ADR (stage T3′).
 3. **Non-vacuity (N7):** deferred for HypB and HypK, as ADR 0014 did for Hyp; included for G0K
    (`routed_model_g0k`) and Sq (`routed_model_sq`), as drafted.
+
+**Update (ADR 0030, signed off 2026-11-14; built on branch `adr30-build`):** N7 for HypB and HypK (N8's no-flip: `routed2_no_flip_of_check`) is discharged
+**per accepted input**. For every `e` with `modelCheck e c = true`, the E2E hypotheses hold over
+every algebraically closed `C` (`Risch.NonVac.modelCheck_sound`). Measured through the Lean checker
+(ADR 0030 §4.9): route `hyp` 483/483, HypB 76/76, HypK 45/45, G0K 122/122, Sq 774/774. The
+route-level form (every input the route answers) stays open: `e4`, a routed `hypB` input with no
+model certificate (ADR 0030, Appendix B, F7).
 4. **Losses:** recorded with their reasons; **any loss without an explanation stops** (added to
    the stop triggers above).
 
