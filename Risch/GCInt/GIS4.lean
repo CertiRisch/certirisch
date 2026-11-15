@@ -168,4 +168,121 @@ theorem GReal.embOver_badfin (c : GCert) (hc : checkCurveG inp c = true)
       rw [mul_pow, lam_pow, (mem_nthRootsFinset (placeCheck_get hfib a.1).e_pos (1 : Ck)).1 a.2.2.2, mul_one,
         inv_mul_cancel₀ (cval_ne hfib _ _)]
 
+lemma lsub_inv_mono (c l : Ck) (hl : l ≠ 0) (e k E : ℕ) (hk : 0 < k) (hkE : k * e = E)
+    (hlc : l ^ e * c = 1) :
+    lsub l hl k hk (HahnSeries.single (e : ℤ) c)⁻¹ = (HahnSeries.single (E : ℤ) (1 : Ck))⁻¹ := by
+  rw [map_inv₀, lsub_single, zpow_natCast, hlc, ← hkE]
+  push_cast; rfl
+
+/-! ### The fibre at infinity -/
+
+theorem GReal.embOver_inf (c : GCert) (hc : checkCurveG inp c = true)
+    [Fact (Irreducible inp.C.toPolyK)] (w : L) (hw : ∀ p : DPlace Ck L, R.Fam c p → NN (p.φ w)) :
+    ∃ (k : ℕ) (hk : 0 < k), R.EmbOver (R.τinf k hk) w := by
+  classical
+  have hs := checkCurveG_supp hc
+  simp only [checkSupp, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at hs
+  have hmaxd : checkMaxAt inp.C.atInf c.Bi c.mci = true := hs.1.1.1.1.2
+  have hfib : checkFibre inp.C.atInf c.Bi c.s.inf = true := hs.1.1.2
+  have hπ : c.s.inf.π = pX := hs.1.2
+  have hc1 : ∀ i, ev (c.s.inf.places.get i).μ (c.s.inf.places.get i).c ≠ 0 := fun i => by
+    have := fact_irr_get hfib i
+    have pc := placeCheck_get hfib i
+    intro h0
+    have h := congrArg (ev (c.s.inf.places.get i).μ) pc.c_unit
+    rw [ev_nred (monic_of_checkIrrQ pc.μIrr), map_mul, h0, zero_mul, map_one] at h
+    exact zero_ne_one h
+  choose P hP using fun (i : Fin c.s.inf.places.length) (θ : rootsμ Ck c.s.inf i) => by
+    have := fact_irr_get hfib i
+    exact R.exists_witnessedPlaceInf (fibEps hfib i) (fibEps_spec hfib i) (hc1 i)
+      (placeCheck_get hfib i).e_pos θ.1 (mem_rootsμ hfib θ.2)
+  have hP' : ∀ i θ, (P i θ).φ.comp R.toFF =
+      ((lmap (ρθ hfib i θ)).comp (fibEps hfib i)).comp (phiInf inp.C).toRingHom := fun i θ => hP i θ
+  set E := ∏ i : Fin c.s.inf.places.length, (c.s.inf.places.get i).e
+  have hE : ∀ i : Fin c.s.inf.places.length, (c.s.inf.places.get i).e ∣ E := fun i =>
+    Finset.dvd_prod_of_mem _ (Finset.mem_univ i)
+  have hE0 : 0 < E := Finset.prod_pos fun i _ => (placeCheck_get hfib i).e_pos
+  -- `φ_{i,θ}(x) = (c tᵉ)⁻¹`
+  have hPx : ∀ i θ, (P i θ).φ R.x = (HahnSeries.single ((c.s.inf.places.get i).e : ℤ) (cval hfib i θ))⁻¹ := by
+    intro i θ
+    have := fact_irr_get hfib i
+    have pc := placeCheck_get hfib i
+    rw [hπ] at pc
+    rw [← R.toFF_xF, ← RingHom.comp_apply, hP' i θ, RingHom.comp_apply, RingHom.comp_apply,
+      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, phiInf_xF, map_inv₀, map_inv₀,
+      eps_t_eq (fibEps_spec hfib i) pc, lmap_single]
+    rfl
+  have h0 : (0 : Ck) ∈ rootsπ Ck c.s.inf := by
+    rw [rootsπ, Multiset.mem_toFinset, hπ, pX, CPolynomial.X_toPoly, Polynomial.map_X, roots_X]
+    exact Multiset.mem_singleton_self 0
+  refine ⟨E, hE0, embOver_fibre R hmaxd hfib (phiInf inp.C) P hP' hE hE0 rfl
+    (checkCurveG_n_pos hc) w (fun i θ => hw _ (Or.inr ?_)) (fun _ => R.τinf E hE0) ?_ 0 h0⟩
+  · have := fact_irr_get hfib i
+    exact ⟨c.s.inf.places.get i, List.get_mem _ _, this, fibEps hfib i, θ.1, mem_rootsμ hfib θ.2,
+      fibEps_spec hfib i, hP' i θ⟩
+  · intro α₁ _ a
+    refine R.Kx_hom_ext (fun c => ?_) ?_
+    · rw [RingHom.comp_apply, R.τinf_C, show algebraMap R.Kx L (algebraMap Ck R.Kx c) =
+        algebraMap Ck L c from rfl, fσ, RingHom.comp_apply, (P _ _).φ_C, C_eq_algebraMap,
+        lsub_algebraMap]
+    · rw [RingHom.comp_apply, R.τinf_x, show algebraMap R.Kx L (R.eψ RatFunc.X) = R.x from by
+        rw [show algebraMap R.Kx L (R.eψ RatFunc.X) = R.ψ RatFunc.X from rfl, R.ψ_X], fσ,
+        RingHom.comp_apply, hPx]
+      refine lsub_inv_mono _ _ _ _ _ _ _ (Nat.div_mul_cancel (hE a.1)) ?_
+      rw [mul_pow, lam_pow, (mem_nthRootsFinset (placeCheck_get hfib a.1).e_pos (1 : Ck)).1 a.2.2.2,
+        mul_one, inv_mul_cancel₀ (cval_ne hfib _ _)]
+
+/-! ### Completeness -/
+
+lemma checkCurveG_cover {c : GCert} (hc : checkCurveG inp c = true) : checkCover inp.C c.s c.cov = true := by
+  simp only [checkCurveG, Bool.and_eq_true] at hc; exact hc.2
+
+/-- **"No zeros or poles at the family ⇒ constant"** (GI3). -/
+theorem GReal.complete (c : GCert) (hc : checkCurveG inp c = true) :
+    letI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
+    ∀ w : L, w ≠ 0 → (∀ p : DPlace Ck L, R.Fam c p → (p.φ w).order = 0) → w′ = 0 := by
+  letI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
+  intro w _ hord
+  have hw : ∀ p : DPlace Ck L, R.Fam c p → NN (p.φ w) := fun p hp => by
+    by_cases h0 : p.φ w = 0
+    · exact Or.inl h0
+    · exact Or.inr (by rw [hord p hp])
+  have hfin : ∀ α : Ck, ∃ (k : ℕ) (hk : 0 < k), R.EmbOver (R.τfin α k hk) w := by
+    intro α
+    by_cases hgood : ∀ fw ∈ c.s.fins, (CPolynomial.toPoly fw.π).eval₂ (algebraMap ℚ Ck) α ≠ 0
+    · exact ⟨1, one_pos, R.embOver_good c (checkCurveG_valid hc) (checkCurveG_cover hc) α hgood w hw⟩
+    · push Not at hgood
+      obtain ⟨fw, hfw, hπα⟩ := hgood
+      have hs := checkCurveG_supp hc
+      simp only [checkSupp, Bool.and_eq_true, List.all_eq_true] at hs
+      have hfib : checkFibre inp.C c.B fw = true := hs.1.1.1.2 fw hfw
+      have hα : α ∈ rootsπ Ck fw := by
+        classical
+        by_cases hr : 0 < fw.places.length
+        · have pc := placeCheck_get hfib ⟨0, hr⟩
+          rw [rootsπ, Multiset.mem_toFinset, mem_roots ((monic_of_checkIrrQ pc.πIrr).map _).ne_zero,
+            IsRoot, eval_map]
+          exact hπα
+        · have h2 := (checkFibre_spec hfib).2.1
+          have hnil : fw.places = [] := List.length_eq_zero_iff.1 (by omega)
+          rw [hnil] at h2; simp at h2
+          exact absurd h2 (checkCurveG_n_pos hc).ne
+      exact R.embOver_badfin c hc hfw α hα w hw
+  obtain ⟨k, hk⟩ := R.mem_range_of_embeddings w hfin (R.embOver_inf c hc w hw)
+  rw [← hk]; exact R.const k
+
+/-! ## GI-S4 -/
+
+/-- **GI-S4 (GI2 + GI3), residue-free Liouville on a general curve.** With a checked curve, a
+remainder `r` with no finite poles of `r dx` (`checkNil`) and no residue at the places over `∞`
+(`checkResInf`): if `r` has an elementary integral (new constants allowed), it has an antiderivative
+in `L`. -/
+theorem residueFree_algebraic (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c = true)
+    (hh : checkHerm inp.C c.B c.dw c.g c.hw = true) (hn : checkNil inp.C c.mc c.hw.r c.k c.Q = true)
+    (hi : checkResInf inp.C c = true)
+    (he : HasElementaryIntegralAnyConstants L (R.eVal c.B c.hw.r)) :
+    ∃ v : L, v′ = R.eVal c.B c.hw.r := by
+  letI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
+  exact residueFree_of_family (R.Fam c) R.const R.constants (R.complete c hc) (R.res_fam c hc hh hn hi) he
+
 end Risch.GCInt
