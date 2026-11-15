@@ -587,7 +587,15 @@ The independent review of draft v1 is starting (lead, 2026-11-14).
    `hmod`s by type: they apply `routed2_no_flip`, `routed3_no_flip` and `routeExpr_sound`
    unchanged.
 
-## Amendment F7: the `rootOf` witness (draft v2, lead's answers recorded; for the review, 2026-11-15)
+## Amendment F7: the `rootOf` witness (draft v3, signed off by the lead, 2026-11-15)
+
+**Sign-off record (lead, 2026-11-15).** The review (`notes/reviews/2026-11-15-adr30-f7.md`) found
+M-1, M-2, L-1–L-3 and N-1–N-3. Draft v3 applies the lead's resolutions. **No statement changed**:
+D2/D3 and S7a–c, `rootOf_value`, `canon_accepts` and `invCand_conj` are byte-identical to draft
+v2's. Draft v3 adds two stage lemmas, `rootOf_reduce` and `mvisit_rootOf_lookup` (L-3), plus tests
+(K1–K3), mutants (R1–R7) and text. The checklist was re-run (F7.3–F7.7). By the lead's
+instruction, F7 is therefore **signed off**, to be built under stages R1–R3 and stop triggers 1–5
+(F7.8), merging through `gate_merge.sh` at milestones.
 
 Branch `adr30-f7` (`~/scratch/wt-adr30f7`). Draft files in `~/scratch/adr30f7/`:
 - `DraftF7.lean`: the checker with the amendment (Appendix F7-A);
@@ -678,38 +686,59 @@ No sub-problem is cited.
   accepted;
 - **`e4`, the path test:** the producer's certificate and a hand certificate
   (`root 2 [1]`, then `rootOf 0 1 [1]`) are accepted. The router's verdict is pinned as in v1.
+- **`rootOf`'s reduction** (review M-1; the reviewer's `kill/Kill.lean` verbatim, section
+  `TestsKill`):
+  - **K1:** negative `m` reads `g^{⌊m/N⌋}`: with `x^{3/2}` as `rootOf 0 (−1) [2]`,
+    `1/(√x·x^{3/2} − x²)` (`= 1/0`) is refused;
+  - **K2:** negative `m` keeps the root: `1/(x^{3/2} − x)`, with the same certificate, is accepted;
+  - **K3:** root `1`'s relation is read: with `(x+1)^{3/2}` as `rootOf 1 3 [0, 0]`,
+    `1/(√(x+1)·(x+1)^{3/2} − (x+1)²)` (`= 1/0`) is refused, and its honest control (`+ 1`) is
+    accepted.
 - **The canonical certificate** (draft v2, section `TestsCanon`):
   - accepted on `e4` and `eHB`; its shape on `e4` is pinned (`root 2 [1]`, `rootOf 0 1 [1]`);
   - outside the class (`log x`, no radicand) it is empty, and refused;
   - **negative controls:** refused on the three undefined inputs `eBad`, `eBad2`, `eBad3`
     (F7.6), where the router gives no verdict either (pinned by `#guard`s).
 
-**Run** (draft v2): `DraftF7S7.lean` + Appendix B + the F7 tests (`~/scratch/adr30f7/RunF7S7.lean`),
-`lake env lean` under `proclimit`: no errors, only the 6 `sorry` warnings of `S7.lean`;
-`status=ok rc=0 secs=67 peak_rss_mb=4555`.
+**Run** (draft v3): `DraftF7S7.lean` + Appendix B + the F7 tests (`~/scratch/adr30f7/RunF7S7.lean`),
+`lake env lean` under `proclimit`: no errors, only the 8 `sorry` warnings of `S7.lean` (draft v2's 6,
+plus `rootOf_reduce` and `mvisit_rootOf_lookup`); `status=ok rc=0 secs=69 peak_rss_mb=4551`.
 
 ### F7.4 Mutation table (shared harness; spec `mutantsF7.json`)
 
-Command: `python3 scripts/mutate_common.py ~/scratch/adr30f7/mutantsF7.json --root ~/scratch/wt-adr30f7` (draft v2: the spec's draft is `DraftF7S7.lean`, with C1–C3).
+Command: `python3 scripts/mutate_common.py ~/scratch/adr30f7/mutantsF7.json --root ~/scratch/wt-adr30f7` (draft v3: the spec's draft is `DraftF7S7.lean`; C1–C3 since v2; the reviewer's R1–R7 since v3).
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 F1 rootOf: identity dropped: 4 #guard failures, 0 other errors -> caught
-F2 rootOf: identity with -m: 11 #guard failures, 0 other errors -> caught
+F2 rootOf: identity with -m: 13 #guard failures, 0 other errors -> caught
 F3 rootOf: length check dropped: 1 #guard failures, 0 other errors -> caught
-F4 rootOf: exponent not reduced: 1 #guard failures, 0 other errors -> caught
-F5 rootOf: coefficient without g^(m/N): 1 #guard failures, 0 other errors -> caught
-F6 rootOf: exponent at index 0: 1 #guard failures, 0 other errors -> caught
+F4 rootOf: exponent not reduced: 4 #guard failures, 0 other errors -> caught
+F5 rootOf: coefficient without g^(m/N): 3 #guard failures, 0 other errors -> caught
+F6 rootOf: exponent at index 0: 2 #guard failures, 0 other errors -> caught
 F7 rootOf: a missing root read as N = 1: 0 #guard failures, 0 other errors -> survives (equivalent: the next line looks up s.rels[i]? for the same i and refuses a missing index; WF keeps rels and roots the same length (relsLen, rootsLen), so a missing root is refused either way)
-F8 rootOf: the relation read as 1: 1 #guard failures, 0 other errors -> caught
+F8 rootOf: the relation read as 1: 3 #guard failures, 0 other errors -> caught
 C1 canonCert: later half-integer nodes open a new root (v1's shape): 2 #guard failures, 0 other errors -> caught
 C2 canonCert: rootOf with m = 0 (the root's power dropped): 2 #guard failures, 0 other errors -> caught
 C3 canonCert: log a plain instead of gen: 2 #guard failures, 0 other errors -> caught
-summary: 10 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors []
+R1 coefficient without prod rho^k: 5 #guard failures, 0 other errors -> caught
+R2 truncating quotient (tdiv) with emod: 1 #guard failures, 0 other errors -> caught
+R3 truncating remainder (tmod) with ediv: 2 #guard failures, 0 other errors -> caught
+R4 identity reads k for k_i: 6 #guard failures, 0 other errors -> caught
+R5 root data read from root 0: 2 #guard failures, 0 other errors -> caught
+R6 relation read from root 0: 1 #guard failures, 0 other errors -> caught
+R7 identity without the N_i factor: 13 #guard failures, 0 other errors -> caught
+summary: 17 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors []
 exit 0
 ```
 
-- **Draft v2: 10 caught, 1 equivalent (F7), 0 unexplained; exit 0.** (Draft v1: 7 caught, 1 equivalent.)
+- **Draft v3, by kind (review N-1):**
+  - **the checker** (F1–F8, R1–R7): 14 of 15 caught, plus F7 equivalent; 0 unexplained;
+  - **the proof's construction** (`canonCert`, C1–C3): 3 of 3 caught. Once `canon_accepts` is
+    proved, the `TestsCanon` guards repeat a theorem: smoke tests, not evidence.
+  - The harness's summary: 17 caught, 1 equivalent, 0 unexplained; exit 0.
+- **Earlier:** draft v1, 7 caught, 1 equivalent. Draft v2 (with C1–C3), 10 caught. The reviewer's
+  run with R1–R7 left R2, R3 and R6 unexplained (exit 1); the K tests catch them.
 - **F7 is equivalent.** It reads a missing root as `N = 1`, but the next line looks up
   `s.rels[i]?` for the same `i` and refuses a missing index; `WF` keeps `rels` and `roots` the
   same length.
@@ -741,8 +770,16 @@ and checker. 14 chunks, each `status=ok rc=0`, peak at most 4,626 MB.
 covered by K7) and the two constant logs (no verdict). `rootOf` changes no corpus entry: none
 spells one radical twice.
 
-**Draft v2:** the checker and the producer are unchanged from draft v1, so this table stands; not
-re-run. `canonCert`'s own measurement is in F7.6.
+**The measured checker (review M-2).** The table above was measured before the conjugate path was
+added to `Val.invCand`: all 14 chunks embedded a checker equal to `DraftF7.lean`'s except for that
+path (and the module docstring). The earlier sentence here ("the checker and the producer are
+unchanged from draft v1, so this table stands") was wrong as a record.
+**Re-run with the stated checker** (draft v3, 2026-11-15): each measurement file rebuilt with
+`DraftF7.lean`'s checker verbatim, its own tail unchanged (`~/scratch/adr30f7/m2/`, logs in
+`logs/m2/`). All 14 chunks gave `status=ok rc=0`, 40–688 s, peak at most 4,633 MB, and output
+identical, line for line (timings removed), to the logs this table was built from. **The table
+stands, now for the stated checker.** The reviewer's own re-run of `ReachHyp0–1` (with only
+`invCand` replaced) agrees: 242 + 241 = 483 accepted.
 
 ### F7.6 The route-level forms of K7-hyp and N7: does `rootOf` close them?
 
@@ -799,8 +836,15 @@ So the only `exp`/`log` nodes are the radical atoms `exp(c·log a)`, `c ∈ ½�
     proof breaks, and no statement becomes false (stop trigger 5).
 - **Not a definition for sign-off:** no signed-off or proposed statement depends on `canonCert`.
   We read it as an untrusted helper, like `mdecide`. **The review should check this reading.**
-- **Measured** (`~/scratch/adr30f7/canon/`, logs in `logs/canon/`; each run `status=ok rc=0`,
-  peak at most 4,606 MB). `canonCert` was checked directly, without the producer:
+- **Measured.** `canonCert` was checked directly, without the producer. **These runs, and the
+  samples above, first ran a checker without the conjugate path** (review M-2; F7.5). Re-runs
+  with the stated checker:
+  - **the reviewer's** (only `invCand` replaced): the 4 canon files, identical line for line;
+  - **the author's** (draft v3; `~/scratch/adr30f7/m2/`): the 4 canon files and the two samples
+    (`Class`, `ClassT`), each `status=ok rc=0`, peak at most 4,656 MB; all identical, line for
+    line, to the first runs.
+
+  So the table below holds for the stated checker:
 
   | input set | entries | `canonCert` accepted | producer accepted |
   |---|---|---|---|
@@ -819,9 +863,18 @@ is the route-level form of K7-hyp and N7 (HypB, HypK).
    `checkSrcH` (so `toH P src = some u`, `hasGen = false`).
 2. The canonical certificate: `canonCert` (drafted; measured above).
 3. **A simulation lemma.** For every visible subterm `s`, the checker's value is `ι(toH s)` under
-   `y ↦ r`. This needs `HElt.add/mul/pow/inv?` against `Val.add/mul/pow` and the conjugate path
+   `y ↦ a^{(1−k₁)/2}·r` (review L-1: `canonCert` opens the root at the first half-integer node, so
+   `r² = a^{k₁}`, `k₁ = 2c₁` odd; Hyp's `y` has `y² = a`). In `invCand_conj`'s terms,
+   `B_checker = a^{(1−k₁)/2}·B_H`, and the norm is the same, `A² − B_H²·a`. This needs `HElt.add/mul/pow/inv?` against `Val.add/mul/pow` and the conjugate path
    (`invCand_conj`), and the atoms' `zpowXY y (2c)` against `root`/`rootOf`'s reduced monomials.
    With it, `canon_accepts`.
+3′. **The subterms inside the radical atoms** (review L-2). The checker visits every position of
+   `e.subterms`, including those `toH` never evaluates: `.rat c`, `c·log a`, `log a` and `a`'s
+   subterms. For them:
+   - `toLvl0 a = some P` makes `a`'s subterms defined and root-free (the inverses of zero match);
+   - `P ≠ 0` (degree ≥ 3) allows `log a` as `gen`;
+   - `c·log a` is pure;
+   - post-order with deduplication makes `0, …, len−1` a valid visiting order.
 4. Regularity of `[log a]` from `deg P ≥ 3`.
 
 **What is still refused, or not covered:**
@@ -837,8 +890,8 @@ is the route-level form of K7-hyp and N7 (HypB, HypK).
 | failure site | consequence if missed | excluded by |
 |---|---|---|
 | a `rootOf` identity that does not hold | a value inconsistent with `E` | `rootOf_value`, `mwalk_agrees` |
-| a `rootOf` value mis-reduced (exponent, coefficient, index) | a wrong value accepted | `rootOf_value`, `mwalk_agrees` |
-| a `rootOf` citing a root that does not exist | an unbound symbol | `rootOf_value`, `mwalk_agrees` |
+| a `rootOf` value mis-reduced (exponent, coefficient, index) | a wrong value accepted | `rootOf_reduce`, `mwalk_agrees` |
+| a `rootOf` citing a root that does not exist | an unbound symbol | `mvisit_rootOf_lookup` (the checker's lookups `s.roots[i]?` and `s.rels[i]?` in `mvisit` refuse a missing index), `mwalk_agrees` |
 | a routed `hyp`/`hypB`/`hypK` input with a verdict and no certificate | the route-level forms stay open | `routed_check_of_hyp`, `routed2_check_of_hypB`, `routed2_check_of_hypK` |
 | the canonical certificate refused on a routed input | S7's proof has no witness | `canon_accepts` |
 | the untrusted inverse helper failing on an invertible value | `canon_accepts` fails at an inverse | `invCand_conj` |
@@ -861,7 +914,7 @@ exit 0
 
 | stage | content | size | cap |
 |---|---|---|---|
-| R1 | D2/D3 (`rootOf`), the producer and `invCand` paths; L1's new case (`MVisited.rootOf`, `WF.step`, `Sem.step`); F7-B into `Test/NonVacChecks.lean` (the two recorded flips) | 250–450 | 2 days |
+| R1 | D2/D3 (`rootOf`), the producer and `invCand` paths; L1's new case (`MVisited.rootOf`, `WF.step`, `Sem.step`, `rootOf_reduce`); `rootOf_value` restated over the merged namespace's `MSt`/`WF`/`Agrees` (review N-3); F7-B into `Test/NonVacChecks.lean` (the two recorded flips) | 250–450 | 2 days |
 | R2 | S7a–c: `canonCert`, the simulation lemma, `invCand_conj`, `canon_accepts`; statement check and control entries; the `TestsCanon` guards into `Test/` | 600–1,000 | 5 days |
 | R3 | reach rerun and guards; README; ADRs 0014/0017 notes updated (route-level forms). S7d is the next amendment's | 150–400 | 2 days |
 
@@ -871,9 +924,9 @@ exit 0
    counterexample to S7).
 3. Any signed-off statement or definition other than D2/D3 has to change.
 4. A stage exceeds its cap.
-5. **The helper changes under the proof.** A change to `Val.invCand` (or to the checker) breaks
-   `invCand_conj` or `canon_accepts`. Then the proof, not a statement, has to change: stop and
-   report before changing either.
+5. **The helper changes under the proof** (wording: review N-2). A change to `Val.invCand`'s
+   one-square-root path or to `mvisit` that breaks `invCand_conj` or `canon_accepts`: stop and
+   report before changing the helper, the checker or the proof.
 
 ### F7.9 Questions for the lead (answered 2026-11-15)
 
@@ -1914,7 +1967,7 @@ end Risch.NonVac.Ctrl
        if v = 0 then none
 ```
 
-### Appendix F7-B: the new tests (`~/scratch/adr30f7/TestsF7.lean`, the F7 sections, draft v2; the rest is Appendix B with the two recorded changes, F7.3)
+### Appendix F7-B: the new tests (`~/scratch/adr30f7/TestsF7.lean`, the F7 sections, draft v3; the rest is Appendix B with the two recorded changes, F7.3)
 
 ```lean
 /-! ## F7: the `rootOf` witness (amendment draft) -/
@@ -2046,9 +2099,47 @@ def eBad3 : Expr := .add eHB (.mul (.inv (sub'' rA3 (.mul a3 rA))) (.rat 0))
 #guard (routeExpr2 none₃ prB eBad3).verdict = none
 
 end Risch.NonVacF7.TestsCanon
+
+/-! ## F7 review M-1: the reviewer's tests K1–K3 (`~/scratch/review-f7/kill/Kill.lean`, verbatim): `rootOf`'s
+reduction with negative `m` and at root `i ≠ 0` (mutants R2, R3, R6) -/
+
+
+namespace Risch.NonVacF7.TestsKill
+open Risch Risch.Build Risch.NonVacF7 Risch.NonVacF7.Tests Risch.NonVacF7.TestsRootOf
+
+-- K1 (R2): negative m reads g^{⌊m/N⌋} = g^{-1}: `x^{3/2}` as `rootOf 0 (-1) [2]` is `x·r`, so
+-- `1/(√x·x^{3/2} − x²)` (= 1/0) is refused
+#guard !Tests.ok eC (Tests.certOf eC (fun s => match s with
+  | .log _ => .gen
+  | .exp (.mul (.rat q) _) => if q = 1/2 then .root 2 [1] else .rootOf 0 (-1) [2]
+  | _ => .plain))
+-- K2 (R3): negative m keeps the root: `1/(x^{3/2} − x)` after `√x` is defined, accepted
+def eK2 : Expr := .mul (sq .x) (.inv (sub' (rt (3/2) .x) .x))
+#guard Tests.ok eK2 (Tests.certOf eK2 (fun s => match s with
+  | .log _ => .gen
+  | .exp (.mul (.rat q) _) => if q = 1/2 then .root 2 [1] else .rootOf 0 (-1) [2]
+  | _ => .plain))
+-- K3 (R6): the relation of root i = 1 (not root 0): `(x+1)^{3/2}` as `rootOf 1 3 [0, 0]` is
+-- `(x+1)·r₂`, so `1/(√(x+1)·(x+1)^{3/2} − (x+1)²)` (= 1/0) after `√x` is refused
+def eK3 : Expr := .mul (sq .x) (.inv (sub' (.mul (sq u1') (rt (3/2) u1')) (.zpow u1' 2)))
+#guard !Tests.ok eK3 (Tests.certOf eK3 (fun s => match s with
+  | .log .x => .gen
+  | .log _ => .gen
+  | .exp (.mul (.rat _) (.log .x)) => .root 2 [1]
+  | .exp (.mul (.rat q) _) => if q = 1/2 then .root 2 [0, 1] else .rootOf 1 3 [0, 0]
+  | _ => .plain))
+-- K3's honest control: the same input with `+ 1` (defined) is accepted
+def eK3c : Expr := .mul (sq .x) (.inv (.add (sub' (.mul (sq u1') (rt (3/2) u1')) (.zpow u1' 2)) (.rat 1)))
+#guard Tests.ok eK3c (Tests.certOf eK3c (fun s => match s with
+  | .log .x => .gen
+  | .log _ => .gen
+  | .exp (.mul (.rat _) (.log .x)) => .root 2 [1]
+  | .exp (.mul (.rat q) _) => if q = 1/2 then .root 2 [0, 1] else .rootOf 1 3 [0, 0]
+  | _ => .plain))
+end Risch.NonVacF7.TestsKill
 ```
 
-### Appendix F7-C: L1's new case, the route-level statements and the proof's construction (`~/scratch/adr30f7/S7.lean`, verbatim; draft v2)
+### Appendix F7-C: L1's new case, the route-level statements and the proof's construction (`~/scratch/adr30f7/S7.lean`, verbatim; draft v3)
 
 ```lean
 
@@ -2067,6 +2158,23 @@ theorem rootOf_value {L : Type} [Field L] [Differential L] [CharZero L] {sub : L
     (hid : ((s.roots[i]).1 : Lvl s.n) * (v - combZ (vecOf k s.n) s.T.theta) =
       (m : Lvl s.n) * combZ (vecOf (s.roots[i]).2 s.n) s.T.theta) :
     φ v ∈ S.A ∧ S.E (φ v) = φ (radProd (vecOf k s.n) s.T.rad) * zi ^ m := by
+  sorry
+
+/-- **`rootOf`'s reduction (stage R1; review L-3).** The reduced monomial the checker builds for
+`rootOf i m k` (exponent `m mod N` at index `i`, coefficient `c₀·g^{⌊m/N⌋}`) evaluates to
+`φ(c₀)·zᵢᵐ`, given `zᵢᴺ = φ g`. With `c₀ = ∏ρᵏ` this is `rootOf_value`'s right-hand side. -/
+theorem rootOf_reduce {L : Type} [Field L] {n : ℕ} (φ : Lvl n →+* L) (z : List L) {M i N : ℕ}
+    (hi : i < M) (hzl : z.length = M) (hN : 0 < N) {g : Lvl n} {zi : L} (hz : z[i]? = some zi)
+    (hrel : zi ^ N = φ g) (hz0 : zi ≠ 0) (m : ℤ) (c₀ : Lvl n) :
+    Val.ev φ z (Val.norm [((List.replicate M 0).set i (m % (N : ℤ)).toNat,
+      c₀ * g ^ (m / (N : ℤ)))]) = φ c₀ * zi ^ m := by
+  sorry
+
+/-- **`rootOf`'s lookup (stage R1; review L-3).** A `rootOf i m k` visit the checker accepts cites
+an existing root: `mvisit`'s lookups `s.roots[i]?` and `s.rels[i]?` refuse a missing index. -/
+theorem mvisit_rootOf_lookup {sub : List Expr} {s s' : MSt} {p i : ℕ} {m : ℤ} {k : List ℤ}
+    (h : mvisit sub s p (.rootOf i m k) = .ok s') :
+    i < s.roots.length ∧ i < s.rels.length := by
   sorry
 
 /-! ### The canonical certificate (S7's proof constructs it; no statement mentions a helper) -/
@@ -2215,6 +2323,41 @@ end Risch.NonVacF7.RouteLevel
    "name": "C3 canonCert: log a plain instead of gen",
    "old": "      | .log b => if b = a then .gen else .plain",
    "new": "      | .log b => .plain"
+  },
+  {
+   "name": "R1 coefficient without prod rho^k",
+   "old": "let c := radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ))",
+   "new": "let c := rel.g ^ (m / (r.1 : ℤ))"
+  },
+  {
+   "name": "R2 truncating quotient (tdiv) with emod",
+   "old": "rel.g ^ (m / (r.1 : ℤ))",
+   "new": "rel.g ^ (Int.tdiv m (r.1 : ℤ))"
+  },
+  {
+   "name": "R3 truncating remainder (tmod) with ediv",
+   "old": "(m % (r.1 : ℤ)).toNat",
+   "new": "(Int.tmod m (r.1 : ℤ)).toNat"
+  },
+  {
+   "name": "R4 identity reads k for k_i",
+   "old": "(m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then",
+   "new": "(m : Lvl s.n) * combZ (vecOf k s.n) s.T.theta then"
+  },
+  {
+   "name": "R5 root data read from root 0",
+   "old": "let some r := s.roots[i]? |",
+   "new": "let some r := s.roots[0]? |"
+  },
+  {
+   "name": "R6 relation read from root 0",
+   "old": "let some rel := s.rels[i]? |",
+   "new": "let some rel := s.rels[0]? |"
+  },
+  {
+   "name": "R7 identity without the N_i factor",
+   "old": "      if (r.1 : Lvl s.n) * (v - combZ (vecOf k s.n) s.T.theta) ≠",
+   "new": "      if (v - combZ (vecOf k s.n) s.T.theta) ≠"
   }
  ]
 }

@@ -63,6 +63,41 @@
    "name": "C3 canonCert: log a plain instead of gen",
    "old": "      | .log b => if b = a then .gen else .plain",
    "new": "      | .log b => .plain"
+  },
+  {
+   "name": "R1 coefficient without prod rho^k",
+   "old": "let c := radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ))",
+   "new": "let c := rel.g ^ (m / (r.1 : ℤ))"
+  },
+  {
+   "name": "R2 truncating quotient (tdiv) with emod",
+   "old": "rel.g ^ (m / (r.1 : ℤ))",
+   "new": "rel.g ^ (Int.tdiv m (r.1 : ℤ))"
+  },
+  {
+   "name": "R3 truncating remainder (tmod) with ediv",
+   "old": "(m % (r.1 : ℤ)).toNat",
+   "new": "(Int.tmod m (r.1 : ℤ)).toNat"
+  },
+  {
+   "name": "R4 identity reads k for k_i",
+   "old": "(m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then",
+   "new": "(m : Lvl s.n) * combZ (vecOf k s.n) s.T.theta then"
+  },
+  {
+   "name": "R5 root data read from root 0",
+   "old": "let some r := s.roots[i]? |",
+   "new": "let some r := s.roots[0]? |"
+  },
+  {
+   "name": "R6 relation read from root 0",
+   "old": "let some rel := s.rels[i]? |",
+   "new": "let some rel := s.rels[0]? |"
+  },
+  {
+   "name": "R7 identity without the N_i factor",
+   "old": "      if (r.1 : Lvl s.n) * (v - combZ (vecOf k s.n) s.T.theta) ≠",
+   "new": "      if (v - combZ (vecOf k s.n) s.T.theta) ≠"
   }
  ]
 }
