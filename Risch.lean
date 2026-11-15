@@ -475,6 +475,7 @@ import Risch.NonVac.Walk
 import Risch.NonVac.Meaning
 import Risch.NonVac.Model
 import Risch.NonVac.Sound
+import Risch.NonVac.G0Verdict
 
 /-!
 # Risch: a verified integration procedure
