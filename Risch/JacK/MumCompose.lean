@@ -125,4 +125,18 @@ theorem compose_core {Y u1 u2 u3 v1 v2 v3 dL e1 e2 g w r X1 X2 s1 s2 s3 ccL a1 a
 
 end Core
 
+/-- **Every point of `y² = P` (`P` separable) has a point hom computing F1's orders.** -/
+theorem exists_ptHom (h2 : (2 : k) ≠ 0) {P : k[X]} (hsep : P.Separable) {a b : k}
+    (hab : b ^ 2 = P.eval a) :
+    ∃ h : CR P →+* PowerSeries k, ∀ A B : k[X], ordAt P A B a b = (h (ofAB P A B)).order := by
+  by_cases hb : b = 0
+  · subst hb
+    have ha : P.eval a = 0 := by rw [← hab]; ring
+    have hd : P.derivative.eval a ≠ 0 := by
+      have := hsep.aeval_derivative_ne_zero (x := a) (by simpa [aeval_def] using ha)
+      simpa [aeval_def] using this
+    obtain ⟨x, hx, hx0⟩ := exists_wpar ha hd
+    exact ⟨homW P x hx, fun A B => ordAt_eq_homW ha hd hx hx0 A B⟩
+  · exact ⟨homPt P a b (br_spec h2 P hb hab).1, fun A B => ordAt_eq_homPt h2 P A B hb hab⟩
+
 end Risch.JacK.Mum
