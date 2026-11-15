@@ -463,6 +463,45 @@ the route-level forms of K7-hyp and N7 stay open, and the motivation for F7.
   routed input outside that set (`e4`) has no no-flip from this ADR. Stop trigger 8 watches the
   corpora, and F7 closes the known class.
 
+## Build record (branch `adr30-build`, 2026-11-14)
+
+Built under §5's stages. **No statement or definition changed:** every signed-off statement is
+in `Risch/NonVac/` verbatim, and `Test/Adr30Statements.lean` checks them. No stop trigger fired.
+
+| stage | content | lines | result |
+|---|---|---|---|
+| M1 | D1–D4 and the untrusted helpers (`Defs.lean`), `constants_of_algebraic` (`Algebraic.lean`), Appendix B (`Test/NonVacChecks.lean`) | 392 | builds; tests 58–61 s, peak about 4.5 GB |
+| M2 | **L1** `mwalk_agrees`: the `ev` lemmas (`Ev.lean`); the walk, `WF` and agreement downward (`Walk.lean`); the semantic invariant `Sem` (`Meaning.lean`) | 1,130 | proved |
+| M3 | **L2** `exists_agrees`, the named model (`Model.lean`); **S1–S5** (`Sound.lean`); Appendix C and the model-level control (`Test/NonVacCtrl.lean`) | 415 | proved |
+| M4 | **S6** `repOf_modelCheck` (`Conserv.lean`); the reviewer's L-1 lemmas (`G0Verdict.lean`); compiled reach `#guard`s (`Test/NonVacReach{Hyp1,Hyp2,Route2,Sample}.lean`); README; notes in ADRs 0014, 0017, 0024 | 300 + tests | proved; reach files 27–36 s, peak about 4.4 GB each |
+
+- **Axioms.** L1, L2, S1–S6, the L-1 lemmas and the three controls: `#print axioms` gives
+  `[propext, Classical.choice, Quot.sound]` for each. No `sorry`, `admit` or `native_decide` in
+  `Risch/NonVac/`.
+- **The statement check** (`Test/Adr30Statements.lean`) restates L1, L2, S1–S6 verbatim.
+  Its negative control `scripts/test_adr30_statements.py` passed: 2 positive, 13 negative.
+- **Mutation debts.**
+  - **M5, M6 (L1):** with each check removed from `Defs.lean`, `Risch.NonVac.Meaning` no longer
+    builds (`mvisit_ok` loses the inverse facts).
+  - **X1, L1's half:** likewise, through `WF.addRoot` and `agrees_addRoot`.
+  - **X1, L2's half:** not confirmed, and it cannot be. L2's construction builds the root values
+    from whatever roots are recorded (`modelZ`), so its proof does not read the recorded data's
+    correctness. X1 is required through L1 only.
+- **The model-level control** (review L-2) is `sqrtx_X_not_mem_A`: in the named model of `√x`'s
+  state, `X ∉ S.A`.
+
+**Points for the lead:**
+1. **Trust base.** `scripts/test_adr30_statements.py` (ADR 0028's driver, unchanged) and its
+   one-line registration in `scripts/fullsuite.sh` are checker scripts. They are flagged for
+   sign-off with this build, as ADR 0028's were with its stage X1.
+2. **Decision 3 (local derivation).** The model field's derivation is `fieldDiff`, a `def`. In
+   `Model.lean` and `Test/NonVacCtrl.lean` it is made an instance with `attribute [local instance]`
+   inside a section, or bound with `let` in a proof. Nothing is global. This is a section-scoped
+   form of the `letI` the decision names; recorded in case the lead wants `letI` strictly.
+3. **Sequencing.** `Test/Adr30Statements.lean` started at M2, not M1, and Appendix C landed at
+   M3. Both restate statements whose proofs need L1/L2, which could not be on `main` with
+   `sorry` (rule 2).
+
 ## Sign-off record (lead, 2026-11-14)
 
 The lead's instruction after the review: resolve M-1 to N-4 as directed, re-run the checklist and
