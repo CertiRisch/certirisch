@@ -1817,9 +1817,13 @@ encoding changed (T2 not reached).
 carries G3 only; G4 is gated from `gc-g3` after that merge lands.
 
 
-## Amendment 1 (draft, for sign-off): the exact constant field (2026-11-15)
+## Amendment 1: the exact constant field (signed off 2026-11-15)
 
-**Status:** draft, awaiting the lead's sign-off. Assigned by the lead (2026-11-14) to this ADR's owner.
+**Status:** **signed off by the lead, 2026-11-15**: "Signed off: Amendment 1 (D-S10, D-S11), with
+the certificate form at infinity added; build it as stage G4c (statement check, tests, the
+sq2_control), merging through gate_merge.sh." D-S12 (below, "Statements") is that form, written at
+the build from D-S11 and D-S3's shape; it is new text the lead has not seen verbatim. Assigned by the
+lead (2026-11-14) to this ADR's owner.
 Proposed by the integration spike (`spike/gc-integrate`, 08a3ec4, REPORT.md §2.5), which will cite it.
 
 ### Why
@@ -1845,6 +1849,15 @@ theorem constField_eq_rat (A : Place C) (hA : Place.IsRational C A) (z : FF C) (
 residue degree 1 (`deg μ = 1`). -/
 theorem constField_of_checkFibre (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
     (fw : FibreW) (h : checkFibre C B fw = true) (i : Fin fw.places.length)
+    (hdeg : (fw.places.get i).μ.natDegree = 1) (z : FF C) (hz : IsAlgebraic ℚ z) :
+    ∃ q : ℚ, z = algebraMap ℚ (FF C) q
+
+/-- **D-S12.** The certificate form at infinity: the fibre at infinity, checked against a basis
+checked by `checkMaxAt` on `C.atInf`, with a witnessed place of residue degree 1 (added at the
+lead's sign-off, 2026-11-15). -/
+theorem constField_of_checkFibre_inf (Bi : OrderBasis) (mci : MaxCert)
+    (hBi : checkMaxAt C.atInf Bi mci = true) (fw : FibreW) (hπ : fw.π = pX)
+    (h : checkFibre C.atInf Bi fw = true) (i : Fin fw.places.length)
     (hdeg : (fw.places.get i).μ.natDegree = 1) (z : FF C) (hz : IsAlgebraic ℚ z) :
     ∃ q : ℚ, z = algebraMap ℚ (FF C) q
 ```
@@ -1893,12 +1906,10 @@ D-S10 is stated for any place, finite or infinite; D-S11 for finite fibres only 
 | D-S11 | `hdeg` | the same curve: its places have residue field `ℚ(√2)` (so no witnessed place has `deg μ = 1`), while the conclusion fails (argued from `sq2_control`; no G2 witnesses produced for `C_sq2`) |
 | D-S11 | `hB` (`checkMax`) | **argued:** S7/S8 need a maximal basis; a non-maximal order's fibre need not be a place (ADR 0025, M-27), so its "residue degree 1" says nothing |
 
-### Open questions for the lead
+### The lead's answers (2026-11-15)
 
-1. **The infinite side.** Add `constField_of_checkFibre_inf` (the fibre at infinity, `checkMaxAt` on
-   `C.atInf`), or is the finite form enough for the integration track?
-2. **Where it lands.** Build as a small stage G4c of this ADR (one file, its statement check grown,
-   one lemma-map row), merged through `gate_merge.sh`?
+1. **The infinite side:** added (D-S12).
+2. **Where it lands:** stage G4c of this ADR, merged through `gate_merge.sh`.
 
 ### The Lean draft (`~/scratch/adr29amend/Amend.lean`, `Control.lean`, verbatim; compiled against `main`)
 
@@ -2034,3 +2045,30 @@ theorem sq2_control [Fact (Irreducible C_sq2.toPolyK)] :
 
 end Risch.GC
 ```
+
+
+## Build record: G4c (Amendment 1), branch `adr29-constfield` (2026-11-15)
+
+**Proved** (standard axioms only), statements as in Amendment 1: D-S10 `constField_eq_rat`, D-S11
+`constField_of_checkFibre`, D-S12 `constField_of_checkFibre_inf`, in `Risch/GC/Div/G4c.lean`
+(103 lines). D-S12's proof: `fibre_place` on `C.atInf`, `X ∈ v` from `hπ`, the infinite place
+`⟨v, X⟩`, `rational_of_deg_one`, then D-S10. No other statement changed.
+
+**Tests.**
+- `Test/Adr29ConstField.lean`: `sq2_control` (the statement-level control for D-S10's `hA`) and its
+  generic half `not_constField_of_sq2`, standard axioms; 2.4 s, peak RSS 3.8 GB.
+- `Test/Adr29Checks.lean`: two honest-input `#guard`s (D-S11 on the cusp's fibre over `x = 0`; D-S12
+  on its fibre at infinity); 27 s, peak RSS 3.9 GB.
+- `Test/Adr29Statements.lean` grown with D-S10–D-S12; `scripts/test_adr29_statements.py` with 6 more
+  perturbations (2 positive, 34 negative). D-S12's lines were wrapped so that the existing D-S3
+  perturbation's pattern stays unique (no existing control was edited).
+- Lemma map: RISCH-175.
+
+**Commands run** (on `adr29-constfield` after merging `origin/main`):
+- `lake build`: `Build completed successfully (3842 jobs).`
+- `scripts/check_axioms.sh`: `axiom audit passed (15735 declarations, 25 CompPoly bridge declarations)`
+- `python3 scripts/check_imports.py`: `import check passed (535 files under Risch/, all imported)`
+- `python3 scripts/check_lemma_map.py`: `lemma-map check passed (232 proved rows, 24 superseded rows,
+  22 headlines checked, 362 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`
+- `scripts/ci_local/preflight.sh`: `preflight: passed`
+- `python3 scripts/test_adr29_statements.py`: `Adr29Statements negative control passed (2 positive, 34 negative controls)`
