@@ -384,6 +384,7 @@ import Risch.JacK.UnramEv
 import Risch.JacK.UnramPair
 import Risch.JacK.UnramOrd
 import Risch.JacK.UnramLift
+import Risch.JacK.MumOrd
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
