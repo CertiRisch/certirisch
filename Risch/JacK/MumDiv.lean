@@ -167,60 +167,66 @@ lemma order_sh_eq (A : k[X]) (hA : A ≠ 0) (a : k) :
   have := (le_rootMultiplicity_iff hA).2 ((le_order_sh_iff A a _).1 h1)
   omega
 
-/-- **F2: the norm's degree is the number of zeros**, when the finite orders are the counts of a
-multiset `S` of points of `y² = P`. -/
+/-- **F2 (roots): the norm's roots are the zeros' `x`-coordinates**, when the finite orders are the
+counts of a multiset `S` of points of `y² = P`. -/
+theorem roots_nrm_eq [IsAlgClosed k] [DecidableEq k] (h2 : (2 : k) ≠ 0) {P A B : k[X]}
+    (hN : nrm P A B ≠ 0) {S : Multiset (k × k)} (hS : ∀ s ∈ S, s.2 ^ 2 = P.eval s.1)
+    (hord : ∀ a b : k, b ^ 2 = P.eval a → ordAt P A B a b = (S.count (a, b) : ℕ∞)) :
+    (nrm P A B).roots = S.map Prod.fst := by
+  ext a
+  rw [count_roots]
+  obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq (P.eval a) two_pos
+  have hpts : ∀ s ∈ S, s.1 = a → s = (a, b) ∨ s = (a, -b) := by
+    intro s hs hsa
+    have h := hS s hs
+    rw [hsa, ← hb] at h
+    rcases sq_eq_sq_iff_eq_or_eq_neg.1 h with h' | h'
+    · left; exact Prod.ext hsa h'
+    · right; exact Prod.ext hsa h'
+  have hcount : Multiset.count a (S.map Prod.fst) =
+      if b = 0 then S.count (a, 0) else S.count (a, b) + S.count (a, -b) := by
+    rw [Multiset.count_map]
+    split_ifs with hb0
+    · subst hb0
+      rw [Multiset.count_eq_card_filter_eq]
+      congr 1
+      refine Multiset.filter_congr fun s hs => ?_
+      constructor
+      · intro h; rcases hpts s hs h.symm with h' | h' <;> simp [h']
+      · intro h; rw [← h]
+    · rw [Multiset.count_eq_card_filter_eq, Multiset.count_eq_card_filter_eq,
+        ← Multiset.card_add, Multiset.filter_add_filter, Multiset.card_add]
+      have hnot : ∀ s : k × k, ¬ ((a, b) = s ∧ (a, -b) = s) := fun s ⟨h1, h1'⟩ => by
+        have := congrArg Prod.snd (h1.trans h1'.symm)
+        simp only at this
+        exact hb0 (by
+          have h3 : (2 : k) * b = 0 := by linear_combination this
+          exact (mul_eq_zero.1 h3).resolve_left h2)
+      rw [Multiset.filter_eq_nil.2 (fun s _ => hnot s), Multiset.card_zero, add_zero]
+      congr 1
+      refine Multiset.filter_congr fun s hs => ?_
+      constructor
+      · intro h; rcases hpts s hs h.symm with h' | h' <;> simp [h']
+      · rintro (h | h) <;> rw [← h]
+  have hord_a : (sh a (nrm P A B)).order =
+      (if b = 0 then S.count (a, 0) else S.count (a, b) + S.count (a, -b) : ℕ) := by
+    split_ifs with hb0
+    · subst hb0
+      have := hord a 0 hb
+      simp only [ordAt, ↓reduceIte] at this
+      rw [this]
+    · rw [← ordAt_add_neg h2 P A B hb0 hb, hord a b hb, hord a (-b) (by rw [neg_sq, hb])]
+      push_cast; rfl
+  rw [hcount]
+  rw [order_sh_eq _ hN] at hord_a
+  exact_mod_cast hord_a
+
+/-- **F2: the norm's degree is the number of zeros.** -/
 theorem natDegree_nrm_eq_card [IsAlgClosed k] [DecidableEq k] (h2 : (2 : k) ≠ 0) {P A B : k[X]}
     (hN : nrm P A B ≠ 0) {S : Multiset (k × k)} (hS : ∀ s ∈ S, s.2 ^ 2 = P.eval s.1)
     (hord : ∀ a b : k, b ^ 2 = P.eval a → ordAt P A B a b = (S.count (a, b) : ℕ∞)) :
     (nrm P A B).natDegree = S.card := by
-  have hroots : (nrm P A B).roots = S.map Prod.fst := by
-    ext a
-    rw [count_roots]
-    obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq (P.eval a) two_pos
-    have hpts : ∀ s ∈ S, s.1 = a → s = (a, b) ∨ s = (a, -b) := by
-      intro s hs hsa
-      have h := hS s hs
-      rw [hsa, ← hb] at h
-      rcases sq_eq_sq_iff_eq_or_eq_neg.1 h with h' | h'
-      · left; exact Prod.ext hsa h'
-      · right; exact Prod.ext hsa h'
-    have hcount : Multiset.count a (S.map Prod.fst) =
-        if b = 0 then S.count (a, 0) else S.count (a, b) + S.count (a, -b) := by
-      rw [Multiset.count_map]
-      split_ifs with hb0
-      · subst hb0
-        rw [Multiset.count_eq_card_filter_eq]
-        congr 1
-        refine Multiset.filter_congr fun s hs => ?_
-        constructor
-        · intro h; rcases hpts s hs h.symm with h' | h' <;> simp [h']
-        · intro h; rw [← h]
-      · rw [Multiset.count_eq_card_filter_eq, Multiset.count_eq_card_filter_eq,
-          ← Multiset.card_add, Multiset.filter_add_filter, Multiset.card_add]
-        have hnot : ∀ s : k × k, ¬ ((a, b) = s ∧ (a, -b) = s) := fun s ⟨h1, h1'⟩ => by
-          have := congrArg Prod.snd (h1.trans h1'.symm)
-          simp only at this
-          exact hb0 (by
-            have h3 : (2 : k) * b = 0 := by linear_combination this
-            exact (mul_eq_zero.1 h3).resolve_left h2)
-        rw [Multiset.filter_eq_nil.2 (fun s _ => hnot s), Multiset.card_zero, add_zero]
-        congr 1
-        refine Multiset.filter_congr fun s hs => ?_
-        constructor
-        · intro h; rcases hpts s hs h.symm with h' | h' <;> simp [h']
-        · rintro (h | h) <;> rw [← h]
-    have hord_a : (sh a (nrm P A B)).order =
-        (if b = 0 then S.count (a, 0) else S.count (a, b) + S.count (a, -b) : ℕ) := by
-      split_ifs with hb0
-      · subst hb0
-        have := hord a 0 hb
-        simp only [ordAt, ↓reduceIte] at this
-        rw [this]
-      · rw [← ordAt_add_neg h2 P A B hb0 hb, hord a b hb, hord a (-b) (by rw [neg_sq, hb])]
-        push_cast; rfl
-    rw [hcount]
-    rw [order_sh_eq _ hN] at hord_a
-    exact_mod_cast hord_a
+  have hroots := roots_nrm_eq h2 hN hS hord
   rw [← Multiset.card_map Prod.fst S, ← hroots, IsAlgClosed.card_roots_eq_natDegree]
 
 /-- **F3 + F4: few zeros force the pattern.** If the finite orders of `A + B·y` are the counts of
