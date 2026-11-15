@@ -355,7 +355,9 @@ before creating or changing** any of these:
   approved change, however small: it comes to the lead before merging (lead,
   2026-11-08; the `min(4 GB, MemTotal/16)` memory reserve, found while
   reconciling the GitHub runner size, was merged first and accepted after the
-  fact).
+  fact). Adding rows to a statement-check negative-control script in its
+  established pattern (logic unchanged) does not need prior sign-off, but must
+  be reported; changing a script's logic does (lead, 2026-11-15).
 
 When proposing a definition, also give **sanity tests** that would fail if it
 were vacuous or trivial: for example, `X′ = 1` in `K(X)`, `c′ = 0` for
