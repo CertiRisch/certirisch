@@ -36,7 +36,7 @@ lemma single_zpow (a : ℤ) {c : K} (hc : c ≠ 0) (S : ℤ) :
   · rw [zpow_natCast, HahnSeries.single_pow, zpow_natCast, nsmul_eq_mul, mul_comm]
   · rw [zpow_neg, zpow_natCast, HahnSeries.single_pow, single_inv' _ (pow_ne_zero _ hc), zpow_neg,
       zpow_natCast, nsmul_eq_mul]
-    congr 1; ring
+    congr 1; ring_nf
 
 lemma single_eq_C_mul (j : ℤ) (a : K) :
     (HahnSeries.single j a : LaurentSeries K) = HahnSeries.C a * HahnSeries.single j 1 := by
@@ -84,7 +84,7 @@ lemma res_at_inf [CharZero K] (Z : LaurentSeries K) (e : ℕ) {c₁ : K} (hc : c
   have e1 : -1 - (-(e : ℤ) - 1 + -(e * S)) = e + e * S := by ring
   rw [e1]
   push_cast
-  ring
+  ring_nf
 
 /-- Coefficient maps commute with `ld`. -/
 lemma ld_lmap {R : Type*} [Field R] (ρ : K →+* R) (F : LaurentSeries K) :
@@ -132,5 +132,116 @@ lemma coeff_quot_eq_zero (hμ : (CPolynomial.toPoly μ).Monic) {q num den : List
     rw [hlow x.1 (by have := Finset.HasAntidiagonal.mem_antidiagonal.1 hx; omega), zero_mul]
 
 end Witness
+
+/-! ## At a witnessed place over `∞` -/
+
+section AtInf
+
+open Risch.GC CompPoly
+open scoped Differential
+
+local notation "tp" => CPolynomial.toPoly
+
+variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L)
+
+/-- At a place over `t` (`π = x` at infinity), `ε(t) = c·sᵉ` exactly. -/
+lemma eps_t_eq {D : Curve} [Fact (Irreducible D.toPolyK)] {Bi : OrderBasis} {w : PlaceW}
+    [Fact (Irreducible (tp w.μ))] {ε : FF D →+* LaurentSeries (Kμ w.μ)}
+    (hε : IsExpansion D w (RingEquiv.refl _) ε) (pc : PlaceCheck D Bi pX w) :
+    ε (xF D) = HahnSeries.single (w.e : ℤ) (ev w.μ w.c) := by
+  have ho := orderTop_t hε pc
+  have he := pc.e_pos
+  have hx : ε (xF D) = HahnSeries.ofPowerSeries ℤ _ (PowerSeries.C (ev w.μ w.α) +
+      PowerSeries.C (ev w.μ w.c) * PowerSeries.X ^ w.e) := by
+    rw [hε.1]; ext g; rw [HahnSeries.map_coeff]; rfl
+  have hα : ev w.μ w.α = 0 := by
+    have h0 := HahnSeries.coeff_eq_zero_of_lt_orderTop (x := ε (xF D)) (i := 0)
+      (by rw [ho]; exact_mod_cast (show (0 : ℤ) < w.e by omega))
+    rw [hx, show (0 : ℤ) = ((0 : ℕ) : ℤ) from rfl, HahnSeries.ofPowerSeries_apply_coeff] at h0
+    simpa [PowerSeries.coeff_C_mul_X_pow, show w.e ≠ 0 by omega] using h0
+  rw [hx, hα, map_zero, zero_add, map_mul, HahnSeries.ofPowerSeries_X_pow, HahnSeries.ofPowerSeries_C,
+    HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add, mul_one]
+
+/-- **No residue at a witnessed place over `∞` (Decisions 6).** `checkResInfAt` at the place witness
+`w` of S9's fibre, with G2's expansion `ε` and a root `θ` of `μ`: the place `p` of `L` with
+`p.φ ∘ toFF = ρ ∘ ε ∘ phiInf` has `res_p(r dx) = 0`. -/
+theorem GReal.res_r_inf [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+    (hmax : checkMaxAt inp.C B mc = true) (hn : 0 < inp.C.n) {Bi : OrderBasis} {r : BElt}
+    (hd : r.d ≠ 0) {w : PlaceW} [Fact (Irreducible (tp w.μ))] (pc : PlaceCheck inp.C.atInf Bi pX w)
+    {ε : FF inp.C.atInf →+* LaurentSeries (Kμ w.μ)} (hε : IsExpansion inp.C.atInf w (RingEquiv.refl _) ε)
+    {q : List PQ} (hq : checkResInfAt inp.C B r w q = true)
+    (θ : Ck) (hθ : (tp w.μ).eval₂ (algebraMap ℚ Ck) θ = 0) (p : DPlace Ck L)
+    (hp : p.φ.comp R.toFF =
+      ((lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ)).comp ε).comp (phiInf inp.C).toRingHom) :
+    p.res (R.eVal B r) = 0 := by
+  set ρ := AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ
+  have hμm := monic_of_checkIrrQ pc.μIrr
+  have hδ : tp r.d ≠ 0 := fun h => hd (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero]))
+  set Qd := r.d * denExcept B inp.C.n inp.C.n
+  have hQd : tp Qd ≠ 0 := by
+    rw [CPolynomial.toPoly_mul]; exact mul_ne_zero hδ (toPoly_denAll_ne_zero hmax)
+  set Qt := tp (recip Qd Qd.natDegree)
+  have hQt0 : Qt.coeff 0 ≠ 0 := coeff_zero_recip Qd hQd
+  simp only [checkResInfAt] at hq
+  generalize hic : infCoords inp.C B (r.c.map fun c => [c]) r.d [0] = P at hq
+  obtain ⟨S, As⟩ := P
+  dsimp only at hq
+  -- the identity at infinity, in `FF C.atInf`
+  have hid := phiInf_basis inp.C hmax (r.c.map fun c => [c]) r.d hδ [0] 0 hn
+  rw [hic] at hid
+  simp only [List.getD_cons_zero, zpow_zero, one_mul] at hid
+  set b := vecL B inp.C r.c / algebraMap (Polynomial ℚ) (FF inp.C) (tp r.d)
+  have hb : vecL B inp.C (colN (r.c.map fun c => [c]) inp.C.n 0) = vecL B inp.C r.c := by
+    refine vecL_congr fun i hi => ?_
+    simp only [colN, mget, lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi,
+      Option.map_some, Option.getD_some]
+    cases r.c[i]? <;> rfl
+  rw [hb] at hid
+  -- in `ℚ(θ)((s))`
+  set τ := ε (xF inp.C.atInf)
+  have hτ : τ = HahnSeries.single (w.e : ℤ) (ev w.μ w.c) := eps_t_eq hε pc
+  set Den := rhoW w Qt
+  have hDen : ε (algebraMap (Polynomial ℚ) (FF inp.C.atInf) Qt) = HahnSeries.ofPowerSeries ℤ _ Den :=
+    eps_algebraMap hε Qt
+  have hDen0 : PowerSeries.constantCoeff Den ≠ 0 := by
+    have h := HahnSeries.coeff_orderTop_ne (orderTop_unit hε pc Qt hQt0)
+    rwa [hDen, show ((0 : ℤ)) = ((0 : ℕ) : ℤ) from rfl, HahnSeries.ofPowerSeries_apply_coeff,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply] at h
+  have hmul : ε (phiInf inp.C b) * τ ^ S * HahnSeries.ofPowerSeries ℤ _ Den =
+      HahnSeries.ofPowerSeries ℤ _ (numP hε (As.getD 0 [])) := by
+    rw [← hDen, ← map_zpow₀, ← map_mul, ← map_mul, hid, eps_vecL_powB]
+  have hc1 : ev w.μ w.c ≠ 0 := by
+    intro h0
+    have := congrArg (ev w.μ) pc.c_unit
+    rw [ev_nred hμm, map_mul, h0, zero_mul, map_one] at this
+    exact zero_ne_one this
+  rw [hτ] at hmul
+  have hres := res_at_inf _ w.e hc1 S hDen0 hmul
+  -- the check makes the coefficient vanish
+  have hzero : (if (w.e : ℤ) + w.e * S < 0 then (0 : Kμ w.μ) else
+      PowerSeries.coeff ((w.e : ℤ) + w.e * S).natAbs (numP hε (As.getD 0 []) * Den⁻¹)) = 0 := by
+    simp only [Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true,
+      List.all_eq_true, List.mem_range, beq_iff_eq] at hq
+    split_ifs with hK
+    · rfl
+    rcases hq with hq | ⟨⟨hKN, hall⟩, hqK⟩
+    · exact absurd hq hK
+    have hnat : ((w.e : ℤ) + w.e * S).natAbs = ((w.e : ℤ) + w.e * S).toNat := by omega
+    rw [hnat]
+    refine coeff_quot_eq_zero hμm (N := w.ys.length) (T := max (w.M + 1) (w.ys.length + 1))
+      (by omega) (by omega) (approx_numP hμm hε (by omega) _)
+      (approx_sevalQ hμm le_rfl _ (approx_xs w _)) hDen0 hall hqK
+  -- down to `Ck`
+  have hφr : p.φ (R.eVal B r) = lmap ρ (ε (phiInf inp.C b)) := by
+    rw [← R.toFF_val, val_eq_vecL, ← div_eq_mul_inv]
+    exact RingHom.congr_fun hp b
+  have hφx : p.φ R.x = lmap ρ (HahnSeries.single (w.e : ℤ) (ev w.μ w.c))⁻¹ := by
+    rw [← R.toFF_xF, ← RingHom.comp_apply, hp, RingHom.comp_apply, RingHom.comp_apply,
+      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, phiInf_xF, map_inv₀, ← hτ, map_inv₀]
+  rw [DPlace.res, DPlace.w_eq R p, hφr, hφx, ld_lmap, ← map_mul, res_lmap, hres, hzero,
+    mul_zero, map_zero]
+
+end AtInf
 
 end Risch.GCInt
