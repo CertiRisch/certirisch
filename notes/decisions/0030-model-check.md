@@ -995,7 +995,14 @@ standard axioms (`#print axioms`: `propext`, `Classical.choice`, `Quot.sound`); 
 (the route-level forms proved). The reach (F7.5) is unchanged: the measurements were re-run with
 the stated checker at the review (M-2), and the compiled reach guards pass with the built checker.
 
-## Amendment S7d: the route-level form of W8d on ADR 0024's normalized routes (draft; the lead's answers recorded, S7d.11; under review, 2026-11-15)
+## Amendment S7d: the route-level form of W8d on ADR 0024's normalized routes (draft v2, signed off by the lead, 2026-11-15)
+
+**Sign-off record (lead, 2026-11-15).** The review (`notes/reviews/2026-11-15-adr30-s7d.md`) found
+M-1, L-1, L-2, N-1 and N-2; draft v2 applies the lead's resolutions (S7d.12). **No statement
+changed**: S7d-a–c, `canon_accepts_of`, `D_ne_zero_norm`, `canon_accepts_norm` and C1 (S7d-a) are
+as in draft v1. Draft v2 adds C1 for HypB and HypK, `empty_refused` and `padded_never` (the
+reasons two new perturbations are false), forgeries and a guard in the tests, and text. By the
+lead's instruction, S7d is therefore **signed off**, to be built as stage N1 (S7d.10).
 
 Branch `adr30-s7d` (`~/scratch/wt-adr30s7d`). Draft files in `~/scratch/adr30s7d/`:
 - `DraftS7d.lean`: the statements, stage lemmas and control C1 (Appendix S7d-A);
@@ -1023,9 +1030,11 @@ Branch `adr30-s7d` (`~/scratch/wt-adr30s7d`). Draft files in `~/scratch/adr30s7d
   - **`canon_accepts_of`:** `canon_accepts`'s proof with `checkCurve` replaced by its two uses
     (`p.a ≠ 0`, `p.a′ ≠ 0`). A refactor; `canon_accepts`'s statement is unchanged (it becomes a
     corollary). **Proved in the draft** (the same proof, verbatim apart from the two lines);
-  - **`D_ne_zero_norm`** (new): `a′ ≠ 0` when the normalized curve checks. *Plan:* if `a′ = 0` then
-    `a = q ∈ ℚ` (the base is regular), `q ≠ 0`; over `K = AlgebraicClosure ℚ`, `P = (√q/g)²` in
-    `K(x)`, so `Y² − P` has a root, against H1 (`checkCurve_irreducible`). The draft's only `sorry`;
+  - **`D_ne_zero_norm`** (new): `a′ ≠ 0` when the normalized curve checks. *Plan (v2, the review's
+    elementary route, L-2):* if `a′ = 0` then `a = q ∈ ℚ` (`IsRegularTower.base`), `q ≠ 0`
+    (`radNorm_spec`); write `g = u/v` with `u`, `v` coprime: `u²·P = q·v²`; an irreducible `π ∣ P`
+    (one exists, `deg P ≥ 3`) divides `v`, so `π ∤ u` and `π² ∣ P`, against `P` squarefree (H1 at
+    `K = ℚ`, `checkCurve_irreducible`). Over `ℚ`; no algebraic closure. The draft's only `sorry`;
   - **`canon_accepts_norm`**, and **S7d-a–c** from it: **proved in the draft** (given
     `D_ne_zero_norm`), as S7a–c from `canon_accepts`.
 
@@ -1047,7 +1056,7 @@ No new input; no sub-problem is cited.
 | `a = 0` | `radNorm` returns `none` | `radNorm_spec` |
 | `a` constant | impossible on a checked normalized curve | `D_ne_zero_norm` (to be proved) |
 | a refused result | no verdict; the statements need one | the `refused` cases of the proofs |
-| an input undefined everywhere | no normalized verdict (C1) | `no_norm_hyp_verdict_of_undef` (proved), C3 guards |
+| an input undefined everywhere | no normalized verdict (C1) | `no_norm_hyp_verdict_of_undef`, `no_norm_hypB_verdict_of_undef`, `no_norm_hypK_verdict_of_undef` (proved), C3 guards |
 | a `.base` verdict of `routeExpr3` | out of scope: S7a–c, K7 (route `g0`), and per input S4 | — |
 
 ### S7d.4 Honest-input controls and the guard through a producer (C2)
@@ -1058,29 +1067,52 @@ One answered entry of each normalized kind, copied verbatim from ADR 0024's gene
 the entry's producers (the normalized route answers through the producer), the canonical
 certificate accepted, and the producer's certificate (`modelReach`) accepted.
 
-**Negative control of C2:** with the canonical certificate replaced by the empty one, all four
-`modelCheck` guards fail ("did not evaluate to `true`").
+**C2's forgeries (rule 9b; draft v2, review M-1).** Certificates near the canonical one, each
+guarded to differ from it and refused, on all four entries (the honest certificate passes):
+- **`fRoot`:** the root opened as `root 2 [k₁ + 2]` (the identity `2c₁ = k₁` fails);
+- **`fRw`:** the half-integer node read as an integer rewrite `rw [(k₁ − 1)/2]` (the identity fails);
+- **`canonCert eU` read on `e`'s positions.**
 
-**C3 (rule 9b):** each entry with `0·(1/(x − x))` added, undefined in every structure: the
-canonical certificate is refused, and `routeExpr3` with the same producers gives no verdict.
+The review's third shape, later half-integer nodes opening new roots (F7's mutant C1), cannot be
+applied here: **none of the 91 entries has a second half-integer node** (measured: `rootOf` count
+0 on every entry's canonical certificate, `~/scratch/adr30s7d/meas2/`). On these entries that
+forgery is the honest certificate itself. The shape stays pinned by F7's tests (`e4`, two
+half-integer nodes). Draft v1's negative control (the empty certificate) was vacuous (M-1) and is
+dropped.
 
-**Run:** `lake env lean ~/scratch/adr30s7d/TestsS7d.lean`: rc 0, 8 s, peak 4,581 MB.
+**C3 (rule 9b):** each entry with `0·(1/(x − x))` added, undefined in every structure: the canonical
+certificate and the producer's (`!modelReach eU`, review N-1) are refused, and `routeExpr3` with
+the same producers gives no verdict.
+
+**Run** (draft v2): `lake env lean ~/scratch/adr30s7d/TestsS7d.lean`: rc 0, 10 s, peak 4,559 MB.
 
 ### S7d.5 Statement-level controls
 
-- **C1** (`no_norm_hyp_verdict_of_undef`, proved in the draft): on an input undefined in every
-  structure, the normalized Hyp route never answers with a verdict. S7d-a gives a certificate,
-  S1 a structure in which the input is defined. So S7d excludes something.
-- **Perturbations** (to enter `test_adr30_statements.py` at the build, as S7a–c's): run now on the
-  draft, each must fail to compile, and does:
+- **C1** (proved in the draft, for all three routes since v2, review L-1:
+  `no_norm_hyp_verdict_of_undef`, `no_norm_hypB_verdict_of_undef`, `no_norm_hypK_verdict_of_undef`):
+  on an input undefined in every structure, no normalized route answers with a verdict. S7d gives
+  a certificate, S1 a structure in which the input is defined. Its hypothesis is inhabited
+  (`undef_padded`). This is the amendment's content control.
+- **Perturbations** (draft v2, review M-1), run on the draft; each must fail to compile, and does.
+  Two kinds:
+  - **drift controls** (a textual change of a statement; what `test_adr30_statements.py` checks):
+    P0 and P1 are drift controls only. **P0's statement is true** (`empty_refused`: the empty
+    certificate witnesses `∃ c, modelCheck e c = false`), and **P1's is true** (the review: `hr`
+    alone implies a verdict). They fail because the unchanged proofs no longer fit;
+  - **false statements**, each with a machine-checked reason:
 
-  | perturbation | errors |
-  |---|---|
-  | S7d-a with a false conclusion (`modelCheck e c = false`) | 2 |
-  | S7d-b without its verdict hypothesis | 1 |
-  | S7d-c for every certificate (`∀ c`) | 1 |
+  | perturbation | kind | why it is false | errors |
+  |---|---|---|---|
+  | P0: S7d-a with `∃ c, modelCheck e c = false` | drift (true) | — | 2 |
+  | P1: S7d-b without its verdict hypothesis | drift (true) | — | 3 |
+  | P2: S7d-c for every certificate (`∀ c`) | false | the empty certificate (`empty_refused`) | 2 |
+  | P3: S7d-a concluding `modelCheck e ⟨[]⟩ = true` | false | `empty_refused` | 2 |
+  | P4: S7d-b concluding acceptance for the padding of `e` | false | `padded_never` | 3 |
 
-  The unperturbed draft compiles (one `sorry`, `D_ne_zero_norm`).
+  The hypotheses of P2–P4 are inhabited: C2's entries satisfy them (`routeExpr3`'s tag and
+  verdict guarded). The review's other suggestion, `hv` changed to `verdict = none`, would make
+  S7d-b's hypotheses inconsistent (`hr` implies a verdict), so a vacuous control; not used. The
+  unperturbed draft compiles (one `sorry`, `D_ne_zero_norm`).
 
 ### S7d.6 Path coverage and stand-ins
 
@@ -1097,7 +1129,7 @@ stand-ins.
 | the normalized source check not transferring to `e`'s problem | S7's walk has no source | `canon_accepts_norm` (through ADR 0024's `checkSrcH_norm`) |
 | the radicand's value a constant (`ℚ(x)(log a)` irregular) | the regularity check refuses | `D_ne_zero_norm` |
 | `canon_accepts` relying on the original curve check | S7 does not apply to `g²·P` | `canon_accepts_of` |
-| an undefined input answered on a normalized route | a verdict without a model | `no_norm_hyp_verdict_of_undef` |
+| an undefined input answered on a normalized route | a verdict without a model | `no_norm_hyp_verdict_of_undef`, `no_norm_hypB_verdict_of_undef`, `no_norm_hypK_verdict_of_undef` |
 
 `python3 scripts/check_failure_sites.py notes/decisions/0030-model-check.md --section "S7d.7 Failure-site table" --draft ~/scratch/adr30s7d/DraftS7d.lean`:
 
@@ -1106,7 +1138,7 @@ ok   row a normalized verdict with no certificate: routed3_check_of_hyp, routed3
 ok   row the normalized source check not transferring to `e`'s problem: canon_accepts_norm, checkSrcH_norm
 ok   row the radicand's value a constant (`ℚ(x)(log a)` irregular): D_ne_zero_norm
 ok   row `canon_accepts` relying on the original curve check: canon_accepts_of
-ok   row an undefined input answered on a normalized route: no_norm_hyp_verdict_of_undef
+ok   row an undefined input answered on a normalized route: no_norm_hyp_verdict_of_undef, no_norm_hypB_verdict_of_undef, no_norm_hypK_verdict_of_undef
 failure-site check passed (5 rows, draft /home/claude/scratch/adr30s7d/DraftS7d.lean)
 exit 0
 ```
@@ -1142,10 +1174,13 @@ have `normXY = none`), so the normalized routes' corpus is these 91. Measured on
 
 | stage | content | size | cap |
 |---|---|---|---|
-| N1 | `canon_accepts_of` (refactor, `canon_accepts` as its corollary), `D_ne_zero_norm`, `canon_accepts_norm`, S7d-a–c, C1; statement check entries and the three perturbations; C2/C3 into `Test/`; lemma map; README; ADR 0024's W8d note | 200–450 | 2 days |
+| N1 | `canon_accepts_of` (refactor, `canon_accepts` as its corollary; lint tidied, N-2), `D_ne_zero_norm`, `canon_accepts_norm`, S7d-a–c, C1 (three routes), `empty_refused`, `padded_never`; statement check entries and perturbations (P0–P4); C2/C3 with the forgeries into `Test/`; lemma map; README; ADR 0024's W8d note | 250–500 | 2 days |
 
 **Stop and report:**
-1. `D_ne_zero_norm` needs more than H1 and the base's regularity.
+1. `D_ne_zero_norm` needs more than: `IsRegularTower.base`, `radNorm_spec`, H1 at `K = ℚ`
+   (squarefree, `deg ≥ 3`), the transport `Lvl 0 → RatFunc ℚ` (`toR0`, `toRF_of_isPoly`), and
+   unique factorization in `ℚ[X]` (coprime numerator and denominator; an irreducible factor of
+   `P`). New mathematics beyond these, or an algebraic closure, stops (review L-2).
 2. A normalized verdict whose canonical certificate is refused (a counterexample to S7d).
 3. Any signed-off statement or definition has to change (`canon_accepts`' statement included).
 4. The stage exceeds its cap.
@@ -1162,6 +1197,19 @@ have `normXY = none`), so the normalized routes' corpus is these 91. Measured on
 2. **Yes:** `Expr` only; the trig form (W10g) stays with the trig layer.
 
 A short review is starting.
+
+### S7d.12 The review's findings and their resolution (lead, 2026-11-15)
+
+| finding | resolution |
+|---|---|
+| **M-1** | P0–P2 relabelled; P0 and P1 are drift controls (their statements are true); P2–P4 are false statements, with `empty_refused` and `padded_never` as the reasons (S7d.5). C2's empty-certificate control replaced by forgeries near `canonCert` (`fRoot`, `fRw`, `canonCert eU` on `e`), each refused on all four entries while the honest certificate passes (S7d.4). The review's "later half-integer nodes" shape is the honest certificate on every entry of the corpus (none has a second half-integer node; measured), so it is recorded, not used; the "`hv` = none" perturbation would be vacuous, recorded, not used |
+| **L-1** | C1 for HypB and HypK (`no_norm_hypB_verdict_of_undef`, `no_norm_hypK_verdict_of_undef`), proved in the draft |
+| **L-2** | `D_ne_zero_norm` to be proved by the elementary route over `ℚ`, citing `IsRegularTower.base`; trigger 1 reworded to name what is expected (S7d.10) |
+| **N-1** | `#guard !modelReach eU` in C3 |
+| **N-2** | **Tidied** at N1: `canon_accepts_of`'s inherited lint warnings (`if_false`, the two unused simp arguments) are fixed; the refactor stays checked by the review's diff, and `canon_accepts`' statement is unchanged |
+
+**The checklist re-run on draft v2:** the draft compiles (one `sorry`); the tests rc 0, 10 s, peak
+4,559 MB; five perturbations rejected (S7d.5); the failure-site check (below, S7d.7).
 
 ## Appendix A: the Lean draft v1 (`~/scratch/adr30/Draft.lean`, verbatim)
 
@@ -2586,7 +2634,7 @@ end Risch.NonVacF7.RouteLevel
 }
 ```
 
-### Appendix S7d-A: the statements, stage lemmas and C1 (`~/scratch/adr30s7d/DraftS7d.lean`, verbatim)
+### Appendix S7d-A: the statements, stage lemmas and controls (`~/scratch/adr30s7d/DraftS7d.lean`, draft v2, verbatim)
 
 ```lean
 import Risch
@@ -2689,9 +2737,10 @@ theorem canon_accepts_of {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk :
 
 
 /-- **The radicand is not a constant (stage S1).** On a normalized problem whose curve checks,
-`a = g²·P` has `a′ ≠ 0`. *Plan:* if `a′ = 0` then `a = q ∈ ℚ` (the base is regular), `q ≠ 0`; over
-`K = AlgebraicClosure ℚ`, `P = (√q/g)²` in `K(x)`, so `Y² − P` has a root, against H1
-(`checkCurve_irreducible`). -/
+`a = g²·P` has `a′ ≠ 0`. *Plan:* if `a′ = 0` then `a = q ∈ ℚ` (`IsRegularTower.base`), `q ≠ 0`
+(`radNorm_spec`). Write `g = u/v`, `u`, `v` coprime polynomials: `u²·P = q·v²`. An irreducible
+`π ∣ P` (one exists: `deg P ≥ 3`) divides `v`, so `π ∤ u` and `π² ∣ P`, against `P` squarefree
+(H1 at `K = ℚ`, `checkCurve_irreducible`). Elementary, over `ℚ` (review L-2). -/
 theorem D_ne_zero_norm {p : XYProblem} {nq : NormProblem} (hq : normXY p = some nq)
     {s : HypStored} {c : HypCert} (hc : checkCurve (nq.q.toHyp s) c = true) :
     Tower.base.D p.a ≠ 0 := by
@@ -2767,15 +2816,59 @@ theorem no_norm_hyp_verdict_of_undef {pr : Producers} {pr2 : Producers2} {e : Ex
     obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod hc
     exact absurd hdef (hu L S X)
 
+/-- **C1 for HypB** (review L-1). -/
+theorem no_norm_hypB_verdict_of_undef {pr : Producers} {pr2 : Producers2} {e : Expr}
+    (hu : ∀ (L : Type) [Field L] [Differential L] (S : ExpLog L) (X : L), ¬ e.Defined S X)
+    {p : XYProblem} {hp : toXY e = some p} {nq : NormProblem} {hq : normXY p = some nq}
+    {s : HypStored} {r : HypBResult (nq.q.toHyp s)}
+    (hr : routeExpr3 pr pr2 e = .hypB p hp nq hq s r) :
+    (routeExpr3 pr pr2 e).verdict = none := by
+  rcases hv : (routeExpr3 pr pr2 e).verdict with _ | b
+  · rfl
+  · obtain ⟨c, hc⟩ := routed3_check_of_hypB hr hv
+    obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod hc
+    exact absurd hdef (hu L S X)
+
+/-- **C1 for HypK** (review L-1). -/
+theorem no_norm_hypK_verdict_of_undef {pr : Producers} {pr2 : Producers2} {e : Expr}
+    (hu : ∀ (L : Type) [Field L] [Differential L] (S : ExpLog L) (X : L), ¬ e.Defined S X)
+    {p : XYProblem} {hp : toXY e = some p} {nq : NormProblem} {hq : normXY p = some nq}
+    {s : HypStored} {o : HypKOffer} {r : HypKResult (QF o.d) (nq.q.toHyp s)}
+    (hr : routeExpr3 pr pr2 e = .hypK p hp nq hq s o r) :
+    (routeExpr3 pr pr2 e).verdict = none := by
+  rcases hv : (routeExpr3 pr pr2 e).verdict with _ | b
+  · rfl
+  · obtain ⟨c, hc⟩ := routed3_check_of_hypK hr hv
+    obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod hc
+    exact absurd hdef (hu L S X)
+
+/-- The empty certificate is refused for every input (it visits no position): the reason the
+perturbation "S7d-a concluding `modelCheck e ⟨[]⟩ = true`" is false (review M-1). -/
+theorem empty_refused (e : Expr) : modelCheck e ⟨[]⟩ = false := by
+  have h : 0 < e.subterms.length :=
+    List.length_pos_of_mem (Expr.mem_subterms.mpr (Expr.mem_allSub_self e))
+  simp only [modelCheck, modelCheckE, mwalk, List.foldlM_nil, bind, Except.bind, pure,
+    Except.pure, MSt.init]
+  simp [show (0 : ℕ) ≠ e.subterms.length by omega, throw, throwThe, MonadExceptOf.throw]
+
 /-- The padding `e + 0·(1/(x − x))` is undefined in every structure. -/
 theorem undef_padded (e : Expr) {L : Type} [Field L] [Differential L] (S : ExpLog L) (X : L) :
     ¬ (Expr.add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))).Defined S X := by
   rintro ⟨-, -, -, h⟩; apply h; show X + -X = 0; ring
 
+
+/-- No certificate is accepted for the padding (S1 and `undef_padded`): the reason the perturbation
+"S7d-b concluding acceptance for the padding of `e`" is false (review M-1). -/
+theorem padded_never (e : Expr) (c : MCert) :
+    modelCheck (.add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))) c = false := by
+  by_contra h
+  obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod (Bool.not_eq_false _ ▸ h)
+  exact undef_padded e S X hdef
+
 end Risch.NonVac.S7d
 ```
 
-### Appendix S7d-B: the tests (`~/scratch/adr30s7d/TestsS7d.lean`, verbatim)
+### Appendix S7d-B: the tests (`~/scratch/adr30s7d/TestsS7d.lean`, draft v2, verbatim)
 
 ```lean
 import Risch
@@ -2924,12 +3017,29 @@ One answered entry of each normalized kind, copied verbatim from `Test/RouteNorm
 N4's generated tests: `eK`, its `e_t`, the producers' offers). For each:
 - **C2 (honest, through a producer):** `routeExpr3`'s tag and verdict, the canonical certificate
   accepted, and the producer's certificate accepted;
+- **C2's forgeries (rule 9b; review M-1):** certificates near the canonical one, each refused on
+  every entry: the root opened as `root 2 [k₁ + 2]` (the identity fails); the half-integer node
+  read as an integer rewrite `rw [(k₁ − 1)/2]` (the identity fails); `canonCert eU` read on `e`'s
+  positions. (The review's other shape, later half-integer nodes opening new roots, is the honest
+  certificate itself on these entries: none of the 91 has a second half-integer node, measured.)
 - **C3 (negative control):** the same input with `0·(1/(x − x))` added, undefined in every
-  structure: the canonical certificate is refused, and `routeExpr3` with the same producers gives
-  no verdict.
+  structure: the canonical certificate and the producer's are refused, and `routeExpr3` with the
+  same producers gives no verdict.
 -/
 
 namespace Risch.NonVac.TestsS7d
+
+/-- Forgery: the root opened with `k₁ + 2`. -/
+def fRoot (c : Risch.NonVac.MCert) : Risch.NonVac.MCert :=
+  ⟨c.visit.map fun pa => (pa.1, match pa.2 with
+    | .root 2 [k] => .root 2 [k + 2]
+    | a => a)⟩
+
+/-- Forgery: the half-integer node read as an integer rewrite. -/
+def fRw (c : Risch.NonVac.MCert) : Risch.NonVac.MCert :=
+  ⟨c.visit.map fun pa => (pa.1, match pa.2 with
+    | .root 2 [k] => .rw [(k - 1) / 2]
+    | a => a)⟩
 
 namespace E4_1_0__a_sin__m__b_trg__n_m_401
 
@@ -2969,9 +3079,16 @@ def pr2C : Producers2 := ⟨pr2.g0k,
 #guard (routeExpr3 pr pr2 e).verdict == some true
 #guard Risch.NonVac.modelCheck e (Risch.NonVac.canonCert e)
 #guard Risch.NonVac.modelReach e
+-- C2's forgeries (rule 9b): each refused
+#guard (fRoot (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRoot (Risch.NonVac.canonCert e))
+#guard (fRw (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRw (Risch.NonVac.canonCert e))
 -- C3: undefined everywhere: refused by the canonical certificate, no verdict from the router
 def eU : Expr := .add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))
 #guard !Risch.NonVac.modelCheck eU (Risch.NonVac.canonCert eU)
+#guard !Risch.NonVac.modelReach eU
+#guard !Risch.NonVac.modelCheck e (Risch.NonVac.canonCert eU)
 #guard (routeExpr3 pr pr2 eU).verdict == none
 
 end E4_1_0__a_sin__m__b_trg__n_m_401
@@ -3014,9 +3131,16 @@ def pr2C : Producers2 := ⟨pr2.g0k,
 #guard (routeExpr3 pr pr2 e).verdict == some false
 #guard Risch.NonVac.modelCheck e (Risch.NonVac.canonCert e)
 #guard Risch.NonVac.modelReach e
+-- C2's forgeries (rule 9b): each refused
+#guard (fRoot (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRoot (Risch.NonVac.canonCert e))
+#guard (fRw (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRw (Risch.NonVac.canonCert e))
 -- C3: undefined everywhere: refused by the canonical certificate, no verdict from the router
 def eU : Expr := .add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))
 #guard !Risch.NonVac.modelCheck eU (Risch.NonVac.canonCert eU)
+#guard !Risch.NonVac.modelReach eU
+#guard !Risch.NonVac.modelCheck e (Risch.NonVac.canonCert eU)
 #guard (routeExpr3 pr pr2 eU).verdict == none
 
 end E4_2_7__d_trig__m__a_b__c_cos__n__p_m_196
@@ -3059,9 +3183,16 @@ def pr2C : Producers2 := ⟨pr2.g0k,
 #guard (routeExpr3 pr pr2 e).verdict == some true
 #guard Risch.NonVac.modelCheck e (Risch.NonVac.canonCert e)
 #guard Risch.NonVac.modelReach e
+-- C2's forgeries (rule 9b): each refused
+#guard (fRoot (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRoot (Risch.NonVac.canonCert e))
+#guard (fRw (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRw (Risch.NonVac.canonCert e))
 -- C3: undefined everywhere: refused by the canonical certificate, no verdict from the router
 def eU : Expr := .add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))
 #guard !Risch.NonVac.modelCheck eU (Risch.NonVac.canonCert eU)
+#guard !Risch.NonVac.modelReach eU
+#guard !Risch.NonVac.modelCheck e (Risch.NonVac.canonCert eU)
 #guard (routeExpr3 pr pr2 eU).verdict == none
 
 end E4_7_7_Trig_functions_m_1269
@@ -3107,9 +3238,16 @@ def pr2C : Producers2 := ⟨pr2.g0k,
 #guard (routeExpr3 pr pr2 e).verdict == some true
 #guard Risch.NonVac.modelCheck e (Risch.NonVac.canonCert e)
 #guard Risch.NonVac.modelReach e
+-- C2's forgeries (rule 9b): each refused
+#guard (fRoot (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRoot (Risch.NonVac.canonCert e))
+#guard (fRw (Risch.NonVac.canonCert e)).visit != (Risch.NonVac.canonCert e).visit
+#guard !Risch.NonVac.modelCheck e (fRw (Risch.NonVac.canonCert e))
 -- C3: undefined everywhere: refused by the canonical certificate, no verdict from the router
 def eU : Expr := .add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))
 #guard !Risch.NonVac.modelCheck eU (Risch.NonVac.canonCert eU)
+#guard !Risch.NonVac.modelReach eU
+#guard !Risch.NonVac.modelCheck e (Risch.NonVac.canonCert eU)
 #guard (routeExpr3 pr pr2 eU).verdict == none
 
 end E4_4_7__d_trig__m__a_b__c_cot__n__p_m_132
