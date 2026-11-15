@@ -181,5 +181,18 @@ theorem runG0F_total (prod : G0FInput → Option G0FCert) (inp : G0FInput) (c : 
 example : type_of% @runG0F_total = type_of% @_root_.Risch.G0F.runG0F_total := rfl
 #same_binders runG0F_total _root_.Risch.G0F.runG0F_total
 
+/-- **S10 (v2, review H-1: non-vacuity).** For every input that `checkG0F` accepts (with some
+certificate) and every algebraically closed `C` of characteristic 0, a realization exists. (The
+nodes adjoined one at a time as algebraic elements over `C(x)`, `r = 0` for a zero base; the
+derivation extends uniquely; the constants stay `C`.) -/
+theorem exists_g0fRealization {inp : G0FInput} {c : G0FCert} (hc : checkG0F inp c = true)
+    (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] :
+    ∃ (L : Type u) (_ : Field L) (_ : Differential L) (_ : Algebra C L),
+      Nonempty (G0FRealization inp C L) :=
+  by apply _root_.Risch.G0F.exists_g0fRealization <;> assumption
+
+example : type_of% @exists_g0fRealization.{u} = type_of% @_root_.Risch.G0F.exists_g0fRealization.{u} := rfl
+#same_binders exists_g0fRealization _root_.Risch.G0F.exists_g0fRealization
+
 
 end Risch.G0F.Adr31Statements
