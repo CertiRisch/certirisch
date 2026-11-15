@@ -801,6 +801,133 @@ is merged through `gate_merge.sh` before K6** (lead, answer 3): a sound run whos
 classically impossible at eligible primes. Then K6 (milestone: totality). Merges at milestones
 (rule 12).
 
+## K6, revised plan (draft for re-review, 2026-11-15)
+
+**Not signed off.** This section answers the K6 review (`notes/reviews/2026-11-15-adr27-k6.md`) at
+the lead's request (2026-11-15): an assessment of H-1's options (c′) and (a), a recommendation, and
+the plan with M-1, M-2, M-3, L-1, L-2, L-3 and S13 folded in. It replaces the K6 row and F1–F9
+above once signed off. **No statement or signed-off definition changes under the recommendation.**
+
+### H-1: the assessment
+
+**What T19's proof needs at a closed point `Q̄` with `x̄ ∉ F_p`.** F8 reads `χ̄`'s divisor point by
+point. Two kinds of points can have `x̄ ∉ F_p`:
+- `D`'s points (the reviewer's `iQ2` at `p = 3, 11, 13`);
+- `X`'s points, before the pattern is proved (Remark 1.3's rationality is a consequence of the
+  pattern, which is what F8 proves).
+
+**Option (c′): narrow T19 to primes where `D`'s support splits completely.**
+
+- **Is the statement sound?** Yes. The narrowed T19′ is a special case of T19, which is true
+  classically.
+- **Does it need the Galois closure at run time?** No.
+  - The condition is computable on the run's own data: `ū_D` has `deg ū_D` roots in `F_p`,
+    counted with multiplicity. That is `D`'s points with `x̄ ∈ F_p`, and `ȳ = v̄_D(x̄) ∈ F_p`.
+  - The Galois closure appears only inside T20′'s existence proof, abstractly. Mathlib provides
+    the splitting field of `N(u_D)·(x² − d)` over `ℚ`, `IsGalois`, and a primitive element `θ`
+    with monic minimal polynomial `f ∈ ℤ[x]`. Normality gives polynomials `h_j` with
+    `f(h_j(x)) ≡ 0 (mod f)` and `∏(h_j − h_k)² ≡ disc f (mod f)`, and polynomials `g_i` for the
+    roots of `u_D`.
+  - Schur's lemma (for `f(0) ≠ 0`: `f(f(0)·k·∏S)/f(0) ≡ 1 (mod ∏S)`, about 150–300 lines) gives
+    infinitely many `p` with `p ∣ f(n)` for some `n`. At such `p`, outside finitely many bad primes, `f̄` and then `ū_D` split.
+  - So nothing is computed or certified; T20′ is an existence proof. Estimate: 900–1,800 lines.
+- **Does it remove the degree > 1 discs from the proof? No.** It removes `D`'s, but not `X`'s:
+  - The `x`-line norm is Galois-free (`finRed`/`finPart_spec` already reduce the roots of an
+    integral polynomial). It gives only the **sum** `ord_{Q̄} χ̄ + ord_{ιQ̄} χ̄` at a non-Weierstrass
+    `Q̄`.
+  - At a Weierstrass `Q̄ = ιQ̄`, it does give the single order (`ord_{W̄} N(χ̄) = 2·ord_{W̄} χ̄`).
+  - Linear equivalence cannot replace the per-branch order. Suppose a zero of order `a ≥ 1` at
+    `Q̄` and a pole of order `1 + a` at `ιQ̄`, at each point of a Frobenius orbit of size
+    `r ∈ {2, 3}` (`k_ξ = 1`). Using `Q̄ + ιQ̄ ∼ 2∞`, this gives an effective `E′ ∼ (deg E′)·∞` of
+    degree `e + 2ar > g`, which Riemann–Roch allows.
+  - So excluding it needs the per-branch order at `X`'s degree-`r` discs, which is option (a)'s
+    lemma.
+- **Cost.** (c′) is (a)'s per-disc lemma (for `X`), plus T20′ (900–1,800), plus a changed
+  `Eligible`/T19/T20 (sign-off).
+- **Not recommended.** The reviewer's (c) already noted that `X`'s discs remain.
+
+**Option (a): F7 at every closed point, over an unramified `𝒪_r`.** All the needed Mathlib pieces
+exist on the pin (`#check`ed 2026-11-15):
+- `PowerSeries.exists_isWeierstrassFactorization` over any complete local ring (already used over
+  `ℤ_p` in `Pkg.lean` and over `𝒪₂` in `O2.lean`);
+- `Polynomial.IsDistinguishedAt`;
+- `IsAdicComplete.henselianRing`.
+
+What is missing is a model of `𝒪_r` and a generic per-disc lemma:
+
+- **`𝒪_r` (500–900 lines).**
+  - For `F̄ ∈ F_p[x]` irreducible of degree `r` (`r ≤ 6`: `F_p(x̄, ȳ)` has degree `≤ 2·3`), take
+    a root `θ ∈ 𝕂` of a monic lift.
+  - `𝒪_r := ℤ_p[θ] ⊂ 𝕂`. It has `‖Σ uᵢθⁱ‖ = maxᵢ ‖uᵢ‖`, since the residues `1, θ̄, …, θ̄^{r−1}`
+    are a basis.
+  - It is local with maximal ideal `(p)`, and `IsAdicComplete` holds coordinatewise.
+  - This is `O2.lean`'s 262 lines, generalized from 2 coordinates to `r`.
+- **Centres and branches (400–800 lines).**
+  - Each `Q̄ = (ξ, η) ∈ C̄(𝓀[𝕂])` lifts to `c ∈ 𝒪_r` with `rd c = ξ`.
+  - Off Weierstrass points, the branch `Y ∈ 𝒪_r⟦t⟧` comes by Hensel (`2` a unit).
+  - At Weierstrass points, `y` is the parameter (`PkgW.lean`'s method).
+  - The conjugate-`ȳ` case is subsumed by taking `r` the degree of `F_p(ξ, η)`. K1b's `𝒪₂` stays,
+    for T8.
+- **Per-disc F7 (600–1,200 lines).**
+  - Weierstrass factorization of `(a + b·Y)(c + t)` over `𝒪_r` gives a distinguished `Z` with
+    `deg Z = ord_t` of the reduction.
+  - The roots of `Z` are the points of the divisor in the disc. This generalizes K5's
+    `DistRoots`/`EvAt` from `ℤ_p`/`𝒪₂` to `𝒪_r`.
+- **No Galois-orbit aggregation.** F8 works over `k = 𝓀[𝕂]` (the residue field of `ℚ̄_p`,
+  algebraically closed), and every point of `C̄(k)` gets its own disc.
+- **Total for F7 in general: 1,500–2,900 lines.** This replaces "F7 at rational discs only"; it is
+  not added to it.
+
+**Recommendation: (a).**
+- It keeps T19–T21 and K13 as signed off, so no statement changes.
+- It is the only option of the two whose proof closes the circle at `X`'s discs.
+- It needs no Galois closure.
+- It also covers genus `≥ 4` centres on the specialization side. That is a first step towards the
+  `hcen` amendment's Option B; T1/T6 beyond `ℚ_p` would still be needed for T8 there.
+
+### The other findings, folded in
+
+| finding | resolution in the plan |
+|---|---|
+| **M-1** | **No new descent lemma.** `Descent.lean`'s `cnsmul_fn` (ADR 0023, merged) already gives an explicit `Fn` `(a + b·y)/den` over `ℚ(√d)`, `(cnsmulFn g PQ D m).2`, with `HasDivG` of `m·mpDiv D − mpDiv X` in **every** realization, and `cnsmulFn_fst` identifies `X` with `XK`. The review missed it. What remains is the **bridge** from `HasDivG` in a realization over `𝕂` to per-disc counts for the numerator `a + b·y` and the denominator `den(x)` separately. T8's `divisor_factsT8` method (F1–F3 from `HasDivG`) is generalized from `N·X` to `m·D − X` (300–600). F7's right-hand side is stated as these counts |
+| **M-2** | Added. **F1′** is multiplicativity of F1's orders (at Weierstrass points through the parameter map `y ↦ t`, `x − r ↦ t²/h`, `p` odd). **F3′** is integrality: no finite poles ⇒ `A + B·y`, the `F̄_p` version of `Rep.lean`'s `exists_AB`. Both are Mumford-level |
+| **M-3** | F9 is restated as **producer correctness**: `multAt` returns the multiplicity; `henselSqrt` satisfies `pembOK`; `finPart`'s and the traces' readings are resolved for `k` large; `freeRes` is not a root of `u`; and the **reverse trace identity** (pattern ⇒ `T̄ᵢ = 0`) is assembled from `pattern_core`'s per-term lemmas (600–1,200) |
+| **L-1** | T20 uses `M = d·(N/d)²·k² − 1`, with `d ∣ N` (`canonRes`: `d` a squarefree integer). Any prime `q ∣ M` has `q ∉ S`, `q ∤ d`, and `d` a square mod `q`. Good reduction comes from `checkRes`'s Bézout pair `(s, t)` for `gcd(P, P′)`. No Dirichlet, no Chebotarev |
+| **L-2** | Added: `redMP` of an integral valid pair is valid over `F_p`, and its divisor is the specialization (part of the F8 bridge); **F4 at the divisor level** (effective, degree `≤ g`, no `Q + ιQ` or `2W`, `∼ 0` ⇒ `0`); **Remark 1.3** as a lemma (multiplicities `≥ 2`, Frobenius-equal, `2r ≤ g ≤ 3` ⇒ `r = 1`); **base change**: Cantor (`xgcd`, `/`, `%`, `monicize`) commutes with `ZMod p → k`, where `k = 𝓀[𝕂]`, so that F7's `rd` and F1–F6 use the same field |
+| **L-3** | **S12** is clarified: quotients `(A + B·y)/n(x)` are inside the allowed language. **S13** is added (below) |
+
+### The revised K6 row and stop triggers
+
+| part | content | lines (my guess) |
+|---|---|---|
+| F1, F1′ | orders through the norm; multiplicativity | 400–800 |
+| F2–F4, F3′ | degree zero, `L(d∞)`, integrality, F4 at the divisor level | 450–900 |
+| F5 | Cantor over `k` (V2/V3's algebra reused, the orders redone with F1) | 600–1,200 |
+| F6 | the order (`firstZero`, pigeonhole), base change `ZMod p → k` | 250–500 |
+| F7 | `𝒪_r`, centres and branches, per-disc Weierstrass counts | 1,500–2,900 |
+| F8 | `cnsmul_fn`'s function, the bridge (M-1), `redMP` validity, Remark 1.3, the pattern | 500–1,100 |
+| F9 | producer correctness, the reverse trace identity | 600–1,200 |
+| T19–T21 | assembly; T20 with L-1's integer | 300–600 |
+| **total** | | **4,600–9,200** |
+
+**Cap: 22 working days.** That is the plan's other rows' planning rate of about 400 lines a day,
+applied to the upper estimate. For comparison, K1–K5 together added 14,214 lines (insertions) under
+`Risch/JacK/` on 2026-11-14 (`git log --numstat`), well above that rate. S1 (1.5 × cap) applies.
+
+**Stop triggers, revised:**
+- S12 stays, with the clarification above.
+- **S13 (K6; review L-3, as revised):** F7 needs residue discs beyond the unramified `𝒪_r` model,
+  for example a ramified `x`-centre or a point of `C̄` whose residue field has degree `> 6`. Stop
+  and report before building them.
+- S7 stays as the cost fallback: ship K0–K5 without T19–T21.
+
+**Order inside K6:**
+1. F7 first: the model and the per-disc lemma, the least certain part. A spike on `iQ2` at `p = 3`
+   (a degree-2 point of `D`) checks it end to end.
+2. Then F1–F6 and F8–F9.
+3. Then T19–T21.
+4. Merge at the milestone (T21).
+
 ## Open questions for the lead
 
 None open. v1's four questions were answered by the lead on 2026-11-14 (see "The lead's answers
