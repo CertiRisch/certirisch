@@ -5,7 +5,8 @@ import Risch
 
 The statements of ADR 0032 (accepted 2026-11-15, draft v2, Appendix A; amendment A1) proved so far:
 GI-S2 (`GReal.deriv_bL`) and GI-S3 (`GReal.herm_sound`), stage GI1; GI-S1 (`checkCurveG_absIrr`, as
-restated by amendment A1) and GI-S9 (`exists_gReal`, as restated by amendment A1), stage GI2.
+restated by amendment A1) and GI-S9 (`exists_gReal`, as restated by amendment A1), stage GI2; GI-S4
+(`residueFree_algebraic`), stages GI2–GI3.
 Each copy is the signed-off text,
 proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and
 `#same_binders copy repo` (as ADR 0023's, 0025's and 0029's checks; the statements are
@@ -41,7 +42,7 @@ elab "#same_binders " a:ident b:ident : command => do
 
 namespace Adr32Check
 
-open Risch.GC Risch.GCInt CompPoly
+open Risch Risch.GC Risch.GCInt CompPoly
 open scoped Differential
 
 variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
@@ -73,6 +74,17 @@ theorem checkCurveG_absIrr (c : GCert) (h : checkCurveG inp c = true) :
 
 example : type_of% @checkCurveG_absIrr = type_of% @_root_.Risch.GCInt.checkCurveG_absIrr := rfl
 #same_binders checkCurveG_absIrr _root_.Risch.GCInt.checkCurveG_absIrr
+
+-- residueFree_algebraic (GI-S4): text of ADR 0032 Appendix A (accepted 2026-11-15)
+theorem residueFree_algebraic (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c = true)
+    (hh : checkHerm inp.C c.B c.dw c.g c.hw = true) (hn : checkNil inp.C c.mc c.hw.r c.k c.Q = true)
+    (hi : checkResInf inp.C c = true)
+    (he : HasElementaryIntegralAnyConstants L (R.eVal c.B c.hw.r)) :
+    ∃ v : L, v′ = R.eVal c.B c.hw.r := by
+  exact _root_.Risch.GCInt.residueFree_algebraic R c hc hh hn hi he
+
+example : type_of% @residueFree_algebraic.{0} = type_of% @_root_.Risch.GCInt.residueFree_algebraic.{0} := rfl
+#same_binders residueFree_algebraic _root_.Risch.GCInt.residueFree_algebraic
 
 -- exists_gReal (GI-S9): text of ADR 0032 amendment A1 (signed off 2026-11-15)
 theorem exists_gReal (c : GCert) (hc : checkCurveG inp c = true) :
