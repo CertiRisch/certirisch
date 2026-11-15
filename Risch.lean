@@ -514,6 +514,12 @@ import Risch.NonVac.Meaning
 import Risch.NonVac.Model
 import Risch.NonVac.Sound
 import Risch.NonVac.G0Verdict
+import Risch.NonVac.Pair
+import Risch.NonVac.Canon
+import Risch.NonVac.CanonWalk
+import Risch.NonVac.CanonSteps
+import Risch.NonVac.CanonAccept
+import Risch.NonVac.RouteLevel
 import Risch.NonVac.Conserv
 
 /-!
