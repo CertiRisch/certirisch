@@ -13,6 +13,7 @@ statements it proves, the same way.
 Stage M2: L1 (`mwalk_agrees`).
 Stage M3: L2 (`exists_agrees`), S1 (`modelCheck_sound`), S2 (`modelCheck_hmod`), S3–S5
 (`routed2_no_flip_of_check`, `routed3_no_flip_of_check`, `routed_no_flip_of_check`).
+Stage M4: S6 (`repOf_modelCheck`).
 -/
 
 universe u
@@ -129,5 +130,14 @@ theorem routed_no_flip_of_check {e : Expr} {c : MCert} (h : modelCheck e c = tru
 
 example : type_of% @routed_no_flip_of_check = type_of% @_root_.Risch.NonVac.routed_no_flip_of_check := rfl
 #same_binders routed_no_flip_of_check _root_.Risch.NonVac.routed_no_flip_of_check
+
+/-- **S6 (conservativity over ADR 0008; stage M4).** Every Rep certificate ADR 0008's checker
+accepts is, read as a model certificate, accepted: the new checker loses nothing. -/
+theorem repOf_modelCheck {e : Expr} {c : RepCert} {o : RepOut} (h : repOf e c = .ok o) :
+    modelCheck e ⟨c.visit.map fun pa => (pa.1, ofAnn pa.2)⟩ = true :=
+  _root_.Risch.NonVac.repOf_modelCheck h
+
+example : type_of% @repOf_modelCheck = type_of% @_root_.Risch.NonVac.repOf_modelCheck := rfl
+#same_binders repOf_modelCheck _root_.Risch.NonVac.repOf_modelCheck
 
 end Risch.NonVac.Adr30Statements

@@ -72,6 +72,14 @@ PERTURB = [
      "theorem routed_no_flip_of_check {e : Expr} {c : MCert} (h : modelCheck e c = true)\n    (pr₁ pr₂ : Risch.Route.Producers)",
      "theorem routed_no_flip_of_check {e : Expr} {c : MCert}\n    (pr₁ pr₂ : Risch.Route.Producers)",
      "a stronger, unproved statement (route-level K8, open: e4)"),
+    ("S6 without repOf's acceptance",
+     "theorem repOf_modelCheck {e : Expr} {c : RepCert} {o : RepOut} (h : repOf e c = .ok o) :",
+     "theorem repOf_modelCheck {e : Expr} {c : RepCert} {o : RepOut} :",
+     "a stronger, false statement (any Rep certificate)"),
+    ("S6 concluding false",
+     "    modelCheck e ⟨c.visit.map fun pa => (pa.1, ofAnn pa.2)⟩ = true :=",
+     "    modelCheck e ⟨c.visit.map fun pa => (pa.1, ofAnn pa.2)⟩ = false :=",
+     "a different, false statement"),
 ]
 # must still pass
 HONEST = [('unchanged', None, None), ('whitespace only', "theorem mwalk_agrees {e", "theorem  mwalk_agrees {e")]
