@@ -227,6 +227,96 @@ lemma pattern_split {d : ℚ} [Fact (¬ IsSquare d)] (hp2 : p ≠ 2) {P : Lvl 0}
   rw [hω, hsk, ← map_sub, norm_algebraMap_zp, norm_sub_rev]
   exact norm_le_of_pow_dvd hdv
 
+lemma tp_symm {K : Type} [Field K] [DecidableEq K] (q : K[X]) :
+    tp (CPolynomial.ringEquiv.symm q) = q := by
+  rw [← CPolynomial.ringEquiv_apply, RingEquiv.apply_symm_apply]
+
+/-- **T19's pattern for rational residue data** (any odd `p`; the char-0 function over `ℚ`). -/
+lemma pattern_rat {d : ℚ} [Fact (¬ IsSquare d)] (hp2 : p ≠ 2) {P : Lvl 0}
+    (hpint : ∀ i, pInt p (pcoeff P i) = true) (hlc : modP p (pcoeff P (pdeg P)) ≠ 0)
+    (hodd : Odd (pdeg P)) (hsq : Squarefree (tp (pbarPoly p P))) {D : MP (QF d)}
+    (hD : D.Valid (polyQF d P)) (hrat : IsRatMP D) {Dbar : MP (ZMod p)}
+    (hDbar : redMP p 0 D = some Dbar) :
+    Dbar.Valid (pbarPoly p P) ∧ ∃ σ : QF d →+* 𝕂, ∀ m,
+      ratMP (cnsmul (genus P) (polyQF d P) D m) = true ∧
+      ((citer (genus P) (pbarPoly p P) Dbar m).u = 1 →
+        K1Pattern (polyCl σ (polyQF d P)) (polyCl σ (cnsmul (genus P) (polyQF d P) D m).u)
+          (polyCl σ (cnsmul (genus P) (polyQF d P) D m).v)) := by
+  set α := algebraMap ℚ (QF d)
+  obtain ⟨pu, hpu⟩ := hrat.1
+  obtain ⟨pv, hpv⟩ := hrat.2
+  set Pq : Poly ℚ := CPolynomial.ringEquiv.symm (numQ P)
+  set Dq : MP ℚ := ⟨CPolynomial.ringEquiv.symm pu, CPolynomial.ringEquiv.symm pv⟩
+  have hPmap : PMap α Pq (polyQF d P) := by
+    rw [PMap, tp_polyQF, tp_symm]
+  have hDmap : MMap α Dq D := ⟨by rw [PMap, hpu, tp_symm], by rw [PMap, hpv, tp_symm]⟩
+  -- `Dq` is valid
+  have hDq : Dq.Valid Pq := by
+    have hv := (valid_iff _ _).1 hD
+    rw [valid_iff]
+    simp only [Dq, Pq, tp_symm]
+    rw [hpu, hpv, tp_polyQF] at hv
+    obtain ⟨h1, h2, h3⟩ := hv
+    refine ⟨?_, ?_, ?_⟩
+    · rw [Monic, ← (map_eq_one_iff α α.injective), ← leadingCoeff_map_of_injective α.injective]
+      exact h1
+    · rcases h2 with h | h
+      · left; exact (Polynomial.map_eq_zero_iff α.injective).1 h
+      · right; rwa [natDegree_map_eq_of_injective α.injective,
+          natDegree_map_eq_of_injective α.injective] at h
+    · rw [← Polynomial.map_pow, ← Polynomial.map_sub] at h3
+      exact (Polynomial.map_dvd_map' α).1 h3
+  have hPq : (tp Pq).natDegree = 2 * genus P + 1 := by
+    rw [tp_symm, ← pdeg_eq]; obtain ⟨j, hj⟩ := hodd; rw [genus, hj]; omega
+  -- the models over `ℚ`
+  set τ := Rat.castHom ℚ_[p]
+  obtain ⟨cu, cv, hcu, hcv, rfl⟩ := redMP_spec hDbar
+  have hcoef : ∀ (q : ℚ[X]) (g : Poly (QF d)), tp g = q.map α → ∀ i r,
+      redQF p 0 (g.coeff i) = some r →
+        ∃ w : ℤ_[p], (w : ℚ_[p]) = τ ((tp (CPolynomial.ringEquiv.symm q)).coeff i) ∧ red w = r := by
+    intro q g hg i r h
+    have hgi : g.coeff i = α (q.coeff i) := by rw [CPolynomial.coeff_toPoly, hg, coeff_map]
+    obtain ⟨w, hw, hwr⟩ := redQF_rat (by rw [hgi]; rfl) h
+    refine ⟨w, ?_, hwr⟩
+    rw [hw, tp_symm, hgi]; rfl
+  have hdeg : ∀ (q : ℚ[X]) (g : Poly (QF d)), tp g = q.map α → ∀ i, g.natDegree < i →
+      (tp (CPolynomial.ringEquiv.symm q)).coeff i = 0 := by
+    intro q g hg i hi
+    rw [tp_symm]
+    refine coeff_eq_zero_of_natDegree_lt ?_
+    rw [← natDegree_map_eq_of_injective α.injective, ← hg, ← CPolynomial.natDegree_toPoly]; exact hi
+  obtain ⟨Du, hDu, hDur⟩ := model_redCoeffs τ (f := Dq.u) (hcoef pu D.u hpu) (hdeg pu D.u hpu) hcu
+  obtain ⟨Dv, hDv, hDvr⟩ := model_redCoeffs τ (f := Dq.v) (hcoef pv D.v hpv) (hdeg pv D.v hpv) hcv
+  obtain ⟨f, hf, hfr⟩ := model_P τ (PK := Pq) (fun i => by rw [tp_symm, ← pcoeff_eq]; rfl) hpint
+  have hfdeg : (f.map red).natDegree = 2 * genus P + 1 := by
+    rw [hfr, natDegree_pbar hlc]; obtain ⟨j, hj⟩ := hodd; rw [genus, hj]; omega
+  have hfsep : (f.map red).Separable := by
+    rw [hfr]; exact PerfectField.separable_iff_squarefree.2 hsq
+  obtain ⟨hDbV, -⟩ := red_valid τ hDq hf hDu hDv (Db := ⟨ofList cu, ofList cv⟩) hfr.symm
+    hDur.symm hDvr.symm
+  -- an embedding
+  obtain ⟨r, hr2⟩ := IsAlgClosed.exists_pow_nat_eq ((d : ℚ) : 𝕂) two_pos
+  let σ : QF d →+* 𝕂 := (QuadraticAlgebra.lift ⟨r, by rw [← sq, hr2, zero_smul, add_zero,
+    Algebra.smul_def, mul_one, eq_ratCast]⟩).toRingHom
+  have hσα : σ.comp α = (algebraMap ℚ_[p] 𝕂).comp τ := Subsingleton.elim _ _
+  refine ⟨hDbV, σ, fun m => ⟨?_, fun hm => ?_⟩⟩
+  · have hX := mmap_cnsmul (genus P) hPmap hDmap m
+    have hu : ∀ i, ((cnsmul (genus P) (polyQF d P) D m).u.coeff i).im = 0 := fun i => by
+      rw [CPolynomial.coeff_toPoly, hX.1, coeff_map]; rfl
+    have hv : ∀ i, ((cnsmul (genus P) (polyQF d P) D m).v.coeff i).im = 0 := fun i => by
+      rw [CPolynomial.coeff_toPoly, hX.2, coeff_map]; rfl
+    simp only [ratMP, Bool.and_eq_true, List.all_eq_true, beq_iff_eq]
+    exact ⟨fun i _ => hu i, fun i _ => hv i⟩
+  · have hpat := f8_core τ hp2 hPq hDq hf hDu hDv hfsep hfdeg (Db := ⟨ofList cu, ofList cv⟩)
+      hfr.symm hDur.symm hDvr.symm hm
+    have hX := mmap_cnsmul (genus P) hPmap hDmap m
+    have e : ∀ (a : Poly ℚ) (b : Poly (QF d)), PMap α a b →
+        polyCl σ b = (tp a).map ((algebraMap ℚ_[p] 𝕂).comp τ) := by
+      intro a b h
+      rw [polyCl, h, Polynomial.map_map, hσα]
+    rw [e _ _ hPmap, e _ _ hX.1, e _ _ hX.2]
+    exact hpat
+
 end Patterns
 
 section Step
