@@ -362,3 +362,46 @@ asking the Lean, Isabelle and Rocq communities.
      Prop. 5), whose statements ours resembles ("cf." rows in `notes/lemma-map.md`); ours assumes
      no good reduction and works within residue discs only (*the papers not re-read for this
      note*). The genus-1 case is item 8.
+10. **A machine-checked decision procedure for a mixed class: an algebraic step over a
+    transcendental one** (ADR 0028; on main from `d46507b`, 2026-11-15).
+   - **The claim:** `Risch.NLM.runG0X` decides elementary integrability, new constants allowed,
+     for integrands over `ℚ(x)(θ, y)` with `θ = e^{qx}` and `yⁿ = a·θ + b` (`a, b ∈ ℚ(x)`, `b` not a
+     `d`-th power for any prime `d ∣ n`; `n = 2` or odd), `x` anywhere, Laurent in `t = y⁻¹` (the
+     first input type). The radical sits **over** the exponential, and `x` occurs outside it: the
+     integrand lies in no exp/log tower over `ℚ(x)` that the earlier entry points accept, nor in a
+     constant-coefficient curve. Every answer is sound (`runG0X_sound`), the run never refuses on
+     the class (`runG0X_total`), and `notElementary` is exact (`chain_notElementary`); all of ADR
+     0028's statements are proved (standard axioms; checked by `Test/Adr28Statements.lean`).
+   - **The six non-elementarity proofs Rubi cannot settle** (Rubi returns no result; Rubi test
+     suite, `2.3 Exponential functions.m`), all `notElementary` here (`corpus/G0X_RESULTS.md`):
+
+     | entry | integrand |
+     |---|---|
+     | R-exp-1246 (line 1246) | `x·(eˣ + 1)/√(x + eˣ)` |
+     | R-exp-1247 (line 1247) | `x·eˣ/√(x + eˣ) + x/√(x + eˣ)` |
+     | R-exp-1248 (line 1248) | `x·eˣ/√(x + eˣ)` |
+     | R-exp-1251 (line 1251) | `x²·eˣ/√(x³ + 5eˣ)` |
+     | R-exp-1255 (line 1255) | `x/(x + eˣ)^{1/3}` |
+     | R-exp-1266 (line 1266) | `x²/√(x + eˣ)` |
+
+     The class's other 10 corpus entries are `integral`, as Rubi, each with a certificate the run
+     checks exactly.
+   - **How:** `ℚ(x)(θ, y) = ℚ(x)(t)` with `t = y⁻¹` a **nonlinear** (Bernoulli) monomial,
+     `Dt = αt + βtⁿ⁺¹` (`β ≠ 0`). Bronstein SI-I leaves the nonlinear case with special polynomials
+     incomplete (p.136). Here the specials are classified (the factors of `1 − b·tⁿ`, a proved lemma
+     per family) and the reduced part is decided by an explicit coefficient chain with rational
+     RDEs over `ℚ(x)`. Soundness over any realization with algebraically closed constants goes
+     through `C(X)` and a descent from `C(x)` to `ℚ(x)` (a pole lemma and a ℚ-linear functional on
+     the constants).
+   - **Scope to state with it:** one radicand, linear in `e^{qx}`; Laurent integrands in `t`
+     (normal places and poles at `θ = 0` are follow-ups X5b/X5c); `n = 2` or odd; standalone run
+     (routing into `routeExpr3` is a pending amendment).
+   - **To confirm:**
+     - item 2's search (no non-elementarity proof in any system), and whether any system decides
+       this class at all;
+     - **"genuinely mixed" is our wording, not a theorem.** The algebraic step becomes
+       transcendental by a change of generator (`t = y⁻¹`), but only to a nonlinear monomial. Whether
+       some other generator makes `ℚ(x)(θ, y)` an exp/log (linear-monomial) tower over `ℚ(x)` is not
+       proved here; a paper must either prove that it is not or drop the word;
+     - Rubi's "no result" is not a proof of non-elementarity; the claim is ours, Rubi's is only the
+       comparison.

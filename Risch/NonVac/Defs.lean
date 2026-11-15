@@ -103,6 +103,14 @@ def expBasis {n : ℕ} : List (RootRel n) → List (List ℕ)
 
 /-- **Untrusted.** An inverse candidate for `v` (the solution of `v·w = 1` on the basis). -/
 def Val.invCand {n : ℕ} (rels : List (RootRel n)) (m : ℕ) (v : Val n) : Option (Val n) := do
+  -- one square root (`r² = g`): the conjugate, `(A + B·r)⁻¹ = (A − B·r)/(A² − B²·g)` (F7: S7's
+  -- proof reads this path; still checked by `v·w = 1` in `mvisit`)
+  if let [⟨2, g⟩] := rels then
+    let A := ((v.find? (·.1 = [0])).map (·.2)).getD 0
+    let B := ((v.find? (·.1 = [1])).map (·.2)).getD 0
+    let nrm := A ^ 2 - B ^ 2 * g
+    if nrm ≠ 0 then
+      return Val.norm [([0], A / nrm), ([1], -B / nrm)]
   -- a monomial `c·∏ r_kᵉᵏ`: the candidate `c⁻¹·∏ (r_k^{N_k−e_k} / g_k)` (no elimination)
   if let [(e, c)] := v then
     if c ≠ 0 then
@@ -128,6 +136,7 @@ inductive MAnn where
   | gen
   | rw (k : List ℤ)
   | root (N : ℕ) (k : List ℤ)
+  | rootOf (i : ℕ) (m : ℤ) (k : List ℤ)
   deriving DecidableEq, Repr
 
 /-- **D2.** A model certificate: the positions of `e.subterms` in visiting order, each with its
@@ -228,6 +237,18 @@ def mvisit (sub : List Expr) (s : MSt) (p : ℕ) (a : MAnn) : Except String MSt 
       if (N : Lvl s.n) * v ≠ combZ (vecOf k s.n) s.T.theta then
         throw s!"position {p}: root identity fails"
       pure (s.addRoot N k (radProd (vecOf k s.n) s.T.rad) p)
+  | .exp b, .rootOf i m k => do
+      let v ← pureCh b
+      let some r := s.roots[i]? | throw s!"position {p}: no root {i}"
+      let some rel := s.rels[i]? | throw s!"position {p}: no root {i}"
+      if k.length ≠ s.n then throw s!"position {p}: exponent length"
+      if (r.1 : Lvl s.n) * (v - combZ (vecOf k s.n) s.T.theta) ≠
+          (m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then
+        throw s!"position {p}: rootOf identity fails"
+      -- `rᵢᵐ·∏ρᵏ`, reduced: `rᵢ^{m mod Nᵢ}` with coefficient `∏ρᵏ·gᵢ^{⌊m/Nᵢ⌋}`
+      let ex := (List.replicate s.m 0).set i (m % (r.1 : ℤ)).toNat
+      let c := radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ))
+      pure (s.set p (Val.norm [(ex, c)]))
   | _, _ => throw s!"position {p}: the witness does not fit the node"
 
 /-- **D3.** Run the visits in order. -/
@@ -266,7 +287,19 @@ def mdecide (sub : List Expr) (s : MSt) (p : ℕ) : Option MAnn := do
         let N := denL r
         let k := kOf r
         let q ← ratOf ((N : Lvl s.n) * v - combZ (vecOf k s.n) s.T.theta)
-        if q ≠ 0 then none else if N = 1 then pure (.rw k) else pure (.root N k)
+        if q ≠ 0 then none else if N = 1 then pure (.rw k) else
+        -- reuse an existing root `i`: `r = k′ + m·kᵢ/Nᵢ` with `k′` integral, `0 ≤ m < Nᵢ`
+        let reuse : Option MAnn := (List.range s.roots.length).findSome? fun i =>
+          let ri := s.roots.getD i (1, [])
+          let ki : Fin s.n → ℚ := fun j => ((vecOf ri.2 s.n j : ℤ) : ℚ) / (ri.1 : ℚ)
+          (List.range ri.1).findSome? fun (m : ℕ) =>
+            let kq : Fin s.n → ℚ := fun j => r j - (m : ℚ) * ki j
+            if (List.finRange s.n).all (fun j => (kq j).den = 1) then
+              some (.rootOf i (m : ℤ) ((List.finRange s.n).map fun j => (kq j).num))
+            else none
+        match reuse with
+        | some a => pure a
+        | none => pure (.root N k)
   | .log b => do
       let v ← pch b
       if v = 0 then none

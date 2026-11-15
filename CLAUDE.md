@@ -147,6 +147,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `origin/main`'s script (`install_user_hook.py --check`) and fails, for
       every session's merge, until someone refreshes it. Self-test:
       `scripts/test_install_user_hook.py`.
+      Live-checked 2026-11-15 after installing main's e59b79c copy (R1–R5):
+      `pkill -0 -x zzNoSuchProc` (R1) and `git -C /nonexistent-zz checkout
+      origin/main` (R5) were refused before running in a fresh `claude -p`
+      session started in `wt-adr8` (no project-level hook), in a sub-agent
+      that session started, and in an already-running session started in a
+      worktree without the hook (no restart needed).
     - **Waiters wait on a specific PID**, captured when the waited-on
       process is started (`cmd & pid=$!`, or `pgrep` run once, its result
       checked, before the loop): `while kill -0 "$pid"; do sleep 15; done`.
@@ -456,6 +462,10 @@ review, and include the results in the ADR:
 - Kernel-side checks (`decide +kernel`) must not compute gcds. Certificates
   carry Bézout coefficients and similar evidence, so the kernel only
   multiplies and compares (ADR 0003 §6).
+- Negative kernel tests (`decide`/`by rfl` on a checker) must be stated as
+  `check … = false`, which the kernel proves; stating a false certificate
+  as `= true` fails with "stuck", not "false", so it cannot serve as a
+  negative control. (Found by the number-fields spike, 2026-11-15.)
 
 ## Mathematical sources
 

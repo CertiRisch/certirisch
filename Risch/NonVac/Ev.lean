@@ -330,4 +330,38 @@ theorem ev_take (φ : Lvl n →+* L) (z : List L) {m : ℕ} {v : Val n} (hv : Le
     have ht : t.1.length = m := hv t (by simp)
     rw [ev_cons, ev_cons, ih (fun u hu => hv u (by simp [hu])), term, term, ← ht, mono_take]
 
+
+/-! ## `rootOf`'s reduced monomial (ADR 0030 F7, review L-3) -/
+
+/-- The monomial with one nonzero exponent `e` at index `i` reads `zᵢᵉ`. -/
+theorem mono_set_replicate : ∀ (z : List L) (M i e : ℕ) (hz : z.length = M) (hi : i < M),
+    mono z ((List.replicate M 0).set i e) = z[i]'(by omega) ^ e
+  | [], M, i, e, hz, hi => by simp at hz; omega
+  | a :: z, M + 1, 0, e, hz, _ => by
+    have := mono_replicate_zero z M
+    simp only [mono] at this
+    simp [mono, List.replicate_succ, this]
+  | a :: z, M + 1, i + 1, e, hz, hi => by
+    have ih := mono_set_replicate z M i e (by simpa using hz) (by omega)
+    simp only [mono] at ih ⊢
+    simp [List.replicate_succ, ih]
+  | _ :: _, 0, _, _, hz, hi => by omega
+
+/-- **`rootOf`'s reduction (L-3).** The reduced monomial the checker builds for `rootOf i m k`
+(exponent `m mod N` at index `i`, coefficient `c₀·g^{⌊m/N⌋}`) evaluates to `φ(c₀)·zᵢᵐ`, given
+`zᵢᴺ = φ g`. With `c₀ = ∏ρᵏ` this is the `exp` node's value. -/
+theorem rootOf_reduce (φ : Lvl n →+* L) (z : List L) {M i N : ℕ}
+    (hi : i < M) (hzl : z.length = M) (hN : 0 < N) {g : Lvl n} {zi : L} (hz : z[i]? = some zi)
+    (hrel : zi ^ N = φ g) (hz0 : zi ≠ 0) (m : ℤ) (c₀ : Lvl n) :
+    Val.ev φ z (Val.norm [((List.replicate M 0).set i (m % (N : ℤ)).toNat,
+      c₀ * g ^ (m / (N : ℤ)))]) = φ c₀ * zi ^ m := by
+  rw [ev_norm, ev_cons, ev_nil, add_zero, term, mono_set_replicate z M i _ hzl hi]
+  rw [List.getElem?_eq_getElem (by omega), Option.some.injEq] at hz
+  subst hz
+  have hN' : (N : ℤ) ≠ 0 := by exact_mod_cast hN.ne'
+  have hmod : (((m % (N : ℤ)).toNat : ℕ) : ℤ) = m % (N : ℤ) :=
+    Int.toNat_of_nonneg (Int.emod_nonneg _ hN')
+  rw [map_mul, map_zpow₀, ← hrel, ← zpow_natCast z[i] (m % (N : ℤ)).toNat, hmod,
+    ← zpow_natCast z[i] N, ← zpow_mul, mul_assoc, ← zpow_add₀ hz0, Int.mul_ediv_add_emod]
+
 end Risch.NonVac
