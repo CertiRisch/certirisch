@@ -7,7 +7,8 @@ The statements of ADR 0027 (draft v2, K0–K5 signed off 2026-11-14, Appendix A)
 (`log_congr`), T2 (`log_congr_conj`), T3 (`psum_gen`), T4 (`res_psum`), T5 (`rank_hermite`) and T6
 (`kernel_core`), stage K1 (complete); T7 (`kcheck_pattern`), stage K4; T23 (`kcheck_nonvacuous`),
 stage K0; T8 (`kernel_K`, with `hcen` as amended 2026-11-14), T9–T18 and T22 (`kernel_K_nonvacuous`,
-with the `hcen` conjunct), stage K5. Each copy is
+with the `hcen` conjunct), stage K5; T19 (`stepK_complete`), T20 (`exists_eligible`) and T21
+(`rischK_total`), stage K6. Each copy is
 the signed-off text, proved by the repository lemma of the same name, plus
 `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR 0023's check). If a
 repository statement drifts from its signed-off text, this file stops compiling. The file grows
@@ -299,5 +300,44 @@ example : type_of% @kernel_K_nonvacuous = type_of% @_root_.Risch.JacK.kernel_K_n
 #same_binders kernel_K_nonvacuous _root_.Risch.JacK.kernel_K_nonvacuous
 
 end K5
+
+section K6
+
+open Classical
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+-- stepK_complete: text of ADR 0027 Appendix A (K6 plan signed off 2026-11-15, no statement changes)
+theorem stepK_complete {inp : HypInput} {res : TorCert} (hres : checkRes inp res = true)
+    (hscope : inScopeK inp = true) [Fact (¬ IsSquare res.d)] {p : ℕ} (hel : Eligible inp res p) :
+    ∃ k0, ∀ bK : KBounds, k0 ≤ bK.maxK →
+      haveI : Fact (Nat.Prime p) := ⟨hel.1⟩
+      (stepK bK inp res p).isSome := by
+  exact _root_.Risch.JacK.stepK_complete hres hscope hel
+
+example : type_of% @stepK_complete = type_of% @_root_.Risch.JacK.stepK_complete := rfl
+#same_binders stepK_complete _root_.Risch.JacK.stepK_complete
+
+-- exists_eligible: text of ADR 0027 Appendix A (K6 plan signed off 2026-11-15, no statement changes)
+theorem exists_eligible {inp : HypInput} {res : TorCert} (hres : checkRes inp res = true)
+    [Fact (¬ IsSquare res.d)] : ∃ p, Eligible inp res p := by
+  exact _root_.Risch.JacK.exists_eligible hres
+
+example : type_of% @exists_eligible = type_of% @_root_.Risch.JacK.exists_eligible := rfl
+#same_binders exists_eligible _root_.Risch.JacK.exists_eligible
+
+-- rischK_total: text of ADR 0027 Appendix A (K6 plan signed off 2026-11-15, no statement changes)
+theorem rischK_total (prodA : HypInput → Option HypCert) (prodL : HypInput → Option HypLogCert)
+    (prodK : HypInput → Option (HypLogCertK K)) (prodT : HypInput → Option TorCert)
+    (prodR : HypInput → Option TorCert) (b : SearchBounds) (inp : HypInput) {res : TorCert}
+    (hR : prodR inp = some res) (hres : checkRes inp res = true) (hscope : inScopeK inp = true) :
+    ∃ B : KBounds, ∀ bK : KBounds, B.maxP ≤ bK.maxP → B.maxK ≤ bK.maxK →
+      ∀ r b' b'', rischK prodA prodL prodK prodT prodR b bK inp ≠ .refused r (.noPrime b' b'') := by
+  exact _root_.Risch.JacK.rischK_total prodA prodL prodK prodT prodR b inp hR hres hscope
+
+example : type_of% @rischK_total = type_of% @_root_.Risch.JacK.rischK_total := rfl
+#same_binders rischK_total _root_.Risch.JacK.rischK_total
+
+end K6
 
 end Risch.JacK.Adr27Statements
