@@ -871,4 +871,86 @@ theorem canon_walk :
 
 end Walk
 
+
+/-! ## `canon_accepts` -/
+
+/-- **The canonical certificate is accepted (ADR 0030 F7, stage R2)** on every input in the routes'
+class whose source checks pass: route `g0`, `n = 2`, the curve checked, the source split into
+`A + B·y` (`checkSrcH`). -/
+theorem canon_accepts {e : Expr} {p : XYProblem} (hp : toXY e = some p) (hk : p.kind = .g0)
+    (hn : p.n = 2) (s : HypStored) {c : HypCert} (hc : checkCurve (p.toHyp s) c = true)
+    (hs : checkSrcH (p.toHyp s) = true) : modelCheck e (canonCert e) = true := by
+  have hP := P_ne_zero hc
+  have hdeg := D_P_ne_zero hc
+  -- the routed problem, route `g0`
+  unfold toXY at hp
+  rcases hr : radicand e with _ | _ | ⟨a, n⟩
+  · simp [hr] at hp
+  · simp only [hr, bind, Option.bind_some] at hp
+    split_ifs at hp
+    have := (assemble_step0 hp).1; rw [this] at hk; cases hk
+  simp only [hr, bind, Option.bind_some] at hp
+  split_ifs at hp with h1 h2 h3
+  rotate_left
+  · simp only [Option.bind_eq_some_iff] at hp
+    obtain ⟨av, -, hp⟩ := hp
+    have := (assemble_step0 hp).1; rw [this] at hk; cases hk
+  · simp only [Option.bind_eq_some_iff] at hp
+    obtain ⟨av, -, hp⟩ := hp
+    have := (assemble_step0 hp).1; rw [this] at hk; cases hk
+  simp only [Option.bind_eq_some_iff] at hp
+  obtain ⟨av, hav, hp⟩ := hp
+  unfold assemble at hp
+  simp only [bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at hp
+  obtain ⟨steps, -, f, hf, rfl⟩ := hp
+  simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Nat.add_zero] at hf
+  simp only at hn; subst hn
+  -- the source's value
+  have hs' := hs
+  simp only [checkSrcH, XYProblem.toHyp] at hs'
+  obtain ⟨u, hu⟩ : ∃ u, toH av f = some u := by
+    revert hs'; rcases toH av f with _ | u <;> simp
+  have hP' : av ≠ 0 := hP
+  have hvE : hv a av e = some (u.a, u.b) := by
+    refine hv_of_toH hP' ?_ e f u hf hu
+    intro s' v hl
+    rcases List.mem_append.mp (lookup_mem hl) with h | h
+    · obtain ⟨t, -, c, hrn, hq⟩ := mem_radAtoms h
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hq
+      exact .inl ⟨c, hrn, rfl⟩
+    · obtain ⟨⟨t, l⟩, -, hq⟩ := List.mem_map.mp h
+      exact .inr ⟨l, (Prod.mk.inj hq).2.symm⟩
+  -- the setting
+  have hfree : ElFree a := by
+    intro t ht
+    by_contra hx
+    have hmem : t ∈ a.subterms.filter isExpLog :=
+      List.mem_filter.mpr ⟨Expr.mem_subterms.mpr ht, by simpa using hx⟩
+    rw [List.isEmpty_iff.mp h1] at hmem; simp at hmem
+  have S : Setup e a av := ⟨hr, hfree, hav, hP', hdeg, by rw [hvE]; rfl⟩
+  -- the first half-integer node
+  obtain ⟨f₁, hf₁, hfp, hfs, hsome, hbefore⟩ := findIdx_findSome (halfOf a) e.subterms S.half_ex
+  obtain ⟨c₁, hc₁⟩ := Option.isSome_iff_exists.mp hsome
+  have hrad₁ : ∃ a', radNode? e.subterms[f₁] = some (c₁, a') ∧ a' = a ∧ c₁.den ≠ 1 := by
+    revert hc₁; unfold halfOf
+    rcases radNode? e.subterms[f₁] with _ | ⟨c', a'⟩
+    · simp
+    · simp only; split_ifs with hh
+      · intro h; cases h; exact ⟨a', rfl, hh.1, hh.2⟩
+      · simp
+  obtain ⟨a', hrn₁, ha', hden₁⟩ := hrad₁
+  rw [ha'] at hrn₁
+  have F : First e a f₁ c₁ :=
+    ⟨hf₁, by rw [List.getElem?_eq_getElem hf₁, radNode?_eq hrn₁],
+      (S.half_den (List.getElem_mem hf₁) hrn₁ hden₁).2, fun j hj hjf => hbefore j hjf⟩
+  -- the certificate, and the check
+  have hcert : canonCert e = ⟨(List.range e.subterms.length).map fun q =>
+      (q, canonAnn a e.subterms (some f₁) (2 * c₁).num q)⟩ := by
+    unfold canonCert; rw [hr]; simp only [hfp, hfs, hc₁]
+  have hreg : regularB (T1 av hP') = true := (regularB_iff _).mpr (regular_T1 av hP' hdeg)
+  unfold modelCheck modelCheckE
+  simp only [hcert, canon_walk S F, bind, Except.bind, stv_len, ne_eq, not_true_eq_false,
+    if_false, hreg, Bool.not_true, Bool.false_eq_true, pure, Except.pure]
+  simp [List.length_map, List.length_range]
+
 end Risch.NonVac
