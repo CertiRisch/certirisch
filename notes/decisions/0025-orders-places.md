@@ -2082,8 +2082,9 @@ ADR 0033's `checkIrrZ` (degree patterns plus Zassenhaus recombination) certifies
 - The text of S6–S9 here, and of ADR 0029's statements. `Test/Adr25Statements.lean` and
   `Test/Adr29Statements.lean` compile unchanged on the trial branch.
 - Which existing witnesses pass. With `πZ = μZ = none`, the amended checks equal the old ones
-  (ADR 0033's S3b, S3d). This is machine-checked on the 22 place and fibre guards of
-  `Test/GCChecks.lean` and `Test/Adr29Checks.lean`.
+  (ADR 0033's S3b, S3d). This is machine-checked by 50 equality guards, one per
+  `checkPlace`/`checkFibre` occurrence in the guards of `Test/GCChecks.lean` and
+  `Test/Adr29Checks.lean`, forgeries included (ADR 0033 v2, review M-1).
 
 **Cost** (ADR 0033's trial refactor, branch `numfield-trial`, not for merge):
 - 66 changed proof lines in 11 GC files, all renames to `irreducible_of_checkIrrQZ` /
