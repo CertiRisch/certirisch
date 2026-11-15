@@ -1519,8 +1519,8 @@ GI-S3 `GReal.herm_sound`. No statement or encoding changed (T6 not reached).
   12.2 s, peak RSS 4.0 GB (T7 not reached).
 - `Test/Adr32Statements.lean` (GI-S2, GI-S3 verbatim; `type_of%` compared at universe `0`, the
   statements being universe-polymorphic; `#same_binders`) with `scripts/test_adr32_statements.py`
-  (2 positive, 9 negative controls; passes), and its `fullsuite.sh` step. **Trust base: pending the
-  lead's sign-off.**
+  (2 positive, 9 negative controls; passes), and its `fullsuite.sh` step. **Trust base: signed off by
+  the lead, 2026-11-15.**
 - Lemma map: RISCH-177.
 
 **Commands run** (on `gc-gi1`, based on `main` after ADR 0032 and `gc-producers` landed):
@@ -1533,5 +1533,6 @@ GI-S3 `GReal.herm_sound`. No statement or encoding changed (T6 not reached).
 - `python3 scripts/test_adr32_statements.py`: `Adr32Statements negative control passed (2 positive, 9 negative controls)`
 - `#print axioms` for GI-S2 and GI-S3: `[propext, Classical.choice, Quot.sound]`
 
-**Not yet done:** the gate (`gate_merge.sh gc-gi1`), held for the lead's sign-off of the statement
-check, its control and the fullsuite step. GI2–GI4 are not started.
+**Sign-off (the lead, 2026-11-15):** the statement check, its control and the fullsuite step. In the
+same merge: the two leftover `#print axioms` lines removed from `Risch/GC/Div/G4c.lean` (the lead).
+Next: the gate (`gate_merge.sh gc-gi1`), then GI2.
