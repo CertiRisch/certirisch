@@ -602,6 +602,79 @@ theorem stepGen :
     rw [Mv_normal _ (normal_before S hi)]; rfl
   · rw [getD_of_getElem? hq', Mv_log]
 
+include F in
+/-- Before `f₁`, no half-integer atom over `a` is below. -/
+theorem nohalf_below {q : ℕ} (hqL : q < e.subterms.length) (hq : q < f₁) :
+    ∀ t ∈ e.subterms[q].allSub, ∀ c, radNode? t = some (c, a) → c.den = 1 := by
+  intro t ht c hr
+  by_contra hc
+  have htm : t ∈ e.subterms := mem_of_allSub (List.getElem_mem hqL) ht
+  have hle := posOf_le_of_allSub (List.getElem_mem hqL) t ht
+  rw [posOf_getElem hqL] at hle
+  have hpt := posOf_lt_length htm
+  have h := F.before (posOf e.subterms t) hpt (by omega)
+  have hg : e.subterms[posOf e.subterms t] = t := (List.getElem?_eq_some_iff.mp (getElem?_posOf htm)).2
+  rw [hg] at h
+  simp [halfOf, hr, hc] at h
+
+theorem child_facts {q : ℕ} (hqL : q < e.subterms.length) {c : Expr}
+    (hc : c ∈ e.subterms[q].children) :
+    c ∈ e.subterms ∧ posOf e.subterms c < q ∧ e.subterms.getD (posOf e.subterms c) .x = c :=
+  have hcm := Expr.child_mem_subterms (List.getElem_mem hqL) hc
+  ⟨hcm, posOf_child_lt hqL hc, getD_of_getElem? (getElem?_posOf hcm)⟩
+
+include S F in
+/-- **Segment B**: between `log a` and `f₁` (level 1, no root). -/
+theorem stepB {q : ℕ} (h1 : posOf e.subterms (.log a) < q) (h2 : q < f₁) :
+    mvisit e.subterms
+      (stv (T1 P S.hP) 0 [] [] (fun i => cv (Mv a P (2 * c₁).num (e.subterms.getD i .x)).1) q) q
+      (canonAnn a e.subterms (some f₁) (2 * c₁).num q) =
+    .ok (stv (T1 P S.hP) 0 [] [] (fun i => cv (Mv a P (2 * c₁).num (e.subterms.getD i .x)).1)
+      (q + 1)) := by
+  have hqL : q < e.subterms.length := by have := F.lt; omega
+  set s := e.subterms[q] with hs_def
+  have hq' : e.subterms[q]? = some s := List.getElem?_eq_getElem hqL
+  have hs_mem : s ∈ e.subterms := List.getElem_mem hqL
+  have hgq : e.subterms.getD q .x = s := getD_of_getElem? hq'
+  have hzero := nohalf_below F hqL h2
+  rcases S.cls hs_mem with hvs | hlog | ⟨c, hsp⟩
+  · by_cases hex : ∃ b, s = .exp b
+    · -- an integer atom: `rw [c]`
+      obtain ⟨b, hb⟩ := hex
+      obtain ⟨c, hc⟩ := S.exp_atom (hb ▸ hs_mem)
+      have hse : s = .exp (.mul (.rat c) (.log a)) := by rw [hb, radNode?_eq hc]
+      have hd : c.den = 1 := hzero s (Expr.mem_allSub_self _) c (by rw [hse]; rfl)
+      have hq2 : e.subterms[q]? = some (.exp (.mul (.rat c) (.log a))) := hse ▸ hq'
+      rw [ann_rw hq2 hd]
+      have hcf := child_facts hqL (c := .mul (.rat c) (.log a)) (by rw [← hs_def, hse]; simp [Expr.children])
+      obtain ⟨hdc, hd'⟩ := two_mul_den_one hd
+      refine p0_rw (T1 P S.hP) _ hq2 hcf.2.1 rfl ?_ ?_
+      · rw [hcf.2.2, Mv_special, combZ_T1, hd']; simp
+      · rw [hgq, Mv_normal _ hvs, radProd_T1, hse]
+        simp [encP, hvD, hv, radNode?, ypow, hdc, map_zpow₀]
+    · push_neg at hex
+      have hnl : ∀ b, s ≠ .log b := fun b h => by rw [h] at hvs; simp [hv] at hvs
+      rw [ann_plain hq' hex hnl]
+      obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp hvs
+      refine p0_normal a P (T1 P S.hP) (Lvl.up (n := 0)) rfl _ hq' hu hzero hex ?_ ?_
+      · intro c hc
+        obtain ⟨-, hlt, hg⟩ := child_facts hqL hc
+        refine ⟨hlt, ?_⟩
+        rw [hg, Mv_normal _ (hv_child hvs hex hc)]; rfl
+      · rw [hgq, Mv_normal _ hvs, hvD_eq a P hu]; rfl
+  · -- `log a` sits at its own position
+    exfalso
+    have : posOf e.subterms s = q := posOf_getElem hqL
+    rw [hlog] at this; omega
+  · -- `c·log a`: a product
+    have hq2 : e.subterms[q]? = some (.mul (.rat c) (.log a)) := hsp ▸ hq'
+    rw [ann_plain hq' (by intro b h; rw [hsp] at h; cases h) (by intro b h; rw [hsp] at h; cases h)]
+    have hc1 := child_facts hqL (c := .rat c) (by rw [← hs_def, hsp]; simp [Expr.children])
+    have hc2 := child_facts hqL (c := .log a) (by rw [← hs_def, hsp]; simp [Expr.children])
+    refine p0_mul (T1 P S.hP) _ hq2 hc1.2.1 hc2.2.1 ?_
+    rw [hgq, hsp, hc1.2.2, hc2.2.2, Mv_special, Mv_log, Mv_normal _ (by simp [hv])]
+    simp [encP, hvD, hv]
+
 end Walk
 
 end Risch.NonVac
