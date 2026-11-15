@@ -69,6 +69,7 @@ import Risch.Exp.Spec.SpecialDenomSpec
 import Risch.Exp.Spec.WeakNormTotal
 import Risch.Exp.Stages
 import Risch.G0.Answer
+import Risch.G0F.Defs
 import Risch.G0.Defs
 import Risch.G0.Exists
 import Risch.G0.NeUnknown
