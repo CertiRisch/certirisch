@@ -507,6 +507,8 @@ import Risch.GC.Div.G4b
 import Risch.GC.Div.G4c
 import Risch.GCInt.Defs
 import Risch.GCInt.Herm
+import Risch.GCInt.Real
+import Risch.GCInt.GI1
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
