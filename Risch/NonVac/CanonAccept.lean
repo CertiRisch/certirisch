@@ -481,4 +481,127 @@ theorem ann_rootOf {c : ℚ} {f₁ : ℕ} (h : sub[q]? = some (.exp (.mul (.rat 
 
 end Ann
 
+
+/-! ## The walk -/
+
+/-- **The fold over a segment** of positions, one step at a time. -/
+theorem walk_range' (sub : List Expr) (st : ℕ → MSt) (ann : ℕ → MAnn) :
+    ∀ (k start : ℕ), (∀ i, start ≤ i → i < start + k → mvisit sub (st i) i (ann i) = .ok (st (i + 1))) →
+      ((List.range' start k).map fun p => (p, ann p)).foldlM (fun s pa => mvisit sub s pa.1 pa.2)
+        (st start) = .ok (st (start + k))
+  | 0, start, _ => by simp; rfl
+  | k + 1, start, h => by
+    rw [List.range'_succ, List.map_cons, List.foldlM_cons, h start le_rfl (by omega)]
+    simp only [bind, Except.bind]
+    rw [walk_range' sub st ann k (start + 1) (fun i h1 h2 => h i (by omega) (by omega))]
+    congr 2; omega
+
+/-- The first half-integer node: its position `f₁` and exponent `c₁`. -/
+structure First (e a : Expr) (f₁ : ℕ) (c₁ : ℚ) : Prop where
+  lt : f₁ < e.subterms.length
+  get : e.subterms[f₁]? = some (.exp (.mul (.rat c₁) (.log a)))
+  den : c₁.den = 2
+  before : ∀ j (hj : j < e.subterms.length), j < f₁ → halfOf a e.subterms[j] = none
+
+section Walk
+
+variable {e a : Expr} {P : Lvl 0} (S : Setup e a P) {f₁ : ℕ} {c₁ : ℚ} (F : First e a f₁ c₁)
+
+/-- Below a node at position `q`: `log a` only if `posOf (log a) ≤ q`. -/
+theorem log_le {q : ℕ} (hqL : q < e.subterms.length)
+    (h : Expr.log a ∈ e.subterms[q].allSub) : posOf e.subterms (.log a) ≤ q := by
+  have := posOf_le_of_allSub (List.getElem_mem hqL) _ h
+  rwa [posOf_getElem hqL] at this
+
+include S in
+/-- **Segment A**: the positions before `log a` (no tower step, no root). -/
+theorem stepA {q : ℕ} (hqℓ : q < posOf e.subterms (.log a)) :
+    mvisit e.subterms
+      (stv Tower.base 0 [] [] (fun i => cv (hvD a P (e.subterms.getD i .x)).1) q) q
+      (canonAnn a e.subterms (some f₁) (2 * c₁).num q) =
+    .ok (stv Tower.base 0 [] [] (fun i => cv (hvD a P (e.subterms.getD i .x)).1) (q + 1)) := by
+  have hℓL := posOf_lt_length S.log_mem
+  have hqL : q < e.subterms.length := by omega
+  set s := e.subterms[q] with hs_def
+  have hq' : e.subterms[q]? = some s := List.getElem?_eq_getElem hqL
+  have hs_mem : s ∈ e.subterms := List.getElem_mem hqL
+  have hnolog : Expr.log a ∉ s.allSub := fun h => by have := log_le hqL h; omega
+  have hvs : (hv a P s).isSome := by
+    rcases S.cls hs_mem with h | h | ⟨c, h⟩
+    · exact h
+    · exact absurd (h ▸ Expr.mem_allSub_self _) hnolog
+    · exact absurd (by rw [h]; exact log_mem_special c a) hnolog
+  have hne : ∀ b, s ≠ .exp b := by
+    intro b h
+    obtain ⟨c, hc⟩ := S.exp_atom (h ▸ hs_mem)
+    apply hnolog; rw [h, radNode?_eq hc]; exact log_mem_atom c a
+  have hnl : ∀ b, s ≠ .log b := fun b h => by rw [h] at hvs; simp [hv] at hvs
+  have hzero : ∀ t ∈ s.allSub, ∀ c, radNode? t = some (c, a) → c.den = 1 := by
+    intro t ht c hr
+    exact absurd (Expr.allSub_trans (by rw [radNode?_eq hr]; exact log_mem_atom c a) ht) hnolog
+  rw [ann_plain hq' hne hnl]
+  obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp hvs
+  refine p0_normal a P Tower.base (RingHom.id _) rfl _ hq' hu hzero hne ?_ ?_
+  · intro c hc
+    have hcm : c ∈ e.subterms := Expr.child_mem_subterms hs_mem hc
+    refine ⟨posOf_child_lt hqL hc, ?_⟩
+    simp only [getD_of_getElem? (getElem?_posOf hcm), RingHom.id_apply]
+  · simp only [getD_of_getElem? hq', hvD_eq a P hu, RingHom.id_apply]
+
+theorem hv_child {a : Expr} {P : Lvl 0} {s c : Expr} (h : (hv a P s).isSome) (hne : ∀ b, s ≠ .exp b)
+    (hc : c ∈ s.children) : (hv a P c).isSome := by
+  cases s with
+  | x | rat _ => simp [Expr.children] at hc
+  | add b d | mul b d =>
+    simp only [Expr.children, List.mem_cons, List.not_mem_nil, or_false] at hc
+    rcases hb : hv a P b with _ | u
+    · simp [hv, hb] at h
+    · rcases hd : hv a P d with _ | w
+      · simp [hv, hb, hd] at h
+      · rcases hc with rfl | rfl <;> simp [hb, hd]
+  | neg b | inv b | zpow b _ =>
+    simp only [Expr.children, List.mem_cons, List.not_mem_nil, or_false] at hc; subst hc
+    rcases hb : hv a P c with _ | u
+    · simp [hv, hb] at h
+    · rfl
+  | exp b => exact absurd rfl (hne b)
+  | log b => simp [hv] at h
+
+include S in
+/-- Before `log a`, every node has a value. -/
+theorem normal_before {i : ℕ} (hi : i < posOf e.subterms (.log a)) :
+    (hv a P (e.subterms.getD i .x)).isSome := by
+  have hℓL := posOf_lt_length S.log_mem
+  have hiL : i < e.subterms.length := by omega
+  rw [getD_of_getElem? (List.getElem?_eq_getElem hiL)]
+  have hs_mem := List.getElem_mem hiL
+  have hnolog : Expr.log a ∉ e.subterms[i].allSub := fun h => by have := log_le hiL h; omega
+  rcases S.cls hs_mem with h | h | ⟨c, h⟩
+  · exact h
+  · exact absurd (h ▸ Expr.mem_allSub_self _) hnolog
+  · exact absurd (by rw [h]; exact log_mem_special c a) hnolog
+
+include S in
+/-- **The step `log a`** (a generator: the tower becomes `ℚ(x)(log P)`). -/
+theorem stepGen :
+    mvisit e.subterms
+      (stv Tower.base 0 [] [] (fun i => cv (hvD a P (e.subterms.getD i .x)).1)
+        (posOf e.subterms (.log a))) (posOf e.subterms (.log a))
+      (canonAnn a e.subterms (some f₁) (2 * c₁).num (posOf e.subterms (.log a))) =
+    .ok (stv (T1 P S.hP) 0 [] [] (fun i => cv (Mv a P (2 * c₁).num (e.subterms.getD i .x)).1)
+      (posOf e.subterms (.log a) + 1)) := by
+  have hq' := getElem?_posOf S.log_mem
+  have hℓL := posOf_lt_length S.log_mem
+  have hga : e.subterms[posOf e.subterms (.log a)] = .log a := (List.getElem?_eq_some_iff.mp hq').2
+  rw [ann_gen hq']
+  have ham : a ∈ e.subterms := Expr.child_mem_subterms S.log_mem (by simp [Expr.children])
+  refine p0_gen Tower.base _ _ S.hP hq' (posOf_child_lt hℓL (by rw [hga]; simp [Expr.children]))
+    ?_ ?_ ?_
+  · simp only [getD_of_getElem? (getElem?_posOf ham), hvD_eq a P S.hv_a]
+  · intro i hi
+    rw [Mv_normal _ (normal_before S hi)]; rfl
+  · rw [getD_of_getElem? hq', Mv_log]
+
+end Walk
+
 end Risch.NonVac
