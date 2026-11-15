@@ -1494,3 +1494,44 @@ def checkResInfR2 (C : Curve) (c : GCert) : Bool :=
 
 end Risch.GCInt
 ```
+
+## Build record: GI1 (the first milestone), branch `gc-gi1` (2026-11-15)
+
+**Proved** (standard axioms only), statements verbatim from Appendix A: GI-S2 `GReal.deriv_bL`,
+GI-S3 `GReal.herm_sound`. No statement or encoding changed (T6 not reached).
+
+**Files** (`Risch/GCInt/`, 990 lines; estimate 800–1,500):
+- `Defs.lean`: Appendix A's definitions GI-D1–GI-D5, verbatim.
+- `Herm.lean`: the spike's `deriv_bE`, `deriv_val`, `herm_sound`, `mem_prime_of_checkNil` in `FF C`,
+  unchanged except for the namespace. **GI-D6 is a local instance** (`instFactMonic`), as the lead
+  answered.
+- `Real.lean`: the differential ring hom `R.toFF : FF C → L`:
+  - `x` is transcendental over `ℚ` in `L` (its minimal polynomial `q` would give `q′(x)·x′ = 0`
+    with `x′ = 1`, against separability);
+  - `Φ₀ : ℚ(x) → L` (`RatFunc.liftRingHom`) commutes with the derivations (the quotient rule);
+  - `AdjoinRoot.lift Φ₀ y` commutes with them (Mathlib's `deriv_aeval_eq` on both sides; `f(y) = 0`
+    pins `y′`);
+  - its values on `ιA`, `yval`, `bE` and `BElt.val`.
+- `GI1.lean`: the source check in `FF C` (`src_val`); GI-S2 and GI-S3, transferred by `R.toFF`.
+
+**Tests:**
+- `Test/Adr32Checks.lean` (Appendix B verbatim, against `main`'s definitions): 64 `#guard`s pass,
+  12.2 s, peak RSS 4.0 GB (T7 not reached).
+- `Test/Adr32Statements.lean` (GI-S2, GI-S3 verbatim; `type_of%` compared at universe `0`, the
+  statements being universe-polymorphic; `#same_binders`) with `scripts/test_adr32_statements.py`
+  (2 positive, 9 negative controls; passes), and its `fullsuite.sh` step. **Trust base: pending the
+  lead's sign-off.**
+- Lemma map: RISCH-177.
+
+**Commands run** (on `gc-gi1`, based on `main` after ADR 0032 and `gc-producers` landed):
+- `lake build`: `Build completed successfully (3867 jobs).`
+- `scripts/check_axioms.sh`: `axiom audit passed (16613 declarations, 25 CompPoly bridge declarations)`
+- `python3 scripts/check_imports.py`: `import check passed (557 files under Risch/, all imported)`
+- `python3 scripts/check_lemma_map.py`: `lemma-map check passed (234 proved rows, 24 superseded rows,
+  22 headlines checked, 373 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`
+- `scripts/ci_local/preflight.sh`: `preflight: passed`
+- `python3 scripts/test_adr32_statements.py`: `Adr32Statements negative control passed (2 positive, 9 negative controls)`
+- `#print axioms` for GI-S2 and GI-S3: `[propext, Classical.choice, Quot.sound]`
+
+**Not yet done:** the gate (`gate_merge.sh gc-gi1`), held for the lead's sign-off of the statement
+check, its control and the fullsuite step. GI2–GI4 are not started.
