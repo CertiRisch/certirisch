@@ -517,6 +517,7 @@ import Risch.GC.OrderGlue
 import Risch.GC.Maximal
 import Risch.GC.Infinity
 import Risch.GC.Places.Defs
+import Risch.NumField.Defs
 import Risch.GC.Places.Hensel
 import Risch.GC.Places.Series
 import Risch.GC.Places.Expansion
