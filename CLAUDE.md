@@ -131,11 +131,22 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `kill "$var"` and `kill -0` (no signal) are allowed. It is a guard
       against slips, not a sandbox: it does not follow `python3 -c` or
       script files. Its self-test, `scripts/test_no_pattern_kill.py`, is a
-      gate step. A session started in a worktree older than the hook has no
-      hook until that branch merges `main`.
+      gate step. Since 2026-11-15 it also refuses (R5, rule 13) `git checkout`
+      or `git switch` to another commit: any target but a new branch
+      (`-b`/`-B`, `-c`/`-C`) or `git checkout [HEAD] -- <paths>`.
       Live-checked 2026-11-11 in a fresh session started from main (47c0bd5):
       `pgrep -f zz-no-such | xargs -r kill` was refused before running, citing
       R2 and R3.
+    - **It is installed user-level too** (lead, 2026-11-15), so it reaches
+      every session of this account and its sub-agents, including worktrees
+      older than the hook: `~/.claude/settings.json` runs a copy of main's
+      script, `~/.claude/hooks/no_pattern_kill.py`. **Refresh step:** after a
+      merge that changes `scripts/hooks/no_pattern_kill.py`, run
+      `python3 scripts/hooks/install_user_hook.py` (it fetches origin and
+      copies `origin/main`'s script). Pre-flight checks the copy against
+      `origin/main`'s script (`install_user_hook.py --check`) and fails, for
+      every session's merge, until someone refreshes it. Self-test:
+      `scripts/test_install_user_hook.py`.
     - **Waiters wait on a specific PID**, captured when the waited-on
       process is started (`cmd & pid=$!`, or `pgrep` run once, its result
       checked, before the loop): `while kill -0 "$pid"; do sleep 15; done`.
