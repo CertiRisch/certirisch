@@ -522,6 +522,7 @@ import Risch.NumField.Hensel
 import Risch.NumField.Bridges
 import Risch.NumField.SubSums
 import Risch.NumField.RemMonic
+import Risch.NumField.Subset
 import Risch.GC.Places.Hensel
 import Risch.GC.Places.Series
 import Risch.GC.Places.Expansion
