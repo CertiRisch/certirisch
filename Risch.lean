@@ -516,6 +516,7 @@ import Risch.NonVac.G0Verdict
 import Risch.NonVac.Pair
 import Risch.NonVac.Canon
 import Risch.NonVac.CanonWalk
+import Risch.NonVac.CanonSteps
 import Risch.NonVac.Conserv
 
 /-!
