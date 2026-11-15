@@ -196,4 +196,108 @@ abbrev FIdx (fw : FibreW) (α₀ : Ck) : Type _ :=
 
 end Fibre
 
+/-! ### The embeddings and their injectivity -/
+
+section Emb
+
+variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)]
+  {D : Curve} [Fact (Irreducible D.toPolyK)] {Bd : OrderBasis} {mcd : MaxCert}
+  (hmaxd : checkMaxAt D Bd mcd = true) {fw : FibreW} (hfib : checkFibre D Bd fw = true)
+  (Φ : FF inp.C ≃+* FF D) (P : ∀ i (θ : rootsμ Ck fw i), DPlace Ck L)
+  (hP : ∀ i θ, (P i θ).φ.comp R.toFF = ((lmap (ρθ hfib i θ)).comp (fibEps hfib i)).comp Φ.toRingHom)
+  {E : ℕ} (hE : ∀ i : Fin fw.places.length, (fw.places.get i).e ∣ E) (hE0 : 0 < E)
+
+include hfib hE hE0 in
+lemma kpos (i : Fin fw.places.length) : 0 < E / (fw.places.get i).e :=
+  Nat.div_pos (Nat.le_of_dvd hE0 (hE i)) (placeCheck_get hfib i).e_pos
+
+lemma zeta_ne {e : ℕ} {ζ : Ck} (hζ : ζ ∈ nthRootsFinset e (1 : Ck)) (he : 0 < e) : ζ ≠ 0 := by
+  rw [mem_nthRootsFinset he] at hζ
+  rintro rfl; rw [zero_pow he.ne'] at hζ; exact zero_ne_one hζ
+
+open Classical in
+/-- The root `θ` of an index, as an element of `rootsμ`. -/
+def FIdx.θ {α₀ : Ck} (a : FIdx fw α₀) : rootsμ Ck fw a.1 :=
+  ⟨a.2.1.1, (Finset.mem_filter.1 a.2.1.2).1⟩
+
+/-- **The embedding of an index:** `lsub(λζ, E/e) ∘ φ_{i,θ}`. -/
+noncomputable def fσ {α₀ : Ck} (a : FIdx fw α₀) : L →+* LaurentSeries Ck :=
+  (lsub (lam hfib a.1 a.θ * a.2.2.1)
+    (mul_ne_zero (lam_ne hfib _ _) (zeta_ne a.2.2.2 (placeCheck_get hfib a.1).e_pos))
+    (E / (fw.places.get a.1).e) (kpos hfib hE hE0 a.1)).comp (P a.1 a.θ).φ
+
+include hP in
+lemma fσ_val {α₀ : Ck} (a : FIdx fw α₀) (z : FF D) :
+    fσ hfib P hE hE0 a (R.toFF (Φ.symm z)) =
+      lsub (lam hfib a.1 a.θ * a.2.2.1)
+        (mul_ne_zero (lam_ne hfib _ _) (zeta_ne a.2.2.2 (placeCheck_get hfib a.1).e_pos))
+        (E / (fw.places.get a.1).e) (kpos hfib hE hE0 a.1) (lmap (ρθ hfib a.1 a.θ) (fibEps hfib a.1 z)) := by
+  rw [fσ, RingHom.comp_apply, ← RingHom.comp_apply (P a.1 a.θ).φ, hP]
+  simp
+
+include hP hmaxd in
+/-- **The embeddings over `α₀` are distinct.** -/
+theorem fσ_injective (α₀ : Ck) : Function.Injective (fσ hfib P hE hE0 (α₀ := α₀)) := by
+  rintro ⟨i, θ, ζ⟩ ⟨j, θ', ζ'⟩ hab
+  have hv : ∀ z : FF D, fσ hfib P hE hE0 ⟨i, θ, ζ⟩ (R.toFF (Φ.symm z)) =
+      fσ hfib P hE hE0 ⟨j, θ', ζ'⟩ (R.toFF (Φ.symm z)) := fun z => by rw [hab]
+  -- different places: a separator
+  have hij : i = j := by
+    by_contra hne
+    rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
+    · obtain ⟨u, h1, h2⟩ := val_sep (Ck := Ck) hmaxd hfib i j hlt
+      have := hv (zOC hmaxd u).1
+      rw [fσ_val R hfib Φ P hP hE hE0, fσ_val R hfib Φ P hP hE hE0] at this
+      have hc := congrArg (fun z : LaurentSeries Ck => z.coeff 0) this
+      have := fact_irr_get hfib i; have := fact_irr_get hfib j
+      simp only at hc
+      rw [h1 _ (fibEps_spec hfib i)] at hc
+      exact h2 _ (fibEps_spec hfib j) _ _ _ _ _ hc.symm
+    · obtain ⟨u, h1, h2⟩ := val_sep (Ck := Ck) hmaxd hfib j i hlt
+      have := hv (zOC hmaxd u).1
+      rw [fσ_val R hfib Φ P hP hE hE0, fσ_val R hfib Φ P hP hE hE0] at this
+      have hc := congrArg (fun z : LaurentSeries Ck => z.coeff 0) this
+      have := fact_irr_get hfib i; have := fact_irr_get hfib j
+      simp only at hc
+      rw [h1 _ (fibEps_spec hfib j)] at hc
+      exact h2 _ (fibEps_spec hfib i) _ _ _ _ _ hc
+  subst hij
+  have := fact_irr_get hfib i
+  have pc := placeCheck_get hfib i
+  -- the same place: the residue generator separates the roots
+  have hθ : θ = θ' := by
+    have h := hv (zOC hmaxd (fw.places.get i).resgen).1
+    rw [fσ_val R hfib Φ P hP hE hE0, fσ_val R hfib Φ P hP hE hE0] at h
+    have hc := congrArg (fun z : LaurentSeries Ck => z.coeff 0) h
+    simp only at hc
+    rw [ρθ, ρθ, val_resgen (fibEps_spec hfib i) hmaxd pc, val_resgen (fibEps_spec hfib i) hmaxd pc] at hc
+    exact Subtype.ext hc
+  subst hθ
+  -- the same place and root: the uniformizer separates the roots of unity
+  have hζ : ζ = ζ' := by
+    have h := hv (zOC hmaxd (fw.places.get i).unif).1
+    rw [fσ_val R hfib Φ P hP hE hE0, fσ_val R hfib Φ P hP hE hE0] at h
+    have hc := congrArg (fun z : LaurentSeries Ck => z.coeff ((E / (fw.places.get i).e : ℕ) : ℤ)) h
+    simp only at hc
+    set A := ρθ hfib i (FIdx.θ (⟨i, θ, ζ⟩ : FIdx fw α₀))
+      (PowerSeries.coeff 1 (sigmaW (fibEps_spec hfib i) (zOC hmaxd (fw.places.get i).unif)))
+    have hcA : (lam hfib i (FIdx.θ (⟨i, θ, ζ⟩ : FIdx fw α₀)) * ζ.1) * A =
+        (lam hfib i (FIdx.θ (⟨i, θ, ζ⟩ : FIdx fw α₀)) * ζ'.1) * A := by
+      rw [val_coeff_k (fibEps_spec hfib i), val_coeff_k (fibEps_spec hfib i)] at hc
+      exact hc
+    obtain ⟨-, a, ha, ha'⟩ := val_unif (fibEps_spec hfib i) hmaxd pc (ρθ hfib i (FIdx.θ ⟨i, θ, ζ⟩))
+      (lam hfib i (FIdx.θ ⟨i, θ, ζ⟩) * ζ.1)
+      (mul_ne_zero (lam_ne hfib _ _) (zeta_ne ζ.2 pc.e_pos)) _ (kpos hfib hE hE0 i)
+    rw [val_coeff_k (fibEps_spec hfib i)] at ha'
+    have hA : A ≠ 0 := by
+      have hAa : A = a := mul_left_cancel₀ (mul_ne_zero (lam_ne hfib _ _) (zeta_ne ζ.2 pc.e_pos)) ha'
+      rw [hAa]; exact ha
+    have := mul_right_cancel₀ hA hcA
+    exact Subtype.ext (mul_left_cancel₀ (lam_ne hfib _ _) this)
+  subst hζ
+  rfl
+
+end Emb
+
 end Risch.GCInt
