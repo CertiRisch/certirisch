@@ -1,0 +1,188 @@
+import Risch.GC.Div.Bridge
+import Mathlib.RingTheory.DedekindDomain.Factorization
+
+/-!
+# Divisors: the G3a statements (ADR 0029, D-S0–D-S3)
+
+D-S0 `phiInf_unique`; D-S1 `wdiv_exists`; D-S2 `val_bridge`; D-S3 `val_bridge_inf`. Statements
+verbatim from ADR 0029, Appendix A (checked by `Test/Adr29Statements.lean`).
+-/
+
+namespace Risch.GC
+
+open IsDedekindDomain Polynomial CompPoly
+
+section Helper
+
+variable {D : Curve} [Fact (Irreducible D.toPolyK)]
+
+/-- The common core of D-S2 and D-S3: for a fibre checked against a basis checked by
+`checkMaxAt`, each listed witness names a unique height-one prime, containing `π`, at which the
+valuation is `exp (-ord_t ∘ ε)`. -/
+lemma fibre_place (B : OrderBasis) (mc : MaxCert) (hmax : checkMaxAt D B mc = true) (fw : FibreW)
+    (h : checkFibre D B fw = true) (i : Fin fw.places.length) :
+    ∃ (v : HeightOneSpectrum (OC D)) (ε : FF D →+*
+        LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ))),
+      IsExpansion D (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation D ε v.asIdeal ∧
+      (∀ v' : HeightOneSpectrum (OC D), PlaceIs D (fw.places.get i) v'.asIdeal ↔ v' = v) ∧
+      (∀ (z : FF D) (k : ℤ), v.valuation (FF D) z ≤ WithZero.exp k ↔
+        (((-k : ℤ)) : WithTop ℤ) ≤ (ε z).orderTop) ∧
+      algebraMap (Polynomial ℚ) (OC D) (CPolynomial.toPoly fw.π) ∈ v.asIdeal := by
+  obtain ⟨P, -, hP, hfacts, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hmax fw h
+  obtain ⟨ε, hε, hv⟩ := hP i
+  obtain ⟨hmx, hlo, -, -⟩ := hfacts i
+  have pc : PlaceCheck D B fw.π (fw.places.get i) := placeCheck_of ((checkFibre_spec h).1 _ (List.get_mem _ i))
+  haveI : Fact (Irreducible (CPolynomial.toPoly (fw.places.get i).μ)) :=
+    ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+  have hπ0 : CPolynomial.toPoly fw.π ≠ 0 := (irreducible_of_checkIrrQ _ _ pc.πIrr).ne_zero
+  have hmem : algebraMap (Polynomial ℚ) (OC D) (CPolynomial.toPoly fw.π) ∈ P i := by
+    have : CPolynomial.toPoly fw.π ∈ (P i).under (Polynomial ℚ) := by
+      rw [← hlo.over]; exact Ideal.subset_span rfl
+    exact this
+  have hne : P i ≠ ⊥ := by
+    intro h0
+    rw [h0, Ideal.mem_bot] at hmem
+    exact hπ0 ((algebraMap_OC_injective D) (hmem.trans (map_zero _).symm))
+  refine ⟨⟨P i, hmx.isPrime, hne⟩, ε, hε, hv, fun v' => ⟨fun ⟨ε', hε', hv'⟩ => ?_, ?_⟩,
+    valuation_le_iff _ hv (orderTop_nonneg hε), hmem⟩
+  · have := eq_of_expansion hmax fw h P hP hcomp i hε' hv'
+    cases v'
+    simp only at this
+    subst this
+    rfl
+  · rintro rfl
+    exact ⟨ε, hε, hv⟩
+
+end Helper
+
+section Support
+
+variable {D : Curve} [Fact (Irreducible D.toPolyK)]
+
+/-- The prime of a checked place's witness contains the fibre's `π`. -/
+lemma pi_mem_of_placeIs {B : OrderBasis} {π : PQ} {w : PlaceW} (h : checkPlace D B π w = true)
+    {P : Ideal (OC D)} (hP : PlaceIs D w P) :
+    algebraMap (Polynomial ℚ) (OC D) (CPolynomial.toPoly π) ∈ P := by
+  obtain ⟨ε, hε, hv⟩ := hP
+  have pc := placeCheck_of h
+  haveI : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+  have h1 := hv (algebraMap (Polynomial ℚ) (OC D) (CPolynomial.toPoly π)) 1
+  rw [pow_one] at h1
+  refine h1.2 ?_
+  have hX : PowerSeries.X ^ 1 ∣ rhoW w (CPolynomial.toPoly π) := (X_pow_dvd_rho_pi pc 1).2 pc.e_pos
+  have := (ofPS_order_iff (rhoW w (CPolynomial.toPoly π)) 1).2 hX
+  rwa [← eps_algebraMap hε] at this
+
+/-- Finitely many height-one primes contain a nonzero element. -/
+lemma finite_setOf_mem {R : Type*} [CommRing R] [IsDedekindDomain R] {r : R} (hr : r ≠ 0) :
+    {v : HeightOneSpectrum R | r ∈ v.asIdeal}.Finite := by
+  have hI : Ideal.span {r} ≠ 0 := by
+    rw [Ne, Ideal.zero_eq_bot, Ideal.span_singleton_eq_bot]; exact hr
+  refine (Ideal.finite_factors hI).subset fun v hv => ?_
+  simp only [Set.mem_setOf_eq] at hv ⊢
+  rw [Ideal.dvd_iff_le, Ideal.span_le, Set.singleton_subset_iff]
+  exact hv
+
+end Support
+
+section Statements
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+/-- **D-S0 (G3a).** `phiInf` is S5's isomorphism, and the only one. -/
+theorem phiInf_unique (φ : FF C ≃+* FF C.atInf) :
+    (φ (xF C) = (xF C.atInf)⁻¹ ∧ φ (yF C) = yF C.atInf * ((xF C.atInf) ^ C.infExp)⁻¹) ↔
+      φ = phiInf C := by
+  have hspec := Classical.choose_spec (atInf_equiv (C := C))
+  constructor
+  · rintro ⟨hx, hy⟩
+    apply RingEquiv.toRingHom_injective
+    refine AdjoinRoot.ringHom_ext ?_ ?_
+    · refine IsLocalization.ringHom_ext (nonZeroDivisors (Polynomial ℚ)) ?_
+      refine Polynomial.ringHom_ext (fun a => ?_) ?_
+      · exact RingHom.congr_fun (Subsingleton.elim
+          (((φ.toRingHom.comp (AdjoinRoot.of C.toPolyK)).comp (algebraMap (Polynomial ℚ) (RatFunc ℚ))).comp
+            Polynomial.C)
+          ((((phiInf C).toRingHom.comp (AdjoinRoot.of C.toPolyK)).comp
+            (algebraMap (Polynomial ℚ) (RatFunc ℚ))).comp Polynomial.C)) a
+      · have hxC : AdjoinRoot.of C.toPolyK (algebraMap (Polynomial ℚ) (RatFunc ℚ) Polynomial.X) = xF C := by
+          rw [xF, AdjoinRoot.algebraMap_eq, RatFunc.algebraMap_X]
+        simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, hxC]
+        rw [hx]; exact hspec.1.symm
+    · simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+      rw [show AdjoinRoot.root C.toPolyK = yF C from rfl, hy]; exact hspec.2.symm
+  · rintro rfl
+    exact hspec
+
+/-- **D-S1 (G3a).** A checked support and well-shaped multiplicities denote a divisor: the function
+`wdivFun` has finite support. -/
+theorem wdiv_exists (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (s : WSupp)
+    (m : Mults) (hs : checkSupp C B mc Bi mci s = true) (hm : checkMults s m = true) :
+    ∃ D : Divisor C, ⇑D = wdivFun C s m := by
+  simp only [checkSupp, Bool.and_eq_true, List.all_eq_true] at hs
+  obtain ⟨⟨⟨⟨⟨-, -⟩, hfib⟩, -⟩, -⟩, -⟩ := hs
+  -- the finite places named by a listed witness contain its fibre's `π` (nonzero)
+  set T1 : Set (HeightOneSpectrum (OC C)) := ⋃ fw ∈ {fw | fw ∈ s.fins}, ⋃ w ∈ {w | w ∈ fw.places},
+    {v | algebraMap (Polynomial ℚ) (OC C) (CPolynomial.toPoly fw.π) ∈ v.asIdeal} with hT1
+  have hT1f : T1.Finite := by
+    refine Set.Finite.biUnion s.fins.finite_toSet fun fw hfw => ?_
+    refine Set.Finite.biUnion fw.places.finite_toSet fun w hw => finite_setOf_mem ?_
+    have pc := placeCheck_of ((checkFibre_spec (hfib fw hfw)).1 w hw)
+    exact fun h0 => (irreducible_of_checkIrrQ _ _ pc.πIrr).ne_zero
+      ((algebraMap_OC_injective C) (h0.trans (map_zero _).symm))
+  have hX0 : algebraMap (Polynomial ℚ) (OC C.atInf) Polynomial.X ≠ 0 := fun h0 =>
+    Polynomial.X_ne_zero ((algebraMap_OC_injective C.atInf) (h0.trans (map_zero _).symm))
+  haveI : Finite (InfPlace C) := (finite_setOf_mem hX0).to_subtype
+  have hfin : (Function.support (wdivFun C s m)).Finite := by
+    refine ((hT1f.image Sum.inl).union (Set.finite_univ.image (Sum.inr : InfPlace C → Place C))).subset ?_
+    rintro (v | w) hp
+    · left
+      refine ⟨v, ?_, rfl⟩
+      simp only [Function.mem_support, wdivFun] at hp
+      obtain ⟨x, hx, hx0⟩ := List.exists_mem_ne_zero_of_sum_ne_zero hp
+      obtain ⟨wk, hwk, rfl⟩ := List.mem_map.1 hx
+      obtain ⟨fm, hfm, hwk'⟩ := List.mem_flatMap.1 hwk
+      have hPl : PlaceIs C wk.1 v.asIdeal := by
+        by_contra hn; exact hx0 (if_neg hn)
+      obtain ⟨fw, ms⟩ := fm
+      obtain ⟨w, k⟩ := wk
+      have hfw : fw ∈ s.fins := (List.of_mem_zip hfm).1
+      have hw : w ∈ fw.places := (List.of_mem_zip hwk').1
+      simp only [hT1, Set.mem_iUnion, Set.mem_setOf_eq]
+      exact ⟨fw, hfw, w, hw, pi_mem_of_placeIs ((checkFibre_spec (hfib fw hfw)).1 w hw) hPl⟩
+    · right; exact ⟨w, Set.mem_univ _, rfl⟩
+  exact ⟨Finsupp.ofSupportFinite _ hfin, Finsupp.ofSupportFinite_coe⟩
+
+/-- **D-S2 (G3a), the valuation bridge (finite places).** Each place of a checked fibre is a unique
+height-one prime `v`, and at `v` Mathlib's valuation is `exp (-ord_t ∘ ε)`. -/
+theorem val_bridge (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true) (fw : FibreW)
+    (h : checkFibre C B fw = true) (i : Fin fw.places.length) :
+    ∃ (v : HeightOneSpectrum (OC C)) (ε : FF C →+*
+        LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ))),
+      IsExpansion C (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C ε v.asIdeal ∧
+      (∀ v' : HeightOneSpectrum (OC C), PlaceIs C (fw.places.get i) v'.asIdeal ↔ v' = v) ∧
+      ∀ (z : FF C) (k : ℤ), Place.val C (.inl v) z ≤ WithZero.exp k ↔
+        (((-k : ℤ)) : WithTop ℤ) ≤ (ε z).orderTop := by
+  obtain ⟨v, ε, hε, hv, huniq, hbr, -⟩ := fibre_place B mc (checkMaxAt_of_checkMax hB) fw h i
+  exact ⟨v, ε, hε, hv, huniq, hbr⟩
+
+/-- **D-S3 (G3a), the valuation bridge (infinite places).** The same at infinity, through `phiInf`. -/
+theorem val_bridge_inf (Bi : OrderBasis) (mci : MaxCert) (hBi : checkMaxAt C.atInf Bi mci = true)
+    (fw : FibreW) (hπ : fw.π = pX) (h : checkFibre C.atInf Bi fw = true)
+    (i : Fin fw.places.length) :
+    ∃ (w : InfPlace C) (ε : FF C.atInf →+*
+        LaurentSeries (AdjoinRoot (CPolynomial.toPoly (fw.places.get i).μ))),
+      IsExpansion C.atInf (fw.places.get i) (RingEquiv.refl _) ε ∧ IsPlaceValuation C.atInf ε w.1.asIdeal ∧
+      (∀ w' : InfPlace C, PlaceIs C.atInf (fw.places.get i) w'.1.asIdeal ↔ w' = w) ∧
+      ∀ (z : FF C) (k : ℤ), Place.val C (.inr w) z ≤ WithZero.exp k ↔
+        (((-k : ℤ)) : WithTop ℤ) ≤ (ε (phiInf C z)).orderTop := by
+  obtain ⟨v, ε, hε, hv, huniq, hbr, hmem⟩ := fibre_place Bi mci hBi fw h i
+  have hX : algebraMap (Polynomial ℚ) (OC C.atInf) Polynomial.X ∈ v.asIdeal := by
+    rwa [hπ, pX, CPolynomial.X_toPoly] at hmem
+  refine ⟨⟨v, hX⟩, ε, hε, hv, fun w' => ?_, fun z k => hbr (phiInf C z) k⟩
+  rw [huniq w'.1]
+  exact ⟨fun h => Subtype.ext h, fun h => by rw [h]⟩
+
+end Statements
+
+end Risch.GC
