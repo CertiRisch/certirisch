@@ -298,6 +298,106 @@ theorem fσ_injective (α₀ : Ck) : Function.Injective (fσ hfib P hE hE0 (α�
   subst hζ
   rfl
 
+include hP hmaxd in
+/-- **At most `n` embeddings over a common `τ`.** -/
+theorem card_FIdx_le (α₀ : Ck) (τ : R.Kx →+* LaurentSeries Ck)
+    (hτ : ∀ a : FIdx fw α₀, (fσ hfib P hE hE0 a).comp (algebraMap R.Kx L) = τ) :
+    Fintype.card (FIdx fw α₀) ≤ inp.C.n := by
+  letI : Algebra R.Kx (LaurentSeries Ck) := τ.toAlgebra
+  have hfd : FiniteDimensional R.Kx L := by
+    refine Module.finite_of_finrank_pos ?_
+    rw [R.deg]; exact Nat.pos_of_ne_zero fun h0 => by
+      have := R.minpoly_y; have h1 := R.fK_natDegree
+      rw [h0] at h1
+      have h2 := minpoly.natDegree_pos R.y_isIntegral
+      rw [this, h1] at h2; omega
+  let g : FIdx fw α₀ → (L →ₐ[R.Kx] LaurentSeries Ck) := fun a =>
+    { fσ hfib P hE hE0 a with commutes' := fun x => RingHom.congr_fun (hτ a) x }
+  have hg : Function.Injective g := fun a b h =>
+    fσ_injective R hmaxd hfib Φ P hP hE hE0 α₀ (RingHom.ext fun z => AlgHom.congr_fun h z)
+  have : Finite (L →ₐ[R.Kx] LaurentSeries Ck) := Finite.algHom R.Kx L _
+  rw [← Nat.card_eq_fintype_card, ← R.deg]
+  exact (Nat.card_le_card_of_injective g hg).trans (card_algHom_le_finrank R.Kx L _)
+
 end Emb
+
+/-! ### Counting -/
+
+section Count
+
+variable {Ck : Type*} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] {D : Curve} [Fact (Irreducible D.toPolyK)]
+  {Bd : OrderBasis} {fw : FibreW} (hfib : checkFibre D Bd fw = true)
+
+lemma card_roots_irr {g : PQ} {c : IrrCert} (h : checkIrrQ g c = true) :
+    ((tp g).map (algebraMap ℚ Ck)).roots.Nodup ∧
+      ((tp g).map (algebraMap ℚ Ck)).roots.card = g.natDegree := by
+  have hirr := irreducible_of_checkIrrQ _ _ h
+  have hsep : ((tp g).map (algebraMap ℚ Ck)).Separable := (hirr.separable).map
+  refine ⟨nodup_roots hsep, ?_⟩
+  rw [IsAlgClosed.card_roots_eq_natDegree, natDegree_map, CPolynomial.natDegree_toPoly]
+
+include hfib in
+lemma card_rootsμ (i : Fin fw.places.length) : (rootsμ Ck fw i).card = (fw.places.get i).μ.natDegree := by
+  classical
+  obtain ⟨hnd, hc⟩ := card_roots_irr (Ck := Ck) (placeCheck_get hfib i).μIrr
+  rw [rootsμ, ← hc]
+  convert Multiset.toFinset_card_of_nodup hnd
+
+include hfib in
+/-- `ρ_θ(α) = αᵢ(θ)`. -/
+lemma ρθ_ev_α (i : Fin fw.places.length) (θ : rootsμ Ck fw i) :
+    ρθ hfib i θ (ev (fw.places.get i).μ (fw.places.get i).α) =
+      (tp (fw.places.get i).α).eval₂ (algebraMap ℚ Ck) θ.1 := by
+  rw [ρθ, ev_apply, AdjoinRoot.lift_mk]
+
+include hfib in
+/-- `αᵢ(θ)` is a root of `π`. -/
+lemma π_α_root (i : Fin fw.places.length) (θ : rootsμ Ck fw i) :
+    (tp fw.π).eval₂ (algebraMap ℚ Ck) ((tp (fw.places.get i).α).eval₂ (algebraMap ℚ Ck) θ.1) = 0 := by
+  have := fact_irr_get hfib i
+  have pc := placeCheck_get hfib i
+  have h := congrArg (ρθ hfib i θ) (ev2_pi (monic_of_checkIrrQ pc.μIrr) pc.α_root)
+  rw [map_zero, ev2, hom_eval₂, ρθ_ev_α] at h
+  rw [← h]
+  congr 1
+  exact Subsingleton.elim _ _
+
+open Classical in
+/-- The roots of `π` in `Ck`. -/
+noncomputable def rootsπ (Ck : Type*) [Field Ck] [CharZero Ck] (fw : FibreW) : Finset Ck :=
+  (((tp fw.π).map (algebraMap ℚ Ck)).roots).toFinset
+
+include hfib in
+lemma α_mem_rootsπ (i : Fin fw.places.length) (θ : rootsμ Ck fw i) :
+    (tp (fw.places.get i).α).eval₂ (algebraMap ℚ Ck) θ.1 ∈ rootsπ Ck fw := by
+  classical
+  have pc := placeCheck_get hfib i
+  have hm : (tp fw.π).map (algebraMap ℚ Ck) ≠ 0 :=
+    ((monic_of_checkIrrQ pc.πIrr).map _).ne_zero
+  rw [rootsπ, Multiset.mem_toFinset, mem_roots hm, IsRoot, eval_map]
+  exact π_α_root hfib i θ
+
+include hfib in
+lemma card_rootsπ (hr : 0 < fw.places.length) : (rootsπ Ck fw).card = fw.π.natDegree := by
+  classical
+  obtain ⟨hnd, hc⟩ := card_roots_irr (Ck := Ck) (placeCheck_get hfib ⟨0, hr⟩).πIrr
+  rw [rootsπ, ← hc]
+  convert Multiset.toFinset_card_of_nodup hnd
+
+include hfib in
+/-- **The fibre sum:** `Σᵢ eᵢ · deg μᵢ = n · deg π`. -/
+lemma fibre_sum : ∑ i : Fin fw.places.length, (fw.places.get i).e * (fw.places.get i).μ.natDegree =
+    D.n * fw.π.natDegree := by
+  have h2 := (checkFibre_spec hfib).2.1
+  have hdvd : ∀ w ∈ fw.places, fw.π.natDegree ∣ w.μ.natDegree := by
+    intro w hw
+    simp only [checkFibre, Bool.and_eq_true, List.all_eq_true, beq_iff_eq] at hfib
+    exact Nat.dvd_of_mod_eq_zero (hfib.1.1.1 w hw).2
+  rw [← h2, ← Fin.sum_univ_fun_getElem fw.places (fun w : PlaceW => w.e * (w.μ.natDegree / fw.π.natDegree)),
+    Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [mul_assoc, Nat.div_mul_cancel (hdvd _ (List.getElem_mem _))]; rfl
+
+end Count
 
 end Risch.GCInt
