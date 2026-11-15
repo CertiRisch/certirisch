@@ -15,6 +15,9 @@ Stage X1: X-S2 (`runG0X_integral_eq`, `runG0X_notElementary_eq`), X-S3 (`chain_i
 helper `rho_ident`, X-S9 (`integral_holds_reads`), X-S10 (`integral_holds_forall`).
 Stage X2: G1 (`nl_reduced_iff`), B2 (`bernoulli_specialSupport`), B2′ (`bernoulli_special_eq_X`), B3
 (`bernoulli_noCancel`), B5 (`hasElementaryIntegralAnyConstants_lincomb`), B4 (`bernoulli_reduced_iff`): stage X2 complete.
+Stage X3: X-S5 (`g0x_side`), X-S1 (`toG0X_sound`, as amended: A1). Stage X4a: X-S8 (`runG0X_total`), X-S4
+(`chain_notElementary`). Stage X4b: X-S6 (`notPowerGuard_irreducible`), X-S7 (`runG0X_sound`): every
+statement of Appendix A is proved.
 -/
 
 universe u
@@ -239,6 +242,82 @@ theorem integral_holds_forall {e : Expr} (S : ExpLog L) (X : L) (P : G0XProblem)
 
 example : type_of% @integral_holds_forall.{u} = type_of% @_root_.Risch.NLM.integral_holds_forall.{u} := rfl
 #same_binders integral_holds_forall _root_.Risch.NLM.integral_holds_forall
+
+/-- **X-S5. (F3) and the side conditions for every computed problem**: `n ≥ 2`, `β ≠ 0`,
+`b ≠ 0`, `b′ = −nαb − nβ`, and no nonzero `f ∈ ℚ(x)` with `f′ = N·(−nα)·f` (`N ≥ 1`):
+`−nα = a′/a + q` with `q ≠ 0` (Lemma C on `f/aᴺ`). -/
+theorem g0x_side (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) :
+    2 ≤ P.n ∧ betaOf P ≠ 0 ∧ P.b ≠ 0 ∧
+    Tower.base.D P.b = -(P.n : Lvl 0) * alphaOf P * P.b - (P.n : Lvl 0) * betaOf P ∧
+    ∀ N : ℕ, 0 < N → ∀ f : Lvl 0,
+      Tower.base.D f = (N : Lvl 0) * (-(P.n : Lvl 0) * alphaOf P) * f → f = 0 :=
+  by apply _root_.Risch.NLM.g0x_side <;> assumption
+
+example : type_of% @g0x_side = type_of% @_root_.Risch.NLM.g0x_side := rfl
+#same_binders g0x_side _root_.Risch.NLM.g0x_side
+
+/-- **X-S1. The transfer (realization).** In any exp/log structure with `X′ = 1` over a field of
+characteristic 0: for a problem the front end computed from `e`, there is an injective
+`ρ : ℚ(x)(t) → L` with `ρ x = X`, `ρ ∘ Dη = ′ ∘ ρ`, `ρ(t)⁻ⁿ` the radicand's value
+`a(X)·e^{qX} + b(X)`, and `e`'s value `ρ F`. (`q·X ∈ S.A` because `q` is one of `e`'s own
+exponents; `t` is transcendental over `ℚ(X)` because `θ = e^{qX}` is, by Lemma C on `ℚ(x)`; the
+radical nodes' values are powers of one `n`-th root by the `E`-additivity on `S.A`.) Amendment A1
+(build, lead 2026-11-14): v3's constants `C` (algebraically closed) and `hconst` are dropped,
+unused; only `CharZero L` is needed. -/
+theorem toG0X_sound [CharZero L] (e : Expr) (P : G0XProblem) (hP : toG0X e = some P)
+    (S : ExpLog L) (X : L) (hX : X′ = 1) (hdef : e.Defined S X) :
+    ∃ ρ : Lvl 1 →+* L, Function.Injective ρ ∧ ρ (Lvl.x 1) = X ∧
+      (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
+      (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
+      P.rad.eval S X = ρ (Lvl.up P.a) * S.E ((P.q : L) * X) + ρ (Lvl.up P.b) ∧
+      e.eval S X = ρ P.F :=
+  _root_.Risch.NLM.toG0X_sound e P hP S X hX hdef
+
+example : type_of% @toG0X_sound.{u} = type_of% @_root_.Risch.NLM.toG0X_sound.{u} := rfl
+#same_binders toG0X_sound _root_.Risch.NLM.toG0X_sound
+
+/-- **X-S8. Completeness on the class**: on an input the front end accepts, the run never
+refuses (the chain never answers `failed`: `rdeBase` has no `undecided`/`err` on `ℚ(x)`,
+`rdeBase_spec`; the identity check passes by X-S3's construction). -/
+theorem runG0X_total (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) :
+    ∀ msg, runG0X e ≠ .refused msg :=
+  by apply _root_.Risch.NLM.runG0X_total <;> assumption
+
+example : type_of% @runG0X_total = type_of% @_root_.Risch.NLM.runG0X_total := rfl
+#same_binders runG0X_total _root_.Risch.NLM.runG0X_total
+
+/-- **X-S4. The chain's `notElementary` is exact** on every problem the front end computes:
+no Laurent `v ∈ ℚ(x)(t)`, `c₀ ∈ ℚ`, `w ∈ ℚ(x)` give `F = Dη v + c₀·Dη t / t + w`. (Uses
+`rdeBase_no`, (F3) for `P` (X-S5), `β ≠ 0` and uniqueness of every step; ADR §2.4.) -/
+theorem chain_notElementary (e : Expr) (P : G0XProblem) (hP : toG0X e = some P) {j : ℕ} {m : ℤ}
+    (h : chain (alphaOf P) (betaOf P) P.n P.F = .notElementary j m) :
+    ¬ ∃ v : Lvl 1, IsLaurentB v = true ∧ ∃ (c₀ : ℚ) (w : Lvl 0),
+      Dη (alphaOf P) (betaOf P) P.n v + (c₀ : Lvl 1) *
+        (Dη (alphaOf P) (betaOf P) P.n (Lvl.t 0) / Lvl.t 0) + Lvl.up w = P.F :=
+  by apply _root_.Risch.NLM.chain_notElementary <;> assumption
+
+example : type_of% @chain_notElementary = type_of% @_root_.Risch.NLM.chain_notElementary := rfl
+#same_binders chain_notElementary _root_.Risch.NLM.chain_notElementary
+
+/-- **X-S6. The guard gives irreducibility** of `1 − b·tⁿ` over `C(x)`, `C` algebraically
+closed (Capelli), for the image of `b` under any ring hom `φ : ℚ(x) → C(x)` with `φ x = x`. -/
+theorem notPowerGuard_irreducible (b : Lvl 0) (n : ℕ) (hn : 2 ≤ n)
+    (hg : notPowerGuard b n = true) (φ : Lvl 0 →+* RatFunc C) (hφ : φ (Lvl.x 0) = RatFunc.X) :
+    Irreducible (1 - Polynomial.C (φ b) * X ^ n : (RatFunc C)[X]) :=
+  by apply _root_.Risch.NLM.notPowerGuard_irreducible <;> assumption
+
+example : type_of% @notPowerGuard_irreducible.{u} = type_of% @_root_.Risch.NLM.notPowerGuard_irreducible.{u} := rfl
+#same_binders notPowerGuard_irreducible _root_.Risch.NLM.notPowerGuard_irreducible
+
+/-- **X-S7. Soundness** (the house hypotheses of `integrateExpr_sound`): every answer holds. -/
+theorem runG0X_sound (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (hC : ∀ y : L, y′ = 0 → y ∈ (algebraMap C L).range) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hgen : IntermediateField.adjoin C (insert X {y | ∃ s ∈ e.subterms, y = s.eval S X}) = ⊤)
+    (hdef : e.Defined S X) : (runG0X e).Holds S X :=
+  _root_.Risch.NLM.runG0X_sound e hconst hC S X hX hgen hdef
+
+example : type_of% @runG0X_sound.{u} = type_of% @_root_.Risch.NLM.runG0X_sound.{u} := rfl
+#same_binders runG0X_sound _root_.Risch.NLM.runG0X_sound
 
 
 end Statements

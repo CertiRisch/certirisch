@@ -8,8 +8,8 @@ from `corpus/explog_expr_results.json`, the Lean corpus run's own `Expr` text, w
 check), then the tests: the corpus verdicts, honest and negative controls, degenerate settings,
 the "b is not a power" guard and its control O3, the citations (review N-1), `exp(0·x)` (review
 N-2), and the review's X1–X4 (review M-2). Appendix B verbatim. Then Appendix D, the
-statement-level controls (checklist item 2b), verbatim except control R2, which joins at stage X3
-with X-S1.
+statement-level controls (checklist item 2b), verbatim; control R2 joined at stage X3 with X-S1
+(its docstring now says X-S1 is proved).
 -/
 
 namespace Risch.NLM.Corpus
@@ -530,8 +530,24 @@ theorem holds_v2_rejects_forgery (S : ExpLog L) (X : L) (h : toG0X R_exp_1244 = 
     ¬ (G0XResult.integral P1244 h v1244f 0 0).Holds S X :=
   fun H => hne (integral_holds_reads S X P1244 h v1244f 0 0 H)
 
--- Control R2 (`holds_exists_from_plan`, Appendix D) joins this file at stage X3, with X-S1
--- (`toG0X_sound`), which its proof uses.
+/-- **Control R2 (v2's meaning is as provable as v1's).** Its `∃ ρ` part follows from X-S1
+(`toG0X_sound`, proved at stage X3; amendment A1 assumes only `CharZero L`, which `C` supplies)
+and X-S3 (`chain_integral`). -/
+theorem holds_exists_from_plan {C : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L]
+    (e : Expr) (hconst : ∀ c : C, (algebraMap C L c)′ = 0) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hdef : e.Defined S X) (P : G0XProblem) (h : toG0X e = some P) (v : Lvl 1) (c₀ : ℚ)
+    (w : Lvl 0) (hr : runG0X e = .integral P h v c₀ w) :
+    ∃ ρ : Lvl 1 →+* L, ρ (Lvl.x 1) = X ∧
+        (∀ g, ρ (Dη (alphaOf P) (betaOf P) P.n g) = (ρ g)′) ∧
+        (ρ (Lvl.t 0))⁻¹ ^ P.n = P.rad.eval S X ∧
+        e.eval S X = ρ P.F ∧
+        e.eval S X = (ρ v)′ + (c₀ : L) * Differential.logDeriv (ρ (Lvl.t 0)) + ρ (Lvl.up w) := by
+  have : CharZero L := charZero_of_injective_ringHom (algebraMap C L).injective
+  obtain ⟨ρ, -, hx, hD, hroot, -, hF⟩ := toG0X_sound e P h S X hX hdef
+  have hc := chain_integral (runG0X_integral_eq hr)
+  refine ⟨ρ, hx, hD, hroot, hF, ?_⟩
+  rw [rho_eval_ident P ρ hD, hF]
+  exact congrArg ρ hc.symm
 
 end Meaning
 
@@ -585,6 +601,7 @@ end CounterA
 #print axioms holds_reads_upto_flip
 #print axioms holds_w_succ_false
 #print axioms holds_v2_rejects_forgery
+#print axioms holds_exists_from_plan
 #print axioms ceA_hb
 #print axioms ceA_hexp
 #print axioms ceA_irr

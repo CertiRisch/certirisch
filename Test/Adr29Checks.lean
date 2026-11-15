@@ -698,3 +698,19 @@ open CompPoly
 #guard checkPrin C_pic B_pic MC_pic Bi_pic MCi_pic S_pic ⟨[[1, 1], [0]], [0]⟩ ⟨[[0, 0], [0]], [3]⟩ PC_x
 
 end Risch.GC
+
+/-! # Amendment 1 (stage G4c): honest-input controls for D-S11 and D-S12 (2026-11-15)
+
+D-S11 applies to the cusp: its basis passes `checkMax`, its fibre over `x = 0` passes `checkFibre`
+and has a place of residue degree 1. D-S12 applies too: the basis at infinity passes `checkMaxAt` on
+`C.atInf`, and the fibre at infinity (over `t = 0`, `π = pX`) passes `checkFibre` with a place of
+residue degree 1. -/
+
+namespace Risch.GC
+
+#guard checkMax C_cusp B_cusp MC_cusp && checkFibre C_cusp B_cusp FW_cusp0 &&
+  FW_cusp0.places.any (fun w => w.μ.natDegree == 1)
+#guard checkMaxAt C_cusp.atInf Bi_cusp MCi_cusp && FWi_cusp.π == pX &&
+  checkFibre C_cusp.atInf Bi_cusp FWi_cusp && FWi_cusp.places.any (fun w => w.μ.natDegree == 1)
+
+end Risch.GC

@@ -465,6 +465,18 @@ import Risch.NLM.Defs
 import Risch.NLM.Basic
 import Risch.NLM.Special
 import Risch.NLM.Reduced
+import Risch.NLM.Side
+import Risch.NLM.Realize
+import Risch.NLM.Coeff
+import Risch.NLM.Chain
+import Risch.NLM.Exact
+import Risch.NLM.Kummer
+import Risch.NLM.Sound
+import Risch.NLM.Descent
+import Risch.NLM.DescentC
+import Risch.NLM.Model
+import Risch.NLM.Tower
+import Risch.NLM.SoundNE
 import Risch.GC.Defs
 import Risch.GC.Irreducible
 import Risch.GC.Round2
@@ -492,6 +504,7 @@ import Risch.GC.Div.InfBand
 import Risch.GC.Div.G3b
 import Risch.GC.Div.G4a
 import Risch.GC.Div.G4b
+import Risch.GC.Div.G4c
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
