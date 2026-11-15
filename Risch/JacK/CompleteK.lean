@@ -60,6 +60,73 @@ lemma pembOK_hensel (hp2 : p ≠ 2) {d : ℚ} (hdi : pInt p d = true) (hd0 : mod
     beq_iff_eq]
   exact ⟨⟨⟨hp.out, hp2⟩, hk⟩, ⟨⟨hdi, hd0⟩, hres⟩, hv⟩
 
+local notation "ιz" => (PadicInt.Coe.ringHom : ℤ_[p] →+* ℚ_[p])
+local notation "𝕂" => PadicAlgCl p
+
+/-- **A `ℤ_p`-model** of a polynomial over `K` (through `τ`) with prescribed reductions. -/
+lemma exists_model {K : Type} [Field K] [DecidableEq K] (τ : K →+* ℚ_[p]) (f : Poly K)
+    (r : ℕ → ZMod p) (h : ∀ i, ∃ w : ℤ_[p], (w : ℚ_[p]) = τ ((tp f).coeff i) ∧ red w = r i) :
+    ∃ fz : ℤ_[p][X], fz.map ιz = (tp f).map τ ∧ ∀ i, (fz.map red).coeff i = r i := by
+  choose w hw hwr using h
+  set N := (tp f).natDegree + 1
+  have hz : ∀ i, N ≤ i → r i = 0 := by
+    intro i hi
+    have h0 : (w i : ℚ_[p]) = 0 := by
+      rw [hw, coeff_eq_zero_of_natDegree_lt (by omega), map_zero]
+    rw [← hwr, show w i = 0 from PadicInt.coe_inj.1 (by rw [h0]; rfl), map_zero]
+  set l := (List.range N).map r
+  have hl : ∀ i, l.getD i 0 = r i := by
+    intro i
+    by_cases hi : i < N
+    · simp [l, hi]
+    · rw [List.getD_eq_default _ _ (by simp [l]; omega), hz i (by omega)]
+  obtain ⟨fz, h1, h2⟩ := model_poly ((tp f).map τ) l fun i =>
+    ⟨w i, by rw [coeff_map]; exact hw i, by rw [hl]; exact hwr i⟩
+  exact ⟨fz, h1, fun i => by rw [h2, coeff_polyOfList, hl]⟩
+
+/-- **The reduction of a valid pair with `ℤ_p`-models is valid** (L-2). -/
+lemma red_valid {K : Type} [Field K] [DecidableEq K] (τ : K →+* ℚ_[p]) {P : Poly K} {D : MP K}
+    (hD : D.Valid P) {f Du Dv : ℤ_[p][X]} (hf : f.map ιz = (tp P).map τ)
+    (hDu : Du.map ιz = (tp D.u).map τ) (hDv : Dv.map ιz = (tp D.v).map τ)
+    {Pb : Poly (ZMod p)} {Db : MP (ZMod p)} (hPb : tp Pb = f.map red)
+    (hDbu : tp Db.u = Du.map red) (hDbv : tp Db.v = Dv.map red) : Db.Valid Pb ∧ Du.Monic := by
+  have hinj : Function.Injective ιz := fun a b h => PadicInt.coe_inj.1 h
+  have hDvalid := (valid_iff P D).1 hD
+  have hDuM : Du.Monic := monic_of_map_monic (by rw [hDu]; exact hDvalid.1.map τ)
+  refine ⟨?_, hDuM⟩
+  rw [valid_iff, hDbu, hDbv, hPb]
+  obtain ⟨-, hm2, hm3⟩ := hDvalid
+  refine ⟨hDuM.map red, ?_, ?_⟩
+  · rcases hm2 with h0 | hlt
+    · left
+      have : Dv = 0 := by
+        apply Polynomial.map_injective ιz hinj
+        rw [hDv, h0, Polynomial.map_zero, Polynomial.map_zero]
+      rw [this, Polynomial.map_zero]
+    · right
+      calc (Dv.map red).natDegree ≤ Dv.natDegree := natDegree_map_le
+        _ = (tp D.v).natDegree := by
+            rw [← natDegree_map_eq_of_injective hinj, hDv, natDegree_map_eq_of_injective τ.injective]
+        _ < (tp D.u).natDegree := hlt
+        _ = (Du.map red).natDegree := by
+            rw [hDuM.natDegree_map, ← natDegree_map_eq_of_injective hinj Du, hDu,
+              natDegree_map_eq_of_injective τ.injective]
+  · have hdz : Du ∣ f - Dv ^ 2 := dvd_of_map_dvd hDuM (by
+      rw [Polynomial.map_sub, Polynomial.map_pow, hDu, hf, hDv, ← Polynomial.map_pow,
+        ← Polynomial.map_sub]
+      exact Polynomial.map_dvd τ hm3)
+    have := Polynomial.map_dvd red hdz
+    rwa [Polynomial.map_sub, Polynomial.map_pow] at this
+
+/-- `P̄` has degree `deg P` when `lc(P)` is a unit. -/
+lemma natDegree_pbar {P : Lvl 0} (hlc : modP p (pcoeff P (pdeg P)) ≠ 0) :
+    (tp (pbarPoly p P)).natDegree = pdeg P := by
+  have hc := fun k => tp_pbarPoly (e := (⟨p, 0, 0, 0⟩ : PEmb)) P k
+  apply le_antisymm
+  · refine natDegree_le_iff_coeff_eq_zero.2 fun k hk => ?_
+    rw [hc, pcoeff_eq_zero P (by exact_mod_cast hk), modP_zero]
+  · exact le_natDegree_of_ne_zero (by rw [hc]; exact hlc)
+
 end Hensel
 
 section Step
