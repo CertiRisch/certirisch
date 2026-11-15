@@ -68,6 +68,14 @@ PERTURB = [
      "Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n := R.deg",
      "Module.finrank (IntermediateField.adjoin Ck {R.y}) L = inp.C.n := R.deg",
      "a different condition than the field GReal.deg (amendment A1)"),
+    ("GI-S1 without the curve check",
+     "theorem checkCurveG_absIrr (c : GCert) (h : checkCurveG inp c = true) :",
+     "theorem checkCurveG_absIrr (c : GCert) :",
+     "a stronger, false statement (y² = 2x²: no rational place)"),
+    ("GI-S1 over Q(x) only",
+     "    Irreducible (inp.C.toPoly.map ((algebraMap (Polynomial (AlgebraicClosure ℚ))",
+     "    Irreducible (inp.C.toPolyK) ∨ Irreducible (inp.C.toPoly.map ((algebraMap (Polynomial (AlgebraicClosure ℚ))",
+     "a weaker statement than signed off"),
 ]
 # must still pass
 HONEST = [('unchanged', None, None),
