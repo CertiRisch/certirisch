@@ -398,6 +398,77 @@ lemma fibre_sum : ∑ i : Fin fw.places.length, (fw.places.get i).e * (fw.places
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [mul_assoc, Nat.div_mul_cancel (hdvd _ (List.getElem_mem _))]; rfl
 
+open Classical in
+include hfib in
+lemma card_FIdx (α₀ : Ck) : Fintype.card (FIdx fw α₀) =
+    ∑ i : Fin fw.places.length,
+      ((rootsμ Ck fw i).filter fun θ => (tp (fw.places.get i).α).eval₂ (algebraMap ℚ Ck) θ = α₀).card *
+        (fw.places.get i).e := by
+  rw [Fintype.card_sigma]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Fintype.card_prod, Fintype.card_coe, Fintype.card_coe,
+    card_nthRootsFinset_one (placeCheck_get hfib i).e_pos]
+
+open Classical in
+include hfib in
+lemma sum_card_FIdx :
+    ∑ α₀ ∈ rootsπ Ck fw, Fintype.card (FIdx fw α₀) = D.n * fw.π.natDegree := by
+  simp_rw [card_FIdx hfib]
+  rw [Finset.sum_comm, ← fibre_sum hfib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.sum_mul, ← Finset.card_eq_sum_card_fiberwise
+    (f := fun θ => (tp (fw.places.get i).α).eval₂ (algebraMap ℚ Ck) θ) (t := rootsπ Ck fw)
+    (fun θ hθ => α_mem_rootsπ hfib i ⟨θ, hθ⟩), card_rootsμ hfib i, mul_comm]
+
+lemma all_eq_of_sum {β : Type*} (S : Finset β) (f : β → ℕ) (n : ℕ) (hle : ∀ b ∈ S, f b ≤ n)
+    (hsum : ∑ b ∈ S, f b = S.card * n) : ∀ b ∈ S, f b = n := by
+  intro b hb
+  by_contra hne
+  have hlt : ∑ b ∈ S, f b < ∑ _b ∈ S, n :=
+    Finset.sum_lt_sum hle ⟨b, hb, lt_of_le_of_ne (hle b hb) hne⟩
+  rw [Finset.sum_const, smul_eq_mul] at hlt
+  omega
+
 end Count
+
+/-! ### The fibre's `EmbOver` -/
+
+section Main
+
+variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK)]
+  {D : Curve} [Fact (Irreducible D.toPolyK)] {Bd : OrderBasis} {mcd : MaxCert}
+  (hmaxd : checkMaxAt D Bd mcd = true) {fw : FibreW} (hfib : checkFibre D Bd fw = true)
+  (Φ : FF inp.C ≃+* FF D) (P : ∀ i (θ : rootsμ Ck fw i), DPlace Ck L)
+  (hP : ∀ i θ, (P i θ).φ.comp R.toFF = ((lmap (ρθ hfib i θ)).comp (fibEps hfib i)).comp Φ.toRingHom)
+  {E : ℕ} (hE : ∀ i : Fin fw.places.length, (fw.places.get i).e ∣ E) (hE0 : 0 < E)
+
+include hP hmaxd in
+/-- **A witnessed fibre gives `n` distinct embeddings over each root of `π`.** Given a common `τ α₀`
+for the embeddings over `α₀` and pole-freeness of `w` at the places, `w` has `EmbOver (τ α₀)`. -/
+theorem embOver_fibre (hDn : D.n = inp.C.n) (hn : 0 < inp.C.n) (w : L)
+    (hNN : ∀ i θ, NN ((P i θ).φ w)) (τ : Ck → (R.Kx →+* LaurentSeries Ck))
+    (hτ : ∀ α₀ ∈ rootsπ Ck fw, ∀ a : FIdx fw α₀, (fσ hfib P hE hE0 a).comp (algebraMap R.Kx L) = τ α₀) :
+    ∀ α₀ ∈ rootsπ Ck fw, R.EmbOver (τ α₀) w := by
+  classical
+  have hr : 0 < fw.places.length := by
+    by_contra h0
+    have h2 := (checkFibre_spec hfib).2.1
+    have hnil : fw.places = [] := List.length_eq_zero_iff.1 (by omega)
+    rw [hnil] at h2
+    simp at h2; omega
+  have hle : ∀ α₀ ∈ rootsπ Ck fw, Fintype.card (FIdx fw α₀) ≤ inp.C.n := fun α₀ hα =>
+    card_FIdx_le R hmaxd hfib Φ P hP hE hE0 α₀ (τ α₀) (hτ α₀ hα)
+  have hsum := sum_card_FIdx (Ck := Ck) hfib
+  rw [hDn, ← card_rootsπ (Ck := Ck) hfib hr, mul_comm] at hsum
+  have heq := all_eq_of_sum _ _ _ hle hsum
+  intro α₀ hα
+  let e := Fintype.equivFinOfCardEq (heq α₀ hα)
+  refine ⟨fun i => fσ hfib P hE hE0 (e.symm i), ?_, fun i => hτ α₀ hα _, fun i => ?_⟩
+  · exact (fσ_injective R hmaxd hfib Φ P hP hE hE0 α₀).comp e.symm.injective
+  · show NN ((lsub _ _ _ _).comp (P _ _).φ w)
+    rw [RingHom.comp_apply, NN_lsub_iff]; exact hNN _ _
+
+end Main
 
 end Risch.GCInt
