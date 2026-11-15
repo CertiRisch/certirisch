@@ -98,6 +98,3 @@ theorem constField_of_checkFibre_inf (Bi : OrderBasis) (mci : MaxCert)
   exact constField_eq_rat C (.inr ⟨v, hX⟩) (rational_of_deg_one (monic_of_checkIrrQ pcw.μIrr) hdeg hε v hbr) z hz
 
 end Risch.GC
-
-#print axioms Risch.GC.constField_eq_rat
-#print axioms Risch.GC.constField_of_checkFibre

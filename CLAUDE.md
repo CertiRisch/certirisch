@@ -355,7 +355,9 @@ before creating or changing** any of these:
   approved change, however small: it comes to the lead before merging (lead,
   2026-11-08; the `min(4 GB, MemTotal/16)` memory reserve, found while
   reconciling the GitHub runner size, was merged first and accepted after the
-  fact).
+  fact). Adding rows to a statement-check negative-control script in its
+  established pattern (logic unchanged) does not need prior sign-off, but must
+  be reported; changing a script's logic does (lead, 2026-11-15).
 
 When proposing a definition, also give **sanity tests** that would fail if it
 were vacuous or trivial: for example, `X′ = 1` in `K(X)`, `c′ = 0` for
@@ -441,6 +443,13 @@ review, and include the results in the ADR:
     (not only a direct answer), showing the new route leaves that answer
     intact. Why: conservativity proved but not tested has come up in
     ADR 0017 (M-2), ADR 0024 (L-1) and ADR 0028 amendment R (M-1) (lead,
+    2026-11-15).
+12. **Negative controls are non-vacuous.** A negative control must fail
+    for a reason connected to what it tests, not because its input is
+    trivially refused (e.g. the empty certificate is refused for every
+    input, so swapping it in tests nothing). Show each control is
+    non-vacuous: its perturbation is genuinely false, or its forgery is
+    near an honest certificate. Why: ADR 0030 S7d review, M-1 (lead,
     2026-11-15).
 
 ## Lean conventions

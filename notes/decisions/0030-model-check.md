@@ -1228,7 +1228,7 @@ Every statement below is proved on the standard axioms (`#print axioms`); no `so
 - **`Test/NonVacS7d.lean`:** C2 with its forgeries, C3; rc 0, 10 s, peak about 3.9 GB.
 - **The statement check:** S7d-a–c restated; P0–P4 in `test_adr30_statements.py` (data only): 2
   positive, 21 negative controls pass.
-- **Lemma map:** RISCH-178; `check_lemma_map.py`: passed, 0 warnings.
+- **Lemma map:** RISCH-179; `check_lemma_map.py`: passed, 0 warnings.
 - **Notes:** README; ADR 0024's W8d note.
 - **Size:** 137 lines in `Risch/`, 514 in `Test/` and `scripts/` (most of it the four entries copied verbatim from ADR 0024's tests); 651 in all, over the estimate 250–500. The cap (2 days) was not reached (under one day), so stop trigger 4 did not fire; recorded as an estimate miss.
 - **Gate:** «GATE».

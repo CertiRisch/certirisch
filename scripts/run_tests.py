@@ -31,8 +31,10 @@ Every file named in TIMED or BUDGET must exist when the whole suite runs (no `--
 or split file would otherwise silently lose its limit.
 
 A file fails ("FAIL f") when lean exits non-zero or proclimit kills it (the
-status is printed), and errs ("ERR f") when its output contains "error",
-as in the sequential loop this replaces. A failing file's output tail is printed (so a CI log
+status is printed), and errs ("ERR f") when lean exits non-zero or its output has one of Lean's
+error diagnostics: a line `<f>:<line>:<col>: error…` (the file's own path, as Lean prints it) or a
+line starting `error:` (lead, 2026-11-15; before, any output containing "error" erred, so a
+declaration named e.g. `classNZ_error`, printed by Test/Axioms.lean, failed the audit spuriously). A failing file's output tail is printed (so a CI log
 shows the error). Prints the slowest files, then `tests fail=0|1`, and exits 1 on any failure.
 Per-file times and peak RSS go to `--log` (TSV).
 
@@ -49,6 +51,7 @@ Run: python3 scripts/run_tests.py [--jobs N|auto] [--rss-mb M] [--no-kernel] [--
 import argparse
 import concurrent.futures as cf
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -187,15 +190,27 @@ CPU = {}
 def run_one(f, secs, rss_mb, sys_mb):
     st, wall, peak, rc, out, err, CPU[f] = proclimit.run_limited_rusage(
         ["lake", "env", "lean", f], secs or NO_LIMIT, rss_mb, cwd=str(ROOT), sys_mb=sys_mb)
+    return f, st, wall, peak, rc, diagnose(f, st, rc, out + err)
+
+
+def lean_error(f, text):
+    """Does `text` have a Lean error diagnostic for file `f` (as passed to lean), or an `error:` line?"""
+    return bool(re.search(rf"(?m)^{re.escape(f)}:\d+:\d+: error\b", text)
+                or re.search(r"(?m)^error:", text))
+
+
+def diagnose(f, st, rc, text):
+    """FAIL on a kill or a non-zero exit; ERR on a non-zero exit or a Lean error diagnostic; then the
+    output's tail. Empty when the file passed."""
     msgs = []
     if st != "ok" or rc != 0:
         msgs.append(f"FAIL {f}" + (f" ({st})" if st != "ok" else ""))
-    if "error" in out + err:
+    if rc != 0 or lean_error(f, text):
         msgs.append(f"ERR {f}")
     if msgs:
-        tail = (out + err).strip().splitlines()[-40:]
+        tail = text.strip().splitlines()[-40:]
         msgs.append("\n".join(f"    | {l}" for l in tail) if tail else "    | (no output)")
-    return f, st, wall, peak, rc, msgs
+    return msgs
 
 
 def main():
