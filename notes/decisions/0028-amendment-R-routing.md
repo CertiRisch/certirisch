@@ -263,6 +263,11 @@ through `routeTrig3`), so the R4 family computes them:
   lock: all pass, 1081 s wall (CI records before R2: about 600 s for the step; its limit is
   30 min). One check dominates: `S-issue23948`, 605 s (`routeExpr3`, which `routeExpr4` calls
   again); the other 259 R4 checks sum to 574 s.
+- **Slowest-first scheduling** (lead, 2026-11-15; `S-issue23948` kept in the family): each check
+  carries its recorded compiled time (`corpus/routecheck_times.json`, from the run above), and
+  `routecheck` runs the selection slowest first from a shared queue (`--limit` still applies in data
+  order, so CI's `--wrong --limit 16` control is unchanged: 16/16 fail, 26 s). Full check, 16 jobs,
+  under the gate lock: 633/633 pass, **749 s** (was 1081 s); the wall time is now `S-issue23948`'s.
 - README: `routeExpr4` the user-facing exp/log run (decision 4); `routeTrig3` unchanged; the 16
   answers' non-vacuity waits on ADR 0030 F5. No front end calls `routeExpr3` (the `expcorpus`
   executable feeds the producers only), so the README is the only place to change.
