@@ -1,5 +1,6 @@
 import Risch.GCInt.NilCheck
 import Risch.Hyp.ResInf
+import Risch.GC.Div.InfBand
 
 /-!
 # ADR 0032 stage GI2: the residue at infinity (Decisions 6), the Laurent-series part
@@ -96,5 +97,40 @@ lemma res_lmap {R : Type*} [Field R] (ρ : K →+* R) (F : LaurentSeries K) :
     res (lmap ρ F) = ρ (res F) := lmap_coeff ρ F (-1)
 
 end Generic
+
+/-! ## The quotient-series witness (over `ℚ(θ)`) -/
+
+section Witness
+
+open Risch.GC CompPoly
+
+variable {μ : PQ} [Fact (Irreducible (CPolynomial.toPoly μ))]
+
+/-- **The quotient witness:** if `q·den ≡ num` at `t^j` for `j ≤ K` and `q_K ≡ 0` (mod `μ`), with
+`num`, `den` approximating `Num`, `Den` (`Den` a unit), then the coefficient of `t^K` in `Num/Den`
+is `0`. -/
+lemma coeff_quot_eq_zero (hμ : (CPolynomial.toPoly μ).Monic) {q num den : List PQ}
+    {Num Den : PowerSeries (Kμ μ)} {N T K : ℕ} (hNT : N ≤ T) (hKN : K < N)
+    (hnum : Approx μ N num Num) (hden : Approx μ T den Den) (hDen : PowerSeries.constantCoeff Den ≠ 0)
+    (hq : ∀ j < K + 1, nred μ (lget (smul' μ T q den) j - lget num j) = 0)
+    (hqK : nred μ (lget q K) = 0) :
+    PowerSeries.coeff K (Num * Den⁻¹) = 0 := by
+  set qh : PowerSeries (Kμ μ) := PowerSeries.mk fun k => ev μ (lget q k)
+  have hqh : Approx μ T q qh := fun k _ => by simp [qh, PowerSeries.coeff_mk]
+  have hs := approx_smul' hμ le_rfl hqh hden
+  have hlow : ∀ j ≤ K, PowerSeries.coeff j (Num - qh * Den) = 0 := by
+    intro j hj
+    have h1 := congrArg (ev μ) (hq j (by omega))
+    rw [ev_nred hμ, map_sub, map_zero, sub_eq_zero, hs j (by omega), hnum j (by omega)] at h1
+    rw [map_sub, h1, sub_self]
+  have hsplit : Num * Den⁻¹ = (Num - qh * Den) * Den⁻¹ + qh := by
+    rw [sub_mul, mul_assoc, PowerSeries.mul_inv_cancel Den hDen, mul_one, sub_add_cancel]
+  rw [hsplit, map_add, PowerSeries.coeff_mul, Finset.sum_eq_zero, zero_add]
+  · simp only [qh, PowerSeries.coeff_mk]
+    rw [← ev_nred hμ, hqK, map_zero]
+  · intro x hx
+    rw [hlow x.1 (by have := Finset.HasAntidiagonal.mem_antidiagonal.1 hx; omega), zero_mul]
+
+end Witness
 
 end Risch.GCInt
