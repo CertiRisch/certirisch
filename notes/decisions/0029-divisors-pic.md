@@ -1772,3 +1772,46 @@ RISCH-170 (D-S0–D-S5), RISCH-171 (the key lemma and `localData_fin`/`localData
 **Sign-off (the lead, 2026-11-14):** `Test/Adr29Statements.lean`, `scripts/test_adr29_statements.py`
 and the `fullsuite.sh` step signed off; T4 did not fire (reading above). Next: the gate
 (`gate_merge.sh gc-g3`), then G4a and G4b.
+
+## Build record: G4 (G4a + G4b), branch `gc-g3` (2026-11-14)
+
+**Proved** (standard axioms only), statements verbatim from Appendix A: D-S6 `prin_sound` (G4a);
+D-S7 `reduced_of_check`, D-S8 `reduced_unique`, D-S9 `reduced_principal` (G4b). No statement or
+encoding changed (T2 not reached).
+
+**Proof routes.**
+- D-S6 (`Risch/GC/Div/G4a.lean`): `prodCoords` is G1's `cmul`, so `vecL_cmul` and `vecL_one` give
+  `a·a′ = 1`; an exact `ordFin` is the true order (`order_eq_of_sord` on the numerator, `order_qSer`
+  on the denominator, `orderTop_eq_of_mul`); an exact `ordInf` likewise through `phiInf_basis` on the
+  one-column matrix `u`; at unlisted places `a` and `a′` are both integral, so `v(a) = 1`.
+- D-S8, D-S9 (`G4b.lean`): the **residue lemma** (an element with `v_A ≤ 1` at a rational place is
+  congruent to a rational, from Mathlib's `exists_valuation_sub_lt_of_integer`) makes `L(D) = ℚ` for
+  `D` maximally reduced (`D(A) = 0`, `z − q ∈ L(D − A) = 0`). D-S8: `r₁ > r₂` transports
+  `1 ∈ L(D₁ + (r₁ − r₂ − 1)A)` into `L(D₂ − A) = 0`, so `a = 0`; then `a ∈ L(D₂)` is a nonzero
+  constant. D-S9: `r < 0` puts `a⁻¹` in `L(D − A)`; `r ≥ 0` puts `a` in `L(−rA) ⊆ L(D)`. The
+  sketch's `ℓ(D) ≤ ℓ(D − A) + 1` is used only in this residue form; `L(−A) = 0` (the constants
+  lemma) is not needed. **T7 not reached**: no Riemann–Roch, genus or constants lemma.
+- D-S7: rationality from `deg μ = 1` (the expansion's constant coefficient lies in `ℚ(θ) = ℚ`); the
+  place `A` names by `fibre_place` on `A.1`'s side; `wdivFun (m.subA A) = wdivFun m − A` place by
+  place (`placeIs_inj`, `placeIs_disjoint`), so `L(D − A) = 0` is D-S5 on `m.subA A`.
+
+**Estimates and triggers.** G4a 277 lines (estimate 700–1,300); G4b 528 lines (estimate
+1,300–2,200). T6 not reached; T8 not reached (no new curve needed). T5: `Test/Adr29Checks.lean`
+35 s, peak RSS 3.9 GB after G4. T1: the Appendix B guards and forgeries for `checkPrin` and
+`checkRed` all pass.
+
+**Statement check** grown as its signed-off docstring provides (G4a: D-S6; G4b: D-S7–D-S9):
+12 more perturbations (2 positive, 28 negative). Lemma map: RISCH-172.
+
+**Commands run** (on `gc-g3` at the G4 commits):
+- `lake build`: `Build completed successfully (3770 jobs).`
+- `scripts/check_axioms.sh`: `axiom audit passed (14703 declarations, 25 CompPoly bridge declarations)`
+- `python3 scripts/check_imports.py`: `import check passed (463 files under Risch/, all imported)`
+- `python3 scripts/check_lemma_map.py`: `lemma-map check passed (229 proved rows, 24 superseded rows,
+  22 headlines checked, 328 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`
+- `scripts/ci_local/preflight.sh`: `preflight: passed`
+- `python3 scripts/test_adr29_statements.py`: `Adr29Statements negative control passed (2 positive, 28 negative controls)`
+- `#print axioms` for the four: `[propext, Classical.choice, Quot.sound]`
+
+**Gates.** G3 is gated on `gc-g3-milestone` (`gc-g3` at `0e00a05`, before G4), so the G3 merge
+carries G3 only; G4 is gated from `gc-g3` after that merge lands.
