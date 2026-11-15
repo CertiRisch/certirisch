@@ -8,7 +8,8 @@ The statements of ADR 0032 (accepted 2026-11-15, draft v2, Appendix A) proved so
 proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and
 `#same_binders copy repo` (as ADR 0023's, 0025's and 0029's checks; the statements are
 universe-polymorphic, so `type_of%` compares both at universe `0`). If a repository statement
-drifts from its signed-off text, this file stops compiling. The file grows with each stage.
+drifts from its signed-off text, this file stops compiling. GI-D5's degree condition (amendment
+A1) is pinned by an `example` reading the field `GReal.deg`. The file grows with each stage.
 Negative control: `scripts/test_adr32_statements.py`. Docstrings are not compared.
 -/
 
@@ -61,5 +62,9 @@ theorem GReal.herm_sound (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp 
 
 example : type_of% @GReal.herm_sound.{0} = type_of% @_root_.Risch.GCInt.GReal.herm_sound.{0} := rfl
 #same_binders GReal.herm_sound _root_.Risch.GCInt.GReal.herm_sound
+
+-- GI-D5's degree condition (amendment A1, the lead 2026-11-15): pinned, so removing the field from
+-- `GReal` (or changing its type) stops this file compiling.
+example (R : GReal inp Ck L) : Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n := R.deg
 
 end Adr32Check

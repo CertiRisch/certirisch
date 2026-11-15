@@ -60,6 +60,14 @@ PERTURB = [
      "theorem GReal.herm_sound (R : GReal inp Ck L)",
      "theorem GReal.herm_sound {Ck' : Type} (R : GReal inp Ck L)",
      "a different statement (an extra binder)"),
+    ("GI-D5's degree pin with the wrong degree",
+     "Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n := R.deg",
+     "Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n + 1 := R.deg",
+     "a different condition than the field GReal.deg (amendment A1)"),
+    ("GI-D5's degree pin over Ck(y)",
+     "Module.finrank (IntermediateField.adjoin Ck {R.x}) L = inp.C.n := R.deg",
+     "Module.finrank (IntermediateField.adjoin Ck {R.y}) L = inp.C.n := R.deg",
+     "a different condition than the field GReal.deg (amendment A1)"),
 ]
 # must still pass
 HONEST = [('unchanged', None, None),
