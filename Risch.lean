@@ -504,6 +504,7 @@ import Risch.GC.Div.InfBand
 import Risch.GC.Div.G3b
 import Risch.GC.Div.G4a
 import Risch.GC.Div.G4b
+import Risch.GC.Div.G4c
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev

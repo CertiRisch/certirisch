@@ -6,7 +6,9 @@ import Risch
 The statements of ADR 0029 (accepted 2026-11-14, Appendix A) proved so far: D-S0 (`phiInf_unique`),
 D-S1 (`wdiv_exists`), D-S2 (`val_bridge`) and D-S3 (`val_bridge_inf`), stage G3a; D-S4 (`L_basis`)
 and D-S5 (`L_eq_bot`), stage G3b; D-S6 (`prin_sound`), stage G4a; D-S7 (`reduced_of_check`), D-S8
-(`reduced_unique`) and D-S9 (`reduced_principal`), stage G4b. Each copy is the signed-off text,
+(`reduced_unique`) and D-S9 (`reduced_principal`), stage G4b; Amendment 1's D-S10
+(`constField_eq_rat`), D-S11 (`constField_of_checkFibre`) and D-S12 (`constField_of_checkFibre_inf`),
+stage G4c. Each copy is the signed-off text,
 proved by the repository lemma of the same name, plus `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as ADR
 0023's and ADR 0025's checks). If a repository statement drifts from its signed-off text, this file
 stops compiling. The file grows with each stage (G4a: D-S6, D-S7; G4b: D-S8, D-S9). Negative
@@ -161,5 +163,40 @@ example : type_of% @reduced_principal = type_of% @_root_.Risch.GC.reduced_princi
 #same_binders reduced_principal _root_.Risch.GC.reduced_principal
 
 end G4
+
+section G4c
+
+variable (C : Curve) [Fact (Irreducible C.toPolyK)]
+
+-- constField_eq_rat (D-S10): text of ADR 0029 Amendment 1 (signed off 2026-11-15)
+theorem constField_eq_rat (A : Place C) (hA : Place.IsRational C A) (z : FF C) (hz : IsAlgebraic ℚ z) :
+    ∃ q : ℚ, z = algebraMap ℚ (FF C) q := by
+  exact _root_.Risch.GC.constField_eq_rat C A hA z hz
+
+example : type_of% @constField_eq_rat = type_of% @_root_.Risch.GC.constField_eq_rat := rfl
+#same_binders constField_eq_rat _root_.Risch.GC.constField_eq_rat
+
+-- constField_of_checkFibre (D-S11): text of ADR 0029 Amendment 1 (signed off 2026-11-15)
+theorem constField_of_checkFibre (B : OrderBasis) (mc : MaxCert) (hB : checkMax C B mc = true)
+    (fw : FibreW) (h : checkFibre C B fw = true) (i : Fin fw.places.length)
+    (hdeg : (fw.places.get i).μ.natDegree = 1) (z : FF C) (hz : IsAlgebraic ℚ z) :
+    ∃ q : ℚ, z = algebraMap ℚ (FF C) q := by
+  exact _root_.Risch.GC.constField_of_checkFibre C B mc hB fw h i hdeg z hz
+
+example : type_of% @constField_of_checkFibre = type_of% @_root_.Risch.GC.constField_of_checkFibre := rfl
+#same_binders constField_of_checkFibre _root_.Risch.GC.constField_of_checkFibre
+
+-- constField_of_checkFibre_inf (D-S12): text of ADR 0029 Amendment 1 (signed off 2026-11-15)
+theorem constField_of_checkFibre_inf (Bi : OrderBasis) (mci : MaxCert)
+    (hBi : checkMaxAt C.atInf Bi mci = true) (fw : FibreW) (hπ : fw.π = pX)
+    (h : checkFibre C.atInf Bi fw = true) (i : Fin fw.places.length)
+    (hdeg : (fw.places.get i).μ.natDegree = 1) (z : FF C) (hz : IsAlgebraic ℚ z) :
+    ∃ q : ℚ, z = algebraMap ℚ (FF C) q := by
+  exact _root_.Risch.GC.constField_of_checkFibre_inf C Bi mci hBi fw hπ h i hdeg z hz
+
+example : type_of% @constField_of_checkFibre_inf = type_of% @_root_.Risch.GC.constField_of_checkFibre_inf := rfl
+#same_binders constField_of_checkFibre_inf _root_.Risch.GC.constField_of_checkFibre_inf
+
+end G4c
 
 end Adr29Check

@@ -153,6 +153,64 @@ branch `spike/general-curves` (`spike/general-curves/`), not on `main`.
 - **Stop triggers:** the specialization needs more than reduced bases mod `p`; the kernel proof
   over 1.5× its estimate.
 
+#### Status (lead, 2026-11-15): deferred; the plan from the G5 scoping spike
+
+**Deferred** until the integration steps on general curves (GI1–GI4, `spike/gc-integrate`) exist.
+The scoping report: `spike/general-curves` branch, `spike/general-curves/g5scope/REPORT.md`
+(scratch backup, with `rank_check.py` and its output).
+
+**The design (Theorem K′; the scoping session's construction, not reviewed):**
+- **Hypotheses:**
+  - `p` odd, `p > n`, good reduction (certified);
+  - `A` a rational place (so the constant field is `ℚ`: ADR 0029 Amendment 1);
+  - `X = D − dA` maximally reduced along `A` (ADR 0029 D-S7);
+  - `X̄ ∼ 0` on `C̄`, witnessed by `ψ̄ ∈ L(dĀ)`.
+- **The hyperelliptic proof's two uses of `ι` are replaced:**
+  - **Step 1 (normalization by `x − c̃`):** by a lift `ψ̃ ∈ L(dA)` of `ψ̄` (an ADR 0029 `L(D)`
+    certificate with `p`-integral coordinates).
+  - **Step 8 (the symmetry contradiction):** by ADR 0029 D-S9 (`reduced_principal`). `δ = 0` makes
+    `X = div ψ̃` principal, hence `X = 0`.
+- **Lemma R becomes a check:** a left-inverse witness for the reduced Taylor matrix of exact
+  holomorphic differentials (`ω = z dx`, `z ∈ L(div dx)`) at the centres of `D`'s discs. **No
+  Riemann–Roch.**
+- **The per-disc zero counts of `ψ̃`** are certified from its expansions, as ADR 0027's K1 is.
+- **What carries over from ADR 0027:**
+  - unchanged: T1, T3, T4, T6, `tiny_abel`;
+  - replaced: T5 (by the check), T7, T8;
+  - much harder: T19–T21 (Lemma S in general form, reduced representatives over `F_p`).
+
+**The limits:**
+- **Check 5 can pass iff `ℓ(dĀ) = 1`.** That holds for every `d ≤ g` when `Ā` is not a Weierstrass
+  point of `C̄`, and fails past the first non-gap when it is. So the producer must choose `A`
+  non-Weierstrass, and G5 does not subsume ADR 0027 (`∞` on `y² = P` is Weierstrass).
+- **New pieces, none in Mathlib:**
+  - (a) the residue theorem on a general curve, ramified discs and `∞` included;
+  - (b) the disc calculus over unramified `O_r` at ramified and higher-degree points;
+  - (c) degree 0 of principal divisors;
+  - (d) good reduction: G1's maximality mod `p` at `∞` too, and the genus preserved.
+- **Estimate:** 18,000–40,000 Lean lines (a guess). This **supersedes** the 3,000–6,000 above, which
+  predates the analysis.
+- **Evidence:** only for the rank criterion (`rank_check.py`, the Picard curve at six primes:
+  deficiency exactly on collinear triples, as Riemann–Roch predicts; negative controls: `x`-fibres and
+  repeated points). Theorem K′ itself is untested.
+
+**The plan, when it resumes:**
+1. **A p-adic prototype of Theorem K′ on the Picard curve `y³ = x⁴ + 1`** (2–3 days, scratch):
+   - reduced `X` along a non-Weierstrass rational `A` (ADR 0029's producer);
+   - `m = ord(X̄)` over `F_p` and `X = red(m·D)`;
+   - `ψ̃`, the per-disc zero counts, the rank check;
+   - negative controls: a torsion `X`, and `Ā` Weierstrass with `d ≥` the first non-gap (check 5 must
+     fail).
+2. **Superelliptic before general:** `ζ: y ↦ ζy` plays `ι`'s role. Of the corpus, 15 superelliptic
+   entries and 0 genuinely general ones (the integration spike's triage).
+3. **Then a G5 ADR** with stages:
+   - (b) the disc calculus;
+   - (a) the residue theorem;
+   - (c) degree 0;
+   - (d) good reduction;
+   - Theorem K′ and its check;
+   - the run.
+
 ## After the foundations (for the record; separate ADRs)
 
 - **G6, Trager's step and residue-free Liouville on general curves** (stage 2a and V5's
