@@ -44,25 +44,18 @@ lemma ordAt_nrm (h2 : (2 : k) ≠ 0) (P A B : k[X]) {a b : k} (hab : b ^ 2 = P.e
   rw [← ordAt_mul h2 P A B A (-B) a b (fun _ => hab)]
   congr 1 <;> simp only [nrm, mulA, mulB] <;> ring
 
-/-- **F8 over `k`.** -/
-theorem pattern_of_spec [IsAlgClosed k] [DecidableEq k] (h2 : (2 : k) ≠ 0) {g : ℕ} {P : k[X]}
-    (hPdeg : P.natDegree = 2 * g + 1) (hsq : Squarefree P) {R₁ R₂ F G n : k[X]} (hn : n ≠ 0)
-    {Dm E : Multiset (k × k)} (hE : ∀ s ∈ E, s.2 ^ 2 = P.eval s.1) (hcard : E.card ≤ g)
-    (hR : ∀ a b : k, b ^ 2 = P.eval a →
-      ordAt P R₁ R₂ a b = ((Dm.count (a, b) + E.count (a, b) : ℕ) : ℕ∞))
-    (hF : ∀ a b : k, b ^ 2 = P.eval a →
-      ordAt P F G a b = ordAt P n 0 a b + (Dm.count (a, b) : ℕ∞)) :
+/-- **F3′ + F3 + F4 over `k`.** If `ord(R) + ord(n) = ord(F) + E` at every finite point (so
+`R·n/F` has finite orders `E`) and `#E ≤ g`, then `E` is symmetric and even at the Weierstrass
+points. -/
+theorem pattern_of_rel [IsAlgClosed k] [DecidableEq k] (h2 : (2 : k) ≠ 0) {g : ℕ} {P : k[X]}
+    (hPdeg : P.natDegree = 2 * g + 1) (hsq : Squarefree P) {R₁ R₂ F G n : k[X]}
+    (hFG : F ≠ 0 ∨ G ≠ 0) {E : Multiset (k × k)} (hE : ∀ s ∈ E, s.2 ^ 2 = P.eval s.1)
+    (hcard : E.card ≤ g)
+    (hRF : ∀ a b : k, b ^ 2 = P.eval a →
+      ordAt P R₁ R₂ a b + ordAt P n 0 a b = ordAt P F G a b + (E.count (a, b) : ℕ∞)) :
     (∀ a b : k, b ^ 2 = P.eval a → E.count (a, b) = E.count (a, -b)) ∧
       (∀ a : k, P.eval a = 0 → Even (E.count (a, 0))) := by
   have hodd : Odd P.natDegree := by rw [hPdeg]; exact odd_two_mul_add_one g
-  -- `F + G·y ≠ 0`
-  have hFG : F ≠ 0 ∨ G ≠ 0 := by
-    by_contra h0
-    push Not at h0
-    obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq (P.eval 0) two_pos
-    have := hF 0 b hb
-    rw [h0.1, h0.2, ordAt_zero_zero] at this
-    exact (WithTop.add_ne_top.2 ⟨ordAt_x_ne_top hn, ENat.coe_ne_top _⟩) this.symm
   set M := nrm P F G
   have hM : M ≠ 0 := nrm_ne_zero hodd hFG
   -- `Ψ := (R₁ + R₂·y)·n·(F − G·y)`
@@ -74,8 +67,7 @@ theorem pattern_of_spec [IsAlgClosed k] [DecidableEq k] (h2 : (2 : k) ≠ 0) {g 
       ordAt P Ψ₁ Ψ₂ a b = ordAt P M 0 a b + (E.count (a, b) : ℕ∞) := by
     intro a b hab
     rw [ordAt_mul h2 P S₁ S₂ F (-G) a b (fun _ => hab), ordAt_mul h2 P R₁ R₂ n 0 a b (fun _ => hab),
-      ordAt_nrm h2 P F G hab, hR a b hab, hF a b hab]
-    push_cast
+      ordAt_nrm h2 P F G hab, hRF a b hab]
     ring
   have hdvd := dvd_of_ordAt_le h2 hsq hM fun a b hab => by
     rw [hΨ a b hab]; exact le_self_add
@@ -99,5 +91,27 @@ theorem pattern_of_spec [IsAlgClosed k] [DecidableEq k] (h2 : (2 : k) ≠ 0) {g 
     exact ENat.coe_ne_top _ this.symm
   obtain ⟨-, hsym, hev⟩ := pattern_of_card_le h2 hPdeg (nrm_ne_zero hodd hρ0) hE hρ hcard
   exact ⟨hsym, hev⟩
+
+/-- **F8 over `k`.** -/
+theorem pattern_of_spec [IsAlgClosed k] [DecidableEq k] (h2 : (2 : k) ≠ 0) {g : ℕ} {P : k[X]}
+    (hPdeg : P.natDegree = 2 * g + 1) (hsq : Squarefree P) {R₁ R₂ F G n : k[X]} (hn : n ≠ 0)
+    {Dm E : Multiset (k × k)} (hE : ∀ s ∈ E, s.2 ^ 2 = P.eval s.1) (hcard : E.card ≤ g)
+    (hR : ∀ a b : k, b ^ 2 = P.eval a →
+      ordAt P R₁ R₂ a b = ((Dm.count (a, b) + E.count (a, b) : ℕ) : ℕ∞))
+    (hF : ∀ a b : k, b ^ 2 = P.eval a →
+      ordAt P F G a b = ordAt P n 0 a b + (Dm.count (a, b) : ℕ∞)) :
+    (∀ a b : k, b ^ 2 = P.eval a → E.count (a, b) = E.count (a, -b)) ∧
+      (∀ a : k, P.eval a = 0 → Even (E.count (a, 0))) := by
+  have hFG : F ≠ 0 ∨ G ≠ 0 := by
+    by_contra h0
+    push Not at h0
+    obtain ⟨b, hb⟩ := IsAlgClosed.exists_pow_nat_eq (P.eval 0) two_pos
+    have := hF 0 b hb
+    rw [h0.1, h0.2, ordAt_zero_zero] at this
+    exact (WithTop.add_ne_top.2 ⟨ordAt_x_ne_top hn, ENat.coe_ne_top _⟩) this.symm
+  refine pattern_of_rel (R₁ := R₁) (R₂ := R₂) (n := n) h2 hPdeg hsq hFG hE hcard fun a b hab => ?_
+  rw [hR a b hab, hF a b hab]
+  push_cast
+  ring
 
 end Risch.JacK.Mum
