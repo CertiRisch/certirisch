@@ -71,6 +71,7 @@ import Risch.Exp.Stages
 import Risch.G0.Answer
 import Risch.G0F.Defs
 import Risch.G0F.Hom
+import Risch.G0F.Eval
 import Risch.G0.Defs
 import Risch.G0.Exists
 import Risch.G0.NeUnknown
