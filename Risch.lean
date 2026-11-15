@@ -381,6 +381,7 @@ import Risch.JacK.NonVacuousK
 import Risch.JacK.Unram
 import Risch.JacK.UnramDisc
 import Risch.JacK.UnramEv
+import Risch.JacK.UnramPair
 import Risch.JacK.PowerSums
 import Risch.JacK.Residue
 import Risch.JacK.Pattern
