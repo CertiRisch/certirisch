@@ -76,6 +76,14 @@ PERTURB = [
      "    Irreducible (inp.C.toPoly.map ((algebraMap (Polynomial (AlgebraicClosure ℚ))",
      "    Irreducible (inp.C.toPolyK) ∨ Irreducible (inp.C.toPoly.map ((algebraMap (Polynomial (AlgebraicClosure ℚ))",
      "a weaker statement than signed off"),
+    ("GI-S9 without the curve check",
+     "theorem exists_gReal (c : GCert) (hc : checkCurveG inp c = true) :",
+     "theorem exists_gReal (c : GCert) :",
+     "a stronger, false statement (a reducible f has no realization)"),
+    ("GI-S9 without CharZero L",
+     "      (_ : CharZero L), Nonempty (GReal inp (AlgebraicClosure ℚ) L) := by",
+     "      Nonempty (GReal inp (AlgebraicClosure ℚ) L) := by",
+     "a different statement than signed off"),
 ]
 # must still pass
 HONEST = [('unchanged', None, None),
