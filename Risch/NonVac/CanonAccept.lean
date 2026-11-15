@@ -14,7 +14,7 @@ the image of `hv`'s pair under `(A, B) ↦ (A, B·σ)`, `y = σ·r`, `σ = P^{(1
 
 namespace Risch.NonVac
 
-open Risch Risch.Build Risch.Route Risch.Hyp Risch.G0
+open Risch Risch.Build Risch.Route Risch.Hyp Risch.G0 Polynomial
 
 /-! ## The canonical certificate -/
 
@@ -238,5 +238,158 @@ theorem p1_normal {n : ℕ} (T : Tower n) (φ : Lvl 0 →+* Lvl n) (hφx : φ (L
   | log b => simp [hv] at hs
 
 end Normal
+
+
+/-! ## The setting: an input routed `g0` with `n = 2` whose source evaluates -/
+
+/-- The routes' hypotheses, as `canon_accepts` uses them. -/
+structure Setup (e a : Expr) (P : Lvl 0) : Prop where
+  rad : radicand e = some (some (a, 2))
+  free : ElFree a
+  hPa : toLvl0 (some (Lvl.x 0)) (fun _ => none) a = some P
+  hP : P ≠ 0
+  hdeg : Tower.base.D P ≠ 0
+  hvE : (hv a P e).isSome
+
+namespace Setup
+
+variable {e a : Expr} {P : Lvl 0} (S : Setup e a P)
+include S
+
+theorem ha : ∀ s ∈ a.allSub, (hv a P s).isSome := by
+  intro s hs
+  obtain ⟨w, hw⟩ := toLvl0_allSub a P S.hPa s hs
+  have hf : ElFree s := fun t ht => S.free t (Expr.allSub_trans ht hs)
+  rw [hv_of_toLvl0 a P s hf w hw]; rfl
+
+theorem hv_a : hv a P a = some (P, 0) := hv_of_toLvl0 a P a S.free P S.hPa
+
+theorem cls {s : Expr} (hs : s ∈ e.subterms) :
+    (hv a P s).isSome ∨ s = .log a ∨ ∃ c, s = .mul (.rat c) (.log a) :=
+  classify a P S.ha e S.hvE s (Expr.mem_subterms.mp hs)
+
+theorem atom_of_hv {b : Expr} (h : (hv a P (.exp b)).isSome) :
+    ∃ c, radNode? (.exp b) = some (c, a) := by
+  revert h; simp only [hv]
+  rcases hrn : radNode? (.exp b) with _ | ⟨c, a'⟩
+  · simp
+  · simp only; split_ifs with ha'
+    · intro _; exact ⟨c, by rw [ha']⟩
+    · simp
+
+theorem exp_atom {b : Expr} (hs : Expr.exp b ∈ e.subterms) :
+    ∃ c, radNode? (.exp b) = some (c, a) := by
+  rcases S.cls hs with h | h | ⟨c, h⟩
+  · exact S.atom_of_hv h
+  · cases h
+  · cases h
+
+theorem log_eq {b : Expr} (hs : Expr.log b ∈ e.subterms) : b = a := by
+  rcases S.cls hs with h | h | ⟨c, h⟩
+  · simp [hv] at h
+  · cases h; rfl
+  · cases h
+
+theorem half_den {s : Expr} {c : ℚ} {a' : Expr} (hs : s ∈ e.subterms)
+    (hr : radNode? s = some (c, a')) (hc : c.den ≠ 1) : a' = a ∧ c.den = 2 := by
+  obtain ⟨-, h2, -, -⟩ := radicand_spec S.rad
+  obtain ⟨ha', hd⟩ := h2 s hs c a' hr hc
+  refine ⟨ha', ?_⟩
+  have h1 : c.den ≤ 2 := Nat.le_of_dvd (by norm_num) hd
+  have h0 : 0 < c.den := c.den_pos
+  omega
+
+theorem half_ex : ∃ s ∈ e.subterms, (halfOf a s).isSome := by
+  obtain ⟨-, -, -, s0, hs0, c0, hr0, hc0⟩ := radicand_spec S.rad
+  exact ⟨s0, hs0, by simp [halfOf, hr0, hc0]⟩
+
+theorem log_mem : Expr.log a ∈ e.subterms := log_mem_of_radicand S.rad
+
+end Setup
+
+/-! ## Positions -/
+
+section Pos
+
+variable {e : Expr}
+
+theorem posOf_getElem {q : ℕ} (hq : q < e.subterms.length) :
+    posOf e.subterms e.subterms[q] = q :=
+  (Expr.nodup_subterms e).idxOf_getElem q hq
+
+theorem mem_of_allSub {s t : Expr} (hs : s ∈ e.subterms) (ht : t ∈ s.allSub) : t ∈ e.subterms :=
+  Expr.mem_subterms.mpr (Expr.allSub_trans ht (Expr.mem_subterms.mp hs))
+
+theorem posOf_inj {s t : Expr} (hs : s ∈ e.subterms) (ht : t ∈ e.subterms)
+    (h : posOf e.subterms s = posOf e.subterms t) : s = t := by
+  have h1 := getElem?_posOf hs
+  have h2 := getElem?_posOf ht
+  rw [h] at h1; rw [h1] at h2; cases h2; rfl
+
+/-- **A proper descendant comes earlier.** -/
+theorem posOf_lt_of_allSub {s t : Expr} (hs : s ∈ e.subterms) (ht : t ∈ s.allSub) (hne : t ≠ s) :
+    posOf e.subterms t < posOf e.subterms s :=
+  lt_of_le_of_ne (posOf_le_of_allSub hs t ht) (fun h => hne (posOf_inj (mem_of_allSub hs ht) hs h))
+
+theorem log_mem_atom (c : ℚ) (a : Expr) : Expr.log a ∈ (Expr.exp (.mul (.rat c) (.log a))).allSub := by
+  simp [Expr.allSub, Expr.mem_allSub_self]
+
+theorem log_mem_special (c : ℚ) (a : Expr) : Expr.log a ∈ (Expr.mul (.rat c) (.log a)).allSub := by
+  simp [Expr.allSub, Expr.mem_allSub_self]
+
+end Pos
+
+/-! ## The one-step tower `ℚ(x)(log P)` -/
+
+section Tower1
+
+variable (P : Lvl 0) (hP : P ≠ 0)
+
+/-- The tower `ℚ(x)(log P)`. -/
+abbrev T1 : Tower 1 := Tower.base.snoc (.log P hP)
+
+theorem vecOf_one (j : ℤ) (i : Fin 1) : vecOf [j] 1 i = j := by
+  have : i = 0 := Subsingleton.elim _ _
+  subst this; rfl
+
+theorem combZ_T1 (j : ℤ) : combZ (vecOf [j] 1) (T1 P hP).theta = (j : Lvl 1) * Lvl.t 0 := by
+  simp only [combZ, combQ, Fin.sum_univ_one, vecOf_one, Rat.cast_intCast]
+  congr 1
+
+theorem radProd_T1 (j : ℤ) : radProd (vecOf [j] 1) (T1 P hP).rad = Lvl.up P ^ j := by
+  simp only [radProd, Fin.prod_univ_one, vecOf_one]
+  congr 1
+
+/-- `ℚ(x)(log P)` is regular when `P′ ≠ 0` (structure theorem at the base: `Fin 0`'s span is `0`). -/
+theorem regular_T1 (hD : Tower.base.D P ≠ 0) : IsRegularTower (T1 P hP) := by
+  refine (IsRegularTower.snoc_log_iff IsRegularTower.base hP).mpr fun v hv => ?_
+  obtain ⟨r, hr⟩ := (logDeriv_isDeriv_iff Tower.base IsRegularTower.base P).mp ⟨v, hv⟩
+  simp only [combQ, Finset.univ_eq_empty, Finset.sum_empty] at hr
+  exact hD (by rwa [div_eq_zero_iff, or_iff_left hP] at hr)
+
+theorem up_P_ne (h0 : P ≠ 0) : Lvl.up P ≠ 0 :=
+  fun h => h0 ((Lvl.up (n := 0)).injective (h.trans (map_zero _).symm))
+
+/-- `σ²·g = P` for `σ = P^{(1−k₁)/2}`, `g = P^{k₁}`, `k₁` odd. -/
+theorem sigma_sq {k₁ : ℤ} (hk : k₁ % 2 = 1) :
+    (Lvl.up P ^ ((1 - k₁) / 2)) ^ 2 * radProd (vecOf [k₁] 1) (T1 P hP).rad = Lvl.up P := by
+  rw [radProd_T1, ← zpow_natCast, ← zpow_mul, ← zpow_add₀ (up_P_ne P hP)]
+  have : (1 - k₁) / 2 * ((2 : ℕ) : ℤ) + k₁ = 1 := by omega
+  rw [this, zpow_one]
+
+end Tower1
+
+theorem D_P_ne_zero {inp : HypInput} {c : HypCert} (h : checkCurve inp c = true) :
+    Tower.base.D inp.P ≠ 0 := by
+  intro h0
+  have hc := h
+  simp only [checkCurve, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨hPp, hdeg⟩, -⟩, -⟩, -⟩ := hc
+  have h1 := toR0_D0_of_isPoly hPp
+  rw [show D0 inp.P = Tower.base.D inp.P from rfl, h0, map_zero] at h1
+  have h2 : derivative (numQ inp.P) = 0 :=
+    RatFunc.algebraMap_injective ℚ (by rw [← h1, map_zero])
+  have h3 := Polynomial.derivative_eq_zero.mp h2
+  rw [pdeg_eq] at hdeg; omega
 
 end Risch.NonVac
