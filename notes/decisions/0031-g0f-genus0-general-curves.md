@@ -1,10 +1,16 @@
 # ADR 0031: G0-F, genus-0 general curves by a parametrization certificate
 
-**Status:** **draft v2**, for a targeted re-review (2026-11-15). **Not signed off.**
-- **History:** draft v1 (`c3cb93e`) was reviewed by a top-level review session
-  (`notes/reviews/2026-11-15-adr31.md`). The verdict: the meaning is sound and pins the branch;
-  one high finding (H-1, non-vacuity), two medium (M-1, M-2), seven low.
-- **v2 applies the lead's instructions (2026-11-15)** on every finding: "Changes in v2".
+**Status:** **signed off by the lead (2026-11-15) as draft v3.** The build follows §8 (stages
+F1–F5, stop triggers T1–T7).
+- **History:**
+  - draft v1 (`c3cb93e`) was reviewed by a top-level review session
+    (`notes/reviews/2026-11-15-adr31.md`): the meaning is sound and pins the branch; one high
+    finding (H-1, non-vacuity), two medium (M-1, M-2), seven low;
+  - draft v2 (`46e55f5`) applied every finding ("Changes in v2"); the targeted re-review
+    (`notes/reviews/2026-11-15-adr31v2.md`) found it ready for sign-off, with four low findings;
+  - **v3 applies them** ("Changes in v3"); no definition changed, and S8 gained S4's existence
+    (N-4).
+- **v2 applied the lead's instructions (2026-11-15)** on every v1 finding: "Changes in v2".
 - The lead's answers to v1's open questions are recorded below.
 - **Reservation:** 0031, in `notes/decisions/RESERVED.md` on `main` (`c82ad10`, rule 14b).
 - **Branch:** `adr31-g0f` (worktree `~/scratch/wt-adr31`, from `main` `5f25812`).
@@ -47,18 +53,33 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 | **L-7** example | replaced | no |
 | memory (peak 10.3 GB) | producer per entry under `proclimit` (6 GB); T7 | no |
 
+## Changes in v3 (the re-review of v2; the lead's instructions, 2026-11-15)
+
+| finding | change | definition or statement changed? |
+|---|---|---|
+| **N-1** stale text | Summary items 1, 3, 4 and §3.2(4) corrected; "superseded in v2 by …" notes on the lead's answers 1, 3, 4; T7 reworded; the Lean corpus run put under `proclimit` too | no |
+| **N-2** the source equation is implied for answers | stated (§3.2(4), §3.3, §6.8); **M26 equivalent for answers, required only by C2**; **C4 `weak_imp_strong_honest`** (proved) in Appendix A; **C4neg** a must-fail file (Appendix C) | no (a control added) |
+| **N-3** the source control's negative control | the flagged branch-combining forgeries are permanent negative controls through the Lean printer, with same-function rewrites as honest controls (`srcctl.json`); 10 sample points, every quadrant | no |
+| **N-4** S8 needs S4 for non-vacuity | S8's conclusion includes `∃ ρ, ρ(s) = coord(x, E)` | **yes**: S8 strengthened |
+
 ## The lead's answers (2026-11-15), recorded before the review
 
 1. **Node identity is syntactic, for this ADR.** Two radicals share a node only when they are
    written identically: the same `(b, q)`, with `b` compared as written (§3.1, G0F-D1).
+   - *Superseded in v2 by §3.1 (review M-2):* "identical **after sympy's parse**" (which orders
+     the arguments of `+` and `×`).
    - Normalization (e.g. `√(4x)` and `2·√x`) comes later, with a checked witness in the style of
      ADR 0030's `rootOf`.
 2. **Router wiring is a follow-up amendment**, not part of this ADR (§2 "Out"; stage F5 keeps the
    producer, the `Test/` files and the corpus record).
 3. **M17 is "required by S7"** (`runG0F_total`), a build-stage debt, not argued equivalent
    (§6.8; `0031-mutants.json`).
+   - *Superseded in v2 by §6.8 (review L-6):* required by **`runG0F_sound`**, with S7's lemma as
+     the hypothesis.
 4. **ADR 0029's constant-field amendment** is signed off (2026-11-15). G0-F does not use it (S3,
    S4 certify each factor's irreducibility over `C(x)` directly). GI1–GI4 will.
+   - *Superseded in v2 by §3.2(3) (review L-3):* S3 certifies irreducibility over **`ℚ(x)`**, and
+     S4 needs only that; G0-F still does not use the amendment.
 
 ## Summary
 
@@ -74,8 +95,8 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 **How (the central design; §3).**
 1. **The source is translated syntactically.** Each power `b^{p/q}` becomes `pow (root i) |p|`
    (inverted if `p < 0`), with node `i = (b, q)`; nothing is combined. A node is shared only by
-   identical `(b, q)` as written. This is the only rewriting, and it is valid for principal
-   branches (§3.1).
+   identical `(b, q)`, **identical after sympy's parse** (which orders the arguments of `+` and
+   `×`). This is the only rewriting, and it is valid for principal branches (§3.1).
 2. **The meaning takes no branch.** A realization assigns each node **any** root
    (`rᵢ^{qᵢ} = baseᵢ`), and an answer must hold in **every** realization (G0F-D6, D7).
 3. **The checker covers every branch at once.**
@@ -85,11 +106,16 @@ Everything marked *our reading* is this session's interpretation, not a statemen
    - It checks each factor with `checkParamF`: `F_j(X_j, W_j) = 0`,
      `coord_j(X_j, W_j) = s`, `deg X_j = deg F_j ≥ 1`.
    - **Consequence:** in every realization, `E` is a root of some `F_j` (S2). That `F_j` is
-     irreducible over `C(x)`, and `ρ_j` is pinned (S3, S4).
+     irreducible over `ℚ(x)` (S3), and `ρ_j` is pinned (S4).
 4. **The meaning reads the branch through the source equation** `ρ(W_j) = E` (ADR 0028 H-1's
    lesson). The antiderivative identity in `L` is the certificate's for the realization's own
-   branch (S8). Without that equation, `ρ ∘ σ` for a deck transformation `σ` would also satisfy
-   the meaning (the control in Appendix B §3).
+   branch (S8).
+   - **For answers the equation is implied** (v3, re-review N-2): an answer carries v1's checked
+     certificate (`CheckedIC`), and for it `E = certVal(ρ, ic)` already forces `ρ(W) = E` (C4).
+     The deck-map risk is excluded twice, by the answer's type and by the equation (defense in
+     depth, as ADR 0028).
+   - **For a certificate that is not checked** (a raw `CertHolds` clause), the equation is what
+     rejects the other branch's antiderivative (C1, C2).
 5. **Rational integration.** Each factor's `W_j·X_j′ ∈ ℚ(s)` is integrated by v1's `risch` on
    `Tower.base`, which always answers `integral` (S7).
 
@@ -176,7 +202,9 @@ Everything marked *our reading* is this session's interpretation, not a statemen
      `s ↦ coord_j(x, E)` (S8).
    - So **the realization's own values pin `ρ`**, and the antiderivative read in `L` is the
      certificate's along that `ρ`.
-4. **Without the source equation** (ADR 0028's v1 shape), the `∃ ρ` is not pinned.
+4. **Without the source equation** (ADR 0028's v1 shape), the `∃ ρ` is not pinned. (v3,
+   re-review N-2: this matters for **raw** certificates only. An answer's certificate is checked,
+   and then the `certVal` equation itself forces `ρ(W) = E`: C4.)
    - For `F = w² − x` (`X = s²`, `W = s`), `σ : s ↦ −s` fixes `X` and negates `W`. So `ρ ∘ σ`
      also has `ρσ(X) = x` (Appendix B §3, `ctl_two_rhos`, **proved**).
    - A value whose certificate is the antiderivative of `−W·X′` would then satisfy that meaning
@@ -195,7 +223,9 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 | **C3 `Ctl.holds_honest`** (**proved**) | D7's clause holds for the run's certificate `icH`, given `ρ` with the source equation |
 | Appendix B §4 `#guard`s | the run's certificate is `icH`; v1's check accepts `icH` and rejects `icN` (so in v2 `icN` cannot be an answer, L-2) |
 | S4, S8, S8b (statements) | with the source equation, `ρ` is unique, `s ↦ coord(x, E)`; the meaning reads the run's certificate (X-S9, X-S10's forms) |
-| M26 (mutation) | D7 without the source equation breaks C2's proof (required by C2) |
+| **C4 `Ctl.weak_imp_strong_honest`** (**proved**; v3, re-review N-2) | with the run's checked certificate `icH`, the clause without the source equation implies `CertHolds`: for answers the equation is implied |
+| **C4neg** (Appendix C; must fail) | the same implication for the forgery `icN` does not compile (exit 1): it is false, by C1 and C2 |
+| M26 (mutation) | D7 without the source equation breaks C2's proof (required by C2); for answers M26 is equivalent (C4) |
 
 ## 4. Definitions for sign-off (Appendix A)
 
@@ -221,7 +251,7 @@ Everything marked *our reading* is this session's interpretation, not a statemen
 | S5 | `runG0F_sound` | every answer holds in every realization, for every producer |
 | S6 | `runG0F_hasElementaryIntegral` | an `integral` answer: `HasElementaryIntegral L srcVal` |
 | S7 | `runG0F_total` | a passing certificate is never refused |
-| S8 | `holds_reads` (**v2**, review M-1: X-S9's form) | for the run's answer: `Holds` ⇒ some answered factor has `F(x, E) = 0` and `E = certVal` of **its run certificate** along every `ρ` with `ρ(s) = coord(x, E)` (`ρ`-free) |
+| S8 | `holds_reads` (**v2**, review M-1: X-S9's form; **v3**, N-4) | for the run's answer: `Holds` ⇒ some answered factor has `F(x, E) = 0`, **some `ρ` with `ρ(s) = coord(x, E)` exists**, and `E = certVal` of **its run certificate** along every such `ρ` (`ρ`-free) |
 | S8b | `holds_forall` (**v2**: X-S10's form) | for the run's answer, in every realization: some answered factor has `F(x, E) = 0`, and **every** `ρ` with `ρ(X) = x`, `ρ(W) = E` reads `E` as its certificate's value |
 | S9 | `runG0F_integral_eq` | provenance: the answer's certificates are `ratIntegrals c.factors` |
 | S10 | `exists_g0fRealization` (**v2**, review H-1) | non-vacuity: every input `checkG0F` accepts has a realization over every algebraically closed `C` of characteristic 0 |
@@ -310,7 +340,9 @@ concrete problem (`3·√x`, Appendix A `Ctl`), with their data `#guard`ed (Appe
   (the other branch's antiderivative), through `ρ ∘ σ`;
 - **C2 `holds_forged_false`:** D7's clause rejects `icN` in **every** realization;
 - **C3 `holds_honest`:** D7's clause holds for the run's `icH`;
-- **M26** (§6.8): removing the source equation from D7 breaks C2's proof.
+- **M26** (§6.8): removing the source equation from D7 breaks C2's proof;
+- **C4 `weak_imp_strong_honest`** (v3): for the checked certificate the equation is implied;
+  **C4neg**, its negative control, must fail to compile (exit 1).
 
 The reviewer's negative controls on these (`Neg1`–`Neg3`, each exit 1) are recorded in the review
 note; `Neg2` (a `#guard` that v1 accepts `icN`) is the substantive one, and §4's
@@ -401,7 +433,7 @@ R6 deg X >= n: 0 #guard failures, 0 other errors -> survives (equivalent: `coord
 R7 annihilation at level k-1: 5 #guard failures, 0 other errors -> caught
 R8 toBase? reads coefficient 1: 1 #guard failures, 0 other errors -> caught
 R9 product starts at zero: 5 #guard failures, 0 other errors -> caught
-M26 D7 source equation removed: 0 #guard failures, 3 other errors -> survives (required by holds_forged_false: D7's source equation ρ(W) = E: without it, C2 (`holds_forged_false`) is false, since C1 (`holdsW_forged`) shows the clause holds for the forgery icN through ρ ∘ σ (review M-1; ADR 0028's M25 precedent). Checked: the mutant breaks C2's proof (an elaboration error, which the harness does not count))
+M26 D7 source equation removed: 0 #guard failures, 5 other errors -> survives (required by holds_forged_false: D7's source equation ρ(W) = E: without it, C2 (`holds_forged_false`) is false, since C1 (`holdsW_forged`) shows the clause holds for the raw forgery icN through ρ ∘ σ (review M-1; ADR 0028's M25 precedent). Checked: the mutant breaks C2's proof. For answers (checked certificates) the equation is implied, so M26 is equivalent there (C4; re-review N-2))
 summary: 28 caught, 5 equivalent, 2 required by a statement, 0 unexplained survivors []
 ```
 
@@ -426,8 +458,10 @@ became a test or an argued equivalence:
     under it; S5 would fail there, since `Holds` needs a certificate in the list. **Build-stage
     debt:** prove S7's lemma, and check that S5's proof uses it for this branch.
   - **M26** (v2, review M-1: D7's source equation removed) is required by **C2
-    (`holds_forged_false`)**. The run shows C2's proof fails under the mutant (3 errors), so this
-    debt is already discharged.
+    (`holds_forged_false`) only**. The run shows C2's proof fails under the mutant (3 errors), so
+    this debt is already discharged. **For answers M26 is equivalent** (v3, re-review N-2): an
+    answer's certificate is checked, and then the `certVal` equation forces `ρ(W) = E` (C4). No
+    statement about answers requires the equation; it is kept as defense in depth.
 
 ### 6.9 Corpus reach, through the Lean entry point
 
@@ -442,21 +476,31 @@ See §7.
 - `lake env lean` on the draft plus one `#eval` per entry prints `runG0F`'s tag, `checkG0F`, and
   the input as Lean holds it (`RExpr.toMath`);
 - **the source control (v2, review M-2):** `srccheck.py` compares each printed input numerically
-  with the Rubi text at six complex points (principal branches, mpmath, 30 digits). The negative
-  control is entry 3670 with its constant `1` changed to `2`, which must be flagged.
+  with the Rubi text at **ten** complex points, in every quadrant (principal branches, mpmath, 30
+  digits; v3, re-review N-3).
+- **The source control's controls (v3, re-review N-3; `srcctl.json`),** printed through Lean like
+  every entry:
+  - **must be flagged** (branch-combining forgeries, and one perturbation): `√(x(1+x))` against
+    `Sqrt[x]*Sqrt[1+x]`; `√(x² − 1)` against `Sqrt[x-1]*Sqrt[x+1]`; `(x(1+x))^{1/3}` against
+    `x^(1/3)*(1+x)^(1/3)`; 1833 with its inner `√x·√(1+x)` combined; `x` against `Sqrt[x^2]`;
+    3670 with its constant `1` changed to `2`;
+  - **must agree** (the same function off the cuts): `((1+x)/(1−x))^{1/4}`, `√(1/x)`,
+    `√(1 − x²)`, `2x` and `((x−1)/(x+1))^{1/3}` against their written forms.
+- **The Lean corpus run is capped too** (v3, T7): `lake env lean Reach.lean` under `proclimit`
+  (1,800 s, 6 GB).
 
 | outcome | entries |
 |---|---|
 | `integral` through `runG0F` (`checkG0F` true) | **68** |
-| producer stopped by the memory cap (6 GB, after 377 s): 3982 | 1 |
+| producer stopped by the memory cap (6 GB, after 381 s): 3982 | 1 |
 | producer timeout (600 s, peak about 1 GB): 1714 | 1 |
 | producer refuses: 1833 (no birational parametrization; out of scope) | 1 |
 
 - **Every one of the 68 has a single factor:** the branch classes of these entries collapse into one irreducible `F`. The certificate paths are: binomial `F` (ADR 0009's class) 27; `F` linear in `x` 13; the front end's substitution, then a factor 28.
-- **The source control (v2):** `srccheck.py` gives `agree: 68; disagree: []; negative control flagged: True`, exit 0.
-- **Memory (v2, review §4):** the review measured a 10.3 GB peak. Under the cap, 3982 is the entry that reaches it: it is stopped at 6,145 MB. Every produced entry peaks under 200 MB (largest 191 MB). The producer's total time is 1,338 s.
+- **The source control (v3):** `srccheck.py` gives `agree: 68; disagree: []`, and all 11 controls as expected: the 6 that must be flagged (`FORGE1`–`FORGE5`, `NEG3670`) and the 5 that must agree (`SAME1`–`SAME5`). Exit 0.
+- **Memory (review §4):** the review measured a 10.3 GB peak. Under the cap, 3982 is the entry that reaches it: it is stopped at 6,145 MB. Every produced entry peaks under 200 MB (largest 191 MB). The producer's total time is 1,282 s.
 - **3982 was certified in the spike** (`G0CHECK.md`, by a different producer), so its refusal here is the producer's cost, not reach.
-- **The Lean run:** `lake env lean Reach.lean`, 43.4 s, 3.9 GB, exit 0 (v1: 27.4 s; v2 also prints each input). The per-entry record is `reach_producer.json` (with time and peak memory), and the output `Reach.out`.
+- **The Lean run (v3: under `proclimit`, 1,800 s, 6 GB):** 29.2 s, peak 4.6 GB for `lake` and `lean` together, exit 0. The per-entry record is `reach_producer.json` (with time and peak memory), and the output `Reach.out`.
 
 **Before this ADR,** the spike ran the same 71 through the router on `main` `11c4c43`
 (`routeExpr2` with every producer): 0 answered.
@@ -482,9 +526,9 @@ See §7.
     amendment; review §5);
   - T5: a definition change needed after sign-off;
   - T6: the producer failing on more than 5 corpus entries other than 1833;
-  - **T7 (v2, review §4):** any producer or corpus run without a per-process memory cap, or one
-    exceeding 6 GB without being stopped (the producer runs per entry under `proclimit`, 600 s,
-    6 GB).
+  - **T7 (v2, review §4; v3, re-review N-1):** a producer run without a per-process memory cap,
+    or one exceeding 6 GB without being stopped. The producer runs per entry under `proclimit`
+    (600 s, 6 GB); since v3 the Lean corpus run does too (1,800 s, 6 GB; it peaks at 4.6 GB, `lake` and `lean` together).
 
 ## 9. Open questions for the lead
 
@@ -499,10 +543,10 @@ See §7.
 import Risch
 
 /-!
-# ADR 0031 draft v2: G0-F, genus-0 general curves by a parametrization certificate
+# ADR 0031 draft v3: G0-F, genus-0 general curves by a parametrization certificate
 
-**Draft for re-review; not signed off.** Definitions (computable) and statements (`sorry`);
-the statement-level controls C1–C3 at the end are proved (the v1 review's, adapted to v2).
+**Signed off by the lead (2026-11-15) as draft v3.** Definitions (computable) and statements (`sorry`);
+the statement-level controls C1–C4 at the end are proved (the reviews' controls).
 
 * **G0F-D1** `RExpr`, `Node`, `G0FInput`: the user's integrand, translated syntactically
   (`b^{p/q} ↦ pow (root i) p`, node `i = (b, q)`; no combining of radicals).
@@ -926,14 +970,15 @@ theorem runG0F_total (prod : G0FInput → Option G0FCert) (inp : G0FInput) (c : 
   sorry
 
 /-- **S8 (v2, review M-1: ADR 0028 X-S9's form; the meaning reads the run's certificate).** If an
-answer of the run holds in `R`, then for some answered factor `F(x, E) = 0` and `E` is that
-factor's **run** certificate's value along the coordinate map (`ρ(s) = coord(x, E)`): a
-`ρ`-free reading, never another branch's. -/
+answer of the run holds in `R`, then for some answered factor `F(x, E) = 0`, the coordinate map
+exists (`∃ ρ, ρ(s) = coord(x, E)`; v3, re-review N-4), and `E` is that factor's **run**
+certificate's value along it: a `ρ`-free reading, never another branch's. -/
 theorem holds_reads (prod : G0FInput → Option G0FCert) (inp : G0FInput) {c : G0FCert}
     {hc : checkG0F inp c = true} {ics : List (Σ fa : Factor, CheckedIC fa)}
     (he : runG0F prod inp = .integral c hc ics) (R : G0FRealization inp C L)
     (h : (runG0F prod inp).Holds R) :
     ∃ p ∈ ics, p.1.evalAt R.ev R.srcVal = 0 ∧
+      (∃ ρ : Lvl 0 →+* L, ρ (Lvl.x 0) = p.1.coordAt R.ev R.srcVal) ∧
       ∀ ρ : Lvl 0 →+* L, ρ (Lvl.x 0) = p.1.coordAt R.ev R.srcVal →
         R.srcVal = certVal C ρ p.2.1 := by
   sorry
@@ -1064,6 +1109,19 @@ theorem holds_honest (R : G0FRealization I7 C L)
     simp [Factor.evalAt, fa, List.zipIdx, map_ofNat]
     rw [← ha]; ring
   · rw [certVal_H R ρ hX, ← hW, map_mul, map_ofNat]
+
+/-- **C4 (the re-review's; v3, N-2).** With the run's (checked) certificate, the clause without
+the source equation already implies `CertHolds`: `E = certVal(ρ, icH)` forces `ρ(W) = E`. So for
+answers the source equation is implied (defense in depth with `CheckedIC`); its negative control,
+the same implication for the forgery `icN` (`C4neg`, Appendix C), does not compile. -/
+theorem weak_imp_strong_honest (R : G0FRealization I7 C L) (h : CertHoldsW R fa icH) :
+    CertHolds R fa icH := by
+  obtain ⟨hF, ρ, hX, hE⟩ := h
+  refine ⟨hF, ρ, hX, ?_, hE⟩
+  have hX' : ρ (xx ^ 2) = R.ev xx := hX
+  rw [hE, certVal_H R ρ hX']
+  show ρ (3 * xx) = _
+  rw [map_mul, map_ofNat]
 
 end Ctl
 
@@ -1320,9 +1378,10 @@ end Risch.G0F.Tests
 
 All from `~/scratch/wt-adr31` (`main` `5f25812`, built with `lake build`, exit 0), except where noted.
 
-- Draft and tests (v2): `cat Draft.lean Helpers.lean Tests.lean > All.lean; lake env lean All.lean`. No errors; the only warnings are the statements' `sorry`. 3.5 s, 3.9 GB (`/usr/bin/time`).
+- Draft and tests (v3): `cat Draft.lean Helpers.lean Tests.lean > All.lean` plus `#print axioms` of C1–C4; `lake env lean All.lean`. No errors; the only warnings are the statements' `sorry`; C1–C4 on `[propext, Classical.choice, Quot.sound]`. 4.4 s, 3.9 GB (`/usr/bin/time`).
+- C4neg (v3, re-review N-2): `cat Draft.lean C4neg.lean > C4negAll.lean; lake env lean C4negAll.lean` must fail: **exit 1** (`unsolved goals` in `weak_imp_strong_forged`).
 - Mutation: `python3 scripts/mutate_common.py ~/scratch/adr31/mutants.json --root .`, exit 0 (§6.8).
 - Failure sites: `python3 scripts/check_failure_sites.py <this ADR> --section "Failure-site table" --draft ~/scratch/adr31/Draft.lean --root .`, exit 0.
-- Reach (v2): `~/venvs/risch/bin/python -I reach.py` (in `~/scratch/adr31`; each entry in a child process, `produce_one.py`, under `scripts/proclimit.py` at 600 s and 6 GB; the producer imports ADR 0009's front end from `~/scratch/wt-g0meas`, `main` `11c4c43`), then `lake env lean ~/scratch/adr31/Reach.lean`, exit 0 (43.4 s, 3.9 GB), then `~/venvs/risch/bin/python -I srccheck.py Reach.out`, exit 0.
-- Review provenance: `python3 ~/scratch/adr31/prov31.py <reviewer transcript>` (the review note).
+- Reach (v2): `~/venvs/risch/bin/python -I reach.py` (in `~/scratch/adr31`; each entry in a child process, `produce_one.py`, under `scripts/proclimit.py` at 600 s and 6 GB; the producer imports ADR 0009's front end from `~/scratch/wt-g0meas`, `main` `11c4c43`), then `~/venvs/risch/bin/python -I lean_capped.py ~/scratch/adr31/Reach.lean` (`lake env lean` under `proclimit`, 1,800 s, 6 GB; v3, T7), exit 0 (`CAPPED ok 29.2 4641 0`: 29.2 s, peak 4,641 MB for the process tree), then `~/venvs/risch/bin/python -I srccheck.py Reach.out` (10 points; the controls in `srcctl.json`), exit 0.
+- Review provenance: `python3 ~/scratch/adr31/prov31.py <reviewer transcript>` (v1's review note) and `prov31v2.py` (the re-review's).
 - Producer self-test: `~/venvs/risch/bin/python -I g0f_producer.py --selftest`.

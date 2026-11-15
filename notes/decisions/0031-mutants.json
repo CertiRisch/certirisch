@@ -23,7 +23,7 @@
    "statements": [
     "holds_forged_false"
    ],
-   "hypothesis": "D7's source equation ρ(W) = E: without it, C2 (`holds_forged_false`) is false, since C1 (`holdsW_forged`) shows the clause holds for the forgery icN through ρ ∘ σ (review M-1; ADR 0028's M25 precedent). Checked: the mutant breaks C2's proof (an elaboration error, which the harness does not count)"
+   "hypothesis": "D7's source equation ρ(W) = E: without it, C2 (`holds_forged_false`) is false, since C1 (`holdsW_forged`) shows the clause holds for the raw forgery icN through ρ ∘ σ (review M-1; ADR 0028's M25 precedent). Checked: the mutant breaks C2's proof. For answers (checked certificates) the equation is implied, so M26 is equivalent there (C4; re-review N-2)"
   }
  },
  "mutants": [
