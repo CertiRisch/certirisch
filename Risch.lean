@@ -524,6 +524,7 @@ import Risch.NumField.SubSums
 import Risch.NumField.RemMonic
 import Risch.NumField.Subset
 import Risch.NumField.Scale
+import Risch.NumField.Patterns
 import Risch.GC.Places.Hensel
 import Risch.GC.Places.Series
 import Risch.GC.Places.Expansion
