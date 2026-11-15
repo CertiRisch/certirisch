@@ -40,7 +40,11 @@ theorem conj_phase1 (hp2 : p ≠ 2) {f A B : ℤ_[p][X]}
       PowerSeries.map Q.e₂ (sh c A) - PowerSeries.map Q.e₂ (sh c B * Y₀) * PowerSeries.C Q.sR =
         (((W.map Q.sig) ^ N : Polynomial Q.R) : PowerSeries Q.R) * h' ∧
       (X - C ζ) ^ (N * W.natDegree) ∣ A.map red ∧ (X - C ζ) ^ (N * W.natDegree) ∣ B.map red ∧
-      (U.roots.filter fun α => ‖α - ψ c‖ < 1).card = 2 * W.natDegree := by
+      (U.roots.filter fun α => ‖α - ψ c‖ < 1).card = 2 * W.natDegree ∧
+      (W.map (algebraMap Q.R 𝕂)).roots = (U.roots.filter fun α => ‖α - ψ c‖ < 1 ∧
+        ‖V.eval α - Q.s‖ < 1).map (fun α => α - ψ c) ∧
+      ((W.map Q.sig).map (algebraMap Q.R 𝕂)).roots = (U.roots.filter fun α => ‖α - ψ c‖ < 1 ∧
+        ‖V.eval α + Q.s‖ < 1).map (fun α => α - ψ c) := by
   classical
   obtain ⟨c, Q, Y₀, hc, ha, hY, hY0⟩ := Risch.JacK.exists_conj_branch hp2 hne hns
   have hY0u : IsUnit (PowerSeries.constantCoeff Y₀) := by rw [hY0]; exact isUnit_one
@@ -81,6 +85,7 @@ theorem conj_phase1 (hp2 : p ≠ 2) {f A B : ℤ_[p][X]}
     have := congrArg Multiset.card (Multiset.filter_add_not (fun α => ‖V.eval α - y0‖ < 1) D)
     rw [Multiset.card_add, hDsplit, ← hcW, ← hcV] at this
     omega
-  exact ⟨c, Q, Y₀, W, h, h', hc, ha, hY, hY0, hW, hh, hh', hG, hGm, hS.1, hS.2, hcount⟩
+  exact ⟨c, Q, Y₀, W, h, h', hc, ha, hY, hY0, hW, hh, hh', hG, hGm, hS.1, hS.2, hcount,
+    by rw [hWr, ← hy0], by rw [hVr, ← hy0]⟩
 
 end Risch.JacK.O2
