@@ -1,4 +1,4 @@
-# Proposed CLAUDE.md amendment: rule 9c (for the lead's sign-off) — v2, after the audit
+# Proposed CLAUDE.md amendment: rule 9c (for the lead's sign-off) — v3 (wording per ADR 0034's review M4)
 
 > **A proposal only. CLAUDE.md is not changed.** If signed off, it lands as a documentation-only
 > merge (rule 12) touching only CLAUDE.md's rule 9c. Source: the lead's decision on ARCHITECTURE.md
@@ -41,21 +41,24 @@ weaker statement)." with:
 >   the run's path"). Where a stage receives a choice the mathematics leaves free (a basis, a
 >   solution, a normalization up to constants), that freedom is part of the statement, not
 >   hidden.
-> - **Completeness and `unknown`-iff statements are invariant under the choice of checked
+> - **Completeness and `unknown`-iff statements are invariant under the choice of correct
 >   answers.** Any statement that claims completeness, totality, or an iff for `unknown` (in the
->   shape of `risch_unknown_iff`) must hold whichever checked answers the run received, and say so,
->   in one of two forms:
+>   shape of `risch_unknown_iff`) must hold whichever **correct** answers (answers whose stated
+>   meaning holds; not necessarily checkable) the run's questions receive, and say so, in one of two
+>   forms:
 >   - **(a) canonical answers:** the checker accepts **at most one** answer per question (e.g. a
 >     reduced row-echelon basis over the constants, a normalized log part, recomputation of a
 >     verified procedure), with the invariance lemma that the cited questions do not depend on
->     which checked answer was given (ARCHITECTURE.md v2 §2.8, `cited_invariant`); or
->   - **(a′) the ∀-choice form:** the statement is proved for **every** correct answer function,
->     e.g. every correct, decisive oracle, as `runUW_int_iff_of_correct`. No classical or
->     producer choice may appear on its right-hand side unquantified.
+>     which checked answer was given (ADR 0034 S6 `cited_invariant`); or
+>   - **(a′) the ∀-choice form:** the statement is proved for **every** correct answer function
+>     (e.g. every correct, decisive oracle, as `runUW_int_iff_of_correct`), **or is a stated
+>     instance of such a lemma in the library** (e.g. `risch_unknown_iff`, whose right-hand side
+>     uses `trueOracle`, an instance of `runUW_int_iff_of_correct`).
 >
 >   A statement whose *conclusion* mentions cited questions (e.g. `risch_unknown_local_iff`'s
 >   `q.Good`) also needs those questions computed by deterministic, verified procedures, or by
->   canonical answers.
+>   canonical answers. "Computed from `f`" means: by the specification program for `f` (its
+>   signature) with the library's fixed oracle (ADR 0034 §7.1).
 > - (The provenance-body sign-off, under "Definitions need human sign-off", is unchanged: the
 >   type system enforces neither form.)
 > (Lead, 2026-11-15, on the integrator-architecture review's H3.)
@@ -73,8 +76,9 @@ weaker statement)." with:
     it meets **(a′)** once that lemma is in the library: a proof-only addition of about 40 lines,
     with no signed-off statement changed.
   - `risch_unknown_local_iff`'s cited `q` comes from `combFam`, deterministic.
-  - **Required before sign-off of this amendment:** merge `runUW_int_iff_of_correct` (and
-    optionally a ∀-oracle restatement of the iff beside the signed-off headline).
+  - **Required before sign-off of this amendment:** merge `runUW_int_iff_of_correct`. Its gate
+    was queued on 2026-11-16 (`p11b-iff-any-oracle`, `106c553`). With the v3 wording,
+    `risch_unknown_iff` meets (a′) as a stated instance; no restatement of the headline is needed.
 - **Entry points with producer witnesses** (Hyp…JacK, GC): these cite no questions today. Their
   refusals are characterized, not cited. Nothing changes until they gain `unknown` answers.
 - **New stages** (S0 onward): every `unknown`-iff or completeness statement plans canonical

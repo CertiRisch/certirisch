@@ -64,6 +64,8 @@ structure Spec (R : Type) where
   isNeg : R → Prop
   Ok : R → Prop
 
+def Canonical (P : Problems) : Prop := ∀ q (a b : P.A q), P.chk q a = true → P.chk q b = true → a = b
+
 def SoundProg (sp : Spec R) (p : Prog P R) : Prop :=
   (∀ σ : Strategy P, Checked σ → ¬ sp.isNeg (p.eval σ) → sp.Ok (p.eval σ)) ∧
   (∀ σ : Strategy P, Checked σ → AdmissibleOn σ (p.path σ) → sp.Ok (p.eval σ))
@@ -109,12 +111,14 @@ abbrev probs (rde : Lvl n → Lvl n → RdeOutX T')
     | .down a, .no => downNo T' C a
     | .down _, .int _ _ _ => True
     | .down _, _ => False
+  -- v2 (review H3): positives are RECOMPUTED too, so the checker accepts exactly the verified
+  -- procedure's answer (canonical; `pilot_canonical`), and a wrong positive is rejected.
   chk := fun
     | .rde g g', .no => decide (rde g g' = .no)
-    | .rde _ _, .sol _ => true
+    | .rde g g', .sol y => decide (rde g g' = .sol y)
     | .rde _ _, _ => false
     | .down a, .no => decide (down a = .no)
-    | .down _, .int _ _ _ => true
+    | .down a, .int v l r => decide (down a = .int v l r)
     | .down _, _ => false
   chk_sound := by
     intro q a h
@@ -281,7 +285,23 @@ theorem stepExpRProg_sound (hreg : IsRegularTower (T'.snoc (.exp b0))) (f : Lvl 
     | none => rw [hs] at h; split_ifs at h
     | some r => rw [hs] at h; subst h; exact absurd (hσ _ _ hs) (by simp)
 
+/-! ### Canonicity (review H3) -/
+
+theorem pilot_canonical : Canonical (probs T' C rde hrno down hdno) := by
+  intro q a b ha hb
+  cases q with
+  | rde g g' =>
+    cases a <;> cases b <;> simp_all
+  | down x =>
+    cases a <;> cases b <;> simp_all
+
 /-! ### Negative controls -/
+/-- A wrong positive is rejected: a solution the verified RDE procedure did not return. -/
+example (g g' y : Lvl n) (h : rde g g' ≠ .sol y) :
+    (probs T' C rde hrno down hdno).chk (EQ.rde g g') (.sol y) = false := by simp [h]
+/-- A wrong integral is rejected. -/
+example (a v : Lvl n) (l : List (ℚ × Lvl n)) (r : List (RootSumX n)) (h : down a ≠ .int v l r) :
+    (probs T' C rde hrno down hdno).chk (EQ.down a) (.int v l r) = false := by simp [h]
 example (g g' : Lvl n) : (probs T' C rde hrno down hdno).chk (EQ.rde g g') .err = false := rfl
 example (g g' : Lvl n) (qs : List (PLDQ T')) :
     (probs T' C rde hrno down hdno).chk (EQ.rde g g') (.undecided qs) = false := rfl
