@@ -14,7 +14,12 @@ A toy draft `def f (n : Nat) : Bool := n % 2 == 0` with a proved helper whose pr
   hypothesis gives exit 0 and is printed as required; spec errors give exit 2 before any compile:
   an undeclared statement, a statement named only in a comment, an empty hypothesis, a key in both
   `equivalent` and `required`;
-- the summary counts a caught mutant as caught even when it is also listed as equivalent.
+- the summary counts a caught mutant as caught even when it is also listed as equivalent;
+- (rule 8, proofs-on mode, 2026-11-16) a Prop mutant whose only effect is to break a proof is
+  `caught (proofs on)` (proofs are kept in this mode, the helper included); a Prop mutant that
+  breaks nothing is a survivor (exit 1), or a listed one (exit 0); a proofs-on BASE with a broken
+  proof stops (exit 2), even when the executable BASE (helpers `sorry`'d) is clean; a pattern twice
+  is a harness error (exit 2); without `prop_mutants` no proofs-on table is printed.
 """
 
 import json
@@ -34,6 +39,14 @@ theorem f_helper : f 4 = true := by
 /-- a docstring naming theorem in_docstring -/
 theorem f_spec : f 2 = true := by
   rfl
+"""
+DRAFT_P = DRAFT + """
+def Even' (n : Nat) : Prop := n % 2 = 0
+
+theorem even_two : Even' 2 := by
+  rfl
+
+def Unused (n : Nat) : Prop := n = n
 """
 TESTS = """#guard f 2
 #guard !f 3
@@ -123,6 +136,44 @@ def main():
                                 "new": "n % 2 == 1"}]}, files)
     chk("caught-but-listed counts as caught", ("summary: 1 caught, 0 equivalent" in out, rc),
         (True, 0))
+    # rule 8: the proofs-on mode
+    pfiles = {"D.lean": DRAFT_P, "T.lean": TESTS}
+    pm_caught = [{"name": "P1 meaning flipped", "old": "n % 2 = 0", "new": "n % 2 = 1"}]
+    rc, out = run({**base, "mutants": [], "prop_mutants": pm_caught}, pfiles)
+    chk("proofs-on: a broken proof is caught", ("P1 meaning flipped" in out
+        and "-> caught (proofs on)" in out and "proofs-on summary: 1 caught" in out, rc), (True, 0))
+    # negative control: the same Prop mutant in the executable mode (helpers sorry'd) is not caught,
+    # which is why the mode exists
+    rc, out = run({**base, "helpers": ["f_helper", "even_two"],
+                   "mutants": [{"name": "P1 meaning flipped", "old": "n % 2 = 0",
+                                "new": "n % 2 = 1"}]}, pfiles)
+    chk("executable mode misses the meaning", ("-> SURVIVES" in out, rc), (True, 1))
+    pm_surv = [{"name": "P2 unused meaning", "old": "n = n", "new": "False"}]
+    rc, out = run({**base, "mutants": [], "prop_mutants": pm_surv}, pfiles)
+    chk("proofs-on: an unexplained survivor", ("P2 unused meaning" in out and "-> SURVIVES" in out
+        and "1 unexplained survivors" in out, rc), (True, 1))
+    rc, out = run({**base, "mutants": [], "prop_mutants": pm_surv,
+                   "prop_survivors": {"P2": "nothing uses it"}}, pfiles)
+    chk("proofs-on: a listed survivor", ("survives (listed: nothing uses it)" in out, rc), (True, 0))
+    # a listed key that is in fact caught counts as caught
+    rc, out = run({**base, "mutants": [], "prop_mutants": pm_caught,
+                   "prop_survivors": {"P1": "listed but caught"}}, pfiles)
+    chk("proofs-on: listed but caught counts as caught", ("proofs-on summary: 1 caught, 0 listed" in out,
+        rc), (True, 0))
+    # BASE with proofs must be clean, even if the helpers-sorry'd BASE is
+    broken = DRAFT_P.replace("theorem even_two : Even' 2 := by\n  rfl",
+                             "theorem even_two : Even' 3 := by\n  rfl")
+    chk("proofs-on: the broken BASE differs from the draft (self-check)", broken != DRAFT_P, True)
+    rc, out = run({**base, "helpers": ["f_helper", "even_two"], "mutants": [],
+                   "prop_mutants": pm_caught}, {"D.lean": broken, "T.lean": TESTS})
+    chk("proofs-on: unclean BASE stops", ("BASE (proofs on) is not clean" in out
+        and "P1" not in out.split("BASE (proofs on)")[1], rc), (True, 2))
+    rc, out = run({**base, "mutants": [], "prop_mutants": [{"name": "P3 twice", "old": "n",
+                                                           "new": "m"}]}, pfiles)
+    chk("proofs-on: pattern count error", ("PATTERN COUNT" in out, rc), (True, 2))
+    rc, out = run({**base, "mutants": [{"name": "A parity flipped", "old": "n % 2 == 0",
+                                         "new": "n % 2 == 1"}]}, files)
+    chk("no prop_mutants: no proofs-on table", ("proofs-on" not in out, rc), (True, 0))
     print(f"{bad} failures")
     return 1 if bad else 0
 
