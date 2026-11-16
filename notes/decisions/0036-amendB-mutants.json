@@ -1,0 +1,190 @@
+{
+ "draft": "/home/claude/scratch/adr36/amendB/AmendB.lean",
+ "tests": [
+  "/home/claude/scratch/adr36/amendB/T.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "BM3": "prdeLib keeping answers that cite questions differs from the draft only off the domain where the meaning is non-vacuous (an irregular tower or a non-Q-log coefficient g): on a regular tower with a Q-log coefficient g, prdeLib_spec shows the library cites nothing (drvs_qlog + drvs_allCited + not_cited_of_qlog), so the mutant and the draft accept the same answers there. RESTATED (v2, review M1): off that domain the mutant accepts an answer resting on hidden cited PLDQs, which the draft rejects (the question is then passed through and cited; with Pess := False the unknown claims nothing). It is a rule-9c provenance difference, not a meaning difference; it is excluded at the call sites by M3's step_qlog_coeff (every prde/ld question a tree asks has a Q-log coefficient, whatever the answers), and no #guard can catch it on a regular tower. (No cited question found in the probes at levels 0-2, §13.8.)",
+  "Z3": "ldLib keeping answers that cite questions differs from the draft only off the domain where the meaning is non-vacuous (an irregular tower or a non-Q-log α): on a regular tower with a Q-log α, ldLib_spec shows the library cites nothing (drvs_qlog + drvs_allCited + not_cited_of_qlog), so the mutant and the draft accept the same answers there. RESTATED (v2, review M1): off that domain the mutant accepts an answer resting on hidden cited PLDQs, which the draft rejects (the question is then passed through and cited; with Pess := False the unknown claims nothing). It is a rule-9c provenance difference, not a meaning difference; it is excluded at the call sites by M3's step_qlog_coeff (every prde/ld question a tree asks has a Q-log coefficient, whatever the answers), and no #guard can catch it on a regular tower. (No cited question found in the probes at levels 0-2, §13.8.) Under v2 it reaches only ld's no: ld's yes is checked semantically."
+ },
+ "required": {
+  "BM8": {
+   "statements": [
+    "prde_ld_none_rejected"
+   ],
+   "hypothesis": "rule 1 (amendment B v2, review M1): the prde/ld checker never accepts none; the v1 checker accepted none exactly where the library has no uncited answer, which no #guard can reach on a regular tower (the library always answers there, B5/B6)"
+  },
+  "BM9": {
+   "statements": [
+    "prde_ld_none_rejected"
+   ],
+   "hypothesis": "rule 1 (amendment B v2, review M1): the prde/ld checker never accepts none; the v1 checker accepted none exactly where the library has no uncited answer, which no #guard can reach on a regular tower (the library always answers there, B5/B6)"
+  }
+ },
+ "mutants": [
+  {
+   "name": "BM1 prde checker accepts every answer",
+   "old": "  | .prde g M rhs, some a => decide (some a = prdeLib T g M rhs)  -- D12: the library's answer",
+   "new": "  | .prde g M rhs, some a => true"
+  },
+  {
+   "name": "BM2 ld checker accepts every yes",
+   "old": "  | .ld α, some (.yes z) => decide (z ≠ 0 ∧ α = T.D z / z)       -- v2 (review H1): as `pld`'s yes",
+   "new": "  | .ld α, some (.yes z) => true"
+  },
+  {
+   "name": "BM2b ld checker accepts every no",
+   "old": "  | .ld α, some .no => decide (ldLib T α = some .no)             -- D12: the library's no",
+   "new": "  | .ld α, some .no => true"
+  },
+  {
+   "name": "BM3 prdeLib keeps answers that cite questions",
+   "old": "  match (drvs combFam T).param g M rhs with\n  | some (a, []) => some a",
+   "new": "  match (drvs combFam T).param g M rhs with\n  | some (a, _) => some a"
+  },
+  {
+   "name": "BM4 ldLib answers nothing",
+   "old": "  match logDeriv3 combFam T α with\n  | some (a, []) => some a\n  | _ => none",
+   "new": "  match logDeriv3 combFam T α with\n  | _ => none"
+  },
+  {
+   "name": "BM5 ldLib ignores α",
+   "old": "  match logDeriv3 combFam T α with",
+   "new": "  match logDeriv3 combFam T 0 with"
+  },
+  {
+   "name": "BM6 prdeLib ignores the coefficient",
+   "old": "  match (drvs combFam T).param g M rhs with",
+   "new": "  match (drvs combFam T).param 1 M rhs with"
+  },
+  {
+   "name": "BM7 ld yes drops z ≠ 0 (rule 9b: z = 0)",
+   "old": "  | .ld α, some (.yes z) => decide (z ≠ 0 ∧ α = T.D z / z)       -- v2 (review H1): as `pld`'s yes",
+   "new": "  | .ld α, some (.yes z) => decide (α = T.D z / z)"
+  },
+  {
+   "name": "BM8 prde accepts none (v1, review M1)",
+   "old": "  | .prde _ _ _, none => false                                  -- v2 (review M1): rule 1",
+   "new": "  | .prde g M rhs, none => decide (prdeLib T g M rhs = none)"
+  },
+  {
+   "name": "BM9 ld accepts none (v1, review M1)",
+   "old": "  | .ld _, none => false                                         -- v2 (review M1): rule 1",
+   "new": "  | .ld α, none => decide (ldLib T α = none)"
+  },
+  {
+   "name": "BM10 prde accepts none always",
+   "old": "  | .prde _ _ _, none => false                                  -- v2 (review M1): rule 1",
+   "new": "  | .prde _ _ _, none => true"
+  },
+  {
+   "name": "BM11 ld accepts none always",
+   "old": "  | .ld _, none => false                                         -- v2 (review M1): rule 1",
+   "new": "  | .ld _, none => true"
+  },
+  {
+   "name": "Z3 ldLib keeps answers that cite questions",
+   "old": "  match logDeriv3 combFam T α with\n  | some (a, []) => some a",
+   "new": "  match logDeriv3 combFam T α with\n  | some (a, _) => some a"
+  },
+  {
+   "name": "Z4 prde checker compares only the basis size",
+   "old": "  | .prde g M rhs, some a => decide (some a = prdeLib T g M rhs)  -- D12: the library's answer",
+   "new": "  | .prde g M rhs, some a => decide (some a.r = (prdeLib T g M rhs).map (·.r))"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "BP1 PrdeMeans drops Spans",
+   "old": " ∧\n      (ParamRdeAns.map (emb C n) a).Spans (emb C n g) (fun i => emb C n (rhs i))",
+   "new": ""
+  },
+  {
+   "name": "BP2 LdMeans no := True",
+   "old": "  | .no => ¬ ∃ z : Lvl n, z ≠ 0 ∧ α = T.D z / z\n\n/-- **B5.",
+   "new": "  | .no => True\n\n/-- **B5."
+  },
+  {
+   "name": "BP3 LPess prde := True",
+   "old": "  | .prde _ _ _ => False",
+   "new": "  | .prde _ _ _ => True"
+  },
+  {
+   "name": "BP4 LOk prde := True",
+   "old": "  | .prde g M rhs, x => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm g) →\n      ∃ a, x = some a ∧ PrdeMeans.{u} T g M rhs a",
+   "new": "  | .prde g M rhs, x => True"
+  },
+  {
+   "name": "BP6 LPess ld := True",
+   "old": "  | .ld _ => False         -- always answered on a regular tower (B6): faithful (D13)",
+   "new": "  | .ld _ => True"
+  },
+  {
+   "name": "BP7 LOk prde drops the ℚ-log hypothesis",
+   "old": "  | .prde g M rhs, x => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm g) →\n      ∃ a,",
+   "new": "  | .prde g M rhs, x => IsRegularTower T →\n      ∃ a,"
+  },
+  {
+   "name": "BP5 LOk ld yes := True",
+   "old": "  | .ld α, some (.yes z) => z ≠ 0 ∧ α = T.D z / z          -- v2 (review H1): unconditional",
+   "new": "  | .ld α, some (.yes z) => True"
+  },
+  {
+   "name": "BP5b LOk ld no := True",
+   "old": "  | .ld α, some .no => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm α) →\n      LdMeans T α .no",
+   "new": "  | .ld α, some .no => True"
+  },
+  {
+   "name": "BP5c LOk ld none := True",
+   "old": "  | .ld α, none => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm α) →\n      False",
+   "new": "  | .ld α, none => True"
+  },
+  {
+   "name": "BP8 LOk ld yes drops z ≠ 0",
+   "old": "  | .ld α, some (.yes z) => z ≠ 0 ∧ α = T.D z / z          -- v2 (review H1): unconditional",
+   "new": "  | .ld α, some (.yes z) => α = T.D z / z"
+  },
+  {
+   "name": "BP9 LOk ld no drops the Q-log hypothesis (review ZP3)",
+   "old": "  | .ld α, some .no => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm α) →\n      LdMeans T α .no",
+   "new": "  | .ld α, some .no => IsRegularTower T →\n      LdMeans T α .no"
+  },
+  {
+   "name": "BP10 LOk prde drops regularity (review ZP4)",
+   "old": "  | .prde g M rhs, x => IsRegularTower T → (letI",
+   "new": "  | .prde g M rhs, x => (letI"
+  },
+  {
+   "name": "BP11 PrdeMeans drops Check (review ZP1)",
+   "old": "    (ParamRdeAns.map (emb C n) a).Check (emb C n g) (fun i => emb C n (rhs i)) ∧\n      (ParamRdeAns.map (emb C n) a).Spans",
+   "new": "    True ∧\n      (ParamRdeAns.map (emb C n) a).Spans"
+  },
+  {
+   "name": "BP12 QLogQ prde := True",
+   "old": "  | .prde g _ _ => letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm g  -- amendment B",
+   "new": "  | .prde g _ _ => True"
+  },
+  {
+   "name": "BP13 P11bLevel.step_qlog_coeff dropped",
+   "old": "  step_qlog_coeff : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n    ∀ q, QLogQ (T.snoc s) q →\n      ∀ (σ : Strategy (levelClass.{u} T)), ∀ q' ∈ (step T s q).path σ,\n        (∀ η α, q' ≠ LQ.pld η α) → QLogQ T q'\n",
+   "new": ""
+  },
+  {
+   "name": "BP14 step_qlog and step_qlog_coeff drop the hypothesis QLogQ (T.snoc s) q (re-review H1)",
+   "old": "    ∀ q, QLogQ (T.snoc s) q →\n      ∀ (σ : Strategy (levelClass.{u} T)), Checked σ → ∀ q' ∈ (step T s q).path σ, QLogQ T q'\n  step_qlog_coeff : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n    ∀ q, QLogQ (T.snoc s) q →\n",
+   "new": "    ∀ q,\n      ∀ (σ : Strategy (levelClass.{u} T)), Checked σ → ∀ q' ∈ (step T s q).path σ, QLogQ T q'\n  step_qlog_coeff : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n    ∀ q,\n"
+  },
+  {
+   "name": "BM12 libKind prde always answers",
+   "old": "  | .prde g M rhs => match prdeLib T g M rhs with\n    | some _ => some true\n    | none => none",
+   "new": "  | .prde g M rhs => some true"
+  }
+ ],
+ "prop_survivors": {
+  "BP12": "milestone debt (amendment B, review M2): M3's proof of step_qlog_coeff for the coreG/paramPrimX0 trees and M4's S24/S26 proofs (the conditional meanings need Q-log coefficients); QLogQ has no consumer before M3",
+  "BP13": "milestone debt (amendment B, review M2): as X11 (step_qlog dropped): M3 builds p11bLevel with the field, M4's S24/S26 proofs consume it",
+  "BM12": "milestone debt (amendment B, review M3): M3's proof of P11bLevel.refines at prde (a tree passes through exactly where the library cites); libKind's none case needs a question the library cites, and none was found at levels 0-2 (§13.8), so only the some-true cases are #guarded",
+  "BP14": "milestone debt (amendment B, re-review H1): M3's construction of p11bLevel; without the hypothesis neither field is provable for a tree that follows the P11b bodies (the spy #guards in C.2: prde (1/(x^2+1)) 1 ![1] at Q(x)(log x) asks ld (-1/(x^2+1)), not of Q-log form), so M3 would stop at trigger 4; M4's S26 proof consumes the fields with the hypothesis, discharged by induction along implComp from int f (QLogQ True there); no consumer before M3"
+ }
+}

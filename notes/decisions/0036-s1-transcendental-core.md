@@ -21,6 +21,11 @@
   `scripts/mutate_common.py` (both modes).
 - **ADR 0034 amendment A** (`0034-amendment-A-leaf-completeness.md`) is **not needed**:
   `OkComplete (Comp T)` is an S1 theorem (S28) by route (d), so ADR 0034 stays unamended (§4.2).
+- **Amendment B (§13; the `prde` and `ld` classes): signed off by the lead (2026-11-16) on its
+  draft v3**, after a targeted review of v1 and a re-review of v2 (`notes/reviews/2026-11-16-adr36B.md`,
+  `…-adr36Bv2.md`). It changes E3 (applied to M1's files before M2) and E5g (`QLogQ`, `libKind`,
+  `P11bLevel`'s `step_qlog_coeff` and both fields' `QLogQ (T.snoc s) q` hypothesis; at M3), and
+  adds stop triggers 8–10 (§8).
 
 **Sources:**
 - ADR 0034 (S0, signed off 2026-11-16) and its two review notes;
@@ -608,10 +613,10 @@ implementation at M3:
 | **M0** | ADR 0034's build: D1–D10, D12, D13, S1–S10, S15–S20 into `Risch/Spec/`, **linter warnings cleaned** (about 59 in the draft), `Test/Spec*.lean` | 900–1,400 |
 | **M1** | E1–E3 into `Risch/Spec/Tower/`: D11, towers as levels, the classes; S21, S22 (S13 moved, §12.4); the E2c controls; E8, E9; sanity tests, including the "Pess holds" cases (§7.6) | 800–1,500 |
 | **M2** | the trees and `Refines` for the P11b bodies, **2.0–2.2× each body's existing spec** (table below; review L3); **`coreG` first** | 2,450–2,700 (stop above 2,700, cumulative) |
-| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test | 1,100–2,100 |
+| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test. **Amendment B (draft v2, §13.7):** the value-level `step_decides` for `prde` (and `ld`'s `no`), `step_qlog_coeff`, `base`'s `prde`/`ld` answers, `refines` at `prde`/`ld` | 1,100–2,100; **with amendment B 1,750–3,500** (stop above 3,500, cumulative: trigger 10) |
 | **M4** | S23, S24, S26 (S25 is proved); S27 only if wanted | 900–1,800 |
 | **M5** | the corpus refinement run (§6) | 200–400 |
-| **total** | | **6,350–9,900** (ARCHITECTURE's S1 row: 5,000–10,000) |
+| **total** | | **6,350–9,900** (ARCHITECTURE's S1 row: 5,000–10,000); **with amendment B 7,000–11,300** (§13.7) |
 
 **M2 per body** (review L3). The existing spec is measured as the pilots measured it: the soundness
 spec and its case lemmas, raw lines (`~/scratch/adr36/est/specsize.py`; it reproduces the pilots'
@@ -657,13 +662,26 @@ projection at the observed ratio, and does not continue without the lead's decis
 2. S23 false on any corpus entry (a verdict difference at M5);
 3. **S26 failing on the corpus:** any `unknown` from the specification at M5 (review M4);
 4. **H1's shape:** a P11b body asking a `pld` question not of ℚ-log shape (`step_qlog` unprovable),
-   found at M3;
+   found at M3; **amendment B:** likewise a `prde`/`ld` coefficient that is not ℚ-log or that
+   depends on an answer, asked from a question satisfying `QLogQ` (`step_qlog_coeff` unprovable;
+   both fields assume `QLogQ (T.snoc s) q`, re-review H1);
 5. **a timing or memory regression over 10%** (restored from ARCHITECTURE's S1 row; review M4):
    `risch`'s time or peak RSS on the corpus up more than 10% at any S1 merge (`risch` is unchanged,
    so this guards accidental coupling). The specification's own evaluation cost is reported
    at M5, not gated;
 6. a provenance body needing a change to be refined (a signed-off definition);
-7. any M0 proof failing when moved into the library.
+7. any M0 proof failing when moved into the library;
+8. **amendment B (the lead's H1 resolution; reduced to one case by the re-review's L1):** the
+   value-level `step_decides` obligation for `prde` (or for `ld`'s `no`) unprovable at M3 because a
+   tree's result depends on a non-canonical part of a checked answer (§13.7). Stop and report;
+   option (c) only then, with the lead's sign-off;
+9. **S1's total** (the lead, 2026-11-16, on amendment B draft v2): stop if S1's running total
+   (M0–M5, raw Lean lines) exceeds **11,300**, its upper estimate. Report the projection: the
+   milestones' figures so far and the remaining ones' estimate at the observed ratio;
+10. **M3's total** (the lead, 2026-11-16, on the re-review's L3): stop if M3's running total
+    exceeds **3,500** raw Lean lines, the top of its estimate with amendment B (§13.7). Report M3's
+    figures by obligation and the remaining obligations' estimate at the observed ratio. Trigger 9
+    (S1's total, 11,300) applies alongside it.
 
 (v1's trigger 3, "§4.2 unresolved at M4", is withdrawn: §4.2 is deferred to S5/S6.)
 
@@ -2414,4 +2432,1421 @@ theorem irregular_real :
     exact one_ne_zero this
 
 end Risch.S1.T
+```
+
+## 13. Amendment B (signed off by the lead, 2026-11-16, on draft v3): the `prde` and `ld` classes
+
+**Status:** **signed off by the lead (2026-11-16) on draft v3**, under the condition in the lead's
+re-review instruction (§13.1c): the only definition changes after the re-review are the two
+`P11bLevel` fields' added hypothesis (and `libKind`'s `prde`/`ld` cases, from v2). Checked by
+`diff` against v2's `AmendB.lean` (§13.9). Branch `adr36-amendB`. v1 (`e82f11c`) was reviewed
+(`notes/reviews/2026-11-16-adr36B.md`); v2 (`931b166`) applied the lead's resolutions (§13.1b,
+§13.8) and was re-reviewed (`notes/reviews/2026-11-16-adr36Bv2.md`); v3 applies the lead's
+resolutions of the re-review (§13.1c, §13.9). E3's amendment enters M1's
+`Risch/Spec/Tower/Classes.lean` and `Descent.lean` before M2; E4–E5g's at M3. Draft Lean: `~/scratch/adr36/amendB/AmendB.lean`
+(Appendix C.1) and `T.lean` (Appendix C.2), compiled against M1's library (`~/scratch/wt-s1build`,
+`ab40330`, whose `Risch/` equals `main`'s). v1's and v2's files are kept in
+`~/scratch/adr36/amendB/v1/` and `v2/`.
+
+### 13.1 The lead's instruction (2026-11-16)
+
+> Draft amendment B as an ADR 0036 section (prde and ld classes in the D12 recomputation template;
+> S28 extended via drvs_param_ne_none, drvs_qlog and drvs_allCited; canonical answers for rule 9c
+> (a)), with its tests and controls, and stop for a short targeted review.
+
+### 13.1b The lead's resolutions of the review (2026-11-16)
+
+> - H1: ld checked like pld (option a): yes accepted semantically (decide (z ≠ 0 ∧ α = T.D z / z)),
+>   no by recomputation (ldLib = some .no), none rejected; LOk ld (some (yes z)) unconditional; ld's
+>   yes under rule 9c (a′). For prde: keep recomputation, and record the value-level step_decides
+>   obligation (each tree equals prdeLib under every checked σ) in M3's scope and estimate, with a
+>   stop trigger if unprovable; option (c) only if that trigger fires.
+> - M1: the compiled none fix (Fix.lean) for prde and ld; restate BM3's note; add Z3 with the same
+>   note.
+> - M2: state step_qlog for prde/ld as "coefficients are a function of the question"
+>   (answer-independent), covering correct strategies.
+> - M3: libKind's prde/ld cases (a definition change for sign-off); state that prde and ld are
+>   implemented questions (base_decides / step_decides apply; base produces prdeLib/ldLib); compile
+>   QLogQ's new cases now.
+> - L1 (record the degenerate implementation and how provenance is ensured), L2 (the level-1
+>   forgery, the ansCheckX #guard, the rescaled-basis control as permanent tests), L3 (note the
+>   check cost for M5).
+
+### 13.1c The lead's resolutions of the re-review (2026-11-16)
+
+> Amendment B re-review: copy ~/scratch/review-adr36Bv2/REPORT.md verbatim into notes/reviews/
+> with the provenance check. Then:
+> - H1: add QLogQ (T.snoc s) q → to step_qlog and step_qlog_coeff; BP14 (the hypothesis dropped)
+>   with M3's debt note; the spy #guard (Probe5.lean) as a permanent test.
+> - L1: add pld_undecided_unanswerable (Lemma.lean) to C.1 with its statement; reduce trigger 8
+>   to its first bullet.
+> - L2: cite drvs_qlog's base case and drvs_param_ne_none / logDeriv3_ne_none for obligation 4.
+> - L3: a cumulative trigger for M3 at 3,500 lines (with S1's total trigger at 11,300).
+>
+> Re-run the checklist. If the only definition changes are the two fields' added hypothesis and
+> libKind's prde/ld cases, record amendment B as signed off by the lead, merge it (docs-only,
+> under the lock), apply it to M1's Classes and Descent files, and start M2 with coreG, under the
+> per-body and cumulative triggers.
+
+### 13.2 The gap
+
+M2 builds trees for the P11b bodies. Their questions to the level below include two that E3 lacks:
+- **the parametric Risch DE:** `coreG`, `expRounds` and `primRounds` call `below b M rhs`, answered by
+  a `ParamRdeAns` basis (P11b's `BelowP`);
+- **the log-derivative question:** `paramPrimX0` calls `ld α` (`logDeriv3`).
+
+ADR 0036 said "the parametric form is the build's". Adding a class to `levelClass` is a definition
+change, so it comes here for sign-off.
+
+**Why `prde` is checked by recomputation (D12).** A parametric answer means "passes the check and
+**spans** every solution, in every model". A checker cannot verify spanning from the answer:
+- Appendix C.2's level-0 forgery `forged` passes `Check` (`forged_checks`) but does not span
+  (`forged_not_means`);
+- v2's level-1 forgery `forged1` (the basis for `y′ = c/x` over `ℚ(x)(log x)` with the `log x`
+  element dropped) does the same (`ansCheckX` `#guard`, `forged1_not_means`).
+
+So the `prde` checker accepts **exactly the library's answer**, as `pld`'s `no` is checked. Its
+answers are canonical, which is rule 9c's form (a).
+
+**Why `ld` is split (v2, review H1).** v1 recomputed `ld` too. But `ld` is an implemented question,
+so `step_decides` needs every tree to give a checked answer under every checked lower strategy.
+At an exp level, `logDeriv3` builds its `yes` from the leaf answer's `w`, which `pld`'s checker
+accepts for any correct `w`. A checked strategy with `w ↦ 2w` therefore gives a correct `yes` that
+v1 rejected (the review's control, now permanent in C.2: `orc2`). v2 checks `ld` as `pld` is checked:
+- **`yes z`** semantically: `decide (z ≠ 0 ∧ α = T.D z / z)`, any correct `z` (rule 9c (a′));
+- **`no`** by recomputation: `ldLib T α = some .no` (canonical);
+- **`none`** never.
+
+`ld`'s meaning is ℚ-log-conditional for `no` and `none` only: every `z′/z` has ℚ-log form, so a
+`yes` needs no condition.
+
+### 13.3 The definitions (Appendix C.1; changes to E3, and to E5g's `QLogQ`, `libKind`, `P11bLevel`)
+
+| # | names | content |
+|---|---|---|
+| B0 | `LQ.prde (g) (M) (rhs : Fin M → Lvl n)`, `LQ.ld (α)` | the questions: `y′ + g·y = Σ cᵢ·rhsᵢ` with constant `cᵢ`; is `α = z′/z`? |
+| B1 | `prdeLib T g M rhs` | `(drvs combFam T).param g M rhs` when it cites no question, else `none` |
+| B2 | `ldLib T α` | `logDeriv3 combFam T α` when it cites no question, else `none` |
+| B3 | `PrdeMeans` | over every model `MO C n`: the mapped answer passes `Check` and `Spans` (P11b's `BelowSpec`, per question) |
+| B4 | `LdMeans` | in the tower's own data: `yes z` means `z ≠ 0 ∧ α = z′/z`, `no` means none exists (P11b's `LdSpec`) |
+| — | `LA` | `Option` of the library's answer type |
+| — | `LOk` | **`prde`:** on a regular tower, if `g` has ℚ-log form, the answer is `some a` with B3. **`ld` (v2):** `some (yes z)` means `z ≠ 0 ∧ α = z′/z` (**unconditional**); `some no` means B4's `no` on a regular tower for ℚ-log `α`; `none` means "not (regular and ℚ-log)" |
+| — | `LChk` | **`prde`:** `some a` iff `some a = prdeLib …`; `none` false (v2, review M1). **`ld` (v2):** `yes z` by `decide (z ≠ 0 ∧ α = T.D z / z)`; `no` iff `ldLib T α = some .no`; `none` false |
+| — | `LPess` | `False` for both |
+| — | `prde_ld_none_rejected` | statement of rule 1 for the new classes (v2): `LChk T (.prde …) none = false ∧ LChk T (.ld α) none = false`, by `rfl` |
+| — | E5g's `QLogQ` (now compiled; v2, review M3) | `prde g _ _` needs `IsQLogForm g`, `ld α` needs `IsQLogForm α` |
+| — | E5g's `libKind` (**a definition change for sign-off**; v2, review M3) | `prde`: `some true` iff `prdeLib` is `some`, else `none` (passed through); `ld`: the same with `ldLib` |
+| — | `P11bLevel.step_qlog_coeff` (**new field**; v2, review M2; **v3, re-review H1**) | for every step, every question `q` **with `QLogQ (T.snoc s) q`** (v3) and **every** strategy σ (no hypothesis on σ), every non-`pld` question on the tree's path satisfies `QLogQ`: the `prde`/`ld` coefficients are a function of the question, not of the answers |
+| — | `P11bLevel.step_qlog` (**a signed-off field, changed**; v3, re-review H1) | gains the same hypothesis `QLogQ (T.snoc s) q`. Without it neither field is provable for a tree that follows the P11b bodies: `prde (1/(x²+1)) 1 ![1]` at `ℚ(x)(log x)` makes `paramPrimX` ask `ld (−1/(x²+1))`, not of ℚ-log form (the spy `#guard`s, C.2). Nothing is lost: S26 starts at `int f`, where `QLogQ` is `True`, and each asked question satisfies `QLogQ` by its parent's field, by induction along `implComp` |
+| — | E4's `LevelImpl` (doc only; v2, review M3) | `prde` and `ld` are **implemented** questions, not leaves: `base_decides`/`step_decides` apply; `levelOracle`, `pld_open` and `base_pld_open` are unchanged; `base` answers them at level 0 with a checked answer (exactly `prdeLib Tower.base …`; for `ld`, a correct `yes` or `ldLib`'s `no`) |
+
+Appendix C.1 now also contains E4–E5g, verbatim from Appendix A except the marked amendment-B edits
+(`QLogQ`, `libKind`, `P11bLevel`, `LevelImpl`'s doc), so these compile now (review M3).
+
+**Why the ℚ-log condition is in the meaning, not in the question's data** (*our reading*; the review
+found it right, at the cost of H1, M1 and M2, all resolved here).
+- **E3's `rde` is presented by ℚ-log data** (`rde c hs g'`). That works because `stepExpR` asks it
+  with coefficient `i·Db₀ = D(i·b₀)`, whose presentation `(i·b₀, [])` a tree can compute.
+- **For `prde` and `ld` a presentation is not computable.** The library proves `coreG`'s
+  coefficients `b₀ + j·η₀` (and `paramPrimX0`'s `α`s) ℚ-log only **non-constructively**: by descent
+  from the level above (`qlog_log_descent`, signed off 2026-11-09, and `ev0_qlog`). A tree would need
+  a constructive descent to produce `(c, hs)`.
+- **So the meaning is conditional on `IsQLogForm`,** as `pld`'s `no` is conditional on regularity.
+  **v2 (review M2):** the conditional meanings need ℚ-log questions under correct strategies too,
+  because `step_exact` (`ImplExact`) and `CompleteProg` quantify over them. `step_qlog_coeff`
+  therefore quantifies over **every** strategy. That is the answer-independent form: the
+  coefficients `b₀ + j·η₀` come from the tower, and `paramPrimX0`'s `α`s from the question's own
+  data. It covers the correct strategies of `step_exact`/`CompleteProg` and the checked ones of
+  `step_sound`. M3 proves it from the site lemmas (§13.7).
+- A first draft with presentations (`AmendB-presented.lean`) compiled. It was set aside for this
+  reason, not for a failure.
+
+`Pess := False` is faithful (D13): on a regular tower every `prde`/`ld` question with a ℚ-log
+coefficient has a true answer (B5, B6), and the others have a vacuous `none`.
+
+**The passed-through-no rules hold as written** (v2, review M1). In v1, `decide (x = prdeLib …)`
+accepted `none` wherever `prdeLib` was `none`. A tree meeting such a question could then read a
+*checked* `none` as a negative and cite nothing. v2 never accepts `none`
+(`prde_ld_none_rejected`). A question that the library cannot answer uncited is therefore passed
+through and **cited**, and with `Pess := False` the resulting `unknown` claims nothing.
+
+### 13.4 Statements (all proved; `[propext, Classical.choice, Quot.sound]`)
+
+| # | name | content |
+|---|---|---|
+| B5 | `prdeLib_spec` | regular `T`, ℚ-log `g` ⟹ `prdeLib` answers and B3 holds: `drvs_param_ne_none`; the cited questions are ℚ-log (`drvs_qlog`) and undecided by `combFam` (`drvs_allCited`), so none (`not_cited_of_qlog`); `drvs_spec` |
+| B6 | `ldLib_spec` | the same for `ld`: `logDeriv3_ne_none`, `drvs_qlog`'s and `drvs_allCited`'s third clauses, `logDeriv3_spec` |
+| — | `levelClass.chk_sound` | extended: B5 for `prde`; for `ld`, `yes` is its own check and `no` comes from B6 |
+| — | `prde_ld_none_rejected` | rule 1 (v2) |
+| — | `pld_undecided_unanswerable` (v3, re-review L1; the reviewer's `Lemma.lean`) | on a regular tower, if `combFam T (T.D b) α = .undecided`, then `LChk T (.pld (T.D b) α) a = false` for every `a`: a leaf the library cites has no checked answer, so no checked σ is decisive through it |
+| — | `ld_no_rejected_of_lib_none` (v3, the same file's second part) | `ldLib T α = none → LChk T (.ld α) (some .no) = false` |
+| S28 | `levelClass_okComplete`, `comp_okComplete` | **extended to `prde`, `ld`**: B5/B6 when the coefficient is ℚ-log (for `ld`, the library's `yes` or `no`), `none` otherwise |
+| — | `prde_canonical` (C.2) | the `prde` checker accepts at most one answer (rule 9c (a)) |
+| — | `ld_no_canonical`, `ld_no_excludes_yes` (C.2) | `ld`'s accepted `no` is the library's; on a regular tower with ℚ-log `α`, an accepted `no` excludes every accepted `yes`, so `ld`'s outcome kind is canonical there |
+| — | `ld_ok_nonvacuous`, `prde_none_not_ok`, `forged_not_ok`, `forged1_not_means` (C.2) | the meanings are not vacuous: each `ld` case (a false `yes`, `yes 0`, a false `no`, an unjustified `none`), `prde`'s `none`, and both forgeries are not true answers |
+
+### 13.5 Checklist (re-run on v3)
+
+**Rule 9c table.**
+
+| input | witness or problem data |
+|---|---|
+| `prde g M rhs`, `ld α` | problem data, computed by the trees from `f` and checked answers; the coefficients `g`, `α` are a function of the question (`step_qlog_coeff`) |
+| `prde`'s answers | canonical: exactly the library's (`prde_canonical`); rule 9c (a) |
+| `ld`'s `yes z` | a witness, checked semantically (any correct `z`); rule 9c (a′), as `pld`'s `yes` (v2, review H1) |
+| `ld`'s `no` | canonical: the library's (`ld_no_canonical`) |
+| `none` | never accepted (`prde_ld_none_rejected`) |
+
+Under rule 9c (a′), `ld`'s `yes` joins `li`, `rde`, `int` and `pld`'s `yes` as a non-canonical
+checked answer. S1 claims no cited-set invariance for `Comp T`: S25 follows from S26, and S26 says
+no question is cited on a regular tower at all. So nothing in S1 rests on `Canonical (Comp T)`; the
+review's H1 (2) is recorded, not needed.
+
+**Degenerate settings (machine-checked).**
+
+| setting | result | test |
+|---|---|---|
+| no right-hand side (`M = 0`) | answered, accepted | `#guard`s |
+| `α = 0` (`1′/1`) | `yes` | `#guard` |
+| the degenerate witness `yes 0` for `α = 0` (`0′/0 = 0` in Lean; rule 9b) | rejected; not a true answer | `#guard`s, `ld_ok_nonvacuous` |
+| `none` (v2, review M1) | rejected for both, on every tower | `prde_ld_none_rejected`, `#guard`s; `prde_none_not_ok`, `ld_ok_nonvacuous` (not a true answer where the meaning applies) |
+| a passing but non-spanning answer (adversarial forgery, rule 9b), level 0 | rejected by the checker, false in meaning | `forged_checks`, `forged_not_means`, `forged_not_ok`, `#guard`s |
+| the same at level 1 (`log x` dropped; v2, review L2) | passes `Check`, rejected, false in meaning | `#guard`s (`ansCheckX`, `LChk`), `forged1_not_means` |
+| a correct but rescaled `prde` basis (v2, review L2) | passes `Check`, rejected (canonical) | `#guard`s (`scale2`) |
+| a correct but non-canonical `ld` `yes` (`(2x)′/(2x) = 1/x`) | **accepted** (v2; v1 rejected it) | `#guard` |
+| H1's control: `logDeriv3` under the checked oracle `w ↦ 2w` at `ℚ(x)(eˣ)` | a correct, uncited `yes` differing from `ldLib`'s: **accepted** (v2; v1 rejected it) | `#guard`s (`orc2`) |
+| a false `ld` `no` / `yes` | rejected | `#guard`s, `ld_ok_nonvacuous` |
+| a non-ℚ-log coefficient | meaning vacuous (`none` is the true answer); never asked from a `QLogQ` question (`step_qlog_coeff`, M3) | `levelClass_okComplete`'s case split |
+| a non-ℚ-log `prde` question (v3, re-review H1) | the library asks a non-ℚ-log `ld` one level down; hence the fields' `QLogQ (T.snoc s) q` hypothesis | `#guard`s (the spy `ldSpy`, with the ℚ-log control `1/x`) |
+| a `pld` leaf `combFam` leaves undecided (v3, re-review L1) | no checked answer at all | `pld_undecided_unanswerable` |
+| characteristic `p`, zero derivation | not applicable (as E3) | — |
+
+**Honest-input controls:**
+- `prde 0 1 ![1]` and `prde 0 0 ![]` (level 0), and `prde 0 1 ![1/x]` at `ℚ(x)(log x)`, are answered
+  and accepted. The library's answers pass `ansCheckX` itself (v2, review L2), and the level-1
+  basis contains `log x`;
+- `ld 1` (`no`) and `ld (1/x)` (`yes`) are answered and accepted, and so are the correct
+  non-canonical `yes (2x)` and `orc2`'s `yes`;
+- the question's data matter: `ld (1/x)` ≠ `ld 0`, and the coefficient `1 − 1/x` ≠ `1`;
+- `libKind`'s new cases: `some true` on these inputs (`#guard`s).
+
+**Path coverage.**
+- `coreG`, `expRounds` and `primRounds` ask `prde`.
+- `paramPrimX0` asks `ld`, and `li` (E3).
+- `rdeFromParam` asks its own level's `param`, so it is a body of `prde`'s implementation, not a
+  question.
+- The trees' coefficients are ℚ-log whatever the answers, for a `QLogQ` question (v3). That is M3's
+  `step_qlog_coeff` obligation (trigger 4).
+
+**Failure-site table.**
+
+| failure site | what would go wrong | excluded by |
+|---|---|---|
+| a non-spanning parametric answer accepted | a false `no` downstream (a missed solution) | `prdeLib_spec`, `levelClass` (recomputation; the forged and forged1 controls) |
+| a correct but non-canonical `prde` answer changes what is cited | rule 9c (a) fails | `levelClass` (recomputation), `prdeLib_spec` (and the test prde_canonical; the scale2 control) |
+| a correct `ld` `yes` rejected (review H1) | `step_decides` fails at exp steps; the cited set depends on the oracle's `w` | `levelClass` (ld's yes checked semantically), `LChk_sound` (the orc2 control) |
+| an accepted `none` read as a negative (review M1) | a `notElementary` that cites nothing | `prde_ld_none_rejected` |
+| a false or degenerate `ld` `yes` accepted (`z = 0`) | a wrong log part downstream | `LChk_sound` (the test ld_ok_nonvacuous) |
+| a `prde`/`ld` question with no true answer | S28 and ADR 0034's S8/S14 unusable | `levelClass_okComplete`, `comp_okComplete` |
+| the library's answer cites a question | an answer conditional on an unchecked `PLDQ` | `prdeLib_spec`, `ldLib_spec`, `not_cited_of_qlog` |
+| a non-ℚ-log coefficient asked | a vacuous meaning used downstream | `prdeLib_spec` (its hypothesis), `levelClass_okComplete`; the P11bLevel field step_qlog_coeff at M3 |
+| a checked σ decisive through a cited leaf (v3, re-review L1) | value-level `step_decides` unprovable (v2's second trigger-8 case) | `pld_undecided_unanswerable` |
+| an `ld` `no` that is false | a wrong log part downstream | `ldLib_spec` (`logDeriv3_spec`) |
+
+Script output (`check_failure_sites.py … --section "13.5 Checklist (re-run on v3)" --draft AmendB.lean --root ~/scratch/wt-s1build`):
+
+```
+ok   row a non-spanning parametric answer accepted: prdeLib_spec, levelClass
+ok   row a correct but non-canonical `prde` answer changes what is cited: levelClass, prdeLib_spec
+ok   row a correct `ld` `yes` rejected (review H1): levelClass, LChk_sound
+ok   row an accepted `none` read as a negative (review M1): prde_ld_none_rejected
+ok   row a false or degenerate `ld` `yes` accepted (`z = 0`): LChk_sound
+ok   row a `prde`/`ld` question with no true answer: levelClass_okComplete, comp_okComplete
+ok   row the library's answer cites a question: prdeLib_spec, ldLib_spec, not_cited_of_qlog
+ok   row a non-ℚ-log coefficient asked: prdeLib_spec, levelClass_okComplete
+ok   row a checked σ decisive through a cited leaf (v3, re-review L1): pld_undecided_unanswerable
+ok   row an `ld` `no` that is false: ldLib_spec, logDeriv3_spec
+failure-site check passed (10 rows, draft /home/claude/scratch/adr36/amendB/AmendB.lean)
+exit 0
+```
+
+**Mutation table** (`main`'s harness, `scripts/mutate_common.py` at `origin/main`; spec
+`~/scratch/adr36/amendB/mutants.json`, also `notes/decisions/0036-amendB-mutants.json`; root
+`~/scratch/wt-s1build`; both modes):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+BM1 prde checker accepts every answer: 3 #guard failures, 2 other errors -> caught
+BM2 ld checker accepts every yes: 2 #guard failures, 2 other errors -> caught
+BM2b ld checker accepts every no: 1 #guard failures, 3 other errors -> caught
+BM3 prdeLib keeps answers that cite questions: 0 #guard failures, 0 other errors -> survives (equivalent: prdeLib keeping answers that cite questions differs from the draft only off the domain where the meaning is non-vacuous (an irregular tower or a non-Q-log coefficient g): on a regular tower with a Q-log coefficient g, prdeLib_spec shows the library cites nothing (drvs_qlog + drvs_allCited + not_cited_of_qlog), so the mutant and the draft accept the same answers there. RESTATED (v2, review M1): off that domain the mutant accepts an answer resting on hidden cited PLDQs, which the draft rejects (the question is then passed through and cited; with Pess := False the unknown claims nothing). It is a rule-9c provenance difference, not a meaning difference; it is excluded at the call sites by M3's step_qlog_coeff (every prde/ld question a tree asks has a Q-log coefficient, whatever the answers), and no #guard can catch it on a regular tower. (No cited question found in the probes at levels 0-2, §13.8.))
+BM4 ldLib answers nothing: 9 #guard failures, 1 other errors -> caught
+BM5 ldLib ignores α: 5 #guard failures, 1 other errors -> caught
+BM6 prdeLib ignores the coefficient: 4 #guard failures, 1 other errors -> caught
+BM7 ld yes drops z ≠ 0 (rule 9b: z = 0): 1 #guard failures, 2 other errors -> caught
+BM8 prde accepts none (v1, review M1): 0 #guard failures, 4 other errors -> survives (required by prde_ld_none_rejected: rule 1 (amendment B v2, review M1): the prde/ld checker never accepts none; the v1 checker accepted none exactly where the library has no uncited answer, which no #guard can reach on a regular tower (the library always answers there, B5/B6))
+BM9 ld accepts none (v1, review M1): 0 #guard failures, 2 other errors -> survives (required by prde_ld_none_rejected: rule 1 (amendment B v2, review M1): the prde/ld checker never accepts none; the v1 checker accepted none exactly where the library has no uncited answer, which no #guard can reach on a regular tower (the library always answers there, B5/B6))
+BM10 prde accepts none always: 2 #guard failures, 4 other errors -> caught
+BM11 ld accepts none always: 2 #guard failures, 2 other errors -> caught
+Z3 ldLib keeps answers that cite questions: 0 #guard failures, 0 other errors -> survives (equivalent: ldLib keeping answers that cite questions differs from the draft only off the domain where the meaning is non-vacuous (an irregular tower or a non-Q-log α): on a regular tower with a Q-log α, ldLib_spec shows the library cites nothing (drvs_qlog + drvs_allCited + not_cited_of_qlog), so the mutant and the draft accept the same answers there. RESTATED (v2, review M1): off that domain the mutant accepts an answer resting on hidden cited PLDQs, which the draft rejects (the question is then passed through and cited; with Pess := False the unknown claims nothing). It is a rule-9c provenance difference, not a meaning difference; it is excluded at the call sites by M3's step_qlog_coeff (every prde/ld question a tree asks has a Q-log coefficient, whatever the answers), and no #guard can catch it on a regular tower. (No cited question found in the probes at levels 0-2, §13.8.) Under v2 it reaches only ld's no: ld's yes is checked semantically.)
+Z4 prde checker compares only the basis size: 1 #guard failures, 2 other errors -> caught
+summary: 10 caught, 2 equivalent, 2 required by a statement, 0 unexplained survivors []
+BASE (proofs on): 0 #guard failures, 0 other errors
+BP1 PrdeMeans drops Spans: 0 #guard failures, 5 other errors -> caught (proofs on)
+BP2 LdMeans no := True: 0 #guard failures, 3 other errors -> caught (proofs on)
+BP3 LPess prde := True: 0 #guard failures, 1 other errors -> caught (proofs on)
+BP4 LOk prde := True: 0 #guard failures, 8 other errors -> caught (proofs on)
+BP6 LPess ld := True: 0 #guard failures, 1 other errors -> caught (proofs on)
+BP7 LOk prde drops the ℚ-log hypothesis: 0 #guard failures, 8 other errors -> caught (proofs on)
+BP5 LOk ld yes := True: 0 #guard failures, 4 other errors -> caught (proofs on)
+BP5b LOk ld no := True: 0 #guard failures, 5 other errors -> caught (proofs on)
+BP5c LOk ld none := True: 0 #guard failures, 2 other errors -> caught (proofs on)
+BP8 LOk ld yes drops z ≠ 0: 0 #guard failures, 4 other errors -> caught (proofs on)
+BP9 LOk ld no drops the Q-log hypothesis (review ZP3): 0 #guard failures, 6 other errors -> caught (proofs on)
+BP10 LOk prde drops regularity (review ZP4): 0 #guard failures, 8 other errors -> caught (proofs on)
+BP11 PrdeMeans drops Check (review ZP1): 0 #guard failures, 1 other errors -> caught (proofs on)
+BP12 QLogQ prde := True: 0 #guard failures, 0 other errors -> survives (listed: milestone debt (amendment B, review M2): M3's proof of step_qlog_coeff for the coreG/paramPrimX0 trees and M4's S24/S26 proofs (the conditional meanings need Q-log coefficients); QLogQ has no consumer before M3)
+BP13 P11bLevel.step_qlog_coeff dropped: 0 #guard failures, 0 other errors -> survives (listed: milestone debt (amendment B, review M2): as X11 (step_qlog dropped): M3 builds p11bLevel with the field, M4's S24/S26 proofs consume it)
+BP14 step_qlog and step_qlog_coeff drop the hypothesis QLogQ (T.snoc s) q (re-review H1): 0 #guard failures, 0 other errors -> survives (listed: milestone debt (amendment B, re-review H1): M3's construction of p11bLevel; without the hypothesis neither field is provable for a tree that follows the P11b bodies (the spy #guards in C.2: prde (1/(x^2+1)) 1 ![1] at Q(x)(log x) asks ld (-1/(x^2+1)), not of Q-log form), so M3 would stop at trigger 4; M4's S26 proof consumes the fields with the hypothesis, discharged by induction along implComp from int f (QLogQ True there); no consumer before M3)
+BM12 libKind prde always answers: 0 #guard failures, 0 other errors -> survives (listed: milestone debt (amendment B, review M3): M3's proof of P11bLevel.refines at prde (a tree passes through exactly where the library cites); libKind's none case needs a question the library cites, and none was found at levels 0-2 (§13.8), so only the some-true cases are #guarded)
+proofs-on summary: 13 caught, 4 listed survivors, 0 unexplained survivors []
+
+real	6m10.740s
+user	6m25.582s
+sys	0m24.847s
+exit 0
+```
+
+- **BM3 and Z3 are argued equivalent**, with the note restated as the review asked (M1). On a
+  regular tower with a ℚ-log coefficient, the library cites nothing (B5/B6), so the mutants accept
+  the same answers as the draft. Off that domain, the mutant accepts an answer resting on hidden
+  cited `PLDQ`s, where the draft passes the question through and cites it. So it is a rule-9c
+  provenance difference, not a difference in meaning. `step_qlog_coeff` (M3) keeps such questions
+  from being asked.
+- **The probes found no question the library cites,** at levels 0–2 (§13.8, `probe2`/`probe3`). So no
+  `#guard` can catch BM3/Z3, and none can produce `libKind`'s `none` case (BM12, a listed M3 debt).
+- **BM8/BM9 are v1's checkers** (accepting `none` where the library has no uncited answer). They
+  survive the `#guard`s for the same reason, and are **required by `prde_ld_none_rejected`**
+  (rule 1).
+- **Executable-mode survivors: none unexplained.**
+- **Proofs on (v3):** BP14 (re-review H1: the hypothesis `QLogQ (T.snoc s) q` dropped from both
+  fields) survives, listed as M3's debt: the fields have no consumer before M3, and M3 builds
+  `p11bLevel` with the hypothesis (without it the spy `#guard`s show the fields unprovable).
+
+**Non-vacuity:** B5 and B6 give answers on every regular tower with a ℚ-log coefficient. The
+`#guard`s show them computed at levels 0 and 1, and `ld_ok_nonvacuous`/`prde_none_not_ok` show that
+each meaning excludes something.
+
+**Compilation and axioms:** Appendix C.1 + C.2 compile with 0 errors and 0 warnings, and every
+`#guard` passes (v3: 11.1 s, 3.3 GB peak RSS; the axiom audit appended, 21 declarations):
+
+```
+'Risch.S1.prdeLib_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.ldLib_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.not_cited_of_qlog' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.LChk_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.prde_ld_none_rejected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.levelClass_okComplete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.comp_okComplete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.forged_checks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.forged_not_means' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.forged_not_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.forged1_not_means' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.ld_no_means_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.qlog_inv_x0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.ld_ok_nonvacuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.prde_none_not_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.prde_canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.ld_no_canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.ld_no_excludes_yes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.prde_ld_pess_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.pld_undecided_unanswerable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.ld_no_rejected_of_lib_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+### 13.6 What it changes
+
+- **E3:**
+  - `LQ` gains `prde` and `ld`;
+  - `LA`, `LOk`, `LChk` and `LPess` gain their cases (v2: `ld` split, `none` rejected);
+  - `chk_sound` gains B5 and B6;
+  - `prde_ld_none_rejected` is added;
+  - `deriving DecidableEq` for `ParamRdeAns` and `LogDerivAns`.
+- **E4:** `LevelImpl`'s docstring states that `prde`/`ld` are implemented questions. No field
+  changes.
+- **E5g:**
+  - `QLogQ` gains the `prde`/`ld` cases;
+  - **`libKind` gains the `prde`/`ld` cases** (a definition change, review M3);
+  - **`P11bLevel` gains `step_qlog_coeff`** (review M2), and **both `step_qlog` and
+    `step_qlog_coeff` assume `QLogQ (T.snoc s) q`** (v3, re-review H1; `step_qlog` is a signed-off
+    field, so this is part of the sign-off).
+  All three are compiled now, in C.1.
+- **New lemmas** (v3, re-review L1): `pld_undecided_unanswerable`, `ld_no_rejected_of_lib_none`.
+- **S28:** extended (proved).
+- **M3's scope, estimate and stop triggers:** §13.7, and §8 as amended below.
+- **Unchanged:** every other definition and statement; the library's P11b code; ADR 0034.
+- **M1's library** (`Risch/Spec/Tower/Classes.lean`, `Descent.lean`) takes the amended E3 before M2
+  starts. E4–E5g enter the library at M3 as planned.
+
+### 13.7 M3's new obligations, estimate and trigger (v2; review H1, M2, M3, L1, L3)
+
+**Obligations** (all on `p11bLevel`, built at M3):
+
+1. **Value-level `step_decides` for `prde`** (review H1, the lead: "record"). A `prde` tree must equal
+   `prdeLib` **value by value** under every checked, decisive lower strategy σ, since the checker
+   accepts only the library's answer. `refines` compares only kinds, so this is new.
+   - The review's analysis says the bodies use only the canonical parts of non-canonical answers:
+     `sdStage`/`bdStage` use `s`; `intLimFrom` uses `c` and `boundPrimX` ignores `z`;
+     `paramPrimX0` uses `ld`'s `z` only in `lcq/(z·lc a)`, which is invariant under constant scaling.
+   - Its `liShift` probe agrees on 12 inputs.
+   - M3 proves it per body as an invariance lemma: the tree's result depends on each checked
+     answer only through its canonical part.
+   - **The risk v2 recorded here is closed** (re-review L1, answer 2). `step_decides` quantifies over
+     every `prde` question, including those with a non-ℚ-log coefficient, where the library might
+     cite a leaf. But the library cites only through `pld` leaves that `combFam` leaves undecided,
+     and such a leaf has **no checked answer at all** (`pld_undecided_unanswerable`, C.1, proved):
+     a checked `yes m z` makes `α = D(m·b) + z′/z` ℚ-log, which `combFam` decides (`b1At_qlog`), and
+     a checked `no` is `combFam`'s own. So no checked σ is decisive on a path through such a leaf,
+     and `step_decides` holds vacuously there. M3's proofs of obligations 1 and 2 use this lemma.
+   - The re-review reads the trees and finds obligation 1 provable (answer 1): `pld` `yes s w` → `s`
+     (unique on a regular exp step), `li` → `c` (unique on a regular log step), `ld` `yes z` → `z`
+     up to a constant factor, `prde` children canonical; `coreG`/`expRounds`/`primRounds` call only
+     `below`.
+2. **`ld`'s `no` under `step_decides`.** An `ld` tree's `no` must be `ldLib`'s (its `yes` is checked
+   semantically).
+   - For ℚ-log `α` on a regular tower this follows from the tree's soundness: B6 answers, and a
+     correct `no` excludes the library's `yes` (`ld_no_excludes_yes`).
+   - For non-ℚ-log `α`: a checked `no` exists only where `ldLib = some .no`
+     (`ld_no_rejected_of_lib_none`, C.1), so a `no` cannot be forced, and a cited leaf below is
+     unanswerable as in 1 (re-review answer 2).
+3. **`step_qlog_coeff`** (review M2). The `prde`/`ld` coefficients are ℚ-log **whatever the
+   answers**, for a question `q` with `QLogQ (T.snoc s) q` (re-review H1: both `step_qlog` and
+   `step_qlog_coeff` assume it; without it neither is provable, by the spy `#guard`s in C.2). M3
+   proves this from the site lemmas behind `drvs_qlog` (`coreG`'s `b₀ + j·η₀`, `paramPrimX0`'s
+   `α`s). If a coefficient turns out to depend on an answer, trigger 4 fires.
+4. **`base`** (review M3). At level 0, `base` answers `prde` with exactly `prdeLib Tower.base …`, and
+   `ld` with a correct `yes` or `ldLib`'s `no`.
+   - It must do so for every question, so M3 shows that the library cites nothing at level 0.
+     This is already in the library (re-review L2): `drvs_qlog`'s base case (`Risch/QLog/Drv.lean`)
+     reduces the cited list `qs` to `[]` for `param` and `logDeriv3` without using the ℚ-log
+     hypothesis, and `drvs_param_ne_none` / `logDeriv3_ne_none` give `some`. So `base` answering
+     `prdeLib Tower.base …` (and `ldLib Tower.base …`) for every question is immediate.
+5. **`refines` at `prde`/`ld`** against the new `libKind` cases (from M2's `Refines` lemmas, as for
+   the other classes).
+6. **Provenance** (review L1, recorded). A degenerate implementation meets every `LevelImpl`/
+   `P11bLevel` field: `prde q := .ret (.ans (prdeLib …))` asks nothing. `refines` compares only
+   kinds, so it does not force the trees to ask the bodies' questions.
+   - In S1 this is harmless: B5 says that no question is cited on a regular tower with a ℚ-log
+     coefficient, so no `unknown` depends on where the `prde` sub-questions come from.
+   - **How provenance is ensured:** `p11bLevel`'s trees are M2's transliterations of the signed-off
+     P11b provenance bodies (the sign-off list in CLAUDE.md). Each tree is tied to its body by its
+     `Refines` lemma (D7), which is **value-level**: under every oracle-built strategy, the tree's
+     result equals the body's (the pilots' `eval_eq`).
+   - So rule 9c's provenance for `prde`'s sub-questions rests on M2's per-body `Refines` lemmas and
+     the body sign-off, **not** on a `P11bLevel` field.
+   - Making `refines` value-level for `prde`/`ld` is not needed for S1. It is option (c)'s natural
+     companion if trigger 8 fires.
+7. **Check cost** (review L3, for M5). Each `prde`/`ld` check re-runs the whole driver, including
+   every level below, whereas `pld`'s check costs one `combFam` call. M5 reports `specAnswer`'s cost
+   with this noted; it is reported, not gated (trigger 5 gates `risch` only).
+
+**Estimate.**
+
+| item | lines |
+|---|---|
+| obligation 1 (four bodies' invariance lemmas, 100–200 each) | 400–800 |
+| obligation 2 | 50–150 |
+| obligation 3 (four bodies × 25–60) | 100–250 |
+| obligations 4–5 | 100–200 |
+| **M3's addition** | **650–1,400** |
+
+M3 becomes **1,750–3,500**, and the total **7,000–11,300**. The top end exceeds ARCHITECTURE's S1 row
+(5,000–10,000). **Trigger 9** (the lead, 2026-11-16) stops the build if S1's running total exceeds
+11,300 lines, and **trigger 10** (the lead, on the re-review's L3) if M3's running total exceeds
+3,500, each with the projection reported (§8).
+
+**Trigger 8 (the lead's H1 resolution; reduced by the re-review's L1).** If obligation 1 or 2 is
+unprovable, stop and report before taking option (c):
+- a tree's result depends on a non-canonical part of a checked answer.
+
+(v2's second case, a non-ℚ-log question where the library cites a leaf that a decisive, checked σ
+can answer, is excluded by `pld_undecided_unanswerable`: no checked σ answers such a leaf.)
+
+**Option (c)** restricts `step_decides` for `prde`/`ld` to strategies that agree with the library
+oracle on leaves, which is all S26 uses. It changes E4's signed-off field, so it needs the lead's
+sign-off.
+
+### 13.8 Review resolutions, and the probes
+
+| finding | resolution (v2) |
+|---|---|
+| **H1** `ld` by recomputation breaks `step_decides` at exp steps | **Option (a)** for `ld`: `yes` semantic, `no` recomputed, `none` rejected; `LOk ld (some (yes z))` unconditional; rule 9c (a′) (§13.2, §13.5). The review's control is permanent and now **accepted** (`orc2` `#guard`s). For `prde`: recomputation kept; the value-level `step_decides` obligation is in M3's scope and estimate, with trigger 8 (§13.7) |
+| **M1** `none` accepted where the library has no uncited answer | Fixed as in `Fix.lean`, for both classes; `prde_ld_none_rejected` states rule 1; BM3's note restated; Z3 added with the same note; v1's checkers are BM8/BM9, required by `prde_ld_none_rejected` |
+| **M2** conditional meanings need ℚ-log questions under correct σ | `P11bLevel.step_qlog_coeff`, over every strategy (answer-independent), covering correct and checked σ (§13.3); its proof is in M3's scope (§13.7, obligation 3) |
+| **M3** §13.6 incomplete | `libKind`'s `prde`/`ld` cases (for sign-off); `prde`/`ld` stated as implemented (E4's doc); `QLogQ`, `libKind`, `P11bLevel` compiled now (C.1); §13.6 rewritten |
+| **L1** a degenerate implementation meets every field | Recorded, with how provenance is ensured (§13.7, obligation 6) |
+| **L2** three more controls | The level-1 forgery (`forged1`, `forged1_not_means`), the `ansCheckX` `#guard`s, and `scale2` are permanent tests (C.2) |
+| **L3** check cost | Noted for M5 (§13.7, obligation 7) |
+
+The review's mutants:
+- **Z1** is v2's design;
+- **Z3** is listed equivalent (with BM3);
+- **Z4** is kept and caught (`scale2`);
+- **Z5** is the fix;
+- **ZP1–ZP4** are BP11, BP9, BP10 and v1's BP7, all caught.
+
+**Probes for a question the library cites** (scratch, `#eval`; they back the BM3/Z3 note and the
+risk in obligation 1). `(drvs combFam T).param` and `logDeriv3 combFam T` were evaluated:
+- at `ℚ(x)(log x)`, `ℚ(x)(eˣ)` and the irregular `ℚ(x)(eˣ)(e^{x+1})`, with ℚ-log and non-ℚ-log
+  coefficients (`g = log x`, `(log x)²`, `eˣ`, `x`; `α = log x`, `x·eˣ`, …);
+- all of these gave **0** cited questions;
+- **the irregular log tower `ℚ(x)(log x)(log 2x)` gave no result:** its first interpreted evaluation
+  did not finish within the probe's 1,200 s limit (`probe3`, exit 124). So the irregular-log case is
+  untested, not cleared.
+
+The "levels 0–2" in the notes above means these inputs: level 2 is the exp tower only.
+
+
+### 13.9 Re-review resolutions (draft v3)
+
+The targeted re-review of v2 (`931b166`) is `notes/reviews/2026-11-16-adr36Bv2.md` (REPORT.md
+verbatim, provenance checked). It closed v1's H1 (`ld`), M1, M3 and L1–L3, recorded `prde`'s H1 as
+instructed, and found:
+
+| finding | resolution (v3) |
+|---|---|
+| **H1** `step_qlog`/`step_qlog_coeff` unprovable for non-ℚ-log `prde`/`ld` questions | Both fields assume `QLogQ (T.snoc s) q` (§13.3; C.1). BP14 (the hypothesis dropped from both) is a listed proofs-on survivor with M3's debt note. The reviewer's spy (`ldSpy`, `pp`: `prde (1/(x²+1)) 1 ![1]` at `ℚ(x)(log x)` asks `ld (−1/(x²+1))`; control `1/x`) is a permanent `#guard` (C.2) |
+| **L1** trigger 8's second case is a lemma | `pld_undecided_unanswerable` (and `ld_no_rejected_of_lib_none`) added to C.1 with their statements (§13.4); trigger 8 reduced to its first case (§8, §13.7); obligations 1 and 2 use the lemma |
+| **L2** obligation 4 is in the library | Cited: `drvs_qlog`'s base case, `drvs_param_ne_none`, `logDeriv3_ne_none` (§13.7, obligation 4) |
+| **L3** total estimate | Trigger 10: M3's running total above 3,500 lines; trigger 9 (S1's total, 11,300) alongside (§8) |
+
+The reviewer's answers 1 (obligation 1 provable as the trees read) and 2 (no checked strategy can
+force a rejected `prde` answer, by L1's lemma) are recorded in §13.7. The irregular `log 2x` probe
+stays "untested, not cleared" (answer 4, accepted as recorded).
+
+**Definition changes in v3** (checked against the reviewed v2 by `diff`): `P11bLevel`'s two fields'
+added hypothesis, and nothing else. `libKind`'s `prde`/`ld` cases are v2's (reviewed, closed by
+the re-review's M3). The other Lean changes are the two new lemmas, `P11bLevel`'s docstring, a
+`letI` → `let` in the lemma's proof (linter), and the spy `#guard`s.
+
+## Appendix C.1: `AmendB.lean` (amendment B draft v3, signed off)
+
+```lean
+import Risch.Spec.Tower.Level
+import Risch.Tower.ModelOver
+import Risch.B1.Comb
+import Risch.Run.S14
+import Risch.Run.Question
+import Risch.DifferentialAlgebra.Elementary
+import Risch.QLog.Headline
+import Risch.QLog.Drv
+import Risch.P11b.Spec.RunWAll
+import Risch.P11b.Spec.Drvs
+import Risch.P11b.Spec.DrvsTotal
+import Risch.P11b.Spec.DrvsQs
+import Risch.P11b.Spec.RdeFromParam
+import Risch.P11b.Spec.LogDeriv3Spec
+import Risch.P11b.Spec.LogDeriv3Total
+import Risch.Run.CitedUndecided
+
+/-!
+# ADR 0036 amendment B (DRAFT): the `prde` and `ld` classes
+
+M1's `Risch/Spec/Tower/Classes.lean` and `Descent.lean` with amendment B applied (E3a/E3 answers,
+meanings, checkers, `levelClass.chk_sound`; S28 extended). Draft only, compiled against M1.
+-/
+
+namespace Risch.S1
+
+open Risch Risch.S0 Risch.Run Risch.Exp Risch.P11b Risch.B1 Risch.Rde
+open scoped Differential
+
+universe u
+
+/-! ## E3: the level's question classes (ADR 0034 §6.1's O2, O3, O4, O5; amended in v3, re-review M1) -/
+
+/-- **E3a.** The questions about level `n`: limited integration (O3), the Risch DE (O4, its `m = 1`
+form), integration (O2), and the PLD leaf question (O5). **Amendment B:** the parametric Risch DE
+`prde g M rhs` (O4's parametric form: `y′ + g·y = Σ cᵢ·rhsᵢ`, `cᵢ` constant) and the log-derivative
+question `ld α` (is `α` a `z′/z`?), checked by recomputation (D12). Their meanings are conditional on
+`g` (resp. `α`) having ℚ-log form, `drvs_qlog`'s precondition, as `pld`'s `no` is conditional on
+regularity: the bodies ask them with coefficients proved ℚ-log only non-constructively
+(`qlog_log_descent`, `ev0_qlog`), so a presentation is not computable (amendment B, §13.3).
+**`rde` is presented by ℚ-log data** (v3): `rde c hs g'` asks `y′ + g·y = g'` for the coefficient
+`g = rdeCoeff T c hs = c′ + Σ qᵢ·hᵢ′/hᵢ`, computed (route (d)'s precondition, `rdeCoeff_qlog`). -/
+inductive LQ (n : ℕ) where
+  | li (α η : Lvl n)
+  | rde (c : Lvl n) (hs : List (ℚ × Lvl n)) (g' : Lvl n)
+  | int (a : Lvl n)
+  | pld (η α : Lvl n)
+  | prde (g : Lvl n) (M : ℕ) (rhs : Fin M → Lvl n)
+  | ld (α : Lvl n)
+  deriving DecidableEq
+
+/-- The `rde` coefficient of a ℚ-log presentation (a zero `hᵢ` contributes `0′/0 = 0`). -/
+def rdeCoeff {n : ℕ} (T : Tower n) (c : Lvl n) (hs : List (ℚ × Lvl n)) : Lvl n :=
+  T.D c + (hs.map fun p => (p.1 : Lvl n) * (T.D p.2 / p.2)).sum
+
+/-- **The presented coefficient has ℚ-log form** (zero arguments dropped). -/
+theorem rdeCoeff_qlog {n : ℕ} (T : Tower n) (c : Lvl n) (hs : List (ℚ × Lvl n)) :
+    letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm (rdeCoeff T c hs) := by
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  refine ⟨c, hs.filter (fun p => p.2 ≠ 0), fun p hp => by simpa using (List.mem_filter.mp hp).2, ?_⟩
+  unfold rdeCoeff
+  congr 1
+  induction hs with
+  | nil => rfl
+  | cons p hs ih =>
+    by_cases hp : p.2 = 0
+    · simp only [List.map_cons, List.sum_cons, List.filter_cons, hp, ne_eq, not_true_eq_false,
+        decide_false, Bool.false_eq_true, ↓reduceIte, ih, map_zero, div_zero, mul_zero, zero_add]
+    · simp only [List.map_cons, List.sum_cons, List.filter_cons, hp, ne_eq, not_false_eq_true,
+        decide_true, ↓reduceIte, ih]
+
+/-! ### Amendment B: the library procedures the `prde` and `ld` classes recompute (D12) -/
+
+section AmendB
+open Risch.QLog
+
+deriving instance DecidableEq for Risch.Rde.ParamRdeAns
+deriving instance DecidableEq for Risch.Rde.LogDerivAns
+
+/-- The key step: on a regular tower, `combFam` leaves no ℚ-log question undecided, so a cited
+ℚ-log question is impossible (K1-B3 `b1At_qlog` + `combFam_decides`). -/
+theorem not_cited_of_qlog {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (q : PLDQ T)
+    (hq : q.QLog) : ¬ CitedBy combFam q := by
+  intro hc
+  have hreg' := isRegularTower_prefix T hreg q.j (by have := q.hj; omega)
+  have hb := b1At_qlog _ hreg' q.b q.α hq
+  exact (combFam_decides _ _ _).2 (Or.inr hb) hc
+
+/-- **B1.** The library's parametric RDE answer (`(drvs combFam T).param`, P11b's driver) when it
+cites no question; `none` otherwise. The `prde` checker accepts exactly this (D12). -/
+def prdeLib {n : ℕ} (T : Tower n) (g : Lvl n) (M : ℕ) (rhs : Fin M → Lvl n) :
+    Option (ParamRdeAns (Lvl n) M) :=
+  match (drvs combFam T).param g M rhs with
+  | some (a, []) => some a
+  | _ => none
+
+/-- **B2.** The library's log-derivative answer (`logDeriv3 combFam`) when it cites no question. -/
+def ldLib {n : ℕ} (T : Tower n) (α : Lvl n) : Option (LogDerivAns (Lvl n)) :=
+  match logDeriv3 combFam T α with
+  | some (a, []) => some a
+  | _ => none
+
+/-- **B3. What a parametric answer means**, over every model (P11b's `BelowSpec`, per question):
+it passes the check and spans every solution with constant coefficients. -/
+def PrdeMeans {n : ℕ} (T : Tower n) (g : Lvl n) (M : ℕ) (rhs : Fin M → Lvl n)
+    (a : ParamRdeAns (Lvl n) M) : Prop :=
+  ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    (ParamRdeAns.map (emb C n) a).Check (emb C n g) (fun i => emb C n (rhs i)) ∧
+      (ParamRdeAns.map (emb C n) a).Spans (emb C n g) (fun i => emb C n (rhs i))
+
+/-- **B4. What a log-derivative answer means**, in the tower's own data (P11b's `LdSpec`). -/
+def LdMeans {n : ℕ} (T : Tower n) (α : Lvl n) : LogDerivAns (Lvl n) → Prop
+  | .yes z => z ≠ 0 ∧ α = T.D z / z
+  | .no => ¬ ∃ z : Lvl n, z ≠ 0 ∧ α = T.D z / z
+
+/-- **B5. `prdeLib` answers on a regular tower, and its answer means what it says**: the driver
+never fails (`drvs_param_ne_none`), cites only ℚ-log questions (`drvs_qlog`, the presentation
+supplying its precondition), each cited question undecided by `combFam` (`drvs_allCited`), which
+`not_cited_of_qlog` excludes; so it cites none, and `drvs_spec` gives the meaning. -/
+theorem prdeLib_spec {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (g : Lvl n) (M : ℕ)
+    (rhs : Fin M → Lvl n) (hg : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm g) :
+    ∃ a, prdeLib T g M rhs = some a ∧ PrdeMeans.{u} T g M rhs a := by
+  obtain ⟨⟨a, qs⟩, hp⟩ := Option.ne_none_iff_exists'.mp
+    (drvs_param_ne_none combFam combFam_correct T hreg g rhs)
+  have hnil : qs = [] := List.eq_nil_iff_forall_not_mem.mpr fun q hq =>
+    not_cited_of_qlog T hreg q
+      ((drvs_qlog combFam T hreg).1 _ _ _ a qs hg hp q hq)
+      ((drvs_allCited combFam T).1 _ _ _ a qs hp q hq)
+  subst hnil
+  refine ⟨a, by unfold prdeLib; rw [hp], fun C _ _ _ => ?_⟩
+  obtain ⟨h1, h2⟩ := (drvs_spec C combFam combFam_correct T hreg).1 _ _ _ a [] hp
+  exact ⟨h1, h2 (fun q hq => by cases hq)⟩
+
+/-- **B6. `ldLib` answers on a regular tower, and its answer means what it says** (as B5, with
+`logDeriv3_ne_none`, `drvs_qlog`'s and `drvs_allCited`'s third clauses, and `logDeriv3_spec`). -/
+theorem ldLib_spec {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (α : Lvl n)
+    (hα : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm α) :
+    ∃ a, ldLib T α = some a ∧ LdMeans T α a := by
+  obtain ⟨⟨a, qs⟩, hp⟩ := Option.ne_none_iff_exists'.mp
+    (logDeriv3_ne_none combFam combFam_correct T hreg α)
+  have hnil : qs = [] := List.eq_nil_iff_forall_not_mem.mpr fun q hq =>
+    not_cited_of_qlog T hreg q
+      ((drvs_qlog combFam T hreg).2.2 _ a qs hα hp q hq)
+      ((drvs_allCited combFam T).2.2 _ a qs hp q hq)
+  subst hnil
+  refine ⟨a, by unfold ldLib; rw [hp], ?_⟩
+  have hs' := logDeriv3_spec combFam combFam_correct T hreg α
+  rw [hp] at hs'
+  cases a with
+  | yes z => exact hs'
+  | no => exact hs' (fun q hq => by cases hq)
+
+end AmendB
+
+/-- **Their answers** (v3). Implemented classes (`li`, `rde`, `int`): `some` a solution, checked; or
+`none`, the **semantic no**, meaning `Pess` and NEVER accepted by the checker. The leaf `pld` has
+both (a negative is the library oracle's `no`, re-checked by recomputation, D12).
+**The passed-through-no rules** (re-review M1):
+1. implementations never return `.ans none` (its `chk` is false, so it would be passed through and
+   cited); their negatives stay explicit `.no` under `ImplSound`;
+2. trees and continuations treat a passed-through semantic no (`some none`, from a correct
+   strategy) as negative, as they treat `none` (see `spec`).
+**Amendment B (v2):** `prde` answers `some` the library's basis (D12, canonical) and `ld` answers
+`some yes z` (checked semantically, as `pld`'s yes: any correct `z`, rule 9c (a′); review H1) or
+`some no` (the library's, by recomputation, canonical). `none` is the semantic no of the
+non-ℚ-log case and is NEVER accepted (review M1), so rule 1 holds for them as written: a question
+the library cannot answer uncited is passed through and cited, and with `Pess := False` the
+resulting `unknown` claims nothing. -/
+abbrev LA {n : ℕ} (T : Tower n) : LQ n → Type
+  | .li _ _ => Option (Lvl n × Lvl n)
+  | .rde _ _ _ => Option (Lvl n)
+  | .int a => Option (TowerIntegralCert T a)
+  | .pld _ _ => ExpLogDerivAns (Lvl n)
+  | .prde _ M _ => Option (ParamRdeAns (Lvl n) M)
+  | .ld _ => Option (LogDerivAns (Lvl n))
+
+/-- **E3c. Pessimistic assumptions, realization-independent** (ADR 0034 §6.3, item 13). The
+implemented classes use the STATED ALTERNATIVE to the descent lemma: closed statements over every
+model `MO C n` (no realization appears). `pld` is in the tower's own data. -/
+def LPess {n : ℕ} (T : Tower n) : LQ n → Prop
+  | .li α η => ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n α = b′ + c * emb C n η
+  | .rde c hs g' => ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ ∃ y : MO C n, y′ + emb C n (rdeCoeff T c hs) * y = emb C n g'
+  | .int a => ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n a)
+  | .pld η α => letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsExpLogDerivElt η α
+  | .prde _ _ _ => False   -- always answered on a regular tower (B5): faithful (D13)
+  | .ld _ => False         -- always answered on a regular tower (B6): faithful (D13)
+
+/-- **E3b. Meanings** (ADR 0034 §6.3: positive meanings stated before any completeness claim, in
+the tower's own data, exactly what the checkers decide; `checkTowerIntegral_sound_gen` carries
+`int`'s to every realization). The semantic no means `Pess` (v3). -/
+def LOk {n : ℕ} (T : Tower n) : (q : LQ n) → LA T q → Prop
+  | .li α η, some (b, c) => T.D c = 0 ∧ α = T.D b + c * η
+  | .rde c hs g', some y => T.D y + rdeCoeff T c hs * y = g'
+  | .int a, some c => checkTowerIntegral T a c = true
+  | .li α η, none => LPess.{u} T (.li α η)
+  | .rde c hs g', none => LPess.{u} T (.rde c hs g')
+  | .int a, none => LPess.{u} T (.int a)
+  | .pld η α, .yes m z => z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z
+  | .pld η α, .no => IsRegularTower T →
+      (letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsLogDerivRadical η) →
+      (letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsExpLogDerivElt η α)
+  | .pld _ _, .undecided => False
+  | .prde g M rhs, x => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm g) →
+      ∃ a, x = some a ∧ PrdeMeans.{u} T g M rhs a
+  | .ld α, some (.yes z) => z ≠ 0 ∧ α = T.D z / z          -- v2 (review H1): unconditional
+  | .ld α, some .no => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm α) →
+      LdMeans T α .no
+  | .ld α, none => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm α) →
+      False
+
+def LChk {n : ℕ} (T : Tower n) : (q : LQ n) → LA T q → Bool
+  | .li α η, some (b, c) => decide (T.D c = 0 ∧ α = T.D b + c * η)
+  | .rde c hs g', some y => decide (T.D y + rdeCoeff T c hs * y = g')
+  | .int a, some c => checkTowerIntegral T a c
+  | .li _ _, none => false
+  | .rde _ _ _, none => false
+  | .int _, none => false
+  | .pld η α, .yes m z => decide (z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z)
+  | .pld η α, .no => match combFam T η α with | .no => true | _ => false
+  | .pld _ _, .undecided => false
+  | .prde _ _ _, none => false                                  -- v2 (review M1): rule 1
+  | .prde g M rhs, some a => decide (some a = prdeLib T g M rhs)  -- D12: the library's answer
+  | .ld α, some (.yes z) => decide (z ≠ 0 ∧ α = T.D z / z)       -- v2 (review H1): as `pld`'s yes
+  | .ld α, some .no => decide (ldLib T α = some .no)             -- D12: the library's no
+  | .ld _, none => false                                         -- v2 (review M1): rule 1
+
+/-- **E3d.** The level's question class. -/
+def levelClass {n : ℕ} (T : Tower n) : Problems where
+  Q := LQ n
+  A := LA T
+  Ok := LOk.{u} T
+  chk := LChk T
+  chk_sound := by
+    intro q a h
+    cases q with
+    | li α η =>
+      rcases a with _ | ⟨b, c⟩
+      · cases h
+      · simp only [LChk, decide_eq_true_eq] at h; exact h
+    | rde c hs g' =>
+      rcases a with _ | y
+      · cases h
+      · simp only [LChk, decide_eq_true_eq] at h; exact h
+    | int x =>
+      rcases a with _ | c
+      · cases h
+      · exact h
+    | pld η α =>
+      cases a with
+      | yes m z => simp only [LChk, decide_eq_true_eq] at h; exact h
+      | no =>
+        intro hreg hη
+        have hc := combFam_correct T hreg η α hη
+        dsimp only at hc
+        cases hcf : combFam T η α with
+        | no => rw [hcf] at hc; exact hc
+        | yes m z => simp [LChk, hcf] at h
+        | undecided => simp [LChk, hcf] at h
+      | undecided => cases h
+    | prde g M rhs =>
+      rcases a with _ | a
+      · cases h
+      · intro hreg hg
+        simp only [LChk, decide_eq_true_eq] at h
+        rw [h]; exact prdeLib_spec T hreg g M rhs hg
+    | ld α =>
+      rcases a with _ | (z | _)
+      · cases h
+      · simp only [LChk, decide_eq_true_eq] at h; exact h
+      · intro hreg hα
+        simp only [LChk, decide_eq_true_eq] at h
+        obtain ⟨a, ha, hm⟩ := ldLib_spec T hreg α hα
+        rw [h] at ha; cases ha; exact hm
+  Pess := LPess.{u} T
+
+/-- Checker soundness, as a named lemma (`levelClass`'s field). -/
+theorem LChk_sound {n : ℕ} (T : Tower n) (q : LQ n) (a : LA T q) (h : LChk T q a = true) :
+    LOk.{0} T q a :=
+  (levelClass.{0} T).chk_sound q a h
+
+/-- **`none` is never accepted** for `prde` or `ld` (amendment B v2, review M1), on any tower: the
+passed-through-no rule 1 holds as written for them (a semantic no is never a checked answer). -/
+theorem prde_ld_none_rejected {n : ℕ} (T : Tower n) (g : Lvl n) (M : ℕ) (rhs : Fin M → Lvl n)
+    (α : Lvl n) : LChk T (.prde g M rhs) none = false ∧ LChk T (.ld α) none = false :=
+  ⟨rfl, rfl⟩
+
+/-- The empty class (below level 0). -/
+def emptyClass : Problems where
+  Q := Empty
+  A := fun e => e.elim
+  Ok := fun e => e.elim
+  chk := fun e => e.elim
+  chk_sound := fun e => e.elim
+  Pess := fun e => e.elim
+
+/-- **E5a.** Everything below level `n`: every lower level's class, nested by `Problems.plus`. -/
+def CompBelow : {n : ℕ} → Tower n → Problems
+  | 0, .base => emptyClass
+  | _, .snoc T _ => Problems.plus (CompBelow T) (levelClass.{u} T)
+
+/-- **E5c. The composed class** of `T` (ADR 0034 §4.1's `Comp T`): citations range over it. -/
+abbrev Comp {n : ℕ} (T : Tower n) : Problems := Problems.plus (CompBelow.{u} T) (levelClass.{u} T)
+
+/-- The leaf hypothesis of S27 holds: every `pld` question has a true answer (excluded middle). -/
+theorem pld_okComplete {m : ℕ} (T' : Tower m) (η α : Lvl m) :
+    ∃ a, (levelClass.{u} T').Ok (LQ.pld η α) a := by
+  classical
+  let _ : Differential (Lvl m) := ⟨T'.D⟩
+  by_cases h : IsExpLogDerivElt η α
+  · obtain ⟨k, z, hz, he⟩ := h
+    exact ⟨.yes k z, hz, he⟩
+  · exact ⟨.no, fun _ _ => h⟩
+
+/-! ## E8: route (d), checked (review H2 (d)): v1's procedure specs give the descent lemma
+
+For each implemented class on a regular tower: a solution in the tower's own data `Lvl n`, or none
+in ANY model `MO C n` (exactly `LPess`). From v1's signed-off procedure specs with the library
+oracle `combFam`; `rde` only for a ℚ-log coefficient (`DrvQ`'s first clause assumes it). -/
+
+section RouteD
+open Risch.QLog
+
+/-- **`int`: descent from v1.** -/
+theorem int_descent {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (a : Lvl n) :
+    (∃ c : TowerIntegralCert T a, checkTowerIntegral T a c = true) ∨
+      ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+        letI : Differential (MO C n) := ⟨MD C T⟩
+        ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n a) := by
+  cases h : runUW combFam T a with
+  | int v logs roots => exact .inl ⟨_, runUW_int_check combFam T a v logs roots h⟩
+  | no => exact .inr fun C _ _ _ => runUW_no C combFam combFam_correct T hreg a h
+  | undecided qs =>
+    exfalso
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil qs
+      (runUW_undecided (AlgebraicClosure ℚ) combFam combFam_correct T hreg a qs h).1
+    exact not_cited_of_qlog T hreg q (runUW_qlog_all combFam T hreg a qs h q hq)
+      (runUW_cited combFam T a qs h q hq)
+  | internalError => exact absurd h (runUW_total combFam combFam_correct T hreg a).1
+  | notYetImplemented => exact absurd h (runUW_total combFam combFam_correct T hreg a).2
+
+/-- **`li`: descent from v1** (its questions are ℚ-log unconditionally, `drvs_qlog`). -/
+theorem li_descent {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (α η : Lvl n) :
+    (∃ b c : Lvl n, T.D c = 0 ∧ α = T.D b + c * η) ∨
+      ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+        letI : Differential (MO C n) := ⟨MD C T⟩
+        ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n α = b′ + c * emb C n η := by
+  obtain ⟨r, qs, hli, hr⟩ := drvs_li_total combFam combFam_correct T hreg α η
+  have hnil : ∀ q ∈ qs, False := fun q hq =>
+    not_cited_of_qlog T hreg q ((drvs_qlog combFam T hreg).2.1 α η r qs hli q hq)
+      ((drvs_allCited combFam T).2.1 α η r qs hli q hq)
+  cases r with
+  | sol b c =>
+    left
+    have := drvs_li_spec (AlgebraicClosure ℚ) combFam combFam_correct T hreg α η
+    rw [hli] at this
+    exact ⟨b, c, this⟩
+  | no =>
+    right
+    intro C _ _ _
+    have := drvs_li_spec C combFam combFam_correct T hreg α η
+    rw [hli] at this
+    exact this (fun q hq => (hnil q hq).elim)
+  | fail => exact absurd rfl hr
+
+/-- **`rde`: descent from v1 only for a ℚ-log coefficient** (`DrvQ`'s first clause assumes it). -/
+theorem rde_descent_qlog {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (g g' : Lvl n)
+    (hg : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm g) :
+    (∃ y : Lvl n, T.D y + g * y = g') ∨
+      ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+        letI : Differential (MO C n) := ⟨MD C T⟩
+        ¬ ∃ y : MO C n, y′ + emb C n g * y = emb C n g' := by
+  have hspec := fun (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] =>
+    rdeFromParam_spec T hreg C (drvs combFam T).param
+      (drvs_spec C combFam combFam_correct T hreg).1 g g'
+  cases h : rdeFromParam (drvs combFam T).param g g' with
+  | sol y =>
+    have := rdeFromParam_spec T hreg (AlgebraicClosure ℚ) (drvs combFam T).param
+      (drvs_spec (AlgebraicClosure ℚ) combFam combFam_correct T hreg).1 g g'
+    rw [h] at this; exact .inl ⟨y, this⟩
+  | no => exact .inr fun C _ _ _ => by have := hspec C; rw [h] at this; exact this
+  | undecided qs =>
+    exfalso
+    obtain ⟨hne, a, ha⟩ := rdeFromParam_qs _ g g' qs h
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil qs hne
+    exact not_cited_of_qlog T hreg q ((drvs_qlog combFam T hreg).1 g 1 ![g'] a qs hg ha q hq)
+      ((drvs_allCited combFam T).1 g 1 ![g'] a qs ha q hq)
+  | err =>
+    exact absurd h (rdeFromParam_ne_err _ g g'
+      (drvs_param_ne_none combFam combFam_correct T hreg g ![g']))
+
+end RouteD
+
+/-! ## E9: `OkComplete (Comp T)` on regular towers (v3; re-review M1) -/
+
+/-- **Every level question has a true answer on a regular tower**, from route (d) (E8) and the
+semantic no (E3): ADR 0034's S8 and S14 then apply as signed off, with no amendment. -/
+theorem levelClass_okComplete {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) :
+    OkComplete (levelClass.{u} T) := by
+  intro q
+  cases q with
+  | li α η =>
+    rcases li_descent.{u} T hreg α η with ⟨b, c, hc, he⟩ | h
+    · exact ⟨some (b, c), hc, he⟩
+    · exact ⟨none, h⟩
+  | rde c hs g' =>
+    rcases rde_descent_qlog.{u} T hreg (rdeCoeff T c hs) g' (rdeCoeff_qlog T c hs) with
+      ⟨y, hy⟩ | h
+    · exact ⟨some y, hy⟩
+    · exact ⟨none, h⟩
+  | int a =>
+    rcases int_descent.{u} T hreg a with ⟨c, hc⟩ | h
+    · exact ⟨some c, hc⟩
+    · exact ⟨none, h⟩
+  | pld η α => exact pld_okComplete T η α
+  | prde g M rhs =>
+    classical
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    by_cases hg : QLog.IsQLogForm g
+    · obtain ⟨a, -, hm⟩ := prdeLib_spec.{u} T hreg g M rhs hg
+      exact ⟨some a, fun _ _ => ⟨a, rfl, hm⟩⟩
+    · exact ⟨none, fun _ hg' => absurd hg' hg⟩
+  | ld α =>
+    classical
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    by_cases hα : QLog.IsQLogForm α
+    · obtain ⟨a, -, hm⟩ := ldLib_spec T hreg α hα
+      cases a with
+      | yes z => exact ⟨some (.yes z), hm⟩
+      | no => exact ⟨some .no, fun _ _ => hm⟩
+    · exact ⟨none, fun _ hα' => absurd hα' hα⟩
+
+theorem okComplete_plus {P₀ P₁ : Problems} (h₀ : OkComplete P₀) (h₁ : OkComplete P₁) :
+    OkComplete (Problems.plus P₀ P₁) := by
+  intro q
+  cases q with
+  | inl q => exact h₀ q
+  | inr q => exact h₁ q
+
+theorem compBelow_okComplete : ∀ {n : ℕ} (T : Tower n), IsRegularTower T →
+    OkComplete (CompBelow.{u} T)
+  | 0, .base, _ => fun e => e.elim
+  | _, .snoc T _, hreg =>
+    okComplete_plus (compBelow_okComplete T hreg.of_snoc) (levelClass_okComplete T hreg.of_snoc)
+
+/-- **S28 (`OkComplete (Comp T)` on regular towers; ADR 0034 §4.1 obligation 2, met as signed
+off).** -/
+theorem comp_okComplete {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) :
+    OkComplete (Comp.{u} T) :=
+  okComplete_plus (compBelow_okComplete T hreg) (levelClass_okComplete T hreg)
+
+/-! ## E4–E5g with amendment B (v2, review M3): compiled here so `QLogQ`'s and `libKind`'s new
+cases are checked now. Verbatim from v3's Appendix A except the marked amendment-B edits;
+`emptyClass`, `CompBelow` and `Comp` are above. -/
+
+/-- **E4a. `LevelImpl`.** For every regular tower step `T.snoc s`, an implementation of the step's
+level questions by programs over the level below; and of level 0's by computation. The fields
+are S1's per-implementation obligations (ADR 0034 §6.3, CLAUDE.md item 13). `pld` questions are
+always `open` (passed through to the oracle): they are the leaves, at level 0 too (review L1).
+`LevelImpl` is the contract SOUNDNESS needs (S24 holds for every `LevelImpl`). The never-`unknown`
+and verdict statements (S23, S25, S26) need more, and are stated for `P11bLevel` (E5g, review
+H1): implementations whose trees refine the P11b provenance bodies and ask only ℚ-log `pld`
+questions.
+**Amendment B (v2, review M3): `prde` and `ld` are IMPLEMENTED questions, not leaves.** So
+`base_decides`/`step_decides` apply to them, `levelOracle` still answers only `pld`, and
+`pld_open`/`base_pld_open` are unchanged. `base` answers them at level 0 by computation, with an
+answer its checker accepts: exactly `prdeLib Tower.base …` for `prde`, and a correct `yes` or
+`ldLib Tower.base α`'s `no` for `ld`. Their trees at a step are the P11b bodies that run `param`
+and `logDeriv3` (M2), so under `step_decides` a `prde` tree must equal `prdeLib` **value by
+value** under every checked, decisive strategy, and an `ld` tree's `no` must be `ldLib`'s (its
+`yes` is checked semantically): M3's value-level obligations (§13.7). -/
+structure LevelImpl where
+  base : Impl emptyClass (levelClass.{u} Tower.base)
+  step : ∀ {n : ℕ} (T : Tower n) (s : Step n), Impl (levelClass.{u} T) (levelClass.{u} (T.snoc s))
+  base_sound : ImplSound base
+  step_sound : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) → ImplSound (step T s)
+  base_exact : ImplExact base
+  step_exact : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) → ImplExact (step T s)
+  base_decides : ∀ q, (∀ η α, q ≠ LQ.pld η α) → ∀ σ, (base q).eval σ ≠ .open_
+  step_decides : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →
+      ∀ q, (∀ η α, q ≠ LQ.pld η α) → ∀ σ, Checked σ → DecisiveOn σ (step T s q) →
+        (∃ a, (step T s q).eval σ = .ans a ∧ (levelClass.{u} (T.snoc s)).chk q a = true) ∨
+          (step T s q).eval σ = .no
+  pld_open : ∀ {n} (T : Tower n) (s : Step n) η α σ, (step T s (LQ.pld η α)).eval σ = .open_
+  base_pld_open : ∀ η α σ, (base (LQ.pld η α)).eval σ = .open_
+
+/-! ## E5: the composed class and the specification program -/
+
+/-- **E5b.** The composed implementation of a level's questions over everything below
+(S0's `flatten`, iterated; `implSound_comp` and `flatten_complete` compose its obligations). -/
+def implComp (L : LevelImpl.{u}) : {n : ℕ} → (T : Tower n) → Impl (CompBelow.{u} T) (levelClass.{u} T)
+  | 0, .base => L.base
+  | _, .snoc T s => fun q => flatten (implComp L T) (L.step T s q)
+
+/-- **E5d. The specification program** for `∫ f` on `T`: the tower check (data-level
+`invalidTower`), then the level question `int f`, flattened through every level below. -/
+def spec (L : LevelImpl.{u}) {n : ℕ} (T : Tower n) (f : Lvl n) :
+    Prog (Comp.{u} T) (Res (TowerIntegralCert T f) (TowerRelation T)) :=
+  match checkTower T with
+  | .relation w => .ret (.invalid w)
+  | _ => flatten (implComp L T) (.ask (LQ.int f) fun o => match o with
+      | some (some c) => .ret (.pos c)
+      | some none => .ret .neg   -- a passed-through semantic no is negative (rule 2, E3)
+      | none => .ret .neg)
+
+/-- **E5e. The library oracle:** the deterministic `combFam` answers `pld` questions (the leaves);
+nothing else is asked of an oracle (every other question is implemented). -/
+def levelOracle {n : ℕ} (T : Tower n) : Oracle (levelClass.{u} T) := fun q => match q with
+  | .pld η α => some (combFam T η α)
+  | _ => none
+
+def oracleBelow : {n : ℕ} → (T : Tower n) → Oracle (CompBelow.{u} T)
+  | 0, .base => fun e => e.elim
+  | _, .snoc T _ => fun q => match q with
+    | .inl q => oracleBelow T q
+    | .inr q => levelOracle T q
+
+def libOracle {n : ℕ} (T : Tower n) : Oracle (Comp.{u} T) := fun q => match q with
+  | .inl q => oracleBelow T q
+  | .inr q => levelOracle T q
+
+/-- **E5f. The specification's answer** (review M4: for proofs and M5's measurement only, NOT an
+entry point). S0's report of the specification program under the library oracle. The user-facing
+run stays `risch`, proved to refine this tree on verdicts (S23); ARCHITECTURE v2 §2.7's decision
+("`Prog` is not adopted as the executable representation") stands. `noncomputable` keeps it out
+of compiled code; M5's harness evaluates a test-local copy, checked equal by `rfl`. -/
+noncomputable def specAnswer (L : LevelImpl.{u}) {n : ℕ} (T : Tower n) (f : Lvl n) :
+    Answer (TowerIntegralCert T f) (TowerRelation T) (Comp.{u} T).Q Unit :=
+  report (libOracle T) (spec L T f)
+
+/-! ## E5g: the concrete implementation's interface (review H1) -/
+
+/-- The ℚ-log shape of a `pld` question at level `T` (`b1At_qlog`'s precondition: `η = Db`, `α` of
+ℚ-log form). Other questions are unconstrained. -/
+def QLogQ {n : ℕ} (T : Tower n) : LQ n → Prop
+  | .pld η α => letI : Differential (Lvl n) := ⟨T.D⟩; ∃ b, η = T.D b ∧ QLog.IsQLogForm α
+  | .prde g _ _ => letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm g  -- amendment B
+  | .ld α => letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm α        -- amendment B
+  | _ => True
+
+/-- Outcome kinds, to compare a composed implementation with a library procedure. -/
+def ioutKind {A : Type} : IOut A → Option Bool
+  | .ans _ => some true
+  | .no => some false
+  | .open_ => none
+
+/-- The library's outcome on a level question, with the library oracle `combFam`: `int` by
+`runUW`, `li` by the drivers' LimitedIntegrate, `rde` by `rdeFromParam`; `pld` is a leaf (`none`:
+never implemented). -/
+def libKind {n : ℕ} (T : Tower n) : LQ n → Option Bool
+  | .int a => match runUW combFam T a with
+    | .int .. => some true
+    | .no => some false
+    | _ => none
+  | .li α η => match (drvs combFam T).li α η with
+    | some (.sol _ _, _) => some true
+    | some (.no, _) => some false
+    | _ => none
+  | .rde c hs g' => match rdeFromParam (drvs combFam T).param (rdeCoeff T c hs) g' with
+    | .sol _ => some true
+    | .no => some false
+    | _ => none
+  | .pld _ _ => none
+  -- amendment B (v2, review M3; a definition change for sign-off): an answer iff the library
+  -- answers with no cited question (`prdeLib`/`ldLib`); otherwise the question is passed through
+  | .prde g M rhs => match prdeLib T g M rhs with
+    | some _ => some true
+    | none => none
+  | .ld α => match ldLib T α with
+    | some _ => some true
+    | none => none
+
+/-- **E5g. `P11bLevel`: the concrete implementation's interface** (review H1). A `LevelImpl`
+whose trees
+- **ask only ℚ-log `pld` questions** (`step_qlog`: the per-step analogue of K1-S `runUW_qlog`,
+  proved in the build from the site lemmas, as `runUW_qlog_all` is), and
+- **refine the P11b provenance bodies** (`refines`: under the library oracle, every level question's
+  composed tree has the library's outcome; the build proves it from each body's `Refines` lemma
+  (D7, the pilots' `eval_eq`) by `eval_flatten`, level by level).
+
+The build provides one, `p11bLevel`, whose trees are the P11b bodies'. S23, S25 and S26 are stated
+for every `P11bLevel`, so they use nothing of `p11bLevel` beyond these fields; until M3 delivers it
+they are statements about an interface with no instance yet (re-review L4; triggers 4 and 6 guard
+its construction). `step_qlog` is over CHECKED strategies (re-review L1), all S26 needs.
+**Amendment B (v2, review M2):** `step_qlog_coeff` asks the `prde`/`ld` questions' coefficients to
+be of ℚ-log form whatever answers the tree receives (over EVERY strategy): their coefficients are a
+function of the question and the tower, not of the answers (`coreG`'s `b₀ + j·η₀`, `paramPrimX0`'s
+`α`s). So it covers the CORRECT strategies that `step_exact` (`ImplExact`) and `CompleteProg`
+quantify over, as well as the checked ones of `step_sound`, where the conditional meanings
+(`LOk`'s ℚ-log hypothesis) need it.
+**Amendment B (re-review H1): both fields assume `QLogQ (T.snoc s) q`.** A `prde`/`ld` question
+with a non-ℚ-log coefficient makes the library ask non-ℚ-log questions one level down (the
+re-review's spy: `prde (1/(x²+1)) 1 ![1]` at `ℚ(x)(log x)` asks `ld (−1/(x²+1))`), so without the
+hypothesis neither field is provable for a tree that follows the P11b bodies. Nothing is lost:
+S26's composed argument starts at `int f` (`QLogQ` is `True` there), and each asked question
+satisfies `QLogQ` by its parent's field, by induction along `implComp`. -/
+structure P11bLevel extends LevelImpl.{u} where
+  step_qlog : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →
+    ∀ q, QLogQ (T.snoc s) q →
+      ∀ (σ : Strategy (levelClass.{u} T)), Checked σ → ∀ q' ∈ (step T s q).path σ, QLogQ T q'
+  step_qlog_coeff : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →
+    ∀ q, QLogQ (T.snoc s) q →
+      ∀ (σ : Strategy (levelClass.{u} T)), ∀ q' ∈ (step T s q).path σ,
+        (∀ η α, q' ≠ LQ.pld η α) → QLogQ T q'
+  refines : ∀ {n} (T : Tower n), IsRegularTower T → ∀ q : LQ n,
+    ioutKind ((implComp toLevelImpl T q).eval (stratOf (oracleBelow T))) = libKind T q
+
+/-! ## Amendment B (re-review L1): undecided leaves have no checked answer -/
+
+section Undecided
+open Risch.QLog
+
+/-- **A leaf that `combFam` leaves undecided has NO checked answer** on a regular tower (the
+re-review's `Lemma.lean`, L1): a checked `yes` would make `α` ℚ-log (`α = D(m·b) + z′/z`), which
+`combFam` decides (`b1At_qlog`); a checked `no` is `combFam`'s own `no`; `undecided` is never
+checked. So no checked strategy is decisive on a path through such a leaf, and the value-level
+`step_decides` (§13.7, obligation 1) holds vacuously there. -/
+theorem pld_undecided_unanswerable {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (b α : Lvl j)
+    (hc : combFam T (T.D b) α = .undecided) (a : ExpLogDerivAns (Lvl j)) :
+    LChk T (.pld (T.D b) α) a = false := by
+  let : Differential (Lvl j) := ⟨T.D⟩
+  cases a with
+  | yes m z =>
+    by_contra h
+    simp only [LChk, Bool.not_eq_false, decide_eq_true_eq] at h
+    obtain ⟨hz, he⟩ := h
+    have hq : IsQLogForm α := by
+      rw [he]
+      have h1 := (IsQLogForm.deriv (k := Lvl j) b).qsmul (m : ℚ)
+      have h2 := IsQLogForm.logDeriv (k := Lvl j) (1 : ℚ) hz
+      simp only [Rat.cast_intCast, Rat.cast_one, one_mul] at h1 h2
+      exact h1.add h2
+    exact (combFam_decides _ _ _).2 (Or.inr (b1At_qlog _ hreg b α hq)) hc
+  | no => simp [LChk, hc]
+  | undecided => rfl
+
+/-- **`ld`'s `no` is checked only where the library answers `no`** (the re-review's `Lemma.lean`,
+second part): with no library answer, `no` is rejected. -/
+theorem ld_no_rejected_of_lib_none {n : ℕ} (T : Tower n) (α : Lvl n) (h : ldLib T α = none) :
+    LChk T (.ld α) (some .no) = false := by simp [LChk, h]
+
+end Undecided
+
+end Risch.S1
+```
+
+## Appendix C.2: `T.lean` (amendment B tests, v3)
+
+```lean
+
+/-! # Amendment B tests and controls -/
+namespace Risch.S1.TB
+open Risch Risch.S0 Risch.S1 Risch.Run Risch.Exp Risch.Rde Risch.P11b Risch.B1
+open scoped Differential
+
+abbrev x0 : Lvl 0 := LvlK.x 0
+theorem x0_ne : x0 ≠ 0 := by decide
+
+/-- A forged parametric answer for `y′ = c·1` at level 0: no basis, one constraint row `c = 0`.
+It passes `Check` (rule 9b: built to satisfy the checked identity) but claims the only solution is
+`c = 0`, while `y = x, c = 1` solves it: it does not span. -/
+def forged : ParamRdeAns (Lvl 0) 1 := ⟨0, Fin.elim0, 1, fun _ _ => 1, fun _ => -1⟩
+
+-- the library computes an answer; the checker accepts exactly it (honest control, item 12) and
+-- rejects `none` and the forgery
+#guard (prdeLib Tower.base 0 1 ![1]).isSome
+#guard LChk Tower.base (.prde 0 1 ![1]) (prdeLib Tower.base 0 1 ![1])
+#guard !LChk Tower.base (.prde 0 1 ![1]) none
+-- the library's answer passes the checked identity itself (review L2: honest acceptance is not
+-- only "equal to itself"), and so does the forgery (a checker reading `Check` alone accepts it)
+#guard (letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+  (prdeLib Tower.base 0 1 ![1]).any (ansCheckX 0 ![1]))
+#guard (letI : Differential (Lvl 0) := ⟨Tower.base.D⟩; ansCheckX 0 ![1] forged)
+#guard !LChk Tower.base (.prde 0 1 ![1]) (some forged)
+-- the forgery is not the library's: the library's basis is not empty (it contains a solution)
+#guard (prdeLib Tower.base 0 1 ![1]).map (·.r) != some 0
+-- `ld`: `1 = z′/z` has no solution in ℚ(x) (`no`); `1/x = x′/x` has one (`yes`)
+#guard ldLib Tower.base 1 == some .no
+#guard (match ldLib Tower.base (1 / x0) with | some (.yes _) => true | _ => false)
+#guard LChk Tower.base (.ld (1 / x0)) (ldLib Tower.base (1 / x0))
+#guard LChk Tower.base (.ld 1) (ldLib Tower.base 1)                  -- the library's `no`
+#guard !LChk Tower.base (.ld (1 / x0)) (some .no)                    -- a false `no`
+#guard !LChk Tower.base (.ld 1) (some (.yes 1))                      -- a false `yes`
+-- v2 (review H1): `ld`'s `yes` is checked SEMANTICALLY, as `pld`'s: a correct, non-canonical `yes`
+-- is accepted (`(2x)′/(2x) = 1/x`; rule 9c (a′)) ...
+#guard ldLib Tower.base (1 / x0) != some (.yes (2 * x0))
+#guard LChk Tower.base (.ld (1 / x0)) (some (.yes (2 * x0)))
+-- ... and the degenerate witness `z = 0` is rejected although `0′/0 = 0` (rule 9b: `α = 0`)
+#guard Tower.base.D 0 / 0 = (0 : Lvl 0)
+#guard !LChk Tower.base (.ld 0) (some (.yes 0))
+-- `none` is never accepted (review M1; rule 1 as written)
+#guard !LChk Tower.base (.ld 1) none
+#guard !LChk Tower.base (.ld (1 / x0)) none
+
+-- degenerate settings (item 2): no right-hand side (`M = 0`, homogeneous); `α = 0` (`1′/1`, a `yes`)
+#guard (prdeLib Tower.base 0 0 ![]).isSome
+#guard LChk Tower.base (.prde 0 0 ![]) (prdeLib Tower.base 0 0 ![])
+#guard (match ldLib Tower.base 0 with | some (.yes _) => true | _ => false)
+-- the question's data matter (`1/x` vs `0`; coefficient `1 − 1/x` vs `1`)
+#guard ldLib Tower.base (1 / x0) != ldLib Tower.base 0
+#guard prdeLib Tower.base (1 - 1 / x0) 1 ![x0] != prdeLib Tower.base 1 1 ![x0]
+
+/-! ### Level 1 (review L2): a forgery, the rescaled basis, and H1's exp-level control -/
+
+theorem x0_ne' : x0 ≠ 0 := x0_ne
+abbrev Tlog : Tower 1 := Tower.base.snoc (.log x0 x0_ne)
+abbrev Texp : Tower 1 := Tower.base.snoc (.exp x0)
+abbrev t1 : Lvl 1 := LvlK.t 0
+abbrev u (a : Lvl 0) : Lvl 1 := LvlK.up a
+
+/-- **A level-1 forgery** (review L2) for `y′ = c/x` over `ℚ(x)(log x)`: the basis `{1}` (the
+`log x` element dropped) and the constraint row `c = 0`. It passes `Check`, but misses
+`y = log x, c = 1`: it does not span. -/
+def forged1 : ParamRdeAns (Lvl 1) 1 := ⟨1, ![1], 1, fun _ => ![1, 0], fun _ => -u (1 / x0)⟩
+
+#guard (letI : Differential (Lvl 1) := ⟨Tlog.D⟩; ansCheckX 0 ![u (1 / x0)] forged1)
+#guard (letI : Differential (Lvl 1) := ⟨Tlog.D⟩
+  (prdeLib Tlog 0 1 ![u (1 / x0)]).any (ansCheckX 0 ![u (1 / x0)]))
+#guard LChk Tlog (.prde 0 1 ![u (1 / x0)]) (prdeLib Tlog 0 1 ![u (1 / x0)])
+#guard !LChk Tlog (.prde 0 1 ![u (1 / x0)]) (some forged1)
+#guard !LChk Tlog (.prde 0 1 ![u (1 / x0)]) none
+-- the library's basis contains `log x` (the element the forgery drops)
+#guard (prdeLib Tlog 0 1 ![u (1 / x0)]).any fun a => (List.ofFn a.f).contains t1
+
+/-- A correct but rescaled basis (`f` and its columns of `A` doubled; review L2's `scale2`). -/
+def scale2 {k : Type} [Field k] {m : ℕ} (a : ParamRdeAns k m) : ParamRdeAns k m :=
+  ⟨a.r, fun j => 2 * a.f j, a.s, fun l j => Fin.addCases (fun i => a.A l (Fin.castAdd a.r i))
+    (fun j' => 2 * a.A l (Fin.natAdd m j')) j, a.W⟩
+
+-- it passes `Check` (it is a correct basis) and differs from the library's, so canonicity rejects it
+#guard (letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+  ((prdeLib Tower.base 0 1 ![1]).map scale2).any (ansCheckX 0 ![1]))
+#guard (prdeLib Tower.base 0 1 ![1]).map scale2 != prdeLib Tower.base 0 1 ![1]
+#guard !LChk Tower.base (.prde 0 1 ![1]) ((prdeLib Tower.base 0 1 ![1]).map scale2)
+
+/-- `combFam` with every `yes s w` replaced by the equally correct `yes s (2·w)` (review H1). -/
+def orc2 : ElemOracleFam := fun T η α => match combFam T η α with
+  | .yes s w => .yes s (2 * w)
+  | a => a
+
+/-- `α = (x·eˣ)′/(x·eˣ) = 1 + 1/x` at the exp level. -/
+abbrev αe : Lvl 1 := u (1 + 1 / x0)
+
+-- **H1's control, now accepted (v2):** the level-0 `pld` question `logDeriv3` asks, answered by
+-- `combFam` and by the doubled oracle: both checked ...
+#guard (match combFam Tower.base 1 (1 + 1 / x0) with | .yes 1 _ => true | _ => false)
+#guard LChk Tower.base (.pld 1 (1 + 1 / x0)) (combFam Tower.base 1 (1 + 1 / x0))
+#guard LChk Tower.base (.pld 1 (1 + 1 / x0)) (orc2 Tower.base 1 (1 + 1 / x0))
+-- ... `logDeriv3` under the doubled answer gives an uncited `yes` that differs from the library's,
+-- and the `ld` checker now ACCEPTS it (v1 rejected it: `step_decides` failed for this σ)
+#guard (match logDeriv3 orc2 Texp αe with | some (.yes _, []) => true | _ => false)
+#guard (logDeriv3 orc2 Texp αe).map (·.1) != ldLib Texp αe
+#guard LChk Texp (.ld αe) ((logDeriv3 orc2 Texp αe).map (·.1))
+#guard LChk Texp (.ld αe) (ldLib Texp αe)
+
+/-- **The level-1 forgery's meaning is false**: `y = log x, c = 1` solves `y′ = c/x` in every
+model, and no `d` meets the forgery's constraint row `c = 0`. -/
+theorem forged1_not_means : ¬ PrdeMeans.{0} Tlog 0 1 ![u (1 / x0)] forged1 := by
+  intro h
+  obtain ⟨-, hs⟩ := h (AlgebraicClosure ℚ)
+  let _ : Differential (MO (AlgebraicClosure ℚ) 1) := ⟨MD (AlgebraicClosure ℚ) Tlog⟩
+  obtain ⟨d, -, hrow, -⟩ := hs (fun _ => 1) (emb (AlgebraicClosure ℚ) 1 t1)
+    (fun _ => by simp) (by
+      show MD _ Tlog (emb _ 1 t1) + _ = _
+      rw [← emb_D, Tower.D_log_t, Tower.D_base_x]; simp)
+  have := hrow ⟨0, by show 0 < 1; omega⟩
+  rw [Fin.sum_univ_add] at this
+  simp [ParamRdeAns.map, forged1, Fin.append, Fin.addCases] at this
+
+/-- **The forgery passes `Check`** (so a checker reading `Check` alone would accept it). -/
+theorem forged_checks : letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+    forged.Check 0 (fun _ => 1) := by
+  let _ : Differential (Lvl 0) := ⟨Tower.base.D⟩
+  refine ⟨fun _ _ => ?_, fun j => ?_⟩
+  · show Tower.base.D 1 = 0
+    exact Tower.base.D.map_one_eq_zero
+  · refine Fin.addCases (fun i => ?_) (fun j => j.elim0) j
+    simp [forged, Fin.addCases]
+    exact Finset.card_univ.trans (Fintype.card_fin 1)
+
+/-- **The forgery's meaning is false** (it does not span): so the semantic `Ok` excludes it, and
+only recomputation, not `Check`, can reject it. -/
+theorem forged_not_means : ¬ PrdeMeans.{0} Tower.base 0 1 ![1] forged := by
+  intro h
+  obtain ⟨-, hs⟩ := h (AlgebraicClosure ℚ)
+  let _ : Differential (MO (AlgebraicClosure ℚ) 0) := ⟨MD (AlgebraicClosure ℚ) Tower.base⟩
+  obtain ⟨d, -, hrow, -⟩ := hs (fun _ => 1) (emb (AlgebraicClosure ℚ) 0 x0)
+    (fun _ => by simp) (by
+      show MD _ Tower.base (emb _ 0 x0) + _ = _
+      rw [← emb_D, Tower.D_base_x]; simp)
+  have := hrow ⟨0, by show 0 < 1; omega⟩
+  rw [Fin.sum_univ_add] at this
+  simp [ParamRdeAns.map, forged, Fin.append] at this
+  simp [Fin.addCases] at this
+  norm_cast at this
+  have hcz : CharZero (MO (AlgebraicClosure ℚ) 0) :=
+    charZero_of_injective_algebraMap (algebraMap (AlgebraicClosure ℚ) _).injective
+  have hn := Nat.cast_eq_zero.mp this
+  omega
+
+/-- **The forgery is not a true answer** (`Ok`, on the regular base tower). -/
+theorem forged_not_ok : ¬ LOk.{0} Tower.base (.prde 0 1 ![1]) (some forged) := by
+  intro h
+  obtain ⟨a, ha, hm⟩ := h IsRegularTower.base (by
+    let _ : Differential (Lvl 0) := ⟨Tower.base.D⟩
+    simpa using QLog.qlog_deriv (0 : Lvl 0))
+  cases ha
+  exact forged_not_means hm
+
+/-- **`ld`'s `no` means something:** it is false for `1/x` (`x′/x`). -/
+theorem ld_no_means_fails : ¬ LdMeans Tower.base (1 / x0) .no := by
+  intro h
+  apply h
+  refine ⟨x0, x0_ne, ?_⟩
+  have hx : Tower.base.D x0 = 1 := Tower.D_base_x
+  rw [hx]
+
+/-- **Canonical** (rule 9c (a)): the `prde` checker accepts at most one answer, the library's.
+`ld`'s `yes` is checked semantically (rule 9c (a′), as `pld`'s; v2, review H1); its `no` is the
+library's. -/
+theorem prde_canonical {n : ℕ} (T : Tower n) (g : Lvl n) (M : ℕ) (rhs : Fin M → Lvl n)
+    (a b : LA T (.prde g M rhs)) (ha : LChk T (.prde g M rhs) a = true)
+    (hb : LChk T (.prde g M rhs) b = true) : a = b := by
+  rcases a with _ | a
+  · cases ha
+  rcases b with _ | b
+  · cases hb
+  simp only [LChk, decide_eq_true_eq] at ha hb
+  rw [ha, hb]
+
+/-- `ld`'s accepted `no` is the library's, and an accepted `no` excludes an accepted `yes` on a
+regular tower for a ℚ-log `α` (so `ld`'s outcome kind is canonical there). -/
+theorem ld_no_canonical {n : ℕ} (T : Tower n) (α : Lvl n)
+    (h : LChk T (.ld α) (some .no) = true) : ldLib T α = some .no := by
+  simpa [LChk] using h
+
+theorem ld_no_excludes_yes {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (α : Lvl n)
+    (hα : letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm α) (z : Lvl n)
+    (hn : LChk T (.ld α) (some .no) = true) : LChk T (.ld α) (some (.yes z)) = false := by
+  have hno := LChk_sound T (.ld α) (some .no) hn hreg hα
+  simp only [LChk, decide_eq_false_iff_not]
+  exact fun hz => hno ⟨z, hz⟩
+
+/-- `1/x` has ℚ-log form (it is `x′/x`). -/
+theorem qlog_inv_x0 : letI : Differential (Lvl 0) := ⟨Tower.base.D⟩; QLog.IsQLogForm (1 / x0) := by
+  let _ : Differential (Lvl 0) := ⟨Tower.base.D⟩
+  have h := QLog.qlog_logDeriv (1 : ℚ) x0 x0_ne
+  have hx : Tower.base.D x0 = 1 := Tower.D_base_x
+  have hx' : (x0′ : Lvl 0) = 1 := hx
+  simpa [hx'] using h
+
+/-- **`ld`'s meanings are not vacuous** (v2; each case of `LOk` for `ld`): a false `yes`, the
+degenerate `yes 0`, a false `no`, and an unjustified `none` (regular tower, ℚ-log `α`) are not
+true answers. -/
+theorem ld_ok_nonvacuous : ¬ LOk.{0} Tower.base (.ld 1) (some (.yes 1)) ∧
+    ¬ LOk.{0} Tower.base (.ld 0) (some (.yes 0)) ∧
+    ¬ LOk.{0} Tower.base (.ld (1 / x0)) (some .no) ∧
+    ¬ LOk.{0} Tower.base (.ld (1 / x0)) none := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rintro ⟨-, h⟩
+    rw [Tower.base.D.map_one_eq_zero] at h
+    simp at h
+  · rintro ⟨h, -⟩
+    exact h rfl
+  · intro h
+    exact ld_no_means_fails (h IsRegularTower.base qlog_inv_x0)
+  · intro h
+    exact h IsRegularTower.base qlog_inv_x0
+
+/-- **`prde`'s `none` is not a true answer** on a regular tower for a ℚ-log coefficient. -/
+theorem prde_none_not_ok : ¬ LOk.{0} Tower.base (.prde 0 1 ![1]) none := by
+  intro h
+  obtain ⟨a, ha, -⟩ := h IsRegularTower.base (by
+    let _ : Differential (Lvl 0) := ⟨Tower.base.D⟩
+    simpa using QLog.qlog_deriv (0 : Lvl 0))
+  cases ha
+
+-- `libKind`'s new cases (v2, review M3): the library answers these questions uncited
+#guard libKind Tower.base (.prde 0 1 ![1]) == some true
+#guard libKind Tlog (.prde 0 1 ![u (1 / x0)]) == some true
+#guard libKind Tower.base (.ld 1) == some true
+#guard libKind Texp (.ld αe) == some true
+
+
+/-- `Pess` for the recomputed classes is `False`: faithful (D13), since every question is answered
+on a regular tower (B5, B6); a "Pess fails" case for each. -/
+theorem prde_ld_pess_fails : ¬ LPess.{0} Tower.base (.prde 0 1 ![1]) ∧
+    ¬ LPess.{0} Tower.base (.ld 1) := ⟨id, id⟩
+
+/-! ### The re-review's spy (H1; permanent): a `prde` question with a non-ℚ-log coefficient makes
+the library ask a non-ℚ-log `ld` question one level down, so `step_qlog`/`step_qlog_coeff` need the
+hypothesis `QLogQ (T.snoc s) q` (the re-review's `Probe5.lean`). -/
+
+abbrev g0 : Lvl 0 := 1 / (x0 ^ 2 + 1)
+/-- `logDeriv3` at level 0, except that it fails exactly at `α = −1/(x²+1)`: a spy. -/
+def ldSpy : Lvl 0 → Option (LogDerivAns (Lvl 0) × List (PLDQ Tower.base)) := fun α =>
+  if α = -g0 then none else logDeriv3 combFam Tower.base α
+/-- `paramPrimX` at `ℚ(x)(log x)` (`η = 1/x`) with a given level-0 `ld`. -/
+def pp (ld : Lvl 0 → Option (LogDerivAns (Lvl 0) × List (PLDQ Tower.base))) (f g : Lvl 1) :=
+  letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+  (paramPrimX (Tower.base.D x0 / x0) (drvs combFam Tower.base).li ld
+      (drvs combFam Tower.base).param (ofL f) ![ofL g]).map (·.1)
+-- the parametric RDE at `ℚ(x)(log x)` with coefficient `1/(x²+1)` answers with the library's `ld` ...
+#guard (pp (logDeriv3 combFam Tower.base) (u g0) (u 1)).isSome
+-- ... and fails with the spy: so it asks `ld (−1/(x²+1))` one level down
+#guard (pp ldSpy (u g0) (u 1)).isNone
+-- control: with the ℚ-log coefficient `1/x` the spy changes nothing
+#guard (pp ldSpy (u (1 / x0)) (u 1)) == (pp (logDeriv3 combFam Tower.base) (u (1 / x0)) (u 1))
+
+
+end Risch.S1.TB
 ```
