@@ -1,12 +1,14 @@
 # ADR 0031, amendment R: routing G0-F into the user-facing run
 
-- **Status:** **draft v2 (2026-11-16), for a targeted re-review.** v1 was reviewed
-  (`notes/reviews/2026-11-16-adr31R.md`: one High, two Medium); v2 resolves every finding (below).
-  Nothing signed off. Build: stages RF-1 and RF-2 (§5).
+- **Status:** **signed off by the lead (2026-11-16) as draft v3.** v1 was reviewed
+  (`notes/reviews/2026-11-16-adr31R.md`: one High, two Medium) and v2 re-reviewed
+  (`notes/reviews/2026-11-16-adr31Rv2.md`: one Medium); v3 resolves the re-review with tests and
+  text only (Appendix A is unchanged since v2, checked byte for byte), and the lead's instruction
+  was to record the sign-off if no statement changed. Build: stages RF-1 and RF-2 (§5).
 - **Branch:** `adr31-routing` (`~/scratch/wt-adr31r`, from `main` `68b352b`, which contains ADR
   0031's build `3f77395` and ADR 0028 amendment R's `routeExpr4`). Lean draft:
   `~/scratch/adr31r/Draft.lean` (Appendix A), tests `~/scratch/adr31r/Tests.lean` (Appendix B).
-  **Both compiled in that worktree** (`lake build` green; Appendix A then B: no error, 8.3–12.0 s,
+  **Both compiled in that worktree** (`lake build` green; Appendix A then B: no error, 8.9 s,
   3.9 GB).
 - **Ids:** `RF1`–`RF14`, with `RF2b` and `RF8a` new in v2 (distinct from ADR 0031's S1–S10 and
   amendment R's RR1–RR14).
@@ -52,6 +54,23 @@
   trailing-zero and duplicated-factor variants); **N-2** RF-1's statement check covers RF1–RF5
   (with RF2b) verbatim, RF4's quantifier included; the estimate is 800–1,100 Lean lines.
 
+## Changes in v3 (the re-review of v2; the lead's instructions, 2026-11-16)
+
+- **M-1′ (item 11 on every producer route).** v2 argued that the Hyp routes' curves have genus
+  `≥ 1`, so G0-F could never answer there. That fails when the radical's coefficient is zero: the
+  integrand then lies in `ℚ(x)` and G0-F certifies it (`F = w − A`). Appendix B now has, for each of
+  ADR 0024's normalized Hyp (the re-review's `eZn2`, verbatim), ADR 0017's HypB and HypK, and ADR
+  0012's G0K, a guard on `√P − √P` (or `√a − √a`) answered through the route's producer, with
+  `checkG0F` true on G0-F's certificate, G0-F answering when the producer is absent, and
+  `routeExpr5` keeping the route. MB and MC are no longer argued equivalent (both caught), and MHB,
+  MHK, MGK are added (all caught). §3.10's argument is now "no input whose integrand lies outside
+  `ℚ(x)`". The normalized-Hyp guards' docstring says which guard catches an override.
+- **L-1′** the draft and tests are 819 lines (v2's were 743, not "517"); the estimate is 950–1,200.
+- **N-1′** T6 is described as a check of RF8a in the routed run.
+- **NV-G0F** accepted by the lead as a stated gap: every routed `g0f` answer's user-facing statement
+  (RF11–RF14) is, for now, conditional on a model that is not yet proved to exist. Recorded in the
+  open follow-ups (§7) with a plan.
+
 ## Summary
 
 - **Decision:** a new run `routeExpr5` calls amendment R's `routeExpr4` first and acts **only
@@ -74,8 +93,8 @@
   certificate (1714, 3982). Before: 0 of 71. **Compiled** (the lead's Q1): **16 of the 25 finish** within 1,800 s per entry (755–1,114 s; `routeExpr4` verdict `none` on every one); 9 do not (680, 1212–1215, 1218, 1219, 1221, 1833). §4a.
 - **Cost:** stage RF-1 (definitions and statements verbatim, statement check with its negative
   control, `Test/` file) and RF-2 (producer wiring from `toG0F`'s input, routed runner and
-  `routecheck` family, results, README, build log); caps 1.5 + 1.5 days, **800–1,100 Lean lines**
-  (the draft is 517 lines; tests 227 lines, 55 `#guard`s) + Python 250–400.
+  `routecheck` family, results, README, build log); caps 1.5 + 1.5 days, **950–1,200 Lean lines**
+  (the draft is 517 lines; tests 302 lines, 819 together, 69 `#guard`s) + Python 250–400.
 
 ## 1. Context and decision
 
@@ -148,7 +167,7 @@ Helpers (proved, not for sign-off): `verdict_of_rootOverLog4`, `rOf`, `WF`, `get
 `evalL_zp`, `rad_value`, `nodeOf_spec`, `trF_spec` (the translation reads `e`: the invariant
 behind RF10), `base_eq`.
 
-## 3. Pre-sign-off checklist (CLAUDE.md), re-run on draft v2
+## 3. Pre-sign-off checklist (CLAUDE.md), re-run on draft v3
 
 ### 1. Rule 9c table
 
@@ -168,7 +187,8 @@ No problem data is supplied.
 |---|---|---|
 | `routeExpr4` answers `undefined` and a certificate passes (`√(x−x)`, `√0` with `cU1`) (v2, H-1) | `routeExpr4`'s `undefined` report kept, no verdict | `#guard`s; RF8a |
 | `routeExpr4` has a verdict through a producer, and G0-F would answer too: ADR 0014's G0 (`x·√(x+1)`), ADR 0017's Sq (`√(1−x)·√(x+1)`, v2 M-1) | `routeExpr4`'s answer **and route** kept | `#guard`s with `checkG0F` true beside them (item 11); RF6, RF7 |
-| `routeExpr4` has a producer-backed verdict through ADR 0024's normalized Hyp route (`eHn`, `eHi`) | kept, verdict and route; G0-F could not answer (genus `≥ 1`) | `#guard`s (regression); RF6, RF7 |
+| `routeExpr4` has a producer-backed verdict through ADR 0024's normalized Hyp route (`eHn`, `eHi`) | kept, verdict and route; G0-F could not answer (the integrand lies outside `ℚ(x)` on a genus-1 curve) | `#guard`s (regression); RF6, RF7 |
+| a zero radical coefficient answered through a producer route (`√P − √P` on normalized Hyp, HypB, HypK; `√a − √a` on G0K) (v3, M-1′) | the route kept; G0-F certifies the input and answers when the route's producer is absent | `#guard`s; RF6, RF7 |
 | no certificate (`prF = none`) | `routeExpr4`'s answer | `#guard`; RF8 |
 | forgeries near the honest certificate (`X + 1`, `W + 1`, `F`'s constant term `+ 1`) | refused, `routeExpr4`'s answer | `#guard`s; RF8 (item 12) |
 | cross-input certificates (`cA` on `x·√(x+2)`, on `√(x+1)`); degenerate ones (empty, a zero factor, `0·X`) (v2, N-1) | refused | `#guard`s |
@@ -228,17 +248,17 @@ None. The certificates in Appendix B are the producer's output for exactly `toG0
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
-M1 conservativity dropped: G0-F asked on every answer: 6 #guard failures, 0 other errors -> caught
+M1 conservativity dropped: G0-F asked on every answer: 10 #guard failures, 0 other errors -> caught
 M2 a refusal answered as g0f: 10 #guard failures, 0 other errors -> caught
 M13 allowlist dropped: any no-verdict answer replaced (v2, review H-1): 4 #guard failures, 0 other errors -> caught
 M14 allowlist widened to undefined reports (v2, review H-1): 4 #guard failures, 0 other errors -> caught
-MA G0-F asked after a true verdict (review): 2 #guard failures, 0 other errors -> caught
-MB G0-F asked after a normalized-Hyp integral (review): 0 #guard failures, 0 other errors -> survives (equivalent: G0-F is asked only on inputs whose routeExpr4 answer is a normalized-Hyp integral; Hyp's curves have genus ≥ 1 (checkCurve: P squarefree, deg ≥ 3), so no certificate passes checkG0F there (a passing one gives ℚ(x, w) ≅ ℚ(s), ADR 0031 S3/S4), runG0F refuses and RF8 returns routeExpr4's answer: the same run on every input (review M-1))
-MC G0-F asked after any normalized-Hyp answer (review): 0 #guard failures, 0 other errors -> survives (equivalent: as MB, for any normalized-Hyp answer (hyp, hypB, hypK): genus ≥ 1 throughout)
+MA G0-F asked after a true verdict (review): 6 #guard failures, 0 other errors -> caught
+MB G0-F asked after a normalized-Hyp integral (review): 1 #guard failures, 0 other errors -> caught
+MC G0-F asked after any normalized-Hyp answer (review): 1 #guard failures, 0 other errors -> caught
 MD G0-F asked after an ADR 0014 G0 answer (review): 1 #guard failures, 0 other errors -> caught
 MS G0-F asked after an Sq answer (v2, review M-1): 1 #guard failures, 0 other errors -> caught
 MG node key: radicand only when q = 4 (review L-3): 1 #guard failures, 0 other errors -> caught
-M3 no node reuse: 1 #guard failures, 0 other errors -> caught
+M3 no node reuse: 7 #guard failures, 0 other errors -> caught
 M4 node key without q: 2 #guard failures, 0 other errors -> caught
 M5 integer power made a node: 2 #guard failures, 2 other errors -> caught
 M6 negative power not inverted: 1 #guard failures, 0 other errors -> caught
@@ -248,13 +268,16 @@ M9 g0f verdict false: 1 #guard failures, 0 other errors -> caught
 M10 new node's index q fixed to 2: 2 #guard failures, 0 other errors -> caught
 M11 radical numerator dropped: 2 #guard failures, 2 other errors -> caught
 M12 r^-1 read as r: 1 #guard failures, 0 other errors -> caught
-summary: 18 caught, 2 equivalent, 0 required by a statement, 0 unexplained survivors []
+MHB G0-F asked after a HypB answer (re-review M-1′): 1 #guard failures, 0 other errors -> caught
+MHK G0-F asked after a HypK answer (re-review M-1′): 1 #guard failures, 0 other errors -> caught
+MGK G0-F asked after a G0K answer (re-review M-1′): 1 #guard failures, 0 other errors -> caught
+summary: 23 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
 ```
 
-v1: M12 survived the first run (no test used the exponent `−1/q`); a guard was added. v2 adds
-M13, M14 (H-1), the review's MA–MD and MG, and MS (M-1). MB, MC survive and are argued equivalent:
-on the normalized Hyp routes' inputs (genus `≥ 1`) no certificate passes `checkG0F`, so asking
-G0-F there changes nothing. The review's MF (RF4's meaning weakened to `True`) is not in the
+v1: M12 survived the first run (no test used the exponent `−1/q`); a guard was added. v2 added
+M13, M14 (H-1), the review's MA–MD and MG, and MS (M-1); MB, MC were then argued equivalent, which
+the re-review refuted (M-1′). v3 adds the zero-coefficient guards, which catch MB, MC and the new
+MHB, MHK, MGK; nothing is argued equivalent. The review's MF (RF4's meaning weakened to `True`) is not in the
 spec: no `#guard` can see a `Prop`; RF-1's verbatim statement check pins RF4 (N-2). Proved lemmas
 are `sorry`'d (rule 3), except `trF_spec`, a term-mode recursion the harness cannot `sorry`;
 mutants that break it show as "other errors", never as caught.
@@ -263,21 +286,29 @@ mutants that break it show as "other errors", never as caught.
 
 See §4 and §4a.
 
-### 10. Item 11 per producer route (v2, review M-1)
+### 10. Item 11 per producer route (v2, review M-1; v3, re-review M-1′)
 
-| route | a genus-0 input it answers `true` through its producer, with an honest G0-F certificate | evidence |
-|---|---|---|
-| ADR 0014 G0 | `x·√(x+1)` | Appendix B: `checkG0F` true; `routeExpr5` keeps `g0` (MD caught) |
-| ADR 0017 Sq | `√(1−x)·√(x+1)` (`Test/Route2Sq01.lean`, Rubi 1661) | Appendix B: `checkG0F` true, `runG0F` `integral`; `routeExpr5` keeps `sq` (MS caught) |
-| ADR 0012/0017 G0K | **none**: G0K answers conics without a rational point, which have no ℚ-parametrization, so no certificate passes `checkG0F` (S3/S4 would give `ℚ(x, w) ≅ ℚ(s)`); its producer refuses a conic where it finds a point. (G0K's checker alone does not exclude a conic with a point; with an honest producer it is not offered one.) | measured: 0 of the 122 recorded G0K `integral` inputs certified |
-| ADR 0014/0017/0024 Hyp, HypB, HypK, normalized | **none**: `checkCurve` needs `P` squarefree of degree `≥ 3`, genus `≥ 1`, invariant under constant extension | measured: HypB 0 of 74, HypK 0 of 45 certified |
-| ADR 0010 `sub` | **none in G0-F's class**: its problems live over an `exp`/`log` atom `θ₀`, which `toG0F` refuses | measured: 0 of the 50 recorded `sub`/`g0` `integral` inputs in `Test/RouteCorpus*` translate |
+**The argument (v3):** a route can have an input on which G0-F could also answer only where the
+integrand lies in G0-F's reach. For the routes below, **no input whose integrand lies outside
+`ℚ(x)`** has a passing certificate (the curve has genus `≥ 1`, or is a conic without a rational
+point); inside `ℚ(x)` (a zero radical coefficient) every route can answer and G0-F certifies, so
+each route has a guard there.
+
+| route | guard: the route answers through its producer, G0-F's certificate passes (`#guard checkG0F`), `routeExpr5` keeps the route | outside `ℚ(x)` | measured |
+|---|---|---|---|
+| ADR 0014 G0 | `x·√(x+1)` (MD caught) | genus 0 over ℚ: G0-F certifies (the guard itself) | – |
+| ADR 0017 Sq | `√(1−x)·√(x+1)` (`Test/Route2Sq01.lean`, Rubi 1661; MS caught) | genus 0: G0-F certifies (the guard itself) | 40 of the first 40 recorded `integral` inputs certified |
+| ADR 0024 normalized Hyp | `√aN − √aN` (the re-review's `eZn2`; MB, MC caught) | none: `checkCurve` needs `P` squarefree of degree `≥ 3`, genus `≥ 1` (invariant under constant extension) | `eHn`, `eHi` refused |
+| ADR 0017 HypB | `√(x³+1) − √(x³+1)` (MHB caught) | none: genus `≥ 1`, as above | 0 of 74 certified |
+| ADR 0017 HypK | the same input, over `ℚ(√2)` (MHK caught) | none: genus `≥ 1`, as above | 0 of 45 certified |
+| ADR 0012/0017 G0K | `√a − √a`, `a = −4x² − 9`, over `ℚ(i)` (MGK caught) | none: a conic without a rational point has no ℚ-parametrization, so no certificate passes (S3/S4 would give `ℚ(x, w) ≅ ℚ(s)`) | 0 of 122 certified |
+| ADR 0010 `sub` | none needed: its problems live over an `exp`/`log` atom `θ₀`, which `toG0F` refuses | – | 0 of the 50 recorded `sub`/`g0` inputs in `Test/RouteCorpus*` translate |
 
 Measurement (`~/scratch/adr31r/m1_scan.py`, `m1_cert.py`, `m1_cert_rest.py`): `toG0F e` printed by
 Lean for every recorded routed `integral` guard in `Test/`, then the producer (120 s, 6 GB per
-entry): Sq 40 of the first 40 certified (of 552); every G0K, HypB, HypK input refused ("no
-parametrization"). For a `false` verdict no guard can catch an override: G0-F is sound, so there is
-no passing certificate there (review M-1).
+entry); the zero-coefficient guards were built by hand (`~/scratch/adr31r/m1b/`). For a `false`
+verdict no guard can catch an override: G0-F is sound, so there is no passing certificate there
+(review M-1).
 
 ### 11. Non-vacuous negative controls (item 12)
 
@@ -379,7 +410,8 @@ the first 20 entries ran under the gate lock, the last 5 without it at `nice 19`
 | RF-1 | RF1–RF5 (with RF2b) verbatim in `Risch/G0F/Route.lean`; RF6–RF14 and helpers; `Test/Adr31RStatements.lean`, which restates **RF1–RF5 and RF2b verbatim** (RF4's quantifier included: the review's MF is caught only there, N-2) with RF6–RF14, and its negative control; `Test/G0FRouteChecks.lean` (Appendix B) | 1.5 days |
 | RF-2 | the producer from `toG0F`'s printed input (`scripts/g0f_producer.py`), the routed runner (`R5` family of `routecheck`, as amendment R's `R4`, with a per-entry limit that admits the compiled times of §4a), `corpus/route5_results.json`, README, build log | 1.5 days |
 
-**Estimate:** 800–1,100 Lean lines (v1 said 600–900; the draft and tests are already 517 lines; tests 227 lines, 55 `#guard`s).
+**Estimate:** 950–1,200 Lean lines (v1 said 600–900, v2 800–1,100; the draft and tests are already
+517 lines; tests 302 lines, 819 together, 69 `#guard`s, and `Test/Adr31Statements.lean` was 198 lines, `Test/Adr28RStatements.lean` 184).
 
 Stop triggers:
 - T1: a forgery passes (a `g0f` answer with a rejected certificate, or on an input not `toG0F e`);
@@ -388,11 +420,32 @@ Stop triggers:
 - T4: a `g0f` answer replacing anything but a `rootOverLog` report, or a `routeExpr4` verdict
   changed, in the routed run (the report kind read by the runner; v2, L-2);
 - T5: routed reach below 44 on the same machine and limits;
-- **T6 (v2, H-1):** a `g0f` answer on an input whose `routeExpr4` answer is an `undefined` report.
+- **T6 (v2, H-1; v3, re-review N-1′):** a `g0f` answer on an input whose `routeExpr4` answer is an
+  `undefined` report. RF8a makes this impossible by construction; T6 is its check in the routed run.
 
 ## 6. Questions for the lead
 
-Answered (2026-11-16; above). Open: **Q1's revisit**, on §4a's data.
+Answered (2026-11-16; above). Q1's revisit, on §4a's data: most of the 25 finish compiled, so the
+order stands (the lead's rule), and RF-2's runner gets a per-entry limit of about 20 minutes (the
+lead, 2026-11-16).
+
+## 7. Open follow-ups
+
+- **NV-G0F: a model for G0-F's class (accepted by the lead, 2026-11-16, as a stated gap).** Every
+  routed `g0f` answer's user-facing statement (RF11–RF14) assumes a structure in which `e` is
+  defined; that one exists is not proved for any of the 44 (§1; RF14's docstring). Plan, either:
+  - **extend ADR 0030's model checker** beyond single square roots: `modelCheck`'s visit
+    annotations for several radicals and higher indices (its root symbols already carry relations
+    `(N, k)`), with a canonical certificate for `toG0F`'s class, so that `modelCheck e (canonCert
+    e) = true` on the 44 and ADR 0030's L2 gives `hmod`; or
+  - **a G0-F model theorem**: from S10's realization (`exists_g0fRealization`, the nodes adjoined
+    as splitting fields) build an `ExpLog` structure (`E`, `Lg` on the radicands' subgroup) in which
+    `e` is defined, on a checkable condition (e.g. the radicands multiplicatively independent modulo
+    constants and positive in an ordering), and discharge `hmod` from it.
+  Until then, `g0f` answers are reported with this condition.
+- **Normalization of radicands** with a checked witness (the lead's answer 1 to ADR 0031).
+- **The 9 entries that do not finish** compiled in 30 minutes (§4a): ADR 0008's `integrateExpr`
+  cost, not G0-F's.
 
 ## Appendix A: the draft (`Draft.lean`, verbatim)
 
@@ -919,7 +972,7 @@ end Risch.G0F.Route
 ## Appendix B: the tests (`Tests.lean`, verbatim; compiled appended to Appendix A)
 
 ```lean
-/-! ## Appendix B: tests (draft v2), compiled appended to Appendix A -/
+/-! ## Appendix B: tests (draft v3), compiled appended to Appendix A -/
 
 namespace Risch.G0F.Route.Tests
 
@@ -1064,10 +1117,11 @@ def prA : Producers :=
 #guard (routeExpr5 prA pr20 prFA eA).verdict = some true
 
 /-- Checklist item 11, ADR 0024's normalized Hyp route (amendment R's review M-1 inputs). Both are
-in G0-F's translation class and `routeExpr5` keeps the producer-backed answers, **but these guards
-cannot catch an override** (v2, review M-1): Hyp's curves have genus `≥ 1` (`checkCurve`: `P`
-squarefree of degree `≥ 3`), so no certificate passes `checkG0F` on them and G0-F would refuse
-anyway. They stay as regression guards; the mutants MB, MC are argued equivalent for this reason. -/
+in G0-F's translation class and `routeExpr5` keeps the producer-backed answers. These two cannot
+catch an override (v3, re-review M-1′): their integrands have a nonzero radical coefficient, so they
+lie outside `ℚ(x)` on a genus-1 curve and no certificate passes `checkG0F` on them. The override
+guard for this route is `eZn2` below (a zero radical coefficient: the integrand lies in `ℚ(x)`, and
+G0-F certifies it). -/
 def aN : Expr := .mul (.add (.zpow .x 3) (.rat 1)) (.zpow .x (-2))
 def eHn : Expr := .mul .x (rpow aN (1/2))
 def sHn : HypStored := ⟨((0 : Lvl 0)), ((1 : Lvl 0))⟩
@@ -1085,6 +1139,80 @@ def prHi : Producers := ⟨fun _ => none, fun _ => none, fun _ => some (sHi, cHi
 #guard kind5 (routeExpr5 prHi pr20 prFA eHi) = "base norm hyp integral"
 
 end Risch.G0F.Route.Tests
+
+/-! ### v3, re-review M-1′: item 11 on the Hyp, HypB, HypK and G0K routes
+
+A route answers through its producer on an input whose integrand lies in `ℚ(x)` (the radical's
+coefficient is zero: `√P − √P`), so G0-F has a passing certificate too (`F = w`, `W = 0`). Each
+guard shows the certificate passes, that G0-F answers when the route's producer is absent (so the
+guard can see an override), and that `routeExpr5` keeps the route. The re-review's `eZn2` (ADR
+0024's normalized Hyp route; its `lean/ExtraGuard.lean`, verbatim apart from names) and the same
+pattern for ADR 0017's HypB, HypK (over `ℚ(√2)`) and G0K (over `ℚ(i)`, the parametrization of
+`Test/Route2G0k01.lean`'s entry 620, with the zero integrand's integral `0`). -/
+
+namespace Risch.G0F.Route.TestsZ
+
+open Risch Risch.Run Risch.Build Risch.NLM Risch.Route Risch.G0 Risch.G0F Risch.G0F.Route
+open Risch.G0F.Route.Tests Risch.Hyp Risch.G0K Risch.HypK CompPoly
+
+instance : Fact (¬ IsSquare ((-1) : ℚ)) := QF.fact_not_isSquare (by decide +kernel)
+instance : Fact (¬ IsSquare ((2) : ℚ)) := QF.fact_not_isSquare (by decide +kernel)
+abbrev tt {K : Type} [Field K] [DecidableEq K] [CharZero K] : LvlK K 0 := LvlK.x 0
+abbrev cc {K : Type} [Field K] [DecidableEq K] [CharZero K] (q : K) : LvlK K 0 := LvlK.const q
+
+/-- The route under `routeExpr5`. -/
+def via {e : Expr} : Routed5 e → String
+  | .base (.base (.hyp ..)) => "base norm hyp"
+  | .base (.base (.base (.g0k ..))) => "base g0k"
+  | .base (.base (.base (.hypB ..))) => "base hypB"
+  | .base (.base (.base (.hypK ..))) => "base hypK"
+  | .base _ => "base other"
+  | .g0f _ _ => "g0f"
+
+/-- G0-F's certificate for an integrand in `ℚ(x)` equal to `0`: `F = w`, `X = s`, `W = 0`. -/
+def cFz : G0FCert := ⟨[], [⟨[0, 1], [Lvl.x 0], Lvl.x 0, 0⟩]⟩
+def prFz : ProducerF := fun _ => some cFz
+
+-- ADR 0024's normalized Hyp route (the re-review's guard)
+def eZn2 : Expr := .add (rpow aN (1/2)) (.neg (rpow aN (1/2)))
+def prZn : Producers := ⟨fun _ => none, fun _ => none,
+  fun _ => some (⟨0, 0⟩, ⟨1, (-1 : Lvl 0) * (Lvl.x 0) / 3, 0, .sol 0⟩)⟩
+#guard checkG0F ((toG0F eZn2).getD default) cFz
+#guard via (routeExpr5 pr0 pr20 prFz eZn2) = "g0f"
+#guard (routeExpr5 prZn pr20 prFz eZn2).verdict = some true
+#guard kind5 (routeExpr5 prZn pr20 prFz eZn2) = "base norm hyp integral"
+
+-- ADR 0017's HypB and HypK on `√P − √P`, `P = x³ + 1` (Bézout `1`, `−x/3`)
+def P3 : Expr := .add (.zpow .x 3) (.rat 1)
+def eP : Expr := .add (rpow P3 (1/2)) (.neg (rpow P3 (1/2)))
+def pr2B : Producers2 := ⟨fun _ => none,
+  fun _ => some (⟨0, 0⟩, some ⟨1, (-1 : Lvl 0) * (Lvl.x 0) / 3, 0, .sol 0⟩,
+    ⟨1, (-1 : Lvl 0) * (Lvl.x 0) / 3, 0, []⟩),
+  fun _ => none, fun _ => none⟩
+def pr2K : Producers2 := ⟨fun _ => none, fun _ => none,
+  fun _ => some (⟨0, 0⟩, { d := 2, c := (⟨1, (-1 : Lvl 0) * (Lvl.x 0) / 3, 0, []⟩ : HypLogCertK (QF 2)) }),
+  fun _ => none⟩
+#guard checkG0F ((toG0F eP).getD default) cFz
+#guard via (routeExpr5 pr0 pr20 prFz eP) = "g0f"
+#guard via (routeExpr5 pr0 pr2B prFz eP) = "base hypB"
+#guard (routeExpr5 pr0 pr2B prFz eP).verdict = some true
+#guard via (routeExpr5 pr0 pr2K prFz eP) = "base hypK"
+#guard (routeExpr5 pr0 pr2K prFz eP).verdict = some true
+
+-- ADR 0012/0017's G0K on `√a − √a`, `a = −4x² − 9` (no rational point; over `ℚ(i)`)
+def aG : Expr := .add (.mul (.rat (-4)) (.zpow .x 2)) (.mul (.rat (-1)) (.rat 9))
+def eG : Expr := .add (rpow aG (1/2)) (.neg (rpow aG (1/2)))
+def gkW : G0KWitness (QF (-1)) := ⟨((cc (⟨(0 : ℚ), (1/4 : ℚ)⟩ : QF (-1)) * tt ^ 2 + cc (⟨(0 : ℚ), (9/4 : ℚ)⟩ : QF (-1))) / (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt)), ((cc (⟨(1/2 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 2 + cc (⟨(-9/2 : ℚ), (0 : ℚ)⟩ : QF (-1))) / (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt)), some { v := (show Frac (QF (-1)) from ((cc (⟨(-1/57344 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 14 + cc (⟨(-27/40960 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 12 + cc (⟨(-27/8192 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 10 + cc (⟨(3645/8192 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 8 + cc (⟨(-32805/8192 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 6 + cc (⟨(19683/8192 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 4 + cc (⟨(1594323/40960 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 2 + cc (⟨(4782969/57344 : ℚ), (0 : ℚ)⟩ : QF (-1))) / (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (-1)) * tt ^ 7))).1, logs := [] }⟩
+def gkS0 : G0KStored (-1) := ⟨[(cc (⟨(0 : ℚ), (-2 : ℚ)⟩ : QF (-1)) * tt), (cc (⟨(1 : ℚ), (0 : ℚ)⟩ : QF (-1)))], 0⟩
+def pr2G : Producers2 :=
+  ⟨fun _ => some { d := (-1), s := gkS0, w := ⟨gkW.X, gkW.Y, some ⟨0, []⟩⟩ }, fun _ => none,
+    fun _ => none, fun _ => none⟩
+#guard checkG0F ((toG0F eG).getD default) cFz
+#guard via (routeExpr5 pr0 pr20 prFz eG) = "g0f"
+#guard via (routeExpr5 pr0 pr2G prFz eG) = "base g0k"
+#guard (routeExpr5 pr0 pr2G prFz eG).verdict = some true
+
+end Risch.G0F.Route.TestsZ
 
 
 /-! ### v2, review M-1: checklist item 11 on ADR 0017's Sq route, with an honest G0-F certificate

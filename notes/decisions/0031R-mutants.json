@@ -22,10 +22,7 @@
   "verdict5_false_holds",
   "verdict_of_rootOverLog4"
  ],
- "equivalent": {
-  "MB": "G0-F is asked only on inputs whose routeExpr4 answer is a normalized-Hyp integral; Hyp's curves have genus ≥ 1 (checkCurve: P squarefree, deg ≥ 3), so no certificate passes checkG0F there (a passing one gives ℚ(x, w) ≅ ℚ(s), ADR 0031 S3/S4), runG0F refuses and RF8 returns routeExpr4's answer: the same run on every input (review M-1)",
-  "MC": "as MB, for any normalized-Hyp answer (hyp, hypB, hypK): genus ≥ 1 throughout"
- },
+ "equivalent": {},
  "required": {},
  "mutants": [
   {
@@ -127,6 +124,21 @@
    "name": "M12 r^-1 read as r",
    "old": "  if k = 1 then r else if k = -1 then .inv r",
    "new": "  if k = 1 then r else if k = -1 then r"
+  },
+  {
+   "name": "MHB G0-F asked after a HypB answer (re-review M-1′)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if rootOverLog4 r4 || (match r4 with | .base (.base (.hypB ..)) => true | _ => false) then\n"
+  },
+  {
+   "name": "MHK G0-F asked after a HypK answer (re-review M-1′)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if rootOverLog4 r4 || (match r4 with | .base (.base (.hypK ..)) => true | _ => false) then\n"
+  },
+  {
+   "name": "MGK G0-F asked after a G0K answer (re-review M-1′)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if rootOverLog4 r4 || (match r4 with | .base (.base (.g0k ..)) => true | _ => false) then\n"
   }
  ]
 }
