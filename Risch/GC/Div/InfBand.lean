@@ -262,7 +262,7 @@ theorem localData_inf (hmax : checkMaxAt C B mc = true) (Bi : OrderBasis) (fw : 
     (hmem : (fw.places.zip ms).all (fun wm => (infCoords C B N δ d).2.all fun a =>
       memInf C (infCoords C B N δ d).1 wm.1 wm.2 a) = true)
     (hinj : leftInv Lk (psiInf C (infCoords C B N δ d).1 (infCoords C B N δ d).2 fw ms) = true) :
-    Key.LocalData (fun i => (ε i).comp (phiInf C : FF C →+* FF C.atInf)) (aeval (xF C)⁻¹).toRingHom X
+    Key.LocalData (fun i => (ε i).comp (phiInf C : FF C →+* FF C.atInf)) (aeval (R := ℚ) (xF C)⁻¹).toRingHom X
       (fun i => (fw.places.get i).e) (fun i => ms.getD i 0)
       (fun j : Fin C.n => (xF C) ^ (d.getD j 0) * (vecL B C (colN N C.n j) / ιA (CPolynomial.toPoly δ))) := by
   have pc : ∀ i : Fin fw.places.length, PlaceCheck C.atInf Bi pX (fw.places.get i) := fun i => by
