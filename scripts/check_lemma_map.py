@@ -44,7 +44,9 @@ Further checks (added for the v0.5 review):
    is an error (prose goes to notes/lemma-map-README.md: the map is merged with git's `union`
    driver, which could keep two versions of a prose line unnoticed), and so is a repeated
    heading. Every row ID is either ADR-scoped, `RISCH-<ADR>-<k>` with `<ADR>` four digits naming
-   an existing `<decisions-dir>/<ADR>-*.md` (file names only are read) and `<k>` a positive
+   an existing `<decisions-dir>/<ADR>-*.md` (file names only are read) or a number reserved in
+   `<decisions-dir>/RESERVED.md` (the first column of its table: `NNNN` or a range `NNNN–NNNN`;
+   lead, 2026-11-16), and `<k>` a positive
    integer without leading zeros, or a legacy ID: `RISCH-<n>` with `n <= LEGACY_MAX`, or one of
    the other legacy prefixes (`INF-`, `DA-`, `MON-`, `TOW-`, `LIO-`, `RAT-`, `CERT-`, `EX-`).
    Anything else is an error (a new plain `RISCH-n`, a missing ADR, `RISCH-30-1`,
@@ -120,6 +122,26 @@ ADR_ID = re.compile(r"^RISCH-([0-9]{4})-([1-9][0-9]*)$")
 MAP_LINE = re.compile(r"^(?:$|\||#{1,6} \S)")
 README = "notes/lemma-map-README.md"  # named in messages only (the map's prose and rules)
 ADR_GLOB = "[0-9][0-9][0-9][0-9]-*.md"  # ADR file names only are read, never their contents
+RESERVED = "RESERVED.md"  # its table's first column only: the reserved numbers
+RESERVED_CELL = re.compile(r"^([0-9]{4})(?:\s*[–-]\s*([0-9]{4}))?$")
+
+
+def reserved_adrs(decisions):
+    """The ADR numbers reserved in `<decisions>/RESERVED.md`: each table row's first cell, a
+    number `NNNN` or a range `NNNN–NNNN` (other cells, e.g. a topic naming another ADR, never count)."""
+    p = Path(decisions) / RESERVED
+    out = set()
+    if not p.exists():
+        return out
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            continue
+        m = RESERVED_CELL.match(line.strip().strip("|").split("|")[0].strip())
+        if m:
+            lo = int(m.group(1))
+            hi = int(m.group(2)) if m.group(2) else lo
+            out |= {f"{n:04d}" for n in range(lo, hi + 1)}
+    return out
 
 
 def check_shape(map_path, decisions):
@@ -134,12 +156,13 @@ def check_shape(map_path, decisions):
     for h, lns in headings.items():
         if len(lns) > 1:
             errors.append(f"heading {h!r} repeated on lines {', '.join(map(str, lns))}")
-    adrs = {p.name[:4] for p in Path(decisions).glob(ADR_GLOB)}
+    adrs = {p.name[:4] for p in Path(decisions).glob(ADR_GLOB)} | reserved_adrs(decisions)
     for ln, rid, _cell, _status in all_rows(map_path):
         m = ADR_ID.match(rid)
         if m:
             if m.group(1) not in adrs:
-                errors.append(f"line {ln} ({rid}): ADR {m.group(1)} has no file in {decisions}")
+                errors.append(f"line {ln} ({rid}): ADR {m.group(1)} has no file in {decisions} "
+                              f"and is not reserved in its {RESERVED}")
             continue
         m = LEGACY_RISCH.match(rid)
         if m:

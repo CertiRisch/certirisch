@@ -41,7 +41,8 @@ lemma is not here, it is either infrastructure or it is missing.
    than one row, rejects non-table content in the map and a malformed or out-of-scheme ID, and
    warns when a `todo` row's planned name already exists.
 6. **IDs (lead, 2026-11-16).** A new row's ID is `RISCH-<ADR>-<k>`: `<ADR>` the four-digit number
-   of the ADR it serves (an existing `notes/decisions/<ADR>-*.md`), `<k>` = 1, 2, … within that
+   of the ADR it serves (an existing `notes/decisions/<ADR>-*.md`, or a number reserved in
+   `notes/decisions/RESERVED.md`), `<k>` = 1, 2, … within that
    ADR, chosen by the ADR's own session (e.g. `RISCH-0030-7`). Different ADRs cannot collide, and
    a repeated ID is an error. Existing IDs (`RISCH-1` … `RISCH-184`, the `LEGACY_MAX` in `scripts/check_lemma_map.py`; `INF-`, `DA-`, `MON-`,
    `TOW-`, `LIO-`, `RAT-`, `CERT-`, `EX-`) are unchanged and stay valid; a new plain `RISCH-n` is
