@@ -1,6 +1,9 @@
 # ADR 0026: transcendental constants for `integral` answers (an interval layer; constants as indeterminates, with side conditions)
 
-Status: **draft v1, for the lead's review brief (2026-11-14). Not signed off.** Nothing in `Risch/`
+Status: **draft v1.1 (2026-11-16): v1 plus the lead's answers to its three open questions and the
+alignment with ADR 0034 they asked for (sections "The lead's decisions on v1" and "Alignment with
+ADR 0034 (GAP-6)"). No definition, statement, test or result changed from v1. Under review. Not
+signed off.** Nothing in `Risch/`
 is changed. Number reserved on `main` (`44f2b50`, rule 14b). Branch `adr26-constants`
 (`~/scratch/wt-spike-interval-arithmetic`). The draft is `~/scratch/adr26/lean/Draft.lean`
 (Appendix A), the tests are `~/scratch/adr26/lean/Tests.lean` (Appendix B), and the producer and
@@ -491,14 +494,62 @@ no prototype count is claimed.
   would answer them, but a step must be a subterm (rule 9c), so that needs a new annotation.
   `log` of non-rational constants (`famOK`'s conservatism).
 
-## Open questions for the lead
+## The lead's decisions on v1 (2026-11-16)
 
-1. **Rule 9c and `G`'s conditions** (checklist item 1): acceptable as hypotheses cited by the
-   answer, given ADR 0018's K17?
-2. **The structural grammar** (decision 5): keep it this small (it covers every corpus condition),
-   or extend it (e.g. sums of `E`-values)?
-3. **`famOK`'s conservatism** (decision 8): accept the refusals, or prove injectivity for a larger
-   class in S3?
+The three open questions of v1, answered by the lead (verbatim: "(1) yes, G's computed conditions
+as hypotheses (rule 9c option (b); ADR 0018 K17's precedent); (2) yes, provided each structural
+rule is proved true in every exp/log structure; (3) yes, famOK's conservative refusals. Align
+GAP-6's leaf-class shape with ADR 0034 (signed off soon) where they touch."):
+
+1. **Rule 9c and `G`'s conditions: accepted.** The answer cites `G`'s conditions as hypotheses
+   (rule 9c option (b), with ADR 0018 K17 as the precedent). They are computed by the run:
+   `G.conditions` (ADR 0008 D2) and their classes (`classify`, from `e` and the condition). None
+   is chosen by the producer. The rule 9c table (checklist item 1) stands as written.
+2. **The structural grammar: accepted as it is, on one condition: each structural rule is proved
+   true in every exp/log structure.** KC2 (`structOK_sound`) already quantifies over every
+   `ExpLog` structure of characteristic 0 and every `X`. **Obligation for S2:** prove KC2 rule by
+   rule, one lemma per clause of `nzB`, `inPB` and `inAB`, each over every exp/log structure.
+   KC2 is then their case split. The clauses are:
+   - (a) a nonzero rational;
+   - (b) a product, negation, inverse or `zpow` of structural nonzeros;
+   - (c) `E b`;
+   - (d) `1 + E b` and `E b + 1`;
+   - (e) `E q − 1` for a rational `q ≠ 0`;
+   - (f) `logLinNZ`;
+   - (g) `E b ∈ P`;
+   - (h) `Lg u ∈ A`, and integer combinations of such terms (`inAB`).
+
+   S2 gives each lemma a positive and a negative test (Appendix B already has one of each for
+   every clause). It also re-runs the failure-site check with KC2's row naming the eight lemmas.
+3. **`famOK`'s conservative refusals: accepted.** `log(1 + log 2)`, `log(−1)` and the pair
+   `log 4`, `log 8` with no `log 2` remain refusals (F4). The guards that pin them stay.
+
+## Alignment with ADR 0034 (GAP-6)
+
+ADR 0034 (S0 of the integrator architecture; v2.2 on `adr34-s0`, `fdd9277`, signed off by the
+lead and not yet on `main`) gives every question class the shape `Problems`:
+- a question `Q` with `DecidableEq`;
+- Spec-typed answers `A q` with a meaning `Ok`;
+- a checker `chk` with `chk_sound`;
+- a pessimistic assumption `Pess`.
+
+It requires `Pess`/`Ok` to be realization-independent, `PessFaithful` and `OkComplete` for every
+class that can be cited, and producers only at leaf oracles. ARCHITECTURE §3 names GAP-6 for this
+ADR: the leaf class `ConstZero(c)` **in the formal model** (realization-independent). The analytic
+reading is a separate, weaker meaning that stays out of the leaf classes.
+
+The two designs touch at four points. **None changes v1's definitions or statements.**
+
+| # | where they touch | ADR 0034 | this ADR | alignment |
+|---|---|---|---|---|
+| A1 | the formal zero test | GAP-6 = `ConstZero(c)` in the formal model, realization-independent | the walk (`visitOne`) decides formal zeros exactly, inside every run; `structOK` is a sufficient test for "nonzero in **every** exp/log structure" (stronger than formally nonzero: `1 + log 2` is formally nonzero but `0` where `Lg 2 = −1`) | Both are stated in the tower's own data, so both are realization-independent, as ADR 0034 §6.3 requires. When a stage makes `ConstZero` a citable class (only F3 needs one), it takes ADR 0034's shape. Its question is `(TowerPres, Expr)` (`Expr` has `DecidableEq`). Its answer is `zero` with the walk's relation, or `nonzero`. `Ok` and `Pess` are about the formal level, and `chk` recomputes the walk (D12, so canonical). `OkComplete` holds inside `famOK`'s class (the walk decides). `PessFaithful` needs a test where `Pess` holds and one where it fails. **This ADR implements no such class, so these obligations do not fall due here** |
+| A2 | the analytic reading | outside the leaf classes | `realOnly` conditions are hypotheses of an `integral` answer, certified by KC4 (`Cond.RealHolds`). They are never questions and never cited | Already aligned. A real-only condition never enters a `Problems` class. A refusal at the precision check is a front-end refusal (ADR 0034 D8: `refused` comes from front ends, never from `report`) |
+| A3 | a level's constant field (ADR 0034 §6.1, signed at S1/S2) | `Lev.Const` with `D c = 0 ↔ c ∈ Const` decided, and `ConstCoords`. Sanity test: `log 2 ∉ Const` **over `ℚ(x)`'s level** (formal) | a constant step (`Step.log 2`, `t′ = 0`) puts `log 2` **into** the constant field of the level it builds. That is an irregular level in ADR 0034's sense, like Appendix B's `irregular_real` (`ℚ(t)`, `t′ = 0`) | Consistent: ADR 0034's test is about the level without the step. For the level `ℚ(c₁,…,c_r)(x)(θ…)` that `buildC` makes, S1/S2 must give `Const = ℚ(c₁,…,c_r)` and `ConstCoords` over it. The `c_i` are independent by `famOK` (KC6's `ofFamilies`). **Sanity tests to add when ADR 0034 D11 is signed off:** `log 2 ∈ Const` on the level with the step; `x ∉ Const` there; `log 4 = 2·log 2` as a coordinate vector. **The rank:** ADR 0034's measure is transcendence degree over ℚ, so each constant step adds 1 (unlike an algebraic O0c extension, which keeps the base's rank). This ADR makes no O0 calls, so the measure lemma is unaffected |
+| A4 | the meaning | `Answer.Holds` over realizations `Real` (D11, a proposal for S1), whose `constants` field maps every constant into `C`; a `Real` is a field hom | `integral` holds under every specialization `ψ` (KC1, a ring hom from a D-closed subring), in every structure where `e` is defined | A `Real` of `buildC`'s level is an injective specialization defined on the whole level, so KC3 implies the `integral` meaning under every `Real`. **Corollary to state once D11 is signed off (S1):** `integrateC_sound_real`, KC3 specialized to `Real`, with the realization-independent hypothesis "`e` defined". It is not drafted here, because D11's `Real` is not yet signed off |
+
+Nothing here is cited by an `unknown`: `integrateC` answers `integral` or refuses (decision 9). So
+`PessFaithful` and `OkComplete` (ADR 0034 §6.3) have no class to apply to in this ADR. They fall
+due with F3.
 
 ## Commands run (2026-11-14)
 
