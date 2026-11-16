@@ -605,6 +605,7 @@ import Risch.NonVac.CanonAccept
 import Risch.NonVac.RouteLevel
 import Risch.NonVac.RouteLevel3
 import Risch.NonVac.Conserv
+import Risch.Spec
 
 /-!
 # Risch: a verified integration procedure
