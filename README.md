@@ -125,6 +125,9 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
     give comes with an accepted certificate (`routed_check_of_hyp`, `routed2_check_of_hypB`,
     `routed2_check_of_hypK`), so no-flip holds on every input they answer. The proof builds the
     certificate itself (`canonCert`, `canon_accepts`).
+  - **Route-level, on ADR 0024's normalized routes** (amendment S7d): the same for every verdict of
+    `routeExpr3`'s normalized Hyp/HypB/HypK routes (`routed3_check_of_hyp`, `…_hypB`, `…_hypK`); on
+    the 91 trig entries `routeTrig3` answers, 91/91 accepted (on `e_t`).
   - **Conservative over ADR 0008.** Everything ADR 0008's checker accepts, this one accepts
     (`repOf_modelCheck`).
   - **Reach, through the Lean checker:**
@@ -133,7 +136,6 @@ what a cited `unknown` would mean, now hold vacuously for `risch`.
       case, covered by K7 (`g0_verdict_hmod`).
   - **Formal, not analytic.** The model sees no signs: `√(−x²)` has one.
   - **Open:**
-    - the route-level form for ADR 0024's normalized routes (S7d, the next amendment);
     - the trig layer over `ℚ(i)`.
 - **Trigonometric integrands by certificate, over `ℚ(i)`** (ADR 0018, M2-I): `Risch.M2I.integrateK e G`
   takes an exp/log expression `e` over a field of constants `K` with decidable ℚ-coordinates
