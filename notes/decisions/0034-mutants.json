@@ -1,0 +1,88 @@
+{
+ "draft": "/home/claude/scratch/adr34/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr34/Tests.lean"
+ ],
+ "helpers": [
+  "eval_bind",
+  "path_bind",
+  "eval_path_congr",
+  "stratOf_checked",
+  "mem_cited",
+  "cited_congr",
+  "cited_invariant",
+  "lift_checked",
+  "eval_flatten",
+  "path_flatten",
+  "admissible_lift",
+  "flatten_sound",
+  "implSound_comp",
+  "report_sound",
+  "exists_decisive",
+  "inj_sound"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 stratOf: no re-check",
+   "old": "  | some a => if P.chk q a then some a else none\n  | none => none\n\ntheorem stratOf_checked",
+   "new": "  | some a => some a\n  | none => none\n\ntheorem stratOf_checked"
+  },
+  {
+   "name": "M2 cited: isSome",
+   "old": "(p.path (stratOf O)).filter (fun q => (stratOf O q).isNone)",
+   "new": "(p.path (stratOf O)).filter (fun q => (stratOf O q).isSome)"
+  },
+  {
+   "name": "M3 cited: whole path",
+   "old": "(p.path (stratOf O)).filter (fun q => (stratOf O q).isNone)",
+   "new": "(p.path (stratOf O))"
+  },
+  {
+   "name": "M4 report: unknown and notElementary swapped",
+   "old": "if (cited O p).isEmpty then .notElementary else .unknown (cited O p)",
+   "new": "if (cited O p).isEmpty then .unknown (cited O p) else .notElementary"
+  },
+  {
+   "name": "M5 report: neg always notElementary",
+   "old": "if (cited O p).isEmpty then .notElementary else .unknown (cited O p)",
+   "new": ".notElementary"
+  },
+  {
+   "name": "M6 recheck: dropped",
+   "old": "  | some a => if P₁.chk q a then some a else none\n  | none => none\n\n/-- An implementation",
+   "new": "  | some a => some a\n  | none => none\n\n/-- An implementation"
+  },
+  {
+   "name": "M7 path: drops the asked question",
+   "old": "  | ask q k => q :: path σ (k (σ q))",
+   "new": "  | ask q k => path σ (k (σ q))"
+  },
+  {
+   "name": "M8 eval: ignores the answer",
+   "old": "  | ask q k => eval σ (k (σ q))",
+   "new": "  | ask q k => eval σ (k none)"
+  },
+  {
+   "name": "M9 flatten: no re-check",
+   "old": "(impl q).bind (fun o => flatten impl (k (recheck q o)))",
+   "new": "(impl q).bind (fun o => flatten impl (k o))"
+  },
+  {
+   "name": "M10 bind: ignores the answer",
+   "old": "  | ask q k, f => ask q (fun o => bind (k o) f)",
+   "new": "  | ask q k, f => ask q (fun _ => bind (k none) f)"
+  },
+  {
+   "name": "M11 inj: drops the answer",
+   "old": "  | .ask q k => .ask ⟨i, q⟩ (fun o => Prog.inj i (k o))",
+   "new": "  | .ask q k => .ask ⟨i, q⟩ (fun _ => Prog.inj i (k none))"
+  },
+  {
+   "name": "M12 report: pos reported as notElementary",
+   "old": "  | .pos c => .integral c\n  | .invalid w => .invalidTower w",
+   "new": "  | .pos _ => .notElementary\n  | .invalid w => .invalidTower w"
+  }
+ ]
+}
