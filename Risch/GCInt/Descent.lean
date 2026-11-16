@@ -83,6 +83,51 @@ lemma descent_coeff {μ : PQ} (hμ : (tp μ).Monic) {ι : Type*} [Fintype ι] (�
   rw [hc s]
   exact Finset.sum_eq_zero fun k _ => by rw [hq0, zero_smul]
 
+/-- **Descent of an order bound.** If at every root `θ` the combination `Σ_s γ_s ρ_θ(f_s)` has no
+coefficient below `b`, then no `f_s` has one. -/
+lemma descent_order {μ : PQ} (hμ : (tp μ).Monic) {ι : Type*} [Fintype ι] (γ : ι → Ck)
+    (hγ : LinearIndependent ℚ γ) (rts : Finset Ck) (hrts : ∀ θ ∈ rts, (tp μ).eval₂ (algebraMap ℚ Ck) θ = 0)
+    (hcard : rts.card = (tp μ).natDegree) (f : ι → LaurentSeries (AdjoinRoot (tp μ))) (b : ℤ)
+    (h : ∀ θ (hθ : θ ∈ rts) (n : ℤ), n < b →
+      (∑ s, HahnSeries.C (γ s) * lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ (hrts θ hθ)) (f s)).coeff n = 0) :
+    ∀ s (n : ℤ), n < b → (f s).coeff n = 0 := by
+  intro s n hn
+  refine descent_coeff hμ γ hγ rts hrts hcard (fun s => (f s).coeff n) (fun θ hθ => ?_) s
+  have := h θ hθ n hn
+  rw [HahnSeries.coeff_sum] at this
+  rw [← this]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  rw [HahnSeries.C_apply, HahnSeries.coeff_single_mul, sub_zero, lmap_coeff]
+
 end Descent
+
+/-- A height-one prime containing a listed `π` is one of the fibre's places (S8's completeness). -/
+lemma fin_listed {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+    (hmax : checkMaxAt C B mc = true) {fw : FibreW} (hfw : checkFibre C B fw = true)
+    (v : IsDedekindDomain.HeightOneSpectrum (OC C))
+    (hπ : algebraMap (Polynomial ℚ) (OC C) (tp fw.π) ∈ v.asIdeal) :
+    ∃ (i : ℕ) (hi : i < fw.places.length), PlaceIs C fw.places[i] v.asIdeal := by
+  obtain ⟨P, -, hP, -, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hmax fw hfw
+  obtain ⟨w0, hw0⟩ := List.exists_mem_of_ne_nil _ (fibre_nonempty hmax hfw)
+  have pc := placeCheck_of ((checkFibre_spec hfw).1 w0 hw0)
+  have hirr := irreducible_of_checkIrrQ _ _ pc.πIrr
+  haveI := v.isPrime
+  have hlo : v.asIdeal.LiesOver (Ideal.span {tp fw.π}) := by
+    refine ⟨(PrincipalIdealRing.isMaximal_of_irreducible hirr).eq_of_le
+      (Ideal.comap_ne_top _ v.isPrime.ne_top) ?_⟩
+    rw [Ideal.span_le, Set.singleton_subset_iff]
+    exact hπ
+  obtain ⟨i, hi⟩ := hcomp _ v.isPrime hlo
+  obtain ⟨ε, hε, hv⟩ := hP i
+  exact ⟨i, i.2, ε, hε, hi ▸ hv⟩
+
+lemma orderTop_ge_of_coeff {K : Type*} [Field K] {f : LaurentSeries K} {b : ℤ}
+    (h : ∀ n : ℤ, n < b → f.coeff n = 0) : (b : WithTop ℤ) ≤ f.orderTop := by
+  by_cases hf : f = 0
+  · rw [hf, HahnSeries.orderTop_zero]; exact le_top
+  rw [← HahnSeries.order_eq_orderTop_of_ne_zero hf]
+  exact WithTop.coe_le_coe.2 (by
+    by_contra hlt
+    exact HahnSeries.coeff_order_eq_zero.not.mpr hf (h _ (not_le.mp hlt)))
 
 end Risch.GCInt
