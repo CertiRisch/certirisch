@@ -23,7 +23,7 @@ open scoped Differential
 
 abbrev x0 : Lvl 0 := LvlK.x 0
 abbrev u (a : Lvl 0) : Lvl 1 := LvlK.up a
-abbrev t1 : Lvl 1 := LvlK.x 1
+abbrev t1 : Lvl 1 := LvlK.t 0
 abbrev B := Tower.base
 
 instance : Differential (Lvl 0) := ⟨B.D⟩
@@ -98,7 +98,7 @@ def elib := coreG .exp (1 : Lvl 0) (drvs combFam B).param 0 ![ofL t1]
 
 #guard (elib.map (·.1)).isSome
 #guard (etree.eval σlib).map (·.1) == elib.map (·.1)
-#guard (etree.path σlib).map nm == ["prde1"]
+#guard (etree.path σlib).map nm == ["prde1", "prde2"]
 #guard (etree.eval σlib).map (·.1) ==
   (coreG .exp (1 : Lvl 0) (belowOf (Q := PLDQ B) B σlib) 0 ![ofL t1]
     (liReduceExp (1 : Lvl 0) ![ofL t1])).map (·.1)

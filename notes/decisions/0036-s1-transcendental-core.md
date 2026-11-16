@@ -798,7 +798,7 @@ No other definition changed. New lemmas: `rdeCoeff_qlog`, `not_isLogDerivRadical
 
 | tree | honest input | negative control |
 |---|---|---|
-| `expRounds` (via `coreG .exp`) | `ℚ(x)(eˣ)`, LimitedIntegrate of `t`: asks one `prde` | the round's `prde` with a shifted coefficient (differs); `prde` passed through (`none`) |
+| `expRounds` (via `coreG .exp`) | `ℚ(x)(eˣ)`, LimitedIntegrate of `t`: two `prde` rounds | the round's `prde` with a shifted coefficient (differs); `prde` passed through (`none`) |
 | `primRounds` (via `paramPrimX0`) | `ℚ(x)(log x)`, `f = 1/x`, `g = 1`: two `prde` rounds | the shifted-coefficient mutant (differs) |
 | `coreG` | both of the above | both of the above |
 | `paramPrimX0` | the same input: `ld (−1/x)`, `li`, then the rounds | the forged `ld` answer `yes x` next to the honest `yes (1/x)`: rejected by `LChk` and by the tree's own guard (`none`) |
