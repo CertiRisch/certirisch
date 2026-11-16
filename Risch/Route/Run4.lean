@@ -642,15 +642,42 @@ inductive Routed4 (e : Expr) where
   | base (r : Routed3 e)
   | g0x (r : G0XResult e)
 
-/-- **RR2. The run.** `routeExpr3` first; only where it has no verdict, `runG0X e`; a refusal of
-`runG0X` gives `routeExpr3`'s answer back. -/
+/-- **RR2′ (amendment R2, signed off 2026-11-16): the trigger, an allowlist.** `runG0X` may answer
+only where `routeExpr3` gave ADR 0008's checked report back **of kind `rootOverLog`**. Every other
+answer without a verdict (a report of another kind, `undefined` among them; `unknown` with cited
+questions; `invalidTower`; `failed`) is kept (ADR 0031 amendment R's review H-1, applied here). -/
+def g0xTrigger {e : Expr} : Routed3 e → Bool
+  | .base (.base (.direct (.report _ o _))) => o.kind == .rootOverLog
+  | _ => false
+
+/-- **RR2′. The run.** `routeExpr3` first; only where `g0xTrigger` holds of its answer, `runG0X e`;
+a refusal of `runG0X` gives `routeExpr3`'s answer back. (Amendment R's RR2 asked `runG0X` wherever
+`routeExpr3` had no verdict.) -/
 def routeExpr4 (pr : Producers) (pr2 : Producers2) (e : Expr) : Routed4 e :=
-  match (routeExpr3 pr pr2 e).verdict with
-  | some _ => .base (routeExpr3 pr pr2 e)
-  | none =>
+  if g0xTrigger (routeExpr3 pr pr2 e) then
     match runG0X e with
     | .refused _ => .base (routeExpr3 pr pr2 e)
     | r => .g0x r
+  else .base (routeExpr3 pr pr2 e)
+
+/-- The trigger's answers are the `rootOverLog` reports (the allowlist, unfolded). -/
+lemma g0xTrigger_iff {e : Expr} (r : Routed3 e) :
+    g0xTrigger r = true ↔ ∃ w o h, r = .base (.base (.direct (.report w o h))) ∧
+      o.kind = .rootOverLog := by
+  constructor
+  · intro hT
+    unfold g0xTrigger at hT
+    split at hT
+    · next w o h => exact ⟨w, o, h, rfl, by simpa using hT⟩
+    · cases hT
+  · rintro ⟨w, o, h, rfl, hk⟩
+    simp [g0xTrigger, hk]
+
+/-- A report has no verdict, so the trigger only fires where `routeExpr3` has none. -/
+lemma verdict_of_g0xTrigger {e : Expr} {r : Routed3 e} (hT : g0xTrigger r = true) :
+    r.verdict = none := by
+  obtain ⟨w, o, h, rfl, -⟩ := (g0xTrigger_iff r).1 hT
+  rfl
 
 section Meaning
 
@@ -676,7 +703,11 @@ answer. **Proved.** -/
 theorem routeExpr4_base_of_verdict (pr : Producers) (pr2 : Producers2) (e : Expr) {b : Bool}
     (h : (routeExpr3 pr pr2 e).verdict = some b) :
     routeExpr4 pr pr2 e = .base (routeExpr3 pr pr2 e) := by
-  unfold routeExpr4; rw [h]
+  have hT : g0xTrigger (routeExpr3 pr pr2 e) = false := by
+    cases hc : g0xTrigger (routeExpr3 pr pr2 e)
+    · rfl
+    · rw [verdict_of_g0xTrigger hc] at h; cases h
+  unfold routeExpr4; rw [hT]; rfl
 
 /-- **RR6 (no answer lost, no flip).** A verdict of `routeExpr3` is `routeExpr4`'s. **Proved.** -/
 theorem routeExpr4_verdict_of (pr : Producers) (pr2 : Producers2) (e : Expr) (b : Bool)
@@ -688,7 +719,10 @@ run is `routeExpr3`'s answer. **Proved.** -/
 theorem routeExpr4_base_of_refused (pr : Producers) (pr2 : Producers2) (e : Expr)
     (h : (routeExpr3 pr pr2 e).verdict = none) {msg : String} (hr : runG0X e = .refused msg) :
     routeExpr4 pr pr2 e = .base (routeExpr3 pr pr2 e) := by
-  unfold routeExpr4; rw [h]; simp only; rw [hr]
+  unfold routeExpr4
+  split
+  · rw [hr]
+  · rfl
 
 /-- **RR8 (provenance, rule 9c).** A `g0x` answer is `runG0X e`, computed from `e` alone, after
 `routeExpr3` had no verdict; never a refusal. **Proved.** -/
@@ -697,14 +731,43 @@ theorem routeExpr4_g0x (pr : Producers) (pr2 : Producers2) (e : Expr) (r : G0XRe
     (routeExpr3 pr pr2 e).verdict = none ∧ r = runG0X e ∧ ∀ msg, r ≠ .refused msg := by
   unfold routeExpr4 at h
   split at h
-  · cases h
-  · rename_i hv
-    refine ⟨hv, ?_⟩
+  · rename_i hT
+    refine ⟨verdict_of_g0xTrigger hT, ?_⟩
     revert h
     cases hrun : runG0X e with
     | refused m => intro h; cases h
     | integral P hP v c₀ w => intro h; cases h; exact ⟨rfl, fun msg h' => by cases h'⟩
     | notElementary P hP j m => intro h; cases h; exact ⟨rfl, fun msg h' => by cases h'⟩
+  · cases h
+
+/-- **RR15 (amendment R2: the allowlist).** A `g0x` answer replaces exactly a checked
+`report rootOverLog` of `routeExpr3`: never a report of another kind (`undefined` among them),
+`unknown` with cited questions, `invalidTower` or `failed`. **Proved.** -/
+theorem routeExpr4_g0x_trigger (pr : Producers) (pr2 : Producers2) (e : Expr) (r : G0XResult e)
+    (h : routeExpr4 pr pr2 e = .g0x r) :
+    ∃ w o h, routeExpr3 pr pr2 e = .base (.base (.direct (.report w o h))) ∧
+      o.kind = .rootOverLog := by
+  unfold routeExpr4 at h
+  split at h
+  · rename_i hT; exact (g0xTrigger_iff _).1 hT
+  · cases h
+
+/-- **RR16 (amendment R2).** Wherever the trigger does not hold, the extended run is
+`routeExpr3`'s answer. **Proved.** -/
+theorem routeExpr4_base_of_not_trigger (pr : Producers) (pr2 : Producers2) (e : Expr)
+    (h : g0xTrigger (routeExpr3 pr pr2 e) = false) :
+    routeExpr4 pr pr2 e = .base (routeExpr3 pr pr2 e) := by
+  unfold routeExpr4; rw [h]; rfl
+
+/-- **RR17 (amendment R2, RR16's case of ADR 0031 R's H-1).** A checked `undefined` report of
+`routeExpr3` is kept. **Proved.** -/
+theorem routeExpr4_base_of_undefined (pr : Producers) (pr2 : Producers2) (e : Expr)
+    {w : ReportCert} {o : ReportOut} {h : checkReport e w = .ok o}
+    (h3 : routeExpr3 pr pr2 e = .base (.base (.direct (.report w o h))))
+    (hk : o.kind = .undefined) :
+    routeExpr4 pr pr2 e = .base (routeExpr3 pr pr2 e) := by
+  apply routeExpr4_base_of_not_trigger
+  rw [h3]; simp [g0xTrigger, hk]
 
 section Sound
 
@@ -724,10 +787,10 @@ theorem routeExpr4_sound (pr : Producers) (pr2 : Producers2) (e : Expr)
     have : r = routeExpr3 pr pr2 e := by
       unfold routeExpr4 at hr
       split at hr
-      · injection hr with h; exact h.symm
       · split at hr
         · injection hr with h; exact h.symm
         · cases hr
+      · injection hr with h; exact h.symm
     subst this
     exact routeExpr3_sound pr pr2 e hconst hC S X hX hgen hdef
   | g0x r =>
@@ -748,10 +811,10 @@ theorem routeExpr4_integral (pr : Producers) (pr2 : Producers2) (e : Expr)
     have : r = routeExpr3 pr pr2 e := by
       unfold routeExpr4 at hr
       split at hr
-      · injection hr with h'; exact h'.symm
       · split at hr
         · injection hr with h'; exact h'.symm
         · cases hr
+      · injection hr with h'; exact h'.symm
     subst this
     exact routeExpr3_integral pr pr2 e hconst hC S X hX hgen hdef h
   | g0x r =>

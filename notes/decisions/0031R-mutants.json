@@ -1,0 +1,144 @@
+{
+ "draft": "/home/claude/scratch/adr31r/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr31r/Tests.lean"
+ ],
+ "helpers": [
+  "base_eq",
+  "evalL_zp",
+  "exists_reads",
+  "getD_of_prefix",
+  "nodeOf_spec",
+  "rad_value",
+  "routeExpr5_base_of_none",
+  "routeExpr5_base_of_not_rootOverLog",
+  "routeExpr5_base_of_refused",
+  "routeExpr5_base_of_verdict",
+  "routeExpr5_g0f",
+  "routeExpr5_integral",
+  "routeExpr5_sound",
+  "routeExpr5_verdict_of",
+  "routed5_no_flip",
+  "verdict5_false_holds",
+  "verdict_of_rootOverLog4"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 conservativity dropped: G0-F asked on every answer",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if true then\n"
+  },
+  {
+   "name": "M2 a refusal answered as g0f",
+   "old": "      | .refused _ => .base r4\n      | r => .g0f inp r",
+   "new": "      | r => .g0f inp r"
+  },
+  {
+   "name": "M13 allowlist dropped: any no-verdict answer replaced (v2, review H-1)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if r4.verdict.isNone then\n"
+  },
+  {
+   "name": "M14 allowlist widened to undefined reports (v2, review H-1)",
+   "old": "decide (o.kind = .rootOverLog)",
+   "new": "decide (o.kind = .rootOverLog ∨ o.kind = .undefined)"
+  },
+  {
+   "name": "MA G0-F asked after a true verdict (review)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if rootOverLog4 r4 || r4.verdict == some true then\n"
+  },
+  {
+   "name": "MB G0-F asked after a normalized-Hyp integral (review)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if rootOverLog4 r4 || (match r4 with | .base (.hyp _ _ _ _ _ (.integral ..)) => true | _ => false) then\n"
+  },
+  {
+   "name": "MC G0-F asked after any normalized-Hyp answer (review)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if rootOverLog4 r4 || (match r4 with | .base (.hyp ..) => true | _ => false) then\n"
+  },
+  {
+   "name": "MD G0-F asked after an ADR 0014 G0 answer (review)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if rootOverLog4 r4 || (match r4 with | .base (.base (.base (.g0 ..))) => true | _ => false) then\n"
+  },
+  {
+   "name": "MS G0-F asked after an Sq answer (v2, review M-1)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if rootOverLog4 r4 || (match r4 with | .base (.base (.sq ..)) => true | _ => false) then\n"
+  },
+  {
+   "name": "MG node key: radicand only when q = 4 (review L-3)",
+   "old": "s.1.findIdx? (· == (a, q))",
+   "new": "s.1.findIdx? (fun k => k.1 == a && (k.2 == q || q == 4))"
+  },
+  {
+   "name": "M3 no node reuse",
+   "old": "  | some i => some (i, s)\n",
+   "new": "  | some _ => some (s.1.length, (s.1 ++ [(a, q)], s.2 ++ [⟨b, q⟩]))\n"
+  },
+  {
+   "name": "M4 node key without q",
+   "old": "s.1.findIdx? (· == (a, q))",
+   "new": "s.1.findIdx? (·.1 == a)"
+  },
+  {
+   "name": "M5 integer power made a node",
+   "old": "    if c.den = 1 then pure (zp u c.num)",
+   "new": "    if false then pure (zp u c.num)"
+  },
+  {
+   "name": "M6 negative power not inverted",
+   "old": "  else if 0 ≤ k then .pow r k.toNat else .inv (.pow r k.natAbs)",
+   "new": "  else if 0 ≤ k then .pow r k.toNat else .pow r k.natAbs"
+  },
+  {
+   "name": "M7 no-node guard dropped",
+   "old": "if ns.isEmpty then none else some ⟨ns, f⟩",
+   "new": "some ⟨ns, f⟩"
+  },
+  {
+   "name": "M8 other exp/log forms accepted",
+   "old": "  | _ => failure\n",
+   "new": "  | _ => pure .x\n"
+  },
+  {
+   "name": "M9 g0f verdict false",
+   "old": "  | .g0f _ (.integral ..) => some true",
+   "new": "  | .g0f _ (.integral ..) => some false"
+  },
+  {
+   "name": "M10 new node's index q fixed to 2",
+   "old": "(s.1 ++ [(a, q)], s.2 ++ [⟨b, q⟩]))",
+   "new": "(s.1 ++ [(a, q)], s.2 ++ [⟨b, 2⟩]))"
+  },
+  {
+   "name": "M11 radical numerator dropped",
+   "old": "      pure (zp (.root i) c.num)",
+   "new": "      pure (zp (.root i) 1)"
+  },
+  {
+   "name": "M12 r^-1 read as r",
+   "old": "  if k = 1 then r else if k = -1 then .inv r",
+   "new": "  if k = 1 then r else if k = -1 then r"
+  },
+  {
+   "name": "MHB G0-F asked after a HypB answer (re-review M-1′)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if rootOverLog4 r4 || (match r4 with | .base (.base (.hypB ..)) => true | _ => false) then\n"
+  },
+  {
+   "name": "MHK G0-F asked after a HypK answer (re-review M-1′)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if rootOverLog4 r4 || (match r4 with | .base (.base (.hypK ..)) => true | _ => false) then\n"
+  },
+  {
+   "name": "MGK G0-F asked after a G0K answer (re-review M-1′)",
+   "old": "  if rootOverLog4 r4 then\n",
+   "new": "  if rootOverLog4 r4 || (match r4 with | .base (.base (.g0k ..)) => true | _ => false) then\n"
+  }
+ ]
+}
