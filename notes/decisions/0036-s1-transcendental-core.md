@@ -1,6 +1,7 @@
 # ADR 0036: S1 of the integrator architecture — the transcendental core over an abstract level
 
-**Status:** **draft v1, for the lead's review brief** (2026-11-16). Not signed off. Branch `adr36-s1`
+**Status:** **draft v1, under review** (2026-11-16). §4.2's route is decided provisionally, as
+proposed ADR 0034 amendment A. Not signed off. Branch `adr36-s1`
 (`~/scratch/wt-adr36`).
 - **Number:** 0036.
   - The reservation (rule 14b) is a documentation-only commit **queued under the gate lock** (2026-11-16), behind another session's 4-hour measurement run. It will be recorded here when it lands.
@@ -151,10 +152,11 @@ Axioms of the proved items: `realization_real_inverse`, `MonoStep.not_regular`, 
 - **Then implemented questions never appear on the path** (S20's argument, over correct
   strategies), and S27 gives the strategy S8 needs.
 
-**For the lead:** adopt S27's route, which amends ADR 0034's obligation 2 to leaves plus
-`ImplDecidesC`, or require the descent lemma. That would be a positive-and-negative answer type for
-implemented classes, with `OkComplete` from descent. *Our recommendation: S27's route;* the descent
-lemma stays optional.
+**Decided provisionally (lead, 2026-11-16): S27's route, pending the review.**
+- It amends a signed-off obligation of ADR 0034, so it is recorded as **proposed ADR 0034
+  amendment A**: `notes/decisions/0034-amendment-A-leaf-completeness.md`, with the reason.
+- **The rejected alternative,** kept optional: the descent lemma, with a positive-and-negative
+  answer type for implemented classes and `OkComplete` from descent.
 
 ## 5. S0's obligations and debts, carried forward
 
@@ -349,7 +351,7 @@ implementation at M3:
 **Stop triggers:**
 1. any M2 body over 2× its existing spec, raw (the lead's metric);
 2. S23 false on any corpus entry (a verdict difference);
-3. §4.2 unresolved at M4 (neither S27's route nor the descent lemma signed off);
+3. §4.2 unresolved at M4 (amendment A not signed off, and the descent lemma not chosen instead);
 4. a provenance body needing a change to be refined (a signed-off definition);
 5. any M0 proof failing when moved into the library.
 
