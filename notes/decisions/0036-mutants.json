@@ -74,6 +74,16 @@
    "name": "M7 pld undecided accepted",
    "old": "  | .pld _ _, .undecided => false\n",
    "new": "  | .pld _ _, .undecided => true\n"
+  },
+  {
+   "name": "M8 libKind int verdicts swapped",
+   "old": "  | .int a => match runUW combFam T a with\n    | .int .. => some true\n    | .no => some false",
+   "new": "  | .int a => match runUW combFam T a with\n    | .int .. => some false\n    | .no => some true"
+  },
+  {
+   "name": "M9 libKind li constant some true",
+   "old": "  | .li α η => match (drvs combFam T).li α η with\n    | some (.sol _ _, _) => some true\n    | some (.no, _) => some false",
+   "new": "  | .li α η => match (drvs combFam T).li α η with\n    | some (.sol _ _, _) => some true\n    | some (.no, _) => some true"
   }
  ],
  "prop_mutants": [
@@ -126,7 +136,82 @@
    "name": "P10 pld Ok yes drops z ≠ 0",
    "old": "  | .pld η α, .yes m z => z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z\n",
    "new": "  | .pld η α, .yes m z => α = (m : Lvl n) * η + T.D z / z\n"
+  },
+  {
+   "name": "P11 LPess li := True (review X6)",
+   "old": "      ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n α = b′ + c * emb C n η\n  | .rde",
+   "new": "      True\n  | .rde"
+  },
+  {
+   "name": "P12 LPess int := True (review X7)",
+   "old": "      ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n a)\n  | .pld",
+   "new": "      True\n  | .pld"
+  },
+  {
+   "name": "P13 MonoStep.Regular := False (review X9)",
+   "old": "  ∀ a : s.up.E, s.up.D a = 0 → ∃ b : k.E, k.D b = 0 ∧ a = s.emb b",
+   "new": "  False"
+  },
+  {
+   "name": "P14 logMono drops the log shape (θ := 0)",
+   "old": "  θ := Lvl.t n\n  shape := Tower.D_log_t T u hu",
+   "new": "  θ := 0\n  shape := Tower.D_log_t T u hu"
+  },
+  {
+   "name": "X1 spec skips the tower check",
+   "old": "  | .relation w => .ret (.invalid w)\n",
+   "new": "  | .relation _ => flatten (implComp L T) (.ask (LQ.int f) fun o => match o with\n      | some c => .ret (.pos c)\n      | none => .ret .neg)\n"
+  },
+  {
+   "name": "X2 verdictA swaps integral/notElementary",
+   "old": "  | .integral _ => some true\n  | .notElementary => some false",
+   "new": "  | .integral _ => some false\n  | .notElementary => some true"
+  },
+  {
+   "name": "X3 levelOracle answers nothing",
+   "old": "  | .pld η α => some (combFam T η α)\n",
+   "new": "  | .pld _ _ => none\n"
+  },
+  {
+   "name": "X4 LevelImpl.step_decides dropped",
+   "old": "  step_decides : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n      ∀ q, (∀ η α, q ≠ LQ.pld η α) → ∀ σ, Checked σ → DecisiveOn σ (step T s q) →\n        (∃ a, (step T s q).eval σ = .ans a ∧ (levelClass.{u} (T.snoc s)).chk q a = true) ∨\n          (step T s q).eval σ = .no\n",
+   "new": ""
+  },
+  {
+   "name": "X5 LevelImpl.step_sound dropped",
+   "old": "  step_sound : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) → ImplSound (step T s)\n",
+   "new": ""
+  },
+  {
+   "name": "X8 S27 hleaf dropped",
+   "old": "    (hleaf : ∀ {m} (T' : Tower m) η α, ∃ a, (levelClass.{u} T').Ok (LQ.pld η α) a)\n",
+   "new": ""
+  },
+  {
+   "name": "X10 QLogQ pld := True (H1)",
+   "old": "  | .pld η α => letI : Differential (Lvl n) := ⟨T.D⟩; ∃ b, η = T.D b ∧ QLog.IsQLogForm α",
+   "new": "  | .pld _ _ => True"
+  },
+  {
+   "name": "X11 P11bLevel.step_qlog dropped (H1)",
+   "old": "  step_qlog : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n    ∀ q (σ : Strategy (levelClass.{u} T)), ∀ q' ∈ (step T s q).path σ, QLogQ T q'\n",
+   "new": ""
+  },
+  {
+   "name": "X12 P11bLevel.refines dropped (H1)",
+   "old": "  refines : ∀ {n} (T : Tower n), IsRegularTower T → ∀ q : LQ n,\n    ioutKind ((implComp toLevelImpl T q).eval (stratOf (oracleBelow T))) = libKind T q",
+   "new": ""
   }
  ],
- "prop_survivors": {}
+ "prop_survivors": {
+  "X1": "milestone debt (review M2): M3's end-to-end #guards on the spec's answer for an irregular tower (needs a P11bLevel) and M4's S24 proof (invalidTower is data-level)",
+  "X2": "milestone debt (review M2): M4's S23 proof (risch_verdict_eq_spec) and M5's corpus verdict comparison",
+  "X3": "milestone debt (review M2): M4's S26 proof (combFam must decide the leaves) and M3's end-to-end #guards",
+  "X4": "milestone debt (review M2): M4's S26 proof (no_passthrough needs step_decides)",
+  "X5": "milestone debt (review M2): M4's S24 proof (flatten_sound needs ImplSound)",
+  "X8": "milestone debt (review M2): M4's proof of S27, if the optional lemma is built (review H2: S1 does not need it)",
+  "X10": "milestone debt (review M2): M4's S26 proof (b1At_qlog needs the ℚ-log shape)",
+  "X11": "milestone debt (review M2): M4's S26 proof (step_qlog is its leaf-decisiveness input)",
+  "X12": "milestone debt (review M2): M4's S23/S26 proofs (refines at int f) and M5's corpus comparison"
+ }
 }

@@ -1,9 +1,22 @@
-# ADR 0034 amendment A (proposed): answer-completeness for leaves, decisiveness over correct strategies
+# ADR 0034 amendment A (deferred): answer-completeness for leaves, decisiveness over correct strategies
 
-**Status:** **proposed** (lead, 2026-11-16: "S27's route provisionally, pending the review"). It is
-not signed off, and it amends a signed-off obligation of ADR 0034. Raised by ADR 0036 (S1) §4.2,
-where the full argument and the Lean statements are (Appendix A there: `ImplDecidesC`,
-`exists_decisive_correct_leaves`, `pld_okComplete`).
+**Status:** **deferred to S5/S6** (lead, 2026-11-16, on ADR 0036's review H2), not proposed for
+sign-off now. Earlier: proposed provisionally (lead, 2026-11-16: "S27's route provisionally,
+pending the review"). ADR 0036 (S1) does not need it: its S25 is proved from S26 (the transcendental
+core never answers `unknown`). It is decided at the first stage where `unknown` is reachable, on a
+real example.
+- **Route (d), checked in ADR 0036 §4.2 (E8, proved),** may make it unnecessary. v1's procedure specs
+  give the descent lemma for `int` and `li`, and for `rde` with a ℚ-log coefficient. With a semantic
+  `no` in the implemented answer types, and `rde` presented by ℚ-log data, `OkComplete (Comp T)`
+  holds on regular towers, so ADR 0034 stays unamended. **ADR 0036 recommends route (d) first.**
+- **If this amendment is taken instead,** the review's H2 (a)–(b) apply:
+  - `ImplDecidesC` must be a hypothesis or field (ADR 0036's S27 now has it);
+  - S8 needs a generic S8′ taking S27's path-decisive strategy in place of `OkComplete`;
+  - S14's second form must be restated path-locally (`DecisiveOn τ (spec …)` in place of
+    `∀ q, τ q ≠ none`).
+
+  These are changes to signed-off statements (corrections, not weakenings: the review), each
+  needing sign-off.
 
 ## The obligation amended
 

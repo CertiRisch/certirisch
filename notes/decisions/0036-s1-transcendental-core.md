@@ -1,27 +1,31 @@
 # ADR 0036: S1 of the integrator architecture — the transcendental core over an abstract level
 
-**Status:** **draft v1, under review** (2026-11-16). §4.2's route is decided provisionally, as
-proposed ADR 0034 amendment A. Not signed off. Branch `adr36-s1`
-(`~/scratch/wt-adr36`).
-- **Number:** 0036.
-  - The reservation (rule 14b) is a documentation-only commit **queued under the gate lock** (2026-11-16), behind another session's 4-hour measurement run. It will be recorded here when it lands.
-  - 0035 is another session's (GI5a), also queued.
-- **Draft files** (Lean, outside the repo): `~/scratch/adr36/Draft.lean` (Appendix A; Part 1 is ADR
-  0034's signed-off specification layer, verbatim; Part 2 is S1) and `Tests.lean` (Appendix B).
-  Compiled with `lake env lean` against a full build of this branch's base (`lake build`: 4,556
-  jobs, exit 0).
+**Status:** **draft v2, for a targeted re-review** (2026-11-16). Not signed off.
+- **v2** answers the independent review of v1 (`notes/reviews/2026-11-16-adr36.md`), following the
+  lead's instructions on it (§1.2; resolutions in §12).
+- **Branch** `adr36-s1` (`~/scratch/wt-adr36`).
+- **Number:** 0036, reserved on `main` (rule 14b, `8bf4149`, 2026-11-16).
+- **Draft files** (Lean, outside the repo): `~/scratch/adr36/Draft.lean` (Appendix A) and
+  `Tests.lean` (Appendix B).
+  - Part 1 of the draft is ADR 0034's signed-off specification layer, verbatim. Part 2 is S1.
+  - Compiled with `lake env lean` against a full build of this branch's base (`lake build`: 4,556
+    jobs, exit 0).
 - **The mutation spec:** `notes/decisions/0036-mutants.json`, run with `main`'s
   `scripts/mutate_common.py` (both modes).
+- **Proposed ADR 0034 amendment A** (`0034-amendment-A-leaf-completeness.md`) is **deferred** to
+  S5/S6 (review H2; §4.2). It is not proposed for sign-off with this ADR.
 
 **Sources:**
 - ADR 0034 (S0, signed off 2026-11-16) and its two review notes;
 - ARCHITECTURE v2.1 (spike branch);
 - the pilots (`s0probes/PilotNaive.lean`, `PilotExp.lean` v2.2);
-- the library's P11b specs (`Risch/P11b/Spec/*`).
+- the library's P11b specs (`Risch/P11b/Spec/*`) and K1's QLog lemmas (`Risch/QLog/*`).
 
 *Our reading* marks this ADR's interpretation.
 
-## 1. The lead's instruction (2026-11-16)
+## 1. The lead's instructions
+
+### 1.1 Go-ahead for S1 (2026-11-16)
 
 > Go-ahead for S1: draft its ADR first (reserve the next free number, rule 14b). Scope as in
 > ARCHITECTURE.md and ADR 0034 §6: the transcendental core over an abstract level, with v1's risch
@@ -34,15 +38,44 @@ proposed ADR 0034 amendment A. Not signed off. Branch `adr36-s1`
 > Conservativity guards (item 11) and non-vacuous controls (items 12, 13). Full checklist; stop
 > for my review brief.
 
+### 1.2 On the review (2026-11-16)
+
+> ADR 0036 review: copy ~/scratch/review-adr36/REPORT.md verbatim into notes/reviews/ with the
+> provenance check. Then v2:
+> - H1: state S23–S26 for the concrete implementation built from the P11b bodies (with their
+>   Refines lemmas), not for arbitrary LevelImpl; keep only generically true statements
+>   (soundness) generic. Add the QLog-shape constraint where the concrete proof needs it.
+> - H2: defer the §4.2 / ADR 0034 amendment to the first stage where unknown is reachable (S5/S6);
+>   prove S25 from S26 now (the reviewer's S25.lean); keep S27 and ImplDecidesC as optional lemmas;
+>   check route (d): whether v1's procedure specs give the descent lemma, so ADR 0034 can stay
+>   unamended. Record the outcome.
+> - M4: keep the architecture decision: the user-facing run stays risch, proved to refine the
+>   specification tree; drop integrateS1 as an executable entry point (or keep it noncomputable,
+>   for proofs only). M5 measures refinement agreement on the 173 entries with M4's list (split by
+>   route, zero unknown, time and peak RSS, certificates re-checked, a perturbed-L negative
+>   control).
+> - M1: D11's non-vacuity tests (Nonempty Real for ℚ(x) with d/dx via exists_realization and S21;
+>   a regular log x MonoStep and an irregular log 2x one; a DiffHom).
+> - M2 (list the survivors as milestone debts), M3 (li/int "fails" cases; PessFaithful for
+>   implemented classes recorded as deferred with H2), L1–L4 (restore the >10% timing trigger and
+>   add the S26 and H1 triggers; clarify or drop the S1Verdicts guard; per-body estimates at
+>   2.0–2.2× each body's spec).
+> Re-run the checklist; push; stop for a targeted re-review.
+
+(Earlier, on v1's §4.2: "S27's route provisionally, pending the review". The review's H2 and §1.2
+supersede it.)
+
 ## 2. Decision
 
 **S1 re-expresses v1's transcendental core** (exp/log towers over ℚ(x), constants ℚ) **as an
 instance of ADR 0034's specification layer:**
 1. **D11 is signed off here** (E1), made universe-polymorphic so that v1's `Realization` *is* a
-   `Real` (S21, proved). Sanity tests and statement-level controls are included, and P21/P22 are
-   caught (§7.8).
+   `Real` (S21, proved).
+   - **Non-vacuity tests** (E2c, review M1): a `Real` of ℚ(x) with d/dx exists; `log x` is a regular
+     `MonoStep` and `log 2x` after it an irregular one; the identity `DiffHom`. All proved.
+   - P21/P22 are caught (§7.8).
 2. **Towers are levels** (E2: `towerLev T := ⟨Lvl n, T.D⟩`). A tower step is a monomial step, regular
-   iff the tower is (S22, goal).
+   iff the tower is (S22, goal). Its log case is built (`logMono`, E2c).
 3. **The level's question classes** (E3: `levelClass T`):
    - `li` (limited integration, O3), `rde` (the Risch DE, O4's `m = 1` form), `int` (integration,
      O2): implemented classes, with **positive answers only**, meanings stated in the tower's own
@@ -51,26 +84,34 @@ instance of ADR 0034's specification layer:**
      `yes` by its identity, a `no` by recomputation).
 4. **Pess: the stated alternative to the descent lemma** (E3c). The implemented classes' `Pess`
    are closed statements over **every** model `MO C n`, so no realization appears; `pld`'s `Pess`
-   is in the tower's own data. The descent lemma ("no solution in `Lvl n` ⟹ none in `MO C n`") is
-   **not** needed for soundness, but it returns for one completeness route (§4.2, a decision for
-   the lead).
-5. **The per-level implementation contract** (E4: `LevelImpl`). For every regular tower step, an
-   implementation of the step's level questions by programs over the level below, with:
-   - **`ImplSound`** (explicit `no`s true), **`ImplExact`**, and **`ImplDecides`** as fields:
-     ADR 0034 §6.3 and CLAUDE.md item 13, per implementation;
-   - `pld` questions always `open` (the leaves).
-
-   The bodies are the P11b provenance trees: `stepLogW`, `stepExpR` and their stages, of which the
-   two pilots are already written.
-6. **The composed class, the specification program, the library oracle and `integrateS1`** (E5).
-   The specification program is the tower check, then the question `int f`, flattened through every
-   level below. `integrateS1 := report libOracle (spec T f)`.
+   is in the tower's own data.
+   - The descent lemma is **not** needed for soundness, and S1 needs no completeness route
+     (S25 follows from S26, §4.2).
+   - **Route (d) is checked** (E8, proved): v1's procedure specs give the descent lemma for `int` and
+     `li`, and for `rde` with a ℚ-log coefficient (§4.2).
+5. **Two implementation contracts** (review H1):
+   - **`LevelImpl`** (E4): for every regular tower step, an implementation of the step's level
+     questions by programs over the level below, with `ImplSound`, `ImplExact` and `ImplDecides` as
+     fields (ADR 0034 §6.3, CLAUDE.md item 13). `pld` questions are always `open`, at level 0 too.
+     **Soundness (S24) holds for every `LevelImpl`.**
+   - **`P11bLevel`** (E5g): the concrete implementation's interface, a `LevelImpl` whose trees
+     **ask only ℚ-log `pld` questions** (`step_qlog`) and **refine the P11b provenance bodies**
+     (`refines`, against the library's outcomes `libKind`).
+     - **S23, S25 and S26 are stated for `P11bLevel`.** S26 is false for an arbitrary `LevelImpl`
+       (review H1).
+     - The build provides `p11bLevel`, whose trees are the P11b bodies'.
+6. **The specification and its answer** (E5). The specification program is the tower check, then
+   the question `int f`, flattened through every level below. `specAnswer := report libOracle (spec
+   T f)` is **`noncomputable`, for proofs and M5's measurement only** (review M4).
+   - **The user-facing run stays `risch`,** proved to refine the specification on verdicts (S23).
+   - ARCHITECTURE v2 §2.7's decision ("`Prog` is not adopted as the executable representation")
+     stands.
 7. **The headline goals** (E6):
-   - S23: `risch` as an instance, **equal on verdicts**; P10 and P11a sit behind this equality;
-   - S24: soundness in every realization;
-   - S25: ADR 0034's S14, instantiated;
+   - S23: `risch` refines the specification on verdicts (P10 and P11a behind this equality);
+   - S24: soundness in every realization, for every `LevelImpl`;
+   - S25: ADR 0034's S14 instantiated, **proved** from S26;
    - S26: never `unknown`, v1's `risch_ne_unknown` carried over;
-   - S27 (E7): non-vacuity from the leaves.
+   - S27 (E7): optional.
 
 **"Concrete runs refining the specification through recorded traces"** (*our reading*, made
 precise):
@@ -79,8 +120,8 @@ precise):
 - Each P11b provenance body gets **`Refines` (ADR 0034 D7)**: under every checked strategy
   admissible on the path, the tree evaluates to the library body applied to callbacks built from
   the strategy (the pilots' `eval_eq`).
-- The cited questions of the library run are then `cited libOracle (spec T f)` (S26 makes it
-  `[]`).
+- Composed level by level (`eval_flatten`), these give `P11bLevel.refines`: under the library oracle,
+  each level question's tree has the library's outcome.
 - **No provenance body changes.** The trees are new code, proved equal to the signed-off bodies,
   under the case-split-first convention (ADR 0034 §5).
 
@@ -88,13 +129,15 @@ precise):
 
 | # | names | content |
 |---|---|---|
-| E1 | `Lev`, `Real`, `DiffHom`, `MonoKind` (with `general`), `MonoStep`, `MonoStep.Regular`, `Real.map` | **D11, final:** `Real`/`DiffHom` in any universe `u` (was `Type`); `Real.map` transports a realization along a `DiffHom` (uses `DiffHom.deriv`: P22). `AlgStep` is S3's and is not repeated here |
+| E1 | `Lev`, `Real`, `DiffHom`, `MonoKind` (with `general`), `MonoStep`, `MonoStep.Regular`, `Real.map` | **D11, final:** `Real`/`DiffHom` in any universe `u`; `Real.map` transports a realization along a `DiffHom` (uses `DiffHom.deriv`: P22) |
 | E2 | `towerLev`, `realOfRealization`, `realizationOfReal` | towers as levels; the realization equivalence |
+| E2c | `x0`, `DiffHom.id`, `logMono` (untrusted test helpers; `logMono` is S22's log case) | D11's non-vacuity controls (§2.1) |
 | E3 | `LQ`, `LA`, `LOk`, `LChk`, `LPess`, `levelClass` | the level's question classes (§2.3–2.4) |
-| E4 | `emptyClass`, `LevelImpl` | the per-level implementation contract (§2.5) |
-| E5 | `CompBelow`, `implComp`, `Comp`, `spec`, `levelOracle`, `oracleBelow`, `libOracle`, `integrateS1` | the composed class, the specification program, the library oracle, the S1 integrator |
+| E4 | `emptyClass`, `LevelImpl` (now with `base_pld_open`, review L1) | the soundness contract (§2.5) |
+| E5 | `CompBelow`, `implComp`, `Comp`, `spec`, `levelOracle`, `oracleBelow`, `libOracle`, `specAnswer` (`noncomputable`; was `integrateS1`) | the composed class, the specification program, the library oracle, the specification's answer |
+| E5g | `QLogQ`, `ioutKind`, `libKind`, `P11bLevel` | the concrete implementation's interface (§2.5, review H1) |
 | E6 | `verdictA`, `verdictR` | verdicts, for equality up to certificates |
-| E7 | `ImplDecidesC` | decisiveness over correct strategies (§4.2) |
+| E7 | `ImplDecidesC` | decisiveness over correct strategies (optional, §4.2) |
 
 **Notes:**
 - **`LOk (.pld η α) .no` is conditional:** `IsRegularTower T → ¬ IsLogDerivRadical η → ¬
@@ -103,90 +146,137 @@ precise):
   both conditions hold. `Pess` (`¬ IsExpLogDerivElt`) is unconditional and in the tower's own data,
   as v1's `PLDQ.Holds` is.
 - **`LA` is an `abbrev`,** so answers have their concrete types in meanings and checkers.
+- **`libKind` is the refinement target.** It names the library's signed-off procedures (`runUW`,
+  the drivers' `li`, `rdeFromParam`) with `combFam`, the oracle of `risch` (`rischB`), so it adds
+  no trusted code. The `#guard`s in Appendix B show both outcomes for each implemented class (item
+  12), so a constant cannot satisfy `refines`.
+- **`P11bLevel.refines` compares outcome kinds, not certificates.** S23 claims verdicts only (ADR
+  0034 §2.1–2.5).
 
 ## 4. Statements
 
-| # | name | status |
-|---|---|---|
-| S13 | `MonoStep.extends` (with `hreg : s.Regular`) | goal (from ADR 0005's `MO`; `exists_realization`) |
-| S21 | `realization_real_inverse` | **proved** (`rfl`) |
-| S22 | `exists_towerMono` | goal |
-| — | `MonoStep.not_regular`, `Real.map`, `pld_okComplete` | **proved** |
-| S23 | `integrateS1_verdict_eq` | goal |
-| S24 | `integrateS1_sound` | goal (from ADR 0034 S7 `report_sound` + `LevelImpl`'s `ImplSound` fields via S3/S4 + `transfer_negative`) |
-| S25 | `integrateS1_unknown_iff` | goal (ADR 0034 S8 + §4.2) |
-| S26 | `integrateS1_ne_unknown` | goal (`ImplDecides` + S20 `no_passthrough` + `combFam` deciding; v1's K1-H) |
-| S27 | `exists_decisive_correct_leaves` | goal (§4.2) |
+| # | name | for | status |
+|---|---|---|---|
+| S13 | `MonoStep.extends` (with `hreg : s.Regular`) | — | goal (from ADR 0005's `MO`; `exists_realization`) |
+| S21 | `realization_real_inverse` | — | **proved** (`rfl`) |
+| S22 | `exists_towerMono` | — | goal (log case: `logMono`, built) |
+| — | `MonoStep.not_regular`, `Real.map`, `pld_okComplete` | — | **proved** |
+| — | E2c: `real_base_nonempty`, `Real.map_id`, `lvl_gen`, `logMono_regular`, `logx_mono_regular`, `log2x_mono_irregular`, `real_x_not_const_nonvacuous` | — | **proved** (review M1) |
+| — | E3e: `rde_pess_fails`, `pld_pess_fails`, `li_pess_fails`, `int_pess_fails` | — | **proved** (`li`/`int`: review M3) |
+| S23 | `risch_verdict_eq_spec` | `P11bLevel` | goal |
+| S24 | `specAnswer_sound` | every `LevelImpl` | goal (ADR 0034 S7 `report_sound` + the `ImplSound` fields via S3/S4 + `transfer_negative`) |
+| S25 | `specAnswer_unknown_iff` | `P11bLevel` | **proved from S26** (the review's `S25.lean`: `absurd h (specAnswer_ne_unknown L T f qs)`) |
+| S26 | `specAnswer_ne_unknown` | `P11bLevel` | goal (`step_qlog` + K1-B3 `b1At_qlog` + `combFam_decides`; `step_decides` + S20 `no_passthrough`; `refines` at `int f`) |
+| S27 | `exists_decisive_correct_leaves` | `LevelImpl` + `ImplDecidesC` | **optional** goal (review H2) |
+| — | E8: `not_cited_of_qlog`, `int_descent`, `li_descent`, `rde_descent_qlog` | — | **proved** (route (d), §4.2) |
 
-Axioms of the proved items: `realization_real_inverse`, `MonoStep.not_regular`, `pld_okComplete`: `[propext, Classical.choice, Quot.sound]` (`#print axioms`, 2026-11-16).
+**Axioms of the proved items:** every proved item above uses `[propext, Classical.choice,
+Quot.sound]` (`#print axioms` on each, 2026-11-16; §7.13). That includes `specAnswer_unknown_iff`,
+whose axioms are those of the `sorry`'d S26 plus none of its own; its `#print axioms` shows
+`sorryAx` through S26, by design.
 
 ### 4.1 How S23 puts P10/P11a behind verdict equalities
 
-`runUW` dispatches log towers to P10 (`runX`) and log-below-exp towers to P11a (`runUcoreWith`).
-`integrateS1`'s trees use the P11b steps everywhere.
-- **On a regular tower both are decision procedures:**
-  - `runUW`'s through `risch_ne_unknown` and `runUW_int_iff_of_correct`;
-  - `integrateS1`'s through S24 and S26.
-- So their verdicts are both "is `f` elementary?", and they agree. **No certificate equality is
-  claimed:** the two paths may emit different valid certificates.
+`risch` is `rischW`: the tower check, then `rischB`, which reads `runUW combFam` (`risch_eq_rischB`
+on regular towers). `runUW` dispatches log towers to P10 (`runX`) and log-below-exp towers to P11a
+(`runUcoreWith`). The specification's trees use the P11b steps everywhere.
+- **On a regular tower both are decision procedures** for "is `f` elementary?":
+  - `risch` through `risch_ne_unknown` and `runUW_int_iff_of_correct`;
+  - the specification through S24 and S26.
+- **S23's two proof routes** (review H1):
+  - (i) **syntactic:** `refines` at `int f` relates the composed tree's outcome to `runUW combFam`'s;
+    S26 rules out cited questions;
+  - (ii) **semantic:** both verdicts equal the truth in a realization, which exists on every regular
+    tower (`exists_realization`).
+- **On an irregular tower** both answer `invalidTower`: `spec`'s `| _ =>` arm is reached only on
+  `.regular`, because `checkTower` is never `.failed` (`checkTower_ne_failed`, review L4).
+- **No certificate equality is claimed:** the two may emit different valid certificates.
 - **The inventory-A finding** (ARCHITECTURE v2 §2.1) is what makes the P11b-only route total on log
   towers: `stepLogW_total` is unconditional, and `PLDQ` is empty there.
 
-### 4.2 A gap in ADR 0034's obligations, and the proposed route (for the lead)
+### 4.2 ADR 0034's completeness obligation: deferred, and route (d) checked
 
-**The gap.** ADR 0034 §4.1 obligation 2 (re-review H1) asks for `OkComplete` (every question has a
-*true* answer) for **every class in `Comp T`**.
-- S1's implemented classes have positive-only answers (solutions in `Lvl n`), and their `Pess` is
-  over every model.
-- So `OkComplete` for them means "a solution in `Lvl n`, or none in any model". **That is the
-  descent lemma again.**
-- The model-wide `Pess` (the stated alternative) avoids the descent lemma for **soundness**, not
-  for this obligation.
+**The gap (v1).** ADR 0034 §4.1 obligation 2 (re-review H1) asks for `OkComplete` (every question has
+a *true* answer) for **every class in `Comp T`**. S1's implemented classes have positive-only
+answers, so `OkComplete` for them needs every question to have a solution, which is false (`rde 0
+(1/x)` has none). v1 proposed S27's route as ADR 0034 amendment A.
 
-**The proposed route (S27):**
-- **Require `OkComplete` only for the leaves.** `pld_okComplete` is proved: excluded middle with the
-  conditional `no` meaning.
-- **Require decisiveness over correct strategies,** `ImplDecidesC` (E7). ADR 0034's `ImplDecides`
-  quantifies over *checked* strategies, but S14's strategies are only *correct*; a correct leaf
-  `no` may fail the recomputing checker.
-- **Then implemented questions never appear on the path** (S20's argument, over correct
-  strategies), and S27 gives the strategy S8 needs.
+**Deferred (review H2; lead, 2026-11-16).**
+- **S1 does not need it:** S25 is proved from S26, since the transcendental core never answers
+  `unknown`.
+- The amendment (or an alternative) is decided at **the first stage where `unknown` is reachable
+  (S5/S6)**, on a real example.
+- S27 and `ImplDecidesC` stay as **optional** S1 lemmas. S27 now takes `ImplDecidesC` as a
+  hypothesis (review H2 (a)).
+- The review's H2 (b) is recorded with amendment A for S5/S6: S27's route needs a new generic S8′,
+  and restates S14's second form path-locally.
 
-**Decided provisionally (lead, 2026-11-16): S27's route, pending the review.**
-- It amends a signed-off obligation of ADR 0034, so it is recorded as **proposed ADR 0034
-  amendment A**: `notes/decisions/0034-amendment-A-leaf-completeness.md`, with the reason.
-- **The rejected alternative,** kept optional: the descent lemma, with a positive-and-negative
-  answer type for implemented classes and `OkComplete` from descent.
+**Route (d), checked** (E8, proved; review H2 (d)). The question: do v1's procedure specs give the
+descent lemma ("a solution in `Lvl n`, or none in any `MO C n`"), so that a **semantic `no`** in the
+implemented answer types (`Ok := LPess`, never accepted by `chk`) would make them `OkComplete` and
+ADR 0034 could stay unamended?
+
+| class | outcome | from v1's signed-off specs (all with `combFam`, on a regular tower) |
+|---|---|---|
+| `int a` | **yes**: `int_descent` | `runUW_int_check` (a certificate), `runUW_no` (over every `MO C n`), `runUW_total`; `undecided` excluded by `not_cited_of_qlog` (K1-B3 `b1At_qlog` + `combFam_decides`, with `runUW_qlog_all` and `runUW_cited`) |
+| `li α η` | **yes**: `li_descent` | `drvs_li_total`, `drvs_li_spec`; its `no` is conditional on its cited questions, and those are ℚ-log (`drvs_qlog`, unconditionally) and cited (`drvs_allCited`), so there are none |
+| `rde g g'` | **yes for a ℚ-log coefficient `g`**: `rde_descent_qlog` | `rdeFromParam_spec`, `rdeFromParam_ne_err`, `drvs_param_ne_none`; `undecided` excluded only when `g` is ℚ-log (`drvs_qlog`'s first clause assumes `IsQLogForm f`) |
+
+**Outcome.** ADR 0034 can stay **unamended** if, at S5/S6:
+1. the implemented answer types get a semantic `no` (`Ok := Pess`, `chk := false`), and
+2. the `rde` class is presented by ℚ-log data (e.g. `rde c hs g'` with coefficient
+   `c′ + Σ qᵢ·hᵢ′/hᵢ`, computed). v1's bodies ask only such RDEs (the exp step's `n·Db`).
+
+Then `OkComplete (Comp T)` on regular towers follows from E8. The descent lemma for a general `rde`
+coefficient is **not** given by v1. It is B1's general case (or the descent lemma proper).
+**Recommendation for S5/S6:** route (d) first (no ADR 0034 amendment); amendment A only if route (d)
+fails there.
+
+**PessFaithful for implemented classes** (review M3) is **deferred with H2.** Relative to the
+positive `Ok`, `Pess q ↔ ¬ ∃ a, Ok q a`:
+- ⇐ is the descent lemma, i.e. E8 for `int`, `li` and ℚ-log `rde`;
+- ⇒ is the checker's soundness carried to `MO C n`.
+
+Under S26 nothing is cited in S1, so no S1 meaning depends on it.
 
 ## 5. S0's obligations and debts, carried forward
 
 | ADR 0034 obligation / debt | where in S1 |
 |---|---|
-| D11 sign-off with sanity tests and statement-level controls | E1/E2 + Appendix B: `x′ = 1`, constants `0`, `(log x)′ = 1/x`, `(eˣ)′ = eˣ`, `x` not constant (`#guard`s on real tower arithmetic); `real_x_not_const` (no realization sends `x` to a constant); `irregular_real` (an irregular level has a `Real`); S21 |
-| P21 (`MonoStep.Regular := True` survived) | **caught:** `MonoStep.not_regular` (proved) breaks (§7.8 P5) |
+| D11 sign-off with sanity tests and statement-level controls | E1/E2 + Appendix B: `x′ = 1`, constants `0`, `(log x)′ = 1/x`, `(eˣ)′ = eˣ`, `x` not constant (`#guard`s on real tower arithmetic); `real_x_not_const` and its non-vacuous companion; `irregular_real`; S21; **E2c (review M1):** `real_base_nonempty` (a `Real` of ℚ(x) with d/dx), `logx_mono_regular`, `log2x_mono_irregular`, `DiffHom.id`/`Real.map_id` |
+| P21 (`MonoStep.Regular := True` survived) | **caught:** `MonoStep.not_regular` and `log2x_mono_irregular` (§7.8 P5) |
 | P22 (`DiffHom.deriv` dropped survived) | **caught:** `Real.map` breaks (§7.8 P6) |
 | P20 (`Real.constants` caught only by arity) | now caught by meaning too: `realOfRealization`'s `constants` field (§7.8 P8) |
-| The Pess descent lemma or its stated alternative | the stated alternative (E3c, §2.4); the descent lemma optional, needed only for §4.2's other route |
+| The Pess descent lemma or its stated alternative | the stated alternative (E3c); route (d) checked (§4.2, E8) |
 | Positive meanings before any completeness claim | E3b, in the tower's own data, checked by differentiation; `checkTowerIntegral_sound_gen` carries `int`'s to realizations |
-| `ImplSound` for explicit `no`s; `ImplDecides` per implementation | `LevelImpl`'s fields (E4); `ImplDecidesC` for completeness (E7) |
+| `ImplSound` for explicit `no`s; `ImplDecides` per implementation | `LevelImpl`'s fields (E4); `ImplDecidesC` optional (E7) |
 | `ImplExact` | `LevelImpl`'s fields |
-| Realization-independent, faithful `Pess` for every citable class | E3c. "Fails" cases proved (`rde_pess_fails`, `pld_pess_fails`). "Holds" cases are build tests (§7.6: they need a bridge from `MO C 0`'s derivation to `ratDerivation`, for `not_exists_deriv_eq_inv_X`) |
-| Refinement per provenance body, case-split-first convention | M2 (§8); the pilots are the first two |
+| Realization-independent, faithful `Pess` for every citable class | realization-independent: E3c. "Fails" cases proved for all four classes (`rde_pess_fails`, `pld_pess_fails`, `li_pess_fails`, `int_pess_fails`). "Holds" cases: build tests (§7.6). **Faithfulness for implemented classes deferred with H2** (§4.2); `pld`'s is by its definition |
+| Refinement per provenance body, case-split-first convention | M2 (§8), composed into `P11bLevel.refines`; the pilots are the first two |
 | Linter cleanup when moving S0 into `Risch/Spec/` | M0 (§8) |
-| Raw-metric estimates | §8 |
+| Raw-metric estimates | §8, per body (review L3) |
 
 ## 6. Conservativity (item 11) and the corpus
 
-- **S1 changes no routing and no existing definition:** `risch`, `runUW` and every provenance body
-  are untouched. `integrateS1` is a new entry point beside `risch`.
-- **Item 11's guard** (an existing producer-routed answer is unchanged):
-  - the existing `Test/RouteCorpus*` guards answer through producers into `risch`;
-  - they must still pass at every S1 merge (they test `risch`, which S1 does not change);
-  - plus a new guard file `Test/S1Verdicts.lean`: on corpus entries answered through a producer
-    (ADR 0014's `g0` route), `verdictA (integrateS1 …)` equals the routed verdict.
-- **Corpus reach** (checklist item 9): S23 is measured at M5 **through the Lean entry point**: all
-  173 exp/log corpus entries, `verdictA (integrateS1 L T f) = verdictR (risch T f)`, with `--no-lock`
-  (correctness mode).
+- **S1 changes no routing and no existing definition.** `risch`, `runUW` and every provenance body
+  are untouched. `specAnswer` is not an entry point (review M4).
+- **Item 11 does not apply** (no routing change; review L2). The existing `Test/RouteCorpus*` guards
+  test `risch`, which S1 does not change, and must still pass at every S1 merge. **v1's proposed
+  `Test/S1Verdicts.lean` is dropped:** its inputs (ADR 0014's `g0` route) are algebraic, outside
+  the specification's domain. M5 replaces it.
+- **M5: refinement agreement on the corpus** (checklist item 9, measured through the Lean entry
+  points; review M4). On all 173 exp/log corpus entries, a `Test/` harness evaluates a test-local
+  copy of `specAnswer p11bLevel T f` (equal to it by `rfl`) beside `risch T f`, with `--no-lock`
+  (correctness mode). It records:
+  1. **agreement, split by route:** `verdictA = verdictR` on 173/173, reported per `runUW` route (P10
+     log towers, P11a, P11b), where the bodies differ;
+  2. **zero `unknown`** from the specification (S26 empirically, and H1's shape question);
+  3. **time and peak RSS** per entry of both evaluations (memory note; the parallel cap). These are
+     information, not a gate; any comparison that is to count as a timing measurement is re-run
+     under the lock (rule 12);
+  4. **every `integral` certificate re-checked** by `checkTowerIntegral`;
+  5. **a negative control:** a perturbed `P11bLevel`-shaped implementation (one step returning `.no`
+     falsely) changes at least one verdict, so the comparison can fail (item 12).
 
 ## 7. Pre-sign-off checklist
 
@@ -199,14 +289,18 @@ Axioms of the proved items: `realization_real_inverse`, `MonoStep.not_regular`, 
 | `LChk (.pld _ _) .no` | — | recomputation of `combFam` (canonical) |
 | `libOracle` | — | the library's deterministic `combFam`: "computed from `f`" by `spec T f` with this fixed oracle |
 | `LevelImpl.step` | lower answers | checked; outputs re-checked by `flatten` |
-| S25's `τ` | correct strategies | any (the ∀-choice form, (a′)) |
+| `P11bLevel.refines`, `libKind` | — | no input: a property of the trees, against signed-off library procedures |
+| S25's `τ` | correct strategies | any (the ∀-choice form, (a′)); vacuous in S1 (S26) |
 
 ### 7.2 Degenerate settings (machine-checked where feasible)
 
 | setting | result | test |
 |---|---|---|
 | zero derivation on a level | an irregular level has a `Real` | `irregular_real` |
+| a realization of ℚ(x) with d/dx | exists (so the universal controls are not vacuous) | `real_base_nonempty`, `real_x_not_const_nonvacuous` |
 | a realization sending `x` to a constant | impossible | `real_x_not_const` |
+| an irregular log step (`log 2x` after `log x`) | `¬ Regular` (a new constant) | `log2x_mono_irregular` |
+| a regular log step (`log x`) | `Regular` | `logx_mono_regular` |
 | a PLD `yes` with `z = 0` | rejected (the identity alone holds) | `#guard` |
 | limited integration with a non-constant `c` | rejected (the identity alone holds) | `#guard` (`li x 1` with `(0, x)`) |
 | a `no` the oracle did not give | rejected | `#guard` (`pld 1 1`) |
@@ -214,71 +308,88 @@ Axioms of the proved items: `realization_real_inverse`, `MonoStep.not_regular`, 
 | `int 0` | the zero certificate accepted | `#guard` |
 | `rde` with `g ≠ 0` | `g` matters | `#guard`s (`rde 1 (x+1)` vs `rde 1 1`) |
 | an `undecided` PLD answer | rejected | `#guard` |
+| a solvable question's `Pess` | fails, for each class | `rde_pess_fails`, `pld_pess_fails`, `li_pess_fails`, `int_pess_fails` |
+| an `rde` coefficient not of ℚ-log form | route (d) gives no descent | `rde_descent_qlog`'s hypothesis (§4.2) |
 | characteristic `p` | not applicable: constants ℚ; `Lev` has `CharZero` | by type |
 
 ### 7.3 Honest-input controls
 
 Every checker has an accepted honest answer in Appendix B:
-- `rde 0 1` with `x`;
-- `rde 1 (x+1)` with `x`;
+- `rde 0 1` with `x`; `rde 1 (x+1)` with `x`;
 - `li 1 0` with `(x, 0)`;
-- `int 1` with `v = x`;
-- `int 0`;
+- `int 1` with `v = x`; `int 0`;
 - `pld 1 1` with `yes 1 1`.
+
+The refinement target `libKind` answers `some true` on solvable questions (`int 1`, `int x·eˣ`,
+`li 1 0`, `rde 0 1`) and `some false` on unsolvable ones (`int eˣ/x`, `li (1/x) 1`, `rde 0 (1/x)`).
 
 ### 7.4 No unstated signatures
 
-Every definition has its statements; the goals S13, S22–S27 are stated.
+Every definition has its statements; the goals S13, S22–S24, S26, S27 are stated.
 
 ### 7.5 Path coverage
 
 - **The exit's target class is exp/log towers.** The two pilots show the two step kinds flowing
   through D1–D3, D7 and D12.
-- **The end-to-end path test** (an exp tower, e.g. `∫ eˣ(1+x)` on `ℚ(x)(eˣ)` through `integrateS1`)
-  needs a `LevelImpl` instance: M3's first test. Recorded as a stand-in (§7.6).
+- **The end-to-end path test** (an exp tower, e.g. `∫ eˣ(1+x)` on `ℚ(x)(eˣ)`, through the
+  specification) needs `p11bLevel`: M3's first test. Recorded as a stand-in (§7.6).
 
 ### 7.6 Stand-ins
 
 - **The end-to-end path test** (above), at M3.
 - **The "Pess holds" sanity cases** for `rde`, `li` and `int` (e.g. `rde 0 (1/x)`: no solution in
   any `MO C 0`). They need `MO C 0`'s derivation identified with `ratDerivation`, then
-  `not_exists_deriv_eq_inv_X`. Due at M1.
+  `not_exists_deriv_eq_inv_X`. Due at M1. (E8 gives them on regular towers from v1's specs, e.g.
+  `rde_descent_qlog` with `libKind`'s `some false`, so M1 may take that route.)
 
 ### 7.7 Failure-site table
 
-| failure site | what would go wrong | excluded by |
-|---|---|---|
-| a realization of the tower's level not a v1 realization (or back) | two semantics drift | `realization_real_inverse` |
-| a level sends `x` to a constant | a degenerate model | `real_x_not_const` |
-| an irregular tower answered as if regular | a wrong verdict | `MonoStep.not_regular`, `integrateS1_sound` (invalidTower is data-level; the irregular_real control) |
-| a transported realization loses the derivation | a wrong meaning | `Real.map`, `Real.map_ρ` |
-| a wrong positive answer accepted | a false `integral` | `LChk_sound`, `levelClass` (checkers verify by differentiation; the `#guard` controls) |
-| a `no` the oracle did not give accepted | a wrong `notElementary` | `LChk_sound`, `levelClass` (recomputation) |
-| an implemented class's `Pess` depends on the realization | an `unknown` whose meaning depends on R | `levelClass` (LPess over every model), `rde_pess_fails` |
-| the iff vacuous because implemented classes are not answer-complete | a vacuous headline | `exists_decisive_correct_leaves`, `pld_okComplete` |
-| `integrateS1` disagrees with `risch` | a changed answer | `integrateS1_verdict_eq` |
-| an implementation never decides | `unknown` everywhere | `integrateS1_ne_unknown` (with `ImplDecides`, a `LevelImpl` field) |
-| an implementation claims `no` falsely | a wrong `notElementary` | `integrateS1_sound` (`ImplSound`, a `LevelImpl` field) |
+| failure site | what would go wrong | excluded by | status |
+|---|---|---|---|
+| a realization of the tower's level not a v1 realization (or back) | two semantics drift | `realization_real_inverse` | proved |
+| no realization exists (item 10) | every universal meaning vacuous | `real_base_nonempty`, `real_x_not_const_nonvacuous` | proved |
+| a level sends `x` to a constant | a degenerate model | `real_x_not_const` | proved |
+| an irregular step taken as regular | a wrong verdict | `MonoStep.not_regular`, `log2x_mono_irregular` | proved |
+| an irregular tower answered as if regular | a wrong verdict | `specAnswer_sound` (invalidTower is data-level), `checkTower_ne_failed` (the `spec` arm; the irregular_real control in Appendix B) | goal / proved |
+| `spec` skips the tower check | `notElementary` on an irregular tower | `specAnswer_sound`, `risch_verdict_eq_spec` (mutant X1, a debt) | goal |
+| a transported realization loses the derivation | a wrong meaning | `Real.map`, `Real.map_ρ`, `Real.map_id` | proved |
+| a wrong positive answer accepted | a false `integral` | `LChk_sound`, `levelClass` (checkers verify by differentiation; the `#guard` controls) | proved |
+| a `no` the oracle did not give accepted | a wrong `notElementary` | `LChk_sound`, `levelClass` (recomputation) | proved |
+| an implemented class's `Pess` depends on the realization | an `unknown` whose meaning depends on R | `levelClass` (LPess over every model), `rde_pess_fails`, `li_pess_fails`, `int_pess_fails` | proved |
+| the iff vacuous because implemented classes are not answer-complete | a vacuous headline | `specAnswer_unknown_iff` (from S26: nothing is cited in S1), `int_descent`, `li_descent` (route (d) for S5/S6) | proved (from a goal) |
+| the verdict mapping wrong | a changed answer reported equal | `risch_verdict_eq_spec`, `verdictA` (mutant X2, a debt) | goal |
+| the specification disagrees with `risch` | a changed answer | `risch_verdict_eq_spec` | goal |
+| a `pld` question outside `combFam`'s decided shape (review H1) | `unknown` from the specification | `specAnswer_ne_unknown`, `P11bLevel` (its step_qlog field), `not_cited_of_qlog` | goal / proved |
+| an implementation never decides | `unknown` everywhere | `specAnswer_ne_unknown` (with `ImplDecides`, a `LevelImpl` field) | goal |
+| an implementation claims `no` falsely | a wrong `notElementary` | `specAnswer_sound` (`ImplSound`, a `LevelImpl` field) | goal |
 
 #### 7.7.1 Script output
 
 ```
 ok   row a realization of the tower's level not a v1 realization (or back): realization_real_inverse
+ok   row no realization exists (item 10): real_base_nonempty, real_x_not_const_nonvacuous
 ok   row a level sends `x` to a constant: real_x_not_const
-ok   row an irregular tower answered as if regular: MonoStep.not_regular, integrateS1_sound
-ok   row a transported realization loses the derivation: Real.map, Real.map_ρ
+ok   row an irregular step taken as regular: MonoStep.not_regular, log2x_mono_irregular
+ok   row an irregular tower answered as if regular: specAnswer_sound, checkTower_ne_failed, spec
+ok   row `spec` skips the tower check: specAnswer_sound, risch_verdict_eq_spec
+ok   row a transported realization loses the derivation: Real.map, Real.map_ρ, Real.map_id
 ok   row a wrong positive answer accepted: LChk_sound, levelClass
 ok   row a `no` the oracle did not give accepted: LChk_sound, levelClass
-ok   row an implemented class's `Pess` depends on the realization: levelClass, rde_pess_fails
-ok   row the iff vacuous because implemented classes are not answer-complete: exists_decisive_correct_leaves, pld_okComplete
-ok   row `integrateS1` disagrees with `risch`: integrateS1_verdict_eq
-ok   row an implementation never decides: integrateS1_ne_unknown, ImplDecides, LevelImpl
-ok   row an implementation claims `no` falsely: integrateS1_sound, ImplSound, LevelImpl
-failure-site check passed (11 rows, draft /home/claude/scratch/adr36/Draft.lean)
+ok   row an implemented class's `Pess` depends on the realization: levelClass, rde_pess_fails, li_pess_fails, int_pess_fails
+ok   row the iff vacuous because implemented classes are not answer-complete: specAnswer_unknown_iff, int_descent, li_descent
+ok   row the verdict mapping wrong: risch_verdict_eq_spec, verdictA
+ok   row the specification disagrees with `risch`: risch_verdict_eq_spec
+ok   row a `pld` question outside `combFam`'s decided shape (review H1): specAnswer_ne_unknown, P11bLevel, not_cited_of_qlog
+ok   row an implementation never decides: specAnswer_ne_unknown, ImplDecides, LevelImpl
+ok   row an implementation claims `no` falsely: specAnswer_sound, ImplSound, LevelImpl
+failure-site check passed (16 rows, draft ~/scratch/adr36/Draft.lean)
 exit 0
 ```
 
 ### 7.8 Mutation table (both modes; `main`'s harness)
+
+Command: `python3 scripts/mutate_common.py notes/decisions/0036-mutants.json --root ~/scratch/wt-adr36`
+(3 min 27 s; re-run on the final draft). The spec now includes the review's mutants (X1–X12) and v2's new definitions.
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
@@ -287,84 +398,219 @@ M2 li checker drops constancy: 1 #guard failures, 1 other errors -> caught
 M3 int checker accepts all: 2 #guard failures, 1 other errors -> caught
 M4 pld yes drops z ≠ 0: 1 #guard failures, 1 other errors -> caught
 M5 pld no accepted always: 1 #guard failures, 2 other errors -> caught
-M6 towerLev with zero derivation: 4 #guard failures, 2 other errors -> caught
+M6 towerLev with zero derivation: 4 #guard failures, 7 other errors -> caught
 M7 pld undecided accepted: 1 #guard failures, 1 other errors -> caught
-summary: 7 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
+M8 libKind int verdicts swapped: 3 #guard failures, 0 other errors -> caught
+M9 libKind li constant some true: 1 #guard failures, 0 other errors -> caught
+summary: 9 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
 BASE (proofs on): 0 #guard failures, 0 other errors
 P1 LOk rde wrong meaning: 0 #guard failures, 1 other errors -> caught (proofs on)
 P2 LPess rde := True: 0 #guard failures, 1 other errors -> caught (proofs on)
 P3 LPess pld := True: 0 #guard failures, 1 other errors -> caught (proofs on)
 P4 LOk pld no unconditional True: 0 #guard failures, 1 other errors -> caught (proofs on)
-P5 MonoStep.Regular := True (P21's debt): 0 #guard failures, 2 other errors -> caught (proofs on)
-P6 DiffHom.deriv dropped (P22's debt): 0 #guard failures, 4 other errors -> caught (proofs on)
+P5 MonoStep.Regular := True (P21's debt): 0 #guard failures, 3 other errors -> caught (proofs on)
+P6 DiffHom.deriv dropped (P22's debt): 0 #guard failures, 5 other errors -> caught (proofs on)
 P7 Real.deriv dropped: 0 #guard failures, 7 other errors -> caught (proofs on)
-P8 Real.constants dropped: 0 #guard failures, 5 other errors -> caught (proofs on)
+P8 Real.constants dropped: 0 #guard failures, 6 other errors -> caught (proofs on)
 P9 Real.const dropped: 0 #guard failures, 5 other errors -> caught (proofs on)
 P10 pld Ok yes drops z ≠ 0: 0 #guard failures, 2 other errors -> caught (proofs on)
-proofs-on summary: 10 caught, 0 listed survivors, 0 unexplained survivors []
+P11 LPess li := True (review X6): 0 #guard failures, 1 other errors -> caught (proofs on)
+P12 LPess int := True (review X7): 0 #guard failures, 1 other errors -> caught (proofs on)
+P13 MonoStep.Regular := False (review X9): 0 #guard failures, 3 other errors -> caught (proofs on)
+P14 logMono drops the log shape (θ := 0): 0 #guard failures, 6 other errors -> caught (proofs on)
+X1 spec skips the tower check: 0 #guard failures, 0 other errors -> survives (listed: milestone debt (review M2): M3's end-to-end #guards on the spec's answer for an irregular tower (needs a P11bLevel) and M4's S24 proof (invalidTower is data-level))
+X2 verdictA swaps integral/notElementary: 0 #guard failures, 0 other errors -> survives (listed: milestone debt (review M2): M4's S23 proof (risch_verdict_eq_spec) and M5's corpus verdict comparison)
+X3 levelOracle answers nothing: 0 #guard failures, 0 other errors -> survives (listed: milestone debt (review M2): M4's S26 proof (combFam must decide the leaves) and M3's end-to-end #guards)
+X4 LevelImpl.step_decides dropped: 0 #guard failures, 0 other errors -> survives (listed: milestone debt (review M2): M4's S26 proof (no_passthrough needs step_decides))
+X5 LevelImpl.step_sound dropped: 0 #guard failures, 0 other errors -> survives (listed: milestone debt (review M2): M4's S24 proof (flatten_sound needs ImplSound))
+X8 S27 hleaf dropped: 0 #guard failures, 0 other errors -> survives (listed: milestone debt (review M2): M4's proof of S27, if the optional lemma is built (review H2: S1 does not need it))
+X10 QLogQ pld := True (H1): 0 #guard failures, 0 other errors -> survives (listed: milestone debt (review M2): M4's S26 proof (b1At_qlog needs the ℚ-log shape))
+X11 P11bLevel.step_qlog dropped (H1): 0 #guard failures, 0 other errors -> survives (listed: milestone debt (review M2): M4's S26 proof (step_qlog is its leaf-decisiveness input))
+X12 P11bLevel.refines dropped (H1): 0 #guard failures, 0 other errors -> survives (listed: milestone debt (review M2): M4's S23/S26 proofs (refines at int f) and M5's corpus comparison)
+proofs-on summary: 14 caught, 9 listed survivors, 0 unexplained survivors []
 exit 0
 ```
 
-**P21 and P22, ADR 0034's survivors, are caught** (P5, P6) by S1's proved `MonoStep.not_regular`
-and `Real.map`.
+- **P21 and P22, ADR 0034's survivors, are caught** (P5, P6), by `MonoStep.not_regular`,
+  `log2x_mono_irregular` and `Real.map`.
+- **The review's X6, X7 and X9 are now caught** by meaning: P11, P12 (`li_pess_fails`,
+  `int_pess_fails`) and P13 (`logx_mono_regular`, no longer only by breaking a proof).
+- **Milestone debts** (review M2): the nine listed survivors, each with the milestone that must
+  catch it. All are on definitions whose only uses are the `sorry`'d goals S23, S24, S26, S27, or
+  on `P11bLevel`'s fields:
+
+| survivor | caught at |
+|---|---|
+| X1 `spec` skips the tower check | M3: end-to-end `#guard`s on an irregular tower; M4: S24 |
+| X2 `verdictA` swaps the verdicts | M4: S23; M5: the corpus comparison |
+| X3 `levelOracle` answers nothing | M4: S26; M3: end-to-end `#guard`s |
+| X4 `step_decides` dropped | M4: S26 (`no_passthrough`) |
+| X5 `step_sound` dropped | M4: S24 (`flatten_sound`) |
+| X8 S27's `hleaf` dropped | M4, only if the optional S27 is built |
+| X10 `QLogQ` trivial | M4: S26 (`b1At_qlog`'s precondition) |
+| X11 `step_qlog` dropped | M4: S26 |
+| X12 `refines` dropped | M4: S23/S26; M5 |
 
 ### 7.9 Corpus reach
 
-See §6: measured through `integrateS1` at M5. Not claimed in this draft.
+M5 (§6), through the Lean entry points. Not claimed in this draft.
 
 ### 7.10 Non-vacuity
 
-- **Realizations:** S13 (regular monomial steps extend realizations), with `exists_realization`
-  (v1).
-- **The iff:** S27 under the leaf hypothesis, which is proved (`pld_okComplete`), plus
-  `ImplDecidesC`.
+- **Realizations:**
+  - a realization of ℚ(x) with d/dx exists (`real_base_nonempty`, from `exists_realization` and
+    S21);
+  - S13 (regular monomial steps extend realizations), with `exists_realization` (v1);
+  - the failure-site row "no realization exists" (§7.7).
+- **The iff (S25):** holds vacuously in S1, because S26 gives no `unknown`. Its non-vacuity is a
+  question for S5/S6 (§4.2), where route (d) or S27 supplies it.
 
 ### 7.11 Routing conservativity
 
-§6: no routing change; the `Test/RouteCorpus*` guards plus `Test/S1Verdicts.lean`.
+None (§6): no routing change. The `Test/RouteCorpus*` guards still apply; `Test/S1Verdicts.lean` is
+dropped (review L2).
 
 ### 7.12 Items 12 and 13 (non-vacuous controls; ImplSound/ImplDecides)
 
 **Item 12** (non-vacuous controls). Each control fails for a reason connected to what it tests. A
 vacuous one (`(0, 0)` for limited integration, failing for an unrelated reason) was removed while
-drafting.
+drafting v1. v2's `libKind` guards show both outcomes per class, so the refinement target is not
+constant.
 
 **Item 13** (`ImplSound`/`ImplDecides`). These are `LevelImpl`'s fields, discharged per
 implementation at M3:
 - **checkable negatives:** none exist for the transcendental core's implemented classes (no
   certificate of "no solution"), so explicit `.no`s with `ImplSound` are used, as item 13 allows;
 - **producers:** none inside implementations. The library oracle is deterministic code, not a
-  producer.
+  producer;
+- **faithful `Pess`:** realization-independent for every class; faithfulness for the implemented
+  classes deferred with H2 (§4.2).
+
+### 7.13 Compilation and axioms
+
+- `lake env lean` on Appendix A + B (Draft v2 + Tests): no errors; every `#guard` passes. Six
+  intended `sorry`s: S13, S22, S23, S24, S26, S27.
+- `#print axioms` (2026-11-16), each `[propext, Classical.choice, Quot.sound]`:
+  - `realization_real_inverse`, `MonoStep.not_regular`, `pld_okComplete`;
+  - E2c: `real_base_nonempty`, `Real.map_id`, `logx_mono_regular`, `log2x_mono_irregular`,
+    `real_x_not_const_nonvacuous`;
+  - E3e: `li_pess_fails`, `int_pess_fails`;
+  - E8: `int_descent`, `li_descent`, `rde_descent_qlog`.
+- `specAnswer_unknown_iff` shows `sorryAx` through S26 only.
+
+```
+'Risch.S1.realization_real_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.MonoStep.not_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.pld_okComplete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.real_base_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.Real.map_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.logx_mono_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.log2x_mono_irregular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.real_x_not_const_nonvacuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.li_pess_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.int_pess_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.rde_pess_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.pld_pess_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.int_descent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.li_descent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.rde_descent_qlog' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.specAnswer_unknown_iff' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+```
 
 ## 8. Milestones, estimates (raw metric) and stop triggers
 
 | milestone | content | estimate (Lean lines) |
 |---|---|---|
 | **M0** | ADR 0034's build: D1–D10, D12, D13, S1–S10, S15–S20 into `Risch/Spec/`, **linter warnings cleaned** (about 59 in the draft), `Test/Spec*.lean` | 900–1,400 |
-| **M1** | E1–E3 into `Risch/Spec/Tower/`: D11, towers as levels, the classes; S21, S22, S13; sanity tests, including the "Pess holds" cases (§7.6) | 800–1,500 |
-| **M2** | the trees and `Refines` for the P11b bodies (`stepLogW`, `stepExpR`, `paramPrimX0`, `coreG`, `expRounds`, `primRounds`, `intLimFrom`, `liFromParam`, `rdeFromParam`, `ippLoop3`): **raw per-body figure 210–255 × 10** | 2,100–2,550 |
-| **M3** | a `LevelImpl` instance: `ImplSound`/`ImplExact`/`ImplDecides`(`C`) per implementation from the existing step lemmas; the end-to-end path test | 1,000–2,000 |
-| **M4** | S23–S27 | 1,000–2,000 |
-| **M5** | the corpus verdict run (§6), `Test/S1Verdicts.lean` | 200–400 |
-| **total** | | **6,000–9,850** (ARCHITECTURE's S1 row: 5,000–10,000) |
+| **M1** | E1–E3 into `Risch/Spec/Tower/`: D11, towers as levels, the classes; S21, S22, S13; the E2c controls; sanity tests, including the "Pess holds" cases (§7.6) | 800–1,500 |
+| **M2** | the trees and `Refines` for the P11b bodies, **2.0–2.2× each body's existing spec** (table below; review L3) | 2,450–2,700 |
+| **M3** | `p11bLevel : P11bLevel`: `ImplSound`/`ImplExact`/`ImplDecides` per implementation from the existing step lemmas; `step_qlog` from the site lemmas; `refines` composed from M2; the end-to-end path test | 1,100–2,100 |
+| **M4** | S23, S24, S26 (S25 is proved); S27 only if wanted | 900–1,800 |
+| **M5** | the corpus refinement run (§6) | 200–400 |
+| **total** | | **6,350–9,900** (ARCHITECTURE's S1 row: 5,000–10,000) |
+
+**M2 per body** (review L3). The existing spec is measured as the pilots measured it: the soundness
+spec and its case lemmas, raw lines (`~/scratch/adr36/est/specsize.py`; it reproduces the pilots'
+hand counts, 123 vs 125 for `stepLogW`, 90 vs 95 for `stepExpR`):
+
+```
+coreG           420  lo    840  hi    924  (4 decls)
+expRounds        70  lo    140  hi    154  (2 decls)
+primRounds       67  lo    134  hi    147  (2 decls)
+paramPrimX0      61  lo    122  hi    134  (2 decls)
+intLimFrom       69  lo    138  hi    152  (1 decls)
+liFromParam     117  lo    234  hi    257  (1 decls)
+rdeFromParam    146  lo    292  hi    321  (2 decls)
+ippLoop3         60  lo    120  hi    132  (1 decls)
+stepLogW        123  lo    246  hi    271  (3 decls)
+stepExpR         90  lo    180  hi    198  (3 decls)
+total          1223  lo   2446  hi   2691
+```
+
+- `coreG` dominates: its spec (`coreG_ansCheck`, `_ansCheck_prim`, `_spans`, `_hvec`) is 420 lines.
+- **With both pilots at 2.0× and 2.2×, stop trigger 1 is likely to fire** (review L3).
+- **How a repeat is handled:** trigger 1 stays as signed off (2×, raw). On firing, the build stops
+  at that body and reports: its figures, the cause, and the remaining bodies' projection at the
+  observed ratio. It does not continue past it without the lead's decision. (The one-time
+  acceptance of `stepExpR`'s 2.2× does not extend to later bodies.)
 
 **Stop triggers:**
-1. any M2 body over 2× its existing spec, raw (the lead's metric);
-2. S23 false on any corpus entry (a verdict difference);
-3. §4.2 unresolved at M4 (amendment A not signed off, and the descent lemma not chosen instead);
-4. a provenance body needing a change to be refined (a signed-off definition);
-5. any M0 proof failing when moved into the library.
+1. any M2 body over 2× its existing spec, raw (the lead's metric; handled as above);
+2. S23 false on any corpus entry (a verdict difference at M5);
+3. **S26 failing on the corpus:** any `unknown` from the specification at M5 (review M4);
+4. **H1's shape:** a P11b body asking a `pld` question not of ℚ-log shape (`step_qlog` unprovable),
+   found at M3;
+5. **a timing or memory regression over 10%** (restored from ARCHITECTURE's S1 row; review M4):
+   `risch`'s time or peak RSS on the corpus up more than 10% at any S1 merge (`risch` is unchanged,
+   so this guards accidental coupling). The specification's own evaluation cost is reported
+   at M5, not gated;
+6. a provenance body needing a change to be refined (a signed-off definition);
+7. any M0 proof failing when moved into the library.
+
+(v1's trigger 3, "§4.2 unresolved at M4", is withdrawn: §4.2 is deferred to S5/S6.)
+
+## 12. Review resolutions (draft v2)
+
+The review of v1: `notes/reviews/2026-11-16-adr36.md` (REPORT.md verbatim, with the provenance
+check). The lead's instructions on it: §1.2.
+
+| finding | resolution |
+|---|---|
+| **H1** S26/S23 false for an arbitrary `LevelImpl` | S23, S25 and S26 stated for **`P11bLevel`** (E5g): a `LevelImpl` whose trees ask only ℚ-log `pld` questions (`step_qlog`, the per-step K1-S) and refine the P11b bodies (`refines`, against `libKind`: `runUW`, the drivers' `li`, `rdeFromParam`, all with `combFam`). Soundness (S24) stays generic. S23's docstring states both proof routes, including the realization (`exists_realization`) for the semantic one. Failure-site row for a non-ℚ-log question; stop trigger 4 |
+| **H2 (a)** S27 misses `ImplDecidesC` | added as hypotheses (`hdecB`, `hdecC`); S27 is optional |
+| **H2 (b)** S27's route changes signed-off S8/S14 | recorded with amendment A, deferred to S5/S6 (§4.2) |
+| **H2 (c)** S1 does not need it | **S25 proved from S26** (the review's one line); the amendment deferred to S5/S6; amendment A's status set to deferred |
+| **H2 (d)** route (d) | **checked, proved** (E8): descent from v1's specs for `int` and `li`, and `rde` with a ℚ-log coefficient. ADR 0034 can stay unamended with a semantic `no` and a ℚ-log presentation of `rde` (§4.2, recommendation for S5/S6) |
+| **M1** D11 non-vacuity | E2c, all proved: `real_base_nonempty` (`exists_realization` + S21), `real_x_not_const_nonvacuous`, `logMono` (S22's log case, with `lvl_gen` and `Lvl.transcendental_t`), `logx_mono_regular`, `log2x_mono_irregular` (by `MonoStep.not_regular`), `DiffHom.id` with `Real.map_id` |
+| **M2** S1's definitions unmutated | the review's X1–X9 added to the spec, with X10–X12 for H1's fields: X6, X7, X9 caught (P11–P13); nine listed survivors as milestone debts (§7.8) |
+| **M3** `li`/`int` "fails" cases; faithfulness overclaimed | `li_pess_fails`, `int_pess_fails` (proved); §5's row corrected: faithfulness for implemented classes deferred with H2 (§4.2), with route (d) supplying ⇐ |
+| **M4** executable representation; M5's list | `integrateS1` → **`specAnswer`, `noncomputable`**, not an entry point; `risch` stays the run, S23 renamed `risch_verdict_eq_spec`; M5 (§6) measures agreement split by route, zero `unknown`, time and peak RSS, certificates re-checked, a perturbed-implementation control; stop triggers 2, 3, 5 |
+| **L1** `LevelImpl` details | `base_pld_open` added; `ImplDecidesC` optional (H2); the QLog/refinement constraint is `P11bLevel` (H1) |
+| **L2** the `S1Verdicts` guard | dropped (its inputs are algebraic, outside the domain); M5 replaces it (§6) |
+| **L3** estimate | per-body: 2.0–2.2× each body's measured spec (§8); `coreG` dominates; how a repeat of trigger 1 is handled |
+| **L4** failure-site rows | a status column (goal / proved); rows added for `spec` skipping the tower check (with `checkTower_ne_failed`), the verdict mapping, a non-ℚ-log `pld` question (H1), and "no realization exists" (item 10) |
+
+**What changed in the statements** (for the targeted re-review):
+- **Renames:** `integrateS1` → `specAnswer` (now `noncomputable`), and its four theorems likewise.
+  S23 is now `risch_verdict_eq_spec`, with its sides swapped (`risch` first).
+- **S23, S25 and S26 take `L : P11bLevel`.** S24 and S27 keep `LevelImpl`; S27 gains `hdecB` and
+  `hdecC`.
+- **S25's statement is unchanged apart from these.** It is now proved.
+- **New definitions:** `QLogQ`, `ioutKind`, `libKind`, `P11bLevel`; `LevelImpl.base_pld_open`;
+  E2c's helpers.
+- **New lemmas (proved):** E2c, the two "fails" cases, and E8.
 
 ## Appendix A: `Draft.lean`
 
 ```lean
 /-
-ADR 0036 (S1) draft v1: the transcendental core over an abstract level. DRAFT, not for `main`.
+ADR 0036 (S1) draft v2: the transcendental core over an abstract level. DRAFT, not for `main`.
 Part 1 (verbatim from ADR 0034 v2.2, signed off): the S0 specification layer, namespace `Risch.S0`.
-Part 2 (for sign-off here): D11 final (universe-polymorphic), towers as levels, the level's question
-classes, the per-level implementation contract, the composed class and the specification program,
-and the S1 statements. Proofs of the obligations (`LevelImpl`'s fields for the P11b bodies) are the
-build's (sorry-free there); statements here marked `sorry` are goals.
+Part 2 (for sign-off here): D11 final (universe-polymorphic) with its non-vacuity controls, towers
+as levels, the level's question classes, the soundness contract `LevelImpl` and the concrete
+implementation's interface `P11bLevel`, the composed class and the specification program, the S1
+statements, and route (d) (E8, proved). Proofs of the obligations (`P11bLevel`'s fields for the
+P11b bodies) are the build's (sorry-free there); statements here marked `sorry` are goals.
 -/
 import Risch
 
@@ -1184,6 +1430,108 @@ theorem exists_towerMono {n : ℕ} (T : Tower n) (s : Step n) :
       (IsRegularTower T → (m.Regular ↔ IsRegularTower (T.snoc s))) := by
   sorry
 
+/-! ## E2c: D11 non-vacuity (review M1) -/
+
+abbrev x0 : Lvl 0 := LvlK.x 0
+theorem x0_ne : x0 ≠ 0 := by decide
+
+/-- **A realization of ℚ(x) with d/dx exists** (v1's `exists_realization` + S21's `realOfRealization`). -/
+theorem real_base_nonempty :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L),
+      Nonempty (Real (towerLev Tower.base) (AlgebraicClosure ℚ) L) := by
+  obtain ⟨L, i1, i2, i3, ⟨R⟩⟩ :=
+    exists_realization Tower.base IsRegularTower.base (AlgebraicClosure ℚ)
+  exact ⟨L, i1, i2, i3, ⟨realOfRealization R⟩⟩
+
+/-- **The identity `DiffHom`.** -/
+def DiffHom.id (C L : Type u) [Field C] [Field L] [Differential L] [Algebra C L] : DiffHom C L L where
+  toAlgHom := AlgHom.id C L
+  deriv _ := rfl
+
+/-- `Real.map` along the identity is the realization itself (a `DiffHom` and `Real.map` used). -/
+theorem Real.map_id {k : Lev} {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L]
+    (R : Real k C L) : (R.map (DiffHom.id C L) R.constants R.gen).ρ = R.ρ := rfl
+
+/-- `Lvl (n+1)` is `Lvl n (t)`: every element is a quotient of polynomials in `t`. -/
+theorem lvl_gen {n : ℕ} (z : Lvl (n + 1)) :
+    ∃ p q : Polynomial (Lvl n), q.eval₂ Lvl.up (Lvl.t n) ≠ 0 ∧
+      z = p.eval₂ Lvl.up (Lvl.t n) / q.eval₂ Lvl.up (Lvl.t n) := by
+  let φ : Lvl (n + 1) →+* RatFunc (Lvl n) := Frac.toRFHom
+  have hφ : ∀ p : Polynomial (Lvl n), φ (p.eval₂ Lvl.up (Lvl.t n)) =
+      algebraMap (Polynomial (Lvl n)) (RatFunc (Lvl n)) p := by
+    intro p
+    rw [Polynomial.hom_eval₂]
+    have h1 : φ.comp Lvl.up = RatFunc.C := by
+      ext c; exact Frac.toRF_C c
+    have h2 : φ (Lvl.t n) = RatFunc.X := Frac.toRF_X
+    rw [h1, h2]
+    induction p using Polynomial.induction_on' with
+    | add p q hp hq => rw [Polynomial.eval₂_add, hp, hq, map_add]
+    | monomial k a =>
+      rw [Polynomial.eval₂_monomial, ← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow,
+        RatFunc.algebraMap_C, RatFunc.algebraMap_X]
+  obtain ⟨p, q, hq, hz⟩ : ∃ p q : Polynomial (Lvl n), q ≠ 0 ∧
+      φ z = algebraMap _ (RatFunc (Lvl n)) p / algebraMap _ _ q :=
+    ⟨_, _, (φ z).denom_ne_zero, (RatFunc.num_div_denom (φ z)).symm⟩
+  have hq' : q.eval₂ Lvl.up (Lvl.t n) ≠ 0 := by
+    intro h0
+    have := hφ q
+    rw [h0, map_zero] at this
+    exact hq ((IsFractionRing.injective (Polynomial (Lvl n)) (RatFunc (Lvl n))) (by rw [← this, map_zero]))
+  refine ⟨p, q, hq', Frac.toRFHom_injective ?_⟩
+  show φ z = φ _
+  rw [map_div₀, hφ, hφ, hz]
+
+/-- **A log step of a tower as a `MonoStep`** (S22's log case; the M1 controls use it). -/
+def logMono {n : ℕ} (T : Tower n) (u : Lvl n) (hu : u ≠ 0) : MonoStep (towerLev T) where
+  kind := .log u hu
+  up := towerLev (T.snoc (.log u hu))
+  emb := Lvl.up
+  emb_deriv a := (Tower.D_up T _ a).symm
+  θ := Lvl.t n
+  shape := Tower.D_log_t T u hu
+  transc p hp := by
+    letI : Algebra (Lvl n) (Lvl (n + 1)) := (Lvl.up (n := n)).toAlgebra
+    by_contra hne
+    exact Lvl.transcendental_t n ⟨p, hne, hp⟩
+  gen := lvl_gen
+
+/-- A regular tower's log step is a regular `MonoStep`: its constants are rationals, which come
+from below. -/
+theorem logMono_regular {n : ℕ} (T : Tower n) (u : Lvl n) (hu : u ≠ 0)
+    (hreg : IsRegularTower (T.snoc (.log u hu))) : (logMono T u hu).Regular := by
+  intro a ha
+  obtain ⟨q, rfl⟩ := hreg a ha
+  refine ⟨(q : Lvl n), ?_, (map_ratCast Lvl.up q).symm⟩
+  letI : Differential (Lvl n) := ⟨T.D⟩
+  exact QLog.deriv_ratCast (k := Lvl n) q
+
+/-- **Regular control (M1):** `log x` over ℚ(x) is a regular `MonoStep`. -/
+theorem logx_mono_regular : (logMono Tower.base x0 x0_ne).Regular :=
+  logMono_regular _ _ _ (IsRegularTower.base.snoc_log x0_ne fun v => by
+    have hx : Tower.base.D x0 = 1 := Tower.D_base_x
+    rw [hx]; exact Tower.base_D_ne_inv_x v)
+
+/-- The argument `2x` of the second logarithm, at level 1. -/
+theorem two_x_ne : Lvl.up (2 * x0) ≠ (0 : Lvl 1) := by
+  exact (map_ne_zero _).mpr (mul_ne_zero two_ne_zero x0_ne)
+
+/-- **Irregular control (M1):** `log(2x)` after `log x` is not a regular `MonoStep`: `θ − log x` is
+a new constant (`MonoStep.not_regular`, with the witness checked against every lower element). -/
+theorem log2x_mono_irregular :
+    ¬ (logMono (Tower.base.snoc (.log x0 x0_ne)) (Lvl.up (2 * x0)) two_x_ne).Regular := by
+  refine MonoStep.not_regular _ (Lvl.t 1 - Lvl.up (Lvl.t 0) : Lvl 2) ?_ fun b _ hb => ?_
+  · show ((Tower.base.snoc (.log x0 x0_ne)).snoc (.log _ two_x_ne)).D
+      (Lvl.t 1 - Lvl.up (Lvl.t 0)) = 0
+    have hx : Tower.base.D x0 = 1 := Tower.D_base_x
+    have h2 : Tower.base.D (2 * x0) = 2 := by rw [two_mul, map_add, hx]; norm_num
+    have hq : (2 : Lvl 0) / (2 * x0) = 1 / x0 := by field_simp [x0_ne]
+    rw [map_sub, Tower.D_log_t, Tower.D_up, Tower.D_up, Tower.D_log_t, h2, hx, ← map_div₀, hq,
+      sub_self]
+  · let b' : Lvl 1 := b
+    have hb' : (Lvl.t 1 : Lvl 2) - Lvl.up (Lvl.t 0) = Lvl.up b' := hb
+    exact Lvl.t_ne_up (b' + Lvl.t 0) (by rw [map_add, ← hb']; ring)
+
 /-! ## E3: the level's question classes (ADR 0034 §6.1's O2, O3, O4, O5) -/
 
 /-- **E3a.** The questions about level `n`: limited integration (O3), the Risch DE (O4, its `m = 1`
@@ -1282,9 +1630,11 @@ def emptyClass : Problems where
 /-- **E4a. `LevelImpl`.** For every regular tower step `T.snoc s`, an implementation of the step's
 level questions by programs over the level below; and of level 0's by computation. The fields
 are S1's per-implementation obligations (ADR 0034 §6.3, CLAUDE.md item 13). `pld` questions are
-always `open` (passed through to the oracle): they are the leaves. The bodies are the P11b
-provenance trees (`stepLogW`, `stepExpR`, `paramPrimX0`, …; the pilots' `stepLogWProg`,
-`stepExpRProg` are two), each with its `Refines` lemma against the library body. -/
+always `open` (passed through to the oracle): they are the leaves, at level 0 too (review L1).
+`LevelImpl` is the contract SOUNDNESS needs (S24 holds for every `LevelImpl`). The never-`unknown`
+and verdict statements (S23, S25, S26) need more, and are stated for `P11bLevel` (E5g, review
+H1): implementations whose trees refine the P11b provenance bodies and ask only ℚ-log `pld`
+questions. -/
 structure LevelImpl where
   base : Impl emptyClass (levelClass.{u} Tower.base)
   step : ∀ {n : ℕ} (T : Tower n) (s : Step n), Impl (levelClass.{u} T) (levelClass.{u} (T.snoc s))
@@ -1298,6 +1648,7 @@ structure LevelImpl where
         (∃ a, (step T s q).eval σ = .ans a ∧ (levelClass.{u} (T.snoc s)).chk q a = true) ∨
           (step T s q).eval σ = .no
   pld_open : ∀ {n} (T : Tower n) (s : Step n) η α σ, (step T s (LQ.pld η α)).eval σ = .open_
+  base_pld_open : ∀ η α σ, (base (LQ.pld η α)).eval σ = .open_
 
 /-! ## E5: the composed class and the specification program -/
 
@@ -1341,10 +1692,62 @@ def libOracle {n : ℕ} (T : Tower n) : Oracle (Comp.{u} T) := fun q => match q 
   | .inl q => oracleBelow T q
   | .inr q => levelOracle T q
 
-/-- **E5f. The S1 integrator:** S0's report of the specification program under the library oracle. -/
-def integrateS1 (L : LevelImpl.{u}) {n : ℕ} (T : Tower n) (f : Lvl n) :
+/-- **E5f. The specification's answer** (review M4: for proofs and M5's measurement only, NOT an
+entry point). S0's report of the specification program under the library oracle. The user-facing
+run stays `risch`, proved to refine this tree on verdicts (S23); ARCHITECTURE v2 §2.7's decision
+("`Prog` is not adopted as the executable representation") stands. `noncomputable` keeps it out
+of compiled code; M5's harness evaluates a test-local copy, checked equal by `rfl`. -/
+noncomputable def specAnswer (L : LevelImpl.{u}) {n : ℕ} (T : Tower n) (f : Lvl n) :
     Answer (TowerIntegralCert T f) (TowerRelation T) (Comp.{u} T).Q Unit :=
   report (libOracle T) (spec L T f)
+
+/-! ## E5g: the concrete implementation's interface (review H1) -/
+
+/-- The ℚ-log shape of a `pld` question at level `T` (`b1At_qlog`'s precondition: `η = Db`, `α` of
+ℚ-log form). Other questions are unconstrained. -/
+def QLogQ {n : ℕ} (T : Tower n) : LQ n → Prop
+  | .pld η α => letI : Differential (Lvl n) := ⟨T.D⟩; ∃ b, η = T.D b ∧ QLog.IsQLogForm α
+  | _ => True
+
+/-- Outcome kinds, to compare a composed implementation with a library procedure. -/
+def ioutKind {A : Type} : IOut A → Option Bool
+  | .ans _ => some true
+  | .no => some false
+  | .open_ => none
+
+/-- The library's outcome on a level question, with the library oracle `combFam`: `int` by
+`runUW`, `li` by the drivers' LimitedIntegrate, `rde` by `rdeFromParam`; `pld` is a leaf (`none`:
+never implemented). -/
+def libKind {n : ℕ} (T : Tower n) : LQ n → Option Bool
+  | .int a => match runUW combFam T a with
+    | .int .. => some true
+    | .no => some false
+    | _ => none
+  | .li α η => match (drvs combFam T).li α η with
+    | some (.sol _ _, _) => some true
+    | some (.no, _) => some false
+    | _ => none
+  | .rde g g' => match rdeFromParam (drvs combFam T).param g g' with
+    | .sol _ => some true
+    | .no => some false
+    | _ => none
+  | .pld _ _ => none
+
+/-- **E5g. `P11bLevel`: the concrete implementation's interface** (review H1). A `LevelImpl`
+whose trees
+- **ask only ℚ-log `pld` questions** (`step_qlog`: the per-step analogue of K1-S `runUW_qlog`,
+  proved in the build from the site lemmas, as `runUW_qlog_all` is), and
+- **refine the P11b provenance bodies** (`refines`: under the library oracle, every level question's
+  composed tree has the library's outcome; the build proves it from each body's `Refines` lemma
+  (D7, the pilots' `eval_eq`) by `eval_flatten`, level by level).
+
+The build provides one, `p11bLevel`, whose trees are the P11b bodies'. S23, S25 and S26 are stated
+for every `P11bLevel`, so they use nothing of `p11bLevel` beyond these fields. -/
+structure P11bLevel extends LevelImpl.{u} where
+  step_qlog : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →
+    ∀ q (σ : Strategy (levelClass.{u} T)), ∀ q' ∈ (step T s q).path σ, QLogQ T q'
+  refines : ∀ {n} (T : Tower n), IsRegularTower T → ∀ q : LQ n,
+    ioutKind ((implComp toLevelImpl T q).eval (stratOf (oracleBelow T))) = libKind T q
 
 /-! ## E6: S1's statements (goals for the build) -/
 
@@ -1359,49 +1762,55 @@ def verdictR {n : ℕ} {T : Tower n} {f : Lvl n} : RischResult T f → Option Bo
   | .notElementary => some false
   | _ => none
 
-/-- **S23 (goal; `risch` as an instance, equal on verdicts).** On a regular tower, the S1 integrator
-and v1's `risch` give the same verdict. Through `runUW`'s dispatch this covers P10 (`runX`, log
-towers) and P11a (`runUcoreWith`) behind verdict equalities: both are decision procedures there. -/
-theorem integrateS1_verdict_eq (L : LevelImpl.{u}) {n : ℕ} (T : Tower n) (hreg : IsRegularTower T)
-    (f : Lvl n) : verdictA (integrateS1 L T f) = verdictR (risch T f) := by
+/-- **S23 (goal; `risch` refines the specification on verdicts).** For the concrete implementation
+(any `P11bLevel`, review H1), `risch`'s verdict is the specification's. Through `runUW`'s dispatch
+this covers P10 (`runX`, log towers) and P11a (`runUcoreWith`) behind verdict equalities. Two
+proof routes: (i) `refines` at `int f` plus S26 (no cited question), with `risch_eq_rischB`; (ii)
+semantic: both are sound and never `unknown`, so on a regular tower both verdicts are "is `f`
+elementary?" in a realization, which exists (v1's `exists_realization`, review H1); on an
+irregular one both answer `invalidTower` (`checkTower_ne_failed`). -/
+theorem risch_verdict_eq_spec (L : P11bLevel.{u}) {n : ℕ} (T : Tower n) (f : Lvl n) :
+    verdictR (risch T f) = verdictA (specAnswer L.toLevelImpl T f) := by
   sorry
 
-/-- **S24 (goal; soundness).** Every answer holds in every realization: `integral` as its
-certificate's identity, `notElementary` as non-elementarity with any constants, `invalidTower` as
-the data-level `¬ IsRegularTower T`, `unknown` through the cited questions' `Pess`. -/
-theorem integrateS1_sound (L : LevelImpl.{u}) {n : ℕ} (T : Tower n) (f : Lvl n) {C L' : Type u}
+/-- **S24 (goal; soundness, for EVERY `LevelImpl`).** Every answer holds in every realization:
+`integral` as its certificate's identity, `notElementary` as non-elementarity with any constants,
+`invalidTower` as the data-level `¬ IsRegularTower T`, `unknown` through the cited questions'
+`Pess`. -/
+theorem specAnswer_sound (L : LevelImpl.{u}) {n : ℕ} (T : Tower n) (f : Lvl n) {C L' : Type u}
     [Field C] [IsAlgClosed C] [CharZero C] [Field L'] [Differential L'] [Algebra C L']
     (R : Real (towerLev T) C L') :
-    (integrateS1 L T f).Holds (fun c => checkTowerIntegral T f c = true)
+    (specAnswer L T f).Holds (fun c => checkTowerIntegral T f c = true)
       (¬ HasElementaryIntegralAnyConstants L' (R.ρ f)) (fun _ => ¬ IsRegularTower T)
       (Comp.{u} T).Pess := by
   sorry
 
-/-- **S25 (goal; ADR 0034's S14 instantiated: `integrate_unknown_iff` for S1).** -/
-theorem integrateS1_unknown_iff (L : LevelImpl.{u}) {n : ℕ} (T : Tower n) (f : Lvl n)
-    {qs : List (Comp.{u} T).Q} (h : integrateS1 L T f = .unknown qs) {C L' : Type u} [Field C]
-    [IsAlgClosed C] [CharZero C] [Field L'] [Differential L'] [Algebra C L']
+/-- **S26 (goal; never `unknown`, v1's `risch_ne_unknown` carried over), for the concrete
+implementation.** From `step_qlog` + K1-B3 `b1At_qlog` + `combFam_decides` (no `pld` question is
+left undecided), `step_decides` + S20 `no_passthrough` (no implemented question is passed
+through), and `refines` at `int f` (`runUW combFam` never `undecided` on a regular tower:
+E8's `not_cited_of_qlog`). False for an arbitrary `LevelImpl` (review H1). -/
+theorem specAnswer_ne_unknown (L : P11bLevel.{u}) {n : ℕ} (T : Tower n) (f : Lvl n) :
+    ∀ qs, specAnswer L.toLevelImpl T f ≠ .unknown qs := by
+  sorry
+
+/-- **S25 (PROVED from S26; ADR 0034's S14 instantiated: `integrate_unknown_iff` for S1).** The
+review's `S25.lean`: the hypothesis contradicts S26, so the iff holds vacuously in S1, and needs no
+amendment of ADR 0034 here (review H2; deferred to S5/S6, where `unknown` is reachable). -/
+theorem specAnswer_unknown_iff (L : P11bLevel.{u}) {n : ℕ} (T : Tower n) (f : Lvl n)
+    {qs : List (Comp.{u} T).Q} (h : specAnswer L.toLevelImpl T f = .unknown qs) {C L' : Type u}
+    [Field C] [IsAlgClosed C] [CharZero C] [Field L'] [Differential L'] [Algebra C L']
     (R : Real (towerLev T) C L') :
     (HasElementaryIntegralAnyConstants L' (R.ρ f) ↔
-      ∀ τ : Strategy (Comp.{u} T), Correct τ → DecisiveOn τ (spec L T f) →
-        ∃ c, (spec L T f).eval τ = .pos c) ∧
+      ∀ τ : Strategy (Comp.{u} T), Correct τ → DecisiveOn τ (spec L.toLevelImpl T f) →
+        ∃ c, (spec L.toLevelImpl T f).eval τ = .pos c) ∧
     (HasElementaryIntegralAnyConstants L' (R.ρ f) ↔
       ∃ τ : Strategy (Comp.{u} T), Correct τ ∧ (∀ q, τ q ≠ none) ∧
         (∀ q, stratOf (libOracle T) q ≠ none → τ q = stratOf (libOracle T) q) ∧
-        ∃ c, (spec L T f).eval τ = .pos c) := by
-  sorry
-
-/-- **S26 (goal; never `unknown`, v1's `risch_ne_unknown` carried over).** With `ImplDecides`
-(`step_decides`) and the library oracle deciding every `pld` question it is asked (`combFam`, K1-H),
-nothing is cited. -/
-theorem integrateS1_ne_unknown (L : LevelImpl.{u}) {n : ℕ} (T : Tower n) (f : Lvl n) :
-    ∀ qs, integrateS1 L T f ≠ .unknown qs := by
-  sorry
+        ∃ c, (spec L.toLevelImpl T f).eval τ = .pos c) :=
+  absurd h (specAnswer_ne_unknown L T f qs)
 
 /-! ## E3e: statement-level controls (moved from the tests: the failure-site table cites them) -/
-
-abbrev x0 : Lvl 0 := LvlK.x 0
-theorem x0_ne : x0 ≠ 0 := by decide
 
 /-- Checker soundness, as a named lemma (`levelClass`'s field). -/
 theorem LChk_sound {n : ℕ} (T : Tower n) (q : LQ n) (a : LA T q) (h : LChk T q a = true) :
@@ -1427,6 +1836,23 @@ theorem pld_pess_fails : ¬ LPess.{0} Tower.base (.pld 1 1) := by
   apply h
   exact ⟨1, 1, one_ne_zero, by simp⟩
 
+/-- **Pess fails** for `li` and `int` too (review M3): `1 = x′ + 0·0`; `∫ 1 = x`. -/
+theorem li_pess_fails : ¬ LPess.{0} Tower.base (.li 1 0) := by
+  intro h
+  apply h (AlgebraicClosure ℚ)
+  letI : Differential (MO (AlgebraicClosure ℚ) 0) := ⟨MD (AlgebraicClosure ℚ) Tower.base⟩
+  refine ⟨emb (AlgebraicClosure ℚ) 0 x0, 0, map_zero _, ?_⟩
+  show _ = MD _ Tower.base (emb _ 0 x0) + _
+  rw [← emb_D, Tower.D_base_x]; simp
+
+theorem int_pess_fails : ¬ LPess.{0} Tower.base (.int 1) := by
+  intro h
+  apply h (AlgebraicClosure ℚ)
+  letI : Differential (MO (AlgebraicClosure ℚ) 0) := ⟨MD (AlgebraicClosure ℚ) Tower.base⟩
+  refine (hasElementaryIntegral_of_eq_deriv (v := emb (AlgebraicClosure ℚ) 0 x0) ?_).anyConstants
+  show MD _ Tower.base (emb _ 0 x0) = _
+  rw [← emb_D, Tower.D_base_x]
+
 /-- **Realization control:** no realization of level 0 sends `x` to a constant (`deriv`). -/
 theorem real_x_not_const {C L : Type u} [Field C] [Field L] [Differential L] [Algebra C L]
     (R : Real (towerLev Tower.base) C L) : (R.ρ x0)′ = 1 := by
@@ -1434,6 +1860,14 @@ theorem real_x_not_const {C L : Type u} [Field C] [Field L] [Differential L] [Al
   have hx : (towerLev Tower.base).D x0 = 1 := Tower.D_base_x
   rw [hx, map_one] at h
   exact h.symm
+
+/-- **`real_x_not_const` is not vacuous** (review M1): a realization of level 0 exists, and it sends
+`x` to an element with derivative `1`. -/
+theorem real_x_not_const_nonvacuous :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L)
+      (R : Real (towerLev Tower.base) (AlgebraicClosure ℚ) L), (R.ρ x0)′ = 1 := by
+  obtain ⟨L, i1, i2, i3, ⟨R⟩⟩ := real_base_nonempty
+  exact ⟨L, i1, i2, i3, R, real_x_not_const R⟩
 
 
 /-! ## E7: decisiveness in the correct-answer form, and non-vacuity from leaves (S1 finding) -/
@@ -1445,13 +1879,16 @@ def ImplDecidesC {P₀ P₁ : Problems} (impl : Impl P₀ P₁) (leaf : P₁.Q �
   ∀ q, ¬ leaf q → ∀ σ : Strategy P₀, Correct σ → DecisiveOn σ (impl q) →
     (∃ a, (impl q).eval σ = .ans a ∧ P₁.Ok q a) ∨ (impl q).eval σ = .no
 
-/-- **S27 (goal; S1's route to S9's non-vacuity).** If every LEAF (`pld`) question has a true answer
-and every implementation decides over correct strategies, a correct strategy decisive on the
-specification program's path exists, agreeing with the library oracle's checked answers. No
-`OkComplete` is needed for the implemented classes (whose answers are positive-only, so it would
-need the descent lemma). -/
+/-- **S27 (OPTIONAL goal; review H2: kept as an S1 lemma, not a route S1 needs).** If every LEAF
+(`pld`) question has a true answer and every implementation decides over CORRECT strategies
+(`ImplDecidesC`, now a hypothesis: review H2 (a)), a correct strategy decisive on the
+specification program's path exists, agreeing with the library oracle's checked answers. It is
+one input to amendment A's route, deferred to S5/S6 with that amendment. -/
 theorem exists_decisive_correct_leaves (L : LevelImpl.{u}) {n : ℕ} (T : Tower n) (f : Lvl n)
-    (hleaf : ∀ {m} (T' : Tower m) η α, ∃ a, (levelClass.{u} T').Ok (LQ.pld η α) a) :
+    (hleaf : ∀ {m} (T' : Tower m) η α, ∃ a, (levelClass.{u} T').Ok (LQ.pld η α) a)
+    (hdecB : ImplDecidesC L.base (fun q => ∃ η α, q = LQ.pld η α))
+    (hdecC : ∀ {m} (T' : Tower m) (s : Step m), IsRegularTower (T'.snoc s) →
+      ImplDecidesC (L.step T' s) (fun q => ∃ η α, q = LQ.pld η α)) :
     ∃ τ : Strategy (Comp.{u} T), Correct τ ∧ DecisiveOn τ (spec L T f) ∧
       ∀ q, stratOf (libOracle T) q ≠ none → τ q = stratOf (libOracle T) q := by
   sorry
@@ -1466,12 +1903,101 @@ theorem pld_okComplete {m : ℕ} (T' : Tower m) (η α : Lvl m) :
     exact ⟨.yes k z, hz, he⟩
   · exact ⟨.no, fun _ _ => h⟩
 
+/-! ## E8: route (d), checked (review H2 (d)): v1's procedure specs give the descent lemma
+
+For each implemented class on a regular tower: a solution in the tower's own data `Lvl n`, or none
+in ANY model `MO C n` (exactly `LPess`). From v1's signed-off procedure specs with the library
+oracle `combFam`; `rde` only for a ℚ-log coefficient (`DrvQ`'s first clause assumes it). -/
+
+section RouteD
+open Risch.QLog
+
+/-- The key step: on a regular tower, `combFam` leaves no ℚ-log question undecided, so a cited
+ℚ-log question is impossible (K1-B3 `b1At_qlog` + `combFam_decides`). -/
+theorem not_cited_of_qlog {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (q : PLDQ T)
+    (hq : q.QLog) : ¬ CitedBy combFam q := by
+  intro hc
+  have hreg' := isRegularTower_prefix T hreg q.j (by have := q.hj; omega)
+  have hb := b1At_qlog _ hreg' q.b q.α hq
+  exact (combFam_decides _ _ _).2 (Or.inr hb) hc
+
+/-- **`int`: descent from v1.** -/
+theorem int_descent {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (a : Lvl n) :
+    (∃ c : TowerIntegralCert T a, checkTowerIntegral T a c = true) ∨
+      ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+        letI : Differential (MO C n) := ⟨MD C T⟩
+        ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n a) := by
+  cases h : runUW combFam T a with
+  | int v logs roots => exact .inl ⟨_, runUW_int_check combFam T a v logs roots h⟩
+  | no => exact .inr fun C _ _ _ => runUW_no C combFam combFam_correct T hreg a h
+  | undecided qs =>
+    exfalso
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil qs
+      (runUW_undecided (AlgebraicClosure ℚ) combFam combFam_correct T hreg a qs h).1
+    exact not_cited_of_qlog T hreg q (runUW_qlog_all combFam T hreg a qs h q hq)
+      (runUW_cited combFam T a qs h q hq)
+  | internalError => exact absurd h (runUW_total combFam combFam_correct T hreg a).1
+  | notYetImplemented => exact absurd h (runUW_total combFam combFam_correct T hreg a).2
+
+/-- **`li`: descent from v1** (its questions are ℚ-log unconditionally, `drvs_qlog`). -/
+theorem li_descent {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (α η : Lvl n) :
+    (∃ b c : Lvl n, T.D c = 0 ∧ α = T.D b + c * η) ∨
+      ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+        letI : Differential (MO C n) := ⟨MD C T⟩
+        ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n α = b′ + c * emb C n η := by
+  obtain ⟨r, qs, hli, hr⟩ := drvs_li_total combFam combFam_correct T hreg α η
+  have hnil : ∀ q ∈ qs, False := fun q hq =>
+    not_cited_of_qlog T hreg q ((drvs_qlog combFam T hreg).2.1 α η r qs hli q hq)
+      ((drvs_allCited combFam T).2.1 α η r qs hli q hq)
+  cases r with
+  | sol b c =>
+    left
+    have := drvs_li_spec (AlgebraicClosure ℚ) combFam combFam_correct T hreg α η
+    rw [hli] at this
+    exact ⟨b, c, this⟩
+  | no =>
+    right
+    intro C _ _ _
+    have := drvs_li_spec C combFam combFam_correct T hreg α η
+    rw [hli] at this
+    exact this (fun q hq => (hnil q hq).elim)
+  | fail => exact absurd rfl hr
+
+/-- **`rde`: descent from v1 only for a ℚ-log coefficient** (`DrvQ`'s first clause assumes it). -/
+theorem rde_descent_qlog {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (g g' : Lvl n)
+    (hg : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm g) :
+    (∃ y : Lvl n, T.D y + g * y = g') ∨
+      ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+        letI : Differential (MO C n) := ⟨MD C T⟩
+        ¬ ∃ y : MO C n, y′ + emb C n g * y = emb C n g' := by
+  have hspec := fun (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] =>
+    rdeFromParam_spec T hreg C (drvs combFam T).param
+      (drvs_spec C combFam combFam_correct T hreg).1 g g'
+  cases h : rdeFromParam (drvs combFam T).param g g' with
+  | sol y =>
+    have := rdeFromParam_spec T hreg (AlgebraicClosure ℚ) (drvs combFam T).param
+      (drvs_spec (AlgebraicClosure ℚ) combFam combFam_correct T hreg).1 g g'
+    rw [h] at this; exact .inl ⟨y, this⟩
+  | no => exact .inr fun C _ _ _ => by have := hspec C; rw [h] at this; exact this
+  | undecided qs =>
+    exfalso
+    obtain ⟨hne, a, ha⟩ := rdeFromParam_qs _ g g' qs h
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil qs hne
+    exact not_cited_of_qlog T hreg q ((drvs_qlog combFam T hreg).1 g 1 ![g'] a qs hg ha q hq)
+      ((drvs_allCited combFam T).1 g 1 ![g'] a qs ha q hq)
+  | err =>
+    exact absurd h (rdeFromParam_ne_err _ g g'
+      (drvs_param_ne_none combFam combFam_correct T hreg g ![g']))
+
+end RouteD
+
 end Risch.S1
 ```
 
 ## Appendix B: `Tests.lean`
 
 ```lean
+
 /-! # S1 tests (Appendix B): sanity tests, controls, and the "Pess fails" cases -/
 namespace Risch.S1.T
 open Risch Risch.S0 Risch.S1 Risch.Run Risch.Exp Risch.B1
@@ -1508,6 +2034,17 @@ abbrev Texp : Tower 1 := Tower.base.snoc (.exp x0)
 #guard !LChk Tower.base (.pld 1 1) ExpLogDerivAns.no                 -- a `no` the oracle did not give (it says yes 1)
 #guard LChk Tower.base (.int 0) ({ v := 0, logs := [], roots := [] } : TowerIntegralCert _ _)
 #guard !LChk Tower.base (.int 1) ({ v := x0, logs := [((1 : ℚ), (0 : Lvl 0))], roots := [] } : TowerIntegralCert _ _)  -- a zero log argument
+
+-- E5g: the refinement target `libKind` (the library's outcomes, with `combFam`): both outcomes
+-- occur for each implemented class, so `P11bLevel.refines` is not satisfied by a constant (item 12)
+#guard libKind Tower.base (.int 1) == some true                     -- ∫ 1 = x
+#guard libKind Texp (.int (LvlK.t 0 * LvlK.up x0)) == some true    -- ∫ x eˣ = (x − 1) eˣ
+#guard libKind Texp (.int (LvlK.t 0 / LvlK.up x0)) == some false   -- ∫ eˣ/x is not elementary
+#guard libKind Tower.base (.li 1 0) == some true                    -- 1 = x′ + c·0
+#guard libKind Tower.base (.li (1 / x0) 1) == some false            -- 1/x = b′ + c: no
+#guard libKind Tower.base (.rde 0 1) == some true                   -- y′ = 1: y = x
+#guard libKind Tower.base (.rde 0 (1 / x0)) == some false           -- y′ = 1/x: no y in ℚ(x)
+#guard libKind Tower.base (.pld 1 1) == none                        -- a leaf: never implemented
 
 /-- **Irregular control (ADR 0034's `irregular_real`, at D11's final universe-polymorphic `Real`):**
 an irregular level has a realization; `invalidTower` stays data-level. -/
