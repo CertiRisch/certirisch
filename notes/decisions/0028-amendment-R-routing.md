@@ -241,7 +241,7 @@ a constant `b`) and RR14 (`routeExpr3_of_none`). Axioms of RR5–RR14: `propext`
   only if an error lands **inside the pin section** (the mutation also breaks RR9–RR11's proofs);
   the binder-kind perturbation must fail at `#same_binders`. Control of the control: with the
   `g0x` pin made trivial, C5 is reported as not caught.
-- Lemma map: RISCH-179 (drafted as RISCH-177; renumbered at the gate merge, main had taken 177–178).
+- Lemma map: RISCH-181 (drafted as RISCH-177; renumbered at the gate merges, main had taken 177–180).
 
 **R2.** No `routeExpr3` verdicts had been recorded on the exp/log corpus (ADR 0024 ran it only
 through `routeTrig3`), so the R4 family computes them:
