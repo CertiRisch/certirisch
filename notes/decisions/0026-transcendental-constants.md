@@ -49,7 +49,11 @@ scoping notes `tower-construction-scope.md` §4 and the spike. *Our reading* mar
   `log`'s soundness is `exp`'s.
 - **The run refuses** unless every real-only condition is certified at one precision of a fixed
   schedule (`[24, 64, 160]` bits), and the formal model's precondition `famOK` holds (KC6).
-- **Corpus reach (measured through `integrateC` in Lean):** *(pending: see `~/scratch/adr26/STATUS.md`)*
+- **Corpus reach (measured through `integrateC` in Lean):** of the 11 corpus entries with a constant beyond `ℚ` (the 9 `logConst`/`expConst` reports and
+R-exp-1234, R-exp-1239), **8 answer `integral`**. 6 of them have only structural side conditions;
+R-log-475 and R-log-485 have one real-only condition each (`1 + log 2 ≠ 0`, `7·log 2 + 7 ≠ 0`),
+certified at 24 bits. 1 is refused (R-exp-1234: `√x` needs rescaling). 2 did not finish within
+900 s, run interpreted (R-exp-1063, R-exp-1239). No answer of an existing entry point changes.
 - **No `notElementary`, no `unknown`.** `risch` and every signed-off file are untouched (new files
   only, ADR 0015's pattern).
 - **Plan:** S1–S4, 2,600–4,700 Lean lines, timebox caps summing to 14 working days, stop triggers
@@ -60,7 +64,7 @@ scoping notes `tower-construction-scope.md` §4 and the spike. *Our reading* mar
 | spike claim | correction |
 |---|---|
 | §3: constants enter "through ADR 0012's `TowerK K`" with `K = ℚ(c₁,…,c_k)` | **Wrong for the meaning.** ADR 0018's statements read `K` through `σ : K →+* L` (K9 `exists_baseK` needs `X` transcendental over `σ(K)` and `σ` injective). For `K = ℚ(c)` such a `σ` sending `c ↦ Lg 2` exists only if `Lg 2` is transcendental in `L`, which no `ExpLog` axiom forces (the structure `E n = 2ⁿ` has `Lg 2 = 1`). Every "structural" answer would then be vacuous in those structures. This draft keeps `K = ℚ`, puts the constants in the tower as derivative-0 steps, and replaces the embedding by a specialization (KC1). |
-| §4: "10 of 12 [Rubi] side conditions are structural" | Measured through the Lean run: *(pending: see `~/scratch/adr26/STATUS.md`)* |
+| §4: "10 of 12 [Rubi] side conditions are structural" | Measured through the Lean run: of the 8 entries that answer, 6 need only structural (and `fromE`/open) conditions, and 2 have one real-only condition each, as the spike predicted (the `2^{log ·}` pair). The spike's other Rubi entries are refused (R-exp-1234), unfinished (R-exp-1063, R-exp-1239), or not in the corpus (`2^Log[x]/x`). | |
 | §2: a `RealNZ` predicate proved per instance by the `dyadic_interval` tactic | A tactic cannot be called by the run. The draft builds a **computable** evaluator over `Inclusion.Interval Dyadic` with one soundness statement (`evalI_mem`), so the run itself checks the real-only conditions and the answer carries the result. Still "built on `dyadic_interval`" (its interval type and lemmas), behind our interface. |
 | §6: corpus counts by script | Superseded by the Lean measurement below (checklist item 9). |
 
@@ -79,7 +83,7 @@ scoping notes `tower-construction-scope.md` §4 and the spike. *Our reading* mar
   form one group whose base is the first). R-exp-1214 and R-exp-1215 were then refused. Hence
   `visitOrderC` (decision 1).
 - **Interpreted cost.** The builder's `spanQ` (ADR 0008's `decide`) dominates: one step of R-log-475
-  took 125 s at level 3; R-exp-1063 spent over 13 minutes in one `decide` at level 4. The library
+  took 125 s at level 3; R-exp-1063's `decide` took 41 s at one level-4 step, and the next had not finished 13 minutes later. The library
   runs interpreted in `#eval`/`#guard` (no compiled corpus runner for this entry point yet; S4).
 
 ## Context
@@ -228,7 +232,40 @@ vacuous (it accepts `log 3 ≠ 0`, `1 + e ≠ 0`, rejects `1 + log 2 ≠ 0`, `e�
 
 ## Corpus reach (through `integrateC` in Lean; checklist item 9)
 
-*(pending: see `~/scratch/adr26/STATUS.md`)*
+`integrateC e G` run in Lean (`#eval`, interpreted) on each entry. `e` is the corpus's own JSON tree
+(`corpus/explog_excluded.json`). `G` is Rubi's antiderivative put through `make_expcorpus.py`'s
+`sugar_tree`; both go through the library's `desugar` (the producer, Appendix C). One entry per
+gate-lock hold: `flock ~/scratch/ci-local/lock timeout 960 /usr/bin/time … timeout 900 lake env lean
+…` (`~/scratch/adr26/final/run1.sh`). Time is the whole file (import, draft, run), interpreted. The
+1-minute load is recorded after each run.
+
+| entry | integrand | answer | side conditions (realOnly / structural / openC / fromE) | time, peak memory | load |
+|---|---|---|---|---|---|
+| R-exp-1233 | `3^{x²+1}·x` | **integral** | 0 / 1 / 0 / 2 | 5.5 s, 3.55 GB | 4.16 |
+| R-exp-1235 | `2^{1/x}/x²` | **integral** | 0 / 1 / 0 / 3 | 6.0 s, 3.55 GB | 4.06 |
+| R-exp-1236 | `2ˣ + 2⁻ˣ` | **integral** | 0 / 2 / 0 / 2 | 10.3 s, 3.55 GB | 4.12 |
+| R-exp-843 | `1/(2 + 3⁻ˣ + 3ˣ)` | **integral** | 0 / 1 / 0 / 2 | 11.3 s, 3.55 GB | 4.16 |
+| R-exp-1214 | `(1 + 4ˣ)/(1 + 2ˣ)` | **integral** | 0 / 1 / 1 / 2 | 219.9 s, 3.54 GB | 4.30 |
+| R-exp-1215 | `(1 + 4ˣ)/(1 + 2⁻ˣ)` | **integral** | 0 / 1 / 3 / 1 | 250.9 s, 3.54 GB | 6.66 |
+| R-log-475 | `2^{log x}` | **integral** (real-only `1 + log 2 ≠ 0`, 24 bits) | 1 / 0 / 1 / 2 | 316.6 s, 3.55 GB | 3.85 |
+| R-log-485 | `2^{log(7x − 8)}` | **integral** (real-only `7·log 2 + 7 ≠ 0`, 24 bits) | 1 / 0 / 1 / 2 | 321.5 s, 3.54 GB | 2.38 |
+| R-exp-1234 | `2^{√x}/√x` | refused: a report on `e + G` (`√x = exp(½ log x)`, rescaling) | 0 / 1 / 1 / 3 | 137.5 s, 3.52 GB | 2.25 |
+| R-exp-1063 | `eˣ − x^e` | **over 900 s** (also over 3600 s in a run outside the lock, at `nice 19`) | — | — | 3.06 |
+| R-exp-1239 | `10^{√x}/√x` | **over 900 s** (expected a refusal, like R-exp-1234) | — | — | 4.92 |
+
+- **Reach: 8 `integral` of 11.** The spike predicted 9 of the exp/log corpus's 11 tower entries
+  (all but the two `√x` ones). The difference is R-exp-1063, which is undetermined rather than
+  refused. Its time goes to ADR 0008's `decide` (`spanQ`: in a profiled run, one step at level 4
+  took 41 s and the next had not finished 13 minutes later, when the run stopped). A compiled runner (S4) is the remedy; ADR 0008's own compiled builder takes at
+  most 21.6 s on the exp/log corpus.
+- **No expected answer changes** (rule 14). These entries have no recorded answer (they were
+  reports), and `integrateC` is a new entry point; no existing file is edited.
+- **Not reached:** the 5 rational integrands with `π` (`hyp_results.json`: no `π` leaf in `Expr`,
+  F2), and Rubi's `2^Log[x]/x` (not a corpus entry).
+- **Path tests:** R-log-475 is the end-to-end example of the real-only exit (checklist item 5);
+  R-exp-1236 of the structural one.
+- The runs are draft runs with `sorry` statements: the answers are the run's, and their meaning is
+  KC3's once proved.
 
 ## Stages, timeboxes, stop triggers
 
@@ -353,7 +390,32 @@ is their purpose. The proofs are `sorry` (the draft).
 | a builder report on `e + G` caused by `G` | an answer about a sub-problem `G` chose | `integrateC_sound` (refusals claim nothing) |
 | the precision chosen by an input | a cherry-picked certificate | `integrateC_sound` (holds for any precision; `precs` is a constant) |
 
-*(pending: see `~/scratch/adr26/STATUS.md`)*
+`python3 scripts/check_failure_sites.py ~/scratch/adr26/adr-main.md --section "7. Failure-site table" --draft ~/scratch/adr26/lean/Draft.lean` (on this text before assembly; the rows are unchanged by assembly):
+
+```
+ok   row a constant step read through a field embedding: walkC_sound
+ok   row a denominator of a walked value vanishing in `S`: walkC_sound
+ok   row a constant step whose image is not constant: walkC_sound
+ok   row a structural rule false in some structure (e.g. `1 + log 2 ≠ 0`): structOK_sound
+ok   row a class mis-assigned (a real-only or open condition classed `fromE`): integrateC_sound
+ok   row a real-only condition false in `ℝ`: integrateC_real, checkReal_sound, evalI_mem
+ok   row an interval operation unsound (inverse across `0`, negative powers, rounding, the Taylor remainder, `log` candidates): invI_mem, expI_mem, logI_mem, evalI_mem
+ok   row `√` or `π` enclosures wrong (F2): sqrtI_mem, piI_mem
+ok   row the identity skipped or reversed: integrateC_sound
+ok   row `integral`'s meaning vacuous: integrateC_nonvacuous
+ok   row the run's tower not the builder's: integrateC_build, buildC_rep_order
+ok   row a builder report on `e + G` caused by `G`: integrateC_sound
+ok   row the precision chosen by an input: integrateC_sound, precs
+failure-site check passed (13 rows, draft /home/claude/scratch/adr26/lean/Draft.lean)
+exit=0
+```
+
+Negative control: `integrateC_nonvacuous` replaced by `integrateC_bogus` in a copy:
+
+```
+FAIL row `integral`'s meaning vacuous: names no theorem/lemma of the draft; undeclared: integrateC_bogus
+exit=1
+```
 
 ### 8. Mutation table (the shared harness)
 
@@ -361,7 +423,7 @@ is their purpose. The proofs are `sorry` (the draft).
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
-summary: 27 caught, 0 equivalent, 2 required by a statement, 0 unexplained survivors []
+summary: 28 caught, 0 equivalent, 2 required by a statement, 0 unexplained survivors []
 exit=0
 ```
 
@@ -385,7 +447,7 @@ exit=0
 | M16 | famOK: no θ independence | 1 | caught | KC6 |
 | M17 | famOK: rational logs not checked for dependence | 2 | caught | KC6 |
 | M18 | famOK: non-rational constant logs allowed | 1 | caught | KC6 |
-| M19 | decideC: a constant log is always a new step | 2 | caught | KC7/C3 (which tower; `visitOne` re-checks) |
+| M19 | decideC: a constant log is always a new step | 3 | caught | KC7/C3 (which tower; `visitOne` re-checks) |
 | M20 | decideC: a constant exp is always a new step | 3 | caught | KC7/C3 |
 | M21 | decideC: no exp remainder | 1 | caught | KC7/C3 |
 | M22 | decideC: no log remainder | 1 | caught | KC7/C3 |
@@ -394,18 +456,21 @@ exit=0
 | M25 | expPt: Taylor remainder dropped (upper) | 0 | survives: **required** by `expI_mem` | I-c (`required`) |
 | M26 | logLoPt: lower bound read from exp's lower bound | 0 | survives: **required** by `logI_mem` | I-d (`required`) |
 | M27 | checkReal: expArg refused | 2 | caught | I-h (completeness) |
-| M28 | buildC: ADR 0008's visitOrder (no constant logs first) | 2 | caught | KC7/C3 (`visitOrderC`) |
-| M29 | visitOrderC: tallest constant log first | 3 | caught | KC7/C3 |
+| M28 | buildC: ADR 0008's visitOrder (no constant logs first) | 3 | caught | KC7/C3 (`visitOrderC`) |
+| M29 | visitOrderC: tallest constant log first | 4 | caught | KC7/C3 (`visitOrderC`) |
+| M30 | visitOrderC: no exp reordering | 1 | caught | KC7/C3 (`visitOrderC`'s exp part) |
 
-**27 of 29 caught; 2 required by a statement, 0 equivalent, 0 unexplained.** The two required
-conjuncts are soundness-only: no input can show them, because the outward rounding (`2^{−(prec+8)}`)
-is wider than the Taylor remainder, and `logLoPt`'s choice of bound matters only within one
-enclosure width of the bisection boundary. Each is a debt (harness rule 7): at S1, remove the
-conjunct and confirm that `expI_mem` (M25) and `logI_mem` (M26) no longer prove, and record it.
+**28 of 30 caught; 2 required by a statement, 0 equivalent, 0 unexplained; no mutant caused an
+error other than a `#guard` failure.** The two required conjuncts are soundness-only: no input
+can show them, because the outward rounding (`2^{−(prec+8)}`) is wider than the Taylor remainder,
+and `logLoPt`'s choice of bound matters only within one enclosure width of the bisection boundary.
+Each is a debt (harness rule 7): at S1, remove the conjunct, confirm that `expI_mem` (M25) and
+`logI_mem` (M26) no longer prove, and record it.
 
-The first harness run (before the `eLogs` guard) left M22 (`decideC` without the log remainder)
-an unexplained survivor: the `log(2x)` guard visited `log(2x)` before `log 2`, so the remainder path
-was never taken. The guard `eLogs` (Appendix B) now takes it.
+Earlier harness runs on earlier drafts (recorded for the review): the first left M22 (`decideC`
+without the log remainder) an unexplained survivor. The `log(2x)` guard visited `log(2x)` before
+`log 2`, so the remainder path was never taken; the guard `eLogs` now takes it. M28–M30 were added
+with `visitOrderC`.
 
 ### 9. Corpus reach
 
@@ -437,7 +502,22 @@ no prototype count is claimed.
 
 ## Commands run (2026-11-14)
 
-*(pending: see `~/scratch/adr26/STATUS.md`)*
+All from `~/scratch/wt-spike-interval-arithmetic` (`main` `44f2b50` plus this ADR; `lake build Risch`
+green there, exit 0).
+
+| command | result |
+|---|---|
+| `lake env lean ~/scratch/adr26/lean/Draft.lean` | compiles; only `declaration uses 'sorry'` warnings (15 theorems) |
+| `lake env lean ~/scratch/adr26/lean/_tests.lean` (Draft + Tests) | 63 `#guard`s pass; 37.1 s, 3.55 GB (`/usr/bin/time`) |
+| `python3 scripts/mutate_common.py ~/scratch/adr26/mutants.json` (at `nice 19`) | 28 caught, 2 required, 0 equivalent, 0 unexplained; exit 0 (`~/scratch/adr26/mutate4.out`) |
+| `python3 scripts/check_failure_sites.py … --section "7. Failure-site table" --draft …/Draft.lean` | 13 rows pass, exit 0; negative control exit 1 |
+| `~/venvs/risch/bin/python -I ~/scratch/adr26/producer.py <11 ids>` | 11 entry files (`~/scratch/adr26/final/`) |
+| `~/scratch/adr26/final/run1.sh <id>` (×11, one per gate-lock hold) | the corpus table above (`~/scratch/adr26/final/summary.txt`) |
+| `~/scratch/adr26/long/long1.sh R-exp-1063` (outside the lock, `nice 19`, 3600 s) | over 3600 s (on the draft before `visitOrderC`; no rational logs in R-exp-1063, so its build path is the same) |
+| reservation: `flock ~/scratch/ci-local/lock timeout 900 ~/scratch/spike-ia/reserve.sh` | `44f2b50` on `main`; `docs_only.sh`: `docs-only` |
+
+Timings are of interpreted runs, under the lock except the long run, with other sessions' work on
+the machine (loads recorded in the corpus table).
 
 
 ## Appendix A: the Lean draft (`~/scratch/adr26/lean/Draft.lean`, verbatim)
