@@ -1211,6 +1211,28 @@ A short review is starting.
 **The checklist re-run on draft v2:** the draft compiles (one `sorry`); the tests rc 0, 10 s, peak
 4,559 MB; five perturbations rejected (S7d.5); the failure-site check (below, S7d.7).
 
+### S7d.13 Build record, stage N1 (branch `adr30-s7d-build`, 2026-11-15)
+
+Every statement below is proved on the standard axioms (`#print axioms`); no `sorry`.
+- **`canon_accepts_of`** (`CanonAccept.lean`): `canon_accepts`' proof on `a ≠ 0`, `a′ ≠ 0`;
+  `canon_accepts` its corollary, statement unchanged. The inherited lint warnings are tidied
+  (N-2). One elaboration detail: the corollary rewrites `(p.toHyp s).P` to `p.a` by `rfl` before
+  passing `D_P_ne_zero hc` (unifying under `Tower.base.D` exceeded the heartbeat limit).
+- **`RouteLevel3.lean`:** `D_ne_zero_norm` by the elementary route (L-2): `IsRegularTower.base`,
+  `radNorm_spec`, H1's squarefreeness at `K = ℚ` (`checkCurve_separable`), `toR0` and
+  `toRF_of_isPoly`, `RatFunc.isCoprime_num_denom`, an irreducible factor and primality in `ℚ[X]`.
+  Stop trigger 1 did not fire. Then `canon_accepts_norm` and S7d-a–c. All six statements identical
+  to Appendix S7d-A (compared by script).
+- **`Test/NonVacCtrl.lean`:** C1 for the three routes, `empty_refused`, `undef_padded`,
+  `padded_never`; rc 0, 3 s.
+- **`Test/NonVacS7d.lean`:** C2 with its forgeries, C3; rc 0, 10 s, peak about 3.9 GB.
+- **The statement check:** S7d-a–c restated; P0–P4 in `test_adr30_statements.py` (data only): 2
+  positive, 21 negative controls pass.
+- **Lemma map:** RISCH-179; `check_lemma_map.py`: passed, 0 warnings.
+- **Notes:** README; ADR 0024's W8d note.
+- **Size:** 137 lines in `Risch/`, 514 in `Test/` and `scripts/` (most of it the four entries copied verbatim from ADR 0024's tests); 651 in all, over the estimate 250–500. The cap (2 days) was not reached (under one day), so stop trigger 4 did not fire; recorded as an estimate miss.
+- **Gate:** passed, `gate_merge.sh` (merge `22357a5`, record `93ae6e3`, local CI 0h33m). A first attempt stopped on a lemma-map conflict before CI (another session took RISCH-177 and 178); merged `main`, renumbered to RISCH-179, rebuilt and re-checked, re-gated.
+
 ## Appendix A: the Lean draft v1 (`~/scratch/adr30/Draft.lean`, verbatim)
 
 ```lean

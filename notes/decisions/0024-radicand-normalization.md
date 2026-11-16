@@ -429,6 +429,13 @@ every algebraically closed `C` (`Risch.NonVac.modelCheck_sound`). Measured throu
 route-level form (every input the route answers) stays open: `e4`, a routed `hypB` input with no
 model certificate (ADR 0030, Appendix B, F7).
 
+**Update (ADR 0030 amendment S7d, signed off 2026-11-15):** W8d's route-level form on the normalized
+routes is proved. Every verdict of `routeExpr3`'s normalized Hyp/HypB/HypK routes comes with an
+accepted model certificate (`Risch.NonVac.routed3_check_of_hyp`, `…_hypB`, `…_hypK`), so W8d's
+no-flip holds on every input they answer. Measured through the Lean entry points: the 91 trig entries
+`routeTrig3` answers, on their `e_t`, 91/91 accepted. The trig form W10g stays with ADR 0030's trig
+layer.
+
 ## Stages, caps, stop triggers
 
 | stage | content | size | cap |

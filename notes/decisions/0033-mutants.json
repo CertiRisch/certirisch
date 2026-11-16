@@ -1,0 +1,282 @@
+{
+ "draft": "/home/claude/scratch/adr33/mut/DraftM.lean",
+ "tests": [
+  "/home/claude/scratch/adr33/mut/TestsN1.lean",
+  "/home/claude/scratch/adr33/mut/TestsK.lean",
+  "/home/claude/scratch/adr33/mut/TestsN2.lean",
+  "/home/claude/scratch/adr33/mut/TestsN3.lean",
+  "/home/claude/scratch/adr33/mut/TestsN3a.lean",
+  "/home/claude/scratch/adr33/mut/TestsNV.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "S1": "D = 0 gives f = z\u207f, and for n \u2265 2 no list of pairwise distinct irreducibles mod p multiplies to z\u207f (distinctness and the mod-p product refuse it); 0\u2070 = 1 keeps f monic (spike, unchanged)",
+  "L2": "Rabin's conditions are invariant under units, and the degree argument holds for any factorization into irreducibles; at the lifted prime, monic lifts reducing to the factors force them monic. Kept because rabinCheck_spec assumes monic (spike, unchanged)",
+  "L3": "with l\u1d62 \u2261 \u1e21\u1d62 for the zipped pairs and \u03a0 l\u1d62 \u2261 f \u2261 \u03a0 \u1e21\u2c7c mod p, a missing lift leaves a product of certified factors (degree \u2265 1) equal to 1, and an extra monic lift reduces to 1, so has degree 0 (spike, unchanged)",
+  "L4": "1 < N = p^k already forces k \u2265 1",
+  "E2": "only adds checks (subsets of degree > n/2); a candidate dividing f there is a true factor",
+  "M1": "for n \u2265 2 a non-monic m gives lc(f) = lc(m) \u2260 1 and \u03a0 l\u1d62 = f mod N needs lc \u2261 1 mod N, so |lc| \u2265 N \u2212 1 and the bound fails; without lifting, scaling by a constant does not change irreducibility over \u211a. Kept for the soundness proof's monic f",
+  "V6": "(review, re-derived) every pattern prime is certified by checkModFac, so lifting at another listed prime is as sound as at the head: the proof's step 4 uses only that the lifted prime's factorization is checked",
+  "V8": "(review, re-derived) the strict bound gives |g\u1d62| < N/2, so no coefficient sits at the tie \u00b1N/2: which side symRep sends N/2 to is never read for a true factor",
+  "H1": "ADR 0025's M29 (the same conjunct, copied verbatim; signed-off equivalent): e = 0 makes x(t) = \u03b1 + c constant, so the uniformizer conjunct fails. Reached by the 50 equality guards (the forgery { PW_cusp0 with e := 0 } is refused by both checks), but not by this conjunct alone",
+  "H2": "ADR 0025's M32 (signed-off equivalent): if M < N the t^M-coefficient h(Z) does not involve Z, so h\u2032 = 0 and h\u2032(z0)\u00b7dinv = 1 fails",
+  "H3": "ADR 0025's M31 (signed-off equivalent): with \u03bc certified irreducible \u211a(\u03b8) is a field, so a non-invertible c is 0; then x(t) is constant and the uniformizer conjunct fails as for H1"
+ },
+ "required": {
+  "B2": {
+   "statements": [
+    "irreducible_of_checkIrrZ"
+   ],
+   "hypothesis": "the Mignotte bound C(deg g, i)\u00b7\u2016f\u2016\u2082 (mignotte_int, S1e) for a factor g with 2\u00b7deg g \u2264 n: C(\u230an/2\u230b, \u230an/4\u230b) bounds C(deg g, i). A factor coefficient above \u2016f\u2016\u2082 does occur (review M-2: g = (z \u2212 1)\u2074 + 1 divides z(z + 1)(z\u00b2 + z + 1)\u00b7g, coefficient 6 > \u221a18; TestsN1.lean, B33), but every such f found also has a recoverable small divisor that the exhaustion refuses (the reviewer's searches: 1,410 candidates, 0 complete forgeries), so no test reaches B2. Debt (lead, 2026-11-15, as for B2): at N1's build, remove the change from the checker and confirm that S1's proof fails (T3)."
+  },
+  "V4": {
+   "statements": [
+    "irreducible_of_checkIrrZ"
+   ],
+   "hypothesis": "(review M-2) the strict < : symRep's window is (\u2212N/2, N/2], so the proof needs |g\u1d62| < N/2 strictly (a coefficient \u2212N/2 would be read as +N/2). Not reached by a complete forgery (the same obstacle as B2). Debt (lead, 2026-11-15, as for B2): at N1's build, remove the change from the checker and confirm that S1's proof fails (T3)."
+  },
+  "V5": {
+   "statements": [
+    "irreducible_of_checkIrrZ"
+   ],
+   "hypothesis": "(review M-2) the factor 4: N\u00b2 > c\u00b2\u00b7\u03a3f\u1d62\u00b2 gives only |g\u1d62| < N, a factor-2 weakening of the same kind as B2. Not reached by a complete forgery (the same obstacle as B2). Debt (lead, 2026-11-15, as for B2): at N1's build, remove the change from the checker and confirm that S1's proof fails (T3)."
+  }
+ },
+ "mutants": [
+  {
+   "name": "B1 drop Mignotte bound",
+   "old": "    4 * c ^ 2 * normSq < N ^ 2 &&\n",
+   "new": ""
+  },
+  {
+   "name": "B2 bound without binomial",
+   "old": "let c := Nat.choose (n / 2) (n / 4)",
+   "new": "let c := 1"
+  },
+  {
+   "name": "D1 drop distinctness",
+   "old": "        allDistinct gs &&\n",
+   "new": ""
+  },
+  {
+   "name": "R1 drop lift reduces to factor",
+   "old": "    (lifts.zip pc.facs).all (fun (l, g) => polyZ p l == polyZ p g) &&\n",
+   "new": ""
+  },
+  {
+   "name": "P1 drop lifted product",
+   "old": "    ls.prod == polyZ N fz &&\n",
+   "new": ""
+  },
+  {
+   "name": "P2 drop mod-p product",
+   "old": "        gs.prod == polyZ c.p fz &&\n",
+   "new": ""
+  },
+  {
+   "name": "Q1 drop Rabin",
+   "old": "(gs.zip c.rabin).all (fun (g, w) => rabinCheck c.p g g.natDegree w)",
+   "new": "true"
+  },
+  {
+   "name": "S1 drop D >= 1",
+   "old": "(1 \u2264 c.D && ",
+   "new": "("
+  },
+  {
+   "name": "S2 drop integrality",
+   "old": "(scaled m c.D).all (\u00b7.den == 1) &&",
+   "new": ""
+  },
+  {
+   "name": "S3 scaling exponent",
+   "old": "(D : \u211a) ^ (m.natDegree - i)",
+   "new": "(D : \u211a) ^ i"
+  },
+  {
+   "name": "L1 drop lifts monic",
+   "old": "    ls.all (fun g => g.leadingCoeff == 1) &&\n",
+   "new": ""
+  },
+  {
+   "name": "L2 drop mod-p monic",
+   "old": "g.leadingCoeff == 1 && 1 \u2264 g.natDegree",
+   "new": "1 \u2264 g.natDegree"
+  },
+  {
+   "name": "L3 drop lift count",
+   "old": "    lifts.length == pc.facs.length &&\n",
+   "new": ""
+  },
+  {
+   "name": "L4 drop k >= 1",
+   "old": "    1 \u2264 k &&\n",
+   "new": ""
+  },
+  {
+   "name": "E1 skip d = n/2",
+   "old": "!(allowed.contains d && 2 * d \u2264 n)",
+   "new": "!(allowed.contains d && 2 * d < n)"
+  },
+  {
+   "name": "E2 no halving",
+   "old": "!(allowed.contains d && 2 * d \u2264 n)",
+   "new": "!(allowed.contains d)"
+  },
+  {
+   "name": "E3 trust patterns",
+   "old": "        allowed.isEmpty ||",
+   "new": "        true ||"
+  },
+  {
+   "name": "E4 allow d = 0",
+   "old": "          0 < d && (d0",
+   "new": "          (d0"
+  },
+  {
+   "name": "E5 nonneg reps",
+   "old": "if 2 * v \u2264 N then",
+   "new": "if true then"
+  },
+  {
+   "name": "E6 empty pats ok",
+   "old": "      | some [] => false",
+   "new": "      | some [] => true"
+  },
+  {
+   "name": "M1 drop m monic",
+   "old": "  m.leadingCoeff == 1 && 1 \u2264 n &&",
+   "new": "  1 \u2264 n &&"
+  },
+  {
+   "name": "M2 degree-1 shortcut for all",
+   "old": "  (n == 1 ||",
+   "new": "  (n \u2264 4 ||"
+  },
+  {
+   "name": "X1 remainder ignored",
+   "old": "(remMonic fz (candidate N ls S)).any (\u00b7 != 0)",
+   "new": "true"
+  },
+  {
+   "name": "F1 nfParams shifted coefficients",
+   "old": "Vector.ofFn fun i => m.coeff i, 0\u27e9",
+   "new": "Vector.ofFn fun i => m.coeff (i + 1), 0\u27e9"
+  },
+  {
+   "name": "F2 inverse: t instead of s",
+   "old": "if r.1 == 1 then NF.ofCPoly r.2.1 else 0",
+   "new": "if r.1 == 1 then NF.ofCPoly r.2.2 else 0"
+  },
+  {
+   "name": "F3 inverse: no gcd guard",
+   "old": "if r.1 == 1 then NF.ofCPoly r.2.1 else 0",
+   "new": "NF.ofCPoly r.2.1"
+  },
+  {
+   "name": "F4 checkInv always",
+   "old": "def checkInv (x y : NF P) : Bool := x * y == 1",
+   "new": "def checkInv (x y : NF P) : Bool := true"
+  },
+  {
+   "name": "F5 checkInv by sum",
+   "old": "def checkInv (x y : NF P) : Bool := x * y == 1",
+   "new": "def checkInv (x y : NF P) : Bool := x + y == 1 || x * y == 1 && x != 1"
+  },
+  {
+   "name": "F6 modulus without lower part",
+   "old": "  pX ^ P.d + ((List.range P.d).map fun i => pC (P.lowerCoeffNat i) * pX ^ i).sum",
+   "new": "  pX ^ P.d"
+  },
+  {
+   "name": "G1 checkIrrQZ: and",
+   "old": "  checkIrrQ g c || match z with",
+   "new": "  checkIrrQ g c && match z with"
+  },
+  {
+   "name": "G2 checkIrrQZ: ignore ZCert",
+   "old": "    | some z => Risch.NumField.checkIrrZ g z",
+   "new": "    | some _ => false"
+  },
+  {
+   "name": "G3 checkIrrQZ: none passes",
+   "old": "    | some z => Risch.NumField.checkIrrZ g z\n    | none => false",
+   "new": "    | some z => Risch.NumField.checkIrrZ g z\n    | none => true"
+  },
+  {
+   "name": "G4 checkPlace: skip \u03c0",
+   "old": "  checkIrrQZ \u03c0 w.\u03c0Irr w.\u03c0Z && checkIrrQZ w.\u03bc w.\u03bcIrr w.\u03bcZ && 1 \u2264 w.e &&",
+   "new": "  checkIrrQZ w.\u03bc w.\u03bcIrr w.\u03bcZ && 1 \u2264 w.e &&"
+  },
+  {
+   "name": "G5 checkPlace: skip \u03bc",
+   "old": "  checkIrrQZ \u03c0 w.\u03c0Irr w.\u03c0Z && checkIrrQZ w.\u03bc w.\u03bcIrr w.\u03bcZ && 1 \u2264 w.e &&",
+   "new": "  checkIrrQZ \u03c0 w.\u03c0Irr w.\u03c0Z && 1 \u2264 w.e &&"
+  },
+  {
+   "name": "G6 checkPlace: \u03bc's ZCert used for \u03c0",
+   "old": "checkIrrQZ \u03c0 w.\u03c0Irr w.\u03c0Z &&",
+   "new": "checkIrrQZ \u03c0 w.\u03c0Irr w.\u03bcZ &&"
+  },
+  {
+   "name": "G7 base drops ys",
+   "old": "    ys := w.ys, M := w.M,",
+   "new": "    ys := [], M := w.M,"
+  },
+  {
+   "name": "V1 drop Rabin witness count",
+   "old": "        gs.length == c.rabin.length &&\n",
+   "new": ""
+  },
+  {
+   "name": "V3 drop factor degree >= 1",
+   "old": "g.leadingCoeff == 1 && 1 \u2264 g.natDegree",
+   "new": "g.leadingCoeff == 1"
+  },
+  {
+   "name": "V4 bound non-strict",
+   "old": "4 * c ^ 2 * normSq < N ^ 2",
+   "new": "4 * c ^ 2 * normSq \u2264 N ^ 2"
+  },
+  {
+   "name": "V5 bound without factor 4",
+   "old": "4 * c ^ 2 * normSq < N ^ 2",
+   "new": "c ^ 2 * normSq < N ^ 2"
+  },
+  {
+   "name": "V6 lift at any prime (pc from the tail)",
+   "old": "          | pc :: _ => checkLift fz n allowed pc c.k c.lifts",
+   "new": "          | pc :: rest => checkLift fz n allowed (rest.headD pc) c.k c.lifts"
+  },
+  {
+   "name": "V7 allowed from head pattern only",
+   "old": "0 < d && (d0 :: ds).all fun pat => (subSums pat).contains d",
+   "new": "0 < d && (subSums d0).contains d"
+  },
+  {
+   "name": "V8 symRep tie to negative",
+   "old": "if 2 * v \u2264 N then",
+   "new": "if 2 * v < N then"
+  },
+  {
+   "name": "H1 Draft33 drop e >= 1",
+   "old": "checkIrrQZ w.\u03bc w.\u03bcIrr w.\u03bcZ && 1 \u2264 w.e &&",
+   "new": "checkIrrQZ w.\u03bc w.\u03bcIrr w.\u03bcZ &&"
+  },
+  {
+   "name": "H2 Draft33 drop N <= M",
+   "old": "  N \u2264 w.M &&\n  (let G := w.base.G C T",
+   "new": "  (let G := w.base.G C T"
+  },
+  {
+   "name": "H3 Draft33 drop c unit",
+   "old": "  nred w.\u03bc (w.c * w.cinv) == 1 &&\n  N \u2264 w.M",
+   "new": "  N \u2264 w.M"
+  },
+  {
+   "name": "H4 Draft33 fibre: drop sep count",
+   "old": "  pairs.length == fw.sep.length &&\n",
+   "new": ""
+  }
+ ]
+}
