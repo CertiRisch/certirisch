@@ -454,6 +454,29 @@ review, and include the results in the ADR:
     non-vacuous: its perturbation is genuinely false, or its forgery is
     near an honest certificate. Why: ADR 0030 S7d review, M-1 (lead,
     2026-11-15).
+13. **Implementations of a level's questions prove `ImplSound`, and
+    `ImplDecides` for any completeness claim.** Every stage ADR that
+    implements a level's questions must prove `ImplSound` for its
+    implementations (`flatten_sound`'s obligation, ADR 0034): every
+    explicit `no` an implementation returns is true. **Prefer a checkable
+    negative answer (`.ans no`, re-checked); use `.no` only where the
+    class has none.** An implementation that cannot decide returns
+    `open`; its question is passed through and cited (an `unknown`). But
+    an implementation that claims `no` falsely makes a composed run
+    answer `notElementary` with nothing cited, and nothing checks this
+    at run time. **A producer never determines a `.no`;** the stricter
+    rule "untrusted producers sit only at leaf oracles, never inside an
+    implementation" is kept, because it is easy to audit and one
+    refactor away from the precise one. **Any completeness,
+    `unknown`-iff or never-`unknown` claim also proves `ImplExact` and
+    `ImplDecides`** (`flatten_complete`'s and `no_passthrough`'s
+    obligations): without `ImplDecides`, a do-nothing implementation is
+    exact and its composition "complete" while every run cites the upper
+    question itself. Every class that can be cited (every leaf and every
+    implemented class) has a realization-independent, faithful `Pess`
+    (`PessFaithful`, with a question where it holds and one where it
+    fails). Why: ADR 0034 §6.3, §7.2 (the `implNone`, `implLiar` and
+    `implNone_not_decides` tests) and its reviews (lead, 2026-11-16).
 
 ## Lean conventions
 
