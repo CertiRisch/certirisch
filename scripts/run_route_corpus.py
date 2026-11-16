@@ -963,7 +963,34 @@ def r4s (s : Sugar) : String :=
 """
 
 
-def write_routecheck(per=50, r4=None):
+ROUTE5_RESULTS = ROOT / "corpus" / "route5_results.json"
+
+# ADR 0031 amendment R, stage RF-2: the R5 family's helpers, appended to Common.lean.
+R5_COMMON = """
+/-! ADR 0031 amendment R, stage RF-2: the R5 family. Each check runs `routeExpr5` once on a
+genus-0 entry (the library's sugar, empty `pr`, `pr2`, G0-F's certificate for `toG0F e` as `prF`)
+and prints its verdict and route: `g0f integral`, or `base` with `routeExpr4`'s verdict and, for a
+report, its kind. A `g0f` answer replaced a `rootOverLog` report by RF9 (`routeExpr5_g0f`), so the
+replaced answer is not recomputed (it would double the time of the slow entries). -/
+
+def rk5 : Risch.Build.ReportKind → String
+  | .undefined => "undefined" | .logConst => "logConst" | .expConst => "expConst"
+  | .rootOverLog => "rootOverLog" | .expPair => "expPair" | .logPair => "logPair"
+
+def via5 {e : Expr} : Risch.G0F.Route.Routed5 e → String
+  | .g0f _ (.integral ..) => "g0f integral"
+  | .g0f _ (.refused _) => "g0f refused"
+  | .base (.base (.base (.base (.direct (.report _ o _))))) => s!"base report {rk5 o.kind}"
+  | .base r => s!"base {vstr r.verdict}"
+
+def r5s (s : Sugar) (c : Risch.G0F.G0FCert) : String :=
+  match desugar s with
+  | .ok p => via5 (Risch.G0F.Route.routeExpr5 pr0 pr20 (fun _ => some c) p.expr)
+  | .error m => s!"parse error: {m}"
+"""
+
+
+def write_routecheck(per=50, r4=None, r5=None):
     """ADR 0017 T3 (lead, 2026-11-11): the compiled routed check `routecheck` as generated modules
     Scripts/RouteCheck/Common.lean, Scripts/RouteCheck/ChunkNN.lean and Scripts/RouteCheck.lean:
     - Sq's slow routed entries (`corpus/route2_sq_results.json`, `routed_secs` over
@@ -971,7 +998,10 @@ def write_routecheck(per=50, r4=None):
     - ADR 0014 R3's slow entries (`Test/RouteCorpus01-04.lean`), on `tagR (routeExpr pr e)`;
     - ADR 0028 amendment R's R4 family (`r4`, rows `r4` or else corpus/route4_results.json, written
       by `scripts/run_route4_corpus.py`): every exp/log corpus entry with an expression, with its
-      recorded routed producers where it has a routed file, else through the sugar (`r4s`).
+      recorded routed producers where it has a routed file, else through the sugar (`r4s`);
+    - ADR 0031 amendment R's R5 family (`r5s`, rows `r5` or else corpus/route5_results.json's rows
+      marked `routecheck`, written by `scripts/run_route5_corpus.py`): genus-0 entries through the
+      sugar, with G0-F's certificate.
     Each entry's text is the generated text unchanged, in its own namespace. The runner compares
     each computed answer with the recorded one, and checks that it runs the expected number."""
     entries = []  # (id, namespace, body, run expression, expected, facts)
@@ -1016,6 +1046,13 @@ def write_routecheck(per=50, r4=None):
             facts, body, run = [], f"def s : Sugar := {r['sugar']}", f"r4s {ns}.s"
         entries.append(("R4:" + r["id"], ns, body, run, r["want"] or "?", facts))
     n_r4 = len(r4 or [])
+    if r5 is None and ROUTE5_RESULTS.exists():
+        r5 = [r for r in json.loads(ROUTE5_RESULTS.read_text())["rows"] if r.get("routecheck")]
+    for r in r5 or []:
+        ns = "G_" + re.sub(r"[^A-Za-z0-9]", "_", r["id"])
+        body = f"def s : Sugar := {r['sugar']}\n\ndef c : Risch.G0F.G0FCert := {r['cert']}"
+        entries.append(("R5:" + r["id"], ns, body, f"r5s {ns}.s {ns}.c", r["want"] or "?", []))
+    n_r5 = len(r5 or [])
     hdr = LEAN_HEADER.split("do not edit by hand. -/", 1)[1]
     local_lines = [l for l in hdr.splitlines() if l.startswith("local notation")]
     opens = [l for l in hdr.splitlines() if l.startswith("open ")]
@@ -1031,7 +1068,8 @@ def write_routecheck(per=50, r4=None):
         f"the corpus run's\ngenerated files. {gen} -/\n\n"
         "-- closed terms would otherwise be evaluated at program start, for every check\n"
         "set_option compiler.extract_closed false\n\n" + "\n".join(opens) + "\n\nnamespace RouteCheck\n"
-        + common.rstrip() + "\n" + (R4_COMMON if n_r4 else "") + "\n/-- One check: the computed answer, the recorded one, and a wrong one "
+        + common.rstrip() + "\n" + (R4_COMMON if n_r4 or n_r5 else "") + (R5_COMMON if n_r5 else "")
+        + "\n/-- One check: the computed answer, the recorded one, and a wrong one "
         "(`--wrong`), and its recorded\ntime in ms (`corpus/routecheck_times.json`; 0 if none), for "
         "slowest-first scheduling. -/\nstructure Check where\n  id : String\n  run : Unit → String\n"
         "  expected : String\n  wrong : String\n  ms : Nat\n\nend RouteCheck\n")
@@ -1055,10 +1093,12 @@ def write_routecheck(per=50, r4=None):
     alls = " ++ ".join(f"checks{c:02d}" for c in range(1, len(chunks) + 1))
     (ROOT / "Scripts" / "RouteCheck.lean").write_text(ROUTECHECK_MAIN.format(
         imports=imports, gen=gen, alls=alls, total=len(entries), n_sq=n_sq,
-        r4doc=(f" and ADR 0028 amendment R's R4 family, {n_r4} exp/log corpus entries on\n"
-               "`r4 pr pr2 e` (`routeExpr3`'s verdict beside `routeExpr4`'s)") if n_r4 else ""))
-    print(f"Scripts/RouteCheck: {len(entries)} checks ({n_sq} Sq, {len(entries) - n_sq - n_r4} R3, "
-          f"{n_r4} R4) in {len(chunks)} chunks")
+        r4doc=((f" and ADR 0028 amendment R's R4 family, {n_r4} exp/log corpus entries on\n"
+               "`r4 pr pr2 e` (`routeExpr3`'s verdict beside `routeExpr4`'s)") if n_r4 else "")
+        + ((f" and ADR 0031 amendment R's R5 family, {n_r5} genus-0 entries on `r5s s c`\n"
+            "(`routeExpr5`'s verdict and route)") if n_r5 else "")))
+    print(f"Scripts/RouteCheck: {len(entries)} checks ({n_sq} Sq, {len(entries) - n_sq - n_r4 - n_r5} R3, "
+          f"{n_r4} R4, {n_r5} R5) in {len(chunks)} chunks")
     return 0
 
 
