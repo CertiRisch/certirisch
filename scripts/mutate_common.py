@@ -12,7 +12,10 @@ SPEC.json:
     "required": {"M6": {"statements": ["divisor_facts", "kernel_padic"],
                         "hypothesis": "V7's f : Polynomial ℤ_[p]"}, ...},
                                             # conjuncts required by a statement (rule 7; see below)
-    "mutants": [{"name": "M1 short label", "old": "exact text", "new": "replacement"}, ...]
+    "mutants": [{"name": "M1 short label", "old": "exact text", "new": "replacement"}, ...],
+    "prop_mutants": [{"name": "P1 short label", "old": "exact text", "new": "replacement"}, ...],
+                                            # optional: the proofs-on mode (rule 8; see below)
+    "prop_survivors": {"P7": "reason"}      # optional: proofs-on survivors argued harmless
   }
 
 Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
@@ -38,6 +41,16 @@ Rules (each from a review finding; ADR 0020's review and re-review, 2026-11-11):
    undeclared or empty `statements`, an empty `hypothesis`, or a key in both `equivalent` and
    `required`. Each listing is a debt: at the build stage, remove the conjunct and confirm that the
    named statement's proof fails, and record the result in the ADR.
+
+8. **Proofs-on mode for Prop-valued definitions** (lead, 2026-11-16, ADR 0034 review M5). Meanings
+   (Prop definitions) are not executable, so no `#guard` can catch a mutation of one, and with the
+   helpers `sorry`'d nothing else can. For `prop_mutants`, the draft keeps ALL its proofs (helpers
+   are NOT `sorry`'d) and a mutant is caught iff draft + tests fail to compile at all (proof
+   breakage or a `#guard`). This is weaker evidence than a `#guard` (a proof may break for a reason
+   unrelated to the meaning) and is reported in its own table, marked `(proofs on)`. Its BASE (the
+   unmutated draft with proofs, plus tests) must compile with no error, else exit 2. Patterns must
+   occur exactly once (else exit 2). A survivor not listed in `prop_survivors` makes the exit status
+   1; a listed one is printed with its reason.
 
 Each compile runs `lake env lean` from `--root` (default: the current directory), with the
 caller's environment; run it under the gate lock only if timing is reported (it is not).
@@ -189,9 +202,46 @@ def main(argv):
     n_req = sum(1 for k in survived if k in required)
     print(f"summary: {n_caught} caught, {n_eq} equivalent, {n_req} required by a statement, "
           f"{len(survivors)} unexplained survivors {survivors}")
+    rc = 2 if bad else (1 if survivors else 0)
+    prop_mutants = spec.get("prop_mutants", [])
+    if prop_mutants:
+        prc = proofs_on(spec, base_dir, tests, run)
+        rc = max(rc, prc)
+    return rc
+
+
+def proofs_on(spec, base_dir, tests, run):
+    """Rule 8: Prop-definition mutants with every proof kept; caught iff the compile fails."""
+    raw = (base_dir / spec["draft"]).read_text()
+    listed = spec.get("prop_survivors", {})
+    g, o = run("BASE-PROPS", raw + "\n" + tests)
+    print(f"BASE (proofs on): {g} #guard failures, {o} other errors")
+    if g or o:
+        print("BASE (proofs on) is not clean: stop (exit 2)")
+        return 2
+    bad, unexplained, n_caught, n_listed = False, [], 0, 0
+    for m in spec["prop_mutants"]:
+        key = m["name"].split()[0]
+        if raw.count(m["old"]) != 1:
+            print(f"{m['name']}: PATTERN COUNT {raw.count(m['old'])} (harness error)")
+            bad = True
+            continue
+        g, o = run(key, raw.replace(m["old"], m["new"]) + "\n" + tests)
+        if g or o:
+            verdict = "caught (proofs on)"
+            n_caught += 1
+        elif key in listed:
+            verdict = f"survives (listed: {listed[key]})"
+            n_listed += 1
+        else:
+            verdict = "SURVIVES"
+            unexplained.append(key)
+        print(f"{m['name']}: {g} #guard failures, {o} other errors -> {verdict}")
+    print(f"proofs-on summary: {n_caught} caught, {n_listed} listed survivors, "
+          f"{len(unexplained)} unexplained survivors {unexplained}")
     if bad:
         return 2
-    return 1 if survivors else 0
+    return 1 if unexplained else 0
 
 
 if __name__ == "__main__":
