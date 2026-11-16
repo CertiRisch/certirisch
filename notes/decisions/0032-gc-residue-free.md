@@ -1664,3 +1664,18 @@ order of `r` at `Pᵢ`). Reverted.
   pattern, reported).
 - `Test/Adr32Checks.lean` unchanged (Appendix B).
 - Lemma map: RISCH-178 extended to all of ADR 0032's statements.
+- Times and peak memory (`/usr/bin/time -v lake env lean`, under the gate lock): `Test/Adr32Checks.lean`
+  20.5 s, 3.8 GB; `Test/Adr32Statements.lean` 2.2 s, 3.9 GB (T7 not reached).
+
+**Commands run** (on `gc-gi2` after merging `main` at 957e113; ADR 0033's N3 not yet on `main`, so no
+`checkIrrQZ` rename was needed):
+- `lake build`: `Build completed successfully (3935 jobs).`
+- `scripts/check_axioms.sh`: `axiom audit passed (17778 declarations, 25 CompPoly bridge declarations)`
+- `python3 scripts/check_imports.py`: `import check passed (622 files under Risch/, all imported)`
+- `python3 scripts/check_lemma_map.py`: `lemma-map check passed (237 proved rows, 24 superseded rows,
+  22 headlines checked, 399 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`
+- `scripts/ci_local/preflight.sh`: `preflight: passed`
+- `python3 scripts/test_adr32_statements.py`: `Adr32Statements negative control passed (2 positive, 22 negative controls)`
+- `#print axioms` for GI-S1, S4–S10: `[propext, Classical.choice, Quot.sound]`
+
+Next: the gate (`gate_merge.sh gc-gi2`).
