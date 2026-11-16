@@ -1,0 +1,44 @@
+{
+ "draft": "/home/claude/scratch/adr28r2/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr28r2/Tests.lean"
+ ],
+ "helpers": [
+  "g0xTrigger_iff",
+  "verdict_of_g0xTrigger",
+  "routeExpr4_g0x_trigger",
+  "routeExpr4_base_of_not_trigger",
+  "routeExpr4_base_of_undefined"
+ ],
+ "equivalent": {},
+ "required": {
+  "R2-M2": {
+   "statements": [
+    "routeExpr4_g0x_trigger"
+   ],
+   "hypothesis": "RR15: a g0x answer replaces exactly a checked report rootOverLog. No input reaches R2-M2: on every measured input where runG0X answers, routeExpr3's answer is report rootOverLog (the 16 corpus entries, the probes), which is why the trigger is stated, not observed (ADR 0031 R review H-1). Debt discharged at the build: R2-M2 applied to Risch/Route/Run4.lean breaks RR15's proof"
+  }
+ },
+ "mutants": [
+  {
+   "name": "R2-M1 allowlist dropped (every report triggers)",
+   "old": "  | .base (.base (.direct (.report _ o _))) => o.kind == .rootOverLog\n",
+   "new": "  | .base (.base (.direct (.report _ o _))) => true\n"
+  },
+  {
+   "name": "R2-M2 trigger back to 'no verdict' (amendment R's RR2)",
+   "old": "  if g0xTrigger (routeExpr3 pr pr2 e) then\n",
+   "new": "  if (routeExpr3 pr pr2 e).verdict.isNone then\n"
+  },
+  {
+   "name": "R2-M3 kind check inverted",
+   "old": "  | .base (.base (.direct (.report _ o _))) => o.kind == .rootOverLog\n",
+   "new": "  | .base (.base (.direct (.report _ o _))) => o.kind != .rootOverLog\n"
+  },
+  {
+   "name": "R2-M4 never route to G0X",
+   "old": "    | r => .g0x r\n",
+   "new": "    | r => .base (routeExpr3 pr pr2 e)\n"
+  }
+ ]
+}

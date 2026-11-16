@@ -163,6 +163,42 @@ theorem routeExpr4_producers {e : Expr} {P : G0XProblem} (h : toG0X e = some P)
 example : type_of% @routeExpr4_producers = type_of% @_root_.Risch.Route.routeExpr4_producers := rfl
 #same_binders routeExpr4_producers _root_.Risch.Route.routeExpr4_producers
 
+/-- **RR15 (amendment R2: the allowlist).** A `g0x` answer replaces exactly a checked
+`report rootOverLog` of `routeExpr3`: never a report of another kind (`undefined` among them),
+`unknown` with cited questions, `invalidTower` or `failed`. **Proved.** -/
+theorem routeExpr4_g0x_trigger (pr : Producers) (pr2 : Producers2) (e : Expr) (r : G0XResult e)
+    (h : routeExpr4 pr pr2 e = .g0x r) :
+    ∃ w o h, routeExpr3 pr pr2 e = .base (.base (.direct (.report w o h))) ∧
+      o.kind = .rootOverLog := by
+  apply _root_.Risch.Route.routeExpr4_g0x_trigger <;> assumption
+
+example : type_of% @routeExpr4_g0x_trigger = type_of% @_root_.Risch.Route.routeExpr4_g0x_trigger := rfl
+#same_binders routeExpr4_g0x_trigger _root_.Risch.Route.routeExpr4_g0x_trigger
+
+/-- **RR16 (amendment R2).** Wherever the trigger does not hold, the extended run is
+`routeExpr3`'s answer. **Proved.** -/
+theorem routeExpr4_base_of_not_trigger (pr : Producers) (pr2 : Producers2) (e : Expr)
+    (h : g0xTrigger (routeExpr3 pr pr2 e) = false) :
+    routeExpr4 pr pr2 e = .base (routeExpr3 pr pr2 e) := by
+  apply _root_.Risch.Route.routeExpr4_base_of_not_trigger <;> assumption
+
+example : type_of% @routeExpr4_base_of_not_trigger =
+    type_of% @_root_.Risch.Route.routeExpr4_base_of_not_trigger := rfl
+#same_binders routeExpr4_base_of_not_trigger _root_.Risch.Route.routeExpr4_base_of_not_trigger
+
+/-- **RR17 (amendment R2, RR16's case of ADR 0031 R's H-1).** A checked `undefined` report of
+`routeExpr3` is kept. **Proved.** -/
+theorem routeExpr4_base_of_undefined (pr : Producers) (pr2 : Producers2) (e : Expr)
+    {w : ReportCert} {o : ReportOut} {h : checkReport e w = .ok o}
+    (h3 : routeExpr3 pr pr2 e = .base (.base (.direct (.report w o h))))
+    (hk : o.kind = .undefined) :
+    routeExpr4 pr pr2 e = .base (routeExpr3 pr pr2 e) := by
+  apply _root_.Risch.Route.routeExpr4_base_of_undefined <;> assumption
+
+example : type_of% @routeExpr4_base_of_undefined =
+    type_of% @_root_.Risch.Route.routeExpr4_base_of_undefined := rfl
+#same_binders routeExpr4_base_of_undefined _root_.Risch.Route.routeExpr4_base_of_undefined
+
 end Risch.Route.Adr28RStatements
 
 /-! ## Review L-2: RR3 and RR4 pinned by `rfl` -/
@@ -179,6 +215,18 @@ example {e : Expr} (S : ExpLog L) (X : L) (r : G0XResult e) :
 example {e : Expr} (S : ExpLog L) (X : L) (r : Routed3 e) :
     (Routed4.base r).Holds C S X = r.Holds C S X := rfl
 example {e : Expr} (r : Routed3 e) : (Routed4.base r).verdict = r.verdict := rfl
+
+/-! Amendment R2: RR2′ (the run) and the allowlist pinned by `rfl` -/
+
+example {e : Expr} (w : ReportCert) (o : ReportOut) (h : checkReport e w = .ok o) :
+    g0xTrigger (Routed3.base (.base (.direct (.report w o h)))) = (o.kind == .rootOverLog) := rfl
+example (pr : Producers) (pr2 : Producers2) (e : Expr) :
+    routeExpr4 pr pr2 e =
+      if g0xTrigger (routeExpr3 pr pr2 e) then
+        (match runG0X e with
+         | .refused _ => .base (routeExpr3 pr pr2 e)
+         | r => .g0x r)
+      else .base (routeExpr3 pr pr2 e) := rfl
 
 end Risch.Route.Adr28RPins
 
