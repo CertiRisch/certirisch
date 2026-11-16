@@ -1,6 +1,7 @@
 # ADR 0035: GI5a, integration with rational residues on general curves
 
-Status: **draft v1 (2026-11-16), for the lead's review brief.** Nothing is merged except the number
+Status: **draft v1 (2026-11-16), under review; the lead's answers to Q1–Q3 recorded below (not yet
+applied to the draft: Q1's change comes in v2).** Nothing is merged except the number
 reservation. Lean draft: Appendix A (`~/scratch/adr35/Draft.lean`, verbatim; definitions
 complete, statements `sorry`). Tests: Appendix B (`Tests.lean`, `Ctl35.lean`, verbatim; data from
 `~/scratch/adr35/py/prod35.py`). Mutation spec: `notes/decisions/0035-mutants.json`.
@@ -17,6 +18,27 @@ Session: the general-curves session (ADRs 0025, 0029, 0032); branch `adr35-gi5a`
 > both sides, F3-style meaning, non-vacuity statement), so S3 can re-present it as an instance.
 > Constructed corpus on the Picard curve and x⁴ + y⁴ = 1. Full checklist (items 11–13); stop for my
 > review brief. GI5b waits for the generic integrator's constants stage.
+
+## The lead's answers to draft v1's questions (2026-11-16)
+
+> Answers: Q1 move the residue identity and checkPrin's order checks out of the trusted run into a
+> separate characterization check (S5–S7, S9 proved at a later milestone; soundness needs only
+> u ≠ 0 and GI1–GI4 on the remainder); Q2 hb acceptable, F-1 recorded; Q3 the place index is
+> enough. Add a docs-only erratum to ADR 0032 for the x²/y control (residues ∓1, not ±1/3).
+> Record these; the review is starting.
+
+What each answer means for the draft (recorded, not applied: Appendix A and the tests are draft v1
+exactly as committed for the review, so the review sees one fixed text):
+- **Q1.** In v2 the trusted run (`checkLog`, `rischGC5`) keeps only `checkPrin`'s inverse
+  (`u ≠ 0`) and runs GI1–GI4 on the computed remainder `g₁`; the residue identity and
+  `checkPrin`'s order checks move to a separate characterization check. GI5-S3/S4/S8 (soundness,
+  conservativity, consistency) are then proved for the run; GI5-S5–S7 and S9 are restated against
+  the characterization check and proved at a later milestone. This changes the definitions `checkLog`
+  and `rischGC5` and the statements S5–S7, S9, so v2's text comes to the lead for sign-off; the
+  mutation spec and the controls L1–L3, X6, X10 are re-derived then.
+- **Q2.** `hb` stays in GI5-S9; F-1 (cross-base canonicity) stays recorded.
+- **Q3.** `residuesIrrational` keeps the place index `A` only; no change.
+- **Erratum.** ADR 0032 Erratum E1, docs-only (branch `adr32-erratum`); see "Findings".
 
 ## Summary
 
@@ -147,7 +169,8 @@ cited: at `∞`, ADR 0032's proved `res_at_inf`; at finite places, the same comp
      from `f` (GI5-S5–S7);
    - (b) **canonicity:** the remainder's value does not depend on the witnesses (GI5-S9).
 
-   *The lead may prefer to keep only `checkPrin`'s inverse in the trusted run* (open question Q1).
+   *Answered (Q1, 2026-11-16): the residue identity and the order checks move to a separate
+   characterization check in v2; the trusted run keeps only `checkPrin`'s inverse.*
 4. **The remainder is computed, never supplied** (rule 9c). `remG` subtracts `Σ a·ldElt(pc)` from
    the source's basis coordinates. `ldElt` is `u′·u⁻¹` in G1's basis: `dcoord` with the checked
    derivative matrix, times the `PCert`'s inverse by `prodCoords`. `toInput` restates `g₁` in
@@ -614,7 +637,7 @@ self-tests are run by hand; wiring them into fullsuite needs the lead's sign-off
 - T5: the line cap above is exceeded by 50%;
 - T6: the tests' memory exceeds the parallel cap (4.5 GB now; the cap is 6,144 MB).
 
-## Open questions for the lead
+## Open questions for the lead (answered 2026-11-16; see "The lead's answers")
 
 - **Q1 (Decisions 3).** The residue identity and `checkPrin`'s orders are not needed for soundness.
   They serve characterization (GI5-S5–S7) and canonicity (GI5-S9). Keep them in the trusted run
@@ -634,7 +657,7 @@ self-tests are run by hand; wiring them into fullsuite needs the lead's sign-off
   `∞+`, `x = 1/t`, `y ≈ t⁻³`, so `x²/y·dx ≈ −dt/t`. The integral is `−(1/3) log(y − x³)`: the
   coefficient is `1/3`, the residues are `∓1`. The control's conclusion (an elementary log, no
   antiderivative in `L`) stands. Only the residue values in its text are wrong (a documentation
-  erratum for ADR 0032).
+  erratum for ADR 0032). **Filed** as ADR 0032 Erratum E1 (docs-only; the lead, 2026-11-16).
 
 ## Follow-ups
 
