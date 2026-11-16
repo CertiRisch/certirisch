@@ -25,6 +25,8 @@ the control removes one, so no headline error masks its own):
     a statement citing no lemma; a forgery citing a covered lemma of another name; a statement
     citing two same-named lemmas; a stale exemption. A second positive control shows P11b's two
     exemptions are honoured.
+20–22. check 6, duplicate IDs: two `proved` rows with one ID; a `todo` row reusing a `proved` row's
+    ID; an adversarial copy padded with spaces (`|  D-3  |`). Each also in `--text-only` mode.
 
 Warning controls (exit 0, warning printed): a `todo` row whose planned name exists; a `todo` row
 whose planned name's final component exists in another namespace. And no warning for a `todo`
@@ -112,6 +114,16 @@ BAD = {
     "superseded to todo row": (HL + HLX + "| B-13a | x | y | `Risch.missing` | `todo` |\n"
                                "| B-13 | x | y | old | `superseded` → B-13a |\n",
                                "names no `proved` row"),
+    # check 6 (lead, 2026-11-15): each also run with --text-only below
+    "duplicate ID, two proved rows": ("| D-1 | x | y | `Risch.good` | `proved` |\n"
+                                      "| D-1 | x | y | `Risch.Ns.first` | `proved` |\n",
+                                      "duplicate ID `D-1`"),
+    "duplicate ID, todo reuses proved": ("| D-2 | x | y | `Risch.good` | `proved` |\n"
+                                         "| D-2 | x | y | `Risch.missing` | `todo` |\n",
+                                         "duplicate ID `D-2`"),
+    "duplicate ID, padded copy": ("| D-3 | x | y | `Risch.good` | `proved` |\n"
+                                  "|  D-3  | x | y | `Risch.Ns.first` | `proved` |\n",
+                                  "duplicate ID `D-3`"),
 }
 
 # Signed-off statements files (check 3b). The default fixture's one statement cites
@@ -194,6 +206,12 @@ def main():
             elif not name.startswith(("headline", "example")) and "error: headline" in out:
                 print(f"FAIL negative control '{name}': fixture misses a headline:\n{out}")
                 fail = 1
+            if name.startswith("duplicate ID"):  # check 6 needs no audit: pre-flight runs it
+                code, out = run(["--map", str(p), "--text-only", "--examples-dir", str(ex),
+                                 "--statements", str(stmts / "XStatements.lean")])
+                if code == 0 or msg not in out:
+                    print(f"FAIL negative control '{name}' not rejected by --text-only:\n{out}")
+                    fail = 1
         for name, (body, fname, text, msg) in STMT_BAD.items():
             sd = d / ("S-" + str(abs(hash(name))))
             sd.mkdir()

@@ -3,11 +3,18 @@
 Feeds the hook the JSON Claude Code sends for a Bash call and checks its exit code: 2 (blocked,
 with rule 11 cited on stderr) for every pattern kill below, 0 for kills by PID and for commands
 that only mention the words. Malformed input must also give 2 (the hook fails closed).
+R5 (rule 13; lead, 2026-11-15): 2 with rule 13 cited for each git checkout/switch to another
+commit in BLOCK_R5, 0 for the new-branch and restore forms and the alternatives in ALLOW_R5.
+The refusal names the copy that ran (lead, 2026-11-15): the repository's script says
+"project-level hook" and its path; a copy under a `.claude/hooks/` directory says "user-level hook"
+and its path (for R1, R5 and the fail-closed message).
 """
 
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HOOK = Path(__file__).resolve().parent / "hooks" / "no_pattern_kill.py"
@@ -66,8 +73,46 @@ ALLOW = [
 ]
 
 
-def run(payload):
-    p = subprocess.run([sys.executable, str(HOOK)], input=payload, text=True, capture_output=True,
+BLOCK_R5 = [
+    "git checkout origin/main",
+    "git checkout 1a2b3c4",
+    "git checkout v1.0",
+    "git checkout main",
+    "git checkout -",
+    "git checkout --detach origin/main",
+    "git checkout -q origin/main",
+    "git checkout origin/main -- scripts/x.py",  # overwrites and stages (rule 7's 2026-11-07 slip)
+    "git checkout HEAD~3 -- scripts/a.py",
+    "git checkout scripts/x.py",  # git cannot tell a path from a branch without --
+    "git -C ~/scratch/wt-x checkout origin/main",
+    "git -c advice.detachedHead=false checkout origin/main",
+    "cd ~/scratch/wt-x && git checkout HEAD~3",
+    "git switch main",
+    "git switch --detach origin/main",
+    "bash -c 'git checkout origin/main'",
+    "git fetch -q origin; git checkout origin/main",
+]
+
+ALLOW_R5 = [
+    "git checkout -b wip origin/main",
+    "git checkout -B wip",
+    "git checkout --orphan gh-pages",
+    "git switch -c wip origin/main",
+    "git switch -C wip",
+    "git checkout -- scripts/x.py",
+    "git checkout HEAD -- scripts/x.py",
+    "git checkout",
+    "git show origin/main:scripts/x.py",
+    "git diff origin/main -- scripts/x.py",
+    "git worktree add --detach ~/scratch/wt-merge origin/main",
+    'git commit -m "never git checkout origin/main" -- scripts/x.py',
+    "git log --oneline origin/main",
+    "git restore --staged scripts/x.py",
+]
+
+
+def run(payload, hook=HOOK):
+    p = subprocess.run([sys.executable, str(hook)], input=payload, text=True, capture_output=True,
                        timeout=30)
     return p.returncode, p.stderr
 
@@ -89,6 +134,16 @@ def main():
         ok = rc == 0
         fails += not ok
         print(f"{'ok  ' if ok else 'FAIL'} allows  {cmd!r}" + ("" if ok else f" (exit {rc}: {err.strip()[:120]})"))
+    for cmd in BLOCK_R5:
+        rc, err = run(bash_call(cmd))
+        ok = rc == 2 and "rule 13" in err and "rule 11" not in err
+        fails += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} blocks  {cmd!r} (R5)" + ("" if ok else f" (exit {rc})"))
+    for cmd in ALLOW_R5:
+        rc, err = run(bash_call(cmd))
+        ok = rc == 0
+        fails += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} allows  {cmd!r} (R5)" + ("" if ok else f" (exit {rc}: {err.strip()[:120]})"))
     # fails closed
     for name, payload in [("not JSON", "pkill"), ("command not a string",
                           json.dumps({"tool_input": {"command": ["pkill"]}}))]:
@@ -96,7 +151,25 @@ def main():
         ok = rc == 2
         fails += not ok
         print(f"{'ok  ' if ok else 'FAIL'} fails closed on {name}" + ("" if ok else f" (exit {rc})"))
-    n = len(BLOCK) + len(ALLOW) + 2
+    # the message names the copy that ran: the repository's script, and a user-level copy
+    (Path.home() / "scratch").mkdir(exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="test_no_pattern_kill-", dir=Path.home() / "scratch"))
+    try:
+        copy = tmp / ".claude" / "hooks" / "no_pattern_kill.py"
+        copy.parent.mkdir(parents=True)
+        shutil.copy(HOOK, copy)
+        source_cases = [(HOOK, "project-level hook", "user-level"), (copy, "user-level hook", "project-level")]
+        for hook, want, not_want in source_cases:
+            for name, payload in [("R1", bash_call("pkill -f zz")), ("R5", bash_call("git checkout origin/main")),
+                                  ("fail-closed", "not json")]:
+                rc, err = run(payload, hook)
+                ok = rc == 2 and f"{want} {hook.resolve()}" in err and not_want not in err
+                fails += not ok
+                print(f"{'ok  ' if ok else 'FAIL'} {name} message names the {want} that ran"
+                      + ("" if ok else f" (exit {rc}: {err.strip()[:160]})"))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    n = len(BLOCK) + len(ALLOW) + len(BLOCK_R5) + len(ALLOW_R5) + 2 + 6
     print(f"test_no_pattern_kill: {n - fails} of {n} cases ok" if fails == 0
           else f"test_no_pattern_kill: {fails} of {n} cases FAILED")
     sys.exit(1 if fails else 0)

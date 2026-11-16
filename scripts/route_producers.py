@@ -246,6 +246,12 @@ def produce_g0k(xy):
     raise Refuse("g0k: no candidate field: residues outside every Q(sqrt(d)) tried")
 
 
+# The fields HypK's producer tries on routed problems: ADR 0015's corpus fields plus d = -2 (ADR
+# 0024, review L-3). The routed runners write a kernel-checked `Fact (¬ IsSquare d)` instance for
+# each `d` used (`run_route_corpus.py`), so any non-square `d` is accepted by the Lean side.
+ROUTE_D_VALUES = (-1, 2, 3, 5, -2)
+
+
 def produce_hypK(xy, secs=300):
     """ADR 0017 T3′, route g0 with n = 2: ADR 0015's producer over `ℚ(√d)`
     (scripts/hyp_k_producer.py) on toXY's problem, for the fields ADR 0015's corpus uses
@@ -272,8 +278,8 @@ def produce_hypK(xy, secs=300):
         cls, d = HK.classify(pr.P, pr.B)
         if cls != "quadratic":
             raise Refuse(f"hypK: residue field {cls}")
-        if d not in HK.D_VALUES:
-            raise Refuse(f"hypK: d = {d} is outside ADR 0015's corpus fields")
+        if d not in ROUTE_D_VALUES:
+            raise Refuse(f"hypK: d = {d} is outside the routed fields {ROUTE_D_VALUES}")
         k, cert = HK.certify_K(pr.P, pr.B, d)
     except TimeoutError:
         raise Refuse(f"hypK: producer timeout {secs} s")

@@ -5,8 +5,10 @@ when it should. Each control runs run_tests.py on small Lean files (no imports, 
 scratch directory:
   positive: two passing files in the parallel phase, a timed file within its limit, and a budget
     file within its limit in the parallel phase, exit 0;
-  negative: a false `#guard` (exit 1, FAIL and its error text printed); output containing "error"
-    with lean exiting 0 (ERR); a failure among passing files in the parallel phase (not lost); a
+  positive (lead, 2026-11-15): a file declaring and printing `classNZ_error` and printing "an error
+    in the output" passes (only Lean's own error diagnostics, or a non-zero exit, make ERR);
+  negative: a false `#guard` (exit 1, FAIL and ERR, its error text printed); a type error (FAIL,
+    ERR); a failure among passing files in the parallel phase (not lost); a
     timed file over its limit (timeout); a false `#guard` in the timed phase; a budget file over
     its limit in the parallel phase (timeout).
 Pure functions: `select_files` with and without `--no-kernel`; `auto_jobs` on fake cgroup files
@@ -24,7 +26,10 @@ scaled); the default limit for files with no entry (lead, 2026-11-10: a slow fil
 times out under `--default-secs 2`, a fast one passes under the 300 s default, the default is
 x4 under GITHUB_ACTIONS, and a `--default-secs` given on the command line is not scaled); and
 ci.yml's `Test files` step calls run_tests.py with
-`--jobs auto --no-kernel`.
+`--jobs auto --no-kernel`. `--phase` (lead, 2026-11-11): `--phase parallel` passes with a failing
+timed file it does not run and fails on a failing file of its own; `--phase timed` likewise with a
+failing parallel file, and fails on a false guard or a timeout of its own; each logs only the
+files it ran.
 """
 
 import os
@@ -42,7 +47,9 @@ import run_tests  # noqa: E402
 
 GOOD = "#guard (1 : Nat) + 1 == 2\n"
 BAD = "#guard (1 : Nat) + 1 == 3  -- run_tests negative control\n"
-SAYS_ERROR = '#eval IO.println "an error in the output"\n'
+SAYS_ERROR = ('theorem classNZ_error : True := trivial\n#print axioms classNZ_error\n'
+              '#eval IO.println "an error in the output"\n')
+TYPE_ERROR = "example : (1 : Nat) = 2 := rfl  -- run_tests negative control\n"
 SLOW = "#eval IO.sleep 8000\n"
 
 
@@ -81,7 +88,30 @@ def main():
            ["--timed", f"{slow}=60"])
     expect("negative: false #guard", [bad], 1, [r"FAIL .*Bad\.lean", r"\| .*Bad\.lean:1:0: error",
                                                 r"tests fail=1"])
-    expect("negative: 'error' in output, lean exit 0", [says], 1, [r"ERR .*SaysError\.lean"])
+    expect("positive: a declaration named classNZ_error and 'error' in output, lean exit 0", [says],
+           0, [r"tests fail=0"])
+    expect("negative: false #guard is FAIL and ERR", [bad], 1, [r"FAIL .*Bad\.lean", r"ERR .*Bad\.lean"])
+    terr = write("TypeError.lean", TYPE_ERROR)
+    expect("negative: a type error is FAIL and ERR", [terr], 1,
+           [r"FAIL .*TypeError\.lean", r"ERR .*TypeError\.lean"])
+    # diagnose(), pure: a non-zero exit with no error line is still FAIL and ERR (lead, 2026-11-15)
+    d = run_tests.diagnose
+    f = "Test/X.lean"
+    for name, got, want in [
+        ("non-zero exit, no error line", d(f, "ok", 1, "something went wrong\n")[:2],
+         ["FAIL Test/X.lean", "ERR Test/X.lean"]),
+        ("killed (timeout), no output", d(f, "timeout", -9, "")[:2],
+         ["FAIL Test/X.lean (timeout)", "ERR Test/X.lean"]),
+        ("exit 0, Lean error line for the file", d(f, "ok", 0, "Test/X.lean:3:4: error: boom\n")[:1],
+         ["ERR Test/X.lean"]),
+        ("exit 0, an `error:` line", d(f, "ok", 0, "error: unknown package 'x'\n")[:1], ["ERR Test/X.lean"]),
+        ("exit 0, 'error' inside names and text only",
+         d(f, "ok", 0, "'Risch.classNZ_error' depends on axioms: [propext]\nno error here\n"
+                       "Test/Y.lean:1:0: error: another file's line\n  Test/X.lean:1:0: error: indented\n"), []),
+        ("exit 0, a warning", d(f, "ok", 0, "Test/X.lean:1:8: warning: declaration uses 'sorry'\n"), []),
+    ]:
+        if got != want:
+            fails.append(f"diagnose, {name}: got {got}, expected {want}")
     expect("negative: one failure among passing files (parallel)", [g1, bad, g2], 1,
            [r"FAIL .*Bad\.lean"])
     expect("negative: timed file over its limit", [slow], 1, [r"FAIL .*Slow\.lean \(timeout"],
@@ -92,6 +122,38 @@ def main():
            [r"tests fail=0", r"budget +\S*Slow\.lean"], ["--budget", f"{slow}=60"])
     expect("negative: budget file over its limit (parallel phase)", [g1, slow, g2], 1,
            [r"FAIL .*Slow\.lean \(timeout", r"budget +\S*Slow\.lean"], ["--budget", f"{slow}=2"])
+
+    # --phase (local CI's lanes, lead 2026-11-11): each phase runs only its own files and still
+    # fails on its own failures; the log lists only the files it ran
+    def logged():
+        return sorted(Path(l.split("\t")[0]).name for l in
+                      (WORK / "log.tsv").read_text().splitlines()[1:])
+    expect("positive: --phase parallel skips a failing timed file", [g1, bad], 0,
+           [r"--phase parallel: only the parallel phase \(1 files; 1 left", r"tests fail=0"],
+           ["--timed", f"{bad}=60", "--phase", "parallel"])
+    if logged() != ["Good1.lean"]:
+        fails.append(f"--phase parallel: logged {logged()}, expected only Good1.lean")
+    expect("negative: --phase parallel fails on its own failure", [g1, bad], 1, [r"FAIL .*Bad\.lean"],
+           ["--phase", "parallel"])
+    expect("positive: --phase timed skips a failing parallel file", [bad, g1], 0,
+           [r"--phase timed: only the timed phase \(1 files; 1 left", r"tests fail=0"],
+           ["--timed", f"{g1}=60", "--phase", "timed"])
+    if logged() != ["Good1.lean"]:
+        fails.append(f"--phase timed: logged {logged()}, expected only Good1.lean")
+    # the log's cpu_secs column (lead, 2026-11-15: CPU-time limits step 1): a positive number for
+    # every file run (lean's start-up alone uses CPU); test_proclimit.py checks it is CPU, not wall
+    hdr, *rows = (WORK / "log.tsv").read_text().splitlines()
+    try:
+        cpu_ok = hdr.split("\t")[-1] == "cpu_secs" and rows and \
+            all(float(r.split("\t")[-1]) > 0 for r in rows)
+    except ValueError:
+        cpu_ok = False
+    if not cpu_ok:
+        fails.append(f"log: no positive cpu_secs column:\n{hdr}\n" + "\n".join(rows))
+    expect("negative: --phase timed fails on its own failure", [g1, bad], 1, [r"FAIL .*Bad\.lean"],
+           ["--timed", f"{bad}=60", "--phase", "timed"])
+    expect("negative: --phase timed, timed file over its limit", [g1, slow], 1,
+           [r"FAIL .*Slow\.lean \(timeout"], ["--timed", f"{slow}=2", "--phase", "timed"])
 
     # the GitHub multiplier (lead, 2026-11-09)
     for env, want in [({}, 1), ({"GITHUB_ACTIONS": ""}, 1), ({"GITHUB_ACTIONS": "true"}, 4)]:
@@ -200,7 +262,8 @@ def main():
         print("run_tests.py self-test FAILED:")
         print("\n".join("  " + f for f in fails))
         return 1
-    print(f"run_tests.py self-test passed (4 positive and 7 negative run controls, select_files, "
+    print(f"run_tests.py self-test passed (5 positive and 8 negative run controls; 6 diagnose cases; --phase: 2 "
+          f"positive and 3 negative; select_files, "
           f"{len(cases)} auto_jobs cases, sys_reserve_mb, the GitHub multiplier (3 runs), "
           f"the default limit (4 runs), order_parallel, missing_entries, the ci.yml step)")
     return 0

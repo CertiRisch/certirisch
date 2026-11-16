@@ -65,6 +65,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
    `git commit -a`. Why: twice in one task (2026-11-07) a commit swept in
    unrelated changes, once through `-a` and once through files already staged
    by `git checkout <rev> -- <paths>`.
+   Never `git push --force`. Rewriting pushed history needs
+   `--force-with-lease` and the lead's sign-off (lead, 2026-11-14). Why:
+   on 2026-11-13 a backup push written as a force-push of `gc-g1a`
+   overwrote `spike/general-curves` for about a minute (restored at
+   `6bb2a36`; nothing lost).
 8. Scratch files go in ~/scratch, not /tmp (/tmp is a tmpfs on the main
    machine too, so it counts against memory). This is a personal machine
    that also runs the owner's workloads (Ollama, Lean jobs): memory limits
@@ -126,11 +131,28 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `kill "$var"` and `kill -0` (no signal) are allowed. It is a guard
       against slips, not a sandbox: it does not follow `python3 -c` or
       script files. Its self-test, `scripts/test_no_pattern_kill.py`, is a
-      gate step. A session started in a worktree older than the hook has no
-      hook until that branch merges `main`.
+      gate step. Since 2026-11-15 it also refuses (R5, rule 13) `git checkout`
+      or `git switch` to another commit: any target but a new branch
+      (`-b`/`-B`, `-c`/`-C`) or `git checkout [HEAD] -- <paths>`.
       Live-checked 2026-11-11 in a fresh session started from main (47c0bd5):
       `pgrep -f zz-no-such | xargs -r kill` was refused before running, citing
       R2 and R3.
+    - **It is installed user-level too** (lead, 2026-11-15), so it reaches
+      every session of this account and its sub-agents, including worktrees
+      older than the hook: `~/.claude/settings.json` runs a copy of main's
+      script, `~/.claude/hooks/no_pattern_kill.py`. **Refresh step:** after a
+      merge that changes `scripts/hooks/no_pattern_kill.py`, run
+      `python3 scripts/hooks/install_user_hook.py` (it fetches origin and
+      copies `origin/main`'s script). Pre-flight checks the copy against
+      `origin/main`'s script (`install_user_hook.py --check`) and fails, for
+      every session's merge, until someone refreshes it. Self-test:
+      `scripts/test_install_user_hook.py`.
+      Live-checked 2026-11-15 after installing main's e59b79c copy (R1–R5):
+      `pkill -0 -x zzNoSuchProc` (R1) and `git -C /nonexistent-zz checkout
+      origin/main` (R5) were refused before running in a fresh `claude -p`
+      session started in `wt-adr8` (no project-level hook), in a sub-agent
+      that session started, and in an already-running session started in a
+      worktree without the hook (no restart needed).
     - **Waiters wait on a specific PID**, captured when the waited-on
       process is started (`cmd & pid=$!`, or `pgrep` run once, its result
       checked, before the loop): `while kill -0 "$pid"; do sleep 15; done`.
@@ -180,13 +202,25 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       failure that covers several stages is easy to diagnose. Why: with
       several build tracks, a gate per stage queues the others behind the
       lock (lead, 2026-11-09).
-    - Load-sensitive scripts take the same lock, so they wait for a running
-      gate instead of competing with it, and a gate waits for them:
-      `run_tests.py`, `fullsuite.sh`, `array_timing.py`, `run_corpus.py`,
-      `run_expcorpus.py`, `run_expr_corpus.py`, `run_route_corpus.py`,
-      `many_logs.py` (`proclimit.gate_lock`; lead, 2026-11-08;
-      `run_expr_corpus.py` and `run_route_corpus.py` added 2026-11-10). Run any other timing or profiling measurement under
-      `flock ~/scratch/ci-local/lock <command>`.
+    - **Only timing measurements take the gate lock** (lead, 2026-11-11).
+      Corpus and correctness runs never take it: `run_route_corpus.py`,
+      the other corpus runners (`run_corpus.py`, `run_expcorpus.py`,
+      `run_expr_corpus.py`, `many_logs.py`) and mutation runs. Run the
+      corpus runners with `--no-lock`, their correctness mode: the lock is
+      not taken, the run's times are not measurements, and outputs chosen
+      by time are not rewritten (`run_corpus.py`'s
+      `Test/CorpusCertificates.lean`, `many_logs.py`'s kernel-time table;
+      `run_route_corpus.py --time-tests` refuses `--no-lock`). Timing
+      measurements take the lock, run on candidates only, and are brief:
+      the corpus runners without `--no-lock`, and any other timing or
+      profiling measurement under `flock ~/scratch/ci-local/lock timeout
+      <secs> <command>`. `run_tests.py`, `fullsuite.sh` and
+      `array_timing.py` still take the lock themselves (`proclimit.gate_lock`;
+      lead, 2026-11-08). Why: in the 41 h measured to 2026-11-11 17:16, the
+      lock was held 21.0 h, 8.9 h of it by measurements and corpus runs
+      outside gates; one corpus run held it for 4 h 23 m overnight
+      (2026-11-10 22:37 to 03:00) and kept a documentation merge waiting
+      4 h 14 m.
     - Anything run under the gate lock has a time limit **inside** the
       flock (`flock ~/scratch/ci-local/lock timeout 900 <command>`), so a
       slow or runaway run cannot hold the lock indefinitely. Why: on
@@ -241,7 +275,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       documentation by hand (`git worktree add --detach ~/scratch/wt-merge
       origin/main`, merge, `git push origin HEAD:main`);
     - run `git worktree list` (and `git rev-parse --abbrev-ref HEAD`)
-      before switching or committing.
+      before switching or committing;
+    - never run `git checkout` in a branch's worktree to inspect another
+      commit. Use `git show <rev>:<path>`, `git diff`, or a separate
+      detached worktree. Why: three sessions slipped on this on
+      2026-11-14.
 14. **Changed test expectations are recorded.** When a test's expected
     answer changes, record the old answer, the new one and why in the
     ADR. **Stop and report** before committing any flip between
@@ -317,7 +355,9 @@ before creating or changing** any of these:
   approved change, however small: it comes to the lead before merging (lead,
   2026-11-08; the `min(4 GB, MemTotal/16)` memory reserve, found while
   reconciling the GitHub runner size, was merged first and accepted after the
-  fact).
+  fact). Adding rows to a statement-check negative-control script in its
+  established pattern (logic unchanged) does not need prior sign-off, but must
+  be reported; changing a script's logic does (lead, 2026-11-15).
 
 When proposing a definition, also give **sanity tests** that would fail if it
 were vacuous or trivial: for example, `X′ = 1` in `K(X)`, `c′ = 0` for
@@ -348,6 +388,10 @@ review, and include the results in the ADR:
    callers pass a remainder mod d), test it on inputs that violate the
    call-site invariants. Either the generality holds, or the statement
    needs the invariant as a hypothesis.
+   Check each degenerate row against every stage statement's own
+   hypotheses, not only against the run: a statement may assume fewer
+   checks than the run performs (ADR 0032's GI-S6 omitted `checkHerm`
+   and was false; found by its review, H-1; lead, 2026-11-15).
 3. **Honest-input controls.** For every "no" or reject exit, a test
    with an ordinary or solvable input showing it is *not* rejected
    (e.g. `Dy = −1/x²` must not reach reject).
@@ -389,6 +433,24 @@ review, and include the results in the ADR:
    a Python prototype that reduced the radicand to a squarefree polynomial;
    the signed-off design did not, and Hyp's `checkCurve` refused all but
    the 5 G0 entries (stop trigger 4; lead, 2026-11-13).
+10. **Non-vacuity.** If any answer's meaning quantifies over all
+    realizations, the ADR must state that a realization exists
+    (non-vacuity), with a failure-site row "no realization exists". Why:
+    ADR 0031's review H-1 found it missing; ADR 0009 had it as G5 (lead,
+    2026-11-15).
+11. **Routing changes test conservativity.** Any routing change must
+    include a guard where the existing router answers through a producer
+    (not only a direct answer), showing the new route leaves that answer
+    intact. Why: conservativity proved but not tested has come up in
+    ADR 0017 (M-2), ADR 0024 (L-1) and ADR 0028 amendment R (M-1) (lead,
+    2026-11-15).
+12. **Negative controls are non-vacuous.** A negative control must fail
+    for a reason connected to what it tests, not because its input is
+    trivially refused (e.g. the empty certificate is refused for every
+    input, so swapping it in tests nothing). Show each control is
+    non-vacuous: its perturbation is genuinely false, or its forgery is
+    near an honest certificate. Why: ADR 0030 S7d review, M-1 (lead,
+    2026-11-15).
 
 ## Lean conventions
 
@@ -419,6 +481,10 @@ review, and include the results in the ADR:
 - Kernel-side checks (`decide +kernel`) must not compute gcds. Certificates
   carry Bézout coefficients and similar evidence, so the kernel only
   multiplies and compares (ADR 0003 §6).
+- Negative kernel tests (`decide`/`by rfl` on a checker) must be stated as
+  `check … = false`, which the kernel proves; stating a false certificate
+  as `= true` fails with "stuck", not "false", so it cannot serve as a
+  negative control. (Found by the number-fields spike, 2026-11-15.)
 
 ## Mathematical sources
 

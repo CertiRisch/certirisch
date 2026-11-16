@@ -21,6 +21,13 @@ run_expcorpus.py, many_logs.py; fullsuite.sh in bash) take the lock of scripts/c
 competing with it, and a gate waits for them (lead, 2026-11-08). Skipped inside CI (CI_LOCAL_OUT
 or GITHUB_ACTIONS set: the gate itself, or GitHub's runner) and under a parent that holds it
 (RISCH_GATE_LOCK_HELD, set by the holder, so nested scripts do not deadlock).
+
+`gate_lock(what, take=False)`: the corpus runners' correctness mode (`--no-lock`; lead,
+2026-11-11, CLAUDE.md rule 12): corpus and correctness runs never take the gate lock, only timing
+measurements do. It prints that the lock is not taken and that the run's times are not
+measurements, and returns at once. `pop_no_lock()` reads `--no-lock` for scripts without argparse.
+`RISCH_GATE_LOCK_PROBE=1` (scripts/test_gate_lock.py only): `gate_lock` prints its decision and
+exits 0 right after it, so the self-test checks each runner's decision without running a corpus.
 """
 
 import argparse
@@ -37,15 +44,38 @@ GATE_LOCK_HELD = "RISCH_GATE_LOCK_HELD"
 _gate_lock_fh = None
 
 
-def gate_lock(what):
+def _probe(what, decision):
+    """RISCH_GATE_LOCK_PROBE=1 (scripts/test_gate_lock.py): report the decision and stop here."""
+    if os.environ.get("RISCH_GATE_LOCK_PROBE") == "1":
+        print(f"{what}: gate lock {decision} (probe)", flush=True)
+        sys.exit(0)
+
+
+def pop_no_lock(argv=None):
+    """Remove `--no-lock` from argv (default sys.argv) and return whether it was there; for the
+    runners without argparse."""
+    argv = sys.argv if argv is None else argv
+    found = "--no-lock" in argv[1:]
+    argv[1:] = [a for a in argv[1:] if a != "--no-lock"]
+    return found
+
+
+def gate_lock(what, take=True):
     """Wait for, then hold until exit, scripts/ci_local.sh's lock (see the module docstring).
-    Returns the lock path, or None when skipped."""
+    Returns the lock path, or None when skipped. take=False: correctness mode (`--no-lock`), the
+    lock is not taken."""
     global _gate_lock_fh
-    if any(os.environ.get(v) for v in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", GATE_LOCK_HELD)):
-        return None
     base = os.environ.get("CI_LOCAL_DIR") or os.path.expanduser("~/scratch/ci-local")
-    os.makedirs(base, exist_ok=True)
     path = os.path.join(base, "lock")
+    if not take:
+        print(f"{what}: --no-lock (correctness mode): not taking {path}; the times in this run are "
+              f"not measurements (CLAUDE.md rule 12)", file=sys.stderr, flush=True)
+        _probe(what, "not taken")
+        return None
+    if any(os.environ.get(v) for v in ("CI_LOCAL_OUT", "GITHUB_ACTIONS", GATE_LOCK_HELD)):
+        _probe(what, "skipped")
+        return None
+    os.makedirs(base, exist_ok=True)
     fh = open(path, "a")  # close-on-exec: child processes do not hold the lock
     try:
         fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -58,6 +88,7 @@ def gate_lock(what):
               flush=True)
     _gate_lock_fh = fh
     os.environ[GATE_LOCK_HELD] = "1"
+    _probe(what, "taken")
     return path
 
 
@@ -161,13 +192,35 @@ class SurvivorError(RuntimeError):
     pass
 
 
+class _RusagePopen(subprocess.Popen):
+    """Popen that reaps with os.wait4 and keeps the child's resource usage (`rusage`): user and
+    system CPU of the child and of the descendants it waited for (`lake` waits for `lean`)."""
+    rusage = None
+
+    def _try_wait(self, wait_flags):  # subprocess.Popen's reaping hook (os.waitpid there)
+        try:
+            pid, sts, ru = os.wait4(self.pid, wait_flags)
+        except ChildProcessError:
+            return (self.pid, 0)
+        if pid == self.pid:
+            self.rusage = ru
+        return (pid, sts)
+
+
 def run_limited(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=True):
     """Run cmd. Returns (status, secs, peak_rss_mb, returncode, stdout, stderr);
     status is "ok", "timeout", "memory" or "system-memory". Raises
     SurvivorError if a process of the session cannot be killed."""
-    p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE if capture else None,
-                         stderr=subprocess.PIPE if capture else None, text=True,
-                         start_new_session=True)
+    return run_limited_rusage(cmd, secs, rss_mb, cwd, sys_mb, capture)[:6]
+
+
+def run_limited_rusage(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=True):
+    """As run_limited, plus a 7th value: the CPU seconds (user + system) of cmd and the descendants
+    it waited for, from os.wait4 (None if unavailable). Recorded only; no limit uses it (lead,
+    2026-11-15: CPU-time limits step 1, measurement)."""
+    p = _RusagePopen(cmd, cwd=cwd, stdout=subprocess.PIPE if capture else None,
+                     stderr=subprocess.PIPE if capture else None, text=True,
+                     start_new_session=True)
     sid = p.pid
     _live_sessions.add(sid)
     t0 = time.monotonic()
@@ -200,7 +253,8 @@ def run_limited(cmd, secs, rss_mb=None, cwd=None, sys_mb=None, capture=True):
             p.wait()
     if survivors:
         raise SurvivorError(f"processes survived in session {sid}: {survivors}")
-    return (status, time.monotonic() - t0, peak, p.returncode, out or "", err or "")
+    cpu = p.rusage.ru_utime + p.rusage.ru_stime if p.rusage is not None else None
+    return (status, time.monotonic() - t0, peak, p.returncode, out or "", err or "", cpu)
 
 
 def main():

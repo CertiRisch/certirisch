@@ -362,3 +362,98 @@ asking the Lean, Isabelle and Rocq communities.
      Prop. 5), whose statements ours resembles ("cf." rows in `notes/lemma-map.md`); ours assumes
      no good reduction and works within residue discs only (*the papers not re-read for this
      note*). The genus-1 case is item 8.
+10. **A machine-checked decision procedure for a mixed class: an algebraic step over a
+    transcendental one** (ADR 0028; on main from `d46507b`, 2026-11-15).
+   - **The claim:** `Risch.NLM.runG0X` decides elementary integrability, new constants allowed,
+     for integrands over `ℚ(x)(θ, y)` with `θ = e^{qx}` and `yⁿ = a·θ + b` (`a, b ∈ ℚ(x)`, `b` not a
+     `d`-th power for any prime `d ∣ n`; `n = 2` or odd), `x` anywhere, Laurent in `t = y⁻¹` (the
+     first input type). The radical sits **over** the exponential, and `x` occurs outside it: the
+     integrand lies in no exp/log tower over `ℚ(x)` that the earlier entry points accept, nor in a
+     constant-coefficient curve. Every answer is sound (`runG0X_sound`), the run never refuses on
+     the class (`runG0X_total`), and `notElementary` is exact (`chain_notElementary`); all of ADR
+     0028's statements are proved (standard axioms; checked by `Test/Adr28Statements.lean`).
+   - **The six non-elementarity proofs Rubi cannot settle** (Rubi returns no result; Rubi test
+     suite, `2.3 Exponential functions.m`), all `notElementary` here (`corpus/G0X_RESULTS.md`):
+
+     | entry | integrand |
+     |---|---|
+     | R-exp-1246 (line 1246) | `x·(eˣ + 1)/√(x + eˣ)` |
+     | R-exp-1247 (line 1247) | `x·eˣ/√(x + eˣ) + x/√(x + eˣ)` |
+     | R-exp-1248 (line 1248) | `x·eˣ/√(x + eˣ)` |
+     | R-exp-1251 (line 1251) | `x²·eˣ/√(x³ + 5eˣ)` |
+     | R-exp-1255 (line 1255) | `x/(x + eˣ)^{1/3}` |
+     | R-exp-1266 (line 1266) | `x²/√(x + eˣ)` |
+
+     The class's other 10 corpus entries are `integral`, as Rubi, each with a certificate the run
+     checks exactly.
+   - **How:** `ℚ(x)(θ, y) = ℚ(x)(t)` with `t = y⁻¹` a **nonlinear** (Bernoulli) monomial,
+     `Dt = αt + βtⁿ⁺¹` (`β ≠ 0`). Bronstein SI-I leaves the nonlinear case with special polynomials
+     incomplete (p.136). Here the specials are classified (the factors of `1 − b·tⁿ`, a proved lemma
+     per family) and the reduced part is decided by an explicit coefficient chain with rational
+     RDEs over `ℚ(x)`. Soundness over any realization with algebraically closed constants goes
+     through `C(X)` and a descent from `C(x)` to `ℚ(x)` (a pole lemma and a ℚ-linear functional on
+     the constants).
+   - **Scope to state with it:** one radicand, linear in `e^{qx}`; Laurent integrands in `t`
+     (normal places and poles at `θ = 0` are follow-ups X5b/X5c); `n = 2` or odd; standalone run
+     (routing into `routeExpr3` is a pending amendment).
+   - **To confirm:**
+     - item 2's search (no non-elementarity proof in any system), and whether any system decides
+       this class at all;
+     - **"genuinely mixed" is our wording, not a theorem.** The algebraic step becomes
+       transcendental by a change of generator (`t = y⁻¹`), but only to a nonlinear monomial. Whether
+       some other generator makes `ℚ(x)(θ, y)` an exp/log (linear-monomial) tower over `ℚ(x)` is not
+       proved here; a paper must either prove that it is not or drop the word;
+     - Rubi's "no result" is not a proof of non-elementarity; the claim is ours, Rubi's is only the
+       comparison.
+11. **A complete, machine-checked decision procedure for torsion of divisor classes on
+    hyperelliptic curves of genus 2 and 3, from one good prime** (ADR 0027, Theorem K; K0–K5 on main
+    from the soundness milestone, K6 from `4dc4c7e`, 2026-11-15).
+   - **The claim:** for `y² = P`, `P ∈ ℚ[x]` squarefree of odd degree 5 or 7 (genus 2 or 3), and the
+     residue divisor class `D` of an integrand with checked residue witnesses (ADR 0020; `D` over
+     `ℚ(√d)`, rank 1, or rational), `rischK` decides whether `D` is torsion:
+     - **soundness** (T9–T16): `torsionK m` means `m·D` is principal (T15); `notElementaryK` means
+       `D` has infinite order (T10), hence no elementary integral, new constants allowed (T11);
+     - **completeness** (T19–T21): at every eligible prime (odd, `p > g`, good reduction, split in
+       `ℚ(√d)` or rational data, `D` integral) the step finds a certificate once the precision bound
+       is large (T19); eligible primes exist (T20); so for large enough bounds the run never answers
+       `noPrime` (T21).
+     All of ADR 0027's statements are proved (standard axioms; checked by
+     `Test/Adr27Statements.lean`).
+   - **One prime decides.** Theorem K (T8): at one odd good prime `p`, with `X = red(m·D)` and `m`
+     the order of `D̄` in `J(F_p)`, the disc pattern of `X` over `ℚ̄_p` plus the kernel criterion
+     `kcheck` (a Bézout witness and traces `≡ 0 mod 𝔭`) proves that no multiple of `X` is principal.
+     Completeness is the converse at the same prime: the reduction homomorphism gives the pattern
+     (F8) and the pattern makes the producer's witnesses pass (F9).
+   - **How (the ingredients to describe):**
+     - Theorem K by residue discs: a `p`-adic logarithm congruence (T1, T2), power sums as residues
+       (T3, T4) and a Hermite-interpolation rank argument (T5, T6); no formal groups.
+     - The reduction homomorphism without a divisor theory over `F_p`: functions `A + B·y` with orders
+       through the norm (F1–F4), Cantor's identities over `F̄_p` (F5, F6), and Lemma S in general
+       form per residue disc over unramified `ℤ_p[θ]` with Mathlib's Weierstrass preparation (F7).
+       The pattern of `X` comes from comparing the reduced function's orders with F6's function for
+       `m·D̄` (F8). `ordMod`'s search terminates by pigeonhole plus uniqueness of reduced
+       representatives (F4).
+     - Genus `≤ 3` gives `F_p`-rational centres (THEOREM-K Remark 1.3: every centre carries two
+       roots of `u`, so there is one, and `ū_fin = (x − ξ)^n` with `n < p` puts `ξ ∈ F_p`).
+     - Rational data at non-split primes: Cantor's algorithm commutes with field embeddings
+       (`CantorMap.lean`), so the char-0 argument runs over `ℚ`.
+   - **Scope to state with it:** odd degree 5 or 7; residue divisors of the ADR 0020 form (one
+     quadratic field, rank 1, or rational); the residue-witness producer is untrusted. Completeness
+     is existential in the bounds: T21 gives bounds `(p, k₀)` without computing them, so the
+     decision procedure is "run with increasing bounds" (it terminates by T21); no running-time
+     bound.
+   - **Follow-up: genus `≥ 4`.** There a kernel element at an eligible prime may have `x̄`-centres of
+     degree `> 1` (in `F_{p²}` or beyond), which `kcheck` cannot certify (it reads `F_p`-rational
+     centres only); the run answers `outOfScope` (`inScopeK`). The ADR 0027 review found 7 of 32
+     such cases at `p = 3` (where `p ≤ g`, so not eligible); an eligible example was not
+     constructed. Extending `kcheck` and F9 to centres of degree `> 1` (unramified discs of residue
+     degree `r`, which F7 already handles) is the follow-up. Even degree is a separate follow-up
+     (as item 9).
+   - **To confirm:**
+     - item 2's search, and whether any system has a verified torsion test for Jacobians at all
+       (implementations such as Magma's compute torsion by reduction modulo primes but carry no
+       proof; *not checked for this note*);
+     - against the literature: reduction modulo a good prime is injective on prime-to-`p` torsion
+       (classical); Theorem K's one-prime criterion resembles Coleman 1985 (Lemma 3.2, p.131, the
+       formal-group logarithm on the kernel of reduction), which ours replaces by residue discs
+       (*the paper not re-read for this note*).

@@ -1,0 +1,103 @@
+{
+ "draft": "/home/claude/scratch/adr30f7/DraftF7S7.lean",
+ "tests": [
+  "/home/claude/scratch/adr30f7/TestsF7.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "F7": "the next line looks up s.rels[i]? for the same i and refuses a missing index; WF keeps rels and roots the same length (relsLen, rootsLen), so a missing root is refused either way"
+ },
+ "required": {},
+ "mutants": [
+  {
+   "name": "F1 rootOf: identity dropped",
+   "old": "      if (r.1 : Lvl s.n) * (v - combZ (vecOf k s.n) s.T.theta) ≠\n          (m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then",
+   "new": "      if False then"
+  },
+  {
+   "name": "F2 rootOf: identity with -m",
+   "old": "          (m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then",
+   "new": "          (-m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then"
+  },
+  {
+   "name": "F3 rootOf: length check dropped",
+   "old": "      let some rel := s.rels[i]? | throw s!\"position {p}: no root {i}\"\n      if k.length ≠ s.n then throw s!\"position {p}: exponent length\"",
+   "new": "      let some rel := s.rels[i]? | throw s!\"position {p}: no root {i}\""
+  },
+  {
+   "name": "F4 rootOf: exponent not reduced",
+   "old": "(m % (r.1 : ℤ)).toNat",
+   "new": "m.toNat"
+  },
+  {
+   "name": "F5 rootOf: coefficient without g^(m/N)",
+   "old": "radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ))",
+   "new": "radProd (vecOf k s.n) s.T.rad"
+  },
+  {
+   "name": "F6 rootOf: exponent at index 0",
+   "old": "(List.replicate s.m 0).set i",
+   "new": "(List.replicate s.m 0).set 0"
+  },
+  {
+   "name": "F7 rootOf: a missing root read as N = 1",
+   "old": "      let some r := s.roots[i]? | throw s!\"position {p}: no root {i}\"",
+   "new": "      let r := s.roots.getD i (1, [])"
+  },
+  {
+   "name": "F8 rootOf: the relation read as 1",
+   "old": "      let some rel := s.rels[i]? | throw s!\"position {p}: no root {i}\"",
+   "new": "      let rel : RootRel s.n := ⟨1, 1⟩"
+  },
+  {
+   "name": "C1 canonCert: later half-integer nodes open a new root (v1's shape)",
+   "old": "          else .rootOf 0 1 [((2 * c).num - k₁) / 2]",
+   "new": "          else .root 2 [(2 * c).num]"
+  },
+  {
+   "name": "C2 canonCert: rootOf with m = 0 (the root's power dropped)",
+   "old": "          else .rootOf 0 1 [((2 * c).num - k₁) / 2]",
+   "new": "          else .rootOf 0 0 [((2 * c).num - k₁) / 2]"
+  },
+  {
+   "name": "C3 canonCert: log a plain instead of gen",
+   "old": "      | .log b => if b = a then .gen else .plain",
+   "new": "      | .log b => .plain"
+  },
+  {
+   "name": "R1 coefficient without prod rho^k",
+   "old": "let c := radProd (vecOf k s.n) s.T.rad * rel.g ^ (m / (r.1 : ℤ))",
+   "new": "let c := rel.g ^ (m / (r.1 : ℤ))"
+  },
+  {
+   "name": "R2 truncating quotient (tdiv) with emod",
+   "old": "rel.g ^ (m / (r.1 : ℤ))",
+   "new": "rel.g ^ (Int.tdiv m (r.1 : ℤ))"
+  },
+  {
+   "name": "R3 truncating remainder (tmod) with ediv",
+   "old": "(m % (r.1 : ℤ)).toNat",
+   "new": "(Int.tmod m (r.1 : ℤ)).toNat"
+  },
+  {
+   "name": "R4 identity reads k for k_i",
+   "old": "(m : Lvl s.n) * combZ (vecOf r.2 s.n) s.T.theta then",
+   "new": "(m : Lvl s.n) * combZ (vecOf k s.n) s.T.theta then"
+  },
+  {
+   "name": "R5 root data read from root 0",
+   "old": "let some r := s.roots[i]? |",
+   "new": "let some r := s.roots[0]? |"
+  },
+  {
+   "name": "R6 relation read from root 0",
+   "old": "let some rel := s.rels[i]? |",
+   "new": "let some rel := s.rels[0]? |"
+  },
+  {
+   "name": "R7 identity without the N_i factor",
+   "old": "      if (r.1 : Lvl s.n) * (v - combZ (vecOf k s.n) s.T.theta) ≠",
+   "new": "      if (v - combZ (vecOf k s.n) s.T.theta) ≠"
+  }
+ ]
+}
