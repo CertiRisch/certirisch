@@ -750,7 +750,8 @@ the trial path test: see "Feasibility".
   | `python3 scripts/test_adr33_statements.py` | passed (2 positive, 34 negative controls) |
   | the GC suites and statement checks above | pass unchanged |
   | `scripts/ci_local/preflight.sh` | passed |
-- **Lemma map:** RISCH-181 (N1), RISCH-182 (N3).
+- **Lemma map:** RISCH-182 (N1), RISCH-183 (N3) (renumbered at the gate: RISCH-181 was taken on
+  `main` meanwhile).
 - **T3:** see "Mutation table" (the lead's ruling).
 - **Not in this build:** N2 (the field type). GitHub's `ci.yml` does not list
   `test_adr33_statements.py` (nor `test_adr32_statements.py`); only the `fullsuite.sh` step was
