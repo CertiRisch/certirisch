@@ -78,4 +78,18 @@ theorem existsUnique_emb {r : ℂ} (hr : (P.poly.map (algebraMap ℚ ℂ)).IsRoo
     change embAlg σ _ = _
     rw [embAlg_root, hσ, AdjoinRoot.liftAlgHom_root]
 
+theorem poly_ne_zero : P.poly ≠ 0 := P.monic_poly.ne_zero
+
+/-- **S2e (non-vacuity of "every embedding": there are exactly `d ≥ 2`).** -/
+theorem card_emb [hP : Fact (Irreducible P.poly)] : Nat.card (NF P →+* ℂ) = P.d := by
+  classical
+  have hsep : (P.poly.map (algebraMap ℚ ℂ)).Separable := hP.out.separable.map
+  have hnd : (P.poly.aroots ℂ).Nodup := nodup_roots hsep
+  rw [Nat.card_congr ((embEquiv ℂ).trans (AdjoinRoot.equiv ℂ ℚ P.poly poly_ne_zero)),
+    Nat.card_congr (Equiv.subtypeEquivRight fun x => (Multiset.mem_toFinset
+      (s := P.poly.aroots ℂ)).symm),
+    Nat.card_eq_fintype_card, Fintype.card_coe, Multiset.toFinset_card_of_nodup hnd,
+    aroots, ← (IsAlgClosed.splits _).natDegree_eq_card_roots, natDegree_map,
+    ExtensionParams.natDegree_poly]
+
 end Risch.NumField
