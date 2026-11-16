@@ -35,7 +35,7 @@
 - **Cost:** stage RF-1 (definitions and statements verbatim, statement check with its negative
   control, `Test/` file) and RF-2 (producer wiring from `toG0F`'s input, routed runner and
   `routecheck` family, results, README, build log); caps 1 + 1.5 days, 600–900 Lean lines (the
-  draft is 481 lines; tests 120 lines, 36 `#guard`s) + Python 250–400.
+  draft is 481 lines; tests 120 lines, 35 `#guard`s) + Python 250–400.
 
 ## 1. Context and decision
 
