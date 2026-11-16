@@ -119,4 +119,62 @@ theorem GReal.lin_sol_deriv (c : GCert) (hc : checkCurveG inp c = true)
   have := hcheck k (Finset.mem_range.1 hkn)
   linear_combination (R.bL c.B k) * this
 
+/-- **GI-S7. Soundness:** every answer holds in every realization, for every producer. -/
+theorem rischGC_sound (prod : GInput → GCert) (inp : GInput) (R : GReal inp Ck L) :
+    (rischGC prod inp).Holds R := by
+  simp only [rischGC]
+  set c := prod inp
+  cases hc : checkCurveG inp c
+  · simp [GResult.Holds]
+  cases hs : checkSrcG inp c
+  · simp [GResult.Holds]
+  cases hh : checkHerm inp.C c.B c.dw c.g c.hw
+  · simp [GResult.Holds]
+  cases hn : checkNil inp.C c.mc c.hw.r c.k c.Q
+  · simp [GResult.Holds]
+  cases hi : checkResInf inp.C c
+  · simp [GResult.Holds]
+  cases hD : dInf inp.C c with
+  | none => simp [GResult.Holds]
+  | some mD =>
+    cases hl : checkL inp.C c.B c.mc c.Bi c.mci c.s mD c.lc
+    · simp [hl, GResult.Holds]
+    cases hlin : checkLinG inp.C.n c
+    · simp [hl, hlin, GResult.Holds]
+    simp only [hl, hlin, Bool.not_true, Bool.false_eq_true, ite_false]
+    cases hsol : c.lin with
+    | sol cs =>
+      simp only [hsol]
+      show R.gVal = (R.antider c)′
+      rw [GReal.antider, hsol, map_add, R.lin_sol_deriv c hc hh cs hsol hlin]
+      exact R.herm_sound c hc hs hh
+    | incons lam =>
+      simp only [hsol]
+      show ¬ HasElementaryIntegralAnyConstants L R.gVal
+      intro he
+      have hg := R.herm_sound c hc hs hh
+      have hr : HasElementaryIntegralAnyConstants L (R.eVal c.B c.hw.r) := by
+        have := (hasElemAny_sub_deriv R.gVal (R.eVal c.B c.hw.h)).2 he
+        rwa [hg, add_sub_cancel_left] at this
+      obtain ⟨w, hw⟩ := residueFree_algebraic R c hc hh hn hi hr
+      obtain ⟨a, cs, hwcs⟩ := antideriv_bound R c hc hh hn mD hD hl w hw
+      have hd : checkDeriv inp.C c.B c.dw = true := by
+        simp only [checkHerm, Bool.and_eq_true] at hh; exact hh.1.1.1.1.1
+      refine checkLinG_incons_sound R c hc hd hh lam hsol hlin cs ?_
+      rw [← hw, hwcs, map_add, R.const, zero_add]
+
+/-- **GI-S10. Consistency:** two producers never give `integral` and `notElementary` on one input. -/
+theorem rischGC_consistent (p₁ p₂ : GInput → GCert) (inp : GInput) (c₁ c₂ : GCert)
+    (h₁ : rischGC p₁ inp = .integral c₁) (h₂ : rischGC p₂ inp = .notElementary c₂) : False := by
+  have hc : checkCurveG inp (p₁ inp) = true := by
+    cases hcc : checkCurveG inp (p₁ inp)
+    · simp [rischGC, hcc] at h₁
+    · rfl
+  obtain ⟨L', _, _, _, _, ⟨R'⟩⟩ := exists_gReal (p₁ inp) hc
+  have e₁ := rischGC_sound p₁ inp R'
+  have e₂ := rischGC_sound p₂ inp R'
+  rw [h₁] at e₁
+  rw [h₂] at e₂
+  exact e₂ (hasElementaryIntegral_of_eq_deriv e₁.symm).anyConstants
+
 end Risch.GCInt
