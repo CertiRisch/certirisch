@@ -1231,7 +1231,7 @@ Every statement below is proved on the standard axioms (`#print axioms`); no `so
 - **Lemma map:** RISCH-179; `check_lemma_map.py`: passed, 0 warnings.
 - **Notes:** README; ADR 0024's W8d note.
 - **Size:** 137 lines in `Risch/`, 514 in `Test/` and `scripts/` (most of it the four entries copied verbatim from ADR 0024's tests); 651 in all, over the estimate 250–500. The cap (2 days) was not reached (under one day), so stop trigger 4 did not fire; recorded as an estimate miss.
-- **Gate:** «GATE».
+- **Gate:** passed, `gate_merge.sh` (merge `22357a5`, record `93ae6e3`, local CI 0h33m). A first attempt stopped on a lemma-map conflict before CI (another session took RISCH-177 and 178); merged `main`, renumbered to RISCH-179, rebuilt and re-checked, re-gated.
 
 ## Appendix A: the Lean draft v1 (`~/scratch/adr30/Draft.lean`, verbatim)
 
