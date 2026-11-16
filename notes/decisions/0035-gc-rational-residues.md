@@ -140,7 +140,7 @@ GI5-D4 (`ThroughAt`, `Through` new), GI5-D5 (`PessTorsion`, new; for S3/G5).
   - **the `PCert` producer** (`py/pcert.py`, untrusted) reproduces all 14 honest hand-written
     certificates of the tests and their divisors from independent expansions. Self-test: 86 checks,
     with 4 producer refusals and 5 negative controls for the comparison;
-  - the shared mutation harness: (pending: MUTSUMMARY).
+  - the shared mutation harness: 60 caught, 1 argued equivalent (K2), 0 required by a statement, 0 unexplained survivors; exit 0 (§8).
 - **Corpus reach: none claimed** (no Lean entry point routes to `rischGC5`; as ADR 0032). The
   constructed corpus is measured through `rischGC5` itself (item 9).
 - **Plan:** one stage, GI5a, **2,350–4,100 Lean lines** (a guess; v2, review M-1), with stop
@@ -560,10 +560,83 @@ exit 0
 
 ### 8. Mutation table (the shared harness)
 
-(pending: MUTATION)
+Command (from `~/scratch/wt-adr35`; spec `notes/decisions/0035-mutants.json`, a copy of `~/scratch/adr35/mutants.json`; run at nice 10, 2026-11-16):
+
+```
+python3 scripts/mutate_common.py ~/scratch/adr35/mutants.json --root ~/scratch/wt-adr35
+```
+
+Printed table, verbatim (exit code appended by the wrapper; log `~/scratch/adr35/mutate4.log`):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+F1 resFin T guard: 1 #guard failures, 0 other errors -> caught
+F2 resFin pole-free 0: 19 #guard failures, 0 other errors -> caught
+F3 resFin truncation: 1 #guard failures, 0 other errors -> caught
+F4 resFin quotient check: 3 #guard failures, 0 other errors -> caught
+F5 resFin unit e: 6 #guard failures, 0 other errors -> caught
+F6 resFin unit c: 4 #guard failures, 0 other errors -> caught
+F7 resFin no shift: 54 #guard failures, 0 other errors -> caught
+F8 resFin K = o: 59 #guard failures, 0 other errors -> caught
+F9 resFin den without R.d: 35 #guard failures, 0 other errors -> caught
+I1 resInf sign: 29 #guard failures, 0 other errors -> caught
+I2 cPowNeg swapped: 1 #guard failures, 0 other errors -> caught
+I3 cPowNeg dropped: 1 #guard failures, 0 other errors -> caught
+I4 resInf quotient check: 1 #guard failures, 0 other errors -> caught
+I5 resInf truncation: 1 #guard failures, 0 other errors -> caught
+I6 resInf K<0 value: 1 #guard failures, 0 other errors -> caught
+R1 readRes supported: 2 #guard failures, 0 other errors -> caught
+R2 readRes fin length: 1 #guard failures, 0 other errors -> caught
+R3 readRes inf length: 1 #guard failures, 0 other errors -> caught
+R4 readRes place count: 1 #guard failures, 0 other errors -> caught
+R5 supported d ≠ 0: 1 #guard failures, 0 other errors -> caught
+R6 supported product: 3 #guard failures, 0 other errors -> caught
+Q1 isRat always: 3 #guard failures, 0 other errors -> caught
+Q2 firstIrr negated: 42 #guard failures, 0 other errors -> caught
+Q3 ratRes fin coeff 1: 28 #guard failures, 0 other errors -> caught
+Q4 ratRes inf coeff 1: 29 #guard failures, 0 other errors -> caught
+Q5 denLcm constant: 2 #guard failures, 0 other errors -> caught
+Q6 scaleD unscaled fin: 2 #guard failures, 0 other errors -> caught
+Q7 scaleD unscaled inf: 1 #guard failures, 0 other errors -> caught
+Q8 idx drops inf: 1 #guard failures, 0 other errors -> caught
+Q9 idx drops fins: 2 #guard failures, 0 other errors -> caught
+L1 charLog no checkPrin: 1 #guard failures, 0 other errors -> caught
+L2 charLog no identity: 6 #guard failures, 0 other errors -> caught
+L3 charLog mE := m: 5 #guard failures, 0 other errors -> caught
+K1 checkInv no product: 3 #guard failures, 0 other errors -> caught
+K2 checkInv no checkSupp: 0 #guard failures, 0 other errors -> survives (equivalent: on this branch ADR 0032's run has already passed checkCurveG on the same base certificate, and checkCurveG contains checkSupp C c.B c.mc c.Bi c.mci c.s (Risch/GCInt/Fam.lean, checkCurveG_supp); GI5-S2 takes hc : checkCurveG as a hypothesis, so the conjunct is redundant in the run and in S2 (kept so that checkPrin, hence charLog, contains checkInv conjunct by conjunct))
+K3 checkInv δ' dropped: 27 #guard failures, 0 other errors -> caught
+E1 ldElt δ once: 2 #guard failures, 0 other errors -> caught
+E2 ldElt dcoord without δ: 2 #guard failures, 0 other errors -> caught
+E3 ldElt u for u⁻¹: 35 #guard failures, 0 other errors -> caught
+E4 ldElt no δ': 32 #guard failures, 0 other errors -> caught
+E5 ldElt no E: 35 #guard failures, 0 other errors -> caught
+B1 bsub sign: 36 #guard failures, 0 other errors -> caught
+B2 bsub denominator: 14 #guard failures, 0 other errors -> caught
+B3 remG ignores terms: 35 #guard failures, 0 other errors -> caught
+T1 toInput denExcept: 1 #guard failures, 0 other errors -> caught
+T2 toInput den: 1 #guard failures, 0 other errors -> caught
+W1 withRem keeps base lin: 23 #guard failures, 0 other errors -> caught
+W2 withRem keeps base g: 29 #guard failures, 0 other errors -> caught
+X1 base integral dropped: 1 #guard failures, 0 other errors -> caught
+X2 base notElementary dropped: 1 #guard failures, 0 other errors -> caught
+X3 residueAtInfinity not routed: 2 #guard failures, 0 other errors -> caught
+X4 every base refusal routed: 2 #guard failures, 0 other errors -> caught
+X5 irrational ignored: 2 #guard failures, 0 other errors -> caught
+X6 checkInv skipped: 1 #guard failures, 0 other errors -> caught
+X6b charLog ignored: always remainder: 8 #guard failures, 0 other errors -> caught
+X6c charLog ignored: always unproved: 5 #guard failures, 0 other errors -> caught
+X6d inverse failure as residueCheckFailed: 3 #guard failures, 0 other errors -> caught
+X7 remainder = g: 26 #guard failures, 0 other errors -> caught
+X8 log answer drops terms: 20 #guard failures, 0 other errors -> caught
+X9 remainder refusal as notElementary: 13 #guard failures, 0 other errors -> caught
+X10 unproved cites ρ unscaled: 1 #guard failures, 0 other errors -> caught
+summary: 60 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors []
+exit 0
+```
 
 **Mutants and statements (v2).** R1 (`readRes` without `supported`) is caught by R5's guard and is
-now also **required by a statement**: GI5-S7 (ii) is false under it (R5', the review's certificate).
+now also **required by a statement**: GI5-S7 (ii) is false under it (R5', the review's certificate). (In the statements' sense: the harness's `required` list is for survivors only, and R1 is caught, so it is not listed there and the summary counts 0.)
 R5 (`supported` without `d ≠ 0`) is **caught** by `supported S_pic5 0 == false`; v1 listed it as
 equivalent with a half-false argument (`p % 0` is `0`, not `p`, on this toolchain; review L-2). K2
 (`checkInv` without `checkSupp`) is argued equivalent: the run reaches `checkInv` only after ADR
