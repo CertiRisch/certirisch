@@ -1,13 +1,14 @@
 # ADR 0026: transcendental constants for `integral` answers (an interval layer; constants as indeterminates, with side conditions)
 
-Status: **draft v1.1 (2026-11-16): v1 plus the lead's answers to its three open questions and the
-alignment with ADR 0034 they asked for (sections "The lead's decisions on v1" and "Alignment with
-ADR 0034 (GAP-6)"). No definition, statement, test or result changed from v1. Under review. Not
-signed off.** Nothing in `Risch/`
+Status: **draft v2 (2026-11-16), for a targeted re-review. Not signed off.** v2 resolves the review
+of v1 (`notes/reviews/2026-11-16-adr26.md`; section "Changes in v2"), following the lead's
+decisions on it. v1.1 recorded the lead's answers to v1's three questions and the alignment with
+ADR 0034. Nothing in `Risch/`
 is changed. Number reserved on `main` (`44f2b50`, rule 14b). Branch `adr26-constants`
 (`~/scratch/wt-spike-interval-arithmetic`). The draft is `~/scratch/adr26/lean/Draft.lean`
 (Appendix A), the tests are `~/scratch/adr26/lean/Tests.lean` (Appendix B), and the producer and
-mutation spec are Appendix C. Every statement in the draft is `sorry`.
+mutation spec are Appendix C. Every statement in the draft is `sorry` except `ratI_mem` (v2: Mathlib's
+`ratCast_mem`).
 
 Follows the spike `~/scratch/spike-ia/REPORT.md` (2026-11-13, cited as **spike**) and the lead's
 decisions of 2026-11-14:
@@ -25,10 +26,11 @@ scoping notes `tower-construction-scope.md` §4 and the spike. *Our reading* mar
 
 ## Summary
 
-- **What it adds.** A fifth entry point, `Risch.Const.integrateC e G`: `integral` for an exp/log
+- **What it adds.** A fifth entry point, `Risch.Const.integrateC e G x₀`: `integral` for an exp/log
   expression whose subterms include constants beyond `ℚ` (`log 2`, `e`, `3ˣ = exp(x·log 3)`, `x^e`),
-  given a producer's antiderivative `G`, as in ADR 0018. The answer carries **side conditions**:
-  `G`'s conditions (`Expr.conditions`), each in one of four classes computed by the run.
+  given a producer's antiderivative `G` and a sample point `x₀ ∈ ℚ`, as in ADR 0018. The answer
+  carries **side conditions**: `G`'s conditions (`Expr.conditions`), each in one of four classes
+  computed by the run.
 - **Constants are tower steps with derivative 0.** ADR 0008's walk already builds them
   (`Step.log 2` has `t′ = 2′/2 = 0`); only the builder turned them into `logConst`/`expConst`
   reports. The new builder `decideC` makes them steps after trying a relation over the constant
@@ -43,24 +45,54 @@ scoping notes `tower-construction-scope.md` §4 and the spike. *Our reading* mar
   exp/log structure: KC2), `realOnly` (closed, neither: a stated hypothesis; its real reading is
   checked by the interval layer, KC4), `openC` (involves `x`: a hypothesis, as ADR 0018's "`G`
   defined"). `integral` means `e = G′` wherever `e` is defined and the `openC` and `realOnly`
-  conditions hold (C9, KC3).
-- **The interval layer** (part I): a dyadic-interval evaluator `evalI` for closed expressions, with
-  `÷`, `exp`, `log` (and `√`, `π` as separate enclosures for the follow-ups), and a checker
-  `checkReal`. It is built on Mathlib's `Inclusion.Interval Dyadic` and its `add/neg/mul/pow`
-  lemmas, behind our interface (`Mem`, `realVal`, `evalI`, `Cond.RealHolds`, `checkReal`). `log`
-  is **verified by `exp`**: a candidate bound is kept only if `exp`'s enclosure certifies it, so
-  `log`'s soundness is `exp`'s.
-- **The run refuses** unless every real-only condition is certified at one precision of a fixed
-  schedule (`[24, 64, 160]` bits), and the formal model's precondition `famOK` holds (KC6).
+  conditions hold (C9, KC3). The classes serve the meaning only. **The check does not depend on
+  them** (v2, below).
+- **The interval layer** (part I): a dyadic-interval evaluator `evalIAt` with `x ↦` an interval,
+  with `÷`, `exp`, `log` (and `√`, `π` as separate enclosures for the follow-ups), and a checker
+  `checkRealAt`. It is built on Mathlib's `Inclusion.Interval Dyadic` (its `rat`, and its
+  `add/neg/mul/pow` lemmas), behind our interface (`Mem`, `realValAt`, `evalIAt`, `nearI`,
+  `Cond.RealHoldsAt`, `checkRealAt`). `log` is **verified by `exp`**: a candidate bound is kept
+  only if `exp`'s enclosure certifies it, so `log`'s soundness is `exp`'s.
+- **The run refuses** unless the formal model's precondition `famOK` holds (KC6), and **every
+  condition of `e` and of `G`** is certified on the neighbourhood `[x₀ − 2^{−p}, x₀ + 2^{−p}]` of the
+  certificate's sample point at one precision `p` of a fixed schedule (`[24, 64, 160]` bits). So
+  the answer's hypotheses hold together on a real interval (KC8): no witness can make it vacuous
+  in `ℝ`.
 - **Corpus reach (measured through `integrateC` in Lean):** of the 11 corpus entries with a constant beyond `ℚ` (the 9 `logConst`/`expConst` reports and
-R-exp-1234, R-exp-1239), **8 answer `integral`**. 6 of them have only structural side conditions;
-R-log-475 and R-log-485 have one real-only condition each (`1 + log 2 ≠ 0`, `7·log 2 + 7 ≠ 0`),
-certified at 24 bits. 1 is refused (R-exp-1234: `√x` needs rescaling). 2 did not finish within
-900 s, run interpreted (R-exp-1063, R-exp-1239). No answer of an existing entry point changes.
+R-exp-1234, R-exp-1239), **8 answer `integral`**, each certified at the sample point `x₀ = 2`
+(v2). 6 of them have only structural, `fromE` and open side conditions. R-log-475 and R-log-485
+have one real-only condition each (`1 + log 2 ≠ 0`, `7·log 2 + 7 ≠ 0`), certified at 24 bits. 1
+is refused (R-exp-1234: `√x` needs rescaling). 2 did not finish within 900 s run interpreted
+(R-exp-1063, R-exp-1239). No answer of an existing entry point changes.
 - **No `notElementary`, no `unknown`.** `risch` and every signed-off file are untouched (new files
   only, ADR 0015's pattern).
-- **Plan:** S1–S4, 2,600–4,700 Lean lines, timebox caps summing to 14 working days, stop triggers
-  T1–T5.
+- **Plan:** S1–S4, preceded by a one-level spike on KC1 (S2-0) before S2's cap is committed. In
+  total 2,600–4,700 Lean lines, timebox caps summing to 15 working days, stop triggers T1–T6.
+
+## Changes in v2 (the review of v1; the lead's decisions, 2026-11-16)
+
+The review (`notes/reviews/2026-11-16-adr26.md`, copied verbatim with its provenance check) found
+no false statement and no way to get a false `integral`. Its findings and their resolutions, as
+the lead decided:
+
+| finding | resolution in v2 |
+|---|---|
+| **M-1** the real-only class is syntactic: `0·x` hides `log(−2)` as an open condition, and v1 answered `integral` | **The sample-point check.** The certificate supplies a rational `x₀`. The run certifies **every condition of `e` and `G`** with the interval checker on `nearI x₀ p = [x₀ − 2^{−p}, x₀ + 2^{−p}]` (`checkRealAt`, with `x ↦` that interval). It never reads the classes. The forgery is a permanent guard (`forgeM1`, refused at `x₀ = 2, ½, −3`), next to its honest neighbour `G = x` |
+| **M-2** open conditions never checked against `ℝ`; KC6 is non-vacuity in the formal model only | The same check. **KC8 `integrateC_sample`:** every condition of `e` and `G` holds in the real reading at every `r` within `2^{−p}` of `x₀`, so the hypotheses are jointly satisfiable on a real interval. The `log(−1 − x²)` witness is a permanent guard (refused with `G = log x + 0·log(−1−x²)` and with `G = x + 0·log(−1−x²)`). The four classes are kept for the meaning (C9). The failure-site rows are added (L-2) |
+| **M-3** the mutation table misses unsound interval changes | The reviewer's four probe guards are in Appendix B. R1–R13 are in the spec. **R1, R2, R4, R7, R10 are listed as `required`**, each with its statement (checklist item 8; the five are listed in section 8). R3, R5, R11 and R13 are caught by the probe guards. Harness: 38 of 47 caught, 9 required, 0 unexplained, exit 0 |
+| **M-4** C3 fixes nothing the answer cites | `visitOrderC`, `decideC` and `buildC` are **untrusted completeness code**: no provenance sign-off. KC5 and KC7 are kept as body equations only, not sign-off items. The failure-site row "the run's tower not the builder's" is dropped |
+| **L-1** two invariants are proof obligations | `expPt` squares the lower bound only when it is positive (else `0`). `sqrtI` keeps `u` only when `0 ≤ u` (and `b ≤ u²`). Each is an explicit check, so each soundness proof is local. Mutants V5 and V6 remove them and are `required` by `expI_mem` and `sqrtI_mem` |
+| **L-2** a missing row; the precision row mis-cited | The rows "a condition false in `ℝ` classed `openC`" and "no realization exists" are added (checklist item 10). The precision row cites `checkRealAt_sound`, `checkReal_sound` and `integrateC_real` |
+| **L-3** `ratI` duplicates Mathlib | `ratI` is Mathlib's `Inclusion.IntervalDyadicReal.rat`. `ratI_mem` is **proved** from `ratCast_mem` (a proved helper in the mutation spec) |
+| **N-1** the corpus runner fails open | `Prelude.lean`'s `P` returns `Except`, and `runOne` throws on a parse error. Negative control: `N1-control.lean` (an unknown function) exits 1 |
+| **N-2** `nzB (.inv a)` could be `true` | `nonzero (a⁻¹)` and `nonzero (aᵏ)` with `k < 0` are structural: definedness already gives `a ≠ 0`. The S2 obligation's clause (b) changes accordingly (below) |
+| §1 (KC1's size) | **S2-0**, a one-level spike on KC1, is planned before S2's cap (Stages) |
+
+**Unchanged:** KC1–KC3, KC6, the classes, `structOK` (except N-2), `famOK`, and the meaning C9.
+**Changed signatures:** `integrateC`, `IntResultC` and KC3–KC7 take the sample point `x₀`.
+`IntResultC.integral`'s `hreal` (real-only conditions at a precision) is replaced by `hsample`
+(every condition of `e` and `G` near `x₀`). KC4 now follows from KC8, because a closed condition's
+reading does not depend on `x`.
 
 ## Corrections to the spike (rule 5)
 
@@ -88,6 +120,12 @@ certified at 24 bits. 1 is refused (R-exp-1234: `√x` needs rescaling). 2 did n
 - **Interpreted cost.** The builder's `spanQ` (ADR 0008's `decide`) dominates: one step of R-log-475
   took 125 s at level 3; R-exp-1063's `decide` took 41 s at one level-4 step, and the next had not finished 13 minutes later. The library
   runs interpreted in `#eval`/`#guard` (no compiled corpus runner for this entry point yet; S4).
+
+- **v2: the corpus runs no longer take the gate lock.** v1 ran each corpus entry under
+  `flock ~/scratch/ci-local/lock timeout 960`. Rule 12 says correctness runs never take the lock
+  (only timing measurements do), and the corpus times here are not measurements. v2's runs are
+  correctness runs at `nice 19`, four at a time, with no lock. Their times are recorded for
+  orientation only.
 
 ## Context
 
@@ -126,8 +164,8 @@ certified at 24 bits. 1 is refused (R-exp-1234: `√x` needs rescaling). 2 did n
 
 ## Decisions proposed
 
-1. **Constants are derivative-0 tower steps over `ℚ`, found by the builder.** `decideC` (a new
-   provenance body) answers `gen` for a `log`/`exp` of a closed argument unless a relation over
+1. **Constants are derivative-0 tower steps over `ℚ`, found by the builder.** `decideC` (new;
+   untrusted completeness code since v2, review M-4) answers `gen` for a `log`/`exp` of a closed argument unless a relation over
    the constant steps applies. `visitOrderC` (also new) visits the logs of rational constants
    first, smallest height `|num| + den` first, so that `log 2` is the step and `log 4 = 2·log 2` a
    rewrite. (ADR 0008's `visitOrder` groups all closed logs together with factor 1, so its base is
@@ -141,7 +179,7 @@ certified at 24 bits. 1 is refused (R-exp-1234: `√x` needs rescaling). 2 did n
    formal tower is a free differential object, and any identity in it specializes wherever the
    denominators do not vanish. KC1 is the precise form.
 3. **The interval layer is ours, built on Mathlib's interval type** (decision 3 of the lead). One
-   evaluator, one soundness statement per operation, one for the evaluator (`evalI_mem`, with no
+   evaluator, one soundness statement per operation, one for the evaluator (`evalIAt_mem`, with no
    hypothesis), one for the checker. Mathlib's API is imported only in `Risch/Interval/`.
    Endpoints are dyadic, so no kernel gcds (CLAUDE.md, ADR 0003 §6); the run executes the
    evaluator (it is not a kernel check).
@@ -150,14 +188,16 @@ certified at 24 bits. 1 is refused (R-exp-1234: `√x` needs rescaling). 2 did n
    reduces to `expPt`'s and to dyadic multiplication.
 5. **Side conditions are `G`'s conditions, classified by the run** (C5): `fromE`, `structural`
    (`structOK`, a small grammar with KC2), `realOnly`, `openC`. The classes are computed from `e`
-   and the condition (rule 9c). `structural` is deliberately small: products and powers of
+   and the condition (rule 9c). Since v2 they serve the meaning (C9) only: no check reads them
+   (decision 10). `structural` is deliberately small: products and powers of
    nonzero rationals and `E`-values; `E b + 1`; `E q − 1` for rational `q ≠ 0`; homogeneous
    rational linear forms in logs of rationals that are multiplicatively independent (`logLinNZ`);
    `E b ∈ P`; `Lg u ∈ A` and integer combinations.
 6. **Real-only conditions are hypotheses of the meaning and certified facts about `ℝ`.** C9 assumes
-   them. KC4 proves their real readings (`Cond.RealHolds`). S7 will connect the two (F1).
+   them. KC4 proves their real readings (`Cond.RealHolds`), as a corollary of KC8. S7 will connect
+   the two (F1).
 7. **The precision schedule is a constant of the run** (`precs = [24, 64, 160]`, absolute bits), not
-   a witness, so no input chooses it.
+   a witness, so no input chooses it. The neighbourhood's radius `2^{−p}` follows it.
 8. **Non-vacuity needs a check (`famOK`), and the run refuses without it.** ADR 0008's non-vacuity
    (`towerModel`) used regularity to get `ofFamilies`'s injectivity. Without regularity, `famOK`
    checks it: `θ` ℚ-independent; the non-constant steps' `w` ℚ-independent; constant `log` steps
@@ -170,27 +210,37 @@ certified at 24 bits. 1 is refused (R-exp-1234: `√x` needs rescaling). 2 did n
    which Schanuel's conjecture excludes (*our reading*; Richardson 1992 p.114, Richardson–Fitch
    1994 Thm 3 p.289; read in the spike). No statement uses Schanuel.
 
+10. **The sample-point check (v2; reviews M-1, M-2).** The certificate supplies a rational `x₀`, a
+    witness (rule 9c: any `x₀` that passes is fine). The run evaluates every condition of `e` and
+    of `G`, whatever its class, with `x ↦ nearI x₀ p`, and refuses unless all are certified at one
+    precision of the schedule. A certified condition holds for every real `r` in the
+    neighbourhood (`evalIAt_mem`, `nearI_mem`, `checkRealAt_sound`), with no continuity argument.
+    So the answer's hypotheses are jointly satisfiable on a real interval (KC8), and after S7 the
+    answer is non-vacuous in the real model. KC6 remains the formal model's non-vacuity. A
+    condition that holds only at isolated points, or only off `ℚ`, is refused. That is a
+    completeness loss with no corpus case.
+
 ## Definitions for sign-off (Lean text: Appendix A)
 
 | # | names | what |
 |---|---|---|
-| I1 | `DI`, `Mem`, `dDown`, `dUp`, `ratI`, `lo?`, `hi?` | dyadic intervals (Mathlib's `Inclusion.Interval Dyadic`), real membership, outward rounding |
+| I1 | `DI`, `Mem`, `dDown`, `dUp`, `ratI`, `lo?`, `hi?` | dyadic intervals (Mathlib's `Inclusion.Interval Dyadic`), real membership, outward rounding; `ratI` is Mathlib's `rat` (v2, L-3) |
 | I2 | `invI` | inverse; unbounded when the enclosure meets `0` |
-| I3 | `taylor`, `halvings`, `expPt`, `expI` | `exp` at a rational point (Taylor with halving, squarings rounded outward), and on an interval |
+| I3 | `taylor`, `halvings`, `expPt`, `expI` | `exp` at a rational point (Taylor with halving, squarings rounded outward; the lower bound squared only when positive, v2 L-1), and on an interval |
 | I4 | `logBracket`, `logLoPt`, `logHiPt`, `logI` | `log` bounds verified by `exp`; unbounded unless the lower end is positive |
-| I5 | `sqrtI` | `√`, verified by exact squaring (not reachable from `Expr`; F2) |
+| I5 | `sqrtI` | `√`, verified by exact squaring, with an explicit `0 ≤ u` (v2, L-1; not reachable from `Expr`; F2) |
 | I6 | `piI` | `π` from `Real.pi_gt_d20`/`pi_lt_d20` (not reachable from `Expr`; F2) |
-| I7 | `realVal`, `evalI` | the real reading of an expression (`x ↦ 0`; `Real.log`, `⁻¹` total) and its evaluator |
-| I8 | `Expr.Cond.RealHolds`, `posB`, `negB` | the real reading of a condition |
-| I9 | `checkReal` | the condition checker at a precision |
+| I7 | `realValAt`, `realVal`, `evalIAt`, `evalI`, `nearI` | the real reading of an expression with `x ↦ r` (`Real.log`, `⁻¹` total; `realVal` is `x ↦ 0`, for closed expressions), its evaluator with `x ↦` an interval (`evalI`: `x ↦` unbounded), and the sample point's neighbourhood (v2) |
+| I8 | `Expr.Cond.RealHoldsAt`, `Expr.Cond.RealHolds`, `posB`, `negB` | the real reading of a condition at `x = r` (`RealHolds`: closed) |
+| I9 | `checkRealAt`, `checkReal` | the condition checker at a precision, with `x ↦` an interval (`checkReal`: `x ↦` unbounded) |
 | C1 | `constIdx` | the constant steps (`wⱼ = 0`) |
 | C2 | `mult`, `factorOver`, `kvec`, `addL`, `ratRel`, `thetaRel`, `constLogRel`, `intSpan` | the builder's relation search (**untrusted helpers**, not for sign-off; re-checked by the walk) |
-| C3 | `visitOrderC`, `decideC`, `buildC` | **provenance bodies, for separate sign-off** (rule 9c: they fix which tower, hence which conditions). `visitOrderC` puts the logs of rational constants first, smallest height first, then ADR 0008's `visitOrder` unchanged |
+| C3 | `visitOrderC`, `decideC`, `buildC` | **untrusted completeness code, not for sign-off** (v2, review M-4): KC1 holds for any successful walk, `visitOne` re-checks every annotation, and the conditions and their classes are functions of `e` and `G` alone, so these bodies decide only answer versus refusal. `visitOrderC` puts the logs of rational constants first, smallest height first, then ADR 0008's `visitOrder` unchanged |
 | C4 | `closedB`, `logLin?`, `logLinNZ`, `nzB`, `inPB`, `inAB`, `condArg`, `structOK` | structural conditions |
 | C5 | `SideClass`, `classify`, `sideConds` | the classes |
 | C6 | `expSpan`, `famOK` | the formal model's precondition |
 | C7 | `precs` | the precision schedule |
-| C8 | `IntResultC`, `integrateC` | the answer and the run |
+| C8 | `IntResultC`, `integrateC` | the answer and the run (v2: the sample point `x₀`, `hsample`) |
 | C9 | `IntResultC.Holds` | the meaning |
 
 **Sanity tests** (CLAUDE.md "When proposing a definition"), in Appendix B: constant steps have
@@ -198,27 +248,33 @@ derivative 0 and are not `x` (the run on `log 2` with `G = x·log 2` answers `in
 refuses); the meaning is not the zero derivation's (`X′ = 1` in every statement); `structOK` is not
 vacuous (it accepts `log 3 ≠ 0`, `1 + e ≠ 0`, rejects `1 + log 2 ≠ 0`, `e⁰ − 1 ≠ 0`, `log 2 − log 2 ≠
 0`); `checkReal` is not vacuous (it certifies `1 + log 2 ≠ 0` and refuses the true zeros
-`log 4 − 2·log 2`, `log e − 1`, `e − e`).
+`log 4 − 2·log 2`, `log e − 1`, `e − e`); `checkRealAt` is not vacuous (`log x` certified near `2`,
+refused near `0`; `x ≠ 0` certified near `−1`, refused near `0`); `nearI 2 24` contains
+`[2 − 2⁻²⁴, 2 + 2⁻²⁴]`.
 
 ## Statements for sign-off (Appendix A; all `sorry` in the draft)
 
 | # | name | statement (informal) | plan |
 |---|---|---|---|
-| I-a | `ratI_mem` | `q ∈ ratI q prec` | Mathlib's `Rat.toRat_toDyadic_le`, `Rat.lt_toRat_toDyadic_add` (as `ratCast_mem`) |
+| I-a | `ratI_mem` | `q ∈ ratI q prec` | **proved** (v2): Mathlib's `ratCast_mem` |
 | I-b | `invI_mem` | `x ∈ I → x⁻¹ ∈ invI I` | sign cases; `inv_le_inv₀`; rounding as I-a |
-| I-c | `expI_mem` | `x ∈ I → exp x ∈ expI I` | `Real.exp_bound` on `|z| ≤ 1/2`; `exp(y) = exp(y/2ᵏ)^{2ᵏ}` by induction with outward rounding; monotonicity |
+| I-c | `expI_mem` | `x ∈ I → exp x ∈ expI I` | `Real.exp_bound` on `|z| ≤ 1/2`; `exp(y) = exp(y/2ᵏ)^{2ᵏ}` by induction with outward rounding (the lower bound squared only under the explicit `0 < l`); monotonicity |
 | I-d | `logI_mem` | `x ∈ I → log x ∈ logI I` | from I-c: `exp l ≤ expPt(l).2 ≤ a ≤ x` gives `l ≤ log x`; symmetric upper; `Real.log_le_log` |
-| I-e | `sqrtI_mem` | `x ∈ I → √x ∈ sqrtI I` | `Real.le_sqrt`, `Real.sqrt_le_sqrt` with the squaring checks |
+| I-e | `sqrtI_mem` | `x ∈ I → √x ∈ sqrtI I` | `Real.le_sqrt` (with the explicit `0 ≤ u`), `Real.sqrt_le_sqrt` with the squaring checks |
 | I-f | `piI_mem` | `π ∈ piI prec` | `Real.pi_gt_d20`, `Real.pi_lt_d20`, rounding |
-| I-g | `evalI_mem` | `realVal e ∈ evalI prec e`, for **every** `e` | induction; Mathlib's `Interval.add_mem`, `neg_mem`, `mul_mem`, `pow_mem` (via `Dyadic.toRealOrderEmbedding`), I-a–I-d |
-| I-h | `checkReal_sound` | `checkReal prec c → c.RealHolds` | I-g |
+| I-g | `evalIAt_mem` | `r ∈ X → realValAt r e ∈ evalIAt prec X e`, for **every** `e` | induction; Mathlib's `Interval.add_mem`, `neg_mem`, `mul_mem`, `pow_mem` (via `Dyadic.toRealOrderEmbedding`), I-a–I-d |
+| I-g′ | `evalI_mem` | `realVal e ∈ evalI prec e` | I-g with `X = univ` |
+| I-g″ | `nearI_mem` | `|r − x₀| ≤ 2^{−prec} → r ∈ nearI x₀ prec` | rounding as I-a |
+| I-h | `checkRealAt_sound` | `r ∈ X → checkRealAt prec X c → c.RealHoldsAt r` | I-g |
+| I-h′ | `checkReal_sound` | `checkReal prec c → c.RealHolds` | I-h with `X = univ` |
 | KC1 | `walkC_sound` | a successful walk gives, where `e` is defined (char 0, `X′ = 1`), a `D`-closed subring `A` of the top level and `ψ : A →+* L` with `ψ ∘ D = ′ ∘ ψ`, every value to its subterm | levelwise localization (below) |
 | KC2 | `structOK_sound` | a structural condition holds wherever its argument is defined (char 0) | cases; `E_mem`, `P_ne_zero`, `neg_one_not_mem_P`, `Lg_E`, `E_add`, `E_zero`, `Lg_mem` |
 | KC3 | `integrateC_sound` | where `e` is defined (char 0, `X′ = 1`), the answer holds | `G` defined (fromE, KC2 by induction on subterms, hypotheses), then KC1 on `e + G` |
-| KC4 | `integrateC_real` | `integral` ⇒ every real-only condition's real reading holds | I-h |
-| KC5 | `integrateC_build` | rule 9c: the run's certificate is `buildC`'s | unfold |
+| KC4 | `integrateC_real` | `integral` ⇒ every real-only condition's real reading holds | KC8 at `r = x₀`; a closed condition's reading does not depend on `r` |
+| KC5 | `integrateC_build` | a body equation only (v2, M-4: **not a sign-off item**): the run's certificate is `buildC`'s | unfold |
 | KC6 | `integrateC_nonvacuous` | `integral` ⇒ a structure where `e` and `G` are defined (all side conditions hold there) | `ofFamilies` with `famOK` |
-| KC7 | `buildC_rep_order` | body equation: the visits are `visitOrderC e` | as `build_rep_order` |
+| KC7 | `buildC_rep_order` | a body equation only (v2, M-4: **not a sign-off item**): the visits are `visitOrderC e` | as `build_rep_order` |
+| KC8 | `integrateC_sample` | `integral` (at precision `p`, sample point `x₀`) ⇒ every condition of `e` and `G` holds in the real reading at every `r` with `|r − x₀| ≤ 2^{−p}` (v2, M-1/M-2) | I-g″, I-h |
 
 **KC1's construction** (the new mathematics; *our reading*, to be checked by the review):
 - `A₀ = ℚ[x]` localized at the polynomials `p` with `p(X) ≠ 0` in `L`; `ψ₀` evaluates at `X`.
@@ -235,57 +291,68 @@ vacuous (it accepts `log 3 ≠ 0`, `1 + e ≠ 0`, rejects `1 + log 2 ≠ 0`, `e�
 
 ## Corpus reach (through `integrateC` in Lean; checklist item 9)
 
-`integrateC e G` run in Lean (`#eval`, interpreted) on each entry. `e` is the corpus's own JSON tree
-(`corpus/explog_excluded.json`). `G` is Rubi's antiderivative put through `make_expcorpus.py`'s
-`sugar_tree`; both go through the library's `desugar` (the producer, Appendix C). One entry per
-gate-lock hold: `flock ~/scratch/ci-local/lock timeout 960 /usr/bin/time … timeout 900 lake env lean
-…` (`~/scratch/adr26/final/run1.sh`). Time is the whole file (import, draft, run), interpreted. The
-1-minute load is recorded after each run.
+`integrateC e G x₀` was run in Lean (`#eval`, interpreted) on each entry. `e` is the corpus's own
+JSON tree (`corpus/explog_excluded.json`). `G` is Rubi's antiderivative put through
+`make_expcorpus.py`'s `sugar_tree`. Both go through the library's `desugar`, and a parse error
+stops the run (v2, N-1). `x₀` is the producer's untrusted guess: the first of `2, 3, 5/2, …` where
+both trees read finitely as floats. It was `2` for every entry.
 
-| entry | integrand | answer | side conditions (realOnly / structural / openC / fromE) | time, peak memory | load |
-|---|---|---|---|---|---|
-| R-exp-1233 | `3^{x²+1}·x` | **integral** | 0 / 1 / 0 / 2 | 5.5 s, 3.55 GB | 4.16 |
-| R-exp-1235 | `2^{1/x}/x²` | **integral** | 0 / 1 / 0 / 3 | 6.0 s, 3.55 GB | 4.06 |
-| R-exp-1236 | `2ˣ + 2⁻ˣ` | **integral** | 0 / 2 / 0 / 2 | 10.3 s, 3.55 GB | 4.12 |
-| R-exp-843 | `1/(2 + 3⁻ˣ + 3ˣ)` | **integral** | 0 / 1 / 0 / 2 | 11.3 s, 3.55 GB | 4.16 |
-| R-exp-1214 | `(1 + 4ˣ)/(1 + 2ˣ)` | **integral** | 0 / 1 / 1 / 2 | 219.9 s, 3.54 GB | 4.30 |
-| R-exp-1215 | `(1 + 4ˣ)/(1 + 2⁻ˣ)` | **integral** | 0 / 1 / 3 / 1 | 250.9 s, 3.54 GB | 6.66 |
-| R-log-475 | `2^{log x}` | **integral** (real-only `1 + log 2 ≠ 0`, 24 bits) | 1 / 0 / 1 / 2 | 316.6 s, 3.55 GB | 3.85 |
-| R-log-485 | `2^{log(7x − 8)}` | **integral** (real-only `7·log 2 + 7 ≠ 0`, 24 bits) | 1 / 0 / 1 / 2 | 321.5 s, 3.54 GB | 2.38 |
-| R-exp-1234 | `2^{√x}/√x` | refused: a report on `e + G` (`√x = exp(½ log x)`, rescaling) | 0 / 1 / 1 / 3 | 137.5 s, 3.52 GB | 2.25 |
-| R-exp-1063 | `eˣ − x^e` | **over 900 s** (also over 3600 s in a run outside the lock, at `nice 19`) | — | — | 3.06 |
-| R-exp-1239 | `10^{√x}/√x` | **over 900 s** (expected a refusal, like R-exp-1234) | — | — | 4.92 |
+**v2: correctness runs.** Per rule 12 they take no gate lock, and they ran at `nice 19`, four at a
+time, with a 900 s limit (`~/scratch/adr26/v2runs/run1.sh`, summary in `v2runs/summary.txt`). The
+times cover the whole file (import, draft, run), interpreted on a shared machine, and are not
+measurements. v1's runs, one per lock hold, gave the same answers (`~/scratch/adr26/final/`).
 
-- **Reach: 8 `integral` of 11.** The spike predicted 9 of the exp/log corpus's 11 tower entries
-  (all but the two `√x` ones). The difference is R-exp-1063, which is undetermined rather than
-  refused. Its time goes to ADR 0008's `decide` (`spanQ`: in a profiled run, one step at level 4
-  took 41 s and the next had not finished 13 minutes later, when the run stopped). A compiled runner (S4) is the remedy; ADR 0008's own compiled builder takes at
-  most 21.6 s on the exp/log corpus.
+| entry | integrand | answer (v2) | side conditions (realOnly / structural / openC / fromE) | time, peak memory |
+|---|---|---|---|---|
+| R-exp-1233 | `3^{x²+1}·x` | **integral** (24 bits, `x₀ = 2`) | 0 / 1 / 0 / 2 | 6.5 s, 3.33 GB |
+| R-exp-1235 | `2^{1/x}/x²` | **integral** (24, 2) | 0 / 1 / 0 / 3 | 7.1 s, 3.31 GB |
+| R-exp-1236 | `2ˣ + 2⁻ˣ` | **integral** (24, 2) | 0 / 2 / 0 / 2 | 12.4 s, 3.49 GB |
+| R-exp-843 | `1/(2 + 3⁻ˣ + 3ˣ)` | **integral** (24, 2) | 0 / 1 / 0 / 2 | 13.6 s, 3.48 GB |
+| R-exp-1214 | `(1 + 4ˣ)/(1 + 2ˣ)` | **integral** (24, 2) | 0 / 1 / 1 / 2 | 248.2 s, 3.49 GB |
+| R-exp-1215 | `(1 + 4ˣ)/(1 + 2⁻ˣ)` | **integral** (24, 2) | 0 / 1 / 3 / 1 | 276.2 s, 3.50 GB |
+| R-log-475 | `2^{log x}` | **integral** (24, 2; real-only `1 + log 2 ≠ 0`, open `x ∈ P`) | 1 / 0 / 1 / 2 | 350.6 s, 3.50 GB |
+| R-log-485 | `2^{log(7x − 8)}` | **integral** (24, 2; real-only `7·log 2 + 7 ≠ 0`, open `7x − 8 ∈ P`) | 1 / 0 / 1 / 2 | 351.6 s, 3.48 GB |
+| R-exp-1234 | `2^{√x}/√x` | refused: a report on `e + G` (`√x = exp(½ log x)`, rescaling) | 0 / 1 / 1 / 3 | 158.1 s, 3.35 GB |
+| R-exp-1063 | `eˣ − x^e` | **over 900 s** (v1: also over 3600 s in a run outside the lock) | — | — |
+| R-exp-1239 | `10^{√x}/√x` | **over 900 s** (expected a refusal, like R-exp-1234) | — | — |
+
+- **Reach: 8 `integral` of 11, the same as v1.** The sample-point check refuses none of them: every
+  condition of `e` and `G` is certified at 24 bits near `x₀ = 2`. The spike predicted 9 (all but
+  the two `√x` entries). The difference is R-exp-1063, which is undetermined rather than refused.
+  Its time goes to ADR 0008's `decide` (`spanQ`): in a profiled run, one step at level 4 took 41 s,
+  and the next had not finished 13 minutes later, when the run stopped. A compiled runner (S4) is
+  the remedy; ADR 0008's own compiled builder takes at most 21.6 s on the exp/log corpus.
+- **The runner fails closed** (N-1): `N1-control.lean`, the same prelude on an unknown function,
+  stops with `parse error: unsupported function nosuchfn` and exit 1.
 - **No expected answer changes** (rule 14). These entries have no recorded answer (they were
   reports), and `integrateC` is a new entry point; no existing file is edited.
 - **Not reached:** the 5 rational integrands with `π` (`hyp_results.json`: no `π` leaf in `Expr`,
   F2), and Rubi's `2^Log[x]/x` (not a corpus entry).
-- **Path tests:** R-log-475 is the end-to-end example of the real-only exit (checklist item 5);
+- **Path tests:** R-log-475 is the end-to-end example of the real-only exit (checklist item 5), and
   R-exp-1236 of the structural one.
-- The runs are draft runs with `sorry` statements: the answers are the run's, and their meaning is
-  KC3's once proved.
+- These are runs of a draft whose statements are `sorry`: the answers are the run's, and their
+  meaning is KC3's (and KC8's) once proved.
 
 ## Stages, timeboxes, stop triggers
 
 | stage | content | Lean lines (est.) | timebox cap |
 |---|---|---|---|
-| S1 | `Risch/Interval/`: I1–I9 and I-a–I-h proved; `Test/IntervalChecks.lean` (Appendix B's part I) | 800–1,300 | 4 days |
-| S2 | `Risch/Const/Spec.lean`: KC1 (the levelwise specialization) | 900–1,600 | 5 days |
-| S3 | `Risch/Const/`: C1–C9 as library files; KC2–KC7 proved; `Test/ConstChecks.lean` | 700–1,300 | 3 days |
+| S1 | `Risch/Interval/`: I1–I9 and I-a–I-h″ proved; `Test/IntervalChecks.lean` (Appendix B's part I) | 800–1,300 | 4 days |
+| **S2-0** | **a one-level spike on KC1** (v2; review §1), before S2's cap is committed: one `log` step and one `exp` step over `ℚ(x)`, `A₁ ⊆ RatFunc (Lvl 0)` the fractions with `ψ`-nonzero denominators, `ψ₁` well defined, `D`-closed, compatible with the derivations, in scratch. Its report gives the line count and the obstacles, and sets S2's cap (or triggers T2) | 200–400 (scratch) | 1 day |
+| S2 | `Risch/Const/Spec.lean`: KC1 (the levelwise specialization) | 900–1,600 | 5 days (confirmed or revised after S2-0) |
+| S3 | `Risch/Const/`: C1–C9 as library files; KC2–KC8 proved (KC2 as one lemma per rule, the v1.1 decision 2); `Test/ConstChecks.lean` | 700–1,300 | 3 days |
 | S4 | the producer (`scripts/const_frontend.py`), the corpus record (`corpus/CONST_RESULTS.md`) through the run, README, lemma map | 200–500 | 2 days |
 
-Total 2,600–4,700 lines, caps summing to 14 working days. Estimates are judgements, not
+Total 2,600–4,700 library lines (S2-0's scratch lines not counted), caps summing to 15 working
+days. Estimates are judgements, not
 measurements; the risk is concentrated in S2.
 
 **Stop triggers** (stop and report to the lead):
-- **T1** (S1): `evalI_mem` needs a hypothesis (a total operation that cannot be bounded soundly).
-- **T2** (S2): KC1 needs a hypothesis beyond `e.Defined`, `X′ = 1` and characteristic 0 (e.g.
+- **T1** (S1): `evalIAt_mem` needs a hypothesis (a total operation that cannot be bounded soundly).
+- **T2** (S2-0, S2): KC1 needs a hypothesis beyond `e.Defined`, `X′ = 1` and characteristic 0 (e.g.
   regularity or transcendence), or exceeds 2,000 lines.
+- **T6** (S2-0): the one-level spike takes more than its day, or projects S2 beyond 5 days. Stop
+  and report with the spike's numbers before starting S2.
 - **T3** (S3): a structural rule of `structOK` turns out false in some `ExpLog` (the rule is then
   removed and its conditions become real-only; a change of definition).
 - **T4** (any): an answer of an existing entry point changes (none should: no file is edited).
@@ -299,19 +366,20 @@ measurements; the risk is concentrated in S2.
 |---|---|---|---|
 | `e` | `integrateC` | problem data | `e + G`, subterms, positions; `e.conditions` (the `fromE` test) |
 | `G` | `integrateC` | **witness** (the antiderivative) | its values in the computed tower; the identity; **its conditions and their classes** (`sideConds`, `classify`) |
-| the builder's annotations (`gen`/`rw`) | `buildC` → `walk` | witness (internal; `buildC`'s, by KC5) | every value, step, rewrite identity (re-decided by `visitOne`), `famOK` |
-| the precision | — | **not an input**: the constant schedule `precs` | the enclosures |
+| the sample point `x₀` (v2) | `integrateC` | **witness** (any `x₀` that passes is fine) | the neighbourhood `nearI x₀ p`; every condition of `e` and `G` evaluated on it |
+| the builder's annotations (`gen`/`rw`) | `buildC` → `walk` | witness (internal and untrusted: v2, M-4) | every value, step, rewrite identity (re-decided by `visitOne`), `famOK` |
+| the precision | — | **not an input**: the constant schedule `precs` | the enclosures and the neighbourhood's radius |
 | a builder report on `e + G` | `buildC` | not an output: the run refuses (as ADR 0018 v2: a report can be caused by `G`) | — |
 | `S`, `X`, `L` | the meaning | universally quantified | — |
 
 **Cited sub-problems.** The side conditions are cited by the answer, and they are `G`'s conditions,
-so the witness chooses them. They are not sub-problems of `e`: each is a hypothesis under which the
-claim `e = G′` holds, and a forged `G` can only make the claim weaker (more hypotheses), never false.
-A `G` whose conditions fail everywhere would make the claim vacuous; KC6 excludes that (a model
-where all of them hold). A forger can also make a real-only hypothesis false in `ℝ`; KC4 excludes
-that (each one is certified). *For the review:* whether citing `G`'s conditions is acceptable under
-rule 9c's "computed by the run from `f`", given that ADR 0018's signed-off K17 already assumes "`G`
-defined" (the same conditions, unclassified).
+so the witness chooses them (accepted by the lead: v1.1, decision 1). They are not sub-problems of
+`e`. Each is a hypothesis under which the claim `e = G′` holds, and a forged `G` can only make the
+claim weaker (more hypotheses), never false. A `G` whose conditions fail in every exp/log structure
+would make the claim vacuous; KC6 excludes that (the formal model). **A `G` whose conditions fail
+in `ℝ`** (v1's gap: reviews M-1, M-2) is excluded by KC8. Every condition of `e` and `G` is certified
+on a real interval around the witness `x₀`, whatever its class, so the classes, which are
+syntactic, cannot hide a condition from the check.
 
 ### 2. Degenerate settings (machine-checked: Appendix B)
 
@@ -333,8 +401,13 @@ defined" (the same conditions, unclassified).
 | true zeros in the interval checker (`log 4 − 2 log 2`, `log e − 1`, `e − e`, `2⁻¹ − 1/2`) | never certified | guards |
 | an enclosure meeting `0` under `⁻¹` | unbounded, not inverted | guard |
 | absolute precision (`e⁻³⁰` at 24 bits) | not certified at 24, certified at 64 | guard |
-| `x` in a condition | never certified | guard |
-| **outside the call-site shape**: KC3 for any `G`; `evalI_mem` for any `e` (open ones too) | the generality holds (no hypothesis on `G`; `evalI` returns `univ` where it cannot bound) | the forgeries above |
+| `x` in a condition | never certified by the closed checker | guard |
+| **v2, degenerate sample points:** `x₀` on `log`'s boundary (`0`), outside its domain (`−1`), at a pole of `e` (`1/(x − 2)` at `2`) | refused | guards |
+| **v2, a tight sample point:** `log(x − 2)` at `x₀ = 2 + 2⁻³⁰` (certified only at 64 bits) and at `2 + 2⁻²⁰⁰` (inside every neighbourhood of the schedule) | `integral`; refused | guards |
+| **v2, degenerate witness: a false condition hidden as open** (`0·x` around `log(−2)`, review M-1) | refused at `x₀ = 2, ½, −3` | guards (`forgeM1`); honest neighbour `G = x`: `integral` |
+| **v2, degenerate witness: a condition false at every real `x`** (`log(−1 − x²)`, review M-2) | refused at `x₀ = 2, −5` | guards (`negSq`); honest `∫ 1/x = log x`: `integral` at `x₀ = 2, ⅓` |
+| **v2: `e`'s own conditions** (`e = 1 + 0·log(−x)`, `G = x`) | refused at `x₀ = 2`, `integral` at `x₀ = −3` | guards |
+| **outside the call-site shape**: KC3 and KC8 for any `G` and any `x₀`; `evalIAt_mem` for any `e` and any `X` | the generality holds (no hypothesis on `G` or `x₀`; `evalIAt` returns `univ` where it cannot bound) | the forgeries above |
 
 ### 3. Honest-input controls
 
@@ -343,28 +416,30 @@ defined" (the same conditions, unclassified).
 | the identity fails | `2ˣ` with `G = 2ˣ/log 2`; the corpus entries |
 | a report on `e + G` | the corpus entries build with no report; `log(2x) − log 2`, `e^{x+1}` (remainders) |
 | `famOK` | `e^{1/2} + e¹`; every corpus entry that answers |
-| a real-only condition not certified | `1 + log 2` (24 bits); `e − 2.718281828459045` (64 bits) |
+| a condition not certified at the sample point (v2) | `1 + log 2` (24 bits); `e − 2.718281828459045` (64 bits); `∫ 1/x = log x` at `2` and `⅓`; `1/(x − 2)` at `3`; `log(x − 2)` at `2 + 2⁻³⁰` (64 bits); every corpus entry that answers |
 | `checkReal` false | `logArg 3`, `1 + log 2`, `2⁻¹ − 1/3` |
-| `structOK` false | `log 3`, `log 2 ± log 3`, `1 + e`, `e − 1`, `1/log 2`, `(log 2)⁻³`, `E x ∈ P`, `2 log 2 − log 3 ∈ A` |
+| `checkRealAt` false (v2) | `log x` near `2`, `x ≠ 0` near `−1` |
+| `structOK` false | `log 3`, `log 2 ± log 3`, `1 + e`, `e − 1`, `1/log 2`, `(log 2)⁻³`, `1/(1 + log 2)` and `(1 + log 2)⁻²` (v2, N-2), `E x ∈ P`, `2 log 2 − log 3 ∈ A` |
 
 ### 4. No unstated signatures
 
-Every definition has a statement: I1–I9 (I-a–I-h); C3 (KC5, KC7); C4 (KC2); C5 (through KC3,
-KC4); C6 (KC6); C8–C9 (KC3–KC6); the walk (KC1). C2's helpers are untrusted (their output is
-re-checked by `visitOne`), as ADR 0008's.
+Every definition for sign-off has a statement: I1–I9 (I-a–I-h′); C4 (KC2); C5 (through KC3, KC4);
+C6 (KC6); C8–C9 (KC3, KC4, KC6, KC8); the walk (KC1). C2's helpers and (v2) C3's bodies are
+untrusted (their output is re-checked by `visitOne`, and nothing the answer states depends on
+them). KC5 and KC7 are body equations of C3, not sign-off items.
 
 ### 5. Path coverage
 
 `integrateC`'s exits: `integral`; refused (a builder report, a builder failure, a walk error, a
-missing value, the identity, `famOK`, no precision). Each is reached by a guard except a builder
+missing value, the identity, `famOK`, the sample-point check at no precision). Each is reached by a guard except a builder
 failure and a walk error after a successful build, which ADR 0008's totality excludes for its
 builder (`integrateExpr_ne_failed`) and which here are refusals claiming nothing.
 
 **End-to-end path tests** (Lean, the producer's `G`, measured above): R-log-475 (`∫ 2^{log x}`)
 flows through the builder (`log x`, the constant step `log 2`, `exp(log x·log 2)`, the rewrite of
-`x^{1+log 2}` with a constant remainder), the walk, the identity, `famOK`, and the interval check of
-its real-only condition `1 + log 2 ≠ 0`. R-exp-1236 (`∫ 2ˣ + 2⁻ˣ`) flows through structural
-conditions only.
+`x^{1+log 2}` with a constant remainder), the walk, the identity, `famOK`, and the sample-point check
+at `x₀ = 2` of all its conditions, among them the real-only `1 + log 2 ≠ 0` and the open
+`x ∈ P`. R-exp-1236 (`∫ 2ˣ + 2⁻ˣ`) flows through structural conditions only.
 
 The README has no claim about constants beyond "reported, never answered wrongly" (S4 updates it,
 checked against KC3, KC4 and the record).
@@ -384,16 +459,17 @@ is their purpose. The proofs are `sorry` (the draft).
 | a constant step whose image is not constant | `ψ ∘ D ≠ ′ ∘ ψ` | `walkC_sound` |
 | a structural rule false in some structure (e.g. `1 + log 2 ≠ 0`) | a hypothesis silently dropped | `structOK_sound` |
 | a class mis-assigned (a real-only or open condition classed `fromE`) | a hypothesis silently dropped | `integrateC_sound` |
-| a real-only condition false in `ℝ` | a claim vacuous in the real model | `integrateC_real`, `checkReal_sound`, `evalI_mem` |
-| an interval operation unsound (inverse across `0`, negative powers, rounding, the Taylor remainder, `log` candidates) | a false certificate | `invI_mem`, `expI_mem`, `logI_mem`, `evalI_mem` |
+| a real-only condition false in `ℝ` | a claim vacuous in the real model | `integrateC_real`, `integrateC_sample`, `checkRealAt_sound` |
+| a condition false in `ℝ` classed `openC` (unchecked in v1: reviews M-1, M-2, L-2) | a claim vacuous in the real model, by a witness's choice | `integrateC_sample`, `checkRealAt_sound`, `nearI_mem` |
+| no realization exists (checklist item 10): no structure, or no real `x`, where all of `G`'s conditions hold | a claim true for want of models | `integrateC_nonvacuous`, `integrateC_sample` |
+| an interval operation unsound (inverse across `0`, negative powers, rounding, the Taylor remainder, `log` candidates, squaring a non-positive lower bound) | a false certificate | `invI_mem`, `expI_mem`, `logI_mem`, `evalIAt_mem` |
 | `√` or `π` enclosures wrong (F2) | false certificates later | `sqrtI_mem`, `piI_mem` |
 | the identity skipped or reversed | `integral` for a wrong `G` | `integrateC_sound` |
 | `integral`'s meaning vacuous | a claim true for want of models | `integrateC_nonvacuous` |
-| the run's tower not the builder's | an answer about a chosen tower (rule 9c) | `integrateC_build`, `buildC_rep_order` |
 | a builder report on `e + G` caused by `G` | an answer about a sub-problem `G` chose | `integrateC_sound` (refusals claim nothing) |
-| the precision chosen by an input | a cherry-picked certificate | `integrateC_sound` (holds for any precision; `precs` is a constant) |
+| the precision chosen by an input | a cherry-picked certificate | `checkRealAt_sound`, `checkReal_sound`, `integrateC_real` (each holds at every precision; `precs` is a constant) |
 
-`python3 scripts/check_failure_sites.py ~/scratch/adr26/adr-main.md --section "7. Failure-site table" --draft ~/scratch/adr26/lean/Draft.lean` (on this text before assembly; the rows are unchanged by assembly):
+`python3 scripts/check_failure_sites.py ~/scratch/adr26/adr-main.md --section "7. Failure-site table" --draft ~/scratch/adr26/lean/Draft.lean` (v2; on this text before assembly; the rows are unchanged by assembly):
 
 ```
 ok   row a constant step read through a field embedding: walkC_sound
@@ -401,32 +477,33 @@ ok   row a denominator of a walked value vanishing in `S`: walkC_sound
 ok   row a constant step whose image is not constant: walkC_sound
 ok   row a structural rule false in some structure (e.g. `1 + log 2 ≠ 0`): structOK_sound
 ok   row a class mis-assigned (a real-only or open condition classed `fromE`): integrateC_sound
-ok   row a real-only condition false in `ℝ`: integrateC_real, checkReal_sound, evalI_mem
-ok   row an interval operation unsound (inverse across `0`, negative powers, rounding, the Taylor remainder, `log` candidates): invI_mem, expI_mem, logI_mem, evalI_mem
+ok   row a real-only condition false in `ℝ`: integrateC_real, integrateC_sample, checkRealAt_sound
+ok   row a condition false in `ℝ` classed `openC` (unchecked in v1: reviews M-1, M-2, L-2): integrateC_sample, checkRealAt_sound, nearI_mem
+ok   row no realization exists (checklist item 10): no structure, or no real `x`, where all of `G`'s conditions hold: integrateC_nonvacuous, integrateC_sample
+ok   row an interval operation unsound (inverse across `0`, negative powers, rounding, the Taylor remainder, `log` candidates, squaring a non-positive lower bound): invI_mem, expI_mem, logI_mem, evalIAt_mem
 ok   row `√` or `π` enclosures wrong (F2): sqrtI_mem, piI_mem
 ok   row the identity skipped or reversed: integrateC_sound
 ok   row `integral`'s meaning vacuous: integrateC_nonvacuous
-ok   row the run's tower not the builder's: integrateC_build, buildC_rep_order
 ok   row a builder report on `e + G` caused by `G`: integrateC_sound
-ok   row the precision chosen by an input: integrateC_sound, precs
-failure-site check passed (13 rows, draft /home/claude/scratch/adr26/lean/Draft.lean)
+ok   row the precision chosen by an input: checkRealAt_sound, checkReal_sound, integrateC_real, precs
+failure-site check passed (14 rows, draft /home/claude/scratch/adr26/lean/Draft.lean)
 exit=0
 ```
 
-Negative control: `integrateC_nonvacuous` replaced by `integrateC_bogus` in a copy:
+Negative control: in a copy, the "no realization exists" row's cell `integrateC_nonvacuous`, `integrateC_sample` replaced by `integrateC_nonvacuous_zz` (undeclared):
 
 ```
-FAIL row `integral`'s meaning vacuous: names no theorem/lemma of the draft; undeclared: integrateC_bogus
+FAIL row no realization exists (checklist item 10): no structure, or no real `x`, where all of `G`'s conditions hold: names no theorem/lemma of the draft; undeclared: integrateC_nonvacuous_zz
 exit=1
 ```
 
 ### 8. Mutation table (the shared harness)
 
-`python3 scripts/mutate_common.py ~/scratch/adr26/mutants.json` (spec: Appendix C; draft and tests as Appendices A and B; no proved helpers: every statement is `sorry`).
+`python3 scripts/mutate_common.py ~/scratch/adr26/mutants.json` (spec: Appendix C; draft and tests as Appendices A and B; proved helper `ratI_mem`, `sorry`'d by the harness).
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
-summary: 28 caught, 0 equivalent, 2 required by a statement, 0 unexplained survivors []
+summary: 38 caught, 0 equivalent, 9 required by a statement, 0 unexplained survivors []
 exit=0
 ```
 
@@ -439,51 +516,120 @@ exit=0
 | M5 | inAB: any rational multiple | 1 | caught | KC2 |
 | M6 | inAB: every rational in A | 1 | caught | KC2 |
 | M7 | inPB: positive rationals in P | 1 | caught | KC2 |
-| M8 | nzB: any rational nonzero | 1 | caught | KC2 |
+| M8 | nzB: any rational nonzero | 2 | caught | KC2 |
 | M9 | classify: no fromE class | 4 | caught | C5 (classes; KC3's hypotheses) |
-| M10 | classify: open conditions read as real-only | 5 | caught | C5 (an open condition sent to the interval checker: refusals) |
-| M11 | checkReal: nonzero always certified | 8 | caught | I-h, KC4 |
-| M12 | posB: 0 ≤ a for 0 < a | 3 | caught | I-h, KC4 |
+| M10 | classify: open conditions read as real-only | 4 | caught | C5 (classes; the meaning) |
+| M11 | checkRealAt: nonzero always certified | 9 | caught | I-h, KC8 |
+| M12 | posB: 0 ≤ a for 0 < a | 3 | caught | I-h, KC8 |
 | M13 | invI: inverts an enclosure containing 0 | 1 | caught | I-b, I-g |
-| M14 | evalI: negative zpow without the inverse | 1 | caught | I-g |
+| M14 | evalIAt: negative zpow without the inverse | 1 | caught | I-g |
 | M15 | sideConds: e's conditions for G's | 4 | caught | C5, KC3 (`G`'s conditions) |
 | M16 | famOK: no θ independence | 1 | caught | KC6 |
 | M17 | famOK: rational logs not checked for dependence | 2 | caught | KC6 |
 | M18 | famOK: non-rational constant logs allowed | 1 | caught | KC6 |
-| M19 | decideC: a constant log is always a new step | 3 | caught | KC7/C3 (which tower; `visitOne` re-checks) |
-| M20 | decideC: a constant exp is always a new step | 3 | caught | KC7/C3 |
-| M21 | decideC: no exp remainder | 1 | caught | KC7/C3 |
-| M22 | decideC: no log remainder | 1 | caught | KC7/C3 |
-| M23 | checkReal: logArg needs only nonzero | 1 | caught | I-h (`log` argument positive, not just nonzero) |
-| M24 | precs: one coarse precision | 1 | caught | C7 (completeness: 64-bit certificates) |
+| M19 | decideC: a constant log is always a new step | 3 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
+| M20 | decideC: a constant exp is always a new step | 3 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
+| M21 | decideC: no exp remainder | 1 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
+| M22 | decideC: no log remainder | 1 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
+| M23 | checkRealAt: logArg needs only nonzero | 9 | caught | I-h (`log` argument positive, not just nonzero) |
+| M24 | precs: one coarse precision | 2 | caught | C7 (completeness: 64-bit certificates) |
 | M25 | expPt: Taylor remainder dropped (upper) | 0 | survives: **required** by `expI_mem` | I-c (`required`) |
 | M26 | logLoPt: lower bound read from exp's lower bound | 0 | survives: **required** by `logI_mem` | I-d (`required`) |
-| M27 | checkReal: expArg refused | 2 | caught | I-h (completeness) |
-| M28 | buildC: ADR 0008's visitOrder (no constant logs first) | 3 | caught | KC7/C3 (`visitOrderC`) |
-| M29 | visitOrderC: tallest constant log first | 4 | caught | KC7/C3 (`visitOrderC`) |
-| M30 | visitOrderC: no exp reordering | 1 | caught | KC7/C3 (`visitOrderC`'s exp part) |
+| M27 | checkRealAt: expArg refused | 8 | caught | I-h (completeness) |
+| M28 | buildC: ADR 0008's visitOrder (no constant logs first) | 3 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
+| M29 | visitOrderC: tallest constant log first | 4 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
+| M30 | visitOrderC: no exp reordering | 1 | caught | completeness only (C3 untrusted, M-4: answer vs refusal) |
+| R1 | logHiPt: upper bound read from exp's upper bound | 0 | survives: **required** by `logI_mem` | I-d (`required`) |
+| R2 | expPt: squaring rounds the lower bound up | 0 | survives: **required** by `expI_mem` | I-c (`required`) |
+| R3 | invI: rounds inward | 1 | caught | I-b (review probe guard) |
+| R4 | sqrtI: upper bound not verified | 0 | survives: **required** by `sqrtI_mem` | I-e (`required`) |
+| R5 | piI: upper bound below pi | 1 | caught | I-f (review probe guard) |
+| R7 | famOK: no independence of the non-constant w | 0 | survives: **required** by `integrateC_nonvacuous` | KC6 (`required`) |
+| R10 | halvings: |z| up to 2 | 0 | survives: **required** by `expI_mem` | I-c (`required`) |
+| R11 | expI: lower bound 1 when unbounded below | 1 | caught | I-c (review probe guard) |
+| R13 | dUp: no step (rounds down) | 1 | caught | I-a, I-c (review probe guard) |
+| V1 | integrateC: only the real-only conditions checked at the sample point (v1) | 11 | caught (1 other error: `integrateC`'s `hsample` proof) | KC8 (M-1: the `0·x` forgery) |
+| V2 | integrateC: e's own conditions not checked | 1 | caught (1 other error: `integrateC`'s `hsample` proof) | KC8 (M-2: `e`'s conditions) |
+| V3 | nearI: the point only (no neighbourhood) | 1 | caught | I-g″, KC8 (tight points) |
+| V4 | evalIAt: x read as unbounded (X ignored) | 9 | caught | I-g, KC8 |
+| V5 | expPt: no positivity check before squaring (L-1) | 0 | survives: **required** by `expI_mem` | I-c (`required`) |
+| V6 | sqrtI: no 0 ≤ u check (L-1) | 0 | survives: **required** by `sqrtI_mem` | I-e (`required`) |
+| V7 | nzB: inverse needs a structural argument (v1; N-2) | 1 | caught | C4 completeness (N-2: `inv` defined ⟹ nonzero) |
+| V8 | nearI: radius 1 (a neighbourhood wider than the schedule's) | 4 | caught | I-g″, KC8 (tight points) |
 
-**28 of 30 caught; 2 required by a statement, 0 equivalent, 0 unexplained; no mutant caused an
-error other than a `#guard` failure.** The two required conjuncts are soundness-only: no input
-can show them, because the outward rounding (`2^{−(prec+8)}`) is wider than the Taylor remainder,
-and `logLoPt`'s choice of bound matters only within one enclosure width of the bisection boundary.
-Each is a debt (harness rule 7): at S1, remove the conjunct, confirm that `expI_mem` (M25) and
-`logI_mem` (M26) no longer prove, and record it.
+**38 of 47 caught; 9 required by a statement, 0 equivalent, 0 unexplained; exit 0.** V1 and V2
+also break `integrateC`'s proof of `hsample` (one non-`#guard` error each); the harness counts only
+`#guard` failures, and both are caught by guards (V1 by the `0·x` forgery and 10 others, V2 by
+`eNeg = 1 + 0·log(−x)`).
 
-Earlier harness runs on earlier drafts (recorded for the review): the first left M22 (`decideC`
-without the log remainder) an unexplained survivor. The `log(2x)` guard visited `log(2x)` before
-`log 2`, so the remainder path was never taken; the guard `eLogs` now takes it. M28–M30 were added
-with `visitOrderC`.
+**Review M-3's mutants.** R3, R5, R11 and R13 are caught by the reviewer's four probe guards, now
+in Appendix B (`ratI (1/3)`'s upper end `≥ 1/3`; `invI [3,3] ∋ 1/3`; `piI 80`'s upper end `≥` the
+20-digit lower bound; `expI` on `(−∞, 0]` has a lower end `≤ 10⁻⁹`). **The five required mutants**
+of the review, with their statements:
+
+| mutant | change | required by | why no guard sees it |
+|---|---|---|---|
+| R1 | `logHiPt` keeps `u` on `exp`'s *upper* bound (M26's mirror) | `logI_mem` (I-d) | the choice of bound matters only within one enclosure width of the bisection boundary |
+| R2 | `expPt`'s squaring rounds the lower bound *up* | `expI_mem` (I-c) | a shift of at most `2^{−(prec+8)}` per squaring, inside every enclosure a guard reads |
+| R4 | `sqrtI`'s upper end not verified (`b ≤ u·u` dropped) | `sqrtI_mem` (I-e) | the bisection's start is above `√b` for every input; `sqrtI` is not reachable from `Expr` |
+| R7 | `famOK` without independence of the non-constant `w` | `integrateC_nonvacuous` (KC6) | `buildC` never produces two dependent non-constant steps (it rewrites `exp(2x)` as `(exp x)²`, `log(x²)` as `2·log x`) |
+| R10 | `halvings` without `+2` (`|z|` up to 2; `Real.exp_bound` needs `|z| ≤ 1`) | `expI_mem` (I-c) | with `prec/2 + 8` Taylor terms the true error stays below the rounding step |
+
+The other four required mutants: M25 (`expI_mem`) and M26 (`logI_mem`), as in v1, and V5
+(`expI_mem`) and V6 (`sqrtI_mem`), the two explicit checks added for review L-1: the Taylor
+lower bound at `|z| ≤ 1/2` is always positive and the bisection keeps `u ≥ 0`, so only the proofs
+use them (which is the point of L-1: no invariant needed). Each of the nine is a debt (harness
+rule 7): at S1, remove the conjunct, confirm that the named statement no longer proves, and record
+it. The full reasons are in the spec (Appendix C, `required`).
+
+v2's own mutants: V1–V4 and V8 (the sample-point check and `nearI`) and V7 (N-2) are caught.
 
 ### 9. Corpus reach
 
 Measured through `integrateC` itself (the section "Corpus reach" above), with the producer's `G`s;
 no prototype count is claimed.
 
+### 10. Non-vacuity (added in v2; CLAUDE.md item 10)
+
+`integral`'s meaning quantifies over every exp/log structure (KC3). That a realization exists is
+stated twice:
+- **KC6 `integrateC_nonvacuous`:** the formal model on the tower's own field, where `e` and `G` are
+  defined, so every side condition holds there;
+- **KC8 `integrateC_sample` (v2):** in the real reading, every condition of `e` and `G` holds on the
+  interval `[x₀ − 2^{−p}, x₀ + 2^{−p}]`.
+
+The failure-site row "no realization exists" cites both. The guards that make the sample-point
+check refuse (`forgeM1`, `negSq`, the degenerate sample points) are its machine-checked controls.
+
+### 11. Routing conservativity (CLAUDE.md item 11)
+
+There is no routing change. `integrateC` is a new entry point, no router calls it, and no
+signed-off file is edited. So no existing answer, direct or through a producer, can change, and
+there is no route to guard. When S4 wires it into a router, that stage carries the item's guard.
+
+### 12. Negative controls are non-vacuous (CLAUDE.md item 12)
+
+Each control fails for a reason tied to what it tests:
+
+| control | what makes it non-vacuous |
+|---|---|
+| `forgeM1` (M-1) | its honest neighbour `G = x`, with the same `e` and without the `0·log(−2 + 0·x)` term, answers `integral`. The forgery walks, passes the identity and `famOK`, and is refused only by the sample-point check: v1 answered `integral` |
+| `negSq` (M-2) | `G = log x` with the same `e` answers `integral`. v1 answered `integral` for the forgery too |
+| the degenerate sample points (`0`, `−1`, the pole `2`) | the same `e`, `G` answer `integral` at `2`, `⅓` and `3` |
+| the tight sample point `2 + 2⁻²⁰⁰` | the same `e`, `G` answer at `2 + 2⁻³⁰` |
+| `e`'s condition at `x₀ = 2` (`log(−x)`) | the same pair answers at `−3`. Mutant V2 (checking only `G`'s conditions) is caught by it |
+| the true zeros of the interval checker | each differs from a certified near-zero (`e − 2.718281828459045` at 64 bits) only by being exactly `0` |
+| `G` dividing by a formal zero | the same `G` without the zero term answers |
+| `famOK`'s refusals | `e^{1/2}`, `e¹` (a rewrite, not two steps) answers |
+| the mutation harness's mutants | each caught one is caught by a `#guard` failure, not by an error (harness rule 4) |
+| `N1-control.lean` (the runner fails closed) | the same runner on the 11 entries prints answers. The control's only difference is an unknown function name |
+| the failure-site negative control | a copy with one cited name made undeclared |
+
 ## Follow-ups
 
-- **F1 (S7, the real model).** Show that for closed conditions `Cond.Holds` in the real model is
-  `Cond.RealHolds`; then real-only hypotheses are discharged by KC4.
+- **F1 (S7, the real model).** Show that `Cond.Holds` in the real model at `x = r` is
+  `Cond.RealHoldsAt r` (for closed conditions, `Cond.RealHolds`). Then KC4 discharges the real-only
+  hypotheses, and KC8 gives a real interval where every hypothesis of an `integral` answer holds.
 - **F2 (`π` and `√`).** A `π` leaf (a change to ADR 0008's D1, or an `ExprC` beside it) with a
   constant-parameter meaning, and rescaling for `√` of constants; brings the 5 `π` rational
   integrands.
@@ -504,14 +650,16 @@ GAP-6's leaf-class shape with ADR 0034 (signed off soon) where they touch."):
 1. **Rule 9c and `G`'s conditions: accepted.** The answer cites `G`'s conditions as hypotheses
    (rule 9c option (b), with ADR 0018 K17 as the precedent). They are computed by the run:
    `G.conditions` (ADR 0008 D2) and their classes (`classify`, from `e` and the condition). None
-   is chosen by the producer. The rule 9c table (checklist item 1) stands as written.
+   is chosen by the producer. (v2: the review's condition for this, its option (i), is now met by
+   the sample-point check, decision 10. The rule 9c table gains `x₀`.)
 2. **The structural grammar: accepted as it is, on one condition: each structural rule is proved
    true in every exp/log structure.** KC2 (`structOK_sound`) already quantifies over every
    `ExpLog` structure of characteristic 0 and every `X`. **Obligation for S2:** prove KC2 rule by
    rule, one lemma per clause of `nzB`, `inPB` and `inAB`, each over every exp/log structure.
    KC2 is then their case split. The clauses are:
    - (a) a nonzero rational;
-   - (b) a product, negation, inverse or `zpow` of structural nonzeros;
+   - (b) a product or negation of structural nonzeros, a nonnegative `zpow` of one, and (v2, N-2)
+     any inverse or negative `zpow` (definedness gives a nonzero argument);
    - (c) `E b`;
    - (d) `1 + E b` and `E b + 1`;
    - (e) `E q − 1` for a rational `q ≠ 0`;
@@ -551,25 +699,22 @@ Nothing here is cited by an `unknown`: `integrateC` answers `integral` or refuse
 `PessFaithful` and `OkComplete` (ADR 0034 §6.3) have no class to apply to in this ADR. They fall
 due with F3.
 
-## Commands run (2026-11-14)
+## Commands run (v2, 2026-11-16)
 
-All from `~/scratch/wt-spike-interval-arithmetic` (`main` `44f2b50` plus this ADR; `lake build Risch`
-green there, exit 0).
+All from `~/scratch/wt-spike-interval-arithmetic` at `81aa7b8` (`fda3591` with `origin/main` merged;
+nothing in `Risch/` changed), plus this ADR. v2 runs take no gate lock (rule 12: correctness and
+corpus runs); their times are not measurements.
 
 | command | result |
 |---|---|
-| `lake env lean ~/scratch/adr26/lean/Draft.lean` | compiles; only `declaration uses 'sorry'` warnings (15 theorems) |
-| `lake env lean ~/scratch/adr26/lean/_tests.lean` (Draft + Tests) | 63 `#guard`s pass; 37.1 s, 3.55 GB (`/usr/bin/time`) |
-| `python3 scripts/mutate_common.py ~/scratch/adr26/mutants.json` (at `nice 19`) | 28 caught, 2 required, 0 equivalent, 0 unexplained; exit 0 (`~/scratch/adr26/mutate4.out`) |
-| `python3 scripts/check_failure_sites.py … --section "7. Failure-site table" --draft …/Draft.lean` | 13 rows pass, exit 0; negative control exit 1 |
-| `~/venvs/risch/bin/python -I ~/scratch/adr26/producer.py <11 ids>` | 11 entry files (`~/scratch/adr26/final/`) |
-| `~/scratch/adr26/final/run1.sh <id>` (×11, one per gate-lock hold) | the corpus table above (`~/scratch/adr26/final/summary.txt`) |
-| `~/scratch/adr26/long/long1.sh R-exp-1063` (outside the lock, `nice 19`, 3600 s) | over 3600 s (on the draft before `visitOrderC`; no rational logs in R-exp-1063, so its build path is the same) |
-| after merging `origin/main` (2026-11-16; ADRs 0027–0033 landed, none touching `Risch/Build/`, `Risch/Tower/Level.lean`, `Risch/Structure/Check.lean`): `lake build Risch.Build.Builder Risch.Build.Parse`, then Draft + Tests | build ok (2948 jobs); 63 `#guard`s pass, 36.2 s, 3.51 GB |
-| reservation: `flock ~/scratch/ci-local/lock timeout 900 ~/scratch/spike-ia/reserve.sh` | `44f2b50` on `main`; `docs_only.sh`: `docs-only` |
-
-Timings are of interpreted runs, under the lock except the long run, with other sessions' work on
-the machine (loads recorded in the corpus table).
+| `lake env lean ~/scratch/adr26/lean/Draft.lean` | compiles; only `declaration uses 'sorry'` warnings (19 theorems; `ratI_mem` proved) |
+| `lake env lean ~/scratch/adr26/lean/_tests.lean` (Draft + Tests) | 90 `#guard`s pass, no other output; 41.5 s, 3.47 GB (`/usr/bin/time`, `nice`) |
+| `python3 scripts/mutate_common.py ~/scratch/adr26/mutants.json` (at `nice 10`) | first run: 38 caught, 2 required, 7 unexplained (R1, R2, R4, R7, R10, V5, V6), exit 1 (`mutate5.out`); then the seven listed as `required` with their statements (none can be seen by a guard; reasons in the spec): 38 caught, 9 required, 0 equivalent, 0 unexplained; exit 0 (`mutate6.out`) |
+| `python3 scripts/check_failure_sites.py … --section "7. Failure-site table" --draft …/Draft.lean` | 14 rows pass, exit 0; negative control exit 1 |
+| `~/venvs/risch/bin/python -I ~/scratch/adr26/producer.py <11 ids>` | 11 entry files with `x₀` (`~/scratch/adr26/v2runs/`); `x₀ = 2` for all 11 |
+| `~/scratch/adr26/v2runs/run1.sh <id>` (×11 and the N-1 control; no lock, `nice 19`, 900 s) | the corpus table above (`~/scratch/adr26/v2runs/summary.txt`); N-1 control (`nosuchfn`): `parse error: unsupported function nosuchfn`, exit 1 |
+| `python3 ~/scratch/adr26/prov/prov26.py` (review note provenance) | REPORT.md equals the replay of the reviewer's `Write` and `Edit`; recorded in `notes/reviews/2026-11-16-adr26.md` |
+| `python3 scripts/check_failure_sites.py` on v1.1's text (before v2) | 13 rows, exit 0 (v1.1, `fda3591`) |
 
 
 ## Appendix A: the Lean draft (`~/scratch/adr26/lean/Draft.lean`, verbatim)
@@ -586,15 +731,18 @@ import Risch.Build.Parse
 /-!
 # ADR 0026 draft, part I: the interval layer (I1–I9)
 
-**Our interface** (decision 3): every other file sees only `Mem`, `realVal`, `evalI`,
-`Cond.RealHolds`, `checkReal` and their soundness statements. Mathlib's `dyadic_interval`
+**Our interface** (decision 3): every other file sees only `Mem`, `realValAt`/`realVal`,
+`evalIAt`/`evalI`, `nearI`, `Cond.RealHoldsAt`/`Cond.RealHolds`, `checkRealAt`/`checkReal` and their
+soundness statements. Mathlib's `dyadic_interval`
 library (`Inclusion.Interval Dyadic`, its `add`/`neg`/`mul`/`pow` and their `_mem` lemmas) is used
 here and nowhere else, so a change in that 2026 API touches this file only.
 
 Definitions (computable, for sign-off): `DI`, `Mem`, `dDown`, `dUp`, `ratI`, `invI`, `expPt`,
-`expI`, `logLoPt`, `logHiPt`, `logI`, `sqrtI`, `piI`, `realVal`, `evalI`, `Cond.RealHolds`,
-`checkReal`. Statements (all `sorry` in the draft): `ratI_mem`, `invI_mem`, `expI_mem`,
-`logI_mem`, `sqrtI_mem`, `piI_mem`, `evalI_mem`, `checkReal_sound`.
+`expI`, `logLoPt`, `logHiPt`, `logI`, `sqrtI`, `piI`, `realValAt`, `realVal`, `evalIAt`, `evalI`,
+`nearI`, `Cond.RealHoldsAt`, `Cond.RealHolds`, `checkRealAt`, `checkReal` (`ratI` is Mathlib's
+`rat`). Statements (all `sorry` in the draft): `ratI_mem`, `invI_mem`, `expI_mem`, `logI_mem`,
+`sqrtI_mem`, `piI_mem`, `evalIAt_mem`, `evalI_mem`, `nearI_mem`, `checkRealAt_sound`,
+`checkReal_sound`.
 
 The exp enclosure is Taylor with argument halving (`Real.exp_bound`), rounded outward at every
 squaring. The log enclosure is **verified by exp**: a candidate `l` is kept only if
@@ -621,8 +769,9 @@ def dUp (q : ℚ) (prec : ℕ) : Dyadic :=
   let l := q.toDyadic prec
   if l.toRat = q then l else l + Dyadic.step prec
 
-/-- **I1.** The enclosure of a rational. -/
-def ratI (q : ℚ) (prec : ℕ) : DI := Interval.Icc (dDown q prec) (dUp q prec)
+/-- **I1.** The enclosure of a rational: Mathlib's `Inclusion.IntervalDyadicReal.rat` (review L-3;
+its soundness is Mathlib's `ratCast_mem`). -/
+def ratI (q : ℚ) (prec : ℕ) : DI := Inclusion.IntervalDyadicReal.rat q prec
 
 /-- The finite lower endpoint, if any. -/
 def lo? (I : DI) : Option Dyadic := I.lb
@@ -647,14 +796,17 @@ def taylor (z : ℚ) (n : ℕ) : ℚ × ℚ :=
 def halvings (y : ℚ) : ℕ := Nat.log2 (Int.natAbs (⌈|y|⌉)) + 2
 
 /-- **I3.** Bounds on `exp y` at a rational point: `exp(y/2ᵏ)` by Taylor, then `k` squarings,
-each rounded outward at `prec` bits. Both bounds are positive. -/
+each rounded outward at `prec` bits. Squaring keeps the lower bound only when it is positive
+(else `0`, still a lower bound of `exp`): an explicit check, so `expI_mem` needs no invariant
+(review L-1). -/
 def expPt (y : ℚ) (prec : ℕ) : ℚ × ℚ :=
   let k := halvings y
   let z := y / 2 ^ k
   let n := prec / 2 + 8
   let (s, r) := taylor z n
   let sq (lh : ℚ × ℚ) : ℚ × ℚ :=
-    ((dDown (lh.1 * lh.1) (prec + 8)).toRat, (dUp (lh.2 * lh.2) (prec + 8)).toRat)
+    (if 0 < lh.1 then (dDown (lh.1 * lh.1) (prec + 8)).toRat else 0,
+      (dUp (lh.2 * lh.2) (prec + 8)).toRat)
   (List.range k).foldl (fun lh _ => sq lh)
     ((dDown (s - r) (prec + 8)).toRat, (dUp (s + r) (prec + 8)).toRat)
 
@@ -709,7 +861,8 @@ def logI (prec : ℕ) (I : DI) : DI :=
   | none => Interval.univ Dyadic
 
 /-- **I5.** `√` on an interval with a nonnegative finite lower end: endpoints found by bisection and
-**verified** by exact dyadic squaring (`l² ≤ a`, `b ≤ u²`). Not reachable from `Expr` (which has no
+**verified** by exact dyadic squaring (`l² ≤ a`; `0 ≤ u` and `b ≤ u²`, the first an explicit check,
+review L-1). Not reachable from `Expr` (which has no
 `√` leaf: the parser writes `exp(½·log a)`); for the follow-ups. -/
 def sqrtI (prec : ℕ) (I : DI) : DI :=
   let bis (a : Dyadic) (up : Bool) : Dyadic :=
@@ -725,7 +878,9 @@ def sqrtI (prec : ℕ) (I : DI) : DI :=
       let l := bis a false
       Interval.Icc (if l * l ≤ a then (l : WithBot Dyadic) else ((0 : Dyadic) : WithBot Dyadic))
         (match hi? I with
-          | some b => let u := bis b true; if b ≤ u * u then (u : WithTop Dyadic) else ⊤
+          | some b =>
+            let u := bis b true
+            if 0 ≤ u ∧ b ≤ u * u then (u : WithTop Dyadic) else ⊤
           | none => ⊤)
     else Interval.univ Dyadic
   | none => Interval.univ Dyadic
@@ -739,56 +894,79 @@ def piI (prec : ℕ) : DI :=
 
 open Risch.Build
 
-/-- **I7.** The real reading of an expression: `exp ↦ Real.exp`, `log ↦ Real.log`, `x ↦ 0` (only
-closed expressions are read; `Real.log` and `⁻¹` are Mathlib's total versions). -/
-noncomputable def realVal : Expr → ℝ
-  | .x => 0
+/-- **I7.** The real reading of an expression with `x ↦ r`: `exp ↦ Real.exp`, `log ↦ Real.log`
+(Mathlib's total versions; a condition's real reading says where they mean what they should). -/
+noncomputable def realValAt (r : ℝ) : Expr → ℝ
+  | .x => r
   | .rat q => q
-  | .add a b => realVal a + realVal b
-  | .mul a b => realVal a * realVal b
-  | .neg a => - realVal a
-  | .inv a => (realVal a)⁻¹
-  | .zpow a k => realVal a ^ k
-  | .exp a => Real.exp (realVal a)
-  | .log a => Real.log (realVal a)
+  | .add a b => realValAt r a + realValAt r b
+  | .mul a b => realValAt r a * realValAt r b
+  | .neg a => - realValAt r a
+  | .inv a => (realValAt r a)⁻¹
+  | .zpow a k => realValAt r a ^ k
+  | .exp a => Real.exp (realValAt r a)
+  | .log a => Real.log (realValAt r a)
 
-/-- **I7.** The interval evaluator (`x ↦` unbounded). -/
-def evalI (prec : ℕ) : Expr → DI
-  | .x => Interval.univ Dyadic
+/-- **I7.** The real reading of a closed expression (`x ↦ 0`; only closed expressions are read
+this way). -/
+noncomputable def realVal (e : Expr) : ℝ := realValAt 0 e
+
+/-- **I7.** The interval evaluator with `x ↦ X` (an enclosure of the point or range read). -/
+def evalIAt (prec : ℕ) (X : DI) : Expr → DI
+  | .x => X
   | .rat q => ratI q prec
-  | .add a b => (evalI prec a).add (evalI prec b)
-  | .mul a b => (evalI prec a).mul (evalI prec b)
-  | .neg a => (evalI prec a).neg
-  | .inv a => invI prec (evalI prec a)
+  | .add a b => (evalIAt prec X a).add (evalIAt prec X b)
+  | .mul a b => (evalIAt prec X a).mul (evalIAt prec X b)
+  | .neg a => (evalIAt prec X a).neg
+  | .inv a => invI prec (evalIAt prec X a)
   | .zpow a k =>
-      if 0 ≤ k then (evalI prec a).pow k.toNat else invI prec ((evalI prec a).pow k.natAbs)
-  | .exp a => expI prec (evalI prec a)
-  | .log a => logI prec (evalI prec a)
+      if 0 ≤ k then (evalIAt prec X a).pow k.toNat
+      else invI prec ((evalIAt prec X a).pow k.natAbs)
+  | .exp a => expI prec (evalIAt prec X a)
+  | .log a => logI prec (evalIAt prec X a)
+
+/-- **I7.** The interval evaluator with `x ↦` unbounded (sound for every reading of `x`). -/
+def evalI (prec : ℕ) (e : Expr) : DI := evalIAt prec (Interval.univ Dyadic) e
+
+/-- **I7′ (v2, the sample point).** The closed neighbourhood `[x₀ − 2^{-prec}, x₀ + 2^{-prec}]`,
+rounded outward. -/
+def nearI (x₀ : ℚ) (prec : ℕ) : DI :=
+  Interval.Icc (dDown (x₀ - 1 / 2 ^ prec) prec) (dUp (x₀ + 1 / 2 ^ prec) prec)
 
 /-! ## I8: real readings of conditions, and their checker -/
 
-/-- **I8.** What a condition says in the real reading: a nonzero argument, a positive `log`
-argument; an `exp` argument is always allowed. (The real model, S7, will show that for closed
-conditions this is `Cond.Holds` there; until then the real-only conditions are hypotheses.) -/
-def _root_.Risch.Build.Expr.Cond.RealHolds : Expr.Cond → Prop
-  | .nonzero a => realVal a ≠ 0
-  | .logArg a => 0 < realVal a
+/-- **I8.** What a condition says in the real reading at `x = r`: a nonzero argument, a positive
+`log` argument; an `exp` argument is always allowed. (The real model, S7, will show that this is
+`Cond.Holds` there; until then the real-only conditions are hypotheses.) -/
+def _root_.Risch.Build.Expr.Cond.RealHoldsAt (r : ℝ) : Expr.Cond → Prop
+  | .nonzero a => realValAt r a ≠ 0
+  | .logArg a => 0 < realValAt r a
   | .expArg _ => True
+
+/-- **I8.** The real reading of a closed condition. -/
+def _root_.Risch.Build.Expr.Cond.RealHolds (c : Expr.Cond) : Prop := c.RealHoldsAt 0
 
 /-- Is the interval's finite lower end positive? -/
 def posB (I : DI) : Bool := match lo? I with | some a => decide (0 < a) | none => false
 /-- Is the interval's finite upper end negative? -/
 def negB (I : DI) : Bool := match hi? I with | some b => decide (b < 0) | none => false
 
-/-- **I9.** The checker: does the enclosure at `prec` exclude `0` (or prove positivity)? -/
-def checkReal (prec : ℕ) : Expr.Cond → Bool
-  | .nonzero a => posB (evalI prec a) || negB (evalI prec a)
-  | .logArg a => posB (evalI prec a)
+/-- **I9.** The checker with `x ↦ X`: does the enclosure at `prec` exclude `0` (or prove
+positivity) for every reading of `x` in `X`? -/
+def checkRealAt (prec : ℕ) (X : DI) : Expr.Cond → Bool
+  | .nonzero a => posB (evalIAt prec X a) || negB (evalIAt prec X a)
+  | .logArg a => posB (evalIAt prec X a)
   | .expArg _ => true
+
+/-- **I9.** The checker for closed conditions (`x ↦` unbounded, so it never certifies a
+condition whose value depends on `x`). -/
+def checkReal (prec : ℕ) (c : Expr.Cond) : Bool := checkRealAt prec (Interval.univ Dyadic) c
 
 /-! ## Statements (I1–I9; `sorry` in the draft) -/
 
-theorem ratI_mem (q : ℚ) (prec : ℕ) : Mem q (ratI q prec) := by sorry
+/-- Proved: Mathlib's `ratCast_mem` (review L-3). -/
+theorem ratI_mem (q : ℚ) (prec : ℕ) : Mem q (ratI q prec) := by
+  unfold Mem ratI; exact Inclusion.IntervalDyadicReal.ratCast_mem q prec
 
 theorem invI_mem {x : ℝ} {I : DI} (prec : ℕ) (hx : Mem x I) : Mem x⁻¹ (invI prec I) := by sorry
 
@@ -803,11 +981,23 @@ theorem sqrtI_mem {x : ℝ} {I : DI} (prec : ℕ) (hx : Mem x I) :
 
 theorem piI_mem (prec : ℕ) : Mem Real.pi (piI prec) := by sorry
 
-/-- **The evaluator is sound** on every expression, with no hypothesis (`Real.log`, `⁻¹` and
-`x ↦ 0` are total, and every operation that cannot bound its result returns `univ`). -/
+/-- **The evaluator is sound** for every reading `r ∈ X` of `x` (`Real.log` and `⁻¹` are total, and
+every operation that cannot bound its result returns `univ`). -/
+theorem evalIAt_mem (prec : ℕ) {r : ℝ} {X : DI} (hr : Mem r X) (e : Expr) :
+    Mem (realValAt r e) (evalIAt prec X e) := by sorry
+
+/-- The closed form: `x ↦ univ` encloses every reading, in particular `0`. -/
 theorem evalI_mem (prec : ℕ) (e : Expr) : Mem (realVal e) (evalI prec e) := by sorry
 
-/-- **The checker is sound.** -/
+/-- **The neighbourhood is sound:** it contains every real within `2^{-prec}` of `x₀`. -/
+theorem nearI_mem (x₀ : ℚ) (prec : ℕ) {r : ℝ} (hr : |r - x₀| ≤ 1 / 2 ^ prec) :
+    Mem r (nearI x₀ prec) := by sorry
+
+/-- **The checker is sound** at every reading `r ∈ X`. -/
+theorem checkRealAt_sound {prec : ℕ} {X : DI} {r : ℝ} (hr : Mem r X) {c : Expr.Cond}
+    (h : checkRealAt prec X c = true) : c.RealHoldsAt r := by sorry
+
+/-- **The closed checker is sound.** -/
 theorem checkReal_sound {prec : ℕ} {c : Expr.Cond} (h : checkReal prec c = true) : c.RealHolds := by
   sorry
 
@@ -830,9 +1020,11 @@ end Risch.Interval
   and `G`): `fromE` (also a condition of `e`), `structural` (holds in every structure, KC2),
   `realOnly` (closed, neither: a **stated hypothesis** until S7, and its real reading is checked by
   the interval layer, KC4), `openC` (involves `x`, neither: a hypothesis, as ADR 0018's `G` defined).
-* **The run** (`integrateC`, C8): build `e + G` with `buildC`, walk, decide `D(vG) = ve`, check
-  `famOK` (the formal model exists: KC6), and check every real-only condition at one precision of
-  a fixed schedule. Any failure is a refusal (as ADR 0018 v2: no report exit).
+* **The run** (`integrateC`, C8): build `e + G` with `buildC` (untrusted), walk, decide
+  `D(vG) = ve`, check `famOK` (the formal model exists: KC6), and check **every condition of `e`
+  and `G`** on a neighbourhood of the certificate's sample point `x₀`, at one precision of a fixed
+  schedule (v2: the real reading is non-vacuous, KC8; the classes are kept for the meaning only).
+  Any failure is a refusal (as ADR 0018 v2: no report exit).
 -/
 
 namespace Risch.Const
@@ -900,7 +1092,7 @@ def constLogRel (s : St) (v : Lvl s.n) : Option (List ℤ) :=
   | none =>
     ((constIdx s).find? fun j => s.T.rad j = v).map fun j => kvec s [(j, 1)]
 
-/-! ## C3: the builder (provenance bodies `decideC`, `buildC`) -/
+/-! ## C3: the builder (untrusted completeness code; v2, review M-4) -/
 
 /-- The step coefficients of a non-constant argument, as `decide` reads them (`spanQ` on the step
 targets), if they are integers. -/
@@ -909,7 +1101,7 @@ def intSpan (s : St) (t : Lvl s.n) : Option (List ℤ) :=
   | some r => if denL r = 1 then some ((List.finRange s.n).map fun j => (r j).num) else none
   | none => none
 
-/-- **C3, a provenance body.** ADR 0008's `decide`, except at `exp`/`log` nodes:
+/-- **C3 (untrusted).** ADR 0008's `decide`, except at `exp`/`log` nodes:
 * a **constant** argument (`v′ = 0`): a relation over the constant steps (`rw`), else a new
   constant step (`gen`), where `decide` would report `logConst`/`expConst`;
 * a non-constant argument where `decide` does not give a witness: the integer step coefficients
@@ -968,13 +1160,14 @@ def logWeight (a : Expr) : ℕ :=
     | .log (.rat κ) => some (qHeight κ)
     | _ => none).sum
 
-/-- **C3, a provenance body.** The visiting order: first the `log` subterms with a rational argument,
+/-- **C3 (untrusted).** The visiting order: first the `log` subterms with a rational argument,
 by height (so `log 2` before `log 4`, and `log 2`, `log 5` before `log 10`: the smaller argument
 becomes the step and the larger a rewrite); then the `exp` subterms whose argument contains such a
 `log`, by weight (so `2ˣ` before `4ˣ`: `4ˣ = (2ˣ)²` is a rewrite, while `2ˣ = (4ˣ)^{1/2}` would need
 rescaling); each after its own subterms; then ADR 0008's `visitOrder` (signed off; unchanged), which
-orders everything else. Untrusted as an order (the walk accepts any children-first order); it fixes
-which tower, hence which conditions (rule 9c). -/
+orders everything else. Untrusted (review M-4): the walk accepts any children-first order and
+re-checks every annotation, KC1 holds for any successful walk, and the side conditions and their
+classes are functions of `e` and `G` alone; the order decides only answer versus refusal. -/
 def visitOrderC (e : Expr) : List ℕ :=
   let sub := e.subterms
   let cl : List (ℕ × ℕ) := (List.range sub.length).filterMap fun p =>
@@ -993,7 +1186,7 @@ def visitOrderC (e : Expr) : List ℕ :=
   let pre2 := (ce.mergeSort fun a b => a.1 ≤ b.1).flatMap subOf
   dedupKeep (pre ++ pre2 ++ visitOrder e)
 
-/-- **C3, a provenance body.** ADR 0008's `build` with `decideC` and `visitOrderC`. -/
+/-- **C3 (untrusted).** ADR 0008's `build` with `decideC` and `visitOrderC`. -/
 def buildC (e : Expr) : BuildOut :=
   let sub := e.subterms
   let rec go : List ℕ → St → List (ℕ × Ann) → BuildOut
@@ -1035,7 +1228,9 @@ def logLinNZ (l : List (ℚ × ℚ)) : Bool :=
 def nzB : Expr → Bool
   | .rat q => q ≠ 0
   | .mul a b => nzB a && nzB b
-  | .neg a | .inv a | .zpow a _ => nzB a
+  | .neg a => nzB a
+  | .inv _ => true                         -- defined ⟹ the argument is nonzero (review N-2)
+  | .zpow a k => decide (k < 0) || nzB a   -- likewise for a negative power
   | .exp _ => true
   | .add (.rat r) (.exp b) | .add (.exp b) (.rat r) =>
       r == 1 || (r == -1 && match b with | .rat q => q ≠ 0 | _ => false)
@@ -1125,25 +1320,30 @@ def famOK (s : St) : Bool :=
 
 /-! ## C7: the precision schedule (a constant of the run) -/
 
-/-- **C7.** The precisions tried, in order, for the real-only conditions. -/
+/-- **C7.** The precisions tried, in order, for the sample-point check (C8). -/
 def precs : List ℕ := [24, 64, 160]
 
 /-! ## C8: the answer, the run, and its meaning -/
 
 /-- **C8.** The answer: `integral` (the checked walk of `e + G`, the identity, the formal model's
-precondition, and a precision at which every real-only condition is certified), or a refusal. -/
-inductive IntResultC (e G : Expr) where
+precondition, and a precision at which **every condition of `e` and of `G`** is certified on the
+neighbourhood `nearI x₀ prec` of the certificate's sample point `x₀`), or a refusal. The
+sample-point check (v2, reviews M-1, M-2) does not look at the classes: closed and open conditions
+alike are checked. -/
+inductive IntResultC (e G : Expr) (x₀ : ℚ) where
   | integral (c : RepCert) (s : St)
       (hw : walk (Expr.add e G).subterms c.visit = .ok s)
       (hid : ∃ ve vG, s.get ((Expr.add e G).subterms.idxOf e) = some ve ∧
         s.get ((Expr.add e G).subterms.idxOf G) = some vG ∧ s.T.D vG = ve)
       (hfam : famOK s = true)
-      (prec : ℕ) (hreal : ∀ c ∈ sideConds e G .realOnly, checkReal prec c = true)
+      (prec : ℕ)
+      (hsample : ∀ c ∈ e.conditions ++ G.conditions, checkRealAt prec (nearI x₀ prec) c = true)
   | refused (why : String)
 
 /-- **C8. The run** (rule 9c: the tower, values, identity, side conditions and their classes are
-computed from `e` and `G`; `G` is the only witness besides the builder's checked annotations). -/
-def integrateC (e G : Expr) : IntResultC e G :=
+computed from `e` and `G`; the witnesses are `G`, the sample point `x₀` and the builder's checked
+annotations; any `x₀` that passes is fine). -/
+def integrateC (e G : Expr) (x₀ : ℚ) : IntResultC e G x₀ :=
   let j := Expr.add e G
   match buildC j with
   | .rep c =>
@@ -1153,12 +1353,13 @@ def integrateC (e G : Expr) : IntResultC e G :=
       | some ve, some vG =>
         if hid : s.T.D vG = ve then
           if hfam : famOK s = true then
-            match hp : precs.find? (fun p => (sideConds e G .realOnly).all (checkReal p)) with
+            match hp : precs.find? (fun p =>
+                (e.conditions ++ G.conditions).all (checkRealAt p (nearI x₀ p))) with
             | some p =>
               .integral c s hw ⟨ve, vG, hve, hvG, hid⟩ hfam p (by
                 have := List.find?_some hp
-                simpa [List.all_eq_true] using this)
-            | none => .refused "a real-only side condition is not certified at any precision"
+                simpa [List.all_eq_true, or_imp, forall_and] using this)
+            | none => .refused "a side condition is not certified at the sample point at any precision"
           else .refused "the formal model's precondition (famOK) fails"
         else .refused "the identity G′ = e fails"
       | _, _ => .refused "a value is missing"
@@ -1173,7 +1374,7 @@ variable {L : Type} [Field L] [Differential L]
 /-- **C9.** What an answer means in `S` at `X`: `integral` says that `e = G′` wherever `G`'s
 open and real-only side conditions hold (its `fromE` conditions hold where `e` is defined, its
 structural ones everywhere: KC2). Refusals claim nothing. -/
-def IntResultC.Holds {e G : Expr} (S : ExpLog L) (X : L) : IntResultC e G → Prop
+def IntResultC.Holds {e G : Expr} {x₀ : ℚ} (S : ExpLog L) (X : L) : IntResultC e G x₀ → Prop
   | .integral .. =>
       (∀ c ∈ sideConds e G .openC, c.Holds S X) →
       (∀ c ∈ sideConds e G .realOnly, c.Holds S X) →
@@ -1182,7 +1383,7 @@ def IntResultC.Holds {e G : Expr} (S : ExpLog L) (X : L) : IntResultC e G → Pr
 
 end Meaning
 
-/-! ## Statements (KC1–KC7; `sorry` in the draft) -/
+/-! ## Statements (KC1–KC8; `sorry` in the draft) -/
 
 section Statements
 
@@ -1219,19 +1420,31 @@ defined, the answer holds. *Plan: `G` is defined: its conditions are `fromE` (fr
 structural (KC2, by induction on subterm size: a structural condition's argument's own conditions
 are earlier conditions of `G`), or hypotheses; then KC1 on `e + G` and
 `(G.eval)′ = ψ(D vG) = ψ(ve) = e.eval`.* -/
-theorem integrateC_sound [CharZero L] (e G : Expr) (S : ExpLog L) (X : L) (hX : X′ = 1)
-    (he : e.Defined S X) : (integrateC e G).Holds S X := by
+theorem integrateC_sound [CharZero L] (e G : Expr) (x₀ : ℚ) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (he : e.Defined S X) : (integrateC e G x₀).Holds S X := by
   sorry
 
-/-- **KC4 (the real-only conditions are true in the real reading).** *Plan: `checkReal_sound`.* -/
-theorem integrateC_real (e G : Expr) {c : RepCert} {s : St} {hw hid hfam} {p : ℕ} {hreal}
-    (hint : integrateC e G = .integral c s hw hid hfam p hreal) :
+/-- **KC4 (the real-only conditions are true in the real reading).** *Plan: KC8 at `r = x₀`; a
+closed condition's real reading does not depend on `r` (`realValAt` of a `closedB` expression).* -/
+theorem integrateC_real (e G : Expr) (x₀ : ℚ) {c : RepCert} {s : St} {hw hid hfam} {p : ℕ}
+    {hsample} (hint : integrateC e G x₀ = .integral c s hw hid hfam p hsample) :
     ∀ cd ∈ sideConds e G .realOnly, cd.RealHolds := by
   sorry
 
-/-- **KC5 (rule 9c: the run's certificate is the builder's).** *Plan: unfold `integrateC`.* -/
-theorem integrateC_build (e G : Expr) {c : RepCert} {s : St} {hw hid hfam} {p : ℕ} {hreal}
-    (hint : integrateC e G = .integral c s hw hid hfam p hreal) :
+/-- **KC8 (v2: non-vacuity in the real reading; reviews M-1, M-2).** Every condition of `e` and of
+`G`, whatever its class, holds in the real reading at every `r` within `2^{-p}` of the sample point:
+so the answer's hypotheses are jointly satisfiable on a real interval, and a witness cannot make
+the claim vacuous in `ℝ` (S7 then reads this in the real model, F1). *Plan: `nearI_mem`,
+`checkRealAt_sound`.* -/
+theorem integrateC_sample (e G : Expr) (x₀ : ℚ) {c : RepCert} {s : St} {hw hid hfam} {p : ℕ}
+    {hsample} (hint : integrateC e G x₀ = .integral c s hw hid hfam p hsample) :
+    ∀ r : ℝ, |r - x₀| ≤ 1 / 2 ^ p → ∀ cd ∈ e.conditions ++ G.conditions, cd.RealHoldsAt r := by
+  sorry
+
+/-- **KC5 (a body equation; not a sign-off item, review M-4).** The run's certificate is the
+builder's. Nothing the answer states depends on it. *Plan: unfold `integrateC`.* -/
+theorem integrateC_build (e G : Expr) (x₀ : ℚ) {c : RepCert} {s : St} {hw hid hfam} {p : ℕ}
+    {hsample} (hint : integrateC e G x₀ = .integral c s hw hid hfam p hsample) :
     buildC (Expr.add e G) = .rep c := by
   sorry
 
@@ -1241,13 +1454,14 @@ side condition holds there): the formal model on the tower's own field. *Plan: `
 `θ` by independence, the `ρ` by `Dρ/ρ = Dθ`, the `w` of the non-constant steps, then unique
 factorization for the rational arguments and algebraic independence of the constant `exp`
 generators); every walked value is then its subterm's value, as in `towerModel`.* -/
-theorem integrateC_nonvacuous (e G : Expr) {c : RepCert} {s : St} {hw hid hfam} {p : ℕ} {hreal}
-    (hint : integrateC e G = .integral c s hw hid hfam p hreal) :
+theorem integrateC_nonvacuous (e G : Expr) (x₀ : ℚ) {c : RepCert} {s : St} {hw hid hfam} {p : ℕ}
+    {hsample} (hint : integrateC e G x₀ = .integral c s hw hid hfam p hsample) :
     letI : Differential (Lvl s.n) := ⟨s.T.D⟩
     ∃ S : ExpLog (Lvl s.n), e.Defined S (Lvl.x s.n) ∧ G.Defined S (Lvl.x s.n) := by
   sorry
 
-/-- **KC7 (body equation of `buildC`: the order).** *Plan: as `build_rep_order`.* -/
+/-- **KC7 (a body equation of `buildC`, the order; not a sign-off item, review M-4).** *Plan: as
+`build_rep_order`.* -/
 theorem buildC_rep_order (e : Expr) (c : RepCert) (hb : buildC e = .rep c) :
     c.visit.map Prod.fst = visitOrderC e := by
   sorry
@@ -1266,7 +1480,7 @@ end Risch.Const
 namespace Risch.Const.Tests
 open Risch Risch.Build Risch.Const Risch.Interval
 
-def kind {e G : Expr} : IntResultC e G → String
+def kind {e G : Expr} {x₀ : ℚ} : IntResultC e G x₀ → String
   | .integral .. => "integral"
   | .refused w => "refused: " ++ w
 
@@ -1349,64 +1563,129 @@ def G475 : Expr := .mul (.exp (.mul (.add (lg 2) (q 1)) (.log .x))) (.zpow (.add
 
 /-! ## R: the run -/
 
-#guard kind (integrateC (q 0) (q 0)) == "integral"
-#guard kind (integrateC (lg 2) (.mul .x (lg 2))) == "integral"
-#guard kind (integrateC (lg 2) .x) == "refused: the identity G′ = e fails"
+/-- The run at the sample point `x₀ = 2` (every `x`-dependent condition below holds near `2`). -/
+def run (e G : Expr) : IntResultC e G 2 := integrateC e G 2
+
+#guard kind (run (q 0) (q 0)) == "integral"
+#guard kind (run (lg 2) (.mul .x (lg 2))) == "integral"
+#guard kind (run (lg 2) .x) == "refused: the identity G′ = e fails"
 -- a relation among constants is used: `e^{log 2} − 2 = 0`
-#guard kind (integrateC (sub (.exp (lg 2)) (q 2)) (q 0)) == "integral"
+#guard kind (run (sub (.exp (lg 2)) (q 2)) (q 0)) == "integral"
 -- 2ˣ
-#guard kind (integrateC two_x (.mul two_x (.inv (lg 2)))) == "integral"
-#guard kind (integrateC two_x two_x) == "refused: the identity G′ = e fails"
+#guard kind (run two_x (.mul two_x (.inv (lg 2)))) == "integral"
+#guard kind (run two_x two_x) == "refused: the identity G′ = e fails"
 -- `log(2x) = log 2 + log x`, `e^{x+1} = e·eˣ` (the constant remainder)
-#guard kind (integrateC (.inv .x) (sub (.log (.mul (q 2) .x)) (lg 2))) == "integral"
+#guard kind (run (.inv .x) (sub (.log (.mul (q 2) .x)) (lg 2))) == "integral"
 -- the log remainder proper: `log x` and `log 2` visited first (in `e`, times 0), then `log(2x)`
 -- has a `κ = 2` relation over `log x`, re-expressed over the constant step `log 2`
 def eLogs : Expr := .add (.inv .x) (.mul (q 0) (.add (.log .x) (lg 2)))
-#guard kind (integrateC eLogs (sub (.log (.mul (q 2) .x)) (lg 2))) == "integral"
-#guard kind (integrateC (.mul (ex 1) (.exp .x)) (.exp (.add .x (q 1)))) == "integral"
+#guard kind (run eLogs (sub (.log (.mul (q 2) .x)) (lg 2))) == "integral"
+#guard kind (run (.mul (ex 1) (.exp .x)) (.exp (.add .x (q 1)))) == "integral"
 -- a degenerate witness: `G` divides by a formal zero (`log 2` visited first: `log 4 = 2·log 2`;
 -- the builder reports `undefined`, the run refuses)
-#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.inv (sub (.mul (q 2) (lg 2)) (lg 4))))))
+#guard kind (run (q 1) (.add .x (.mul (q 0) (.inv (sub (.mul (q 2) (lg 2)) (lg 4))))))
   == "refused: the certificate does not build: a report on e + G"
 -- the same zero with `log 4` written first: `visitOrderC` still visits `log 2` first (height 3 < 5)
-#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.inv (sub (lg 4) (.mul (q 2) (lg 2)))))))
+#guard kind (run (q 1) (.add .x (.mul (q 0) (.inv (sub (lg 4) (.mul (q 2) (lg 2)))))))
   == "refused: the certificate does not build: a report on e + G"
 -- `log 4` and `log 8` with no `log 2`: `log 8 = (log 4)·3/2` has no integer rewrite, so two
 -- rationally dependent constant steps: refused by `famOK` (famOK v0 tested integer relations only
 -- and accepted such a pair; the guard above, before `visitOrderC`, found it)
-#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.add (lg 4) (lg 8)))))
+#guard kind (run (q 1) (.add .x (.mul (q 0) (.add (lg 4) (lg 8)))))
   == "refused: the formal model's precondition (famOK) fails"
 #guard (visitOrderC (Expr.add (lg 4) (lg 2))).take 2 = [2, 3]   -- `2`, `log 2` first
 -- `4ˣ` written before `2ˣ`: `visitOrderC` visits `2ˣ` first, so `4ˣ = (2ˣ)²` is a rewrite
 def four_x : Expr := .exp (.mul .x (lg 4))
-#guard kind (integrateC (.add four_x (.mul (q 0) two_x)) (.mul four_x (.inv (.mul (q 2) (lg 2)))))
+#guard kind (run (.add four_x (.mul (q 0) two_x)) (.mul four_x (.inv (.mul (q 2) (lg 2)))))
   == "integral"
 -- a real-only condition, certified
-#guard kind (integrateC (q 1) (.mul (.mul .x (.add (q 1) (lg 2))) (.inv (.add (q 1) (lg 2)))))
+#guard kind (run (q 1) (.mul (.mul .x (.add (q 1) (lg 2))) (.inv (.add (q 1) (lg 2)))))
   == "integral"
 -- a real-only condition that no precision of the schedule certifies (|e − q| < 10⁻⁶⁰)
 def q60 : ℚ := 2.718281828459045235360287471352662497757247093699959574966967
-#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.inv (sub (ex 1) (q q60))))))
-  == "refused: a real-only side condition is not certified at any precision"
-#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.inv (sub (ex 1) (q 2.718281828459045))))))
+#guard kind (run (q 1) (.add .x (.mul (q 0) (.inv (sub (ex 1) (q q60))))))
+  == "refused: a side condition is not certified at the sample point at any precision"
+#guard kind (run (q 1) (.add .x (.mul (q 0) (.inv (sub (ex 1) (q 2.718281828459045))))))
   == "integral"
 -- `e¹` and `e^{1/2}` in either order: `visitOrder` visits the base `e^{1/2}` first, so
 -- `e¹ = (e^{1/2})²` is a rewrite (no θ dependence)
-#guard kind (integrateC (.add (ex 1) (ex (1 / 2))) (.mul .x (.add (ex 1) (ex (1 / 2)))))
+#guard kind (run (.add (ex 1) (ex (1 / 2))) (.mul .x (.add (ex 1) (ex (1 / 2)))))
   == "integral"
-#guard kind (integrateC (.add (ex (1 / 2)) (ex 1)) (.mul .x (.add (ex (1 / 2)) (ex 1))))
+#guard kind (run (.add (ex (1 / 2)) (ex 1)) (.mul .x (.add (ex (1 / 2)) (ex 1))))
   == "integral"
 -- two constant `exp` steps (`e^{1/3}`, then `e^{1/2} = (e^{1/3})^{3/2}`: no integer rewrite): the θ are
 -- rationals, so ℚ-dependent (famOK)
-#guard kind (integrateC (.add (ex (1 / 2)) (ex (1 / 3))) (.mul .x (.add (ex (1 / 2)) (ex (1 / 3)))))
+#guard kind (run (.add (ex (1 / 2)) (ex (1 / 3))) (.mul .x (.add (ex (1 / 2)) (ex (1 / 3)))))
   == "refused: the formal model's precondition (famOK) fails"
 -- the log of a non-rational constant is a constant step famOK does not cover (refused; a
 -- completeness loss: `1 + log 2` is multiplicatively independent of everything here)
-#guard kind (integrateC (.log (.add (q 1) (lg 2))) (.mul .x (.log (.add (q 1) (lg 2)))))
+#guard kind (run (.log (.add (q 1) (lg 2))) (.mul .x (.log (.add (q 1) (lg 2)))))
   == "refused: the formal model's precondition (famOK) fails"
 -- `log(−1)`: a constant step with a dependent argument (famOK)
-#guard kind (integrateC (lg (-1)) (.mul .x (lg (-1))))
+#guard kind (run (lg (-1)) (.mul .x (lg (-1))))
   == "refused: the formal model's precondition (famOK) fails"
+
+/-! ## v2: the sample-point check (reviews M-1, M-2), its controls, and the review's probes -/
+
+-- M-1's forgery (rule 9b, permanent): `0·x` hides `log(−2)`'s false real-only condition as an open
+-- one. v1 answered `integral`; the sample-point check refuses it at every sample point.
+def forgeM1 : Expr := .add .x (.mul (q 0) (.log (.add (q (-2)) (.mul (q 0) .x))))
+#guard kind (integrateC (q 1) forgeM1 2) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+#guard kind (integrateC (q 1) forgeM1 (1 / 2)) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+#guard kind (integrateC (q 1) forgeM1 (-3)) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+-- the forgery is near an honest certificate (rule 12): `G = x` is answered
+#guard kind (integrateC (q 1) .x 2) == "integral"
+-- and its condition is classed `openC` (the meaning's class is syntactic; the check is not)
+#guard sideConds (q 1) forgeM1 .openC = [.logArg (.add (q (-2)) (.mul (q 0) .x))]
+-- M-2's witness (rule 9b, permanent): `log(−1 − x²)`, false at every real `x`
+def negSq : Expr := .log (.neg (.add (q 1) (.zpow .x 2)))
+#guard kind (integrateC (.inv .x) (.add (.log .x) (.mul (q 0) negSq)) 2) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+#guard kind (integrateC (q 1) (.add .x (.mul (q 0) negSq)) 2) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+#guard kind (integrateC (q 1) (.add .x (.mul (q 0) negSq)) (-5)) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+-- honest controls (rule 3): `∫ 1/x = log x` at `x₀ = 2` and `x₀ = 1/3`
+#guard kind (integrateC (.inv .x) (.log .x) 2) == "integral"
+#guard kind (integrateC (.inv .x) (.log .x) (1 / 3)) == "integral"
+-- degenerate sample points (item 2): on `log`'s boundary, at a pole, outside the domain
+#guard kind (integrateC (.inv .x) (.log .x) 0) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+#guard kind (integrateC (.inv .x) (.log .x) (-1)) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+-- `e`'s own conditions are checked too (`1/(x − 2)` at its pole `x₀ = 2`; honest at `3`)
+def eP : Expr := .inv (.add .x (q (-2)))
+#guard kind (integrateC eP (.log (.add .x (q (-2)))) 2) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+#guard kind (integrateC eP (.log (.add .x (q (-2)))) 3) == "integral"
+-- `e`'s conditions alone (none in `G`): `log(−x)` is checked at `x₀ = 2` (refused) and `−3` (honest)
+def eNeg : Expr := .add (q 1) (.mul (q 0) (.log (.neg .x)))
+#guard kind (integrateC eNeg .x 2) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+#guard kind (integrateC eNeg .x (-3)) == "integral"
+-- a condition that holds at `x₀` but is tight: `log(x − 2)` near `x₀ = 2 + 2⁻³⁰` needs a
+-- neighbourhood narrower than 2⁻²⁴ (so a later precision of the schedule)
+#guard kind (integrateC eP (.log (.add .x (q (-2)))) (2 + 1 / 2 ^ 30)) == "integral"
+#guard kind (integrateC eP (.log (.add .x (q (-2)))) (2 + 1 / 2 ^ 200)) ==
+  "refused: a side condition is not certified at the sample point at any precision"
+-- the evaluator at a point: `x ↦ nearI x₀`; the closed checker still never certifies `x`
+#guard checkRealAt 24 (nearI 2 24) (.logArg .x) && !checkRealAt 24 (nearI 0 24) (.logArg .x)
+#guard checkRealAt 24 (nearI (-1) 24) (.nonzero .x) && !checkRealAt 24 (nearI 0 24) (.nonzero .x)
+#guard le? (lo (nearI 2 24)) (2 - 1 / 2 ^ 24) && ge? (hi (nearI 2 24)) (2 + 1 / 2 ^ 24)
+
+-- review M-3's probe guards (R13, R3, R5, R11)
+#guard ge? (hi (ratI (1 / 3) 24)) (1 / 3)
+#guard ge? (hi (invI 24 (ratI 3 24))) (1 / 3) && le? (lo (invI 24 (ratI 3 24))) (1 / 3)
+#guard ge? (hi (piI 80)) 3.14159265358979323846
+#guard le? (lo (expI 24 (Inclusion.Interval.Icc ⊥ (some (0 : Dyadic))))) (1 / 10 ^ 9)
+
+-- review N-2: `nonzero (a⁻¹)` and `nonzero (a^k)`, `k < 0`, are structural (definedness gives
+-- `a ≠ 0`); a nonnegative power of a non-structural argument is not
+#guard structOK (.nonzero (.inv (.add (q 1) (lg 2)))) && structOK (.nonzero (.zpow (.add (q 1) (lg 2)) (-2)))
+#guard !structOK (.nonzero (.zpow (.add (q 1) (lg 2)) 2)) && !structOK (.nonzero (.zpow (q 0) 3))
 
 end Risch.Const.Tests
 ```
@@ -1422,7 +1701,9 @@ For each corpus entry id: `e` is the corpus's own JSON tree (corpus/explog_exclu
 `expr`), and `G` is Rubi's antiderivative (the corpus record's `rubi_antiderivative`, else the Rubi
 line) put through the same sympy -> JSON-tree step as scripts/make_expcorpus.py (`sugar_tree`).
 Both trees are written as Lean `Sugar` terms (the rules of Scripts/ExpCorpus.lean's `parseSugar`)
-and go through the library's `desugar`. Writes one Lean file per entry to ~/scratch/adr26/runs/.
+and go through the library's `desugar` (a parse error stops the run: N-1). The sample point `x₀`
+(v2) is the first of `CANDIDATES` where both trees read finitely (`num`, a float heuristic; the
+Lean run certifies every condition). Writes one Lean file per entry to ~/scratch/adr26/v2runs/.
 
 Usage: ~/venvs/risch/bin/python -I producer.py ID...
 """
@@ -1437,7 +1718,7 @@ from sympy import sympify  # noqa: E402
 from sympy.parsing.mathematica import parse_mathematica  # noqa: E402
 
 LEAN = Path.home() / "scratch/adr26/lean"
-RUNS = Path.home() / "scratch/adr26/final"
+RUNS = Path.home() / "scratch/adr26/v2runs"
 RUBI = Path.home() / "scratch/exit/rubi"
 
 
@@ -1480,6 +1761,55 @@ def sugar(j):
     return f'(.fn "{op}" {sugar(args[0])})'
 
 
+def num(j, x0):
+    """Untrusted float reading of a JSON tree at x = x0, or None where a condition fails (a log,
+    sqrt or non-integer-power base not clearly positive; a divisor not clearly nonzero). Only a
+    search heuristic for the sample point: the Lean run certifies every condition itself."""
+    import math
+    from fractions import Fraction
+    def go(j):
+        if isinstance(j, str):
+            return x0 if j == "x" else float(Fraction(j))
+        if isinstance(j, (int, float)):
+            return float(j)
+        op, args = j[0], [go(a) for a in j[1:]]
+        if any(a is None for a in args):
+            return None
+        if op == "+": return sum(args)
+        if op == "*": return math.prod(args)
+        if op == "-": return args[0] - args[1]
+        if op == "neg": return -args[0]
+        if op in ("/", "inv"):
+            d = args[-1]
+            return None if abs(d) < 1e-3 else (args[0] / d if op == "/" else 1 / d)
+        if op in ("log", "sqrt"):
+            return None if args[0] < 1e-3 else (math.log(args[0]) if op == "log" else math.sqrt(args[0]))
+        if op == "exp": return math.exp(args[0]) if args[0] < 700 else None
+        if op == "^":
+            b_, c = args
+            if c == int(c) and isinstance(j[2], str) and j[2] != "x":
+                if c < 0 and abs(b_) < 1e-3: return None
+                return b_ ** int(c)
+            return None if b_ < 1e-3 else b_ ** c
+        return None
+    try:
+        return go(j)
+    except (OverflowError, ValueError, ZeroDivisionError):
+        return None
+
+
+CANDIDATES = ["2", "3", "5/2", "1/2", "7", "-2", "-1/2"]
+
+
+def sample_point(etree, Gtree):
+    """The first candidate where both trees read finitely (untrusted; v2's witness `x₀`)."""
+    from fractions import Fraction
+    for c in CANDIDATES:
+        if num(etree, float(Fraction(c))) is not None and num(Gtree, float(Fraction(c))) is not None:
+            return c
+    return CANDIDATES[0]
+
+
 def rubi_line(source):
     fname = source.split(", ")[1]
     lineno = int(source.rsplit("line ", 1)[1])
@@ -1495,36 +1825,43 @@ def main(ids):
         F = parse_mathematica(p[3])
         Gtree = M.sugar_tree(sympify(str(F), locals={"x": M.x}, evaluate=False))
         etree = ent["expr"]
-        body = (f'#eval runOne "{i}" (P {sugar(etree)})\n  (P {sugar(Gtree)})\n')
+        x0 = sample_point(etree, Gtree)
+        body = (f'#eval runOne "{i}" (P {sugar(etree)})\n  (P {sugar(Gtree)}) {lean_q(x0)}\n')
         src = (LEAN / "Draft.lean").read_text() + (LEAN / "Prelude.lean").read_text() + \
             "open Risch.Const.T in\n" + body
         (RUNS / f"{i}.lean").write_text(src)
-        print(i, "| e:", json.dumps(etree), "| G:", json.dumps(Gtree))
+        print(i, "| x0:", x0, "| e:", json.dumps(etree), "| G:", json.dumps(Gtree))
 
 
 if __name__ == "__main__":
     main(sys.argv[1:])
 ```
 
-### `~/scratch/adr26/lean/Prelude.lean` (the corpus runner's printing, appended after the draft)
+### `~/scratch/adr26/lean/Prelude.lean` (the corpus runner's printing, appended after the draft; v2: fails closed on a parse error, N-1)
 
 ```lean
 
 namespace Risch.Const.T
 open Risch Risch.Build Risch.Const Risch.Interval
-def kindC {e G : Expr} : IntResultC e G → String
-  | .integral _ _ _ _ _ p _ => s!"integral (prec {p})"
+def kindC {e G : Expr} {x₀ : ℚ} : IntResultC e G x₀ → String
+  | .integral _ _ _ _ _ p _ => s!"integral (prec {p}, x₀ = {x₀})"
   | .refused w => "refused: " ++ w
-def P (s : Sugar) : Expr := match desugar s with | .ok p => p.expr | .error _ => .rat 0
+/-- Fails closed (review N-1): a parse error stops the run instead of reading `0`. -/
+def P (s : Sugar) : Except String Expr := match desugar s with
+  | .ok p => .ok p.expr
+  | .error m => .error s!"parse error: {m}"
 def n (s : String) : Sugar := .num s
 def pw (a b : Sugar) : Sugar := .powE a b
 def eE : Sugar := .exp (n "1")
 def scs (e G : Expr) : String :=
   s!"realOnly={(sideConds e G .realOnly).length} structural={(sideConds e G .structural).length} openC={(sideConds e G .openC).length} fromE={(sideConds e G .fromE).length}"
-def runOne (name : String) (e G : Expr) : IO Unit := do
-  let t0 ← IO.monoMsNow
-  let k := kindC (integrateC e G)
-  IO.println s!"{name}: {k} [{scs e G}] {(← IO.monoMsNow) - t0} ms"
+def runOne (name : String) (e? G? : Except String Expr) (x₀ : ℚ) : IO Unit := do
+  match e?, G? with
+  | .ok e, .ok G =>
+    let t0 ← IO.monoMsNow
+    let k := kindC (integrateC e G x₀)
+    IO.println s!"{name}: {k} [{scs e G}] {(← IO.monoMsNow) - t0} ms"
+  | .error m, _ | _, .error m => throw (IO.userError s!"{name}: {m}")
 end Risch.Const.T
 ```
 
@@ -1536,7 +1873,9 @@ end Risch.Const.T
  "tests": [
   "/home/claude/scratch/adr26/lean/Tests.lean"
  ],
- "helpers": [],
+ "helpers": [
+  "ratI_mem"
+ ],
  "equivalent": {},
  "required": {
   "M25": {
@@ -1550,6 +1889,48 @@ end Risch.Const.T
     "logI_mem"
    ],
    "hypothesis": "logLoPt keeps l only when exp's UPPER bound at l is ≤ a, so exp l ≤ a and l ≤ log a (logI_mem's proof); reading the lower bound breaks this only within one enclosure width of the bisection boundary"
+  },
+  "R1": {
+   "statements": [
+    "logI_mem"
+   ],
+   "hypothesis": "review M-3 (M26's mirror): logHiPt keeps u only when exp's LOWER bound at u is ≥ a, so a ≤ exp u and log a ≤ u (logI_mem's proof); reading the upper bound breaks this only within one enclosure width of the bisection boundary, below every guard's resolution"
+  },
+  "R2": {
+   "statements": [
+    "expI_mem"
+   ],
+   "hypothesis": "review M-3: the squared lower bound must round down for exp(y) ≥ lower (expI_mem's proof); rounding up moves it by at most 2^-(prec+8) per squaring, inside every enclosure width a guard reads"
+  },
+  "R4": {
+   "statements": [
+    "sqrtI_mem"
+   ],
+   "hypothesis": "review M-3: sqrtI_mem's proof of √b ≤ u needs the checked b ≤ u²; the bisection's start B = 2^(⌊bits/2⌋+1) is above √b for every input, so the unchecked u is still an upper bound and no test sees it (sqrtI is not reachable from Expr)"
+  },
+  "R7": {
+   "statements": [
+    "integrateC_nonvacuous"
+   ],
+   "hypothesis": "review M-3: KC6's model (ofFamilies) needs the w of the non-constant steps ℚ-independent for injectivity; buildC never produces two dependent non-constant steps on the corpus or the guards (it rewrites exp(2x) as (exp x)², log(x²) as 2·log x), so famOK's w check is reached only by a hand-built St"
+  },
+  "R10": {
+   "statements": [
+    "expI_mem"
+   ],
+   "hypothesis": "review M-3: Real.exp_bound needs |z| ≤ 1; without the +2, |z| ≤ 2 and the remainder bound |z|ⁿ(n+1)/(n!·n) is no longer a bound by the lemma, though with n = prec/2 + 8 terms the true error is still far below the rounding step, so every enclosure stays correct numerically"
+  },
+  "V5": {
+   "statements": [
+    "expI_mem"
+   ],
+   "hypothesis": "review L-1: the explicit 0 < lh.1 check makes squaring monotone without an invariant (expI_mem's proof); the Taylor lower bound of exp(z), |z| ≤ 1/2, is always positive, so the check never fires on any input and only the proof sees it"
+  },
+  "V6": {
+   "statements": [
+    "sqrtI_mem"
+   ],
+   "hypothesis": "review L-1: the explicit 0 ≤ u check lets sqrtI_mem's proof go from b ≤ u² to √b ≤ u; the bisection starts at (0, B) with B > 0 and only moves its ends to midpoints, so u ≥ 0 always and only the proof sees it"
   }
  },
  "mutants": [
@@ -1604,8 +1985,8 @@ end Risch.Const.T
    "new": "else if true then .realOnly"
   },
   {
-   "name": "M11 checkReal: nonzero always certified",
-   "old": "| .nonzero a => posB (evalI prec a) || negB (evalI prec a)",
+   "name": "M11 checkRealAt: nonzero always certified",
+   "old": "| .nonzero a => posB (evalIAt prec X a) || negB (evalIAt prec X a)",
    "new": "| .nonzero _ => true"
   },
   {
@@ -1619,9 +2000,9 @@ end Risch.Const.T
    "new": "if True then Interval.Icc"
   },
   {
-   "name": "M14 evalI: negative zpow without the inverse",
-   "old": "else invI prec ((evalI prec a).pow k.natAbs)",
-   "new": "else (evalI prec a).pow k.natAbs"
+   "name": "M14 evalIAt: negative zpow without the inverse",
+   "old": "else invI prec ((evalIAt prec X a).pow k.natAbs)",
+   "new": "else (evalIAt prec X a).pow k.natAbs"
   },
   {
    "name": "M15 sideConds: e's conditions for G's",
@@ -1664,9 +2045,9 @@ end Risch.Const.T
    "new": "            throw r"
   },
   {
-   "name": "M23 checkReal: logArg needs only nonzero",
-   "old": "  | .logArg a => posB (evalI prec a)\n",
-   "new": "  | .logArg a => posB (evalI prec a) || negB (evalI prec a)\n"
+   "name": "M23 checkRealAt: logArg needs only nonzero",
+   "old": "  | .logArg a => posB (evalIAt prec X a)\n",
+   "new": "  | .logArg a => posB (evalIAt prec X a) || negB (evalIAt prec X a)\n"
   },
   {
    "name": "M24 precs: one coarse precision",
@@ -1684,9 +2065,9 @@ end Risch.Const.T
    "new": "      if (expPt m prec).1 ≤ a then (m, lu.2) else (lu.1, m)) (-B, B)).1"
   },
   {
-   "name": "M27 checkReal: expArg refused",
-   "old": "  | .expArg _ => true\n\n/-! ## Statements (I1",
-   "new": "  | .expArg _ => false\n\n/-! ## Statements (I1"
+   "name": "M27 checkRealAt: expArg refused",
+   "old": "  | .expArg _ => true\n\n/-- **I9.** The checker for closed",
+   "new": "  | .expArg _ => false\n\n/-- **I9.** The checker for closed"
   },
   {
    "name": "M28 buildC: ADR 0008's visitOrder (no constant logs first)",
@@ -1702,6 +2083,91 @@ end Risch.Const.T
    "name": "M30 visitOrderC: no exp reordering",
    "old": "  dedupKeep (pre ++ pre2 ++ visitOrder e)",
    "new": "  dedupKeep (pre ++ visitOrder e)"
+  },
+  {
+   "name": "R1 logHiPt: upper bound read from exp's upper bound",
+   "old": "      if a ≤ (expPt m prec).1 then (lu.1, m) else (m, lu.2)) (-B, B)).2",
+   "new": "      if a ≤ (expPt m prec).2 then (lu.1, m) else (m, lu.2)) (-B, B)).2"
+  },
+  {
+   "name": "R2 expPt: squaring rounds the lower bound up",
+   "old": "(if 0 < lh.1 then (dDown (lh.1 * lh.1) (prec + 8)).toRat else 0,",
+   "new": "(if 0 < lh.1 then (dUp (lh.1 * lh.1) (prec + 8)).toRat else 0,"
+  },
+  {
+   "name": "R3 invI: rounds inward",
+   "old": "Interval.Icc (dDown (1 / b.toRat) prec) (dUp (1 / a.toRat) prec)",
+   "new": "Interval.Icc (dUp (1 / b.toRat) prec) (dDown (1 / a.toRat) prec)"
+  },
+  {
+   "name": "R4 sqrtI: upper bound not verified",
+   "old": "if 0 ≤ u ∧ b ≤ u * u then (u : WithTop Dyadic) else ⊤",
+   "new": "(u : WithTop Dyadic)"
+  },
+  {
+   "name": "R5 piI: upper bound below pi",
+   "old": "(dUp 3.14159265358979323847 prec)",
+   "new": "(dUp 3.14159265358979323845 prec)"
+  },
+  {
+   "name": "R7 famOK: no independence of the non-constant w",
+   "old": "  indep s.T.theta all && indep s.T.w ncs &&",
+   "new": "  indep s.T.theta all &&"
+  },
+  {
+   "name": "R10 halvings: |z| up to 2",
+   "old": "def halvings (y : ℚ) : ℕ := Nat.log2 (Int.natAbs (⌈|y|⌉)) + 2",
+   "new": "def halvings (y : ℚ) : ℕ := Nat.log2 (Int.natAbs (⌈|y|⌉))"
+  },
+  {
+   "name": "R11 expI: lower bound 1 when unbounded below",
+   "old": "      | none => ((0 : Dyadic) : WithBot Dyadic))\n    (match hi? I with\n      | some b => (dUp (expPt",
+   "new": "      | none => ((1 : Dyadic) : WithBot Dyadic))\n    (match hi? I with\n      | some b => (dUp (expPt"
+  },
+  {
+   "name": "R13 dUp: no step (rounds down)",
+   "old": "  if l.toRat = q then l else l + Dyadic.step prec",
+   "new": "  l"
+  },
+  {
+   "name": "V1 integrateC: only the real-only conditions checked at the sample point (v1)",
+   "old": "                (e.conditions ++ G.conditions).all (checkRealAt p (nearI x₀ p))) with",
+   "new": "                (sideConds e G .realOnly).all (checkRealAt p (nearI x₀ p))) with"
+  },
+  {
+   "name": "V2 integrateC: e's own conditions not checked",
+   "old": "                (e.conditions ++ G.conditions).all (checkRealAt p (nearI x₀ p))) with",
+   "new": "                G.conditions.all (checkRealAt p (nearI x₀ p))) with"
+  },
+  {
+   "name": "V3 nearI: the point only (no neighbourhood)",
+   "old": "Interval.Icc (dDown (x₀ - 1 / 2 ^ prec) prec) (dUp (x₀ + 1 / 2 ^ prec) prec)",
+   "new": "Interval.Icc (dDown x₀ prec) (dUp x₀ prec)"
+  },
+  {
+   "name": "V4 evalIAt: x read as unbounded (X ignored)",
+   "old": "  | .x => X\n  | .rat q => ratI q prec",
+   "new": "  | .x => Interval.univ Dyadic\n  | .rat q => ratI q prec"
+  },
+  {
+   "name": "V5 expPt: no positivity check before squaring (L-1)",
+   "old": "(if 0 < lh.1 then (dDown (lh.1 * lh.1) (prec + 8)).toRat else 0,",
+   "new": "((dDown (lh.1 * lh.1) (prec + 8)).toRat,"
+  },
+  {
+   "name": "V6 sqrtI: no 0 ≤ u check (L-1)",
+   "old": "if 0 ≤ u ∧ b ≤ u * u then (u : WithTop Dyadic) else ⊤",
+   "new": "if b ≤ u * u then (u : WithTop Dyadic) else ⊤"
+  },
+  {
+   "name": "V7 nzB: inverse needs a structural argument (v1; N-2)",
+   "old": "  | .inv _ => true ",
+   "new": "  | .inv a => nzB a "
+  },
+  {
+   "name": "V8 nearI: radius 1 (a neighbourhood wider than the schedule's)",
+   "old": "Interval.Icc (dDown (x₀ - 1 / 2 ^ prec) prec) (dUp (x₀ + 1 / 2 ^ prec) prec)",
+   "new": "Interval.Icc (dDown (x₀ - 1) prec) (dUp (x₀ + 1) prec)"
   }
  ]
 }
