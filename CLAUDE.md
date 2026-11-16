@@ -516,6 +516,11 @@ review, and include the results in the ADR:
     (`PessFaithful`, with a question where it holds and one where it
     fails). Why: ADR 0034 §6.3, §7.2 (the `implNone`, `implLiar` and
     `implNone_not_decides` tests) and its reviews (lead, 2026-11-16).
+14. **A new ADR's statement check joins ci.yml's statement step in the
+    same merge that adds it to fullsuite.sh** (`ci.yml`'s trust-base
+    self-tests step). Why: ADRs 0028R, 0031, 0031R, 0032 and 0033's
+    statement checks ran only in `fullsuite.sh`, so no gate ran them,
+    until `e332b8b` (lead, 2026-11-16).
 
 ## Lean conventions
 
