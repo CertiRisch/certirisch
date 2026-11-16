@@ -42,18 +42,18 @@
  "mutants": [
   {
    "name": "M1 rde checker ignores g",
-   "old": "  | .rde g g', y => decide (T.D y + g * y = g')",
-   "new": "  | .rde g g', y => decide (T.D y = g')"
+   "old": "  | .rde c hs g', some y => decide (T.D y + rdeCoeff T c hs * y = g')",
+   "new": "  | .rde c hs g', some y => decide (T.D y = g')"
   },
   {
    "name": "M2 li checker drops constancy",
-   "old": "  | .li α η, (b, c) => decide (T.D c = 0 ∧ α = T.D b + c * η)",
-   "new": "  | .li α η, (b, c) => decide (α = T.D b + c * η)"
+   "old": "  | .li α η, some (b, c) => decide (T.D c = 0 ∧ α = T.D b + c * η)",
+   "new": "  | .li α η, some (b, c) => decide (α = T.D b + c * η)"
   },
   {
    "name": "M3 int checker accepts all",
-   "old": "  | .int a, c => checkTowerIntegral T a c\n",
-   "new": "  | .int a, c => true\n"
+   "old": "  | .int a, some c => checkTowerIntegral T a c\n",
+   "new": "  | .int a, some c => true\n"
   },
   {
    "name": "M4 pld yes drops z ≠ 0",
@@ -84,17 +84,27 @@
    "name": "M9 libKind li constant some true",
    "old": "  | .li α η => match (drvs combFam T).li α η with\n    | some (.sol _ _, _) => some true\n    | some (.no, _) => some false",
    "new": "  | .li α η => match (drvs combFam T).li α η with\n    | some (.sol _ _, _) => some true\n    | some (.no, _) => some true"
+  },
+  {
+   "name": "M10 the semantic no accepted (li)",
+   "old": "  | .li _ _, none => false\n",
+   "new": "  | .li _ _, none => true\n"
+  },
+  {
+   "name": "M11 rdeCoeff drops the log terms",
+   "old": "  T.D c + (hs.map fun p => (p.1 : Lvl n) * (T.D p.2 / p.2)).sum\n",
+   "new": "  T.D c\n"
   }
  ],
  "prop_mutants": [
   {
    "name": "P1 LOk rde wrong meaning",
-   "old": "  | .rde g g', y => T.D y + g * y = g'",
-   "new": "  | .rde g g', y => T.D y = g'"
+   "old": "  | .rde c hs g', some y => T.D y + rdeCoeff T c hs * y = g'",
+   "new": "  | .rde c hs g', some y => T.D y = g'"
   },
   {
    "name": "P2 LPess rde := True",
-   "old": "      ¬ ∃ y : MO C n, y′ + emb C n g * y = emb C n g'\n",
+   "old": "      ¬ ∃ y : MO C n, y′ + emb C n (rdeCoeff T c hs) * y = emb C n g'\n",
    "new": "      True\n"
   },
   {
@@ -160,7 +170,7 @@
   {
    "name": "X1 spec skips the tower check",
    "old": "  | .relation w => .ret (.invalid w)\n",
-   "new": "  | .relation _ => flatten (implComp L T) (.ask (LQ.int f) fun o => match o with\n      | some c => .ret (.pos c)\n      | none => .ret .neg)\n"
+   "new": "  | .relation _ => flatten (implComp L T) (.ask (LQ.int f) fun o => match o with\n      | some (some c) => .ret (.pos c)\n      | some none => .ret .neg\n      | none => .ret .neg)\n"
   },
   {
    "name": "X2 verdictA swaps integral/notElementary",
@@ -194,13 +204,28 @@
   },
   {
    "name": "X11 P11bLevel.step_qlog dropped (H1)",
-   "old": "  step_qlog : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n    ∀ q (σ : Strategy (levelClass.{u} T)), ∀ q' ∈ (step T s q).path σ, QLogQ T q'\n",
+   "old": "  step_qlog : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n    ∀ q (σ : Strategy (levelClass.{u} T)), Checked σ → ∀ q' ∈ (step T s q).path σ, QLogQ T q'\n",
    "new": ""
   },
   {
    "name": "X12 P11bLevel.refines dropped (H1)",
    "old": "  refines : ∀ {n} (T : Tower n), IsRegularTower T → ∀ q : LQ n,\n    ioutKind ((implComp toLevelImpl T q).eval (stratOf (oracleBelow T))) = libKind T q",
    "new": ""
+  },
+  {
+   "name": "P15 LOk semantic no := True (int)",
+   "old": "  | .int a, none => LPess.{u} T (.int a)\n",
+   "new": "  | .int a, none => True\n"
+  },
+  {
+   "name": "P16 expMono drops the exp shape's θ (review Y1)",
+   "old": "  θ := Lvl.t n\n  shape := Tower.D_exp_t T b",
+   "new": "  θ := 1\n  shape := Tower.D_exp_t T b"
+  },
+  {
+   "name": "Y2 MonoKind.general shape := True (review Y2)",
+   "old": "    | .general η => up.D θ = η.eval₂ emb θ",
+   "new": "    | .general _ => True"
   }
  ],
  "prop_survivors": {
@@ -212,6 +237,7 @@
   "X8": "milestone debt (review M2): M4's proof of S27, if the optional lemma is built (review H2: S1 does not need it)",
   "X10": "milestone debt (review M2): M4's S26 proof (b1At_qlog needs the ℚ-log shape)",
   "X11": "milestone debt (review M2): M4's S26 proof (step_qlog is its leaf-decisiveness input)",
-  "X12": "milestone debt (review M2): M4's S23/S26 proofs (refines at int f) and M5's corpus comparison"
+  "X12": "milestone debt (review M2): M4's S23/S26 proofs (refines at int f) and M5's corpus comparison",
+  "Y2": "general's sign-off is deferred to the stage that uses it (ADR 0028's nonlinear monomials; re-review M2): nothing in S1 uses the general shape"
  }
 }

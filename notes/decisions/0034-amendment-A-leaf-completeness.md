@@ -1,22 +1,17 @@
-# ADR 0034 amendment A (deferred): answer-completeness for leaves, decisiveness over correct strategies
+# ADR 0034 amendment A (withdrawn): answer-completeness for leaves, decisiveness over correct strategies
 
-**Status:** **deferred to S5/S6** (lead, 2026-11-16, on ADR 0036's review H2), not proposed for
-sign-off now. Earlier: proposed provisionally (lead, 2026-11-16: "S27's route provisionally,
-pending the review"). ADR 0036 (S1) does not need it: its S25 is proved from S26 (the transcendental
-core never answers `unknown`). It is decided at the first stage where `unknown` is reachable, on a
-real example.
-- **Route (d), checked in ADR 0036 §4.2 (E8, proved),** may make it unnecessary. v1's procedure specs
-  give the descent lemma for `int` and `li`, and for `rde` with a ℚ-log coefficient. With a semantic
-  `no` in the implemented answer types, and `rde` presented by ℚ-log data, `OkComplete (Comp T)`
-  holds on regular towers, so ADR 0034 stays unamended. **ADR 0036 recommends route (d) first.**
-- **If this amendment is taken instead,** the review's H2 (a)–(b) apply:
-  - `ImplDecidesC` must be a hypothesis or field (ADR 0036's S27 now has it);
-  - S8 needs a generic S8′ taking S27's path-decisive strategy in place of `OkComplete`;
-  - S14's second form must be restated path-locally (`DecisiveOn τ (spec …)` in place of
-    `∀ q, τ q ≠ none`).
+**Status:** **not needed; withdrawn** (2026-11-16). ADR 0036 v3 (signed off by the lead
+2026-11-16) meets ADR 0034's obligation 2 as signed off: route (d) (E8: v1's procedure specs give
+the descent lemma) with the semantic no and the ℚ-log presentation of `rde` (E3) gives
+`OkComplete (Comp T)` on regular towers, S28 `comp_okComplete`, proved. ADR 0034's S8/S14 apply
+unamended.
 
-  These are changes to signed-off statements (corrections, not weakenings: the review), each
-  needing sign-off.
+History: proposed provisionally (lead, 2026-11-16: "S27's route provisionally, pending the review");
+deferred to S5/S6 on ADR 0036's review H2; withdrawn on its re-review M1 (route (d) adopted).
+Kept for the record, with the review's H2 (a)–(b), which would apply if it were ever revived:
+`ImplDecidesC` as a hypothesis (ADR 0036's optional S27 has it); a generic S8′ in place of
+`OkComplete`; S14's second form restated path-locally. Each is a change to a signed-off statement
+that needs sign-off.
 
 ## The obligation amended
 
