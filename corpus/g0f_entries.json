@@ -1,0 +1,560 @@
+[
+ {
+  "file": "1.1.1.2 (a+b x)^m (c+d x)^n.m",
+  "line": 2528,
+  "integrand": "(-1 + x)^(1/3)/(1 + x)^(1/3)",
+  "phis": []
+ },
+ {
+  "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+  "line": 1464,
+  "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)*x^2",
+  "phis": []
+ },
+ {
+  "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+  "line": 1465,
+  "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)*x^1",
+  "phis": []
+ },
+ {
+  "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+  "line": 1466,
+  "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)*x^0",
+  "phis": []
+ },
+ {
+  "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+  "line": 1467,
+  "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^1",
+  "phis": []
+ },
+ {
+  "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+  "line": 1468,
+  "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^2",
+  "phis": []
+ },
+ {
+  "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+  "line": 1469,
+  "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^3",
+  "phis": []
+ },
+ {
+  "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+  "line": 1470,
+  "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^4",
+  "phis": []
+ },
+ {
+  "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+  "line": 1471,
+  "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^5",
+  "phis": []
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 3670,
+  "integrand": "Sqrt[1 + Sqrt[x]]*Sqrt[x]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 3671,
+  "integrand": "Sqrt[1 + Sqrt[x]]/Sqrt[x]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 3905,
+  "integrand": "1/Sqrt[1 + x^(1/3)]",
+  "phis": [
+   "t**3"
+  ]
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 3981,
+  "integrand": "Sqrt[-1 + x^(2/3)]/x^(1/3)",
+  "phis": [
+   "t**3"
+  ]
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 3982,
+  "integrand": "(1 + x^(2/3))^(3/2)/x^(1/3)",
+  "phis": [
+   "t**3"
+  ]
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 4031,
+  "integrand": "Sqrt[3 - 1/Sqrt[x]]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 4038,
+  "integrand": "1/Sqrt[1 + 1/Sqrt[x]]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 5226,
+  "integrand": "1/Sqrt[1 + Sqrt[1/x]]",
+  "phis": [
+   "t**(-2)"
+  ]
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 5392,
+  "integrand": "Sqrt[Sqrt[1/x] + 1/x]",
+  "phis": [
+   "t**(-2)"
+  ]
+ },
+ {
+  "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+  "line": 5393,
+  "integrand": "Sqrt[2 + Sqrt[1/x] + 1/x]",
+  "phis": [
+   "t**(-2)"
+  ]
+ },
+ {
+  "file": "1.1.3.3 (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 680,
+  "integrand": "1/(Sqrt[-1 - Sqrt[x]]*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + x])",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1371,
+  "integrand": "x^(5/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1372,
+  "integrand": "x^(3/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1373,
+  "integrand": "x^(1/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1374,
+  "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(1/2)",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1375,
+  "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(3/2)",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1376,
+  "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(5/2)",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1377,
+  "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(7/2)",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1378,
+  "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(9/2)",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1379,
+  "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(11/2)",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1386,
+  "integrand": "x^(5/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1387,
+  "integrand": "x^(3/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1388,
+  "integrand": "x^(1/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1389,
+  "integrand": "1/(x^(1/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1390,
+  "integrand": "1/(x^(3/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1391,
+  "integrand": "1/(x^(5/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+  "line": 1392,
+  "integrand": "1/(x^(7/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 745,
+  "integrand": "Sqrt[x - Sqrt[-4 + x^2]]",
+  "phis": [
+   "(t**2 + 4)/(2*t)"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 749,
+  "integrand": "Sqrt[1 + Sqrt[1 - x^2]]",
+  "phis": [
+   "-2*t/(t**2 + 1)"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 750,
+  "integrand": "Sqrt[1 + Sqrt[1 + x^2]]",
+  "phis": [
+   "(t**2 - 1)/(2*t)"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 751,
+  "integrand": "Sqrt[5 + Sqrt[25 + x^2]]",
+  "phis": [
+   "(t**2 - 25)/(2*t)"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1175,
+  "integrand": "1/Sqrt[Sqrt[x] + x]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1176,
+  "integrand": "Sqrt[Sqrt[x] + x]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1192,
+  "integrand": "Sqrt[1 + x + Sqrt[x]]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1193,
+  "integrand": "Sqrt[1 + x + Sqrt[1 + x]]",
+  "phis": [
+   "t**2 - 1"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1195,
+  "integrand": "Sqrt[x + Sqrt[-1 + x]]",
+  "phis": [
+   "t**2 + 1"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1196,
+  "integrand": "Sqrt[2*x + Sqrt[-1 + 2*x]]",
+  "phis": [
+   "t**2/2 + 1/2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1197,
+  "integrand": "Sqrt[3*x + Sqrt[-7 + 8*x]]",
+  "phis": [
+   "t**2/8 + 7/8"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1199,
+  "integrand": "1/Sqrt[x + Sqrt[1 + x]]",
+  "phis": [
+   "t**2 - 1"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1205,
+  "integrand": "1/(2*Sqrt[-1 + x]*Sqrt[-Sqrt[-1 + x] + x])",
+  "phis": [
+   "t**2 + 1"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1212,
+  "integrand": "1/Sqrt[2 + Sqrt[1 + Sqrt[x]]]",
+  "phis": [
+   "t**2",
+   "t**4 - 2*t**2 + 1"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1213,
+  "integrand": "Sqrt[2 + Sqrt[4 + Sqrt[x]]]",
+  "phis": [
+   "t**2",
+   "t**4 - 8*t**2 + 16"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1214,
+  "integrand": "Sqrt[2 - Sqrt[4 + Sqrt[-9 + 5*x]]]",
+  "phis": [
+   "t**2/5 + 9/5",
+   "t**4/5 - 8*t**2/5 + 5"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1215,
+  "integrand": "1/Sqrt[2 + Sqrt[1 + Sqrt[x]]]",
+  "phis": [
+   "t**2",
+   "t**4 - 2*t**2 + 1"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1218,
+  "integrand": "Sqrt[1 + Sqrt[1 + Sqrt[1 + Sqrt[x]]]]",
+  "phis": [
+   "t**2",
+   "t**4 - 2*t**2 + 1",
+   "t**8 - 4*t**6 + 4*t**4"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1219,
+  "integrand": "Sqrt[2 + Sqrt[3 + Sqrt[-1 + 2*Sqrt[x]]]]",
+  "phis": [
+   "t**2",
+   "t**4/4 + t**2/2 + 1/4",
+   "t**8/4 - 3*t**6 + 14*t**4 - 30*t**2 + 25"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1221,
+  "integrand": "x*Sqrt[1 + Sqrt[1 + Sqrt[-1 + x]]]",
+  "phis": [
+   "t**2 + 1",
+   "t**4 - 2*t**2 + 2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1224,
+  "integrand": "1/(Sqrt[-1 + x]*Sqrt[-Sqrt[-1 + x] + x])",
+  "phis": [
+   "t**2 + 1"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1227,
+  "integrand": "Sqrt[1 - Sqrt[x] - x]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1237,
+  "integrand": "Sqrt[-1 - Sqrt[x] + x]/((-1 + x)*Sqrt[x])",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1240,
+  "integrand": "(1 + 2*Sqrt[1 + x])/(x*Sqrt[1 + x]*Sqrt[x + Sqrt[1 + x]])",
+  "phis": [
+   "t**2 - 1"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1699,
+  "integrand": "Sqrt[x + x^(3/2)]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1700,
+  "integrand": "x*Sqrt[x + x^(3/2)]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1714,
+  "integrand": "1/(Sqrt[x]*(1 + Sqrt[x] + x)^(7/2))",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1722,
+  "integrand": "1/((1 + x)^(2/3)*(-1 + x^2)^(2/3))",
+  "phis": []
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1742,
+  "integrand": "(1 + Sqrt[x])^(1/3)/x",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1757,
+  "integrand": "Sqrt[1 - Sqrt[x] - x]*Sqrt[x]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1759,
+  "integrand": "(1 + Sqrt[-3 + x])^(1/3)",
+  "phis": [
+   "t**2 + 3"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1760,
+  "integrand": "1/Sqrt[3 + Sqrt[-1 + 2*x]]",
+  "phis": [
+   "t**2/2 + 1/2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1775,
+  "integrand": "Sqrt[x]*Sqrt[Sqrt[x] + x]",
+  "phis": [
+   "t**2"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1832,
+  "integrand": "Sqrt[1 - x^2 + x*Sqrt[-1 + x^2]]",
+  "phis": [
+   "(t**2 + 1)/(2*t)"
+  ]
+ },
+ {
+  "file": "1.3.2 Algebraic functions.m",
+  "line": 1833,
+  "integrand": "Sqrt[-x + Sqrt[x]*Sqrt[1 + x]]/Sqrt[1 + x]",
+  "phis": [
+   "t**2",
+   "(t**4 - 2*t**2 + 1)/(4*t**2)"
+  ]
+ }
+]

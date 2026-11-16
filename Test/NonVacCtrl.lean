@@ -123,3 +123,74 @@ theorem sqrtx_X_not_mem_A (C : Type) [Field C] [CharZero C] :
   rw [hX1] at this; exact one_ne_zero this
 
 end Risch.NonVac.ModelCtrl
+
+/-! ## ADR 0030 amendment S7d: statement-level controls (C1 on the three normalized routes; the
+reasons the perturbations P2–P4 are false: `empty_refused`, `padded_never`) -/
+
+namespace Risch.NonVac.CtrlS7d
+
+open Risch Risch.Build Risch.Route Risch.Hyp Risch.HypK Risch.NonVac
+
+/-- **C1.** On an input undefined in every structure, no normalized Hyp route answers with a
+verdict: S7d-a gives a certificate, S1 a structure where the input is defined. -/
+theorem no_norm_hyp_verdict_of_undef {pr : Producers} {pr2 : Producers2} {e : Expr}
+    (hu : ∀ (L : Type) [Field L] [Differential L] (S : ExpLog L) (X : L), ¬ e.Defined S X)
+    {p : XYProblem} {hp : toXY e = some p} {nq : NormProblem} {hq : normXY p = some nq}
+    {s : HypStored} {r : HypResult (nq.q.toHyp s)} (hr : routeExpr3 pr pr2 e = .hyp p hp nq hq s r) :
+    (routeExpr3 pr pr2 e).verdict = none := by
+  rcases hv : (routeExpr3 pr pr2 e).verdict with _ | b
+  · rfl
+  · obtain ⟨c, hc⟩ := routed3_check_of_hyp hr hv
+    obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod hc
+    exact absurd hdef (hu L S X)
+
+/-- **C1 for HypB** (review L-1). -/
+theorem no_norm_hypB_verdict_of_undef {pr : Producers} {pr2 : Producers2} {e : Expr}
+    (hu : ∀ (L : Type) [Field L] [Differential L] (S : ExpLog L) (X : L), ¬ e.Defined S X)
+    {p : XYProblem} {hp : toXY e = some p} {nq : NormProblem} {hq : normXY p = some nq}
+    {s : HypStored} {r : HypBResult (nq.q.toHyp s)}
+    (hr : routeExpr3 pr pr2 e = .hypB p hp nq hq s r) :
+    (routeExpr3 pr pr2 e).verdict = none := by
+  rcases hv : (routeExpr3 pr pr2 e).verdict with _ | b
+  · rfl
+  · obtain ⟨c, hc⟩ := routed3_check_of_hypB hr hv
+    obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod hc
+    exact absurd hdef (hu L S X)
+
+/-- **C1 for HypK** (review L-1). -/
+theorem no_norm_hypK_verdict_of_undef {pr : Producers} {pr2 : Producers2} {e : Expr}
+    (hu : ∀ (L : Type) [Field L] [Differential L] (S : ExpLog L) (X : L), ¬ e.Defined S X)
+    {p : XYProblem} {hp : toXY e = some p} {nq : NormProblem} {hq : normXY p = some nq}
+    {s : HypStored} {o : HypKOffer} {r : HypKResult (QF o.d) (nq.q.toHyp s)}
+    (hr : routeExpr3 pr pr2 e = .hypK p hp nq hq s o r) :
+    (routeExpr3 pr pr2 e).verdict = none := by
+  rcases hv : (routeExpr3 pr pr2 e).verdict with _ | b
+  · rfl
+  · obtain ⟨c, hc⟩ := routed3_check_of_hypK hr hv
+    obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod hc
+    exact absurd hdef (hu L S X)
+
+/-- The empty certificate is refused for every input (it visits no position): the reason the
+perturbation "S7d-a concluding `modelCheck e ⟨[]⟩ = true`" is false (review M-1). -/
+theorem empty_refused (e : Expr) : modelCheck e ⟨[]⟩ = false := by
+  have h : 0 < e.subterms.length :=
+    List.length_pos_of_mem (Expr.mem_subterms.mpr (Expr.mem_allSub_self e))
+  simp only [modelCheck, modelCheckE, mwalk, List.foldlM_nil, bind, Except.bind, pure,
+    Except.pure, MSt.init]
+  simp [show (0 : ℕ) ≠ e.subterms.length by omega, throw, throwThe, MonadExceptOf.throw]
+
+/-- The padding `e + 0·(1/(x − x))` is undefined in every structure. -/
+theorem undef_padded (e : Expr) {L : Type} [Field L] [Differential L] (S : ExpLog L) (X : L) :
+    ¬ (Expr.add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))).Defined S X := by
+  rintro ⟨-, -, -, h⟩; apply h; show X + -X = 0; ring
+
+
+/-- No certificate is accepted for the padding (S1 and `undef_padded`): the reason the perturbation
+"S7d-b concluding acceptance for the padding of `e`" is false (review M-1). -/
+theorem padded_never (e : Expr) (c : MCert) :
+    modelCheck (.add e (.mul (.rat 0) (.inv (.add .x (.neg .x))))) c = false := by
+  by_contra h
+  obtain ⟨L, _, _, _, S, X, -, -, -, -, hdef⟩ := modelCheck_hmod (Bool.not_eq_false _ ▸ h)
+  exact undef_padded e S X hdef
+
+end Risch.NonVac.CtrlS7d

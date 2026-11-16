@@ -69,6 +69,14 @@ import Risch.Exp.Spec.SpecialDenomSpec
 import Risch.Exp.Spec.WeakNormTotal
 import Risch.Exp.Stages
 import Risch.G0.Answer
+import Risch.G0F.Defs
+import Risch.G0F.Hom
+import Risch.G0F.Eval
+import Risch.G0F.Param
+import Risch.G0F.Sound
+import Risch.G0F.Total
+import Risch.G0F.Exists
+import Risch.G0F.Print
 import Risch.G0.Defs
 import Risch.G0.Exists
 import Risch.G0.NeUnknown
@@ -557,6 +565,7 @@ import Risch.NonVac.CanonWalk
 import Risch.NonVac.CanonSteps
 import Risch.NonVac.CanonAccept
 import Risch.NonVac.RouteLevel
+import Risch.NonVac.RouteLevel3
 import Risch.NonVac.Conserv
 
 /-!
