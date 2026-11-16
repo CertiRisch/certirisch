@@ -163,6 +163,124 @@ lemma GReal.descent_at_place {D : Curve} [Fact (Irreducible D.toPolyK)] {B' : Or
     rfl)
   exact fun s => orderTop_ge_of_coeff (hd s)
 
+/-- `dInf`'s finite multiplicities are `0`. -/
+lemma dInf_fin_zero {c : GCert} {mD : Mults} (hD : dInf inp.C c = some mD) (k i : ℕ) :
+    (mD.fin.getD k []).getD i 0 = 0 := by
+  unfold dInf at hD
+  split_ifs at hD with hz
+  · rw [← Option.some_inj.1 hD]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
+    cases (c.s.fins)[k]? <;> simp
+  · dsimp only at hD
+    split_ifs at hD
+    rw [← Option.some_inj.1 hD]
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
+    cases (c.s.fins)[k]? <;> simp
+
+lemma prime_mem_of_list_prod {A : Type*} [CommRing A] {P : Ideal A} (hP : P.IsPrime) :
+    ∀ l : List A, l.prod ∈ P → ∃ a ∈ l, a ∈ P := by
+  intro l
+  induction l with
+  | nil => intro h; exact absurd ((Ideal.eq_top_iff_one _).2 (by simpa using h)) hP.ne_top
+  | cons a l ih =>
+    intro h
+    rw [List.prod_cons] at h
+    rcases hP.mem_or_mem h with ha | hl
+    · exact ⟨a, List.mem_cons_self .., ha⟩
+    · obtain ⟨b, hb, hbP⟩ := ih hl
+      exact ⟨b, List.mem_cons_of_mem _ hb, hbP⟩
+
+open IsDedekindDomain in
+/-- **Each `z_s` lies in ADR 0029's `L(D∞)` over `ℚ`.** `v = Σ γ_s z_s` with `v′ = r` and
+`z_s = num_s / Hπᴺ` (`num_s` integral): unlisted finite places by integrality, listed finite places and
+the places over `∞` by descent from `v`'s bounds (steps A, B). -/
+theorem GReal.z_mem_LSpace [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : checkCurveG inp c = true)
+    (hh : checkHerm inp.C c.B c.dw c.g c.hw = true) (hn : checkNil inp.C c.mc c.hw.r c.k c.Q = true)
+    {mD : Mults} (hD : dInf inp.C c = some mD) (hm : checkMults c.s mD = true)
+    (Dv : Divisor inp.C) (hDf : ⇑Dv = wdivFun inp.C c.s mD)
+    {v : L} (hv : v′ = R.eVal c.B c.hw.r) {ι : Type*} [Fintype ι] (γ : ι → Ck)
+    (hγ : LinearIndependent ℚ γ) (z : ι → FF inp.C) (hvz : v = ∑ s, algebraMap Ck L (γ s) * R.toFF (z s))
+    (num : ι → OC inp.C) (N : ℕ)
+    (hz : ∀ s, z s = (num s).1 / algebraMap (Polynomial ℚ) (FF inp.C) (Hπ c.s.fins ^ N)) :
+    ∀ s, z s ∈ LSpace inp.C Dv := by
+  classical
+  have hs := checkCurveG_supp hc
+  obtain ⟨hB, hBi, hfib, hfi, hπX, -⟩ := checkSupp_spec inp.C hs
+  have hmax := checkMaxAt_of_checkMax hB
+  have hc1 : ∀ {D : Curve} {B' : OrderBasis} {π : PQ} {w : PlaceW} [Fact (Irreducible (tp w.μ))],
+      PlaceCheck D B' π w → ev w.μ w.c ≠ 0 := fun {D B' π w _} pc => by
+    intro h0
+    have := congrArg (ev w.μ) pc.c_unit
+    rw [ev_nred (monic_of_checkIrrQ pc.μIrr), map_mul, h0, zero_mul, map_one] at this
+    exact zero_ne_one this
+  intro s p
+  rcases p with v' | w'
+  · -- a finite place
+    by_cases hl : ∃ fw ∈ c.s.fins, ∃ w ∈ fw.places, PlaceIs inp.C w v'.asIdeal
+    · obtain ⟨fw, hfw, w, hw, ε, hε, hvε⟩ := hl
+      have pc := placeCheck_of ((checkFibre_spec (hfib fw hfw)).1 w hw)
+      have : Fact (Irreducible (tp w.μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+      -- `D(v) = 0`
+      obtain ⟨k, hk, hkf⟩ := List.getElem_of_mem hfw
+      obtain ⟨i, hi, hiw⟩ := List.getElem_of_mem (show w ∈ c.s.fins[k].places by rw [hkf]; exact hw)
+      have hD0 : Dv (.inl v') = 0 := by
+        rw [hDf, wdivFun_inl inp.C hs hm k hk i hi v' (hiw ▸ ⟨ε, hε, hvε⟩), dInf_fin_zero hD]
+      show v'.valuation (FF inp.C) (z s) ≤ WithZero.exp (Dv (.inl v'))
+      rw [hD0, valuation_le_iff v' hvε (fun a => orderTop_nonneg hε a), neg_zero]
+      -- descent from `v`'s pole-freeness at the places `(w, θ)`
+      choose P hP using fun θ (hθ : (tp w.μ).eval₂ (algebraMap ℚ Ck) θ = 0) =>
+        R.exists_witnessedPlace ε hε (hc1 pc) pc.e_pos θ hθ
+      refine R.descent_at_place pc ε (RingHom.id _) P (fun θ hθ => by rw [hP θ hθ]; rfl) γ hγ z v hvz 0
+        (fun θ hθ n hn' => ?_) s
+      have hx : NN ((P θ hθ).φ R.x) := by
+        rw [← R.toFF_xF, ← RingHom.comp_apply, hP, RingHom.comp_apply, eps_xF_eq hε, map_add,
+          lmap_algebraMap, lmap_single]
+        refine NN_add (NN_algebraMap _) (Or.inr ?_)
+        by_cases h0 : AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ (ev w.μ w.c) = 0
+        · rw [h0, HahnSeries.single_eq_zero, HahnSeries.order_zero]
+        · rw [HahnSeries.order_single h0]; positivity
+      rcases R.NN_v_finite c hc hh hn hv (P θ hθ) hx with h0 | h0
+      · rw [h0]; rfl
+      · exact HahnSeries.coeff_eq_zero_of_lt_order (by omega)
+    · -- unlisted: integrality
+      push Not at hl
+      have hD0 : Dv (.inl v') = 0 := by
+        rw [hDf]; exact wdivFun_inl_zero inp.C v' hl
+      show v'.valuation (FF inp.C) (z s) ≤ WithZero.exp (Dv (.inl v'))
+      rw [hD0, hz s]
+      have hH : v'.intValuation (algebraMap (Polynomial ℚ) (OC inp.C) (Hπ c.s.fins ^ N)) = 1 := by
+        rw [HeightOneSpectrum.intValuation_eq_one_iff]
+        intro hmem
+        rw [map_pow] at hmem
+        have h1 := v'.isPrime.mem_of_pow_mem _ hmem
+        rw [Hπ, map_list_prod, List.map_map] at h1
+        obtain ⟨a, ha, haP⟩ := prime_mem_of_list_prod v'.isPrime _ h1
+        obtain ⟨fw, hfw, rfl⟩ := List.mem_map.1 ha
+        obtain ⟨i, hi, hPl⟩ := fin_listed hmax (hfib fw hfw) v' haP
+        exact hl fw hfw _ (List.getElem_mem hi) hPl
+      have hHF : algebraMap (Polynomial ℚ) (FF inp.C) (Hπ c.s.fins ^ N) =
+          algebraMap (OC inp.C) (FF inp.C) (algebraMap (Polynomial ℚ) (OC inp.C) (Hπ c.s.fins ^ N)) :=
+        IsScalarTower.algebraMap_apply _ _ _ _
+      rw [map_div₀, hHF, HeightOneSpectrum.valuation_of_algebraMap, hH, div_one]
+      exact HeightOneSpectrum.valuation_le_one v' (num s)
+  · -- a place over `∞`
+    obtain ⟨i, hi, ε, hε, hvε⟩ := inf_listed inp.C hs w'
+    have pc : PlaceCheck inp.C.atInf c.Bi pX (c.s.inf.places.get ⟨i, hi⟩) := by
+      have := placeCheck_of ((checkFibre_spec hfi).1 _ (List.get_mem _ ⟨i, hi⟩)); rwa [hπX] at this
+    have : Fact (Irreducible (tp (c.s.inf.places.get ⟨i, hi⟩).μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+    have hD0 : Dv (.inr w') = mD.inf.getD i 0 := by
+      rw [hDf, wdivFun_inr inp.C hs hm i hi w' ⟨ε, hε, hvε⟩]
+    show w'.1.valuation (FF inp.C.atInf) (phiInf inp.C (z s)) ≤ WithZero.exp (Dv (.inr w'))
+    rw [hD0, valuation_le_iff w'.1 hvε (fun a => orderTop_nonneg hε a)]
+    choose P hP using fun θ (hθ : (tp (c.s.inf.places.get ⟨i, hi⟩).μ).eval₂ (algebraMap ℚ Ck) θ = 0) =>
+      R.exists_witnessedPlaceInf ε hε (hc1 pc) pc.e_pos θ hθ
+    refine R.descent_at_place pc ε (phiInf inp.C).toRingHom P hP γ hγ z v hvz _
+      (fun θ hθ n hn' => ?_) s
+    rcases R.v_bound_inf c hc hh hD hv ⟨i, hi⟩ pc hε θ hθ (P θ hθ) (hP θ hθ) with h0 | h0
+    · rw [h0]; rfl
+    · have h0' : -(mD.inf.getD i 0) ≤ ((P θ hθ).φ v).order := h0
+      exact HahnSeries.coeff_eq_zero_of_lt_order (by omega)
+
 end AtPlace
 
 end Risch.GCInt
