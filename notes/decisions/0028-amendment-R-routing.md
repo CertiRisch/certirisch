@@ -133,7 +133,7 @@ makes them exact; the producer-backed guards use ADR 0024's recorded producers (
 | a `runG0X` refusal surfacing as the run's answer | a report lost | `routeExpr4_base_of_refused`, `routeExpr4_g0x` |
 | a G0X answer on a problem not computed from `e` | rule 9c | `routeExpr4_g0x` |
 | a producer steering which inputs reach `runG0X` (review L-3) | an answer chosen by a witness | `routeExpr4_producers`, `toG0X_toXY` |
-| a no-verdict answer with content (cited questions, `invalidTower`, `undefined`) overwritten (review L-4) | a diagnosis lost | `routeExpr4_g0x` (only where `routeExpr3` has no verdict); Appendix B's report guard family; stop trigger 4 |
+| a no-verdict answer with content (cited questions, `invalidTower`, `undefined`) overwritten (review L-4) | a diagnosis lost | `routeExpr4_g0x` (only where `routeExpr3` has no verdict); Appendix B's report guard family; stop trigger 4; **amended by R2** (§8): `routeExpr4_g0x_trigger`, `routeExpr4_base_of_undefined` |
 | a wrong G0X answer reaching the user | unsound | `routeExpr4_sound` |
 | two runs of the routed entry points disagreeing | a flip across runs | `routed4_no_flip` |
 
@@ -286,6 +286,74 @@ through `routeTrig3`), so the R4 family computes them:
 | **N-3** reach scripts compare without asserting | `reach_r.py` asserts, with a self-test (6 negative controls) |
 | **N-4** `routeTrig3` not mentioned | §1 and stage R2's README: `routeTrig3` unchanged |
 | v1's "13 guards" | v1 had 12 `#guard`s (the review repeated the count); v2 has 26 |
+
+## 8. Amendment R2: the trigger as an allowlist (signed off by the lead, 2026-11-16)
+
+**Why.** RR2's trigger, "`routeExpr3` has no verdict", also covers a checked report of another kind
+(`undefined` among them), `unknown` with cited questions, `invalidTower` and `failed`. Only
+measurements and a report-level guard (`replacesReport`) kept `runG0X` off them; the failure-site row
+above cited `routeExpr4_g0x`, which does not exclude them. ADR 0031 amendment R's review (H-1) found
+exactly this in `routeExpr5`: a checked `undefined` report (`√(x−x)`, `√0`) replaced by
+`g0f integral`. For consistency the lead narrowed amendment R's trigger too (2026-11-16).
+
+**Probe before the change** (`~/scratch/p3/probe28/Undef28.lean`, on main's `Risch.Route.Run4`): no
+input found where `routeExpr4` replaces anything but `report rootOverLog`. `toG0X` refuses
+`eI + 1/(x−x)`, `eI · (x−x)^(−1)`, `eN + 1/(x−x)`, `eI + 1/0` (`routeExpr3`: `report rootOverLog`,
+the first problem met), and a zero radicand (`a = 0` or `b = 0`). The narrowing is preventive: it
+makes the allowlist a definition and a lemma instead of an observation.
+
+**Definitions** (`Risch/Route/Run4.lean`): `g0xTrigger` (`true` exactly on
+`.base (.base (.direct (.report _ o _)))` with `o.kind = .rootOverLog`) and **RR2′** `routeExpr4`:
+`if g0xTrigger (routeExpr3 pr pr2 e) then (runG0X, its refusal falling back) else .base (routeExpr3 …)`.
+RR1, RR3, RR4 unchanged. Helpers `g0xTrigger_iff`, `verdict_of_g0xTrigger` (a trigger implies no
+verdict, so RR5/RR6 still hold).
+
+**Statements** (proved; standard axioms; checked verbatim by `Test/Adr28RStatements.lean`, with
+`rfl` pins of `g0xTrigger`'s report case and of RR2′'s body):
+- **RR15 `routeExpr4_g0x_trigger`:** `routeExpr4 pr pr2 e = .g0x r` ⇒ `routeExpr3 pr pr2 e` is a
+  checked report with `o.kind = .rootOverLog`.
+- **RR16 `routeExpr4_base_of_not_trigger`:** `g0xTrigger (routeExpr3 pr pr2 e) = false` ⇒
+  `routeExpr4 pr pr2 e = .base (routeExpr3 pr pr2 e)`.
+- **RR17 `routeExpr4_base_of_undefined`:** a checked `undefined` report of `routeExpr3` is kept.
+- RR5–RR14 re-proved under RR2′ (statements unchanged).
+
+**Guards** (`Test/Route4R2Checks.lean`, 41 s, 4.3 GB alone): H-1's inputs `√(x−x)` and `√0` give
+`routeExpr3` the checked `undefined` report, the trigger is false, and `routeExpr4` keeps it (no
+verdict); the four undefined variants above are refused by `toG0X` and keep `routeExpr3`'s answer;
+the G0X entries `eI`, `eN`, `eN3` are `rootOverLog` with the trigger true (and still answer through
+`g0x`: `Test/Route4Checks.lean`); the trigger is false on `x` (a verdict). The guards on `g0xTrigger`
+itself are what catch the mutant "allowlist dropped" (`runG0X` refuses all of those inputs, so the
+run alone cannot show it).
+
+**Mutation** (shared harness, spec `notes/decisions/0028R2-mutants.json`, draft and tests in
+`~/scratch/adr28r2/`: copies of the R2 definitions and statements and of the guards; exit 0):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+R2-M1 allowlist dropped (every report triggers): 2 #guard failures, 0 other errors -> caught
+R2-M2 trigger back to 'no verdict' (amendment R's RR2): 0 #guard failures, 0 other errors -> survives (required by routeExpr4_g0x_trigger: RR15: a g0x answer replaces exactly a checked report rootOverLog. No input reaches R2-M2: on every measured input where runG0X answers, routeExpr3's answer is report rootOverLog (the 16 corpus entries, the probes), which is why the trigger is stated, not observed (ADR 0031 R review H-1). Debt discharged at the build: R2-M2 applied to Risch/Route/Run4.lean breaks RR15's proof)
+R2-M3 kind check inverted: 6 #guard failures, 0 other errors -> caught
+R2-M4 never route to G0X: 3 #guard failures, 0 other errors -> caught
+summary: 3 caught, 0 equivalent, 1 required by a statement, 0 unexplained survivors []
+```
+
+R2-M2 (amendment R's RR2 restored) is reached by no input (the probe above); it is required by RR15.
+Debt discharged at the build: R2-M2 applied to `Risch/Route/Run4.lean` breaks RR15's proof (line 752,
+and RR5's and RR8's).
+
+### R2 failure-site table
+
+| failure site | what goes wrong | excluded by |
+|---|---|---|
+| a no-verdict answer with content (a report of another kind, `undefined` among them; cited questions; `invalidTower`; `failed`) overwritten by `runG0X` (review L-4; ADR 0031 R's H-1) | a diagnosis lost | `routeExpr4_g0x_trigger`, `routeExpr4_base_of_not_trigger`, `routeExpr4_base_of_undefined` |
+| the allowlist too narrow (a G0X entry no longer answered) | reach lost | `g0xTrigger_iff`; `Test/Route4R2Checks.lean`'s trigger guards; the gate's routecheck R4 family (all 260 entries, the 16 G0X answers) |
+
+**Corpus reach (checklist item 9):** unchanged by construction on the 16 G0X entries (each is a
+`rootOverLog` report under `routeExpr3`, amendment R's stage R2 record); confirmed through Lean by the
+gate's `routecheck` R4 family, which runs because `Risch/Route/` changed and checks every entry's
+`routeExpr4` answer against `corpus/route4_results.json`.
+
+**Lemma map:** RISCH-0028-1 (the first row in ADR-scoped IDs).
 
 ## Appendix A: the Lean draft v2 (`~/scratch/adr28r/Draft.lean`, verbatim)
 
