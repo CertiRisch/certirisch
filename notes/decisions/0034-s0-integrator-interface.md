@@ -1,6 +1,8 @@
 # ADR 0034: S0 of the integrator architecture — the specification layer
 
-**Status:** **draft v2, for a targeted re-review** (2026-11-16). Not signed off. Branch `adr34-s0`
+**Status:** **draft v2.1, for a targeted re-review** (2026-11-16). Not signed off. v2.1 applies the
+lead's three decisions on v2 (§1, §12.1): the raw trigger metric, **pass-through citation**, and the
+harness's proofs-on mode (signed off). Branch `adr34-s0`
 (`~/scratch/wt-adr34`).
 - **v1:** `b9679ed`, reviewed (`notes/reviews/2026-11-15-adr34.md`: the report verbatim, the
   provenance check, the resolutions). §12 lists every change.
@@ -45,6 +47,13 @@ a source. Page numbers are printed ones.
 > and "producers only at leaves" obligations), M4 (the amendment's wording), M5 (a proofs-on
 > mutation mode for Prop definitions), M6, M7, L1–L4. Re-run the checklist; push; stop for a
 > targeted re-review.
+
+**The lead's decisions on v2** (2026-11-16):
+> (1) the trigger metric stays raw going forward; this stepExpR overrun (2.2× raw) is accepted once
+> with its explanation, and S1's estimates use the raw per-body figure. (2) Adopt pass-through
+> citation now (D4/D5 change while S0 is still a draft), with a test that a broken Impl yields
+> unknown, not notElementary. (3) Signed off: the harness's proofs-on mutation mode, with its
+> self-test, through gate_merge.sh. Item 12 (extended) and amendment v3 wait for the re-review.
 
 **Earlier decisions in force** (2026-11-15):
 - rule 9c (b) as the general rule, with (a)/(a′) for completeness and `unknown`-iff statements;
@@ -91,8 +100,8 @@ review H4).
 | D2 | `Prog`, `Prog.eval`, `Prog.path`, `Prog.bind` | runs as decision trees; a program sees `some a` (a checked answer) or `none` |
 | D3 | `Strategy`, `Checked`, `AdmissibleOn`, `Spec`, `SoundProg` | soundness: positives under any checked strategy; negatives also under the pessimistic assumptions on the path |
 | D4 | `Oracle`, `stratOf`, `cited` | the driver: proposed answers re-checked; cited = path questions with no checked answer |
-| D5 | `recheck`, `Impl`, `ImplSound`, `flatten`, `lift` | composition for soundness |
-| D5′ | `ImplExact`, `CompleteProgE`, `ImplComplete` | composition for completeness (review M3): `ImplExact` (under correct lower answers, a missing upper answer is a true `no`) gives `flatten_complete`; `ImplComplete` is the reviewer's checked-form variant, kept |
+| D5 | `IOut`, `Impl`, `Problems.plus`, `Prog.mapL`, `flatten`, `lift`, `ImplSound` | composition, **with pass-through citation** (v2.1, the lead's decision 2): an implementation returns `ans a` (re-checked), an explicit `no`, or `open`; the flattened run asks over `plus P₀ P₁`, and on `open` or a rejected answer it asks the level-1 question itself (`inr q`), which is cited unless answered. `ImplSound` constrains only explicit `no`s |
+| D5′ | `ImplExact`, `CompleteProgE` | composition for completeness (review M3): `ImplExact` (under correct lower answers, an explicit `no` is true) gives `flatten_complete`. With pass-through, an implementation that never claims `no` is exact. v2's `ImplComplete` is dropped (superseded) |
 | D6 | `Canonical` | a checker accepting at most one answer per question (rule 9c (a)) |
 | D7 | `Refines` | a concrete run refines its tree: equal under every checked strategy admissible on the path (the pilots' `eval_eq`; closes review §10's refinement gap) |
 | D8 | `Res`, `Answer`, `resSpec`, `report`, `Answer.Holds` | results; the answer type; the report; the meaning. **`invalidTower w` means `Invalid w`, the relation witness's data-level claim,** stated without a realization (review H2). `refused` comes from front ends, never from `report` (review L4) |
@@ -116,7 +125,7 @@ review H4).
 |---|---|---|---|
 | S1 | `run_pos` | positive results of a sound program hold, whatever the oracle | proved |
 | S2 | `run_sound_of_cited` | if `Pess` holds for every cited question, the result holds; **no oracle soundness assumed** | proved |
-| S3 | `flatten_sound` | soundness composes through an `ImplSound` implementation | proved |
+| S3 | `flatten_sound` | soundness composes through an `ImplSound` implementation; `open` and rejected answers are passed through and cited (v2.1) | proved |
 | S4 | `implSound_comp` | `ImplSound` implementations compose | proved |
 | S5 | `cited_congr` | cited questions are a function of the program and of the checked answers on its path (rule 9c (b)) | proved |
 | S6 | `cited_invariant` | with a canonical checker, cited questions depend only on which questions were answered (rule 9c (a)) | proved |
@@ -132,14 +141,14 @@ review H4).
 | S11–S13 | `AlgStep.realize_branch`, `AlgStep.exists_branch`, `MonoStep.extends` (now with `hreg : s.Regular`) | D11's shapes | statements (`sorry`); **with D11, signed off at S1/S3** |
 | S14 | `integrate_unknown_iff` (§4.1) | the headline goal | a goal, stated precisely; not in the draft (needs S1's `integrate`) |
 
-**Axioms** (`#print axioms` on Draft v2, 2026-11-16):
+**Axioms** (`#print axioms` on Draft v2.1, 2026-11-16):
 
 | statement | axioms |
 |---|---|
 | `run_pos` | none |
 | `run_sound_of_cited` | `[propext]` |
-| `flatten_sound` | `[propext]` |
-| `implSound_comp` | `[propext]` |
+| `flatten_sound` | `[propext, Quot.sound]` |
+| `implSound_comp` | `[propext, Quot.sound]` |
 | `cited_congr` | `[propext]` |
 | `cited_invariant` | `[propext]` |
 | `report_sound` | `[propext]` |
@@ -149,7 +158,7 @@ review H4).
 | `refines_sound` | none |
 | `recomputeClass_canonical` | `[propext]` |
 | `unknown_premise_faithful` | none |
-| `flatten_complete` | `[propext]` |
+| `flatten_complete` | `[propext, Quot.sound]` |
 | `ImplExact.toSound` | none |
 | `completeE_toComplete` | none |
 
@@ -225,10 +234,14 @@ occurrence syntactically, including instance arguments. Stop trigger 4 (a third 
 | **raw ratio** | **2.0×** | **2.2×** |
 | net of the question-class definitions | 1.6× | 1.7× |
 
-**For the lead (L1):** the net metric was introduced after measuring, so it needs your explicit
-acceptance. The reviewer also doubts the amortization: the two pilots use different class families
-(`li`/`down` vs `rde`/`down`). **S1's estimate therefore uses the raw per-body figure:** about
-210–255 lines × 10 bodies = 2,100–2,550 lines, inside S1's 2,000–3,500.
+**Decided (lead, 2026-11-16):**
+- the trigger metric stays **raw** going forward;
+- **this `stepExpR` overrun (2.2× raw) is accepted once,** with its explanation: the question-class
+  definitions, and the duplicated tail;
+- **S1's estimates use the raw per-body figure:** about 210–255 lines × 10 bodies = 2,100–2,550
+  lines, inside S1's 2,000–3,500.
+
+The net figures above are kept for the record only.
 
 ## 6. What S0 leaves to later stages, and the obligations it fixes
 
@@ -285,10 +298,10 @@ stage's `Test/`**. The table is the binding assignment.
 
 | obligation | where | why |
 |---|---|---|
-| **`ImplSound`** for every implementation of a level's questions | S1, S3–S6 | `flatten_sound`'s hypothesis; `implNone` (Appendix B) shows a non-`ImplSound` implementation gives a wrong `notElementary` with nothing cited; nothing checks it at run time (§7.12) |
+| **`ImplSound`** for every implementation of a level's questions | S1, S3–S6 | `flatten_sound`'s hypothesis, now only about **explicit `no`s**. Pass-through (v2.1) turns a never-answering implementation (`implNone`) into an `unknown`. But an implementation that *claims* `no` falsely (`implLiar`, Appendix B) still gives a wrong `notElementary` with nothing cited, and nothing checks it at run time (§7.12) |
 | **`ImplExact`** for every implementation used in a completeness claim | S1 (before `integrate_unknown_iff`) | `flatten_complete`'s hypothesis |
 | **Producers only at leaf oracles,** never inside an `Impl` | all | an `Impl` containing an untrusted producer cannot be proved `ImplSound` (review M3) |
-| **Internal classes do not recompute the library's run** | S1 | `ImplExact` quantifies over every correct lower strategy, and a checker that recomputes the library's own lower run rejects correct answers built from other correct lower answers. Internal classes check certificates (positives by differentiation), and their negatives travel as `none`. **Leaf classes may recompute** (D12: canonical) |
+| ~~Internal classes do not recompute the library's run~~ (**withdrawn in v2.1**) | — | With pass-through, a correct answer that a recomputing internal checker rejects is asked as a level-1 question, and any correct strategy answers it. So completeness (S18) no longer constrains internal checkers. Recomputation stays canonical (D12) |
 | **`PessFaithful`**, with a question where `Pess` holds and one where it fails (rule 9b) | every class | a vacuous `Pess` makes `unknown` claim nothing (review M7) |
 | **`OkComplete`** per leaf class | before S14 | S9's hypothesis |
 | **`Refines`** per provenance body, under the §5 convention | S1 | D7; closes the spec/library gap |
@@ -303,13 +316,16 @@ stage's `Test/`**. The table is the binding assignment.
 
 It compiles: `stepExpRProg_sound` and `eval_eq` with `[propext, Classical.choice, Quot.sound]`.
 
-**An option for the lead (review M3):** pass-through citation. When `recheck` returns `none` and the
-level-0 path is fully answered, cite the level-1 question, so a broken `Impl` degrades to `unknown`
-rather than a wrong `notElementary`. **Not adopted in v2:**
-- it changes D4/D5 (`cited` over a mixed level-0/level-1 sum);
-- `ImplSound` already excludes the case by proof.
-
-*For the lead.*
+**Pass-through citation (review M3's option): adopted in v2.1** (the lead's decision 2).
+- **The change:** D5 now has `IOut`, `Problems.plus` and the pass-through `flatten`. S3, S4 and S18
+  are re-proved, and the axioms are tabled in §4.
+- **The tests** (Appendix B):
+  - **`implNone`** (never answers) now reports `unknown [inr 8]`, not `notElementary`: the lead's
+    required test;
+  - **`implBad`'s** wrong positive is re-checked away and passed through: `unknown [inr 6]`;
+  - **`implLiar`** (claims `no` falsely) still reports `notElementary`. It is excluded only by
+    `ImplSound` (`implLiar_not_sound`).
+- **What remains a proof obligation:** explicit `no`s only.
 
 ## 7. Pre-sign-off checklist (re-run for v2)
 
@@ -339,8 +355,9 @@ with S16 for recomputation classes; (a′) by S8.**
 | a silent oracle | every asked question cited | `#guard report silent (p1 3) = .unknown [3]` |
 | a lying oracle | cited, not believed | `#guard cited liar (p1 4) = [4]` |
 | a class whose checker accepts nothing (`Never`) | every asked question cited; **not `OkComplete`** (S9 inapplicable) | `#guard`; `never_not_okComplete` |
-| **an implementation that is not `ImplSound`/`ImplExact`** | wrong `notElementary`, nothing cited | `#guard`s (`implNone`); **`implNone_not_exact`** |
-| a buggy implementation returning wrong positives | re-checked away | `#guard (flatten implBad (q1 6)).eval … = .neg` |
+| **an implementation that never answers** (`implNone`) | **passed through: `unknown [inr 8]`** (v2.1) | `#guard`s; `implNone_exact` (it never claims `no`) |
+| **an implementation that claims `no` falsely** (`implLiar`) | wrong `notElementary`, nothing cited: excluded only by `ImplSound` | `#guard`s; **`implLiar_not_sound`** |
+| a buggy implementation returning wrong positives (`implBad`) | re-checked away **and passed through:** `unknown [inr 6]` | `#guard`s |
 | **an irregular level** | **has a `Real`** over an algebraically closed `C` | **`irregular_real`** (review H2) |
 | **a wrong goal** | a program is not complete for it | **`p1_not_complete_true`** |
 | **a wrong positive or negative for a recomputation class** | rejected | `#guard`s (`EvenR`) |
@@ -398,7 +415,8 @@ soundness needs no more. **Before S1's completeness claim, S1 states positive me
 | an oracle's false answer believed | a wrong verdict | `stratOf_checked`, `run_pos` |
 | an unchecked `no` trusted | a wrong `notElementary` | `run_sound_of_cited` |
 | a lower level hands up a witness the upper checker rejects | an unsound composition | `flatten_sound`, `lift_checked` |
-| a non-`ImplSound` implementation | a wrong `notElementary` with nothing cited | `flatten_sound`, `ImplSound` (the implNone tests show the hypothesis is necessary) |
+| an implementation that never answers, or answers wrongly | a wrong `notElementary` with nothing cited (v2) | `flatten_sound`, `path_flatten` (pass-through: the level-1 question is asked and cited; the implNone and implBad tests) |
+| an implementation that claims `no` falsely | a wrong `notElementary` with nothing cited | `flatten_sound`, `ImplSound` (the implLiar tests show the hypothesis is necessary) |
 | completeness lost through composition | an iff false at the top | `flatten_complete`, `ImplExact` |
 | cited questions chosen, not computed | an `unknown` citing producer-chosen questions | `cited_congr`, `cited_invariant` |
 | unchecked positives make classes non-canonical (review H3) | cited sets and completeness depend on junk positives | `recomputeClass_canonical` |
@@ -419,7 +437,8 @@ soundness needs no more. **Before S1's completeness claim, S1 states positive me
 ok   row an oracle's false answer believed: stratOf_checked, run_pos
 ok   row an unchecked `no` trusted: run_sound_of_cited
 ok   row a lower level hands up a witness the upper checker rejects: flatten_sound, lift_checked
-ok   row a non-`ImplSound` implementation: flatten_sound, ImplSound
+ok   row an implementation that never answers, or answers wrongly: flatten_sound, path_flatten
+ok   row an implementation that claims `no` falsely: flatten_sound, ImplSound
 ok   row completeness lost through composition: flatten_complete, ImplExact
 ok   row cited questions chosen, not computed: cited_congr, cited_invariant
 ok   row unchecked positives make classes non-canonical (review H3): recomputeClass_canonical
@@ -433,7 +452,7 @@ ok   row leaf citations from different presentations conflated: inj_sound
 ok   row composed levels lose soundness: implSound_comp
 ok   row an answer holds for one branch only (D11, proposal): AlgStep.realize_branch
 ok   row no realization exists (D11, proposal): AlgStep.exists_branch, MonoStep.extends
-failure-site check passed (17 rows, draft /home/claude/scratch/adr34/Draft.lean)
+failure-site check passed (18 rows, draft /home/claude/scratch/adr34/Draft.lean)
 exit 0
 ```
 
@@ -446,71 +465,67 @@ need not exclude anything in practice. Three rows exclude only by a stated per-s
 §6.3 makes each a proof every stage ADR must carry, and the toy proofs show each is satisfiable
 and refutable.
 
-### 7.8 Mutation tables
+### 7.8 Mutation tables (v2.1: one run, both modes)
 
-**(a) The shared harness** (executable definitions, helpers `sorry`'d):
-
-`python3 scripts/mutate_common.py notes/decisions/0034-mutants.json --root ~/scratch/wt-adr34`
-(20 proved helpers `sorry`'d):
+**The command:** `python3 scripts/mutate_common.py notes/decisions/0034-mutants.json --root
+~/scratch/wt-adr34`, with the harness's **proofs-on mode** (signed off by the lead, 2026-11-16; branch
+`mutate-proofs-on`, gate pending at the time of writing). The run used that branch's
+`scripts/mutate_common.py`:
+- **executable mutants:** 26 proved helpers `sorry`'d, `#guard`s only;
+- **`prop_mutants`:** proofs kept; caught if anything fails to compile.
 
 ```
 BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
 M1 stratOf: no re-check: 3 #guard failures, 0 other errors -> caught
-M2 cited: isSome: 14 #guard failures, 0 other errors -> caught
-M3 cited: whole path: 6 #guard failures, 0 other errors -> caught
-M4 report: unknown and notElementary swapped: 5 #guard failures, 0 other errors -> caught
-M5 report: neg always notElementary: 2 #guard failures, 0 other errors -> caught
-M6 recheck: dropped: 1 #guard failures, 2 other errors -> caught
-M7 path: drops the asked question: 13 #guard failures, 4 other errors -> caught
-M8 eval: ignores the answer: 4 #guard failures, 3 other errors -> caught
-M9 flatten: no re-check: 1 #guard failures, 0 other errors -> caught
-M10 bind: ignores the answer: 3 #guard failures, 0 other errors -> caught
+M2 cited: isSome: 16 #guard failures, 0 other errors -> caught
+M3 cited: whole path: 7 #guard failures, 0 other errors -> caught
+M4 report: unknown and notElementary swapped: 7 #guard failures, 0 other errors -> caught
+M5 report: neg always notElementary: 4 #guard failures, 0 other errors -> caught
+M7 path: drops the asked question: 16 #guard failures, 2 other errors -> caught
+M8 eval: ignores the answer: 4 #guard failures, 2 other errors -> caught
+M10 bind: ignores the answer: 4 #guard failures, 0 other errors -> caught
 M11 inj: drops the answer: 1 #guard failures, 0 other errors -> caught
 M12 report: pos reported as notElementary: 2 #guard failures, 0 other errors -> caught
-summary: 12 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
+M6 pass-through dropped on open: 3 #guard failures, 0 other errors -> caught
+M9 flatten: no re-check: 2 #guard failures, 0 other errors -> caught
+M13 pass-through dropped on rejected answers: 1 #guard failures, 0 other errors -> caught
+summary: 13 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors []
+BASE (proofs on): 0 #guard failures, 0 other errors
+P1 Checked := True: 0 #guard failures, 9 other errors -> caught (proofs on)
+P2 AdmissibleOn := True: 0 #guard failures, 9 other errors -> caught (proofs on)
+P3 SoundProg: negatives without admissibility: 0 #guard failures, 6 other errors -> caught (proofs on)
+P4 Canonical := True: 0 #guard failures, 2 other errors -> caught (proofs on)
+P5 ImplSound without AdmissibleOn: 0 #guard failures, 6 other errors -> caught (proofs on)
+P6 Refines without AdmissibleOn: 0 #guard failures, 2 other errors -> caught (proofs on)
+P7 resSpec: neg := True: 0 #guard failures, 2 other errors -> caught (proofs on)
+P8 resSpec: invalid := True: 0 #guard failures, 1 other errors -> caught (proofs on)
+P9 Answer.Holds: unknown := True: 0 #guard failures, 1 other errors -> caught (proofs on)
+P10 Answer.Holds: unknown without Pess: 0 #guard failures, 1 other errors -> caught (proofs on)
+P11 Answer.Holds: invalidTower := True: 0 #guard failures, 1 other errors -> caught (proofs on)
+P12 PessFaithful := True: 0 #guard failures, 3 other errors -> caught (proofs on)
+P13 Correct := True: 0 #guard failures, 7 other errors -> caught (proofs on)
+P14 DecisiveOn := True: 0 #guard failures, 6 other errors -> caught (proofs on)
+P15 CompleteProg without Correct: 0 #guard failures, 9 other errors -> caught (proofs on)
+P16 CompleteProg: one direction only: 0 #guard failures, 7 other errors -> caught (proofs on)
+P17 OkComplete := True: 0 #guard failures, 6 other errors -> caught (proofs on)
+P18 ImplExact without Correct: 0 #guard failures, 5 other errors -> caught (proofs on)
+P19 CompleteProgE without AdmissibleOn: 0 #guard failures, 3 other errors -> caught (proofs on)
+P20 Real: constants dropped (D11, deferred): 0 #guard failures, 2 other errors -> caught (proofs on)
+P21 MonoStep.Regular := True (D11, deferred): 0 #guard failures, 0 other errors -> survives (listed: D11 (MonoStep.Regular) is a proposal whose sign-off is deferred to S1; S13 is a sorry'd statement, so nothing proved uses it (debt of S1))
+P22 DiffHom: deriv dropped (D11, deferred): 0 #guard failures, 0 other errors -> survives (listed: D11 (DiffHom.deriv) is a proposal whose sign-off is deferred to S3; S11–S13 are sorry'd (debt of S3))
+proofs-on summary: 20 caught, 2 listed survivors, 0 unexplained survivors []
+exit 0
 ```
 
-Exit code: 0.
-
-**(b) The proofs-on mode for Prop definitions** (review M5). `~/scratch/adr34/mutate_props.py` is
-a scratch script; its mode is **proposed for `scripts/mutate_common.py`, a trust-base script, for
-the lead's sign-off**. Proofs are kept, and a mutant is caught if draft + tests fail to compile
-(proof breakage or `#guard`). That is weaker evidence than a `#guard`, but it covers the meanings:
-
-```
-BASE (proofs kept): 0 errors
-P1 Checked := True: 8 errors (0 #guard) -> caught
-P2 AdmissibleOn := True: 11 errors (0 #guard) -> caught
-P3 SoundProg: negatives without admissibility: 6 errors (0 #guard) -> caught
-P4 Canonical := True: 2 errors (0 #guard) -> caught
-P5 ImplSound without AdmissibleOn: 3 errors (0 #guard) -> caught
-P6 Refines without AdmissibleOn: 2 errors (0 #guard) -> caught
-P7 resSpec: neg := True: 2 errors (0 #guard) -> caught
-P8 resSpec: invalid := True: 1 errors (0 #guard) -> caught
-P9 Answer.Holds: unknown := True: 1 errors (0 #guard) -> caught
-P10 Answer.Holds: unknown without Pess: 1 errors (0 #guard) -> caught
-P11 Answer.Holds: invalidTower := True: 1 errors (0 #guard) -> caught
-P12 PessFaithful := True: 3 errors (0 #guard) -> caught
-P13 Correct := True: 7 errors (0 #guard) -> caught
-P14 DecisiveOn := True: 6 errors (0 #guard) -> caught
-P15 CompleteProg without Correct: 9 errors (0 #guard) -> caught
-P16 CompleteProg: one direction only: 7 errors (0 #guard) -> caught
-P17 OkComplete := True: 6 errors (0 #guard) -> caught
-P18 ImplExact without Correct: 5 errors (0 #guard) -> caught
-P19 CompleteProgE without AdmissibleOn: 3 errors (0 #guard) -> caught
-P20 Real: constants dropped (D11, deferred): 2 errors (0 #guard) -> caught
-P21 MonoStep.Regular := True (D11, deferred): 0 errors (0 #guard) -> SURVIVES
-P22 DiffHom: deriv dropped (D11, deferred): 0 errors (0 #guard) -> SURVIVES
-```
-
-**Survivors, with reasons:**
-- **P21** (`MonoStep.Regular := True`) and **P22** (`DiffHom.deriv` dropped) are in D11, whose
-  sign-off is deferred (S11–S13 are `sorry`; nothing proved uses them). **They become debts of
-  S1/S3:** D11's sign-off there must catch them, by proofs of S11–S13 and their sanity tests.
-- **P20** (`Real.constants` dropped) is caught here only because `irregular_real`'s `Real.mk` arity
-  breaks. That is weak; S1's `Real` tests must catch it by meaning.
-
-**Not a mutant:** an unsound checker (`chk_sound` is a structure field; type-enforced).
+**Results:**
+- **Executable mutants:** 13 of 13 caught, including three on the pass-through branches (M6, M9,
+  M13).
+- **Prop definitions (proofs on):** 20 of 22 caught.
+  - **Listed survivors P21 and P22** are in D11, which is deferred (S11–S13 are `sorry`). **They
+    are debts of S1/S3.**
+  - **P20** is caught only because a constructor's arity breaks (weak; S1's `Real` tests must catch
+    it by meaning).
+- **Not a mutant:** an unsound checker (`chk_sound` is a structure field; type-enforced).
 
 ### 7.9 Corpus reach
 
@@ -535,16 +550,19 @@ pre-sign-off checklist:
 
 > 12. **Implementations of a level's questions prove `ImplSound`.** Every stage ADR that
 >     implements a level's questions must prove `ImplSound` for its implementations
->     (`flatten_sound`'s obligation, ADR 0034). A non-`ImplSound` implementation can make a composed
->     run answer `notElementary` with nothing cited, and nothing checks this at run time. **Untrusted
->     producers sit only at leaf oracles, never inside an implementation** (such an implementation
->     cannot be `ImplSound`). **Any completeness or `unknown`-iff claim also proves `ImplExact`**
->     (`flatten_complete`'s obligation), and its internal classes do not recompute the library's
->     own run. (Lead, 2026-11-15; ADR 0034 §6.3, §7.2, the `implNone` tests.)
+>     (`flatten_sound`'s obligation, ADR 0034): every explicit `no` an implementation returns is
+>     true. An implementation that cannot decide returns `open`, and its question is passed through
+>     and cited (an `unknown`). But an implementation that claims `no` falsely makes a composed run
+>     answer `notElementary` with nothing cited, and nothing checks this at run time. **Untrusted
+>     producers sit only at leaf oracles, never inside an implementation** (a producer could supply
+>     a false `no`). **Any completeness or `unknown`-iff claim also proves `ImplExact`**
+>     (`flatten_complete`'s obligation). (Lead, 2026-11-15/16; ADR 0034 §6.3, §7.2, the `implNone`
+>     and `implLiar` tests.)
 
-**Evidence:** Appendix B's `implNone`:
-- three `#guard`s: `neg`, `cited = []`, `.notElementary` for `8`;
-- `implNone_not_exact`.
+**Evidence** (Appendix B, v2.1):
+- **`implNone`** (never answers): `unknown [inr 8]`;
+- **`implLiar`** (claims `no` falsely): `.notElementary` with `cited = []`, and
+  `implLiar_not_sound`.
 
 ## 8. Plan notes (unchanged from v1 except L3)
 
@@ -616,14 +634,16 @@ re-proved from it, statement unchanged). It is on branch `p11b-iff-any-oracle` (
 >   reducible transparency (`Lvl (n+1)` is `Frac (Lvl n)` only through `levelDataK`), and Lean
 >   refuses `[local reducible]` on `levelDataK`.
 
-**The mutation harness's proofs-on mode** (§7.8 (b)): a change to `scripts/mutate_common.py` (trust
-base), proposed for sign-off.
+**The mutation harness's proofs-on mode** (§7.8): **signed off** (lead, 2026-11-16).
+- branch `mutate-proofs-on`, with its self-test `scripts/test_mutate_common.py` (9 new cases with
+  negative controls);
+- merged through `gate_merge.sh`.
 
 ## 11. Estimate and stop triggers
 
 **S0's build:** D1–D10, D12, D13 and S1–S10, S15–S19 into `Risch/Spec/`, plus `Test/Spec*.lean`.
 D11 is not moved; it goes to S1/S3.
-- **Estimate:** 900–1,400 lines (the draft is 589 lines and the tests 266); 3–4 days.
+- **Estimate:** 900–1,400 lines (the draft is 747 lines and the tests 266); 3–4 days.
 
 **Stop triggers:**
 1. any S1–S10 or S15–S19 proof fails when moved into the library;
@@ -654,7 +674,15 @@ D11 is not moved; it goes to S1/S3.
 | **L3** | §8.3: the Mazur argument written out |
 | **L4** | `MonoKind.general`; `refused`'s origin stated (D8b); stop trigger 5 |
 
-## Appendix A: `Draft.lean` (v2)
+### 12.1 Changes in v2.1 (the lead's decisions on v2, 2026-11-16)
+
+| decision | change |
+|---|---|
+| (1) raw metric | §5: decided; the overrun accepted once; S1's estimate from the raw figure |
+| (2) pass-through citation | D5: `IOut`, `Problems.plus`, `Prog.mapL`, the pass-through `flatten`, and the helper lemmas `cont_eval_path`, `path_flatten`. S3, S4 and S18 re-proved. `ImplComplete` dropped. Tests: `implNone` gives `unknown`, `implLiar` and `implLiar_not_sound` the residual obligation, `implBad` passed through. §6.3's internal-recomputation rule withdrawn. Item 12's text updated. Failure-site rows split |
+| (3) proofs-on harness mode | §7.8: one run in both modes; the mode signed off and gated on branch `mutate-proofs-on` |
+
+## Appendix A: `Draft.lean` (v2.1)
 
 ```lean
 /-
@@ -822,82 +850,217 @@ theorem cited_invariant (hcan : Canonical P) (O O' : Oracle P) (p : Prog P R)
     | none => have := h q; rw [hs, hs'] at this; cases this
     | some b => rw [hcan q a b (h1 a hs) (h2 b hs')]
 
-/-! ### Composition -/
+/-! ### Composition, with pass-through citation (lead, 2026-11-16; review M3's option) -/
 
-def recheck (q : P₁.Q) : Option (P₁.A q) → Option (P₁.A q)
-  | some a => if P₁.chk q a then some a else none
-  | none => none
+/-- **D5a.** What an implementation of a level-1 question returns: a candidate answer (re-checked
+by level 1's checker), an explicit `no` (justified only by `ImplSound`), or `open` (it cannot
+decide). -/
+inductive IOut (A : Type) where
+  | ans (a : A)
+  | no
+  | open_
 
-/-- An implementation of level 1's questions by programs over level 0, returning Spec-typed
-answers (bases, three-valued verdicts, …). -/
-abbrev Impl (P₀ P₁ : Problems) := (q : P₁.Q) → Prog P₀ (Option (P₁.A q))
+/-- An implementation of level 1's questions by programs over level 0. -/
+abbrev Impl (P₀ P₁ : Problems) := (q : P₁.Q) → Prog P₀ (IOut (P₁.A q))
 
-/-- Its contract (stated after re-checking, review L3): if no checked level-1 answer comes out,
-level 1's pessimistic assumption holds, given level 0's on the path. -/
-def ImplSound (impl : Impl P₀ P₁) : Prop :=
-  ∀ q (σ : Strategy P₀), Checked σ → AdmissibleOn σ ((impl q).path σ) →
-    recheck q ((impl q).eval σ) = none → P₁.Pess q
+/-- **D5b.** The composed class: level-0 questions (`inl`) and level-1 **pass-through** questions
+(`inr`). A level-1 question is asked here when its implementation gives `open` or an answer that
+fails level 1's checker; unanswered, it is cited. -/
+abbrev Problems.plus (P₀ P₁ : Problems) : Problems where
+  Q := P₀.Q ⊕ P₁.Q
+  A := fun q => match q with | .inl q => P₀.A q | .inr q => P₁.A q
+  Ok := fun q a => match q, a with | .inl q, a => P₀.Ok q a | .inr q, a => P₁.Ok q a
+  chk := fun q a => match q, a with | .inl q, a => P₀.chk q a | .inr q, a => P₁.chk q a
+  chk_sound := by
+    intro q a h
+    cases q with
+    | inl q => exact P₀.chk_sound q a h
+    | inr q => exact P₁.chk_sound q a h
+  Pess := fun q => match q with | .inl q => P₀.Pess q | .inr q => P₁.Pess q
 
-def flatten (impl : Impl P₀ P₁) : Prog P₁ R → Prog P₀ R
+/-- A level-0 program, read over the composed class. -/
+def Prog.mapL : Prog P₀ R → Prog (Problems.plus P₀ P₁) R
   | .ret r => .ret r
-  | .ask q k => (impl q).bind (fun o => flatten impl (k (recheck q o)))
+  | .ask q k => .ask (.inl q) (fun o => Prog.mapL (k o))
 
-def lift (impl : Impl P₀ P₁) (σ : Strategy P₀) : Strategy P₁ :=
-  fun q => recheck q ((impl q).eval σ)
+/-- The level-0 part of a composed strategy. -/
+def Strategy.left (σ : Strategy (Problems.plus P₀ P₁)) : Strategy P₀ := fun q => σ (.inl q)
 
-theorem lift_checked (impl : Impl P₀ P₁) (σ : Strategy P₀) : Checked (lift impl σ) := by
-  intro q a h
-  unfold lift recheck at h
-  split at h
-  · split at h
-    · cases h; assumption
-    · cases h
-  · cases h
+theorem eval_mapL (σ : Strategy (Problems.plus P₀ P₁)) (p : Prog P₀ R) :
+    (Prog.mapL (P₁ := P₁) p).eval σ = p.eval σ.left := by
+  induction p with
+  | ret r => rfl
+  | ask q k ih => exact ih (σ (.inl q))
 
-theorem eval_flatten (impl : Impl P₀ P₁) (σ : Strategy P₀) (p : Prog P₁ R) :
+theorem path_mapL (σ : Strategy (Problems.plus P₀ P₁)) (p : Prog P₀ R) :
+    (Prog.mapL (P₁ := P₁) p).path σ = (p.path σ.left).map Sum.inl := by
+  induction p with
+  | ret r => rfl
+  | ask q k ih =>
+    exact congrArg (List.cons (Sum.inl q)) (ih _)
+
+/-- **D5c.** Flatten a level-1 program: run each question's implementation over level 0; on
+`open`, or on an answer level 1's checker rejects, ask the question itself (pass-through). -/
+def flatten (impl : Impl P₀ P₁) : Prog P₁ R → Prog (Problems.plus P₀ P₁) R
+  | .ret r => .ret r
+  | .ask q k => (Prog.mapL (impl q)).bind fun o => match o with
+    | .ans a => if P₁.chk q a then flatten impl (k (some a))
+        else .ask (.inr q) (fun o' => flatten impl (k o'))
+    | .no => flatten impl (k none)
+    | .open_ => .ask (.inr q) (fun o' => flatten impl (k o'))
+
+/-- The level-1 strategy a composed strategy induces. -/
+def lift (impl : Impl P₀ P₁) (σ : Strategy (Problems.plus P₀ P₁)) : Strategy P₁ := fun q =>
+  match (impl q).eval σ.left with
+  | .ans a => if P₁.chk q a then some a else σ (.inr q)
+  | .no => none
+  | .open_ => σ (.inr q)
+
+/-- The continuation `flatten` runs after an implementation's output. -/
+def cont (impl : Impl P₀ P₁) (q : P₁.Q) (k : Option (P₁.A q) → Prog P₁ R) :
+    IOut (P₁.A q) → Prog (Problems.plus P₀ P₁) R
+  | .ans a => if P₁.chk q a then flatten impl (k (some a))
+      else .ask (.inr q) (fun o' => flatten impl (k o'))
+  | .no => flatten impl (k none)
+  | .open_ => .ask (.inr q) (fun o' => flatten impl (k o'))
+
+/-- The lift's value from an implementation output. -/
+def liftOut (q : P₁.Q) (σ : Strategy (Problems.plus P₀ P₁)) : IOut (P₁.A q) → Option (P₁.A q)
+  | .ans a => if P₁.chk q a then some a else σ (.inr q)
+  | .no => none
+  | .open_ => σ (.inr q)
+
+theorem flatten_ask (impl : Impl P₀ P₁) (q : P₁.Q) (k : Option (P₁.A q) → Prog P₁ R) :
+    flatten impl (.ask q k) = (Prog.mapL (impl q)).bind (cont impl q k) := by
+  simp only [flatten]
+  first | rfl | (congr 1; funext o; cases o <;> rfl)
+
+theorem lift_eq (impl : Impl P₀ P₁) (σ : Strategy (Problems.plus P₀ P₁)) (q : P₁.Q) :
+    lift impl σ q = liftOut q σ ((impl q).eval σ.left) := by
+  unfold lift liftOut; cases (impl q).eval σ.left <;> rfl
+
+/-- The key step: the continuation's run is the run of `k` at the lifted answer, and its path
+contains `k`'s flattened path (plus `inr q` when the output is passed through). -/
+theorem cont_eval_path (impl : Impl P₀ P₁) (σ : Strategy (Problems.plus P₀ P₁)) (q : P₁.Q)
+    (k : Option (P₁.A q) → Prog P₁ R) (o : IOut (P₁.A q)) :
+    (cont impl q k o).eval σ = (flatten impl (k (liftOut q σ o))).eval σ ∧
+    (flatten impl (k (liftOut q σ o))).path σ ⊆ (cont impl q k o).path σ ∧
+    ((∀ a, o = .ans a → P₁.chk q a = false) → o ≠ .no → Sum.inr q ∈ (cont impl q k o).path σ) := by
+  cases o with
+  | ans a =>
+    by_cases h : P₁.chk q a = true
+    · simp only [cont, liftOut, h, ↓reduceIte]
+      refine ⟨?_, ?_, ?_⟩
+      · first | rfl | trivial
+      · first | exact List.Subset.refl _ | trivial
+      · intro hr _; exact absurd (hr a rfl) (by simp [h])
+    · simp only [cont, liftOut, h, Bool.false_eq_true, ↓reduceIte, Prog.path]
+      refine ⟨?_, ?_, ?_⟩
+      · first | rfl | trivial
+      · first | exact List.subset_cons_self _ _ | trivial | simp
+      · intro _ _; first | exact List.mem_cons_self .. | simp
+  | no =>
+    refine ⟨?_, ?_, ?_⟩
+    · first | rfl | trivial
+    · first | exact List.Subset.refl _ | trivial | simp [cont, liftOut]
+    · intro _ h; exact absurd rfl h
+  | open_ =>
+    simp only [cont, liftOut, Prog.path]
+    refine ⟨?_, ?_, ?_⟩
+    · first | rfl | trivial
+    · first | exact List.subset_cons_self _ _ | trivial | simp
+    · intro _ _; first | exact List.mem_cons_self .. | simp
+
+theorem eval_flatten (impl : Impl P₀ P₁) (σ : Strategy (Problems.plus P₀ P₁)) (p : Prog P₁ R) :
     (flatten impl p).eval σ = p.eval (lift impl σ) := by
   induction p with
   | ret r => rfl
   | ask q k ih =>
-    simp only [flatten, Prog.eval_bind, Prog.eval]
+    rw [flatten_ask, Prog.eval_bind, eval_mapL, (cont_eval_path impl σ q k _).1]
+    show _ = (k (lift impl σ q)).eval (lift impl σ)
+    rw [lift_eq]
     exact ih _
 
-theorem path_flatten (impl : Impl P₀ P₁) (σ : Strategy P₀) (p : Prog P₁ R) :
-    ∀ q ∈ p.path (lift impl σ), (impl q).path σ ⊆ (flatten impl p).path σ := by
+/-- Every level-1 question on the lifted path had its implementation run (as `inl` questions) and,
+when the lift is not a checked implementation answer, was itself asked (`inr q`). -/
+theorem path_flatten (impl : Impl P₀ P₁) (σ : Strategy (Problems.plus P₀ P₁)) (p : Prog P₁ R) :
+    ∀ q ∈ p.path (lift impl σ),
+      ((impl q).path σ.left).map Sum.inl ⊆ (flatten impl p).path σ ∧
+      ((∀ a, (impl q).eval σ.left = .ans a → P₁.chk q a = false) →
+        (impl q).eval σ.left ≠ .no → Sum.inr q ∈ (flatten impl p).path σ) := by
   induction p with
   | ret r => intro q hq; cases hq
   | ask q₀ k ih =>
     intro q hq
-    simp only [Prog.path, List.mem_cons] at hq
-    simp only [flatten, Prog.path_bind]
-    rcases hq with rfl | hq
-    · exact List.subset_append_left _ _
-    · intro x hx
-      exact List.mem_append_right _ (ih _ q hq hx)
+    have hq' : q = q₀ ∨ q ∈ (k (lift impl σ q₀)).path (lift impl σ) := by
+      simpa [Prog.path] using hq
+    rw [flatten_ask, Prog.path_bind, path_mapL, eval_mapL]
+    obtain ⟨-, hsub, hin⟩ := cont_eval_path impl σ q₀ k ((impl q₀).eval σ.left)
+    rcases hq' with rfl | hq'
+    · exact ⟨List.subset_append_left _ _, fun hr hn => List.mem_append_right _ (hin
+        (fun a ha => hr a ha) hn)⟩
+    · rw [lift_eq] at hq'
+      obtain ⟨h1, h2⟩ := ih _ q hq'
+      exact ⟨fun x hx => List.mem_append_right _ (hsub (h1 hx)),
+        fun hr hn => List.mem_append_right _ (hsub (h2 hr hn))⟩
 
-/-- Admissibility lifts through a sound implementation. -/
-theorem admissible_lift {impl : Impl P₀ P₁} (hi : ImplSound impl) (σ : Strategy P₀)
-    (hσ : Checked σ) (p : Prog P₁ R) (hadm : AdmissibleOn σ ((flatten impl p).path σ)) :
+theorem lift_checked (impl : Impl P₀ P₁) {σ : Strategy (Problems.plus P₀ P₁)} (hσ : Checked σ) :
+    Checked (lift impl σ) := by
+  intro q a h
+  unfold lift at h
+  cases he : (impl q).eval σ.left with
+  | ans b =>
+    rw [he] at h
+    by_cases hc : P₁.chk q b = true
+    · simp [hc] at h; subst h; exact hc
+    · simp [hc] at h; exact hσ (.inr q) a h
+  | no => rw [he] at h; cases h
+  | open_ => rw [he] at h; exact hσ (.inr q) a h
+
+/-- **D5d.** Soundness of an implementation: under a checked, admissible level-0 strategy, an
+explicit `no` is true. (`open` needs no justification: it is passed through and cited.) -/
+def ImplSound (impl : Impl P₀ P₁) : Prop :=
+  ∀ q (σ : Strategy P₀), Checked σ → AdmissibleOn σ ((impl q).path σ) →
+    (impl q).eval σ = .no → P₁.Pess q
+
+/-- Admissibility lifts through a sound implementation, with pass-through questions. -/
+theorem admissible_lift {impl : Impl P₀ P₁} (hi : ImplSound impl)
+    {σ : Strategy (Problems.plus P₀ P₁)} (hσ : Checked σ) (p : Prog P₁ R)
+    (hadm : AdmissibleOn σ ((flatten impl p).path σ)) :
     AdmissibleOn (lift impl σ) (p.path (lift impl σ)) := by
   intro q hq hnone
-  exact hi q σ hσ (fun x hx => hadm x (path_flatten impl σ p q hq hx)) hnone
+  obtain ⟨h1, h2⟩ := path_flatten impl σ p q hq
+  unfold lift at hnone
+  cases he : (impl q).eval σ.left with
+  | ans a =>
+    rw [he] at hnone
+    by_cases hc : P₁.chk q a = true
+    · simp [hc] at hnone
+    · simp [hc] at hnone
+      exact hadm (.inr q) (h2 (fun b hb => by rw [he] at hb; cases hb; simpa using hc)
+        (by rw [he]; exact nofun)) hnone
+  | no =>
+    refine hi q σ.left (fun x b hb => hσ (.inl x) b hb) (fun x hx hn => ?_) he
+    exact hadm (.inl x) (h1 (List.mem_map_of_mem hx)) hn
+  | open_ =>
+    rw [he] at hnone
+    exact hadm (.inr q) (h2 (fun b hb => by rw [he] at hb; cases hb) (by rw [he]; exact nofun)) hnone
 
+/-- **S3.** Soundness composes through a sound implementation (pass-through included). -/
 theorem flatten_sound {sp : Spec R} {p : Prog P₁ R} (hp : SoundProg sp p)
     {impl : Impl P₀ P₁} (hi : ImplSound impl) : SoundProg sp (flatten impl p) := by
   refine ⟨fun σ hσ hneg => ?_, fun σ hσ hadm => ?_⟩
   · rw [eval_flatten] at hneg ⊢
-    exact hp.1 _ (lift_checked impl σ) hneg
+    exact hp.1 _ (lift_checked impl hσ) hneg
   · rw [eval_flatten]
-    exact hp.2 _ (lift_checked impl σ) (admissible_lift hi σ hσ p hadm)
+    exact hp.2 _ (lift_checked impl hσ) (admissible_lift hi hσ p hadm)
 
-/-- **Iterated composition** (review L4): implementations compose. -/
+/-- **S4.** Implementations compose (the composed one runs over `plus (plus …)`). -/
 theorem implSound_comp {i01 : Impl P₀ P₁} {i12 : Impl P₁ P₂} (h01 : ImplSound i01)
     (h12 : ImplSound i12) : ImplSound (fun q => flatten i01 (i12 q)) := by
-  intro q σ hσ hadm hnone
-  rw [eval_flatten] at hnone
-  exact h12 q (lift i01 σ) (lift_checked i01 σ) (admissible_lift h01 σ hσ (i12 q) hadm) hnone
-
-
+  intro q σ hσ hadm hno
+  rw [eval_flatten] at hno
+  exact h12 q (lift i01 σ) (lift_checked i01 hσ) (admissible_lift h01 hσ (i12 q) hadm) hno
 
 /-! ## D7: refinement of a concrete run by its tree -/
 
@@ -1079,20 +1242,18 @@ theorem unknown_iff {Cert W : Type} {Goal : Prop} {p : Prog P (Res Cert W)}
 /-! ## D5′: completeness through composition (review M3) -/
 
 /-- **D5′.** An implementation is exact when, under every CORRECT lower strategy admissible on its
-path, a missing (re-checked) answer means the upper pessimistic assumption holds. It implies
-`ImplSound` (checked strategies are correct). **Design consequence:** an upper class whose checker
-recomputes the LIBRARY's own run rejects correct answers built from other correct lower answers, so it
-cannot be exact; internal (non-leaf) classes check certificates (e.g. positives by differentiation),
-and their negatives travel as `none` (review M3; ADR §7.12). -/
+path, an explicit `no` is true. With pass-through, `open` and rejected answers need nothing: they
+are asked as level-1 questions, which a correct strategy answers (or leaves to a true `Pess`). So an
+implementation that never claims `no` is exact, and an internal class may check by recomputation
+without losing completeness (a correct answer it rejects is passed through). -/
 def ImplExact (impl : Impl P₀ P₁) : Prop :=
   ∀ q (σ : Strategy P₀), Correct σ → AdmissibleOn σ ((impl q).path σ) →
-    recheck q ((impl q).eval σ) = none → P₁.Pess q
+    (impl q).eval σ = .no → P₁.Pess q
 
 theorem ImplExact.toSound {impl : Impl P₀ P₁} (h : ImplExact impl) : ImplSound impl :=
   fun q σ hσ hadm hn => h q σ (checked_correct hσ) hadm hn
 
-/-- Completeness under exact strategies (correct answers, and missing answers truthful): the form
-that composes. Correct + decisive on the path is a special case (`completeE_toComplete`). -/
+/-- Completeness under exact strategies (correct answers; missing answers truthful). -/
 def CompleteProgE {Cert W : Type} (Goal : Prop) (p : Prog P (Res Cert W)) : Prop :=
   ∀ σ : Strategy P, Correct σ → AdmissibleOn σ (p.path σ) → (Goal ↔ ∃ c, p.eval σ = .pos c)
 
@@ -1100,19 +1261,44 @@ theorem completeE_toComplete {Cert W : Type} {Goal : Prop} {p : Prog P (Res Cert
     (h : CompleteProgE Goal p) : CompleteProg Goal p :=
   fun σ hσ hd => h σ hσ (fun q hq hn => absurd hn (hd q hq))
 
+theorem lift_correct (impl : Impl P₀ P₁) {σ : Strategy (Problems.plus P₀ P₁)} (hσ : Correct σ) :
+    Correct (lift impl σ) := by
+  intro q a h
+  unfold lift at h
+  cases he : (impl q).eval σ.left with
+  | ans b =>
+    rw [he] at h
+    by_cases hc : P₁.chk q b = true
+    · simp [hc] at h; subst h; exact P₁.chk_sound q _ hc
+    · simp [hc] at h; exact hσ (.inr q) a h
+  | no => rw [he] at h; cases h
+  | open_ => rw [he] at h; exact hσ (.inr q) a h
+
 /-- **S18 (`flatten_complete`).** Completeness composes through an exact implementation. -/
 theorem flatten_complete {Cert W : Type} {Goal : Prop} {p : Prog P₁ (Res Cert W)}
     (hp : CompleteProgE Goal p) {impl : Impl P₀ P₁} (hi : ImplExact impl) :
     CompleteProgE Goal (flatten impl p) := by
   intro σ hσ hadm
   rw [eval_flatten]
-  refine hp _ (checked_correct (lift_checked impl σ)) ?_
+  refine hp _ (lift_correct impl hσ) ?_
   intro q hq hnone
-  exact hi q σ hσ (fun x hx => hadm x (path_flatten impl σ p q hq hx)) hnone
+  obtain ⟨h1, h2⟩ := path_flatten impl σ p q hq
+  unfold lift at hnone
+  cases he : (impl q).eval σ.left with
+  | ans a =>
+    rw [he] at hnone
+    by_cases hc : P₁.chk q a = true
+    · simp [hc] at hnone
+    · simp [hc] at hnone
+      exact hadm (.inr q) (h2 (fun b hb => by rw [he] at hb; cases hb; simpa using hc)
+        (by rw [he]; exact nofun)) hnone
+  | no =>
+    refine hi q σ.left (fun x b hb => hσ (.inl x) b hb) (fun x hx hn => ?_) he
+    exact hadm (.inl x) (h1 (List.mem_map_of_mem hx)) hn
+  | open_ =>
+    rw [he] at hnone
+    exact hadm (.inr q) (h2 (fun b hb => by rw [he] at hb; cases hb) (by rw [he]; exact nofun)) hnone
 
-/-- The reviewer's checked-form variant (Probe.lean), kept: completeness over checked strategies. -/
-def ImplComplete (impl : Impl P₀ P₁) : Prop :=
-  ∀ q (σ : Strategy P₀), Checked σ → (∀ x, σ x ≠ none) → recheck q ((impl q).eval σ) ≠ none
 
 /-! ## D10: the leaf classes as one sum class, indexed by presentations (review M2) -/
 
@@ -1248,7 +1434,7 @@ theorem MonoStep.extends {k : Lev} (s : MonoStep k) (hreg : s.Regular) {C L : Ty
 end Risch.S0
 ```
 
-## Appendix B: `Tests.lean` (v2)
+## Appendix B: `Tests.lean` (v2.1)
 
 ```lean
 /-! # ADR 0034 tests (appended to the draft; `#guard`s count for the mutation harness) -/
@@ -1316,31 +1502,44 @@ abbrev By4 : Problems where
   chk_sound := by intro n b h; simp at h; subst h; simp
   Pess := fun n => n % 4 ≠ 0
 
-/-- A correct implementation: ask `n` even, then `n/2` even. -/
+/-- A correct implementation: ask `n` even, then `n/2` even; undecided below → `open`. -/
 def implGood : Impl Even By4 := fun (n : ℕ) =>
   .ask (n : Even.Q) fun o => match o with
     | some true => .ask ((n / 2 : ℕ) : Even.Q) fun o' => match o' with
-        | some b => .ret (some b)
-        | none => .ret none
-    | some false => .ret (some false)
-    | none => .ret none
+        | some b => .ret (.ans b)
+        | none => .ret .open_
+    | some false => .ret (.ans false)
+    | none => .ret .open_
 
-/-- A buggy implementation: always claims divisible by 4. Its answers fail By4's re-check. -/
-def implBad : Impl Even By4 := fun _ => .ret (some true)
+/-- A buggy implementation: always answers "divisible by 4". Wrong answers fail By4's re-check and
+are passed through (asked as level-1 questions), not believed. -/
+def implBad : Impl Even By4 := fun _ => .ret (.ans true)
 
 def q1 (n : ℕ) : Prog By4 R0 :=
   .ask (n : By4.Q) fun o => match o with
     | some true => .ret (.pos ())
     | _ => .ret .neg
 
-#guard (flatten implGood (q1 8)).eval (stratOf honest) = .pos ()
-#guard (flatten implGood (q1 6)).eval (stratOf honest) = .neg
-#guard (flatten implGood (q1 8)).path (stratOf honest) = [((8 : ℕ) : Even.Q), ((4 : ℕ) : Even.Q)]
--- a buggy lower implementation's wrong answer is re-checked away: q1 6 stays negative
-#guard (flatten implBad (q1 6)).eval (stratOf honest) = .neg
-#guard (flatten implBad (q1 8)).eval (stratOf honest) = .pos ()
--- citations of the composed run are level-0 questions
-#guard cited silent (flatten implGood (q1 8)) = [((8 : ℕ) : Even.Q)]
+/-- Oracles over the composed class: level-0 questions answered (or not); level-1 pass-through
+questions unanswered. -/
+def honestP : Oracle (Problems.plus Even By4) := fun q => match q with
+  | .inl n => some ((show ℕ from n) % 2 == 0)
+  | .inr _ => none
+def silentP : Oracle (Problems.plus Even By4) := fun _ => none
+
+abbrev Q01 := (Problems.plus Even By4).Q
+abbrev A01 := Answer Unit Unit Q01 Unit
+
+#guard (flatten implGood (q1 8)).eval (stratOf honestP) = .pos ()
+#guard (flatten implGood (q1 6)).eval (stratOf honestP) = .neg
+#guard (flatten implGood (q1 8)).path (stratOf honestP) = [(.inl (8 : ℕ) : Q01), .inl (4 : ℕ)]
+#guard cited honestP (flatten implGood (q1 6)) = []
+-- a buggy implementation's wrong positive is re-checked away AND passed through: cited, so unknown
+#guard (flatten implBad (q1 6)).eval (stratOf honestP) = .neg
+#guard (report (Ref := Unit) honestP (flatten implBad (q1 6)) : A01) = .unknown [.inr (6 : ℕ)]
+#guard (flatten implBad (q1 8)).eval (stratOf honestP) = .pos ()
+-- undecided below: the level-0 question and the passed-through level-1 question are both cited
+#guard cited silentP (flatten implGood (q1 8)) = [(.inl (8 : ℕ) : Q01), .inr (8 : ℕ)]
 
 /-- Two leaf classes in one sum. -/
 abbrev Two : Bool → Problems := fun b => if b then Even else By4
@@ -1372,16 +1571,22 @@ abbrev Never : Problems where
 #guard cited (P := Never) (fun (n : ℕ) => some (n % 2 == 0))
   (.ask ((4 : ℕ) : Never.Q) (fun _ => .ret (.neg : R0))) = [((4 : ℕ) : Never.Q)]
 
-/-- **A degenerate implementation that is NOT `ImplSound`**: it never answers the upper question.
-The composed run then takes the pessimistic branch with NOTHING cited at level 0 (every level-0
-question it asked was answered): a wrong `notElementary` for `8`. Only the proof obligation
-`ImplSound` (hypothesis of `flatten_sound`) excludes this; it is not checked at run time. -/
-def implNone : Impl Even By4 := fun (n : ℕ) => .ask (n : Even.Q) fun _ => .ret none
+/-- **A broken implementation that never answers** (lead, 2026-11-16: pass-through citation). With
+pass-through, its run asks the level-1 question itself; unanswered, it is CITED: the report is
+`unknown`, not `notElementary` (v2's wrong verdict is gone). -/
+def implNone : Impl Even By4 := fun (n : ℕ) => .ask (n : Even.Q) fun _ => .ret .open_
 
-#guard (flatten implNone (q1 8)).eval (stratOf honest) = .neg
-#guard cited honest (flatten implNone (q1 8)) = []
-#guard (report (Ref := Unit) honest (flatten implNone (q1 8)) : A0) = .notElementary
+#guard (flatten implNone (q1 8)).eval (stratOf honestP) = .neg
+#guard cited honestP (flatten implNone (q1 8)) = [(.inr (8 : ℕ) : Q01)]
+#guard (report (Ref := Unit) honestP (flatten implNone (q1 8)) : A01) = .unknown [.inr (8 : ℕ)]
 
+/-- **A broken implementation that CLAIMS `no`** (explicitly, falsely). Pass-through cannot help: an
+explicit `no` is taken as a no, and the run reports a wrong `notElementary` for `8`. Only the proof
+obligation `ImplSound` excludes this (`implLiar_not_sound`); it is not checked at run time. -/
+def implLiar : Impl Even By4 := fun _ => .ret .no
+
+#guard (report (Ref := Unit) honestP (flatten implLiar (q1 8)) : A01) = .notElementary
+#guard cited honestP (flatten implLiar (q1 8)) = []
 /-! ## v2: D9 (correct-answer completeness), the iff, exactness, faithful `Pess`, D12 -/
 
 theorem even_okComplete : OkComplete Even := fun n => ⟨n % 2 == 0, by simp⟩
@@ -1418,46 +1623,27 @@ theorem even_pessFaithful : PessFaithful Even (fun n => n % 2 = 0) := fun _ => I
 #guard decide (Even.Pess (3 : ℕ))
 #guard !decide (Even.Pess (4 : ℕ))
 
-/-- `implGood` is exact (so `flatten_complete` applies to it). -/
+/-- `implGood` is exact: it never claims `no` (it answers or passes through). -/
 theorem implGood_exact : ImplExact implGood := by
-  intro n0 σ hσ hadm hnone
-  obtain ⟨n, rfl⟩ : ∃ n : ℕ, n = n0 := ⟨n0, rfl⟩
-  show n % 4 ≠ 0
+  intro n σ _ _ hno
+  revert hno
+  simp only [implGood, Prog.eval]
   cases h1 : σ (n : Even.Q) with
-  | none =>
-    have hp : n % 2 ≠ 0 := hadm (n : Even.Q) (by simp [implGood, Prog.path]) h1
-    omega
+  | none => simp [Prog.eval]
   | some b =>
-    have hb : (b = true ↔ n % 2 = 0) := hσ _ _ h1
     cases b with
-    | false =>
-      have hn : n % 2 ≠ 0 := fun h => by simpa using hb.2 h
-      omega
+    | false => simp [Prog.eval]
     | true =>
-      have hn2 : n % 2 = 0 := hb.1 rfl
-      cases h2 : σ ((n / 2 : ℕ) : Even.Q) with
-      | none =>
-        have hp : (n / 2) % 2 ≠ 0 :=
-          hadm ((n / 2 : ℕ) : Even.Q) (by simp [implGood, Prog.path, h1]) h2
-        omega
-      | some c =>
-        have hc : (c = true ↔ (n / 2) % 2 = 0) := hσ _ _ h2
-        have hr : recheck (P₁ := By4) n (some c) = none := by
-          simpa [implGood, Prog.eval, h1, h2] using hnone
-        simp only [recheck, By4] at hr
-        cases c with
-        | true =>
-          have : (n / 2) % 2 = 0 := hc.1 rfl
-          simp at hr; omega
-        | false =>
-          have : (n / 2) % 2 ≠ 0 := fun h => by simpa using hc.2 h
-          simp at hr; omega
+      cases h2 : σ ((n / 2 : ℕ) : Even.Q) <;> simp [Prog.eval, h2]
 
-/-- Control: `implNone` is not exact (nor sound): it leaves `8` unanswered though `8 % 4 = 0`. -/
-theorem implNone_not_exact : ¬ ImplExact implNone := by
+/-- With pass-through, the never-answering `implNone` is exact (it never claims `no`). -/
+theorem implNone_exact : ImplExact implNone := by
+  intro n σ _ _ hno; simp [implNone, Prog.eval] at hno
+
+/-- Control: `implLiar` is not sound (it claims `no` for `8`, divisible by 4). -/
+theorem implLiar_not_sound : ¬ ImplSound implLiar := by
   intro h
-  have := h (8 : ℕ) (stratOf honest) (checked_correct (stratOf_checked honest))
-    (fun q hq hn => by simp [implNone, Prog.path, stratOf, honest] at hq hn) (by rfl)
+  have := h (8 : ℕ) (stratOf honest) (stratOf_checked honest) (fun _ hq _ => by cases hq) rfl
   simp [By4] at this
 
 /-- `flatten_complete` instantiated: the composed run `flatten implGood (q1 n)` is complete. -/
