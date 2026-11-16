@@ -12,6 +12,16 @@
   user-facing router, after ADR 0028's amendment R has landed (build on routeExpr4), with checklist
   item 11's producer-path conservativity guard. Stop for my review brief."
 
+## The lead's answers (2026-11-16), recorded as the review starts
+
+1. **Q1, the order:** keep `routeExpr4` first (conservative by construction). But measure the 25
+   entries over 300 s through the **compiled** `routecheck` (the 300 s limit is the interpreted
+   runner's) and record how many finish; if most do not, report, and the order is revisited with
+   that data. *Result: §4a (pending at this commit).*
+2. **Q2:** a separate `prF` argument, yes.
+3. **Q3:** an amendment of ADR 0031, yes.
+4. **Q4:** `routeExpr5` becomes user-facing after review, as amendment R.
+
 ## Summary
 
 - **Decision:** a new run `routeExpr5` calls amendment R's `routeExpr4` first and acts **only
