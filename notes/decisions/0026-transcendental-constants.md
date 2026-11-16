@@ -1,0 +1,1576 @@
+# ADR 0026: transcendental constants for `integral` answers (an interval layer; constants as indeterminates, with side conditions)
+
+Status: **draft v1, for the lead's review brief (2026-11-14). Not signed off.** Nothing in `Risch/`
+is changed. Number reserved on `main` (`44f2b50`, rule 14b). Branch `adr26-constants`
+(`~/scratch/wt-spike-interval-arithmetic`). The draft is `~/scratch/adr26/lean/Draft.lean`
+(Appendix A), the tests are `~/scratch/adr26/lean/Tests.lean` (Appendix B), and the producer and
+mutation spec are Appendix C. Every statement in the draft is `sorry`.
+
+Follows the spike `~/scratch/spike-ia/REPORT.md` (2026-11-13, cited as **spike**) and the lead's
+decisions of 2026-11-14:
+1. `integral` answers may carry explicit side conditions on the constants;
+2. real-only conditions are stated hypotheses until S7 (the real model);
+3. build on `dyadic_interval`, behind a small interface of our own;
+4. scope: the interval layer (÷, exp, log, √, π) and constants as indeterminates in towers, for
+   `integral` answers only; side conditions classified structural or real-only and discharged by
+   certificate; `notElementary` with constants deferred; corpus reach measured through the Lean
+   entry points.
+
+Cites ADR 0008 (`Expr`, `ExpLog`, the walk D4, the builder D7), ADR 0018 (M2-I, `integral` by
+certificate: this ADR follows its shape), ADR 0006 (`spanQ`, `Tower.theta/rad/w`) and the
+scoping notes `tower-construction-scope.md` §4 and the spike. *Our reading* marks interpretation.
+
+## Summary
+
+- **What it adds.** A fifth entry point, `Risch.Const.integrateC e G`: `integral` for an exp/log
+  expression whose subterms include constants beyond `ℚ` (`log 2`, `e`, `3ˣ = exp(x·log 3)`, `x^e`),
+  given a producer's antiderivative `G`, as in ADR 0018. The answer carries **side conditions**:
+  `G`'s conditions (`Expr.conditions`), each in one of four classes computed by the run.
+- **Constants are tower steps with derivative 0.** ADR 0008's walk already builds them
+  (`Step.log 2` has `t′ = 2′/2 = 0`); only the builder turned them into `logConst`/`expConst`
+  reports. The new builder `decideC` makes them steps after trying a relation over the constant
+  steps so far (`log 4 = 2·log 2`, `e^{x+1} = e·eˣ`, `2^{2x−1} = (2ˣ)²/2`).
+- **The meaning is a specialization, not an embedding** (decision 2; this corrects the spike).
+  ADR 0018 reads constants through a field hom `σ : K →+* L`. For `K = ℚ(c)` that hom exists only
+  when the constants are algebraically independent in `L`, so in a structure where `Lg 2 = 1`
+  every statement would hold vacuously. Instead, KC1 gives a ring hom `ψ` from a **subring** of the
+  formal tower into `L`, compatible with the derivations, defined wherever `e` is. No regularity,
+  no transcendence: `ψ(c) = Lg 2`, whatever `Lg 2` is.
+- **Side-condition classes** (C5): `fromE` (also a condition of `e`), `structural` (true in every
+  exp/log structure: KC2), `realOnly` (closed, neither: a stated hypothesis; its real reading is
+  checked by the interval layer, KC4), `openC` (involves `x`: a hypothesis, as ADR 0018's "`G`
+  defined"). `integral` means `e = G′` wherever `e` is defined and the `openC` and `realOnly`
+  conditions hold (C9, KC3).
+- **The interval layer** (part I): a dyadic-interval evaluator `evalI` for closed expressions, with
+  `÷`, `exp`, `log` (and `√`, `π` as separate enclosures for the follow-ups), and a checker
+  `checkReal`. It is built on Mathlib's `Inclusion.Interval Dyadic` and its `add/neg/mul/pow`
+  lemmas, behind our interface (`Mem`, `realVal`, `evalI`, `Cond.RealHolds`, `checkReal`). `log`
+  is **verified by `exp`**: a candidate bound is kept only if `exp`'s enclosure certifies it, so
+  `log`'s soundness is `exp`'s.
+- **The run refuses** unless every real-only condition is certified at one precision of a fixed
+  schedule (`[24, 64, 160]` bits), and the formal model's precondition `famOK` holds (KC6).
+- **Corpus reach (measured through `integrateC` in Lean):** *(pending: see `~/scratch/adr26/STATUS.md`)*
+- **No `notElementary`, no `unknown`.** `risch` and every signed-off file are untouched (new files
+  only, ADR 0015's pattern).
+- **Plan:** S1–S4, 2,600–4,700 Lean lines, timebox caps summing to 14 working days, stop triggers
+  T1–T5.
+
+## Corrections to the spike (rule 5)
+
+| spike claim | correction |
+|---|---|
+| §3: constants enter "through ADR 0012's `TowerK K`" with `K = ℚ(c₁,…,c_k)` | **Wrong for the meaning.** ADR 0018's statements read `K` through `σ : K →+* L` (K9 `exists_baseK` needs `X` transcendental over `σ(K)` and `σ` injective). For `K = ℚ(c)` such a `σ` sending `c ↦ Lg 2` exists only if `Lg 2` is transcendental in `L`, which no `ExpLog` axiom forces (the structure `E n = 2ⁿ` has `Lg 2 = 1`). Every "structural" answer would then be vacuous in those structures. This draft keeps `K = ℚ`, puts the constants in the tower as derivative-0 steps, and replaces the embedding by a specialization (KC1). |
+| §4: "10 of 12 [Rubi] side conditions are structural" | Measured through the Lean run: *(pending: see `~/scratch/adr26/STATUS.md`)* |
+| §2: a `RealNZ` predicate proved per instance by the `dyadic_interval` tactic | A tactic cannot be called by the run. The draft builds a **computable** evaluator over `Inclusion.Interval Dyadic` with one soundness statement (`evalI_mem`), so the run itself checks the real-only conditions and the answer carries the result. Still "built on `dyadic_interval`" (its interval type and lemmas), behind our interface. |
+| §6: corpus counts by script | Superseded by the Lean measurement below (checklist item 9). |
+
+## Build notes (what drafting found; rule 5)
+
+- **`famOK` v0 was unsound for non-vacuity.** It tested integer multiplicative relations among the
+  rational arguments of constant `log` steps, so `log 4`, `log 2` as two steps (`2 = 4^{1/2}`)
+  passed, though `ofFamilies` needs `zprod` injective. Found by a guard (the formal zero
+  `log 4 − 2·log 2` with `log 4` first reached the real-only check instead of a refusal). v1 tests
+  rational dependence of the prime-exponent vectors (`expSpan`). Guards for both orders.
+- **ADR 0008's `decide` fails internally (no report) on a non-rational constant remainder**, e.g.
+  `2^{2x−1} = exp((2x − 1)·log 2)` over `2ˣ`: its `ratOf` of `−log 2` is `none`. `decideC` v0 caught
+  only the `logConst`/`expConst` reports; v1 handles every non-witness answer of `decide` by the
+  remainder (R-exp-1215's `G` needs it).
+- **ADR 0008's `visitOrder` puts `log 4` before `log 2`** when `log 4` is written first (closed logs
+  form one group whose base is the first). R-exp-1214 and R-exp-1215 were then refused. Hence
+  `visitOrderC` (decision 1).
+- **Interpreted cost.** The builder's `spanQ` (ADR 0008's `decide`) dominates: one step of R-log-475
+  took 125 s at level 3; R-exp-1063 spent over 13 minutes in one `decide` at level 4. The library
+  runs interpreted in `#eval`/`#guard` (no compiled corpus runner for this entry point yet; S4).
+
+## Context
+
+- **ADR 0008** builds a regular tower from an expression with checked witnesses. Its builder
+  reports `logConst N k κ` (a new constant `log κ`) and `expConst N k q` (`e^q`), and decides
+  nothing there. In the exp/log corpus that is 8 `logConst` and 1 `expConst` entry.
+- **ADR 0018** answers `integral` by certificate over a number field `K`: build `e + G`, check,
+  decide `D(vG) = ve`. Its meaning reads `K` through `σ` and needs `K` algebraic over `ℚ`.
+- **The `ExpLog` axioms do not fix the constants.** `logTwo_not_forced` (ADR 0008): `log(2x) ≠
+  log x` is consistent. `negTwo` (ADR 0008 v3): `log(−2)` is defined in some structure. And `E n =
+  2^{−n}` on `A = ℤ` gives `Lg 2 = −1` (our reading; the same construction as `negTwo`). So
+  `1 + log 2 ≠ 0` is **not** a consequence of the axioms; it is true in the real model.
+- **The spike** surveyed pinned Mathlib: `Mathlib/Tactic/Inclusion/` (the 2026 `dyadic_interval`
+  library: `Interval Dyadic` with `+ − × pow`, no `÷`/`exp`/`log`), the 20-digit `π` bounds, the
+  10-digit `e`/`log 2` bounds, `Real.exp_bound`. No transcendence beyond `irrational_pi`.
+
+## Scope
+
+- **In:**
+  - the interval layer: dyadic enclosures for `÷`, `exp`, `log`, `√`, `π`, the evaluator of closed
+    `Expr`s and the condition checker (part I);
+  - `integrateC`: exp/log expressions over `ℚ` whose constants beyond `ℚ` arise as `log` or `exp`
+    of closed subexpressions, with a producer's `G`; the answer `integral` with classified side
+    conditions, or a refusal (part C).
+- **Out:**
+  - `notElementary` and `unknown` with constants (deferred: the spike's §4, Hermite–Lindemann or
+    Schanuel);
+  - **`π` as an expression.** `Expr` (ADR 0008 D1, signed off) has no `π` leaf, and `π` has no
+    `ExpLog` meaning (`iπ = Lg(−1)` is excluded by `neg_one_not_mem_P`). The 5 rational integrands
+    with `π` (`hyp_results.json`) would also need `√(π² − 8)` (rescaling, deferred). The layer
+    provides `piI` and `sqrtI` (with statements) for that follow-up, F2;
+  - rescaling (`N ≥ 2`): `√x = exp(½·log x)` stays a refusal (R-exp-1234, R-exp-1239);
+  - the real model (S7), which would turn real-only hypotheses into theorems (F1).
+- **No signed-off file is edited.** New files: `Risch/Interval/` (part I) and `Risch/Const/` (part
+  C). ADR 0008's `walk`, `visitOne`, `visitOrder`, `decide` and `Expr` are used unchanged.
+
+## Decisions proposed
+
+1. **Constants are derivative-0 tower steps over `ℚ`, found by the builder.** `decideC` (a new
+   provenance body) answers `gen` for a `log`/`exp` of a closed argument unless a relation over
+   the constant steps applies. `visitOrderC` (also new) visits the logs of rational constants
+   first, smallest height `|num| + den` first, so that `log 2` is the step and `log 4 = 2·log 2` a
+   rewrite. (ADR 0008's `visitOrder` groups all closed logs together with factor 1, so its base is
+   simply the first written: in R-exp-1214 that is `log 4`, and `log 2` then has no integer
+   rewrite. Found by profiling the corpus run; recorded under "Build notes".) For a non-constant argument where `decide` gives no witness, it
+   re-expresses the constant remainder over the constant steps. Everything it proposes is
+   re-checked by ADR 0008's `visitOne`.
+2. **The meaning is a specialization (KC1).** A ring hom from a subring of the top level, compatible
+   with `D`. Its existence needs only that `e` is defined (the nonzero denominators are definedness
+   conditions), not regularity, so `integrateC` does not run the tower check. *Our reading:* the
+   formal tower is a free differential object, and any identity in it specializes wherever the
+   denominators do not vanish. KC1 is the precise form.
+3. **The interval layer is ours, built on Mathlib's interval type** (decision 3 of the lead). One
+   evaluator, one soundness statement per operation, one for the evaluator (`evalI_mem`, with no
+   hypothesis), one for the checker. Mathlib's API is imported only in `Risch/Interval/`.
+   Endpoints are dyadic, so no kernel gcds (CLAUDE.md, ADR 0003 §6); the run executes the
+   evaluator (it is not a kernel check).
+4. **`log` and `√` are verified, not trusted.** `logLoPt` keeps a bisection candidate `l` only when
+   `expPt l`'s upper bound is `≤ a`; `sqrtI` keeps `u` only when `b ≤ u·u` exactly. Their soundness
+   reduces to `expPt`'s and to dyadic multiplication.
+5. **Side conditions are `G`'s conditions, classified by the run** (C5): `fromE`, `structural`
+   (`structOK`, a small grammar with KC2), `realOnly`, `openC`. The classes are computed from `e`
+   and the condition (rule 9c). `structural` is deliberately small: products and powers of
+   nonzero rationals and `E`-values; `E b + 1`; `E q − 1` for rational `q ≠ 0`; homogeneous
+   rational linear forms in logs of rationals that are multiplicatively independent (`logLinNZ`);
+   `E b ∈ P`; `Lg u ∈ A` and integer combinations.
+6. **Real-only conditions are hypotheses of the meaning and certified facts about `ℝ`.** C9 assumes
+   them. KC4 proves their real readings (`Cond.RealHolds`). S7 will connect the two (F1).
+7. **The precision schedule is a constant of the run** (`precs = [24, 64, 160]`, absolute bits), not
+   a witness, so no input chooses it.
+8. **Non-vacuity needs a check (`famOK`), and the run refuses without it.** ADR 0008's non-vacuity
+   (`towerModel`) used regularity to get `ofFamilies`'s injectivity. Without regularity, `famOK`
+   checks it: `θ` ℚ-independent; the non-constant steps' `w` ℚ-independent; constant `log` steps
+   with rational, multiplicatively ℚ-independent arguments. It is conservative: `log(1 + log 2)`
+   is refused (a completeness loss).
+9. **The answer is `integral` or a refusal**, as ADR 0018 v2 (no report exit). A refusal at the
+   precision check is the Richardson case: an `x`-free condition that the run could neither refute
+   by an identity (the walk decides formal zeros exactly) nor certify numerically. Within `famOK`'s
+   class, a true zero there would be an unexpected identity among `log`s of rationals and `e^q`s,
+   which Schanuel's conjecture excludes (*our reading*; Richardson 1992 p.114, Richardson–Fitch
+   1994 Thm 3 p.289; read in the spike). No statement uses Schanuel.
+
+## Definitions for sign-off (Lean text: Appendix A)
+
+| # | names | what |
+|---|---|---|
+| I1 | `DI`, `Mem`, `dDown`, `dUp`, `ratI`, `lo?`, `hi?` | dyadic intervals (Mathlib's `Inclusion.Interval Dyadic`), real membership, outward rounding |
+| I2 | `invI` | inverse; unbounded when the enclosure meets `0` |
+| I3 | `taylor`, `halvings`, `expPt`, `expI` | `exp` at a rational point (Taylor with halving, squarings rounded outward), and on an interval |
+| I4 | `logBracket`, `logLoPt`, `logHiPt`, `logI` | `log` bounds verified by `exp`; unbounded unless the lower end is positive |
+| I5 | `sqrtI` | `√`, verified by exact squaring (not reachable from `Expr`; F2) |
+| I6 | `piI` | `π` from `Real.pi_gt_d20`/`pi_lt_d20` (not reachable from `Expr`; F2) |
+| I7 | `realVal`, `evalI` | the real reading of an expression (`x ↦ 0`; `Real.log`, `⁻¹` total) and its evaluator |
+| I8 | `Expr.Cond.RealHolds`, `posB`, `negB` | the real reading of a condition |
+| I9 | `checkReal` | the condition checker at a precision |
+| C1 | `constIdx` | the constant steps (`wⱼ = 0`) |
+| C2 | `mult`, `factorOver`, `kvec`, `addL`, `ratRel`, `thetaRel`, `constLogRel`, `intSpan` | the builder's relation search (**untrusted helpers**, not for sign-off; re-checked by the walk) |
+| C3 | `visitOrderC`, `decideC`, `buildC` | **provenance bodies, for separate sign-off** (rule 9c: they fix which tower, hence which conditions). `visitOrderC` puts the logs of rational constants first, smallest height first, then ADR 0008's `visitOrder` unchanged |
+| C4 | `closedB`, `logLin?`, `logLinNZ`, `nzB`, `inPB`, `inAB`, `condArg`, `structOK` | structural conditions |
+| C5 | `SideClass`, `classify`, `sideConds` | the classes |
+| C6 | `expSpan`, `famOK` | the formal model's precondition |
+| C7 | `precs` | the precision schedule |
+| C8 | `IntResultC`, `integrateC` | the answer and the run |
+| C9 | `IntResultC.Holds` | the meaning |
+
+**Sanity tests** (CLAUDE.md "When proposing a definition"), in Appendix B: constant steps have
+derivative 0 and are not `x` (the run on `log 2` with `G = x·log 2` answers `integral`, with `G = x`
+refuses); the meaning is not the zero derivation's (`X′ = 1` in every statement); `structOK` is not
+vacuous (it accepts `log 3 ≠ 0`, `1 + e ≠ 0`, rejects `1 + log 2 ≠ 0`, `e⁰ − 1 ≠ 0`, `log 2 − log 2 ≠
+0`); `checkReal` is not vacuous (it certifies `1 + log 2 ≠ 0` and refuses the true zeros
+`log 4 − 2·log 2`, `log e − 1`, `e − e`).
+
+## Statements for sign-off (Appendix A; all `sorry` in the draft)
+
+| # | name | statement (informal) | plan |
+|---|---|---|---|
+| I-a | `ratI_mem` | `q ∈ ratI q prec` | Mathlib's `Rat.toRat_toDyadic_le`, `Rat.lt_toRat_toDyadic_add` (as `ratCast_mem`) |
+| I-b | `invI_mem` | `x ∈ I → x⁻¹ ∈ invI I` | sign cases; `inv_le_inv₀`; rounding as I-a |
+| I-c | `expI_mem` | `x ∈ I → exp x ∈ expI I` | `Real.exp_bound` on `|z| ≤ 1/2`; `exp(y) = exp(y/2ᵏ)^{2ᵏ}` by induction with outward rounding; monotonicity |
+| I-d | `logI_mem` | `x ∈ I → log x ∈ logI I` | from I-c: `exp l ≤ expPt(l).2 ≤ a ≤ x` gives `l ≤ log x`; symmetric upper; `Real.log_le_log` |
+| I-e | `sqrtI_mem` | `x ∈ I → √x ∈ sqrtI I` | `Real.le_sqrt`, `Real.sqrt_le_sqrt` with the squaring checks |
+| I-f | `piI_mem` | `π ∈ piI prec` | `Real.pi_gt_d20`, `Real.pi_lt_d20`, rounding |
+| I-g | `evalI_mem` | `realVal e ∈ evalI prec e`, for **every** `e` | induction; Mathlib's `Interval.add_mem`, `neg_mem`, `mul_mem`, `pow_mem` (via `Dyadic.toRealOrderEmbedding`), I-a–I-d |
+| I-h | `checkReal_sound` | `checkReal prec c → c.RealHolds` | I-g |
+| KC1 | `walkC_sound` | a successful walk gives, where `e` is defined (char 0, `X′ = 1`), a `D`-closed subring `A` of the top level and `ψ : A →+* L` with `ψ ∘ D = ′ ∘ ψ`, every value to its subterm | levelwise localization (below) |
+| KC2 | `structOK_sound` | a structural condition holds wherever its argument is defined (char 0) | cases; `E_mem`, `P_ne_zero`, `neg_one_not_mem_P`, `Lg_E`, `E_add`, `E_zero`, `Lg_mem` |
+| KC3 | `integrateC_sound` | where `e` is defined (char 0, `X′ = 1`), the answer holds | `G` defined (fromE, KC2 by induction on subterms, hypotheses), then KC1 on `e + G` |
+| KC4 | `integrateC_real` | `integral` ⇒ every real-only condition's real reading holds | I-h |
+| KC5 | `integrateC_build` | rule 9c: the run's certificate is `buildC`'s | unfold |
+| KC6 | `integrateC_nonvacuous` | `integral` ⇒ a structure where `e` and `G` are defined (all side conditions hold there) | `ofFamilies` with `famOK` |
+| KC7 | `buildC_rep_order` | body equation: the visits are `visitOrderC e` | as `build_rep_order` |
+
+**KC1's construction** (the new mathematics; *our reading*, to be checked by the review):
+- `A₀ = ℚ[x]` localized at the polynomials `p` with `p(X) ≠ 0` in `L`; `ψ₀` evaluates at `X`.
+- `Aⱼ₊₁ ⊆ Lvl (j+1) ≅ RatFunc (Lvl j)` (`Frac.toRF`): fractions `p/q` with `p, q ∈ Aⱼ[t]` and
+  `ψⱼ(q)(gⱼ) ≠ 0`, where `gⱼ = E(b.eval)` for an `exp` step from subterm `exp b`, `Lg(u.eval)` for a
+  `log` step from `log u`. `ψⱼ₊₁(p/q) = ψ(p)(gⱼ)/ψ(q)(gⱼ)` is well defined because `Aⱼ[t]` is a
+  polynomial ring (free), whatever `gⱼ` is.
+- Walk values lie in `A`: an `inv` or negative `zpow` divides by a value whose subterm is nonzero
+  (definedness); a `log` step's `D t = Du/u` divides by `u`, nonzero since `u ∈ P`.
+- `ψ ∘ D = ′ ∘ ψ`: on `x` (`X′ = 1`); on a generator, `deriv_E` / `deriv_Lg` (a constant step:
+  `(Lg κ)′ = κ′/κ = 0`); then Leibniz and the quotient rule, since `ψ` of a denominator is a unit.
+- Values map to subterms: by induction over the walk, as ADR 0008's `walk_rep`, with `ψ` for `φ`.
+  `rw` steps use `E_add`, `Lg_mul` on `P`-elements (definedness), never injectivity.
+
+## Corpus reach (through `integrateC` in Lean; checklist item 9)
+
+*(pending: see `~/scratch/adr26/STATUS.md`)*
+
+## Stages, timeboxes, stop triggers
+
+| stage | content | Lean lines (est.) | timebox cap |
+|---|---|---|---|
+| S1 | `Risch/Interval/`: I1–I9 and I-a–I-h proved; `Test/IntervalChecks.lean` (Appendix B's part I) | 800–1,300 | 4 days |
+| S2 | `Risch/Const/Spec.lean`: KC1 (the levelwise specialization) | 900–1,600 | 5 days |
+| S3 | `Risch/Const/`: C1–C9 as library files; KC2–KC7 proved; `Test/ConstChecks.lean` | 700–1,300 | 3 days |
+| S4 | the producer (`scripts/const_frontend.py`), the corpus record (`corpus/CONST_RESULTS.md`) through the run, README, lemma map | 200–500 | 2 days |
+
+Total 2,600–4,700 lines, caps summing to 14 working days. Estimates are judgements, not
+measurements; the risk is concentrated in S2.
+
+**Stop triggers** (stop and report to the lead):
+- **T1** (S1): `evalI_mem` needs a hypothesis (a total operation that cannot be bounded soundly).
+- **T2** (S2): KC1 needs a hypothesis beyond `e.Defined`, `X′ = 1` and characteristic 0 (e.g.
+  regularity or transcendence), or exceeds 2,000 lines.
+- **T3** (S3): a structural rule of `structOK` turns out false in some `ExpLog` (the rule is then
+  removed and its conditions become real-only; a change of definition).
+- **T4** (any): an answer of an existing entry point changes (none should: no file is edited).
+- **T5** (S4): the corpus record differs from this ADR's measurement.
+
+## Pre-sign-off checklist (CLAUDE.md)
+
+### 1. Rule 9c table
+
+| input | of | kind | computed by the run from it |
+|---|---|---|---|
+| `e` | `integrateC` | problem data | `e + G`, subterms, positions; `e.conditions` (the `fromE` test) |
+| `G` | `integrateC` | **witness** (the antiderivative) | its values in the computed tower; the identity; **its conditions and their classes** (`sideConds`, `classify`) |
+| the builder's annotations (`gen`/`rw`) | `buildC` → `walk` | witness (internal; `buildC`'s, by KC5) | every value, step, rewrite identity (re-decided by `visitOne`), `famOK` |
+| the precision | — | **not an input**: the constant schedule `precs` | the enclosures |
+| a builder report on `e + G` | `buildC` | not an output: the run refuses (as ADR 0018 v2: a report can be caused by `G`) | — |
+| `S`, `X`, `L` | the meaning | universally quantified | — |
+
+**Cited sub-problems.** The side conditions are cited by the answer, and they are `G`'s conditions,
+so the witness chooses them. They are not sub-problems of `e`: each is a hypothesis under which the
+claim `e = G′` holds, and a forged `G` can only make the claim weaker (more hypotheses), never false.
+A `G` whose conditions fail everywhere would make the claim vacuous; KC6 excludes that (a model
+where all of them hold). A forger can also make a real-only hypothesis false in `ℝ`; KC4 excludes
+that (each one is certified). *For the review:* whether citing `G`'s conditions is acceptable under
+rule 9c's "computed by the run from `f`", given that ADR 0018's signed-off K17 already assumes "`G`
+defined" (the same conditions, unclassified).
+
+### 2. Degenerate settings (machine-checked: Appendix B)
+
+| setting | outcome | test |
+|---|---|---|
+| characteristic `p`; the zero derivation | out (`[CharZero L]`; `X′ = 1` in KC1, KC3), as ADR 0008 | — |
+| the zero integrand, `G = 0` | `integral` | guard |
+| a constant integrand (`log 2`) | `integral` with `G = x·log 2`; refused with `G = x` | two guards |
+| a constant that is a relation (`e^{log 2} − 2`) | formally `0`: `integral` with `G = 0` | guard |
+| repeated factors among constants (`log 4`, `log 2`) | `visitOrderC` visits `log 2` first in either written order: `log 4 = 2·log 2`, and `G` dividing by `2·log 2 − log 4` is caught as a formal zero | two guards (one per written order) and a `visitOrderC` guard |
+| rationally dependent constant steps (`log 4`, `log 8`, no `log 2`) | refused by `famOK` (`8 = 4^{3/2}`: no integer rewrite) | guard (`famOK` v0 tested integer relations only and accepted such a pair; the guard of the previous row, before `visitOrderC`, found it) |
+| `log(−1)` (a root of unity) | refused (`famOK`) | guard |
+| the log of a non-rational constant (`log(1 + log 2)`) | refused (`famOK`, conservative) | guard |
+| two constant `exp` steps (`e^{1/3}`, `e^{1/2}`) | refused (`famOK`: rational `θ` are dependent) | guard; honest control `e^{1/2}`, `e¹` (a rewrite): `integral` |
+| **degenerate witness: `G` divides by a formal zero** | refused (builder `undefined` report) | guard |
+| **degenerate witness: a real-only condition that is a near-zero** (`|e − q| < 10⁻⁶⁰`) | refused at every precision | guard; honest control (`|e − q| ≈ 2·10⁻¹⁶`): `integral` at 64 bits |
+| a wrong `G` | refused (identity) | guards |
+| structures where the axioms leave a constant free (`Lg 2 = 1`, `Lg 2 = −1`) | KC3 holds in all of them (the point of KC1); `1 + log 2 ≠ 0` is not structural | `structOK` guards; KC3's statement quantifies over every `ExpLog`. A Lean model with `Lg 2 = −1` (the `negTwo` construction) is planned for S3's tests |
+| true zeros in the interval checker (`log 4 − 2 log 2`, `log e − 1`, `e − e`, `2⁻¹ − 1/2`) | never certified | guards |
+| an enclosure meeting `0` under `⁻¹` | unbounded, not inverted | guard |
+| absolute precision (`e⁻³⁰` at 24 bits) | not certified at 24, certified at 64 | guard |
+| `x` in a condition | never certified | guard |
+| **outside the call-site shape**: KC3 for any `G`; `evalI_mem` for any `e` (open ones too) | the generality holds (no hypothesis on `G`; `evalI` returns `univ` where it cannot bound) | the forgeries above |
+
+### 3. Honest-input controls
+
+| exit | honest input not rejected |
+|---|---|
+| the identity fails | `2ˣ` with `G = 2ˣ/log 2`; the corpus entries |
+| a report on `e + G` | the corpus entries build with no report; `log(2x) − log 2`, `e^{x+1}` (remainders) |
+| `famOK` | `e^{1/2} + e¹`; every corpus entry that answers |
+| a real-only condition not certified | `1 + log 2` (24 bits); `e − 2.718281828459045` (64 bits) |
+| `checkReal` false | `logArg 3`, `1 + log 2`, `2⁻¹ − 1/3` |
+| `structOK` false | `log 3`, `log 2 ± log 3`, `1 + e`, `e − 1`, `1/log 2`, `(log 2)⁻³`, `E x ∈ P`, `2 log 2 − log 3 ∈ A` |
+
+### 4. No unstated signatures
+
+Every definition has a statement: I1–I9 (I-a–I-h); C3 (KC5, KC7); C4 (KC2); C5 (through KC3,
+KC4); C6 (KC6); C8–C9 (KC3–KC6); the walk (KC1). C2's helpers are untrusted (their output is
+re-checked by `visitOne`), as ADR 0008's.
+
+### 5. Path coverage
+
+`integrateC`'s exits: `integral`; refused (a builder report, a builder failure, a walk error, a
+missing value, the identity, `famOK`, no precision). Each is reached by a guard except a builder
+failure and a walk error after a successful build, which ADR 0008's totality excludes for its
+builder (`integrateExpr_ne_failed`) and which here are refusals claiming nothing.
+
+**End-to-end path tests** (Lean, the producer's `G`, measured above): R-log-475 (`∫ 2^{log x}`)
+flows through the builder (`log x`, the constant step `log 2`, `exp(log x·log 2)`, the rewrite of
+`x^{1+log 2}` with a constant remainder), the walk, the identity, `famOK`, and the interval check of
+its real-only condition `1 + log 2 ≠ 0`. R-exp-1236 (`∫ 2ˣ + 2⁻ˣ`) flows through structural
+conditions only.
+
+The README has no claim about constants beyond "reported, never answered wrongly" (S4 updates it,
+checked against KC3, KC4 and the record).
+
+### 6. Stand-ins
+
+The path tests and the corpus measurement use the producer's `G`s (Rubi's antiderivatives through
+`sugar_tree`), not hand-written ones. Appendix B's small tests use hand-written expressions, which
+is their purpose. The proofs are `sorry` (the draft).
+
+### 7. Failure-site table
+
+| failure site | wrong outcome it could give | excluded by |
+|---|---|---|
+| a constant step read through a field embedding | statements vacuous where `Lg 2` is algebraic (the spike's design) | `walkC_sound` |
+| a denominator of a walked value vanishing in `S` | `ψ` undefined; a false identity | `walkC_sound` |
+| a constant step whose image is not constant | `ψ ∘ D ≠ ′ ∘ ψ` | `walkC_sound` |
+| a structural rule false in some structure (e.g. `1 + log 2 ≠ 0`) | a hypothesis silently dropped | `structOK_sound` |
+| a class mis-assigned (a real-only or open condition classed `fromE`) | a hypothesis silently dropped | `integrateC_sound` |
+| a real-only condition false in `ℝ` | a claim vacuous in the real model | `integrateC_real`, `checkReal_sound`, `evalI_mem` |
+| an interval operation unsound (inverse across `0`, negative powers, rounding, the Taylor remainder, `log` candidates) | a false certificate | `invI_mem`, `expI_mem`, `logI_mem`, `evalI_mem` |
+| `√` or `π` enclosures wrong (F2) | false certificates later | `sqrtI_mem`, `piI_mem` |
+| the identity skipped or reversed | `integral` for a wrong `G` | `integrateC_sound` |
+| `integral`'s meaning vacuous | a claim true for want of models | `integrateC_nonvacuous` |
+| the run's tower not the builder's | an answer about a chosen tower (rule 9c) | `integrateC_build`, `buildC_rep_order` |
+| a builder report on `e + G` caused by `G` | an answer about a sub-problem `G` chose | `integrateC_sound` (refusals claim nothing) |
+| the precision chosen by an input | a cherry-picked certificate | `integrateC_sound` (holds for any precision; `precs` is a constant) |
+
+*(pending: see `~/scratch/adr26/STATUS.md`)*
+
+### 8. Mutation table (the shared harness)
+
+`python3 scripts/mutate_common.py ~/scratch/adr26/mutants.json` (spec: Appendix C; draft and tests as Appendices A and B; no proved helpers: every statement is `sorry`).
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+summary: 27 caught, 0 equivalent, 2 required by a statement, 0 unexplained survivors []
+exit=0
+```
+
+| mutant | what | `#guard` failures | result | controls |
+|---|---|---|---|---|
+| M1 | nzB: E b − 1 structural for any b | 2 | caught | KC2 (`structOK_sound`: `e⁰ − 1 ≠ 0` is false) |
+| M2 | nzB: no E b + 1 rule | 1 | caught | completeness of C4 (R-exp-1063's `1 + e`) |
+| M3 | logLinNZ: ≠ 0 for ≠ 1 | 4 | caught | KC2 |
+| M4 | logLinNZ: no common denominator | 1 | caught | KC2 |
+| M5 | inAB: any rational multiple | 1 | caught | KC2 |
+| M6 | inAB: every rational in A | 1 | caught | KC2 |
+| M7 | inPB: positive rationals in P | 1 | caught | KC2 |
+| M8 | nzB: any rational nonzero | 1 | caught | KC2 |
+| M9 | classify: no fromE class | 4 | caught | C5 (classes; KC3's hypotheses) |
+| M10 | classify: open conditions read as real-only | 5 | caught | C5 (an open condition sent to the interval checker: refusals) |
+| M11 | checkReal: nonzero always certified | 8 | caught | I-h, KC4 |
+| M12 | posB: 0 ≤ a for 0 < a | 3 | caught | I-h, KC4 |
+| M13 | invI: inverts an enclosure containing 0 | 1 | caught | I-b, I-g |
+| M14 | evalI: negative zpow without the inverse | 1 | caught | I-g |
+| M15 | sideConds: e's conditions for G's | 4 | caught | C5, KC3 (`G`'s conditions) |
+| M16 | famOK: no θ independence | 1 | caught | KC6 |
+| M17 | famOK: rational logs not checked for dependence | 2 | caught | KC6 |
+| M18 | famOK: non-rational constant logs allowed | 1 | caught | KC6 |
+| M19 | decideC: a constant log is always a new step | 2 | caught | KC7/C3 (which tower; `visitOne` re-checks) |
+| M20 | decideC: a constant exp is always a new step | 3 | caught | KC7/C3 |
+| M21 | decideC: no exp remainder | 1 | caught | KC7/C3 |
+| M22 | decideC: no log remainder | 1 | caught | KC7/C3 |
+| M23 | checkReal: logArg needs only nonzero | 1 | caught | I-h (`log` argument positive, not just nonzero) |
+| M24 | precs: one coarse precision | 1 | caught | C7 (completeness: 64-bit certificates) |
+| M25 | expPt: Taylor remainder dropped (upper) | 0 | survives: **required** by `expI_mem` | I-c (`required`) |
+| M26 | logLoPt: lower bound read from exp's lower bound | 0 | survives: **required** by `logI_mem` | I-d (`required`) |
+| M27 | checkReal: expArg refused | 2 | caught | I-h (completeness) |
+| M28 | buildC: ADR 0008's visitOrder (no constant logs first) | 2 | caught | KC7/C3 (`visitOrderC`) |
+| M29 | visitOrderC: tallest constant log first | 3 | caught | KC7/C3 |
+
+**27 of 29 caught; 2 required by a statement, 0 equivalent, 0 unexplained.** The two required
+conjuncts are soundness-only: no input can show them, because the outward rounding (`2^{−(prec+8)}`)
+is wider than the Taylor remainder, and `logLoPt`'s choice of bound matters only within one
+enclosure width of the bisection boundary. Each is a debt (harness rule 7): at S1, remove the
+conjunct and confirm that `expI_mem` (M25) and `logI_mem` (M26) no longer prove, and record it.
+
+The first harness run (before the `eLogs` guard) left M22 (`decideC` without the log remainder)
+an unexplained survivor: the `log(2x)` guard visited `log(2x)` before `log 2`, so the remainder path
+was never taken. The guard `eLogs` (Appendix B) now takes it.
+
+### 9. Corpus reach
+
+Measured through `integrateC` itself (the section "Corpus reach" above), with the producer's `G`s;
+no prototype count is claimed.
+
+## Follow-ups
+
+- **F1 (S7, the real model).** Show that for closed conditions `Cond.Holds` in the real model is
+  `Cond.RealHolds`; then real-only hypotheses are discharged by KC4.
+- **F2 (`π` and `√`).** A `π` leaf (a change to ADR 0008's D1, or an `ExprC` beside it) with a
+  constant-parameter meaning, and rescaling for `√` of constants; brings the 5 `π` rational
+  integrands.
+- **F3 (`notElementary` with constants).** The spike's routes (i) Hermite–Lindemann / Schanuel as a
+  hypothesis, (ii) a certified query trace. No corpus demand today.
+- **F4 (builder completeness).** Constant logs whose arguments are related only through a
+  missing smaller one (`log 4`, `log 8`) are refused (`famOK`); a builder that adds prime-log steps
+  would answer them, but a step must be a subterm (rule 9c), so that needs a new annotation.
+  `log` of non-rational constants (`famOK`'s conservatism).
+
+## Open questions for the lead
+
+1. **Rule 9c and `G`'s conditions** (checklist item 1): acceptable as hypotheses cited by the
+   answer, given ADR 0018's K17?
+2. **The structural grammar** (decision 5): keep it this small (it covers every corpus condition),
+   or extend it (e.g. sums of `E`-values)?
+3. **`famOK`'s conservatism** (decision 8): accept the refusals, or prove injectivity for a larger
+   class in S3?
+
+## Commands run (2026-11-14)
+
+*(pending: see `~/scratch/adr26/STATUS.md`)*
+
+
+## Appendix A: the Lean draft (`~/scratch/adr26/lean/Draft.lean`, verbatim)
+
+`Draft.lean` is `Interval.lean` (part I) followed by `Const.lean` (part C), with the import line `Risch.Build.Expr` replaced by `Risch.Build.Builder`.
+
+```lean
+import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Rational
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Real.Pi.Bounds
+import Risch.Build.Builder
+import Risch.Build.Parse
+
+/-!
+# ADR 0026 draft, part I: the interval layer (I1–I9)
+
+**Our interface** (decision 3): every other file sees only `Mem`, `realVal`, `evalI`,
+`Cond.RealHolds`, `checkReal` and their soundness statements. Mathlib's `dyadic_interval`
+library (`Inclusion.Interval Dyadic`, its `add`/`neg`/`mul`/`pow` and their `_mem` lemmas) is used
+here and nowhere else, so a change in that 2026 API touches this file only.
+
+Definitions (computable, for sign-off): `DI`, `Mem`, `dDown`, `dUp`, `ratI`, `invI`, `expPt`,
+`expI`, `logLoPt`, `logHiPt`, `logI`, `sqrtI`, `piI`, `realVal`, `evalI`, `Cond.RealHolds`,
+`checkReal`. Statements (all `sorry` in the draft): `ratI_mem`, `invI_mem`, `expI_mem`,
+`logI_mem`, `sqrtI_mem`, `piI_mem`, `evalI_mem`, `checkReal_sound`.
+
+The exp enclosure is Taylor with argument halving (`Real.exp_bound`), rounded outward at every
+squaring. The log enclosure is **verified by exp**: a candidate `l` is kept only if
+`exp(l) ≤ a` is certified by `expPt`'s upper bound, so its soundness is `expPt`'s plus
+monotonicity. `√` likewise is verified by exact dyadic squaring. `π` comes from Mathlib's
+20-digit bounds (`Real.pi_gt_d20`, `Real.pi_lt_d20`).
+-/
+
+namespace Risch.Interval
+
+open Inclusion
+
+/-- **I1.** A dyadic interval (possibly unbounded): Mathlib's `Inclusion.Interval Dyadic`. -/
+abbrev DI := Inclusion.Interval Dyadic
+
+/-- **I1.** Real membership: `x` lies between the real readings of the finite endpoints. -/
+def Mem (x : ℝ) (I : DI) : Prop := x ∈ I.map Dyadic.toReal
+
+/-- **I1.** Outward rounding of a rational at `prec` bits: down. -/
+def dDown (q : ℚ) (prec : ℕ) : Dyadic := q.toDyadic prec
+
+/-- **I1.** Outward rounding of a rational at `prec` bits: up. -/
+def dUp (q : ℚ) (prec : ℕ) : Dyadic :=
+  let l := q.toDyadic prec
+  if l.toRat = q then l else l + Dyadic.step prec
+
+/-- **I1.** The enclosure of a rational. -/
+def ratI (q : ℚ) (prec : ℕ) : DI := Interval.Icc (dDown q prec) (dUp q prec)
+
+/-- The finite lower endpoint, if any. -/
+def lo? (I : DI) : Option Dyadic := I.lb
+/-- The finite upper endpoint, if any. -/
+def hi? (I : DI) : Option Dyadic := I.ub
+
+/-- **I2.** Inverse: `[1/b, 1/a]` (rounded outward) when `0 < a ≤ b` or `a ≤ b < 0`; otherwise
+unbounded. -/
+def invI (prec : ℕ) (I : DI) : DI :=
+  match lo? I, hi? I with
+  | some a, some b =>
+    if 0 < a ∨ b < 0 then Interval.Icc (dDown (1 / b.toRat) prec) (dUp (1 / a.toRat) prec)
+    else Interval.univ Dyadic
+  | _, _ => Interval.univ Dyadic
+
+/-- The Taylor sum `Σ_{m<n} zᵐ/m!` and the remainder bound `|z|ⁿ(n+1)/(n!·n)` (`Real.exp_bound`). -/
+def taylor (z : ℚ) (n : ℕ) : ℚ × ℚ :=
+  let s := ((List.range n).map fun m => z ^ m / (m.factorial : ℚ)).sum
+  (s, |z| ^ n * (n + 1) / ((n.factorial : ℚ) * n))
+
+/-- The number of halvings that bring `|y|` to at most `1/2`. -/
+def halvings (y : ℚ) : ℕ := Nat.log2 (Int.natAbs (⌈|y|⌉)) + 2
+
+/-- **I3.** Bounds on `exp y` at a rational point: `exp(y/2ᵏ)` by Taylor, then `k` squarings,
+each rounded outward at `prec` bits. Both bounds are positive. -/
+def expPt (y : ℚ) (prec : ℕ) : ℚ × ℚ :=
+  let k := halvings y
+  let z := y / 2 ^ k
+  let n := prec / 2 + 8
+  let (s, r) := taylor z n
+  let sq (lh : ℚ × ℚ) : ℚ × ℚ :=
+    ((dDown (lh.1 * lh.1) (prec + 8)).toRat, (dUp (lh.2 * lh.2) (prec + 8)).toRat)
+  (List.range k).foldl (fun lh _ => sq lh)
+    ((dDown (s - r) (prec + 8)).toRat, (dUp (s + r) (prec + 8)).toRat)
+
+/-- **I3.** `exp` on an interval (monotone): `[exp lb, exp ub]`; `0` below when `lb = ⊥`. -/
+def expI (prec : ℕ) (I : DI) : DI :=
+  Interval.Icc
+    (match lo? I with
+      | some a => (dDown (expPt a.toRat prec).1 prec : WithBot Dyadic)
+      | none => ((0 : Dyadic) : WithBot Dyadic))
+    (match hi? I with
+      | some b => (dUp (expPt b.toRat prec).2 prec : WithTop Dyadic)
+      | none => ⊤)
+
+/-- A rough bracket for `log a`, `a > 0`: `|log a| ≤ bits` (untrusted; only a search start). -/
+def logBracket (a : ℚ) : ℚ := (Nat.log2 (a.num.natAbs + a.den) + 2 : ℕ)
+
+/-- **I4.** A certified lower bound for `log a`: bisect for the largest `l` (to `prec` steps) with
+`expPt l`'s upper bound `≤ a`; `none` if even the bracket's low end fails. -/
+def logLoPt (a : ℚ) (prec : ℕ) : Option ℚ :=
+  let B := logBracket a
+  if (expPt (-B) prec).2 ≤ a then
+    some ((List.range (prec + 4)).foldl (fun (lu : ℚ × ℚ) _ =>
+      let m := (dDown ((lu.1 + lu.2) / 2) (prec + 4)).toRat
+      if (expPt m prec).2 ≤ a then (m, lu.2) else (lu.1, m)) (-B, B)).1
+  else none
+
+/-- **I4.** A certified upper bound for `log a`: the smallest `u` (to `prec` steps) with `expPt u`'s
+lower bound `≥ a`; `none` if even the bracket's high end fails. -/
+def logHiPt (a : ℚ) (prec : ℕ) : Option ℚ :=
+  let B := logBracket a
+  if a ≤ (expPt B prec).1 then
+    some ((List.range (prec + 4)).foldl (fun (lu : ℚ × ℚ) _ =>
+      let m := (dUp ((lu.1 + lu.2) / 2) (prec + 4)).toRat
+      if a ≤ (expPt m prec).1 then (lu.1, m) else (m, lu.2)) (-B, B)).2
+  else none
+
+/-- **I4.** `log` on an interval with a positive finite lower end; otherwise unbounded. -/
+def logI (prec : ℕ) (I : DI) : DI :=
+  match lo? I with
+  | some a =>
+    if 0 < a then
+      Interval.Icc
+        (match logLoPt a.toRat prec with
+          | some l => (dDown l prec : WithBot Dyadic)
+          | none => ⊥)
+        (match hi? I with
+          | some b => match logHiPt b.toRat prec with
+            | some u => (dUp u prec : WithTop Dyadic)
+            | none => ⊤
+          | none => ⊤)
+    else Interval.univ Dyadic
+  | none => Interval.univ Dyadic
+
+/-- **I5.** `√` on an interval with a nonnegative finite lower end: endpoints found by bisection and
+**verified** by exact dyadic squaring (`l² ≤ a`, `b ≤ u²`). Not reachable from `Expr` (which has no
+`√` leaf: the parser writes `exp(½·log a)`); for the follow-ups. -/
+def sqrtI (prec : ℕ) (I : DI) : DI :=
+  let bis (a : Dyadic) (up : Bool) : Dyadic :=
+    let B : Dyadic := (Nat.log2 (a.toRat.num.natAbs + 1) + 2 : ℕ)
+    let B : Dyadic := 2 ^ (B.toRat.num.natAbs / 2 + 1)
+    let r := (List.range (prec + 4)).foldl (fun (lu : Dyadic × Dyadic) _ =>
+      let m := dDown ((lu.1 + lu.2).toRat / 2) (prec + 4)
+      if m * m ≤ a then (m, lu.2) else (lu.1, m)) (0, B)
+    if up then r.2 else r.1
+  match lo? I with
+  | some a =>
+    if 0 ≤ a then
+      let l := bis a false
+      Interval.Icc (if l * l ≤ a then (l : WithBot Dyadic) else ((0 : Dyadic) : WithBot Dyadic))
+        (match hi? I with
+          | some b => let u := bis b true; if b ≤ u * u then (u : WithTop Dyadic) else ⊤
+          | none => ⊤)
+    else Interval.univ Dyadic
+  | none => Interval.univ Dyadic
+
+/-- **I6.** `π` from Mathlib's 20-digit bounds (`Real.pi_gt_d20`, `Real.pi_lt_d20`), rounded
+outward; precision is capped there (about 66 bits). -/
+def piI (prec : ℕ) : DI :=
+  Interval.Icc (dDown 3.14159265358979323846 prec) (dUp 3.14159265358979323847 prec)
+
+/-! ## I7: the real reading of an expression, and its evaluator -/
+
+open Risch.Build
+
+/-- **I7.** The real reading of an expression: `exp ↦ Real.exp`, `log ↦ Real.log`, `x ↦ 0` (only
+closed expressions are read; `Real.log` and `⁻¹` are Mathlib's total versions). -/
+noncomputable def realVal : Expr → ℝ
+  | .x => 0
+  | .rat q => q
+  | .add a b => realVal a + realVal b
+  | .mul a b => realVal a * realVal b
+  | .neg a => - realVal a
+  | .inv a => (realVal a)⁻¹
+  | .zpow a k => realVal a ^ k
+  | .exp a => Real.exp (realVal a)
+  | .log a => Real.log (realVal a)
+
+/-- **I7.** The interval evaluator (`x ↦` unbounded). -/
+def evalI (prec : ℕ) : Expr → DI
+  | .x => Interval.univ Dyadic
+  | .rat q => ratI q prec
+  | .add a b => (evalI prec a).add (evalI prec b)
+  | .mul a b => (evalI prec a).mul (evalI prec b)
+  | .neg a => (evalI prec a).neg
+  | .inv a => invI prec (evalI prec a)
+  | .zpow a k =>
+      if 0 ≤ k then (evalI prec a).pow k.toNat else invI prec ((evalI prec a).pow k.natAbs)
+  | .exp a => expI prec (evalI prec a)
+  | .log a => logI prec (evalI prec a)
+
+/-! ## I8: real readings of conditions, and their checker -/
+
+/-- **I8.** What a condition says in the real reading: a nonzero argument, a positive `log`
+argument; an `exp` argument is always allowed. (The real model, S7, will show that for closed
+conditions this is `Cond.Holds` there; until then the real-only conditions are hypotheses.) -/
+def _root_.Risch.Build.Expr.Cond.RealHolds : Expr.Cond → Prop
+  | .nonzero a => realVal a ≠ 0
+  | .logArg a => 0 < realVal a
+  | .expArg _ => True
+
+/-- Is the interval's finite lower end positive? -/
+def posB (I : DI) : Bool := match lo? I with | some a => decide (0 < a) | none => false
+/-- Is the interval's finite upper end negative? -/
+def negB (I : DI) : Bool := match hi? I with | some b => decide (b < 0) | none => false
+
+/-- **I9.** The checker: does the enclosure at `prec` exclude `0` (or prove positivity)? -/
+def checkReal (prec : ℕ) : Expr.Cond → Bool
+  | .nonzero a => posB (evalI prec a) || negB (evalI prec a)
+  | .logArg a => posB (evalI prec a)
+  | .expArg _ => true
+
+/-! ## Statements (I1–I9; `sorry` in the draft) -/
+
+theorem ratI_mem (q : ℚ) (prec : ℕ) : Mem q (ratI q prec) := by sorry
+
+theorem invI_mem {x : ℝ} {I : DI} (prec : ℕ) (hx : Mem x I) : Mem x⁻¹ (invI prec I) := by sorry
+
+theorem expI_mem {x : ℝ} {I : DI} (prec : ℕ) (hx : Mem x I) :
+    Mem (Real.exp x) (expI prec I) := by sorry
+
+theorem logI_mem {x : ℝ} {I : DI} (prec : ℕ) (hx : Mem x I) :
+    Mem (Real.log x) (logI prec I) := by sorry
+
+theorem sqrtI_mem {x : ℝ} {I : DI} (prec : ℕ) (hx : Mem x I) :
+    Mem (Real.sqrt x) (sqrtI prec I) := by sorry
+
+theorem piI_mem (prec : ℕ) : Mem Real.pi (piI prec) := by sorry
+
+/-- **The evaluator is sound** on every expression, with no hypothesis (`Real.log`, `⁻¹` and
+`x ↦ 0` are total, and every operation that cannot bound its result returns `univ`). -/
+theorem evalI_mem (prec : ℕ) (e : Expr) : Mem (realVal e) (evalI prec e) := by sorry
+
+/-- **The checker is sound.** -/
+theorem checkReal_sound {prec : ℕ} {c : Expr.Cond} (h : checkReal prec c = true) : c.RealHolds := by
+  sorry
+
+end Risch.Interval
+
+/-!
+# ADR 0026 draft, part C: constants as indeterminates, `integral` with side conditions (C1–C9)
+
+* **Constants are tower steps with derivative `0`.** `log κ` (any constant argument) and `exp q`
+  (any constant argument) become generators `t` with `t′ = 0`, i.e. indeterminates. The walk
+  (ADR 0008's D4, unchanged) already builds such steps: `Step.log κ` has `t′ = κ′/κ = 0`. Only the
+  builder's `decide` turned them into `logConst`/`expConst` reports; `decideC` makes them `gen`,
+  after trying a relation over the constant steps so far (`log 4 = 2·log 2`, `e^{x+1} = e·eˣ`).
+* **No regularity, no embedding.** The meaning is a **specialization**: a ring hom `ψ` from a
+  subring of the formal tower's top level into `L`, compatible with the derivations, sending each
+  value to its subterm (KC1, `walkC_sound`). It needs no transcendence of the constants, so it
+  holds in every exp/log structure where the expression is defined, whatever `Lg 2` is there.
+  The tower check (`regularB`) is not run.
+* **Side conditions** are `G`'s conditions (`Expr.conditions`), classified (C5, computed from `e`
+  and `G`): `fromE` (also a condition of `e`), `structural` (holds in every structure, KC2),
+  `realOnly` (closed, neither: a **stated hypothesis** until S7, and its real reading is checked by
+  the interval layer, KC4), `openC` (involves `x`, neither: a hypothesis, as ADR 0018's `G` defined).
+* **The run** (`integrateC`, C8): build `e + G` with `buildC`, walk, decide `D(vG) = ve`, check
+  `famOK` (the formal model exists: KC6), and check every real-only condition at one precision of
+  a fixed schedule. Any failure is a refusal (as ADR 0018 v2: no report exit).
+-/
+
+namespace Risch.Const
+
+open Risch Risch.Build Risch.Interval
+open scoped Differential
+
+/-! ## C1: constant steps -/
+
+/-- **C1.** The constant steps of a state: those whose `wⱼ = ρⱼ′/ρⱼ` is `0`. -/
+def constIdx (s : St) : List (Fin s.n) := (List.finRange s.n).filter fun j => s.T.w j = 0
+
+/-! ## C2: the builder's relation search over the constant steps (untrusted helpers) -/
+
+/-- The multiplicity of the prime `p` in `n`. -/
+def mult (p n : ℕ) : ℕ := (Nat.primeFactorsList n).count p
+
+/-- Integer exponents `k` with `|κ| = ∏ |ρⱼ|^{kⱼ}` and matching sign, if the prime-exponent system
+has an integral solution (untrusted: the walk re-checks the identity). -/
+def factorOver (κ : ℚ) (ρs : List ℚ) : Option (List ℤ) :=
+  if κ = 0 ∨ ρs.any (· = 0) then none else
+  let ps := ((κ :: ρs).flatMap fun q =>
+    Nat.primeFactorsList q.num.natAbs ++ Nat.primeFactorsList q.den).dedup
+  let ev (q : ℚ) (p : ℕ) : ℚ := ((mult p q.num.natAbs : ℤ) - (mult p q.den : ℤ) : ℤ)
+  let m := ρs.length
+  let A : Array (Array ℚ) := (ps.map fun p => (ρs.map fun ρ => ev ρ p).toArray).toArray
+  let b : Array ℚ := (ps.map fun p => ev κ p).toArray
+  match Risch.Linear.solveArr ps.length m A b with
+  | .inl x =>
+    let k := (List.range m).map fun j => x.getD j 0
+    if k.all (·.den = 1) then
+      let kz := k.map (·.num)
+      if ((ρs.zip kz).map fun (ρz : ℚ × ℤ) => ρz.1 ^ ρz.2).prod = κ then some kz else none
+    else none
+  | .inr _ => none
+
+/-- An exponent list of length `s.n` from `(step, exponent)` pairs. -/
+def kvec (s : St) (pairs : List (Fin s.n × ℤ)) : List ℤ :=
+  (List.finRange s.n).map fun j => ((pairs.find? (·.1 = j)).map (·.2)).getD 0
+
+/-- Entrywise sum. -/
+def addL (a b : List ℤ) : List ℤ := List.zipWith (· + ·) a b
+
+/-- `κ = ∏ ρⱼ^{kⱼ}` over the constant `log` steps with a rational argument. -/
+def ratRel (s : St) (κ : ℚ) : Option (List ℤ) :=
+  let js := (constIdx s).filterMap fun j =>
+    if Tower.isLog s.T j then (ratOf (s.T.rad j)).map fun q => (j, q) else none
+  (factorOver κ (js.map (·.2))).map fun k => kvec s ((js.zip k).map fun (jq, z) => (jq.1, z))
+
+/-- `v = Σ kⱼθⱼ` over the constant steps, with integer `k`. -/
+def thetaRel (s : St) (v : Lvl s.n) : Option (List ℤ) :=
+  let js := (constIdx s).toArray
+  match spanQ (fun i : Fin js.size => s.T.theta js[i]) v with
+  | some r =>
+    if (List.finRange js.size).all fun i => (r i).den = 1 then
+      some (kvec s ((List.finRange js.size).map fun i => (js[i], (r i).num)))
+    else none
+  | none => none
+
+/-- A constant `log` argument: a rational over the rational constant `log` steps, or equal to one
+constant step's `ρ`. -/
+def constLogRel (s : St) (v : Lvl s.n) : Option (List ℤ) :=
+  match ratOf v with
+  | some κ => ratRel s κ
+  | none =>
+    ((constIdx s).find? fun j => s.T.rad j = v).map fun j => kvec s [(j, 1)]
+
+/-! ## C3: the builder (provenance bodies `decideC`, `buildC`) -/
+
+/-- The step coefficients of a non-constant argument, as `decide` reads them (`spanQ` on the step
+targets), if they are integers. -/
+def intSpan (s : St) (t : Lvl s.n) : Option (List ℤ) :=
+  match spanQ s.T.w t with
+  | some r => if denL r = 1 then some ((List.finRange s.n).map fun j => (r j).num) else none
+  | none => none
+
+/-- **C3, a provenance body.** ADR 0008's `decide`, except at `exp`/`log` nodes:
+* a **constant** argument (`v′ = 0`): a relation over the constant steps (`rw`), else a new
+  constant step (`gen`), where `decide` would report `logConst`/`expConst`;
+* a non-constant argument where `decide` does not give a witness: the integer step coefficients
+  `k` (`spanQ` on the step targets, `N = 1`), and the **constant remainder** (`v − Σ kⱼθⱼ` for
+  `exp`, `v / ∏ ρⱼ^{kⱼ}` for `log`) re-expressed over the constant steps (`rw` with the summed
+  exponents: `e^{x+1} = e·eˣ`, `log(2x) = log 2 + log x`, `2^{2x−1} = (2ˣ)²·2⁻¹`); else
+  `decide`'s own answer (a report or a failure; the run refuses). -/
+def decideC (sub : List Expr) (s : St) (p : ℕ) : Except (Option Report) Ann := do
+  let some node := sub[p]? | throw none
+  let ch (c : Expr) : Except (Option Report) (Lvl s.n) :=
+    match s.get (posOf sub c) with
+    | some v => .ok v
+    | none => .error none
+  match node with
+  | .exp b => do
+      let v ← ch b
+      if s.T.D v = 0 then
+        match thetaRel s v with
+        | some k => pure (.rw 1 k)
+        | none => pure .gen
+      else
+        match decide sub s p with
+        | .ok a => pure a
+        | .error r =>
+          match intSpan s (s.T.D v) with
+          | some k =>
+            match thetaRel s (v - combZ (vecOf k s.n) s.T.theta) with
+            | some k' => pure (.rw 1 (addL k k'))
+            | none => throw r
+          | none => throw r
+  | .log b => do
+      let v ← ch b
+      if v = 0 then throw (some .undefined)
+      if s.T.D v = 0 then
+        match constLogRel s v with
+        | some k => pure (.rw 1 k)
+        | none => pure .gen
+      else
+        match decide sub s p with
+        | .ok a => pure a
+        | .error r =>
+          match intSpan s (s.T.D v / v) with
+          | some k =>
+            match constLogRel s (v / radProd (vecOf k s.n) s.T.rad) with
+            | some k' => pure (.rw 1 (addL k k'))
+            | none => throw r
+          | none => throw r
+  | _ => decide sub s p
+
+/-- The height of a rational: `|num| + den`. -/
+def qHeight (κ : ℚ) : ℕ := κ.num.natAbs + κ.den
+
+/-- The weight of an expression: the sum of the heights of its `log (rat κ)` subterms. -/
+def logWeight (a : Expr) : ℕ :=
+  (a.subterms.filterMap fun s => match s with
+    | .log (.rat κ) => some (qHeight κ)
+    | _ => none).sum
+
+/-- **C3, a provenance body.** The visiting order: first the `log` subterms with a rational argument,
+by height (so `log 2` before `log 4`, and `log 2`, `log 5` before `log 10`: the smaller argument
+becomes the step and the larger a rewrite); then the `exp` subterms whose argument contains such a
+`log`, by weight (so `2ˣ` before `4ˣ`: `4ˣ = (2ˣ)²` is a rewrite, while `2ˣ = (4ˣ)^{1/2}` would need
+rescaling); each after its own subterms; then ADR 0008's `visitOrder` (signed off; unchanged), which
+orders everything else. Untrusted as an order (the walk accepts any children-first order); it fixes
+which tower, hence which conditions (rule 9c). -/
+def visitOrderC (e : Expr) : List ℕ :=
+  let sub := e.subterms
+  let cl : List (ℕ × ℕ) := (List.range sub.length).filterMap fun p =>
+    match (sub[p]? : Option Expr) with
+    | some (Expr.log (Expr.rat κ)) => some (qHeight κ, p)
+    | _ => none
+  let ce : List (ℕ × ℕ) := (List.range sub.length).filterMap fun p =>
+    match (sub[p]? : Option Expr) with
+    | some (Expr.exp a) => if logWeight a = 0 then none else some (logWeight a, p)
+    | _ => none
+  let subOf (hp : ℕ × ℕ) : List ℕ :=
+    match sub[hp.2]? with
+    | some s => s.subterms.map (posOf sub)
+    | none => []
+  let pre := (cl.mergeSort fun a b => a.1 ≤ b.1).flatMap subOf
+  let pre2 := (ce.mergeSort fun a b => a.1 ≤ b.1).flatMap subOf
+  dedupKeep (pre ++ pre2 ++ visitOrder e)
+
+/-- **C3, a provenance body.** ADR 0008's `build` with `decideC` and `visitOrderC`. -/
+def buildC (e : Expr) : BuildOut :=
+  let sub := e.subterms
+  let rec go : List ℕ → St → List (ℕ × Ann) → BuildOut
+    | [], _, acc => .rep ⟨acc⟩
+    | p :: ps, s, acc =>
+      match decideC sub s p with
+      | .error (some r) => .report ⟨acc, p, r⟩
+      | .error none => .failed s!"internal at position {p}"
+      | .ok a =>
+        match visitOne sub s p a with
+        | .ok s' => go ps s' (acc ++ [(p, a)])
+        | .error m => .failed m
+  go (visitOrderC e) St.init []
+
+/-! ## C4: structural conditions (hold in every exp/log structure) -/
+
+/-- **C4.** Is the expression closed (no `x`)? -/
+def closedB : Expr → Bool
+  | .x => false
+  | .rat _ => true
+  | .add a b | .mul a b => closedB a && closedB b
+  | .neg a | .inv a | .zpow a _ | .exp a | .log a => closedB a
+
+/-- **C4.** A rational linear form in logs of rationals, `Σ rᵢ·log κᵢ`, as `(rᵢ, κᵢ)`. -/
+def logLin? : Expr → Option (List (ℚ × ℚ))
+  | .log (.rat κ) => some [(1, κ)]
+  | .add a b => do pure ((← logLin? a) ++ (← logLin? b))
+  | .neg a => do pure ((← logLin? a).map fun rk => (-rk.1, rk.2))
+  | .mul (.rat q) a => do pure ((← logLin? a).map fun rk => (q * rk.1, rk.2))
+  | _ => none
+
+/-- **C4.** `Σ rᵢ·log κᵢ ≠ 0` in every structure where each `log κᵢ` is defined: with `N` the
+common denominator, `∏ κᵢ^{N·rᵢ} ≠ 1` (then `E` of the form is not `1`). -/
+def logLinNZ (l : List (ℚ × ℚ)) : Bool :=
+  let N : ℕ := l.foldl (fun acc rk => Nat.lcm acc rk.1.den) 1
+  (l.map fun rk => rk.2 ^ ((N : ℚ) * rk.1).num).prod ≠ 1
+
+/-- **C4.** Nonzero in every structure where it is defined. -/
+def nzB : Expr → Bool
+  | .rat q => q ≠ 0
+  | .mul a b => nzB a && nzB b
+  | .neg a | .inv a | .zpow a _ => nzB a
+  | .exp _ => true
+  | .add (.rat r) (.exp b) | .add (.exp b) (.rat r) =>
+      r == 1 || (r == -1 && match b with | .rat q => q ≠ 0 | _ => false)
+  | a => match logLin? a with
+    | some l => logLinNZ l
+    | none => false
+
+/-- **C4.** In `P` in every structure where it is defined. -/
+def inPB : Expr → Bool
+  | .exp _ => true
+  | _ => false
+
+/-- **C4.** In `A` in every structure where it is defined. -/
+def inAB : Expr → Bool
+  | .log _ => true
+  | .add a b => inAB a && inAB b
+  | .neg a => inAB a
+  | .mul (.rat q) a => q.den == 1 && inAB a
+  | .rat q => q == 0
+  | _ => false
+
+/-- The argument of a condition. -/
+def condArg : Expr.Cond → Expr
+  | .nonzero a | .expArg a | .logArg a => a
+
+/-- **C4.** A structural condition. -/
+def structOK : Expr.Cond → Bool
+  | .nonzero a => nzB a
+  | .logArg a => inPB a
+  | .expArg a => inAB a
+
+/-! ## C5: the side conditions and their classes -/
+
+/-- **C5.** The class of one of `G`'s conditions (computed from `e` and the condition). -/
+inductive SideClass where
+  | fromE | structural | realOnly | openC
+  deriving DecidableEq, Repr
+
+/-- **C5.** The classifier. -/
+def classify (e : Expr) (c : Expr.Cond) : SideClass :=
+  if c ∈ e.conditions then .fromE
+  else if structOK c then .structural
+  else if closedB (condArg c) then .realOnly
+  else .openC
+
+/-- **C5.** `G`'s conditions of one class, in `G.conditions` order. -/
+def sideConds (e G : Expr) (k : SideClass) : List Expr.Cond :=
+  G.conditions.filter fun c => classify e c = k
+
+/-! ## C6: the formal model's precondition -/
+
+/-- **C6, helper.** Is `|κ|`'s prime-exponent vector in the ℚ-span of the `|ρ|`'s (a rational
+multiplicative dependence, e.g. `2 = 4^{1/2}`)? -/
+def expSpan (κ : ℚ) (ρs : List ℚ) : Bool :=
+  let ps := ((κ :: ρs).flatMap fun q =>
+    Nat.primeFactorsList q.num.natAbs ++ Nat.primeFactorsList q.den).dedup
+  let ev (q : ℚ) (p : ℕ) : ℚ := ((mult p q.num.natAbs : ℤ) - (mult p q.den : ℤ) : ℤ)
+  let A : Array (Array ℚ) := (ps.map fun p => (ρs.map fun ρ => ev ρ p).toArray).toArray
+  let b : Array ℚ := (ps.map fun p => ev κ p).toArray
+  match Risch.Linear.solveArr ps.length ρs.length A b with
+  | .inl _ => true
+  | .inr _ => false
+
+/-- **C6.** The formal model exists (`ofFamilies`; KC6): the `θ` are ℚ-independent; the `w` of
+the non-constant steps are ℚ-independent; every constant step is an `exp` step or a `log` step with
+a rational argument, and those arguments are multiplicatively independent over ℚ (their
+prime-exponent vectors are ℚ-independent, so no `∏ κᵢ^{kᵢ} = ±1` with `k ≠ 0`). -/
+def famOK (s : St) : Bool :=
+  let all := List.finRange s.n
+  let indep (f : Fin s.n → Lvl s.n) (js : List (Fin s.n)) : Bool :=
+    (List.range js.length).all fun i =>
+      let pre := (js.take i).toArray
+      match js[i]? with
+      | some j => (spanQ (fun a : Fin pre.size => f pre[a]) (f j)).isNone
+      | none => true
+  let cs := constIdx s
+  let ncs := all.filter fun j => !(cs.contains j)
+  let ratLogs : List (Option ℚ) := cs.map fun j =>
+    if Tower.isLog s.T j then ratOf (s.T.rad j) else some 0
+  indep s.T.theta all && indep s.T.w ncs &&
+    ratLogs.all (·.isSome) &&
+    (let qs := (cs.filter fun j => Tower.isLog s.T j).filterMap fun j => ratOf (s.T.rad j)
+     (List.range qs.length).all fun i =>
+       match qs[i]? with
+       | some q => q ≠ 0 && !expSpan q (qs.take i)
+       | none => true)
+
+/-! ## C7: the precision schedule (a constant of the run) -/
+
+/-- **C7.** The precisions tried, in order, for the real-only conditions. -/
+def precs : List ℕ := [24, 64, 160]
+
+/-! ## C8: the answer, the run, and its meaning -/
+
+/-- **C8.** The answer: `integral` (the checked walk of `e + G`, the identity, the formal model's
+precondition, and a precision at which every real-only condition is certified), or a refusal. -/
+inductive IntResultC (e G : Expr) where
+  | integral (c : RepCert) (s : St)
+      (hw : walk (Expr.add e G).subterms c.visit = .ok s)
+      (hid : ∃ ve vG, s.get ((Expr.add e G).subterms.idxOf e) = some ve ∧
+        s.get ((Expr.add e G).subterms.idxOf G) = some vG ∧ s.T.D vG = ve)
+      (hfam : famOK s = true)
+      (prec : ℕ) (hreal : ∀ c ∈ sideConds e G .realOnly, checkReal prec c = true)
+  | refused (why : String)
+
+/-- **C8. The run** (rule 9c: the tower, values, identity, side conditions and their classes are
+computed from `e` and `G`; `G` is the only witness besides the builder's checked annotations). -/
+def integrateC (e G : Expr) : IntResultC e G :=
+  let j := Expr.add e G
+  match buildC j with
+  | .rep c =>
+    match hw : walk j.subterms c.visit with
+    | .ok s =>
+      match hve : s.get (j.subterms.idxOf e), hvG : s.get (j.subterms.idxOf G) with
+      | some ve, some vG =>
+        if hid : s.T.D vG = ve then
+          if hfam : famOK s = true then
+            match hp : precs.find? (fun p => (sideConds e G .realOnly).all (checkReal p)) with
+            | some p =>
+              .integral c s hw ⟨ve, vG, hve, hvG, hid⟩ hfam p (by
+                have := List.find?_some hp
+                simpa [List.all_eq_true] using this)
+            | none => .refused "a real-only side condition is not certified at any precision"
+          else .refused "the formal model's precondition (famOK) fails"
+        else .refused "the identity G′ = e fails"
+      | _, _ => .refused "a value is missing"
+    | .error m => .refused m
+  | .report _ => .refused "the certificate does not build: a report on e + G"
+  | .failed m => .refused m
+
+section Meaning
+
+variable {L : Type} [Field L] [Differential L]
+
+/-- **C9.** What an answer means in `S` at `X`: `integral` says that `e = G′` wherever `G`'s
+open and real-only side conditions hold (its `fromE` conditions hold where `e` is defined, its
+structural ones everywhere: KC2). Refusals claim nothing. -/
+def IntResultC.Holds {e G : Expr} (S : ExpLog L) (X : L) : IntResultC e G → Prop
+  | .integral .. =>
+      (∀ c ∈ sideConds e G .openC, c.Holds S X) →
+      (∀ c ∈ sideConds e G .realOnly, c.Holds S X) →
+      e.eval S X = (G.eval S X)′
+  | .refused _ => True
+
+end Meaning
+
+/-! ## Statements (KC1–KC7; `sorry` in the draft) -/
+
+section Statements
+
+variable {L : Type} [Field L] [Differential L]
+
+/-- **KC1 (specialization; replaces Rep's embedding).** A successful walk gives, in every structure
+(characteristic 0, `X′ = 1`) where `e` is defined, a subring `A` of the top level, closed under
+`D`, and a ring hom `ψ : A → L` with `ψ ∘ D = ′ ∘ ψ`, sending every visited value to its subterm.
+No regularity and no transcendence: constant steps go to whatever `Lg κ`, `E q` are in `S`.
+*Plan: levelwise; `A₀ = ℚ[x]` localized at the polynomials nonzero at `X`; `Aⱼ₊₁` = the fractions
+`p/q` over `Aⱼ[t]` with `ψ(q(tⱼ)) ≠ 0`, `ψ(t) = E(b)` or `Lg(u)` of the step's subterm; values in
+`A` by induction over the walk, with definedness giving the nonzero denominators (`inv`, negative
+`zpow`, `log` arguments); `ψ ∘ D = ′ ∘ ψ` on generators by `deriv_E`/`deriv_Lg`, then by the
+quotient rule.* -/
+theorem walkC_sound [CharZero L] (e : Expr) (vs : List (ℕ × Ann)) (s : St)
+    (hw : walk e.subterms vs = .ok s) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (hdef : e.Defined S X) :
+    ∃ (A : Subring (Lvl s.n)) (ψ : A →+* L),
+      (∀ a (ha : a ∈ A), ∃ hD : s.T.D a ∈ A, ψ ⟨s.T.D a, hD⟩ = (ψ ⟨a, ha⟩)′) ∧
+      ∀ pv ∈ s.val, ∃ h : pv.2 ∈ A, ψ ⟨pv.2, h⟩ = (e.subterms.getD pv.1 .x).eval S X := by
+  sorry
+
+/-- **KC2 (structural conditions).** A structural condition holds in every structure
+(characteristic 0) where its argument is defined. *Plan: `nzB` by cases: `E ∈ P`, `P_ne_zero`;
+`E b + 1 ≠ 0` by `neg_one_not_mem_P`; `E q ≠ 1` for `q ≠ 0` by `Lg_E`; `logLinNZ` by `E_add`
+(`E(Σ kᵢ Lg κᵢ) = ∏ κᵢ^{kᵢ}`) and `E 0 = 1`; `inPB` by `E_mem`; `inAB` by `Lg_mem` and the
+subgroup laws.* -/
+theorem structOK_sound [CharZero L] (S : ExpLog L) (X : L) (c : Expr.Cond)
+    (h : structOK c = true) (hd : (condArg c).Defined S X) : c.Holds S X := by
+  sorry
+
+/-- **KC3 (soundness of the run).** In every structure (characteristic 0, `X′ = 1`) where `e` is
+defined, the answer holds. *Plan: `G` is defined: its conditions are `fromE` (from `he`),
+structural (KC2, by induction on subterm size: a structural condition's argument's own conditions
+are earlier conditions of `G`), or hypotheses; then KC1 on `e + G` and
+`(G.eval)′ = ψ(D vG) = ψ(ve) = e.eval`.* -/
+theorem integrateC_sound [CharZero L] (e G : Expr) (S : ExpLog L) (X : L) (hX : X′ = 1)
+    (he : e.Defined S X) : (integrateC e G).Holds S X := by
+  sorry
+
+/-- **KC4 (the real-only conditions are true in the real reading).** *Plan: `checkReal_sound`.* -/
+theorem integrateC_real (e G : Expr) {c : RepCert} {s : St} {hw hid hfam} {p : ℕ} {hreal}
+    (hint : integrateC e G = .integral c s hw hid hfam p hreal) :
+    ∀ cd ∈ sideConds e G .realOnly, cd.RealHolds := by
+  sorry
+
+/-- **KC5 (rule 9c: the run's certificate is the builder's).** *Plan: unfold `integrateC`.* -/
+theorem integrateC_build (e G : Expr) {c : RepCert} {s : St} {hw hid hfam} {p : ℕ} {hreal}
+    (hint : integrateC e G = .integral c s hw hid hfam p hreal) :
+    buildC (Expr.add e G) = .rep c := by
+  sorry
+
+/-- **KC6 (non-vacuity).** An `integral` answer has a model where `e` and `G` are defined (so every
+side condition holds there): the formal model on the tower's own field. *Plan: `ofFamilies` with
+`θ = s.T.theta`, `ρ = s.T.rad` (`hD` by the tower's construction; injectivity from `famOK`: the
+`θ` by independence, the `ρ` by `Dρ/ρ = Dθ`, the `w` of the non-constant steps, then unique
+factorization for the rational arguments and algebraic independence of the constant `exp`
+generators); every walked value is then its subterm's value, as in `towerModel`.* -/
+theorem integrateC_nonvacuous (e G : Expr) {c : RepCert} {s : St} {hw hid hfam} {p : ℕ} {hreal}
+    (hint : integrateC e G = .integral c s hw hid hfam p hreal) :
+    letI : Differential (Lvl s.n) := ⟨s.T.D⟩
+    ∃ S : ExpLog (Lvl s.n), e.Defined S (Lvl.x s.n) ∧ G.Defined S (Lvl.x s.n) := by
+  sorry
+
+/-- **KC7 (body equation of `buildC`: the order).** *Plan: as `build_rep_order`.* -/
+theorem buildC_rep_order (e : Expr) (c : RepCert) (hb : buildC e = .rep c) :
+    c.visit.map Prod.fst = visitOrderC e := by
+  sorry
+
+end Statements
+
+end Risch.Const
+```
+
+## Appendix B: the tests (`~/scratch/adr26/lean/Tests.lean`, verbatim; compiled appended to Appendix A)
+
+```lean
+
+/-! # ADR 0026 draft: Appendix B's tests (appended to the draft; `#guard` only) -/
+
+namespace Risch.Const.Tests
+open Risch Risch.Build Risch.Const Risch.Interval
+
+def kind {e G : Expr} : IntResultC e G → String
+  | .integral .. => "integral"
+  | .refused w => "refused: " ++ w
+
+def q (r : ℚ) : Expr := .rat r
+def lg (r : ℚ) : Expr := .log (.rat r)
+def ex (r : ℚ) : Expr := .exp (.rat r)
+def sub (a b : Expr) : Expr := .add a (.neg b)
+/-- `2ˣ` as the parser writes it. -/
+def two_x : Expr := .exp (.mul .x (lg 2))
+/-- Lower and upper endpoints as rationals (`none` when unbounded). -/
+def lo (I : DI) : Option ℚ := (lo? I).map (·.toRat)
+def hi (I : DI) : Option ℚ := (hi? I).map (·.toRat)
+def le? (a : Option ℚ) (b : ℚ) : Bool := match a with | some a => decide (a ≤ b) | none => true
+def ge? (a : Option ℚ) (b : ℚ) : Bool := match a with | some a => decide (b ≤ a) | none => true
+
+/-! ## I: the interval layer -/
+
+-- every enclosure meets the interval of Mathlib's proved bounds (`exp_one_gt_d9`/`lt_d9`,
+-- `log_two_gt_d9`/`lt_d9`, `pi_gt_d6`/`lt_d6`; √2 by squaring): lo ≤ upper bound, hi ≥ lower bound
+#guard le? (lo (evalI 40 (ex 1))) 2.7182818286 && ge? (hi (evalI 40 (ex 1))) 2.7182818283
+#guard le? (lo (evalI 40 (lg 2))) 0.6931471808 && ge? (hi (evalI 40 (lg 2))) 0.6931471803
+#guard le? (lo (piI 40)) 3.141593 && ge? (hi (piI 40)) 3.141592
+#guard le? (lo (sqrtI 40 (ratI 2 40))) 1.41421357 && ge? (hi (sqrtI 40 (ratI 2 40))) 1.41421356
+-- and they are narrow (completeness of the layer)
+#guard (lo (evalI 40 (ex 1))).isSome && (hi (evalI 40 (ex 1))).isSome &&
+  decide (((hi (evalI 40 (ex 1))).getD 0 - (lo (evalI 40 (ex 1))).getD 0) < 1 / 10 ^ 9)
+-- the checker: honest nonzeros certified, true zeros never
+#guard checkReal 24 (.nonzero (.add (q 1) (lg 2)))
+#guard !checkReal 160 (.nonzero (sub (lg 4) (.mul (q 2) (lg 2))))     -- log 4 − 2·log 2 = 0
+#guard !checkReal 160 (.nonzero (sub (.log (ex 1)) (q 1)))             -- log e − 1 = 0
+#guard !checkReal 160 (.nonzero (sub (ex 1) (ex 1)))                   -- e − e = 0
+-- precision: e − 2.718281828459045 ≈ 2.35·10⁻¹⁶
+#guard checkReal 64 (.nonzero (sub (ex 1) (q 2.718281828459045)))
+#guard !checkReal 24 (.nonzero (sub (ex 1) (q 2.718281828459045)))
+-- inverse and negative powers of an enclosure that straddles 0 (a true zero): never certified
+#guard !checkReal 24 (.nonzero (.inv (sub (lg 4) (.mul (q 2) (lg 2)))))
+#guard !checkReal 24 (.nonzero (sub (.zpow (q 2) (-1)) (q (1 / 2))))   -- 2⁻¹ − 1/2 = 0
+#guard checkReal 24 (.nonzero (sub (.zpow (q 2) (-1)) (q (1 / 3))))
+-- positivity of log arguments
+#guard checkReal 24 (.logArg (q 3)) && !checkReal 24 (.logArg (q 0)) &&
+  !checkReal 24 (.logArg (q (-3)))
+-- precision is absolute (bits after the point): e⁻³⁰ ≈ 9·10⁻¹⁴ needs more than 24 bits
+#guard checkReal 64 (.logArg (ex (-30))) && !checkReal 24 (.logArg (ex (-30)))
+#guard checkReal 24 (.nonzero (lg (1 / 1000)))
+#guard checkReal 24 (.expArg (q (1 / 2)))
+-- `x` is never certified (the checker reads closed conditions only)
+#guard !checkReal 160 (.nonzero (.add .x (q 1)))
+
+/-! ## S: structural conditions -/
+
+#guard structOK (.nonzero (lg 3)) && !structOK (.nonzero (lg 1))
+#guard !structOK (.nonzero (sub (lg 2) (lg 2)))
+#guard !structOK (.nonzero (sub (.mul (q (1 / 2)) (lg 4)) (lg 2)))          -- ½·log 4 − log 2
+#guard !structOK (.nonzero (sub (.mul (q 2) (lg 2)) (lg 4)))
+#guard structOK (.nonzero (.add (lg 2) (lg 3))) && structOK (.nonzero (sub (lg 2) (lg 3)))
+#guard structOK (.nonzero (.add (q 1) (ex 1))) && structOK (.nonzero (.add (ex 1) (q 1)))
+#guard !structOK (.nonzero (.add (q (-1)) (ex 0)))                         -- e⁰ − 1 = 0
+#guard structOK (.nonzero (.add (q (-1)) (ex 1)))
+#guard !structOK (.nonzero (.add (q (-1)) (.exp .x)))
+#guard !structOK (.nonzero (.add (q 1) (lg 2)))                            -- real-only
+#guard !structOK (.nonzero (q 0)) && structOK (.nonzero (q 5))
+#guard structOK (.nonzero (.inv (lg 2))) && structOK (.nonzero (.zpow (lg 2) (-3)))
+#guard structOK (.logArg (.exp .x)) && !structOK (.logArg (q 3))
+#guard structOK (.expArg (lg 2)) && !structOK (.expArg (.mul (q (1 / 2)) (lg 2)))
+#guard !structOK (.expArg (q 1)) && structOK (.expArg (q 0))
+#guard structOK (.expArg (sub (.mul (q 2) (lg 2)) (lg 3)))
+
+/-! ## C: classes -/
+
+#guard closedB (.add (q 1) (lg 2)) && !closedB (.add .x (lg 2))
+-- `∫ 2^{log x}`'s shape: the one real-only condition is `1 + log 2 ≠ 0`
+def e475 : Expr := .exp (.mul (.log .x) (lg 2))
+def G475 : Expr := .mul (.exp (.mul (.add (lg 2) (q 1)) (.log .x))) (.zpow (.add (lg 2) (q 1)) (-1))
+#guard sideConds e475 G475 .realOnly = [.nonzero (.add (lg 2) (q 1))]
+#guard (sideConds e475 G475 .fromE).length = 2 && (sideConds e475 G475 .openC).length = 1
+#guard sideConds e475 G475 .structural = []
+#guard sideConds e475 G475 .openC = [.expArg (.mul (.add (lg 2) (q 1)) (.log .x))]
+-- conditions shared with `e` are `fromE`, whatever their shape
+#guard classify (.inv (.add (q 1) (lg 2))) (.nonzero (.add (q 1) (lg 2))) = .fromE
+
+/-! ## R: the run -/
+
+#guard kind (integrateC (q 0) (q 0)) == "integral"
+#guard kind (integrateC (lg 2) (.mul .x (lg 2))) == "integral"
+#guard kind (integrateC (lg 2) .x) == "refused: the identity G′ = e fails"
+-- a relation among constants is used: `e^{log 2} − 2 = 0`
+#guard kind (integrateC (sub (.exp (lg 2)) (q 2)) (q 0)) == "integral"
+-- 2ˣ
+#guard kind (integrateC two_x (.mul two_x (.inv (lg 2)))) == "integral"
+#guard kind (integrateC two_x two_x) == "refused: the identity G′ = e fails"
+-- `log(2x) = log 2 + log x`, `e^{x+1} = e·eˣ` (the constant remainder)
+#guard kind (integrateC (.inv .x) (sub (.log (.mul (q 2) .x)) (lg 2))) == "integral"
+-- the log remainder proper: `log x` and `log 2` visited first (in `e`, times 0), then `log(2x)`
+-- has a `κ = 2` relation over `log x`, re-expressed over the constant step `log 2`
+def eLogs : Expr := .add (.inv .x) (.mul (q 0) (.add (.log .x) (lg 2)))
+#guard kind (integrateC eLogs (sub (.log (.mul (q 2) .x)) (lg 2))) == "integral"
+#guard kind (integrateC (.mul (ex 1) (.exp .x)) (.exp (.add .x (q 1)))) == "integral"
+-- a degenerate witness: `G` divides by a formal zero (`log 2` visited first: `log 4 = 2·log 2`;
+-- the builder reports `undefined`, the run refuses)
+#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.inv (sub (.mul (q 2) (lg 2)) (lg 4))))))
+  == "refused: the certificate does not build: a report on e + G"
+-- the same zero with `log 4` written first: `visitOrderC` still visits `log 2` first (height 3 < 5)
+#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.inv (sub (lg 4) (.mul (q 2) (lg 2)))))))
+  == "refused: the certificate does not build: a report on e + G"
+-- `log 4` and `log 8` with no `log 2`: `log 8 = (log 4)·3/2` has no integer rewrite, so two
+-- rationally dependent constant steps: refused by `famOK` (famOK v0 tested integer relations only
+-- and accepted such a pair; the guard above, before `visitOrderC`, found it)
+#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.add (lg 4) (lg 8)))))
+  == "refused: the formal model's precondition (famOK) fails"
+#guard (visitOrderC (Expr.add (lg 4) (lg 2))).take 2 = [2, 3]   -- `2`, `log 2` first
+-- `4ˣ` written before `2ˣ`: `visitOrderC` visits `2ˣ` first, so `4ˣ = (2ˣ)²` is a rewrite
+def four_x : Expr := .exp (.mul .x (lg 4))
+#guard kind (integrateC (.add four_x (.mul (q 0) two_x)) (.mul four_x (.inv (.mul (q 2) (lg 2)))))
+  == "integral"
+-- a real-only condition, certified
+#guard kind (integrateC (q 1) (.mul (.mul .x (.add (q 1) (lg 2))) (.inv (.add (q 1) (lg 2)))))
+  == "integral"
+-- a real-only condition that no precision of the schedule certifies (|e − q| < 10⁻⁶⁰)
+def q60 : ℚ := 2.718281828459045235360287471352662497757247093699959574966967
+#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.inv (sub (ex 1) (q q60))))))
+  == "refused: a real-only side condition is not certified at any precision"
+#guard kind (integrateC (q 1) (.add .x (.mul (q 0) (.inv (sub (ex 1) (q 2.718281828459045))))))
+  == "integral"
+-- `e¹` and `e^{1/2}` in either order: `visitOrder` visits the base `e^{1/2}` first, so
+-- `e¹ = (e^{1/2})²` is a rewrite (no θ dependence)
+#guard kind (integrateC (.add (ex 1) (ex (1 / 2))) (.mul .x (.add (ex 1) (ex (1 / 2)))))
+  == "integral"
+#guard kind (integrateC (.add (ex (1 / 2)) (ex 1)) (.mul .x (.add (ex (1 / 2)) (ex 1))))
+  == "integral"
+-- two constant `exp` steps (`e^{1/3}`, then `e^{1/2} = (e^{1/3})^{3/2}`: no integer rewrite): the θ are
+-- rationals, so ℚ-dependent (famOK)
+#guard kind (integrateC (.add (ex (1 / 2)) (ex (1 / 3))) (.mul .x (.add (ex (1 / 2)) (ex (1 / 3)))))
+  == "refused: the formal model's precondition (famOK) fails"
+-- the log of a non-rational constant is a constant step famOK does not cover (refused; a
+-- completeness loss: `1 + log 2` is multiplicatively independent of everything here)
+#guard kind (integrateC (.log (.add (q 1) (lg 2))) (.mul .x (.log (.add (q 1) (lg 2)))))
+  == "refused: the formal model's precondition (famOK) fails"
+-- `log(−1)`: a constant step with a dependent argument (famOK)
+#guard kind (integrateC (lg (-1)) (.mul .x (lg (-1))))
+  == "refused: the formal model's precondition (famOK) fails"
+
+end Risch.Const.Tests
+```
+
+## Appendix C: the producer and the mutation spec
+
+### `~/scratch/adr26/producer.py` (untrusted)
+
+```python
+"""ADR 0026 draft: the untrusted producer for the constant entries (scratch; not for the repo yet).
+
+For each corpus entry id: `e` is the corpus's own JSON tree (corpus/explog_excluded.json, field
+`expr`), and `G` is Rubi's antiderivative (the corpus record's `rubi_antiderivative`, else the Rubi
+line) put through the same sympy -> JSON-tree step as scripts/make_expcorpus.py (`sugar_tree`).
+Both trees are written as Lean `Sugar` terms (the rules of Scripts/ExpCorpus.lean's `parseSugar`)
+and go through the library's `desugar`. Writes one Lean file per entry to ~/scratch/adr26/runs/.
+
+Usage: ~/venvs/risch/bin/python -I producer.py ID...
+"""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path.home() / "scratch/wt-spike-interval-arithmetic"
+sys.path.insert(0, str(ROOT / "scripts"))
+import make_expcorpus as M  # noqa: E402
+from sympy import sympify  # noqa: E402
+from sympy.parsing.mathematica import parse_mathematica  # noqa: E402
+
+LEAN = Path.home() / "scratch/adr26/lean"
+RUNS = Path.home() / "scratch/adr26/final"
+RUBI = Path.home() / "scratch/exit/rubi"
+
+
+def lean_q(s):
+    if "/" in s:
+        p, q = s.split("/")
+        return f"(({p} : ℚ) / {q})"
+    return f"(({s} : ℚ))"
+
+
+def sugar(j):
+    """JSON tree -> Lean `Sugar` text (Scripts/ExpCorpus.lean, parseSugar)."""
+    if isinstance(j, str):
+        return ".x" if j == "x" else f'(.num "{j}")'
+    if isinstance(j, (int, float)):
+        return f'(.num "{j}")'
+    op, args = j[0], j[1:]
+    if op in ("+", "*"):
+        c = ".add" if op == "+" else ".mul"
+        acc = sugar(args[0])
+        for a in args[1:]:
+            acc = f"({c} {acc} {sugar(a)})"
+        return acc
+    if op == "-":
+        return f"(.sub {sugar(args[0])} {sugar(args[1])})"
+    if op == "/":
+        return f"(.div {sugar(args[0])} {sugar(args[1])})"
+    if op in ("neg", "inv", "sqrt", "exp", "log"):
+        return f"(.{op} {sugar(args[0])})"
+    if op == "^":
+        base, c = args
+        if isinstance(c, str) and c != "x":
+            try:
+                from fractions import Fraction
+                Fraction(c)
+                return f"(.pow {sugar(base)} {lean_q(c)})"
+            except ValueError:
+                pass
+        return f"(.powE {sugar(base)} {sugar(c)})"
+    return f'(.fn "{op}" {sugar(args[0])})'
+
+
+def rubi_line(source):
+    fname = source.split(", ")[1]
+    lineno = int(source.rsplit("line ", 1)[1])
+    return open(RUBI / fname, encoding="utf-8").read().splitlines()[lineno - 1].strip()
+
+
+def main(ids):
+    ex = {e["id"]: e for e in json.load(open(ROOT / "corpus/explog_excluded.json"))}
+    inc = {e["id"]: e for e in json.load(open(ROOT / "corpus/explog.json"))}
+    for i in ids:
+        ent = ex.get(i) or inc[i]
+        p = M.split_top(rubi_line(ent["source"]))
+        F = parse_mathematica(p[3])
+        Gtree = M.sugar_tree(sympify(str(F), locals={"x": M.x}, evaluate=False))
+        etree = ent["expr"]
+        body = (f'#eval runOne "{i}" (P {sugar(etree)})\n  (P {sugar(Gtree)})\n')
+        src = (LEAN / "Draft.lean").read_text() + (LEAN / "Prelude.lean").read_text() + \
+            "open Risch.Const.T in\n" + body
+        (RUNS / f"{i}.lean").write_text(src)
+        print(i, "| e:", json.dumps(etree), "| G:", json.dumps(Gtree))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
+```
+
+### `~/scratch/adr26/lean/Prelude.lean` (the corpus runner's printing, appended after the draft)
+
+```lean
+
+namespace Risch.Const.T
+open Risch Risch.Build Risch.Const Risch.Interval
+def kindC {e G : Expr} : IntResultC e G → String
+  | .integral _ _ _ _ _ p _ => s!"integral (prec {p})"
+  | .refused w => "refused: " ++ w
+def P (s : Sugar) : Expr := match desugar s with | .ok p => p.expr | .error _ => .rat 0
+def n (s : String) : Sugar := .num s
+def pw (a b : Sugar) : Sugar := .powE a b
+def eE : Sugar := .exp (n "1")
+def scs (e G : Expr) : String :=
+  s!"realOnly={(sideConds e G .realOnly).length} structural={(sideConds e G .structural).length} openC={(sideConds e G .openC).length} fromE={(sideConds e G .fromE).length}"
+def runOne (name : String) (e G : Expr) : IO Unit := do
+  let t0 ← IO.monoMsNow
+  let k := kindC (integrateC e G)
+  IO.println s!"{name}: {k} [{scs e G}] {(← IO.monoMsNow) - t0} ms"
+end Risch.Const.T
+```
+
+### `~/scratch/adr26/mutants.json`
+
+```json
+{
+ "draft": "/home/claude/scratch/adr26/lean/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr26/lean/Tests.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {
+  "M25": {
+   "statements": [
+    "expI_mem"
+   ],
+   "hypothesis": "Real.exp_bound's remainder |z|ⁿ(n+1)/(n!·n): expI_mem's proof needs exp z ≤ s + r before the outward rounding; at every precision the rounding step 2^-(prec+8) exceeds r, so no test sees it"
+  },
+  "M26": {
+   "statements": [
+    "logI_mem"
+   ],
+   "hypothesis": "logLoPt keeps l only when exp's UPPER bound at l is ≤ a, so exp l ≤ a and l ≤ log a (logI_mem's proof); reading the lower bound breaks this only within one enclosure width of the bisection boundary"
+  }
+ },
+ "mutants": [
+  {
+   "name": "M1 nzB: E b − 1 structural for any b",
+   "old": "r == 1 || (r == -1 && match b with | .rat q => q ≠ 0 | _ => false)",
+   "new": "r == 1 || r == -1"
+  },
+  {
+   "name": "M2 nzB: no E b + 1 rule",
+   "old": "r == 1 || (r == -1 && match b with | .rat q => q ≠ 0 | _ => false)",
+   "new": "(r == -1 && match b with | .rat q => q ≠ 0 | _ => false)"
+  },
+  {
+   "name": "M3 logLinNZ: ≠ 0 for ≠ 1",
+   "old": "(l.map fun rk => rk.2 ^ ((N : ℚ) * rk.1).num).prod ≠ 1",
+   "new": "(l.map fun rk => rk.2 ^ ((N : ℚ) * rk.1).num).prod ≠ 0"
+  },
+  {
+   "name": "M4 logLinNZ: no common denominator",
+   "old": "rk.2 ^ ((N : ℚ) * rk.1).num",
+   "new": "rk.2 ^ rk.1.num"
+  },
+  {
+   "name": "M5 inAB: any rational multiple",
+   "old": "| .mul (.rat q) a => q.den == 1 && inAB a",
+   "new": "| .mul (.rat q) a => inAB a"
+  },
+  {
+   "name": "M6 inAB: every rational in A",
+   "old": "  | .rat q => q == 0\n",
+   "new": "  | .rat _ => true\n"
+  },
+  {
+   "name": "M7 inPB: positive rationals in P",
+   "old": "def inPB : Expr → Bool\n  | .exp _ => true",
+   "new": "def inPB : Expr → Bool\n  | .exp _ => true\n  | .rat q => decide (0 < q)"
+  },
+  {
+   "name": "M8 nzB: any rational nonzero",
+   "old": "  | .rat q => q ≠ 0\n  | .mul a b => nzB a && nzB b",
+   "new": "  | .rat _ => true\n  | .mul a b => nzB a && nzB b"
+  },
+  {
+   "name": "M9 classify: no fromE class",
+   "old": "if c ∈ e.conditions then .fromE\n  else if structOK c",
+   "new": "if structOK c"
+  },
+  {
+   "name": "M10 classify: open conditions read as real-only",
+   "old": "else if closedB (condArg c) then .realOnly",
+   "new": "else if true then .realOnly"
+  },
+  {
+   "name": "M11 checkReal: nonzero always certified",
+   "old": "| .nonzero a => posB (evalI prec a) || negB (evalI prec a)",
+   "new": "| .nonzero _ => true"
+  },
+  {
+   "name": "M12 posB: 0 ≤ a for 0 < a",
+   "old": "| some a => decide (0 < a) | none => false",
+   "new": "| some a => decide (0 ≤ a) | none => false"
+  },
+  {
+   "name": "M13 invI: inverts an enclosure containing 0",
+   "old": "if 0 < a ∨ b < 0 then Interval.Icc",
+   "new": "if True then Interval.Icc"
+  },
+  {
+   "name": "M14 evalI: negative zpow without the inverse",
+   "old": "else invI prec ((evalI prec a).pow k.natAbs)",
+   "new": "else (evalI prec a).pow k.natAbs"
+  },
+  {
+   "name": "M15 sideConds: e's conditions for G's",
+   "old": "  G.conditions.filter fun c => classify e c = k",
+   "new": "  e.conditions.filter fun c => classify e c = k"
+  },
+  {
+   "name": "M16 famOK: no θ independence",
+   "old": "  indep s.T.theta all && indep s.T.w ncs &&",
+   "new": "  indep s.T.w ncs &&"
+  },
+  {
+   "name": "M17 famOK: rational logs not checked for dependence",
+   "old": "       | some q => q ≠ 0 && !expSpan q (qs.take i)",
+   "new": "       | some q => q ≠ 0"
+  },
+  {
+   "name": "M18 famOK: non-rational constant logs allowed",
+   "old": "    ratLogs.all (·.isSome) &&",
+   "new": ""
+  },
+  {
+   "name": "M19 decideC: a constant log is always a new step",
+   "old": "        match constLogRel s v with\n        | some k => pure (.rw 1 k)\n        | none => pure .gen",
+   "new": "        pure .gen"
+  },
+  {
+   "name": "M20 decideC: a constant exp is always a new step",
+   "old": "        match thetaRel s v with\n        | some k => pure (.rw 1 k)\n        | none => pure .gen",
+   "new": "        pure .gen"
+  },
+  {
+   "name": "M21 decideC: no exp remainder",
+   "old": "            match thetaRel s (v - combZ (vecOf k s.n) s.T.theta) with\n            | some k' => pure (.rw 1 (addL k k'))\n            | none => throw r",
+   "new": "            throw r"
+  },
+  {
+   "name": "M22 decideC: no log remainder",
+   "old": "            match constLogRel s (v / radProd (vecOf k s.n) s.T.rad) with\n            | some k' => pure (.rw 1 (addL k k'))\n            | none => throw r",
+   "new": "            throw r"
+  },
+  {
+   "name": "M23 checkReal: logArg needs only nonzero",
+   "old": "  | .logArg a => posB (evalI prec a)\n",
+   "new": "  | .logArg a => posB (evalI prec a) || negB (evalI prec a)\n"
+  },
+  {
+   "name": "M24 precs: one coarse precision",
+   "old": "def precs : List ℕ := [24, 64, 160]",
+   "new": "def precs : List ℕ := [24]"
+  },
+  {
+   "name": "M25 expPt: Taylor remainder dropped (upper)",
+   "old": "(dUp (s + r) (prec + 8)).toRat)",
+   "new": "(dUp s (prec + 8)).toRat)"
+  },
+  {
+   "name": "M26 logLoPt: lower bound read from exp's lower bound",
+   "old": "      if (expPt m prec).2 ≤ a then (m, lu.2) else (lu.1, m)) (-B, B)).1",
+   "new": "      if (expPt m prec).1 ≤ a then (m, lu.2) else (lu.1, m)) (-B, B)).1"
+  },
+  {
+   "name": "M27 checkReal: expArg refused",
+   "old": "  | .expArg _ => true\n\n/-! ## Statements (I1",
+   "new": "  | .expArg _ => false\n\n/-! ## Statements (I1"
+  },
+  {
+   "name": "M28 buildC: ADR 0008's visitOrder (no constant logs first)",
+   "old": "  dedupKeep (pre ++ pre2 ++ visitOrder e)",
+   "new": "  visitOrder e"
+  },
+  {
+   "name": "M29 visitOrderC: tallest constant log first",
+   "old": "(cl.mergeSort fun a b => a.1 ≤ b.1)",
+   "new": "(cl.mergeSort fun a b => b.1 ≤ a.1)"
+  },
+  {
+   "name": "M30 visitOrderC: no exp reordering",
+   "old": "  dedupKeep (pre ++ pre2 ++ visitOrder e)",
+   "new": "  dedupKeep (pre ++ visitOrder e)"
+  }
+ ]
+}
+```
