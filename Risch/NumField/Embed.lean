@@ -61,4 +61,21 @@ theorem aeval_root_poly : aeval (AdjoinRoot.root P.poly) P.poly = 0 := by
 theorem isRoot_emb (σ : NF P →+* ℂ) : (P.poly.map (algebraMap ℚ ℂ)).IsRoot (σ NF.gen) := by
   rw [IsRoot, eval_map_algebraMap, ← embAlg_root, aeval_algHom_apply, aeval_root_poly, map_zero]
 
+/-- **S2d (every root gives exactly one embedding).** -/
+theorem existsUnique_emb {r : ℂ} (hr : (P.poly.map (algebraMap ℚ ℂ)).IsRoot r) :
+    ∃! σ : NF P →+* ℂ, σ NF.gen = r := by
+  have h : eval₂ (↑(Algebra.ofId ℚ ℂ)) r P.poly = 0 := by
+    rw [IsRoot, eval_map] at hr; exact hr
+  refine ⟨(embEquiv ℂ).symm (AdjoinRoot.liftAlgHom P.poly (Algebra.ofId ℚ ℂ) r h), ?_, ?_⟩
+  · show _ = r
+    rw [← embAlg_root]
+    change embEquiv ℂ ((embEquiv ℂ).symm _) _ = r
+    rw [Equiv.apply_symm_apply, AdjoinRoot.liftAlgHom_root]
+  · intro σ hσ
+    apply (embEquiv ℂ).injective
+    rw [Equiv.apply_symm_apply]
+    apply AdjoinRoot.algHom_ext
+    change embAlg σ _ = _
+    rw [embAlg_root, hσ, AdjoinRoot.liftAlgHom_root]
+
 end Risch.NumField
