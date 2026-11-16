@@ -747,6 +747,12 @@ No other definition changed. New lemmas: `rdeCoeff_qlog`, `not_isLogDerivRadical
   case, and `step_qlog`'s `Checked σ`) are covered by the E3 and L1 sign-offs.
 - **S22 (`exists_towerMono`) is proved at M1** by case split into `logMono` and `expMono` (standard
   axioms).
+- **M1's "Pess holds" cases** (§7.6): `rde_pess_holds` (`y′ = 1/x`) and `li_pess_holds`
+  (`1/x = b′ + c`) are proved through E8 (`Test/SpecTower.lean`). **`int`'s remains a stand-in:** the
+  natural example, the Gaussian, needs a level-1 differential isomorphism between `MO C 1` and the
+  Gaussian example's `MonomialExt (RatFunc C)` model, whose `Differential` instances differ. That
+  is about 100 lines of instance work for a sanity test. It is due at M3, beside the end-to-end
+  path test.
 
 ## Appendix A: `Draft.lean`
 
