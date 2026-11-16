@@ -31,6 +31,12 @@ Usage:
 A correctness run: it asks what the code answers and whether it finishes, so it never takes the
 gate lock (CLAUDE.md rule 12; the lead, 2026-11-16); run it at `nice -n 19`. Untrusted: the
 translation's printout, the producer and this script. Trusted: the Lean run's answer.
+
+**Before every merge that touches `Risch/Route/` or `Risch/G0F/`** (the lead, 2026-11-16), run this
+script in full (no gate lock, `nice -n 19`, the default 1200 s per entry) on the branch, and record
+its result line (`route5: N g0f integral of 71; {...}`) in that merge's message. Why: CI's
+`routecheck` re-checks only the entries that finish within ROUTECHECK_MAX_MS; the slower `g0f`
+answers (929-1,199 s on 2026-11-16) are checked by this run alone.
 """
 import argparse
 import json
