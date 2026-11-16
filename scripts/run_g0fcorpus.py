@@ -27,7 +27,10 @@ Usage:
    Lean-level negative controls: forgeries near an honest certificate (one field of every factor
    perturbed: F, X, W, the coordinate map), each `certificateRejected` (checklist item 12).
 
-Load-sensitive: takes the gate lock (proclimit.gate_lock), with its own limits inside.
+Load-sensitive: takes the gate lock (proclimit.gate_lock), with its own limits inside, since its
+recorded times are measurements. --no-lock is the correctness mode (CLAUDE.md rule 12: only timing
+measurements take the gate lock); scripts/test_run_g0fcorpus.py uses it, so the self-test runs
+inside fullsuite.sh, which already holds the lock.
 """
 
 import argparse
