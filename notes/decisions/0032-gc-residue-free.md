@@ -1536,3 +1536,151 @@ GI-S3 `GReal.herm_sound`. No statement or encoding changed (T6 not reached).
 **Sign-off (the lead, 2026-11-15):** the statement check, its control and the fullsuite step. In the
 same merge: the two leftover `#print axioms` lines removed from `Risch/GC/Div/G4c.lean` (the lead).
 Next: the gate (`gate_merge.sh gc-gi1`), then GI2.
+
+
+## Amendment A1 (found during the build; T5; signed off by the lead, 2026-11-15)
+
+**The finding.** GI-S1 claims `f` irreducible over `Ck(x)` for every algebraically closed `Ck` of
+characteristic 0 (`ℂ` included).
+- Step 1 is proved on `gc-gi2` (`irreducible_map_FF`: with a rational place, an irreducible
+  `m ∈ ℚ[Z]` stays irreducible over `FF C`).
+- The rest, for arbitrary `Ck`, needs regular-extension theory: `Ck ⊗_ℚ FF C` a domain. That means a
+  reduction to finitely generated subfields, an induction along a transcendence basis, and a finite
+  separable step.
+- Mathlib has only the finite Galois case of linear disjointness, and geometric integrality only for
+  schemes. The estimate is 1,200–2,500 lines, over **T5**'s 1,000-line cap.
+
+**The lead's decision (option (c)):**
+1. **GI-D5's realization gains `deg : [L : Ck(x)] = n`**
+   (`Module.finrank (IntermediateField.adjoin Ck {x}) L = inp.C.n`).
+   - It holds for every curve the checks accept: their constant field is exactly `ℚ` (ADR 0029
+     D-S10), so `f` stays irreducible over `Ck(x)`.
+   - So the meaning of answers is unchanged on every accepted input, and it still speaks of every
+     algebraically closed `Ck`.
+   - The places of GI-S4's family use `deg`, through `L ≅ Ck(x)[Y]/(f)`.
+2. **GI-S9 is restated over `ℚ̄`.** Non-vacuity needs one realization, and over `ℚ̄` option (b)'s
+   argument suffices:
+   - a factorization of `f` over `ℚ̄(x)` lives over a number field `ℚ(θ)`;
+   - step 1 makes `FF C[Z]/(m_θ)` a field of degree `n` over `ℚ(θ)(x)`;
+   - so `f` is irreducible over `ℚ̄(x)`, and `Frac(ℚ̄(x)[Y]/(f))` is a realization.
+3. **GI-S1** is needed only inside GI-S9's proof, at `Ck = ℚ̄`. It is restated with
+   `Ck := AlgebraicClosure ℚ`.
+
+**Follow-up (a)** (recorded, not scheduled): regular-extension theory, to drop `deg` and state GI-S1
+and GI-S9 for every algebraically closed `Ck`.
+
+**The new texts** (Appendix A's GI-D5 gains the field; GI-S1 and GI-S9 are restated):
+
+```lean
+  /-- **(ADR 0032 amendment A1, the lead 2026-11-15.)** `[L : Ck(x)] = n`. It holds for every curve
+  the checks accept: their constant field is exactly `ℚ` (ADR 0029 D-S10), so `f` stays irreducible
+  over `Ck(x)`. Removing it needs regular-extension theory (`Ck ⊗_ℚ FF C` a domain for every
+  algebraically closed `Ck`), recorded as follow-up (a). -/
+  deg : Module.finrank (IntermediateField.adjoin Ck {x}) L = inp.C.n
+
+/-- **GI-S1 (GI2; amendment A1).** A checked curve is irreducible over `ℚ̄(x)`. -/
+theorem checkCurveG_absIrr (c : GCert) (h : checkCurveG inp c = true) :
+    Irreducible (inp.C.toPoly.map ((algebraMap (Polynomial (AlgebraicClosure ℚ))
+      (RatFunc (AlgebraicClosure ℚ))).comp (Polynomial.mapRingHom (algebraMap ℚ (AlgebraicClosure ℚ))))) := by
+  sorry
+
+/-- **GI-S9 (amendment A1). Non-vacuity:** a checked curve has a realization over `ℚ̄`. -/
+theorem exists_gReal (c : GCert) (hc : checkCurveG inp c = true) :
+    ∃ (L : Type) (_ : Field L) (_ : Differential L) (_ : Algebra (AlgebraicClosure ℚ) L)
+      (_ : CharZero L), Nonempty (GReal inp (AlgebraicClosure ℚ) L) := by
+  sorry
+```
+
+**Checks:**
+- The statement check pins the field (`example … := R.deg` in `Test/Adr32Statements.lean`).
+  Removing the field from `GReal` makes that file fail: checked on `gc-gi2` by removing it,
+  rebuilding, and compiling (`Invalid field 'deg'`).
+- Two new perturbations (the pin with the wrong degree; the pin over `Ck(y)`) fail. The negative
+  control: 2 positive, 11 negative, passes.
+- `Test/Adr32Checks.lean` compiles unchanged: no test constructs a `GReal`.
+- GI-S2 and GI-S3 are unaffected (their proofs read no field of `GReal` but `x`, `y`, `x_deriv` and
+  `curve`).
+
+**Statements changed:** GI-D5 (the field), GI-S1 and GI-S9 (restated). No other statement changed.
+
+## Build record: GI2–GI4 (the second milestone), branch `gc-gi2` (2026-11-16)
+
+**Proved** (standard axioms only), every statement verbatim from Appendix A as amended by A1:
+GI-S1 `checkCurveG_absIrr`, GI-S4 `residueFree_algebraic`, GI-S5 `antideriv_bound`, GI-S6
+`checkLinG_incons_sound`, GI-S7 `rischGC_sound`, GI-S8 `rischGC_refused_iff`, GI-S9 `exists_gReal`,
+GI-S10 `rischGC_consistent`. With GI1's GI-S2 and GI-S3, **all of ADR 0032's statements are proved**.
+No statement or encoding changed beyond amendment A1 (signed off during the build).
+
+**Files** (`Risch/GCInt/`, 4,664 new lines):
+
+| stage | files | lines | estimate |
+|---|---|---|---|
+| GI2 | `AbsIrr`, `AbsIrrQbar` (GI-S1), `Family` (the base-agnostic `DPlace`, `residueFree_of_family`), `Places`, `PlaceOf` (a place of `L` from series data; derivation compatibility), `Cover` (the cover check; Hensel places), `Witnessed` (witnessed places, finite and over `∞`), `Nil`, `NilCheck` (Decisions 5), `ResInf` (Decisions 6), `Fam` (the family and its residues), `GIS9` | 2,050 | 2,000–4,000 |
+| GI3 | `Complete` (the embedding lemma; `t ↦ λsᵏ`; the closing step), `Embed` (good fibres), `EmbedFib` (witnessed fibres: `n` distinct embeddings over each root of `π`), `GIS4` (listed fibres, `∞`, completeness, GI-S4) | 1,193 | 2,000–4,500 |
+| GI4 | `Run` (GI-S8), `Lin` (G1's basis over `Ck(x)`; GI-S6), `Bound`, `Coords`, `Descent`, `GIS5` (GI-S5), `GIS7` (GI-S7, GI-S10) | 1,421 | 2,600–5,300 |
+
+**How the proofs go** (proof-internal; no statement mentions places):
+- *The family* (Decisions 4): a ring hom `FF C → Ck((t))` with non-constant `x` gives a place of `L`
+  (`GReal.placeOf`, via `L = Ck(x)[Y]/(f)`, i.e. A1's `deg`), with `ld ∘ φ = (φ ∘ ′)·ld s`
+  (`deriv_eq_of_adjoin` on `{x, y}` and the bivariate chain rule). Hensel places at every root off the
+  listed fibres (`checkCover`), G2's witnessed places under each `θ ↦ θⱼ`, and the places over `∞`
+  through `phiInf`.
+- *Residues* (Decisions 5, 6): `res_p(r dx) = 0` at every place where `x` has no pole
+  (`GReal.res_r_finite`, the nilpotency check and the squarefree bound) and at every witnessed place over
+  `∞` (`GReal.res_r_inf`, the quotient-series witness); `GReal.res_fam`.
+- *Completeness* ("no zeros or poles ⇒ constant"): `n = [L : Ck(x)]` distinct embeddings over a common
+  `τ` bound the coefficients of every minimal polynomial (`coeff_minpoly_mem`). At the good fibres they
+  are the Hensel places; at a witnessed fibre (finite or `∞`) the places `(i, θ, ζ)` reparametrized by
+  `t ↦ λζ s^{E/eᵢ}` (`lsub`), distinct by the separator, residue-generator and uniformizer witnesses,
+  and exactly `n` over each root of `π` (at most `n` by `card_algHom_le_finrank`, `n·deg π` in total by
+  the fibre sum). A pole-free rational function is constant (Hyp's `ratFunc_const`).
+- *GI-S5*: the antiderivative's orders (`≥ 0` where `x` has no pole; `≥ -D∞(P)` at `∞`, Trager's
+  Lemma 3 through `ld φ(v) = φ(r)·w`); polynomial coordinates `Hπ(x)ᴺ v = Σ Pₖ(x) bₖ` (at an unlisted
+  `α`, the values `[σᵢ(bₖ)](0)` at the `n` Hensel points are invertible: the Vandermonde of the `βᵢ`
+  factors through them); a `ℚ`-basis `γ` of the coefficients gives `v = Σ γ_s z_s` with `z_s ∈ FF C`;
+  each `z_s` lies in ADR 0029's `L(D∞)` over `ℚ` (descent: `Σ γ_s ρ_θ(c_s) = 0` at all conjugates `θ`
+  forces `c_s = 0`), so D-S4 (`L_basis`) applies.
+
+**Deviation from the plan (proof-internal, recorded):** route (a) planned to generalize ADR 0029's
+`Key` lemmas to `K[X]` and apply them over `Ck`. The build generalized them (31654a2) and then proved
+GI-S5 by the descent above, which uses ADR 0029's `ℚ` theorem unchanged; the generalization, unused and
+deferred by the lead as the integrator spike's item 3, was reverted (56c156e). `gc-gi2` changes no file
+under `Risch/GC/`.
+
+**Integrator architecture §4.3** (lead, 2026-11-15): items 1, 2 and 6 adopted proof-internally
+(`implicit_gen`, `φP_deriv_gen`, `DPlace.ld_x`; the per-place residue lemmas apart from completeness;
+`x′ = 1` only in `GReal.ld_s_eq`, `DPlace.w_eq`, `aeval_x_ne_zero_Ck`). GI-D1's derivation as a value
+waits for the integrator's S3/S4 (lead). Items 3–5 wait.
+
+**Required listing I2 discharged:** with the mutant (`os.all Option.isSome` → `true` in `dInf`)
+applied, GI-S5's proof fails at `Bound.lean:138` (`v_bound_inf`, where `dInf`'s exactness gives the
+order of `r` at `Pᵢ`). Reverted.
+
+**Tests:**
+- `Test/Adr32Statements.lean`: all ten statements verbatim (`type_of%` at universe `0` where
+  polymorphic; `#same_binders`); A1's degree pin. `scripts/test_adr32_statements.py`: 2 positive,
+  22 negative controls, passes. The rows added during the build (GI-S1, GI-S9, GI-S4 with the `open`
+  line change: approved by the lead, 2026-11-16; GI-S5, S6, S7, S8, S10: rows in the established
+  pattern, reported).
+- `Test/Adr32Checks.lean` unchanged (Appendix B).
+- Lemma map: RISCH-178 extended to all of ADR 0032's statements.
+- Times and peak memory (`/usr/bin/time -v lake env lean`, under the gate lock): `Test/Adr32Checks.lean`
+  20.5 s, 3.8 GB; `Test/Adr32Statements.lean` 2.2 s, 3.9 GB (T7 not reached).
+
+**After ADR 0033's N3 landed** (merge 161f40b): the first gate (merged onto 3a62fcd) was started
+before the rename and cannot build. `main` was merged again (0e91b18) and the mechanical rename applied
+at 25 use sites (07d0df8: `irreducible_of_checkIrrQ _ _ pc.μIrr` → `irreducible_of_checkIrrQZ _ _ _
+pc.μIrr`, `monic_of_checkIrrQ` → `monic_of_checkIrrQZ`, `card_roots_irr` takes `checkIrrQZ`). No
+statement changed.
+
+**Commands run** (on `gc-gi2` at 07d0df8, `main` at 3a62fcd merged):
+- `lake build`: `Build completed successfully (4548 jobs).`
+- `scripts/check_axioms.sh`: `axiom audit passed (17998 declarations, 25 CompPoly bridge declarations)`
+- `python3 scripts/check_imports.py`: `import check passed (635 files under Risch/, all imported)`
+- `python3 scripts/check_lemma_map.py`: `lemma-map check passed (240 proved rows, 24 superseded rows,
+  22 headlines checked, 420 signed-off statements checked (2 exempt), 0 warnings, 1 external names checked)`
+- `scripts/ci_local/preflight.sh`: `preflight: passed`
+- `python3 scripts/test_adr32_statements.py`: `Adr32Statements negative control passed (2 positive, 22 negative controls)`
+- `#print axioms` for GI-S1, S4–S10: `[propext, Classical.choice, Quot.sound]`
+
+Next: the gate (`gate_merge.sh gc-gi2`).
