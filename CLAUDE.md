@@ -40,7 +40,10 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
 1. **No invented names.** Before using any Mathlib lemma or definition,
    confirm it exists on the pinned version with `#check` or loogle. This
    applies to docs too: `notes/lemma-map.md` may mark something `mathlib` only
-   with a name you have `#check`ed.
+   with a name you have `#check`ed. The map is tables only (its rules and notes
+   are in `notes/lemma-map-README.md`), merged with git's `union` driver; a new
+   row's ID is `RISCH-<ADR>-<k>` (e.g. `RISCH-0030-7`), numbered by the ADR's
+   own session, so sessions merging at once never collide (lead, 2026-11-16).
 2. **No `sorry` on `main`.** Scratch work with `sorry` stays on a branch and is
    never reported as done.
 3. **Axiom policy.** Declarations in `Risch/` may depend only on `propext`,

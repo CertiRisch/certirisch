@@ -39,6 +39,16 @@ Further checks (added for the v0.5 review):
    whatever its status. A repeated ID is an error naming every line it is on (lead, 2026-11-15:
    sessions merging at once took the same next ID; `→ ID` references and the map's citations
    need each ID to name one row).
+7. **Tables only; IDs in the scheme** (lead, 2026-11-16; notes/lemma-map-README.md rules 6-7).
+   The map holds only headings (`#` lines), table lines (`|`) and blank lines; any other line
+   is an error (prose goes to notes/lemma-map-README.md: the map is merged with git's `union`
+   driver, which could keep two versions of a prose line unnoticed), and so is a repeated
+   heading. Every row ID is either ADR-scoped, `RISCH-<ADR>-<k>` with `<ADR>` four digits naming
+   an existing `<decisions-dir>/<ADR>-*.md` (file names only are read) and `<k>` a positive
+   integer without leading zeros, or a legacy ID: `RISCH-<n>` with `n <= LEGACY_MAX`, or one of
+   the other legacy prefixes (`INF-`, `DA-`, `MON-`, `TOW-`, `LIO-`, `RAT-`, `CERT-`, `EX-`).
+   Anything else is an error (a new plain `RISCH-n`, a missing ADR, `RISCH-30-1`,
+   `RISCH-0030-01`, `RISCH-0030-0`). `--decisions-dir DIR` replaces notes/decisions (self-test).
 5. **Stale `todo` rows.** A `todo` row whose backticked `Risch.` name now exists in the audit, or
    whose final name component is the final component of an audited declaration, gets a
    **warning** (not an error): the row may be done or superseded.
@@ -47,7 +57,7 @@ Further checks (added for the v0.5 review):
 checks that need no audit, read from the text of the map, the statements files and `Examples/`:
 check 3 (headlines named by a `proved` row), check 3b (every signed-off statement's lemma named by
 a `proved` row), check 4 (a superseded row names a `proved` row's ID, or some `Risch.` name) and
-check 6 (unique IDs).
+check 6 (unique IDs) and check 7 (tables only; IDs in the scheme).
 Every backticked `Risch.` name counts as existing, and a relative name covers every name it could
 resolve to against the row's preceding `Risch.` names: checks 1, 2 and 5 (existence, axioms, external
 names, relative names, stale `todo` rows) are skipped, so a map passing `--text-only` can still
@@ -100,6 +110,47 @@ def is_name(tok):
 def namespaces(qualified):
     parts = qualified.split(".")
     return [".".join(parts[:i]) for i in range(len(parts) - 1, 0, -1)]
+
+
+# check 7: the highest plain RISCH-n on main when ADR-scoped IDs started (lead, 2026-11-16)
+LEGACY_MAX = 184
+LEGACY_PREFIX = re.compile(r"^(?:INF|DA|MON|TOW|LIO|RAT|CERT|EX)-[0-9A-Za-z]+$")
+LEGACY_RISCH = re.compile(r"^RISCH-([1-9][0-9]*)$")
+ADR_ID = re.compile(r"^RISCH-([0-9]{4})-([1-9][0-9]*)$")
+MAP_LINE = re.compile(r"^(?:$|\||#{1,6} \S)")
+README = "notes/lemma-map-README.md"  # named in messages only (the map's prose and rules)
+ADR_GLOB = "[0-9][0-9][0-9][0-9]-*.md"  # ADR file names only are read, never their contents
+
+
+def check_shape(map_path, decisions):
+    """Check 7: (errors) for non-table content, repeated headings and IDs outside the scheme."""
+    errors, headings = [], {}
+    for i, line in enumerate(Path(map_path).read_text(encoding="utf-8").splitlines(), 1):
+        if not MAP_LINE.match(line):
+            errors.append(f"line {i}: not a heading, table line or blank line (prose belongs in "
+                          f"{README}): {line[:70]!r}")
+        elif line.startswith("#"):
+            headings.setdefault(line, []).append(i)
+    for h, lns in headings.items():
+        if len(lns) > 1:
+            errors.append(f"heading {h!r} repeated on lines {', '.join(map(str, lns))}")
+    adrs = {p.name[:4] for p in Path(decisions).glob(ADR_GLOB)}
+    for ln, rid, _cell, _status in all_rows(map_path):
+        m = ADR_ID.match(rid)
+        if m:
+            if m.group(1) not in adrs:
+                errors.append(f"line {ln} ({rid}): ADR {m.group(1)} has no file in {decisions}")
+            continue
+        m = LEGACY_RISCH.match(rid)
+        if m:
+            if int(m.group(1)) > LEGACY_MAX:
+                errors.append(f"line {ln} ({rid}): a new plain RISCH-n (above {LEGACY_MAX}); use "
+                              f"RISCH-<ADR>-<k> ({README} rule 6)")
+            continue
+        if not LEGACY_PREFIX.match(rid):
+            errors.append(f"line {ln} ({rid}): malformed ID; new rows use RISCH-<ADR>-<k>, e.g. "
+                          f"RISCH-0030-7")
+    return errors
 
 
 HEADLINES = ["Risch.risch_sound", "Risch.risch_correct_logTower",
@@ -209,6 +260,7 @@ def external_check(names):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--map", default=str(ROOT / "notes" / "lemma-map.md"))
+    ap.add_argument("--decisions-dir", default=str(ROOT / "notes" / "decisions"))
     ap.add_argument("--audit", default=None)
     ap.add_argument("--no-external", action="store_true")
     ap.add_argument("--examples-dir", default=str(ROOT / "Risch" / "Examples"))
@@ -233,6 +285,7 @@ def main():
     finals = {}  # final component -> audited declarations
     for d in decls:
         finals.setdefault(d.rsplit(".", 1)[-1], []).append(d)
+    errors += check_shape(a.map, a.decisions_dir)  # check 7 (text only)
     # check 6: unique IDs (any status; text only, so --text-only runs it too)
     seen = {}
     for ln, rid, _cell, _status in all_rows(a.map):
@@ -298,7 +351,7 @@ def main():
         if status.startswith("`superseded`"):
             nsup += 1
             text = cell + " " + status
-            refs = re.findall(r"→\s*([A-Z]+-[0-9A-Za-z]+)", text)
+            refs = re.findall(r"→\s*([A-Z]+(?:-[0-9A-Za-z]+)+)", text)
             names = [t for t in re.findall(r"`([^`]+)`", text) if t.startswith("Risch.")]
             ok_ref = any(r in proved_ids for r in refs)
             ok_name = bool(names) if text_only else \

@@ -883,6 +883,7 @@ in Lean, so a wrong producer can only cause a refusal or a failing test, never a
 | `rr.py` | ADR 0029: `L(D)` certificates by Hess's Thm 5.1, with a mirror checker |
 | `curves.py` | test curves for `rr.py` |
 | `prod.py` | ADR 0029: Appendix B's data, and the left inverses (two passes) |
+| `prod32.py` | ADR 0032: Appendix B's data (the curves `pic2`, `six2`; reuses `prod.py`), moved 2026-11-16 (lead) |
 
 **Self-tests, run by hand** before any merge that depends on these producers (the ADR 0011 rule). Their
 `fullsuite.sh` wiring is held (lead, 2026-11-15), as it first was for `tor_producer.py` and
@@ -892,6 +893,7 @@ in Lean, so a wrong producer can only cause a refusal or a failing test, never a
 ~/venvs/risch/bin/python -I scripts/gc/maxcert.py --selftest     # negative controls; ~3 s
 ~/venvs/risch/bin/python -I scripts/gc/test_rr.py                # 28 honest, 445 negative controls; ~2 min
 ~/venvs/risch/bin/python -I scripts/gc/test_bezout_pair.py       # the (c3) Bézout-pair fix, reproduced
+~/venvs/risch/bin/python -I scripts/gc/test_prod32.py            # ADR 0032's data reproduced; 4 negative controls
 ```
 
 `test_bezout_pair.py` reproduces a producer defect found by ADR 0032's draft. `prod.py`'s `local_cert`

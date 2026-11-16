@@ -25,8 +25,13 @@ the control removes one, so no headline error masks its own):
     a statement citing no lemma; a forgery citing a covered lemma of another name; a statement
     citing two same-named lemmas; a stale exemption. A second positive control shows P11b's two
     exemptions are honoured.
+23–30. check 7 (lead, 2026-11-16): a new plain `RISCH-<LEGACY_MAX + 1>`; `RISCH-0099-1` with no
+    ADR 0099; malformed `RISCH-30-1`, `RISCH-0030-01`, `RISCH-0030-0`; a prose line in the map; a
+    repeated heading. Each also in `--text-only` mode. A positive control: an ADR-scoped
+    `RISCH-0030-1` row (fixture ADR `0030-x.md`), a legacy `RISCH-12` and a superseded row
+    `→ RISCH-0030-1`, with headings and blank lines.
 20–22. check 6, duplicate IDs: two `proved` rows with one ID; a `todo` row reusing a `proved` row's
-    ID; an adversarial copy padded with spaces (`|  D-3  |`). Each also in `--text-only` mode.
+    ID; an adversarial copy padded with spaces (`|  INF-D3  |`). Each also in `--text-only` mode.
 
 Warning controls (exit 0, warning printed): a `todo` row whose planned name exists; a `todo` row
 whose planned name's final component exists in another namespace. And no warning for a `todo`
@@ -35,6 +40,7 @@ row naming a missing declaration.
 The real repository must pass.
 """
 
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -69,61 +75,61 @@ EXAMPLES = {
     "Sub.lean": "namespace Risch.Sub\n\ntheorem sub_ex : True := trivial\n\nend Risch.Sub\n",
 }
 
-HL = ("| H-1 | x | y | `Risch.risch_sound`, `Risch.risch_correct_logTower`, "
+HL = ("| INF-H1 | x | y | `Risch.risch_sound`, `Risch.risch_correct_logTower`, "
       "`Risch.risch_ne_unknown_of_logTower`, `Risch.risch_correct` | `proved` |\n")
-HLX = "| H-2 | x | y | `Risch.ex_good`, `Risch.Sub.sub_ex` | `proved` |\n"
+HLX = "| INF-H2 | x | y | `Risch.ex_good`, `Risch.Sub.sub_ex` | `proved` |\n"
 
 HEAD = "| ID | Paper | Source | Lean name | Status |\n|---|---|---|---|---|\n"
 
 GOOD = HEAD + HL + HLX + (
-    "| A-1 | x | y | `Risch.good`; `Risch.Ns.first` (`second_spec`, `.second_spec`); via "
+    "| INF-A1 | x | y | `Risch.good`; `Risch.Ns.first` (`second_spec`, `.second_spec`); via "
     "Mathlib `mul_comm`; prose `K = ℚ`, `Test/X.lean`, `todo` | `proved` |\n"
-    "| A-2 | x | y | `Risch.missing` | `todo` |\n"
-    "| A-3 | x | y | planned name old, replaced | `superseded` → A-1 |\n"
-    "| A-4 | x | y | replaced by `Risch.good` | `superseded` |\n"
+    "| INF-A2 | x | y | `Risch.missing` | `todo` |\n"
+    "| INF-A3 | x | y | planned name old, replaced | `superseded` → INF-A1 |\n"
+    "| INF-A4 | x | y | replaced by `Risch.good` | `superseded` |\n"
 )
 
 BAD = {
-    "missing decl": ("| B-1 | x | y | `Risch.good`, `Risch.missing` | `proved` |\n",
+    "missing decl": ("| INF-B1 | x | y | `Risch.good`, `Risch.missing` | `proved` |\n",
                      "is not a declaration"),
-    "sorryAx decl": ("| B-2 | x | y | `Risch.bogus` | `proved` |\n", "sorryAx"),
-    "unresolved relative": ("| B-3 | x | y | `Risch.Ns.first`, `.nope` | `proved` |\n",
+    "sorryAx decl": ("| INF-B2 | x | y | `Risch.bogus` | `proved` |\n", "sorryAx"),
+    "unresolved relative": ("| INF-B3 | x | y | `Risch.Ns.first`, `.nope` | `proved` |\n",
                             "does not resolve"),
-    "relative to sorryAx": ("| B-4 | x | y | `Risch.Ns.first` (`bad_spec`) | `proved` |\n",
+    "relative to sorryAx": ("| INF-B4 | x | y | `Risch.Ns.first` (`bad_spec`) | `proved` |\n",
                             "sorryAx"),
-    "no Risch name": ("| B-5 | x | y | Mathlib `mul_comm` | `proved` (definitions) |\n",
+    "no Risch name": ("| INF-B5 | x | y | Mathlib `mul_comm` | `proved` (definitions) |\n",
                       "names no Risch."),
-    "external missing": ("| B-6 | x | y | `Risch.good`; `Mathlib.noSuchLemma_xyz` | `proved` |\n",
+    "external missing": ("| INF-B6 | x | y | `Risch.good`; `Mathlib.noSuchLemma_xyz` | `proved` |\n",
                          "#check failed"),
-    "native_decide axiom": ("| B-7 | x | y | `Risch.nd` | `proved` |\n", "native_decide"),
-    "headline missing": ("| B-8 | x | y | `Risch.risch_sound`, `Risch.risch_ne_unknown_of_logTower`"
+    "native_decide axiom": ("| INF-B7 | x | y | `Risch.nd` | `proved` |\n", "native_decide"),
+    "headline missing": ("| INF-B8 | x | y | `Risch.risch_sound`, `Risch.risch_ne_unknown_of_logTower`"
                          ", `Risch.risch_correct` | `proved` |\n" + HLX,
                          "headline `Risch.risch_correct_logTower` has no `proved` row"),
-    "headline only todo": ("| B-9 | x | y | `Risch.risch_sound`, `Risch.risch_ne_unknown_of_logTower`"
-                           ", `Risch.risch_correct` | `proved` |\n| B-9b | x | y | `Risch.risch_correct_logTower` | `todo` |\n"
+    "headline only todo": ("| INF-B9 | x | y | `Risch.risch_sound`, `Risch.risch_ne_unknown_of_logTower`"
+                           ", `Risch.risch_correct` | `proved` |\n| INF-B9b | x | y | `Risch.risch_correct_logTower` | `todo` |\n"
                            + HLX, "headline `Risch.risch_correct_logTower` has no `proved` row"),
-    "headline (exit) missing": ("| B-8c | x | y | `Risch.risch_sound`, `Risch.risch_correct_logTower`, "
+    "headline (exit) missing": ("| INF-B8c | x | y | `Risch.risch_sound`, `Risch.risch_correct_logTower`, "
                               "`Risch.risch_ne_unknown_of_logTower` | `proved` |\n" + HLX,
                               "headline `Risch.risch_correct` has no `proved` row"),
-    "example theorem missing": (HL + "| B-10 | x | y | `Risch.ex_good` | `proved` |\n",
+    "example theorem missing": (HL + "| INF-B10 | x | y | `Risch.ex_good` | `proved` |\n",
                                 "headline `Risch.Sub.sub_ex` has no `proved` row"),
-    "superseded names nothing": (HL + HLX + "| B-11 | x | y | replaced, see ADR | `superseded` |\n",
+    "superseded names nothing": (HL + HLX + "| INF-B11 | x | y | replaced, see ADR | `superseded` |\n",
                                  "names no `proved` row"),
-    "superseded to non-row": (HL + HLX + "| B-12 | x | y | `Risch.good` | `superseded` → ZZ-9 |\n",
+    "superseded to non-row": (HL + HLX + "| INF-B12 | x | y | `Risch.good` | `superseded` → INF-ZZ9 |\n",
                               "which is not a row"),
-    "superseded to todo row": (HL + HLX + "| B-13a | x | y | `Risch.missing` | `todo` |\n"
-                               "| B-13 | x | y | old | `superseded` → B-13a |\n",
+    "superseded to todo row": (HL + HLX + "| INF-B13a | x | y | `Risch.missing` | `todo` |\n"
+                               "| INF-B13 | x | y | old | `superseded` → INF-B13a |\n",
                                "names no `proved` row"),
     # check 6 (lead, 2026-11-15): each also run with --text-only below
-    "duplicate ID, two proved rows": ("| D-1 | x | y | `Risch.good` | `proved` |\n"
-                                      "| D-1 | x | y | `Risch.Ns.first` | `proved` |\n",
-                                      "duplicate ID `D-1`"),
-    "duplicate ID, todo reuses proved": ("| D-2 | x | y | `Risch.good` | `proved` |\n"
-                                         "| D-2 | x | y | `Risch.missing` | `todo` |\n",
-                                         "duplicate ID `D-2`"),
-    "duplicate ID, padded copy": ("| D-3 | x | y | `Risch.good` | `proved` |\n"
-                                  "|  D-3  | x | y | `Risch.Ns.first` | `proved` |\n",
-                                  "duplicate ID `D-3`"),
+    "duplicate ID, two proved rows": ("| INF-D1 | x | y | `Risch.good` | `proved` |\n"
+                                      "| INF-D1 | x | y | `Risch.Ns.first` | `proved` |\n",
+                                      "duplicate ID `INF-D1`"),
+    "duplicate ID, todo reuses proved": ("| INF-D2 | x | y | `Risch.good` | `proved` |\n"
+                                         "| INF-D2 | x | y | `Risch.missing` | `todo` |\n",
+                                         "duplicate ID `INF-D2`"),
+    "duplicate ID, padded copy": ("| INF-D3 | x | y | `Risch.good` | `proved` |\n"
+                                  "|  INF-D3  | x | y | `Risch.Ns.first` | `proved` |\n",
+                                  "duplicate ID `INF-D3`"),
 }
 
 # Signed-off statements files (check 3b). The default fixture's one statement cites
@@ -136,7 +142,7 @@ STMT_BAD = {
         "theorem good : True := (_root_.Risch.good)\n",
         "signed-off statement `good`: its lemma `Risch.good` has no `proved` row"),
     "statement lemma only in a todo row": (
-        HL + HLX + "| S-2 | x | y | `Risch.good` | `todo` |\n", "XStatements.lean",
+        HL + HLX + "| INF-S2 | x | y | `Risch.good` | `todo` |\n", "XStatements.lean",
         "theorem good : True := (_root_.Risch.good)\n",
         "its lemma `Risch.good` has no `proved` row"),
     "statement cites no lemma": (
@@ -147,7 +153,7 @@ STMT_BAD = {
         HL + HLX, "XStatements.lean", "theorem foo : True := (_root_.Risch.risch_sound)\n",
         "signed-off statement `foo` cites no repository lemma"),
     "statement cites two same-named lemmas": (
-        HL + HLX + "| S-5 | x | y | `Risch.Ns.twin`, `Risch.Alt.twin` | `proved` |\n",
+        HL + HLX + "| INF-S5 | x | y | `Risch.Ns.twin`, `Risch.Alt.twin` | `proved` |\n",
         "XStatements.lean",
         "theorem twin : True :=\n  (fun _ => _root_.Risch.Ns.twin) (_root_.Risch.Alt.twin)\n",
         "cites more than one repository lemma"),
@@ -159,11 +165,41 @@ STMT_EXEMPT_OK = (STMT_OK + "theorem paramExpX_eq : True := rfl\n"
                   "theorem OracleCorrectAll.toOracleCorrect : True := trivial\n")
 
 WARN = {
-    "todo name exists": ("| W-1 | x | y | `Risch.good` | `todo` |\n",
+    "todo name exists": ("| INF-W1 | x | y | `Risch.good` | `todo` |\n",
                          "`todo` row's planned name `Risch.good` exists"),
-    "todo final name exists": ("| W-2 | x | y | `Risch.Other.first` | `todo` |\n",
+    "todo final name exists": ("| INF-W2 | x | y | `Risch.Other.first` | `todo` |\n",
                                "same final name exists (Risch.Ns.first)"),
 }
+
+
+_spec = importlib.util.spec_from_file_location("check_lemma_map", HERE / "check_lemma_map.py")
+_clm = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_clm)
+NEXT_PLAIN = f"RISCH-{_clm.LEGACY_MAX + 1}"
+
+# check 7 (lead, 2026-11-16): each also run with --text-only
+BAD7 = {
+    "check 7, new plain RISCH-n": (f"| {NEXT_PLAIN} | x | y | `Risch.good` | `proved` |\n",
+                                   f"({NEXT_PLAIN}): a new plain RISCH-n"),
+    "check 7, ADR without a file": ("| RISCH-0099-1 | x | y | `Risch.good` | `proved` |\n",
+                                    "ADR 0099 has no file"),
+    "check 7, ADR not four digits": ("| RISCH-30-1 | x | y | `Risch.good` | `proved` |\n",
+                                     "(RISCH-30-1): malformed ID"),
+    "check 7, k with a leading zero": ("| RISCH-0030-01 | x | y | `Risch.good` | `proved` |\n",
+                                       "(RISCH-0030-01): malformed ID"),
+    "check 7, k zero": ("| RISCH-0030-0 | x | y | `Risch.good` | `proved` |\n",
+                        "(RISCH-0030-0): malformed ID"),
+    "check 7, prose in the map": ("A note in the map, which belongs in the README.\n",
+                                  "not a heading, table line or blank line"),
+    "check 7, repeated heading": ("\n## 1. Section\n\n| INF-Q1 | x | y | `Risch.good` | `proved` |\n"
+                                  "\n## 1. Section\n", "heading '## 1. Section' repeated"),
+}
+GOOD7 = ("## 1. Section\n\n" + GOOD + "| RISCH-0030-1 | x | y | `Risch.Ns.first` | `proved` |\n"
+         "| RISCH-12 | x | y | `Risch.good` | `proved` |\n"
+         "| INF-R1 | x | y | old, replaced | `superseded` → RISCH-0030-1 |\n\n## 2. Another\n")
+
+
+BAD.update(BAD7)
 
 
 def run(args):
@@ -187,8 +223,11 @@ def main():
         stmts = d / "Stmts"
         stmts.mkdir()
         (stmts / "XStatements.lean").write_text(STMT_OK, encoding="utf-8")
+        decisions = d / "decisions"
+        decisions.mkdir()
+        (decisions / "0030-x.md").write_text("fixture ADR\n", encoding="utf-8")
         common = ["--audit", str(audit), "--examples-dir", str(ex),
-                  "--statements", str(stmts / "XStatements.lean")]
+                  "--statements", str(stmts / "XStatements.lean"), "--decisions-dir", str(decisions)]
         good = d / "good.md"
         good.write_text(GOOD, encoding="utf-8")
         code, out = run(["--map", str(good)] + common)
@@ -206,9 +245,10 @@ def main():
             elif not name.startswith(("headline", "example")) and "error: headline" in out:
                 print(f"FAIL negative control '{name}': fixture misses a headline:\n{out}")
                 fail = 1
-            if name.startswith("duplicate ID"):  # check 6 needs no audit: pre-flight runs it
+            if name.startswith(("duplicate ID", "check 7")):  # no audit needed: pre-flight runs it
                 code, out = run(["--map", str(p), "--text-only", "--examples-dir", str(ex),
-                                 "--statements", str(stmts / "XStatements.lean")])
+                                 "--statements", str(stmts / "XStatements.lean"),
+                                 "--decisions-dir", str(decisions)])
                 if code == 0 or msg not in out:
                     print(f"FAIL negative control '{name}' not rejected by --text-only:\n{out}")
                     fail = 1
@@ -225,6 +265,16 @@ def main():
                 fail = 1
             elif "error: headline" in out:
                 print(f"FAIL negative control '{name}': fixture misses a headline:\n{out}")
+                fail = 1
+        g7 = d / "good7.md"
+        g7.write_text(GOOD7, encoding="utf-8")
+        for mode in ([], ["--text-only"]):
+            args = ["--map", str(g7)] + (common if not mode else
+                                         ["--text-only", "--examples-dir", str(ex), "--statements",
+                                          str(stmts / "XStatements.lean"), "--decisions-dir", str(decisions)])
+            code, out = run(args)
+            if code != 0 or "warning:" in out:
+                print(f"FAIL check 7 positive control rejected {mode}:\n{out}")
                 fail = 1
         sd = d / "S-exempt"
         sd.mkdir()

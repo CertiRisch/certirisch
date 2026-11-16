@@ -113,6 +113,19 @@ ALLOWED = {
     ("scripts/test_check_lemma_map.py", "bad.md"): "fixture file in a ~/scratch temp dir",
     ("scripts/test_check_lemma_map.py", "stmt.md"): "fixture file in a ~/scratch temp dir",
     ("scripts/test_check_lemma_map.py", "warn.md"): "fixture file in a ~/scratch temp dir",
+    # ADR-scoped lemma-map IDs and the union merge (lead, 2026-11-16)
+    ("scripts/check_lemma_map.py", "[0-9][0-9][0-9][0-9]-*.md"):
+        "check 7 globs notes/decisions for ADR file names only (does ADR NNNN exist), never contents: "
+        "editing an ADR cannot change the verdict; ADRs are never renamed or deleted",
+    ("scripts/check_lemma_map.py", "notes/lemma-map-README.md"):
+        "named in error messages only (where the map's prose and rules live); not read",
+    ("scripts/test_check_lemma_map.py", "0030-x.md"): "fixture ADR file in a ~/scratch temp dir",
+    ("scripts/test_check_lemma_map.py", "good7.md"): "fixture file in a ~/scratch temp dir",
+    ("scripts/test_lemma_map_merge.sh", "M=notes/lemma-map.md"):
+        "the map's path in scratch repositories and the .gitattributes line it checks; the real map is "
+        "in READ_BY_CHECKS",
+    ("scripts/test_lemma_map_merge.sh", 'for a in 0030-x 0031-y; do echo fixture >"$T/fx/decisions/$a.md"; done'):
+        "fixture ADR files in a ~/scratch temp dir",
     ("scripts/test_check_failure_sites.py", ".md"): "fixture ADR in ~/scratch/test_check_failure_sites",
     ("scripts/test_extract_subagent_report.py", "note.md"): "fixture in ~/scratch/test_extract_subagent_report",
     ("scripts/test_extract_subagent_report.py", "REPORT.md"): "fixture in ~/scratch/test_extract_subagent_report",
