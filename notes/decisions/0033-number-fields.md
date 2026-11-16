@@ -530,6 +530,26 @@ exit 0
 
 - **Added from the review:** V1, V3–V8 and H1–H4.
 - **Required by S1 (T3's build-stage debt):** V4 and V5, with B2.
+
+**T3 at N1's build, and the lead's ruling (2026-11-15).** B2, V4 and V5 are classified as **required
+by S1's proof route**. The ruling: sufficient, recorded precisely.
+
+- **What was run** (a detached worktree of `adr33-build` at `6f98a9d`, removed afterwards). Each
+  change was applied to `checkLift`, and `lake build Risch.NumField.Irreducible` was run.
+  - All three fail first at `Candidate.lean:141`, where `checkLift_spec`'s unpacked conjunct no
+    longer matches.
+  - With the change also restated in `checkLift_spec`'s and `coeff_bound`'s hypotheses, all three
+    fail at `Candidate.lean:277` (`coeff_bound`'s `exact_mod_cast`).
+  - Both are textual steps. **It is not shown** that the arithmetic fails when every statement is
+    consistently restated.
+- **B2's necessity is exemplified, not forged.** With the binomial removed, the intermediate
+  `coeff_bound` is false. The degree-8 example (`Test/Adr33Checks.lean`, `B33`):
+  `g = (z − 1)⁴ + 1` divides `f = z(z + 1)(z² + z + 1)·g`, and `4·1²·18 < 9²` while `2·6 ≥ 9`.
+  No complete forgery of the checker exists among the review's searches: every such `f` has a
+  recoverable small divisor.
+- **V4 and V5's necessity is argued, not demonstrated.** `symRep`'s window `(−N/2, N/2]` needs
+  `|gᵢ| < N/2` strictly. V4 allows the tie `2|gᵢ| = N`. V5 loses the factor 2 (only `|gᵢ| < N`
+  follows).
 - **Equivalent:** V6 and V8 (the review's reasons, re-derived), and H1–H3 (ADR 0025's signed-off M29, M32, M31: the same conjuncts).
 - **v1's F5 survivor** was fixed in v1 by the `checkInv` controls.
 - **Not in the spec:** the reviewer's V2 (it needs `sorry`; F5 covers primality).
