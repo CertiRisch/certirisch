@@ -1081,7 +1081,7 @@ Usage:
   2026-11-15); exit 0 iff all {total} run and match.
 - `routecheck --only ID`, `--prefix P` (the ids starting with `P`), `--limit K`: a subset (then the
   count is not checked).
-- `routecheck --wrong ...`: **negative control** (CLAUDE.md rule 9). Each selected check is compared
+- `routecheck --wrong ...`: **negative control** (project rule 9). Each selected check is compared
   with a deliberately wrong expectation; exit 0 iff at least one is selected and every one FAILS.
 
 Output: one line per check, `PASS|FAIL <id>: got <answer>, expected <answer> (<ms> ms)`, then
