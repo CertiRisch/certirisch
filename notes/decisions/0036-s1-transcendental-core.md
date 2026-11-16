@@ -2390,3 +2390,734 @@ theorem irregular_real :
 
 end Risch.S1.T
 ```
+
+## 13. Amendment B (draft, for a targeted review): the `prde` and `ld` classes
+
+**Status:** **draft, for a short targeted review** (2026-11-16). Not signed off. Branch
+`adr36-amendB`. Draft Lean: `~/scratch/adr36/amendB/AmendB.lean` (Appendix C.1) and `T.lean`
+(Appendix C.2), compiled against M1's library (branch `s1-build`, `ab40330`).
+
+### 13.1 The lead's instruction (2026-11-16)
+
+> Draft amendment B as an ADR 0036 section (prde and ld classes in the D12 recomputation template;
+> S28 extended via drvs_param_ne_none, drvs_qlog and drvs_allCited; canonical answers for rule 9c
+> (a)), with its tests and controls, and stop for a short targeted review.
+
+### 13.2 The gap
+
+M2 builds trees for the P11b bodies. Their questions to the level below include two that E3 lacks:
+- **the parametric Risch DE:** `coreG`, `expRounds` and `primRounds` call `below b M rhs`, answered by
+  a `ParamRdeAns` basis (P11b's `BelowP`);
+- **the log-derivative question:** `paramPrimX0` calls `ld α` (`logDeriv3`).
+
+ADR 0036 said "the parametric form is the build's". Adding a class to `levelClass` is a definition
+change, so it comes here for sign-off.
+
+**Why recomputation (D12).** A parametric answer means "passes the check and **spans** every solution,
+in every model". A checker cannot verify spanning from the answer: Appendix C.2's forgery `forged`
+passes `Check` (`forged_checks`) but does not span (`forged_not_means`). So the checker accepts
+**exactly the library's answer**, as `pld`'s `no` is checked. Its answers are canonical, which is
+rule 9c's form (a).
+
+### 13.3 The definitions (Appendix C.1; changes to E3, and to E5g's `QLogQ`)
+
+| # | names | content |
+|---|---|---|
+| B0 | `LQ.prde (g) (M) (rhs : Fin M → Lvl n)`, `LQ.ld (α)` | the questions: `y′ + g·y = Σ cᵢ·rhsᵢ` with constant `cᵢ`; is `α = z′/z`? |
+| B1 | `prdeLib T g M rhs` | `(drvs combFam T).param g M rhs` when it cites no question, else `none` |
+| B2 | `ldLib T α` | `logDeriv3 combFam T α` when it cites no question, else `none` |
+| B3 | `PrdeMeans` | over every model `MO C n`: the mapped answer passes `Check` and `Spans` (P11b's `BelowSpec`, per question) |
+| B4 | `LdMeans` | in the tower's own data: `yes z` means `z ≠ 0 ∧ α = z′/z`, `no` means none exists (P11b's `LdSpec`) |
+| — | `LA`, `LOk`, `LChk`, `LPess` | answers `Option` of the library's type; `Ok`: on a regular tower, **if the coefficient (resp. `α`) has ℚ-log form**, the answer is `some a` with B3 (resp. B4); `chk`: `decide (x = prdeLib …)` (resp. `ldLib`); `Pess := False` |
+| — | E5g's `QLogQ` (Appendix A; built at M3) | extended: `prde g _ _` needs `IsQLogForm g`, `ld α` needs `IsQLogForm α`, so `P11bLevel.step_qlog` covers them as it covers `pld` |
+
+**Why the ℚ-log condition is in the meaning, not in the question's data** (*our reading*; the
+choice this review should check).
+- **E3's `rde` is presented by ℚ-log data** (`rde c hs g'`). That works because `stepExpR` asks it
+  with coefficient `i·Db₀ = D(i·b₀)`, whose presentation `(i·b₀, [])` a tree can compute.
+- **For `prde` and `ld` a presentation is not computable.** The library proves `coreG`'s
+  coefficients `b₀ + j·η₀` (and `paramPrimX0`'s `α`s) ℚ-log only **non-constructively**: by descent
+  from the level above (`qlog_log_descent`, signed off 2026-11-09, and `ev0_qlog`). A tree would need
+  a constructive descent to produce `(c, hs)`.
+- **So the meaning is conditional on `IsQLogForm`,** as `pld`'s `no` is conditional on regularity.
+  The obligation that the trees ask only ℚ-log `prde`/`ld` questions joins `step_qlog` (M3), proved
+  from the same site lemmas as `drvs_qlog`.
+- A first draft with presentations (`AmendB-presented.lean`) compiled. It was set aside for this
+  reason, not for a failure.
+
+`Pess := False` is faithful (D13): on a regular tower every `prde`/`ld` question with a ℚ-log
+coefficient has a true answer (B5, B6), and the others have a vacuous meaning.
+
+### 13.4 Statements (all proved; `[propext, Classical.choice, Quot.sound]`)
+
+| # | name | content |
+|---|---|---|
+| B5 | `prdeLib_spec` | regular `T`, ℚ-log `g` ⟹ `prdeLib` answers and B3 holds: `drvs_param_ne_none`; the cited questions are ℚ-log (`drvs_qlog`) and undecided by `combFam` (`drvs_allCited`), so none (`not_cited_of_qlog`); `drvs_spec` |
+| B6 | `ldLib_spec` | the same for `ld`: `logDeriv3_ne_none`, `drvs_qlog`'s and `drvs_allCited`'s third clauses, `logDeriv3_spec` |
+| — | `levelClass.chk_sound` | extended by B5, B6 |
+| S28 | `levelClass_okComplete`, `comp_okComplete` | **extended to `prde`, `ld`**: B5/B6 when the coefficient is ℚ-log, vacuous otherwise |
+| — | `prde_ld_canonical` (C.2) | the `prde`/`ld` checkers accept at most one answer (rule 9c (a)) |
+
+### 13.5 Checklist
+
+**Rule 9c table.**
+
+| input | witness or problem data |
+|---|---|
+| `prde g M rhs`, `ld α` | problem data, computed by the trees from `f` and checked answers |
+| their answers | canonical: exactly the library's (`prde_ld_canonical`) |
+
+**Degenerate settings (machine-checked).**
+
+| setting | result | test |
+|---|---|---|
+| no right-hand side (`M = 0`) | answered, accepted | `#guard`s |
+| `α = 0` (`1′/1`) | `yes` | `#guard` |
+| a passing but non-spanning answer (adversarial forgery, rule 9b) | rejected by the checker, false in meaning | `forged_checks`, `forged_not_means`, `forged_not_ok`, `#guard` |
+| a correct but non-canonical `ld` answer (`(2x)′/(2x) = 1/x`) | rejected (canonical) | `#guard` |
+| a false `ld` `no` / `yes` | rejected | `#guard`s |
+| a non-ℚ-log coefficient | meaning vacuous; never asked (`step_qlog`, M3) | `levelClass_okComplete`'s case split |
+| characteristic `p`, zero derivation | not applicable (as E3) | — |
+
+**Honest-input controls:**
+- `prde 0 1 ![1]` and `prde 0 0 ![]` are answered and accepted;
+- `ld 1` (`no`) and `ld (1/x)` (`yes`) are answered and accepted;
+- the question's data matter: `ld (1/x)` ≠ `ld 0`, and the coefficient `1 − 1/x` ≠ `1`.
+
+**Path coverage.**
+- `coreG`, `expRounds` and `primRounds` ask `prde`.
+- `paramPrimX0` asks `ld`, and `li` (E3).
+- `rdeFromParam` asks its own level's `param`, so it is a body of `prde`'s implementation, not a
+  question.
+- The trees' coefficients are ℚ-log by `drvs_qlog`'s argument. That is M3's `step_qlog` obligation
+  (trigger 4).
+
+**Failure-site table.**
+
+| failure site | what would go wrong | excluded by |
+|---|---|---|
+| a non-spanning parametric answer accepted | a false `no` downstream (a missed solution) | `prdeLib_spec`, `levelClass` (recomputation; the forged controls) |
+| a correct but non-canonical answer changes what is cited | rule 9c (a) fails | `levelClass` (recomputation), `prdeLib_spec` (and the test prde_ld_canonical) |
+| a `prde`/`ld` question with no true answer | S28 and ADR 0034's S8/S14 unusable | `levelClass_okComplete`, `comp_okComplete` |
+| the library's answer cites a question | an answer conditional on an unchecked `PLDQ` | `prdeLib_spec`, `ldLib_spec`, `not_cited_of_qlog` |
+| a non-ℚ-log coefficient asked | an unanswered question | `prdeLib_spec` (its hypothesis), `levelClass_okComplete` (vacuous meaning); P11bLevel's step_qlog field at M3 |
+| an `ld` `no` that is false | a wrong log part downstream | `ldLib_spec` (`logDeriv3_spec`) |
+
+Script output (`check_failure_sites.py … --section "13.5 Checklist" --draft AmendB.lean --root ~/scratch/wt-s1build`):
+
+```
+ok   row a non-spanning parametric answer accepted: prdeLib_spec, levelClass
+ok   row a correct but non-canonical answer changes what is cited: levelClass, prdeLib_spec
+ok   row a `prde`/`ld` question with no true answer: levelClass_okComplete, comp_okComplete
+ok   row the library's answer cites a question: prdeLib_spec, ldLib_spec, not_cited_of_qlog
+ok   row a non-ℚ-log coefficient asked: prdeLib_spec, levelClass_okComplete
+ok   row an `ld` `no` that is false: ldLib_spec, logDeriv3_spec
+failure-site check passed (6 rows, draft ~/scratch/adr36/amendB/AmendB.lean)
+exit 0
+```
+
+**Mutation table** (`main`'s harness; spec `~/scratch/adr36/amendB/mutants.json`, root
+`~/scratch/wt-s1build`):
+
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
+BM1 prde checker accepts every answer: 2 #guard failures, 2 other errors -> caught
+BM2 ld checker accepts every answer: 3 #guard failures, 2 other errors -> caught
+BM3 prdeLib keeps answers that cite questions: 0 #guard failures, 0 other errors -> survives (equivalent: prdeLib keeping answers that cite questions is equivalent where the meaning is not vacuous (regular tower, ℚ-log coefficient): prdeLib_spec shows the driver cites none there (drvs_qlog + drvs_allCited + not_cited_of_qlog); elsewhere LOk is vacuous)
+BM4 ldLib answers nothing: 4 #guard failures, 1 other errors -> caught
+BM5 ldLib ignores α: 3 #guard failures, 1 other errors -> caught
+BM6 prdeLib ignores the coefficient: 1 #guard failures, 1 other errors -> caught
+summary: 5 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors []
+BASE (proofs on): 0 #guard failures, 0 other errors
+BP1 PrdeMeans drops Spans: 0 #guard failures, 3 other errors -> caught (proofs on)
+BP2 LdMeans no := True: 0 #guard failures, 2 other errors -> caught (proofs on)
+BP3 LPess prde := True: 0 #guard failures, 1 other errors -> caught (proofs on)
+BP4 LOk prde := True: 0 #guard failures, 6 other errors -> caught (proofs on)
+BP5 LOk ld := True: 0 #guard failures, 4 other errors -> caught (proofs on)
+BP6 LPess ld := True: 0 #guard failures, 1 other errors -> caught (proofs on)
+BP7 LOk prde drops the ℚ-log hypothesis: 0 #guard failures, 6 other errors -> caught (proofs on)
+proofs-on summary: 7 caught, 0 listed survivors, 0 unexplained survivors []
+exit 0
+```
+
+BM3 is argued equivalent: it keeps answers that cite questions, but where the meaning is not
+vacuous `prdeLib_spec` shows there are none.
+
+**Non-vacuity:** B5 and B6 give answers on every regular tower with a ℚ-log coefficient. The
+`#guard`s show them computed.
+
+**Compilation and axioms:** Appendix C.1 + C.2 give 0 errors and 0 warnings, with every `#guard`
+passing (2.7 s, 3.2 GB peak RSS):
+
+```
+'Risch.S1.prdeLib_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.ldLib_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.not_cited_of_qlog' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.levelClass_okComplete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.comp_okComplete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.forged_checks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.forged_not_means' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.forged_not_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.ld_no_means_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.prde_ld_canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risch.S1.TB.prde_ld_pess_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+### 13.6 What it changes
+
+- **E3:**
+  - `LQ` gains `prde` and `ld`;
+  - `LA`, `LOk`, `LChk` and `LPess` gain their cases;
+  - `chk_sound` gains B5 and B6;
+  - `deriving DecidableEq` for `ParamRdeAns` and `LogDerivAns`.
+- **E5g:** `QLogQ` gains the `prde`/`ld` cases (at M3).
+- **S28:** extended (proved).
+- **Unchanged:** no other definition or statement; the library's P11b code; ADR 0034.
+- **M1's library** (`Risch/Spec/Tower/Classes.lean`, `Descent.lean`) takes the amended text before
+  M2 starts.
+
+## Appendix C.1: `AmendB.lean` (amendment B draft)
+
+```lean
+import Risch.Spec.Tower.Level
+import Risch.Tower.ModelOver
+import Risch.B1.Comb
+import Risch.Run.S14
+import Risch.Run.Question
+import Risch.DifferentialAlgebra.Elementary
+import Risch.QLog.Headline
+import Risch.QLog.Drv
+import Risch.P11b.Spec.RunWAll
+import Risch.P11b.Spec.Drvs
+import Risch.P11b.Spec.DrvsTotal
+import Risch.P11b.Spec.DrvsQs
+import Risch.P11b.Spec.RdeFromParam
+import Risch.P11b.Spec.LogDeriv3Spec
+import Risch.P11b.Spec.LogDeriv3Total
+import Risch.Run.CitedUndecided
+
+/-!
+# ADR 0036 amendment B (DRAFT): the `prde` and `ld` classes
+
+M1's `Risch/Spec/Tower/Classes.lean` and `Descent.lean` with amendment B applied (E3a/E3 answers,
+meanings, checkers, `levelClass.chk_sound`; S28 extended). Draft only, compiled against M1.
+-/
+
+namespace Risch.S1
+
+open Risch Risch.S0 Risch.Run Risch.Exp Risch.P11b Risch.B1 Risch.Rde
+open scoped Differential
+
+universe u
+
+/-! ## E3: the level's question classes (ADR 0034 §6.1's O2, O3, O4, O5; amended in v3, re-review M1) -/
+
+/-- **E3a.** The questions about level `n`: limited integration (O3), the Risch DE (O4, its `m = 1`
+form), integration (O2), and the PLD leaf question (O5). **Amendment B:** the parametric Risch DE
+`prde g M rhs` (O4's parametric form: `y′ + g·y = Σ cᵢ·rhsᵢ`, `cᵢ` constant) and the log-derivative
+question `ld α` (is `α` a `z′/z`?), checked by recomputation (D12). Their meanings are conditional on
+`g` (resp. `α`) having ℚ-log form, `drvs_qlog`'s precondition, as `pld`'s `no` is conditional on
+regularity: the bodies ask them with coefficients proved ℚ-log only non-constructively
+(`qlog_log_descent`, `ev0_qlog`), so a presentation is not computable (amendment B, §13.3).
+**`rde` is presented by ℚ-log data** (v3): `rde c hs g'` asks `y′ + g·y = g'` for the coefficient
+`g = rdeCoeff T c hs = c′ + Σ qᵢ·hᵢ′/hᵢ`, computed (route (d)'s precondition, `rdeCoeff_qlog`). -/
+inductive LQ (n : ℕ) where
+  | li (α η : Lvl n)
+  | rde (c : Lvl n) (hs : List (ℚ × Lvl n)) (g' : Lvl n)
+  | int (a : Lvl n)
+  | pld (η α : Lvl n)
+  | prde (g : Lvl n) (M : ℕ) (rhs : Fin M → Lvl n)
+  | ld (α : Lvl n)
+  deriving DecidableEq
+
+/-- The `rde` coefficient of a ℚ-log presentation (a zero `hᵢ` contributes `0′/0 = 0`). -/
+def rdeCoeff {n : ℕ} (T : Tower n) (c : Lvl n) (hs : List (ℚ × Lvl n)) : Lvl n :=
+  T.D c + (hs.map fun p => (p.1 : Lvl n) * (T.D p.2 / p.2)).sum
+
+/-- **The presented coefficient has ℚ-log form** (zero arguments dropped). -/
+theorem rdeCoeff_qlog {n : ℕ} (T : Tower n) (c : Lvl n) (hs : List (ℚ × Lvl n)) :
+    letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm (rdeCoeff T c hs) := by
+  let _ : Differential (Lvl n) := ⟨T.D⟩
+  refine ⟨c, hs.filter (fun p => p.2 ≠ 0), fun p hp => by simpa using (List.mem_filter.mp hp).2, ?_⟩
+  unfold rdeCoeff
+  congr 1
+  induction hs with
+  | nil => rfl
+  | cons p hs ih =>
+    by_cases hp : p.2 = 0
+    · simp only [List.map_cons, List.sum_cons, List.filter_cons, hp, ne_eq, not_true_eq_false,
+        decide_false, Bool.false_eq_true, ↓reduceIte, ih, map_zero, div_zero, mul_zero, zero_add]
+    · simp only [List.map_cons, List.sum_cons, List.filter_cons, hp, ne_eq, not_false_eq_true,
+        decide_true, ↓reduceIte, ih]
+
+/-! ### Amendment B: the library procedures the `prde` and `ld` classes recompute (D12) -/
+
+section AmendB
+open Risch.QLog
+
+deriving instance DecidableEq for Risch.Rde.ParamRdeAns
+deriving instance DecidableEq for Risch.Rde.LogDerivAns
+
+/-- The key step: on a regular tower, `combFam` leaves no ℚ-log question undecided, so a cited
+ℚ-log question is impossible (K1-B3 `b1At_qlog` + `combFam_decides`). -/
+theorem not_cited_of_qlog {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (q : PLDQ T)
+    (hq : q.QLog) : ¬ CitedBy combFam q := by
+  intro hc
+  have hreg' := isRegularTower_prefix T hreg q.j (by have := q.hj; omega)
+  have hb := b1At_qlog _ hreg' q.b q.α hq
+  exact (combFam_decides _ _ _).2 (Or.inr hb) hc
+
+/-- **B1.** The library's parametric RDE answer (`(drvs combFam T).param`, P11b's driver) when it
+cites no question; `none` otherwise. The `prde` checker accepts exactly this (D12). -/
+def prdeLib {n : ℕ} (T : Tower n) (g : Lvl n) (M : ℕ) (rhs : Fin M → Lvl n) :
+    Option (ParamRdeAns (Lvl n) M) :=
+  match (drvs combFam T).param g M rhs with
+  | some (a, []) => some a
+  | _ => none
+
+/-- **B2.** The library's log-derivative answer (`logDeriv3 combFam`) when it cites no question. -/
+def ldLib {n : ℕ} (T : Tower n) (α : Lvl n) : Option (LogDerivAns (Lvl n)) :=
+  match logDeriv3 combFam T α with
+  | some (a, []) => some a
+  | _ => none
+
+/-- **B3. What a parametric answer means**, over every model (P11b's `BelowSpec`, per question):
+it passes the check and spans every solution with constant coefficients. -/
+def PrdeMeans {n : ℕ} (T : Tower n) (g : Lvl n) (M : ℕ) (rhs : Fin M → Lvl n)
+    (a : ParamRdeAns (Lvl n) M) : Prop :=
+  ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+    letI : Differential (MO C n) := ⟨MD C T⟩
+    (ParamRdeAns.map (emb C n) a).Check (emb C n g) (fun i => emb C n (rhs i)) ∧
+      (ParamRdeAns.map (emb C n) a).Spans (emb C n g) (fun i => emb C n (rhs i))
+
+/-- **B4. What a log-derivative answer means**, in the tower's own data (P11b's `LdSpec`). -/
+def LdMeans {n : ℕ} (T : Tower n) (α : Lvl n) : LogDerivAns (Lvl n) → Prop
+  | .yes z => z ≠ 0 ∧ α = T.D z / z
+  | .no => ¬ ∃ z : Lvl n, z ≠ 0 ∧ α = T.D z / z
+
+/-- **B5. `prdeLib` answers on a regular tower, and its answer means what it says**: the driver
+never fails (`drvs_param_ne_none`), cites only ℚ-log questions (`drvs_qlog`, the presentation
+supplying its precondition), each cited question undecided by `combFam` (`drvs_allCited`), which
+`not_cited_of_qlog` excludes; so it cites none, and `drvs_spec` gives the meaning. -/
+theorem prdeLib_spec {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (g : Lvl n) (M : ℕ)
+    (rhs : Fin M → Lvl n) (hg : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm g) :
+    ∃ a, prdeLib T g M rhs = some a ∧ PrdeMeans.{u} T g M rhs a := by
+  obtain ⟨⟨a, qs⟩, hp⟩ := Option.ne_none_iff_exists'.mp
+    (drvs_param_ne_none combFam combFam_correct T hreg g rhs)
+  have hnil : qs = [] := List.eq_nil_iff_forall_not_mem.mpr fun q hq =>
+    not_cited_of_qlog T hreg q
+      ((drvs_qlog combFam T hreg).1 _ _ _ a qs hg hp q hq)
+      ((drvs_allCited combFam T).1 _ _ _ a qs hp q hq)
+  subst hnil
+  refine ⟨a, by unfold prdeLib; rw [hp], fun C _ _ _ => ?_⟩
+  obtain ⟨h1, h2⟩ := (drvs_spec C combFam combFam_correct T hreg).1 _ _ _ a [] hp
+  exact ⟨h1, h2 (fun q hq => by cases hq)⟩
+
+/-- **B6. `ldLib` answers on a regular tower, and its answer means what it says** (as B5, with
+`logDeriv3_ne_none`, `drvs_qlog`'s and `drvs_allCited`'s third clauses, and `logDeriv3_spec`). -/
+theorem ldLib_spec {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (α : Lvl n)
+    (hα : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm α) :
+    ∃ a, ldLib T α = some a ∧ LdMeans T α a := by
+  obtain ⟨⟨a, qs⟩, hp⟩ := Option.ne_none_iff_exists'.mp
+    (logDeriv3_ne_none combFam combFam_correct T hreg α)
+  have hnil : qs = [] := List.eq_nil_iff_forall_not_mem.mpr fun q hq =>
+    not_cited_of_qlog T hreg q
+      ((drvs_qlog combFam T hreg).2.2 _ a qs hα hp q hq)
+      ((drvs_allCited combFam T).2.2 _ a qs hp q hq)
+  subst hnil
+  refine ⟨a, by unfold ldLib; rw [hp], ?_⟩
+  have hs' := logDeriv3_spec combFam combFam_correct T hreg α
+  rw [hp] at hs'
+  cases a with
+  | yes z => exact hs'
+  | no => exact hs' (fun q hq => by cases hq)
+
+end AmendB
+
+/-- **Their answers** (v3). Implemented classes (`li`, `rde`, `int`): `some` a solution, checked; or
+`none`, the **semantic no**, meaning `Pess` and NEVER accepted by the checker. The leaf `pld` has
+both (a negative is the library oracle's `no`, re-checked by recomputation, D12).
+**The passed-through-no rules** (re-review M1):
+1. implementations never return `.ans none` (its `chk` is false, so it would be passed through and
+   cited); their negatives stay explicit `.no` under `ImplSound`;
+2. trees and continuations treat a passed-through semantic no (`some none`, from a correct
+   strategy) as negative, as they treat `none` (see `spec`). -/
+abbrev LA {n : ℕ} (T : Tower n) : LQ n → Type
+  | .li _ _ => Option (Lvl n × Lvl n)
+  | .rde _ _ _ => Option (Lvl n)
+  | .int a => Option (TowerIntegralCert T a)
+  | .pld _ _ => ExpLogDerivAns (Lvl n)
+  | .prde _ M _ => Option (ParamRdeAns (Lvl n) M)
+  | .ld _ => Option (LogDerivAns (Lvl n))
+
+/-- **E3c. Pessimistic assumptions, realization-independent** (ADR 0034 §6.3, item 13). The
+implemented classes use the STATED ALTERNATIVE to the descent lemma: closed statements over every
+model `MO C n` (no realization appears). `pld` is in the tower's own data. -/
+def LPess {n : ℕ} (T : Tower n) : LQ n → Prop
+  | .li α η => ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n α = b′ + c * emb C n η
+  | .rde c hs g' => ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ ∃ y : MO C n, y′ + emb C n (rdeCoeff T c hs) * y = emb C n g'
+  | .int a => ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+      letI : Differential (MO C n) := ⟨MD C T⟩
+      ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n a)
+  | .pld η α => letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsExpLogDerivElt η α
+  | .prde _ _ _ => False   -- always answered on a regular tower (B5): faithful (D13)
+  | .ld _ => False         -- always answered on a regular tower (B6): faithful (D13)
+
+/-- **E3b. Meanings** (ADR 0034 §6.3: positive meanings stated before any completeness claim, in
+the tower's own data, exactly what the checkers decide; `checkTowerIntegral_sound_gen` carries
+`int`'s to every realization). The semantic no means `Pess` (v3). -/
+def LOk {n : ℕ} (T : Tower n) : (q : LQ n) → LA T q → Prop
+  | .li α η, some (b, c) => T.D c = 0 ∧ α = T.D b + c * η
+  | .rde c hs g', some y => T.D y + rdeCoeff T c hs * y = g'
+  | .int a, some c => checkTowerIntegral T a c = true
+  | .li α η, none => LPess.{u} T (.li α η)
+  | .rde c hs g', none => LPess.{u} T (.rde c hs g')
+  | .int a, none => LPess.{u} T (.int a)
+  | .pld η α, .yes m z => z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z
+  | .pld η α, .no => IsRegularTower T →
+      (letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsLogDerivRadical η) →
+      (letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsExpLogDerivElt η α)
+  | .pld _ _, .undecided => False
+  | .prde g M rhs, x => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm g) →
+      ∃ a, x = some a ∧ PrdeMeans.{u} T g M rhs a
+  | .ld α, x => IsRegularTower T → (letI : Differential (Lvl n) := ⟨T.D⟩; QLog.IsQLogForm α) →
+      ∃ a, x = some a ∧ LdMeans T α a
+
+def LChk {n : ℕ} (T : Tower n) : (q : LQ n) → LA T q → Bool
+  | .li α η, some (b, c) => decide (T.D c = 0 ∧ α = T.D b + c * η)
+  | .rde c hs g', some y => decide (T.D y + rdeCoeff T c hs * y = g')
+  | .int a, some c => checkTowerIntegral T a c
+  | .li _ _, none => false
+  | .rde _ _ _, none => false
+  | .int _, none => false
+  | .pld η α, .yes m z => decide (z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z)
+  | .pld η α, .no => match combFam T η α with | .no => true | _ => false
+  | .pld _ _, .undecided => false
+  | .prde g M rhs, x => decide (x = prdeLib T g M rhs)   -- D12: exactly the library's answer
+  | .ld α, x => decide (x = ldLib T α)                   -- D12: exactly the library's answer
+
+/-- **E3d.** The level's question class. -/
+def levelClass {n : ℕ} (T : Tower n) : Problems where
+  Q := LQ n
+  A := LA T
+  Ok := LOk.{u} T
+  chk := LChk T
+  chk_sound := by
+    intro q a h
+    cases q with
+    | li α η =>
+      rcases a with _ | ⟨b, c⟩
+      · cases h
+      · simp only [LChk, decide_eq_true_eq] at h; exact h
+    | rde c hs g' =>
+      rcases a with _ | y
+      · cases h
+      · simp only [LChk, decide_eq_true_eq] at h; exact h
+    | int x =>
+      rcases a with _ | c
+      · cases h
+      · exact h
+    | pld η α =>
+      cases a with
+      | yes m z => simp only [LChk, decide_eq_true_eq] at h; exact h
+      | no =>
+        intro hreg hη
+        have hc := combFam_correct T hreg η α hη
+        dsimp only at hc
+        cases hcf : combFam T η α with
+        | no => rw [hcf] at hc; exact hc
+        | yes m z => simp [LChk, hcf] at h
+        | undecided => simp [LChk, hcf] at h
+      | undecided => cases h
+    | prde g M rhs =>
+      intro hreg hg
+      simp only [LChk, decide_eq_true_eq] at h
+      subst h
+      exact prdeLib_spec T hreg g M rhs hg
+    | ld α =>
+      intro hreg hα
+      simp only [LChk, decide_eq_true_eq] at h
+      subst h
+      exact ldLib_spec T hreg α hα
+  Pess := LPess.{u} T
+
+/-- Checker soundness, as a named lemma (`levelClass`'s field). -/
+theorem LChk_sound {n : ℕ} (T : Tower n) (q : LQ n) (a : LA T q) (h : LChk T q a = true) :
+    LOk.{0} T q a :=
+  (levelClass.{0} T).chk_sound q a h
+
+/-- The empty class (below level 0). -/
+def emptyClass : Problems where
+  Q := Empty
+  A := fun e => e.elim
+  Ok := fun e => e.elim
+  chk := fun e => e.elim
+  chk_sound := fun e => e.elim
+  Pess := fun e => e.elim
+
+/-- **E5a.** Everything below level `n`: every lower level's class, nested by `Problems.plus`. -/
+def CompBelow : {n : ℕ} → Tower n → Problems
+  | 0, .base => emptyClass
+  | _, .snoc T _ => Problems.plus (CompBelow T) (levelClass.{u} T)
+
+/-- **E5c. The composed class** of `T` (ADR 0034 §4.1's `Comp T`): citations range over it. -/
+abbrev Comp {n : ℕ} (T : Tower n) : Problems := Problems.plus (CompBelow.{u} T) (levelClass.{u} T)
+
+/-- The leaf hypothesis of S27 holds: every `pld` question has a true answer (excluded middle). -/
+theorem pld_okComplete {m : ℕ} (T' : Tower m) (η α : Lvl m) :
+    ∃ a, (levelClass.{u} T').Ok (LQ.pld η α) a := by
+  classical
+  let _ : Differential (Lvl m) := ⟨T'.D⟩
+  by_cases h : IsExpLogDerivElt η α
+  · obtain ⟨k, z, hz, he⟩ := h
+    exact ⟨.yes k z, hz, he⟩
+  · exact ⟨.no, fun _ _ => h⟩
+
+/-! ## E8: route (d), checked (review H2 (d)): v1's procedure specs give the descent lemma
+
+For each implemented class on a regular tower: a solution in the tower's own data `Lvl n`, or none
+in ANY model `MO C n` (exactly `LPess`). From v1's signed-off procedure specs with the library
+oracle `combFam`; `rde` only for a ℚ-log coefficient (`DrvQ`'s first clause assumes it). -/
+
+section RouteD
+open Risch.QLog
+
+/-- **`int`: descent from v1.** -/
+theorem int_descent {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (a : Lvl n) :
+    (∃ c : TowerIntegralCert T a, checkTowerIntegral T a c = true) ∨
+      ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+        letI : Differential (MO C n) := ⟨MD C T⟩
+        ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n a) := by
+  cases h : runUW combFam T a with
+  | int v logs roots => exact .inl ⟨_, runUW_int_check combFam T a v logs roots h⟩
+  | no => exact .inr fun C _ _ _ => runUW_no C combFam combFam_correct T hreg a h
+  | undecided qs =>
+    exfalso
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil qs
+      (runUW_undecided (AlgebraicClosure ℚ) combFam combFam_correct T hreg a qs h).1
+    exact not_cited_of_qlog T hreg q (runUW_qlog_all combFam T hreg a qs h q hq)
+      (runUW_cited combFam T a qs h q hq)
+  | internalError => exact absurd h (runUW_total combFam combFam_correct T hreg a).1
+  | notYetImplemented => exact absurd h (runUW_total combFam combFam_correct T hreg a).2
+
+/-- **`li`: descent from v1** (its questions are ℚ-log unconditionally, `drvs_qlog`). -/
+theorem li_descent {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (α η : Lvl n) :
+    (∃ b c : Lvl n, T.D c = 0 ∧ α = T.D b + c * η) ∨
+      ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+        letI : Differential (MO C n) := ⟨MD C T⟩
+        ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n α = b′ + c * emb C n η := by
+  obtain ⟨r, qs, hli, hr⟩ := drvs_li_total combFam combFam_correct T hreg α η
+  have hnil : ∀ q ∈ qs, False := fun q hq =>
+    not_cited_of_qlog T hreg q ((drvs_qlog combFam T hreg).2.1 α η r qs hli q hq)
+      ((drvs_allCited combFam T).2.1 α η r qs hli q hq)
+  cases r with
+  | sol b c =>
+    left
+    have := drvs_li_spec (AlgebraicClosure ℚ) combFam combFam_correct T hreg α η
+    rw [hli] at this
+    exact ⟨b, c, this⟩
+  | no =>
+    right
+    intro C _ _ _
+    have := drvs_li_spec C combFam combFam_correct T hreg α η
+    rw [hli] at this
+    exact this (fun q hq => (hnil q hq).elim)
+  | fail => exact absurd rfl hr
+
+/-- **`rde`: descent from v1 only for a ℚ-log coefficient** (`DrvQ`'s first clause assumes it). -/
+theorem rde_descent_qlog {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (g g' : Lvl n)
+    (hg : letI : Differential (Lvl n) := ⟨T.D⟩; IsQLogForm g) :
+    (∃ y : Lvl n, T.D y + g * y = g') ∨
+      ∀ (C : Type u) [Field C] [IsAlgClosed C] [CharZero C],
+        letI : Differential (MO C n) := ⟨MD C T⟩
+        ¬ ∃ y : MO C n, y′ + emb C n g * y = emb C n g' := by
+  have hspec := fun (C : Type u) [Field C] [IsAlgClosed C] [CharZero C] =>
+    rdeFromParam_spec T hreg C (drvs combFam T).param
+      (drvs_spec C combFam combFam_correct T hreg).1 g g'
+  cases h : rdeFromParam (drvs combFam T).param g g' with
+  | sol y =>
+    have := rdeFromParam_spec T hreg (AlgebraicClosure ℚ) (drvs combFam T).param
+      (drvs_spec (AlgebraicClosure ℚ) combFam combFam_correct T hreg).1 g g'
+    rw [h] at this; exact .inl ⟨y, this⟩
+  | no => exact .inr fun C _ _ _ => by have := hspec C; rw [h] at this; exact this
+  | undecided qs =>
+    exfalso
+    obtain ⟨hne, a, ha⟩ := rdeFromParam_qs _ g g' qs h
+    obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil qs hne
+    exact not_cited_of_qlog T hreg q ((drvs_qlog combFam T hreg).1 g 1 ![g'] a qs hg ha q hq)
+      ((drvs_allCited combFam T).1 g 1 ![g'] a qs ha q hq)
+  | err =>
+    exact absurd h (rdeFromParam_ne_err _ g g'
+      (drvs_param_ne_none combFam combFam_correct T hreg g ![g']))
+
+end RouteD
+
+/-! ## E9: `OkComplete (Comp T)` on regular towers (v3; re-review M1) -/
+
+/-- **Every level question has a true answer on a regular tower**, from route (d) (E8) and the
+semantic no (E3): ADR 0034's S8 and S14 then apply as signed off, with no amendment. -/
+theorem levelClass_okComplete {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) :
+    OkComplete (levelClass.{u} T) := by
+  intro q
+  cases q with
+  | li α η =>
+    rcases li_descent.{u} T hreg α η with ⟨b, c, hc, he⟩ | h
+    · exact ⟨some (b, c), hc, he⟩
+    · exact ⟨none, h⟩
+  | rde c hs g' =>
+    rcases rde_descent_qlog.{u} T hreg (rdeCoeff T c hs) g' (rdeCoeff_qlog T c hs) with
+      ⟨y, hy⟩ | h
+    · exact ⟨some y, hy⟩
+    · exact ⟨none, h⟩
+  | int a =>
+    rcases int_descent.{u} T hreg a with ⟨c, hc⟩ | h
+    · exact ⟨some c, hc⟩
+    · exact ⟨none, h⟩
+  | pld η α => exact pld_okComplete T η α
+  | prde g M rhs =>
+    classical
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    by_cases hg : QLog.IsQLogForm g
+    · obtain ⟨a, -, hm⟩ := prdeLib_spec.{u} T hreg g M rhs hg
+      exact ⟨some a, fun _ _ => ⟨a, rfl, hm⟩⟩
+    · exact ⟨none, fun _ hg' => absurd hg' hg⟩
+  | ld α =>
+    classical
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    by_cases hα : QLog.IsQLogForm α
+    · obtain ⟨a, -, hm⟩ := ldLib_spec T hreg α hα
+      exact ⟨some a, fun _ _ => ⟨a, rfl, hm⟩⟩
+    · exact ⟨none, fun _ hα' => absurd hα' hα⟩
+
+theorem okComplete_plus {P₀ P₁ : Problems} (h₀ : OkComplete P₀) (h₁ : OkComplete P₁) :
+    OkComplete (Problems.plus P₀ P₁) := by
+  intro q
+  cases q with
+  | inl q => exact h₀ q
+  | inr q => exact h₁ q
+
+theorem compBelow_okComplete : ∀ {n : ℕ} (T : Tower n), IsRegularTower T →
+    OkComplete (CompBelow.{u} T)
+  | 0, .base, _ => fun e => e.elim
+  | _, .snoc T _, hreg =>
+    okComplete_plus (compBelow_okComplete T hreg.of_snoc) (levelClass_okComplete T hreg.of_snoc)
+
+/-- **S28 (`OkComplete (Comp T)` on regular towers; ADR 0034 §4.1 obligation 2, met as signed
+off).** -/
+theorem comp_okComplete {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) :
+    OkComplete (Comp.{u} T) :=
+  okComplete_plus (compBelow_okComplete T hreg) (levelClass_okComplete T hreg)
+
+end Risch.S1
+```
+
+## Appendix C.2: `T.lean` (amendment B tests)
+
+```lean
+
+/-! # Amendment B tests and controls -/
+namespace Risch.S1.TB
+open Risch Risch.S0 Risch.S1 Risch.Run Risch.Exp Risch.Rde
+open scoped Differential
+
+abbrev x0 : Lvl 0 := LvlK.x 0
+theorem x0_ne : x0 ≠ 0 := by decide
+
+/-- A forged parametric answer for `y′ = c·1` at level 0: no basis, one constraint row `c = 0`.
+It passes `Check` (rule 9b: built to satisfy the checked identity) but claims the only solution is
+`c = 0`, while `y = x, c = 1` solves it: it does not span. -/
+def forged : ParamRdeAns (Lvl 0) 1 := ⟨0, Fin.elim0, 1, fun _ _ => 1, fun _ => -1⟩
+
+-- the library computes an answer; the checker accepts exactly it (honest control, item 12) and
+-- rejects `none` and the forgery
+#guard (prdeLib Tower.base 0 1 ![1]).isSome
+#guard LChk Tower.base (.prde 0 1 ![1]) (prdeLib Tower.base 0 1 ![1])
+#guard !LChk Tower.base (.prde 0 1 ![1]) none
+#guard !LChk Tower.base (.prde 0 1 ![1]) (some forged)
+-- the forgery is not the library's: the library's basis is not empty (it contains a solution)
+#guard (prdeLib Tower.base 0 1 ![1]).map (·.r) != some 0
+-- `ld`: `1 = z′/z` has no solution in ℚ(x) (`no`); `1/x = x′/x` has one (`yes`)
+#guard ldLib Tower.base 1 == some .no
+#guard (match ldLib Tower.base (1 / x0) with | some (.yes _) => true | _ => false)
+#guard LChk Tower.base (.ld (1 / x0)) (ldLib Tower.base (1 / x0))
+#guard !LChk Tower.base (.ld (1 / x0)) (some .no)                    -- a false `no`
+#guard !LChk Tower.base (.ld 1) (some (.yes 1))                      -- a false `yes`
+-- a CORRECT but non-canonical `yes` is rejected too (canonical answers, rule 9c (a)):
+-- `(2x)′/(2x) = 1/x`, yet only the library's `z` is accepted
+#guard (ldLib Tower.base (1 / x0) != some (.yes (2 * x0))) → !LChk Tower.base (.ld (1 / x0)) (some (.yes (2 * x0)))
+
+-- degenerate settings (item 2): no right-hand side (`M = 0`, homogeneous); `α = 0` (`1′/1`, a `yes`)
+#guard (prdeLib Tower.base 0 0 ![]).isSome
+#guard LChk Tower.base (.prde 0 0 ![]) (prdeLib Tower.base 0 0 ![])
+#guard (match ldLib Tower.base 0 with | some (.yes _) => true | _ => false)
+-- the question's data matter (`1/x` vs `0`; coefficient `1 − 1/x` vs `1`)
+#guard ldLib Tower.base (1 / x0) != ldLib Tower.base 0
+#guard prdeLib Tower.base (1 - 1 / x0) 1 ![x0] != prdeLib Tower.base 1 1 ![x0]
+
+/-- **The forgery passes `Check`** (so a checker reading `Check` alone would accept it). -/
+theorem forged_checks : letI : Differential (Lvl 0) := ⟨Tower.base.D⟩
+    forged.Check 0 (fun _ => 1) := by
+  let _ : Differential (Lvl 0) := ⟨Tower.base.D⟩
+  refine ⟨fun _ _ => ?_, fun j => ?_⟩
+  · show Tower.base.D 1 = 0
+    exact Tower.base.D.map_one_eq_zero
+  · refine Fin.addCases (fun i => ?_) (fun j => j.elim0) j
+    simp [forged, Fin.addCases]
+    exact Finset.card_univ.trans (Fintype.card_fin 1)
+
+/-- **The forgery's meaning is false** (it does not span): so the semantic `Ok` excludes it, and
+only recomputation, not `Check`, can reject it. -/
+theorem forged_not_means : ¬ PrdeMeans.{0} Tower.base 0 1 ![1] forged := by
+  intro h
+  obtain ⟨-, hs⟩ := h (AlgebraicClosure ℚ)
+  let _ : Differential (MO (AlgebraicClosure ℚ) 0) := ⟨MD (AlgebraicClosure ℚ) Tower.base⟩
+  obtain ⟨d, -, hrow, -⟩ := hs (fun _ => 1) (emb (AlgebraicClosure ℚ) 0 x0)
+    (fun _ => by simp) (by
+      show MD _ Tower.base (emb _ 0 x0) + _ = _
+      rw [← emb_D, Tower.D_base_x]; simp)
+  have := hrow ⟨0, by show 0 < 1; omega⟩
+  rw [Fin.sum_univ_add] at this
+  simp [ParamRdeAns.map, forged, Fin.append] at this
+  simp [Fin.addCases] at this
+  norm_cast at this
+  have hcz : CharZero (MO (AlgebraicClosure ℚ) 0) :=
+    charZero_of_injective_algebraMap (algebraMap (AlgebraicClosure ℚ) _).injective
+  have hn := Nat.cast_eq_zero.mp this
+  omega
+
+/-- **The forgery is not a true answer** (`Ok`, on the regular base tower). -/
+theorem forged_not_ok : ¬ LOk.{0} Tower.base (.prde 0 1 ![1]) (some forged) := by
+  intro h
+  obtain ⟨a, ha, hm⟩ := h IsRegularTower.base (by
+    let _ : Differential (Lvl 0) := ⟨Tower.base.D⟩
+    simpa using QLog.qlog_deriv (0 : Lvl 0))
+  cases ha
+  exact forged_not_means hm
+
+/-- **`ld`'s `no` means something:** it is false for `1/x` (`x′/x`). -/
+theorem ld_no_means_fails : ¬ LdMeans Tower.base (1 / x0) .no := by
+  intro h
+  apply h
+  refine ⟨x0, x0_ne, ?_⟩
+  have hx : Tower.base.D x0 = 1 := Tower.D_base_x
+  rw [hx]
+
+/-- **Canonical** (rule 9c (a)): the `prde` and `ld` checkers accept at most one answer each. -/
+theorem prde_ld_canonical {n : ℕ} (T : Tower n) (q : LQ n)
+    (hq : (∃ g M rhs, q = .prde g M rhs) ∨ ∃ α, q = .ld α)
+    (a b : LA T q) (ha : LChk T q a = true) (hb : LChk T q b = true) : a = b := by
+  rcases hq with ⟨g, M, rhs, rfl⟩ | ⟨α, rfl⟩ <;>
+  · simp only [LChk, decide_eq_true_eq] at ha hb
+    rw [ha, hb]
+
+/-- `Pess` for the recomputed classes is `False`: faithful (D13), since every question is answered
+on a regular tower (B5, B6); a "Pess fails" case for each. -/
+theorem prde_ld_pess_fails : ¬ LPess.{0} Tower.base (.prde 0 1 ![1]) ∧
+    ¬ LPess.{0} Tower.base (.ld 1) := ⟨id, id⟩
+
+end Risch.S1.TB
+```
