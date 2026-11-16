@@ -1,5 +1,10 @@
-# One recursive integrator for all elementary towers: an architecture (v2)
+# One recursive integrator for all elementary towers: an architecture (v2.1)
 
+> **v2.1 (2026-11-15):** records the lead's decisions on v2 (§6) and adds the `stepLogW` pilot
+> (§2.7, `pilot/PILOT.md`), GAP-2's isotrivial reduction and the lemma-I scoping (§3.1,
+> `spec/isotrivial.py`, `spec/LEMMA-I.md`), and the proposed rule-9c amendment
+> (`RULE-9C-AMENDMENT.md`). Everything else is v2 unchanged.
+>
 > **Design spike, not a signed-off plan.** Branch `spike/integrator-architecture`; v1 was
 > `38f2d5c`; the decision-3 spike is `ceaa5eb`. v2 answers the independent review
 > (`notes/reviews/2026-11-15-arch-spike.md`, copied verbatim with its provenance check). §9 maps
@@ -265,8 +270,25 @@ theorem below has axioms `[propext]`):
   - re-execution of `impl` at each `ask`, with no sharing;
   - unknown kernel cost of closure-based trees under `decide +kernel`;
   - H3.
-- **Pilot:** one level, `stepLogW`'s spec re-expressed in this model (yes and no answers,
-  Spec-typed O3 answers), measuring the proof effort before S0 commits.
+- **Pilot, done (v2.1; `pilot/Pilot.lean`, `pilot/PILOT.md`).** `stepLogW`'s spec is
+  re-expressed in this model:
+  - the question classes `li`/`down` with Spec-typed answers, checked by recomputation of the
+    verified lower procedures;
+  - the tree `stepLogWProg`;
+  - **`eval_eq`:** for any checked strategy admissible on its path, the tree's result *equals*
+    `stepLogW` with callbacks from the strategy;
+  - **`stepLogWProg_sound : SoundProg …`,** derived from the unchanged `stepLogW_sound`.
+  
+  It compiles with no `sorry` and standard axioms, in 364 lines (271 step-specific), about an hour
+  and about ten compile iterations.
+  - **Friction:** proof engineering only. `stepLogW`'s body is type-correct only up to
+    `Lvl (n+1) = Frac (Lvl n)` and the `Derivation ℤ` instance diamond, so `rw`/`simp` motives
+    fail on goals containing it. Workaround: named continuations, `delta`, `generalize`, `cases`,
+    `rfl`.
+  - **S0's stop trigger (pilot > 2× the step's current spec) is narrowly exceeded,** at about
+    2.2× (271 lines against about 125). Part of that is one-time cost. *For the lead.*
+  - **Multi-level** (citing the lower level's leaf `PLDQ`s) needs the lower level as a tree too:
+    S1's work, estimated at 2,000–3,500 lines for P11b's about 10 bodies.
 
 ### 2.8 Rule 9c: what holds, and the decision it needs (review H3)
 
@@ -297,7 +319,17 @@ This is the failure mode of ADR 0005 P11.14–15 (review 3): cited questions cho
 - **(b) An explicit, signed-off rule:** cited questions may depend on `f` **and on checked
   answers**, and `integrate_cited` (§5) states that dependence. The provenance bodies (CLAUDE.md,
   P11b) still fix which sub-problems are passed down.
-- **Recommendation:** **(b) as the general rule, with (a) wherever a canonical form is cheap**
+- **Decided (lead, 2026-11-15):**
+  - **option (b) is the general rule.** Cited questions may depend on `f` and on checked answers,
+    and statements say so;
+  - **(a), canonical witnesses, is required for any statement claiming completeness or an
+    `unknown`-iff.**
+
+  The proposed CLAUDE.md text is in `RULE-9C-AMENDMENT.md`, for sign-off. The pilot found that a
+  checker which *recomputes a verified lower procedure* is canonical automatically
+  (`pilot/PILOT.md` §3). So (a) costs a normal form only where the level below is a producer with
+  a checker.
+- *(v2's recommendation, kept for the record:)* **(b) as the general rule, with (a) wherever a canonical form is cheap**
   (O4's RREF bases, normalized log parts), so that most citations are witness-independent in
   fact. The type system cannot enforce either; the provenance-body sign-off stays.
 
@@ -396,6 +428,48 @@ review corrects this).
   - The spike checked conditions 1–3 for cubics (`disc(x₀) ≠ 0`, denominators), certified FA's
     and FB's points, found their torsion fibres exactly (FA: `x₀ = 0`; FB: `x₀ = −1, 0, 1`), and
     rejected 20 forgeries.
+
+**Item (i): C1's isotrivial reduction** (v2.1; `spec/isotrivial.py`, exit 0, `ALL OK`).
+- **The mechanism.** For a constant curve, a `k`-rational divisor `D = (u, v)` (Mumford, over
+  ℚ(x)) is linearly equivalent to `(Q₀) − (O)` with `Q₀ ∈ E(ℚ)`.
+- **The certificate:** `Q₀` and `g = A + B·y` over `ℚ(x)[t]`. Checks c1–c6:
+  - c1: a constant curve;
+  - c2: a valid Mumford pair;
+  - c3: `Q₀` rational and on `E`;
+  - c4: `N(g) = c·u·(t − t₀)`;
+  - c5: `g` vanishes on `D`;
+  - c6: `g` vanishes at `−Q₀`.
+- **What it gives:** **an exact linear equivalence checked over `k`**. Torsion of `D` *is* torsion
+  of `Q₀`, decided by ADR 0020's machinery unchanged. **No specialization, no lemma S, no lemma
+  I.**
+- **Examples:**
+  - E1: a non-torsion class, `Q₀ = (0, −1)` on `y² = t³ + t + 1`, certified by an ADR 0020-type
+    `(p, m) = (3, 4)`;
+  - E2: a torsion class of order 2 on `y² = t³ + 1`;
+  - E3: the C2 curve `y² = t³ − t + x²`, refused by both producer and checker. The third point is
+    `(−1, x)`, not constant, so C2 goes by specialization.
+- **Controls:**
+  - 10 forgeries rejected, each at the check it targets;
+  - 2 scope refusals: a non-squarefree `u`, and an overlap of `t₀` with `u`'s roots. Each is a
+    true class refused by a simplification, and is labelled as such.
+- **Not prototyped:** `deg u > 2` (Cantor steps).
+
+**Item (iii): lemma I** (v2.1; `spec/LEMMA-I.md`).
+- **Source:** Silverman AEC Prop. VII.3.1 (printed p.192, read in the text layer). Over `K`
+  complete with a discrete valuation and perfect residue field, `E₁(K)` has no `m`-torsion for `m`
+  prime to the residue characteristic, and with good reduction `E(K)[m]` injects. At `x = x₀` the
+  residue field is ℚ, so every `m` qualifies.
+- **Route:** generalize the project's own elementary `kernel_torsion_free` (`Tor/Kernel.lean`,
+  640 lines, norms only) from `ℚ_[p]` to an ultrametric normed field in which integers have norm
+  1. In residue characteristic 0 its no-torsion step becomes immediate.
+- **Main unknown:** a norm on ℚ(x) at a finite place. Mathlib has
+  `IsDedekindDomain.HeightOneSpectrum.valuation`, `adicCompletion` and `Valued.toNormedField`
+  (needs `Valuation.RankOne`), all `#check`ed.
+- **Estimates:** genus 1, 1,600–4,300 lines (I1–I4, shared with lemma S); genus ≥ 2, 1,500–3,000
+  more.
+- **Recommendation:** for S5's first milestone, C1 by the isotrivial reduction and C2 by lemma S
+  plus the dovetail (sound; termination not claimed). Lemma I comes second, and is required before
+  any GAP-2 totality or `unknown`-iff.
 
 ## 4. Staged plan
 
@@ -540,26 +614,32 @@ theorem integrate_ne_unknown (T f) (h : decidedB T f = true) : ∀ qs, integrate
 
 ## 6. Decisions
 
-**Taken by the lead** (on the review):
+**Taken by the lead on the review** (v2):
 1. **S1 scope.** P10/P11a stay behind equality lemmas, on verdicts. The inventory-A item is
    checked in §2.1–2.5: P11b alone would carry totality and never-`unknown` on log towers, but
    the headlines go through `runX`.
 2. **The composition model is the specification layer.** Concrete runs refine it through recorded
-   traces. Pilot: one level, `stepLogW`.
-3. **The GAP-2 spike is rescoped** as the review proposes:
-   - (i) **the isotrivial reduction for C1** (exact and cheap): *not yet done*;
-   - (ii) **one non-isotrivial example with M2's conditions checked**: *done in part* by
-     `ceaa5eb`: FA/FB/N1 are non-isotrivial, and the cubic conditions (`disc`, denominators) are
-     checked. The general genus-preservation data is not;
-   - (iii) **a scoping note on lemma I** (torsion injectivity, residue characteristic 0): *not
-     yet done*.
+   traces. Pilot: `stepLogW`, **done** (§2.7).
+3. **The GAP-2 spike is rescoped:**
+   - (i) **the isotrivial reduction for C1: done** (`spec/isotrivial.py`, §3.1);
+   - (ii) **a non-isotrivial example: done in part** (`ceaa5eb`);
+   - (iii) **the lemma-I scoping note: done** (`spec/LEMMA-I.md`, §3.1).
 4. **S5 first,** without expecting it to retire GAP-1; M3-type tests are out of its acceptance
    set.
 
+**Taken by the lead on v2** (2026-11-15):
+5. **Rule 9c:** option (b) as the general rule; (a), canonical witnesses, required for any
+   completeness or `unknown`-iff statement. Recorded in §2.8. The CLAUDE.md amendment is proposed
+   in `RULE-9C-AMENDMENT.md`, **for sign-off**; it includes an unaudited item on v1's
+   `risch_unknown_iff`.
+6. **`integrate_unknown_iff` is a headline goal,** planned with canonical witnesses from the
+   start, not blocking early stages. §5's iff sketch is a goal; S0's ADR states which answer
+   types are canonical.
+7. **ADR 0032's item 1 is deferred** to one amendment at S3/S4.
+
 **Open for the lead:**
-- (a) **the rule-9c option** (§2.8; recommended: (b) with (a) where cheap);
-- (b) **whether `integrate_unknown_iff` is a headline** (§5);
-- (c) **ADR 0032 item 1** (a GI-D1 change, §4.3).
+- the rule-9c amendment's sign-off, and the audit it asks for;
+- S0's pilot trigger (2.2× against 2×; §2.7).
 
 ## 7. What was done for v2
 
@@ -598,6 +678,9 @@ theorem integrate_ne_unknown (T f) (h : decidedB T f = true) : ∀ qs, integrate
   - `Compose.lean`, `LevelSem.lean`: v1, superseded;
   - `Smoke.lean`.
 - `tests/mixed_cases.py`.
+- `RULE-9C-AMENDMENT.md`: the proposed CLAUDE.md text (v2.1), for sign-off.
+- `pilot/`: `Pilot.lean` (the `stepLogW` pilot), `PILOT.md` (its report), `build.log` (v2.1).
+- `spec/` (v2.1 additions): `isotrivial.py` (+ `.out`), `LEMMA-I.md`, `ChecksI.lean` (the `#check`s).
 - `spec/`: the decision-3 spike (`REPORT.md`, `speccert.py`, `run_all.py`, `torsion_fibres.py`,
   `nonelem.py`, with outputs).
 
