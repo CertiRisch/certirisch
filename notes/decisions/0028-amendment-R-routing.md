@@ -226,6 +226,52 @@ lock) and build it. The checklist was re-run on draft v2 (§3: 26 `#guard`s pass
 8 rows, exit 0; mutation table 9 caught, M2 required, 0 unexplained, exit 0; reach 16/16 with the
 asserting script); the statement changes are exactly RR10–RR14. Recorded as signed off.
 
+## Build log (stages R1–R2, 2026-11-15; branch `adr28r-build`)
+
+**R1.** `Risch/Route/Run4.lean`: RR1–RR14 verbatim from Appendix A (only the module docstring and
+RR13/RR14's docstrings differ, saying they are proved), with the helper namespace `Risch.Route.RR`
+for RR13 (kernels of `d/dt` and of coefficientwise `d/dx` on `nf`'s coefficients; the guard rejects
+a constant `b`) and RR14 (`routeExpr3_of_none`). Axioms of RR5–RR14: `propext`, `Classical.choice`,
+`Quot.sound`. Stop trigger 5 did not fire.
+- `Test/Route4Checks.lean` (Appendix B, 26 `#guard`s): passes, 65 s, 3.7 GB peak RSS.
+- `Test/Adr28RStatements.lean` (trust base, **awaiting sign-off**): RR5–RR14 verbatim with
+  `type_of%` `rfl` and `#same_binders`, and review L-2's three `rfl` pins of RR3/RR4; 2 s.
+  Negative control `scripts/test_adr28R_statements.py` (fullsuite step): 3 positive, 16 negative,
+  41 s. C5/C6 mutate RR3 in a copy of `Run4.lean` followed by the check's pin section, and count
+  only if an error lands **inside the pin section** (the mutation also breaks RR9–RR11's proofs);
+  the binder-kind perturbation must fail at `#same_binders`. Control of the control: with the
+  `g0x` pin made trivial, C5 is reported as not caught.
+- Lemma map: RISCH-181 (drafted as RISCH-177; renumbered at the gate merges, main had taken 177–180).
+
+**R2.** No `routeExpr3` verdicts had been recorded on the exp/log corpus (ADR 0024 ran it only
+through `routeTrig3`), so the R4 family computes them:
+- `routecheck` (decision 3) gains the **R4 family**: one check per exp/log entry with an expression
+  (260), `r4 pr pr2 e` = `routeExpr3`'s verdict and whether it is a report, beside `routeExpr4`'s
+  verdict and constructor. 56 entries run with their recorded routed producers (the files of
+  `corpus/route2_conservativity.json`, SHA-256 recorded), the rest through the sugar with empty
+  producers. Generator: `run_route_corpus.py --write-routecheck` (regenerating without the family
+  reproduces the committed modules byte for byte); `routecheck --prefix P` selects a family.
+- `scripts/run_route4_corpus.py` records the family's expectations and **stops** on any entry
+  outside the 16 where `routeExpr4` differs from `routeExpr3`, any of the 16 not answered through
+  `g0x` as ADR 0028's table, a `routeExpr3` verdict on the 16, or a `g0x` answer replacing anything
+  but a report (stop triggers 2–4); `--selftest`: 8 negative controls rejected.
+- Result (`corpus/ROUTE4_RESULTS.md`): `routeExpr3` answers 171 `integral`, 52 `notElementary`,
+  37 reports; `routeExpr4` keeps all 223 verdicts and the 21 reports outside the 16, and answers
+  the 16 through `g0x` as the table (10 `integral`, 6 `notElementary`). `routecheck --prefix R4:`
+  passes 260/260; `--wrong --prefix R4:` fails 260/260.
+- **Time.** The full `routecheck` (633 checks: 369 Sq, 4 R3, 260 R4), 16 jobs, under the gate
+  lock: all pass, 1081 s wall (CI records before R2: about 600 s for the step; its limit is
+  30 min). One check dominates: `S-issue23948`, 605 s (`routeExpr3`, which `routeExpr4` calls
+  again); the other 259 R4 checks sum to 574 s.
+- **Slowest-first scheduling** (lead, 2026-11-15; `S-issue23948` kept in the family): each check
+  carries its recorded compiled time (`corpus/routecheck_times.json`, from the run above), and
+  `routecheck` runs the selection slowest first from a shared queue (`--limit` still applies in data
+  order, so CI's `--wrong --limit 16` control is unchanged: 16/16 fail, 26 s). Full check, 16 jobs,
+  under the gate lock: 633/633 pass, **749 s** (was 1081 s); the wall time is now `S-issue23948`'s.
+- README: `routeExpr4` the user-facing exp/log run (decision 4); `routeTrig3` unchanged; the 16
+  answers' non-vacuity waits on ADR 0030 F5. No front end calls `routeExpr3` (the `expcorpus`
+  executable feeds the producers only), so the README is the only place to change.
+
 ## 7. Review resolutions (draft v1 → v2)
 
 | finding | resolution |

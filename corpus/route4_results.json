@@ -1,0 +1,2347 @@
+{
+ "secs": 685.6,
+ "jobs": 8,
+ "entries": 260,
+ "rows": [
+  {
+   "id": "X-gaussian",
+   "f_sympy": "exp(-x**2)",
+   "file": null,
+   "sugar": "(Sugar.exp (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 11
+  },
+  {
+   "id": "X-expx-x",
+   "f_sympy": "exp(x)/x",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow Sugar.x \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 16
+  },
+  {
+   "id": "X-expx-1x",
+   "f_sympy": "(x + 1)*exp(x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add Sugar.x (Sugar.num \"1\")) (Sugar.exp Sugar.x))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 22
+  },
+  {
+   "id": "H-zero",
+   "f_sympy": "0",
+   "file": null,
+   "sugar": "(Sugar.num \"0\")",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1
+  },
+  {
+   "id": "H-const",
+   "f_sympy": "3",
+   "file": null,
+   "sugar": "(Sugar.num \"3\")",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1
+  },
+  {
+   "id": "H-exp-x-plus-logx",
+   "f_sympy": "x*exp(x)",
+   "file": null,
+   "sugar": "(Sugar.exp (Sugar.add Sugar.x (Sugar.log Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 588
+  },
+  {
+   "id": "H-exp-x-plus-logx-ne",
+   "f_sympy": "exp(x)/x",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp (Sugar.add Sugar.x (Sugar.log Sugar.x))) (mkPow Sugar.x \"-2\" (Sugar.num \"-2\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 522
+  },
+  {
+   "id": "H-nested-exp",
+   "f_sympy": "exp(exp(exp(x)))*exp(exp(x))*exp(x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (Sugar.exp (Sugar.exp (Sugar.exp Sugar.x))) (Sugar.exp (Sugar.exp Sugar.x))) (Sugar.exp Sugar.x))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 36055
+  },
+  {
+   "id": "H-nested-log",
+   "f_sympy": "1/(x*log(x)*log(log(x)))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul (Sugar.mul Sugar.x (Sugar.log Sugar.x)) (Sugar.log (Sugar.log Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1166
+  },
+  {
+   "id": "H-repeated-pole",
+   "f_sympy": "1/(exp(x) + 1)**2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\")) \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 84
+  },
+  {
+   "id": "H-repeated-pole-log",
+   "f_sympy": "1/(x*(log(x) + 1)**3)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul Sugar.x (mkPow (Sugar.add (Sugar.log Sugar.x) (Sugar.num \"1\")) \"3\" (Sugar.num \"3\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 92
+  },
+  {
+   "id": "H-li",
+   "f_sympy": "1/log(x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.log Sugar.x) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 14
+  },
+  {
+   "id": "H-unknown-T4",
+   "f_sympy": "exp(x/2 - exp(x)/((1 - 2*x)*exp(x**2)))",
+   "file": null,
+   "sugar": "(Sugar.exp (Sugar.add (Sugar.mul Sugar.x (mkPow (Sugar.num \"2\") \"-1\" (Sugar.num \"-1\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.mul (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"2\") Sugar.x))) (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) \"-1\" (Sugar.num \"-1\"))))))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 16860
+  },
+  {
+   "id": "H-unknown-T4b",
+   "f_sympy": "exp(-x**2/2 - exp(x)/((1 - 2*x)*exp(x**2)))",
+   "file": null,
+   "sugar": "(Sugar.exp (Sugar.add (Sugar.mul (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (mkPow (Sugar.num \"2\") \"-1\" (Sugar.num \"-1\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.mul (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"2\") Sugar.x))) (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) \"-1\" (Sugar.num \"-1\"))))))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 17534
+  },
+  {
+   "id": "H-log-over-exp",
+   "f_sympy": "log(exp(x) + 1)*exp(x)/(exp(x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (Sugar.log (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\"))) (Sugar.exp Sugar.x)) (mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1349
+  },
+  {
+   "id": "H-log-over-exp-ne",
+   "f_sympy": "log(exp(x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.log (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 1231
+  },
+  {
+   "id": "B-5.6.2",
+   "f_sympy": "(-x**2 + 2*log(x)**2 - log(x))/(-x**2*log(x) + log(x)**3)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.mul (Sugar.num \"2\") (mkPow (Sugar.log Sugar.x) \"2\" (Sugar.num \"2\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.log Sugar.x))) (mkPow (Sugar.add (Sugar.mul (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.log Sugar.x)) (mkPow (Sugar.log Sugar.x) \"3\" (Sugar.num \"3\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 133
+  },
+  {
+   "id": "B-6.1.1",
+   "f_sympy": "exp(x)/x",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow Sugar.x \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 19
+  },
+  {
+   "id": "S-hexp-x2",
+   "f_sympy": "exp(x**2)",
+   "file": null,
+   "sugar": "(Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 10
+  },
+  {
+   "id": "S-hexp-x",
+   "f_sympy": "exp(x)",
+   "file": null,
+   "sugar": "(Sugar.exp Sugar.x)",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 19
+  },
+  {
+   "id": "S-hexp-ratexp",
+   "f_sympy": "(25*exp(6*x) - 10*exp(5*x) + 7*exp(4*x) - 8*exp(3*x) + 13*exp(2*x) + 2*exp(x) - 1)/(25*exp(6*x) + 35*exp(4*x) + 11*exp(2*x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"25\") (Sugar.exp (Sugar.mul (Sugar.num \"6\") Sugar.x))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"10\") (Sugar.exp (Sugar.mul (Sugar.num \"5\") Sugar.x))))) (Sugar.mul (Sugar.num \"7\") (Sugar.exp (Sugar.mul (Sugar.num \"4\") Sugar.x)))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"8\") (Sugar.exp (Sugar.mul (Sugar.num \"3\") Sugar.x))))) (Sugar.mul (Sugar.num \"13\") (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)))) (Sugar.mul (Sugar.num \"2\") (Sugar.exp Sugar.x))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) (mkPow (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"25\") (Sugar.exp (Sugar.mul (Sugar.num \"6\") Sugar.x))) (Sugar.mul (Sugar.num \"35\") (Sugar.exp (Sugar.mul (Sugar.num \"4\") Sugar.x)))) (Sugar.mul (Sugar.num \"11\") (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)))) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 766
+  },
+  {
+   "id": "S-hexp-expexp",
+   "f_sympy": "2*exp(x)*exp(2*exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (Sugar.num \"2\") (Sugar.exp Sugar.x)) (Sugar.exp (Sugar.mul (Sugar.num \"2\") (Sugar.exp Sugar.x))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1182
+  },
+  {
+   "id": "S-hexp-e9",
+   "f_sympy": "(27*x*exp(x) - 162*exp(x) - 27)*exp(exp(x))/(x - 6)**2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (Sugar.add (Sugar.add (Sugar.mul (Sugar.mul (Sugar.num \"27\") Sugar.x) (Sugar.exp Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"162\") (Sugar.exp Sugar.x)))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"27\"))) (Sugar.exp (Sugar.exp Sugar.x))) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"6\"))) \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1179
+  },
+  {
+   "id": "S-hexp-x2ex",
+   "f_sympy": "x**2*exp(x)/2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.exp Sugar.x)) (mkPow (Sugar.num \"2\") \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 49
+  },
+  {
+   "id": "S-hexp-1pt",
+   "f_sympy": "(exp(x) + 1)*exp(-x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\")) (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 50
+  },
+  {
+   "id": "S-hexp-x1pex",
+   "f_sympy": "x/(exp(x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 23
+  },
+  {
+   "id": "S-hexp-logx2",
+   "f_sympy": "(8*x**7*log(x) - 4*x**7 - 12*x**6*log(x) + 4*x**6 - 4*x**5*log(x) + 4*x**5 + 8*x**4*log(x) - 4*x**4 - x**3 - x**2*log(x) + x**2 + (8*x**7 - 12*x**5 + 6*x**3 - x)*exp(4*x**2) + (24*x**8 + 8*x**7*log(x) - 8*x**6*log(x) - 36*x**6 - 4*x**5*log(x) - 4*x**5 + 22*x**4 + 2*x**3*log(x) + 4*x**3 + 2*x**2*log(x) - 7*x**2 - x*log(x) - x + 1)*exp(3*x**2) + (24*x**9 + 8*x**8*log(x) - 36*x**7 - 4*x**6*log(x) - 8*x**6 - 16*x**5*log(x) + 22*x**5 - 2*x**4*log(x) + 12*x**4 + 12*x**3*log(x) - 7*x**3 + x**2*log(x) - 6*x**2 - 2*x*log(x) + x + 1)*exp(2*x**2) + (8*x**10 + 8*x**8*log(x) - 12*x**8 - 4*x**7 - 8*x**6*log(x) + 2*x**6 - 16*x**5*log(x) + 12*x**5 + 6*x**4*log(x) + 3*x**4 + 10*x**3*log(x) - 9*x**3 - 2*x**2*log(x) - x**2 - x*log(x) + 2*x)*exp(x**2))/(8*x**10 - 12*x**8 + 6*x**6 - x**4 + (8*x**7 - 12*x**5 + 6*x**3 - x)*exp(4*x**2) + (24*x**8 + 8*x**7 - 36*x**6 - 12*x**5 + 18*x**4 + 6*x**3 - 3*x**2 - x)*exp(3*x**2) + (24*x**9 + 24*x**8 - 36*x**7 - 36*x**6 + 18*x**5 + 18*x**4 - 3*x**3 - 3*x**2)*exp(2*x**2) + (8*x**10 + 24*x**9 - 12*x**8 - 36*x**7 + 6*x**6 + 18*x**5 - x**4 - 3*x**3)*exp(x**2))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"7\" (Sugar.num \"7\"))) (Sugar.log Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"7\" (Sugar.num \"7\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"12\") (mkPow Sugar.x \"6\" (Sugar.num \"6\"))) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"6\" (Sugar.num \"6\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"5\" (Sugar.num \"5\")))) (Sugar.mul (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"4\" (Sugar.num \"4\"))) (Sugar.log Sugar.x))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"4\" (Sugar.num \"4\"))))) (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.log Sugar.x)))) (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"7\" (Sugar.num \"7\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"12\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))))) (Sugar.mul (Sugar.num \"6\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))) (Sugar.mul (Sugar.num \"-1\") Sugar.x)) (Sugar.exp (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"24\") (mkPow Sugar.x \"8\" (Sugar.num \"8\"))) (Sugar.mul (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"7\" (Sugar.num \"7\"))) (Sugar.log Sugar.x))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"6\" (Sugar.num \"6\"))) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"36\") (mkPow Sugar.x \"6\" (Sugar.num \"6\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))))) (Sugar.mul (Sugar.num \"22\") (mkPow Sugar.x \"4\" (Sugar.num \"4\")))) (Sugar.mul (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))) (Sugar.log Sugar.x))) (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))) (Sugar.mul (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.log Sugar.x))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"7\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul Sugar.x (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"-1\") Sugar.x)) (Sugar.num \"1\")) (Sugar.exp (Sugar.mul (Sugar.num \"3\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"24\") (mkPow Sugar.x \"9\" (Sugar.num \"9\"))) (Sugar.mul (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"8\" (Sugar.num \"8\"))) (Sugar.log Sugar.x))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"36\") (mkPow Sugar.x \"7\" (Sugar.num \"7\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"6\" (Sugar.num \"6\"))) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"6\" (Sugar.num \"6\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"16\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"22\") (mkPow Sugar.x \"5\" (Sugar.num \"5\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"4\" (Sugar.num \"4\"))) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"12\") (mkPow Sugar.x \"4\" (Sugar.num \"4\")))) (Sugar.mul (Sugar.mul (Sugar.num \"12\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))) (Sugar.log Sugar.x))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"7\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))))) (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.log Sugar.x))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"6\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"2\") Sugar.x) (Sugar.log Sugar.x)))) Sugar.x) (Sugar.num \"1\")) (Sugar.exp (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"10\" (Sugar.num \"10\"))) (Sugar.mul (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"8\" (Sugar.num \"8\"))) (Sugar.log Sugar.x))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"12\") (mkPow Sugar.x \"8\" (Sugar.num \"8\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"7\" (Sugar.num \"7\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"6\" (Sugar.num \"6\"))) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"6\" (Sugar.num \"6\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"16\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"12\") (mkPow Sugar.x \"5\" (Sugar.num \"5\")))) (Sugar.mul (Sugar.mul (Sugar.num \"6\") (mkPow Sugar.x \"4\" (Sugar.num \"4\"))) (Sugar.log Sugar.x))) (Sugar.mul (Sugar.num \"3\") (mkPow Sugar.x \"4\" (Sugar.num \"4\")))) (Sugar.mul (Sugar.mul (Sugar.num \"10\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))) (Sugar.log Sugar.x))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"9\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul Sugar.x (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) (mkPow (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"10\" (Sugar.num \"10\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"12\") (mkPow Sugar.x \"8\" (Sugar.num \"8\"))))) (Sugar.mul (Sugar.num \"6\") (mkPow Sugar.x \"6\" (Sugar.num \"6\")))) (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"4\" (Sugar.num \"4\")))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"7\" (Sugar.num \"7\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"12\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))))) (Sugar.mul (Sugar.num \"6\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))) (Sugar.mul (Sugar.num \"-1\") Sugar.x)) (Sugar.exp (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"24\") (mkPow Sugar.x \"8\" (Sugar.num \"8\"))) (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"7\" (Sugar.num \"7\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"36\") (mkPow Sugar.x \"6\" (Sugar.num \"6\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"12\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))))) (Sugar.mul (Sugar.num \"18\") (mkPow Sugar.x \"4\" (Sugar.num \"4\")))) (Sugar.mul (Sugar.num \"6\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"3\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) (Sugar.mul (Sugar.num \"-1\") Sugar.x)) (Sugar.exp (Sugar.mul (Sugar.num \"3\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"24\") (mkPow Sugar.x \"9\" (Sugar.num \"9\"))) (Sugar.mul (Sugar.num \"24\") (mkPow Sugar.x \"8\" (Sugar.num \"8\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"36\") (mkPow Sugar.x \"7\" (Sugar.num \"7\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"36\") (mkPow Sugar.x \"6\" (Sugar.num \"6\"))))) (Sugar.mul (Sugar.num \"18\") (mkPow Sugar.x \"5\" (Sugar.num \"5\")))) (Sugar.mul (Sugar.num \"18\") (mkPow Sugar.x \"4\" (Sugar.num \"4\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"3\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"3\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) (Sugar.exp (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"8\") (mkPow Sugar.x \"10\" (Sugar.num \"10\"))) (Sugar.mul (Sugar.num \"24\") (mkPow Sugar.x \"9\" (Sugar.num \"9\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"12\") (mkPow Sugar.x \"8\" (Sugar.num \"8\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"36\") (mkPow Sugar.x \"7\" (Sugar.num \"7\"))))) (Sugar.mul (Sugar.num \"6\") (mkPow Sugar.x \"6\" (Sugar.num \"6\")))) (Sugar.mul (Sugar.num \"18\") (mkPow Sugar.x \"5\" (Sugar.num \"5\")))) (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"4\" (Sugar.num \"4\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"3\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))))) (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 48079
+  },
+  {
+   "id": "S-prim-log",
+   "f_sympy": "log(x)",
+   "file": null,
+   "sugar": "(Sugar.log Sugar.x)",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 21
+  },
+  {
+   "id": "S-prim-xlog",
+   "f_sympy": "x/log(x)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (mkPow (Sugar.log Sugar.x) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 23
+  },
+  {
+   "id": "S-prim-loglog1",
+   "f_sympy": "log(x)/log(x + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log Sugar.x) (mkPow (Sugar.log (Sugar.add Sugar.x (Sugar.num \"1\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 862
+  },
+  {
+   "id": "S-prim-logloglog",
+   "f_sympy": "log(log(x))/log(x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log (Sugar.log Sugar.x)) (mkPow (Sugar.log Sugar.x) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 899
+  },
+  {
+   "id": "S-prim-rat",
+   "f_sympy": "(x**2*log(x)**3 + x**2 + x + (3*x**2 + x)*log(x)**2 + (3*x**2 + 2*x)*log(x))/(x**2*log(x)**4 + 4*x**2*log(x)**3 + 6*x**2*log(x)**2 + 4*x**2*log(x) + x**2)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.log Sugar.x) \"3\" (Sugar.num \"3\"))) (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) Sugar.x) (Sugar.mul (Sugar.add (Sugar.mul (Sugar.num \"3\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) Sugar.x) (mkPow (Sugar.log Sugar.x) \"2\" (Sugar.num \"2\")))) (Sugar.mul (Sugar.add (Sugar.mul (Sugar.num \"3\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.log Sugar.x))) (mkPow (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.log Sugar.x) \"4\" (Sugar.num \"4\"))) (Sugar.mul (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (mkPow (Sugar.log Sugar.x) \"3\" (Sugar.num \"3\")))) (Sugar.mul (Sugar.mul (Sugar.num \"6\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (mkPow (Sugar.log Sugar.x) \"2\" (Sugar.num \"2\")))) (Sugar.mul (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.log Sugar.x))) (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 271
+  },
+  {
+   "id": "S-ri-gsoc",
+   "f_sympy": "(x**4 + 2*x**3*exp(2*x**2) + 2*x**2 + 1)/(x**4*exp(x**2) + 2*x**2*exp(x**2) + exp(x**2))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.add (Sugar.add (mkPow Sugar.x \"4\" (Sugar.num \"4\")) (Sugar.mul (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))) (Sugar.exp (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))))) (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) (Sugar.num \"1\")) (mkPow (Sugar.add (Sugar.add (Sugar.mul (mkPow Sugar.x \"4\" (Sugar.num \"4\")) (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) (Sugar.mul (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 92
+  },
+  {
+   "id": "S-ri-logxex",
+   "f_sympy": "log(x*exp(-x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.log (Sugar.add (Sugar.mul Sugar.x (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x))) (Sugar.num \"1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 901
+  },
+  {
+   "id": "S-ri-logxx",
+   "f_sympy": "x*log(x)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (Sugar.log Sugar.x))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 26
+  },
+  {
+   "id": "S-ri-logsqrt",
+   "f_sympy": "log(x)/2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log Sugar.x) (mkPow (Sugar.num \"2\") \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 26
+  },
+  {
+   "id": "S-ri-float",
+   "f_sympy": "(-96*exp(4*x)/5 - 60*exp(x))*exp(4*x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.mul (Sugar.mul (Sugar.num \"-96\") (Sugar.exp (Sugar.mul (Sugar.num \"4\") Sugar.x))) (mkPow (Sugar.num \"5\") \"-1\" (Sugar.num \"-1\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"60\") (Sugar.exp Sugar.x)))) (Sugar.exp (Sugar.mul (Sugar.num \"4\") Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 295
+  },
+  {
+   "id": "S-ne-xxlog",
+   "f_sympy": "exp(x*log(x))*log(x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp (Sugar.mul Sugar.x (Sugar.log Sugar.x))) (Sugar.log Sugar.x))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 695
+  },
+  {
+   "id": "S-ne-xx",
+   "f_sympy": "exp(x*log(x))",
+   "file": null,
+   "sugar": "(Sugar.exp (Sugar.mul Sugar.x (Sugar.log Sugar.x)))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 329
+  },
+  {
+   "id": "S-issue23948",
+   "f_sympy": "((4*x**6 - 42*x**5 + 144*x**4 - 108*x**3 - 324*x**2 + 486*x + (-2*x**5 + 24*x**4 - 108*x**3 + 216*x**2 - 162*x)*exp(x) + (4*x**5 - 44*x**4 + 168*x**3 - 216*x**2 - 108*x + 324)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2) + (-2*x**7 + 26*x**6 - 112*x**5 + 124*x**4 + 342*x**3 - 918*x**2 + 540*x + (-2*x**5 + 28*x**4 - 144*x**3 + 324*x**2 - 270*x)*log(x)**2 + (2*x**5 - 28*x**4 + 144*x**3 - 324*x**2 + 270*x)*exp(x) + (-4*x**6 + 56*x**5 - 288*x**4 + 648*x**3 - 540*x**2)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2)**2)/(2*x**2*exp(2*x)*log(x) - x*exp(3*x) + x*exp(2*x)*log(x)**2 + (x**3 + x**2 - 2*x)*exp(2*x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"6\" (Sugar.num \"6\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"42\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))))) (Sugar.mul (Sugar.num \"144\") (mkPow Sugar.x \"4\" (Sugar.num \"4\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"108\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"324\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) (Sugar.mul (Sugar.num \"486\") Sugar.x)) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"-2\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))) (Sugar.mul (Sugar.num \"24\") (mkPow Sugar.x \"4\" (Sugar.num \"4\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"108\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))))) (Sugar.mul (Sugar.num \"216\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"162\") Sugar.x))) (Sugar.exp Sugar.x))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"44\") (mkPow Sugar.x \"4\" (Sugar.num \"4\"))))) (Sugar.mul (Sugar.num \"168\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"216\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"108\") Sugar.x))) (Sugar.num \"324\")) (Sugar.log Sugar.x))) (Sugar.log (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"2\") Sugar.x) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"-1\") Sugar.x)) (Sugar.exp Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (mkPow (Sugar.log Sugar.x) \"2\" (Sugar.num \"2\")))) (Sugar.num \"2\")))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"-2\") (mkPow Sugar.x \"7\" (Sugar.num \"7\"))) (Sugar.mul (Sugar.num \"26\") (mkPow Sugar.x \"6\" (Sugar.num \"6\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"112\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))))) (Sugar.mul (Sugar.num \"124\") (mkPow Sugar.x \"4\" (Sugar.num \"4\")))) (Sugar.mul (Sugar.num \"342\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"918\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) (Sugar.mul (Sugar.num \"540\") Sugar.x)) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"-2\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))) (Sugar.mul (Sugar.num \"28\") (mkPow Sugar.x \"4\" (Sugar.num \"4\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"144\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))))) (Sugar.mul (Sugar.num \"324\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"270\") Sugar.x))) (mkPow (Sugar.log Sugar.x) \"2\" (Sugar.num \"2\")))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"5\" (Sugar.num \"5\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"28\") (mkPow Sugar.x \"4\" (Sugar.num \"4\"))))) (Sugar.mul (Sugar.num \"144\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"324\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) (Sugar.mul (Sugar.num \"270\") Sugar.x)) (Sugar.exp Sugar.x))) (Sugar.mul (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"-4\") (mkPow Sugar.x \"6\" (Sugar.num \"6\"))) (Sugar.mul (Sugar.num \"56\") (mkPow Sugar.x \"5\" (Sugar.num \"5\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"288\") (mkPow Sugar.x \"4\" (Sugar.num \"4\"))))) (Sugar.mul (Sugar.num \"648\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"540\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))) (Sugar.log Sugar.x))) (mkPow (Sugar.log (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.mul (Sugar.num \"2\") Sugar.x) (Sugar.log Sugar.x)))) (Sugar.mul (Sugar.num \"-1\") Sugar.x)) (Sugar.exp Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (mkPow (Sugar.log Sugar.x) \"2\" (Sugar.num \"2\")))) (Sugar.num \"2\"))) \"2\" (Sugar.num \"2\")))) (mkPow (Sugar.add (Sugar.add (Sugar.add (Sugar.mul (Sugar.mul (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x))) (Sugar.log Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul Sugar.x (Sugar.exp (Sugar.mul (Sugar.num \"3\") Sugar.x))))) (Sugar.mul (Sugar.mul Sugar.x (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x))) (mkPow (Sugar.log Sugar.x) \"2\" (Sugar.num \"2\")))) (Sugar.mul (Sugar.add (Sugar.add (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"2\") Sugar.x))) (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 618916
+  },
+  {
+   "id": "R-exp-15",
+   "f_sympy": "exp(x)/(6*exp(x) + 4)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.mul (Sugar.num \"6\") (Sugar.exp Sugar.x)) (Sugar.num \"4\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 47
+  },
+  {
+   "id": "R-exp-81",
+   "f_sympy": "exp(x)/(exp(2*x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 438
+  },
+  {
+   "id": "R-exp-82",
+   "f_sympy": "exp(x)/(1 - exp(2*x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 95
+  },
+  {
+   "id": "R-exp-83",
+   "f_sympy": "x*exp(x)/(1 - exp(2*x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul Sugar.x (Sugar.exp Sugar.x)) (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 62
+  },
+  {
+   "id": "R-exp-84",
+   "f_sympy": "x**2*exp(x)/(1 - exp(2*x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.exp Sugar.x)) (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 118
+  },
+  {
+   "id": "R-exp-85",
+   "f_sympy": "x**3*exp(x)/(1 - exp(2*x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (Sugar.exp Sugar.x)) (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 130
+  },
+  {
+   "id": "R-exp-195",
+   "f_sympy": "x**2*exp(4*x**3)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.exp (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 22
+  },
+  {
+   "id": "R-exp-302",
+   "f_sympy": "x*exp(-0.1*x)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (Sugar.exp (Sugar.mul (Sugar.num \"-0.1\") Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 19
+  },
+  {
+   "id": "R-exp-800",
+   "f_sympy": "1/(exp(2*x) + 2*exp(x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"2\") (Sugar.exp Sugar.x))) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 94
+  },
+  {
+   "id": "R-exp-801",
+   "f_sympy": "1/(exp(2*x) + 3*exp(x) + 2)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"3\") (Sugar.exp Sugar.x))) (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 112
+  },
+  {
+   "id": "R-exp-802",
+   "f_sympy": "1/(exp(2*x) + exp(x) - 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.exp Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 548
+  },
+  {
+   "id": "R-exp-803",
+   "f_sympy": "1/(exp(2*x) + 3*exp(x) + 3)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"3\") (Sugar.exp Sugar.x))) (Sugar.num \"3\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 504
+  },
+  {
+   "id": "R-exp-806",
+   "f_sympy": "x/(exp(2*x) + 2*exp(x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"2\") (Sugar.exp Sugar.x))) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 108
+  },
+  {
+   "id": "R-exp-807",
+   "f_sympy": "x/(exp(2*x) + 3*exp(x) + 2)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"3\") (Sugar.exp Sugar.x))) (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 119
+  },
+  {
+   "id": "R-exp-808",
+   "f_sympy": "x/(exp(2*x) + exp(x) - 1)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.exp Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 69
+  },
+  {
+   "id": "R-exp-809",
+   "f_sympy": "x/(exp(2*x) + 3*exp(x) + 3)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"3\") (Sugar.exp Sugar.x))) (Sugar.num \"3\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 62
+  },
+  {
+   "id": "R-exp-812",
+   "f_sympy": "x**2/(exp(2*x) + 2*exp(x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"2\") (Sugar.exp Sugar.x))) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 63
+  },
+  {
+   "id": "R-exp-813",
+   "f_sympy": "x**2/(exp(2*x) + 3*exp(x) + 2)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"3\") (Sugar.exp Sugar.x))) (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 78
+  },
+  {
+   "id": "R-exp-814",
+   "f_sympy": "x**2/(exp(2*x) + exp(x) - 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.exp Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 76
+  },
+  {
+   "id": "R-exp-815",
+   "f_sympy": "x**2/(exp(2*x) + 3*exp(x) + 3)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"3\") (Sugar.exp Sugar.x))) (Sugar.num \"3\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 75
+  },
+  {
+   "id": "R-exp-834",
+   "f_sympy": "1/(exp(x) + 2 + exp(-x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"2\")) (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 129
+  },
+  {
+   "id": "R-exp-835",
+   "f_sympy": "x/(exp(x) + 2 + exp(-x))",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (mkPow (Sugar.add (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"2\")) (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 168
+  },
+  {
+   "id": "R-exp-836",
+   "f_sympy": "x**2/(exp(x) + 2 + exp(-x))",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.add (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"2\")) (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 65
+  },
+  {
+   "id": "R-exp-844",
+   "f_sympy": "1/(2*exp(x) + 1 - exp(-x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"2\") (Sugar.exp Sugar.x)) (Sugar.num \"1\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x)))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 99
+  },
+  {
+   "id": "R-exp-1048",
+   "f_sympy": "exp(x)/(exp(2*x) + 4)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.num \"4\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 435
+  },
+  {
+   "id": "R-exp-1049",
+   "f_sympy": "exp(x)/(1 - exp(2*x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 98
+  },
+  {
+   "id": "R-exp-1050",
+   "f_sympy": "exp(x)/(3 - 4*exp(2*x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.num \"3\") (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"4\") (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x))))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 437
+  },
+  {
+   "id": "R-exp-1052",
+   "f_sympy": "x**3*exp(x**2)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 24
+  },
+  {
+   "id": "R-exp-1055",
+   "f_sympy": "exp(x)/(exp(2*x) - 4)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"4\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 161
+  },
+  {
+   "id": "R-exp-1062",
+   "f_sympy": "x*exp(2 - x**2)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (Sugar.exp (Sugar.add (Sugar.num \"2\") (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 39
+  },
+  {
+   "id": "R-exp-1064",
+   "f_sympy": "(exp(2*x) - 1)/(exp(2*x) + 3)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.num \"3\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 51
+  },
+  {
+   "id": "R-exp-1066",
+   "f_sympy": "exp(2*x)/(exp(4*x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"4\") Sugar.x)) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 387
+  },
+  {
+   "id": "R-exp-1067",
+   "f_sympy": "1/(exp(2*x) - 3*exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"3\") (Sugar.exp Sugar.x)))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 88
+  },
+  {
+   "id": "R-exp-1068",
+   "f_sympy": "(exp(x) - 2)*exp(x)/(exp(x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (Sugar.add (Sugar.exp Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"2\"))) (Sugar.exp Sugar.x)) (mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 63
+  },
+  {
+   "id": "R-exp-1075",
+   "f_sympy": "exp(x)/(exp(2*x) - 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 96
+  },
+  {
+   "id": "R-exp-1076",
+   "f_sympy": "exp(x)/(exp(2*x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 461
+  },
+  {
+   "id": "R-exp-1079",
+   "f_sympy": "(exp(2*x) + exp(-2*x))/(exp(2*x) - exp(-2*x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.exp (Sugar.mul (Sugar.num \"-2\") Sugar.x))) (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"-2\") Sugar.x)))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 207
+  },
+  {
+   "id": "R-exp-1085",
+   "f_sympy": "x*exp(x**2)/(exp(2*x**2) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul Sugar.x (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 796
+  },
+  {
+   "id": "R-exp-1094",
+   "f_sympy": "exp(x)/(16 - exp(2*x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.num \"16\") (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 97
+  },
+  {
+   "id": "R-exp-1095",
+   "f_sympy": "exp(5*x)/(exp(10*x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp (Sugar.mul (Sugar.num \"5\") Sugar.x)) (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"10\") Sugar.x)) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 387
+  },
+  {
+   "id": "R-exp-1104",
+   "f_sympy": "x*exp(x**2 + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (Sugar.exp (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.num \"1\"))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 22
+  },
+  {
+   "id": "R-exp-1105",
+   "f_sympy": "x**2*exp(x**3 + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.exp (Sugar.add (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (Sugar.num \"1\"))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 23
+  },
+  {
+   "id": "R-exp-1108",
+   "f_sympy": "(x**5 + 2*x**3 - 8)*exp(3*x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.add (mkPow Sugar.x \"5\" (Sugar.num \"5\")) (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"8\"))) (Sugar.exp (Sugar.mul (Sugar.num \"3\") Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 33
+  },
+  {
+   "id": "R-exp-1109",
+   "f_sympy": "(x + exp(x))**2",
+   "file": null,
+   "sugar": "(mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"2\" (Sugar.num \"2\"))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 47
+  },
+  {
+   "id": "R-exp-1116",
+   "f_sympy": "(exp(3*x) + exp(2*x) + exp(x))*exp(-4*x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"3\") Sugar.x)) (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x))) (Sugar.exp Sugar.x)) (Sugar.exp (Sugar.mul (Sugar.num \"-4\") Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 295
+  },
+  {
+   "id": "R-exp-1117",
+   "f_sympy": "exp(x)/(exp(2*x) + 2*exp(x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"2\") (Sugar.exp Sugar.x))) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 119
+  },
+  {
+   "id": "R-exp-1125",
+   "f_sympy": "exp(2*x)/(exp(2*x) + 3*exp(x) + 2)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"3\") (Sugar.exp Sugar.x))) (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 114
+  },
+  {
+   "id": "R-exp-1126",
+   "f_sympy": "exp(2*x)/(exp(x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 66
+  },
+  {
+   "id": "R-exp-1128",
+   "f_sympy": "exp(x)*sech(exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (Sugar.fn \"sech\" (Sugar.exp Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 15418
+  },
+  {
+   "id": "R-exp-1129",
+   "f_sympy": "exp(-x)/(2*exp(x) + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x)) (mkPow (Sugar.add (Sugar.mul (Sugar.num \"2\") (Sugar.exp Sugar.x)) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 76
+  },
+  {
+   "id": "R-exp-1138",
+   "f_sympy": "x*(exp(x) + exp(-x))",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (Sugar.add (Sugar.exp Sugar.x) (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 61
+  },
+  {
+   "id": "R-exp-1139",
+   "f_sympy": "exp(x)/(exp(2*x) + 3*exp(x) + 2)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"3\") (Sugar.exp Sugar.x))) (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 107
+  },
+  {
+   "id": "R-exp-1153",
+   "f_sympy": "(x**2 - 5*x)*exp(x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"5\") Sugar.x))) (Sugar.exp Sugar.x))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 48
+  },
+  {
+   "id": "R-exp-1154",
+   "f_sympy": "(x**2 - x)*exp(3*x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"-1\") Sugar.x)) (Sugar.exp (Sugar.mul (Sugar.num \"3\") Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 40
+  },
+  {
+   "id": "R-exp-1161",
+   "f_sympy": "x**(2*x)*(log(x) + 1)*exp(x**x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"\" (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.add (Sugar.log Sugar.x) (Sugar.num \"1\"))) (Sugar.exp (mkPow Sugar.x \"x\" Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 40415
+  },
+  {
+   "id": "R-exp-1162",
+   "f_sympy": "(exp(7*x) + exp(5*x))/(exp(x) + exp(-x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"7\") Sugar.x)) (Sugar.exp (Sugar.mul (Sugar.num \"5\") Sugar.x))) (mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 165
+  },
+  {
+   "id": "R-exp-1163",
+   "f_sympy": "x**(-2 - 1/x)*(1 - log(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"\" (Sugar.add (Sugar.num \"-2\") (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"1\") (mkPow Sugar.x \"-1\" (Sugar.num \"-1\")))))) (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.log Sugar.x))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1587
+  },
+  {
+   "id": "R-exp-1183",
+   "f_sympy": "exp(3*x)/(exp(2*x) + 1)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1183.lean",
+   "sugar": null,
+   "sha256": "76b865b010a766cc95f81675e74f36e7a52e9c3bd5a96492e00d6a3047e23754",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 121
+  },
+  {
+   "id": "R-exp-1184",
+   "f_sympy": "exp(3*x)/(exp(2*x) - 1)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1184.lean",
+   "sugar": null,
+   "sha256": "7e4b068a5daec9f7317d337ff903572718353c7781932fc4f8c7ada09adeb4f2",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 52
+  },
+  {
+   "id": "R-exp-1188",
+   "f_sympy": "exp(x)/(exp(2*x) - 8*exp(x) - 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"8\") (Sugar.exp Sugar.x)))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 493
+  },
+  {
+   "id": "R-exp-1189",
+   "f_sympy": "x**3*exp(7*x)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (Sugar.exp (Sugar.mul (Sugar.num \"7\") Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 44
+  },
+  {
+   "id": "R-exp-1190",
+   "f_sympy": "x**3*exp(8 - 2*x)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (Sugar.exp (Sugar.add (Sugar.num \"8\") (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"2\") Sugar.x)))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 41
+  },
+  {
+   "id": "R-exp-1194",
+   "f_sympy": "x**3*(2 - 7*exp(x**4))**5",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (mkPow (Sugar.add (Sugar.num \"2\") (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"7\") (Sugar.exp (mkPow Sugar.x \"4\" (Sugar.num \"4\")))))) \"5\" (Sugar.num \"5\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 244
+  },
+  {
+   "id": "R-exp-1196",
+   "f_sympy": "x**2*(1 - exp(4*x**3))**2*exp(x**3)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"3\" (Sugar.num \"3\")))))) \"2\" (Sugar.num \"2\"))) (Sugar.exp (mkPow Sugar.x \"3\" (Sugar.num \"3\"))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 208
+  },
+  {
+   "id": "R-exp-1197",
+   "f_sympy": "exp(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.exp (Sugar.add Sugar.x (Sugar.exp Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1047
+  },
+  {
+   "id": "R-exp-1198",
+   "f_sympy": "exp(x + exp(x) + exp(exp(x)))",
+   "file": null,
+   "sugar": "(Sugar.exp (Sugar.add (Sugar.add Sugar.x (Sugar.exp Sugar.x)) (Sugar.exp (Sugar.exp Sugar.x))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 31956
+  },
+  {
+   "id": "R-exp-1201",
+   "f_sympy": "(exp(x) + exp(-x))**2",
+   "file": null,
+   "sugar": "(mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x))) \"2\" (Sugar.num \"2\"))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 91
+  },
+  {
+   "id": "R-exp-1202",
+   "f_sympy": "1/(exp(x) + exp(-x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 438
+  },
+  {
+   "id": "R-exp-1203",
+   "f_sympy": "(exp(x) + exp(-x))**(-2)",
+   "file": null,
+   "sugar": "(mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x))) \"-2\" (Sugar.num \"-2\"))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 159
+  },
+  {
+   "id": "R-exp-1206",
+   "f_sympy": "1/(exp(x) - exp(-x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x)))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 158
+  },
+  {
+   "id": "R-exp-1207",
+   "f_sympy": "(exp(x) - exp(-x))**(-2)",
+   "file": null,
+   "sugar": "(mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x)))) \"-2\" (Sugar.num \"-2\"))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 98
+  },
+  {
+   "id": "R-exp-1210",
+   "f_sympy": "(exp(x) - exp(-x))**2*exp(x)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x)))) \"2\" (Sugar.num \"2\")) (Sugar.exp Sugar.x))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 90
+  },
+  {
+   "id": "R-exp-1211",
+   "f_sympy": "(exp(x) - exp(-x))**3*exp(x)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x)))) \"3\" (Sugar.num \"3\")) (Sugar.exp Sugar.x))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 281
+  },
+  {
+   "id": "R-exp-1218",
+   "f_sympy": "(x**8 + x**6 + x**4)*exp(-x**2)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.add (mkPow Sugar.x \"8\" (Sugar.num \"8\")) (mkPow Sugar.x \"6\" (Sugar.num \"6\"))) (mkPow Sugar.x \"4\" (Sugar.num \"4\"))) (Sugar.exp (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 47
+  },
+  {
+   "id": "R-exp-1220",
+   "f_sympy": "1/(exp(3*x) - exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"3\") Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.exp Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 114
+  },
+  {
+   "id": "R-exp-1221",
+   "f_sympy": "(x**2 + x - 5)*exp(x)/(x - 1)**2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (Sugar.add (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"5\"))) (Sugar.exp Sugar.x)) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 41
+  },
+  {
+   "id": "R-exp-1222",
+   "f_sympy": "x**3*exp(x**2)/(x**2 + 1)**2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) (mkPow (mkPow (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.num \"1\")) \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 79
+  },
+  {
+   "id": "R-exp-1227",
+   "f_sympy": "(exp(x) + 1)/(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\")) (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 91
+  },
+  {
+   "id": "R-exp-1228",
+   "f_sympy": "exp(x**2)/x**2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (mkPow (mkPow Sugar.x \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 17
+  },
+  {
+   "id": "R-exp-1229",
+   "f_sympy": "(4*x**4 + 1)*exp(x**2)/x**2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (Sugar.add (Sugar.mul (Sugar.num \"4\") (mkPow Sugar.x \"4\" (Sugar.num \"4\"))) (Sugar.num \"1\")) (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) (mkPow (mkPow Sugar.x \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 31
+  },
+  {
+   "id": "R-exp-1237",
+   "f_sympy": "(x**2 - 3*x + 2)*exp(-4*x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"3\") Sugar.x))) (Sugar.num \"2\")) (Sugar.exp (Sugar.mul (Sugar.num \"-4\") Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 39
+  },
+  {
+   "id": "R-exp-1261",
+   "f_sympy": "(exp(x) - exp(-x))*(exp(x) + exp(-x))**2*exp(x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (Sugar.add (Sugar.exp Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x)))) (mkPow (Sugar.add (Sugar.exp Sugar.x) (Sugar.exp (Sugar.mul (Sugar.num \"-1\") Sugar.x))) \"2\" (Sugar.num \"2\"))) (Sugar.exp Sugar.x))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 299
+  },
+  {
+   "id": "R-exp-1265",
+   "f_sympy": "x/(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 23
+  },
+  {
+   "id": "R-exp-1267",
+   "f_sympy": "exp(x)/(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 26
+  },
+  {
+   "id": "R-exp-1268",
+   "f_sympy": "exp(x)/(x**2 + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.exp Sugar.x) (mkPow (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.exp Sugar.x)) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 54
+  },
+  {
+   "id": "R-log-166",
+   "f_sympy": "log(x**2 + x + 1)",
+   "file": null,
+   "sugar": "(Sugar.log (Sugar.add (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) Sugar.x) (Sugar.num \"1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 188
+  },
+  {
+   "id": "R-log-209",
+   "f_sympy": "x**2*log(x**2 + x + 1)/(x**2 + 3*x + 2)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.log (Sugar.add (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) Sugar.x) (Sugar.num \"1\")))) (mkPow (Sugar.add (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"3\") Sugar.x)) (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 40
+  },
+  {
+   "id": "R-log-212",
+   "f_sympy": "log(x**2 + x + 1)**2",
+   "file": null,
+   "sugar": "(mkPow (Sugar.log (Sugar.add (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) Sugar.x) (Sugar.num \"1\"))) \"2\" (Sugar.num \"2\"))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 29
+  },
+  {
+   "id": "R-log-214",
+   "f_sympy": "log(x**2 + x - 1)**2/x**3",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow (Sugar.log (Sugar.add (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))) \"2\" (Sugar.num \"2\")) (mkPow (mkPow Sugar.x \"3\" (Sugar.num \"3\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 293
+  },
+  {
+   "id": "R-log-269",
+   "f_sympy": "1/(x*(log(x) + 3))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul Sugar.x (Sugar.add (Sugar.log Sugar.x) (Sugar.num \"3\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 69
+  },
+  {
+   "id": "R-log-271",
+   "f_sympy": "(log(x) + 1)**5/x",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow (Sugar.add (Sugar.log Sugar.x) (Sugar.num \"1\")) \"5\" (Sugar.num \"5\")) (mkPow Sugar.x \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 186
+  },
+  {
+   "id": "R-log-274",
+   "f_sympy": "1/(x*(log(x)**2 + 1))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul Sugar.x (Sugar.add (mkPow (Sugar.log Sugar.x) \"2\" (Sugar.num \"2\")) (Sugar.num \"1\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 354
+  },
+  {
+   "id": "R-log-278",
+   "f_sympy": "1/(x*(3*log(6*x)**3 + 2))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul Sugar.x (Sugar.add (Sugar.mul (Sugar.num \"3\") (mkPow (Sugar.log (Sugar.mul (Sugar.num \"6\") Sugar.x)) \"3\" (Sugar.num \"3\"))) (Sugar.num \"2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 903
+  },
+  {
+   "id": "R-log-280",
+   "f_sympy": "log(log(6*x))/(x*log(6*x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log (Sugar.log (Sugar.mul (Sugar.num \"6\") Sugar.x))) (mkPow (Sugar.mul Sugar.x (Sugar.log (Sugar.mul (Sugar.num \"6\") Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 2386
+  },
+  {
+   "id": "R-log-283",
+   "f_sympy": "(7 - log(x))/(x*(log(x) + 3))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.num \"7\") (Sugar.mul (Sugar.num \"-1\") (Sugar.log Sugar.x))) (mkPow (Sugar.mul Sugar.x (Sugar.add (Sugar.log Sugar.x) (Sugar.num \"3\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 56
+  },
+  {
+   "id": "R-log-284",
+   "f_sympy": "(2 - log(x))*(log(x) + 3)**2/x",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (Sugar.add (Sugar.num \"2\") (Sugar.mul (Sugar.num \"-1\") (Sugar.log Sugar.x))) (mkPow (Sugar.add (Sugar.log Sugar.x) (Sugar.num \"3\")) \"2\" (Sugar.num \"2\"))) (mkPow Sugar.x \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 86
+  },
+  {
+   "id": "R-log-286",
+   "f_sympy": "(log(x) + 1)/(x*(2*log(x) + 3)**2)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.log Sugar.x) (Sugar.num \"1\")) (mkPow (Sugar.mul Sugar.x (mkPow (Sugar.add (Sugar.mul (Sugar.num \"2\") (Sugar.log Sugar.x)) (Sugar.num \"3\")) \"2\" (Sugar.num \"2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 152
+  },
+  {
+   "id": "R-log-290",
+   "f_sympy": "(log(x)**2 - 4*log(x) + 1)/(x*(log(x) - 1)**4)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.add (mkPow (Sugar.log Sugar.x) \"2\" (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"4\") (Sugar.log Sugar.x)))) (Sugar.num \"1\")) (mkPow (Sugar.mul Sugar.x (mkPow (Sugar.add (Sugar.log Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"4\" (Sugar.num \"4\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 281
+  },
+  {
+   "id": "R-log-299",
+   "f_sympy": "1/(x*log(exp(x)))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul Sugar.x (Sugar.log (Sugar.exp Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 37
+  },
+  {
+   "id": "R-log-403",
+   "f_sympy": "log(tanh(x))",
+   "file": null,
+   "sugar": "(Sugar.log (Sugar.fn \"tanh\" Sugar.x))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 1379
+  },
+  {
+   "id": "R-log-408",
+   "f_sympy": "log(coth(x))",
+   "file": null,
+   "sugar": "(Sugar.log (Sugar.fn \"coth\" Sugar.x))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 2349
+  },
+  {
+   "id": "R-log-423",
+   "f_sympy": "log(cosh(x)**2)*sinh(x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log (mkPow (Sugar.fn \"cosh\" Sugar.x) \"2\" (Sugar.num \"2\"))) (Sugar.fn \"sinh\" Sugar.x))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 3721
+  },
+  {
+   "id": "R-log-435",
+   "f_sympy": "x*log(2 - 3*x**2)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (Sugar.log (Sugar.add (Sugar.num \"2\") (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"3\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 36
+  },
+  {
+   "id": "R-log-449",
+   "f_sympy": "16*x**3*log(x)**2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (Sugar.num \"16\") (mkPow Sugar.x \"3\" (Sugar.num \"3\"))) (mkPow (Sugar.log Sugar.x) \"2\" (Sugar.num \"2\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 59
+  },
+  {
+   "id": "R-log-451",
+   "f_sympy": "x*log(sqrt(x + 2))",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (Sugar.log (mkPow (Sugar.add Sugar.x (Sugar.num \"2\")) \"1/2\" (Sugar.num \"1/2\"))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 53
+  },
+  {
+   "id": "R-log-452",
+   "f_sympy": "x*log((3*x + 1)**(1/3))",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (Sugar.log (mkPow (Sugar.add (Sugar.mul (Sugar.num \"3\") Sugar.x) (Sugar.num \"1\")) \"1/3\" (Sugar.num \"1/3\"))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 55
+  },
+  {
+   "id": "R-log-453",
+   "f_sympy": "x*log(x**3 + x)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (Sugar.log (Sugar.add (mkPow Sugar.x \"3\" (Sugar.num \"3\")) Sugar.x)))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 38
+  },
+  {
+   "id": "R-log-476",
+   "f_sympy": "(1 - log(x))/x**2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.log Sugar.x))) (mkPow (mkPow Sugar.x \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 48
+  },
+  {
+   "id": "R-log-484",
+   "f_sympy": "log(x**3 + x)",
+   "file": null,
+   "sugar": "(Sugar.log (Sugar.add (mkPow Sugar.x \"3\" (Sugar.num \"3\")) Sugar.x))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 170
+  },
+  {
+   "id": "R-log-486",
+   "f_sympy": "log((5*x - 11)/(76*x + 5))",
+   "file": null,
+   "sugar": "(Sugar.log (Sugar.mul (Sugar.add (Sugar.mul (Sugar.num \"5\") Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"11\"))) (mkPow (Sugar.add (Sugar.mul (Sugar.num \"76\") Sugar.x) (Sugar.num \"5\")) \"-1\" (Sugar.num \"-1\"))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 40
+  },
+  {
+   "id": "R-log-487",
+   "f_sympy": "log(1/(x + 13))",
+   "file": null,
+   "sugar": "(Sugar.log (Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add Sugar.x (Sugar.num \"13\")) \"-1\" (Sugar.num \"-1\"))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 27
+  },
+  {
+   "id": "R-log-488",
+   "f_sympy": "x*log((x + 1)/x**2)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (Sugar.log (Sugar.mul (Sugar.add Sugar.x (Sugar.num \"1\")) (mkPow (mkPow Sugar.x \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 30
+  },
+  {
+   "id": "R-log-489",
+   "f_sympy": "x**3*log((5*x + 7)/x**2)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (Sugar.log (Sugar.mul (Sugar.add (Sugar.mul (Sugar.num \"5\") Sugar.x) (Sugar.num \"7\")) (mkPow (mkPow Sugar.x \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 82
+  },
+  {
+   "id": "R-log-511",
+   "f_sympy": "1/(x*log(7*x)**2 + x*log(7*x) + x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.add (Sugar.mul Sugar.x (mkPow (Sugar.log (Sugar.mul (Sugar.num \"7\") Sugar.x)) \"2\" (Sugar.num \"2\"))) (Sugar.mul Sugar.x (Sugar.log (Sugar.mul (Sugar.num \"7\") Sugar.x)))) Sugar.x) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 669
+  },
+  {
+   "id": "R-log-513",
+   "f_sympy": "(log(3*x) - 1)/(x*(log(3*x)**2 - log(3*x) + 1))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.log (Sugar.mul (Sugar.num \"3\") Sugar.x)) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) (mkPow (Sugar.mul Sugar.x (Sugar.add (Sugar.add (mkPow (Sugar.log (Sugar.mul (Sugar.num \"3\") Sugar.x)) \"2\" (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.log (Sugar.mul (Sugar.num \"3\") Sugar.x)))) (Sugar.num \"1\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 475
+  },
+  {
+   "id": "R-log-514",
+   "f_sympy": "(log(3*x)**2 - 1)/(x*log(3*x)**3 + x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (mkPow (Sugar.log (Sugar.mul (Sugar.num \"3\") Sugar.x)) \"2\" (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) (mkPow (Sugar.add (Sugar.mul Sugar.x (mkPow (Sugar.log (Sugar.mul (Sugar.num \"3\") Sugar.x)) \"3\" (Sugar.num \"3\"))) Sugar.x) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 428
+  },
+  {
+   "id": "R-log-515",
+   "f_sympy": "(log(3*x)**2 - 1)/(x*log(3*x)**2 + x*log(3*x) + x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (mkPow (Sugar.log (Sugar.mul (Sugar.num \"3\") Sugar.x)) \"2\" (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) (mkPow (Sugar.add (Sugar.add (Sugar.mul Sugar.x (mkPow (Sugar.log (Sugar.mul (Sugar.num \"3\") Sugar.x)) \"2\" (Sugar.num \"2\"))) (Sugar.mul Sugar.x (Sugar.log (Sugar.mul (Sugar.num \"3\") Sugar.x)))) Sugar.x) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 776
+  },
+  {
+   "id": "R-log-518",
+   "f_sympy": "log(1/x)**2/x**5",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow (Sugar.log (Sugar.mul (Sugar.num \"1\") (mkPow Sugar.x \"-1\" (Sugar.num \"-1\")))) \"2\" (Sugar.num \"2\")) (mkPow (mkPow Sugar.x \"5\" (Sugar.num \"5\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 5938
+  },
+  {
+   "id": "R-log-527",
+   "f_sympy": "log(x)/(x - 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log Sugar.x) (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 23
+  },
+  {
+   "id": "R-log-532",
+   "f_sympy": "log((1 - (x - 1)**2)/((x - 1)**2 + 1))/x**2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log (Sugar.mul (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"2\" (Sugar.num \"2\")))) (mkPow (Sugar.add (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"2\" (Sugar.num \"2\")) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))) (mkPow (mkPow Sugar.x \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 128
+  },
+  {
+   "id": "R-log-534",
+   "f_sympy": "log(-x/(x + 1))",
+   "file": null,
+   "sugar": "(Sugar.log (Sugar.mul (Sugar.mul (Sugar.num \"-1\") Sugar.x) (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\"))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 47
+  },
+  {
+   "id": "R-log-535",
+   "f_sympy": "log((x - 1)/(x + 1))",
+   "file": null,
+   "sugar": "(Sugar.log (Sugar.mul (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\"))))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 55
+  },
+  {
+   "id": "R-log-537",
+   "f_sympy": "log((1 - x**2)/(x**2 + 1))/(x + 1)**2",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log (Sugar.mul (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) (mkPow (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 154
+  },
+  {
+   "id": "R-log-541",
+   "f_sympy": "log(x**2/(x**2 + 1))/(x**2 + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))) (mkPow (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 18
+  },
+  {
+   "id": "R-log-560",
+   "f_sympy": "x**2/(x + log(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.add Sugar.x (Sugar.log Sugar.x)) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 38
+  },
+  {
+   "id": "R-log-561",
+   "f_sympy": "x/(x + log(x))",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (mkPow (Sugar.add Sugar.x (Sugar.log Sugar.x)) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 36
+  },
+  {
+   "id": "R-log-562",
+   "f_sympy": "1/(x + log(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add Sugar.x (Sugar.log Sugar.x)) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 20
+  },
+  {
+   "id": "R-log-563",
+   "f_sympy": "1/(x*(x + log(x)))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul Sugar.x (Sugar.add Sugar.x (Sugar.log Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 21
+  },
+  {
+   "id": "R-log-564",
+   "f_sympy": "1/(x**2*(x + log(x)))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.add Sugar.x (Sugar.log Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 43
+  },
+  {
+   "id": "R-log-567",
+   "f_sympy": "log(x)/(4*x*log(x)**2 + x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log Sugar.x) (mkPow (Sugar.add (Sugar.mul (Sugar.mul (Sugar.num \"4\") Sugar.x) (mkPow (Sugar.log Sugar.x) \"2\" (Sugar.num \"2\"))) Sugar.x) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 119
+  },
+  {
+   "id": "R-log-570",
+   "f_sympy": "(1 - log(x))/(x*(x + log(x)))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.log Sugar.x))) (mkPow (Sugar.mul Sugar.x (Sugar.add Sugar.x (Sugar.log Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 62
+  },
+  {
+   "id": "R-log-571",
+   "f_sympy": "(x + 1)/((x + log(x))*log(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add Sugar.x (Sugar.num \"1\")) (mkPow (Sugar.mul (Sugar.add Sugar.x (Sugar.log Sugar.x)) (Sugar.log Sugar.x)) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 38
+  },
+  {
+   "id": "R-log-576",
+   "f_sympy": "log(sqrt((x + 1)/x))",
+   "file": null,
+   "sugar": "(Sugar.log (mkPow (Sugar.mul (Sugar.add Sugar.x (Sugar.num \"1\")) (mkPow Sugar.x \"-1\" (Sugar.num \"-1\"))) \"1/2\" (Sugar.num \"1/2\")))",
+   "sha256": null,
+   "want": "v3 integral other | v4 integral base",
+   "ms": 50
+  },
+  {
+   "id": "R-exp-345",
+   "f_sympy": "exp(sqrt(3*x + 5))",
+   "file": "/home/claude/scratch/route-corpus/R_exp_345.lean",
+   "sugar": null,
+   "sha256": "8a4310fe15e8f40623d3b3db73f017f92afcdbc356dbfaae23e8d05760a97832",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1498
+  },
+  {
+   "id": "R-exp-843",
+   "f_sympy": "1/(3**x + 2 + 3**(-x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.add (Sugar.add (mkPow (Sugar.num \"3\") \"x\" Sugar.x) (Sugar.num \"2\")) (mkPow (Sugar.num \"3\") \"\" (Sugar.mul (Sugar.num \"-1\") Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 16
+  },
+  {
+   "id": "R-exp-1047",
+   "f_sympy": "exp(-x)/sqrt(1 - exp(-2*x))",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1047.lean",
+   "sugar": null,
+   "sha256": "8169a6fb36fae5cca8f51a768f304aa69fc09465b12b36c0a124d9e4e082a4c9",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 4483
+  },
+  {
+   "id": "R-exp-1051",
+   "f_sympy": "sqrt(3 - 4*exp(2*x))*exp(x)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1051.lean",
+   "sugar": null,
+   "sha256": "0990fa92fe1ceac8cda5b7e5ca405f5777a9b72bd5336afc8924950ed835eb35",
+   "want": "v3 none report | v4 none base",
+   "ms": 2618
+  },
+  {
+   "id": "R-exp-1053",
+   "f_sympy": "sqrt(1 - exp(2*x))*exp(x)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1053.lean",
+   "sugar": null,
+   "sha256": "c5c11f2cb06a45294aecfab1f7bfec343514ae3c91dea6d757526ffa30635177",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 6819
+  },
+  {
+   "id": "R-exp-1054",
+   "f_sympy": "exp(x)/sqrt(exp(2*x) + exp(x) + 1)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1054.lean",
+   "sugar": null,
+   "sha256": "b06ea60a145c3a4ad0583027eb568ce556373620f5389af46896bd93fcb1ee56",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 27394
+  },
+  {
+   "id": "R-exp-1063",
+   "f_sympy": "-x**E + exp(x)",
+   "file": null,
+   "sugar": "(Sugar.add (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"\" (Sugar.exp (Sugar.num \"1\")))) (Sugar.exp Sugar.x))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 675
+  },
+  {
+   "id": "R-exp-1065",
+   "f_sympy": "exp(x)/sqrt(1 - exp(2*x))",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1065.lean",
+   "sugar": null,
+   "sha256": "355a8db246434f9c16acaac9c3be7ea3e0b3ae8da581524a3b01476102e722ac",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 7669
+  },
+  {
+   "id": "R-exp-1080",
+   "f_sympy": "exp(x)/sqrt(exp(2*x) + 1)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1080.lean",
+   "sugar": null,
+   "sha256": "b5e0d206db8c5c1b734f3e912e3bcecf949c7fa8ab4a72362a683c00b311c513",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 3502
+  },
+  {
+   "id": "R-exp-1081",
+   "f_sympy": "exp(sqrt(x + 4))/sqrt(x + 4)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1081.lean",
+   "sugar": null,
+   "sha256": "04b4b90d8999665095b95cd653fcaf077bcfcb8877cc91ca9e678cf7731f5b5e",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1213
+  },
+  {
+   "id": "R-exp-1082",
+   "f_sympy": "x/sqrt(exp(2*x**2) - 1)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (mkPow (mkPow (Sugar.add (Sugar.exp (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 1118
+  },
+  {
+   "id": "R-exp-1083",
+   "f_sympy": "sqrt(exp(2*x) + 9)*exp(x)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1083.lean",
+   "sugar": null,
+   "sha256": "03d0e2542fea323f6fda91c550f33883a727b0906865c43e68db6c31dc909a0e",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 4585
+  },
+  {
+   "id": "R-exp-1084",
+   "f_sympy": "sqrt(exp(2*x) + 1)*exp(x)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1084.lean",
+   "sugar": null,
+   "sha256": "00b0bacaa1356140aab4c1a337c6f4e8f00badd0dd618c55279b0401e5e34449",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 3458
+  },
+  {
+   "id": "R-exp-1086",
+   "f_sympy": "x**2*exp(x**(3/2))",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1086.lean",
+   "sugar": null,
+   "sha256": "453bf68396a77d6e653f616508430c098285da25c02da8f777ed2b1a489920af",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1088
+  },
+  {
+   "id": "R-exp-1093",
+   "f_sympy": "exp(x)/sqrt(exp(2*x) - 3)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1093.lean",
+   "sugar": null,
+   "sha256": "c0ed3f78ae0a37599d3d4c4df7a356b1fce9cced47a5b6fe88d272ea56d72c0e",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 2625
+  },
+  {
+   "id": "R-exp-1096",
+   "f_sympy": "exp(4*x)/sqrt(exp(8*x) + 16)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1096.lean",
+   "sugar": null,
+   "sha256": "503721fa1bc37bee7faa6840e973f7e64b02dd6b830daa5c16bfd6fa61983334",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 4480
+  },
+  {
+   "id": "R-exp-1106",
+   "f_sympy": "exp(sqrt(x))/sqrt(x)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1106.lean",
+   "sugar": null,
+   "sha256": "0ff83f03fc222568717be488af427b897368c1f44cd8dbed494d63914adec47f",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1145
+  },
+  {
+   "id": "R-exp-1107",
+   "f_sympy": "exp(x**(1/3))/x**(2/3)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1107.lean",
+   "sugar": null,
+   "sha256": "edaa7d88ca7584ac29a6999d79d8446e65c90851f4cb0fd46518a487d29234a5",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1517
+  },
+  {
+   "id": "R-exp-1140",
+   "f_sympy": "exp(2*x)/(exp(x) + 1)**(1/3)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1140.lean",
+   "sugar": null,
+   "sha256": "f8473b26fb3cd97b52869c7f1227cd8fd60aebba9630a4ac4955732d9dcc4dce",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 2333
+  },
+  {
+   "id": "R-exp-1141",
+   "f_sympy": "exp(2*x)/(exp(x) + 1)**(1/4)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1141.lean",
+   "sugar": null,
+   "sha256": "a0b7c154657dbfb0ad68e239aef66558b90a527be44096ff5b501fabc2f684fc",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 4678
+  },
+  {
+   "id": "R-exp-1142",
+   "f_sympy": "(2*exp(2*x) - exp(x))/sqrt(3*exp(2*x) - 6*exp(x) - 1)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1142.lean",
+   "sugar": null,
+   "sha256": "f80d8b298b7809aee395d8eb274baee5a771022d6da084562956158d063d7522",
+   "want": "v3 none report | v4 none base",
+   "ms": 27345
+  },
+  {
+   "id": "R-exp-1185",
+   "f_sympy": "exp(-x)/sqrt(exp(2*x) + 1)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1185.lean",
+   "sugar": null,
+   "sha256": "3c167054c0a94ccc219be0e391f5823f80d9341ecb54a015e2a48b6165928262",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 2855
+  },
+  {
+   "id": "R-exp-1191",
+   "f_sympy": "sqrt(9 - exp(2*x))*exp(x)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1191.lean",
+   "sugar": null,
+   "sha256": "5bc03dc251c69f0827f0f6aa2d03245f323417b8821db1cab1fdc5fce13361e6",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 5473
+  },
+  {
+   "id": "R-exp-1192",
+   "f_sympy": "sqrt(9 - exp(2*x))*exp(6*x)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1192.lean",
+   "sugar": null,
+   "sha256": "e97eaf098e19c39d990fc958b8013927c03b0d44612c45f80a887ecec28c40fb",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 4263
+  },
+  {
+   "id": "R-exp-1193",
+   "f_sympy": "exp(6*x)/(9 - exp(x))**(5/2)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1193.lean",
+   "sugar": null,
+   "sha256": "2124353f92caf37a8b0f8a4b7c1eaf76fdb7a2c99f667f17b5308b59e2a10976",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 5974
+  },
+  {
+   "id": "R-exp-1195",
+   "f_sympy": "x*sqrt(1 - exp(2*x**2))*exp(x**2)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul Sugar.x (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.exp (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))))) \"1/2\" (Sugar.num \"1/2\"))) (Sugar.exp (mkPow Sugar.x \"2\" (Sugar.num \"2\"))))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 1982
+  },
+  {
+   "id": "R-exp-1214",
+   "f_sympy": "(4**x + 1)/(2**x + 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (mkPow (Sugar.num \"4\") \"x\" Sugar.x) (Sugar.num \"1\")) (mkPow (Sugar.add (mkPow (Sugar.num \"2\") \"x\" Sugar.x) (Sugar.num \"1\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 319
+  },
+  {
+   "id": "R-exp-1215",
+   "f_sympy": "(4**x + 1)/(1 + 2**(-x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (mkPow (Sugar.num \"4\") \"x\" Sugar.x) (Sugar.num \"1\")) (mkPow (Sugar.add (Sugar.num \"1\") (mkPow (Sugar.num \"2\") \"\" (Sugar.mul (Sugar.num \"-1\") Sugar.x))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 549
+  },
+  {
+   "id": "R-exp-1223",
+   "f_sympy": "exp(3*x)/sqrt(16*exp(2*x) + 25)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1223.lean",
+   "sugar": null,
+   "sha256": "a093f3a8ce28e71c3b898da18c2690291c9b8ccb4117bd98047ce22ad86194bb",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 2517
+  },
+  {
+   "id": "R-exp-1226",
+   "f_sympy": "(exp(x) + 1)/sqrt(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\")) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 integral g0x",
+   "ms": 1154
+  },
+  {
+   "id": "R-exp-1233",
+   "f_sympy": "3**(x**2 + 1)*x",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow (Sugar.num \"3\") \"\" (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.num \"1\"))) Sugar.x)",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 4
+  },
+  {
+   "id": "R-exp-1234",
+   "f_sympy": "2**(sqrt(x))/sqrt(x)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1234.lean",
+   "sugar": null,
+   "sha256": "dddb50e23ec9bd299d45d4aef72707acbebbc8a370780d73aa3341d94616ace5",
+   "want": "v3 none report | v4 none base",
+   "ms": 27916
+  },
+  {
+   "id": "R-exp-1235",
+   "f_sympy": "2**(1/x)/x**2",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow (Sugar.num \"2\") \"\" (Sugar.mul (Sugar.num \"1\") (mkPow Sugar.x \"-1\" (Sugar.num \"-1\")))) (mkPow (mkPow Sugar.x \"2\" (Sugar.num \"2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 3
+  },
+  {
+   "id": "R-exp-1236",
+   "f_sympy": "2**x + 2**(-x)",
+   "file": null,
+   "sugar": "(Sugar.add (mkPow (Sugar.num \"2\") \"x\" Sugar.x) (mkPow (Sugar.num \"2\") \"\" (Sugar.mul (Sugar.num \"-1\") Sugar.x)))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 13
+  },
+  {
+   "id": "R-exp-1239",
+   "f_sympy": "10**(sqrt(x))/sqrt(x)",
+   "file": "/home/claude/scratch/route-corpus/R_exp_1239.lean",
+   "sugar": null,
+   "sha256": "94cb54660a358311df66719c8b86c52c4b178908b047fdb343a22391cd7a4291",
+   "want": "v3 none report | v4 none base",
+   "ms": 22007
+  },
+  {
+   "id": "R-exp-1243",
+   "f_sympy": "exp(x)/sqrt(x + exp(x)) + 1/sqrt(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.add (Sugar.mul (Sugar.exp Sugar.x) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\"))) (Sugar.mul (Sugar.num \"1\") (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\"))))",
+   "sha256": null,
+   "want": "v3 none report | v4 integral g0x",
+   "ms": 1983
+  },
+  {
+   "id": "R-exp-1244",
+   "f_sympy": "x*(exp(x) + 1)/sqrt(x + exp(x)) + 2*sqrt(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.add (Sugar.mul (Sugar.mul Sugar.x (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\"))) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\"))) (Sugar.mul (Sugar.num \"2\") (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\"))))",
+   "sha256": null,
+   "want": "v3 none report | v4 integral g0x",
+   "ms": 1134
+  },
+  {
+   "id": "R-exp-1245",
+   "f_sympy": "x*exp(x)/sqrt(x + exp(x)) + x/sqrt(x + exp(x)) + 2*sqrt(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.add (Sugar.add (Sugar.mul (Sugar.mul Sugar.x (Sugar.exp Sugar.x)) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\"))) (Sugar.mul Sugar.x (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))) (Sugar.mul (Sugar.num \"2\") (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\"))))",
+   "sha256": null,
+   "want": "v3 none report | v4 integral g0x",
+   "ms": 1172
+  },
+  {
+   "id": "R-exp-1246",
+   "f_sympy": "x*(exp(x) + 1)/sqrt(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul Sugar.x (Sugar.add (Sugar.exp Sugar.x) (Sugar.num \"1\"))) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 notElementary g0x",
+   "ms": 1339
+  },
+  {
+   "id": "R-exp-1247",
+   "f_sympy": "x*exp(x)/sqrt(x + exp(x)) + x/sqrt(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.add (Sugar.mul (Sugar.mul Sugar.x (Sugar.exp Sugar.x)) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\"))) (Sugar.mul Sugar.x (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\"))))",
+   "sha256": null,
+   "want": "v3 none report | v4 notElementary g0x",
+   "ms": 1210
+  },
+  {
+   "id": "R-exp-1248",
+   "f_sympy": "x*exp(x)/sqrt(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul Sugar.x (Sugar.exp Sugar.x)) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 notElementary g0x",
+   "ms": 1215
+  },
+  {
+   "id": "R-exp-1250",
+   "f_sympy": "x**2*(3*x**2 + 5*exp(x))/(5*sqrt(x**3 + 5*exp(x))) + 4*x*sqrt(x**3 + 5*exp(x))/5",
+   "file": null,
+   "sugar": "(Sugar.add (Sugar.mul (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.add (Sugar.mul (Sugar.num \"3\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.mul (Sugar.num \"5\") (Sugar.exp Sugar.x)))) (mkPow (Sugar.mul (Sugar.num \"5\") (mkPow (Sugar.add (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (Sugar.mul (Sugar.num \"5\") (Sugar.exp Sugar.x))) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\"))) (Sugar.mul (Sugar.mul (Sugar.mul (Sugar.num \"4\") Sugar.x) (mkPow (Sugar.add (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (Sugar.mul (Sugar.num \"5\") (Sugar.exp Sugar.x))) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (Sugar.num \"5\") \"-1\" (Sugar.num \"-1\"))))",
+   "sha256": null,
+   "want": "v3 none report | v4 integral g0x",
+   "ms": 1393
+  },
+  {
+   "id": "R-exp-1251",
+   "f_sympy": "x**2*exp(x)/sqrt(x**3 + 5*exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.exp Sugar.x)) (mkPow (mkPow (Sugar.add (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (Sugar.mul (Sugar.num \"5\") (Sugar.exp Sugar.x))) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 notElementary g0x",
+   "ms": 1162
+  },
+  {
+   "id": "R-exp-1253",
+   "f_sympy": "-(exp(x) + 1)/(x + exp(x))**(1/3)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"-1\") (Sugar.exp Sugar.x))) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/3\" (Sugar.num \"1/3\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 integral g0x",
+   "ms": 1988
+  },
+  {
+   "id": "R-exp-1254",
+   "f_sympy": "x/(x + exp(x))**(1/3) - (x + exp(x))**(2/3) - 1/(x + exp(x))**(1/3)",
+   "file": null,
+   "sugar": "(Sugar.add (Sugar.add (Sugar.mul Sugar.x (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/3\" (Sugar.num \"1/3\")) \"-1\" (Sugar.num \"-1\"))) (Sugar.mul (Sugar.num \"-1\") (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"2/3\" (Sugar.num \"2/3\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"1\") (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/3\" (Sugar.num \"1/3\")) \"-1\" (Sugar.num \"-1\")))))",
+   "sha256": null,
+   "want": "v3 none report | v4 integral g0x",
+   "ms": 1761
+  },
+  {
+   "id": "R-exp-1255",
+   "f_sympy": "x/(x + exp(x))**(1/3)",
+   "file": null,
+   "sugar": "(Sugar.mul Sugar.x (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/3\" (Sugar.num \"1/3\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 notElementary g0x",
+   "ms": 1086
+  },
+  {
+   "id": "R-exp-1257",
+   "f_sympy": "(5*x + (2*x + 3)*exp(x))/(x + exp(x))**(1/3)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.mul (Sugar.num \"5\") Sugar.x) (Sugar.mul (Sugar.add (Sugar.mul (Sugar.num \"2\") Sugar.x) (Sugar.num \"3\")) (Sugar.exp Sugar.x))) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/3\" (Sugar.num \"1/3\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 integral g0x",
+   "ms": 1957
+  },
+  {
+   "id": "R-exp-1258",
+   "f_sympy": "2*x*exp(x)/(x + exp(x))**(1/3) + 2*x/(x + exp(x))**(1/3) + 3*(x + exp(x))**(2/3)",
+   "file": null,
+   "sugar": "(Sugar.add (Sugar.add (Sugar.mul (Sugar.mul (Sugar.mul (Sugar.num \"2\") Sugar.x) (Sugar.exp Sugar.x)) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/3\" (Sugar.num \"1/3\")) \"-1\" (Sugar.num \"-1\"))) (Sugar.mul (Sugar.mul (Sugar.num \"2\") Sugar.x) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/3\" (Sugar.num \"1/3\")) \"-1\" (Sugar.num \"-1\")))) (Sugar.mul (Sugar.num \"3\") (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"2/3\" (Sugar.num \"2/3\"))))",
+   "sha256": null,
+   "want": "v3 none report | v4 integral g0x",
+   "ms": 1879
+  },
+  {
+   "id": "R-exp-1266",
+   "f_sympy": "x**2/sqrt(x + exp(x))",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 notElementary g0x",
+   "ms": 1175
+  },
+  {
+   "id": "R-exp-1295",
+   "f_sympy": "(5*x**2 + 3*(x + exp(x))**(1/3) + (2*x**2 + 3*x)*exp(x))/(x*(x + exp(x))**(1/3))",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"5\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.mul (Sugar.num \"3\") (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/3\" (Sugar.num \"1/3\")))) (Sugar.mul (Sugar.add (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.mul (Sugar.num \"3\") Sugar.x)) (Sugar.exp Sugar.x))) (mkPow (Sugar.mul Sugar.x (mkPow (Sugar.add Sugar.x (Sugar.exp Sugar.x)) \"1/3\" (Sugar.num \"1/3\"))) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 integral g0x",
+   "ms": 1340
+  },
+  {
+   "id": "R-log-221",
+   "f_sympy": "x**3*log(4*x + 4*sqrt(x*(x - 1)) - 1)",
+   "file": "/home/claude/scratch/route-corpus/R_log_221.lean",
+   "sugar": null,
+   "sha256": "e4d41ff4a797bf8dfc0f644e557c54a8c01c4e1fd9b7a2cc2476ef049b9ddc42",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 9620
+  },
+  {
+   "id": "R-log-222",
+   "f_sympy": "x**2*log(4*x + 4*sqrt(x*(x - 1)) - 1)",
+   "file": "/home/claude/scratch/route-corpus/R_log_222.lean",
+   "sugar": null,
+   "sha256": "dfd41e1be581595ea05bc2608bc10d2c2f56fd9fd1635d9836e5a791dfc63583",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 3799
+  },
+  {
+   "id": "R-log-223",
+   "f_sympy": "x*log(4*x + 4*sqrt(x*(x - 1)) - 1)",
+   "file": "/home/claude/scratch/route-corpus/R_log_223.lean",
+   "sugar": null,
+   "sha256": "975bc178be6d23762cc9c5f1b98625cd112b95ebe254b57bc8cd115f612b10ec",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1754
+  },
+  {
+   "id": "R-log-224",
+   "f_sympy": "log(4*x + 4*sqrt(x*(x - 1)) - 1)",
+   "file": "/home/claude/scratch/route-corpus/R_log_224.lean",
+   "sugar": null,
+   "sha256": "927f00fe5a936f2c4215240316d28073797e2c71f7b6578bb103318d7af143f5",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1253
+  },
+  {
+   "id": "R-log-225",
+   "f_sympy": "log(4*x + 4*sqrt(x*(x - 1)) - 1)/x",
+   "file": "/home/claude/scratch/route-corpus/R_log_225.lean",
+   "sugar": null,
+   "sha256": "c364cf84c1ef25d93010428a4848c2e1e030ede9cc8aaedf68cfbcdb737638eb",
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 1873
+  },
+  {
+   "id": "R-log-226",
+   "f_sympy": "log(4*x + 4*sqrt(x*(x - 1)) - 1)/x**2",
+   "file": "/home/claude/scratch/route-corpus/R_log_226.lean",
+   "sugar": null,
+   "sha256": "d0c7fc26d5e67802f8169d7cca6939ac9a930900474997e873e55f564228ba3f",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1890
+  },
+  {
+   "id": "R-log-227",
+   "f_sympy": "log(4*x + 4*sqrt(x*(x - 1)) - 1)/x**3",
+   "file": "/home/claude/scratch/route-corpus/R_log_227.lean",
+   "sugar": null,
+   "sha256": "71fdf206bd6fcbf0a3bca57d3bda74989f90791e187a99984cfe8e7f052d34f3",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 4885
+  },
+  {
+   "id": "R-log-230",
+   "f_sympy": "x**(3/2)*log(4*x + 4*sqrt(x*(x - 1)) - 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"3/2\" (Sugar.num \"3/2\")) (Sugar.log (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"4\") Sugar.x) (Sugar.mul (Sugar.num \"4\") (mkPow (Sugar.mul Sugar.x (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))) \"1/2\" (Sugar.num \"1/2\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 539
+  },
+  {
+   "id": "R-log-231",
+   "f_sympy": "sqrt(x)*log(4*x + 4*sqrt(x*(x - 1)) - 1)",
+   "file": null,
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.log (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"4\") Sugar.x) (Sugar.mul (Sugar.num \"4\") (mkPow (Sugar.mul Sugar.x (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))) \"1/2\" (Sugar.num \"1/2\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 445
+  },
+  {
+   "id": "R-log-232",
+   "f_sympy": "log(4*x + 4*sqrt(x*(x - 1)) - 1)/sqrt(x)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"4\") Sugar.x) (Sugar.mul (Sugar.num \"4\") (mkPow (Sugar.mul Sugar.x (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))) \"1/2\" (Sugar.num \"1/2\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))) (mkPow (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 564
+  },
+  {
+   "id": "R-log-233",
+   "f_sympy": "log(4*x + 4*sqrt(x*(x - 1)) - 1)/x**(3/2)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"4\") Sugar.x) (Sugar.mul (Sugar.num \"4\") (mkPow (Sugar.mul Sugar.x (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))) \"1/2\" (Sugar.num \"1/2\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))) (mkPow (mkPow Sugar.x \"3/2\" (Sugar.num \"3/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 521
+  },
+  {
+   "id": "R-log-234",
+   "f_sympy": "log(4*x + 4*sqrt(x*(x - 1)) - 1)/x**(5/2)",
+   "file": null,
+   "sugar": "(Sugar.mul (Sugar.log (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"4\") Sugar.x) (Sugar.mul (Sugar.num \"4\") (mkPow (Sugar.mul Sugar.x (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))) \"1/2\" (Sugar.num \"1/2\")))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))) (mkPow (mkPow Sugar.x \"5/2\" (Sugar.num \"5/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 490
+  },
+  {
+   "id": "R-log-270",
+   "f_sympy": "sqrt(log(x) + 1)/x",
+   "file": "/home/claude/scratch/route-corpus/R_log_270.lean",
+   "sugar": null,
+   "sha256": "d4f67cc5ccc06e0919adc30bd225683c178c40cd4a33c6339e225c6492624878",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 2693
+  },
+  {
+   "id": "R-log-272",
+   "f_sympy": "1/(x*sqrt(log(x)))",
+   "file": "/home/claude/scratch/route-corpus/R_log_272.lean",
+   "sugar": null,
+   "sha256": "77ab9bed7422fb5f195fa499b531586b8518216305154d6cb4e6fcbc92363d73",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1477
+  },
+  {
+   "id": "R-log-275",
+   "f_sympy": "1/(x*sqrt(log(x)**2 - 3))",
+   "file": "/home/claude/scratch/route-corpus/R_log_275.lean",
+   "sugar": null,
+   "sha256": "e4bc6528f99c252b9e5f4564cdd37b5bc8fea06550833edc0c3f554223bf2537",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 2229
+  },
+  {
+   "id": "R-log-276",
+   "f_sympy": "1/(x*sqrt(4 - 9*log(x)**2))",
+   "file": "/home/claude/scratch/route-corpus/R_log_276.lean",
+   "sugar": null,
+   "sha256": "d0e73d8d49ed1c56e92edf2d86a9b70df38ad46e65f98b1afb55fd6187f40f01",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 4934
+  },
+  {
+   "id": "R-log-277",
+   "f_sympy": "1/(x*sqrt(log(x)**2 + 4))",
+   "file": "/home/claude/scratch/route-corpus/R_log_277.lean",
+   "sugar": null,
+   "sha256": "5f8b976c0b237e156cc6d20e869618d823ae6f4ad1372fbd6d61d30c4cbbba7b",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1769
+  },
+  {
+   "id": "R-log-285",
+   "f_sympy": "sqrt(log(x)**2 + 1)*log(x)**2/x",
+   "file": "/home/claude/scratch/route-corpus/R_log_285.lean",
+   "sugar": null,
+   "sha256": "2a0028520b656033cf9c8ec434e2193a8f3cbd640c5416bb833163fcf4e90305",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 3476
+  },
+  {
+   "id": "R-log-287",
+   "f_sympy": "log(x)/(x*sqrt(log(x) + 1))",
+   "file": "/home/claude/scratch/route-corpus/R_log_287.lean",
+   "sugar": null,
+   "sha256": "15841a651b51652bad70899b3972c93d1d9dff90d66ad37d597db3c2dafe8a9b",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1588
+  },
+  {
+   "id": "R-log-288",
+   "f_sympy": "log(x)/(x*sqrt(4*log(x) - 1))",
+   "file": "/home/claude/scratch/route-corpus/R_log_288.lean",
+   "sugar": null,
+   "sha256": "a27acd7ef7eb786f36f082784adfc197951898c52e05ad67a97b9bd1d085950b",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1633
+  },
+  {
+   "id": "R-log-289",
+   "f_sympy": "sqrt(log(x) + 1)/(x*log(x))",
+   "file": "/home/claude/scratch/route-corpus/R_log_289.lean",
+   "sugar": null,
+   "sha256": "1955df7eda22811b5005760579385091c9131066fedc23cd4e5375cc5a2798d7",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 3163
+  },
+  {
+   "id": "R-log-434",
+   "f_sympy": "log(x)/sqrt(x)",
+   "file": "/home/claude/scratch/route-corpus/R_log_434.lean",
+   "sugar": null,
+   "sha256": "ef297c55700a3fa9ab84319ef7e16a5cf0fa9600f06dc84610092475ff900e58",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 58
+  },
+  {
+   "id": "R-log-442",
+   "f_sympy": "1/(x*sqrt(1 - log(x)**2))",
+   "file": "/home/claude/scratch/route-corpus/R_log_442.lean",
+   "sugar": null,
+   "sha256": "90d6bc207502412efde0a7baa63dd92324b312ed6fd12271f6cfb2ad0e20f5a8",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 5045
+  },
+  {
+   "id": "R-log-454",
+   "f_sympy": "log(x + sqrt(x**2 + 1))",
+   "file": "/home/claude/scratch/route-corpus/R_log_454.lean",
+   "sugar": null,
+   "sha256": "34cddf9dfec1e96def3390631468792f4b61e7cfe02177b7eb2487f67b57c333",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 884
+  },
+  {
+   "id": "R-log-455",
+   "f_sympy": "log(x + sqrt(x**2 - 1))",
+   "file": "/home/claude/scratch/route-corpus/R_log_455.lean",
+   "sugar": null,
+   "sha256": "77630a6b9b6d4e6ae4948563305fa08eef595cbe50372d32c99e9afc0ae6152f",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 697
+  },
+  {
+   "id": "R-log-456",
+   "f_sympy": "log(x - sqrt(x**2 - 1))",
+   "file": "/home/claude/scratch/route-corpus/R_log_456.lean",
+   "sugar": null,
+   "sha256": "87d7d5055f1262b2fc302760a758a1fb6031671f8f0dc94f4a20e99aa554a2d8",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 943
+  },
+  {
+   "id": "R-log-457",
+   "f_sympy": "log(sqrt(x) + sqrt(x + 1))",
+   "file": null,
+   "sugar": "(Sugar.log (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 45469
+  },
+  {
+   "id": "R-log-468",
+   "f_sympy": "x**(1/3)*log(x)",
+   "file": "/home/claude/scratch/route-corpus/R_log_468.lean",
+   "sugar": null,
+   "sha256": "3c078bff6db129b4ea2b6683c0e9c979c8d576b2faf15b54ec228d114f7217ea",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 61
+  },
+  {
+   "id": "R-log-475",
+   "f_sympy": "2**log(x)",
+   "file": null,
+   "sugar": "(mkPow (Sugar.num \"2\") \"\" (Sugar.log Sugar.x))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 89
+  },
+  {
+   "id": "R-log-483",
+   "f_sympy": "log(x + sqrt(x + 1) + 1)",
+   "file": "/home/claude/scratch/route-corpus/R_log_483.lean",
+   "sugar": null,
+   "sha256": "50eb5da02e5a13db950cac89e2cacb9aaa7873438bac2b0701a593b3384e41c2",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 835
+  },
+  {
+   "id": "R-log-485",
+   "f_sympy": "2**log(7*x - 8)",
+   "file": null,
+   "sugar": "(mkPow (Sugar.num \"2\") \"\" (Sugar.log (Sugar.add (Sugar.mul (Sugar.num \"7\") Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"8\")))))",
+   "sha256": null,
+   "want": "v3 none report | v4 none base",
+   "ms": 62
+  },
+  {
+   "id": "R-log-524",
+   "f_sympy": "log(sqrt(x) - x + 1)/x",
+   "file": "/home/claude/scratch/route-corpus/R_log_524.lean",
+   "sugar": null,
+   "sha256": "1463efa530b7a521810d7bd9964fbc4c34f36b4f826969f14e75bf7c15ac2089",
+   "want": "v3 notElementary other | v4 notElementary base",
+   "ms": 949
+  },
+  {
+   "id": "R-log-533",
+   "f_sympy": "log(sqrt(x) + x)",
+   "file": "/home/claude/scratch/route-corpus/R_log_533.lean",
+   "sugar": null,
+   "sha256": "b54134b8ffa1ff27d22d197d2428ad5b836f60dcc419df1df842ec47cc07da0f",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 630
+  },
+  {
+   "id": "R-log-574",
+   "f_sympy": "log(sqrt((x + 1)/x) + 2)",
+   "file": "/home/claude/scratch/route-corpus/R_log_574.lean",
+   "sugar": null,
+   "sha256": "1d23eb01d0b809fe073154eb52045ef64d4f270f2939ddc52e2f70e793fa2c2d",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1186
+  },
+  {
+   "id": "R-log-575",
+   "f_sympy": "log(sqrt((x + 1)/x) + 1)",
+   "file": "/home/claude/scratch/route-corpus/R_log_575.lean",
+   "sugar": null,
+   "sha256": "7b31b16f478b11c0682f84b201092c586f953a6a0a04e0ab06f118ea0619773a",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 934
+  },
+  {
+   "id": "R-log-577",
+   "f_sympy": "log(sqrt((x + 1)/x) - 1)",
+   "file": "/home/claude/scratch/route-corpus/R_log_577.lean",
+   "sugar": null,
+   "sha256": "84b3fd83954e91183c8b6a44d7d4bce45a9a75d756070c2b429ce5b30928d57c",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 919
+  },
+  {
+   "id": "R-log-578",
+   "f_sympy": "log(sqrt((x + 1)/x) - 2)",
+   "file": "/home/claude/scratch/route-corpus/R_log_578.lean",
+   "sugar": null,
+   "sha256": "59d47fc7b5f306a61f6127e86b402c53221486655ad6c88ae4544bcbb09501de",
+   "want": "v3 integral other | v4 integral base",
+   "ms": 1883
+  }
+ ]
+}

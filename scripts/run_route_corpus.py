@@ -45,6 +45,7 @@ forged rows, each must be flagged) and the honest controls only.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -921,12 +922,56 @@ def rc_wrong(tag):
     return tag + " (wrong)"
 
 
-def write_routecheck(per=50):
+ROUTE4_RESULTS = ROOT / "corpus" / "route4_results.json"
+# recorded compiled times of the checks (ms), for slowest-first scheduling (lead, 2026-11-15)
+ROUTECHECK_TIMES = ROOT / "corpus" / "routecheck_times.json"
+
+# ADR 0028 amendment R, stage R2: the R4 family's helpers, appended to Common.lean.
+R4_COMMON = """
+/-! ADR 0028 amendment R, stage R2: the R4 family. Each check prints `routeExpr3`'s verdict and
+whether its answer is a report beside `routeExpr4`'s verdict and the constructor it answers through
+(`base` or `g0x`), so a recorded expectation pins both and the R6 comparison runs on every check. -/
+
+def vstr : Option Bool → String
+  | some true => "integral" | some false => "notElementary" | none => "none"
+
+def rep3 {e : Expr} : Routed3 e → String
+  | .base (.base (.direct (.report ..))) => "report" | _ => "other"
+
+def via4 {e : Expr} : Routed4 e → String
+  | .g0x _ => "g0x" | .base _ => "base"
+
+def r4 (pr : Producers) (pr2 : Producers2) (e : Expr) : String :=
+  let a := routeExpr3 pr pr2 e
+  let b := routeExpr4 pr pr2 e
+  s!"v3 {vstr a.verdict} {rep3 a} | v4 {vstr b.verdict} {via4 b}"
+
+/-- A power with a numeric exponent when the library's `parseNum` reads one (as `parseSugar`). -/
+def mkPow (a : Sugar) (cs : String) (c : Sugar) : Sugar :=
+  match parseNum cs with
+  | some q => .pow a q
+  | none => .powE a c
+
+def pr0 : Producers := ⟨fun _ => none, fun _ => none, fun _ => none⟩
+def pr20 : Producers2 := ⟨fun _ => none, fun _ => none, fun _ => none, fun _ => none⟩
+
+/-- An entry without recorded producers: the library's sugar, empty producers. -/
+def r4s (s : Sugar) : String :=
+  match desugar s with
+  | .ok p => r4 pr0 pr20 p.expr
+  | .error m => s!"parse error: {m}"
+"""
+
+
+def write_routecheck(per=50, r4=None):
     """ADR 0017 T3 (lead, 2026-11-11): the compiled routed check `routecheck` as generated modules
     Scripts/RouteCheck/Common.lean, Scripts/RouteCheck/ChunkNN.lean and Scripts/RouteCheck.lean:
     - Sq's slow routed entries (`corpus/route2_sq_results.json`, `routed_secs` over
       ROUTECHECK_SECS), from the routed run's per-entry files, on `tag2 (routeExpr2 pr pr2 e)`;
-    - ADR 0014 R3's slow entries (`Test/RouteCorpus01-04.lean`), on `tagR (routeExpr pr e)`.
+    - ADR 0014 R3's slow entries (`Test/RouteCorpus01-04.lean`), on `tagR (routeExpr pr e)`;
+    - ADR 0028 amendment R's R4 family (`r4`, rows `r4` or else corpus/route4_results.json, written
+      by `scripts/run_route4_corpus.py`): every exp/log corpus entry with an expression, with its
+      recorded routed producers where it has a routed file, else through the sugar (`r4s`).
     Each entry's text is the generated text unchanged, in its own namespace. The runner compares
     each computed answer with the recorded one, and checks that it runs the expected number."""
     entries = []  # (id, namespace, body, run expression, expected, facts)
@@ -955,6 +1000,22 @@ def write_routecheck(per=50):
         print(f"refusing to write routecheck: {n_sq} Sq entries, {len(entries) - n_sq} R3 entries "
               "(expected some Sq entries and R3's 4)")
         return 1
+    if r4 is None and ROUTE4_RESULTS.exists():
+        r4 = json.loads(ROUTE4_RESULTS.read_text())["rows"]
+    for r in r4 or []:
+        ns = "F_" + re.sub(r"[^A-Za-z0-9]", "_", r["id"])
+        if r["file"]:
+            t = Path(r["file"]).read_text()
+            if r.get("sha256") and hashlib.sha256(t.encode()).hexdigest() != r["sha256"]:
+                print(f"refusing to write routecheck: {r['file']} changed since it was recorded")
+                return 1
+            facts = [l for l in t.splitlines() if l.startswith("instance : Fact")]
+            body = t[t.index("def e : Expr"):t.index("#eval show IO Unit")].rstrip()
+            run = f"r4 {ns}.pr {ns}.pr2 {ns}.e"
+        else:
+            facts, body, run = [], f"def s : Sugar := {r['sugar']}", f"r4s {ns}.s"
+        entries.append(("R4:" + r["id"], ns, body, run, r["want"] or "?", facts))
+    n_r4 = len(r4 or [])
     hdr = LEAN_HEADER.split("do not edit by hand. -/", 1)[1]
     local_lines = [l for l in hdr.splitlines() if l.startswith("local notation")]
     opens = [l for l in hdr.splitlines() if l.startswith("open ")]
@@ -970,9 +1031,11 @@ def write_routecheck(per=50):
         f"the corpus run's\ngenerated files. {gen} -/\n\n"
         "-- closed terms would otherwise be evaluated at program start, for every check\n"
         "set_option compiler.extract_closed false\n\n" + "\n".join(opens) + "\n\nnamespace RouteCheck\n"
-        + common.rstrip() + "\n\n/-- One check: the computed answer, the recorded one, and a wrong one "
-        "(`--wrong`). -/\nstructure Check where\n  id : String\n  run : Unit → String\n  expected : String\n"
-        "  wrong : String\n\nend RouteCheck\n")
+        + common.rstrip() + "\n" + (R4_COMMON if n_r4 else "") + "\n/-- One check: the computed answer, the recorded one, and a wrong one "
+        "(`--wrong`), and its recorded\ntime in ms (`corpus/routecheck_times.json`; 0 if none), for "
+        "slowest-first scheduling. -/\nstructure Check where\n  id : String\n  run : Unit → String\n"
+        "  expected : String\n  wrong : String\n  ms : Nat\n\nend RouteCheck\n")
+    times = (json.loads(ROUTECHECK_TIMES.read_text())["ms"] if ROUTECHECK_TIMES.exists() else {})
     chunks = [entries[i:i + per] for i in range(0, len(entries), per)]
     for c, es in enumerate(chunks, 1):
         facts = []
@@ -985,15 +1048,17 @@ def write_routecheck(per=50):
             parts += [f"namespace {ns}", "", f"-- {eid}", body, "", f"end {ns}", ""]
         parts.append(f"def checks{c:02d} : Array Check := #[")
         parts.append(",\n".join(f"  ⟨{json.dumps(eid)}, fun _ => {run}, {json.dumps(want)}, "
-                                f"{json.dumps(rc_wrong(want))}⟩" for (eid, _, _, run, want, _) in es))
+                                f"{json.dumps(rc_wrong(want))}, {int(times.get(eid, 0))}⟩" for (eid, _, _, run, want, _) in es))
         parts += ["]", "", "end RouteCheck", ""]
         (out / f"Chunk{c:02d}.lean").write_text("\n".join(parts))
     imports = "\n".join(f"import Scripts.RouteCheck.Chunk{c:02d}" for c in range(1, len(chunks) + 1))
     alls = " ++ ".join(f"checks{c:02d}" for c in range(1, len(chunks) + 1))
     (ROOT / "Scripts" / "RouteCheck.lean").write_text(ROUTECHECK_MAIN.format(
-        imports=imports, gen=gen, alls=alls, total=len(entries), n_sq=n_sq))
-    print(f"Scripts/RouteCheck: {len(entries)} checks ({n_sq} Sq, {len(entries) - n_sq} R3) in "
-          f"{len(chunks)} chunks")
+        imports=imports, gen=gen, alls=alls, total=len(entries), n_sq=n_sq,
+        r4doc=(f" and ADR 0028 amendment R's R4 family, {n_r4} exp/log corpus entries on\n"
+               "`r4 pr pr2 e` (`routeExpr3`'s verdict beside `routeExpr4`'s)") if n_r4 else ""))
+    print(f"Scripts/RouteCheck: {len(entries)} checks ({n_sq} Sq, {len(entries) - n_sq - n_r4} R3, "
+          f"{n_r4} R4) in {len(chunks)} chunks")
     return 0
 
 
@@ -1006,15 +1071,17 @@ ROUTECHECK_MAIN = """{imports}
 
 `routecheck` runs, compiled, the routed answers that are too slow for `Test/` under `#eval`:
 Sq's {n_sq} slow routed entries on `tag2 (routeExpr2 pr pr2 e)` and ADR 0014 R3's 4 on
-`tagR (routeExpr pr e)` ({total} checks). Each computes the routed answer and compares it with the
+`tagR (routeExpr pr e)`{r4doc} ({total} checks). Each computes the routed answer and compares it with the
 recorded one. It is evaluated code, like `#guard`, compiled to native code instead of interpreted:
 the same definitions, not a kernel proof. Local CI runs it (`scripts/ci_local/routecheck.sh`) when a
 merge touches the routed code or this data, and always before a release tag.
 
 Usage:
-- `routecheck [--jobs N]`: every check, `N` at a time; exit 0 iff all {total} run and match.
-- `routecheck --only ID`, `--limit K`: a subset (then the count is not checked).
-- `routecheck --wrong ...`: **negative control** (CLAUDE.md rule 9). Each selected check is compared
+- `routecheck [--jobs N]`: every check, `N` at a time, slowest first by recorded time (lead,
+  2026-11-15); exit 0 iff all {total} run and match.
+- `routecheck --only ID`, `--prefix P` (the ids starting with `P`), `--limit K`: a subset (then the
+  count is not checked).
+- `routecheck --wrong ...`: **negative control** (project rule 9). Each selected check is compared
   with a deliberately wrong expectation; exit 0 iff at least one is selected and every one FAILS.
 
 Output: one line per check, `PASS|FAIL <id>: got <answer>, expected <answer> (<ms> ms)`, then
@@ -1047,24 +1114,31 @@ open RouteCheck in
 def main (args : List String) : IO UInt32 := do
   let wrong := args.contains "--wrong"
   let only := argVal args "--only"
+  let pre := argVal args "--prefix"
   let limit := (argVal args "--limit").bind String.toNat?
   let jobs := max 1 (((argVal args "--jobs").bind String.toNat?).getD 1)
   let all : Array Check := {alls}
-  if only.isNone && limit.isNone && all.size != expectedTotal then
+  if only.isNone && pre.isNone && limit.isNone && all.size != expectedTotal then
     IO.eprintln s!"routecheck: the data holds {{all.size}} checks, expected {{expectedTotal}}"
     return 2
-  let sel0 := all.filter fun c => only.all (· == c.id)
+  let sel0 := all.filter fun c => only.all (· == c.id) && pre.all (c.id.startsWith ·)
   let sel := match limit with | some k => sel0.extract 0 k | none => sel0
   if sel.isEmpty then
     IO.eprintln "routecheck: no check selected"
     return 2
   let t0 ← IO.monoMsNow
-  -- `jobs` dedicated threads; thread k takes the checks i with i % jobs = k
-  let tasks ← (List.range jobs).mapM fun k => IO.asTask (prio := .dedicated) do
+  -- slowest first by recorded time (`--limit` was applied in data order above); `jobs` dedicated
+  -- threads each take the next check from a shared counter
+  let order := sel.qsort fun a b => a.ms > b.ms
+  let next ← IO.mkRef 0
+  let tasks ← (List.range jobs).mapM fun _ => IO.asTask (prio := .dedicated) do
     let mut res : Array Bool := #[]
-    for h : i in [0:sel.size] do
-      if i % jobs == k then
-        res := res.push (← runOne (sel[i]'h.upper) wrong)
+    repeat
+      let i ← next.modifyGet fun n => (n, n + 1)
+      if h : i < order.size then
+        res := res.push (← runOne order[i] wrong)
+      else
+        break
     return res
   let mut pass := 0
   let mut fail := 0
