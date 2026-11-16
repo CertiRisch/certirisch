@@ -560,6 +560,7 @@ import Risch.GCInt.EmbedFib
 import Risch.GCInt.GIS4
 import Risch.GCInt.Run
 import Risch.GCInt.Lin
+import Risch.GCInt.Bound
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev

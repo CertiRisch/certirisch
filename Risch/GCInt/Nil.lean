@@ -170,14 +170,13 @@ lemma DPlace.w_eq (p : DPlace Ck L) : p.w = ld (p.φ R.x) := by
 lemma DPlace.φ_aeval_x (p : DPlace Ck L) (D : ℚ[X]) : p.φ (aeval R.x D) = aeval (p.φ R.x) D :=
   map_aeval_rat p.φ R.x D
 
-/-- **No finite residue by nilpotency (Decisions 5), at one place.** At a place where `x` has no
-pole, if `Gᵏ = D(x)·Q` with `φ(G)`, `φ(Q)` pole-free and `D` squarefree (a Bézout pair), then
-`res_p(G/D(x) dx) = 0`. -/
-theorem DPlace.res_nil (p : DPlace Ck L) {G Q : L} {D u v : ℚ[X]} {k : ℕ}
+/-- **`r dx` has no pole (Decisions 5), at one place.** At a place where `x` has no pole, if
+`Gᵏ = D(x)·Q` with `φ(G)`, `φ(Q)` pole-free and `D` squarefree (a Bézout pair), then
+`φ(G/D(x))·w` has no pole. -/
+theorem DPlace.NN_nil (p : DPlace Ck L) {G Q : L} {D u v : ℚ[X]} {k : ℕ}
     (hb : u * D + v * derivative D = 1) (hGQ : G ^ k = aeval R.x D * Q) (hG : NN (p.φ G))
     (hQ : NN (p.φ Q)) (hx : NN (p.φ R.x)) (hD : aeval R.x D ≠ 0) :
-    p.res (G / aeval R.x D) = 0 := by
-  refine res_eq_zero_of_NN ?_
+    NN (p.φ (G / aeval R.x D) * p.w) := by
   set s := p.φ R.x
   have hls : ld s ≠ 0 := by rw [← DPlace.w_eq R p]; exact p.w_ne
   have hDs : aeval s D ≠ 0 := by
@@ -210,6 +209,15 @@ theorem DPlace.res_nil (p : DPlace Ck L) {G Q : L} {D u v : ℚ[X]} {k : ℕ}
       have : (p.φ G).order = 0 := by omega
       rw [this, mul_zero] at ho; omega
     omega
+
+/-- **No finite residue by nilpotency (Decisions 5), at one place.** At a place where `x` has no
+pole, if `Gᵏ = D(x)·Q` with `φ(G)`, `φ(Q)` pole-free and `D` squarefree (a Bézout pair), then
+`res_p(G/D(x) dx) = 0`. -/
+theorem DPlace.res_nil (p : DPlace Ck L) {G Q : L} {D u v : ℚ[X]} {k : ℕ}
+    (hb : u * D + v * derivative D = 1) (hGQ : G ^ k = aeval R.x D * Q) (hG : NN (p.φ G))
+    (hQ : NN (p.φ Q)) (hx : NN (p.φ R.x)) (hD : aeval R.x D ≠ 0) :
+    p.res (G / aeval R.x D) = 0 :=
+  res_eq_zero_of_NN (DPlace.NN_nil R p hb hGQ hG hQ hx hD)
 
 end Place
 

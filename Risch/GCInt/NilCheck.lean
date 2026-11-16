@@ -95,4 +95,23 @@ theorem GReal.res_r_finite (c : GCert) (hc : checkCurveG inp c = true)
   · rw [← map_pow, nil_eq hmax hn, map_mul, R.toFF_ιA, hvx]
   · rw [← hvx, ← R.toFF_ιA]; exact (_root_.map_ne_zero _).2 (ιA_ne hd)
 
+/-- **`r dx` has no pole at a finite place (Decisions 5).** -/
+theorem GReal.NN_r_finite (c : GCert) (hc : checkCurveG inp c = true)
+    (hh : checkHerm inp.C c.B c.dw c.g c.hw = true) (hn : checkNil inp.C c.mc c.hw.r c.k c.Q = true)
+    (p : DPlace Ck L) (hx : NN (p.φ R.x)) : NN (p.φ (R.eVal c.B c.hw.r) * p.w) := by
+  haveI : Fact (Irreducible inp.C.toPolyK) := ⟨checkCurveG_irr hc⟩
+  have hmax := checkCurveG_max hc
+  simp only [checkHerm, Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at hh
+  have hd : c.hw.r.d ≠ 0 := hh.1.1.2
+  have hb : tp c.hw.s * tp c.hw.r.d + tp c.hw.t * derivative (tp c.hw.r.d) = 1 := by
+    have := congrArg CPolynomial.toPoly hh.1.2
+    rwa [CPolynomial.toPoly_add, CPolynomial.toPoly_mul, CPolynomial.toPoly_mul,
+      CPolynomial.derivative_toPoly, CPolynomial.toPoly_one] at this
+  have hvx : ∀ q : PQ, R.vx q = aeval R.x (tp q) := fun q => (aeval_def _ _).symm
+  rw [← R.toFF_val, val_eq_vecL, map_mul, map_inv₀, R.toFF_ιA, hvx, ← div_eq_mul_inv]
+  refine DPlace.NN_nil R p (k := c.k) hb ?_ (DPlace.NN_toFF R p hx (isIntegral_vecL hmax _))
+    (DPlace.NN_toFF R p hx (isIntegral_vecL hmax c.Q)) hx ?_
+  · rw [← map_pow, nil_eq hmax hn, map_mul, R.toFF_ιA, hvx]
+  · rw [← hvx, ← R.toFF_ιA]; exact (_root_.map_ne_zero _).2 (ιA_ne hd)
+
 end Risch.GCInt
