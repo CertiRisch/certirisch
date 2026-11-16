@@ -606,6 +606,9 @@ import Risch.NonVac.RouteLevel
 import Risch.NonVac.RouteLevel3
 import Risch.NonVac.Conserv
 import Risch.Spec
+import Risch.Spec.Tower.Level
+import Risch.Spec.Tower.Classes
+import Risch.Spec.Tower.Descent
 
 /-!
 # Risch: a verified integration procedure
