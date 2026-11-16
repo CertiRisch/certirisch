@@ -469,7 +469,7 @@ and refutable.
 
 **The command:** `python3 scripts/mutate_common.py notes/decisions/0034-mutants.json --root
 ~/scratch/wt-adr34`, with the harness's **proofs-on mode** (signed off by the lead, 2026-11-16; branch
-`mutate-proofs-on`, gate pending at the time of writing). The run used that branch's
+`mutate-proofs-on`, merged to `main` as `ad79b50`, record `3ca652b`). The run used that branch's
 `scripts/mutate_common.py`:
 - **executable mutants:** 26 proved helpers `sorry`'d, `#guard`s only;
 - **`prop_mutants`:** proofs kept; caught if anything fails to compile.
@@ -615,7 +615,7 @@ re-proved from it, statement unchanged). It is on branch `p11b-iff-any-oracle` (
 - full `lake build` green (4,523 jobs);
 - axioms `[propext, Classical.choice, Quot.sound]`;
 - pre-flight passed;
-- **queued in `gate_merge.sh`** (waiting for the lock at the time of writing).
+- **merged to `main`** through `gate_merge.sh` (`4bcf2fe`, record `05865d5`, local CI passed, 2026-11-16).
 
 **The amendment is now v3** (`RULE-9C-AMENDMENT.md`, review M4):
 - "correct" throughout;
@@ -637,7 +637,7 @@ re-proved from it, statement unchanged). It is on branch `p11b-iff-any-oracle` (
 **The mutation harness's proofs-on mode** (§7.8): **signed off** (lead, 2026-11-16).
 - branch `mutate-proofs-on`, with its self-test `scripts/test_mutate_common.py` (9 new cases with
   negative controls);
-- merged through `gate_merge.sh`.
+- merged through `gate_merge.sh` (`ad79b50`, record `3ca652b`, local CI passed, 2026-11-16).
 
 ## 11. Estimate and stop triggers
 
