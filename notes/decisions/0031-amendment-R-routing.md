@@ -447,6 +447,36 @@ lead, 2026-11-16).
 - **The 9 entries that do not finish** compiled in 30 minutes (§4a): ADR 0008's `integrateExpr`
   cost, not G0-F's.
 
+## 8. Build log (RF-1, RF-2; branch `adr31r-build`, 2026-11-16)
+
+- **RF-1.** `Risch/G0F/Route.lean` is Appendix A verbatim (521 lines: the draft's 517 plus its
+  imports), imported from `Risch.lean`; every statement proved, standard axioms only
+  (`check_axioms.sh`). `Test/G0FRouteChecks.lean` is Appendix B: **69** `#guard`s, 15.3 s,
+  4.0 GB (the commit `adr31r-build`'s RF-1 message says 59 in error; it is pushed and left
+  as is). `Test/Adr31RStatements.lean` (278 lines, 3.8 s) restates RF6–RF14 and RF8a verbatim
+  with `type_of%` rfl and `#same_binders`, and pins RF1–RF5 and RF2b (RF4's quantifier included)
+  by `rfl`; its negative control `scripts/test_adr31R_statements.py` (2 positive controls, 17
+  negative, all pass) is not yet a `fullsuite.sh` step (trust base: awaits the lead's sign-off).
+  Lemma map: `RISCH-0031-1`. Lean lines: 521 + 307 + 278 = **1,106**, inside §5's 950–1,200.
+- **RF-2.** `scripts/g0f_producer.py`/`g0f_produce_one.py --input` certify exactly `toG0F e` as
+  Lean prints it. `scripts/run_route5_corpus.py` (no gate lock, `nice 19`, 6 jobs, per-entry
+  limit 1,200 s; `--selftest`: 6 negative controls rejected) runs each of the 71 entries alone
+  through the compiled `routecheck` (`R5:<id>`). Result (`corpus/ROUTE5_RESULTS.md`):
+  **51 of 71 `g0f integral`**, 2 `base report rootOverLog` (the producer found no certificate:
+  out of memory on 3982, over its 600 s on 1714; `runG0F` then refuses and RF8 gives
+  `routeExpr4`'s report), **18 over 1,200 s** (`routeExpr4`'s cost, before G0-F runs). No stop
+  trigger fired: every `g0f` answer replaced a `rootOverLog` report (T4, T6), none was a refusal
+  or lacked a certificate (T1), reach 51 ≥ 44 (T5).
+  - Of §4a's 25 slow entries, 7 finish here (929–1,199 s). §4a had 16 finishing in 755–1,114 s;
+    9 of those 16 ran over 1,200 s here, under the load of 6 concurrent runs at `nice 19` on a
+    shared machine. The times are indicative; a quieter run would likely answer more of the 16.
+  - `routecheck` gains the R5 family for the **46 entries that finish within 600 s** (all under
+    25 s here); the 7 slow `g0f` answers are checked by the runner only (CI's step has a
+    30-minute limit). `--prefix R5:` passed every one; `--wrong` failed every one. The Sq, R3 and
+    R4 families are unchanged (369, 4, 260).
+- **NV-G0F** (§7) still holds: every `g0f` answer's user-facing statement is conditional on an
+  unproved model, and the README says so.
+
 ## Appendix A: the draft (`Draft.lean`, verbatim)
 
 ```lean
