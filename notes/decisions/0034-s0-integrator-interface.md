@@ -2,9 +2,8 @@
 
 **Status:** **draft v1, for the lead's review brief** (2026-11-15). Not signed off. Branch
 `adr34-s0` (`~/scratch/wt-adr34`).
-- **Number reservation (rule 14b):** commit `957e113` in a detached worktree off `origin/main`,
-  queued for push under the gate lock behind another session's gate. Its landing on `main` is
-  recorded below when it happens.
+- **Number reservation (rule 14b):** on `main` as `4181f30` (documentation-only, pushed under the gate
+  lock after the gate of `ca19a36`; 2026-11-15).
 - **Draft files** (Lean, outside the repo, as for ADRs 0029–0032): `~/scratch/adr34/Draft.lean`
   (Appendix A) and `Tests.lean` (Appendix B). The mutation spec is
   `notes/decisions/0034-mutants.json`.
