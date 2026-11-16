@@ -29,6 +29,7 @@ fresh() {  # fresh NAME: a copy of what tier 0 reads, in $T/NAME
   mkdir -p "$d/notes"
   cp -r Risch Risch.lean Test scripts .github "$d/"
   cp notes/lemma-map.md "$d/notes/"
+  cp -r notes/decisions "$d/notes/"  # check 7 reads the ADR file names
   echo "$d"
 }
 
@@ -102,7 +103,7 @@ expect headline 1 'headline `Risch.risch_sound` has no `proved` row' $LM
 
 # 5. a superseded row pointing to an ID that is not a row
 D=$(fresh superseded)
-printf '| ZZ-1 | x | y | an old name, replaced | `superseded` → NOPE-99 |\n' >>"$D/notes/lemma-map.md"
+printf '| INF-ZZ1 | x | y | an old name, replaced | `superseded` → NOPE-99 |\n' >>"$D/notes/lemma-map.md"
 expect superseded-bad-id 1 'superseded by `NOPE-99`, which is not a row' $LM
 
 # 6. the honest copy passes
@@ -111,7 +112,7 @@ expect honest 0 'preflight: passed' $PF
 
 # 7. --text-only does not check existence
 D=$(fresh unknown-name)
-printf '| ZZ-2 | x | y | `Risch.preflightNoSuchDeclaration_xyz` | `proved` |\n' >>"$D/notes/lemma-map.md"
+printf '| RISCH-0030-999 | x | y | `Risch.preflightNoSuchDeclaration_xyz` | `proved` |\n' >>"$D/notes/lemma-map.md"
 expect text-only-skips-existence 0 'existence, axioms and external names NOT checked' $LM
 
 # 8. the user-level hook copy is stale (main's hook changed, no refresh): pre-flight fails

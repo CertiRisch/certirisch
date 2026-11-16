@@ -63,6 +63,7 @@ jobs:
         # test_no_pattern_kill.py: the PreToolUse hook refusing pattern kills (rule 11; lead, 2026-11-11)
         # and checkouts of other commits (R5, rule 13; lead, 2026-11-15); test_install_user_hook.py: its
         # user-level install and the pre-flight check against main's copy (lead, 2026-11-15).
+        # test_lemma_map_merge.sh: the lemma map's union merge and the repeated-ID check (2026-11-16).
         # ADRs 0020-0025's and 0027's controls added (lead, 2026-11-14); before, fullsuite.sh alone ran
         # 20, 22, 23, 25 and 27, and nothing ran 21 or 24. ADRs 0028-0030's added (lead, 2026-11-15).
         run: |
@@ -75,7 +76,7 @@ jobs:
             scripts/test_adr25_statements.py scripts/test_adr27_statements.py \
             scripts/test_adr28_statements.py scripts/test_adr29_statements.py \
             scripts/test_adr30_statements.py scripts/test_no_pattern_kill.py \
-            scripts/test_install_user_hook.py
+            scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh
 
       - name: Failure-site check self-test (scripts/check_failure_sites.py)
         run: python3 scripts/test_check_failure_sites.py
