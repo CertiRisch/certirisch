@@ -431,7 +431,35 @@ def produce(text, steps_phi=None):
     f = f.subs(sp.Symbol("x"), x) if sp.Symbol("x") != x else f
     tr = Translator()
     fe = tr.go(f)
-    ev = Evaluator(tr.nodes)
+    return produce_input(tr.nodes, fe, steps_phi)
+
+
+def input_from_json(j):
+    """ADR 0031 amendment R, RF-2: `toG0F e` as Lean prints it (JSON: nodes `[[base, q], …]` and the
+    integrand `f`, each RExpr as `["x"]`, `["rat", "p/q"]`, `["add", a, b]`, `["mul", a, b]`,
+    `["neg", a]`, `["inv", a]`, `["pow", a, k]`, `["root", i]`) -> (nodes, fe) in this file's form."""
+    def tup(t):
+        k = t[0]
+        if k == "x":
+            return ("x",)
+        if k == "rat":
+            return ("rat", sp.Rational(t[1]))
+        if k in ("add", "mul"):
+            return (k, tup(t[1]), tup(t[2]))
+        if k in ("neg", "inv"):
+            return (k, tup(t[1]))
+        if k == "pow":
+            return ("pow", tup(t[1]), int(t[2]))
+        if k == "root":
+            return ("root", int(t[1]))
+        raise Refuse(f"bad input node {k}")
+    return [(tup(b), int(q)) for b, q in j["nodes"]], tup(j["f"])
+
+
+def produce_input(nodes, fe, steps_phi=None):
+    """The certificate for a given input (nodes, f): the router's `toG0F e` (amendment R, RF-2) or
+    the translation above. -> (nodes, f, invs, factors) or Refuse."""
+    ev = Evaluator(nodes)
     e = ev.run(fe)
     Fs = factors_of(ev, e)
     facs = []
@@ -447,7 +475,7 @@ def produce(text, steps_phi=None):
         if cd is None:
             raise Refuse("no coordinate found")
         facs.append((F, cd, X, W, path))
-    return tr.nodes, fe, ev.invs, facs
+    return nodes, fe, ev.invs, facs
 
 
 # ---------------------------------------------------------------------------------------------

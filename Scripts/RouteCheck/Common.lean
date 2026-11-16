@@ -139,6 +139,27 @@ def r4s (s : Sugar) : String :=
   | .ok p => r4 pr0 pr20 p.expr
   | .error m => s!"parse error: {m}"
 
+/-! ADR 0031 amendment R, stage RF-2: the R5 family. Each check runs `routeExpr5` once on a
+genus-0 entry (the library's sugar, empty `pr`, `pr2`, G0-F's certificate for `toG0F e` as `prF`)
+and prints its verdict and route: `g0f integral`, or `base` with `routeExpr4`'s verdict and, for a
+report, its kind. A `g0f` answer replaced a `rootOverLog` report by RF9 (`routeExpr5_g0f`), so the
+replaced answer is not recomputed (it would double the time of the slow entries). -/
+
+def rk5 : Risch.Build.ReportKind → String
+  | .undefined => "undefined" | .logConst => "logConst" | .expConst => "expConst"
+  | .rootOverLog => "rootOverLog" | .expPair => "expPair" | .logPair => "logPair"
+
+def via5 {e : Expr} : Risch.G0F.Route.Routed5 e → String
+  | .g0f _ (.integral ..) => "g0f integral"
+  | .g0f _ (.refused _) => "g0f refused"
+  | .base (.base (.base (.base (.direct (.report _ o _))))) => s!"base report {rk5 o.kind}"
+  | .base r => s!"base {vstr r.verdict}"
+
+def r5s (s : Sugar) (c : Risch.G0F.G0FCert) : String :=
+  match desugar s with
+  | .ok p => via5 (Risch.G0F.Route.routeExpr5 pr0 pr20 (fun _ => some c) p.expr)
+  | .error m => s!"parse error: {m}"
+
 /-- One check: the computed answer, the recorded one, and a wrong one (`--wrong`), and its recorded
 time in ms (`corpus/routecheck_times.json`; 0 if none), for slowest-first scheduling. -/
 structure Check where
