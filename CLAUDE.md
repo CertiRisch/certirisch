@@ -97,10 +97,43 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     through author-chosen sub-instances).
     **Any output that cites or depends on a sub-problem** (certificates,
     `unknown` reasons, cited questions) must use sub-problems **computed
-    by the run from `f`**, never chosen. Its statements must say so:
-    the driver's body equations fix where each cited sub-problem comes
-    from (ADR 0005 P11.14–P11.15; review 3's fakes cited chosen
-    questions and satisfied every weaker statement).
+    by the run from `f` and from the checked answers the run has
+    received**, never chosen by a producer outside a checker. "Computed
+    from `f`" means by the specification program for `f` with the
+    library's fixed oracle. Its statements must say so: the driver's
+    body equations fix where each cited sub-problem comes from (ADR 0005
+    P11.14–P11.15; review 3's fakes cited chosen questions and satisfied
+    every weaker statement).
+    - **Dependence on checked answers must be stated.** A statement
+      about cited questions names the checked answers they may depend on
+      (e.g. "a function of `f` and of the checked answers on the run's
+      path", ADR 0034 S5 `cited_congr`). Where a stage receives a choice
+      the mathematics leaves free (a basis, a solution, a normalization
+      up to constants), that freedom is part of the statement, not
+      hidden.
+    - **Completeness and `unknown`-iff statements are invariant under
+      the choice of correct answers.** Any statement that claims
+      completeness, totality, or an iff for `unknown` (in the shape of
+      `risch_unknown_iff`) must hold whichever **correct** answers
+      (answers whose stated meaning holds; not necessarily checkable)
+      the run's questions receive, and say so, in one of two forms:
+      (a) **canonical checked answers:** the checker accepts at most one
+      answer per question (e.g. a reduced row-echelon basis over the
+      constants, a normalized log part, recomputation of a verified
+      procedure); the statement is about the canonical checked answers,
+      and the cited set is invariant under them (ADR 0034 S6
+      `cited_invariant`); or (a′) **the ∀-choice form:** the statement
+      is proved for every correct answer function (e.g. every correct,
+      decisive oracle, as `runUW_int_iff_of_correct`), or is proved in
+      the library as an instance of such a lemma (e.g.
+      `risch_unknown_iff`: `runUW_trueOracle_int_iff` is proved from
+      `runUW_int_iff_of_correct`, `4bcf2fe`). A statement whose
+      conclusion mentions cited questions (e.g. `risch_unknown_local_iff`'s
+      `q.Good`) also needs those questions computed by deterministic,
+      verified procedures, or by canonical answers.
+    - The provenance-body sign-off (under "Definitions need human
+      sign-off") is unchanged: the type system enforces neither form.
+    (Lead, 2026-11-16; the rule-9c audit and ADR 0034's reviews.)
 10. Independent review sessions change no repo files. They work in
     ~/scratch/review-<topic>/ and write their final report to
     REPORT.md there, as well as printing it. The main session then
@@ -234,6 +267,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       default limit (×4 on GitHub), `ci_local.sh` stops its container after
       `CI_LOCAL_TIMEOUT_SECS` (3 h), and `ci.yml`'s job has
       `timeout-minutes: 240`.
+    - To release a lock held by a flock-wrapped command, stop the whole
+      chain (flock, its timeout, the runner and its children): children
+      inherit the lock's file descriptor, so killing flock alone leaves the
+      lock held. Verify with `flock -n` afterwards. (Found by the g5
+      session, 2026-11-16.) Rule 11 still applies: by PID, only this
+      session's own processes.
     - A FAILED or ERROR record blocks the push: stop and report it before
       anything else. One exception: if the record says `Busy: yes` and
       only a timing-sensitive step failed (array timing, the 300 s
@@ -454,6 +493,29 @@ review, and include the results in the ADR:
     non-vacuous: its perturbation is genuinely false, or its forgery is
     near an honest certificate. Why: ADR 0030 S7d review, M-1 (lead,
     2026-11-15).
+13. **Implementations of a level's questions prove `ImplSound`, and
+    `ImplDecides` for any completeness claim.** Every stage ADR that
+    implements a level's questions must prove `ImplSound` for its
+    implementations (`flatten_sound`'s obligation, ADR 0034): every
+    explicit `no` an implementation returns is true. **Prefer a checkable
+    negative answer (`.ans no`, re-checked); use `.no` only where the
+    class has none.** An implementation that cannot decide returns
+    `open`; its question is passed through and cited (an `unknown`). But
+    an implementation that claims `no` falsely makes a composed run
+    answer `notElementary` with nothing cited, and nothing checks this
+    at run time. **A producer never determines a `.no`;** the stricter
+    rule "untrusted producers sit only at leaf oracles, never inside an
+    implementation" is kept, because it is easy to audit and one
+    refactor away from the precise one. **Any completeness,
+    `unknown`-iff or never-`unknown` claim also proves `ImplExact` and
+    `ImplDecides`** (`flatten_complete`'s and `no_passthrough`'s
+    obligations): without `ImplDecides`, a do-nothing implementation is
+    exact and its composition "complete" while every run cites the upper
+    question itself. Every class that can be cited (every leaf and every
+    implemented class) has a realization-independent, faithful `Pess`
+    (`PessFaithful`, with a question where it holds and one where it
+    fails). Why: ADR 0034 §6.3, §7.2 (the `implNone`, `implLiar` and
+    `implNone_not_decides` tests) and its reviews (lead, 2026-11-16).
 
 ## Lean conventions
 

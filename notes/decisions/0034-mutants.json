@@ -1,0 +1,230 @@
+{
+ "draft": "/home/claude/scratch/adr34/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr34/Tests.lean"
+ ],
+ "helpers": [
+  "eval_bind",
+  "path_bind",
+  "eval_path_congr",
+  "stratOf_checked",
+  "mem_cited",
+  "cited_congr",
+  "cited_invariant",
+  "eval_mapL",
+  "path_mapL",
+  "flatten_ask",
+  "lift_eq",
+  "cont_eval_path",
+  "eval_flatten",
+  "path_flatten",
+  "lift_checked",
+  "admissible_lift",
+  "flatten_sound",
+  "implSound_comp",
+  "refines_sound",
+  "recomputeClass_canonical",
+  "report_sound",
+  "exists_decisive_correct",
+  "unknown_iff",
+  "lift_correct",
+  "flatten_complete",
+  "no_passthrough",
+  "inj_sound"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 stratOf: no re-check",
+   "old": "  | some a => if P.chk q a then some a else none\n  | none => none\n\ntheorem stratOf_checked",
+   "new": "  | some a => some a\n  | none => none\n\ntheorem stratOf_checked"
+  },
+  {
+   "name": "M2 cited: isSome",
+   "old": "(p.path (stratOf O)).filter (fun q => (stratOf O q).isNone)",
+   "new": "(p.path (stratOf O)).filter (fun q => (stratOf O q).isSome)"
+  },
+  {
+   "name": "M3 cited: whole path",
+   "old": "(p.path (stratOf O)).filter (fun q => (stratOf O q).isNone)",
+   "new": "(p.path (stratOf O))"
+  },
+  {
+   "name": "M4 report: unknown and notElementary swapped",
+   "old": "if (cited O p).isEmpty then .notElementary else .unknown (cited O p)",
+   "new": "if (cited O p).isEmpty then .unknown (cited O p) else .notElementary"
+  },
+  {
+   "name": "M5 report: neg always notElementary",
+   "old": "if (cited O p).isEmpty then .notElementary else .unknown (cited O p)",
+   "new": ".notElementary"
+  },
+  {
+   "name": "M7 path: drops the asked question",
+   "old": "  | ask q k => q :: path σ (k (σ q))",
+   "new": "  | ask q k => path σ (k (σ q))"
+  },
+  {
+   "name": "M8 eval: ignores the answer",
+   "old": "  | ask q k => eval σ (k (σ q))",
+   "new": "  | ask q k => eval σ (k none)"
+  },
+  {
+   "name": "M10 bind: ignores the answer",
+   "old": "  | ask q k, f => ask q (fun o => bind (k o) f)",
+   "new": "  | ask q k, f => ask q (fun _ => bind (k none) f)"
+  },
+  {
+   "name": "M11 inj: drops the answer",
+   "old": "  | .ask q k => .ask ⟨i, q⟩ (fun o => Prog.inj i (k o))",
+   "new": "  | .ask q k => .ask ⟨i, q⟩ (fun _ => Prog.inj i (k none))"
+  },
+  {
+   "name": "M12 report: pos reported as notElementary",
+   "old": "  | .pos c => .integral c\n  | .invalid w => .invalidTower w",
+   "new": "  | .pos _ => .notElementary\n  | .invalid w => .invalidTower w"
+  },
+  {
+   "name": "M6 pass-through dropped on open",
+   "old": "    | .open_ => .ask (.inr q) (fun o' => flatten impl (k o'))\n\n/-- The level-1 strategy",
+   "new": "    | .open_ => flatten impl (k none)\n\n/-- The level-1 strategy"
+  },
+  {
+   "name": "M9 flatten: no re-check",
+   "old": "  | .ask q k => (Prog.mapL (impl q)).bind fun o => match o with\n    | .ans a => if P₁.chk q a then",
+   "new": "  | .ask q k => (Prog.mapL (impl q)).bind fun o => match o with\n    | .ans a => if true then"
+  },
+  {
+   "name": "M13 pass-through dropped on rejected answers",
+   "old": "    | .ans a => if P₁.chk q a then flatten impl (k (some a))\n        else .ask (.inr q) (fun o' => flatten impl (k o'))\n    | .no => flatten impl (k none)\n    | .open_ => .ask (.inr q) (fun o' => flatten impl (k o'))\n\n/-- The level-1 strategy",
+   "new": "    | .ans a => if P₁.chk q a then flatten impl (k (some a))\n        else flatten impl (k none)\n    | .no => flatten impl (k none)\n    | .open_ => .ask (.inr q) (fun o' => flatten impl (k o'))\n\n/-- The level-1 strategy"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 Checked := True",
+   "old": "def Checked (σ : Strategy P) : Prop := ∀ q a, σ q = some a → P.chk q a = true",
+   "new": "def Checked (σ : Strategy P) : Prop := True"
+  },
+  {
+   "name": "P2 AdmissibleOn := True",
+   "old": "def AdmissibleOn (σ : Strategy P) (qs : List P.Q) : Prop := ∀ q ∈ qs, σ q = none → P.Pess q",
+   "new": "def AdmissibleOn (σ : Strategy P) (qs : List P.Q) : Prop := True"
+  },
+  {
+   "name": "P3 SoundProg: negatives without admissibility",
+   "old": "  (∀ σ : Strategy P, Checked σ → AdmissibleOn σ (p.path σ) → sp.Ok (p.eval σ))\n\n/-! ### The driver",
+   "new": "  (∀ σ : Strategy P, Checked σ → sp.Ok (p.eval σ))\n\n/-! ### The driver"
+  },
+  {
+   "name": "P4 Canonical := True",
+   "old": "def Canonical (P : Problems) : Prop := ∀ q (a b : P.A q), P.chk q a = true → P.chk q b = true → a = b",
+   "new": "def Canonical (P : Problems) : Prop := True"
+  },
+  {
+   "name": "P5 ImplSound without AdmissibleOn",
+   "old": "def ImplSound (impl : Impl P₀ P₁) : Prop :=\n  ∀ q (σ : Strategy P₀), Checked σ → AdmissibleOn σ ((impl q).path σ) →",
+   "new": "def ImplSound (impl : Impl P₀ P₁) : Prop :=\n  ∀ q (σ : Strategy P₀), Checked σ →"
+  },
+  {
+   "name": "P6 Refines without AdmissibleOn",
+   "old": "  ∀ σ : Strategy P, Checked σ → AdmissibleOn σ (p.path σ) → p.eval σ = run σ",
+   "new": "  ∀ σ : Strategy P, Checked σ → p.eval σ = run σ"
+  },
+  {
+   "name": "P7 resSpec: neg := True",
+   "old": "    | .neg => NotElem\n\n/-- **D8d.**",
+   "new": "    | .neg => True\n\n/-- **D8d.**"
+  },
+  {
+   "name": "P8 resSpec: invalid := True",
+   "old": "    | .invalid w => Invalid w\n    | .neg => NotElem",
+   "new": "    | .invalid _ => True\n    | .neg => NotElem"
+  },
+  {
+   "name": "P9 Answer.Holds: unknown := True",
+   "old": "  | .unknown qs => (∀ q ∈ qs, Pess q) → NotElem",
+   "new": "  | .unknown _ => True"
+  },
+  {
+   "name": "P10 Answer.Holds: unknown without Pess",
+   "old": "  | .unknown qs => (∀ q ∈ qs, Pess q) → NotElem",
+   "new": "  | .unknown _ => NotElem"
+  },
+  {
+   "name": "P11 Answer.Holds: invalidTower := True",
+   "old": "  | .invalidTower w => Invalid w\n  | .unknown",
+   "new": "  | .invalidTower _ => True\n  | .unknown"
+  },
+  {
+   "name": "P12 PessFaithful := True",
+   "old": "def PessFaithful (P : Problems) (Holds : P.Q → Prop) : Prop := ∀ q, P.Pess q ↔ ¬ Holds q",
+   "new": "def PessFaithful (P : Problems) (Holds : P.Q → Prop) : Prop := True"
+  },
+  {
+   "name": "P13 Correct := True",
+   "old": "def Correct (σ : Strategy P) : Prop := ∀ q a, σ q = some a → P.Ok q a",
+   "new": "def Correct (σ : Strategy P) : Prop := True"
+  },
+  {
+   "name": "P14 DecisiveOn := True",
+   "old": "def DecisiveOn (σ : Strategy P) (p : Prog P R) : Prop := ∀ q ∈ p.path σ, σ q ≠ none",
+   "new": "def DecisiveOn (σ : Strategy P) (p : Prog P R) : Prop := True"
+  },
+  {
+   "name": "P15 CompleteProg without Correct",
+   "old": "  ∀ σ : Strategy P, Correct σ → DecisiveOn σ p → (Goal ↔ ∃ c, p.eval σ = .pos c)",
+   "new": "  ∀ σ : Strategy P, DecisiveOn σ p → (Goal ↔ ∃ c, p.eval σ = .pos c)"
+  },
+  {
+   "name": "P16 CompleteProg: one direction only",
+   "old": "  ∀ σ : Strategy P, Correct σ → DecisiveOn σ p → (Goal ↔ ∃ c, p.eval σ = .pos c)",
+   "new": "  ∀ σ : Strategy P, Correct σ → DecisiveOn σ p → (Goal → ∃ c, p.eval σ = .pos c)"
+  },
+  {
+   "name": "P17 OkComplete := True",
+   "old": "def OkComplete (P : Problems) : Prop := ∀ q, ∃ a, P.Ok q a",
+   "new": "def OkComplete (P : Problems) : Prop := True"
+  },
+  {
+   "name": "P18 ImplExact without Correct",
+   "old": "def ImplExact (impl : Impl P₀ P₁) : Prop :=\n  ∀ q (σ : Strategy P₀), Correct σ →",
+   "new": "def ImplExact (impl : Impl P₀ P₁) : Prop :=\n  ∀ q (σ : Strategy P₀),"
+  },
+  {
+   "name": "P19 CompleteProgE without AdmissibleOn",
+   "old": "  ∀ σ : Strategy P, Correct σ → AdmissibleOn σ (p.path σ) → (Goal ↔ ∃ c, p.eval σ = .pos c)",
+   "new": "  ∀ σ : Strategy P, Correct σ → (Goal ↔ ∃ c, p.eval σ = .pos c)"
+  },
+  {
+   "name": "P20 Real: constants dropped (D11, deferred)",
+   "old": "  constants : ∀ z : L, z′ = 0 → z ∈ Set.range (algebraMap C L)\n  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤\n\nstructure DiffHom",
+   "new": "  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤\n\nstructure DiffHom"
+  },
+  {
+   "name": "P21 MonoStep.Regular := True (D11, deferred)",
+   "old": "  ∀ a : s.up.E, s.up.D a = 0 → ∃ b : k.E, k.D b = 0 ∧ a = s.emb b",
+   "new": "  True"
+  },
+  {
+   "name": "P22 DiffHom: deriv dropped (D11, deferred)",
+   "old": "  toAlgHom : L →ₐ[C] L'\n  deriv : ∀ a, toAlgHom (a′) = (toAlgHom a)′\n",
+   "new": "  toAlgHom : L →ₐ[C] L'\n"
+  },
+  {
+   "name": "P23 ImplDecides := True",
+   "old": "def ImplDecides (impl : Impl P₀ P₁) : Prop :=\n  ∀ q (σ : Strategy P₀), Checked σ → DecisiveOn σ (impl q) →\n    (∃ a, (impl q).eval σ = .ans a ∧ P₁.chk q a = true) ∨ (impl q).eval σ = .no",
+   "new": "def ImplDecides (impl : Impl P₀ P₁) : Prop := True"
+  },
+  {
+   "name": "P24 ImplDecides: explicit no not allowed",
+   "old": "    (∃ a, (impl q).eval σ = .ans a ∧ P₁.chk q a = true) ∨ (impl q).eval σ = .no",
+   "new": "    (∃ a, (impl q).eval σ = .ans a ∧ P₁.chk q a = true)"
+  }
+ ],
+ "prop_survivors": {
+  "P21": "D11 (MonoStep.Regular) is a proposal whose sign-off is deferred to S1; S13 is a sorry'd statement, so nothing proved uses it (debt of S1)",
+  "P22": "D11 (DiffHom.deriv) is a proposal whose sign-off is deferred to S3; S11–S13 are sorry'd (debt of S3)"
+ }
+}
