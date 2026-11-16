@@ -1,0 +1,1557 @@
+{
+ "secs_limit": 1200,
+ "jobs": 6,
+ "entries": 71,
+ "rows": [
+  {
+   "id": "G0F-2528",
+   "file": "1.1.1.2 (a+b x)^m (c+d x)^n.m",
+   "line": 2528,
+   "integrand": "(-1 + x)^(1/3)/(1 + x)^(1/3)",
+   "sympy": "(x - 1)**(1/3)/(x + 1)**(1/3)",
+   "phis": [],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/3\" (Sugar.num \"1/3\")) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/3\" (Sugar.num \"1/3\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (1)))))])])], [⟨[((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (1))), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0))], ((qq 0 (-1) * (tl 0) ^ 3) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-1))), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 50,
+    "result": "produced"
+   },
+   "routecheck_secs": 1.3,
+   "ms": 307,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1464",
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1464,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)*x^2",
+   "sympy": "x**2*(x + 1)**(1/4)/(1 - x)**(1/4)",
+   "phis": [],
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/4\" (Sugar.num \"1/4\"))) (mkPow (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") Sugar.x)) \"1/4\" (Sugar.num \"1/4\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1)))))])])], [⟨[((qq 0 (1) * (tl 0) ^ 9) + (qq 0 (1) * (tl 0) ^ 8)) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), ((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 9) + (qq 0 (-2) * (tl 0) ^ 5) + (qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 8) + (qq 0 (2) * (tl 0) ^ 4) + (qq 0 (1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 51,
+    "result": "produced"
+   },
+   "routecheck_secs": 1.5,
+   "ms": 408,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1465",
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1465,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)*x^1",
+   "sympy": "x*(x + 1)**(1/4)/(1 - x)**(1/4)",
+   "phis": [],
+   "sugar": "(Sugar.mul (Sugar.mul Sugar.x (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/4\" (Sugar.num \"1/4\"))) (mkPow (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") Sugar.x)) \"1/4\" (Sugar.num \"1/4\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1)))))])])], [⟨[((qq 0 (1) * (tl 0) ^ 5) + (qq 0 (1) * (tl 0) ^ 4)) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), ((qq 0 (1))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 5) + (qq 0 (-1) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 51,
+    "result": "produced"
+   },
+   "routecheck_secs": 1.3,
+   "ms": 294,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1466",
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1466,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)*x^0",
+   "sympy": "(x + 1)**(1/4)/(1 - x)**(1/4)",
+   "phis": [],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/4\" (Sugar.num \"1/4\")) (mkPow (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") Sugar.x)) \"1/4\" (Sugar.num \"1/4\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1)))))])])], [⟨[((qq 0 (1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (1))), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 51,
+    "result": "produced"
+   },
+   "routecheck_secs": 1.2,
+   "ms": 266,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1467",
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1467,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^1",
+   "sympy": "(x + 1)**(1/4)/(x*(1 - x)**(1/4))",
+   "phis": [],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/4\" (Sugar.num \"1/4\")) (mkPow (Sugar.mul Sugar.x (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") Sugar.x)) \"1/4\" (Sugar.num \"1/4\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)))))])])], [⟨[((qq 0 (1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 5) + (qq 0 (-1) * (tl 0) ^ 4)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1) * (tl 0)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 5) + (qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 51,
+    "result": "produced"
+   },
+   "routecheck_secs": 1.1,
+   "ms": 394,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1468",
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1468,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^2",
+   "sympy": "(x + 1)**(1/4)/(x**2*(1 - x)**(1/4))",
+   "phis": [],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/4\" (Sugar.num \"1/4\")) (mkPow (Sugar.mul (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") Sugar.x)) \"1/4\" (Sugar.num \"1/4\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-1) * (tl 0) ^ 2))))])])], [⟨[((qq 0 (1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 9) + (qq 0 (-1) * (tl 0) ^ 8)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1) * (tl 0) ^ 2), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 9) + (qq 0 (2) * (tl 0) ^ 5) + (qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 8) + (qq 0 (-2) * (tl 0) ^ 4) + (qq 0 (1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.6,
+    "peak_mb": 52,
+    "result": "produced"
+   },
+   "routecheck_secs": 1.2,
+   "ms": 309,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1469",
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1469,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^3",
+   "sympy": "(x + 1)**(1/4)/(x**3*(1 - x)**(1/4))",
+   "phis": [],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/4\" (Sugar.num \"1/4\")) (mkPow (Sugar.mul (mkPow Sugar.x \"3\" (Sugar.num \"3\")) (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") Sugar.x)) \"1/4\" (Sugar.num \"1/4\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1) * (tl 0) ^ 3))))])])], [⟨[((qq 0 (1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 13) + (qq 0 (-1) * (tl 0) ^ 12)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1) * (tl 0) ^ 3), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 13) + (qq 0 (3) * (tl 0) ^ 9) + (qq 0 (3) * (tl 0) ^ 5) + (qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 12) + (qq 0 (-3) * (tl 0) ^ 8) + (qq 0 (3) * (tl 0) ^ 4) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.7,
+    "peak_mb": 52,
+    "result": "produced"
+   },
+   "routecheck_secs": 1.4,
+   "ms": 470,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1470",
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1470,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^4",
+   "sympy": "(x + 1)**(1/4)/(x**4*(1 - x)**(1/4))",
+   "phis": [],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/4\" (Sugar.num \"1/4\")) (mkPow (Sugar.mul (mkPow Sugar.x \"4\" (Sugar.num \"4\")) (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") Sugar.x)) \"1/4\" (Sugar.num \"1/4\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 5) + (qq 0 (-1) * (tl 0) ^ 4))))])])], [⟨[((qq 0 (1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 17) + (qq 0 (-1) * (tl 0) ^ 16)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1) * (tl 0) ^ 4), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 17) + (qq 0 (4) * (tl 0) ^ 13) + (qq 0 (6) * (tl 0) ^ 9) + (qq 0 (4) * (tl 0) ^ 5) + (qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 16) + (qq 0 (-4) * (tl 0) ^ 12) + (qq 0 (6) * (tl 0) ^ 8) + (qq 0 (-4) * (tl 0) ^ 4) + (qq 0 (1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.8,
+    "peak_mb": 52,
+    "result": "produced"
+   },
+   "routecheck_secs": 1.6,
+   "ms": 848,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1471",
+   "file": "1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m",
+   "line": 1471,
+   "integrand": "(1 + x)^(1/4)/(1 - x)^(1/4)/x^5",
+   "sympy": "(x + 1)**(1/4)/(x**5*(1 - x)**(1/4))",
+   "phis": [],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/4\" (Sugar.num \"1/4\")) (mkPow (Sugar.mul (mkPow Sugar.x \"5\" (Sugar.num \"5\")) (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") Sugar.x)) \"1/4\" (Sugar.num \"1/4\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 6) + (qq 0 (-1) * (tl 0) ^ 5))))])])], [⟨[((qq 0 (1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 21) + (qq 0 (-1) * (tl 0) ^ 20)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1) * (tl 0) ^ 5), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 21) + (qq 0 (5) * (tl 0) ^ 17) + (qq 0 (10) * (tl 0) ^ 13) + (qq 0 (10) * (tl 0) ^ 9) + (qq 0 (5) * (tl 0) ^ 5) + (qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 20) + (qq 0 (-5) * (tl 0) ^ 16) + (qq 0 (10) * (tl 0) ^ 12) + (qq 0 (-10) * (tl 0) ^ 8) + (qq 0 (5) * (tl 0) ^ 4) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.8,
+    "peak_mb": 52,
+    "result": "produced"
+   },
+   "routecheck_secs": 2.2,
+   "ms": 1322,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-3670",
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 3670,
+   "integrand": "Sqrt[1 + Sqrt[x]]*Sqrt[x]",
+   "sympy": "sqrt(x)*sqrt(sqrt(x) + 1)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0) ^ 3) + (qq 0 (1) * (tl 0) ^ 2), (qq 0 (0)), (qq 0 (-2) * (tl 0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), ((qq 0 (-1))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), ((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2))], (qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (1)), (qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.7,
+   "ms": 9768,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-3671",
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 3671,
+   "integrand": "Sqrt[1 + Sqrt[x]]/Sqrt[x]",
+   "sympy": "sqrt(sqrt(x) + 1)/sqrt(x)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")) (mkPow (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)))))])])], [⟨[((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2)), (qq 0 (0)), ((qq 0 (-2))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (-1)), (qq 0 (0)), (qq 0 (1) * (tl 0))], (qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (1)), ((qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.4,
+   "ms": 9542,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-3905",
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 3905,
+   "integrand": "1/Sqrt[1 + x^(1/3)]",
+   "sympy": "1/sqrt(x**(1/3) + 1)",
+   "phis": [
+    "t**3"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (mkPow (Sugar.add (mkPow Sugar.x \"1/3\" (Sugar.num \"1/3\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (1))))), (.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (1))))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (1)))))])])], [⟨[((qq 0 (-1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (1))), (qq 0 (0)), ((qq 0 (3))) / ((qq 0 (1) * (tl 0)) + (qq 0 (1))), (qq 0 (0)), ((qq 0 (-3))) / ((qq 0 (1) * (tl 0)) + (qq 0 (1))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (-1) * (tl 0) ^ 6) + (qq 0 (3) * (tl 0) ^ 4) + (qq 0 (-3) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 6)), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.6,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.6,
+   "ms": 9696,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-3981",
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 3981,
+   "integrand": "Sqrt[-1 + x^(2/3)]/x^(1/3)",
+   "sympy": "sqrt(x**(2/3) - 1)/x**(1/3)",
+   "phis": [
+    "t**3"
+   ],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"2/3\" (Sugar.num \"2/3\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (mkPow Sugar.x \"1/3\" (Sugar.num \"1/3\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)))))])])], [⟨[((qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2)), (qq 0 (0)), (qq 0 (3)), (qq 0 (0)), (qq 0 (-3)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0)), (qq 0 (1) * (tl 0)), (qq 0 (-1) * (tl 0)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (-1) * (tl 0) ^ 6) + (qq 0 (-3) * (tl 0) ^ 4) + (qq 0 (-3) * (tl 0) ^ 2) + (qq 0 (-1))) / ((qq 0 (8) * (tl 0) ^ 3)), ((qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.6,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 21.7,
+   "ms": 20702,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-3982",
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 3982,
+   "integrand": "(1 + x^(2/3))^(3/2)/x^(1/3)",
+   "sympy": "(x**(2/3) + 1)**(3/2)/x**(1/3)",
+   "phis": [
+    "t**3"
+   ],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"2/3\" (Sugar.num \"2/3\")) (Sugar.num \"1\")) \"3/2\" (Sugar.num \"3/2\")) (mkPow (mkPow Sugar.x \"1/3\" (Sugar.num \"1/3\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": null,
+   "want": "base report rootOverLog",
+   "producer": {
+    "status": "memory",
+    "secs": 414.9,
+    "peak_mb": 6146
+   },
+   "routecheck_secs": 20.7,
+   "ms": 19800,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-4031",
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 4031,
+   "integrand": "Sqrt[3 - 1/Sqrt[x]]",
+   "sympy": "sqrt(3 - 1/sqrt(x))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(mkPow (Sugar.add (Sugar.num \"3\") (Sugar.mul (Sugar.num \"-1\") (Sugar.mul (Sugar.num \"1\") (mkPow (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\"))))) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[(.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)))))])], [⟨[((qq 0 (9) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), (qq 0 (-6)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-6) * (tl 0) ^ 2) + (qq 0 (9))), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.5,
+   "ms": 9549,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-4038",
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 4038,
+   "integrand": "1/Sqrt[1 + 1/Sqrt[x]]",
+   "sympy": "1/sqrt(1 + 1/sqrt(x))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"1\") (mkPow (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)))))]), (.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))))), (.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1)))))])])], [⟨[((qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), ((qq 0 (-2) * (tl 0))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4)) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (1))), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.4,
+   "ms": 9497,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-5226",
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 5226,
+   "integrand": "1/Sqrt[1 + Sqrt[1/x]]",
+   "sympy": "1/sqrt(sqrt(1/x) + 1)",
+   "phis": [
+    "t**(-2)"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (mkPow (Sugar.add (mkPow (Sugar.mul (Sugar.num \"1\") (mkPow Sugar.x \"-1\" (Sugar.num \"-1\"))) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))))), (.c (((qq 0 (-1) * (tl 0))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1)))))])])], [⟨[((qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), ((qq 0 (-2) * (tl 0))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4)) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (1))), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.6,
+   "ms": 9620,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-5392",
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 5392,
+   "integrand": "Sqrt[Sqrt[1/x] + 1/x]",
+   "sympy": "sqrt(sqrt(1/x) + 1/x)",
+   "phis": [
+    "t**(-2)"
+   ],
+   "sugar": "(mkPow (Sugar.add (mkPow (Sugar.mul (Sugar.num \"1\") (mkPow Sugar.x \"-1\" (Sugar.num \"-1\"))) \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"1\") (mkPow Sugar.x \"-1\" (Sugar.num \"-1\")))) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2)), (qq 0 (0)), ((qq 0 (-2))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), (qq 0 (1))], [((qq 0 (1))) / ((qq 0 (1) * (tl 0))), (qq 0 (1)), (qq 0 (-1)), (qq 0 (0))], ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 4)), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 11.2,
+   "ms": 10159,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-5393",
+   "file": "1.1.3.2 (c x)^m (a+b x^n)^p.m",
+   "line": 5393,
+   "integrand": "Sqrt[2 + Sqrt[1/x] + 1/x]",
+   "sympy": "sqrt(sqrt(1/x) + 2 + 1/x)",
+   "phis": [
+    "t**(-2)"
+   ],
+   "sugar": "(mkPow (Sugar.add (Sugar.add (mkPow (Sugar.mul (Sugar.num \"1\") (mkPow Sugar.x \"-1\" (Sugar.num \"-1\"))) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"1\") (mkPow Sugar.x \"-1\" (Sugar.num \"-1\")))) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (3) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2)), (qq 0 (0)), ((qq 0 (-4) * (tl 0)) + (qq 0 (-2))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), (qq 0 (1))], [((qq 0 (2) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0))), (qq 0 (1)), (qq 0 (-1)), (qq 0 (0))], ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-4) * (tl 0) ^ 2) + (qq 0 (4))), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (2))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 50,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.3,
+   "ms": 9537,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-680",
+   "file": "1.1.3.3 (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 680,
+   "integrand": "1/(Sqrt[-1 - Sqrt[x]]*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + x])",
+   "sympy": "1/(sqrt(-sqrt(x) - 1)*sqrt(sqrt(x) - 1)*sqrt(x + 1))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul (Sugar.mul (mkPow (Sugar.add (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])]), (.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])])]), (.p [(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])]), (.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1))))), (.c ((qq 0 (0))))])])])])], [⟨[((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (1))], [((qq 0 (-1))) / ((qq 0 (1) * (tl 0))), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0)))], ((qq 0 (-2) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1)))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.9,
+    "peak_mb": 50,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1371",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1371,
+   "integrand": "x^(5/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]",
+   "sympy": "x**(5/2)*sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"5/2\" (Sugar.num \"5/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0) ^ 6) + (qq 0 (1) * (tl 0) ^ 5), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), ((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2))], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 6) + (qq 0 (1) * (tl 0) ^ 5)) / ((qq 0 (8) * (tl 0) ^ 3) + (qq 0 (12) * (tl 0) ^ 2) + (qq 0 (6) * (tl 0)) + (qq 0 (1)))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1372",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1372,
+   "integrand": "x^(3/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]",
+   "sympy": "x**(3/2)*sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"3/2\" (Sugar.num \"3/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0) ^ 4) + (qq 0 (1) * (tl 0) ^ 3), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), ((qq 0 (1))) / ((qq 0 (1) * (tl 0)))], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (-1) * (tl 0) ^ 4) + (qq 0 (-1) * (tl 0) ^ 3)) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)) + (qq 0 (1)))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 45,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1373",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1373,
+   "integrand": "x^(1/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]",
+   "sympy": "sqrt(x)*sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1))], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0))) / ((qq 0 (2) * (tl 0)) + (qq 0 (1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 44,
+    "result": "produced"
+   },
+   "routecheck_secs": 929.2,
+   "ms": 928328,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1374",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1374,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(1/2)",
+   "sympy": "sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1)/sqrt(x)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)))))])])])], [⟨[((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0))], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (-1) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 942.6,
+   "ms": 941605,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1375",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1375,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(3/2)",
+   "sympy": "sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1)/x**(3/2)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (mkPow Sugar.x \"3/2\" (Sugar.num \"3/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2))))])])])], [⟨[((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 3)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0) ^ 2)], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (2) * (tl 0) ^ 2) + (qq 0 (3) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 3))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.2,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1376",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1376,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(5/2)",
+   "sympy": "sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1)/x**(5/2)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (mkPow Sugar.x \"5/2\" (Sugar.num \"5/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 3))))])])])], [⟨[((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 5)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0) ^ 3)], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (-4) * (tl 0) ^ 3) + (qq 0 (-8) * (tl 0) ^ 2) + (qq 0 (-5) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 5))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 1059.1,
+   "ms": 1058500,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1377",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1377,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(7/2)",
+   "sympy": "sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1)/x**(7/2)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (mkPow Sugar.x \"7/2\" (Sugar.num \"7/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 4))))])])])], [⟨[((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 7)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0) ^ 4)], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (8) * (tl 0) ^ 4) + (qq 0 (20) * (tl 0) ^ 3) + (qq 0 (18) * (tl 0) ^ 2) + (qq 0 (7) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 7))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 1060.4,
+   "ms": 1059799,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1378",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1378,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(9/2)",
+   "sympy": "sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1)/x**(9/2)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (mkPow Sugar.x \"9/2\" (Sugar.num \"9/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 5))))])])])], [⟨[((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 9)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0) ^ 5)], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (-16) * (tl 0) ^ 5) + (qq 0 (-48) * (tl 0) ^ 4) + (qq 0 (-56) * (tl 0) ^ 3) + (qq 0 (-32) * (tl 0) ^ 2) + (qq 0 (-9) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 9))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1379",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1379,
+   "integrand": "Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(11/2)",
+   "sympy": "sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1)/x**(11/2)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (mkPow Sugar.x \"11/2\" (Sugar.num \"11/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 6))))])])])], [⟨[((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 11)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0) ^ 6)], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (32) * (tl 0) ^ 6) + (qq 0 (112) * (tl 0) ^ 5) + (qq 0 (160) * (tl 0) ^ 4) + (qq 0 (120) * (tl 0) ^ 3) + (qq 0 (50) * (tl 0) ^ 2) + (qq 0 (11) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 11))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.2,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1386",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1386,
+   "integrand": "x^(5/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "sympy": "x**(5/2)/(sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"5/2\" (Sugar.num \"5/2\")) (mkPow (Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])]), (.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))))), (.c ((qq 0 (0))))])])])], [⟨[((qq 0 (-1) * (tl 0) ^ 5)) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), ((qq 0 (1) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 2))], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (-1) * (tl 0) ^ 5)) / ((qq 0 (4) * (tl 0) ^ 3) + (qq 0 (8) * (tl 0) ^ 2) + (qq 0 (5) * (tl 0)) + (qq 0 (1)))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1387",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1387,
+   "integrand": "x^(3/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "sympy": "x**(3/2)/(sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"3/2\" (Sugar.num \"3/2\")) (mkPow (Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])]), (.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))))), (.c ((qq 0 (0))))])])])], [⟨[((qq 0 (-1) * (tl 0) ^ 3)) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), ((qq 0 (1) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0)))], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 3)) / ((qq 0 (2) * (tl 0) ^ 2) + (qq 0 (3) * (tl 0)) + (qq 0 (1)))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.2,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1388",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1388,
+   "integrand": "x^(1/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "sympy": "sqrt(x)/(sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])]), (.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))))), (.c ((qq 0 (0))))])])])], [⟨[((qq 0 (-1) * (tl 0))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0)) + (qq 0 (-1))], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (-1) * (tl 0))) / ((qq 0 (1) * (tl 0)) + (qq 0 (1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 1100.2,
+   "ms": 1099523,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1389",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1389,
+   "integrand": "1/(x^(1/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "sympy": "1/(sqrt(x)*sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul (Sugar.mul (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])]), (.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)))))])])])], [⟨[((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0))], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (2) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 1095.3,
+   "ms": 1094722,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1390",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1390,
+   "integrand": "1/(x^(3/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "sympy": "1/(x**(3/2)*sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul (Sugar.mul (mkPow Sugar.x \"3/2\" (Sugar.num \"3/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])]), (.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-1) * (tl 0) ^ 2))))])])])], [⟨[((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1) * (tl 0) ^ 3)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-1) * (tl 0) ^ 2)], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (-4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (1) * (tl 0) ^ 3))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.2,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1391",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1391,
+   "integrand": "1/(x^(5/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "sympy": "1/(x**(5/2)*sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul (Sugar.mul (mkPow Sugar.x \"5/2\" (Sugar.num \"5/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])]), (.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1) * (tl 0) ^ 3))))])])])], [⟨[((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 6) + (qq 0 (-1) * (tl 0) ^ 5)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1) * (tl 0) ^ 3)], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (8) * (tl 0) ^ 3) + (qq 0 (12) * (tl 0) ^ 2) + (qq 0 (6) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 6) + (qq 0 (1) * (tl 0) ^ 5))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1392",
+   "file": "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m",
+   "line": 1392,
+   "integrand": "1/(x^(7/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])",
+   "sympy": "1/(x**(7/2)*sqrt(sqrt(x) - 1)*sqrt(sqrt(x) + 1))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul (Sugar.mul (mkPow Sugar.x \"7/2\" (Sugar.num \"7/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])]), (.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 5) + (qq 0 (-1) * (tl 0) ^ 4))))])])])], [⟨[((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 8) + (qq 0 (-1) * (tl 0) ^ 7)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0) ^ 5) + (qq 0 (-1) * (tl 0) ^ 4)], ((qq 0 (-1) * (tl 0) ^ 2)) / ((qq 0 (2) * (tl 0)) + (qq 0 (1))), ((qq 0 (-16) * (tl 0) ^ 4) + (qq 0 (-32) * (tl 0) ^ 3) + (qq 0 (-24) * (tl 0) ^ 2) + (qq 0 (-8) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 8) + (qq 0 (1) * (tl 0) ^ 7))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 50,
+    "result": "produced"
+   },
+   "routecheck_secs": 1198.9,
+   "ms": 1197943,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-745",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 745,
+   "integrand": "Sqrt[x - Sqrt[-4 + x^2]]",
+   "sympy": "sqrt(x - sqrt(x**2 - 4))",
+   "phis": [
+    "(t**2 + 4)/(2*t)"
+   ],
+   "sugar": "(mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (mkPow (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"4\"))) \"1/2\" (Sugar.num \"1/2\")))) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (4)), (qq 0 (0)), (qq 0 (-2) * (tl 0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (4))) / ((qq 0 (2) * (tl 0) ^ 2)), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.2,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 11.6,
+   "ms": 10611,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-749",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 749,
+   "integrand": "Sqrt[1 + Sqrt[1 - x^2]]",
+   "sympy": "sqrt(sqrt(1 - x**2) + 1)",
+   "phis": [
+    "-2*t/(t**2 + 1)"
+   ],
+   "sugar": "(mkPow (Sugar.add (mkPow (Sugar.add (Sugar.num \"1\") (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\")))) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (1) * (tl 0) ^ 2), (qq 0 (0)), (qq 0 (-2)), (qq 0 (0)), (qq 0 (1))], [((qq 0 (-1) * (tl 0))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), ((qq 0 (-1) * (tl 0)) + (qq 0 (2))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0))), ((qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), ((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (4) * (tl 0) ^ 3) + (qq 0 (-8) * (tl 0)) + (qq 0 (-4))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (4) * (tl 0) ^ 3) + (qq 0 (8) * (tl 0) ^ 2) + (qq 0 (8) * (tl 0)) + (qq 0 (4))), ((qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (2))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (2) * (tl 0)) + (qq 0 (2)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.7,
+    "peak_mb": 51,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.8,
+   "ms": 9830,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-750",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 750,
+   "integrand": "Sqrt[1 + Sqrt[1 + x^2]]",
+   "sympy": "sqrt(sqrt(x**2 + 1) + 1)",
+   "phis": [
+    "(t**2 - 1)/(2*t)"
+   ],
+   "sugar": "(mkPow (Sugar.add (mkPow (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0) ^ 2), (qq 0 (0)), (qq 0 (-2)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), ((qq 0 (1) * (tl 0)) + (qq 0 (-2))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), ((qq 0 (1))) / ((qq 0 (1) * (tl 0)))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-4))) / ((qq 0 (4) * (tl 0) ^ 2)), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (2))) / ((qq 0 (2) * (tl 0)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 11.1,
+   "ms": 10065,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-751",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 751,
+   "integrand": "Sqrt[5 + Sqrt[25 + x^2]]",
+   "sympy": "sqrt(sqrt(x**2 + 25) + 5)",
+   "phis": [
+    "(t**2 - 25)/(2*t)"
+   ],
+   "sugar": "(mkPow (Sugar.add (mkPow (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.num \"25\")) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"5\")) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0) ^ 2), (qq 0 (0)), (qq 0 (-10)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), ((qq 0 (1) * (tl 0)) + (qq 0 (-10))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), ((qq 0 (1))) / ((qq 0 (1) * (tl 0)))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-100))) / ((qq 0 (4) * (tl 0) ^ 2)), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (10))) / ((qq 0 (2) * (tl 0)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 11.6,
+   "ms": 10450,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1175",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1175,
+   "integrand": "1/Sqrt[Sqrt[x] + x]",
+   "sympy": "1/sqrt(sqrt(x) + x)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) Sugar.x) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))))), (.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)))))])])], [⟨[((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0))), (qq 0 (0)), ((qq 0 (-2))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (1) * (tl 0)), (qq 0 (2) * (tl 0)), (qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0)), (qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0))], ((qq 0 (1) * (tl 0) ^ 4)) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)) + (qq 0 (1))), ((qq 0 (2) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 1.1,
+    "peak_mb": 51,
+    "result": "produced"
+   },
+   "routecheck_secs": 12.1,
+   "ms": 10970,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1176",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1176,
+   "integrand": "Sqrt[Sqrt[x] + x]",
+   "sympy": "sqrt(sqrt(x) + x)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) Sugar.x) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)), (qq 0 (0)), (qq 0 (-2) * (tl 0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (1) * (tl 0)), (qq 0 (1)), (qq 0 (-1)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4)) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.7,
+   "ms": 9694,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1192",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1192,
+   "integrand": "Sqrt[1 + x + Sqrt[x]]",
+   "sympy": "sqrt(sqrt(x) + x + 1)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(mkPow (Sugar.add (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) Sugar.x) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0)) + (qq 0 (1)), (qq 0 (0)), (qq 0 (-2) * (tl 0)) + (qq 0 (-2)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (1) * (tl 0)) + (qq 0 (1)), (qq 0 (1)), (qq 0 (-1)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 11.8,
+   "ms": 10796,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1193",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1193,
+   "integrand": "Sqrt[1 + x + Sqrt[1 + x]]",
+   "sympy": "sqrt(x + sqrt(x + 1) + 1)",
+   "phis": [
+    "t**2 - 1"
+   ],
+   "sugar": "(mkPow (Sugar.add (Sugar.add Sugar.x (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0)), (qq 0 (0)), (qq 0 (-2) * (tl 0)) + (qq 0 (-2)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (1) * (tl 0)) + (qq 0 (1)), (qq 0 (1)), (qq 0 (-1)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-4) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 9.5,
+   "ms": 8688,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1195",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1195,
+   "integrand": "Sqrt[x + Sqrt[-1 + x]]",
+   "sympy": "sqrt(x + sqrt(x - 1))",
+   "phis": [
+    "t**2 + 1"
+   ],
+   "sugar": "(mkPow (Sugar.add Sugar.x (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\"))) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (1)), (qq 0 (0)), (qq 0 (-2) * (tl 0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (1) * (tl 0)), (qq 0 (1)), (qq 0 (-1)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (2))) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (1))), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.5,
+   "ms": 9394,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1196",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1196,
+   "integrand": "Sqrt[2*x + Sqrt[-1 + 2*x]]",
+   "sympy": "sqrt(2*x + sqrt(2*x - 1))",
+   "phis": [
+    "t**2/2 + 1/2"
+   ],
+   "sugar": "(mkPow (Sugar.add (Sugar.mul (Sugar.num \"2\") Sugar.x) (mkPow (Sugar.add (Sugar.mul (Sugar.num \"2\") Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\"))) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-2) * (tl 0)) + (qq 0 (1)), (qq 0 (0)), (qq 0 (-4) * (tl 0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (2) * (tl 0)), (qq 0 (1)), (qq 0 (-1)), (qq 0 (0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (2))) / ((qq 0 (8) * (tl 0) ^ 2) + (qq 0 (-8) * (tl 0)) + (qq 0 (2))), ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 50,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.4,
+   "ms": 9393,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1197",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1197,
+   "integrand": "Sqrt[3*x + Sqrt[-7 + 8*x]]",
+   "sympy": "sqrt(3*x + sqrt(8*x - 7))",
+   "phis": [
+    "t**2/8 + 7/8"
+   ],
+   "sugar": "(mkPow (Sugar.add (Sugar.mul (Sugar.num \"3\") Sugar.x) (mkPow (Sugar.add (Sugar.mul (Sugar.num \"8\") Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"7\"))) \"1/2\" (Sugar.num \"1/2\"))) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (9) * (tl 0) ^ 2) + (qq 0 (-8) * (tl 0)) + (qq 0 (7)), (qq 0 (0)), (qq 0 (-6) * (tl 0)), (qq 0 (0)), (qq 0 (1))], [((qq 0 (3) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), ((qq 0 (-3) * (tl 0)) + (qq 0 (1))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-2))), ((qq 0 (-1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-1))), ((qq 0 (1))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-2)))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-4) * (tl 0) ^ 3) + (qq 0 (27) * (tl 0) ^ 2) + (qq 0 (-88) * (tl 0)) + (qq 0 (92))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-12) * (tl 0) ^ 2) + (qq 0 (36))), ((qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (7) * (tl 0)) + (qq 0 (-12))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-6)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 29.0,
+    "peak_mb": 119,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.1,
+   "ms": 9148,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1199",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1199,
+   "integrand": "1/Sqrt[x + Sqrt[1 + x]]",
+   "sympy": "1/sqrt(x + sqrt(x + 1))",
+   "phis": [
+    "t**2 - 1"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (mkPow (Sugar.add Sugar.x (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (-1))))), (.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (-1)))))])])], [⟨[((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), ((qq 0 (-2) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (1) * (tl 0)), (qq 0 (2) * (tl 0)), (qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0)) + (qq 0 (1)), (qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0)) + (qq 0 (1))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0))) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)) + (qq 0 (1))), ((qq 0 (2) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0)) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 67.6,
+    "peak_mb": 162,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.8,
+   "ms": 9841,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1205",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1205,
+   "integrand": "1/(2*Sqrt[-1 + x]*Sqrt[-Sqrt[-1 + x] + x])",
+   "sympy": "1/(2*sqrt(x - 1)*sqrt(x - sqrt(x - 1)))",
+   "phis": [
+    "t**2 + 1"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul (Sugar.mul (Sugar.num \"2\") (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")))) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (1))) / ((qq 0 (2) * (tl 0) ^ 2) + (qq 0 (-2) * (tl 0)) + (qq 0 (2))))), (.c (((qq 0 (1) * (tl 0))) / ((qq 0 (2) * (tl 0) ^ 3) + (qq 0 (-4) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)) + (qq 0 (-2)))))])])], [⟨[((qq 0 (1))) / ((qq 0 (16) * (tl 0) ^ 4) + (qq 0 (-48) * (tl 0) ^ 3) + (qq 0 (64) * (tl 0) ^ 2) + (qq 0 (-48) * (tl 0)) + (qq 0 (16))), (qq 0 (0)), ((qq 0 (-1) * (tl 0))) / ((qq 0 (2) * (tl 0) ^ 3) + (qq 0 (-4) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)) + (qq 0 (-2))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (1) * (tl 0)), (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (-2) * (tl 0)) + (qq 0 (2)), (qq 0 (-4) * (tl 0) ^ 3) + (qq 0 (8) * (tl 0) ^ 2) + (qq 0 (-8) * (tl 0)) + (qq 0 (4)), (qq 0 (8) * (tl 0) ^ 4) + (qq 0 (-16) * (tl 0) ^ 3) + (qq 0 (16) * (tl 0) ^ 2) + (qq 0 (-8) * (tl 0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)) + (qq 0 (2))) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)) + (qq 0 (1))), ((qq 0 (-4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (2) * (tl 0) ^ 4) + (qq 0 (2) * (tl 0) ^ 3) + (qq 0 (-2) * (tl 0)) + (qq 0 (-2)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 51.3,
+    "peak_mb": 132,
+    "result": "produced"
+   },
+   "routecheck_secs": 10.7,
+   "ms": 9699,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1212",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1212,
+   "integrand": "1/Sqrt[2 + Sqrt[1 + Sqrt[x]]]",
+   "sympy": "1/sqrt(sqrt(sqrt(x) + 1) + 2)",
+   "phis": [
+    "t**2",
+    "t**4 - 2*t**2 + 1"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (mkPow (Sugar.add (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"2\")) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])]), (.p [(.p [(.c (((qq 0 (-6))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))))), (.c (((qq 0 (-2))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9)))))]), (.p [(.c (((qq 0 (3))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9)))))])])])], [⟨[((qq 0 (-1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))), (qq 0 (0)), ((qq 0 (8))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))), (qq 0 (0)), ((qq 0 (-22))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))), (qq 0 (0)), ((qq 0 (24))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (9) * (tl 0) ^ 8) + (qq 0 (-24) * (tl 0) ^ 6) + (qq 0 (22) * (tl 0) ^ 4) + (qq 0 (-8) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 8)), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.7,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1213",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1213,
+   "integrand": "Sqrt[2 + Sqrt[4 + Sqrt[x]]]",
+   "sympy": "sqrt(sqrt(sqrt(x) + 4) + 2)",
+   "phis": [
+    "t**2",
+    "t**4 - 8*t**2 + 16"
+   ],
+   "sugar": "(mkPow (Sugar.add (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"4\")) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"2\")) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (16)), (qq 0 (0)), (qq 0 (-8)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0))], (qq 0 (1) * (tl 0) ^ 8) + (qq 0 (-8) * (tl 0) ^ 6) + (qq 0 (16) * (tl 0) ^ 4), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.2,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1214",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1214,
+   "integrand": "Sqrt[2 - Sqrt[4 + Sqrt[-9 + 5*x]]]",
+   "sympy": "sqrt(2 - sqrt(sqrt(5*x - 9) + 4))",
+   "phis": [
+    "t**2/5 + 9/5",
+    "t**4/5 - 8*t**2/5 + 5"
+   ],
+   "sugar": "(mkPow (Sugar.add (Sugar.num \"2\") (Sugar.mul (Sugar.num \"-1\") (mkPow (Sugar.add (mkPow (Sugar.add (Sugar.mul (Sugar.num \"5\") Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"9\"))) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"4\")) \"1/2\" (Sugar.num \"1/2\")))) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (-5) * (tl 0)) + (qq 0 (9)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (16)), (qq 0 (0)), (qq 0 (-8)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0))], (qq 0 (1/5) * (tl 0) ^ 8) + (qq 0 (-8/5) * (tl 0) ^ 6) + (qq 0 (16/5) * (tl 0) ^ 4) + (qq 0 (9/5)), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1215",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1215,
+   "integrand": "1/Sqrt[2 + Sqrt[1 + Sqrt[x]]]",
+   "sympy": "1/sqrt(sqrt(sqrt(x) + 1) + 2)",
+   "phis": [
+    "t**2",
+    "t**4 - 2*t**2 + 1"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (mkPow (Sugar.add (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"2\")) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))])]), (.p [(.p [(.c (((qq 0 (-6))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))))), (.c (((qq 0 (-2))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9)))))]), (.p [(.c (((qq 0 (3))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9)))))])])])], [⟨[((qq 0 (-1))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))), (qq 0 (0)), ((qq 0 (8))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))), (qq 0 (0)), ((qq 0 (-22))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))), (qq 0 (0)), ((qq 0 (24))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-9))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (9) * (tl 0) ^ 8) + (qq 0 (-24) * (tl 0) ^ 6) + (qq 0 (22) * (tl 0) ^ 4) + (qq 0 (-8) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 8)), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.7,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1218",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1218,
+   "integrand": "Sqrt[1 + Sqrt[1 + Sqrt[1 + Sqrt[x]]]]",
+   "sympy": "sqrt(sqrt(sqrt(sqrt(x) + 1) + 1) + 1)",
+   "phis": [
+    "t**2",
+    "t**4 - 2*t**2 + 1",
+    "t**8 - 4*t**6 + 4*t**4"
+   ],
+   "sugar": "(mkPow (Sugar.add (mkPow (Sugar.add (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0)) + (qq 0 (1)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (-8)), (qq 0 (0)), (qq 0 (8)), (qq 0 (0)), (qq 0 (14)), (qq 0 (0)), (qq 0 (-32)), (qq 0 (0)), (qq 0 (24)), (qq 0 (0)), (qq 0 (-8)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0))], (qq 0 (1) * (tl 0) ^ 16) + (qq 0 (-8) * (tl 0) ^ 14) + (qq 0 (24) * (tl 0) ^ 12) + (qq 0 (-32) * (tl 0) ^ 10) + (qq 0 (14) * (tl 0) ^ 8) + (qq 0 (8) * (tl 0) ^ 6) + (qq 0 (-8) * (tl 0) ^ 4) + (qq 0 (1)), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.2,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1219",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1219,
+   "integrand": "Sqrt[2 + Sqrt[3 + Sqrt[-1 + 2*Sqrt[x]]]]",
+   "sympy": "sqrt(sqrt(sqrt(2*sqrt(x) - 1) + 3) + 2)",
+   "phis": [
+    "t**2",
+    "t**4/4 + t**2/2 + 1/4",
+    "t**8/4 - 3*t**6 + 14*t**4 - 30*t**2 + 25"
+   ],
+   "sugar": "(mkPow (Sugar.add (mkPow (Sugar.add (mkPow (Sugar.add (Sugar.mul (Sugar.num \"2\") (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\"))) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"3\")) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"2\")) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (-4) * (tl 0)) + (qq 0 (4)), (qq 0 (0)), (qq 0 (-32)), (qq 0 (0)), (qq 0 (136)), (qq 0 (0)), (qq 0 (-320)), (qq 0 (0)), (qq 0 (456)), (qq 0 (0)), (qq 0 (-304)), (qq 0 (0)), (qq 0 (100)), (qq 0 (0)), (qq 0 (-16)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0))], (qq 0 (1/4) * (tl 0) ^ 16) + (qq 0 (-4) * (tl 0) ^ 14) + (qq 0 (25) * (tl 0) ^ 12) + (qq 0 (-76) * (tl 0) ^ 10) + (qq 0 (114) * (tl 0) ^ 8) + (qq 0 (-80) * (tl 0) ^ 6) + (qq 0 (34) * (tl 0) ^ 4) + (qq 0 (-8) * (tl 0) ^ 2) + (qq 0 (1)), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1221",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1221,
+   "integrand": "x*Sqrt[1 + Sqrt[1 + Sqrt[-1 + x]]]",
+   "sympy": "x*sqrt(sqrt(sqrt(x - 1) + 1) + 1)",
+   "phis": [
+    "t**2 + 1",
+    "t**4 - 2*t**2 + 2"
+   ],
+   "sugar": "(Sugar.mul Sugar.x (mkPow (Sugar.add (mkPow (Sugar.add (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0) ^ 9) + (qq 0 (1) * (tl 0) ^ 8), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (4) * (tl 0) ^ 4), (qq 0 (0)), (qq 0 (-4) * (tl 0) ^ 2), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), ((qq 0 (1))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0))], (qq 0 (1) * (tl 0) ^ 8) + (qq 0 (-4) * (tl 0) ^ 6) + (qq 0 (4) * (tl 0) ^ 4) + (qq 0 (1)), (qq 0 (1) * (tl 0) ^ 9) + (qq 0 (-4) * (tl 0) ^ 7) + (qq 0 (4) * (tl 0) ^ 5) + (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  },
+  {
+   "id": "G0F-1224",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1224,
+   "integrand": "1/(Sqrt[-1 + x]*Sqrt[-Sqrt[-1 + x] + x])",
+   "sympy": "1/(sqrt(x - 1)*sqrt(x - sqrt(x - 1)))",
+   "phis": [
+    "t**2 + 1"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")))) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (1))))), (.c (((qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (2) * (tl 0)) + (qq 0 (-1)))))])])], [⟨[((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-3) * (tl 0) ^ 3) + (qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-3) * (tl 0)) + (qq 0 (1))), (qq 0 (0)), ((qq 0 (-2) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (2) * (tl 0)) + (qq 0 (-1))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (1) * (tl 0)), (qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (1)), (qq 0 (-1) * (tl 0) ^ 3) + (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (-2) * (tl 0)) + (qq 0 (1)), (qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-2) * (tl 0) ^ 3) + (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)) + (qq 0 (2))) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)) + (qq 0 (1))), ((qq 0 (-4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-1) * (tl 0)) + (qq 0 (-1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 51.0,
+    "peak_mb": 132,
+    "result": "produced"
+   },
+   "routecheck_secs": 7.0,
+   "ms": 6392,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1227",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1227,
+   "integrand": "Sqrt[1 - Sqrt[x] - x]",
+   "sympy": "sqrt(-sqrt(x) - x + 1)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(mkPow (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\"))) (Sugar.mul (Sugar.num \"-1\") Sugar.x)) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-3) * (tl 0)) + (qq 0 (1)), (qq 0 (0)), (qq 0 (2) * (tl 0)) + (qq 0 (-2)), (qq 0 (0)), (qq 0 (1))], [((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0))), ((qq 0 (1) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0))), ((qq 0 (-1))) / ((qq 0 (1) * (tl 0))), ((qq 0 (1))) / ((qq 0 (1) * (tl 0)))], ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (1))), ((qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 50,
+    "result": "produced"
+   },
+   "routecheck_secs": 6.8,
+   "ms": 6190,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1237",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1237,
+   "integrand": "Sqrt[-1 - Sqrt[x] + x]/((-1 + x)*Sqrt[x])",
+   "sympy": "sqrt(-sqrt(x) + x - 1)/(sqrt(x)*(x - 1))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\"))) Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.mul (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\")))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)))))])])], [⟨[((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-3) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 6) + (qq 0 (-4) * (tl 0) ^ 5) + (qq 0 (6) * (tl 0) ^ 4) + (qq 0 (-4) * (tl 0) ^ 3) + (qq 0 (1) * (tl 0) ^ 2)), (qq 0 (0)), ((qq 0 (-2))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (1) * (tl 0)) + (qq 0 (-1)), (qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (2) * (tl 0)) + (qq 0 (-1)), (qq 0 (-1) * (tl 0) ^ 3) + (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)), (qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-3) * (tl 0) ^ 3) + (qq 0 (3) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (1))), ((qq 0 (-4) * (tl 0) ^ 4) + (qq 0 (8) * (tl 0) ^ 3) + (qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (-3) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 6) + (qq 0 (-1) * (tl 0) ^ 4) + (qq 0 (4) * (tl 0) ^ 3) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 1.5,
+    "peak_mb": 53,
+    "result": "produced"
+   },
+   "routecheck_secs": 7.0,
+   "ms": 6284,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1240",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1240,
+   "integrand": "(1 + 2*Sqrt[1 + x])/(x*Sqrt[1 + x]*Sqrt[x + Sqrt[1 + x]])",
+   "sympy": "(2*sqrt(x + 1) + 1)/(x*sqrt(x + 1)*sqrt(x + sqrt(x + 1)))",
+   "phis": [
+    "t**2 - 1"
+   ],
+   "sugar": "(Sugar.mul (Sugar.add (Sugar.mul (Sugar.num \"2\") (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) (Sugar.num \"1\")) (mkPow (Sugar.mul (Sugar.mul Sugar.x (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) (mkPow (Sugar.add Sugar.x (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) \"1/2\" (Sugar.num \"1/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0))))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-2) * (tl 0)) + (qq 0 (-1)))))])])], [⟨[((qq 0 (16) * (tl 0) ^ 2) + (qq 0 (24) * (tl 0)) + (qq 0 (9))) / ((qq 0 (1) * (tl 0) ^ 8) + (qq 0 (1) * (tl 0) ^ 7) + (qq 0 (-2) * (tl 0) ^ 6) + (qq 0 (-3) * (tl 0) ^ 5) + (qq 0 (-1) * (tl 0) ^ 4)), (qq 0 (0)), ((qq 0 (-8) * (tl 0) ^ 2) + (qq 0 (-2) * (tl 0)) + (qq 0 (8))) / ((qq 0 (1) * (tl 0) ^ 5) + (qq 0 (-2) * (tl 0) ^ 3) + (qq 0 (-1) * (tl 0) ^ 2)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (4/5) * (tl 0) ^ 2) + (qq 0 (1/5) * (tl 0)) + (qq 0 (-4/5)), ((qq 0 (4) * (tl 0) ^ 4) + (qq 0 (19) * (tl 0) ^ 3) + (qq 0 (3) * (tl 0) ^ 2) + (qq 0 (-13) * (tl 0))) / ((qq 0 (20) * (tl 0)) + (qq 0 (15))), (qq 0 (-1/5) * (tl 0) ^ 5) + (qq 0 (2/5) * (tl 0) ^ 3) + (qq 0 (1/5) * (tl 0) ^ 2), ((qq 0 (-1) * (tl 0) ^ 7) + (qq 0 (-2) * (tl 0) ^ 6) + (qq 0 (2) * (tl 0) ^ 5) + (qq 0 (5) * (tl 0) ^ 4) + (qq 0 (2) * (tl 0) ^ 3)) / ((qq 0 (20) * (tl 0)) + (qq 0 (15)))], ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0))) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)) + (qq 0 (1))), ((qq 0 (16) * (tl 0) ^ 5) + (qq 0 (40) * (tl 0) ^ 4) + (qq 0 (60) * (tl 0) ^ 3) + (qq 0 (50) * (tl 0) ^ 2) + (qq 0 (20) * (tl 0)) + (qq 0 (3))) / ((qq 0 (1) * (tl 0) ^ 8) + (qq 0 (1) * (tl 0) ^ 7) + (qq 0 (-2) * (tl 0) ^ 6) + (qq 0 (-5) * (tl 0) ^ 5) + (qq 0 (-5) * (tl 0) ^ 4) + (qq 0 (-2) * (tl 0) ^ 3) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (4) * (tl 0)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 119.6,
+    "peak_mb": 191,
+    "result": "produced"
+   },
+   "routecheck_secs": 6.9,
+   "ms": 6275,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1699",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1699,
+   "integrand": "Sqrt[x + x^(3/2)]",
+   "sympy": "sqrt(x**(3/2) + x)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(mkPow (Sugar.add (mkPow Sugar.x \"3/2\" (Sugar.num \"3/2\")) Sugar.x) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0) ^ 3) + (qq 0 (1) * (tl 0) ^ 2), (qq 0 (0)), (qq 0 (-2) * (tl 0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), ((qq 0 (-1))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), ((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2))], (qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (1)), (qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 6.8,
+   "ms": 6191,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1700",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1700,
+   "integrand": "x*Sqrt[x + x^(3/2)]",
+   "sympy": "x*sqrt(x**(3/2) + x)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul Sugar.x (mkPow (Sugar.add (mkPow Sugar.x \"3/2\" (Sugar.num \"3/2\")) Sugar.x) \"1/2\" (Sugar.num \"1/2\")))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0) ^ 7) + (qq 0 (1) * (tl 0) ^ 6), (qq 0 (0)), (qq 0 (-2) * (tl 0) ^ 3), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), ((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 2)), (qq 0 (0)), ((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 5))], (qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-2) * (tl 0) ^ 2) + (qq 0 (1)), (qq 0 (1) * (tl 0) ^ 7) + (qq 0 (-3) * (tl 0) ^ 5) + (qq 0 (3) * (tl 0) ^ 3) + (qq 0 (-1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 6.9,
+   "ms": 6198,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1714",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1714,
+   "integrand": "1/(Sqrt[x]*(1 + Sqrt[x] + x)^(7/2))",
+   "sympy": "1/(sqrt(x)*(sqrt(x) + x + 1)**(7/2))",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) Sugar.x) (Sugar.num \"1\")) \"7/2\" (Sugar.num \"7/2\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": null,
+   "want": "base report rootOverLog",
+   "producer": {
+    "status": "timeout",
+    "secs": 600.2,
+    "peak_mb": 1016
+   },
+   "routecheck_secs": 6.8,
+   "ms": 6126,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1722",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1722,
+   "integrand": "1/((1 + x)^(2/3)*(-1 + x^2)^(2/3))",
+   "sympy": "1/((x + 1)**(2/3)*(x**2 - 1)**(2/3))",
+   "phis": [],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (Sugar.mul (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"2/3\" (Sugar.num \"2/3\")) (mkPow (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"2/3\" (Sugar.num \"2/3\"))) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c (((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 3) + (qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (-1))))), (.c ((qq 0 (0))))]), (.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0)))), (.c ((qq 0 (0))))])])], [⟨[((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 6) + (qq 0 (2) * (tl 0) ^ 5) + (qq 0 (-1) * (tl 0) ^ 4) + (qq 0 (-4) * (tl 0) ^ 3) + (qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (2) * (tl 0)) + (qq 0 (1))), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1) * (tl 0) ^ 2) + (qq 0 (-1)), (qq 0 (0))], ((qq 0 (-1) * (tl 0) ^ 3) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 3) + (qq 0 (-1))), ((qq 0 (1) * (tl 0) ^ 6) + (qq 0 (-2) * (tl 0) ^ 3) + (qq 0 (1))) / ((qq 0 (4) * (tl 0) ^ 2))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.7,
+    "peak_mb": 52,
+    "result": "produced"
+   },
+   "routecheck_secs": 0.8,
+   "ms": 199,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1742",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1742,
+   "integrand": "(1 + Sqrt[x])^(1/3)/x",
+   "sympy": "(sqrt(x) + 1)**(1/3)/x",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/3\" (Sugar.num \"1/3\")) (mkPow Sugar.x \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[], [⟨[((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 6)), (qq 0 (0)), (qq 0 (0)), ((qq 0 (-2))) / ((qq 0 (1) * (tl 0) ^ 3)), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1) * (tl 0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0))], (qq 0 (1) * (tl 0) ^ 6) + (qq 0 (-2) * (tl 0) ^ 3) + (qq 0 (1)), ((qq 0 (1) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 6) + (qq 0 (-2) * (tl 0) ^ 3) + (qq 0 (1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 50,
+    "result": "produced"
+   },
+   "routecheck_secs": 6.7,
+   "ms": 6101,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1757",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1757,
+   "integrand": "Sqrt[1 - Sqrt[x] - x]*Sqrt[x]",
+   "sympy": "sqrt(x)*sqrt(-sqrt(x) - x + 1)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\"))) (Sugar.mul (Sugar.num \"-1\") Sugar.x)) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")))",
+   "cert": "⟨[], [⟨[(qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-3) * (tl 0) ^ 3) + (qq 0 (1) * (tl 0) ^ 2), (qq 0 (0)), (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (-2) * (tl 0)), (qq 0 (0)), (qq 0 (1))], [((qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0))), ((qq 0 (1))) / ((qq 0 (1) * (tl 0))), ((qq 0 (-1))) / ((qq 0 (1) * (tl 0) ^ 2)), (qq 0 (0))], ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (1))), ((qq 0 (2) * (tl 0) ^ 3) + (qq 0 (-3) * (tl 0) ^ 2) + (qq 0 (-1) * (tl 0)) + (qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 50,
+    "result": "produced"
+   },
+   "routecheck_secs": 6.7,
+   "ms": 6133,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1759",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1759,
+   "integrand": "(1 + Sqrt[-3 + x])^(1/3)",
+   "sympy": "(sqrt(x - 3) + 1)**(1/3)",
+   "phis": [
+    "t**2 + 3"
+   ],
+   "sugar": "(mkPow (Sugar.add (mkPow (Sugar.add Sugar.x (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"3\"))) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"1\")) \"1/3\" (Sugar.num \"1/3\"))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0)) + (qq 0 (4)), (qq 0 (0)), (qq 0 (0)), (qq 0 (-2)), (qq 0 (0)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0)), (qq 0 (0))], (qq 0 (1) * (tl 0) ^ 6) + (qq 0 (-2) * (tl 0) ^ 3) + (qq 0 (4)), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 50,
+    "result": "produced"
+   },
+   "routecheck_secs": 6.6,
+   "ms": 6033,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1760",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1760,
+   "integrand": "1/Sqrt[3 + Sqrt[-1 + 2*x]]",
+   "sympy": "1/sqrt(sqrt(2*x - 1) + 3)",
+   "phis": [
+    "t**2/2 + 1/2"
+   ],
+   "sugar": "(Sugar.mul (Sugar.num \"1\") (mkPow (mkPow (Sugar.add (mkPow (Sugar.add (Sugar.mul (Sugar.num \"2\") Sugar.x) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")) (Sugar.num \"3\")) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": "⟨[(.p [(.p [(.c ((qq 0 (0)))), (.c ((qq 0 (0))))]), (.p [(.c (((qq 0 (-3))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-10))))), (.c (((qq 0 (1))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-10)))))])])], [⟨[((qq 0 (-1))) / ((qq 0 (2) * (tl 0)) + (qq 0 (-10))), (qq 0 (0)), ((qq 0 (3))) / ((qq 0 (1) * (tl 0)) + (qq 0 (-5))), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), (qq 0 (1)), (qq 0 (0)), (qq 0 (0))], ((qq 0 (10) * (tl 0) ^ 4) + (qq 0 (-6) * (tl 0) ^ 2) + (qq 0 (1))) / ((qq 0 (2) * (tl 0) ^ 4)), (qq 0 (1) * (tl 0))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.4,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 6.8,
+   "ms": 6166,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1775",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1775,
+   "integrand": "Sqrt[x]*Sqrt[Sqrt[x] + x]",
+   "sympy": "sqrt(x)*sqrt(sqrt(x) + x)",
+   "phis": [
+    "t**2"
+   ],
+   "sugar": "(Sugar.mul (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) Sugar.x) \"1/2\" (Sugar.num \"1/2\")))",
+   "cert": "⟨[], [⟨[(qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-1) * (tl 0) ^ 3), (qq 0 (0)), (qq 0 (-2) * (tl 0) ^ 2), (qq 0 (0)), (qq 0 (1))], [(qq 0 (1) * (tl 0)), (qq 0 (-1)), ((qq 0 (-1))) / ((qq 0 (1) * (tl 0))), ((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2))], ((qq 0 (1) * (tl 0) ^ 4)) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (1))), ((qq 0 (-1) * (tl 0) ^ 4) + (qq 0 (1) * (tl 0) ^ 3)) / ((qq 0 (4) * (tl 0) ^ 2) + (qq 0 (-4) * (tl 0)) + (qq 0 (1)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 48,
+    "result": "produced"
+   },
+   "routecheck_secs": 6.8,
+   "ms": 6218,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1832",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1832,
+   "integrand": "Sqrt[1 - x^2 + x*Sqrt[-1 + x^2]]",
+   "sympy": "sqrt(-x**2 + x*sqrt(x**2 - 1) + 1)",
+   "phis": [
+    "(t**2 + 1)/(2*t)"
+   ],
+   "sugar": "(mkPow (Sugar.add (Sugar.add (Sugar.mul (Sugar.num \"-1\") (mkPow Sugar.x \"2\" (Sugar.num \"2\"))) (Sugar.mul Sugar.x (mkPow (Sugar.add (mkPow Sugar.x \"2\" (Sugar.num \"2\")) (Sugar.mul (Sugar.num \"-1\") (Sugar.num \"1\"))) \"1/2\" (Sugar.num \"1/2\")))) (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))",
+   "cert": "⟨[], [⟨[(qq 0 (-1) * (tl 0) ^ 2) + (qq 0 (1)), (qq 0 (0)), (qq 0 (2) * (tl 0) ^ 2) + (qq 0 (-2)), (qq 0 (0)), (qq 0 (1))], [(qq 0 (0)), ((qq 0 (2) * (tl 0)) + (qq 0 (-1))) / ((qq 0 (1) * (tl 0))), (qq 0 (0)), ((qq 0 (1))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (1) * (tl 0)))], ((qq 0 (-1) * (tl 0) ^ 4) + (qq 0 (-4))) / ((qq 0 (1) * (tl 0) ^ 4) + (qq 0 (-4))), ((qq 0 (2) * (tl 0))) / ((qq 0 (1) * (tl 0) ^ 2) + (qq 0 (2)))⟩]⟩",
+   "want": "g0f integral",
+   "producer": {
+    "status": "ok",
+    "secs": 0.3,
+    "peak_mb": 49,
+    "result": "produced"
+   },
+   "routecheck_secs": 6.9,
+   "ms": 6243,
+   "routecheck": true
+  },
+  {
+   "id": "G0F-1833",
+   "file": "1.3.2 Algebraic functions.m",
+   "line": 1833,
+   "integrand": "Sqrt[-x + Sqrt[x]*Sqrt[1 + x]]/Sqrt[1 + x]",
+   "sympy": "sqrt(sqrt(x)*sqrt(x + 1) - x)/sqrt(x + 1)",
+   "phis": [
+    "t**2",
+    "(t**4 - 2*t**2 + 1)/(4*t**2)"
+   ],
+   "sugar": "(Sugar.mul (mkPow (Sugar.add (Sugar.mul (mkPow Sugar.x \"1/2\" (Sugar.num \"1/2\")) (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\"))) (Sugar.mul (Sugar.num \"-1\") Sugar.x)) \"1/2\" (Sugar.num \"1/2\")) (mkPow (mkPow (Sugar.add Sugar.x (Sugar.num \"1\")) \"1/2\" (Sugar.num \"1/2\")) \"-1\" (Sugar.num \"-1\")))",
+   "cert": null,
+   "want": null,
+   "producer": {
+    "status": "ok",
+    "secs": 0.5,
+    "peak_mb": 50,
+    "result": "producer refuses: no parametrization for a factor of degree 4"
+   },
+   "routecheck_secs": 1200.1,
+   "over_limit": true,
+   "routecheck": false
+  }
+ ]
+}
