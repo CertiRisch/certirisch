@@ -176,7 +176,7 @@ theorem GReal.res_r_inf [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc 
       ((lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ)).comp ε).comp (phiInf inp.C).toRingHom) :
     p.res (R.eVal B r) = 0 := by
   set ρ := AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ
-  have hμm := monic_of_checkIrrQ pc.μIrr
+  have hμm := monic_of_checkIrrQZ pc.μIrr
   have hδ : tp r.d ≠ 0 := fun h => hd (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero]))
   set Qd := r.d * denExcept B inp.C.n inp.C.n
   have hQd : tp Qd ≠ 0 := by

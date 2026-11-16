@@ -62,7 +62,7 @@ include pc hε in
 lemma val_resgen (θ : Ck) (hθ : (tp w.μ).eval₂ (algebraMap ℚ Ck) θ = 0) (l : Ck) (hl : l ≠ 0) (k : ℕ)
     (hk : 0 < k) :
     (lsub l hl k hk (lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ) (ε (zOC hmaxd w.resgen).1))).coeff 0 = θ := by
-  rw [val_coeff_zero hε, resgen_value hε hmaxd (monic_of_checkIrrQ pc.μIrr) (by omega) _ pc.resgen.1.1
+  rw [val_coeff_zero hε, resgen_value hε hmaxd (monic_of_checkIrrQZ pc.μIrr) (by omega) _ pc.resgen.1.1
     pc.resgen.2, AdjoinRoot.lift_root]
 
 include pc hε in
@@ -70,7 +70,7 @@ include pc hε in
 lemma val_unif (ρ : Kμ w.μ →+* Ck) (l : Ck) (hl : l ≠ 0) (k : ℕ) (hk : 0 < k) :
     (lsub l hl k hk (lmap ρ (ε (zOC hmaxd w.unif).1))).coeff 0 = 0 ∧
     ∃ a : Ck, a ≠ 0 ∧ (lsub l hl k hk (lmap ρ (ε (zOC hmaxd w.unif).1))).coeff k = l * a := by
-  obtain ⟨h1, h2⟩ := uniformizer_order hε hmaxd (monic_of_checkIrrQ pc.μIrr) (by omega) _ pc.unif.1 pc.unif.2
+  obtain ⟨h1, h2⟩ := uniformizer_order hε hmaxd (monic_of_checkIrrQZ pc.μIrr) (by omega) _ pc.unif.1 pc.unif.2
   refine ⟨?_, ρ (PowerSeries.coeff 1 (sigmaW hε (zOC hmaxd w.unif))), ?_, val_coeff_k hε ρ l hl k hk _⟩
   · rw [val_coeff_zero hε, PowerSeries.X_dvd_iff.1 h1, map_zero]
   · rw [Ne, map_eq_zero_iff ρ ρ.injective]
@@ -96,7 +96,7 @@ lemma placeCheck_get (i : Fin fw.places.length) : PlaceCheck D Bd fw.π (fw.plac
 
 include hfib in
 lemma fact_irr_get (i : Fin fw.places.length) : Fact (Irreducible (tp (fw.places.get i).μ)) :=
-  ⟨irreducible_of_checkIrrQ _ _ (placeCheck_get hfib i).μIrr⟩
+  ⟨irreducible_of_checkIrrQZ _ _ _ (placeCheck_get hfib i).μIrr⟩
 
 include hfib in
 /-- **The separators:** for places `i < j` of the fibre, an element with value `0` at `t = 0` under
@@ -121,10 +121,10 @@ lemma val_sep (i j : Fin fw.places.length) (hij : i.1 < j.1) :
   simp only [hgetD] at this
   obtain ⟨⟨⟨hi1, hi2⟩, hj1⟩, hj2⟩ := this
   refine ⟨u, fun ε hε ρ l hl k hk => ?_, fun ε hε ρ l hl k hk => ?_⟩
-  · have hm := sep_mem hε hmaxd (monic_of_checkIrrQ (placeCheck_get hfib i).μIrr) (by omega) u hi1 hi2
+  · have hm := sep_mem hε hmaxd (monic_of_checkIrrQZ (placeCheck_get hfib i).μIrr) (by omega) u hi1 hi2
     rw [mem_placeIdeal_iff] at hm
     rw [val_coeff_zero hε, hm, map_zero]
-  · have hm := sep_not_mem hε hmaxd (monic_of_checkIrrQ (placeCheck_get hfib j).μIrr) (by omega) u hj1 hj2
+  · have hm := sep_not_mem hε hmaxd (monic_of_checkIrrQZ (placeCheck_get hfib j).μIrr) (by omega) u hj1 hj2
     rw [mem_placeIdeal_iff] at hm
     rw [val_coeff_zero hε, Ne, map_eq_zero_iff ρ ρ.injective]
     exact hm
@@ -151,7 +151,7 @@ include hfib in
 lemma mem_rootsμ {i : Fin fw.places.length} {θ : Ck} (h : θ ∈ rootsμ Ck fw i) :
     (tp (fw.places.get i).μ).eval₂ (algebraMap ℚ Ck) θ = 0 := by
   classical
-  have hm := monic_of_checkIrrQ (placeCheck_get hfib i).μIrr
+  have hm := monic_of_checkIrrQZ (placeCheck_get hfib i).μIrr
   rw [rootsμ, Multiset.mem_toFinset, mem_roots ((hm.map _).ne_zero), IsRoot, eval_map] at h
   exact h
 
@@ -170,7 +170,7 @@ lemma cval_ne (i : Fin fw.places.length) (θ : rootsμ Ck fw i) : cval hfib i θ
   rw [cval, Ne, map_eq_zero_iff _ (ρθ hfib i θ).injective]
   intro h0
   have := congrArg (ev (fw.places.get i).μ) pc.c_unit
-  rw [ev_nred (monic_of_checkIrrQ pc.μIrr), map_mul, h0, zero_mul, map_one] at this
+  rw [ev_nred (monic_of_checkIrrQZ pc.μIrr), map_mul, h0, zero_mul, map_one] at this
   exact zero_ne_one this
 
 /-- `λ` with `λ^{eᵢ} = ρ_θ(c)⁻¹`. -/
@@ -328,10 +328,10 @@ section Count
 variable {Ck : Type*} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] {D : Curve} [Fact (Irreducible D.toPolyK)]
   {Bd : OrderBasis} {fw : FibreW} (hfib : checkFibre D Bd fw = true)
 
-lemma card_roots_irr {g : PQ} {c : IrrCert} (h : checkIrrQ g c = true) :
+lemma card_roots_irr {g : PQ} {c : IrrCert} {z : Option Risch.NumField.ZCert} (h : checkIrrQZ g c z = true) :
     ((tp g).map (algebraMap ℚ Ck)).roots.Nodup ∧
       ((tp g).map (algebraMap ℚ Ck)).roots.card = g.natDegree := by
-  have hirr := irreducible_of_checkIrrQ _ _ h
+  have hirr := irreducible_of_checkIrrQZ _ _ _ h
   have hsep : ((tp g).map (algebraMap ℚ Ck)).Separable := (hirr.separable).map
   refine ⟨nodup_roots hsep, ?_⟩
   rw [IsAlgClosed.card_roots_eq_natDegree, natDegree_map, CPolynomial.natDegree_toPoly]
@@ -356,7 +356,7 @@ lemma π_α_root (i : Fin fw.places.length) (θ : rootsμ Ck fw i) :
     (tp fw.π).eval₂ (algebraMap ℚ Ck) ((tp (fw.places.get i).α).eval₂ (algebraMap ℚ Ck) θ.1) = 0 := by
   have := fact_irr_get hfib i
   have pc := placeCheck_get hfib i
-  have h := congrArg (ρθ hfib i θ) (ev2_pi (monic_of_checkIrrQ pc.μIrr) pc.α_root)
+  have h := congrArg (ρθ hfib i θ) (ev2_pi (monic_of_checkIrrQZ pc.μIrr) pc.α_root)
   rw [map_zero, ev2, hom_eval₂, ρθ_ev_α] at h
   rw [← h]
   congr 1
@@ -373,7 +373,7 @@ lemma α_mem_rootsπ (i : Fin fw.places.length) (θ : rootsμ Ck fw i) :
   classical
   have pc := placeCheck_get hfib i
   have hm : (tp fw.π).map (algebraMap ℚ Ck) ≠ 0 :=
-    ((monic_of_checkIrrQ pc.πIrr).map _).ne_zero
+    ((monic_of_checkIrrQZ pc.πIrr).map _).ne_zero
   rw [rootsπ, Multiset.mem_toFinset, mem_roots hm, IsRoot, eval_map]
   exact π_α_root hfib i θ
 

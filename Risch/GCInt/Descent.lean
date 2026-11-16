@@ -110,7 +110,7 @@ lemma fin_listed {C : Curve} [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc
   obtain ⟨P, -, hP, -, hcomp⟩ := fibre_complete_of_checkMaxAt B mc hmax fw hfw
   obtain ⟨w0, hw0⟩ := List.exists_mem_of_ne_nil _ (fibre_nonempty hmax hfw)
   have pc := placeCheck_of ((checkFibre_spec hfw).1 w0 hw0)
-  have hirr := irreducible_of_checkIrrQ _ _ pc.πIrr
+  have hirr := irreducible_of_checkIrrQZ _ _ _ pc.πIrr
   haveI := v.isPrime
   have hlo : v.asIdeal.LiesOver (Ideal.span {tp fw.π}) := by
     refine ⟨(PrincipalIdealRing.isMaximal_of_irreducible hirr).eq_of_le
@@ -147,7 +147,7 @@ lemma GReal.descent_at_place {D : Curve} [Fact (Irreducible D.toPolyK)] {B' : Or
     (hv : ∀ θ hθ (n : ℤ), n < b → ((P θ hθ).φ v).coeff n = 0) :
     ∀ s, (b : WithTop ℤ) ≤ (ε (Φ (z s))).orderTop := by
   classical
-  have hμm := monic_of_checkIrrQ pc.μIrr
+  have hμm := monic_of_checkIrrQZ pc.μIrr
   obtain ⟨hnd, hcard⟩ := card_roots_irr (Ck := Ck) pc.μIrr
   set rts := ((tp w.μ).map (algebraMap ℚ Ck)).roots.toFinset
   have hrts : ∀ θ ∈ rts, (tp w.μ).eval₂ (algebraMap ℚ Ck) θ = 0 := fun θ hθ => by
@@ -211,7 +211,7 @@ theorem GReal.z_mem_LSpace [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : 
       PlaceCheck D B' π w → ev w.μ w.c ≠ 0 := fun {D B' π w _} pc => by
     intro h0
     have := congrArg (ev w.μ) pc.c_unit
-    rw [ev_nred (monic_of_checkIrrQ pc.μIrr), map_mul, h0, zero_mul, map_one] at this
+    rw [ev_nred (monic_of_checkIrrQZ pc.μIrr), map_mul, h0, zero_mul, map_one] at this
     exact zero_ne_one this
   intro s p
   rcases p with v' | w'
@@ -219,7 +219,7 @@ theorem GReal.z_mem_LSpace [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : 
     by_cases hl : ∃ fw ∈ c.s.fins, ∃ w ∈ fw.places, PlaceIs inp.C w v'.asIdeal
     · obtain ⟨fw, hfw, w, hw, ε, hε, hvε⟩ := hl
       have pc := placeCheck_of ((checkFibre_spec (hfib fw hfw)).1 w hw)
-      have : Fact (Irreducible (tp w.μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+      have : Fact (Irreducible (tp w.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
       -- `D(v) = 0`
       obtain ⟨k, hk, hkf⟩ := List.getElem_of_mem hfw
       obtain ⟨i, hi, hiw⟩ := List.getElem_of_mem (show w ∈ c.s.fins[k].places by rw [hkf]; exact hw)
@@ -267,7 +267,7 @@ theorem GReal.z_mem_LSpace [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : 
     obtain ⟨i, hi, ε, hε, hvε⟩ := inf_listed inp.C hs w'
     have pc : PlaceCheck inp.C.atInf c.Bi pX (c.s.inf.places.get ⟨i, hi⟩) := by
       have := placeCheck_of ((checkFibre_spec hfi).1 _ (List.get_mem _ ⟨i, hi⟩)); rwa [hπX] at this
-    have : Fact (Irreducible (tp (c.s.inf.places.get ⟨i, hi⟩).μ)) := ⟨irreducible_of_checkIrrQ _ _ pc.μIrr⟩
+    have : Fact (Irreducible (tp (c.s.inf.places.get ⟨i, hi⟩).μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
     have hD0 : Dv (.inr w') = mD.inf.getD i 0 := by
       rw [hDf, wdivFun_inr inp.C hs hm i hi w' ⟨ε, hε, hvε⟩]
     show w'.1.valuation (FF inp.C.atInf) (phiInf inp.C (z s)) ≤ WithZero.exp (Dv (.inr w'))

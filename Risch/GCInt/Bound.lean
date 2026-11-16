@@ -95,7 +95,7 @@ theorem GReal.v_bound_inf [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc : c
   set w := c.s.inf.places.get i with hwdef
   obtain ⟨ρ, hρ⟩ : ∃ ρ, ρ = AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ := ⟨_, rfl⟩
   rw [← hρ] at hp
-  have hμm := monic_of_checkIrrQ pc.μIrr
+  have hμm := monic_of_checkIrrQZ pc.μIrr
   have hmax := checkCurveG_max hc
   have hc' : ρ (ev w.μ w.c) ≠ 0 := by
     rw [Ne, map_eq_zero_iff ρ ρ.injective]

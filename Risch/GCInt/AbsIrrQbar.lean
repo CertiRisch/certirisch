@@ -101,9 +101,9 @@ lemma checkCurveG_rational {inp : GInput} [Fact (Irreducible inp.C.toPolyK)] {c 
       rw [List.getD_eq_getElem _ _ hk, List.getD_eq_getElem _ _ hi]
     have pcw := placeCheck_of ((checkFibre_spec hfw).1 _ (List.getElem_mem hi))
     have : Fact (Irreducible (CPolynomial.toPoly c.s.fins[c.A.2.1].places[c.A.2.2].μ)) :=
-      ⟨irreducible_of_checkIrrQ _ _ pcw.μIrr⟩
+      ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
     rw [hPA, CPolynomial.natDegree_toPoly] at hdeg
-    exact ⟨.inl v₀, rational_of_deg_one (monic_of_checkIrrQ pcw.μIrr) hdeg hε₀ v₀ hbr⟩
+    exact ⟨.inl v₀, rational_of_deg_one (monic_of_checkIrrQZ pcw.μIrr) hdeg hε₀ v₀ hbr⟩
   | true =>
     rw [hA] at hidx
     simp only [if_true, decide_eq_true_eq] at hidx
@@ -115,9 +115,9 @@ lemma checkCurveG_rational {inp : GInput} [Fact (Irreducible inp.C.toPolyK)] {c 
       rw [List.getD_eq_getElem _ _ hidx]
     have pcw := placeCheck_of ((checkFibre_spec hfi).1 _ (List.getElem_mem hidx))
     have : Fact (Irreducible (CPolynomial.toPoly c.s.inf.places[c.A.2.2].μ)) :=
-      ⟨irreducible_of_checkIrrQ _ _ pcw.μIrr⟩
+      ⟨irreducible_of_checkIrrQZ _ _ _ pcw.μIrr⟩
     rw [hPA, CPolynomial.natDegree_toPoly] at hdeg
-    exact ⟨.inr ⟨v₀, hX⟩, rational_of_deg_one (monic_of_checkIrrQ pcw.μIrr) hdeg hε₀ v₀ hbr⟩
+    exact ⟨.inr ⟨v₀, hX⟩, rational_of_deg_one (monic_of_checkIrrQZ pcw.μIrr) hdeg hε₀ v₀ hbr⟩
 
 /-! ## GI-S1 over `ℚ̄` -/
 

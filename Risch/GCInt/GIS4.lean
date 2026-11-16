@@ -125,7 +125,7 @@ theorem GReal.embOver_badfin (c : GCert) (hc : checkCurveG inp c = true)
     have pc := placeCheck_get hfib i
     intro h0
     have h := congrArg (ev (fw.places.get i).μ) pc.c_unit
-    rw [ev_nred (monic_of_checkIrrQ pc.μIrr), map_mul, h0, zero_mul, map_one] at h
+    rw [ev_nred (monic_of_checkIrrQZ pc.μIrr), map_mul, h0, zero_mul, map_one] at h
     exact zero_ne_one h
   choose P hP using fun (i : Fin fw.places.length) (θ : rootsμ Ck fw i) => by
     have := fact_irr_get hfib i
@@ -190,7 +190,7 @@ theorem GReal.embOver_inf (c : GCert) (hc : checkCurveG inp c = true)
     have pc := placeCheck_get hfib i
     intro h0
     have h := congrArg (ev (c.s.inf.places.get i).μ) pc.c_unit
-    rw [ev_nred (monic_of_checkIrrQ pc.μIrr), map_mul, h0, zero_mul, map_one] at h
+    rw [ev_nred (monic_of_checkIrrQZ pc.μIrr), map_mul, h0, zero_mul, map_one] at h
     exact zero_ne_one h
   choose P hP using fun (i : Fin c.s.inf.places.length) (θ : rootsμ Ck c.s.inf i) => by
     have := fact_irr_get hfib i
@@ -260,7 +260,7 @@ theorem GReal.complete (c : GCert) (hc : checkCurveG inp c = true) :
         classical
         by_cases hr : 0 < fw.places.length
         · have pc := placeCheck_get hfib ⟨0, hr⟩
-          rw [rootsπ, Multiset.mem_toFinset, mem_roots ((monic_of_checkIrrQ pc.πIrr).map _).ne_zero,
+          rw [rootsπ, Multiset.mem_toFinset, mem_roots ((monic_of_checkIrrQZ pc.πIrr).map _).ne_zero,
             IsRoot, eval_map]
           exact hπα
         · have h2 := (checkFibre_spec hfib).2.1
