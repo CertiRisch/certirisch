@@ -610,6 +610,7 @@ import Risch.Spec
 import Risch.Spec.Tower.Level
 import Risch.Spec.Tower.Classes
 import Risch.Spec.Tower.Descent
+import Risch.Spec.Tower.Core
 
 /-!
 # Risch: a verified integration procedure
