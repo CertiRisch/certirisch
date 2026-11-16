@@ -1,0 +1,132 @@
+{
+ "draft": "/home/claude/scratch/adr36/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr36/Tests.lean"
+ ],
+ "helpers": [
+  "eval_bind",
+  "path_bind",
+  "eval_path_congr",
+  "stratOf_checked",
+  "mem_cited",
+  "cited_congr",
+  "cited_invariant",
+  "eval_mapL",
+  "path_mapL",
+  "flatten_ask",
+  "lift_eq",
+  "cont_eval_path",
+  "eval_flatten",
+  "path_flatten",
+  "lift_checked",
+  "admissible_lift",
+  "flatten_sound",
+  "implSound_comp",
+  "refines_sound",
+  "recomputeClass_canonical",
+  "report_sound",
+  "exists_decisive_correct",
+  "unknown_iff",
+  "lift_correct",
+  "flatten_complete",
+  "no_passthrough",
+  "inj_sound",
+  "MonoStep.not_regular",
+  "rde_pess_fails",
+  "pld_pess_fails",
+  "real_x_not_const",
+  "pld_okComplete"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 rde checker ignores g",
+   "old": "  | .rde g g', y => decide (T.D y + g * y = g')",
+   "new": "  | .rde g g', y => decide (T.D y = g')"
+  },
+  {
+   "name": "M2 li checker drops constancy",
+   "old": "  | .li α η, (b, c) => decide (T.D c = 0 ∧ α = T.D b + c * η)",
+   "new": "  | .li α η, (b, c) => decide (α = T.D b + c * η)"
+  },
+  {
+   "name": "M3 int checker accepts all",
+   "old": "  | .int a, c => checkTowerIntegral T a c\n",
+   "new": "  | .int a, c => true\n"
+  },
+  {
+   "name": "M4 pld yes drops z ≠ 0",
+   "old": "  | .pld η α, .yes m z => decide (z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z)\n  | .pld η α, .no => match",
+   "new": "  | .pld η α, .yes m z => decide (α = (m : Lvl n) * η + T.D z / z)\n  | .pld η α, .no => match"
+  },
+  {
+   "name": "M5 pld no accepted always",
+   "old": "  | .pld η α, .no => match combFam T η α with | .no => true | _ => false",
+   "new": "  | .pld η α, .no => true"
+  },
+  {
+   "name": "M6 towerLev with zero derivation",
+   "old": "def towerLev {n : ℕ} (T : Tower n) : Lev := { E := Lvl n, D := T.D }",
+   "new": "def towerLev {n : ℕ} (T : Tower n) : Lev := { E := Lvl n, D := 0 }"
+  },
+  {
+   "name": "M7 pld undecided accepted",
+   "old": "  | .pld _ _, .undecided => false\n",
+   "new": "  | .pld _ _, .undecided => true\n"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 LOk rde wrong meaning",
+   "old": "  | .rde g g', y => T.D y + g * y = g'",
+   "new": "  | .rde g g', y => T.D y = g'"
+  },
+  {
+   "name": "P2 LPess rde := True",
+   "old": "      ¬ ∃ y : MO C n, y′ + emb C n g * y = emb C n g'\n",
+   "new": "      True\n"
+  },
+  {
+   "name": "P3 LPess pld := True",
+   "old": "  | .pld η α => letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsExpLogDerivElt η α",
+   "new": "  | .pld η α => True"
+  },
+  {
+   "name": "P4 LOk pld no unconditional True",
+   "old": "  | .pld η α, .no => IsRegularTower T →",
+   "new": "  | .pld η α, .no => True ∨ IsRegularTower T →"
+  },
+  {
+   "name": "P5 MonoStep.Regular := True (P21's debt)",
+   "old": "  ∀ a : s.up.E, s.up.D a = 0 → ∃ b : k.E, k.D b = 0 ∧ a = s.emb b",
+   "new": "  True"
+  },
+  {
+   "name": "P6 DiffHom.deriv dropped (P22's debt)",
+   "old": "  toAlgHom : L →ₐ[C] L'\n  deriv : ∀ a, toAlgHom (a′) = (toAlgHom a)′\n",
+   "new": "  toAlgHom : L →ₐ[C] L'\n"
+  },
+  {
+   "name": "P7 Real.deriv dropped",
+   "old": "  ρ : k.E →+* L\n  deriv : ∀ a, ρ (k.D a) = (ρ a)′\n  const",
+   "new": "  ρ : k.E →+* L\n  const"
+  },
+  {
+   "name": "P8 Real.constants dropped",
+   "old": "  constants : ∀ z : L, z′ = 0 → z ∈ Set.range (algebraMap C L)\n  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤\n\nstructure DiffHom",
+   "new": "  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤\n\nstructure DiffHom"
+  },
+  {
+   "name": "P9 Real.const dropped",
+   "old": "  const : ∀ c : C, (algebraMap C L c)′ = 0\n  constants : ∀ z : L, z′ = 0 → z ∈ Set.range (algebraMap C L)\n  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤\n\nstructure DiffHom",
+   "new": "  constants : ∀ z : L, z′ = 0 → z ∈ Set.range (algebraMap C L)\n  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤\n\nstructure DiffHom"
+  },
+  {
+   "name": "P10 pld Ok yes drops z ≠ 0",
+   "old": "  | .pld η α, .yes m z => z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z\n",
+   "new": "  | .pld η α, .yes m z => α = (m : Lvl n) * η + T.D z / z\n"
+  }
+ ],
+ "prop_survivors": {}
+}
