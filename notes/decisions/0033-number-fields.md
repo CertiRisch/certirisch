@@ -757,6 +757,42 @@ the trial path test: see "Feasibility".
   `test_adr33_statements.py` (nor `test_adr32_statements.py`); only the `fullsuite.sh` step was
   signed off.
 
+## Build record: N2, branch `adr33-n2` (2026-11-15)
+
+| content | files |
+|---|---|
+| E1–E3, E5, `NF.ofRat`/`NF.qsmul`, `inv_eq_NFinv`, `NF.equivAdjoinRoot` (verbatim from Appendix A v2) | `Risch/NumField/FieldDefs.lean` |
+| E4 `NF.instField` (`⁻¹` is `NF.inv`; `ratCast`/`qsmul` coordinatewise and gcd-free, review M-3) and `NF.charZero`; `ratCast_eq_ofRat`, `qsmul_eq_NFqsmul` (by `rfl`); S2a; S2b without `Fact` (v2 L-1); `NF.isAlgebraic`; S2g `NF.constCoords` | `Risch/NumField/Field.lean` |
+| S2c, S2d, S2e (non-vacuity: exactly `d` embeddings), S2f without `Fact` (v2 L-1) | `Risch/NumField/Embed.lean` |
+| tests: Appendix B's `TestsN2` and `TestsNV` (sanity, leak guards L-3, the gcd-free cast M-3, S2b on a reducible modulus, the explicit embedding L-4, `(NF P8)(X)` with `X′ = 1`), and the T5 smoke test | `Test/Adr33Field.lean` |
+
+- **Axioms.** `#print axioms` for every N2 theorem and instance gives `[propext, Classical.choice,
+  Quot.sound]`.
+- **How the proofs were written.** By sub-agents in scratch, then recompiled and axiom-checked by the
+  build session before each commit.
+- **Proof route.** S2c–S2f go through `AdjoinRoot P.poly` (no field structure on `NF P` is
+  needed). E4's obligations and S2b go through the `normXgcd` Bézout identity, transported by
+  `NF.equivAdjoinRoot`.
+- **Names.** The two instances that Appendix A left anonymous are named `NF.isAlgebraic` and
+  `NF.constCoords`. Their types are unchanged.
+- **Stop triggers.**
+  - **T4** (`Ext`'s `Inv` or `Algebra` leaking) did not fire. `inv_eq_NFinv` and the field-path
+    `rfl` examples hold, the leak guards pass, and `Ext`'s Fermat inverse is shown wrong on `Ext`
+    itself (`= false` in the kernel).
+  - **T5** (`NF P` unusable as `LvlK`'s `K`) did not fire. `LvlK (NF P8)` elaborates, and the base
+    tower's derivation gives `x′ = 1`, `ζ′ = 0`, `(x·ζ)′ = ζ` and `x′ ≠ 0`.
+- **Size.** 470 lines in `Risch/NumField/{FieldDefs, Field, Embed}.lean`, under the 650–1,300
+  estimate.
+- **Checks run** (unlocked, indicative):
+
+  | check | result |
+  |---|---|
+  | `lake build` | green (4,531 jobs) |
+  | `Test/Adr33Field.lean` | no failure; 8.6 s, 4.57 GB peak RSS |
+  | `Test/Adr33Statements.lean` (now with `inv_eq_NFinv`, `ratCast_eq_ofRat`, `qsmul_eq_NFqsmul`, S2a–S2f and the four instance types) | no errors; 2.4 s, 4.30 GB |
+  | `python3 scripts/test_adr33_statements.py` (24 new perturbation entries; no logic change) | passed (2 positive, 58 negative controls) |
+- **Lemma map:** RISCH-184.
+
 ## Appendix A: the Lean draft (`~/scratch/adr33/Draft.lean`, verbatim)
 
 Compiled against `main` (`0146ca1` + `origin/main` at the time of each run) with CompPoly's
