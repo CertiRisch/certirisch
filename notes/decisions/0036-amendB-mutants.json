@@ -167,8 +167,13 @@
   },
   {
    "name": "BP13 P11bLevel.step_qlog_coeff dropped",
-   "old": "  step_qlog_coeff : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n    ∀ q (σ : Strategy (levelClass.{u} T)), ∀ q' ∈ (step T s q).path σ,\n      (∀ η α, q' ≠ LQ.pld η α) → QLogQ T q'\n",
+   "old": "  step_qlog_coeff : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n    ∀ q, QLogQ (T.snoc s) q →\n      ∀ (σ : Strategy (levelClass.{u} T)), ∀ q' ∈ (step T s q).path σ,\n        (∀ η α, q' ≠ LQ.pld η α) → QLogQ T q'\n",
    "new": ""
+  },
+  {
+   "name": "BP14 step_qlog and step_qlog_coeff drop the hypothesis QLogQ (T.snoc s) q (re-review H1)",
+   "old": "    ∀ q, QLogQ (T.snoc s) q →\n      ∀ (σ : Strategy (levelClass.{u} T)), Checked σ → ∀ q' ∈ (step T s q).path σ, QLogQ T q'\n  step_qlog_coeff : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n    ∀ q, QLogQ (T.snoc s) q →\n",
+   "new": "    ∀ q,\n      ∀ (σ : Strategy (levelClass.{u} T)), Checked σ → ∀ q' ∈ (step T s q).path σ, QLogQ T q'\n  step_qlog_coeff : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n    ∀ q,\n"
   },
   {
    "name": "BM12 libKind prde always answers",
@@ -179,6 +184,7 @@
  "prop_survivors": {
   "BP12": "milestone debt (amendment B, review M2): M3's proof of step_qlog_coeff for the coreG/paramPrimX0 trees and M4's S24/S26 proofs (the conditional meanings need Q-log coefficients); QLogQ has no consumer before M3",
   "BP13": "milestone debt (amendment B, review M2): as X11 (step_qlog dropped): M3 builds p11bLevel with the field, M4's S24/S26 proofs consume it",
-  "BM12": "milestone debt (amendment B, review M3): M3's proof of P11bLevel.refines at prde (a tree passes through exactly where the library cites); libKind's none case needs a question the library cites, and none was found at levels 0-2 (§13.8), so only the some-true cases are #guarded"
+  "BM12": "milestone debt (amendment B, review M3): M3's proof of P11bLevel.refines at prde (a tree passes through exactly where the library cites); libKind's none case needs a question the library cites, and none was found at levels 0-2 (§13.8), so only the some-true cases are #guarded",
+  "BP14": "milestone debt (amendment B, re-review H1): M3's construction of p11bLevel; without the hypothesis neither field is provable for a tree that follows the P11b bodies (the spy #guards in C.2: prde (1/(x^2+1)) 1 ![1] at Q(x)(log x) asks ld (-1/(x^2+1)), not of Q-log form), so M3 would stop at trigger 4; M4's S26 proof consumes the fields with the hypothesis, discharged by induction along implComp from int f (QLogQ True there); no consumer before M3"
  }
 }
