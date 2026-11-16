@@ -7,78 +7,78 @@ compared with the Rubi text at ten complex points.
 
 - **integral: 68 of 71**; producer outcomes: {'produced': 68, 'producer memory': 1, 'producer timeout': 1, 'producer refuses': 1}
 - source check: every answered entry agrees; controls as expected: 11 of 11
-- Lean run: 27.4 s, peak 4655 MB (`lake` and `lean`)
+- Lean run: 26.7 s, peak 4634 MB (`lake` and `lean`)
 
 | file | line | integrand | outcome | factors (deg, path) | producer s | MB |
 |---|---|---|---|---|---|---|
-| 1.1.1.2 (a+b x)^m (c+d x)^n.m | 2528 | `(-1 + x)^(1/3)/(1 + x)^(1/3)` | integral | [[3, 'A']] | 0.3 | 50 |
+| 1.1.1.2 (a+b x)^m (c+d x)^n.m | 2528 | `(-1 + x)^(1/3)/(1 + x)^(1/3)` | integral | [[3, 'A']] | 0.3 | 51 |
 | 1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m | 1464 | `(1 + x)^(1/4)/(1 - x)^(1/4)*x^2` | integral | [[4, 'A']] | 0.4 | 51 |
 | 1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m | 1465 | `(1 + x)^(1/4)/(1 - x)^(1/4)*x^1` | integral | [[4, 'A']] | 0.4 | 51 |
-| 1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m | 1466 | `(1 + x)^(1/4)/(1 - x)^(1/4)*x^0` | integral | [[4, 'A']] | 0.3 | 51 |
+| 1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m | 1466 | `(1 + x)^(1/4)/(1 - x)^(1/4)*x^0` | integral | [[4, 'A']] | 0.4 | 51 |
 | 1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m | 1467 | `(1 + x)^(1/4)/(1 - x)^(1/4)/x^1` | integral | [[4, 'A']] | 0.4 | 51 |
 | 1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m | 1468 | `(1 + x)^(1/4)/(1 - x)^(1/4)/x^2` | integral | [[4, 'A']] | 0.4 | 51 |
 | 1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m | 1469 | `(1 + x)^(1/4)/(1 - x)^(1/4)/x^3` | integral | [[4, 'A']] | 0.4 | 52 |
 | 1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m | 1470 | `(1 + x)^(1/4)/(1 - x)^(1/4)/x^4` | integral | [[4, 'A']] | 0.4 | 52 |
 | 1.1.1.3 (a+b x)^m (c+d x)^n (e+f x)^p.m | 1471 | `(1 + x)^(1/4)/(1 - x)^(1/4)/x^5` | integral | [[4, 'A']] | 0.5 | 52 |
-| 1.1.3.2 (c x)^m (a+b x^n)^p.m | 3670 | `Sqrt[1 + Sqrt[x]]*Sqrt[x]` | integral | [[4, 'E']] | 0.2 | 48 |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m | 3670 | `Sqrt[1 + Sqrt[x]]*Sqrt[x]` | integral | [[4, 'E']] | 0.2 | 49 |
 | 1.1.3.2 (c x)^m (a+b x^n)^p.m | 3671 | `Sqrt[1 + Sqrt[x]]/Sqrt[x]` | integral | [[4, 'E']] | 0.2 | 49 |
 | 1.1.3.2 (c x)^m (a+b x^n)^p.m | 3905 | `1/Sqrt[1 + x^(1/3)]` | integral | [[6, 'D']] | 0.3 | 49 |
 | 1.1.3.2 (c x)^m (a+b x^n)^p.m | 3981 | `Sqrt[-1 + x^(2/3)]/x^(1/3)` | integral | [[6, 'E']] | 0.3 | 49 |
-| 1.1.3.2 (c x)^m (a+b x^n)^p.m | 3982 | `(1 + x^(2/3))^(3/2)/x^(1/3)` | producer memory (600 s, 6144 MB) |  | 367.8 | 6146 |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m | 3982 | `(1 + x^(2/3))^(3/2)/x^(1/3)` | producer memory (600 s, 6144 MB) |  | 377.6 | 6145 |
 | 1.1.3.2 (c x)^m (a+b x^n)^p.m | 4031 | `Sqrt[3 - 1/Sqrt[x]]` | integral | [[4, 'D']] | 0.2 | 49 |
 | 1.1.3.2 (c x)^m (a+b x^n)^p.m | 4038 | `1/Sqrt[1 + 1/Sqrt[x]]` | integral | [[4, 'D']] | 0.3 | 49 |
 | 1.1.3.2 (c x)^m (a+b x^n)^p.m | 5226 | `1/Sqrt[1 + Sqrt[1/x]]` | integral | [[4, 'D']] | 0.3 | 49 |
-| 1.1.3.2 (c x)^m (a+b x^n)^p.m | 5392 | `Sqrt[Sqrt[1/x] + 1/x]` | integral | [[4, 'E']] | 0.2 | 49 |
+| 1.1.3.2 (c x)^m (a+b x^n)^p.m | 5392 | `Sqrt[Sqrt[1/x] + 1/x]` | integral | [[4, 'E']] | 0.3 | 49 |
 | 1.1.3.2 (c x)^m (a+b x^n)^p.m | 5393 | `Sqrt[2 + Sqrt[1/x] + 1/x]` | integral | [[4, 'E']] | 0.3 | 50 |
 | 1.1.3.3 (a+b x^n)^p (c+d x^n)^q.m | 680 | `1/(Sqrt[-1 - Sqrt[x]]*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + x])` | integral | [[2, 'A']] | 0.7 | 50 |
 | 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1371 | `x^(5/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]` | integral | [[2, 'A']] | 0.2 | 49 |
 | 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1372 | `x^(3/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]` | integral | [[2, 'A']] | 0.2 | 49 |
-| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1373 | `x^(1/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]` | integral | [[2, 'A']] | 0.2 | 48 |
-| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1374 | `Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(1/2)` | integral | [[2, 'A']] | 0.2 | 48 |
-| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1375 | `Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(3/2)` | integral | [[2, 'A']] | 0.2 | 48 |
+| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1373 | `x^(1/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]` | integral | [[2, 'A']] | 0.2 | 49 |
+| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1374 | `Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(1/2)` | integral | [[2, 'A']] | 0.2 | 49 |
+| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1375 | `Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(3/2)` | integral | [[2, 'A']] | 0.2 | 49 |
 | 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1376 | `Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(5/2)` | integral | [[2, 'A']] | 0.2 | 49 |
 | 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1377 | `Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(7/2)` | integral | [[2, 'A']] | 0.2 | 49 |
-| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1378 | `Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(9/2)` | integral | [[2, 'A']] | 0.3 | 49 |
+| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1378 | `Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(9/2)` | integral | [[2, 'A']] | 0.2 | 49 |
 | 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1379 | `Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]]/x^(11/2)` | integral | [[2, 'A']] | 0.3 | 49 |
 | 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1386 | `x^(5/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])` | integral | [[2, 'A']] | 0.3 | 49 |
 | 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1387 | `x^(3/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])` | integral | [[2, 'A']] | 0.3 | 49 |
 | 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1388 | `x^(1/2)/(Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])` | integral | [[2, 'A']] | 0.3 | 49 |
 | 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1389 | `1/(x^(1/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])` | integral | [[2, 'A']] | 0.4 | 49 |
 | 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1390 | `1/(x^(3/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])` | integral | [[2, 'A']] | 0.4 | 49 |
-| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1391 | `1/(x^(5/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])` | integral | [[2, 'A']] | 0.4 | 49 |
-| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1392 | `1/(x^(7/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])` | integral | [[2, 'A']] | 0.4 | 49 |
+| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1391 | `1/(x^(5/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])` | integral | [[2, 'A']] | 0.4 | 50 |
+| 1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q.m | 1392 | `1/(x^(7/2)*Sqrt[-1 + Sqrt[x]]*Sqrt[1 + Sqrt[x]])` | integral | [[2, 'A']] | 0.4 | 50 |
 | 1.3.2 Algebraic functions.m | 745 | `Sqrt[x - Sqrt[-4 + x^2]]` | integral | [[4, 'D']] | 0.2 | 48 |
 | 1.3.2 Algebraic functions.m | 749 | `Sqrt[1 + Sqrt[1 - x^2]]` | integral | [[4, 'E']] | 0.5 | 51 |
-| 1.3.2 Algebraic functions.m | 750 | `Sqrt[1 + Sqrt[1 + x^2]]` | integral | [[4, 'E']] | 0.2 | 48 |
+| 1.3.2 Algebraic functions.m | 750 | `Sqrt[1 + Sqrt[1 + x^2]]` | integral | [[4, 'E']] | 0.2 | 49 |
 | 1.3.2 Algebraic functions.m | 751 | `Sqrt[5 + Sqrt[25 + x^2]]` | integral | [[4, 'E']] | 0.2 | 48 |
 | 1.3.2 Algebraic functions.m | 1175 | `1/Sqrt[Sqrt[x] + x]` | integral | [[4, 'E']] | 0.9 | 51 |
-| 1.3.2 Algebraic functions.m | 1176 | `Sqrt[Sqrt[x] + x]` | integral | [[4, 'E']] | 0.2 | 49 |
+| 1.3.2 Algebraic functions.m | 1176 | `Sqrt[Sqrt[x] + x]` | integral | [[4, 'E']] | 0.3 | 49 |
 | 1.3.2 Algebraic functions.m | 1192 | `Sqrt[1 + x + Sqrt[x]]` | integral | [[4, 'E']] | 0.3 | 49 |
 | 1.3.2 Algebraic functions.m | 1193 | `Sqrt[1 + x + Sqrt[1 + x]]` | integral | [[4, 'E']] | 0.3 | 49 |
 | 1.3.2 Algebraic functions.m | 1195 | `Sqrt[x + Sqrt[-1 + x]]` | integral | [[4, 'E']] | 0.3 | 49 |
-| 1.3.2 Algebraic functions.m | 1196 | `Sqrt[2*x + Sqrt[-1 + 2*x]]` | integral | [[4, 'E']] | 0.3 | 49 |
-| 1.3.2 Algebraic functions.m | 1197 | `Sqrt[3*x + Sqrt[-7 + 8*x]]` | integral | [[4, 'E']] | 24.6 | 119 |
-| 1.3.2 Algebraic functions.m | 1199 | `1/Sqrt[x + Sqrt[1 + x]]` | integral | [[4, 'E']] | 62.6 | 162 |
-| 1.3.2 Algebraic functions.m | 1205 | `1/(2*Sqrt[-1 + x]*Sqrt[-Sqrt[-1 + x] + x])` | integral | [[4, 'E']] | 45.0 | 132 |
-| 1.3.2 Algebraic functions.m | 1212 | `1/Sqrt[2 + Sqrt[1 + Sqrt[x]]]` | integral | [[8, 'D']] | 0.6 | 49 |
-| 1.3.2 Algebraic functions.m | 1213 | `Sqrt[2 + Sqrt[4 + Sqrt[x]]]` | integral | [[8, 'D']] | 0.3 | 48 |
-| 1.3.2 Algebraic functions.m | 1214 | `Sqrt[2 - Sqrt[4 + Sqrt[-9 + 5*x]]]` | integral | [[8, 'D']] | 0.3 | 48 |
-| 1.3.2 Algebraic functions.m | 1215 | `1/Sqrt[2 + Sqrt[1 + Sqrt[x]]]` | integral | [[8, 'D']] | 0.7 | 49 |
+| 1.3.2 Algebraic functions.m | 1196 | `Sqrt[2*x + Sqrt[-1 + 2*x]]` | integral | [[4, 'E']] | 0.3 | 50 |
+| 1.3.2 Algebraic functions.m | 1197 | `Sqrt[3*x + Sqrt[-7 + 8*x]]` | integral | [[4, 'E']] | 26.8 | 119 |
+| 1.3.2 Algebraic functions.m | 1199 | `1/Sqrt[x + Sqrt[1 + x]]` | integral | [[4, 'E']] | 63.5 | 162 |
+| 1.3.2 Algebraic functions.m | 1205 | `1/(2*Sqrt[-1 + x]*Sqrt[-Sqrt[-1 + x] + x])` | integral | [[4, 'E']] | 45.2 | 132 |
+| 1.3.2 Algebraic functions.m | 1212 | `1/Sqrt[2 + Sqrt[1 + Sqrt[x]]]` | integral | [[8, 'D']] | 0.6 | 50 |
+| 1.3.2 Algebraic functions.m | 1213 | `Sqrt[2 + Sqrt[4 + Sqrt[x]]]` | integral | [[8, 'D']] | 0.2 | 48 |
+| 1.3.2 Algebraic functions.m | 1214 | `Sqrt[2 - Sqrt[4 + Sqrt[-9 + 5*x]]]` | integral | [[8, 'D']] | 0.2 | 48 |
+| 1.3.2 Algebraic functions.m | 1215 | `1/Sqrt[2 + Sqrt[1 + Sqrt[x]]]` | integral | [[8, 'D']] | 0.6 | 49 |
 | 1.3.2 Algebraic functions.m | 1218 | `Sqrt[1 + Sqrt[1 + Sqrt[1 + Sqrt[x]]]]` | integral | [[16, 'D']] | 0.3 | 48 |
-| 1.3.2 Algebraic functions.m | 1219 | `Sqrt[2 + Sqrt[3 + Sqrt[-1 + 2*Sqrt[x]]]]` | integral | [[16, 'D']] | 0.4 | 49 |
+| 1.3.2 Algebraic functions.m | 1219 | `Sqrt[2 + Sqrt[3 + Sqrt[-1 + 2*Sqrt[x]]]]` | integral | [[16, 'D']] | 0.3 | 49 |
 | 1.3.2 Algebraic functions.m | 1221 | `x*Sqrt[1 + Sqrt[1 + Sqrt[-1 + x]]]` | integral | [[8, 'E']] | 0.3 | 49 |
-| 1.3.2 Algebraic functions.m | 1224 | `1/(Sqrt[-1 + x]*Sqrt[-Sqrt[-1 + x] + x])` | integral | [[4, 'E']] | 49.5 | 132 |
-| 1.3.2 Algebraic functions.m | 1227 | `Sqrt[1 - Sqrt[x] - x]` | integral | [[4, 'E']] | 0.4 | 50 |
-| 1.3.2 Algebraic functions.m | 1237 | `Sqrt[-1 - Sqrt[x] + x]/((-1 + x)*Sqrt[x])` | integral | [[4, 'E']] | 1.3 | 53 |
-| 1.3.2 Algebraic functions.m | 1240 | `(1 + 2*Sqrt[1 + x])/(x*Sqrt[1 + x]*Sqrt[x + Sqrt[1 + x]])` | integral | [[4, 'E']] | 119.3 | 191 |
+| 1.3.2 Algebraic functions.m | 1224 | `1/(Sqrt[-1 + x]*Sqrt[-Sqrt[-1 + x] + x])` | integral | [[4, 'E']] | 45.4 | 132 |
+| 1.3.2 Algebraic functions.m | 1227 | `Sqrt[1 - Sqrt[x] - x]` | integral | [[4, 'E']] | 0.4 | 51 |
+| 1.3.2 Algebraic functions.m | 1237 | `Sqrt[-1 - Sqrt[x] + x]/((-1 + x)*Sqrt[x])` | integral | [[4, 'E']] | 1.2 | 53 |
+| 1.3.2 Algebraic functions.m | 1240 | `(1 + 2*Sqrt[1 + x])/(x*Sqrt[1 + x]*Sqrt[x + Sqrt[1 + x]])` | integral | [[4, 'E']] | 112.2 | 191 |
 | 1.3.2 Algebraic functions.m | 1699 | `Sqrt[x + x^(3/2)]` | integral | [[4, 'E']] | 0.2 | 49 |
-| 1.3.2 Algebraic functions.m | 1700 | `x*Sqrt[x + x^(3/2)]` | integral | [[4, 'E']] | 0.3 | 49 |
-| 1.3.2 Algebraic functions.m | 1714 | `1/(Sqrt[x]*(1 + Sqrt[x] + x)^(7/2))` | producer timeout (600 s, 6144 MB) |  | 600.1 | 1077 |
-| 1.3.2 Algebraic functions.m | 1722 | `1/((1 + x)^(2/3)*(-1 + x^2)^(2/3))` | integral | [[3, 'A']] | 0.6 | 52 |
+| 1.3.2 Algebraic functions.m | 1700 | `x*Sqrt[x + x^(3/2)]` | integral | [[4, 'E']] | 0.2 | 49 |
+| 1.3.2 Algebraic functions.m | 1714 | `1/(Sqrt[x]*(1 + Sqrt[x] + x)^(7/2))` | producer timeout (600 s, 6144 MB) |  | 600.1 | 1082 |
+| 1.3.2 Algebraic functions.m | 1722 | `1/((1 + x)^(2/3)*(-1 + x^2)^(2/3))` | integral | [[3, 'A']] | 0.5 | 52 |
 | 1.3.2 Algebraic functions.m | 1742 | `(1 + Sqrt[x])^(1/3)/x` | integral | [[6, 'E']] | 0.3 | 51 |
-| 1.3.2 Algebraic functions.m | 1757 | `Sqrt[1 - Sqrt[x] - x]*Sqrt[x]` | integral | [[4, 'E']] | 0.4 | 50 |
+| 1.3.2 Algebraic functions.m | 1757 | `Sqrt[1 - Sqrt[x] - x]*Sqrt[x]` | integral | [[4, 'E']] | 0.3 | 50 |
 | 1.3.2 Algebraic functions.m | 1759 | `(1 + Sqrt[-3 + x])^(1/3)` | integral | [[6, 'D']] | 0.2 | 50 |
 | 1.3.2 Algebraic functions.m | 1760 | `1/Sqrt[3 + Sqrt[-1 + 2*x]]` | integral | [[4, 'D']] | 0.3 | 49 |
-| 1.3.2 Algebraic functions.m | 1775 | `Sqrt[x]*Sqrt[Sqrt[x] + x]` | integral | [[4, 'E']] | 0.3 | 49 |
+| 1.3.2 Algebraic functions.m | 1775 | `Sqrt[x]*Sqrt[Sqrt[x] + x]` | integral | [[4, 'E']] | 0.2 | 49 |
 | 1.3.2 Algebraic functions.m | 1832 | `Sqrt[1 - x^2 + x*Sqrt[-1 + x^2]]` | integral | [[4, 'E']] | 0.3 | 49 |
 | 1.3.2 Algebraic functions.m | 1833 | `Sqrt[-x + Sqrt[x]*Sqrt[1 + x]]/Sqrt[1 + x]` | producer refuses: no parametrization for a factor of degree 4 |  | 0.4 | 50 |

@@ -560,15 +560,20 @@ standard axioms and checked verbatim by `Test/Adr31Statements.lean` (its negativ
   Rubi text at the ten points, and the 11 source controls behave as expected
   (`corpus/G0F_RESULTS.md`, `corpus/g0f_results.json`; the runner stops on any difference).
 - **Memory (T7):** every producer run and the Lean corpus run are under `proclimit` (600 s /
-  1,800 s, 6 GB). The Lean corpus run took 27.4 s, peak 4,655 MB (`lake` and `lean`).
+  1,800 s, 6 GB). The Lean corpus run took 26.7 s, peak 4,634 MB (`lake` and `lean`).
 - **Tests (T3: 300 s, 6 GB),** measured under the gate lock with `proclimit`, peak of `lake` and
-  `lean` together: `Test/G0FCorpus.lean` 26.8 s, 4,613 MB; `Test/G0FChecks.lean` 3.0 s, 4,568 MB;
+  `lean` together: `Test/G0FCorpus.lean` 27.4 s, 4,595 MB; `Test/G0FChecks.lean` 3.0 s, 4,568 MB;
   `Test/G0FControls.lean` 2.5 s, 4,614 MB; `Test/Adr31Statements.lean` 2.3 s, 4,565 MB.
 - **The runner's own controls** (rule 9): `scripts/test_run_g0fcorpus.py`, 2 honest runs pass
   and 5 forged fixtures are refused (a text moved off its source line, a missing source file,
   a forgery declared agreeing, a rewrite declared differing, a producer outcome outside the
-  table). `Test/G0FCorpus.lean`'s four Lean-level negative controls were each shown to fail
-  when flipped to expect `integral`.
+  table). `Test/G0FCorpus.lean`'s Lean-level negative controls (CLAUDE.md checklist item 12,
+  on main since this build began) are forgeries near an honest certificate: one field of every
+  factor perturbed (`F`'s constant coefficient, `X`, `W`, the coordinate map), the inverse
+  witnesses kept, so the refusal comes from the factor checks; plus a `noCertificate` path
+  test. A first version also used the empty factor list and another entry's certificate,
+  which item 12 counts as vacuous; they were replaced. Each control was shown to fail when
+  flipped to expect `integral`.
 - **Not done in this build (proposed to the lead):** a `fullsuite.sh` step for
   `scripts/test_adr31_statements.py` and one for `scripts/test_run_g0fcorpus.py`. Both are
   trust-base changes, so they wait for sign-off (as ADR 0029's `adbe631`).
