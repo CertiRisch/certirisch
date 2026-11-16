@@ -97,10 +97,43 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     through author-chosen sub-instances).
     **Any output that cites or depends on a sub-problem** (certificates,
     `unknown` reasons, cited questions) must use sub-problems **computed
-    by the run from `f`**, never chosen. Its statements must say so:
-    the driver's body equations fix where each cited sub-problem comes
-    from (ADR 0005 P11.14–P11.15; review 3's fakes cited chosen
-    questions and satisfied every weaker statement).
+    by the run from `f` and from the checked answers the run has
+    received**, never chosen by a producer outside a checker. "Computed
+    from `f`" means by the specification program for `f` with the
+    library's fixed oracle. Its statements must say so: the driver's
+    body equations fix where each cited sub-problem comes from (ADR 0005
+    P11.14–P11.15; review 3's fakes cited chosen questions and satisfied
+    every weaker statement).
+    - **Dependence on checked answers must be stated.** A statement
+      about cited questions names the checked answers they may depend on
+      (e.g. "a function of `f` and of the checked answers on the run's
+      path", ADR 0034 S5 `cited_congr`). Where a stage receives a choice
+      the mathematics leaves free (a basis, a solution, a normalization
+      up to constants), that freedom is part of the statement, not
+      hidden.
+    - **Completeness and `unknown`-iff statements are invariant under
+      the choice of correct answers.** Any statement that claims
+      completeness, totality, or an iff for `unknown` (in the shape of
+      `risch_unknown_iff`) must hold whichever **correct** answers
+      (answers whose stated meaning holds; not necessarily checkable)
+      the run's questions receive, and say so, in one of two forms:
+      (a) **canonical checked answers:** the checker accepts at most one
+      answer per question (e.g. a reduced row-echelon basis over the
+      constants, a normalized log part, recomputation of a verified
+      procedure); the statement is about the canonical checked answers,
+      and the cited set is invariant under them (ADR 0034 S6
+      `cited_invariant`); or (a′) **the ∀-choice form:** the statement
+      is proved for every correct answer function (e.g. every correct,
+      decisive oracle, as `runUW_int_iff_of_correct`), or is proved in
+      the library as an instance of such a lemma (e.g.
+      `risch_unknown_iff`: `runUW_trueOracle_int_iff` is proved from
+      `runUW_int_iff_of_correct`, `4bcf2fe`). A statement whose
+      conclusion mentions cited questions (e.g. `risch_unknown_local_iff`'s
+      `q.Good`) also needs those questions computed by deterministic,
+      verified procedures, or by canonical answers.
+    - The provenance-body sign-off (under "Definitions need human
+      sign-off") is unchanged: the type system enforces neither form.
+    (Lead, 2026-11-16; the rule-9c audit and ADR 0034's reviews.)
 10. Independent review sessions change no repo files. They work in
     ~/scratch/review-<topic>/ and write their final report to
     REPORT.md there, as well as printing it. The main session then
