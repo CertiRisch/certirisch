@@ -1,0 +1,243 @@
+{
+ "draft": "/home/claude/scratch/adr36/Draft.lean",
+ "tests": [
+  "/home/claude/scratch/adr36/Tests.lean"
+ ],
+ "helpers": [
+  "eval_bind",
+  "path_bind",
+  "eval_path_congr",
+  "stratOf_checked",
+  "mem_cited",
+  "cited_congr",
+  "cited_invariant",
+  "eval_mapL",
+  "path_mapL",
+  "flatten_ask",
+  "lift_eq",
+  "cont_eval_path",
+  "eval_flatten",
+  "path_flatten",
+  "lift_checked",
+  "admissible_lift",
+  "flatten_sound",
+  "implSound_comp",
+  "refines_sound",
+  "recomputeClass_canonical",
+  "report_sound",
+  "exists_decisive_correct",
+  "unknown_iff",
+  "lift_correct",
+  "flatten_complete",
+  "no_passthrough",
+  "inj_sound",
+  "MonoStep.not_regular",
+  "rde_pess_fails",
+  "pld_pess_fails",
+  "real_x_not_const",
+  "pld_okComplete"
+ ],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 rde checker ignores g",
+   "old": "  | .rde c hs g', some y => decide (T.D y + rdeCoeff T c hs * y = g')",
+   "new": "  | .rde c hs g', some y => decide (T.D y = g')"
+  },
+  {
+   "name": "M2 li checker drops constancy",
+   "old": "  | .li α η, some (b, c) => decide (T.D c = 0 ∧ α = T.D b + c * η)",
+   "new": "  | .li α η, some (b, c) => decide (α = T.D b + c * η)"
+  },
+  {
+   "name": "M3 int checker accepts all",
+   "old": "  | .int a, some c => checkTowerIntegral T a c\n",
+   "new": "  | .int a, some c => true\n"
+  },
+  {
+   "name": "M4 pld yes drops z ≠ 0",
+   "old": "  | .pld η α, .yes m z => decide (z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z)\n  | .pld η α, .no => match",
+   "new": "  | .pld η α, .yes m z => decide (α = (m : Lvl n) * η + T.D z / z)\n  | .pld η α, .no => match"
+  },
+  {
+   "name": "M5 pld no accepted always",
+   "old": "  | .pld η α, .no => match combFam T η α with | .no => true | _ => false",
+   "new": "  | .pld η α, .no => true"
+  },
+  {
+   "name": "M6 towerLev with zero derivation",
+   "old": "def towerLev {n : ℕ} (T : Tower n) : Lev := { E := Lvl n, D := T.D }",
+   "new": "def towerLev {n : ℕ} (T : Tower n) : Lev := { E := Lvl n, D := 0 }"
+  },
+  {
+   "name": "M7 pld undecided accepted",
+   "old": "  | .pld _ _, .undecided => false\n",
+   "new": "  | .pld _ _, .undecided => true\n"
+  },
+  {
+   "name": "M8 libKind int verdicts swapped",
+   "old": "  | .int a => match runUW combFam T a with\n    | .int .. => some true\n    | .no => some false",
+   "new": "  | .int a => match runUW combFam T a with\n    | .int .. => some false\n    | .no => some true"
+  },
+  {
+   "name": "M9 libKind li constant some true",
+   "old": "  | .li α η => match (drvs combFam T).li α η with\n    | some (.sol _ _, _) => some true\n    | some (.no, _) => some false",
+   "new": "  | .li α η => match (drvs combFam T).li α η with\n    | some (.sol _ _, _) => some true\n    | some (.no, _) => some true"
+  },
+  {
+   "name": "M10 the semantic no accepted (li)",
+   "old": "  | .li _ _, none => false\n",
+   "new": "  | .li _ _, none => true\n"
+  },
+  {
+   "name": "M11 rdeCoeff drops the log terms",
+   "old": "  T.D c + (hs.map fun p => (p.1 : Lvl n) * (T.D p.2 / p.2)).sum\n",
+   "new": "  T.D c\n"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 LOk rde wrong meaning",
+   "old": "  | .rde c hs g', some y => T.D y + rdeCoeff T c hs * y = g'",
+   "new": "  | .rde c hs g', some y => T.D y = g'"
+  },
+  {
+   "name": "P2 LPess rde := True",
+   "old": "      ¬ ∃ y : MO C n, y′ + emb C n (rdeCoeff T c hs) * y = emb C n g'\n",
+   "new": "      True\n"
+  },
+  {
+   "name": "P3 LPess pld := True",
+   "old": "  | .pld η α => letI : Differential (Lvl n) := ⟨T.D⟩; ¬ IsExpLogDerivElt η α",
+   "new": "  | .pld η α => True"
+  },
+  {
+   "name": "P4 LOk pld no unconditional True",
+   "old": "  | .pld η α, .no => IsRegularTower T →",
+   "new": "  | .pld η α, .no => True ∨ IsRegularTower T →"
+  },
+  {
+   "name": "P5 MonoStep.Regular := True (P21's debt)",
+   "old": "  ∀ a : s.up.E, s.up.D a = 0 → ∃ b : k.E, k.D b = 0 ∧ a = s.emb b",
+   "new": "  True"
+  },
+  {
+   "name": "P6 DiffHom.deriv dropped (P22's debt)",
+   "old": "  toAlgHom : L →ₐ[C] L'\n  deriv : ∀ a, toAlgHom (a′) = (toAlgHom a)′\n",
+   "new": "  toAlgHom : L →ₐ[C] L'\n"
+  },
+  {
+   "name": "P7 Real.deriv dropped",
+   "old": "  ρ : k.E →+* L\n  deriv : ∀ a, ρ (k.D a) = (ρ a)′\n  const",
+   "new": "  ρ : k.E →+* L\n  const"
+  },
+  {
+   "name": "P8 Real.constants dropped",
+   "old": "  constants : ∀ z : L, z′ = 0 → z ∈ Set.range (algebraMap C L)\n  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤\n\nstructure DiffHom",
+   "new": "  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤\n\nstructure DiffHom"
+  },
+  {
+   "name": "P9 Real.const dropped",
+   "old": "  const : ∀ c : C, (algebraMap C L c)′ = 0\n  constants : ∀ z : L, z′ = 0 → z ∈ Set.range (algebraMap C L)\n  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤\n\nstructure DiffHom",
+   "new": "  constants : ∀ z : L, z′ = 0 → z ∈ Set.range (algebraMap C L)\n  gen : IntermediateField.adjoin C (Set.range ρ) = ⊤\n\nstructure DiffHom"
+  },
+  {
+   "name": "P10 pld Ok yes drops z ≠ 0",
+   "old": "  | .pld η α, .yes m z => z ≠ 0 ∧ α = (m : Lvl n) * η + T.D z / z\n",
+   "new": "  | .pld η α, .yes m z => α = (m : Lvl n) * η + T.D z / z\n"
+  },
+  {
+   "name": "P11 LPess li := True (review X6)",
+   "old": "      ¬ ∃ b c : MO C n, c′ = 0 ∧ emb C n α = b′ + c * emb C n η\n  | .rde",
+   "new": "      True\n  | .rde"
+  },
+  {
+   "name": "P12 LPess int := True (review X7)",
+   "old": "      ¬ HasElementaryIntegralAnyConstants (MO C n) (emb C n a)\n  | .pld",
+   "new": "      True\n  | .pld"
+  },
+  {
+   "name": "P13 MonoStep.Regular := False (review X9)",
+   "old": "  ∀ a : s.up.E, s.up.D a = 0 → ∃ b : k.E, k.D b = 0 ∧ a = s.emb b",
+   "new": "  False"
+  },
+  {
+   "name": "P14 logMono drops the log shape (θ := 0)",
+   "old": "  θ := Lvl.t n\n  shape := Tower.D_log_t T u hu",
+   "new": "  θ := 0\n  shape := Tower.D_log_t T u hu"
+  },
+  {
+   "name": "X1 spec skips the tower check",
+   "old": "  | .relation w => .ret (.invalid w)\n",
+   "new": "  | .relation _ => flatten (implComp L T) (.ask (LQ.int f) fun o => match o with\n      | some (some c) => .ret (.pos c)\n      | some none => .ret .neg\n      | none => .ret .neg)\n"
+  },
+  {
+   "name": "X2 verdictA swaps integral/notElementary",
+   "old": "  | .integral _ => some true\n  | .notElementary => some false",
+   "new": "  | .integral _ => some false\n  | .notElementary => some true"
+  },
+  {
+   "name": "X3 levelOracle answers nothing",
+   "old": "  | .pld η α => some (combFam T η α)\n",
+   "new": "  | .pld _ _ => none\n"
+  },
+  {
+   "name": "X4 LevelImpl.step_decides dropped",
+   "old": "  step_decides : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n      ∀ q, (∀ η α, q ≠ LQ.pld η α) → ∀ σ, Checked σ → DecisiveOn σ (step T s q) →\n        (∃ a, (step T s q).eval σ = .ans a ∧ (levelClass.{u} (T.snoc s)).chk q a = true) ∨\n          (step T s q).eval σ = .no\n",
+   "new": ""
+  },
+  {
+   "name": "X5 LevelImpl.step_sound dropped",
+   "old": "  step_sound : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) → ImplSound (step T s)\n",
+   "new": ""
+  },
+  {
+   "name": "X8 S27 hleaf dropped",
+   "old": "    (hleaf : ∀ {m} (T' : Tower m) η α, ∃ a, (levelClass.{u} T').Ok (LQ.pld η α) a)\n",
+   "new": ""
+  },
+  {
+   "name": "X10 QLogQ pld := True (H1)",
+   "old": "  | .pld η α => letI : Differential (Lvl n) := ⟨T.D⟩; ∃ b, η = T.D b ∧ QLog.IsQLogForm α",
+   "new": "  | .pld _ _ => True"
+  },
+  {
+   "name": "X11 P11bLevel.step_qlog dropped (H1)",
+   "old": "  step_qlog : ∀ {n} (T : Tower n) (s : Step n), IsRegularTower (T.snoc s) →\n    ∀ q (σ : Strategy (levelClass.{u} T)), Checked σ → ∀ q' ∈ (step T s q).path σ, QLogQ T q'\n",
+   "new": ""
+  },
+  {
+   "name": "X12 P11bLevel.refines dropped (H1)",
+   "old": "  refines : ∀ {n} (T : Tower n), IsRegularTower T → ∀ q : LQ n,\n    ioutKind ((implComp toLevelImpl T q).eval (stratOf (oracleBelow T))) = libKind T q",
+   "new": ""
+  },
+  {
+   "name": "P15 LOk semantic no := True (int)",
+   "old": "  | .int a, none => LPess.{u} T (.int a)\n",
+   "new": "  | .int a, none => True\n"
+  },
+  {
+   "name": "P16 expMono drops the exp shape's θ (review Y1)",
+   "old": "  θ := Lvl.t n\n  shape := Tower.D_exp_t T b",
+   "new": "  θ := 1\n  shape := Tower.D_exp_t T b"
+  },
+  {
+   "name": "Y2 MonoKind.general shape := True (review Y2)",
+   "old": "    | .general η => up.D θ = η.eval₂ emb θ",
+   "new": "    | .general _ => True"
+  }
+ ],
+ "prop_survivors": {
+  "X1": "milestone debt (review M2): M3's end-to-end #guards on the spec's answer for an irregular tower (needs a P11bLevel) and M4's S24 proof (invalidTower is data-level)",
+  "X2": "milestone debt (review M2): M4's S23 proof (risch_verdict_eq_spec) and M5's corpus verdict comparison",
+  "X3": "milestone debt (review M2): M4's S26 proof (combFam must decide the leaves) and M3's end-to-end #guards",
+  "X4": "milestone debt (review M2): M4's S26 proof (no_passthrough needs step_decides)",
+  "X5": "milestone debt (review M2): M4's S24 proof (flatten_sound needs ImplSound)",
+  "X8": "milestone debt (review M2): M4's proof of S27, if the optional lemma is built (review H2: S1 does not need it)",
+  "X10": "milestone debt (review M2): M4's S26 proof (b1At_qlog needs the ℚ-log shape)",
+  "X11": "milestone debt (review M2): M4's S26 proof (step_qlog is its leaf-decisiveness input)",
+  "X12": "milestone debt (review M2): M4's S23/S26 proofs (refines at int f) and M5's corpus comparison",
+  "Y2": "general's sign-off is deferred to the stage that uses it (ADR 0028's nonlinear monomials; re-review M2): nothing in S1 uses the general shape"
+ }
+}
