@@ -308,7 +308,7 @@ with a self-test case reproducing it").
 | statement | hypothesis | control (the statement without it is false) |
 |---|---|---|
 | GI-S1 | the rational place (in `checkCurveG`) | **machine-checked** in ADR 0029 G4c (`sq2_control`): on `y² = 2x²`, `y/x = √2`; `f` splits over `ℚ(√2)(x)` |
-| GI-S4 | `checkResInf` | `y² = x⁶ + 2`, `g = x²/y` (Appendix B): no finite poles (`checkNil` passes), residues `±1/3` at `∞±`, and `∫ g` is elementary (a log), with no antiderivative in `L` |
+| GI-S4 | `checkResInf` | `y² = x⁶ + 2`, `g = x²/y` (Appendix B): no finite poles (`checkNil` passes), residues `∓1` at `∞±` (corrected by Erratum E1; draft text said `±1/3`), and `∫ g` is elementary (a log), with no antiderivative in `L` |
 | GI-S4 | `checkNil` | `y³ = x⁴ + 2`, `g = 1/x`: `∫ g = log x` is elementary with no antiderivative in `L` (argued: `x` has a zero at the places over `0`) |
 | GI-S6 | `checkHerm` (v2, review H-1) | **machine-checked** (`Ctl32.lean`, the reviewer's): `cX`, case 1's certificate with `r.d = 0`, passes `checkCurveG`, `checkDeriv` and `checkLinG`, but not `checkHerm`. `gis6_counter`: in every realization, `cs = 0` gives `(Σ 0)′ = 0 = r` (Lean's `x/0 = 0`), so the conclusion fails |
 | GI-S5 | `checkL` for the computed `D∞` | Appendix B: case 2 (`(xy)′`) certified against `L(0)`. The linear system alone accepts an inconsistency there (a guard shows it), and the answer would be a false `notElementary`. Refused by `checkL` |
@@ -1684,3 +1684,14 @@ statement changed.
 - `#print axioms` for GI-S1, S4–S10: `[propext, Classical.choice, Quot.sound]`
 
 Next: the gate (`gate_merge.sh gc-gi2`).
+
+## Erratum E1 (documentation only; the lead, 2026-11-16)
+
+The statement-level control row for GI-S4 (§"Statement-level controls") said that on `y² = x⁶ + 2`,
+`g = x²/y` has "residues `±1/3` at `∞±`". The residues are **`∓1`**. Near `∞+`, with `x = 1/t`,
+`y ≈ t⁻³`, so `x²/y · dx ≈ −dt/t` (residue `−1`; `+1` at `∞−`). The antiderivative is
+`−(1/3) log(y − x³)`: `1/3` is the log term's coefficient, not a residue. Found by ADR 0035's
+residue reading (GI5a, S1, guarded in its tests) and confirmed by hand. The control's conclusion is
+unchanged: `checkNil` passes, `∫ g` is an elementary log with no antiderivative in `L`, and no
+test, statement, definition or answer of this ADR depended on the residue values. Only the row's
+text is corrected (above).
