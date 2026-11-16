@@ -1,25 +1,20 @@
 import Risch.Spec.Tower.Classes
-import Risch.QLog.Headline
-import Risch.QLog.Drv
-import Risch.P11b.Spec.RunWAll
-import Risch.P11b.Spec.Drvs
-import Risch.P11b.Spec.DrvsTotal
-import Risch.P11b.Spec.DrvsQs
-import Risch.P11b.Spec.RdeFromParam
-import Risch.Run.CitedUndecided
 
 /-!
 # The integrator's transcendental core (S1): route (d) and answer-completeness
 
 E8: v1's procedure specs give the descent lemma (`int_descent`, `li_descent`, `rde_descent_qlog`);
-E9: `OkComplete (Comp T)` on regular towers (S28 `comp_okComplete`), ADR 0034's obligation 2.
+E9: `OkComplete (Comp T)` on regular towers (S28 `comp_okComplete`), ADR 0034's obligation 2,
+extended to amendment B's `prde`/`ld`; `pld_undecided_unanswerable` (a leaf `combFam` leaves
+undecided has no checked answer; amendment B, re-review L1).
 
-ADR 0036 (signed off by the lead 2026-11-16, draft v3), Appendix A, moved into the library at M1.
+ADR 0036 (signed off by the lead 2026-11-16, draft v3), Appendix A, moved into the library at M1;
+amendment B (ADR 0036 §13, signed off by the lead 2026-11-16, draft v3), Appendix C.1.
 -/
 
 namespace Risch.S1
 
-open Risch Risch.S0 Risch.Run Risch.Exp Risch.P11b Risch.B1
+open Risch Risch.S0 Risch.Run Risch.Exp Risch.P11b Risch.B1 Risch.Rde
 open scoped Differential
 
 universe u
@@ -32,15 +27,6 @@ oracle `combFam`; `rde` only for a ℚ-log coefficient (`DrvQ`'s first clause as
 
 section RouteD
 open Risch.QLog
-
-/-- The key step: on a regular tower, `combFam` leaves no ℚ-log question undecided, so a cited
-ℚ-log question is impossible (K1-B3 `b1At_qlog` + `combFam_decides`). -/
-theorem not_cited_of_qlog {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (q : PLDQ T)
-    (hq : q.QLog) : ¬ CitedBy combFam q := by
-  intro hc
-  have hreg' := isRegularTower_prefix T hreg q.j (by have := q.hj; omega)
-  have hb := b1At_qlog _ hreg' q.b q.α hq
-  exact (combFam_decides _ _ _).2 (Or.inr hb) hc
 
 /-- **`int`: descent from v1.** -/
 theorem int_descent {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (a : Lvl n) :
@@ -134,6 +120,22 @@ theorem levelClass_okComplete {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) 
     · exact ⟨some c, hc⟩
     · exact ⟨none, h⟩
   | pld η α => exact pld_okComplete T η α
+  | prde g M rhs =>
+    classical
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    by_cases hg : QLog.IsQLogForm g
+    · obtain ⟨a, -, hm⟩ := prdeLib_spec.{u} T hreg g M rhs hg
+      exact ⟨some a, fun _ _ => ⟨a, rfl, hm⟩⟩
+    · exact ⟨none, fun _ hg' => absurd hg' hg⟩
+  | ld α =>
+    classical
+    let _ : Differential (Lvl n) := ⟨T.D⟩
+    by_cases hα : QLog.IsQLogForm α
+    · obtain ⟨a, -, hm⟩ := ldLib_spec T hreg α hα
+      cases a with
+      | yes z => exact ⟨some (.yes z), hm⟩
+      | no => exact ⟨some .no, fun _ _ => hm⟩
+    · exact ⟨none, fun _ hα' => absurd hα' hα⟩
 
 theorem okComplete_plus {P₀ P₁ : Problems} (h₀ : OkComplete P₀) (h₁ : OkComplete P₁) :
     OkComplete (Problems.plus P₀ P₁) := by
@@ -153,5 +155,41 @@ off).** -/
 theorem comp_okComplete {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) :
     OkComplete (Comp.{u} T) :=
   okComplete_plus (compBelow_okComplete T hreg) (levelClass_okComplete T hreg)
+
+/-! ## Amendment B (re-review L1): undecided leaves have no checked answer -/
+
+section Undecided
+open Risch.QLog
+
+/-- **A leaf that `combFam` leaves undecided has NO checked answer** on a regular tower (the
+re-review's `Lemma.lean`, L1): a checked `yes` would make `α` ℚ-log (`α = D(m·b) + z′/z`), which
+`combFam` decides (`b1At_qlog`); a checked `no` is `combFam`'s own `no`; `undecided` is never
+checked. So no checked strategy is decisive on a path through such a leaf, and the value-level
+`step_decides` (§13.7, obligation 1) holds vacuously there. -/
+theorem pld_undecided_unanswerable {j : ℕ} (T : Tower j) (hreg : IsRegularTower T) (b α : Lvl j)
+    (hc : combFam T (T.D b) α = .undecided) (a : ExpLogDerivAns (Lvl j)) :
+    LChk T (.pld (T.D b) α) a = false := by
+  let : Differential (Lvl j) := ⟨T.D⟩
+  cases a with
+  | yes m z =>
+    by_contra h
+    simp only [LChk, Bool.not_eq_false, decide_eq_true_eq] at h
+    obtain ⟨hz, he⟩ := h
+    have hq : IsQLogForm α := by
+      rw [he]
+      have h1 := (IsQLogForm.deriv (k := Lvl j) b).qsmul (m : ℚ)
+      have h2 := IsQLogForm.logDeriv (k := Lvl j) (1 : ℚ) hz
+      simp only [Rat.cast_intCast, Rat.cast_one, one_mul] at h1 h2
+      exact h1.add h2
+    exact (combFam_decides _ _ _).2 (Or.inr (b1At_qlog _ hreg b α hq)) hc
+  | no => simp [LChk, hc]
+  | undecided => rfl
+
+/-- **`ld`'s `no` is checked only where the library answers `no`** (the re-review's `Lemma.lean`,
+second part): with no library answer, `no` is rejected. -/
+theorem ld_no_rejected_of_lib_none {n : ℕ} (T : Tower n) (α : Lvl n) (h : ldLib T α = none) :
+    LChk T (.ld α) (some .no) = false := by simp [LChk, h]
+
+end Undecided
 
 end Risch.S1
