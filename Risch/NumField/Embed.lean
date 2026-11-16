@@ -92,4 +92,16 @@ theorem card_emb [hP : Fact (Irreducible P.poly)] : Nat.card (NF P →+* ℂ) = 
     aroots, ← (IsAlgClosed.splits _).natDegree_eq_card_roots, natDegree_map,
     ExtensionParams.natDegree_poly]
 
+/-- Every element of `AdjoinRoot P.poly` is algebraic over `ℚ` (finite, as `P.poly` is monic). -/
+theorem isAlgebraic_adjoinRoot (x : AdjoinRoot P.poly) : IsAlgebraic ℚ x := by
+  have : Module.Finite ℚ (AdjoinRoot P.poly) := (AdjoinRoot.powerBasis' P.monic_poly).finite
+  exact (Algebra.IsIntegral.of_finite ℚ (AdjoinRoot P.poly)).isIntegral x |>.isAlgebraic
+
+/-- **S2f (constants; ADR 0012's K0 for `NF P`).** -/
+theorem deriv_algebraMap_eq_zero {L : Type} [Field L] [CharZero L]
+    [Differential L] (φ : NF P →+* L) (a : NF P) : (φ a)′ = 0 := by
+  rw [← embAlg_apply φ a]
+  exact Risch.deriv_eq_zero_of_isAlgebraic
+    ((isAlgebraic_adjoinRoot (NF.equivAdjoinRoot P a)).algHom (embAlg φ))
+
 end Risch.NumField
