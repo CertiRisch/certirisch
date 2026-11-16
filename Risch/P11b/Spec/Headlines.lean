@@ -67,24 +67,44 @@ theorem risch'_unknown_sound {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (
     ((runUW_undecided C expFam expFam_correct_all T hreg f qs
       (runUW_of_risch'_unknown T f qs hne h)).2 hno)
 
-/-- On a regular tower, `∫ f` is elementary iff the true-oracle run answers `int`. -/
-theorem runUW_trueOracle_int_iff {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+/-- **Verdict invariance** (the rule-9c audit, 2026-11-15): on a regular tower, `∫ f` is elementary
+iff the run answers `int`, for **every** correct, decisive PLD oracle. So the verdict does not depend
+on which checked `z` an oracle's `yes m z` returns (`z` is determined only up to a constant factor).
+This is the ∀-choice form (rule 9c (a′)) behind `risch_unknown_iff`. -/
+theorem runUW_int_iff_of_correct (orc : ElemOracleFam) (hc : OracleCorrectAll orc)
+    (hd : OracleDecisive orc) {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
     (ρ : Realization T C L) :
     HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
-      ∃ v logs roots, runUW trueOracle T f = .int v logs roots := by
+      ∃ v logs roots, runUW orc T f = .int v logs roots := by
   constructor
   · intro hel
-    obtain ⟨h1, h2⟩ := runUW_total trueOracle trueOracle_correct_all T hreg f
-    cases hr : runUW trueOracle T f with
+    obtain ⟨h1, h2⟩ := runUW_total orc hc T hreg f
+    cases hr : runUW orc T f with
     | int v logs roots => exact ⟨v, logs, roots, rfl⟩
     | no =>
-      exact absurd hel (transfer_negative hreg ρ f
-        (runUW_no C trueOracle trueOracle_correct_all T hreg f hr))
-    | undecided qs' => exact absurd hr (runUW_decided trueOracle trueOracle_decisive T f qs')
+      exact absurd hel (transfer_negative hreg ρ f (runUW_no C orc hc T hreg f hr))
+    | undecided qs' => exact absurd hr (runUW_decided orc hd T f qs')
     | internalError => exact absurd hr h1
     | notYetImplemented => exact absurd hr h2
   · rintro ⟨v, logs, roots, hr⟩
-    exact (integral_holds _ (runUW_int_check trueOracle T f v logs roots hr) ρ).anyConstants
+    exact (integral_holds _ (runUW_int_check orc T f v logs roots hr) ρ).anyConstants
+
+/-- Any two correct, decisive PLD oracles agree on whether the run answers `int`. -/
+theorem runUW_int_iff_oracles (o₁ o₂ : ElemOracleFam) (h₁ : OracleCorrectAll o₁)
+    (d₁ : OracleDecisive o₁) (h₂ : OracleCorrectAll o₂) (d₂ : OracleDecisive o₂) {n : ℕ}
+    (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n) (ρ : Realization T C L) :
+    (∃ v logs roots, runUW o₁ T f = .int v logs roots) ↔
+      ∃ v logs roots, runUW o₂ T f = .int v logs roots :=
+  (runUW_int_iff_of_correct o₁ h₁ d₁ T hreg f ρ).symm.trans
+    (runUW_int_iff_of_correct o₂ h₂ d₂ T hreg f ρ)
+
+/-- On a regular tower, `∫ f` is elementary iff the true-oracle run answers `int` (the instance
+`orc := trueOracle` of `runUW_int_iff_of_correct`; statement unchanged). -/
+theorem runUW_trueOracle_int_iff {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
+    (ρ : Realization T C L) :
+    HasElementaryIntegralAnyConstants L (ρ.ρ f) ↔
+      ∃ v logs roots, runUW trueOracle T f = .int v logs roots :=
+  runUW_int_iff_of_correct trueOracle trueOracle_correct_all trueOracle_decisive T hreg f ρ
 
 /-- **P11-iff on every regular tower** (statements v4 `risch'_unknown_iff`). -/
 theorem risch'_unknown_iff {n : ℕ} (T : Tower n) (hreg : IsRegularTower T) (f : Lvl n)
