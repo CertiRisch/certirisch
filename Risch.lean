@@ -562,6 +562,7 @@ import Risch.GCInt.Run
 import Risch.GCInt.Lin
 import Risch.GCInt.Bound
 import Risch.GCInt.Coords
+import Risch.GCInt.Descent
 import Risch.NonVac.Algebraic
 import Risch.NonVac.Defs
 import Risch.NonVac.Ev
