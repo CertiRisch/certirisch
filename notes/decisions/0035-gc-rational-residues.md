@@ -1,9 +1,9 @@
 # ADR 0035: GI5a, integration with rational residues on general curves
 
-Status: **draft v1 (2026-11-16), under review; the lead's answers to Q1–Q3 recorded below (not yet
-applied to the draft: Q1's change comes in v2).** Nothing is merged except the number
-reservation. Lean draft: Appendix A (`~/scratch/adr35/Draft.lean`, verbatim; definitions
-complete, statements `sorry`). Tests: Appendix B (`Tests.lean`, `Ctl35.lean`, verbatim; data from
+Status: **draft v2 (2026-11-16), for a targeted re-review.** v1 (`011ba05b`) was reviewed
+(`notes/reviews/2026-11-16-adr35.md`); v2 resolves the review's findings as the lead decided
+(§"Changes in v2"). Nothing is merged except the number reservation. Lean draft: Appendix A
+(`~/scratch/adr35/Draft.lean`, verbatim; definitions complete, statements `sorry`). Tests: Appendix B (`Tests.lean`, `Ctl35.lean`, verbatim; data from
 `~/scratch/adr35/py/prod35.py`). Mutation spec: `notes/decisions/0035-mutants.json`.
 Session: the general-curves session (ADRs 0025, 0029, 0032); branch `adr35-gi5a`
 (`~/scratch/wt-adr35`); from the spike `~/scratch/spike-gi5/REPORT.md`.
@@ -27,18 +27,59 @@ Session: the general-curves session (ADRs 0025, 0029, 0032); branch `adr35-gi5a`
 > enough. Add a docs-only erratum to ADR 0032 for the x²/y control (residues ∓1, not ±1/3).
 > Record these; the review is starting.
 
-What each answer means for the draft (recorded, not applied: Appendix A and the tests are draft v1
-exactly as committed for the review, so the review sees one fixed text):
-- **Q1.** In v2 the trusted run (`checkLog`, `rischGC5`) keeps only `checkPrin`'s inverse
-  (`u ≠ 0`) and runs GI1–GI4 on the computed remainder `g₁`; the residue identity and
-  `checkPrin`'s order checks move to a separate characterization check. GI5-S3/S4/S8 (soundness,
-  conservativity, consistency) are then proved for the run; GI5-S5–S7 and S9 are restated against
-  the characterization check and proved at a later milestone. This changes the definitions `checkLog`
-  and `rischGC5` and the statements S5–S7, S9, so v2's text comes to the lead for sign-off; the
-  mutation spec and the controls L1–L3, X6, X10 are re-derived then.
-- **Q2.** `hb` stays in GI5-S9; F-1 (cross-base canonicity) stays recorded.
-- **Q3.** `residuesIrrational` keeps the place index `A` only; no change.
-- **Erratum.** ADR 0032 Erratum E1, docs-only (branch `adr32-erratum`); see "Findings".
+Recorded during the review: Q2 (`hb` kept, F-1) and Q3 (the index only) stand. **Q1 is replaced** by
+the review's H-2 shape (the lead's v2 brief, below). The erratum is merged (ADR 0032 Erratum E1,
+`b3061478`).
+
+## The lead's brief for v2 (2026-11-16)
+
+> ADR 0035 review: copy ~/scratch/review-adr35/REPORT.md verbatim into notes/reviews/ with the
+> provenance check. My Q1 decision is replaced by the reviewer's H-2 shape. Then v2:
+> - H-2: answers gate only on checkInv and the remainder's run; the characterization check charLog
+>   (readRes values, the residue identity, checkPrin's orders) is consulted only after a refusal:
+>   charLog = false gives logPartUnproved D, true gives remainder r; readRes stays in the run.
+>   Re-sign-off of GI5-D3 as a provenance body.
+> - H-1: restate GI5-S7 semantically (D equals N times g's residues at every listed place, residues
+>   zero elsewhere, so all residues are rational), +200–400 lines; R1 becomes required by S7; the
+>   failure-site row cites it; Pess written over wdivFun; the reviewer's R5-without-supported
+>   certificate as a permanent control.
+> - M-1: correct the estimate (GI5-S1 is needed either way).
+> - M-2: add S5 clauses for refused (.remainder r) and integral; the corollary Holds (.integral …) →
+>   HasElementaryIntegralAnyConstants.
+> - L-1 (drop hb for integral pairs; narrow it to the fields used), L-2 (correct R5's argument;
+>   #guard supported S_pic5 0 == false), L-3 (a negative control for pcert's comparison; reproduce
+>   every test certificate or say which aren't), L-4, L-5 (MB); for GI5b, strengthen S6 to "at every
+>   place through A's witness".
+> Re-run the checklist; push; stop for a targeted re-review.
+
+## Changes in v2 (the review of v1; the lead's brief)
+
+| finding | change |
+|---|---|
+| **H-2** | **The run (GI5-D3, a provenance body: re-sign-off).** The answers gate only on `checkInv` (new, GI5-D2: `checkPrin`'s support, shapes and product `u·u⁻¹ = δδ'`, without the orders) and ADR 0032's run on the computed remainder. The characterization check `charLog` (v1's `checkLog`, renamed: `checkPrin` in full and the residue identity over `readRes`'s values) is consulted only after a refusal: an inverse fails (then `charLog` is false, since it contains `checkInv`), or the remainder's run refuses; `charLog = false` gives `logPartUnproved D`, `true` gives `remainder r`. `readRes` stays in the run (`residuesIrrational A` and `D` are computed from it). GI5-S2's hypothesis is now `checkInv` (the run's check). GI5-S5 is restated (below) |
+| **H-1** | **GI5-S7 is semantic:** in every realization, with `N > 0`, (i) `D(A) = N·res_p(g dx)` at every place `p` through every listed `A`'s witness, (ii) `res_p(g dx) = 0` at every place through no listed witness, (iii) every residue is rational. New definitions `GReal.ThroughAt`, `GReal.Through` (GI5-D4). Mutant R1 is now required by GI5-S7 (ii) as well as caught (by R5). The failure-site row "a residue hidden off the listed fibres" cites `rischGC5_unproved`. `Pess` is written over `wdivFun` (`PessTorsion`, GI5-D5, compiles). The review's certificate is a permanent control (R5', `readResNS`: the mutated reading would cite `D = −3·∞`) |
+| **M-1** | The estimate is corrected: GI5-S1 is needed either way (S6, S7); v1's Q1 premise ("keeping them costs the GI5-S1 proofs") was wrong. New total below |
+| **M-2** | GI5-S5 is exhaustive: clauses for `refused (.remainder r)` and `integral c ts`. New corollary **GI5-S3b** `GResult5.Holds.elementary`: `Holds (.integral …) → HasElementaryIntegralAnyConstants L R.gVal` |
+| **L-1** | GI5-S9 is split. **S9a** (`integral` pairs): no `hb`. **S9b** (`notElementary` pairs): `hb` narrowed to `(p₁ inp).base.s.inf.places = (p₂ inp).base.s.inf.places`, the only field `GReal.Fam` reads. Mixed pairs: GI5-S8 |
+| **L-2** | R5's argument corrected (`p % 0 = 0` on this toolchain); `#guard supported S_pic5 0 == false` and `#guard (pX % 0) == 0` are permanent tests. **R5 is caught**, no longer listed as equivalent |
+| **L-3** | `pcert.py`'s self-test reproduces **every** honest `PCert` of the tests (14: the 8 of v1 and C2's `x − 1`, C4's `x² − 2`, S1's `y − x³` on `y² = x⁶ + 2`, L5's `x²`, L6's `1`, PC1's `x` on `pic5c`), and has 5 negative controls for its comparison (one perturbed field each, reported as exactly that field). 86 checks, exit 0 |
+| **L-4** | The counts are corrected: 24 `rischGC5` answers in `Tests.lean`: 16 `integral`, 4 `notElementary` (P3b, P4, F4 new; P8 ADR 0032's, kept), 2 `residuesIrrational`, 2 `logPartUnproved` |
+| **L-5** | Memory is stated in MB (max RSS in kB from `/usr/bin/time -v`, divided by 1,024) |
+| **Info (GI5b)** | **GI5-S6 is strengthened:** the run's value `v` at `A` (recomputable), `v` irrational mod `μ`, and at **every** place through `A`'s witness under the embedding `θ`, `res_p(g dx) = v(θ)`; then some residue is not in `ℚ` |
+
+**Changed test expectations (rule 14).** One: **L9** (`Ctl35.lean`), `logPartUnproved [[0], [0], [0],
+[4, 0, 0]] [-1]` (v1) → **`integral/1`** (v2). Why: L9 claims the wrong divisor `m` for `u = y − 1`;
+`u`'s inverse checks and the remainder is `0`, so the answer is true, and `m` is now read only by
+`charLog` (after a refusal). Not a flip between `integral` and `notElementary`. **L9b** (new) keeps
+the orders' role: the same certificate with the remainder's witness dropped is `logPartUnproved`, its
+twin with the right divisor `remainder hermiteRejected`. New controls: L12 (`log 0` beside an honest
+log part: without `checkInv` the run would answer `integral` with a false meaning), R5' (the review's
+H-1 certificate), the `checkInv` guards, `supported S_pic5 0 == false`. No other expectation changed.
+
+**Statements changed in v2:** GI5-S2 (hypothesis `checkInv`), GI5-S5 (restated, exhaustive), GI5-S6
+(strengthened), GI5-S7 (semantic), GI5-S9 (split into S9a, S9b); new GI5-S3b. **Definitions changed:**
+GI5-D2 (`checkInv` new; `checkLog` renamed `charLog`, body unchanged), GI5-D3 (`rischGC5`'s routing),
+GI5-D4 (`ThroughAt`, `Through` new), GI5-D5 (`PessTorsion`, new; for S3/G5).
 
 ## Summary
 
@@ -53,11 +94,14 @@ exactly as committed for the review, so the review sees one fixed text):
       residue-free remainder fails GI4's system.
   - **Refused, characterized:**
     - `residuesIrrational A`: the run reads a residue outside `ℚ` at the listed place `A` (GI5b);
-    - `logPartUnproved D`: the residues are rational, but no checked log part is given. `D = N·ρ`
-      is the integral residue divisor, **computed by the run** (G5's input: `D` non-torsion would
-      give `notElementary`);
+    - `logPartUnproved D`: the residues are rational, but the given log part is not certified
+      complete (`charLog` false, after a refusal). `D = N·ρ` is **computed by the run**, and is `N`
+      times `g`'s residue divisor in every realization (GI5-S7, semantic). G5's input: `D`
+      non-torsion would give `notElementary`;
     - `residueCheckFailed`: a residue witness fails (a producer error);
-    - `remainder r`, `base r`: ADR 0032's refusals on the remainder or on the input.
+    - `remainder r`: the log part is certified complete (`charLog` true) and ADR 0032's run refuses
+      the remainder (a producer failure on the remainder: a front-end refusal);
+    - `base r`: ADR 0032's other refusals on the input.
 - **How.** ADR 0032's run first, unchanged (**conservative**: its answers are kept, GI5-S4). On its
   residue refusals:
   1. **residues read off G2's place witnesses.** At every listed place, finite (new, `resFinAt`) or
@@ -66,35 +110,41 @@ exactly as committed for the review, so the review sees one fixed text):
      `q`, and `q` is unique (`D̃(0) ≠ 0`). `readRes` also checks that `r`'s denominator is supported on
      the listed fibres, so no pole can hide off them;
   2. **rationality**, decided from the read values (`isRat`: constant mod `μ`);
-  3. **the log part:** terms `(a, m, pc)`. Each `u = aElem pc` is certified by ADR 0029's **`checkPrin`**
-     with `(u) = m`, and the read residues must equal `Σ a·m` at every listed place;
+  3. **the log part:** terms `(a, m, pc)`. The run checks each `u = aElem pc`'s **inverse**
+     (`checkInv`: ADR 0029's `checkPrin` without its order checks), so `u ≠ 0`;
   4. **the remainder** `g₁ = g − Σ a·u′/u` is **computed by the run** in G1's basis: `u′` by the
      derivative matrix (`dcoord`), `u⁻¹` from the `PCert` (`prodCoords`). ADR 0032's run then goes
-     through GI1–GI4 on `g₁` with the remainder's witnesses.
-- **What soundness rests on** (a finding of this draft, §Decisions 3). `integral` and `notElementary`
-  need only that each `u ≠ 0` (`checkPrin`'s inverse), `a ∈ ℚ`, and GI1–GI4 on the computed `g₁`.
-  The residue reading and `checkPrin`'s order checks are not used by GI5-S3. They carry
-  **characterization** (GI5-S5–S7: what each refusal cites, computed from `f`) and **canonicity**
-  (GI5-S9: the remainder passed down is a function of `g`; rule 9c). Mutants M5 and L2 in Appendix B
-  show the remainder's own checks catching what the residue identity would.
+     through GI1–GI4 on `g₁` with the remainder's witnesses. Its `integral` and `notElementary` are
+     the answers;
+  5. **after a refusal only** (an inverse fails, or the remainder's run refuses), the
+     **characterization check** `charLog` (`checkPrin` in full, so `(u) = m`, and the read residues
+     equal `Σ a·m` at every listed place) decides the reason: `logPartUnproved D` or `remainder r`.
+- **What soundness rests on** (§Decisions 3). `integral` and `notElementary` need only that each
+  `u ≠ 0` (`checkInv`), `a ∈ ℚ`, and GI1–GI4 on the computed `g₁`. v2 builds the run that way (the
+  review's H-2): the residue identity and the orders are not on any answer path. They decide only
+  which refusal is reported, and the cited data are characterized semantically (GI5-S6, S7).
+  Mutants M5 and L2 in Appendix B show the remainder's own checks catching what the residue identity
+  would.
 - **Evidence:**
-  - the draft compiles (definitions complete, 10 statements `sorry`);
-  - **106 `#guard`s pass** (57 tests, 49 controls; 77 s, peak 4.1 GB) on five curves:
+  - the draft compiles (definitions complete, 12 statements `sorry`);
+  - **118 `#guard`s pass** (57 tests, 61 controls; 86 s, max RSS 4,304 MB) on five curves:
     - **the Picard curve `y³ = x⁴ + 1`**: its bad fibre `x⁴ + 1` is certified by ADR 0033's `ZCert`
       (ADR 0032 could not certify it);
     - **`x⁴ + y⁴ = 1`**: its place at `∞` has residue field `ℚ(ζ₈)`, also by `ZCert`;
     - three coverage curves: the cusp `y² = x³` (basis `{1, y/x}`), `y² = x⁶ + 2` (two places at
       `∞`), and the Picard curve with `c = 8` at `∞`;
-  - **20 honest answers** (17 `integral`, 3 `notElementary`), 4 characterized refusals, and the
-    conservativity guards;
+  - **24 `rischGC5` answers in the tests:** 16 `integral`, 4 `notElementary` (3 new: P3b, P4, F4;
+    and P8, ADR 0032's answer kept), 2 `residuesIrrational`, 2 `logPartUnproved`;
   - **the run caught this draft's own data error**: P3b, with the wrong `(xy)′`, was answered
     `notElementary`, which is true (`dx/y²` is holomorphic);
-  - **the `PCert` producer** (`py/pcert.py`, untrusted) reproduces all 8 hand-written certificates and
-    divisors from independent expansions. Self-test: 51 checks, 4 negative controls;
-  - the shared mutation harness: 54 caught, 1 argued equivalent (R5), 0 required by a statement, 0 unexplained survivors; exit 0 (§8).
+  - **the `PCert` producer** (`py/pcert.py`, untrusted) reproduces all 14 honest hand-written
+    certificates of the tests and their divisors from independent expansions. Self-test: 86 checks,
+    with 4 producer refusals and 5 negative controls for the comparison;
+  - the shared mutation harness: (pending: MUTSUMMARY).
 - **Corpus reach: none claimed** (no Lean entry point routes to `rischGC5`; as ADR 0032). The
   constructed corpus is measured through `rischGC5` itself (item 9).
-- **Plan:** one stage, GI5a, **2,000–3,500 Lean lines** (a guess), with stop triggers T1–T6.
+- **Plan:** one stage, GI5a, **2,350–4,100 Lean lines** (a guess; v2, review M-1), with stop
+  triggers T1–T6.
 
 ## Context
 
@@ -156,21 +206,25 @@ cited: at `∞`, ADR 0032's proved `res_at_inf`; at finite places, the same comp
 2. **Residues are read, not supplied.** The witness is a quotient series per listed place. The run
    computes each residue value from it, and the value is unique: `D̃(0) ≠ 0` fixes `q`'s coefficients
    up to `K`. So a forger cannot zero a residue (control R2) or make an irrational one rational (R3).
-3. **Soundness rests on the remainder.** `g = g₁ + Σ aₜ uₜ′/uₜ` holds in every realization
-   (GI5-S2, from `checkPrin`'s inverse and GI-S2's derivative matrix). Then:
+3. **Soundness rests on the remainder; the characterization check only routes refusals** (v2,
+   review H-2). `g = g₁ + Σ aₜ uₜ′/uₜ` holds in every realization (GI5-S2, from `checkInv`, the
+   inverse's product check, and GI-S2's derivative matrix). Then:
    - `integral`: GI-S7 on `g₁`;
    - `notElementary`: `hasElemAny_sub_logDeriv` (`Risch/Monomial/ElemExtend.lean`) gives
      `g` elementary iff `g₁` is, and GI-S7 on `g₁`.
 
-   The residue identity and `checkPrin`'s orders are redundant for these two answers: a wrong log part
-   leaves residues in `g₁`, which the remainder's `checkNil`/`checkResInf` refuse (control M5). They
-   are kept, as instructed, for two reasons:
-   - (a) **characterized refusals:** `residuesIrrational` and `logPartUnproved` cite data computed
-     from `f` (GI5-S5–S7);
-   - (b) **canonicity:** the remainder's value does not depend on the witnesses (GI5-S9).
+   So the run gates its answers only on `checkInv` and the remainder's run. A wrong log part leaves
+   residues in `g₁`, which the remainder's `checkNil`/`checkResInf` refuse (control M5); a partial
+   log part is never answered `notElementary` (the review's item-1 check). The residue identity and
+   `checkPrin`'s orders form **`charLog`**, consulted only after a refusal:
+   - `charLog = false` (the log part is not certified complete): `logPartUnproved D`, with `D`
+     characterized semantically (GI5-S7);
+   - `charLog = true` (certified complete): `remainder r`, the remainder producer's failure.
 
-   *Answered (Q1, 2026-11-16): the residue identity and the order checks move to a separate
-   characterization check in v2; the trusted run keeps only `checkPrin`'s inverse.*
+   Why not drop the identity altogether (v1's Q1, read literally): then the refusal reason is the
+   producer's choice. The review's experiment shows P7 refused `hermiteRejected` or `residueFinite`
+   depending on the remainder witness, and the main `logPartUnproved` exits (P7, F7) disappear, so
+   G5's question would never be cited. `charLog` keeps the reason a function of the checks (GI5-S5).
 4. **The remainder is computed, never supplied** (rule 9c). `remG` subtracts `Σ a·ldElt(pc)` from
    the source's basis coordinates. `ldElt` is `u′·u⁻¹` in G1's basis: `dcoord` with the checked
    derivative matrix, times the `PCert`'s inverse by `prodCoords`. `toInput` restates `g₁` in
@@ -184,12 +238,16 @@ cited: at `∞`, ADR 0032's proved `res_at_inf`; at finite places, the same comp
    `−e·c⁻¹·c^{−S}·[s^{e+eS}](A/Q̃)` of the proved `res_at_inf`. `c^{−1−S}` is computed through the
    checked inverse `cinv` (`cPowNeg`).
 7. **The cited divisor is computed:** `D = N·ρ`, with `ρ` the read rational residues and `N`
-   (`denLcm`) their least common denominator. It is G5's input. `residuesIrrational` names the first
-   listed place whose residue is irrational (`firstIrr`).
+   (`denLcm`) their least common denominator. It is G5's input. **Its meaning is stated** (GI5-S7,
+   v2): in every realization `D(A) = N·res_p(g dx)` at every place through each listed witness, and
+   `g dx` has no residue elsewhere. The second half rests on `readRes`'s `supported` (no pole of `r`
+   off the listed fibres) and fibre completeness. `residuesIrrational` names the first listed place
+   whose residue is irrational (`firstIrr`); GI5-S6 states the value at every place through it.
 8. **The answer type extends ADR 0032's:**
    - `integral c ts` and `notElementary c ts` carry the remainder's certificate `c` and the log terms
      `ts` (`ts = []` on ADR 0032's path);
-   - five refusals;
+   - five refusals (`base`, `residueCheckFailed`, `residuesIrrational`, `logPartUnproved`,
+     `remainder`);
    - no `unknown`, no internal error.
 9. **Meaning (F3):** `integral c ts` means every `uₜ ≠ 0` and `g = (antider c)′ + Σ aₜ·logDeriv uₜ`
    in every realization. `notElementary` means `¬ HasElementaryIntegralAnyConstants`. Refusals
@@ -202,9 +260,10 @@ cited: at `∞`, ADR 0032's proved `res_at_inf`; at finite places, the same comp
 | # | names | content | why sign-off |
 |---|---|---|---|
 | GI5-D1 | `resFinAt`, `cPowNeg`, `resInfAt`, `ResW`, `RVals`, `WSupp.idx`, `RVals.at`, `Mults.at`, `supported`, `readRes`, `isRat`, `firstIrr`, `ratRes`, `denLcm`, `scaleD` | residues read at listed places; rationality; the cited divisor | certificate language; cited data (rule 9c) |
-| GI5-D2 | `LogTerm`, `Mults.zeroOn`, `checkLog`, `ldElt`, `bsub`, `remG`, `toInput` | the log part and the computed remainder | certificate language; the sub-problem passed down (rule 9c) |
-| GI5-D3 | `RemW`, `GCert.withRem`, `GCert5`, `GRefuse5`, `GResult5`, `rischGC5` | the certificate, the answers, **the run (a provenance body)** | a headline's answer type; the run fixes the remainder and the cited data |
-| GI5-D4 | `GReal.uVal`, `GReal.logPart`, `GResult5.Holds` | values and the meaning of answers | the meaning of answers |
+| GI5-D2 | `LogTerm`, `Mults.zeroOn`, `checkInv` (v2), `charLog` (v1's `checkLog`, renamed), `ldElt`, `bsub`, `remG`, `toInput` | the log part: the run's inverse check, the characterization check, the computed remainder | certificate language; the sub-problem passed down (rule 9c) |
+| GI5-D3 | `RemW`, `GCert.withRem`, `GCert5`, `GRefuse5`, `GResult5`, `rischGC5` | the certificate, the answers, **the run (a provenance body; v2 routing: re-sign-off)** | a headline's answer type; the run fixes the remainder, the cited data and which refusal is reported |
+| GI5-D4 | `GReal.uVal`, `GReal.logPart`, `GResult5.Holds`, `GReal.ThroughAt`, `GReal.Through` (v2) | values, the meaning of answers, places through a listed witness | the meaning of answers; GI5-S6/S7's meaning |
+| GI5-D5 | `PessTorsion` (v2) | G5's pessimistic answer to the torsion question on `D`, over ADR 0029's `wdivFun` (no GI5a statement uses it) | S3's cited-question meaning (§Shape) |
 | — | `deriving instance DecidableEq for Mults` | for `GRefuse5`'s `DecidableEq` (tests) | not an instance of `Differential`; listed for completeness |
 
 `GReal`, `antider`, `gVal`, `eVal` are ADR 0032's (signed off), unchanged.
@@ -214,10 +273,15 @@ cited: at `∞`, ADR 0032's proved `res_at_inf`; at finite places, the same comp
   place (P9: `e = 3`; F8: `e = 4`; C1: `2` at `e = 2`), `∓1` at two places at `∞` (S1), `θ` (P6),
   `3/4` (F5), `−3` with `c = 8` at `∞` (PC1). A zeroed, scaled or rationalized witness is refused
   (R1–R3, R6).
-- `supported` holds for `x` on the Picard support and fails when the fibre `x` is not listed (R5).
+- `supported` holds for `x` on the Picard support, fails when the fibre `x` is not listed (R5), and
+  fails for `d = 0` (`supported S_pic5 0 == false`, v2).
 - `isRat`: `θ` mod `θ² + θ + 1` is irrational, `θ³` rational (D4).
-- `checkLog`: the honest log parts pass; a wrong coefficient (L1), a wrong divisor with a compensating
-  coefficient (L2), `u = 0` (L3), a wrong inverse (L4) and half a log part (L8) are refused.
+- `checkInv`: honest `u`s pass (`PCx`, every answered log case); `u = 0` (L3, L12) and a wrong
+  inverse (L4) fail.
+- `charLog`: the honest log parts pass; a wrong coefficient (L1), a wrong divisor with a compensating
+  coefficient (L2), half a log part (L8) and a wrong divisor alone (L9b) fail.
+- `ThroughAt`, `Through`, `PessTorsion`: Prop-valued, no `#guard`; non-vacuity through GI5-S6's and
+  S7's proofs (`exists_witnessedPlace`/`Inf` give places through each witness).
 - `remG`: the remainder of `log x` for `1/x` is `0` coordinatewise (P1, F1, L5, L6, L10); P3's is
   `(xy)′`.
 - `rischGC5`: every branch (§Checklist 5).
@@ -229,14 +293,16 @@ cited: at `∞`, ADR 0032's proved `res_at_inf`; at finite places, the same comp
 |---|---|---|
 | GI5-S1a | `GReal.res_fin_read` | the residue `resFinAt` reads at a listed finite place is `res_p(r dx)` at every place `p` of the realization through the witness (`p.φ ∘ toFF = lmap θ ∘ ε`) |
 | GI5-S1b | `GReal.res_inf_read` | the same over `∞` (ADR 0032's `res_r_inf`, with the value) |
-| GI5-S2 | `GReal.ldElt_eval` | with `checkPrin`: `u ≠ 0` and `ldElt` evaluates to `logDeriv u` in every realization |
+| GI5-S2 | `GReal.ldElt_eval` | with `checkInv` (v2; the run's check): `u ≠ 0` and `ldElt` evaluates to `logDeriv u` in every realization |
 | **GI5-S3** | `rischGC5_sound` | every answer holds in every realization, for every producer |
+| GI5-S3b | `GResult5.Holds.elementary` (v2) | an `integral` answer's meaning gives `HasElementaryIntegralAnyConstants L R.gVal` |
 | GI5-S4 | `rischGC5_conservative` | where ADR 0032's run answers, GI5a gives the same answer with no log terms |
-| GI5-S5 | `rischGC5_iff` | each refusal, and each `notElementary`, occurs exactly when the checks say so, in the run's order |
-| GI5-S6 | `rischGC5_irrational` | `residuesIrrational`: in every realization some place has a residue of `g dx` outside `ℚ` |
-| GI5-S7 | `rischGC5_unproved` | `logPartUnproved D`: `D = N·ρ` for the read rational residues `ρ` (computed from `f`) |
+| GI5-S5 | `rischGC5_iff` | **every exit** (five refusals, `integral`, `notElementary`) occurs exactly when the checks say so, in the run's order; `logPartUnproved` and `remainder` differ only by `charLog` (v2) |
+| GI5-S6 | `rischGC5_irrational` | `residuesIrrational A`: the run's value `v` at `A` is irrational mod `μ`, and at every place through `A`'s witness (embedding `θ`) the residue of `g dx` is `v(θ)`; so some residue is outside `ℚ` (v2: strengthened for GI5b) |
+| GI5-S7 | `rischGC5_unproved` | `logPartUnproved D`, in every realization, with `N > 0`: `D(A) = N·res_p(g dx)` at every place through every listed witness; `res_p(g dx) = 0` at every other place; every residue rational (v2: semantic, review H-1) |
 | GI5-S8 | `rischGC5_consistent` | two producers never give `integral` and `notElementary` on one input |
-| GI5-S9 | `rischGC5_logPart_canonical` | two producers with the same base certificate whose runs answer give the same log part in every realization (rule 9c) |
+| GI5-S9a | `rischGC5_logPart_canonical_int` (v2) | two producers whose runs answer `integral` give the same log part in every realization (no shared base) |
+| GI5-S9b | `rischGC5_logPart_canonical_ne` (v2) | the same for `notElementary` answers, when the base certificates list the same witnesses over `∞` (`hb`, narrowed) |
 
 **Non-vacuity** is ADR 0032's GI-S9 (`exists_gReal`), unchanged: every answer path passes
 `checkCurveG` first (§Checklist 10).
@@ -253,8 +319,8 @@ cited: at `∞`, ADR 0032's proved `res_at_inf`; at finite places, the same comp
 - **GI5-S1b.** `res_r_inf`'s proof, keeping the coefficient instead of showing it zero; `cPowNeg`
   through `c·cinv ≡ 1`.
 - **GI5-S2.**
-  - `prin_sound`'s product identity gives `vecL u · vecL u' = δδ'` in `FF C`, so `u ≠ 0`; transfer
-    through `R.toFF` (injective).
+  - `checkInv`'s product check gives `vecL u · vecL u' = δδ'` in `FF C` (the part of `prin_sound`'s
+    proof that uses `leqN`, not the orders), so `u ≠ 0`; transfer through `R.toFF` (injective).
   - `dcoord` is `u′` over `δ²E` (GI-S2 `GReal.deriv_bL`, as in `herm_sound`), and `prodCoords` is
     the product (ADR 0029's structure constants).
 - **GI5-S3.**
@@ -265,33 +331,64 @@ cited: at `∞`, ADR 0032's proved `res_at_inf`; at finite places, the same comp
   - `integral`: GI-S7 on `inp₁`.
   - `notElementary`: `hasElemAny_sub_finset`/`hasElemAny_sub_logDeriv` (rational coefficients are
     constants, `deriv_ratCast'`) and GI-S7.
-- **GI5-S4, GI5-S5, GI5-S7.** Definitional (unfold `rischGC5`).
+  - `charLog` is never read on these paths.
+- **GI5-S3b.** `(antider c)′` is a derivative in `L`; adjoin `log uₜ` for the `uₜ ≠ 0`
+  (`hasElemAny_sub_finset`/`hasElemAny_sub_logDeriv` with `aₜ ∈ ℚ` constants), so `gVal` has an
+  elementary integral.
+- **GI5-S4, GI5-S5.** Definitional (unfold `rischGC5`); S5's `logPartUnproved` clause uses
+  `charLog = true → inv = true` (`checkPrin` contains `checkInv`'s conjuncts) for the first branch.
+- **GI5-S7** (v2, semantic; +200–400 lines).
+  - GI5-S5 gives `v` with `readRes = some v`, `firstIrr = none`, and `D = scaleD N ρ`, `N = denLcm ρ`
+    (so `N > 0`: an lcm of denominators, starting at 1).
+  - (i) At listed `A` and `p` through `A`'s witness: GI5-S1a/b give `res_p(r dx) = v_A(θ)`, `isRat`
+    makes `v_A(θ) = ρ_A`, `res_p(h′) = 0` (`DPlace.res_deriv`), and Hermite's identity
+    (`checkHerm`, GI-S3) gives `res_p(g) = res_p(r)`; `D(A) = N·ρ_A` by `scaleD` (an integer, since
+    `N` clears the denominator).
+  - (ii) At `p` through no listed witness: if `x` has no pole at `p` and `p` is over no listed fibre,
+    `r`'s denominator is a unit there (`supported`: `r.d ∣ Π π`), and `r`'s basis elements are
+    integral (`checkMaxAt`), so `r dx` has no pole. If `p` is over a listed fibre or over `∞`, fibre
+    completeness (`checkFibre`: `Σ e·f = n`, with separating elements) and
+    `exists_witnessedPlace`/`exists_witnessedPlaceInf` show that `p` goes through one of that fibre's
+    witnesses (the places through distinct witnesses are distinct and already exhaust the fibre's
+    `n` sheets), a contradiction.
+  - (iii) From (i), (ii): every residue is `ρ_A` or `0`.
 - **GI5-S6.**
-  - GI5-S5 gives the irrational value `v` at the listed place `A`.
-  - ADR 0032's `exists_witnessedPlace` (finite) or `exists_witnessedPlaceInf` gives a place `p`
-    through `A`'s witness and a root `θ` of `μ`.
-  - GI5-S1 gives `p.res(r) = v(θ)`, and `res_p(h′) = 0` (`DPlace.res_deriv`).
+  - GI5-S5 gives the irrational value `v` at the listed place `A` (`firstIrr`'s `find?`: `A ∈ s.idx`
+    and `isRat` false).
+  - **At every place through `A`'s witness** (v2): GI5-S1a/b give `p.res(r) = v(θ)`, and
+    `res_p(h′) = 0` (`DPlace.res_deriv`), so `res_p(g) = v(θ)`.
+  - **Some such place exists:** ADR 0032's `exists_witnessedPlace` (finite) or
+    `exists_witnessedPlaceInf` gives a place `p` through `A`'s witness and a root `θ` of `μ`.
   - `v(θ) ∈ ℚ` would give `v ≡ q mod μ`, because `μ` is the minimal polynomial of `θ`; this
     contradicts `isRat`.
 - **GI5-S8.** GI5-S3 and GI-S9, as `rischGC_consistent`.
-- **GI5-S9.** At every family place `p` (`GReal.Fam` of the shared base):
+- **GI5-S9a** (`integral` pairs; v2, review L-1). By GI5-S3, `gVal = h₁′ + lp₁ = h₂′ + lp₂`, so
+  `lp₁ − lp₂ = v′` with `v = h₂ − h₁`. With `N` a common denominator of all the `aₜ`,
+  `W = Π uₜ^{N aₜ} / Π u'ₜ^{N a'ₜ}` has `W′/W = N·v′`, so `ord_p W = res_p(N·v′) = 0` at **every**
+  `DPlace` (`DPlace.res_logDeriv`, `DPlace.res_deriv`). `GReal.complete` with `c₁`'s family gives
+  `W′ = 0`, so `lp₁ = lp₂`. No shared base.
+- **GI5-S9b** (`notElementary` pairs). At every family place `p` (`GReal.Fam` of `c₁`):
   - **The family-place residues agree.** Both remainders pass ADR 0032's `checkNil`/`checkResInf`
-    (through their run), so `res_p(g₁) = res_p(g₁') = 0`. Hence `res_p(logPart) = res_p(logPart')`.
-  - **Integral powers.** With `N` a common denominator of the `aₜ`, `W = Π uₜ^{N aₜ} / Π u'ₜ^{N a'ₜ}`
-    has `ord_p W = N·(res_p logPart − res_p logPart') = 0` (`DPlace.res_logDeriv`).
-  - **Conclude.** `GReal.complete` gives `W′ = 0`, so `logDeriv W = 0`, so the two log parts agree.
-  - **Risk** T3: `GReal.Fam` depends on the base's witnesses at `∞`, hence the hypothesis `hb`. The
-    cross-base version needs the residue's invariance under reparametrization (follow-up F-1).
+    (through their run), so `res_p(g₁) = res_p(g₁') = 0` at every place of their own families;
+    `GReal.Fam` reads only `s.inf.places` (and `x`'s finite places), so with `hb` the families
+    agree. Hence `res_p(logPart) = res_p(logPart')`.
+  - **Integral powers** as in S9a: `ord_p W = 0`; `GReal.complete` gives `W′ = 0`.
+  - **Risk** T3: the cross-base version needs the residue's invariance under reparametrization at
+    `∞` (follow-up F-1).
 
 ## Statement-level controls
 
 | statement | hypothesis | control (the statement without it is false or unprovable) |
 |---|---|---|
 | GI5-S1a/b | `hp` (the place through the witness) | argued: another place over the same fibre has another residue (P1: `p01` and `∞` read `1` and `−3`) |
-| GI5-S2 | `checkPrin` | **machine-checked:** L3 (`u = 0`) and L4 (a wrong inverse) fail `checkPrin`. Without it, `logDeriv 0 = 0` makes the conclusion's identity vacuous and `u ≠ 0` false |
-| GI5-S3 | (none: every producer) | the forgeries of Appendix B (R1–R8, L1–L9, M1–M4), each refused at its exit |
+| GI5-S2 | `checkInv` | **machine-checked:** L3 (`u = 0`) and L4 (a wrong inverse) fail `checkInv` (guarded). Without it, `logDeriv 0 = 0` makes the conclusion's identity vacuous and `u ≠ 0` false. L12: without `checkInv` in the run, `log x + log 0` would be answered `integral` |
+| GI5-S3 | (none: every producer) | the forgeries of Appendix B (R1–R8, L1–L12, M1–M5), each refused at its exit |
+| GI5-S3b | the `integral` meaning (with `u ≠ 0`) | without `u ≠ 0` the identity holds for `u = 0` vacuously, but the corollary still holds (the term contributes `0`); the hypothesis is the meaning itself |
 | GI5-S6 | the refusal | P1's residues are rational (`resRead`), and no such place exists for it: the conclusion fails for honest rational inputs |
-| GI5-S9 | `hb` (one base) | **not known to be needed** (the conclusion is true without it, *our reading*); needed by the proof route (`GReal.Fam` depends on the base). Recorded as follow-up F-1, not as a control |
+| GI5-S6, S7 | `[Fact (Irreducible inp.C.toPolyK)]` | needed for `ThroughAt` to typecheck (`FF inp.C`'s field structure, as in ADR 0032's `GReal.Fam`). Not vacuous on these exits: they are reached only after `checkCurveG` passed, and `checkCurveG_irr` proves the fact |
+| GI5-S7 (ii) | `readRes`'s `supported` (in the run) | **machine-checked:** R5' (the review's certificate). Without `supported`, R5's certificate (the fibre `x` unlisted) reads `D = −3·∞` (`readResNS`, guarded), while `1/x dx` has residue `1` at the two places over `x = 0`, through no listed witness: (ii) fails. With it, `readRes` refuses (guarded). Mutant R1 is required by S7 (ii) and caught by R5 |
+| GI5-S9a | (no `hb`) | none needed (v2, review L-1) |
+| GI5-S9b | `hb` (the same witnesses over `∞`) | **not known to be needed** (the conclusion is true without it, *our reading*); needed by the proof route (`GReal.Fam` depends on `s.inf.places`). Follow-up F-1, not a control |
 
 ## Shape for ADR 0034 (S3's re-presentation)
 
@@ -304,8 +401,8 @@ GI5a keeps ADR 0034's settled answer shape.
 | **F3-style meaning** | `GResult5.Holds .integral` is the certificate's identity read through `GReal` |
 | **non-vacuity statement** | GI-S9 (`exists_gReal`) for every curve the run accepts |
 | `Res.pos` / `Res.neg` / `report` | `integral` ↦ `pos`; `notElementary` ↦ `neg` with `cited = []` (GI5a asks no oracle questions) |
-| `refused` (front ends only, D8b) | `base`, `residueCheckFailed`: a presentation outside the class, or a failed witness: front-end refusals |
-| **cited questions** (S3, after pass-through) | `logPartUnproved D` ↦ `unknown [torsion? D]` (O11), with `Pess D := ¬ ∃ k ≥ 1, ∃ a, PrincipalRel C (k•D) 0 a` (realization-independent: a statement about `FF C`). `residuesIrrational A` ↦ GI5b's question (O0c: a constant extension). Both cited data are computed from `f` (GI5-S5, S7); `PessFaithful` and the G5 theorem `Pess D → ¬ elementary` are S3's/G5's obligations |
+| `refused` (front ends only, D8b) | `base`, `residueCheckFailed`, and (v2) `remainder r`: a presentation outside the class, a failed witness, or a log part certified complete (`charLog`) whose remainder the producer could not certify: front-end refusals |
+| **cited questions** (S3, after pass-through) | `logPartUnproved D` ↦ `unknown [torsion? D]` (O11), with `Pess D := PessTorsion C s D` (GI5-D5, in Appendix A: no positive multiple of `wdivFun C s D` is principal; realization-independent, a statement about `FF C`). `residuesIrrational A` ↦ GI5b's question (O0c: a constant extension). Both cited data are computed from `f` (GI5-S5) **and characterized semantically** (GI5-S6: the residue value at every place through `A`; GI5-S7: `D` is `N` times `g`'s residue divisor). `PessFaithful` and the G5 theorem `Pess D → ¬ elementary` are S3's/G5's obligations; with GI5-S7 the latter is a statement about `g` (it still needs the link between places through a witness and ADR 0029's `PlaceIs`, G5's) |
 | `ImplSound` / `ImplDecides` (item 13) | §Checklist 13 |
 
 ## Pre-sign-off checklist (CLAUDE.md)
@@ -317,17 +414,20 @@ GI5a keeps ADR 0034's settled answer shape.
 | `inp` (`C`, `num`, `den`) | all | **problem data** | given |
 | `c5.base` (ADR 0032's `GCert`) | base run | witness | ADR 0032's table; `checkSrcG` ties `g` to `inp` |
 | `c5.rw` (quotient series) | `readRes` | witness | checked by multiplication. **The residue values are computed**, and unique (`D̃(0) ≠ 0`) |
-| residue values, `ρ` | `firstIrr`, `checkLog`, `scaleD` | computed | from `c5.rw` and the base, by the run |
+| residue values, `ρ` | `firstIrr`, `charLog`, `scaleD` | computed | from `c5.rw` and the base, by the run |
 | `A` (`residuesIrrational`) | refusal | **computed** (`firstIrr`) | cited data |
-| `D` (`logPartUnproved`) | refusal | **computed** (`scaleD (denLcm ρ) ρ`) | cited data; G5's input |
-| `c5.logs` (`a`, `m`, `pc`) | `checkLog` | witness | `checkPrin` and the residue identity |
-| `g₁` (the remainder) | remainder run | **computed** (`remG`) | from the base's `g` and the logs. **Its value is canonical** (GI5-S9), not chosen |
+| `D` (`logPartUnproved`) | refusal | **computed** (`scaleD (denLcm ρ) ρ`) | cited data; G5's input; its meaning in GI5-S7 |
+| `c5.logs` (`a`, `pc`) | `checkInv` (run), `charLog` (after a refusal) | witness | `checkInv`: the inverse; `charLog`: `checkPrin` in full and the residue identity |
+| `c5.logs` (`m`) | `charLog` only | witness | read only to choose the refusal reason; no answer depends on it (L9) |
+| `g₁` (the remainder) | remainder run | **computed** (`remG`) | from the base's `g` and the logs. **Its value is canonical** (GI5-S9a; S9b with the same witnesses over `∞`), not chosen |
 | `toInput g₁` | remainder run | computed | re-checked by ADR 0032's `checkSrcG` |
 | `c5.rem` | remainder run | witness | ADR 0032's checks on `g₁` |
 | `D∞` (remainder) | remainder run | computed (`dInf`) | as ADR 0032 |
 
 No problem data is supplied. GI5a cites no question. Its two characterized refusals cite data the run
-computes. The remainder, which S3 would pass down, has a canonical value (GI5-S9; one base, F-1).
+computes, with semantic statements (GI5-S6, S7). Which refusal is reported is a function of the
+checks (GI5-S5), not of the producer's choice among witnesses that pass. The remainder, which S3
+would pass down, has a canonical value (GI5-S9a; S9b with the same witnesses over `∞`, F-1).
 
 ### 2. Degenerate settings (machine-checked where feasible: Appendix B)
 
@@ -339,13 +439,14 @@ computes. The remainder, which S3 would pass down, has a canonical value (GI5-S9
 | all residues `0` but ADR 0032's `checkNil` witness wrong | residue path reads `ρ = 0`, the empty log part passes, the remainder answers | **D2** |
 | repeated factors | `r.d` squarefree by the Bézout pair (ADR 0032). `u` with a zero of order 4 (`y − 1`, P2, F1) and order 2 (`x` on the cusp) | **P2, F1, C1** |
 | fractional residues | `N = 4`, `D = 4ρ` | **D3, F7** |
-| **degenerate witnesses:** `u = 0` | refused (`checkPrin`'s product) | **L3** |
+| **degenerate witnesses:** `u = 0` | refused (`checkInv`'s product), alone or beside an honest log part | **L3, L12** |
 | `a = 0`; constant `u` with `m = 0` | accepted, harmless | **L6** |
 | empty log part, nonzero residues | refused `logPartUnproved` (never `notElementary`) | **P7, L7, F7** |
 | zeroed / rationalized / scaled / missing residue witness | refused `residueCheckFailed` | **R1–R4, R6–R8** |
 | a pole on an unlisted fibre | refused (`supported`) | **R5** |
 | `u` with a denominator (`δ ≠ 1`) | accepted | **L10** |
-| `r.d = 0` (never reached by the run) | `resFinAt` reads nothing (`none`) | **D6** |
+| `r.d = 0` (never reached by the run) | `resFinAt` reads nothing (`none`); `supported s 0` is false (`p % 0 = 0` on this toolchain, so the `d != 0` conjunct is what refuses it) | **D6**, `supported S_pic5 0 == false` |
+| a wrong divisor `m` with a correct `u` | not on any answer path: `integral` (true) when the remainder answers; `logPartUnproved` (orders) when it refuses | **L9, L9b** |
 | a witness too short for the pole order | `resFinAt`, `resInfAt` read nothing | **D7** |
 | **outside the call-site shape:** GI5-S1's `r` need not be a Hermite remainder (only `r.d ≠ 0`) | the residue formula does not need `r.d` squarefree: `resFinAt` reads `0` for `1/x²` and `1` for `(1 + x)/x²` at `p01` | **D5** |
 
@@ -355,8 +456,8 @@ computes. The remainder, which S3 would pass down, has a canonical value (GI5-S9
 |---|---|
 | `residueCheckFailed` | every log case reads its residues (P1–P9, F1–F8, C1–C4, S1, PC1) |
 | `residuesIrrational` | P1's residues are rational and pass (`resRead`) |
-| `logPartUnproved` | P1–P5, P9, F1–F5, F8, C1–C4, S1, PC1 pass `checkLog` |
-| `remainder r` | P3's remainder `(xy)′` passes every check (`integral`); P4's answers |
+| `logPartUnproved` | P1–P5, P9, F1–F5, F8, C1–C4, S1, PC1 pass `checkInv` and answer; their log parts also pass `charLog`, so a remainder refusal is reported as `remainder` (CEf1b, M1–M4) |
+| `remainder r` | P3's remainder `(xy)′` passes every check (`integral`); P4's answers; an incomplete log part with a refused remainder is `logPartUnproved`, not `remainder` (P7, L9b) |
 | `base r` | P8 (ADR 0032's `notElementary`) and D1 (`integral`) |
 | `notElementary` | P1–P3, P5 answer `integral` (an elementary integrand with residues is not refused or negated) |
 
@@ -369,7 +470,8 @@ Every stage has a statement:
 - the run: GI5-S3–S5;
 - the refusals' data: GI5-S6, S7;
 - consistency: GI5-S8;
-- canonicity: GI5-S9;
+- the `integral` meaning's elementarity: GI5-S3b;
+- canonicity: GI5-S9a, S9b;
 - non-vacuity: GI-S9.
 
 ### 5. Path coverage
@@ -383,15 +485,16 @@ Every branch of `rischGC5`, with its tests:
 | base refusal (not residue) | B1 (`sourceMismatch`), B2 (`linRejected`) |
 | base `residueFinite` → GI5a | every log case |
 | base `residueAtInfinity` → GI5a | **S1** (two places at `∞`; ADR 0032's `checkNil` passes) |
-| `readRes = none` | R1–R8 |
+| `readRes = none` | R1–R8, R5' |
 | `residuesIrrational` | P6, F6 |
-| `logPartUnproved` | P7, F7, L1–L4, L7–L9, L11 |
-| remainder `integral` | P1–P3, P5, P9, F1–F3, F5, F8, C1–C4, S1, PC1, L5, L6, L10 |
+| `checkInv` fails → `logPartUnproved` | L3, L4, L12 |
+| remainder refused, `charLog = false` → `logPartUnproved` | P7, F7, L1, L2, L7, L8, L9b, L11 |
+| remainder refused, `charLog = true` → `remainder r` | M1–M4, CEf1b (L9b's twin) |
+| remainder `integral` | P1–P3, P5, P9, F1–F3, F5, F8, C1–C4, S1, PC1, L5, L6, L9, L10 |
 | remainder `notElementary` | P3b, P4, F4, D2 |
-| remainder refused | M1–M4 |
 
 - **End to end:** every honest case flows through ADR 0032's base checks, the residue reading,
-  `checkLog`, the computed remainder and ADR 0032's full run on it.
+  `checkInv`, the computed remainder and ADR 0032's full run on it.
 - **The README:** it makes no claim about general-curve residues (checked: `grep`), so the fate
   table has nothing there to contradict. At the build, the README's status gains GI5a's class.
 
@@ -402,122 +505,70 @@ its `D∞` are computed by the run in every test. The witnesses are untrusted pr
 - curve data: `prod35.py`;
 - quotient series and linear witnesses: the Lean helpers `qFin` (with `invMod`, the inverse in `ℚ(θ)`), `qProd5`, `solveLin5`;
 - Bézout pairs: sympy;
-- `PCert`s and Hermite witnesses: hand-written. `py/pcert.py` reproduces all 8 `PCert`s and divisors
-  (its self-test).
+- `PCert`s and Hermite witnesses: hand-written. `py/pcert.py` reproduces all 14 honest `PCert`s of the
+  tests and their divisors (its self-test, v2). The `PCert`s it does not reproduce are the
+  forgeries, by design: L3's `u = 0` (it refuses `u = 0`), L4's wrong inverse, and the pairs of L2,
+  L9 with a wrong `m` (their `u`, `PCx` and `PCy1f`, are reproduced).
 
 ### 7. Failure-site table
 
 | failure site | excluded by |
 |---|---|
-| a log term with `u = 0` (`log 0`, `logDeriv 0 = 0`) | `GReal.ldElt_eval` (with `checkPrin`) |
+| a log term with `u = 0` (`log 0`, `logDeriv 0 = 0`) | `GReal.ldElt_eval` (with `checkInv`), `rischGC5_sound` |
 | `ldElt` not the logarithmic derivative of `u` | `GReal.ldElt_eval` |
 | the remainder's antiderivative wrong | `rischGC5_sound` (through `rischGC_sound`) |
 | a false `notElementary`: the subtracted part not elementary | `rischGC5_sound` (through `hasElemAny_sub_logDeriv`, `GReal.ldElt_eval`) |
 | a false `notElementary`: the remainder has residues | `rischGC5_sound` (through `rischGC_sound`, `residueFree_algebraic`) |
 | a residue read wrongly at a finite place | `GReal.res_fin_read` |
 | a residue read wrongly at a place over `∞` | `GReal.res_inf_read` |
-| a residue hidden at a pole off the listed fibres | `rischGC5_iff` (`supported`, `readRes`), `rischGC5_irrational` |
+| a residue hidden at a pole off the listed fibres | `rischGC5_unproved` (its clause (ii): no residue at a place through no listed witness) |
 | an irrational residue claimed where there is none | `rischGC5_irrational` |
-| a cited divisor chosen, not computed (rule 9c) | `rischGC5_unproved`, `rischGC5_iff` |
-| a remainder chosen by the producer (rule 9c) | `rischGC5_logPart_canonical` |
+| a cited divisor chosen, not computed (rule 9c) | `rischGC5_iff` (the body equation) |
+| a cited divisor that is not `g`'s residue divisor | `rischGC5_unproved` |
+| a remainder chosen by the producer (rule 9c) | `rischGC5_logPart_canonical_int`, `rischGC5_logPart_canonical_ne` |
+| an `integral` answer that is not an elementary integral | `GResult5.Holds.elementary` |
 | an ADR 0032 answer changed | `rischGC5_conservative` |
 | a refusal reported at the wrong check | `rischGC5_iff` |
+| a refusal reason steered by the producer (`logPartUnproved` vs `remainder`) | `rischGC5_iff` (the `charLog` clauses) |
 | a vacuous meaning (no realization) | `rischGC5_consistent` (with `exists_gReal`) |
 | `integral` and `notElementary` on one input | `rischGC5_consistent` |
 
-`python3 scripts/check_failure_sites.py notes/decisions/0035-gc-rational-residues.md --section "7. Failure-site table" --draft ~/scratch/adr35/Draft.lean`:
+`python3 scripts/check_failure_sites.py notes/decisions/0035-gc-rational-residues.md --section "7. Failure-site table" --draft ~/scratch/adr35/Draft.lean` (v2):
 
 ```
-ok   row a log term with `u = 0` (`log 0`, `logDeriv 0 = 0`): GReal.ldElt_eval, checkPrin
+ok   row a log term with `u = 0` (`log 0`, `logDeriv 0 = 0`): GReal.ldElt_eval, checkInv, rischGC5_sound
 ok   row `ldElt` not the logarithmic derivative of `u`: GReal.ldElt_eval
 ok   row the remainder's antiderivative wrong: rischGC5_sound, rischGC_sound
 ok   row a false `notElementary`: the subtracted part not elementary: rischGC5_sound, hasElemAny_sub_logDeriv, GReal.ldElt_eval
 ok   row a false `notElementary`: the remainder has residues: rischGC5_sound, rischGC_sound, residueFree_algebraic
 ok   row a residue read wrongly at a finite place: GReal.res_fin_read
 ok   row a residue read wrongly at a place over `∞`: GReal.res_inf_read
-ok   row a residue hidden at a pole off the listed fibres: rischGC5_iff, supported, readRes, rischGC5_irrational
+ok   row a residue hidden at a pole off the listed fibres: rischGC5_unproved
 ok   row an irrational residue claimed where there is none: rischGC5_irrational
-ok   row a cited divisor chosen, not computed (rule 9c): rischGC5_unproved, rischGC5_iff
-ok   row a remainder chosen by the producer (rule 9c): rischGC5_logPart_canonical
+ok   row a cited divisor chosen, not computed (rule 9c): rischGC5_iff
+ok   row a cited divisor that is not `g`'s residue divisor: rischGC5_unproved
+ok   row a remainder chosen by the producer (rule 9c): rischGC5_logPart_canonical_int, rischGC5_logPart_canonical_ne
+ok   row an `integral` answer that is not an elementary integral: GResult5.Holds.elementary
 ok   row an ADR 0032 answer changed: rischGC5_conservative
 ok   row a refusal reported at the wrong check: rischGC5_iff
+ok   row a refusal reason steered by the producer (`logPartUnproved` vs `remainder`): rischGC5_iff, charLog
 ok   row a vacuous meaning (no realization): rischGC5_consistent, exists_gReal
 ok   row `integral` and `notElementary` on one input: rischGC5_consistent
-failure-site check passed (15 rows, draft /home/claude/scratch/adr35/Draft.lean)
+failure-site check passed (18 rows, draft /home/claude/scratch/adr35/Draft.lean)
+exit 0
 ```
-
-Exit code: **0**. *The check certifies names, not truth* (ADR 0032 review L-3).
 
 ### 8. Mutation table (the shared harness)
 
-Command (from `~/scratch/wt-adr35`; spec `notes/decisions/0035-mutants.json`, a copy of `~/scratch/adr35/mutants.json`):
+(pending: MUTATION)
 
-```
-python3 scripts/mutate_common.py ~/scratch/adr35/mutants.json --root ~/scratch/wt-adr35
-```
-
-Printed table, verbatim (exit code appended by the wrapper):
-
-```
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors
-F1 resFin T guard: 1 #guard failures, 0 other errors -> caught
-F2 resFin pole-free 0: 30 #guard failures, 0 other errors -> caught
-F3 resFin truncation: 1 #guard failures, 0 other errors -> caught
-F4 resFin quotient check: 3 #guard failures, 0 other errors -> caught
-F5 resFin unit e: 12 #guard failures, 0 other errors -> caught
-F6 resFin unit c: 4 #guard failures, 0 other errors -> caught
-F7 resFin no shift: 51 #guard failures, 0 other errors -> caught
-F8 resFin K = o: 55 #guard failures, 0 other errors -> caught
-F9 resFin den without R.d: 54 #guard failures, 0 other errors -> caught
-I1 resInf sign: 46 #guard failures, 0 other errors -> caught
-I2 cPowNeg swapped: 2 #guard failures, 0 other errors -> caught
-I3 cPowNeg dropped: 2 #guard failures, 0 other errors -> caught
-I4 resInf quotient check: 1 #guard failures, 0 other errors -> caught
-I5 resInf truncation: 1 #guard failures, 0 other errors -> caught
-I6 resInf K<0 value: 2 #guard failures, 0 other errors -> caught
-R1 readRes supported: 1 #guard failures, 0 other errors -> caught
-R2 readRes fin length: 1 #guard failures, 0 other errors -> caught
-R3 readRes inf length: 1 #guard failures, 0 other errors -> caught
-R4 readRes place count: 1 #guard failures, 0 other errors -> caught
-R5 supported d ≠ 0: 0 #guard failures, 0 other errors -> survives (equivalent: CPolynomial division by 0 leaves the dividend (p % 0 = p), and piPow of the listed π (each certified irreducible, so nonzero; the empty product is 1) is nonzero, so the second conjunct is already false for d = 0; moreover the run calls readRes only after checkHerm, whose Bézout pair forces r.d ≠ 0)
-R6 supported product: 2 #guard failures, 0 other errors -> caught
-Q1 isRat always: 3 #guard failures, 0 other errors -> caught
-Q2 firstIrr negated: 39 #guard failures, 0 other errors -> caught
-Q3 ratRes fin coeff 1: 47 #guard failures, 0 other errors -> caught
-Q4 ratRes inf coeff 1: 46 #guard failures, 0 other errors -> caught
-Q5 denLcm constant: 2 #guard failures, 0 other errors -> caught
-Q6 scaleD unscaled fin: 2 #guard failures, 0 other errors -> caught
-Q7 scaleD unscaled inf: 1 #guard failures, 0 other errors -> caught
-Q8 idx drops inf: 1 #guard failures, 0 other errors -> caught
-Q9 idx drops fins: 2 #guard failures, 0 other errors -> caught
-L1 checkLog no checkPrin: 3 #guard failures, 0 other errors -> caught
-L2 checkLog no identity: 6 #guard failures, 0 other errors -> caught
-L3 checkLog mE := m: 26 #guard failures, 0 other errors -> caught
-E1 ldElt δ once: 2 #guard failures, 0 other errors -> caught
-E2 ldElt dcoord without δ: 2 #guard failures, 0 other errors -> caught
-E3 ldElt u for u⁻¹: 33 #guard failures, 0 other errors -> caught
-E4 ldElt no δ': 30 #guard failures, 0 other errors -> caught
-E5 ldElt no E: 33 #guard failures, 0 other errors -> caught
-B1 bsub sign: 33 #guard failures, 0 other errors -> caught
-B2 bsub denominator: 14 #guard failures, 0 other errors -> caught
-B3 remG ignores terms: 33 #guard failures, 0 other errors -> caught
-T1 toInput denExcept: 1 #guard failures, 0 other errors -> caught
-T2 toInput den: 1 #guard failures, 0 other errors -> caught
-W1 withRem keeps base lin: 22 #guard failures, 0 other errors -> caught
-W2 withRem keeps base g: 27 #guard failures, 0 other errors -> caught
-X1 base integral dropped: 1 #guard failures, 0 other errors -> caught
-X2 base notElementary dropped: 1 #guard failures, 0 other errors -> caught
-X3 residueAtInfinity not routed: 2 #guard failures, 0 other errors -> caught
-X4 every base refusal routed: 2 #guard failures, 0 other errors -> caught
-X5 irrational ignored: 2 #guard failures, 0 other errors -> caught
-X6 checkLog skipped: 10 #guard failures, 0 other errors -> caught
-X7 remainder = g: 25 #guard failures, 0 other errors -> caught
-X8 log answer drops terms: 19 #guard failures, 0 other errors -> caught
-X9 remainder refusal as notElementary: 4 #guard failures, 0 other errors -> caught
-X10 unproved cites ρ unscaled: 1 #guard failures, 0 other errors -> caught
-summary: 54 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors []
-exit 0
-```
+**Mutants and statements (v2).** R1 (`readRes` without `supported`) is caught by R5's guard and is
+now also **required by a statement**: GI5-S7 (ii) is false under it (R5', the review's certificate).
+R5 (`supported` without `d ≠ 0`) is **caught** by `supported S_pic5 0 == false`; v1 listed it as
+equivalent with a half-false argument (`p % 0` is `0`, not `p`, on this toolchain; review L-2). K2
+(`checkInv` without `checkSupp`) is argued equivalent: the run reaches `checkInv` only after ADR
+0032's `checkCurveG` passed on the same base certificate, and `checkCurveG` contains `checkSupp`
+(`checkCurveG_supp`); GI5-S2 has `checkCurveG` as a hypothesis.
 
 ### 9. Corpus reach
 
@@ -551,8 +602,9 @@ is measured through the Lean entry point `rischGC5` itself, not through prototyp
 | `y² = x⁶ + 2` | S1 | `x²/y` | `integral`, `−(1/3) log(y − x³)` (ADR 0032 refuses `residueAtInfinity`) |
 | Picard, `c = 8` at `∞` | PC1 | `1/x` | `integral` |
 
-- **Count:** 20 answers (17 `integral`, 3 `notElementary`), 4 characterized refusals, and
-  conservativity (P8).
+- **Count** (from the guards, v2; review L-4): 24 `rischGC5` answers in `Tests.lean`: 16 `integral`,
+  4 `notElementary` (P3b, P4, F4 new; P8, ADR 0032's answer kept: conservativity), 2
+  `residuesIrrational` (P6, F6), 2 `logPartUnproved` (P7, F7).
 - **Not reached:** the spike's `R(Z)` examples (`u = y − x` on the Picard curve, `u = x + y` on
   `x⁴ + y⁴ = 1`). Their zero fibres have residue fields of degree 8; their `ZCert`s and fibre
   witnesses are follow-up F-2.
@@ -580,8 +632,14 @@ is measured through the Lean entry point `rischGC5` itself, not through prototyp
 - **Every control in `Ctl35.lean` names its honest twin**, a certificate the run accepts, and
   perturbs one witness.
 - **Near-honest forgeries:**
-  - **L2** keeps the residue identity true and fails only `checkPrin`; a guard checks the identity
-    holds;
+  - **L2** keeps the residue identity true and fails only `checkPrin`'s orders; a guard checks the
+    identity holds. Its `u` passes `checkInv`, so it reaches the remainder's run, which refuses (the
+    residue `1/2` remains), and `charLog` reports `logPartUnproved`;
+  - **L12** (v2) adds `log 0` to an honest log part: the remainder is still `0`, so only `checkInv`
+    stands between it and a false `integral`;
+  - **L9b** (v2) differs from its twin only in the claimed `m`: `logPartUnproved` against `remainder`;
+  - **R5'** (v2) is the review's H-1 certificate: R5's support with `readRes` minus `supported`
+    (`readResNS`) cites a divisor of degree `−3`;
   - **R2** zeroes exactly the residue coefficient, and its twin's `q₀ = 1` is guarded;
   - **R3** rationalizes exactly the irrational residue;
   - **R5** passes `checkCurveG` (guarded) and fails only `supported`;
@@ -596,7 +654,8 @@ is measured through the Lean entry point `rischGC5` itself, not through prototyp
 - **GI5a does not yet implement a level's questions** (no `Impl`). S3 re-presents it as an instance
   (§Shape). What S3 needs, recorded now:
   - **`ImplSound`:** GI5a's only negative answer is a **checkable negative**: a re-checked
-    inconsistency vector on the remainder, with the log part checked. As an `Impl`, it returns
+    inconsistency vector on the remainder, with each `u`'s inverse checked (v2: `charLog` is not on
+    the answer path; a partial log part leaves residues the remainder's own checks refuse). As an `Impl`, it returns
     `.ans` (re-checked) or `open` (every refusal), **never an explicit `.no`**, so `ImplSound` holds
     trivially;
   - **producers:** they supply witnesses only. No producer output determines a negative. The
@@ -612,17 +671,24 @@ is measured through the Lean entry point `rischGC5` itself, not through prototyp
 
 ## Stages, estimate, stop triggers
 
-**One stage, GI5a** (2,000–3,500 Lean lines, a guess):
+**One stage, GI5a** (2,350–4,100 Lean lines, a guess; v2, review M-1):
 
 | part | lines |
 |---|---|
-| definitions (Appendix A, verbatim) | 300 |
+| definitions (Appendix A, verbatim; v2 adds `checkInv`, `ThroughAt`, `Through`, `PessTorsion`) | 350 |
 | GI5-S1a (`res_at_fin`, the finite residue reading) | 500–900 |
 | GI5-S1b (`res_r_inf` with the value) | 200–400 |
-| GI5-S2 (`ldElt` in the realization) | 300–500 |
-| GI5-S3, S4, S5, S7, S8 | 300–600 |
-| GI5-S6 (witnessed places, irrationality) | 150–300 |
-| GI5-S9 (canonicity through `GReal.complete`) | 250–500 |
+| GI5-S2 (`ldElt` in the realization, from `checkInv`) | 300–500 |
+| GI5-S3, S3b, S4, S5, S8 (S5 exhaustive) | 350–700 |
+| GI5-S6 (every place through `A`'s witness; irrationality) | 200–350 |
+| GI5-S7 (semantic: GI5-S1, `supported`, fibre completeness; review H-1) | 200–400 |
+| GI5-S9a, S9b (canonicity through `GReal.complete`) | 250–500 |
+
+**Correction (review M-1).** v1's Q1 said that keeping the residue identity and the orders in the run
+"costs the GI5-S1 proofs (700–1,300 lines)". That was wrong: GI5-S6 and GI5-S7 use GI5-S1 whichever
+way the identity goes. The identity and the orders serve only to route refusals (v2: `charLog`); the
+saving from moving them out of the answer path is in the soundness proof's case analysis, not in
+lines.
 | tests (`Test/Adr35Checks.lean`), statement check (`Test/Adr35Statements.lean` + script), lemma-map rows | — |
 
 Plus the producer: `prod35.py` and `pcert.py` move to `scripts/gc/` with their self-tests. The
@@ -632,12 +698,14 @@ self-tests are run by hand; wiring them into fullsuite needs the lead's sign-off
 - T1: a statement needs a change;
 - T2: GI5-S1a's truncation needs a witness beyond `|ys|` (then the check changes: a definition
   change);
-- T3: GI5-S9 needs more than `GReal.complete` (then F-1, or a weaker statement for sign-off);
+- T3: GI5-S9a or S9b needs more than `GReal.complete` (then F-1, or a weaker statement for sign-off);
 - T4: any GI-S statement needs a change;
 - T5: the line cap above is exceeded by 50%;
-- T6: the tests' memory exceeds the parallel cap (4.5 GB now; the cap is 6,144 MB).
+- T6: the tests' memory exceeds the parallel cap (max RSS 4,304 MB now; the cap is 6,144 MB).
+- T1's scope includes v2's GI5-S7 (if `supported` and fibre completeness do not give (ii), the
+  statement or the check changes) and GI5-D3's routing (re-signed off).
 
-## Open questions for the lead (answered 2026-11-16; see "The lead's answers")
+## Open questions for the lead (v1; answered 2026-11-16; Q1 replaced by the v2 brief)
 
 - **Q1 (Decisions 3).** The residue identity and `checkPrin`'s orders are not needed for soundness.
   They serve characterization (GI5-S5–S7) and canonicity (GI5-S9). Keep them in the trusted run
@@ -661,7 +729,8 @@ self-tests are run by hand; wiring them into fullsuite needs the lead's sign-off
 
 ## Follow-ups
 
-- **F-1:** GI5-S9 across base certificates (residue invariance under reparametrization).
+- **F-1:** GI5-S9b across base certificates (residue invariance under reparametrization at `∞`);
+  S9a needs no shared base (v2).
 - **F-2:** the spike's `R(Z)` examples (degree-8 residue fields: `ZCert`s and fibre witnesses).
 - **F-3:** a Riemann–Roch search for principal multiples (`rr.py`), turning `logPartUnproved` into
   answers when a multiple exists.
@@ -671,41 +740,49 @@ self-tests are run by hand; wiring them into fullsuite needs the lead's sign-off
 ## Commands run (2026-11-16)
 
 All from `~/scratch/wt-adr35` (branch `adr35-gi5a`, based on `origin/main` at reservation time, with
-`.lake/build` seeded from `wt-gi2` and rebuilt: `lake build`, **4,556 jobs, exit 0**).
+`.lake/build` seeded from `wt-gi2` and rebuilt: `lake build`, **4,556 jobs, exit 0**). Re-run for v2
+on 2026-11-16 unless marked v1.
 
 | command | result |
 |---|---|
-| `lake env lean ~/scratch/adr35/Draft.lean` | compiles; 10 `sorry` warnings (the statements), no error |
-| `~/venvs/risch/bin/python -I py/prod35.py ~/scratch/wt-adr35 > prod/Data35.lean` | exit 0 (curve data for `pic5`, `fer`, `pic5c`, `cusp`, `six2`; `ZCert`s for `x⁴ + 1`/`z⁴ + 1`) |
-| `lake env lean prod/Pass1.lean > prod/psi.out`, then `prod35.py … --linv prod/psi.out` | 29 band matrices; 8 `L(D)` certificates with left inverses |
-| `~/scratch/adr35/assemble.sh Ctl35.lean && lake env lean ~/scratch/adr35/All.lean` | **106 `#guard`s pass** (57 in `Tests.lean`, 49 in `Ctl35.lean`); 10 `sorry` warnings; no error; **77.0 s, peak 4.11 GB** (`/usr/bin/time`) |
-| `~/venvs/risch/bin/python -I py/pcert.py ~/scratch/wt-adr35` | `pcert self-test passed` (51 checks: 8 certificates × 5 fields, 7 degree-0 checks, 4 negative controls) |
-| `python3 scripts/check_failure_sites.py …` | 15 rows, exit 0 (§7) |
+| `lake env lean ~/scratch/adr35/Draft.lean` | compiles; **12 `sorry` warnings** (the statements), no error |
+| `~/venvs/risch/bin/python -I py/prod35.py ~/scratch/wt-adr35 > prod/Data35.v2.lean; cmp prod/Data35.lean prod/Data35.v2.lean` | exit 0; identical (curve data for `pic5`, `fer`, `pic5c`, `cusp`, `six2`; `ZCert`s for `x⁴ + 1`/`z⁴ + 1`) |
+| (v1) `lake env lean prod/Pass1.lean > prod/psi.out`, then `prod35.py … --linv prod/psi.out` | 29 band matrices; 8 `L(D)` certificates with left inverses (unchanged in v2) |
+| `~/scratch/adr35/assemble.sh Ctl35.lean && nice -n 19 /usr/bin/time -v lake env lean ~/scratch/adr35/All.lean` | **118 `#guard`s pass** (57 in `Tests.lean`, 61 in `Ctl35.lean`); 12 `sorry` warnings; no error; exit 0; **86.2 s, max RSS 4,407,148 kB = 4,304 MB** |
+| `~/venvs/risch/bin/python -I py/pcert.py ~/scratch/wt-adr35` | `pcert self-test passed`, exit 0 (**86 checks**: 14 certificates × 5 fields, 7 degree-0 checks, 4 producer refusals, 5 negative controls for the comparison) |
+| `python3 scripts/check_failure_sites.py …` | 18 rows, exit 0 (§7) |
 | `python3 scripts/mutate_common.py ~/scratch/adr35/mutants.json --root ~/scratch/wt-adr35` | §8 |
 
-## Appendix A: the Lean draft (`~/scratch/adr35/Draft.lean`, verbatim; draft v1)
+## Appendix A: the Lean draft (`~/scratch/adr35/Draft.lean`, verbatim; draft v2)
 ```lean
 import Risch
 
 /-!
 # ADR 0035 draft (GI5a): integration with rational residues on general curves
 
-Appendix A of `notes/decisions/0035-gc-rational-residues.md` (draft v1). Definitions complete;
+Appendix A of `notes/decisions/0035-gc-rational-residues.md` (draft v2). Definitions complete;
 statements `sorry` (they are the sign-off targets, proved at the build).
 
 * **GI5-D1, residues read off G2's place witnesses:** at every listed place (finite and over `∞`),
   the residue of `r dx` is read from a quotient-series witness (`resFinAt`, `resInfAt`); the
   run computes the values. `readRes` also checks that `r`'s denominator is supported on the
   listed fibres.
-* **GI5-D2, the log part:** terms `(a, m, pc)` with `a ∈ ℚ`, each `u = aElem pc` certified by
-  ADR 0029's `checkPrin` with `(u) = m`. The read residues must equal `Σ a·m` at every listed
-  place. The remainder `g₁ = g − Σ a·u′/u` is **computed by the run** (`ldElt`, `remG`) from `g`
-  and the `u`s, in G1's basis.
+* **GI5-D2, the log part:** terms `(a, m, pc)` with `a ∈ ℚ`. The run checks only each `u`'s
+  inverse (`checkInv`: `checkPrin`'s product `u·u⁻¹ = δδ'`, so `u ≠ 0`). The remainder
+  `g₁ = g − Σ a·u′/u` is **computed by the run** (`ldElt`, `remG`) from `g` and the `u`s, in G1's
+  basis. **The characterization check** `charLog` (`checkPrin` in full, with the orders `(u) = m`,
+  and the residue identity: the read residues equal `Σ a·m` at every listed place) is consulted
+  only after a refusal (v2: review H-2, the lead's decision).
 * **GI5-D3, the run `rischGC5`** (a provenance body): ADR 0032's run first. On a residue
-  refusal it reads the residues, refuses irrational ones, checks the log part, and runs ADR 0032's
-  run on the computed `g₁`.
+  refusal it reads the residues, refuses irrational ones, checks the inverses, and runs ADR 0032's
+  run on the computed `g₁`. Answers gate only on `checkInv` and that run. After a refusal,
+  `charLog = false` gives `logPartUnproved D`, `charLog = true` gives `remainder r`.
 * **GI5-D4, meaning:** `integral` states the certificate's identity in the realization (F3):
   `g = (antiderivative)′ + Σ a·logDeriv(u)` with every `u ≠ 0`; `notElementary` as ADR 0032.
+  `GReal.ThroughAt`/`Through`: a place of the realization through a listed witness (for GI5-S6,
+  S7).
+* **GI5-D5 (for S3/G5; no GI5a statement uses it):** `PessTorsion`, G5's pessimistic answer to the
+  torsion question on the cited `D`, over ADR 0029's `wdivFun`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -841,9 +918,23 @@ deriving Inhabited
 def _root_.Risch.GC.Mults.zeroOn (s : WSupp) : Mults :=
   ⟨s.fins.map (fun fw => fw.places.map fun _ => 0), s.inf.places.map fun _ => 0⟩
 
-/-- **GI5-D2. The log-part check:** every term's divisor is certified (`checkPrin`), and the read
-residues equal `Σ a·m` at every listed place. -/
-def checkLog (C : Curve) (c : GCert) (ρ : RVals ℚ) (ts : List LogTerm) : Bool :=
+/-- **GI5-D2. The inverse check (in the run):** `checkPrin`'s support, shapes and product
+`u·u⁻¹ = δδ'`, without its order checks. It gives `u ≠ 0` (GI5-S2). -/
+def checkInv (C : Curve) (c : GCert) (pc : PCert) : Bool :=
+  let n := C.n
+  let ps := c.s.fins.map (·.π)
+  let δ := piPow ps pc.aexp
+  let δ' := piPow ps pc.aexp'
+  checkSupp C c.B c.mc c.Bi c.mci c.s &&
+  pc.u.length == n && pc.u'.length == n && pc.aexp.length == ps.length &&
+  pc.aexp'.length == ps.length &&
+  leqN n (prodCoords n c.mc pc.u pc.u') (lscale (δ * δ') c.mc.one)
+
+/-- **GI5-D2. The characterization check** (consulted only after a refusal): every term's divisor
+is certified (`checkPrin` in full, so `(u) = m` exactly and the inverse), and the read residues
+equal `Σ a·m` at every listed place. `charLog = true` implies every `checkInv` (`checkPrin`
+contains its conjuncts). -/
+def charLog (C : Curve) (c : GCert) (ρ : RVals ℚ) (ts : List LogTerm) : Bool :=
   ts.all (fun t => checkPrin C c.B c.mc c.Bi c.mci c.s t.m (Mults.zeroOn c.s) t.pc) &&
   c.s.idx.all fun A => ρ.at A == (ts.map fun t => t.a * (t.m.at A : ℚ)).sum
 
@@ -915,9 +1006,14 @@ inductive GResult5 (inp : GInput) where
   | refused (r : GRefuse5)
 deriving Inhabited
 
-/-- **GI5-D3. The run** (a provenance body, rule 9c). ADR 0032's run on the base certificate; on
-a residue refusal: read the residues (computed), refuse an irrational one, check the log part,
-and run ADR 0032's run on the remainder `g₁` the run computes. -/
+/-- **GI5-D3. The run** (a provenance body, rule 9c; v2). ADR 0032's run on the base certificate;
+on a residue refusal: read the residues (computed), refuse an irrational one, check each log term's
+inverse (`checkInv`), and run ADR 0032's run on the remainder `g₁` the run computes. Answers gate
+only on `checkInv` and that run. **After a refusal** (an inverse fails, or the remainder's run
+refuses) the characterization check decides the reason: `charLog = false` gives
+`logPartUnproved D` (`D` computed from the read residues), `charLog = true` gives `remainder r`
+(the log part is certified complete; the refusal is the remainder producer's). When an inverse
+fails, `charLog` is false (it contains `checkInv`). -/
 def rischGC5 (prod : GInput → GCert5) (inp : GInput) : GResult5 inp :=
   let c5 := prod inp
   let c := c5.base
@@ -934,13 +1030,14 @@ def rischGC5 (prod : GInput → GCert5) (inp : GInput) : GResult5 inp :=
         | some A => .refused (.residuesIrrational A)
         | none =>
           let ρ := ratRes c.s v
-          if !checkLog inp.C c ρ c5.logs then .refused (.logPartUnproved (scaleD (denLcm ρ) ρ))
+          let unproved : GResult5 inp := .refused (.logPartUnproved (scaleD (denLcm ρ) ρ))
+          if !(c5.logs.all fun t => checkInv inp.C c t.pc) then unproved
           else
             let g₁ := remG n c c5.logs
             match rischGC (fun _ => c.withRem g₁ c5.rem) (toInput inp.C c.B g₁) with
             | .integral c' => .integral c' c5.logs
             | .notElementary c' => .notElementary c' c5.logs
-            | .refused r' => .refused (.remainder r')
+            | .refused r' => if charLog inp.C c ρ c5.logs then .refused (.remainder r') else unproved
     else .refused (.base r)
 
 /-! ## GI5-D4: meaning -/
@@ -955,6 +1052,29 @@ noncomputable def GReal.uVal (R : GReal inp Ck L) (B : OrderBasis) (s : WSupp) (
 /-- The log part `Σ a·u′/u` in `L`. -/
 noncomputable def GReal.logPart (R : GReal inp Ck L) (c : GCert) (ts : List LogTerm) : L :=
   (ts.map fun t => algebraMap ℚ L t.a * Differential.logDeriv (R.uVal c.B c.s t.pc)).sum
+
+/-- **GI5-D4. A place of the realization through the listed place `A`'s witness**, under the
+embedding `θ ↦ Ck` (`θ` a root of the witness's `μ`): G2's expansion at the witness, composed with
+`phiInf` over `∞` (as ADR 0032's `GReal.Fam` and GI5-S1a/b's `hp`). -/
+def GReal.ThroughAt [Fact (Irreducible inp.C.toPolyK)] (R : GReal inp Ck L) (s : WSupp)
+    (A : Bool × ℕ × ℕ) (θ : Ck)
+    (hθ : (CPolynomial.toPoly (s.placeAt A).μ).eval₂ (algebraMap ℚ Ck) θ = 0) (p : DPlace Ck L) :
+    Prop :=
+  ∃ (_ : Fact (Irreducible (CPolynomial.toPoly (s.placeAt A).μ))),
+    if A.1 then
+      ∃ ε : FF inp.C.atInf →+* LaurentSeries (Kμ (s.placeAt A).μ),
+        IsExpansion inp.C.atInf (s.placeAt A) (RingEquiv.refl _) ε ∧
+        p.φ.comp R.toFF =
+          ((lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ)).comp ε).comp (phiInf inp.C).toRingHom
+    else
+      ∃ ε : FF inp.C →+* LaurentSeries (Kμ (s.placeAt A).μ),
+        IsExpansion inp.C (s.placeAt A) (RingEquiv.refl _) ε ∧
+        p.φ.comp R.toFF = (lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ)).comp ε
+
+/-- **GI5-D4.** `p` goes through `A`'s witness under some embedding. -/
+def GReal.Through [Fact (Irreducible inp.C.toPolyK)] (R : GReal inp Ck L) (s : WSupp)
+    (A : Bool × ℕ × ℕ) (p : DPlace Ck L) : Prop :=
+  ∃ θ hθ, R.ThroughAt s A θ hθ p
 
 /-- **GI5-D4. What an answer means** (F3: the certificate's identity read through the realization).
 `integral c ts`: every `u ≠ 0` and `g = (antider c)′ + Σ a·u′/u`. `notElementary`: no elementary
@@ -993,11 +1113,12 @@ theorem GReal.res_inf_read (R : GReal inp Ck L) [Fact (Irreducible inp.C.toPolyK
     p.res (R.eVal B r) = (CPolynomial.toPoly v).eval₂ (algebraMap ℚ Ck) θ := by
   sorry
 
-/-- **GI5-S2. A certified log term is a logarithmic derivative:** `u ≠ 0` and `ldElt` evaluates to
-`u′/u` in every realization. -/
+/-- **GI5-S2. A log term with a checked inverse is a logarithmic derivative:** `u ≠ 0` and `ldElt`
+evaluates to `u′/u` in every realization (v2: from `checkInv`, the run's check; `checkPrin`
+contains it). -/
 theorem GReal.ldElt_eval (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp c = true)
-    (hd : checkDeriv inp.C c.B c.dw = true) {m mE : Mults} {pc : PCert}
-    (hp : checkPrin inp.C c.B c.mc c.Bi c.mci c.s m mE pc = true) :
+    (hd : checkDeriv inp.C c.B c.dw = true) {pc : PCert}
+    (hp : checkInv inp.C c pc = true) :
     R.uVal c.B c.s pc ≠ 0 ∧
       R.eVal c.B (ldElt inp.C.n c pc) = Differential.logDeriv (R.uVal c.B c.s pc) := by
   sorry
@@ -1005,6 +1126,13 @@ theorem GReal.ldElt_eval (R : GReal inp Ck L) (c : GCert) (hc : checkCurveG inp 
 /-- **GI5-S3. Soundness:** every answer holds in every realization, for every producer. -/
 theorem rischGC5_sound (prod : GInput → GCert5) (inp : GInput) (R : GReal inp Ck L) :
     (rischGC5 prod inp).Holds R := by
+  sorry
+
+/-- **GI5-S3b. An `integral` answer is an elementary integral** (new constants allowed): the
+meaning's identity with `u ≠ 0` and `a ∈ ℚ` (for S3's `pos`, and GI5-S8's proof; v2, review M-2). -/
+theorem GResult5.Holds.elementary (R : GReal inp Ck L) {c : GCert} {ts : List LogTerm}
+    (h : (GResult5.integral (inp := inp) c ts).Holds R) :
+    HasElementaryIntegralAnyConstants L R.gVal := by
   sorry
 
 /-- **GI5-S4. Conservativity:** where ADR 0032's run answers, GI5a gives the same answer with no
@@ -1015,45 +1143,69 @@ theorem rischGC5_conservative (prod : GInput → GCert5) (inp : GInput) (c : GCe
       rischGC5 prod inp = .notElementary c []) := by
   sorry
 
-/-- **GI5-S5. The refusals and the log-path answers, exactly** (in the run's order). -/
+/-- **GI5-S5. Every exit, exactly** (in the run's order; v2: exhaustive, review M-2, and the H-2
+routing). `inv`: every log term's inverse checks; `run₁`: ADR 0032's run on the computed remainder.
+`logPartUnproved` and `remainder` are told apart by the characterization check `charLog` only. -/
 theorem rischGC5_iff (prod : GInput → GCert5) (inp : GInput) :
     let c5 := prod inp
     let c := c5.base
     let base := rischGC (fun _ => c) inp
     let resid := base = .refused .residueFinite ∨ base = .refused .residueAtInfinity
+    let inv := c5.logs.all fun t => checkInv inp.C c t.pc
+    let g₁ := remG inp.C.n c c5.logs
+    let run₁ := rischGC (fun _ => c.withRem g₁ c5.rem) (toInput inp.C c.B g₁)
+    let ok := fun v => readRes inp.C c c5.rw = some v ∧ firstIrr c.s v = none
     (∀ r, rischGC5 prod inp = .refused (.base r) ↔
       base = .refused r ∧ r ≠ .residueFinite ∧ r ≠ .residueAtInfinity) ∧
     (rischGC5 prod inp = .refused .residueCheckFailed ↔ resid ∧ readRes inp.C c c5.rw = none) ∧
     (∀ A, rischGC5 prod inp = .refused (.residuesIrrational A) ↔
       resid ∧ ∃ v, readRes inp.C c c5.rw = some v ∧ firstIrr c.s v = some A) ∧
     (∀ D, rischGC5 prod inp = .refused (.logPartUnproved D) ↔
-      resid ∧ ∃ v, readRes inp.C c c5.rw = some v ∧ firstIrr c.s v = none ∧
-        checkLog inp.C c (ratRes c.s v) c5.logs = false ∧
-        D = scaleD (denLcm (ratRes c.s v)) (ratRes c.s v)) ∧
+      resid ∧ ∃ v, ok v ∧ D = scaleD (denLcm (ratRes c.s v)) (ratRes c.s v) ∧
+        (inv = false ∨ ((∃ r', run₁ = .refused r') ∧ charLog inp.C c (ratRes c.s v) c5.logs = false))) ∧
+    (∀ r, rischGC5 prod inp = .refused (.remainder r) ↔
+      resid ∧ ∃ v, ok v ∧ inv = true ∧ run₁ = .refused r ∧
+        charLog inp.C c (ratRes c.s v) c5.logs = true) ∧
+    (∀ c' ts, rischGC5 prod inp = .integral c' ts ↔
+      (ts = [] ∧ base = .integral c') ∨
+      (ts = c5.logs ∧ resid ∧ (∃ v, ok v) ∧ inv = true ∧ run₁ = .integral c')) ∧
     (∀ c' ts, rischGC5 prod inp = .notElementary c' ts ↔
       (ts = [] ∧ base = .notElementary c') ∨
-      (ts = c5.logs ∧ resid ∧ ∃ v, readRes inp.C c c5.rw = some v ∧ firstIrr c.s v = none ∧
-        checkLog inp.C c (ratRes c.s v) c5.logs = true ∧
-        rischGC (fun _ => c.withRem (remG inp.C.n c c5.logs) c5.rem)
-          (toInput inp.C c.B (remG inp.C.n c c5.logs)) = .notElementary c')) := by
+      (ts = c5.logs ∧ resid ∧ (∃ v, ok v) ∧ inv = true ∧ run₁ = .notElementary c')) := by
   sorry
 
-/-- **GI5-S6. An irrational residue, characterized:** in every realization some place has a
-residue of `g dx` outside `ℚ`. -/
-theorem rischGC5_irrational (prod : GInput → GCert5) (inp : GInput) (A : Bool × ℕ × ℕ)
+/-- **GI5-S6. An irrational residue, characterized** (v2, for GI5b: the value at every place
+through `A`'s witness). The run read the value `v` at `A` (recomputable from `f` and the
+witnesses), `v` is irrational mod `μ`, and at **every** place of the realization through `A`'s
+witness (under the embedding `θ`), the residue of `g dx` is `v(θ)`; so some residue is not in
+`ℚ`. -/
+theorem rischGC5_irrational (prod : GInput → GCert5) (inp : GInput)
+    [Fact (Irreducible inp.C.toPolyK)] (A : Bool × ℕ × ℕ)
     (h : rischGC5 prod inp = .refused (.residuesIrrational A)) (R : GReal inp Ck L) :
-    ∃ p : DPlace Ck L, p.res R.gVal ∉ Set.range (algebraMap ℚ Ck) := by
+    let s := (prod inp).base.s
+    ∃ vs v, readRes inp.C (prod inp).base (prod inp).rw = some vs ∧ v = vs.at A ∧
+      A ∈ s.idx ∧ isRat (s.placeAt A).μ v = false ∧
+      (∀ (θ : Ck) (hθ : (CPolynomial.toPoly (s.placeAt A).μ).eval₂ (algebraMap ℚ Ck) θ = 0)
+        (p : DPlace Ck L), R.ThroughAt s A θ hθ p →
+          p.res R.gVal = (CPolynomial.toPoly v).eval₂ (algebraMap ℚ Ck) θ) ∧
+      ∃ p : DPlace Ck L, p.res R.gVal ∉ Set.range (algebraMap ℚ Ck) := by
   sorry
 
-/-- **GI5-S7. The cited divisor of `logPartUnproved`, characterized:** `D = N·ρ` for the rational
-residues `ρ` the run read (computed from `f` and the witnesses; by GI5-S1 they are the residues of
-`r dx`, hence of `g dx`, at the places through each listed witness) and `N` their common
-denominator. -/
-theorem rischGC5_unproved (prod : GInput → GCert5) (inp : GInput) (D : Mults)
-    (h : rischGC5 prod inp = .refused (.logPartUnproved D)) :
-    ∃ v, readRes inp.C (prod inp).base (prod inp).rw = some v ∧
-      firstIrr (prod inp).base.s v = none ∧
-      D = scaleD (denLcm (ratRes (prod inp).base.s v)) (ratRes (prod inp).base.s v) := by
+/-- **GI5-S7. The cited divisor of `logPartUnproved`, characterized semantically** (v2, review
+H-1). In every realization, with `N > 0` (the run's `denLcm`): (i) at every listed place `A` and
+every place `p` through `A`'s witness, `D(A) = N·res_p(g dx)`; (ii) at every place through no listed
+witness, `res_p(g dx) = 0` (no residue hides off the listed fibres: `readRes`'s `supported`, and
+fibre completeness); (iii) hence every residue of `g dx` is rational. So `D` is `N` times `g`'s
+residue divisor on the listed places, a function of `g` (rule 9c). -/
+theorem rischGC5_unproved (prod : GInput → GCert5) (inp : GInput)
+    [Fact (Irreducible inp.C.toPolyK)] (D : Mults)
+    (h : rischGC5 prod inp = .refused (.logPartUnproved D)) (R : GReal inp Ck L) :
+    let s := (prod inp).base.s
+    ∃ N : ℕ, 0 < N ∧
+      (∀ A ∈ s.idx, ∀ p : DPlace Ck L, R.Through s A p →
+        ((D.at A : ℤ) : Ck) = (N : Ck) * p.res R.gVal) ∧
+      (∀ p : DPlace Ck L, (∀ A ∈ s.idx, ¬ R.Through s A p) → p.res R.gVal = 0) ∧
+      (∀ p : DPlace Ck L, p.res R.gVal ∈ Set.range (algebraMap ℚ Ck)) := by
   sorry
 
 /-- **GI5-S8. Consistency:** two producers never give `integral` and `notElementary` on one input. -/
@@ -1062,16 +1214,34 @@ theorem rischGC5_consistent (p₁ p₂ : GInput → GCert5) (inp : GInput) (c₁
     (h₂ : rischGC5 p₂ inp = .notElementary c₂ t₂) : False := by
   sorry
 
-/-- **GI5-S9. The log part is canonical** (rule 9c): two producers with the same base certificate
-whose runs answer give the same log part in every realization, so the remainder passed to
-ADR 0032's run is a function of `g`. -/
-theorem rischGC5_logPart_canonical (p₁ p₂ : GInput → GCert5) (inp : GInput)
-    (hb : (p₁ inp).base = (p₂ inp).base) (c₁ c₂ : GCert) (t₁ t₂ : List LogTerm)
-    (h₁ : rischGC5 p₁ inp = .integral c₁ t₁ ∨ rischGC5 p₁ inp = .notElementary c₁ t₁)
-    (h₂ : rischGC5 p₂ inp = .integral c₂ t₂ ∨ rischGC5 p₂ inp = .notElementary c₂ t₂)
-    (R : GReal inp Ck L) :
+/-- **GI5-S9a. The log part is canonical for `integral` answers** (rule 9c; v2, review L-1: no
+shared base needed). Two producers whose runs answer `integral` give the same log part in every
+realization. -/
+theorem rischGC5_logPart_canonical_int (p₁ p₂ : GInput → GCert5) (inp : GInput) (c₁ c₂ : GCert)
+    (t₁ t₂ : List LogTerm) (h₁ : rischGC5 p₁ inp = .integral c₁ t₁)
+    (h₂ : rischGC5 p₂ inp = .integral c₂ t₂) (R : GReal inp Ck L) :
     R.logPart c₁ t₁ = R.logPart c₂ t₂ := by
   sorry
+
+/-- **GI5-S9b. The log part is canonical for `notElementary` answers** (rule 9c), for producers
+whose base certificates list the same witnesses over `∞` (`hb`, narrowed in v2 to the field the
+proof uses: ADR 0032's family `GReal.Fam` reads only `s.inf.places`). The cross-base version is
+F-1. Mixed pairs are excluded by GI5-S8. -/
+theorem rischGC5_logPart_canonical_ne (p₁ p₂ : GInput → GCert5) (inp : GInput)
+    (hb : (p₁ inp).base.s.inf.places = (p₂ inp).base.s.inf.places) (c₁ c₂ : GCert)
+    (t₁ t₂ : List LogTerm) (h₁ : rischGC5 p₁ inp = .notElementary c₁ t₁)
+    (h₂ : rischGC5 p₂ inp = .notElementary c₂ t₂) (R : GReal inp Ck L) :
+    R.logPart c₁ t₁ = R.logPart c₂ t₂ := by
+  sorry
+
+/-! ## GI5-D5 (for S3 and G5; no GI5a statement uses it) -/
+
+/-- **GI5-D5. G5's pessimistic answer to the torsion question on the cited `D`** (§Shape): no
+positive multiple of the divisor `wdivFun C s D` (ADR 0029's witnessed divisor) is principal.
+Realization-independent: a statement about `FF C`. -/
+def PessTorsion (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp) (D : Mults) : Prop :=
+  ¬ ∃ k : ℕ, 1 ≤ k ∧ ∃ (E : Divisor C) (a : FF C),
+    ⇑E = (fun P => (k : ℤ) * wdivFun C s D P) ∧ PrincipalRel C E 0 a
 
 end Risch.GCInt
 ```
@@ -1577,6 +1747,25 @@ def CEr5 : GCert5 := mk5 C_pic5 baseP_no0 Gp1 BZs_x BZt_x [] RZp
 #guard !supported S_pic5_no0 pX
 #guard supported S_pic5 pX
 #guard tag5 (rischGC5 (fun _ => CEr5) INp1) = "residueCheckFailed"
+-- v2 (review L-2): `p % 0 = 0` on this toolchain, so `supported`'s `d != 0` is what refuses `d = 0`
+#guard (pX % (0 : PQ)) == 0
+#guard supported S_pic5 0 == false
+
+/-- R5' (v2, the review's H-1 demonstration, permanent): `readRes` **without** `supported` (mutant R1)
+reads R5's certificate and would cite `D = −3·∞`, of degree `−3`, not `1/x`'s residue divisor
+`p01 + p0w − 3·∞` (P7). GI5-S7 (ii) excludes it: `1/x` has residues at the unlisted fibre's places. -/
+def readResNS (C : Curve) (c : GCert) (rw : ResW) : Option (RVals PQ) :=
+  let R := c.hw.r
+  if rw.fin.length != c.s.fins.length || rw.inf.length != c.s.inf.places.length then none
+  else do
+    let fins ← (c.s.fins.zip rw.fin).mapM fun fq =>
+      if fq.2.length != fq.1.places.length then none
+      else (fq.1.places.zip fq.2).mapM fun wq => resFinAt C c.B R wq.1 wq.2
+    let infs ← (c.s.inf.places.zip rw.inf).mapM fun wq => resInfAt C c.B R wq.1 wq.2
+    pure ⟨fins, infs⟩
+#guard ((readResNS C_pic5 CEr5.base CEr5.rw).map fun v =>
+  let ρ := ratRes CEr5.base.s v; let D := scaleD (denLcm ρ) ρ; (D.fin, D.inf)) == some ([[0]], [-3])
+#guard (readRes C_pic5 CEr5.base CEr5.rw).isNone
 
 /-- R6: the residue at infinity is read with its value: P1's `−3` at `∞` (the unit `−e·c^{−1−S}`).
 A witness at `∞` scaled by 2 is refused. Twin: `CEp1`. -/
@@ -1599,14 +1788,25 @@ def CEl2 : GCert5 := { CEp1 with logs := [⟨1/2, M2x, PCx⟩] }
 #guard !checkPrin C_pic5 B_pic5 MC_pic5 Bi_pic5 MCi_pic5 S_pic5 M2x (Mults.zeroOn S_pic5) PCx
 #guard tag5 (rischGC5 (fun _ => CEl2) INp1) = "unproved [[1, 1], [0]] [-3]"
 
-/-- L3 (degenerate witness: `u = 0`). The meaning would read `logDeriv 0 = 0`; the product check
-`u·u⁻¹ = δδ'` refuses it. Twin: `CEp1`. -/
+/-- L3 (degenerate witness: `u = 0`). The meaning would read `logDeriv 0 = 0`; the run's inverse
+check `checkInv` (`u·u⁻¹ = δδ'`) refuses it. Twin: `CEp1`. -/
 def CEl3 : GCert5 := { CEp1 with logs := [⟨1, Mx, ⟨[0, 0, 0], [0, 0], [1, 0, 0], [1, 0]⟩⟩] }
 #guard tag5 (rischGC5 (fun _ => CEl3) INp1) = "unproved [[1, 1], [0]] [-3]"
+#guard !checkInv C_pic5 baseP (CEl3.logs.headD default).pc
+#guard checkInv C_pic5 baseP PCx
 
-/-- L4: a wrong inverse witness (`u⁻¹ = (1 + y)/x`). Twin: `CEp1`. -/
+/-- L12 (v2, forgery: `log 0` beside an honest log part). `log x + 1·log 0` for `1/x`: the zero `u`
+contributes `ldElt = 0`, so the remainder is still `0` and, without `checkInv`, the run would answer
+`integral` with a term whose meaning is false (`u ≠ 0`). `checkInv` refuses it, and `charLog` is
+false. Twin: `CEp1`. -/
+def CEl12 : GCert5 := { CEp1 with logs := CEp1.logs ++ CEl3.logs }
+#guard (remG 3 CEl12.base CEl12.logs).c.all (· == 0)
+#guard tag5 (rischGC5 (fun _ => CEl12) INp1) = "unproved [[1, 1], [0]] [-3]"
+
+/-- L4: a wrong inverse witness (`u⁻¹ = (1 + y)/x`): `checkInv` refuses. Twin: `CEp1`. -/
 def CEl4 : GCert5 := { CEp1 with logs := [⟨1, Mx, ⟨[pX, 0, 0], [0, 0], [1, 1, 0], [1, 0]⟩⟩] }
 #guard tag5 (rischGC5 (fun _ => CEl4) INp1) = "unproved [[1, 1], [0]] [-3]"
+#guard !checkInv C_pic5 baseP (CEl4.logs.headD default).pc
 
 /-- L5 (another honest decomposition, canonicity): `(1/2)·log x²` for `1/x`. Accepted, with the
 remainder `0`, as `log x` (GI5-S9's content on one input). -/
@@ -1631,9 +1831,21 @@ def CEl8 : GCert5 := { CEp1 with logs := [⟨1/2, Mx, PCx⟩] }
 #guard tag5 (rischGC5 (fun _ => CEl8) INp1) = "unproved [[1, 1], [0]] [-3]"
 
 /-- L9: on `x⁴ + y⁴ = 1`, `log(y − 1)` with the divisor of `x` claimed (shapes agree; `checkPrin`
-refuses). Twin: `CEf1`. -/
+refuses). **v2 (H-2): `integral/1`** (v1: `unproved [[0], [0], [0], [4, 0, 0]] [-1]`). The answers
+gate only on `checkInv` and the remainder's run; `u = y − 1` has a checked inverse and the remainder
+is `0`, so `integral` is true; only the claimed `m` was wrong, and `m` is read by `charLog` only.
+Twin: `CEf1`. -/
 def CEl9 : GCert5 := { CEf1 with logs := [⟨1, Mxf, PCy1f⟩] }
-#guard tag5 (rischGC5 (fun _ => CEl9) INf1) = "unproved [[0], [0], [0], [4, 0, 0]] [-1]"
+#guard tag5 (rischGC5 (fun _ => CEl9) INf1) = "integral/1"
+#guard !checkPrin C_fer B_fer MC_fer Bi_fer MCi_fer S_fer Mxf (Mults.zeroOn S_fer) PCy1f
+
+/-- L9b (v2: `charLog`'s orders decide the refusal reason). L9's certificate with the remainder's
+Hermite witness dropped: the remainder's run refuses, and `charLog` is false (the orders), so
+`logPartUnproved`. Twin: the same forgery on `CEf1` (the divisor right): `remainder`. -/
+def CEl9b : GCert5 := { CEl9 with rem := { CEl9.rem with hw := default } }
+def CEf1b : GCert5 := { CEf1 with rem := { CEf1.rem with hw := default } }
+#guard tag5 (rischGC5 (fun _ => CEl9b) INf1) = "unproved [[0], [0], [0], [4, 0, 0]] [-1]"
+#guard tag5 (rischGC5 (fun _ => CEf1b) INf1) = "remainder Risch.GCInt.GRefuse.hermiteRejected"
 
 /-! ## The remainder (GI5-D2/D3: ADR 0032's run on the computed `g₁`) -/
 

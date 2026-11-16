@@ -8,7 +8,7 @@
  ],
  "helpers": [],
  "equivalent": {
-  "R5": "CPolynomial division by 0 leaves the dividend (p % 0 = p), and piPow of the listed π (each certified irreducible, so nonzero; the empty product is 1) is nonzero, so the second conjunct is already false for d = 0; moreover the run calls readRes only after checkHerm, whose Bézout pair forces r.d ≠ 0"
+  "K2": "on this branch ADR 0032's run has already passed checkCurveG on the same base certificate, and checkCurveG contains checkSupp C c.B c.mc c.Bi c.mci c.s (Risch/GCInt/Fam.lean, checkCurveG_supp); GI5-S2 takes hc : checkCurveG as a hypothesis, so the conjunct is redundant in the run and in S2 (kept so that checkPrin, hence charLog, contains checkInv conjunct by conjunct)"
  },
  "required": {},
  "mutants": [
@@ -163,19 +163,34 @@
    "new": "[] ++"
   },
   {
-   "name": "L1 checkLog no checkPrin",
+   "name": "L1 charLog no checkPrin",
    "old": "ts.all (fun t => checkPrin C c.B c.mc c.Bi c.mci c.s t.m (Mults.zeroOn c.s) t.pc) &&",
    "new": ""
   },
   {
-   "name": "L2 checkLog no identity",
+   "name": "L2 charLog no identity",
    "old": "c.s.idx.all fun A => ρ.at A == (ts.map fun t => t.a * (t.m.at A : ℚ)).sum",
    "new": "true"
   },
   {
-   "name": "L3 checkLog mE := m",
+   "name": "L3 charLog mE := m",
    "old": "c.s t.m (Mults.zeroOn c.s) t.pc",
    "new": "c.s t.m t.m t.pc"
+  },
+  {
+   "name": "K1 checkInv no product",
+   "old": "leqN n (prodCoords n c.mc pc.u pc.u') (lscale (δ * δ') c.mc.one)",
+   "new": "true"
+  },
+  {
+   "name": "K2 checkInv no checkSupp",
+   "old": "checkSupp C c.B c.mc c.Bi c.mci c.s &&\n  pc.u.length == n",
+   "new": "pc.u.length == n"
+  },
+  {
+   "name": "K3 checkInv δ' dropped",
+   "old": "(lscale (δ * δ') c.mc.one)",
+   "new": "(lscale δ c.mc.one)"
   },
   {
    "name": "E1 ldElt δ once",
@@ -263,9 +278,24 @@
    "new": "| some _ => .refused .residueCheckFailed"
   },
   {
-   "name": "X6 checkLog skipped",
-   "old": "if !checkLog inp.C c ρ c5.logs then",
-   "new": "if false then"
+   "name": "X6 checkInv skipped",
+   "old": "if !(c5.logs.all fun t => checkInv inp.C c t.pc) then unproved",
+   "new": "if false then unproved"
+  },
+  {
+   "name": "X6b charLog ignored: always remainder",
+   "old": "if charLog inp.C c ρ c5.logs then .refused (.remainder r') else unproved",
+   "new": ".refused (.remainder r')"
+  },
+  {
+   "name": "X6c charLog ignored: always unproved",
+   "old": "if charLog inp.C c ρ c5.logs then .refused (.remainder r') else unproved",
+   "new": "unproved"
+  },
+  {
+   "name": "X6d inverse failure as residueCheckFailed",
+   "old": "if !(c5.logs.all fun t => checkInv inp.C c t.pc) then unproved",
+   "new": "if !(c5.logs.all fun t => checkInv inp.C c t.pc) then .refused .residueCheckFailed"
   },
   {
    "name": "X7 remainder = g",
@@ -279,7 +309,7 @@
   },
   {
    "name": "X9 remainder refusal as notElementary",
-   "old": "| .refused r' => .refused (.remainder r')",
+   "old": "| .refused r' => if charLog inp.C c ρ c5.logs then .refused (.remainder r') else unproved",
    "new": "| .refused r' => .notElementary c [] "
   },
   {
