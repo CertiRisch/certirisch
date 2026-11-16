@@ -130,4 +130,39 @@ lemma orderTop_ge_of_coeff {K : Type*} [Field K] {f : LaurentSeries K} {b : ℤ}
     by_contra hlt
     exact HahnSeries.coeff_order_eq_zero.not.mpr hf (h _ (not_le.mp hlt)))
 
+section AtPlace
+
+variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+  [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L)
+
+/-- **Descent at one witnessed place.** -/
+lemma GReal.descent_at_place {D : Curve} [Fact (Irreducible D.toPolyK)] {B' : OrderBasis} {π : PQ}
+    {w : PlaceW} [Fact (Irreducible (tp w.μ))] (pc : PlaceCheck D B' π w)
+    (ε : FF D →+* LaurentSeries (Kμ w.μ)) (Φ : FF inp.C →+* FF D)
+    (P : ∀ θ : Ck, (tp w.μ).eval₂ (algebraMap ℚ Ck) θ = 0 → DPlace Ck L)
+    (hP : ∀ θ hθ, (P θ hθ).φ.comp R.toFF =
+      ((lmap (AdjoinRoot.lift (algebraMap ℚ Ck) θ hθ)).comp ε).comp Φ)
+    {ι : Type*} [Fintype ι] (γ : ι → Ck) (hγ : LinearIndependent ℚ γ) (z : ι → FF inp.C) (v : L)
+    (hvz : v = ∑ s, algebraMap Ck L (γ s) * R.toFF (z s)) (b : ℤ)
+    (hv : ∀ θ hθ (n : ℤ), n < b → ((P θ hθ).φ v).coeff n = 0) :
+    ∀ s, (b : WithTop ℤ) ≤ (ε (Φ (z s))).orderTop := by
+  classical
+  have hμm := monic_of_checkIrrQ pc.μIrr
+  obtain ⟨hnd, hcard⟩ := card_roots_irr (Ck := Ck) pc.μIrr
+  set rts := ((tp w.μ).map (algebraMap ℚ Ck)).roots.toFinset
+  have hrts : ∀ θ ∈ rts, (tp w.μ).eval₂ (algebraMap ℚ Ck) θ = 0 := fun θ hθ => by
+    rw [Multiset.mem_toFinset, mem_roots ((hμm.map _).ne_zero), IsRoot, eval_map] at hθ
+    exact hθ
+  have hrc : rts.card = (tp w.μ).natDegree := by
+    rw [Multiset.toFinset_card_of_nodup hnd, hcard, CPolynomial.natDegree_toPoly]
+  have hd := descent_order hμm γ hγ rts hrts hrc (fun s => ε (Φ (z s))) b (fun θ hθ n hn => by
+    rw [← hv θ (hrts θ hθ) n hn, hvz, map_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun s _ => ?_
+    rw [map_mul, (P θ _).φ_C, ← RingHom.comp_apply (P θ _).φ, hP]
+    rfl)
+  exact fun s => orderTop_ge_of_coeff (hd s)
+
+end AtPlace
+
 end Risch.GCInt
