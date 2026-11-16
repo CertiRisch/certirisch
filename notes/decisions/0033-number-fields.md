@@ -793,6 +793,25 @@ the trial path test: see "Feasibility".
   | `python3 scripts/test_adr33_statements.py` (24 new perturbation entries; no logic change) | passed (2 positive, 58 negative controls) |
 - **Lemma map:** RISCH-184.
 
+## Status and follow-ups (the lead, 2026-11-16)
+
+**ADR 0033 is complete for its scope (N1–N3).**
+- N1 + N3: merge `161f40b`, CI record `3a62fcd`.
+- N2: merge `6f0c3dd`, CI record `9d6d2c6`.
+
+The plan's later stages are held:
+
+- **N4 (number-field constants inside towers: the 26 nested-radical trig entries over `NF P`) is
+  held.** It becomes part of the generic integrator's stage S2 (constants), after S0's sign-off
+  (ADR 0034) and S1. N2's type is ready for it: `LvlK (NF P)` elaborates, and the base tower's
+  derivation behaves (the T5 smoke test, `Test/Adr33Field.lean`).
+- **N5 (embeddings into `ℚ_p` at split primes, for torsion over `NF P`) is held.** It waits for a
+  torsion consumer over general number fields: G5 on general curves, or ADR 0027 beyond quadratic
+  fields. The design is in this ADR's spike (`spike/numfield/REPORT.md` §2): a simple root mod `p`,
+  Hensel-lifted, closed by Mathlib's `hensels_lemma`.
+- **Also open from the spike, not scheduled:** van Hoeij's knapsack certificate and tower (Kummer)
+  certificates, if a field ever has more than about 16 modular factors at every prime (spike §1.8).
+
 ## Appendix A: the Lean draft (`~/scratch/adr33/Draft.lean`, verbatim)
 
 Compiled against `main` (`0146ca1` + `origin/main` at the time of each run) with CompPoly's
