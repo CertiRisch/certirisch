@@ -706,6 +706,56 @@ Times are unlocked and indicative. Memory is peak RSS of the whole `lean` proces
 **v1 (2026-11-15).** The draft and tests as in v1's Appendix B (no failures). `trial_check.sh` and
 the trial path test: see "Feasibility".
 
+## Build record: N1 + N3, branch `adr33-build` (2026-11-15)
+
+### Amendment found during the build (T6): S3b/S3d in their in-place form (signed off by the lead, 2026-11-15)
+
+- **The change.** S3b (`checkPlace_base`) and S3d (`checkFibre_base`) are replaced by
+  `Risch.GC.checkIrrQZ_none (g : PQ) (c : IrrCert) : checkIrrQZ g c none = checkIrrQ g c`
+  (`Risch/NumField/PlaceIrr.lean`).
+- **The reason.** Appendix A stated S3b/S3d against a copy of `main`'s `checkPlace`/`checkFibre`
+  in the draft namespace `Draft33` (with `PlaceW.base`). Once the amendment is made in place, that
+  copy no longer exists, so the statements cannot be stated. What they asserted reduces to this
+  equation: with `πZ = μZ = none`, the one changed pair of conjuncts is `main`'s, and every other
+  conjunct of `checkPlace` (and all of `checkFibre`) is textually unchanged.
+- **The evidence.** The existing GC suites, forgeries included, pass unchanged against the amended
+  checks: `Test/GCChecks.lean` (4.6 s), `Test/Adr29Checks.lean` (28.1 s), `Test/Adr29ConstField.lean`,
+  `Test/Adr25Statements.lean`, `Test/Adr29Statements.lean`. The draft's 50 equality guards (Appendix
+  B, `TestsN3a`/`TestsN3b`) compared the draft copy with `main`, so they do not run in place.
+- **Stop trigger T6 fired and was resolved** by this sign-off. No ADR 0025 or ADR 0029 statement
+  text changed.
+
+### What was built
+
+| stage | content | files |
+|---|---|---|
+| N1 | D1–D6 (verbatim); S1 `irreducible_of_checkIrrZ`; S1a–S1g; helpers | `Risch/NumField/{Defs, Hensel, Bridges, SubSums, RemMonic, Subset, Scale, Patterns, Candidate, Irreducible}.lean` |
+| N3 | ADR 0025 Amendment 2 in place: P1 `checkIrrQZ`, `PlaceW.πZ/μZ`, `checkPlace`; `PlaceCheck`'s two fields; 66 renamed proof lines in 11 GC files (the trial's diff, applied 3-way); S3a, S3b (in-place form), S3c | `Risch/GC/Places/{Defs, Ideal, Fibre, Expansion}.lean`, `Risch/GC/Div/*.lean`, `Risch/NumField/{PlaceIrr, PlaceCheck}.lean` |
+| tests | Appendix B's N1 tests and kernel negatives; the G1–G3 path test and reach; the statement check | `Test/Adr33Checks.lean`, `Test/Adr33Path.lean`, `Test/Adr33Statements.lean`, `scripts/test_adr33_statements.py` (with its `fullsuite.sh` step; both signed off by the lead, 2026-11-15) |
+
+- **Axioms.** `#print axioms` for S1, S1a–S1g, S3a, S3b, S3c gives `[propext, Classical.choice,
+  Quot.sound]`.
+- **How the proofs were written.** S1a, S1b, S1f, S1g, the bridges and the S1 assembly were written
+  by sub-agents in scratch, then recompiled and axiom-checked independently by the build session
+  before each commit.
+- **Unused signed-off hypotheses**, kept as signed off: `hD` in S1a, `hh` in S1b, `hn` in S1f.
+- **Checks run** (unlocked, indicative times; peak RSS of the whole `lean` process):
+
+  | check | result |
+  |---|---|
+  | `lake build` | green (4,522 jobs) |
+  | `Test/Adr33Checks.lean` | 71 guards and 9 kernel negatives, no failure; 13.3 s, 4.98 GB |
+  | `Test/Adr33Path.lean` | 24 guards, no failure; 4.1 s, 4.30 GB |
+  | `Test/Adr33Statements.lean` | no errors; 2.2 s, 4.29 GB |
+  | `python3 scripts/test_adr33_statements.py` | passed (2 positive, 34 negative controls) |
+  | the GC suites and statement checks above | pass unchanged |
+  | `scripts/ci_local/preflight.sh` | passed |
+- **Lemma map:** RISCH-181 (N1), RISCH-182 (N3).
+- **T3:** see "Mutation table" (the lead's ruling).
+- **Not in this build:** N2 (the field type). GitHub's `ci.yml` does not list
+  `test_adr33_statements.py` (nor `test_adr32_statements.py`); only the `fullsuite.sh` step was
+  signed off.
+
 ## Appendix A: the Lean draft (`~/scratch/adr33/Draft.lean`, verbatim)
 
 Compiled against `main` (`0146ca1` + `origin/main` at the time of each run) with CompPoly's
