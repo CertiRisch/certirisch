@@ -814,6 +814,67 @@ No other definition changed. New lemmas: `rdeCoeff_qlog`, `not_isLogDerivRadical
   soundness in the model, which here belongs to M3 (`ImplSound` per implementation); M2 and M3 are
   re-estimated together at M2's end, from the actuals.
 
+#### 12.5.1 M2's end: actuals, and M2 and M3 re-estimated together (2026-11-16)
+
+> Continue with the remaining M2 bodies (liFromParam, rdeFromParam, ippLoop3, stepLogW, stepExpR),
+> each with a generic tree, refinement for every strategy, an honest input and a near-honest
+> control. At M2's end: re-estimate M2 and M3 together from the actuals, then the milestone gate.
+
+**The remaining trees** (`Risch/Spec/Tower/Steps.lean`): `liFromParamProg` and `rdeFromParamProg`
+bind the same level's parametric tree (their bodies post-process `param`); `ippLoop3Prog` asks `li`
+(generic, as the rounds); `stepLogWProg` asks `li` (through IPP) and `int`; `stepExpRProg` asks
+`rde` presented by ℚ-log data `rde (i·b₀) [] (a i)` and `int`. Each has refinement for every
+strategy; at a tower level `stepExpRProg_refines` needs `Db₀ ≠ 0` (true on every regular exp step)
+to read the body's coefficient `i·Db₀` as the presentation `D(i·b₀)`. A missing `int`/`rde` answer is
+read as `no` (passed-through-no rule 2).
+
+**Tests** (`Test/SpecTowerSteps.lean`, 37.6 s, 3.3 GB):
+
+| tree | honest input (= the library run; the body's questions in order) | near-honest negative control |
+|---|---|---|
+| `stepExpR` | `ℚ(x)(eˣ)`, `∫ x·eˣ`: `rde`, `int`; `t + x·t²`: `rde`, `rde`, `int` | the RDE `y′ + y = x` answered `y = x` (honest `x − 1`): `LChk` rejects, the integral changes; the RDE asked at `i + 1` (mutant) differs |
+| `stepLogW`, `ippLoop3` | `ℚ(x)(eˣ)(log x)`: `∫ log x` (`li`, `int`; `int`), `∫ eˣ·log x` (`no`) | IPP's `li` (`1 = Db + c/x`) answered `b = 2x` (honest `x`): `LChk` rejects, `ippCheckX` makes it an internal error |
+| `liFromParam` | `ℚ(x)(eˣ)`, `x·eˣ = Dv + c/x` through the exp core (`prde` only) | the core's `prde` asked with a shifted coefficient differs |
+| `rdeFromParam` | `ℚ(x)(log x)`, `y′ − y/x = 1` (`y = x·log x`) through `paramPrimX0` (`ld`, `li`, …) | `ld (1/x)` answered `yes x²` (honest `yes x`): `LChk` rejects, the driver fails (`err`) |
+
+A test fix found on the way: `Test/SpecTowerCore`'s exp input used `LvlK.x 1` (that is `x` lifted)
+for `t`; it now uses `LvlK.t 0`, which asks two `prde` rounds (the guard and §12.5's row updated).
+
+**M2's actuals** (raw lines): library 673 (`Core.lean` 370, `Steps.lean` 303) against the ten
+bodies' specs, 1,223 (**0.55×**); with the tests (283), **956**. Trigger 1 (2.3× per body, 2,700
+cumulative) was never near. **Cause:** the trees are transliterations of the bodies over question
+primitives, so refinement is nearly definitional (a split-and-rewrite loop per body); the pilots'
+2.0–2.2× included soundness in the model, which here is M3's `ImplSound`, obtained from the bodies'
+existing soundness lemmas through `Refines` (S15 `refines_sound`).
+
+**Found for M3: trees outside M2's list.** The implementations answer every class at every level,
+so they also need trees for driver bodies that are not provenance bodies: `paramPrimX` (`viaWeak`),
+`paramExpX0`/`paramExpX` with `sdStage`/`bdStage` (which ask `pld` leaves), `logDeriv3` (the `ld`
+implementation), and question-free trees for `limitedIntegrateX` and `runX` on log towers (about 120
+lines of body code in all). **And one design risk:** on towers with a log level below an exp level
+(`isLogBelowExpB`) the library's `int` is `runUcoreWith` (P11a's run, `stepExpUWith` with
+`rdeXWith orc`), which queries `combFam` for `pld` leaves deep inside its run. A tree for it means
+either transliterating that run, or answering those towers' `int` with `stepExpR`'s tree and
+proving the outcome kinds agree (`refines` compares kinds). This is decided at M3's start, before
+building it.
+
+**M2 and M3 together, re-estimated:**
+
+| item | lines |
+|---|---|
+| M2 (actual, with tests) | 956 |
+| M3: implementations per class (IOut wrappers; `ImplSound`/`ImplExact`/`ImplDecides` from the bodies' specs through `Refines`); `step_qlog`; `refines` composed; the end-to-end path test (the original M3 scope) | 1,100–2,100 |
+| M3: amendment B's obligations 1–5 (§13.7) | 650–1,400 |
+| M3: trees for the other driver bodies (above), at M2's observed ratio | 250–500 |
+| M3: `runUcoreWith`'s `pld` leaves (transliteration, or `stepExpR` with an outcome-kind agreement) | 200–800 |
+| **M3** | **2,200–4,800** |
+| **M2 + M3** | **3,156–5,756** (was 4,200–6,200) |
+
+M3's upper end exceeds trigger 10 (3,500): the trigger stops on the running total, so the M3 build
+reports at 3,500 if reached. **S1's projection** (trigger 9): M0 1,072 + M1 834 + amendment B 451 +
+M2 956 = **3,313 so far**; with M3 2,200–4,800, M4 900–1,800 and M5 200–400, **6,613–10,313**, under
+11,300.
+
 ## Appendix A: `Draft.lean`
 
 ```lean
