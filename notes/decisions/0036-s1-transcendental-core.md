@@ -772,6 +772,48 @@ No other definition changed. New lemmas: `rdeCoeff_qlog`, `not_isLogDerivRadical
   is about 100 lines of instance work for a sanity test. It is due at M3, beside the end-to-end
   path test.
 
+### 12.5 M2's log (2026-11-16)
+
+> Continue with paramPrimX0's tree and the first end-to-end tests; M2 doesn't gate until each tree
+> has an honest input and a near-honest negative control (items 12–13). The path lemma: record it
+> as a known gap and prove it only if an M3 proof needs it (S26 means S1 cites nothing). At M2's
+> end, re-estimate M2 and M3 together from the actuals, since some of the pilots' work moved to M3.
+
+- **Design** (`Risch/Spec/Tower/Core.lean`). The trees are written generically over the bodies'
+  own field and instance arguments, with each question as a primitive (`AskB`, `AskLi`, `AskLd`)
+  and a hypothesis that it answers as the callback does (`AsksBelow`, `AsksLi`, `AsksLd`). A tree
+  fixed at `Lvl n` could not be proved equal to its body (`coreG`'s instances at `Frac (Lvl n)`
+  resolve differently). Each refinement lemma holds for **every** strategy, stronger than D7's
+  checked, admissible ones. At a tower level the primitives ask the E3 questions (`askPrde`,
+  `askLiT`, `askLdT`), and the callbacks are built from the strategy (`belowOf`, `liOf`, `ldOf`;
+  `li`'s missing answer is read as `no`, passed-through-no rule 2).
+- **The trees ask where the bodies call**, in the bodies' order: each tree keeps its body's gates
+  before a question (`coreG`'s before the rounds; `paramPrimX0`'s `o1`, `oL`, `o2`).
+- **Known gap: the path lemma** (that a tree's path is exactly the list of questions its body
+  asks) is not proved. It is proved only if an M3 proof needs it: S26 says S1 cites nothing on a
+  regular tower, so no `unknown` depends on where the cited questions come from (the lead,
+  2026-11-16). The `#guard`s check the paths on the test inputs.
+- **Tests** (`Test/SpecTowerCore.lean`, 13.5 s, 3.3 GB): every tree has an honest end-to-end input
+  equal to the library run and a near-honest negative control (items 12–13):
+
+| tree | honest input | negative control |
+|---|---|---|
+| `expRounds` (via `coreG .exp`) | `ℚ(x)(eˣ)`, LimitedIntegrate of `t`: asks one `prde` | the round's `prde` with a shifted coefficient (differs); `prde` passed through (`none`) |
+| `primRounds` (via `paramPrimX0`) | `ℚ(x)(log x)`, `f = 1/x`, `g = 1`: two `prde` rounds | the shifted-coefficient mutant (differs) |
+| `coreG` | both of the above | both of the above |
+| `paramPrimX0` | the same input: `ld (−1/x)`, `li`, then the rounds | the forged `ld` answer `yes x` next to the honest `yes (1/x)`: rejected by `LChk` and by the tree's own guard (`none`) |
+| `intLimFrom` (`intLimProg`) | inside `paramPrimX0`'s honest run | — (one question; its value is the callback's) |
+
+  A "skip `ld`" mutant is **not** used: with `deg a = 0`, `lcq = z′ + f·z = 0`, so the second `li`
+  gives `m = 0` and `boundPrimX` keeps its default bound; the `ld` answer cannot change the result
+  there, so the control would be vacuous (item 12). A correct, non-canonical `ld` answer
+  (`yes (2/x)`) is accepted and leaves the result unchanged (§13.7, obligation 1's invariance).
+- **Running figures** (raw lines, `Core.lean`): 370 for `coreG`, `expRounds`, `primRounds`,
+  `paramPrimX0` and `intLimFrom`, against their specs' 405 + 70 + 67 + 76 + 69 = 687 (0.54×; trigger
+  1's per-body cap is 2.3×, M2's cumulative cap 2,700). The pilots' ratios (2.0–2.2×) included
+  soundness in the model, which here belongs to M3 (`ImplSound` per implementation); M2 and M3 are
+  re-estimated together at M2's end, from the actuals.
+
 ## Appendix A: `Draft.lean`
 
 ```lean
